@@ -1,0 +1,10 @@
+[package]
+name = "nex-core"
+description = "NotepadEX document model: text buffer, encodings, line endings, undo and search"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+ropey = { version = "1.6", default-features = false, features = ["cr_lines", "simd"] }
+encoding_rs = "0.8"

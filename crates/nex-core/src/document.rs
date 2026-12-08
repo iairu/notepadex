@@ -1,0 +1,657 @@
+//! A text document: rope buffer, selection, undo history and file state.
+//!
+//! All positions are character indices into the buffer. Line endings are
+//! kept exactly as loaded (a file may mix them, as in Notepad++); `eol` is
+//! the mode used for newly typed line breaks.
+
+use crate::encoding::{decode, detect_eol, encode, Encoding, Eol};
+use ropey::Rope;
+use std::io;
+use std::path::{Path, PathBuf};
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub struct Selection {
+    pub anchor: usize,
+    pub caret: usize,
+}
+
+impl Selection {
+    pub fn start(&self) -> usize {
+        self.anchor.min(self.caret)
+    }
+    pub fn end(&self) -> usize {
+        self.anchor.max(self.caret)
+    }
+    pub fn is_empty(&self) -> bool {
+        self.anchor == self.caret
+    }
+}
+
+/// One reversible change: `removed` was replaced by `inserted` at `pos`.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Edit {
+    pub pos: usize,
+    pub removed: String,
+    pub inserted: String,
+    sel_before: Selection,
+}
+
+#[derive(Debug, Clone)]
+struct Group {
+    edits: Vec<Edit>,
+    /// Typing may be merged into this group.
+    mergeable: bool,
+}
+
+#[derive(Debug, Clone)]
+pub struct Document {
+    rope: Rope,
+    pub path: Option<PathBuf>,
+    pub encoding: Encoding,
+    pub eol: Eol,
+    pub sel: Selection,
+    undo: Vec<Group>,
+    redo: Vec<Group>,
+    /// Undo depth at which the buffer equals the file on disk.
+    saved_depth: Option<usize>,
+    open_groups: u32,
+    pending: Vec<Edit>,
+}
+
+impl Default for Document {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+fn is_word_char(c: char) -> bool {
+    c.is_alphanumeric() || c == '_'
+}
+
+fn is_eol_char(c: char) -> bool {
+    c == '\n' || c == '\r'
+}
+
+impl Document {
+    /// An empty, untitled document.
+    pub fn new() -> Self {
+        Document {
+            rope: Rope::new(),
+            path: None,
+            encoding: Encoding::Utf8,
+            eol: Eol::platform_default(),
+            sel: Selection::default(),
+            undo: Vec::new(),
+            redo: Vec::new(),
+            saved_depth: Some(0),
+            open_groups: 0,
+            pending: Vec::new(),
+        }
+    }
+
+    pub fn from_bytes(bytes: &[u8]) -> Self {
+        let (text, encoding) = decode(bytes);
+        let mut doc = Document::new();
+        doc.eol = detect_eol(&text).unwrap_or_else(Eol::platform_default);
+        doc.encoding = encoding;
+        doc.rope = Rope::from_str(&text);
+        doc
+    }
+
+    pub fn load(path: &Path) -> io::Result<Self> {
+        let bytes = std::fs::read(path)?;
+        let mut doc = Document::from_bytes(&bytes);
+        doc.path = Some(path.to_path_buf());
+        Ok(doc)
+    }
+
+    /// Writes the document to its path.
+    pub fn save(&mut self) -> io::Result<()> {
+        let path = self
+            .path
+            .clone()
+            .ok_or_else(|| io::Error::new(io::ErrorKind::InvalidInput, "document has no path"))?;
+        self.write_to(&path)?;
+        self.mark_saved();
+        Ok(())
+    }
+
+    pub fn save_as(&mut self, path: &Path) -> io::Result<()> {
+        self.write_to(path)?;
+        self.path = Some(path.to_path_buf());
+        self.mark_saved();
+        Ok(())
+    }
+
+    /// Writes a copy without changing the document's path or dirty state.
+    pub fn write_to(&self, path: &Path) -> io::Result<()> {
+        std::fs::write(path, encode(&self.rope.to_string(), self.encoding))
+    }
+
+    fn mark_saved(&mut self) {
+        self.saved_depth = Some(self.undo.len());
+        if let Some(g) = self.undo.last_mut() {
+            g.mergeable = false;
+        }
+    }
+
+    pub fn is_dirty(&self) -> bool {
+        self.saved_depth != Some(self.undo.len())
+    }
+
+    pub fn rope(&self) -> &Rope {
+        &self.rope
+    }
+
+    pub fn text(&self) -> String {
+        self.rope.to_string()
+    }
+
+    pub fn len_chars(&self) -> usize {
+        self.rope.len_chars()
+    }
+
+    /// Length in bytes of the UTF-8 buffer ("length" in the status bar).
+    pub fn len_bytes(&self) -> usize {
+        self.rope.len_bytes()
+    }
+
+    pub fn len_lines(&self) -> usize {
+        self.rope.len_lines()
+    }
+
+    pub fn line_of(&self, pos: usize) -> usize {
+        self.rope.char_to_line(pos.min(self.len_chars()))
+    }
+
+    pub fn line_start(&self, line: usize) -> usize {
+        self.rope
+            .line_to_char(line.min(self.len_lines().saturating_sub(1)))
+    }
+
+    /// End of the line's text, before its line ending.
+    pub fn line_end(&self, line: usize) -> usize {
+        let line = line.min(self.len_lines().saturating_sub(1));
+        let start = self.rope.line_to_char(line);
+        let slice = self.rope.line(line);
+        let mut len = slice.len_chars();
+        while len > 0 && is_eol_char(slice.char(len - 1)) {
+            len -= 1;
+        }
+        start + len
+    }
+
+    /// Text of a line without its line ending.
+    pub fn line_text(&self, line: usize) -> String {
+        let (s, e) = (self.line_start(line), self.line_end(line));
+        self.rope.slice(s..e).to_string()
+    }
+
+    pub fn slice(&self, start: usize, end: usize) -> String {
+        self.rope.slice(start..end).to_string()
+    }
+
+    pub fn selected_text(&self) -> String {
+        self.slice(self.sel.start(), self.sel.end())
+    }
+
+    pub fn set_caret(&mut self, pos: usize, extend: bool) {
+        let pos = pos.min(self.len_chars());
+        self.sel.caret = pos;
+        if !extend {
+            self.sel.anchor = pos;
+        }
+        self.break_merge();
+    }
+
+    pub fn select(&mut self, anchor: usize, caret: usize) {
+        let len = self.len_chars();
+        self.sel = Selection {
+            anchor: anchor.min(len),
+            caret: caret.min(len),
+        };
+        self.break_merge();
+    }
+
+    pub fn select_all(&mut self) {
+        self.select(0, self.len_chars());
+    }
+
+    fn break_merge(&mut self) {
+        if let Some(g) = self.undo.last_mut() {
+            g.mergeable = false;
+        }
+    }
+
+    // ----- navigation helpers -------------------------------------------
+
+    /// Position one step left; a CR LF pair counts as one step.
+    pub fn prev_pos(&self, pos: usize) -> usize {
+        if pos == 0 {
+            return 0;
+        }
+        if pos >= 2 && self.rope.char(pos - 1) == '\n' && self.rope.char(pos - 2) == '\r' {
+            pos - 2
+        } else {
+            pos - 1
+        }
+    }
+
+    /// Position one step right; a CR LF pair counts as one step.
+    pub fn next_pos(&self, pos: usize) -> usize {
+        let len = self.len_chars();
+        if pos >= len {
+            return len;
+        }
+        if self.rope.char(pos) == '\r' && pos + 1 < len && self.rope.char(pos + 1) == '\n' {
+            pos + 2
+        } else {
+            pos + 1
+        }
+    }
+
+    /// Start of the word left of `pos` (Ctrl+Left).
+    pub fn word_left(&self, pos: usize) -> usize {
+        let mut p = pos.min(self.len_chars());
+        if p == 0 {
+            return 0;
+        }
+        if is_eol_char(self.rope.char(p - 1)) {
+            return self.prev_pos(p);
+        }
+        while p > 0 && {
+            let c = self.rope.char(p - 1);
+            c.is_whitespace() && !is_eol_char(c)
+        } {
+            p -= 1;
+        }
+        if p == 0 {
+            return 0;
+        }
+        let word = is_word_char(self.rope.char(p - 1));
+        while p > 0 {
+            let c = self.rope.char(p - 1);
+            if c.is_whitespace() || is_word_char(c) != word {
+                break;
+            }
+            p -= 1;
+        }
+        p
+    }
+
+    /// Start of the next word right of `pos` (Ctrl+Right).
+    pub fn word_right(&self, pos: usize) -> usize {
+        let len = self.len_chars();
+        let mut p = pos.min(len);
+        if p >= len {
+            return len;
+        }
+        if is_eol_char(self.rope.char(p)) {
+            return self.next_pos(p);
+        }
+        let word = is_word_char(self.rope.char(p));
+        while p < len {
+            let c = self.rope.char(p);
+            if c.is_whitespace() || is_word_char(c) != word {
+                break;
+            }
+            p += 1;
+        }
+        while p < len {
+            let c = self.rope.char(p);
+            if !c.is_whitespace() || is_eol_char(c) {
+                break;
+            }
+            p += 1;
+        }
+        p
+    }
+
+    /// Range of the word (or run of same-class characters) at `pos`.
+    pub fn word_at(&self, pos: usize) -> (usize, usize) {
+        let len = self.len_chars();
+        let pos = pos.min(len);
+        let class = |c: char| {
+            if is_eol_char(c) {
+                0
+            } else if c.is_whitespace() {
+                1
+            } else if is_word_char(c) {
+                2
+            } else {
+                3
+            }
+        };
+        let k = if pos < len && class(self.rope.char(pos)) != 0 {
+            class(self.rope.char(pos))
+        } else if pos > 0 && class(self.rope.char(pos - 1)) != 0 {
+            class(self.rope.char(pos - 1))
+        } else {
+            return (pos, pos);
+        };
+        let (mut s, mut e) = (pos, pos);
+        while s > 0 && class(self.rope.char(s - 1)) == k {
+            s -= 1;
+        }
+        while e < len && class(self.rope.char(e)) == k {
+            e += 1;
+        }
+        (s, e)
+    }
+
+    // ----- editing ------------------------------------------------------
+
+    /// Starts a compound action that undoes as a single step.
+    pub fn begin_undo_group(&mut self) {
+        self.open_groups += 1;
+    }
+
+    pub fn end_undo_group(&mut self) {
+        self.open_groups = self.open_groups.saturating_sub(1);
+        if self.open_groups == 0 && !self.pending.is_empty() {
+            let edits = std::mem::take(&mut self.pending);
+            self.push_group(Group {
+                edits,
+                mergeable: false,
+            });
+        }
+    }
+
+    fn push_group(&mut self, group: Group) {
+        if self.saved_depth.is_some_and(|d| d > self.undo.len()) {
+            self.saved_depth = None; // saved state was in the discarded redo branch
+        }
+        self.redo.clear();
+        self.undo.push(group);
+    }
+
+    /// Replaces the char range `start..end` with `text`, placing the caret
+    /// after the inserted text.
+    pub fn replace_range(&mut self, start: usize, end: usize, text: &str) {
+        self.replace_impl(start, end, text, false);
+    }
+
+    fn replace_impl(&mut self, start: usize, end: usize, text: &str, typing: bool) {
+        let len = self.len_chars();
+        let (start, end) = (start.min(len), end.min(len));
+        let (start, end) = (start.min(end), start.max(end));
+        if start == end && text.is_empty() {
+            return;
+        }
+        let removed = self.rope.slice(start..end).to_string();
+        let edit = Edit {
+            pos: start,
+            removed,
+            inserted: text.to_string(),
+            sel_before: self.sel,
+        };
+        self.rope.remove(start..end);
+        self.rope.insert(start, text);
+        let caret = start + text.chars().count();
+        self.sel = Selection {
+            anchor: caret,
+            caret,
+        };
+
+        if self.open_groups > 0 {
+            self.pending.push(edit);
+            return;
+        }
+        // Merge consecutive typed characters into one undo step.
+        let clean_before = self.saved_depth == Some(self.undo.len());
+        if typing && !clean_before && self.redo.is_empty() {
+            if let Some(g) = self.undo.last_mut() {
+                if g.mergeable {
+                    if let Some(last) = g.edits.last_mut() {
+                        if edit.removed.is_empty()
+                            && last.removed.is_empty()
+                            && last.pos + last.inserted.chars().count() == edit.pos
+                        {
+                            last.inserted.push_str(&edit.inserted);
+                            return;
+                        }
+                    }
+                }
+            }
+        }
+        self.push_group(Group {
+            edits: vec![edit],
+            mergeable: typing,
+        });
+    }
+
+    /// Inserts `text` over the current selection.
+    pub fn insert(&mut self, text: &str) {
+        self.replace_impl(self.sel.start(), self.sel.end(), text, false);
+    }
+
+    /// Inserts typed text; consecutive calls merge into one undo step.
+    pub fn type_text(&mut self, text: &str) {
+        let breaks = text.chars().any(|c| c.is_whitespace());
+        self.replace_impl(self.sel.start(), self.sel.end(), text, true);
+        if breaks {
+            self.break_merge();
+        }
+    }
+
+    /// Inserts a line break in the document's EOL mode, copying the
+    /// current line's leading whitespace when `auto_indent`.
+    pub fn new_line(&mut self, auto_indent: bool) {
+        let mut text = self.eol.as_str().to_string();
+        if auto_indent {
+            let line = self.line_of(self.sel.start());
+            let start = self.line_start(line);
+            let limit = self.sel.start();
+            let indent: String = self
+                .rope
+                .slice(start..limit)
+                .chars()
+                .take_while(|c| *c == ' ' || *c == '\t')
+                .collect();
+            text.push_str(&indent);
+        }
+        self.insert(&text);
+    }
+
+    /// Backspace key.
+    pub fn delete_back(&mut self) {
+        if self.sel.is_empty() {
+            let p = self.sel.caret;
+            self.replace_range(self.prev_pos(p), p, "");
+        } else {
+            self.insert("");
+        }
+    }
+
+    /// Delete key.
+    pub fn delete_forward(&mut self) {
+        if self.sel.is_empty() {
+            let p = self.sel.caret;
+            self.replace_range(p, self.next_pos(p), "");
+        } else {
+            self.insert("");
+        }
+    }
+
+    pub fn can_undo(&self) -> bool {
+        !self.undo.is_empty()
+    }
+
+    pub fn can_redo(&self) -> bool {
+        !self.redo.is_empty()
+    }
+
+    pub fn undo(&mut self) -> bool {
+        let Some(group) = self.undo.pop() else {
+            return false;
+        };
+        for e in group.edits.iter().rev() {
+            let end = e.pos + e.inserted.chars().count();
+            self.rope.remove(e.pos..end);
+            self.rope.insert(e.pos, &e.removed);
+        }
+        if let Some(first) = group.edits.first() {
+            self.sel = first.sel_before;
+        }
+        self.redo.push(Group {
+            mergeable: false,
+            ..group
+        });
+        true
+    }
+
+    pub fn redo(&mut self) -> bool {
+        let Some(group) = self.redo.pop() else {
+            return false;
+        };
+        let mut caret = self.sel.caret;
+        for e in &group.edits {
+            let end = e.pos + e.removed.chars().count();
+            self.rope.remove(e.pos..end);
+            self.rope.insert(e.pos, &e.inserted);
+            caret = e.pos + e.inserted.chars().count();
+        }
+        self.sel = Selection {
+            anchor: caret,
+            caret,
+        };
+        self.undo.push(group);
+        true
+    }
+
+    /// Converts every line ending to `eol` (Edit > EOL Conversion).
+    pub fn convert_eol(&mut self, eol: Eol) {
+        let text = self.text();
+        let mut out = String::with_capacity(text.len());
+        let mut chars = text.chars().peekable();
+        while let Some(c) = chars.next() {
+            match c {
+                '\r' => {
+                    if chars.peek() == Some(&'\n') {
+                        chars.next();
+                    }
+                    out.push_str(eol.as_str());
+                }
+                '\n' => out.push_str(eol.as_str()),
+                other => out.push(other),
+            }
+        }
+        self.eol = eol;
+        if out != text {
+            let line = self.line_of(self.sel.caret);
+            self.replace_range(0, self.len_chars(), &out);
+            let pos = self.line_start(line);
+            self.sel = Selection {
+                anchor: pos,
+                caret: pos,
+            };
+        }
+    }
+
+    /// File name for the tab: the path's file name or `fallback`.
+    pub fn display_name(&self, fallback: &str) -> String {
+        self.path
+            .as_ref()
+            .and_then(|p| p.file_name())
+            .map(|n| n.to_string_lossy().into_owned())
+            .unwrap_or_else(|| fallback.to_string())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn typing_merges_into_one_undo_step_per_word() {
+        let mut d = Document::new();
+        for c in "hello world".chars() {
+            d.type_text(&c.to_string());
+        }
+        assert_eq!(d.text(), "hello world");
+        assert!(d.is_dirty());
+        assert!(d.undo());
+        assert_eq!(d.text(), "hello ");
+        assert!(d.undo());
+        assert_eq!(d.text(), "");
+        assert!(!d.is_dirty());
+        assert!(!d.undo());
+        assert!(d.redo());
+        assert!(d.redo());
+        assert_eq!(d.text(), "hello world");
+        assert_eq!(d.sel.caret, 11);
+    }
+
+    #[test]
+    fn selection_replace_and_undo_restores_selection() {
+        let mut d = Document::from_bytes(b"one two three");
+        d.select(4, 7);
+        d.insert("2");
+        assert_eq!(d.text(), "one 2 three");
+        d.undo();
+        assert_eq!(d.text(), "one two three");
+        assert_eq!((d.sel.anchor, d.sel.caret), (4, 7));
+    }
+
+    #[test]
+    fn crlf_is_one_step() {
+        let mut d = Document::from_bytes(b"ab\r\ncd");
+        assert_eq!(d.eol, Eol::Windows);
+        assert_eq!(d.len_lines(), 2);
+        assert_eq!(d.line_end(0), 2);
+        assert_eq!(d.line_text(1), "cd");
+        assert_eq!(d.next_pos(2), 4);
+        assert_eq!(d.prev_pos(4), 2);
+        d.set_caret(4, false);
+        d.delete_back();
+        assert_eq!(d.text(), "abcd");
+    }
+
+    #[test]
+    fn auto_indent_and_groups() {
+        let mut d = Document::from_bytes(b"\tfoo");
+        d.eol = Eol::Unix;
+        d.set_caret(4, false);
+        d.new_line(true);
+        assert_eq!(d.text(), "\tfoo\n\t");
+        d.begin_undo_group();
+        d.insert("a");
+        d.insert("b");
+        d.end_undo_group();
+        d.undo();
+        assert_eq!(d.text(), "\tfoo\n\t");
+    }
+
+    #[test]
+    fn words() {
+        let d = Document::from_bytes(b"foo_bar  baz(qux)\nx");
+        assert_eq!(d.word_right(0), 9);
+        assert_eq!(d.word_right(9), 12);
+        assert_eq!(d.word_left(12), 9);
+        assert_eq!(d.word_left(9), 0);
+        assert_eq!(d.word_at(10), (9, 12));
+        assert_eq!(d.word_at(12), (12, 13));
+        assert_eq!(d.word_right(17), 18);
+    }
+
+    #[test]
+    fn dirty_tracking_and_eol_conversion() {
+        let dir = std::env::temp_dir().join(format!("nex-core-test-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let path = dir.join("a.txt");
+        let mut d = Document::from_bytes(b"a\nb\r\nc");
+        d.convert_eol(Eol::Windows);
+        assert_eq!(d.text(), "a\r\nb\r\nc");
+        d.save_as(&path).unwrap();
+        assert!(!d.is_dirty());
+        d.type_text("x");
+        assert!(d.is_dirty());
+        d.undo();
+        assert!(!d.is_dirty());
+        d.undo();
+        assert!(d.is_dirty());
+        let loaded = Document::load(&path).unwrap();
+        assert_eq!(loaded.text(), "a\r\nb\r\nc");
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+}

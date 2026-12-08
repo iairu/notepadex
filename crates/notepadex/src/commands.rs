@@ -1,0 +1,456 @@
+//! Menu command dispatch (the counterpart of Notepad++'s `NppCommands.cpp`).
+
+use crate::app::{App, CMD_ACTIVATE_TAB, DEFAULT_FONT_SIZE};
+use crate::dialogs;
+use crate::editor;
+use crate::resources::cmd::*;
+use nex_core::{Document, Encoding, Eol};
+
+/// Char range covering whole lines touched by the selection.
+fn selected_lines(doc: &Document) -> (usize, usize) {
+    let first = doc.line_of(doc.sel.start());
+    let mut last = doc.line_of(doc.sel.end());
+    if last > first && doc.sel.end() == doc.line_start(last) {
+        last -= 1;
+    }
+    (first, last)
+}
+
+fn convert_case(doc: &mut Document, upper: bool) {
+    if doc.sel.is_empty() {
+        return;
+    }
+    let sel = doc.sel;
+    let text = doc.selected_text();
+    let converted: String = if upper {
+        text.to_uppercase()
+    } else {
+        text.to_lowercase()
+    };
+    if converted != text {
+        doc.replace_range(sel.start(), sel.end(), &converted);
+        if converted.chars().count() == text.chars().count() {
+            doc.select(sel.anchor, sel.caret);
+        }
+    }
+}
+
+fn duplicate_line(doc: &mut Document) {
+    let line = doc.line_of(doc.sel.caret);
+    let caret = doc.sel.caret;
+    let text = doc.line_text(line);
+    let end = doc.line_end(line);
+    let insert = format!("{}{}", doc.eol.as_str(), text);
+    doc.replace_range(end, end, &insert);
+    doc.set_caret(caret, false);
+}
+
+fn move_lines(doc: &mut Document, down: bool) {
+    let (first, last) = selected_lines(doc);
+    let count = doc.len_lines();
+    if (!down && first == 0) || (down && last + 1 >= count) {
+        return;
+    }
+    let sel = doc.sel;
+    let eol = doc.eol.as_str().to_string();
+    let block: Vec<String> = (first..=last).map(|l| doc.line_text(l)).collect();
+    doc.begin_undo_group();
+    if down {
+        let other = doc.line_text(last + 1);
+        let (a, b) = (doc.line_start(first), doc.line_end(last + 1));
+        let text = format!("{other}{eol}{}", block.join(&eol));
+        doc.replace_range(a, b, &text);
+        let shift = other.chars().count() + eol.chars().count();
+        doc.select(sel.anchor + shift, sel.caret + shift);
+    } else {
+        let other = doc.line_text(first - 1);
+        let (a, b) = (doc.line_start(first - 1), doc.line_end(last));
+        let text = format!("{}{eol}{other}", block.join(&eol));
+        doc.replace_range(a, b, &text);
+        let delta = other.chars().count() + (doc.line_start(first) - doc.line_end(first - 1));
+        doc.select(
+            sel.anchor.saturating_sub(delta),
+            sel.caret.saturating_sub(delta),
+        );
+    }
+    doc.end_undo_group();
+}
+
+fn trim_trailing(doc: &mut Document) {
+    doc.begin_undo_group();
+    for line in 0..doc.len_lines() {
+        let text = doc.line_text(line);
+        let keep = text.trim_end_matches([' ', '\t']).chars().count();
+        let start = doc.line_start(line);
+        doc.replace_range(start + keep, start + text.chars().count(), "");
+    }
+    doc.end_undo_group();
+}
+
+fn join_lines(doc: &mut Document) {
+    let (first, last) = selected_lines(doc);
+    if first == last {
+        return;
+    }
+    let joined: Vec<String> = (first..=last).map(|l| doc.line_text(l)).collect();
+    let (a, b) = (doc.line_start(first), doc.line_end(last));
+    let text = joined.join(" ");
+    doc.replace_range(a, b, &text);
+    doc.select(a, a + text.chars().count());
+}
+
+/// Days since 1970-01-01 to (year, month, day).
+fn civil_from_days(z: i64) -> (i64, u32, u32) {
+    let z = z + 719_468;
+    let era = z.div_euclid(146_097);
+    let doe = z.rem_euclid(146_097);
+    let yoe = (doe - doe / 1460 + doe / 36_524 - doe / 146_096) / 365;
+    let doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
+    let mp = (5 * doy + 2) / 153;
+    let d = (doy - (153 * mp + 2) / 5 + 1) as u32;
+    let m = if mp < 10 { mp + 3 } else { mp - 9 } as u32;
+    (yoe + era * 400 + i64::from(m <= 2), m, d)
+}
+
+/// Current date and time (UTC until local time zones are wired in).
+fn date_time(long: bool) -> String {
+    let secs = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_secs() as i64)
+        .unwrap_or(0);
+    let days = secs.div_euclid(86_400);
+    let rem = secs.rem_euclid(86_400);
+    let (y, m, d) = civil_from_days(days);
+    let (hh, mm) = (rem / 3600, rem % 3600 / 60);
+    if long {
+        const DAYS: [&str; 7] = [
+            "Thursday",
+            "Friday",
+            "Saturday",
+            "Sunday",
+            "Monday",
+            "Tuesday",
+            "Wednesday",
+        ];
+        const MONTHS: [&str; 12] = [
+            "January",
+            "February",
+            "March",
+            "April",
+            "May",
+            "June",
+            "July",
+            "August",
+            "September",
+            "October",
+            "November",
+            "December",
+        ];
+        format!(
+            "{hh:02}:{mm:02} {}, {} {d}, {y}",
+            DAYS[days.rem_euclid(7) as usize],
+            MONTHS[m as usize - 1]
+        )
+    } else {
+        format!("{hh:02}:{mm:02} {m}/{d}/{y}")
+    }
+}
+
+impl App {
+    pub fn run_command(&mut self, ctx: &egui::Context, id: i32) {
+        if id >= CMD_ACTIVATE_TAB {
+            self.activate((id - CMD_ACTIVATE_TAB) as usize);
+            return;
+        }
+        let tab_width = self.settings.tab_width;
+        let active = self.active;
+        let mut edited = true;
+        match id {
+            // ----- File ----------------------------------------------------
+            IDM_FILE_NEW => self.new_document(),
+            IDM_FILE_OPEN => {
+                let mut dlg = rfd::FileDialog::new().set_title("Open");
+                if let Some(dir) = self.tab().doc.path.as_ref().and_then(|p| p.parent()) {
+                    dlg = dlg.set_directory(dir);
+                }
+                for path in dlg.pick_files().unwrap_or_default() {
+                    self.open_path(&path);
+                }
+            }
+            IDM_FILE_RELOAD => {
+                if let Some(path) = self.tab().doc.path.clone() {
+                    match Document::load(&path) {
+                        Ok(doc) => {
+                            let tab = self.tab();
+                            let caret = tab.doc.sel.caret;
+                            tab.doc = doc;
+                            tab.doc.set_caret(caret, false);
+                        }
+                        Err(e) => self.dialogs.message("Reload failed", e.to_string()),
+                    }
+                }
+            }
+            IDM_FILE_SAVE => {
+                self.save_tab(active, false);
+            }
+            IDM_FILE_SAVEAS => {
+                self.save_tab(active, true);
+            }
+            IDM_FILE_SAVECOPYAS => {
+                let name = self.tab().name();
+                if let Some(path) = rfd::FileDialog::new()
+                    .set_title("Save a Copy As")
+                    .set_file_name(name)
+                    .save_file()
+                {
+                    if let Err(e) = self.tab().doc.write_to(&path) {
+                        self.dialogs.message("Save failed", e.to_string());
+                    }
+                }
+            }
+            IDM_FILE_SAVEALL => {
+                for i in 0..self.tabs.len() {
+                    if self.tabs[i].doc.is_dirty() && !self.save_tab(i, false) {
+                        break;
+                    }
+                }
+            }
+            IDM_FILE_CLOSE => {
+                let id = self.tab().id;
+                self.request_close([id]);
+            }
+            IDM_FILE_CLOSEALL => {
+                let ids: Vec<u64> = self.tabs.iter().map(|t| t.id).collect();
+                self.request_close(ids);
+            }
+            IDM_FILE_CLOSEALL_BUT_CURRENT
+            | IDM_FILE_CLOSEALL_TOLEFT
+            | IDM_FILE_CLOSEALL_TORIGHT
+            | IDM_FILE_CLOSEALL_UNCHANGED => {
+                let ids: Vec<u64> = self
+                    .tabs
+                    .iter()
+                    .enumerate()
+                    .filter(|(i, t)| match id {
+                        IDM_FILE_CLOSEALL_BUT_CURRENT => *i != active,
+                        IDM_FILE_CLOSEALL_TOLEFT => *i < active,
+                        IDM_FILE_CLOSEALL_TORIGHT => *i > active,
+                        _ => !t.doc.is_dirty(),
+                    })
+                    .map(|(_, t)| t.id)
+                    .collect();
+                self.request_close(ids);
+            }
+            IDM_FILE_EXIT => ctx.send_viewport_cmd(egui::ViewportCommand::Close),
+
+            // ----- Edit ----------------------------------------------------
+            IDM_EDIT_UNDO => {
+                self.doc().undo();
+            }
+            IDM_EDIT_REDO => {
+                self.doc().redo();
+            }
+            IDM_EDIT_CUT => {
+                let doc = self.doc();
+                if !doc.sel.is_empty() {
+                    ctx.copy_text(doc.selected_text());
+                    doc.insert("");
+                }
+            }
+            IDM_EDIT_COPY => {
+                let doc = self.doc();
+                if !doc.sel.is_empty() {
+                    ctx.copy_text(doc.selected_text());
+                }
+            }
+            IDM_EDIT_PASTE => {
+                self.tab().view.focus = true;
+                editor::request_paste(ctx);
+            }
+            IDM_EDIT_DELETE => self.doc().delete_forward(),
+            IDM_EDIT_SELECTALL => self.doc().select_all(),
+            IDM_EDIT_INSERT_DATETIME_SHORT => self.doc().insert(&date_time(false)),
+            IDM_EDIT_INSERT_DATETIME_LONG => self.doc().insert(&date_time(true)),
+            IDM_EDIT_FULLPATHTOCLIP => ctx.copy_text(self.tab().full_name()),
+            IDM_EDIT_FILENAMETOCLIP => ctx.copy_text(self.tab().name()),
+            IDM_EDIT_CURRENTDIRTOCLIP => {
+                if let Some(dir) = self.tab().doc.path.as_ref().and_then(|p| p.parent()) {
+                    ctx.copy_text(dir.display().to_string());
+                }
+            }
+            IDM_EDIT_COPY_ALL_NAMES => ctx.copy_text(
+                self.tabs
+                    .iter()
+                    .map(|t| t.name())
+                    .collect::<Vec<_>>()
+                    .join("\r\n"),
+            ),
+            IDM_EDIT_COPY_ALL_PATHS => ctx.copy_text(
+                self.tabs
+                    .iter()
+                    .map(|t| t.full_name())
+                    .collect::<Vec<_>>()
+                    .join("\r\n"),
+            ),
+            IDM_EDIT_INS_TAB => editor::indent_lines(self.doc(), false, tab_width),
+            IDM_EDIT_RMV_TAB => editor::indent_lines(self.doc(), true, tab_width),
+            IDM_EDIT_UPPERCASE => convert_case(self.doc(), true),
+            IDM_EDIT_LOWERCASE => convert_case(self.doc(), false),
+            IDM_EDIT_DUP_LINE => duplicate_line(self.doc()),
+            IDM_EDIT_LINE_UP => move_lines(self.doc(), false),
+            IDM_EDIT_LINE_DOWN => move_lines(self.doc(), true),
+            IDM_EDIT_JOIN_LINES => join_lines(self.doc()),
+            IDM_EDIT_TRIMTRAILING => trim_trailing(self.doc()),
+            IDM_FORMAT_TODOS => self.doc().convert_eol(Eol::Windows),
+            IDM_FORMAT_TOUNIX => self.doc().convert_eol(Eol::Unix),
+            IDM_FORMAT_TOMAC => self.doc().convert_eol(Eol::Mac),
+            IDM_EDIT_COLUMNMODE => self.dialogs.open_generic("IDD_COLUMNEDIT"),
+
+            // ----- Search --------------------------------------------------
+            IDM_SEARCH_FIND | IDM_SEARCH_REPLACE | IDM_SEARCH_FINDINFILES | IDM_SEARCH_MARK => {
+                let seed = {
+                    let doc = self.doc();
+                    if doc.sel.is_empty() {
+                        let (a, b) = doc.word_at(doc.sel.caret);
+                        doc.slice(a, b).trim().to_string()
+                    } else {
+                        doc.selected_text()
+                    }
+                };
+                let tab = match id {
+                    IDM_SEARCH_FIND => 0,
+                    IDM_SEARCH_REPLACE => 1,
+                    IDM_SEARCH_FINDINFILES => 2,
+                    _ => 4,
+                };
+                self.dialogs.open_find(tab, Some(seed));
+            }
+            IDM_SEARCH_FINDNEXT => {
+                dialogs::find_next(self, ctx, false);
+            }
+            IDM_SEARCH_FINDPREV => {
+                dialogs::find_next(self, ctx, true);
+            }
+            IDM_SEARCH_SETANDFINDNEXT | IDM_SEARCH_SETANDFINDPREV => {
+                let doc = self.doc();
+                let text = if doc.sel.is_empty() {
+                    let (a, b) = doc.word_at(doc.sel.caret);
+                    doc.slice(a, b)
+                } else {
+                    doc.selected_text()
+                };
+                self.dialogs.find.set_text("IDFINDWHAT", text);
+                dialogs::find_next(self, ctx, id == IDM_SEARCH_SETANDFINDPREV);
+            }
+            IDM_SEARCH_GOTOLINE => self.dialogs.open_goto(),
+            IDM_SEARCH_FINDCHARINRANGE => self.dialogs.open_generic("IDD_FINDCHARACTERS"),
+
+            // ----- View ----------------------------------------------------
+            IDM_VIEW_ZOOMIN => self.settings.font_size = (self.settings.font_size + 1.0).min(60.0),
+            IDM_VIEW_ZOOMOUT => self.settings.font_size = (self.settings.font_size - 1.0).max(5.0),
+            IDM_VIEW_ZOOMRESTORE => self.settings.font_size = DEFAULT_FONT_SIZE,
+            IDM_VIEW_TAB_NEXT => {
+                let n = (active + 1) % self.tabs.len();
+                self.activate(n);
+            }
+            IDM_VIEW_TAB_PREV => {
+                let n = (active + self.tabs.len() - 1) % self.tabs.len();
+                self.activate(n);
+            }
+
+            // ----- Encoding ------------------------------------------------
+            IDM_FORMAT_ANSI => self.doc().encoding = Encoding::Ansi,
+            IDM_FORMAT_AS_UTF_8 => self.doc().encoding = Encoding::Utf8,
+            IDM_FORMAT_UTF_8 => self.doc().encoding = Encoding::Utf8Bom,
+            IDM_FORMAT_UTF_16BE => self.doc().encoding = Encoding::Utf16BeBom,
+            IDM_FORMAT_UTF_16LE => self.doc().encoding = Encoding::Utf16LeBom,
+
+            // ----- dialogs whose behaviour comes in later milestones --------
+            IDM_SETTING_PREFERENCE => self.dialogs.preferences_open = true,
+            IDM_LANGSTYLE_CONFIG_DLG => self.dialogs.open_generic("IDD_STYLER_DLG"),
+            IDM_SETTING_SHORTCUT_MAPPER
+            | IDM_SETTING_SHORTCUT_MAPPER_MACRO
+            | IDM_SETTING_SHORTCUT_MAPPER_RUN => {
+                self.dialogs.open_generic("IDD_SHORTCUTMAPPER_DLG")
+            }
+            IDM_SETTING_PLUGINADM => self.dialogs.open_generic("IDD_PLUGINSADMIN_DLG"),
+            IDM_EXECUTE => self.dialogs.open_generic("IDD_RUN_DLG"),
+            IDM_MACRO_RUNMULTIMACRODLG => self.dialogs.open_generic("IDD_RUN_MACRO_DLG"),
+            IDM_WINDOW_WINDOWS => self.dialogs.open_generic("IDD_WINDOWS"),
+            IDM_LANG_USER_DLG => self.dialogs.open_generic("IDD_GLOBAL_USERDEFINE_DLG"),
+            IDM_TOOL_MD5_GENERATE
+            | IDM_TOOL_SHA1_GENERATE
+            | IDM_TOOL_SHA256_GENERATE
+            | IDM_TOOL_SHA512_GENERATE => self.dialogs.open_generic("IDD_HASHFROMTEXT_DLG"),
+            IDM_TOOL_MD5_GENERATEFROMFILE
+            | IDM_TOOL_SHA1_GENERATEFROMFILE
+            | IDM_TOOL_SHA256_GENERATEFROMFILE
+            | IDM_TOOL_SHA512_GENERATEFROMFILE => {
+                self.dialogs.open_generic("IDD_HASHFROMFILES_DLG")
+            }
+            IDM_DEBUGINFO => self.dialogs.open_generic("IDD_DEBUGINFOBOX"),
+            IDM_CMDLINEARGUMENTS => self.dialogs.open_generic("IDD_COMMANDLINEARGSBOX"),
+            IDM_ABOUT => self.dialogs.about_open = true,
+
+            _ => {
+                edited = false;
+                let title = self.command_title(id);
+                self.notify(ctx, format!("\"{title}\" is not implemented yet"));
+            }
+        }
+        if edited {
+            let tab = self.tab();
+            tab.view.reveal_caret = true;
+            tab.view.desired_col = None;
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn doc(text: &str) -> Document {
+        let mut d = Document::from_bytes(text.as_bytes());
+        d.eol = Eol::Unix;
+        d
+    }
+
+    #[test]
+    fn line_commands() {
+        let mut d = doc("one\ntwo\nthree");
+        d.set_caret(5, false);
+        duplicate_line(&mut d);
+        assert_eq!(d.text(), "one\ntwo\ntwo\nthree");
+        assert_eq!(d.sel.caret, 5);
+        d.undo();
+        d.set_caret(5, false);
+        move_lines(&mut d, true);
+        assert_eq!(d.text(), "one\nthree\ntwo");
+        assert_eq!(d.sel.caret, 11);
+        move_lines(&mut d, false);
+        assert_eq!(d.text(), "one\ntwo\nthree");
+        assert_eq!(d.sel.caret, 5);
+        move_lines(&mut d, false);
+        assert_eq!(d.text(), "two\none\nthree");
+        assert_eq!(d.sel.caret, 1);
+        move_lines(&mut d, false);
+        assert_eq!(d.text(), "two\none\nthree");
+        d.select_all();
+        join_lines(&mut d);
+        assert_eq!(d.text(), "two one three");
+    }
+
+    #[test]
+    fn text_commands() {
+        let mut d = doc("a  \n\tb\t \nc");
+        trim_trailing(&mut d);
+        assert_eq!(d.text(), "a\n\tb\nc");
+        d.select(0, 1);
+        convert_case(&mut d, true);
+        assert_eq!(d.text(), "A\n\tb\nc");
+        assert_eq!((d.sel.anchor, d.sel.caret), (0, 1));
+        assert_eq!(civil_from_days(0), (1970, 1, 1));
+        assert_eq!(civil_from_days(20_795), (2026, 12, 8));
+    }
+}
