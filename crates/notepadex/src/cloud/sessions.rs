@@ -1,10 +1,10 @@
 //! Synced sessions: every window is a session, and every session with
 //! documents is in Dropbox (see `nex-sync`'s `engine/sessions.rs`).
 //!
-//! * Desktop: the first window keeps the session of this device ("home");
-//!   at launch it opens one more window, a process started with
-//!   `--session <id>`, for each session in the cloud that this device has
-//!   not seen yet or that had a window here when NotepadEX last quit.
+//! * Desktop: each window has a session of its own (`app.session.id`, see
+//!   `session.rs`), which is also its id in the cloud. At launch, the
+//!   first window opens one more window (`notepadex --session <id>`) for
+//!   each session of the cloud that this device has never had.
 //! * Web (one window, as on a phone): when Dropbox is linked and the cloud
 //!   has sessions, a picker comes first: continue a session, open another
 //!   one, start a new one, or remove one.
@@ -14,21 +14,17 @@ use crate::app::App;
 use nex_sync::host::{Command, Host};
 use nex_sync::{DocId, SessionId, SessionInfo};
 
-/// The session a desktop window was started for, from `--session <id>`.
-fn session_arg() -> Option<SessionId> {
+/// Desktop: true when NotepadEX was started without `--session` or
+/// `--new-window`; that window opens the sessions of the cloud.
+fn plain_launch() -> bool {
     #[cfg(not(target_arch = "wasm32"))]
     {
-        let mut args = std::env::args().skip(1);
-        while let Some(arg) = args.next() {
-            if arg == "--session" {
-                return args
-                    .next()
-                    .map(|s| s.trim().to_lowercase())
-                    .filter(|s| !s.is_empty() && s.chars().all(|c| c.is_ascii_hexdigit()));
-            }
-        }
+        !std::env::args().any(|a| a == "--session" || a == "--new-window")
     }
-    None
+    #[cfg(target_arch = "wasm32")]
+    {
+        false
+    }
 }
 
 #[derive(Default)]
@@ -104,6 +100,7 @@ fn ago(ms: u64) -> String {
     }
 }
 
+#[cfg(not(target_arch = "wasm32"))]
 fn load_set(name: &str) -> Vec<SessionId> {
     Host::load(name)
         .map(|t| {
@@ -116,57 +113,49 @@ fn load_set(name: &str) -> Vec<SessionId> {
         .unwrap_or_default()
 }
 
+#[cfg(not(target_arch = "wasm32"))]
 fn save_set(name: &str, set: &[SessionId]) {
     Host::save(name, &set.join("\n"));
 }
 
-/// Picks the session of the window before the first sync.
+/// Before the first sync: nothing is opened until the window's session is
+/// known (desktop: at the first frame; web: when the user has picked one).
 pub(super) fn start(cloud: &mut Cloud, host: &Host) {
     cloud.links_name = "links".into();
+    host.send(Command::Attach { session: None });
+}
+
+/// At the first frame, when the window's session is known.
+pub(super) fn init(app: &App, cloud: &mut Cloud) {
+    cloud.initialized = true;
+    let sid = app.session.id.clone();
     if cfg!(target_arch = "wasm32") {
-        // Undecided until the user picks, or until it turns out that the
-        // cloud has no session to pick from.
-        cloud.previous_session = Host::load("cloud-session").filter(|s| !s.is_empty());
-        host.send(Command::Attach { session: None });
+        // The session this browser had; the picker offers it first.
+        cloud.previous_session = Some(sid);
         return;
     }
-    let session = match session_arg() {
-        Some(sid) => {
-            cloud.links_name = format!("links-{sid}");
-            let mut windows = load_set("windows");
-            if !windows.contains(&sid) {
-                windows.push(sid.clone());
-                save_set("windows", &windows);
-            }
-            sid
-        }
-        None => {
-            cloud.home = true;
-            Host::load("home-session")
-                .map(|s| s.trim().to_owned())
-                .filter(|s| !s.is_empty())
-                .unwrap_or_else(|| {
-                    let sid = Host::new_id();
-                    Host::save("home-session", &sid);
-                    sid
-                })
-        }
-    };
-    host.send(Command::Attach {
-        session: Some(session.clone()),
+    cloud.home = plain_launch();
+    cloud.links_name = format!("links-{sid}");
+    cloud.links = Host::load(&cloud.links_name)
+        .map(|t| super::links_from_text(&t))
+        .unwrap_or_default();
+    cloud.saved_links = cloud.links.clone();
+    cloud.previous_session = Some(sid.clone());
+    cloud.send(Command::Attach {
+        session: Some(sid.clone()),
     });
-    host.send(Command::SetSession {
+    cloud.send(Command::SetSession {
         order: Vec::new(),
         active: None,
         device: device_name(),
     });
-    cloud.session = Some(session);
+    cloud.session = Some(sid);
 }
 
 /// The sessions of the cloud after a sync.
 pub(super) fn arrived(app: &mut App, cloud: &mut Cloud, list: Vec<SessionInfo>) {
     cloud.sessions = list;
-    if cloud.session.is_none() && !cloud.picker.open {
+    if cloud.session.is_none() && !cloud.picker.open && cloud.initialized {
         if cloud.sessions.is_empty() {
             // Nothing to pick from: the window's session continues.
             let sid = cloud.previous_session.clone();
@@ -181,65 +170,32 @@ pub(super) fn arrived(app: &mut App, cloud: &mut Cloud, list: Vec<SessionInfo>) 
     }
 }
 
-/// Desktop, at launch: a window for each session that should have one.
+/// Desktop, at launch: a window for each session of the cloud this device
+/// has never had. Sessions it had are its own business (`session.rs`
+/// reopens the windows of the last run; a session whose window the user
+/// closed stays closed).
 fn launch_windows(cloud: &Cloud) {
     #[cfg(not(target_arch = "wasm32"))]
     {
+        let store = nex_session::store::Store::open_default();
         let mut seen = load_set("seen-sessions");
-        let mut windows = load_set("windows");
         let own = cloud.session.clone().unwrap_or_default();
-        let exe = std::env::current_exe().ok();
         for session in &cloud.sessions {
             let sid = &session.id;
-            if *sid == own {
-                continue;
-            }
-            if !seen.contains(sid) || windows.contains(sid) {
-                if let Some(exe) = &exe {
-                    if std::process::Command::new(exe)
-                        .arg("--session")
-                        .arg(sid)
-                        .spawn()
-                        .is_ok()
-                        && !windows.contains(sid)
-                    {
-                        windows.push(sid.clone());
-                    }
-                }
+            let local = store.as_ref().is_some_and(|s| s.load(sid).is_some());
+            if *sid != own && !seen.contains(sid) && !local {
+                crate::platform::reopen(sid);
             }
         }
-        // Sessions that are gone from the cloud need no window.
-        windows.retain(|w| cloud.sessions.iter().any(|s| s.id == *w));
-        for session in &cloud.sessions {
-            if !seen.contains(&session.id) {
-                seen.push(session.id.clone());
+        for sid in cloud.sessions.iter().map(|s| &s.id).chain([&own]) {
+            if !seen.contains(sid) {
+                seen.push(sid.clone());
             }
-        }
-        if !seen.contains(&own) {
-            seen.push(own);
         }
         save_set("seen-sessions", &seen);
-        save_set("windows", &windows);
     }
     #[cfg(target_arch = "wasm32")]
     let _ = cloud;
-}
-
-/// Desktop, when a window closes: a session window that has no documents
-/// any more does not come back at the next launch.
-#[cfg(not(target_arch = "wasm32"))]
-pub(super) fn on_exit(app: &App) {
-    let cloud = &app.cloud;
-    if cloud.home || cloud.host.is_none() {
-        return;
-    }
-    let Some(sid) = &cloud.session else { return };
-    if app.tabs.iter().any(|t| cloud.tracked.contains_key(&t.id)) {
-        return;
-    }
-    let mut windows = load_set("windows");
-    windows.retain(|w| w != sid);
-    save_set("windows", &windows);
 }
 
 /// Tells the engine the order of the tabs. Returns true when it changed.
@@ -285,7 +241,7 @@ fn unsynced(cloud: &Cloud, tab: &crate::app::Tab) -> bool {
 
 /// Makes `session` (a new one for `None`) the session of the window.
 fn choose(app: &mut App, cloud: &mut Cloud, session: Option<SessionId>) {
-    let sid = session.unwrap_or_else(Host::new_id);
+    let sid = session.unwrap_or_else(crate::session::new_id);
     if cloud.previous_session.as_ref() != Some(&sid) {
         // The tabs restored here belong to the previous session, which
         // keeps them in the cloud. What the cloud may not have yet comes
@@ -308,7 +264,7 @@ fn choose(app: &mut App, cloud: &mut Cloud, session: Option<SessionId>) {
         }
         app.activate(app.active.min(app.tabs.len() - 1));
     }
-    Host::save("cloud-session", &sid);
+    app.session.id = sid.clone();
     cloud.previous_session = Some(sid.clone());
     cloud.send(Command::Attach {
         session: Some(sid.clone()),

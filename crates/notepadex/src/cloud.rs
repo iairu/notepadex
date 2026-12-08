@@ -183,6 +183,8 @@ pub struct Cloud {
     sent_session: Option<(Vec<DocId>, Option<DocId>)>,
     /// Desktop: the first window, which opens the others.
     home: bool,
+    /// The window's session is known (the first frame has run).
+    initialized: bool,
     windows_launched: bool,
     picker: sessions::Picker,
     /// Where the links of this window are kept.
@@ -285,6 +287,9 @@ pub fn poll(app: &mut App, ctx: &egui::Context) {
         return;
     }
     let mut cloud = std::mem::take(&mut app.cloud);
+    if !cloud.initialized {
+        sessions::init(app, &mut cloud);
+    }
     let now = ctx.input(|i| i.time);
     let events = cloud.host.as_ref().map(Host::poll).unwrap_or_default();
     for event in events {
@@ -639,7 +644,6 @@ fn apply_action(app: &mut App, cloud: &mut Cloud, ctx: &egui::Context, action: A
 /// moment for it to arrive. The documents stay in the cloud.
 #[cfg(not(target_arch = "wasm32"))]
 pub fn flush(app: &mut App) {
-    sessions::on_exit(app);
     let cloud = &mut app.cloud;
     if !cloud.status.linked {
         return;

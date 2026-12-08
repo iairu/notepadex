@@ -1,0 +1,234 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  The NotepadEX installer for Windows (WiX 5). Build it with installer/build.sh.
+
+  Wizard: welcome, licence, install folder, ready, progress (which removes a
+  previous version and then installs the new one), and a finish page with
+  three ticks: launch NotepadEX, open .md files with it, open .txt files
+  with it.
+
+  Preprocessor variables: Version (three numbers), BinDir (the folder with
+  notepadex.exe), LicenseRtf (the licence as rich text). Other paths are
+  relative to the repository root.
+-->
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">
+  <Package Name="NotepadEX" Manufacturer="NotepadEX" Version="$(var.Version)"
+           UpgradeCode="0385064E-B861-486A-9AC3-8C06C6578F56"
+           Scope="perMachine" Language="1033" InstallerVersion="500" Compressed="yes">
+    <SummaryInformation Description="NotepadEX $(var.Version) installer" Keywords="Installer,NotepadEX" />
+
+    <!-- An older (or the same) version is removed first, then this one is
+         installed. Both happen in one transaction, so a failed upgrade puts
+         the old version back. -->
+    <MajorUpgrade Schedule="afterInstallInitialize" AllowSameVersionUpgrades="yes"
+                  DowngradeErrorMessage="A newer version of NotepadEX is already installed. Remove it first to install this older version." />
+    <MediaTemplate EmbedCab="yes" CompressionLevel="high" />
+
+    <Icon Id="NotepadEX.ico" SourceFile="docs\brand\logo\notepadex.ico" />
+    <Property Id="ARPPRODUCTICON" Value="NotepadEX.ico" />
+    <Property Id="ARPURLINFOABOUT" Value="https://github.com/iairu/notepadex" />
+    <Property Id="ARPHELPLINK" Value="https://github.com/iairu/notepadex/issues" />
+    <Property Id="ARPNOMODIFY" Value="1" />
+
+    <StandardDirectory Id="ProgramFiles6432Folder">
+      <Directory Id="INSTALLFOLDER" Name="NotepadEX" />
+    </StandardDirectory>
+    <StandardDirectory Id="ProgramMenuFolder" />
+
+    <Feature Id="Main" Title="NotepadEX" Level="1" AllowAbsent="no">
+      <ComponentGroupRef Id="Program" />
+      <ComponentGroupRef Id="FileTypes" />
+    </Feature>
+
+    <ComponentGroup Id="Program" Directory="INSTALLFOLDER">
+      <Component>
+        <File Id="NotepadExExe" Source="$(var.BinDir)\notepadex.exe" KeyPath="yes">
+          <Shortcut Id="StartMenuShortcut" Directory="ProgramMenuFolder" Name="NotepadEX"
+                    Description="The notepad, extended." Icon="NotepadEX.ico"
+                    WorkingDirectory="INSTALLFOLDER" Advertise="yes" />
+        </File>
+      </Component>
+      <Component>
+        <File Id="NotepadExIco" Source="docs\brand\logo\notepadex.ico" KeyPath="yes" />
+      </Component>
+      <Component>
+        <File Id="AssociateCmd" Source="installer\associate.cmd" KeyPath="yes" />
+      </Component>
+      <Component>
+        <File Id="LicenseTxt" Name="LICENSE.txt" Source="LICENSE" KeyPath="yes" />
+      </Component>
+      <Component>
+        <File Id="ReadmeMd" Source="README.md" KeyPath="yes" />
+      </Component>
+    </ComponentGroup>
+
+    <!-- Always installed: NotepadEX is offered under "Open with" for .txt and
+         .md and is listed in Settings, Default apps. Whether it becomes the
+         default is the user's choice on the finish page (associate.cmd). -->
+    <ComponentGroup Id="FileTypes" Directory="INSTALLFOLDER">
+      <Component Id="AppRegistration">
+        <RegistryValue Root="HKLM" Key="Software\Microsoft\Windows\CurrentVersion\App Paths\notepadex.exe"
+                       Value="[#NotepadExExe]" Type="string" KeyPath="yes" />
+        <RegistryKey Root="HKLM" Key="Software\Classes\Applications\notepadex.exe">
+          <RegistryValue Name="FriendlyAppName" Value="NotepadEX" Type="string" />
+          <RegistryValue Key="DefaultIcon" Value="[#NotepadExIco]" Type="string" />
+          <RegistryValue Key="shell\open\command" Value="&quot;[#NotepadExExe]&quot; &quot;%1&quot;" Type="string" />
+          <RegistryValue Key="SupportedTypes" Name=".txt" Value="" Type="string" />
+          <RegistryValue Key="SupportedTypes" Name=".md" Value="" Type="string" />
+        </RegistryKey>
+        <RegistryKey Root="HKLM" Key="Software\NotepadEX\Capabilities">
+          <RegistryValue Name="ApplicationName" Value="NotepadEX" Type="string" />
+          <RegistryValue Name="ApplicationDescription" Value="The notepad, extended. Notepad++ rebuilt in Rust." Type="string" />
+          <RegistryValue Name="ApplicationIcon" Value="[#NotepadExIco]" Type="string" />
+          <RegistryValue Key="FileAssociations" Name=".txt" Value="NotepadEX.txt" Type="string" />
+          <RegistryValue Key="FileAssociations" Name=".md" Value="NotepadEX.md" Type="string" />
+        </RegistryKey>
+        <RegistryValue Root="HKLM" Key="Software\RegisteredApplications" Name="NotepadEX"
+                       Value="Software\NotepadEX\Capabilities" Type="string" />
+      </Component>
+      <Component Id="TxtFileType">
+        <RegistryKey Root="HKLM" Key="Software\Classes\NotepadEX.txt">
+          <RegistryValue Value="Text Document" Type="string" KeyPath="yes" />
+          <RegistryValue Name="FriendlyTypeName" Value="Text Document" Type="string" />
+          <RegistryValue Key="DefaultIcon" Value="[#NotepadExIco]" Type="string" />
+          <RegistryValue Key="shell\open\command" Value="&quot;[#NotepadExExe]&quot; &quot;%1&quot;" Type="string" />
+        </RegistryKey>
+        <RegistryValue Root="HKLM" Key="Software\Classes\.txt\OpenWithProgids" Name="NotepadEX.txt" Value="" Type="string" />
+      </Component>
+      <Component Id="MdFileType">
+        <RegistryKey Root="HKLM" Key="Software\Classes\NotepadEX.md">
+          <RegistryValue Value="Markdown Document" Type="string" KeyPath="yes" />
+          <RegistryValue Name="FriendlyTypeName" Value="Markdown Document" Type="string" />
+          <RegistryValue Key="DefaultIcon" Value="[#NotepadExIco]" Type="string" />
+          <RegistryValue Key="shell\open\command" Value="&quot;[#NotepadExExe]&quot; &quot;%1&quot;" Type="string" />
+        </RegistryKey>
+        <RegistryValue Root="HKLM" Key="Software\Classes\.md\OpenWithProgids" Name="NotepadEX.md" Value="" Type="string" />
+      </Component>
+    </ComponentGroup>
+
+    <!-- Branding. The bitmaps come from installer/assets/render.js. -->
+    <WixVariable Id="WixUILicenseRtf" Value="$(var.LicenseRtf)" />
+    <WixVariable Id="WixUIBannerBmp" Value="installer\assets\banner.bmp" />
+    <WixVariable Id="WixUIDialogBmp" Value="installer\assets\dialog.bmp" />
+
+    <!-- The finish page ticks. Launch is ticked by default; the two file
+         types are opt-in. -->
+    <Property Id="NEX_LAUNCH" Value="1" />
+    <Property Id="WixShellExecTarget" Value="[#NotepadExExe]" />
+    <CustomAction Id="NexLaunch" BinaryRef="Wix4UtilCA_$(sys.BUILDARCHSHORT)" DllEntry="WixShellExec" Impersonate="yes" />
+    <CustomAction Id="NexAssociate" BinaryRef="Wix4UtilCA_$(sys.BUILDARCHSHORT)" DllEntry="WixQuietExec"
+                  Execute="immediate" Return="ignore" />
+
+    <Property Id="WIXUI_INSTALLDIR" Value="INSTALLFOLDER" />
+    <UIRef Id="NexUI" />
+  </Package>
+
+  <!-- The wizard. It is WiX's WixUI_InstallDir set with its own welcome page
+       (which announces the removal of a previous version) and its own finish
+       page (the three ticks). -->
+  <Fragment>
+    <UI Id="NexUI">
+      <TextStyle Id="WixUI_Font_Normal" FaceName="Segoe UI" Size="9" />
+      <TextStyle Id="WixUI_Font_Bigger" FaceName="Segoe UI" Size="13" Bold="yes" />
+      <TextStyle Id="WixUI_Font_Title" FaceName="Segoe UI" Size="9" Bold="yes" />
+      <Property Id="DefaultUIFont" Value="WixUI_Font_Normal" />
+
+      <DialogRef Id="BrowseDlg" />
+      <DialogRef Id="DiskCostDlg" />
+      <DialogRef Id="ErrorDlg" />
+      <DialogRef Id="FatalError" />
+      <DialogRef Id="FilesInUse" />
+      <DialogRef Id="MsiRMFilesInUse" />
+      <DialogRef Id="PrepareDlg" />
+      <DialogRef Id="ProgressDlg" />
+      <DialogRef Id="ResumeDlg" />
+      <DialogRef Id="UserExit" />
+
+      <Dialog Id="NexWelcomeDlg" Width="370" Height="270" Title="!(loc.WelcomeDlg_Title)">
+        <Control Id="Next" Type="PushButton" X="236" Y="243" Width="56" Height="17" Default="yes" Text="!(loc.WixUINext)" />
+        <Control Id="Cancel" Type="PushButton" X="304" Y="243" Width="56" Height="17" Cancel="yes" Text="!(loc.WixUICancel)">
+          <Publish Event="SpawnDialog" Value="CancelDlg" />
+        </Control>
+        <Control Id="Bitmap" Type="Bitmap" X="0" Y="0" Width="370" Height="234" TabSkip="no" Text="!(loc.WelcomeDlgBitmap)" />
+        <Control Id="Back" Type="PushButton" X="180" Y="243" Width="56" Height="17" Disabled="yes" Text="!(loc.WixUIBack)" />
+        <Control Id="BottomLine" Type="Line" X="0" Y="234" Width="370" Height="0" />
+        <Control Id="Title" Type="Text" X="135" Y="20" Width="220" Height="50" Transparent="yes" NoPrefix="yes" Text="!(loc.NexWelcomeTitle)" />
+        <Control Id="Description" Type="Text" X="135" Y="76" Width="220" Height="64" Transparent="yes" NoPrefix="yes" Text="!(loc.NexWelcomeDescription)" />
+        <Control Id="UpgradeNote" Type="Text" X="135" Y="146" Width="220" Height="60" Transparent="yes" NoPrefix="yes" Hidden="yes"
+                 Text="!(loc.NexWelcomeUpgrade)" ShowCondition="WIX_UPGRADE_DETECTED" />
+      </Dialog>
+
+      <Dialog Id="NexExitDlg" Width="370" Height="270" Title="!(loc.ExitDialog_Title)">
+        <Control Id="Finish" Type="PushButton" X="236" Y="243" Width="56" Height="17" Default="yes" Cancel="yes" Text="!(loc.WixUIFinish)" />
+        <Control Id="Cancel" Type="PushButton" X="304" Y="243" Width="56" Height="17" Disabled="yes" Text="!(loc.WixUICancel)" />
+        <Control Id="Bitmap" Type="Bitmap" X="0" Y="0" Width="370" Height="234" TabSkip="no" Text="!(loc.ExitDialogBitmap)" />
+        <!-- After the bitmap, so the bitmap does not paint over them. -->
+        <Control Id="LaunchCheckBox" Type="CheckBox" X="135" Y="112" Width="220" Height="14" Hidden="yes"
+                 Property="NEX_LAUNCH" CheckBoxValue="1" Text="!(loc.NexExitLaunch)" ShowCondition="NOT Installed" />
+        <Control Id="MdCheckBox" Type="CheckBox" X="135" Y="130" Width="220" Height="14" Hidden="yes"
+                 Property="NEX_ASSOC_MD" CheckBoxValue="1" Text="!(loc.NexExitMd)" ShowCondition="NOT Installed" />
+        <Control Id="TxtCheckBox" Type="CheckBox" X="135" Y="148" Width="220" Height="14" Hidden="yes"
+                 Property="NEX_ASSOC_TXT" CheckBoxValue="1" Text="!(loc.NexExitTxt)" ShowCondition="NOT Installed" />
+        <Control Id="Back" Type="PushButton" X="180" Y="243" Width="56" Height="17" Disabled="yes" Text="!(loc.WixUIBack)" />
+        <Control Id="BottomLine" Type="Line" X="0" Y="234" Width="370" Height="0" />
+        <Control Id="Title" Type="Text" X="135" Y="20" Width="220" Height="50" Transparent="yes" NoPrefix="yes" Text="!(loc.NexExitTitle)" />
+        <Control Id="Description" Type="Text" X="135" Y="76" Width="220" Height="30" Transparent="yes" NoPrefix="yes" Text="!(loc.NexExitDescription)" />
+        <Control Id="AssocNote" Type="Text" X="135" Y="172" Width="220" Height="40" Transparent="yes" NoPrefix="yes" Hidden="yes"
+                 Text="!(loc.NexExitNote)" ShowCondition="NOT Installed" />
+      </Dialog>
+
+      <InstallUISequence>
+        <Show Dialog="NexWelcomeDlg" Before="ProgressDlg" Condition="NOT Installed" />
+        <Show Dialog="NexExitDlg" OnExit="success" />
+      </InstallUISequence>
+      <AdminUISequence>
+        <Show Dialog="NexExitDlg" OnExit="success" />
+      </AdminUISequence>
+
+      <Publish Dialog="NexWelcomeDlg" Control="Next" Event="NewDialog" Value="LicenseAgreementDlg" />
+
+      <Publish Dialog="LicenseAgreementDlg" Control="Print" Event="DoAction" Value="WixUIPrintEula_$(sys.BUILDARCHSHORT)" />
+      <Publish Dialog="LicenseAgreementDlg" Control="Back" Event="NewDialog" Value="NexWelcomeDlg" />
+      <Publish Dialog="LicenseAgreementDlg" Control="Next" Event="NewDialog" Value="InstallDirDlg" Condition="LicenseAccepted = &quot;1&quot;" />
+
+      <Publish Dialog="InstallDirDlg" Control="Back" Event="NewDialog" Value="LicenseAgreementDlg" />
+      <Publish Dialog="InstallDirDlg" Control="Next" Event="SetTargetPath" Value="[WIXUI_INSTALLDIR]" Order="1" />
+      <Publish Dialog="InstallDirDlg" Control="Next" Event="DoAction" Value="WixUIValidatePath_$(sys.BUILDARCHSHORT)" Order="2" Condition="NOT WIXUI_DONTVALIDATEPATH" />
+      <Publish Dialog="InstallDirDlg" Control="Next" Event="SpawnDialog" Value="InvalidDirDlg" Order="3" Condition="NOT WIXUI_DONTVALIDATEPATH AND WIXUI_INSTALLDIR_VALID&lt;&gt;&quot;1&quot;" />
+      <Publish Dialog="InstallDirDlg" Control="Next" Event="NewDialog" Value="VerifyReadyDlg" Order="4" Condition="WIXUI_DONTVALIDATEPATH OR WIXUI_INSTALLDIR_VALID=&quot;1&quot;" />
+      <Publish Dialog="InstallDirDlg" Control="ChangeFolder" Property="_BrowseProperty" Value="[WIXUI_INSTALLDIR]" Order="1" />
+      <Publish Dialog="InstallDirDlg" Control="ChangeFolder" Event="SpawnDialog" Value="BrowseDlg" Order="2" />
+      <Publish Dialog="BrowseDlg" Control="OK" Event="DoAction" Value="WixUIValidatePath_$(sys.BUILDARCHSHORT)" Order="3" Condition="NOT WIXUI_DONTVALIDATEPATH" />
+      <Publish Dialog="BrowseDlg" Control="OK" Event="SpawnDialog" Value="InvalidDirDlg" Order="4" Condition="NOT WIXUI_DONTVALIDATEPATH AND WIXUI_INSTALLDIR_VALID&lt;&gt;&quot;1&quot;" />
+
+      <Publish Dialog="VerifyReadyDlg" Control="Back" Event="NewDialog" Value="InstallDirDlg" Order="1" Condition="NOT Installed" />
+      <Publish Dialog="VerifyReadyDlg" Control="Back" Event="NewDialog" Value="MaintenanceTypeDlg" Order="2" Condition="Installed" />
+
+      <Publish Dialog="MaintenanceWelcomeDlg" Control="Next" Event="NewDialog" Value="MaintenanceTypeDlg" />
+      <Publish Dialog="MaintenanceTypeDlg" Control="RepairButton" Event="NewDialog" Value="VerifyReadyDlg" />
+      <Publish Dialog="MaintenanceTypeDlg" Control="RemoveButton" Event="NewDialog" Value="VerifyReadyDlg" />
+      <Publish Dialog="MaintenanceTypeDlg" Control="Back" Event="NewDialog" Value="MaintenanceWelcomeDlg" />
+
+      <!-- Finish: make NotepadEX the default for the ticked file types, then
+           launch it, then close. Only after an install, never after a repair
+           or a removal. -->
+      <Publish Dialog="NexExitDlg" Control="Finish" Property="WixQuietExecCmdLine" Order="1"
+               Value="&quot;[System64Folder]cmd.exe&quot; /d /s /c &quot;&quot;[#AssociateCmd]&quot; .md&quot;"
+               Condition="NOT Installed AND NEX_ASSOC_MD AND NOT NEX_ASSOC_TXT" />
+      <Publish Dialog="NexExitDlg" Control="Finish" Property="WixQuietExecCmdLine" Order="2"
+               Value="&quot;[System64Folder]cmd.exe&quot; /d /s /c &quot;&quot;[#AssociateCmd]&quot; .txt&quot;"
+               Condition="NOT Installed AND NEX_ASSOC_TXT AND NOT NEX_ASSOC_MD" />
+      <Publish Dialog="NexExitDlg" Control="Finish" Property="WixQuietExecCmdLine" Order="3"
+               Value="&quot;[System64Folder]cmd.exe&quot; /d /s /c &quot;&quot;[#AssociateCmd]&quot; .md .txt&quot;"
+               Condition="NOT Installed AND NEX_ASSOC_MD AND NEX_ASSOC_TXT" />
+      <Publish Dialog="NexExitDlg" Control="Finish" Event="DoAction" Value="NexAssociate" Order="4"
+               Condition="NOT Installed AND (NEX_ASSOC_MD OR NEX_ASSOC_TXT)" />
+      <Publish Dialog="NexExitDlg" Control="Finish" Event="DoAction" Value="NexLaunch" Order="5"
+               Condition="NOT Installed AND NEX_LAUNCH" />
+      <Publish Dialog="NexExitDlg" Control="Finish" Event="EndDialog" Value="Return" Order="999" />
+    </UI>
+
+    <UIRef Id="WixUI_Common" />
+    <UIRef Id="WixUI_ErrorProgressText" />
+  </Fragment>
+</Wix>
