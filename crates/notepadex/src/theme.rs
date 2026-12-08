@@ -1,0 +1,263 @@
+//! Colour themes. NotepadEX has the modes of Notepad++ (Preferences >
+//! Dark Mode): light, and dark in one of seven tones. Every part of the
+//! window draws from the active [`Theme`]: the title bar, menus, toolbar,
+//! tabs, editor, status bar and dialogs.
+//!
+//! The dark colours are those of `NppDarkMode.cpp`; the editor's are the
+//! global styles of `stylers.model.xml` and `DarkModeDefault.xml`.
+
+use egui::{Color32, Stroke};
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Tone {
+    Black,
+    Red,
+    Green,
+    Blue,
+    Purple,
+    Cyan,
+    Olive,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Mode {
+    Light,
+    Dark(Tone),
+}
+
+/// Colours of the editor.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct EditorColors {
+    pub bg: Color32,
+    pub fg: Color32,
+    pub current_line: Color32,
+    pub selection: Color32,
+    pub margin_bg: Color32,
+    pub margin_fg: Color32,
+    pub fold_margin: Color32,
+    pub whitespace: Color32,
+    pub indent_guide: Color32,
+    pub brace: Color32,
+    pub bad_brace: Color32,
+    pub caret: Color32,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Theme {
+    pub mode: Mode,
+    /// Window, panel and title bar background.
+    pub bg: Color32,
+    /// Buttons and inactive tabs.
+    pub soft_bg: Color32,
+    /// Whatever the pointer is over.
+    pub hot_bg: Color32,
+    /// Edit fields, lists and the active tab.
+    pub ctrl_bg: Color32,
+    pub text: Color32,
+    pub dim_text: Color32,
+    pub disabled_text: Color32,
+    pub link: Color32,
+    /// Outlines of controls.
+    pub edge: Color32,
+    pub hot_edge: Color32,
+    /// Separator lines.
+    pub line: Color32,
+    /// Selected rows and selected text in fields.
+    pub selection: Color32,
+    /// Emphasis: matched characters and the cursor of the command palette.
+    pub accent: Color32,
+    pub editor: EditorColors,
+}
+
+const fn rgb(v: u32) -> Color32 {
+    Color32::from_rgb((v >> 16) as u8, (v >> 8) as u8, v as u8)
+}
+
+/// The brand's signal yellow (docs/brand/tokens.css).
+pub const SIGNAL: Color32 = rgb(0xFCEE0A);
+
+impl Tone {
+    /// What Notepad++ adds to the black tone's colours.
+    fn offset(self) -> u32 {
+        match self {
+            Tone::Black => 0x000000,
+            Tone::Red => 0x100000,
+            Tone::Green => 0x001000,
+            Tone::Blue => 0x000020,
+            Tone::Purple => 0x100020,
+            Tone::Cyan => 0x001020,
+            Tone::Olive => 0x101000,
+        }
+    }
+}
+
+impl Theme {
+    pub fn new(mode: Mode) -> Theme {
+        match mode {
+            Mode::Light => Theme {
+                mode,
+                bg: rgb(0xF0F0F0),
+                soft_bg: rgb(0xE1E1E1),
+                hot_bg: rgb(0xE5F1FB),
+                ctrl_bg: rgb(0xFFFFFF),
+                text: rgb(0x000000),
+                dim_text: rgb(0x606060),
+                disabled_text: rgb(0x8A8A8A),
+                link: rgb(0x0066CC),
+                edge: rgb(0xADADAD),
+                hot_edge: rgb(0x0078D7),
+                line: rgb(0xD0D0D0),
+                selection: rgb(0x91C9F7),
+                accent: rgb(0x0066CC),
+                editor: EditorColors {
+                    bg: rgb(0xFFFFFF),
+                    fg: rgb(0x000000),
+                    current_line: rgb(0xE8E8FF),
+                    selection: rgb(0xC0C0C0),
+                    margin_bg: rgb(0xE4E4E4),
+                    margin_fg: rgb(0x808080),
+                    fold_margin: rgb(0xF2F2F2),
+                    whitespace: rgb(0xFFB56A),
+                    indent_guide: rgb(0xC0C0C0),
+                    brace: rgb(0xFF0000),
+                    bad_brace: rgb(0x800000),
+                    caret: rgb(0x8000FF),
+                },
+            },
+            Mode::Dark(tone) => {
+                let o = tone.offset();
+                // the edges are lighter in the coloured tones
+                let edge = if tone == Tone::Black { 0 } else { 0x1C1C1C };
+                Theme {
+                    mode,
+                    bg: rgb(0x202020 + o),
+                    soft_bg: rgb(0x383838 + o),
+                    hot_bg: rgb(0x454545 + o),
+                    ctrl_bg: rgb(0x383838 + o),
+                    text: rgb(0xE0E0E0),
+                    dim_text: rgb(0xA0A0A0),
+                    disabled_text: rgb(0x808080),
+                    link: rgb(0xFFFF00),
+                    edge: rgb(0x646464 + edge + o),
+                    hot_edge: rgb(0x9B9B9B + o),
+                    line: rgb(0x454545 + o),
+                    selection: rgb(0x5A5A5A + o),
+                    accent: SIGNAL,
+                    editor: EditorColors {
+                        bg: rgb(0x3F3F3F),
+                        fg: rgb(0xDCDCCC),
+                        current_line: rgb(0x101010),
+                        selection: rgb(0x585858),
+                        margin_bg: rgb(0x0C0C0C),
+                        margin_fg: rgb(0x8A8A8A),
+                        fold_margin: rgb(0x101010),
+                        whitespace: rgb(0x5F5F5F),
+                        indent_guide: rgb(0x4F5F5F),
+                        brace: rgb(0xF0F9F9),
+                        bad_brace: rgb(0xF09F9F),
+                        caret: rgb(0x8FAF9F),
+                    },
+                }
+            }
+        }
+    }
+
+    pub fn is_dark(&self) -> bool {
+        self.mode != Mode::Light
+    }
+
+    /// Colour of the logo in the title bar: the brand's yellow belongs to
+    /// the default black theme; the other themes get a plain white or
+    /// black mark.
+    pub fn logo(&self) -> Color32 {
+        match self.mode {
+            Mode::Dark(Tone::Black) => SIGNAL,
+            Mode::Dark(_) => Color32::WHITE,
+            Mode::Light => Color32::BLACK,
+        }
+    }
+
+    /// Makes egui's widgets (menus, buttons, fields, windows) use the theme.
+    pub fn apply(&self, ctx: &egui::Context) {
+        let t = *self;
+        ctx.set_theme(if t.is_dark() {
+            egui::Theme::Dark
+        } else {
+            egui::Theme::Light
+        });
+        ctx.all_styles_mut(|style| {
+            let v = &mut style.visuals;
+            *v = if t.is_dark() {
+                egui::Visuals::dark()
+            } else {
+                egui::Visuals::light()
+            };
+            v.panel_fill = t.bg;
+            v.window_fill = t.bg;
+            v.window_stroke = Stroke::new(1.0, t.edge);
+            v.extreme_bg_color = t.ctrl_bg;
+            v.faint_bg_color = t.soft_bg;
+            v.hyperlink_color = t.link;
+            v.window_corner_radius = 4.into();
+            v.menu_corner_radius = 2.into();
+            v.override_text_color = Some(t.text);
+            v.selection.bg_fill = t.selection;
+            v.selection.stroke = Stroke::new(1.0, t.text);
+            v.text_cursor.stroke.color = t.text;
+            v.widgets.noninteractive.bg_stroke = Stroke::new(1.0, t.line);
+            v.widgets.noninteractive.bg_fill = t.bg;
+            let w = &mut v.widgets;
+            for (state, fill, edge) in [
+                (&mut w.inactive, t.soft_bg, t.edge),
+                (&mut w.hovered, t.hot_bg, t.hot_edge),
+                (&mut w.active, t.hot_bg, t.hot_edge),
+                (&mut w.open, t.hot_bg, t.edge),
+            ] {
+                state.weak_bg_fill = fill;
+                state.bg_fill = fill;
+                state.bg_stroke = Stroke::new(1.0, edge);
+                state.fg_stroke.color = t.text;
+                state.corner_radius = 2.into();
+            }
+            w.noninteractive.corner_radius = 2.into();
+            w.noninteractive.fg_stroke.color = t.text;
+            if !t.is_dark() {
+                // the pressed blue of Windows buttons
+                w.active.weak_bg_fill = rgb(0xCCE4F7);
+                w.active.bg_fill = rgb(0xCCE4F7);
+            }
+        });
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn tones_shift_the_black_colours() {
+        let black = Theme::new(Mode::Dark(Tone::Black));
+        assert_eq!(black.bg, rgb(0x202020));
+        assert_eq!(black.edge, rgb(0x646464));
+        let purple = Theme::new(Mode::Dark(Tone::Purple));
+        assert_eq!(purple.bg, rgb(0x302040));
+        assert_eq!(purple.edge, rgb(0x90809C + 0x000004));
+        assert_eq!(Theme::new(Mode::Light).bg, rgb(0xF0F0F0));
+    }
+
+    #[test]
+    fn only_the_black_theme_has_the_yellow_logo() {
+        assert_eq!(Theme::new(Mode::Dark(Tone::Black)).logo(), SIGNAL);
+        for tone in [
+            Tone::Red,
+            Tone::Green,
+            Tone::Blue,
+            Tone::Purple,
+            Tone::Cyan,
+            Tone::Olive,
+        ] {
+            assert_eq!(Theme::new(Mode::Dark(tone)).logo(), Color32::WHITE);
+        }
+        assert_eq!(Theme::new(Mode::Light).logo(), Color32::BLACK);
+    }
+}

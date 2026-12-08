@@ -56,6 +56,10 @@ Principles:
   menu, and every Preferences page and control ("Preferences: Page: Group: Setting").
   Picking a setting opens Preferences on its page with the control outlined.
 - Right-click menus of the editor (default `contextMenu.xml`) and of the tabs.
+- Themes: the light mode and the dark mode tones of Notepad++ (Preferences > Dark Mode)
+  colour the whole window, the custom title bar included. NotepadEX starts in dark mode
+  with the black tone. The title bar's logo is yellow on the black tone, white on the
+  other dark tones and black in light mode. To do: the "Customized" tone's colour pickers.
 
 ### M2: editor engine parity, part 1 (in progress)
 

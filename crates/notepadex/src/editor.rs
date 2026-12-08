@@ -7,18 +7,7 @@ use egui::{
 use nex_core::Document;
 
 // Default colours of the Notepad++ "Default (stylers.xml)" theme.
-const BG: Color32 = Color32::WHITE;
-const FG: Color32 = Color32::BLACK;
-const CURRENT_LINE_BG: Color32 = Color32::from_rgb(0xE8, 0xE8, 0xFF);
-const SELECTION_BG: Color32 = Color32::from_rgb(0xC0, 0xC0, 0xC0);
-const MARGIN_BG: Color32 = Color32::from_rgb(0xE4, 0xE4, 0xE4);
-const MARGIN_FG: Color32 = Color32::from_rgb(0x80, 0x80, 0x80);
-const WHITESPACE: Color32 = Color32::from_rgb(0xFF, 0xB5, 0x6A);
-const BRACE: Color32 = Color32::from_rgb(0xFF, 0x00, 0x00);
-const BAD_BRACE: Color32 = Color32::from_rgb(0x80, 0x00, 0x00);
-const INDENT_GUIDE: Color32 = Color32::from_rgb(0xC0, 0xC0, 0xC0);
 const BOOKMARK: Color32 = Color32::from_rgb(0x40, 0x60, 0xE0);
-const CARET: Color32 = Color32::from_rgb(0x80, 0x00, 0xFF);
 
 /// Per-document view state.
 #[derive(Debug, Clone, Default)]
@@ -45,6 +34,7 @@ pub struct EditorSettings {
     pub show_eol: bool,
     /// View > Show Symbol > Show Indent Guide.
     pub indent_guides: bool,
+    pub colors: crate::theme::EditorColors,
 }
 
 /// Visual column of char offset `offset` in `line`, expanding tabs.
@@ -330,6 +320,7 @@ pub fn show(
     id: egui::Id,
     context_menu: impl FnOnce(&mut Ui),
 ) {
+    let k = s.colors;
     let font = FontId::monospace(s.font_size);
     let (char_w, row_h) = ui.fonts_mut(|f| (f.glyph_width(&font, 'm'), f.row_height(&font)));
     let row_h = row_h.ceil();
@@ -343,7 +334,7 @@ pub fn show(
     let text_left = gutter_w + 2.0;
 
     let outer = ui.available_rect_before_wrap();
-    ui.painter().rect_filled(outer, 0.0, BG);
+    ui.painter().rect_filled(outer, 0.0, k.bg);
     let page_rows = ((outer.height() / row_h) as isize - 1).max(1);
 
     // ---- keyboard --------------------------------------------------------
@@ -544,7 +535,7 @@ pub fn show(
                 painter.rect_filled(
                     Rect::from_min_max(pos2(clip.left(), y), pos2(clip.right(), y + row_h)),
                     0.0,
-                    CURRENT_LINE_BG,
+                    k.current_line,
                 );
             }
             if sel_a != sel_b && sel_a <= start + len && sel_b >= start {
@@ -558,7 +549,7 @@ pub fn show(
                 painter.rect_filled(
                     Rect::from_min_max(pos2(x0, y), pos2(x1, y + row_h)),
                     0.0,
-                    SELECTION_BG,
+                    k.selection,
                 );
             }
             if s.indent_guides {
@@ -574,7 +565,7 @@ pub fn show(
                     while dot < y + row_h {
                         guides.add_colored_rect(
                             Rect::from_min_size(pos2(x, dot), vec2(1.0, 1.0)),
-                            INDENT_GUIDE,
+                            k.indent_guide,
                         );
                         dot += 2.0;
                     }
@@ -587,7 +578,7 @@ pub fn show(
                     Align2::LEFT_TOP,
                     expand_tabs(&text, tab),
                     font.clone(),
-                    FG,
+                    k.fg,
                 );
             }
         }
@@ -598,7 +589,7 @@ pub fn show(
 
         // ---- whitespace and line endings (View > Show Symbol) ------------
         if s.show_whitespace || s.show_eol {
-            let ws = Stroke::new(1.0, WHITESPACE);
+            let ws = Stroke::new(1.0, k.whitespace);
             for line in first..last {
                 let y = origin.y + line as f32 * row_h;
                 let text = doc.line_text(line);
@@ -610,7 +601,7 @@ pub fn show(
                             painter.circle_filled(
                                 pos2(x + char_w / 2.0, y + row_h / 2.0),
                                 1.1,
-                                WHITESPACE,
+                                k.whitespace,
                             );
                             col += 1;
                         } else if c == '\t' {
@@ -659,7 +650,11 @@ pub fn show(
         if let Some(brace) = doc.brace_near(caret) {
             let other = doc.matching_brace(brace);
             // red for a matched pair, dark red for a brace without partner
-            let colour = if other.is_some() { BRACE } else { BAD_BRACE };
+            let colour = if other.is_some() {
+                k.brace
+            } else {
+                k.bad_brace
+            };
             for pos in [Some(brace), other].into_iter().flatten() {
                 let line = doc.line_of(pos);
                 if !(first..last).contains(&line) {
@@ -671,9 +666,9 @@ pub fn show(
                 let y = origin.y + line as f32 * row_h;
                 let cell = Rect::from_min_size(pos2(x, y), egui::vec2(char_w, row_h));
                 let bg = if line == caret_line {
-                    CURRENT_LINE_BG
+                    k.current_line
                 } else {
-                    BG
+                    k.bg
                 };
                 painter.rect_filled(cell, 0.0, bg);
                 let ch = doc.slice(pos, pos + 1);
@@ -707,10 +702,11 @@ pub fn show(
                     // overtype shows a bar under the character
                     painter.line_segment(
                         [pos2(x, y + row_h - 1.0), pos2(x + char_w, y + row_h - 1.0)],
-                        Stroke::new(2.0, CARET),
+                        Stroke::new(2.0, k.caret),
                     );
                 } else {
-                    painter.line_segment([pos2(x, y), pos2(x, y + row_h)], Stroke::new(1.0, CARET));
+                    painter
+                        .line_segment([pos2(x, y), pos2(x, y + row_h)], Stroke::new(1.0, k.caret));
                 }
             }
         }
@@ -723,7 +719,7 @@ pub fn show(
                 pos2(gx + number_w + 16.0, clip.bottom()),
             ),
             0.0,
-            MARGIN_BG,
+            k.margin_bg,
         );
         painter.rect_filled(
             Rect::from_min_max(
@@ -731,7 +727,7 @@ pub fn show(
                 pos2(gx + gutter_w, clip.bottom()),
             ),
             0.0,
-            Color32::from_rgb(0xF2, 0xF2, 0xF2),
+            k.fold_margin,
         );
         for line in first..last {
             let y = origin.y + line as f32 * row_h;
@@ -740,7 +736,7 @@ pub fn show(
                 Align2::RIGHT_TOP,
                 (line + 1).to_string(),
                 font.clone(),
-                MARGIN_FG,
+                k.margin_fg,
             );
             if doc.has_bookmark(line) {
                 let c = pos2(gx + number_w + 8.0, y + row_h / 2.0);

@@ -17,17 +17,42 @@ const EDGE: f32 = 5.0;
 const ROW_H: f32 = 24.0;
 const MAX_ROWS: usize = 12;
 
-// NotepadEX brand colours (docs/brand/tokens.css, night theme).
-const GROUND: Color32 = Color32::from_rgb(0x0D, 0x0D, 0x12);
-const PANEL: Color32 = Color32::from_rgb(0x15, 0x15, 0x1E);
-const RAISED: Color32 = Color32::from_rgb(0x1F, 0x1F, 0x2B);
-const LINE: Color32 = Color32::from_rgb(0x2B, 0x2B, 0x3B);
-const LINE_STRONG: Color32 = Color32::from_rgb(0x6E, 0x6E, 0x85);
-const INK: Color32 = Color32::from_rgb(0xF2, 0xF2, 0xF2);
-const MUTED: Color32 = Color32::from_rgb(0xA8, 0xA8, 0xB8);
-const SIGNAL: Color32 = Color32::from_rgb(0xFC, 0xEE, 0x0A);
-const ARC: Color32 = Color32::from_rgb(0x00, 0xF0, 0xFF);
 const FAULT: Color32 = Color32::from_rgb(0xE8, 0x32, 0x1F);
+
+/// The NotepadEX mark (docs/brand/logo/mark.svg, a 32-unit square): a
+/// sheet with a folded corner in `colour` and the letters "EX" cut out,
+/// showing `ground`.
+fn logo_mark(painter: &egui::Painter, rect: Rect, colour: Color32, ground: Color32) {
+    let s = rect.width() / 32.0;
+    let at = |x: f32, y: f32| rect.min + vec2(x * s, y * s);
+    let fill = |points: &[(f32, f32)], colour: Color32| {
+        let points = points.iter().map(|(x, y)| at(*x, *y)).collect();
+        painter.add(egui::Shape::convex_polygon(points, colour, Stroke::NONE));
+    };
+    fill(
+        &[
+            (0.0, 0.0),
+            (24.0, 0.0),
+            (32.0, 8.0),
+            (32.0, 32.0),
+            (0.0, 32.0),
+        ],
+        colour,
+    );
+    // E: three bars
+    for (y0, y1, x1) in [(6.0, 9.6, 13.5), (14.2, 17.8, 11.0), (22.4, 26.0, 13.5)] {
+        fill(&[(5.0, y0), (x1, y0), (x1, y1), (5.0, y1)], ground);
+    }
+    // X: two strokes
+    fill(
+        &[(15.5, 6.0), (19.388, 6.0), (27.0, 26.0), (23.112, 26.0)],
+        ground,
+    );
+    fill(
+        &[(23.112, 6.0), (27.0, 6.0), (19.388, 26.0), (15.5, 26.0)],
+        ground,
+    );
+}
 
 /// Minimise, maximise/restore or close, drawn around `c`.
 fn window_glyph(painter: &egui::Painter, c: egui::Pos2, i: usize, maximized: bool, stroke: Stroke) {
@@ -81,8 +106,9 @@ impl App {
         let focused = ctx.input(|i| i.viewport().focused.unwrap_or(true));
         let maximized = ctx.input(|i| i.viewport().maximized.unwrap_or(false));
         let painter = ui.painter().clone();
-        painter.rect_filled(bar, 0.0, GROUND);
-        painter.hline(bar.x_range(), bar.bottom() - 0.5, Stroke::new(1.0, LINE));
+        let t = self.theme;
+        painter.rect_filled(bar, 0.0, t.bg);
+        painter.hline(bar.x_range(), bar.bottom() - 0.5, Stroke::new(1.0, t.line));
 
         // Drag the bar to move the window, double-click to maximise.
         let strip = Rect::from_min_max(bar.min, pos2(bar.right() - BUTTON_W * 3.0, bar.bottom()));
@@ -96,17 +122,12 @@ impl App {
         // Logo on the left.
         let logo =
             Rect::from_center_size(pos2(bar.left() + 20.0, bar.center().y), vec2(20.0, 20.0));
-        let tint = if focused {
-            Color32::WHITE
+        let mark = if focused {
+            t.logo()
         } else {
-            Color32::from_white_alpha(160)
+            t.logo().lerp_to_gamma(t.bg, 0.4)
         };
-        painter.image(
-            self.logo.id(),
-            logo,
-            Rect::from_min_max(pos2(0.0, 0.0), pos2(1.0, 1.0)),
-            tint,
-        );
+        logo_mark(&painter, logo, mark, t.bg);
 
         // Command palette box in the middle; it shows the window title.
         let field = palette_box(bar);
@@ -115,14 +136,14 @@ impl App {
                 .interact(field, Id::unique("titlebar-palette"), Sense::click())
                 .on_hover_text("Search documents and commands (Ctrl+Shift+P)");
             let hot = resp.hovered();
-            painter.rect_filled(field, 0.0, if hot { RAISED } else { PANEL });
+            painter.rect_filled(field, 0.0, if hot { t.hot_bg } else { t.ctrl_bg });
             painter.rect_stroke(
                 field,
                 0.0,
-                Stroke::new(1.0, if hot { LINE_STRONG } else { LINE }),
+                Stroke::new(1.0, if hot { t.hot_edge } else { t.edge }),
                 StrokeKind::Inside,
             );
-            let colour = if focused { INK } else { MUTED };
+            let colour = if focused { t.text } else { t.dim_text };
             let font = FontId::proportional(12.5);
             let mut title = self.window_title();
             let max = field.width() - 44.0;
@@ -135,7 +156,7 @@ impl App {
             }
             let total = 16.0 + galley.size().x;
             let left = field.center().x - total / 2.0;
-            magnifier(&painter, pos2(left + 5.0, field.center().y), MUTED);
+            magnifier(&painter, pos2(left + 5.0, field.center().y), t.dim_text);
             painter.galley(
                 pos2(left + 16.0, field.center().y - galley.size().y / 2.0),
                 galley,
@@ -162,7 +183,7 @@ impl App {
             let resp = ui.interact(r, Id::unique(("window-button", i)), Sense::click());
             let hot = resp.hovered();
             if hot {
-                let fill = if i == 2 { FAULT } else { RAISED };
+                let fill = if i == 2 { FAULT } else { t.hot_bg };
                 let fill = if resp.is_pointer_button_down_on() {
                     fill.gamma_multiply(0.8)
                 } else {
@@ -173,9 +194,9 @@ impl App {
             let colour = if hot && i == 2 {
                 Color32::WHITE
             } else if hot || focused {
-                INK
+                t.text
             } else {
-                MUTED
+                t.dim_text
             };
             window_glyph(&painter, r.center(), i, maximized, Stroke::new(1.2, colour));
             if resp.on_hover_text(label).clicked() {
@@ -262,37 +283,38 @@ impl App {
                 ui.set_min_size(frame_rect.size());
                 ui.set_max_size(frame_rect.size());
                 let painter = ui.painter().clone();
+                let t = self.theme;
                 // shadow, body and border
                 painter.rect_filled(
                     frame_rect.translate(vec2(0.0, 4.0)).expand(3.0),
                     2.0,
                     Color32::from_black_alpha(70),
                 );
-                painter.rect_filled(frame_rect, 0.0, RAISED);
+                painter.rect_filled(frame_rect, 0.0, t.bg);
                 painter.rect_stroke(
                     frame_rect,
                     0.0,
-                    Stroke::new(1.0, LINE_STRONG),
+                    Stroke::new(1.0, t.edge),
                     StrokeKind::Inside,
                 );
 
                 // input
                 let input =
                     Rect::from_min_size(top_left + vec2(6.0, 6.0), vec2(width - 12.0, 26.0));
-                painter.rect_filled(input, 0.0, GROUND);
-                painter.rect_stroke(input, 0.0, Stroke::new(1.0, ARC), StrokeKind::Inside);
+                painter.rect_filled(input, 0.0, t.ctrl_bg);
+                painter.rect_stroke(input, 0.0, Stroke::new(1.0, t.accent), StrokeKind::Inside);
                 let mut child =
                     ui.new_child(UiBuilder::new().max_rect(input.shrink2(vec2(6.0, 3.0))));
-                child.visuals_mut().override_text_color = Some(INK);
-                child.visuals_mut().selection.bg_fill = Color32::from_rgb(0x00, 0x60, 0x70);
-                child.visuals_mut().selection.stroke = Stroke::new(1.0, INK);
-                child.visuals_mut().text_cursor.stroke = Stroke::new(1.5, SIGNAL);
+                child.visuals_mut().override_text_color = Some(t.text);
+                child.visuals_mut().selection.bg_fill = t.selection;
+                child.visuals_mut().selection.stroke = Stroke::new(1.0, t.text);
+                child.visuals_mut().text_cursor.stroke = Stroke::new(1.5, t.accent);
                 let edit_id = Id::unique("command-palette-input");
                 let placeholder = self.palette.placeholder();
                 let output = egui::TextEdit::singleline(&mut self.palette.query)
                     .id(edit_id)
                     .frame(egui::Frame::NONE)
-                    .hint_text(egui::RichText::new(placeholder).color(MUTED))
+                    .hint_text(egui::RichText::new(placeholder).color(t.dim_text))
                     .font(FontId::proportional(13.0))
                     .desired_width(f32::INFINITY)
                     .show(&mut child);
@@ -340,24 +362,28 @@ impl App {
                             }
                             let p = ui.painter();
                             if selected {
-                                p.rect_filled(r, 0.0, Color32::from_rgb(0x00, 0x48, 0x54));
+                                p.rect_filled(r, 0.0, t.selection);
                                 p.rect_filled(
                                     Rect::from_min_size(r.min, vec2(2.0, r.height())),
                                     0.0,
-                                    ARC,
+                                    t.accent,
                                 );
                             } else if resp.hovered() && row.action.is_some() {
-                                p.rect_filled(r, 0.0, LINE);
+                                p.rect_filled(r, 0.0, t.hot_bg);
                             }
                             if row.separator {
-                                p.hline(r.x_range(), r.top(), Stroke::new(1.0, LINE_STRONG));
+                                p.hline(r.x_range(), r.top(), Stroke::new(1.0, t.edge));
                             }
                             // label with the matched characters highlighted
                             let mut job = egui::text::LayoutJob::default();
-                            let base = if row.action.is_some() { INK } else { MUTED };
+                            let base = if row.action.is_some() {
+                                t.text
+                            } else {
+                                t.dim_text
+                            };
                             for (ci, ch) in row.label.chars().enumerate() {
                                 let colour = if row.matched.contains(&ci) {
-                                    SIGNAL
+                                    t.accent
                                 } else {
                                     base
                                 };
@@ -374,7 +400,7 @@ impl App {
                             let detail = p.layout_no_wrap(
                                 row.detail.clone(),
                                 FontId::proportional(12.0),
-                                MUTED,
+                                t.dim_text,
                             );
                             let detail_w = detail.size().x;
                             let clip = Rect::from_min_max(
@@ -393,7 +419,7 @@ impl App {
                                     r.center().y - detail.size().y / 2.0,
                                 ),
                                 detail,
-                                MUTED,
+                                t.dim_text,
                             );
                             if resp.clicked() && row.action.is_some() {
                                 chosen = Some(i);
@@ -544,7 +570,7 @@ impl App {
             edges.painter().rect_stroke(
                 full,
                 0.0,
-                Stroke::new(1.0, LINE_STRONG),
+                Stroke::new(1.0, self.theme.edge),
                 StrokeKind::Inside,
             );
         }

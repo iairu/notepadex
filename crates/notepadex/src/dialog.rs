@@ -16,11 +16,8 @@ pub const DLU_X: f32 = 6.0 / 4.0;
 pub const DLU_Y: f32 = 13.0 / 8.0;
 pub const FONT_SIZE: f32 = 11.5;
 
-const BORDER: Color32 = Color32::from_rgb(0xAD, 0xAD, 0xAD);
-const GROUP_BORDER: Color32 = Color32::from_rgb(0xDC, 0xDC, 0xDC);
 /// Outline of the control the command palette jumped to (brand magenta).
 const HIGHLIGHT: Color32 = Color32::from_rgb(0xFF, 0x2A, 0x6D);
-const LINK: Color32 = Color32::from_rgb(0x00, 0x66, 0xCC);
 
 /// Values of a dialog's controls, keyed by control identifier name.
 #[derive(Debug, Clone, Default)]
@@ -147,6 +144,10 @@ pub fn show_controls(
 ) -> DialogEvents {
     let mut events = DialogEvents::default();
     let text_color = ui.visuals().text_color();
+    let border = ui.visuals().widgets.inactive.bg_stroke.color;
+    let group_border = ui.visuals().widgets.noninteractive.bg_stroke.color;
+    let field_bg = ui.visuals().extreme_bg_color;
+    let link = ui.visuals().hyperlink_color;
     let font = FontId::proportional(FONT_SIZE);
     // Radio buttons form a group from one WS_GROUP radio to the next.
     let mut radio_group = String::new();
@@ -165,7 +166,7 @@ pub fn show_controls(
         ui.painter().rect_stroke(
             frame,
             2.0,
-            Stroke::new(1.0, GROUP_BORDER),
+            Stroke::new(1.0, group_border),
             StrokeKind::Inside,
         );
         let caption = strip_mnemonic(&c.text);
@@ -275,7 +276,7 @@ pub fn show_controls(
             ControlKind::Edit => {
                 let text = state.texts.entry(k.clone()).or_default();
                 let read_only = c.has_style("ES_READONLY");
-                let borderless = c.not_styles.iter().any(|s| s == "WS_BORDER");
+                let borderless = c.not_styles.iter().any(|s| s == "WS_border");
                 let resp = ui
                     .scope_builder(UiBuilder::new().max_rect(r), |ui| {
                         let edit = if c.has_style("ES_MULTILINE") {
@@ -290,8 +291,8 @@ pub fn show_controls(
                                     egui::Frame::NONE
                                 } else {
                                     egui::Frame::NONE
-                                        .fill(Color32::WHITE)
-                                        .stroke(Stroke::new(1.0, BORDER))
+                                        .fill(field_bg)
+                                        .stroke(Stroke::new(1.0, border))
                                 })
                                 .margin(egui::Margin::symmetric(3, 1)),
                         )
@@ -357,7 +358,7 @@ pub fn show_controls(
                 ui.painter()
                     .rect_filled(r, 0.0, ui.visuals().extreme_bg_color);
                 ui.painter()
-                    .rect_stroke(r, 0.0, Stroke::new(1.0, BORDER), StrokeKind::Inside);
+                    .rect_stroke(r, 0.0, Stroke::new(1.0, border), StrokeKind::Inside);
                 let items = state.items.get(&k).cloned().unwrap_or_default();
                 let mut sel = state.selected.get(&k).copied().unwrap_or(0);
                 ui.scope_builder(UiBuilder::new().max_rect(r.shrink(1.0)), |ui| {
@@ -383,7 +384,7 @@ pub fn show_controls(
                 "syslink" => {
                     let text = strip_link_markup(&c.text);
                     ui.painter()
-                        .text(r.left_top(), Align2::LEFT_TOP, text, font.clone(), LINK);
+                        .text(r.left_top(), Align2::LEFT_TOP, text, font.clone(), link);
                 }
                 "msctls_trackbar32" => {
                     let value = state.sliders.entry(k.clone()).or_insert(50.0);
@@ -402,7 +403,7 @@ pub fn show_controls(
                     ui.painter()
                         .rect_filled(r, 0.0, ui.visuals().extreme_bg_color);
                     ui.painter()
-                        .rect_stroke(r, 0.0, Stroke::new(1.0, BORDER), StrokeKind::Inside);
+                        .rect_stroke(r, 0.0, Stroke::new(1.0, border), StrokeKind::Inside);
                 }
             },
             ControlKind::GroupBox => {}
