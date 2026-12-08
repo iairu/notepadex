@@ -80,9 +80,8 @@ pub struct App {
     pub cloud: crate::cloud::Cloud,
     /// A phone or tablet: a finger on the text scrolls it.
     pub touch: bool,
-    /// What the web app last wrote to the browser's storage.
-    #[cfg(target_arch = "wasm32")]
-    pub autosave: crate::session::Autosave,
+    /// The session of this window: its id and what was last stored of it.
+    pub session: crate::session::Local,
 }
 
 /// Decodes an `.ico` file to an RGBA image of `size` pixels.
@@ -255,7 +254,7 @@ fn collect_titles(items: &[MenuItem], out: &mut HashMap<i32, String>) {
 }
 
 impl App {
-    pub fn new(cc: &eframe::CreationContext<'_>, files: Vec<PathBuf>) -> Self {
+    pub fn new(cc: &eframe::CreationContext<'_>, launch: crate::platform::Launch) -> Self {
         let ctx = &cc.egui_ctx;
         let mut dialogs = Dialogs::new();
         // Development hook: NOTEPADEX_THEME=light|black|red|green|blue|purple|cyan|olive
@@ -401,13 +400,13 @@ impl App {
             screenshot: None,
             cloud: crate::cloud::Cloud::new(ctx),
             touch: false,
-            #[cfg(target_arch = "wasm32")]
-            autosave: Default::default(),
+            session: crate::session::Local::new(crate::session::new_id()),
         };
-        for f in files {
-            app.open_path(&f);
+        // The session first: files of the command line join it.
+        crate::platform::startup(&mut app, ctx, &launch);
+        for f in &launch.files {
+            app.open_path(f);
         }
-        crate::platform::startup(&mut app, ctx);
         if app.tabs.is_empty() {
             app.new_document();
         }
@@ -1142,11 +1141,15 @@ impl eframe::App for App {
     fn ui(&mut self, ui: &mut Ui, _frame: &mut eframe::Frame) {
         let ctx = ui.ctx().clone();
 
-        // Window close button: ask about unsaved documents first.
-        if ctx.input(|i| i.viewport().close_requested())
-            && !self.allow_exit
-            && self.tabs.iter().any(|t| t.doc.is_dirty())
-        {
+        // Window close button. Unsaved documents stay in the session of the
+        // last window; otherwise they are asked about first.
+        let close_requested = ctx.input(|i| i.viewport().close_requested());
+        if close_requested && self.allow_exit {
+            crate::platform::closing(self, true);
+        } else if close_requested && crate::platform::closing(self, false) {
+            self.allow_exit = true;
+        }
+        if close_requested && !self.allow_exit && self.tabs.iter().any(|t| t.doc.is_dirty()) {
             ctx.send_viewport_cmd(ViewportCommand::CancelClose);
             self.exit_after_close = true;
             let ids: Vec<u64> = self

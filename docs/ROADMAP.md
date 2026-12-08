@@ -110,6 +110,14 @@ every Preferences page wired control by control (including the controls Notepad+
 hides and moves at run time); Shortcut Mapper; recent files; session restore and backup
 snapshots.
 
+Done: sessions (`nex-session`). Every window has a session that comes back at the next launch,
+unsaved text included, so quitting the last window does not ask about unsaved documents. A
+second launch hands its files to the running NotepadEX, which adds them to its session; when
+NotepadEX is not running they join the previous session. Windows that were open at the last
+quit come back as windows of their own. Command line: `-multiInst`, `-nosession`,
+`--session <id>`, `--new-window`. To do: File > Load Session / Save Session with Notepad++'s
+`session.xml`, the Backup page of Preferences.
+
 ### M6: panels and views
 
 Docking manager, second view (move/clone to other view), Document Map, Document List,
