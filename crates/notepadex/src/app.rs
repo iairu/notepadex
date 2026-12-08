@@ -84,6 +84,9 @@ pub struct App {
     pub panels: crate::panels::Panels,
     /// View > Synchronize Vertical / Horizontal Scrolling.
     pub sync_scroll: (bool, bool),
+    /// Search options of the last Edit > Multi-select command (Skip
+    /// Current & Go to Next Multi-select uses them again).
+    pub multi_select: nex_core::SearchOptions,
     editor_menu: Vec<crate::context_menu::Entry>,
     tab_menu: Vec<crate::context_menu::Entry>,
     /// NotepadEX mark shown in the title bar.
@@ -515,6 +518,8 @@ impl App {
                 indent_guides: true, // on by default in Notepad++
                 word_wrap: false,
                 wrap_symbol: false,
+                multi_editing: true,
+                column_to_multi: true,
                 colors: theme.editor,
             },
             toolbar,
@@ -529,6 +534,7 @@ impl App {
             macros: Default::default(),
             panels: Default::default(),
             sync_scroll: (false, false),
+            multi_select: Default::default(),
             editor_menu: crate::context_menu::editor_menu(),
             tab_menu: crate::context_menu::tab_menu(),
             theme,
@@ -1123,6 +1129,12 @@ impl App {
                 true
             }
             cmd::IDM_VIEW_WRAP_SYMBOL => s.wrap_symbol,
+            cmd::IDM_EDIT_BEGINENDSELECT | cmd::IDM_EDIT_BEGINENDSELECT_COLUMNMODE => {
+                let tab = &self.tabs[self.active.min(self.tabs.len() - 1)];
+                tab.view
+                    .begin_select
+                    .is_some_and(|b| b.1 == (id == cmd::IDM_EDIT_BEGINENDSELECT_COLUMNMODE))
+            }
             _ => crate::lsp::menu_checked(self, id),
         }
     }
@@ -1137,8 +1149,13 @@ impl App {
             }
             cmd::IDM_EDIT_UNDO => tab.doc.can_undo(),
             cmd::IDM_EDIT_REDO => tab.doc.can_redo(),
-            cmd::IDM_EDIT_CUT => !tab.doc.sel.is_empty() && !tab.view.read_only,
-            cmd::IDM_EDIT_COPY => !tab.doc.sel.is_empty(),
+            cmd::IDM_EDIT_CUT => tab.doc.any_selected() && !tab.view.read_only,
+            cmd::IDM_EDIT_COPY => tab.doc.any_selected(),
+            cmd::IDM_EDIT_MULTISELECTUNDO => tab.doc.has_multiple(),
+            cmd::IDM_EDIT_MULTISELECTSSKIP => !tab.doc.sel.is_empty(),
+            // the command that began a Begin/End Select ends it
+            cmd::IDM_EDIT_BEGINENDSELECT => tab.view.begin_select.is_none_or(|b| !b.1),
+            cmd::IDM_EDIT_BEGINENDSELECT_COLUMNMODE => tab.view.begin_select.is_none_or(|b| b.1),
             cmd::IDM_VIEW_MONITORING => tab.doc.path.is_some(),
             cmd::IDM_MACRO_STARTRECORDINGMACRO | cmd::IDM_MACRO_RUNMULTIMACRODLG => {
                 !self.macros.recording
@@ -1383,6 +1400,7 @@ impl App {
         let language = crate::lsp::status_text(self);
         let tab_width = self.settings.tab_width;
         let overtype = self.tab().view.overtype;
+        let column = self.tab().view.rect.is_some();
         let doc = &self.tab().doc;
         let line = doc.line_of(doc.sel.caret);
         let col = editor::col_of(
@@ -1396,7 +1414,27 @@ impl App {
             col + 1,
             doc.sel.caret + 1
         );
-        if !doc.sel.is_empty() {
+        if doc.has_multiple() {
+            // as Notepad++: "rows x widest = chars" for a column, else
+            // "Sel count : chars | lines"
+            let sels = doc.selections_in_order();
+            let chars: usize = sels.iter().map(|s| s.end() - s.start()).sum();
+            let sel = if column {
+                let widths: Vec<usize> = sels.iter().map(|s| s.end() - s.start()).collect();
+                let widest = widths.iter().copied().max().unwrap_or(0);
+                let same = widths.iter().all(|w| *w == widest);
+                let op = if same { "=" } else { "->" };
+                format!("Sel : {}x{} {op} {}", sels.len(), widest, chars)
+            } else {
+                let lines: usize = sels
+                    .iter()
+                    .filter(|s| !s.is_empty())
+                    .map(|s| doc.line_of(s.end()) - doc.line_of(s.start()) + 1)
+                    .sum();
+                format!("Sel {} : {} | {}", sels.len(), chars, lines)
+            };
+            position = format!("Ln : {}    Col : {}    {sel}", line + 1, col + 1);
+        } else if !doc.sel.is_empty() {
             let sel_lines = doc.line_of(doc.sel.end()) - doc.line_of(doc.sel.start()) + 1;
             position = format!(
                 "Ln : {}    Col : {}    Sel : {} | {}",
@@ -1608,7 +1646,12 @@ impl eframe::App for App {
         egui::CentralPanel::default()
             .frame(egui::Frame::new())
             .show(ui, |ui| {
-                let settings = self.settings;
+                let mut settings = self.settings;
+                // Preferences > Editing 2 > Multi-Editing
+                let p = self.dialogs.preference_page("Editing 2");
+                settings.multi_editing = p.checked("IDC_CHECK_MULTISELECTION");
+                settings.column_to_multi =
+                    settings.multi_editing && p.checked("IDC_CHECK_COLUMN2MULTIEDITING");
                 let touch = self.touch;
                 // enabled state of the context menu's commands, taken
                 // before the document is borrowed for editing

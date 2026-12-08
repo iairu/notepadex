@@ -342,6 +342,8 @@ pub struct Dialogs {
     run_macro: DialogState,
     pub save_macro_open: bool,
     save_macro: DialogState,
+    pub column_editor_open: bool,
+    column_editor: DialogState,
 }
 
 impl Dialogs {
@@ -360,6 +362,11 @@ impl Dialogs {
         let mut find = DialogState::default();
         find.set_checked("IDWRAP", true);
 
+        // Multi-Editing is on by default in Notepad++.
+        let mut editing2 = DialogState::default();
+        editing2.set_checked("IDC_CHECK_MULTISELECTION", true);
+        editing2.set_checked("IDC_CHECK_COLUMN2MULTIEDITING", true);
+
         // The About box names this program instead of Notepad++.
         let mut about = resources::dialog("IDD_ABOUTBOX").clone();
         for c in &mut about.controls {
@@ -375,6 +382,8 @@ impl Dialogs {
                 .map(|page| {
                     if page == DARK_MODE_PAGE {
                         dark.clone()
+                    } else if PREFERENCE_PAGES[page].0 == "Editing 2" {
+                        editing2.clone()
                     } else {
                         DialogState::default()
                     }
@@ -393,6 +402,19 @@ impl Dialogs {
             },
             save_macro_open: false,
             save_macro: DialogState::default(),
+            column_editor_open: false,
+            column_editor: {
+                // Notepad++ starts on "Number to Insert", decimal, with
+                // the number fields empty
+                let mut s = DialogState::default();
+                s.texts.insert(
+                    "radio:IDC_COL_TEXT_RADIO".to_string(),
+                    "IDC_COL_NUM_RADIO".to_string(),
+                );
+                s.set_items("IDC_COL_LEADING_COMBO", &["None", "Zeros", "Spaces"]);
+                s.set_items("IDC_COL_HEXUC_COMBO", &["a-f", "A-F"]);
+                s
+            },
             about_open: false,
             about,
             generic: Vec::new(),
@@ -402,6 +424,17 @@ impl Dialogs {
 
     pub fn message(&mut self, title: impl Into<String>, text: impl Into<String>) {
         self.message = Some((title.into(), text.into()));
+    }
+
+    /// Edit > Column Editor...
+    pub fn open_column_editor(&mut self) {
+        self.column_editor_open = true;
+        let field = if self.column_editor.radio("IDC_COL_TEXT_RADIO") == "IDC_COL_TEXT_RADIO" {
+            "IDC_COL_TEXT_EDIT"
+        } else {
+            "IDC_COL_INITNUM_EDIT"
+        };
+        self.column_editor.focus = Some(field.to_string());
     }
 
     /// Opens a dialog that has no behaviour of its own yet.
@@ -1001,7 +1034,89 @@ fn show_save_macro(app: &mut App, ctx: &egui::Context) {
     }
 }
 
+/// What the Column Editor's fields ask for, or the field that is wrong.
+fn column_insert(s: &DialogState) -> Result<crate::editor::ColumnInsert, &'static str> {
+    use crate::editor::{ColumnInsert, Leading};
+    if s.radio("IDC_COL_TEXT_RADIO") == "IDC_COL_TEXT_RADIO" {
+        return Ok(ColumnInsert::Text(s.text("IDC_COL_TEXT_EDIT").to_string()));
+    }
+    let base = match s.radio("IDC_COL_DEC_RADIO").as_str() {
+        "IDC_COL_HEX_RADIO" => 16,
+        "IDC_COL_OCT_RADIO" => 8,
+        "IDC_COL_BIN_RADIO" => 2,
+        _ => 10,
+    };
+    let num = |id: &'static str| u64::from_str_radix(s.text(id).trim(), base).map_err(|_| id);
+    let lead = match s
+        .selected
+        .get("IDC_COL_LEADING_COMBO")
+        .copied()
+        .unwrap_or(0)
+    {
+        1 => Leading::Zeros,
+        2 => Leading::Spaces,
+        _ => Leading::None,
+    };
+    Ok(ColumnInsert::Numbers {
+        initial: num("IDC_COL_INITNUM_EDIT")?,
+        step: num("IDC_COL_INCREASENUM_EDIT")?,
+        repeat: num("IDC_COL_REPEATNUM_EDIT")?,
+        base,
+        upper: s.selected.get("IDC_COL_HEXUC_COMBO").copied() == Some(1),
+        lead,
+    })
+}
+
+fn show_column_editor(app: &mut App, ctx: &egui::Context) {
+    if !app.dialogs.column_editor_open {
+        return;
+    }
+    let dlg = resources::dialog("IDD_COLUMNEDIT");
+    let mut open = true;
+    let events = dialog::show_window(
+        ctx,
+        dlg,
+        &dlg.caption,
+        &mut open,
+        &mut app.dialogs.column_editor,
+        &all,
+        |_, _| {},
+    );
+    if events.clicked.as_deref() == Some("IDOK") || events.submitted.is_some() {
+        match column_insert(&app.dialogs.column_editor) {
+            Ok(what) => {
+                let tab_width = app.settings.tab_width.max(1);
+                let tab = app.tab();
+                if tab.view.read_only {
+                    app.notify(ctx, "The document is read-only");
+                } else {
+                    crate::editor::column_insert(&mut tab.doc, &mut tab.view, &what, tab_width);
+                    tab.view.reveal_caret = true;
+                }
+                open = false;
+            }
+            Err(field) => {
+                // Notepad++ flashes the field that holds no number
+                let now = ctx.input(|i| i.time);
+                let editor = &mut app.dialogs.column_editor;
+                editor.highlight = Some((field.to_string(), now + 1.5));
+                editor.focus = Some(field.to_string());
+            }
+        }
+    }
+    if events.clicked.as_deref() == Some("IDCANCEL")
+        || ctx.input(|i| i.key_pressed(egui::Key::Escape))
+    {
+        open = false;
+    }
+    if !open {
+        app.dialogs.column_editor_open = false;
+        app.tab().view.focus = true;
+    }
+}
+
 pub fn show(app: &mut App, ctx: &egui::Context) {
+    show_column_editor(app, ctx);
     show_run_macro(app, ctx);
     show_save_macro(app, ctx);
     show_find(app, ctx);
