@@ -1,6 +1,7 @@
-//! Plain-text search (the "Normal" search mode of the Find dialog).
+//! Plain-text search (the "Normal" search mode of the Find dialog) over
+//! the zedex rope, in char indices.
 
-use ropey::Rope;
+use text::Rope;
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub struct SearchOptions {
@@ -14,11 +15,18 @@ fn is_word(c: char) -> bool {
     c.is_alphanumeric() || c == '_'
 }
 
+fn char_at(rope: &Rope, pos: usize) -> char {
+    rope.chars_at(rope.char_to_offset(pos))
+        .next()
+        .unwrap_or('\0')
+}
+
 fn matches_at(rope: &Rope, at: usize, needle: &[char], opts: &SearchOptions) -> bool {
-    if at + needle.len() > rope.len_chars() {
+    let len = rope.summary().chars;
+    if at + needle.len() > len {
         return false;
     }
-    let mut it = rope.chars_at(at);
+    let mut it = rope.chars_at(rope.char_to_offset(at));
     for &n in needle {
         let Some(c) = it.next() else { return false };
         let same = if opts.match_case {
@@ -31,11 +39,11 @@ fn matches_at(rope: &Rope, at: usize, needle: &[char], opts: &SearchOptions) -> 
         }
     }
     if opts.whole_word {
-        if at > 0 && is_word(rope.char(at - 1)) {
+        if at > 0 && is_word(char_at(rope, at - 1)) {
             return false;
         }
         let end = at + needle.len();
-        if end < rope.len_chars() && is_word(rope.char(end)) {
+        if end < len && is_word(char_at(rope, end)) {
             return false;
         }
     }
@@ -52,7 +60,7 @@ pub fn find(
     opts: &SearchOptions,
 ) -> Option<(usize, usize)> {
     let needle: Vec<char> = needle.chars().collect();
-    let len = rope.len_chars();
+    let len = rope.summary().chars;
     if needle.is_empty() || needle.len() > len {
         return None;
     }
@@ -87,7 +95,7 @@ mod tests {
 
     #[test]
     fn forward_backward_wrap() {
-        let r = Rope::from_str("foo Foo foobar foo");
+        let r = Rope::from("foo Foo foobar foo");
         let o = SearchOptions::default();
         assert_eq!(find(&r, "foo", 0, &o), Some((0, 3)));
         assert_eq!(find(&r, "foo", 1, &o), Some((4, 7)));
