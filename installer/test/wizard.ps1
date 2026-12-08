@@ -141,16 +141,26 @@ Invoke-Wizard $Older 'install' $false
 Assert ($null -eq (Get-Process notepadex -ErrorAction SilentlyContinue)) 'with the launch tick off NotepadEX did not start'
 Assert (-not (Test-Path 'HKCU:\Software\Classes\.md')) 'with the file type ticks off .md is untouched'
 
+Register-CimIndicationEvent -Query "SELECT * FROM Win32_ProcessStartTrace WHERE ProcessName = 'notepadex.exe'" -SourceIdentifier NexStart
 Invoke-Wizard $Msi 'upgrade' $true
 Assert (Select-String -Path "$Out\upgrade.log" -Pattern 'Doing action: RemoveExistingProducts' -Quiet) 'the upgrade removed the previous version'
 foreach ($ext in '.md', '.txt') {
     $progid = (Get-ItemProperty "HKCU:\Software\Classes\$ext" -ErrorAction SilentlyContinue).'(default)'
     Assert ($progid -eq "NotepadEX$ext") "the $ext tick made NotepadEX$ext the user's choice"
 }
-$app = $null
-foreach ($i in 1..50) { $app = Get-Process notepadex -ErrorAction SilentlyContinue; if ($app) { break }; Start-Sleep -Milliseconds 200 }
-Assert ($null -ne $app) 'the launch tick started NotepadEX'
-$app | Stop-Process -Force
+# The CI runners have no GPU, so NotepadEX may start and close again before
+# a process list sees it: check the process start events instead.
+$started = $null
+foreach ($i in 1..100) {
+    $started = Get-Event -SourceIdentifier NexStart -ErrorAction SilentlyContinue | Select-Object -First 1
+    if ($started) { break }
+    Start-Sleep -Milliseconds 200
+}
+Unregister-Event -SourceIdentifier NexStart
+Assert ($null -ne $started) 'the launch tick started NotepadEX'
+Get-Process notepadex -ErrorAction SilentlyContinue | Stop-Process -Force
+Get-WinEvent -FilterHashtable @{ LogName = 'Application'; StartTime = $started.TimeGenerated.AddSeconds(-5) } -ErrorAction SilentlyContinue |
+    Where-Object { $_.Message -match 'notepadex' } | ForEach-Object { Write-Host "event log: $($_.ProviderName): $($_.Message.Split("`n")[0])" }
 Start-Sleep -Seconds 1
 
 $remove = Start-Process msiexec.exe -Wait -PassThru -ArgumentList '/x', "`"$Msi`"", '/qn', '/norestart'
