@@ -1,0 +1,131 @@
+name: NotepadEX
+
+# NotepadEX is a Rust port of Notepad++, Windows first. This workflow keeps
+# it formatted, lint-free, tested and building as a Windows release binary on
+# every push to main and every pull request.
+#
+# Releases are published by release.yml when a "v<version>" tag is pushed.
+
+on:
+  push:
+    branches: [main]
+    paths-ignore:
+      - '**.md'
+      - 'LICENSE'
+  pull_request:
+    paths-ignore:
+      - '**.md'
+      - 'LICENSE'
+  workflow_dispatch:
+
+concurrency:
+  group: notepadex-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+  CARGO_INCREMENTAL: 0
+  CARGO_NET_RETRY: 5
+  RUST_BACKTRACE: 1
+
+jobs:
+  # The repository starts out without any Rust code. Until a Cargo.toml lands
+  # at the root, the cargo jobs below are skipped instead of failing.
+  detect:
+    name: Find the Rust project
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      rust: ${{ steps.find.outputs.rust }}
+      lockfile: ${{ steps.find.outputs.lockfile }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: find
+        run: |
+          if [ -f Cargo.toml ]; then echo "rust=true" >> "$GITHUB_OUTPUT"; else
+            echo "rust=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::No Cargo.toml at the repository root yet: skipping the Rust jobs."
+          fi
+          # Use --locked once a Cargo.lock is committed.
+          if [ -f Cargo.lock ]; then echo "lockfile=--locked" >> "$GITHUB_OUTPUT"; else
+            echo "lockfile=" >> "$GITHUB_OUTPUT"
+          fi
+
+  fmt:
+    name: Formatting
+    needs: detect
+    if: needs.detect.outputs.rust == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt
+      - name: cargo fmt
+        run: cargo fmt --all -- --check
+
+  test:
+    name: Tests and Clippy (Windows)
+    needs: detect
+    if: needs.detect.outputs.rust == 'true'
+    runs-on: windows-latest
+    timeout-minutes: 60
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy
+      - uses: Swatinem/rust-cache@v2
+        with:
+          cache-on-failure: true
+      - name: Unit and UI tests
+        run: cargo test --workspace --all-targets ${{ needs.detect.outputs.lockfile }}
+      - name: Clippy
+        run: cargo clippy --workspace --all-targets ${{ needs.detect.outputs.lockfile }} -- -D warnings
+
+  build:
+    name: Release build (${{ matrix.name }})
+    needs: detect
+    if: needs.detect.outputs.rust == 'true'
+    runs-on: windows-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Windows x64
+            target: x86_64-pc-windows-msvc
+          # Notepad++ also ships 32-bit and ARM64 builds. Uncomment these (and
+          # the same entries in release.yml) once the port builds for them.
+          # - name: Windows ARM64
+          #   target: aarch64-pc-windows-msvc
+          # - name: Windows x86
+          #   target: i686-pc-windows-msvc
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target }}
+      - uses: Swatinem/rust-cache@v2
+        with:
+          cache-on-failure: true
+          key: ${{ matrix.target }}
+      - name: Build
+        run: cargo build --workspace --release ${{ needs.detect.outputs.lockfile }} --target ${{ matrix.target }}
+      - name: Collect the program files
+        run: .github/scripts/package.sh "${{ matrix.target }}" dev
+      - uses: actions/upload-artifact@v7
+        with:
+          name: notepadex-${{ matrix.target }}
+          if-no-files-found: error
+          path: dist/*.zip

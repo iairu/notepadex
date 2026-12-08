@@ -1,0 +1,93 @@
+<h1 align="center">NotepadEX</h1>
+
+<p align="center"><strong>Notepad++, rebuilt in Rust and made to be extended.</strong></p>
+
+<p align="center">
+  A faithful Rust port of the Notepad++ source code editor: the same menus, the same dialogs, the same shortcuts.<br>
+  Windows first, other platforms after that.
+</p>
+
+<p align="center">
+  <a href="https://github.com/iairu/notepadex/actions/workflows/ci.yml"><img alt="Build" src="https://github.com/iairu/notepadex/actions/workflows/ci.yml/badge.svg?branch=main"></a>
+  <a href="https://github.com/iairu/notepadex/releases"><img alt="Latest release" src="https://img.shields.io/github/v/release/iairu/notepadex?include_prereleases&label=release&color=1a1a1a"></a>
+  <img alt="Windows" src="https://img.shields.io/badge/platform-Windows-1a1a1a">
+  <img alt="Built with Rust" src="https://img.shields.io/badge/built%20with-Rust-1a1a1a">
+  <a href="LICENSE"><img alt="GPL-3.0 license" src="https://img.shields.io/badge/license-GPL--3.0-1a1a1a"></a>
+</p>
+
+<p align="center">
+  <a href="#project-status">Status</a> ·
+  <a href="#download">Download</a> ·
+  <a href="#build-from-source">Build from source</a> ·
+  <a href="#roadmap">Roadmap</a> ·
+  <a href="#contributing">Contributing</a> ·
+  <a href="https://github.com/iairu/notepadex/issues">Report a problem</a>
+</p>
+
+NotepadEX is a ground-up rewrite of [Notepad++](https://notepad-plus-plus.org/) in Rust. The EX stands for *extensible* and *extended*: the first goal is an editor that a Notepad++ user cannot tell apart from the original, and the second is to build new features and new platforms on top of that.
+
+## Project status
+
+**NotepadEX is in early development and there is no usable release yet.** The port is being written now. This README describes where the project is going; it will list what works as each part lands.
+
+## Goals
+
+1. **Complete parity with Notepad++.** Every feature, every dialog and every menu entry, down to where each control sits in the Preferences window. If Notepad++ does it, NotepadEX does it the same way.
+2. **Extended.** Once parity is reached, new features that Notepad++ does not have.
+3. **Everywhere.** Windows is the first platform. Ports to other platforms follow.
+
+## Download
+
+There are no releases yet. When there are, the portable Windows package will be on the [releases page](https://github.com/iairu/notepadex/releases): download `NotepadEX-<version>-x64.zip`, unzip it anywhere and run the program inside. Each zip has a `.sha256` file beside it to check the download.
+
+## Build from source
+
+You need [Rust](https://rustup.rs/) (the stable toolchain) on Windows 10 or later, with the MSVC build tools that `rustup` offers to install.
+
+```sh
+git clone https://github.com/iairu/notepadex
+cd notepadex
+cargo build --release
+```
+
+The program is written to `target/release/`.
+
+To run the same checks as the build server before sending a change:
+
+```sh
+cargo fmt --all -- --check
+cargo clippy --workspace --all-targets -- -D warnings
+cargo test --workspace --all-targets
+```
+
+## Roadmap
+
+- [ ] Port all of Notepad++ to Rust: editor, menus, dialogs, Preferences, syntax highlighting, search, macros, plugins, localisation
+- [ ] First Windows release
+- [ ] New features beyond Notepad++
+- [ ] Ports to other platforms
+
+## Contributing
+
+Problems and ideas are welcome in the [issue tracker](https://github.com/iairu/notepadex/issues). For a difference in behaviour from Notepad++, please say which Notepad++ version you compared against and what it does there.
+
+Pull requests are checked automatically: formatting, Clippy with warnings as errors, the tests, and a Windows release build.
+
+### Releasing
+
+Releases are built by GitHub Actions, not by hand:
+
+1. Set the new version in `Cargo.toml` and merge that to `main`.
+2. Push a tag with the same version: `git tag v0.1.0 && git push origin v0.1.0`.
+
+The [release workflow](.github/workflows/release.yml) runs the tests, checks that the tag matches `Cargo.toml`, builds and zips the Windows package, and publishes a GitHub release with generated notes. A tag with a hyphen, such as `v0.1.0-beta.1`, is published as a pre-release.
+
+## Credits
+
+NotepadEX is based on [Notepad++](https://github.com/notepad-plus-plus/notepad-plus-plus) by Don Ho and its contributors. Notepad++ is in turn built on [Scintilla](https://www.scintilla.org/) and Lexilla by Neil Hodgson.
+
+NotepadEX is an independent project. It is not affiliated with or endorsed by the Notepad++ project, and "Notepad++" is the name of that project, used here only to say what NotepadEX is a port of.
+
+## License
+
+NotepadEX is free software under the [GNU General Public License, version 3](LICENSE), the same license as Notepad++, which it derives from.
