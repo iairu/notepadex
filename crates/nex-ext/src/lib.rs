@@ -1,0 +1,46 @@
+//! NotepadEX extensions: the extensions of zedex (and of Zed, whose format
+//! zedex keeps), installed into NotepadEX.
+//!
+//! Extensions are not Notepad++ plugins. Plugins (the `Plugins` menu and
+//! Plugins Admin) are DLLs written against the Notepad++ plugin API and come
+//! later; extensions are directories with an `extension.toml` manifest that
+//! bring themes, languages, snippets, grammars and language servers. The two
+//! live in separate folders, menus and dialogs.
+//!
+//! What NotepadEX uses from an extension today:
+//!
+//! * **themes**: every theme of a Zed theme family can be picked from the
+//!   Extensions menu and colours the whole window;
+//! * **languages**: file name suffixes, comment tokens and tab settings, so a
+//!   file is recognised as the extension's language;
+//! * **snippets**: read and listed per language.
+//!
+//! Tree-sitter grammars, language servers, slash commands, context servers
+//! and debug adapters are read from the manifest and reported in the
+//! Extensions Manager; they run once the zedex editing core and its
+//! extension host are in place.
+//!
+//! Layout on disk (see [`Store`]):
+//!
+//! ```text
+//! <config dir>/extensions/
+//!     installed/<id>/extension.toml ...   one directory per extension
+//!     state.json                          disabled extensions, chosen theme
+//! ```
+
+pub mod language;
+pub mod manifest;
+#[cfg(all(feature = "net", not(target_arch = "wasm32")))]
+pub mod registry;
+pub mod snippets;
+pub mod store;
+pub mod theme;
+
+pub use language::LanguageConfig;
+pub use manifest::{Manifest, Provides};
+pub use snippets::Snippet;
+pub use store::{Extension, Store};
+pub use theme::{Appearance, Rgba, ThemeDef, ThemeFamily};
+
+/// Highest `schema_version` of `extension.toml` that is understood.
+pub const SCHEMA_VERSION: i32 = 1;

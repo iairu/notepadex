@@ -101,6 +101,8 @@ pub struct App {
     screenshot: Option<(PathBuf, u32)>,
     /// Dropbox sync of the open documents.
     pub cloud: crate::cloud::Cloud,
+    /// zedex extensions (not plugins): Extensions menu and manager.
+    pub extensions: crate::extensions::Extensions,
     /// A phone or tablet: a finger on the text scrolls it.
     pub touch: bool,
     /// The session of this window: its id and what was last stored of it.
@@ -303,6 +305,12 @@ pub fn palette_extras() -> Vec<crate::palette::Entry> {
         label: format!("Settings: {}", crate::cloud::CLOUD_SYNC_TITLE),
         action: Action::Command(crate::cloud::CMD_CLOUD_SYNC),
     });
+    for (id, title) in crate::extensions::titles() {
+        out.push(Entry {
+            label: format!("Extensions: {title}"),
+            action: Action::Command(id),
+        });
+    }
     let menus = [
         ("Editor Context Menu", crate::context_menu::editor_menu()),
         ("Tab Context Menu", crate::context_menu::tab_menu()),
@@ -349,6 +357,10 @@ pub fn palette_extras() -> Vec<crate::palette::Entry> {
         });
     }
     out
+}
+
+fn is_plugins_menu(item: &MenuItem) -> bool {
+    matches!(item, MenuItem::Popup { text, .. } if text == "&Plugins")
 }
 
 fn collect_titles(items: &[MenuItem], out: &mut HashMap<i32, String>) {
@@ -467,6 +479,9 @@ impl App {
             crate::cloud::CMD_CLOUD_SYNC,
             crate::cloud::CLOUD_SYNC_TITLE.to_string(),
         );
+        for (id, title) in crate::extensions::titles() {
+            command_titles.insert(id, title.to_string());
+        }
         for item in &mut toolbar {
             if let ToolItem::Button { command, tip, .. } = item {
                 let mut t = command_titles.get(command).cloned().unwrap_or_default();
@@ -516,6 +531,7 @@ impl App {
             monitor_next: 0.0,
             screenshot: None,
             cloud: crate::cloud::Cloud::new(ctx),
+            extensions: crate::extensions::Extensions::new(),
             touch: false,
             session: crate::session::Local::new(crate::session::new_id()),
             windows: crate::multiwindow::Windows::start(ctx),
@@ -1001,12 +1017,20 @@ impl App {
                         ui.horizontal(|ui| {
                             for item in left_side {
                                 self.menu_items(ui, std::slice::from_ref(item), &mut clicked);
+                                if is_plugins_menu(item) {
+                                    crate::extensions::menu(self, ui, &mut clicked);
+                                }
                             }
                         });
                     });
             } else {
                 for item in left_side {
                     self.menu_items(ui, std::slice::from_ref(item), &mut clicked);
+                    // Beyond Notepad++: zedex extensions, next to (and apart
+                    // from) the plugins.
+                    if is_plugins_menu(item) {
+                        crate::extensions::menu(self, ui, &mut clicked);
+                    }
                 }
             }
             // "＋ ▼ ✕" shortcuts at the right end of the menu bar.
@@ -1345,6 +1369,11 @@ impl App {
             self.status_message = None;
         }
         let message = self.status_message.as_ref().map(|(m, _)| m.clone());
+        // a language that only an extension knows
+        let message = message.or_else(|| {
+            let path = self.tab().doc.path.clone()?;
+            self.extensions.file_type(&path)
+        });
         let tab_width = self.settings.tab_width;
         let overtype = self.tab().view.overtype;
         let doc = &self.tab().doc;
@@ -1524,12 +1553,9 @@ impl eframe::App for App {
 
         // Preferences > Dark Mode decides the theme of the whole window.
         let system_dark = ctx.system_theme() != Some(egui::Theme::Light);
+        // An extension theme, when one is chosen, takes its place.
         let mode = self.dialogs.theme_mode(system_dark);
-        if mode != self.theme.mode {
-            self.theme = Theme::new(mode);
-            self.theme.apply(&ctx);
-            self.settings.colors = self.theme.editor;
-        }
+        crate::extensions::sync_theme(self, &ctx, mode);
 
         let panel = egui::Frame::new().fill(self.theme.bg);
         let bar = egui::Panel::top("titlebar")
@@ -1603,6 +1629,7 @@ impl eframe::App for App {
         crate::dialogs::show(self, &ctx);
         crate::cloud::poll(self, &ctx);
         crate::cloud::show(self, &ctx);
+        crate::extensions::show(self, &ctx);
         self.pump_close_queue(&ctx);
         self.palette_ui(&ctx, bar);
         self.window_edges(&ctx);

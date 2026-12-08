@@ -184,6 +184,10 @@ impl App {
     /// Runs a command. A read-only document stays as it was: a command that
     /// would change it is undone and reported.
     pub fn run_command(&mut self, ctx: &egui::Context, id: i32) {
+        if crate::extensions::handles(id) {
+            crate::extensions::run(self, ctx, id);
+            return;
+        }
         let guard = {
             let tab = self.tab();
             (tab.view.read_only && id != IDM_FILE_RELOAD)

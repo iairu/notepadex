@@ -10,6 +10,7 @@ mod context_menu;
 mod dialog;
 mod dialogs;
 mod editor;
+mod extensions;
 mod macros;
 mod multiwindow;
 mod palette;

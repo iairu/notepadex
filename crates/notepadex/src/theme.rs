@@ -45,6 +45,9 @@ pub struct EditorColors {
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Theme {
     pub mode: Mode,
+    /// The colours come from an extension theme (see
+    /// [`Theme::from_extension`]); `mode` then only says light or dark.
+    pub extension: bool,
     /// Window, panel and title bar background.
     pub bg: Color32,
     /// Buttons and inactive tabs.
@@ -96,6 +99,7 @@ impl Theme {
         match mode {
             Mode::Light => Theme {
                 mode,
+                extension: false,
                 bg: rgb(0xF0F0F0),
                 soft_bg: rgb(0xE1E1E1),
                 hot_bg: rgb(0xE5F1FB),
@@ -130,6 +134,7 @@ impl Theme {
                 let edge = if tone == Tone::Black { 0 } else { 0x1C1C1C };
                 Theme {
                     mode,
+                    extension: false,
                     bg: rgb(0x202020 + o),
                     soft_bg: rgb(0x383838 + o),
                     hot_bg: rgb(0x454545 + o),
@@ -162,6 +167,98 @@ impl Theme {
         }
     }
 
+    /// The theme of a zedex (Zed) extension theme. Window parts take the
+    /// matching Zed style keys; what the theme leaves out comes from the
+    /// built-in light or black theme. Translucent colours are painted over
+    /// the editor background.
+    pub fn from_extension(def: &nex_ext::ThemeDef) -> Theme {
+        use nex_ext::{Appearance, Rgba};
+        let dark = def.appearance == Appearance::Dark;
+        let base = Theme::new(if dark {
+            Mode::Dark(Tone::Black)
+        } else {
+            Mode::Light
+        });
+        let to_rgba = |c: Color32| Rgba::rgb(c.r(), c.g(), c.b());
+        let from = |c: Rgba| Color32::from_rgb(c.r, c.g, c.b);
+        // the opaque ground everything is painted on
+        let ground = def
+            .style
+            .get("editor.background")
+            .or_else(|| def.style.get("background"))
+            .map(|c| c.over(to_rgba(base.editor.bg)))
+            .unwrap_or(to_rgba(base.editor.bg));
+        let pick = |keys: &[&str], fallback: Color32| {
+            def.color_over(keys, ground).map(from).unwrap_or(fallback)
+        };
+        let bg = pick(
+            &["title_bar.background", "background", "panel.background"],
+            base.bg,
+        );
+        // painted over the window rather than the editor
+        let over_bg = |keys: &[&str], fallback: Color32| {
+            keys.iter()
+                .find_map(|k| def.style.get(*k))
+                .map(|c| from(c.over(to_rgba(bg))))
+                .unwrap_or(fallback)
+        };
+        let text = pick(&["text", "editor.foreground"], base.text);
+        let editor_bg = from(ground);
+        let editor_fg = pick(&["editor.foreground", "text"], base.editor.fg);
+        let accent = pick(
+            &["text.accent", "icon.accent", "border.focused"],
+            base.accent,
+        );
+        let selection = def
+            .selection
+            .map(|c| from(c.over(ground)))
+            .unwrap_or(base.editor.selection);
+        Theme {
+            mode: if dark {
+                Mode::Dark(Tone::Black)
+            } else {
+                Mode::Light
+            },
+            extension: true,
+            bg,
+            soft_bg: over_bg(&["element.background", "surface.background"], base.soft_bg),
+            hot_bg: over_bg(&["element.hover", "ghost_element.hover"], base.hot_bg),
+            ctrl_bg: over_bg(&["surface.background", "editor.background"], base.ctrl_bg),
+            text,
+            dim_text: pick(&["text.muted"], base.dim_text),
+            disabled_text: pick(&["text.disabled", "text.placeholder"], base.disabled_text),
+            link: pick(&["link_text.hover", "text.accent"], base.link),
+            edge: over_bg(&["border"], base.edge),
+            hot_edge: over_bg(&["border.focused", "border.selected"], base.hot_edge),
+            line: over_bg(&["border.variant", "border"], base.line),
+            selection: over_bg(
+                &["element.selected", "ghost_element.selected"],
+                base.selection,
+            ),
+            accent,
+            editor: EditorColors {
+                bg: editor_bg,
+                fg: editor_fg,
+                current_line: pick(&["editor.active_line.background"], base.editor.current_line),
+                selection,
+                margin_bg: pick(&["editor.gutter.background"], editor_bg),
+                margin_fg: pick(&["editor.line_number"], base.editor.margin_fg),
+                fold_margin: pick(&["editor.gutter.background"], editor_bg),
+                whitespace: pick(&["editor.invisible"], base.editor.whitespace),
+                indent_guide: pick(
+                    &["editor.indent_guide", "editor.wrap_guide"],
+                    base.editor.indent_guide,
+                ),
+                brace: pick(
+                    &["editor.active_line_number", "text.accent"],
+                    base.editor.brace,
+                ),
+                bad_brace: pick(&["error"], base.editor.bad_brace),
+                caret: def.cursor.map(from).unwrap_or(accent),
+            },
+        }
+    }
+
     pub fn is_dark(&self) -> bool {
         self.mode != Mode::Light
     }
@@ -170,6 +267,9 @@ impl Theme {
     /// the default black theme; the other themes get a plain white or
     /// black mark.
     pub fn logo(&self) -> Color32 {
+        if self.extension {
+            return self.text;
+        }
         match self.mode {
             Mode::Dark(Tone::Black) => SIGNAL,
             Mode::Dark(_) => Color32::WHITE,
@@ -233,6 +333,24 @@ impl Theme {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn extension_themes_colour_the_window() {
+        let family = nex_ext::ThemeFamily::parse(
+            r##"{"name":"T","themes":[{"name":"T","appearance":"light","style":{
+                "editor.background":"#fafafaff","text":"#111111ff",
+                "element.hover":"#00000020","players":[{"cursor":"#ff0000ff"}]}}]}"##,
+        )
+        .unwrap();
+        let t = Theme::from_extension(&family.themes[0]);
+        assert!(t.extension && !t.is_dark());
+        assert_eq!(t.editor.bg, rgb(0xFAFAFA));
+        assert_eq!(t.text, rgb(0x111111));
+        assert_eq!(t.editor.caret, rgb(0xFF0000));
+        // a translucent hover is painted over the window
+        assert!(t.hot_bg.r() < t.bg.r());
+        assert_eq!(t.logo(), t.text);
+    }
 
     #[test]
     fn tones_shift_the_black_colours() {
