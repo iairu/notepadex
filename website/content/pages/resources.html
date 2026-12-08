@@ -1,36 +1,38 @@
 title: Resources
-summary: NotepadEX resources: the licence, the source code, release verification, the brand book, and the state of plugins, translations and User Defined Languages.
+summary: NotepadEX resources: the GPL-3.0 licence, the source code, release verification, the brand book, and the state of plugins, translations and UDL files.
+seotitle: NotepadEX resources: licence, source code, plugins
+updated: 2026-12-08
 ---
 <h1 class="title">Resources</h1>
 
-<h3 class="heading">Authorization to use NotepadEX</h3>
+<h2 class="heading sub">Authorization to use NotepadEX</h2>
 <p>You need no permission to use NotepadEX. Install it on as many computers as you like, at home or at work, including for commercial use. NotepadEX is free software under the <a href="{{repo}}/blob/main/LICENSE">GNU General Public License, version 3</a>, the same licence as Notepad++, which it derives from.</p>
 
-<h3 class="heading">Source code repository access</h3>
+<h2 class="heading sub">Source code repository access</h2>
 <p>The source code is on GitHub: <a href="{{repo}}">iairu/notepadex</a>. Pull requests are checked automatically: formatting, Clippy with warnings as errors, the tests and a Windows release build. The <a href="{{repo}}#contributing">README</a> says how to run the same checks before you send a change.</p>
 
-<h3 class="heading">Old releases</h3>
+<h2 class="heading sub">Old releases</h2>
 <p>There are no releases yet. Every release will stay available on the <a href="{{repo}}/releases">GitHub releases page</a> and in the <a href="/downloads/">list of downloads</a>.</p>
 
-<h3 class="heading">Release verification</h3>
+<h2 class="heading sub">Release verification</h2>
 <p>Each release zip has a <code>.sha256</code> file beside it. After you download both, compare the digest in PowerShell:</p>
 <pre><code>Get-FileHash .\NotepadEX-&lt;version&gt;-x64.zip -Algorithm SHA256</code></pre>
 <p>The output must match the content of the <code>.sha256</code> file. Releases are not code-signed yet, and there is no GPG release key yet.</p>
 
-<h3 class="heading">Binary translations</h3>
+<h2 class="heading sub">Binary translations</h2>
 <p>Not ported yet. NotepadEX will read the Notepad++ localisation files, so an existing translation keeps working.</p>
 
-<h3 class="heading">Plugins</h3>
+<h2 class="heading sub">Plugins</h2>
 <p>Not ported yet. Plugin support is part of the port. The extension interface that EX stands for is designed after parity is reached.</p>
 
-<h3 class="heading">User Defined Language files</h3>
+<h2 class="heading sub">User Defined Language files</h2>
 <p>Not ported yet. NotepadEX will read Notepad++ User Defined Language files as they are. See <a href="/online-help/">Online Help</a> for the documentation.</p>
 
-<h3 class="heading">Notepad replacement</h3>
+<h2 class="heading sub">Notepad replacement</h2>
 <p>Not available yet. Replacing the Windows Notepad with NotepadEX will be documented with the first release.</p>
 
-<h3 class="heading">Brand book and logo</h3>
-<p>The logo, the NotepadEX palette and the rules for using them are in the <a href="{{repo}}/tree/main/docs/brand">brand book</a>. The logo files are in <a href="{{repo}}/tree/main/docs/brand/logo">docs/brand/logo</a>. Use the lockup wherever the project appears by name.</p>
+<h2 class="heading sub">Brand book and logo</h2>
+<p>The logo, the NotepadEX palette and the rules for using them are in the <a href="/brand/">brand book</a>. Download the logo as SVG, PNG and ICO from the <a href="/brand/downloads/">logo files</a> page. Use the lockup wherever the project appears by name.</p>
 
-<h3 class="heading">Notepad++</h3>
+<h2 class="heading sub">Notepad++</h2>
 <p>NotepadEX is a Rust recreation of <a href="https://notepad-plus-plus.org/">Notepad++</a>. If you need a finished editor today, use Notepad++.</p>

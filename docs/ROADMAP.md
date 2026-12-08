@@ -11,7 +11,7 @@ Pure Rust and cross-platform from the start (Windows, Linux, macOS).
 | --- | --- | --- |
 | `nex-rc` | Parser for Windows resource scripts: `#define` headers, `MENU`, `DIALOGEX` | the resource compiler |
 | `nex-core` | Document model: rope buffer, encodings, line endings, undo, search. No UI dependency | Scintilla document, `Buffer`, `Utf8_16` |
-| `notepadex` | The application: window, menus, toolbar, tabs, editor widget, dialogs, commands | `PowerEditor/src` |
+| `notepadex` | The application: window, menus, toolbar, tabs, editor widget, dialogs, commands. Also built for the browser as the web app | `PowerEditor/src` |
 
 Principles:
 
@@ -51,12 +51,37 @@ Principles:
   click opens it, `>` runs any menu command (fuzzy search, shortcuts shown, recently used
   first), plain text switches between open documents, `:` goes to a line, `?` lists the
   modes. `Ctrl+Shift+P` is therefore no longer "Playback" of the Macro menu.
+- The palette lists everything: every main menu command, the entries of the editor and
+  tab context menus ("Editor Context Menu: ...", "Tab Context Menu: ..."), the tray icon
+  menu, and every Preferences page and control ("Preferences: Page: Group: Setting").
+  Picking a setting opens Preferences on its page with the control outlined.
+- Right-click menus of the editor (default `contextMenu.xml`) and of the tabs.
 
-### M2: editor engine parity, part 1
+### Web app (done)
 
-Word wrap, multiple carets and column selection, show whitespace/EOL/indent guides,
-bookmarks and the bookmark margin, brace matching, overtype mode, the Scintilla key table
-(`scintKeyDefs`), Unicode column widths, proper local time, large-file handling.
+- The same `notepadex` crate compiles to WebAssembly and runs at <https://www.notepadex.com/app/>.
+  Nothing is rewritten for the web, so a feature that lands in the desktop program is in the
+  web app with the next deployment.
+- `platform/` holds what differs: `native.rs` (file dialogs, the file system) and `web.rs`
+  (the browser's file picker, downloads, local storage). New code that touches files or the
+  clock goes through it, so both builds keep working. CI builds the web app on every change.
+- A browser has no file system to save into: Open reads the chosen files, Save hands the
+  file back as a download (the share sheet in an app on an iPhone home screen), and the open
+  documents, saved or not, are kept in the browser between visits (`session.rs`).
+- Installable (PWA): a manifest, a service worker that keeps the app on the device for use
+  without a connection, and "Add to Home Screen" on iPhone and iPad with the glass icon.
+- On phones and tablets a finger scrolls the text, a tap places the caret, a long press
+  selects a word, and the menu bar, toolbar and status bar scroll sideways.
+
+### M2: editor engine parity, part 1 (in progress)
+
+Done: bookmarks with the bookmark margin (toggle, next, previous, clear, inverse, cut /
+copy / delete bookmarked lines, delete the others), overtype mode with the INS/OVR status
+field, Show Space and Tab / End of Line / All Characters, brace matching highlight, Go to
+Matching Brace and Select All In-between, check marks on menu entries.
+
+To do: word wrap, multiple carets and column selection, indent guides, the Scintilla key
+table (`scintKeyDefs`), Unicode column widths, proper local time, large-file handling.
 
 ### M3: syntax highlighting
 

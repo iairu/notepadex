@@ -61,6 +61,8 @@ pub struct App {
     command_titles: HashMap<i32, String>,
     pub dialogs: Dialogs,
     pub palette: crate::palette::Palette,
+    editor_menu: Vec<crate::context_menu::Entry>,
+    tab_menu: Vec<crate::context_menu::Entry>,
     /// NotepadEX mark shown in the title bar.
     pub logo: TextureHandle,
     /// Transient message shown in the status bar, with its expiry time.
@@ -176,6 +178,59 @@ fn vk_display(vk: &str) -> String {
             }
         }
     }
+}
+
+/// Palette entries beyond the main menu: both context menus, the tray
+/// icon's menu, and every Preferences page and control.
+pub fn palette_extras() -> Vec<crate::palette::Entry> {
+    use crate::palette::{Action, Entry};
+    let mut out = Vec::new();
+    let menus = [
+        ("Editor Context Menu", crate::context_menu::editor_menu()),
+        ("Tab Context Menu", crate::context_menu::tab_menu()),
+    ];
+    for (name, entries) in menus {
+        for e in entries.into_iter().filter(|e| e.id != 0) {
+            let label = if e.folder.is_empty() {
+                format!("{name}: {}", e.title)
+            } else {
+                format!("{name}: {}: {}", e.folder, e.title)
+            };
+            out.push(Entry {
+                label,
+                action: Action::Command(e.id),
+            });
+        }
+    }
+    // the tray menu is one unnamed popup
+    for item in &resources::menu("IDR_SYSTRAYPOPUP_MENU").items {
+        let items = match item {
+            MenuItem::Popup { items, .. } => items.as_slice(),
+            other => std::slice::from_ref(other),
+        };
+        let mut tray = Vec::new();
+        crate::palette::collect_entries(items, "Tray Icon Menu", &mut tray);
+        out.extend(tray);
+    }
+    for (page, (title, _)) in crate::dialogs::PREFERENCE_PAGES.iter().enumerate() {
+        out.push(Entry {
+            label: format!("Preferences: {title}"),
+            action: Action::Setting {
+                page,
+                control: None,
+            },
+        });
+    }
+    for (page, control, label) in crate::dialogs::preference_settings() {
+        out.push(Entry {
+            label,
+            action: Action::Setting {
+                page,
+                control: Some(control),
+            },
+        });
+    }
+    out
 }
 
 fn collect_titles(items: &[MenuItem], out: &mut HashMap<i32, String>) {
@@ -316,13 +371,20 @@ impl App {
                 font_size: DEFAULT_FONT_SIZE,
                 tab_width: 4,
                 auto_indent: true,
+                show_whitespace: false,
+                show_eol: false,
             },
             toolbar,
             shortcuts,
             shortcut_text,
             command_titles,
             dialogs: Dialogs::new(),
-            palette: crate::palette::Palette::new(&resources::menu("IDR_M30_MENU").items),
+            palette: crate::palette::Palette::new(
+                &resources::menu("IDR_M30_MENU").items,
+                palette_extras(),
+            ),
+            editor_menu: crate::context_menu::editor_menu(),
+            tab_menu: crate::context_menu::tab_menu(),
             logo: {
                 let png = include_bytes!("../../../docs/brand/png/icon-64.png");
                 let image = image::load_from_memory_with_format(png, image::ImageFormat::Png)
@@ -587,7 +649,11 @@ impl App {
                     text, id, flags, ..
                 } => {
                     let grayed = flags.iter().any(|f| f == "GRAYED");
-                    let mut button = egui::Button::new(strip_mnemonic(text));
+                    let mut button = if self.command_checked(*id) {
+                        egui::Button::new(format!("✔ {}", strip_mnemonic(text)))
+                    } else {
+                        egui::Button::new(strip_mnemonic(text))
+                    };
                     if let Some(s) = self.shortcut_text.get(id) {
                         button = button.shortcut_text(s.as_str());
                     }
@@ -720,6 +786,18 @@ impl App {
         clicked
     }
 
+    /// Whether a menu entry shows a check mark (and its toolbar button
+    /// shows as pressed).
+    fn command_checked(&self, id: i32) -> bool {
+        let s = &self.settings;
+        match id {
+            cmd::IDM_VIEW_TAB_SPACE => s.show_whitespace && !s.show_eol,
+            cmd::IDM_VIEW_EOL => s.show_eol && !s.show_whitespace,
+            cmd::IDM_VIEW_ALL_CHARACTERS => s.show_whitespace && s.show_eol,
+            _ => false,
+        }
+    }
+
     fn command_enabled(&self, id: i32) -> bool {
         let tab = &self.tabs[self.active.min(self.tabs.len() - 1)];
         match id {
@@ -760,7 +838,10 @@ impl App {
                         let enabled = self.command_enabled(*command);
                         let tex = if enabled { icon } else { disabled_icon };
                         let image = egui::Image::new((tex.id(), vec2(16.0, 16.0)));
-                        let button = egui::Button::image(image).frame_when_inactive(false);
+                        let checked = self.command_checked(*command);
+                        let button = egui::Button::image(image)
+                            .frame_when_inactive(checked)
+                            .selected(checked);
                         let resp = ui
                             .add_enabled_ui(enabled, |ui| {
                                 ui.spacing_mut().button_padding = vec2(3.0, 3.0);
@@ -782,7 +863,8 @@ impl App {
         clicked
     }
 
-    fn tab_bar(&mut self, ui: &mut Ui) {
+    fn tab_bar(&mut self, ui: &mut Ui) -> Option<i32> {
+        let mut command = None;
         let mut activate = None;
         let mut close = None;
         let font = FontId::proportional(12.0);
@@ -872,7 +954,19 @@ impl App {
                 } else if resp.clicked() {
                     activate = Some(i);
                 }
-                resp.on_hover_text(tab.full_name());
+                // The context menu acts on the tab it was opened on.
+                if resp.secondary_clicked() {
+                    activate = Some(i);
+                }
+                resp.context_menu(|ui| {
+                    let enabled = |id: i32| self.command_enabled(id);
+                    if let Some(id) = crate::context_menu::show(ui, &self.tab_menu, &enabled) {
+                        command = Some(id);
+                    }
+                });
+                if !resp.context_menu_opened() {
+                    resp.on_hover_text(tab.full_name());
+                }
             }
         });
         // double-click on the empty part of the tab bar opens a new document
@@ -893,6 +987,7 @@ impl App {
         if let Some(id) = close {
             self.request_close([id]);
         }
+        command
     }
 
     fn status_bar(&mut self, ui: &mut Ui) {
@@ -906,6 +1001,7 @@ impl App {
         }
         let message = self.status_message.as_ref().map(|(m, _)| m.clone());
         let tab_width = self.settings.tab_width;
+        let overtype = self.tab().view.overtype;
         let doc = &self.tab().doc;
         let line = doc.line_of(doc.sel.caret);
         let col = editor::col_of(
@@ -930,7 +1026,7 @@ impl App {
             );
         }
         let fields = [
-            ("INS".to_string(), 30.0),
+            (if overtype { "OVR" } else { "INS" }.to_string(), 30.0),
             (doc.encoding.display_name().to_string(), 120.0),
             (doc.eol.display_name().to_string(), 120.0),
             (position, 260.0),
@@ -1097,17 +1193,31 @@ impl eframe::App for App {
                 self.status_bar(ui);
             });
         egui::Panel::top("tab_bar").frame(panel).show(ui, |ui| {
-            self.tab_bar(ui);
+            commands.extend(self.tab_bar(ui));
         });
         egui::CentralPanel::default()
             .frame(egui::Frame::new())
             .show(ui, |ui| {
                 let settings = self.settings;
                 let touch = self.touch;
-                let tab = self.tab();
+                // enabled state of the context menu's commands, taken
+                // before the document is borrowed for editing
+                let entries = &self.editor_menu;
+                let enabled: Vec<bool> =
+                    entries.iter().map(|e| self.command_enabled(e.id)).collect();
+                let index = self.active.min(self.tabs.len() - 1);
+                let tab = &mut self.tabs[index];
                 tab.view.touch = touch;
                 let id = egui::Id::unique(("editor", tab.id));
-                editor::show(ui, &mut tab.doc, &mut tab.view, &settings, id);
+                editor::show(ui, &mut tab.doc, &mut tab.view, &settings, id, |ui| {
+                    let enabled = |id: i32| {
+                        entries
+                            .iter()
+                            .position(|e| e.id == id)
+                            .is_none_or(|i| enabled[i])
+                    };
+                    commands.extend(crate::context_menu::show(ui, entries, &enabled));
+                });
             });
 
         for id in commands {

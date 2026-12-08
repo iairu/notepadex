@@ -187,8 +187,9 @@
   start();
 
   // Offline use and "Add to Home Screen": keep a copy of the app on the device.
-  if ("serviceWorker" in navigator && location.protocol === "https:" || location.hostname === "localhost") {
-    navigator.serviceWorker?.register("sw.js", { scope: "./" }).catch((err) => console.warn(err));
+  const secure = location.protocol === "https:" || location.hostname === "localhost";
+  if ("serviceWorker" in navigator && secure) {
+    navigator.serviceWorker.register("sw.js", { scope: "./" }).catch((err) => console.warn(err));
   }
 </script>
 </body>

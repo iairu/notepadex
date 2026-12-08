@@ -5,7 +5,7 @@ use crate::dialog::{self, DialogState, DLU_X, DLU_Y};
 use crate::resources;
 use egui::{pos2, vec2, Align, Color32, FontId, Layout, Rect, Sense, Stroke};
 use nex_core::SearchOptions;
-use nex_rc::{Control, Dialog};
+use nex_rc::{Control, ControlKind, Dialog};
 
 /// Preferences categories in Notepad++ order, with their sub-dialogs.
 pub const PREFERENCE_PAGES: &[(&str, &str)] = &[
@@ -40,6 +40,181 @@ pub const PREFERENCE_PAGES: &[(&str, &str)] = &[
     ("Search Engine", "IDD_PREFERENCE_SUB_SEARCHENGINE"),
     ("MISC.", "IDD_PREFERENCE_SUB_MISC"),
 ];
+
+/// One line of text for a control's caption.
+fn caption(text: &str) -> String {
+    let text = nex_rc::strip_mnemonic(text);
+    let text = text.split_whitespace().collect::<Vec<_>>().join(" ");
+    text.trim_matches(':').trim().to_string()
+}
+
+/// The static text that labels a control without a caption of its own:
+/// the nearest one on the same row to the left, else right above, else
+/// to the right. Single letters and numbers ("S", "F", "0") are scale
+/// marks, not labels.
+fn label_for(dlg: &Dialog, c: &Control) -> Option<String> {
+    let texts = || {
+        dlg.controls.iter().filter(|t| {
+            t.kind == ControlKind::Text
+                && caption(&t.text)
+                    .chars()
+                    .filter(|ch| ch.is_alphabetic())
+                    .count()
+                    >= 2
+        })
+    };
+    let same_row = |t: &&Control| t.y < c.y + c.h.min(14) && c.y < t.y + t.h;
+    let left = texts()
+        .filter(same_row)
+        .filter(|t| t.x < c.x)
+        .min_by_key(|t| c.x - t.x);
+    let above = texts()
+        .filter(|t| t.y < c.y && c.y - (t.y + t.h) <= 6 && t.x < c.x + c.w && c.x < t.x + t.w)
+        .min_by_key(|t| c.y - t.y);
+    let right = texts()
+        .filter(same_row)
+        .filter(|t| t.x >= c.x + c.w)
+        .min_by_key(|t| t.x - c.x);
+    left.or(above).or(right).map(|t| caption(&t.text))
+}
+
+/// Names for the controls whose meaning the template only shows by
+/// position ("..." buttons, arrows, fields between two texts).
+const SETTING_NAMES: &[(&str, &str)] = &[
+    ("IDC_CARETBLINKRATE_SLIDER", "Blink rate"),
+    (
+        "IDC_BUTTON_LAUNCHSTYLECONF_CRLF",
+        "Custom Color: Style Configurator",
+    ),
+    ("IDC_BUTTON_NPC_NOTE", "Abbreviation: Note"),
+    (
+        "IDC_BUTTON_NPC_LAUNCHSTYLECONF",
+        "Custom Color: Style Configurator",
+    ),
+    (
+        "IDC_OPENSAVEDIR_ALWAYSON_RADIO",
+        "Always use this directory",
+    ),
+    (
+        "IDC_OPENSAVEDIR_ALWAYSON_EDIT",
+        "Always use this directory: Path",
+    ),
+    (
+        "IDD_OPENSAVEDIR_ALWAYSON_BROWSE_BUTTON",
+        "Always use this directory: Browse",
+    ),
+    (
+        "IDC_EDIT_CUSTOMIZELENGTHVAL",
+        "Customize Maximum Length: Value",
+    ),
+    (
+        "IDC_REGEXT_LANGEXT_LIST",
+        "Extensions of the selected language",
+    ),
+    ("IDC_ADDFROMLANGEXT_BUTTON", "Register extension"),
+    ("IDC_REMOVEEXT_BUTTON", "Unregister extension"),
+    ("IDC_BUTTON_REMOVE", "Disable item"),
+    ("IDC_BUTTON_RESTORE", "Enable item"),
+    ("IDC_LIST_TABSETTNG", "Language"),
+    ("IDC_EDIT_MT", "Top"),
+    ("IDC_EDIT_ML", "Left"),
+    ("IDC_EDIT_MR", "Right"),
+    ("IDC_EDIT_MB", "Bottom"),
+    ("IDC_COMBO_HFONTNAME", "Font name"),
+    ("IDC_COMBO_HFONTSIZE", "Font size"),
+    ("IDC_COMBO_FFONTNAME", "Font name"),
+    ("IDC_COMBO_FFONTSIZE", "Font size"),
+    ("IDC_EDIT_VIEWPANEL", "Variable settings"),
+    (
+        "IDC_FILLFINDWHAT_THRESHOLD_EDIT",
+        "Max Characters to Auto-Fill Find Field from Selection",
+    ),
+    ("IDC_AUTOC_CHAR_SLIDER", "From Nth character"),
+    ("IDC_MACHEDPAIROPEN_EDIT1", "Matched pair 1: Open"),
+    ("IDC_MACHEDPAIRCLOSE_EDIT1", "Matched pair 1: Close"),
+    ("IDC_MACHEDPAIROPEN_EDIT2", "Matched pair 2: Open"),
+    ("IDC_MACHEDPAIRCLOSE_EDIT2", "Matched pair 2: Close"),
+    ("IDC_MACHEDPAIROPEN_EDIT3", "Matched pair 3: Open"),
+    ("IDC_MACHEDPAIRCLOSE_EDIT3", "Matched pair 3: Close"),
+    ("IDC_WORDCHAR_CUSTOM_EDIT", "Characters to add"),
+    ("IDC_EDIT_CLOSEDELIMITER", "Close"),
+    ("IDC_CLOUDPATH_EDIT", "Cloud location path"),
+    ("IDD_CLOUDPATH_BROWSE_BUTTON", "Cloud location path: Browse"),
+    ("IDC_SEARCHENGINE_EDIT", "Custom search engine URL"),
+    ("IDD_BACKUPDIR_BROWSE_BUTTON", "Directory: Browse"),
+    ("IDC_RADIO_OTHERCP", "Code page"),
+    ("IDC_COMBO_OTHERCP", "Code page"),
+    ("IDC_COMBO_FILEUPDATECHOICE", "Mode"),
+];
+
+/// Every control of every Preferences page that holds a setting: page
+/// index, control key and the label "Preferences: Page: Group: Setting".
+pub fn preference_settings() -> Vec<(usize, String, String)> {
+    let mut out: Vec<(usize, String, String)> = Vec::new();
+    for (page, (title, name)) in PREFERENCE_PAGES.iter().enumerate() {
+        let dlg = resources::dialog(name);
+        for c in &dlg.controls {
+            let (kind, toggle) = match c.kind {
+                ControlKind::CheckBox | ControlKind::RadioButton => ("", true),
+                ControlKind::PushButton | ControlKind::DefPushButton => ("", false),
+                ControlKind::Edit => ("field", false),
+                ControlKind::ComboBox | ControlKind::ListBox => ("list", false),
+                ControlKind::Custom if c.class.eq_ignore_ascii_case("msctls_trackbar32") => {
+                    ("slider", false)
+                }
+                _ => continue,
+            };
+            if c.not_styles.iter().any(|s| s == "WS_VISIBLE") {
+                continue;
+            }
+            let own = caption(&c.text);
+            let key = dialog::key(c);
+            let given = SETTING_NAMES.iter().find(|(id, _)| *id == key);
+            // "..." and "?" buttons are named by the text next to them
+            let own_is_name = own.chars().any(char::is_alphanumeric) || (toggle && !own.is_empty());
+            let name = match given {
+                Some((_, name)) => name.to_string(),
+                None if own_is_name => own,
+                None => label_for(dlg, c).unwrap_or_default(),
+            };
+            // the smallest group box around the control
+            let group = dlg
+                .controls
+                .iter()
+                .filter(|g| g.kind == ControlKind::GroupBox && !caption(&g.text).is_empty())
+                .filter(|g| {
+                    let (cx, cy) = (c.x + c.w / 2, c.y + c.h.min(14) / 2);
+                    g.x <= cx && cx < g.x + g.w && g.y <= cy && cy < g.y + g.h
+                })
+                .min_by_key(|g| g.w * g.h)
+                .map(|g| caption(&g.text));
+            let mut label = format!("Preferences: {title}");
+            if let Some(group) = group.filter(|g| *g != name && g != title) {
+                label += &format!(": {group}");
+            }
+            if !name.is_empty() {
+                // "system tray" reads better as "System tray" in a list
+                let mut chars = name.chars();
+                let first = chars.next().map(|c| c.to_uppercase().to_string());
+                label += &format!(": {}{}", first.unwrap_or_default(), chars.as_str());
+            }
+            if !kind.is_empty() {
+                label += &format!(" ({kind})");
+            } else if name.is_empty() {
+                label += " (button)";
+            }
+            // tell apart what is still named alike
+            let base = label.clone();
+            let mut n = 2;
+            while out.iter().any(|(_, _, l)| *l == label) {
+                label = format!("{base} ({n})");
+                n += 1;
+            }
+            out.push((page, key, label));
+        }
+    }
+    out
+}
 
 pub const FIND_TABS: &[&str] = &[
     "Find",
@@ -210,6 +385,15 @@ impl Dialogs {
         if let Some(s) = seed.filter(|s| !s.is_empty() && !s.contains(['\n', '\r'])) {
             self.find.set_text("IDFINDWHAT", s);
         }
+    }
+
+    /// Opens Preferences on `page` and points at one of its controls.
+    pub fn open_preference(&mut self, page: usize, control: Option<String>, now: f64) {
+        self.preferences_open = true;
+        self.preferences
+            .selected
+            .insert("IDC_LIST_DLGTITLE".to_string(), page);
+        self.preference_pages[page].highlight = control.map(|c| (c, now + 3.0));
     }
 
     pub fn open_goto(&mut self) {
@@ -608,4 +792,39 @@ pub fn show(app: &mut App, ctx: &egui::Context) {
     show_about(app, ctx);
     show_generic(app, ctx);
     show_message(app, ctx);
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn settings_are_named_and_unique() {
+        let all = preference_settings();
+        let mut labels: Vec<&str> = all.iter().map(|s| s.2.as_str()).collect();
+        let n = labels.len();
+        labels.sort_unstable();
+        labels.dedup();
+        assert_eq!(labels.len(), n);
+        // nothing needed a number or a bare "(button)" to be told apart
+        assert!(!all
+            .iter()
+            .any(|s| s.2.ends_with("(2)") || s.2.ends_with("(button)")));
+        // every page has settings, and each key names a control of its page
+        for (page, (_, name)) in PREFERENCE_PAGES.iter().enumerate() {
+            assert!(all.iter().any(|s| s.0 == page), "{name}");
+        }
+        for (page, key, _) in &all {
+            let dlg = resources::dialog(PREFERENCE_PAGES[*page].1);
+            assert!(dlg.controls.iter().any(|c| dialog::key(c) == *key));
+        }
+        let has = |l: &str| all.iter().any(|s| s.2 == l);
+        assert!(has(
+            "Preferences: Editing 1: Caret Settings: Blink rate (slider)"
+        ));
+        assert!(has(
+            "Preferences: Print: Margin Setting (Unit:mm): Bottom (field)"
+        ));
+        assert!(has("Preferences: MISC.: Mute all sounds"));
+    }
 }

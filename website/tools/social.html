@@ -1,0 +1,30 @@
+<!doctype html>
+<!-- The picture shown when a page of the site is shared: 1200 by 630.
+     Rebuild static/logo/social.png with: node tools/social.cjs -->
+<html lang="en">
+<meta charset="utf-8">
+<link rel="stylesheet" href="../static/css/tokens.css">
+<style>
+  @font-face { font-family: "JetBrains Mono"; font-weight: 700; src: url("../static/fonts/jetbrains-mono-latin-700-normal.woff2") format("woff2"); }
+  @font-face { font-family: "JetBrains Mono"; font-weight: 800; src: url("../static/fonts/jetbrains-mono-latin-800-normal.woff2") format("woff2"); }
+  html, body { margin: 0; }
+  body {
+    width: 1200px; height: 630px; box-sizing: border-box; padding: 72px 80px;
+    display: flex; flex-direction: column; justify-content: space-between;
+    background-color: var(--ground);
+    background-image: radial-gradient(circle at 1px 1px, var(--line) 1px, transparent 1.5px);
+    background-size: 24px 24px;
+    color: var(--ink); font-family: var(--font-mono); font-variant-ligatures: none;
+  }
+  img { height: 104px; width: auto; align-self: flex-start; }
+  h1 { margin: 0; font-size: 84px; line-height: 88px; font-weight: 800; letter-spacing: -0.02em; }
+  p { margin: 24px 0 0; font-size: 28px; line-height: 36px; font-weight: 700; color: var(--muted); }
+  .foot { display: flex; justify-content: space-between; align-items: flex-end; }
+  .url { margin: 0; color: var(--signal); }
+</style>
+<img src="../static/logo/lockup-on-dark.svg" alt="NotepadEX">
+<div>
+  <h1>The notepad,<br>extended.</h1>
+  <div class="foot"><p>Notepad++, rebuilt in Rust.</p><p class="url">www.notepadex.com</p></div>
+</div>
+</html>

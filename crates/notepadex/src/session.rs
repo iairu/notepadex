@@ -24,10 +24,14 @@ pub const KEY: &str = "notepadex.session.v1";
 /// Seconds without a change before the session is written.
 const QUIET: f64 = 0.4;
 
+/// What tells a document's stored state from its current one: tab id,
+/// revision, dirty flag, name, encoding and line ending.
+type Print = (u64, u64, bool, Option<PathBuf>, u8, u8);
+
 /// What the session looked like when it was last stored.
 #[derive(Default)]
 pub struct Autosave {
-    stored: Option<Vec<(u64, u64, bool, Option<PathBuf>, u8, u8)>>,
+    stored: Option<Vec<Print>>,
     stored_active: usize,
     /// Time of the last change that is not stored yet.
     changed_at: Option<f64>,
@@ -128,7 +132,7 @@ pub fn restore(app: &mut App) {
 /// Stores the session a moment after it stops changing. Returns true when
 /// what is on screen is in the browser's storage.
 pub fn autosave(app: &mut App, ctx: &egui::Context) -> bool {
-    let print: Vec<_> = app
+    let print: Vec<Print> = app
         .tabs
         .iter()
         .map(|t| {

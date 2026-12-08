@@ -102,9 +102,21 @@ The mark sits on a 32 unit grid. One unit is written 1u.
 | `logo/mark-ink.svg`, `logo/mark-paper.svg` | The mark in one colour. The letters are cut out of the sheet. |
 | `logo/mark-small.svg` (and `-ink`, `-paper`) | The small cut, for 16 px and 24 px: heavier letters, a smaller clip. |
 | `logo/app-icon.svg` | The sheet on a Void tile, for platforms that mask icons to their own shape (macOS, Android, iOS). |
+| `logo/app-icon-glass.svg` | The home screen icon of the web app on iPhone and iPad, in the layered glass style of iOS 27. `logo/app-icon-glass-maskable.svg` is the same with a smaller sheet, for Android's round masks. |
 | `logo/notepadex.ico`, `png/icon-*.png` | Raster exports from 16 px to 1024 px. 16 and 24 use the small cut. |
 
 The yellow sheet with ink letters is the only two-colour version. The sheet is always Signal Yellow `#FCEE0A` and the letters always Void `#0D0D12`.
+
+### The glass icon
+
+On an iPhone or iPad home screen the icon follows the system's glass style, so it sits with the icons around it. It is the one place where the mark carries highlights and a shadow.
+
+- Three layers, as iOS 27 builds its own icons: the Void tile, the yellow sheet as a slab of glass, the ink letters resting on it.
+- Each layer has a thin highlight on its top edge and a fainter one on its bottom edge. The sheet casts a short shadow on the tile.
+- The shape, the proportions and the two colours of the mark do not change. The sheet is 60% of the tile.
+- Use it only as a home screen icon. Everywhere else the flat mark applies, with the rules below.
+
+The files are drawn by `tools/glass_icon.py`.
 
 ### Clear space and size
 

@@ -6,6 +6,7 @@
 
 use crate::encoding::{decode, detect_eol, encode, Encoding, Eol};
 use ropey::Rope;
+use std::collections::BTreeSet;
 use std::io;
 use std::path::{Path, PathBuf};
 
@@ -58,6 +59,8 @@ pub struct Document {
     pending: Vec<Edit>,
     /// Counts every change of the text, see [`Document::revision`].
     revision: u64,
+    /// Bookmarked lines; they follow their lines through edits.
+    bookmarks: BTreeSet<usize>,
 }
 
 impl Default for Document {
@@ -89,6 +92,7 @@ impl Document {
             open_groups: 0,
             pending: Vec::new(),
             revision: 0,
+            bookmarks: BTreeSet::new(),
         }
     }
 
@@ -368,7 +372,149 @@ impl Document {
         (s, e)
     }
 
+    // ----- bookmarks ----------------------------------------------------
+
+    pub fn has_bookmark(&self, line: usize) -> bool {
+        self.bookmarks.contains(&line)
+    }
+
+    pub fn toggle_bookmark(&mut self, line: usize) {
+        if !self.bookmarks.remove(&line) && line < self.len_lines() {
+            self.bookmarks.insert(line);
+        }
+    }
+
+    pub fn clear_bookmarks(&mut self) {
+        self.bookmarks.clear();
+    }
+
+    /// Bookmarked lines in ascending order.
+    pub fn bookmarks(&self) -> impl Iterator<Item = usize> + '_ {
+        self.bookmarks.iter().copied()
+    }
+
+    /// The next bookmark after `line`, wrapping around to the first one.
+    pub fn next_bookmark(&self, line: usize) -> Option<usize> {
+        self.bookmarks
+            .range(line + 1..)
+            .next()
+            .or_else(|| self.bookmarks.iter().next())
+            .copied()
+    }
+
+    /// The previous bookmark before `line`, wrapping around to the last.
+    pub fn prev_bookmark(&self, line: usize) -> Option<usize> {
+        self.bookmarks
+            .range(..line)
+            .next_back()
+            .or_else(|| self.bookmarks.iter().next_back())
+            .copied()
+    }
+
+    /// Bookmarks every line that has none and clears the others.
+    pub fn invert_bookmarks(&mut self) {
+        self.bookmarks = (0..self.len_lines())
+            .filter(|l| !self.bookmarks.contains(l))
+            .collect();
+    }
+
+    // ----- braces -------------------------------------------------------
+
+    /// Position of a brace next to the caret: the character before it is
+    /// checked first, then the one after (as Notepad++ does).
+    pub fn brace_near(&self, caret: usize) -> Option<usize> {
+        let is_brace = |c: char| "()[]{}".contains(c);
+        let len = self.len_chars();
+        if caret > 0 && caret <= len && is_brace(self.rope.char(caret - 1)) {
+            Some(caret - 1)
+        } else if caret < len && is_brace(self.rope.char(caret)) {
+            Some(caret)
+        } else {
+            None
+        }
+    }
+
+    /// Position of the brace matching the one at `pos`.
+    pub fn matching_brace(&self, pos: usize) -> Option<usize> {
+        if pos >= self.len_chars() {
+            return None;
+        }
+        let open = self.rope.char(pos);
+        let (close, forward) = match open {
+            '(' => (')', true),
+            '[' => (']', true),
+            '{' => ('}', true),
+            ')' => ('(', false),
+            ']' => ('[', false),
+            '}' => ('{', false),
+            _ => return None,
+        };
+        let mut depth = 0usize;
+        if forward {
+            for (i, c) in self.rope.chars_at(pos).enumerate() {
+                if c == open {
+                    depth += 1;
+                } else if c == close {
+                    depth -= 1;
+                    if depth == 0 {
+                        return Some(pos + i);
+                    }
+                }
+            }
+        } else {
+            let mut it = self.rope.chars_at(pos + 1);
+            let mut i = pos + 1;
+            while let Some(c) = it.prev() {
+                i -= 1;
+                if c == open {
+                    depth += 1;
+                } else if c == close {
+                    depth -= 1;
+                    if depth == 0 {
+                        return Some(i);
+                    }
+                }
+            }
+        }
+        None
+    }
+
     // ----- editing ------------------------------------------------------
+
+    /// Replaces `start..end` in the buffer and moves the bookmarks of the
+    /// lines below along with their lines.
+    fn splice(&mut self, start: usize, end: usize, text: &str) {
+        let line = self.rope.char_to_line(start);
+        let at_line_start = self.rope.line_to_char(line) == start;
+        let removed = self.rope.char_to_line(end) - line;
+        self.rope.remove(start..end);
+        self.rope.insert(start, text);
+        let inserted = self.rope.char_to_line(start + text.chars().count()) - line;
+        if self.bookmarks.is_empty() || (removed == 0 && inserted == 0) {
+            return;
+        }
+        let moved: BTreeSet<usize> = self
+            .bookmarks
+            .iter()
+            .map(|&m| {
+                if m < line {
+                    m
+                } else if m == line {
+                    // new lines inserted in front of a line push it down
+                    if at_line_start && removed == 0 {
+                        m + inserted
+                    } else {
+                        m
+                    }
+                } else if m <= line + removed {
+                    line + inserted // its line was joined into this one
+                } else {
+                    m + inserted - removed
+                }
+            })
+            .collect();
+        self.bookmarks = moved;
+    }
 
     /// Starts a compound action that undoes as a single step.
     pub fn begin_undo_group(&mut self) {
@@ -414,8 +560,7 @@ impl Document {
             inserted: text.to_string(),
             sel_before: self.sel,
         };
-        self.rope.remove(start..end);
-        self.rope.insert(start, text);
+        self.splice(start, end, text);
         self.revision += 1;
         let caret = start + text.chars().count();
         self.sel = Selection {
@@ -517,8 +662,8 @@ impl Document {
         };
         for e in group.edits.iter().rev() {
             let end = e.pos + e.inserted.chars().count();
-            self.rope.remove(e.pos..end);
-            self.rope.insert(e.pos, &e.removed);
+            let removed = e.removed.clone();
+            self.splice(e.pos, end, &removed);
         }
         if let Some(first) = group.edits.first() {
             self.sel = first.sel_before;
@@ -538,8 +683,8 @@ impl Document {
         let mut caret = self.sel.caret;
         for e in &group.edits {
             let end = e.pos + e.removed.chars().count();
-            self.rope.remove(e.pos..end);
-            self.rope.insert(e.pos, &e.inserted);
+            let inserted = e.inserted.clone();
+            self.splice(e.pos, end, &inserted);
             caret = e.pos + e.inserted.chars().count();
         }
         self.sel = Selection {
@@ -652,6 +797,47 @@ mod tests {
         d.end_undo_group();
         d.undo();
         assert_eq!(d.text(), "\tfoo\n\t");
+    }
+
+    #[test]
+    fn bookmarks_follow_lines() {
+        let mut d = Document::from_bytes(b"a\nb\nc\nd");
+        d.toggle_bookmark(1);
+        d.toggle_bookmark(3);
+        d.replace_range(0, 0, "x\ny\n"); // two lines above
+        assert_eq!(d.bookmarks().collect::<Vec<_>>(), [3, 5]);
+        let start = d.line_start(3);
+        d.replace_range(start, start, "\n"); // Enter at the start of "b"
+        assert_eq!(d.bookmarks().collect::<Vec<_>>(), [4, 6]);
+        assert_eq!(d.line_text(4), "b");
+        let (a, b) = (d.line_start(0), d.line_start(2));
+        d.replace_range(a, b, ""); // delete the two lines above again
+        assert_eq!(d.bookmarks().collect::<Vec<_>>(), [2, 4]);
+        d.undo();
+        assert_eq!(d.bookmarks().collect::<Vec<_>>(), [4, 6]);
+        assert_eq!(d.next_bookmark(4), Some(6));
+        assert_eq!(d.next_bookmark(6), Some(4));
+        assert_eq!(d.prev_bookmark(4), Some(6));
+        d.toggle_bookmark(4);
+        assert!(!d.has_bookmark(4));
+        d.clear_bookmarks();
+        d.invert_bookmarks();
+        assert_eq!(d.bookmarks().count(), d.len_lines());
+    }
+
+    #[test]
+    fn braces() {
+        let d = Document::from_bytes(b"fn a(b: [u8; 2]) { (x) }");
+        assert_eq!(d.matching_brace(4), Some(15));
+        assert_eq!(d.matching_brace(15), Some(4));
+        assert_eq!(d.matching_brace(8), Some(14));
+        assert_eq!(d.matching_brace(17), Some(23));
+        assert_eq!(d.matching_brace(23), Some(17));
+        assert_eq!(d.matching_brace(0), None);
+        assert_eq!(d.brace_near(5), Some(4));
+        assert_eq!(d.brace_near(4), Some(4));
+        assert_eq!(d.brace_near(1), None);
+        assert_eq!(Document::from_bytes(b"((").matching_brace(0), None);
     }
 
     #[test]
