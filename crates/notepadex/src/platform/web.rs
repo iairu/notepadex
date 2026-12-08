@@ -47,6 +47,11 @@ thread_local! {
 
 /// File > Open: shows the browser's file picker. The files arrive in
 /// [`poll`] once they are read.
+/// The browser offers no folders to browse.
+pub fn pick_folder() -> Option<std::path::PathBuf> {
+    None
+}
+
 pub fn open_dialog(app: &mut App) {
     let _ = app;
     CALLBACKS.with(|c| {
