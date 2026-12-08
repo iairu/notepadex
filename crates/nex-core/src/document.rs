@@ -48,10 +48,12 @@ pub struct Edit {
     pub inserted: String,
 }
 
-/// Selections around one undo step.
-#[derive(Debug, Clone, Copy)]
+/// Selections around one undo step: the main one before and after, and
+/// the other selections of a multiple selection before.
+#[derive(Debug, Clone)]
 struct StepSel {
     before: Selection,
+    before_extra: Vec<Selection>,
     after: Selection,
 }
 
@@ -63,6 +65,13 @@ pub struct Document {
     pub encoding: Encoding,
     pub eol: Eol,
     pub sel: Selection,
+    /// The other selections of a multiple selection (Ctrl+click, column
+    /// mode, Multi-select), in the order they were added. `sel` is the
+    /// main selection, the one added last. Setting the caret or the
+    /// selection, or changing the text through the single-selection
+    /// methods, drops them; [`Document::for_each_selection`] edits at
+    /// every selection.
+    pub extra: Vec<Selection>,
     /// Selections before and after each undo step, by transaction.
     steps: HashMap<TransactionId, StepSel>,
     /// The undo step typing may still merge into, and where it ends.
@@ -73,7 +82,7 @@ pub struct Document {
     /// Open [`Document::begin_undo_group`] calls and the selection when
     /// the outermost one began.
     open_groups: u32,
-    group: Option<(TransactionId, Selection)>,
+    group: Option<(TransactionId, Selection, Vec<Selection>)>,
     /// Counts every change of the text, see [`Document::revision`].
     revision: u64,
     /// Bookmarked lines, as anchors on their line starts, so that they
@@ -163,6 +172,7 @@ impl Document {
             encoding: Encoding::Utf8,
             eol: Eol::platform_default(),
             sel: Selection::default(),
+            extra: Vec::new(),
             steps: HashMap::new(),
             mergeable: None,
             saved_top: Some(None),
@@ -442,6 +452,7 @@ impl Document {
         if !extend {
             self.sel.anchor = pos;
         }
+        self.extra.clear();
         self.break_merge();
     }
 
@@ -451,11 +462,308 @@ impl Document {
             anchor: anchor.min(len),
             caret: caret.min(len),
         };
+        self.extra.clear();
         self.break_merge();
     }
 
     pub fn select_all(&mut self) {
         self.select(0, self.len_chars());
+    }
+
+    // ----- multiple selections -----------------------------------------
+
+    /// Whether more than one selection (or caret) is active.
+    pub fn has_multiple(&self) -> bool {
+        !self.extra.is_empty()
+    }
+
+    /// Every selection, the main one last (the order they were added).
+    pub fn selections(&self) -> Vec<Selection> {
+        let mut all = self.extra.clone();
+        all.push(self.sel);
+        all
+    }
+
+    /// Every selection in document order.
+    pub fn selections_in_order(&self) -> Vec<Selection> {
+        let mut all = self.selections();
+        all.sort_by_key(|s| (s.start(), s.end()));
+        all
+    }
+
+    /// Replaces all selections: `main` becomes the main one, `others`
+    /// the rest (in the order they were added). Overlapping selections
+    /// are merged.
+    pub fn set_selections(&mut self, main: Selection, others: Vec<Selection>) {
+        self.sel = main;
+        self.extra = others;
+        self.clamp_sel();
+        self.merge_selections();
+        self.break_merge();
+    }
+
+    /// Adds a selection and makes it the main one (Ctrl+click, Ctrl+drag,
+    /// Multi-select Next).
+    pub fn add_selection(&mut self, sel: Selection) {
+        let mut others = std::mem::take(&mut self.extra);
+        others.push(self.sel);
+        self.set_selections(sel, others);
+    }
+
+    /// Drops the main selection, the latest added one becoming main
+    /// (Undo the Latest Added Multi-Select). Returns false when there is
+    /// only one selection.
+    pub fn drop_main_selection(&mut self) -> bool {
+        match self.extra.pop() {
+            Some(prev) => {
+                self.sel = prev;
+                self.break_merge();
+                true
+            }
+            None => false,
+        }
+    }
+
+    /// Drops the selection that has a caret at `pos` (a Ctrl+click on a
+    /// caret), keeping at least one. Returns whether one was dropped.
+    pub fn drop_selection_at(&mut self, pos: usize) -> bool {
+        if self.extra.is_empty() {
+            return false;
+        }
+        if let Some(i) = self
+            .extra
+            .iter()
+            .position(|s| s.is_empty() && s.caret == pos)
+        {
+            self.extra.remove(i);
+            return true;
+        }
+        if self.sel.is_empty() && self.sel.caret == pos {
+            return self.drop_main_selection();
+        }
+        false
+    }
+
+    /// Keeps only the main selection (Esc).
+    pub fn clear_extra_selections(&mut self) {
+        self.extra.clear();
+    }
+
+    /// Merges selections that overlap (or carets at the same place). The
+    /// main selection survives a merge.
+    fn merge_selections(&mut self) {
+        if self.extra.is_empty() {
+            return;
+        }
+        let main_rank = self.extra.len();
+        // (selection, rank in the order of addition)
+        let mut all: Vec<(Selection, usize)> = self.selections().into_iter().zip(0..).collect();
+        all.sort_by_key(|(s, _)| (s.start(), s.end()));
+        let mut merged: Vec<(Selection, usize, bool)> = Vec::new();
+        for (s, rank) in all {
+            let main = rank == main_rank;
+            if let Some(last) = merged.last_mut() {
+                let overlaps = s.start() < last.0.end() || s.start() == last.0.start();
+                if overlaps {
+                    let (a, b) = (last.0.start(), last.0.end().max(s.end()));
+                    // keep the direction of the main one, else the first
+                    let keep = if main { s } else { last.0 };
+                    last.0 = if keep.anchor <= keep.caret {
+                        Selection {
+                            anchor: a,
+                            caret: b,
+                        }
+                    } else {
+                        Selection {
+                            anchor: b,
+                            caret: a,
+                        }
+                    };
+                    last.1 = last.1.max(rank);
+                    last.2 |= main;
+                    continue;
+                }
+            }
+            merged.push((s, rank, main));
+        }
+        merged.sort_by_key(|m| m.1);
+        let at = merged.iter().position(|m| m.2).unwrap_or(merged.len() - 1);
+        self.sel = merged.remove(at).0;
+        self.extra = merged.into_iter().map(|m| m.0).collect();
+    }
+
+    /// Runs `f` once for every selection, with that selection as the only
+    /// one, from the last in the document to the first, and keeps where
+    /// each ended up. Edits made by `f` move the selections after them,
+    /// and together undo as one step. With a single selection this is
+    /// just `f(self)`.
+    pub fn for_each_selection(&mut self, mut f: impl FnMut(&mut Document)) {
+        if self.extra.is_empty() {
+            f(self);
+            return;
+        }
+        let n = self.extra.len();
+        let mut all: Vec<(usize, Selection)> = self.selections().into_iter().enumerate().collect();
+        all.sort_by_key(|(_, s)| std::cmp::Reverse((s.start(), s.end())));
+        self.begin_undo_group();
+        let mut done: Vec<(usize, Selection)> = Vec::with_capacity(all.len());
+        for (rank, s) in all {
+            self.extra.clear();
+            self.sel = s;
+            let before = self.len_chars();
+            f(self);
+            let delta = self.len_chars() as isize - before as isize;
+            if delta != 0 {
+                let floor = self.sel.start().min(s.start());
+                let shift = |p: usize| (p as isize + delta).max(floor as isize) as usize;
+                for (_, d) in &mut done {
+                    d.anchor = shift(d.anchor);
+                    d.caret = shift(d.caret);
+                }
+            }
+            done.push((rank, self.sel));
+        }
+        done.sort_by_key(|(rank, _)| *rank);
+        let main = done[n].1;
+        let others = done[..n].iter().map(|(_, s)| *s).collect();
+        self.sel = main;
+        self.extra = others;
+        self.clamp_sel();
+        self.merge_selections();
+        self.end_undo_group();
+    }
+
+    /// The text of every selection in document order, each followed by a
+    /// line break when there are several (Scintilla copies a column or a
+    /// multiple selection that way).
+    pub fn selections_text(&self) -> String {
+        if self.extra.is_empty() {
+            return self.selected_text();
+        }
+        let eol = self.eol.as_str();
+        let parts: Vec<String> = self
+            .selections_in_order()
+            .iter()
+            .filter(|s| !s.is_empty())
+            .map(|s| self.slice(s.start(), s.end()))
+            .collect();
+        parts.join(eol)
+    }
+
+    /// Whether any selection is not empty.
+    pub fn any_selected(&self) -> bool {
+        !self.sel.is_empty() || self.extra.iter().any(|s| !s.is_empty())
+    }
+
+    /// Inserts `text` at every selection. When `text` has exactly as
+    /// many lines as there are selections, each selection gets its own
+    /// line (pasting a column).
+    pub fn paste_multi(&mut self, text: &str) {
+        if self.extra.is_empty() {
+            self.insert(text);
+            return;
+        }
+        let normalized = breaks_to_lf(text);
+        let mut lines: Vec<&str> = normalized.split('\n').collect();
+        if lines.len() > 1 && lines.last() == Some(&"") {
+            lines.pop();
+        }
+        let count = self.extra.len() + 1;
+        if lines.len() == count {
+            // the selections are visited last-in-document first
+            let mut pieces: Vec<String> = lines.iter().map(|l| l.to_string()).collect();
+            self.for_each_selection(|d| {
+                let piece = pieces.pop().unwrap_or_default();
+                d.insert(&piece);
+            });
+        } else {
+            self.for_each_selection(|d| d.insert(text));
+        }
+    }
+
+    /// Finds the next occurrence of the main selection's text after it
+    /// (wrapping around) and adds it as the main selection
+    /// (SCI_MULTIPLESELECTADDNEXT). With nothing selected the word at the
+    /// caret is selected instead. Returns whether the selections changed.
+    pub fn multi_select_next(&mut self, opts: crate::SearchOptions) -> bool {
+        if self.sel.is_empty() {
+            return self.select_word_at_caret();
+        }
+        let needle = self.selected_text();
+        let opts = crate::SearchOptions {
+            wrap_around: true,
+            backward: false,
+            ..opts
+        };
+        let taken = self.selections();
+        let main = self.sel;
+        let mut from = main.end();
+        for _ in 0..taken.len() + 1 {
+            let Some((a, b)) = crate::find(self.rope(), &needle, from, &opts) else {
+                return false;
+            };
+            if !taken.iter().any(|s| s.start() == a && s.end() == b) {
+                self.add_selection(Selection {
+                    anchor: a,
+                    caret: b,
+                });
+                return true;
+            }
+            if a == main.start() {
+                return false; // came round to the main one
+            }
+            from = b;
+        }
+        false
+    }
+
+    /// Selects every occurrence of the main selection's text, or of the
+    /// word at the caret when nothing is selected
+    /// (SCI_MULTIPLESELECTADDEACH).
+    pub fn multi_select_all(&mut self, opts: crate::SearchOptions) -> bool {
+        if self.sel.is_empty() && !self.select_word_at_caret() {
+            return false;
+        }
+        let needle = self.selected_text();
+        let opts = crate::SearchOptions {
+            wrap_around: false,
+            backward: false,
+            ..opts
+        };
+        let mut found = Vec::new();
+        let mut at = 0;
+        while let Some((a, b)) = crate::find(self.rope(), &needle, at, &opts) {
+            found.push(Selection {
+                anchor: a,
+                caret: b,
+            });
+            at = b.max(a + 1);
+        }
+        let main = self.sel;
+        let mut others = std::mem::take(&mut self.extra);
+        others.extend(
+            found
+                .into_iter()
+                .filter(|s| s.start() != main.start() || s.end() != main.end()),
+        );
+        self.set_selections(main, others);
+        true
+    }
+
+    fn select_word_at_caret(&mut self) -> bool {
+        let (a, b) = self.word_at(self.sel.caret);
+        if a == b {
+            return false;
+        }
+        let others = std::mem::take(&mut self.extra);
+        self.set_selections(
+            Selection {
+                anchor: a,
+                caret: b,
+            },
+            others,
+        );
+        true
     }
 
     fn break_merge(&mut self) {
@@ -708,7 +1016,7 @@ impl Document {
     pub fn begin_undo_group(&mut self) {
         self.open_groups += 1;
         if let Some(id) = self.buffer.start_transaction() {
-            self.group = Some((id, self.sel));
+            self.group = Some((id, self.sel, self.extra.clone()));
         }
     }
 
@@ -719,11 +1027,12 @@ impl Document {
         self.open_groups -= 1;
         self.buffer.end_transaction();
         if self.open_groups == 0 {
-            if let Some((id, before)) = self.group.take() {
+            if let Some((id, before, before_extra)) = self.group.take() {
                 self.steps.insert(
                     id,
                     StepSel {
                         before,
+                        before_extra,
                         after: self.sel,
                     },
                 );
@@ -762,6 +1071,7 @@ impl Document {
             anchor: caret,
             caret,
         };
+        let before_extra = std::mem::take(&mut self.extra);
         // Inside an undo group the outer transaction collects the edit.
         let Some(tx) = tx else { return };
 
@@ -790,6 +1100,7 @@ impl Document {
                 tx,
                 StepSel {
                     before,
+                    before_extra,
                     after: self.sel,
                 },
             );
@@ -860,8 +1171,10 @@ impl Document {
         let Some((id, _)) = self.buffer.undo() else {
             return false;
         };
+        self.extra.clear();
         if let Some(step) = self.steps.get(&id) {
             self.sel = step.before;
+            self.extra = step.before_extra.clone();
         }
         self.clamp_sel();
         self.mergeable = None;
@@ -873,6 +1186,7 @@ impl Document {
         let Some((id, _)) = self.buffer.redo() else {
             return false;
         };
+        self.extra.clear();
         if let Some(step) = self.steps.get(&id) {
             self.sel = Selection {
                 anchor: step.after.caret,
@@ -889,6 +1203,10 @@ impl Document {
         let len = self.len_chars();
         self.sel.anchor = self.sel.anchor.min(len);
         self.sel.caret = self.sel.caret.min(len);
+        for s in &mut self.extra {
+            s.anchor = s.anchor.min(len);
+            s.caret = s.caret.min(len);
+        }
     }
 
     /// Converts every line ending to `eol` (Edit > EOL Conversion).
@@ -936,6 +1254,7 @@ impl Document {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::SearchOptions;
 
     #[test]
     fn set_text_changes_only_the_difference() {
@@ -966,6 +1285,112 @@ mod tests {
         assert_eq!(d.text(), "aa");
         d.set_text("");
         assert_eq!(d.len_chars(), 0);
+    }
+
+    fn caret(pos: usize) -> Selection {
+        Selection {
+            anchor: pos,
+            caret: pos,
+        }
+    }
+
+    #[test]
+    fn typing_at_every_caret_undoes_as_one_step() {
+        let mut d = Document::from_bytes(b"ab\ncd\nef");
+        d.set_selections(caret(0), vec![caret(3), caret(6)]);
+        d.for_each_selection(|d| d.type_text("X"));
+        assert_eq!(d.text(), "Xab\nXcd\nXef");
+        let mut carets: Vec<usize> = d.selections().iter().map(|s| s.caret).collect();
+        carets.sort();
+        assert_eq!(carets, [1, 5, 9]);
+        // the main caret stays the main one
+        assert_eq!(d.sel.caret, 1);
+        d.for_each_selection(|d| d.delete_back());
+        d.for_each_selection(|d| d.delete_back());
+        assert_eq!(d.text(), "abcdef");
+        let mut carets: Vec<usize> = d.selections().iter().map(|s| s.caret).collect();
+        carets.sort();
+        assert_eq!(carets, [0, 2, 4]);
+        d.undo();
+        assert_eq!(d.text(), "ab\ncd\nef");
+        d.undo();
+        d.undo();
+        assert_eq!(d.text(), "ab\ncd\nef");
+        assert_eq!(d.selections().len(), 3);
+        // carets that meet merge into one
+        d.set_selections(caret(1), vec![caret(2)]);
+        d.for_each_selection(|d| d.delete_back());
+        assert_eq!(d.text(), "\ncd\nef");
+        assert!(!d.has_multiple());
+    }
+
+    #[test]
+    fn selections_merge_and_drop() {
+        let mut d = Document::from_bytes(b"hello world");
+        d.set_selections(
+            Selection {
+                anchor: 0,
+                caret: 5,
+            },
+            vec![Selection {
+                anchor: 3,
+                caret: 8,
+            }],
+        );
+        assert!(!d.has_multiple());
+        assert_eq!((d.sel.start(), d.sel.end()), (0, 8));
+        d.set_caret(2, false);
+        d.add_selection(caret(7));
+        d.add_selection(caret(9));
+        assert_eq!(d.selections().len(), 3);
+        assert!(d.drop_selection_at(7));
+        assert_eq!(d.selections().len(), 2);
+        assert!(d.drop_main_selection());
+        assert_eq!(d.sel.caret, 2);
+        assert!(!d.drop_main_selection());
+        d.add_selection(caret(4));
+        d.set_caret(1, false);
+        assert!(!d.has_multiple());
+    }
+
+    #[test]
+    fn multi_select_next_and_all() {
+        let mut d = Document::from_bytes(b"foo bar Foo foo");
+        d.set_caret(1, false);
+        let o = SearchOptions::default();
+        // nothing selected: the word at the caret first
+        assert!(d.multi_select_next(o));
+        assert_eq!(d.selected_text(), "foo");
+        assert!(d.multi_select_next(o));
+        assert_eq!((d.sel.start(), d.sel.end()), (8, 11));
+        let case = SearchOptions {
+            match_case: true,
+            ..o
+        };
+        // "Foo" with match case is only the main one itself
+        assert!(!d.multi_select_next(case));
+        assert!(d.multi_select_next(o));
+        assert_eq!((d.sel.start(), d.sel.end()), (12, 15));
+        assert!(!d.multi_select_next(o));
+        assert_eq!(d.selections().len(), 3);
+        d.for_each_selection(|d| d.insert("x"));
+        assert_eq!(d.text(), "x bar x x");
+
+        let mut d = Document::from_bytes(b"ab Ab ab");
+        d.set_caret(0, false);
+        assert!(d.multi_select_all(case));
+        assert_eq!(d.selections().len(), 2);
+        assert_eq!(d.selections_text(), format!("ab{}ab", d.eol.as_str()));
+    }
+
+    #[test]
+    fn pasting_a_column_gives_each_caret_a_line() {
+        let mut d = Document::from_bytes(b"a\nb\nc");
+        d.set_selections(caret(1), vec![caret(3), caret(5)]);
+        d.paste_multi("1\r\n2\r\n3\r\n");
+        assert_eq!(d.text(), "a1\nb2\nc3");
+        d.paste_multi("-");
+        assert_eq!(d.text(), "a1-\nb2-\nc3-");
     }
 
     #[test]
