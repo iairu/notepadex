@@ -21,7 +21,7 @@ pub const CLOUD_SYNC_TITLE: &str = "Dropbox Sync...";
 /// The app key of the "NotepadEX" Dropbox app. It is public by design: the
 /// link uses PKCE and no secret. Can be replaced at build time and, on the
 /// desktop, at run time, with `NOTEPADEX_DROPBOX_APP_KEY`.
-const DEFAULT_APP_KEY: Option<&str> = None;
+const DEFAULT_APP_KEY: Option<&str> = Some("4kjc4022n26oapc");
 
 /// Seconds without typing before a change is sent.
 const QUIET: f64 = 1.0;

@@ -54,10 +54,11 @@ Sync needs an app registered at <https://www.dropbox.com/developers/apps>:
 3. Redirect URIs, exactly: `https://www.notepadex.com/app/` and `http://127.0.0.1:48735/`.
 4. Leave "Allow public clients (Implicit Grant & PKCE)" allowed.
 
-The **app key** (not the secret, which is not used) goes into `DEFAULT_APP_KEY` in
-`cloud.rs`, or into the environment variable `NOTEPADEX_DROPBOX_APP_KEY` when building
-(desktop and `website/build-app.sh`) or, on the desktop, when running. Until Dropbox has
-approved the app for production, only the app's owner and invited testers can link.
+The **app key** (not the secret, which is not used) is `DEFAULT_APP_KEY` in `cloud.rs`. It
+is public by design. Another app can be used by setting the environment variable
+`NOTEPADEX_DROPBOX_APP_KEY` when building (desktop and `website/build-app.sh`) or, on the
+desktop, when running. Until Dropbox has approved the app for production, only the app's
+owner and invited testers can link.
 
 ## Trying it without an account
 
