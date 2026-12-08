@@ -8,7 +8,7 @@
   },
   "framework": null,
   "installCommand": "",
-  "buildCommand": "node build.mjs",
+  "buildCommand": "node build.mjs && bash build-app.sh",
   "outputDirectory": "dist",
   "cleanUrls": true,
   "trailingSlash": true,
@@ -38,6 +38,24 @@
     {
       "source": "/llms.txt",
       "headers": [{ "key": "Content-Type", "value": "text/plain; charset=utf-8" }]
+    },
+    {
+      "source": "/app/sw.js",
+      "headers": [
+        { "key": "Cache-Control", "value": "no-cache" },
+        { "key": "Service-Worker-Allowed", "value": "/app/" }
+      ]
+    },
+    {
+      "source": "/app/(.*)",
+      "headers": [
+        { "key": "X-Content-Type-Options", "value": "nosniff" },
+        { "key": "Referrer-Policy", "value": "strict-origin-when-cross-origin" }
+      ]
+    },
+    {
+      "source": "/app/icons/(.*)",
+      "headers": [{ "key": "Cache-Control", "value": "public, max-age=86400, stale-while-revalidate=604800" }]
     },
     {
       "source": "/((?!app/).*)",

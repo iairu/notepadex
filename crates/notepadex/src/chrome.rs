@@ -5,6 +5,7 @@
 
 use crate::app::{App, APP_NAME};
 use crate::palette::{Action, Row};
+use crate::platform::IS_WEB;
 use egui::viewport::ResizeDirection;
 use egui::{
     pos2, vec2, Color32, CursorIcon, FontId, Id, Key, LayerId, Modifiers, Order, Rect, Sense,
@@ -94,7 +95,10 @@ fn magnifier(painter: &egui::Painter, c: egui::Pos2, colour: Color32) {
 
 /// The rectangle of the palette box in the title bar.
 fn palette_box(bar: Rect) -> Rect {
-    let room = bar.width() - 2.0 * (BUTTON_W * 3.0 + 12.0);
+    // Room is kept for the window buttons, and the same on the left so the
+    // box stays centred. The web app has no window buttons, only the logo.
+    let side = if IS_WEB { 40.0 } else { BUTTON_W * 3.0 + 12.0 };
+    let room = bar.width() - 2.0 * side;
     let width = room.clamp(120.0, 560.0);
     Rect::from_center_size(bar.center(), vec2(width, 24.0))
 }
@@ -112,11 +116,14 @@ impl App {
 
         // Drag the bar to move the window, double-click to maximise.
         let strip = Rect::from_min_max(bar.min, pos2(bar.right() - BUTTON_W * 3.0, bar.bottom()));
-        let drag = ui.interact(strip, Id::unique("titlebar-drag"), Sense::click_and_drag());
-        if drag.double_clicked() {
-            ctx.send_viewport_cmd(ViewportCommand::Maximized(!maximized));
-        } else if drag.drag_started_by(egui::PointerButton::Primary) {
-            ctx.send_viewport_cmd(ViewportCommand::StartDrag);
+        // (In the web app the browser owns the window: nothing to drag.)
+        if !IS_WEB {
+            let drag = ui.interact(strip, Id::unique("titlebar-drag"), Sense::click_and_drag());
+            if drag.double_clicked() {
+                ctx.send_viewport_cmd(ViewportCommand::Maximized(!maximized));
+            } else if drag.drag_started_by(egui::PointerButton::Primary) {
+                ctx.send_viewport_cmd(ViewportCommand::StartDrag);
+            }
         }
 
         // Logo on the left.
@@ -168,6 +175,9 @@ impl App {
         }
 
         // Window buttons on the right.
+        if IS_WEB {
+            return;
+        }
         for (i, label) in [
             "Minimize",
             if maximized { "Restore" } else { "Maximize" },
@@ -487,7 +497,7 @@ impl App {
 
     /// The window's edges and corners resize it; a hairline marks its end.
     pub fn window_edges(&mut self, ctx: &egui::Context) {
-        if ctx.input(|i| i.viewport().maximized.unwrap_or(false)) {
+        if IS_WEB || ctx.input(|i| i.viewport().maximized.unwrap_or(false)) {
             return;
         }
         use ResizeDirection as D;

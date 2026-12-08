@@ -20,6 +20,9 @@ pub struct ViewState {
     /// way Scintilla does).
     pub max_cols: usize,
     pub focus: bool,
+    /// On a phone or tablet: a finger on the text scrolls it, a tap places
+    /// the caret and a long press selects a word.
+    pub touch: bool,
     /// Overtype mode (Insert key): typed characters replace the next one.
     pub overtype: bool,
 }
@@ -385,6 +388,11 @@ pub fn show(
                         doc.insert("");
                     }
                 }
+                // Text composed by an input method or an on-screen keyboard.
+                Event::Ime(egui::ImeEvent::Commit(t)) => {
+                    doc.type_text(&t);
+                    view.desired_col = None;
+                }
                 Event::Paste(t) => {
                     doc.insert(&t);
                     view.desired_col = None;
@@ -447,7 +455,13 @@ pub fn show(
         let caret_line = doc.line_of(caret);
 
         // ---- mouse -------------------------------------------------------
-        let resp = ui.interact(clip, id, Sense::click_and_drag());
+        let sense = if view.touch {
+            // the scroll area takes the drag
+            Sense::click()
+        } else {
+            Sense::click_and_drag()
+        };
+        let resp = ui.interact(clip, id, sense);
         resp.context_menu(context_menu);
         let hit = |p: egui::Pos2, doc: &Document| -> usize {
             let line =
@@ -492,7 +506,10 @@ pub fn show(
             }
         } else if let Some(p) = resp.interact_pointer_pos() {
             let shift = ui.input(|i| i.modifiers.shift);
-            if resp.triple_clicked() {
+            if view.touch && resp.long_touched() {
+                let (a, b) = doc.word_at(hit(p, doc));
+                doc.select(a, b);
+            } else if resp.triple_clicked() {
                 let line = doc.line_of(hit(p, doc));
                 let end = if line + 1 < doc.len_lines() {
                     doc.line_start(line + 1)
@@ -516,7 +533,7 @@ pub fn show(
                 }
             }
         }
-        if resp.clicked() || resp.drag_started() {
+        if resp.clicked() || resp.drag_started() || resp.long_touched() {
             ui.memory_mut(|m| m.request_focus(id));
         }
         let focused = ui.memory(|m| m.has_focus(id));
@@ -685,6 +702,27 @@ pub fn show(
         }
 
         // ---- caret -------------------------------------------------------
+        if focused {
+            // Tell the platform that text is being edited here and where
+            // the caret is: input methods open next to it, and a phone
+            // shows its keyboard.
+            let col = col_of(
+                &doc.line_text(caret_line),
+                caret - doc.line_start(caret_line),
+                tab,
+            );
+            let x = origin.x + text_left + col as f32 * char_w;
+            let y = origin.y + caret_line as f32 * row_h;
+            let cursor = Rect::from_min_max(pos2(x, y), pos2(x + 1.0, y + row_h));
+            ui.output_mut(|o| {
+                o.ime = Some(egui::output::IMEOutput {
+                    purpose: egui::IMEPurpose::Normal,
+                    rect: clip,
+                    cursor_rect: cursor.intersect(clip),
+                    should_interrupt_composition: false,
+                });
+            });
+        }
         if focused && (first..last).contains(&caret_line) {
             let t = ui.input(|i| i.time);
             let on = (t * 1000.0) as u64 % 1200 < 600;

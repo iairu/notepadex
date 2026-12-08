@@ -65,6 +65,22 @@ The build takes care of these for every page, so a new page needs only a `title`
 
 On the home page, a question is `<h3 class="heading sub faq-q">` followed by one `<p>` with the answer. Each pair is also published as structured data.
 
+## The web app
+
+`/app/` is the NotepadEX web app: the desktop program (`crates/notepadex`) compiled to WebAssembly. `static/app/` holds its page, manifest, service worker and icons; `build-app.sh` compiles the program and puts it beside them in `dist/app/`.
+
+```sh
+cd website
+node build.mjs && bash build-app.sh
+python3 -m http.server -d dist    # then open http://localhost:8000/app/
+```
+
+You need Rust (`rustup`). The script adds the `wasm32-unknown-unknown` target and downloads the `wasm-bindgen` tool in the version `Cargo.lock` asks for (into `.tools/`). If `wasm-opt` from Binaryen is installed, it is used to make the download smaller.
+
+The script stamps the page and the service worker with a hash of the build. A new build therefore replaces the copy that browsers and home screen apps keep for use without a connection.
+
+The home screen icons in `static/app/icons/` are rendered from `docs/brand/logo/app-icon-glass.svg` (`-maskable` for the two `maskable-*.png`).
+
 ## Brand files
 
 These files are copies. Change the original in `docs/brand/` first, then copy it here.
@@ -81,4 +97,4 @@ JetBrains Mono in `static/fonts/` is under the SIL Open Font License; see `stati
 
 ## Deployment
 
-Vercel builds the `website` folder with `node build.mjs` and serves `dist/`. The settings are in `vercel.json`. The site is served at `https://www.notepadex.com`. The address used in links to the site itself comes from `SITE_URL` if it is set. The build reads `docs/brand`, so the Vercel project must include files outside its root directory, which is the default.
+Vercel builds the `website` folder with `node build.mjs && bash build-app.sh` and serves `dist/`. The first installs Rust on the build machine, which takes a few minutes. The settings are in `vercel.json`. The site is served at `https://www.notepadex.com`. The address used in links to the site itself comes from `SITE_URL` if it is set. The build reads `docs/brand`, so the Vercel project must include files outside its root directory, which is the default.

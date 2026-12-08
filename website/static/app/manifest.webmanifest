@@ -1,0 +1,29 @@
+{
+  "name": "NotepadEX",
+  "short_name": "NotepadEX",
+  "description": "The notepad, extended. NotepadEX in your browser: the Notepad++ menus, dialogs and shortcuts, with nothing to install.",
+  "id": "/app/",
+  "start_url": "/app/",
+  "scope": "/app/",
+  "display": "standalone",
+  "display_override": ["window-controls-overlay", "standalone"],
+  "orientation": "any",
+  "background_color": "#0D0D12",
+  "theme_color": "#0D0D12",
+  "lang": "en",
+  "dir": "ltr",
+  "categories": ["productivity", "utilities", "developer"],
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-1024.png", "sizes": "1024x1024", "type": "image/png", "purpose": "any" },
+    { "src": "icons/maskable-192.png", "sizes": "192x192", "type": "image/png", "purpose": "maskable" },
+    { "src": "icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "file_handlers": [
+    {
+      "action": "/app/",
+      "accept": { "text/plain": [".txt", ".log", ".md", ".ini", ".cfg", ".csv", ".json", ".xml", ".html", ".css", ".js", ".rs", ".py", ".c", ".cpp", ".h"] }
+    }
+  ]
+}

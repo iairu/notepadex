@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>NotepadEX</title>
+<meta name="description" content="NotepadEX in your browser: the Notepad++ menus, dialogs and shortcuts, with nothing to install. Add it to the home screen of an iPhone or iPad and it works as an app, offline too.">
+<link rel="canonical" href="https://www.notepadex.com/app/">
+<meta property="og:title" content="NotepadEX web app">
+<meta property="og:description" content="NotepadEX in your browser, with nothing to install.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://www.notepadex.com/app/">
+<meta property="og:image" content="https://www.notepadex.com/logo/banner.png">
+<meta name="twitter:card" content="summary_large_image">
+
+<!-- Installable: Add to Home Screen on iPhone and iPad, Install on desktop and Android. -->
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0D0D12">
+<meta name="color-scheme" content="dark">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="NotepadEX">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="application-name" content="NotepadEX">
+<meta name="format-detection" content="telephone=no">
+<link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png">
+<link rel="apple-touch-icon" sizes="167x167" href="icons/apple-touch-icon-167.png">
+<link rel="apple-touch-icon" sizes="152x152" href="icons/apple-touch-icon-152.png">
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="icon" href="/logo/mark-small.svg" type="image/svg+xml">
+<link rel="preload" href="notepadex_bg.wasm?v=__BUILD__" as="fetch" type="application/wasm" crossorigin>
+
+<style>
+  /* The app draws itself on one canvas. The page behind it is the colour of
+     the app's title bar, so the iPhone status bar area continues it. */
+  html, body {
+    margin: 0;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    overscroll-behavior: none;
+    background: #0D0D12;
+    color: #F2F2F2;
+    font: 14px/20px "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
+    -webkit-text-size-adjust: 100%;
+    -webkit-tap-highlight-color: transparent;
+    touch-action: none;
+  }
+  /* The part of the screen that is free of the notch, the home indicator
+     and the on-screen keyboard. A script keeps its height in step. */
+  #stage {
+    position: fixed;
+    top: env(safe-area-inset-top, 0px);
+    left: env(safe-area-inset-left, 0px);
+    right: env(safe-area-inset-right, 0px);
+    height: calc(100% - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
+    background: #F0F0F0;
+  }
+  #notepadex {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    display: block;
+    outline: none;
+  }
+  #loading {
+    position: fixed;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 24px;
+    padding: 24px;
+    box-sizing: border-box;
+    background: #0D0D12;
+    text-align: center;
+    z-index: 2;
+  }
+  #loading svg { width: 72px; height: 72px; }
+  #loading p { margin: 0; color: #A8A8B8; max-width: 44ch; }
+  #loading p.fault { color: #FF5C7A; }
+  #loading a { color: #00F0FF; }
+  #bar { width: 160px; height: 2px; background: #2B2B3B; overflow: hidden; }
+  #bar i { display: block; width: 0; height: 100%; background: #FCEE0A; transition: width 120ms linear; }
+  #loading.done { display: none; }
+</style>
+</head>
+<body>
+<div id="stage"><canvas id="notepadex"></canvas></div>
+
+<div id="loading" role="status" aria-live="polite">
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" role="img" aria-label="NotepadEX"><path fill="#FCEE0A" d="M0 0H24L32 8V32H0Z"/><path fill="#0D0D12" d="M5 6H13.5V9.6H5Z M5 14.2H11V17.8H5Z M5 22.4H13.5V26H5Z M15.5 6L19.388 6L21.25 10.892L23.112 6L27 6L23.194 16L27 26L23.112 26L21.25 21.108L19.388 26L15.5 26L19.306 16Z"/></svg>
+  <div id="bar"><i></i></div>
+  <p id="note">Loading NotepadEX</p>
+  <noscript><p class="fault">The NotepadEX web app needs JavaScript. You can also <a href="/downloads/">download NotepadEX</a>.</p></noscript>
+</div>
+
+<script type="module">
+  const BUILD = "__BUILD__";
+  const loading = document.getElementById("loading");
+  const note = document.getElementById("note");
+  const bar = document.querySelector("#bar i");
+
+  function fail(text) {
+    note.className = "fault";
+    note.innerHTML = text + ' You can also <a href="/downloads/">download NotepadEX</a>.';
+    document.getElementById("bar").style.display = "none";
+  }
+  window.addEventListener("notepadex-ready", () => loading.classList.add("done"));
+  window.addEventListener("notepadex-failed", () =>
+    fail("NotepadEX could not start: this browser does not offer WebGL."));
+
+  // Keep the app in the visible part of the screen. On an iPhone the
+  // on-screen keyboard covers the page instead of resizing it.
+  const stage = document.getElementById("stage");
+  const view = window.visualViewport;
+  if (view) {
+    const fit = () => {
+      const probe = getComputedStyle(stage);
+      const top = parseFloat(probe.top) || 0;
+      const keyboard = window.innerHeight - view.height - view.offsetTop;
+      // With the keyboard up there is no home indicator to keep clear of.
+      const bottom = keyboard > 80 ? keyboard : null;
+      stage.style.height = bottom === null ? "" : `${window.innerHeight - top - bottom}px`;
+      if (document.scrollingElement) document.scrollingElement.scrollTop = 0;
+      window.scrollTo(0, 0);
+    };
+    view.addEventListener("resize", fit);
+    view.addEventListener("scroll", fit);
+  }
+
+  // Shortcuts of Notepad++ that a browser would take for itself.
+  window.addEventListener("keydown", (event) => {
+    const mod = event.ctrlKey || event.metaKey;
+    const key = event.key.length === 1 ? event.key.toLowerCase() : event.key;
+    const taken =
+      (mod && !event.altKey && "fhgdjlubiqkey".includes(key) && key.length === 1) ||
+      (mod && event.shiftKey && "fsp".includes(key) && key.length === 1) ||
+      key === "F1" || key === "F3" || key === "F6" || key === "F7";
+    if (taken) event.preventDefault();
+  }, true);
+
+  // The pinch and double-tap zoom of the page would only blur the canvas.
+  for (const type of ["gesturestart", "gesturechange", "gestureend"]) {
+    document.addEventListener(type, (event) => event.preventDefault(), { passive: false });
+  }
+
+  async function start() {
+    if (typeof WebAssembly !== "object") {
+      fail("NotepadEX could not start: this browser does not offer WebAssembly.");
+      return;
+    }
+    try {
+      // Download with progress: the app is a few megabytes.
+      const response = await fetch(`notepadex_bg.wasm?v=${BUILD}`);
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      const total = Number(response.headers.get("content-length")) || 0;
+      let wasm;
+      if (total && response.body && !response.headers.get("content-encoding")) {
+        const reader = response.body.getReader();
+        const parts = [];
+        let seen = 0;
+        for (;;) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          parts.push(value);
+          seen += value.length;
+          bar.style.width = `${Math.min(100, (seen / total) * 100)}%`;
+        }
+        wasm = await new Blob(parts, { type: "application/wasm" }).arrayBuffer();
+      } else {
+        bar.style.width = "60%";
+        wasm = await response.arrayBuffer();
+      }
+      bar.style.width = "100%";
+      const { default: init } = await import(`./notepadex.js?v=${BUILD}`);
+      await init({ module_or_path: wasm });
+    } catch (err) {
+      console.error(err);
+      fail(navigator.onLine === false
+        ? "NotepadEX could not be loaded: you are offline and it is not stored on this device yet."
+        : "NotepadEX could not be loaded. Reload the page to try again.");
+    }
+  }
+  start();
+
+  // Offline use and "Add to Home Screen": keep a copy of the app on the device.
+  const secure = location.protocol === "https:" || location.hostname === "localhost";
+  if ("serviceWorker" in navigator && secure) {
+    navigator.serviceWorker.register("sw.js", { scope: "./" }).catch((err) => console.warn(err));
+  }
+</script>
+</body>
+</html>

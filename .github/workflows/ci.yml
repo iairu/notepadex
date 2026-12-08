@@ -90,6 +90,37 @@ jobs:
       - name: Clippy
         run: cargo clippy --workspace --all-targets ${{ needs.detect.outputs.lockfile }} -- -D warnings
 
+  # The web app is the same program compiled to WebAssembly and built by
+  # Vercel with website/build-app.sh. This job runs that script, so a change
+  # that only compiles on the desktop is caught here and not by a failed
+  # deployment of the website.
+  web:
+    name: Web app (WebAssembly)
+    needs: detect
+    if: needs.detect.outputs.rust == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+          components: clippy
+      - uses: Swatinem/rust-cache@v2
+        with:
+          cache-on-failure: true
+          key: web
+      - name: Clippy
+        run: cargo clippy -p notepadex --target wasm32-unknown-unknown ${{ needs.detect.outputs.lockfile }} -- -D warnings
+      - name: Build the website and the web app
+        working-directory: website
+        run: node build.mjs && bash build-app.sh
+      - uses: actions/upload-artifact@v7
+        with:
+          name: notepadex-web-app
+          if-no-files-found: error
+          path: website/dist/app
+
   build:
     name: Release build (${{ matrix.name }})
     needs: detect

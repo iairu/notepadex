@@ -1,0 +1,52 @@
+// Service worker of the NotepadEX web app (scope /app/ only).
+//
+// It keeps a copy of the app on the device, so the app opens without a
+// connection once it has been loaded, which "Add to Home Screen" on an
+// iPhone relies on. build-app.sh fills in the build stamp and the file list.
+
+const BUILD = "__BUILD__";
+const ASSETS = __ASSETS__;
+const CACHE = `notepadex-app-${BUILD}`;
+
+self.addEventListener("install", (event) => {
+  event.waitUntil(
+    caches
+      .open(CACHE)
+      .then((cache) => cache.addAll(ASSETS.map((url) => new Request(url, { cache: "reload" }))))
+      .then(() => self.skipWaiting()),
+  );
+});
+
+self.addEventListener("activate", (event) => {
+  event.waitUntil(
+    caches
+      .keys()
+      .then((names) =>
+        Promise.all(
+          names
+            .filter((name) => name.startsWith("notepadex-app-") && name !== CACHE)
+            .map((name) => caches.delete(name)),
+        ),
+      )
+      .then(() => self.clients.claim()),
+  );
+});
+
+self.addEventListener("fetch", (event) => {
+  const request = event.request;
+  if (request.method !== "GET") return;
+  const url = new URL(request.url);
+  if (url.origin !== self.location.origin) return;
+
+  // The page itself: the newest when online, the stored copy when not.
+  if (request.mode === "navigate") {
+    event.respondWith(
+      fetch(request).catch(() => caches.match("./", { cacheName: CACHE })),
+    );
+    return;
+  }
+  // Everything else is stamped with its build, so a stored copy is right.
+  event.respondWith(
+    caches.match(request, { cacheName: CACHE }).then((hit) => hit || fetch(request)),
+  );
+});

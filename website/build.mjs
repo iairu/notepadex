@@ -29,6 +29,7 @@ const SOCIAL_IMAGE = { path: "/logo/social.png", width: 1200, height: 630, alt: 
 const NAV = [
   ["Home", "/"],
   ["Download", "/downloads/"],
+  ["Web App", "/app/"],
   ["News", "/news/"],
   ["Online Help", "/online-help/"],
   ["Resources", "/resources/"],
@@ -455,6 +456,9 @@ ${feedItems
 </rss>
 `,
 );
+
+// The web app (static/app/, completed by build-app.sh).
+sitemap.push({ url: "/app/" });
 
 await writeFile(
   path.join(out, "sitemap.xml"),
