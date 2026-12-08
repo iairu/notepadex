@@ -12,7 +12,10 @@ fn main() {
         }
         let servers: Vec<_> = for_language(l.name).collect();
         if servers.is_empty() {
-            println!("| {} | none known (add one in `lsp.json`) | |", l.short_name);
+            println!(
+                "| {} | none known (add one in `lsp.json`) | |",
+                l.short_name
+            );
             continue;
         }
         let names: Vec<String> = servers.iter().map(|s| format!("`{}`", s.id)).collect();
