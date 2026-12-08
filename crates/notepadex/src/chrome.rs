@@ -1,0 +1,553 @@
+//! The window's own chrome: NotepadEX draws its title bar instead of the
+//! system's (as Dolisty does). The logo sits on the left, the command
+//! palette in the middle and the window buttons on the right; the window's
+//! edges and corners resize it.
+
+use crate::app::{App, APP_NAME};
+use crate::palette::{Action, Row};
+use egui::viewport::ResizeDirection;
+use egui::{
+    pos2, vec2, Color32, CursorIcon, FontId, Id, Key, LayerId, Modifiers, Order, Rect, Sense,
+    Stroke, StrokeKind, Ui, UiBuilder, ViewportCommand,
+};
+
+pub const TITLEBAR_H: f32 = 36.0;
+const BUTTON_W: f32 = 46.0;
+const EDGE: f32 = 5.0;
+const ROW_H: f32 = 24.0;
+const MAX_ROWS: usize = 12;
+
+// NotepadEX brand colours (docs/brand/tokens.css, night theme).
+const GROUND: Color32 = Color32::from_rgb(0x0D, 0x0D, 0x12);
+const PANEL: Color32 = Color32::from_rgb(0x15, 0x15, 0x1E);
+const RAISED: Color32 = Color32::from_rgb(0x1F, 0x1F, 0x2B);
+const LINE: Color32 = Color32::from_rgb(0x2B, 0x2B, 0x3B);
+const LINE_STRONG: Color32 = Color32::from_rgb(0x6E, 0x6E, 0x85);
+const INK: Color32 = Color32::from_rgb(0xF2, 0xF2, 0xF2);
+const MUTED: Color32 = Color32::from_rgb(0xA8, 0xA8, 0xB8);
+const SIGNAL: Color32 = Color32::from_rgb(0xFC, 0xEE, 0x0A);
+const ARC: Color32 = Color32::from_rgb(0x00, 0xF0, 0xFF);
+const FAULT: Color32 = Color32::from_rgb(0xE8, 0x32, 0x1F);
+
+/// Minimise, maximise/restore or close, drawn around `c`.
+fn window_glyph(painter: &egui::Painter, c: egui::Pos2, i: usize, maximized: bool, stroke: Stroke) {
+    match i {
+        0 => {
+            painter.line_segment([c + vec2(-5.0, 0.5), c + vec2(5.0, 0.5)], stroke);
+        }
+        1 if maximized => {
+            // Two overlapping squares: back to the earlier size.
+            painter.rect_stroke(
+                Rect::from_min_size(c + vec2(-5.0, -3.0), vec2(8.0, 8.0)),
+                1.0,
+                stroke,
+                StrokeKind::Inside,
+            );
+            painter.line_segment([c + vec2(-3.0, -5.0), c + vec2(4.0, -5.0)], stroke);
+            painter.line_segment([c + vec2(5.0, -4.0), c + vec2(5.0, 3.0)], stroke);
+        }
+        1 => {
+            painter.rect_stroke(
+                Rect::from_center_size(c, vec2(10.0, 10.0)),
+                1.0,
+                stroke,
+                StrokeKind::Inside,
+            );
+        }
+        _ => {
+            painter.line_segment([c + vec2(-5.0, -5.0), c + vec2(5.0, 5.0)], stroke);
+            painter.line_segment([c + vec2(-5.0, 5.0), c + vec2(5.0, -5.0)], stroke);
+        }
+    }
+}
+
+fn magnifier(painter: &egui::Painter, c: egui::Pos2, colour: Color32) {
+    let stroke = Stroke::new(1.3, colour);
+    painter.circle_stroke(c + vec2(-1.0, -1.0), 4.0, stroke);
+    painter.line_segment([c + vec2(2.0, 2.0), c + vec2(5.5, 5.5)], stroke);
+}
+
+/// The rectangle of the palette box in the title bar.
+fn palette_box(bar: Rect) -> Rect {
+    let room = bar.width() - 2.0 * (BUTTON_W * 3.0 + 12.0);
+    let width = room.clamp(120.0, 560.0);
+    Rect::from_center_size(bar.center(), vec2(width, 24.0))
+}
+
+impl App {
+    /// The title bar, drawn into `bar`.
+    pub fn titlebar(&mut self, ui: &mut Ui, bar: Rect) {
+        let ctx = ui.ctx().clone();
+        let focused = ctx.input(|i| i.viewport().focused.unwrap_or(true));
+        let maximized = ctx.input(|i| i.viewport().maximized.unwrap_or(false));
+        let painter = ui.painter().clone();
+        painter.rect_filled(bar, 0.0, GROUND);
+        painter.hline(bar.x_range(), bar.bottom() - 0.5, Stroke::new(1.0, LINE));
+
+        // Drag the bar to move the window, double-click to maximise.
+        let strip = Rect::from_min_max(bar.min, pos2(bar.right() - BUTTON_W * 3.0, bar.bottom()));
+        let drag = ui.interact(strip, Id::unique("titlebar-drag"), Sense::click_and_drag());
+        if drag.double_clicked() {
+            ctx.send_viewport_cmd(ViewportCommand::Maximized(!maximized));
+        } else if drag.drag_started_by(egui::PointerButton::Primary) {
+            ctx.send_viewport_cmd(ViewportCommand::StartDrag);
+        }
+
+        // Logo on the left.
+        let logo =
+            Rect::from_center_size(pos2(bar.left() + 20.0, bar.center().y), vec2(20.0, 20.0));
+        let tint = if focused {
+            Color32::WHITE
+        } else {
+            Color32::from_white_alpha(160)
+        };
+        painter.image(
+            self.logo.id(),
+            logo,
+            Rect::from_min_max(pos2(0.0, 0.0), pos2(1.0, 1.0)),
+            tint,
+        );
+
+        // Command palette box in the middle; it shows the window title.
+        let field = palette_box(bar);
+        if !self.palette.open {
+            let resp = ui
+                .interact(field, Id::unique("titlebar-palette"), Sense::click())
+                .on_hover_text("Search documents and commands (Ctrl+Shift+P)");
+            let hot = resp.hovered();
+            painter.rect_filled(field, 0.0, if hot { RAISED } else { PANEL });
+            painter.rect_stroke(
+                field,
+                0.0,
+                Stroke::new(1.0, if hot { LINE_STRONG } else { LINE }),
+                StrokeKind::Inside,
+            );
+            let colour = if focused { INK } else { MUTED };
+            let font = FontId::proportional(12.5);
+            let mut title = self.window_title();
+            let max = field.width() - 44.0;
+            let mut galley = painter.layout_no_wrap(title.clone(), font.clone(), colour);
+            // shorten long paths from the left, keeping the file name visible
+            while galley.size().x > max && title.chars().count() > 4 {
+                let cut: String = title.chars().skip(4).collect();
+                title = format!("…{cut}");
+                galley = painter.layout_no_wrap(title.clone(), font.clone(), colour);
+            }
+            let total = 16.0 + galley.size().x;
+            let left = field.center().x - total / 2.0;
+            magnifier(&painter, pos2(left + 5.0, field.center().y), MUTED);
+            painter.galley(
+                pos2(left + 16.0, field.center().y - galley.size().y / 2.0),
+                galley,
+                colour,
+            );
+            if resp.clicked() {
+                self.palette.show("");
+            }
+        }
+
+        // Window buttons on the right.
+        for (i, label) in [
+            "Minimize",
+            if maximized { "Restore" } else { "Maximize" },
+            "Close",
+        ]
+        .into_iter()
+        .enumerate()
+        {
+            let r = Rect::from_min_size(
+                pos2(bar.right() - BUTTON_W * (3 - i) as f32, bar.top()),
+                vec2(BUTTON_W, bar.height()),
+            );
+            let resp = ui.interact(r, Id::unique(("window-button", i)), Sense::click());
+            let hot = resp.hovered();
+            if hot {
+                let fill = if i == 2 { FAULT } else { RAISED };
+                let fill = if resp.is_pointer_button_down_on() {
+                    fill.gamma_multiply(0.8)
+                } else {
+                    fill
+                };
+                painter.rect_filled(r, 0.0, fill);
+            }
+            let colour = if hot && i == 2 {
+                Color32::WHITE
+            } else if hot || focused {
+                INK
+            } else {
+                MUTED
+            };
+            window_glyph(&painter, r.center(), i, maximized, Stroke::new(1.2, colour));
+            if resp.on_hover_text(label).clicked() {
+                ctx.send_viewport_cmd(match i {
+                    0 => ViewportCommand::Minimized(true),
+                    1 => ViewportCommand::Maximized(!maximized),
+                    _ => ViewportCommand::Close,
+                });
+            }
+        }
+    }
+
+    /// The open palette: an input over the title bar's box with the
+    /// result list below it.
+    pub fn palette_ui(&mut self, ctx: &egui::Context, bar: Rect) {
+        if !self.palette.open {
+            return;
+        }
+        let documents: Vec<(String, String)> = self
+            .tabs
+            .iter()
+            .map(|t| (t.name(), t.full_name()))
+            .collect();
+        let line_count = self.tabs[self.active.min(self.tabs.len() - 1)]
+            .doc
+            .len_lines();
+        let rows: Vec<Row> = {
+            let shortcut = |id: i32| self.shortcut_text(id);
+            self.palette.rows(&documents, line_count, &shortcut)
+        };
+        let selectable = rows.iter().any(|r| r.action.is_some());
+        if self.palette.selected >= rows.len() {
+            self.palette.selected = rows.len().saturating_sub(1);
+        }
+
+        // Keys the list handles before the text field sees them.
+        let (up, down, enter, escape, page_up, page_down) = ctx.input_mut(|i| {
+            (
+                i.consume_key(Modifiers::NONE, Key::ArrowUp),
+                i.consume_key(Modifiers::NONE, Key::ArrowDown),
+                i.consume_key(Modifiers::NONE, Key::Enter),
+                i.consume_key(Modifiers::NONE, Key::Escape),
+                i.consume_key(Modifiers::NONE, Key::PageUp),
+                i.consume_key(Modifiers::NONE, Key::PageDown),
+            )
+        });
+        let n = rows.len();
+        if n > 0 {
+            let before = self.palette.selected;
+            if down {
+                self.palette.selected = (self.palette.selected + 1) % n; // wraps, as in VS Code
+            }
+            if up {
+                self.palette.selected = (self.palette.selected + n - 1) % n;
+            }
+            if page_down {
+                self.palette.selected = (self.palette.selected + MAX_ROWS - 1).min(n - 1);
+            }
+            if page_up {
+                self.palette.selected = self.palette.selected.saturating_sub(MAX_ROWS - 1);
+            }
+            if before != self.palette.selected {
+                self.palette.reveal = true;
+            }
+        }
+
+        let field = palette_box(bar);
+        let width = field
+            .width()
+            .max(360.0)
+            .min(ctx.content_rect().width() - 16.0);
+        let top_left = pos2(bar.center().x - width / 2.0, bar.top() + 4.0);
+        let visible_rows = n.min(MAX_ROWS);
+        let list_h = visible_rows as f32 * ROW_H;
+        let frame_rect =
+            Rect::from_min_size(top_left, vec2(width, 6.0 + 26.0 + 6.0 + list_h + 4.0));
+
+        let mut chosen: Option<usize> = None;
+        let mut query_changed = false;
+        egui::Area::new(Id::unique("command-palette"))
+            .order(Order::Tooltip)
+            .fixed_pos(top_left)
+            .show(ctx, |ui| {
+                ui.set_min_size(frame_rect.size());
+                ui.set_max_size(frame_rect.size());
+                let painter = ui.painter().clone();
+                // shadow, body and border
+                painter.rect_filled(
+                    frame_rect.translate(vec2(0.0, 4.0)).expand(3.0),
+                    2.0,
+                    Color32::from_black_alpha(70),
+                );
+                painter.rect_filled(frame_rect, 0.0, RAISED);
+                painter.rect_stroke(
+                    frame_rect,
+                    0.0,
+                    Stroke::new(1.0, LINE_STRONG),
+                    StrokeKind::Inside,
+                );
+
+                // input
+                let input =
+                    Rect::from_min_size(top_left + vec2(6.0, 6.0), vec2(width - 12.0, 26.0));
+                painter.rect_filled(input, 0.0, GROUND);
+                painter.rect_stroke(input, 0.0, Stroke::new(1.0, ARC), StrokeKind::Inside);
+                let mut child =
+                    ui.new_child(UiBuilder::new().max_rect(input.shrink2(vec2(6.0, 3.0))));
+                child.visuals_mut().override_text_color = Some(INK);
+                child.visuals_mut().selection.bg_fill = Color32::from_rgb(0x00, 0x60, 0x70);
+                child.visuals_mut().selection.stroke = Stroke::new(1.0, INK);
+                child.visuals_mut().text_cursor.stroke = Stroke::new(1.5, SIGNAL);
+                let edit_id = Id::unique("command-palette-input");
+                let placeholder = self.palette.placeholder();
+                let output = egui::TextEdit::singleline(&mut self.palette.query)
+                    .id(edit_id)
+                    .frame(egui::Frame::NONE)
+                    .hint_text(egui::RichText::new(placeholder).color(MUTED))
+                    .font(FontId::proportional(13.0))
+                    .desired_width(f32::INFINITY)
+                    .show(&mut child);
+                if self.palette.focus {
+                    output.response.request_focus();
+                    // cursor after the prefix, as VS Code does for ">"
+                    let end = egui::text::CCursor::new(self.palette.query.chars().count());
+                    let mut state = output.state.clone();
+                    state
+                        .cursor
+                        .set_char_range(Some(egui::text::CCursorRange::one(end)));
+                    state.store(ui.ctx(), edit_id);
+                    self.palette.focus = false;
+                }
+                // keep typing in the input even after a click on the list
+                if !output.response.has_focus() {
+                    output.response.request_focus();
+                }
+                query_changed = output.response.changed();
+
+                // result list
+                let list = Rect::from_min_size(
+                    input.left_bottom() + vec2(0.0, 6.0),
+                    vec2(width - 12.0, list_h),
+                );
+                let mut list_ui = ui.new_child(UiBuilder::new().max_rect(list));
+                egui::ScrollArea::vertical()
+                    .id_salt("command-palette-list")
+                    .max_height(list_h)
+                    .auto_shrink([false, false])
+                    .show(&mut list_ui, |ui| {
+                        ui.spacing_mut().item_spacing = vec2(0.0, 0.0);
+                        let font = FontId::proportional(13.0);
+                        for (i, row) in rows.iter().enumerate() {
+                            let (r, resp) = ui.allocate_exact_size(
+                                vec2(ui.available_width(), ROW_H),
+                                Sense::click(),
+                            );
+                            let selected = selectable && i == self.palette.selected;
+                            if selected && self.palette.reveal {
+                                ui.scroll_to_rect(r, None);
+                            }
+                            if !ui.is_rect_visible(r) {
+                                continue;
+                            }
+                            let p = ui.painter();
+                            if selected {
+                                p.rect_filled(r, 0.0, Color32::from_rgb(0x00, 0x48, 0x54));
+                                p.rect_filled(
+                                    Rect::from_min_size(r.min, vec2(2.0, r.height())),
+                                    0.0,
+                                    ARC,
+                                );
+                            } else if resp.hovered() && row.action.is_some() {
+                                p.rect_filled(r, 0.0, LINE);
+                            }
+                            if row.separator {
+                                p.hline(r.x_range(), r.top(), Stroke::new(1.0, LINE_STRONG));
+                            }
+                            // label with the matched characters highlighted
+                            let mut job = egui::text::LayoutJob::default();
+                            let base = if row.action.is_some() { INK } else { MUTED };
+                            for (ci, ch) in row.label.chars().enumerate() {
+                                let colour = if row.matched.contains(&ci) {
+                                    SIGNAL
+                                } else {
+                                    base
+                                };
+                                job.append(
+                                    &ch.to_string(),
+                                    0.0,
+                                    egui::TextFormat {
+                                        font_id: font.clone(),
+                                        color: colour,
+                                        ..Default::default()
+                                    },
+                                );
+                            }
+                            let detail = p.layout_no_wrap(
+                                row.detail.clone(),
+                                FontId::proportional(12.0),
+                                MUTED,
+                            );
+                            let detail_w = detail.size().x;
+                            let clip = Rect::from_min_max(
+                                r.min,
+                                pos2(r.right() - detail_w - 20.0, r.bottom()),
+                            );
+                            let galley = p.layout_job(job);
+                            p.with_clip_rect(clip).galley(
+                                pos2(r.left() + 10.0, r.center().y - galley.size().y / 2.0),
+                                galley,
+                                base,
+                            );
+                            p.galley(
+                                pos2(
+                                    r.right() - detail_w - 10.0,
+                                    r.center().y - detail.size().y / 2.0,
+                                ),
+                                detail,
+                                MUTED,
+                            );
+                            if resp.clicked() && row.action.is_some() {
+                                chosen = Some(i);
+                            }
+                        }
+                    });
+            });
+        self.palette.reveal = false;
+        if query_changed {
+            self.palette.selected = 0;
+            self.palette.reveal = true;
+        }
+        if enter && selectable {
+            chosen = Some(self.palette.selected);
+        }
+
+        // A click anywhere else closes the palette, and so does Escape.
+        let clicked_outside = ctx.input(|i| {
+            i.pointer.any_pressed()
+                && i.pointer
+                    .interact_pos()
+                    .is_some_and(|p| !frame_rect.contains(p))
+        });
+        if escape || clicked_outside {
+            self.palette.close();
+            self.tab().view.focus = true;
+            return;
+        }
+
+        if let Some(action) = chosen
+            .and_then(|i| rows.get(i))
+            .and_then(|r| r.action.clone())
+        {
+            match action {
+                Action::SetQuery(prefix) => {
+                    self.palette.show(prefix);
+                    return;
+                }
+                Action::Command(id) => {
+                    self.palette.used(id);
+                    self.pending_commands.push(id);
+                }
+                Action::Document(index) => self.activate(index),
+                Action::Line(line) => {
+                    let tab = self.tab();
+                    let pos = tab.doc.line_start(line - 1);
+                    tab.doc.set_caret(pos, false);
+                    tab.view.reveal_caret = true;
+                    tab.view.desired_col = None;
+                }
+            }
+            self.palette.close();
+            self.tab().view.focus = true;
+        }
+    }
+
+    /// The window's edges and corners resize it; a hairline marks its end.
+    pub fn window_edges(&mut self, ctx: &egui::Context) {
+        if ctx.input(|i| i.viewport().maximized.unwrap_or(false)) {
+            return;
+        }
+        use ResizeDirection as D;
+        let full = ctx.content_rect();
+        let (g, c) = (EDGE, EDGE * 2.5);
+        let buttons = full.right() - BUTTON_W * 3.0;
+        let zones = [
+            (
+                Rect::from_min_max(
+                    pos2(full.left() + c, full.top()),
+                    pos2(buttons, full.top() + g),
+                ),
+                D::North,
+                CursorIcon::ResizeVertical,
+            ),
+            (
+                Rect::from_min_max(
+                    pos2(full.left() + c, full.bottom() - g),
+                    pos2(full.right() - c, full.bottom()),
+                ),
+                D::South,
+                CursorIcon::ResizeVertical,
+            ),
+            (
+                Rect::from_min_max(
+                    pos2(full.left(), full.top() + c),
+                    pos2(full.left() + g, full.bottom() - c),
+                ),
+                D::West,
+                CursorIcon::ResizeHorizontal,
+            ),
+            (
+                Rect::from_min_max(
+                    pos2(full.right() - g, full.top() + TITLEBAR_H),
+                    pos2(full.right(), full.bottom() - c),
+                ),
+                D::East,
+                CursorIcon::ResizeHorizontal,
+            ),
+            (
+                Rect::from_min_size(full.left_top(), vec2(c, c)),
+                D::NorthWest,
+                CursorIcon::ResizeNwSe,
+            ),
+            (
+                Rect::from_min_max(
+                    pos2(full.left(), full.bottom() - c),
+                    pos2(full.left() + c, full.bottom()),
+                ),
+                D::SouthWest,
+                CursorIcon::ResizeNeSw,
+            ),
+            (
+                Rect::from_min_max(
+                    pos2(full.right() - c, full.bottom() - c),
+                    full.right_bottom(),
+                ),
+                D::SouthEast,
+                CursorIcon::ResizeNwSe,
+            ),
+        ];
+        // On their own top layer, so a dialog does not cover them.
+        let layer = LayerId::new(Order::Tooltip, Id::unique("window-edges"));
+        let edges = Ui::new(
+            ctx.clone(),
+            Id::unique("window-edges-ui"),
+            UiBuilder::new().layer_id(layer).max_rect(full),
+        );
+        for (i, (rect, direction, cursor)) in zones.into_iter().enumerate() {
+            let resp = edges
+                .interact(rect, Id::unique(("window-edge", i)), Sense::drag())
+                .on_hover_cursor(cursor);
+            if resp.drag_started() {
+                ctx.send_viewport_cmd(ViewportCommand::BeginResize(direction));
+            }
+        }
+        // Windows draws its own border and shadow around the frameless
+        // window; elsewhere a hairline marks the edge.
+        if !cfg!(windows) {
+            edges.painter().rect_stroke(
+                full,
+                0.0,
+                Stroke::new(1.0, LINE_STRONG),
+                StrokeKind::Inside,
+            );
+        }
+    }
+
+    /// Title shown in the title bar and given to the system (taskbar).
+    pub fn window_title(&self) -> String {
+        let tab = &self.tabs[self.active.min(self.tabs.len() - 1)];
+        format!(
+            "{}{} - {APP_NAME}",
+            if tab.doc.is_dirty() { "*" } else { "" },
+            tab.full_name()
+        )
+    }
+}

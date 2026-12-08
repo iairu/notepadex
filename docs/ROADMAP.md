@@ -1,0 +1,101 @@
+# NotepadEX roadmap
+
+NotepadEX recreates Notepad++ in Rust: every feature, dialog and menu entry, with the
+original layouts. This file tracks how the port is organised and what is done.
+
+## Architecture
+
+Pure Rust and cross-platform from the start (Windows, Linux, macOS).
+
+| Crate | Role | Notepad++ counterpart |
+| --- | --- | --- |
+| `nex-rc` | Parser for Windows resource scripts: `#define` headers, `MENU`, `DIALOGEX` | the resource compiler |
+| `nex-core` | Document model: rope buffer, encodings, line endings, undo, search. No UI dependency | Scintilla document, `Buffer`, `Utf8_16` |
+| `notepadex` | The application: window, menus, toolbar, tabs, editor widget, dialogs, commands | `PowerEditor/src` |
+
+Principles:
+
+- **The original resources are the source of truth for the UI.** `resources/npp` holds the
+  Notepad++ `.rc` files and headers unmodified. The menu bar and all dialogs are built from
+  them at startup, so captions, command identifiers and control positions cannot drift from
+  Notepad++. Dialog units are converted to pixels as Windows does for the dialog font.
+- **Command identifiers are the original `IDM_*` values.** `commands.rs` mirrors
+  `NppCommands.cpp`, which keeps porting a command a local change and lets macros,
+  shortcuts and (later) plugins use the same numbers.
+- **Tables that live in C++ are generated**, not retyped: `tools/gen_tables.py` extracts the
+  default shortcuts and the toolbar layout.
+- The GUI toolkit is egui/eframe. The editor is a custom widget on top of `nex-core`.
+
+## Milestones
+
+### M1: application shell (done)
+
+- Resource parser; all 26 scripts, 70 dialogs and the 13 top-level menus parse.
+- Document model with ANSI / UTF-8 / UTF-8-BOM / UTF-16 BE / UTF-16 LE, mixed line endings,
+  grouped undo/redo, plain-text search.
+- Main window: full menu bar with default shortcuts, toolbar, tab bar, editor with line
+  numbers, status bar.
+- Working commands: File (new, open, reload, save, save as, save a copy, save all, close
+  variants, exit with save prompts), Edit (undo/redo, clipboard, indent, case, duplicate,
+  move and join lines, trim trailing space, EOL conversion, date/time, copy path/name),
+  Search (find, replace, replace all, count, find next/previous, go to), View (zoom, next
+  and previous tab), Encoding (encode in ...).
+- Every other menu command reports "not implemented yet" in the status bar.
+- Every dialog can be rendered from its template; Find/Replace, Go To, Preferences
+  (navigation only) and About are wired.
+
+### Beyond Notepad++ (done)
+
+- Custom title bar: logo on the left, window buttons on the right, edges that resize.
+- Command palette in the title bar, working like the one in VS Code: `Ctrl+Shift+P` or a
+  click opens it, `>` runs any menu command (fuzzy search, shortcuts shown, recently used
+  first), plain text switches between open documents, `:` goes to a line, `?` lists the
+  modes. `Ctrl+Shift+P` is therefore no longer "Playback" of the Macro menu.
+
+### M2: editor engine parity, part 1
+
+Word wrap, multiple carets and column selection, show whitespace/EOL/indent guides,
+bookmarks and the bookmark margin, brace matching, overtype mode, the Scintilla key table
+(`scintKeyDefs`), Unicode column widths, proper local time, large-file handling.
+
+### M3: syntax highlighting
+
+`langs.model.xml` and `stylers.model.xml` loading, the lexer framework, ports of the
+Lexilla lexers (most used languages first, then the rest of the Language menu), folding,
+Style Configurator, themes.
+
+### M4: search
+
+Extended and regular-expression modes, Find in Files / Projects, Mark, the search results
+panel, incremental search, Find Characters in Range, Smart Highlighting, search history.
+
+### M5: settings and persistence
+
+`config.xml`, `shortcuts.xml`, `session.xml` read and write compatible with Notepad++;
+every Preferences page wired control by control (including the controls Notepad++ shows,
+hides and moves at run time); Shortcut Mapper; recent files; session restore and backup
+snapshots.
+
+### M6: panels and views
+
+Docking manager, second view (move/clone to other view), Document Map, Document List,
+Function List, Folder as Workspace, Project Panels, Clipboard History, Character Panel.
+
+### M7: remaining features
+
+Macros, Run menu, User Defined Languages, auto-completion and call tips, printing,
+Column Editor, hash tools, encoding conversion and the character-set menu, file change
+monitoring, localization (`nativeLang.xml`), dark mode, tray icon, command line arguments.
+
+### M8: plugins and platform integration
+
+Plugin API and Plugins Admin, native menus and file dialogs per platform, separate OS
+windows for dialogs, installers.
+
+## Known gaps in M1
+
+- Dialogs float inside the main window instead of being separate OS windows.
+- Dialogs that Notepad++ rearranges at run time (for example Style Configurator) show all
+  template controls until their logic is ported.
+- Characters wider than one cell (CJK) are not aligned yet.
+- "Insert Date Time" uses UTC.

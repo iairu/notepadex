@@ -1,0 +1,8 @@
+[package]
+name = "nex-rc"
+description = "Parser for Windows resource scripts (.rc): menus and dialog templates"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]

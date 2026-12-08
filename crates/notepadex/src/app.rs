@@ -1,0 +1,1076 @@
+//! Main window: menu bar, toolbar, tab bar, editor and status bar.
+
+use crate::dialogs::Dialogs;
+use crate::editor::{self, EditorSettings, ViewState};
+use crate::resources::{self, cmd};
+use crate::tables;
+use egui::{
+    pos2, vec2, Align, Align2, Color32, FontId, Key, KeyboardShortcut, Layout, Modifiers, Rect,
+    Sense, Stroke, TextureHandle, Ui, ViewportCommand,
+};
+use nex_core::Document;
+use nex_rc::{strip_mnemonic, MenuItem};
+use std::collections::{HashMap, VecDeque};
+use std::path::PathBuf;
+
+pub const APP_NAME: &str = "NotepadEX";
+pub const DEFAULT_FONT_SIZE: f32 = 13.0;
+
+/// Pseudo command range used to activate the n-th open document.
+pub const CMD_ACTIVATE_TAB: i32 = 1_000_000;
+
+pub struct Tab {
+    pub id: u64,
+    pub doc: Document,
+    pub view: ViewState,
+    /// "new 1", "new 2"... for documents without a file.
+    pub untitled: String,
+}
+
+impl Tab {
+    pub fn name(&self) -> String {
+        self.doc.display_name(&self.untitled)
+    }
+
+    pub fn full_name(&self) -> String {
+        match &self.doc.path {
+            Some(p) => p.display().to_string(),
+            None => self.untitled.clone(),
+        }
+    }
+}
+
+enum ToolItem {
+    Separator,
+    Button {
+        command: i32,
+        tip: String,
+        icon: TextureHandle,
+        disabled_icon: TextureHandle,
+    },
+}
+
+pub struct App {
+    pub tabs: Vec<Tab>,
+    pub active: usize,
+    next_tab_id: u64,
+    pub settings: EditorSettings,
+    toolbar: Vec<ToolItem>,
+    shortcuts: Vec<(KeyboardShortcut, i32)>,
+    shortcut_text: HashMap<i32, String>,
+    command_titles: HashMap<i32, String>,
+    pub dialogs: Dialogs,
+    pub palette: crate::palette::Palette,
+    /// NotepadEX mark shown in the title bar.
+    pub logo: TextureHandle,
+    /// Transient message shown in the status bar, with its expiry time.
+    pub status_message: Option<(String, f64)>,
+    /// Documents waiting to be closed (each may ask to be saved first).
+    pub close_queue: VecDeque<u64>,
+    pub exit_after_close: bool,
+    allow_exit: bool,
+    title: String,
+    pub pending_commands: Vec<i32>,
+    screenshot: Option<(PathBuf, u32)>,
+}
+
+/// Decodes an `.ico` file to an RGBA image of `size` pixels.
+pub fn load_icon(bytes: &[u8], size: u32) -> Option<image::RgbaImage> {
+    let dir = image::codecs::ico::IcoDecoder::new(std::io::Cursor::new(bytes)).ok()?;
+    let img = image::DynamicImage::from_decoder(dir).ok()?;
+    Some(if img.width() == size {
+        img.to_rgba8()
+    } else {
+        img.resize_exact(size, size, image::imageops::FilterType::Lanczos3)
+            .to_rgba8()
+    })
+}
+
+/// Picks the entry of a multi-size `.ico` closest to `size`.
+fn load_icon_sized(path: &str, size: u32) -> Option<egui::ColorImage> {
+    let bytes = resources::icon_bytes(path)?;
+    // ICONDIR: reserved, type, count; then 16-byte entries.
+    let count = u16::from_le_bytes([*bytes.get(4)?, *bytes.get(5)?]) as usize;
+    let mut best: Option<(u32, usize, usize)> = None;
+    for i in 0..count {
+        let e = bytes.get(6 + i * 16..22 + i * 16)?;
+        let w = if e[0] == 0 { 256 } else { e[0] as u32 };
+        let len = u32::from_le_bytes([e[8], e[9], e[10], e[11]]) as usize;
+        let off = u32::from_le_bytes([e[12], e[13], e[14], e[15]]) as usize;
+        let better = match best {
+            None => true,
+            Some((bw, ..)) => {
+                (w >= size && (bw < size || w < bw)) || (w < size && bw < size && w > bw)
+            }
+        };
+        if better {
+            best = Some((w, off, len));
+        }
+    }
+    let (_, off, len) = best?;
+    let data = bytes.get(off..off + len)?;
+    let img = if data.starts_with(b"\x89PNG") {
+        image::load_from_memory_with_format(data, image::ImageFormat::Png)
+            .ok()?
+            .to_rgba8()
+    } else {
+        load_icon(bytes, size)?
+    };
+    let img = if img.width() != size {
+        image::imageops::resize(&img, size, size, image::imageops::FilterType::Lanczos3)
+    } else {
+        img
+    };
+    Some(egui::ColorImage::from_rgba_unmultiplied(
+        [size as usize, size as usize],
+        &img,
+    ))
+}
+
+fn vk_to_key(vk: &str) -> Option<Key> {
+    let name = vk.strip_prefix("VK_")?;
+    Some(match name {
+        "TAB" => Key::Tab,
+        "RETURN" => Key::Enter,
+        "SPACE" => Key::Space,
+        "UP" => Key::ArrowUp,
+        "DOWN" => Key::ArrowDown,
+        "LEFT" => Key::ArrowLeft,
+        "RIGHT" => Key::ArrowRight,
+        "PRIOR" => Key::PageUp,
+        "NEXT" => Key::PageDown,
+        "INSERT" => Key::Insert,
+        "DELETE" => Key::Delete,
+        "HOME" => Key::Home,
+        "END" => Key::End,
+        "BACK" => Key::Backspace,
+        "ESCAPE" => Key::Escape,
+        _ => Key::from_name(name)?,
+    })
+}
+
+/// Key name as Notepad++ prints it in menus.
+fn vk_display(vk: &str) -> String {
+    match vk {
+        "VK_RETURN" => "Enter".into(),
+        "VK_PRIOR" => "PageUp".into(),
+        "VK_NEXT" => "PageDown".into(),
+        "VK_INSERT" => "INS".into(),
+        "VK_DELETE" => "DEL".into(),
+        "VK_SPACE" => "Spacebar".into(),
+        "VK_TAB" => "Tab".into(),
+        "VK_UP" => "Up".into(),
+        "VK_DOWN" => "Down".into(),
+        "VK_LEFT" => "Left".into(),
+        "VK_RIGHT" => "Right".into(),
+        other => {
+            let n = other.trim_start_matches("VK_");
+            match n.strip_prefix("NUMPAD") {
+                Some(d) => format!("Numpad {d}"),
+                None => n.to_string(),
+            }
+        }
+    }
+}
+
+fn collect_titles(items: &[MenuItem], out: &mut HashMap<i32, String>) {
+    for item in items {
+        match item {
+            MenuItem::Item { text, id, .. } => {
+                out.entry(*id)
+                    .or_insert_with(|| strip_mnemonic(text).trim_end_matches("...").to_string());
+            }
+            MenuItem::Popup { items, .. } => collect_titles(items, out),
+            MenuItem::Separator => {}
+        }
+    }
+}
+
+impl App {
+    pub fn new(cc: &eframe::CreationContext<'_>, files: Vec<PathBuf>) -> Self {
+        let ctx = &cc.egui_ctx;
+        ctx.set_theme(egui::Theme::Light);
+        ctx.all_styles_mut(|style| {
+            style.visuals = egui::Visuals::light();
+            style.visuals.panel_fill = Color32::from_rgb(0xF0, 0xF0, 0xF0);
+            style.visuals.window_fill = Color32::from_rgb(0xF0, 0xF0, 0xF0);
+            style.visuals.extreme_bg_color = Color32::WHITE;
+            style.visuals.window_corner_radius = 4.into();
+            style.visuals.menu_corner_radius = 2.into();
+            style.visuals.widgets.noninteractive.corner_radius = 2.into();
+            style.visuals.widgets.inactive.corner_radius = 2.into();
+            style.visuals.widgets.hovered.corner_radius = 2.into();
+            style.visuals.widgets.active.corner_radius = 2.into();
+            style.visuals.widgets.open.corner_radius = 2.into();
+            style.visuals.widgets.inactive.weak_bg_fill = Color32::from_rgb(0xE1, 0xE1, 0xE1);
+            style.visuals.widgets.inactive.bg_stroke =
+                Stroke::new(1.0, Color32::from_rgb(0xAD, 0xAD, 0xAD));
+            style.visuals.widgets.hovered.weak_bg_fill = Color32::from_rgb(0xE5, 0xF1, 0xFB);
+            style.visuals.widgets.hovered.bg_stroke =
+                Stroke::new(1.0, Color32::from_rgb(0x00, 0x78, 0xD7));
+            style.visuals.widgets.active.weak_bg_fill = Color32::from_rgb(0xCC, 0xE4, 0xF7);
+            style.visuals.selection.bg_fill = Color32::from_rgb(0x91, 0xC9, 0xF7);
+            style.visuals.selection.stroke = Stroke::new(1.0, Color32::BLACK);
+            style.visuals.override_text_color = Some(Color32::BLACK);
+            for font in style.text_styles.values_mut() {
+                font.size = if font.family == egui::FontFamily::Monospace {
+                    12.0
+                } else {
+                    12.5
+                };
+            }
+        });
+
+        let mut toolbar = Vec::new();
+        for (command, icon, disabled) in tables::TOOLBAR {
+            if command.is_empty() {
+                toolbar.push(ToolItem::Separator);
+                continue;
+            }
+            let load = |path: &str| {
+                let image = load_icon_sized(path, 16)
+                    .unwrap_or_else(|| egui::ColorImage::filled([16, 16], Color32::TRANSPARENT));
+                ctx.load_texture(path, image, egui::TextureOptions::LINEAR)
+            };
+            toolbar.push(ToolItem::Button {
+                command: resources::command_id(command).unwrap_or(0),
+                tip: String::new(),
+                icon: load(icon),
+                disabled_icon: load(disabled),
+            });
+        }
+
+        let mut shortcuts = Vec::new();
+        let mut shortcut_text = HashMap::new();
+        for (vk, command, ctrl, alt, shift, _name) in tables::KEY_DEFS {
+            if *vk == "VK_NULL" {
+                continue;
+            }
+            let Some(id) = resources::command_id(command) else {
+                continue;
+            };
+            let mut text = String::new();
+            if *ctrl {
+                text.push_str("Ctrl+");
+            }
+            if *alt {
+                text.push_str("Alt+");
+            }
+            if *shift {
+                text.push_str("Shift+");
+            }
+            text.push_str(&vk_display(vk));
+            // Ctrl+Shift+P belongs to the command palette; "Playback" stays
+            // reachable from the Macro menu and the toolbar.
+            if id == cmd::IDM_MACRO_PLAYBACKRECORDEDMACRO {
+                continue;
+            }
+            shortcut_text.entry(id).or_insert(text);
+            // Cut/copy/paste reach the editor as clipboard events.
+            if matches!(
+                id,
+                cmd::IDM_EDIT_CUT | cmd::IDM_EDIT_COPY | cmd::IDM_EDIT_PASTE
+            ) {
+                continue;
+            }
+            if let Some(key) = vk_to_key(vk) {
+                let modifiers = Modifiers {
+                    alt: *alt,
+                    ctrl: *ctrl,
+                    shift: *shift,
+                    mac_cmd: false,
+                    command: *ctrl,
+                };
+                shortcuts.push((KeyboardShortcut::new(modifiers, key), id));
+            }
+        }
+        // Most specific shortcuts first, so Ctrl+Shift+S wins over Ctrl+S.
+        shortcuts.sort_by_key(|(s, _)| {
+            std::cmp::Reverse(
+                s.modifiers.alt as u8 + s.modifiers.ctrl as u8 + s.modifiers.shift as u8,
+            )
+        });
+
+        let mut command_titles = HashMap::new();
+        collect_titles(&resources::menu("IDR_M30_MENU").items, &mut command_titles);
+        for item in &mut toolbar {
+            if let ToolItem::Button { command, tip, .. } = item {
+                let mut t = command_titles.get(command).cloned().unwrap_or_default();
+                if let Some(s) = shortcut_text.get(command) {
+                    t = format!("{t} ({s})");
+                }
+                *tip = t;
+            }
+        }
+
+        let mut app = App {
+            tabs: Vec::new(),
+            active: 0,
+            next_tab_id: 1,
+            settings: EditorSettings {
+                font_size: DEFAULT_FONT_SIZE,
+                tab_width: 4,
+                auto_indent: true,
+            },
+            toolbar,
+            shortcuts,
+            shortcut_text,
+            command_titles,
+            dialogs: Dialogs::new(),
+            palette: crate::palette::Palette::new(&resources::menu("IDR_M30_MENU").items),
+            logo: {
+                let png = include_bytes!("../../../docs/brand/png/icon-64.png");
+                let image = image::load_from_memory_with_format(png, image::ImageFormat::Png)
+                    .map(|i| i.to_rgba8())
+                    .unwrap_or_else(|_| image::RgbaImage::new(1, 1));
+                let size = [image.width() as usize, image.height() as usize];
+                ctx.load_texture(
+                    "logo",
+                    egui::ColorImage::from_rgba_unmultiplied(size, &image),
+                    egui::TextureOptions::LINEAR,
+                )
+            },
+            status_message: None,
+            close_queue: VecDeque::new(),
+            exit_after_close: false,
+            allow_exit: false,
+            title: String::new(),
+            pending_commands: Vec::new(),
+            screenshot: None,
+        };
+        for f in files {
+            app.open_path(&f);
+        }
+        if app.tabs.is_empty() {
+            app.new_document();
+        }
+        // Development hooks: run commands at startup and save a screenshot.
+        if let Ok(list) = std::env::var("NOTEPADEX_COMMANDS") {
+            app.pending_commands = list
+                .split(',')
+                .filter_map(|n| resources::command_id(n.trim()))
+                .collect();
+        }
+        if let Ok(query) = std::env::var("NOTEPADEX_PALETTE") {
+            app.palette.show(&query);
+        }
+        if let Ok(path) = std::env::var("NOTEPADEX_SCREENSHOT") {
+            app.screenshot = Some((PathBuf::from(path), 0));
+        }
+        app
+    }
+
+    // ----- documents -------------------------------------------------------
+
+    pub fn new_document(&mut self) {
+        // Notepad++ reuses the lowest free "new N" number.
+        let mut n = 1;
+        while self
+            .tabs
+            .iter()
+            .any(|t| t.doc.path.is_none() && t.untitled == format!("new {n}"))
+        {
+            n += 1;
+        }
+        self.push_tab(Document::new(), format!("new {n}"));
+    }
+
+    fn push_tab(&mut self, doc: Document, untitled: String) {
+        let id = self.next_tab_id;
+        self.next_tab_id += 1;
+        self.tabs.push(Tab {
+            id,
+            doc,
+            view: ViewState {
+                focus: true,
+                ..Default::default()
+            },
+            untitled,
+        });
+        self.active = self.tabs.len() - 1;
+    }
+
+    pub fn open_path(&mut self, path: &std::path::Path) {
+        let path = std::fs::canonicalize(path).unwrap_or_else(|_| path.to_path_buf());
+        if let Some(i) = self
+            .tabs
+            .iter()
+            .position(|t| t.doc.path.as_deref() == Some(&path))
+        {
+            self.activate(i);
+            return;
+        }
+        match Document::load(&path) {
+            Ok(doc) => {
+                // An untouched "new 1" is replaced by the first opened file.
+                if self.tabs.len() == 1
+                    && self.tabs[0].doc.path.is_none()
+                    && !self.tabs[0].doc.is_dirty()
+                    && self.tabs[0].doc.len_chars() == 0
+                {
+                    self.tabs.clear();
+                }
+                self.push_tab(doc, String::new());
+            }
+            Err(e) => self.dialogs.message(
+                "Open file failed",
+                format!("Cannot open file \"{}\".\n{e}", path.display()),
+            ),
+        }
+    }
+
+    pub fn activate(&mut self, index: usize) {
+        if index < self.tabs.len() {
+            self.active = index;
+            self.tabs[index].view.focus = true;
+            self.tabs[index].view.reveal_caret = true;
+        }
+    }
+
+    pub fn tab(&mut self) -> &mut Tab {
+        let i = self.active.min(self.tabs.len() - 1);
+        &mut self.tabs[i]
+    }
+
+    pub fn doc(&mut self) -> &mut Document {
+        &mut self.tab().doc
+    }
+
+    /// Removes a tab without asking; keeps at least one document open.
+    pub fn remove_tab(&mut self, id: u64) {
+        let Some(i) = self.tabs.iter().position(|t| t.id == id) else {
+            return;
+        };
+        self.tabs.remove(i);
+        if self.tabs.is_empty() {
+            self.new_document();
+        } else {
+            if i < self.active || self.active >= self.tabs.len() {
+                self.active = self.active.saturating_sub(1);
+            }
+            let a = self.active;
+            self.activate(a);
+        }
+    }
+
+    pub fn request_close(&mut self, ids: impl IntoIterator<Item = u64>) {
+        self.close_queue.extend(ids);
+    }
+
+    pub fn notify(&mut self, ctx: &egui::Context, text: impl Into<String>) {
+        self.status_message = Some((text.into(), ctx.input(|i| i.time) + 4.0));
+    }
+
+    pub fn shortcut_text(&self, id: i32) -> Option<String> {
+        self.shortcut_text.get(&id).cloned()
+    }
+
+    pub fn command_title(&self, id: i32) -> String {
+        self.command_titles
+            .get(&id)
+            .cloned()
+            .or_else(|| resources::npp().command_names.get(&id).cloned())
+            .unwrap_or_else(|| id.to_string())
+    }
+
+    /// Closes queued documents, asking about unsaved changes one by one.
+    fn pump_close_queue(&mut self, ctx: &egui::Context) {
+        while let Some(&id) = self.close_queue.front() {
+            let Some(i) = self.tabs.iter().position(|t| t.id == id) else {
+                self.close_queue.pop_front();
+                continue;
+            };
+            if !self.tabs[i].doc.is_dirty() {
+                self.close_queue.pop_front();
+                self.remove_tab(id);
+                continue;
+            }
+            // Ask: Save file "name" ?
+            if self.active != i {
+                self.activate(i);
+            }
+            let name = self.tabs[i].full_name();
+            let mut answer = None;
+            egui::Modal::new(egui::Id::unique("save_or_not")).show(ctx, |ui| {
+                ui.set_min_width(300.0);
+                ui.heading("Save");
+                ui.add_space(8.0);
+                ui.label(format!("Save file \"{name}\" ?"));
+                ui.add_space(12.0);
+                ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                    if ui
+                        .add_sized([75.0, 22.0], egui::Button::new("Cancel"))
+                        .clicked()
+                    {
+                        answer = Some(2);
+                    }
+                    if ui
+                        .add_sized([75.0, 22.0], egui::Button::new("No"))
+                        .clicked()
+                    {
+                        answer = Some(1);
+                    }
+                    if ui
+                        .add_sized([75.0, 22.0], egui::Button::new("Yes"))
+                        .clicked()
+                    {
+                        answer = Some(0);
+                    }
+                });
+            });
+            match answer {
+                Some(0) => {
+                    if self.save_tab(i, false) {
+                        self.close_queue.pop_front();
+                        self.remove_tab(id);
+                    } else {
+                        self.close_queue.clear();
+                        self.exit_after_close = false;
+                    }
+                }
+                Some(1) => {
+                    self.close_queue.pop_front();
+                    // discard: drop the tab even though it is dirty
+                    let tab_id = self.tabs[i].id;
+                    self.remove_tab(tab_id);
+                }
+                Some(_) => {
+                    self.close_queue.clear();
+                    self.exit_after_close = false;
+                }
+                None => return,
+            }
+        }
+        if self.exit_after_close {
+            self.exit_after_close = false;
+            self.allow_exit = true;
+            ctx.send_viewport_cmd(ViewportCommand::Close);
+        }
+    }
+
+    /// Saves a document, asking for a file name when it has none or when
+    /// `ask` is set. Returns false when the user cancelled or it failed.
+    pub fn save_tab(&mut self, index: usize, ask: bool) -> bool {
+        let tab = &mut self.tabs[index];
+        let result = if tab.doc.path.is_none() || ask {
+            let mut dlg = rfd::FileDialog::new()
+                .set_title("Save As")
+                .set_file_name(tab.name());
+            if let Some(dir) = tab.doc.path.as_ref().and_then(|p| p.parent()) {
+                dlg = dlg.set_directory(dir);
+            }
+            match dlg.save_file() {
+                Some(path) => tab.doc.save_as(&path),
+                None => return false,
+            }
+        } else {
+            tab.doc.save()
+        };
+        match result {
+            Ok(()) => true,
+            Err(e) => {
+                let name = self.tabs[index].full_name();
+                self.dialogs
+                    .message("Save failed", format!("Cannot save file \"{name}\".\n{e}"));
+                false
+            }
+        }
+    }
+
+    // ----- user interface --------------------------------------------------
+
+    fn menu_items(&self, ui: &mut Ui, items: &[MenuItem], clicked: &mut Option<i32>) {
+        for item in items {
+            match item {
+                MenuItem::Separator => {
+                    ui.separator();
+                }
+                MenuItem::Item {
+                    text, id, flags, ..
+                } => {
+                    let grayed = flags.iter().any(|f| f == "GRAYED");
+                    let mut button = egui::Button::new(strip_mnemonic(text));
+                    if let Some(s) = self.shortcut_text.get(id) {
+                        button = button.shortcut_text(s.as_str());
+                    }
+                    if ui.add_enabled(!grayed, button).clicked() {
+                        *clicked = Some(*id);
+                    }
+                }
+                MenuItem::Popup { text, items } => {
+                    let window_menu = text == "&Window";
+                    ui.menu_button(strip_mnemonic(text), |ui| {
+                        self.menu_items(ui, items, clicked);
+                        if window_menu {
+                            self.document_list(ui, clicked);
+                        }
+                    });
+                }
+            }
+        }
+    }
+
+    fn document_list(&self, ui: &mut Ui, clicked: &mut Option<i32>) {
+        for (i, tab) in self.tabs.iter().enumerate() {
+            let label = format!("{}: {}", i + 1, tab.name());
+            if ui
+                .add(egui::Button::new(label).selected(i == self.active))
+                .clicked()
+            {
+                *clicked = Some(CMD_ACTIVATE_TAB + i as i32);
+            }
+        }
+    }
+
+    fn menu_bar(&self, ui: &mut Ui) -> Option<i32> {
+        let mut clicked = None;
+        let menu = resources::menu("IDR_M30_MENU");
+        egui::MenuBar::new().ui(ui, |ui| {
+            ui.spacing_mut().item_spacing.x = 2.0;
+            // The template holds the Language menu twice (full and compact
+            // list); like Notepad++ with its default settings, show the
+            // compact one.
+            let mut skipped_full_language = false;
+            let mut right_side = Vec::new();
+            for item in &menu.items {
+                match item {
+                    MenuItem::Popup { text, .. }
+                        if text == "&Language" && !skipped_full_language =>
+                    {
+                        skipped_full_language = true;
+                    }
+                    MenuItem::Popup { text, .. } if text == "▼" => right_side.push(item),
+                    MenuItem::Item { flags, .. } if flags.iter().any(|f| f == "HELP") => {
+                        right_side.push(item)
+                    }
+                    other => self.menu_items(ui, std::slice::from_ref(other), &mut clicked),
+                }
+            }
+            // "＋ ▼ ✕" shortcuts at the right end of the menu bar.
+            ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                for item in right_side.into_iter().rev() {
+                    match item {
+                        MenuItem::Popup { text, .. } => {
+                            let _ = text; // "▼"
+                            let resp = ui
+                                .menu_button("    ", |ui| self.document_list(ui, &mut clicked))
+                                .response;
+                            let c = resp.rect.center();
+                            ui.painter().add(egui::Shape::convex_polygon(
+                                vec![
+                                    c + vec2(-4.5, -2.5),
+                                    c + vec2(4.5, -2.5),
+                                    c + vec2(0.0, 3.5),
+                                ],
+                                Color32::from_gray(0x30),
+                                Stroke::NONE,
+                            ));
+                        }
+                        MenuItem::Item { text, id, .. } => {
+                            // "＋" and "✕" are drawn, so they do not
+                            // depend on the fonts that are installed
+                            let (rect, resp) =
+                                ui.allocate_exact_size(vec2(20.0, 18.0), Sense::click());
+                            if resp.hovered() {
+                                ui.painter().rect_filled(
+                                    rect,
+                                    2.0,
+                                    Color32::from_rgb(0xE5, 0xF1, 0xFB),
+                                );
+                            }
+                            let c = rect.center();
+                            let stroke = Stroke::new(1.4, Color32::from_gray(0x30));
+                            let p = ui.painter();
+                            if text == "＋" {
+                                p.line_segment([c - vec2(4.5, 0.0), c + vec2(4.5, 0.0)], stroke);
+                                p.line_segment([c - vec2(0.0, 4.5), c + vec2(0.0, 4.5)], stroke);
+                            } else {
+                                p.line_segment([c - vec2(4.0, 4.0), c + vec2(4.0, 4.0)], stroke);
+                                p.line_segment([c + vec2(-4.0, 4.0), c + vec2(4.0, -4.0)], stroke);
+                            }
+                            let tip = self.command_titles.get(id).cloned().unwrap_or_default();
+                            if resp.on_hover_text(tip).clicked() {
+                                clicked = Some(*id);
+                            }
+                        }
+                        MenuItem::Separator => {}
+                    }
+                }
+            });
+        });
+        clicked
+    }
+
+    fn command_enabled(&self, id: i32) -> bool {
+        let tab = &self.tabs[self.active.min(self.tabs.len() - 1)];
+        match id {
+            cmd::IDM_FILE_SAVE => tab.doc.is_dirty(),
+            cmd::IDM_FILE_SAVEALL => self.tabs.iter().any(|t| t.doc.is_dirty()),
+            cmd::IDM_EDIT_UNDO => tab.doc.can_undo(),
+            cmd::IDM_EDIT_REDO => tab.doc.can_redo(),
+            cmd::IDM_EDIT_CUT | cmd::IDM_EDIT_COPY => !tab.doc.sel.is_empty(),
+            _ => true,
+        }
+    }
+
+    fn tool_bar(&self, ui: &mut Ui) -> Option<i32> {
+        let mut clicked = None;
+        ui.horizontal(|ui| {
+            ui.spacing_mut().item_spacing.x = 0.0;
+            ui.add_space(2.0);
+            for item in &self.toolbar {
+                match item {
+                    ToolItem::Separator => {
+                        let (r, _) = ui.allocate_exact_size(vec2(8.0, 22.0), Sense::hover());
+                        ui.painter().vline(
+                            r.center().x,
+                            r.y_range().shrink(2.0),
+                            Stroke::new(1.0, Color32::from_gray(0xC0)),
+                        );
+                    }
+                    ToolItem::Button {
+                        command,
+                        tip,
+                        icon,
+                        disabled_icon,
+                    } => {
+                        let enabled = self.command_enabled(*command);
+                        let tex = if enabled { icon } else { disabled_icon };
+                        let image = egui::Image::new((tex.id(), vec2(16.0, 16.0)));
+                        let button = egui::Button::image(image).frame_when_inactive(false);
+                        let resp = ui
+                            .add_enabled_ui(enabled, |ui| {
+                                ui.spacing_mut().button_padding = vec2(3.0, 3.0);
+                                ui.add(button)
+                            })
+                            .inner;
+                        if resp.on_hover_text(tip.as_str()).clicked() {
+                            clicked = Some(*command);
+                        }
+                    }
+                }
+            }
+        });
+        clicked
+    }
+
+    fn tab_bar(&mut self, ui: &mut Ui) {
+        let mut activate = None;
+        let mut close = None;
+        let font = FontId::proportional(12.0);
+        let bar = ui.available_rect_before_wrap();
+        let height = 22.0;
+        ui.horizontal(|ui| {
+            ui.spacing_mut().item_spacing.x = 0.0;
+            for (i, tab) in self.tabs.iter().enumerate() {
+                let active = i == self.active;
+                let galley = ui
+                    .painter()
+                    .layout_no_wrap(tab.name(), font.clone(), Color32::BLACK);
+                let width = 6.0 + 16.0 + 4.0 + galley.size().x + 6.0 + 12.0 + 6.0;
+                let (rect, resp) = ui.allocate_exact_size(vec2(width, height), Sense::click());
+                let p = ui.painter();
+                let fill = if active {
+                    Color32::WHITE
+                } else {
+                    Color32::from_rgb(0xE6, 0xE6, 0xE6)
+                };
+                p.rect_filled(rect, 0.0, fill);
+                p.rect_stroke(
+                    rect,
+                    0.0,
+                    Stroke::new(1.0, Color32::from_gray(0xB8)),
+                    egui::StrokeKind::Inside,
+                );
+                if active {
+                    // orange bar of the active tab
+                    p.rect_filled(
+                        Rect::from_min_size(rect.min, vec2(rect.width(), 3.0)),
+                        0.0,
+                        Color32::from_rgb(0xFA, 0xAA, 0x3C),
+                    );
+                }
+                // document state icon: blue = saved, red = unsaved
+                let icon = Rect::from_center_size(
+                    pos2(rect.left() + 13.0, rect.center().y + 1.0),
+                    vec2(11.0, 11.0),
+                );
+                let color = if tab.doc.is_dirty() {
+                    Color32::from_rgb(0xD0, 0x30, 0x30)
+                } else {
+                    Color32::from_rgb(0x3A, 0x7B, 0xD5)
+                };
+                p.rect_filled(icon, 1.5, color);
+                p.rect_filled(
+                    Rect::from_min_size(icon.min + vec2(3.0, 0.0), vec2(5.0, 4.0)),
+                    0.0,
+                    Color32::WHITE,
+                );
+                p.galley(
+                    pos2(
+                        rect.left() + 24.0,
+                        rect.center().y - galley.size().y / 2.0 + 1.0,
+                    ),
+                    galley,
+                    Color32::BLACK,
+                );
+
+                let x_rect = Rect::from_center_size(
+                    pos2(rect.right() - 11.0, rect.center().y + 1.0),
+                    vec2(12.0, 12.0),
+                );
+                let x_resp = ui.interact(
+                    x_rect,
+                    ui.scope_id().with(("tab_close", tab.id)),
+                    Sense::click(),
+                );
+                let x_color = if x_resp.hovered() {
+                    Color32::from_rgb(0xD0, 0x30, 0x30)
+                } else {
+                    Color32::from_gray(0x70)
+                };
+                let c = x_rect.center();
+                ui.painter().line_segment(
+                    [c + vec2(-3.0, -3.0), c + vec2(3.0, 3.0)],
+                    Stroke::new(1.5, x_color),
+                );
+                ui.painter().line_segment(
+                    [c + vec2(-3.0, 3.0), c + vec2(3.0, -3.0)],
+                    Stroke::new(1.5, x_color),
+                );
+
+                if x_resp.clicked() || resp.middle_clicked() {
+                    close = Some(tab.id);
+                } else if resp.clicked() {
+                    activate = Some(i);
+                }
+                resp.on_hover_text(tab.full_name());
+            }
+        });
+        // double-click on the empty part of the tab bar opens a new document
+        let used = ui.min_rect();
+        let empty = Rect::from_min_max(
+            pos2(used.right(), bar.top()),
+            pos2(bar.right(), bar.top() + height),
+        );
+        if empty.width() > 0.0 {
+            let resp = ui.interact(empty, ui.scope_id().with("tab_bar_empty"), Sense::click());
+            if resp.double_clicked() {
+                self.new_document();
+            }
+        }
+        if let Some(i) = activate {
+            self.activate(i);
+        }
+        if let Some(id) = close {
+            self.request_close([id]);
+        }
+    }
+
+    fn status_bar(&mut self, ui: &mut Ui) {
+        let now = ui.input(|i| i.time);
+        if self
+            .status_message
+            .as_ref()
+            .is_some_and(|(_, until)| *until < now)
+        {
+            self.status_message = None;
+        }
+        let message = self.status_message.as_ref().map(|(m, _)| m.clone());
+        let tab_width = self.settings.tab_width;
+        let doc = &self.tab().doc;
+        let line = doc.line_of(doc.sel.caret);
+        let col = editor::col_of(
+            &doc.line_text(line),
+            doc.sel.caret - doc.line_start(line),
+            tab_width,
+        );
+        let mut position = format!(
+            "Ln : {}    Col : {}    Pos : {}",
+            line + 1,
+            col + 1,
+            doc.sel.caret + 1
+        );
+        if !doc.sel.is_empty() {
+            let sel_lines = doc.line_of(doc.sel.end()) - doc.line_of(doc.sel.start()) + 1;
+            position = format!(
+                "Ln : {}    Col : {}    Sel : {} | {}",
+                line + 1,
+                col + 1,
+                doc.sel.end() - doc.sel.start(),
+                sel_lines
+            );
+        }
+        let fields = [
+            ("INS".to_string(), 30.0),
+            (doc.encoding.display_name().to_string(), 120.0),
+            (doc.eol.display_name().to_string(), 120.0),
+            (position, 260.0),
+            (
+                format!(
+                    "length : {}    lines : {}",
+                    doc.len_bytes(),
+                    doc.len_lines()
+                ),
+                220.0,
+            ),
+        ];
+        ui.horizontal(|ui| {
+            ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                ui.spacing_mut().item_spacing.x = 0.0;
+                ui.add_space(14.0);
+                for (text, width) in fields {
+                    let (rect, _) = ui.allocate_exact_size(vec2(width, 18.0), Sense::hover());
+                    ui.painter().vline(
+                        rect.left(),
+                        rect.y_range(),
+                        Stroke::new(1.0, Color32::from_gray(0xD0)),
+                    );
+                    ui.painter().text(
+                        pos2(rect.left() + 5.0, rect.center().y),
+                        Align2::LEFT_CENTER,
+                        text,
+                        FontId::proportional(12.0),
+                        Color32::BLACK,
+                    );
+                }
+                let rest = ui.available_rect_before_wrap();
+                ui.painter().with_clip_rect(rest).text(
+                    pos2(rest.left() + 5.0, rest.center().y),
+                    Align2::LEFT_CENTER,
+                    message.unwrap_or_else(|| "Normal text file".to_string()),
+                    FontId::proportional(12.0),
+                    Color32::BLACK,
+                );
+            });
+        });
+    }
+
+    fn update_title(&mut self, ctx: &egui::Context) {
+        let title = self.window_title();
+        if title != self.title {
+            ctx.send_viewport_cmd(ViewportCommand::Title(title.clone()));
+            self.title = title;
+        }
+    }
+}
+
+impl eframe::App for App {
+    fn ui(&mut self, ui: &mut Ui, _frame: &mut eframe::Frame) {
+        let ctx = ui.ctx().clone();
+
+        // Window close button: ask about unsaved documents first.
+        if ctx.input(|i| i.viewport().close_requested())
+            && !self.allow_exit
+            && self.tabs.iter().any(|t| t.doc.is_dirty())
+        {
+            ctx.send_viewport_cmd(ViewportCommand::CancelClose);
+            self.exit_after_close = true;
+            let ids: Vec<u64> = self
+                .tabs
+                .iter()
+                .filter(|t| t.doc.is_dirty())
+                .map(|t| t.id)
+                .collect();
+            self.request_close(ids);
+        }
+
+        // Files dropped onto the window are opened.
+        let dropped: Vec<PathBuf> = ctx.input(|i| {
+            i.raw
+                .dropped_files
+                .iter()
+                .map(|f| f.path().to_path_buf())
+                .collect()
+        });
+        for path in dropped {
+            self.open_path(&path);
+        }
+
+        let mut commands = std::mem::take(&mut self.pending_commands);
+        let modal_open = !self.close_queue.is_empty();
+        // Ctrl+Shift+P opens the command palette, as in VS Code.
+        let palette_key = KeyboardShortcut::new(Modifiers::CTRL | Modifiers::SHIFT, Key::P);
+        if !modal_open && ctx.input_mut(|i| i.consume_shortcut(&palette_key)) {
+            if self.palette.open {
+                self.palette.close();
+                self.tab().view.focus = true;
+            } else {
+                self.palette.show(">");
+            }
+        }
+        if !modal_open && !self.palette.open {
+            for (shortcut, id) in &self.shortcuts {
+                if ctx.input_mut(|i| i.consume_shortcut(shortcut)) {
+                    commands.push(*id);
+                }
+            }
+        }
+
+        let panel = egui::Frame::new().fill(Color32::from_rgb(0xF0, 0xF0, 0xF0));
+        let bar = egui::Panel::top("titlebar")
+            .exact_size(crate::chrome::TITLEBAR_H)
+            .frame(egui::Frame::new())
+            .show_separator_line(false)
+            .show(ui, |ui| ui.max_rect())
+            .inner;
+        let bar = Rect::from_min_size(bar.min, vec2(bar.width(), crate::chrome::TITLEBAR_H));
+        self.titlebar(ui, bar);
+        egui::Panel::top("menu_bar")
+            .frame(panel.inner_margin(egui::Margin::symmetric(2, 1)))
+            .show(ui, |ui| {
+                commands.extend(self.menu_bar(ui));
+            });
+        egui::Panel::top("tool_bar")
+            .frame(panel.inner_margin(egui::Margin::symmetric(0, 2)))
+            .show(ui, |ui| {
+                commands.extend(self.tool_bar(ui));
+            });
+        egui::Panel::bottom("status_bar")
+            .frame(panel.inner_margin(egui::Margin::symmetric(0, 1)))
+            .show(ui, |ui| {
+                self.status_bar(ui);
+            });
+        egui::Panel::top("tab_bar").frame(panel).show(ui, |ui| {
+            self.tab_bar(ui);
+        });
+        egui::CentralPanel::default()
+            .frame(egui::Frame::new())
+            .show(ui, |ui| {
+                let settings = self.settings;
+                let tab = self.tab();
+                let id = egui::Id::unique(("editor", tab.id));
+                editor::show(ui, &mut tab.doc, &mut tab.view, &settings, id);
+            });
+
+        for id in commands {
+            self.run_command(&ctx, id);
+        }
+        crate::dialogs::show(self, &ctx);
+        self.pump_close_queue(&ctx);
+        self.palette_ui(&ctx, bar);
+        self.window_edges(&ctx);
+        self.update_title(&ctx);
+
+        // Development hook: save a screenshot after a few frames and quit.
+        if let Some((path, frames)) = &mut self.screenshot {
+            *frames += 1;
+            ctx.request_repaint();
+            if *frames == 20 {
+                let path = path.clone();
+                ctx.send_viewport_cmd(ViewportCommand::Screenshot(egui::ScreenshotCallback::new(
+                    move |image| {
+                        let _ = image::save_buffer(
+                            &path,
+                            image.as_raw(),
+                            image.width() as u32,
+                            image.height() as u32,
+                            image::ColorType::Rgba8,
+                        );
+                        std::process::exit(0);
+                    },
+                )));
+            }
+        }
+    }
+}

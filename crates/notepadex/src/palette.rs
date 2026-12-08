@@ -1,0 +1,421 @@
+//! Command palette in the title bar, modelled on the one in VS Code.
+//!
+//! The input's first character picks the mode, as in VS Code:
+//! `>` runs a command, `:` goes to a line, `?` lists the modes, and plain
+//! text switches between the open documents.
+
+use nex_rc::{strip_mnemonic, MenuItem};
+
+/// One runnable command: a menu entry with its full menu path.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Entry {
+    /// "File: Save As..." — the menu path, VS Code style.
+    pub label: String,
+    pub id: i32,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Mode {
+    Commands,
+    Documents,
+    Line,
+    Help,
+}
+
+/// What the palette asks the application to do.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Action {
+    Command(i32),
+    Document(usize),
+    Line(usize),
+    /// Replace the input with this text (picking a row of the help list).
+    SetQuery(&'static str),
+}
+
+/// A row of the result list.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Row {
+    pub label: String,
+    /// Char indices of `label` that matched the query.
+    pub matched: Vec<usize>,
+    /// Right-aligned text: the keyboard shortcut or a hint.
+    pub detail: String,
+    pub action: Option<Action>,
+    /// Draw a separator above ("recently used" / "other commands").
+    pub separator: bool,
+}
+
+#[derive(Debug, Default)]
+pub struct Palette {
+    pub open: bool,
+    pub query: String,
+    pub selected: usize,
+    /// Give the input the keyboard focus (and move its cursor to the end).
+    pub focus: bool,
+    pub entries: Vec<Entry>,
+    /// Most recently used commands first.
+    pub recent: Vec<i32>,
+    /// Scroll the selected row into view.
+    pub reveal: bool,
+}
+
+pub const HELP: &[(&str, &str, &str)] = &[
+    ("", "Go to Document", "open documents"),
+    (">", "Show and Run Commands", "Ctrl+Shift+P"),
+    (":", "Go to Line", "Ctrl+G"),
+    ("?", "Help", ""),
+];
+
+/// Collects every command of a menu with its path as label.
+pub fn collect_entries(items: &[MenuItem], path: &str, out: &mut Vec<Entry>) {
+    for item in items {
+        match item {
+            MenuItem::Separator => {}
+            MenuItem::Item {
+                text, id, flags, ..
+            } => {
+                if flags.iter().any(|f| f == "GRAYED" || f == "HELP")
+                    || out.iter().any(|e| e.id == *id)
+                {
+                    continue;
+                }
+                let title = strip_mnemonic(text);
+                let label = if path.is_empty() {
+                    title
+                } else {
+                    format!("{path}: {title}")
+                };
+                out.push(Entry { label, id: *id });
+            }
+            MenuItem::Popup { text, items } => {
+                let title = strip_mnemonic(text);
+                let title = if title == "?" {
+                    "Help".to_string()
+                } else {
+                    title
+                };
+                let sub = if path.is_empty() {
+                    title
+                } else {
+                    format!("{path}: {title}")
+                };
+                collect_entries(items, &sub, out);
+            }
+        }
+    }
+}
+
+/// Fuzzy match: every character of `query` must appear in `text` in order
+/// (case-insensitive, spaces in the query are ignored). Returns a score
+/// (higher is better) and the matched char indices.
+pub fn fuzzy(query: &str, text: &str) -> Option<(i32, Vec<usize>)> {
+    let q: Vec<char> = query
+        .chars()
+        .filter(|c| !c.is_whitespace())
+        .flat_map(char::to_lowercase)
+        .collect();
+    if q.is_empty() {
+        return Some((0, Vec::new()));
+    }
+    let t: Vec<char> = text.chars().collect();
+    let lower: Vec<char> = t
+        .iter()
+        .map(|c| c.to_lowercase().next().unwrap_or(*c))
+        .collect();
+    let word_start = |i: usize| {
+        i == 0 || !t[i - 1].is_alphanumeric() || (t[i].is_uppercase() && t[i - 1].is_lowercase())
+    };
+
+    // Try each possible start and keep the best greedy alignment.
+    let mut best: Option<(i32, Vec<usize>)> = None;
+    for start in (0..lower.len()).filter(|&i| lower[i] == q[0]) {
+        let mut positions = Vec::with_capacity(q.len());
+        let mut score = 0;
+        let mut at = start;
+        let mut ok = true;
+        for (qi, &qc) in q.iter().enumerate() {
+            // prefer a word start for this character when one exists ahead
+            let from = if qi == 0 { start } else { at + 1 };
+            let next_adjacent = (qi > 0 && from < lower.len() && lower[from] == qc).then_some(from);
+            let found = next_adjacent
+                .or_else(|| (from..lower.len()).find(|&i| lower[i] == qc && word_start(i)))
+                .or_else(|| (from..lower.len()).find(|&i| lower[i] == qc));
+            let Some(i) = found else {
+                ok = false;
+                break;
+            };
+            score += 1;
+            if qi > 0 && i == at + 1 {
+                score += 5; // consecutive characters
+            }
+            if word_start(i) {
+                score += 3;
+            }
+            if qi == 0 && i == 0 {
+                score += 2;
+            }
+            positions.push(i);
+            at = i;
+        }
+        if ok {
+            score -= (positions[positions.len() - 1] - positions[0]) as i32 / 8;
+            if best.as_ref().is_none_or(|(s, _)| score > *s) {
+                best = Some((score, positions));
+            }
+        }
+    }
+    best
+}
+
+impl Palette {
+    pub fn new(menu: &[MenuItem]) -> Self {
+        let mut entries = Vec::new();
+        // The menu holds "Language" twice (full and compact); the entries
+        // are de-duplicated by command, so the first path wins.
+        collect_entries(menu, "", &mut entries);
+        Palette {
+            entries,
+            ..Default::default()
+        }
+    }
+
+    pub fn show(&mut self, prefix: &str) {
+        self.open = true;
+        self.query = prefix.to_string();
+        self.selected = 0;
+        self.focus = true;
+        self.reveal = true;
+    }
+
+    pub fn close(&mut self) {
+        self.open = false;
+        self.query.clear();
+    }
+
+    pub fn mode(&self) -> Mode {
+        match self.query.chars().next() {
+            Some('>') => Mode::Commands,
+            Some(':') => Mode::Line,
+            Some('?') => Mode::Help,
+            _ => Mode::Documents,
+        }
+    }
+
+    pub fn used(&mut self, id: i32) {
+        self.recent.retain(|r| *r != id);
+        self.recent.insert(0, id);
+        self.recent.truncate(50);
+    }
+
+    /// Rows for the current input. `documents` are the open documents'
+    /// names with their full paths; `shortcut` gives a command's key text.
+    pub fn rows(
+        &self,
+        documents: &[(String, String)],
+        line_count: usize,
+        shortcut: &dyn Fn(i32) -> Option<String>,
+    ) -> Vec<Row> {
+        let plain = |label: String, detail: String, action: Option<Action>| Row {
+            label,
+            matched: Vec::new(),
+            detail,
+            action,
+            separator: false,
+        };
+        match self.mode() {
+            Mode::Commands => {
+                let q = self.query[1..].trim();
+                let mut rows: Vec<(i32, usize, Row)> = Vec::new();
+                for (order, e) in self.entries.iter().enumerate() {
+                    if let Some((score, matched)) = fuzzy(q, &e.label) {
+                        let recent = self.recent.iter().position(|r| *r == e.id);
+                        // recently used first (in order of use), then by score
+                        let rank = match recent {
+                            Some(r) if q.is_empty() => 1_000_000 - r as i32,
+                            Some(_) => score + 4,
+                            None => score,
+                        };
+                        rows.push((
+                            rank,
+                            order,
+                            Row {
+                                label: e.label.clone(),
+                                matched,
+                                detail: shortcut(e.id).unwrap_or_default(),
+                                action: Some(Action::Command(e.id)),
+                                separator: false,
+                            },
+                        ));
+                    }
+                }
+                rows.sort_by(|a, b| b.0.cmp(&a.0).then(a.1.cmp(&b.1)));
+                let mut rows: Vec<Row> = rows.into_iter().map(|r| r.2).collect();
+                if q.is_empty() && !self.recent.is_empty() {
+                    let n = self
+                        .entries
+                        .iter()
+                        .filter(|e| self.recent.contains(&e.id))
+                        .count();
+                    if let Some(first) = rows.first_mut() {
+                        first.detail = if first.detail.is_empty() {
+                            "recently used".to_string()
+                        } else {
+                            format!("recently used    {}", first.detail)
+                        };
+                    }
+                    if let Some(row) = rows.get_mut(n) {
+                        row.separator = true;
+                    }
+                }
+                if rows.is_empty() {
+                    rows.push(plain("No matching commands".into(), String::new(), None));
+                }
+                rows
+            }
+            Mode::Documents => {
+                let q = self.query.trim();
+                let mut rows: Vec<(i32, usize, Row)> = Vec::new();
+                for (i, (name, path)) in documents.iter().enumerate() {
+                    if let Some((score, matched)) = fuzzy(q, name) {
+                        rows.push((
+                            score,
+                            i,
+                            Row {
+                                label: name.clone(),
+                                matched,
+                                detail: if path == name {
+                                    String::new()
+                                } else {
+                                    path.clone()
+                                },
+                                action: Some(Action::Document(i)),
+                                separator: false,
+                            },
+                        ));
+                    }
+                }
+                rows.sort_by(|a, b| b.0.cmp(&a.0).then(a.1.cmp(&b.1)));
+                let mut rows: Vec<Row> = rows.into_iter().map(|r| r.2).collect();
+                if rows.is_empty() {
+                    rows.push(plain("No matching documents".into(), String::new(), None));
+                }
+                rows
+            }
+            Mode::Line => {
+                let digits = self.query[1..].trim();
+                match digits.parse::<usize>() {
+                    Ok(n) if n >= 1 => {
+                        let line = n.min(line_count);
+                        vec![plain(
+                            format!("Go to line {line}"),
+                            String::new(),
+                            Some(Action::Line(line)),
+                        )]
+                    }
+                    _ => vec![plain(
+                        format!("Type a line number between 1 and {line_count} to go to"),
+                        String::new(),
+                        None,
+                    )],
+                }
+            }
+            Mode::Help => HELP
+                .iter()
+                .map(|(prefix, title, hint)| {
+                    let label = if prefix.is_empty() {
+                        title.to_string()
+                    } else {
+                        format!("{prefix}  {title}")
+                    };
+                    plain(label, hint.to_string(), Some(Action::SetQuery(prefix)))
+                })
+                .collect(),
+        }
+    }
+
+    pub fn placeholder(&self) -> &'static str {
+        "Search documents by name (type ? for help, > for commands)"
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn palette() -> Palette {
+        Palette::new(&crate::resources::menu("IDR_M30_MENU").items)
+    }
+
+    #[test]
+    fn entries_have_menu_paths() {
+        let p = palette();
+        let label = |id| {
+            p.entries
+                .iter()
+                .find(|e| e.id == id)
+                .map(|e| e.label.as_str())
+        };
+        use crate::resources::cmd::*;
+        assert_eq!(label(IDM_FILE_SAVEAS), Some("File: Save As..."));
+        assert_eq!(
+            label(IDM_EDIT_UPPERCASE),
+            Some("Edit: Convert Case to: UPPERCASE")
+        );
+        assert_eq!(label(IDM_ABOUT), Some("Help: About Notepad++"));
+        // no duplicates
+        let mut ids: Vec<i32> = p.entries.iter().map(|e| e.id).collect();
+        let n = ids.len();
+        ids.sort_unstable();
+        ids.dedup();
+        assert_eq!(ids.len(), n);
+        assert!(n > 400, "{n}");
+    }
+
+    #[test]
+    fn fuzzy_matching() {
+        assert_eq!(fuzzy("", "anything"), Some((0, vec![])));
+        assert!(fuzzy("xyz", "File: Save").is_none());
+        let (_, pos) = fuzzy("fsa", "File: Save As...").unwrap();
+        assert_eq!(pos, vec![0, 6, 7]); // adjacent characters win
+        let (_, pos) = fuzzy("save as", "File: Save As...").unwrap();
+        assert_eq!(pos, vec![6, 7, 8, 9, 11, 12]);
+        // a tighter match scores higher
+        let a = fuzzy("save", "File: Save").unwrap().0;
+        let b = fuzzy("save", "Search: Advanced view elements").unwrap().0;
+        assert!(a > b);
+    }
+
+    #[test]
+    fn modes_and_rows() {
+        let mut p = palette();
+        let docs = vec![
+            ("a.txt".to_string(), "/tmp/a.txt".to_string()),
+            ("new 1".to_string(), "new 1".to_string()),
+        ];
+        let none = |_: i32| None;
+        assert_eq!(p.mode(), Mode::Documents);
+        assert_eq!(p.rows(&docs, 10, &none).len(), 2);
+        p.query = "new".into();
+        assert_eq!(
+            p.rows(&docs, 10, &none)[0].action,
+            Some(Action::Document(1))
+        );
+        p.query = ":25".into();
+        assert_eq!(p.rows(&docs, 10, &none)[0].action, Some(Action::Line(10)));
+        p.query = ":x".into();
+        assert_eq!(p.rows(&docs, 10, &none)[0].action, None);
+        p.query = "?".into();
+        assert_eq!(p.rows(&docs, 10, &none).len(), HELP.len());
+        p.query = ">save as".into();
+        let rows = p.rows(&docs, 10, &none);
+        assert_eq!(rows[0].label, "File: Save As...");
+        // recently used commands come first when nothing is typed
+        p.used(crate::resources::cmd::IDM_ABOUT);
+        p.query = ">".into();
+        let rows = p.rows(&docs, 10, &none);
+        assert_eq!(rows[0].label, "Help: About Notepad++");
+        assert!(rows[1].separator);
+        p.query = ">zzzzqq".into();
+        assert_eq!(p.rows(&docs, 10, &none)[0].action, None);
+    }
+}
