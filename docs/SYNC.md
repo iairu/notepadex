@@ -14,7 +14,24 @@ the open work is there on every device: the desktop program and the web app at
 
 Turn it on with **Settings > Dropbox Sync...** (also in the command palette).
 
-## What happens when
+## Sessions
+
+Every window is a session (see `crates/nex-session`), and with sync on, every session that has
+documents is in Dropbox too, under the same id.
+
+- **Desktop:** at launch, the first window opens one more window for each session in Dropbox
+  that this computer has never had (`notepadex --session <id>`). Sessions it had come back as
+  the session code decides (the windows of the last run reopen).
+- **Web app** (one window, as on a phone): when Dropbox is linked and holds sessions, a picker
+  comes first. It lists each session with its device, age and documents: **Open** one, start a
+  **New session**, or **Remove** one (this deletes its documents from Dropbox, after a second
+  click). Picking another session than the browser had replaces the tabs; tabs whose text the
+  cloud does not have yet come along as new documents, so nothing is lost.
+- Closing the last document of a session ends it in Dropbox. Closing or quitting a window
+  does not.
+- Two devices can show the same session at once; what either opens appears on the other.
+
+
 
 | Situation | Result |
 | --- | --- |
@@ -28,6 +45,16 @@ Turn it on with **Settings > Dropbox Sync...** (also in the command palette).
 Documents larger than 32 MB stay on the device.
 
 ## Layout in Dropbox
+
+One manifest for each session, `/sessions/<session id>/session.json`:
+
+```json
+{ "version": 1, "device": "Windows, DESK-1", "updated_ms": 1796771671021,
+  "docs": ["5fdfc69f4c6e51aa", "9aa10a323eac9d96"], "active": "5fdfc69f4c6e51aa" }
+```
+
+Builds from before sessions ignore it (it is a folder deeper than documents), and documents
+that are in no session are taken in by the first session that sees them.
 
 One file for each open document: `/<document id>/<file name>`, with exactly the bytes that
 "Save" writes (encoding and byte order mark included). The id (16 hexadecimal digits) is

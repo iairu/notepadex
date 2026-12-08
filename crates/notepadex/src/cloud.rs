@@ -322,16 +322,20 @@ pub fn poll(app: &mut App, ctx: &egui::Context) {
                     cloud.detached.clear();
                     cloud.sent_session = None;
                 }
-                // Something still to send means that commands arrived
-                // after the round started: go again right away.
-                cloud.next_sync = now
-                    + if status.last_error.is_some() {
-                        POLL_AFTER_ERROR
-                    } else if status.pending > 0 {
-                        0.2
-                    } else {
-                        POLL
-                    };
+                // After a sync: something still to send means that
+                // commands arrived after the round started, so go again
+                // right away. (A batch of commands without a sync answers
+                // with a status too; it leaves the schedule alone.)
+                if cloud.syncing {
+                    cloud.next_sync = now
+                        + if status.last_error.is_some() {
+                            POLL_AFTER_ERROR
+                        } else if status.pending > 0 {
+                            0.2
+                        } else {
+                            POLL
+                        };
+                }
                 cloud.status = status;
                 cloud.syncing = false;
                 cloud.ready = true;
