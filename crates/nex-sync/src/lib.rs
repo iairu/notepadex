@@ -39,6 +39,8 @@ mod hash;
 pub mod host;
 mod platform;
 
-pub use engine::{Action, DocId, Status, SyncEngine, SyncReport, MAX_DOC_BYTES};
+pub use engine::{
+    Action, DocId, Manifest, SessionId, SessionInfo, Status, SyncEngine, SyncReport, MAX_DOC_BYTES,
+};
 pub use hash::content_hash;
 pub use platform::{HttpRequest, HttpResponse, Platform, SyncError};

@@ -8,6 +8,10 @@ use crate::platform::{Platform, SyncError};
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet};
 
+mod sessions;
+pub use sessions::{Manifest, SessionId, SessionInfo};
+use sessions::{LocalSession, Scope};
+
 /// Identifies a document on every device: 16 hexadecimal digits, which is
 /// also the name of its folder in Dropbox.
 pub type DocId = String;
@@ -108,7 +112,8 @@ impl Remote {
     fn from_meta(meta: &FileMeta) -> Option<(DocId, Remote)> {
         let mut parts = meta.path_display.strip_prefix('/')?.split('/');
         let (id, name) = (parts.next()?, parts.next()?);
-        if parts.next().is_some() || id.is_empty() || name.is_empty() {
+        if parts.next().is_some() || id.is_empty() || name.is_empty() || sessions::is_folder(id)
+        {
             return None;
         }
         let path_lower = if meta.path_lower.is_empty() {
@@ -149,6 +154,16 @@ struct Saved {
 
 pub struct SyncEngine {
     app_key: String,
+    /// Which documents of the cloud this device opens.
+    scope: Scope,
+    /// What the host said about the window's session.
+    local_session: LocalSession,
+    /// Session manifests in the cloud, by session id.
+    remote_sessions: BTreeMap<SessionId, Remote>,
+    /// Their content, with the revision it was read at.
+    manifests: BTreeMap<SessionId, (String, Manifest)>,
+    /// Sessions the user removed, to delete at the next round.
+    removing: BTreeSet<SessionId>,
     tokens: Option<Tokens>,
     pending_auth: Option<PendingAuth>,
     docs: BTreeMap<DocId, Doc>,
@@ -192,6 +207,11 @@ impl SyncEngine {
             .unwrap_or_default();
         SyncEngine {
             app_key: app_key.into(),
+            scope: Scope::All,
+            local_session: LocalSession::default(),
+            remote_sessions: BTreeMap::new(),
+            manifests: BTreeMap::new(),
+            removing: BTreeSet::new(),
             tokens: saved.tokens,
             pending_auth: saved.pending_auth,
             docs: BTreeMap::new(),
@@ -311,6 +331,8 @@ impl SyncEngine {
     fn forget_cloud(&mut self) {
         self.cursor = None;
         self.remote.clear();
+        self.remote_sessions.clear();
+        self.manifests.clear();
         for doc in self.docs.values_mut() {
             doc.base = None;
         }
@@ -387,6 +409,12 @@ impl SyncEngine {
         doc.hash = hash;
         doc.too_large = bytes.len() > MAX_DOC_BYTES;
         doc.pending = (!doc.too_large).then_some(bytes);
+    }
+
+    /// Stops tracking a document without closing it: it stays in the cloud
+    /// and open on the other devices (the window changed session).
+    pub fn forget(&mut self, id: &str) {
+        self.docs.remove(id);
     }
 
     pub fn rename(&mut self, id: &str, name: &str) {
@@ -484,13 +512,15 @@ impl SyncEngine {
         let token = self.token(platform).await?;
         let result = async {
             self.pull(platform, &token).await?;
+            // Sessions first: they decide which documents are opened, and
+            // a session lists a new document before the document exists.
+            let mut first = self.sync_sessions(platform, &token).await?;
             let ids: BTreeSet<DocId> = self
                 .docs
                 .keys()
                 .chain(self.remote.keys())
                 .cloned()
                 .collect();
-            let mut first = None;
             for id in ids {
                 match self.reconcile(platform, &token, &id, actions).await {
                     Ok(()) => {}
@@ -516,6 +546,7 @@ impl SyncEngine {
         loop {
             if self.cursor.is_none() {
                 self.remote.clear();
+                self.remote_sessions.clear();
             }
             let page = match dropbox::list(platform, token, self.cursor.as_deref()).await {
                 Err(e) if self.cursor.is_some() && e.is_conflict("reset") => {
@@ -528,11 +559,16 @@ impl SyncEngine {
             for entry in page.entries {
                 match entry {
                     Entry::File(meta) => {
-                        if let Some((id, remote)) = Remote::from_meta(&meta) {
+                        if let Some((sid, remote)) = sessions::manifest_meta(&meta) {
+                            self.remote_sessions.insert(sid, remote);
+                        } else if let Some((id, remote)) = Remote::from_meta(&meta) {
                             self.remote.insert(id, remote);
                         }
                     }
                     Entry::Deleted(path) => {
+                        if sessions::deleted(&mut self.remote_sessions, &path) {
+                            continue;
+                        }
                         let mut parts = path.trim_start_matches('/').split('/');
                         let id = parts.next().unwrap_or_default();
                         let gone = match (parts.next(), parts.next()) {
@@ -566,7 +602,7 @@ impl SyncEngine {
         let Some(doc) = self.docs.get(id) else {
             // Open on another device, not here yet.
             let Some(remote) = remote else { return Ok(()) };
-            if remote.size as usize > MAX_DOC_BYTES {
+            if remote.size as usize > MAX_DOC_BYTES || !self.wanted(id) {
                 return Ok(());
             }
             let (name, bytes) = self.fetch(platform, token, id, &remote).await?;
