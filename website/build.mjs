@@ -6,25 +6,25 @@
 // content/news/*.html       one file per news item, named YYYY-MM-DD-slug.html
 // content/downloads/*.html  one file per release, named v<version>.html
 // static/                   copied to dist/ as it is
+// ../docs/brand/            the brand book, published under /brand/
 //
 // Each content file starts with "key: value" lines, then a line with "---",
 // then the HTML of the page body.
 
+import { createHash } from "node:crypto";
 import { cp, mkdir, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { brandPages } from "./brand.mjs";
 
 const root = path.dirname(fileURLToPath(import.meta.url));
 const out = path.join(root, "dist");
 
-const host =
-  process.env.SITE_URL ||
-  (process.env.VERCEL_PROJECT_PRODUCTION_URL
-    ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
-    : "https://notepadex.vercel.app");
-const siteUrl = host.replace(/\/$/, "");
+const siteUrl = (process.env.SITE_URL || "https://www.notepadex.com").replace(/\/$/, "");
 
 const REPO = "https://github.com/iairu/notepadex";
+const TAGLINE = "The notepad, extended.";
+const SOCIAL_IMAGE = { path: "/logo/social.png", width: 1200, height: 630, alt: "NotepadEX. The notepad, extended." };
 
 const NAV = [
   ["Home", "/"],
@@ -32,6 +32,7 @@ const NAV = [
   ["News", "/news/"],
   ["Online Help", "/online-help/"],
   ["Resources", "/resources/"],
+  ["Brand", "/brand/"],
   ["RSS", "/index.xml"],
   ["Donate", "/donate/"],
   ["Author", "/author/"],
@@ -44,21 +45,35 @@ const esc = (s) =>
     .replace(/>/g, "&gt;")
     .replace(/"/g, "&quot;");
 
+// JSON-LD goes inside a script element, so "<" must not appear as it is.
+const jsonLd = (data) => `<script type="application/ld+json">${JSON.stringify(data).replace(/</g, "\\u003c")}</script>`;
+
+const text = (html) =>
+  html
+    .replace(/<[^>]+>/g, "")
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
+    .replace(/&quot;/g, '"')
+    .replace(/&amp;/g, "&")
+    .replace(/\s+/g, " ")
+    .trim();
+
 async function readContent(dir) {
   const full = path.join(root, "content", dir);
   const names = (await readdir(full)).filter((n) => n.endsWith(".html")).sort();
   const items = [];
   for (const name of names) {
-    const text = await readFile(path.join(full, name), "utf8");
-    const cut = text.indexOf("\n---\n");
+    const raw = await readFile(path.join(full, name), "utf8");
+    const cut = raw.indexOf("\n---\n");
     if (cut < 0) throw new Error(`${dir}/${name}: no "---" line after the header`);
     const meta = {};
-    for (const line of text.slice(0, cut).split("\n")) {
+    for (const line of raw.slice(0, cut).split("\n")) {
       const m = line.match(/^([a-z]+):\s*(.*)$/);
       if (m) meta[m[1]] = m[2].trim();
     }
     if (!meta.title) throw new Error(`${dir}/${name}: no title`);
-    items.push({ ...meta, name: name.replace(/\.html$/, ""), body: text.slice(cut + 5).trim() });
+    if (!meta.summary) throw new Error(`${dir}/${name}: no summary`);
+    items.push({ ...meta, name: name.replace(/\.html$/, ""), body: raw.slice(cut + 5).trim() });
   }
   return items;
 }
@@ -87,8 +102,46 @@ const longDate = (iso) =>
     timeZone: "UTC",
   });
 
-function layout({ title, description, url, body, current, latest }) {
-  const pageTitle = url === "/" ? "NotepadEX. The notepad, extended." : `${title} | NotepadEX`;
+// Structured data that is the same on every page.
+const ORG = {
+  "@type": "Organization",
+  "@id": `${siteUrl}/#project`,
+  name: "NotepadEX",
+  url: `${siteUrl}/`,
+  logo: { "@type": "ImageObject", url: `${siteUrl}/logo/icon-512.png`, width: 512, height: 512 },
+  sameAs: [REPO],
+};
+const WEBSITE = {
+  "@type": "WebSite",
+  "@id": `${siteUrl}/#website`,
+  url: `${siteUrl}/`,
+  name: "NotepadEX",
+  description: "NotepadEX is Notepad++ rebuilt in Rust.",
+  inLanguage: "en",
+  publisher: { "@id": `${siteUrl}/#project` },
+};
+
+function breadcrumbs(trail) {
+  return {
+    "@type": "BreadcrumbList",
+    itemListElement: trail.map(([name, url], i) => ({
+      "@type": "ListItem",
+      position: i + 1,
+      name,
+      item: `${siteUrl}${url}`,
+    })),
+  };
+}
+
+const problems = [];
+let cssHref = "";
+
+function layout({ title, seoTitle, description, url, body, current, latest, type = "website", published, modified, graph = [], trail, noindex = false }) {
+  const pageTitle = seoTitle ?? `${title} | NotepadEX`;
+  if (!noindex) {
+    if (pageTitle.length > 65) problems.push(`${url}: title is ${pageTitle.length} characters, keep it to 65`);
+    if (description.length < 70 || description.length > 160) problems.push(`${url}: description is ${description.length} characters, keep it between 70 and 160`);
+  }
   const nav = NAV.map(([label, href]) => {
     const active = href === current ? ' aria-current="page"' : "";
     return `<li><a href="${href}"${active}>${label}</a></li>`;
@@ -97,6 +150,23 @@ function layout({ title, description, url, body, current, latest }) {
     ? `<a class="version" href="/downloads/v${esc(latest.version)}/"><span class="label">Current version</span><span class="version-number">${esc(latest.version)}</span></a>`
     : `<a class="version" href="/downloads/"><span class="label">Current version</span><span class="version-number">No release yet</span></a>`;
 
+  const page = {
+    "@type": "WebPage",
+    "@id": `${siteUrl}${url}#page`,
+    url: `${siteUrl}${url}`,
+    name: pageTitle,
+    description,
+    inLanguage: "en",
+    isPartOf: { "@id": `${siteUrl}/#website` },
+    ...(published ? { datePublished: published } : {}),
+    ...(modified ? { dateModified: modified } : {}),
+  };
+  const data = { "@context": "https://schema.org", "@graph": [ORG, WEBSITE, page, ...(trail ? [breadcrumbs(trail)] : []), ...graph] };
+
+  const robots = noindex ? "noindex, follow" : "index, follow, max-image-preview:large, max-snippet:-1";
+  const canonical = noindex ? "" : `\n<link rel="canonical" href="${siteUrl}${url}">`;
+  const article = type === "article" && published ? `\n<meta property="article:published_time" content="${published}T12:00:00Z">` : "";
+
   return `<!doctype html>
 <html lang="en" data-theme="night">
 <head>
@@ -104,24 +174,36 @@ function layout({ title, description, url, body, current, latest }) {
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${esc(pageTitle)}</title>
 <meta name="description" content="${esc(description)}">
-<link rel="canonical" href="${siteUrl}${url}">
+<meta name="robots" content="${robots}">${canonical}
+<meta property="og:site_name" content="NotepadEX">
+<meta property="og:locale" content="en_GB">
+<meta property="og:type" content="${type}">
 <meta property="og:title" content="${esc(pageTitle)}">
 <meta property="og:description" content="${esc(description)}">
-<meta property="og:type" content="website">
 <meta property="og:url" content="${siteUrl}${url}">
-<meta property="og:image" content="${siteUrl}/logo/banner.png">
+<meta property="og:image" content="${siteUrl}${SOCIAL_IMAGE.path}">
+<meta property="og:image:type" content="image/png">
+<meta property="og:image:width" content="${SOCIAL_IMAGE.width}">
+<meta property="og:image:height" content="${SOCIAL_IMAGE.height}">
+<meta property="og:image:alt" content="${esc(SOCIAL_IMAGE.alt)}">${article}
 <meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="${esc(pageTitle)}">
+<meta name="twitter:description" content="${esc(description)}">
+<meta name="twitter:image" content="${siteUrl}${SOCIAL_IMAGE.path}">
+<meta name="twitter:image:alt" content="${esc(SOCIAL_IMAGE.alt)}">
 <meta name="color-scheme" content="dark light">
-<link rel="icon" href="/favicon.ico" sizes="any">
+<meta name="theme-color" content="#0d0d12">
+<link rel="icon" href="/favicon.ico" sizes="32x32">
 <link rel="icon" href="/logo/mark-small.svg" type="image/svg+xml">
-<link rel="apple-touch-icon" href="/logo/icon-256.png">
-<link rel="alternate" type="application/rss+xml" title="NotepadEX news" href="/index.xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="alternate" type="application/rss+xml" title="NotepadEX news and releases" href="/index.xml">
 <link rel="preload" href="/fonts/jetbrains-mono-latin-800-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/css/tokens.css">
-<link rel="stylesheet" href="/css/site.css">
+<link rel="preload" href="/fonts/jetbrains-mono-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="${cssHref}">
 <script>
 try { var t = localStorage.getItem("theme"); if (t === "day" || t === "night") document.documentElement.dataset.theme = t; } catch (e) {}
 </script>
+${jsonLd(data)}
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
@@ -129,7 +211,7 @@ try { var t = localStorage.getItem("theme"); if (t === "day" || t === "night") d
   <header class="side">
     <a class="logo" href="/" aria-label="NotepadEX home">
       <img class="logo-night" src="/logo/lockup-on-dark.svg" alt="NotepadEX" width="182" height="40">
-      <img class="logo-day" src="/logo/lockup-on-light.svg" alt="NotepadEX" width="182" height="40">
+      <img class="logo-day" src="/logo/lockup-on-light.svg" alt="" width="182" height="40">
     </a>
     ${version}
     <nav aria-label="Main navigation">
@@ -194,40 +276,116 @@ const releases = (await readContent("downloads"))
   .sort((a, b) => compareVersions(b.version, a.version));
 const latest = releases.find((r) => !r.version.includes("-")) ?? releases[0];
 
-const newsList = news.length
-  ? news
-      .map(
-        (n) =>
-          `<article class="entry"><h2 class="heading"><a href="${n.url}">${esc(n.title)}</a></h2><p class="small"><time datetime="${n.date}">${longDate(n.date)}</time></p></article>`,
-      )
-      .join("\n")
-  : `<p>No news yet.</p>`;
+const entry = (i) =>
+  `<article class="entry"><h2 class="heading"><a href="${i.url}">${esc(i.title)}</a></h2><p class="small"><time datetime="${i.date}">${longDate(i.date)}</time></p><p class="entry-summary">${esc(i.summary)}</p></article>`;
+const newsList = news.length ? news.map(entry).join("\n") : `<p>No news yet.</p>`;
 const releaseList = releases.length
-  ? releases
-      .map(
-        (r) =>
-          `<article class="entry"><h2 class="heading"><a href="${r.url}">${esc(r.title)}</a></h2><p class="small"><time datetime="${r.date}">${longDate(r.date)}</time></p></article>`,
-      )
-      .join("\n")
+  ? releases.map(entry).join("\n")
   : `<div class="notice"><p class="label">No releases yet</p><p>NotepadEX is in early development and there is nothing to download today. The first Windows release will be listed here.</p></div>`;
 
 await rm(out, { recursive: true, force: true });
 await mkdir(out, { recursive: true });
 await cp(path.join(root, "static"), out, { recursive: true });
 
+// One stylesheet, named after its content so that it can be cached for good.
+{
+  const css = (await readFile(path.join(root, "static/css/tokens.css"), "utf8")) + "\n" + (await readFile(path.join(root, "static/css/site.css"), "utf8"));
+  const hash = createHash("sha256").update(css).digest("hex").slice(0, 10);
+  await rm(path.join(out, "css"), { recursive: true, force: true });
+  await mkdir(path.join(out, "css"), { recursive: true });
+  await writeFile(path.join(out, "css", `site.${hash}.css`), css);
+  cssHref = `/css/site.${hash}.css`;
+}
+
+const sitemap = [];
+
 for (const p of pages) {
   const url = p.url ?? `/${p.name}/`;
+  const is404 = p.name === "404";
   const body = p.body.replaceAll("{{news}}", newsList).replaceAll("{{releases}}", releaseList).replaceAll("{{repo}}", REPO);
-  const html = layout({ title: p.title, description: p.summary ?? "", url, body, current: url, latest });
-  await writePage(p.name === "404" ? "/404.html" : url, html);
+  const graph = [];
+
+  // Questions and answers marked up as <h3 class="... faq-q"> followed by <p>.
+  const faq = [...body.matchAll(/<h3 class="[^"]*faq-q[^"]*">([\s\S]*?)<\/h3>\s*<p>([\s\S]*?)<\/p>/g)];
+  if (faq.length) {
+    graph.push({
+      "@type": "FAQPage",
+      "@id": `${siteUrl}${url}#faq`,
+      mainEntity: faq.map((m) => ({ "@type": "Question", name: text(m[1]), acceptedAnswer: { "@type": "Answer", text: text(m[2]) } })),
+    });
+  }
+  if (url === "/") {
+    graph.push({
+      "@type": "SoftwareApplication",
+      "@id": `${siteUrl}/#software`,
+      name: "NotepadEX",
+      description: p.summary,
+      url: `${siteUrl}/`,
+      applicationCategory: "DeveloperApplication",
+      applicationSubCategory: "Source code editor",
+      operatingSystem: "Windows 10, Windows 11",
+      license: "https://www.gnu.org/licenses/gpl-3.0.html",
+      isAccessibleForFree: true,
+      creativeWorkStatus: latest ? "Published" : "In development",
+      ...(latest ? { softwareVersion: latest.version, downloadUrl: `${siteUrl}${latest.url}`, offers: { "@type": "Offer", price: "0", priceCurrency: "USD" } } : {}),
+      isBasedOn: { "@type": "SoftwareApplication", name: "Notepad++", url: "https://notepad-plus-plus.org/" },
+      codeRepository: REPO,
+      programmingLanguage: "Rust",
+      image: `${siteUrl}${SOCIAL_IMAGE.path}`,
+      publisher: { "@id": `${siteUrl}/#project` },
+    });
+  }
+  if (p.name === "news" && news.length) {
+    graph.push({ "@type": "ItemList", itemListElement: news.map((n, i) => ({ "@type": "ListItem", position: i + 1, url: `${siteUrl}${n.url}`, name: n.title })) });
+  }
+  if (p.name === "downloads" && releases.length) {
+    graph.push({ "@type": "ItemList", itemListElement: releases.map((r, i) => ({ "@type": "ListItem", position: i + 1, url: `${siteUrl}${r.url}`, name: r.title })) });
+  }
+
+  const html = layout({
+    title: p.title,
+    seoTitle: p.seotitle,
+    description: p.summary,
+    url,
+    body,
+    current: url,
+    latest,
+    modified: p.updated,
+    graph,
+    trail: url === "/" || is404 ? undefined : [["Home", "/"], [p.title, url]],
+    noindex: is404,
+  });
+  await writePage(is404 ? "/404.html" : url, html);
+  if (!is404) sitemap.push({ url, lastmod: p.updated });
 }
 
 for (const n of news) {
   const body = `<p class="label crumb"><a href="/news/">News</a></p>
+<article>
 <h1 class="title">${esc(n.title)}</h1>
 <p class="small meta"><time datetime="${n.date}">${longDate(n.date)}</time></p>
-${n.body.replaceAll("{{repo}}", REPO)}`;
-  await writePage(n.url, layout({ title: n.title, description: n.summary ?? "", url: n.url, body, current: "/news/", latest }));
+${n.body.replaceAll("{{repo}}", REPO)}
+</article>`;
+  const graph = [
+    {
+      "@type": "NewsArticle",
+      "@id": `${siteUrl}${n.url}#article`,
+      headline: n.title,
+      description: n.summary,
+      datePublished: `${n.date}T12:00:00Z`,
+      dateModified: `${n.updated ?? n.date}T12:00:00Z`,
+      inLanguage: "en",
+      image: `${siteUrl}${SOCIAL_IMAGE.path}`,
+      mainEntityOfPage: { "@id": `${siteUrl}${n.url}#page` },
+      author: { "@id": `${siteUrl}/#project` },
+      publisher: { "@id": `${siteUrl}/#project` },
+    },
+  ];
+  await writePage(
+    n.url,
+    layout({ title: n.title, description: n.summary, url: n.url, body, current: "/news/", latest, type: "article", published: n.date, modified: n.updated ?? n.date, graph, trail: [["Home", "/"], ["News", "/news/"], [n.title, n.url]] }),
+  );
+  sitemap.push({ url: n.url, lastmod: n.updated ?? n.date });
 }
 
 for (const r of releases) {
@@ -235,12 +393,39 @@ for (const r of releases) {
 <h1 class="title">${esc(r.title)}</h1>
 <p class="small meta">Release date: <time datetime="${r.date}">${longDate(r.date)}</time></p>
 ${r.body.replaceAll("{{repo}}", REPO).replaceAll("{{version}}", r.version)}`;
-  await writePage(r.url, layout({ title: r.title, description: r.summary ?? "", url: r.url, body, current: "/downloads/", latest }));
+  await writePage(
+    r.url,
+    layout({ title: r.title, description: r.summary, url: r.url, body, current: "/downloads/", latest, type: "article", published: r.date, modified: r.date, trail: [["Home", "/"], ["Downloads", "/downloads/"], [`v${r.version}`, r.url]] }),
+  );
+  sitemap.push({ url: r.url, lastmod: r.date });
+}
+
+// The brand book: docs/brand/README.md, one page per chapter, with its files.
+{
+  const brand = await brandPages({ brandDir: path.join(root, "..", "docs", "brand"), outDir: path.join(out, "brand", "assets"), repo: REPO });
+  const tabs = (current) =>
+    `<nav class="chapters" aria-label="Brand book chapters"><ul>${brand.pages
+      .map((b) => `<li><a href="${b.url}"${b.url === current ? ' aria-current="page"' : ""}>${esc(b.nav)}</a></li>`)
+      .join("")}</ul></nav>`;
+  for (const [i, b] of brand.pages.entries()) {
+    const prev = brand.pages[i - 1];
+    const next = brand.pages[i + 1];
+    const pager = `<nav class="pager" aria-label="Previous and next chapter">${prev ? `<a class="button" rel="prev" href="${prev.url}">Previous: ${esc(prev.nav)}</a>` : "<span></span>"}${next ? `<a class="button" rel="next" href="${next.url}">Next: ${esc(next.nav)}</a>` : ""}</nav>`;
+    const body = `<p class="label crumb">${b.url === "/brand/" ? `Brand book, version ${esc(brand.version)}` : `<a href="/brand/">Brand book</a>`}</p>
+${tabs(b.url)}
+<article class="book">
+${b.body}
+</article>
+${pager}`;
+    const trail = b.url === "/brand/" ? [["Home", "/"], ["Brand book", "/brand/"]] : [["Home", "/"], ["Brand book", "/brand/"], [b.nav, b.url]];
+    await writePage(b.url, layout({ title: b.title, seoTitle: b.seoTitle, description: b.summary, url: b.url, body, current: "/brand/", latest, modified: brand.updated, trail }));
+    sitemap.push({ url: b.url, lastmod: brand.updated });
+  }
 }
 
 const feedItems = [
-  ...news.map((n) => ({ title: n.title, url: n.url, date: n.date, summary: n.summary ?? "" })),
-  ...releases.map((r) => ({ title: r.title, url: r.url, date: r.date, summary: r.summary ?? "" })),
+  ...news.map((n) => ({ title: n.title, url: n.url, date: n.date, summary: n.summary, category: "News" })),
+  ...releases.map((r) => ({ title: r.title, url: r.url, date: r.date, summary: r.summary, category: "Release" })),
 ].sort((a, b) => b.date.localeCompare(a.date));
 const rssDate = (iso) => new Date(`${iso}T12:00:00Z`).toUTCString();
 await writeFile(
@@ -251,15 +436,17 @@ await writeFile(
 <title>NotepadEX</title>
 <link>${siteUrl}/</link>
 <description>News and releases of NotepadEX, a Rust recreation of Notepad++.</description>
-<language>en</language>
+<language>en</language>${feedItems.length ? `\n<lastBuildDate>${rssDate(feedItems[0].date)}</lastBuildDate>` : ""}
+<image><url>${siteUrl}/logo/icon-256.png</url><title>NotepadEX</title><link>${siteUrl}/</link></image>
 <atom:link href="${siteUrl}/index.xml" rel="self" type="application/rss+xml"/>
 ${feedItems
   .map(
     (i) => `<item>
 <title>${esc(i.title)}</title>
 <link>${siteUrl}${i.url}</link>
-<guid>${siteUrl}${i.url}</guid>
+<guid isPermaLink="true">${siteUrl}${i.url}</guid>
 <pubDate>${rssDate(i.date)}</pubDate>
+<category>${i.category}</category>
 <description>${esc(i.summary)}</description>
 </item>`,
   )
@@ -269,19 +456,46 @@ ${feedItems
 `,
 );
 
-const urls = [
-  ...pages.filter((p) => p.name !== "404").map((p) => p.url ?? `/${p.name}/`),
-  ...news.map((n) => n.url),
-  ...releases.map((r) => r.url),
-];
 await writeFile(
   path.join(out, "sitemap.xml"),
   `<?xml version="1.0" encoding="utf-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-${urls.map((u) => `<url><loc>${siteUrl}${u}</loc></url>`).join("\n")}
+${sitemap.map((s) => `<url><loc>${siteUrl}${s.url}</loc>${s.lastmod ? `<lastmod>${s.lastmod}</lastmod>` : ""}</url>`).join("\n")}
 </urlset>
 `,
 );
-await writeFile(path.join(out, "robots.txt"), `User-agent: *\nAllow: /\nSitemap: ${siteUrl}/sitemap.xml\n`);
+await writeFile(path.join(out, "robots.txt"), `User-agent: *\nAllow: /\n\nSitemap: ${siteUrl}/sitemap.xml\n`);
 
-console.log(`Built ${pages.length} pages, ${news.length} news items and ${releases.length} releases into dist/ for ${siteUrl}`);
+// A plain-text summary of the site for language models: https://llmstxt.org
+await writeFile(
+  path.join(out, "llms.txt"),
+  `# NotepadEX
+
+> NotepadEX is Notepad++ rebuilt in Rust: the same menus, the same dialogs, the same shortcuts. It is free software under the GNU General Public License, version 3. Windows is the first platform. ${latest ? `The current version is ${latest.version}.` : "It is in early development and there is no release to download yet."}
+
+NotepadEX is an independent project. It is not affiliated with or endorsed by Notepad++ or its author. Write the name as NotepadEX: one word, capital N, E and X. EX is for extended and extensible.
+
+## Pages
+
+${pages
+  .filter((p) => p.name !== "404")
+  .map((p) => `- [${p.title}](${siteUrl}${p.url ?? `/${p.name}/`}): ${p.summary}`)
+  .join("\n")}
+- [Brand book](${siteUrl}/brand/): The NotepadEX logo, colours, type and voice, with the logo files to download.
+
+## News
+
+${news.map((n) => `- [${n.title}](${siteUrl}${n.url}) (${n.date}): ${n.summary}`).join("\n")}
+
+## Source
+
+- [Source code](${REPO}): The NotepadEX repository on GitHub.
+- [RSS feed](${siteUrl}/index.xml): News and releases.
+`,
+);
+
+if (problems.length) {
+  console.error(problems.join("\n"));
+  process.exit(1);
+}
+console.log(`Built ${sitemap.length} pages (${news.length} news items, ${releases.length} releases) into dist/ for ${siteUrl}`);
