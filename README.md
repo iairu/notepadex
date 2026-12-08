@@ -1,4 +1,10 @@
-<h1 align="center">NotepadEX</h1>
+<h1 align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/brand/logo/lockup-on-dark.svg">
+    <source media="(prefers-color-scheme: light)" srcset="docs/brand/logo/lockup-on-light.svg">
+    <img alt="NotepadEX" src="docs/brand/logo/lockup-on-light.svg" height="72">
+  </picture>
+</h1>
 
 <p align="center"><strong>Notepad++, rebuilt in Rust and made to be extended.</strong></p>
 
