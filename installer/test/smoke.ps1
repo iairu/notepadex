@@ -38,7 +38,8 @@ Assert ($null -ne (Get-ItemProperty 'HKLM:\Software\RegisteredApplications').Not
 
 Write-Host '== the finish page ticks =='
 $env:NEX_NO_SETTINGS = '1'
-& cmd.exe /d /s /c "`"`"$dir\associate.cmd`" .md .txt`""
+# The same command line the finish page runs.
+Start-Process cmd.exe -Wait -WindowStyle Hidden -ArgumentList "/d /s /c `"`"$dir\associate.cmd`" .md .txt`""
 foreach ($ext in '.md', '.txt') {
     $progid = (Get-ItemProperty "HKCU:\Software\Classes\$ext").'(default)'
     Assert ($progid -eq "NotepadEX$ext") "$ext points at NotepadEX$ext for this user"
