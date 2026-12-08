@@ -2,7 +2,7 @@
 
 The source of the NotepadEX website, deployed on Vercel as the project `notepadex`.
 
-The pages and the menu follow the layout of the Notepad++ website: Home, Download, News, Online Help, Resources, RSS, Donate and Author, with the logo, the current version and the menu in a column on the left. The text is written for NotepadEX. The look follows the [brand book](../docs/brand/README.md).
+The pages and the menu follow the layout of the Notepad++ website: Home, Download, News, Online Help, Resources, RSS, Donate and Author, plus the brand book, with the logo, the current version and the menu in a column on the left. The text is written for NotepadEX. The look follows the [brand book](../docs/brand/README.md).
 
 ## Build
 
@@ -46,6 +46,25 @@ summary: The first Windows release.
 </ol>
 ```
 
+## The brand book
+
+The pages under `/brand/` are built from `docs/brand/README.md` by `brand.mjs`: one page per chapter, with the figures, the logo files and the tokens copied to `/brand/assets/`. To change the book, change `docs/brand`. The list of chapters, with the title and the description of each page, is `CHAPTERS` at the top of `brand.mjs`. The "Files", "Open questions" and "Where the values come from" parts of the book are notes for the repository and are not published.
+
+## Search engines
+
+The build takes care of these for every page, so a new page needs only a `title` and a `summary`:
+
+| What | Where it comes from |
+| --- | --- |
+| Title | `seotitle` if the file has one, otherwise `title` followed by "NotepadEX". At most 65 characters. |
+| Description | `summary`. Between 70 and 160 characters. The build stops if a title or a description is out of range. |
+| Canonical address | `SITE_URL`, by default `https://www.notepadex.com`. |
+| Sharing picture | `static/logo/social.png`, drawn from `tools/social.html` by `node tools/social.cjs` (needs Playwright). |
+| Structured data | JSON-LD on every page: the project, the site, the page and its breadcrumbs. The home page adds the software and the questions and answers, a news item adds the article. |
+| `sitemap.xml`, `robots.txt`, `index.xml`, `llms.txt` | Written by the build from the same content. `updated: YYYY-MM-DD` in a page sets its date in the sitemap. |
+
+On the home page, a question is `<h3 class="heading sub faq-q">` followed by one `<p>` with the answer. Each pair is also published as structured data.
+
 ## Brand files
 
 These files are copies. Change the original in `docs/brand/` first, then copy it here.
@@ -53,6 +72,7 @@ These files are copies. Change the original in `docs/brand/` first, then copy it
 | Here | Original |
 | --- | --- |
 | `static/css/tokens.css` | `docs/brand/tokens.css` |
+| `static/apple-touch-icon.png` | `docs/brand/png/app-icon-1024.png`, at 180 px |
 | `static/logo/*.svg` | `docs/brand/logo/` |
 | `static/logo/*.png` | `docs/brand/png/` |
 | `static/favicon.ico` | `docs/brand/logo/notepadex.ico` |
@@ -61,4 +81,4 @@ JetBrains Mono in `static/fonts/` is under the SIL Open Font License; see `stati
 
 ## Deployment
 
-Vercel builds the `website` folder with `node build.mjs` and serves `dist/`. The settings are in `vercel.json`. The address used in the RSS feed and the sitemap comes from `SITE_URL` if it is set, otherwise from the production address of the Vercel project.
+Vercel builds the `website` folder with `node build.mjs` and serves `dist/`. The settings are in `vercel.json`. The site is served at `https://www.notepadex.com`. The address used in links to the site itself comes from `SITE_URL` if it is set. The build reads `docs/brand`, so the Vercel project must include files outside its root directory, which is the default.
