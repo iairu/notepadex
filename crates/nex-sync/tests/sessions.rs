@@ -22,7 +22,12 @@ fn sync(engine: &mut SyncEngine, device: &Device) -> Vec<Action> {
 }
 
 /// Opens a document as a host does: tab first, then the session's order.
-fn open_tab(engine: &mut SyncEngine, device: &Device, tabs: &mut Vec<String>, name: &str) -> String {
+fn open_tab(
+    engine: &mut SyncEngine,
+    device: &Device,
+    tabs: &mut Vec<String>,
+    name: &str,
+) -> String {
     let id = engine.open(device, name, name.as_bytes().to_vec());
     tabs.push(id.clone());
     engine.set_session(tabs.clone(), Some(id.clone()), "Test");

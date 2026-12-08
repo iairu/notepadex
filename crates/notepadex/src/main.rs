@@ -20,10 +20,16 @@ mod theme;
 
 #[cfg(not(target_arch = "wasm32"))]
 fn main() -> eframe::Result {
-    let files: Vec<std::path::PathBuf> = std::env::args_os()
-        .skip(1)
-        .map(std::path::PathBuf::from)
-        .collect();
+    // `--session <id>`: the window of a synced session (see cloud.rs).
+    let mut args = std::env::args_os().skip(1);
+    let mut files = Vec::new();
+    while let Some(arg) = args.next() {
+        if arg == "--session" {
+            args.next();
+            continue;
+        }
+        files.push(std::path::PathBuf::from(arg));
+    }
 
     let mut viewport = egui::ViewportBuilder::default()
         .with_title("NotepadEX")

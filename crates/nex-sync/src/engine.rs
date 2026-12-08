@@ -9,8 +9,8 @@ use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet};
 
 mod sessions;
-pub use sessions::{Manifest, SessionId, SessionInfo};
 use sessions::{LocalSession, Scope};
+pub use sessions::{Manifest, SessionId, SessionInfo};
 
 /// Identifies a document on every device: 16 hexadecimal digits, which is
 /// also the name of its folder in Dropbox.
@@ -112,8 +112,7 @@ impl Remote {
     fn from_meta(meta: &FileMeta) -> Option<(DocId, Remote)> {
         let mut parts = meta.path_display.strip_prefix('/')?.split('/');
         let (id, name) = (parts.next()?, parts.next()?);
-        if parts.next().is_some() || id.is_empty() || name.is_empty() || sessions::is_folder(id)
-        {
+        if parts.next().is_some() || id.is_empty() || name.is_empty() || sessions::is_folder(id) {
             return None;
         }
         let path_lower = if meta.path_lower.is_empty() {

@@ -11,7 +11,9 @@
 use crate::app::{App, Tab};
 use nex_core::{decode, Document, Encoding};
 use nex_sync::host::{Command, Event, Host};
-use nex_sync::{content_hash, Action, DocId, Status};
+use nex_sync::{content_hash, Action, DocId, SessionId, SessionInfo, Status};
+
+mod sessions;
 use std::collections::HashMap;
 
 /// Pseudo command: Settings > Dropbox Sync...
@@ -171,6 +173,20 @@ pub struct Cloud {
     next_sync: f64,
     /// True once the first answer of the engine arrived.
     ready: bool,
+    /// The session of this window; none while the user picks one.
+    session: Option<SessionId>,
+    /// The session this window had before (web), whose tabs it restored.
+    previous_session: Option<SessionId>,
+    /// The sessions in the cloud, as of the last sync.
+    sessions: Vec<SessionInfo>,
+    /// What the engine was told about the window's tabs.
+    sent_session: Option<(Vec<DocId>, Option<DocId>)>,
+    /// Desktop: the first window, which opens the others.
+    home: bool,
+    windows_launched: bool,
+    picker: sessions::Picker,
+    /// Where the links of this window are kept.
+    links_name: String,
 }
 
 impl Cloud {
@@ -179,10 +195,11 @@ impl Cloud {
         if let Some(key) = app_key() {
             let ctx = ctx.clone();
             let host = Host::new(&key, move || ctx.request_repaint());
+            sessions::start(&mut cloud, &host);
             // Answers with the status: linked or not.
             host.send(Command::Sync);
             cloud.syncing = true;
-            cloud.links = Host::load("links")
+            cloud.links = Host::load(&cloud.links_name)
                 .map(|t| links_from_text(&t))
                 .unwrap_or_default();
             cloud.saved_links = cloud.links.clone();
@@ -298,6 +315,7 @@ pub fn poll(app: &mut App, ctx: &egui::Context) {
                     // links tell which document each one was).
                     cloud.tracked.clear();
                     cloud.detached.clear();
+                    cloud.sent_session = None;
                 }
                 // Something still to send means that commands arrived
                 // after the round started: go again right away.
@@ -325,15 +343,19 @@ pub fn poll(app: &mut App, ctx: &egui::Context) {
                     apply_action(app, &mut cloud, ctx, action);
                 }
             }
+            Event::Sessions(list) => sessions::arrived(app, &mut cloud, list),
         }
     }
 
     if cloud.status.linked && !app.is_exiting() {
-        if report_tabs(app, &mut cloud, now) {
+        // Nothing is reported while the user picks a session.
+        if cloud.session.is_some()
+            && (report_tabs(app, &mut cloud, now) | sessions::report(app, &mut cloud))
+        {
             cloud.next_sync = cloud.next_sync.min(now + 0.2);
         }
         if cloud.links != cloud.saved_links {
-            Host::save("links", &links_to_text(&cloud.links));
+            Host::save(&cloud.links_name, &links_to_text(&cloud.links));
             cloud.saved_links = cloud.links.clone();
         }
         if !cloud.syncing && now >= cloud.next_sync {
@@ -617,6 +639,7 @@ fn apply_action(app: &mut App, cloud: &mut Cloud, ctx: &egui::Context, action: A
 /// moment for it to arrive. The documents stay in the cloud.
 #[cfg(not(target_arch = "wasm32"))]
 pub fn flush(app: &mut App) {
+    sessions::on_exit(app);
     let cloud = &mut app.cloud;
     if !cloud.status.linked {
         return;
@@ -656,6 +679,7 @@ pub fn flush(app: &mut App) {
 
 /// The "Dropbox Sync" window.
 pub fn show(app: &mut App, ctx: &egui::Context) {
+    sessions::show_picker(app, ctx);
     if !app.cloud.window_open {
         return;
     }

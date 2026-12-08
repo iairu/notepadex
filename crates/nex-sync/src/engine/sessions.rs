@@ -250,7 +250,11 @@ impl SyncEngine {
         let changed: Vec<(SessionId, Remote)> = self
             .remote_sessions
             .iter()
-            .filter(|(sid, r)| self.manifests.get(*sid).is_none_or(|(rev, _)| *rev != r.rev))
+            .filter(|(sid, r)| {
+                self.manifests
+                    .get(*sid)
+                    .is_none_or(|(rev, _)| *rev != r.rev)
+            })
             .map(|(sid, r)| (sid.clone(), r.clone()))
             .collect();
         for (sid, remote) in changed {
@@ -266,7 +270,8 @@ impl SyncEngine {
             }
         }
         let remote_sessions = &self.remote_sessions;
-        self.manifests.retain(|sid, _| remote_sessions.contains_key(sid));
+        self.manifests
+            .retain(|sid, _| remote_sessions.contains_key(sid));
 
         let Scope::Session(sid) = self.scope.clone() else {
             return Ok(None);
@@ -300,7 +305,11 @@ impl SyncEngine {
             }
             return Ok(None);
         }
-        let active = self.local_session.active.clone().filter(|a| docs.contains(a));
+        let active = self
+            .local_session
+            .active
+            .clone()
+            .filter(|a| docs.contains(a));
         let desired = Manifest {
             version: 1,
             device: self.local_session.device.clone(),
@@ -324,7 +333,8 @@ impl SyncEngine {
         match dropbox::upload(platform, token, &manifest_path(&sid), mode, &bytes).await {
             Ok(meta) => {
                 if let Some((sid, remote)) = manifest_meta(&meta) {
-                    self.manifests.insert(sid.clone(), (remote.rev.clone(), desired));
+                    self.manifests
+                        .insert(sid.clone(), (remote.rev.clone(), desired));
                     self.remote_sessions.insert(sid, remote);
                 }
                 Ok(None)
@@ -356,7 +366,12 @@ mod tests {
         assert!(manifest_meta(&meta("/00ff/session.json")).is_none());
         assert!(manifest_meta(&meta("/sessions/00ff/other.json")).is_none());
         let mut sessions = BTreeMap::new();
-        sessions.insert("00ff".to_string(), manifest_meta(&meta("/sessions/00ff/session.json")).unwrap().1);
+        sessions.insert(
+            "00ff".to_string(),
+            manifest_meta(&meta("/sessions/00ff/session.json"))
+                .unwrap()
+                .1,
+        );
         assert!(!deleted(&mut sessions, "/0a0b/x.txt"));
         assert!(deleted(&mut sessions, "/sessions/00ff/session.json"));
         assert!(sessions.is_empty());
