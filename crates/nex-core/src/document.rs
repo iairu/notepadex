@@ -1,14 +1,26 @@
-//! A text document: rope buffer, selection, undo history and file state.
+//! A text document: the zedex editing core's buffer, plus the selection,
+//! undo grouping and file state of a Notepad++ document.
 //!
-//! All positions are character indices into the buffer. Line endings are
-//! kept exactly as loaded (a file may mix them, as in Notepad++); `eol` is
-//! the mode used for newly typed line breaks.
+//! The text lives in a [`text::Buffer`] from zedex (iairu/zedex, the Zed
+//! fork): a SumTree rope with a CRDT edit history, transactions, undo and
+//! redo, and anchors that follow the text through edits. This type keeps
+//! the API the rest of NotepadEX was written against:
+//!
+//! * All positions are character indices into the text; the buffer is
+//!   addressed by bytes and converted in O(log n).
+//! * Line endings are kept exactly as loaded (a file may mix them, as in
+//!   Notepad++); `eol` is the mode used for newly typed line breaks. Rows
+//!   break at `\n`, so a file whose breaks are all lone `\r` (classic Mac)
+//!   is held with `\n` inside and written back with `\r`.
 
-use crate::encoding::{decode, detect_eol, encode, Encoding, Eol};
-use ropey::Rope;
-use std::collections::BTreeSet;
+use crate::encoding::{decode, encode, Encoding, Eol};
+use std::collections::{BTreeSet, HashMap};
 use std::io;
 use std::path::{Path, PathBuf};
+use std::time::Duration;
+use text::{
+    Anchor, Buffer, BufferId, LineEnding, Point, PointUtf16, ReplicaId, Rope, TransactionId,
+};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub struct Selection {
@@ -28,39 +40,78 @@ impl Selection {
     }
 }
 
-/// One reversible change: `removed` was replaced by `inserted` at `pos`.
+/// One change: `removed` was replaced by `inserted` at char `pos`.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Edit {
     pub pos: usize,
     pub removed: String,
     pub inserted: String,
-    sel_before: Selection,
 }
 
-#[derive(Debug, Clone)]
-struct Group {
-    edits: Vec<Edit>,
-    /// Typing may be merged into this group.
-    mergeable: bool,
+/// Selections around one undo step.
+#[derive(Debug, Clone, Copy)]
+struct StepSel {
+    before: Selection,
+    after: Selection,
 }
 
-#[derive(Debug, Clone)]
 pub struct Document {
-    rope: Rope,
+    buffer: Buffer,
+    /// The file's line breaks are lone CRs, held as LFs in the buffer.
+    cr_breaks: bool,
     pub path: Option<PathBuf>,
     pub encoding: Encoding,
     pub eol: Eol,
     pub sel: Selection,
-    undo: Vec<Group>,
-    redo: Vec<Group>,
-    /// Undo depth at which the buffer equals the file on disk.
-    saved_depth: Option<usize>,
+    /// Selections before and after each undo step, by transaction.
+    steps: HashMap<TransactionId, StepSel>,
+    /// The undo step typing may still merge into, and where it ends.
+    mergeable: Option<(TransactionId, usize)>,
+    /// Top of the undo stack when the buffer equalled the file on disk;
+    /// `None` when no state of the history is saved.
+    saved_top: Option<Option<TransactionId>>,
+    /// Open [`Document::begin_undo_group`] calls and the selection when
+    /// the outermost one began.
     open_groups: u32,
-    pending: Vec<Edit>,
+    group: Option<(TransactionId, Selection)>,
     /// Counts every change of the text, see [`Document::revision`].
     revision: u64,
-    /// Bookmarked lines; they follow their lines through edits.
-    bookmarks: BTreeSet<usize>,
+    /// Bookmarked lines, as anchors on their line starts, so that they
+    /// follow their lines through edits, undo and redo.
+    bookmarks: Vec<Anchor>,
+}
+
+impl Clone for Document {
+    /// A copy with the same text, file state, selection and bookmarks. The
+    /// undo history is not copied: the copy starts a history of its own.
+    fn clone(&self) -> Self {
+        let mut doc = Document::with_text(&self.buffer.text(), self.cr_breaks);
+        doc.path = self.path.clone();
+        doc.encoding = self.encoding;
+        doc.eol = self.eol;
+        doc.sel = self.sel;
+        doc.revision = self.revision;
+        if self.is_dirty() {
+            doc.saved_top = None;
+        }
+        for line in self.bookmarks() {
+            doc.toggle_bookmark(line);
+        }
+        doc
+    }
+}
+
+impl std::fmt::Debug for Document {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("Document")
+            .field("path", &self.path)
+            .field("encoding", &self.encoding)
+            .field("eol", &self.eol)
+            .field("sel", &self.sel)
+            .field("len_chars", &self.len_chars())
+            .field("revision", &self.revision)
+            .finish_non_exhaustive()
+    }
 }
 
 impl Default for Document {
@@ -77,31 +128,61 @@ fn is_eol_char(c: char) -> bool {
     c == '\n' || c == '\r'
 }
 
+/// Every line break (CR LF, CR, LF) as one LF.
+fn breaks_to_lf(text: &str) -> String {
+    text.replace("\r\n", "\n").replace('\r', "\n")
+}
+
+/// Whether the line breaks of `text` are all lone CRs.
+fn only_cr_breaks(text: &str) -> bool {
+    text.contains('\r') && !text.contains('\n')
+}
+
 impl Document {
     /// An empty, untitled document.
     pub fn new() -> Self {
+        Document::with_text("", false)
+    }
+
+    /// A document over `text` (with LFs for CRs when `cr_breaks`).
+    fn with_text(text: &str, cr_breaks: bool) -> Self {
+        let mut buffer = Buffer::new_normalized(
+            ReplicaId::LOCAL,
+            BufferId::new(1).expect("1 is a valid buffer id"),
+            LineEnding::Unix,
+            Rope::from(text),
+        );
+        // Notepad++ keeps every line break as typed or loaded.
+        buffer.set_keep_line_endings(!cr_breaks);
+        // Undo steps are grouped by what was typed, not by timing.
+        buffer.set_group_interval(Duration::ZERO);
         Document {
-            rope: Rope::new(),
+            buffer,
+            cr_breaks,
             path: None,
             encoding: Encoding::Utf8,
             eol: Eol::platform_default(),
             sel: Selection::default(),
-            undo: Vec::new(),
-            redo: Vec::new(),
-            saved_depth: Some(0),
+            steps: HashMap::new(),
+            mergeable: None,
+            saved_top: Some(None),
             open_groups: 0,
-            pending: Vec::new(),
+            group: None,
             revision: 0,
-            bookmarks: BTreeSet::new(),
+            bookmarks: Vec::new(),
         }
     }
 
     pub fn from_bytes(bytes: &[u8]) -> Self {
         let (text, encoding) = decode(bytes);
-        let mut doc = Document::new();
-        doc.eol = detect_eol(&text).unwrap_or_else(Eol::platform_default);
+        let cr_breaks = only_cr_breaks(&text);
+        let mut doc = if cr_breaks {
+            Document::with_text(&breaks_to_lf(&text), true)
+        } else {
+            Document::with_text(&text, false)
+        };
+        doc.eol = crate::detect_eol(&text).unwrap_or_else(Eol::platform_default);
         doc.encoding = encoding;
-        doc.rope = Rope::from_str(&text);
         doc
     }
 
@@ -137,7 +218,7 @@ impl Document {
 
     /// The document as the bytes of its file, in its encoding.
     pub fn to_bytes(&self) -> Vec<u8> {
-        encode(&self.rope.to_string(), self.encoding)
+        encode(&self.text(), self.encoding)
     }
 
     /// Records that the content was stored as `path` by the caller. For
@@ -151,14 +232,16 @@ impl Document {
     /// Marks the content as differing from what is stored, for a document
     /// restored with unsaved changes.
     pub fn mark_dirty(&mut self) {
-        self.saved_depth = None;
+        self.saved_top = None;
+    }
+
+    fn undo_top(&self) -> Option<TransactionId> {
+        self.buffer.peek_undo_stack().map(|e| e.transaction_id())
     }
 
     fn mark_saved(&mut self) {
-        self.saved_depth = Some(self.undo.len());
-        if let Some(g) = self.undo.last_mut() {
-            g.mergeable = false;
-        }
+        self.saved_top = Some(self.undo_top());
+        self.mergeable = None;
     }
 
     /// A number that grows with every change of the text, undo and redo
@@ -169,7 +252,7 @@ impl Document {
     }
 
     pub fn is_dirty(&self) -> bool {
-        self.saved_depth != Some(self.undo.len())
+        self.saved_top != Some(self.undo_top())
     }
 
     /// Declares the current text saved, for a document whose content is
@@ -183,7 +266,8 @@ impl Document {
     /// the text they were on. Used when a newer version arrives from
     /// outside. Returns false when the text was the same already.
     pub fn set_text(&mut self, text: &str) -> bool {
-        let old: Vec<char> = self.rope.chars().collect();
+        let text = self.to_internal(text);
+        let old: Vec<char> = self.rope().chars().collect();
         let new: Vec<char> = text.chars().collect();
         let prefix = old.iter().zip(&new).take_while(|(a, b)| a == b).count();
         let suffix = old[prefix..]
@@ -215,56 +299,137 @@ impl Document {
         true
     }
 
+    // ----- the zedex core -----------------------------------------------
+
+    /// The zedex buffer under this document: its rope, anchors, versions
+    /// and edit history. Positions there are bytes, see
+    /// [`Document::char_to_offset`]. Change the text through the methods
+    /// of [`Document`] so that the selection, undo steps and dirty state
+    /// stay right.
+    pub fn buffer(&self) -> &Buffer {
+        &self.buffer
+    }
+
+    /// The rope holding the text (with LFs for the CRs of a
+    /// [classic Mac](Eol::Mac) file).
     pub fn rope(&self) -> &Rope {
-        &self.rope
+        self.buffer.as_rope()
+    }
+
+    /// Byte offset in [`Document::rope`] of char index `pos`.
+    pub fn char_to_offset(&self, pos: usize) -> usize {
+        self.rope().char_to_offset(pos)
+    }
+
+    /// Char index of the byte offset `offset` of [`Document::rope`].
+    pub fn offset_to_char(&self, offset: usize) -> usize {
+        self.rope().offset_to_char(offset)
+    }
+
+    /// Char index `pos` as a line and a column in UTF-16 code units, the
+    /// positions of the Language Server Protocol.
+    pub fn pos_to_utf16(&self, pos: usize) -> (usize, usize) {
+        let p = self.rope().offset_to_point_utf16(self.char_to_offset(pos));
+        (p.row as usize, p.column as usize)
+    }
+
+    /// The char index of a line and UTF-16 column, clipped to the text.
+    pub fn utf16_to_pos(&self, line: usize, column: usize) -> usize {
+        let rope = self.rope();
+        let p = rope.clip_point_utf16(
+            text::Unclipped(PointUtf16::new(line as u32, column as u32)),
+            text::Bias::Left,
+        );
+        self.offset_to_char(rope.point_utf16_to_offset(p))
+    }
+
+    /// Converts text from outside to how the buffer holds it.
+    fn to_internal<'a>(&self, text: &'a str) -> std::borrow::Cow<'a, str> {
+        if self.cr_breaks && text.contains('\r') {
+            breaks_to_lf(text).into()
+        } else {
+            text.into()
+        }
+    }
+
+    /// Converts text of the buffer to how it is outside.
+    fn to_external(&self, text: String) -> String {
+        if self.cr_breaks {
+            text.replace('\n', "\r")
+        } else {
+            text
+        }
     }
 
     pub fn text(&self) -> String {
-        self.rope.to_string()
+        self.to_external(self.buffer.text())
+    }
+
+    fn char_at(&self, pos: usize) -> char {
+        let c = self
+            .rope()
+            .chars_at(self.char_to_offset(pos))
+            .next()
+            .unwrap_or('\0');
+        if self.cr_breaks && c == '\n' {
+            '\r'
+        } else {
+            c
+        }
     }
 
     pub fn len_chars(&self) -> usize {
-        self.rope.len_chars()
+        self.rope().summary().chars
     }
 
     /// Length in bytes of the UTF-8 buffer ("length" in the status bar).
     pub fn len_bytes(&self) -> usize {
-        self.rope.len_bytes()
+        self.buffer.len()
     }
 
     pub fn len_lines(&self) -> usize {
-        self.rope.len_lines()
+        self.buffer.max_point().row as usize + 1
     }
 
     pub fn line_of(&self, pos: usize) -> usize {
-        self.rope.char_to_line(pos.min(self.len_chars()))
+        self.rope().offset_to_point(self.char_to_offset(pos)).row as usize
     }
 
     pub fn line_start(&self, line: usize) -> usize {
-        self.rope
-            .line_to_char(line.min(self.len_lines().saturating_sub(1)))
+        let row = line.min(self.len_lines() - 1) as u32;
+        self.offset_to_char(self.rope().point_to_offset(Point::new(row, 0)))
     }
 
     /// End of the line's text, before its line ending.
     pub fn line_end(&self, line: usize) -> usize {
-        let line = line.min(self.len_lines().saturating_sub(1));
-        let start = self.rope.line_to_char(line);
-        let slice = self.rope.line(line);
-        let mut len = slice.len_chars();
-        while len > 0 && is_eol_char(slice.char(len - 1)) {
-            len -= 1;
+        let row = line.min(self.len_lines() - 1) as u32;
+        let rope = self.rope();
+        let mut end = rope.point_to_offset(Point::new(row, rope.line_len(row)));
+        if rope.reversed_chars_at(end).next() == Some('\r') {
+            end -= 1;
         }
-        start + len
+        self.offset_to_char(end)
+    }
+
+    /// End of the line including its line ending: the start of the next
+    /// line, or the end of the text on the last line.
+    pub fn line_full_end(&self, line: usize) -> usize {
+        if line + 1 < self.len_lines() {
+            self.line_start(line + 1)
+        } else {
+            self.len_chars()
+        }
     }
 
     /// Text of a line without its line ending.
     pub fn line_text(&self, line: usize) -> String {
         let (s, e) = (self.line_start(line), self.line_end(line));
-        self.rope.slice(s..e).to_string()
+        self.slice(s, e)
     }
 
     pub fn slice(&self, start: usize, end: usize) -> String {
-        self.rope.slice(start..end).to_string()
+        let (a, b) = (self.char_to_offset(start), self.char_to_offset(end));
+        self.to_external(self.buffer.text_for_range(a..b.max(a)).collect())
     }
 
     pub fn selected_text(&self) -> String {
@@ -294,9 +459,7 @@ impl Document {
     }
 
     fn break_merge(&mut self) {
-        if let Some(g) = self.undo.last_mut() {
-            g.mergeable = false;
-        }
+        self.mergeable = None;
     }
 
     // ----- navigation helpers -------------------------------------------
@@ -306,7 +469,7 @@ impl Document {
         if pos == 0 {
             return 0;
         }
-        if pos >= 2 && self.rope.char(pos - 1) == '\n' && self.rope.char(pos - 2) == '\r' {
+        if pos >= 2 && self.char_at(pos - 1) == '\n' && self.char_at(pos - 2) == '\r' {
             pos - 2
         } else {
             pos - 1
@@ -319,7 +482,7 @@ impl Document {
         if pos >= len {
             return len;
         }
-        if self.rope.char(pos) == '\r' && pos + 1 < len && self.rope.char(pos + 1) == '\n' {
+        if self.char_at(pos) == '\r' && pos + 1 < len && self.char_at(pos + 1) == '\n' {
             pos + 2
         } else {
             pos + 1
@@ -332,11 +495,11 @@ impl Document {
         if p == 0 {
             return 0;
         }
-        if is_eol_char(self.rope.char(p - 1)) {
+        if is_eol_char(self.char_at(p - 1)) {
             return self.prev_pos(p);
         }
         while p > 0 && {
-            let c = self.rope.char(p - 1);
+            let c = self.char_at(p - 1);
             c.is_whitespace() && !is_eol_char(c)
         } {
             p -= 1;
@@ -344,9 +507,9 @@ impl Document {
         if p == 0 {
             return 0;
         }
-        let word = is_word_char(self.rope.char(p - 1));
+        let word = is_word_char(self.char_at(p - 1));
         while p > 0 {
-            let c = self.rope.char(p - 1);
+            let c = self.char_at(p - 1);
             if c.is_whitespace() || is_word_char(c) != word {
                 break;
             }
@@ -362,19 +525,19 @@ impl Document {
         if p >= len {
             return len;
         }
-        if is_eol_char(self.rope.char(p)) {
+        if is_eol_char(self.char_at(p)) {
             return self.next_pos(p);
         }
-        let word = is_word_char(self.rope.char(p));
+        let word = is_word_char(self.char_at(p));
         while p < len {
-            let c = self.rope.char(p);
+            let c = self.char_at(p);
             if c.is_whitespace() || is_word_char(c) != word {
                 break;
             }
             p += 1;
         }
         while p < len {
-            let c = self.rope.char(p);
+            let c = self.char_at(p);
             if !c.is_whitespace() || is_eol_char(c) {
                 break;
             }
@@ -398,18 +561,18 @@ impl Document {
                 3
             }
         };
-        let k = if pos < len && class(self.rope.char(pos)) != 0 {
-            class(self.rope.char(pos))
-        } else if pos > 0 && class(self.rope.char(pos - 1)) != 0 {
-            class(self.rope.char(pos - 1))
+        let k = if pos < len && class(self.char_at(pos)) != 0 {
+            class(self.char_at(pos))
+        } else if pos > 0 && class(self.char_at(pos - 1)) != 0 {
+            class(self.char_at(pos - 1))
         } else {
             return (pos, pos);
         };
         let (mut s, mut e) = (pos, pos);
-        while s > 0 && class(self.rope.char(s - 1)) == k {
+        while s > 0 && class(self.char_at(s - 1)) == k {
             s -= 1;
         }
-        while e < len && class(self.rope.char(e)) == k {
+        while e < len && class(self.char_at(e)) == k {
             e += 1;
         }
         (s, e)
@@ -417,13 +580,28 @@ impl Document {
 
     // ----- bookmarks ----------------------------------------------------
 
+    fn bookmark_lines(&self) -> BTreeSet<usize> {
+        let snapshot = self.buffer.snapshot();
+        self.bookmarks
+            .iter()
+            .map(|a| a.summary::<Point>(snapshot).row as usize)
+            .collect()
+    }
+
     pub fn has_bookmark(&self, line: usize) -> bool {
-        self.bookmarks.contains(&line)
+        self.bookmark_lines().contains(&line)
     }
 
     pub fn toggle_bookmark(&mut self, line: usize) {
-        if !self.bookmarks.remove(&line) && line < self.len_lines() {
-            self.bookmarks.insert(line);
+        if self.has_bookmark(line) {
+            let snapshot = self.buffer.snapshot();
+            self.bookmarks
+                .retain(|a| a.summary::<Point>(snapshot).row as usize != line);
+        } else if line < self.len_lines() {
+            // After the line start: text inserted in front of the line
+            // (Enter at its start) pushes the bookmark down with it.
+            let at = Point::new(line as u32, 0);
+            self.bookmarks.push(self.buffer.anchor_after(at));
         }
     }
 
@@ -433,31 +611,35 @@ impl Document {
 
     /// Bookmarked lines in ascending order.
     pub fn bookmarks(&self) -> impl Iterator<Item = usize> + '_ {
-        self.bookmarks.iter().copied()
+        self.bookmark_lines().into_iter()
     }
 
     /// The next bookmark after `line`, wrapping around to the first one.
     pub fn next_bookmark(&self, line: usize) -> Option<usize> {
-        self.bookmarks
+        let lines = self.bookmark_lines();
+        lines
             .range(line + 1..)
             .next()
-            .or_else(|| self.bookmarks.iter().next())
+            .or_else(|| lines.iter().next())
             .copied()
     }
 
     /// The previous bookmark before `line`, wrapping around to the last.
     pub fn prev_bookmark(&self, line: usize) -> Option<usize> {
-        self.bookmarks
+        let lines = self.bookmark_lines();
+        lines
             .range(..line)
             .next_back()
-            .or_else(|| self.bookmarks.iter().next_back())
+            .or_else(|| lines.iter().next_back())
             .copied()
     }
 
     /// Bookmarks every line that has none and clears the others.
     pub fn invert_bookmarks(&mut self) {
+        let marked = self.bookmark_lines();
         self.bookmarks = (0..self.len_lines())
-            .filter(|l| !self.bookmarks.contains(l))
+            .filter(|l| !marked.contains(l))
+            .map(|l| self.buffer.anchor_after(Point::new(l as u32, 0)))
             .collect();
     }
 
@@ -468,9 +650,9 @@ impl Document {
     pub fn brace_near(&self, caret: usize) -> Option<usize> {
         let is_brace = |c: char| "()[]{}".contains(c);
         let len = self.len_chars();
-        if caret > 0 && caret <= len && is_brace(self.rope.char(caret - 1)) {
+        if caret > 0 && caret <= len && is_brace(self.char_at(caret - 1)) {
             Some(caret - 1)
-        } else if caret < len && is_brace(self.rope.char(caret)) {
+        } else if caret < len && is_brace(self.char_at(caret)) {
             Some(caret)
         } else {
             None
@@ -482,7 +664,7 @@ impl Document {
         if pos >= self.len_chars() {
             return None;
         }
-        let open = self.rope.char(pos);
+        let open = self.char_at(pos);
         let (close, forward) = match open {
             '(' => (')', true),
             '[' => (']', true),
@@ -493,29 +675,27 @@ impl Document {
             _ => return None,
         };
         let mut depth = 0usize;
+        let mut step = |c: char| {
+            if c == open {
+                depth += 1;
+            } else if c == close {
+                depth -= 1;
+                return depth == 0;
+            }
+            false
+        };
         if forward {
-            for (i, c) in self.rope.chars_at(pos).enumerate() {
-                if c == open {
-                    depth += 1;
-                } else if c == close {
-                    depth -= 1;
-                    if depth == 0 {
-                        return Some(pos + i);
-                    }
+            let at = self.char_to_offset(pos);
+            for (i, c) in self.rope().chars_at(at).enumerate() {
+                if step(c) {
+                    return Some(pos + i);
                 }
             }
         } else {
-            let mut it = self.rope.chars_at(pos + 1);
-            let mut i = pos + 1;
-            while let Some(c) = it.prev() {
-                i -= 1;
-                if c == open {
-                    depth += 1;
-                } else if c == close {
-                    depth -= 1;
-                    if depth == 0 {
-                        return Some(i);
-                    }
+            let at = self.char_to_offset(pos + 1);
+            for (i, c) in self.rope().reversed_chars_at(at).enumerate() {
+                if step(c) {
+                    return Some(pos - i);
                 }
             }
         }
@@ -524,63 +704,32 @@ impl Document {
 
     // ----- editing ------------------------------------------------------
 
-    /// Replaces `start..end` in the buffer and moves the bookmarks of the
-    /// lines below along with their lines.
-    fn splice(&mut self, start: usize, end: usize, text: &str) {
-        let line = self.rope.char_to_line(start);
-        let at_line_start = self.rope.line_to_char(line) == start;
-        let removed = self.rope.char_to_line(end) - line;
-        self.rope.remove(start..end);
-        self.rope.insert(start, text);
-        let inserted = self.rope.char_to_line(start + text.chars().count()) - line;
-        if self.bookmarks.is_empty() || (removed == 0 && inserted == 0) {
-            return;
-        }
-        let moved: BTreeSet<usize> = self
-            .bookmarks
-            .iter()
-            .map(|&m| {
-                if m < line {
-                    m
-                } else if m == line {
-                    // new lines inserted in front of a line push it down
-                    if at_line_start && removed == 0 {
-                        m + inserted
-                    } else {
-                        m
-                    }
-                } else if m <= line + removed {
-                    line + inserted // its line was joined into this one
-                } else {
-                    m + inserted - removed
-                }
-            })
-            .collect();
-        self.bookmarks = moved;
-    }
-
     /// Starts a compound action that undoes as a single step.
     pub fn begin_undo_group(&mut self) {
         self.open_groups += 1;
+        if let Some(id) = self.buffer.start_transaction() {
+            self.group = Some((id, self.sel));
+        }
     }
 
     pub fn end_undo_group(&mut self) {
-        self.open_groups = self.open_groups.saturating_sub(1);
-        if self.open_groups == 0 && !self.pending.is_empty() {
-            let edits = std::mem::take(&mut self.pending);
-            self.push_group(Group {
-                edits,
-                mergeable: false,
-            });
+        if self.open_groups == 0 {
+            return;
         }
-    }
-
-    fn push_group(&mut self, group: Group) {
-        if self.saved_depth.is_some_and(|d| d > self.undo.len()) {
-            self.saved_depth = None; // saved state was in the discarded redo branch
+        self.open_groups -= 1;
+        self.buffer.end_transaction();
+        if self.open_groups == 0 {
+            if let Some((id, before)) = self.group.take() {
+                self.steps.insert(
+                    id,
+                    StepSel {
+                        before,
+                        after: self.sel,
+                    },
+                );
+            }
+            self.mergeable = None;
         }
-        self.redo.clear();
-        self.undo.push(group);
     }
 
     /// Replaces the char range `start..end` with `text`, placing the caret
@@ -596,46 +745,56 @@ impl Document {
         if start == end && text.is_empty() {
             return;
         }
-        let removed = self.rope.slice(start..end).to_string();
-        let edit = Edit {
-            pos: start,
-            removed,
-            inserted: text.to_string(),
-            sel_before: self.sel,
-        };
-        self.splice(start, end, text);
+        let text = self.to_internal(text);
+        let before = self.sel;
+        let clean_before = !self.is_dirty();
+        let redo_empty = self.buffer.peek_redo_stack().is_none();
+        let previous = self.undo_top();
+        let range = self.char_to_offset(start)..self.char_to_offset(end);
+
+        let tx = self.buffer.start_transaction();
+        self.buffer.edit([(range, &*text)]);
+        self.buffer.end_transaction();
+
         self.revision += 1;
         let caret = start + text.chars().count();
         self.sel = Selection {
             anchor: caret,
             caret,
         };
+        // Inside an undo group the outer transaction collects the edit.
+        let Some(tx) = tx else { return };
 
-        if self.open_groups > 0 {
-            self.pending.push(edit);
-            return;
-        }
         // Merge consecutive typed characters into one undo step.
-        let clean_before = self.saved_depth == Some(self.undo.len());
-        if typing && !clean_before && self.redo.is_empty() {
-            if let Some(g) = self.undo.last_mut() {
-                if g.mergeable {
-                    if let Some(last) = g.edits.last_mut() {
-                        if edit.removed.is_empty()
-                            && last.removed.is_empty()
-                            && last.pos + last.inserted.chars().count() == edit.pos
-                        {
-                            last.inserted.push_str(&edit.inserted);
-                            return;
-                        }
-                    }
-                }
+        let merge_into = match self.mergeable {
+            Some((id, at))
+                if typing
+                    && start == end
+                    && at == start
+                    && !clean_before
+                    && redo_empty
+                    && previous == Some(id) =>
+            {
+                Some(id)
             }
+            _ => None,
+        };
+        if let Some(id) = merge_into {
+            self.buffer.merge_transactions(tx, id);
+            if let Some(step) = self.steps.get_mut(&id) {
+                step.after = self.sel;
+            }
+            self.mergeable = Some((id, caret));
+        } else {
+            self.steps.insert(
+                tx,
+                StepSel {
+                    before,
+                    after: self.sel,
+                },
+            );
+            self.mergeable = (typing && start == end).then_some((tx, caret));
         }
-        self.push_group(Group {
-            edits: vec![edit],
-            mergeable: typing,
-        });
     }
 
     /// Inserts `text` over the current selection.
@@ -659,10 +818,8 @@ impl Document {
         if auto_indent {
             let line = self.line_of(self.sel.start());
             let start = self.line_start(line);
-            let limit = self.sel.start();
             let indent: String = self
-                .rope
-                .slice(start..limit)
+                .slice(start, self.sel.start())
                 .chars()
                 .take_while(|c| *c == ' ' || *c == '\t')
                 .collect();
@@ -692,80 +849,78 @@ impl Document {
     }
 
     pub fn can_undo(&self) -> bool {
-        !self.undo.is_empty()
+        self.buffer.peek_undo_stack().is_some()
     }
 
     pub fn can_redo(&self) -> bool {
-        !self.redo.is_empty()
+        self.buffer.peek_redo_stack().is_some()
     }
 
     pub fn undo(&mut self) -> bool {
-        let Some(group) = self.undo.pop() else {
+        let Some((id, _)) = self.buffer.undo() else {
             return false;
         };
-        for e in group.edits.iter().rev() {
-            let end = e.pos + e.inserted.chars().count();
-            let removed = e.removed.clone();
-            self.splice(e.pos, end, &removed);
+        if let Some(step) = self.steps.get(&id) {
+            self.sel = step.before;
         }
-        if let Some(first) = group.edits.first() {
-            self.sel = first.sel_before;
-        }
+        self.clamp_sel();
+        self.mergeable = None;
         self.revision += 1;
-        self.redo.push(Group {
-            mergeable: false,
-            ..group
-        });
         true
     }
 
     pub fn redo(&mut self) -> bool {
-        let Some(group) = self.redo.pop() else {
+        let Some((id, _)) = self.buffer.redo() else {
             return false;
         };
-        let mut caret = self.sel.caret;
-        for e in &group.edits {
-            let end = e.pos + e.removed.chars().count();
-            let inserted = e.inserted.clone();
-            self.splice(e.pos, end, &inserted);
-            caret = e.pos + e.inserted.chars().count();
+        if let Some(step) = self.steps.get(&id) {
+            self.sel = Selection {
+                anchor: step.after.caret,
+                caret: step.after.caret,
+            };
         }
-        self.sel = Selection {
-            anchor: caret,
-            caret,
-        };
-        self.undo.push(group);
+        self.clamp_sel();
+        self.mergeable = None;
         self.revision += 1;
         true
+    }
+
+    fn clamp_sel(&mut self) {
+        let len = self.len_chars();
+        self.sel.anchor = self.sel.anchor.min(len);
+        self.sel.caret = self.sel.caret.min(len);
     }
 
     /// Converts every line ending to `eol` (Edit > EOL Conversion).
     pub fn convert_eol(&mut self, eol: Eol) {
         let text = self.text();
-        let mut out = String::with_capacity(text.len());
-        let mut chars = text.chars().peekable();
-        while let Some(c) = chars.next() {
-            match c {
-                '\r' => {
-                    if chars.peek() == Some(&'\n') {
-                        chars.next();
-                    }
-                    out.push_str(eol.as_str());
-                }
-                '\n' => out.push_str(eol.as_str()),
-                other => out.push(other),
-            }
-        }
+        let lf = breaks_to_lf(&text);
+        let line = self.line_of(self.sel.caret);
         self.eol = eol;
-        if out != text {
-            let line = self.line_of(self.sel.caret);
-            self.replace_range(0, self.len_chars(), &out);
-            let pos = self.line_start(line);
-            self.sel = Selection {
-                anchor: pos,
-                caret: pos,
-            };
+        let to_cr = eol == Eol::Mac;
+        let switched = to_cr != self.cr_breaks;
+        if switched {
+            // The buffer changes how it holds line breaks: LFs standing
+            // for CRs, or the breaks themselves.
+            self.cr_breaks = to_cr;
+            self.buffer.set_keep_line_endings(!to_cr);
         }
+        let out = match eol {
+            Eol::Unix => lf,
+            Eol::Mac => lf.replace('\n', "\r"),
+            Eol::Windows => lf.replace('\n', "\r\n"),
+        };
+        if !self.set_text(&out) && switched && text != out {
+            // Same buffer, new meaning (LFs now stand for CRs or the other
+            // way round): the file changes although the buffer did not.
+            self.saved_top = None;
+            self.revision += 1;
+        }
+        let pos = self.line_start(line);
+        self.sel = Selection {
+            anchor: pos,
+            caret: pos,
+        };
     }
 
     /// File name for the tab: the path's file name or `fallback`.
@@ -945,5 +1100,65 @@ mod tests {
         let loaded = Document::load(&path).unwrap();
         assert_eq!(loaded.text(), "a\r\nb\r\nc");
         std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn mixed_line_endings_are_kept() {
+        let mut d = Document::from_bytes(b"a\r\nb\nc");
+        assert_eq!(d.len_lines(), 3);
+        assert_eq!(d.line_text(0), "a");
+        assert_eq!(d.slice(d.line_end(0), d.line_full_end(0)), "\r\n");
+        assert_eq!(d.slice(d.line_end(1), d.line_full_end(1)), "\n");
+        d.set_caret(d.len_chars(), false);
+        d.insert("\r\nd");
+        assert_eq!(d.to_bytes(), b"a\r\nb\nc\r\nd");
+    }
+
+    #[test]
+    fn classic_mac_files() {
+        let mut d = Document::from_bytes(b"one\rtwo\r");
+        assert_eq!(d.eol, Eol::Mac);
+        assert_eq!(d.len_lines(), 3);
+        assert_eq!(d.line_text(1), "two");
+        assert_eq!(d.slice(d.line_end(0), d.line_full_end(0)), "\r");
+        d.set_caret(3, false);
+        d.new_line(false);
+        assert_eq!(d.text(), "one\r\rtwo\r");
+        d.insert("x\r\ny");
+        assert_eq!(d.text(), "one\rx\ry\rtwo\r");
+        d.convert_eol(Eol::Windows);
+        assert_eq!(d.text(), "one\r\nx\r\ny\r\ntwo\r\n");
+        d.convert_eol(Eol::Unix);
+        d.mark_clean();
+        d.convert_eol(Eol::Mac);
+        assert!(d.is_dirty());
+        assert_eq!(d.to_bytes(), b"one\rx\ry\rtwo\r");
+    }
+
+    #[test]
+    fn chars_and_utf16_positions() {
+        let mut d = Document::from_bytes("a\u{1f600}b\nc\u{e9}d".as_bytes());
+        assert_eq!(d.len_chars(), 7);
+        assert_eq!(d.line_start(1), 4);
+        assert_eq!(d.line_text(1), "c\u{e9}d");
+        assert_eq!(d.pos_to_utf16(2), (0, 3));
+        assert_eq!(d.utf16_to_pos(0, 3), 2);
+        assert_eq!(d.pos_to_utf16(6), (1, 2));
+        assert_eq!(d.utf16_to_pos(1, 99), 7);
+        d.select(1, 2);
+        d.insert("x");
+        assert_eq!(d.text(), "axb\nc\u{e9}d");
+        assert_eq!(d.word_at(1), (0, 3));
+    }
+
+    #[test]
+    fn clone_keeps_state_but_not_history() {
+        let mut d = Document::from_bytes(b"a\nb");
+        d.toggle_bookmark(1);
+        d.type_text("x");
+        let c = d.clone();
+        assert_eq!(c.text(), "xa\nb");
+        assert!(c.is_dirty() && !c.can_undo());
+        assert_eq!(c.bookmarks().collect::<Vec<_>>(), [1]);
     }
 }
