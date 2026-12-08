@@ -738,10 +738,7 @@ pub fn show(
                     }
                 }
                 if s.show_eol && last_seg {
-                    let (a, b) = (
-                        doc.line_end(line),
-                        start + doc.rope().line(line).len_chars(),
-                    );
+                    let (a, b) = (doc.line_end(line), doc.line_full_end(line));
                     let label = match doc.slice(a, b).as_str() {
                         "\r\n" => "CRLF",
                         "\n" => "LF",
