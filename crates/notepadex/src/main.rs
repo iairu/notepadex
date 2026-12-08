@@ -14,7 +14,6 @@ mod macros;
 mod palette;
 mod platform;
 mod resources;
-#[cfg(target_arch = "wasm32")]
 mod session;
 mod tables;
 mod theme;
@@ -22,10 +21,12 @@ mod wrap;
 
 #[cfg(not(target_arch = "wasm32"))]
 fn main() -> eframe::Result {
-    let files: Vec<std::path::PathBuf> = std::env::args_os()
-        .skip(1)
-        .map(std::path::PathBuf::from)
-        .collect();
+    let launch = platform::Launch::parse(std::env::args_os().skip(1));
+    // NotepadEX runs once: a second launch hands its files to the first,
+    // which adds them to its session.
+    if launch.hand_over() {
+        return Ok(());
+    }
 
     let mut viewport = egui::ViewportBuilder::default()
         .with_title("NotepadEX")
@@ -50,7 +51,7 @@ fn main() -> eframe::Result {
     eframe::run_native(
         "NotepadEX",
         options,
-        Box::new(move |cc| Ok(Box::new(app::App::new(cc, files)))),
+        Box::new(move |cc| Ok(Box::new(app::App::new(cc, launch)))),
     )
 }
 
@@ -70,7 +71,7 @@ fn main() {
             .start(
                 canvas,
                 eframe::WebOptions::default(),
-                Box::new(|cc| Ok(Box::new(app::App::new(cc, Vec::new())))),
+                Box::new(|cc| Ok(Box::new(app::App::new(cc, Default::default())))),
             )
             .await;
         // The page shows a loading note until the app is up, and the error
