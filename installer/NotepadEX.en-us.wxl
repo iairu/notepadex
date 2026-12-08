@@ -2,7 +2,7 @@
 <!-- The wizard's own wording, and the stock strings it replaces. -->
 <WixLocalization Culture="en-US" xmlns="http://wixtoolset.org/schemas/v4/wxl">
   <String Id="NexWelcomeTitle" Value="{\WixUI_Font_Bigger}Welcome to NotepadEX [ProductVersion]" />
-  <String Id="NexWelcomeDescription" Value="The notepad, extended. Notepad++ rebuilt in Rust, feature for feature.&#13;&#10;&#13;&#10;Setup will install NotepadEX on this computer. Click Next to continue." />
+  <String Id="NexWelcomeDescription" Value="The notepad, extended. Notepad++ rebuilt in Rust, feature for feature.&#13;&#10;&#13;&#10;Setup will install NotepadEX on this computer." />
   <String Id="NexWelcomeUpgrade" Value="A previous version of NotepadEX is installed. Setup will remove it first and then install version [ProductVersion]." />
 
   <String Id="NexExitTitle" Value="{\WixUI_Font_Bigger}NotepadEX Setup is complete" />

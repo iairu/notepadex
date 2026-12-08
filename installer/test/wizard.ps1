@@ -25,8 +25,10 @@ function Wait-Control([string]$Name, [int]$Seconds = 120) {
     $byName = New-Object System.Windows.Automation.PropertyCondition($auto::NameProperty, $Name)
     while ((Get-Date) -lt $deadline) {
         foreach ($dialog in Get-Dialogs) {
-            $control = $dialog.FindFirst($tree::Descendants, $byName)
-            if ($control -and $control.Current.IsEnabled) { return @{ Dialog = $dialog; Control = $control } }
+            foreach ($control in $dialog.FindAll($tree::Descendants, $byName)) {
+                $type = $control.Current.ControlType.ProgrammaticName
+                if ($control.Current.IsEnabled -and $type -match 'Button|CheckBox') { return @{ Dialog = $dialog; Control = $control } }
+            }
         }
         Start-Sleep -Milliseconds 200
     }
@@ -42,12 +44,15 @@ function Save-Page($Dialog, [string]$Name) {
     $graphics.Dispose(); $bitmap.Dispose()
     Write-Host "saved $Name.png"
 }
+# Buttons and checkboxes are plain Win32 controls: click them with BM_CLICK.
+Add-Type -Namespace Nex -Name Native -MemberDefinition '[DllImport("user32.dll")] public static extern bool PostMessage(IntPtr hWnd, uint msg, IntPtr wParam, IntPtr lParam);'
 function Push($Control) {
-    $Control.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
+    $handle = [IntPtr]$Control.Current.NativeWindowHandle
+    if ($handle -eq [IntPtr]::Zero) { throw "'$($Control.Current.Name)' has no window to click." }
+    [Nex.Native]::PostMessage($handle, 0x00F5, [IntPtr]::Zero, [IntPtr]::Zero) | Out-Null
+    Start-Sleep -Milliseconds 300
 }
-function Tick($Control) {
-    $Control.GetCurrentPattern([System.Windows.Automation.TogglePattern]::Pattern).Toggle()
-}
+function Tick($Control) { Push $Control }
 function Assert([bool]$Condition, [string]$What) {
     if (-not $Condition) { throw "FAILED: $What" }
     Write-Host "ok: $What"
