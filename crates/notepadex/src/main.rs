@@ -9,9 +9,13 @@ mod dialog;
 mod dialogs;
 mod editor;
 mod palette;
+mod platform;
 mod resources;
+#[cfg(target_arch = "wasm32")]
+mod session;
 mod tables;
 
+#[cfg(not(target_arch = "wasm32"))]
 fn main() -> eframe::Result {
     let files: Vec<std::path::PathBuf> = std::env::args_os()
         .skip(1)
@@ -43,4 +47,37 @@ fn main() -> eframe::Result {
         options,
         Box::new(move |cc| Ok(Box::new(app::App::new(cc, files)))),
     )
+}
+
+/// The web app: runs in the canvas with the id `notepadex` of the page that
+/// loads it (see `website/static/app/index.html`).
+#[cfg(target_arch = "wasm32")]
+fn main() {
+    use wasm_bindgen::JsCast as _;
+
+    wasm_bindgen_futures::spawn_local(async {
+        let canvas = web_sys::window()
+            .and_then(|w| w.document())
+            .and_then(|d| d.get_element_by_id("notepadex"))
+            .and_then(|e| e.dyn_into::<web_sys::HtmlCanvasElement>().ok())
+            .expect("the page has no <canvas id=\"notepadex\">");
+        let result = eframe::WebRunner::new()
+            .start(
+                canvas,
+                eframe::WebOptions::default(),
+                Box::new(|cc| Ok(Box::new(app::App::new(cc, Vec::new())))),
+            )
+            .await;
+        // The page shows a loading note until the app is up, and the error
+        // when it could not start.
+        let event = match &result {
+            Ok(()) => "notepadex-ready",
+            Err(_) => "notepadex-failed",
+        };
+        if let Some(window) = web_sys::window() {
+            if let Ok(event) = web_sys::Event::new(event) {
+                let _ = window.dispatch_event(&event);
+            }
+        }
+    });
 }

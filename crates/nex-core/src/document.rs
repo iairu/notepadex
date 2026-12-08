@@ -56,6 +56,8 @@ pub struct Document {
     saved_depth: Option<usize>,
     open_groups: u32,
     pending: Vec<Edit>,
+    /// Counts every change of the text, see [`Document::revision`].
+    revision: u64,
 }
 
 impl Default for Document {
@@ -86,6 +88,7 @@ impl Document {
             saved_depth: Some(0),
             open_groups: 0,
             pending: Vec::new(),
+            revision: 0,
         }
     }
 
@@ -125,7 +128,26 @@ impl Document {
 
     /// Writes a copy without changing the document's path or dirty state.
     pub fn write_to(&self, path: &Path) -> io::Result<()> {
-        std::fs::write(path, encode(&self.rope.to_string(), self.encoding))
+        std::fs::write(path, self.to_bytes())
+    }
+
+    /// The document as the bytes of its file, in its encoding.
+    pub fn to_bytes(&self) -> Vec<u8> {
+        encode(&self.rope.to_string(), self.encoding)
+    }
+
+    /// Records that the content was stored as `path` by the caller. For
+    /// hosts without a file system (the web app), which write the bytes of
+    /// [`Document::to_bytes`] themselves.
+    pub fn mark_saved_as(&mut self, path: &Path) {
+        self.path = Some(path.to_path_buf());
+        self.mark_saved();
+    }
+
+    /// Marks the content as differing from what is stored, for a document
+    /// restored with unsaved changes.
+    pub fn mark_dirty(&mut self) {
+        self.saved_depth = None;
     }
 
     fn mark_saved(&mut self) {
@@ -133,6 +155,13 @@ impl Document {
         if let Some(g) = self.undo.last_mut() {
             g.mergeable = false;
         }
+    }
+
+    /// A number that grows with every change of the text, undo and redo
+    /// included. Hosts compare it to see whether a document changed since
+    /// they last stored or sent it.
+    pub fn revision(&self) -> u64 {
+        self.revision
     }
 
     pub fn is_dirty(&self) -> bool {
@@ -387,6 +416,7 @@ impl Document {
         };
         self.rope.remove(start..end);
         self.rope.insert(start, text);
+        self.revision += 1;
         let caret = start + text.chars().count();
         self.sel = Selection {
             anchor: caret,
@@ -493,6 +523,7 @@ impl Document {
         if let Some(first) = group.edits.first() {
             self.sel = first.sel_before;
         }
+        self.revision += 1;
         self.redo.push(Group {
             mergeable: false,
             ..group
@@ -516,6 +547,7 @@ impl Document {
             caret,
         };
         self.undo.push(group);
+        self.revision += 1;
         true
     }
 

@@ -1,0 +1,160 @@
+//! The web side: the browser's file picker, downloads and local storage.
+//!
+//! A browser has no file system to save into. Opening reads the chosen files
+//! into memory, saving hands the file back as a download (or through the
+//! share sheet in an app on an iPhone home screen), and the open documents
+//! are kept in the browser's storage between visits (see `session.rs`).
+
+use crate::app::App;
+use crate::session;
+use std::cell::{Cell, RefCell};
+use std::path::PathBuf;
+use wasm_bindgen::prelude::*;
+
+/// True in the web app.
+pub const IS_WEB: bool = true;
+
+#[wasm_bindgen(module = "/src/platform/web.js")]
+extern "C" {
+    #[wasm_bindgen(js_name = pickFiles)]
+    fn pick_files(deliver: &JsValue, done: &JsValue);
+    #[wasm_bindgen(js_name = saveFile)]
+    fn save_file(name: &str, bytes: &[u8]);
+    #[wasm_bindgen(js_name = askName)]
+    fn ask_name(title: &str, suggestion: &str) -> Option<String>;
+    #[wasm_bindgen(js_name = storageGet)]
+    pub fn storage_get(key: &str) -> Option<String>;
+    #[wasm_bindgen(js_name = storageSet)]
+    pub fn storage_set(key: &str, value: &str) -> bool;
+    #[wasm_bindgen(js_name = localClockSecs)]
+    fn local_clock_secs() -> f64;
+    #[wasm_bindgen(js_name = setTitle)]
+    pub fn set_title(title: &str);
+    #[wasm_bindgen(js_name = isTouchDevice)]
+    pub fn is_touch_device() -> bool;
+    #[wasm_bindgen(js_name = guardUnload)]
+    fn guard_unload(dirty: &JsValue);
+}
+
+thread_local! {
+    /// Files read by the file picker, waiting to be opened on the next frame.
+    static OPENED: RefCell<Vec<(String, Vec<u8>)>> = const { RefCell::new(Vec::new()) };
+    /// Kept alive for the life of the page: the picker's callbacks.
+    static CALLBACKS: RefCell<Vec<JsValue>> = const { RefCell::new(Vec::new()) };
+    /// Unsaved work that is not in the browser's storage (yet).
+    static AT_RISK: Cell<bool> = const { Cell::new(false) };
+}
+
+/// File > Open: shows the browser's file picker. The files arrive in
+/// [`poll`] once they are read.
+pub fn open_dialog(app: &mut App) {
+    let _ = app;
+    CALLBACKS.with(|c| {
+        let c = c.borrow();
+        if let [deliver, done, ..] = c.as_slice() {
+            pick_files(deliver, done);
+        }
+    });
+}
+
+/// Opens the files that were dropped onto the page. A browser hands over
+/// their content, not a path, and reading it takes a moment.
+pub fn open_dropped(_app: &mut App, ctx: &egui::Context, files: Vec<egui::DroppedFileHandle>) {
+    for file in files {
+        let ctx = ctx.clone();
+        wasm_bindgen_futures::spawn_local(async move {
+            if let Ok(bytes) = file.bytes_async().await {
+                let name = file.path().display().to_string();
+                OPENED.with(|o| o.borrow_mut().push((name, bytes)));
+                ctx.request_repaint();
+            }
+        });
+    }
+}
+
+/// A name the browser will accept for a download.
+fn clean_name(name: &str) -> String {
+    let name: String = name
+        .trim()
+        .chars()
+        .map(|c| {
+            if "\\/:*?\"<>|".contains(c) || c.is_control() {
+                '_'
+            } else {
+                c
+            }
+        })
+        .collect();
+    name.trim_matches('.').trim().to_string()
+}
+
+/// Saves a document: asks for a name when it has none or when `ask` is set,
+/// then hands the file to the browser. Returns false when cancelled.
+pub fn save_tab(app: &mut App, index: usize, ask: bool) -> bool {
+    let tab = &mut app.tabs[index];
+    let name = if tab.doc.path.is_none() || ask {
+        let suggestion = if tab.doc.path.is_none() {
+            format!("{}.txt", tab.name())
+        } else {
+            tab.name()
+        };
+        match ask_name("Save As\n\nFile name:", &suggestion) {
+            Some(name) if !clean_name(&name).is_empty() => clean_name(&name),
+            _ => return false,
+        }
+    } else {
+        tab.name()
+    };
+    save_file(&name, &tab.doc.to_bytes());
+    tab.doc.mark_saved_as(&PathBuf::from(name));
+    true
+}
+
+/// File > Save a Copy As.
+pub fn save_copy(app: &mut App) {
+    let tab = app.tab();
+    if let Some(name) = ask_name("Save a Copy As\n\nFile name:", &tab.name()) {
+        let name = clean_name(&name);
+        if !name.is_empty() {
+            save_file(&name, &tab.doc.to_bytes());
+        }
+    }
+}
+
+/// Seconds since 1970-01-01 in the user's local time.
+pub fn clock_secs() -> i64 {
+    local_clock_secs() as i64
+}
+
+/// Called once when the app starts: restores the documents of the last
+/// visit and wires up the browser callbacks.
+pub fn startup(app: &mut App, ctx: &egui::Context) {
+    let repaint = ctx.clone();
+    let deliver = Closure::<dyn FnMut(String, Vec<u8>)>::new(move |name, bytes| {
+        OPENED.with(|o| o.borrow_mut().push((name, bytes)));
+    });
+    let done = Closure::<dyn FnMut()>::new(move || repaint.request_repaint());
+    let at_risk = Closure::<dyn FnMut() -> bool>::new(|| AT_RISK.with(|r| r.get()));
+    guard_unload(at_risk.as_ref());
+    CALLBACKS.with(|c| {
+        *c.borrow_mut() = vec![
+            deliver.into_js_value(),
+            done.into_js_value(),
+            at_risk.into_js_value(),
+        ];
+    });
+    app.touch = is_touch_device();
+    session::restore(app);
+}
+
+/// Called once per frame: opens the files the picker has read and stores the
+/// session when it changed.
+pub fn poll(app: &mut App, ctx: &egui::Context) {
+    let opened = OPENED.with(|o| std::mem::take(&mut *o.borrow_mut()));
+    for (name, bytes) in opened {
+        app.open_bytes(&name, &bytes);
+    }
+    let stored = session::autosave(app, ctx);
+    let dirty = app.tabs.iter().any(|t| t.doc.is_dirty());
+    AT_RISK.with(|r| r.set(dirty && !stored));
+}

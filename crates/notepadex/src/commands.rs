@@ -114,10 +114,7 @@ fn civil_from_days(z: i64) -> (i64, u32, u32) {
 
 /// Current date and time (UTC until local time zones are wired in).
 fn date_time(long: bool) -> String {
-    let secs = std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .map(|d| d.as_secs() as i64)
-        .unwrap_or(0);
+    let secs = crate::platform::clock_secs();
     let days = secs.div_euclid(86_400);
     let rem = secs.rem_euclid(86_400);
     let (y, m, d) = civil_from_days(days);
@@ -168,15 +165,7 @@ impl App {
         match id {
             // ----- File ----------------------------------------------------
             IDM_FILE_NEW => self.new_document(),
-            IDM_FILE_OPEN => {
-                let mut dlg = rfd::FileDialog::new().set_title("Open");
-                if let Some(dir) = self.tab().doc.path.as_ref().and_then(|p| p.parent()) {
-                    dlg = dlg.set_directory(dir);
-                }
-                for path in dlg.pick_files().unwrap_or_default() {
-                    self.open_path(&path);
-                }
-            }
+            IDM_FILE_OPEN => crate::platform::open_dialog(self),
             IDM_FILE_RELOAD => {
                 if let Some(path) = self.tab().doc.path.clone() {
                     match Document::load(&path) {
@@ -196,18 +185,7 @@ impl App {
             IDM_FILE_SAVEAS => {
                 self.save_tab(active, true);
             }
-            IDM_FILE_SAVECOPYAS => {
-                let name = self.tab().name();
-                if let Some(path) = rfd::FileDialog::new()
-                    .set_title("Save a Copy As")
-                    .set_file_name(name)
-                    .save_file()
-                {
-                    if let Err(e) = self.tab().doc.write_to(&path) {
-                        self.dialogs.message("Save failed", e.to_string());
-                    }
-                }
-            }
+            IDM_FILE_SAVECOPYAS => crate::platform::save_copy(self),
             IDM_FILE_SAVEALL => {
                 for i in 0..self.tabs.len() {
                     if self.tabs[i].doc.is_dirty() && !self.save_tab(i, false) {

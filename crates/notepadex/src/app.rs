@@ -72,6 +72,11 @@ pub struct App {
     title: String,
     pub pending_commands: Vec<i32>,
     screenshot: Option<(PathBuf, u32)>,
+    /// A phone or tablet: a finger on the text scrolls it.
+    pub touch: bool,
+    /// What the web app last wrote to the browser's storage.
+    #[cfg(target_arch = "wasm32")]
+    pub autosave: crate::session::Autosave,
 }
 
 /// Decodes an `.ico` file to an RGBA image of `size` pixels.
@@ -337,10 +342,14 @@ impl App {
             title: String::new(),
             pending_commands: Vec::new(),
             screenshot: None,
+            touch: false,
+            #[cfg(target_arch = "wasm32")]
+            autosave: Default::default(),
         };
         for f in files {
             app.open_path(&f);
         }
+        crate::platform::startup(&mut app, ctx);
         if app.tabs.is_empty() {
             app.new_document();
         }
@@ -375,7 +384,7 @@ impl App {
         self.push_tab(Document::new(), format!("new {n}"));
     }
 
-    fn push_tab(&mut self, doc: Document, untitled: String) {
+    pub fn push_tab(&mut self, doc: Document, untitled: String) {
         let id = self.next_tab_id;
         self.next_tab_id += 1;
         self.tabs.push(Tab {
@@ -401,22 +410,34 @@ impl App {
             return;
         }
         match Document::load(&path) {
-            Ok(doc) => {
-                // An untouched "new 1" is replaced by the first opened file.
-                if self.tabs.len() == 1
-                    && self.tabs[0].doc.path.is_none()
-                    && !self.tabs[0].doc.is_dirty()
-                    && self.tabs[0].doc.len_chars() == 0
-                {
-                    self.tabs.clear();
-                }
-                self.push_tab(doc, String::new());
-            }
+            Ok(doc) => self.push_opened(doc),
             Err(e) => self.dialogs.message(
                 "Open file failed",
                 format!("Cannot open file \"{}\".\n{e}", path.display()),
             ),
         }
+    }
+
+    /// Opens a document from its content, for hosts that hand over files as
+    /// bytes (the web app's file picker, files dropped on the page). `name`
+    /// is the file name; there is no directory.
+    #[cfg_attr(not(target_arch = "wasm32"), allow(dead_code))]
+    pub fn open_bytes(&mut self, name: &str, bytes: &[u8]) {
+        let mut doc = Document::from_bytes(bytes);
+        doc.path = Some(PathBuf::from(name));
+        self.push_opened(doc);
+    }
+
+    fn push_opened(&mut self, doc: Document) {
+        // An untouched "new 1" is replaced by the first opened file.
+        if self.tabs.len() == 1
+            && self.tabs[0].doc.path.is_none()
+            && !self.tabs[0].doc.is_dirty()
+            && self.tabs[0].doc.len_chars() == 0
+        {
+            self.tabs.clear();
+        }
+        self.push_tab(doc, String::new());
     }
 
     pub fn activate(&mut self, index: usize) {
@@ -551,30 +572,7 @@ impl App {
     /// Saves a document, asking for a file name when it has none or when
     /// `ask` is set. Returns false when the user cancelled or it failed.
     pub fn save_tab(&mut self, index: usize, ask: bool) -> bool {
-        let tab = &mut self.tabs[index];
-        let result = if tab.doc.path.is_none() || ask {
-            let mut dlg = rfd::FileDialog::new()
-                .set_title("Save As")
-                .set_file_name(tab.name());
-            if let Some(dir) = tab.doc.path.as_ref().and_then(|p| p.parent()) {
-                dlg = dlg.set_directory(dir);
-            }
-            match dlg.save_file() {
-                Some(path) => tab.doc.save_as(&path),
-                None => return false,
-            }
-        } else {
-            tab.doc.save()
-        };
-        match result {
-            Ok(()) => true,
-            Err(e) => {
-                let name = self.tabs[index].full_name();
-                self.dialogs
-                    .message("Save failed", format!("Cannot save file \"{name}\".\n{e}"));
-                false
-            }
-        }
+        crate::platform::save_tab(self, index, ask)
     }
 
     // ----- user interface --------------------------------------------------
@@ -631,6 +629,7 @@ impl App {
             // list); like Notepad++ with its default settings, show the
             // compact one.
             let mut skipped_full_language = false;
+            let mut left_side = Vec::new();
             let mut right_side = Vec::new();
             for item in &menu.items {
                 match item {
@@ -643,7 +642,27 @@ impl App {
                     MenuItem::Item { flags, .. } if flags.iter().any(|f| f == "HELP") => {
                         right_side.push(item)
                     }
-                    other => self.menu_items(ui, std::slice::from_ref(other), &mut clicked),
+                    other => left_side.push(other),
+                }
+            }
+            if crate::platform::IS_WEB {
+                // A browser window, or a phone, can be narrower than the
+                // menu bar: the menus then scroll sideways.
+                let width = (ui.available_width() - 70.0).max(40.0);
+                egui::ScrollArea::horizontal()
+                    .id_salt("menu_bar_scroll")
+                    .max_width(width)
+                    .scroll_bar_visibility(egui::scroll_area::ScrollBarVisibility::AlwaysHidden)
+                    .show(ui, |ui| {
+                        ui.horizontal(|ui| {
+                            for item in left_side {
+                                self.menu_items(ui, std::slice::from_ref(item), &mut clicked);
+                            }
+                        });
+                    });
+            } else {
+                for item in left_side {
+                    self.menu_items(ui, std::slice::from_ref(item), &mut clicked);
                 }
             }
             // "＋ ▼ ✕" shortcuts at the right end of the menu bar.
@@ -715,7 +734,11 @@ impl App {
 
     fn tool_bar(&self, ui: &mut Ui) -> Option<i32> {
         let mut clicked = None;
-        ui.horizontal(|ui| {
+        // In the web app the toolbar scrolls sideways when it does not fit.
+        let scroll = egui::ScrollArea::horizontal()
+            .id_salt("tool_bar_scroll")
+            .scroll_bar_visibility(egui::scroll_area::ScrollBarVisibility::AlwaysHidden);
+        let mut row = |ui: &mut Ui| {
             ui.spacing_mut().item_spacing.x = 0.0;
             ui.add_space(2.0);
             for item in &self.toolbar {
@@ -750,7 +773,12 @@ impl App {
                     }
                 }
             }
-        });
+        };
+        if crate::platform::IS_WEB {
+            scroll.show(ui, |ui| ui.horizontal(|ui| row(ui)));
+        } else {
+            ui.horizontal(|ui| row(ui));
+        }
         clicked
     }
 
@@ -915,6 +943,46 @@ impl App {
                 220.0,
             ),
         ];
+        let narrow = crate::platform::IS_WEB && ui.available_width() < 900.0;
+        let fields = if narrow {
+            // On a narrow screen the fields keep their order from the left
+            // and the bar scrolls sideways.
+            fields.into_iter().rev().collect::<Vec<_>>()
+        } else {
+            fields.into_iter().collect()
+        };
+        if narrow {
+            egui::ScrollArea::horizontal()
+                .id_salt("status_bar_scroll")
+                .scroll_bar_visibility(egui::scroll_area::ScrollBarVisibility::AlwaysHidden)
+                .show(ui, |ui| {
+                    ui.horizontal(|ui| {
+                        ui.spacing_mut().item_spacing.x = 0.0;
+                        let font = FontId::proportional(12.0);
+                        let message = message.unwrap_or_else(|| "Normal text file".to_string());
+                        for (text, min) in std::iter::once((message, 0.0)).chain(fields) {
+                            let galley =
+                                ui.painter()
+                                    .layout_no_wrap(text, font.clone(), Color32::BLACK);
+                            let _ = min;
+                            let width = galley.size().x + 14.0;
+                            let (rect, _) =
+                                ui.allocate_exact_size(vec2(width, 18.0), Sense::hover());
+                            ui.painter().galley(
+                                pos2(rect.left() + 5.0, rect.center().y - galley.size().y / 2.0),
+                                galley,
+                                Color32::BLACK,
+                            );
+                            ui.painter().vline(
+                                rect.right(),
+                                rect.y_range(),
+                                Stroke::new(1.0, Color32::from_gray(0xD0)),
+                            );
+                        }
+                    });
+                });
+            return;
+        }
         ui.horizontal(|ui| {
             ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                 ui.spacing_mut().item_spacing.x = 0.0;
@@ -950,6 +1018,8 @@ impl App {
         let title = self.window_title();
         if title != self.title {
             ctx.send_viewport_cmd(ViewportCommand::Title(title.clone()));
+            #[cfg(target_arch = "wasm32")]
+            crate::platform::set_title(&title);
             self.title = title;
         }
     }
@@ -976,16 +1046,11 @@ impl eframe::App for App {
         }
 
         // Files dropped onto the window are opened.
-        let dropped: Vec<PathBuf> = ctx.input(|i| {
-            i.raw
-                .dropped_files
-                .iter()
-                .map(|f| f.path().to_path_buf())
-                .collect()
-        });
-        for path in dropped {
-            self.open_path(&path);
+        let dropped = ctx.input(|i| i.raw.dropped_files.clone());
+        if !dropped.is_empty() {
+            crate::platform::open_dropped(self, &ctx, dropped);
         }
+        crate::platform::poll(self, &ctx);
 
         let mut commands = std::mem::take(&mut self.pending_commands);
         let modal_open = !self.close_queue.is_empty();
@@ -1038,7 +1103,9 @@ impl eframe::App for App {
             .frame(egui::Frame::new())
             .show(ui, |ui| {
                 let settings = self.settings;
+                let touch = self.touch;
                 let tab = self.tab();
+                tab.view.touch = touch;
                 let id = egui::Id::unique(("editor", tab.id));
                 editor::show(ui, &mut tab.doc, &mut tab.view, &settings, id);
             });

@@ -1,0 +1,100 @@
+#!/usr/bin/env bash
+# Builds the NotepadEX web app into dist/app/.
+#
+#   node build.mjs && bash build-app.sh
+#
+# The web app is the desktop program (crates/notepadex) compiled to
+# WebAssembly, so it has what the desktop program has. This script compiles
+# it, generates the JavaScript that loads it, and stamps the page and the
+# service worker of static/app/ with the build.
+#
+# It installs what is missing: the Rust toolchain (on Vercel's build machine)
+# and the wasm-bindgen tool in the version Cargo.lock asks for.
+set -euo pipefail
+
+here="$(cd "$(dirname "$0")" && pwd)"
+repo="$(cd "$here/.." && pwd)"
+out="$here/dist/app"
+tools="${NOTEPADEX_TOOLS:-$here/.tools}"
+target=wasm32-unknown-unknown
+
+if [ ! -f "$out/index.html" ]; then
+  echo "build-app.sh: run 'node build.mjs' first: $out/index.html is missing" >&2
+  exit 1
+fi
+
+# ----- Rust ------------------------------------------------------------------
+if ! command -v cargo >/dev/null 2>&1 && [ -f "$HOME/.cargo/env" ]; then
+  . "$HOME/.cargo/env"
+fi
+if ! command -v cargo >/dev/null 2>&1; then
+  echo "build-app.sh: installing the Rust toolchain"
+  curl --proto '=https' --tlsv1.2 -sSf --retry 5 https://sh.rustup.rs |
+    sh -s -- -y --profile minimal --default-toolchain stable --target "$target"
+  . "$HOME/.cargo/env"
+fi
+if command -v rustup >/dev/null 2>&1; then
+  rustup target add "$target" >/dev/null
+fi
+
+# ----- wasm-bindgen, the version the lock file pins ---------------------------
+version="$(awk '/^name = "wasm-bindgen"$/ { getline; gsub(/[^0-9.]/, ""); print; exit }' "$repo/Cargo.lock")"
+bindgen="$tools/wasm-bindgen-$version/wasm-bindgen"
+if [ ! -x "$bindgen" ]; then
+  case "$(uname -s)-$(uname -m)" in
+    Linux-x86_64) triple=x86_64-unknown-linux-musl ;;
+    Linux-aarch64) triple=aarch64-unknown-linux-musl ;;
+    Darwin-arm64) triple=aarch64-apple-darwin ;;
+    Darwin-x86_64) triple=x86_64-apple-darwin ;;
+    *) triple= ;;
+  esac
+  mkdir -p "$tools/wasm-bindgen-$version"
+  if [ -n "$triple" ]; then
+    echo "build-app.sh: downloading wasm-bindgen $version"
+    name="wasm-bindgen-$version-$triple"
+    curl -sSfL --retry 5 "https://github.com/rustwasm/wasm-bindgen/releases/download/$version/$name.tar.gz" |
+      tar -xz -C "$tools/wasm-bindgen-$version" --strip-components=1 "$name/wasm-bindgen"
+  else
+    cargo install wasm-bindgen-cli --version "$version" --locked --root "$tools/wasm-bindgen-$version/root"
+    cp "$tools/wasm-bindgen-$version/root/bin/wasm-bindgen" "$bindgen"
+  fi
+fi
+
+# ----- compile ----------------------------------------------------------------
+cd "$repo"
+cargo build --locked --profile web --target "$target" -p notepadex
+"$bindgen" --target web --no-typescript --out-dir "$out" --out-name notepadex \
+  "$repo/target/$target/web/notepadex.wasm"
+
+# Smaller still when Binaryen is installed (optional).
+if command -v wasm-opt >/dev/null 2>&1; then
+  wasm-opt -Os --enable-bulk-memory --enable-nontrapping-float-to-int --enable-sign-ext --enable-mutable-globals \
+    -o "$out/notepadex_bg.wasm.opt" "$out/notepadex_bg.wasm" &&
+    mv "$out/notepadex_bg.wasm.opt" "$out/notepadex_bg.wasm"
+fi
+
+# ----- stamp ------------------------------------------------------------------
+# The stamp changes when anything of the app changes; it names the service
+# worker's cache and is the "?v=" of the files, so a new build replaces the
+# stored copy.
+cd "$out"
+sum() { if command -v sha256sum >/dev/null 2>&1; then sha256sum; else shasum -a 256; fi; }
+build="$(find . -type f ! -name sw.js ! -name index.html -print0 | sort -z | xargs -0 cat | cat - index.html sw.js | sum | cut -c1-12)"
+
+assets='["./", "manifest.webmanifest"'
+assets="$assets, \"notepadex.js?v=$build\", \"notepadex_bg.wasm?v=$build\""
+while IFS= read -r f; do
+  assets="$assets, \"${f#./}\""
+done < <(find ./snippets ./icons -type f 2>/dev/null | sort)
+assets="$assets]"
+
+# Portable in-place edit (GNU and BSD sed differ).
+stamp() {
+  local file="$1"
+  sed -e "s|__BUILD__|$build|g" -e "s|__ASSETS__|$assets|g" "$file" > "$file.tmp"
+  mv "$file.tmp" "$file"
+}
+stamp index.html
+stamp sw.js
+
+echo "build-app.sh: web app $build in $out ($(du -h notepadex_bg.wasm | cut -f1) of WebAssembly)"
