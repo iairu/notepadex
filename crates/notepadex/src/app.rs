@@ -377,6 +377,8 @@ impl App {
                 show_whitespace: false,
                 show_eol: false,
                 indent_guides: true, // on by default in Notepad++
+                word_wrap: false,
+                wrap_symbol: false,
                 colors: theme.editor,
             },
             toolbar,
@@ -800,6 +802,8 @@ impl App {
             cmd::IDM_VIEW_EOL => s.show_eol && !s.show_whitespace,
             cmd::IDM_VIEW_ALL_CHARACTERS => s.show_whitespace && s.show_eol,
             cmd::IDM_VIEW_INDENT_GUIDE => s.indent_guides,
+            cmd::IDM_VIEW_WRAP => s.word_wrap,
+            cmd::IDM_VIEW_WRAP_SYMBOL => s.wrap_symbol,
             _ => false,
         }
     }
