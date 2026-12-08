@@ -5,6 +5,7 @@
 mod app;
 mod chrome;
 mod commands;
+mod context_menu;
 mod dialog;
 mod dialogs;
 mod editor;

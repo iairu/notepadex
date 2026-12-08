@@ -51,6 +51,11 @@ Principles:
   click opens it, `>` runs any menu command (fuzzy search, shortcuts shown, recently used
   first), plain text switches between open documents, `:` goes to a line, `?` lists the
   modes. `Ctrl+Shift+P` is therefore no longer "Playback" of the Macro menu.
+- The palette lists everything: every main menu command, the entries of the editor and
+  tab context menus ("Editor Context Menu: ...", "Tab Context Menu: ..."), the tray icon
+  menu, and every Preferences page and control ("Preferences: Page: Group: Setting").
+  Picking a setting opens Preferences on its page with the control outlined.
+- Right-click menus of the editor (default `contextMenu.xml`) and of the tabs.
 
 ### M2: editor engine parity, part 1 (in progress)
 

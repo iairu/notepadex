@@ -302,6 +302,7 @@ pub fn show(
     view: &mut ViewState,
     s: &EditorSettings,
     id: egui::Id,
+    context_menu: impl FnOnce(&mut Ui),
 ) {
     let font = FontId::monospace(s.font_size);
     let (char_w, row_h) = ui.fonts_mut(|f| (f.glyph_width(&font, 'm'), f.row_height(&font)));
@@ -430,6 +431,7 @@ pub fn show(
 
         // ---- mouse -------------------------------------------------------
         let resp = ui.interact(clip, id, Sense::click_and_drag());
+        resp.context_menu(context_menu);
         let hit = |p: egui::Pos2, doc: &Document| -> usize {
             let line =
                 (((p.y - origin.y) / row_h).floor().max(0.0) as usize).min(doc.len_lines() - 1);

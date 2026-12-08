@@ -423,18 +423,27 @@ impl App {
             return;
         }
 
-        if let Some(action) = chosen
+        if let Some((label, action)) = chosen
             .and_then(|i| rows.get(i))
-            .and_then(|r| r.action.clone())
+            .and_then(|r| Some((r.label.clone(), r.action.clone()?)))
         {
+            if matches!(action, Action::Command(_)) {
+                self.palette.used(&label);
+            }
             match action {
                 Action::SetQuery(prefix) => {
                     self.palette.show(prefix);
                     return;
                 }
                 Action::Command(id) => {
-                    self.palette.used(id);
                     self.pending_commands.push(id);
+                }
+                Action::Setting { page, control } => {
+                    let now = ctx.input(|i| i.time);
+                    self.dialogs.open_preference(page, control, now);
+                    self.palette.used(&label);
+                    self.palette.close();
+                    return;
                 }
                 Action::Document(index) => self.activate(index),
                 Action::Line(line) => {
