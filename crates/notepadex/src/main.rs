@@ -16,6 +16,7 @@ mod multiwindow;
 mod palette;
 mod panels;
 mod platform;
+mod print;
 mod resources;
 mod session;
 mod tables;

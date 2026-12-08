@@ -109,3 +109,13 @@ export function guardUnload(dirty) {
     if (document.visibilityState === "hidden") dirty();
   });
 }
+
+// File > Print: shows the print page in a new tab, which prints itself.
+export function printHtml(html) {
+  const w = window.open("", "_blank");
+  if (!w) return false;
+  w.document.open();
+  w.document.write(html);
+  w.document.close();
+  return true;
+}

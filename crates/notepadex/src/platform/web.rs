@@ -32,6 +32,8 @@ extern "C" {
     pub fn set_title(title: &str);
     #[wasm_bindgen(js_name = isTouchDevice)]
     pub fn is_touch_device() -> bool;
+    #[wasm_bindgen(js_name = printHtml)]
+    fn print_html(html: &str) -> bool;
     #[wasm_bindgen(js_name = guardUnload)]
     fn guard_unload(dirty: &JsValue);
 }
@@ -47,6 +49,16 @@ thread_local! {
 
 /// File > Open: shows the browser's file picker. The files arrive in
 /// [`poll`] once they are read.
+/// File > Print: the print page opens in a new browser tab, which shows
+/// the print dialog.
+pub fn print_page(_name: &str, html: &str) -> std::io::Result<()> {
+    if print_html(html) {
+        Ok(())
+    } else {
+        Err(std::io::Error::other("the browser blocked the new tab"))
+    }
+}
+
 /// The browser offers no folders to browse.
 pub fn pick_folder() -> Option<std::path::PathBuf> {
     None
