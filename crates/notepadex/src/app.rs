@@ -42,6 +42,23 @@ impl Tab {
     }
 }
 
+/// A tab being dragged with the mouse.
+#[derive(Clone, Copy)]
+struct TabDrag {
+    id: u64,
+    /// Where the pointer holds the tab, from the tab's top left corner.
+    grab: egui::Vec2,
+    /// Last known pointer position, in window coordinates; it can be
+    /// outside the window.
+    pointer: egui::Pos2,
+    /// Pulled out of the tab bar: dropping it moves it to another window.
+    detached: bool,
+}
+
+/// How far, in points, a tab is pulled away from the tab bar before it
+/// leaves for another window.
+const TAB_DETACH_DISTANCE: f32 = 30.0;
+
 enum ToolItem {
     Separator,
     Button {
@@ -83,6 +100,13 @@ pub struct App {
     /// What the web app last wrote to the browser's storage.
     #[cfg(target_arch = "wasm32")]
     pub autosave: crate::session::Autosave,
+    /// This window among the other NotepadEX windows.
+    #[cfg_attr(target_arch = "wasm32", allow(dead_code))]
+    pub windows: crate::multiwindow::Windows,
+    tab_drag: Option<TabDrag>,
+    /// The tabs as drawn in the last frame, in window coordinates.
+    tab_rects: Vec<Rect>,
+    tab_bar_rect: Rect,
 }
 
 /// Decodes an `.ico` file to an RGBA image of `size` pixels.
@@ -403,6 +427,10 @@ impl App {
             touch: false,
             #[cfg(target_arch = "wasm32")]
             autosave: Default::default(),
+            windows: crate::multiwindow::Windows::start(ctx),
+            tab_drag: None,
+            tab_rects: Vec::new(),
+            tab_bar_rect: Rect::NOTHING,
         };
         for f in files {
             app.open_path(&f);
@@ -530,6 +558,130 @@ impl App {
             let a = self.active;
             self.activate(a);
         }
+    }
+
+    /// Closes this window without asking about anything: its documents
+    /// went to other windows.
+    #[cfg_attr(target_arch = "wasm32", allow(dead_code))]
+    pub fn close_window_now(&mut self, ctx: &egui::Context) {
+        self.tabs.clear();
+        self.new_document();
+        self.close_queue.clear();
+        self.allow_exit = true;
+        ctx.send_viewport_cmd(ViewportCommand::Close);
+    }
+
+    /// Where in the tab bar a tab dropped at a point of the screen goes;
+    /// None when the point is not over the tab bar.
+    #[cfg_attr(target_arch = "wasm32", allow(dead_code))]
+    pub fn tab_drop_index(&self, ctx: &egui::Context, screen: egui::Pos2) -> Option<usize> {
+        let origin = ctx.input(|i| {
+            let v = i.viewport();
+            v.inner_rect.or(v.outer_rect)
+        })?;
+        let local = (screen - origin.min).to_pos2();
+        let bar = self.tab_bar_rect.expand2(vec2(0.0, TAB_DETACH_DISTANCE));
+        bar.contains(local)
+            .then(|| crate::multiwindow::insert_index(&self.tab_rects, local.x))
+    }
+
+    /// Moves a tab to `to` in the tab bar, keeping the active one active.
+    pub fn move_tab(&mut self, from: usize, to: usize) {
+        if from == to || from >= self.tabs.len() || to >= self.tabs.len() {
+            return;
+        }
+        let active_id = self.tabs[self.active.min(self.tabs.len() - 1)].id;
+        let tab = self.tabs.remove(from);
+        self.tabs.insert(to, tab);
+        self.active = self
+            .tabs
+            .iter()
+            .position(|t| t.id == active_id)
+            .unwrap_or(0);
+    }
+
+    /// Follows a dragged tab: along the tab bar it changes places with its
+    /// neighbours; pulled away and dropped, it goes to another window.
+    fn drag_tab(&mut self, ui: &Ui) {
+        let Some(mut drag) = self.tab_drag else {
+            return;
+        };
+        let ctx = ui.ctx().clone();
+        let Some(index) = self.tabs.iter().position(|t| t.id == drag.id) else {
+            self.tab_drag = None;
+            return;
+        };
+        if let Some(p) = ctx.input(|i| i.pointer.latest_pos()) {
+            drag.pointer = p;
+        }
+        let bar = self.tab_bar_rect;
+        let outside_window = !ctx.content_rect().contains(drag.pointer);
+        // Pulled out: away from the tab bar, past the last tab (towards a
+        // window that overlaps this one), or out of the window. Once out,
+        // it comes back only over the tab bar.
+        let tabs_right = self.tab_rects.last().map_or(bar.left(), |r| r.right());
+        let away = outside_window
+            || drag.pointer.y < bar.top() - TAB_DETACH_DISTANCE
+            || drag.pointer.y > bar.bottom() + TAB_DETACH_DISTANCE
+            || drag.pointer.x > tabs_right + 2.0 * TAB_DETACH_DISTANCE;
+        drag.detached = crate::multiwindow::MULTI_WINDOW
+            && (away || (drag.detached && !bar.expand(4.0).contains(drag.pointer)));
+        let released = ctx.input(|i| !i.pointer.primary_down());
+        if !drag.detached && index < self.tab_rects.len() {
+            // the place among the other tabs
+            let to = self
+                .tab_rects
+                .iter()
+                .enumerate()
+                .filter(|(i, r)| *i != index && r.center().x < drag.pointer.x)
+                .count();
+            self.move_tab(index, to);
+        }
+        if !released {
+            if drag.detached {
+                ctx.set_cursor_icon(egui::CursorIcon::Grabbing);
+                // the tab follows the pointer while it is over this window
+                let name = self.tabs[index].name();
+                let theme = self.theme;
+                egui::Area::new(egui::Id::unique("tab_drag_ghost"))
+                    .order(egui::Order::Tooltip)
+                    .fixed_pos(drag.pointer - drag.grab)
+                    .interactable(false)
+                    .show(&ctx, |ui| {
+                        egui::Frame::new()
+                            .fill(theme.ctrl_bg)
+                            .stroke(Stroke::new(1.0, theme.edge))
+                            .inner_margin(egui::Margin::symmetric(8, 3))
+                            .show(ui, |ui| {
+                                ui.label(egui::RichText::new(name).color(theme.text).size(12.0));
+                            });
+                    });
+            }
+            self.tab_drag = Some(drag);
+            ctx.request_repaint();
+            return;
+        }
+        self.tab_drag = None;
+        if !drag.detached {
+            return;
+        }
+        let origin = ctx.input(|i| {
+            let v = i.viewport();
+            v.inner_rect.or(v.outer_rect)
+        });
+        let Some(origin) = origin else {
+            // the system does not say where the window is (Wayland)
+            if outside_window && self.tabs.len() > 1 {
+                crate::multiwindow::to_new_window(self, &ctx, index, false);
+            }
+            return;
+        };
+        let screen = origin.min + drag.pointer.to_vec2();
+        // the new window puts the tab under the pointer, at the place the
+        // first tab has in this window
+        let first = self.tab_rects.first().map_or(bar.min, |r| r.min);
+        let grab = first.to_vec2() + drag.grab;
+        crate::multiwindow::drop_outside(self, &ctx, drag.id, screen, grab, outside_window);
     }
 
     /// True while the application is on its way out: tabs that disappear
@@ -813,6 +965,11 @@ impl App {
             cmd::IDM_EDIT_UNDO => tab.doc.can_undo(),
             cmd::IDM_EDIT_REDO => tab.doc.can_redo(),
             cmd::IDM_EDIT_CUT | cmd::IDM_EDIT_COPY => !tab.doc.sel.is_empty(),
+            cmd::IDM_VIEW_GOTO_NEW_INSTANCE => crate::multiwindow::MULTI_WINDOW,
+            // a second copy needs a file to load
+            cmd::IDM_VIEW_LOAD_IN_NEW_INSTANCE => {
+                crate::multiwindow::MULTI_WINDOW && tab.doc.path.is_some()
+            }
             _ => true,
         }
     }
@@ -878,15 +1035,30 @@ impl App {
         let font = FontId::proportional(12.0);
         let bar = ui.available_rect_before_wrap();
         let height = 22.0;
+        let mut rects = Vec::with_capacity(self.tabs.len());
+        let mut drag_start = None;
+        let dragged = self.tab_drag.filter(|d| !d.detached).map(|d| d.id);
         ui.horizontal(|ui| {
             ui.spacing_mut().item_spacing.x = 0.0;
             for (i, tab) in self.tabs.iter().enumerate() {
-                let active = i == self.active;
+                let active = i == self.active || dragged == Some(tab.id);
                 let galley = ui
                     .painter()
                     .layout_no_wrap(tab.name(), font.clone(), t.text);
                 let width = 6.0 + 16.0 + 4.0 + galley.size().x + 6.0 + 12.0 + 6.0;
-                let (rect, resp) = ui.allocate_exact_size(vec2(width, height), Sense::click());
+                let (rect, resp) =
+                    ui.allocate_exact_size(vec2(width, height), Sense::click_and_drag());
+                rects.push(rect);
+                if resp.drag_started() {
+                    if let Some(p) = resp.interact_pointer_pos() {
+                        drag_start = Some(TabDrag {
+                            id: tab.id,
+                            grab: p - rect.min,
+                            pointer: p,
+                            detached: false,
+                        });
+                    }
+                }
                 let p = ui.painter();
                 let fill = if active {
                     t.ctrl_bg
@@ -998,6 +1170,15 @@ impl App {
                 self.new_document();
             }
         }
+        self.tab_rects = rects;
+        self.tab_bar_rect = Rect::from_min_size(bar.min, vec2(bar.width(), height));
+        if let Some(drag) = drag_start {
+            if let Some(i) = self.tabs.iter().position(|t| t.id == drag.id) {
+                self.activate(i);
+            }
+            self.tab_drag = Some(drag);
+        }
+        self.drag_tab(ui);
         if let Some(i) = activate {
             self.activate(i);
         }
@@ -1168,6 +1349,7 @@ impl eframe::App for App {
             crate::platform::open_dropped(self, &ctx, dropped);
         }
         crate::platform::poll(self, &ctx);
+        crate::multiwindow::poll(self, &ctx);
 
         let mut commands = std::mem::take(&mut self.pending_commands);
         let modal_open = !self.close_queue.is_empty();

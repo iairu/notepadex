@@ -10,6 +10,7 @@ mod context_menu;
 mod dialog;
 mod dialogs;
 mod editor;
+mod multiwindow;
 mod palette;
 mod platform;
 mod resources;
@@ -20,10 +21,10 @@ mod theme;
 
 #[cfg(not(target_arch = "wasm32"))]
 fn main() -> eframe::Result {
-    let files: Vec<std::path::PathBuf> = std::env::args_os()
-        .skip(1)
-        .map(std::path::PathBuf::from)
-        .collect();
+    let mut args: Vec<std::ffi::OsString> = std::env::args_os().skip(1).collect();
+    // a window opened for a tab dragged out of another one
+    let launch = multiwindow::Launch::take_from(&mut args);
+    let files: Vec<std::path::PathBuf> = args.into_iter().map(std::path::PathBuf::from).collect();
 
     let mut viewport = egui::ViewportBuilder::default()
         .with_title("NotepadEX")
@@ -33,6 +34,9 @@ fn main() -> eframe::Result {
         .with_resizable(true)
         .with_inner_size([1100.0, 700.0])
         .with_min_inner_size([320.0, 200.0]);
+    if let Some([x, y]) = launch.pos {
+        viewport = viewport.with_position([x, y]);
+    }
     if let Some(icon) = app::load_icon(include_bytes!("../../../docs/brand/logo/notepadex.ico"), 48)
     {
         viewport = viewport.with_icon(std::sync::Arc::new(egui::IconData {
@@ -48,7 +52,17 @@ fn main() -> eframe::Result {
     eframe::run_native(
         "NotepadEX",
         options,
-        Box::new(move |cc| Ok(Box::new(app::App::new(cc, files)))),
+        Box::new(move |cc| {
+            let mut app = app::App::new(cc, files);
+            if let Some(tab) = launch
+                .tab_file
+                .as_deref()
+                .and_then(multiwindow::read_tab_file)
+            {
+                multiwindow::receive_tab(&mut app, tab, None);
+            }
+            Ok(Box::new(app))
+        }),
     )
 }
 

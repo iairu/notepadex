@@ -11,18 +11,19 @@ nex-rc = { path = "../nex-rc" }
 nex-sync = { path = "../nex-sync", features = ["host"] }
 eframe = { version = "0.38", default-features = false, features = ["default_fonts", "system_fonts", "glow", "x11", "wayland", "clipboard"] }
 egui = "0.38"
+serde_json = "1"
 image = { version = "0.25", default-features = false, features = ["bmp", "ico", "png"] }
 
 # The desktop build: native file dialogs.
 [target.'cfg(not(target_arch = "wasm32"))'.dependencies]
 rfd = "0.15"
+getrandom = "0.3"
 
 # The web app (https://www.notepadex.com/app): the same program in the browser.
 [target.'cfg(target_arch = "wasm32")'.dependencies]
 wasm-bindgen = "0.2"
 wasm-bindgen-futures = "0.4"
 js-sys = "0.3"
-serde_json = "1"
 web-sys = { version = "0.3", features = [
     "Document", "Element", "Event", "EventTarget", "HtmlCanvasElement", "Window",
 ] }
