@@ -42,6 +42,8 @@ pub struct ViewState {
     /// The rows of the last frame and what they were made from: document
     /// revision, row width and tab width.
     pub layout: Option<(u64, Option<usize>, usize, std::sync::Arc<Layout>)>,
+    /// Language server diagnostics, hover and completion (crate::lsp).
+    pub lsp: crate::lsp_ui::LspView,
 }
 
 impl ViewState {
@@ -445,6 +447,7 @@ pub fn show(
                         }
                         doc.type_text(&t);
                         view.desired_col = None;
+                        view.lsp.typed = t.chars().last();
                     }
                 }
                 Event::Copy => {
@@ -473,7 +476,10 @@ pub fn show(
                     modifiers,
                     ..
                 } => {
-                    handle_key(doc, view, key, modifiers, page_rows, s);
+                    let plain = !(modifiers.ctrl || modifiers.command || modifiers.alt);
+                    if !(plain && crate::lsp_ui::completion_key(&mut view.lsp, key)) {
+                        handle_key(doc, view, key, modifiers, page_rows, s);
+                    }
                 }
                 _ => {}
             }
@@ -593,6 +599,11 @@ pub fn show(
                 let pos = hit(p, doc);
                 doc.set_caret(pos, shift);
                 view.desired_col = None;
+                view.lsp.completion = None;
+                // Ctrl+click goes to the definition, as in zedex
+                if resp.clicked() && ui.input(|i| i.modifiers.command) {
+                    view.lsp.definition_at = Some(pos);
+                }
             } else if resp.dragged() {
                 let pos = hit(p, doc);
                 doc.set_caret(pos, true);
@@ -769,6 +780,41 @@ pub fn show(
             painter.add(guides);
         }
 
+        // ---- language server: diagnostics and hover ----------------------
+        if !view.lsp.squiggles.is_empty() {
+            crate::lsp_ui::paint_squiggles(
+                &painter,
+                doc,
+                &lay,
+                &view.lsp,
+                tab,
+                first..last,
+                |col| origin.x + text_left + col as f32 * char_w,
+                |row| origin.y + (row + 1) as f32 * row_h,
+            );
+        }
+        match hover.filter(|p| !in_margin(*p)) {
+            Some(p) if ui.input(|i| i.pointer.time_since_last_movement()) > 0.5 => {
+                let pos = hit(p, doc);
+                if view.lsp.hover_sent != Some(pos) {
+                    view.lsp.hover_sent = Some(pos);
+                    view.lsp.hover_at = Some(pos);
+                }
+                if let Some(text) = crate::lsp_ui::tooltip_text(&view.lsp, pos) {
+                    resp.clone().on_hover_ui_at_pointer(|ui| {
+                        ui.set_max_width(560.0);
+                        ui.label(egui::RichText::new(text).monospace());
+                    });
+                }
+            }
+            Some(_) => {
+                view.lsp.hover_sent = None;
+                ui.ctx()
+                    .request_repaint_after(std::time::Duration::from_millis(550));
+            }
+            None => view.lsp.hover_sent = None,
+        }
+
         // ---- matching braces ------------------------------------------------
         if let Some(brace) = doc.brace_near(caret) {
             let other = doc.matching_brace(brace);
@@ -840,6 +886,19 @@ pub fn show(
                 } else {
                     painter
                         .line_segment([pos2(x, y), pos2(x, y + row_h)], Stroke::new(1.0, k.caret));
+                }
+            }
+        }
+
+        // ---- completion list (language server) ---------------------------
+        if let Some(list) = view.lsp.completion.as_ref() {
+            let (row, col) = lay.locate(doc, list.word_start.min(caret), tab);
+            let x = origin.x + text_left + col as f32 * char_w - 22.0;
+            let y = origin.y + (row + 1) as f32 * row_h;
+            if (first..last).contains(&row) {
+                let at = pos2(x.max(clip.left()), y);
+                if let Some(i) = crate::lsp_ui::completion_popup(ui, list, at, &font) {
+                    view.lsp.accept = Some(i);
                 }
             }
         }

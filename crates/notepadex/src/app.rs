@@ -110,6 +110,8 @@ pub struct App {
     /// This window among the other NotepadEX windows.
     #[cfg_attr(target_arch = "wasm32", allow(dead_code))]
     pub windows: crate::multiwindow::Windows,
+    /// Language menu choices and the language servers.
+    pub lsp: crate::lsp::Lsp,
     tab_drag: Option<TabDrag>,
     /// The tabs as drawn in the last frame, in window coordinates.
     tab_rects: Vec<Rect>,
@@ -310,6 +312,14 @@ pub fn palette_extras() -> Vec<crate::palette::Entry> {
             label: format!("Extensions: {title}"),
             action: Action::Command(id),
         });
+    }
+    if !crate::platform::IS_WEB {
+        for (label, id) in crate::lsp::PALETTE {
+            out.push(Entry {
+                label: label.to_string(),
+                action: Action::Command(*id),
+            });
+        }
     }
     let menus = [
         ("Editor Context Menu", crate::context_menu::editor_menu()),
@@ -535,6 +545,7 @@ impl App {
             touch: false,
             session: crate::session::Local::new(crate::session::new_id()),
             windows: crate::multiwindow::Windows::start(ctx),
+            lsp: Default::default(),
             tab_drag: None,
             tab_rects: Vec::new(),
             tab_bar_rect: Rect::NOTHING,
@@ -1112,7 +1123,7 @@ impl App {
                 true
             }
             cmd::IDM_VIEW_WRAP_SYMBOL => s.wrap_symbol,
-            _ => false,
+            _ => crate::lsp::menu_checked(self, id),
         }
     }
 
@@ -1369,11 +1380,7 @@ impl App {
             self.status_message = None;
         }
         let message = self.status_message.as_ref().map(|(m, _)| m.clone());
-        // a language that only an extension knows
-        let message = message.or_else(|| {
-            let path = self.tab().doc.path.clone()?;
-            self.extensions.file_type(&path)
-        });
+        let language = crate::lsp::status_text(self);
         let tab_width = self.settings.tab_width;
         let overtype = self.tab().view.overtype;
         let doc = &self.tab().doc;
@@ -1429,7 +1436,7 @@ impl App {
                     ui.horizontal(|ui| {
                         ui.spacing_mut().item_spacing.x = 0.0;
                         let font = FontId::proportional(12.0);
-                        let message = message.unwrap_or_else(|| "Normal text file".to_string());
+                        let message = message.unwrap_or_else(|| language.clone());
                         for (text, min) in std::iter::once((message, 0.0)).chain(fields) {
                             let galley =
                                 ui.painter()
@@ -1476,7 +1483,7 @@ impl App {
                 ui.painter().with_clip_rect(rest).text(
                     pos2(rest.left() + 5.0, rest.center().y),
                     Align2::LEFT_CENTER,
-                    message.unwrap_or_else(|| "Normal text file".to_string()),
+                    message.unwrap_or_else(|| language.clone()),
                     FontId::proportional(12.0),
                     self.theme.text,
                 );
@@ -1627,6 +1634,7 @@ impl eframe::App for App {
             self.run_command(&ctx, id);
         }
         crate::dialogs::show(self, &ctx);
+        crate::lsp::frame(self, &ctx);
         crate::cloud::poll(self, &ctx);
         crate::cloud::show(self, &ctx);
         crate::extensions::show(self, &ctx);

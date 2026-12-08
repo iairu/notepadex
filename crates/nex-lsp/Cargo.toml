@@ -1,0 +1,17 @@
+[package]
+name = "nex-lsp"
+description = "NotepadEX language server client: one server per language and project, run from a worker thread"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+nex-core = { path = "../nex-core" }
+serde_json = "1"
+
+[[bin]]
+# A tiny language server the tests talk to.
+name = "nex-fake-lsp"
+path = "src/bin/nex-fake-lsp.rs"
+test = false
+doc = false
