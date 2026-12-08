@@ -11,6 +11,7 @@
 # .sha256 beside it. Windows Installer wants three numbers, so the version
 # inside the package is <version> without any pre-release suffix, or the
 # version in Cargo.toml when <version> is not a number (for example "dev").
+# NEX_MSI_VERSION overrides it (the tests use it to build an older package).
 set -euo pipefail
 
 target="${1:?usage: build.sh <target triple> <version>}"
@@ -24,7 +25,7 @@ case "$target" in
   *) echo "error: no installer architecture for $target" >&2; exit 1 ;;
 esac
 
-msi_version="${version%%-*}"
+msi_version="${NEX_MSI_VERSION:-${version%%-*}}"
 if ! [[ "$msi_version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
   msi_version="$(sed -n 's/^version = "\([0-9]*\.[0-9]*\.[0-9]*\).*/\1/p' Cargo.toml | head -n 1)"
 fi

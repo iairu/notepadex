@@ -85,10 +85,15 @@ jobs:
       - name: Zip the portable package
         run: .github/scripts/package.sh "${{ matrix.target }}" "$version"
       - name: Build the installer
-        run: installer/build.sh "${{ matrix.target }}" "$version"
+        run: |
+          installer/build.sh "${{ matrix.target }}" "$version"
+          # An older package, for the upgrade test.
+          mkdir -p target/installer
+          NEX_MSI_VERSION=0.0.1 installer/build.sh "${{ matrix.target }}" old
+          mv dist/NotepadEX-old-* target/installer/
       - name: Test the installer (silent install, upgrade, removal)
         shell: pwsh
-        run: installer/test/smoke.ps1 (Get-Item dist/*.msi).FullName
+        run: installer/test/smoke.ps1 (Get-Item dist/*.msi).FullName (Get-Item target/installer/*.msi).FullName
       - uses: actions/upload-artifact@v7
         with:
           name: notepadex-${{ matrix.target }}

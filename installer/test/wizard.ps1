@@ -2,14 +2,15 @@
 # of every page and checks what the finish page ticks do. Needs an elevated
 # shell on a desktop session, with NotepadEX not installed.
 #
-#   pwsh installer/test/wizard.ps1 dist/NotepadEX-dev-x64.msi dist/wizard
+#   pwsh installer/test/wizard.ps1 dist/NotepadEX-dev-x64.msi target/installer/NotepadEX-old-x64.msi dist/wizard
 #
-# It runs the wizard twice: a first install, then the same package again,
-# which is an upgrade that removes the first one.
-param([Parameter(Mandatory)][string]$Msi, [Parameter(Mandatory)][string]$Out)
+# It runs the wizard twice: a first install of the older package with every
+# tick off, then this package, which upgrades it, with every tick on.
+param([Parameter(Mandatory)][string]$Msi, [Parameter(Mandatory)][string]$Older, [Parameter(Mandatory)][string]$Out)
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.Drawing, System.Windows.Forms
 $Msi = (Resolve-Path $Msi).Path
+$Older = (Resolve-Path $Older).Path
 New-Item -ItemType Directory -Force $Out | Out-Null
 $Out = (Resolve-Path $Out).Path
 
@@ -99,9 +100,9 @@ function Assert([bool]$Condition, [string]$What) {
     Write-Host "ok: $What"
 }
 
-function Invoke-Wizard([string]$Prefix, [bool]$TickFileTypes) {
+function Invoke-Wizard([string]$Package, [string]$Prefix, [bool]$TickAll) {
     $env:NEX_NO_SETTINGS = '1'
-    $setup = Start-Process msiexec.exe -PassThru -ArgumentList '/i', "`"$Msi`"", '/l*v', "`"$Out\$Prefix.log`""
+    $setup = Start-Process msiexec.exe -PassThru -ArgumentList '/i', "`"$Package`"", '/l*v', "`"$Out\$Prefix.log`""
 
     $page = Wait-Control 'Next'
     Save-Page $page.Dialog "$Prefix-1-welcome"
@@ -119,23 +120,29 @@ function Invoke-Wizard([string]$Prefix, [bool]$TickFileTypes) {
     $page = Wait-Control 'Install'
     Save-Page $page.Dialog "$Prefix-4-ready"
     Push $page.Control
-    Start-Sleep -Milliseconds 700
-    $progress = [NexUi]::AnyDialog()
-    if ($progress -ne [IntPtr]::Zero) { Save-Page $progress "$Prefix-5-progress" }
 
     $page = Wait-Control 'Finish' 300
-    Assert (Get-Ticked (Wait-Control 'Launch NotepadEX').Control) "$Prefix`: the launch tick is on by default"
-    if ($TickFileTypes) {
+    $launch = (Wait-Control 'Launch NotepadEX').Control
+    Assert (Get-Ticked $launch) "$Prefix`: the launch tick is on by default"
+    if ($TickAll) {
         Tick (Wait-Control 'Open .md files with NotepadEX').Control
         Tick (Wait-Control 'Open .txt files with NotepadEX').Control
+    } else {
+        Push $launch
+        Assert (-not (Get-Ticked $launch)) "$Prefix`: the launch tick can be turned off"
     }
-    Save-Page $page.Dialog "$Prefix-6-finish"
+    Save-Page $page.Dialog "$Prefix-5-finish"
     Push $page.Control
     if (-not $setup.WaitForExit(60000)) { throw 'Setup did not close after Finish.' }
     Assert ($setup.ExitCode -eq 0) "$Prefix`: Setup ended with exit code 0"
 }
 
-Invoke-Wizard 'install' $true
+Invoke-Wizard $Older 'install' $false
+Assert ($null -eq (Get-Process notepadex -ErrorAction SilentlyContinue)) 'with the launch tick off NotepadEX did not start'
+Assert (-not (Test-Path 'HKCU:\Software\Classes\.md')) 'with the file type ticks off .md is untouched'
+
+Invoke-Wizard $Msi 'upgrade' $true
+Assert (Select-String -Path "$Out\upgrade.log" -Pattern 'Doing action: RemoveExistingProducts' -Quiet) 'the upgrade removed the previous version'
 foreach ($ext in '.md', '.txt') {
     $progid = (Get-ItemProperty "HKCU:\Software\Classes\$ext" -ErrorAction SilentlyContinue).'(default)'
     Assert ($progid -eq "NotepadEX$ext") "the $ext tick made NotepadEX$ext the user's choice"
@@ -143,24 +150,10 @@ foreach ($ext in '.md', '.txt') {
 $app = $null
 foreach ($i in 1..50) { $app = Get-Process notepadex -ErrorAction SilentlyContinue; if ($app) { break }; Start-Sleep -Milliseconds 200 }
 Assert ($null -ne $app) 'the launch tick started NotepadEX'
-Start-Sleep -Seconds 2
-[System.Windows.Forms.SendKeys]::Flush()
-$screen = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
-$bitmap = New-Object System.Drawing.Bitmap $screen.Width, $screen.Height
-$graphics = [System.Drawing.Graphics]::FromImage($bitmap)
-$graphics.CopyFromScreen(0, 0, 0, 0, $bitmap.Size)
-$bitmap.Save((Join-Path $Out 'install-7-launched.png'), [System.Drawing.Imaging.ImageFormat]::Png)
-$graphics.Dispose(); $bitmap.Dispose()
 $app | Stop-Process -Force
-Start-Sleep -Seconds 1
-
-Remove-Item 'HKCU:\Software\Classes\.md', 'HKCU:\Software\Classes\.txt' -Recurse -ErrorAction SilentlyContinue
-Invoke-Wizard 'upgrade' $false
-Assert (Select-String -Path "$Out\upgrade.log" -Pattern 'RemoveExistingProducts' -Quiet) 'the upgrade removed the previous version'
-Assert (-not (Test-Path 'HKCU:\Software\Classes\.md')) 'file types stay untouched when the ticks are off'
-Get-Process notepadex -ErrorAction SilentlyContinue | Stop-Process -Force
 Start-Sleep -Seconds 1
 
 $remove = Start-Process msiexec.exe -Wait -PassThru -ArgumentList '/x', "`"$Msi`"", '/qn', '/norestart'
 Assert ($remove.ExitCode -eq 0) 'NotepadEX was removed again'
+Remove-Item 'HKCU:\Software\Classes\.md', 'HKCU:\Software\Classes\.txt' -Recurse -ErrorAction SilentlyContinue
 Write-Host 'The wizard passed.'

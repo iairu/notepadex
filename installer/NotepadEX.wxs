@@ -160,14 +160,15 @@
 
       <Dialog Id="NexExitDlg" Width="370" Height="270" Title="!(loc.ExitDialog_Title)">
         <Control Id="Finish" Type="PushButton" X="236" Y="243" Width="56" Height="17" Default="yes" Cancel="yes" Text="!(loc.WixUIFinish)" />
+        <Control Id="Cancel" Type="PushButton" X="304" Y="243" Width="56" Height="17" Disabled="yes" Text="!(loc.WixUICancel)" />
+        <Control Id="Bitmap" Type="Bitmap" X="0" Y="0" Width="370" Height="234" TabSkip="no" Text="!(loc.ExitDialogBitmap)" />
+        <!-- After the bitmap, so the bitmap does not paint over them. -->
         <Control Id="LaunchCheckBox" Type="CheckBox" X="135" Y="112" Width="220" Height="14" Hidden="yes"
                  Property="NEX_LAUNCH" CheckBoxValue="1" Text="!(loc.NexExitLaunch)" ShowCondition="NOT Installed" />
         <Control Id="MdCheckBox" Type="CheckBox" X="135" Y="130" Width="220" Height="14" Hidden="yes"
                  Property="NEX_ASSOC_MD" CheckBoxValue="1" Text="!(loc.NexExitMd)" ShowCondition="NOT Installed" />
         <Control Id="TxtCheckBox" Type="CheckBox" X="135" Y="148" Width="220" Height="14" Hidden="yes"
                  Property="NEX_ASSOC_TXT" CheckBoxValue="1" Text="!(loc.NexExitTxt)" ShowCondition="NOT Installed" />
-        <Control Id="Cancel" Type="PushButton" X="304" Y="243" Width="56" Height="17" Disabled="yes" Text="!(loc.WixUICancel)" />
-        <Control Id="Bitmap" Type="Bitmap" X="0" Y="0" Width="370" Height="234" TabSkip="no" Text="!(loc.ExitDialogBitmap)" />
         <Control Id="Back" Type="PushButton" X="180" Y="243" Width="56" Height="17" Disabled="yes" Text="!(loc.WixUIBack)" />
         <Control Id="BottomLine" Type="Line" X="0" Y="234" Width="370" Height="0" />
         <Control Id="Title" Type="Text" X="135" Y="20" Width="220" Height="50" Transparent="yes" NoPrefix="yes" Text="!(loc.NexExitTitle)" />

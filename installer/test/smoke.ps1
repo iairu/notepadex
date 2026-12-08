@@ -1,10 +1,12 @@
-# Installs, upgrades and removes NotepadEX silently and checks what each step
-# leaves on the computer. Needs an elevated shell.
+# Installs an older NotepadEX, upgrades it to this one, and removes it, all
+# silently, and checks what each step leaves on the computer. Needs an
+# elevated shell.
 #
-#   pwsh installer/test/smoke.ps1 dist/NotepadEX-dev-x64.msi
-param([Parameter(Mandatory)][string]$Msi)
+#   pwsh installer/test/smoke.ps1 dist/NotepadEX-dev-x64.msi target/installer/NotepadEX-old-x64.msi
+param([Parameter(Mandatory)][string]$Msi, [Parameter(Mandatory)][string]$Older)
 $ErrorActionPreference = 'Stop'
 $Msi = (Resolve-Path $Msi).Path
+$Older = (Resolve-Path $Older).Path
 $dir = Join-Path $env:ProgramFiles 'NotepadEX'
 $logs = Join-Path (Split-Path $Msi) 'installer-logs'
 New-Item -ItemType Directory -Force $logs | Out-Null
@@ -23,8 +25,15 @@ function Get-Installed {
     @(Get-ItemProperty $roots -ErrorAction SilentlyContinue | Where-Object { $_.PSObject.Properties['DisplayName'] -and $_.DisplayName -eq 'NotepadEX' })
 }
 
-Write-Host '== install =='
+Write-Host '== install the older version =='
+Invoke-Msi @('/i', "`"$Older`"") 'install-older.log'
+$olderVersion = (Get-Installed)[0].DisplayVersion
+Write-Host "installed $olderVersion"
+
+Write-Host '== upgrade to this version =='
 Invoke-Msi @('/i', "`"$Msi`"") 'install.log'
+Assert (Select-String -Path "$logs\install.log" -Pattern 'Doing action: RemoveExistingProducts' -Quiet) 'the upgrade removed the older version'
+Assert ((Get-Installed)[0].DisplayVersion -ne $olderVersion) "the installed version changed from $olderVersion to $((Get-Installed)[0].DisplayVersion)"
 Assert (Test-Path "$dir\notepadex.exe") 'notepadex.exe is installed'
 Assert (Test-Path "$dir\LICENSE.txt") 'the licence is installed'
 Assert (Test-Path "$dir\associate.cmd") 'associate.cmd is installed'
@@ -45,9 +54,8 @@ foreach ($ext in '.md', '.txt') {
     Assert ($progid -eq "NotepadEX$ext") "$ext points at NotepadEX$ext for this user"
 }
 
-Write-Host '== upgrade (the same package again) =='
-Invoke-Msi @('/i', "`"$Msi`"") 'upgrade.log'
-Assert (Select-String -Path "$logs\upgrade.log" -Pattern 'RemoveExistingProducts' -Quiet) 'the upgrade ran RemoveExistingProducts'
+Write-Host '== repair =='
+Invoke-Msi @('/fa', "`"$Msi`"") 'repair.log'
 Assert (Test-Path "$dir\notepadex.exe") 'notepadex.exe is still installed'
 Assert ((Get-Installed).Count -eq 1) 'still one entry in Installed apps'
 
