@@ -12,6 +12,7 @@ mod editor;
 mod palette;
 mod resources;
 mod tables;
+mod theme;
 
 fn main() -> eframe::Result {
     let files: Vec<std::path::PathBuf> = std::env::args_os()

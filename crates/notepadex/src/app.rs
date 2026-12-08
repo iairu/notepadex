@@ -13,6 +13,8 @@ use nex_rc::{strip_mnemonic, MenuItem};
 use std::collections::{HashMap, VecDeque};
 use std::path::PathBuf;
 
+use crate::theme::Theme;
+
 pub const APP_NAME: &str = "NotepadEX";
 pub const DEFAULT_FONT_SIZE: f32 = 13.0;
 
@@ -45,8 +47,8 @@ enum ToolItem {
     Button {
         command: i32,
         tip: String,
-        icon: TextureHandle,
-        disabled_icon: TextureHandle,
+        /// Enabled and disabled, for light mode and for dark mode.
+        icons: [TextureHandle; 4],
     },
 }
 
@@ -64,7 +66,7 @@ pub struct App {
     editor_menu: Vec<crate::context_menu::Entry>,
     tab_menu: Vec<crate::context_menu::Entry>,
     /// NotepadEX mark shown in the title bar.
-    pub logo: TextureHandle,
+    pub theme: Theme,
     /// Transient message shown in the status bar, with its expiry time.
     pub status_message: Option<(String, f64)>,
     /// Documents waiting to be closed (each may ask to be saved first).
@@ -244,29 +246,20 @@ fn collect_titles(items: &[MenuItem], out: &mut HashMap<i32, String>) {
 impl App {
     pub fn new(cc: &eframe::CreationContext<'_>, files: Vec<PathBuf>) -> Self {
         let ctx = &cc.egui_ctx;
-        ctx.set_theme(egui::Theme::Light);
+        let mut dialogs = Dialogs::new();
+        // Development hook: NOTEPADEX_THEME=light|black|red|green|blue|purple|cyan|olive
+        if let Ok(name) = std::env::var("NOTEPADEX_THEME") {
+            match name.to_ascii_uppercase().as_str() {
+                "LIGHT" => dialogs.set_theme_radios(Some("IDC_RADIO_DARKMODE_LIGHTMODE"), None),
+                tone => dialogs.set_theme_radios(
+                    Some("IDC_RADIO_DARKMODE_DARKMODE"),
+                    Some(&format!("IDC_RADIO_DARKMODE_{tone}")),
+                ),
+            }
+        }
+        let theme = Theme::new(dialogs.theme_mode(true));
+        theme.apply(ctx);
         ctx.all_styles_mut(|style| {
-            style.visuals = egui::Visuals::light();
-            style.visuals.panel_fill = Color32::from_rgb(0xF0, 0xF0, 0xF0);
-            style.visuals.window_fill = Color32::from_rgb(0xF0, 0xF0, 0xF0);
-            style.visuals.extreme_bg_color = Color32::WHITE;
-            style.visuals.window_corner_radius = 4.into();
-            style.visuals.menu_corner_radius = 2.into();
-            style.visuals.widgets.noninteractive.corner_radius = 2.into();
-            style.visuals.widgets.inactive.corner_radius = 2.into();
-            style.visuals.widgets.hovered.corner_radius = 2.into();
-            style.visuals.widgets.active.corner_radius = 2.into();
-            style.visuals.widgets.open.corner_radius = 2.into();
-            style.visuals.widgets.inactive.weak_bg_fill = Color32::from_rgb(0xE1, 0xE1, 0xE1);
-            style.visuals.widgets.inactive.bg_stroke =
-                Stroke::new(1.0, Color32::from_rgb(0xAD, 0xAD, 0xAD));
-            style.visuals.widgets.hovered.weak_bg_fill = Color32::from_rgb(0xE5, 0xF1, 0xFB);
-            style.visuals.widgets.hovered.bg_stroke =
-                Stroke::new(1.0, Color32::from_rgb(0x00, 0x78, 0xD7));
-            style.visuals.widgets.active.weak_bg_fill = Color32::from_rgb(0xCC, 0xE4, 0xF7);
-            style.visuals.selection.bg_fill = Color32::from_rgb(0x91, 0xC9, 0xF7);
-            style.visuals.selection.stroke = Stroke::new(1.0, Color32::BLACK);
-            style.visuals.override_text_color = Some(Color32::BLACK);
             for font in style.text_styles.values_mut() {
                 font.size = if font.family == egui::FontFamily::Monospace {
                     12.0
@@ -287,11 +280,12 @@ impl App {
                     .unwrap_or_else(|| egui::ColorImage::filled([16, 16], Color32::TRANSPARENT));
                 ctx.load_texture(path, image, egui::TextureOptions::LINEAR)
             };
+            // Notepad++ has a second icon set for dark mode
+            let dark = |path: &str| load(&path.replace("icons/light/", "icons/dark/"));
             toolbar.push(ToolItem::Button {
                 command: resources::command_id(command).unwrap_or(0),
                 tip: String::new(),
-                icon: load(icon),
-                disabled_icon: load(disabled),
+                icons: [load(icon), load(disabled), dark(icon), dark(disabled)],
             });
         }
 
@@ -368,30 +362,21 @@ impl App {
                 auto_indent: true,
                 show_whitespace: false,
                 show_eol: false,
+                indent_guides: true, // on by default in Notepad++
+                colors: theme.editor,
             },
             toolbar,
             shortcuts,
             shortcut_text,
             command_titles,
-            dialogs: Dialogs::new(),
+            dialogs,
             palette: crate::palette::Palette::new(
                 &resources::menu("IDR_M30_MENU").items,
                 palette_extras(),
             ),
             editor_menu: crate::context_menu::editor_menu(),
             tab_menu: crate::context_menu::tab_menu(),
-            logo: {
-                let png = include_bytes!("../../../docs/brand/png/icon-64.png");
-                let image = image::load_from_memory_with_format(png, image::ImageFormat::Png)
-                    .map(|i| i.to_rgba8())
-                    .unwrap_or_else(|_| image::RgbaImage::new(1, 1));
-                let size = [image.width() as usize, image.height() as usize];
-                ctx.load_texture(
-                    "logo",
-                    egui::ColorImage::from_rgba_unmultiplied(size, &image),
-                    egui::TextureOptions::LINEAR,
-                )
-            },
+            theme,
             status_message: None,
             close_queue: VecDeque::new(),
             exit_after_close: false,
@@ -728,7 +713,7 @@ impl App {
                                     c + vec2(4.5, -2.5),
                                     c + vec2(0.0, 3.5),
                                 ],
-                                Color32::from_gray(0x30),
+                                self.theme.text,
                                 Stroke::NONE,
                             ));
                         }
@@ -738,14 +723,10 @@ impl App {
                             let (rect, resp) =
                                 ui.allocate_exact_size(vec2(20.0, 18.0), Sense::click());
                             if resp.hovered() {
-                                ui.painter().rect_filled(
-                                    rect,
-                                    2.0,
-                                    Color32::from_rgb(0xE5, 0xF1, 0xFB),
-                                );
+                                ui.painter().rect_filled(rect, 2.0, self.theme.hot_bg);
                             }
                             let c = rect.center();
-                            let stroke = Stroke::new(1.4, Color32::from_gray(0x30));
+                            let stroke = Stroke::new(1.4, self.theme.text);
                             let p = ui.painter();
                             if text == "＋" {
                                 p.line_segment([c - vec2(4.5, 0.0), c + vec2(4.5, 0.0)], stroke);
@@ -775,6 +756,7 @@ impl App {
             cmd::IDM_VIEW_TAB_SPACE => s.show_whitespace && !s.show_eol,
             cmd::IDM_VIEW_EOL => s.show_eol && !s.show_whitespace,
             cmd::IDM_VIEW_ALL_CHARACTERS => s.show_whitespace && s.show_eol,
+            cmd::IDM_VIEW_INDENT_GUIDE => s.indent_guides,
             _ => false,
         }
     }
@@ -803,17 +785,17 @@ impl App {
                         ui.painter().vline(
                             r.center().x,
                             r.y_range().shrink(2.0),
-                            Stroke::new(1.0, Color32::from_gray(0xC0)),
+                            Stroke::new(1.0, self.theme.line),
                         );
                     }
                     ToolItem::Button {
                         command,
                         tip,
-                        icon,
-                        disabled_icon,
+                        icons,
                     } => {
                         let enabled = self.command_enabled(*command);
-                        let tex = if enabled { icon } else { disabled_icon };
+                        let set = if self.theme.is_dark() { 2 } else { 0 };
+                        let tex = &icons[set + usize::from(!enabled)];
                         let image = egui::Image::new((tex.id(), vec2(16.0, 16.0)));
                         let checked = self.command_checked(*command);
                         let button = egui::Button::image(image)
@@ -836,6 +818,7 @@ impl App {
     }
 
     fn tab_bar(&mut self, ui: &mut Ui) -> Option<i32> {
+        let t = self.theme;
         let mut command = None;
         let mut activate = None;
         let mut close = None;
@@ -848,12 +831,14 @@ impl App {
                 let active = i == self.active;
                 let galley = ui
                     .painter()
-                    .layout_no_wrap(tab.name(), font.clone(), Color32::BLACK);
+                    .layout_no_wrap(tab.name(), font.clone(), t.text);
                 let width = 6.0 + 16.0 + 4.0 + galley.size().x + 6.0 + 12.0 + 6.0;
                 let (rect, resp) = ui.allocate_exact_size(vec2(width, height), Sense::click());
                 let p = ui.painter();
                 let fill = if active {
-                    Color32::WHITE
+                    t.ctrl_bg
+                } else if t.is_dark() {
+                    t.bg
                 } else {
                     Color32::from_rgb(0xE6, 0xE6, 0xE6)
                 };
@@ -861,7 +846,14 @@ impl App {
                 p.rect_stroke(
                     rect,
                     0.0,
-                    Stroke::new(1.0, Color32::from_gray(0xB8)),
+                    Stroke::new(
+                        1.0,
+                        if t.is_dark() {
+                            t.edge
+                        } else {
+                            Color32::from_gray(0xB8)
+                        },
+                    ),
                     egui::StrokeKind::Inside,
                 );
                 if active {
@@ -894,7 +886,7 @@ impl App {
                         rect.center().y - galley.size().y / 2.0 + 1.0,
                     ),
                     galley,
-                    Color32::BLACK,
+                    t.text,
                 );
 
                 let x_rect = Rect::from_center_size(
@@ -909,7 +901,7 @@ impl App {
                 let x_color = if x_resp.hovered() {
                     Color32::from_rgb(0xD0, 0x30, 0x30)
                 } else {
-                    Color32::from_gray(0x70)
+                    t.dim_text
                 };
                 let c = x_rect.center();
                 ui.painter().line_segment(
@@ -1020,14 +1012,14 @@ impl App {
                     ui.painter().vline(
                         rect.left(),
                         rect.y_range(),
-                        Stroke::new(1.0, Color32::from_gray(0xD0)),
+                        Stroke::new(1.0, self.theme.line),
                     );
                     ui.painter().text(
                         pos2(rect.left() + 5.0, rect.center().y),
                         Align2::LEFT_CENTER,
                         text,
                         FontId::proportional(12.0),
-                        Color32::BLACK,
+                        self.theme.text,
                     );
                 }
                 let rest = ui.available_rect_before_wrap();
@@ -1036,7 +1028,7 @@ impl App {
                     Align2::LEFT_CENTER,
                     message.unwrap_or_else(|| "Normal text file".to_string()),
                     FontId::proportional(12.0),
-                    Color32::BLACK,
+                    self.theme.text,
                 );
             });
         });
@@ -1103,7 +1095,16 @@ impl eframe::App for App {
             }
         }
 
-        let panel = egui::Frame::new().fill(Color32::from_rgb(0xF0, 0xF0, 0xF0));
+        // Preferences > Dark Mode decides the theme of the whole window.
+        let system_dark = ctx.system_theme() != Some(egui::Theme::Light);
+        let mode = self.dialogs.theme_mode(system_dark);
+        if mode != self.theme.mode {
+            self.theme = Theme::new(mode);
+            self.theme.apply(&ctx);
+            self.settings.colors = self.theme.editor;
+        }
+
+        let panel = egui::Frame::new().fill(self.theme.bg);
         let bar = egui::Panel::top("titlebar")
             .exact_size(crate::chrome::TITLEBAR_H)
             .frame(egui::Frame::new())

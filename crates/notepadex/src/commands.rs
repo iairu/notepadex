@@ -440,6 +440,7 @@ impl App {
                     wanted
                 };
             }
+            IDM_VIEW_INDENT_GUIDE => self.settings.indent_guides = !self.settings.indent_guides,
             IDM_VIEW_ZOOMIN => self.settings.font_size = (self.settings.font_size + 1.0).min(60.0),
             IDM_VIEW_ZOOMOUT => self.settings.font_size = (self.settings.font_size - 1.0).max(5.0),
             IDM_VIEW_ZOOMRESTORE => self.settings.font_size = DEFAULT_FONT_SIZE,

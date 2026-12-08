@@ -56,15 +56,20 @@ Principles:
   menu, and every Preferences page and control ("Preferences: Page: Group: Setting").
   Picking a setting opens Preferences on its page with the control outlined.
 - Right-click menus of the editor (default `contextMenu.xml`) and of the tabs.
+- Themes: the light mode and the dark mode tones of Notepad++ (Preferences > Dark Mode)
+  colour the whole window, the custom title bar included. NotepadEX starts in dark mode
+  with the black tone. The title bar's logo is yellow on the black tone, white on the
+  other dark tones and black in light mode. To do: the "Customized" tone's colour pickers.
 
 ### M2: editor engine parity, part 1 (in progress)
 
 Done: bookmarks with the bookmark margin (toggle, next, previous, clear, inverse, cut /
 copy / delete bookmarked lines, delete the others), overtype mode with the INS/OVR status
 field, Show Space and Tab / End of Line / All Characters, brace matching highlight, Go to
-Matching Brace and Select All In-between, check marks on menu entries.
+Matching Brace and Select All In-between, indent guides (View > Show Symbol > Show Indent
+Guide), check marks on menu entries.
 
-To do: word wrap, multiple carets and column selection, indent guides, the Scintilla key
+To do: word wrap, multiple carets and column selection, the Scintilla key
 table (`scintKeyDefs`), Unicode column widths, proper local time, large-file handling.
 
 ### M3: syntax highlighting

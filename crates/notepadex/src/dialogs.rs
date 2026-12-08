@@ -3,7 +3,8 @@
 use crate::app::App;
 use crate::dialog::{self, DialogState, DLU_X, DLU_Y};
 use crate::resources;
-use egui::{pos2, vec2, Align, Color32, FontId, Layout, Rect, Sense, Stroke};
+use crate::theme::{Mode, Tone};
+use egui::{pos2, vec2, Align, FontId, Layout, Rect, Sense, Stroke};
 use nex_core::SearchOptions;
 use nex_rc::{Control, ControlKind, Dialog};
 
@@ -216,6 +217,12 @@ pub fn preference_settings() -> Vec<(usize, String, String)> {
     out
 }
 
+/// Index of "Dark Mode" in [`PREFERENCE_PAGES`], and the first radio
+/// button of its two groups.
+const DARK_MODE_PAGE: usize = 5;
+const MODE_RADIOS: &str = "IDC_RADIO_DARKMODE_LIGHTMODE";
+const TONE_RADIOS: &str = "IDC_RADIO_DARKMODE_BLACK";
+
 pub const FIND_TABS: &[&str] = &[
     "Find",
     "Replace",
@@ -339,6 +346,13 @@ impl Dialogs {
         let titles: Vec<&str> = PREFERENCE_PAGES.iter().map(|(t, _)| *t).collect();
         preferences.set_items("IDC_LIST_DLGTITLE", &titles);
 
+        // NotepadEX starts in dark mode with the black tone.
+        let mut dark = DialogState::default();
+        dark.texts.insert(
+            format!("radio:{MODE_RADIOS}"),
+            "IDC_RADIO_DARKMODE_DARKMODE".to_string(),
+        );
+
         let mut find = DialogState::default();
         find.set_checked("IDWRAP", true);
 
@@ -353,7 +367,15 @@ impl Dialogs {
         Dialogs {
             preferences_open: false,
             preferences,
-            preference_pages: vec![DialogState::default(); PREFERENCE_PAGES.len()],
+            preference_pages: (0..PREFERENCE_PAGES.len())
+                .map(|page| {
+                    if page == DARK_MODE_PAGE {
+                        dark.clone()
+                    } else {
+                        DialogState::default()
+                    }
+                })
+                .collect(),
             find_open: false,
             find_tab: 0,
             find,
@@ -394,6 +416,41 @@ impl Dialogs {
             .selected
             .insert("IDC_LIST_DLGTITLE".to_string(), page);
         self.preference_pages[page].highlight = control.map(|c| (c, now + 3.0));
+    }
+
+    /// The theme chosen on the Dark Mode page. `system_dark` answers
+    /// "Follow Windows".
+    pub fn theme_mode(&self, system_dark: bool) -> Mode {
+        let page = &self.preference_pages[DARK_MODE_PAGE];
+        let dark = match page.radio(MODE_RADIOS).as_str() {
+            "IDC_RADIO_DARKMODE_DARKMODE" => true,
+            "IDC_RADIO_DARKMODE_FOLLOWWINDOWS" => system_dark,
+            _ => false,
+        };
+        if !dark {
+            return Mode::Light;
+        }
+        Mode::Dark(match page.radio(TONE_RADIOS).as_str() {
+            "IDC_RADIO_DARKMODE_RED" => Tone::Red,
+            "IDC_RADIO_DARKMODE_GREEN" => Tone::Green,
+            "IDC_RADIO_DARKMODE_BLUE" => Tone::Blue,
+            "IDC_RADIO_DARKMODE_PURPLE" => Tone::Purple,
+            "IDC_RADIO_DARKMODE_CYAN" => Tone::Cyan,
+            "IDC_RADIO_DARKMODE_OLIVE" => Tone::Olive,
+            // "Customized" has no colour pickers yet
+            _ => Tone::Black,
+        })
+    }
+
+    /// Picks radio buttons of the Dark Mode page (by identifier).
+    pub fn set_theme_radios(&mut self, mode: Option<&str>, tone: Option<&str>) {
+        let page = &mut self.preference_pages[DARK_MODE_PAGE];
+        for (group, value) in [(MODE_RADIOS, mode), (TONE_RADIOS, tone)] {
+            if let Some(value) = value {
+                page.texts
+                    .insert(format!("radio:{group}"), value.to_string());
+            }
+        }
     }
 
     pub fn open_goto(&mut self) {
@@ -530,31 +587,33 @@ fn show_find(app: &mut App, ctx: &egui::Context) {
         &visible,
         |ui, origin| {
             // tab strip across the top of the dialog
+            let v = ui.visuals();
+            let (text, active, inactive, edge) = (
+                v.text_color(),
+                v.extreme_bg_color,
+                v.widgets.inactive.weak_bg_fill,
+                v.widgets.inactive.bg_stroke.color,
+            );
             let mut x = origin.x + 4.0;
             let font = FontId::proportional(dialog::FONT_SIZE);
             for (i, title) in FIND_TABS.iter().enumerate() {
-                let galley =
-                    ui.painter()
-                        .layout_no_wrap(title.to_string(), font.clone(), Color32::BLACK);
+                let galley = ui
+                    .painter()
+                    .layout_no_wrap(title.to_string(), font.clone(), text);
                 let rect = Rect::from_min_size(
                     pos2(x, origin.y + 3.0),
                     vec2(galley.size().x + 14.0, 20.0),
                 );
                 let resp = ui.interact(rect, ui.scope_id().with(("find_tab", i)), Sense::click());
-                let fill = if i == tab {
-                    Color32::WHITE
-                } else {
-                    Color32::from_rgb(0xE6, 0xE6, 0xE6)
-                };
+                let fill = if i == tab { active } else { inactive };
                 ui.painter().rect_filled(rect, 0.0, fill);
                 ui.painter().rect_stroke(
                     rect,
                     0.0,
-                    Stroke::new(1.0, Color32::from_gray(0xB8)),
+                    Stroke::new(1.0, edge),
                     egui::StrokeKind::Inside,
                 );
-                ui.painter()
-                    .galley(rect.min + vec2(7.0, 3.0), galley, Color32::BLACK);
+                ui.painter().galley(rect.min + vec2(7.0, 3.0), galley, text);
                 if resp.clicked() {
                     new_tab = i;
                 }
