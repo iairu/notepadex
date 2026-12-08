@@ -1,0 +1,905 @@
+//! Language servers in the editor: the Language menu, the status bar's
+//! language and server state, diagnostics, hover, completion and go to
+//! definition.
+//!
+//! The servers themselves run in `nex-lsp` (desktop only: the web app
+//! cannot start programs). Every frame [`frame`] sends the documents that
+//! changed, turns the server's answers into what the editor draws
+//! (`crate::lsp_ui::LspView`) and acts on what the editor asked for.
+
+// The web app has no servers: only the Language menu part runs there.
+#![cfg_attr(target_arch = "wasm32", allow(dead_code))]
+
+use crate::app::App;
+#[cfg(not(target_arch = "wasm32"))]
+use crate::lsp_ui::{CompletionEntry, CompletionList, Squiggle};
+use nex_core::{lang, Document, Language};
+use std::collections::HashMap;
+#[cfg(not(target_arch = "wasm32"))]
+use std::path::PathBuf;
+
+/// Command palette entries (outside the Notepad++ command range).
+pub const CMD_LSP_INSTALL: i32 = 900_100;
+pub const CMD_LSP_RESTART: i32 = 900_101;
+pub const CMD_LSP_DEFINITION: i32 = 900_102;
+pub const CMD_LSP_CONFIG: i32 = 900_103;
+
+pub const PALETTE: &[(&str, i32)] = &[
+    (
+        "Language Server: Install for This Language",
+        CMD_LSP_INSTALL,
+    ),
+    ("Language Server: Restart", CMD_LSP_RESTART),
+    ("Language Server: Go to Definition", CMD_LSP_DEFINITION),
+    ("Language Server: Settings (lsp.json)", CMD_LSP_CONFIG),
+];
+
+/// Documents above this size are not sent to servers.
+#[cfg(not(target_arch = "wasm32"))]
+const MAX_BYTES: usize = 8 << 20;
+
+#[derive(Default)]
+pub struct Lsp {
+    /// Languages chosen in the Language menu, by tab id.
+    chosen: HashMap<u64, &'static Language>,
+    #[cfg(not(target_arch = "wasm32"))]
+    native: Option<Native>,
+}
+
+pub fn is_word_char(c: char) -> bool {
+    c.is_alphanumeric() || c == '_' || c == '$'
+}
+
+/// Start of the word that ends at `pos`.
+pub fn word_start(doc: &Document, pos: usize) -> usize {
+    let line_start = doc.line_start(doc.line_of(pos));
+    let before = doc.slice(line_start, pos);
+    let word = before
+        .chars()
+        .rev()
+        .take_while(|c| is_word_char(*c))
+        .count();
+    pos - word
+}
+
+/// The language of a tab: the Language menu's choice, else detected from
+/// the file name.
+pub fn language_of(app: &App, index: usize) -> &'static Language {
+    let tab = &app.tabs[index];
+    if let Some(l) = app.lsp.chosen.get(&tab.id) {
+        return l;
+    }
+    let Some(path) = &tab.doc.path else {
+        return lang::normal_text();
+    };
+    let detected = lang::detect(path);
+    if detected.lang_type != nex_core::LangType::TEXT {
+        return detected;
+    }
+    // a language that only a zedex extension knows
+    match app.extensions.store.language_for_path(path) {
+        Some(l) => extension_language(&l.name),
+        None => detected,
+    }
+}
+
+/// The `Language` of a language a zedex extension adds ("Elixir"), made
+/// once per name: `ext:elixir`, "Elixir file".
+pub fn extension_language(name: &str) -> &'static Language {
+    use std::sync::{Mutex, OnceLock};
+    static MADE: OnceLock<Mutex<HashMap<String, &'static Language>>> = OnceLock::new();
+    let mut made = MADE
+        .get_or_init(Default::default)
+        .lock()
+        .unwrap_or_else(|e| e.into_inner());
+    made.entry(name.to_string()).or_insert_with(|| {
+        let leak = |s: String| -> &'static str { Box::leak(s.into_boxed_str()) };
+        Box::leak(Box::new(Language {
+            name: leak(format!("ext:{}", name.to_lowercase())),
+            short_name: leak(name.to_string()),
+            long_name: leak(format!("{name} file")),
+            lang_type: nex_core::LangType::EXTERNAL,
+            menu_id: None,
+            extensions: &[],
+            lsp_id: leak(name.to_lowercase().replace(' ', "")),
+        }))
+    })
+}
+
+/// The `nex_core::lang` name for a language named by an extension: a
+/// Notepad++ language when one has that name, else `ext:<name>`.
+pub fn language_name_for_extension(name: &str) -> String {
+    lang::LANGUAGES
+        .iter()
+        .find(|l| l.short_name.eq_ignore_ascii_case(name) || l.name.eq_ignore_ascii_case(name))
+        .map(|l| l.name.to_string())
+        .unwrap_or_else(|| extension_language(name).name.to_string())
+}
+
+/// Status bar text: the language's description, then the server's state.
+pub fn status_text(app: &App) -> String {
+    let index = app.active.min(app.tabs.len() - 1);
+    let language = language_of(app, index);
+    #[cfg(not(target_arch = "wasm32"))]
+    if let Some(n) = &app.lsp.native {
+        if let Some(state) = n.states.get(&app.tabs[index].id) {
+            if let Some(s) = describe(state, &n.progress) {
+                return format!("{}    {s}", language.long_name);
+            }
+        }
+    }
+    language.long_name.to_string()
+}
+
+/// The Language menu shows the tab's language checked.
+pub fn menu_checked(app: &App, id: i32) -> bool {
+    let Some(name) = crate::resources::npp().command_names.get(&id) else {
+        return false;
+    };
+    if !name.starts_with("IDM_LANG_") || app.tabs.is_empty() {
+        return false;
+    }
+    let index = app.active.min(app.tabs.len() - 1);
+    language_of(app, index).menu_id == Some(name.as_str())
+}
+
+/// Commands this module handles; false for any other.
+pub fn run_command(app: &mut App, ctx: &egui::Context, id: i32) -> bool {
+    let _ = ctx;
+    let name = crate::resources::npp().command_names.get(&id).cloned();
+    if let Some(language) = name.as_deref().and_then(lang::by_menu_id) {
+        let tab = app.tab().id;
+        app.lsp.chosen.insert(tab, language);
+        return true;
+    }
+    #[cfg(not(target_arch = "wasm32"))]
+    {
+        native_command(app, ctx, id, name.as_deref())
+    }
+    #[cfg(target_arch = "wasm32")]
+    {
+        false
+    }
+}
+
+/// Called once a frame, after the editor ran.
+pub fn frame(app: &mut App, ctx: &egui::Context) {
+    // a closed tab forgets its language
+    let ids: Vec<u64> = app.tabs.iter().map(|t| t.id).collect();
+    app.lsp.chosen.retain(|id, _| ids.contains(id));
+    #[cfg(not(target_arch = "wasm32"))]
+    native_frame(app, ctx);
+    #[cfg(target_arch = "wasm32")]
+    {
+        let _ = ctx;
+        // no servers on the web: the editor's requests go nowhere
+        for t in &mut app.tabs {
+            let l = &mut t.view.lsp;
+            l.hover_at = None;
+            l.typed = None;
+            l.accept = None;
+            l.definition_at = None;
+        }
+    }
+}
+
+/// Fuzzy filter of completion candidates by what was typed: every typed
+/// character in order, case ignored. Prefix matches come first, then the
+/// server's order.
+pub fn filter_completions<'a>(
+    prefix: &str,
+    items: impl Iterator<Item = (usize, &'a str, &'a str)>,
+) -> Vec<usize> {
+    let p: Vec<char> = prefix.to_lowercase().chars().collect();
+    let mut hits: Vec<(bool, &str, usize)> = items
+        .filter_map(|(i, filter, sort)| {
+            let f = filter.to_lowercase();
+            let mut want = p.iter().peekable();
+            for c in f.chars() {
+                if want.peek() == Some(&&c) {
+                    want.next();
+                }
+            }
+            want.peek()
+                .is_none()
+                .then(|| (!f.starts_with(&prefix.to_lowercase()), sort, i))
+        })
+        .collect();
+    hits.sort();
+    hits.into_iter().map(|(_, _, i)| i).collect()
+}
+
+// ---- desktop: the servers ---------------------------------------------
+
+#[cfg(not(target_arch = "wasm32"))]
+use nex_lsp::{Command, CompletionItem, Config, Event, LspManager, Position, ServerState};
+
+#[cfg(not(target_arch = "wasm32"))]
+struct Synced {
+    path: PathBuf,
+    language: &'static Language,
+    revision: u64,
+    len: usize,
+    dirty: bool,
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+struct Completion {
+    tab: u64,
+    request: u64,
+    word_start: usize,
+    items: Vec<CompletionItem>,
+    /// Indices into `items` of what is shown.
+    shown: Vec<usize>,
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+struct Native {
+    manager: LspManager,
+    config_path: Option<PathBuf>,
+    /// The language servers enabled extensions declare, as last merged
+    /// into the configuration.
+    extension_servers: ExtensionServers,
+    synced: HashMap<u64, Synced>,
+    states: HashMap<u64, ServerState>,
+    progress: HashMap<String, String>,
+    completion: Option<Completion>,
+    hover: Option<(u64, u64, usize)>,
+    definition: Option<(u64, u64)>,
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+fn describe(state: &ServerState, progress: &HashMap<String, String>) -> Option<String> {
+    Some(match state {
+        ServerState::NoServer => return None,
+        ServerState::Running { server } => match progress.get(server) {
+            Some(p) => format!("{server}: {p}"),
+            None => server.clone(),
+        },
+        ServerState::Starting { server } => format!("{server}: starting…"),
+        ServerState::Installing { server } => format!("{server}: installing…"),
+        ServerState::Missing {
+            server,
+            installable: true,
+            ..
+        } => format!("{server} is not installed: Ctrl+Shift+P, \"Install for This Language\""),
+        ServerState::Missing { hint, .. } => format!("No language server: {hint}"),
+        ServerState::Failed { server, error } => format!("{server} failed: {error}"),
+    })
+}
+
+/// `%APPDATA%\NotepadEX`, `~/Library/Application Support/NotepadEX` or
+/// `$XDG_CONFIG_HOME/notepadex` (where nex-sync keeps its settings too).
+#[cfg(not(target_arch = "wasm32"))]
+fn config_dir() -> Option<PathBuf> {
+    let var = |name: &str| {
+        std::env::var_os(name)
+            .filter(|v| !v.is_empty())
+            .map(PathBuf::from)
+    };
+    if cfg!(windows) {
+        Some(var("APPDATA")?.join("NotepadEX"))
+    } else if cfg!(target_os = "macos") {
+        Some(var("HOME")?.join("Library/Application Support/NotepadEX"))
+    } else {
+        let base = var("XDG_CONFIG_HOME").or_else(|| Some(var("HOME")?.join(".config")))?;
+        Some(base.join("notepadex"))
+    }
+}
+
+/// Server name and the languages (`nex_core::lang` names) it serves.
+#[cfg(not(target_arch = "wasm32"))]
+type ExtensionServers = Vec<(String, Vec<String>)>;
+
+#[cfg(not(target_arch = "wasm32"))]
+fn extension_servers(app: &App) -> ExtensionServers {
+    app.extensions
+        .store
+        .language_servers()
+        .into_iter()
+        .map(|(_, server, languages)| {
+            (
+                server.to_string(),
+                languages
+                    .iter()
+                    .map(|l| language_name_for_extension(l))
+                    .collect(),
+            )
+        })
+        .collect()
+}
+
+/// Adds the servers zedex extensions declare. Zed asks an extension's Wasm
+/// code for the command line; NotepadEX runs a program of the server's
+/// name, unless `lsp.json` says otherwise.
+#[cfg(not(target_arch = "wasm32"))]
+fn merge_extension_servers(config: &mut Config, servers: &ExtensionServers) {
+    for (server, languages) in servers {
+        let entry = config.servers.entry(server.clone()).or_default();
+        if entry.command.is_none() && nex_lsp::servers::by_id(server).is_none() {
+            entry.command = Some(server.clone());
+        }
+        for l in languages {
+            if !entry.languages.contains(l) {
+                entry.languages.push(l.clone());
+            }
+        }
+    }
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+fn load_config(path: Option<&PathBuf>) -> (Config, Option<String>) {
+    let (mut config, error) = match path.map(|p| Config::load(p)) {
+        Some(Ok(c)) => (c, None),
+        Some(Err(e)) => (Config::default(), Some(format!("lsp.json: {e}"))),
+        None => (Config::default(), None),
+    };
+    config.install_dir = config_dir().map(|d| d.join("lsp-servers"));
+    (config, error)
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+fn to_lsp(doc: &Document, pos: usize) -> Position {
+    let (line, character) = doc.pos_to_utf16(pos.min(doc.len_chars()));
+    Position {
+        line: line as u32,
+        character: character as u32,
+    }
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+fn from_lsp(doc: &Document, p: Position) -> usize {
+    doc.utf16_to_pos(p.line as usize, p.character as usize)
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+fn native<'a>(app: &'a mut App, ctx: &egui::Context) -> &'a mut Native {
+    let servers = extension_servers(app);
+    app.lsp.native.get_or_insert_with(|| {
+        let config_path = config_dir().map(|d| d.join("lsp.json"));
+        let (mut config, _) = load_config(config_path.as_ref());
+        merge_extension_servers(&mut config, &servers);
+        let ctx = ctx.clone();
+        Native {
+            manager: LspManager::new(config, move || ctx.request_repaint()),
+            config_path,
+            extension_servers: servers,
+            synced: HashMap::new(),
+            states: HashMap::new(),
+            progress: HashMap::new(),
+            completion: None,
+            hover: None,
+            definition: None,
+        }
+    })
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+fn native_command(app: &mut App, ctx: &egui::Context, id: i32, name: Option<&str>) -> bool {
+    let tab = app.tab().id;
+    match id {
+        CMD_LSP_INSTALL => {
+            native(app, ctx).manager.send(Command::Install { doc: tab });
+        }
+        CMD_LSP_RESTART => {
+            native(app, ctx).manager.send(Command::Restart { doc: tab });
+        }
+        CMD_LSP_DEFINITION => {
+            let caret = app.doc().sel.caret;
+            app.tab().view.lsp.definition_at = Some(caret);
+        }
+        CMD_LSP_CONFIG => {
+            let Some(path) = native(app, ctx).config_path.clone() else {
+                return true;
+            };
+            if !path.exists() {
+                if let Some(dir) = path.parent() {
+                    let _ = std::fs::create_dir_all(dir);
+                }
+                let _ = std::fs::write(&path, CONFIG_TEMPLATE);
+            }
+            app.open_path(&path);
+        }
+        _ if name == Some("IDM_EDIT_AUTOCOMPLETE") => {
+            let running = matches!(
+                native(app, ctx).states.get(&tab),
+                Some(ServerState::Running { .. })
+            );
+            if !running {
+                return false;
+            }
+            let caret = app.doc().sel.caret;
+            request_completion(app, ctx, caret);
+        }
+        _ => return false,
+    }
+    true
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+const CONFIG_TEMPLATE: &str = r#"{
+  "// enabled": "false turns all language servers off",
+  "servers": {
+    "// example-disable": { "enabled": false },
+    "// example-custom": { "command": "/path/to/server", "args": ["--stdio"], "languages": ["tcl"] }
+  },
+  "languages": {
+    "// python": ["pylsp"]
+  }
+}
+"#;
+
+#[cfg(not(target_arch = "wasm32"))]
+fn request_completion(app: &mut App, ctx: &egui::Context, caret: usize) {
+    let tab = app.tab().id;
+    let doc = &app.tab().doc;
+    let pos = to_lsp(doc, caret);
+    let start = word_start(doc, caret);
+    let n = native(app, ctx);
+    let request = n.manager.request_id();
+    n.manager.send(Command::Completion {
+        doc: tab,
+        request,
+        pos,
+    });
+    n.completion = Some(Completion {
+        tab,
+        request,
+        word_start: start,
+        items: Vec::new(),
+        shown: Vec::new(),
+    });
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+fn native_frame(app: &mut App, ctx: &egui::Context) {
+    // documents only start servers once there is one worth starting
+    let wanted = app
+        .tabs
+        .iter()
+        .enumerate()
+        .any(|(i, t)| t.doc.path.is_some() && language_of(app, i).name != "normal");
+    if !wanted && app.lsp.native.is_none() {
+        return;
+    }
+    // extensions enabled or disabled since: servers start over
+    let servers = extension_servers(app);
+    let n = native(app, ctx);
+    if n.extension_servers != servers {
+        let (mut config, _) = load_config(n.config_path.as_ref());
+        merge_extension_servers(&mut config, &servers);
+        n.manager.send(Command::SetConfig(config));
+        n.extension_servers = servers;
+    }
+    sync_documents(app, ctx);
+    let events = native(app, ctx).manager.poll();
+    for e in events {
+        apply_event(app, ctx, e);
+    }
+    editor_requests(app, ctx);
+    refresh_completion(app);
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+type TabInfo = (u64, Option<PathBuf>, &'static Language, u64, usize, bool);
+
+#[cfg(not(target_arch = "wasm32"))]
+fn sync_documents(app: &mut App, ctx: &egui::Context) {
+    let tabs: Vec<TabInfo> = (0..app.tabs.len())
+        .map(|i| {
+            let t = &app.tabs[i];
+            (
+                t.id,
+                t.doc.path.clone(),
+                language_of(app, i),
+                t.doc.revision(),
+                t.doc.len_chars(),
+                t.doc.is_dirty(),
+            )
+        })
+        .collect();
+    let mut reload_config = false;
+    native(app, ctx);
+    let n = app.lsp.native.as_mut().expect("started");
+    // closed tabs
+    let open: Vec<u64> = tabs.iter().map(|t| t.0).collect();
+    let gone: Vec<u64> = n
+        .synced
+        .keys()
+        .filter(|id| !open.contains(id))
+        .copied()
+        .collect();
+    for id in gone {
+        n.synced.remove(&id);
+        n.states.remove(&id);
+        n.manager.send(Command::Close { doc: id });
+    }
+    for (id, path, language, revision, len, dirty) in tabs {
+        let Some(path) = path.filter(|_| language.name != "normal") else {
+            if n.synced.remove(&id).is_some() {
+                n.states.remove(&id);
+                n.manager.send(Command::Close { doc: id });
+            }
+            continue;
+        };
+        let doc = &app.tabs.iter().find(|t| t.id == id).unwrap().doc;
+        if doc.len_bytes() > MAX_BYTES {
+            continue;
+        }
+        match n.synced.get_mut(&id) {
+            Some(s) if s.path == path && std::ptr::eq(s.language, language) => {
+                if s.revision != revision || s.len != len {
+                    s.revision = revision;
+                    s.len = len;
+                    n.manager.send(Command::Change {
+                        doc: id,
+                        text: doc.text(),
+                    });
+                }
+                if s.dirty && !dirty {
+                    n.manager.send(Command::Saved { doc: id });
+                    if n.config_path.as_ref() == Some(&path) {
+                        reload_config = true;
+                    }
+                }
+                s.dirty = dirty;
+            }
+            _ => {
+                n.synced.insert(
+                    id,
+                    Synced {
+                        path: path.clone(),
+                        language,
+                        revision,
+                        len,
+                        dirty,
+                    },
+                );
+                n.manager.send(Command::Open {
+                    doc: id,
+                    path,
+                    language,
+                    text: doc.text(),
+                });
+            }
+        }
+    }
+    if reload_config {
+        let (mut config, error) = load_config(n.config_path.as_ref());
+        merge_extension_servers(&mut config, &n.extension_servers);
+        n.manager.send(Command::SetConfig(config));
+        if let Some(e) = error {
+            app.notify(ctx, e);
+        }
+    }
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+fn apply_event(app: &mut App, ctx: &egui::Context, e: Event) {
+    let find = |app: &App, id: u64| app.tabs.iter().position(|t| t.id == id);
+    match e {
+        Event::Diagnostics { doc, items } => {
+            let Some(i) = find(app, doc) else { return };
+            let tab = &mut app.tabs[i];
+            tab.view.lsp.squiggles = items
+                .into_iter()
+                .map(|d| Squiggle {
+                    start: from_lsp(&tab.doc, d.range.start),
+                    end: from_lsp(&tab.doc, d.range.end),
+                    severity: d.severity as u8,
+                    message: match d.source {
+                        Some(s) => format!("{s}: {}", d.message),
+                        None => d.message,
+                    },
+                })
+                .collect();
+        }
+        Event::Status { doc, state } => {
+            if !matches!(state, ServerState::Running { .. }) {
+                if let Some(i) = find(app, doc) {
+                    app.tabs[i].view.lsp.completion = None;
+                }
+            }
+            native(app, ctx).states.insert(doc, state);
+        }
+        Event::Progress { server, message } => {
+            let n = native(app, ctx);
+            match message {
+                Some(m) if !m.is_empty() => {
+                    n.progress.insert(server, m);
+                }
+                _ => {
+                    n.progress.remove(&server);
+                }
+            }
+        }
+        Event::Message { server, text } => app.notify(ctx, format!("{server}: {text}")),
+        Event::Installed { server, result } => match result {
+            Ok(()) => app.notify(ctx, format!("{server} installed")),
+            Err(e) => app.dialogs.message(
+                "Language server",
+                format!("{server} could not be installed.\n{e}"),
+            ),
+        },
+        Event::Completion {
+            doc,
+            request,
+            items,
+        } => {
+            let n = native(app, ctx);
+            if let Some(c) = n.completion.as_mut() {
+                if c.tab == doc && c.request == request {
+                    c.items = items;
+                }
+            }
+        }
+        Event::Hover { doc, request, text } => {
+            let Some((tab, r, pos)) = native(app, ctx).hover else {
+                return;
+            };
+            if tab != doc || r != request {
+                return;
+            }
+            let Some(i) = find(app, doc) else { return };
+            let t = &mut app.tabs[i];
+            t.view.lsp.hover = text.map(|text| {
+                let (a, b) = t.doc.word_at(pos);
+                (a, b.max(a + 1), text)
+            });
+        }
+        Event::Definition {
+            doc,
+            request,
+            locations,
+        } => {
+            if native(app, ctx).definition != Some((doc, request)) {
+                return;
+            }
+            let Some(loc) = locations.into_iter().next() else {
+                app.notify(ctx, "No definition found");
+                return;
+            };
+            let here = app.tab().doc.path.clone();
+            if here.as_deref() != Some(loc.path.as_path()) {
+                app.open_path(&loc.path);
+            }
+            if app.tab().doc.path.as_deref() == Some(loc.path.as_path()) {
+                let tab = app.tab();
+                let pos = from_lsp(&tab.doc, loc.range.start);
+                tab.doc.set_caret(pos, false);
+                tab.view.reveal_caret = true;
+                tab.view.focus = true;
+            }
+        }
+    }
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+fn editor_requests(app: &mut App, ctx: &egui::Context) {
+    let index = app.active.min(app.tabs.len() - 1);
+    let tab_id = app.tabs[index].id;
+    let running = matches!(
+        native(app, ctx).states.get(&tab_id),
+        Some(ServerState::Running { .. })
+    );
+    let view = &mut app.tabs[index].view.lsp;
+    let (hover_at, typed, accept, definition_at) = (
+        view.hover_at.take(),
+        view.typed.take(),
+        view.accept.take(),
+        view.definition_at.take(),
+    );
+    // other tabs keep no stale requests
+    for t in &mut app.tabs {
+        let l = &mut t.view.lsp;
+        l.hover_at = None;
+        l.typed = None;
+        l.accept = None;
+        l.definition_at = None;
+    }
+    if !running {
+        return;
+    }
+    if let Some(i) = accept {
+        accept_completion(app, ctx, i);
+    }
+    if let Some(c) = typed {
+        let caret = app.tabs[index].doc.sel.caret;
+        let open = native(app, ctx)
+            .completion
+            .as_ref()
+            .is_some_and(|c| c.tab == tab_id);
+        let doc = &app.tabs[index].doc;
+        let before = |n: usize| {
+            if caret >= n {
+                doc.slice(caret - n, caret)
+            } else {
+                String::new()
+            }
+        };
+        let trigger = c == '.' || before(2) == "::" || before(2) == "->";
+        if trigger || (!open && is_word_char(c) && !c.is_ascii_digit()) {
+            request_completion(app, ctx, caret);
+        } else if !is_word_char(c) {
+            native(app, ctx).completion = None;
+            app.tabs[index].view.lsp.completion = None;
+        }
+    }
+    if let Some(pos) = hover_at {
+        let p = to_lsp(&app.tabs[index].doc, pos);
+        let n = native(app, ctx);
+        let request = n.manager.request_id();
+        n.hover = Some((tab_id, request, pos));
+        n.manager.send(Command::Hover {
+            doc: tab_id,
+            request,
+            pos: p,
+        });
+    }
+    if let Some(pos) = definition_at {
+        let p = to_lsp(&app.tabs[index].doc, pos);
+        let n = native(app, ctx);
+        let request = n.manager.request_id();
+        n.definition = Some((tab_id, request));
+        n.manager.send(Command::Definition {
+            doc: tab_id,
+            request,
+            pos: p,
+        });
+    }
+}
+
+/// Keeps the shown completion list in step with the caret and what was
+/// typed since the request.
+#[cfg(not(target_arch = "wasm32"))]
+fn refresh_completion(app: &mut App) {
+    let index = app.active.min(app.tabs.len() - 1);
+    let Some(n) = app.lsp.native.as_mut() else {
+        return;
+    };
+    let tab = &mut app.tabs[index];
+    let Some(c) = n.completion.as_mut() else {
+        tab.view.lsp.completion = None;
+        return;
+    };
+    let caret = tab.doc.sel.caret;
+    if c.tab != tab.id
+        || caret < c.word_start
+        || tab.doc.line_of(caret) != tab.doc.line_of(c.word_start)
+        || !tab.doc.sel.is_empty()
+    {
+        n.completion = None;
+        tab.view.lsp.completion = None;
+        return;
+    }
+    let prefix = tab.doc.slice(c.word_start, caret);
+    if prefix.chars().any(|ch| !is_word_char(ch)) {
+        n.completion = None;
+        tab.view.lsp.completion = None;
+        return;
+    }
+    c.shown = filter_completions(
+        &prefix,
+        c.items
+            .iter()
+            .enumerate()
+            .map(|(i, it)| (i, it.filter_text.as_str(), it.sort_text.as_str())),
+    );
+    c.shown.truncate(500);
+    if c.shown.is_empty() {
+        tab.view.lsp.completion = None;
+        return;
+    }
+    let selected = tab
+        .view
+        .lsp
+        .completion
+        .as_ref()
+        .map_or(0, |l| l.selected)
+        .min(c.shown.len() - 1);
+    tab.view.lsp.completion = Some(CompletionList {
+        entries: c
+            .shown
+            .iter()
+            .map(|&i| {
+                let it = &c.items[i];
+                CompletionEntry {
+                    label: it.label.clone(),
+                    detail: it.detail.clone(),
+                    kind: it.kind,
+                }
+            })
+            .collect(),
+        selected,
+        word_start: c.word_start,
+    });
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+fn accept_completion(app: &mut App, ctx: &egui::Context, shown_index: usize) {
+    let Some(c) = native(app, ctx).completion.take() else {
+        return;
+    };
+    let Some(item) = c
+        .shown
+        .get(shown_index)
+        .and_then(|&i| c.items.get(i))
+        .cloned()
+    else {
+        return;
+    };
+    let tab = app.tab();
+    let caret = tab.doc.sel.caret;
+    let (start, end) = match item.range {
+        Some(r) => {
+            let a = from_lsp(&tab.doc, r.start).min(caret);
+            (a, from_lsp(&tab.doc, r.end).max(caret))
+        }
+        None => (c.word_start.min(caret), caret),
+    };
+    tab.doc.replace_range(start, end, &item.insert_text);
+    let to = start + item.caret.unwrap_or(item.insert_text.chars().count());
+    tab.doc.set_caret(to, false);
+    tab.view.lsp.completion = None;
+    tab.view.reveal_caret = true;
+    tab.view.focus = true;
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn completion_filter() {
+        let items = [
+            ("println", "b"),
+            ("print", "a"),
+            ("sprint", "c"),
+            ("other", "d"),
+        ];
+        let got = filter_completions(
+            "pri",
+            items.iter().enumerate().map(|(i, (f, s))| (i, *f, *s)),
+        );
+        // prefix matches by sort text, then the fuzzy one
+        assert_eq!(got, [1, 0, 2]);
+        assert_eq!(
+            filter_completions("", items.iter().enumerate().map(|(i, (f, s))| (i, *f, *s))).len(),
+            4
+        );
+    }
+
+    #[test]
+    fn extension_languages() {
+        assert_eq!(language_name_for_extension("PHP"), "php");
+        assert_eq!(language_name_for_extension("C++"), "cpp");
+        assert_eq!(language_name_for_extension("Elixir"), "ext:elixir");
+        let l = extension_language("Elixir");
+        assert_eq!(l.long_name, "Elixir file");
+        assert!(std::ptr::eq(l, extension_language("Elixir")));
+    }
+
+    #[cfg(not(target_arch = "wasm32"))]
+    #[test]
+    fn extension_servers_join_the_config() {
+        let mut c = Config::default();
+        let servers = vec![
+            ("elixir-ls".to_string(), vec!["ext:elixir".to_string()]),
+            ("phpactor".to_string(), vec!["php".to_string()]),
+        ];
+        merge_extension_servers(&mut c, &servers);
+        assert_eq!(c.candidates("ext:elixir"), ["elixir-ls"]);
+        assert_eq!(c.servers["elixir-ls"].command.as_deref(), Some("elixir-ls"));
+        // a built-in server keeps its own command line
+        assert!(c.servers["phpactor"].command.is_none());
+        assert_eq!(c.candidates("php")[0], "phpactor");
+    }
+
+    #[test]
+    fn words() {
+        let d = Document::from_bytes(b"foo.bar_1");
+        assert_eq!(word_start(&d, 9), 4);
+        assert_eq!(word_start(&d, 3), 0);
+        assert_eq!(word_start(&d, 4), 4);
+    }
+}

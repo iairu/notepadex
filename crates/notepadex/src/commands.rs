@@ -627,6 +627,7 @@ impl App {
                 self.cloud.window_open = true;
             }
 
+            _ if crate::lsp::run_command(self, ctx, id) => {}
             _ => {
                 edited = false;
                 let title = self.command_title(id);

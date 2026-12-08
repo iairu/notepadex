@@ -1972,6 +1972,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "nex-lsp"
+version = "0.1.0"
+dependencies = [
+ "nex-core",
+ "serde_json",
+]
+
+[[package]]
 name = "nex-rc"
 version = "0.1.0"
 
@@ -2026,6 +2034,7 @@ dependencies = [
  "js-sys",
  "nex-core",
  "nex-ext",
+ "nex-lsp",
  "nex-rc",
  "nex-session",
  "nex-sync",

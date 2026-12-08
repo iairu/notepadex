@@ -93,14 +93,6 @@ impl Extensions {
         }
     }
 
-    /// "Ruby file" for a file of an extension's language: the status bar's
-    /// text when NotepadEX itself does not know the language.
-    pub fn file_type(&self, path: &std::path::Path) -> Option<String> {
-        self.store
-            .language_for_path(path)
-            .map(|l| format!("{} file", l.name))
-    }
-
     fn set_message(&mut self, text: impl Into<String>, error: bool) {
         self.message = Some((text.into(), error));
     }

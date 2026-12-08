@@ -8,9 +8,11 @@
 
 mod document;
 mod encoding;
+pub mod lang;
 mod search;
 
 pub use document::{Document, Edit, Selection};
 pub use encoding::{decode, detect_eol, encode, Encoding, Eol};
+pub use lang::{LangType, Language};
 pub use search::{find, SearchOptions};
 pub use text;

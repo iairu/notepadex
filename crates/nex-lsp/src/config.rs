@@ -1,0 +1,210 @@
+//! `lsp.json` in the NotepadEX settings folder: per-server overrides and
+//! servers for languages NotepadEX knows none for.
+//!
+//! ```json
+//! {
+//!   "servers": {
+//!     "rust-analyzer": { "settings": { "checkOnSave": true } },
+//!     "pyright": { "enabled": false },
+//!     "my-tcl": { "command": "/opt/tcl-ls", "args": ["--stdio"], "languages": ["tcl"] }
+//!   },
+//!   "languages": { "python": ["pylsp"] }
+//! }
+//! ```
+
+use crate::servers::{self, ServerSpec};
+use serde_json::Value;
+use std::collections::HashMap;
+use std::path::{Path, PathBuf};
+
+#[derive(Debug, Clone, Default)]
+pub struct ServerConfig {
+    pub enabled: Option<bool>,
+    pub command: Option<String>,
+    pub args: Option<Vec<String>>,
+    /// For a server NotepadEX does not know.
+    pub languages: Vec<String>,
+    pub root_markers: Option<Vec<String>>,
+    pub initialization_options: Option<Value>,
+    /// Returned for `workspace/configuration` and sent with
+    /// `workspace/didChangeConfiguration`.
+    pub settings: Option<Value>,
+}
+
+#[derive(Debug, Clone, Default)]
+pub struct Config {
+    pub servers: HashMap<String, ServerConfig>,
+    /// Language name -> server ids, in the order to try them.
+    pub languages: HashMap<String, Vec<String>>,
+    /// Where servers NotepadEX installs go (`<data>/lsp/<id>`).
+    pub install_dir: Option<PathBuf>,
+    /// Off switch for the whole feature.
+    pub disabled: bool,
+}
+
+/// A server ready to start for one language.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Resolved {
+    pub id: String,
+    pub launch: Launch,
+    pub root_markers: Vec<String>,
+    pub initialization_options: Option<Value>,
+    pub settings: Option<Value>,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub enum Launch {
+    Process { program: PathBuf, args: Vec<String> },
+    Tcp(u16),
+}
+
+fn strings(v: &Value) -> Option<Vec<String>> {
+    v.as_array().map(|a| {
+        a.iter()
+            .filter_map(|x| x.as_str().map(str::to_owned))
+            .collect()
+    })
+}
+
+impl Config {
+    pub fn parse(json: &str) -> Result<Config, String> {
+        let v: Value = serde_json::from_str(json).map_err(|e| e.to_string())?;
+        let mut c = Config {
+            disabled: v.get("enabled").and_then(Value::as_bool) == Some(false),
+            ..Default::default()
+        };
+        if let Some(map) = v.get("servers").and_then(Value::as_object) {
+            for (id, s) in map {
+                c.servers.insert(
+                    id.clone(),
+                    ServerConfig {
+                        enabled: s.get("enabled").and_then(Value::as_bool),
+                        command: s.get("command").and_then(Value::as_str).map(str::to_owned),
+                        args: s.get("args").and_then(strings),
+                        languages: s.get("languages").and_then(strings).unwrap_or_default(),
+                        root_markers: s.get("root_markers").and_then(strings),
+                        initialization_options: s.get("initialization_options").cloned(),
+                        settings: s.get("settings").cloned(),
+                    },
+                );
+            }
+        }
+        if let Some(map) = v.get("languages").and_then(Value::as_object) {
+            for (lang, ids) in map {
+                c.languages
+                    .insert(lang.clone(), strings(ids).unwrap_or_default());
+            }
+        }
+        Ok(c)
+    }
+
+    /// Reads `path`; a missing file is the default configuration.
+    pub fn load(path: &Path) -> Result<Config, String> {
+        match std::fs::read_to_string(path) {
+            Ok(s) => Config::parse(&s),
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(Config::default()),
+            Err(e) => Err(e.to_string()),
+        }
+    }
+
+    /// Server ids for `language`, best first: the `languages` override,
+    /// then the built-in choices, then servers configured for it.
+    pub fn candidates(&self, language: &str) -> Vec<String> {
+        let mut ids: Vec<String> = match self.languages.get(language) {
+            Some(ids) => ids.clone(),
+            None => servers::for_language(language)
+                .map(|s| s.id.to_owned())
+                .collect(),
+        };
+        let mut custom: Vec<&String> = self
+            .servers
+            .iter()
+            .filter(|(_, s)| s.languages.iter().any(|l| l == language))
+            .map(|(id, _)| id)
+            .collect();
+        custom.sort();
+        for id in custom {
+            if !ids.contains(id) {
+                ids.insert(0, id.clone());
+            }
+        }
+        ids.retain(|id| self.servers.get(id).and_then(|s| s.enabled) != Some(false));
+        ids
+    }
+
+    /// The first server for `language` that can be started.
+    pub fn resolve(&self, language: &str) -> Option<Resolved> {
+        if self.disabled {
+            return None;
+        }
+        self.candidates(language)
+            .iter()
+            .find_map(|id| self.resolve_server(id))
+    }
+
+    /// `id` ready to start, or `None` when it is not installed.
+    pub fn resolve_server(&self, id: &str) -> Option<Resolved> {
+        let spec = servers::by_id(id);
+        let user = self.servers.get(id);
+        if spec.is_none() && user.and_then(|u| u.command.as_ref()).is_none() {
+            return None;
+        }
+        let launch = match (spec, user.and_then(|u| u.command.clone())) {
+            (_, Some(cmd)) => Launch::Process {
+                program: crate::install::which(&cmd, self.install_dir.as_deref(), id)?,
+                args: user
+                    .and_then(|u| u.args.clone())
+                    .or_else(|| spec.map(|s| s.args.iter().map(|a| a.to_string()).collect()))
+                    .unwrap_or_default(),
+            },
+            (
+                Some(ServerSpec {
+                    tcp_port: Some(port),
+                    ..
+                }),
+                None,
+            ) => Launch::Tcp(*port),
+            (Some(spec), None) => Launch::Process {
+                program: crate::install::which(spec.command, self.install_dir.as_deref(), id)?,
+                args: user
+                    .and_then(|u| u.args.clone())
+                    .unwrap_or_else(|| spec.args.iter().map(|a| a.to_string()).collect()),
+            },
+            (None, None) => return None,
+        };
+        Some(Resolved {
+            id: id.to_owned(),
+            launch,
+            root_markers: user
+                .and_then(|u| u.root_markers.clone())
+                .or_else(|| spec.map(|s| s.root_markers.iter().map(|m| m.to_string()).collect()))
+                .unwrap_or_else(|| vec![".git".into()]),
+            initialization_options: user.and_then(|u| u.initialization_options.clone()),
+            settings: user.and_then(|u| u.settings.clone()),
+        })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn overrides() {
+        let c = Config::parse(
+            r#"{
+              "servers": {
+                "pyright": { "enabled": false },
+                "my-tcl": { "command": "tclls", "languages": ["tcl"] }
+              },
+              "languages": { "go": ["sqls", "gopls"] }
+            }"#,
+        )
+        .unwrap();
+        assert_eq!(c.candidates("python"), ["basedpyright", "pylsp"]);
+        assert_eq!(c.candidates("tcl"), ["my-tcl"]);
+        assert_eq!(c.candidates("go"), ["sqls", "gopls"]);
+        assert!(c.candidates("diff").is_empty());
+        assert!(Config::parse("{").is_err());
+    }
+}

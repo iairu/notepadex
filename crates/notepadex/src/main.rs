@@ -11,6 +11,8 @@ mod dialog;
 mod dialogs;
 mod editor;
 mod extensions;
+mod lsp;
+mod lsp_ui;
 mod macros;
 mod multiwindow;
 mod palette;
