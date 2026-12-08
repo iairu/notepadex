@@ -16,6 +16,7 @@ const MARGIN_FG: Color32 = Color32::from_rgb(0x80, 0x80, 0x80);
 const WHITESPACE: Color32 = Color32::from_rgb(0xFF, 0xB5, 0x6A);
 const BRACE: Color32 = Color32::from_rgb(0xFF, 0x00, 0x00);
 const BAD_BRACE: Color32 = Color32::from_rgb(0x80, 0x00, 0x00);
+const INDENT_GUIDE: Color32 = Color32::from_rgb(0xC0, 0xC0, 0xC0);
 const BOOKMARK: Color32 = Color32::from_rgb(0x40, 0x60, 0xE0);
 const CARET: Color32 = Color32::from_rgb(0x80, 0x00, 0xFF);
 
@@ -42,6 +43,8 @@ pub struct EditorSettings {
     /// View > Show Symbol: spaces and tabs / line endings.
     pub show_whitespace: bool,
     pub show_eol: bool,
+    /// View > Show Symbol > Show Indent Guide.
+    pub indent_guides: bool,
 }
 
 /// Visual column of char offset `offset` in `line`, expanding tabs.
@@ -295,6 +298,29 @@ fn handle_key(
     true
 }
 
+/// Width of a line's leading whitespace in columns; `None` for a line of
+/// nothing but whitespace.
+pub fn indent_cols(line: &str, tab: usize) -> Option<usize> {
+    let lead = line.chars().take_while(|c| *c == ' ' || *c == '\t').count();
+    (lead < line.chars().count()).then(|| col_of(line, lead, tab))
+}
+
+/// How far the indent guides of `line` reach, in columns. An empty line
+/// continues the guides of its neighbours (Scintilla's "look both" mode),
+/// so the guides of a block are not interrupted.
+pub fn guide_extent(doc: &Document, line: usize, tab: usize) -> usize {
+    if let Some(cols) = indent_cols(&doc.line_text(line), tab) {
+        return cols;
+    }
+    const REACH: usize = 200;
+    let before = (line.saturating_sub(REACH)..line)
+        .rev()
+        .find_map(|l| indent_cols(&doc.line_text(l), tab));
+    let after = (line + 1..doc.len_lines().min(line + 1 + REACH))
+        .find_map(|l| indent_cols(&doc.line_text(l), tab));
+    before.unwrap_or(0).max(after.unwrap_or(0))
+}
+
 /// Shows the editor for `doc`, filling the available space.
 pub fn show(
     ui: &mut Ui,
@@ -505,6 +531,7 @@ pub fn show(
         let focused = ui.memory(|m| m.has_focus(id));
 
         // ---- text --------------------------------------------------------
+        let mut guides = egui::Mesh::default();
         for line in first..last {
             let y = origin.y + line as f32 * row_h;
             let start = doc.line_start(line);
@@ -534,6 +561,26 @@ pub fn show(
                     SELECTION_BG,
                 );
             }
+            if s.indent_guides {
+                // a dotted line at every indent level inside the indent
+                let extent = guide_extent(doc, line, tab);
+                let mut col = tab;
+                while col < extent {
+                    let x = (origin.x + text_left + col as f32 * char_w).round();
+                    // Dots on whole pixels, in the same phase on every row.
+                    // They go out as one mesh: the tessellator smooths
+                    // shapes this small away.
+                    let mut dot = y.round() + (y - origin.y).round() % 2.0;
+                    while dot < y + row_h {
+                        guides.add_colored_rect(
+                            Rect::from_min_size(pos2(x, dot), vec2(1.0, 1.0)),
+                            INDENT_GUIDE,
+                        );
+                        dot += 2.0;
+                    }
+                    col += tab;
+                }
+            }
             if !text.is_empty() {
                 painter.text(
                     pos2(origin.x + text_left, y),
@@ -543,6 +590,10 @@ pub fn show(
                     FG,
                 );
             }
+        }
+
+        if !guides.is_empty() {
+            painter.add(guides);
         }
 
         // ---- whitespace and line endings (View > Show Symbol) ------------
@@ -710,4 +761,26 @@ pub fn show(
 /// event on the next frame.
 pub fn request_paste(ctx: &egui::Context) {
     ctx.send_viewport_cmd(ViewportCommand::RequestPaste);
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn indent_guides_follow_the_block() {
+        assert_eq!(indent_cols("    x", 4), Some(4));
+        assert_eq!(indent_cols("\t  x", 4), Some(6));
+        assert_eq!(indent_cols("x", 4), Some(0));
+        assert_eq!(indent_cols("   ", 4), None);
+        assert_eq!(indent_cols("", 4), None);
+
+        let doc = Document::from_bytes(b"a {\n        b\n\n    c\n}\n");
+        assert_eq!(guide_extent(&doc, 0, 4), 0);
+        assert_eq!(guide_extent(&doc, 1, 4), 8);
+        // the empty line takes the deeper of its neighbours
+        assert_eq!(guide_extent(&doc, 2, 4), 8);
+        assert_eq!(guide_extent(&doc, 3, 4), 4);
+        assert_eq!(guide_extent(&doc, 5, 4), 0);
+    }
 }

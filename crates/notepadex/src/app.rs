@@ -368,6 +368,7 @@ impl App {
                 auto_indent: true,
                 show_whitespace: false,
                 show_eol: false,
+                indent_guides: true, // on by default in Notepad++
             },
             toolbar,
             shortcuts,
@@ -775,6 +776,7 @@ impl App {
             cmd::IDM_VIEW_TAB_SPACE => s.show_whitespace && !s.show_eol,
             cmd::IDM_VIEW_EOL => s.show_eol && !s.show_whitespace,
             cmd::IDM_VIEW_ALL_CHARACTERS => s.show_whitespace && s.show_eol,
+            cmd::IDM_VIEW_INDENT_GUIDE => s.indent_guides,
             _ => false,
         }
     }
