@@ -87,9 +87,10 @@ Done: bookmarks with the bookmark margin (toggle, next, previous, clear, inverse
 copy / delete bookmarked lines, delete the others), overtype mode with the INS/OVR status
 field, Show Space and Tab / End of Line / All Characters, brace matching highlight, Go to
 Matching Brace and Select All In-between, indent guides (View > Show Symbol > Show Indent
-Guide), check marks on menu entries.
+Guide), word wrap (View > Word wrap, breaking after spaces; Up and Down move by rows) with
+View > Show Symbol > Show Wrap Symbol, check marks on menu entries.
 
-To do: word wrap, multiple carets and column selection, the Scintilla key
+To do: multiple carets and column selection, the Scintilla key
 table (`scintKeyDefs`), Unicode column widths, proper local time, large-file handling.
 
 ### M3: syntax highlighting

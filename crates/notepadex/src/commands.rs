@@ -419,6 +419,12 @@ impl App {
                 };
             }
             IDM_VIEW_INDENT_GUIDE => self.settings.indent_guides = !self.settings.indent_guides,
+            IDM_VIEW_WRAP => {
+                self.settings.word_wrap = !self.settings.word_wrap;
+                // keep the caret in sight as the rows change
+                self.tab().view.reveal_caret = true;
+            }
+            IDM_VIEW_WRAP_SYMBOL => self.settings.wrap_symbol = !self.settings.wrap_symbol,
             IDM_VIEW_ZOOMIN => self.settings.font_size = (self.settings.font_size + 1.0).min(60.0),
             IDM_VIEW_ZOOMOUT => self.settings.font_size = (self.settings.font_size - 1.0).max(5.0),
             IDM_VIEW_ZOOMRESTORE => self.settings.font_size = DEFAULT_FONT_SIZE,
