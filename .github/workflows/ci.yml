@@ -124,8 +124,31 @@ jobs:
         run: cargo build --workspace --release ${{ needs.detect.outputs.lockfile }} --target ${{ matrix.target }}
       - name: Collect the program files
         run: .github/scripts/package.sh "${{ matrix.target }}" dev
+      - name: Build the installer
+        run: installer/build.sh "${{ matrix.target }}" dev
+      - name: Test the installer (silent install, upgrade, removal)
+        shell: pwsh
+        run: installer/test/smoke.ps1 (Get-Item dist/*.msi).FullName
+      - name: Test the installer wizard
+        shell: pwsh
+        run: installer/test/wizard.ps1 (Get-Item dist/*.msi).FullName dist/wizard
       - uses: actions/upload-artifact@v7
         with:
           name: notepadex-${{ matrix.target }}
           if-no-files-found: error
           path: dist/*.zip
+      - uses: actions/upload-artifact@v7
+        with:
+          name: notepadex-installer-${{ matrix.target }}
+          if-no-files-found: error
+          path: |
+            dist/*.msi
+            dist/*.msi.sha256
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: installer-test-${{ matrix.target }}
+          if-no-files-found: ignore
+          path: |
+            dist/wizard
+            dist/installer-logs

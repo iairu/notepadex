@@ -1,9 +1,9 @@
 name: Release
 
 # Pushing a "v<version>" tag (for example v0.1.0) tests NotepadEX, builds the
-# Windows release binaries, zips them as a portable package and publishes a
-# GitHub release with generated notes. A tag with a hyphen (v0.1.0-beta.1) is
-# published as a pre-release.
+# Windows release binaries, zips them as a portable package, builds the .msi
+# installer and publishes a GitHub release with generated notes. A tag with a
+# hyphen (v0.1.0-beta.1) is published as a pre-release.
 #
 # Starting this workflow by hand builds the same packages and keeps them as
 # workflow artifacts, without publishing anything.
@@ -77,17 +77,25 @@ jobs:
           key: ${{ matrix.target }}
       - name: Build
         run: cargo build --workspace --release --locked --target ${{ matrix.target }}
-      - name: Zip the portable package
+      - name: Name the packages
         run: |
           version=dev
           case "$GITHUB_REF" in refs/tags/v*) version="${GITHUB_REF_NAME#v}" ;; esac
-          .github/scripts/package.sh "${{ matrix.target }}" "$version"
+          echo "version=$version" >> "$GITHUB_ENV"
+      - name: Zip the portable package
+        run: .github/scripts/package.sh "${{ matrix.target }}" "$version"
+      - name: Build the installer
+        run: installer/build.sh "${{ matrix.target }}" "$version"
+      - name: Test the installer (silent install, upgrade, removal)
+        shell: pwsh
+        run: installer/test/smoke.ps1 (Get-Item dist/*.msi).FullName
       - uses: actions/upload-artifact@v7
         with:
           name: notepadex-${{ matrix.target }}
           if-no-files-found: error
           path: |
             dist/*.zip
+            dist/*.msi
             dist/*.sha256
 
   release:
