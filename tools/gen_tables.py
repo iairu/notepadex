@@ -5,7 +5,9 @@ Usage: tools/gen_tables.py <path-to-notepad-plus-plus>/PowerEditor/src
 
 Ports two data tables that live in C++ code rather than in resource scripts:
 the default keyboard shortcuts (`winKeyDefs` in Parameters.cpp) and the
-toolbar layout (`toolBarIcons` in Notepad_plus.cpp). The toolbar icons the
+toolbar layout (`toolBarIcons` in Notepad_plus.cpp), plus the two default context
+menus: the tab bar's (built in NppNotification.cpp) and the editor's (the
+default contextMenu.xml embedded in NppConstants.h). The toolbar icons the
 table refers to are copied into resources/npp/icons.
 """
 import os, re, shutil, sys
@@ -47,6 +49,42 @@ for line in block("Notepad_plus.cpp", "ToolBarButtonUnit toolBarIcons[]").splitl
         os.makedirs(os.path.dirname(dst), exist_ok=True)
         shutil.copyfile(os.path.join(src, p), dst)
     out.append('    ("%s", "%s", "%s"),' % (m.group(1), paths[0], paths[1]))
+out.append("];")
+
+
+def rs(text):
+    return '"' + text.replace("\\", "\\\\").replace('"', '\\"') + '"'
+
+# Tab context menu: the run of MenuItemUnit lines that starts with "Close".
+text = open(os.path.join(src, "NppNotification.cpp"), encoding="utf-8").read()
+start = text.index('itemUnitArray.push_back(MenuItemUnit(IDM_FILE_CLOSE, L"Close"));')
+out.append("\n/// Tab context menu: (command, title, sub-menu). An empty command is a separator.")
+out.append("#[rustfmt::skip]")
+out.append("pub const TAB_CONTEXT_MENU: &[(&str, &str, &str)] = &[")
+for line in text[start:].splitlines():
+    m = re.match(r'\s*itemUnitArray\.push_back\(MenuItemUnit\((\w+), (?:L"([^"]*)"|NULL)(?:, L"([^"]*)")?\)\);', line)
+    if not m:
+        if line.strip():
+            break
+        continue
+    cmd = "" if m.group(1) == "0" else m.group(1)
+    out.append("    (%s, %s, %s)," % (rs(cmd), rs(m.group(2) or ""), rs(m.group(3) or "")))
+out.append("];")
+
+# Editor context menu: the default contextMenu.xml.
+text = open(os.path.join(src, "MISC", "Common", "NppConstants.h"), encoding="utf-8").read()
+xml = text[text.index("<ScintillaContextMenu>"):text.index("</ScintillaContextMenu>")].replace('\\"', '"')
+xml = re.sub(r"<!--.*?-->", "", xml, flags=re.S)
+out.append("\n/// Editor context menu: (sub-menu, command id, menu, menu item, plugin, plugin command).")
+out.append("/// With id 0 and no names the entry is a separator; entries with names are")
+out.append("/// looked up in the main menu, as Notepad++ does.")
+out.append("#[rustfmt::skip]")
+out.append("pub const EDIT_CONTEXT_MENU: &[(&str, i32, &str, &str, &str, &str)] = &[")
+for item in re.findall(r"<Item\b([^>]*)>", xml):
+    a = dict(re.findall(r'(\w+)\s*=\s*"([^"]*)"', item))
+    out.append("    (%s, %s, %s, %s, %s, %s)," % (
+        rs(a.get("FolderName", "")), a.get("id", "0"), rs(a.get("MenuEntryName", "")),
+        rs(a.get("MenuItemName", "")), rs(a.get("PluginEntryName", "")), rs(a.get("PluginCommandItemName", ""))))
 out.append("];")
 
 open(os.path.join(root, "crates", "notepadex", "src", "tables.rs"), "w").write("\n".join(out) + "\n")

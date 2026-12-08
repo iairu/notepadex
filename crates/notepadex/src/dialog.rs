@@ -18,6 +18,8 @@ pub const FONT_SIZE: f32 = 11.5;
 
 const BORDER: Color32 = Color32::from_rgb(0xAD, 0xAD, 0xAD);
 const GROUP_BORDER: Color32 = Color32::from_rgb(0xDC, 0xDC, 0xDC);
+/// Outline of the control the command palette jumped to (brand magenta).
+const HIGHLIGHT: Color32 = Color32::from_rgb(0xFF, 0x2A, 0x6D);
 const LINK: Color32 = Color32::from_rgb(0x00, 0x66, 0xCC);
 
 /// Values of a dialog's controls, keyed by control identifier name.
@@ -33,6 +35,9 @@ pub struct DialogState {
     pub sliders: HashMap<String, f32>,
     /// Edit control that takes the keyboard focus on the next frame.
     pub focus: Option<String>,
+    /// Control to point out with a coloured outline, and the time
+    /// (`egui::InputState::time`) until which it stays.
+    pub highlight: Option<(String, f64)>,
 }
 
 impl DialogState {
@@ -96,7 +101,7 @@ fn rect_px(origin: Pos2, c: &Control) -> Rect {
     )
 }
 
-fn key(c: &Control) -> String {
+pub fn key(c: &Control) -> String {
     if c.id_name.is_empty() {
         c.id.to_string()
     } else {
@@ -401,6 +406,27 @@ pub fn show_controls(
                 }
             },
             ControlKind::GroupBox => {}
+        }
+    }
+
+    if let Some((wanted, until)) = state.highlight.clone() {
+        let now = ui.input(|i| i.time);
+        if now >= until {
+            state.highlight = None;
+        } else if let Some(c) = dlg.controls.iter().find(|c| key(c) == wanted) {
+            // fades out over the last half second
+            let alpha = ((until - now) / 0.5).clamp(0.0, 1.0) as f32;
+            let mut r = rect_px(origin, c);
+            if c.kind == ControlKind::ComboBox {
+                r.set_height((13.0 * DLU_Y).round());
+            }
+            ui.painter().rect_stroke(
+                r.expand(3.0),
+                3.0,
+                Stroke::new(2.0, HIGHLIGHT.gamma_multiply(alpha)),
+                StrokeKind::Outside,
+            );
+            ui.ctx().request_repaint();
         }
     }
     events

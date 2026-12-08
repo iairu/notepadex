@@ -76,6 +76,33 @@ fn move_lines(doc: &mut Document, down: bool) {
     doc.end_undo_group();
 }
 
+/// Deletes the bookmarked lines (`marked`) or all the others.
+fn delete_lines(doc: &mut Document, marked: bool) {
+    let lines: Vec<usize> = (0..doc.len_lines())
+        .filter(|l| doc.has_bookmark(*l) == marked)
+        .collect();
+    doc.begin_undo_group();
+    for &line in lines.iter().rev() {
+        let start = doc.line_start(line);
+        let end = if line + 1 < doc.len_lines() {
+            doc.line_start(line + 1)
+        } else {
+            doc.len_chars()
+        };
+        // the last line has no line ending of its own: take the one before
+        let start = if end == doc.len_chars() && line > 0 && end == doc.line_end(line) {
+            doc.line_end(line - 1)
+        } else {
+            start
+        };
+        if marked {
+            doc.toggle_bookmark(line);
+        }
+        doc.replace_range(start, end, "");
+    }
+    doc.end_undo_group();
+}
+
 fn trim_trailing(doc: &mut Document) {
     doc.begin_undo_group();
     for line in 0..doc.len_lines() {
@@ -345,7 +372,74 @@ impl App {
             IDM_SEARCH_GOTOLINE => self.dialogs.open_goto(),
             IDM_SEARCH_FINDCHARINRANGE => self.dialogs.open_generic("IDD_FINDCHARACTERS"),
 
+            IDM_SEARCH_TOGGLE_BOOKMARK => {
+                let doc = self.doc();
+                let line = doc.line_of(doc.sel.caret);
+                doc.toggle_bookmark(line);
+            }
+            IDM_SEARCH_NEXT_BOOKMARK | IDM_SEARCH_PREV_BOOKMARK => {
+                let doc = self.doc();
+                let line = doc.line_of(doc.sel.caret);
+                let target = if id == IDM_SEARCH_NEXT_BOOKMARK {
+                    doc.next_bookmark(line)
+                } else {
+                    doc.prev_bookmark(line)
+                };
+                if let Some(line) = target {
+                    let pos = doc.line_start(line);
+                    doc.set_caret(pos, false);
+                }
+            }
+            IDM_SEARCH_CLEAR_BOOKMARKS => self.doc().clear_bookmarks(),
+            IDM_SEARCH_INVERSEMARKS => self.doc().invert_bookmarks(),
+            IDM_SEARCH_COPYMARKEDLINES | IDM_SEARCH_CUTMARKEDLINES => {
+                let doc = self.doc();
+                let eol = doc.eol.as_str();
+                let text: String = doc
+                    .bookmarks()
+                    .map(|l| format!("{}{eol}", doc.line_text(l)))
+                    .collect();
+                if !text.is_empty() {
+                    ctx.copy_text(text);
+                }
+                if id == IDM_SEARCH_CUTMARKEDLINES {
+                    delete_lines(doc, true);
+                }
+            }
+            IDM_SEARCH_DELETEMARKEDLINES => delete_lines(self.doc(), true),
+            IDM_SEARCH_DELETEUNMARKEDLINES => delete_lines(self.doc(), false),
+            IDM_SEARCH_GOTOMATCHINGBRACE | IDM_SEARCH_SELECTMATCHINGBRACES => {
+                let doc = self.doc();
+                if let Some(brace) = doc.brace_near(doc.sel.caret) {
+                    if let Some(other) = doc.matching_brace(brace) {
+                        if id == IDM_SEARCH_GOTOMATCHINGBRACE {
+                            // to the same side of the partner brace
+                            let before = brace + 1 == doc.sel.caret;
+                            doc.set_caret(if before { other + 1 } else { other }, false);
+                        } else {
+                            doc.select(brace.min(other), brace.max(other) + 1);
+                        }
+                    }
+                }
+            }
+
             // ----- View ----------------------------------------------------
+            IDM_VIEW_TAB_SPACE | IDM_VIEW_EOL | IDM_VIEW_ALL_CHARACTERS => {
+                // the three entries are exclusive choices; picking the
+                // active one turns the symbols off again
+                let s = &mut self.settings;
+                let current = (s.show_whitespace, s.show_eol);
+                let wanted = match id {
+                    IDM_VIEW_TAB_SPACE => (true, false),
+                    IDM_VIEW_EOL => (false, true),
+                    _ => (true, true),
+                };
+                (s.show_whitespace, s.show_eol) = if current == wanted {
+                    (false, false)
+                } else {
+                    wanted
+                };
+            }
             IDM_VIEW_ZOOMIN => self.settings.font_size = (self.settings.font_size + 1.0).min(60.0),
             IDM_VIEW_ZOOMOUT => self.settings.font_size = (self.settings.font_size - 1.0).max(5.0),
             IDM_VIEW_ZOOMRESTORE => self.settings.font_size = DEFAULT_FONT_SIZE,
@@ -439,6 +533,23 @@ mod tests {
         d.select_all();
         join_lines(&mut d);
         assert_eq!(d.text(), "two one three");
+    }
+
+    #[test]
+    fn marked_lines() {
+        let mut d = doc("a\nb\nc\nd");
+        d.toggle_bookmark(1);
+        d.toggle_bookmark(3);
+        delete_lines(&mut d, true);
+        assert_eq!(d.text(), "a\nc");
+        assert_eq!(d.bookmarks().count(), 0);
+        d.undo();
+        assert_eq!(d.text(), "a\nb\nc\nd");
+        d.clear_bookmarks();
+        d.toggle_bookmark(2);
+        delete_lines(&mut d, false);
+        assert_eq!(d.text(), "c");
+        assert!(d.has_bookmark(0));
     }
 
     #[test]

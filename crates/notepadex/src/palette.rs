@@ -11,7 +11,7 @@ use nex_rc::{strip_mnemonic, MenuItem};
 pub struct Entry {
     /// "File: Save As..." — the menu path, VS Code style.
     pub label: String,
-    pub id: i32,
+    pub action: Action,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -28,6 +28,12 @@ pub enum Action {
     Command(i32),
     Document(usize),
     Line(usize),
+    /// Open Preferences on a page and point at one of its controls
+    /// (`None`: just the page).
+    Setting {
+        page: usize,
+        control: Option<String>,
+    },
     /// Replace the input with this text (picking a row of the help list).
     SetQuery(&'static str),
 }
@@ -54,7 +60,7 @@ pub struct Palette {
     pub focus: bool,
     pub entries: Vec<Entry>,
     /// Most recently used commands first.
-    pub recent: Vec<i32>,
+    pub recent: Vec<String>,
     /// Scroll the selected row into view.
     pub reveal: bool,
 }
@@ -74,8 +80,8 @@ pub fn collect_entries(items: &[MenuItem], path: &str, out: &mut Vec<Entry>) {
             MenuItem::Item {
                 text, id, flags, ..
             } => {
-                if flags.iter().any(|f| f == "GRAYED" || f == "HELP")
-                    || out.iter().any(|e| e.id == *id)
+                if flags.iter().any(|f| f == "HELP")
+                    || out.iter().any(|e| e.action == Action::Command(*id))
                 {
                     continue;
                 }
@@ -85,7 +91,10 @@ pub fn collect_entries(items: &[MenuItem], path: &str, out: &mut Vec<Entry>) {
                 } else {
                     format!("{path}: {title}")
                 };
-                out.push(Entry { label, id: *id });
+                out.push(Entry {
+                    label,
+                    action: Action::Command(*id),
+                });
             }
             MenuItem::Popup { text, items } => {
                 let title = strip_mnemonic(text);
@@ -168,11 +177,18 @@ pub fn fuzzy(query: &str, text: &str) -> Option<(i32, Vec<usize>)> {
 }
 
 impl Palette {
-    pub fn new(menu: &[MenuItem]) -> Self {
+    /// `menu` is the main menu; `extra` are the entries that are not in
+    /// it: context menus and settings.
+    pub fn new(menu: &[MenuItem], extra: Vec<Entry>) -> Self {
         let mut entries = Vec::new();
         // The menu holds "Language" twice (full and compact); the entries
         // are de-duplicated by command, so the first path wins.
         collect_entries(menu, "", &mut entries);
+        for e in extra {
+            if !entries.iter().any(|have| have.label == e.label) {
+                entries.push(e);
+            }
+        }
         Palette {
             entries,
             ..Default::default()
@@ -201,9 +217,9 @@ impl Palette {
         }
     }
 
-    pub fn used(&mut self, id: i32) {
-        self.recent.retain(|r| *r != id);
-        self.recent.insert(0, id);
+    pub fn used(&mut self, label: &str) {
+        self.recent.retain(|r| r != label);
+        self.recent.insert(0, label.to_string());
         self.recent.truncate(50);
     }
 
@@ -228,7 +244,7 @@ impl Palette {
                 let mut rows: Vec<(i32, usize, Row)> = Vec::new();
                 for (order, e) in self.entries.iter().enumerate() {
                     if let Some((score, matched)) = fuzzy(q, &e.label) {
-                        let recent = self.recent.iter().position(|r| *r == e.id);
+                        let recent = self.recent.iter().position(|r| *r == e.label);
                         // recently used first (in order of use), then by score
                         let rank = match recent {
                             Some(r) if q.is_empty() => 1_000_000 - r as i32,
@@ -241,8 +257,11 @@ impl Palette {
                             Row {
                                 label: e.label.clone(),
                                 matched,
-                                detail: shortcut(e.id).unwrap_or_default(),
-                                action: Some(Action::Command(e.id)),
+                                detail: match &e.action {
+                                    Action::Command(id) => shortcut(*id).unwrap_or_default(),
+                                    _ => String::new(),
+                                },
+                                action: Some(e.action.clone()),
                                 separator: false,
                             },
                         ));
@@ -254,7 +273,7 @@ impl Palette {
                     let n = self
                         .entries
                         .iter()
-                        .filter(|e| self.recent.contains(&e.id))
+                        .filter(|e| self.recent.contains(&e.label))
                         .count();
                     if let Some(first) = rows.first_mut() {
                         first.detail = if first.detail.is_empty() {
@@ -343,7 +362,10 @@ mod tests {
     use super::*;
 
     fn palette() -> Palette {
-        Palette::new(&crate::resources::menu("IDR_M30_MENU").items)
+        Palette::new(
+            &crate::resources::menu("IDR_M30_MENU").items,
+            crate::app::palette_extras(),
+        )
     }
 
     #[test]
@@ -352,7 +374,7 @@ mod tests {
         let label = |id| {
             p.entries
                 .iter()
-                .find(|e| e.id == id)
+                .find(|e| e.action == Action::Command(id))
                 .map(|e| e.label.as_str())
         };
         use crate::resources::cmd::*;
@@ -362,13 +384,72 @@ mod tests {
             Some("Edit: Convert Case to: UPPERCASE")
         );
         assert_eq!(label(IDM_ABOUT), Some("Help: About Notepad++"));
-        // no duplicates
-        let mut ids: Vec<i32> = p.entries.iter().map(|e| e.id).collect();
-        let n = ids.len();
-        ids.sort_unstable();
-        ids.dedup();
-        assert_eq!(ids.len(), n);
-        assert!(n > 400, "{n}");
+        // no label twice
+        let mut labels: Vec<&str> = p.entries.iter().map(|e| e.label.as_str()).collect();
+        let n = labels.len();
+        labels.sort_unstable();
+        labels.dedup();
+        assert_eq!(labels.len(), n);
+    }
+
+    /// Every command of every menu can be found in the palette.
+    #[test]
+    fn nothing_is_missing() {
+        fn ids(items: &[MenuItem], out: &mut Vec<i32>) {
+            for item in items {
+                match item {
+                    MenuItem::Item { id, .. } => out.push(*id),
+                    MenuItem::Popup { items, .. } => ids(items, out),
+                    MenuItem::Separator => {}
+                }
+            }
+        }
+        let p = palette();
+        let has = |id: i32| p.entries.iter().any(|e| e.action == Action::Command(id));
+        let mut wanted = Vec::new();
+        // (the Run dialog's menu of variables holds no commands)
+        for menu in ["IDR_M30_MENU", "IDR_SYSTRAYPOPUP_MENU"] {
+            ids(&crate::resources::menu(menu).items, &mut wanted);
+        }
+        wanted.extend(
+            crate::context_menu::editor_menu()
+                .iter()
+                .map(|e| e.id)
+                .filter(|id| *id != 0),
+        );
+        wanted.extend(
+            crate::context_menu::tab_menu()
+                .iter()
+                .map(|e| e.id)
+                .filter(|id| *id != 0),
+        );
+        assert!(wanted.len() > 600, "{}", wanted.len());
+        for id in wanted {
+            assert!(has(id), "command {id} is missing from the palette");
+        }
+        // context menu entries are listed under their own names too
+        let label = |l: &str| p.entries.iter().any(|e| e.label == l);
+        assert!(label(
+            "Tab Context Menu: Close Multiple Tabs: Close All BUT This"
+        ));
+        assert!(label(
+            "Editor Context Menu: Style one token: Using 1st Style"
+        ));
+        assert!(label("Tray Icon Menu: New and Paste"));
+
+        // every control of every Preferences page is a jump target
+        let settings = p
+            .entries
+            .iter()
+            .filter(|e| matches!(e.action, Action::Setting { .. }))
+            .count();
+        assert_eq!(
+            settings,
+            crate::dialogs::preference_settings().len() + crate::dialogs::PREFERENCE_PAGES.len()
+        );
+        assert!(settings > 250, "{settings}");
+        assert!(label("Preferences: General: Status Bar: Hide"));
+        assert!(label("Preferences: New Document"));
     }
 
     #[test]
@@ -410,7 +491,7 @@ mod tests {
         let rows = p.rows(&docs, 10, &none);
         assert_eq!(rows[0].label, "File: Save As...");
         // recently used commands come first when nothing is typed
-        p.used(crate::resources::cmd::IDM_ABOUT);
+        p.used("Help: About Notepad++");
         p.query = ">".into();
         let rows = p.rows(&docs, 10, &none);
         assert_eq!(rows[0].label, "Help: About Notepad++");
