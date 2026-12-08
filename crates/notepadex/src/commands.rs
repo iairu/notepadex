@@ -438,6 +438,27 @@ impl App {
                 let n = (active + 1) % self.tabs.len();
                 self.activate(n);
             }
+            IDM_VIEW_TAB_MOVEFORWARD => {
+                edited = false;
+                if active + 1 < self.tabs.len() {
+                    self.move_tab(active, active + 1);
+                }
+            }
+            IDM_VIEW_TAB_MOVEBACKWARD => {
+                edited = false;
+                if active > 0 {
+                    self.move_tab(active, active - 1);
+                }
+            }
+            IDM_VIEW_GOTO_NEW_INSTANCE | IDM_VIEW_LOAD_IN_NEW_INSTANCE => {
+                edited = false;
+                crate::multiwindow::to_new_window(
+                    self,
+                    ctx,
+                    active,
+                    id == IDM_VIEW_LOAD_IN_NEW_INSTANCE,
+                );
+            }
             IDM_VIEW_TAB_PREV => {
                 let n = (active + self.tabs.len() - 1) % self.tabs.len();
                 self.activate(n);
