@@ -63,6 +63,7 @@ pub struct App {
     command_titles: HashMap<i32, String>,
     pub dialogs: Dialogs,
     pub palette: crate::palette::Palette,
+    pub macros: crate::macros::Macros,
     editor_menu: Vec<crate::context_menu::Entry>,
     tab_menu: Vec<crate::context_menu::Entry>,
     /// NotepadEX mark shown in the title bar.
@@ -391,6 +392,7 @@ impl App {
                 &resources::menu("IDR_M30_MENU").items,
                 palette_extras(),
             ),
+            macros: Default::default(),
             editor_menu: crate::context_menu::editor_menu(),
             tab_menu: crate::context_menu::tab_menu(),
             theme,
@@ -548,6 +550,14 @@ impl App {
         self.status_message = Some((text.into(), ctx.input(|i| i.time) + 4.0));
     }
 
+    /// Adds a keyboard shortcut for command `id` (a saved macro), shown as
+    /// `text` in the menus.
+    pub fn bind_shortcut(&mut self, shortcut: KeyboardShortcut, id: i32, text: String) {
+        self.shortcuts.retain(|(s, _)| *s != shortcut);
+        self.shortcuts.push((shortcut, id));
+        self.shortcut_text.insert(id, text);
+    }
+
     pub fn shortcut_text(&self, id: i32) -> Option<String> {
         self.shortcut_text.get(&id).cloned()
     }
@@ -661,13 +671,15 @@ impl App {
                     if let Some(s) = self.shortcut_text.get(id) {
                         button = button.shortcut_text(s.as_str());
                     }
-                    if ui.add_enabled(!grayed, button).clicked() {
+                    let enabled = !grayed && self.command_enabled(*id);
+                    if ui.add_enabled(enabled, button).clicked() {
                         *clicked = Some(*id);
                     }
                 }
                 MenuItem::Popup { text, items } => {
                     let window_menu = text == "&Window";
                     let settings_menu = text == "&Settings";
+                    let macro_menu = text == "&Macro";
                     ui.menu_button(strip_mnemonic(text), |ui| {
                         self.menu_items(ui, items, clicked);
                         if settings_menu {
@@ -679,6 +691,20 @@ impl App {
                         }
                         if window_menu {
                             self.document_list(ui, clicked);
+                        }
+                        if macro_menu && !self.macros.saved.is_empty() {
+                            // the saved macros, as Notepad++ lists them
+                            ui.separator();
+                            for (i, (name, _)) in self.macros.saved.iter().enumerate() {
+                                let id = crate::macros::ID_MACRO + i as i32;
+                                let mut button = egui::Button::new(name.as_str());
+                                if let Some(s) = self.shortcut_text.get(&id) {
+                                    button = button.shortcut_text(s.as_str());
+                                }
+                                if ui.add_enabled(!self.macros.recording, button).clicked() {
+                                    *clicked = Some(id);
+                                }
+                            }
                         }
                     });
                 }
@@ -817,6 +843,13 @@ impl App {
             cmd::IDM_EDIT_UNDO => tab.doc.can_undo(),
             cmd::IDM_EDIT_REDO => tab.doc.can_redo(),
             cmd::IDM_EDIT_CUT | cmd::IDM_EDIT_COPY => !tab.doc.sel.is_empty(),
+            cmd::IDM_MACRO_STARTRECORDINGMACRO | cmd::IDM_MACRO_RUNMULTIMACRODLG => {
+                !self.macros.recording
+            }
+            cmd::IDM_MACRO_STOPRECORDINGMACRO => self.macros.recording,
+            cmd::IDM_MACRO_PLAYBACKRECORDEDMACRO | cmd::IDM_MACRO_SAVECURRENTMACRO => {
+                !self.macros.recording && !self.macros.current.is_empty()
+            }
             _ => true,
         }
     }
@@ -1229,6 +1262,15 @@ impl eframe::App for App {
         egui::Panel::top("tab_bar").frame(panel).show(ui, |ui| {
             commands.extend(self.tab_bar(ui));
         });
+        // Macro recording: what the editor receives this frame.
+        if self.macros.recording && !self.palette.open {
+            let tab_id = self.tabs[self.active.min(self.tabs.len() - 1)].id;
+            let editor_id = egui::Id::unique(("editor", tab_id));
+            if ctx.memory(|m| m.has_focus(editor_id)) {
+                let events = ctx.input(|i| i.events.clone());
+                self.macros.record_input(&events);
+            }
+        }
         egui::CentralPanel::default()
             .frame(egui::Frame::new())
             .show(ui, |ui| {

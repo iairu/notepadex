@@ -189,7 +189,7 @@ pub fn indent_lines(doc: &mut Document, outdent: bool, tab: usize) {
 }
 
 /// Handles one key press. Returns true when the key was used.
-fn handle_key(
+pub fn handle_key(
     doc: &mut Document,
     view: &mut ViewState,
     key: Key,
