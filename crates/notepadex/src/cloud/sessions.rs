@@ -400,5 +400,7 @@ pub(super) fn show_picker(app: &mut App, ctx: &egui::Context) {
         let mut cloud = std::mem::take(&mut app.cloud);
         choose(app, &mut cloud, sid);
         app.cloud = cloud;
+        // Sync now rather than at the next frame that happens to come.
+        ctx.request_repaint();
     }
 }
