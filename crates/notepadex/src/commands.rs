@@ -140,7 +140,7 @@ fn civil_from_days(z: i64) -> (i64, u32, u32) {
 }
 
 /// Current date and time (UTC until local time zones are wired in).
-fn date_time(long: bool) -> String {
+pub fn date_time(long: bool) -> String {
     let secs = crate::platform::clock_secs();
     let days = secs.div_euclid(86_400);
     let rem = secs.rem_euclid(86_400);
@@ -181,7 +181,26 @@ fn date_time(long: bool) -> String {
 }
 
 impl App {
+    /// Runs a command. A read-only document stays as it was: a command that
+    /// would change it is undone and reported.
     pub fn run_command(&mut self, ctx: &egui::Context, id: i32) {
+        let guard = {
+            let tab = self.tab();
+            (tab.view.read_only && id != IDM_FILE_RELOAD)
+                .then(|| (tab.id, tab.doc.revision(), tab.doc.clone()))
+        };
+        self.run_command_inner(ctx, id);
+        if let Some((tab_id, revision, doc)) = guard {
+            if let Some(tab) = self.tabs.iter_mut().find(|t| t.id == tab_id) {
+                if tab.doc.revision() != revision {
+                    tab.doc = doc;
+                    self.notify(ctx, "The document is read-only");
+                }
+            }
+        }
+    }
+
+    fn run_command_inner(&mut self, ctx: &egui::Context, id: i32) {
         if id >= CMD_ACTIVATE_TAB {
             self.activate((id - CMD_ACTIVATE_TAB) as usize);
             return;
@@ -481,6 +500,52 @@ impl App {
             }
             IDM_SETTING_PLUGINADM => self.dialogs.open_generic("IDD_PLUGINSADMIN_DLG"),
             IDM_EXECUTE => self.dialogs.open_generic("IDD_RUN_DLG"),
+            // ----- read-only and monitoring ----------------------------------
+            IDM_EDIT_TOGGLEREADONLY => {
+                let view = &mut self.tab().view;
+                view.read_only = !view.read_only;
+                edited = false;
+            }
+            IDM_EDIT_SETREADONLYFORALLDOCS | IDM_EDIT_CLEARREADONLYFORALLDOCS => {
+                let on = id == IDM_EDIT_SETREADONLYFORALLDOCS;
+                for tab in &mut self.tabs {
+                    tab.view.read_only = on || tab.view.monitoring;
+                }
+                edited = false;
+            }
+            IDM_VIEW_MONITORING => {
+                let tab = self.tab();
+                if tab.view.monitoring {
+                    tab.view.monitoring = false;
+                    tab.view.read_only = false;
+                } else if let Some(path) = tab.doc.path.clone() {
+                    // Notepad++ makes a monitored document read-only and
+                    // follows its end, like tail -f.
+                    tab.view.monitoring = true;
+                    tab.view.read_only = true;
+                    tab.view.monitor_stamp = crate::app::file_stamp(&path);
+                    let end = tab.doc.len_chars();
+                    tab.doc.set_caret(end, false);
+                } else {
+                    self.notify(ctx, "Monitoring needs a document saved in a file");
+                    edited = false;
+                }
+            }
+
+            // ----- printing and synchronized scrolling ----------------------
+            IDM_FILE_PRINT | IDM_FILE_PRINTNOW => {
+                self.print(ctx);
+                edited = false;
+            }
+            IDM_VIEW_SYNSCROLLV => {
+                self.sync_scroll.0 = !self.sync_scroll.0;
+                edited = false;
+            }
+            IDM_VIEW_SYNSCROLLH => {
+                self.sync_scroll.1 = !self.sync_scroll.1;
+                edited = false;
+            }
+
             // ----- panels --------------------------------------------------
             IDM_VIEW_FILEBROWSER | IDM_VIEW_DOCLIST | IDM_VIEW_DOC_MAP | IDM_VIEW_FUNC_LIST => {
                 if let Some(p) = crate::panels::Panel::from_command(id) {

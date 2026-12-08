@@ -421,6 +421,16 @@ impl Dialogs {
         }
     }
 
+    /// The values of a Preferences page, by its title in
+    /// [`PREFERENCE_PAGES`].
+    pub fn preference_page(&self, title: &str) -> &DialogState {
+        let page = PREFERENCE_PAGES
+            .iter()
+            .position(|(t, _)| *t == title)
+            .expect("a Preferences page");
+        &self.preference_pages[page]
+    }
+
     /// Opens Preferences on `page` and points at one of its controls.
     pub fn open_preference(&mut self, page: usize, control: Option<String>, now: f64) {
         self.preferences_open = true;
