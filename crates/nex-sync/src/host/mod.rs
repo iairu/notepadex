@@ -1,0 +1,167 @@
+//! Ready-made hosts for the engine. The user interface talks to the engine
+//! through a [`Host`]: it sends [`Command`]s, which never block, and polls
+//! for [`Event`]s once a frame.
+//!
+//! On the desktop the engine runs on a worker thread and uses blocking
+//! HTTP; in the browser it runs as a task on the page's event loop and uses
+//! `fetch`. Both keep the link to the account between runs: in
+//! `sync.json` of the configuration folder, and in `localStorage`.
+//!
+//! The redirect URIs below have to be registered, character for character,
+//! in the Dropbox App Console.
+
+use crate::{Action, DocId, Platform, Status, SyncEngine};
+
+#[cfg(not(target_arch = "wasm32"))]
+mod native;
+#[cfg(not(target_arch = "wasm32"))]
+pub use native::Host;
+
+#[cfg(target_arch = "wasm32")]
+mod web;
+#[cfg(target_arch = "wasm32")]
+pub use web::Host;
+
+/// Where Dropbox sends the browser back to on the desktop: a listener that
+/// lives on this port of the machine itself while a link is in progress.
+pub const DESKTOP_REDIRECT_PORT: u16 = 48735;
+pub const DESKTOP_REDIRECT_URI: &str = "http://127.0.0.1:48735/";
+/// The web application's own address.
+pub const WEB_REDIRECT_URI: &str = "https://www.notepadex.com/app/";
+
+#[derive(Debug)]
+pub enum Command {
+    /// Start linking; answered by [`Event::OpenUrl`].
+    BeginLink {
+        redirect_uri: Option<String>,
+    },
+    /// The code Dropbox gave, with the `state` of the redirect if any.
+    FinishLink {
+        code: String,
+        state: Option<String>,
+    },
+    CancelLink,
+    Unlink,
+    Open {
+        id: DocId,
+        name: String,
+        bytes: Vec<u8>,
+        /// See [`SyncEngine::open_with_id`]; `None` for a new document.
+        seen: Option<String>,
+        /// The tab comes from the host's session: [`SyncEngine::restore`].
+        restored: bool,
+    },
+    Update {
+        id: DocId,
+        bytes: Vec<u8>,
+    },
+    Rename {
+        id: DocId,
+        name: String,
+    },
+    Close {
+        id: DocId,
+    },
+    Sync,
+}
+
+#[derive(Debug)]
+pub enum Event {
+    /// Show this page to the user to approve the link.
+    OpenUrl(String),
+    LinkFailed(String),
+    /// Apply these to the tabs.
+    Actions(Vec<Action>),
+    /// After a sync: the documents that are the same here and in the cloud
+    /// with the hash of their content ([`SyncEngine::agreed`]).
+    Agreed(Vec<(DocId, String)>),
+    /// Sent after every batch of commands.
+    Status(Status),
+}
+
+/// Runs a batch of commands. Returns the events and, when the link to the
+/// account changed, the state to save.
+pub(crate) async fn handle<P: Platform>(
+    engine: &mut SyncEngine,
+    platform: &P,
+    commands: Vec<Command>,
+) -> (Vec<Event>, Option<String>) {
+    let before = engine.state_json();
+    let mut events = Vec::new();
+    let mut sync = false;
+    for command in commands {
+        match command {
+            Command::BeginLink { redirect_uri } => {
+                let url = engine.begin_authorize(platform, redirect_uri.as_deref());
+                events.push(Event::OpenUrl(url));
+            }
+            Command::FinishLink { code, state } => {
+                match engine
+                    .finish_authorize(platform, &code, state.as_deref())
+                    .await
+                {
+                    Ok(()) => sync = true,
+                    Err(e) => events.push(Event::LinkFailed(e.to_string())),
+                }
+            }
+            Command::CancelLink => engine.cancel_authorize(),
+            Command::Unlink => engine.unlink(platform).await,
+            Command::Open {
+                id,
+                name,
+                bytes,
+                seen,
+                restored,
+            } => {
+                if restored {
+                    engine.restore(&id, &name, bytes, seen.as_deref());
+                } else {
+                    engine.open_with_id(&id, &name, bytes, seen.as_deref());
+                }
+            }
+            Command::Update { id, bytes } => engine.update(&id, bytes),
+            Command::Rename { id, name } => engine.rename(&id, &name),
+            Command::Close { id } => engine.close(&id),
+            Command::Sync => sync = true,
+        }
+    }
+    if sync && engine.is_linked() {
+        let report = engine.sync_once(platform).await;
+        if !report.actions.is_empty() {
+            events.push(Event::Actions(report.actions));
+        }
+        events.push(Event::Agreed(engine.agreed()));
+    }
+    events.push(Event::Status(engine.status()));
+    let after = engine.state_json();
+    (events, (after != before).then_some(after))
+}
+
+/// Reads `code` and `state` from the query of a redirect.
+pub(crate) fn parse_redirect(query: &str) -> Option<(String, Option<String>)> {
+    let mut code = None;
+    let mut state = None;
+    for pair in query.trim_start_matches('?').split('&') {
+        match pair.split_once('=') {
+            Some(("code", v)) => code = Some(v.to_owned()),
+            Some(("state", v)) => state = Some(v.to_owned()),
+            _ => {}
+        }
+    }
+    Some((code?, state))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn redirect_query() {
+        assert_eq!(
+            parse_redirect("?code=abc-1_2&state=ff00"),
+            Some(("abc-1_2".into(), Some("ff00".into())))
+        );
+        assert_eq!(parse_redirect("?error=access_denied&state=ff00"), None);
+        assert_eq!(parse_redirect(""), None);
+    }
+}

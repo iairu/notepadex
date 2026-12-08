@@ -172,6 +172,49 @@ impl Document {
         self.saved_depth != Some(self.undo.len())
     }
 
+    /// Declares the current text saved, for a document whose content is
+    /// kept somewhere other than a file (cloud sync).
+    pub fn mark_clean(&mut self) {
+        self.mark_saved();
+    }
+
+    /// Replaces the whole text by `text` as one undo step, touching only
+    /// the part that differs, so that the caret and the selection stay on
+    /// the text they were on. Used when a newer version arrives from
+    /// outside. Returns false when the text was the same already.
+    pub fn set_text(&mut self, text: &str) -> bool {
+        let old: Vec<char> = self.rope.chars().collect();
+        let new: Vec<char> = text.chars().collect();
+        let prefix = old.iter().zip(&new).take_while(|(a, b)| a == b).count();
+        let suffix = old[prefix..]
+            .iter()
+            .rev()
+            .zip(new[prefix..].iter().rev())
+            .take_while(|(a, b)| a == b)
+            .count();
+        let (old_end, new_end) = (old.len() - suffix, new.len() - suffix);
+        if prefix == old_end && prefix == new_end {
+            return false;
+        }
+        let map = |pos: usize| {
+            if pos <= prefix {
+                pos
+            } else if pos >= old_end {
+                pos - old_end + new_end
+            } else {
+                pos.min(new_end)
+            }
+        };
+        let sel = Selection {
+            anchor: map(self.sel.anchor),
+            caret: map(self.sel.caret),
+        };
+        let middle: String = new[prefix..new_end].iter().collect();
+        self.replace_range(prefix, old_end, &middle);
+        self.sel = sel;
+        true
+    }
+
     pub fn rope(&self) -> &Rope {
         &self.rope
     }
@@ -738,6 +781,37 @@ impl Document {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn set_text_changes_only_the_difference() {
+        let mut d = Document::from_bytes(b"one two three");
+        d.select(8, 13); // "three"
+        let r = d.revision();
+        assert!(d.set_text("one 2 three"));
+        assert_eq!(d.text(), "one 2 three");
+        assert_eq!(d.selected_text(), "three");
+        assert!(d.is_dirty() && d.revision() > r);
+        assert!(!d.set_text("one 2 three"));
+        // One undo step, and a caret inside the replaced part stays there.
+        d.set_caret(5, false);
+        assert!(d.set_text("one three"));
+        assert_eq!(d.sel.caret, 4);
+        d.undo();
+        d.undo();
+        assert_eq!(d.text(), "one two three");
+        assert!(!d.is_dirty());
+        d.set_text("x");
+        d.mark_clean();
+        assert!(!d.is_dirty());
+        // Repeated characters around the change.
+        let mut d = Document::from_bytes(b"aaa");
+        d.set_text("aaaa");
+        assert_eq!(d.text(), "aaaa");
+        d.set_text("aa");
+        assert_eq!(d.text(), "aa");
+        d.set_text("");
+        assert_eq!(d.len_chars(), 0);
+    }
 
     #[test]
     fn typing_merges_into_one_undo_step_per_word() {
