@@ -26,6 +26,13 @@ pub struct ViewState {
     pub touch: bool,
     /// Overtype mode (Insert key): typed characters replace the next one.
     pub overtype: bool,
+    /// Edit > Read-Only (and View > Monitoring): the text cannot be
+    /// changed in the editor.
+    pub read_only: bool,
+    /// View > Monitoring (tail -f): reload the file when it changes.
+    pub monitoring: bool,
+    /// The file's modification time and size when last read.
+    pub monitor_stamp: Option<(std::time::SystemTime, u64)>,
     /// First line shown and the line after the last one (set every frame).
     pub visible_lines: (usize, usize),
     /// Scroll so that this line is at the top (the Document Map asks).
@@ -190,6 +197,24 @@ pub fn indent_lines(doc: &mut Document, outdent: bool, tab: usize) {
         doc.len_chars()
     };
     doc.select(a, b);
+}
+
+/// Keys that move or select without changing the text.
+fn is_navigation(key: Key) -> bool {
+    matches!(
+        key,
+        Key::ArrowLeft
+            | Key::ArrowRight
+            | Key::ArrowUp
+            | Key::ArrowDown
+            | Key::Home
+            | Key::End
+            | Key::PageUp
+            | Key::PageDown
+            | Key::A
+            | Key::C
+            | Key::Insert
+    )
 }
 
 /// Handles one key press. Returns true when the key was used.
@@ -392,6 +417,20 @@ pub fn show(
         let events = ui.input(|i| i.events.clone());
         let before = (doc.sel, doc.len_chars(), doc.can_undo(), doc.can_redo());
         for ev in events {
+            if view.read_only {
+                // only reading: moving, selecting and copying
+                match &ev {
+                    Event::Text(_) | Event::Paste(_) | Event::Ime(_) => continue,
+                    Event::Cut => {
+                        if !doc.sel.is_empty() {
+                            ui.ctx().copy_text(doc.selected_text());
+                        }
+                        continue;
+                    }
+                    Event::Key { key, .. } if !is_navigation(*key) => continue,
+                    _ => {}
+                }
+            }
             match ev {
                 Event::Text(t) => {
                     let m = ui.input(|i| i.modifiers);

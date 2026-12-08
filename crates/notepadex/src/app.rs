@@ -82,6 +82,8 @@ pub struct App {
     pub palette: crate::palette::Palette,
     pub macros: crate::macros::Macros,
     pub panels: crate::panels::Panels,
+    /// View > Synchronize Vertical / Horizontal Scrolling.
+    pub sync_scroll: (bool, bool),
     editor_menu: Vec<crate::context_menu::Entry>,
     tab_menu: Vec<crate::context_menu::Entry>,
     /// NotepadEX mark shown in the title bar.
@@ -94,6 +96,8 @@ pub struct App {
     allow_exit: bool,
     title: String,
     pub pending_commands: Vec<i32>,
+    /// When View > Monitoring next looks at the files.
+    monitor_next: f64,
     screenshot: Option<(PathBuf, u32)>,
     /// Dropbox sync of the open documents.
     pub cloud: crate::cloud::Cloud,
@@ -205,6 +209,87 @@ fn vk_display(vk: &str) -> String {
                 Some(d) => format!("Numpad {d}"),
                 None => n.to_string(),
             }
+        }
+    }
+}
+
+/// A file's modification time and size, to tell when it changed.
+pub fn file_stamp(path: &std::path::Path) -> Option<(std::time::SystemTime, u64)> {
+    let meta = std::fs::metadata(path).ok()?;
+    Some((meta.modified().ok()?, meta.len()))
+}
+
+impl App {
+    /// View > Monitoring (tail -f): reloads monitored documents whose file
+    /// changed and shows their end. Checked twice a second.
+    fn poll_monitoring(&mut self, ctx: &egui::Context) {
+        if !self.tabs.iter().any(|t| t.view.monitoring) {
+            return;
+        }
+        ctx.request_repaint_after(std::time::Duration::from_millis(500));
+        let now = ctx.input(|i| i.time);
+        if now < self.monitor_next {
+            return;
+        }
+        self.monitor_next = now + 0.5;
+        for tab in self.tabs.iter_mut().filter(|t| t.view.monitoring) {
+            let Some(path) = tab.doc.path.clone() else {
+                continue;
+            };
+            let stamp = file_stamp(&path);
+            if stamp.is_none() || stamp == tab.view.monitor_stamp {
+                continue;
+            }
+            tab.view.monitor_stamp = stamp;
+            if let Ok(fresh) = Document::load(&path) {
+                if tab.doc.set_text(&fresh.text()) {
+                    tab.doc.mark_clean();
+                    let end = tab.doc.len_chars();
+                    tab.doc.set_caret(end, false);
+                    tab.view.reveal_caret = true;
+                }
+            }
+        }
+    }
+
+    /// File > Print: opens the document as a print page in the browser.
+    pub fn print(&mut self, ctx: &egui::Context) {
+        let p = self.dialogs.preference_page("Print");
+        let num = |id: &str, default: f32| p.text(id).trim().parse().unwrap_or(default);
+        let tab = &self.tabs[self.active.min(self.tabs.len() - 1)];
+        let (full, name) = (tab.full_name(), tab.name());
+        let now = crate::commands::date_time(false);
+        let (time, date) = now.split_once(' ').unwrap_or((&now, ""));
+        let part = |id: &str| crate::print::expand(p.text(id), &full, &name, date, time);
+        let options = crate::print::Options {
+            line_numbers: p.checked("IDC_CHECK_PRINTLINENUM"),
+            margins_mm: [
+                num("IDC_EDIT_MT", 10.0),
+                num("IDC_EDIT_ML", 15.0),
+                num("IDC_EDIT_MR", 15.0),
+                num("IDC_EDIT_MB", 10.0),
+            ],
+            header: [
+                part("IDC_EDIT_HLEFT"),
+                part("IDC_EDIT_HMIDDLE"),
+                part("IDC_EDIT_HRIGHT"),
+            ],
+            footer: [
+                part("IDC_EDIT_FLEFT"),
+                part("IDC_EDIT_FMIDDLE"),
+                part("IDC_EDIT_FRIGHT"),
+            ],
+            tab_width: self.settings.tab_width,
+        };
+        let page = crate::print::page(&name, &tab.doc.text(), &options);
+        if let Err(e) = crate::platform::print_page(&name, &page) {
+            self.dialogs
+                .message("Print", format!("The print page could not be opened: {e}"));
+        } else {
+            self.notify(
+                ctx,
+                "Print: the page opens in your browser with its print dialog",
+            );
         }
     }
 }
@@ -418,6 +503,7 @@ impl App {
             ),
             macros: Default::default(),
             panels: Default::default(),
+            sync_scroll: (false, false),
             editor_menu: crate::context_menu::editor_menu(),
             tab_menu: crate::context_menu::tab_menu(),
             theme,
@@ -427,6 +513,7 @@ impl App {
             allow_exit: false,
             title: String::new(),
             pending_commands: Vec::new(),
+            monitor_next: 0.0,
             screenshot: None,
             cloud: crate::cloud::Cloud::new(ctx),
             touch: false,
@@ -983,6 +1070,18 @@ impl App {
             cmd::IDM_VIEW_ALL_CHARACTERS => s.show_whitespace && s.show_eol,
             cmd::IDM_VIEW_INDENT_GUIDE => s.indent_guides,
             cmd::IDM_VIEW_WRAP => s.word_wrap,
+            cmd::IDM_VIEW_SYNSCROLLV => self.sync_scroll.0,
+            cmd::IDM_VIEW_SYNSCROLLH => self.sync_scroll.1,
+            cmd::IDM_VIEW_MONITORING => {
+                self.tabs[self.active.min(self.tabs.len() - 1)]
+                    .view
+                    .monitoring
+            }
+            cmd::IDM_EDIT_TOGGLEREADONLY => {
+                self.tabs[self.active.min(self.tabs.len() - 1)]
+                    .view
+                    .read_only
+            }
             id if crate::panels::Panel::from_command(id)
                 .is_some_and(|p| self.panels.is_open(p)) =>
             {
@@ -998,9 +1097,14 @@ impl App {
         match id {
             cmd::IDM_FILE_SAVE => tab.doc.is_dirty(),
             cmd::IDM_FILE_SAVEALL => self.tabs.iter().any(|t| t.doc.is_dirty()),
+            cmd::IDM_EDIT_PASTE | cmd::IDM_EDIT_UNDO | cmd::IDM_EDIT_REDO if tab.view.read_only => {
+                false
+            }
             cmd::IDM_EDIT_UNDO => tab.doc.can_undo(),
             cmd::IDM_EDIT_REDO => tab.doc.can_redo(),
-            cmd::IDM_EDIT_CUT | cmd::IDM_EDIT_COPY => !tab.doc.sel.is_empty(),
+            cmd::IDM_EDIT_CUT => !tab.doc.sel.is_empty() && !tab.view.read_only,
+            cmd::IDM_EDIT_COPY => !tab.doc.sel.is_empty(),
+            cmd::IDM_VIEW_MONITORING => tab.doc.path.is_some(),
             cmd::IDM_MACRO_STARTRECORDINGMACRO | cmd::IDM_MACRO_RUNMULTIMACRODLG => {
                 !self.macros.recording
             }
@@ -1457,6 +1561,8 @@ impl eframe::App for App {
         egui::Panel::top("tab_bar").frame(panel).show(ui, |ui| {
             commands.extend(self.tab_bar(ui));
         });
+        self.poll_monitoring(&ctx);
+
         // Macro recording: what the editor receives this frame.
         if self.macros.recording && !self.palette.open {
             let tab_id = self.tabs[self.active.min(self.tabs.len() - 1)].id;
