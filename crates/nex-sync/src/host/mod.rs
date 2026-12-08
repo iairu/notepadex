@@ -10,7 +10,7 @@
 //! The redirect URIs below have to be registered, character for character,
 //! in the Dropbox App Console.
 
-use crate::{Action, DocId, Platform, Status, SyncEngine};
+use crate::{Action, DocId, Platform, SessionId, SessionInfo, Status, SyncEngine};
 
 #[cfg(not(target_arch = "wasm32"))]
 mod native;
@@ -62,6 +62,24 @@ pub enum Command {
     Close {
         id: DocId,
     },
+    /// Stop tracking without closing: [`SyncEngine::forget`].
+    Forget {
+        id: DocId,
+    },
+    /// [`SyncEngine::attach`].
+    Attach {
+        session: Option<SessionId>,
+    },
+    /// [`SyncEngine::set_session`].
+    SetSession {
+        order: Vec<DocId>,
+        active: Option<DocId>,
+        device: String,
+    },
+    /// [`SyncEngine::remove_session`].
+    RemoveSession {
+        session: SessionId,
+    },
     Sync,
 }
 
@@ -75,6 +93,9 @@ pub enum Event {
     /// After a sync: the documents that are the same here and in the cloud
     /// with the hash of their content ([`SyncEngine::agreed`]).
     Agreed(Vec<(DocId, String)>),
+    /// After a sync without error: the sessions in the cloud
+    /// ([`SyncEngine::sessions`]).
+    Sessions(Vec<SessionInfo>),
     /// Sent after every batch of commands.
     Status(Status),
 }
@@ -122,6 +143,14 @@ pub(crate) async fn handle<P: Platform>(
             Command::Update { id, bytes } => engine.update(&id, bytes),
             Command::Rename { id, name } => engine.rename(&id, &name),
             Command::Close { id } => engine.close(&id),
+            Command::Forget { id } => engine.forget(&id),
+            Command::Attach { session } => engine.attach(session.as_deref()),
+            Command::SetSession {
+                order,
+                active,
+                device,
+            } => engine.set_session(order, active, &device),
+            Command::RemoveSession { session } => engine.remove_session(&session),
             Command::Sync => sync = true,
         }
     }
@@ -131,6 +160,9 @@ pub(crate) async fn handle<P: Platform>(
             events.push(Event::Actions(report.actions));
         }
         events.push(Event::Agreed(engine.agreed()));
+        if report.error.is_none() {
+            events.push(Event::Sessions(engine.sessions()));
+        }
     }
     events.push(Event::Status(engine.status()));
     let after = engine.state_json();

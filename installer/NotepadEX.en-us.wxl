@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The wizard's own wording, and the stock strings it replaces. -->
+<WixLocalization Culture="en-US" xmlns="http://wixtoolset.org/schemas/v4/wxl">
+  <String Id="NexWelcomeTitle" Value="{\WixUI_Font_Bigger}Welcome to NotepadEX [ProductVersion]" />
+  <String Id="NexWelcomeDescription" Value="The notepad, extended. Notepad++ rebuilt in Rust, feature for feature.&#13;&#10;&#13;&#10;Setup will install NotepadEX on this computer." />
+  <String Id="NexWelcomeUpgrade" Value="A previous version of NotepadEX is installed. Setup will remove it first and then install version [ProductVersion]." />
+
+  <String Id="NexExitTitle" Value="{\WixUI_Font_Bigger}NotepadEX Setup is complete" />
+  <String Id="NexExitDescription" Value="Click Finish to close Setup." />
+  <String Id="NexExitLaunch" Value="&amp;Launch NotepadEX" />
+  <String Id="NexExitMd" Value="Open .&amp;md files with NotepadEX" />
+  <String Id="NexExitTxt" Value="Open .&amp;txt files with NotepadEX" />
+  <String Id="NexExitNote" Value="If another app is already your default for a ticked file type, Windows opens Settings so you can confirm NotepadEX there." />
+
+  <String Id="InstallDirDlgDescription" Value="Click Next to install here, or Change to pick another folder." />
+  <String Id="ProgressDlgTextInstalling" Value="Setup removes any previous version of [ProductName] and then installs version [ProductVersion]." />
+  <String Id="ProgressTextRemoveExistingProducts" Value="Removing the previous version of NotepadEX" />
+  <String Id="ProgressTextInstallFiles" Value="Installing the new version" />
+</WixLocalization>

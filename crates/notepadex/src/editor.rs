@@ -1,5 +1,6 @@
 //! The text editing widget (the role Scintilla plays in Notepad++).
 
+use crate::wrap::Layout;
 use egui::{
     pos2, vec2, Align2, Color32, Event, EventFilter, FontId, Key, Modifiers, Rect, ScrollArea,
     Sense, Stroke, Ui, ViewportCommand,
@@ -25,6 +26,32 @@ pub struct ViewState {
     pub touch: bool,
     /// Overtype mode (Insert key): typed characters replace the next one.
     pub overtype: bool,
+    /// First line shown and the line after the last one (set every frame).
+    pub visible_lines: (usize, usize),
+    /// Scroll so that this line is at the top (the Document Map asks).
+    pub scroll_to_line: Option<usize>,
+    /// Columns per row while View > Word wrap is on (set every frame).
+    pub wrap_cols: Option<usize>,
+    /// The rows of the last frame and what they were made from: document
+    /// revision, row width and tab width.
+    pub layout: Option<(u64, Option<usize>, usize, std::sync::Arc<Layout>)>,
+}
+
+impl ViewState {
+    /// The visual rows of `doc`, made again only when it changed.
+    pub fn layout(&mut self, doc: &Document, tab: usize) -> std::sync::Arc<Layout> {
+        let key = (doc.revision(), self.wrap_cols, tab);
+        match &self.layout {
+            Some((r, w, t, lay)) if (*r, *w, *t) == key && lay.rows() >= doc.len_lines().min(1) => {
+                lay.clone()
+            }
+            _ => {
+                let lay = std::sync::Arc::new(Layout::new(doc, self.wrap_cols, tab));
+                self.layout = Some((key.0, key.1, key.2, lay.clone()));
+                lay
+            }
+        }
+    }
 }
 
 #[derive(Debug, Clone, Copy)]
@@ -37,6 +64,11 @@ pub struct EditorSettings {
     pub show_eol: bool,
     /// View > Show Symbol > Show Indent Guide.
     pub indent_guides: bool,
+    /// View > Word wrap: long lines continue on the next row.
+    pub word_wrap: bool,
+    /// View > Show Symbol > Show Wrap Symbol: a mark at the end of each
+    /// row that continues on the next one.
+    pub wrap_symbol: bool,
     pub colors: crate::theme::EditorColors,
 }
 
@@ -93,26 +125,19 @@ fn expand_tabs(line: &str, tab: usize) -> String {
     out
 }
 
-fn caret_line_col(doc: &Document, tab: usize) -> (usize, usize) {
-    let line = doc.line_of(doc.sel.caret);
-    let text = doc.line_text(line);
-    (
-        line,
-        col_of(&text, doc.sel.caret - doc.line_start(line), tab),
-    )
-}
-
 fn move_vertical(doc: &mut Document, view: &mut ViewState, delta: isize, extend: bool, tab: usize) {
-    let (line, col) = caret_line_col(doc, tab);
+    // Up and down go by rows, so they step through a wrapped line.
+    let lay = view.layout(doc, tab);
+    let (row, col) = lay.locate(doc, doc.sel.caret, tab);
     let want = *view.desired_col.get_or_insert(col);
-    let last = doc.len_lines() - 1;
-    let target = (line as isize + delta).clamp(0, last as isize) as usize;
-    let pos = if target == line && delta < 0 && line == 0 {
+    let last = lay.rows() - 1;
+    let target = (row as isize + delta).clamp(0, last as isize) as usize;
+    let pos = if target == row && delta < 0 && row == 0 {
         0
-    } else if target == line && delta > 0 && line == last {
+    } else if target == row && delta > 0 && row == last {
         doc.len_chars()
     } else {
-        doc.line_start(target) + offset_at_col(&doc.line_text(target), want, tab)
+        lay.pos_at(doc, target, want, tab)
     };
     let keep = view.desired_col;
     doc.set_caret(pos, extend);
@@ -168,7 +193,7 @@ pub fn indent_lines(doc: &mut Document, outdent: bool, tab: usize) {
 }
 
 /// Handles one key press. Returns true when the key was used.
-fn handle_key(
+pub fn handle_key(
     doc: &mut Document,
     view: &mut ViewState,
     key: Key,
@@ -339,6 +364,12 @@ pub fn show(
     let outer = ui.available_rect_before_wrap();
     ui.painter().rect_filled(outer, 0.0, k.bg);
     let page_rows = ((outer.height() / row_h) as isize - 1).max(1);
+    // Word wrap: as many columns as fit beside the margins and the
+    // vertical scroll bar.
+    view.wrap_cols = s.word_wrap.then(|| {
+        let room = outer.width() - text_left - ui.spacing().scroll.allocated_width() - 4.0;
+        ((room / char_w).floor() as usize).max(8)
+    });
 
     // ---- keyboard --------------------------------------------------------
     let had_focus = ui.memory(|m| m.has_focus(id));
@@ -414,16 +445,28 @@ pub fn show(
     }
 
     // ---- layout ----------------------------------------------------------
-    let content_w = text_left + (view.max_cols + 8) as f32 * char_w;
-    let content_h = lines as f32 * row_h;
+    let lay = view.layout(doc, tab);
+    let rows = lay.rows();
+    let content_w = if lay.is_wrapped() {
+        0.0 // fits the window: no horizontal scrolling
+    } else {
+        text_left + (view.max_cols + 8) as f32 * char_w
+    };
+    let content_h = rows as f32 * row_h;
     let reveal = if view.reveal_caret {
-        Some(caret_line_col(doc, tab))
+        Some(lay.locate(doc, doc.sel.caret, tab))
     } else {
         None
     };
     view.reveal_caret = false;
+    let scroll_to = view.scroll_to_line.take().map(|l| lay.row_of_line(l));
 
-    let area = ScrollArea::both().id_salt(id).auto_shrink([false, false]);
+    let area = if lay.is_wrapped() {
+        ScrollArea::vertical()
+    } else {
+        ScrollArea::both()
+    };
+    let area = area.id_salt(id).auto_shrink([false, false]);
     area.show_viewport(ui, |ui, viewport| {
         ui.set_min_size(vec2(
             content_w.max(viewport.width()),
@@ -433,9 +476,9 @@ pub fn show(
         let clip = ui.clip_rect();
         let painter = ui.painter().clone();
 
-        if let Some((line, col)) = reveal {
+        if let Some((row, col)) = reveal {
             let x = origin.x + text_left + col as f32 * char_w;
-            let y = origin.y + line as f32 * row_h;
+            let y = origin.y + row as f32 * row_h;
             let left = if x - 4.0 * char_w < clip.left() + gutter_w {
                 x - text_left - 4.0 * char_w
             } else {
@@ -448,11 +491,22 @@ pub fn show(
             ui.scroll_to_rect(target, None);
         }
 
-        let first = ((viewport.top() / row_h).floor().max(0.0) as usize).min(lines - 1);
-        let last = ((viewport.bottom() / row_h).ceil() as usize).min(lines);
+        if let Some(row) = scroll_to {
+            let y = origin.y + row as f32 * row_h;
+            let target = Rect::from_min_size(pos2(origin.x, y), vec2(1.0, viewport.height()));
+            ui.scroll_to_rect(target, Some(egui::Align::TOP));
+        }
+
+        let first = ((viewport.top() / row_h).floor().max(0.0) as usize).min(rows - 1);
+        let last = ((viewport.bottom() / row_h).ceil() as usize).min(rows);
+        view.visible_lines = (
+            lay.line_of_row(first).0,
+            lay.line_of_row(last.saturating_sub(1)).0 + 1,
+        );
         let (sel_a, sel_b) = (doc.sel.start(), doc.sel.end());
         let caret = doc.sel.caret;
         let caret_line = doc.line_of(caret);
+        let row_at = |p: egui::Pos2| ((p.y - origin.y) / row_h).floor().max(0.0) as usize;
 
         // ---- mouse -------------------------------------------------------
         let sense = if view.touch {
@@ -464,32 +518,10 @@ pub fn show(
         let resp = ui.interact(clip, id, sense);
         resp.context_menu(context_menu);
         let hit = |p: egui::Pos2, doc: &Document| -> usize {
-            let line =
-                (((p.y - origin.y) / row_h).floor().max(0.0) as usize).min(doc.len_lines() - 1);
             let col = ((p.x - origin.x - text_left) / char_w + 0.5)
                 .floor()
                 .max(0.0) as usize;
-            let text = doc.line_text(line);
-            // offset_at_col rounds within tabs; plain cells were rounded above
-            let mut cur = 0;
-            let mut off = text.chars().count();
-            for (i, c) in text.chars().enumerate() {
-                let next = if c == '\t' {
-                    (cur / tab + 1) * tab
-                } else {
-                    cur + 1
-                };
-                if col < next {
-                    off = if c == '\t' && col - cur > (next - cur) / 2 {
-                        i + 1
-                    } else {
-                        i
-                    };
-                    break;
-                }
-                cur = next;
-            }
-            doc.line_start(line) + off
+            lay.pos_at(doc, row_at(p), col, tab)
         };
         let in_margin = |p: egui::Pos2| p.x < clip.left() + gutter_w;
         let hover = resp.hover_pos();
@@ -500,9 +532,7 @@ pub fn show(
         if let Some(p) = margin_click {
             // a click in the bookmark margin toggles the line's bookmark
             if resp.clicked() && p.x >= clip.left() + number_w {
-                let line =
-                    (((p.y - origin.y) / row_h).floor().max(0.0) as usize).min(doc.len_lines() - 1);
-                doc.toggle_bookmark(line);
+                doc.toggle_bookmark(lay.line_of_row(row_at(p)).0);
             }
         } else if let Some(p) = resp.interact_pointer_pos() {
             let shift = ui.input(|i| i.modifiers.shift);
@@ -537,83 +567,106 @@ pub fn show(
             ui.memory_mut(|m| m.request_focus(id));
         }
         let focused = ui.memory(|m| m.has_focus(id));
+        // the clicks above may have moved the caret
+        let (sel_a, sel_b, caret, caret_line) = if doc.sel.caret != caret {
+            (
+                doc.sel.start(),
+                doc.sel.end(),
+                doc.sel.caret,
+                doc.line_of(doc.sel.caret),
+            )
+        } else {
+            (sel_a, sel_b, caret, caret_line)
+        };
 
-        // ---- text --------------------------------------------------------
+        // ---- text, row by row --------------------------------------------
         let mut guides = egui::Mesh::default();
-        for line in first..last {
-            let y = origin.y + line as f32 * row_h;
+        let ws = Stroke::new(1.0, k.whitespace);
+        // rows that start a line: they get its number and bookmark
+        let mut numbered: Vec<(f32, usize)> = Vec::new();
+        let mut row = first;
+        while row < last {
+            let (line, first_seg) = lay.line_of_row(row);
+            let line_row = lay.row_of_line(line);
+            let segs = lay.row_count(line);
             let start = doc.line_start(line);
             let text = doc.line_text(line);
             let len = text.chars().count();
             let cols = col_of(&text, len, tab);
             view.max_cols = view.max_cols.max(cols);
+            let expanded: Vec<char> = expand_tabs(&text, tab).chars().collect();
+            let chars: Vec<char> = text.chars().collect();
 
-            if line == caret_line {
-                painter.rect_filled(
-                    Rect::from_min_max(pos2(clip.left(), y), pos2(clip.right(), y + row_h)),
-                    0.0,
-                    k.current_line,
-                );
-            }
-            if sel_a != sel_b && sel_a <= start + len && sel_b >= start {
-                let a = col_of(&text, sel_a.saturating_sub(start).min(len), tab);
-                let mut b = col_of(&text, (sel_b - start).min(len), tab) as f32;
-                if sel_b > start + len {
-                    b += 1.0; // the line ending is selected too
+            for seg in first_seg..segs {
+                let r = line_row + seg;
+                if r >= last {
+                    break;
                 }
-                let x0 = origin.x + text_left + a as f32 * char_w;
-                let x1 = origin.x + text_left + b * char_w;
-                painter.rect_filled(
-                    Rect::from_min_max(pos2(x0, y), pos2(x1, y + row_h)),
-                    0.0,
-                    k.selection,
-                );
-            }
-            if s.indent_guides {
-                // a dotted line at every indent level inside the indent
-                let extent = guide_extent(doc, line, tab);
-                let mut col = tab;
-                while col < extent {
-                    let x = (origin.x + text_left + col as f32 * char_w).round();
-                    // Dots on whole pixels, in the same phase on every row.
-                    // They go out as one mesh: the tessellator smooths
-                    // shapes this small away.
-                    let mut dot = y.round() + (y - origin.y).round() % 2.0;
-                    while dot < y + row_h {
-                        guides.add_colored_rect(
-                            Rect::from_min_size(pos2(x, dot), vec2(1.0, 1.0)),
-                            k.indent_guide,
-                        );
-                        dot += 2.0;
+                let y = origin.y + r as f32 * row_h;
+                let (s0, s1) = lay.segment(line, seg, len);
+                let (c0, c1) = (col_of(&text, s0, tab), col_of(&text, s1, tab));
+                let x_of = |col: usize| origin.x + text_left + (col - c0) as f32 * char_w;
+                let last_seg = seg + 1 == segs;
+                if seg == 0 {
+                    numbered.push((y, line));
+                }
+
+                if line == caret_line {
+                    painter.rect_filled(
+                        Rect::from_min_max(pos2(clip.left(), y), pos2(clip.right(), y + row_h)),
+                        0.0,
+                        k.current_line,
+                    );
+                }
+                if sel_a != sel_b && sel_a <= start + s1 && sel_b >= start + s0 {
+                    let a = col_of(&text, sel_a.saturating_sub(start).clamp(s0, s1), tab);
+                    let mut b = col_of(&text, (sel_b - start).clamp(s0, s1), tab) as f32;
+                    if last_seg && sel_b > start + len {
+                        b += 1.0; // the line ending is selected too
                     }
-                    col += tab;
+                    let x1 = origin.x + text_left + (b - c0 as f32) * char_w;
+                    painter.rect_filled(
+                        Rect::from_min_max(pos2(x_of(a), y), pos2(x1, y + row_h)),
+                        0.0,
+                        k.selection,
+                    );
                 }
-            }
-            if !text.is_empty() {
-                painter.text(
-                    pos2(origin.x + text_left, y),
-                    Align2::LEFT_TOP,
-                    expand_tabs(&text, tab),
-                    font.clone(),
-                    k.fg,
-                );
-            }
-        }
+                if s.indent_guides && seg == 0 {
+                    // a dotted line at every indent level inside the indent
+                    let extent = guide_extent(doc, line, tab);
+                    let mut col = tab;
+                    while col < extent {
+                        let x = x_of(col).round();
+                        // Dots on whole pixels, in the same phase on every
+                        // row. They go out as one mesh: the tessellator
+                        // smooths shapes this small away.
+                        let mut dot = y.round() + (y - origin.y).round() % 2.0;
+                        while dot < y + row_h {
+                            guides.add_colored_rect(
+                                Rect::from_min_size(pos2(x, dot), vec2(1.0, 1.0)),
+                                k.indent_guide,
+                            );
+                            dot += 2.0;
+                        }
+                        col += tab;
+                    }
+                }
+                if c1 > c0 {
+                    let piece: String = expanded[c0..c1.min(expanded.len())].iter().collect();
+                    painter.text(
+                        pos2(x_of(c0), y),
+                        Align2::LEFT_TOP,
+                        piece,
+                        font.clone(),
+                        k.fg,
+                    );
+                }
 
-        if !guides.is_empty() {
-            painter.add(guides);
-        }
-
-        // ---- whitespace and line endings (View > Show Symbol) ------------
-        if s.show_whitespace || s.show_eol {
-            let ws = Stroke::new(1.0, k.whitespace);
-            for line in first..last {
-                let y = origin.y + line as f32 * row_h;
-                let text = doc.line_text(line);
-                let mut col = 0;
+                // whitespace and line endings (View > Show Symbol)
                 if s.show_whitespace {
-                    for c in text.chars() {
-                        let x = origin.x + text_left + col as f32 * char_w;
+                    let mut col = c0;
+                    for &c in &chars[s0..s1] {
+                        let x = x_of(col);
                         if c == ' ' {
                             painter.circle_filled(
                                 pos2(x + char_w / 2.0, y + row_h / 2.0),
@@ -623,7 +676,7 @@ pub fn show(
                             col += 1;
                         } else if c == '\t' {
                             let next = (col / tab + 1) * tab;
-                            let x1 = origin.x + text_left + next as f32 * char_w - 2.0;
+                            let x1 = x_of(next) - 2.0;
                             let m = y + row_h / 2.0;
                             painter.line_segment([pos2(x + 2.0, m), pos2(x1, m)], ws);
                             painter.line_segment([pos2(x1 - 3.0, m - 3.0), pos2(x1, m)], ws);
@@ -633,13 +686,11 @@ pub fn show(
                             col += 1;
                         }
                     }
-                } else {
-                    col = col_of(&text, text.chars().count(), tab);
                 }
-                if s.show_eol {
+                if s.show_eol && last_seg {
                     let (a, b) = (
                         doc.line_end(line),
-                        doc.line_start(line) + doc.rope().line(line).len_chars(),
+                        start + doc.rope().line(line).len_chars(),
                     );
                     let label = match doc.slice(a, b).as_str() {
                         "\r\n" => "CRLF",
@@ -649,7 +700,7 @@ pub fn show(
                     };
                     if !label.is_empty() {
                         let small = FontId::monospace((s.font_size * 0.7).max(7.0));
-                        let x = origin.x + text_left + col as f32 * char_w + 2.0;
+                        let x = x_of(c1) + 2.0;
                         let galley =
                             painter.layout_no_wrap(label.to_string(), small, Color32::WHITE);
                         let r = Rect::from_min_size(
@@ -660,7 +711,23 @@ pub fn show(
                         painter.galley(r.min + egui::vec2(2.0, 1.0), galley, Color32::WHITE);
                     }
                 }
+                if s.wrap_symbol && !last_seg {
+                    // a bent arrow at the end of the row: "continues below"
+                    let x = (x_of(c1) + 3.0).min(clip.right() - char_w - 2.0);
+                    let (top, bottom) = (y + row_h * 0.3, y + row_h * 0.7);
+                    let right = x + char_w * 0.8;
+                    let stroke = Stroke::new(1.0, k.whitespace);
+                    painter.line_segment([pos2(right, top), pos2(right, bottom)], stroke);
+                    painter.line_segment([pos2(right, bottom), pos2(x, bottom)], stroke);
+                    painter.line_segment([pos2(x, bottom), pos2(x + 3.0, bottom - 3.0)], stroke);
+                    painter.line_segment([pos2(x, bottom), pos2(x + 3.0, bottom + 3.0)], stroke);
+                }
             }
+            row = line_row + segs;
+        }
+
+        if !guides.is_empty() {
+            painter.add(guides);
         }
 
         // ---- matching braces ------------------------------------------------
@@ -673,16 +740,14 @@ pub fn show(
                 k.bad_brace
             };
             for pos in [Some(brace), other].into_iter().flatten() {
-                let line = doc.line_of(pos);
-                if !(first..last).contains(&line) {
+                let (r, col) = lay.locate(doc, pos, tab);
+                if !(first..last).contains(&r) {
                     continue;
                 }
-                let text = doc.line_text(line);
-                let col = col_of(&text, pos - doc.line_start(line), tab);
                 let x = origin.x + text_left + col as f32 * char_w;
-                let y = origin.y + line as f32 * row_h;
+                let y = origin.y + r as f32 * row_h;
                 let cell = Rect::from_min_size(pos2(x, y), egui::vec2(char_w, row_h));
-                let bg = if line == caret_line {
+                let bg = if doc.line_of(pos) == caret_line {
                     k.current_line
                 } else {
                     k.bg
@@ -702,18 +767,15 @@ pub fn show(
         }
 
         // ---- caret -------------------------------------------------------
+        let (caret_row, caret_col) = lay.locate(doc, caret, tab);
+        let caret_x = origin.x + text_left + caret_col as f32 * char_w;
+        let caret_y = origin.y + caret_row as f32 * row_h;
         if focused {
             // Tell the platform that text is being edited here and where
             // the caret is: input methods open next to it, and a phone
             // shows its keyboard.
-            let col = col_of(
-                &doc.line_text(caret_line),
-                caret - doc.line_start(caret_line),
-                tab,
-            );
-            let x = origin.x + text_left + col as f32 * char_w;
-            let y = origin.y + caret_line as f32 * row_h;
-            let cursor = Rect::from_min_max(pos2(x, y), pos2(x + 1.0, y + row_h));
+            let cursor =
+                Rect::from_min_max(pos2(caret_x, caret_y), pos2(caret_x + 1.0, caret_y + row_h));
             ui.output_mut(|o| {
                 o.ime = Some(egui::output::IMEOutput {
                     purpose: egui::IMEPurpose::Normal,
@@ -723,19 +785,13 @@ pub fn show(
                 });
             });
         }
-        if focused && (first..last).contains(&caret_line) {
+        if focused && (first..last).contains(&caret_row) {
             let t = ui.input(|i| i.time);
             let on = (t * 1000.0) as u64 % 1200 < 600;
             ui.ctx()
                 .request_repaint_after(std::time::Duration::from_millis(100));
             if on {
-                let col = col_of(
-                    &doc.line_text(caret_line),
-                    caret - doc.line_start(caret_line),
-                    tab,
-                );
-                let x = (origin.x + text_left + col as f32 * char_w).round();
-                let y = origin.y + caret_line as f32 * row_h;
+                let (x, y) = (caret_x.round(), caret_y);
                 if view.overtype {
                     // overtype shows a bar under the character
                     painter.line_segment(
@@ -767,8 +823,7 @@ pub fn show(
             0.0,
             k.fold_margin,
         );
-        for line in first..last {
-            let y = origin.y + line as f32 * row_h;
+        for (y, line) in numbered {
             painter.text(
                 pos2(gx + number_w - 4.0, y),
                 Align2::RIGHT_TOP,

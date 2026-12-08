@@ -1867,6 +1867,14 @@ name = "nex-rc"
 version = "0.1.0"
 
 [[package]]
+name = "nex-session"
+version = "0.1.0"
+dependencies = [
+ "getrandom 0.3.4",
+ "serde_json",
+]
+
+[[package]]
 name = "nex-sync"
 version = "0.1.0"
 dependencies = [
@@ -1904,11 +1912,13 @@ version = "0.1.0"
 dependencies = [
  "eframe",
  "egui",
+ "getrandom 0.3.4",
  "image",
  "js-sys",
  "nex-core",
  "nex-ext",
  "nex-rc",
+ "nex-session",
  "nex-sync",
  "rfd",
  "serde_json",

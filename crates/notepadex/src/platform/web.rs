@@ -47,6 +47,11 @@ thread_local! {
 
 /// File > Open: shows the browser's file picker. The files arrive in
 /// [`poll`] once they are read.
+/// The browser offers no folders to browse.
+pub fn pick_folder() -> Option<std::path::PathBuf> {
+    None
+}
+
 pub fn open_dialog(app: &mut App) {
     let _ = app;
     CALLBACKS.with(|c| {
@@ -126,9 +131,20 @@ pub fn clock_secs() -> i64 {
     local_clock_secs() as i64
 }
 
+/// How the app was started; the web app has no command line.
+#[derive(Default)]
+pub struct Launch {
+    pub files: Vec<PathBuf>,
+}
+
+/// The web app has no windows to close.
+pub fn closing(_app: &mut App, _asked: bool) -> bool {
+    false
+}
+
 /// Called once when the app starts: restores the documents of the last
 /// visit and wires up the browser callbacks.
-pub fn startup(app: &mut App, ctx: &egui::Context) {
+pub fn startup(app: &mut App, ctx: &egui::Context, _launch: &Launch) {
     let repaint = ctx.clone();
     let deliver = Closure::<dyn FnMut(String, Vec<u8>)>::new(move |name, bytes| {
         OPENED.with(|o| o.borrow_mut().push((name, bytes)));

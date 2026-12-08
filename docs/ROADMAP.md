@@ -87,9 +87,10 @@ Done: bookmarks with the bookmark margin (toggle, next, previous, clear, inverse
 copy / delete bookmarked lines, delete the others), overtype mode with the INS/OVR status
 field, Show Space and Tab / End of Line / All Characters, brace matching highlight, Go to
 Matching Brace and Select All In-between, indent guides (View > Show Symbol > Show Indent
-Guide), check marks on menu entries.
+Guide), word wrap (View > Word wrap, breaking after spaces; Up and Down move by rows) with
+View > Show Symbol > Show Wrap Symbol, check marks on menu entries.
 
-To do: word wrap, multiple carets and column selection, the Scintilla key
+To do: multiple carets and column selection, the Scintilla key
 table (`scintKeyDefs`), Unicode column widths, proper local time, large-file handling.
 
 ### M3: syntax highlighting
@@ -109,6 +110,14 @@ panel, incremental search, Find Characters in Range, Smart Highlighting, search 
 every Preferences page wired control by control (including the controls Notepad++ shows,
 hides and moves at run time); Shortcut Mapper; recent files; session restore and backup
 snapshots.
+
+Done: sessions (`nex-session`). Every window has a session that comes back at the next launch,
+unsaved text included, so quitting the last window does not ask about unsaved documents. A
+second launch hands its files to the running NotepadEX, which adds them to its session; when
+NotepadEX is not running they join the previous session. Windows that were open at the last
+quit come back as windows of their own. Command line: `-multiInst`, `-nosession`,
+`--session <id>`, `--new-window`. To do: File > Load Session / Save Session with Notepad++'s
+`session.xml`, the Backup page of Preferences.
 
 ### M6: panels and views
 

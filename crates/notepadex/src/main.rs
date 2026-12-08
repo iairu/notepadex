@@ -11,20 +11,28 @@ mod dialog;
 mod dialogs;
 mod editor;
 mod extensions;
+mod macros;
+mod multiwindow;
 mod palette;
+mod panels;
 mod platform;
 mod resources;
-#[cfg(target_arch = "wasm32")]
 mod session;
 mod tables;
 mod theme;
+mod wrap;
 
 #[cfg(not(target_arch = "wasm32"))]
 fn main() -> eframe::Result {
-    let files: Vec<std::path::PathBuf> = std::env::args_os()
-        .skip(1)
-        .map(std::path::PathBuf::from)
-        .collect();
+    let args: Vec<std::ffi::OsString> = std::env::args_os().skip(1).collect();
+    // a window opened for a tab dragged out of another one
+    let window = multiwindow::Launch::take_from(&mut args.clone());
+    let launch = platform::Launch::parse(args);
+    // NotepadEX runs once: a second launch hands its files to the first,
+    // which adds them to its session.
+    if launch.hand_over() {
+        return Ok(());
+    }
 
     let mut viewport = egui::ViewportBuilder::default()
         .with_title("NotepadEX")
@@ -34,6 +42,9 @@ fn main() -> eframe::Result {
         .with_resizable(true)
         .with_inner_size([1100.0, 700.0])
         .with_min_inner_size([320.0, 200.0]);
+    if let Some([x, y]) = window.pos {
+        viewport = viewport.with_position([x, y]);
+    }
     if let Some(icon) = app::load_icon(include_bytes!("../../../docs/brand/logo/notepadex.ico"), 48)
     {
         viewport = viewport.with_icon(std::sync::Arc::new(egui::IconData {
@@ -49,7 +60,17 @@ fn main() -> eframe::Result {
     eframe::run_native(
         "NotepadEX",
         options,
-        Box::new(move |cc| Ok(Box::new(app::App::new(cc, files)))),
+        Box::new(move |cc| {
+            let mut app = app::App::new(cc, launch);
+            if let Some(tab) = window
+                .tab_file
+                .as_deref()
+                .and_then(multiwindow::read_tab_file)
+            {
+                multiwindow::receive_tab(&mut app, tab, None);
+            }
+            Ok(Box::new(app))
+        }),
     )
 }
 
@@ -69,7 +90,7 @@ fn main() {
             .start(
                 canvas,
                 eframe::WebOptions::default(),
-                Box::new(|cc| Ok(Box::new(app::App::new(cc, Vec::new())))),
+                Box::new(|cc| Ok(Box::new(app::App::new(cc, Default::default())))),
             )
             .await;
         // The page shows a loading note until the app is up, and the error

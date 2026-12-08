@@ -338,6 +338,10 @@ pub struct Dialogs {
     /// Other dialogs that are open: template name and control values.
     generic: Vec<(String, DialogState)>,
     message: Option<(String, String)>,
+    pub run_macro_open: bool,
+    run_macro: DialogState,
+    pub save_macro_open: bool,
+    save_macro: DialogState,
 }
 
 impl Dialogs {
@@ -381,6 +385,14 @@ impl Dialogs {
             find,
             goto_open: false,
             goto: DialogState::default(),
+            run_macro_open: false,
+            run_macro: {
+                let mut s = DialogState::default();
+                s.set_text("IDC_M_RUN_TIMES", "1");
+                s
+            },
+            save_macro_open: false,
+            save_macro: DialogState::default(),
             about_open: false,
             about,
             generic: Vec::new(),
@@ -451,6 +463,34 @@ impl Dialogs {
                     .insert(format!("radio:{group}"), value.to_string());
             }
         }
+    }
+
+    /// Macro > Run a Macro Multiple Times...
+    pub fn open_run_macro(&mut self, names: &[String]) {
+        self.run_macro_open = true;
+        let names: Vec<&str> = names.iter().map(|s| s.as_str()).collect();
+        self.run_macro.set_items("IDC_MACRO_COMBO", &names);
+        let sel = self
+            .run_macro
+            .selected
+            .entry("IDC_MACRO_COMBO".into())
+            .or_default();
+        *sel = (*sel).min(names.len().saturating_sub(1));
+        self.run_macro.focus = Some("IDC_M_RUN_TIMES".to_string());
+    }
+
+    /// Macro > Save Current Recorded Macro...: the Shortcut dialog.
+    pub fn open_save_macro(&mut self) {
+        self.save_macro_open = true;
+        let mut s = DialogState::default();
+        let mut keys = vec![String::new()];
+        keys.extend(('A'..='Z').map(|c| c.to_string()));
+        keys.extend(('0'..='9').map(|c| c.to_string()));
+        keys.extend((1..=12).map(|n| format!("F{n}")));
+        let keys: Vec<&str> = keys.iter().map(|s| s.as_str()).collect();
+        s.set_items("IDC_KEY_COMBO", &keys);
+        s.focus = Some("IDC_NAME_EDIT".to_string());
+        self.save_macro = s;
     }
 
     pub fn open_goto(&mut self) {
@@ -844,7 +884,116 @@ fn show_message(app: &mut App, ctx: &egui::Context) {
     }
 }
 
+fn show_run_macro(app: &mut App, ctx: &egui::Context) {
+    if !app.dialogs.run_macro_open {
+        return;
+    }
+    let dlg = resources::dialog("IDD_RUN_MACRO_DLG");
+    let mut open = true;
+    let events = dialog::show_window(
+        ctx,
+        dlg,
+        &dlg.caption,
+        &mut open,
+        &mut app.dialogs.run_macro,
+        &all,
+        |_, _| {},
+    );
+    let state = &app.dialogs.run_macro;
+    if events.clicked.as_deref() == Some("IDOK") || events.submitted.is_some() {
+        let index = state.selected.get("IDC_MACRO_COMBO").copied().unwrap_or(0);
+        let times = if state.radio("IDC_M_RUN_MULTI") == "IDC_M_RUN_EOF" {
+            crate::macros::Times::UntilEnd
+        } else {
+            let n = state.text("IDC_M_RUN_TIMES").trim().parse().unwrap_or(1);
+            crate::macros::Times::Count(n)
+        };
+        open = false;
+        app.run_macro(ctx, index, times);
+    }
+    if events.clicked.as_deref() == Some("IDCANCEL")
+        || ctx.input(|i| i.key_pressed(egui::Key::Escape))
+    {
+        open = false;
+    }
+    if !open {
+        app.dialogs.run_macro_open = false;
+        app.tab().view.focus = true;
+    }
+}
+
+fn show_save_macro(app: &mut App, ctx: &egui::Context) {
+    if !app.dialogs.save_macro_open {
+        return;
+    }
+    let dlg = resources::dialog("IDD_SHORTCUT_DLG");
+    let mut open = true;
+    // the two warnings share a place and show only when they apply
+    let visible = |c: &Control| {
+        !matches!(
+            c.id_name.as_str(),
+            "IDC_WARNING_STATIC" | "IDC_CONFLICT_STATIC"
+        )
+    };
+    let events = dialog::show_window(
+        ctx,
+        dlg,
+        &dlg.caption,
+        &mut open,
+        &mut app.dialogs.save_macro,
+        &visible,
+        |_, _| {},
+    );
+    if events.clicked.as_deref() == Some("IDOK") || events.submitted.is_some() {
+        let s = &app.dialogs.save_macro;
+        let name = s.text("IDC_NAME_EDIT").trim().to_string();
+        if name.is_empty() {
+            app.notify(ctx, "Save Macro: give the macro a name");
+        } else {
+            let key_index = s.selected.get("IDC_KEY_COMBO").copied().unwrap_or(0);
+            let key_name = s.items["IDC_KEY_COMBO"][key_index].clone();
+            let (ctrl, alt, shift) = (
+                s.checked("IDC_CTRL_CHECK"),
+                s.checked("IDC_ALT_CHECK"),
+                s.checked("IDC_SHIFT_CHECK"),
+            );
+            let id = crate::macros::ID_MACRO + app.macros.saved.len() as i32;
+            app.macros.saved.push((name, app.macros.current.clone()));
+            if let Some(key) = egui::Key::from_name(&key_name) {
+                let mut modifiers = egui::Modifiers::NONE;
+                let mut text = String::new();
+                if ctrl {
+                    modifiers |= egui::Modifiers::CTRL;
+                    text += "Ctrl+";
+                }
+                if alt {
+                    modifiers |= egui::Modifiers::ALT;
+                    text += "Alt+";
+                }
+                if shift {
+                    modifiers |= egui::Modifiers::SHIFT;
+                    text += "Shift+";
+                }
+                text += &key_name;
+                app.bind_shortcut(egui::KeyboardShortcut::new(modifiers, key), id, text);
+            }
+            open = false;
+        }
+    }
+    if events.clicked.as_deref() == Some("IDCANCEL")
+        || ctx.input(|i| i.key_pressed(egui::Key::Escape))
+    {
+        open = false;
+    }
+    if !open {
+        app.dialogs.save_macro_open = false;
+        app.tab().view.focus = true;
+    }
+}
+
 pub fn show(app: &mut App, ctx: &egui::Context) {
+    show_run_macro(app, ctx);
+    show_save_macro(app, ctx);
     show_find(app, ctx);
     show_goto(app, ctx);
     show_preferences(app, ctx);
