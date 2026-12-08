@@ -60,6 +60,9 @@ pub struct App {
     shortcut_text: HashMap<i32, String>,
     command_titles: HashMap<i32, String>,
     pub dialogs: Dialogs,
+    pub palette: crate::palette::Palette,
+    /// NotepadEX mark shown in the title bar.
+    pub logo: TextureHandle,
     /// Transient message shown in the status bar, with its expiry time.
     pub status_message: Option<(String, f64)>,
     /// Documents waiting to be closed (each may ask to be saved first).
@@ -257,6 +260,11 @@ impl App {
                 text.push_str("Shift+");
             }
             text.push_str(&vk_display(vk));
+            // Ctrl+Shift+P belongs to the command palette; "Playback" stays
+            // reachable from the Macro menu and the toolbar.
+            if id == cmd::IDM_MACRO_PLAYBACKRECORDEDMACRO {
+                continue;
+            }
             shortcut_text.entry(id).or_insert(text);
             // Cut/copy/paste reach the editor as clipboard events.
             if matches!(
@@ -309,6 +317,19 @@ impl App {
             shortcut_text,
             command_titles,
             dialogs: Dialogs::new(),
+            palette: crate::palette::Palette::new(&resources::menu("IDR_M30_MENU").items),
+            logo: {
+                let png = include_bytes!("../../../docs/brand/png/icon-64.png");
+                let image = image::load_from_memory_with_format(png, image::ImageFormat::Png)
+                    .map(|i| i.to_rgba8())
+                    .unwrap_or_else(|_| image::RgbaImage::new(1, 1));
+                let size = [image.width() as usize, image.height() as usize];
+                ctx.load_texture(
+                    "logo",
+                    egui::ColorImage::from_rgba_unmultiplied(size, &image),
+                    egui::TextureOptions::LINEAR,
+                )
+            },
             status_message: None,
             close_queue: VecDeque::new(),
             exit_after_close: false,
@@ -329,6 +350,9 @@ impl App {
                 .split(',')
                 .filter_map(|n| resources::command_id(n.trim()))
                 .collect();
+        }
+        if let Ok(query) = std::env::var("NOTEPADEX_PALETTE") {
+            app.palette.show(&query);
         }
         if let Ok(path) = std::env::var("NOTEPADEX_SCREENSHOT") {
             app.screenshot = Some((PathBuf::from(path), 0));
@@ -435,6 +459,10 @@ impl App {
 
     pub fn notify(&mut self, ctx: &egui::Context, text: impl Into<String>) {
         self.status_message = Some((text.into(), ctx.input(|i| i.time) + 4.0));
+    }
+
+    pub fn shortcut_text(&self, id: i32) -> Option<String> {
+        self.shortcut_text.get(&id).cloned()
     }
 
     pub fn command_title(&self, id: i32) -> String {
@@ -919,12 +947,7 @@ impl App {
     }
 
     fn update_title(&mut self, ctx: &egui::Context) {
-        let tab = &self.tabs[self.active.min(self.tabs.len() - 1)];
-        let title = format!(
-            "{}{} - {APP_NAME}",
-            if tab.doc.is_dirty() { "*" } else { "" },
-            tab.full_name()
-        );
+        let title = self.window_title();
         if title != self.title {
             ctx.send_viewport_cmd(ViewportCommand::Title(title.clone()));
             self.title = title;
@@ -966,7 +989,17 @@ impl eframe::App for App {
 
         let mut commands = std::mem::take(&mut self.pending_commands);
         let modal_open = !self.close_queue.is_empty();
-        if !modal_open {
+        // Ctrl+Shift+P opens the command palette, as in VS Code.
+        let palette_key = KeyboardShortcut::new(Modifiers::CTRL | Modifiers::SHIFT, Key::P);
+        if !modal_open && ctx.input_mut(|i| i.consume_shortcut(&palette_key)) {
+            if self.palette.open {
+                self.palette.close();
+                self.tab().view.focus = true;
+            } else {
+                self.palette.show(">");
+            }
+        }
+        if !modal_open && !self.palette.open {
             for (shortcut, id) in &self.shortcuts {
                 if ctx.input_mut(|i| i.consume_shortcut(shortcut)) {
                     commands.push(*id);
@@ -975,6 +1008,14 @@ impl eframe::App for App {
         }
 
         let panel = egui::Frame::new().fill(Color32::from_rgb(0xF0, 0xF0, 0xF0));
+        let bar = egui::Panel::top("titlebar")
+            .exact_size(crate::chrome::TITLEBAR_H)
+            .frame(egui::Frame::new())
+            .show_separator_line(false)
+            .show(ui, |ui| ui.max_rect())
+            .inner;
+        let bar = Rect::from_min_size(bar.min, vec2(bar.width(), crate::chrome::TITLEBAR_H));
+        self.titlebar(ui, bar);
         egui::Panel::top("menu_bar")
             .frame(panel.inner_margin(egui::Margin::symmetric(2, 1)))
             .show(ui, |ui| {
@@ -1007,6 +1048,8 @@ impl eframe::App for App {
         }
         crate::dialogs::show(self, &ctx);
         self.pump_close_queue(&ctx);
+        self.palette_ui(&ctx, bar);
+        self.window_edges(&ctx);
         self.update_title(&ctx);
 
         // Development hook: save a screenshot after a few frames and quit.

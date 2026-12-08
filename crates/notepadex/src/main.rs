@@ -3,10 +3,12 @@
 #![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
 
 mod app;
+mod chrome;
 mod commands;
 mod dialog;
 mod dialogs;
 mod editor;
+mod palette;
 mod resources;
 mod tables;
 
@@ -19,6 +21,9 @@ fn main() -> eframe::Result {
     let mut viewport = egui::ViewportBuilder::default()
         .with_title("NotepadEX")
         .with_app_id("notepadex")
+        // NotepadEX draws its own title bar (see chrome.rs).
+        .with_decorations(false)
+        .with_resizable(true)
         .with_inner_size([1100.0, 700.0])
         .with_min_inner_size([320.0, 200.0]);
     if let Some(icon) = app::load_icon(include_bytes!("../../../docs/brand/logo/notepadex.ico"), 48)

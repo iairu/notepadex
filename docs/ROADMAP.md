@@ -44,6 +44,14 @@ Principles:
 - Every dialog can be rendered from its template; Find/Replace, Go To, Preferences
   (navigation only) and About are wired.
 
+### Beyond Notepad++ (done)
+
+- Custom title bar: logo on the left, window buttons on the right, edges that resize.
+- Command palette in the title bar, working like the one in VS Code: `Ctrl+Shift+P` or a
+  click opens it, `>` runs any menu command (fuzzy search, shortcuts shown, recently used
+  first), plain text switches between open documents, `:` goes to a line, `?` lists the
+  modes. `Ctrl+Shift+P` is therefore no longer "Playback" of the Macro menu.
+
 ### M2: editor engine parity, part 1
 
 Word wrap, multiple carets and column selection, show whitespace/EOL/indent guides,
