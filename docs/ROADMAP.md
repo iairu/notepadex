@@ -11,6 +11,7 @@ Pure Rust and cross-platform from the start (Windows, Linux, macOS).
 | --- | --- | --- |
 | `nex-rc` | Parser for Windows resource scripts: `#define` headers, `MENU`, `DIALOGEX` | the resource compiler |
 | `nex-core` | Document model: rope buffer, encodings, line endings, undo, search. No UI dependency | Scintilla document, `Buffer`, `Utf8_16` |
+| `nex-sync` | Dropbox sync of the open documents: OAuth, API client, reconciliation; hosts for desktop and browser | none: beyond Notepad++ |
 | `notepadex` | The application: window, menus, toolbar, tabs, editor widget, dialogs, commands. Also built for the browser as the web app | `PowerEditor/src` |
 
 Principles:
@@ -60,6 +61,9 @@ Principles:
   colour the whole window, the custom title bar included. NotepadEX starts in dark mode
   with the black tone. The title bar's logo is yellow on the black tone, white on the
   other dark tones and black in light mode. To do: the "Customized" tone's colour pickers.
+- Dropbox sync of the open documents (`Settings > Dropbox Sync...`): what is open is in
+  the user's Dropbox app folder and open on all their devices, desktop and web; closing a
+  document removes it from the cloud. See [SYNC.md](SYNC.md).
 
 ### Web app (done)
 

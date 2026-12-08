@@ -7,11 +7,12 @@
 //! ```json
 //! { "version": 1, "active": 0, "tabs": [
 //!   { "name": "notes.txt", "untitled": "", "text": "...", "encoding": "utf8",
-//!     "eol": "lf", "dirty": true, "caret": 12 } ] }
+//!     "eol": "lf", "dirty": true, "caret": 12, "sync": "0123456789abcdef" } ] }
 //! ```
 //!
 //! `name` is null for a document that was never saved; `untitled` is then
-//! its "new 1" tab name.
+//! its "new 1" tab name. `sync` is the document's id in Dropbox sync, null
+//! when it is not synced.
 
 use crate::app::App;
 use crate::platform;
@@ -25,8 +26,8 @@ pub const KEY: &str = "notepadex.session.v1";
 const QUIET: f64 = 0.4;
 
 /// What tells a document's stored state from its current one: tab id,
-/// revision, dirty flag, name, encoding and line ending.
-type Print = (u64, u64, bool, Option<PathBuf>, u8, u8);
+/// revision, dirty flag, name, encoding, line ending and sync id.
+type Print = (u64, u64, bool, Option<PathBuf>, u8, u8, Option<String>);
 
 /// What the session looked like when it was last stored.
 #[derive(Default)]
@@ -89,6 +90,7 @@ pub fn to_json(app: &App) -> String {
                 "eol": eol_name(t.doc.eol),
                 "dirty": t.doc.is_dirty(),
                 "caret": t.doc.sel.caret,
+                "sync": app.cloud.doc_id(t.id),
             })
         })
         .collect();
@@ -116,6 +118,10 @@ pub fn apply_json(app: &mut App, text: &str) -> bool {
         let caret = t["caret"].as_u64().unwrap_or(0) as usize;
         doc.set_caret(caret.min(doc.len_chars()), false);
         app.push_tab(doc, t["untitled"].as_str().unwrap_or("").to_string());
+        if let (Some(sync), Some(tab)) = (t["sync"].as_str(), app.tabs.last()) {
+            let id = tab.id;
+            app.cloud.restore(id, sync);
+        }
     }
     let active = root["active"].as_u64().unwrap_or(0) as usize;
     app.activate(active.min(app.tabs.len() - 1));
@@ -143,6 +149,7 @@ pub fn autosave(app: &mut App, ctx: &egui::Context) -> bool {
                 t.doc.path.clone(),
                 t.doc.encoding as u8,
                 t.doc.eol as u8,
+                app.cloud.doc_id(t.id).map(str::to_owned),
             )
         })
         .collect();

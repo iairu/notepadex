@@ -76,6 +76,8 @@ pub struct App {
     title: String,
     pub pending_commands: Vec<i32>,
     screenshot: Option<(PathBuf, u32)>,
+    /// Dropbox sync of the open documents.
+    pub cloud: crate::cloud::Cloud,
     /// A phone or tablet: a finger on the text scrolls it.
     pub touch: bool,
     /// What the web app last wrote to the browser's storage.
@@ -187,6 +189,10 @@ fn vk_display(vk: &str) -> String {
 pub fn palette_extras() -> Vec<crate::palette::Entry> {
     use crate::palette::{Action, Entry};
     let mut out = Vec::new();
+    out.push(Entry {
+        label: format!("Settings: {}", crate::cloud::CLOUD_SYNC_TITLE),
+        action: Action::Command(crate::cloud::CMD_CLOUD_SYNC),
+    });
     let menus = [
         ("Editor Context Menu", crate::context_menu::editor_menu()),
         ("Tab Context Menu", crate::context_menu::tab_menu()),
@@ -347,6 +353,10 @@ impl App {
 
         let mut command_titles = HashMap::new();
         collect_titles(&resources::menu("IDR_M30_MENU").items, &mut command_titles);
+        command_titles.insert(
+            crate::cloud::CMD_CLOUD_SYNC,
+            crate::cloud::CLOUD_SYNC_TITLE.to_string(),
+        );
         for item in &mut toolbar {
             if let ToolItem::Button { command, tip, .. } = item {
                 let mut t = command_titles.get(command).cloned().unwrap_or_default();
@@ -389,6 +399,7 @@ impl App {
             title: String::new(),
             pending_commands: Vec::new(),
             screenshot: None,
+            cloud: crate::cloud::Cloud::new(ctx),
             touch: false,
             #[cfg(target_arch = "wasm32")]
             autosave: Default::default(),
@@ -404,7 +415,7 @@ impl App {
         if let Ok(list) = std::env::var("NOTEPADEX_COMMANDS") {
             app.pending_commands = list
                 .split(',')
-                .filter_map(|n| resources::command_id(n.trim()))
+                .filter_map(|n| resources::command_id(n.trim()).or_else(|| n.trim().parse().ok()))
                 .collect();
         }
         if let Ok(query) = std::env::var("NOTEPADEX_PALETTE") {
@@ -519,6 +530,12 @@ impl App {
             let a = self.active;
             self.activate(a);
         }
+    }
+
+    /// True while the application is on its way out: tabs that disappear
+    /// now are not documents the user closed.
+    pub fn is_exiting(&self) -> bool {
+        self.exit_after_close || self.allow_exit
     }
 
     pub fn request_close(&mut self, ids: impl IntoIterator<Item = u64>) {
@@ -648,8 +665,16 @@ impl App {
                 }
                 MenuItem::Popup { text, items } => {
                     let window_menu = text == "&Window";
+                    let settings_menu = text == "&Settings";
                     ui.menu_button(strip_mnemonic(text), |ui| {
                         self.menu_items(ui, items, clicked);
+                        if settings_menu {
+                            // Beyond Notepad++: sync of the open documents.
+                            ui.separator();
+                            if ui.button(crate::cloud::CLOUD_SYNC_TITLE).clicked() {
+                                *clicked = Some(crate::cloud::CMD_CLOUD_SYNC);
+                            }
+                        }
                         if window_menu {
                             self.document_list(ui, clicked);
                         }
@@ -1132,6 +1157,10 @@ impl eframe::App for App {
                 .collect();
             self.request_close(ids);
         }
+        #[cfg(not(target_arch = "wasm32"))]
+        if ctx.input(|i| i.viewport().close_requested()) && !self.exit_after_close {
+            crate::cloud::flush(self);
+        }
 
         // Files dropped onto the window are opened.
         let dropped = ctx.input(|i| i.raw.dropped_files.clone());
@@ -1225,6 +1254,8 @@ impl eframe::App for App {
             self.run_command(&ctx, id);
         }
         crate::dialogs::show(self, &ctx);
+        crate::cloud::poll(self, &ctx);
+        crate::cloud::show(self, &ctx);
         self.pump_close_queue(&ctx);
         self.palette_ui(&ctx, bar);
         self.window_edges(&ctx);
@@ -1232,7 +1263,14 @@ impl eframe::App for App {
 
         // Development hook: save a screenshot after a few frames and quit.
         if let Some((path, frames)) = &mut self.screenshot {
-            *frames += 1;
+            // NOTEPADEX_SCREENSHOT_DELAY: seconds to wait first.
+            let delay = std::env::var("NOTEPADEX_SCREENSHOT_DELAY")
+                .ok()
+                .and_then(|s| s.parse::<f64>().ok())
+                .unwrap_or(0.0);
+            if ctx.input(|i| i.time) >= delay {
+                *frames += 1;
+            }
             ctx.request_repaint();
             if *frames == 20 {
                 let path = path.clone();

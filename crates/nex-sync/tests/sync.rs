@@ -1,0 +1,459 @@
+mod common;
+
+use common::{Cloud, Device};
+use nex_sync::{Action, SyncEngine, SyncError};
+use pollster::block_on;
+use std::cell::RefCell;
+use std::rc::Rc;
+
+fn linked(cloud: &Rc<RefCell<Cloud>>, seed: u64) -> (SyncEngine, Device) {
+    let device = Device::new(cloud, seed);
+    let mut engine = SyncEngine::new("app-key", None);
+    engine.begin_authorize(&device, None);
+    block_on(engine.finish_authorize(&device, "CODE", None)).unwrap();
+    (engine, device)
+}
+
+/// Syncs and expects no error.
+fn sync(engine: &mut SyncEngine, device: &Device) -> Vec<Action> {
+    let report = block_on(engine.sync_once(device));
+    assert_eq!(report.error, None);
+    report.actions
+}
+
+fn open(id: &str, name: &str, bytes: &[u8]) -> Action {
+    Action::Open {
+        id: id.into(),
+        name: name.into(),
+        bytes: bytes.to_vec(),
+    }
+}
+
+fn update(id: &str, name: &str, bytes: &[u8]) -> Action {
+    Action::Update {
+        id: id.into(),
+        name: name.into(),
+        bytes: bytes.to_vec(),
+    }
+}
+
+#[test]
+fn links_with_pkce_and_survives_a_restart() {
+    let cloud = Cloud::new();
+    let device = Device::new(&cloud, 1);
+    let mut engine = SyncEngine::new("app-key", None);
+    assert!(!engine.is_linked());
+    assert_eq!(
+        block_on(engine.sync_once(&device)).error,
+        Some(SyncError::NotLinked)
+    );
+
+    let url = engine.begin_authorize(&device, Some("https://www.notepadex.com/app/"));
+    assert!(url.starts_with("https://www.dropbox.com/oauth2/authorize?client_id=app-key&"));
+    assert!(url.contains("response_type=code"));
+    assert!(url.contains("token_access_type=offline"));
+    assert!(url.contains("code_challenge_method=S256"));
+    assert!(url.contains("redirect_uri=https%3A%2F%2Fwww.notepadex.com%2Fapp%2F"));
+    let state = url
+        .split("state=")
+        .nth(1)
+        .unwrap()
+        .split('&')
+        .next()
+        .unwrap()
+        .to_owned();
+
+    // The web application leaves the page here and comes back.
+    let mut engine = SyncEngine::new("app-key", Some(&engine.state_json()));
+    assert!(engine.is_authorizing());
+    let wrong = block_on(engine.finish_authorize(&device, "CODE", Some("forged")));
+    assert!(matches!(wrong, Err(SyncError::Auth(_))));
+    let missing = block_on(engine.finish_authorize(&device, "CODE", None));
+    assert!(matches!(missing, Err(SyncError::Auth(_))));
+    block_on(engine.finish_authorize(&device, "CODE", Some(&state))).unwrap();
+    assert!(engine.is_linked() && !engine.is_authorizing());
+
+    let mut engine = SyncEngine::new("app-key", Some(&engine.state_json()));
+    assert!(engine.is_linked());
+    assert_eq!(sync(&mut engine, &device), vec![]);
+}
+
+#[test]
+fn a_wrong_code_does_not_link() {
+    let cloud = Cloud::new();
+    let device = Device::new(&cloud, 1);
+    let mut engine = SyncEngine::new("app-key", None);
+    engine.begin_authorize(&device, None);
+    let result = block_on(engine.finish_authorize(&device, "nope", None));
+    assert!(matches!(result, Err(SyncError::Auth(_))));
+    assert!(!engine.is_linked());
+}
+
+#[test]
+fn open_edit_and_close_travel_to_the_other_device() {
+    let cloud = Cloud::new();
+    let (mut a, da) = linked(&cloud, 1);
+    let (mut b, db) = linked(&cloud, 2);
+    assert_eq!(sync(&mut b, &db), vec![]);
+
+    let id = a.open(&da, "notes.txt", b"hello".to_vec());
+    assert!(a.has_pending());
+    assert_eq!(sync(&mut a, &da), vec![]);
+    assert!(!a.has_pending());
+    assert_eq!(cloud.borrow().paths(), vec![format!("/{id}/notes.txt")]);
+
+    assert_eq!(sync(&mut b, &db), vec![open(&id, "notes.txt", b"hello")]);
+    assert!(b.is_tracked(&id));
+
+    // B types; A receives.
+    b.update(&id, b"hello world".to_vec());
+    assert_eq!(sync(&mut b, &db), vec![]);
+    assert_eq!(
+        sync(&mut a, &da),
+        vec![update(&id, "notes.txt", b"hello world")]
+    );
+
+    // A applies the update and reports its content, as a host does every
+    // frame: nothing is sent.
+    let uploads = cloud.borrow().count("files/upload");
+    a.update(&id, b"hello world".to_vec());
+    assert!(!a.has_pending());
+    assert_eq!(sync(&mut a, &da), vec![]);
+    assert_eq!(sync(&mut b, &db), vec![]);
+    assert_eq!(cloud.borrow().count("files/upload"), uploads);
+
+    // A closes: off the cloud, closed on B.
+    a.close(&id);
+    assert_eq!(sync(&mut a, &da), vec![]);
+    assert!(cloud.borrow().files.is_empty());
+    assert_eq!(sync(&mut b, &db), vec![Action::Close { id: id.clone() }]);
+    assert!(!b.is_tracked(&id));
+    assert_eq!(sync(&mut a, &da), vec![]);
+    assert_eq!(sync(&mut b, &db), vec![]);
+    assert!(cloud.borrow().files.is_empty());
+}
+
+#[test]
+fn a_document_closed_before_its_first_sync_never_reaches_the_cloud() {
+    let cloud = Cloud::new();
+    let (mut a, da) = linked(&cloud, 1);
+    let id = a.open(&da, "scratch", b"x".to_vec());
+    a.close(&id);
+    assert_eq!(sync(&mut a, &da), vec![]);
+    assert_eq!(cloud.borrow().count("files/upload"), 0);
+}
+
+#[test]
+fn concurrent_edits_keep_both_versions() {
+    let cloud = Cloud::new();
+    let (mut a, da) = linked(&cloud, 1);
+    let (mut b, db) = linked(&cloud, 2);
+    let id = a.open(&da, "plan.md", b"base".to_vec());
+    sync(&mut a, &da);
+    sync(&mut b, &db);
+
+    a.update(&id, b"from A".to_vec());
+    b.update(&id, b"from B".to_vec());
+    assert_eq!(sync(&mut a, &da), vec![]);
+    // B loses the race: it keeps its text and gets A's as a conflict copy.
+    assert_eq!(
+        sync(&mut b, &db),
+        vec![Action::Conflict {
+            id: id.clone(),
+            name: "plan.md".into(),
+            bytes: b"from A".to_vec(),
+        }]
+    );
+    assert_eq!(
+        cloud.borrow().files[&format!("/{id}/plan.md")].bytes,
+        b"from B"
+    );
+    assert_eq!(sync(&mut a, &da), vec![update(&id, "plan.md", b"from B")]);
+    assert_eq!(sync(&mut b, &db), vec![]);
+}
+
+#[test]
+fn an_edit_beats_a_close() {
+    let cloud = Cloud::new();
+    let (mut a, da) = linked(&cloud, 1);
+    let (mut b, db) = linked(&cloud, 2);
+    let id = a.open(&da, "todo", b"1".to_vec());
+    sync(&mut a, &da);
+    sync(&mut b, &db);
+
+    // Closed on A while B has text that is not in the cloud yet.
+    a.close(&id);
+    b.update(&id, b"1 2".to_vec());
+    sync(&mut a, &da);
+    assert!(cloud.borrow().files.is_empty());
+    assert_eq!(sync(&mut b, &db), vec![]);
+    assert!(b.is_tracked(&id));
+    assert_eq!(sync(&mut a, &da), vec![open(&id, "todo", b"1 2")]);
+
+    // The other order: B's edit reaches the cloud first, then A closes
+    // without having seen it. The document stays and comes back on A.
+    b.update(&id, b"1 2 3".to_vec());
+    sync(&mut b, &db);
+    a.close(&id);
+    assert_eq!(sync(&mut a, &da), vec![]);
+    assert_eq!(cloud.borrow().files.len(), 1);
+    assert_eq!(sync(&mut a, &da), vec![open(&id, "todo", b"1 2 3")]);
+}
+
+#[test]
+fn renames_travel_with_either_revision_behaviour() {
+    for keeps in [false, true] {
+        let cloud = Cloud::new();
+        cloud.borrow_mut().move_keeps_rev = keeps;
+        let (mut a, da) = linked(&cloud, 1);
+        let (mut b, db) = linked(&cloud, 2);
+        let id = a.open(&da, "new 1", b"text".to_vec());
+        sync(&mut a, &da);
+        sync(&mut b, &db);
+
+        a.rename(&id, "Článok 😀.txt");
+        assert_eq!(sync(&mut a, &da), vec![]);
+        assert_eq!(cloud.borrow().paths(), vec![format!("/{id}/Článok 😀.txt")]);
+        assert_eq!(
+            sync(&mut b, &db),
+            vec![Action::Rename {
+                id: id.clone(),
+                name: "Článok 😀.txt".into(),
+            }]
+        );
+        assert_eq!(b.name(&id), Some("Článok 😀.txt"));
+
+        // Rename and edit at once.
+        b.rename(&id, "final.txt");
+        b.update(&id, b"text!".to_vec());
+        assert_eq!(sync(&mut b, &db), vec![]);
+        let actions = sync(&mut a, &da);
+        assert!(actions.contains(&Action::Rename {
+            id: id.clone(),
+            name: "final.txt".into(),
+        }));
+        assert!(actions.contains(&update(&id, "final.txt", b"text!")));
+        assert_eq!(actions.len(), 2);
+        assert_eq!(sync(&mut a, &da), vec![]);
+        assert_eq!(sync(&mut b, &db), vec![]);
+        assert_eq!(cloud.borrow().paths(), vec![format!("/{id}/final.txt")]);
+    }
+}
+
+#[test]
+fn quitting_is_not_closing() {
+    let cloud = Cloud::new();
+    let (mut a, da) = linked(&cloud, 1);
+    let id = a.open(&da, "a.txt", b"work".to_vec());
+    sync(&mut a, &da);
+
+    // The application quits and starts again: the open work comes back.
+    let mut a = SyncEngine::new("app-key", Some(&a.state_json()));
+    assert_eq!(sync(&mut a, &da), vec![open(&id, "a.txt", b"work")]);
+    assert_eq!(sync(&mut a, &da), vec![]);
+    assert_eq!(cloud.borrow().files.len(), 1);
+}
+
+#[test]
+fn restored_tabs_are_matched_with_the_cloud() {
+    let cloud = Cloud::new();
+    let (mut a, da) = linked(&cloud, 1);
+    let (mut b, db) = linked(&cloud, 2);
+    let same = a.open(&da, "same", b"1".to_vec());
+    let stale = a.open(&da, "stale", b"1".to_vec());
+    let newer = a.open(&da, "newer", b"1".to_vec());
+    let mine = a.open(&da, "mine", b"1".to_vec());
+    sync(&mut a, &da);
+    sync(&mut b, &db);
+    let agreed = a.agreed();
+    assert_eq!(agreed.len(), 4);
+    let seen = |id: &str| {
+        agreed
+            .iter()
+            .find(|(i, _)| i == id)
+            .map(|(_, h)| h.as_str())
+    };
+    b.update(&stale, b"2".to_vec());
+    b.update(&newer, b"2".to_vec());
+    sync(&mut b, &db);
+
+    // A restarts and its host restores the tabs from its session, each
+    // with the hash it last agreed on.
+    let mut a = SyncEngine::new("app-key", Some(&a.state_json()));
+    let uploads = cloud.borrow().count("files/upload");
+    a.open_with_id(&same, "same", b"1".to_vec(), seen(&same));
+    a.open_with_id(&stale, "stale", b"1".to_vec(), seen(&stale));
+    a.open_with_id(&newer, "newer", b"3".to_vec(), seen(&newer));
+    // Changed here only, for example in the file while the app was closed.
+    a.open_with_id(&mine, "mine", b"4".to_vec(), seen(&mine));
+    // The order follows the ids, which are random.
+    let actions = sync(&mut a, &da);
+    // Changed on both sides: both versions survive.
+    assert!(actions.contains(&Action::Conflict {
+        id: newer.clone(),
+        name: "newer".into(),
+        bytes: b"2".to_vec(),
+    }));
+    // Only the cloud moved on.
+    assert!(actions.contains(&update(&stale, "stale", b"2")));
+    assert_eq!(actions.len(), 2);
+    assert_eq!(cloud.borrow().count("files/upload"), uploads + 2);
+    let actions = sync(&mut b, &db);
+    assert!(actions.contains(&update(&newer, "newer", b"3")));
+    assert!(actions.contains(&update(&mine, "mine", b"4")));
+    assert_eq!(actions.len(), 2);
+
+    // Without a hash to go by, a difference keeps both versions.
+    let mut a = SyncEngine::new("app-key", Some(&a.state_json()));
+    a.open_with_id(&same, "same", b"other".to_vec(), None);
+    let actions = sync(&mut a, &da);
+    assert!(actions.contains(&Action::Conflict {
+        id: same.clone(),
+        name: "same".into(),
+        bytes: b"1".to_vec(),
+    }));
+}
+
+#[test]
+fn tokens_are_refreshed_and_a_removed_app_unlinks() {
+    let cloud = Cloud::new();
+    let (mut a, da) = linked(&cloud, 1);
+    sync(&mut a, &da);
+    assert_eq!(cloud.borrow().count("oauth2/token"), 1);
+
+    cloud.borrow_mut().now_ms += 5 * 3600 * 1000;
+    sync(&mut a, &da);
+    assert_eq!(cloud.borrow().count("oauth2/token"), 2);
+
+    // An access token refused before its time is replaced next round.
+    cloud.borrow_mut().access_tokens.clear();
+    let report = block_on(a.sync_once(&da));
+    assert!(matches!(report.error, Some(SyncError::Auth(_))));
+    assert!(a.is_linked());
+    sync(&mut a, &da);
+
+    // The user removes NotepadEX from the Dropbox account.
+    cloud.borrow_mut().revoked = true;
+    let report = block_on(a.sync_once(&da));
+    assert!(matches!(report.error, Some(SyncError::Auth(_))));
+    let report = block_on(a.sync_once(&da));
+    assert!(matches!(report.error, Some(SyncError::Auth(_))));
+    assert!(!a.is_linked());
+    assert_eq!(block_on(a.sync_once(&da)).error, Some(SyncError::NotLinked));
+}
+
+#[test]
+fn offline_work_is_sent_later() {
+    let cloud = Cloud::new();
+    let (mut a, da) = linked(&cloud, 1);
+    let (mut b, db) = linked(&cloud, 2);
+    sync(&mut a, &da);
+    cloud.borrow_mut().offline = true;
+    let id = a.open(&da, "train.txt", b"written offline".to_vec());
+    let report = block_on(a.sync_once(&da));
+    assert!(matches!(report.error, Some(SyncError::Network(_))));
+    assert!(a.has_pending());
+    assert!(a.status().last_error.is_some());
+
+    cloud.borrow_mut().offline = false;
+    sync(&mut a, &da);
+    assert!(!a.has_pending());
+    assert_eq!(a.status().last_error, None);
+    assert_eq!(
+        sync(&mut b, &db),
+        vec![open(&id, "train.txt", b"written offline")]
+    );
+}
+
+#[test]
+fn a_lost_cursor_means_listing_again() {
+    let cloud = Cloud::new();
+    let (mut a, da) = linked(&cloud, 1);
+    let (mut b, db) = linked(&cloud, 2);
+    let kept = a.open(&da, "kept", b"k".to_vec());
+    let closed = a.open(&da, "closed", b"c".to_vec());
+    sync(&mut a, &da);
+    assert_eq!(sync(&mut b, &db).len(), 2);
+
+    a.close(&closed);
+    sync(&mut a, &da);
+    cloud.borrow_mut().reset_cursors = true;
+    assert_eq!(sync(&mut b, &db), vec![Action::Close { id: closed }]);
+    assert!(b.is_tracked(&kept));
+}
+
+#[test]
+fn unlinking_leaves_the_cloud_alone() {
+    let cloud = Cloud::new();
+    let (mut a, da) = linked(&cloud, 1);
+    let id = a.open(&da, "a", b"a".to_vec());
+    sync(&mut a, &da);
+    block_on(a.unlink(&da));
+    assert!(!a.is_linked());
+    assert!(!a.is_tracked(&id));
+    // Closing it now is nobody's business but this device's.
+    a.close(&id);
+    assert_eq!(cloud.borrow().files.len(), 1);
+
+    // Linked again, the host reports the tab under its old id.
+    cloud.borrow_mut().revoked = false;
+    a.begin_authorize(&da, None);
+    block_on(a.finish_authorize(&da, "CODE", None)).unwrap();
+    let uploads = cloud.borrow().count("files/upload");
+    a.open_with_id(&id, "a", b"a".to_vec(), None);
+    assert_eq!(sync(&mut a, &da), vec![]);
+    assert_eq!(cloud.borrow().count("files/upload"), uploads);
+    block_on(a.unlink(&da));
+    assert_eq!(a.state_json(), r#"{"tokens":null,"pending_auth":null}"#);
+}
+
+#[test]
+fn files_that_are_not_documents_are_ignored() {
+    let cloud = Cloud::new();
+    let (mut a, da) = linked(&cloud, 1);
+    let id = a.open(&da, "doc", b"d".to_vec());
+    sync(&mut a, &da);
+    // Something the user dropped into the app folder by hand.
+    let (mut b, db) = linked(&cloud, 2);
+    b.open_with_id("readme.txt", "ignored", Vec::new(), None);
+    b.close("readme.txt");
+    assert_eq!(sync(&mut b, &db), vec![open(&id, "doc", b"d")]);
+}
+
+#[test]
+fn a_restored_tab_closed_elsewhere_meanwhile_closes() {
+    let cloud = Cloud::new();
+    let (mut a, da) = linked(&cloud, 1);
+    let (mut b, db) = linked(&cloud, 2);
+    let idle = a.open(&da, "idle", b"1".to_vec());
+    let busy = a.open(&da, "busy", b"1".to_vec());
+    sync(&mut a, &da);
+    let agreed = a.agreed();
+    let seen = |id: &str| {
+        agreed
+            .iter()
+            .find(|(i, _)| i == id)
+            .map(|(_, h)| h.as_str())
+    };
+    sync(&mut b, &db);
+    // While A is away, B closes both.
+    b.close(&idle);
+    b.close(&busy);
+    sync(&mut b, &db);
+    assert!(cloud.borrow().files.is_empty());
+
+    // A comes back with both tabs in its session; one has text that never
+    // reached the cloud.
+    let mut a = SyncEngine::new("app-key", Some(&a.state_json()));
+    a.restore(&idle, "idle", b"1".to_vec(), seen(&idle));
+    a.restore(&busy, "busy", b"1 and more".to_vec(), seen(&busy));
+    assert_eq!(sync(&mut a, &da), vec![Action::Close { id: idle.clone() }]);
+    assert_eq!(cloud.borrow().paths(), vec![format!("/{busy}/busy")]);
+
+    // A file the user opens again is wanted, whatever happened before.
+    let mut a = SyncEngine::new("app-key", Some(&a.state_json()));
+    a.open_with_id(&idle, "idle", b"1".to_vec(), seen(&idle));
+    // (The fresh engine also learns about the other document.)
+    assert_eq!(sync(&mut a, &da), vec![open(&busy, "busy", b"1 and more")]);
+    assert_eq!(cloud.borrow().files.len(), 2);
+}

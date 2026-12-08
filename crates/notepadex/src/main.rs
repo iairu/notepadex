@@ -4,6 +4,7 @@
 
 mod app;
 mod chrome;
+mod cloud;
 mod commands;
 mod context_menu;
 mod dialog;

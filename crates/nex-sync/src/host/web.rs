@@ -1,0 +1,195 @@
+//! Browser host: `fetch`, `crypto.getRandomValues`, `localStorage`.
+
+use super::{handle, parse_redirect, Command, Event, WEB_REDIRECT_URI};
+use crate::{HttpRequest, HttpResponse, Platform, SyncEngine};
+use std::cell::{Cell, RefCell};
+use std::collections::VecDeque;
+use std::rc::Rc;
+use wasm_bindgen::{JsCast, JsValue};
+use wasm_bindgen_futures::{spawn_local, JsFuture};
+
+struct Web;
+
+fn text(error: JsValue) -> String {
+    error
+        .as_string()
+        .or_else(|| js_sys::Error::from(error).message().as_string())
+        .unwrap_or_else(|| "request failed".into())
+}
+
+/// The response headers the engine reads. A page only sees headers the
+/// server exposes to it, and Dropbox exposes these.
+const HEADERS: &[&str] = &["dropbox-api-result", "retry-after", "content-type"];
+
+impl Platform for Web {
+    async fn http(&self, request: HttpRequest) -> Result<HttpResponse, String> {
+        let window = web_sys::window().ok_or("no window")?;
+        let headers = web_sys::Headers::new().map_err(text)?;
+        for (name, value) in &request.headers {
+            headers.set(name, value).map_err(text)?;
+        }
+        let init = web_sys::RequestInit::new();
+        init.set_method(request.method);
+        init.set_headers(&headers);
+        init.set_cache(web_sys::RequestCache::NoStore);
+        if !request.body.is_empty() {
+            init.set_body(&js_sys::Uint8Array::from(&request.body[..]));
+        }
+        let call = web_sys::Request::new_with_str_and_init(&request.url, &init).map_err(text)?;
+        let response: web_sys::Response = JsFuture::from(window.fetch_with_request(&call))
+            .await
+            .map_err(text)?
+            .dyn_into()
+            .map_err(text)?;
+        let headers = HEADERS
+            .iter()
+            .filter_map(|name| {
+                let value = response.headers().get(name).ok()??;
+                Some((name.to_string(), value))
+            })
+            .collect();
+        let buffer = JsFuture::from(response.array_buffer().map_err(text)?)
+            .await
+            .map_err(text)?;
+        Ok(HttpResponse {
+            status: response.status(),
+            headers,
+            body: js_sys::Uint8Array::new(&buffer).to_vec(),
+        })
+    }
+
+    fn random_bytes(&self, buf: &mut [u8]) {
+        random_bytes(buf);
+    }
+
+    fn now_ms(&self) -> u64 {
+        js_sys::Date::now() as u64
+    }
+}
+
+fn random_bytes(buf: &mut [u8]) {
+    web_sys::window()
+        .and_then(|w| w.crypto().ok())
+        .and_then(|c| c.get_random_values_with_u8_array(buf).ok())
+        .expect("the browser provides randomness");
+}
+
+fn storage() -> Option<web_sys::Storage> {
+    web_sys::window()?.local_storage().ok()?
+}
+
+struct Shared {
+    engine: RefCell<Option<SyncEngine>>,
+    inbox: RefCell<Vec<Command>>,
+    outbox: RefCell<VecDeque<Event>>,
+    running: Cell<bool>,
+    wake: Box<dyn Fn()>,
+}
+
+pub struct Host {
+    shared: Rc<Shared>,
+}
+
+impl Host {
+    /// `wake` is called when events are waiting. If the page was loaded by
+    /// the redirect that ends an authorization, the link is completed and
+    /// the code disappears from the address bar.
+    pub fn new(app_key: &str, wake: impl Fn() + 'static) -> Host {
+        let engine = SyncEngine::new(app_key, Self::load("sync").as_deref());
+        let host = Host {
+            shared: Rc::new(Shared {
+                engine: RefCell::new(Some(engine)),
+                inbox: RefCell::new(Vec::new()),
+                outbox: RefCell::new(VecDeque::new()),
+                running: Cell::new(false),
+                wake: Box::new(wake),
+            }),
+        };
+        if let Some(window) = web_sys::window() {
+            let location = window.location();
+            let query = location.search().unwrap_or_default();
+            let authorizing = host
+                .shared
+                .engine
+                .borrow()
+                .as_ref()
+                .is_some_and(SyncEngine::is_authorizing);
+            if authorizing && (query.contains("code=") || query.contains("error=")) {
+                host.send(match parse_redirect(&query) {
+                    Some((code, state)) => Command::FinishLink {
+                        code,
+                        state: Some(state.unwrap_or_default()),
+                    },
+                    None => Command::CancelLink,
+                });
+                if let (Ok(history), Ok(path)) = (window.history(), location.pathname()) {
+                    let _ = history.replace_state_with_url(&JsValue::NULL, "", Some(&path));
+                }
+            }
+        }
+        host
+    }
+
+    pub fn send(&self, command: Command) {
+        self.shared.inbox.borrow_mut().push(command);
+        if self.shared.running.replace(true) {
+            return;
+        }
+        let shared = self.shared.clone();
+        spawn_local(async move {
+            loop {
+                let batch = std::mem::take(&mut *shared.inbox.borrow_mut());
+                if batch.is_empty() {
+                    break;
+                }
+                // The task owns the engine while it works: nothing else
+                // touches it, commands wait in the inbox.
+                let Some(mut engine) = shared.engine.borrow_mut().take() else {
+                    break;
+                };
+                let (events, state) = handle(&mut engine, &Web, batch).await;
+                *shared.engine.borrow_mut() = Some(engine);
+                if let Some(state) = state {
+                    Host::save("sync", &state);
+                }
+                shared.outbox.borrow_mut().extend(events);
+                (shared.wake)();
+            }
+            shared.running.set(false);
+        });
+    }
+
+    pub fn poll(&self) -> Vec<Event> {
+        self.shared.outbox.borrow_mut().drain(..).collect()
+    }
+
+    /// Starts linking; true because the browser comes back by itself.
+    pub fn begin_link(&self) -> bool {
+        self.send(Command::BeginLink {
+            redirect_uri: Some(WEB_REDIRECT_URI.to_owned()),
+        });
+        true
+    }
+
+    /// True: the page itself goes to Dropbox and is loaded again when the
+    /// user comes back.
+    pub fn open_url(&self, url: &str) -> bool {
+        web_sys::window().is_some_and(|w| w.location().assign(url).is_ok())
+    }
+
+    pub fn new_id() -> String {
+        let mut bytes = [0u8; 8];
+        random_bytes(&mut bytes);
+        bytes.iter().map(|b| format!("{b:02x}")).collect()
+    }
+
+    pub fn load(name: &str) -> Option<String> {
+        storage()?.get_item(&format!("notepadex.{name}.v1")).ok()?
+    }
+
+    pub fn save(name: &str, value: &str) {
+        if let Some(storage) = storage() {
+            let _ = storage.set_item(&format!("notepadex.{name}.v1"), value);
+        }
+    }
+}

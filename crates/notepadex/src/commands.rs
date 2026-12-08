@@ -464,6 +464,10 @@ impl App {
             IDM_DEBUGINFO => self.dialogs.open_generic("IDD_DEBUGINFOBOX"),
             IDM_CMDLINEARGUMENTS => self.dialogs.open_generic("IDD_COMMANDLINEARGSBOX"),
             IDM_ABOUT => self.dialogs.about_open = true,
+            crate::cloud::CMD_CLOUD_SYNC => {
+                edited = false;
+                self.cloud.window_open = true;
+            }
 
             _ => {
                 edited = false;
