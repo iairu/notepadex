@@ -52,11 +52,15 @@ Principles:
   first), plain text switches between open documents, `:` goes to a line, `?` lists the
   modes. `Ctrl+Shift+P` is therefore no longer "Playback" of the Macro menu.
 
-### M2: editor engine parity, part 1
+### M2: editor engine parity, part 1 (in progress)
 
-Word wrap, multiple carets and column selection, show whitespace/EOL/indent guides,
-bookmarks and the bookmark margin, brace matching, overtype mode, the Scintilla key table
-(`scintKeyDefs`), Unicode column widths, proper local time, large-file handling.
+Done: bookmarks with the bookmark margin (toggle, next, previous, clear, inverse, cut /
+copy / delete bookmarked lines, delete the others), overtype mode with the INS/OVR status
+field, Show Space and Tab / End of Line / All Characters, brace matching highlight, Go to
+Matching Brace and Select All In-between, check marks on menu entries.
+
+To do: word wrap, multiple carets and column selection, indent guides, the Scintilla key
+table (`scintKeyDefs`), Unicode column widths, proper local time, large-file handling.
 
 ### M3: syntax highlighting
 

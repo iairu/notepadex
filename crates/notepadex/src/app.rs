@@ -311,6 +311,8 @@ impl App {
                 font_size: DEFAULT_FONT_SIZE,
                 tab_width: 4,
                 auto_indent: true,
+                show_whitespace: false,
+                show_eol: false,
             },
             toolbar,
             shortcuts,
@@ -589,7 +591,11 @@ impl App {
                     text, id, flags, ..
                 } => {
                     let grayed = flags.iter().any(|f| f == "GRAYED");
-                    let mut button = egui::Button::new(strip_mnemonic(text));
+                    let mut button = if self.command_checked(*id) {
+                        egui::Button::new(format!("✔ {}", strip_mnemonic(text)))
+                    } else {
+                        egui::Button::new(strip_mnemonic(text))
+                    };
                     if let Some(s) = self.shortcut_text.get(id) {
                         button = button.shortcut_text(s.as_str());
                     }
@@ -701,6 +707,18 @@ impl App {
         clicked
     }
 
+    /// Whether a menu entry shows a check mark (and its toolbar button
+    /// shows as pressed).
+    fn command_checked(&self, id: i32) -> bool {
+        let s = &self.settings;
+        match id {
+            cmd::IDM_VIEW_TAB_SPACE => s.show_whitespace && !s.show_eol,
+            cmd::IDM_VIEW_EOL => s.show_eol && !s.show_whitespace,
+            cmd::IDM_VIEW_ALL_CHARACTERS => s.show_whitespace && s.show_eol,
+            _ => false,
+        }
+    }
+
     fn command_enabled(&self, id: i32) -> bool {
         let tab = &self.tabs[self.active.min(self.tabs.len() - 1)];
         match id {
@@ -737,7 +755,10 @@ impl App {
                         let enabled = self.command_enabled(*command);
                         let tex = if enabled { icon } else { disabled_icon };
                         let image = egui::Image::new((tex.id(), vec2(16.0, 16.0)));
-                        let button = egui::Button::image(image).frame_when_inactive(false);
+                        let checked = self.command_checked(*command);
+                        let button = egui::Button::image(image)
+                            .frame_when_inactive(checked)
+                            .selected(checked);
                         let resp = ui
                             .add_enabled_ui(enabled, |ui| {
                                 ui.spacing_mut().button_padding = vec2(3.0, 3.0);
@@ -878,6 +899,7 @@ impl App {
         }
         let message = self.status_message.as_ref().map(|(m, _)| m.clone());
         let tab_width = self.settings.tab_width;
+        let overtype = self.tab().view.overtype;
         let doc = &self.tab().doc;
         let line = doc.line_of(doc.sel.caret);
         let col = editor::col_of(
@@ -902,7 +924,7 @@ impl App {
             );
         }
         let fields = [
-            ("INS".to_string(), 30.0),
+            (if overtype { "OVR" } else { "INS" }.to_string(), 30.0),
             (doc.encoding.display_name().to_string(), 120.0),
             (doc.eol.display_name().to_string(), 120.0),
             (position, 260.0),

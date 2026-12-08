@@ -13,6 +13,10 @@ const CURRENT_LINE_BG: Color32 = Color32::from_rgb(0xE8, 0xE8, 0xFF);
 const SELECTION_BG: Color32 = Color32::from_rgb(0xC0, 0xC0, 0xC0);
 const MARGIN_BG: Color32 = Color32::from_rgb(0xE4, 0xE4, 0xE4);
 const MARGIN_FG: Color32 = Color32::from_rgb(0x80, 0x80, 0x80);
+const WHITESPACE: Color32 = Color32::from_rgb(0xFF, 0xB5, 0x6A);
+const BRACE: Color32 = Color32::from_rgb(0xFF, 0x00, 0x00);
+const BAD_BRACE: Color32 = Color32::from_rgb(0x80, 0x00, 0x00);
+const BOOKMARK: Color32 = Color32::from_rgb(0x40, 0x60, 0xE0);
 const CARET: Color32 = Color32::from_rgb(0x80, 0x00, 0xFF);
 
 /// Per-document view state.
@@ -26,6 +30,8 @@ pub struct ViewState {
     /// way Scintilla does).
     pub max_cols: usize,
     pub focus: bool,
+    /// Overtype mode (Insert key): typed characters replace the next one.
+    pub overtype: bool,
 }
 
 #[derive(Debug, Clone, Copy)]
@@ -33,6 +39,9 @@ pub struct EditorSettings {
     pub font_size: f32,
     pub tab_width: usize,
     pub auto_indent: bool,
+    /// View > Show Symbol: spaces and tabs / line endings.
+    pub show_whitespace: bool,
+    pub show_eol: bool,
 }
 
 /// Visual column of char offset `offset` in `line`, expanding tabs.
@@ -252,6 +261,7 @@ fn handle_key(
                 doc.insert("\t");
             }
         }
+        Key::Insert if !ctrl && !shift => view.overtype = !view.overtype,
         Key::A if ctrl && !shift => doc.select_all(),
         // SCI_SELECTIONDUPLICATE: the selection, or the line without one
         Key::D if ctrl && !shift => {
@@ -334,6 +344,14 @@ pub fn show(
                 Event::Text(t) => {
                     let m = ui.input(|i| i.modifiers);
                     if !(m.ctrl || m.command) || m.alt {
+                        if view.overtype && doc.sel.is_empty() {
+                            // replace as many characters as are typed, but
+                            // never the line ending
+                            let caret = doc.sel.caret;
+                            let end = doc.line_end(doc.line_of(caret));
+                            let over = (caret + t.chars().count()).min(end);
+                            doc.select(caret, over);
+                        }
                         doc.type_text(&t);
                         view.desired_col = None;
                     }
@@ -440,10 +458,20 @@ pub fn show(
             }
             doc.line_start(line) + off
         };
-        if resp.hovered() {
+        let in_margin = |p: egui::Pos2| p.x < clip.left() + gutter_w;
+        let hover = resp.hover_pos();
+        if hover.is_some_and(|p| !in_margin(p)) {
             ui.ctx().set_cursor_icon(egui::CursorIcon::Text);
         }
-        if let Some(p) = resp.interact_pointer_pos() {
+        let margin_click = resp.interact_pointer_pos().filter(|p| in_margin(*p));
+        if let Some(p) = margin_click {
+            // a click in the bookmark margin toggles the line's bookmark
+            if resp.clicked() && p.x >= clip.left() + number_w {
+                let line =
+                    (((p.y - origin.y) / row_h).floor().max(0.0) as usize).min(doc.len_lines() - 1);
+                doc.toggle_bookmark(line);
+            }
+        } else if let Some(p) = resp.interact_pointer_pos() {
             let shift = ui.input(|i| i.modifiers.shift);
             if resp.triple_clicked() {
                 let line = doc.line_of(hit(p, doc));
@@ -515,6 +543,99 @@ pub fn show(
             }
         }
 
+        // ---- whitespace and line endings (View > Show Symbol) ------------
+        if s.show_whitespace || s.show_eol {
+            let ws = Stroke::new(1.0, WHITESPACE);
+            for line in first..last {
+                let y = origin.y + line as f32 * row_h;
+                let text = doc.line_text(line);
+                let mut col = 0;
+                if s.show_whitespace {
+                    for c in text.chars() {
+                        let x = origin.x + text_left + col as f32 * char_w;
+                        if c == ' ' {
+                            painter.circle_filled(
+                                pos2(x + char_w / 2.0, y + row_h / 2.0),
+                                1.1,
+                                WHITESPACE,
+                            );
+                            col += 1;
+                        } else if c == '\t' {
+                            let next = (col / tab + 1) * tab;
+                            let x1 = origin.x + text_left + next as f32 * char_w - 2.0;
+                            let m = y + row_h / 2.0;
+                            painter.line_segment([pos2(x + 2.0, m), pos2(x1, m)], ws);
+                            painter.line_segment([pos2(x1 - 3.0, m - 3.0), pos2(x1, m)], ws);
+                            painter.line_segment([pos2(x1 - 3.0, m + 3.0), pos2(x1, m)], ws);
+                            col = next;
+                        } else {
+                            col += 1;
+                        }
+                    }
+                } else {
+                    col = col_of(&text, text.chars().count(), tab);
+                }
+                if s.show_eol {
+                    let (a, b) = (
+                        doc.line_end(line),
+                        doc.line_start(line) + doc.rope().line(line).len_chars(),
+                    );
+                    let label = match doc.slice(a, b).as_str() {
+                        "\r\n" => "CRLF",
+                        "\n" => "LF",
+                        "\r" => "CR",
+                        _ => "",
+                    };
+                    if !label.is_empty() {
+                        let small = FontId::monospace((s.font_size * 0.7).max(7.0));
+                        let x = origin.x + text_left + col as f32 * char_w + 2.0;
+                        let galley =
+                            painter.layout_no_wrap(label.to_string(), small, Color32::WHITE);
+                        let r = Rect::from_min_size(
+                            pos2(x, y + (row_h - galley.size().y) / 2.0 - 1.0),
+                            galley.size() + egui::vec2(4.0, 2.0),
+                        );
+                        painter.rect_filled(r, 3.0, Color32::from_rgb(0x60, 0x60, 0x60));
+                        painter.galley(r.min + egui::vec2(2.0, 1.0), galley, Color32::WHITE);
+                    }
+                }
+            }
+        }
+
+        // ---- matching braces ------------------------------------------------
+        if let Some(brace) = doc.brace_near(caret) {
+            let other = doc.matching_brace(brace);
+            // red for a matched pair, dark red for a brace without partner
+            let colour = if other.is_some() { BRACE } else { BAD_BRACE };
+            for pos in [Some(brace), other].into_iter().flatten() {
+                let line = doc.line_of(pos);
+                if !(first..last).contains(&line) {
+                    continue;
+                }
+                let text = doc.line_text(line);
+                let col = col_of(&text, pos - doc.line_start(line), tab);
+                let x = origin.x + text_left + col as f32 * char_w;
+                let y = origin.y + line as f32 * row_h;
+                let cell = Rect::from_min_size(pos2(x, y), egui::vec2(char_w, row_h));
+                let bg = if line == caret_line {
+                    CURRENT_LINE_BG
+                } else {
+                    BG
+                };
+                painter.rect_filled(cell, 0.0, bg);
+                let ch = doc.slice(pos, pos + 1);
+                // drawn twice, one pixel apart: the bold of the brace style
+                painter.text(pos2(x, y), Align2::LEFT_TOP, &ch, font.clone(), colour);
+                painter.text(
+                    pos2(x + 0.6, y),
+                    Align2::LEFT_TOP,
+                    &ch,
+                    font.clone(),
+                    colour,
+                );
+            }
+        }
+
         // ---- caret -------------------------------------------------------
         if focused && (first..last).contains(&caret_line) {
             let t = ui.input(|i| i.time);
@@ -529,7 +650,15 @@ pub fn show(
                 );
                 let x = (origin.x + text_left + col as f32 * char_w).round();
                 let y = origin.y + caret_line as f32 * row_h;
-                painter.line_segment([pos2(x, y), pos2(x, y + row_h)], Stroke::new(1.0, CARET));
+                if view.overtype {
+                    // overtype shows a bar under the character
+                    painter.line_segment(
+                        [pos2(x, y + row_h - 1.0), pos2(x + char_w, y + row_h - 1.0)],
+                        Stroke::new(2.0, CARET),
+                    );
+                } else {
+                    painter.line_segment([pos2(x, y), pos2(x, y + row_h)], Stroke::new(1.0, CARET));
+                }
             }
         }
 
@@ -560,6 +689,17 @@ pub fn show(
                 font.clone(),
                 MARGIN_FG,
             );
+            if doc.has_bookmark(line) {
+                let c = pos2(gx + number_w + 8.0, y + row_h / 2.0);
+                let r = (row_h / 2.0 - 2.0).min(6.0);
+                painter.circle_filled(c, r, BOOKMARK);
+                painter.circle_filled(
+                    c + egui::vec2(-r * 0.3, -r * 0.3),
+                    r * 0.3,
+                    Color32::from_rgb(0xC8, 0xD8, 0xFF),
+                );
+                painter.circle_stroke(c, r, Stroke::new(1.0, Color32::from_rgb(0x20, 0x30, 0x90)));
+            }
         }
     });
 }
