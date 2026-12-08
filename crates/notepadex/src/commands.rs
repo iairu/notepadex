@@ -186,6 +186,12 @@ impl App {
             self.activate((id - CMD_ACTIVATE_TAB) as usize);
             return;
         }
+        self.macros.record_command(id);
+        if (crate::macros::ID_MACRO..crate::macros::ID_MACRO_LIMIT).contains(&id) {
+            let index = (id - crate::macros::ID_MACRO) as usize + 1;
+            self.run_macro(ctx, index, crate::macros::Times::Count(1));
+            return;
+        }
         let tab_width = self.settings.tab_width;
         let active = self.active;
         let mut edited = true;
@@ -454,7 +460,36 @@ impl App {
             }
             IDM_SETTING_PLUGINADM => self.dialogs.open_generic("IDD_PLUGINSADMIN_DLG"),
             IDM_EXECUTE => self.dialogs.open_generic("IDD_RUN_DLG"),
-            IDM_MACRO_RUNMULTIMACRODLG => self.dialogs.open_generic("IDD_RUN_MACRO_DLG"),
+            // ----- Macro ---------------------------------------------------
+            IDM_MACRO_STARTRECORDINGMACRO => {
+                self.macros.start();
+                edited = false;
+            }
+            // Ctrl+Shift+R
+            IDC_EDIT_TOGGLEMACRORECORDING => {
+                if self.macros.recording {
+                    self.macros.stop();
+                } else {
+                    self.macros.start();
+                }
+                edited = false;
+            }
+            IDM_MACRO_STOPRECORDINGMACRO => {
+                self.macros.stop();
+                edited = false;
+            }
+            IDM_MACRO_PLAYBACKRECORDEDMACRO => {
+                self.run_macro(ctx, 0, crate::macros::Times::Count(1));
+            }
+            IDM_MACRO_SAVECURRENTMACRO => {
+                self.dialogs.open_save_macro();
+                edited = false;
+            }
+            IDM_MACRO_RUNMULTIMACRODLG => {
+                let names = self.macros.names();
+                self.dialogs.open_run_macro(&names);
+                edited = false;
+            }
             IDM_WINDOW_WINDOWS => self.dialogs.open_generic("IDD_WINDOWS"),
             IDM_LANG_USER_DLG => self.dialogs.open_generic("IDD_GLOBAL_USERDEFINE_DLG"),
             IDM_TOOL_MD5_GENERATE
