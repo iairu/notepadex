@@ -93,7 +93,6 @@ impl Extensions {
         }
     }
 
-
     fn set_message(&mut self, text: impl Into<String>, error: bool) {
         self.message = Some((text.into(), error));
     }

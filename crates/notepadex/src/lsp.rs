@@ -52,11 +52,14 @@ pub fn is_word_char(c: char) -> bool {
 
 /// Start of the word that ends at `pos`.
 pub fn word_start(doc: &Document, pos: usize) -> usize {
-    let mut s = pos;
-    while s > 0 && is_word_char(doc.rope().char(s - 1)) {
-        s -= 1;
-    }
-    s
+    let line_start = doc.line_start(doc.line_of(pos));
+    let before = doc.slice(line_start, pos);
+    let word = before
+        .chars()
+        .rev()
+        .take_while(|c| is_word_char(*c))
+        .count();
+    pos - word
 }
 
 /// The language of a tab: the Language menu's choice, else detected from
@@ -209,9 +212,7 @@ pub fn filter_completions<'a>(
 // ---- desktop: the servers ---------------------------------------------
 
 #[cfg(not(target_arch = "wasm32"))]
-use nex_lsp::{
-    position, Command, CompletionItem, Config, Event, LspManager, Position, ServerState,
-};
+use nex_lsp::{Command, CompletionItem, Config, Event, LspManager, Position, ServerState};
 
 #[cfg(not(target_arch = "wasm32"))]
 struct Synced {
@@ -339,18 +340,16 @@ fn load_config(path: Option<&PathBuf>) -> (Config, Option<String>) {
 
 #[cfg(not(target_arch = "wasm32"))]
 fn to_lsp(doc: &Document, pos: usize) -> Position {
-    let pos = pos.min(doc.len_chars());
-    let line = doc.line_of(pos);
+    let (line, character) = doc.pos_to_utf16(pos.min(doc.len_chars()));
     Position {
         line: line as u32,
-        character: position::to_lsp_col(&doc.line_text(line), pos - doc.line_start(line), false),
+        character: character as u32,
     }
 }
 
 #[cfg(not(target_arch = "wasm32"))]
 fn from_lsp(doc: &Document, p: Position) -> usize {
-    let line = (p.line as usize).min(doc.len_lines() - 1);
-    doc.line_start(line) + position::from_lsp_col(&doc.line_text(line), p.character, false)
+    doc.utf16_to_pos(p.line as usize, p.character as usize)
 }
 
 #[cfg(not(target_arch = "wasm32"))]
