@@ -18,6 +18,7 @@
   <a href="https://github.com/iairu/notepadex/releases"><img alt="Latest release" src="https://img.shields.io/github/v/release/iairu/notepadex?include_prereleases&label=release&color=1a1a1a"></a>
   <img alt="Windows" src="https://img.shields.io/badge/platform-Windows-1a1a1a">
   <img alt="Built with Rust" src="https://img.shields.io/badge/built%20with-Rust-1a1a1a">
+  <a href="https://github.com/iairu/notepadex/stargazers"><img alt="GitHub stars" src="https://img.shields.io/github/stars/iairu/notepadex?style=flat&logo=github&color=1a1a1a"></a>
   <a href="LICENSE"><img alt="GPL-3.0 license" src="https://img.shields.io/badge/license-GPL--3.0-1a1a1a"></a>
 </p>
 
@@ -93,6 +94,17 @@ The [release workflow](.github/workflows/release.yml) runs the tests, checks tha
 NotepadEX is based on [Notepad++](https://github.com/notepad-plus-plus/notepad-plus-plus) by Don Ho and its contributors. Notepad++ is in turn built on [Scintilla](https://www.scintilla.org/) and Lexilla by Neil Hodgson.
 
 NotepadEX is an independent project. It is not affiliated with or endorsed by the Notepad++ project, and "Notepad++" is the name of that project, used here only to say what NotepadEX is a port of.
+
+## Star history
+
+<a href="https://star-history.com/#iairu/notepadex&Date">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/svg?repos=iairu/notepadex&type=Date&theme=dark">
+    <img alt="Star history chart for iairu/notepadex" src="https://api.star-history.com/svg?repos=iairu/notepadex&type=Date" width="640">
+  </picture>
+</a>
+
+If NotepadEX is useful to you, a ⭐ helps other people find it.
 
 ## License
 
