@@ -3,7 +3,7 @@
 <!-- repo-only -->
 ![NotepadEX. The notepad, extended.](figures/banner.svg)
 
-Version 0.1, a first proposal for review. Nothing here is approved yet.
+Version 0.2. The logo was approved on 8 Dec 2026: the lockup is the official NotepadEX logo. The rest of the book is still a proposal for review.
 
 This book covers the name, the logo, colour, type, shape, voice and the rules for using them. The machine-readable values are in [`tokens.json`](tokens.json) and [`tokens.css`](tokens.css). The logo files are in [`logo/`](logo) and [`png/`](png).
 
@@ -47,18 +47,33 @@ Write **NotepadEX**: one word, capital N, capital E and X.
 
 ## Logo
 
+### The official logo
+
+The official NotepadEX logo is the lockup: the word "Notepad" followed by the EX sheet. Use it wherever the brand appears by name.
+
+| Use the logo (the lockup) | Use the mark alone |
+| --- | --- |
+| Website header and footer | Application icon, taskbar and tray icon |
+| README, documentation and release notes | Favicon and file-type icons |
+| About dialog, splash image, installer | Social avatars and other square slots |
+| Presentations, social images, print | Anywhere the logo would be under 20 px tall |
+
+- The logo is one piece. Do not separate the wordmark from the sheet, change the gap between them or stack them.
+- The mark alone is the short form of the logo, not a second logo. Where it stands alone, the full name or the logo appears somewhere on the same page or screen.
+- The default version is `logo/lockup-on-dark.svg` on Void. Use the other colourways only when the ground calls for them.
+
 ### The idea
 
-The mark is a sheet of paper that says EX.
+The mark, the sheet at the end of the logo, is a piece of paper that says EX.
 
 - The sheet is a square with one corner clipped at 45 degrees. It is a page with its corner turned, drawn with a single straight cut.
 - The E has no spine. It is three bars, the middle one short, so it reads as an E and as lines of text on the page.
 - The X is the extension: the same weight as the bars, the only diagonals in the mark apart from the clip.
 
-In the lockup the mark takes the place of the letters EX, so the logo reads as the full name: "Notepad" in JetBrains Mono ExtraBold, then the sheet.
+In the logo the mark takes the place of the letters EX, so it reads as the full name: "Notepad" in JetBrains Mono ExtraBold, then the sheet.
 
 <!-- repo-only -->
-![Lockup colourways](figures/lockups.svg)
+![The official logo in its four colourways](figures/lockups.svg)
 
 <!-- /repo-only -->
 ### Construction
@@ -79,11 +94,11 @@ The mark sits on a 32 unit grid. One unit is written 1u.
 
 | File | Use it for |
 | --- | --- |
-| `logo/lockup-on-dark.svg` | The default logo. Paper wordmark, yellow sheet, on Void or any dark ground. |
-| `logo/lockup-on-light.svg` | Ink wordmark, yellow sheet, on Paper or white. |
-| `logo/lockup-ink.svg` | One colour, ink. On Signal Yellow, and for print and engraving. |
-| `logo/lockup-paper.svg` | One colour, paper. On photographs and dark colours other than Void. |
-| `logo/mark.svg` | The mark alone, 32 px and larger. Also the Windows and Linux application icon. |
+| `logo/lockup-on-dark.svg` | The official logo, default version. Paper wordmark, yellow sheet, on Void or any dark ground. |
+| `logo/lockup-on-light.svg` | The official logo for light grounds. Ink wordmark, yellow sheet, on Paper or white. |
+| `logo/lockup-ink.svg` | The logo in one colour, ink. On Signal Yellow, and for print and engraving. |
+| `logo/lockup-paper.svg` | The logo in one colour, paper. On photographs and dark colours other than Void. |
+| `logo/mark.svg` | The mark alone, 32 px and larger: the Windows and Linux application icon, avatars. |
 | `logo/mark-ink.svg`, `logo/mark-paper.svg` | The mark in one colour. The letters are cut out of the sheet. |
 | `logo/mark-small.svg` (and `-ink`, `-paper`) | The small cut, for 16 px and 24 px: heavier letters, a smaller clip. |
 | `logo/app-icon.svg` | The sheet on a Void tile, for platforms that mask icons to their own shape (macOS, Android, iOS). |
@@ -93,8 +108,8 @@ The yellow sheet with ink letters is the only two-colour version. The sheet is a
 
 ### Clear space and size
 
-- Keep 4u of empty space on every side of the mark, and 8u around the lockup. 4u is one eighth of the sheet.
-- Smallest mark: 16 px, using the small cut. Smallest lockup: 20 px tall.
+- Keep 8u of empty space on every side of the logo, and 4u around the mark alone. 4u is one eighth of the sheet.
+- Smallest logo: 20 px tall. Below that, use the mark. Smallest mark: 16 px, using the small cut.
 - Below 32 px switch to the small cut. Do not scale the standard mark down.
 
 <!-- repo-only -->
