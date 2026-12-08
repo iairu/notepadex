@@ -1,0 +1,668 @@
+//! Extensions: the zedex (Zed) extensions installed into NotepadEX, with
+//! the Extensions menu and the Extensions Manager.
+//!
+//! Extensions are not plugins. The Plugins menu and Plugins Admin stay as
+//! in Notepad++, for the plugin DLLs that come later; extensions have their
+//! own menu, window and folder (see the `nex-ext` crate).
+
+use crate::app::App;
+use crate::theme::{Mode, Theme};
+use egui::{Color32, RichText, Ui};
+use nex_ext::{Provides, Store};
+
+/// Pseudo commands of the Extensions menu.
+pub const CMD_EXT_MANAGER: i32 = 910_000;
+pub const CMD_EXT_INSTALL_DEV: i32 = 910_001;
+pub const CMD_EXT_OPEN_FOLDER: i32 = 910_002;
+pub const CMD_EXT_RELOAD: i32 = 910_003;
+/// Extensions > Theme > NotepadEX (Preferences > Dark Mode).
+pub const CMD_EXT_THEME_BUILT_IN: i32 = 910_010;
+/// Extensions > Theme > the n-th extension theme.
+pub const CMD_EXT_THEME_FIRST: i32 = 911_000;
+const CMD_EXT_LAST: i32 = 911_999;
+
+pub const MANAGER_TITLE: &str = "Extensions Manager...";
+
+pub fn handles(id: i32) -> bool {
+    (CMD_EXT_MANAGER..=CMD_EXT_LAST).contains(&id)
+}
+
+/// The commands for the command palette and the toolbar tips.
+pub fn titles() -> Vec<(i32, &'static str)> {
+    vec![
+        (CMD_EXT_MANAGER, MANAGER_TITLE),
+        (CMD_EXT_INSTALL_DEV, "Install Dev Extension..."),
+        (CMD_EXT_OPEN_FOLDER, "Open Extensions Folder"),
+        (CMD_EXT_RELOAD, "Reload Extensions"),
+    ]
+}
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Page {
+    Installed,
+    Browse,
+}
+
+#[cfg(all(not(target_arch = "wasm32"), feature = "registry"))]
+enum Done {
+    Search(Result<Vec<nex_ext::registry::Entry>, String>),
+    Install(String, Result<String, String>),
+}
+
+pub struct Extensions {
+    pub store: Store,
+    /// There is a folder for extensions (not in the web app).
+    pub available: bool,
+    pub window_open: bool,
+    page: Page,
+    search: String,
+    filter: Option<Provides>,
+    #[cfg(all(not(target_arch = "wasm32"), feature = "registry"))]
+    results: Option<Vec<nex_ext::registry::Entry>>,
+    #[cfg(all(not(target_arch = "wasm32"), feature = "registry"))]
+    job: Option<std::sync::mpsc::Receiver<Done>>,
+    /// What is running, shown in the window.
+    busy: Option<String>,
+    /// The last outcome, and whether it is an error.
+    message: Option<(String, bool)>,
+    /// The theme that was last applied: extension theme name and mode.
+    applied: Option<(Option<String>, Mode)>,
+}
+
+impl Extensions {
+    pub fn new() -> Extensions {
+        let root = if crate::platform::IS_WEB {
+            None
+        } else {
+            Store::default_root()
+        };
+        Extensions {
+            available: root.is_some(),
+            store: root.map(Store::open).unwrap_or_default(),
+            window_open: false,
+            page: Page::Installed,
+            search: String::new(),
+            filter: None,
+            #[cfg(all(not(target_arch = "wasm32"), feature = "registry"))]
+            results: None,
+            #[cfg(all(not(target_arch = "wasm32"), feature = "registry"))]
+            job: None,
+            busy: None,
+            message: None,
+            applied: None,
+        }
+    }
+
+    /// "Ruby file" for a file of an extension's language: the status bar's
+    /// text when NotepadEX itself does not know the language.
+    pub fn file_type(&self, path: &std::path::Path) -> Option<String> {
+        self.store
+            .language_for_path(path)
+            .map(|l| format!("{} file", l.name))
+    }
+
+    fn set_message(&mut self, text: impl Into<String>, error: bool) {
+        self.message = Some((text.into(), error));
+    }
+}
+
+/// Makes the window use the chosen extension theme, or else the theme of
+/// Preferences > Dark Mode (`mode`).
+pub fn sync_theme(app: &mut App, ctx: &egui::Context, mode: Mode) {
+    let def = app.extensions.store.theme();
+    let wanted = (def.map(|d| d.name.clone()), mode);
+    if app.extensions.applied.as_ref() == Some(&wanted) {
+        return;
+    }
+    app.theme = match def {
+        Some(def) => Theme::from_extension(def),
+        None => Theme::new(mode),
+    };
+    app.theme.apply(ctx);
+    app.settings.colors = app.theme.editor;
+    app.extensions.applied = Some(wanted);
+}
+
+/// The Extensions menu, after Plugins in the menu bar.
+pub fn menu(app: &App, ui: &mut Ui, clicked: &mut Option<i32>) {
+    ui.menu_button("Extensions", |ui| {
+        let ext = &app.extensions;
+        let mut item = |ui: &mut Ui, id: i32, text: &str, enabled: bool| {
+            if ui.add_enabled(enabled, egui::Button::new(text)).clicked() {
+                *clicked = Some(id);
+            }
+        };
+        item(ui, CMD_EXT_MANAGER, "Extensions Manager...", true);
+        ui.separator();
+        let desktop = ext.available && !crate::platform::IS_WEB;
+        item(ui, CMD_EXT_INSTALL_DEV, "Install Dev Extension...", desktop);
+        item(ui, CMD_EXT_OPEN_FOLDER, "Open Extensions Folder", desktop);
+        item(ui, CMD_EXT_RELOAD, "Reload Extensions", ext.available);
+        ui.separator();
+        ui.menu_button("Theme", |ui| {
+            let current = ext.store.theme().map(|t| t.name.as_str());
+            let mark = |on: bool, text: &str| {
+                if on {
+                    format!("✔ {text}")
+                } else {
+                    text.to_string()
+                }
+            };
+            if ui
+                .button(mark(
+                    current.is_none(),
+                    "NotepadEX (Preferences > Dark Mode)",
+                ))
+                .clicked()
+            {
+                *clicked = Some(CMD_EXT_THEME_BUILT_IN);
+            }
+            let themes = ext.store.themes();
+            if !themes.is_empty() {
+                ui.separator();
+            }
+            for (i, (_, _, t)) in themes.iter().enumerate().take(999) {
+                if ui
+                    .button(mark(current == Some(t.name.as_str()), &t.name))
+                    .clicked()
+                {
+                    *clicked = Some(CMD_EXT_THEME_FIRST + i as i32);
+                }
+            }
+            if themes.is_empty() {
+                ui.add_enabled(false, egui::Button::new("No extension themes installed"));
+            }
+        });
+        let installed = ext.store.extensions.len();
+        ui.separator();
+        ui.add_enabled(
+            false,
+            egui::Button::new(format!("{installed} extension(s) installed")),
+        );
+    });
+}
+
+/// Runs an Extensions menu command.
+pub fn run(app: &mut App, ctx: &egui::Context, id: i32) {
+    match id {
+        CMD_EXT_MANAGER => app.extensions.window_open = true,
+        CMD_EXT_INSTALL_DEV => install_dev(app),
+        CMD_EXT_OPEN_FOLDER => open_folder(app),
+        CMD_EXT_RELOAD => {
+            app.extensions.store.reload();
+            let n = app.extensions.store.extensions.len();
+            app.notify(ctx, format!("{n} extension(s) loaded"));
+        }
+        CMD_EXT_THEME_BUILT_IN => set_theme(app, None),
+        _ if id >= CMD_EXT_THEME_FIRST => {
+            let name = app
+                .extensions
+                .store
+                .themes()
+                .get((id - CMD_EXT_THEME_FIRST) as usize)
+                .map(|(_, _, t)| t.name.clone());
+            if let Some(name) = name {
+                set_theme(app, Some(&name));
+            }
+        }
+        _ => {}
+    }
+}
+
+fn set_theme(app: &mut App, name: Option<&str>) {
+    if let Err(e) = app.extensions.store.set_theme(name) {
+        app.dialogs
+            .message("Extensions", format!("The theme was not saved: {e}"));
+    }
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+fn install_dev(app: &mut App) {
+    let Some(dir) = rfd::FileDialog::new()
+        .set_title("Install Dev Extension: choose the folder with extension.toml")
+        .pick_folder()
+    else {
+        return;
+    };
+    match app.extensions.store.install_dir(&dir, true) {
+        Ok(id) => {
+            let name = app
+                .extensions
+                .store
+                .get(&id)
+                .map_or(id.clone(), |e| e.manifest.name.clone());
+            app.extensions
+                .set_message(format!("Installed {name} from {}", dir.display()), false);
+            app.extensions.window_open = true;
+        }
+        Err(e) => app.dialogs.message("Install Dev Extension", e),
+    }
+}
+
+#[cfg(target_arch = "wasm32")]
+fn install_dev(_app: &mut App) {}
+
+#[cfg(not(target_arch = "wasm32"))]
+fn open_folder(app: &mut App) {
+    let dir = app.extensions.store.installed_dir();
+    if let Err(e) = std::fs::create_dir_all(&dir) {
+        app.dialogs.message("Extensions", e.to_string());
+        return;
+    }
+    let opener = if cfg!(windows) {
+        "explorer"
+    } else if cfg!(target_os = "macos") {
+        "open"
+    } else {
+        "xdg-open"
+    };
+    if let Err(e) = std::process::Command::new(opener).arg(&dir).spawn() {
+        app.dialogs
+            .message("Extensions", format!("{}\n{e}", dir.display()));
+    }
+}
+
+#[cfg(target_arch = "wasm32")]
+fn open_folder(_app: &mut App) {}
+
+// ----- the registry, off the UI thread ----------------------------------
+
+#[cfg(all(not(target_arch = "wasm32"), feature = "registry"))]
+fn start(
+    ext: &mut Extensions,
+    ctx: &egui::Context,
+    busy: String,
+    work: impl FnOnce() -> Done + Send + 'static,
+) {
+    let (tx, rx) = std::sync::mpsc::channel();
+    let ctx = ctx.clone();
+    std::thread::spawn(move || {
+        let _ = tx.send(work());
+        ctx.request_repaint();
+    });
+    ext.job = Some(rx);
+    ext.busy = Some(busy);
+    ext.message = None;
+}
+
+#[cfg(all(not(target_arch = "wasm32"), feature = "registry"))]
+fn search(ext: &mut Extensions, ctx: &egui::Context) {
+    let filter = ext.search.clone();
+    let provides = ext.filter;
+    start(ext, ctx, "Searching...".into(), move || {
+        Done::Search(nex_ext::registry::search(&filter, provides))
+    });
+}
+
+#[cfg(all(not(target_arch = "wasm32"), feature = "registry"))]
+fn install(ext: &mut Extensions, ctx: &egui::Context, id: String, name: String) {
+    let root = ext.store.root.clone();
+    start(ext, ctx, format!("Installing {name}..."), move || {
+        let mut store = Store::open(root);
+        let result = nex_ext::registry::install(&mut store, &id);
+        Done::Install(name, result)
+    });
+}
+
+#[cfg(all(not(target_arch = "wasm32"), feature = "registry"))]
+fn poll(ext: &mut Extensions) {
+    let Some(rx) = &ext.job else { return };
+    let Ok(done) = rx.try_recv() else { return };
+    ext.job = None;
+    ext.busy = None;
+    match done {
+        Done::Search(Ok(list)) => ext.results = Some(list),
+        Done::Search(Err(e)) => ext.set_message(format!("The registry did not answer: {e}"), true),
+        Done::Install(name, Ok(_)) => {
+            ext.store.reload();
+            ext.set_message(format!("Installed {name}."), false);
+        }
+        Done::Install(name, Err(e)) => {
+            ext.set_message(format!("{name} was not installed: {e}"), true)
+        }
+    }
+}
+
+// ----- the Extensions Manager window -------------------------------------
+
+fn chips(ui: &mut Ui, provides: &[Provides]) {
+    ui.horizontal_wrapped(|ui| {
+        ui.spacing_mut().item_spacing.x = 4.0;
+        for p in provides {
+            let (text, tip) = if p.is_supported() {
+                (RichText::new(p.to_string()).small(), "Used by NotepadEX")
+            } else {
+                (
+                    RichText::new(p.to_string()).small().weak(),
+                    "Read from the extension; it runs once NotepadEX hosts the zedex extension runtime",
+                )
+            };
+            egui::Frame::new()
+                .stroke(egui::Stroke::new(1.0, ui.visuals().widgets.noninteractive.bg_stroke.color))
+                .corner_radius(3)
+                .inner_margin(egui::Margin::symmetric(4, 0))
+                .show(ui, |ui| ui.label(text))
+                .response
+                .on_hover_text(tip);
+        }
+    });
+}
+
+fn installed_page(app: &mut App, ui: &mut Ui) {
+    let ext = &mut app.extensions;
+    if !ext.available {
+        ui.label("Extensions are available in the desktop app.");
+        return;
+    }
+    let needle = ext.search.to_lowercase();
+    let filter = ext.filter;
+    let mut toggle = None;
+    let mut remove = None;
+    let mut theme = None;
+    let current_theme = ext.store.theme().map(|t| t.name.clone());
+    let shown: Vec<usize> = (0..ext.store.extensions.len())
+        .filter(|&i| {
+            let e = &ext.store.extensions[i];
+            let m = &e.manifest;
+            (needle.is_empty()
+                || m.name.to_lowercase().contains(&needle)
+                || m.id.contains(&needle)
+                || m.description
+                    .as_deref()
+                    .unwrap_or("")
+                    .to_lowercase()
+                    .contains(&needle))
+                && filter.is_none_or(|f| m.provides().contains(&f))
+        })
+        .collect();
+    if ext.store.extensions.is_empty() {
+        ui.label("No extensions are installed. Find some under Browse, or install one from a folder with Install Dev Extension.");
+    } else if shown.is_empty() {
+        ui.label("No installed extension matches.");
+    }
+    egui::ScrollArea::vertical()
+        .id_salt("ext_installed")
+        .max_height(360.0)
+        .auto_shrink([false, true])
+        .show(ui, |ui| {
+            for i in shown {
+                let e = &ext.store.extensions[i];
+                let m = &e.manifest;
+                ui.horizontal(|ui| {
+                    let mut title = RichText::new(&m.name).strong();
+                    if !e.enabled {
+                        title = title.weak();
+                    }
+                    ui.label(title);
+                    ui.label(RichText::new(format!("v{}", m.version)).weak());
+                    if e.dev {
+                        ui.label(RichText::new("dev").small().italics());
+                    }
+                    ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                        if ui.button("Uninstall").clicked() {
+                            remove = Some(m.id.clone());
+                        }
+                        let label = if e.enabled { "Disable" } else { "Enable" };
+                        if ui.button(label).clicked() {
+                            toggle = Some((m.id.clone(), !e.enabled));
+                        }
+                    });
+                });
+                if !m.authors.is_empty() {
+                    ui.label(RichText::new(m.authors.join(", ")).small().weak());
+                }
+                if let Some(d) = &m.description {
+                    ui.label(d);
+                }
+                chips(ui, &m.provides());
+                if e.enabled {
+                    for fam in &e.themes {
+                        ui.horizontal_wrapped(|ui| {
+                            ui.label(RichText::new("Themes:").small());
+                            for t in &fam.themes {
+                                let on = current_theme.as_deref() == Some(t.name.as_str());
+                                if ui.selectable_label(on, &t.name).clicked() {
+                                    theme = Some(if on { None } else { Some(t.name.clone()) });
+                                }
+                            }
+                        });
+                    }
+                    if !e.languages.is_empty() {
+                        let names: Vec<String> = e
+                            .languages
+                            .iter()
+                            .map(|l| {
+                                let suffixes = l.path_suffixes.join(", ");
+                                if suffixes.is_empty() {
+                                    l.name.clone()
+                                } else {
+                                    format!("{} ({suffixes})", l.name)
+                                }
+                            })
+                            .collect();
+                        ui.label(RichText::new(format!("Languages: {}", names.join("; "))).small());
+                    }
+                    if !m.language_servers.is_empty() {
+                        let names: Vec<&str> =
+                            m.language_servers.keys().map(String::as_str).collect();
+                        ui.label(
+                            RichText::new(format!("Language servers: {}", names.join(", ")))
+                                .small()
+                                .weak(),
+                        );
+                    }
+                    if !e.snippets.is_empty() {
+                        ui.label(RichText::new(format!("{} snippet(s)", e.snippets.len())).small());
+                    }
+                }
+                for p in &e.problems {
+                    ui.colored_label(ui.visuals().warn_fg_color, RichText::new(p).small());
+                }
+                ui.separator();
+            }
+            for (dir, why) in &ext.store.broken {
+                ui.colored_label(
+                    ui.visuals().warn_fg_color,
+                    format!("{}: {why}", dir.display()),
+                );
+            }
+        });
+    if let Some((id, on)) = toggle {
+        if let Err(e) = ext.store.set_enabled(&id, on) {
+            ext.set_message(e.to_string(), true);
+        }
+    }
+    if let Some(id) = remove {
+        let name = ext
+            .store
+            .get(&id)
+            .map_or(id.clone(), |e| e.manifest.name.clone());
+        match ext.store.uninstall(&id) {
+            Ok(()) => ext.set_message(format!("Uninstalled {name}."), false),
+            Err(e) => ext.set_message(e, true),
+        }
+    }
+    if let Some(name) = theme {
+        set_theme(app, name.as_deref());
+    }
+}
+
+#[cfg(all(not(target_arch = "wasm32"), feature = "registry"))]
+fn browse_page(app: &mut App, ui: &mut Ui, ctx: &egui::Context) {
+    let ext = &mut app.extensions;
+    if ext.results.is_none() && ext.job.is_none() && ext.message.is_none() {
+        search(ext, ctx);
+    }
+    let mut chosen = None;
+    egui::ScrollArea::vertical()
+        .id_salt("ext_browse")
+        .max_height(360.0)
+        .auto_shrink([false, true])
+        .show(ui, |ui| {
+            let Some(list) = &ext.results else { return };
+            if list.is_empty() {
+                ui.label("Nothing found.");
+            }
+            for r in list {
+                let installed = ext.store.get(&r.id).map(|e| e.manifest.version.clone());
+                ui.horizontal(|ui| {
+                    ui.label(RichText::new(&r.name).strong());
+                    ui.label(RichText::new(format!("v{}", r.version)).weak());
+                    ui.label(
+                        RichText::new(format!("{} downloads", r.download_count))
+                            .small()
+                            .weak(),
+                    );
+                    ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                        let busy = ext.job.is_some();
+                        let label = match &installed {
+                            None => Some("Install"),
+                            Some(v) if *v != r.version => Some("Update"),
+                            Some(_) => None,
+                        };
+                        match label {
+                            Some(label) => {
+                                if ui.add_enabled(!busy, egui::Button::new(label)).clicked() {
+                                    chosen = Some((r.id.clone(), r.name.clone()));
+                                }
+                            }
+                            None => {
+                                ui.add_enabled(false, egui::Button::new("Installed"));
+                            }
+                        }
+                    });
+                });
+                if !r.authors.is_empty() {
+                    ui.label(RichText::new(r.authors.join(", ")).small().weak());
+                }
+                if let Some(d) = &r.description {
+                    ui.label(d);
+                }
+                chips(ui, &r.provides());
+                if !r.repository.is_empty() {
+                    ui.hyperlink_to(RichText::new(&r.repository).small(), &r.repository);
+                }
+                ui.separator();
+            }
+        });
+    if let Some((id, name)) = chosen {
+        install(ext, ctx, id, name);
+    }
+}
+
+#[cfg(not(all(not(target_arch = "wasm32"), feature = "registry")))]
+fn browse_page(_app: &mut App, ui: &mut Ui, _ctx: &egui::Context) {
+    ui.label("Browsing the extension registry is available in the desktop app.");
+}
+
+/// The Extensions Manager window.
+pub fn show(app: &mut App, ctx: &egui::Context) {
+    #[cfg(all(not(target_arch = "wasm32"), feature = "registry"))]
+    poll(&mut app.extensions);
+    if !app.extensions.window_open {
+        return;
+    }
+    let mut open = true;
+    let mut command = None;
+    egui::Window::new("Extensions Manager")
+        .open(&mut open)
+        .collapsible(false)
+        .resizable(false)
+        .default_width(560.0)
+        .pivot(egui::Align2::CENTER_CENTER)
+        .default_pos(ctx.content_rect().center())
+        .show(ctx, |ui| {
+            ui.set_width(560.0);
+            ui.horizontal(|ui| {
+                let ext = &mut app.extensions;
+                let before = ext.page;
+                ui.selectable_value(&mut ext.page, Page::Installed, "Installed");
+                ui.selectable_value(&mut ext.page, Page::Browse, "Browse");
+                ui.separator();
+                let field = ui.add(
+                    egui::TextEdit::singleline(&mut ext.search)
+                        .hint_text("Search extensions")
+                        .desired_width(200.0),
+                );
+                let old_filter = ext.filter;
+                egui::ComboBox::from_id_salt("ext_filter")
+                    .width(130.0)
+                    .selected_text(
+                        ext.filter
+                            .map_or("Everything".to_string(), |p| p.to_string()),
+                    )
+                    .show_ui(ui, |ui| {
+                        ui.selectable_value(&mut ext.filter, None, "Everything");
+                        for p in Provides::ALL {
+                            ui.selectable_value(&mut ext.filter, Some(p), p.to_string());
+                        }
+                    });
+                #[cfg(all(not(target_arch = "wasm32"), feature = "registry"))]
+                if ext.page == Page::Browse {
+                    let enter = field.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));
+                    let go = ui.button("Search").clicked();
+                    if (enter || go || old_filter != ext.filter || before != ext.page)
+                        && ext.job.is_none()
+                    {
+                        search(ext, ctx);
+                    }
+                }
+                let _ = (field, old_filter, before);
+            });
+            ui.separator();
+            match app.extensions.page {
+                Page::Installed => installed_page(app, ui),
+                Page::Browse => browse_page(app, ui, ctx),
+            }
+            let ext = &app.extensions;
+            if let Some(busy) = &ext.busy {
+                ui.horizontal(|ui| {
+                    ui.spinner();
+                    ui.label(busy);
+                });
+            } else if let Some((text, error)) = &ext.message {
+                let colour = if *error {
+                    ui.visuals().error_fg_color
+                } else {
+                    ui.visuals().text_color()
+                };
+                ui.colored_label(colour, text);
+            }
+            ui.add_space(4.0);
+            ui.horizontal(|ui| {
+                let desktop = ext.available && !crate::platform::IS_WEB;
+                if ui
+                    .add_enabled(desktop, egui::Button::new("Install Dev Extension..."))
+                    .clicked()
+                {
+                    command = Some(CMD_EXT_INSTALL_DEV);
+                }
+                if ui
+                    .add_enabled(desktop, egui::Button::new("Open Folder"))
+                    .clicked()
+                {
+                    command = Some(CMD_EXT_OPEN_FOLDER);
+                }
+                if ui
+                    .add_enabled(ext.available, egui::Button::new("Reload"))
+                    .clicked()
+                {
+                    command = Some(CMD_EXT_RELOAD);
+                }
+            });
+            ui.label(
+                RichText::new(
+                    "Extensions use the zedex format (extension.toml) and registry. \
+                     Notepad++ plugins are separate: Plugins > Plugins Admin.",
+                )
+                .small()
+                .color(Color32::GRAY),
+            );
+        });
+    if !open {
+        app.extensions.window_open = false;
+    }
+    if let Some(id) = command {
+        run(app, ctx, id);
+    }
+}

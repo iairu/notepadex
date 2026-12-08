@@ -182,6 +182,10 @@ fn date_time(long: bool) -> String {
 
 impl App {
     pub fn run_command(&mut self, ctx: &egui::Context, id: i32) {
+        if crate::extensions::handles(id) {
+            crate::extensions::run(self, ctx, id);
+            return;
+        }
         if id >= CMD_ACTIVATE_TAB {
             self.activate((id - CMD_ACTIVATE_TAB) as usize);
             return;

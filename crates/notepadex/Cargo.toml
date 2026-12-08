@@ -9,6 +9,7 @@ license.workspace = true
 nex-core = { path = "../nex-core" }
 nex-rc = { path = "../nex-rc" }
 nex-sync = { path = "../nex-sync", features = ["host"] }
+nex-ext = { path = "../nex-ext" }
 eframe = { version = "0.38", default-features = false, features = ["default_fonts", "system_fonts", "glow", "x11", "wayland", "clipboard"] }
 egui = "0.38"
 image = { version = "0.25", default-features = false, features = ["bmp", "ico", "png"] }
@@ -26,6 +27,12 @@ serde_json = "1"
 web-sys = { version = "0.3", features = [
     "Document", "Element", "Event", "EventTarget", "HtmlCanvasElement", "Window",
 ] }
+
+[features]
+default = ["registry"]
+# Extensions Manager > Browse: search and download from the extension
+# registry (desktop only).
+registry = ["nex-ext/net"]
 
 [build-dependencies]
 nex-rc = { path = "../nex-rc" }

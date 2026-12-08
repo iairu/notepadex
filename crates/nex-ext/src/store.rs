@@ -1,0 +1,414 @@
+//! The installed extensions: where they are, which are switched off, and
+//! what they contribute.
+
+use crate::language::LanguageConfig;
+use crate::manifest::Manifest;
+use crate::snippets::{self, Snippet};
+use crate::theme::{ThemeDef, ThemeFamily};
+use serde::{Deserialize, Serialize};
+use std::collections::BTreeSet;
+use std::path::{Path, PathBuf};
+
+/// An installed extension, read from its directory.
+#[derive(Debug, Clone)]
+pub struct Extension {
+    pub manifest: Manifest,
+    pub dir: PathBuf,
+    pub enabled: bool,
+    /// Installed with "Install Dev Extension": a link to a working copy
+    /// (or a copy of it), kept out of updates.
+    pub dev: bool,
+    pub themes: Vec<ThemeFamily>,
+    pub languages: Vec<LanguageConfig>,
+    pub snippets: Vec<Snippet>,
+    /// What could not be read, for the Extensions Manager.
+    pub problems: Vec<String>,
+}
+
+impl Extension {
+    /// Reads the extension in `dir` with everything it contributes.
+    pub fn load(dir: &Path) -> Result<Extension, String> {
+        let manifest = Manifest::load(dir).map_err(|e| e.to_string())?;
+        let mut problems = Vec::new();
+        let mut themes = Vec::new();
+        for rel in &manifest.themes {
+            let Some(path) = inside(dir, rel) else {
+                problems.push(format!("{}: outside the extension", rel.display()));
+                continue;
+            };
+            match std::fs::read_to_string(&path)
+                .map_err(|e| e.to_string())
+                .and_then(|t| ThemeFamily::parse(&t))
+            {
+                Ok(f) => themes.push(f),
+                Err(e) => problems.push(format!("{}: {e}", rel.display())),
+            }
+        }
+        let mut languages = Vec::new();
+        for rel in &manifest.languages {
+            let Some(path) = inside(dir, rel) else {
+                problems.push(format!("{}: outside the extension", rel.display()));
+                continue;
+            };
+            match LanguageConfig::load(&path) {
+                Ok(l) => languages.push(l),
+                Err(e) => problems.push(e),
+            }
+        }
+        let mut all_snippets = Vec::new();
+        for rel in &manifest.snippets {
+            // Packaged extensions can name the snippet file by the absolute
+            // path it had on the build machine; it is then looked for by
+            // its name, and quietly missing when it was not packaged.
+            let Some(path) = inside(dir, rel).or_else(|| {
+                let local = dir.join(rel.file_name()?);
+                local.is_file().then_some(local)
+            }) else {
+                continue;
+            };
+            let read = std::fs::read_to_string(&path)
+                .map_err(|e| e.to_string())
+                .and_then(|t| snippets::parse(&t, &path));
+            match read {
+                Ok(s) => all_snippets.extend(s),
+                Err(e) => problems.push(format!("{}: {e}", rel.display())),
+            }
+        }
+        Ok(Extension {
+            manifest,
+            dir: dir.to_path_buf(),
+            enabled: true,
+            dev: false,
+            themes,
+            languages,
+            snippets: all_snippets,
+            problems,
+        })
+    }
+
+    pub fn id(&self) -> &str {
+        &self.manifest.id
+    }
+}
+
+/// What is remembered between runs (`state.json`).
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct State {
+    #[serde(default)]
+    pub disabled: BTreeSet<String>,
+    /// Extensions installed from a working copy.
+    #[serde(default)]
+    pub dev: BTreeSet<String>,
+    /// The chosen extension theme, by name; None for the built-in themes
+    /// of Preferences > Dark Mode.
+    #[serde(default)]
+    pub theme: Option<String>,
+}
+
+/// All installed extensions.
+#[derive(Debug, Default)]
+pub struct Store {
+    /// `<config dir>/extensions`.
+    pub root: PathBuf,
+    pub state: State,
+    pub extensions: Vec<Extension>,
+    /// Directories that are not extensions, with the reason.
+    pub broken: Vec<(PathBuf, String)>,
+}
+
+impl Store {
+    /// The store in `root`, read from disk.
+    pub fn open(root: impl Into<PathBuf>) -> Store {
+        let mut store = Store {
+            root: root.into(),
+            ..Store::default()
+        };
+        store.reload();
+        store
+    }
+
+    /// The usual place: `%APPDATA%\NotepadEX\extensions`,
+    /// `~/Library/Application Support/NotepadEX/extensions` or
+    /// `$XDG_CONFIG_HOME/notepadex/extensions` (`~/.config/...`).
+    /// `NOTEPADEX_EXTENSIONS_DIR` overrides it.
+    pub fn default_root() -> Option<PathBuf> {
+        let var = |k: &str| {
+            std::env::var_os(k)
+                .filter(|v| !v.is_empty())
+                .map(PathBuf::from)
+        };
+        if let Some(dir) = var("NOTEPADEX_EXTENSIONS_DIR") {
+            return Some(dir);
+        }
+        let base = if cfg!(windows) {
+            var("APPDATA")?.join("NotepadEX")
+        } else if cfg!(target_os = "macos") {
+            var("HOME")?.join("Library/Application Support/NotepadEX")
+        } else {
+            var("XDG_CONFIG_HOME")
+                .or_else(|| var("HOME").map(|h| h.join(".config")))?
+                .join("notepadex")
+        };
+        Some(base.join("extensions"))
+    }
+
+    pub fn installed_dir(&self) -> PathBuf {
+        self.root.join("installed")
+    }
+
+    fn state_path(&self) -> PathBuf {
+        self.root.join("state.json")
+    }
+
+    /// Reads the state and every extension again.
+    pub fn reload(&mut self) {
+        self.state = std::fs::read_to_string(self.state_path())
+            .ok()
+            .and_then(|t| serde_json::from_str(&t).ok())
+            .unwrap_or_default();
+        self.extensions.clear();
+        self.broken.clear();
+        let mut dirs: Vec<PathBuf> = std::fs::read_dir(self.installed_dir())
+            .into_iter()
+            .flatten()
+            .flatten()
+            .map(|e| e.path())
+            .filter(|p| p.is_dir())
+            .collect();
+        dirs.sort();
+        for dir in dirs {
+            match Extension::load(&dir) {
+                Ok(mut ext) => {
+                    ext.enabled = !self.state.disabled.contains(ext.id());
+                    ext.dev = self.state.dev.contains(ext.id());
+                    self.extensions.push(ext);
+                }
+                Err(e) => self.broken.push((dir, e)),
+            }
+        }
+        self.extensions
+            .sort_by_key(|e| e.manifest.name.to_lowercase());
+    }
+
+    pub fn save_state(&self) -> std::io::Result<()> {
+        std::fs::create_dir_all(&self.root)?;
+        let text = serde_json::to_string_pretty(&self.state).map_err(std::io::Error::other)?;
+        std::fs::write(self.state_path(), text)
+    }
+
+    pub fn get(&self, id: &str) -> Option<&Extension> {
+        self.extensions.iter().find(|e| e.id() == id)
+    }
+
+    pub fn is_installed(&self, id: &str) -> bool {
+        self.get(id).is_some()
+    }
+
+    fn enabled(&self) -> impl Iterator<Item = &Extension> {
+        self.extensions.iter().filter(|e| e.enabled)
+    }
+
+    /// Switches an extension on or off.
+    pub fn set_enabled(&mut self, id: &str, enabled: bool) -> std::io::Result<()> {
+        if enabled {
+            self.state.disabled.remove(id);
+        } else {
+            self.state.disabled.insert(id.to_string());
+        }
+        if let Some(e) = self.extensions.iter_mut().find(|e| e.manifest.id == id) {
+            e.enabled = enabled;
+        }
+        if self.theme().is_none() {
+            self.state.theme = None;
+        }
+        self.save_state()
+    }
+
+    /// Copies the extension in `src` (a directory with an
+    /// `extension.toml`) into the store, replacing an earlier copy of it.
+    /// Returns its id.
+    pub fn install_dir(&mut self, src: &Path, dev: bool) -> Result<String, String> {
+        let manifest = Manifest::load(src).map_err(|e| e.to_string())?;
+        let id = manifest.id.clone();
+        check_id(&id)?;
+        let dest = self.installed_dir().join(&id);
+        let staging = self.installed_dir().join(format!(".{id}.installing"));
+        let _ = std::fs::remove_dir_all(&staging);
+        copy_dir(src, &staging).map_err(|e| format!("copying {}: {e}", src.display()))?;
+        if dest.exists() {
+            std::fs::remove_dir_all(&dest).map_err(|e| e.to_string())?;
+        }
+        std::fs::rename(&staging, &dest).map_err(|e| e.to_string())?;
+        if dev {
+            self.state.dev.insert(id.clone());
+        } else {
+            self.state.dev.remove(&id);
+        }
+        self.save_state().map_err(|e| e.to_string())?;
+        self.reload();
+        Ok(id)
+    }
+
+    /// Removes an extension from disk.
+    pub fn uninstall(&mut self, id: &str) -> Result<(), String> {
+        check_id(id)?;
+        let dir = self.installed_dir().join(id);
+        if dir.exists() {
+            std::fs::remove_dir_all(&dir).map_err(|e| e.to_string())?;
+        }
+        self.state.disabled.remove(id);
+        self.state.dev.remove(id);
+        self.save_state().map_err(|e| e.to_string())?;
+        self.reload();
+        if self.theme().is_none() && self.state.theme.is_some() {
+            self.state.theme = None;
+            self.save_state().map_err(|e| e.to_string())?;
+        }
+        Ok(())
+    }
+
+    /// Every theme of the enabled extensions, with its family and
+    /// extension id.
+    pub fn themes(&self) -> Vec<(&Extension, &ThemeFamily, &ThemeDef)> {
+        let mut out = Vec::new();
+        for ext in self.enabled() {
+            for fam in &ext.themes {
+                for t in &fam.themes {
+                    out.push((ext, fam, t));
+                }
+            }
+        }
+        out
+    }
+
+    /// The chosen extension theme, if it is still installed and enabled.
+    pub fn theme(&self) -> Option<&ThemeDef> {
+        let name = self.state.theme.as_deref()?;
+        self.themes()
+            .into_iter()
+            .find(|(_, _, t)| t.name == name)
+            .map(|(_, _, t)| t)
+    }
+
+    /// Chooses an extension theme by name, or the built-in themes.
+    pub fn set_theme(&mut self, name: Option<&str>) -> std::io::Result<()> {
+        self.state.theme = name.map(str::to_string);
+        self.save_state()
+    }
+
+    /// Every language of the enabled extensions.
+    pub fn languages(&self) -> impl Iterator<Item = &LanguageConfig> {
+        self.enabled().flat_map(|e| e.languages.iter())
+    }
+
+    /// The language of a file, by its name: the longest matching suffix
+    /// wins.
+    pub fn language_for_path(&self, path: &Path) -> Option<&LanguageConfig> {
+        let name = path.file_name()?.to_string_lossy();
+        self.languages()
+            .filter_map(|l| l.match_len(&name).map(|n| (n, l)))
+            .max_by_key(|(n, _)| *n)
+            .map(|(_, l)| l)
+    }
+
+    /// The snippets for a language (by name, any case), including those for
+    /// every language.
+    pub fn snippets_for(&self, language: Option<&str>) -> Vec<&Snippet> {
+        let language = language.map(str::to_lowercase);
+        self.enabled()
+            .flat_map(|e| e.snippets.iter())
+            .filter(|s| s.language.is_none() || s.language == language)
+            .collect()
+    }
+
+    /// The language servers declared by enabled extensions, with their
+    /// extension and the languages they serve; started by the language
+    /// server support once the extension host runs extension code.
+    pub fn language_servers(&self) -> Vec<(&Extension, &str, &[String])> {
+        self.enabled()
+            .flat_map(|e| {
+                e.manifest
+                    .language_servers
+                    .iter()
+                    .map(move |(name, langs)| (e, name.as_str(), langs.as_slice()))
+            })
+            .collect()
+    }
+}
+
+/// `rel` within the extension directory; None for absolute paths and
+/// paths that climb out with `..`. An extension only reads its own files.
+fn inside(dir: &Path, rel: &Path) -> Option<PathBuf> {
+    use std::path::Component;
+    rel.components()
+        .all(|c| matches!(c, Component::Normal(_) | Component::CurDir))
+        .then(|| dir.join(rel))
+}
+
+/// An id becomes a directory name: no paths, no hidden names.
+pub(crate) fn check_id(id: &str) -> Result<(), String> {
+    let ok = !id.is_empty()
+        && !id.starts_with('.')
+        && id
+            .chars()
+            .all(|c| c.is_ascii_alphanumeric() || matches!(c, '-' | '_' | '.'));
+    if ok {
+        Ok(())
+    } else {
+        Err(format!("\"{id}\" is not a valid extension id"))
+    }
+}
+
+/// Copies a directory tree, leaving out version control and build output.
+fn copy_dir(src: &Path, dest: &Path) -> std::io::Result<()> {
+    std::fs::create_dir_all(dest)?;
+    for entry in std::fs::read_dir(src)? {
+        let entry = entry?;
+        let name = entry.file_name();
+        if name == ".git" || name == "target" || name == "node_modules" {
+            continue;
+        }
+        let kind = entry.file_type()?;
+        let to = dest.join(&name);
+        if kind.is_dir() {
+            copy_dir(&entry.path(), &to)?;
+        } else if kind.is_file() {
+            std::fs::copy(entry.path(), to)?;
+        } else if kind.is_symlink() {
+            // a link inside a working copy: copy what it points to
+            let target = entry.path();
+            if target.is_dir() {
+                copy_dir(&target, &to)?;
+            } else if target.is_file() {
+                std::fs::copy(target, to)?;
+            }
+        }
+    }
+    Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn files_cannot_be_read_from_outside() {
+        let d = Path::new("/ext");
+        assert_eq!(
+            inside(d, Path::new("themes/a.json")),
+            Some(PathBuf::from("/ext/themes/a.json"))
+        );
+        assert_eq!(inside(d, Path::new("../x.json")), None);
+        assert_eq!(inside(d, Path::new("/etc/passwd")), None);
+    }
+
+    #[test]
+    fn ids_cannot_leave_the_store() {
+        assert!(check_id("dracula").is_ok());
+        assert!(check_id("my_ext-2.0").is_ok());
+        assert!(check_id("../x").is_err());
+        assert!(check_id("a/b").is_err());
+        assert!(check_id(".hidden").is_err());
+        assert!(check_id("").is_err());
+    }
+}
