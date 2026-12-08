@@ -1,0 +1,103 @@
+/* NotepadEX — generated from tokens.json */
+
+:root, [data-theme="night"] {
+  --ground: #0d0d12;
+  --panel: #15151e;
+  --raised: #1f1f2b;
+  --line: #2b2b3b;
+  --line-strong: #6e6e85;
+  --ink: #f2f2f2;
+  --muted: #a8a8b8;
+  --signal: #fcee0a;
+  --signal-press: #d4a000;
+  --on-signal: #0d0d12;
+  --signal-text: #fcee0a;
+  --arc: #00f0ff;
+  --arc-text: #00f0ff;
+  --fault: #ff003c;
+  --fault-text: #ff5c7a;
+  --focus: #00f0ff;
+  --glow-signal: 0 0 20px rgba(252, 238, 10, 0.3);
+  --glow-modal: 0 0 30px rgba(252, 238, 10, 0.4);
+}
+
+[data-theme="day"] {
+  --ground: #f2f2f2;
+  --panel: #ffffff;
+  --raised: #e6e6ec;
+  --line: #d5d5de;
+  --line-strong: #80808f;
+  --ink: #0d0d12;
+  --muted: #55556a;
+  --signal-text: #665b00;
+  --arc-text: #00666e;
+  --fault-text: #b8002b;
+  --focus: #0d0d12;
+}
+
+:root {
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 16px;
+  --space-4: 24px;
+  --space-5: 32px;
+  --space-6: 48px;
+  --radius-0: 0px;
+  --border-hair: 1px;
+  --border-rule: 2px;
+  --font-mono: "JetBrains Mono", ui-monospace, "Cascadia Mono", Consolas, Menlo, monospace;
+  --font-sans: "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
+}
+
+.display {
+  font-family: var(--font-mono);
+  font-size: 56px;
+  line-height: 60px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+.title {
+  font-family: var(--font-mono);
+  font-size: 32px;
+  line-height: 40px;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+}
+
+.heading {
+  font-family: var(--font-mono);
+  font-size: 20px;
+  line-height: 28px;
+  font-weight: 700;
+}
+
+.label {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.code {
+  font-family: var(--font-mono);
+  font-size: 14px;
+  line-height: 22px;
+  font-weight: 400;
+}
+
+.body {
+  font-family: var(--font-sans);
+  font-size: 15px;
+  line-height: 24px;
+  font-weight: 400;
+}
+
+.small {
+  font-family: var(--font-sans);
+  font-size: 13px;
+  line-height: 20px;
+  font-weight: 400;
+}
