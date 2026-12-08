@@ -381,7 +381,7 @@ mod tests {
         assert_eq!(pos, vec![6, 7, 8, 9, 11, 12]);
         // a tighter match scores higher
         let a = fuzzy("save", "File: Save").unwrap().0;
-        let b = fuzzy("save", "Settings: Preferences value").unwrap().0;
+        let b = fuzzy("save", "Search: Advanced view elements").unwrap().0;
         assert!(a > b);
     }
 
