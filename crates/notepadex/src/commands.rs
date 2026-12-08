@@ -481,6 +481,33 @@ impl App {
             }
             IDM_SETTING_PLUGINADM => self.dialogs.open_generic("IDD_PLUGINSADMIN_DLG"),
             IDM_EXECUTE => self.dialogs.open_generic("IDD_RUN_DLG"),
+            // ----- panels --------------------------------------------------
+            IDM_VIEW_FILEBROWSER | IDM_VIEW_DOCLIST | IDM_VIEW_DOC_MAP | IDM_VIEW_FUNC_LIST => {
+                if let Some(p) = crate::panels::Panel::from_command(id) {
+                    self.panels.toggle(p);
+                }
+                edited = false;
+            }
+            IDM_FILE_OPENFOLDERASWORKSPACE => {
+                if let Some(dir) = crate::platform::pick_folder() {
+                    self.panels.add_folder(dir);
+                }
+                edited = false;
+            }
+            IDM_FILE_CONTAININGFOLDERASWORKSPACE => {
+                let dir = self
+                    .tab()
+                    .doc
+                    .path
+                    .as_ref()
+                    .and_then(|p| p.parent())
+                    .map(|p| p.to_path_buf());
+                if let Some(dir) = dir {
+                    self.panels.add_folder(dir);
+                }
+                edited = false;
+            }
+
             // ----- Macro ---------------------------------------------------
             IDM_MACRO_STARTRECORDINGMACRO => {
                 self.macros.start();

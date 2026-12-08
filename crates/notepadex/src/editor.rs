@@ -26,6 +26,10 @@ pub struct ViewState {
     pub touch: bool,
     /// Overtype mode (Insert key): typed characters replace the next one.
     pub overtype: bool,
+    /// First line shown and the line after the last one (set every frame).
+    pub visible_lines: (usize, usize),
+    /// Scroll so that this line is at the top (the Document Map asks).
+    pub scroll_to_line: Option<usize>,
     /// Columns per row while View > Word wrap is on (set every frame).
     pub wrap_cols: Option<usize>,
     /// The rows of the last frame and what they were made from: document
@@ -455,6 +459,7 @@ pub fn show(
         None
     };
     view.reveal_caret = false;
+    let scroll_to = view.scroll_to_line.take().map(|l| lay.row_of_line(l));
 
     let area = if lay.is_wrapped() {
         ScrollArea::vertical()
@@ -486,8 +491,18 @@ pub fn show(
             ui.scroll_to_rect(target, None);
         }
 
+        if let Some(row) = scroll_to {
+            let y = origin.y + row as f32 * row_h;
+            let target = Rect::from_min_size(pos2(origin.x, y), vec2(1.0, viewport.height()));
+            ui.scroll_to_rect(target, Some(egui::Align::TOP));
+        }
+
         let first = ((viewport.top() / row_h).floor().max(0.0) as usize).min(rows - 1);
         let last = ((viewport.bottom() / row_h).ceil() as usize).min(rows);
+        view.visible_lines = (
+            lay.line_of_row(first).0,
+            lay.line_of_row(last.saturating_sub(1)).0 + 1,
+        );
         let (sel_a, sel_b) = (doc.sel.start(), doc.sel.end());
         let caret = doc.sel.caret;
         let caret_line = doc.line_of(caret);

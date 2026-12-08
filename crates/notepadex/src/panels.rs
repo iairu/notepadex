@@ -1,0 +1,794 @@
+//! The docked panels of the View menu and toolbar: Folder as Workspace and
+//! Document List on the left, Document Map and Function List on the
+//! right, as Notepad++ docks them by default. Panels on the same side
+//! share the dock and are switched with tabs at its bottom.
+
+use crate::app::App;
+use crate::resources::cmd;
+use egui::{pos2, vec2, Align2, Color32, FontId, Rect, Sense, Stroke, Ui};
+use std::path::{Path, PathBuf};
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Panel {
+    FolderAsWorkspace,
+    DocumentList,
+    DocumentMap,
+    FunctionList,
+}
+
+impl Panel {
+    pub fn title(self) -> &'static str {
+        match self {
+            Panel::FolderAsWorkspace => "Folder as Workspace",
+            Panel::DocumentList => "Document List",
+            Panel::DocumentMap => "Document Map",
+            Panel::FunctionList => "Function List",
+        }
+    }
+
+    pub fn command(self) -> i32 {
+        match self {
+            Panel::FolderAsWorkspace => cmd::IDM_VIEW_FILEBROWSER,
+            Panel::DocumentList => cmd::IDM_VIEW_DOCLIST,
+            Panel::DocumentMap => cmd::IDM_VIEW_DOC_MAP,
+            Panel::FunctionList => cmd::IDM_VIEW_FUNC_LIST,
+        }
+    }
+
+    pub fn from_command(id: i32) -> Option<Panel> {
+        [
+            Panel::FolderAsWorkspace,
+            Panel::DocumentList,
+            Panel::DocumentMap,
+            Panel::FunctionList,
+        ]
+        .into_iter()
+        .find(|p| p.command() == id)
+    }
+
+    fn left(self) -> bool {
+        matches!(self, Panel::FolderAsWorkspace | Panel::DocumentList)
+    }
+}
+
+#[derive(Debug, Default)]
+pub struct Panels {
+    /// Open panels in the order they were opened.
+    pub open: Vec<Panel>,
+    /// The panel shown in each dock (left, right).
+    shown: [Option<Panel>; 2],
+    /// Root folders of Folder as Workspace.
+    pub folders: Vec<PathBuf>,
+    /// Function List: the filter text.
+    filter: String,
+    /// Function List: sorted by name instead of by position.
+    sorted: bool,
+}
+
+impl Panels {
+    pub fn is_open(&self, p: Panel) -> bool {
+        self.open.contains(&p)
+    }
+
+    /// Shows a panel, or hides it when it is the one shown in its dock.
+    pub fn toggle(&mut self, p: Panel) {
+        let side = usize::from(!p.left());
+        if self.is_open(p) && self.shown[side] == Some(p) {
+            self.close(p);
+        } else {
+            if !self.is_open(p) {
+                self.open.push(p);
+            }
+            self.shown[side] = Some(p);
+        }
+    }
+
+    pub fn close(&mut self, p: Panel) {
+        self.open.retain(|o| *o != p);
+        let side = usize::from(!p.left());
+        if self.shown[side] == Some(p) {
+            self.shown[side] = self.open.iter().copied().find(|o| o.left() == p.left());
+        }
+    }
+
+    /// Adds a root folder to Folder as Workspace and shows it.
+    pub fn add_folder(&mut self, dir: PathBuf) {
+        if !self.folders.contains(&dir) {
+            self.folders.push(dir);
+        }
+        if !self.is_open(Panel::FolderAsWorkspace)
+            || self.shown[0] != Some(Panel::FolderAsWorkspace)
+        {
+            self.toggle(Panel::FolderAsWorkspace);
+        }
+    }
+}
+
+// ---- function list -------------------------------------------------------
+
+/// A function (or class, section, heading) found in a document.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Symbol {
+    pub name: String,
+    pub line: usize,
+}
+
+/// Words that look like calls in C-like code but are statements.
+const KEYWORDS: &[&str] = &[
+    "if", "for", "while", "switch", "catch", "return", "sizeof", "do", "else", "new", "delete",
+    "throw", "case", "foreach", "using", "lock", "fixed", "typeof", "when", "elif", "match",
+];
+
+fn ident_end(s: &str) -> usize {
+    s.find(|c: char| !(c.is_alphanumeric() || c == '_'))
+        .unwrap_or(s.len())
+}
+
+/// The name after `keyword ` at the start of `line` (after `prefixes`).
+fn after_keyword<'a>(line: &'a str, keyword: &str, prefixes: &[&str]) -> Option<&'a str> {
+    let mut rest = line.trim_start();
+    loop {
+        let before = rest;
+        for p in prefixes {
+            if let Some(r) = rest.strip_prefix(p) {
+                if r.starts_with([' ', '\t', '(']) {
+                    // "pub(crate)" and the like
+                    rest = r.trim_start();
+                    if let Some(r) = rest.strip_prefix('(') {
+                        rest = r.split_once(')').map(|(_, r)| r).unwrap_or("").trim_start();
+                    }
+                }
+            }
+        }
+        if rest == before {
+            break;
+        }
+    }
+    let r = rest.strip_prefix(keyword)?;
+    if !r.starts_with([' ', '\t']) {
+        return None;
+    }
+    let r = r.trim_start().trim_start_matches('*');
+    let n = ident_end(r);
+    (n > 0).then(|| &r[..n])
+}
+
+/// The function name of a C-like definition line: `type name(args) {`.
+fn c_like(line: &str) -> Option<&str> {
+    let t = line.trim();
+    if t.starts_with(['#', '/', '*']) || t.ends_with(';') || !t.contains('(') {
+        return None;
+    }
+    let open = t.find('(')?;
+    let head = t[..open].trim_end();
+    let start = head
+        .rfind(|c: char| !(c.is_alphanumeric() || c == '_' || c == ':' || c == '~'))
+        .map(|i| i + 1)
+        .unwrap_or(0);
+    let name = &head[start..];
+    let simple = name.rsplit("::").next().unwrap_or(name);
+    // a definition has a return type or a qualified name before the name
+    let has_type = start > 0 || name.contains("::");
+    if name.is_empty()
+        || !has_type
+        || KEYWORDS.contains(&simple)
+        || name.starts_with(|c: char| c.is_ascii_digit())
+        || head[..start]
+            .trim_end()
+            .ends_with(['=', '.', ',', '(', '!', '&', '|', '+', '-'])
+        || head[..start].contains("return")
+    {
+        return None;
+    }
+    // the body follows on this line or the next
+    let after = t[open..].rsplit(')').next().unwrap_or("");
+    let tail = after.trim();
+    (tail.is_empty() || tail.starts_with('{') || tail.starts_with("const") || tail.starts_with(':'))
+        .then_some(name)
+}
+
+/// Finds the symbols of `text` for a file named `name` (by extension).
+/// A small stand-in for Notepad++'s parser files until the language
+/// servers provide document symbols.
+pub fn symbols(name: &str, text: &str) -> Vec<Symbol> {
+    let ext = Path::new(name)
+        .extension()
+        .and_then(|e| e.to_str())
+        .unwrap_or("")
+        .to_ascii_lowercase();
+    let mut out = Vec::new();
+    for (line, raw) in text.lines().enumerate() {
+        let found: Option<String> = match ext.as_str() {
+            "rs" => after_keyword(
+                raw,
+                "fn",
+                &[
+                    "pub", "const", "async", "unsafe", "extern", "\"C\"", "default",
+                ],
+            )
+            .or_else(|| after_keyword(raw, "struct", &["pub"]))
+            .or_else(|| after_keyword(raw, "enum", &["pub"]))
+            .or_else(|| after_keyword(raw, "trait", &["pub"]))
+            .map(str::to_string),
+            "py" | "pyw" => after_keyword(raw, "def", &["async"])
+                .or_else(|| after_keyword(raw, "class", &[]))
+                .map(str::to_string),
+            "js" | "mjs" | "cjs" | "ts" | "tsx" | "jsx" => {
+                after_keyword(raw, "function", &["export", "default", "async"])
+                    .or_else(|| after_keyword(raw, "class", &["export", "default"]))
+                    .map(str::to_string)
+                    .or_else(|| {
+                        // const name = (...) => / async function
+                        let t = raw.trim_start();
+                        let t = t.strip_prefix("export ").unwrap_or(t);
+                        let t = ["const ", "let ", "var "]
+                            .iter()
+                            .find_map(|k| t.strip_prefix(k))?;
+                        let n = ident_end(t);
+                        let rest = t[n..].trim_start().strip_prefix('=')?.trim_start();
+                        let rest = rest.strip_prefix("async").unwrap_or(rest).trim_start();
+                        (n > 0
+                            && (rest.starts_with('(') && raw.contains("=>")
+                                || rest.starts_with("function")))
+                        .then(|| t[..n].to_string())
+                    })
+            }
+            "go" => {
+                let t = raw.trim_start();
+                t.strip_prefix("func ").and_then(|r| {
+                    let r = r.trim_start();
+                    // methods: func (r *T) Name(
+                    let r = if r.starts_with('(') {
+                        r.split_once(')')?.1.trim_start()
+                    } else {
+                        r
+                    };
+                    let n = ident_end(r);
+                    (n > 0).then(|| r[..n].to_string())
+                })
+            }
+            "php" => after_keyword(
+                raw,
+                "function",
+                &[
+                    "public",
+                    "private",
+                    "protected",
+                    "static",
+                    "abstract",
+                    "final",
+                ],
+            )
+            .or_else(|| after_keyword(raw, "class", &["abstract", "final"]))
+            .map(str::to_string),
+            "c" | "h" | "cpp" | "cc" | "cxx" | "hpp" | "hh" | "hxx" | "java" | "cs" | "kt"
+            | "swift" | "m" => {
+                after_keyword(raw, "class", &["public", "abstract", "final", "static"])
+                    .filter(|_| !raw.trim_end().ends_with(';'))
+                    .map(str::to_string)
+                    .or_else(|| c_like(raw).map(str::to_string))
+            }
+            "ini" | "inf" | "cfg" | "toml" | "reg" => {
+                let t = raw.trim();
+                t.strip_prefix('[')
+                    .and_then(|r| r.strip_suffix(']'))
+                    .map(|s| s.trim().to_string())
+            }
+            "md" | "markdown" => {
+                let t = raw.trim_start();
+                let hashes = t.chars().take_while(|c| *c == '#').count();
+                (1..=6).contains(&hashes).then_some(()).and_then(|_| {
+                    let rest = &t[hashes..];
+                    rest.starts_with(' ')
+                        .then(|| format!("{}{}", "  ".repeat(hashes - 1), rest.trim()))
+                })
+            }
+            "sh" | "bash" | "zsh" => {
+                let t = raw.trim_start();
+                after_keyword(t, "function", &[])
+                    .map(str::to_string)
+                    .or_else(|| {
+                        let n = ident_end(t);
+                        (n > 0 && t[n..].trim_start().starts_with("()")).then(|| t[..n].to_string())
+                    })
+            }
+            _ => None,
+        };
+        if let Some(name) = found {
+            out.push(Symbol { name, line });
+        }
+    }
+    out
+}
+
+// ---- drawing ---------------------------------------------------------------
+
+impl App {
+    /// The left and right docks, around the editor.
+    pub fn panels_ui(&mut self, ui: &mut Ui) {
+        for (side, left) in [(0usize, true), (1, false)] {
+            let Some(shown) = self.panels.shown[side] else {
+                continue;
+            };
+            let panel = if left {
+                egui::Panel::left("left_dock")
+            } else {
+                egui::Panel::right("right_dock")
+            };
+            let t = self.theme;
+            panel
+                .resizable(true)
+                .default_size(if shown == Panel::DocumentMap {
+                    140.0
+                } else {
+                    220.0
+                })
+                .size_range(90.0..=600.0)
+                .frame(egui::Frame::new().fill(t.bg))
+                .show(ui, |ui| {
+                    // caption: title and close button
+                    let (bar, _) =
+                        ui.allocate_exact_size(vec2(ui.available_width(), 22.0), Sense::hover());
+                    ui.painter().rect_filled(bar, 0.0, t.soft_bg);
+                    ui.painter().text(
+                        bar.left_center() + vec2(6.0, 0.0),
+                        Align2::LEFT_CENTER,
+                        shown.title(),
+                        FontId::proportional(12.0),
+                        t.text,
+                    );
+                    let x = Rect::from_center_size(
+                        bar.right_center() - vec2(12.0, 0.0),
+                        vec2(16.0, 16.0),
+                    );
+                    let close =
+                        ui.interact(x, ui.scope_id().with(("dock_close", side)), Sense::click());
+                    if close.hovered() {
+                        ui.painter().rect_filled(x, 2.0, t.hot_bg);
+                    }
+                    let c = x.center();
+                    let st = Stroke::new(1.3, t.text);
+                    ui.painter()
+                        .line_segment([c + vec2(-4.0, -4.0), c + vec2(4.0, 4.0)], st);
+                    ui.painter()
+                        .line_segment([c + vec2(-4.0, 4.0), c + vec2(4.0, -4.0)], st);
+                    if close.on_hover_text("Close").clicked() {
+                        self.panels.close(shown);
+                        return;
+                    }
+
+                    // tabs at the bottom when the dock holds several panels
+                    let here: Vec<Panel> = self
+                        .panels
+                        .open
+                        .iter()
+                        .copied()
+                        .filter(|p| p.left() == left)
+                        .collect();
+                    let tabs_h = if here.len() > 1 { 24.0 } else { 0.0 };
+                    let body = Rect::from_min_max(
+                        ui.cursor().min,
+                        pos2(ui.max_rect().right(), ui.max_rect().bottom() - tabs_h),
+                    );
+                    ui.scope_builder(egui::UiBuilder::new().max_rect(body), |ui| {
+                        ui.set_clip_rect(body);
+                        match shown {
+                            Panel::DocumentList => self.document_list_ui(ui),
+                            Panel::FolderAsWorkspace => self.folder_ui(ui),
+                            Panel::DocumentMap => self.document_map_ui(ui),
+                            Panel::FunctionList => self.function_list_ui(ui),
+                        }
+                    });
+                    if here.len() > 1 {
+                        let strip = Rect::from_min_max(
+                            pos2(ui.max_rect().left(), ui.max_rect().bottom() - tabs_h),
+                            ui.max_rect().right_bottom(),
+                        );
+                        ui.painter()
+                            .hline(strip.x_range(), strip.top(), Stroke::new(1.0, t.line));
+                        let mut x = strip.left() + 2.0;
+                        for p in here {
+                            let font = FontId::proportional(11.5);
+                            let g = ui.painter().layout_no_wrap(p.title().into(), font, t.text);
+                            let r = Rect::from_min_size(
+                                pos2(x, strip.top()),
+                                vec2(g.size().x + 12.0, tabs_h - 2.0),
+                            );
+                            let resp = ui.interact(
+                                r,
+                                ui.scope_id().with(("dock_tab", p.title())),
+                                Sense::click(),
+                            );
+                            let fill = if p == shown {
+                                t.ctrl_bg
+                            } else if resp.hovered() {
+                                t.hot_bg
+                            } else {
+                                t.bg
+                            };
+                            ui.painter().rect_filled(r, 0.0, fill);
+                            ui.painter().galley(r.min + vec2(6.0, 4.0), g, t.text);
+                            if resp.clicked() {
+                                self.panels.shown[side] = Some(p);
+                            }
+                            x = r.right() + 1.0;
+                        }
+                    }
+                });
+        }
+    }
+
+    fn document_list_ui(&mut self, ui: &mut Ui) {
+        let t = self.theme;
+        let mut activate = None;
+        // header: Name | Ext.
+        let (head, _) = ui.allocate_exact_size(vec2(ui.available_width(), 20.0), Sense::hover());
+        let ext_w = 48.0;
+        let font = FontId::proportional(12.0);
+        ui.painter().text(
+            head.left_center() + vec2(22.0, 0.0),
+            Align2::LEFT_CENTER,
+            "Name",
+            font.clone(),
+            t.dim_text,
+        );
+        ui.painter().text(
+            pos2(head.right() - ext_w, head.center().y),
+            Align2::LEFT_CENTER,
+            "Ext.",
+            font.clone(),
+            t.dim_text,
+        );
+        ui.painter()
+            .hline(head.x_range(), head.bottom(), Stroke::new(1.0, t.line));
+        egui::ScrollArea::vertical()
+            .id_salt("doclist")
+            .auto_shrink([false, false])
+            .show(ui, |ui| {
+                for (i, tab) in self.tabs.iter().enumerate() {
+                    let (r, resp) =
+                        ui.allocate_exact_size(vec2(ui.available_width(), 20.0), Sense::click());
+                    if i == self.active {
+                        ui.painter().rect_filled(r, 0.0, t.selection);
+                    } else if resp.hovered() {
+                        ui.painter().rect_filled(r, 0.0, t.hot_bg);
+                    }
+                    // saved / unsaved, as on the tabs
+                    let icon =
+                        Rect::from_center_size(r.left_center() + vec2(11.0, 0.0), vec2(10.0, 10.0));
+                    let colour = if tab.doc.is_dirty() {
+                        Color32::from_rgb(0xD0, 0x30, 0x30)
+                    } else {
+                        Color32::from_rgb(0x3A, 0x7B, 0xD5)
+                    };
+                    ui.painter().rect_filled(icon, 1.5, colour);
+                    let name = tab.name();
+                    let (stem, ext) = match name.rsplit_once('.') {
+                        Some((s, e)) if !s.is_empty() && tab.doc.path.is_some() => {
+                            (s.to_string(), format!(".{e}"))
+                        }
+                        _ => (name.clone(), String::new()),
+                    };
+                    let clip = Rect::from_min_max(r.min, pos2(r.right() - ext_w - 4.0, r.bottom()));
+                    ui.painter().with_clip_rect(clip).text(
+                        r.left_center() + vec2(22.0, 0.0),
+                        Align2::LEFT_CENTER,
+                        stem,
+                        font.clone(),
+                        t.text,
+                    );
+                    ui.painter().text(
+                        pos2(r.right() - ext_w, r.center().y),
+                        Align2::LEFT_CENTER,
+                        ext,
+                        font.clone(),
+                        t.text,
+                    );
+                    if resp.on_hover_text(tab.full_name()).clicked() {
+                        activate = Some(i);
+                    }
+                }
+            });
+        if let Some(i) = activate {
+            self.activate(i);
+        }
+    }
+
+    fn folder_ui(&mut self, ui: &mut Ui) {
+        if self.panels.folders.is_empty() {
+            ui.add_space(8.0);
+            ui.vertical_centered(|ui| {
+                ui.label("No folder in the workspace.");
+                if !crate::platform::IS_WEB && ui.button("Add Folder...").clicked() {
+                    self.pending_commands
+                        .push(cmd::IDM_FILE_OPENFOLDERASWORKSPACE);
+                }
+            });
+            return;
+        }
+        let mut open = None;
+        let mut remove = None;
+        egui::ScrollArea::both()
+            .id_salt("folders")
+            .auto_shrink([false, false])
+            .show(ui, |ui| {
+                for (i, root) in self.panels.folders.iter().enumerate() {
+                    let name = root
+                        .file_name()
+                        .map(|n| n.to_string_lossy().to_string())
+                        .unwrap_or_else(|| root.display().to_string());
+                    let resp = egui::CollapsingHeader::new(name)
+                        .id_salt(("root", root))
+                        .default_open(true)
+                        .show(ui, |ui| folder_tree(ui, root, &mut open))
+                        .header_response;
+                    resp.on_hover_text(root.display().to_string())
+                        .context_menu(|ui| {
+                            if ui.button("Remove").clicked() {
+                                remove = Some(i);
+                                ui.close();
+                            }
+                        });
+                }
+            });
+        if let Some(i) = remove {
+            self.panels.folders.remove(i);
+        }
+        if let Some(path) = open {
+            self.open_path(&path);
+        }
+    }
+
+    fn document_map_ui(&mut self, ui: &mut Ui) {
+        let t = self.theme;
+        let area = ui.available_rect_before_wrap();
+        let resp = ui.allocate_rect(area, Sense::click_and_drag());
+        let painter = ui.painter_at(area);
+        painter.rect_filled(area, 0.0, self.settings.colors.bg);
+        let tab = &self.tabs[self.active.min(self.tabs.len() - 1)];
+        let doc = &tab.doc;
+        let lines = doc.len_lines();
+        let (vis_a, vis_b) = tab.view.visible_lines;
+        // two pixels per line; a long document scrolls with the view
+        let line_h = 2.0;
+        let fits = (area.height() / line_h) as usize;
+        let top = if lines <= fits {
+            0
+        } else {
+            let mid = (vis_a + vis_b) / 2;
+            mid.saturating_sub(fits / 2).min(lines - fits)
+        };
+        let ink = self.settings.colors.fg.gamma_multiply(0.55);
+        let cell = 1.2;
+        let mut mesh = egui::Mesh::default();
+        for line in top..(top + fits).min(lines) {
+            let y = area.top() + (line - top) as f32 * line_h;
+            let text = doc.line_text(line);
+            let mut col = 0usize;
+            let mut run: Option<usize> = None;
+            for c in text.chars().chain(std::iter::once(' ')) {
+                let w = if c == '\t' {
+                    self.settings.tab_width - col % self.settings.tab_width.max(1)
+                } else {
+                    1
+                };
+                if c.is_whitespace() {
+                    if let Some(s) = run.take() {
+                        let r = Rect::from_min_max(
+                            pos2(area.left() + 2.0 + s as f32 * cell, y),
+                            pos2(area.left() + 2.0 + col as f32 * cell, y + line_h - 0.6),
+                        );
+                        if r.left() < area.right() {
+                            mesh.add_colored_rect(r.intersect(area), ink);
+                        }
+                    }
+                } else if run.is_none() {
+                    run = Some(col);
+                }
+                col += w;
+            }
+        }
+        painter.add(mesh);
+        // the part shown in the editor
+        let zone = Rect::from_min_max(
+            pos2(
+                area.left(),
+                area.top() + vis_a.saturating_sub(top) as f32 * line_h,
+            ),
+            pos2(
+                area.right(),
+                area.top() + (vis_b.saturating_sub(top)) as f32 * line_h,
+            ),
+        );
+        painter.rect_filled(zone, 0.0, t.accent.gamma_multiply(0.18));
+        painter.rect_stroke(
+            zone,
+            0.0,
+            Stroke::new(1.0, t.accent.gamma_multiply(0.6)),
+            egui::StrokeKind::Inside,
+        );
+        if let Some(p) = resp
+            .interact_pointer_pos()
+            .filter(|_| resp.clicked() || resp.dragged())
+        {
+            let line = top + ((p.y - area.top()) / line_h).max(0.0) as usize;
+            let half = (vis_b - vis_a) / 2;
+            let index = self.active.min(self.tabs.len() - 1);
+            let view = &mut self.tabs[index].view;
+            view.scroll_to_line = Some(line.saturating_sub(half).min(lines.saturating_sub(1)));
+        }
+    }
+
+    fn function_list_ui(&mut self, ui: &mut Ui) {
+        let t = self.theme;
+        let index = self.active.min(self.tabs.len() - 1);
+        let (name, text, caret_line) = {
+            let tab = &self.tabs[index];
+            (
+                tab.name(),
+                tab.doc.text(),
+                tab.doc.line_of(tab.doc.sel.caret),
+            )
+        };
+        ui.horizontal(|ui| {
+            ui.add(
+                egui::TextEdit::singleline(&mut self.panels.filter)
+                    .hint_text("Search")
+                    .desired_width((ui.available_width() - 44.0).max(20.0)),
+            );
+            let sort = if self.panels.sorted { "↕" } else { "A↓" };
+            if ui
+                .button(sort)
+                .on_hover_text(if self.panels.sorted {
+                    "Order of appearance"
+                } else {
+                    "Sort"
+                })
+                .clicked()
+            {
+                self.panels.sorted = !self.panels.sorted;
+            }
+        });
+        let mut list = symbols(&name, &text);
+        let filter = self.panels.filter.to_lowercase();
+        list.retain(|s| filter.is_empty() || s.name.to_lowercase().contains(&filter));
+        // the function the caret is in: the last one above it
+        let current = list
+            .iter()
+            .filter(|s| s.line <= caret_line)
+            .map(|s| s.line)
+            .max();
+        if self.panels.sorted {
+            list.sort_by_key(|s| s.name.trim_start().to_lowercase());
+        }
+        let mut go = None;
+        egui::ScrollArea::vertical()
+            .id_salt("funclist")
+            .auto_shrink([false, false])
+            .show(ui, |ui| {
+                if list.is_empty() {
+                    ui.weak("No functions found");
+                }
+                for s in &list {
+                    let selected = Some(s.line) == current;
+                    let resp = ui.add(egui::Button::selectable(selected, s.name.as_str()).fill(
+                        if selected {
+                            t.selection
+                        } else {
+                            Color32::TRANSPARENT
+                        },
+                    ));
+                    if resp.on_hover_text(format!("Line {}", s.line + 1)).clicked() {
+                        go = Some(s.line);
+                    }
+                }
+            });
+        if let Some(line) = go {
+            let tab = &mut self.tabs[index];
+            let pos = tab.doc.line_start(line);
+            tab.doc.set_caret(pos, false);
+            tab.view.reveal_caret = true;
+            tab.view.desired_col = None;
+            tab.view.focus = true;
+        }
+    }
+}
+
+/// One folder of Folder as Workspace: sub-folders first, then files, each
+/// by name; read when it is expanded.
+fn folder_tree(ui: &mut Ui, dir: &Path, open: &mut Option<PathBuf>) {
+    let Ok(read) = std::fs::read_dir(dir) else {
+        ui.weak("(cannot be read)");
+        return;
+    };
+    let mut entries: Vec<(bool, String, PathBuf)> = read
+        .flatten()
+        .map(|e| {
+            let p = e.path();
+            (p.is_dir(), e.file_name().to_string_lossy().to_string(), p)
+        })
+        .filter(|(_, n, _)| !n.starts_with('.'))
+        .collect();
+    entries.sort_by(|a, b| {
+        b.0.cmp(&a.0)
+            .then(a.1.to_lowercase().cmp(&b.1.to_lowercase()))
+    });
+    for (is_dir, name, path) in entries {
+        if is_dir {
+            egui::CollapsingHeader::new(name)
+                .id_salt(("dir", &path))
+                .default_open(false)
+                .show(ui, |ui| folder_tree(ui, &path, open));
+        } else {
+            let resp = ui.add(
+                egui::Label::new(format!("  {name}"))
+                    .sense(Sense::click())
+                    .truncate(),
+            );
+            if resp.double_clicked() {
+                *open = Some(path);
+            }
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn names(file: &str, text: &str) -> Vec<String> {
+        symbols(file, text).into_iter().map(|s| s.name).collect()
+    }
+
+    #[test]
+    fn finds_functions() {
+        assert_eq!(
+            names(
+                "a.rs",
+                "pub fn one() {}\nfn two<T>(x: T) {}\npub(crate) async fn three() {}\nstruct S;\n// fn no()\nlet f = fun();"
+            ),
+            ["one", "two", "three", "S"]
+        );
+        assert_eq!(
+            names("a.py", "def f(x):\n  async def g():\nclass C:\nx = def_y"),
+            ["f", "g", "C"]
+        );
+        assert_eq!(
+            names("a.c", "int main(int argc, char **argv)\n{\n  if (x) {\n  return foo(1);\n}\nstatic void Cls::run() const {\nint decl(void);"),
+            ["main", "Cls::run"]
+        );
+        assert_eq!(
+            names(
+                "a.js",
+                "function a() {}\nexport const b = (x) => x;\nconst c = 3;\nclass D {}"
+            ),
+            ["a", "b", "D"]
+        );
+        assert_eq!(
+            names("a.go", "func main() {\nfunc (r *T) Get() int {"),
+            ["main", "Get"]
+        );
+        assert_eq!(names("a.ini", "[core]\nx=1\n[ui]"), ["core", "ui"]);
+        assert_eq!(names("a.md", "# Title\ntext\n## Part"), ["Title", "  Part"]);
+        assert!(names("a.txt", "fn x() {}").is_empty());
+        assert_eq!(symbols("a.rs", "\nfn x() {}")[0].line, 1);
+    }
+
+    #[test]
+    fn docks() {
+        let mut p = Panels::default();
+        p.toggle(Panel::DocumentList);
+        p.toggle(Panel::FolderAsWorkspace);
+        assert_eq!(p.shown[0], Some(Panel::FolderAsWorkspace));
+        // the shown panel's command hides it; the other one shows again
+        p.toggle(Panel::FolderAsWorkspace);
+        assert_eq!(p.shown[0], Some(Panel::DocumentList));
+        assert!(!p.is_open(Panel::FolderAsWorkspace));
+        p.toggle(Panel::DocumentMap);
+        assert_eq!(p.shown[1], Some(Panel::DocumentMap));
+        assert_eq!(
+            Panel::from_command(cmd::IDM_VIEW_FUNC_LIST),
+            Some(Panel::FunctionList)
+        );
+    }
+}

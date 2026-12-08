@@ -81,6 +81,7 @@ pub struct App {
     pub dialogs: Dialogs,
     pub palette: crate::palette::Palette,
     pub macros: crate::macros::Macros,
+    pub panels: crate::panels::Panels,
     editor_menu: Vec<crate::context_menu::Entry>,
     tab_menu: Vec<crate::context_menu::Entry>,
     /// NotepadEX mark shown in the title bar.
@@ -416,6 +417,7 @@ impl App {
                 palette_extras(),
             ),
             macros: Default::default(),
+            panels: Default::default(),
             editor_menu: crate::context_menu::editor_menu(),
             tab_menu: crate::context_menu::tab_menu(),
             theme,
@@ -981,6 +983,11 @@ impl App {
             cmd::IDM_VIEW_ALL_CHARACTERS => s.show_whitespace && s.show_eol,
             cmd::IDM_VIEW_INDENT_GUIDE => s.indent_guides,
             cmd::IDM_VIEW_WRAP => s.word_wrap,
+            id if crate::panels::Panel::from_command(id)
+                .is_some_and(|p| self.panels.is_open(p)) =>
+            {
+                true
+            }
             cmd::IDM_VIEW_WRAP_SYMBOL => s.wrap_symbol,
             _ => false,
         }
@@ -1444,6 +1451,9 @@ impl eframe::App for App {
             .show(ui, |ui| {
                 self.status_bar(ui);
             });
+        // Docked panels (View > Folder as Workspace, Document Map, ...)
+        // sit beside the tab bar and the editor.
+        self.panels_ui(ui);
         egui::Panel::top("tab_bar").frame(panel).show(ui, |ui| {
             commands.extend(self.tab_bar(ui));
         });

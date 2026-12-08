@@ -19,6 +19,13 @@ pub fn open_dialog(app: &mut App) {
     }
 }
 
+/// File > Open Folder as Workspace: asks for a folder.
+pub fn pick_folder() -> Option<PathBuf> {
+    rfd::FileDialog::new()
+        .set_title("Open Folder as Workspace")
+        .pick_folder()
+}
+
 /// Opens the files that were dropped onto the window.
 pub fn open_dropped(app: &mut App, _ctx: &egui::Context, files: Vec<egui::DroppedFileHandle>) {
     for file in files {

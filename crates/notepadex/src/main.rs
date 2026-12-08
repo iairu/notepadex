@@ -13,6 +13,7 @@ mod editor;
 mod macros;
 mod multiwindow;
 mod palette;
+mod panels;
 mod platform;
 mod resources;
 mod session;
