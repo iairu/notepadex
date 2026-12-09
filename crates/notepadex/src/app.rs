@@ -384,6 +384,17 @@ fn is_plugins_menu(item: &MenuItem) -> bool {
     matches!(item, MenuItem::Popup { text, .. } if text == "&Plugins")
 }
 
+/// How the menu bar, toolbar and status bar of the web app scroll sideways
+/// when they do not fit: a finger (or the mouse) dragged along the bar, or
+/// the wheel. The scroll bars stay hidden.
+fn bar_scroll_source() -> egui::scroll_area::ScrollSource {
+    egui::scroll_area::ScrollSource {
+        scroll_bar: false,
+        drag: egui::scroll_area::DragScroll::Always,
+        mouse_wheel: true,
+    }
+}
+
 fn collect_titles(items: &[MenuItem], out: &mut HashMap<i32, String>) {
     for item in items {
         match item {
@@ -1039,6 +1050,7 @@ impl App {
                 egui::ScrollArea::horizontal()
                     .id_salt("menu_bar_scroll")
                     .max_width(width)
+                    .scroll_source(bar_scroll_source())
                     .scroll_bar_visibility(egui::scroll_area::ScrollBarVisibility::AlwaysHidden)
                     .show(ui, |ui| {
                         ui.horizontal(|ui| {
@@ -1188,6 +1200,7 @@ impl App {
         // In the web app the toolbar scrolls sideways when it does not fit.
         let scroll = egui::ScrollArea::horizontal()
             .id_salt("tool_bar_scroll")
+            .scroll_source(bar_scroll_source())
             .scroll_bar_visibility(egui::scroll_area::ScrollBarVisibility::AlwaysHidden);
         let mut row = |ui: &mut Ui| {
             ui.spacing_mut().item_spacing.x = 0.0;
@@ -1479,16 +1492,16 @@ impl App {
         if narrow {
             egui::ScrollArea::horizontal()
                 .id_salt("status_bar_scroll")
+                .scroll_source(bar_scroll_source())
                 .scroll_bar_visibility(egui::scroll_area::ScrollBarVisibility::AlwaysHidden)
                 .show(ui, |ui| {
                     ui.horizontal(|ui| {
                         ui.spacing_mut().item_spacing.x = 0.0;
                         let font = FontId::proportional(12.0);
+                        let (ink, line) = (self.theme.text, self.theme.line);
                         let message = message.unwrap_or_else(|| language.clone());
                         for (text, min) in std::iter::once((message, 0.0)).chain(fields) {
-                            let galley =
-                                ui.painter()
-                                    .layout_no_wrap(text, font.clone(), Color32::BLACK);
+                            let galley = ui.painter().layout_no_wrap(text, font.clone(), ink);
                             let _ = min;
                             let width = galley.size().x + 14.0;
                             let (rect, _) =
@@ -1496,12 +1509,12 @@ impl App {
                             ui.painter().galley(
                                 pos2(rect.left() + 5.0, rect.center().y - galley.size().y / 2.0),
                                 galley,
-                                Color32::BLACK,
+                                ink,
                             );
                             ui.painter().vline(
                                 rect.right(),
                                 rect.y_range(),
-                                Stroke::new(1.0, Color32::from_gray(0xD0)),
+                                Stroke::new(1.0, line),
                             );
                         }
                     });
