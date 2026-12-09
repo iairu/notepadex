@@ -712,7 +712,21 @@ pub fn show_window(
     extra: impl FnOnce(&mut Ui, Pos2),
 ) -> DialogEvents {
     let mut events = DialogEvents::default();
-    let size = size_px(dlg);
+    let mut size = size_px(dlg);
+    // a shorter dialog (the Find dialog's resize toggle), in dialog units
+    if let Some(h) = state
+        .texts
+        .get("#height_dlu")
+        .and_then(|h| h.parse::<f32>().ok())
+    {
+        size.y = size.y.min((h * DLU_Y).round());
+    }
+    // a see-through dialog (the Find dialog's Transparency)
+    let opacity = state
+        .texts
+        .get("#opacity")
+        .and_then(|o| o.parse::<f32>().ok())
+        .unwrap_or(1.0);
     let screen = ctx.content_rect();
     // a dialog taller than the window scrolls
     let max_height = (screen.height() - 40.0).max(100.0);
@@ -722,7 +736,11 @@ pub fn show_window(
         .open(open)
         .collapsible(false)
         .resizable(false)
-        .frame(egui::Frame::window(&ctx.global_style()).inner_margin(0.0));
+        .frame(
+            egui::Frame::window(&ctx.global_style())
+                .inner_margin(0.0)
+                .multiply_with_opacity(opacity),
+        );
     window = if docked {
         // docked: kept at the right edge, as Notepad++ docks the UDL panel
         window.anchor(egui::Align2::RIGHT_TOP, egui::vec2(0.0, 60.0))
@@ -731,7 +749,10 @@ pub fn show_window(
             .pivot(egui::Align2::CENTER_CENTER)
             .default_pos(screen.center())
     };
+    let mut hovered = false;
     window.show(ctx, |ui| {
+        ui.multiply_opacity(opacity);
+        hovered = ui.ui_contains_pointer();
         apply_dialog_style(ui);
         let body = |ui: &mut Ui| {
             let (rect, _) = ui.allocate_exact_size(size, egui::Sense::hover());
@@ -747,6 +768,7 @@ pub fn show_window(
             body(ui);
         }
     });
+    state.set_checked("#hovered", hovered);
     events
 }
 

@@ -140,6 +140,7 @@ pub struct App {
     pub plugins_admin: crate::plugins_admin::PluginsAdmin,
     pub udl: crate::udl::Udls,
     pub views: crate::views::Views,
+    pub find_results: crate::find_ops::Results,
     pub autocomplete: crate::autocomplete::AutoComplete,
     pub clipboard_history: crate::tool_panels::ClipboardHistory,
     pub project_panels: [crate::tool_panels::ProjectPanel; 3],
@@ -657,6 +658,7 @@ impl App {
             plugins_admin: Default::default(),
             udl: Default::default(),
             views: Default::default(),
+            find_results: Default::default(),
             autocomplete: Default::default(),
             clipboard_history: Default::default(),
             project_panels: Default::default(),
@@ -1844,6 +1846,7 @@ impl eframe::App for App {
             self.window_bars(ui, &mut commands, panel)
         };
         self.panels_ui(ui);
+        self.find_panels_ui(ui);
         crate::views::normalize(self);
         if !bare {
             egui::Panel::top("tab_bar").frame(panel).show(ui, |ui| {
@@ -2116,6 +2119,7 @@ impl App {
         crate::dialogs::show(self, &ctx);
         crate::tool_panels::watch_clipboard(self, &ctx);
         crate::autocomplete::frame(self);
+        crate::find_ops::frame(self, &ctx);
         crate::lsp::frame(self, &ctx);
         crate::edit_ops::frame(self, &ctx);
         crate::file_ops::show(self, &ctx);
