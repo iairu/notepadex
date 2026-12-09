@@ -29,6 +29,8 @@
     <dict>
       <key>CFBundleTypeName</key>
       <string>Text document</string>
+      <key>CFBundleTypeIconFile</key>
+      <string>NotepadEX-document</string>
       <key>CFBundleTypeRole</key>
       <string>Editor</string>
       <key>LSHandlerRank</key>
