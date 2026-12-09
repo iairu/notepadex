@@ -27,4 +27,10 @@ cp "$root/packaging/macos/NotepadEX.icns" "$app/Contents/Resources/"
 sed "s/@VERSION@/$version/g" "$root/packaging/macos/Info.plist" > "$app/Contents/Info.plist"
 printf 'APPL????' > "$app/Contents/PkgInfo"
 
+# Finder and the Dock cache icons by bundle: a new date and a fresh
+# registration make them show this icon, not one from an earlier build.
+touch "$app"
+lsregister=/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister
+if [ -x "$lsregister" ]; then "$lsregister" -f "$app" || true; fi
+
 echo "Wrote $app"

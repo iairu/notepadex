@@ -3,7 +3,8 @@
   The NotepadEX installer for Windows (WiX 5). Build it with installer/build.sh.
 
   Wizard: welcome, licence, install folder, ready, progress (which removes a
-  previous version and then installs the new one), and a finish page with
+  previous version, installs the new one and refreshes the Windows icon
+  cache), and a finish page with
   three ticks: launch NotepadEX, open .md files with it, open .txt files
   with it.
 
@@ -118,6 +119,20 @@
     <CustomAction Id="NexLaunch" BinaryRef="Wix4UtilCA_$(sys.BUILDARCHSHORT)" DllEntry="WixShellExec" Impersonate="yes" />
     <CustomAction Id="NexAssociate" BinaryRef="Wix4UtilCA_$(sys.BUILDARCHSHORT)" DllEntry="WixQuietExec"
                   Execute="immediate" Return="ignore" />
+
+    <!-- Refreshes the icons Windows has cached (Explorer, the taskbar, the
+         Start menu, file type icons), so the NotepadEX logo shows at once
+         after an install, an upgrade or a removal instead of a stale or
+         blank icon. ie4uinit -show is the shell's own refresh (Windows 10
+         and later). As the user, whose icon cache it is; a failure is
+         ignored. -->
+    <SetProperty Id="NexRefreshIcons" Value="&quot;[System64Folder]ie4uinit.exe&quot; -show"
+                 Before="NexRefreshIcons" Sequence="execute" />
+    <CustomAction Id="NexRefreshIcons" BinaryRef="Wix4UtilCA_$(sys.BUILDARCHSHORT)" DllEntry="WixQuietExec"
+                  Execute="deferred" Impersonate="yes" Return="ignore" />
+    <InstallExecuteSequence>
+      <Custom Action="NexRefreshIcons" Before="InstallFinalize" />
+    </InstallExecuteSequence>
 
     <Property Id="WIXUI_INSTALLDIR" Value="INSTALLFOLDER" />
     <UIRef Id="NexUI" />
