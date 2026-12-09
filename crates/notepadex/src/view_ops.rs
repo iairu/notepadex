@@ -1,0 +1,515 @@
+//! View, Encoding, Window, Tools, Plugins and ? menu commands that were
+//! still missing: window modes (Always on Top, Full Screen, Post-It,
+//! Distraction Free), View Current File in a browser, the Tab submenu and
+//! tab colours, Summary, character sets and conversions, sorting the
+//! tabs, the hash commands and the help links.
+
+use crate::app::App;
+use crate::resources::cmd::*;
+use egui::ViewportCommand;
+use nex_core::Encoding;
+
+/// NotepadEX's own pages where Notepad++ links to its pages.
+pub const HOME_PAGE: &str = "https://www.notepadex.com/";
+pub const PROJECT_PAGE: &str = "https://github.com/iairu/notepadex";
+pub const USER_MANUAL: &str = "https://npp-user-manual.org/";
+pub const COMMUNITY: &str = "https://github.com/iairu/notepadex/issues";
+#[cfg_attr(target_arch = "wasm32", allow(dead_code))]
+pub const RELEASES: &str = "https://github.com/iairu/notepadex/releases/latest";
+
+/// Window modes of the View menu.
+#[derive(Default, Clone, Copy, Debug, PartialEq, Eq)]
+pub struct WindowModes {
+    pub always_on_top: bool,
+    pub full_screen: bool,
+    /// Post-It: no title bar, menu, toolbar, tab bar or status bar.
+    pub post_it: bool,
+    /// Distraction Free: full screen, Post-It and the text in a column.
+    pub distraction_free: bool,
+    /// Zoom > Synchronize Across Views.
+    pub zoom_sync: bool,
+}
+
+impl WindowModes {
+    /// Whether the window's bars are hidden.
+    pub fn bare(&self) -> bool {
+        self.post_it || self.distraction_free
+    }
+}
+
+fn open_url(app: &mut App, ctx: &egui::Context, url: &str) {
+    if let Err(e) = crate::platform::open_url(ctx, url) {
+        app.notify(ctx, format!("{url}: {e}"));
+    }
+}
+
+pub fn run(app: &mut App, ctx: &egui::Context, id: i32) -> bool {
+    match id {
+        // ----- window modes ------------------------------------------------
+        IDM_VIEW_ALWAYSONTOP => {
+            app.modes.always_on_top = !app.modes.always_on_top;
+            ctx.send_viewport_cmd(ViewportCommand::WindowLevel(if app.modes.always_on_top {
+                egui::WindowLevel::AlwaysOnTop
+            } else {
+                egui::WindowLevel::Normal
+            }));
+        }
+        IDM_VIEW_FULLSCREENTOGGLE => {
+            app.modes.full_screen = !app.modes.full_screen;
+            ctx.send_viewport_cmd(ViewportCommand::Fullscreen(
+                app.modes.full_screen || app.modes.distraction_free,
+            ));
+        }
+        IDM_VIEW_POSTIT => {
+            if app.modes.distraction_free {
+                // leaves Distraction Free, as Notepad++ does
+                return run(app, ctx, IDM_VIEW_DISTRACTIONFREE);
+            }
+            app.modes.post_it = !app.modes.post_it;
+        }
+        IDM_VIEW_DISTRACTIONFREE => {
+            app.modes.distraction_free = !app.modes.distraction_free;
+            ctx.send_viewport_cmd(ViewportCommand::Fullscreen(
+                app.modes.distraction_free || app.modes.full_screen,
+            ));
+        }
+        IDM_VIEW_ZOOM_SYNC => app.modes.zoom_sync = !app.modes.zoom_sync,
+
+        // ----- View Current File in ---------------------------------------
+        IDM_VIEW_IN_FIREFOX | IDM_VIEW_IN_CHROME | IDM_VIEW_IN_EDGE | IDM_VIEW_IN_IE => {
+            let Some(path) = app.tab().doc.path.clone() else {
+                return true;
+            };
+            #[cfg(not(target_arch = "wasm32"))]
+            if let Err(e) = view_in_browser(id, &path) {
+                let name = match id {
+                    IDM_VIEW_IN_FIREFOX => "Firefox",
+                    IDM_VIEW_IN_CHROME => "Chrome",
+                    IDM_VIEW_IN_EDGE => "Edge",
+                    _ => "IE",
+                };
+                app.dialogs.message(
+                    "Program not found",
+                    format!("{name} is not installed on your system.\n{e}"),
+                );
+            }
+            #[cfg(target_arch = "wasm32")]
+            {
+                let _ = path;
+                app.notify(ctx, "The web app cannot hand files to other programs");
+            }
+        }
+
+        // ----- Tab -------------------------------------------------------
+        IDM_VIEW_TAB1..=IDM_VIEW_TAB9 => {
+            let i = (id - IDM_VIEW_TAB1) as usize;
+            // no tab there: the last one
+            let i = if i < app.tabs.len() {
+                i
+            } else {
+                app.tabs.len() - 1
+            };
+            app.activate(i);
+        }
+        IDM_VIEW_TAB_START => app.activate(0),
+        IDM_VIEW_TAB_END => {
+            let n = app.tabs.len() - 1;
+            app.activate(n);
+        }
+        IDM_VIEW_GOTO_START | IDM_VIEW_GOTO_END => {
+            let from = app.active;
+            // pinned tabs keep their place in front
+            let pinned = app.tabs.iter().filter(|t| t.pinned).count();
+            let to = if id == IDM_VIEW_GOTO_START {
+                if app.tabs[from].pinned {
+                    0
+                } else {
+                    pinned
+                }
+            } else if app.tabs[from].pinned {
+                pinned.saturating_sub(1)
+            } else {
+                app.tabs.len() - 1
+            };
+            app.move_tab(from, to);
+        }
+        IDM_VIEW_TAB_COLOUR_NONE..=IDM_VIEW_TAB_COLOUR_5 => {
+            let colour = id - IDM_VIEW_TAB_COLOUR_NONE - 1;
+            app.tab().colour = (colour >= 0).then_some(colour as u8);
+        }
+
+        IDM_VIEW_SUMMARY => {
+            let text = summary(app);
+            app.dialogs.message("Summary", text);
+        }
+
+        // ----- Encoding --------------------------------------------------
+        IDM_FORMAT_CONV2_ANSI
+        | IDM_FORMAT_CONV2_AS_UTF_8
+        | IDM_FORMAT_CONV2_UTF_8
+        | IDM_FORMAT_CONV2_UTF_16BE
+        | IDM_FORMAT_CONV2_UTF_16LE => {
+            // the text stays; it is saved in the new encoding
+            let enc = match id {
+                IDM_FORMAT_CONV2_ANSI => Encoding::Ansi,
+                IDM_FORMAT_CONV2_AS_UTF_8 => Encoding::Utf8,
+                IDM_FORMAT_CONV2_UTF_8 => Encoding::Utf8Bom,
+                IDM_FORMAT_CONV2_UTF_16BE => Encoding::Utf16BeBom,
+                _ => Encoding::Utf16LeBom,
+            };
+            let doc = app.doc();
+            if doc.encoding != enc {
+                if enc == Encoding::Ansi {
+                    // what ANSI cannot hold becomes "?" now, as on saving
+                    let text = doc.text();
+                    let bytes = nex_core::encode(&text, Encoding::Ansi);
+                    let back = nex_core::decode_code_page(&bytes, 1252);
+                    if back != text {
+                        doc.set_text(&back);
+                    }
+                }
+                doc.encoding = enc;
+                doc.mark_dirty();
+            }
+        }
+        _ if character_set(id).is_some() => {
+            let cp = character_set(id).unwrap();
+            reinterpret(app, cp);
+        }
+
+        // ----- Window ----------------------------------------------------
+        IDM_WINDOW_SORT_FN_ASC..=IDM_WINDOW_SORT_FD_DSC => sort_tabs(app, id),
+        IDM_WINDOW_MRU_FIRST..=IDM_WINDOW_MRU_LIMIT => {
+            app.activate((id - IDM_WINDOW_MRU_FIRST) as usize);
+        }
+        IDM_WINDOW_COPY_NAME | IDM_WINDOW_COPY_PATH => {
+            let text = if id == IDM_WINDOW_COPY_NAME {
+                app.tab().name()
+            } else {
+                app.tab().full_name()
+            };
+            ctx.copy_text(text);
+        }
+
+        // ----- Tools: hashes into the clipboard -----------------------------
+        IDM_TOOL_MD5_GENERATEINTOCLIPBOARD
+        | IDM_TOOL_SHA1_GENERATEINTOCLIPBOARD
+        | IDM_TOOL_SHA256_GENERATEINTOCLIPBOARD
+        | IDM_TOOL_SHA512_GENERATEINTOCLIPBOARD => {
+            let doc = &app.tab().doc;
+            if doc.has_multiple() || doc.sel.is_empty() {
+                return true;
+            }
+            let kind = match id {
+                IDM_TOOL_MD5_GENERATEINTOCLIPBOARD => crate::hash::Kind::Md5,
+                IDM_TOOL_SHA1_GENERATEINTOCLIPBOARD => crate::hash::Kind::Sha1,
+                IDM_TOOL_SHA256_GENERATEINTOCLIPBOARD => crate::hash::Kind::Sha256,
+                _ => crate::hash::Kind::Sha512,
+            };
+            // the bytes of the selection as the document holds them
+            let bytes = nex_core::encode(&doc.selected_text(), doc.encoding);
+            let bytes = strip_bom(&bytes, doc.encoding);
+            ctx.copy_text(crate::hash::hex(kind, bytes));
+        }
+
+        // ----- Plugins, Settings ---------------------------------------
+        IDM_SETTING_OPENPLUGINSDIR => {
+            let dir = crate::app::config_dir().join("plugins");
+            open_folder(app, ctx, &dir);
+        }
+        IDM_LANG_OPENUDLDIR => {
+            let dir = crate::app::config_dir().join("userDefineLangs");
+            open_folder(app, ctx, &dir);
+        }
+        IDM_LANG_UDLCOLLECTION_PROJECT_SITE => open_url(
+            app,
+            ctx,
+            "https://github.com/notepad-plus-plus/userDefinedLanguages",
+        ),
+        IDM_SETTING_EDITCONTEXTMENU => {
+            #[cfg(not(target_arch = "wasm32"))]
+            {
+                let path = crate::context_menu::user_file();
+                if !path.exists() {
+                    if let Some(dir) = path.parent() {
+                        let _ = std::fs::create_dir_all(dir);
+                    }
+                    let _ = std::fs::write(&path, crate::context_menu::default_xml());
+                }
+                app.dialogs.message(
+                    "Editing contextMenu",
+                    "Editing contextMenu.xml allows you to modify your Notepad++ popup context menu on edit zone.\nYou have to restart your Notepad++ to take effect after modifying contextMenu.xml.",
+                );
+                app.open_path(&path);
+            }
+            #[cfg(target_arch = "wasm32")]
+            app.notify(ctx, "The web app keeps the default context menu");
+        }
+
+        // ----- ? ------------------------------------------------------------
+        IDM_HOMESWEETHOME => open_url(app, ctx, HOME_PAGE),
+        IDM_PROJECTPAGE => open_url(app, ctx, PROJECT_PAGE),
+        IDM_ONLINEDOCUMENT => open_url(app, ctx, USER_MANUAL),
+        IDM_FORUM => open_url(app, ctx, COMMUNITY),
+        IDM_UPDATE_NPP => crate::update::check(app, ctx),
+        IDM_CONFUPDATERPROXY => crate::update::open_proxy_dialog(app),
+        _ => return false,
+    }
+    true
+}
+
+fn strip_bom(bytes: &[u8], enc: Encoding) -> &[u8] {
+    let n = match enc {
+        Encoding::Utf8Bom => 3,
+        Encoding::Utf16BeBom | Encoding::Utf16LeBom => 2,
+        _ => 0,
+    };
+    &bytes[n.min(bytes.len())..]
+}
+
+fn open_folder(app: &mut App, ctx: &egui::Context, dir: &std::path::Path) {
+    let _ = std::fs::create_dir_all(dir);
+    if let Err(e) = crate::platform::open_with_system(&dir.display().to_string()) {
+        app.notify(ctx, format!("{}: {e}", dir.display()));
+    }
+}
+
+/// The code page of an Encoding > Character sets command.
+pub fn character_set(id: i32) -> Option<u16> {
+    let name = crate::resources::npp().command_names.get(&id)?;
+    nex_core::CHARACTER_SETS
+        .iter()
+        .find(|c| c.0 == name)
+        .map(|c| c.1)
+}
+
+/// Encoding > Character sets: reads the document again in that character
+/// set (from the file when it is unchanged, otherwise from its bytes).
+fn reinterpret(app: &mut App, cp: u16) {
+    let doc = app.doc();
+    let bytes = match &doc.path {
+        Some(p) if !doc.is_dirty() && p.exists() => std::fs::read(p).ok(),
+        _ => None,
+    }
+    .unwrap_or_else(|| doc.to_bytes());
+    let text = nex_core::decode_code_page(&bytes, cp);
+    let clean = !doc.is_dirty();
+    doc.set_text(&text);
+    doc.encoding = Encoding::CodePage(cp);
+    if clean {
+        doc.mark_clean();
+    }
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+fn view_in_browser(id: i32, path: &std::path::Path) -> std::io::Result<()> {
+    use std::process::Command;
+    let candidates: &[&str] = match id {
+        IDM_VIEW_IN_FIREFOX => &["firefox", "firefox-esr"],
+        IDM_VIEW_IN_CHROME => &[
+            "google-chrome",
+            "google-chrome-stable",
+            "chromium",
+            "chromium-browser",
+        ],
+        IDM_VIEW_IN_EDGE => &["microsoft-edge", "microsoft-edge-stable", "msedge"],
+        _ => &["iexplore"],
+    };
+    if cfg!(target_os = "windows") {
+        let exe = match id {
+            IDM_VIEW_IN_FIREFOX => "firefox",
+            IDM_VIEW_IN_CHROME => "chrome",
+            IDM_VIEW_IN_EDGE => "msedge",
+            _ => "iexplore",
+        };
+        let status = Command::new("cmd")
+            .args(["/C", "start", "", exe])
+            .arg(path)
+            .status()?;
+        return if status.success() {
+            Ok(())
+        } else {
+            Err(std::io::Error::other(format!("{exe} could not be started")))
+        };
+    }
+    if cfg!(target_os = "macos") {
+        let app = match id {
+            IDM_VIEW_IN_FIREFOX => "Firefox",
+            IDM_VIEW_IN_CHROME => "Google Chrome",
+            IDM_VIEW_IN_EDGE => "Microsoft Edge",
+            _ => {
+                return Err(std::io::Error::other(
+                    "Internet Explorer exists only on Windows",
+                ))
+            }
+        };
+        let status = Command::new("open").args(["-a", app]).arg(path).status()?;
+        return if status.success() {
+            Ok(())
+        } else {
+            Err(std::io::Error::other(format!("{app} could not be started")))
+        };
+    }
+    let mut last = std::io::Error::other("not found");
+    for c in candidates {
+        match Command::new(c).arg(path).spawn() {
+            Ok(_) => return Ok(()),
+            Err(e) => last = e,
+        }
+    }
+    Err(last)
+}
+
+/// "1,234,567"
+fn commafy(n: usize) -> String {
+    let s = n.to_string();
+    let mut out = String::new();
+    for (i, c) in s.chars().enumerate() {
+        if i > 0 && (s.len() - i).is_multiple_of(3) {
+            out.push(',');
+        }
+        out.push(c);
+    }
+    out
+}
+
+/// View > Summary... (the text of Notepad++'s message box).
+pub fn summary(app: &mut App) -> String {
+    let doc = &app.tab().doc;
+    let mut out = String::new();
+    if let Some(path) = doc.path.as_ref().filter(|p| p.exists()) {
+        out.push_str(&format!("Full file path: {}\n", path.display()));
+        let meta = std::fs::metadata(path).ok();
+        let fmt = |t: Option<std::time::SystemTime>| {
+            t.and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok())
+                .map(|d| {
+                    let local = d.as_secs() as i64 + crate::platform::clock_secs()
+                        - std::time::SystemTime::now()
+                            .duration_since(std::time::UNIX_EPOCH)
+                            .map(|n| n.as_secs() as i64)
+                            .unwrap_or(0);
+                    crate::edit_ops::format_date_time("yyyy-MM-dd HH:mm:ss", local)
+                })
+                .unwrap_or_default()
+        };
+        out.push_str(&format!(
+            "Created: {}\n",
+            fmt(meta.as_ref().and_then(|m| m.created().ok()))
+        ));
+        out.push_str(&format!(
+            "Modified: {}\n",
+            fmt(meta.as_ref().and_then(|m| m.modified().ok()))
+        ));
+    }
+    let text = doc.text();
+    let chars = text.chars().filter(|c| *c != '\r' && *c != '\n').count();
+    let words = word_count(&text);
+    let bytes = nex_core::encode(&text, doc.encoding).len() - strip_bom_len(doc.encoding);
+    let sel_chars: usize = doc.selections().iter().map(|s| s.end() - s.start()).sum();
+    let sel_bytes: usize = doc
+        .selections()
+        .iter()
+        .map(|s| doc.slice(s.start(), s.end()).len())
+        .sum();
+    let ranges = doc.selections().iter().filter(|s| !s.is_empty()).count();
+    out.push_str(&format!(
+        "Characters (without line endings): {}\nWords: {}\nLines: {}\nDocument length: {}\n{} selected characters ({} bytes) in {} ranges",
+        commafy(chars),
+        commafy(words),
+        commafy(doc.len_lines()),
+        commafy(bytes),
+        commafy(sel_chars),
+        commafy(sel_bytes),
+        commafy(ranges),
+    ));
+    out
+}
+
+fn strip_bom_len(enc: Encoding) -> usize {
+    match enc {
+        Encoding::Utf8Bom => 3,
+        Encoding::Utf16BeBom | Encoding::Utf16LeBom => 2,
+        _ => 0,
+    }
+}
+
+/// `Notepad_plus::wordCount`: runs of word characters.
+pub fn word_count(text: &str) -> usize {
+    let mut n = 0;
+    let mut in_word = false;
+    for c in text.chars() {
+        let w = c.is_alphanumeric() || c == '_';
+        if w && !in_word {
+            n += 1;
+        }
+        in_word = w;
+    }
+    n
+}
+
+/// Window > Sort By.
+fn sort_tabs(app: &mut App, id: i32) {
+    let active_id = app.tab().id;
+    let (pinned, mut rest): (Vec<_>, Vec<_>) = std::mem::take(&mut app.tabs)
+        .into_iter()
+        .partition(|t| t.pinned);
+    let ext = |t: &crate::app::Tab| {
+        std::path::Path::new(&t.name())
+            .extension()
+            .map(|e| e.to_string_lossy().to_lowercase())
+            .unwrap_or_default()
+    };
+    let modified = |t: &crate::app::Tab| {
+        t.doc
+            .path
+            .as_ref()
+            .and_then(|p| std::fs::metadata(p).ok())
+            .and_then(|m| m.modified().ok())
+    };
+    match id {
+        IDM_WINDOW_SORT_FN_ASC | IDM_WINDOW_SORT_FN_DSC => {
+            rest.sort_by_key(|t| t.name().to_lowercase())
+        }
+        IDM_WINDOW_SORT_FP_ASC | IDM_WINDOW_SORT_FP_DSC => {
+            rest.sort_by_key(|t| t.full_name().to_lowercase())
+        }
+        IDM_WINDOW_SORT_FT_ASC | IDM_WINDOW_SORT_FT_DSC => rest.sort_by_key(ext),
+        IDM_WINDOW_SORT_FS_ASC | IDM_WINDOW_SORT_FS_DSC => rest.sort_by_key(|t| t.doc.len_bytes()),
+        _ => rest.sort_by_key(modified),
+    }
+    let descending = matches!(
+        id,
+        IDM_WINDOW_SORT_FN_DSC
+            | IDM_WINDOW_SORT_FP_DSC
+            | IDM_WINDOW_SORT_FT_DSC
+            | IDM_WINDOW_SORT_FS_DSC
+            | IDM_WINDOW_SORT_FD_DSC
+    );
+    if descending {
+        rest.reverse();
+    }
+    app.tabs = pinned.into_iter().chain(rest).collect();
+    app.active = app.tabs.iter().position(|t| t.id == active_id).unwrap_or(0);
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn helpers() {
+        assert_eq!(commafy(1234567), "1,234,567");
+        assert_eq!(commafy(12), "12");
+        assert_eq!(word_count("hello, big_world 42"), 3);
+        assert_eq!(character_set(IDM_FORMAT_WIN_1251), Some(1251));
+        assert_eq!(character_set(IDM_FORMAT_DOS_437), Some(437));
+        assert_eq!(character_set(IDM_FILE_NEW), None);
+    }
+
+    #[test]
+    fn ids_are_ranges() {
+        assert_eq!(IDM_VIEW_TAB9, IDM_VIEW_TAB1 + 8);
+        assert_eq!(IDM_VIEW_TAB_COLOUR_5, IDM_VIEW_TAB_COLOUR_NONE + 5);
+        assert_eq!(IDM_WINDOW_SORT_FD_DSC, IDM_WINDOW_SORT_FN_ASC + 9);
+    }
+}

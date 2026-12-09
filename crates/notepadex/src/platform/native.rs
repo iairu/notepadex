@@ -103,12 +103,13 @@ pub fn save_copy(app: &mut App) {
     }
 }
 
-/// Seconds since 1970-01-01 (UTC until local time zones are wired in).
+/// Seconds since 1970-01-01 in local time.
 pub fn clock_secs() -> i64 {
     std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
         .map(|d| d.as_secs() as i64)
         .unwrap_or(0)
+        + utc_offset_secs()
 }
 
 /// How this process was started (see `main.rs`).
@@ -311,4 +312,222 @@ pub fn closing(app: &mut App, asked: bool) -> bool {
         crate::session::write(app, false);
     }
     true
+}
+
+/// Opens a file, folder or URL with the program the system picks for it
+/// (Open in Default Viewer, Search on Internet, the help links).
+pub fn open_with_system(target: &str) -> std::io::Result<()> {
+    let mut command = if cfg!(target_os = "windows") {
+        let mut c = std::process::Command::new("cmd");
+        c.args(["/C", "start", ""]);
+        c
+    } else if cfg!(target_os = "macos") {
+        std::process::Command::new("open")
+    } else {
+        std::process::Command::new("xdg-open")
+    };
+    command.arg(target).spawn().map(|_| ())
+}
+
+/// Opens `url` in the default browser.
+pub fn open_url(_ctx: &egui::Context, url: &str) -> std::io::Result<()> {
+    open_with_system(url)
+}
+
+/// File > Open Containing Folder > Explorer: the system's file manager,
+/// with the file selected where it can do that.
+pub fn reveal_in_file_manager(path: &std::path::Path) -> std::io::Result<()> {
+    if cfg!(target_os = "windows") {
+        std::process::Command::new("explorer")
+            .arg(format!("/select,{}", path.display()))
+            .spawn()
+            .map(|_| ())
+    } else if cfg!(target_os = "macos") {
+        std::process::Command::new("open")
+            .arg("-R")
+            .arg(path)
+            .spawn()
+            .map(|_| ())
+    } else {
+        let dir = if path.is_dir() {
+            path
+        } else {
+            path.parent().unwrap_or(path)
+        };
+        open_with_system(&dir.display().to_string())
+    }
+}
+
+/// File > Open Containing Folder > cmd / PowerShell: a terminal in `dir`.
+/// Other systems open their own terminal there.
+pub fn open_terminal(dir: &std::path::Path, powershell: bool) -> std::io::Result<()> {
+    use std::process::Command;
+    if cfg!(target_os = "windows") {
+        let program = if powershell { "powershell" } else { "cmd" };
+        let mut c = Command::new("cmd");
+        c.args(["/C", "start", "", program]);
+        return c.current_dir(dir).spawn().map(|_| ());
+    }
+    if cfg!(target_os = "macos") {
+        return Command::new("open")
+            .args(["-a", "Terminal"])
+            .arg(dir)
+            .spawn()
+            .map(|_| ());
+    }
+    if powershell {
+        if let Ok(child) = Command::new("pwsh").current_dir(dir).spawn() {
+            drop(child);
+            return Ok(());
+        }
+    }
+    let mut last = std::io::Error::other("no terminal emulator found");
+    for term in [
+        "x-terminal-emulator",
+        "gnome-terminal",
+        "konsole",
+        "xfce4-terminal",
+        "alacritty",
+        "kitty",
+        "xterm",
+    ] {
+        match Command::new(term).current_dir(dir).spawn() {
+            Ok(_) => return Ok(()),
+            Err(e) => last = e,
+        }
+    }
+    Err(last)
+}
+
+/// Moves a file to the system's recycle bin / trash.
+pub fn move_to_trash(path: &std::path::Path) -> std::io::Result<()> {
+    use std::process::Command;
+    let status = if cfg!(target_os = "windows") {
+        let script = format!(
+            "Add-Type -AssemblyName Microsoft.VisualBasic; [Microsoft.VisualBasic.FileIO.FileSystem]::DeleteFile('{}','OnlyErrorDialogs','SendToRecycleBin')",
+            path.display().to_string().replace('\'', "''")
+        );
+        Command::new("powershell")
+            .args(["-NoProfile", "-Command", &script])
+            .status()?
+    } else if cfg!(target_os = "macos") {
+        let script = format!(
+            "tell application \"Finder\" to delete POSIX file \"{}\"",
+            path.display().to_string().replace('"', "\\\"")
+        );
+        Command::new("osascript").args(["-e", &script]).status()?
+    } else {
+        match Command::new("gio").arg("trash").arg(path).status() {
+            Ok(s) => s,
+            Err(_) => Command::new("trash-put").arg(path).status()?,
+        }
+    };
+    if status.success() {
+        Ok(())
+    } else {
+        Err(std::io::Error::other(
+            "the file could not be moved to the trash",
+        ))
+    }
+}
+
+/// The local time zone's offset from UTC in seconds, as the system has it.
+pub fn utc_offset_secs() -> i64 {
+    static OFFSET: std::sync::OnceLock<i64> = std::sync::OnceLock::new();
+    *OFFSET.get_or_init(|| {
+        if cfg!(target_os = "windows") {
+            std::process::Command::new("powershell")
+                .args([
+                    "-NoProfile",
+                    "-Command",
+                    "[int][System.TimeZoneInfo]::Local.GetUtcOffset([DateTime]::Now).TotalSeconds",
+                ])
+                .output()
+                .ok()
+                .and_then(|o| String::from_utf8_lossy(&o.stdout).trim().parse().ok())
+                .unwrap_or(0)
+        } else {
+            // "+0100"
+            std::process::Command::new("date")
+                .arg("+%z")
+                .output()
+                .ok()
+                .and_then(|o| {
+                    let s = String::from_utf8_lossy(&o.stdout).trim().to_string();
+                    let sign = if s.starts_with('-') { -1 } else { 1 };
+                    let digits = s.trim_start_matches(['+', '-']);
+                    let h: i64 = digits.get(0..2)?.parse().ok()?;
+                    let m: i64 = digits.get(2..4)?.parse().ok()?;
+                    Some(sign * (h * 3600 + m * 60))
+                })
+                .unwrap_or(0)
+        }
+    })
+}
+
+thread_local! {
+    static SPECIAL_PASTE: std::cell::RefCell<Option<Option<String>>> = const { std::cell::RefCell::new(None) };
+}
+
+/// Edit > Paste Special > Paste HTML / RTF Content: reads that flavour of
+/// the clipboard; [`take_special_paste`] hands it over.
+pub fn request_special_paste(_ctx: &egui::Context, html: bool) {
+    let content = arboard::Clipboard::new().ok().and_then(|mut c| {
+        if html {
+            c.get().html().ok()
+        } else {
+            rtf_from_clipboard(&mut c)
+        }
+    });
+    SPECIAL_PASTE.with(|p| *p.borrow_mut() = Some(content));
+}
+
+/// RTF is a flavour arboard does not read; on Linux the X11 / Wayland
+/// tools can, elsewhere it is not offered.
+fn rtf_from_clipboard(_c: &mut arboard::Clipboard) -> Option<String> {
+    if cfg!(target_os = "linux") {
+        for (program, args) in [
+            ("wl-paste", &["--type", "text/rtf"][..]),
+            (
+                "xclip",
+                &["-selection", "clipboard", "-o", "-t", "text/rtf"][..],
+            ),
+        ] {
+            if let Ok(out) = std::process::Command::new(program).args(args).output() {
+                if out.status.success() && !out.stdout.is_empty() {
+                    return Some(String::from_utf8_lossy(&out.stdout).into_owned());
+                }
+            }
+        }
+    }
+    if cfg!(target_os = "macos") {
+        let out = std::process::Command::new("osascript")
+            .args(["-e", "the clipboard as «class RTF »"])
+            .output()
+            .ok()?;
+        // «data RTF 7B5C...»: hex
+        let s = String::from_utf8_lossy(&out.stdout);
+        let hex = s.trim().strip_prefix("«data RTF ")?.strip_suffix('»')?;
+        let bytes: Vec<u8> = (0..hex.len() / 2)
+            .filter_map(|i| u8::from_str_radix(&hex[i * 2..i * 2 + 2], 16).ok())
+            .collect();
+        return Some(String::from_utf8_lossy(&bytes).into_owned());
+    }
+    if cfg!(target_os = "windows") {
+        let out = std::process::Command::new("powershell")
+            .args([
+                "-NoProfile",
+                "-Command",
+                "Add-Type -AssemblyName System.Windows.Forms; [System.Windows.Forms.Clipboard]::GetData('Rich Text Format')",
+            ])
+            .output()
+            .ok()?;
+        let s = String::from_utf8_lossy(&out.stdout).into_owned();
+        return (!s.trim().is_empty()).then_some(s);
+    }
+    None
+}
+
+pub fn take_special_paste() -> Option<Option<String>> {
+    SPECIAL_PASTE.with(|p| p.borrow_mut().take())
 }

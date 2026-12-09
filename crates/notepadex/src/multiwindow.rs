@@ -37,13 +37,14 @@ pub struct TabPayload {
     pub caret: usize,
 }
 
-fn encoding_name(e: Encoding) -> &'static str {
+fn encoding_name(e: Encoding) -> String {
     match e {
-        Encoding::Ansi => "ansi",
-        Encoding::Utf8 => "utf8",
-        Encoding::Utf8Bom => "utf8bom",
-        Encoding::Utf16BeBom => "utf16be",
-        Encoding::Utf16LeBom => "utf16le",
+        Encoding::Ansi => "ansi".into(),
+        Encoding::Utf8 => "utf8".into(),
+        Encoding::Utf8Bom => "utf8bom".into(),
+        Encoding::Utf16BeBom => "utf16be".into(),
+        Encoding::Utf16LeBom => "utf16le".into(),
+        Encoding::CodePage(cp) => format!("cp{cp}"),
     }
 }
 
@@ -53,7 +54,10 @@ fn encoding_from(name: &str) -> Encoding {
         "utf8bom" => Encoding::Utf8Bom,
         "utf16be" => Encoding::Utf16BeBom,
         "utf16le" => Encoding::Utf16LeBom,
-        _ => Encoding::Utf8,
+        _ => match name.strip_prefix("cp").and_then(|n| n.parse().ok()) {
+            Some(cp) => Encoding::CodePage(cp),
+            None => Encoding::Utf8,
+        },
     }
 }
 

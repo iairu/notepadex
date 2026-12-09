@@ -66,9 +66,131 @@ fn tidy(entries: Vec<Entry>) -> Vec<Entry> {
 /// command identifier and resolved against the main menu, as Notepad++
 /// does; plugin commands are left out until plugins exist.
 pub fn editor_menu() -> Vec<Entry> {
+    #[cfg(not(target_arch = "wasm32"))]
+    if let Some(items) = std::fs::read_to_string(user_file())
+        .ok()
+        .map(|xml| parse_xml(&xml))
+        .filter(|items| !items.is_empty())
+    {
+        return resolve(items.iter().map(|i| {
+            (
+                i.0.as_str(),
+                i.1,
+                i.2.as_str(),
+                i.3.as_str(),
+                i.4.as_str(),
+                i.5.as_str(),
+            )
+        }));
+    }
+    resolve(tables::EDIT_CONTEXT_MENU.iter().copied())
+}
+
+/// An `<Item>` of contextMenu.xml: folder, id, menu, menu item, plugin,
+/// plugin command.
+#[cfg_attr(target_arch = "wasm32", allow(dead_code))]
+type XmlItem = (String, i32, String, String, String, String);
+
+#[cfg_attr(target_arch = "wasm32", allow(dead_code))]
+fn unescape(s: &str) -> String {
+    s.replace("&quot;", "\"")
+        .replace("&lt;", "<")
+        .replace("&gt;", ">")
+        .replace("&apos;", "'")
+        .replace("&amp;", "&")
+}
+
+#[cfg_attr(target_arch = "wasm32", allow(dead_code))]
+fn escape(s: &str) -> String {
+    s.replace('&', "&amp;")
+        .replace('"', "&quot;")
+        .replace('<', "&lt;")
+        .replace('>', "&gt;")
+}
+
+/// The items of a contextMenu.xml.
+#[cfg_attr(target_arch = "wasm32", allow(dead_code))]
+pub fn parse_xml(xml: &str) -> Vec<XmlItem> {
+    // comments out first
+    let mut text = String::new();
+    let mut rest = xml;
+    while let Some(i) = rest.find("<!--") {
+        text.push_str(&rest[..i]);
+        rest = rest[i..].find("-->").map_or("", |j| &rest[i + j + 3..]);
+    }
+    text.push_str(rest);
+    let mut out = Vec::new();
+    let mut rest = text.as_str();
+    while let Some(i) = rest.find("<Item") {
+        let tag_end = rest[i..].find('>').map_or(rest.len(), |j| i + j);
+        let tag = &rest[i + 5..tag_end];
+        let get = |name: &str| -> String {
+            let key = format!("{name}=\"");
+            tag.find(&key)
+                .and_then(|k| {
+                    let v = &tag[k + key.len()..];
+                    v.find('"').map(|e| unescape(&v[..e]))
+                })
+                .unwrap_or_default()
+        };
+        out.push((
+            get("FolderName"),
+            get("id").parse().unwrap_or(0),
+            get("MenuEntryName"),
+            get("MenuItemName"),
+            get("PluginEntryName"),
+            get("PluginCommandItemName"),
+        ));
+        rest = &rest[tag_end..];
+    }
+    out
+}
+
+/// The default contextMenu.xml, written out for Settings > Edit Popup
+/// ContextMenu.
+#[cfg_attr(target_arch = "wasm32", allow(dead_code))]
+pub fn default_xml() -> String {
+    let mut out = String::from(
+        "<?xml version=\"1.0\" encoding=\"UTF-8\" ?>\n<NotepadPlus>\n    <ScintillaContextMenu>\n",
+    );
+    for (folder, id, entry, item, plugin, plugin_command) in tables::EDIT_CONTEXT_MENU {
+        let mut attrs = String::new();
+        if !folder.is_empty() {
+            attrs.push_str(&format!(" FolderName=\"{}\"", escape(folder)));
+        }
+        if !entry.is_empty() {
+            attrs.push_str(&format!(
+                " MenuEntryName=\"{}\" MenuItemName=\"{}\"",
+                escape(entry),
+                escape(item)
+            ));
+        } else if !plugin.is_empty() {
+            attrs.push_str(&format!(
+                " PluginEntryName=\"{}\" PluginCommandItemName=\"{}\"",
+                escape(plugin),
+                escape(plugin_command)
+            ));
+        } else {
+            attrs.push_str(&format!(" id=\"{id}\""));
+        }
+        out.push_str(&format!("        <Item{attrs}/>\n"));
+    }
+    out.push_str("    </ScintillaContextMenu>\n</NotepadPlus>\n");
+    out
+}
+
+/// The user's contextMenu.xml (Settings > Edit Popup ContextMenu).
+#[cfg(not(target_arch = "wasm32"))]
+pub fn user_file() -> std::path::PathBuf {
+    crate::app::config_dir().join("contextMenu.xml")
+}
+
+fn resolve<'a>(
+    items: impl Iterator<Item = (&'a str, i32, &'a str, &'a str, &'a str, &'a str)>,
+) -> Vec<Entry> {
     let menu = &resources::menu("IDR_M30_MENU").items;
     let mut out = Vec::new();
-    for (folder, id, entry, item, plugin, _plugin_command) in tables::EDIT_CONTEXT_MENU {
+    for (folder, id, entry, item, plugin, _plugin_command) in items {
         if !plugin.is_empty() {
             continue;
         }
@@ -79,8 +201,8 @@ pub fn editor_menu() -> Vec<Entry> {
                 }
                 _ => None,
             })
-        } else if *id != 0 {
-            title_of(menu, *id).map(|t| (t, *id))
+        } else if id != 0 {
+            title_of(menu, id).map(|t| (t, id))
         } else {
             Some((String::new(), 0))
         };

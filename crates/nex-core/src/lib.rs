@@ -9,10 +9,13 @@
 mod document;
 mod encoding;
 pub mod lang;
+mod oem;
 mod search;
 
 pub use document::{Document, Edit, Selection};
-pub use encoding::{decode, detect_eol, encode, Encoding, Eol};
+pub use encoding::{
+    decode, decode_code_page, detect_eol, encode, encode_code_page, Encoding, Eol, CHARACTER_SETS,
+};
 pub use lang::{LangType, Language};
 pub use search::{find, SearchOptions};
 pub use text;

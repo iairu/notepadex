@@ -88,6 +88,13 @@ pub struct Document {
     /// Bookmarked lines, as anchors on their line starts, so that they
     /// follow their lines through edits, undo and redo.
     bookmarks: Vec<Anchor>,
+    /// Styled text (Scintilla indicators): style 0 is the Mark tab of the
+    /// Find dialog, 1 to 5 the token styles of the Search menu. Anchored,
+    /// so they follow the text.
+    marks: Vec<(u8, Anchor, Anchor)>,
+    /// Change History: text changed since the document was opened, and
+    /// whether it has been saved since.
+    changes: Vec<(Anchor, Anchor, bool)>,
 }
 
 impl Clone for Document {
@@ -105,6 +112,9 @@ impl Clone for Document {
         }
         for line in self.bookmarks() {
             doc.toggle_bookmark(line);
+        }
+        for (style, a, b) in self.all_marks() {
+            doc.add_mark(style, a, b);
         }
         doc
     }
@@ -180,6 +190,8 @@ impl Document {
             group: None,
             revision: 0,
             bookmarks: Vec::new(),
+            marks: Vec::new(),
+            changes: Vec::new(),
         }
     }
 
@@ -250,6 +262,9 @@ impl Document {
     }
 
     fn mark_saved(&mut self) {
+        for c in &mut self.changes {
+            c.2 = true;
+        }
         self.saved_top = Some(self.undo_top());
         self.mergeable = None;
     }
@@ -886,6 +901,132 @@ impl Document {
         (s, e)
     }
 
+    // ----- Change History -----------------------------------------------
+
+    /// Changed lines: (line, saved since the change).
+    pub fn changed_lines(&self) -> std::collections::BTreeMap<usize, bool> {
+        let snapshot = self.buffer.snapshot();
+        let mut out = std::collections::BTreeMap::new();
+        for (a, b, saved) in &self.changes {
+            let a = a.summary::<Point>(snapshot).row as usize;
+            let b = b.summary::<Point>(snapshot).row as usize;
+            for line in a..=b {
+                // unsaved wins over saved
+                let e = out.entry(line).or_insert(*saved);
+                *e = *e && *saved;
+            }
+        }
+        out
+    }
+
+    /// Merges the recorded changes into one per run of changed lines.
+    fn compact_changes(&mut self) {
+        let lines = self.changed_lines();
+        let mut runs: Vec<(usize, usize, bool)> = Vec::new();
+        for (line, saved) in lines {
+            match runs.last_mut() {
+                Some(r) if r.1 + 1 == line && r.2 == saved => r.1 = line,
+                _ => runs.push((line, line, saved)),
+            }
+        }
+        self.changes = runs
+            .into_iter()
+            .map(|(a, b, saved)| {
+                let a = self.buffer.anchor_before(Point::new(a as u32, 0));
+                let end = self.line_end(b);
+                let b = self.buffer.anchor_after(self.char_to_offset(end));
+                (a, b, saved)
+            })
+            .collect();
+    }
+
+    /// Search > Change History > Clear Change History: forgets the
+    /// changes, and the undo history with them, as Notepad++ does.
+    pub fn clear_change_history(&mut self) {
+        self.changes.clear();
+        let clean = !self.is_dirty();
+        while let Some(top) = self.undo_top() {
+            if self.buffer.forget_transaction(top).is_none() {
+                break;
+            }
+        }
+        self.steps.clear();
+        self.mergeable = None;
+        self.saved_top = if clean { Some(self.undo_top()) } else { None };
+    }
+
+    // ----- styled text (indicators) -------------------------------------
+
+    /// Styles `start..end` (chars) with `style`.
+    pub fn add_mark(&mut self, style: u8, start: usize, end: usize) {
+        let len = self.len_chars();
+        let (a, b) = (start.min(len), end.min(len));
+        if a >= b {
+            return;
+        }
+        let (a, b) = (self.char_to_offset(a), self.char_to_offset(b));
+        let (a, b) = (self.buffer.anchor_after(a), self.buffer.anchor_before(b));
+        self.marks.push((style, a, b));
+    }
+
+    /// Removes `style` everywhere (`None`: every style).
+    pub fn clear_marks(&mut self, style: Option<u8>) {
+        match style {
+            Some(s) => self.marks.retain(|m| m.0 != s),
+            None => self.marks.clear(),
+        }
+    }
+
+    /// Removes `style` from `start..end`, cutting the ranges that reach
+    /// into it.
+    pub fn clear_marks_in(&mut self, style: Option<u8>, start: usize, end: usize) {
+        let all = self.all_marks();
+        self.marks.clear();
+        for (s, a, b) in all {
+            if style.is_some_and(|x| x != s) || b <= start || a >= end {
+                self.add_mark(s, a, b);
+                continue;
+            }
+            if a < start {
+                self.add_mark(s, a, start);
+            }
+            if b > end {
+                self.add_mark(s, end, b);
+            }
+        }
+    }
+
+    /// Every styled range as (style, start, end) in chars, in text order.
+    pub fn all_marks(&self) -> Vec<(u8, usize, usize)> {
+        let snapshot = self.buffer.snapshot();
+        let mut out: Vec<(u8, usize, usize)> = self
+            .marks
+            .iter()
+            .map(|(s, a, b)| {
+                let a = self.offset_to_char(a.summary::<usize>(snapshot));
+                let b = self.offset_to_char(b.summary::<usize>(snapshot));
+                (*s, a, b)
+            })
+            .filter(|(_, a, b)| a < b)
+            .collect();
+        out.sort_by_key(|(s, a, b)| (*a, *b, *s));
+        out.dedup();
+        out
+    }
+
+    /// The ranges of one style, in text order.
+    pub fn marks(&self, style: u8) -> Vec<(usize, usize)> {
+        self.all_marks()
+            .into_iter()
+            .filter(|m| m.0 == style)
+            .map(|(_, a, b)| (a, b))
+            .collect()
+    }
+
+    pub fn has_marks(&self) -> bool {
+        !self.marks.is_empty()
+    }
+
     // ----- bookmarks ----------------------------------------------------
 
     fn bookmark_lines(&self) -> BTreeSet<usize> {
@@ -1062,11 +1203,20 @@ impl Document {
         let range = self.char_to_offset(start)..self.char_to_offset(end);
 
         let tx = self.buffer.start_transaction();
-        self.buffer.edit([(range, &*text)]);
+        self.buffer.edit([(range.clone(), &*text)]);
         self.buffer.end_transaction();
 
         self.revision += 1;
         let caret = start + text.chars().count();
+        {
+            // Change History follows the edit
+            let (a, b) = (range.start, range.start + text.len());
+            let (a, b) = (self.buffer.anchor_before(a), self.buffer.anchor_after(b));
+            self.changes.push((a, b, false));
+            if self.changes.len() > 4096 {
+                self.compact_changes();
+            }
+        }
         self.sel = Selection {
             anchor: caret,
             caret,

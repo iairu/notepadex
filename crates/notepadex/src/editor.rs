@@ -39,6 +39,12 @@ pub struct ViewState {
     pub scroll_to_line: Option<usize>,
     /// Columns per row while View > Word wrap is on (set every frame).
     pub wrap_cols: Option<usize>,
+    /// Columns that fit in the text area (set every frame; Split Lines
+    /// breaks there).
+    pub text_cols: usize,
+    /// Search > Bookmark > Paste to (Replace) Bookmarked Lines: the next
+    /// paste replaces each bookmarked line.
+    pub paste_to_bookmarks: bool,
     /// The rows of the last frame and what they were made from: document
     /// revision, row width and tab width.
     pub layout: Option<(u64, Option<usize>, usize, std::sync::Arc<Layout>)>,
@@ -793,10 +799,9 @@ pub fn show(
     let page_rows = ((outer.height() / row_h) as isize - 1).max(1);
     // Word wrap: as many columns as fit beside the margins and the
     // vertical scroll bar.
-    view.wrap_cols = s.word_wrap.then(|| {
-        let room = outer.width() - text_left - ui.spacing().scroll.allocated_width() - 4.0;
-        ((room / char_w).floor() as usize).max(8)
-    });
+    let room = outer.width() - text_left - ui.spacing().scroll.allocated_width() - 4.0;
+    view.text_cols = ((room / char_w).floor() as usize).max(8);
+    view.wrap_cols = s.word_wrap.then_some(view.text_cols);
 
     check_rect(doc, view);
 
@@ -859,6 +864,10 @@ pub fn show(
                 Event::Cut => cut_multi(doc, view, tab, |t| ui.ctx().copy_text(t)),
                 // Text composed by an input method or an on-screen keyboard.
                 Event::Ime(egui::ImeEvent::Commit(t)) => type_multi(doc, view, &t, tab),
+                Event::Paste(t) if view.paste_to_bookmarks => {
+                    view.paste_to_bookmarks = false;
+                    paste_to_bookmarked_lines(doc, &t);
+                }
                 Event::Paste(t) => paste_multi(doc, view, &t, tab),
                 Event::Key {
                     key,
@@ -1119,6 +1128,18 @@ pub fn show(
         let rect = view.rect.map(|r| (r.lines(), r.cols()));
 
         // ---- text, row by row --------------------------------------------
+        let marks: Vec<(u8, usize, usize)> = if doc.has_marks() {
+            let (lo, hi) = (
+                doc.line_start(lay.line_of_row(first).0),
+                doc.line_full_end(lay.line_of_row(last.saturating_sub(1).max(first)).0),
+            );
+            doc.all_marks()
+                .into_iter()
+                .filter(|m| m.2 > lo && m.1 <= hi)
+                .collect()
+        } else {
+            Vec::new()
+        };
         let mut guides = egui::Mesh::default();
         let ws = Stroke::new(1.0, k.whitespace);
         // rows that start a line: they get its number and bookmark
@@ -1156,6 +1177,21 @@ pub fn show(
                         0.0,
                         k.current_line,
                     );
+                }
+                // styled text: the Mark tab of Find and the token styles
+                for &(style, m_a, m_b) in marks
+                    .iter()
+                    .filter(|m| m.2 > start + s0 && m.1 < start + s1)
+                {
+                    let a = col_of(&text, m_a.saturating_sub(start).clamp(s0, s1), tab);
+                    let b = col_of(&text, (m_b - start).clamp(s0, s1), tab);
+                    if b > a {
+                        painter.rect_filled(
+                            Rect::from_min_max(pos2(x_of(a), y), pos2(x_of(b), y + row_h)),
+                            2.0,
+                            mark_colour(style),
+                        );
+                    }
                 }
                 match &rect {
                     Some((lines, (lo, hi))) if lines.contains(&line) => {
@@ -1460,7 +1496,21 @@ pub fn show(
             0.0,
             k.fold_margin,
         );
+        let changed = doc.changed_lines();
         for (y, line) in numbered {
+            // Change History: orange until saved, then green
+            if let Some(saved) = changed.get(&line) {
+                let colour = if *saved {
+                    Color32::from_rgb(0x00, 0xA0, 0x00)
+                } else {
+                    Color32::from_rgb(0xFF, 0x80, 0x00)
+                };
+                painter.rect_filled(
+                    Rect::from_min_size(pos2(gx + number_w + 16.0, y), vec2(3.0, row_h)),
+                    0.0,
+                    colour,
+                );
+            }
             painter.text(
                 pos2(gx + number_w - 4.0, y),
                 Align2::RIGHT_TOP,
@@ -1550,6 +1600,33 @@ fn colored_job(
     }
     flush(&mut job, &mut text, current);
     job
+}
+
+/// The colours of the styles (`stylers.model.xml`: Find Mark Style, Mark
+/// Style 1 to 5), see through.
+pub fn mark_colour(style: u8) -> Color32 {
+    let (r, g, b) = match style {
+        0 => (0xFF, 0x00, 0x00),
+        1 => (0x00, 0xFF, 0xFF),
+        2 => (0xFF, 0x80, 0x00),
+        3 => (0xFF, 0xFF, 0x00),
+        4 => (0x80, 0x00, 0xFF),
+        5 => (0x00, 0x80, 0x00),
+        // Smart Highlighting
+        _ => (0x00, 0xFF, 0x00),
+    };
+    Color32::from_rgba_unmultiplied(r, g, b, 110)
+}
+
+/// Replaces every bookmarked line with `text` (`pasteToMarkedLines`).
+pub fn paste_to_bookmarked_lines(doc: &mut Document, text: &str) {
+    let lines: Vec<usize> = doc.bookmarks().collect();
+    doc.begin_undo_group();
+    for &line in lines.iter().rev() {
+        let (a, b) = (doc.line_start(line), doc.line_end(line));
+        doc.replace_range(a, b, text);
+    }
+    doc.end_undo_group();
 }
 
 pub fn request_paste(ctx: &egui::Context) {

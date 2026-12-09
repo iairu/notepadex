@@ -27,6 +27,10 @@ pub struct Tab {
     pub view: ViewState,
     /// "new 1", "new 2"... for documents without a file.
     pub untitled: String,
+    /// Pinned (Pin Tab): stays at the start of the tab bar.
+    pub pinned: bool,
+    /// View > Tab > Apply Color 1 to 5 (0 to 4).
+    pub colour: Option<u8>,
 }
 
 impl Tab {
@@ -121,6 +125,27 @@ pub struct App {
     /// The tabs as drawn in the last frame, in window coordinates.
     tab_rects: Vec<Rect>,
     tab_bar_rect: Rect,
+    /// Paste Special > Paste HTML (true) / RTF (false) Content waiting for
+    /// the clipboard.
+    pub special_paste: Option<bool>,
+    /// A question of the File menu waiting for an answer.
+    pub ask: Option<crate::file_ops::Ask>,
+    /// Always on Top, Full Screen, Post-It, Distraction Free.
+    pub modes: crate::view_ops::WindowModes,
+    pub updater: crate::update::Updater,
+}
+
+/// Where NotepadEX keeps its settings (plugins, user defined languages,
+/// contextMenu.xml...).
+pub fn config_dir() -> PathBuf {
+    #[cfg(not(target_arch = "wasm32"))]
+    {
+        crate::lsp::config_dir().unwrap_or_else(|| std::env::temp_dir().join("notepadex"))
+    }
+    #[cfg(target_arch = "wasm32")]
+    {
+        PathBuf::from("/notepadex")
+    }
 }
 
 /// Decodes an `.ico` file to an RGBA image of `size` pixels.
@@ -575,6 +600,10 @@ impl App {
             tab_drag: None,
             tab_rects: Vec::new(),
             tab_bar_rect: Rect::NOTHING,
+            special_paste: None,
+            ask: None,
+            modes: Default::default(),
+            updater: Default::default(),
         };
         // The session first: files of the command line join it.
         crate::platform::startup(&mut app, ctx, &launch);
@@ -626,6 +655,8 @@ impl App {
                 ..Default::default()
             },
             untitled,
+            pinned: false,
+            colour: None,
         });
         self.active = self.tabs.len() - 1;
     }
@@ -953,6 +984,12 @@ impl App {
                 MenuItem::Separator => {
                     ui.separator();
                 }
+                // the open documents take the place of "Recent Window"
+                MenuItem::Item { id, .. }
+                    if *id == cmd::IDM_WINDOW_MRU_FIRST || *id == cmd::IDM_DROPLIST_LIST =>
+                {
+                    self.document_list(ui, clicked);
+                }
                 MenuItem::Item {
                     text, id, flags, ..
                 } => {
@@ -971,7 +1008,6 @@ impl App {
                     }
                 }
                 MenuItem::Popup { text, items } => {
-                    let window_menu = text == "&Window";
                     let settings_menu = text == "&Settings";
                     let macro_menu = text == "&Macro";
                     ui.menu_button(strip_mnemonic(text), |ui| {
@@ -982,9 +1018,6 @@ impl App {
                             if ui.button(crate::cloud::CLOUD_SYNC_TITLE).clicked() {
                                 *clicked = Some(crate::cloud::CMD_CLOUD_SYNC);
                             }
-                        }
-                        if window_menu {
-                            self.document_list(ui, clicked);
                         }
                         if macro_menu && !self.macros.saved.is_empty() {
                             // the saved macros, as Notepad++ lists them
@@ -1008,7 +1041,9 @@ impl App {
 
     fn document_list(&self, ui: &mut Ui, clicked: &mut Option<i32>) {
         for (i, tab) in self.tabs.iter().enumerate() {
-            let label = format!("{}: {}", i + 1, tab.name());
+            // a "*" after a modified document, as Notepad++ marks it
+            let dirty = if tab.doc.is_dirty() { "*" } else { "" };
+            let label = format!("{}: {}{dirty}", i + 1, tab.name());
             if ui
                 .add(egui::Button::new(label).selected(i == self.active))
                 .clicked()
@@ -1151,6 +1186,17 @@ impl App {
                 true
             }
             cmd::IDM_VIEW_WRAP_SYMBOL => s.wrap_symbol,
+            cmd::IDM_VIEW_ALWAYSONTOP => self.modes.always_on_top,
+            cmd::IDM_VIEW_FULLSCREENTOGGLE => self.modes.full_screen,
+            cmd::IDM_VIEW_POSTIT => self.modes.post_it,
+            cmd::IDM_VIEW_DISTRACTIONFREE => self.modes.distraction_free,
+            cmd::IDM_VIEW_ZOOM_SYNC => self.modes.zoom_sync,
+            cmd::IDM_PINTAB => self.tabs[self.active.min(self.tabs.len() - 1)].pinned,
+            id if crate::view_ops::character_set(id).is_some() => {
+                let cp = crate::view_ops::character_set(id).unwrap();
+                self.tabs[self.active.min(self.tabs.len() - 1)].doc.encoding
+                    == nex_core::Encoding::CodePage(cp)
+            }
             cmd::IDM_EDIT_BEGINENDSELECT | cmd::IDM_EDIT_BEGINENDSELECT_COLUMNMODE => {
                 let tab = &self.tabs[self.active.min(self.tabs.len() - 1)];
                 tab.view
@@ -1267,7 +1313,8 @@ impl App {
                 let galley = ui
                     .painter()
                     .layout_no_wrap(tab.name(), font.clone(), t.text);
-                let width = 6.0 + 16.0 + 4.0 + galley.size().x + 6.0 + 12.0 + 6.0;
+                let pin_w = if tab.pinned { 12.0 } else { 0.0 };
+                let width = 6.0 + 16.0 + 4.0 + galley.size().x + 6.0 + pin_w + 12.0 + 6.0;
                 let (rect, resp) =
                     ui.allocate_exact_size(vec2(width, height), Sense::click_and_drag());
                 rects.push(rect);
@@ -1288,6 +1335,33 @@ impl App {
                     t.bg
                 } else {
                     Color32::from_rgb(0xE6, 0xE6, 0xE6)
+                };
+                // View > Tab > Apply Color (stylers.model.xml: Tab color 1-5)
+                let fill = match tab.colour {
+                    Some(c) => {
+                        const LIGHT: [(u8, u8, u8); 5] = [
+                            (0xF3, 0xF0, 0xCB),
+                            (0xDB, 0xF3, 0xCB),
+                            (0xCB, 0xDB, 0xF3),
+                            (0xF3, 0xDB, 0xCB),
+                            (0xF3, 0xCB, 0xEE),
+                        ];
+                        const DARK: [(u8, u8, u8); 5] = [
+                            (0x80, 0x78, 0x48),
+                            (0x56, 0x80, 0x48),
+                            (0x50, 0x70, 0x94),
+                            (0x80, 0x48, 0x49),
+                            (0x75, 0x48, 0x80),
+                        ];
+                        let (r, g, b) = if t.is_dark() { DARK } else { LIGHT }[c as usize % 5];
+                        let c = Color32::from_rgb(r, g, b);
+                        if active {
+                            c
+                        } else {
+                            c.gamma_multiply(0.75)
+                        }
+                    }
+                    None => fill,
                 };
                 p.rect_filled(rect, 0.0, fill);
                 p.rect_stroke(
@@ -1336,6 +1410,16 @@ impl App {
                     t.text,
                 );
 
+                if tab.pinned {
+                    // the pin of a pinned tab, left of its close button
+                    let c = pos2(rect.right() - 25.0, rect.center().y + 1.0);
+                    let pin = Color32::from_rgb(0xD0, 0x60, 0x30);
+                    p.circle_filled(c + vec2(0.0, -2.0), 3.0, pin);
+                    p.line_segment(
+                        [c + vec2(0.0, 1.0), c + vec2(0.0, 5.0)],
+                        Stroke::new(1.5, pin),
+                    );
+                }
                 let x_rect = Rect::from_center_size(
                     pos2(rect.right() - 11.0, rect.center().y + 1.0),
                     vec2(12.0, 12.0),
@@ -1631,6 +1715,29 @@ impl eframe::App for App {
         self.settings.colors = self.syntax.editor_colors(self.theme.editor);
 
         let panel = egui::Frame::new().fill(self.theme.bg);
+        // Post-It and Distraction Free: the text alone
+        let bare = self.modes.bare();
+        let bar = if bare {
+            Rect::NOTHING
+        } else {
+            self.window_bars(ui, &mut commands, panel)
+        };
+        self.panels_ui(ui);
+        if !bare {
+            egui::Panel::top("tab_bar").frame(panel).show(ui, |ui| {
+                commands.extend(self.tab_bar(ui));
+            });
+        }
+        self.poll_monitoring(&ctx);
+        self.editor_area(ui, &ctx, &mut commands);
+        self.after_frame(&ctx, commands, bar);
+    }
+}
+
+impl App {
+    /// The title bar, the menu bar, the toolbar and the status bar. Returns
+    /// the title bar's rectangle.
+    fn window_bars(&mut self, ui: &mut Ui, commands: &mut Vec<i32>, panel: egui::Frame) -> Rect {
         let bar = egui::Panel::top("titlebar")
             .exact_size(crate::chrome::TITLEBAR_H)
             .frame(egui::Frame::new())
@@ -1654,14 +1761,12 @@ impl eframe::App for App {
             .show(ui, |ui| {
                 self.status_bar(ui);
             });
-        // Docked panels (View > Folder as Workspace, Document Map, ...)
-        // sit beside the tab bar and the editor.
-        self.panels_ui(ui);
-        egui::Panel::top("tab_bar").frame(panel).show(ui, |ui| {
-            commands.extend(self.tab_bar(ui));
-        });
-        self.poll_monitoring(&ctx);
+        bar
+    }
 
+    /// The editor of the active document (docked panels, View > Folder as
+    /// Workspace, Document Map..., sit beside it).
+    fn editor_area(&mut self, ui: &mut Ui, ctx: &egui::Context, commands: &mut Vec<i32>) {
         // Macro recording: what the editor receives this frame.
         if self.macros.recording && !self.palette.open {
             let tab_id = self.tabs[self.active.min(self.tabs.len() - 1)].id;
@@ -1671,8 +1776,20 @@ impl eframe::App for App {
                 self.macros.record_input(&events);
             }
         }
+        // Distraction Free: the text in a column in the middle
+        let side = if self.modes.distraction_free {
+            (ui.available_width() / 6.0).max(0.0) as i8 as i32
+        } else {
+            0
+        };
+        let side = side.clamp(0, i8::MAX as i32) as i8;
         egui::CentralPanel::default()
-            .frame(egui::Frame::new())
+            .frame(egui::Frame::new().inner_margin(egui::Margin {
+                left: side,
+                right: side,
+                top: 0,
+                bottom: 0,
+            }))
             .show(ui, |ui| {
                 let mut settings = self.settings;
                 // Preferences > Editing 2 > Multi-Editing
@@ -1715,12 +1832,20 @@ impl eframe::App for App {
                     },
                 );
             });
+    }
 
+    /// Runs the commands of the frame and shows what floats above the
+    /// window.
+    fn after_frame(&mut self, ctx: &egui::Context, commands: Vec<i32>, bar: Rect) {
+        let ctx = ctx.clone();
         for id in commands {
             self.run_command(&ctx, id);
         }
         crate::dialogs::show(self, &ctx);
         crate::lsp::frame(self, &ctx);
+        crate::edit_ops::frame(self, &ctx);
+        crate::file_ops::show(self, &ctx);
+        crate::update::frame(self, &ctx);
         crate::cloud::poll(self, &ctx);
         crate::cloud::show(self, &ctx);
         crate::extensions::show(self, &ctx);
