@@ -21,6 +21,7 @@ mod platform;
 mod print;
 mod resources;
 mod session;
+mod syntax;
 mod tables;
 mod theme;
 mod wrap;

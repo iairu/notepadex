@@ -627,6 +627,7 @@ impl App {
                 self.cloud.window_open = true;
             }
 
+            _ if crate::syntax::run_command(self, ctx, id) => edited = false,
             _ if crate::lsp::run_command(self, ctx, id) => {}
             _ => {
                 edited = false;

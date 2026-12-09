@@ -1,0 +1,99 @@
+[package]
+name = "nex-syntax"
+description = "Tree-sitter syntax highlighting of NotepadEX: the grammars and queries of zedex, built-in grammars for the Notepad++ languages, grammars of zedex extensions and the colours of the Notepad++ Style Configurator."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+nex-core = { path = "../nex-core" }
+tree-sitter = "0.27"
+streaming-iterator = "0.1"
+roxmltree = "0.20"
+
+# The grammars (see src/grammars.rs). They must use tree-sitter-language
+# rather than an old tree-sitter of their own.
+tree-sitter-ada = { version = "0.9", optional = true }
+tree-sitter-asm = { version = "0.24", optional = true }
+tree-sitter-bash = "0.25"
+tree-sitter-batch = "0.11"
+tree-sitter-c = "0.24"
+tree-sitter-c-sharp = { version = "0.24", optional = true }
+tree-sitter-cmake = "0.7"
+tree-sitter-commonlisp = { version = "0.4", optional = true }
+tree-sitter-cpp = { git = "https://github.com/tree-sitter/tree-sitter-cpp", rev = "5cb9b693cfd7bfacab1d9ff4acac1a4150700609" } # as in zedex
+tree-sitter-css = "0.25"
+tree-sitter-d = { version = "0.8", optional = true }
+tree-sitter-diff = "0.1"
+tree-sitter-erlang = { version = "0.23", optional = true }
+tree-sitter-fortran = { version = "0.6", optional = true }
+tree-sitter-gdscript = { version = "6", optional = true }
+tree-sitter-go = "0.25"
+tree-sitter-haskell = { version = "0.24", optional = true }
+tree-sitter-html = "0.23"
+tree-sitter-ini = "1.4"
+tree-sitter-java = "0.23"
+tree-sitter-jsdoc = "0.25"
+tree-sitter-json = "0.24"
+tree-sitter-lua = "0.5"
+tree-sitter-make = "1.1"
+tree-sitter-matlab = { version = "1.3", optional = true }
+tree-sitter-md = "0.5"
+tree-sitter-objc = { version = "3", optional = true }
+tree-sitter-ocaml = { version = "0.26", optional = true }
+tree-sitter-pascal = { version = "0.10", optional = true }
+tree-sitter-php = "0.25"
+tree-sitter-powershell = { version = "0.26", optional = true }
+tree-sitter-properties = "0.3"
+tree-sitter-python = "0.25"
+tree-sitter-r = { version = "1.3", optional = true }
+tree-sitter-regex = "0.25"
+tree-sitter-ruby = "0.23"
+tree-sitter-rust = "0.24"
+tree-sitter-sas = { version = "0.4", optional = true }
+tree-sitter-scheme = { version = "0.25", optional = true }
+tree-sitter-sequel = { version = "0.3", optional = true }
+tree-sitter-swift = { version = "0.7", optional = true }
+tree-sitter-toml-ng = "0.7"
+tree-sitter-typescript = "0.23"
+tree-sitter-vhdl = { version = "1.4", optional = true }
+tree-sitter-xml = "0.7"
+tree-sitter-yaml = "0.7"
+tree-sitter-dart = { version = "0.3", optional = true }
+tree-sitter-zig = { version = "1.1", optional = true }
+tree-sitter-elixir = { version = "0.3", optional = true }
+tree-sitter-scala = { version = "0.26", optional = true }
+
+[features]
+default = ["full"]
+# The grammars that only the desktop build has (src/grammars.rs).
+full = [
+    "dep:tree-sitter-ada",
+    "dep:tree-sitter-asm",
+    "dep:tree-sitter-c-sharp",
+    "dep:tree-sitter-commonlisp",
+    "dep:tree-sitter-d",
+    "dep:tree-sitter-dart",
+    "dep:tree-sitter-elixir",
+    "dep:tree-sitter-erlang",
+    "dep:tree-sitter-fortran",
+    "dep:tree-sitter-gdscript",
+    "dep:tree-sitter-haskell",
+    "dep:tree-sitter-matlab",
+    "dep:tree-sitter-objc",
+    "dep:tree-sitter-ocaml",
+    "dep:tree-sitter-pascal",
+    "dep:tree-sitter-powershell",
+    "dep:tree-sitter-r",
+    "dep:tree-sitter-sas",
+    "dep:tree-sitter-scala",
+    "dep:tree-sitter-scheme",
+    "dep:tree-sitter-sequel",
+    "dep:tree-sitter-swift",
+    "dep:tree-sitter-vhdl",
+    "dep:tree-sitter-zig",
+]
+# Grammars of zedex extensions (`grammars/*.wasm`), run in wasmtime as zedex
+# does. Desktop only.
+wasm-grammars = ["tree-sitter/wasm"]

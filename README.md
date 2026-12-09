@@ -93,6 +93,8 @@ The [release workflow](.github/workflows/release.yml) runs the tests, checks tha
 
 NotepadEX is based on [Notepad++](https://github.com/notepad-plus-plus/notepad-plus-plus) by Don Ho and its contributors. Notepad++ is in turn built on [Scintilla](https://www.scintilla.org/) and Lexilla by Neil Hodgson.
 
+Syntax highlighting uses [tree-sitter](https://tree-sitter.github.io/) and its grammars, with the highlight queries of [zedex](https://github.com/iairu/zedex) (from [Zed](https://zed.dev)) and, for a few languages, of [nvim-treesitter](https://github.com/nvim-treesitter/nvim-treesitter) (Apache-2.0); the colours are those of the Notepad++ Style Configurator themes.
+
 NotepadEX is an independent project. It is not affiliated with or endorsed by the Notepad++ project, and "Notepad++" is the name of that project, used here only to say what NotepadEX is a port of.
 
 ## Star history

@@ -1,0 +1,511 @@
+//! Syntax highlighting in the editor (nex-syntax): which grammar a tab is
+//! parsed with, its tree kept up to date, and the colours of the visible
+//! lines.
+//!
+//! The colours come from the extension theme when one is chosen (its
+//! `syntax` colours, as in zedex), else from the Notepad++ Style
+//! Configurator: the theme picked with "Style Configurator: Select Theme"
+//! in the command palette, `stylers.xml` in the settings folder (as
+//! `%APPDATA%\Notepad++\stylers.xml` in Notepad++), or Notepad++'s own
+//! default and dark mode themes.
+
+use crate::theme::{EditorColors, Theme};
+use egui::Color32;
+use nex_core::{Document, Language};
+use nex_syntax::{grammars, DocSyntax, HighlightConfig, Registry, Style, StyleSheet};
+use std::collections::HashMap;
+use std::sync::Arc;
+
+/// Documents above this size are not highlighted.
+const MAX_BYTES: usize = 16 << 20;
+
+/// Command palette entries (outside the Notepad++ command range).
+pub const CMD_TOGGLE: i32 = 900_200;
+/// `CMD_THEME + i`: the i-th Notepad++ theme of [`themes`].
+pub const CMD_THEME: i32 = 900_210;
+
+/// How a run of text is drawn.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Paint {
+    pub color: Color32,
+    pub italic: bool,
+    pub underline: bool,
+}
+
+/// A run of a line in chars (`start..end` of the line's text).
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Run {
+    pub start: usize,
+    pub end: usize,
+    pub paint: Paint,
+}
+
+/// What the editor asks for the colours of lines `first..last` of a
+/// document: their runs, one list per line.
+pub type Highlighter<'a> = dyn FnMut(&Document, usize, usize) -> Vec<Vec<Run>> + 'a;
+
+struct Tab {
+    config: Arc<HighlightConfig>,
+    doc: DocSyntax,
+    revision: Option<u64>,
+}
+
+/// A Notepad++ theme that can be picked.
+pub struct NppTheme {
+    pub name: String,
+    source: ThemeSource,
+}
+
+enum ThemeSource {
+    Builtin(&'static str),
+    #[cfg(not(target_arch = "wasm32"))]
+    File(std::path::PathBuf),
+}
+
+impl NppTheme {
+    fn load(&self) -> Result<StyleSheet, String> {
+        match &self.source {
+            ThemeSource::Builtin(xml) => StyleSheet::parse(xml),
+            #[cfg(not(target_arch = "wasm32"))]
+            ThemeSource::File(p) => {
+                let xml = std::fs::read_to_string(p).map_err(|e| e.to_string())?;
+                StyleSheet::parse(&xml)
+            }
+        }
+    }
+}
+
+macro_rules! bundled {
+    ($($name:literal),* $(,)?) => {
+        &[$(($name, include_str!(concat!("../../../resources/npp/themes/", $name, ".xml")))),*]
+    };
+}
+
+/// The themes Notepad++ installs (`themes/*.xml`). The web app keeps only
+/// the dark mode one, to stay small.
+#[cfg(not(target_arch = "wasm32"))]
+const BUNDLED: &[(&str, &str)] = bundled!(
+    "Bespin",
+    "Black board",
+    "Choco",
+    "DansLeRuSH-Dark",
+    "DarkModeDefault",
+    "Deep Black",
+    "Hello Kitty",
+    "HotFudgeSundae",
+    "Mono Industrial",
+    "Monokai",
+    "MossyLawn",
+    "Navajo",
+    "Obsidian",
+    "Plastic Code Wrap",
+    "Ruby Blue",
+    "Solarized",
+    "Solarized-light",
+    "Twilight",
+    "Vibrant Ink",
+    "Zenburn",
+    "khaki",
+    "vim Dark Blue",
+);
+#[cfg(target_arch = "wasm32")]
+const BUNDLED: &[(&str, &str)] = bundled!("DarkModeDefault");
+
+/// Every Notepad++ theme that can be picked: "Default (stylers.xml)",
+/// the bundled ones and those in `<settings>/themes/`.
+pub fn themes() -> Vec<NppTheme> {
+    let mut out = vec![NppTheme {
+        name: "Default (stylers.xml)".into(),
+        source: ThemeSource::Builtin(nex_syntax::npp_style::DEFAULT_THEME),
+    }];
+    out.extend(BUNDLED.iter().map(|(name, xml)| NppTheme {
+        name: name.to_string(),
+        source: ThemeSource::Builtin(xml),
+    }));
+    #[cfg(not(target_arch = "wasm32"))]
+    if let Some(dir) = crate::lsp::config_dir() {
+        let mut user: Vec<_> = std::fs::read_dir(dir.join("themes"))
+            .into_iter()
+            .flatten()
+            .flatten()
+            .map(|e| e.path())
+            .filter(|p| p.extension().is_some_and(|e| e.eq_ignore_ascii_case("xml")))
+            .collect();
+        user.sort();
+        for p in user {
+            let name = p
+                .file_stem()
+                .unwrap_or_default()
+                .to_string_lossy()
+                .to_string();
+            out.retain(|t| t.name != name);
+            out.push(NppTheme {
+                name,
+                source: ThemeSource::File(p),
+            });
+        }
+    }
+    out
+}
+
+pub struct Syntax {
+    pub enabled: bool,
+    registry: Registry,
+    tabs: HashMap<u64, Tab>,
+    /// Style key to how it is drawn; `None` inside: not drawn.
+    palette: Vec<Option<Option<Paint>>>,
+    /// What the palette was made for: extension theme, dark, Notepad++
+    /// theme.
+    palette_for: Option<(Option<String>, bool, Option<String>)>,
+    /// The Notepad++ theme picked in the command palette.
+    pub npp_theme: Option<String>,
+    sheet: Option<StyleSheet>,
+    /// The extensions whose languages are registered (ids).
+    extensions_seen: Vec<String>,
+}
+
+impl Default for Syntax {
+    fn default() -> Self {
+        Syntax::new()
+    }
+}
+
+impl Syntax {
+    pub fn new() -> Syntax {
+        Syntax {
+            enabled: true,
+            registry: Registry::new(),
+            tabs: HashMap::new(),
+            palette: Vec::new(),
+            palette_for: None,
+            npp_theme: load_choice(),
+            sheet: None,
+            extensions_seen: Vec::new(),
+        }
+    }
+
+    /// Registers the languages and grammars of the installed and enabled
+    /// extensions, when they changed.
+    pub fn sync_extensions(&mut self, store: &nex_ext::Store) {
+        let enabled = || store.extensions.iter().filter(|e| e.enabled);
+        let ids: Vec<String> = enabled()
+            .map(|e| format!("{}@{}", e.id(), e.manifest.version))
+            .collect();
+        if ids == self.extensions_seen {
+            return;
+        }
+        self.extensions_seen = ids;
+        self.registry.clear_extensions();
+        for ext in enabled() {
+            for name in ext.manifest.grammars.keys() {
+                // compiled when the extension was packaged
+                let wasm = ext.dir.join("grammars").join(format!("{name}.wasm"));
+                if wasm.is_file() {
+                    self.registry.add_extension_grammar(name, &wasm);
+                }
+            }
+            for lang in &ext.languages {
+                self.registry
+                    .add_extension_language(nex_syntax::ExtensionLanguage {
+                        name: lang.name.clone(),
+                        grammar: lang.grammar.clone(),
+                        path_suffixes: lang.path_suffixes.clone(),
+                        dir: lang.dir.clone(),
+                    });
+            }
+        }
+        // the documents are parsed again with what is there now
+        self.tabs.clear();
+    }
+
+    /// The grammar a document is parsed with.
+    fn config_for(&mut self, lang: &Language, doc: &Document) -> Option<Arc<HighlightConfig>> {
+        let file = doc
+            .path
+            .as_ref()
+            .and_then(|p| p.file_name())
+            .and_then(|f| f.to_str());
+        if let Some(name) = lang.name.strip_prefix("ext:") {
+            return self.registry.extension(name).or_else(|| {
+                // an extension language that brings no queries
+                self.registry.by_name(name)
+            });
+        }
+        if let Some(g) = grammars::for_npp_language(lang, file) {
+            return self.registry.builtin(g.name);
+        }
+        // an extension that knows the file's extension
+        let ext = file?.rsplit_once('.')?.1.to_string();
+        self.registry.by_name(&ext)
+    }
+
+    pub fn forget(&mut self, tab_id: u64) {
+        self.tabs.remove(&tab_id);
+    }
+
+    /// Makes the palette fit the theme.
+    pub fn sync_theme(&mut self, extension_theme: Option<&nex_ext::ThemeDef>, theme: &Theme) {
+        let key = (
+            extension_theme.map(|d| d.name.clone()),
+            theme.is_dark(),
+            self.npp_theme.clone(),
+        );
+        if self.palette_for.as_ref() == Some(&key) {
+            return;
+        }
+        self.palette_for = Some(key);
+        self.palette.clear();
+        self.sheet = if extension_theme.is_some() {
+            None
+        } else {
+            Some(self.style_sheet(theme.is_dark()))
+        };
+    }
+
+    /// The Notepad++ theme in use when no extension theme is.
+    fn style_sheet(&self, dark: bool) -> StyleSheet {
+        if let Some(name) = &self.npp_theme {
+            if let Some(Ok(sheet)) = themes().iter().find(|t| &t.name == name).map(|t| t.load()) {
+                return sheet;
+            }
+        }
+        if dark {
+            return StyleSheet::dark_theme();
+        }
+        #[cfg(not(target_arch = "wasm32"))]
+        if let Some(dir) = crate::lsp::config_dir() {
+            if let Ok(xml) = std::fs::read_to_string(dir.join("stylers.xml")) {
+                if let Ok(sheet) = StyleSheet::parse(&xml) {
+                    return sheet;
+                }
+            }
+        }
+        StyleSheet::default_theme()
+    }
+
+    /// The editor colours of the picked Notepad++ theme (its Global
+    /// Styles), over those of `base`.
+    pub fn editor_colors(&self, base: EditorColors) -> EditorColors {
+        let Some(sheet) = self.sheet.as_ref().filter(|_| self.npp_theme.is_some()) else {
+            return base;
+        };
+        let c = |rgb: Option<[u8; 3]>| rgb.map(|[r, g, b]| Color32::from_rgb(r, g, b));
+        let fg = |name: &str| c(sheet.global(name).and_then(|s| s.fg));
+        let bg = |name: &str| c(sheet.global(name).and_then(|s| s.bg));
+        EditorColors {
+            bg: bg("Default Style").unwrap_or(base.bg),
+            fg: fg("Default Style").unwrap_or(base.fg),
+            current_line: bg("Current line background colour").unwrap_or(base.current_line),
+            selection: bg("Selected text colour").unwrap_or(base.selection),
+            margin_bg: bg("Line number margin").unwrap_or(base.margin_bg),
+            margin_fg: fg("Line number margin").unwrap_or(base.margin_fg),
+            fold_margin: bg("Fold margin").unwrap_or(base.fold_margin),
+            whitespace: fg("White space symbol").unwrap_or(base.whitespace),
+            indent_guide: fg("Indent guideline style").unwrap_or(base.indent_guide),
+            brace: fg("Brace highlight style").unwrap_or(base.brace),
+            bad_brace: fg("Bad brace colour").unwrap_or(base.bad_brace),
+            caret: fg("Caret colour").unwrap_or(base.caret),
+        }
+    }
+
+    fn resolve(&mut self, extension_theme: Option<&nex_ext::ThemeDef>) {
+        while self.palette.len() < self.registry.key_count() {
+            let id = self.palette.len() as u32;
+            let paint = self.registry.key(id).and_then(|(lexer, capture)| {
+                if let Some(def) = extension_theme {
+                    let c = def.syntax_color(capture)?;
+                    return Some(Paint {
+                        color: Color32::from_rgba_unmultiplied(c.r, c.g, c.b, c.a.max(0x60)),
+                        italic: false,
+                        underline: false,
+                    });
+                }
+                let s: Style = self.sheet.as_ref()?.style_for(lexer, capture)?;
+                let [r, g, b] = s.fg?;
+                Some(Paint {
+                    color: Color32::from_rgb(r, g, b),
+                    italic: s.italic,
+                    underline: s.underline,
+                })
+            });
+            self.palette.push(Some(paint));
+        }
+    }
+
+    /// The runs of lines `first..last` of a tab's document. Lines without
+    /// highlighting get none.
+    pub fn lines(
+        &mut self,
+        tab_id: u64,
+        lang: &Language,
+        doc: &Document,
+        extension_theme: Option<&nex_ext::ThemeDef>,
+        first: usize,
+        last: usize,
+    ) -> Vec<Vec<Run>> {
+        if !self.enabled || doc.len_bytes() > MAX_BYTES || first >= last {
+            return Vec::new();
+        }
+        let Some(config) = self.config_for(lang, doc) else {
+            self.tabs.remove(&tab_id);
+            return Vec::new();
+        };
+        if self
+            .tabs
+            .get(&tab_id)
+            .is_none_or(|t| !Arc::ptr_eq(&t.config, &config))
+        {
+            let doc = DocSyntax::new(&mut self.registry, config.clone());
+            self.tabs.insert(
+                tab_id,
+                Tab {
+                    config,
+                    doc,
+                    revision: None,
+                },
+            );
+        }
+        self.resolve(extension_theme);
+        let tab = self.tabs.get_mut(&tab_id).expect("just made");
+        if tab.revision != Some(doc.revision()) {
+            tab.doc.set_text(doc.buffer().text());
+            tab.revision = Some(doc.revision());
+        }
+
+        let last = last.min(doc.len_lines());
+        let start = doc.char_to_offset(doc.line_start(first));
+        let end = doc.char_to_offset(doc.line_full_end(last - 1));
+        let palette = &self.palette;
+        // keys made while highlighting (an injected language) are drawn
+        // from the next frame on
+        let keep = |k: u32| match palette.get(k as usize) {
+            Some(Some(p)) => p.is_some(),
+            _ => true,
+        };
+        let spans = tab.doc.highlights(&mut self.registry, start..end, &keep);
+        self.resolve(extension_theme);
+
+        let mut out = Vec::with_capacity(last - first);
+        let mut si = 0;
+        for line in first..last {
+            let line_start = doc.char_to_offset(doc.line_start(line));
+            let line_end = doc.char_to_offset(doc.line_end(line));
+            let text = doc.line_text(line);
+            let mut runs = Vec::new();
+            while si < spans.len() && spans[si].end <= line_start {
+                si += 1;
+            }
+            let mut j = si;
+            while j < spans.len() && spans[j].start < line_end {
+                let s = spans[j];
+                j += 1;
+                let Some(Some(Some(paint))) = self.palette.get(s.key as usize) else {
+                    continue;
+                };
+                let a = s.start.max(line_start) - line_start;
+                let b = s.end.min(line_end) - line_start;
+                if a >= b {
+                    continue;
+                }
+                runs.push(Run {
+                    start: char_index(&text, a),
+                    end: char_index(&text, b),
+                    paint: *paint,
+                });
+            }
+            out.push(runs);
+        }
+        out
+    }
+}
+
+/// The char index of byte `byte` of `text`.
+fn char_index(text: &str, byte: usize) -> usize {
+    let byte = byte.min(text.len());
+    if text.is_ascii() {
+        return byte;
+    }
+    text.char_indices().take_while(|(i, _)| *i < byte).count()
+}
+
+/// The Notepad++ theme picked earlier.
+fn load_choice() -> Option<String> {
+    #[cfg(not(target_arch = "wasm32"))]
+    {
+        let dir = crate::lsp::config_dir()?;
+        let name = std::fs::read_to_string(dir.join("stylerTheme.txt")).ok()?;
+        let name = name.trim();
+        (!name.is_empty()).then(|| name.to_string())
+    }
+    #[cfg(target_arch = "wasm32")]
+    None
+}
+
+/// Remembers the Notepad++ theme picked.
+pub fn save_choice(name: Option<&str>) {
+    #[cfg(not(target_arch = "wasm32"))]
+    if let Some(dir) = crate::lsp::config_dir() {
+        let _ = std::fs::create_dir_all(&dir);
+        let _ = std::fs::write(dir.join("stylerTheme.txt"), name.unwrap_or(""));
+    }
+    #[cfg(target_arch = "wasm32")]
+    let _ = name;
+}
+
+/// Command palette entries: turning highlighting off and on, and the
+/// Notepad++ themes.
+pub fn palette_entries() -> Vec<(String, i32)> {
+    let mut out = vec![("Syntax Highlighting: Toggle".to_string(), CMD_TOGGLE)];
+    for (i, t) in themes().iter().enumerate() {
+        out.push((
+            format!("Style Configurator: Select Theme \"{}\"", t.name),
+            CMD_THEME + i as i32,
+        ));
+    }
+    out
+}
+
+/// Runs a command of [`palette_entries`]; false for other commands.
+pub fn run_command(app: &mut crate::app::App, ctx: &egui::Context, id: i32) -> bool {
+    if id == CMD_TOGGLE {
+        app.syntax.enabled = !app.syntax.enabled;
+        let state = if app.syntax.enabled { "on" } else { "off" };
+        app.notify(ctx, format!("Syntax highlighting is {state}"));
+        return true;
+    }
+    let Some(i) = id.checked_sub(CMD_THEME).filter(|i| (0..1000).contains(i)) else {
+        return false;
+    };
+    let all = themes();
+    let Some(theme) = all.get(i as usize) else {
+        return false;
+    };
+    // "Default (stylers.xml)": the theme that goes with the window's mode
+    let name = (i != 0).then(|| theme.name.clone());
+    if let Err(e) = theme.load() {
+        app.notify(ctx, format!("{}: {e}", theme.name));
+        return true;
+    }
+    save_choice(name.as_deref());
+    app.syntax.npp_theme = name;
+    app.syntax.palette_for = None;
+    if app.extensions.store.theme().is_some() {
+        app.notify(
+            ctx,
+            "An extension theme is chosen: its colours apply until it is switched off",
+        );
+    }
+    true
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn char_index_counts_chars() {
+        assert_eq!(char_index("abc", 2), 2);
+        assert_eq!(char_index("héllo", 3), 2);
+        assert_eq!(char_index("héllo", 99), 5);
+    }
+}

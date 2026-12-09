@@ -62,6 +62,9 @@ fi
 
 # ----- compile ----------------------------------------------------------------
 cd "$repo"
+# The C headers that the tree-sitter grammars need on a target without a C
+# library (crates/nex-syntax/wasm/README.md).
+export CFLAGS_wasm32_unknown_unknown="-I$repo/crates/nex-syntax/wasm/include"
 cargo build --locked --profile web --target "$target" -p notepadex
 "$bindgen" --target web --no-typescript --out-dir "$out" --out-name notepadex \
   "$repo/target/$target/web/notepadex.wasm"
