@@ -95,6 +95,12 @@ pub struct Document {
     /// Change History: text changed since the document was opened, and
     /// whether it has been saved since.
     changes: Vec<(Anchor, Anchor, bool)>,
+    /// Folded fold headers, as anchors on their line starts.
+    folds: Vec<Anchor>,
+    /// View > Hide Lines: the first and last line of each hidden range.
+    hidden: Vec<(Anchor, Anchor)>,
+    /// Counts the changes of `folds` and `hidden`.
+    fold_revision: u64,
 }
 
 impl Clone for Document {
@@ -192,6 +198,9 @@ impl Document {
             bookmarks: Vec::new(),
             marks: Vec::new(),
             changes: Vec::new(),
+            folds: Vec::new(),
+            hidden: Vec::new(),
+            fold_revision: 0,
         }
     }
 
@@ -1090,6 +1099,102 @@ impl Document {
             .filter(|l| !marked.contains(l))
             .map(|l| self.buffer.anchor_after(Point::new(l as u32, 0)))
             .collect();
+    }
+
+    // ----- folding and hidden lines ---------------------------------------
+
+    fn line_anchor(&self, line: usize) -> Anchor {
+        self.buffer.anchor_after(Point::new(line as u32, 0))
+    }
+
+    fn anchor_line(&self, a: &Anchor) -> usize {
+        a.summary::<Point>(self.buffer.snapshot()).row as usize
+    }
+
+    /// Counts the changes of folds and hidden lines (and of the text).
+    pub fn fold_revision(&self) -> u64 {
+        self.fold_revision
+    }
+
+    /// The folded fold headers.
+    pub fn folded_lines(&self) -> BTreeSet<usize> {
+        self.folds.iter().map(|a| self.anchor_line(a)).collect()
+    }
+
+    pub fn is_folded(&self, line: usize) -> bool {
+        self.folds.iter().any(|a| self.anchor_line(a) == line)
+    }
+
+    /// Folds or unfolds the fold that `line` heads.
+    pub fn set_folded(&mut self, line: usize, folded: bool) {
+        if folded == self.is_folded(line) || line >= self.len_lines() {
+            return;
+        }
+        if folded {
+            let a = self.line_anchor(line);
+            self.folds.push(a);
+        } else {
+            let snapshot = self.buffer.snapshot();
+            self.folds
+                .retain(|a| a.summary::<Point>(snapshot).row as usize != line);
+        }
+        self.fold_revision += 1;
+    }
+
+    pub fn clear_folds(&mut self) {
+        if !self.folds.is_empty() {
+            self.folds.clear();
+            self.fold_revision += 1;
+        }
+    }
+
+    /// View > Hide Lines: hides lines `first..=last`.
+    pub fn hide_lines(&mut self, first: usize, last: usize) {
+        let last = last.min(self.len_lines().saturating_sub(1));
+        if first > last {
+            return;
+        }
+        let range = (self.line_anchor(first), self.line_anchor(last));
+        self.hidden.push(range);
+        self.fold_revision += 1;
+    }
+
+    /// The hidden ranges, first and last line, in order.
+    pub fn hidden_ranges(&self) -> Vec<(usize, usize)> {
+        let mut v: Vec<(usize, usize)> = self
+            .hidden
+            .iter()
+            .map(|(a, b)| (self.anchor_line(a), self.anchor_line(b)))
+            .filter(|(a, b)| a <= b)
+            .collect();
+        v.sort();
+        v
+    }
+
+    /// Shows the hidden ranges that `line` is in or next to (the arrows
+    /// of the margin). True when there was one.
+    pub fn show_hidden_near(&mut self, line: usize) -> bool {
+        let snapshot = self.buffer.snapshot();
+        let before = self.hidden.len();
+        self.hidden.retain(|(a, b)| {
+            let (a, b) = (
+                a.summary::<Point>(snapshot).row as usize,
+                b.summary::<Point>(snapshot).row as usize,
+            );
+            !(a.saturating_sub(1)..=b + 1).contains(&line)
+        });
+        let shown = self.hidden.len() != before;
+        if shown {
+            self.fold_revision += 1;
+        }
+        shown
+    }
+
+    pub fn show_all_hidden(&mut self) {
+        if !self.hidden.is_empty() {
+            self.hidden.clear();
+            self.fold_revision += 1;
+        }
     }
 
     // ----- braces -------------------------------------------------------

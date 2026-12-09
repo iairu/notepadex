@@ -14,6 +14,7 @@ mod edit_ops;
 mod editor;
 mod extensions;
 mod file_ops;
+mod fold;
 mod hash;
 mod lsp;
 mod lsp_ui;

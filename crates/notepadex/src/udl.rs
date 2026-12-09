@@ -845,6 +845,22 @@ fn is_number(l: &UserLang, word: &str) -> bool {
     })
 }
 
+/// The open and close words of the code folders (1 and 2), as matched.
+pub fn folders(l: &UserLang) -> (Vec<String>, Vec<String>) {
+    let list = |part: &str| -> Vec<String> {
+        (1..=2)
+            .flat_map(|n| words(l.list(&format!("Folders in code{n}, {part}"))))
+            .map(|w| if l.case_ignored { w.to_lowercase() } else { w })
+            .collect()
+    };
+    (list("open"), list("close"))
+}
+
+/// The styles of the code folder words.
+pub fn folder_styles() -> [usize; 2] {
+    [S_FOLD_CODE1, S_FOLD_CODE2]
+}
+
 /// The runs of every line of `text`.
 pub fn highlight(l: &UserLang, text: &str) -> Vec<Vec<Run>> {
     let styles = styles_of(l, text);
