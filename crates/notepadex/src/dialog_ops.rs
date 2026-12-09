@@ -40,6 +40,16 @@ pub fn title(name: &str, state: &DialogState) -> Option<String> {
     }
 }
 
+/// A template other than the one of the resources.
+pub fn template(name: &str) -> Option<&'static nex_rc::Dialog> {
+    (name == crate::shortcuts::MAPPER).then(crate::shortcuts::mapper_template)
+}
+
+/// Controls to leave out for now.
+pub fn hidden(name: &str, state: &DialogState) -> Vec<&'static str> {
+    crate::shortcuts::hidden(name, state)
+}
+
 /// Handles the events of a template dialog. True when the dialog took care
 /// of its buttons itself (then OK does not close it).
 pub fn handle(
@@ -55,6 +65,9 @@ pub fn handle(
         FIND_CHARS => find_chars(app, ctx, state, events),
         RUN => run(app, ctx, state, events),
         WINDOWS => windows(app, ctx, state, events),
+        crate::shortcuts::MAPPER | crate::shortcuts::EDIT_KEY | crate::shortcuts::EDIT_SCINT => {
+            crate::shortcuts::handle(app, name, state, events)
+        }
         DEBUG_INFO => {
             if events.clicked.as_deref() == Some("IDC_DEBUGINFO_COPYLINK") {
                 ctx.copy_text(state.text("IDC_DEBUGINFO_EDIT").to_string());
@@ -540,31 +553,17 @@ pub const DEFAULT_USER_COMMANDS: [(&str, &str, egui::Key); 3] = [
     ),
 ];
 
-/// Adds the default Run menu commands, with their Alt+F keys.
-pub fn install_user_commands(app: &mut App) {
-    for (name, command, key) in DEFAULT_USER_COMMANDS {
-        add_user_command(
-            app,
-            name.into(),
-            command.into(),
-            Some((egui::Modifiers::ALT, key)),
-        );
-    }
-}
-
 /// Adds a Run menu command, with a shortcut if there is one.
 pub fn add_user_command(
     app: &mut App,
     name: String,
     command: String,
-    key: Option<(egui::Modifiers, egui::Key)>,
+    key: Option<egui::KeyboardShortcut>,
 ) {
     let id = ID_USER_CMD + app.user_commands.len() as i32;
     app.user_commands.push((name, command));
-    if let Some((modifiers, key)) = key {
-        let text = crate::app::shortcut_label(modifiers, key);
-        app.bind_shortcut(egui::KeyboardShortcut::new(modifiers, key), id, text);
-    }
+    crate::shortcuts::set_key(app, id, key);
+    crate::shortcuts::save(app);
 }
 
 // ----- Windows ---------------------------------------------------------------

@@ -428,6 +428,49 @@ pub fn show_controls(
                     }
                 }
                 "syslistview32" => list_view(ui, dlg, c, r, &k, state, &mut events),
+                "systabcontrol32" if state.items.contains_key(&k) => {
+                    // tabs from the items; the selected one is raised
+                    let items = state.items.get(&k).cloned().unwrap_or_default();
+                    let mut sel = state.selected.get(&k).copied().unwrap_or(0);
+                    let mut x = r.left();
+                    for (i, item) in items.iter().enumerate() {
+                        let galley =
+                            ui.painter()
+                                .layout_no_wrap(item.clone(), font.clone(), text_color);
+                        let w = galley.size().x + 16.0;
+                        let tab = Rect::from_min_size(pos2(x, r.top()), vec2(w, r.height() + 2.0));
+                        let resp = ui.interact(
+                            tab,
+                            ui.scope_id().with((dlg.name.as_str(), k.as_str(), i)),
+                            egui::Sense::click(),
+                        );
+                        let fill = if i == sel {
+                            ui.visuals().panel_fill
+                        } else if resp.hovered() {
+                            ui.visuals().widgets.hovered.weak_bg_fill
+                        } else {
+                            ui.visuals().widgets.inactive.weak_bg_fill
+                        };
+                        ui.painter().rect_filled(tab, 0.0, fill);
+                        ui.painter().rect_stroke(
+                            tab,
+                            0.0,
+                            Stroke::new(1.0, border),
+                            StrokeKind::Inside,
+                        );
+                        ui.painter().galley(
+                            pos2(tab.left() + 8.0, tab.center().y - galley.size().y / 2.0),
+                            galley,
+                            text_color,
+                        );
+                        if resp.clicked() && i != sel {
+                            sel = i;
+                            events.changed = Some(k.clone());
+                        }
+                        x += w;
+                    }
+                    state.selected.insert(k, sel);
+                }
                 _ => {
                     // tab controls and other owner-drawn areas
                     ui.painter()
@@ -537,6 +580,12 @@ fn list_view(
     }
     let body = Rect::from_min_max(pos2(inner.left(), top), inner.max);
     let single = c.has_style("LVS_SINGLESEL");
+    // rows to show in red (the Shortcut Mapper's conflicts)
+    let red = state
+        .multi
+        .get(&format!("{k}#red"))
+        .cloned()
+        .unwrap_or_default();
     let mut chosen = state.multi.get(k).cloned().unwrap_or_default();
     let mut anchor = state.selected.get(k).copied().unwrap_or(0);
     let mut submitted = false;
@@ -560,6 +609,8 @@ fn list_view(
                     }
                     let colour = if on {
                         visuals.selection.stroke.color
+                    } else if red.contains(&i) {
+                        Color32::from_rgb(0xE0, 0x30, 0x30)
                     } else {
                         visuals.text_color()
                     };

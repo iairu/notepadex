@@ -576,11 +576,10 @@ impl App {
             IDM_LANGSTYLE_CONFIG_DLG => {
                 self.dialogs.open_generic("IDD_STYLER_DLG");
             }
-            IDM_SETTING_SHORTCUT_MAPPER
-            | IDM_SETTING_SHORTCUT_MAPPER_MACRO
-            | IDM_SETTING_SHORTCUT_MAPPER_RUN => {
-                self.dialogs.open_generic("IDD_SHORTCUTMAPPER_DLG");
-            }
+            IDM_SETTING_SHORTCUT_MAPPER => crate::shortcuts::open_mapper(self, 0),
+            IDM_SETTING_SHORTCUT_MAPPER_MACRO => crate::shortcuts::open_mapper(self, 1),
+            IDM_SETTING_SHORTCUT_MAPPER_RUN => crate::shortcuts::open_mapper(self, 2),
+            IDM_EXECUTE_VALIDATE_SHORTCUTSXML => crate::shortcuts::run_validate(self),
             IDM_SETTING_PLUGINADM => {
                 self.dialogs.open_generic("IDD_PLUGINSADMIN_DLG");
             }
