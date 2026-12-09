@@ -5,7 +5,7 @@ use egui::{
     pos2, vec2, Align2, Color32, Event, EventFilter, FontId, Key, Modifiers, Rect, ScrollArea,
     Sense, Stroke, Ui, ViewportCommand,
 };
-use nex_core::Document;
+use nex_core::{Document, Selection};
 
 // Default colours of the Notepad++ "Default (stylers.xml)" theme.
 const BOOKMARK: Color32 = Color32::from_rgb(0x40, 0x60, 0xE0);
@@ -44,6 +44,44 @@ pub struct ViewState {
     pub layout: Option<(u64, Option<usize>, usize, std::sync::Arc<Layout>)>,
     /// Language server diagnostics, hover and completion (crate::lsp).
     pub lsp: crate::lsp_ui::LspView,
+    /// The column (rectangular) selection, while there is one. The
+    /// document holds one selection per line of it.
+    pub rect: Option<RectSel>,
+    /// What the mouse drag that is going on does.
+    pub drag: Option<DragMode>,
+    /// Edit > Begin/End Select (in Column Mode): where the first use of
+    /// the command left the caret, and whether it was the column one.
+    pub begin_select: Option<(usize, bool)>,
+}
+
+/// A column selection: two corners, as line and visual column. The
+/// columns may lie beyond the end of a line (Scintilla's virtual space).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct RectSel {
+    pub anchor: (usize, usize),
+    pub caret: (usize, usize),
+}
+
+impl RectSel {
+    pub fn lines(&self) -> std::ops::RangeInclusive<usize> {
+        self.anchor.0.min(self.caret.0)..=self.anchor.0.max(self.caret.0)
+    }
+    pub fn cols(&self) -> (usize, usize) {
+        (
+            self.anchor.1.min(self.caret.1),
+            self.anchor.1.max(self.caret.1),
+        )
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum DragMode {
+    /// Plain drag: extends the selection.
+    Stream,
+    /// Alt+drag: a column selection.
+    Column,
+    /// Ctrl+drag (Multi-Editing): extends the selection it added.
+    Add,
 }
 
 impl ViewState {
@@ -78,6 +116,13 @@ pub struct EditorSettings {
     /// View > Show Symbol > Show Wrap Symbol: a mark at the end of each
     /// row that continues on the next one.
     pub wrap_symbol: bool,
+    /// Preferences > Editing 2 > Enable Multi-Editing (Ctrl+Mouse
+    /// click/selection).
+    pub multi_editing: bool,
+    /// Preferences > Editing 2 > Enable Column Selection to
+    /// Multi-Editing: after a column selection the carets move on their
+    /// own lines instead of the column collapsing.
+    pub column_to_multi: bool,
     pub colors: crate::theme::EditorColors,
 }
 
@@ -132,6 +177,360 @@ fn expand_tabs(line: &str, tab: usize) -> String {
         }
     }
     out
+}
+
+/// Position on `line` at visual column `col`, or the line's end when the
+/// line is shorter.
+pub fn pos_at_col(doc: &Document, line: usize, col: usize, tab: usize) -> usize {
+    doc.line_start(line) + offset_at_col(&doc.line_text(line), col, tab)
+}
+
+/// Line and visual column of `pos`.
+pub fn line_col(doc: &Document, pos: usize, tab: usize) -> (usize, usize) {
+    let line = doc.line_of(pos);
+    let col = col_of(&doc.line_text(line), pos - doc.line_start(line), tab);
+    (line, col)
+}
+
+/// Makes the selections of `doc` the lines of the column selection `r`,
+/// the caret's line being the main one.
+pub fn apply_rect(doc: &mut Document, r: &RectSel, tab: usize) {
+    let lines: Vec<usize> = if r.anchor.0 <= r.caret.0 {
+        r.lines().collect()
+    } else {
+        r.lines().rev().collect()
+    };
+    let mut main = None;
+    let mut others = Vec::with_capacity(lines.len());
+    for line in lines {
+        let sel = Selection {
+            anchor: pos_at_col(doc, line, r.anchor.1, tab),
+            caret: pos_at_col(doc, line, r.caret.1, tab),
+        };
+        if line == r.caret.0 {
+            main = Some(sel);
+        } else {
+            others.push(sel);
+        }
+    }
+    if let Some(main) = main {
+        doc.set_selections(main, others);
+    }
+}
+
+/// Pads the lines of the column selection that end before its left edge
+/// with spaces, so that typed or pasted text lines up on every line (the
+/// virtual space of Scintilla made real). Call inside an undo group.
+pub fn fill_rect(doc: &mut Document, r: &RectSel, tab: usize) {
+    let left = r.cols().0;
+    let short: Vec<(usize, usize)> = r
+        .lines()
+        .filter_map(|line| {
+            let text = doc.line_text(line);
+            let cols = col_of(&text, text.chars().count(), tab);
+            (cols < left).then(|| (line, left - cols))
+        })
+        .collect();
+    if short.is_empty() {
+        return;
+    }
+    for (line, n) in short {
+        let end = doc.line_end(line);
+        doc.replace_range(end, end, &" ".repeat(n));
+    }
+    apply_rect(doc, r, tab);
+}
+
+/// After an edit made at every line of a column selection: the column
+/// carries on as a thin one at the main caret, or ends when the edit
+/// broke it up.
+fn after_rect_edit(doc: &Document, view: &mut ViewState, tab: usize) {
+    if let Some(r) = view.rect {
+        let lines = r.lines().count();
+        if doc.selections().len() == lines && !doc.any_selected() {
+            let (_, col) = line_col(doc, doc.sel.caret, tab);
+            view.rect = Some(RectSel {
+                anchor: (r.anchor.0, col),
+                caret: (r.caret.0, col),
+            });
+        } else {
+            view.rect = None;
+        }
+    }
+}
+
+/// Alt+Shift+arrow keys: start or extend a column selection.
+fn column_key(doc: &mut Document, view: &mut ViewState, key: Key, page: isize, tab: usize) -> bool {
+    let mut r = view.rect.unwrap_or_else(|| RectSel {
+        anchor: line_col(doc, doc.sel.anchor, tab),
+        caret: line_col(doc, doc.sel.caret, tab),
+    });
+    let last = doc.len_lines() - 1;
+    let (line, col) = &mut r.caret;
+    match key {
+        Key::ArrowLeft => *col = col.saturating_sub(1),
+        Key::ArrowRight => *col += 1,
+        Key::ArrowUp => *line = line.saturating_sub(1),
+        Key::ArrowDown => *line = (*line + 1).min(last),
+        Key::PageUp => *line = line.saturating_sub(page as usize),
+        Key::PageDown => *line = (*line + page as usize).min(last),
+        Key::Home => *col = 0,
+        Key::End => {
+            let text = doc.line_text(*line);
+            *col = col_of(&text, text.chars().count(), tab);
+        }
+        _ => return false,
+    }
+    view.rect = Some(r);
+    apply_rect(doc, &r, tab);
+    view.desired_col = None;
+    true
+}
+
+/// Handles one key press at every selection. Returns true when the key
+/// was used.
+pub fn handle_key_multi(
+    doc: &mut Document,
+    view: &mut ViewState,
+    key: Key,
+    m: Modifiers,
+    page: isize,
+    s: &EditorSettings,
+) -> bool {
+    let tab = s.tab_width.max(1);
+    let ctrl = m.command || m.ctrl;
+    if m.alt && m.shift && !ctrl {
+        return column_key(doc, view, key, page, tab);
+    }
+    if key == Key::Escape && doc.has_multiple() {
+        doc.clear_extra_selections();
+        view.rect = None;
+        return true;
+    }
+    if !doc.has_multiple() {
+        view.rect = None;
+        return handle_key(doc, view, key, m, page, s);
+    }
+    // commands of the whole document, run once
+    if (ctrl && matches!(key, Key::A | Key::Z | Key::Y)) || key == Key::Insert {
+        view.rect = None;
+        return handle_key(doc, view, key, m, page, s);
+    }
+    let motion = matches!(
+        key,
+        Key::ArrowLeft
+            | Key::ArrowRight
+            | Key::ArrowUp
+            | Key::ArrowDown
+            | Key::Home
+            | Key::End
+            | Key::PageUp
+            | Key::PageDown
+    );
+    if motion {
+        if view.rect.is_some() && !s.column_to_multi {
+            // a column selection collapses to its main caret
+            doc.clear_extra_selections();
+            view.rect = None;
+            return handle_key(doc, view, key, m, page, s);
+        }
+        view.rect = None;
+    } else if !matches!(key, Key::Backspace | Key::Delete | Key::Enter | Key::Tab)
+        && !(ctrl && key == Key::D)
+    {
+        return false; // not a key of the editor
+    } else if matches!(key, Key::Enter | Key::Tab) {
+        view.rect = None;
+    } else if view.rect.is_some() {
+        doc.begin_undo_group();
+    }
+    let mut used = false;
+    doc.for_each_selection(|d| {
+        // each caret keeps its own column
+        view.desired_col = None;
+        used |= handle_key(d, view, key, m, page, s);
+    });
+    if view.rect.is_some() {
+        doc.end_undo_group();
+        after_rect_edit(doc, view, tab);
+    }
+    used
+}
+
+/// Types `text` at every selection (overtyping when `overtype`).
+pub fn type_multi(doc: &mut Document, view: &mut ViewState, text: &str, tab: usize) {
+    let overtype = view.overtype;
+    let rect = view.rect;
+    if let Some(r) = rect {
+        doc.begin_undo_group();
+        fill_rect(doc, &r, tab);
+    }
+    doc.for_each_selection(|d| {
+        if overtype && d.sel.is_empty() {
+            // replace as many characters as are typed, but never the
+            // line ending
+            let caret = d.sel.caret;
+            let end = d.line_end(d.line_of(caret));
+            let over = (caret + text.chars().count()).min(end);
+            d.select(caret, over);
+        }
+        d.type_text(text);
+    });
+    if rect.is_some() {
+        doc.end_undo_group();
+        after_rect_edit(doc, view, tab);
+    }
+    view.desired_col = None;
+}
+
+/// Pastes `text` at every selection; a column gets a line per caret.
+pub fn paste_multi(doc: &mut Document, view: &mut ViewState, text: &str, tab: usize) {
+    let rect = view.rect;
+    if let Some(r) = rect {
+        doc.begin_undo_group();
+        fill_rect(doc, &r, tab);
+    }
+    doc.paste_multi(text);
+    if rect.is_some() {
+        doc.end_undo_group();
+        after_rect_edit(doc, view, tab);
+    }
+    view.desired_col = None;
+}
+
+/// Cuts every selection to `copy` (the clipboard).
+pub fn cut_multi(doc: &mut Document, view: &mut ViewState, tab: usize, copy: impl FnOnce(String)) {
+    if !doc.any_selected() {
+        return;
+    }
+    copy(doc.selections_text());
+    doc.for_each_selection(|d| {
+        if !d.sel.is_empty() {
+            d.insert("");
+        }
+    });
+    after_rect_edit(doc, view, tab);
+}
+
+/// Leading of the numbers of the Column Editor.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Leading {
+    /// Left-aligned, padded with spaces after.
+    None,
+    Zeros,
+    Spaces,
+}
+
+/// What Edit > Column Editor inserts.
+#[derive(Debug, Clone, PartialEq)]
+pub enum ColumnInsert {
+    Text(String),
+    Numbers {
+        initial: u64,
+        step: u64,
+        repeat: u64,
+        base: u32,
+        upper: bool,
+        lead: Leading,
+    },
+}
+
+/// `n` in `base`, `width` wide with the given leading.
+pub fn format_number(n: u64, base: u32, upper: bool, width: usize, lead: Leading) -> String {
+    let digits = match base {
+        2 => format!("{n:b}"),
+        8 => format!("{n:o}"),
+        16 if upper => format!("{n:X}"),
+        16 => format!("{n:x}"),
+        _ => n.to_string(),
+    };
+    match lead {
+        Leading::None => format!("{digits:<width$}"),
+        Leading::Zeros => format!("{digits:0>width$}"),
+        Leading::Spaces => format!("{digits:>width$}"),
+    }
+}
+
+impl ColumnInsert {
+    /// The pieces for `count` lines or selections.
+    fn pieces(&self, count: usize) -> Vec<String> {
+        match self {
+            ColumnInsert::Text(t) => vec![t.clone(); count],
+            &ColumnInsert::Numbers {
+                initial,
+                step,
+                repeat,
+                base,
+                upper,
+                lead,
+            } => {
+                let repeat = repeat.max(1) as usize;
+                let numbers: Vec<u64> = (0..count)
+                    .map(|i| initial.wrapping_add((i / repeat) as u64 * step))
+                    .collect();
+                let width = |n: u64| format_number(n, base, upper, 0, Leading::None).len();
+                let w = width(initial).max(numbers.last().map_or(0, |n| width(*n)));
+                numbers
+                    .into_iter()
+                    .map(|n| format_number(n, base, upper, w, lead))
+                    .collect()
+            }
+        }
+    }
+}
+
+/// Edit > Column Editor: inserts text or a sequence of numbers at every
+/// selection of a column or multiple selection, leaving each insertion
+/// selected; with a single caret, in the caret's column on every line
+/// from the caret's to the last.
+pub fn column_insert(doc: &mut Document, view: &mut ViewState, what: &ColumnInsert, tab: usize) {
+    doc.begin_undo_group();
+    if doc.has_multiple() || view.rect.is_some() {
+        if let Some(r) = view.rect {
+            fill_rect(doc, &r, tab);
+        }
+        let count = doc.selections().len();
+        let mut pieces = what.pieces(count);
+        // the selections are visited from the last in the document
+        doc.for_each_selection(|d| {
+            let piece = pieces.pop().unwrap_or_default();
+            let start = d.sel.start();
+            d.insert(&piece);
+            d.select(start, start + piece.chars().count());
+        });
+        if let Some(r) = view.rect {
+            let left = r.cols().0;
+            let width = what.pieces(1)[0].chars().count();
+            view.rect = Some(RectSel {
+                anchor: (r.anchor.0, left),
+                caret: (r.caret.0, left + width),
+            });
+        }
+    } else {
+        let caret = doc.sel.caret;
+        let (first, col) = line_col(doc, caret, tab);
+        let last = doc.len_lines() - 1;
+        let pieces = what.pieces(last - first + 1);
+        for (line, piece) in (first..last + 1).zip(pieces).rev() {
+            let text = doc.line_text(line);
+            let cols = col_of(&text, text.chars().count(), tab);
+            let at = pos_at_col(doc, line, col, tab);
+            let fill = " ".repeat(col.saturating_sub(cols));
+            doc.replace_range(at, at, &format!("{fill}{piece}"));
+        }
+        doc.set_caret(caret, false);
+    }
+    doc.end_undo_group();
+}
+
+/// Validates a column selection against the document: commands that set
+/// the selection on their own end it.
+fn check_rect(doc: &Document, view: &mut ViewState) {
+    if let Some(r) = view.rect {
+        if doc.selections().len() != r.lines().count() || doc.line_of(doc.sel.caret) != r.caret.0 {
+            view.rect = None;
+        }
+    }
 }
 
 fn move_vertical(doc: &mut Document, view: &mut ViewState, delta: isize, extend: bool, tab: usize) {
@@ -399,6 +798,8 @@ pub fn show(
         ((room / char_w).floor() as usize).max(8)
     });
 
+    check_rect(doc, view);
+
     // ---- keyboard --------------------------------------------------------
     let had_focus = ui.memory(|m| m.has_focus(id));
     if view.focus {
@@ -413,24 +814,32 @@ pub fn show(
                     tab: true,
                     horizontal_arrows: true,
                     vertical_arrows: true,
-                    escape: false,
+                    escape: doc.has_multiple(),
                 },
             );
         });
         let events = ui.input(|i| i.events.clone());
-        let before = (doc.sel, doc.len_chars(), doc.can_undo(), doc.can_redo());
+        let before = (
+            doc.sel,
+            doc.extra.len(),
+            doc.len_chars(),
+            doc.can_undo(),
+            doc.can_redo(),
+        );
         for ev in events {
             if view.read_only {
                 // only reading: moving, selecting and copying
                 match &ev {
                     Event::Text(_) | Event::Paste(_) | Event::Ime(_) => continue,
                     Event::Cut => {
-                        if !doc.sel.is_empty() {
-                            ui.ctx().copy_text(doc.selected_text());
+                        if doc.any_selected() {
+                            ui.ctx().copy_text(doc.selections_text());
                         }
                         continue;
                     }
-                    Event::Key { key, .. } if !is_navigation(*key) => continue,
+                    Event::Key { key, .. } if !is_navigation(*key) && *key != Key::Escape => {
+                        continue
+                    }
                     _ => {}
                 }
             }
@@ -438,39 +847,19 @@ pub fn show(
                 Event::Text(t) => {
                     let m = ui.input(|i| i.modifiers);
                     if !(m.ctrl || m.command) || m.alt {
-                        if view.overtype && doc.sel.is_empty() {
-                            // replace as many characters as are typed, but
-                            // never the line ending
-                            let caret = doc.sel.caret;
-                            let end = doc.line_end(doc.line_of(caret));
-                            let over = (caret + t.chars().count()).min(end);
-                            doc.select(caret, over);
-                        }
-                        doc.type_text(&t);
-                        view.desired_col = None;
+                        type_multi(doc, view, &t, tab);
                         view.lsp.typed = t.chars().last();
                     }
                 }
                 Event::Copy => {
-                    if !doc.sel.is_empty() {
-                        ui.ctx().copy_text(doc.selected_text());
+                    if doc.any_selected() {
+                        ui.ctx().copy_text(doc.selections_text());
                     }
                 }
-                Event::Cut => {
-                    if !doc.sel.is_empty() {
-                        ui.ctx().copy_text(doc.selected_text());
-                        doc.insert("");
-                    }
-                }
+                Event::Cut => cut_multi(doc, view, tab, |t| ui.ctx().copy_text(t)),
                 // Text composed by an input method or an on-screen keyboard.
-                Event::Ime(egui::ImeEvent::Commit(t)) => {
-                    doc.type_text(&t);
-                    view.desired_col = None;
-                }
-                Event::Paste(t) => {
-                    doc.insert(&t);
-                    view.desired_col = None;
-                }
+                Event::Ime(egui::ImeEvent::Commit(t)) => type_multi(doc, view, &t, tab),
+                Event::Paste(t) => paste_multi(doc, view, &t, tab),
                 Event::Key {
                     key,
                     pressed: true,
@@ -479,13 +868,21 @@ pub fn show(
                 } => {
                     let plain = !(modifiers.ctrl || modifiers.command || modifiers.alt);
                     if !(plain && crate::lsp_ui::completion_key(&mut view.lsp, key)) {
-                        handle_key(doc, view, key, modifiers, page_rows, s);
+                        handle_key_multi(doc, view, key, modifiers, page_rows, s);
                     }
                 }
                 _ => {}
             }
         }
-        if before != (doc.sel, doc.len_chars(), doc.can_undo(), doc.can_redo()) {
+        if before
+            != (
+                doc.sel,
+                doc.extra.len(),
+                doc.len_chars(),
+                doc.can_undo(),
+                doc.can_redo(),
+            )
+        {
             view.reveal_caret = true;
         }
     }
@@ -552,10 +949,18 @@ pub fn show(
         // syntax highlighting of the lines on screen
         let colored = highlight(doc, view.visible_lines.0, view.visible_lines.1);
         let first_line = view.visible_lines.0;
-        let (sel_a, sel_b) = (doc.sel.start(), doc.sel.end());
-        let caret = doc.sel.caret;
-        let caret_line = doc.line_of(caret);
         let row_at = |p: egui::Pos2| ((p.y - origin.y) / row_h).floor().max(0.0) as usize;
+        // line and visual column under the pointer, past the line's end
+        // too (where a column selection may reach)
+        let cell = |p: egui::Pos2, doc: &Document| -> (usize, usize) {
+            let (line, seg) = lay.line_of_row(row_at(p).min(rows - 1));
+            let text = doc.line_text(line);
+            let (s0, _) = lay.segment(line, seg, text.chars().count());
+            let col = ((p.x - origin.x - text_left) / char_w + 0.5)
+                .floor()
+                .max(0.0) as usize;
+            (line, col_of(&text, s0, tab) + col)
+        };
 
         // ---- mouse -------------------------------------------------------
         let sense = if view.touch {
@@ -584,10 +989,14 @@ pub fn show(
                 doc.toggle_bookmark(lay.line_of_row(row_at(p)).0);
             }
         } else if let Some(p) = resp.interact_pointer_pos() {
-            let shift = ui.input(|i| i.modifiers.shift);
+            let m = ui.input(|i| i.modifiers);
+            let ctrl = m.command || m.ctrl;
+            // Ctrl+click and Ctrl+drag add selections (Multi-Editing)
+            let multi = s.multi_editing && ctrl && !m.alt && !view.touch;
             if view.touch && resp.long_touched() {
                 let (a, b) = doc.word_at(hit(p, doc));
                 doc.select(a, b);
+                view.rect = None;
             } else if resp.triple_clicked() {
                 let line = doc.line_of(hit(p, doc));
                 let end = if line + 1 < doc.len_lines() {
@@ -596,42 +1005,118 @@ pub fn show(
                     doc.len_chars()
                 };
                 doc.select(doc.line_start(line), end);
+                view.rect = None;
             } else if resp.double_clicked() {
                 let (a, b) = doc.word_at(hit(p, doc));
-                doc.select(a, b);
+                if multi {
+                    // the word takes the place of the caret the first
+                    // click added
+                    let others = doc.extra.clone();
+                    doc.set_selections(
+                        Selection {
+                            anchor: a,
+                            caret: b,
+                        },
+                        others,
+                    );
+                } else {
+                    doc.select(a, b);
+                    view.rect = None;
+                }
             } else if resp.drag_started() || resp.clicked() {
-                let pos = hit(p, doc);
-                doc.set_caret(pos, shift);
+                // a drag starts where the button went down
+                let at = if resp.drag_started() {
+                    ui.input(|i| i.pointer.press_origin()).unwrap_or(p)
+                } else {
+                    p
+                };
+                let pos = hit(at, doc);
                 view.desired_col = None;
                 view.lsp.completion = None;
-                // Ctrl+click goes to the definition, as in zedex
-                if resp.clicked() && ui.input(|i| i.modifiers.command) {
-                    view.lsp.definition_at = Some(pos);
+                if m.alt && !view.touch {
+                    // Alt+click/drag: a column selection; Alt+Shift+click
+                    // stretches the one there is
+                    let corner = cell(at, doc);
+                    let anchor = if m.shift {
+                        view.rect
+                            .map(|r| r.anchor)
+                            .unwrap_or_else(|| line_col(doc, doc.sel.anchor, tab))
+                    } else {
+                        corner
+                    };
+                    let r = RectSel {
+                        anchor,
+                        caret: corner,
+                    };
+                    view.rect = Some(r);
+                    apply_rect(doc, &r, tab);
+                    view.drag = Some(DragMode::Column);
+                } else if multi {
+                    view.rect = None;
+                    let caret = Selection {
+                        anchor: pos,
+                        caret: pos,
+                    };
+                    if resp.drag_started() {
+                        doc.add_selection(caret);
+                        view.drag = Some(DragMode::Add);
+                    } else if !doc.drop_selection_at(pos) {
+                        // a Ctrl+click on a caret takes it away
+                        doc.add_selection(caret);
+                    }
+                } else {
+                    view.rect = None;
+                    doc.set_caret(pos, m.shift);
+                    view.drag = Some(DragMode::Stream);
+                    // Ctrl+click goes to the definition, as in zedex, when
+                    // it does not add a caret
+                    if resp.clicked() && ctrl && !s.multi_editing {
+                        view.lsp.definition_at = Some(pos);
+                    }
                 }
             } else if resp.dragged() {
                 let pos = hit(p, doc);
-                doc.set_caret(pos, true);
+                match (view.drag, view.rect) {
+                    (Some(DragMode::Column), Some(mut r)) => {
+                        r.caret = cell(p, doc);
+                        view.rect = Some(r);
+                        apply_rect(doc, &r, tab);
+                    }
+                    (Some(DragMode::Add), _) => {
+                        let main = Selection {
+                            anchor: doc.sel.anchor,
+                            caret: pos,
+                        };
+                        let others = doc.extra.clone();
+                        doc.set_selections(main, others);
+                    }
+                    _ => doc.set_caret(pos, true),
+                }
                 view.desired_col = None;
                 if p.y < clip.top() || p.y > clip.bottom() {
                     view.reveal_caret = true;
                 }
             }
         }
+        if resp.drag_stopped() {
+            view.drag = None;
+        }
         if resp.clicked() || resp.drag_started() || resp.long_touched() {
             ui.memory_mut(|m| m.request_focus(id));
         }
         let focused = ui.memory(|m| m.has_focus(id));
-        // the clicks above may have moved the caret
-        let (sel_a, sel_b, caret, caret_line) = if doc.sel.caret != caret {
-            (
-                doc.sel.start(),
-                doc.sel.end(),
-                doc.sel.caret,
-                doc.line_of(doc.sel.caret),
-            )
-        } else {
-            (sel_a, sel_b, caret, caret_line)
-        };
+        // the clicks above may have moved the carets
+        let caret = doc.sel.caret;
+        let caret_line = doc.line_of(caret);
+        // the selected ranges in document order, for painting
+        let ranges: Vec<(usize, usize)> = doc
+            .selections_in_order()
+            .iter()
+            .filter(|s| !s.is_empty())
+            .map(|s| (s.start(), s.end()))
+            .collect();
+        // a column selection is painted as a block, past line ends too
+        let rect = view.rect.map(|r| (r.lines(), r.cols()));
 
         // ---- text, row by row --------------------------------------------
         let mut guides = egui::Mesh::default();
@@ -672,18 +1157,36 @@ pub fn show(
                         k.current_line,
                     );
                 }
-                if sel_a != sel_b && sel_a <= start + s1 && sel_b >= start + s0 {
-                    let a = col_of(&text, sel_a.saturating_sub(start).clamp(s0, s1), tab);
-                    let mut b = col_of(&text, (sel_b - start).clamp(s0, s1), tab) as f32;
-                    if last_seg && sel_b > start + len {
-                        b += 1.0; // the line ending is selected too
+                match &rect {
+                    Some((lines, (lo, hi))) if lines.contains(&line) => {
+                        let a = (*lo).max(c0);
+                        let b = if last_seg { *hi } else { (*hi).min(c1) };
+                        if b > a {
+                            painter.rect_filled(
+                                Rect::from_min_max(pos2(x_of(a), y), pos2(x_of(b), y + row_h)),
+                                0.0,
+                                k.selection,
+                            );
+                        }
                     }
-                    let x1 = origin.x + text_left + (b - c0 as f32) * char_w;
-                    painter.rect_filled(
-                        Rect::from_min_max(pos2(x_of(a), y), pos2(x1, y + row_h)),
-                        0.0,
-                        k.selection,
-                    );
+                    _ => {
+                        let from = ranges.partition_point(|r| r.1 < start + s0);
+                        for &(sel_a, sel_b) in
+                            ranges[from..].iter().take_while(|r| r.0 <= start + s1)
+                        {
+                            let a = col_of(&text, sel_a.saturating_sub(start).clamp(s0, s1), tab);
+                            let mut b = col_of(&text, (sel_b - start).clamp(s0, s1), tab) as f32;
+                            if last_seg && sel_b > start + len {
+                                b += 1.0; // the line ending is selected too
+                            }
+                            let x1 = origin.x + text_left + (b - c0 as f32) * char_w;
+                            painter.rect_filled(
+                                Rect::from_min_max(pos2(x_of(a), y), pos2(x1, y + row_h)),
+                                0.0,
+                                k.selection,
+                            );
+                        }
+                    }
                 }
                 if s.indent_guides && seg == 0 {
                     // a dotted line at every indent level inside the indent
@@ -884,13 +1387,35 @@ pub fn show(
                 });
             });
         }
-        if focused && (first..last).contains(&caret_row) {
+        if focused {
+            // every caret, the main one included; in a column selection
+            // they stand in its column, past short lines too
+            let carets: Vec<(usize, usize)> = match view.rect {
+                Some(r) => r
+                    .lines()
+                    .map(|line| {
+                        let pos = pos_at_col(doc, line, r.caret.1, tab);
+                        let (row, col) = lay.locate(doc, pos, tab);
+                        let (_, at) = line_col(doc, pos, tab);
+                        (row, col + r.caret.1.saturating_sub(at))
+                    })
+                    .collect(),
+                None => doc
+                    .selections()
+                    .iter()
+                    .map(|s| lay.locate(doc, s.caret, tab))
+                    .collect(),
+            };
             let t = ui.input(|i| i.time);
             let on = (t * 1000.0) as u64 % 1200 < 600;
             ui.ctx()
                 .request_repaint_after(std::time::Duration::from_millis(100));
-            if on {
-                let (x, y) = (caret_x.round(), caret_y);
+            for (row, col) in carets {
+                if !on || !(first..last).contains(&row) {
+                    continue;
+                }
+                let x = (origin.x + text_left + col as f32 * char_w).round();
+                let y = origin.y + row as f32 * row_h;
                 if view.overtype {
                     // overtype shows a bar under the character
                     painter.line_segment(
@@ -1034,6 +1559,180 @@ pub fn request_paste(ctx: &egui::Context) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn settings() -> EditorSettings {
+        EditorSettings {
+            font_size: 12.0,
+            tab_width: 4,
+            auto_indent: true,
+            show_whitespace: false,
+            show_eol: false,
+            indent_guides: false,
+            word_wrap: false,
+            wrap_symbol: false,
+            multi_editing: true,
+            column_to_multi: true,
+            colors: crate::theme::Theme::new(crate::theme::Mode::Light).editor,
+        }
+    }
+
+    #[test]
+    fn typing_in_a_column_fills_short_lines() {
+        let mut doc = Document::from_bytes(b"abcdef\nab\nabcdef");
+        let mut view = ViewState::default();
+        // Alt+drag from line 1 column 4 to line 3 column 4
+        let r = RectSel {
+            anchor: (0, 4),
+            caret: (2, 4),
+        };
+        apply_rect(&mut doc, &r, 4);
+        view.rect = Some(r);
+        assert_eq!(doc.selections().len(), 3);
+        type_multi(&mut doc, &mut view, "|", 4);
+        assert_eq!(doc.text(), "abcd|ef\nab  |\nabcd|ef");
+        // the column carries on after what was typed
+        assert_eq!(view.rect.map(|r| r.cols()), Some((5, 5)));
+        type_multi(&mut doc, &mut view, "+", 4);
+        assert_eq!(doc.text(), "abcd|+ef\nab  |+\nabcd|+ef");
+        // one undo takes back one keystroke on every line
+        doc.undo();
+        assert_eq!(doc.text(), "abcd|ef\nab  |\nabcd|ef");
+        doc.undo();
+        assert_eq!(doc.text(), "abcdef\nab\nabcdef");
+    }
+
+    #[test]
+    fn column_selection_copies_and_cuts_by_line() {
+        let mut doc = Document::from_bytes(b"12345\n67890\nabcde");
+        doc.eol = nex_core::Eol::Unix;
+        let mut view = ViewState::default();
+        let r = RectSel {
+            anchor: (0, 1),
+            caret: (2, 3),
+        };
+        apply_rect(&mut doc, &r, 4);
+        view.rect = Some(r);
+        assert_eq!(doc.selections_text(), "23\n78\nbc");
+        let mut copied = String::new();
+        cut_multi(&mut doc, &mut view, 4, |t| copied = t);
+        assert_eq!(copied, "23\n78\nbc");
+        assert_eq!(doc.text(), "145\n690\nade");
+        // pasting it back gives every line its piece
+        paste_multi(&mut doc, &mut view, &copied, 4);
+        assert_eq!(doc.text(), "12345\n67890\nabcde");
+    }
+
+    #[test]
+    fn keys_move_every_caret() {
+        let s = settings();
+        let mut doc = Document::from_bytes(b"one\ntwo\nsix");
+        let mut view = ViewState::default();
+        doc.set_selections(
+            Selection {
+                anchor: 0,
+                caret: 0,
+            },
+            vec![
+                Selection {
+                    anchor: 4,
+                    caret: 4,
+                },
+                Selection {
+                    anchor: 8,
+                    caret: 8,
+                },
+            ],
+        );
+        handle_key_multi(&mut doc, &mut view, Key::End, Modifiers::NONE, 10, &s);
+        type_multi(&mut doc, &mut view, ";", 4);
+        assert_eq!(doc.text(), "one;\ntwo;\nsix;");
+        handle_key_multi(&mut doc, &mut view, Key::Backspace, Modifiers::NONE, 10, &s);
+        assert_eq!(doc.text(), "one\ntwo\nsix");
+        // Esc keeps only the main caret
+        handle_key_multi(&mut doc, &mut view, Key::Escape, Modifiers::NONE, 10, &s);
+        assert!(!doc.has_multiple());
+        // Alt+Shift+Down twice: a column of carets
+        let alt_shift = Modifiers {
+            alt: true,
+            shift: true,
+            ..Modifiers::NONE
+        };
+        doc.set_caret(1, false);
+        handle_key_multi(&mut doc, &mut view, Key::ArrowDown, alt_shift, 10, &s);
+        handle_key_multi(&mut doc, &mut view, Key::ArrowDown, alt_shift, 10, &s);
+        handle_key_multi(&mut doc, &mut view, Key::ArrowRight, alt_shift, 10, &s);
+        assert_eq!(
+            doc.selections_text(),
+            format!("n{0}w{0}i", doc.eol.as_str())
+        );
+        // the key events of typed letters and of Ctrl+C leave it alone
+        handle_key_multi(&mut doc, &mut view, Key::X, Modifiers::NONE, 10, &s);
+        handle_key_multi(&mut doc, &mut view, Key::C, Modifiers::COMMAND, 10, &s);
+        assert!(view.rect.is_some());
+        type_multi(&mut doc, &mut view, "_", 4);
+        assert_eq!(doc.text(), "o_e\nt_o\ns_x");
+        // without Column Selection to Multi-Editing an arrow key ends it
+        let single = EditorSettings {
+            column_to_multi: false,
+            ..s
+        };
+        handle_key_multi(
+            &mut doc,
+            &mut view,
+            Key::ArrowLeft,
+            Modifiers::NONE,
+            10,
+            &single,
+        );
+        assert!(!doc.has_multiple());
+    }
+
+    #[test]
+    fn column_editor_numbers_and_text() {
+        assert_eq!(format_number(5, 10, false, 3, Leading::Zeros), "005");
+        assert_eq!(format_number(5, 10, false, 3, Leading::Spaces), "  5");
+        assert_eq!(format_number(5, 10, false, 3, Leading::None), "5  ");
+        assert_eq!(format_number(255, 16, true, 2, Leading::None), "FF");
+        assert_eq!(format_number(5, 2, false, 0, Leading::None), "101");
+
+        // single caret: from its line down, in its column
+        let mut doc = Document::from_bytes(b"a\nbb\n\nc");
+        let mut view = ViewState::default();
+        doc.set_caret(1, false);
+        let numbers = ColumnInsert::Numbers {
+            initial: 8,
+            step: 1,
+            repeat: 1,
+            base: 10,
+            upper: false,
+            lead: Leading::Zeros,
+        };
+        column_insert(&mut doc, &mut view, &numbers, 4);
+        assert_eq!(doc.text(), "a08\nb09b\n 10\nc11");
+        doc.undo();
+        assert_eq!(doc.text(), "a\nbb\n\nc");
+
+        // a column: each line gets its piece, selected
+        let r = RectSel {
+            anchor: (0, 1),
+            caret: (3, 1),
+        };
+        apply_rect(&mut doc, &r, 4);
+        view.rect = Some(r);
+        let repeat = ColumnInsert::Numbers {
+            initial: 1,
+            step: 2,
+            repeat: 2,
+            base: 10,
+            upper: false,
+            lead: Leading::None,
+        };
+        column_insert(&mut doc, &mut view, &repeat, 4);
+        assert_eq!(doc.text(), "a1\nb1b\n 3\nc3");
+        assert_eq!(doc.selections().len(), 4);
+        column_insert(&mut doc, &mut view, &ColumnInsert::Text("x".into()), 4);
+        assert_eq!(doc.text(), "ax\nbxb\n x\ncx");
+    }
 
     #[test]
     fn indent_guides_follow_the_block() {

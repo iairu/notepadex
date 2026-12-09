@@ -6,6 +6,19 @@ use crate::editor;
 use crate::resources::cmd::*;
 use nex_core::{Document, Encoding, Eol};
 
+/// Edit > Column Mode... (the text of Notepad++'s message box).
+const COLUMN_MODE_TIP: &str = "There are 3 ways to switch to column-select mode:
+
+1. (Keyboard and Mouse)  Hold Alt while left-click dragging
+
+2. (Keyboard only)  Hold Alt+Shift while using arrow keys
+
+3. (Keyboard or Mouse)
+      Put caret at desired start of column block position, then
+       execute \"Begin/End Select in Column Mode\" command;
+      Move caret to desired end of column block position, then
+       execute \"Begin/End Select in Column Mode\" command again";
+
 /// Char range covering whole lines touched by the selection.
 fn selected_lines(doc: &Document) -> (usize, usize) {
     let first = doc.line_of(doc.sel.start());
@@ -285,23 +298,20 @@ impl App {
                 self.doc().redo();
             }
             IDM_EDIT_CUT => {
-                let doc = self.doc();
-                if !doc.sel.is_empty() {
-                    ctx.copy_text(doc.selected_text());
-                    doc.insert("");
-                }
+                let tab = self.tab();
+                editor::cut_multi(&mut tab.doc, &mut tab.view, tab_width, |t| ctx.copy_text(t));
             }
             IDM_EDIT_COPY => {
                 let doc = self.doc();
-                if !doc.sel.is_empty() {
-                    ctx.copy_text(doc.selected_text());
+                if doc.any_selected() {
+                    ctx.copy_text(doc.selections_text());
                 }
             }
             IDM_EDIT_PASTE => {
                 self.tab().view.focus = true;
                 editor::request_paste(ctx);
             }
-            IDM_EDIT_DELETE => self.doc().delete_forward(),
+            IDM_EDIT_DELETE => self.doc().for_each_selection(|d| d.delete_forward()),
             IDM_EDIT_SELECTALL => self.doc().select_all(),
             IDM_EDIT_INSERT_DATETIME_SHORT => self.doc().insert(&date_time(false)),
             IDM_EDIT_INSERT_DATETIME_LONG => self.doc().insert(&date_time(true)),
@@ -338,7 +348,91 @@ impl App {
             IDM_FORMAT_TODOS => self.doc().convert_eol(Eol::Windows),
             IDM_FORMAT_TOUNIX => self.doc().convert_eol(Eol::Unix),
             IDM_FORMAT_TOMAC => self.doc().convert_eol(Eol::Mac),
-            IDM_EDIT_COLUMNMODE => self.dialogs.open_generic("IDD_COLUMNEDIT"),
+            IDM_EDIT_COLUMNMODE => self.dialogs.open_column_editor(),
+            IDM_EDIT_COLUMNMODETIP => self.dialogs.message("Column Mode Tip", COLUMN_MODE_TIP),
+            IDM_EDIT_BEGINENDSELECT | IDM_EDIT_BEGINENDSELECT_COLUMNMODE => {
+                let column = id == IDM_EDIT_BEGINENDSELECT_COLUMNMODE;
+                let tab = self.tab();
+                let caret = tab.doc.sel.caret;
+                match tab.view.begin_select.take() {
+                    None => tab.view.begin_select = Some((caret, column)),
+                    Some((start, _)) if column => {
+                        let r = editor::RectSel {
+                            anchor: editor::line_col(&tab.doc, start, tab_width),
+                            caret: editor::line_col(&tab.doc, caret, tab_width),
+                        };
+                        editor::apply_rect(&mut tab.doc, &r, tab_width);
+                        tab.view.rect = Some(r);
+                    }
+                    Some((start, _)) => {
+                        tab.view.rect = None;
+                        tab.doc.select(start, caret);
+                    }
+                }
+            }
+            IDM_EDIT_MULTISELECTALL
+            | IDM_EDIT_MULTISELECTALLMATCHCASE
+            | IDM_EDIT_MULTISELECTALLWHOLEWORD
+            | IDM_EDIT_MULTISELECTALLMATCHCASEWHOLEWORD
+            | IDM_EDIT_MULTISELECTNEXT
+            | IDM_EDIT_MULTISELECTNEXTMATCHCASE
+            | IDM_EDIT_MULTISELECTNEXTWHOLEWORD
+            | IDM_EDIT_MULTISELECTNEXTMATCHCASEWHOLEWORD => {
+                let all = matches!(
+                    id,
+                    IDM_EDIT_MULTISELECTALL
+                        | IDM_EDIT_MULTISELECTALLMATCHCASE
+                        | IDM_EDIT_MULTISELECTALLWHOLEWORD
+                        | IDM_EDIT_MULTISELECTALLMATCHCASEWHOLEWORD
+                );
+                let opts = nex_core::SearchOptions {
+                    match_case: matches!(
+                        id,
+                        IDM_EDIT_MULTISELECTALLMATCHCASE
+                            | IDM_EDIT_MULTISELECTALLMATCHCASEWHOLEWORD
+                            | IDM_EDIT_MULTISELECTNEXTMATCHCASE
+                            | IDM_EDIT_MULTISELECTNEXTMATCHCASEWHOLEWORD
+                    ),
+                    whole_word: matches!(
+                        id,
+                        IDM_EDIT_MULTISELECTALLWHOLEWORD
+                            | IDM_EDIT_MULTISELECTALLMATCHCASEWHOLEWORD
+                            | IDM_EDIT_MULTISELECTNEXTWHOLEWORD
+                            | IDM_EDIT_MULTISELECTNEXTMATCHCASEWHOLEWORD
+                    ),
+                    ..Default::default()
+                };
+                self.multi_select = opts;
+                let tab = self.tab();
+                tab.view.rect = None;
+                if all {
+                    tab.doc.multi_select_all(opts);
+                } else {
+                    tab.doc.multi_select_next(opts);
+                }
+                tab.view.reveal_caret = true;
+            }
+            IDM_EDIT_MULTISELECTUNDO => {
+                let tab = self.tab();
+                tab.view.rect = None;
+                tab.doc.drop_main_selection();
+                tab.view.reveal_caret = true;
+            }
+            IDM_EDIT_MULTISELECTSSKIP => {
+                let opts = self.multi_select;
+                let tab = self.tab();
+                tab.view.rect = None;
+                let before = tab.doc.selections().len();
+                let had_text = !tab.doc.sel.is_empty();
+                if tab.doc.multi_select_next(opts)
+                    && had_text
+                    && tab.doc.selections().len() > before
+                {
+                    // the one skipped was the main one before
+                    tab.doc.extra.pop();
+                }
+                tab.view.reveal_caret = true;
+            }
 
             // ----- Search --------------------------------------------------
             IDM_SEARCH_FIND | IDM_SEARCH_REPLACE | IDM_SEARCH_FINDINFILES | IDM_SEARCH_MARK => {
