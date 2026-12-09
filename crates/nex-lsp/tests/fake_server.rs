@@ -25,6 +25,19 @@ fn next(m: &LspManager, want: impl Fn(&Event) -> bool) -> Event {
     }
 }
 
+/// Removes the test directory. Closing the last document stops the server
+/// in the background, and on Windows a folder cannot be removed while a
+/// running process has it as its working directory, so this waits for the
+/// server to be gone (the manager kills it after one second).
+fn remove_dir(dir: &std::path::Path) {
+    let mut tries = 0;
+    while let Err(e) = std::fs::remove_dir_all(dir) {
+        tries += 1;
+        assert!(tries < 50, "cannot remove {}: {e}", dir.display());
+        std::thread::sleep(Duration::from_millis(100));
+    }
+}
+
 #[test]
 fn diagnostics_completion_hover_definition() {
     let mut m = manager();
@@ -145,7 +158,7 @@ fn diagnostics_completion_hover_definition() {
 
     m.send(Command::Close { doc: 7 });
     drop(m);
-    std::fs::remove_dir_all(&dir).unwrap();
+    remove_dir(&dir);
 }
 
 #[test]
