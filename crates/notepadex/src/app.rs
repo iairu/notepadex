@@ -79,8 +79,8 @@ pub struct App {
     next_tab_id: u64,
     pub settings: EditorSettings,
     toolbar: Vec<ToolItem>,
-    shortcuts: Vec<(KeyboardShortcut, i32)>,
-    shortcut_text: HashMap<i32, String>,
+    pub shortcuts: Vec<(KeyboardShortcut, i32)>,
+    pub shortcut_text: HashMap<i32, String>,
     command_titles: HashMap<i32, String>,
     pub dialogs: Dialogs,
     pub palette: crate::palette::Palette,
@@ -137,10 +137,43 @@ pub struct App {
     pub run_history: Vec<String>,
     /// Run menu commands saved from the Run dialog: name and command line.
     pub user_commands: Vec<(String, String)>,
+    /// Scintilla commands given other keys in the Shortcut Mapper.
+    pub scintilla_keys: crate::shortcuts::ScintillaKeys,
 }
 
 /// Where NotepadEX keeps its settings (plugins, user defined languages,
 /// contextMenu.xml...).
+/// Reads a settings file of NotepadEX (shortcuts.xml...): from the
+/// settings folder, or the browser's storage in the web app.
+pub fn read_config(name: &str) -> Option<String> {
+    #[cfg(not(target_arch = "wasm32"))]
+    {
+        std::fs::read_to_string(config_dir().join(name)).ok()
+    }
+    #[cfg(target_arch = "wasm32")]
+    {
+        crate::platform::storage_get(&format!("notepadex:{name}"))
+    }
+}
+
+/// Writes a settings file (see [`read_config`]).
+pub fn write_config(name: &str, text: &str) -> std::io::Result<()> {
+    #[cfg(not(target_arch = "wasm32"))]
+    {
+        let dir = config_dir();
+        std::fs::create_dir_all(&dir)?;
+        std::fs::write(dir.join(name), text)
+    }
+    #[cfg(target_arch = "wasm32")]
+    {
+        if crate::platform::storage_set(&format!("notepadex:{name}"), text) {
+            Ok(())
+        } else {
+            Err(std::io::Error::other("the browser storage is full"))
+        }
+    }
+}
+
 pub fn config_dir() -> PathBuf {
     #[cfg(not(target_arch = "wasm32"))]
     {
@@ -205,7 +238,8 @@ fn load_icon_sized(path: &str, size: u32) -> Option<egui::ColorImage> {
     ))
 }
 
-fn vk_to_key(vk: &str) -> Option<Key> {
+/// The key of a Notepad++ `VK_` name.
+pub fn vk_name_to_key(vk: &str) -> Option<Key> {
     let name = vk.strip_prefix("VK_")?;
     Some(match name {
         "TAB" => Key::Tab,
@@ -225,22 +259,6 @@ fn vk_to_key(vk: &str) -> Option<Key> {
         "ESCAPE" => Key::Escape,
         _ => Key::from_name(name)?,
     })
-}
-
-/// How a shortcut shows in the menus: "Ctrl+Alt+Shift+Key".
-pub fn shortcut_label(m: egui::Modifiers, key: Key) -> String {
-    let mut text = String::new();
-    if m.ctrl || m.command {
-        text += "Ctrl+";
-    }
-    if m.alt {
-        text += "Alt+";
-    }
-    if m.shift {
-        text += "Shift+";
-    }
-    text += key.name();
-    text
 }
 
 /// Key name as Notepad++ prints it in menus.
@@ -532,7 +550,7 @@ impl App {
             ) {
                 continue;
             }
-            if let Some(key) = vk_to_key(vk) {
+            if let Some(key) = vk_name_to_key(vk) {
                 let modifiers = Modifiers {
                     alt: *alt,
                     ctrl: *ctrl,
@@ -626,6 +644,7 @@ impl App {
             updater: Default::default(),
             run_history: Vec::new(),
             user_commands: Vec::new(),
+            scintilla_keys: Default::default(),
         };
         // The session first: files of the command line join it.
         crate::platform::startup(&mut app, ctx, &launch);
@@ -642,7 +661,7 @@ impl App {
                 .filter_map(|n| resources::command_id(n.trim()).or_else(|| n.trim().parse().ok()))
                 .collect();
         }
-        crate::dialog_ops::install_user_commands(&mut app);
+        crate::shortcuts::load(&mut app);
         if let Ok(query) = std::env::var("NOTEPADEX_PALETTE") {
             app.palette.show(&query);
         }
@@ -1042,6 +1061,9 @@ impl App {
                                 *clicked = Some(id);
                             }
                         }
+                        if ui.button("Modify Shortcut/Delete Command...").clicked() {
+                            *clicked = Some(cmd::IDM_SETTING_SHORTCUT_MAPPER_RUN);
+                        }
                     }
                 }
                 MenuItem::Popup { text, items } => {
@@ -1068,6 +1090,10 @@ impl App {
                                 if ui.add_enabled(!self.macros.recording, button).clicked() {
                                     *clicked = Some(id);
                                 }
+                            }
+                            ui.separator();
+                            if ui.button("Modify Shortcut/Delete Macro...").clicked() {
+                                *clicked = Some(cmd::IDM_SETTING_SHORTCUT_MAPPER_MACRO);
                             }
                         }
                     });
@@ -1733,6 +1759,9 @@ impl eframe::App for App {
             }
         }
         if !modal_open && !self.palette.open {
+            // keys given to Scintilla commands in the Shortcut Mapper
+            let keys = &self.scintilla_keys;
+            commands.extend(ctx.input_mut(|i| keys.translate(&mut i.events)));
             for (shortcut, id) in &self.shortcuts {
                 if ctx.input_mut(|i| i.consume_shortcut(shortcut)) {
                     commands.push(*id);

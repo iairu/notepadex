@@ -584,10 +584,7 @@ impl Dialogs {
         self.save_macro_open = true;
         self.save_run_command = None;
         let mut s = DialogState::default();
-        let mut keys = vec![String::new()];
-        keys.extend(('A'..='Z').map(|c| c.to_string()));
-        keys.extend(('0'..='9').map(|c| c.to_string()));
-        keys.extend((1..=12).map(|n| format!("F{n}")));
+        let keys = crate::shortcuts::key_choices();
         let keys: Vec<&str> = keys.iter().map(|s| s.as_str()).collect();
         s.set_items("IDC_KEY_COMBO", &keys);
         s.focus = Some("IDC_NAME_EDIT".to_string());
@@ -916,7 +913,9 @@ fn show_generic(app: &mut App, ctx: &egui::Context) {
         let Some(mut state) = app.dialogs.generic_state(&name).map(std::mem::take) else {
             continue;
         };
-        let dlg = resources::dialog(&name);
+        let dlg = crate::dialog_ops::template(&name).unwrap_or_else(|| resources::dialog(&name));
+        let hidden = crate::dialog_ops::hidden(&name, &state);
+        let visible = |c: &Control| !hidden.contains(&c.id_name.as_str());
         let mut open = true;
         let title = crate::dialog_ops::title(&name, &state).unwrap_or_else(|| {
             if dlg.caption.is_empty() {
@@ -925,7 +924,8 @@ fn show_generic(app: &mut App, ctx: &egui::Context) {
                 dlg.caption.clone()
             }
         });
-        let events = dialog::show_window(ctx, dlg, &title, &mut open, &mut state, &all, |_, _| {});
+        let events =
+            dialog::show_window(ctx, dlg, &title, &mut open, &mut state, &visible, |_, _| {});
         let handled = crate::dialog_ops::handle(app, ctx, &name, &mut state, &events);
         if !handled
             && matches!(
@@ -1069,42 +1069,16 @@ fn show_save_macro(app: &mut App, ctx: &egui::Context) {
                 s.checked("IDC_ALT_CHECK"),
                 s.checked("IDC_SHIFT_CHECK"),
             );
-            let key = egui::Key::from_name(&key_name);
+            let key = crate::shortcuts::key_by_name(&key_name).map(|k| {
+                egui::KeyboardShortcut::new(crate::shortcuts::modifiers(ctrl, alt, shift), k)
+            });
             if let Some(command) = app.dialogs.save_run_command.take() {
-                let mut modifiers = egui::Modifiers::NONE;
-                modifiers.ctrl = ctrl;
-                modifiers.command = ctrl;
-                modifiers.alt = alt;
-                modifiers.shift = shift;
-                crate::dialog_ops::add_user_command(
-                    app,
-                    name,
-                    command,
-                    key.map(|k| (modifiers, k)),
-                );
+                crate::dialog_ops::add_user_command(app, name, command, key);
             } else {
                 let id = crate::macros::ID_MACRO + app.macros.saved.len() as i32;
                 app.macros.saved.push((name, app.macros.current.clone()));
-                let Some(key) = key else {
-                    app.dialogs.save_macro_open = false;
-                    return;
-                };
-                let mut modifiers = egui::Modifiers::NONE;
-                let mut text = String::new();
-                if ctrl {
-                    modifiers |= egui::Modifiers::CTRL;
-                    text += "Ctrl+";
-                }
-                if alt {
-                    modifiers |= egui::Modifiers::ALT;
-                    text += "Alt+";
-                }
-                if shift {
-                    modifiers |= egui::Modifiers::SHIFT;
-                    text += "Shift+";
-                }
-                text += &key_name;
-                app.bind_shortcut(egui::KeyboardShortcut::new(modifiers, key), id, text);
+                crate::shortcuts::set_key(app, id, key);
+                crate::shortcuts::save(app);
             }
             open = false;
         }
