@@ -5,11 +5,17 @@ Where the NotepadEX icon comes from on each platform.
 | Platform | Icon | Made by |
 | --- | --- | --- |
 | Windows, `notepadex.exe` | `docs/brand/logo/notepadex.ico`, embedded as icon 1 with the version information | `crates/notepadex/build.rs` |
-| Windows installer | the same `.ico`: shortcuts, Apps & features, file associations | `installer/NotepadEX.wxs` |
+| Windows installer | the same `.ico`: shortcuts, Apps & features | `installer/NotepadEX.wxs` |
+| Windows, files that open in NotepadEX (.txt, .md) | `docs/brand/logo/notepadex-file.ico`: a page with the NotepadEX mark in the corner | `installer/NotepadEX.wxs` (`DefaultIcon` of each file type) |
+| macOS, documents | `macos/NotepadEX-document.icns`, the same page icon | `CFBundleTypeIconFile` in `macos/Info.plist` |
 | Linux | `docs/brand/png/icon-*.png` and `logo/mark.svg` in the hicolor theme, `notepadex.desktop` | `linux/install.sh` |
 | macOS | `macos/NotepadEX.icns`, from `docs/brand/png/app-icon-1024.png` | `macos/make-app.sh` |
 | Every desktop, the window | the `.ico` (the app tile on macOS), set at start | `crates/notepadex/src/main.rs` |
 | Web app | favicon and manifest icons | `website/` |
+
+The document icon is made by `docs/brand/tools/file_icon.js` (the SVG, the
+`.ico`, the `.icns` and `docs/brand/png/file-icon-*.png`). Linux shows the
+icon theme's own icon for text files, by MIME type, so it has no document icon.
 
 Each install step also refreshes the icons the system has cached, so the
 logo shows at once: the MSI runs `ie4uinit -show` at the end of an install,

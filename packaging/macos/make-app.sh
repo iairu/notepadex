@@ -24,6 +24,7 @@ rm -rf "$app"
 mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"
 cp "$program" "$app/Contents/MacOS/notepadex"
 cp "$root/packaging/macos/NotepadEX.icns" "$app/Contents/Resources/"
+cp "$root/packaging/macos/NotepadEX-document.icns" "$app/Contents/Resources/"
 sed "s/@VERSION@/$version/g" "$root/packaging/macos/Info.plist" > "$app/Contents/Info.plist"
 printf 'APPL????' > "$app/Contents/PkgInfo"
 

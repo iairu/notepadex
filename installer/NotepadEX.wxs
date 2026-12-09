@@ -52,6 +52,11 @@
       <Component>
         <File Id="NotepadExIco" Source="docs\brand\logo\notepadex.ico" KeyPath="yes" />
       </Component>
+      <!-- The document icon: a page with the NotepadEX mark in the corner,
+           for the files that open in NotepadEX (docs/brand/tools/file_icon.js). -->
+      <Component>
+        <File Id="NotepadExFileIco" Source="docs\brand\logo\notepadex-file.ico" KeyPath="yes" />
+      </Component>
       <Component>
         <File Id="AssociateCmd" Source="installer\associate.cmd" KeyPath="yes" />
       </Component>
@@ -72,7 +77,7 @@
                        Value="[#NotepadExExe]" Type="string" KeyPath="yes" />
         <RegistryKey Root="HKLM" Key="Software\Classes\Applications\notepadex.exe">
           <RegistryValue Name="FriendlyAppName" Value="NotepadEX" Type="string" />
-          <RegistryValue Key="DefaultIcon" Value="[#NotepadExIco]" Type="string" />
+          <RegistryValue Key="DefaultIcon" Value="[#NotepadExFileIco]" Type="string" />
           <RegistryValue Key="shell\open\command" Value="&quot;[#NotepadExExe]&quot; &quot;%1&quot;" Type="string" />
           <RegistryValue Key="SupportedTypes" Name=".txt" Value="" Type="string" />
           <RegistryValue Key="SupportedTypes" Name=".md" Value="" Type="string" />
@@ -91,7 +96,7 @@
         <RegistryKey Root="HKLM" Key="Software\Classes\NotepadEX.txt">
           <RegistryValue Value="Text Document" Type="string" KeyPath="yes" />
           <RegistryValue Name="FriendlyTypeName" Value="Text Document" Type="string" />
-          <RegistryValue Key="DefaultIcon" Value="[#NotepadExIco]" Type="string" />
+          <RegistryValue Key="DefaultIcon" Value="[#NotepadExFileIco]" Type="string" />
           <RegistryValue Key="shell\open\command" Value="&quot;[#NotepadExExe]&quot; &quot;%1&quot;" Type="string" />
         </RegistryKey>
         <RegistryValue Root="HKLM" Key="Software\Classes\.txt\OpenWithProgids" Name="NotepadEX.txt" Value="" Type="string" />
@@ -100,7 +105,7 @@
         <RegistryKey Root="HKLM" Key="Software\Classes\NotepadEX.md">
           <RegistryValue Value="Markdown Document" Type="string" KeyPath="yes" />
           <RegistryValue Name="FriendlyTypeName" Value="Markdown Document" Type="string" />
-          <RegistryValue Key="DefaultIcon" Value="[#NotepadExIco]" Type="string" />
+          <RegistryValue Key="DefaultIcon" Value="[#NotepadExFileIco]" Type="string" />
           <RegistryValue Key="shell\open\command" Value="&quot;[#NotepadExExe]&quot; &quot;%1&quot;" Type="string" />
         </RegistryKey>
         <RegistryValue Root="HKLM" Key="Software\Classes\.md\OpenWithProgids" Name="NotepadEX.md" Value="" Type="string" />
