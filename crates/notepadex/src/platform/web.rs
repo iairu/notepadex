@@ -34,6 +34,10 @@ extern "C" {
     pub fn is_touch_device() -> bool;
     #[wasm_bindgen(js_name = printHtml)]
     fn print_html(html: &str) -> bool;
+    #[wasm_bindgen(js_name = openUrl)]
+    fn open_url_js(url: &str) -> bool;
+    #[wasm_bindgen(js_name = readClipboardType)]
+    fn read_clipboard_type(mime: &str, deliver: &JsValue);
     #[wasm_bindgen(js_name = guardUnload)]
     fn guard_unload(dirty: &JsValue);
 }
@@ -57,6 +61,11 @@ pub fn print_page(_name: &str, html: &str) -> std::io::Result<()> {
     } else {
         Err(std::io::Error::other("the browser blocked the new tab"))
     }
+}
+
+/// Hands `bytes` to the browser as a download named `name`.
+pub fn download(name: &str, bytes: &[u8]) {
+    save_file(name, bytes);
 }
 
 /// The browser offers no folders to browse.
@@ -185,4 +194,55 @@ pub fn poll(app: &mut App, ctx: &egui::Context) {
     let stored = session::autosave(app, ctx);
     let dirty = app.tabs.iter().any(|t| t.doc.is_dirty());
     AT_RISK.with(|r| r.set(dirty && !stored));
+}
+
+/// Opens `url` in a new browser tab.
+pub fn open_url(_ctx: &egui::Context, url: &str) -> std::io::Result<()> {
+    if open_url_js(url) {
+        Ok(())
+    } else {
+        Err(std::io::Error::other("the browser blocked the new tab"))
+    }
+}
+
+/// A browser cannot hand files to other programs.
+pub fn open_with_system(_target: &str) -> std::io::Result<()> {
+    Err(std::io::Error::other("not available in the web app"))
+}
+
+pub fn reveal_in_file_manager(_path: &std::path::Path) -> std::io::Result<()> {
+    Err(std::io::Error::other("not available in the web app"))
+}
+
+pub fn open_terminal(_dir: &std::path::Path, _powershell: bool) -> std::io::Result<()> {
+    Err(std::io::Error::other("not available in the web app"))
+}
+
+pub fn move_to_trash(_path: &std::path::Path) -> std::io::Result<()> {
+    Err(std::io::Error::other("not available in the web app"))
+}
+
+thread_local! {
+    /// Paste Special: the HTML or RTF content the browser handed over.
+    static SPECIAL_PASTE: RefCell<Option<Option<String>>> = const { RefCell::new(None) };
+}
+
+/// Edit > Paste Special > Paste HTML / RTF Content: asks the browser for
+/// that flavour of the clipboard; [`take_special_paste`] has it once it
+/// arrives.
+pub fn request_special_paste(ctx: &egui::Context, html: bool) {
+    let repaint = ctx.clone();
+    let deliver = Closure::<dyn FnMut(JsValue)>::new(move |v: JsValue| {
+        SPECIAL_PASTE.with(|p| *p.borrow_mut() = Some(v.as_string()));
+        repaint.request_repaint();
+    });
+    let mime = if html { "text/html" } else { "text/rtf" };
+    read_clipboard_type(mime, deliver.as_ref());
+    CALLBACKS.with(|c| c.borrow_mut().push(deliver.into_js_value()));
+}
+
+/// The content asked for by [`request_special_paste`]: `Some(None)` when
+/// the clipboard had none.
+pub fn take_special_paste() -> Option<Option<String>> {
+    SPECIAL_PASTE.with(|p| p.borrow_mut().take())
 }

@@ -29,25 +29,6 @@ fn selected_lines(doc: &Document) -> (usize, usize) {
     (first, last)
 }
 
-fn convert_case(doc: &mut Document, upper: bool) {
-    if doc.sel.is_empty() {
-        return;
-    }
-    let sel = doc.sel;
-    let text = doc.selected_text();
-    let converted: String = if upper {
-        text.to_uppercase()
-    } else {
-        text.to_lowercase()
-    };
-    if converted != text {
-        doc.replace_range(sel.start(), sel.end(), &converted);
-        if converted.chars().count() == text.chars().count() {
-            doc.select(sel.anchor, sel.caret);
-        }
-    }
-}
-
 fn duplicate_line(doc: &mut Document) {
     let line = doc.line_of(doc.sel.caret);
     let caret = doc.sel.caret;
@@ -116,6 +97,7 @@ fn delete_lines(doc: &mut Document, marked: bool) {
     doc.end_undo_group();
 }
 
+#[cfg(test)]
 fn trim_trailing(doc: &mut Document) {
     doc.begin_undo_group();
     for line in 0..doc.len_lines() {
@@ -338,13 +320,10 @@ impl App {
             ),
             IDM_EDIT_INS_TAB => editor::indent_lines(self.doc(), false, tab_width),
             IDM_EDIT_RMV_TAB => editor::indent_lines(self.doc(), true, tab_width),
-            IDM_EDIT_UPPERCASE => convert_case(self.doc(), true),
-            IDM_EDIT_LOWERCASE => convert_case(self.doc(), false),
             IDM_EDIT_DUP_LINE => duplicate_line(self.doc()),
             IDM_EDIT_LINE_UP => move_lines(self.doc(), false),
             IDM_EDIT_LINE_DOWN => move_lines(self.doc(), true),
             IDM_EDIT_JOIN_LINES => join_lines(self.doc()),
-            IDM_EDIT_TRIMTRAILING => trim_trailing(self.doc()),
             IDM_FORMAT_TODOS => self.doc().convert_eol(Eol::Windows),
             IDM_FORMAT_TOUNIX => self.doc().convert_eol(Eol::Unix),
             IDM_FORMAT_TOMAC => self.doc().convert_eol(Eol::Mac),
@@ -721,6 +700,10 @@ impl App {
                 self.cloud.window_open = true;
             }
 
+            _ if crate::edit_ops::run(self, ctx, id) => {}
+            _ if crate::search_ops::run(self, ctx, id) => {}
+            _ if crate::file_ops::run(self, ctx, id) => edited = false,
+            _ if crate::view_ops::run(self, ctx, id) => edited = false,
             _ if crate::syntax::run_command(self, ctx, id) => edited = false,
             _ if crate::lsp::run_command(self, ctx, id) => {}
             _ => {
@@ -795,7 +778,11 @@ mod tests {
         trim_trailing(&mut d);
         assert_eq!(d.text(), "a\n\tb\nc");
         d.select(0, 1);
-        convert_case(&mut d, true);
+        crate::textops::convert_selections(
+            &mut d,
+            crate::textops::Case::Upper,
+            &mut crate::textops::Rng::new(1),
+        );
         assert_eq!(d.text(), "A\n\tb\nc");
         assert_eq!((d.sel.anchor, d.sel.caret), (0, 1));
         assert_eq!(civil_from_days(0), (1970, 1, 1));

@@ -119,3 +119,31 @@ export function printHtml(html) {
   w.document.close();
   return true;
 }
+
+// Opens a URL in a new browser tab. Returns false when it was blocked.
+export function openUrl(url) {
+  const w = window.open(url, "_blank", "noopener");
+  return w !== null || true;
+}
+
+// Reads the HTML (or RTF) flavour of the clipboard. Calls `deliver(text)`
+// with the content, or with null when there is none or access is refused.
+export function readClipboardType(mime, deliver) {
+  if (!navigator.clipboard || !navigator.clipboard.read) {
+    deliver(null);
+    return;
+  }
+  navigator.clipboard
+    .read()
+    .then(async (items) => {
+      for (const item of items) {
+        if (item.types.includes(mime)) {
+          const blob = await item.getType(mime);
+          deliver(await blob.text());
+          return;
+        }
+      }
+      deliver(null);
+    })
+    .catch(() => deliver(null));
+}

@@ -324,6 +324,35 @@ const FIND_PER_TAB: &[&[&str]] = &[
     ],
 ];
 
+/// Notepad++'s defaults (`NppGUI`) for the Preferences pages whose
+/// values the commands read.
+fn preference_defaults(page: &str) -> DialogState {
+    let mut d = DialogState::default();
+    match page {
+        "Highlighting" => {
+            d.set_checked("IDC_CHECK_MARKALLWHOLEWORDONLY", true);
+            d.set_checked("IDC_CHECK_ENABLSMARTHILITE", true);
+            d.set_checked("IDC_CHECK_SMARTHILITEWHOLEWORDONLY", true);
+            d.set_checked("IDC_CHECK_SMARTHILITEUSEFINDSETTINGS", false);
+        }
+        "Multi-Instance & Date" => {
+            d.set_text("IDC_DATETIMEFORMAT_EDIT", "yyyy-MM-dd HH:mm:ss");
+        }
+        "Search Engine" => {
+            d.texts.insert(
+                "radio:IDC_SEARCHENGINE_DUCKDUCKGO_RADIO".to_string(),
+                "IDC_SEARCHENGINE_GOOGLE_RADIO".to_string(),
+            );
+            d.set_text(
+                "IDC_SEARCHENGINE_EDIT",
+                "https://www.google.com/search?q=$(CURRENT_WORD)",
+            );
+        }
+        _ => {}
+    }
+    d
+}
+
 pub struct Dialogs {
     pub preferences_open: bool,
     preferences: DialogState,
@@ -385,7 +414,7 @@ impl Dialogs {
                     } else if PREFERENCE_PAGES[page].0 == "Editing 2" {
                         editing2.clone()
                     } else {
-                        DialogState::default()
+                        preference_defaults(PREFERENCE_PAGES[page].0)
                     }
                 })
                 .collect(),

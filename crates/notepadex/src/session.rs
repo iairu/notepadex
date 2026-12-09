@@ -29,7 +29,7 @@ type Print = (
     u64,
     bool,
     Option<PathBuf>,
-    u8,
+    Encoding,
     u8,
     usize,
     Option<String>,
@@ -64,13 +64,14 @@ impl Local {
     }
 }
 
-fn encoding_name(e: Encoding) -> &'static str {
+fn encoding_name(e: Encoding) -> String {
     match e {
-        Encoding::Ansi => "ansi",
-        Encoding::Utf8 => "utf8",
-        Encoding::Utf8Bom => "utf8bom",
-        Encoding::Utf16BeBom => "utf16be",
-        Encoding::Utf16LeBom => "utf16le",
+        Encoding::Ansi => "ansi".into(),
+        Encoding::Utf8 => "utf8".into(),
+        Encoding::Utf8Bom => "utf8bom".into(),
+        Encoding::Utf16BeBom => "utf16be".into(),
+        Encoding::Utf16LeBom => "utf16le".into(),
+        Encoding::CodePage(cp) => format!("cp{cp}"),
     }
 }
 
@@ -80,7 +81,10 @@ fn encoding_from(name: &str) -> Encoding {
         "utf8bom" => Encoding::Utf8Bom,
         "utf16be" => Encoding::Utf16BeBom,
         "utf16le" => Encoding::Utf16LeBom,
-        _ => Encoding::Utf8,
+        _ => match name.strip_prefix("cp").and_then(|n| n.parse().ok()) {
+            Some(cp) => Encoding::CodePage(cp),
+            None => Encoding::Utf8,
+        },
     }
 }
 
@@ -114,7 +118,7 @@ pub fn snapshot(app: &App) -> Session {
                 name: t.doc.path.as_ref().map(|p| p.display().to_string()),
                 untitled: t.untitled.clone(),
                 text: keep_text.then(|| t.doc.text()),
-                encoding: encoding_name(t.doc.encoding).into(),
+                encoding: encoding_name(t.doc.encoding),
                 eol: eol_name(t.doc.eol).into(),
                 dirty,
                 caret: t.doc.sel.caret,
@@ -189,7 +193,7 @@ fn print(app: &App) -> Vec<Print> {
                 t.doc.revision(),
                 t.doc.is_dirty(),
                 t.doc.path.clone(),
-                t.doc.encoding as u8,
+                t.doc.encoding,
                 t.doc.eol as u8,
                 t.doc.sel.caret,
                 app.cloud.doc_id(t.id).map(str::to_owned),

@@ -14,6 +14,164 @@ pub enum Encoding {
     Utf16BeBom,
     /// UTF-16 little endian with BOM.
     Utf16LeBom,
+    /// A character set of Encoding > Character sets, by its Windows code
+    /// page number (1251, 866, 28595...).
+    CodePage(u16),
+}
+
+/// The character sets of the Encoding menu: menu command, code page and
+/// the name Notepad++ shows for it.
+pub const CHARACTER_SETS: &[(&str, u16, &str)] = &[
+    ("IDM_FORMAT_ISO_8859_6", 28596, "ISO 8859-6"),
+    ("IDM_FORMAT_DOS_720", 720, "OEM 720"),
+    ("IDM_FORMAT_WIN_1256", 1256, "Windows-1256"),
+    ("IDM_FORMAT_ISO_8859_4", 28594, "ISO 8859-4"),
+    ("IDM_FORMAT_ISO_8859_13", 28603, "ISO 8859-13"),
+    ("IDM_FORMAT_DOS_775", 775, "OEM 775"),
+    ("IDM_FORMAT_WIN_1257", 1257, "Windows-1257"),
+    ("IDM_FORMAT_ISO_8859_14", 28604, "ISO 8859-14"),
+    ("IDM_FORMAT_ISO_8859_5", 28595, "ISO 8859-5"),
+    ("IDM_FORMAT_KOI8R_CYRILLIC", 20866, "KOI8-R"),
+    ("IDM_FORMAT_KOI8U_CYRILLIC", 21866, "KOI8-U"),
+    ("IDM_FORMAT_MAC_CYRILLIC", 10007, "Macintosh"),
+    ("IDM_FORMAT_DOS_855", 855, "OEM 855"),
+    ("IDM_FORMAT_DOS_866", 866, "OEM 866"),
+    ("IDM_FORMAT_WIN_1251", 1251, "Windows-1251"),
+    ("IDM_FORMAT_DOS_852", 852, "OEM 852"),
+    ("IDM_FORMAT_WIN_1250", 1250, "Windows-1250"),
+    ("IDM_FORMAT_BIG5", 950, "Big5 (Traditional)"),
+    ("IDM_FORMAT_GB2312", 936, "GB2312 (Simplified)"),
+    ("IDM_FORMAT_ISO_8859_2", 28592, "ISO 8859-2"),
+    ("IDM_FORMAT_ISO_8859_7", 28597, "ISO 8859-7"),
+    ("IDM_FORMAT_DOS_737", 737, "OEM 737"),
+    ("IDM_FORMAT_DOS_869", 869, "OEM 869"),
+    ("IDM_FORMAT_WIN_1253", 1253, "Windows-1253"),
+    ("IDM_FORMAT_ISO_8859_8", 28598, "ISO 8859-8"),
+    ("IDM_FORMAT_DOS_862", 862, "OEM 862"),
+    ("IDM_FORMAT_WIN_1255", 1255, "Windows-1255"),
+    ("IDM_FORMAT_SHIFT_JIS", 932, "Shift-JIS"),
+    ("IDM_FORMAT_KOREAN_WIN", 949, "Windows 949"),
+    ("IDM_FORMAT_EUC_KR", 51949, "EUC-KR"),
+    ("IDM_FORMAT_DOS_861", 861, "OEM 861 : Icelandic"),
+    ("IDM_FORMAT_DOS_865", 865, "OEM 865 : Nordic"),
+    ("IDM_FORMAT_TIS_620", 874, "TIS-620"),
+    ("IDM_FORMAT_ISO_8859_3", 28593, "ISO 8859-3"),
+    ("IDM_FORMAT_ISO_8859_9", 28599, "ISO 8859-9"),
+    ("IDM_FORMAT_DOS_857", 857, "OEM 857"),
+    ("IDM_FORMAT_WIN_1254", 1254, "Windows-1254"),
+    ("IDM_FORMAT_ISO_8859_1", 28591, "ISO 8859-1"),
+    ("IDM_FORMAT_ISO_8859_15", 28605, "ISO 8859-15"),
+    ("IDM_FORMAT_DOS_850", 850, "OEM 850"),
+    ("IDM_FORMAT_DOS_858", 858, "OEM 858"),
+    ("IDM_FORMAT_DOS_860", 860, "OEM 860 : Portuguese"),
+    ("IDM_FORMAT_DOS_863", 863, "OEM 863 : French"),
+    ("IDM_FORMAT_DOS_437", 437, "OEM-US : CP437"),
+    ("IDM_FORMAT_WIN_1252", 1252, "Windows-1252"),
+    ("IDM_FORMAT_WIN_1258", 1258, "Windows-1258"),
+];
+
+/// encoding_rs's encoding for a code page, where it has one.
+fn codec(cp: u16) -> Option<&'static encoding_rs::Encoding> {
+    use encoding_rs::*;
+    Some(match cp {
+        28596 => ISO_8859_6,
+        1256 => WINDOWS_1256,
+        28594 => ISO_8859_4,
+        28603 => ISO_8859_13,
+        1257 => WINDOWS_1257,
+        28604 => ISO_8859_14,
+        28595 => ISO_8859_5,
+        20866 => KOI8_R,
+        21866 => KOI8_U,
+        10007 => X_MAC_CYRILLIC,
+        866 => IBM866,
+        1251 => WINDOWS_1251,
+        1250 => WINDOWS_1250,
+        950 => BIG5,
+        936 => GBK,
+        28592 => ISO_8859_2,
+        28597 => ISO_8859_7,
+        1253 => WINDOWS_1253,
+        28598 => ISO_8859_8,
+        1255 => WINDOWS_1255,
+        932 => SHIFT_JIS,
+        949 | 51949 => EUC_KR,
+        874 => WINDOWS_874,
+        28593 => ISO_8859_3,
+        28599 | 1254 => WINDOWS_1254,
+        28591 | 1252 => WINDOWS_1252,
+        28605 => ISO_8859_15,
+        1258 => WINDOWS_1258,
+        _ => return None,
+    })
+}
+
+fn oem_table(cp: u16) -> Option<&'static [char; 128]> {
+    crate::oem::OEM
+        .iter()
+        .find(|(c, _)| *c == cp)
+        .map(|(_, t)| t)
+}
+
+/// Decodes `bytes` as code page `cp`.
+pub fn decode_code_page(bytes: &[u8], cp: u16) -> String {
+    if let Some(enc) = codec(cp) {
+        return enc.decode_without_bom_handling(bytes).0.into_owned();
+    }
+    match oem_table(cp) {
+        Some(t) => bytes
+            .iter()
+            .map(|&b| {
+                if b < 0x80 {
+                    b as char
+                } else {
+                    t[b as usize - 0x80]
+                }
+            })
+            .collect(),
+        None => String::from_utf8_lossy(bytes).into_owned(),
+    }
+}
+
+fn encode_with(enc: &'static encoding_rs::Encoding, text: &str) -> Vec<u8> {
+    let mut encoder = enc.new_encoder();
+    let mut out = Vec::with_capacity(text.len());
+    let mut buf = [0u8; 4096];
+    let mut rest = text;
+    loop {
+        let (result, read, written) =
+            encoder.encode_from_utf8_without_replacement(rest, &mut buf, true);
+        out.extend_from_slice(&buf[..written]);
+        rest = &rest[read..];
+        match result {
+            encoding_rs::EncoderResult::InputEmpty => break,
+            encoding_rs::EncoderResult::OutputFull => {}
+            encoding_rs::EncoderResult::Unmappable(_) => out.push(b'?'),
+        }
+    }
+    out
+}
+
+/// Encodes `text` in code page `cp`; what it cannot hold becomes `?`.
+pub fn encode_code_page(text: &str, cp: u16) -> Vec<u8> {
+    if let Some(enc) = codec(cp) {
+        return encode_with(enc, text);
+    }
+    match oem_table(cp) {
+        Some(t) => text
+            .chars()
+            .map(|c| {
+                if (c as u32) < 0x80 {
+                    c as u8
+                } else {
+                    t.iter()
+                        .position(|x| *x == c)
+                        .map_or(b'?', |i| (i + 0x80) as u8)
+                }
+            })
+            .collect(),
+        None => text.as_bytes().to_vec(),
+    }
 }
 
 impl Encoding {
@@ -25,6 +183,10 @@ impl Encoding {
             Encoding::Utf8Bom => "UTF-8-BOM",
             Encoding::Utf16BeBom => "UTF-16 BE BOM",
             Encoding::Utf16LeBom => "UTF-16 LE BOM",
+            Encoding::CodePage(cp) => CHARACTER_SETS
+                .iter()
+                .find(|c| c.1 == cp)
+                .map_or("ANSI", |c| c.2),
         }
     }
 }
@@ -110,24 +272,8 @@ pub fn encode(text: &str, encoding: Encoding) -> Vec<u8> {
             out.extend(text.encode_utf16().flat_map(u16::to_be_bytes));
             out
         }
-        Encoding::Ansi => {
-            let mut enc = encoding_rs::WINDOWS_1252.new_encoder();
-            let mut out = Vec::with_capacity(text.len());
-            let mut buf = [0u8; 4096];
-            let mut rest = text;
-            loop {
-                let (result, read, written) =
-                    enc.encode_from_utf8_without_replacement(rest, &mut buf, true);
-                out.extend_from_slice(&buf[..written]);
-                rest = &rest[read..];
-                match result {
-                    encoding_rs::EncoderResult::InputEmpty => break,
-                    encoding_rs::EncoderResult::OutputFull => {}
-                    encoding_rs::EncoderResult::Unmappable(_) => out.push(b'?'),
-                }
-            }
-            out
-        }
+        Encoding::Ansi => encode_with(encoding_rs::WINDOWS_1252, text),
+        Encoding::CodePage(cp) => encode_code_page(text, cp),
     }
 }
 
@@ -164,6 +310,19 @@ mod tests {
         assert_eq!(bytes, b"h\xe9llo w\xf6rld \x80\r\n");
         assert_eq!(decode(&bytes), (text.to_string(), Encoding::Ansi));
         assert_eq!(encode("a\u{4e2d}b", Encoding::Ansi), b"a?b");
+    }
+
+    #[test]
+    fn code_pages() {
+        let text = "Привет";
+        for cp in [1251, 866, 20866, 28595, 855] {
+            let bytes = encode(text, Encoding::CodePage(cp));
+            assert_eq!(bytes.len(), 6, "{cp}");
+            assert_eq!(decode_code_page(&bytes, cp), text, "{cp}");
+        }
+        assert_eq!(decode_code_page(b"\x80\xb0", 437), "Ç░");
+        assert_eq!(encode_code_page("Ç░", 437), b"\x80\xb0");
+        assert_eq!(Encoding::CodePage(1251).display_name(), "Windows-1251");
     }
 
     #[test]

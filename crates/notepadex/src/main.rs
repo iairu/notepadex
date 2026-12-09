@@ -9,8 +9,11 @@ mod commands;
 mod context_menu;
 mod dialog;
 mod dialogs;
+mod edit_ops;
 mod editor;
 mod extensions;
+mod file_ops;
+mod hash;
 mod lsp;
 mod lsp_ui;
 mod macros;
@@ -20,10 +23,14 @@ mod panels;
 mod platform;
 mod print;
 mod resources;
+mod search_ops;
 mod session;
 mod syntax;
 mod tables;
+mod textops;
 mod theme;
+mod update;
+mod view_ops;
 mod wrap;
 
 #[cfg(not(target_arch = "wasm32"))]
