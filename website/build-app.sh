@@ -33,6 +33,25 @@ if ! command -v cargo >/dev/null 2>&1; then
     sh -s -- -y --profile minimal --default-toolchain stable --target "$target"
   . "$HOME/.cargo/env"
 fi
+# egui 0.38 needs Rust 1.95 or later. Vercel's build image comes with an
+# older Rust, so bring it up to date when it is too old.
+need_minor=95
+have_minor="$(rustc --version | sed -E 's/^rustc 1\.([0-9]+).*/\1/')"
+if [ "${have_minor:-0}" -lt "$need_minor" ]; then
+  if command -v rustup >/dev/null 2>&1; then
+    echo "build-app.sh: rustc 1.$have_minor is too old, updating the stable toolchain"
+    rustup toolchain install stable --profile minimal --no-self-update >/dev/null
+    rustup update stable --no-self-update >/dev/null
+    export RUSTUP_TOOLCHAIN=stable
+  else
+    echo "build-app.sh: rustc 1.$have_minor is too old, installing the Rust toolchain"
+    curl --proto '=https' --tlsv1.2 -sSf --retry 5 https://sh.rustup.rs |
+      sh -s -- -y --no-modify-path --profile minimal --default-toolchain stable --target "$target"
+    export PATH="$HOME/.cargo/bin:$PATH"
+    export RUSTUP_TOOLCHAIN=stable
+  fi
+  echo "build-app.sh: using $(rustc --version)"
+fi
 if command -v rustup >/dev/null 2>&1; then
   rustup target add "$target" >/dev/null
 fi

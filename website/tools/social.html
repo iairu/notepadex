@@ -9,6 +9,7 @@
   @font-face { font-family: "JetBrains Mono"; font-weight: 800; src: url("../static/fonts/jetbrains-mono-latin-800-normal.woff2") format("woff2"); }
   html, body { margin: 0; }
   body {
+    position: relative; overflow: hidden;
     width: 1200px; height: 630px; box-sizing: border-box; padding: 72px 80px;
     display: flex; flex-direction: column; justify-content: space-between;
     background-color: var(--ground);
@@ -16,14 +17,19 @@
     background-size: 24px 24px;
     color: var(--ink); font-family: var(--font-mono); font-variant-ligatures: none;
   }
-  img { height: 104px; width: auto; align-self: flex-start; }
-  h1 { margin: 0; font-size: 84px; line-height: 88px; font-weight: 800; letter-spacing: -0.02em; }
+  img.logo { height: 80px; width: auto; align-self: flex-start; }
+  .shot { position: absolute; left: 640px; top: 72px; width: 760px; height: auto; border: 2px solid var(--line-strong); }
+  h1, .foot { position: relative; }
+  .copy { max-width: 520px; }
+  h1 { margin: 0; font-size: 64px; line-height: 68px; font-weight: 800; letter-spacing: -0.02em; }
   p { margin: 24px 0 0; font-size: 28px; line-height: 36px; font-weight: 700; color: var(--muted); }
-  .foot { display: flex; justify-content: space-between; align-items: flex-end; }
+  .foot { display: block; }
+  .foot p.url { margin-top: 8px; }
   .url { margin: 0; color: var(--signal); }
 </style>
-<img src="../static/logo/lockup-on-dark.svg" alt="NotepadEX">
-<div>
+<img class="logo" src="../static/logo/lockup-on-dark.svg" alt="NotepadEX">
+<img class="shot" src="../static/shots/hero-1100.png" alt="">
+<div class="copy">
   <h1>The notepad,<br>extended.</h1>
   <div class="foot"><p>Notepad++, rebuilt in Rust.</p><p class="url">www.notepadex.com</p></div>
 </div>
