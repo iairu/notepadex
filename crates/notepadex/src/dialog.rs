@@ -238,6 +238,11 @@ pub fn show_controls(
                     .galley(pos2(x, r.top() - 1.0), galley, text_color);
             }
             ControlKind::PushButton | ControlKind::DefPushButton => {
+                // a label the program sets ("Undock") takes the template's place
+                let label = match state.texts.get(&format!("{k}#label")) {
+                    Some(t) => t.clone(),
+                    None => label,
+                };
                 let mut button = egui::Button::new(label).wrap();
                 if c.kind == ControlKind::DefPushButton {
                     button = button.stroke(Stroke::new(1.5, Color32::from_rgb(0x00, 0x78, 0xD4)));
@@ -708,20 +713,40 @@ pub fn show_window(
 ) -> DialogEvents {
     let mut events = DialogEvents::default();
     let size = size_px(dlg);
-    egui::Window::new(title)
+    let screen = ctx.content_rect();
+    // a dialog taller than the window scrolls
+    let max_height = (screen.height() - 40.0).max(100.0);
+    let docked = state.text("#dock") == "1";
+    let mut window = egui::Window::new(title)
         .id(egui::Id::unique(("dialog", dlg.name.as_str())))
         .open(open)
-        .pivot(egui::Align2::CENTER_CENTER)
-        .default_pos(ctx.content_rect().center())
         .collapsible(false)
         .resizable(false)
-        .frame(egui::Frame::window(&ctx.global_style()).inner_margin(0.0))
-        .show(ctx, |ui| {
-            apply_dialog_style(ui);
+        .frame(egui::Frame::window(&ctx.global_style()).inner_margin(0.0));
+    window = if docked {
+        // docked: kept at the right edge, as Notepad++ docks the UDL panel
+        window.anchor(egui::Align2::RIGHT_TOP, egui::vec2(0.0, 60.0))
+    } else {
+        window
+            .pivot(egui::Align2::CENTER_CENTER)
+            .default_pos(screen.center())
+    };
+    window.show(ctx, |ui| {
+        apply_dialog_style(ui);
+        let body = |ui: &mut Ui| {
             let (rect, _) = ui.allocate_exact_size(size, egui::Sense::hover());
             events = show_controls(ui, dlg, rect.min, state, visible);
             extra(ui, rect.min);
-        });
+        };
+        if size.y > max_height {
+            egui::ScrollArea::vertical()
+                .max_height(max_height)
+                .min_scrolled_height(max_height)
+                .show(ui, body);
+        } else {
+            body(ui);
+        }
+    });
     events
 }
 

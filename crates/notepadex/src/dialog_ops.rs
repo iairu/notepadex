@@ -36,6 +36,7 @@ pub fn title(name: &str, state: &DialogState) -> Option<String> {
             "Generate {} digest from files",
             kind_of(state).name()
         )),
+        crate::udl::STRING | crate::udl::STYLER => crate::udl::title(name, state),
         _ => None,
     }
 }
@@ -46,19 +47,22 @@ pub fn template(name: &str) -> Option<&'static nex_rc::Dialog> {
         crate::shortcuts::MAPPER => Some(crate::shortcuts::mapper_template()),
         crate::styler::DIALOG => Some(crate::styler::template()),
         crate::plugins_admin::DIALOG => Some(crate::plugins_admin::template()),
+        crate::udl::DIALOG => Some(crate::udl::template()),
+        crate::udl::STYLER => Some(crate::udl::styler_template()),
         _ => None,
     }
 }
 
 /// Controls to leave out for now.
-pub fn hidden(name: &str, state: &DialogState) -> Vec<&'static str> {
-    if name == crate::styler::DIALOG {
-        return crate::styler::hidden(state);
-    }
-    if name == crate::plugins_admin::DIALOG {
-        return crate::plugins_admin::hidden(state);
-    }
-    crate::shortcuts::hidden(name, state)
+pub fn hidden(name: &str, state: &DialogState) -> Vec<String> {
+    let names = match name {
+        crate::styler::DIALOG => crate::styler::hidden(state),
+        crate::plugins_admin::DIALOG => crate::plugins_admin::hidden(state),
+        crate::udl::DIALOG => return crate::udl::hidden(state),
+        crate::udl::STYLER => return crate::udl::styler_hidden(state),
+        _ => crate::shortcuts::hidden(name, state),
+    };
+    names.into_iter().map(String::from).collect()
 }
 
 /// A template dialog closed (by its buttons or the title bar).
@@ -89,6 +93,9 @@ pub fn handle(
         }
         crate::styler::DIALOG => crate::styler::handle(app, ctx, state, events),
         crate::plugins_admin::DIALOG => crate::plugins_admin::handle(app, ctx, state, events),
+        crate::udl::DIALOG | crate::udl::STRING | crate::udl::STYLER => {
+            crate::udl::handle(app, ctx, name, state, events)
+        }
         DEBUG_INFO => {
             if events.clicked.as_deref() == Some("IDC_DEBUGINFO_COPYLINK") {
                 ctx.copy_text(state.text("IDC_DEBUGINFO_EDIT").to_string());

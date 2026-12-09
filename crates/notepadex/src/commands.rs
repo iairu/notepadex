@@ -686,9 +686,8 @@ impl App {
                 edited = false;
             }
             IDM_WINDOW_WINDOWS => crate::dialog_ops::open_windows(self),
-            IDM_LANG_USER_DLG => {
-                self.dialogs.open_generic("IDD_GLOBAL_USERDEFINE_DLG");
-            }
+            IDM_LANG_USER_DLG => crate::udl::open(self),
+            _ if crate::udl::run_command(self, id) => {}
             IDM_TOOL_MD5_GENERATE => {
                 crate::dialog_ops::open_hash_text(self, crate::hash::Kind::Md5)
             }
