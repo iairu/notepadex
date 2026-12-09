@@ -4,6 +4,7 @@
 
 mod app;
 mod autocomplete;
+mod bundled_plugins;
 mod chrome;
 mod cloud;
 mod commands;

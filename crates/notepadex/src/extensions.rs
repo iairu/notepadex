@@ -1,9 +1,10 @@
 //! Extensions: the zedex (Zed) extensions installed into NotepadEX, with
 //! the Extensions menu and the Extensions Manager.
 //!
-//! Extensions are not plugins. The Plugins menu and Plugins Admin stay as
-//! in Notepad++, for the plugin DLLs that come later; extensions have their
-//! own menu, window and folder (see the `nex-ext` crate).
+//! Extensions have their own menu, window and folder (see the `nex-ext`
+//! crate). Plugins Admin manages the same extensions in Notepad++'s dialog
+//! (crate::plugins_admin); the Plugins menu also holds the plugins
+//! Notepad++ ships with (crate::bundled_plugins).
 
 use crate::app::App;
 use crate::theme::{Mode, Theme};

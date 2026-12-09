@@ -2409,6 +2409,7 @@ name = "notepadex"
 version = "0.1.0"
 dependencies = [
  "arboard",
+ "base64",
  "eframe",
  "egui",
  "fancy-regex",
@@ -2416,6 +2417,7 @@ dependencies = [
  "image",
  "js-sys",
  "md-5",
+ "miniz_oxide 0.8.9",
  "nex-core",
  "nex-ext",
  "nex-lsp",

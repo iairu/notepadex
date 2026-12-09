@@ -140,6 +140,7 @@ pub struct App {
     pub plugins_admin: crate::plugins_admin::PluginsAdmin,
     pub udl: crate::udl::Udls,
     pub views: crate::views::Views,
+    pub conversion_panel: crate::bundled_plugins::ConversionPanel,
     pub find_results: crate::find_ops::Results,
     pub autocomplete: crate::autocomplete::AutoComplete,
     pub clipboard_history: crate::tool_panels::ClipboardHistory,
@@ -660,6 +661,7 @@ impl App {
             plugins_admin: Default::default(),
             udl: Default::default(),
             views: Default::default(),
+            conversion_panel: Default::default(),
             find_results: Default::default(),
             autocomplete: Default::default(),
             clipboard_history: Default::default(),
@@ -967,6 +969,7 @@ impl App {
             .get(&id)
             .cloned()
             .or_else(|| resources::npp().command_names.get(&id).cloned())
+            .or_else(|| crate::bundled_plugins::title(id).map(String::from))
             .unwrap_or_else(|| id.to_string())
     }
 
@@ -1115,9 +1118,14 @@ impl App {
                 }
                 MenuItem::Popup { text, items } => {
                     let settings_menu = text == "&Settings";
+                    let plugins_menu = text == "&Plugins";
                     let macro_menu = text == "&Macro";
                     ui.menu_button(strip_mnemonic(text), |ui| {
                         self.menu_items(ui, items, clicked);
+                        if plugins_menu {
+                            // the plugins Notepad++ ships with
+                            crate::bundled_plugins::menu(ui, clicked);
+                        }
                         if settings_menu {
                             // Beyond Notepad++: sync of the open documents.
                             ui.separator();
@@ -2126,6 +2134,7 @@ impl App {
         crate::tool_panels::watch_clipboard(self, &ctx);
         crate::autocomplete::frame(self);
         crate::find_ops::frame(self, &ctx);
+        crate::bundled_plugins::show(self, &ctx);
         crate::lsp::frame(self, &ctx);
         crate::edit_ops::frame(self, &ctx);
         crate::file_ops::show(self, &ctx);
