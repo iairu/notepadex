@@ -26,5 +26,7 @@ shift
 goto next
 
 :done
+rem The new defaults' icons, without waiting for Explorer to notice.
+if exist "%SystemRoot%\System32\ie4uinit.exe" "%SystemRoot%\System32\ie4uinit.exe" -show >nul 2>&1
 if defined confirm if not defined NEX_NO_SETTINGS start "" "ms-settings:defaultapps?registeredAppMachine=NotepadEX"
 exit /b 0

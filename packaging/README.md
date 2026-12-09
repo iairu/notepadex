@@ -10,3 +10,10 @@ Where the NotepadEX icon comes from on each platform.
 | macOS | `macos/NotepadEX.icns`, from `docs/brand/png/app-icon-1024.png` | `macos/make-app.sh` |
 | Every desktop, the window | the `.ico` (the app tile on macOS), set at start | `crates/notepadex/src/main.rs` |
 | Web app | favicon and manifest icons | `website/` |
+
+Each install step also refreshes the icons the system has cached, so the
+logo shows at once: the MSI runs `ie4uinit -show` at the end of an install,
+upgrade or removal (and `associate.cmd` after it changes a default app),
+`linux/install.sh` updates the hicolor icon cache and the desktop database,
+and `macos/make-app.sh` touches the bundle and registers it again with
+Launch Services.
