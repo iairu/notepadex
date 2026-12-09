@@ -1,6 +1,6 @@
 [workspace]
 resolver = "2"
-members = ["crates/nex-rc", "crates/nex-core", "crates/nex-ext", "crates/nex-lsp", "crates/nex-session", "crates/nex-sync", "crates/notepadex"]
+members = ["crates/nex-rc", "crates/nex-core", "crates/nex-ext", "crates/nex-lsp", "crates/nex-session", "crates/nex-syntax", "crates/nex-sync", "crates/notepadex"]
 
 [workspace.package]
 version = "0.1.0"
@@ -19,3 +19,7 @@ opt-level = "s"
 lto = true
 codegen-units = 1
 panic = "abort"
+
+# The web app's tree-sitter: see crates/nex-syntax/wasm/README.md.
+[patch.crates-io]
+tree-sitter-language = { path = "crates/nex-syntax/wasm/tree-sitter-language" }

@@ -1,0 +1,454 @@
+//! Every grammar NotepadEX can highlight with: the built-in ones and those
+//! of installed zedex extensions, with their queries compiled on first use.
+
+use crate::grammars::{self, Grammar};
+use std::collections::HashMap;
+use std::path::{Path, PathBuf};
+use std::sync::Arc;
+use tree_sitter::{Language, Parser, Query};
+
+/// A grammar with its compiled queries: what a document is highlighted
+/// with.
+pub struct HighlightConfig {
+    /// The grammar's (or the extension language's) name.
+    pub name: String,
+    pub language: Language,
+    pub highlights: Query,
+    pub injections: Option<Query>,
+    /// The Notepad++ language whose Style Configurator colours apply.
+    pub lexer: String,
+    /// For each capture of `highlights`: its style key (see
+    /// [`Registry::style_key`]), or `None` for captures that only help the
+    /// query (`@_name`).
+    pub(crate) capture_keys: Vec<Option<u32>>,
+    pub(crate) injection_content: Option<u32>,
+    pub(crate) injection_language: Option<u32>,
+    /// The grammar was loaded from WebAssembly: parsing needs a store.
+    pub wasm: bool,
+}
+
+/// A language that an installed extension adds: its `config.toml`, the
+/// directory of its queries and the grammar it names.
+#[derive(Debug, Clone)]
+pub struct ExtensionLanguage {
+    pub name: String,
+    pub grammar: Option<String>,
+    pub path_suffixes: Vec<String>,
+    pub dir: PathBuf,
+}
+
+/// The grammars and their compiled queries.
+pub struct Registry {
+    configs: HashMap<String, Option<Arc<HighlightConfig>>>,
+    extension_languages: Vec<ExtensionLanguage>,
+    /// Grammar name to its `grammars/<name>.wasm` in an extension.
+    extension_grammars: HashMap<String, PathBuf>,
+    keys: Vec<(Arc<str>, Arc<str>)>,
+    key_ids: HashMap<(Arc<str>, Arc<str>), u32>,
+    /// What went wrong loading grammars and queries, for the Extensions
+    /// Manager and the tests.
+    pub errors: Vec<String>,
+    #[cfg(feature = "wasm-grammars")]
+    engine: tree_sitter::wasmtime::Engine,
+    #[cfg(feature = "wasm-grammars")]
+    wasm_loader: Option<tree_sitter::WasmStore>,
+}
+
+impl Default for Registry {
+    fn default() -> Self {
+        Registry::new()
+    }
+}
+
+impl Registry {
+    pub fn new() -> Registry {
+        Registry {
+            configs: HashMap::new(),
+            extension_languages: Vec::new(),
+            extension_grammars: HashMap::new(),
+            keys: Vec::new(),
+            key_ids: HashMap::new(),
+            errors: Vec::new(),
+            #[cfg(feature = "wasm-grammars")]
+            engine: tree_sitter::wasmtime::Engine::default(),
+            #[cfg(feature = "wasm-grammars")]
+            wasm_loader: None,
+        }
+    }
+
+    /// Forgets the languages and grammars of extensions (before adding
+    /// those that are installed and enabled now).
+    pub fn clear_extensions(&mut self) {
+        self.extension_languages.clear();
+        self.extension_grammars.clear();
+        self.configs.retain(|k, _| !k.starts_with("ext:"));
+    }
+
+    /// Adds a language of an extension (`languages/<name>/`).
+    pub fn add_extension_language(&mut self, language: ExtensionLanguage) {
+        self.configs
+            .remove(&format!("ext:{}", language.name.to_lowercase()));
+        self.extension_languages
+            .retain(|l| !l.name.eq_ignore_ascii_case(&language.name));
+        self.extension_languages.push(language);
+    }
+
+    /// Adds the compiled grammar of an extension (`grammars/<name>.wasm`).
+    pub fn add_extension_grammar(&mut self, name: &str, wasm: &Path) {
+        self.extension_grammars
+            .insert(name.to_lowercase(), wasm.to_path_buf());
+    }
+
+    pub fn extension_languages(&self) -> &[ExtensionLanguage] {
+        &self.extension_languages
+    }
+
+    /// The configuration of a built-in grammar, by name or alias.
+    pub fn builtin(&mut self, name: &str) -> Option<Arc<HighlightConfig>> {
+        let grammar = grammars::by_name(name)?;
+        self.load(grammar.name.to_string(), |reg| reg.compile_builtin(grammar))
+    }
+
+    /// The configuration of the language an extension adds, by the
+    /// language's name ("Elixir").
+    pub fn extension(&mut self, language_name: &str) -> Option<Arc<HighlightConfig>> {
+        let key = format!("ext:{}", language_name.to_lowercase());
+        self.load(key, |reg| {
+            let lang = reg
+                .extension_languages
+                .iter()
+                .find(|l| l.name.eq_ignore_ascii_case(language_name))?
+                .clone();
+            reg.compile_extension(&lang)
+        })
+    }
+
+    /// A language by any name a document or an injection may use: a
+    /// built-in grammar or alias, else an extension's language or grammar.
+    pub fn by_name(&mut self, name: &str) -> Option<Arc<HighlightConfig>> {
+        if let Some(c) = self.builtin(name) {
+            return Some(c);
+        }
+        let lang = self
+            .extension_languages
+            .iter()
+            .find(|l| {
+                l.name.eq_ignore_ascii_case(name)
+                    || l.grammar
+                        .as_deref()
+                        .is_some_and(|g| g.eq_ignore_ascii_case(name))
+                    || l.path_suffixes.iter().any(|s| s.eq_ignore_ascii_case(name))
+            })
+            .map(|l| l.name.clone())?;
+        self.extension(&lang)
+    }
+
+    fn load(
+        &mut self,
+        key: String,
+        make: impl FnOnce(&mut Registry) -> Option<HighlightConfig>,
+    ) -> Option<Arc<HighlightConfig>> {
+        if let Some(c) = self.configs.get(&key) {
+            return c.clone();
+        }
+        let config = make(self).map(Arc::new);
+        self.configs.insert(key, config.clone());
+        config
+    }
+
+    fn compile_builtin(&mut self, g: &Grammar) -> Option<HighlightConfig> {
+        let language = (g.language)();
+        self.compile(g.name, language, g.highlights, g.injections, g.lexer, false)
+    }
+
+    fn compile_extension(&mut self, lang: &ExtensionLanguage) -> Option<HighlightConfig> {
+        let read = |file: &str| std::fs::read_to_string(lang.dir.join(file)).unwrap_or_default();
+        let highlights = read("highlights.scm");
+        let injections = read("injections.scm");
+        let grammar_name = lang
+            .grammar
+            .clone()
+            .unwrap_or_else(|| lang.name.to_lowercase());
+        let builtin = grammars::by_name(&grammar_name);
+        let lexer = builtin.map(|g| g.lexer).unwrap_or("");
+        // The extension's own grammar first; a built-in grammar of that
+        // name can stand in for it (the web app runs no WebAssembly
+        // grammars, and some extensions only bring queries).
+        #[cfg(feature = "wasm-grammars")]
+        if let Some(path) = self
+            .extension_grammars
+            .get(&grammar_name.to_lowercase())
+            .cloned()
+        {
+            match self.load_wasm(&grammar_name, &path) {
+                Ok(language) => {
+                    return self.compile(
+                        &lang.name,
+                        language,
+                        &highlights,
+                        &injections,
+                        lexer,
+                        true,
+                    );
+                }
+                Err(e) => self.errors.push(format!("{}: {e}", path.display())),
+            }
+        }
+        let builtin = builtin?;
+        let config = self.compile(
+            &lang.name,
+            (builtin.language)(),
+            &highlights,
+            &injections,
+            lexer,
+            false,
+        );
+        // queries written for another version of the grammar: use ours
+        config.or_else(|| self.compile_builtin(builtin))
+    }
+
+    #[cfg(feature = "wasm-grammars")]
+    fn load_wasm(&mut self, name: &str, path: &Path) -> Result<Language, String> {
+        let bytes = std::fs::read(path).map_err(|e| e.to_string())?;
+        if self.wasm_loader.is_none() {
+            self.wasm_loader =
+                Some(tree_sitter::WasmStore::new(&self.engine).map_err(|e| e.to_string())?);
+        }
+        let store = self.wasm_loader.as_mut().expect("just made");
+        store.load_language(name, &bytes).map_err(|e| e.to_string())
+    }
+
+    fn compile(
+        &mut self,
+        name: &str,
+        language: Language,
+        highlights: &str,
+        injections: &str,
+        lexer: &str,
+        wasm: bool,
+    ) -> Option<HighlightConfig> {
+        let highlights = match lenient_query(&language, highlights) {
+            Ok((q, dropped)) => {
+                self.errors.extend(
+                    dropped
+                        .into_iter()
+                        .map(|e| format!("{name} highlights.scm: {e}")),
+                );
+                q
+            }
+            Err(e) => {
+                self.errors.push(format!("{name} highlights.scm: {e}"));
+                return None;
+            }
+        };
+        let injections = if injections.trim().is_empty() {
+            None
+        } else {
+            match lenient_query(&language, injections) {
+                Ok((q, dropped)) => {
+                    self.errors.extend(
+                        dropped
+                            .into_iter()
+                            .map(|e| format!("{name} injections.scm: {e}")),
+                    );
+                    Some(q)
+                }
+                Err(e) => {
+                    self.errors.push(format!("{name} injections.scm: {e}"));
+                    None
+                }
+            }
+        };
+        let lexer: Arc<str> = Arc::from(lexer);
+        let capture_keys = highlights
+            .capture_names()
+            .iter()
+            .map(|c| {
+                if c.starts_with('_') || matches!(*c, "none" | "spell" | "nospell" | "conceal") {
+                    None
+                } else {
+                    Some(self.style_key(&lexer, c))
+                }
+            })
+            .collect();
+        let find = |q: &Option<Query>, names: &[&str]| {
+            q.as_ref()
+                .and_then(|q| names.iter().find_map(|n| q.capture_index_for_name(n)))
+        };
+        Some(HighlightConfig {
+            name: name.to_string(),
+            injection_content: find(&injections, &["injection.content", "content"]),
+            injection_language: find(&injections, &["injection.language", "language"]),
+            language,
+            highlights,
+            injections,
+            lexer: lexer.to_string(),
+            capture_keys,
+            wasm,
+        })
+    }
+
+    /// The number standing for a capture (`keyword.control`) of a
+    /// Notepad++ language (`cpp`): what highlights are reported as.
+    pub fn style_key(&mut self, lexer: &Arc<str>, capture: &str) -> u32 {
+        let k = (lexer.clone(), Arc::<str>::from(capture));
+        if let Some(id) = self.key_ids.get(&k) {
+            return *id;
+        }
+        let id = self.keys.len() as u32;
+        self.keys.push(k.clone());
+        self.key_ids.insert(k, id);
+        id
+    }
+
+    /// The Notepad++ language and the capture name of a style key.
+    pub fn key(&self, id: u32) -> Option<(&str, &str)> {
+        self.keys
+            .get(id as usize)
+            .map(|(l, c)| (l.as_ref(), c.as_ref()))
+    }
+
+    /// How many style keys there are: they are numbered from 0.
+    pub fn key_count(&self) -> usize {
+        self.keys.len()
+    }
+
+    /// A parser that can parse `config`'s language.
+    pub fn parser(&mut self, config: &HighlightConfig) -> Parser {
+        #[allow(unused_mut)]
+        let mut parser = Parser::new();
+        #[cfg(feature = "wasm-grammars")]
+        if config.wasm {
+            if let Ok(store) = tree_sitter::WasmStore::new(&self.engine) {
+                let _ = parser.set_wasm_store(store);
+            }
+        }
+        let _ = config;
+        parser
+    }
+}
+
+/// Compiles a query, leaving out the patterns that name what the grammar
+/// does not have (queries written for another version of it), as long as
+/// the rest makes sense. Returns the query and what was left out.
+pub fn lenient_query(
+    language: &Language,
+    source: &str,
+) -> Result<(Query, Vec<String>), tree_sitter::QueryError> {
+    use tree_sitter::QueryErrorKind as K;
+    let mut source = source.to_string();
+    let mut dropped = Vec::new();
+    loop {
+        match Query::new(language, &source) {
+            Ok(q) => return Ok((q, dropped)),
+            Err(e)
+                if dropped.len() < 64
+                    && matches!(e.kind, K::NodeType | K::Field | K::Structure) =>
+            {
+                let Some(range) = top_level_patterns(&source)
+                    .into_iter()
+                    .find(|r| r.contains(&e.offset))
+                else {
+                    return Err(e);
+                };
+                dropped.push(format!("left out (line {}): {}", e.row + 1, e.message));
+                // blank it, keeping the line numbers of the rest
+                let blank: String = source[range.clone()]
+                    .chars()
+                    .map(|c| if c == '\n' { '\n' } else { ' ' })
+                    .collect();
+                source.replace_range(range, &blank);
+            }
+            Err(e) => return Err(e),
+        }
+    }
+}
+
+/// The byte ranges of the patterns of a query: an S-expression, list,
+/// string or name with its captures and quantifiers.
+fn top_level_patterns(src: &str) -> Vec<std::ops::Range<usize>> {
+    let b = src.as_bytes();
+    let mut out = Vec::new();
+    let mut i = 0;
+    let skip_space = |mut i: usize| loop {
+        while i < b.len() && b[i].is_ascii_whitespace() {
+            i += 1;
+        }
+        if i < b.len() && b[i] == b';' {
+            while i < b.len() && b[i] != b'\n' {
+                i += 1;
+            }
+        } else {
+            return i;
+        }
+    };
+    let skip_string = |mut i: usize| {
+        i += 1;
+        while i < b.len() && b[i] != b'"' {
+            if b[i] == b'\\' {
+                i += 1;
+            }
+            i += 1;
+        }
+        (i + 1).min(b.len())
+    };
+    let is_name = |c: u8| c.is_ascii_alphanumeric() || b"_-.?!".contains(&c);
+    loop {
+        i = skip_space(i);
+        if i >= b.len() {
+            return out;
+        }
+        let start = i;
+        match b[i] {
+            b'(' | b'[' => {
+                let mut depth = 0usize;
+                while i < b.len() {
+                    match b[i] {
+                        b'(' | b'[' => depth += 1,
+                        b')' | b']' => {
+                            depth -= 1;
+                            if depth == 0 {
+                                i += 1;
+                                break;
+                            }
+                        }
+                        b'"' => {
+                            i = skip_string(i);
+                            continue;
+                        }
+                        b';' => {
+                            while i < b.len() && b[i] != b'\n' {
+                                i += 1;
+                            }
+                            continue;
+                        }
+                        _ => {}
+                    }
+                    i += 1;
+                }
+            }
+            b'"' => i = skip_string(i),
+            _ => {
+                i += 1;
+                while i < b.len() && is_name(b[i]) {
+                    i += 1;
+                }
+            }
+        }
+        // captures and quantifiers
+        loop {
+            let j = skip_space(i);
+            if j < b.len() && b[j] == b'@' {
+                i = j + 1;
+                while i < b.len() && is_name(b[i]) {
+                    i += 1;
+                }
+            } else if j < b.len() && b"*+?".contains(&b[j]) {
+                i = j + 1;
+            } else {
+                break;
+            }
+        }
+        out.push(start..i);
+    }
+}

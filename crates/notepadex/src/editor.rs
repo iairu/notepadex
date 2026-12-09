@@ -772,6 +772,7 @@ pub fn show(
     view: &mut ViewState,
     s: &EditorSettings,
     id: egui::Id,
+    highlight: &mut crate::syntax::Highlighter,
     context_menu: impl FnOnce(&mut Ui),
 ) {
     let k = s.colors;
@@ -945,6 +946,9 @@ pub fn show(
             lay.line_of_row(first).0,
             lay.line_of_row(last.saturating_sub(1)).0 + 1,
         );
+        // syntax highlighting of the lines on screen
+        let colored = highlight(doc, view.visible_lines.0, view.visible_lines.1);
+        let first_line = view.visible_lines.0;
         let row_at = |p: egui::Pos2| ((p.y - origin.y) / row_h).floor().max(0.0) as usize;
         // line and visual column under the pointer, past the line's end
         // too (where a column selection may reach)
@@ -1204,15 +1208,28 @@ pub fn show(
                         col += tab;
                     }
                 }
+                let runs = line
+                    .checked_sub(first_line)
+                    .and_then(|i| colored.get(i))
+                    .filter(|r| !r.is_empty());
                 if c1 > c0 {
                     let piece: String = expanded[c0..c1.min(expanded.len())].iter().collect();
-                    painter.text(
-                        pos2(x_of(c0), y),
-                        Align2::LEFT_TOP,
-                        piece,
-                        font.clone(),
-                        k.fg,
-                    );
+                    match runs {
+                        Some(runs) => {
+                            let job = colored_job(&chars, runs, tab, c0, c1, &font, k.fg);
+                            let galley = painter.layout_job(job);
+                            painter.galley(pos2(x_of(c0), y), galley, k.fg);
+                        }
+                        None => {
+                            painter.text(
+                                pos2(x_of(c0), y),
+                                Align2::LEFT_TOP,
+                                piece,
+                                font.clone(),
+                                k.fg,
+                            );
+                        }
+                    }
                 }
 
                 // whitespace and line endings (View > Show Symbol)
@@ -1468,6 +1485,73 @@ pub fn show(
 
 /// Asks the platform for the clipboard content; it arrives as a paste
 /// event on the next frame.
+/// The columns `c0..c1` of a line (`chars`, tabs expanded) as text in
+/// the colours of `runs` (char ranges of the line); the rest in `fg`.
+fn colored_job(
+    chars: &[char],
+    runs: &[crate::syntax::Run],
+    tab: usize,
+    c0: usize,
+    c1: usize,
+    font: &FontId,
+    fg: Color32,
+) -> egui::text::LayoutJob {
+    use egui::text::{LayoutJob, TextFormat};
+    let plain = crate::syntax::Paint {
+        color: fg,
+        italic: false,
+        underline: false,
+    };
+    let mut job = LayoutJob::default();
+    let mut ri = 0;
+    let mut col = 0;
+    let mut text = String::new();
+    let mut current = plain;
+    let flush = |job: &mut LayoutJob, text: &mut String, p: crate::syntax::Paint| {
+        if text.is_empty() {
+            return;
+        }
+        let mut format = TextFormat::simple(font.clone(), p.color);
+        format.italics = p.italic;
+        if p.underline {
+            format.underline = Stroke::new(1.0, p.color);
+        }
+        job.append(text, 0.0, format);
+        text.clear();
+    };
+    for (i, &c) in chars.iter().enumerate() {
+        if col >= c1 {
+            break;
+        }
+        while ri < runs.len() && runs[ri].end <= i {
+            ri += 1;
+        }
+        let paint = match runs.get(ri) {
+            Some(r) if r.start <= i => r.paint,
+            _ => plain,
+        };
+        let width = if c == '\t' {
+            (col / tab + 1) * tab - col
+        } else {
+            1
+        };
+        for k in 0..width {
+            let at = col + k;
+            if at < c0 || at >= c1 {
+                continue;
+            }
+            if paint != current {
+                flush(&mut job, &mut text, current);
+                current = paint;
+            }
+            text.push(if c == '\t' { ' ' } else { c });
+        }
+        col += width;
+    }
+    flush(&mut job, &mut text, current);
+    job
+}
+
 pub fn request_paste(ctx: &egui::Context) {
     ctx.send_viewport_cmd(ViewportCommand::RequestPaste);
 }

@@ -271,7 +271,7 @@ fn describe(state: &ServerState, progress: &HashMap<String, String>) -> Option<S
 /// `%APPDATA%\NotepadEX`, `~/Library/Application Support/NotepadEX` or
 /// `$XDG_CONFIG_HOME/notepadex` (where nex-sync keeps its settings too).
 #[cfg(not(target_arch = "wasm32"))]
-fn config_dir() -> Option<PathBuf> {
+pub fn config_dir() -> Option<PathBuf> {
     let var = |name: &str| {
         std::env::var_os(name)
             .filter(|v| !v.is_empty())

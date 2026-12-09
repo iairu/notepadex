@@ -111,6 +111,9 @@ jobs:
           cache-on-failure: true
           key: web
       - name: Clippy
+        # the C headers of the tree-sitter grammars (crates/nex-syntax/wasm)
+        env:
+          CFLAGS_wasm32_unknown_unknown: -I${{ github.workspace }}/crates/nex-syntax/wasm/include
         run: cargo clippy -p notepadex --target wasm32-unknown-unknown ${{ needs.detect.outputs.lockfile }} -- -D warnings
       - name: Build the website and the web app
         working-directory: website

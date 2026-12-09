@@ -115,6 +115,8 @@ pub struct App {
     pub windows: crate::multiwindow::Windows,
     /// Language menu choices and the language servers.
     pub lsp: crate::lsp::Lsp,
+    /// Syntax highlighting (tree-sitter).
+    pub syntax: crate::syntax::Syntax,
     tab_drag: Option<TabDrag>,
     /// The tabs as drawn in the last frame, in window coordinates.
     tab_rects: Vec<Rect>,
@@ -310,6 +312,12 @@ pub fn palette_extras() -> Vec<crate::palette::Entry> {
         label: format!("Settings: {}", crate::cloud::CLOUD_SYNC_TITLE),
         action: Action::Command(crate::cloud::CMD_CLOUD_SYNC),
     });
+    for (label, id) in crate::syntax::palette_entries() {
+        out.push(Entry {
+            label,
+            action: Action::Command(id),
+        });
+    }
     for (id, title) in crate::extensions::titles() {
         out.push(Entry {
             label: format!("Extensions: {title}"),
@@ -552,6 +560,7 @@ impl App {
             session: crate::session::Local::new(crate::session::new_id()),
             windows: crate::multiwindow::Windows::start(ctx),
             lsp: Default::default(),
+            syntax: Default::default(),
             tab_drag: None,
             tab_rects: Vec::new(),
             tab_bar_rect: Rect::NOTHING,
@@ -674,6 +683,7 @@ impl App {
             return;
         };
         self.tabs.remove(i);
+        self.syntax.forget(id);
         if self.tabs.is_empty() {
             self.new_document();
         } else {
@@ -1601,6 +1611,11 @@ impl eframe::App for App {
         // An extension theme, when one is chosen, takes its place.
         let mode = self.dialogs.theme_mode(system_dark);
         crate::extensions::sync_theme(self, &ctx, mode);
+        // syntax colours: the extension theme's or Notepad++'s
+        self.syntax.sync_extensions(&self.extensions.store);
+        self.syntax
+            .sync_theme(self.extensions.store.theme(), &self.theme);
+        self.settings.colors = self.syntax.editor_colors(self.theme.editor);
 
         let panel = egui::Frame::new().fill(self.theme.bg);
         let bar = egui::Panel::top("titlebar")
@@ -1659,18 +1674,33 @@ impl eframe::App for App {
                 let enabled: Vec<bool> =
                     entries.iter().map(|e| self.command_enabled(e.id)).collect();
                 let index = self.active.min(self.tabs.len() - 1);
+                let language = crate::lsp::language_of(self, index);
+                let syntax = &mut self.syntax;
+                let extension_theme = self.extensions.store.theme();
                 let tab = &mut self.tabs[index];
                 tab.view.touch = touch;
                 let id = egui::Id::unique(("editor", tab.id));
-                editor::show(ui, &mut tab.doc, &mut tab.view, &settings, id, |ui| {
-                    let enabled = |id: i32| {
-                        entries
-                            .iter()
-                            .position(|e| e.id == id)
-                            .is_none_or(|i| enabled[i])
-                    };
-                    commands.extend(crate::context_menu::show(ui, entries, &enabled));
-                });
+                let tab_id = tab.id;
+                let mut highlight = |doc: &nex_core::Document, first: usize, last: usize| {
+                    syntax.lines(tab_id, language, doc, extension_theme, first, last)
+                };
+                editor::show(
+                    ui,
+                    &mut tab.doc,
+                    &mut tab.view,
+                    &settings,
+                    id,
+                    &mut highlight,
+                    |ui| {
+                        let enabled = |id: i32| {
+                            entries
+                                .iter()
+                                .position(|e| e.id == id)
+                                .is_none_or(|i| enabled[i])
+                        };
+                        commands.extend(crate::context_menu::show(ui, entries, &enabled));
+                    },
+                );
             });
 
         for id in commands {

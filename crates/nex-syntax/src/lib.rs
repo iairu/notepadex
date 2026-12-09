@@ -1,0 +1,29 @@
+//! Syntax highlighting of NotepadEX with tree-sitter, as in zedex.
+//!
+//! * [`grammars`]: the grammars built in, one for nearly every Notepad++
+//!   language, with zedex's queries where zedex has the language;
+//! * [`Registry`]: those and the grammars and queries of installed zedex
+//!   extensions, compiled on first use;
+//! * [`DocSyntax`]: one document's syntax tree, parsed again only where the
+//!   text changed, and the highlights of the part on screen, injected
+//!   languages included (the JavaScript of an HTML page, the code blocks of
+//!   Markdown);
+//! * [`StyleSheet`]: the colours of the Notepad++ Style Configurator
+//!   (`stylers.xml` and its themes), for when no extension theme is chosen.
+//!
+//! Highlights come as style keys: a capture name of the queries
+//! (`keyword.control`) and the Notepad++ language whose colours it takes.
+//! The editor turns them into colours with the extension theme's
+//! `syntax_color` or with [`StyleSheet::style_for`].
+
+pub mod grammars;
+pub mod npp_style;
+pub mod registry;
+pub mod syntax;
+
+pub use npp_style::{Style, StyleSheet};
+pub use registry::{ExtensionLanguage, HighlightConfig, Registry};
+pub use syntax::{DocSyntax, Span};
+
+#[cfg(test)]
+mod tests;
