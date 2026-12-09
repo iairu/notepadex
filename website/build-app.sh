@@ -56,6 +56,32 @@ if command -v rustup >/dev/null 2>&1; then
   rustup target add "$target" >/dev/null
 fi
 
+# ----- clang ------------------------------------------------------------------
+# The tree-sitter grammars are C, and cc-rs compiles C for wasm32 only with
+# clang (gcc has no wasm target). Vercel's build image (Amazon Linux 2023)
+# has no clang, so install it there with the package manager.
+if ! command -v clang >/dev/null 2>&1; then
+  sudo=""
+  if [ "$(id -u)" != 0 ] && command -v sudo >/dev/null 2>&1; then sudo=sudo; fi
+  echo "build-app.sh: installing clang"
+  if command -v dnf >/dev/null 2>&1; then
+    $sudo dnf install -y -q clang llvm lld >/dev/null
+  elif command -v yum >/dev/null 2>&1; then
+    $sudo yum install -y -q clang llvm lld >/dev/null
+  elif command -v apt-get >/dev/null 2>&1; then
+    $sudo apt-get update -qq && $sudo apt-get install -y -qq clang llvm lld >/dev/null
+  else
+    echo "build-app.sh: clang is missing and no package manager was found; install clang" >&2
+    exit 1
+  fi
+  echo "build-app.sh: using $(clang --version | head -n 1)"
+fi
+# cc-rs archives the wasm objects; llvm-ar writes the symbol index wasm needs.
+if command -v llvm-ar >/dev/null 2>&1; then
+  export AR_wasm32_unknown_unknown="${AR_wasm32_unknown_unknown:-llvm-ar}"
+fi
+export CC_wasm32_unknown_unknown="${CC_wasm32_unknown_unknown:-clang}"
+
 # ----- wasm-bindgen, the version the lock file pins ---------------------------
 version="$(awk '/^name = "wasm-bindgen"$/ { getline; gsub(/[^0-9.]/, ""); print; exit }' "$repo/Cargo.lock")"
 bindgen="$tools/wasm-bindgen-$version/wasm-bindgen"
