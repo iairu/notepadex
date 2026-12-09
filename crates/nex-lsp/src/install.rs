@@ -132,7 +132,13 @@ mod tests {
         let (p, a) = install_command(spec, dir).unwrap();
         assert_eq!(p, "npm");
         assert_eq!(a.last().unwrap(), "yaml-language-server");
-        assert!(a.contains(&"/data/lsp/yaml-language-server".to_string()));
+        // The prefix is the install directory joined with the server id, with
+        // the platform's separator ("\\" on Windows).
+        let prefix = dir
+            .join("yaml-language-server")
+            .to_string_lossy()
+            .into_owned();
+        assert!(a.contains(&prefix));
         assert!(install_command(crate::servers::by_id("clangd").unwrap(), dir).is_none());
         assert!(which("definitely-not-a-program-xyz", None, "x").is_none());
     }
