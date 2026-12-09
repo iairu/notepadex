@@ -14,6 +14,12 @@ pub enum Panel {
     DocumentList,
     DocumentMap,
     FunctionList,
+    /// View > Project Panel 1 to 3 (0 to 2).
+    Project(u8),
+    /// Edit > Character Panel.
+    Characters,
+    /// Edit > Clipboard History.
+    ClipboardHistory,
 }
 
 impl Panel {
@@ -23,6 +29,11 @@ impl Panel {
             Panel::DocumentList => "Document List",
             Panel::DocumentMap => "Document Map",
             Panel::FunctionList => "Function List",
+            Panel::Project(0) => "Project Panel 1",
+            Panel::Project(1) => "Project Panel 2",
+            Panel::Project(_) => "Project Panel 3",
+            Panel::Characters => "ASCII Codes Insertion Panel",
+            Panel::ClipboardHistory => "Clipboard History",
         }
     }
 
@@ -32,6 +43,9 @@ impl Panel {
             Panel::DocumentList => cmd::IDM_VIEW_DOCLIST,
             Panel::DocumentMap => cmd::IDM_VIEW_DOC_MAP,
             Panel::FunctionList => cmd::IDM_VIEW_FUNC_LIST,
+            Panel::Project(n) => cmd::IDM_VIEW_PROJECT_PANEL_1 + n as i32,
+            Panel::Characters => cmd::IDM_EDIT_CHAR_PANEL,
+            Panel::ClipboardHistory => cmd::IDM_EDIT_CLIPBOARDHISTORY_PANEL,
         }
     }
 
@@ -41,13 +55,21 @@ impl Panel {
             Panel::DocumentList,
             Panel::DocumentMap,
             Panel::FunctionList,
+            Panel::Project(0),
+            Panel::Project(1),
+            Panel::Project(2),
+            Panel::Characters,
+            Panel::ClipboardHistory,
         ]
         .into_iter()
         .find(|p| p.command() == id)
     }
 
     fn left(self) -> bool {
-        matches!(self, Panel::FolderAsWorkspace | Panel::DocumentList)
+        matches!(
+            self,
+            Panel::FolderAsWorkspace | Panel::DocumentList | Panel::Project(_)
+        )
     }
 }
 
@@ -318,10 +340,10 @@ impl App {
             let t = self.theme;
             panel
                 .resizable(true)
-                .default_size(if shown == Panel::DocumentMap {
-                    140.0
-                } else {
-                    220.0
+                .default_size(match shown {
+                    Panel::DocumentMap => 140.0,
+                    Panel::Characters => 300.0,
+                    _ => 220.0,
                 })
                 .size_range(90.0..=600.0)
                 .frame(egui::Frame::new().fill(t.bg))
@@ -377,6 +399,9 @@ impl App {
                             Panel::FolderAsWorkspace => self.folder_ui(ui),
                             Panel::DocumentMap => self.document_map_ui(ui),
                             Panel::FunctionList => self.function_list_ui(ui),
+                            Panel::Project(n) => self.project_panel_ui(ui, n as usize),
+                            Panel::Characters => self.char_panel_ui(ui),
+                            Panel::ClipboardHistory => self.clipboard_history_ui(ui),
                         }
                     });
                     if here.len() > 1 {

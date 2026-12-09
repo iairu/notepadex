@@ -629,7 +629,15 @@ impl App {
             }
 
             // ----- panels --------------------------------------------------
-            IDM_VIEW_FILEBROWSER | IDM_VIEW_DOCLIST | IDM_VIEW_DOC_MAP | IDM_VIEW_FUNC_LIST => {
+            IDM_VIEW_FILEBROWSER
+            | IDM_VIEW_DOCLIST
+            | IDM_VIEW_DOC_MAP
+            | IDM_VIEW_FUNC_LIST
+            | IDM_VIEW_PROJECT_PANEL_1
+            | IDM_VIEW_PROJECT_PANEL_2
+            | IDM_VIEW_PROJECT_PANEL_3
+            | IDM_EDIT_CHAR_PANEL
+            | IDM_EDIT_CLIPBOARDHISTORY_PANEL => {
                 if let Some(p) = crate::panels::Panel::from_command(id) {
                     self.panels.toggle(p);
                 }
