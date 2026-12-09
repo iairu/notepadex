@@ -11,8 +11,10 @@ use nex_core::Document;
 #[derive(Debug, Default)]
 pub struct Layout {
     lines: usize,
-    /// `None` when nothing wraps: row `n` is line `n`.
+    /// `None` when nothing wraps or hides: row `n` is line `n`.
     wrapped: Option<Wrapped>,
+    /// Rows break at the window's edge (View > Word wrap).
+    wraps: bool,
 }
 
 #[derive(Debug, Default)]
@@ -22,6 +24,8 @@ struct Wrapped {
     /// Per line: the char offsets (within the line) where its second,
     /// third, ... rows start.
     breaks: Vec<Vec<usize>>,
+    /// Lines folded away or hidden (View > Hide Lines): no rows.
+    hidden: Vec<bool>,
 }
 
 /// Where a line of `text` breaks for rows of `width` columns.
@@ -60,36 +64,65 @@ pub fn breaks(text: &str, width: usize, tab: usize) -> Vec<usize> {
     out
 }
 
+impl Wrapped {
+    fn is_hidden(&self, line: usize) -> bool {
+        self.hidden.get(line).copied().unwrap_or(false)
+    }
+}
+
 impl Layout {
     /// Lays out `doc` for rows of `wrap` columns (`None`: no wrapping).
+    #[cfg(test)]
     pub fn new(doc: &Document, wrap: Option<usize>, tab: usize) -> Layout {
+        Layout::with_hidden(doc, wrap, tab, &[])
+    }
+
+    /// Lays out `doc`, leaving out the lines `hidden` marks (folded or
+    /// hidden lines take no rows).
+    pub fn with_hidden(doc: &Document, wrap: Option<usize>, tab: usize, hidden: &[bool]) -> Layout {
         let lines = doc.len_lines();
-        let Some(width) = wrap else {
+        let hides = hidden.iter().take(lines).any(|h| *h);
+        if wrap.is_none() && !hides {
             return Layout {
                 lines,
                 wrapped: None,
+                wraps: false,
             };
-        };
+        }
         let mut w = Wrapped {
             row_start: Vec::with_capacity(lines + 1),
             breaks: Vec::with_capacity(lines),
+            hidden: if hides {
+                (0..lines)
+                    .map(|l| hidden.get(l).copied().unwrap_or(false))
+                    .collect()
+            } else {
+                Vec::new()
+            },
         };
         let mut row = 0;
         for line in 0..lines {
-            let b = breaks(&doc.line_text(line), width, tab);
+            let b = match wrap {
+                Some(width) => breaks(&doc.line_text(line), width, tab),
+                None => Vec::new(),
+            };
             w.row_start.push(row);
-            row += 1 + b.len();
+            if !w.is_hidden(line) {
+                row += 1 + b.len();
+            }
             w.breaks.push(b);
         }
         w.row_start.push(row);
         Layout {
             lines,
             wrapped: Some(w),
+            wraps: wrap.is_some(),
         }
     }
 
+    /// Rows break at the window's edge.
     pub fn is_wrapped(&self) -> bool {
-        self.wrapped.is_some()
+        self.wraps
     }
 
     pub fn rows(&self) -> usize {
@@ -110,6 +143,7 @@ impl Layout {
     /// How many rows `line` takes.
     pub fn row_count(&self, line: usize) -> usize {
         match &self.wrapped {
+            Some(w) if w.is_hidden(line) => 0,
             Some(w) => 1 + w.breaks[line].len(),
             None => 1,
         }
@@ -119,9 +153,17 @@ impl Layout {
     pub fn line_of_row(&self, row: usize) -> (usize, usize) {
         match &self.wrapped {
             Some(w) => {
-                let line = w.row_start.partition_point(|&r| r <= row).saturating_sub(1);
-                let line = line.min(self.lines - 1);
-                (line, (row - w.row_start[line]).min(w.breaks[line].len()))
+                let mut line = w.row_start.partition_point(|&r| r <= row).saturating_sub(1);
+                line = line.min(self.lines - 1);
+                // past the last row: the last line that is shown
+                while line > 0 && w.is_hidden(line) {
+                    line -= 1;
+                }
+                (
+                    line,
+                    row.saturating_sub(w.row_start[line])
+                        .min(w.breaks[line].len()),
+                )
             }
             None => (row.min(self.lines - 1), 0),
         }
@@ -213,6 +255,19 @@ mod tests {
         assert_eq!(lay.pos_at(&doc, 1, 40, 4), w - 1);
         // past the end of the last row: the end of the line
         assert_eq!(lay.pos_at(&doc, 3, 40, 4), doc.line_end(1));
+
+        // line 1 hidden: lines 0 and 2 on rows 0 and 1
+        let hid = Layout::with_hidden(&doc, None, 4, &[false, true, false]);
+        assert!(!hid.is_wrapped());
+        assert_eq!(hid.rows(), 2);
+        assert_eq!(hid.line_of_row(1), (2, 0));
+        assert_eq!(hid.row_count(1), 0);
+        assert_eq!(hid.row_of_line(2), 1);
+        // the last line hidden
+        let end = Layout::with_hidden(&doc, None, 4, &[false, false, true]);
+        assert_eq!(end.rows(), 2);
+        assert_eq!(end.line_of_row(1), (1, 0));
+        assert_eq!(end.line_of_row(5), (1, 0));
 
         let flat = Layout::new(&doc, None, 4);
         assert!(!flat.is_wrapped());

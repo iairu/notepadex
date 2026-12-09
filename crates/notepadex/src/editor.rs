@@ -47,7 +47,9 @@ pub struct ViewState {
     pub paste_to_bookmarks: bool,
     /// The rows of the last frame and what they were made from: document
     /// revision, row width and tab width.
-    pub layout: Option<(u64, Option<usize>, usize, std::sync::Arc<Layout>)>,
+    pub layout: Option<(LayoutKey, std::sync::Arc<Layout>)>,
+    /// The fold levels of the document: its revision, language and levels.
+    pub folds: Option<(u64, &'static str, std::sync::Arc<crate::fold::Levels>)>,
     /// Language server diagnostics, hover and completion (crate::lsp).
     pub lsp: crate::lsp_ui::LspView,
     /// The column (rectangular) selection, while there is one. The
@@ -90,18 +92,88 @@ pub enum DragMode {
     Add,
 }
 
+/// What a layout was made from: document revision, fold revision, fold
+/// levels revision, row width and tab width.
+type LayoutKey = (u64, u64, u64, Option<usize>, usize);
+
 impl ViewState {
     /// The visual rows of `doc`, made again only when it changed.
     pub fn layout(&mut self, doc: &Document, tab: usize) -> std::sync::Arc<Layout> {
-        let key = (doc.revision(), self.wrap_cols, tab);
+        let levels_rev = self.folds.as_ref().map_or(u64::MAX, |f| f.0);
+        let key = (
+            doc.revision(),
+            doc.fold_revision(),
+            levels_rev,
+            self.wrap_cols,
+            tab,
+        );
         match &self.layout {
-            Some((r, w, t, lay)) if (*r, *w, *t) == key && lay.rows() >= doc.len_lines().min(1) => {
-                lay.clone()
+            Some((k, lay)) if *k == key && lay.rows() >= doc.len_lines().min(1) => lay.clone(),
+            _ => {
+                let hidden = self.hidden_lines(doc);
+                let lay =
+                    std::sync::Arc::new(Layout::with_hidden(doc, self.wrap_cols, tab, &hidden));
+                self.layout = Some((key, lay.clone()));
+                lay
+            }
+        }
+    }
+
+    /// Unfolds the folds and shows the hidden lines that hide `line`
+    /// (Scintilla's EnsureVisible): the caret went there.
+    pub fn ensure_visible(&mut self, doc: &mut Document, line: usize) {
+        let folded = doc.folded_lines();
+        if folded.is_empty() && doc.hidden_ranges().is_empty() {
+            return;
+        }
+        if let Some((_, _, levels)) = &self.folds {
+            for h in folded {
+                if h < line && levels.last_child(h) >= line {
+                    doc.set_folded(h, false);
+                }
+            }
+        }
+        if doc
+            .hidden_ranges()
+            .iter()
+            .any(|(a, b)| (*a..=*b).contains(&line))
+        {
+            doc.show_hidden_near(line);
+        }
+    }
+
+    /// The lines folds and View > Hide Lines leave out.
+    pub fn hidden_lines(&self, doc: &Document) -> Vec<bool> {
+        let lines = doc.len_lines();
+        let folded = doc.folded_lines();
+        let mut hidden = match &self.folds {
+            Some((_, _, levels)) if !folded.is_empty() => levels.hidden(&folded, lines),
+            _ => Vec::new(),
+        };
+        for (a, b) in doc.hidden_ranges() {
+            hidden.resize(lines, false);
+            for h in hidden.iter_mut().take(b + 1).skip(a) {
+                *h = true;
+            }
+        }
+        hidden
+    }
+
+    /// The fold levels of `doc` in `language`, made again when it changed.
+    pub fn fold_levels(
+        &mut self,
+        doc: &Document,
+        language: &'static nex_core::Language,
+        udl: Option<&crate::udl::UserLang>,
+    ) -> std::sync::Arc<crate::fold::Levels> {
+        match &self.folds {
+            Some((rev, name, levels)) if *rev == doc.revision() && *name == language.name => {
+                levels.clone()
             }
             _ => {
-                let lay = std::sync::Arc::new(Layout::new(doc, self.wrap_cols, tab));
-                self.layout = Some((key.0, key.1, key.2, lay.clone()));
-                lay
+                let levels = std::sync::Arc::new(crate::fold::levels(doc, language, udl));
+                self.folds = Some((doc.revision(), language.name, levels.clone()));
+                levels
             }
         }
     }
@@ -893,6 +965,7 @@ pub fn show(
             )
         {
             view.reveal_caret = true;
+            view.ensure_visible(doc, doc.line_of(doc.sel.caret));
         }
     }
 
@@ -993,9 +1066,19 @@ pub fn show(
         }
         let margin_click = resp.interact_pointer_pos().filter(|p| in_margin(*p));
         if let Some(p) = margin_click {
-            // a click in the bookmark margin toggles the line's bookmark
-            if resp.clicked() && p.x >= clip.left() + number_w {
-                doc.toggle_bookmark(lay.line_of_row(row_at(p)).0);
+            let line = lay.line_of_row(row_at(p).min(rows - 1)).0;
+            if resp.clicked() && p.x >= clip.left() + number_w + 16.0 {
+                // the fold margin: a click on a header folds or unfolds it,
+                // one next to hidden lines shows them
+                if !doc.show_hidden_near(line)
+                    && view.folds.as_ref().is_some_and(|f| f.2.is_header(line))
+                {
+                    let folded = doc.is_folded(line);
+                    doc.set_folded(line, !folded);
+                }
+            } else if resp.clicked() && p.x >= clip.left() + number_w {
+                // a click in the bookmark margin toggles the line's bookmark
+                doc.toggle_bookmark(line);
             }
         } else if let Some(p) = resp.interact_pointer_pos() {
             let m = ui.input(|i| i.modifiers);
@@ -1497,7 +1580,94 @@ pub fn show(
             k.fold_margin,
         );
         let changed = doc.changed_lines();
+        let levels = view.folds.as_ref().map(|f| f.2.clone());
+        let folded = doc.folded_lines();
+        let hidden_ranges = doc.hidden_ranges();
+        let fold_x = gx + number_w + 16.0 + 7.0;
+        let fold_ink = k.margin_fg;
+        // the lines of the folds the screen shows: from the header down
+        if let Some(levels) = &levels {
+            for &(y, line) in &numbered {
+                if levels.is_header(line) && !folded.contains(&line) {
+                    let rows_down = (levels.last_child(line) + 1..doc.len_lines())
+                        .next()
+                        .map_or(lay.rows(), |l| lay.row_of_line(l));
+                    let bottom = (origin.y + rows_down as f32 * row_h).min(clip.bottom());
+                    painter.line_segment(
+                        [
+                            pos2(fold_x, y + row_h / 2.0 + 4.0),
+                            pos2(fold_x, bottom - 2.0),
+                        ],
+                        Stroke::new(1.0, fold_ink),
+                    );
+                    painter.line_segment(
+                        [pos2(fold_x, bottom - 2.0), pos2(fold_x + 4.0, bottom - 2.0)],
+                        Stroke::new(1.0, fold_ink),
+                    );
+                }
+            }
+        }
         for (y, line) in numbered {
+            if let Some(levels) = &levels {
+                if levels.is_header(line) {
+                    // a boxed minus, or a plus when folded
+                    let c = pos2(fold_x, y + row_h / 2.0);
+                    let r = Rect::from_center_size(c, vec2(8.0, 8.0));
+                    painter.rect_filled(r, 0.0, k.fold_margin);
+                    painter.rect_stroke(
+                        r,
+                        0.0,
+                        Stroke::new(1.0, fold_ink),
+                        egui::StrokeKind::Inside,
+                    );
+                    painter.line_segment(
+                        [pos2(c.x - 2.5, c.y), pos2(c.x + 2.5, c.y)],
+                        Stroke::new(1.0, fold_ink),
+                    );
+                    if folded.contains(&line) {
+                        painter.line_segment(
+                            [pos2(c.x, c.y - 2.5), pos2(c.x, c.y + 2.5)],
+                            Stroke::new(1.0, fold_ink),
+                        );
+                        // the line under a folded header
+                        painter.line_segment(
+                            [
+                                pos2(gx + gutter_w, y + row_h - 0.5),
+                                pos2(clip.right(), y + row_h - 0.5),
+                            ],
+                            Stroke::new(1.0, fold_ink),
+                        );
+                    }
+                }
+            }
+            // View > Hide Lines: arrows on the lines around hidden ones
+            for &(a, b) in &hidden_ranges {
+                let colour = Color32::from_rgb(0x00, 0x80, 0xFF);
+                if a > 0 && line == a - 1 {
+                    let x = gx + number_w + 2.0;
+                    painter.add(egui::Shape::convex_polygon(
+                        vec![
+                            pos2(x, y + row_h - 6.0),
+                            pos2(x + 12.0, y + row_h - 6.0),
+                            pos2(x + 6.0, y + row_h - 1.0),
+                        ],
+                        colour,
+                        Stroke::NONE,
+                    ));
+                }
+                if line == b + 1 {
+                    let x = gx + number_w + 2.0;
+                    painter.add(egui::Shape::convex_polygon(
+                        vec![
+                            pos2(x, y + 6.0),
+                            pos2(x + 6.0, y + 1.0),
+                            pos2(x + 12.0, y + 6.0),
+                        ],
+                        colour,
+                        Stroke::NONE,
+                    ));
+                }
+            }
             // Change History: orange until saved, then green
             if let Some(saved) = changed.get(&line) {
                 let colour = if *saved {

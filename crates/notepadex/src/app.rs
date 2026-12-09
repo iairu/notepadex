@@ -1907,7 +1907,12 @@ impl App {
                 let syntax = &mut self.syntax;
                 let udl = &mut self.udl;
                 let extension_theme = self.extensions.store.theme();
+                let udl_lang = language
+                    .name
+                    .strip_prefix("udl:")
+                    .and_then(|n| udl.get(n).cloned());
                 let tab = &mut self.tabs[index];
+                tab.view.fold_levels(&tab.doc, language, udl_lang.as_ref());
                 tab.view.touch = touch;
                 let id = egui::Id::unique(("editor", tab.id));
                 let tab_id = tab.id;
