@@ -45,6 +45,7 @@ pub fn template(name: &str) -> Option<&'static nex_rc::Dialog> {
     match name {
         crate::shortcuts::MAPPER => Some(crate::shortcuts::mapper_template()),
         crate::styler::DIALOG => Some(crate::styler::template()),
+        crate::plugins_admin::DIALOG => Some(crate::plugins_admin::template()),
         _ => None,
     }
 }
@@ -53,6 +54,9 @@ pub fn template(name: &str) -> Option<&'static nex_rc::Dialog> {
 pub fn hidden(name: &str, state: &DialogState) -> Vec<&'static str> {
     if name == crate::styler::DIALOG {
         return crate::styler::hidden(state);
+    }
+    if name == crate::plugins_admin::DIALOG {
+        return crate::plugins_admin::hidden(state);
     }
     crate::shortcuts::hidden(name, state)
 }
@@ -84,6 +88,7 @@ pub fn handle(
             crate::shortcuts::handle(app, name, state, events)
         }
         crate::styler::DIALOG => crate::styler::handle(app, ctx, state, events),
+        crate::plugins_admin::DIALOG => crate::plugins_admin::handle(app, ctx, state, events),
         DEBUG_INFO => {
             if events.clicked.as_deref() == Some("IDC_DEBUGINFO_COPYLINK") {
                 ctx.copy_text(state.text("IDC_DEBUGINFO_EDIT").to_string());

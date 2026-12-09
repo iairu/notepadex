@@ -579,9 +579,8 @@ impl App {
             IDM_SETTING_SHORTCUT_MAPPER_MACRO => crate::shortcuts::open_mapper(self, 1),
             IDM_SETTING_SHORTCUT_MAPPER_RUN => crate::shortcuts::open_mapper(self, 2),
             IDM_EXECUTE_VALIDATE_SHORTCUTSXML => crate::shortcuts::run_validate(self),
-            IDM_SETTING_PLUGINADM => {
-                self.dialogs.open_generic("IDD_PLUGINSADMIN_DLG");
-            }
+            IDM_SETTING_PLUGINADM => crate::plugins_admin::open(self, ctx),
+            IDM_SETTING_IMPORTPLUGIN => crate::plugins_admin::import(self, ctx),
             IDM_EXECUTE => crate::dialog_ops::open_run(self),
             // ----- read-only and monitoring ----------------------------------
             IDM_EDIT_TOGGLEREADONLY => {
