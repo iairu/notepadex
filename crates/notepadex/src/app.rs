@@ -609,6 +609,8 @@ impl App {
                 auto_indent: true,
                 show_whitespace: false,
                 show_eol: false,
+                show_npc: false,
+                show_cc: true,
                 indent_guides: true, // on by default in Notepad++
                 word_wrap: false,
                 wrap_symbol: false,
@@ -1273,7 +1275,11 @@ impl App {
         match id {
             cmd::IDM_VIEW_TAB_SPACE => s.show_whitespace && !s.show_eol,
             cmd::IDM_VIEW_EOL => s.show_eol && !s.show_whitespace,
-            cmd::IDM_VIEW_ALL_CHARACTERS => s.show_whitespace && s.show_eol,
+            cmd::IDM_VIEW_ALL_CHARACTERS => s.show_whitespace && s.show_eol && s.show_npc,
+            cmd::IDM_VIEW_NPC => s.show_npc,
+            cmd::IDM_VIEW_NPC_CCUNIEOL => s.show_cc,
+            cmd::IDM_EDIT_RTL => self.tabs[self.active.min(self.tabs.len() - 1)].view.rtl,
+            cmd::IDM_EDIT_LTR => !self.tabs[self.active.min(self.tabs.len() - 1)].view.rtl,
             cmd::IDM_VIEW_INDENT_GUIDE => s.indent_guides,
             cmd::IDM_VIEW_WRAP => s.word_wrap,
             cmd::IDM_VIEW_SYNSCROLLV => self.sync_scroll.0,
