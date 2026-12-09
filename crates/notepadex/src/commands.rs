@@ -205,6 +205,10 @@ impl App {
             return;
         }
         self.macros.record_command(id);
+        if let Some((_, command)) = crate::dialog_ops::user_command(self, id) {
+            crate::dialog_ops::launch(self, ctx, &command);
+            return;
+        }
         if (crate::macros::ID_MACRO..crate::macros::ID_MACRO_LIMIT).contains(&id) {
             let index = (id - crate::macros::ID_MACRO) as usize + 1;
             self.run_macro(ctx, index, crate::macros::Times::Count(1));
@@ -450,7 +454,7 @@ impl App {
                 dialogs::find_next(self, ctx, id == IDM_SEARCH_SETANDFINDPREV);
             }
             IDM_SEARCH_GOTOLINE => self.dialogs.open_goto(),
-            IDM_SEARCH_FINDCHARINRANGE => self.dialogs.open_generic("IDD_FINDCHARACTERS"),
+            IDM_SEARCH_FINDCHARINRANGE => crate::dialog_ops::open_find_chars(self),
 
             IDM_SEARCH_TOGGLE_BOOKMARK => {
                 let doc = self.doc();
@@ -569,14 +573,18 @@ impl App {
 
             // ----- dialogs whose behaviour comes in later milestones --------
             IDM_SETTING_PREFERENCE => self.dialogs.preferences_open = true,
-            IDM_LANGSTYLE_CONFIG_DLG => self.dialogs.open_generic("IDD_STYLER_DLG"),
+            IDM_LANGSTYLE_CONFIG_DLG => {
+                self.dialogs.open_generic("IDD_STYLER_DLG");
+            }
             IDM_SETTING_SHORTCUT_MAPPER
             | IDM_SETTING_SHORTCUT_MAPPER_MACRO
             | IDM_SETTING_SHORTCUT_MAPPER_RUN => {
-                self.dialogs.open_generic("IDD_SHORTCUTMAPPER_DLG")
+                self.dialogs.open_generic("IDD_SHORTCUTMAPPER_DLG");
             }
-            IDM_SETTING_PLUGINADM => self.dialogs.open_generic("IDD_PLUGINSADMIN_DLG"),
-            IDM_EXECUTE => self.dialogs.open_generic("IDD_RUN_DLG"),
+            IDM_SETTING_PLUGINADM => {
+                self.dialogs.open_generic("IDD_PLUGINSADMIN_DLG");
+            }
+            IDM_EXECUTE => crate::dialog_ops::open_run(self),
             // ----- read-only and monitoring ----------------------------------
             IDM_EDIT_TOGGLEREADONLY => {
                 let view = &mut self.tab().view;
@@ -680,20 +688,36 @@ impl App {
                 self.dialogs.open_run_macro(&names);
                 edited = false;
             }
-            IDM_WINDOW_WINDOWS => self.dialogs.open_generic("IDD_WINDOWS"),
-            IDM_LANG_USER_DLG => self.dialogs.open_generic("IDD_GLOBAL_USERDEFINE_DLG"),
-            IDM_TOOL_MD5_GENERATE
-            | IDM_TOOL_SHA1_GENERATE
-            | IDM_TOOL_SHA256_GENERATE
-            | IDM_TOOL_SHA512_GENERATE => self.dialogs.open_generic("IDD_HASHFROMTEXT_DLG"),
-            IDM_TOOL_MD5_GENERATEFROMFILE
-            | IDM_TOOL_SHA1_GENERATEFROMFILE
-            | IDM_TOOL_SHA256_GENERATEFROMFILE
-            | IDM_TOOL_SHA512_GENERATEFROMFILE => {
-                self.dialogs.open_generic("IDD_HASHFROMFILES_DLG")
+            IDM_WINDOW_WINDOWS => crate::dialog_ops::open_windows(self),
+            IDM_LANG_USER_DLG => {
+                self.dialogs.open_generic("IDD_GLOBAL_USERDEFINE_DLG");
             }
-            IDM_DEBUGINFO => self.dialogs.open_generic("IDD_DEBUGINFOBOX"),
-            IDM_CMDLINEARGUMENTS => self.dialogs.open_generic("IDD_COMMANDLINEARGSBOX"),
+            IDM_TOOL_MD5_GENERATE => {
+                crate::dialog_ops::open_hash_text(self, crate::hash::Kind::Md5)
+            }
+            IDM_TOOL_SHA1_GENERATE => {
+                crate::dialog_ops::open_hash_text(self, crate::hash::Kind::Sha1)
+            }
+            IDM_TOOL_SHA256_GENERATE => {
+                crate::dialog_ops::open_hash_text(self, crate::hash::Kind::Sha256)
+            }
+            IDM_TOOL_SHA512_GENERATE => {
+                crate::dialog_ops::open_hash_text(self, crate::hash::Kind::Sha512)
+            }
+            IDM_TOOL_MD5_GENERATEFROMFILE => {
+                crate::dialog_ops::open_hash_files(self, crate::hash::Kind::Md5)
+            }
+            IDM_TOOL_SHA1_GENERATEFROMFILE => {
+                crate::dialog_ops::open_hash_files(self, crate::hash::Kind::Sha1)
+            }
+            IDM_TOOL_SHA256_GENERATEFROMFILE => {
+                crate::dialog_ops::open_hash_files(self, crate::hash::Kind::Sha256)
+            }
+            IDM_TOOL_SHA512_GENERATEFROMFILE => {
+                crate::dialog_ops::open_hash_files(self, crate::hash::Kind::Sha512)
+            }
+            IDM_DEBUGINFO => crate::dialog_ops::open_debug_info(self, ctx),
+            IDM_CMDLINEARGUMENTS => crate::dialog_ops::open_command_line_help(self),
             IDM_ABOUT => self.dialogs.about_open = true,
             crate::cloud::CMD_CLOUD_SYNC => {
                 edited = false;

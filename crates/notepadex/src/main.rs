@@ -8,6 +8,7 @@ mod cloud;
 mod commands;
 mod context_menu;
 mod dialog;
+mod dialog_ops;
 mod dialogs;
 mod edit_ops;
 mod editor;

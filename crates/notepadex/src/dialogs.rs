@@ -371,6 +371,9 @@ pub struct Dialogs {
     run_macro: DialogState,
     pub save_macro_open: bool,
     save_macro: DialogState,
+    /// Set when the shortcut dialog saves a Run command (this command line)
+    /// rather than the recorded macro.
+    save_run_command: Option<String>,
     pub column_editor_open: bool,
     column_editor: DialogState,
 }
@@ -431,6 +434,7 @@ impl Dialogs {
             },
             save_macro_open: false,
             save_macro: DialogState::default(),
+            save_run_command: None,
             column_editor_open: false,
             column_editor: {
                 // Notepad++ starts on "Number to Insert", decimal, with
@@ -466,12 +470,30 @@ impl Dialogs {
         self.column_editor.focus = Some(field.to_string());
     }
 
-    /// Opens a dialog that has no behaviour of its own yet.
-    pub fn open_generic(&mut self, name: &str) {
-        if !self.generic.iter().any(|(n, _)| n == name) {
-            self.generic
-                .push((name.to_string(), DialogState::default()));
-        }
+    /// Opens a dialog drawn from its template; its behaviour is in
+    /// `dialog_ops`. Returns its state, to fill in the fields.
+    pub fn open_generic(&mut self, name: &str) -> &mut DialogState {
+        let i = match self.generic.iter().position(|(n, _)| n == name) {
+            Some(i) => i,
+            None => {
+                self.generic
+                    .push((name.to_string(), DialogState::default()));
+                self.generic.len() - 1
+            }
+        };
+        &mut self.generic[i].1
+    }
+
+    /// The state of an open template dialog.
+    pub fn generic_state(&mut self, name: &str) -> Option<&mut DialogState> {
+        self.generic
+            .iter_mut()
+            .find(|(n, _)| n == name)
+            .map(|(_, s)| s)
+    }
+
+    pub fn close_generic(&mut self, name: &str) {
+        self.generic.retain(|(n, _)| n != name);
     }
 
     pub fn open_find(&mut self, tab: usize, seed: Option<String>) {
@@ -552,8 +574,15 @@ impl Dialogs {
     }
 
     /// Macro > Save Current Recorded Macro...: the Shortcut dialog.
+    /// Run > Run... > Save...: a name and shortcut for the command line.
+    pub fn open_save_run_command(&mut self, command: String) {
+        self.open_save_macro();
+        self.save_run_command = Some(command);
+    }
+
     pub fn open_save_macro(&mut self) {
         self.save_macro_open = true;
+        self.save_run_command = None;
         let mut s = DialogState::default();
         let mut keys = vec![String::new()];
         keys.extend(('A'..='Z').map(|c| c.to_string()));
@@ -882,27 +911,38 @@ fn show_preferences(app: &mut App, ctx: &egui::Context) {
 }
 
 fn show_generic(app: &mut App, ctx: &egui::Context) {
-    let mut closed = Vec::new();
-    for (name, state) in &mut app.dialogs.generic {
-        let dlg = resources::dialog(name);
-        let mut open = true;
-        let title = if dlg.caption.is_empty() {
-            name.as_str()
-        } else {
-            dlg.caption.as_str()
+    let names: Vec<String> = app.dialogs.generic.iter().map(|(n, _)| n.clone()).collect();
+    for name in names {
+        let Some(mut state) = app.dialogs.generic_state(&name).map(std::mem::take) else {
+            continue;
         };
-        let events = dialog::show_window(ctx, dlg, title, &mut open, state, &all, |_, _| {});
-        if matches!(
-            events.clicked.as_deref(),
-            Some("IDCANCEL" | "IDOK" | "IDCLOSE")
-        ) {
+        let dlg = resources::dialog(&name);
+        let mut open = true;
+        let title = crate::dialog_ops::title(&name, &state).unwrap_or_else(|| {
+            if dlg.caption.is_empty() {
+                name.clone()
+            } else {
+                dlg.caption.clone()
+            }
+        });
+        let events = dialog::show_window(ctx, dlg, &title, &mut open, &mut state, &all, |_, _| {});
+        let handled = crate::dialog_ops::handle(app, ctx, &name, &mut state, &events);
+        if !handled
+            && matches!(
+                events.clicked.as_deref(),
+                Some("IDCANCEL" | "IDOK" | "IDCLOSE")
+            )
+        {
             open = false;
         }
-        if !open {
-            closed.push(name.clone());
+        if events.clicked.as_deref() == Some("IDCANCEL") {
+            open = false;
+        }
+        match app.dialogs.generic_state(&name) {
+            Some(slot) if open => *slot = state,
+            _ => app.dialogs.close_generic(&name),
         }
     }
-    app.dialogs.generic.retain(|(n, _)| !closed.contains(n));
 }
 
 fn show_about(app: &mut App, ctx: &egui::Context) {
@@ -1029,9 +1069,26 @@ fn show_save_macro(app: &mut App, ctx: &egui::Context) {
                 s.checked("IDC_ALT_CHECK"),
                 s.checked("IDC_SHIFT_CHECK"),
             );
-            let id = crate::macros::ID_MACRO + app.macros.saved.len() as i32;
-            app.macros.saved.push((name, app.macros.current.clone()));
-            if let Some(key) = egui::Key::from_name(&key_name) {
+            let key = egui::Key::from_name(&key_name);
+            if let Some(command) = app.dialogs.save_run_command.take() {
+                let mut modifiers = egui::Modifiers::NONE;
+                modifiers.ctrl = ctrl;
+                modifiers.command = ctrl;
+                modifiers.alt = alt;
+                modifiers.shift = shift;
+                crate::dialog_ops::add_user_command(
+                    app,
+                    name,
+                    command,
+                    key.map(|k| (modifiers, k)),
+                );
+            } else {
+                let id = crate::macros::ID_MACRO + app.macros.saved.len() as i32;
+                app.macros.saved.push((name, app.macros.current.clone()));
+                let Some(key) = key else {
+                    app.dialogs.save_macro_open = false;
+                    return;
+                };
                 let mut modifiers = egui::Modifiers::NONE;
                 let mut text = String::new();
                 if ctrl {

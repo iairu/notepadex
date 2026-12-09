@@ -11,7 +11,6 @@ pub enum Kind {
 }
 
 impl Kind {
-    #[allow(dead_code)]
     pub fn name(self) -> &'static str {
         match self {
             Kind::Md5 => "MD5",
