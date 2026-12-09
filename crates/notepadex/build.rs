@@ -1,5 +1,9 @@
 //! Embeds the vendored Notepad++ resources and generates Rust constants
 //! for every numeric identifier of `menuCmdID.h` and `resource.h`.
+//!
+//! For Windows it also compiles a resource script into the program: the
+//! NotepadEX icon (what Explorer, the taskbar, Alt+Tab and shortcuts show
+//! for `notepadex.exe`) and the version information of its Properties.
 
 use std::fmt::Write as _;
 use std::path::{Path, PathBuf};
@@ -76,4 +80,72 @@ fn main() {
 
     let dest = PathBuf::from(std::env::var("OUT_DIR").unwrap()).join("embedded.rs");
     std::fs::write(dest, out).unwrap();
+
+    windows_resources(&manifest);
+}
+
+/// The icon and version information of `notepadex.exe`. Icon 1 is the
+/// first icon of the program, the one Windows shows for it.
+fn windows_resources(manifest: &Path) {
+    if std::env::var("CARGO_CFG_TARGET_OS").as_deref() != Ok("windows") {
+        return;
+    }
+    let icon = manifest.join("../../docs/brand/logo/notepadex.ico");
+    println!("cargo:rerun-if-changed={}", icon.display());
+    let icon = icon.canonicalize().unwrap_or(icon);
+    // A string of the resource script: backslashes are escapes there.
+    let icon = icon
+        .display()
+        .to_string()
+        .trim_start_matches(r"\\?\")
+        .replace('\\', "\\\\");
+    let version = std::env::var("CARGO_PKG_VERSION").unwrap();
+    let part = |name: &str| {
+        std::env::var(name)
+            .ok()
+            .and_then(|v| v.parse::<u16>().ok())
+            .unwrap_or(0)
+    };
+    let numeric = format!(
+        "{},{},{},0",
+        part("CARGO_PKG_VERSION_MAJOR"),
+        part("CARGO_PKG_VERSION_MINOR"),
+        part("CARGO_PKG_VERSION_PATCH")
+    );
+    let script = format!(
+        r#"#pragma code_page(65001)
+1 ICON "{icon}"
+
+1 VERSIONINFO
+FILEVERSION {numeric}
+PRODUCTVERSION {numeric}
+FILEOS 0x40004
+FILETYPE 0x1
+BEGIN
+  BLOCK "StringFileInfo"
+  BEGIN
+    BLOCK "040904B0"
+    BEGIN
+      VALUE "CompanyName", "NotepadEX"
+      VALUE "FileDescription", "NotepadEX"
+      VALUE "FileVersion", "{version}"
+      VALUE "InternalName", "notepadex"
+      VALUE "LegalCopyright", "GPL-3.0-or-later"
+      VALUE "OriginalFilename", "notepadex.exe"
+      VALUE "ProductName", "NotepadEX"
+      VALUE "ProductVersion", "{version}"
+    END
+  END
+  BLOCK "VarFileInfo"
+  BEGIN
+    VALUE "Translation", 0x409, 1200
+  END
+END
+"#
+    );
+    let rc = PathBuf::from(std::env::var("OUT_DIR").unwrap()).join("notepadex.rc");
+    std::fs::write(&rc, script).unwrap();
+    embed_resource::compile(&rc, embed_resource::NONE)
+        .manifest_optional()
+        .unwrap();
 }

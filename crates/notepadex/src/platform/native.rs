@@ -317,16 +317,40 @@ pub fn closing(app: &mut App, asked: bool) -> bool {
 /// Opens a file, folder or URL with the program the system picks for it
 /// (Open in Default Viewer, Search on Internet, the help links).
 pub fn open_with_system(target: &str) -> std::io::Result<()> {
-    let mut command = if cfg!(target_os = "windows") {
-        let mut c = std::process::Command::new("cmd");
-        c.args(["/C", "start", ""]);
-        c
-    } else if cfg!(target_os = "macos") {
+    if is_web_address(target) {
+        // The default browser, through the system's own call for it
+        // (ShellExecute on Windows). Not through cmd, where `&` ends the
+        // command and cut every address with a query at its first
+        // parameter.
+        return webbrowser::open(target);
+    }
+    #[cfg(target_os = "windows")]
+    {
+        use std::os::windows::process::CommandExt;
+        // Without a console window flashing up.
+        const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+        // Quoted for cmd, so `&` and spaces in a path stay in it.
+        return std::process::Command::new("cmd")
+            .raw_arg(format!("/C start \"\" \"{target}\""))
+            .creation_flags(CREATE_NO_WINDOW)
+            .spawn()
+            .map(|_| ());
+    }
+    #[allow(unreachable_code)]
+    let mut command = if cfg!(target_os = "macos") {
         std::process::Command::new("open")
     } else {
         std::process::Command::new("xdg-open")
     };
     command.arg(target).spawn().map(|_| ())
+}
+
+/// True for an address a browser opens (`https://...`, `mailto:...`).
+fn is_web_address(target: &str) -> bool {
+    let lower = target.to_ascii_lowercase();
+    ["http://", "https://", "mailto:", "ftp://"]
+        .iter()
+        .any(|p| lower.starts_with(p))
 }
 
 /// Opens `url` in the default browser.

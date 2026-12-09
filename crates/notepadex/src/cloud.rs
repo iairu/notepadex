@@ -165,9 +165,13 @@ pub struct Cloud {
     pub window_open: bool,
     /// The approval page, while a link is in progress.
     auth_url: Option<String>,
+    /// Why the browser did not open the approval page, when it did not.
+    open_error: Option<String>,
     /// Dropbox shows a code that the user pastes, instead of coming back.
     paste_code: bool,
     code: String,
+    /// "Copy address" was pressed.
+    copied: bool,
     link_error: Option<String>,
     syncing: bool,
     next_sync: f64,
@@ -297,7 +301,9 @@ pub fn poll(app: &mut App, ctx: &egui::Context) {
             Event::OpenUrl(url) => {
                 let navigated = cloud.host.as_ref().is_some_and(|h| h.open_url(&url));
                 if !navigated {
-                    ctx.open_url(egui::OpenUrl::new_tab(&url));
+                    cloud.open_error = crate::platform::open_url(ctx, &url)
+                        .err()
+                        .map(|e| e.to_string());
                     cloud.auth_url = Some(url);
                 }
             }
@@ -743,8 +749,42 @@ pub fn show(app: &mut App, ctx: &egui::Context) {
                     }
                 });
             } else if let Some(url) = cloud.auth_url.clone() {
-                ui.label("Approve NotepadEX on the Dropbox page that opened in your browser.");
-                ui.hyperlink_to("Open the page again", url);
+                if let Some(e) = &cloud.open_error {
+                    ui.colored_label(
+                        ui.visuals().error_fg_color,
+                        format!("The browser could not be opened ({e})."),
+                    );
+                    ui.label("Copy the address of the Dropbox page into your browser:");
+                } else {
+                    ui.label(
+                        "Approve NotepadEX on the Dropbox page that opened in your browser. \
+                         If no page opened, copy its address into your browser:",
+                    );
+                }
+                ui.add_space(4.0);
+                // Selectable, not editable: the address of the approval page.
+                let mut shown = url.as_str();
+                ui.add(
+                    egui::TextEdit::singleline(&mut shown)
+                        .desired_width(f32::INFINITY)
+                        .font(egui::TextStyle::Monospace),
+                );
+                ui.horizontal(|ui| {
+                    if ui.button("Copy address").clicked() {
+                        ctx.copy_text(url.clone());
+                        cloud.copied = true;
+                    }
+                    if ui.button("Open in browser").clicked() {
+                        cloud.open_error = crate::platform::open_url(ctx, &url)
+                            .err()
+                            .map(|e| e.to_string());
+                        cloud.copied = false;
+                    }
+                    if cloud.copied {
+                        ui.label("Copied.");
+                    }
+                });
+                ui.add_space(4.0);
                 if cloud.paste_code {
                     ui.add_space(6.0);
                     ui.label("Dropbox shows a code at the end: paste it here.");
@@ -764,6 +804,8 @@ pub fn show(app: &mut App, ctx: &egui::Context) {
                 if ui.button("Cancel").clicked() {
                     host.send(Command::CancelLink);
                     cloud.auth_url = None;
+                    cloud.open_error = None;
+                    cloud.copied = false;
                 }
             } else {
                 if let Some(e) = &cloud.link_error {

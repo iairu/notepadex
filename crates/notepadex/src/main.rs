@@ -68,8 +68,19 @@ fn main() -> eframe::Result {
     if let Some([x, y]) = window.pos {
         viewport = viewport.with_position([x, y]);
     }
-    if let Some(icon) = app::load_icon(include_bytes!("../../../docs/brand/logo/notepadex.ico"), 48)
-    {
+    // The window icon (title bar, taskbar, Alt+Tab, the X11 dock). macOS
+    // masks nothing: its dock shows the sheet on the Void tile, as every
+    // other app there has a tile.
+    #[cfg(target_os = "macos")]
+    let icon = image::load_from_memory(include_bytes!("../../../docs/brand/png/app-icon-1024.png"))
+        .ok()
+        .map(|i| {
+            i.resize_exact(512, 512, image::imageops::FilterType::Lanczos3)
+                .to_rgba8()
+        });
+    #[cfg(not(target_os = "macos"))]
+    let icon = app::load_icon(include_bytes!("../../../docs/brand/logo/notepadex.ico"), 64);
+    if let Some(icon) = icon {
         viewport = viewport.with_icon(std::sync::Arc::new(egui::IconData {
             width: icon.width(),
             height: icon.height(),
