@@ -27,6 +27,7 @@ mod resources;
 mod search_ops;
 mod session;
 mod shortcuts;
+mod styler;
 mod syntax;
 mod tables;
 mod textops;

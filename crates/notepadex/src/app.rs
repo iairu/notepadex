@@ -135,6 +135,8 @@ pub struct App {
     pub updater: crate::update::Updater,
     /// Run dialog: the commands run before, newest first.
     pub run_history: Vec<String>,
+    /// Settings > Style Configurator while it is open.
+    pub styler: crate::styler::Styler,
     /// Run menu commands saved from the Run dialog: name and command line.
     pub user_commands: Vec<(String, String)>,
     /// Scintilla commands given other keys in the Shortcut Mapper.
@@ -643,6 +645,7 @@ impl App {
             modes: Default::default(),
             updater: Default::default(),
             run_history: Vec::new(),
+            styler: Default::default(),
             user_commands: Vec::new(),
             scintilla_keys: Default::default(),
         };

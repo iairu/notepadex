@@ -573,9 +573,8 @@ impl App {
 
             // ----- dialogs whose behaviour comes in later milestones --------
             IDM_SETTING_PREFERENCE => self.dialogs.preferences_open = true,
-            IDM_LANGSTYLE_CONFIG_DLG => {
-                self.dialogs.open_generic("IDD_STYLER_DLG");
-            }
+            IDM_LANGSTYLE_CONFIG_DLG => crate::styler::open(self),
+            IDM_SETTING_IMPORTSTYLETHEMES => crate::styler::import_themes(self, ctx),
             IDM_SETTING_SHORTCUT_MAPPER => crate::shortcuts::open_mapper(self, 0),
             IDM_SETTING_SHORTCUT_MAPPER_MACRO => crate::shortcuts::open_mapper(self, 1),
             IDM_SETTING_SHORTCUT_MAPPER_RUN => crate::shortcuts::open_mapper(self, 2),

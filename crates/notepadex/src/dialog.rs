@@ -206,7 +206,12 @@ pub fn show_controls(
         let label = strip_mnemonic(&c.text);
         match c.kind {
             ControlKind::Text | ControlKind::Icon => {
-                if label.is_empty() {
+                // a text the program sets takes the template's place
+                let label = match state.texts.get(&k) {
+                    Some(t) => t.clone(),
+                    None => label,
+                };
+                if label.trim().is_empty() {
                     continue;
                 }
                 let align = if c.has_style("SS_RIGHT") {
@@ -412,8 +417,41 @@ pub fn show_controls(
             ControlKind::Custom => match c.class.to_ascii_lowercase().as_str() {
                 "syslink" => {
                     let text = strip_link_markup(&c.text);
-                    ui.painter()
-                        .text(r.left_top(), Align2::LEFT_TOP, text, font.clone(), link);
+                    let rect =
+                        ui.painter()
+                            .text(r.left_top(), Align2::LEFT_TOP, text, font.clone(), link);
+                    let resp = ui
+                        .interact(
+                            rect,
+                            ui.scope_id().with(("link", k.as_str())),
+                            egui::Sense::click(),
+                        )
+                        .on_hover_cursor(egui::CursorIcon::PointingHand);
+                    if resp.hovered() {
+                        ui.painter().line_segment(
+                            [rect.left_bottom(), rect.right_bottom()],
+                            Stroke::new(1.0, link),
+                        );
+                    }
+                    if resp.clicked() {
+                        events.clicked = Some(k.clone());
+                    }
+                }
+                "colourpicker" => {
+                    // a colour as "RRGGBB"; a click opens the picker
+                    let hex = state.texts.entry(k.clone()).or_default();
+                    let v = u32::from_str_radix(hex.trim(), 16).unwrap_or(0);
+                    let mut rgb = [(v >> 16) as u8, (v >> 8) as u8, v as u8];
+                    let resp = ui
+                        .scope_builder(UiBuilder::new().max_rect(r), |ui| {
+                            ui.spacing_mut().interact_size = r.size();
+                            egui::widgets::color_picker::color_edit_button_srgb(ui, &mut rgb)
+                        })
+                        .inner;
+                    if resp.changed() {
+                        *hex = format!("{:02X}{:02X}{:02X}", rgb[0], rgb[1], rgb[2]);
+                        events.changed = Some(k.clone());
+                    }
                 }
                 "msctls_trackbar32" => {
                     let value = state.sliders.entry(k.clone()).or_insert(50.0);
