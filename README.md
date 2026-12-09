@@ -45,7 +45,16 @@ NotepadEX is a ground-up rewrite of [Notepad++](https://notepad-plus-plus.org/) 
 
 ## Download
 
-There are no releases yet. When there are, the portable Windows package will be on the [releases page](https://github.com/iairu/notepadex/releases): download `NotepadEX-<version>-x64.zip`, unzip it anywhere and run the program inside. Each zip has a `.sha256` file beside it to check the download.
+Releases are on the [releases page](https://github.com/iairu/notepadex/releases). Each file has a `.sha256` beside it to check the download.
+
+| Platform | File | How |
+| --- | --- | --- |
+| Windows | `NotepadEX-<version>-x64.msi` | The installer (not code-signed yet, so SmartScreen asks once: More info, Run anyway). |
+| Windows, portable | `NotepadEX-<version>-x64.zip` | Unzip anywhere and run `notepadex.exe`. |
+| macOS (Apple silicon and Intel) | `NotepadEX-<version>-macos-universal.dmg` or `.zip` | Drag NotepadEX to Applications. It is not notarized, so open it the first time with right-click, Open. |
+| Linux (Debian, Ubuntu) | `notepadex_<version>_amd64.deb` | `sudo apt install ./notepadex_<version>_amd64.deb` |
+| Linux, portable | `NotepadEX-<version>-linux-x64.tar.gz` | Unpack and run `./notepadex`, or `packaging/linux/install.sh` to add it to the menu. |
+| Web | `NotepadEX-<version>-web.zip` | The web app as static files, to host yourself. |
 
 ## Build from source
 
