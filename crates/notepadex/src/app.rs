@@ -140,6 +140,8 @@ pub struct App {
     pub plugins_admin: crate::plugins_admin::PluginsAdmin,
     pub udl: crate::udl::Udls,
     pub views: crate::views::Views,
+    pub clipboard_history: crate::tool_panels::ClipboardHistory,
+    pub project_panels: [crate::tool_panels::ProjectPanel; 3],
     pub udl_pending: Option<usize>,
     /// Settings > Style Configurator while it is open.
     pub styler: crate::styler::Styler,
@@ -654,6 +656,8 @@ impl App {
             plugins_admin: Default::default(),
             udl: Default::default(),
             views: Default::default(),
+            clipboard_history: Default::default(),
+            project_panels: Default::default(),
             udl_pending: None,
             styler: Default::default(),
             user_commands: Vec::new(),
@@ -2108,6 +2112,7 @@ impl App {
             self.run_command(&ctx, id);
         }
         crate::dialogs::show(self, &ctx);
+        crate::tool_panels::watch_clipboard(self, &ctx);
         crate::lsp::frame(self, &ctx);
         crate::edit_ops::frame(self, &ctx);
         crate::file_ops::show(self, &ctx);

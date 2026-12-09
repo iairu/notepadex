@@ -34,6 +34,7 @@ mod syntax;
 mod tables;
 mod textops;
 mod theme;
+mod tool_panels;
 mod udl;
 mod update;
 mod view_ops;
