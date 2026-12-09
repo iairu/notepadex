@@ -1,5 +1,5 @@
 title: Downloads
-summary: Download NotepadEX for Windows. No release is published yet. This page lists each release with its files, its SHA-256 digest and its changes.
+summary: Download NotepadEX for Windows: installer, portable zip and SHA-256 digests. No release is published yet; use the web app or build from source.
 seotitle: Download NotepadEX for Windows | NotepadEX
 updated: 2026-12-08
 ---
@@ -12,15 +12,19 @@ updated: 2026-12-08
 <table>
   <thead><tr><th>File</th><th>What it is</th></tr></thead>
   <tbody>
+    <tr><td><code>NotepadEX-&lt;version&gt;-x64.msi</code></td><td>Installer for 64-bit Windows 10 or later. It replaces an older version, and can open .md and .txt files with NotepadEX.</td></tr>
     <tr><td><code>NotepadEX-&lt;version&gt;-x64.zip</code></td><td>Portable package for 64-bit Windows 10 or later. Unzip it anywhere and run the program inside.</td></tr>
-    <tr><td><code>NotepadEX-&lt;version&gt;-x64.zip.sha256</code></td><td>SHA-256 digest of the zip, to check the download.</td></tr>
+    <tr><td><code>*.sha256</code></td><td>The SHA-256 digest of each file above, to check the download.</td></tr>
     <tr><td>Source code</td><td>The tagged source, as zip and tar.gz, from GitHub.</td></tr>
   </tbody>
 </table>
 </div>
-<p class="muted small">An installer, 32-bit x86 and ARM64 builds are not available yet.</p>
+<p class="muted small">32-bit x86 and ARM64 builds are not available yet.</p>
 
-<h2 class="heading">Build from source</h2>
+<h2 class="heading" id="web-app">Web app</h2>
+<p>Until the first release, the <a href="/app/">NotepadEX web app</a> runs the same program in your browser, with nothing to install. On a phone or tablet, add it to the home screen to open it like an app.</p>
+
+<h2 class="heading" id="build-from-source">Build from source</h2>
 <p>You need the stable <a href="https://rustup.rs/">Rust</a> toolchain on Windows 10 or later, with the MSVC build tools that <code>rustup</code> offers to install.</p>
 <pre><code>git clone https://github.com/iairu/notepadex
 cd notepadex

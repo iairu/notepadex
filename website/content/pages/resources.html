@@ -15,7 +15,7 @@ updated: 2026-12-08
 <p>There are no releases yet. Every release will stay available on the <a href="{{repo}}/releases">GitHub releases page</a> and in the <a href="/downloads/">list of downloads</a>.</p>
 
 <h2 class="heading sub">Release verification</h2>
-<p>Each release zip has a <code>.sha256</code> file beside it. After you download both, compare the digest in PowerShell:</p>
+<p>Each release file, the installer and the zip, has a <code>.sha256</code> file beside it. After you download both, compare the digest in PowerShell:</p>
 <pre><code>Get-FileHash .\NotepadEX-&lt;version&gt;-x64.zip -Algorithm SHA256</code></pre>
 <p>The output must match the content of the <code>.sha256</code> file. Releases are not code-signed yet, and there is no GPG release key yet.</p>
 
@@ -23,13 +23,13 @@ updated: 2026-12-08
 <p>Not ported yet. NotepadEX will read the Notepad++ localisation files, so an existing translation keeps working.</p>
 
 <h2 class="heading sub">Plugins</h2>
-<p>Not ported yet. Plugin support is part of the port. The extension interface that EX stands for is designed after parity is reached.</p>
+<p>Notepad++ plugins are not ported yet. Plugin support is part of the port. Separately, the Extensions menu installs extensions from the Zed extension registry: themes, languages and snippets.</p>
 
 <h2 class="heading sub">User Defined Language files</h2>
 <p>Not ported yet. NotepadEX will read Notepad++ User Defined Language files as they are. See <a href="/online-help/">Online Help</a> for the documentation.</p>
 
 <h2 class="heading sub">Notepad replacement</h2>
-<p>Not available yet. Replacing the Windows Notepad with NotepadEX will be documented with the first release.</p>
+<p>Not available yet. The installer can make NotepadEX open .md and .txt files. Replacing the Windows Notepad itself will be documented with the first release.</p>
 
 <h2 class="heading sub">Brand book and logo</h2>
 <p>The logo, the NotepadEX palette and the rules for using them are in the <a href="/brand/">brand book</a>. Download the logo as SVG, PNG and ICO from the <a href="/brand/downloads/">logo files</a> page. Use the lockup wherever the project appears by name.</p>
