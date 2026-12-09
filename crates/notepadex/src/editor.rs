@@ -948,7 +948,12 @@ pub fn show(
                     ..
                 } => {
                     let plain = !(modifiers.ctrl || modifiers.command || modifiers.alt);
-                    if !(plain && crate::lsp_ui::completion_key(&mut view.lsp, key)) {
+                    if key == Key::Escape
+                        && view.lsp.completion.is_none()
+                        && view.lsp.calltip.is_some()
+                    {
+                        view.lsp.calltip = None;
+                    } else if !(plain && crate::lsp_ui::completion_key(&mut view.lsp, key)) {
                         handle_key_multi(doc, view, key, modifiers, page_rows, s);
                     }
                 }
@@ -1558,6 +1563,36 @@ pub fn show(
                 if let Some(i) = crate::lsp_ui::completion_popup(ui, list, at, &font) {
                     view.lsp.accept = Some(i);
                 }
+            }
+        }
+
+        // ---- function parameters hint -------------------------------------
+        if let Some(tip) = view.lsp.calltip.as_ref() {
+            let (row, col) = lay.locate(doc, tip.open.min(doc.len_chars()), tab);
+            if (first..last).contains(&row) {
+                let x = (origin.x + text_left + col as f32 * char_w).max(clip.left() + gutter_w);
+                let y = origin.y + (row + 1) as f32 * row_h + 2.0;
+                let n = tip.signatures.len();
+                let text = if n > 1 {
+                    format!(
+                        "\u{25B2} {} of {} \u{25BC} {}",
+                        tip.current + 1,
+                        n,
+                        tip.signatures[tip.current]
+                    )
+                } else {
+                    tip.signatures[tip.current].clone()
+                };
+                let galley = painter.layout_no_wrap(text, font.clone(), Color32::from_gray(0x20));
+                let r = Rect::from_min_size(pos2(x, y), galley.size() + vec2(8.0, 4.0));
+                painter.rect_filled(r, 0.0, Color32::from_rgb(0xFF, 0xFF, 0xE1));
+                painter.rect_stroke(
+                    r,
+                    0.0,
+                    Stroke::new(1.0, Color32::from_gray(0x60)),
+                    egui::StrokeKind::Inside,
+                );
+                painter.galley(r.min + vec2(4.0, 2.0), galley, Color32::from_gray(0x20));
             }
         }
 

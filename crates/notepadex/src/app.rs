@@ -140,6 +140,7 @@ pub struct App {
     pub plugins_admin: crate::plugins_admin::PluginsAdmin,
     pub udl: crate::udl::Udls,
     pub views: crate::views::Views,
+    pub autocomplete: crate::autocomplete::AutoComplete,
     pub clipboard_history: crate::tool_panels::ClipboardHistory,
     pub project_panels: [crate::tool_panels::ProjectPanel; 3],
     pub udl_pending: Option<usize>,
@@ -656,6 +657,7 @@ impl App {
             plugins_admin: Default::default(),
             udl: Default::default(),
             views: Default::default(),
+            autocomplete: Default::default(),
             clipboard_history: Default::default(),
             project_panels: Default::default(),
             udl_pending: None,
@@ -2113,6 +2115,7 @@ impl App {
         }
         crate::dialogs::show(self, &ctx);
         crate::tool_panels::watch_clipboard(self, &ctx);
+        crate::autocomplete::frame(self);
         crate::lsp::frame(self, &ctx);
         crate::edit_ops::frame(self, &ctx);
         crate::file_ops::show(self, &ctx);

@@ -736,6 +736,7 @@ impl App {
             _ if crate::view_ops::run(self, ctx, id) => edited = false,
             _ if crate::syntax::run_command(self, ctx, id) => edited = false,
             _ if crate::lsp::run_command(self, ctx, id) => {}
+            _ if crate::autocomplete::run(self, id) => {}
             _ => {
                 edited = false;
                 let title = self.command_title(id);

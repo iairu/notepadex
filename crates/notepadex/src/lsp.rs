@@ -46,6 +46,24 @@ pub struct Lsp {
     native: Option<Native>,
 }
 
+/// Whether a language server serves tab `tab`.
+pub fn server_running(app: &App, tab: u64) -> bool {
+    #[cfg(not(target_arch = "wasm32"))]
+    {
+        app.lsp.native.as_ref().is_some_and(|n| {
+            matches!(
+                n.states.get(&tab),
+                Some(nex_lsp::ServerState::Running { .. })
+            )
+        })
+    }
+    #[cfg(target_arch = "wasm32")]
+    {
+        let _ = (app, tab);
+        false
+    }
+}
+
 pub fn is_word_char(c: char) -> bool {
     c.is_alphanumeric() || c == '_' || c == '$'
 }
@@ -815,6 +833,7 @@ fn refresh_completion(app: &mut App) {
             .collect(),
         selected,
         word_start: c.word_start,
+        local: false,
     });
 }
 

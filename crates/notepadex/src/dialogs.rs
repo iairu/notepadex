@@ -335,6 +335,18 @@ fn preference_defaults(page: &str) -> DialogState {
             d.set_checked("IDC_CHECK_SMARTHILITEWHOLEWORDONLY", true);
             d.set_checked("IDC_CHECK_SMARTHILITEUSEFINDSETTINGS", false);
         }
+        // Notepad++'s defaults: function and word completion from the
+        // first character, TAB and ENTER insert, hints on input
+        "Auto-Completion" => {
+            d.set_checked("IDD_AUTOC_ENABLECHECK", true);
+            d.texts.insert(
+                "radio:IDD_AUTOC_FUNCRADIO".to_string(),
+                "IDD_AUTOC_BOTHRADIO".to_string(),
+            );
+            d.set_checked("IDD_AUTOC_USETAB", true);
+            d.set_checked("IDD_AUTOC_USEENTER", true);
+            d.set_checked("IDD_FUNC_CHECK", true);
+        }
         "Multi-Instance & Date" => {
             d.set_text("IDC_DATETIMEFORMAT_EDIT", "yyyy-MM-dd HH:mm:ss");
         }

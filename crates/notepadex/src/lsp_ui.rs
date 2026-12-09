@@ -32,6 +32,19 @@ pub struct CompletionList {
     pub selected: usize,
     /// Start of the word being completed.
     pub word_start: usize,
+    /// Made by NotepadEX's own auto-completion (crate::autocomplete),
+    /// not by a language server.
+    pub local: bool,
+}
+
+/// Edit > Auto-Completion > Function Parameters Hint: the signatures of
+/// the function whose parameters the caret is in.
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct CallTip {
+    /// Where its `(` is.
+    pub open: usize,
+    pub signatures: Vec<String>,
+    pub current: usize,
 }
 
 #[derive(Debug, Clone, Default)]
@@ -40,6 +53,7 @@ pub struct LspView {
     /// The server's hover text and the char range it is about.
     pub hover: Option<(usize, usize, String)>,
     pub completion: Option<CompletionList>,
+    pub calltip: Option<CallTip>,
 
     // ---- requests, taken by crate::lsp ----
     /// The pointer rests on this position.
