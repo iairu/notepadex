@@ -133,6 +133,10 @@ pub struct App {
     /// Always on Top, Full Screen, Post-It, Distraction Free.
     pub modes: crate::view_ops::WindowModes,
     pub updater: crate::update::Updater,
+    /// Run dialog: the commands run before, newest first.
+    pub run_history: Vec<String>,
+    /// Run menu commands saved from the Run dialog: name and command line.
+    pub user_commands: Vec<(String, String)>,
 }
 
 /// Where NotepadEX keeps its settings (plugins, user defined languages,
@@ -221,6 +225,22 @@ fn vk_to_key(vk: &str) -> Option<Key> {
         "ESCAPE" => Key::Escape,
         _ => Key::from_name(name)?,
     })
+}
+
+/// How a shortcut shows in the menus: "Ctrl+Alt+Shift+Key".
+pub fn shortcut_label(m: egui::Modifiers, key: Key) -> String {
+    let mut text = String::new();
+    if m.ctrl || m.command {
+        text += "Ctrl+";
+    }
+    if m.alt {
+        text += "Alt+";
+    }
+    if m.shift {
+        text += "Shift+";
+    }
+    text += key.name();
+    text
 }
 
 /// Key name as Notepad++ prints it in menus.
@@ -604,6 +624,8 @@ impl App {
             ask: None,
             modes: Default::default(),
             updater: Default::default(),
+            run_history: Vec::new(),
+            user_commands: Vec::new(),
         };
         // The session first: files of the command line join it.
         crate::platform::startup(&mut app, ctx, &launch);
@@ -620,6 +642,7 @@ impl App {
                 .filter_map(|n| resources::command_id(n.trim()).or_else(|| n.trim().parse().ok()))
                 .collect();
         }
+        crate::dialog_ops::install_user_commands(&mut app);
         if let Ok(query) = std::env::var("NOTEPADEX_PALETTE") {
             app.palette.show(&query);
         }
@@ -1005,6 +1028,20 @@ impl App {
                     let enabled = !grayed && self.command_enabled(*id);
                     if ui.add_enabled(enabled, button).clicked() {
                         *clicked = Some(*id);
+                    }
+                    if *id == cmd::IDM_EXECUTE && !self.user_commands.is_empty() {
+                        // the commands saved from the Run dialog
+                        ui.separator();
+                        for (i, (name, _)) in self.user_commands.iter().enumerate() {
+                            let id = crate::dialog_ops::ID_USER_CMD + i as i32;
+                            let mut button = egui::Button::new(name.as_str());
+                            if let Some(s) = self.shortcut_text.get(&id) {
+                                button = button.shortcut_text(s.as_str());
+                            }
+                            if ui.add(button).clicked() {
+                                *clicked = Some(id);
+                            }
+                        }
                     }
                 }
                 MenuItem::Popup { text, items } => {

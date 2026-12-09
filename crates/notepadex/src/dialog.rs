@@ -28,6 +28,8 @@ pub struct DialogState {
     pub items: HashMap<String, Vec<String>>,
     /// Selected item of list boxes and drop-down lists.
     pub selected: HashMap<String, usize>,
+    /// Selected rows of list views (several with Ctrl and Shift).
+    pub multi: HashMap<String, std::collections::BTreeSet<usize>>,
     /// Positions of trackbars, 0..=100.
     pub sliders: HashMap<String, f32>,
     /// Edit control that takes the keyboard focus on the next frame.
@@ -331,7 +333,34 @@ pub fn show_controls(
                     });
                     state.selected.insert(k, sel);
                 } else {
-                    // editable combo box: an edit field (history lists come later)
+                    // editable combo box: an edit field, and the list of its
+                    // items (the history) behind the arrow
+                    let (r, arrow) = if items.is_empty() {
+                        (r, None)
+                    } else {
+                        let w = 16.0;
+                        (
+                            Rect::from_min_max(r.min, pos2(r.right() - w, r.bottom())),
+                            Some(Rect::from_min_max(pos2(r.right() - w, r.top()), r.max)),
+                        )
+                    };
+                    if let Some(a) = arrow {
+                        let mut pick = None;
+                        ui.scope_builder(UiBuilder::new().max_rect(a), |ui| {
+                            ui.spacing_mut().button_padding = vec2(2.0, 0.0);
+                            ui.menu_button("⏷", |ui| {
+                                for item in &items {
+                                    if ui.button(item.as_str()).clicked() {
+                                        pick = Some(item.clone());
+                                    }
+                                }
+                            });
+                        });
+                        if let Some(p) = pick {
+                            state.texts.insert(k.clone(), p);
+                            events.changed = Some(k.clone());
+                        }
+                    }
                     let text = state.texts.entry(k.clone()).or_default();
                     let resp = ui
                         .scope_builder(UiBuilder::new().max_rect(r), |ui| {
@@ -398,8 +427,9 @@ pub fn show_controls(
                         events.changed = Some(k);
                     }
                 }
+                "syslistview32" => list_view(ui, dlg, c, r, &k, state, &mut events),
                 _ => {
-                    // list views, tab controls and other owner-drawn areas
+                    // tab controls and other owner-drawn areas
                     ui.painter()
                         .rect_filled(r, 0.0, ui.visuals().extreme_bg_color);
                     ui.painter()
@@ -431,6 +461,149 @@ pub fn show_controls(
         }
     }
     events
+}
+
+/// A report-style list view: the rows of `state.items[k]` with their cells
+/// separated by tabs, under the headers of `state.items["k#cols"]`. The
+/// relative widths of the columns may be given in `state.items["k#widths"]`.
+/// A click on a header reports `k#colN` as clicked; a double click or Enter
+/// on a row reports `k` as submitted.
+fn list_view(
+    ui: &mut Ui,
+    dlg: &Dialog,
+    c: &Control,
+    r: Rect,
+    k: &str,
+    state: &mut DialogState,
+    events: &mut DialogEvents,
+) {
+    let visuals = ui.visuals().clone();
+    let border = visuals.widgets.inactive.bg_stroke.color;
+    ui.painter().rect_filled(r, 0.0, visuals.extreme_bg_color);
+    ui.painter()
+        .rect_stroke(r, 0.0, Stroke::new(1.0, border), StrokeKind::Inside);
+    let font = FontId::proportional(FONT_SIZE);
+    let cols = state
+        .items
+        .get(&format!("{k}#cols"))
+        .cloned()
+        .unwrap_or_default();
+    let rows = state.items.get(k).cloned().unwrap_or_default();
+    let ncols = cols.len().max(1);
+    let weights: Vec<f32> = match state.items.get(&format!("{k}#widths")) {
+        Some(w) if w.len() == ncols => w.iter().map(|x| x.parse().unwrap_or(1.0)).collect(),
+        _ => vec![1.0; ncols],
+    };
+    let total: f32 = weights.iter().sum::<f32>().max(0.001);
+    let inner = r.shrink(1.0);
+    let mut xs = vec![inner.left()];
+    for w in &weights {
+        let last = *xs.last().unwrap();
+        xs.push(last + inner.width() * w / total);
+    }
+    let row_h = 17.0;
+    let mut top = inner.top();
+    let header = !cols.is_empty() && !c.has_style("LVS_NOCOLUMNHEADER");
+    if header {
+        for (i, title) in cols.iter().enumerate() {
+            let cell = Rect::from_min_max(pos2(xs[i], top), pos2(xs[i + 1], top + row_h + 2.0));
+            let resp = ui.interact(
+                cell,
+                ui.scope_id().with((dlg.name.as_str(), k, "col", i)),
+                egui::Sense::click(),
+            );
+            let fill = if resp.hovered() {
+                visuals.widgets.hovered.weak_bg_fill
+            } else {
+                visuals.widgets.inactive.weak_bg_fill
+            };
+            ui.painter().rect_filled(cell, 0.0, fill);
+            ui.painter().line_segment(
+                [cell.right_top(), cell.right_bottom()],
+                Stroke::new(1.0, border),
+            );
+            ui.painter().with_clip_rect(cell).text(
+                cell.left_center() + vec2(5.0, 0.0),
+                Align2::LEFT_CENTER,
+                title,
+                font.clone(),
+                visuals.text_color(),
+            );
+            if resp.clicked() {
+                events.clicked = Some(format!("{k}#col{i}"));
+            }
+        }
+        top += row_h + 2.0;
+    }
+    let body = Rect::from_min_max(pos2(inner.left(), top), inner.max);
+    let single = c.has_style("LVS_SINGLESEL");
+    let mut chosen = state.multi.get(k).cloned().unwrap_or_default();
+    let mut anchor = state.selected.get(k).copied().unwrap_or(0);
+    let mut submitted = false;
+    ui.scope_builder(UiBuilder::new().max_rect(body), |ui| {
+        egui::ScrollArea::both()
+            .id_salt((dlg.name.as_str(), k, "rows"))
+            .auto_shrink([false, false])
+            .show_rows(ui, row_h, rows.len(), |ui, range| {
+                for i in range {
+                    let (rect, resp) = ui.allocate_exact_size(
+                        vec2(body.width().max(xs[ncols] - xs[0]), row_h),
+                        egui::Sense::click(),
+                    );
+                    let on = chosen.contains(&i);
+                    if on {
+                        ui.painter()
+                            .rect_filled(rect, 0.0, visuals.selection.bg_fill);
+                    } else if resp.hovered() {
+                        ui.painter()
+                            .rect_filled(rect, 0.0, visuals.widgets.hovered.weak_bg_fill);
+                    }
+                    let colour = if on {
+                        visuals.selection.stroke.color
+                    } else {
+                        visuals.text_color()
+                    };
+                    for (j, cell) in rows[i].split('\t').enumerate().take(ncols) {
+                        let x0 = rect.left() + (xs[j] - xs[0]);
+                        let x1 = rect.left() + (xs[j + 1] - xs[0]);
+                        let clip =
+                            Rect::from_min_max(pos2(x0, rect.top()), pos2(x1 - 2.0, rect.bottom()));
+                        ui.painter().with_clip_rect(clip).text(
+                            pos2(x0 + 4.0, rect.center().y),
+                            Align2::LEFT_CENTER,
+                            cell,
+                            font.clone(),
+                            colour,
+                        );
+                    }
+                    if resp.clicked() {
+                        let m = ui.input(|i| i.modifiers);
+                        if !single && m.shift {
+                            chosen = (anchor.min(i)..=anchor.max(i)).collect();
+                        } else if !single && m.command {
+                            if !chosen.remove(&i) {
+                                chosen.insert(i);
+                            }
+                            anchor = i;
+                        } else {
+                            chosen = [i].into();
+                            anchor = i;
+                        }
+                        events.changed = Some(k.to_string());
+                    }
+                    if resp.double_clicked() {
+                        chosen = [i].into();
+                        anchor = i;
+                        submitted = true;
+                    }
+                }
+            });
+    });
+    if submitted {
+        events.submitted = Some(k.to_string());
+    }
+    state.selected.insert(k.to_string(), anchor);
+    state.multi.insert(k.to_string(), chosen);
 }
 
 /// Shows a dialog template as a floating window. Returns the events and
