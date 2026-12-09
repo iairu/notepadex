@@ -274,7 +274,27 @@ impl App {
                     .collect();
                 self.request_close(ids);
             }
-            IDM_FILE_EXIT => ctx.send_viewport_cmd(egui::ViewportCommand::Close),
+            IDM_FILE_EXIT | IDM_SYSTRAYPOPUP_CLOSE => {
+                ctx.send_viewport_cmd(egui::ViewportCommand::Close)
+            }
+            // the menu of the icon in the system tray
+            IDM_SYSTRAYPOPUP_ACTIVATE
+            | IDM_SYSTRAYPOPUP_NEWDOC
+            | IDM_SYSTRAYPOPUP_NEW_AND_PASTE
+            | IDM_SYSTRAYPOPUP_OPENFILE => {
+                ctx.send_viewport_cmd(egui::ViewportCommand::Visible(true));
+                ctx.send_viewport_cmd(egui::ViewportCommand::Minimized(false));
+                ctx.send_viewport_cmd(egui::ViewportCommand::Focus);
+                match id {
+                    IDM_SYSTRAYPOPUP_NEWDOC => self.new_document(),
+                    IDM_SYSTRAYPOPUP_NEW_AND_PASTE => {
+                        self.new_document();
+                        editor::request_paste(ctx);
+                    }
+                    IDM_SYSTRAYPOPUP_OPENFILE => crate::platform::open_dialog(self),
+                    _ => {}
+                }
+            }
 
             // ----- Edit ----------------------------------------------------
             IDM_EDIT_UNDO => {
@@ -523,6 +543,18 @@ impl App {
                 } else {
                     wanted
                 };
+                // Show All Characters covers the invisible ones too
+                if id == IDM_VIEW_ALL_CHARACTERS {
+                    s.show_npc = s.show_whitespace;
+                    s.show_cc = s.show_whitespace || s.show_cc;
+                }
+            }
+            IDM_VIEW_NPC => self.settings.show_npc = !self.settings.show_npc,
+            IDM_VIEW_NPC_CCUNIEOL => self.settings.show_cc = !self.settings.show_cc,
+            IDM_EDIT_RTL | IDM_EDIT_LTR => {
+                let tab = self.tab();
+                tab.view.rtl = id == IDM_EDIT_RTL;
+                edited = false;
             }
             IDM_VIEW_INDENT_GUIDE => self.settings.indent_guides = !self.settings.indent_guides,
             IDM_VIEW_WRAP => {

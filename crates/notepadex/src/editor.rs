@@ -60,6 +60,8 @@ pub struct ViewState {
     /// Edit > Begin/End Select (in Column Mode): where the first use of
     /// the command left the caret, and whether it was the column one.
     pub begin_select: Option<(usize, bool)>,
+    /// Edit > Text Direction RTL.
+    pub rtl: bool,
 }
 
 /// A column selection: two corners, as line and visual column. The
@@ -187,6 +189,10 @@ pub struct EditorSettings {
     /// View > Show Symbol: spaces and tabs / line endings.
     pub show_whitespace: bool,
     pub show_eol: bool,
+    /// View > Show Symbol > Show Non-Printing Characters (NBSP, ZWSP...).
+    pub show_npc: bool,
+    /// View > Show Symbol > Show Control Characters & Unicode EOL.
+    pub show_cc: bool,
     /// View > Show Symbol > Show Indent Guide.
     pub indent_guides: bool,
     /// View > Word wrap: long lines continue on the next row.
@@ -1005,6 +1011,14 @@ pub fn show(
         let origin = ui.min_rect().min;
         let clip = ui.clip_rect();
         let painter = ui.painter().clone();
+        // Edit > Text Direction RTL: everything drawn is mirrored at the end,
+        // and the pointer is mirrored back here
+        let rtl = view.rtl;
+        let axis = clip.left() + clip.right();
+        let flip = move |p: egui::Pos2| if rtl { pos2(axis - p.x, p.y) } else { p };
+        let first_shape = ui
+            .ctx()
+            .graphics(|g| g.get(painter.layer_id()).map_or(0, |l| l.next_idx().0));
 
         if let Some((row, col)) = reveal {
             let x = origin.x + text_left + col as f32 * char_w;
@@ -1065,11 +1079,14 @@ pub fn show(
             lay.pos_at(doc, row_at(p), col, tab)
         };
         let in_margin = |p: egui::Pos2| p.x < clip.left() + gutter_w;
-        let hover = resp.hover_pos();
+        let hover = resp.hover_pos().map(flip);
         if hover.is_some_and(|p| !in_margin(p)) {
             ui.ctx().set_cursor_icon(egui::CursorIcon::Text);
         }
-        let margin_click = resp.interact_pointer_pos().filter(|p| in_margin(*p));
+        let margin_click = resp
+            .interact_pointer_pos()
+            .map(flip)
+            .filter(|p| in_margin(*p));
         if let Some(p) = margin_click {
             let line = lay.line_of_row(row_at(p).min(rows - 1)).0;
             if resp.clicked() && p.x >= clip.left() + number_w + 16.0 {
@@ -1085,7 +1102,7 @@ pub fn show(
                 // a click in the bookmark margin toggles the line's bookmark
                 doc.toggle_bookmark(line);
             }
-        } else if let Some(p) = resp.interact_pointer_pos() {
+        } else if let Some(p) = resp.interact_pointer_pos().map(flip) {
             let m = ui.input(|i| i.modifiers);
             let ctrl = m.command || m.ctrl;
             // Ctrl+click and Ctrl+drag add selections (Multi-Editing)
@@ -1123,7 +1140,9 @@ pub fn show(
             } else if resp.drag_started() || resp.clicked() {
                 // a drag starts where the button went down
                 let at = if resp.drag_started() {
-                    ui.input(|i| i.pointer.press_origin()).unwrap_or(p)
+                    ui.input(|i| i.pointer.press_origin())
+                        .map(flip)
+                        .unwrap_or(p)
                 } else {
                     p
                 };
@@ -1340,11 +1359,20 @@ pub fn show(
                     let piece: String = expanded[c0..c1.min(expanded.len())].iter().collect();
                     match runs {
                         Some(runs) => {
-                            let job = colored_job(&chars, runs, tab, c0, c1, &font, k.fg);
+                            let mut job = colored_job(&chars, runs, tab, c0, c1, &font, k.fg);
+                            if rtl {
+                                // mirrored as a whole below: the first char on the right
+                                job = reversed_job(job);
+                            }
                             let galley = painter.layout_job(job);
                             painter.galley(pos2(x_of(c0), y), galley, k.fg);
                         }
                         None => {
+                            let piece = if rtl {
+                                piece.chars().rev().collect()
+                            } else {
+                                piece
+                            };
                             painter.text(
                                 pos2(x_of(c0), y),
                                 Align2::LEFT_TOP,
@@ -1379,6 +1407,39 @@ pub fn show(
                         } else {
                             col += 1;
                         }
+                    }
+                }
+                // the abbreviations of invisible characters, in boxes
+                if s.show_npc || s.show_cc {
+                    let mut col = c0;
+                    for &c in &chars[s0..s1] {
+                        let name = if s.show_cc { control_name(c) } else { None }.or_else(|| {
+                            if s.show_npc {
+                                npc_name(c)
+                            } else {
+                                None
+                            }
+                        });
+                        if let Some(name) = name {
+                            let small = FontId::monospace((s.font_size * 0.55).max(6.0));
+                            let galley = painter.layout_no_wrap(name.to_string(), small, k.bg);
+                            let w = galley.size().x.max(char_w - 2.0) + 2.0;
+                            let r = Rect::from_min_size(
+                                pos2(x_of(col) + 1.0, y + 2.0),
+                                vec2(w, row_h - 4.0),
+                            );
+                            painter.rect_filled(r, 2.0, k.fg);
+                            painter.galley(
+                                pos2(r.left() + 1.0, r.center().y - galley.size().y / 2.0),
+                                galley,
+                                k.bg,
+                            );
+                        }
+                        col = if c == '\t' {
+                            (col / tab + 1) * tab
+                        } else {
+                            col + 1
+                        };
                     }
                 }
                 if s.show_eol && last_seg {
@@ -1735,13 +1796,130 @@ pub fn show(
                 painter.circle_stroke(c, r, Stroke::new(1.0, Color32::from_rgb(0x20, 0x30, 0x90)));
             }
         }
+        if rtl {
+            let layer = painter.layer_id();
+            ui.ctx().graphics_mut(|g| {
+                let list = g.entry(layer);
+                let end = list.next_idx().0;
+                for i in first_shape..end {
+                    list.mutate_shape(egui::layers::ShapeIdx(i), |c| mirror(&mut c.shape, axis));
+                }
+            });
+        }
     });
+}
+
+/// Scintilla's mnemonics of the C0 and C1 control characters and of the
+/// Unicode line breaks.
+pub fn control_name(c: char) -> Option<&'static str> {
+    const C0: [&str; 32] = [
+        "NUL", "SOH", "STX", "ETX", "EOT", "ENQ", "ACK", "BEL", "BS", "HT", "LF", "VT", "FF", "CR",
+        "SO", "SI", "DLE", "DC1", "DC2", "DC3", "DC4", "NAK", "SYN", "ETB", "CAN", "EM", "SUB",
+        "ESC", "FS", "GS", "RS", "US",
+    ];
+    const C1: [&str; 32] = [
+        "PAD", "HOP", "BPH", "NBH", "IND", "NEL", "SSA", "ESA", "HTS", "HTJ", "VTS", "PLD", "PLU",
+        "RI", "SS2", "SS3", "DCS", "PU1", "PU2", "STS", "CCH", "MW", "SPA", "EPA", "SOS", "SGCI",
+        "SCI", "CSI", "ST", "OSC", "PM", "APC",
+    ];
+    match c as u32 {
+        0x09 | 0x0A | 0x0D => None,
+        n @ 0..=0x1F => Some(C0[n as usize]),
+        0x7F => Some("DEL"),
+        n @ 0x80..=0x9F => Some(C1[(n - 0x80) as usize]),
+        0x2028 => Some("LS"),
+        0x2029 => Some("PS"),
+        _ => None,
+    }
+}
+
+/// Notepad++'s abbreviations of the non-printing characters.
+pub fn npc_name(c: char) -> Option<&'static str> {
+    Some(match c as u32 {
+        0x00A0 => "NBSP",
+        0x00AD => "SHY",
+        0x061C => "ALM",
+        0x180E => "MVS",
+        0x2000 => "NQSP",
+        0x2001 => "MQSP",
+        0x2002 => "ENSP",
+        0x2003 => "EMSP",
+        0x2004 => "3/MSP",
+        0x2005 => "4/MSP",
+        0x2006 => "6/MSP",
+        0x2007 => "FSP",
+        0x2008 => "PSP",
+        0x2009 => "THSP",
+        0x200A => "HSP",
+        0x200B => "ZWSP",
+        0x200C => "ZWNJ",
+        0x200D => "ZWJ",
+        0x200E => "LRM",
+        0x200F => "RLM",
+        0x202A => "LRE",
+        0x202B => "RLE",
+        0x202C => "PDF",
+        0x202D => "LRO",
+        0x202E => "RLO",
+        0x202F => "NNBSP",
+        0x205F => "MMSP",
+        0x2060 => "WJ",
+        0x2066 => "LRI",
+        0x2067 => "RLI",
+        0x2068 => "FSI",
+        0x2069 => "PDI",
+        0x3000 => "IDSP",
+        0xFEFF => "ZWNBSP",
+        _ => return None,
+    })
+}
+
+/// Mirrors a shape about the vertical line `x = axis / 2` (text keeps its
+/// direction: its run is placed at the mirrored side).
+fn mirror(shape: &mut egui::Shape, axis: f32) {
+    use egui::Shape;
+    let m = |p: &mut egui::Pos2| p.x = axis - p.x;
+    match shape {
+        Shape::Vec(v) => v.iter_mut().for_each(|s| mirror(s, axis)),
+        Shape::Circle(c) => m(&mut c.center),
+        Shape::Ellipse(e) => m(&mut e.center),
+        Shape::LineSegment { points, .. } => points.iter_mut().for_each(m),
+        Shape::Path(p) => p.points.iter_mut().for_each(m),
+        Shape::Rect(r) => {
+            r.rect = Rect::from_min_max(
+                pos2(axis - r.rect.max.x, r.rect.min.y),
+                pos2(axis - r.rect.min.x, r.rect.max.y),
+            );
+        }
+        Shape::Text(t) => {
+            let w = t.galley.rect.width();
+            t.pos.x = axis - t.pos.x - w;
+        }
+        Shape::Mesh(mesh) => {
+            std::sync::Arc::make_mut(mesh)
+                .vertices
+                .iter_mut()
+                .for_each(|v| m(&mut v.pos));
+        }
+        _ => {}
+    }
 }
 
 /// Asks the platform for the clipboard content; it arrives as a paste
 /// event on the next frame.
 /// The columns `c0..c1` of a line (`chars`, tabs expanded) as text in
 /// the colours of `runs` (char ranges of the line); the rest in `fg`.
+/// A layout job with its characters in reverse order.
+fn reversed_job(job: egui::text::LayoutJob) -> egui::text::LayoutJob {
+    let mut out = egui::text::LayoutJob::default();
+    for section in job.sections.iter().rev() {
+        let (a, b) = (section.byte_range.start.0, section.byte_range.end.0);
+        let text: String = job.text[a..b].chars().rev().collect();
+        out.append(&text, 0.0, section.format.clone());
+    }
+    out
+}
+
 fn colored_job(
     chars: &[char],
     runs: &[crate::syntax::Run],
@@ -1848,6 +2026,8 @@ mod tests {
             tab_width: 4,
             auto_indent: true,
             show_whitespace: false,
+            show_npc: false,
+            show_cc: true,
             show_eol: false,
             indent_guides: false,
             word_wrap: false,
