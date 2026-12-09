@@ -1207,7 +1207,13 @@ mod tests {
         }
         let names = |v: Vec<PathBuf>| -> Vec<String> {
             v.iter()
-                .map(|p| p.strip_prefix(&dir).unwrap().display().to_string())
+                .map(|p| {
+                    p.strip_prefix(&dir)
+                        .unwrap()
+                        .display()
+                        .to_string()
+                        .replace('\\', "/")
+                })
                 .collect()
         };
         assert_eq!(names(files_in(&dir, "*.rs", false, false)), ["a.rs"]);
