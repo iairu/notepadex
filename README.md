@@ -57,7 +57,7 @@ cd notepadex
 cargo build --release
 ```
 
-The program is written to `target/release/`.
+The program is written to `target/release/`. On Windows the NotepadEX icon is built into `notepadex.exe`. On Linux, `packaging/linux/install.sh` adds the launcher entry and icon; on macOS, `packaging/macos/make-app.sh` makes `NotepadEX.app` (see [packaging/README.md](packaging/README.md)).
 
 To run the same checks as the build server before sending a change:
 
