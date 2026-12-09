@@ -42,12 +42,27 @@ pub fn title(name: &str, state: &DialogState) -> Option<String> {
 
 /// A template other than the one of the resources.
 pub fn template(name: &str) -> Option<&'static nex_rc::Dialog> {
-    (name == crate::shortcuts::MAPPER).then(crate::shortcuts::mapper_template)
+    match name {
+        crate::shortcuts::MAPPER => Some(crate::shortcuts::mapper_template()),
+        crate::styler::DIALOG => Some(crate::styler::template()),
+        _ => None,
+    }
 }
 
 /// Controls to leave out for now.
 pub fn hidden(name: &str, state: &DialogState) -> Vec<&'static str> {
+    if name == crate::styler::DIALOG {
+        return crate::styler::hidden(state);
+    }
     crate::shortcuts::hidden(name, state)
+}
+
+/// A template dialog closed (by its buttons or the title bar).
+pub fn closed(app: &mut App, name: &str) {
+    if name == crate::styler::DIALOG && app.styler.model.take().is_some() {
+        // closed without Save & Close: the theme as it was
+        app.syntax.set_preview(None);
+    }
 }
 
 /// Handles the events of a template dialog. True when the dialog took care
@@ -68,6 +83,7 @@ pub fn handle(
         crate::shortcuts::MAPPER | crate::shortcuts::EDIT_KEY | crate::shortcuts::EDIT_SCINT => {
             crate::shortcuts::handle(app, name, state, events)
         }
+        crate::styler::DIALOG => crate::styler::handle(app, ctx, state, events),
         DEBUG_INFO => {
             if events.clicked.as_deref() == Some("IDC_DEBUGINFO_COPYLINK") {
                 ctx.copy_text(state.text("IDC_DEBUGINFO_EDIT").to_string());

@@ -62,16 +62,41 @@ enum ThemeSource {
     File(std::path::PathBuf),
 }
 
+/// The name of the first theme of the list: stylers.xml.
+pub const DEFAULT_NAME: &str = "Default (stylers.xml)";
+
 impl NppTheme {
-    fn load(&self) -> Result<StyleSheet, String> {
-        match &self.source {
-            ThemeSource::Builtin(xml) => StyleSheet::parse(xml),
-            #[cfg(not(target_arch = "wasm32"))]
-            ThemeSource::File(p) => {
-                let xml = std::fs::read_to_string(p).map_err(|e| e.to_string())?;
-                StyleSheet::parse(&xml)
-            }
+    /// The theme's XML, with the changes saved by the Style Configurator.
+    pub fn xml(&self) -> Result<String, String> {
+        let custom = if self.name == DEFAULT_NAME {
+            "stylers.xml".to_string()
+        } else {
+            format!("themes/{}.xml", self.name)
+        };
+        if let Some(xml) = crate::app::read_config(&custom) {
+            return Ok(xml);
         }
+        match &self.source {
+            ThemeSource::Builtin(xml) => Ok(xml.to_string()),
+            #[cfg(not(target_arch = "wasm32"))]
+            ThemeSource::File(p) => std::fs::read_to_string(p).map_err(|e| e.to_string()),
+        }
+    }
+
+    fn load(&self) -> Result<StyleSheet, String> {
+        StyleSheet::parse(&self.xml()?)
+    }
+}
+
+/// The theme used when none is picked: stylers.xml, or DarkModeDefault in
+/// dark mode, with the Style Configurator's changes.
+pub fn default_theme_xml(dark: bool) -> String {
+    if dark {
+        crate::app::read_config("themes/DarkModeDefault.xml")
+            .unwrap_or_else(|| nex_syntax::npp_style::DARK_THEME.to_string())
+    } else {
+        crate::app::read_config("stylers.xml")
+            .unwrap_or_else(|| nex_syntax::npp_style::DEFAULT_THEME.to_string())
     }
 }
 
@@ -115,7 +140,7 @@ const BUNDLED: &[(&str, &str)] = bundled!("DarkModeDefault");
 /// the bundled ones and those in `<settings>/themes/`.
 pub fn themes() -> Vec<NppTheme> {
     let mut out = vec![NppTheme {
-        name: "Default (stylers.xml)".into(),
+        name: DEFAULT_NAME.into(),
         source: ThemeSource::Builtin(nex_syntax::npp_style::DEFAULT_THEME),
     }];
     out.extend(BUNDLED.iter().map(|(name, xml)| NppTheme {
@@ -160,6 +185,8 @@ pub struct Syntax {
     /// The Notepad++ theme picked in the command palette.
     pub npp_theme: Option<String>,
     sheet: Option<StyleSheet>,
+    /// The theme as the Style Configurator is changing it.
+    preview: Option<String>,
     /// The extensions whose languages are registered (ids).
     extensions_seen: Vec<String>,
 }
@@ -180,6 +207,7 @@ impl Syntax {
             palette_for: None,
             npp_theme: load_choice(),
             sheet: None,
+            preview: None,
             extensions_seen: Vec::new(),
         }
     }
@@ -264,29 +292,42 @@ impl Syntax {
 
     /// The Notepad++ theme in use when no extension theme is.
     fn style_sheet(&self, dark: bool) -> StyleSheet {
+        if let Some(Ok(sheet)) = self.preview.as_deref().map(StyleSheet::parse) {
+            return sheet;
+        }
         if let Some(name) = &self.npp_theme {
             if let Some(Ok(sheet)) = themes().iter().find(|t| &t.name == name).map(|t| t.load()) {
                 return sheet;
             }
         }
-        if dark {
-            return StyleSheet::dark_theme();
-        }
-        #[cfg(not(target_arch = "wasm32"))]
-        if let Some(dir) = crate::lsp::config_dir() {
-            if let Ok(xml) = std::fs::read_to_string(dir.join("stylers.xml")) {
-                if let Ok(sheet) = StyleSheet::parse(&xml) {
-                    return sheet;
-                }
+        StyleSheet::parse(&default_theme_xml(dark)).unwrap_or_else(|_| {
+            if dark {
+                StyleSheet::dark_theme()
+            } else {
+                StyleSheet::default_theme()
             }
-        }
-        StyleSheet::default_theme()
+        })
+    }
+
+    /// Shows a theme being changed (Style Configurator), or stops.
+    pub fn set_preview(&mut self, xml: Option<String>) {
+        self.preview = xml;
+        self.reload();
+    }
+
+    /// Reads the theme again on the next frame.
+    pub fn reload(&mut self) {
+        self.palette_for = None;
     }
 
     /// The editor colours of the picked Notepad++ theme (its Global
     /// Styles), over those of `base`.
     pub fn editor_colors(&self, base: EditorColors) -> EditorColors {
-        let Some(sheet) = self.sheet.as_ref().filter(|_| self.npp_theme.is_some()) else {
+        let Some(sheet) = self
+            .sheet
+            .as_ref()
+            .filter(|_| self.npp_theme.is_some() || self.preview.is_some())
+        else {
             return base;
         };
         let c = |rgb: Option<[u8; 3]>| rgb.map(|[r, g, b]| Color32::from_rgb(r, g, b));

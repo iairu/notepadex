@@ -940,7 +940,10 @@ fn show_generic(app: &mut App, ctx: &egui::Context) {
         }
         match app.dialogs.generic_state(&name) {
             Some(slot) if open => *slot = state,
-            _ => app.dialogs.close_generic(&name),
+            _ => {
+                app.dialogs.close_generic(&name);
+                crate::dialog_ops::closed(app, &name);
+            }
         }
     }
 }
