@@ -5,14 +5,26 @@ name: Release
 # installer and publishes a GitHub release with generated notes. A tag with a
 # hyphen (v0.1.0-beta.1) is published as a pre-release.
 #
+# Besides Windows it packages macOS (a universal .dmg and .zip), Linux (a
+# .tar.gz and a .deb) and the web app (a .zip of the static site).
+#
 # Starting this workflow by hand builds the same packages and keeps them as
-# workflow artifacts, without publishing anything.
+# workflow artifacts, without publishing anything. Give it a version to name
+# the packages with it (for example 0.2.1) instead of "dev".
+#
+# If the release for the tag already exists (made by hand with gh), the
+# publish step leaves it alone.
 
 on:
   push:
     tags:
       - 'v*'
   workflow_dispatch:
+    inputs:
+      version:
+        description: 'Version for the package names, for example 0.2.1 (empty: dev)'
+        required: false
+        default: ''
 
 concurrency:
   group: release-${{ github.ref }}
@@ -78,8 +90,10 @@ jobs:
       - name: Build
         run: cargo build --workspace --release --locked --target ${{ matrix.target }}
       - name: Name the packages
+        env:
+          INPUT_VERSION: ${{ inputs.version }}
         run: |
-          version=dev
+          version="${INPUT_VERSION:-dev}"
           case "$GITHUB_REF" in refs/tags/v*) version="${GITHUB_REF_NAME#v}" ;; esac
           echo "version=$version" >> "$GITHUB_ENV"
       - name: Zip the portable package
@@ -103,10 +117,117 @@ jobs:
             dist/*.msi
             dist/*.sha256
 
+  linux:
+    name: Package (Linux x64)
+    runs-on: ubuntu-22.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          cache-on-failure: true
+          key: linux
+      - name: Install the GTK and X11/Wayland headers
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libgtk-3-dev libxkbcommon-dev libwayland-dev libxcb-render0-dev libxcb-shape0-dev libxcb-xfixes0-dev libssl-dev
+      - name: Build
+        run: cargo build --release --locked -p notepadex
+      - name: Name the packages
+        env:
+          INPUT_VERSION: ${{ inputs.version }}
+        run: |
+          version="${INPUT_VERSION:-dev}"
+          case "$GITHUB_REF" in refs/tags/v*) version="${GITHUB_REF_NAME#v}" ;; esac
+          echo "version=$version" >> "$GITHUB_ENV"
+      - name: Package
+        run: .github/scripts/package-linux.sh "$version"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: notepadex-linux-x64
+          if-no-files-found: error
+          path: |
+            dist/*.tar.gz
+            dist/*.deb
+            dist/*.sha256
+
+  macos:
+    name: Package (macOS universal)
+    runs-on: macos-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-darwin,x86_64-apple-darwin
+      - uses: Swatinem/rust-cache@v2
+        with:
+          cache-on-failure: true
+          key: macos
+      - name: Build (Apple silicon)
+        run: cargo build --release --locked -p notepadex --target aarch64-apple-darwin
+      - name: Build (Intel)
+        run: cargo build --release --locked -p notepadex --target x86_64-apple-darwin
+      - name: Name the packages
+        env:
+          INPUT_VERSION: ${{ inputs.version }}
+        run: |
+          version="${INPUT_VERSION:-dev}"
+          case "$GITHUB_REF" in refs/tags/v*) version="${GITHUB_REF_NAME#v}" ;; esac
+          echo "version=$version" >> "$GITHUB_ENV"
+      - name: Package
+        run: .github/scripts/package-macos.sh "$version"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: notepadex-macos-universal
+          if-no-files-found: error
+          path: |
+            dist/*.dmg
+            dist/*.zip
+            dist/*.sha256
+
+  web:
+    name: Package (web app)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+      - uses: Swatinem/rust-cache@v2
+        with:
+          cache-on-failure: true
+          key: web
+      - name: Build the website and the web app
+        working-directory: website
+        run: node build.mjs && bash build-app.sh
+      - name: Name the packages
+        env:
+          INPUT_VERSION: ${{ inputs.version }}
+        run: |
+          version="${INPUT_VERSION:-dev}"
+          case "$GITHUB_REF" in refs/tags/v*) version="${GITHUB_REF_NAME#v}" ;; esac
+          echo "version=$version" >> "$GITHUB_ENV"
+      - name: Zip the web app
+        run: |
+          name="NotepadEX-$version-web"
+          mkdir -p dist
+          cp -r website/dist/app "dist/$name"
+          (cd dist && zip -qr "$name.zip" "$name" && sha256sum "$name.zip" > "$name.zip.sha256" && rm -rf "$name")
+      - uses: actions/upload-artifact@v7
+        with:
+          name: notepadex-web
+          if-no-files-found: error
+          path: |
+            dist/*.zip
+            dist/*.sha256
+
   release:
     name: Publish release
     if: startsWith(github.ref, 'refs/tags/v')
-    needs: [test, package]
+    needs: [test, package, linux, macos, web]
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
@@ -121,6 +242,10 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          if gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "The release $GITHUB_REF_NAME already exists; leaving it as it is."
+            exit 0
+          fi
           prerelease=
           case "$GITHUB_REF_NAME" in *-*) prerelease=--prerelease ;; esac
           gh release create "$GITHUB_REF_NAME" packages/* \

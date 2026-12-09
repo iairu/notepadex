@@ -3,7 +3,7 @@ resolver = "2"
 members = ["crates/nex-rc", "crates/nex-core", "crates/nex-ext", "crates/nex-lsp", "crates/nex-session", "crates/nex-syntax", "crates/nex-sync", "crates/notepadex"]
 
 [workspace.package]
-version = "0.1.0"
+version = "0.2.1"
 edition = "2021"
 license = "GPL-3.0-or-later"
 repository = "https://github.com/iairu/notepadex"
