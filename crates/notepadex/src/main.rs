@@ -33,6 +33,7 @@ mod syntax;
 mod tables;
 mod textops;
 mod theme;
+mod udl;
 mod update;
 mod view_ops;
 mod wrap;

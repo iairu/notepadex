@@ -41,7 +41,7 @@ const MAX_BYTES: usize = 8 << 20;
 #[derive(Default)]
 pub struct Lsp {
     /// Languages chosen in the Language menu, by tab id.
-    chosen: HashMap<u64, &'static Language>,
+    pub chosen: HashMap<u64, &'static Language>,
     #[cfg(not(target_arch = "wasm32"))]
     native: Option<Native>,
 }
@@ -72,6 +72,9 @@ pub fn language_of(app: &App, index: usize) -> &'static Language {
     let Some(path) = &tab.doc.path else {
         return lang::normal_text();
     };
+    if let Some(l) = app.udl.for_path(path) {
+        return crate::udl::language(&l.name);
+    }
     let detected = lang::detect(path);
     if detected.lang_type != nex_core::LangType::TEXT {
         return detected;

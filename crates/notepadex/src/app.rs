@@ -136,6 +136,8 @@ pub struct App {
     /// Run dialog: the commands run before, newest first.
     pub run_history: Vec<String>,
     pub plugins_admin: crate::plugins_admin::PluginsAdmin,
+    pub udl: crate::udl::Udls,
+    pub udl_pending: Option<usize>,
     /// Settings > Style Configurator while it is open.
     pub styler: crate::styler::Styler,
     /// Run menu commands saved from the Run dialog: name and command line.
@@ -647,6 +649,8 @@ impl App {
             updater: Default::default(),
             run_history: Vec::new(),
             plugins_admin: Default::default(),
+            udl: Default::default(),
+            udl_pending: None,
             styler: Default::default(),
             user_commands: Vec::new(),
             scintilla_keys: Default::default(),
@@ -667,6 +671,7 @@ impl App {
                 .collect();
         }
         crate::shortcuts::load(&mut app);
+        app.udl.load();
         if let Ok(query) = std::env::var("NOTEPADEX_PALETTE") {
             app.palette.show(&query);
         }
@@ -1053,6 +1058,20 @@ impl App {
                     if ui.add_enabled(enabled, button).clicked() {
                         *clicked = Some(*id);
                     }
+                    if *id == cmd::IDM_LANG_USER {
+                        // the languages of userDefineLangs, as Notepad++ lists them
+                        for (i, l) in self.udl.langs.iter().enumerate().skip(1) {
+                            let id = cmd::IDM_LANG_USER + i as i32;
+                            let label = if self.command_checked(id) {
+                                format!("✔ {}", l.name)
+                            } else {
+                                l.name.clone()
+                            };
+                            if ui.button(label).clicked() {
+                                *clicked = Some(id);
+                            }
+                        }
+                    }
                     if *id == cmd::IDM_EXECUTE && !self.user_commands.is_empty() {
                         // the commands saved from the Run dialog
                         ui.separator();
@@ -1270,6 +1289,15 @@ impl App {
                 tab.view
                     .begin_select
                     .is_some_and(|b| b.1 == (id == cmd::IDM_EDIT_BEGINENDSELECT_COLUMNMODE))
+            }
+            id if (cmd::IDM_LANG_USER..=cmd::IDM_LANG_USER_LIMIT).contains(&id) => {
+                let index = self.active.min(self.tabs.len() - 1);
+                let name = crate::lsp::language_of(self, index).name;
+                let i = (id - cmd::IDM_LANG_USER) as usize;
+                self.udl
+                    .langs
+                    .get(i)
+                    .is_some_and(|l| name.strip_prefix("udl:") == Some(l.name.as_str()))
             }
             _ => crate::lsp::menu_checked(self, id),
         }
@@ -1877,14 +1905,20 @@ impl App {
                 let index = self.active.min(self.tabs.len() - 1);
                 let language = crate::lsp::language_of(self, index);
                 let syntax = &mut self.syntax;
+                let udl = &mut self.udl;
                 let extension_theme = self.extensions.store.theme();
                 let tab = &mut self.tabs[index];
                 tab.view.touch = touch;
                 let id = egui::Id::unique(("editor", tab.id));
                 let tab_id = tab.id;
-                let mut highlight = |doc: &nex_core::Document, first: usize, last: usize| {
-                    syntax.lines(tab_id, language, doc, extension_theme, first, last)
-                };
+                let mut highlight =
+                    |doc: &nex_core::Document, first: usize, last: usize| match language
+                        .name
+                        .strip_prefix("udl:")
+                    {
+                        Some(name) => udl.lines(tab_id, name, doc, first, last),
+                        None => syntax.lines(tab_id, language, doc, extension_theme, first, last),
+                    };
                 editor::show(
                     ui,
                     &mut tab.doc,

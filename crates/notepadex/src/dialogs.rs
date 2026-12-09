@@ -915,7 +915,7 @@ fn show_generic(app: &mut App, ctx: &egui::Context) {
         };
         let dlg = crate::dialog_ops::template(&name).unwrap_or_else(|| resources::dialog(&name));
         let hidden = crate::dialog_ops::hidden(&name, &state);
-        let visible = |c: &Control| !hidden.contains(&c.id_name.as_str());
+        let visible = |c: &Control| !hidden.contains(&c.id_name);
         let mut open = true;
         let title = crate::dialog_ops::title(&name, &state).unwrap_or_else(|| {
             if dlg.caption.is_empty() {
