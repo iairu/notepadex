@@ -5,7 +5,6 @@ use crate::dialog::{self, DialogState, DLU_X, DLU_Y};
 use crate::resources;
 use crate::theme::{Mode, Tone};
 use egui::{pos2, vec2, Align, FontId, Layout, Rect, Sense, Stroke};
-use nex_core::SearchOptions;
 use nex_rc::{Control, ControlKind, Dialog};
 
 /// Preferences categories in Notepad++ order, with their sub-dialogs.
@@ -607,114 +606,15 @@ impl Dialogs {
         self.goto_open = true;
         self.goto.focus = Some("ID_GOLINE_EDIT".to_string());
     }
-
-    pub fn search_options(&self) -> SearchOptions {
-        SearchOptions {
-            match_case: self.find.checked("IDMATCHCASE"),
-            whole_word: self.find.checked("IDWHOLEWORD"),
-            wrap_around: self.find.checked("IDWRAP"),
-            backward: self.find.checked("IDC_BACKWARDDIRECTION"),
-        }
-    }
 }
 
 fn all(_: &Control) -> bool {
     true
 }
 
-/// Finds the next match from the caret and selects it.
+/// Finds the next match from the selection and selects it.
 pub fn find_next(app: &mut App, ctx: &egui::Context, reverse: bool) -> bool {
-    let needle = app.dialogs.find.text("IDFINDWHAT").to_string();
-    if needle.is_empty() {
-        return false;
-    }
-    let mut opts = app.dialogs.search_options();
-    if reverse {
-        opts.backward = !opts.backward;
-    }
-    let tab = app.tab();
-    let from = if opts.backward {
-        tab.doc.sel.start()
-    } else {
-        tab.doc.sel.end()
-    };
-    match nex_core::find(tab.doc.rope(), &needle, from, &opts) {
-        Some((a, b)) => {
-            tab.doc.select(a, b);
-            tab.view.reveal_caret = true;
-            tab.view.desired_col = None;
-            true
-        }
-        None => {
-            app.notify(ctx, format!("Find: Can't find the text \"{needle}\""));
-            false
-        }
-    }
-}
-
-fn count_matches(app: &mut App) -> usize {
-    let needle = app.dialogs.find.text("IDFINDWHAT").to_string();
-    let opts = SearchOptions {
-        wrap_around: false,
-        backward: false,
-        ..app.dialogs.search_options()
-    };
-    let doc = &app.tab().doc;
-    let mut from = 0;
-    let mut n = 0;
-    while let Some((_, b)) = nex_core::find(doc.rope(), &needle, from, &opts) {
-        n += 1;
-        from = b;
-    }
-    n
-}
-
-fn replace_current(app: &mut App, ctx: &egui::Context) {
-    let needle = app.dialogs.find.text("IDFINDWHAT").to_string();
-    let with = app.dialogs.find.text("IDREPLACEWITH").to_string();
-    let opts = app.dialogs.search_options();
-    let doc = app.doc();
-    // Replace the selection when it is a match, then move to the next one.
-    let (a, b) = (doc.sel.start(), doc.sel.end());
-    let exact = SearchOptions {
-        wrap_around: false,
-        backward: false,
-        ..opts
-    };
-    if a != b && nex_core::find(doc.rope(), &needle, a, &exact) == Some((a, b)) {
-        doc.replace_range(a, b, &with);
-    }
-    find_next(app, ctx, false);
-}
-
-fn replace_all(app: &mut App, ctx: &egui::Context) {
-    let needle = app.dialogs.find.text("IDFINDWHAT").to_string();
-    if needle.is_empty() {
-        return;
-    }
-    let with = app.dialogs.find.text("IDREPLACEWITH").to_string();
-    let with_len = with.chars().count();
-    let opts = SearchOptions {
-        wrap_around: false,
-        backward: false,
-        ..app.dialogs.search_options()
-    };
-    let doc = app.doc();
-    let mut from = 0;
-    let mut n = 0;
-    doc.begin_undo_group();
-    while let Some((a, b)) = nex_core::find(doc.rope(), &needle, from, &opts) {
-        doc.replace_range(a, b, &with);
-        from = a + with_len;
-        n += 1;
-    }
-    doc.end_undo_group();
-    let text = match n {
-        0 => "Replace All: 0 occurrences were replaced in entire file".to_string(),
-        1 => "Replace All: 1 occurrence was replaced in entire file".to_string(),
-        n => format!("Replace All: {n} occurrences were replaced in entire file"),
-    };
-    app.notify(ctx, text);
+    crate::find_ops::find_next(app, ctx, reverse)
 }
 
 fn show_find(app: &mut App, ctx: &egui::Context) {
@@ -723,8 +623,52 @@ fn show_find(app: &mut App, ctx: &egui::Context) {
     }
     let dlg = resources::dialog("IDD_FIND_REPLACE_DLG");
     let tab = app.dialogs.find_tab;
+    // the ▲ ▼ buttons in place of Find Next and Backward direction
+    let two_buttons = app.dialogs.find.checked("IDC_2_BUTTONS_MODE") && tab <= 1;
+    let compact = app.dialogs.find.checked("#compact");
+    {
+        let f = &mut app.dialogs.find;
+        f.set_text("IDC_FINDPREV#label", "▲");
+        f.set_text("IDC_FINDNEXT#label", "▼ Find Next");
+        f.set_text(
+            "IDD_RESIZE_TOGGLE_BUTTON#label",
+            if compact { "˅" } else { "˄" },
+        );
+        if compact {
+            f.set_text("#height_dlu", "128");
+        } else {
+            f.texts.remove("#height_dlu");
+        }
+        // Transparency: on losing focus (the pointer away) or always
+        let see_through = f.checked("IDC_TRANSPARENT_CHECK")
+            && (f.radio("IDC_TRANSPARENT_LOSSFOCUS_RADIO") == "IDC_TRANSPARENT_ALWAYS_RADIO"
+                || !f.checked("#hovered"));
+        let level = f
+            .sliders
+            .get("IDC_PERCENTAGE_SLIDER")
+            .copied()
+            .unwrap_or(50.0);
+        if see_through {
+            f.set_text(
+                "#opacity",
+                format!("{}", (1.0 - level / 125.0).clamp(0.2, 1.0)),
+            );
+        } else {
+            f.texts.remove("#opacity");
+        }
+    }
     let visible = move |c: &Control| {
-        FIND_COMMON.contains(&c.id_name.as_str()) || FIND_PER_TAB[tab].contains(&c.id_name.as_str())
+        let id = c.id_name.as_str();
+        if two_buttons && matches!(id, "IDOK" | "IDC_BACKWARDDIRECTION") {
+            return false;
+        }
+        if two_buttons && matches!(id, "IDC_FINDPREV" | "IDC_FINDNEXT") {
+            return true;
+        }
+        if compact && c.y > 125 && id != "IDD_RESIZE_TOGGLE_BUTTON" {
+            return false;
+        }
+        FIND_COMMON.contains(&id) || FIND_PER_TAB[tab].contains(&id)
     };
     let mut open = true;
     let mut new_tab = tab;
@@ -781,21 +725,8 @@ fn show_find(app: &mut App, ctx: &egui::Context) {
         open = false;
     }
     match events.clicked.as_deref() {
-        Some("IDOK") => {
-            find_next(app, ctx, false);
-        }
-        Some("IDCCOUNTALL") => {
-            let n = count_matches(app);
-            let text = if n == 1 {
-                "Count: 1 match in entire file".to_string()
-            } else {
-                format!("Count: {n} matches in entire file")
-            };
-            app.notify(ctx, text);
-        }
-        Some("IDREPLACE") => replace_current(app, ctx),
-        Some("IDREPLACEALL") => replace_all(app, ctx),
         Some("IDCANCEL") => open = false,
+        Some(id) if crate::find_ops::dialog_button(app, ctx, id) => {}
         Some(other) => {
             let label = dlg
                 .control(other)

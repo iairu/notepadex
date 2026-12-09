@@ -698,6 +698,7 @@ impl App {
             _ if crate::udl::run_command(self, id) => {}
             _ if crate::fold::run(self, id) => edited = false,
             _ if crate::views::run(self, id) => edited = false,
+            _ if crate::find_ops::run(self, id) => edited = false,
             IDM_TOOL_MD5_GENERATE => {
                 crate::dialog_ops::open_hash_text(self, crate::hash::Kind::Md5)
             }
