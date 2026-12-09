@@ -31,6 +31,8 @@ pub struct Tab {
     pub pinned: bool,
     /// View > Tab > Apply Color 1 to 5 (0 to 4).
     pub colour: Option<u8>,
+    /// The view it is in, and its clone in the other view.
+    pub split: crate::views::TabView,
 }
 
 impl Tab {
@@ -137,6 +139,7 @@ pub struct App {
     pub run_history: Vec<String>,
     pub plugins_admin: crate::plugins_admin::PluginsAdmin,
     pub udl: crate::udl::Udls,
+    pub views: crate::views::Views,
     pub udl_pending: Option<usize>,
     /// Settings > Style Configurator while it is open.
     pub styler: crate::styler::Styler,
@@ -650,6 +653,7 @@ impl App {
             run_history: Vec::new(),
             plugins_admin: Default::default(),
             udl: Default::default(),
+            views: Default::default(),
             udl_pending: None,
             styler: Default::default(),
             user_commands: Vec::new(),
@@ -709,6 +713,7 @@ impl App {
             untitled,
             pinned: false,
             colour: None,
+            split: Default::default(),
         });
         self.active = self.tabs.len() - 1;
     }
@@ -755,6 +760,13 @@ impl App {
     }
 
     pub fn activate(&mut self, index: usize) {
+        let from = self.active;
+        crate::views::before_activate(self, from, index);
+        self.activate_raw(index);
+    }
+
+    /// Gives tab `index` the focus, without the work of the views.
+    pub fn activate_raw(&mut self, index: usize) {
         if index < self.tabs.len() {
             self.active = index;
             self.tabs[index].view.focus = true;
@@ -776,6 +788,7 @@ impl App {
         let Some(i) = self.tabs.iter().position(|t| t.id == id) else {
             return;
         };
+        crate::views::before_remove(self, i);
         self.tabs.remove(i);
         self.syntax.forget(id);
         if self.tabs.is_empty() {
@@ -954,7 +967,7 @@ impl App {
                 self.close_queue.pop_front();
                 continue;
             };
-            if !self.tabs[i].doc.is_dirty() {
+            if !self.tabs[i].doc.is_dirty() || crate::views::has_twin(self, i) {
                 self.close_queue.pop_front();
                 self.remove_tab(id);
                 continue;
@@ -1402,10 +1415,13 @@ impl App {
         let mut rects = Vec::with_capacity(self.tabs.len());
         let mut drag_start = None;
         let dragged = self.tab_drag.filter(|d| !d.detached).map(|d| d.id);
+        // with two views, the bar of the main view (the second has its own)
+        let count = crate::views::tabs_of(self, false).end;
+        let shown = crate::views::shown(self, false);
         ui.horizontal(|ui| {
             ui.spacing_mut().item_spacing.x = 0.0;
-            for (i, tab) in self.tabs.iter().enumerate() {
-                let active = i == self.active || dragged == Some(tab.id);
+            for (i, tab) in self.tabs.iter().enumerate().take(count) {
+                let active = Some(i) == shown || dragged == Some(tab.id);
                 let galley = ui
                     .painter()
                     .layout_no_wrap(tab.name(), font.clone(), t.text);
@@ -1822,6 +1838,7 @@ impl eframe::App for App {
             self.window_bars(ui, &mut commands, panel)
         };
         self.panels_ui(ui);
+        crate::views::normalize(self);
         if !bare {
             egui::Panel::top("tab_bar").frame(panel).show(ui, |ui| {
                 commands.extend(self.tab_bar(ui));
@@ -1890,58 +1907,197 @@ impl App {
                 bottom: 0,
             }))
             .show(ui, |ui| {
-                let mut settings = self.settings;
-                // Preferences > Editing 2 > Multi-Editing
-                let p = self.dialogs.preference_page("Editing 2");
-                settings.multi_editing = p.checked("IDC_CHECK_MULTISELECTION");
-                settings.column_to_multi =
-                    settings.multi_editing && p.checked("IDC_CHECK_COLUMN2MULTIEDITING");
-                let touch = self.touch;
-                // enabled state of the context menu's commands, taken
-                // before the document is borrowed for editing
-                let entries = &self.editor_menu;
-                let enabled: Vec<bool> =
-                    entries.iter().map(|e| self.command_enabled(e.id)).collect();
-                let index = self.active.min(self.tabs.len() - 1);
-                let language = crate::lsp::language_of(self, index);
-                let syntax = &mut self.syntax;
-                let udl = &mut self.udl;
-                let extension_theme = self.extensions.store.theme();
-                let udl_lang = language
-                    .name
-                    .strip_prefix("udl:")
-                    .and_then(|n| udl.get(n).cloned());
-                let tab = &mut self.tabs[index];
-                tab.view.fold_levels(&tab.doc, language, udl_lang.as_ref());
-                tab.view.touch = touch;
-                let id = egui::Id::unique(("editor", tab.id));
-                let tab_id = tab.id;
-                let mut highlight =
-                    |doc: &nex_core::Document, first: usize, last: usize| match language
-                        .name
-                        .strip_prefix("udl:")
-                    {
-                        Some(name) => udl.lines(tab_id, name, doc, first, last),
-                        None => syntax.lines(tab_id, language, doc, extension_theme, first, last),
+                if !crate::views::is_split(self) {
+                    let index = self.active.min(self.tabs.len() - 1);
+                    self.editor_pane(ui, index, commands);
+                    return;
+                }
+                // two views side by side, with a splitter between them
+                let full = ui.max_rect();
+                let x = full.left() + full.width() * self.views.ratio;
+                let left = Rect::from_min_max(full.min, pos2(x - 2.0, full.bottom()));
+                let handle =
+                    Rect::from_min_max(pos2(x - 2.0, full.top()), pos2(x + 2.0, full.bottom()));
+                let right = Rect::from_min_max(pos2(x + 2.0, full.top()), full.max);
+                let resp = ui.interact(handle, ui.scope_id().with("views_splitter"), Sense::drag());
+                if resp.hovered() || resp.dragged() {
+                    ui.ctx().set_cursor_icon(egui::CursorIcon::ResizeHorizontal);
+                }
+                if let Some(p) = resp.interact_pointer_pos().filter(|_| resp.dragged()) {
+                    self.views.ratio = ((p.x - full.left()) / full.width()).clamp(0.1, 0.9);
+                }
+                ui.painter().rect_filled(handle, 0.0, self.theme.edge);
+                for (sub, rect) in [(false, left), (true, right)] {
+                    let mut child = ui.new_child(egui::UiBuilder::new().max_rect(rect));
+                    child.set_clip_rect(rect);
+                    let mut rect = rect;
+                    if sub {
+                        // the tab bar of the second view
+                        let bar = Rect::from_min_size(rect.min, vec2(rect.width(), 24.0));
+                        let mut bar_ui = child.new_child(egui::UiBuilder::new().max_rect(bar));
+                        self.sub_tab_bar(&mut bar_ui);
+                        rect.min.y += 24.0;
+                        child = ui.new_child(egui::UiBuilder::new().max_rect(rect));
+                        child.set_clip_rect(rect);
+                    }
+                    let Some(mut index) = crate::views::shown(self, sub) else {
+                        continue;
                     };
-                editor::show(
-                    ui,
-                    &mut tab.doc,
-                    &mut tab.view,
-                    &settings,
-                    id,
-                    &mut highlight,
-                    |ui| {
-                        let enabled = |id: i32| {
-                            entries
-                                .iter()
-                                .position(|e| e.id == id)
-                                .is_none_or(|i| enabled[i])
-                        };
-                        commands.extend(crate::context_menu::show(ui, entries, &enabled));
-                    },
-                );
+                    // a click in the other view gives it the focus
+                    let pressed = child.input(|i| {
+                        i.pointer.primary_pressed()
+                            && i.pointer.interact_pos().is_some_and(|p| rect.contains(p))
+                    });
+                    if pressed && index != self.active {
+                        self.activate(index);
+                        index = self.active;
+                    }
+                    self.editor_pane(&mut child, index, commands);
+                }
+                // View > Synchronize Vertical Scrolling: the other view
+                // follows by as many lines as the focused one scrolled
+                let focused = self.active.min(self.tabs.len() - 1);
+                let top = self.tabs[focused].view.visible_lines.0;
+                let other = crate::views::shown(self, !self.tabs[focused].split.sub);
+                if let (Some(o), Some((id, last))) = (other, self.views.last_top) {
+                    if self.sync_scroll.0 && id == self.tabs[focused].id && last != top {
+                        let t = self.tabs[o].view.visible_lines.0 as isize;
+                        let to = (t + top as isize - last as isize).max(0) as usize;
+                        self.tabs[o].view.scroll_to_line = Some(to);
+                    }
+                }
+                self.views.last_top = Some((self.tabs[focused].id, top));
             });
+    }
+
+    /// The tab bar of the second view: its tabs, the one shown marked.
+    fn sub_tab_bar(&mut self, ui: &mut Ui) {
+        let t = self.theme;
+        let range = crate::views::tabs_of(self, true);
+        let shown = crate::views::shown(self, true);
+        let mut activate = None;
+        let mut close = None;
+        ui.painter().rect_filled(ui.max_rect(), 0.0, t.bg);
+        ui.horizontal(|ui| {
+            ui.spacing_mut().item_spacing.x = 0.0;
+            for i in range {
+                let tab = &self.tabs[i];
+                let active = Some(i) == shown;
+                let fill = if active { t.ctrl_bg } else { t.bg };
+                let label = egui::RichText::new(format!("{}  ", tab.name()))
+                    .color(t.text)
+                    .size(12.0);
+                let resp = ui.add(
+                    egui::Button::new(label)
+                        .fill(fill)
+                        .stroke(Stroke::new(1.0, t.edge))
+                        .min_size(vec2(0.0, 22.0)),
+                );
+                if active {
+                    ui.painter().rect_filled(
+                        Rect::from_min_size(resp.rect.min, vec2(resp.rect.width(), 3.0)),
+                        0.0,
+                        Color32::from_rgb(0xFA, 0xAA, 0x3C),
+                    );
+                }
+                if resp.clicked() {
+                    activate = Some(i);
+                }
+                if resp.middle_clicked() {
+                    close = Some(tab.id);
+                }
+                let x = ui.add(
+                    egui::Button::new(egui::RichText::new("×").color(t.dim_text))
+                        .fill(fill)
+                        .min_size(vec2(16.0, 22.0)),
+                );
+                if x.clicked() {
+                    close = Some(tab.id);
+                }
+                resp.on_hover_text(tab.full_name());
+            }
+        });
+        if let Some(i) = activate {
+            self.activate(i);
+        }
+        if let Some(id) = close {
+            self.request_close([id]);
+        }
+    }
+
+    /// The editor of tab `index` (the focused one, or the tab the other
+    /// view shows).
+    fn editor_pane(&mut self, ui: &mut Ui, index: usize, commands: &mut Vec<i32>) {
+        let mut settings = self.settings;
+        // Preferences > Editing 2 > Multi-Editing
+        let p = self.dialogs.preference_page("Editing 2");
+        settings.multi_editing = p.checked("IDC_CHECK_MULTISELECTION");
+        settings.column_to_multi =
+            settings.multi_editing && p.checked("IDC_CHECK_COLUMN2MULTIEDITING");
+        let touch = self.touch;
+        // enabled state of the context menu's commands, taken
+        // before the document is borrowed for editing
+        let entries = &self.editor_menu;
+        let enabled: Vec<bool> = entries.iter().map(|e| self.command_enabled(e.id)).collect();
+        // a clone shown in the unfocused view draws its twin's document
+        let doc_index = crate::views::document_index(self, index);
+        let language = crate::lsp::language_of(self, doc_index);
+        let syntax = &mut self.syntax;
+        let udl = &mut self.udl;
+        let extension_theme = self.extensions.store.theme();
+        let udl_lang = language
+            .name
+            .strip_prefix("udl:")
+            .and_then(|n| udl.get(n).cloned());
+        let tab_id = self.tabs[index].id;
+        let saved_sel = self.tabs[index].split.saved_sel;
+        let (view, doc): (&mut ViewState, &mut nex_core::Document) = if doc_index == index {
+            let tab = &mut self.tabs[index];
+            (&mut tab.view, &mut tab.doc)
+        } else {
+            let (a, b) = if index < doc_index {
+                let (l, r) = self.tabs.split_at_mut(doc_index);
+                (&mut l[index], &mut r[0])
+            } else {
+                let (l, r) = self.tabs.split_at_mut(index);
+                (&mut r[0], &mut l[doc_index])
+            };
+            (&mut a.view, &mut b.doc)
+        };
+        // the unfocused clone keeps its own selection
+        let live_sel = doc.sel;
+        if doc_index != index {
+            let len = doc.len_chars();
+            let sel = saved_sel.unwrap_or(live_sel);
+            doc.sel = nex_core::Selection {
+                anchor: sel.anchor.min(len),
+                caret: sel.caret.min(len),
+            };
+        }
+        view.fold_levels(doc, language, udl_lang.as_ref());
+        view.touch = touch;
+        let id = egui::Id::unique(("editor", tab_id));
+        let mut highlight = |doc: &nex_core::Document, first: usize, last: usize| match language
+            .name
+            .strip_prefix("udl:")
+        {
+            Some(name) => udl.lines(tab_id, name, doc, first, last),
+            None => syntax.lines(tab_id, language, doc, extension_theme, first, last),
+        };
+        editor::show(ui, doc, view, &settings, id, &mut highlight, |ui| {
+            let enabled = |id: i32| {
+                entries
+                    .iter()
+                    .position(|e| e.id == id)
+                    .is_none_or(|i| enabled[i])
+            };
+            commands.extend(crate::context_menu::show(ui, entries, &enabled));
+        });
+        if doc_index != index {
+            let sel = doc.sel;
+            doc.sel = live_sel;
+            self.tabs[index].split.saved_sel = Some(sel);
+        }
     }
 
     /// Runs the commands of the frame and shows what floats above the
