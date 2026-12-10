@@ -28,6 +28,7 @@ mod palette;
 mod panels;
 mod platform;
 mod plugins_admin;
+mod prefs;
 mod print;
 mod resources;
 mod search_ops;
