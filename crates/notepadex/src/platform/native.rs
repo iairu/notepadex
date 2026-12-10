@@ -172,6 +172,10 @@ impl Launch {
                 Some("-multiInst") => launch.multi_inst = true,
                 Some("-nosession") => launch.no_session = true,
                 Some("-systemtray") => launch.system_tray = true,
+                // Notepad++'s plugin DLLs are not loaded
+                Some("-noPlugin") => {
+                    crate::npp::DISABLED.store(true, std::sync::atomic::Ordering::Relaxed)
+                }
                 Some("--new-window") => launch.new_window = true,
                 Some("--session") => {
                     launch.session = args.next().and_then(|a| a.into_string().ok())
@@ -188,6 +192,11 @@ impl Launch {
                     .files
                     .push(nex_session::instance::absolute(std::path::Path::new(&arg))),
             }
+        }
+        // the plugin test hook (crate::npp) runs on its own
+        if std::env::var_os("NOTEPADEX_PLUGIN_RUN").is_some() {
+            launch.multi_inst = true;
+            launch.no_session = true;
         }
         launch
     }

@@ -1201,7 +1201,9 @@ fn main_hwnd(frame: &eframe::Frame) -> Option<HWND> {
 
 /// Loads the plugins: the first frame, when the window exists.
 fn load_all(app: &mut App, npp: HWND) {
-    if std::env::var_os("NOTEPADEX_NO_PLUGINS").is_some() {
+    if std::env::var_os("NOTEPADEX_NO_PLUGINS").is_some()
+        || super::DISABLED.load(std::sync::atomic::Ordering::Relaxed)
+    {
         return;
     }
     super::list::apply_removals(&super::user_plugin_dir());
@@ -1403,7 +1405,10 @@ fn script(app: &mut App, ctx: &egui::Context) {
             let p = &h.plugins[*pi];
             let name = String::from_utf16_lossy(&p.funcs()[*fi].name);
             let name = name.trim_end_matches('\0').replace('&', "");
-            (p.name.eq_ignore_ascii_case(plugin) && name.trim().starts_with(entry)).then_some(*id)
+            let pname = p.name.replace('&', "");
+            (pname.eq_ignore_ascii_case(&plugin.replace('&', ""))
+                && name.trim().starts_with(&entry.replace('&', "")))
+            .then_some(*id)
         })
     });
     let mut log = format!("step {step}: ");
@@ -1422,7 +1427,22 @@ fn script(app: &mut App, ctx: &egui::Context) {
         use std::io::Write as _;
         if let Some(h) = &app.npp.host {
             for p in &h.plugins {
-                log.push_str(&format!("plugin {} ({})\n", p.name, p.module));
+                let entries: Vec<String> = p
+                    .funcs()
+                    .iter()
+                    .map(|f| {
+                        String::from_utf16_lossy(&f.name)
+                            .trim_end_matches('\0')
+                            .to_string()
+                    })
+                    .filter(|n| !n.is_empty())
+                    .collect();
+                log.push_str(&format!(
+                    "plugin {} ({}): {}\n",
+                    p.name,
+                    p.module,
+                    entries.join(" | ")
+                ));
             }
             for (p, e) in &h.failures {
                 log.push_str(&format!("failed {}: {e}\n", p.display()));

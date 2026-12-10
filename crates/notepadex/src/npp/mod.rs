@@ -50,6 +50,9 @@ pub const ID_DYNAMIC_LAST: i32 = 24999;
 /// one its menus, dialogs and messages are taken from.
 pub const NPP_VERSION: (u32, u32) = (8, 991);
 
+/// `-noPlugin`: no plugin DLL is loaded.
+pub static DISABLED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
 /// Plugins, and what NotepadEX keeps for them.
 #[derive(Default)]
 pub struct NppPlugins {

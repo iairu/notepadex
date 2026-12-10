@@ -127,6 +127,11 @@ pub struct ViewExtra {
     pub mouse_dwell: i32,
     /// `SCI_STYLESETFORE`/`BACK` that plugins set, 0xBBGGRR.
     pub style_colours: HashMap<(u32, bool), u32>,
+    /// Settings plugins set and read back, by the getter's message and
+    /// its wParam (margin masks, element colours, scroll width...).
+    pub values: HashMap<(u32, usize), isize>,
+    /// `SCI_ALLOCATEEXTENDEDSTYLES`: styles handed out past 256.
+    pub extended_styles: isize,
     /// Default colours, 0xBBGGRR (the theme's text and background).
     pub default_fore: u32,
     pub default_back: u32,
@@ -161,6 +166,8 @@ impl Default for ViewExtra {
             caret_line_visible: true,
             mouse_dwell: SC_TIME_FOREVER,
             style_colours: HashMap::new(),
+            values: HashMap::new(),
+            extended_styles: 0,
             default_fore: 0x000000,
             default_back: 0xFFFFFF,
             char_width: 8,
@@ -197,6 +204,9 @@ pub struct DocExtra {
     pub ranges: Vec<Vec<u8>>,
     /// `SCI_SETREADONLY` set by a plugin.
     pub read_only: Option<bool>,
+    /// What `SCI_GETDOCPOINTER` says this document is: made the first
+    /// time it is asked, the same for the document's life.
+    pub pointer: usize,
     /// The edits since the plugins were last told (`SCN_MODIFIED`).
     pub watch: Option<Watch>,
 }
@@ -1966,6 +1976,94 @@ impl Sci<'_> {
             }
 
             // ----- the direct function is answered by the caller ---------------------------
+            // ----- settings kept for plugins to read back ---------------------------
+            SCI_SETMARGINMASKN | SCI_SETMARGINSENSITIVEN | SCI_SETELEMENTCOLOUR => {
+                let get = match msg {
+                    SCI_SETMARGINMASKN => SCI_GETMARGINMASKN,
+                    SCI_SETMARGINSENSITIVEN => SCI_GETMARGINSENSITIVEN,
+                    _ => SCI_GETELEMENTCOLOUR,
+                };
+                self.extra.values.insert((get, w), l);
+                0
+            }
+            SCI_SETMARGINS
+            | SCI_SETENDATLASTLINE
+            | SCI_SETCARETLINELAYER
+            | SCI_SETSCROLLWIDTH
+            | SCI_ANNOTATIONSETVISIBLE
+            | SCI_ANNOTATIONSETSTYLEOFFSET => {
+                let get = match msg {
+                    SCI_SETMARGINS => SCI_GETMARGINS,
+                    SCI_SETENDATLASTLINE => SCI_GETENDATLASTLINE,
+                    SCI_SETCARETLINELAYER => SCI_GETCARETLINELAYER,
+                    SCI_SETSCROLLWIDTH => SCI_GETSCROLLWIDTH,
+                    SCI_ANNOTATIONSETVISIBLE => SCI_ANNOTATIONGETVISIBLE,
+                    _ => SCI_ANNOTATIONGETSTYLEOFFSET,
+                };
+                self.extra.values.insert((get, 0), w as isize);
+                0
+            }
+            SCI_GETMARGINMASKN | SCI_GETMARGINSENSITIVEN | SCI_GETELEMENTCOLOUR => {
+                let default = match (msg, w) {
+                    // the symbol margin (1) shows markers; the fold margin
+                    // (2) the folding ones
+                    (SCI_GETMARGINMASKN, 1) => 0x01FF_FFFF,
+                    (SCI_GETMARGINMASKN, 2) => 0xFE00_0000u32 as isize,
+                    _ => 0,
+                };
+                self.extra.values.get(&(msg, w)).copied().unwrap_or(default)
+            }
+            SCI_GETMARGINS
+            | SCI_GETENDATLASTLINE
+            | SCI_GETCARETLINELAYER
+            | SCI_GETSCROLLWIDTH
+            | SCI_ANNOTATIONGETVISIBLE
+            | SCI_ANNOTATIONGETSTYLEOFFSET => {
+                let default = match msg {
+                    SCI_GETMARGINS => 5,
+                    SCI_GETENDATLASTLINE => 1,
+                    SCI_GETSCROLLWIDTH => 2000,
+                    _ => 0,
+                };
+                self.extra.values.get(&(msg, 0)).copied().unwrap_or(default)
+            }
+            SCI_ALLOCATEEXTENDEDSTYLES => {
+                let first = 256 + self.extra.extended_styles;
+                self.extra.extended_styles += wi.max(0);
+                first
+            }
+            SCI_GETDOCPOINTER => {
+                static NEXT: std::sync::atomic::AtomicUsize =
+                    std::sync::atomic::AtomicUsize::new(0x1000);
+                if self.data.pointer == 0 {
+                    self.data.pointer = NEXT.fetch_add(0x10, std::sync::atomic::Ordering::Relaxed);
+                }
+                self.data.pointer as isize
+            }
+            // drawing NotepadEX does its own way: taken, nothing to do
+            SCI_SETXOFFSET
+            | SCI_STYLESETBOLD
+            | SCI_STYLESETITALIC
+            | SCI_STYLESETUNDERLINE
+            | SCI_STYLESETEOLFILLED
+            | SCI_STYLESETFONT
+            | SCI_STYLESETSIZE
+            | SCI_RGBAIMAGESETWIDTH
+            | SCI_RGBAIMAGESETHEIGHT
+            | SCI_RGBAIMAGESETSCALE
+            | SCI_COLOURISE
+            | SCI_AUTOCCOMPLETE => 0,
+            SCI_SHOWLINES | SCI_HIDELINES => {
+                let (a, b) = (w.min(l.max(0) as usize), w.max(l.max(0) as usize));
+                if msg == SCI_HIDELINES && b < self.doc.len_lines() {
+                    self.doc.hide_lines(a, b);
+                } else if msg == SCI_SHOWLINES && !self.doc.hidden_ranges().is_empty() {
+                    for line in a..=b.min(self.doc.len_lines().saturating_sub(1)) {
+                        self.doc.show_hidden_near(line);
+                    }
+                }
+                0
+            }
             _ => {
                 effects.push(Effect::Unsupported(msg));
                 0
