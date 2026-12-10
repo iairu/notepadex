@@ -9,7 +9,8 @@ name: Release
 # .tar.gz and a .deb) and the web app (a .zip of the static site).
 #
 # Starting this workflow by hand builds the same packages and keeps them as
-# workflow artifacts, without publishing anything. Give it a version to name
+# workflow artifacts, without publishing anything. That works only on the
+# develop and main branches: no other branch builds app artifacts. Give it a version to name
 # the packages with it (for example 0.2.1) instead of "dev".
 #
 # If the release for the tag already exists (made by hand with gh), the
@@ -40,8 +41,22 @@ env:
   RUST_BACKTRACE: 1
 
 jobs:
+  # Only tags, develop and main build app packages.
+  allowed:
+    name: Check the branch
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Tags, develop and main only
+        run: |
+          case "$GITHUB_REF" in
+            refs/tags/v*|refs/heads/main|refs/heads/develop) echo "Building packages for $GITHUB_REF." ;;
+            *) echo "::error::Release packages are built only from a v* tag, develop or main, not $GITHUB_REF."; exit 1 ;;
+          esac
+
   test:
     name: Tests
+    needs: allowed
     runs-on: windows-latest
     timeout-minutes: 15
     defaults:
@@ -61,6 +76,7 @@ jobs:
 
   package:
     name: Package (${{ matrix.name }})
+    needs: allowed
     runs-on: windows-latest
     timeout-minutes: 25
     strategy:
@@ -121,6 +137,7 @@ jobs:
 
   linux:
     name: Package (Linux x64)
+    needs: allowed
     runs-on: ubuntu-22.04
     timeout-minutes: 25
     steps:
@@ -156,6 +173,7 @@ jobs:
 
   macos:
     name: Package (macOS universal)
+    needs: allowed
     runs-on: macos-latest
     timeout-minutes: 30
     steps:
@@ -191,6 +209,7 @@ jobs:
 
   web:
     name: Package (web app)
+    needs: allowed
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
