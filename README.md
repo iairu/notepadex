@@ -103,12 +103,11 @@ Pull requests are checked automatically with the basic checks: formatting, Clipp
 
 ### Releasing
 
-Releases are built by GitHub Actions, not by hand:
+Every push to `main` is released automatically by the [release workflow](.github/workflows/release.yml), once CI has passed on that commit. It builds the Windows .zip and .msi, the macOS .dmg and .zip, the Linux .tar.gz and .deb and the web app, tags the commit and publishes a GitHub release with notes generated from the merged pull requests. Nothing is released when CI fails.
 
-1. Set the new version in `Cargo.toml` and merge that to `develop`, then `develop` to `main`.
-2. Push a tag with the same version: `git tag v0.1.0 && git push origin v0.1.0`.
+The version is the newest release's with the patch number raised by one (0.2.2, then 0.2.3, and so on). For a new minor or major version, set it in `Cargo.toml` (for example `0.3.0`) and merge that through `develop` to `main`; the next release uses it.
 
-The [release workflow](.github/workflows/release.yml) runs the tests, checks that the tag matches `Cargo.toml`, builds and zips the Windows package, and publishes a GitHub release with generated notes. A tag with a hyphen, such as `v0.1.0-beta.1`, is published as a pre-release.
+A release can also be made by hand by pushing a tag that matches `Cargo.toml`: `git tag v0.3.0 && git push origin v0.3.0`. A tag with a hyphen, such as `v0.3.0-beta.1`, is published as a pre-release.
 
 ## Credits
 

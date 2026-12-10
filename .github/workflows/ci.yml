@@ -12,7 +12,7 @@ name: NotepadEX
 #   web app (WebAssembly) build, the Windows release build with its installer
 #   tests, and they are the only runs that upload app artifacts.
 #
-# Releases are published by release.yml when a "v<version>" tag is pushed.
+# After CI passes on a push to main, release.yml publishes it as a release.
 
 on:
   push:
