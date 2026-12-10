@@ -83,7 +83,7 @@ pub fn rebrand_text(text: &str) -> String {
 /// Rebrands the menus and dialogs, points the About box at NotepadEX's
 /// website and adds About Notepad++ and About Zed to the ? menu.
 fn rebrand(resources: &mut Resources) {
-    fn items(list: &mut Vec<MenuItem>) {
+    fn items(list: &mut [MenuItem]) {
         for item in list.iter_mut() {
             match item {
                 MenuItem::Item { text, .. } => *text = rebrand_text(text),

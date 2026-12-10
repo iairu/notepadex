@@ -300,6 +300,7 @@ pub fn opened_encoding(app: &App, doc: &mut nex_core::Document) {
 }
 
 /// "Remember current session for next launch".
+#[cfg_attr(target_arch = "wasm32", allow(dead_code))]
 pub fn remember_session(app: &App) -> bool {
     page(app, BACKUP).checked("IDC_CHECK_REMEMBERSESSION")
 }
@@ -331,6 +332,7 @@ pub fn keep_absent_files(app: &App) -> bool {
 
 /// "Open all files of folder instead of launching Folder as Workspace on
 /// folder dropping".
+#[cfg_attr(target_arch = "wasm32", allow(dead_code))]
 pub fn drop_folder_opens_files(app: &App) -> bool {
     page(app, DEFAULT_DIRECTORY).checked("IDC_OPENSAVEDIR_CHECK_DROPFOLDEROPENFILES")
 }
@@ -338,6 +340,7 @@ pub fn drop_folder_opens_files(app: &App) -> bool {
 // ----- Default Directory -----------------------------------------------------
 
 /// The folder the Open and Save As dialogs start in.
+#[cfg_attr(target_arch = "wasm32", allow(dead_code))]
 pub fn dialog_dir(app: &mut App) -> Option<PathBuf> {
     let p = page(app, DEFAULT_DIRECTORY);
     match p.radio("IDC_OPENSAVEDIR_FOLLOWCURRENT_RADIO").as_str() {
@@ -360,6 +363,7 @@ pub fn dialog_dir(app: &mut App) -> Option<PathBuf> {
 }
 
 /// The Open or Save As dialog ended on `path`: its folder is the last used.
+#[cfg_attr(target_arch = "wasm32", allow(dead_code))]
 pub fn used_path(app: &mut App, path: &Path) {
     let dir = if path.is_dir() {
         Some(path.to_path_buf())
@@ -377,6 +381,7 @@ pub fn used_path(app: &mut App, path: &Path) {
 
 /// `%NAME%` (and `$NAME` outside Windows) replaced by the environment
 /// variable, as Notepad++ expands the default directory.
+#[cfg_attr(target_arch = "wasm32", allow(dead_code))]
 pub fn expand_vars(text: &str) -> String {
     let mut out = String::new();
     let mut rest = text;
@@ -415,6 +420,7 @@ pub fn expand_vars(text: &str) -> String {
 /// files are opened; folders open as workspaces, or all their files are
 /// opened with "Open all files of folder" on. Folders and files together
 /// are refused in the workspace mode.
+#[cfg_attr(target_arch = "wasm32", allow(dead_code))]
 pub fn open_dropped(app: &mut App, paths: Vec<PathBuf>) {
     let (folders, files): (Vec<PathBuf>, Vec<PathBuf>) =
         paths.into_iter().partition(|p| p.is_dir());
@@ -445,6 +451,7 @@ pub fn open_dropped(app: &mut App, paths: Vec<PathBuf>) {
 }
 
 /// Every file under `dir`, subfolders included.
+#[cfg_attr(target_arch = "wasm32", allow(dead_code))]
 fn files_in(dir: &Path, out: &mut Vec<PathBuf>) {
     let Ok(entries) = std::fs::read_dir(dir) else {
         return;
@@ -710,6 +717,7 @@ fn store(app: &App) {
 /// `name.bak` next to it, or `nppBackup/name.YYYY-MM-DD_HHMMSS.bak` for the
 /// verbose backup; both in the custom directory when one is set. Returns
 /// false when the copy failed and the user should be asked.
+#[cfg_attr(target_arch = "wasm32", allow(dead_code))]
 pub fn backup_before_save(app: &App, path: &Path) -> Result<(), PathBuf> {
     let p = page(app, BACKUP);
     let verbose = match p.radio("IDC_RADIO_BKNONE").as_str() {
@@ -748,6 +756,7 @@ pub fn backup_before_save(app: &App, path: &Path) -> Result<(), PathBuf> {
 }
 
 /// `YYYY-MM-DD_HHMMSS` of a local time in seconds since 1970.
+#[cfg_attr(target_arch = "wasm32", allow(dead_code))]
 pub fn stamp(secs: i64) -> String {
     let days = secs.div_euclid(86_400);
     let rem = secs.rem_euclid(86_400);
@@ -1059,6 +1068,7 @@ pub fn tab_name_from(line: &str) -> String {
 
 /// `mimeapps.list` with `app` made (or no longer) the default application
 /// of `mime` under `[Default Applications]`.
+#[cfg_attr(target_arch = "wasm32", allow(dead_code))]
 pub fn set_mime_default(text: &str, mime: &str, app: &str, register: bool) -> String {
     let mut lines: Vec<String> = text.lines().map(str::to_string).collect();
     let start = lines

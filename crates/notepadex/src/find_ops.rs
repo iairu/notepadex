@@ -422,6 +422,7 @@ fn hits_in_text(q: &Query, text: &str) -> Vec<Hit> {
 
 /// Lists places a language server found (references, calls, problems) in
 /// the Search results panel, as a search would.
+#[cfg_attr(target_arch = "wasm32", allow(dead_code))]
 pub fn show_results(app: &mut App, title: String, files: Vec<FileHits>) {
     let searched = files.len();
     let r = &mut app.find_results;
@@ -946,6 +947,7 @@ fn find_in_files(app: &mut App, ctx: &egui::Context, projects: bool) {
     }
     // open documents: their text in the editor, unless Preferences >
     // Searching prefers what is on disk
+    #[cfg_attr(target_arch = "wasm32", allow(unused_variables))]
     let on_disk = crate::prefs::searching(app).prefer_disk;
     let open: Vec<(PathBuf, u64, String)> = app
         .tabs
