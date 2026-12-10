@@ -75,6 +75,49 @@ pub struct NppPlugins {
     pub unanswered: HashMap<u32, u32>,
     /// Characters typed last frame, for `SCN_CHARADDED`.
     pub typed: Vec<char>,
+    /// The plugins' toolbar buttons (`NPPM_ADDTOOLBARICON_FORDARKMODE`).
+    pub toolbar: Vec<ToolbarButton>,
+}
+
+/// A toolbar button of a plugin: its command, tooltip and icons (light,
+/// dark).
+pub struct ToolbarButton {
+    pub command: i32,
+    pub tip: String,
+    pub icons: [egui::TextureHandle; 2],
+}
+
+/// The plugins' buttons at the end of the toolbar, as Notepad++ adds them.
+pub fn toolbar_ui(app: &App, ui: &mut egui::Ui, icon: f32, clicked: &mut Option<i32>) {
+    if app.npp.toolbar.is_empty() {
+        return;
+    }
+    let (r, _) = ui.allocate_exact_size(egui::vec2(8.0, icon + 6.0), egui::Sense::hover());
+    ui.painter().vline(
+        r.center().x,
+        r.y_range().shrink(2.0),
+        egui::Stroke::new(1.0, app.theme.line),
+    );
+    for b in &app.npp.toolbar {
+        let tex = &b.icons[usize::from(app.theme.is_dark())];
+        let image = egui::Image::new((tex.id(), egui::vec2(icon, icon)));
+        #[cfg(windows)]
+        let checked = win::checked(app, b.command);
+        #[cfg(not(windows))]
+        let checked = false;
+        let button = egui::Button::image(image)
+            .frame_when_inactive(checked)
+            .selected(checked);
+        let resp = ui
+            .scope(|ui| {
+                ui.spacing_mut().button_padding = egui::vec2(3.0, 3.0);
+                ui.add(button)
+            })
+            .inner;
+        if resp.on_hover_text(b.tip.as_str()).clicked() {
+            *clicked = Some(b.command);
+        }
+    }
 }
 
 /// A status bar text a plugin set, and the state it was set in.
@@ -144,6 +187,14 @@ pub fn frame(app: &mut App, ctx: &egui::Context, frame: &eframe::Frame) {
     if !app.npp.docs.is_empty() || app.npp.views.iter().any(|v| !v.indicators.is_empty()) {
         decorate(app);
     }
+}
+
+/// The docks of the plugins' panels, around the editor.
+pub fn docks_ui(app: &mut App, ui: &mut egui::Ui) {
+    #[cfg(windows)]
+    win::docks(app, ui);
+    #[cfg(not(windows))]
+    let _ = (app, ui);
 }
 
 /// The plugins' submenus in the Plugins menu.

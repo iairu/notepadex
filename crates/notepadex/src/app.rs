@@ -1817,6 +1817,7 @@ impl App {
                     }
                 }
             }
+            crate::npp::toolbar_ui(self, ui, icon, &mut clicked);
         };
         if crate::platform::IS_WEB {
             scroll.show(ui, |ui| ui.horizontal(|ui| row(ui)));
@@ -2414,6 +2415,7 @@ impl App {
             self.window_bars(ui, &mut commands, panel)
         };
         self.panels_ui(ui);
+        crate::npp::docks_ui(self, ui);
         self.find_panels_ui(ui);
         crate::views::normalize(self);
         let tb = crate::window_prefs::TabBar::read(
