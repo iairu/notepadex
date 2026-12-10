@@ -1,0 +1,451 @@
+//! What the Preferences pages Searching, Print, Multi-Instance & Date,
+//! Performance, Cloud & Link, Search Engine and MISC. do: their Notepad++
+//! defaults, which controls they grey out, their buttons, and typed
+//! accessors the rest of the program reads them through.
+
+use crate::app::App;
+use crate::dialog::{DialogEvents, DialogState};
+
+/// A whole number typed in a field of a Preferences page, `default` when
+/// it is empty or not a number, kept within `min..=max`.
+pub fn number(page: &DialogState, id: &str, default: i64, min: i64, max: i64) -> i64 {
+    page.text(id)
+        .trim()
+        .parse::<i64>()
+        .map(|n| n.clamp(min, max))
+        .unwrap_or(default)
+}
+
+/// Selected item of a drop-down list of a Preferences page.
+pub fn choice(page: &DialogState, id: &str) -> usize {
+    page.selected.get(id).copied().unwrap_or(0)
+}
+
+/// Notepad++'s defaults for the pages of this module, put into `d`.
+pub fn defaults(title: &str, d: &mut DialogState) {
+    match title {
+        "Searching" => {
+            d.set_text("IDC_INSELECTION_THRESHOLD_EDIT", "1024");
+            d.set_checked("IDC_CHECK_FILL_FIND_FIELD_WITH_SELECTED", true);
+            d.set_text("IDC_FILLFINDWHAT_THRESHOLD_EDIT", "1024");
+            d.set_checked("IDC_CHECK_FILL_FIND_FIELD_SELECT_CARET", true);
+            d.set_checked("IDC_CHECK_SHOWONCEPERFOUNDLINE", true);
+        }
+        "Print" => {
+            d.set_checked("IDC_CHECK_PRINTLINENUM", true);
+            // SC_PRINT_COLOURONWHITE
+            d.texts.insert(
+                "radio:IDC_RADIO_WYSIWYG".to_string(),
+                "IDC_RADIO_NOBG".to_string(),
+            );
+            for id in ["IDC_EDIT_MT", "IDC_EDIT_ML", "IDC_EDIT_MR", "IDC_EDIT_MB"] {
+                d.set_text(id, "0");
+            }
+            d.set_items(
+                "IDC_COMBO_VARLIST",
+                PRINT_VARIABLES.map(|(name, _)| name).as_slice(),
+            );
+            for id in ["IDC_COMBO_HFONTNAME", "IDC_COMBO_FFONTNAME"] {
+                d.set_items(id, PRINT_FONTS);
+            }
+            for id in ["IDC_COMBO_HFONTSIZE", "IDC_COMBO_FFONTSIZE"] {
+                d.set_items(id, PRINT_FONT_SIZES);
+            }
+            d.set_text("IDC_WHICHPART_STATIC", "Header Left part");
+        }
+        "Multi-Instance & Date" => {
+            d.set_text("IDC_DATETIMEFORMAT_EDIT", "yyyy-MM-dd HH:mm:ss");
+        }
+        "Performance" => {
+            d.set_checked("IDC_CHECK_PERFORMANCE_ENABLE", true);
+            d.set_text("IDC_EDIT_PERFORMANCE_FILESIZE", "200");
+            d.set_checked("IDC_CHECK_PERFORMANCE_DEACTIVATEWORDWRAP", true);
+        }
+        "Cloud & Link" => {
+            d.set_checked("IDC_CHECK_CLICKABLELINK_ENABLE", true);
+            d.set_text("IDC_URISCHEMES_EDIT", URI_SCHEMES);
+        }
+        "Search Engine" => {
+            d.texts.insert(
+                "radio:IDC_SEARCHENGINE_DUCKDUCKGO_RADIO".to_string(),
+                "IDC_SEARCHENGINE_GOOGLE_RADIO".to_string(),
+            );
+            d.set_text(
+                "IDC_SEARCHENGINE_EDIT",
+                "https://www.google.com/search?q=$(CURRENT_WORD)",
+            );
+        }
+        "MISC." => {
+            d.set_items(
+                "IDC_COMBO_FILEUPDATECHOICE",
+                &[
+                    "Enable for current file(s)",
+                    "Enable for all opened files",
+                    "Disable",
+                ],
+            );
+            d.set_items(
+                "IDC_COMBO_SYSTRAY_ACTION_CHOICE",
+                &[
+                    "No action on",
+                    "Minimize to",
+                    "Close to",
+                    "Minimize / Close to",
+                ],
+            );
+            d.set_items(
+                "IDC_COMBO_SC_TECHNOLOGY_CHOICE",
+                &[
+                    "GDI (most compatible)",
+                    "DirectWrite (default)",
+                    "DirectWrite (retain frames)",
+                    "DirectWrite (draw to GDI DC)",
+                    "DirectWrite (DirectX 11)",
+                ],
+            );
+            d.selected
+                .insert("IDC_COMBO_SC_TECHNOLOGY_CHOICE".to_string(), 1);
+            d.set_items(
+                "IDC_COMBO_AUTOUPDATE",
+                &[
+                    "Disable",
+                    "Enable on NotepadEX startup",
+                    "Enable on NotepadEX exit",
+                ],
+            );
+            d.selected.insert("IDC_COMBO_AUTOUPDATE".to_string(), 1);
+            d.set_checked("IDC_CHECK_ENABLEDOCSWITCHER", true);
+            d.set_checked("IDC_CHECK_STYLEMRU", true);
+            d.set_checked("IDC_CHECK_DETECTENCODING", true);
+            d.set_checked("IDC_CHECK_SAVEALLCONFIRM", true);
+        }
+        _ => {}
+    }
+}
+
+/// Clickable Link Settings > URI customized schemes, as Notepad++ ships it.
+pub const URI_SCHEMES: &str = "svn:// cvs:// git:// imap:// irc:// irc6:// ircs:// ldap:// ldaps:// news: telnet:// gopher:// ssh:// sftp:// smb:// skype: snmp:// spotify: steam:// sms: slack:// chrome:// bitcoin:";
+
+/// Print > Header and Footer > Variable: its names and what "Add" inserts.
+pub const PRINT_VARIABLES: [(&str, &str); 7] = [
+    ("Full file name path", "$(FULL_CURRENT_PATH)"),
+    ("File name", "$(FILE_NAME)"),
+    ("File directory", "$(CURRENT_DIRECTORY)"),
+    ("Page", "$(CURRENT_PRINTING_PAGE)"),
+    ("Short date format", "$(SHORT_DATE)"),
+    ("Long date format", "$(LONG_DATE)"),
+    ("Time", "$(TIME)"),
+];
+
+/// Header and footer fonts: the first, empty, one is the editor's.
+const PRINT_FONTS: &[&str] = &[
+    "",
+    "Arial",
+    "Calibri",
+    "Cambria",
+    "Consolas",
+    "Courier New",
+    "Georgia",
+    "Lucida Console",
+    "Segoe UI",
+    "Tahoma",
+    "Times New Roman",
+    "Trebuchet MS",
+    "Verdana",
+];
+const PRINT_FONT_SIZES: &[&str] = &["", "6", "7", "8", "9", "10", "11", "12", "13", "14"];
+
+/// Header and footer fields of the Print page with the names of their
+/// group and part, for "Here display your variable settings".
+const PRINT_PARTS: [(&str, &str); 6] = [
+    ("IDC_EDIT_HLEFT", "Header Left part"),
+    ("IDC_EDIT_HMIDDLE", "Header Middle part"),
+    ("IDC_EDIT_HRIGHT", "Header Right part"),
+    ("IDC_EDIT_FLEFT", "Footer Left part"),
+    ("IDC_EDIT_FMIDDLE", "Footer Middle part"),
+    ("IDC_EDIT_FRIGHT", "Footer Right part"),
+];
+
+fn grey(d: &mut DialogState, id: &str, off: bool) {
+    let key = format!("{id}#disabled");
+    if off {
+        d.set_checked(&key, true);
+    } else {
+        d.checks.remove(&key);
+    }
+}
+
+/// Before each frame of a page: greys out what its other controls turn
+/// off and fills the texts the program writes, as Notepad++ does.
+pub fn sync_page(title: &str, d: &mut DialogState) {
+    match title {
+        "Searching" => {
+            let fill = d.checked("IDC_CHECK_FILL_FIND_FIELD_WITH_SELECTED");
+            for id in [
+                "IDC_FILLFINDWHAT_THRESHOLD_EDIT",
+                "IDC_FILLFINDWHAT_THRESHOLD_STATIC",
+                "IDC_CHECK_FILL_FIND_FIELD_SELECT_CARET",
+            ] {
+                grey(d, id, !fill);
+            }
+        }
+        "Print" => {
+            // the field last typed in or clicked shows below
+            let part = d.text("#print_part").to_string();
+            let (id, name) = PRINT_PARTS
+                .iter()
+                .find(|(id, _)| *id == part)
+                .copied()
+                .unwrap_or(PRINT_PARTS[0]);
+            let value = d.text(id).to_string();
+            d.set_text("IDC_WHICHPART_STATIC", name);
+            d.set_text("IDC_EDIT_VIEWPANEL", value);
+        }
+        "Multi-Instance & Date" => {
+            let format = match d.text("IDC_DATETIMEFORMAT_EDIT") {
+                f if f.trim().is_empty() => "yyyy-MM-dd HH:mm:ss".to_string(),
+                f => f.to_string(),
+            };
+            let now = crate::edit_ops::format_date_time(&format, crate::platform::clock_secs());
+            d.set_text("IDD_DATETIMEFORMAT_RESULT_STATIC", now);
+        }
+        "Performance" => {
+            let on = d.checked("IDC_CHECK_PERFORMANCE_ENABLE");
+            for id in [
+                "IDC_EDIT_PERFORMANCE_FILESIZE",
+                "IDC_CHECK_PERFORMANCE_DEACTIVATEWORDWRAP",
+                "IDC_CHECK_PERFORMANCE_ALLOWAUTOCOMPLETION",
+                "IDC_CHECK_PERFORMANCE_ALLOWSMARTHILITE",
+                "IDC_CHECK_PERFORMANCE_ALLOWBRACEMATCH",
+                "IDC_CHECK_PERFORMANCE_ALLOWCLICKABLELINK",
+            ] {
+                grey(d, id, !on);
+            }
+        }
+        "Cloud & Link" => {
+            let cloud = d.radio("IDC_NOCLOUD_RADIO") == "IDC_WITHCLOUD_RADIO";
+            grey(d, "IDC_CLOUDPATH_EDIT", !cloud);
+            grey(d, "IDD_CLOUDPATH_BROWSE_BUTTON", !cloud);
+            let warning = if !cloud {
+                ""
+            } else if cloud_dir_valid(d.text("IDC_CLOUDPATH_EDIT")) {
+                "Please restart NotepadEX to take effect."
+            } else {
+                "Invalid path."
+            };
+            d.set_text("IDC_SETTINGSONCLOUD_WARNING_STATIC", warning);
+            let links = d.checked("IDC_CHECK_CLICKABLELINK_ENABLE");
+            for id in [
+                "IDC_CHECK_CLICKABLELINK_NOUNDERLINE",
+                "IDC_CHECK_CLICKABLELINK_FULLBOXMODE",
+                "IDC_URISCHEMES_EDIT",
+            ] {
+                grey(d, id, !links);
+                if !links && id != "IDC_URISCHEMES_EDIT" {
+                    d.set_checked(id, false);
+                }
+            }
+        }
+        "Search Engine" => {
+            let custom =
+                d.radio("IDC_SEARCHENGINE_DUCKDUCKGO_RADIO") == "IDC_SEARCHENGINE_CUSTOM_RADIO";
+            grey(d, "IDC_SEARCHENGINE_EDIT", !custom);
+        }
+        "MISC." => {
+            let detect_off = choice(d, "IDC_COMBO_FILEUPDATECHOICE") == 2;
+            grey(d, "IDC_CHECK_UPDATESILENTLY", detect_off);
+            grey(d, "IDC_CHECK_UPDATEGOTOEOF", detect_off);
+            let switcher = d.checked("IDC_CHECK_ENABLEDOCSWITCHER");
+            grey(d, "IDC_CHECK_STYLEMRU", !switcher);
+            if !switcher {
+                d.set_checked("IDC_CHECK_STYLEMRU", false);
+            }
+        }
+        _ => {}
+    }
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+fn cloud_dir_valid(path: &str) -> bool {
+    !path.trim().is_empty() && std::path::Path::new(path.trim()).is_dir()
+}
+
+#[cfg(target_arch = "wasm32")]
+fn cloud_dir_valid(_path: &str) -> bool {
+    false
+}
+
+/// What was clicked or changed on a page this frame.
+pub fn page_events(app: &mut App, ctx: &egui::Context, title: &str, events: &DialogEvents) {
+    let _ = ctx;
+    match title {
+        "Print" => {
+            if let Some(id) = events.changed.as_deref() {
+                if PRINT_PARTS.iter().any(|(p, _)| *p == id) {
+                    let page = app.dialogs.preference_page_mut("Print");
+                    page.set_text("#print_part", id);
+                }
+            }
+            if events.clicked.as_deref() == Some("IDC_BUTTON_ADDVAR") {
+                let page = app.dialogs.preference_page_mut("Print");
+                let var = PRINT_VARIABLES
+                    .get(choice(page, "IDC_COMBO_VARLIST"))
+                    .map_or("", |(_, v)| v);
+                let part = match page.text("#print_part") {
+                    "" => PRINT_PARTS[0].0.to_string(),
+                    p => p.to_string(),
+                };
+                let mut text = page.text(&part).to_string();
+                text.push_str(var);
+                page.set_text(&part, text);
+                page.focus = Some(part);
+            }
+        }
+        "Cloud & Link" =>
+        {
+            #[cfg(not(target_arch = "wasm32"))]
+            if events.clicked.as_deref() == Some("IDD_CLOUDPATH_BROWSE_BUTTON") {
+                if let Some(dir) = crate::platform::pick_folder() {
+                    app.dialogs
+                        .preference_page_mut("Cloud & Link")
+                        .set_text("IDC_CLOUDPATH_EDIT", dir.display().to_string());
+                }
+            }
+        }
+        "MISC." => symlink_warning(app, events),
+        _ => {}
+    }
+}
+
+/// MISC. > "Allow loading symlinks in Folder as Workspace panel": a
+/// warning the first time it is checked.
+fn symlink_warning(app: &mut App, events: &DialogEvents) {
+    let page = app.dialogs.preference_page_mut("MISC.");
+    if events.changed.as_deref() != Some("IDC_CHECK_ALOOWSIMLINKFAW")
+        || !page.checked("IDC_CHECK_ALOOWSIMLINKFAW")
+        || page.checked("#symlink_warned")
+    {
+        return;
+    }
+    page.set_checked("#symlink_warned", true);
+    app.dialogs.message(
+        "Warning: Symlink Loading May Cause Freeze",
+        "Enabling symlink loading in Folder as Workspace may cause NotepadEX to enter an infinite loop and freeze.\nThis can happen when directory symlinks resolve to parent folders or form circular references.\nProceed only if you understand the risks.",
+    );
+}
+
+// ----- Searching ------------------------------------------------------------------
+
+/// Preferences > Searching.
+#[derive(Debug, Clone, Copy)]
+pub struct Searching {
+    /// Minimum size of the selection that checks "In selection" when the
+    /// Find dialog opens; 0 leaves the box alone.
+    pub in_selection_threshold: usize,
+    pub fill_dir_from_doc: bool,
+    pub fill_with_selection: bool,
+    /// Longest selection that fills "Find what".
+    pub fill_max: usize,
+    pub select_word_at_caret: bool,
+    pub monospace: bool,
+    pub keep_find_open: bool,
+    pub one_entry_per_line: bool,
+    pub prefer_disk: bool,
+}
+
+pub fn searching(app: &App) -> Searching {
+    let p = app.dialogs.preference_page("Searching");
+    Searching {
+        in_selection_threshold: number(p, "IDC_INSELECTION_THRESHOLD_EDIT", 1024, 0, 1024) as usize,
+        fill_dir_from_doc: p.checked("IDC_CHECK_FILL_DIR_FIELD_FROM_ACTIVE_DOC"),
+        fill_with_selection: p.checked("IDC_CHECK_FILL_FIND_FIELD_WITH_SELECTED"),
+        fill_max: number(p, "IDC_FILLFINDWHAT_THRESHOLD_EDIT", 1024, 1, 2047) as usize,
+        select_word_at_caret: p.checked("IDC_CHECK_FILL_FIND_FIELD_SELECT_CARET"),
+        monospace: p.checked("IDC_CHECK_MONOSPACEDFONT_FINDDLG"),
+        keep_find_open: p.checked("IDC_CHECK_FINDDLG_ALWAYS_VISIBLE"),
+        one_entry_per_line: p.checked("IDC_CHECK_SHOWONCEPERFOUNDLINE"),
+        prefer_disk: p.checked("IDC_CHECK_FIF_IGNOREOPENEDFILES"),
+    }
+}
+
+/// Search > Find, Replace, Find in Files and Mark: opens the Find dialog
+/// on `tab`, filled as Preferences > Searching asks.
+pub fn open_find(app: &mut App, tab: usize) {
+    let s = searching(app);
+    let doc = &app.tab().doc;
+    let seed = if !s.fill_with_selection {
+        None
+    } else if !doc.sel.is_empty() {
+        Some(doc.selected_text())
+    } else if s.select_word_at_caret {
+        let (a, b) = doc.word_at(doc.sel.caret);
+        Some(doc.slice(a, b).trim().to_string())
+    } else {
+        None
+    }
+    .filter(|t| t.chars().count() <= s.fill_max);
+    let selected = doc.sel.end() - doc.sel.start();
+    let several = doc.has_multiple();
+    let dir = doc
+        .path
+        .as_ref()
+        .and_then(|p| p.parent())
+        .map(|d| d.display().to_string());
+    app.dialogs.open_find(tab, seed);
+    let find = &mut app.dialogs.find;
+    if s.in_selection_threshold != 0 {
+        find.set_checked(
+            "IDC_IN_SELECTION_CHECK",
+            !several && selected >= s.in_selection_threshold,
+        );
+    }
+    if tab == 2 && s.fill_dir_from_doc {
+        if let Some(dir) = dir {
+            find.set_text("IDD_FINDINFILES_DIR_COMBO", dir);
+        }
+    }
+}
+
+// ----- Multi-Instance & Date ---------------------------------------------------------
+
+/// "Reverse default date time order (short & long formats)".
+pub fn reverse_date_order(app: &App) -> bool {
+    app.dialogs
+        .preference_page("Multi-Instance & Date")
+        .checked("IDD_DATETIMEFORMAT_REVERSEORDER_CHECK")
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn numbers_fall_back_and_clamp() {
+        let mut d = DialogState::default();
+        assert_eq!(number(&d, "x", 7, 0, 10), 7);
+        d.set_text("x", " 42 ");
+        assert_eq!(number(&d, "x", 7, 0, 10), 10);
+        d.set_text("x", "abc");
+        assert_eq!(number(&d, "x", 7, 0, 10), 7);
+    }
+
+    #[test]
+    fn pages_grey_out_dependent_controls() {
+        let mut d = DialogState::default();
+        defaults("MISC.", &mut d);
+        sync_page("MISC.", &mut d);
+        assert!(!d.checked("IDC_CHECK_UPDATESILENTLY#disabled"));
+        d.selected.insert("IDC_COMBO_FILEUPDATECHOICE".into(), 2);
+        d.set_checked("IDC_CHECK_ENABLEDOCSWITCHER", false);
+        sync_page("MISC.", &mut d);
+        assert!(d.checked("IDC_CHECK_UPDATESILENTLY#disabled"));
+        assert!(d.checked("IDC_CHECK_STYLEMRU#disabled"));
+        assert!(!d.checked("IDC_CHECK_STYLEMRU"));
+
+        let mut s = DialogState::default();
+        defaults("Searching", &mut s);
+        s.set_checked("IDC_CHECK_FILL_FIND_FIELD_WITH_SELECTED", false);
+        sync_page("Searching", &mut s);
+        assert!(s.checked("IDC_FILLFINDWHAT_THRESHOLD_EDIT#disabled"));
+    }
+}

@@ -21,6 +21,35 @@ pub struct Hit {
     pub cols: (usize, usize),
     /// The line's text.
     pub text: String,
+    /// More matches on the same line, when Preferences > Searching shows
+    /// one entry per found line.
+    pub more: Vec<(usize, usize)>,
+}
+
+impl Hit {
+    /// Matches this entry stands for.
+    pub fn count(&self) -> usize {
+        1 + self.more.len()
+    }
+}
+
+impl FileHits {
+    pub fn count(&self) -> usize {
+        self.hits.iter().map(Hit::count).sum()
+    }
+}
+
+/// Preferences > Searching > "Search Result window: show only one entry
+/// per found line if possible": hits on one line become one entry.
+pub fn one_entry_per_line(hits: Vec<Hit>) -> Vec<Hit> {
+    let mut out: Vec<Hit> = Vec::with_capacity(hits.len());
+    for h in hits {
+        match out.last_mut() {
+            Some(last) if last.line == h.line => last.more.push(h.cols),
+            _ => out.push(h),
+        }
+    }
+    out
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -42,7 +71,7 @@ pub struct Search {
 
 impl Search {
     pub fn hits(&self) -> usize {
-        self.files.iter().map(|f| f.hits.len()).sum()
+        self.files.iter().map(FileHits::count).sum()
     }
 
     /// `Search "x" (3 hits in 1 file of 2 searched)`, as Notepad++ heads it.
@@ -106,6 +135,7 @@ fn hits_of(doc: &nex_core::Document, ranges: &[(usize, usize)]) -> Vec<Hit> {
                     .line_text(line)
                     .trim_end_matches(['\r', '\n'])
                     .to_string(),
+                more: Vec::new(),
             }
         })
         .collect()
@@ -121,7 +151,17 @@ fn hits_in_text(q: &Query, text: &str) -> Vec<Hit> {
     hits_of(&doc, &found)
 }
 
-fn add_search(app: &mut App, search: Search) {
+fn add_search(app: &mut App, mut search: Search) {
+    if crate::prefs::searching(app).one_entry_per_line {
+        for f in &mut search.files {
+            f.hits = one_entry_per_line(std::mem::take(&mut f.hits));
+        }
+    }
+    // "Find dialog remains open after search that outputs to results
+    // window": else the dialog closes once something was found
+    if search.hits() > 0 && !crate::prefs::searching(app).keep_find_open {
+        app.dialogs.find_open = false;
+    }
     let r = &mut app.find_results;
     for s in &mut r.searches {
         s.collapsed = true;
@@ -600,7 +640,9 @@ fn find_in_files(app: &mut App, ctx: &egui::Context, projects: bool) {
         app.notify(ctx, "Find in Files: no file to search");
         return;
     }
-    // open documents: their text in the editor
+    // open documents: their text in the editor, unless Preferences >
+    // Searching prefers what is on disk
+    let on_disk = crate::prefs::searching(app).prefer_disk;
     let open: Vec<(PathBuf, u64, String)> = app
         .tabs
         .iter()
@@ -616,8 +658,8 @@ fn find_in_files(app: &mut App, ctx: &egui::Context, projects: bool) {
             for path in &files {
                 let in_editor = open.iter().find(|(p, _, _)| p == path);
                 let text = match in_editor {
-                    Some((_, _, t)) => Some(t.clone()),
-                    None => read_text(path),
+                    Some((_, _, t)) if !on_disk => Some(t.clone()),
+                    _ => read_text(path),
                 };
                 let Some(text) = text else { continue };
                 let hits = hits_in_text(&q, &text);
@@ -992,7 +1034,7 @@ impl App {
                                 continue;
                             }
                             for (f, file) in search.files.iter().enumerate() {
-                                let n = file.hits.len();
+                                let n = file.count();
                                 ui.label(
                                     egui::RichText::new(format!(
                                         "  {} ({} hit{})",
@@ -1013,24 +1055,32 @@ impl App {
                                         ..Default::default()
                                     };
                                     let chars: Vec<char> = hit.text.chars().collect();
-                                    let (a, b) =
-                                        (hit.cols.0.min(chars.len()), hit.cols.1.min(chars.len()));
                                     job.append(&prefix, 0.0, fmt(t.dim_text, Color32::TRANSPARENT));
+                                    let mut ranges: Vec<(usize, usize)> = std::iter::once(hit.cols)
+                                        .chain(hit.more.iter().copied())
+                                        .collect();
+                                    ranges.sort_unstable();
+                                    let mut at = 0;
+                                    for (a, b) in ranges {
+                                        let a = a.clamp(at, chars.len());
+                                        let b = b.clamp(a, chars.len());
+                                        job.append(
+                                            &chars[at..a].iter().collect::<String>(),
+                                            0.0,
+                                            fmt(t.text, Color32::TRANSPARENT),
+                                        );
+                                        job.append(
+                                            &chars[a..b].iter().collect::<String>(),
+                                            0.0,
+                                            fmt(
+                                                Color32::from_rgb(0xFF, 0x00, 0x00),
+                                                Color32::from_rgb(0xFF, 0xFF, 0xBF),
+                                            ),
+                                        );
+                                        at = b;
+                                    }
                                     job.append(
-                                        &chars[..a].iter().collect::<String>(),
-                                        0.0,
-                                        fmt(t.text, Color32::TRANSPARENT),
-                                    );
-                                    job.append(
-                                        &chars[a..b].iter().collect::<String>(),
-                                        0.0,
-                                        fmt(
-                                            Color32::from_rgb(0xFF, 0x00, 0x00),
-                                            Color32::from_rgb(0xFF, 0xFF, 0xBF),
-                                        ),
-                                    );
-                                    job.append(
-                                        &chars[b..].iter().collect::<String>(),
+                                        &chars[at..].iter().collect::<String>(),
                                         0.0,
                                         fmt(t.text, Color32::TRANSPARENT),
                                     );
@@ -1173,11 +1223,13 @@ mod tests {
                         line: 0,
                         cols: (0, 1),
                         text: "x".into(),
+                        more: Vec::new(),
                     },
                     Hit {
                         line: 1,
                         cols: (0, 1),
                         text: "x".into(),
+                        more: Vec::new(),
                     },
                 ],
             }],
@@ -1191,9 +1243,19 @@ mod tests {
             vec![Hit {
                 line: 1,
                 cols: (1, 2),
-                text: "cxd".into()
+                text: "cxd".into(),
+                more: Vec::new(),
             }]
         );
+        // one entry per found line keeps the count of matches
+        let doc = nex_core::Document::from_bytes(
+            b"x x
+x",
+        );
+        let merged = one_entry_per_line(hits_of(&doc, &[(0, 1), (2, 3), (4, 5)]));
+        assert_eq!(merged.len(), 2);
+        assert_eq!(merged[0].more, vec![(2, 3)]);
+        assert_eq!(merged.iter().map(Hit::count).sum::<usize>(), 3);
     }
 
     #[cfg(not(target_arch = "wasm32"))]

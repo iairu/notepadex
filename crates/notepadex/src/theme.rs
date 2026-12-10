@@ -17,7 +17,33 @@ pub enum Tone {
     Purple,
     Cyan,
     Olive,
+    /// Preferences > Dark Mode > Customized: the twelve colours of its
+    /// pickers, in the order of [`CUSTOM_COLOURS`].
+    Customized([u32; 12]),
 }
+
+/// The colours of Customized, in `NppDarkMode::Colors` order, with the
+/// label of their picker on the Dark Mode page.
+pub const CUSTOM_COLOURS: [(&str, &str); 12] = [
+    ("background", "IDD_CUSTOMIZED_COLOR1_STATIC"),
+    ("softerBackground", "IDD_CUSTOMIZED_COLOR3_STATIC"),
+    ("hotBackground", "IDD_CUSTOMIZED_COLOR2_STATIC"),
+    ("pureBackground", "IDD_CUSTOMIZED_COLOR4_STATIC"),
+    ("errorBackground", "IDD_CUSTOMIZED_COLOR5_STATIC"),
+    ("text", "IDD_CUSTOMIZED_COLOR6_STATIC"),
+    ("darkerText", "IDD_CUSTOMIZED_COLOR7_STATIC"),
+    ("disabledText", "IDD_CUSTOMIZED_COLOR8_STATIC"),
+    ("linkText", "IDD_CUSTOMIZED_COLOR10_STATIC"),
+    ("edge", "IDD_CUSTOMIZED_COLOR9_STATIC"),
+    ("hotEdge", "IDD_CUSTOMIZED_COLOR11_STATIC"),
+    ("disabledEdge", "IDD_CUSTOMIZED_COLOR12_STATIC"),
+];
+
+/// `NppDarkMode.cpp`'s black colours (`darkColors`).
+const DARK_COLOURS: [u32; 12] = [
+    0x202020, 0x383838, 0x454545, 0x202020, 0xB00000, 0xE0E0E0, 0xC0C0C0, 0x808080, 0xFFFF00,
+    0x646464, 0x9B9B9B, 0x484848,
+];
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Mode {
@@ -40,6 +66,15 @@ pub struct EditorColors {
     pub brace: Color32,
     pub bad_brace: Color32,
     pub caret: Color32,
+    /// Vertical edge (Preferences > Margins/Border/Edge).
+    pub edge: Color32,
+    /// Selected text, when Preferences > Editing 1 applies a custom
+    /// colour to it.
+    pub selected_fg: Color32,
+    /// Line endings and non-printing characters with a custom colour
+    /// (Preferences > Editing 2).
+    pub eol_custom: Color32,
+    pub npc_custom: Color32,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -56,6 +91,10 @@ pub struct Theme {
     pub hot_bg: Color32,
     /// Edit fields, lists and the active tab.
     pub ctrl_bg: Color32,
+    /// Dialogs and floating windows.
+    pub dialog_bg: Color32,
+    /// Error messages and fields that found nothing.
+    pub error: Color32,
     pub text: Color32,
     pub dim_text: Color32,
     pub disabled_text: Color32,
@@ -80,10 +119,26 @@ const fn rgb(v: u32) -> Color32 {
 pub const SIGNAL: Color32 = rgb(0xFCEE0A);
 
 impl Tone {
+    /// The colours of a tone (`NppDarkMode::getDarkModeDefaultColors`):
+    /// what Reset puts in the Customized pickers.
+    pub fn colours(self) -> [u32; 12] {
+        if let Tone::Customized(c) = self {
+            return c;
+        }
+        let o = self.offset();
+        let edge = if self == Tone::Black { 0 } else { 0x1C1C1C };
+        let mut c = DARK_COLOURS;
+        for i in [0, 1, 2, 3, 10, 11] {
+            c[i] += o;
+        }
+        c[9] += edge + o;
+        c
+    }
+
     /// What Notepad++ adds to the black tone's colours.
     fn offset(self) -> u32 {
         match self {
-            Tone::Black => 0x000000,
+            Tone::Black | Tone::Customized(_) => 0x000000,
             Tone::Red => 0x100000,
             Tone::Green => 0x001000,
             Tone::Blue => 0x000020,
@@ -104,6 +159,8 @@ impl Theme {
                 soft_bg: rgb(0xE1E1E1),
                 hot_bg: rgb(0xE5F1FB),
                 ctrl_bg: rgb(0xFFFFFF),
+                dialog_bg: rgb(0xF0F0F0),
+                error: rgb(0xC00000),
                 text: rgb(0x000000),
                 dim_text: rgb(0x606060),
                 disabled_text: rgb(0x8A8A8A),
@@ -126,8 +183,32 @@ impl Theme {
                     brace: rgb(0xFF0000),
                     bad_brace: rgb(0x800000),
                     caret: rgb(0x8000FF),
+                    edge: rgb(0x80FFFF),
+                    selected_fg: rgb(0x000000),
+                    eol_custom: rgb(0xDADADA),
+                    npc_custom: rgb(0xFFB56A),
                 },
             },
+            Mode::Dark(Tone::Customized(c)) => {
+                let base = Theme::new(Mode::Dark(Tone::Black));
+                Theme {
+                    mode,
+                    bg: rgb(c[0]),
+                    soft_bg: rgb(c[1]),
+                    hot_bg: rgb(c[2]),
+                    ctrl_bg: rgb(c[1]),
+                    dialog_bg: rgb(c[3]),
+                    error: rgb(c[4]),
+                    text: rgb(c[5]),
+                    dim_text: rgb(c[6]),
+                    disabled_text: rgb(c[7]),
+                    link: rgb(c[8]),
+                    edge: rgb(c[9]),
+                    hot_edge: rgb(c[10]),
+                    line: rgb(c[11]),
+                    ..base
+                }
+            }
             Mode::Dark(tone) => {
                 let o = tone.offset();
                 // the edges are lighter in the coloured tones
@@ -139,6 +220,8 @@ impl Theme {
                     soft_bg: rgb(0x383838 + o),
                     hot_bg: rgb(0x454545 + o),
                     ctrl_bg: rgb(0x383838 + o),
+                    dialog_bg: rgb(0x202020 + o),
+                    error: rgb(0xB00000),
                     text: rgb(0xE0E0E0),
                     dim_text: rgb(0xA0A0A0),
                     disabled_text: rgb(0x808080),
@@ -161,6 +244,10 @@ impl Theme {
                         brace: rgb(0xF0F9F9),
                         bad_brace: rgb(0xF09F9F),
                         caret: rgb(0x8FAF9F),
+                        edge: rgb(0x4F5F5F),
+                        selected_fg: rgb(0x000000),
+                        eol_custom: rgb(0x808080),
+                        npc_custom: rgb(0x5F5F5F),
                     },
                 }
             }
@@ -224,6 +311,8 @@ impl Theme {
             soft_bg: over_bg(&["element.background", "surface.background"], base.soft_bg),
             hot_bg: over_bg(&["element.hover", "ghost_element.hover"], base.hot_bg),
             ctrl_bg: over_bg(&["surface.background", "editor.background"], base.ctrl_bg),
+            dialog_bg: bg,
+            error: pick(&["error"], base.error),
             text,
             dim_text: pick(&["text.muted"], base.dim_text),
             disabled_text: pick(&["text.disabled", "text.placeholder"], base.disabled_text),
@@ -255,6 +344,10 @@ impl Theme {
                 ),
                 bad_brace: pick(&["error"], base.editor.bad_brace),
                 caret: def.cursor.map(from).unwrap_or(accent),
+                edge: pick(&["editor.wrap_guide"], base.editor.edge),
+                selected_fg: editor_fg,
+                eol_custom: pick(&["editor.invisible"], base.editor.eol_custom),
+                npc_custom: pick(&["editor.invisible"], base.editor.npc_custom),
             },
         }
     }
@@ -293,7 +386,8 @@ impl Theme {
                 egui::Visuals::light()
             };
             v.panel_fill = t.bg;
-            v.window_fill = t.bg;
+            v.window_fill = t.dialog_bg;
+            v.error_fg_color = t.error;
             v.window_stroke = Stroke::new(1.0, t.edge);
             v.extreme_bg_color = t.ctrl_bg;
             v.faint_bg_color = t.soft_bg;
@@ -361,6 +455,24 @@ mod tests {
         assert_eq!(purple.bg, rgb(0x302040));
         assert_eq!(purple.edge, rgb(0x90809C + 0x000004));
         assert_eq!(Theme::new(Mode::Light).bg, rgb(0xF0F0F0));
+    }
+
+    #[test]
+    fn customized_starts_from_a_tone_and_takes_its_pickers() {
+        // Reset > Purple gives the purple tone's colours
+        let purple = Tone::Purple.colours();
+        let t = Theme::new(Mode::Dark(Tone::Customized(purple)));
+        let p = Theme::new(Mode::Dark(Tone::Purple));
+        assert_eq!(
+            (t.bg, t.soft_bg, t.hot_bg, t.edge),
+            (p.bg, p.soft_bg, p.hot_bg, p.edge)
+        );
+        let mut c = Tone::Black.colours();
+        c[0] = 0x123456;
+        c[5] = 0xABCDEF;
+        let t = Theme::new(Mode::Dark(Tone::Customized(c)));
+        assert_eq!((t.bg, t.text), (rgb(0x123456), rgb(0xABCDEF)));
+        assert!(t.is_dark());
     }
 
     #[test]

@@ -375,6 +375,10 @@ impl Syntax {
             brace: fg("Brace highlight style").unwrap_or(base.brace),
             bad_brace: fg("Bad brace colour").unwrap_or(base.bad_brace),
             caret: fg("Caret colour").unwrap_or(base.caret),
+            edge: fg("Edge colour").unwrap_or(base.edge),
+            selected_fg: fg("Selected text colour").unwrap_or(base.selected_fg),
+            eol_custom: fg("EOL custom color").unwrap_or(base.eol_custom),
+            npc_custom: fg("Non-printing characters custom color").unwrap_or(base.npc_custom),
         }
     }
 

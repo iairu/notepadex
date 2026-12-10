@@ -5,6 +5,7 @@
 //! Positions are char offsets into the document; columns are visual
 //! columns with tabs expanded.
 
+use crate::editing_prefs::WrapIndent;
 use crate::editor::{col_of, offset_at_col};
 use nex_core::Document;
 
@@ -26,11 +27,23 @@ struct Wrapped {
     breaks: Vec<Vec<usize>>,
     /// Lines folded away or hidden (View > Hide Lines): no rows.
     hidden: Vec<bool>,
+    /// Per line: how many columns in its second, third, ... rows start
+    /// (Preferences > Editing 1 > Line Wrap). Empty when none do.
+    indent: Vec<usize>,
 }
 
 /// Where a line of `text` breaks for rows of `width` columns.
+#[cfg(test)]
 pub fn breaks(text: &str, width: usize, tab: usize) -> Vec<usize> {
-    let width = width.max(1);
+    breaks_indented(text, width, 0, tab)
+}
+
+/// Where a line of `text` breaks for rows of `width` columns when the
+/// rows after the first start `indent` columns in.
+pub fn breaks_indented(text: &str, width: usize, indent: usize, tab: usize) -> Vec<usize> {
+    let first_width = width.max(1);
+    let rest_width = width.saturating_sub(indent).max(1);
+    let mut width = first_width;
     let mut out = Vec::new();
     let (mut seg_start, mut seg_col) = (0usize, 0usize);
     // just after the last space of the current row: the preferred break
@@ -49,6 +62,7 @@ pub fn breaks(text: &str, width: usize, tab: usize) -> Vec<usize> {
             };
             out.push(at);
             (seg_start, seg_col) = (at, at_col);
+            width = rest_width;
             after_space = None;
             // the words after the space may not fit either
             if next - seg_col > width && i > seg_start {
@@ -62,6 +76,22 @@ pub fn breaks(text: &str, width: usize, tab: usize) -> Vec<usize> {
         col = next;
     }
     out
+}
+
+/// Columns the rows after the first of a wrapped line start at: under
+/// its first character ("Aligned"), or one indent level further
+/// ("Indent"). Never more than half the row.
+fn continuation_indent(text: &str, width: usize, tab: usize, how: WrapIndent) -> usize {
+    let lead = text.chars().take_while(|c| *c == ' ' || *c == '\t').count();
+    let mut ind = if lead == text.chars().count() {
+        0 // a line of blanks
+    } else {
+        col_of(text, lead, tab)
+    };
+    if how == WrapIndent::Indent {
+        ind += tab;
+    }
+    ind.min(width / 2)
 }
 
 impl Wrapped {
@@ -79,7 +109,20 @@ impl Layout {
 
     /// Lays out `doc`, leaving out the lines `hidden` marks (folded or
     /// hidden lines take no rows).
+    #[cfg(test)]
     pub fn with_hidden(doc: &Document, wrap: Option<usize>, tab: usize, hidden: &[bool]) -> Layout {
+        Layout::with_indent(doc, wrap, tab, hidden, WrapIndent::Fixed)
+    }
+
+    /// Lays out `doc` like [`Layout::with_hidden`], with the rows after
+    /// the first of a wrapped line indented as `indent` says.
+    pub fn with_indent(
+        doc: &Document,
+        wrap: Option<usize>,
+        tab: usize,
+        hidden: &[bool],
+        indent: WrapIndent,
+    ) -> Layout {
         let lines = doc.len_lines();
         let hides = hidden.iter().take(lines).any(|h| *h);
         if wrap.is_none() && !hides {
@@ -99,11 +142,26 @@ impl Layout {
             } else {
                 Vec::new()
             },
+            indent: Vec::new(),
         };
+        let indents = wrap.is_some() && indent != WrapIndent::Fixed;
         let mut row = 0;
         for line in 0..lines {
             let b = match wrap {
-                Some(width) => breaks(&doc.line_text(line), width, tab),
+                Some(width) => {
+                    let text = doc.line_text(line);
+                    let ind = if indents {
+                        continuation_indent(&text, width, tab, indent)
+                    } else {
+                        0
+                    };
+                    let b = breaks_indented(&text, width, ind, tab);
+                    if ind > 0 && !b.is_empty() {
+                        w.indent.resize(line + 1, 0);
+                        w.indent[line] = ind;
+                    }
+                    b
+                }
                 None => Vec::new(),
             };
             w.row_start.push(row);
@@ -117,6 +175,15 @@ impl Layout {
             lines,
             wrapped: Some(w),
             wraps: wrap.is_some(),
+        }
+    }
+
+    /// How many columns in row `seg` of `line` starts (rows after the
+    /// first of a wrapped line may be indented).
+    pub fn indent(&self, line: usize, seg: usize) -> usize {
+        match &self.wrapped {
+            Some(w) if seg > 0 => w.indent.get(line).copied().unwrap_or(0),
+            _ => 0,
         }
     }
 
@@ -194,7 +261,7 @@ impl Layout {
         let (start, _) = self.segment(line, seg, text.chars().count());
         (
             self.row_of_line(line) + seg,
-            col_of(&text, off, tab) - col_of(&text, start, tab),
+            col_of(&text, off, tab) - col_of(&text, start, tab) + self.indent(line, seg),
         )
     }
 
@@ -204,6 +271,7 @@ impl Layout {
         let text = doc.line_text(line);
         let len = text.chars().count();
         let (start, end) = self.segment(line, seg, len);
+        let col = col.saturating_sub(self.indent(line, seg));
         let off = offset_at_col(&text, col_of(&text, start, tab) + col, tab);
         // A row that continues on the next one ends before its break: the
         // break position itself is shown at the start of the next row.
@@ -232,6 +300,21 @@ mod tests {
         assert_eq!(breaks("ab cdefghijk", 4, 4), vec![3, 7, 11]);
         // tabs count their full width
         assert_eq!(breaks("\t\tx", 6, 4), vec![1]);
+    }
+
+    #[test]
+    fn aligned_rows_start_under_the_text() {
+        let doc = Document::from_bytes(b"    aaaa bbbb cccc dddd");
+        let lay = Layout::with_indent(&doc, Some(12), 4, &[], WrapIndent::Same);
+        assert!(lay.rows() > 1);
+        assert_eq!(lay.indent(0, 0), 0);
+        assert_eq!(lay.indent(0, 1), 4);
+        // a position on the second row is found at its indented column
+        let (row, col) = lay.locate(&doc, 13, 4);
+        assert_eq!(row, 1);
+        assert_eq!(lay.pos_at(&doc, row, col, 4), 13);
+        let lay = Layout::with_indent(&doc, Some(12), 4, &[], WrapIndent::Indent);
+        assert_eq!(lay.indent(0, 1), 6); // 4 + 4, at most half the row
     }
 
     #[test]

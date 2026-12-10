@@ -14,7 +14,36 @@ use std::collections::HashMap;
 
 pub const DLU_X: f32 = 6.0 / 4.0;
 pub const DLU_Y: f32 = 13.0 / 8.0;
+/// Size of the dialog font at Notepad++'s default of 8 points.
 pub const FONT_SIZE: f32 = 11.5;
+
+/// Preferences > General > Dialog Font: the size in points (Notepad++'s
+/// default is 8) and whether a font of the user's choice is loaded as the
+/// `dialog` family.
+static FONT_POINTS: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(8);
+static FONT_FAMILY: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+/// The egui font family that holds the chosen dialog font.
+pub const DIALOG_FAMILY: &str = "dialog";
+
+pub fn set_font_points(points: u32) {
+    FONT_POINTS.store(points.clamp(6, 48), std::sync::atomic::Ordering::Relaxed);
+}
+
+pub fn set_font_family_ready(ready: bool) {
+    FONT_FAMILY.store(ready, std::sync::atomic::Ordering::Relaxed);
+}
+
+/// The font of dialog text: Preferences > General > Dialog Font.
+pub fn font() -> FontId {
+    let points = FONT_POINTS.load(std::sync::atomic::Ordering::Relaxed) as f32;
+    let size = (FONT_SIZE * points / 8.0 * 2.0).round() / 2.0;
+    if FONT_FAMILY.load(std::sync::atomic::Ordering::Relaxed) {
+        FontId::new(size, egui::FontFamily::Name(DIALOG_FAMILY.into()))
+    } else {
+        FontId::proportional(size)
+    }
+}
 
 /// Outline of the control the command palette jumped to (brand magenta).
 const HIGHLIGHT: Color32 = Color32::from_rgb(0xFF, 0x2A, 0x6D);
@@ -37,6 +66,9 @@ pub struct DialogState {
     /// Control to point out with a coloured outline, and the time
     /// (`egui::InputState::time`) until which it stays.
     pub highlight: Option<(String, f64)>,
+    /// Controls shown (`true`) or hidden (`false`) against the template's
+    /// `WS_VISIBLE`.
+    pub visibility: HashMap<String, bool>,
 }
 
 impl DialogState {
@@ -62,6 +94,16 @@ impl DialogState {
             .get(&format!("radio:{first}"))
             .cloned()
             .unwrap_or_else(|| first.to_string())
+    }
+
+    /// Greys a control out (`false`) or brings it back (`true`).
+    pub fn set_enabled(&mut self, id: &str, enabled: bool) {
+        let key = format!("{id}#disabled");
+        if enabled {
+            self.checks.remove(&key);
+        } else {
+            self.checks.insert(key, true);
+        }
     }
 
     pub fn set_items(&mut self, id: &str, items: &[&str]) {
@@ -123,10 +165,19 @@ fn strip_link_markup(text: &str) -> String {
     out
 }
 
+/// Whether a control is shown: as the template says, unless the program
+/// shows or hides it.
+fn shown(state: &DialogState, c: &Control) -> bool {
+    match state.visibility.get(&key(c)) {
+        Some(v) => *v,
+        None => !c.not_styles.iter().any(|s| s == "WS_VISIBLE"),
+    }
+}
+
 /// Applies the compact metrics of a Windows dialog to `ui`.
 pub fn apply_dialog_style(ui: &mut Ui) {
     let style = ui.style_mut();
-    style.override_font_id = Some(FontId::proportional(FONT_SIZE));
+    style.override_font_id = Some(font());
     style.spacing.button_padding = vec2(3.0, 0.0);
     style.spacing.interact_size = vec2(16.0, 14.0);
     style.spacing.icon_width = 13.0;
@@ -150,7 +201,7 @@ pub fn show_controls(
     let group_border = ui.visuals().widgets.noninteractive.bg_stroke.color;
     let field_bg = ui.visuals().extreme_bg_color;
     let link = ui.visuals().hyperlink_color;
-    let font = FontId::proportional(FONT_SIZE);
+    let font = font();
     // Radio buttons form a group from one WS_GROUP radio to the next.
     let mut radio_group = String::new();
 
@@ -160,7 +211,7 @@ pub fn show_controls(
         .iter()
         .filter(|c| c.kind == ControlKind::GroupBox)
     {
-        if !visible(c) || c.not_styles.iter().any(|s| s == "WS_VISIBLE") {
+        if !visible(c) || !shown(state, c) {
             continue;
         }
         let r = rect_px(origin, c);
@@ -195,15 +246,32 @@ pub fn show_controls(
         } else if c.has_style("WS_GROUP") {
             radio_group.clear();
         }
-        if c.kind == ControlKind::GroupBox
-            || !visible(c)
-            || c.not_styles.iter().any(|s| s == "WS_VISIBLE")
-        {
+        if c.kind == ControlKind::GroupBox || !visible(c) || !shown(state, c) {
             continue;
         }
         let r = rect_px(origin, c);
         let k = key(c);
         let label = strip_mnemonic(&c.text);
+        // a control the program greys out ("<id>#disabled")
+        let mut greyed;
+        let ui: &mut Ui = if state.checked(&format!("{k}#disabled")) {
+            greyed = ui.new_child(
+                UiBuilder::new()
+                    .max_rect(ui.max_rect())
+                    .id_salt(("disabled", k.as_str())),
+            );
+            greyed.disable();
+            &mut greyed
+        } else {
+            &mut *ui
+        };
+        let text_color = if ui.is_enabled() {
+            text_color
+        } else {
+            ui.visuals().weak_text_color()
+        };
+        // "#monospace": edit fields in the fixed-width font
+        let mono = state.checked("#monospace");
         match c.kind {
             ControlKind::Text | ControlKind::Icon => {
                 // a text the program sets takes the template's place
@@ -236,6 +304,17 @@ pub fn show_controls(
                 };
                 ui.painter()
                     .galley(pos2(x, r.top() - 1.0), galley, text_color);
+                // SS_NOTIFY: a text that answers clicks ("(?)" tips)
+                if c.has_style("SS_NOTIFY") {
+                    let resp =
+                        ui.interact(r, ui.scope_id().with(("notify", &k)), egui::Sense::click());
+                    if resp.hovered() {
+                        ui.ctx().set_cursor_icon(egui::CursorIcon::PointingHand);
+                    }
+                    if resp.clicked() {
+                        events.clicked = Some(k.clone());
+                    }
+                }
             }
             ControlKind::PushButton | ControlKind::DefPushButton => {
                 // a label the program sets ("Undock") takes the template's place
@@ -291,11 +370,14 @@ pub fn show_controls(
                 let borderless = c.not_styles.iter().any(|s| s == "WS_border");
                 let resp = ui
                     .scope_builder(UiBuilder::new().max_rect(r), |ui| {
-                        let edit = if c.has_style("ES_MULTILINE") {
+                        let mut edit = if c.has_style("ES_MULTILINE") {
                             egui::TextEdit::multiline(text)
                         } else {
                             egui::TextEdit::singleline(text)
                         };
+                        if mono {
+                            edit = edit.font(egui::TextStyle::Monospace);
+                        }
                         ui.add_sized(
                             r.size(),
                             edit.interactive(!read_only)
@@ -376,8 +458,13 @@ pub fn show_controls(
                         .scope_builder(UiBuilder::new().max_rect(r), |ui| {
                             ui.add_sized(
                                 r.size(),
-                                egui::TextEdit::singleline(text)
-                                    .margin(egui::Margin::symmetric(3, 1)),
+                                if mono {
+                                    egui::TextEdit::singleline(text)
+                                        .font(egui::TextStyle::Monospace)
+                                } else {
+                                    egui::TextEdit::singleline(text)
+                                }
+                                .margin(egui::Margin::symmetric(3, 1)),
                             )
                         })
                         .inner;
@@ -408,9 +495,14 @@ pub fn show_controls(
                             ui.spacing_mut().item_spacing.y = 0.0;
                             ui.with_layout(Layout::top_down_justified(Align::Min), |ui| {
                                 for (i, item) in items.iter().enumerate() {
-                                    if ui.selectable_label(i == sel, item).clicked() {
+                                    let resp = ui.selectable_label(i == sel, item);
+                                    if resp.clicked() {
                                         sel = i;
                                         events.changed = Some(k.clone());
+                                    }
+                                    // a double click acts on the item
+                                    if resp.double_clicked() {
+                                        events.submitted = Some(k.clone());
                                     }
                                 }
                             });
@@ -568,7 +660,7 @@ fn list_view(
     ui.painter().rect_filled(r, 0.0, visuals.extreme_bg_color);
     ui.painter()
         .rect_stroke(r, 0.0, Stroke::new(1.0, border), StrokeKind::Inside);
-    let font = FontId::proportional(FONT_SIZE);
+    let font = font();
     let cols = state
         .items
         .get(&format!("{k}#cols"))

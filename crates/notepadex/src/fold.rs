@@ -402,11 +402,20 @@ pub fn run(app: &mut App, id: i32) -> bool {
         }
         IDM_VIEW_FOLD_CURRENT | IDM_VIEW_UNFOLD_CURRENT => {
             let levels = current_levels(app);
+            // Preferences > Editing 1 > Make current level folding/unfolding
+            // commands toggleable: either one folds an open level and
+            // unfolds a folded one
+            let toggle = crate::editing_prefs::read(&app.dialogs).fold_toggle;
             let doc = &mut app.tab().doc;
             let line = doc.line_of(doc.sel.caret);
             if let Some(h) = levels.parent(line) {
-                doc.set_folded(h, id == IDM_VIEW_FOLD_CURRENT);
-                if id == IDM_VIEW_FOLD_CURRENT {
+                let fold = if toggle {
+                    !doc.is_folded(h)
+                } else {
+                    id == IDM_VIEW_FOLD_CURRENT
+                };
+                doc.set_folded(h, fold);
+                if fold {
                     let at = doc.line_start(h);
                     doc.set_caret(at, false);
                 }
