@@ -923,6 +923,24 @@ pub fn frame(app: &mut App, ctx: &egui::Context, frame: &eframe::Frame) {
         return;
     }
     changes(app);
+    // what is typed this frame, for SCN_CHARADDED once the editor has it
+    let eol = app.tabs[app.active.min(app.tabs.len() - 1)].doc.eol;
+    app.npp.typed = ctx.input(|i| {
+        let mut typed = Vec::new();
+        for e in &i.events {
+            match e {
+                egui::Event::Text(t) => typed.extend(t.chars()),
+                egui::Event::Key {
+                    key: egui::Key::Enter,
+                    pressed: true,
+                    modifiers,
+                    ..
+                } if !modifiers.ctrl && !modifiers.alt => typed.extend(eol.as_str().chars()),
+                _ => {}
+            }
+        }
+        typed
+    });
     app.npp.seen.frames += 1;
     script(app, ctx);
 }
@@ -1046,6 +1064,7 @@ fn changes(app: &mut App) {
         }
     }
     app.npp.seen.buffers = buffers;
+    modified(app);
     // the text or the selection of the active document
     let doc = &app.tabs[app.active.min(app.tabs.len() - 1)].doc;
     let (revision, sel) = (doc.revision(), (doc.sel.anchor, doc.sel.caret));
@@ -1067,6 +1086,62 @@ fn changes(app: &mut App) {
     if dark != app.npp.seen.dark {
         app.npp.seen.dark = dark;
         notify_npp(app, NPPN_DARKMODECHANGED, 0);
+    }
+}
+
+/// `SCN_MODIFIED` for the edits of the documents the views show, and
+/// `SCN_CHARADDED` for what was typed into them.
+fn modified(app: &mut App) {
+    let typed = std::mem::take(&mut app.npp.typed);
+    for view in 0..2 {
+        let Some(i) = crate::views::shown(app, view == 1) else {
+            continue;
+        };
+        let h = match (app.tabs[i].split.shadow, app.tabs[i].split.twin) {
+            (true, Some(twin)) => app.tabs.iter().position(|t| t.id == twin).unwrap_or(i),
+            _ => i,
+        };
+        let id = app.tabs[h].id;
+        let data = app.npp.docs.entry(id).or_default();
+        let mods = data.modifications(&mut app.tabs[h].doc);
+        if mods.is_empty() {
+            continue;
+        }
+        let mask = app.npp.views[view].mod_event_mask;
+        let mut inserted = Vec::new();
+        for m in &mods {
+            let kind = if m.inserted {
+                SC_MOD_INSERTTEXT
+            } else {
+                SC_MOD_DELETETEXT
+            };
+            if m.inserted {
+                inserted.extend_from_slice(&m.text);
+            }
+            if mask & kind == 0 {
+                continue;
+            }
+            let mut n = ScNotification::new(std::ptr::null_mut(), 0, SCN_MODIFIED);
+            n.position = m.position as isize;
+            n.modification_type = (kind | SC_PERFORMED_USER) as i32;
+            n.text = m.text.as_ptr();
+            n.length = m.text.len() as isize;
+            n.lines_added = m.lines_added;
+            n.line = m.line as isize;
+            notify_sci(app, view, n);
+        }
+        // typed into the active view: the characters the edits brought
+        let active_view = app.tabs[app.active.min(app.tabs.len() - 1)].split.sub as usize;
+        if view == active_view && !typed.is_empty() {
+            let inserted = String::from_utf8_lossy(&inserted);
+            for &c in &typed {
+                if inserted.contains(c) {
+                    let mut n = ScNotification::new(std::ptr::null_mut(), 0, SCN_CHARADDED);
+                    n.ch = c as i32;
+                    notify_sci(app, view, n);
+                }
+            }
+        }
     }
 }
 

@@ -75,6 +75,96 @@ pub struct ViewState {
     pub virtual_space: Option<(usize, usize)>,
     /// Where dragged selected text would be dropped.
     pub drop_at: Option<usize>,
+    /// What Notepad++ plugins drew on the view (crate::npp, set before
+    /// each frame): indicator looks and line markers.
+    pub plugin: Option<std::sync::Arc<PluginDecor>>,
+}
+
+/// Mark styles from this one up are a plugin's indicators (style
+/// `PLUGIN_STYLE + n` is Scintilla indicator `n`).
+pub const PLUGIN_STYLE: u8 = 64;
+
+/// Scintilla's indicators and markers as plugins define them.
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct PluginDecor {
+    /// Indicator looks, by mark style.
+    pub indicators: std::collections::HashMap<u8, IndicatorLook>,
+    /// Markers, by line.
+    pub lines: std::collections::BTreeMap<usize, LineLook>,
+}
+
+/// How an indicator is drawn (`SCI_INDICSETSTYLE`, `SCI_INDICSETFORE`).
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct IndicatorLook {
+    pub kind: IndicatorKind,
+    pub colour: Color32,
+}
+
+/// The shapes of Scintilla's indicators, the ones drawn alike merged.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum IndicatorKind {
+    Hidden,
+    Underline,
+    Squiggle,
+    Dashes,
+    Strike,
+    Box,
+    /// Filled, see through.
+    Fill,
+    /// The text in the colour (`INDIC_TEXTFORE`): drawn underlined here.
+    TextFore,
+}
+
+impl IndicatorLook {
+    /// The look of Scintilla indicator `style` (`INDIC_*`).
+    pub fn of(style: u32, colour: Color32, alpha: u8) -> Self {
+        let kind = match style {
+            0 | 2 => IndicatorKind::Underline,
+            1 | 11 | 13 => IndicatorKind::Squiggle,
+            3 | 9 | 10 | 18 | 19 | 22 => IndicatorKind::Dashes,
+            4 => IndicatorKind::Strike,
+            5 => IndicatorKind::Hidden,
+            6 | 12 => IndicatorKind::Box,
+            17 => IndicatorKind::TextFore,
+            _ => IndicatorKind::Fill,
+        };
+        let colour = if kind == IndicatorKind::Fill {
+            Color32::from_rgba_unmultiplied(colour.r(), colour.g(), colour.b(), alpha.max(30))
+        } else {
+            colour
+        };
+        IndicatorLook { kind, colour }
+    }
+}
+
+impl Default for IndicatorLook {
+    /// Scintilla's indicators default to a red squiggle.
+    fn default() -> Self {
+        IndicatorLook {
+            kind: IndicatorKind::Squiggle,
+            colour: Color32::from_rgb(0xFF, 0x00, 0x00),
+        }
+    }
+}
+
+/// The markers on one line.
+#[derive(Debug, Clone, Copy, Default, PartialEq)]
+pub struct LineLook {
+    /// `SC_MARK_BACKGROUND`: the line's background.
+    pub background: Option<Color32>,
+    /// `SC_MARK_UNDERLINE`: a line under the line.
+    pub underline: Option<Color32>,
+    /// The symbol in the margin, of the topmost marker that has one.
+    pub symbol: Option<MarginSymbol>,
+}
+
+/// A marker's symbol in the bookmark margin.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct MarginSymbol {
+    /// `SC_MARK_*`.
+    pub shape: u32,
+    pub fore: Color32,
+    pub back: Color32,
 }
 
 /// A column selection: two corners, as line and visual column. The
@@ -1697,6 +1787,8 @@ fn show_editor(
         } else {
             view.extra_marks.clone()
         };
+        let plugin = view.plugin.clone();
+        let plugin_line = |line: usize| plugin.as_ref().and_then(|p| p.lines.get(&line).copied());
         let mut guides = egui::Mesh::default();
         let ws = Stroke::new(1.0, k.whitespace);
         // rows that start a line: they get its number and bookmark
@@ -1773,6 +1865,19 @@ fn show_editor(
                 // foreground
                 let mut selected: Vec<Rect> = Vec::new();
                 // styled text: the Mark tab of Find and the token styles
+                if seg == first_seg {
+                    if let Some(c) = plugin_line(line).and_then(|l| l.background) {
+                        let rows = (segs - seg) as f32;
+                        painter.rect_filled(
+                            Rect::from_min_max(
+                                pos2(clip.left(), y),
+                                pos2(clip.right(), y + row_h * rows),
+                            ),
+                            0.0,
+                            c,
+                        );
+                    }
+                }
                 for &(style, m_a, m_b) in marks
                     .iter()
                     .filter(|m| m.2 > start + s0 && m.1 < start + s1)
@@ -1780,10 +1885,25 @@ fn show_editor(
                     let a = col_of(&text, m_a.saturating_sub(start).clamp(s0, s1), tab);
                     let b = col_of(&text, (m_b - start).clamp(s0, s1), tab);
                     if b > a {
-                        painter.rect_filled(
-                            Rect::from_min_max(pos2(x_of(a), y), pos2(x_of(b), y + row_h)),
-                            2.0,
-                            mark_colour(style),
+                        let r = Rect::from_min_max(pos2(x_of(a), y), pos2(x_of(b), y + row_h));
+                        if style >= PLUGIN_STYLE {
+                            let look = view
+                                .plugin
+                                .as_ref()
+                                .and_then(|p| p.indicators.get(&style).copied())
+                                .unwrap_or_default();
+                            paint_indicator(&painter, r, look);
+                        } else {
+                            painter.rect_filled(r, 2.0, mark_colour(style));
+                        }
+                    }
+                }
+                if last_seg {
+                    if let Some(c) = plugin_line(line).and_then(|l| l.underline) {
+                        painter.hline(
+                            clip.left()..=clip.right(),
+                            y + row_h - 1.0,
+                            Stroke::new(1.0, c),
                         );
                     }
                 }
@@ -2535,6 +2655,11 @@ fn show_editor(
                     k.margin_fg,
                 );
             }
+            if let Some(sym) = plugin_line(line).and_then(|l| l.symbol) {
+                let x = if mark_w > 0.0 { gx + number_w } else { gx };
+                let r = Rect::from_min_size(pos2(x, y), vec2(16.0, row_h));
+                paint_margin_symbol(&painter, r, sym);
+            }
             if mark_w > 0.0 && doc.has_bookmark(line) {
                 let c = pos2(gx + number_w + 8.0, y + row_h / 2.0);
                 let r = (row_h / 2.0 - 2.0).min(6.0);
@@ -2758,6 +2883,111 @@ pub fn mark_colour(style: u8) -> Color32 {
         _ => (0x00, 0xFF, 0x00),
     };
     Color32::from_rgba_unmultiplied(r, g, b, 110)
+}
+
+/// Draws a plugin's indicator over `r`, the marked text of one row.
+fn paint_indicator(painter: &egui::Painter, r: Rect, look: IndicatorLook) {
+    let c = look.colour;
+    let bottom = r.bottom() - 1.5;
+    match look.kind {
+        IndicatorKind::Hidden => {}
+        IndicatorKind::Underline | IndicatorKind::TextFore => {
+            painter.hline(r.x_range(), bottom, Stroke::new(1.0, c));
+        }
+        IndicatorKind::Squiggle => {
+            let mut points = Vec::new();
+            let mut x = r.left();
+            let mut up = false;
+            while x <= r.right() {
+                points.push(pos2(x, if up { bottom - 2.0 } else { bottom }));
+                up = !up;
+                x += 2.0;
+            }
+            if points.len() > 1 {
+                painter.add(egui::Shape::line(points, Stroke::new(1.0, c)));
+            }
+        }
+        IndicatorKind::Dashes => {
+            let mut x = r.left();
+            while x < r.right() {
+                painter.hline(x..=(x + 2.0).min(r.right()), bottom, Stroke::new(1.0, c));
+                x += 4.0;
+            }
+        }
+        IndicatorKind::Strike => {
+            painter.hline(r.x_range(), r.center().y, Stroke::new(1.0, c));
+        }
+        IndicatorKind::Box => {
+            painter.rect_stroke(
+                r.shrink(0.5),
+                0.0,
+                Stroke::new(1.0, c),
+                egui::StrokeKind::Inside,
+            );
+        }
+        IndicatorKind::Fill => {
+            painter.rect_filled(r, 1.0, c);
+        }
+    }
+}
+
+/// Draws a plugin's marker symbol in the margin cell `r`.
+fn paint_margin_symbol(painter: &egui::Painter, r: Rect, sym: MarginSymbol) {
+    let c = r.center();
+    let h = (r.height() / 2.0 - 2.0).clamp(2.0, 6.0);
+    let line = Stroke::new(1.0, sym.fore);
+    match sym.shape {
+        // SC_MARK_CIRCLE
+        0 => {
+            painter.circle_filled(c, h, sym.back);
+            painter.circle_stroke(c, h, line);
+        }
+        // SC_MARK_ARROW, SC_MARK_SHORTARROW
+        2 | 4 => {
+            let pts = vec![
+                pos2(c.x - h / 2.0, c.y - h),
+                pos2(c.x + h / 2.0, c.y),
+                pos2(c.x - h / 2.0, c.y + h),
+            ];
+            painter.add(egui::Shape::convex_polygon(pts, sym.back, line));
+        }
+        // SC_MARK_ARROWDOWN
+        6 => {
+            let pts = vec![
+                pos2(c.x - h, c.y - h / 2.0),
+                pos2(c.x + h, c.y - h / 2.0),
+                pos2(c.x, c.y + h / 2.0),
+            ];
+            painter.add(egui::Shape::convex_polygon(pts, sym.back, line));
+        }
+        // SC_MARK_MINUS, SC_MARK_PLUS
+        7 | 8 => {
+            painter.hline(c.x - h..=c.x + h, c.y, Stroke::new(2.0, sym.back));
+            if sym.shape == 8 {
+                painter.vline(c.x, c.y - h..=c.y + h, Stroke::new(2.0, sym.back));
+            }
+        }
+        // SC_MARK_EMPTY, SC_MARK_BACKGROUND, SC_MARK_AVAILABLE, SC_MARK_UNDERLINE
+        5 | 22 | 28 | 29 => {}
+        // SC_MARK_FULLRECT
+        26 => {
+            painter.rect_filled(r, 0.0, sym.back);
+        }
+        // SC_MARK_LEFTRECT, SC_MARK_BAR
+        27 | 33 => {
+            painter.rect_filled(
+                Rect::from_min_size(r.min, vec2(4.0, r.height())),
+                0.0,
+                sym.back,
+            );
+        }
+        // the rest, images too: a box in the marker's colours
+        _ => {
+            let b = Rect::from_center_size(c, vec2(h * 2.0, h * 2.0));
+            painter.rect_filled(b, 2.0, sym.back);
+            painter.rect_stroke(b, 2.0, line, egui::StrokeKind::Inside);
+        }
+    }
 }
 
 /// Replaces every bookmarked line with `text` (`pasteToMarkedLines`).

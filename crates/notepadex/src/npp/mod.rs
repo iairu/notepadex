@@ -73,6 +73,8 @@ pub struct NppPlugins {
     pub ctx: Option<egui::Context>,
     /// Messages no plugin got an answer to, by number (for the log).
     pub unanswered: HashMap<u32, u32>,
+    /// Characters typed last frame, for `SCN_CHARADDED`.
+    pub typed: Vec<char>,
 }
 
 /// A status bar text a plugin set, and the state it was set in.
@@ -139,6 +141,9 @@ pub fn frame(app: &mut App, ctx: &egui::Context, frame: &eframe::Frame) {
     win::frame(app, ctx, frame);
     #[cfg(not(windows))]
     let _ = frame;
+    if !app.npp.docs.is_empty() || app.npp.views.iter().any(|v| !v.indicators.is_empty()) {
+        decorate(app);
+    }
 }
 
 /// The plugins' submenus in the Plugins menu.
@@ -357,4 +362,81 @@ pub fn blank_tab(id: u64) -> Box<crate::app::Tab> {
 /// A colour as Windows has it: 0x00BBGGRR.
 pub fn colorref(c: egui::Color32) -> u32 {
     c.r() as u32 | (c.g() as u32) << 8 | (c.b() as u32) << 16
+}
+
+/// A Windows colour (0x00BBGGRR) as egui has it.
+pub fn colour_of(c: u32, alpha: u8) -> egui::Color32 {
+    egui::Color32::from_rgba_unmultiplied(c as u8, (c >> 8) as u8, (c >> 16) as u8, alpha)
+}
+
+/// What the plugins drew on the document `data` shown in a view with
+/// `extra`: indicator looks and line markers, for the editor to paint.
+pub fn decor_of(
+    extra: &sci::ViewExtra,
+    data: Option<&sci::DocExtra>,
+) -> crate::editor::PluginDecor {
+    use crate::editor::{IndicatorLook, LineLook, MarginSymbol, PLUGIN_STYLE};
+    let mut decor = crate::editor::PluginDecor::default();
+    for (&n, i) in &extra.indicators {
+        if n < 64 {
+            let look = IndicatorLook::of(i.style, colour_of(i.fore, 255), i.alpha);
+            decor.indicators.insert(PLUGIN_STYLE + n as u8, look);
+        }
+    }
+    let Some(data) = data else {
+        return decor;
+    };
+    for (&line, &mask) in &data.markers {
+        let mut look = LineLook::default();
+        // higher numbers are drawn over lower ones
+        for m in 0..32u32 {
+            if mask & (1 << m) == 0 {
+                continue;
+            }
+            let def = extra.markers.get(&m).copied().unwrap_or_default();
+            let alpha = def.alpha.min(255) as u8;
+            match def.symbol {
+                msgs::SC_MARK_BACKGROUND => look.background = Some(colour_of(def.back, alpha)),
+                msgs::SC_MARK_UNDERLINE => look.underline = Some(colour_of(def.back, 255)),
+                msgs::SC_MARK_EMPTY | msgs::SC_MARK_AVAILABLE => {}
+                shape => {
+                    look.symbol = Some(MarginSymbol {
+                        shape,
+                        fore: colour_of(def.fore, 255),
+                        back: colour_of(def.back, 255),
+                    })
+                }
+            }
+        }
+        if look != LineLook::default() {
+            decor.lines.insert(line, look);
+        }
+    }
+    decor
+}
+
+/// Hands the editor what the plugins drew on the documents the two views
+/// show (called before each frame).
+pub fn decorate(app: &mut App) {
+    for second in [false, true] {
+        let Some(i) = crate::views::shown(app, second) else {
+            continue;
+        };
+        let holder = match (app.tabs[i].split.shadow, app.tabs[i].split.twin) {
+            (true, Some(twin)) => twin,
+            _ => app.tabs[i].id,
+        };
+        let extra = &app.npp.views[second as usize];
+        let data = app.npp.docs.get(&holder);
+        let decor = decor_of(extra, data);
+        let view = &mut app.tabs[i].view;
+        let empty = decor.indicators.is_empty() && decor.lines.is_empty();
+        let same = match &view.plugin {
+            Some(old) => **old == decor,
+            None => empty,
+        };
+        if !same {
+            view.plugin = (!empty).then(|| std::sync::Arc::new(decor));
+        }
+    }
 }

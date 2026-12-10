@@ -342,6 +342,13 @@ impl Document {
         &self.buffer
     }
 
+    /// Edits of the buffer from now on, as byte ranges (old and new).
+    /// A document replaced as a whole (reloaded) is a new buffer: the
+    /// subscription then sees nothing more.
+    pub fn subscribe(&mut self) -> text::Subscription<usize> {
+        self.buffer.subscribe()
+    }
+
     /// The rope holding the text (with LFs for the CRs of a
     /// [classic Mac](Eol::Mac) file).
     pub fn rope(&self) -> &Rope {
