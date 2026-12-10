@@ -9,7 +9,8 @@
 // ../docs/brand/            the brand book, published under /brand/
 //
 // Each content file starts with "key: value" lines, then a line with "---",
-// then the HTML of the page body.
+// then the HTML of the page body. "wide: yes" in the header lets the page use
+// the full width beside the menu column.
 
 import { createHash } from "node:crypto";
 import { cp, mkdir, readdir, readFile, rm, writeFile } from "node:fs/promises";
@@ -34,6 +35,7 @@ const NAV = [
   ["Online Help", "/online-help/"],
   ["Resources", "/resources/"],
   ["Gap Register", "/gaps/"],
+  ["Comparison", "/compare/"],
   ["Brand", "/brand/"],
   ["RSS", "/index.xml"],
   ["Donate", "/donate/"],
@@ -138,7 +140,7 @@ function breadcrumbs(trail) {
 const problems = [];
 let cssHref = "";
 
-function layout({ title, seoTitle, description, url, body, current, latest, type = "website", published, modified, graph = [], trail, noindex = false }) {
+function layout({ title, seoTitle, description, url, body, current, latest, type = "website", published, modified, graph = [], trail, noindex = false, wide = false }) {
   const pageTitle = seoTitle ?? `${title} | NotepadEX`;
   if (!noindex) {
     if (pageTitle.length > 65) problems.push(`${url}: title is ${pageTitle.length} characters, keep it to 65`);
@@ -209,7 +211,7 @@ ${jsonLd(data)}
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
-<div class="page">
+<div class="page${wide ? " wide" : ""}">
   <header class="side">
     <a class="logo" href="/" aria-label="NotepadEX home">
       <img class="logo-night" src="/logo/lockup-on-dark.svg" alt="NotepadEX" width="182" height="40">
@@ -356,6 +358,7 @@ for (const p of pages) {
     graph,
     trail: url === "/" || is404 ? undefined : [["Home", "/"], [p.title, url]],
     noindex: is404,
+    wide: p.wide === "yes",
   });
   await writePage(is404 ? "/404.html" : url, html);
   if (!is404) sitemap.push({ url, lastmod: p.updated });

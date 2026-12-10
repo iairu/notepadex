@@ -114,6 +114,10 @@ a:hover { color: var(--ink); }
 
 main { grid-area: main; min-width: 0; padding: var(--space-6) 0 var(--space-6); max-width: 720px; }
 
+/* A wide page ("wide: yes") uses the full width beside the menu column. */
+.page.wide { max-width: 1640px; }
+.page.wide main, .page.wide .foot { max-width: none; }
+
 .foot {
   grid-area: foot;
   max-width: 720px;
