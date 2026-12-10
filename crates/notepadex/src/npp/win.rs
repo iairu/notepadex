@@ -430,6 +430,21 @@ unsafe extern "system" fn sci_proc(hwnd: HWND, msg: u32, w: WPARAM, l: LPARAM) -
         SCI_GETDIRECTSTATUSFUNCTION => direct_status as *const () as isize,
         SCI_GETDIRECTPOINTER => view as isize + 1,
         2000..=4999 => with_app(|app| super::sci_message(app, view, msg, w, l)).unwrap_or(0),
+        // never shown: a shown child would cover the editor NotepadEX draws
+        // (the main window clips its children) with pixels it never paints.
+        // Plugins that show "their" Scintilla are refused.
+        WM_WINDOWPOSCHANGING => {
+            if let Some(pos) = (l as *mut WINDOWPOS).as_mut() {
+                pos.flags &= !SWP_SHOWWINDOW;
+            }
+            0
+        }
+        WM_STYLECHANGING if w as i32 == GWL_STYLE => {
+            if let Some(st) = (l as *mut STYLESTRUCT).as_mut() {
+                st.styleNew &= !WS_VISIBLE;
+            }
+            0
+        }
         // the focus goes to the editor of NotepadEX instead
         WM_SETFOCUS => {
             let parent = GetParent(hwnd);
@@ -819,10 +834,25 @@ impl Host {
                     | (WS_CHILD | WS_CLIPSIBLINGS) as isize,
             );
             SetParent(data.client, if floating { frame } else { self.npp });
+            let mut r: RECT = std::mem::zeroed();
             if floating {
-                let mut r: RECT = std::mem::zeroed();
                 GetClientRect(frame, &mut r);
                 MoveWindow(data.client, 0, 0, r.right, r.bottom, 1);
+            } else {
+                // the size it will have docked, before it is first shown:
+                // plugins measure their panel when they show it
+                // (ComparePlus' NavBar divides by its height)
+                GetClientRect(self.npp, &mut r);
+                let (w, h) = (r.right.max(400), r.bottom.max(300));
+                let side = ((data.mask >> 28) & 3) as i32;
+                let (pw, ph) = if side < 2 {
+                    ((w / 5).max(200), h * 3 / 4)
+                } else {
+                    (w, (h / 4).max(150))
+                };
+                let x = if side == 1 { w - pw } else { 0 };
+                let y = if side == 3 { h - ph } else { 0 };
+                MoveWindow(data.client, x, y, pw, ph, 0);
             }
             dialog_keys_for(data.client, true);
             self.panels.push(Panel {
@@ -1716,6 +1746,12 @@ pub fn place_views(app: &App, rects: [Option<egui::Rect>; 2], pixels_per_point: 
         // a view not shown keeps the other's size, as Notepad++'s hidden
         // second view does
         let r = r.or(rects[0]).or(rects[1]);
+        // SAFETY: a child window of the host.
+        unsafe {
+            if IsWindowVisible(h.sci[view]) != 0 {
+                ShowWindow(h.sci[view], SW_HIDE);
+            }
+        }
         if let Some(r) = r {
             let p = pixels_per_point;
             // SAFETY: a hidden child window of the host.
@@ -1727,7 +1763,7 @@ pub fn place_views(app: &App, rects: [Option<egui::Rect>; 2], pixels_per_point: 
                     (r.min.y * p) as i32,
                     (r.width() * p) as i32,
                     (r.height() * p) as i32,
-                    SWP_NOZORDER | SWP_NOACTIVATE | SWP_NOREDRAW,
+                    SWP_NOZORDER | SWP_NOACTIVATE | SWP_NOREDRAW | SWP_HIDEWINDOW,
                 );
             }
         }

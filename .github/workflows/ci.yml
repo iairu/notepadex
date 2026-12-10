@@ -1,14 +1,22 @@
 name: NotepadEX
 
-# NotepadEX is a Rust port of Notepad++, Windows first. This workflow keeps
-# it formatted, lint-free, tested and building as a Windows release binary on
-# every push to main and every pull request.
+# NotepadEX is a Rust port of Notepad++, Windows first.
 #
-# Releases are published by release.yml when a "v<version>" tag is pushed.
+# Branch flow: feature branches open pull requests against `develop`, which
+# are squash-merged there. `develop` is merged into `main` once it has 10 or
+# more commits that `main` lacks and its CI passes.
+#
+# - Pull requests and branches other than main and develop run only the
+#   basic checks: formatting, and the tests and Clippy on Windows.
+# - Pushes to `develop` and `main` run the full suite: the basic checks, the
+#   web app (WebAssembly) build, the Windows release build with its installer
+#   tests, and they are the only runs that upload app artifacts.
+#
+# After CI passes on a push to main, release.yml publishes it as a release.
 
 on:
   push:
-    branches: [main]
+    branches: [main, develop]
     paths-ignore:
       - '**.md'
       - 'LICENSE'
@@ -18,8 +26,10 @@ on:
       - 'LICENSE'
   workflow_dispatch:
 
+# A new push to a pull request cancels its older run. On develop and main
+# every commit gets its own run, so each merged feature has a CI result.
 concurrency:
-  group: notepadex-${{ github.ref }}
+  group: notepadex-${{ github.ref }}-${{ (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/develop') && github.sha || 'latest' }}
   cancel-in-progress: true
 
 permissions:
@@ -41,10 +51,19 @@ jobs:
     outputs:
       rust: ${{ steps.find.outputs.rust }}
       lockfile: ${{ steps.find.outputs.lockfile }}
+      # true on pushes and manual runs on develop and main: the full suite and
+      # the app artifacts. Everything else gets only the basic checks.
+      full: ${{ steps.find.outputs.full }}
     steps:
       - uses: actions/checkout@v7
       - id: find
+        env:
+          FULL: ${{ github.event_name != 'pull_request' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/develop') }}
         run: |
+          echo "full=$FULL" >> "$GITHUB_OUTPUT"
+          if [ "$FULL" != "true" ]; then
+            echo "::notice::Basic checks only. The full suite and the app artifacts run on develop and main."
+          fi
           if [ -f Cargo.toml ]; then echo "rust=true" >> "$GITHUB_OUTPUT"; else
             echo "rust=false" >> "$GITHUB_OUTPUT"
             echo "::notice::No Cargo.toml at the repository root yet: skipping the Rust jobs."
@@ -97,7 +116,7 @@ jobs:
   web:
     name: Web app (WebAssembly)
     needs: detect
-    if: needs.detect.outputs.rust == 'true'
+    if: needs.detect.outputs.rust == 'true' && needs.detect.outputs.full == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -127,7 +146,7 @@ jobs:
   build:
     name: Release build (${{ matrix.name }})
     needs: detect
-    if: needs.detect.outputs.rust == 'true'
+    if: needs.detect.outputs.rust == 'true' && needs.detect.outputs.full == 'true'
     runs-on: windows-latest
     timeout-minutes: 20
     strategy:

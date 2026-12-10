@@ -32,7 +32,7 @@
 </p>
 
 <p align="center">
-  <a href="https://www.notepadex.com/downloads/v0.2.2/"><strong>Download v0.2.2</strong></a> ·
+  <a href="https://www.notepadex.com/downloads/v0.2.5/"><strong>Download v0.2.5</strong></a> ·
   <a href="https://www.notepadex.com/app/">Open the web app</a> ·
   <a href="https://www.notepadex.com/">Website</a>
 </p>
@@ -45,7 +45,7 @@ NotepadEX is a source code editor written from the ground up in Rust. The EX sta
 
 ## Project status
 
-**NotepadEX is in early development.** The current build, [v0.2.2](https://github.com/iairu/notepadex/releases/tag/v0.2.2), is out for Windows, macOS, Linux and the web. Most of the menus, dialogs and shortcuts are in place, and work continues.
+**NotepadEX is in early development.** The current build, [v0.2.5](https://github.com/iairu/notepadex/releases/tag/v0.2.5), is out for Windows, macOS, Linux and the web. Most of the menus, dialogs and shortcuts are in place, and work continues.
 
 ## Goals
 
@@ -55,16 +55,16 @@ NotepadEX is a source code editor written from the ground up in Rust. The EX sta
 
 ## Download
 
-The current version is **[v0.2.2](https://github.com/iairu/notepadex/releases/tag/v0.2.2)**. All releases are on the [releases page](https://github.com/iairu/notepadex/releases) and the [website](https://www.notepadex.com/downloads/). Each file has a `.sha256` beside it to check the download.
+The current version is **[v0.2.5](https://github.com/iairu/notepadex/releases/tag/v0.2.5)**. All releases are on the [releases page](https://github.com/iairu/notepadex/releases) and the [website](https://www.notepadex.com/downloads/). Each file has a `.sha256` beside it to check the download.
 
 | Platform | File | How |
 | --- | --- | --- |
-| Windows | [`NotepadEX-0.2.2-x64.msi`](https://github.com/iairu/notepadex/releases/download/v0.2.2/NotepadEX-0.2.2-x64.msi) | The installer (not code-signed yet, so SmartScreen asks once: More info, Run anyway). |
-| Windows, portable | [`NotepadEX-0.2.2-x64.zip`](https://github.com/iairu/notepadex/releases/download/v0.2.2/NotepadEX-0.2.2-x64.zip) | Unzip anywhere and run `notepadex.exe`. |
-| macOS (Apple silicon and Intel) | [`NotepadEX-0.2.2-macos-universal.dmg`](https://github.com/iairu/notepadex/releases/download/v0.2.2/NotepadEX-0.2.2-macos-universal.dmg) or [`.zip`](https://github.com/iairu/notepadex/releases/download/v0.2.2/NotepadEX-0.2.2-macos-universal.zip) | Drag NotepadEX to Applications. It is not notarized, so open it the first time with right-click, Open. |
-| Linux (Debian, Ubuntu) | [`notepadex_0.2.2_amd64.deb`](https://github.com/iairu/notepadex/releases/download/v0.2.2/notepadex_0.2.2_amd64.deb) | `sudo apt install ./notepadex_0.2.2_amd64.deb` |
-| Linux, portable | [`NotepadEX-0.2.2-linux-x64.tar.gz`](https://github.com/iairu/notepadex/releases/download/v0.2.2/NotepadEX-0.2.2-linux-x64.tar.gz) | Unpack and run `./notepadex`, or `packaging/linux/install.sh` to add it to the menu. |
-| Web | [`NotepadEX-0.2.2-web.zip`](https://github.com/iairu/notepadex/releases/download/v0.2.2/NotepadEX-0.2.2-web.zip) | The web app as static files, to host yourself. Or [open it](https://www.notepadex.com/app/) on the website. |
+| Windows | [`NotepadEX-0.2.5-x64.msi`](https://github.com/iairu/notepadex/releases/download/v0.2.5/NotepadEX-0.2.5-x64.msi) | The installer (not code-signed yet, so SmartScreen asks once: More info, Run anyway). |
+| Windows, portable | [`NotepadEX-0.2.5-x64.zip`](https://github.com/iairu/notepadex/releases/download/v0.2.5/NotepadEX-0.2.5-x64.zip) | Unzip anywhere and run `notepadex.exe`. |
+| macOS (Apple silicon and Intel) | [`NotepadEX-0.2.5-macos-universal.dmg`](https://github.com/iairu/notepadex/releases/download/v0.2.5/NotepadEX-0.2.5-macos-universal.dmg) or [`.zip`](https://github.com/iairu/notepadex/releases/download/v0.2.5/NotepadEX-0.2.5-macos-universal.zip) | Drag NotepadEX to Applications. It is not notarized, so open it the first time with right-click, Open. |
+| Linux (Debian, Ubuntu) | [`notepadex_0.2.5_amd64.deb`](https://github.com/iairu/notepadex/releases/download/v0.2.5/notepadex_0.2.5_amd64.deb) | `sudo apt install ./notepadex_0.2.5_amd64.deb` |
+| Linux, portable | [`NotepadEX-0.2.5-linux-x64.tar.gz`](https://github.com/iairu/notepadex/releases/download/v0.2.5/NotepadEX-0.2.5-linux-x64.tar.gz) | Unpack and run `./notepadex`, or `packaging/linux/install.sh` to add it to the menu. |
+| Web | [`NotepadEX-0.2.5-web.zip`](https://github.com/iairu/notepadex/releases/download/v0.2.5/NotepadEX-0.2.5-web.zip) | The web app as static files, to host yourself. Or [open it](https://www.notepadex.com/app/) on the website. |
 
 ## Build from source
 
@@ -97,16 +97,17 @@ cargo test --workspace --all-targets
 
 Problems and ideas are welcome in the [issue tracker](https://github.com/iairu/notepadex/issues). For a bug, please say what you expected and what NotepadEX did instead.
 
-Pull requests are checked automatically: formatting, Clippy with warnings as errors, the tests, and a Windows release build.
+Open pull requests against the `develop` branch; they are squash-merged there. `develop` is merged into `main` once it has gathered 10 or more commits and its CI passes.
+
+Pull requests are checked automatically with the basic checks: formatting, Clippy with warnings as errors, and the tests. Pushes to `develop` and `main` also build the web app and the Windows release with its installer tests, and only those two branches produce app artifacts.
 
 ### Releasing
 
-Releases are built by GitHub Actions, not by hand:
+Every push to `main` is released automatically by the [release workflow](.github/workflows/release.yml), once CI has passed on that commit. It builds the Windows .zip and .msi, the macOS .dmg and .zip, the Linux .tar.gz and .deb and the web app, tags the commit and publishes a GitHub release with notes generated from the merged pull requests. Nothing is released when CI fails.
 
-1. Set the new version in `Cargo.toml` and merge that to `main`.
-2. Push a tag with the same version: `git tag v0.1.0 && git push origin v0.1.0`.
+The version is the newest release's with the patch number raised by one (0.2.5, then 0.2.3, and so on). For a new minor or major version, set it in `Cargo.toml` (for example `0.3.0`) and merge that through `develop` to `main`; the next release uses it.
 
-The [release workflow](.github/workflows/release.yml) runs the tests, checks that the tag matches `Cargo.toml`, builds and zips the Windows package, and publishes a GitHub release with generated notes. A tag with a hyphen, such as `v0.1.0-beta.1`, is published as a pre-release.
+A release can also be made by hand by pushing a tag that matches `Cargo.toml`: `git tag v0.3.0 && git push origin v0.3.0`. A tag with a hyphen, such as `v0.3.0-beta.1`, is published as a pre-release.
 
 ## Credits
 

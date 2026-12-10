@@ -1,21 +1,36 @@
 name: Release
 
-# Pushing a "v<version>" tag (for example v0.1.0) tests NotepadEX, builds the
-# Windows release binaries, zips them as a portable package, builds the .msi
-# installer and publishes a GitHub release with generated notes. A tag with a
-# hyphen (v0.1.0-beta.1) is published as a pre-release.
+# Publishes NotepadEX on the releases page, with the Windows .zip and .msi,
+# the macOS universal .dmg and .zip, the Linux .tar.gz and .deb, the web app
+# .zip, a .sha256 for each and notes generated from the merged pull requests.
 #
-# Besides Windows it packages macOS (a universal .dmg and .zip), Linux (a
-# .tar.gz and a .deb) and the web app (a .zip of the static site).
+# It runs in three ways:
 #
-# Starting this workflow by hand builds the same packages and keeps them as
-# workflow artifacts, without publishing anything. Give it a version to name
-# the packages with it (for example 0.2.1) instead of "dev".
+# - Automatically after every push to main, once the CI workflow (ci.yml) has
+#   passed on that commit. Nothing is released when CI fails. The version is
+#   the newest v* tag with the patch number raised by one, or the version in
+#   Cargo.toml when that is higher (bump it there for a new minor or major
+#   version). It is written into the build, the commit is tagged v<version>
+#   and the release is published. Cargo.toml in the repository is not changed.
+# - Pushing a "v<version>" tag by hand (for example v0.3.0) tests NotepadEX,
+#   checks the tag matches Cargo.toml and publishes that release. A tag with a
+#   hyphen (v0.3.0-beta.1) is published as a pre-release.
+# - Starting it by hand on develop or main builds the same packages and keeps
+#   them as workflow artifacts, without publishing anything. Give it a version
+#   to name the packages with it (for example 0.2.1) instead of "dev". No other
+#   branch builds app artifacts.
+#
+# GitHub reads this file from the default branch (develop) for the automatic
+# runs, so changes to it take effect once they are merged into develop.
 #
 # If the release for the tag already exists (made by hand with gh), the
 # publish step leaves it alone.
 
 on:
+  workflow_run:
+    workflows: [NotepadEX]
+    types: [completed]
+    branches: [main]
   push:
     tags:
       - 'v*'
@@ -26,8 +41,9 @@ on:
         required: false
         default: ''
 
+# One release at a time, so two automatic releases never take the same number.
 concurrency:
-  group: release-${{ github.ref }}
+  group: release
   cancel-in-progress: false
 
 permissions:
@@ -40,8 +56,61 @@ env:
   RUST_BACKTRACE: 1
 
 jobs:
+  # Decides what to build: which commit, under which version, and whether to
+  # publish it. Only main (after green CI), develop and v* tags get past it.
+  plan:
+    name: Plan the release
+    if: github.event_name != 'workflow_run' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push' && github.event.workflow_run.head_branch == 'main')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      sha: ${{ steps.plan.outputs.sha }}
+      version: ${{ steps.plan.outputs.version }}
+      stamp: ${{ steps.plan.outputs.stamp }}
+      publish: ${{ steps.plan.outputs.publish }}
+      tag: ${{ steps.plan.outputs.tag }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+      - id: plan
+        env:
+          EVENT: ${{ github.event_name }}
+          RUN_SHA: ${{ github.event.workflow_run.head_sha }}
+          INPUT_VERSION: ${{ inputs.version }}
+        run: |
+          stamp=false publish=false
+          case "$EVENT" in
+            workflow_run)
+              sha="$RUN_SHA"
+              version=$(.github/scripts/next-version.sh)
+              stamp=true publish=true ;;
+            push)
+              sha="$GITHUB_SHA"
+              version="${GITHUB_REF_NAME#v}"
+              publish=true ;;
+            *)
+              case "$GITHUB_REF" in
+                refs/heads/main|refs/heads/develop) ;;
+                *) echo "::error::Release packages are built only from main, develop or a v* tag, not $GITHUB_REF."; exit 1 ;;
+              esac
+              sha="$GITHUB_SHA"
+              version="${INPUT_VERSION:-dev}" ;;
+          esac
+          {
+            echo "sha=$sha"
+            echo "version=$version"
+            echo "stamp=$stamp"
+            echo "publish=$publish"
+            echo "tag=v$version"
+          } >> "$GITHUB_OUTPUT"
+          echo "::notice::NotepadEX $version from ${sha:0:7} (publish: $publish)"
+
+  # Automatic releases skip this: CI already ran the tests on the commit.
   test:
     name: Tests
+    needs: plan
+    if: needs.plan.outputs.stamp != 'true'
     runs-on: windows-latest
     timeout-minutes: 15
     defaults:
@@ -49,6 +118,8 @@ jobs:
         shell: bash
     steps:
       - uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.plan.outputs.sha }}
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
         with:
@@ -61,6 +132,7 @@ jobs:
 
   package:
     name: Package (${{ matrix.name }})
+    needs: plan
     runs-on: windows-latest
     timeout-minutes: 25
     strategy:
@@ -80,6 +152,8 @@ jobs:
         shell: bash
     steps:
       - uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.plan.outputs.sha }}
       - uses: dtolnay/rust-toolchain@stable
         with:
           targets: ${{ matrix.target }}
@@ -87,15 +161,15 @@ jobs:
         with:
           cache-on-failure: true
           key: ${{ matrix.target }}
+      - name: Write the release version into Cargo.toml
+        if: needs.plan.outputs.stamp == 'true'
+        shell: bash
+        run: .github/scripts/stamp-version.sh "${{ needs.plan.outputs.version }}"
       - name: Build
         run: cargo build --workspace --release --locked --target ${{ matrix.target }}
       - name: Name the packages
-        env:
-          INPUT_VERSION: ${{ inputs.version }}
-        run: |
-          version="${INPUT_VERSION:-dev}"
-          case "$GITHUB_REF" in refs/tags/v*) version="${GITHUB_REF_NAME#v}" ;; esac
-          echo "version=$version" >> "$GITHUB_ENV"
+        shell: bash
+        run: echo "version=${{ needs.plan.outputs.version }}" >> "$GITHUB_ENV"
       - name: Zip the portable package
         run: .github/scripts/package.sh "${{ matrix.target }}" "$version"
       - name: Build the installer
@@ -121,15 +195,22 @@ jobs:
 
   linux:
     name: Package (Linux x64)
+    needs: plan
     runs-on: ubuntu-22.04
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.plan.outputs.sha }}
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
         with:
           cache-on-failure: true
           key: linux
+      - name: Write the release version into Cargo.toml
+        if: needs.plan.outputs.stamp == 'true'
+        shell: bash
+        run: .github/scripts/stamp-version.sh "${{ needs.plan.outputs.version }}"
       - name: Install the GTK and X11/Wayland headers
         run: |
           sudo apt-get update
@@ -137,12 +218,8 @@ jobs:
       - name: Build
         run: cargo build --release --locked -p notepadex
       - name: Name the packages
-        env:
-          INPUT_VERSION: ${{ inputs.version }}
-        run: |
-          version="${INPUT_VERSION:-dev}"
-          case "$GITHUB_REF" in refs/tags/v*) version="${GITHUB_REF_NAME#v}" ;; esac
-          echo "version=$version" >> "$GITHUB_ENV"
+        shell: bash
+        run: echo "version=${{ needs.plan.outputs.version }}" >> "$GITHUB_ENV"
       - name: Package
         run: .github/scripts/package-linux.sh "$version"
       - uses: actions/upload-artifact@v7
@@ -156,10 +233,13 @@ jobs:
 
   macos:
     name: Package (macOS universal)
+    needs: plan
     runs-on: macos-latest
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.plan.outputs.sha }}
       - uses: dtolnay/rust-toolchain@stable
         with:
           targets: aarch64-apple-darwin,x86_64-apple-darwin
@@ -167,17 +247,17 @@ jobs:
         with:
           cache-on-failure: true
           key: macos
+      - name: Write the release version into Cargo.toml
+        if: needs.plan.outputs.stamp == 'true'
+        shell: bash
+        run: .github/scripts/stamp-version.sh "${{ needs.plan.outputs.version }}"
       - name: Build (Apple silicon)
         run: cargo build --release --locked -p notepadex --target aarch64-apple-darwin
       - name: Build (Intel)
         run: cargo build --release --locked -p notepadex --target x86_64-apple-darwin
       - name: Name the packages
-        env:
-          INPUT_VERSION: ${{ inputs.version }}
-        run: |
-          version="${INPUT_VERSION:-dev}"
-          case "$GITHUB_REF" in refs/tags/v*) version="${GITHUB_REF_NAME#v}" ;; esac
-          echo "version=$version" >> "$GITHUB_ENV"
+        shell: bash
+        run: echo "version=${{ needs.plan.outputs.version }}" >> "$GITHUB_ENV"
       - name: Package
         run: .github/scripts/package-macos.sh "$version"
       - uses: actions/upload-artifact@v7
@@ -191,10 +271,13 @@ jobs:
 
   web:
     name: Package (web app)
+    needs: plan
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.plan.outputs.sha }}
       - uses: dtolnay/rust-toolchain@stable
         with:
           targets: wasm32-unknown-unknown
@@ -202,16 +285,16 @@ jobs:
         with:
           cache-on-failure: true
           key: web
+      - name: Write the release version into Cargo.toml
+        if: needs.plan.outputs.stamp == 'true'
+        shell: bash
+        run: .github/scripts/stamp-version.sh "${{ needs.plan.outputs.version }}"
       - name: Build the website and the web app
         working-directory: website
         run: node build.mjs && bash build-app.sh
       - name: Name the packages
-        env:
-          INPUT_VERSION: ${{ inputs.version }}
-        run: |
-          version="${INPUT_VERSION:-dev}"
-          case "$GITHUB_REF" in refs/tags/v*) version="${GITHUB_REF_NAME#v}" ;; esac
-          echo "version=$version" >> "$GITHUB_ENV"
+        shell: bash
+        run: echo "version=${{ needs.plan.outputs.version }}" >> "$GITHUB_ENV"
       - name: Zip the web app
         run: |
           name="NotepadEX-$version-web"
@@ -228,8 +311,14 @@ jobs:
 
   release:
     name: Publish release
-    if: startsWith(github.ref, 'refs/tags/v')
-    needs: [test, package, linux, macos, web]
+    # The tests job is skipped for automatic releases, so look at the results
+    # instead of the default "every needed job succeeded".
+    if: >-
+      always() && needs.plan.outputs.publish == 'true' &&
+      needs.package.result == 'success' && needs.linux.result == 'success' &&
+      needs.macos.result == 'success' && needs.web.result == 'success' &&
+      (needs.test.result == 'success' || needs.test.result == 'skipped')
+    needs: [plan, test, package, linux, macos, web]
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
@@ -243,14 +332,19 @@ jobs:
       - name: Create the release
         env:
           GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.plan.outputs.tag }}
+          SHA: ${{ needs.plan.outputs.sha }}
         run: |
-          if gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
-            echo "The release $GITHUB_REF_NAME already exists; leaving it as it is."
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "The release $TAG already exists; leaving it as it is."
             exit 0
           fi
           prerelease=
-          case "$GITHUB_REF_NAME" in *-*) prerelease=--prerelease ;; esac
-          gh release create "$GITHUB_REF_NAME" packages/* \
+          case "$TAG" in *-*) prerelease=--prerelease ;; esac
+          # --target tags the commit when the tag does not exist yet (the
+          # automatic releases); a pushed tag is used as it is.
+          gh release create "$TAG" packages/* \
             --repo "$GITHUB_REPOSITORY" \
-            --title "NotepadEX ${GITHUB_REF_NAME#v}" \
+            --target "$SHA" \
+            --title "NotepadEX ${TAG#v}" \
             --generate-notes $prerelease
