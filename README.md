@@ -10,13 +10,13 @@
 
 <p align="center">
   A faithful Rust port of the Notepad++ source code editor: the same menus, the same dialogs, the same shortcuts.<br>
-  Windows first, other platforms after that.
+  For Windows, macOS, Linux and the browser.
 </p>
 
 <p align="center">
   <a href="https://github.com/iairu/notepadex/actions/workflows/ci.yml"><img alt="Build" src="https://github.com/iairu/notepadex/actions/workflows/ci.yml/badge.svg?branch=main"></a>
   <a href="https://github.com/iairu/notepadex/releases"><img alt="Latest release" src="https://img.shields.io/github/v/release/iairu/notepadex?include_prereleases&label=release&color=1a1a1a"></a>
-  <img alt="Windows" src="https://img.shields.io/badge/platform-Windows-1a1a1a">
+  <img alt="Windows, macOS, Linux, web" src="https://img.shields.io/badge/platform-Windows%20%7C%20macOS%20%7C%20Linux%20%7C%20web-1a1a1a">
   <img alt="Built with Rust" src="https://img.shields.io/badge/built%20with-Rust-1a1a1a">
   <a href="https://github.com/iairu/notepadex/stargazers"><img alt="GitHub stars" src="https://img.shields.io/github/stars/iairu/notepadex?style=flat&logo=github&color=1a1a1a"></a>
   <a href="LICENSE"><img alt="GPL-3.0 license" src="https://img.shields.io/badge/license-GPL--3.0-1a1a1a"></a>
@@ -31,11 +31,21 @@
   <a href="https://github.com/iairu/notepadex/issues">Report a problem</a>
 </p>
 
+<p align="center">
+  <a href="https://www.notepadex.com/downloads/v0.2.1/"><strong>Download v0.2.1</strong></a> ·
+  <a href="https://www.notepadex.com/app/">Open the web app</a> ·
+  <a href="https://www.notepadex.com/">Website</a>
+</p>
+
+<p align="center">
+  <a href="https://www.notepadex.com/"><img alt="NotepadEX with the Catppuccin Mocha theme: a CSS file with syntax highlighting and word wrap, the Notepad++ menu bar, toolbar and tabs, and the command palette open in the title bar" src="website/static/shots/hero-1100.png" width="880"></a>
+</p>
+
 NotepadEX is a ground-up rewrite of [Notepad++](https://notepad-plus-plus.org/) in Rust. The EX stands for *extensible* and *extended*: the first goal is an editor that a Notepad++ user cannot tell apart from the original, and the second is to build new features and new platforms on top of that.
 
 ## Project status
 
-**NotepadEX is in early development and there is no usable release yet.** The port is being written now. This README describes where the project is going; it will list what works as each part lands.
+**NotepadEX is in early development.** The first public build, [v0.2.1](https://github.com/iairu/notepadex/releases/tag/v0.2.1), is out for Windows, macOS, Linux and the web. Most of the Notepad++ menus, dialogs and shortcuts are in place, and the port continues.
 
 ## Goals
 
@@ -45,16 +55,16 @@ NotepadEX is a ground-up rewrite of [Notepad++](https://notepad-plus-plus.org/) 
 
 ## Download
 
-Releases are on the [releases page](https://github.com/iairu/notepadex/releases). Each file has a `.sha256` beside it to check the download.
+The current version is **[v0.2.1](https://github.com/iairu/notepadex/releases/tag/v0.2.1)**. All releases are on the [releases page](https://github.com/iairu/notepadex/releases) and the [website](https://www.notepadex.com/downloads/). Each file has a `.sha256` beside it to check the download.
 
 | Platform | File | How |
 | --- | --- | --- |
-| Windows | `NotepadEX-<version>-x64.msi` | The installer (not code-signed yet, so SmartScreen asks once: More info, Run anyway). |
-| Windows, portable | `NotepadEX-<version>-x64.zip` | Unzip anywhere and run `notepadex.exe`. |
-| macOS (Apple silicon and Intel) | `NotepadEX-<version>-macos-universal.dmg` or `.zip` | Drag NotepadEX to Applications. It is not notarized, so open it the first time with right-click, Open. |
-| Linux (Debian, Ubuntu) | `notepadex_<version>_amd64.deb` | `sudo apt install ./notepadex_<version>_amd64.deb` |
-| Linux, portable | `NotepadEX-<version>-linux-x64.tar.gz` | Unpack and run `./notepadex`, or `packaging/linux/install.sh` to add it to the menu. |
-| Web | `NotepadEX-<version>-web.zip` | The web app as static files, to host yourself. |
+| Windows | [`NotepadEX-0.2.1-x64.msi`](https://github.com/iairu/notepadex/releases/download/v0.2.1/NotepadEX-0.2.1-x64.msi) | The installer (not code-signed yet, so SmartScreen asks once: More info, Run anyway). |
+| Windows, portable | [`NotepadEX-0.2.1-x64.zip`](https://github.com/iairu/notepadex/releases/download/v0.2.1/NotepadEX-0.2.1-x64.zip) | Unzip anywhere and run `notepadex.exe`. |
+| macOS (Apple silicon and Intel) | [`NotepadEX-0.2.1-macos-universal.dmg`](https://github.com/iairu/notepadex/releases/download/v0.2.1/NotepadEX-0.2.1-macos-universal.dmg) or [`.zip`](https://github.com/iairu/notepadex/releases/download/v0.2.1/NotepadEX-0.2.1-macos-universal.zip) | Drag NotepadEX to Applications. It is not notarized, so open it the first time with right-click, Open. |
+| Linux (Debian, Ubuntu) | [`notepadex_0.2.1_amd64.deb`](https://github.com/iairu/notepadex/releases/download/v0.2.1/notepadex_0.2.1_amd64.deb) | `sudo apt install ./notepadex_0.2.1_amd64.deb` |
+| Linux, portable | [`NotepadEX-0.2.1-linux-x64.tar.gz`](https://github.com/iairu/notepadex/releases/download/v0.2.1/NotepadEX-0.2.1-linux-x64.tar.gz) | Unpack and run `./notepadex`, or `packaging/linux/install.sh` to add it to the menu. |
+| Web | [`NotepadEX-0.2.1-web.zip`](https://github.com/iairu/notepadex/releases/download/v0.2.1/NotepadEX-0.2.1-web.zip) | The web app as static files, to host yourself. Or [open it](https://www.notepadex.com/app/) on the website. |
 
 ## Build from source
 
@@ -79,7 +89,7 @@ cargo test --workspace --all-targets
 ## Roadmap
 
 - [ ] Port all of Notepad++ to Rust: editor, menus, dialogs, Preferences, syntax highlighting, search, macros, plugins, localisation
-- [ ] First Windows release
+- [x] First public release (v0.2.1: Windows, macOS, Linux, web)
 - [ ] New features beyond Notepad++
 - [ ] Ports to other platforms
 

@@ -2,13 +2,13 @@ title: NotepadEX
 url: /
 summary: NotepadEX is Notepad++ rebuilt in Rust: the same menus and shortcuts, with syntax highlighting, word wrap, a command palette and Zed themes. Free, GPL-3.0.
 seotitle: NotepadEX: Notepad++ rebuilt in Rust, free and open source
-updated: 2026-12-09
+updated: 2026-12-10
 ---
 <section class="hero">
   <p class="label">Notepad++, rebuilt in Rust</p>
   <h1 class="display">The notepad, extended.</h1>
   <p class="lead">Every menu, dialog and shortcut where you expect it. One native Rust codebase underneath.</p>
-  <p class="actions"><a class="button primary" href="/app/">Open the web app</a><a class="button" href="/downloads/">Download</a><a class="button" href="{{repo}}">Source code</a></p>
+  <p class="actions"><a class="button primary" href="{{latest}}">Download v{{version}}</a><a class="button" href="/app/">Open the web app</a><a class="button" href="{{repo}}">Source code</a></p>
 </section>
 
 <figure class="shot">
@@ -20,12 +20,12 @@ updated: 2026-12-09
 </figure>
 
 <h2 class="heading">What is NotepadEX</h2>
-<p>NotepadEX is a free source code editor and Notepad replacement: a Rust recreation of <a href="https://notepad-plus-plus.org/">Notepad++</a>, feature for feature. It is released under the GNU General Public License, version 3. Windows is the first platform.</p>
+<p>NotepadEX is a free source code editor and Notepad replacement: a Rust recreation of <a href="https://notepad-plus-plus.org/">Notepad++</a>, feature for feature. It is released under the GNU General Public License, version 3. It runs on Windows, macOS, Linux and in the browser.</p>
 <p>The first goal is an editor that a Notepad++ user cannot tell apart from the original. Find in Files, Document Map, Function List, Macro, Session, Preferences: each one keeps its name, its place and its behaviour. EX is for extended and extensible. Once the port is complete, new features and new platforms are built on top of it.</p>
 
 <div class="notice">
   <p class="label">Status: early development</p>
-  <p>There is no Windows release yet. You can run NotepadEX today in the <a href="/app/">web app</a>, or <a href="/downloads/#build-from-source">build it from source</a>. The port is being written now, and this site lists each part as it lands. A feature that is not ported yet is called "not ported yet".</p>
+  <p>The first public build, <a href="{{latest}}">v{{version}}</a>, is out for Windows, macOS and Linux. You can also run NotepadEX in the <a href="/app/">web app</a>, or <a href="/downloads/#build-from-source">build it from source</a>. The port is being written now, and this site lists each part as it lands. A feature that is not ported yet is called "not ported yet".</p>
 </div>
 
 <h2 class="heading" id="features">What works today</h2>
@@ -93,7 +93,7 @@ updated: 2026-12-09
 <p>Yes. NotepadEX is free software under the GNU General Public License, version 3. You may use it at home and at work, including for commercial use, and you may read and change its source code.</p>
 
 <h3 class="heading sub faq-q">Can I download NotepadEX today?</h3>
-<p>Not yet. No Windows release is published. The first release will have an installer (.msi) and a portable zip for 64-bit Windows 10 or later, listed on the <a href="/downloads/">downloads page</a>. Until then, use the <a href="/app/">web app</a> or build NotepadEX from source.</p>
+<p>Yes. Version {{version}} has an installer (.msi) and a portable zip for 64-bit Windows 10 or later, a macOS app for Apple silicon and Intel, and a .deb package and a portable archive for 64-bit Linux, on the <a href="/downloads/">downloads page</a>. It is an early build and is not code-signed yet.</p>
 
 <h3 class="heading sub faq-q">Does NotepadEX run in a browser?</h3>
 <p>Yes. The <a href="/app/">web app</a> is the same program compiled to WebAssembly. It has the 30 most used grammars instead of 54, and it can be added to the home screen of a phone or tablet. Language servers need the desktop program.</p>
@@ -105,7 +105,7 @@ updated: 2026-12-09
 <p>Themes do: the Style Configurator themes that Notepad++ installs are built in, and a theme file in the settings folder is picked up. Plugins, User Defined Languages and translations are not ported yet. The <a href="/resources/">resources page</a> shows the state of each one.</p>
 
 <h3 class="heading sub faq-q">Does NotepadEX run on macOS or Linux?</h3>
-<p>Windows is the first platform, and the only one with a release planned. The source code also builds on Linux, which is how the pictures on this page were taken, and the web app runs in any current browser.</p>
+<p>Yes. Windows is the first platform, and version {{version}} also comes as a macOS app and as Linux packages. The web app runs in any current browser.</p>
 
 <h3 class="heading sub faq-q">What does EX mean?</h3>
 <p>EX is for extended and extensible. NotepadEX first matches Notepad++ feature for feature, then adds features and platforms that Notepad++ does not have.</p>

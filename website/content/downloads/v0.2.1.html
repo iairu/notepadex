@@ -1,0 +1,81 @@
+title: Download NotepadEX v0.2.1
+date: 2026-12-10
+summary: The first public build of NotepadEX, for Windows, macOS and Linux, plus the web app to host yourself. An early work in progress.
+---
+<p>The first public build of NotepadEX: Notepad++, rebuilt in Rust and made to be extended. It is an early work in progress. Most of the Notepad++ menus, dialogs and shortcuts are in place.</p>
+
+<h2 class="heading">Download</h2>
+<div class="table-wrap">
+<table>
+  <thead><tr><th>Platform</th><th>File</th><th>How to install</th></tr></thead>
+  <tbody>
+    <tr><td>Windows x64</td><td><a href="{{repo}}/releases/download/v{{version}}/NotepadEX-{{version}}-x64.msi">Installer (.msi)</a> · <a href="{{repo}}/releases/download/v{{version}}/NotepadEX-{{version}}-x64.msi.sha256">SHA-256</a></td><td>Run the installer. It is not code-signed yet, so SmartScreen may warn once: choose More info, then Run anyway.</td></tr>
+    <tr><td>Windows x64, portable</td><td><a href="{{repo}}/releases/download/v{{version}}/NotepadEX-{{version}}-x64.zip">Portable (.zip)</a> · <a href="{{repo}}/releases/download/v{{version}}/NotepadEX-{{version}}-x64.zip.sha256">SHA-256</a></td><td>Unzip anywhere and run <code>notepadex.exe</code>.</td></tr>
+    <tr><td>macOS (Apple silicon and Intel)</td><td><a href="{{repo}}/releases/download/v{{version}}/NotepadEX-{{version}}-macos-universal.dmg">Disk image (.dmg)</a> · <a href="{{repo}}/releases/download/v{{version}}/NotepadEX-{{version}}-macos-universal.dmg.sha256">SHA-256</a><br><a href="{{repo}}/releases/download/v{{version}}/NotepadEX-{{version}}-macos-universal.zip">App (.zip)</a> · <a href="{{repo}}/releases/download/v{{version}}/NotepadEX-{{version}}-macos-universal.zip.sha256">SHA-256</a></td><td>Drag NotepadEX to Applications. It is not notarized, so the first time right-click it and choose Open.</td></tr>
+    <tr><td>Linux x64 (Debian, Ubuntu)</td><td><a href="{{repo}}/releases/download/v{{version}}/notepadex_{{version}}_amd64.deb">Package (.deb)</a> · <a href="{{repo}}/releases/download/v{{version}}/notepadex_{{version}}_amd64.deb.sha256">SHA-256</a></td><td><code>sudo apt install ./notepadex_{{version}}_amd64.deb</code></td></tr>
+    <tr><td>Linux x64, portable</td><td><a href="{{repo}}/releases/download/v{{version}}/NotepadEX-{{version}}-linux-x64.tar.gz">Portable (.tar.gz)</a> · <a href="{{repo}}/releases/download/v{{version}}/NotepadEX-{{version}}-linux-x64.tar.gz.sha256">SHA-256</a></td><td>Unpack and run <code>./notepadex</code>, or <code>packaging/linux/install.sh</code> to add it to the menu. Needs GTK 3.</td></tr>
+    <tr><td>Web</td><td><a href="{{repo}}/releases/download/v{{version}}/NotepadEX-{{version}}-web.zip">Web app (.zip)</a> · <a href="{{repo}}/releases/download/v{{version}}/NotepadEX-{{version}}-web.zip.sha256">SHA-256</a></td><td>The web app as static files, to host yourself. Or just <a href="/app/">open it here</a>.</td></tr>
+  </tbody>
+</table>
+</div>
+
+<h2 class="heading">Download source code</h2>
+<p><a href="{{repo}}/releases/tag/v{{version}}">Release v{{version}} on GitHub</a>, with the source code as zip and tar.gz.</p>
+
+<h2 class="heading">What is in it</h2>
+<h3 class="heading sub">Editing</h3>
+<ul>
+  <li>Scintilla-like editing core (zedex) under the Notepad++ document model</li>
+  <li>Multi-cursor, multi-selection and column editing, Column Editor</li>
+  <li>Word wrap, folding with the fold margin, Hide Lines</li>
+  <li>Bookmarks, overtype, brace matching, indent guides, non-printing and control characters</li>
+  <li>Text Direction RTL/LTR</li>
+  <li>Auto-Completion: word, function and path completion, parameter hints</li>
+  <li>Macro recording, playback, saving and Run a Macro Multiple Times</li>
+</ul>
+<h3 class="heading sub">Languages</h3>
+<ul>
+  <li>Tree-sitter syntax highlighting for the Notepad++ languages</li>
+  <li>Language servers (completion, hover, diagnostics)</li>
+  <li>Define your language: UDL dialog, files, highlighting and the Language menu</li>
+</ul>
+<h3 class="heading sub">Search</h3>
+<ul>
+  <li>Find, Replace and Mark dialogs with every search mode</li>
+  <li>Find All, Find in Files and Find in Projects, with the results window</li>
+  <li>Find Characters in Range</li>
+</ul>
+<h3 class="heading sub">Panels and views</h3>
+<ul>
+  <li>Folder as Workspace, Document List, Document Map, Function List</li>
+  <li>Project Panels, Character Panel, Clipboard History</li>
+  <li>Second view: Move/Clone to Other View, Focus on Another View, synchronized scrolling</li>
+  <li>Drag tabs between windows and out into new windows</li>
+</ul>
+<h3 class="heading sub">Menus and dialogs</h3>
+<ul>
+  <li>File, Edit, Search, View, Encoding, Language, Settings, Tools, Macro, Run, Plugins, Window and ? menus</li>
+  <li>Preferences, Style Configurator (with Import style theme), Shortcut Mapper (shortcuts.xml)</li>
+  <li>Plugins Admin and Import plugin(s); MIME Tools, Converter and NppExport</li>
+  <li>Hash generators, Run, Windows, Debug Info and Command Line Arguments dialogs</li>
+  <li>Monitoring (tail -f), Print, read-only toggle, tray menu</li>
+  <li>Command palette and custom title bar that follows the app theme, with dark mode</li>
+</ul>
+<h3 class="heading sub">Sessions, sync and extensions</h3>
+<ul>
+  <li>Restore the session at launch</li>
+  <li>Sync open documents and sessions over Dropbox</li>
+  <li>zedex extensions (themes, grammars), kept apart from Notepad++ plugins</li>
+</ul>
+<h3 class="heading sub">Platforms and packaging</h3>
+<ul>
+  <li>Windows installer (.msi) with file associations and the NotepadEX icon</li>
+  <li>A document icon for the files that open in NotepadEX on Windows and macOS</li>
+  <li>macOS app bundle, Linux packages and the web app (installable to the home screen)</li>
+</ul>
+
+<h2 class="heading">Known limitations</h2>
+<ul>
+  <li>The Windows installer and executables are not code-signed, and the macOS app is not notarized.</li>
+  <li>Windows ARM64 and 32-bit builds are not available yet.</li>
+</ul>
