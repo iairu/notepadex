@@ -78,7 +78,7 @@ const CHAPTERS = [
     nav: "In the application",
     title: "In the application",
     seoTitle: "The NotepadEX brand in the application and beside others",
-    summary: "Where the NotepadEX brand applies in the editor and where it stays out, the NotepadEX Night theme, and how to name Notepad++ and Dolisty.",
+    summary: "Where the NotepadEX brand applies in the editor and where it stays out, the NotepadEX Night theme, and how to name Dolisty and the palette.",
     sections: ["In the application", "Other people's brands"],
   },
   {

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>NotepadEX</title>
-<meta name="description" content="NotepadEX in your browser: the Notepad++ menus, dialogs and shortcuts, with nothing to install. Add it to the home screen of an iPhone or iPad and it works as an app, offline too.">
+<meta name="description" content="NotepadEX in your browser: the classic menus, dialogs and shortcuts, with nothing to install. Add it to the home screen of an iPhone or iPad and it works as an app, offline too.">
 <link rel="canonical" href="https://www.notepadex.com/app/">
 <meta property="og:title" content="NotepadEX web app">
 <meta property="og:description" content="NotepadEX in your browser, with nothing to install.">
@@ -131,7 +131,7 @@
     view.addEventListener("scroll", fit);
   }
 
-  // Shortcuts of Notepad++ that a browser would take for itself.
+  // Editor shortcuts that a browser would take for itself.
   window.addEventListener("keydown", (event) => {
     const mod = event.ctrlKey || event.metaKey;
     const key = event.key.length === 1 ? event.key.toLowerCase() : event.key;

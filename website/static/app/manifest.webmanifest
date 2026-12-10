@@ -1,7 +1,7 @@
 {
   "name": "NotepadEX",
   "short_name": "NotepadEX",
-  "description": "The notepad, extended. NotepadEX in your browser: the Notepad++ menus, dialogs and shortcuts, with nothing to install.",
+  "description": "The notepad, extended. NotepadEX in your browser: the classic menus, dialogs and shortcuts, with nothing to install.",
   "id": "/app/",
   "start_url": "/app/",
   "scope": "/app/",

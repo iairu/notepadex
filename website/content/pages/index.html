@@ -1,11 +1,11 @@
 title: NotepadEX
 url: /
-summary: NotepadEX is Notepad++ rebuilt in Rust: the same menus and shortcuts, with syntax highlighting, word wrap, a command palette and Zed themes. Free, GPL-3.0.
-seotitle: NotepadEX: Notepad++ rebuilt in Rust, free and open source
+summary: NotepadEX is Notepad rebuilt in Rust: familiar menus and shortcuts, with syntax highlighting, word wrap, a command palette and Zed themes. Free, GPL-3.0.
+seotitle: NotepadEX: Notepad rebuilt in Rust, free and open source
 updated: 2026-12-10
 ---
 <section class="hero">
-  <p class="label">Notepad++, rebuilt in Rust</p>
+  <p class="label">Notepad, rebuilt in Rust</p>
   <h1 class="display">The notepad, extended.</h1>
   <p class="lead">Every menu, dialog and shortcut where you expect it. One native Rust codebase underneath.</p>
   <p class="actions"><a class="button primary" href="{{latest}}">Download v{{version}}</a><a class="button" href="/app/">Open the web app</a><a class="button" href="{{repo}}">Source code</a></p>
@@ -14,14 +14,14 @@ updated: 2026-12-10
 <figure class="shot">
   <picture>
     <source type="image/webp" srcset="/shots/hero-1100.webp 1100w, /shots/hero-2200.webp 2200w" sizes="(max-width: 860px) 100vw, 720px">
-    <img src="/shots/hero-1100.png" width="1100" height="700" alt="NotepadEX with the Catppuccin Mocha theme: a CSS file with syntax highlighting and word wrap, the Notepad++ menu bar, toolbar and tabs, and the command palette open in the title bar with the query "word wrap"." fetchpriority="high" decoding="async">
+    <img src="/shots/hero-1100.png" width="1100" height="700" alt="NotepadEX with the Catppuccin Mocha theme: a CSS file with syntax highlighting and word wrap, the menu bar, toolbar and tabs, and the command palette open in the title bar with the query "word wrap"." fetchpriority="high" decoding="async">
   </picture>
-  <figcaption class="small">The command palette in the title bar finds every menu command and Preferences setting. Below it, the Notepad++ menus, toolbar and tabs, a stylesheet highlighted by tree-sitter with word wrap on, and the Catppuccin Mocha theme from the Zed extension registry.</figcaption>
+  <figcaption class="small">The command palette in the title bar finds every menu command and Preferences setting. Below it, the menus, toolbar and tabs, a stylesheet highlighted by tree-sitter with word wrap on, and the Catppuccin Mocha theme from the Zed extension registry.</figcaption>
 </figure>
 
 <h2 class="heading">What is NotepadEX</h2>
-<p>NotepadEX is a free source code editor and Notepad replacement: a Rust recreation of <a href="https://notepad-plus-plus.org/">Notepad++</a>, feature for feature. It is released under the GNU General Public License, version 3. It runs on Windows, macOS, Linux and in the browser.</p>
-<p>The first goal is an editor that a Notepad++ user cannot tell apart from the original. Find in Files, Document Map, Function List, Macro, Session, Preferences: each one keeps its name, its place and its behaviour. EX is for extended and extensible. Once the port is complete, new features and new platforms are built on top of it.</p>
+<p>NotepadEX is a free source code editor and Notepad replacement: written in Rust, with every classic editor feature. It is released under the GNU General Public License, version 3. It runs on Windows, macOS, Linux and in the browser.</p>
+<p>The first goal is a complete classic editor. Find in Files, Document Map, Function List, Macro, Session, Preferences: each one keeps its name, its place and its behaviour. EX is for extended and extensible. Once that is complete, new features and new platforms are built on top of it.</p>
 
 <div class="notice">
   <p class="label">Status: early development</p>
@@ -31,8 +31,8 @@ updated: 2026-12-10
 <h2 class="heading" id="features">What works today</h2>
 <div class="features">
   <section>
-    <h3 class="heading sub">The Notepad++ layout</h3>
-    <p>The complete menu bar, toolbar, tabs and status bar, read from the Notepad++ resource files, so every caption and shortcut matches. All 70 dialogs, and Preferences with each control in its place.</p>
+    <h3 class="heading sub">The classic layout</h3>
+    <p>The complete menu bar, toolbar, tabs and status bar, with every caption and shortcut in place. All 70 dialogs, and Preferences with each control in its place.</p>
   </section>
   <section>
     <h3 class="heading sub">Command palette</h3>
@@ -40,27 +40,27 @@ updated: 2026-12-10
   </section>
   <section>
     <h3 class="heading sub">Syntax highlighting</h3>
-    <p>tree-sitter grammars for 54 Notepad++ languages, with languages inside languages: the scripts and styles of HTML, the code blocks of Markdown. Colours come from the Style Configurator and its 22 themes, or from an extension theme.</p>
+    <p>tree-sitter grammars for 54 languages, with languages inside languages: the scripts and styles of HTML, the code blocks of Markdown. Colours come from the Style Configurator and its 22 themes, or from an extension theme.</p>
   </section>
   <section>
     <h3 class="heading sub">Word wrap</h3>
-    <p>View &gt; Word wrap breaks long lines at the window edge after a space, as Notepad++ does. Up, Down and Page keys move by visual row, and line numbers stay on a line's first row.</p>
+    <p>View &gt; Word wrap breaks long lines at the window edge after a space. Up, Down and Page keys move by visual row, and line numbers stay on a line's first row.</p>
   </section>
   <section>
     <h3 class="heading sub">Zed themes and extensions</h3>
-    <p>The Extensions menu installs themes, languages and snippets from the Zed extension registry, such as Catppuccin. A theme colours the whole window, title bar included. Notepad++ plugins are separate and not ported yet.</p>
+    <p>The Extensions menu installs themes, languages and snippets from the Zed extension registry, such as Catppuccin. A theme colours the whole window, title bar included. Plugins are separate and not ported yet.</p>
   </section>
   <section>
     <h3 class="heading sub">Multi-cursor and column editing</h3>
-    <p><kbd>Ctrl</kbd>+click adds carets, <kbd>Alt</kbd>+drag selects a column, and Multi-select Next works as in Notepad++. The Column Editor inserts text and number sequences.</p>
+    <p><kbd>Ctrl</kbd>+click adds carets, <kbd>Alt</kbd>+drag selects a column, and Multi-select Next selects the next match. The Column Editor inserts text and number sequences.</p>
   </section>
   <section>
     <h3 class="heading sub">Language servers</h3>
-    <p>Errors underlined as you type, hover help, completion and Ctrl+click to go to a definition, from the language server of each Notepad++ language. NotepadEX offers to install a missing server.</p>
+    <p>Errors underlined as you type, hover help, completion and Ctrl+click to go to a definition, from the language server of each language. NotepadEX offers to install a missing server.</p>
   </section>
   <section>
     <h3 class="heading sub">Panels</h3>
-    <p>Folder as Workspace, Document List, Document Map and Function List, docked where Notepad++ puts them.</p>
+    <p>Folder as Workspace, Document List, Document Map and Function List, docked at the sides of the window.</p>
   </section>
   <section>
     <h3 class="heading sub">Sessions and Dropbox sync</h3>
@@ -77,13 +77,13 @@ updated: 2026-12-10
     <source type="image/webp" srcset="/shots/panels-1100.webp 1100w, /shots/panels-2200.webp 2200w" sizes="(max-width: 860px) 100vw, 720px">
     <img src="/shots/panels-1100.png" width="1100" height="700" alt="NotepadEX with the Document List panel on the left, the Function List panel on the right and a JavaScript file between them, wrapped and highlighted, with the language server named in the status bar." loading="lazy" decoding="async">
   </picture>
-  <figcaption class="small">Document List and Function List docked where Notepad++ puts them. The status bar names the language and its running language server.</figcaption>
+  <figcaption class="small">Document List and Function List docked beside the editor. The status bar names the language and its running language server.</figcaption>
 </figure>
 
 <h2 class="heading">Goals</h2>
 <ol>
-  <li><strong>Complete parity with Notepad++.</strong> Every feature, every dialog and every menu entry, down to where each control sits in the Preferences window.</li>
-  <li><strong>Extended.</strong> After parity, features that Notepad++ does not have. Plugins, themes and ports are first-class.</li>
+  <li><strong>A complete classic editor.</strong> Every feature, every dialog and every menu entry, down to where each control sits in the Preferences window.</li>
+  <li><strong>Extended.</strong> After that, new features on top. Plugins, themes and ports are first-class.</li>
   <li><strong>Everywhere.</strong> Windows first. Other platforms follow.</li>
 </ol>
 
@@ -98,21 +98,16 @@ updated: 2026-12-10
 <h3 class="heading sub faq-q">Does NotepadEX run in a browser?</h3>
 <p>Yes. The <a href="/app/">web app</a> is the same program compiled to WebAssembly. It has the 30 most used grammars instead of 54, and it can be added to the home screen of a phone or tablet. Language servers need the desktop program.</p>
 
-<h3 class="heading sub faq-q">Is NotepadEX the same as Notepad++?</h3>
-<p>No. NotepadEX is an independent project that recreates Notepad++ in Rust. The aim is the same behaviour: every menu, dialog and shortcut in the place a Notepad++ user expects. It is not affiliated with Notepad++ or its author.</p>
-
-<h3 class="heading sub faq-q">Will my Notepad++ plugins, themes and settings work?</h3>
-<p>Themes do: the Style Configurator themes that Notepad++ installs are built in, and a theme file in the settings folder is picked up. Plugins, User Defined Languages and translations are not ported yet. The <a href="/resources/">resources page</a> shows the state of each one.</p>
+<h3 class="heading sub faq-q">Will my plugins, themes and settings work?</h3>
+<p>Themes do: 22 Style Configurator themes are built in, and a theme file in the settings folder is picked up. Plugins, User Defined Languages and translations are not ported yet. The <a href="/resources/">resources page</a> shows the state of each one.</p>
 
 <h3 class="heading sub faq-q">Does NotepadEX run on macOS or Linux?</h3>
 <p>Yes. Windows is the first platform, and version {{version}} also comes as a macOS app and as Linux packages. The web app runs in any current browser.</p>
 
 <h3 class="heading sub faq-q">What does EX mean?</h3>
-<p>EX is for extended and extensible. NotepadEX first matches Notepad++ feature for feature, then adds features and platforms that Notepad++ does not have.</p>
+<p>EX is for extended and extensible. NotepadEX first completes the classic editor, feature for feature, then adds new features and platforms.</p>
 
-<h3 class="heading sub faq-q">Why rewrite Notepad++ in Rust?</h3>
-<p>Notepad++ is written in C++ against the Win32 API, which ties it to Windows. One native Rust codebase can keep the same interface and still reach other platforms and grow new features.</p>
+<h3 class="heading sub faq-q">Why Rust?</h3>
+<p>Classic editors are often written in C++ against the Win32 API, which ties them to Windows. One native Rust codebase keeps the same interface and still reaches other platforms and grows new features.</p>
 
-<h2 class="heading">Built on Notepad++</h2>
-<p>NotepadEX exists because Notepad++ is good. It is based on Notepad++ by Don Ho and its contributors, which is built on Scintilla and Lexilla by Neil Hodgson. NotepadEX is an independent project and is not affiliated with Notepad++ or its author.</p>
 <p>Follow the work in the <a href="/news/">news</a>, read the <a href="{{repo}}">source code</a>, or see the logo and colours in the <a href="/brand/">brand book</a>.</p>
