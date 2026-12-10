@@ -73,7 +73,7 @@ jobs:
     needs: detect
     if: needs.detect.outputs.rust == 'true'
     runs-on: windows-latest
-    timeout-minutes: 60
+    timeout-minutes: 15
     defaults:
       run:
         shell: bash
@@ -129,7 +129,7 @@ jobs:
     needs: detect
     if: needs.detect.outputs.rust == 'true'
     runs-on: windows-latest
-    timeout-minutes: 60
+    timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
@@ -159,6 +159,7 @@ jobs:
       - name: Collect the program files
         run: .github/scripts/package.sh "${{ matrix.target }}" dev
       - name: Build the installer
+        timeout-minutes: 5
         run: |
           installer/build.sh "${{ matrix.target }}" dev
           # An older package, for the upgrade tests.
@@ -166,9 +167,11 @@ jobs:
           NEX_MSI_VERSION=0.0.1 installer/build.sh "${{ matrix.target }}" old
           mv dist/NotepadEX-old-* target/installer/
       - name: Test the installer (silent install, upgrade, removal)
+        timeout-minutes: 5
         shell: pwsh
         run: installer/test/smoke.ps1 (Get-Item dist/*.msi).FullName (Get-Item target/installer/*.msi).FullName
       - name: Test the installer wizard
+        timeout-minutes: 5
         shell: pwsh
         run: installer/test/wizard.ps1 (Get-Item dist/*.msi).FullName (Get-Item target/installer/*.msi).FullName dist/wizard
       - uses: actions/upload-artifact@v7

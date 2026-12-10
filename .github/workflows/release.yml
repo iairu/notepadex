@@ -43,7 +43,7 @@ jobs:
   test:
     name: Tests
     runs-on: windows-latest
-    timeout-minutes: 60
+    timeout-minutes: 15
     defaults:
       run:
         shell: bash
@@ -62,7 +62,7 @@ jobs:
   package:
     name: Package (${{ matrix.name }})
     runs-on: windows-latest
-    timeout-minutes: 60
+    timeout-minutes: 25
     strategy:
       fail-fast: false
       matrix:
@@ -99,6 +99,7 @@ jobs:
       - name: Zip the portable package
         run: .github/scripts/package.sh "${{ matrix.target }}" "$version"
       - name: Build the installer
+        timeout-minutes: 5
         run: |
           installer/build.sh "${{ matrix.target }}" "$version"
           # An older package, for the upgrade test.
@@ -106,6 +107,7 @@ jobs:
           NEX_MSI_VERSION=0.0.1 installer/build.sh "${{ matrix.target }}" old
           mv dist/NotepadEX-old-* target/installer/
       - name: Test the installer (silent install, upgrade, removal)
+        timeout-minutes: 5
         shell: pwsh
         run: installer/test/smoke.ps1 (Get-Item dist/*.msi).FullName (Get-Item target/installer/*.msi).FullName
       - uses: actions/upload-artifact@v7
@@ -120,7 +122,7 @@ jobs:
   linux:
     name: Package (Linux x64)
     runs-on: ubuntu-22.04
-    timeout-minutes: 60
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v7
       - uses: dtolnay/rust-toolchain@stable
@@ -155,7 +157,7 @@ jobs:
   macos:
     name: Package (macOS universal)
     runs-on: macos-latest
-    timeout-minutes: 60
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
       - uses: dtolnay/rust-toolchain@stable
