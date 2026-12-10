@@ -13,7 +13,7 @@ nex-session = { path = "../nex-session" }
 nex-ext = { path = "../nex-ext" }
 # Syntax highlighting. The web app has the smaller set of grammars.
 nex-syntax = { path = "../nex-syntax", default-features = false }
-eframe = { version = "0.38", default-features = false, features = ["default_fonts", "system_fonts", "glow", "x11", "wayland", "clipboard", "links"] }
+eframe = { version = "0.38", default-features = false, features = ["default_fonts", "system_fonts", "glow", "x11", "wayland", "clipboard", "links", "accesskit"] }
 egui = "0.38"
 serde_json = "1"
 roxmltree = "0.20"
@@ -34,6 +34,9 @@ rfd = "0.15"
 arboard = { version = "3", default-features = false }
 getrandom = "0.3"
 ureq = { version = "2.12", features = ["native-certs"] }
+# The icon in the system tray (Preferences > MISC., -systemtray). On Linux
+# a StatusNotifierItem over D-Bus (ksni), so no GTK is needed.
+tray-icon = { version = "0.28", default-features = false, features = ["ksni"] }
 # Opens links in the default browser (ShellExecute on Windows).
 webbrowser = "1"
 # Preferences > General > Dialog Font: the installed fonts.

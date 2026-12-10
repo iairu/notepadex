@@ -142,6 +142,7 @@ impl App {
             let resp = ui
                 .interact(field, Id::unique("titlebar-palette"), Sense::click())
                 .on_hover_text("Search documents and commands (Ctrl+Shift+P)");
+            crate::a11y::button(&resp, "Search documents and commands");
             let hot = resp.hovered();
             painter.rect_filled(field, 0.0, if hot { t.hot_bg } else { t.ctrl_bg });
             painter.rect_stroke(
@@ -191,6 +192,7 @@ impl App {
                 vec2(BUTTON_W, bar.height()),
             );
             let resp = ui.interact(r, Id::unique(("window-button", i)), Sense::click());
+            crate::a11y::button(&resp, label);
             let hot = resp.hovered();
             if hot {
                 let fill = if i == 2 { FAULT } else { t.hot_bg };
@@ -210,6 +212,10 @@ impl App {
             };
             window_glyph(&painter, r.center(), i, maximized, Stroke::new(1.2, colour));
             if resp.on_hover_text(label).clicked() {
+                // Preferences > MISC.: "Minimize to system tray"
+                if i == 0 && crate::tray::minimize(self, &ctx) {
+                    continue;
+                }
                 ctx.send_viewport_cmd(match i {
                     0 => ViewportCommand::Minimized(true),
                     1 => ViewportCommand::Maximized(!maximized),

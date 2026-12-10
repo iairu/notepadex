@@ -730,6 +730,7 @@ fn show_find(app: &mut App, ctx: &egui::Context) {
                     vec2(galley.size().x + 14.0, 20.0),
                 );
                 let resp = ui.interact(rect, ui.scope_id().with(("find_tab", i)), Sense::click());
+                crate::a11y::tab(&resp, title, i == tab);
                 let fill = if i == tab { active } else { inactive };
                 ui.painter().rect_filled(rect, 0.0, fill);
                 ui.painter().rect_stroke(

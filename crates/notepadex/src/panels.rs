@@ -365,6 +365,7 @@ impl App {
                     );
                     let close =
                         ui.interact(x, ui.scope_id().with(("dock_close", side)), Sense::click());
+                    crate::a11y::button(&close, "Close");
                     if close.hovered() {
                         ui.painter().rect_filled(x, 2.0, t.hot_bg);
                     }
@@ -424,6 +425,7 @@ impl App {
                                 ui.scope_id().with(("dock_tab", p.title())),
                                 Sense::click(),
                             );
+                            crate::a11y::tab(&resp, p.title(), p == shown);
                             let fill = if p == shown {
                                 t.ctrl_bg
                             } else if resp.hovered() {
@@ -473,6 +475,7 @@ impl App {
                 for (i, tab) in self.tabs.iter().enumerate() {
                     let (r, resp) =
                         ui.allocate_exact_size(vec2(ui.available_width(), 20.0), Sense::click());
+                    crate::a11y::item(&resp, &tab.name(), i == self.active);
                     if i == self.active {
                         ui.painter().rect_filled(r, 0.0, t.selection);
                     } else if resp.hovered() {

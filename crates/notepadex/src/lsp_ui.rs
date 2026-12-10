@@ -270,6 +270,7 @@ pub fn completion_popup(ui: &Ui, list: &CompletionList, at: Pos2, font: &FontId)
                         let (rect, resp) =
                             ui.allocate_exact_size(vec2(width, row_h), egui::Sense::click());
                         let selected = i == list.selected;
+                        crate::a11y::item(&resp, &e.label, selected);
                         let visuals = ui.visuals();
                         if selected {
                             ui.painter()

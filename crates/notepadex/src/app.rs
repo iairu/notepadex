@@ -205,6 +205,8 @@ pub struct App {
     allow_exit: bool,
     title: String,
     pub pending_commands: Vec<i32>,
+    /// The icon in the system tray (Preferences > MISC., `-systemtray`).
+    pub tray: crate::tray::Tray,
     /// When View > Monitoring next looks at the files.
     monitor_next: f64,
     screenshot: Option<(PathBuf, u32)>,
@@ -885,6 +887,7 @@ impl App {
             allow_exit: false,
             title: String::new(),
             pending_commands: Vec::new(),
+            tray: crate::tray::Tray::default(),
             monitor_next: 0.0,
             watch: Default::default(),
             switcher: Default::default(),
@@ -925,6 +928,10 @@ impl App {
         crate::startup::mark("App struct");
         // The session first: files of the command line join it.
         crate::platform::startup(&mut app, ctx, &launch);
+        #[cfg(not(target_arch = "wasm32"))]
+        {
+            app.tray.prelaunch = launch.system_tray;
+        }
         crate::startup::mark("session restored");
         for f in &launch.files {
             app.open_path(f);
@@ -1642,6 +1649,7 @@ impl App {
                                 p.line_segment([c + vec2(-4.0, 4.0), c + vec2(4.0, -4.0)], stroke);
                             }
                             let tip = self.command_titles.get(id).cloned().unwrap_or_default();
+                            crate::a11y::button(&resp, &strip_mnemonic(&tip));
                             if resp.on_hover_text(tip).clicked() {
                                 clicked = Some(*id);
                             }
@@ -1850,6 +1858,7 @@ impl App {
                     vec2(length, height)
                 };
                 let (rect, resp) = ui.allocate_exact_size(size, Sense::click_and_drag());
+                crate::a11y::tab(&resp, &tab.name(), active);
                 rects.push(rect);
                 // a point `a` along the tab from where it starts, and `b`
                 // across it from its middle (vertical tabs read upwards)
@@ -1966,6 +1975,7 @@ impl App {
                         ui.scope_id().with(("tab_close", tab.id)),
                         Sense::click(),
                     );
+                    crate::a11y::button(&x_resp, &format!("Close {}", tab.name()));
                     if buttons_shown || x_resp.hovered() {
                         let x_color = if x_resp.hovered() {
                             Color32::from_rgb(0xD0, 0x30, 0x30)
@@ -1988,6 +1998,14 @@ impl App {
                         pin_rect,
                         ui.scope_id().with(("tab_pin", tab.id)),
                         Sense::click(),
+                    );
+                    crate::a11y::button(
+                        &pin_resp,
+                        &format!(
+                            "{} {}",
+                            if tab.pinned { "Unpin" } else { "Pin" },
+                            tab.name()
+                        ),
                     );
                     // a pinned tab always shows its pin; an unpinned one
                     // only with the buttons (and never with "Show only
@@ -2267,13 +2285,21 @@ impl App {
 }
 
 impl eframe::App for App {
+    /// Runs before every pass, and alone while the window is hidden in the
+    /// system tray.
+    fn logic(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
+        crate::tray::poll(self, ctx);
+    }
+
     fn ui(&mut self, ui: &mut Ui, _frame: &mut eframe::Frame) {
         crate::startup::frame();
         let ctx = ui.ctx().clone();
 
+        // Preferences > MISC.: "Close to system tray" hides the window.
+        let close_requested = ctx.input(|i| i.viewport().close_requested())
+            && !crate::tray::intercept_close(self, &ctx);
         // Window close button. Unsaved documents stay in the session of the
         // last window; otherwise they are asked about first.
-        let close_requested = ctx.input(|i| i.viewport().close_requested());
         if close_requested && self.allow_exit {
             crate::platform::closing(self, true);
         } else if close_requested && crate::platform::closing(self, false) {

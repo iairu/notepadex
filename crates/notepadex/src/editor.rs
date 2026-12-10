@@ -1661,6 +1661,15 @@ fn show_editor(
             ui.memory_mut(|m| m.request_focus(id));
         }
         let focused = ui.memory(|m| m.has_focus(id));
+        // screen readers: the lines on screen and the selection
+        crate::a11y::editor(
+            ui,
+            &resp,
+            doc,
+            view.visible_lines,
+            pos2(origin.x + text_left, origin.y + first as f32 * row_h),
+            &font,
+        );
         // the clicks above may have moved the carets
         let caret = doc.sel.caret;
         let caret_line = doc.line_of(caret);

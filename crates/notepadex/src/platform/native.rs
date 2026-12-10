@@ -156,6 +156,8 @@ pub struct Launch {
     pub no_session: bool,
     /// `-L<langCode>`: the localization of this launch.
     pub localization: Option<String>,
+    /// `-systemtray`: start in the system tray.
+    pub system_tray: bool,
 }
 
 impl Launch {
@@ -169,6 +171,7 @@ impl Launch {
             match arg.to_str() {
                 Some("-multiInst") => launch.multi_inst = true,
                 Some("-nosession") => launch.no_session = true,
+                Some("-systemtray") => launch.system_tray = true,
                 Some("--new-window") => launch.new_window = true,
                 Some("--session") => {
                     launch.session = args.next().and_then(|a| a.into_string().ok())

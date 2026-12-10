@@ -407,6 +407,17 @@ impl NativeLang {
                 }
             }
         }
+        // the menu of the system tray icon (Activate, Close Tray Icon...)
+        for item in child(root, "Menu")
+            .and_then(|m| child(m, "TrayIcon"))
+            .into_iter()
+            .flat_map(|s| s.children().filter(|c| c.has_tag_name("Item")))
+        {
+            let id = item.attribute("id").and_then(|i| i.parse().ok());
+            if let (Some(id), Some(name)) = (id, item.attribute("name")) {
+                lang.commands.entry(id).or_insert_with(|| text(name));
+            }
+        }
         fn dialogs(
             node: roxmltree::Node<'_, '_>,
             prefix: &str,
@@ -825,6 +836,15 @@ mod tests {
         }
         assert_eq!(langs[0].1, "abkhazian.xml");
         assert!(langs.contains(&("Français", "french.xml")));
+    }
+
+    #[test]
+    fn the_tray_menu_is_translated() {
+        let fr = NativeLang::parse("french.xml", &xml("french.xml").unwrap()).unwrap();
+        let close = fr
+            .commands
+            .get(&crate::resources::cmd::IDM_SYSTRAYPOPUP_CLOSE);
+        assert!(close.is_some_and(|t| t != "Close Tray Icon"), "{close:?}");
     }
 
     /// Each tag's controls are those of its template, as Notepad++ has
