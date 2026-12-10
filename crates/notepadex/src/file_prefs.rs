@@ -1156,10 +1156,12 @@ mod tests {
 
     #[test]
     fn history_round_trips() {
-        let mut s = State::default();
-        s.last_dir = Some(PathBuf::from("/tmp"));
-        s.recent = vec![PathBuf::from("/a.txt"), PathBuf::from("/b c.txt")];
-        s.registered = vec![".txt".into()];
+        let s = State {
+            last_dir: Some(PathBuf::from("/tmp")),
+            recent: vec![PathBuf::from("/a.txt"), PathBuf::from("/b c.txt")],
+            registered: vec![".txt".into()],
+            ..Default::default()
+        };
         let mut back = State::default();
         parse_history(&history_text(&s), &mut back);
         assert_eq!(back.last_dir, s.last_dir);
