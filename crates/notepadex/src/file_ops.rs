@@ -277,31 +277,58 @@ pub fn parse_session(xml: &str) -> Vec<SessionFile> {
 pub fn open_session(app: &mut App, xml: &str) -> usize {
     let mut opened = 0;
     for f in parse_session(xml) {
-        let path = std::path::PathBuf::from(&f.path);
-        if !path.exists() {
-            continue;
-        }
-        app.open_path(&path);
-        opened += 1;
-        let i = app.active;
-        let tab = &mut app.tabs[i];
-        if let Some((a, c)) = f.caret {
-            let len = tab.doc.len_chars();
-            tab.doc.select(a.min(len), c.min(len));
-            tab.view.reveal_caret = true;
-        }
-        for line in f.marks {
-            if !tab.doc.has_bookmark(line) {
-                tab.doc.toggle_bookmark(line);
+        // a file on a network share asks first (Network Path Warning)
+        match crate::netpath::verdict(&f.path, false) {
+            crate::netpath::Verdict::Load => {}
+            crate::netpath::Verdict::Skip => continue,
+            crate::netpath::Verdict::Ask => {
+                let path = f.path.clone();
+                crate::netpath::ask(
+                    &path,
+                    crate::netpath::Origin::Session,
+                    move |app, _, load| {
+                        if load {
+                            open_session_file(app, f);
+                        }
+                    },
+                );
+                opened += 1;
+                continue;
             }
         }
-        tab.colour = f.colour;
-        tab.view.read_only |= f.read_only;
-        if f.pinned && !tab.pinned {
-            toggle_pin(app, i);
+        if open_session_file(app, f) {
+            opened += 1;
         }
     }
     opened
+}
+
+/// Opens one file of a session with its caret, bookmarks, colour,
+/// read-only state and pin.
+fn open_session_file(app: &mut App, f: SessionFile) -> bool {
+    let path = std::path::PathBuf::from(&f.path);
+    if !path.exists() {
+        return false;
+    }
+    app.open_path(&path);
+    let i = app.active;
+    let tab = &mut app.tabs[i];
+    if let Some((a, c)) = f.caret {
+        let len = tab.doc.len_chars();
+        tab.doc.select(a.min(len), c.min(len));
+        tab.view.reveal_caret = true;
+    }
+    for line in f.marks {
+        if !tab.doc.has_bookmark(line) {
+            tab.doc.toggle_bookmark(line);
+        }
+    }
+    tab.colour = f.colour;
+    tab.view.read_only |= f.read_only;
+    if f.pinned && !tab.pinned {
+        toggle_pin(app, i);
+    }
+    true
 }
 
 #[cfg(not(target_arch = "wasm32"))]

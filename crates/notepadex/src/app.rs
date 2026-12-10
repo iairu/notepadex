@@ -2298,6 +2298,8 @@ impl eframe::App for App {
                 self.palette.show(">");
             }
         }
+        // the Search results window's own keys, while it has the keyboard
+        crate::find_ops::finder_keys(self, &ctx);
         if !modal_open && !self.palette.open {
             // keys given to Scintilla commands in the Shortcut Mapper
             let keys = &self.scintilla_keys;
@@ -2768,6 +2770,7 @@ impl App {
         crate::autocomplete::frame(self);
         crate::lang_prefs::frame(self);
         crate::find_ops::frame(self, &ctx);
+        crate::netpath::frame(self, &ctx);
         crate::bundled_plugins::show(self, &ctx);
         crate::lsp::frame(self, &ctx);
         crate::edit_ops::frame(self, &ctx);

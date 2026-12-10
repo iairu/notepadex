@@ -138,41 +138,79 @@ pub fn snapshot(app: &App) -> Session {
     }
 }
 
+/// The document of a session's tab; none for a file that can no longer
+/// be read (unless Preferences > Backup keeps it).
+fn doc_of(app: &App, t: &TabState) -> Option<Document> {
+    let mut doc = match (&t.text, &t.name) {
+        (Some(text), _) => {
+            let mut doc = Document::from_bytes(text.as_bytes());
+            doc.encoding = encoding_from(&t.encoding);
+            doc.path = t.name.as_ref().map(PathBuf::from);
+            if t.dirty {
+                doc.mark_dirty();
+            }
+            doc
+        }
+        (None, Some(name)) => match Document::load(std::path::Path::new(name)) {
+            Ok(doc) => doc,
+            // Preferences > Backup: "Remember inaccessible files from
+            // past session"
+            Err(_) if crate::file_prefs::keep_absent_files(app) => {
+                let mut doc = Document::new();
+                doc.path = Some(PathBuf::from(name));
+                doc
+            }
+            Err(_) => return None,
+        },
+        (None, None) => Document::new(),
+    };
+    if let Some(eol) = eol_from(&t.eol) {
+        doc.eol = eol;
+    }
+    doc.set_caret(t.caret.min(doc.len_chars()), false);
+    Some(doc)
+}
+
+fn push(app: &mut App, doc: Document, untitled: String, sync: Option<String>) {
+    app.push_tab(doc, untitled);
+    if let (Some(sync), Some(tab)) = (sync, app.tabs.last()) {
+        let id = tab.id;
+        app.cloud.restore(id, &sync);
+    }
+}
+
 /// Replaces the open documents with those of `session`. A file that can no
 /// longer be read is left out, as in Notepad++. Returns false, and changes
 /// nothing, when no document of the session could be brought back.
+///
+/// A file on a network share asks first (the Network Path Warning): it
+/// comes back after the others once the user agrees.
 pub fn apply(app: &mut App, session: &Session) -> bool {
     let mut docs = Vec::new();
     let mut active = 0;
     for (i, t) in session.tabs.iter().enumerate() {
-        let doc = match (&t.text, &t.name) {
-            (Some(text), _) => {
-                let mut doc = Document::from_bytes(text.as_bytes());
-                doc.encoding = encoding_from(&t.encoding);
-                doc.path = t.name.as_ref().map(PathBuf::from);
-                if t.dirty {
-                    doc.mark_dirty();
+        if let Some(name) = &t.name {
+            match crate::netpath::verdict(name, false) {
+                crate::netpath::Verdict::Load => {}
+                crate::netpath::Verdict::Skip => continue,
+                crate::netpath::Verdict::Ask => {
+                    let t = t.clone();
+                    crate::netpath::ask(
+                        name,
+                        crate::netpath::Origin::Session,
+                        move |app, _, load| {
+                            if let Some(doc) = doc_of(app, &t).filter(|_| load) {
+                                push(app, doc, t.untitled.clone(), t.sync.clone());
+                            }
+                        },
+                    );
+                    continue;
                 }
-                doc
             }
-            (None, Some(name)) => match Document::load(std::path::Path::new(name)) {
-                Ok(doc) => doc,
-                // Preferences > Backup: "Remember inaccessible files from
-                // past session"
-                Err(_) if crate::file_prefs::keep_absent_files(app) => {
-                    let mut doc = Document::new();
-                    doc.path = Some(PathBuf::from(name));
-                    doc
-                }
-                Err(_) => continue,
-            },
-            (None, None) => Document::new(),
-        };
-        let mut doc = doc;
-        if let Some(eol) = eol_from(&t.eol) {
-            doc.eol = eol;
         }
-        doc.set_caret(t.caret.min(doc.len_chars()), false);
+        let Some(doc) = doc_of(app, t) else {
+            continue;
+        };
         if i <= session.active {
             active = docs.len();
         }
@@ -183,11 +221,7 @@ pub fn apply(app: &mut App, session: &Session) -> bool {
     }
     app.tabs.clear();
     for (doc, untitled, sync) in docs {
-        app.push_tab(doc, untitled);
-        if let (Some(sync), Some(tab)) = (sync, app.tabs.last()) {
-            let id = tab.id;
-            app.cloud.restore(id, &sync);
-        }
+        push(app, doc, untitled, sync);
     }
     app.activate(active.min(app.tabs.len() - 1));
     app.session.id = session.id.clone();

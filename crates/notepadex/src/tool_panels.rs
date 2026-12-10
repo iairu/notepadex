@@ -264,7 +264,7 @@ fn config_key(n: usize) -> String {
 pub fn open_workspace(app: &mut crate::app::App, path: &Path) {
     let p = &mut app.project_panels[0];
     p.loaded = true;
-    p.open(path);
+    p.open(path, 0);
     let _ = crate::app::write_config(&config_key(0), &path.display().to_string());
     if !app.panels.is_open(crate::panels::Panel::Project(0)) {
         app.panels.toggle(crate::panels::Panel::Project(0));
@@ -280,17 +280,19 @@ impl ProjectPanel {
         if let Some(path) = crate::app::read_config(&config_key(n)) {
             let path = PathBuf::from(path.trim());
             if !path.as_os_str().is_empty() {
-                self.open(&path);
+                self.open(&path, n);
             }
         }
     }
 
-    fn open(&mut self, path: &Path) {
+    /// Opens workspace `path` in Project Panel `n` (from 0).
+    fn open(&mut self, path: &Path, n: usize) {
         let base = path.parent().unwrap_or(Path::new("")).to_path_buf();
         let text = read_file(path);
         self.projects = text
             .and_then(|t| parse_workspace(&t, &base).ok())
             .unwrap_or_default();
+        hold_network_files(&mut self.projects, n, path);
         self.workspace = Some(path.to_path_buf());
         self.dirty = false;
         self.selected = None;
@@ -343,6 +345,103 @@ impl ProjectPanel {
         at.push(children.len() - 1);
         self.dirty = true;
         Some(at)
+    }
+}
+
+/// Files of a workspace on a network share ask first (Network Path
+/// Warning, "Loading Project Panel XML file"), one after the other, as
+/// Notepad++ does while it reads the workspace. Until every question is
+/// answered the tree shows the other files; then the files the user
+/// agreed to come back in their place, and the others are left out.
+fn hold_network_files(projects: &mut Vec<Node>, n: usize, workspace: &Path) {
+    use crate::netpath::{ask, verdict, Origin, Verdict};
+    use std::cell::RefCell;
+    use std::rc::Rc;
+    fn walk(nodes: &mut Vec<Node>, at: &[usize], asked: &mut Vec<(Vec<usize>, String)>) {
+        let mut i = 0;
+        while i < nodes.len() {
+            let mut here = at.to_vec();
+            here.push(i);
+            if let Node::File { path } = &nodes[i] {
+                let name = path.display().to_string();
+                match verdict(&name, false) {
+                    Verdict::Load => {}
+                    Verdict::Skip => {
+                        nodes.remove(i);
+                        continue;
+                    }
+                    Verdict::Ask => asked.push((here, name)),
+                }
+            } else if let Some(children) = nodes[i].children_mut() {
+                walk(children, &here, asked);
+            }
+            i += 1;
+        }
+    }
+    let mut asked = Vec::new();
+    walk(projects, &[], &mut asked);
+    if asked.is_empty() {
+        return;
+    }
+    // the whole tree waits for the answers; meanwhile, the tree without
+    // the files asked about
+    let full = projects.clone();
+    let mut paths: Vec<Vec<usize>> = asked.iter().map(|(p, _)| p.clone()).collect();
+    remove_paths(projects, &mut paths);
+    struct Waiting {
+        full: Vec<Node>,
+        left: usize,
+        skipped: Vec<Vec<usize>>,
+    }
+    let waiting = Rc::new(RefCell::new(Waiting {
+        full,
+        left: asked.len(),
+        skipped: Vec::new(),
+    }));
+    for (at, name) in asked {
+        let waiting = waiting.clone();
+        let workspace = workspace.to_path_buf();
+        ask(&name, Origin::ProjectPanel, move |app, _, load| {
+            let mut w = waiting.borrow_mut();
+            if !load {
+                w.skipped.push(at);
+            }
+            w.left -= 1;
+            if w.left > 0 {
+                return;
+            }
+            let p = &mut app.project_panels[n];
+            if p.workspace.as_deref() != Some(workspace.as_path()) || p.dirty {
+                return;
+            }
+            let mut tree = std::mem::take(&mut w.full);
+            remove_paths(&mut tree, &mut w.skipped);
+            p.projects = tree;
+            p.selected = None;
+        });
+    }
+}
+
+/// Removes the nodes at `paths` (indices from the projects down).
+fn remove_paths(nodes: &mut Vec<Node>, paths: &mut [Vec<usize>]) {
+    // the last first, so that the others keep their place
+    paths.sort();
+    for at in paths.iter().rev() {
+        let Some((last, parent)) = at.split_last() else {
+            continue;
+        };
+        if let Some(list) = children_at(nodes, parent) {
+            if *last < list.len() {
+                list.remove(*last);
+            }
+        }
+    }
+}
+
+fn children_at<'a>(nodes: &'a mut Vec<Node>, at: &[usize]) -> Option<&'a mut Vec<Node>> {
+    match at.split_first() {
+        None => Some(nodes),
+        Some((i, rest)) => children_at(nodes.get_mut(*i)?.children_mut()?, rest),
     }
 }
 
@@ -522,13 +621,13 @@ impl App {
                     .add_filter("All types", &["*"])
                     .pick_file()
                 {
-                    self.project_panels[n].open(&path);
+                    self.project_panels[n].open(&path, n);
                     let _ = crate::app::write_config(&config_key(n), &path.display().to_string());
                 }
             }
             Action::Reload => {
                 if let Some(w) = self.project_panels[n].workspace.clone() {
-                    self.project_panels[n].open(&w);
+                    self.project_panels[n].open(&w, n);
                 }
             }
             Action::Save => {

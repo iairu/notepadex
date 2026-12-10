@@ -37,6 +37,7 @@ pub fn title(name: &str, state: &DialogState) -> Option<String> {
             kind_of(state).name()
         )),
         crate::udl::STRING | crate::udl::STYLER => crate::udl::title(name, state),
+        crate::netpath::DIALOG => crate::netpath::title(state),
         _ => None,
     }
 }
@@ -71,6 +72,9 @@ pub fn closed(app: &mut App, name: &str) {
         // closed without Save & Close: the theme as it was
         app.syntax.set_preview(None);
     }
+    if name == crate::netpath::DIALOG {
+        crate::netpath::closed();
+    }
 }
 
 /// Handles the events of a template dialog. True when the dialog took care
@@ -97,6 +101,8 @@ pub fn handle(
             crate::udl::handle(app, ctx, name, state, events)
         }
         crate::prefs::SAVE_ALL => crate::prefs::save_all_box(app, events),
+        crate::netpath::DIALOG => crate::netpath::handle(app, events),
+        crate::find_ops::FIND_IN => crate::find_ops::handle_find_in(app, ctx, state, events),
         DEBUG_INFO => {
             if events.clicked.as_deref() == Some("IDC_DEBUGINFO_COPYLINK") {
                 ctx.copy_text(state.text("IDC_DEBUGINFO_EDIT").to_string());
