@@ -16,15 +16,26 @@ fn latex_reset(mode: u64) -> u8 {
 /// LexLaTeX.
 pub fn latex(sc: &mut Sc, _kw: &Keywords) {
     const MATH_ENVS: [&str; 10] = [
-        "align", "alignat", "flalign", "gather", "multiline", "displaymath", "eqnarray", "equation",
-        "multline", "dmath",
+        "align",
+        "alignat",
+        "flalign",
+        "gather",
+        "multiline",
+        "displaymath",
+        "eqnarray",
+        "equation",
+        "multline",
+        "dmath",
     ];
     let letter = |c: u8| c.is_ascii_alphabetic() || c >= 0x80;
     let special = |c: u8| b"#$%&{}_^~\\ ".contains(&c);
     // the math mode, and the delimiter of a `\verb`
     let mut mode = sc.user & 3;
     let mut verb_delim = (sc.user >> 8) as u8;
-    if matches!(sc.state, SCE_L_ERROR | SCE_L_SHORTCMD | SCE_L_SPECIAL | SCE_L_COMMENT) {
+    if matches!(
+        sc.state,
+        SCE_L_ERROR | SCE_L_SHORTCMD | SCE_L_SPECIAL | SCE_L_COMMENT
+    ) {
         sc.state = latex_reset(mode);
     }
     // `{name}` right here: the environment's name
@@ -41,7 +52,12 @@ pub fn latex(sc: &mut Sc, _kw: &Keywords) {
         while j < sc.len() && sc.at(j) != b'}' && !is_eol(sc.at(j)) {
             j += 1;
         }
-        (sc.at(j) == b'}').then(|| (j + 1, String::from_utf8_lossy(&sc.text[start..j]).into_owned()))
+        (sc.at(j) == b'}').then(|| {
+            (
+                j + 1,
+                String::from_utf8_lossy(&sc.text[start..j]).into_owned(),
+            )
+        })
     };
     let is_math_env = |name: &str| MATH_ENVS.contains(&name.trim_end_matches('*'));
     while sc.more() {
@@ -125,7 +141,11 @@ pub fn latex(sc: &mut Sc, _kw: &Keywords) {
                         sc.set_state(SCE_L_CMDOPT);
                     } else if word == "\\begin" || word == "\\end" {
                         if let Some((end, name)) = env_here(sc) {
-                            let tag = if word == "\\begin" { SCE_L_TAG } else { SCE_L_TAG2 };
+                            let tag = if word == "\\begin" {
+                                SCE_L_TAG
+                            } else {
+                                SCE_L_TAG2
+                            };
                             sc.set_state(tag);
                             while sc.pos < end {
                                 sc.forward();
@@ -149,7 +169,10 @@ pub fn latex(sc: &mut Sc, _kw: &Keywords) {
                             };
                             sc.set_state(next);
                         }
-                    } else if word == "\\verb" && !matches!(sc.ch(), b'*' | b' ') && !sc.at_line_end() {
+                    } else if word == "\\verb"
+                        && !matches!(sc.ch(), b'*' | b' ')
+                        && !sc.at_line_end()
+                    {
                         verb_delim = sc.ch();
                         sc.set_state(SCE_L_VERBATIM);
                         sc.forward();
@@ -277,7 +300,12 @@ pub fn txt2tags(sc: &mut Sc, _kw: &Keywords) {
         };
         let title = |mark: u8| {
             let n = line.iter().take_while(|&&c| c == mark).count();
-            let m = line.iter().rev().take_while(|&&c| c == mark || c == b' ').filter(|&&c| c == mark).count();
+            let m = line
+                .iter()
+                .rev()
+                .take_while(|&&c| c == mark || c == b' ')
+                .filter(|&&c| c == mark)
+                .count();
             (1..=6).contains(&n) && n == m && line.len() > 2 * n
         };
         if code_block {
@@ -303,14 +331,21 @@ pub fn txt2tags(sc: &mut Sc, _kw: &Keywords) {
             whole(sc, SCE_TXT2TAGS_HRULE);
         } else {
             // a list mark, a quote
-            let indent = line.iter().take_while(|&&c| c == b' ' || c == b'\t').count();
+            let indent = line
+                .iter()
+                .take_while(|&&c| c == b' ' || c == b'\t')
+                .count();
             let rest = &line[indent..];
             if line.first() == Some(&b'\t') {
                 sc.forward_n(indent);
                 sc.set_state(SCE_TXT2TAGS_BLOCKQUOTE);
             } else if matches!(rest, [b'-' | b'+' | b':', b' ', ..]) {
                 sc.forward_n(indent);
-                let style = if rest[0] == b'-' { SCE_TXT2TAGS_ULIST_ITEM } else { SCE_TXT2TAGS_OLIST_ITEM };
+                let style = if rest[0] == b'-' {
+                    SCE_TXT2TAGS_ULIST_ITEM
+                } else {
+                    SCE_TXT2TAGS_OLIST_ITEM
+                };
                 sc.set_state(style);
                 sc.forward();
                 sc.set_state(SCE_TXT2TAGS_DEFAULT);
@@ -420,7 +455,13 @@ fn error_line(line: &str) -> u8 {
     if starts(">") {
         return SCE_ERR_CMD;
     }
-    if starts("+++ ") || starts("--- ") || starts("*** ") || starts("diff ") || starts("Index: ") || starts("====") {
+    if starts("+++ ")
+        || starts("--- ")
+        || starts("*** ")
+        || starts("diff ")
+        || starts("Index: ")
+        || starts("====")
+    {
         return SCE_ERR_DIFF_MESSAGE;
     }
     if starts("+") {
@@ -479,7 +520,11 @@ fn error_line(line: &str) -> u8 {
     if let (Some(file), Some(num), Some(_)) = (parts.next(), parts.next(), parts.next()) {
         let file = if file.len() == 1 {
             // a drive letter: c:\x.c:12:
-            return if line[2..].splitn(3, ':').nth(1).is_some_and(|n| !n.is_empty() && n.chars().all(|c| c.is_ascii_digit())) {
+            return if line[2..]
+                .splitn(3, ':')
+                .nth(1)
+                .is_some_and(|n| !n.is_empty() && n.chars().all(|c| c.is_ascii_digit()))
+            {
                 SCE_ERR_GCC
             } else {
                 SCE_ERR_DEFAULT
@@ -487,7 +532,11 @@ fn error_line(line: &str) -> u8 {
         } else {
             file
         };
-        if !file.is_empty() && !file.contains(' ') && !num.is_empty() && num.chars().all(|c| c.is_ascii_digit()) {
+        if !file.is_empty()
+            && !file.contains(' ')
+            && !num.is_empty()
+            && num.chars().all(|c| c.is_ascii_digit())
+        {
             return SCE_ERR_GCC;
         }
     }
@@ -525,7 +574,11 @@ pub fn errorlist(sc: &mut Sc, _kw: &Keywords) {
         sc.set_state(style);
         while sc.pos < end {
             if let Some((nums, e, last)) = escape_at(text, sc.pos) {
-                sc.set_state(if last == b'm' { SCE_ERR_ESCSEQ } else { SCE_ERR_ESCSEQ_UNKNOWN });
+                sc.set_state(if last == b'm' {
+                    SCE_ERR_ESCSEQ
+                } else {
+                    SCE_ERR_ESCSEQ_UNKNOWN
+                });
                 while sc.pos < e.min(end) {
                     sc.forward();
                 }
@@ -574,7 +627,11 @@ pub fn escseq(sc: &mut Sc, _kw: &Keywords) {
     sc.state = style_of(fg, bg, bold);
     while sc.more() {
         if let Some((nums, e, last)) = escape_at(sc.text, sc.pos) {
-            sc.set_state(if last == b'm' { SCE_ESCSEQ_IDENTIFIER } else { SCE_ESCSEQ_UNKNOWN });
+            sc.set_state(if last == b'm' {
+                SCE_ESCSEQ_IDENTIFIER
+            } else {
+                SCE_ESCSEQ_UNKNOWN
+            });
             while sc.pos < e {
                 sc.forward();
             }

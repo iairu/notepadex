@@ -136,17 +136,8 @@ fn operator_char(c: u32) -> bool {
     if c > 0x7F {
         return matches!(
             c,
-            0x2208
-                | 0x2209
-                | 0x220B
-                | 0x220C
-                | 0x2216
-                | 0x2229
-                | 0x222A
-                | 0x2282..=0x2289
-                | 0x228D
-                | 0x228E
-                | 0x2296
+            0x2208 | 0x2209 | 0x220B | 0x220C | 0x2216 | 0x2229 | 0x222A | 0x2282
+                ..=0x2289 | 0x228D | 0x228E | 0x2296
         );
     }
     b"^&\\()-+=|{}[]:;<>,?!.~".contains(&(c as u8))
@@ -201,7 +192,9 @@ fn bracket_close(c: u32) -> u32 {
         0x28 | 0xAB | 0x2018 | 0x201B | 0x201C | 0x201F | 0x2039 | 0x2045 | 0x207D | 0x208D
         | 0x2308 | 0x230A | 0x2329 | 0x27C5 | 0x29D8 | 0x29DA | 0x29FC | 0xFE59 | 0xFE5B
         | 0xFE5D | 0xFF08 | 0xFF5F | 0xFF62 => c + 1,
-        0x2768..=0x2775 | 0x27E6..=0x27EF | 0x3008..=0x3011 | 0x3014..=0x301B if c % 2 == 0 => c + 1,
+        0x2768..=0x2775 | 0x27E6..=0x27EF | 0x3008..=0x3011 | 0x3014..=0x301B if c % 2 == 0 => {
+            c + 1
+        }
         0x2983..=0x2998 if c % 2 == 1 => c + 1,
         _ => 0,
     }
@@ -275,7 +268,9 @@ fn delimiter_close(c: u32) -> u32 {
 
 /// Characters from here to the end of the text.
 fn chars_to_end(sc: &Sc) -> usize {
-    String::from_utf8_lossy(&sc.text[sc.pos.min(sc.len())..]).chars().count()
+    String::from_utf8_lossy(&sc.text[sc.pos.min(sc.len())..])
+        .chars()
+        .count()
 }
 
 /// The characters from here (a few before), for scanning ahead.
@@ -286,7 +281,10 @@ struct Scan<'a> {
 
 impl Scan<'_> {
     fn new<'a>(sc: &'a Sc) -> Scan<'a> {
-        Scan { t: sc.text, i: sc.pos }
+        Scan {
+            t: sc.text,
+            i: sc.pos,
+        }
     }
 }
 
@@ -378,7 +376,11 @@ fn repeat_count(sc: &Sc, want: u32) -> usize {
 fn length_to_delimiter(sc: &Sc, dp: &Delim, no_trailing: bool) -> Option<usize> {
     let (mut open, mut close) = (0usize, 0usize);
     let mut escape = false;
-    let opener = if dp.opener == dp.closer[0] { 0 } else { dp.opener };
+    let opener = if dp.opener == dp.closer[0] {
+        0
+    } else {
+        dp.opener
+    };
     let mut prev = rc(sc, -1);
     let mut it = Scan::new(sc).peekable();
     let mut len = 0;
@@ -482,7 +484,10 @@ fn process_string_vars(sc: &mut Sc, length: usize, var_state: u8) {
         let c = ch(sc);
         if sc.state == var_state && !word_char(c, true) {
             sc.set_state(state);
-        } else if rc(sc, -1) != '\\' as u32 && (c == '$' as u32 || c == '@' as u32) && word_start(rc(sc, 1)) {
+        } else if rc(sc, -1) != '\\' as u32
+            && (c == '$' as u32 || c == '@' as u32)
+            && word_start(rc(sc, 1))
+        {
             sc.set_state(var_state);
         }
         sc.forward();
@@ -560,11 +565,16 @@ fn reg_qlang_start(sc: &mut Sc, kind: i32, adverbs: &mut Vec<String>, dp: &mut D
             words.push(' ');
             sc.forward();
             sc.set_state(state);
-        } else if dp.opener == 0 && (was_space || valid_adjacent(c)) && valid_delimiter(c) && c != 0 {
+        } else if dp.opener == 0 && (was_space || valid_adjacent(c)) && valid_delimiter(c) && c != 0
+        {
             state = target;
             sc.set_state(state);
             dp.opener = c;
-            dp.count = if kind < TYPE_QLANG { 1 } else { repeat_count(sc, c) };
+            dp.count = if kind < TYPE_QLANG {
+                1
+            } else {
+                repeat_count(sc, c)
+            };
             sc.forward_n(dp.count);
         } else {
             if all_adverbs {
@@ -610,10 +620,17 @@ pub fn raku(sc: &mut Sc, kw: &Keywords) {
     let mut num_state = 0;
     let mut decimals = 0;
     let mut word_last = word_of_kind(sc.user & 7).to_string();
-    let mut adverb_last = if sc.user & 8 != 0 { "sym".to_string() } else { String::new() };
+    let mut adverb_last = if sc.user & 8 != 0 {
+        "sym".to_string()
+    } else {
+        String::new()
+    };
     let mut last_adverbs: Vec<String> = Vec::new();
     let mut kind = -1;
-    if !matches!(sc.state, SCE_RAKU_DEFAULT | SCE_RAKU_COMMENTLINE | SCE_RAKU_POD) {
+    if !matches!(
+        sc.state,
+        SCE_RAKU_DEFAULT | SCE_RAKU_COMMENTLINE | SCE_RAKU_POD
+    ) {
         sc.state = SCE_RAKU_DEFAULT;
     }
     while sc.more() {
@@ -675,7 +692,9 @@ pub fn raku(sc: &mut Sc, kw: &Keywords) {
             SCE_RAKU_HEREDOC_Q | SCE_RAKU_HEREDOC_QQ => {
                 match length_to_end_heredoc(sc, &here_delim) {
                     Some(len) => {
-                        let chars = String::from_utf8_lossy(&sc.text[sc.pos..sc.pos + len]).chars().count();
+                        let chars = String::from_utf8_lossy(&sc.text[sc.pos..sc.pos + len])
+                            .chars()
+                            .count();
                         if sc.state == SCE_RAKU_HEREDOC_QQ {
                             process_string_vars(sc, chars, SCE_RAKU_STRING_VAR);
                         } else {
@@ -717,7 +736,9 @@ pub fn raku(sc: &mut Sc, kw: &Keywords) {
                             sc.forward();
                         }
                         break 'num;
-                    } else if num_state > NUM_FLOAT_EXP && (decimals < 1 || num_state == NUM_VERSION) {
+                    } else if num_state > NUM_FLOAT_EXP
+                        && (decimals < 1 || num_state == NUM_VERSION)
+                    {
                         decimals += 1;
                         sc.forward();
                     } else {
@@ -736,17 +757,11 @@ pub fn raku(sc: &mut Sc, kw: &Keywords) {
                     sc.set_state(SCE_RAKU_DEFAULT);
                 }
             }
-            SCE_RAKU_WORD
-            | SCE_RAKU_FUNCTION
-            | SCE_RAKU_TYPEDEF
-            | SCE_RAKU_ADVERB
-            | SCE_RAKU_MU
-            | SCE_RAKU_POSITIONAL
-            | SCE_RAKU_ASSOCIATIVE
-            | SCE_RAKU_CALLABLE
-            | SCE_RAKU_IDENTIFIER
-            | SCE_RAKU_GRAMMAR
-            | SCE_RAKU_CLASS => sc.set_state(SCE_RAKU_DEFAULT),
+            SCE_RAKU_WORD | SCE_RAKU_FUNCTION | SCE_RAKU_TYPEDEF | SCE_RAKU_ADVERB
+            | SCE_RAKU_MU | SCE_RAKU_POSITIONAL | SCE_RAKU_ASSOCIATIVE | SCE_RAKU_CALLABLE
+            | SCE_RAKU_IDENTIFIER | SCE_RAKU_GRAMMAR | SCE_RAKU_CLASS => {
+                sc.set_state(SCE_RAKU_DEFAULT)
+            }
             _ => {}
         }
         let c = ch(sc);
@@ -788,7 +803,9 @@ pub fn raku(sc: &mut Sc, kw: &Keywords) {
                         sc.set_state(state);
                     }
                 }
-            } else if regex_start(sc, &mut kind) || matches!(word_last.as_str(), "regex" | "rule" | "token") {
+            } else if regex_start(sc, &mut kind)
+                || matches!(word_last.as_str(), "regex" | "rule" | "token")
+            {
                 if kind == -1 {
                     word_last.clear();
                     kind = TYPE_REGEX;
@@ -809,7 +826,8 @@ pub fn raku(sc: &mut Sc, kw: &Keywords) {
                     }
                 }
             } else if valid_ident_precede(prev)
-                && (number_char(c, 10) || (c == 'v' as u32 && number_char(rc(sc, 1), 10) && word_last == "use"))
+                && (number_char(c, 10)
+                    || (c == 'v' as u32 && number_char(rc(sc, 1), 10) && word_last == "use"))
             {
                 num_state = NUM_DECIMAL;
                 decimals = 0;
@@ -830,13 +848,18 @@ pub fn raku(sc: &mut Sc, kw: &Keywords) {
                         sc.forward();
                     }
                 }
-            } else if (sc.pos == 0 || sc.at_line_start() || valid_ident_precede(prev)) && word_start(c) {
+            } else if (sc.pos == 0 || sc.at_line_start() || valid_ident_precede(prev))
+                && word_start(c)
+            {
                 let (len, s) = length_to_non_word(sc, 0);
                 if kw.has("instre1", &s) {
                     sc.set_state(SCE_RAKU_WORD);
                 } else if kw.has("instre2", &s) {
                     sc.set_state(SCE_RAKU_FUNCTION);
-                } else if ["type1", "type2", "type3", "type4"].iter().any(|l| kw.has(l, &s)) {
+                } else if ["type1", "type2", "type3", "type4"]
+                    .iter()
+                    .any(|l| kw.has(l, &s))
+                {
                     sc.set_state(SCE_RAKU_TYPEDEF);
                 } else if word_last == "class" {
                     sc.set_state(SCE_RAKU_CLASS);
@@ -859,7 +882,9 @@ pub fn raku(sc: &mut Sc, kw: &Keywords) {
                     adverb_last = s;
                     sc.forward_n(len);
                 }
-            } else if sigil(c) && (twigil(rc(sc, 1)) || special_var(rc(sc, 1)) || word_start(rc(sc, 1))) {
+            } else if sigil(c)
+                && (twigil(rc(sc, 1)) || special_var(rc(sc, 1)) || word_start(rc(sc, 1)))
+            {
                 sc.set_state(match ascii(c) {
                     b'$' => SCE_RAKU_MU,
                     b'@' => SCE_RAKU_POSITIONAL,

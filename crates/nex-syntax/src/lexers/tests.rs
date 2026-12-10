@@ -32,7 +32,8 @@ fn check(lang: &str, text: &str, want: &[(&str, &str)]) {
     let got = lex(lang, text);
     for (t, s) in want {
         assert!(
-            got.iter().any(|(gt, gs)| gt == t && gs.eq_ignore_ascii_case(s)),
+            got.iter()
+                .any(|(gt, gs)| gt == t && gs.eq_ignore_ascii_case(s)),
             "{lang}: no {t:?} as {s:?} in {got:#?}"
         );
     }
@@ -144,17 +145,31 @@ fn basic_family() {
     check(
         "vb",
         "Dim s As String ' note\nIf x Then s = \"a\"\"b\" : #If DEBUG\n",
-        &[("Dim", "WORD"), ("' note", "COMMENT"), ("\"a\"\"b\"", "STRING"), ("If", "WORD")],
+        &[
+            ("Dim", "WORD"),
+            ("' note", "COMMENT"),
+            ("\"a\"\"b\"", "STRING"),
+            ("If", "WORD"),
+        ],
     );
     check(
         "freebasic",
         "dim as integer i = &hFF ' c\nprint \"x\"\n",
-        &[("dim", "KEYWORD1"), ("&hFF", "HEXNUMBER"), ("' c", "COMMENT"), ("\"x\"", "STRING")],
+        &[
+            ("dim", "KEYWORD1"),
+            ("&hFF", "HEXNUMBER"),
+            ("' c", "COMMENT"),
+            ("\"x\"", "STRING"),
+        ],
     );
     check(
         "purebasic",
         "Procedure Foo()\n  ; comment\n  x = $FF\nEndProcedure\n",
-        &[("Procedure", "KEYWORD1"), ("; comment", "COMMENT"), ("$FF", "HEXNUMBER")],
+        &[
+            ("Procedure", "KEYWORD1"),
+            ("; comment", "COMMENT"),
+            ("$FF", "HEXNUMBER"),
+        ],
     );
     check(
         "blitzbasic",
@@ -177,7 +192,13 @@ fn basic_family() {
     check(
         "hollywood",
         "; c\nFunction p_Main()\n  DebugPrint(\"hi\", #TRUE, $FF)\nEndFunction\n",
-        &[("; c", "COMMENT"), ("Function", "KEYWORD"), ("DebugPrint", "CORE API"), ("\"hi\"", "STRING"), ("#TRUE", "CONSTANT")],
+        &[
+            ("; c", "COMMENT"),
+            ("Function", "KEYWORD"),
+            ("DebugPrint", "CORE API"),
+            ("\"hi\"", "STRING"),
+            ("#TRUE", "CONSTANT"),
+        ],
     );
 }
 
@@ -186,27 +207,87 @@ fn scripts() {
     check(
         "asn1",
         "-- c\nFoo DEFINITIONS ::= BEGIN\nx OBJECT IDENTIFIER ::= { iso 3 }\nEND\n",
-        &[("-- c", "COMMENT"), ("DEFINITIONS", "KEYWORDS"), ("BEGIN", "KEYWORDS")],
+        &[
+            ("-- c", "COMMENT"),
+            ("DEFINITIONS", "KEYWORDS"),
+            ("BEGIN", "KEYWORDS"),
+        ],
     );
     check(
         "avs",
         "# c\n/* b */\nAviSource(\"a.avi\").Trim(0, 10)\nreturn last\n",
-        &[("# c", "LINE COMMENT: #"), ("/* b */", "COMMENT: /* */"), ("\"a.avi\"", "DOUBLE QUOTED STRING"), ("return", "KEYWORD")],
+        &[
+            ("# c", "LINE COMMENT: #"),
+            ("/* b */", "COMMENT: /* */"),
+            ("\"a.avi\"", "DOUBLE QUOTED STRING"),
+            ("return", "KEYWORD"),
+        ],
     );
     check(
         "cobol",
         "       IDENTIFICATION DIVISION.\n      * comment\n       PROCEDURE DIVISION.\n           DISPLAY \"HI\".\n",
         &[("* comment", "COMMENT LINE"), ("\"HI\"", "STRING"), ("DIVISION", "DECLARATION"), ("DISPLAY", "INSTRUCTION WORD")],
     );
-    check("csound", "; c\ninstr 1\naout oscil 1, 440\nendin\n", &[("; c", "COMMENT"), ("oscil", "OPCODE"), ("aout", "A-RATE VARIABLE")]);
-    check("forth", "\\ c\n: sq ( n -- n ) dup * ;\n", &[("\\ c", "COMMENT"), ("( n -- n )", "ML COMMENT"), ("dup", "KEYWORDS")]);
-    check("inno", "[Setup]\nAppName=My\n; c\n[Code]\n{ c }\nprocedure X; begin end;\n", &[("[Setup]", "SECTION"), ("AppName", "KEYWORD"), ("; c", "COMMENT"), ("{ c }", "COMMENT PASCAL"), ("procedure", "KEYWORD PASCAL")]);
-    check("kix", "; c\n$x = @date\nif $x = 1 endif\n", &[("; c", "COMMENT"), ("$x", "VAR"), ("@date", "MACRO"), ("if", "INSTRUCTION WORD")]);
-    check("mmixal", "Main LDA $1,Data % c\n", &[("Main", "LABEL"), ("LDA", "VALID OPCODE")]);
-    check("nncrontab", "\\ c\n#( task\n)#\n", &[("\\ c", "COMMENT"), ("#( task", "TASK START/END")]);
-    check("postscript", "%!PS\n/x 10 def (text) show\n", &[("/x", "LITERAL"), ("10", "NUMBER"), ("def", "INSTRUCTION"), ("(text)", "TEXT")]);
+    check(
+        "csound",
+        "; c\ninstr 1\naout oscil 1, 440\nendin\n",
+        &[
+            ("; c", "COMMENT"),
+            ("oscil", "OPCODE"),
+            ("aout", "A-RATE VARIABLE"),
+        ],
+    );
+    check(
+        "forth",
+        "\\ c\n: sq ( n -- n ) dup * ;\n",
+        &[
+            ("\\ c", "COMMENT"),
+            ("( n -- n )", "ML COMMENT"),
+            ("dup", "KEYWORDS"),
+        ],
+    );
+    check(
+        "inno",
+        "[Setup]\nAppName=My\n; c\n[Code]\n{ c }\nprocedure X; begin end;\n",
+        &[
+            ("[Setup]", "SECTION"),
+            ("AppName", "KEYWORD"),
+            ("; c", "COMMENT"),
+            ("{ c }", "COMMENT PASCAL"),
+            ("procedure", "KEYWORD PASCAL"),
+        ],
+    );
+    check(
+        "kix",
+        "; c\n$x = @date\nif $x = 1 endif\n",
+        &[
+            ("; c", "COMMENT"),
+            ("$x", "VAR"),
+            ("@date", "MACRO"),
+            ("if", "INSTRUCTION WORD"),
+        ],
+    );
+    check(
+        "mmixal",
+        "Main LDA $1,Data % c\n",
+        &[("Main", "LABEL"), ("LDA", "VALID OPCODE")],
+    );
+    check(
+        "nncrontab",
+        "\\ c\n#( task\n)#\n",
+        &[("\\ c", "COMMENT"), ("#( task", "TASK START/END")],
+    );
+    check(
+        "postscript",
+        "%!PS\n/x 10 def (text) show\n",
+        &[
+            ("/x", "LITERAL"),
+            ("10", "NUMBER"),
+            ("def", "INSTRUCTION"),
+            ("(text)", "TEXT"),
+        ],
+    );
 }
-
 
 #[test]
 fn perl() {
@@ -251,26 +332,155 @@ fn raku() {
 #[test]
 fn the_other_lexers() {
     let cases: &[(&str, &str, &[(&str, &str)])] = &[
-        ("rc", "#include \"a.h\"\nIDD_X DIALOG 0, 0, 10, 10 // c\nBEGIN\nEND\n", &[("#include \"a.h\"", "PREPROCESSOR"), ("DIALOG", "INSTRUCTION WORD"), ("// c", "COMMENT LINE")]),
-        ("verilog", "module m(input a); // c\n  assign b = 4'b1010;\nendmodule\n", &[("module", "INSTRUCTION WORD"), ("4'b1010", "NUMBER")]),
-        ("escript", "var x := \"s\"; // c\n", &[("\"s\"", "DOUBLE QUOTED STRING"), ("// c", "LINE COMMENT")]),
-        ("oscript", "function Void f() // c\n  String s = \"a\"\nend\n", &[("String", "TYPE"), ("\"a\"", "STRING DOUBLE QUOTES")]),
-        ("baanc", "|comment\nfunction main() { long x = 1 }\n", &[("|comment", "COMMENT"), ("long", "KEYWORDS")]),
-        ("coffeescript", "x = \"a #{b} c\" # c\nclass A\n", &[("#{", "OPERATOR"), ("# c", "COMMENT LINE"), ("class", "INSTRUCTION WORD")]),
-        ("srec", "S1130000285F245F2212226A000424290008237C2A\n", &[("S", "RECSTART"), ("0000", "DATAADDRESS"), ("2A", "CHECKSUM")]),
-        ("ihex", ":10010000214601360121470136007EFE09D2190140\n", &[(":", "RECSTART"), ("0100", "DATAADDRESS"), ("40", "CHECKSUM")]),
-        ("latex", "\\section{Hi} % c\n$x^2$ text\n", &[("\\section", "COMMAND"), ("% c", "COMMENT"), ("x^2", "MATH INLINE")]),
-        ("tex", "\\def\\x{1} % c\n", &[("\\def\\x", "COMMAND"), ("{", "GROUP")]),
-        ("errorlist", "a.c:12: error: bad\n", &[("a.c:12: error: bad", "GCC Error")]),
-        ("escseq", "\x1b[31mred\x1b[0m\n", &[("red", "RED on DEFAULT")]),
-        ("nim", "proc f(x: int): int = # c\n  result = \"s\"\n", &[("proc", "KEYWORD"), ("# c", "COMMENT"), ("\"s\"", "STRING")]),
-        ("nsis", "Section \"x\" ; c\n  MessageBox MB_OK \"$INSTDIR\"\nSectionEnd\n", &[("Section", "SECTION"), ("MessageBox", "FUNCTION"), ("$INSTDIR", "STRING VAR")]),
-        ("rebol", "REBOL [] ; c\nprint \"s\" 12 {braced}\n", &[("; c", "LINE COMMENT"), ("print", "KEYWORD (ALL)"), ("{braced}", "STRING WITH BRACES")]),
-        ("smalltalk", "\"c\" x := 3 + #sym. ^self foo: 'str'\n", &[(":=", "ASSIGN"), ("#sym", "SYMBOL"), ("self", "SELF"), ("foo:", "KWS END")]),
-        ("fcST", "(* c *) IF x THEN y := 16#FF; END_IF\n", &[("(* c *)", "COMMENT"), ("IF", "KEYWORD"), ("FF", "HEX NUMBER")]),
-        ("spice", "* comment\nR1 1 2 10k\n.tran 1n 10n\n", &[("* comment", "COMMENT"), ("10k", "NUMBER"), ("tran", "KEYWORD")]),
-        ("tcl", "# c\nset x [expr {1 + 2}]\nputs \"a $x\"\n", &[("# c", "COMMENT LINE"), ("set", "TCL KEYWORD"), ("\"a", "IN QUOTE")]),
-        ("visualprolog", "% c\nclass predicates\n  p : (string X).\n", &[("% c", "COMMENT LINE"), ("predicates", "MAJOR"), ("X", "VARIABLE")]),
+        (
+            "rc",
+            "#include \"a.h\"\nIDD_X DIALOG 0, 0, 10, 10 // c\nBEGIN\nEND\n",
+            &[
+                ("#include \"a.h\"", "PREPROCESSOR"),
+                ("DIALOG", "INSTRUCTION WORD"),
+                ("// c", "COMMENT LINE"),
+            ],
+        ),
+        (
+            "verilog",
+            "module m(input a); // c\n  assign b = 4'b1010;\nendmodule\n",
+            &[("module", "INSTRUCTION WORD"), ("4'b1010", "NUMBER")],
+        ),
+        (
+            "escript",
+            "var x := \"s\"; // c\n",
+            &[("\"s\"", "DOUBLE QUOTED STRING"), ("// c", "LINE COMMENT")],
+        ),
+        (
+            "oscript",
+            "function Void f() // c\n  String s = \"a\"\nend\n",
+            &[("String", "TYPE"), ("\"a\"", "STRING DOUBLE QUOTES")],
+        ),
+        (
+            "baanc",
+            "|comment\nfunction main() { long x = 1 }\n",
+            &[("|comment", "COMMENT"), ("long", "KEYWORDS")],
+        ),
+        (
+            "coffeescript",
+            "x = \"a #{b} c\" # c\nclass A\n",
+            &[
+                ("#{", "OPERATOR"),
+                ("# c", "COMMENT LINE"),
+                ("class", "INSTRUCTION WORD"),
+            ],
+        ),
+        (
+            "srec",
+            "S1130000285F245F2212226A000424290008237C2A\n",
+            &[
+                ("S", "RECSTART"),
+                ("0000", "DATAADDRESS"),
+                ("2A", "CHECKSUM"),
+            ],
+        ),
+        (
+            "ihex",
+            ":10010000214601360121470136007EFE09D2190140\n",
+            &[
+                (":", "RECSTART"),
+                ("0100", "DATAADDRESS"),
+                ("40", "CHECKSUM"),
+            ],
+        ),
+        (
+            "latex",
+            "\\section{Hi} % c\n$x^2$ text\n",
+            &[
+                ("\\section", "COMMAND"),
+                ("% c", "COMMENT"),
+                ("x^2", "MATH INLINE"),
+            ],
+        ),
+        (
+            "tex",
+            "\\def\\x{1} % c\n",
+            &[("\\def\\x", "COMMAND"), ("{", "GROUP")],
+        ),
+        (
+            "errorlist",
+            "a.c:12: error: bad\n",
+            &[("a.c:12: error: bad", "GCC Error")],
+        ),
+        (
+            "escseq",
+            "\x1b[31mred\x1b[0m\n",
+            &[("red", "RED on DEFAULT")],
+        ),
+        (
+            "nim",
+            "proc f(x: int): int = # c\n  result = \"s\"\n",
+            &[("proc", "KEYWORD"), ("# c", "COMMENT"), ("\"s\"", "STRING")],
+        ),
+        (
+            "nsis",
+            "Section \"x\" ; c\n  MessageBox MB_OK \"$INSTDIR\"\nSectionEnd\n",
+            &[
+                ("Section", "SECTION"),
+                ("MessageBox", "FUNCTION"),
+                ("$INSTDIR", "STRING VAR"),
+            ],
+        ),
+        (
+            "rebol",
+            "REBOL [] ; c\nprint \"s\" 12 {braced}\n",
+            &[
+                ("; c", "LINE COMMENT"),
+                ("print", "KEYWORD (ALL)"),
+                ("{braced}", "STRING WITH BRACES"),
+            ],
+        ),
+        (
+            "smalltalk",
+            "\"c\" x := 3 + #sym. ^self foo: 'str'\n",
+            &[
+                (":=", "ASSIGN"),
+                ("#sym", "SYMBOL"),
+                ("self", "SELF"),
+                ("foo:", "KWS END"),
+            ],
+        ),
+        (
+            "fcST",
+            "(* c *) IF x THEN y := 16#FF; END_IF\n",
+            &[
+                ("(* c *)", "COMMENT"),
+                ("IF", "KEYWORD"),
+                ("FF", "HEX NUMBER"),
+            ],
+        ),
+        (
+            "spice",
+            "* comment\nR1 1 2 10k\n.tran 1n 10n\n",
+            &[
+                ("* comment", "COMMENT"),
+                ("10k", "NUMBER"),
+                ("tran", "KEYWORD"),
+            ],
+        ),
+        (
+            "tcl",
+            "# c\nset x [expr {1 + 2}]\nputs \"a $x\"\n",
+            &[
+                ("# c", "COMMENT LINE"),
+                ("set", "TCL KEYWORD"),
+                ("\"a", "IN QUOTE"),
+            ],
+        ),
+        (
+            "visualprolog",
+            "% c\nclass predicates\n  p : (string X).\n",
+            &[
+                ("% c", "COMMENT LINE"),
+                ("predicates", "MAJOR"),
+                ("X", "VARIABLE"),
+            ],
+        ),
     ];
     for (lang, text, want) in cases {
         check(lang, text, want);

@@ -97,7 +97,8 @@ pub fn asn1(sc: &mut Sc, kw: &Keywords) {
 /// LexAVS: AviSynth.
 pub fn avs(sc: &mut Sc, kw: &Keywords) {
     let word = |c: u8| c < 0x80 && (c.is_ascii_alphanumeric() || c == b'_');
-    let word_start = |c: u8| c.is_ascii_alphabetic() || !matches!(c, b' ' | b'\n' | b'(' | b'.' | b',');
+    let word_start =
+        |c: u8| c.is_ascii_alphabetic() || !matches!(c, b' ' | b'\n' | b'(' | b'.' | b',');
     let number = |c: u8| c.is_ascii_digit() || matches!(c, b'.' | b'-' | b'+');
     let mut level = sc.user as i32;
     if sc.state == SCE_AVS_COMMENTLINE {
@@ -206,7 +207,10 @@ pub fn cobol(sc: &mut Sc, kw: &Keywords) {
                 let mut style = SCE_COBOL_IDENTIFIER;
                 if b[0].is_ascii_digit() || b[0] == b'.' || b[0] == b'v' {
                     style = SCE_COBOL_NUMBER;
-                    if b[1..].iter().any(|&p| !p.is_ascii_digit() && p != b'v' && word_char(p)) {
+                    if b[1..]
+                        .iter()
+                        .any(|&p| !p.is_ascii_digit() && p != b'v' && word_char(p))
+                    {
                         style = SCE_COBOL_IDENTIFIER;
                     }
                 }
@@ -222,7 +226,9 @@ pub fn cobol(sc: &mut Sc, kw: &Keywords) {
                 sc.change_state(style);
                 sc.set_state(SCE_COBOL_DEFAULT);
             }
-            SCE_COBOL_PREPROCESSOR | SCE_COBOL_COMMENT | SCE_COBOL_COMMENTLINE
+            SCE_COBOL_PREPROCESSOR
+            | SCE_COBOL_COMMENT
+            | SCE_COBOL_COMMENTLINE
             | SCE_COBOL_COMMENTDOC
                 if sc.at_line_end() =>
             {
@@ -279,13 +285,30 @@ pub fn cobol(sc: &mut Sc, kw: &Keywords) {
 /// LexCsound.
 pub fn csound(sc: &mut Sc, kw: &Keywords) {
     let word = |c: u8| c < 0x80 && (c.is_ascii_alphanumeric() || matches!(c, b'.' | b'_' | b'?'));
-    let word_start =
-        |c: u8| c < 0x80 && (c.is_ascii_alphanumeric() || matches!(c, b'_' | b'.' | b'%' | b'@' | b'$' | b'?'));
+    let word_start = |c: u8| {
+        c < 0x80
+            && (c.is_ascii_alphanumeric() || matches!(c, b'_' | b'.' | b'%' | b'@' | b'$' | b'?'))
+    };
     let op = |c: u8| {
         matches!(
             c,
-            b'*' | b'/' | b'-' | b'+' | b'(' | b')' | b'=' | b'^' | b'[' | b']' | b'<' | b'&' | b'>'
-                | b',' | b'|' | b'~' | b'%' | b':'
+            b'*' | b'/'
+                | b'-'
+                | b'+'
+                | b'('
+                | b')'
+                | b'='
+                | b'^'
+                | b'['
+                | b']'
+                | b'<'
+                | b'&'
+                | b'>'
+                | b','
+                | b'|'
+                | b'~'
+                | b'%'
+                | b':'
         )
     };
     if sc.state == SCE_CSOUND_STRINGEOL {
@@ -355,8 +378,24 @@ pub fn forth(sc: &mut Sc, kw: &Keywords) {
             && (c.is_ascii_alphanumeric()
                 || matches!(
                     c,
-                    b'!' | b'#' | b'\'' | b'(' | b'*' | b'+' | b',' | b'-' | b'.' | b'/' | b'<' | b'='
-                        | b'>' | b'?' | b'@' | b'[' | b'\\' | b']' | b'_'
+                    b'!' | b'#'
+                        | b'\''
+                        | b'('
+                        | b'*'
+                        | b'+'
+                        | b','
+                        | b'-'
+                        | b'.'
+                        | b'/'
+                        | b'<'
+                        | b'='
+                        | b'>'
+                        | b'?'
+                        | b'@'
+                        | b'['
+                        | b'\\'
+                        | b']'
+                        | b'_'
                 ))
     };
     let num_char = |c: u8| c.is_ascii_hexdigit() || matches!(c, b'.' | b'e' | b'E');
@@ -452,8 +491,20 @@ pub fn gui4cli(sc: &mut Sc, kw: &Keywords) {
     let op = |c: u8| {
         matches!(
             c,
-            b'*' | b'/' | b'-' | b'+' | b'(' | b')' | b'=' | b'%' | b'[' | b']' | b'<' | b'>' | b','
-                | b';' | b':'
+            b'*' | b'/'
+                | b'-'
+                | b'+'
+                | b'('
+                | b')'
+                | b'='
+                | b'%'
+                | b'['
+                | b']'
+                | b'<'
+                | b'>'
+                | b','
+                | b';'
+                | b':'
         )
     };
     let first_word = |sc: &mut Sc| {
@@ -497,7 +548,10 @@ pub fn gui4cli(sc: &mut Sc, kw: &Keywords) {
             }
         }
         let c = sc.ch();
-        let free = !matches!(sc.state, SCE_GC_COMMENTBLOCK | SCE_GC_COMMENTLINE | SCE_GC_STRING);
+        let free = !matches!(
+            sc.state,
+            SCE_GC_COMMENTBLOCK | SCE_GC_COMMENTLINE | SCE_GC_STRING
+        );
         match c {
             b'/' if free && sc.ch_next() == b'/' => sc.set_state(SCE_GC_COMMENTLINE),
             b'/' if free && sc.ch_next() == b'*' => {
@@ -564,7 +618,9 @@ pub fn inno(sc: &mut Sc, kw: &Keywords) {
     // where the current line starts with blanks only (`isBOLWS`)
     let at_bol_ws = |sc: &Sc| {
         let start = sc.line_start_of(sc.pos);
-        sc.text[start..sc.pos].iter().all(|&c| c == b' ' || c == b'\t')
+        sc.text[start..sc.pos]
+            .iter()
+            .all(|&c| c == b' ' || c == b'\t')
     };
     let mut flags = sc.user;
     while sc.more() {
@@ -603,17 +659,19 @@ pub fn inno(sc: &mut Sc, kw: &Keywords) {
             SCE_INNO_COMMENT if sc.at_line_end() => sc.set_state(SCE_INNO_DEFAULT),
             SCE_INNO_IDENTIFIER if !(c.is_ascii_alphanumeric() || c == b'_') => {
                 let s = sc.current_lower();
-                let style = if !code && kw.has_ci("instre2", &s) && next_not_blank_is(sc, sc.pos, b'=') {
-                    SCE_INNO_KEYWORD
-                } else if !code && kw.has_ci("type1", &s) && next_not_blank_is(sc, sc.pos, b':') {
-                    SCE_INNO_PARAMETER
-                } else if code && kw.has_ci("type3", &s) {
-                    SCE_INNO_KEYWORD_PASCAL
-                } else if !code && kw.has_ci("type4", &s) {
-                    SCE_INNO_KEYWORD_USER
-                } else {
-                    SCE_INNO_DEFAULT
-                };
+                let style =
+                    if !code && kw.has_ci("instre2", &s) && next_not_blank_is(sc, sc.pos, b'=') {
+                        SCE_INNO_KEYWORD
+                    } else if !code && kw.has_ci("type1", &s) && next_not_blank_is(sc, sc.pos, b':')
+                    {
+                        SCE_INNO_PARAMETER
+                    } else if code && kw.has_ci("type3", &s) {
+                        SCE_INNO_KEYWORD_PASCAL
+                    } else if !code && kw.has_ci("type4", &s) {
+                        SCE_INNO_KEYWORD_USER
+                    } else {
+                        SCE_INNO_DEFAULT
+                    };
                 sc.change_state(style);
                 sc.set_state(SCE_INNO_DEFAULT);
                 continue;
@@ -653,7 +711,11 @@ pub fn inno(sc: &mut Sc, kw: &Keywords) {
                 }
             }
             SCE_INNO_STRING_DOUBLE | SCE_INNO_STRING_SINGLE => {
-                let q = if sc.state == SCE_INNO_STRING_DOUBLE { b'"' } else { b'\'' };
+                let q = if sc.state == SCE_INNO_STRING_DOUBLE {
+                    b'"'
+                } else {
+                    b'\''
+                };
                 if c == q {
                     sc.forward_set_state(SCE_INNO_DEFAULT);
                     continue;
@@ -706,7 +768,12 @@ pub fn inno(sc: &mut Sc, kw: &Keywords) {
 /// LexKix: KiXtart.
 pub fn kix(sc: &mut Sc, kw: &Keywords) {
     let word = |c: u8| c >= 0x80 || c.is_ascii_alphanumeric() || c == b'_';
-    let op = |c: u8| matches!(c, b'+' | b'-' | b'*' | b'/' | b'&' | b'|' | b'<' | b'>' | b'=');
+    let op = |c: u8| {
+        matches!(
+            c,
+            b'+' | b'-' | b'*' | b'/' | b'&' | b'|' | b'<' | b'>' | b'='
+        )
+    };
     while sc.more() {
         let c = sc.ch();
         match sc.state {
@@ -771,8 +838,22 @@ pub fn mmixal(sc: &mut Sc, kw: &Keywords) {
     let op = |c: u8| {
         matches!(
             c,
-            b'+' | b'-' | b'|' | b'^' | b'*' | b'/' | b'%' | b'<' | b'>' | b'&' | b'~' | b'$' | b','
-                | b'(' | b')' | b'[' | b']'
+            b'+' | b'-'
+                | b'|'
+                | b'^'
+                | b'*'
+                | b'/'
+                | b'%'
+                | b'<'
+                | b'>'
+                | b'&'
+                | b'~'
+                | b'$'
+                | b','
+                | b'('
+                | b')'
+                | b'['
+                | b']'
         )
     };
     while sc.more() {
@@ -863,7 +944,8 @@ pub fn mmixal(sc: &mut Sc, kw: &Keywords) {
 /// LexCrontab: nnCron.
 pub fn nncrontab(sc: &mut Sc, kw: &Keywords) {
     let ident = |c: u8| {
-        c.is_ascii_alphanumeric() || matches!(c, b'_' | b'-' | b'/' | b'$' | b'.' | b'<' | b'>' | b'@')
+        c.is_ascii_alphanumeric()
+            || matches!(c, b'_' | b'-' | b'/' | b'$' | b'.' | b'<' | b'>' | b'@')
     };
     let mut in_string = false;
     while sc.more() {
@@ -944,7 +1026,12 @@ pub fn nncrontab(sc: &mut Sc, kw: &Keywords) {
 
 /// LexPS: PostScript (level 3).
 pub fn postscript(sc: &mut Sc, kw: &Keywords) {
-    let delim = |c: u8| matches!(c, b'[' | b']' | b'{' | b'}' | b'/' | b'<' | b'>' | b'(' | b')' | b'%');
+    let delim = |c: u8| {
+        matches!(
+            c,
+            b'[' | b']' | b'{' | b'}' | b'/' | b'<' | b'>' | b'(' | b')' | b'%'
+        )
+    };
     let white = |c: u8| matches!(c, b' ' | b'\t' | b'\r' | b'\n' | 0x0c | 0);
     let base_digit = |c: u8, base: u32| (c as char).to_digit(36).is_some_and(|d| d < base);
     let base85 = |c: u8| (b'!'..=b'u').contains(&c) || c == b'z';

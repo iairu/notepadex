@@ -145,14 +145,23 @@ impl Keywords {
     fn with_lists(lists: HashMap<String, HashSet<String>>) -> Keywords {
         let lower = lists
             .iter()
-            .map(|(c, l)| (c.clone(), l.iter().map(|w| w.to_ascii_lowercase()).collect()))
+            .map(|(c, l)| {
+                (
+                    c.clone(),
+                    l.iter().map(|w| w.to_ascii_lowercase()).collect(),
+                )
+            })
             .collect();
         Keywords { lists, lower }
     }
 
     /// The words of a list.
     pub fn list(&self, class: &str) -> impl Iterator<Item = &str> {
-        self.lists.get(class).into_iter().flatten().map(String::as_str)
+        self.lists
+            .get(class)
+            .into_iter()
+            .flatten()
+            .map(String::as_str)
     }
 
     /// Whether `word` matches a word of the list, which may be
@@ -216,7 +225,12 @@ impl Keywords {
         Keywords::with_lists(
             lists
                 .iter()
-                .map(|(c, w)| (c.to_string(), w.split_whitespace().map(str::to_string).collect()))
+                .map(|(c, w)| {
+                    (
+                        c.to_string(),
+                        w.split_whitespace().map(str::to_string).collect(),
+                    )
+                })
                 .collect(),
         )
     }
@@ -259,7 +273,10 @@ pub fn style_names(lexer: &str) -> &'static HashMap<u8, String> {
 pub fn capture_for(style_name: &str) -> Option<&'static str> {
     let n = style_name.to_ascii_uppercase();
     let has = |w: &str| n.contains(w);
-    let word = |w: &str| n.split(|c: char| !c.is_ascii_alphanumeric()).any(|p| p == w);
+    let word = |w: &str| {
+        n.split(|c: char| !c.is_ascii_alphanumeric())
+            .any(|p| p == w)
+    };
     if has("WRONG") || has("GARBAGE") || has("UNKNOWN") || word("ERROR") || has("BAD ") {
         return Some("error");
     }
@@ -291,7 +308,11 @@ pub fn capture_for(style_name: &str) -> Option<&'static str> {
     if has("VAR IN") || has("STRING VAR") || has("REGEX VAR") {
         return Some("variable.special");
     }
-    if has("STRING") || has("QUOTE") || has("HEREDOC") || has("VERBATIM") || word("TEXT")
+    if has("STRING")
+        || has("QUOTE")
+        || has("HEREDOC")
+        || has("VERBATIM")
+        || word("TEXT")
         || has("CODE")
     {
         return Some("string");
@@ -299,38 +320,73 @@ pub fn capture_for(style_name: &str) -> Option<&'static str> {
     if has("CHARACTER") || word("CHAR") || word("CHARACTERS") {
         return Some("string.special");
     }
-    if has("NUMBER") || has("NUMERIC") || word("DATE") || word("TIME") || has("MONEY")
-        || has("PAIR") || has("TUPLE") || has("BINARY (")
+    if has("NUMBER")
+        || has("NUMERIC")
+        || word("DATE")
+        || word("TIME")
+        || has("MONEY")
+        || has("PAIR")
+        || has("TUPLE")
+        || has("BINARY (")
     {
         return Some("number");
     }
-    if has("PREPROC") || has("DIRECTIVE") || has("PRAGMA") || word("MACRO") || has("IF DEFINE")
+    if has("PREPROC")
+        || has("DIRECTIVE")
+        || has("PRAGMA")
+        || word("MACRO")
+        || has("IF DEFINE")
         || has("PREFACE")
     {
         return Some("preproc");
     }
-    if has("OPERATOR") || has("BRACES") || has("DELIMITER") || word("ASSIGN") || word("BINARY")
-        || word("SYMBOL") && !has("TABLE") || word("GROUP") || word("SPECIAL") || word("RECSTART")
+    if has("OPERATOR")
+        || has("BRACES")
+        || has("DELIMITER")
+        || word("ASSIGN")
+        || word("BINARY")
+        || word("SYMBOL") && !has("TABLE")
+        || word("GROUP")
+        || word("SPECIAL")
+        || word("RECSTART")
     {
         return Some("operator");
     }
     if has("LABEL") {
         return Some("label");
     }
-    if has("FUNCTION") || has("OPCODE") || word("COMMAND") || has("METHOD") || has("FILTER")
-        || has("PLUGIN") || has("CALLABLE") || has("SENT") || word("INSTR")
+    if has("FUNCTION")
+        || has("OPCODE")
+        || word("COMMAND")
+        || has("METHOD")
+        || has("FILTER")
+        || has("PLUGIN")
+        || has("CALLABLE")
+        || has("SENT")
+        || word("INSTR")
     {
         return Some("function");
     }
     if has("TYPE") || has("CLASS") || has("DATATYPES") || has("DOMAIN") || has("GRAMMAR") {
         return Some("type");
     }
-    if has("VARIABLE") || word("SCALAR") || word("ARRAY") || word("HASH") || word("VAR")
-        || has("GLOBAL") || has("POSITIONAL") || has("ASSOCIATIVE") || has("PARAMETER")
+    if has("VARIABLE")
+        || word("SCALAR")
+        || word("ARRAY")
+        || word("HASH")
+        || word("VAR")
+        || has("GLOBAL")
+        || has("POSITIONAL")
+        || has("ASSOCIATIVE")
+        || has("PARAMETER")
     {
         return Some("variable.special");
     }
-    if word("BOOL") || word("NIL") || word("SELF") || word("SUPER") || has("CONSTANT")
+    if word("BOOL")
+        || word("NIL")
+        || word("SELF")
+        || word("SUPER")
+        || has("CONSTANT")
         || has("PREDEFINED")
     {
         return Some("constant");
@@ -338,14 +394,28 @@ pub fn capture_for(style_name: &str) -> Option<&'static str> {
     if has("TAG") || has("SECTION") || has("TASK") || has("H RULE") || has("HRULE") {
         return Some("tag");
     }
-    if has("ATTRIBUTE") || has("PROPERTY") || has("ADVERB") || has("OPTION") || has("MODIFI")
-    {
+    if has("ATTRIBUTE") || has("PROPERTY") || has("ADVERB") || has("OPTION") || has("MODIFI") {
         return Some("attribute");
     }
-    if has("KEYWORD") || word("WORD") || word("WORD2") || has("INSTRUCTION") || has("STATEMENT")
-        || has("CONTROL") || word("MAJOR") || word("MINOR") || has("RETURN") || word("KWS")
-        || has("DECLARATION") || has("DEFWORDS") || has("PREWORD") || has("EVENT")
-        || has("RECTYPE") || has("TK ") || has("TCL ") || word("USER") || has("USER ")
+    if has("KEYWORD")
+        || word("WORD")
+        || word("WORD2")
+        || has("INSTRUCTION")
+        || has("STATEMENT")
+        || has("CONTROL")
+        || word("MAJOR")
+        || word("MINOR")
+        || has("RETURN")
+        || word("KWS")
+        || has("DECLARATION")
+        || has("DEFWORDS")
+        || has("PREWORD")
+        || has("EVENT")
+        || has("RECTYPE")
+        || has("TK ")
+        || has("TCL ")
+        || word("USER")
+        || has("USER ")
     {
         return Some("keyword");
     }
@@ -364,7 +434,7 @@ pub fn capture_for(style_name: &str) -> Option<&'static str> {
     if has("ANSI COLOR") || has(" ON ") || has(" ERROR") || has("DIFF") || has("ESC") {
         return Some("text.literal");
     }
-    if has("IDENTIFIER") || has("SYMBOL TABLE") || has("MU") {
+    if has("IDENTIFIER") || has("SYMBOL TABLE") || word("MU") {
         return Some("variable");
     }
     Some("text.literal")
@@ -573,7 +643,11 @@ impl<'a> Sc<'a> {
             }
         }
         self.pos < self.text.len()
-            && self.lexed.checkpoints.last().is_none_or(|c| c.pos < self.limit)
+            && self
+                .lexed
+                .checkpoints
+                .last()
+                .is_none_or(|c| c.pos < self.limit)
     }
 
     /// Moves on by a character. Arriving at a line start records a
@@ -881,7 +955,9 @@ impl LexDoc {
         }
         self.lex_to(range.end);
         let runs = &self.lexed.runs;
-        let first = runs.partition_point(|r| r.start <= range.start).saturating_sub(1);
+        let first = runs
+            .partition_point(|r| r.start <= range.start)
+            .saturating_sub(1);
         let lexer: Arc<str> = Arc::from(self.lexer.name);
         let mut out: Vec<Span> = Vec::new();
         for (i, r) in runs.iter().enumerate().skip(first) {
@@ -901,7 +977,11 @@ impl LexDoc {
             }
             match out.last_mut() {
                 Some(s) if s.key == key && s.end == a => s.end = b,
-                _ => out.push(Span { start: a, end: b, key }),
+                _ => out.push(Span {
+                    start: a,
+                    end: b,
+                    key,
+                }),
             }
         }
         out

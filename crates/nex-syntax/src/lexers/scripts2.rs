@@ -55,7 +55,14 @@ pub fn nim(sc: &mut Sc, kw: &Keywords) {
             }
             p += 1;
         }
-        (p, if kw.has("instre1", &s) { WORD } else { IDENTIFIER })
+        (
+            p,
+            if kw.has("instre1", &s) {
+                WORD
+            } else {
+                IDENTIFIER
+            },
+        )
     };
     let digits = |mut p: usize, ok: fn(u8) -> bool| {
         while at(p) == b'_' || ok(at(p)) {
@@ -340,7 +347,10 @@ pub fn nsis(sc: &mut Sc, kw: &Keywords) {
         }
         if state == SCE_NSIS_COMMENT || state == SCE_NSIS_COMMENTBOX {
             sc.colour_to(i + 1, state);
-        } else if matches!(state, SCE_NSIS_STRINGDQ | SCE_NSIS_STRINGLQ | SCE_NSIS_STRINGRQ) {
+        } else if matches!(
+            state,
+            SCE_NSIS_STRINGDQ | SCE_NSIS_STRINGLQ | SCE_NSIS_STRINGRQ
+        ) {
             let mut ignore_dollar = false;
             if var_in_string && c == b'$' {
                 var_in_string = false;
@@ -431,7 +441,10 @@ pub fn rebol(sc: &mut Sc, kw: &Keywords) {
         if sc.at_line_end() {
             if !matches!(
                 sc.state,
-                SCE_REBOL_BRACEDSTRING | SCE_REBOL_COMMENTBLOCK | SCE_REBOL_BINARY | SCE_REBOL_PREFACE
+                SCE_REBOL_BRACEDSTRING
+                    | SCE_REBOL_COMMENTBLOCK
+                    | SCE_REBOL_BINARY
+                    | SCE_REBOL_PREFACE
             ) {
                 sc.set_state(SCE_REBOL_DEFAULT);
             }
@@ -473,7 +486,9 @@ pub fn rebol(sc: &mut Sc, kw: &Keywords) {
                 sc.change_state(SCE_REBOL_MONEY);
             }
         }
-        if sc.state == SCE_REBOL_IDENTIFIER || (SCE_REBOL_WORD..=SCE_REBOL_WORD8).contains(&sc.state) {
+        if sc.state == SCE_REBOL_IDENTIFIER
+            || (SCE_REBOL_WORD..=SCE_REBOL_WORD8).contains(&sc.state)
+        {
             if !word(c) || c == b'/' {
                 let s = sc.current_lower();
                 block_comment = s == "comment";
@@ -595,8 +610,8 @@ pub fn smalltalk(sc: &mut Sc, kw: &Keywords) {
             b'A'..=b'Z' => 10,
             b'a'..=b'z' | b'_' => 2,
             b'(' | b')' | b'.' | b':' | b';' | b'[' | b']' | b'^' | b'{' | b'}' => 4,
-            b'!' | b'%' | b'&' | b'*' | b'+' | b',' | b'-' | b'/' | b'<' | b'=' | b'>' | b'?' | b'@'
-            | b'\\' | b'|' | b'~' => 16,
+            b'!' | b'%' | b'&' | b'*' | b'+' | b',' | b'-' | b'/' | b'<' | b'=' | b'>' | b'?'
+            | b'@' | b'\\' | b'|' | b'~' => 16,
             _ => 0,
         }
     }
@@ -812,7 +827,9 @@ pub fn sttxt(sc: &mut Sc, kw: &Keywords) {
         match sc.state {
             SCE_STTXT_NUMBER if !number(c) => sc.set_state(SCE_STTXT_DEFAULT),
             SCE_STTXT_HEXNUMBER | SCE_STTXT_DATETIME => {
-                if (sc.state == SCE_STTXT_HEXNUMBER && hex(c)) || (sc.state == SCE_STTXT_DATETIME && date_time(c)) {
+                if (sc.state == SCE_STTXT_HEXNUMBER && hex(c))
+                    || (sc.state == SCE_STTXT_DATETIME && date_time(c))
+                {
                     sc.forward();
                     continue 'outer;
                 } else if sc.state == SCE_STTXT_HEXNUMBER && date_time(c) {
@@ -833,7 +850,11 @@ pub fn sttxt(sc: &mut Sc, kw: &Keywords) {
                 sc.forward_set_state(SCE_STTXT_DEFAULT);
             }
             SCE_STTXT_STRING1 | SCE_STTXT_STRING2 => {
-                let q = if sc.state == SCE_STTXT_STRING1 { b'\'' } else { b'"' };
+                let q = if sc.state == SCE_STTXT_STRING1 {
+                    b'\''
+                } else {
+                    b'"'
+                };
                 if sc.at_line_end() {
                     sc.set_state(SCE_STTXT_STRINGEOL);
                 } else if c == q && sc.ch_prev() != b'$' {
@@ -909,7 +930,8 @@ pub fn spice(sc: &mut Sc, kw: &Keywords) {
             sc.forward_set_state(SCE_SPICE_DEFAULT);
         } else if c.is_ascii_digit() || c == b'#' {
             sc.set_state(SCE_SPICE_NUMBER);
-            while !sc.at_end() && (!separator(sc.ch()) || (sc.ch() == b'.' && sc.ch_next() != b'.')) {
+            while !sc.at_end() && (!separator(sc.ch()) || (sc.ch() == b'.' && sc.ch_next() != b'.'))
+            {
                 sc.forward();
             }
             if matches!(sc.ch_prev(), b'e' | b'E') && matches!(sc.ch(), b'+' | b'-') {
@@ -954,7 +976,9 @@ pub fn tcl(sc: &mut Sc, kw: &Keywords) {
     const LS_BRACE_ONLY: i32 = 32;
     let word = |c: u8| c >= 0x80 || c.is_ascii_alphanumeric() || matches!(c, b'_' | b':' | b'.');
     let word_start = |c: u8| c >= 0x80 || c == b':' || c.is_ascii_alphabetic() || c == b'_';
-    let number = |c: u8| c < 0x80 && (c.is_ascii_hexdigit() || matches!(c, b'e' | b'E' | b'.' | b'-' | b'+'));
+    let number = |c: u8| {
+        c < 0x80 && (c.is_ascii_hexdigit() || matches!(c, b'e' | b'E' | b'.' | b'-' | b'+'))
+    };
     let space = |c: u8| c == b' ' || (0x09..=0x0d).contains(&c);
     let comment = |s: u8| {
         matches!(
@@ -1080,7 +1104,10 @@ pub fn tcl(sc: &mut Sc, kw: &Keywords) {
                         sc.change_state(pick(SCE_TCL_WORD3));
                     } else if kw.has("type2", s) {
                         sc.change_state(pick(SCE_TCL_WORD4));
-                    } else if sc.rel(-(s.len() as isize) - 1) == b'{' && kw.has("type3", s) && c == b'}' {
+                    } else if sc.rel(-(s.len() as isize) - 1) == b'{'
+                        && kw.has("type3", s)
+                        && c == b'}'
+                    {
                         sc.change_state(SCE_TCL_EXPAND);
                     }
                     if kw.has("type4", s) {
@@ -1094,7 +1121,11 @@ pub fn tcl(sc: &mut Sc, kw: &Keywords) {
                     }
                 }
                 expected = false;
-                sc.set_state(if quote { SCE_TCL_IN_QUOTE } else { SCE_TCL_DEFAULT });
+                sc.set_state(if quote {
+                    SCE_TCL_IN_QUOTE
+                } else {
+                    SCE_TCL_DEFAULT
+                });
             } else if sc.state == SCE_TCL_MODIFIER || sc.state == SCE_TCL_IDENTIFIER {
                 sc.set_state(SCE_TCL_DEFAULT);
             }
@@ -1218,7 +1249,9 @@ pub fn tcl(sc: &mut Sc, kw: &Keywords) {
                     }
                     b'#' => {
                         let p = sc.ch_prev();
-                        if (space(p) || super::basic::is_operator(p)) && sc.ch_next().is_ascii_hexdigit() {
+                        if (space(p) || super::basic::is_operator(p))
+                            && sc.ch_next().is_ascii_hexdigit()
+                        {
                             sc.set_state(SCE_TCL_NUMBER);
                         }
                     }
@@ -1259,7 +1292,9 @@ pub fn visualprolog(sc: &mut Sc, kw: &Keywords) {
             self.kinds = v & 0xFFFF;
         }
         fn get(&self) -> i32 {
-            ((self.verbatim as u32) << 31) as i32 | (self.closing as i32) << 16 | (self.kinds & 0xFFFF)
+            ((self.verbatim as u32) << 31) as i32
+                | (self.closing as i32) << 16
+                | (self.kinds & 0xFFFF)
         }
         fn enter(&mut self, k: i32) {
             if self.kinds < (1 << 28) {

@@ -10,12 +10,21 @@ use super::*;
 /// 128..135, and the preprocessor.
 pub fn rc(sc: &mut Sc, kw: &Keywords) {
     const SUBSTYLES: [&str; 8] = [
-        "substyle1", "substyle2", "substyle3", "substyle4", "substyle5", "substyle6", "substyle7",
+        "substyle1",
+        "substyle2",
+        "substyle3",
+        "substyle4",
+        "substyle5",
+        "substyle6",
+        "substyle7",
         "substyle8",
     ];
     let word = |c: u8| c >= 0x80 || c.is_ascii_alphanumeric() || c == b'_';
     let word_start = |c: u8| c >= 0x80 || c.is_ascii_alphabetic() || c == b'_';
-    if matches!(sc.state, SCE_C_STRINGEOL | SCE_C_COMMENTLINE | SCE_C_COMMENTLINEDOC) {
+    if matches!(
+        sc.state,
+        SCE_C_STRINGEOL | SCE_C_COMMENTLINE | SCE_C_COMMENTLINEDOC
+    ) {
         sc.state = SCE_C_DEFAULT;
     }
     // a preprocessor line that goes on (`\` at its end)
@@ -42,7 +51,12 @@ pub fn rc(sc: &mut Sc, kw: &Keywords) {
         }
         match sc.state {
             SCE_C_OPERATOR => sc.set_state(SCE_C_DEFAULT),
-            SCE_C_NUMBER if !(word(c) || c == b'.' || (matches!(c, b'+' | b'-') && matches!(lower(sc.ch_prev()), b'e' | b'p'))) => {
+            SCE_C_NUMBER
+                if !(word(c)
+                    || c == b'.'
+                    || (matches!(c, b'+' | b'-')
+                        && matches!(lower(sc.ch_prev()), b'e' | b'p'))) =>
+            {
                 sc.set_state(SCE_C_DEFAULT)
             }
             SCE_C_IDENTIFIER if !word(c) => {
@@ -77,7 +91,11 @@ pub fn rc(sc: &mut Sc, kw: &Keywords) {
                 sc.set_state(SCE_C_DEFAULT)
             }
             SCE_C_STRING | SCE_C_CHARACTER => {
-                let q = if sc.state == SCE_C_STRING { b'"' } else { b'\'' };
+                let q = if sc.state == SCE_C_STRING {
+                    b'"'
+                } else {
+                    b'\''
+                };
                 if c == b'\\' {
                     if matches!(sc.ch_next(), b'"' | b'\'' | b'\\') {
                         sc.forward();
@@ -187,7 +205,9 @@ pub fn verilog(sc: &mut Sc, kw: &Keywords) {
             if c == b'`' {
                 sc.set_state(SCE_V_PREPROCESSOR);
                 sc.forward();
-            } else if is_digit(c) || (c == b'\'' && matches!(lower(sc.ch_next()), b'b' | b'o' | b'd' | b'h' | b's')) {
+            } else if is_digit(c)
+                || (c == b'\'' && matches!(lower(sc.ch_next()), b'b' | b'o' | b'd' | b'h' | b's'))
+            {
                 sc.set_state(SCE_V_NUMBER);
             } else if word_start(c) {
                 sc.set_state(SCE_V_IDENTIFIER);
@@ -267,7 +287,10 @@ pub fn escript(sc: &mut Sc, kw: &Keywords) {
                 sc.set_state(SCE_ESCRIPT_COMMENTLINE);
             } else if c == b'"' {
                 sc.set_state(SCE_ESCRIPT_STRING);
-            } else if matches!(c, b'+' | b'-' | b'*' | b'/' | b'=' | b'<' | b'>' | b'&' | b'|' | b'!' | b'?' | b':') {
+            } else if matches!(
+                c,
+                b'+' | b'-' | b'*' | b'/' | b'=' | b'<' | b'>' | b'&' | b'|' | b'!' | b'?' | b':'
+            ) {
                 sc.set_state(SCE_ESCRIPT_OPERATOR);
             } else if c == b'{' || c == b'}' {
                 sc.set_state(SCE_ESCRIPT_BRACE);
@@ -284,7 +307,10 @@ pub fn oscript(sc: &mut Sc, kw: &Keywords) {
     let ident = |c: u8| c.is_ascii_alphanumeric() || c == b'_';
     let ident_start = |c: u8| c.is_ascii_alphabetic() || c == b'_';
     let number = |c: u8, n: u8| {
-        c.is_ascii_digit() || lower(c) == b'e' || c == b'.' || (matches!(c, b'-' | b'+') && lower(n) == b'e')
+        c.is_ascii_digit()
+            || lower(c) == b'e'
+            || c == b'.'
+            || (matches!(c, b'-' | b'+') && lower(n) == b'e')
     };
     let op = |c: u8| b"%^&*()-+={}[]:;<>,/?!.~|\\".contains(&c);
     let classify = |sc: &mut Sc| {
@@ -320,7 +346,10 @@ pub fn oscript(sc: &mut Sc, kw: &Keywords) {
             sc.set_state(SCE_OSCRIPT_DEFAULT);
         }
     };
-    if matches!(sc.state, SCE_OSCRIPT_LINE_COMMENT | SCE_OSCRIPT_PREPROCESSOR) {
+    if matches!(
+        sc.state,
+        SCE_OSCRIPT_LINE_COMMENT | SCE_OSCRIPT_PREPROCESSOR
+    ) {
         sc.state = SCE_OSCRIPT_DEFAULT;
     }
     let (mut first_token, mut first_ident) = (true, true);
@@ -329,7 +358,10 @@ pub fn oscript(sc: &mut Sc, kw: &Keywords) {
         if sc.at_line_start() {
             first_token = true;
             first_ident = true;
-        } else if first_ident && sc.state != SCE_OSCRIPT_DEFAULT && sc.state != SCE_OSCRIPT_IDENTIFIER {
+        } else if first_ident
+            && sc.state != SCE_OSCRIPT_DEFAULT
+            && sc.state != SCE_OSCRIPT_IDENTIFIER
+        {
             first_ident = false;
         }
         let c = sc.ch();
@@ -353,7 +385,11 @@ pub fn oscript(sc: &mut Sc, kw: &Keywords) {
             }
             SCE_OSCRIPT_NUMBER if !number(c, sc.ch_next()) => sc.set_state(SCE_OSCRIPT_DEFAULT),
             SCE_OSCRIPT_SINGLEQUOTE_STRING | SCE_OSCRIPT_DOUBLEQUOTE_STRING => {
-                let q = if sc.state == SCE_OSCRIPT_SINGLEQUOTE_STRING { b'\'' } else { b'"' };
+                let q = if sc.state == SCE_OSCRIPT_SINGLEQUOTE_STRING {
+                    b'\''
+                } else {
+                    b'"'
+                };
                 if c == q {
                     if sc.ch_next() == q {
                         sc.forward();
@@ -368,9 +404,14 @@ pub fn oscript(sc: &mut Sc, kw: &Keywords) {
                 sc.forward();
                 sc.forward_set_state(SCE_OSCRIPT_DEFAULT);
             }
-            SCE_OSCRIPT_LINE_COMMENT if sc.at_line_end() => sc.forward_set_state(SCE_OSCRIPT_DEFAULT),
+            SCE_OSCRIPT_LINE_COMMENT if sc.at_line_end() => {
+                sc.forward_set_state(SCE_OSCRIPT_DEFAULT)
+            }
             SCE_OSCRIPT_PREPROCESSOR => {
-                if sc.current().len() == 10 && !c.is_ascii_alphanumeric() && sc.current_lower() == "#ifdef doc" {
+                if sc.current().len() == 10
+                    && !c.is_ascii_alphanumeric()
+                    && sc.current_lower() == "#ifdef doc"
+                {
                     sc.change_state(SCE_OSCRIPT_DOC_COMMENT);
                     end_doc = false;
                     sc.user = 0;
@@ -433,8 +474,19 @@ pub fn oscript(sc: &mut Sc, kw: &Keywords) {
 /// LexBaan: Baan C (Infor LN).
 pub fn baan(sc: &mut Sc, kw: &Keywords) {
     const PREPROCESSOR_TAGS: [&str; 13] = [
-        "#context_off", "#context_on", "#define", "#elif", "#else", "#endif", "#ident", "#if",
-        "#ifdef", "#ifndef", "#include", "#pragma", "#undef",
+        "#context_off",
+        "#context_on",
+        "#define",
+        "#elif",
+        "#else",
+        "#endif",
+        "#ident",
+        "#if",
+        "#ifdef",
+        "#ifndef",
+        "#include",
+        "#pragma",
+        "#undef",
     ];
     const CLASSES: [(&str, u8); 7] = [
         ("instre2", SCE_BAAN_WORD2),
@@ -446,9 +498,8 @@ pub fn baan(sc: &mut Sc, kw: &Keywords) {
         ("type6", SCE_BAAN_WORD8),
     ];
     let word = |c: u8| c >= 0x80 || c.is_ascii_alphanumeric() || matches!(c, b'.' | b'_' | b'$');
-    let op = |c: u8| {
-        c.is_ascii_punctuation() && !matches!(c, b'_' | b'$' | b'"' | b'#' | b'|' | b'\\')
-    };
+    let op =
+        |c: u8| c.is_ascii_punctuation() && !matches!(c, b'_' | b'$' | b'"' | b'#' | b'|' | b'\\');
     if sc.state == SCE_BAAN_STRINGEOL {
         sc.state = SCE_BAAN_DEFAULT;
     }
@@ -463,7 +514,8 @@ pub fn baan(sc: &mut Sc, kw: &Keywords) {
                 let l = lower(c);
                 if is_space(c) || op(c) && !matches!(c, b'.' | b'-' | b'+') {
                     sc.set_state(SCE_BAAN_DEFAULT);
-                } else if (hex && !(l == b'x' || l == b'e' || is_hex(c) || matches!(c, b'.' | b'-' | b'+')))
+                } else if (hex
+                    && !(l == b'x' || l == b'e' || is_hex(c) || matches!(c, b'.' | b'-' | b'+')))
                     || (!hex && !(l == b'e' || is_digit(c) || matches!(c, b'.' | b'-' | b'+')))
                 {
                     hex = false;
@@ -474,7 +526,9 @@ pub fn baan(sc: &mut Sc, kw: &Keywords) {
             SCE_BAAN_IDENTIFIER if !word(c) => {
                 let s = sc.current_lower();
                 let with_colon = format!("{s}:");
-                let has = |class: &str| kw.has_ci(class, &s) || (c == b':' && kw.has_ci(class, &with_colon));
+                let has = |class: &str| {
+                    kw.has_ci(class, &s) || (c == b':' && kw.has_ci(class, &with_colon))
+                };
                 if has("instre1") {
                     sc.change_state(SCE_BAAN_WORD);
                     domain = s == "domain";
@@ -572,7 +626,8 @@ pub fn baan(sc: &mut Sc, kw: &Keywords) {
         }
         if sc.at_line_end() {
             visible = 0;
-            (domain, function, preproc, ignore_string, defines, hex) = (false, false, false, false, false, false);
+            (domain, function, preproc, ignore_string, defines, hex) =
+                (false, false, false, false, false, false);
         } else if !is_space(sc.ch()) {
             visible += 1;
         }
@@ -596,7 +651,8 @@ pub fn coffeescript(sc: &mut Sc, kw: &Keywords) {
                 | SCE_COFFEESCRIPT_REGEX
         )
     };
-    let word_start = |c: u8| c >= 0x80 || c.is_ascii_alphabetic() || matches!(c, b'_' | b'$' | b'@');
+    let word_start =
+        |c: u8| c >= 0x80 || c.is_ascii_alphabetic() || matches!(c, b'_' | b'$' | b'@');
     let word = |c: u8| c >= 0x80 || c.is_ascii_alphanumeric() || matches!(c, b'.' | b'_' | b'$');
     let ok_before_re = |c: u8| b"([{=,:;!%^&*|?~+-".contains(&c);
     // the last thing before the regex is a keyword (`return /x/`)
@@ -650,7 +706,9 @@ pub fn coffeescript(sc: &mut Sc, kw: &Keywords) {
                 }
                 sc.set_state(SCE_COFFEESCRIPT_DEFAULT);
             }
-            SCE_COFFEESCRIPT_WORD | SCE_COFFEESCRIPT_WORD2 | SCE_COFFEESCRIPT_GLOBALCLASS
+            SCE_COFFEESCRIPT_WORD
+            | SCE_COFFEESCRIPT_WORD2
+            | SCE_COFFEESCRIPT_GLOBALCLASS
             | SCE_COFFEESCRIPT_INSTANCEPROPERTY
                 if !word(c) =>
             {

@@ -88,7 +88,14 @@ fn skip_whitespace_comment(sc: &Sc, p: &mut usize) {
     }
 }
 
-fn disambiguate_bareword(sc: &Sc, bk: usize, mut fw: usize, back_flag: u8, back_pos: usize, end: usize) -> u8 {
+fn disambiguate_bareword(
+    sc: &Sc,
+    bk: usize,
+    mut fw: usize,
+    back_flag: u8,
+    back_pos: usize,
+    end: usize,
+) -> u8 {
     let mut result = 0;
     let mut brace = false;
     if back_flag == BACK_NONE {
@@ -465,7 +472,12 @@ pub fn perl(sc: &mut Sc, kw: &Keywords) {
     // lexing never starts again inside anything but these
     if !matches!(
         sc.state,
-        SCE_PL_DEFAULT | SCE_PL_COMMENTLINE | SCE_PL_POD | SCE_PL_POD_VERB | SCE_PL_DATASECTION | SCE_PL_ERROR
+        SCE_PL_DEFAULT
+            | SCE_PL_COMMENTLINE
+            | SCE_PL_POD
+            | SCE_PL_POD_VERB
+            | SCE_PL_DATASECTION
+            | SCE_PL_ERROR
     ) {
         sc.state = SCE_PL_DEFAULT;
     }
@@ -490,7 +502,8 @@ pub fn perl(sc: &mut Sc, kw: &Keywords) {
                 back_pos = sc.pos;
             }
             SCE_PL_IDENTIFIER => {
-                if (!word(sc.ch()) && sc.ch() != b'\'') || sc.matches("..") || sc.ch_prev() == b'>' {
+                if (!word(sc.ch()) && sc.ch() != b'\'') || sc.matches("..") || sc.ch_prev() == b'>'
+                {
                     sc.set_state(SCE_PL_DEFAULT);
                 }
             }
@@ -808,7 +821,9 @@ pub fn perl(sc: &mut Sc, kw: &Keywords) {
                             if is_space(c) {
                                 Some(0)
                             } else if c == b'#'
-                                && is_space_or_tab(text.get((pos + len).wrapping_sub(1)).copied().unwrap_or(0))
+                                && is_space_or_tab(
+                                    text.get((pos + len).wrapping_sub(1)).copied().unwrap_or(0),
+                                )
                             {
                                 Some(3)
                             } else {
@@ -849,13 +864,8 @@ pub fn perl(sc: &mut Sc, kw: &Keywords) {
                     }
                 }
             }
-            SCE_PL_STRING_Q
-            | SCE_PL_STRING_QQ
-            | SCE_PL_STRING_QX
-            | SCE_PL_STRING_QW
-            | SCE_PL_STRING
-            | SCE_PL_CHARACTER
-            | SCE_PL_BACKTICKS => {
+            SCE_PL_STRING_Q | SCE_PL_STRING_QQ | SCE_PL_STRING_QX | SCE_PL_STRING_QW
+            | SCE_PL_STRING | SCE_PL_CHARACTER | SCE_PL_BACKTICKS => {
                 if quote.down == 0 && !is_space(sc.ch()) {
                     quote.open(sc.ch());
                 } else {
@@ -1168,7 +1178,9 @@ pub fn perl(sc: &mut Sc, kw: &Keywords) {
                                 prefer_re = !after_operand(sc);
                             }
                         }
-                        SCE_PL_POD | SCE_PL_HERE_Q | SCE_PL_HERE_QQ | SCE_PL_HERE_QX => prefer_re = true,
+                        SCE_PL_POD | SCE_PL_HERE_Q | SCE_PL_HERE_QQ | SCE_PL_HERE_QX => {
+                            prefer_re = true
+                        }
                         _ => {}
                     }
                 }
@@ -1247,7 +1259,9 @@ pub fn perl(sc: &mut Sc, kw: &Keywords) {
                     }
                     sc.set_state(SCE_PL_OPERATOR);
                 }
-                if disambiguate_bareword(sc, bk, bk + fw as usize, back_flag, back_pos, end) & 2 != 0 {
+                if disambiguate_bareword(sc, bk, bk + fw as usize, back_flag, back_pos, end) & 2
+                    != 0
+                {
                     sc.change_state(SCE_PL_IDENTIFIER);
                 }
                 back_flag = BACK_NONE;

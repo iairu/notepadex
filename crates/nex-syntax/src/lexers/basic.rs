@@ -48,8 +48,12 @@ fn basic(sc: &mut Sc, kw: &Keywords, comment: u8) {
                 SCE_B_OPERATOR if !basic_operator(sc.ch()) || sc.ch() == b'#' => {
                     sc.set_state(SCE_B_DEFAULT)
                 }
-                SCE_B_LABEL | SCE_B_CONSTANT if !basic_ident(sc.ch()) => sc.set_state(SCE_B_DEFAULT),
-                SCE_B_NUMBER if !(is_digit(sc.ch()) || sc.ch() == b'.') => sc.set_state(SCE_B_DEFAULT),
+                SCE_B_LABEL | SCE_B_CONSTANT if !basic_ident(sc.ch()) => {
+                    sc.set_state(SCE_B_DEFAULT)
+                }
+                SCE_B_NUMBER if !(is_digit(sc.ch()) || sc.ch() == b'.') => {
+                    sc.set_state(SCE_B_DEFAULT)
+                }
                 SCE_B_HEXNUMBER if !is_hex(sc.ch()) => sc.set_state(SCE_B_DEFAULT),
                 SCE_B_BINNUMBER if !matches!(sc.ch(), b'0' | b'1') => sc.set_state(SCE_B_DEFAULT),
                 SCE_B_STRING => {
@@ -61,7 +65,9 @@ fn basic(sc: &mut Sc, kw: &Keywords, comment: u8) {
                         sc.set_state(SCE_B_DEFAULT);
                     }
                 }
-                SCE_B_COMMENT | SCE_B_PREPROCESSOR if sc.at_line_end() => sc.set_state(SCE_B_DEFAULT),
+                SCE_B_COMMENT | SCE_B_PREPROCESSOR if sc.at_line_end() => {
+                    sc.set_state(SCE_B_DEFAULT)
+                }
                 SCE_B_DOCLINE => {
                     if sc.at_line_end() {
                         sc.set_state(SCE_B_DEFAULT);
@@ -205,7 +211,10 @@ pub fn vb(sc: &mut Sc, kw: &Keywords) {
         }
     };
     const FILENUMBER: u8 = 100;
-    if matches!(sc.state, SCE_B_STRINGEOL | SCE_B_COMMENT | SCE_B_PREPROCESSOR) {
+    if matches!(
+        sc.state,
+        SCE_B_STRINGEOL | SCE_B_COMMENT | SCE_B_PREPROCESSOR
+    ) {
         sc.state = SCE_B_DEFAULT;
     }
     let mut visible = 0;
@@ -304,8 +313,29 @@ pub fn vb(sc: &mut Sc, kw: &Keywords) {
 pub fn is_operator(c: u8) -> bool {
     matches!(
         c,
-        b'%' | b'^' | b'&' | b'*' | b'(' | b')' | b'-' | b'+' | b'=' | b'|' | b'{' | b'}' | b'['
-            | b']' | b':' | b';' | b'<' | b'>' | b',' | b'/' | b'?' | b'!' | b'.' | b'~'
+        b'%' | b'^'
+            | b'&'
+            | b'*'
+            | b'('
+            | b')'
+            | b'-'
+            | b'+'
+            | b'='
+            | b'|'
+            | b'{'
+            | b'}'
+            | b'['
+            | b']'
+            | b':'
+            | b';'
+            | b'<'
+            | b'>'
+            | b','
+            | b'/'
+            | b'?'
+            | b'!'
+            | b'.'
+            | b'~'
     )
 }
 
@@ -314,12 +344,25 @@ pub fn is_operator(c: u8) -> bool {
 /// LexAU3: AutoIt.
 pub fn autoit(sc: &mut Sc, kw: &Keywords) {
     let word = |c: u8| c < 0x80 && (c.is_ascii_alphanumeric() || c == b'_');
-    let word_start =
-        |c: u8| c < 0x80 && (c.is_ascii_alphanumeric() || matches!(c, b'_' | b'@' | b'#' | b'$' | b'.'));
+    let word_start = |c: u8| {
+        c < 0x80 && (c.is_ascii_alphanumeric() || matches!(c, b'_' | b'@' | b'#' | b'$' | b'.'))
+    };
     let op = |c: u8| {
         matches!(
             c,
-            b'+' | b'-' | b'*' | b'/' | b'&' | b'^' | b'=' | b'<' | b'>' | b'(' | b')' | b'[' | b']' | b','
+            b'+' | b'-'
+                | b'*'
+                | b'/'
+                | b'&'
+                | b'^'
+                | b'='
+                | b'<'
+                | b'>'
+                | b'('
+                | b')'
+                | b'['
+                | b']'
+                | b','
         )
     };
     // a line that ends in ` _` goes on on the next
@@ -343,7 +386,10 @@ pub fn autoit(sc: &mut Sc, kw: &Keywords) {
                 if sc.at_line_start() {
                     let rest = sc.text[sc.pos..sc.line_end_of(sc.pos)].trim_ascii_start();
                     let rest = String::from_utf8_lossy(rest).to_ascii_lowercase();
-                    let w: String = rest.chars().take_while(|c| c.is_ascii_alphanumeric() || *c == '#' || *c == '-').collect();
+                    let w: String = rest
+                        .chars()
+                        .take_while(|c| c.is_ascii_alphanumeric() || *c == '#' || *c == '-')
+                        .collect();
                     if w == "#ce" || w == "#comments-end" {
                         let end = sc.line_end_of(sc.pos);
                         while sc.pos < end {
@@ -507,7 +553,9 @@ pub fn autoit(sc: &mut Sc, kw: &Keywords) {
 /// LexHollywood.
 pub fn hollywood(sc: &mut Sc, kw: &Keywords) {
     let ident = |c: u8| c.is_ascii_alphanumeric() || c == b'_';
-    let op = |c: u8| c < 128 && c.is_ascii_punctuation() && !matches!(c, b'"' | b'_' | b'$' | b'#' | b'@' | b';');
+    let op = |c: u8| {
+        c < 128 && c.is_ascii_punctuation() && !matches!(c, b'"' | b'_' | b'$' | b'#' | b'@' | b';')
+    };
     while sc.more() {
         let c = sc.ch();
         match sc.state {
@@ -529,7 +577,9 @@ pub fn hollywood(sc: &mut Sc, kw: &Keywords) {
             SCE_HOLLYWOOD_PREPROCESSOR | SCE_HOLLYWOOD_CONSTANT if !ident(c) => {
                 sc.set_state(SCE_HOLLYWOOD_DEFAULT)
             }
-            SCE_HOLLYWOOD_NUMBER if !(is_digit(c) || c == b'.') => sc.set_state(SCE_HOLLYWOOD_DEFAULT),
+            SCE_HOLLYWOOD_NUMBER if !(is_digit(c) || c == b'.') => {
+                sc.set_state(SCE_HOLLYWOOD_DEFAULT)
+            }
             SCE_HOLLYWOOD_HEXNUMBER if !is_hex(c) => sc.set_state(SCE_HOLLYWOOD_DEFAULT),
             SCE_HOLLYWOOD_STRING => {
                 if c == b'\\' {

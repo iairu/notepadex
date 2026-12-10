@@ -39,7 +39,14 @@ fn paint(sc: &mut Sc, fields: &[(usize, u8)]) {
             let mut odd = true;
             while i < to {
                 let e = (i + 2).min(to);
-                sc.colour_to(e, if odd { SCE_HEX_DATA_ODD } else { SCE_HEX_DATA_EVEN });
+                sc.colour_to(
+                    e,
+                    if odd {
+                        SCE_HEX_DATA_ODD
+                    } else {
+                        SCE_HEX_DATA_EVEN
+                    },
+                );
                 odd = !odd;
                 i = e;
             }
@@ -109,11 +116,32 @@ pub fn srec(sc: &mut Sc, _kw: &Keywords) {
             sc,
             &[
                 (1, SCE_HEX_RECSTART),
-                (1, if addr_type == SCE_HEX_ADDRESSFIELD_UNKNOWN { SCE_HEX_RECTYPE_UNKNOWN } else { SCE_HEX_RECTYPE }),
-                (2, if count_ok { SCE_HEX_BYTECOUNT } else { SCE_HEX_BYTECOUNT_WRONG }),
+                (
+                    1,
+                    if addr_type == SCE_HEX_ADDRESSFIELD_UNKNOWN {
+                        SCE_HEX_RECTYPE_UNKNOWN
+                    } else {
+                        SCE_HEX_RECTYPE
+                    },
+                ),
+                (
+                    2,
+                    if count_ok {
+                        SCE_HEX_BYTECOUNT
+                    } else {
+                        SCE_HEX_BYTECOUNT_WRONG
+                    },
+                ),
                 (addr_size * 2, addr_type),
                 (data_size * 2, data_type),
-                (2, if checksum_ok { SCE_HEX_CHECKSUM } else { SCE_HEX_CHECKSUM_WRONG }),
+                (
+                    2,
+                    if checksum_ok {
+                        SCE_HEX_CHECKSUM
+                    } else {
+                        SCE_HEX_CHECKSUM_WRONG
+                    },
+                ),
             ],
         );
     });
@@ -153,11 +181,32 @@ pub fn ihex(sc: &mut Sc, _kw: &Keywords) {
             sc,
             &[
                 (1, SCE_HEX_RECSTART),
-                (2, if count_ok { SCE_HEX_BYTECOUNT } else { SCE_HEX_BYTECOUNT_WRONG }),
+                (
+                    2,
+                    if count_ok {
+                        SCE_HEX_BYTECOUNT
+                    } else {
+                        SCE_HEX_BYTECOUNT_WRONG
+                    },
+                ),
                 (4, addr_type),
-                (2, if addr_type == SCE_HEX_ADDRESSFIELD_UNKNOWN { SCE_HEX_RECTYPE_UNKNOWN } else { SCE_HEX_RECTYPE }),
+                (
+                    2,
+                    if addr_type == SCE_HEX_ADDRESSFIELD_UNKNOWN {
+                        SCE_HEX_RECTYPE_UNKNOWN
+                    } else {
+                        SCE_HEX_RECTYPE
+                    },
+                ),
                 (data_size * 2, data_type),
-                (2, if checksum_ok { SCE_HEX_CHECKSUM } else { SCE_HEX_CHECKSUM_WRONG }),
+                (
+                    2,
+                    if checksum_ok {
+                        SCE_HEX_CHECKSUM
+                    } else {
+                        SCE_HEX_CHECKSUM_WRONG
+                    },
+                ),
             ],
         );
     });
@@ -185,9 +234,30 @@ pub fn tehex(sc: &mut Sc, _kw: &Keywords) {
             sc,
             &[
                 (1, SCE_HEX_RECSTART),
-                (2, if count_ok { SCE_HEX_BYTECOUNT } else { SCE_HEX_BYTECOUNT_WRONG }),
-                (1, if addr_type == SCE_HEX_ADDRESSFIELD_UNKNOWN { SCE_HEX_RECTYPE_UNKNOWN } else { SCE_HEX_RECTYPE }),
-                (2, if checksum_ok { SCE_HEX_CHECKSUM } else { SCE_HEX_CHECKSUM_WRONG }),
+                (
+                    2,
+                    if count_ok {
+                        SCE_HEX_BYTECOUNT
+                    } else {
+                        SCE_HEX_BYTECOUNT_WRONG
+                    },
+                ),
+                (
+                    1,
+                    if addr_type == SCE_HEX_ADDRESSFIELD_UNKNOWN {
+                        SCE_HEX_RECTYPE_UNKNOWN
+                    } else {
+                        SCE_HEX_RECTYPE
+                    },
+                ),
+                (
+                    2,
+                    if checksum_ok {
+                        SCE_HEX_CHECKSUM
+                    } else {
+                        SCE_HEX_CHECKSUM_WRONG
+                    },
+                ),
                 (9, addr_type),
                 (digits.saturating_sub(14), SCE_HEX_DATA_ODD),
             ],
