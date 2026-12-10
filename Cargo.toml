@@ -1,6 +1,6 @@
 [workspace]
 resolver = "2"
-members = ["crates/nex-rc", "crates/nex-core", "crates/nex-ext", "crates/nex-lsp", "crates/nex-session", "crates/nex-syntax", "crates/nex-sync", "crates/notepadex"]
+members = ["crates/nex-rc", "crates/nex-core", "crates/nex-ext", "crates/nex-lsp", "crates/nex-session", "crates/nex-shell", "crates/nex-syntax", "crates/nex-sync", "crates/notepadex"]
 
 [workspace.package]
 version = "0.2.2"

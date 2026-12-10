@@ -1,0 +1,24 @@
+[package]
+name = "nex-shell"
+description = "The \"Edit with NotepadEX\" entry of the Windows 11 Explorer context menu (an IExplorerCommand COM server)"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+# notepadex_shell.dll: the installer puts it beside notepadex.exe and
+# registers it through a sparse package (installer/shell/AppxManifest.xml).
+[lib]
+name = "notepadex_shell"
+crate-type = ["cdylib", "rlib"]
+
+[target.'cfg(windows)'.dependencies]
+windows-core = "0.62"
+windows = { version = "0.62", features = [
+    "Win32_Foundation",
+    "Win32_Security",
+    "Win32_System_Com",
+    "Win32_System_LibraryLoader",
+    "Win32_System_Threading",
+    "Win32_UI_Shell",
+    "Win32_UI_Shell_Common",
+] }

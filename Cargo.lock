@@ -2328,6 +2328,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "nex-shell"
+version = "0.2.2"
+dependencies = [
+ "windows",
+ "windows-core",
+]
+
+[[package]]
 name = "nex-sync"
 version = "0.2.2"
 dependencies = [

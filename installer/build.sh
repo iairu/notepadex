@@ -3,9 +3,10 @@
 #
 #   installer/build.sh <target triple> <version>
 #
-# Run it on Windows from the repository root, after
-# "cargo build --release --target <target triple>". It needs the .NET SDK;
-# WiX 5 and its extensions are installed on first use.
+# Run it on Windows (Git Bash) from the repository root, after
+# "cargo build --workspace --release --target <target triple>". It needs the
+# .NET SDK and the Windows SDK (makeappx, signtool); WiX 5 and its
+# extensions are installed on first use.
 #
 # <version> names the file: dist/NotepadEX-<version>-<arch>.msi, with a
 # .sha256 beside it. Windows Installer wants three numbers, so the version
@@ -35,10 +36,12 @@ if [ -z "$msi_version" ]; then
 fi
 
 bin="target/$target/release"
-if [ ! -f "$bin/notepadex.exe" ]; then
-  echo "error: $bin/notepadex.exe is missing; build NotepadEX first" >&2
-  exit 1
-fi
+for file in notepadex.exe notepadex_shell.dll; do
+  if [ ! -f "$bin/$file" ]; then
+    echo "error: $bin/$file is missing; build NotepadEX first (cargo build --workspace)" >&2
+    exit 1
+  fi
+done
 
 # WiX 5 targets .NET 6; let it run on whichever newer runtime is installed.
 export DOTNET_ROLL_FORWARD=Major
@@ -62,6 +65,58 @@ mkdir -p "$work"
   printf '}\n'
 } > "$work/License.rtf"
 
+# The sparse package for the Windows 11 context menu (installer/shell):
+# the manifest and the logos, packed with makeappx from the Windows SDK and
+# signed. It is signed with a certificate made for this build alone: its
+# private key is deleted as soon as the package is signed, so nothing else
+# can ever be signed with it. The .msi adds the certificate to the
+# computer's Trusted People, which lets Windows accept the package, and
+# removes it again on uninstall.
+sdk_tool() {
+  local found
+  found="$(ls -d "/c/Program Files (x86)/Windows Kits/10/bin/"10.*/x64/"$1" 2>/dev/null | sort -V | tail -n 1)"
+  if [ -z "$found" ]; then
+    echo "error: $1 is missing; install the Windows SDK" >&2
+    exit 1
+  fi
+  echo "$found"
+}
+makeappx="$(sdk_tool makeappx.exe)"
+signtool="$(sdk_tool signtool.exe)"
+shell="$work/shell-$arch"
+rm -rf "$shell"
+mkdir -p "$shell/files/Assets"
+sed -e "s/@VERSION@/$msi_version.0/" -e "s/@ARCH@/$arch/" installer/shell/AppxManifest.xml > "$shell/files/AppxManifest.xml"
+cp docs/brand/png/icon-256.png "$shell/files/Assets/Square150x150Logo.png"
+cp docs/brand/png/icon-48.png "$shell/files/Assets/Square44x44Logo.png"
+cp docs/brand/png/icon-64.png "$shell/files/Assets/StoreLogo.png"
+# /nv: the program files are not in the package but in the install folder.
+MSYS_NO_PATHCONV=1 "$makeappx" pack /o /nv /h SHA256 /d "$(cygpath -w "$shell/files")" /p "$(cygpath -w "$shell/NotepadEX-ContextMenu.msix")"
+password="$(od -An -N24 -tx1 /dev/urandom | tr -d ' \n')"
+thumbprint="$(NEX_PFX="$(cygpath -w "$shell/sign.pfx")" NEX_CER="$(cygpath -w "$shell/NotepadEX-ContextMenu.cer")" NEX_PASSWORD="$password" \
+  powershell.exe -NoProfile -NonInteractive -Command '
+    $ErrorActionPreference = "Stop"
+    $cert = New-SelfSignedCertificate -Type Custom -Subject "CN=NotepadEX" -FriendlyName "NotepadEX context menu" `
+      -KeyUsage DigitalSignature -CertStoreLocation Cert:\CurrentUser\My -NotAfter (Get-Date).AddYears(30) `
+      -TextExtension @("2.5.29.37={text}1.3.6.1.5.5.7.3.3", "2.5.29.19={text}")
+    try {
+      $secure = ConvertTo-SecureString -String $env:NEX_PASSWORD -Force -AsPlainText
+      Export-PfxCertificate -Cert $cert -FilePath $env:NEX_PFX -Password $secure | Out-Null
+      Export-Certificate -Cert $cert -FilePath $env:NEX_CER | Out-Null
+      $cert.Thumbprint
+    } finally {
+      Remove-Item -LiteralPath ("Cert:\CurrentUser\My\" + $cert.Thumbprint) -DeleteKey
+    }' | tr -d '\r')"
+if ! [[ "$thumbprint" =~ ^[0-9A-F]{40}$ ]]; then
+  rm -f "$shell/sign.pfx"
+  echo "error: could not make the signing certificate ($thumbprint)" >&2
+  exit 1
+fi
+MSYS_NO_PATHCONV=1 "$signtool" sign /q /fd SHA256 /f "$(cygpath -w "$shell/sign.pfx")" /p "$password" "$(cygpath -w "$shell/NotepadEX-ContextMenu.msix")" \
+  || { rm -f "$shell/sign.pfx"; exit 1; }
+rm -f "$shell/sign.pfx"
+unset password
+
 name="NotepadEX-$version-$arch"
 rm -f "dist/$name.msi" "dist/$name.msi.sha256"
 wix build installer/NotepadEX.wxs \
@@ -69,6 +124,7 @@ wix build installer/NotepadEX.wxs \
   -ext WixToolset.UI.wixext -ext WixToolset.Util.wixext \
   -culture en-US -loc installer/NotepadEX.en-us.wxl \
   -d "Version=$msi_version" -d "BinDir=$bin" -d "LicenseRtf=$work/License.rtf" \
+  -d "ShellDir=$shell" -d "ShellThumbprint=$thumbprint" \
   -b . -intermediateFolder "$work/obj" -pdbtype none \
   -o "dist/$name.msi"
 
