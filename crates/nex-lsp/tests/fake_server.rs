@@ -1,7 +1,8 @@
 //! The manager against a real process: `nex-fake-lsp`, configured in
 //! `lsp.json` style for Tcl (a language without a built-in server).
 
-use nex_lsp::{Command, Config, Event, LspManager, Position, ServerState, Severity};
+use nex_lsp::features::{FileChange, FormatOptions};
+use nex_lsp::{Answer, Command, Config, Event, LspManager, Position, Query, ServerState, Severity};
 use std::time::Duration;
 
 fn manager() -> LspManager {
@@ -207,4 +208,168 @@ fn missing_servers_say_how_to_install() {
             state: ServerState::NoServer
         }
     );
+}
+
+fn ask(m: &mut LspManager, doc: u64, query: Query) -> Answer {
+    let request = m.request_id();
+    m.send(Command::Query {
+        doc,
+        request,
+        query,
+    });
+    match next(
+        m,
+        |e| matches!(e, Event::Answer { request: r, .. } if *r == request),
+    ) {
+        Event::Answer { answer, .. } => answer,
+        _ => unreachable!(),
+    }
+}
+
+#[test]
+fn references_rename_actions_formatting_symbols() {
+    let mut m = manager();
+    let dir = std::env::temp_dir().join(format!("nex-lsp-features-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let path = dir.join("b.tcl");
+    m.send(Command::Open {
+        doc: 3,
+        path: path.clone(),
+        language: nex_core::lang::detect(&path),
+        text: "ok\nERR\n".into(),
+    });
+    let Event::Triggers { triggers, .. } = next(&m, |e| matches!(e, Event::Triggers { .. })) else {
+        unreachable!()
+    };
+    assert_eq!(triggers.signature_help, ['(']);
+    next(&m, |e| matches!(e, Event::Diagnostics { .. }));
+
+    // incremental changes keep the server's copy right: the CRLF and emoji
+    // make the columns and lines count
+    for text in ["ok\r\n😀ERR\n", "ok\r\n😀ERR ERR\n", "ok\r\n😀 ERR\n"] {
+        m.send(Command::Change {
+            doc: 3,
+            text: text.into(),
+        });
+        let Event::Diagnostics { items, .. } = next(&m, |e| matches!(e, Event::Diagnostics { .. }))
+        else {
+            unreachable!()
+        };
+        assert_eq!(items.len(), text.matches("ERR").count(), "{text:?}");
+    }
+
+    let pos = Position::default();
+    let Answer::Locations(refs) = ask(
+        &mut m,
+        3,
+        Query::References {
+            pos,
+            include_declaration: true,
+        },
+    ) else {
+        panic!()
+    };
+    assert_eq!(refs.len(), 2);
+    assert_eq!(refs[1].path, path);
+
+    let Answer::PrepareRename(Some((_, name))) = ask(&mut m, 3, Query::PrepareRename(pos)) else {
+        panic!()
+    };
+    assert_eq!(name, "ok");
+    let Answer::Edit(edit) = ask(
+        &mut m,
+        3,
+        Query::Rename {
+            pos,
+            new_name: "fine".into(),
+        },
+    ) else {
+        panic!()
+    };
+    let FileChange::Edit { path: p, edits } = &edit.changes[0] else {
+        panic!()
+    };
+    assert_eq!(p, &path);
+    assert_eq!(edits[0].new_text, "fine");
+
+    let Answer::CodeActions(actions) = ask(
+        &mut m,
+        3,
+        Query::CodeActions {
+            range: Default::default(),
+            only: vec![],
+        },
+    ) else {
+        panic!()
+    };
+    assert_eq!(actions.len(), 2);
+    // the quick fix has no edit yet: running it resolves it first
+    assert!(actions[0].edit.is_none());
+    assert_eq!(
+        ask(&mut m, 3, Query::RunCodeAction(actions[0].clone())),
+        Answer::Done
+    );
+    // (the ApplyEdit came before the answer)
+    // the command runs on the server, which sends its edit back
+    let request = m.request_id();
+    m.send(Command::Query {
+        doc: 3,
+        request,
+        query: Query::RunCodeAction(actions[1].clone()),
+    });
+    let Event::ApplyEdit { label, edit } = next(&m, |e| matches!(e, Event::ApplyEdit { .. }))
+    else {
+        unreachable!()
+    };
+    assert_eq!(label.as_deref(), Some("fake"));
+    assert_eq!(edit.edit_count(), 1);
+
+    let Answer::TextEdits(edits) = ask(
+        &mut m,
+        3,
+        Query::Format(FormatOptions {
+            tab_size: 2,
+            insert_spaces: true,
+        }),
+    ) else {
+        panic!()
+    };
+    assert_eq!(edits[0].new_text, "// tab 2\n");
+
+    let Answer::SignatureHelp(Some(sig)) = ask(&mut m, 3, Query::SignatureHelp(pos)) else {
+        panic!()
+    };
+    assert_eq!(sig.active_parameter(), Some((9, 10)));
+
+    let Answer::Symbols(symbols) = ask(&mut m, 3, Query::DocumentSymbols) else {
+        panic!()
+    };
+    assert_eq!(symbols.len(), 2);
+    assert_eq!(symbols[1].depth, 1);
+
+    let Answer::Calls(calls) = ask(
+        &mut m,
+        3,
+        Query::CallHierarchy {
+            pos,
+            outgoing: false,
+        },
+    ) else {
+        panic!()
+    };
+    assert_eq!(calls[0].symbol.name, "caller");
+
+    let Answer::SemanticTokens(tokens) = ask(&mut m, 3, Query::SemanticTokens) else {
+        panic!()
+    };
+    assert_eq!(tokens[0].token_type, "function");
+
+    assert_eq!(
+        ask(&mut m, 3, Query::InlayHints(Default::default())),
+        Answer::Unsupported
+    );
+
+    m.send(Command::Close { doc: 3 });
+    drop(m);
+    remove_dir(&dir);
 }

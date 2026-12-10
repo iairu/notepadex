@@ -12,6 +12,7 @@
 //! column); [`position`] converts them to and from char offsets.
 
 pub mod config;
+pub mod features;
 mod install;
 mod manager;
 pub mod position;
@@ -20,6 +21,7 @@ pub mod servers;
 mod uri;
 
 pub use config::Config;
+pub use features::{Answer, Query, Triggers, WorkspaceEdit};
 pub use manager::{
     Command, CompletionItem, Diagnostic, DocId, Event, Location, LspManager, Position, Range,
     ServerState, Severity, TextEdit,

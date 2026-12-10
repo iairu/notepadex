@@ -52,6 +52,15 @@ pub struct ServerSpec {
     /// Servers that are not started but listen on a port (Godot's editor
     /// serves GDScript on 6005).
     pub tcp_port: Option<u16>,
+    /// Runs beside the language's main server (a linter such as ESLint or
+    /// Ruff) instead of competing with it.
+    pub addon: bool,
+    /// Only started in a project that has one of `root_markers`.
+    pub requires_marker: bool,
+    /// Default `initializationOptions` and settings (JSON), with
+    /// `${rootUri}`, `${rootName}` and `${rootPath}` filled in.
+    pub initialization_options: Option<&'static str>,
+    pub settings: Option<&'static str>,
 }
 
 const GIT: &[&str] = &[".git"];
@@ -67,6 +76,10 @@ macro_rules! server {
             install: $install,
             hint: $hint,
             tcp_port: None,
+            addon: false,
+            requires_marker: false,
+            initialization_options: None,
+            settings: None,
         }
     };
 }
@@ -154,6 +167,10 @@ pub static SERVERS: &[ServerSpec] = &[
         install: Manual,
         hint: "Open the project in the Godot editor: it serves GDScript on port 6005.",
         tcp_port: Some(6005),
+        addon: false,
+        requires_marker: false,
+        initialization_options: None,
+        settings: None,
     },
     // ---- other languages Notepad++ supports -----------------------------
     server!("omnisharp", "csharp-ls", [], ["cs"], &["*.sln", "*.csproj", ".git"],

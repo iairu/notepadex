@@ -696,6 +696,12 @@ fn apply_event(app: &mut App, ctx: &egui::Context, e: Event) {
                 tab.view.focus = true;
             }
         }
+        // the editor does not ask for the other features yet
+        Event::Answer { .. }
+        | Event::ApplyEdit { .. }
+        | Event::Triggers { .. }
+        | Event::FileDiagnostics { .. }
+        | Event::ShowDocument { .. } => {}
     }
 }
 
