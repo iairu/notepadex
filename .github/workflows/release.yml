@@ -3,6 +3,8 @@ name: Release
 # Publishes NotepadEX on the releases page, with the Windows .zip and .msi,
 # the macOS universal .dmg and .zip, the Linux .tar.gz and .deb, the web app
 # .zip, a .sha256 for each and notes generated from the merged pull requests.
+# The macOS packages are optional: without a macOS runner the release goes
+# out without them.
 #
 # It runs in three ways:
 #
@@ -231,11 +233,14 @@ jobs:
             dist/*.deb
             dist/*.sha256
 
+  # Optional: when no macOS runner is free (or the build fails) the release
+  # is published without the macOS packages.
   macos:
     name: Package (macOS universal)
     needs: plan
     runs-on: macos-latest
     timeout-minutes: 30
+    continue-on-error: true
     steps:
       - uses: actions/checkout@v7
         with:
@@ -312,11 +317,12 @@ jobs:
   release:
     name: Publish release
     # The tests job is skipped for automatic releases, so look at the results
-    # instead of the default "every needed job succeeded".
+    # instead of the default "every needed job succeeded". macOS is optional:
+    # its packages are left out when its job fails or never gets a runner.
     if: >-
       always() && needs.plan.outputs.publish == 'true' &&
       needs.package.result == 'success' && needs.linux.result == 'success' &&
-      needs.macos.result == 'success' && needs.web.result == 'success' &&
+      needs.web.result == 'success' &&
       (needs.test.result == 'success' || needs.test.result == 'skipped')
     needs: [plan, test, package, linux, macos, web]
     runs-on: ubuntu-latest
