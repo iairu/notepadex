@@ -1068,7 +1068,8 @@ pub fn tab_name_from(line: &str) -> String {
 
 /// `mimeapps.list` with `app` made (or no longer) the default application
 /// of `mime` under `[Default Applications]`.
-#[cfg_attr(target_arch = "wasm32", allow(dead_code))]
+// Used on Linux only.
+#[cfg_attr(not(target_os = "linux"), allow(dead_code))]
 pub fn set_mime_default(text: &str, mime: &str, app: &str, register: bool) -> String {
     let mut lines: Vec<String> = text.lines().map(str::to_string).collect();
     let start = lines

@@ -782,7 +782,7 @@ pub fn decode_tokens(data: &Value, legend: &Legend) -> Vec<SemanticToken> {
         .collect();
     let mut out = Vec::with_capacity(nums.len() / 5);
     let (mut line, mut start) = (0u32, 0u32);
-    for t in nums.chunks_exact(5) {
+    for t in nums.as_chunks::<5>().0 {
         if t[0] > 0 {
             line += t[0];
             start = t[1];
