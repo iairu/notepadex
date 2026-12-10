@@ -1,0 +1,2095 @@
+//! The Scintilla messages (`SCI_*`) of Notepad++ plugins, answered by a
+//! NotepadEX document.
+//!
+//! Plugins talk to the editor through `SendMessage(scintillaHandle, SCI_...)`
+//! or the direct function Scintilla hands out. Positions are byte offsets in
+//! the UTF-8 text (Notepad++ runs Scintilla in UTF-8 for every encoding);
+//! NotepadEX keeps char indices, so every position is converted on the way
+//! in and out. What Scintilla keeps and NotepadEX does not (the target, the
+//! search flags, markers other than bookmarks, the plugins' indicators,
+//! properties) is kept here, per view ([`ViewExtra`]) and per document
+//! ([`DocExtra`]).
+//!
+//! The behaviour follows `Editor::WndProc` of Scintilla 5 (in
+//! notepad-plus-plus/scintilla/src/Editor.cxx): the same clipping, the same
+//! NUL termination, the same return values.
+
+use super::msgs::*;
+use crate::editor::ViewState;
+use nex_core::{Document, Selection};
+use std::collections::{BTreeMap, HashMap};
+
+/// `SCI_GETTEXTRANGE` and `SCI_FINDTEXT`: gone from the headers of
+/// Notepad++ 8.4 but still sent by older plugins. Since Notepad++ 8.3 their
+/// positions are pointer sized, the same layout as the "FULL" messages.
+pub const SCI_GETTEXTRANGE: u32 = 2162;
+pub const SCI_FINDTEXT: u32 = 2150;
+
+/// The bookmark marker of Notepad++ (`MARK_BOOKMARK`, `NPPM_GETBOOKMARKID`).
+pub const MARK_BOOKMARK: u32 = 20;
+
+/// The first [`Document`] mark style that holds a plugin's indicator:
+/// indicator `n` is style `INDICATOR_STYLE + n`.
+pub const INDICATOR_STYLE: u8 = 64;
+
+#[repr(C)]
+#[derive(Clone, Copy, Debug, Default)]
+pub struct CharacterRange {
+    pub cp_min: isize,
+    pub cp_max: isize,
+}
+
+#[repr(C)]
+pub struct TextRange {
+    pub chrg: CharacterRange,
+    pub text: *mut u8,
+}
+
+#[repr(C)]
+pub struct TextToFind {
+    pub chrg: CharacterRange,
+    pub text: *const u8,
+    pub found: CharacterRange,
+}
+
+/// How a plugin drew an indicator (`SCI_INDICSETSTYLE`, `SCI_INDICSETFORE`).
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Indicator {
+    pub style: u32,
+    /// 0xBBGGRR, as Windows colours are.
+    pub fore: u32,
+    pub alpha: u8,
+    pub under: bool,
+}
+
+impl Default for Indicator {
+    fn default() -> Self {
+        Indicator {
+            style: INDIC_SQUIGGLE,
+            fore: 0x0000FF,
+            alpha: 30,
+            under: false,
+        }
+    }
+}
+
+/// How a plugin drew a marker (`SCI_MARKERDEFINE`, `SCI_MARKERSETBACK`).
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct Marker {
+    pub symbol: u32,
+    pub fore: u32,
+    pub back: u32,
+}
+
+/// What Scintilla keeps per view.
+#[derive(Debug)]
+pub struct ViewExtra {
+    /// The target of `SCI_REPLACETARGET` and `SCI_SEARCHINTARGET`, bytes.
+    pub target: (usize, usize),
+    pub search_flags: u32,
+    pub indicator_current: u32,
+    pub indicator_value: i32,
+    /// `SCI_SETSTATUS`.
+    pub status: i32,
+    /// Columns per tab, and indent with tabs (Preferences > Language).
+    pub tab_width: usize,
+    pub use_tabs: bool,
+    pub indent: usize,
+    /// View > Word wrap.
+    pub wrap: bool,
+    pub zoom: i32,
+    /// Indicator looks, by number.
+    pub indicators: HashMap<u32, Indicator>,
+    pub markers: HashMap<u32, Marker>,
+    /// `SCI_SETMODEVENTMASK`.
+    pub mod_event_mask: u32,
+    /// Margins: width and type, by number.
+    pub margins: HashMap<u32, (i32, i32)>,
+    /// `SCI_SETPROPERTY`, the lexer's properties.
+    pub properties: HashMap<String, String>,
+    /// `SCI_SETIDENTIFIER`.
+    pub identifier: isize,
+    pub caret_line_visible: bool,
+    pub mouse_dwell: i32,
+    /// `SCI_STYLESETFORE`/`BACK` that plugins set, 0xBBGGRR.
+    pub style_colours: HashMap<(u32, bool), u32>,
+    /// Default colours, 0xBBGGRR (the theme's text and background).
+    pub default_fore: u32,
+    pub default_back: u32,
+    /// Width of a char of the default style in pixels, height of a line.
+    pub char_width: i32,
+    pub line_height: i32,
+    /// The last searched text (for `SCI_REPLACETARGETRE`).
+    pub pattern: String,
+    /// `SCI_SEARCHANCHOR`.
+    pub search_anchor: usize,
+}
+
+impl Default for ViewExtra {
+    fn default() -> Self {
+        ViewExtra {
+            target: (0, 0),
+            search_flags: 0,
+            indicator_current: 0,
+            indicator_value: 1,
+            status: 0,
+            tab_width: 4,
+            use_tabs: true,
+            indent: 0,
+            wrap: false,
+            zoom: 0,
+            indicators: HashMap::new(),
+            markers: HashMap::new(),
+            mod_event_mask: SC_MODEVENTMASKALL,
+            margins: HashMap::new(),
+            properties: HashMap::new(),
+            identifier: 0,
+            caret_line_visible: true,
+            mouse_dwell: SC_TIME_FOREVER,
+            style_colours: HashMap::new(),
+            default_fore: 0x000000,
+            default_back: 0xFFFFFF,
+            char_width: 8,
+            line_height: 16,
+            pattern: String::new(),
+            search_anchor: 0,
+        }
+    }
+}
+
+/// The value of `SC_MODEVENTMASKALL` and `SC_TIME_FOREVER`.
+const SC_MODEVENTMASKALL: u32 = 0x7FFFFF;
+const SC_TIME_FOREVER: i32 = 10_000_000;
+
+/// What Scintilla keeps per document.
+#[derive(Debug, Default)]
+pub struct DocExtra {
+    /// Markers other than the bookmark, by line: a bit per marker.
+    pub markers: BTreeMap<usize, u32>,
+    /// `SCI_MARKERADD` handles: handle to (line, marker).
+    pub marker_handles: BTreeMap<i32, (usize, u32)>,
+    pub next_handle: i32,
+    /// `SCI_SETLINESTATE`.
+    pub line_states: HashMap<usize, i32>,
+    /// `SCI_ANNOTATIONSETTEXT`, by line.
+    pub annotations: BTreeMap<usize, String>,
+    /// `SCI_EOLANNOTATIONSETTEXT`, by line.
+    pub eol_annotations: BTreeMap<usize, String>,
+    /// The text for `SCI_GETCHARACTERPOINTER`: the revision it was made at
+    /// and the bytes, NUL terminated.
+    pub text: Option<(u64, Vec<u8>)>,
+    /// Bytes handed out by `SCI_GETRANGEPOINTER`, kept until the text
+    /// changes.
+    pub ranges: Vec<Vec<u8>>,
+    /// `SCI_SETREADONLY` set by a plugin.
+    pub read_only: Option<bool>,
+}
+
+/// One view as a plugin addresses it: the document, NotepadEX's view of it
+/// and what Scintilla keeps besides.
+pub struct Sci<'a> {
+    pub doc: &'a mut Document,
+    pub view: &'a mut ViewState,
+    pub extra: &'a mut ViewExtra,
+    pub data: &'a mut DocExtra,
+}
+
+/// A side effect a message has outside the document, for the caller.
+#[derive(Debug, Clone, PartialEq)]
+pub enum Effect {
+    /// Copy to the clipboard.
+    Copy(String),
+    /// Paste the clipboard (`SCI_PASTE`).
+    Paste,
+    /// `SCI_GRABFOCUS`, `SCI_SETFOCUS(true)`.
+    Focus,
+    /// Run a NotepadEX command (`SCI_ZOOMIN`...).
+    Command(i32),
+    /// Show an autocompletion list or a call tip (not drawn yet).
+    Unsupported(u32),
+}
+
+// ----- strings at plugins' pointers -------------------------------------
+
+/// The NUL terminated string at `p`.
+///
+/// # Safety
+/// `p` is null or points to a NUL terminated string.
+pub unsafe fn c_str<'b>(p: isize) -> &'b [u8] {
+    if p == 0 {
+        return &[];
+    }
+    std::ffi::CStr::from_ptr(p as *const std::ffi::c_char).to_bytes()
+}
+
+/// `len` bytes at `p`, or the NUL terminated string there when `len` is
+/// -1 (`ViewFromParams`).
+///
+/// # Safety
+/// `p` points to `len` readable bytes, or a NUL terminated string.
+pub unsafe fn bytes_at<'b>(p: isize, len: usize) -> &'b [u8] {
+    if p == 0 {
+        return &[];
+    }
+    if len == usize::MAX {
+        return c_str(p);
+    }
+    std::slice::from_raw_parts(p as *const u8, len)
+}
+
+/// Writes `bytes` to `p`, with a NUL after them when `nul`.
+///
+/// # Safety
+/// `p` is null or has room for the bytes (and the NUL).
+pub unsafe fn write_bytes(p: isize, bytes: &[u8], nul: bool) {
+    if p == 0 {
+        return;
+    }
+    let dst = p as *mut u8;
+    std::ptr::copy_nonoverlapping(bytes.as_ptr(), dst, bytes.len());
+    if nul {
+        *dst.add(bytes.len()) = 0;
+    }
+}
+
+/// `StringResult`: the string and its NUL to `p`; the length without the
+/// NUL.
+unsafe fn string_result(p: isize, s: &[u8]) -> isize {
+    write_bytes(p, s, true);
+    s.len() as isize
+}
+
+fn text_of(bytes: &[u8]) -> String {
+    String::from_utf8_lossy(bytes).into_owned()
+}
+
+impl Sci<'_> {
+    // ----- positions -----------------------------------------------------
+
+    fn len(&self) -> usize {
+        self.doc.len_bytes()
+    }
+
+    /// Char index of a Scintilla position.
+    fn pos(&self, byte: isize) -> usize {
+        self.doc.byte_to_pos(byte.max(0) as usize)
+    }
+
+    /// Scintilla position of a char index.
+    fn byte(&self, pos: usize) -> isize {
+        self.doc.char_to_offset(pos.min(self.doc.len_chars())) as isize
+    }
+
+    fn clamp(&self, byte: isize) -> usize {
+        (byte.max(0) as usize).min(self.len())
+    }
+
+    fn line_count(&self) -> usize {
+        self.doc.len_lines()
+    }
+
+    fn line_start(&self, line: usize) -> isize {
+        self.byte(self.doc.line_start(line))
+    }
+
+    /// Start of the next line: the end of the line with its line break.
+    fn line_full_end(&self, line: usize) -> isize {
+        self.byte(self.doc.line_full_end(line))
+    }
+
+    fn line_end(&self, line: usize) -> isize {
+        self.byte(self.doc.line_end(line))
+    }
+
+    fn line_of(&self, byte: isize) -> usize {
+        self.doc.line_of(self.pos(byte))
+    }
+
+    fn caret(&self) -> isize {
+        self.byte(self.doc.sel.caret)
+    }
+
+    fn anchor(&self) -> isize {
+        self.byte(self.doc.sel.anchor)
+    }
+
+    fn bytes(&self, start: isize, end: isize) -> Vec<u8> {
+        self.doc.bytes_range(self.clamp(start), self.clamp(end))
+    }
+
+    fn select(&mut self, anchor: isize, caret: isize) {
+        let (a, c) = (self.pos(anchor), self.pos(caret));
+        self.doc.select(a, c);
+    }
+
+    /// The column of a position, tabs expanded.
+    fn column(&self, byte: isize) -> usize {
+        let pos = self.pos(byte);
+        let line = self.doc.line_of(pos);
+        let start = self.doc.line_start(line);
+        let tab = self.extra.tab_width.max(1);
+        let mut col = 0;
+        for c in self.doc.slice(start, pos).chars() {
+            col = if c == '\t' {
+                (col / tab + 1) * tab
+            } else {
+                col + 1
+            };
+        }
+        col
+    }
+
+    /// The position of a column on a line (`SCI_FINDCOLUMN`).
+    fn find_column(&self, line: usize, column: usize) -> isize {
+        let start = self.doc.line_start(line);
+        let tab = self.extra.tab_width.max(1);
+        let mut col = 0;
+        let mut pos = start;
+        for c in self.doc.line_text(line).chars() {
+            let next = if c == '\t' {
+                (col / tab + 1) * tab
+            } else {
+                col + 1
+            };
+            if next > column {
+                break;
+            }
+            col = next;
+            pos += 1;
+        }
+        self.byte(pos)
+    }
+
+    fn line_indentation(&self, line: usize) -> usize {
+        let tab = self.extra.tab_width.max(1);
+        let mut col = 0;
+        for c in self.doc.line_text(line).chars() {
+            match c {
+                ' ' => col += 1,
+                '\t' => col = (col / tab + 1) * tab,
+                _ => break,
+            }
+        }
+        col
+    }
+
+    // ----- edits ----------------------------------------------------------
+
+    fn read_only(&self) -> bool {
+        self.view.read_only
+    }
+
+    /// Replaces bytes `start..end` with `text` as Scintilla does: the
+    /// selection stays where it was, moved along by the change. Returns the
+    /// length inserted.
+    fn edit(&mut self, start: isize, end: isize, text: &[u8]) -> isize {
+        if self.read_only() {
+            return 0;
+        }
+        let (a, b) = (self.pos(start), self.pos(end.max(start)));
+        let text = text_of(text);
+        let inserted = text.chars().count();
+        let sel = self.doc.sel;
+        let extra = self.doc.extra.clone();
+        self.doc.replace_range(a, b, &text);
+        let moved = |p: usize| {
+            if p <= a {
+                p
+            } else if p >= b {
+                p - (b - a) + inserted
+            } else {
+                a
+            }
+        };
+        self.doc.sel = Selection {
+            anchor: moved(sel.anchor),
+            caret: moved(sel.caret),
+        };
+        self.doc.extra = extra
+            .into_iter()
+            .map(|s| Selection {
+                anchor: moved(s.anchor),
+                caret: moved(s.caret),
+            })
+            .collect();
+        text.len() as isize
+    }
+
+    /// Inserts at the caret and puts the caret after the insertion
+    /// (`SCI_ADDTEXT`, `SCI_REPLACESEL`).
+    fn insert_at_caret(&mut self, text: &[u8], over_selection: bool) {
+        if self.read_only() {
+            return;
+        }
+        let (a, b) = if over_selection {
+            (self.doc.sel.start(), self.doc.sel.end())
+        } else {
+            (self.doc.sel.caret, self.doc.sel.caret)
+        };
+        self.doc.replace_range(a, b, &text_of(text));
+        self.view.reveal_caret = true;
+    }
+
+    // ----- search -----------------------------------------------------------
+
+    /// Finds `needle` between bytes `from` and `to` (backwards when `to`
+    /// is before `from`), with the `SCFIND_*` flags. Returns the byte
+    /// range.
+    fn find(&self, needle: &[u8], from: isize, to: isize, flags: u32) -> Option<(isize, isize)> {
+        let backward = to < from;
+        let (lo, hi) = if backward { (to, from) } else { (from, to) };
+        let (lo, hi) = (self.clamp(lo), self.clamp(hi));
+        let hay = self.doc.bytes_range(lo, hi);
+        let hay = String::from_utf8_lossy(&hay);
+        let needle = text_of(needle);
+        let regex = flags & SCFIND_REGEXP != 0;
+        let mut pattern = if regex {
+            translate_regex(&needle, flags & SCFIND_POSIX != 0)
+        } else {
+            fancy_regex::escape(&needle).into_owned()
+        };
+        if flags & SCFIND_WHOLEWORD != 0 {
+            pattern = format!(r"(?<![\w]){pattern}(?![\w])");
+        } else if flags & SCFIND_WORDSTART != 0 {
+            pattern = format!(r"(?<![\w]){pattern}");
+        }
+        if regex {
+            // ^ and $ are line edges in Scintilla
+            pattern = format!("(?m){pattern}");
+        }
+        let mut builder = fancy_regex::RegexBuilder::new(&pattern);
+        builder.case_insensitive(flags & SCFIND_MATCHCASE == 0);
+        let re = builder.build().ok()?;
+        let mut found = None;
+        let mut at = 0;
+        while at <= hay.len() {
+            let Ok(Some(m)) = re.find_from_pos(&hay, at) else {
+                break;
+            };
+            found = Some((m.start(), m.end()));
+            if !backward {
+                break;
+            }
+            // the last match before `from`
+            at = if m.end() > m.start() {
+                m.start() + hay[m.start()..].chars().next().map_or(1, char::len_utf8)
+            } else {
+                m.end() + hay[m.end()..].chars().next().map_or(1, char::len_utf8)
+            };
+        }
+        found.map(|(a, b)| ((lo + a) as isize, (lo + b) as isize))
+    }
+
+    fn search_in_target(&mut self, needle: &[u8]) -> isize {
+        let (s, e) = self.extra.target;
+        match self.find(needle, s as isize, e as isize, self.extra.search_flags) {
+            Some((a, b)) => {
+                self.extra.target = (a as usize, b as usize);
+                a
+            }
+            None => -1,
+        }
+    }
+
+    /// The text of a regular expression replacement: `\0`...`\9` (and
+    /// `$0`...`$9` with SCFIND_CXX11REGEX) are the groups of the last
+    /// target search.
+    fn substitute(&self, text: &[u8]) -> Vec<u8> {
+        let (s, e) = self.extra.target;
+        let hay = self.bytes(s as isize, e as isize);
+        let hay = String::from_utf8_lossy(&hay).into_owned();
+        let pattern = translate_regex(
+            &self.extra.last_pattern(),
+            self.extra.search_flags & SCFIND_POSIX != 0,
+        );
+        let caps = fancy_regex::RegexBuilder::new(&pattern)
+            .case_insensitive(self.extra.search_flags & SCFIND_MATCHCASE == 0)
+            .build()
+            .ok()
+            .and_then(|re| re.captures(&hay).ok().flatten());
+        let mut out = Vec::new();
+        let mut i = 0;
+        while i < text.len() {
+            let c = text[i];
+            if (c == b'\\' || c == b'$') && i + 1 < text.len() && text[i + 1].is_ascii_digit() {
+                let n = (text[i + 1] - b'0') as usize;
+                if let Some(m) = caps.as_ref().and_then(|c| c.get(n)) {
+                    out.extend_from_slice(m.as_str().as_bytes());
+                } else if n == 0 {
+                    out.extend_from_slice(hay.as_bytes());
+                }
+                i += 2;
+                continue;
+            }
+            if c == b'\\' && i + 1 < text.len() {
+                match text[i + 1] {
+                    b'n' => out.push(b'\n'),
+                    b'r' => out.push(b'\r'),
+                    b't' => out.push(b'\t'),
+                    b'\\' => out.push(b'\\'),
+                    other => {
+                        out.push(b'\\');
+                        out.push(other);
+                    }
+                }
+                i += 2;
+                continue;
+            }
+            out.push(c);
+            i += 1;
+        }
+        out
+    }
+
+    // ----- markers and indicators -------------------------------------------
+
+    fn marker_mask(&self, line: usize) -> u32 {
+        let mut mask = self.data.markers.get(&line).copied().unwrap_or(0);
+        if self.doc.has_bookmark(line) {
+            mask |= 1 << MARK_BOOKMARK;
+        }
+        mask
+    }
+
+    fn marker_add(&mut self, line: usize, marker: u32) -> isize {
+        if line >= self.line_count() || marker > 31 {
+            return -1;
+        }
+        if marker == MARK_BOOKMARK {
+            if !self.doc.has_bookmark(line) {
+                self.doc.toggle_bookmark(line);
+            }
+        } else {
+            *self.data.markers.entry(line).or_default() |= 1 << marker;
+        }
+        self.data.next_handle += 1;
+        let handle = self.data.next_handle;
+        self.data.marker_handles.insert(handle, (line, marker));
+        handle as isize
+    }
+
+    fn marker_delete(&mut self, line: usize, marker: i32) {
+        let all = marker == -1;
+        if (all || marker as u32 == MARK_BOOKMARK) && self.doc.has_bookmark(line) {
+            self.doc.toggle_bookmark(line);
+        }
+        if let Some(mask) = self.data.markers.get_mut(&line) {
+            if all {
+                *mask = 0;
+            } else if (0..32).contains(&marker) {
+                *mask &= !(1 << marker);
+            }
+            if *mask == 0 {
+                self.data.markers.remove(&line);
+            }
+        }
+        self.data
+            .marker_handles
+            .retain(|_, (l, m)| !(*l == line && (all || *m as i32 == marker)));
+    }
+
+    fn marker_delete_all(&mut self, marker: i32) {
+        if marker == -1 || marker as u32 == MARK_BOOKMARK {
+            self.doc.clear_bookmarks();
+        }
+        if marker == -1 {
+            self.data.markers.clear();
+            self.data.marker_handles.clear();
+            return;
+        }
+        if (0..32).contains(&marker) {
+            for mask in self.data.markers.values_mut() {
+                *mask &= !(1 << marker);
+            }
+            self.data.markers.retain(|_, m| *m != 0);
+            self.data
+                .marker_handles
+                .retain(|_, (_, m)| *m as i32 != marker);
+        }
+    }
+
+    fn marker_next(&self, from: usize, mask: u32, backward: bool) -> isize {
+        let n = self.line_count();
+        if backward {
+            (0..=from.min(n.saturating_sub(1)))
+                .rev()
+                .find(|l| self.marker_mask(*l) & mask != 0)
+                .map_or(-1, |l| l as isize)
+        } else {
+            (from..n)
+                .find(|l| self.marker_mask(*l) & mask != 0)
+                .map_or(-1, |l| l as isize)
+        }
+    }
+
+    fn indicator_style(&self) -> u8 {
+        INDICATOR_STYLE.saturating_add(self.extra.indicator_current.min(63) as u8)
+    }
+
+    /// The range of indicator `indicator` around byte `at`.
+    fn indicator_range(&self, indicator: u32, at: isize) -> Option<(isize, isize)> {
+        let style = INDICATOR_STYLE.saturating_add(indicator.min(63) as u8);
+        let pos = self.pos(at);
+        self.doc
+            .marks(style)
+            .into_iter()
+            .find(|(a, b)| *a <= pos && pos < *b)
+            .map(|(a, b)| (self.byte(a), self.byte(b)))
+    }
+
+    // ----- the messages -------------------------------------------------------
+
+    /// Answers one message. `effects` collects what the caller has to do
+    /// outside the document.
+    ///
+    /// # Safety
+    /// The pointers in `w` and `l` are what the message expects (a plugin
+    /// sent them for it).
+    pub unsafe fn message(
+        &mut self,
+        msg: u32,
+        w: usize,
+        l: isize,
+        effects: &mut Vec<Effect>,
+    ) -> isize {
+        let wi = w as isize;
+        match msg {
+            // ----- text ----------------------------------------------------
+            SCI_GETTEXT => {
+                if l == 0 {
+                    return self.len() as isize;
+                }
+                let n = w.min(self.len());
+                write_bytes(l, &self.bytes(0, n as isize), true);
+                n as isize
+            }
+            SCI_SETTEXT => {
+                if l == 0 || self.read_only() {
+                    return 0;
+                }
+                let text = text_of(c_str(l));
+                self.doc.begin_undo_group();
+                let len = self.doc.len_chars();
+                self.doc.replace_range(0, len, &text);
+                self.doc.end_undo_group();
+                self.doc.set_caret(0, false);
+                1
+            }
+            SCI_GETTEXTLENGTH | SCI_GETLENGTH => self.len() as isize,
+            SCI_GETCHARAT => {
+                if wi < 0 || w >= self.len() {
+                    return 0;
+                }
+                self.bytes(wi, wi + 1)
+                    .first()
+                    .map_or(0, |b| *b as i8 as isize)
+            }
+            SCI_GETTEXTRANGE | SCI_GETTEXTRANGEFULL => {
+                let Some(tr) = (l as *mut TextRange).as_mut() else {
+                    return 0;
+                };
+                let end = if tr.chrg.cp_max == -1 {
+                    self.len() as isize
+                } else {
+                    tr.chrg.cp_max
+                };
+                let bytes = self.bytes(tr.chrg.cp_min, end);
+                write_bytes(tr.text as isize, &bytes, true);
+                bytes.len() as isize
+            }
+            SCI_GETLINE => {
+                let line = w;
+                if line >= self.line_count() {
+                    return 0;
+                }
+                let bytes = self.bytes(self.line_start(line), self.line_full_end(line));
+                if l != 0 {
+                    write_bytes(l, &bytes, false);
+                }
+                bytes.len() as isize
+            }
+            SCI_GETCURLINE => {
+                let line = self.doc.line_of(self.doc.sel.caret);
+                let start = self.line_start(line);
+                let bytes = self.bytes(start, self.line_full_end(line));
+                if l == 0 {
+                    return bytes.len() as isize;
+                }
+                let n = bytes.len().min(w);
+                write_bytes(l, &bytes[..n], true);
+                self.caret() - start
+            }
+            SCI_GETSELTEXT => {
+                let text = self.doc.selections_text();
+                let bytes = text.as_bytes();
+                if l != 0 {
+                    write_bytes(l, bytes, true);
+                }
+                bytes.len() as isize
+            }
+            SCI_GETCHARACTERPOINTER | SCI_GETRANGEPOINTER => {
+                let revision = self.doc.revision();
+                if self.data.text.as_ref().is_none_or(|(r, _)| *r != revision) {
+                    let mut bytes = self.bytes(0, self.len() as isize);
+                    bytes.push(0);
+                    self.data.text = Some((revision, bytes));
+                    self.data.ranges.clear();
+                }
+                let base = self
+                    .data
+                    .text
+                    .as_ref()
+                    .map_or(std::ptr::null(), |(_, b)| b.as_ptr());
+                if msg == SCI_GETRANGEPOINTER {
+                    base.add(self.clamp(wi)) as isize
+                } else {
+                    base as isize
+                }
+            }
+            SCI_GETGAPPOSITION => self.len() as isize,
+            SCI_GETTARGETTEXT => {
+                let (s, e) = self.extra.target;
+                let bytes = self.bytes(s as isize, e as isize);
+                write_bytes(l, &bytes, false);
+                bytes.len() as isize
+            }
+            SCI_GETWORDCHARS | SCI_GETWHITESPACECHARS | SCI_GETPUNCTUATIONCHARS => {
+                let chars: Vec<u8> = (1u8..128)
+                    .filter(|c| {
+                        let ch = *c as char;
+                        let word = nex_core::is_word_char(ch);
+                        match msg {
+                            SCI_GETWORDCHARS => word,
+                            SCI_GETWHITESPACECHARS => {
+                                ch == ' ' || ch == '\t' || (*c < 0x20 && !matches!(ch, '\r' | '\n'))
+                            }
+                            _ => !word && ch.is_ascii_punctuation(),
+                        }
+                    })
+                    .collect();
+                string_result(l, &chars)
+            }
+
+            // ----- changing the text ----------------------------------------
+            SCI_REPLACESEL => {
+                if l == 0 {
+                    return 0;
+                }
+                self.insert_at_caret(c_str(l), true);
+                0
+            }
+            SCI_ADDTEXT => {
+                self.insert_at_caret(bytes_at(l, w), false);
+                0
+            }
+            SCI_APPENDTEXT => {
+                let end = self.len() as isize;
+                self.edit(end, end, bytes_at(l, w));
+                0
+            }
+            SCI_INSERTTEXT => {
+                let at = if wi == -1 { self.caret() } else { wi };
+                let text = c_str(l).to_vec();
+                self.edit(at, at, &text);
+                0
+            }
+            SCI_CHANGEINSERTION => 0,
+            SCI_DELETERANGE => {
+                self.edit(wi, wi + l, b"");
+                0
+            }
+            SCI_CLEARALL => {
+                if !self.read_only() {
+                    let len = self.doc.len_chars();
+                    self.doc.replace_range(0, len, "");
+                }
+                0
+            }
+            SCI_CLEAR => {
+                if !self.read_only() {
+                    if self.doc.sel.is_empty() {
+                        self.doc.delete_forward();
+                    } else {
+                        self.doc.insert("");
+                    }
+                }
+                0
+            }
+            SCI_DELETEBACK | SCI_DELETEBACKNOTLINE => {
+                if !self.read_only() {
+                    self.doc.delete_back();
+                }
+                0
+            }
+            SCI_NEWLINE => {
+                if !self.read_only() {
+                    self.doc.new_line(false);
+                }
+                0
+            }
+            SCI_TAB => {
+                self.insert_at_caret(b"\t", true);
+                0
+            }
+            SCI_REPLACETARGET | SCI_REPLACETARGETRE | SCI_REPLACETARGETMINIMAL => {
+                let text = bytes_at(l, w).to_vec();
+                let text = if msg == SCI_REPLACETARGETRE {
+                    self.substitute(&text)
+                } else {
+                    text
+                };
+                let (s, e) = self.extra.target;
+                let n = self.edit(s as isize, e as isize, &text);
+                self.extra.target = (s, s + n as usize);
+                n
+            }
+            SCI_SETREADONLY => {
+                self.view.read_only = w != 0;
+                self.data.read_only = Some(w != 0);
+                1
+            }
+            SCI_GETREADONLY => self.read_only() as isize,
+
+            // ----- undo -------------------------------------------------------
+            SCI_BEGINUNDOACTION => {
+                self.doc.begin_undo_group();
+                0
+            }
+            SCI_ENDUNDOACTION => {
+                self.doc.end_undo_group();
+                0
+            }
+            SCI_UNDO => {
+                if !self.read_only() {
+                    self.doc.undo();
+                }
+                0
+            }
+            SCI_REDO => {
+                if !self.read_only() {
+                    self.doc.redo();
+                }
+                0
+            }
+            SCI_CANUNDO => (self.doc.can_undo() && !self.read_only()) as isize,
+            SCI_CANREDO => (self.doc.can_redo() && !self.read_only()) as isize,
+            SCI_EMPTYUNDOBUFFER => {
+                // the history stays: NotepadEX's undo is the document's
+                0
+            }
+            SCI_SETUNDOCOLLECTION | SCI_GETUNDOCOLLECTION => {
+                (msg == SCI_GETUNDOCOLLECTION) as isize
+            }
+            SCI_GETMODIFY => self.doc.is_dirty() as isize,
+            SCI_SETSAVEPOINT => {
+                self.doc.mark_clean();
+                0
+            }
+
+            // ----- selection and caret ------------------------------------------
+            SCI_GETCURRENTPOS => self.caret(),
+            SCI_GETANCHOR => self.anchor(),
+            SCI_SETCURRENTPOS => {
+                let anchor = self.anchor();
+                self.select(anchor, wi);
+                0
+            }
+            SCI_SETANCHOR => {
+                let caret = self.caret();
+                self.select(wi, caret);
+                0
+            }
+            SCI_SETSEL => {
+                let end = if l < 0 { self.len() as isize } else { l };
+                let start = if wi < 0 { end } else { wi };
+                self.select(start, end);
+                self.view.reveal_caret = true;
+                0
+            }
+            SCI_GOTOPOS => {
+                let p = self.pos(wi);
+                self.doc.set_caret(p, false);
+                self.view.reveal_caret = true;
+                0
+            }
+            SCI_GOTOLINE => {
+                let line = w.min(self.line_count().saturating_sub(1));
+                let p = self.doc.line_start(line);
+                self.doc.set_caret(p, false);
+                self.view.reveal_caret = true;
+                0
+            }
+            SCI_SETEMPTYSELECTION => {
+                let p = self.pos(wi);
+                self.doc.set_caret(p, false);
+                0
+            }
+            SCI_SELECTALL => {
+                self.doc.select_all();
+                0
+            }
+            SCI_GETSELECTIONSTART => self.byte(self.doc.sel.start()),
+            SCI_GETSELECTIONEND => self.byte(self.doc.sel.end()),
+            SCI_SETSELECTIONSTART => {
+                let end = self.byte(self.doc.sel.end()).max(wi);
+                self.select(wi, end);
+                0
+            }
+            SCI_SETSELECTIONEND => {
+                let start = self.byte(self.doc.sel.start()).min(wi);
+                self.select(start, wi);
+                0
+            }
+            SCI_GETSELECTIONEMPTY => self.doc.selections().iter().all(|s| s.is_empty()) as isize,
+            SCI_GETSELECTIONS => self.doc.selections().len() as isize,
+            SCI_GETMAINSELECTION => self.doc.selections().len().saturating_sub(1) as isize,
+            SCI_GETSELECTIONNCARET
+            | SCI_GETSELECTIONNANCHOR
+            | SCI_GETSELECTIONNSTART
+            | SCI_GETSELECTIONNEND => {
+                let sels = self.doc.selections();
+                let Some(s) = sels.get(w) else { return 0 };
+                let p = match msg {
+                    SCI_GETSELECTIONNCARET => s.caret,
+                    SCI_GETSELECTIONNANCHOR => s.anchor,
+                    SCI_GETSELECTIONNSTART => s.start(),
+                    _ => s.end(),
+                };
+                self.byte(p)
+            }
+            SCI_SETSELECTION => {
+                // caret, anchor
+                self.select(l, wi);
+                0
+            }
+            SCI_ADDSELECTION => {
+                let (c, a) = (self.pos(wi), self.pos(l));
+                self.doc.add_selection(Selection {
+                    anchor: a,
+                    caret: c,
+                });
+                0
+            }
+            SCI_CLEARSELECTIONS => {
+                self.doc.set_caret(0, false);
+                0
+            }
+            SCI_SELECTIONISRECTANGLE => self.view.rect.is_some() as isize,
+            SCI_GETSELECTIONMODE => self.view.rect.is_some() as isize,
+            SCI_SETSELECTIONMODE | SCI_CHANGESELECTIONMODE => 0,
+            SCI_GETLINESELSTARTPOSITION | SCI_GETLINESELENDPOSITION => {
+                let (s, e) = (self.doc.sel.start(), self.doc.sel.end());
+                let (ls, le) = (self.doc.line_start(w), self.doc.line_end(w));
+                if e < ls || s > le {
+                    return -1;
+                }
+                if msg == SCI_GETLINESELSTARTPOSITION {
+                    self.byte(s.max(ls))
+                } else {
+                    self.byte(e.min(le))
+                }
+            }
+            SCI_HIDESELECTION | SCI_CHOOSECARETX | SCI_MOVECARETINSIDEVIEW => 0,
+            SCI_SCROLLCARET | SCI_ENSUREVISIBLE | SCI_ENSUREVISIBLEENFORCEPOLICY => {
+                if msg != SCI_SCROLLCARET {
+                    let start = self.doc.line_start(w);
+                    self.doc.show_hidden_near(w);
+                    let _ = start;
+                }
+                self.view.reveal_caret = true;
+                0
+            }
+
+            // ----- lines and positions ------------------------------------------
+            SCI_GETLINECOUNT => self.line_count() as isize,
+            SCI_LINEFROMPOSITION => {
+                if wi < 0 {
+                    return 0;
+                }
+                self.line_of(wi) as isize
+            }
+            SCI_POSITIONFROMLINE => {
+                let line = if wi < 0 {
+                    self.doc.line_of(self.doc.sel.start())
+                } else {
+                    w
+                };
+                if line == 0 {
+                    return 0;
+                }
+                if line > self.line_count() {
+                    return -1;
+                }
+                if line == self.line_count() {
+                    return self.len() as isize;
+                }
+                self.line_start(line)
+            }
+            SCI_GETLINEENDPOSITION => {
+                if w >= self.line_count() {
+                    return self.len() as isize;
+                }
+                self.line_end(w)
+            }
+            SCI_LINELENGTH => {
+                if wi < 0 || w >= self.line_count() {
+                    return 0;
+                }
+                self.line_full_end(w) - self.line_start(w)
+            }
+            SCI_GETCOLUMN => self.column(wi) as isize,
+            SCI_FINDCOLUMN => self.find_column(
+                w.min(self.line_count().saturating_sub(1)),
+                l.max(0) as usize,
+            ),
+            SCI_POSITIONBEFORE => {
+                let p = self.pos(wi);
+                if self.byte(p) < wi {
+                    return self.byte(p);
+                }
+                self.byte(self.doc.prev_pos(p))
+            }
+            SCI_POSITIONAFTER => {
+                let p = self.pos(wi);
+                if wi >= self.len() as isize {
+                    return self.len() as isize;
+                }
+                self.byte(self.doc.next_pos(p))
+            }
+            SCI_POSITIONRELATIVE => {
+                let p = self.pos(wi) as isize + l;
+                let p = p.clamp(0, self.doc.len_chars() as isize) as usize;
+                self.byte(p)
+            }
+            SCI_COUNTCHARACTERS => {
+                let (a, b) = (self.pos(wi), self.pos(l));
+                b.saturating_sub(a) as isize
+            }
+            SCI_WORDSTARTPOSITION | SCI_WORDENDPOSITION => {
+                let p = self.pos(wi);
+                let (a, b) = self.doc.word_at(p);
+                let in_word = |p: usize| {
+                    p < self.doc.len_chars()
+                        && nex_core::is_word_char(
+                            self.doc.slice(p, p + 1).chars().next().unwrap_or(' '),
+                        )
+                };
+                if msg == SCI_WORDSTARTPOSITION {
+                    if w != 0 || in_word(p) || (p > 0 && in_word(p - 1)) {
+                        self.byte(a.min(p))
+                    } else {
+                        wi
+                    }
+                } else if a <= p && p <= b {
+                    self.byte(b)
+                } else {
+                    wi
+                }
+            }
+            SCI_ISRANGEWORD => {
+                let (a, b) = (self.pos(wi), self.pos(l));
+                let (wa, _) = self.doc.word_at(a);
+                let (_, wb) = self.doc.word_at(b.saturating_sub(1).max(a));
+                (wa == a && wb == b) as isize
+            }
+            SCI_GETLINEINDENTATION => self.line_indentation(w) as isize,
+            SCI_GETLINEINDENTPOSITION => {
+                let start = self.doc.line_start(w);
+                let n = self
+                    .doc
+                    .line_text(w)
+                    .chars()
+                    .take_while(|c| *c == ' ' || *c == '\t')
+                    .count();
+                self.byte(start + n)
+            }
+            SCI_SETLINEINDENTATION => {
+                let line = w;
+                if line >= self.line_count() || self.read_only() {
+                    return 0;
+                }
+                let start = self.doc.line_start(line);
+                let n = self
+                    .doc
+                    .line_text(line)
+                    .chars()
+                    .take_while(|c| *c == ' ' || *c == '\t')
+                    .count();
+                let width = l.max(0) as usize;
+                let tab = self.extra.tab_width.max(1);
+                let indent = if self.extra.use_tabs {
+                    format!("{}{}", "\t".repeat(width / tab), " ".repeat(width % tab))
+                } else {
+                    " ".repeat(width)
+                };
+                let (a, b) = (self.byte(start), self.byte(start + n));
+                self.edit(a, b, indent.as_bytes());
+                0
+            }
+            SCI_GETLINESTATE => self.data.line_states.get(&w).copied().unwrap_or(0) as isize,
+            SCI_SETLINESTATE => {
+                self.data.line_states.insert(w, l as i32);
+                0
+            }
+            SCI_GETMAXLINESTATE => self
+                .data
+                .line_states
+                .keys()
+                .max()
+                .map_or(0, |m| *m as isize + 1),
+
+            // ----- the view -------------------------------------------------------
+            SCI_GETFIRSTVISIBLELINE => self.view.visible_lines.0 as isize,
+            SCI_SETFIRSTVISIBLELINE => {
+                self.view.scroll_to_line = Some(w);
+                0
+            }
+            SCI_LINESONSCREEN => {
+                let (a, b) = self.view.visible_lines;
+                b.saturating_sub(a).max(1) as isize
+            }
+            SCI_LINESCROLL => {
+                let top = self.view.visible_lines.0 as isize + l;
+                self.view.scroll_to_line = Some(top.max(0) as usize);
+                1
+            }
+            SCI_DOCLINEFROMVISIBLE | SCI_VISIBLEFROMDOCLINE => wi,
+            SCI_GETLINEVISIBLE => 1,
+            SCI_GETALLLINESVISIBLE => (self.doc.hidden_ranges().is_empty()) as isize,
+            SCI_WRAPCOUNT => 1,
+            SCI_GETWRAPMODE => self.extra.wrap as isize,
+            SCI_GETXOFFSET => 0,
+            SCI_TEXTWIDTH => {
+                let n = c_str(l).len() as isize;
+                n * self.extra.char_width as isize
+            }
+            SCI_TEXTHEIGHT => self.extra.line_height as isize,
+            SCI_POINTXFROMPOSITION => {
+                if l < 0 {
+                    return 0;
+                }
+                self.column(l) as isize * self.extra.char_width as isize
+            }
+            SCI_POINTYFROMPOSITION => {
+                if l < 0 {
+                    return 0;
+                }
+                let line = self.line_of(l) as isize;
+                (line - self.view.visible_lines.0 as isize) * self.extra.line_height as isize
+            }
+            SCI_POSITIONFROMPOINT
+            | SCI_POSITIONFROMPOINTCLOSE
+            | SCI_CHARPOSITIONFROMPOINT
+            | SCI_CHARPOSITIONFROMPOINTCLOSE => {
+                let line = (self.view.visible_lines.0 as isize
+                    + l / self.extra.line_height.max(1) as isize)
+                    .max(0) as usize;
+                if line >= self.line_count() {
+                    return if msg == SCI_POSITIONFROMPOINT {
+                        self.len() as isize
+                    } else {
+                        -1
+                    };
+                }
+                let col = (wi / self.extra.char_width.max(1) as isize).max(0) as usize;
+                self.find_column(line, col)
+            }
+            SCI_SETMARGINWIDTHN | SCI_SETMARGINTYPEN => {
+                let m = self.extra.margins.entry(w as u32).or_default();
+                if msg == SCI_SETMARGINWIDTHN {
+                    m.0 = l as i32;
+                } else {
+                    m.1 = l as i32;
+                }
+                0
+            }
+            SCI_GETMARGINWIDTHN | SCI_GETMARGINTYPEN => {
+                let m = self
+                    .extra
+                    .margins
+                    .get(&(w as u32))
+                    .copied()
+                    .unwrap_or_default();
+                if msg == SCI_GETMARGINWIDTHN {
+                    m.0 as isize
+                } else {
+                    m.1 as isize
+                }
+            }
+            SCI_GETZOOM => self.extra.zoom as isize,
+            SCI_SETZOOM => {
+                self.extra.zoom = w as i32;
+                0
+            }
+            SCI_ZOOMIN | SCI_ZOOMOUT => {
+                effects.push(Effect::Command(if msg == SCI_ZOOMIN {
+                    crate::resources::cmd::IDM_VIEW_ZOOMIN
+                } else {
+                    crate::resources::cmd::IDM_VIEW_ZOOMOUT
+                }));
+                0
+            }
+
+            // ----- document settings ----------------------------------------------
+            SCI_GETCODEPAGE => SC_CP_UTF8 as isize,
+            SCI_SETCODEPAGE => 0,
+            SCI_GETEOLMODE => match self.doc.eol {
+                nex_core::Eol::Windows => SC_EOL_CRLF as isize,
+                nex_core::Eol::Mac => SC_EOL_CR as isize,
+                nex_core::Eol::Unix => SC_EOL_LF as isize,
+            },
+            SCI_SETEOLMODE => {
+                self.doc.eol = match w as u32 {
+                    SC_EOL_CR => nex_core::Eol::Mac,
+                    SC_EOL_LF => nex_core::Eol::Unix,
+                    _ => nex_core::Eol::Windows,
+                };
+                0
+            }
+            SCI_CONVERTEOLS => {
+                let eol = match w as u32 {
+                    SC_EOL_CR => nex_core::Eol::Mac,
+                    SC_EOL_LF => nex_core::Eol::Unix,
+                    _ => nex_core::Eol::Windows,
+                };
+                if !self.read_only() {
+                    self.doc.convert_eol(eol);
+                }
+                0
+            }
+            SCI_GETTABWIDTH => self.extra.tab_width as isize,
+            SCI_SETTABWIDTH => {
+                self.extra.tab_width = w.max(1);
+                0
+            }
+            SCI_GETUSETABS => self.extra.use_tabs as isize,
+            SCI_SETUSETABS => {
+                self.extra.use_tabs = w != 0;
+                0
+            }
+            SCI_GETINDENT => {
+                if self.extra.indent == 0 {
+                    self.extra.tab_width as isize
+                } else {
+                    self.extra.indent as isize
+                }
+            }
+            SCI_SETINDENT => {
+                self.extra.indent = w;
+                0
+            }
+            SCI_GETOVERTYPE => self.view.overtype as isize,
+            SCI_SETOVERTYPE => {
+                self.view.overtype = w != 0;
+                0
+            }
+            SCI_GETSTATUS => self.extra.status as isize,
+            SCI_SETSTATUS => {
+                self.extra.status = w as i32;
+                0
+            }
+            SCI_SETMODEVENTMASK => {
+                self.extra.mod_event_mask = w as u32;
+                0
+            }
+            SCI_GETMODEVENTMASK => self.extra.mod_event_mask as isize,
+            SCI_SETIDENTIFIER => {
+                self.extra.identifier = wi;
+                0
+            }
+            SCI_GETIDENTIFIER => self.extra.identifier,
+            SCI_GETFOCUS => self.view.focus as isize,
+            SCI_SETFOCUS | SCI_GRABFOCUS => {
+                if msg == SCI_GRABFOCUS || w != 0 {
+                    effects.push(Effect::Focus);
+                }
+                0
+            }
+            SCI_GETDOCUMENTOPTIONS => 0,
+            SCI_GETTECHNOLOGY => SC_TECHNOLOGY_DIRECTWRITE as isize,
+            SCI_GETBUFFEREDDRAW => 0,
+            SCI_GETMOUSEDWELLTIME => self.extra.mouse_dwell as isize,
+            SCI_SETMOUSEDWELLTIME => {
+                self.extra.mouse_dwell = w as i32;
+                0
+            }
+            SCI_GETCARETLINEVISIBLE => self.extra.caret_line_visible as isize,
+
+            // ----- styles and the lexer --------------------------------------------
+            SCI_GETLEXER => 0,
+            SCI_GETLEXERLANGUAGE => string_result(l, b"null"),
+            SCI_GETSTYLEAT | SCI_GETSTYLEINDEXAT => 0,
+            SCI_GETENDSTYLED => self.len() as isize,
+            SCI_SETPROPERTY => {
+                let (k, v) = (text_of(c_str(wi)), text_of(c_str(l)));
+                self.extra.properties.insert(k, v);
+                0
+            }
+            SCI_GETPROPERTY | SCI_GETPROPERTYEXPANDED => {
+                let k = text_of(c_str(wi));
+                let v = self.extra.properties.get(&k).cloned().unwrap_or_default();
+                string_result(l, v.as_bytes())
+            }
+            SCI_GETPROPERTYINT => {
+                let k = text_of(c_str(wi));
+                self.extra
+                    .properties
+                    .get(&k)
+                    .and_then(|v| v.trim().parse::<isize>().ok())
+                    .unwrap_or(l)
+            }
+            SCI_STYLEGETFORE | SCI_STYLEGETBACK => {
+                let back = msg == SCI_STYLEGETBACK;
+                self.extra
+                    .style_colours
+                    .get(&(w as u32, back))
+                    .copied()
+                    .unwrap_or(if back {
+                        self.extra.default_back
+                    } else {
+                        self.extra.default_fore
+                    }) as isize
+            }
+            SCI_STYLESETFORE | SCI_STYLESETBACK => {
+                self.extra
+                    .style_colours
+                    .insert((w as u32, msg == SCI_STYLESETBACK), l as u32);
+                0
+            }
+            SCI_STYLEGETSIZE => 10,
+            SCI_STYLEGETSIZEFRACTIONAL => 1000,
+            SCI_STYLEGETFONT => string_result(l, b"Consolas"),
+            SCI_STYLEGETBOLD | SCI_STYLEGETITALIC | SCI_STYLEGETUNDERLINE => 0,
+            SCI_STYLEGETWEIGHT => 400,
+            SCI_STYLEGETVISIBLE => 1,
+
+            // ----- markers --------------------------------------------------------
+            SCI_MARKERDEFINE => {
+                self.extra.markers.entry(w as u32).or_default().symbol = l as u32;
+                0
+            }
+            SCI_MARKERSETFORE | SCI_MARKERSETBACK | SCI_MARKERSETBACKSELECTED => {
+                let m = self.extra.markers.entry(w as u32).or_default();
+                if msg == SCI_MARKERSETFORE {
+                    m.fore = l as u32;
+                } else {
+                    m.back = l as u32;
+                }
+                0
+            }
+            SCI_MARKERSYMBOLDEFINED => self
+                .extra
+                .markers
+                .get(&(w as u32))
+                .map_or(0, |m| m.symbol as isize),
+            SCI_MARKERADD => self.marker_add(w, l as u32),
+            SCI_MARKERADDSET => {
+                for m in 0..32 {
+                    if l as u32 & (1 << m) != 0 {
+                        self.marker_add(w, m);
+                    }
+                }
+                0
+            }
+            SCI_MARKERDELETE => {
+                self.marker_delete(w, l as i32);
+                0
+            }
+            SCI_MARKERDELETEALL => {
+                self.marker_delete_all(wi as i32);
+                0
+            }
+            SCI_MARKERGET => self.marker_mask(w) as isize,
+            SCI_MARKERNEXT => self.marker_next(w, l as u32, false),
+            SCI_MARKERPREVIOUS => self.marker_next(w, l as u32, true),
+            SCI_MARKERLINEFROMHANDLE => self
+                .data
+                .marker_handles
+                .get(&(wi as i32))
+                .map_or(-1, |(l, _)| *l as isize),
+            SCI_MARKERDELETEHANDLE => {
+                if let Some((line, m)) = self.data.marker_handles.remove(&(wi as i32)) {
+                    self.marker_delete(line, m as i32);
+                }
+                0
+            }
+            SCI_MARKERHANDLEFROMLINE | SCI_MARKERNUMBERFROMLINE => {
+                let found = self
+                    .data
+                    .marker_handles
+                    .iter()
+                    .filter(|(_, (line, _))| *line == w)
+                    .nth(l.max(0) as usize);
+                match (found, msg) {
+                    (Some((h, _)), SCI_MARKERHANDLEFROMLINE) => *h as isize,
+                    (Some((_, (_, m))), _) => *m as isize,
+                    (None, _) => -1,
+                }
+            }
+
+            // ----- indicators -----------------------------------------------------
+            SCI_INDICSETSTYLE => {
+                self.extra.indicators.entry(w as u32).or_default().style = l as u32;
+                0
+            }
+            SCI_INDICGETSTYLE => {
+                self.extra
+                    .indicators
+                    .get(&(w as u32))
+                    .copied()
+                    .unwrap_or_default()
+                    .style as isize
+            }
+            SCI_INDICSETFORE => {
+                self.extra.indicators.entry(w as u32).or_default().fore = l as u32;
+                0
+            }
+            SCI_INDICGETFORE => {
+                self.extra
+                    .indicators
+                    .get(&(w as u32))
+                    .copied()
+                    .unwrap_or_default()
+                    .fore as isize
+            }
+            SCI_INDICSETALPHA => {
+                self.extra.indicators.entry(w as u32).or_default().alpha = l as u8;
+                0
+            }
+            SCI_INDICGETALPHA => {
+                self.extra
+                    .indicators
+                    .get(&(w as u32))
+                    .copied()
+                    .unwrap_or_default()
+                    .alpha as isize
+            }
+            SCI_INDICSETUNDER => {
+                self.extra.indicators.entry(w as u32).or_default().under = l != 0;
+                0
+            }
+            SCI_INDICGETUNDER => {
+                self.extra
+                    .indicators
+                    .get(&(w as u32))
+                    .copied()
+                    .unwrap_or_default()
+                    .under as isize
+            }
+            SCI_INDICSETOUTLINEALPHA
+            | SCI_INDICSETHOVERSTYLE
+            | SCI_INDICSETHOVERFORE
+            | SCI_INDICSETFLAGS
+            | SCI_INDICSETSTROKEWIDTH => 0,
+            SCI_SETINDICATORCURRENT => {
+                self.extra.indicator_current = w as u32;
+                0
+            }
+            SCI_GETINDICATORCURRENT => self.extra.indicator_current as isize,
+            SCI_SETINDICATORVALUE => {
+                self.extra.indicator_value = w as i32;
+                0
+            }
+            SCI_GETINDICATORVALUE => self.extra.indicator_value as isize,
+            SCI_INDICATORFILLRANGE => {
+                let (a, b) = (self.pos(wi), self.pos(wi + l));
+                let style = self.indicator_style();
+                self.doc.clear_marks_in(Some(style), a, b);
+                self.doc.add_mark(style, a, b);
+                0
+            }
+            SCI_INDICATORCLEARRANGE => {
+                let (a, b) = (self.pos(wi), self.pos(wi + l));
+                let style = self.indicator_style();
+                self.doc.clear_marks_in(Some(style), a, b);
+                0
+            }
+            SCI_INDICATORALLONFOR => {
+                let pos = self.pos(wi);
+                let mut mask = 0u32;
+                for (s, a, b) in self.doc.all_marks() {
+                    if s >= INDICATOR_STYLE && a <= pos && pos < b && s - INDICATOR_STYLE < 32 {
+                        mask |= 1 << (s - INDICATOR_STYLE);
+                    }
+                }
+                mask as isize
+            }
+            SCI_INDICATORVALUEAT => self.indicator_range(w as u32, l).is_some() as isize,
+            SCI_INDICATORSTART | SCI_INDICATOREND => {
+                let at = l;
+                match self.indicator_range(w as u32, at) {
+                    Some((a, b)) => {
+                        if msg == SCI_INDICATORSTART {
+                            a
+                        } else {
+                            b
+                        }
+                    }
+                    None => {
+                        // the edge of the run without the indicator
+                        let style = INDICATOR_STYLE.saturating_add((w as u32).min(63) as u8);
+                        let pos = self.pos(at);
+                        let marks = self.doc.marks(style);
+                        if msg == SCI_INDICATORSTART {
+                            let a = marks
+                                .iter()
+                                .filter(|(_, b)| *b <= pos)
+                                .map(|(_, b)| *b)
+                                .max()
+                                .unwrap_or(0);
+                            self.byte(a)
+                        } else {
+                            let b = marks
+                                .iter()
+                                .filter(|(a, _)| *a > pos)
+                                .map(|(a, _)| *a)
+                                .min()
+                                .unwrap_or(self.doc.len_chars());
+                            self.byte(b)
+                        }
+                    }
+                }
+            }
+
+            // ----- annotations ------------------------------------------------------
+            SCI_ANNOTATIONSETTEXT | SCI_EOLANNOTATIONSETTEXT => {
+                let map = if msg == SCI_ANNOTATIONSETTEXT {
+                    &mut self.data.annotations
+                } else {
+                    &mut self.data.eol_annotations
+                };
+                if l == 0 {
+                    map.remove(&w);
+                } else {
+                    map.insert(w, text_of(c_str(l)));
+                }
+                0
+            }
+            SCI_ANNOTATIONGETTEXT | SCI_EOLANNOTATIONGETTEXT => {
+                let map = if msg == SCI_ANNOTATIONGETTEXT {
+                    &self.data.annotations
+                } else {
+                    &self.data.eol_annotations
+                };
+                let t = map.get(&w).cloned().unwrap_or_default();
+                if l != 0 {
+                    write_bytes(l, t.as_bytes(), true);
+                }
+                t.len() as isize
+            }
+            SCI_ANNOTATIONCLEARALL => {
+                self.data.annotations.clear();
+                0
+            }
+            SCI_EOLANNOTATIONCLEARALL => {
+                self.data.eol_annotations.clear();
+                0
+            }
+            SCI_ANNOTATIONGETLINES => self
+                .data
+                .annotations
+                .get(&w)
+                .map_or(0, |t| t.lines().count() as isize),
+
+            // ----- search -------------------------------------------------------------
+            SCI_SETTARGETSTART => {
+                self.extra.target.0 = self.clamp(wi);
+                0
+            }
+            SCI_SETTARGETEND => {
+                self.extra.target.1 = self.clamp(wi);
+                0
+            }
+            SCI_SETTARGETRANGE => {
+                self.extra.target = (self.clamp(wi), self.clamp(l));
+                0
+            }
+            SCI_GETTARGETSTART => self.extra.target.0 as isize,
+            SCI_GETTARGETEND => self.extra.target.1 as isize,
+            SCI_TARGETWHOLEDOCUMENT => {
+                self.extra.target = (0, self.len());
+                0
+            }
+            SCI_TARGETFROMSELECTION => {
+                self.extra.target = (
+                    self.byte(self.doc.sel.start()) as usize,
+                    self.byte(self.doc.sel.end()) as usize,
+                );
+                0
+            }
+            SCI_SETSEARCHFLAGS => {
+                self.extra.search_flags = w as u32;
+                0
+            }
+            SCI_GETSEARCHFLAGS => self.extra.search_flags as isize,
+            SCI_SEARCHINTARGET => {
+                let needle = bytes_at(l, w).to_vec();
+                self.extra.remember_pattern(&needle);
+                self.search_in_target(&needle)
+            }
+            SCI_FINDTEXT | SCI_FINDTEXTFULL => {
+                let Some(ft) = (l as *mut TextToFind).as_mut() else {
+                    return -1;
+                };
+                let needle = c_str(ft.text as isize).to_vec();
+                self.extra.remember_pattern(&needle);
+                let to = if ft.chrg.cp_max == -1 {
+                    self.len() as isize
+                } else {
+                    ft.chrg.cp_max
+                };
+                match self.find(&needle, ft.chrg.cp_min, to, w as u32) {
+                    Some((a, b)) => {
+                        ft.found = CharacterRange {
+                            cp_min: a,
+                            cp_max: b,
+                        };
+                        a
+                    }
+                    None => -1,
+                }
+            }
+            SCI_SEARCHANCHOR => {
+                self.extra.search_anchor = self.byte(self.doc.sel.start()) as usize;
+                0
+            }
+            SCI_SEARCHNEXT | SCI_SEARCHPREV => {
+                let needle = c_str(l).to_vec();
+                let from = self.extra.search_anchor as isize;
+                let hit = if msg == SCI_SEARCHNEXT {
+                    self.find(&needle, from, self.len() as isize, w as u32)
+                } else {
+                    self.find(&needle, from, 0, w as u32)
+                };
+                match hit {
+                    Some((a, b)) => {
+                        self.select(a, b);
+                        a
+                    }
+                    None => -1,
+                }
+            }
+            SCI_GETTAG => 0,
+
+            // ----- clipboard ------------------------------------------------------------
+            SCI_COPY | SCI_COPYALLOWLINE => {
+                let t = if self.doc.sel.is_empty() && msg == SCI_COPYALLOWLINE {
+                    let line = self.doc.line_of(self.doc.sel.caret);
+                    self.doc
+                        .slice(self.doc.line_start(line), self.doc.line_full_end(line))
+                } else {
+                    self.doc.selections_text()
+                };
+                effects.push(Effect::Copy(t));
+                0
+            }
+            SCI_CUT => {
+                effects.push(Effect::Copy(self.doc.selections_text()));
+                if !self.read_only() {
+                    self.doc.insert("");
+                }
+                0
+            }
+            SCI_COPYRANGE => {
+                effects.push(Effect::Copy(text_of(&self.bytes(wi, l))));
+                0
+            }
+            SCI_COPYTEXT => {
+                effects.push(Effect::Copy(text_of(bytes_at(l, w))));
+                0
+            }
+            SCI_PASTE => {
+                effects.push(Effect::Paste);
+                0
+            }
+            SCI_CANPASTE => (!self.read_only()) as isize,
+
+            // ----- keyboard commands -------------------------------------------------------
+            SCI_DOCUMENTSTART
+            | SCI_DOCUMENTEND
+            | SCI_HOME
+            | SCI_LINEEND
+            | SCI_CHARLEFT
+            | SCI_CHARRIGHT
+            | SCI_LINEDOWN
+            | SCI_LINEUP
+            | SCI_WORDLEFT
+            | SCI_WORDRIGHT
+            | SCI_DOCUMENTSTARTEXTEND
+            | SCI_DOCUMENTENDEXTEND
+            | SCI_HOMEEXTEND
+            | SCI_LINEENDEXTEND
+            | SCI_CHARLEFTEXTEND
+            | SCI_CHARRIGHTEXTEND
+            | SCI_WORDLEFTEXTEND
+            | SCI_WORDRIGHTEXTEND
+            | SCI_VCHOME
+            | SCI_VCHOMEEXTEND
+            | SCI_LINEDOWNEXTEND
+            | SCI_LINEUPEXTEND => {
+                self.key_command(msg);
+                0
+            }
+            SCI_LINEDELETE => {
+                if !self.read_only() {
+                    let line = self.doc.line_of(self.doc.sel.caret);
+                    let (a, b) = (self.doc.line_start(line), self.doc.line_full_end(line));
+                    self.doc.replace_range(a, b, "");
+                }
+                0
+            }
+            SCI_LINEDUPLICATE | SCI_SELECTIONDUPLICATE => {
+                if !self.read_only() {
+                    let line = self.doc.line_of(self.doc.sel.caret);
+                    let (a, b) = (self.doc.line_start(line), self.doc.line_full_end(line));
+                    let mut t = self.doc.slice(a, b);
+                    if !t.ends_with('\n') && !t.ends_with('\r') {
+                        t.insert_str(0, self.doc.eol.as_str());
+                        let caret = self.doc.sel;
+                        self.doc.replace_range(b, b, &t);
+                        self.doc.sel = caret;
+                    } else {
+                        let caret = self.doc.sel;
+                        self.doc.replace_range(a, a, &t);
+                        self.doc.sel = caret;
+                    }
+                }
+                0
+            }
+            SCI_UPPERCASE | SCI_LOWERCASE => {
+                if !self.read_only() {
+                    let t = self.doc.selected_text();
+                    let t = if msg == SCI_UPPERCASE {
+                        t.to_uppercase()
+                    } else {
+                        t.to_lowercase()
+                    };
+                    let sel = self.doc.sel;
+                    self.doc.insert(&t);
+                    self.doc.sel = sel;
+                }
+                0
+            }
+            SCI_CANCEL | SCI_AUTOCCANCEL | SCI_CALLTIPCANCEL => 0,
+            SCI_AUTOCACTIVE | SCI_CALLTIPACTIVE => 0,
+            SCI_AUTOCSHOW | SCI_USERLISTSHOW | SCI_CALLTIPSHOW => {
+                effects.push(Effect::Unsupported(msg));
+                0
+            }
+
+            // ----- the direct function is answered by the caller ---------------------------
+            _ => {
+                effects.push(Effect::Unsupported(msg));
+                0
+            }
+        }
+    }
+
+    fn key_command(&mut self, msg: u32) {
+        let doc = &mut *self.doc;
+        let caret = doc.sel.caret;
+        let extend = matches!(
+            msg,
+            SCI_DOCUMENTSTARTEXTEND
+                | SCI_DOCUMENTENDEXTEND
+                | SCI_HOMEEXTEND
+                | SCI_LINEENDEXTEND
+                | SCI_CHARLEFTEXTEND
+                | SCI_CHARRIGHTEXTEND
+                | SCI_WORDLEFTEXTEND
+                | SCI_WORDRIGHTEXTEND
+                | SCI_VCHOMEEXTEND
+                | SCI_LINEDOWNEXTEND
+                | SCI_LINEUPEXTEND
+        );
+        let line = doc.line_of(caret);
+        let to = match msg {
+            SCI_DOCUMENTSTART | SCI_DOCUMENTSTARTEXTEND => 0,
+            SCI_DOCUMENTEND | SCI_DOCUMENTENDEXTEND => doc.len_chars(),
+            SCI_HOME | SCI_HOMEEXTEND => doc.line_start(line),
+            SCI_VCHOME | SCI_VCHOMEEXTEND => {
+                let start = doc.line_start(line);
+                let n = doc
+                    .line_text(line)
+                    .chars()
+                    .take_while(|c| c.is_whitespace())
+                    .count();
+                if caret == start + n {
+                    start
+                } else {
+                    start + n
+                }
+            }
+            SCI_LINEEND | SCI_LINEENDEXTEND => doc.line_end(line),
+            SCI_CHARLEFT | SCI_CHARLEFTEXTEND => doc.prev_pos(caret),
+            SCI_CHARRIGHT | SCI_CHARRIGHTEXTEND => doc.next_pos(caret),
+            SCI_WORDLEFT | SCI_WORDLEFTEXTEND => doc.word_left(caret),
+            SCI_WORDRIGHT | SCI_WORDRIGHTEXTEND => doc.word_right(caret),
+            SCI_LINEDOWN | SCI_LINEDOWNEXTEND | SCI_LINEUP | SCI_LINEUPEXTEND => {
+                let col = caret - doc.line_start(line);
+                let target = if matches!(msg, SCI_LINEDOWN | SCI_LINEDOWNEXTEND) {
+                    (line + 1).min(doc.len_lines() - 1)
+                } else {
+                    line.saturating_sub(1)
+                };
+                (doc.line_start(target) + col).min(doc.line_end(target))
+            }
+            _ => caret,
+        };
+        doc.set_caret(to, extend);
+        self.view.reveal_caret = true;
+    }
+}
+
+impl ViewExtra {
+    fn remember_pattern(&mut self, needle: &[u8]) {
+        self.pattern = text_of(needle);
+    }
+
+    fn last_pattern(&self) -> String {
+        self.pattern.clone()
+    }
+}
+
+/// A Scintilla regular expression in the syntax of fancy_regex: `\<` and
+/// `\>` are word edges, and without SCFIND_POSIX `\(` `\)` are the groups
+/// and `(` `)` literal parentheses.
+pub fn translate_regex(pattern: &str, posix: bool) -> String {
+    let mut out = String::with_capacity(pattern.len());
+    let mut chars = pattern.chars().peekable();
+    while let Some(c) = chars.next() {
+        match c {
+            '\\' => match chars.next() {
+                Some('<') => out.push_str(r"\b(?=\w)"),
+                Some('>') => out.push_str(r"\b(?<=\w)"),
+                Some('(') if !posix => out.push('('),
+                Some(')') if !posix => out.push(')'),
+                Some(other) => {
+                    out.push('\\');
+                    out.push(other);
+                }
+                None => out.push_str(r"\\"),
+            },
+            '(' | ')' if !posix => {
+                out.push('\\');
+                out.push(c);
+            }
+            _ => out.push(c),
+        }
+    }
+    out
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    struct Fixture {
+        doc: Document,
+        view: ViewState,
+        extra: ViewExtra,
+        data: DocExtra,
+    }
+
+    impl Fixture {
+        fn new(text: &str) -> Fixture {
+            let mut doc = Document::new();
+            doc.insert(text);
+            doc.set_caret(0, false);
+            Fixture {
+                doc,
+                view: ViewState::default(),
+                extra: ViewExtra::default(),
+                data: DocExtra::default(),
+            }
+        }
+
+        fn send(&mut self, msg: u32, w: usize, l: isize) -> isize {
+            let mut sci = Sci {
+                doc: &mut self.doc,
+                view: &mut self.view,
+                extra: &mut self.extra,
+                data: &mut self.data,
+            };
+            let mut effects = Vec::new();
+            unsafe { sci.message(msg, w, l, &mut effects) }
+        }
+
+        fn send_str(&mut self, msg: u32, w: usize, s: &str) -> isize {
+            let c = std::ffi::CString::new(s).unwrap();
+            self.send(msg, w, c.as_ptr() as isize)
+        }
+    }
+
+    #[test]
+    fn text_in_bytes() {
+        // "é" is two bytes: positions are bytes, as in Scintilla
+        let mut f = Fixture::new("héllo\nwörld");
+        assert_eq!(f.send(SCI_GETLENGTH, 0, 0), 13);
+        let mut buf = vec![0u8; 14];
+        assert_eq!(f.send(SCI_GETTEXT, 13, buf.as_mut_ptr() as isize), 13);
+        assert_eq!(&buf[..13], "héllo\nwörld".as_bytes());
+        assert_eq!(buf[13], 0);
+        assert_eq!(f.send(SCI_GETLINECOUNT, 0, 0), 2);
+        assert_eq!(f.send(SCI_POSITIONFROMLINE, 1, 0), 7);
+        assert_eq!(f.send(SCI_GETLINEENDPOSITION, 0, 0), 6);
+        assert_eq!(f.send(SCI_LINEFROMPOSITION, 8, 0), 1);
+        assert_eq!(f.send(SCI_LINELENGTH, 0, 0), 7);
+        assert_eq!(f.send(SCI_GETCHARAT, 0, 0), b'h' as isize);
+        // a position inside "é" is the start of "é"
+        f.send(SCI_GOTOPOS, 2, 0);
+        assert_eq!(f.send(SCI_GETCURRENTPOS, 0, 0), 1);
+        assert_eq!(f.send(SCI_POSITIONAFTER, 1, 0), 3);
+        assert_eq!(f.send(SCI_POSITIONBEFORE, 3, 0), 1);
+    }
+
+    #[test]
+    fn text_range_and_line() {
+        let mut f = Fixture::new("one\r\ntwo\r\nthree");
+        let mut buf = vec![0u8; 16];
+        let mut tr = TextRange {
+            chrg: CharacterRange {
+                cp_min: 5,
+                cp_max: 8,
+            },
+            text: buf.as_mut_ptr(),
+        };
+        assert_eq!(
+            f.send(SCI_GETTEXTRANGEFULL, 0, &mut tr as *mut _ as isize),
+            3
+        );
+        assert_eq!(&buf[..4], b"two\0");
+        let mut line = vec![0u8; 16];
+        assert_eq!(f.send(SCI_GETLINE, 1, line.as_mut_ptr() as isize), 5);
+        assert_eq!(&line[..5], b"two\r\n");
+        f.doc.eol = nex_core::Eol::Windows;
+        assert_eq!(f.send(SCI_GETEOLMODE, 0, 0), SC_EOL_CRLF as isize);
+    }
+
+    #[test]
+    fn selection_and_replace() {
+        let mut f = Fixture::new("hello world");
+        f.send(SCI_SETSEL, 6, 11);
+        assert_eq!(f.send(SCI_GETSELECTIONSTART, 0, 0), 6);
+        assert_eq!(f.send(SCI_GETSELECTIONEND, 0, 0), 11);
+        let mut buf = vec![0u8; 8];
+        assert_eq!(f.send(SCI_GETSELTEXT, 0, buf.as_mut_ptr() as isize), 5);
+        assert_eq!(&buf[..6], b"world\0");
+        f.send_str(SCI_REPLACESEL, 0, "there");
+        assert_eq!(f.doc.text(), "hello there");
+        assert_eq!(f.send(SCI_GETCURRENTPOS, 0, 0), 11);
+        f.send(SCI_UNDO, 0, 0);
+        assert_eq!(f.doc.text(), "hello world");
+    }
+
+    #[test]
+    fn raw_edits_keep_the_selection() {
+        let mut f = Fixture::new("abcdef");
+        f.send(SCI_SETSEL, 4, 5);
+        f.send_str(SCI_INSERTTEXT, 0, "XY");
+        assert_eq!(f.doc.text(), "XYabcdef");
+        assert_eq!(f.send(SCI_GETSELECTIONSTART, 0, 0), 6);
+        f.send(SCI_DELETERANGE, 0, 2);
+        assert_eq!(f.doc.text(), "abcdef");
+        assert_eq!(f.send(SCI_GETSELECTIONSTART, 0, 0), 4);
+        f.send_str(SCI_APPENDTEXT, 3, "ghi");
+        assert_eq!(f.doc.text(), "abcdefghi");
+    }
+
+    #[test]
+    fn target_search_and_replace() {
+        let mut f = Fixture::new("foo bar foo baz");
+        f.send(SCI_TARGETWHOLEDOCUMENT, 0, 0);
+        f.send(SCI_SETSEARCHFLAGS, SCFIND_MATCHCASE as usize, 0);
+        assert_eq!(f.send_str(SCI_SEARCHINTARGET, 3, "foo"), 0);
+        assert_eq!(f.send(SCI_GETTARGETEND, 0, 0), 3);
+        f.send(SCI_SETTARGETRANGE, 1, 15);
+        assert_eq!(f.send_str(SCI_SEARCHINTARGET, 3, "foo"), 8);
+        assert_eq!(f.send_str(SCI_REPLACETARGET, usize::MAX, "qux"), 3);
+        assert_eq!(f.doc.text(), "foo bar qux baz");
+        // regular expressions and their groups
+        f.send(SCI_TARGETWHOLEDOCUMENT, 0, 0);
+        f.send(
+            SCI_SETSEARCHFLAGS,
+            (SCFIND_REGEXP | SCFIND_POSIX) as usize,
+            0,
+        );
+        assert_eq!(f.send_str(SCI_SEARCHINTARGET, usize::MAX, "(b)a(r)"), 4);
+        f.send_str(SCI_REPLACETARGETRE, usize::MAX, r"\2a\1");
+        assert_eq!(f.doc.text(), "foo rab qux baz");
+        // backwards: the last match before the start
+        f.send(SCI_SETTARGETRANGE, 15, 0);
+        f.send(SCI_SETSEARCHFLAGS, 0, 0);
+        assert_eq!(f.send_str(SCI_SEARCHINTARGET, usize::MAX, "ba"), 12);
+    }
+
+    #[test]
+    fn find_text() {
+        let mut f = Fixture::new("Alpha beta ALPHA");
+        let needle = std::ffi::CString::new("alpha").unwrap();
+        let mut ft = TextToFind {
+            chrg: CharacterRange {
+                cp_min: 1,
+                cp_max: -1,
+            },
+            text: needle.as_ptr() as *const u8,
+            found: CharacterRange::default(),
+        };
+        assert_eq!(f.send(SCI_FINDTEXTFULL, 0, &mut ft as *mut _ as isize), 11);
+        assert_eq!((ft.found.cp_min, ft.found.cp_max), (11, 16));
+        ft.chrg.cp_min = 0;
+        assert_eq!(
+            f.send(
+                SCI_FINDTEXTFULL,
+                SCFIND_MATCHCASE as usize,
+                &mut ft as *mut _ as isize
+            ),
+            -1
+        );
+    }
+
+    #[test]
+    fn character_pointer() {
+        let mut f = Fixture::new("abc");
+        let p = f.send(SCI_GETCHARACTERPOINTER, 0, 0) as *const u8;
+        let s = unsafe { std::ffi::CStr::from_ptr(p as *const std::ffi::c_char) };
+        assert_eq!(s.to_bytes(), b"abc");
+        assert_eq!(f.send(SCI_GETRANGEPOINTER, 1, 2) - p as isize, 1);
+    }
+
+    #[test]
+    fn bookmarks_are_marker_20() {
+        let mut f = Fixture::new("a\nb\nc");
+        assert!(f.send(SCI_MARKERADD, 1, MARK_BOOKMARK as isize) > 0);
+        assert!(f.doc.has_bookmark(1));
+        f.send(SCI_MARKERADD, 2, 3);
+        assert_eq!(f.send(SCI_MARKERGET, 2, 0), 8);
+        assert_eq!(f.send(SCI_MARKERNEXT, 0, 1 << MARK_BOOKMARK), 1);
+        assert_eq!(f.send(SCI_MARKERNEXT, 0, 8), 2);
+        f.send(SCI_MARKERDELETEALL, usize::MAX, 0);
+        assert!(!f.doc.has_bookmark(1));
+        assert_eq!(f.send(SCI_MARKERGET, 2, 0), 0);
+    }
+
+    #[test]
+    fn indicators_follow_the_text() {
+        let mut f = Fixture::new("one two three");
+        f.send(SCI_SETINDICATORCURRENT, 12, 0);
+        f.send(SCI_INDICATORFILLRANGE, 4, 3);
+        assert_eq!(f.send(SCI_INDICATORVALUEAT, 12, 5), 1);
+        assert_eq!(f.send(SCI_INDICATORSTART, 12, 5), 4);
+        assert_eq!(f.send(SCI_INDICATOREND, 12, 5), 7);
+        assert_eq!(f.send(SCI_INDICATORALLONFOR, 5, 0), 1 << 12);
+        f.send_str(SCI_INSERTTEXT, 0, "zero ");
+        assert_eq!(f.send(SCI_INDICATORSTART, 12, 10), 9);
+        f.send(SCI_INDICATORCLEARRANGE, 0, 100);
+        assert_eq!(f.send(SCI_INDICATORVALUEAT, 12, 10), 0);
+    }
+
+    #[test]
+    fn regex_translation() {
+        assert_eq!(translate_regex(r"\(a\)(b)", false), r"(a)\(b\)");
+        assert_eq!(translate_regex(r"(a)", true), "(a)");
+        assert!(translate_regex(r"\<w\>", true).contains(r"\b"));
+    }
+}
