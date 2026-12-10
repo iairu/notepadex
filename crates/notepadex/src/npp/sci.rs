@@ -1489,6 +1489,10 @@ impl Sci<'_> {
                 0
             }
             SCI_GETCARETLINEVISIBLE => self.extra.caret_line_visible as isize,
+            SCI_SETCARETLINEVISIBLE => {
+                self.extra.caret_line_visible = w != 0;
+                0
+            }
 
             // ----- styles and the lexer --------------------------------------------
             SCI_GETLEXER => 0,
