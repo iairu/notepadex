@@ -149,30 +149,32 @@
         <File Id="ContextMenuMsix" Source="$(var.ShellDir)\NotepadEX-ContextMenu.msix" KeyPath="yes" />
       </Component>
       <Component>
+        <File Id="ContextMenuPs1" Source="installer\shell\context-menu.ps1" KeyPath="yes" />
+      </Component>
+      <Component>
         <File Id="ContextMenuCer" Source="$(var.ShellDir)\NotepadEX-ContextMenu.cer" KeyPath="yes" />
       </Component>
     </ComponentGroup>
 
     <!-- Install: trust the certificate (as the system), then register the
          package (as the user, whose package it is). Remove: unregister it
-         for every user, then drop the certificate. A failure is logged
-         and ignored: the classic entry still works. -->
+         for every user, then drop the certificate. context-menu.ps1 does
+         the package part in the background once the installation is over,
+         because package deployment can wait on a running installation. An upgrade leaves the
+         package to the new version, which replaces it. A failure is
+         logged and ignored: the classic entry still works. -->
     <SetProperty Id="NexTrustCert" Sequence="execute" Before="NexTrustCert"
                  Value="&quot;[System64Folder]certutil.exe&quot; -f -addstore TrustedPeople &quot;[#ContextMenuCer]&quot;" />
     <CustomAction Id="NexTrustCert" BinaryRef="Wix4UtilCA_$(sys.BUILDARCHSHORT)" DllEntry="WixQuietExec"
                   Execute="deferred" Impersonate="no" Return="ignore" />
     <SetProperty Id="NexRegisterMenu" Sequence="execute" Before="NexRegisterMenu"
-                 Value="&quot;[System64Folder]WindowsPowerShell\v1.0\powershell.exe&quot; -NoProfile -NonInteractive -ExecutionPolicy Bypass -Command &quot;Add-AppxPackage -Path '[#ContextMenuMsix]' -ExternalLocation '[INSTALLFOLDER]' -ForceUpdateFromAnyVersion&quot;" />
+                 Value="&quot;[System64Folder]WindowsPowerShell\v1.0\powershell.exe&quot; -NoProfile -NonInteractive -ExecutionPolicy Bypass -File &quot;[#ContextMenuPs1]&quot; register" />
     <CustomAction Id="NexRegisterMenu" BinaryRef="Wix4UtilCA_$(sys.BUILDARCHSHORT)" DllEntry="WixQuietExec"
                   Execute="deferred" Impersonate="yes" Return="ignore" />
     <SetProperty Id="NexUnregisterMenu" Sequence="execute" Before="NexUnregisterMenu"
-                 Value="&quot;[System64Folder]WindowsPowerShell\v1.0\powershell.exe&quot; -NoProfile -NonInteractive -ExecutionPolicy Bypass -Command &quot;Get-AppxPackage -AllUsers -Name NotepadEX.ContextMenu | Remove-AppxPackage -AllUsers&quot;" />
+                 Value="&quot;[System64Folder]WindowsPowerShell\v1.0\powershell.exe&quot; -NoProfile -NonInteractive -ExecutionPolicy Bypass -File &quot;[#ContextMenuPs1]&quot; unregister" />
     <CustomAction Id="NexUnregisterMenu" BinaryRef="Wix4UtilCA_$(sys.BUILDARCHSHORT)" DllEntry="WixQuietExec"
                   Execute="deferred" Impersonate="no" Return="ignore" />
-    <SetProperty Id="NexUnregisterMenuUser" Sequence="execute" Before="NexUnregisterMenuUser"
-                 Value="&quot;[System64Folder]WindowsPowerShell\v1.0\powershell.exe&quot; -NoProfile -NonInteractive -ExecutionPolicy Bypass -Command &quot;Get-AppxPackage -Name NotepadEX.ContextMenu | Remove-AppxPackage&quot;" />
-    <CustomAction Id="NexUnregisterMenuUser" BinaryRef="Wix4UtilCA_$(sys.BUILDARCHSHORT)" DllEntry="WixQuietExec"
-                  Execute="deferred" Impersonate="yes" Return="ignore" />
     <SetProperty Id="NexDistrustCert" Sequence="execute" Before="NexDistrustCert"
                  Value="&quot;[System64Folder]certutil.exe&quot; -delstore TrustedPeople $(var.ShellThumbprint)" />
     <CustomAction Id="NexDistrustCert" BinaryRef="Wix4UtilCA_$(sys.BUILDARCHSHORT)" DllEntry="WixQuietExec"
@@ -202,8 +204,7 @@
     <CustomAction Id="NexRefreshIcons" BinaryRef="Wix4UtilCA_$(sys.BUILDARCHSHORT)" DllEntry="WixQuietExec"
                   Execute="deferred" Impersonate="yes" Return="ignore" />
     <InstallExecuteSequence>
-      <Custom Action="NexUnregisterMenuUser" Before="RemoveFiles" Condition="REMOVE~=&quot;ALL&quot;" />
-      <Custom Action="NexUnregisterMenu" After="NexUnregisterMenuUser" Condition="REMOVE~=&quot;ALL&quot;" />
+      <Custom Action="NexUnregisterMenu" Before="RemoveFiles" Condition="REMOVE~=&quot;ALL&quot; AND NOT UPGRADINGPRODUCTCODE" />
       <Custom Action="NexDistrustCert" After="NexUnregisterMenu" Condition="REMOVE~=&quot;ALL&quot;" />
       <Custom Action="NexTrustCert" After="InstallFiles" Condition="NOT REMOVE~=&quot;ALL&quot;" />
       <Custom Action="NexRegisterMenu" After="NexTrustCert" Condition="NOT REMOVE~=&quot;ALL&quot;" />
