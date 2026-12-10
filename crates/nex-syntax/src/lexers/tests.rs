@@ -207,3 +207,72 @@ fn scripts() {
     check("postscript", "%!PS\n/x 10 def (text) show\n", &[("/x", "LITERAL"), ("10", "NUMBER"), ("def", "INSTRUCTION"), ("(text)", "TEXT")]);
 }
 
+
+#[test]
+fn perl() {
+    check(
+        "perl",
+        "my $x = \"a $b c\"; # note\nprint <<EOF;\nhi $there\nEOF\nif ($s =~ /ab+c/) { s/x/y/g; }\n=pod\n\ntext\n\n=cut\n__END__\nrest\n",
+        &[
+            ("my", "INSTRUCTION WORD"),
+            ("$x", "SCALAR"),
+            ("\"a", "STRING DOUBLEQUOTE"),
+            ("$b", "VAR IN STRING"),
+            ("# note", "COMMENT LINE"),
+            ("<<EOF", "HEREDOC DELIMITER"),
+            ("hi", "HEREDOC DOUBLEQUOTE"),
+            ("/ab+c/", "REGEX MATCH"),
+            ("s/x/y/g", "REGEX SUBSTITUTION"),
+            ("=pod\n\ntext\n\n=cut", "POD"),
+            ("__END__\nrest", "DATA SECTION"),
+        ],
+    );
+}
+
+#[test]
+fn raku() {
+    check(
+        "raku",
+        "my $x = \"a $b c\"; # note\nsay 42;\nclass Foo { }\nif $s ~~ m/ab+c/ { }\n=begin pod\ntext\n=end pod\n",
+        &[
+            ("if", "INSTRUCTION WORD"),
+            ("$x", "MU"),
+            ("\"a", "STRING"),
+            ("# note", "COMMENT LINE"),
+            ("say", "FUNCTION"),
+            ("42", "NUMBER"),
+            ("Foo", "CLASS"),
+            ("m/ab+c/", "REGEX"),
+            ("=begin pod\ntext\n=end pod", "POD"),
+        ],
+    );
+}
+
+#[test]
+fn the_other_lexers() {
+    let cases: &[(&str, &str, &[(&str, &str)])] = &[
+        ("rc", "#include \"a.h\"\nIDD_X DIALOG 0, 0, 10, 10 // c\nBEGIN\nEND\n", &[("#include \"a.h\"", "PREPROCESSOR"), ("DIALOG", "INSTRUCTION WORD"), ("// c", "COMMENT LINE")]),
+        ("verilog", "module m(input a); // c\n  assign b = 4'b1010;\nendmodule\n", &[("module", "INSTRUCTION WORD"), ("4'b1010", "NUMBER")]),
+        ("escript", "var x := \"s\"; // c\n", &[("\"s\"", "DOUBLE QUOTED STRING"), ("// c", "LINE COMMENT")]),
+        ("oscript", "function Void f() // c\n  String s = \"a\"\nend\n", &[("String", "TYPE"), ("\"a\"", "STRING DOUBLE QUOTES")]),
+        ("baanc", "|comment\nfunction main() { long x = 1 }\n", &[("|comment", "COMMENT"), ("long", "KEYWORDS")]),
+        ("coffeescript", "x = \"a #{b} c\" # c\nclass A\n", &[("#{", "OPERATOR"), ("# c", "COMMENT LINE"), ("class", "INSTRUCTION WORD")]),
+        ("srec", "S1130000285F245F2212226A000424290008237C2A\n", &[("S", "RECSTART"), ("0000", "DATAADDRESS"), ("2A", "CHECKSUM")]),
+        ("ihex", ":10010000214601360121470136007EFE09D2190140\n", &[(":", "RECSTART"), ("0100", "DATAADDRESS"), ("40", "CHECKSUM")]),
+        ("latex", "\\section{Hi} % c\n$x^2$ text\n", &[("\\section", "COMMAND"), ("% c", "COMMENT"), ("x^2", "MATH INLINE")]),
+        ("tex", "\\def\\x{1} % c\n", &[("\\def\\x", "COMMAND"), ("{", "GROUP")]),
+        ("errorlist", "a.c:12: error: bad\n", &[("a.c:12: error: bad", "GCC Error")]),
+        ("escseq", "\x1b[31mred\x1b[0m\n", &[("red", "RED on DEFAULT")]),
+        ("nim", "proc f(x: int): int = # c\n  result = \"s\"\n", &[("proc", "KEYWORD"), ("# c", "COMMENT"), ("\"s\"", "STRING")]),
+        ("nsis", "Section \"x\" ; c\n  MessageBox MB_OK \"$INSTDIR\"\nSectionEnd\n", &[("Section", "SECTION"), ("MessageBox", "FUNCTION"), ("$INSTDIR", "STRING VAR")]),
+        ("rebol", "REBOL [] ; c\nprint \"s\" 12 {braced}\n", &[("; c", "LINE COMMENT"), ("print", "KEYWORD (ALL)"), ("{braced}", "STRING WITH BRACES")]),
+        ("smalltalk", "\"c\" x := 3 + #sym. ^self foo: 'str'\n", &[(":=", "ASSIGN"), ("#sym", "SYMBOL"), ("self", "SELF"), ("foo:", "KWS END")]),
+        ("fcST", "(* c *) IF x THEN y := 16#FF; END_IF\n", &[("(* c *)", "COMMENT"), ("IF", "KEYWORD"), ("FF", "HEX NUMBER")]),
+        ("spice", "* comment\nR1 1 2 10k\n.tran 1n 10n\n", &[("* comment", "COMMENT"), ("10k", "NUMBER"), ("tran", "KEYWORD")]),
+        ("tcl", "# c\nset x [expr {1 + 2}]\nputs \"a $x\"\n", &[("# c", "COMMENT LINE"), ("set", "TCL KEYWORD"), ("\"a", "IN QUOTE")]),
+        ("visualprolog", "% c\nclass predicates\n  p : (string X).\n", &[("% c", "COMMENT LINE"), ("predicates", "MAJOR"), ("X", "VARIABLE")]),
+    ];
+    for (lang, text, want) in cases {
+        check(lang, text, want);
+    }
+}

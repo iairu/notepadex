@@ -427,6 +427,9 @@ pub struct Sc<'a> {
     /// Whatever a lexer keeps from one line to the next besides `state`;
     /// restored with it when lexing starts again at a line.
     pub user: u64,
+    /// While set, no checkpoints are recorded: for lexers whose state
+    /// between lines is more than `state` and `user` can hold.
+    pub hold: bool,
     seg_start: usize,
     line: usize,
     limit: usize,
@@ -585,7 +588,7 @@ impl<'a> Sc<'a> {
             self.line += 1;
         }
         self.pos = self.next_pos(self.pos);
-        if self.pos < self.text.len() && self.at_line_start() {
+        if self.pos < self.text.len() && !self.hold && self.at_line_start() {
             let last = self.lexed.checkpoints.last().map_or(0, |c| c.pos);
             if self.pos >= self.limit || self.pos >= last + CHECKPOINT_EVERY {
                 self.lexed.checkpoints.push(Checkpoint {
@@ -850,6 +853,7 @@ impl LexDoc {
             seg_start: start.pos,
             line: start.line,
             limit: end,
+            hold: false,
             lexed,
         };
         (self.lexer.lex)(&mut sc, &self.keywords);
