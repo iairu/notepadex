@@ -105,6 +105,19 @@ pub struct Setting {
 /// The View menu's toggles, as Notepad++ keeps them in
 /// `<GUIConfig name="ScintillaPrimaryView">`.
 pub const VIEW: &[Setting] = &[
+    // the Search results window's context menu (Notepad++'s FinderConfig)
+    Setting {
+        gui_config: "FinderConfig",
+        attribute: "wrappedLines",
+        get: |a| yes_no(a.find_results.main.wrap).into(),
+        set: |a, v| a.find_results.main.wrap = is_true(v),
+    },
+    Setting {
+        gui_config: "FinderConfig",
+        attribute: "purgeBeforeEverySearch",
+        get: |a| yes_no(a.find_results.main.purge).into(),
+        set: |a, v| a.find_results.main.purge = is_true(v),
+    },
     Setting {
         gui_config: "ScintillaPrimaryView",
         attribute: "Wrap",

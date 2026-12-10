@@ -1406,6 +1406,7 @@ fn file_hits(
         tab: tab.map(|t| t.id),
         path: Some(path),
         hits,
+        collapsed: false,
     }
 }
 

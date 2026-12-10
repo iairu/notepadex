@@ -33,6 +33,7 @@ mod lsp_ui;
 mod macros;
 mod multiwindow;
 mod native_lang;
+mod netpath;
 mod palette;
 mod panels;
 mod platform;

@@ -1511,7 +1511,7 @@ fn show_editor(
             {
                 // a double-click on a link opens it
                 if let Some(url) = link_at(doc, hit(p, doc), pf.links) {
-                    let _ = crate::platform::open_url(ui.ctx(), &url);
+                    crate::netpath::open_link(ui.ctx(), &url);
                 }
             } else if resp.double_clicked() {
                 let (a, b) = doc.word_at(hit(p, doc));

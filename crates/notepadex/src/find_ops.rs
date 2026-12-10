@@ -4,6 +4,7 @@
 //! Incremental Search.
 
 use crate::app::App;
+use crate::dialog::{DialogEvents, DialogState};
 use crate::find::{find_chars, replace_in, replacement_at, Query};
 use crate::resources::cmd::*;
 use crate::search_ops::FIND_MARK_STYLE;
@@ -59,6 +60,18 @@ pub struct FileHits {
     pub path: Option<PathBuf>,
     pub tab: Option<u64>,
     pub hits: Vec<Hit>,
+    /// Folded in the Search results window.
+    pub collapsed: bool,
+}
+
+impl FileHits {
+    /// The file's path; the tab's name for a document without a file.
+    pub fn full_path(&self) -> String {
+        self.path
+            .as_ref()
+            .map(|p| p.display().to_string())
+            .unwrap_or_else(|| self.name.clone())
+    }
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -95,12 +108,242 @@ impl Search {
     }
 }
 
+/// A line of the Search results window.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Row {
+    /// `Search "x" (...)`
+    Search(usize),
+    /// `  path (n hits)`
+    File(usize, usize),
+    /// `\tLine n: text`
+    Hit(usize, usize, usize),
+}
+
+/// One Search results window: the one of the Find dialog, or one made by
+/// "Find in these search results...".
 #[derive(Debug, Default)]
-pub struct Results {
+pub struct Finder {
     pub searches: Vec<Search>,
-    pub open: bool,
     /// The hit last gone to: search, file, hit.
     pub current: Option<(usize, usize, usize)>,
+    /// The selection: anchor and caret lines. The same line twice is the
+    /// caret alone.
+    pub sel: Option<(Row, Row)>,
+    /// Word wrap long lines.
+    pub wrap: bool,
+    /// Purge for every search.
+    pub purge: bool,
+    /// Made by "Find in these search results...": it can be closed for
+    /// good, and keeps nothing.
+    pub volatile: bool,
+}
+
+impl Finder {
+    /// Every line, folded ones too, as Scintilla holds them.
+    pub fn rows(&self) -> Vec<Row> {
+        let mut out = Vec::new();
+        for (s, search) in self.searches.iter().enumerate() {
+            out.push(Row::Search(s));
+            for (f, file) in search.files.iter().enumerate() {
+                out.push(Row::File(s, f));
+                out.extend((0..file.hits.len()).map(|h| Row::Hit(s, f, h)));
+            }
+        }
+        out
+    }
+
+    /// The text of a line, as Notepad++ writes it.
+    pub fn row_text(&self, r: Row) -> String {
+        match r {
+            Row::Search(s) => self.searches[s].header(),
+            Row::File(s, f) => {
+                let file = &self.searches[s].files[f];
+                let n = file.count();
+                format!(
+                    "  {} ({} hit{})",
+                    file.name,
+                    n,
+                    if n == 1 { "" } else { "s" }
+                )
+            }
+            Row::Hit(s, f, h) => {
+                let hit = &self.searches[s].files[f].hits[h];
+                format!("\tLine {}: {}", hit.line + 1, hit.text)
+            }
+        }
+    }
+
+    pub fn has_selection(&self) -> bool {
+        self.sel.is_some_and(|(a, c)| a != c)
+    }
+
+    /// The lines of the selection, first and last (indices in
+    /// [`Finder::rows`]); the caret's line when nothing is selected.
+    fn sel_lines(&self, rows: &[Row]) -> Option<(usize, usize)> {
+        if rows.is_empty() {
+            return None;
+        }
+        let at = |r: Row| rows.iter().position(|x| *x == r).unwrap_or(0);
+        Some(match self.sel {
+            Some((a, c)) => {
+                let (a, c) = (at(a), at(c));
+                (a.min(c), a.max(c))
+            }
+            None => (0, 0),
+        })
+    }
+
+    /// The last line of the group a header line starts.
+    fn last_child(&self, rows: &[Row], i: usize) -> usize {
+        let mut j = i;
+        while j + 1 < rows.len() {
+            let inside = match (rows[i], rows[j + 1]) {
+                (Row::Search(s), Row::File(t, _) | Row::Hit(t, _, _)) => s == t,
+                (Row::File(s, f), Row::Hit(t, g, _)) => s == t && f == g,
+                _ => false,
+            };
+            if !inside {
+                break;
+            }
+            j += 1;
+        }
+        j
+    }
+
+    /// Copy: the selected text, line by line.
+    pub fn copy_verbatim(&self) -> Option<String> {
+        if !self.has_selection() {
+            return None;
+        }
+        let rows = self.rows();
+        let (a, b) = self.sel_lines(&rows)?;
+        Some(
+            rows[a..=b]
+                .iter()
+                .map(|r| self.row_text(*r))
+                .collect::<Vec<_>>()
+                .join("\r\n"),
+        )
+    }
+
+    /// Copy Selected Line(s): the text of the found lines (without
+    /// "Line n: "), each once; on a header line, every line under it.
+    pub fn copy_lines(&self) -> Option<String> {
+        let rows = self.rows();
+        let (from, mut to) = self.sel_lines(&rows)?;
+        if (!self.has_selection() || from == to) && !matches!(rows[from], Row::Hit(..)) {
+            to = self.last_child(&rows, from);
+            if !matches!(rows[to], Row::Hit(..)) {
+                // a search with no hit: nothing to copy
+                return None;
+            }
+        }
+        let mut lines = Vec::new();
+        let mut previous = String::new();
+        for r in &rows[from..=to] {
+            if let Row::Hit(s, f, h) = *r {
+                let line = self.row_text(*r);
+                if line != previous {
+                    previous = line;
+                    lines.push(self.searches[s].files[f].hits[h].text.clone());
+                }
+            }
+        }
+        Some(lines.join("\r\n") + "\r\n")
+    }
+
+    /// The files of the selected lines (of every line with `all`), each
+    /// once. A file's own line counts when it ends the selection.
+    pub fn paths(&self, all: bool) -> Vec<String> {
+        let rows = self.rows();
+        let range = if all {
+            (!rows.is_empty()).then(|| (0, rows.len() - 1))
+        } else {
+            self.sel_lines(&rows)
+        };
+        let Some((from, to)) = range else {
+            return Vec::new();
+        };
+        let mut out: Vec<String> = Vec::new();
+        for (i, r) in rows.iter().enumerate().take(to + 1).skip(from) {
+            let file = match *r {
+                Row::Hit(s, f, _) => Some((s, f)),
+                Row::File(s, f) if i == to => Some((s, f)),
+                _ => None,
+            };
+            if let Some((s, f)) = file {
+                let name = self.searches[s].files[f].full_path();
+                if !out.contains(&name) {
+                    out.push(name);
+                }
+            }
+        }
+        out
+    }
+
+    /// Fold all / Unfold all.
+    pub fn fold_all(&mut self, collapse: bool) {
+        for s in &mut self.searches {
+            s.collapsed = collapse;
+            for f in &mut s.files {
+                f.collapsed = collapse;
+            }
+        }
+    }
+
+    /// Select all.
+    pub fn select_all(&mut self) {
+        let rows = self.rows();
+        if let (Some(a), Some(b)) = (rows.first(), rows.last()) {
+            self.sel = Some((*a, *b));
+        }
+    }
+
+    /// Clear all.
+    pub fn clear(&mut self) {
+        self.searches.clear();
+        self.current = None;
+        self.sel = None;
+    }
+
+    /// Delete: the caret's line goes, with every line under it for a
+    /// header.
+    pub fn delete_at_caret(&mut self) {
+        let Some((_, caret)) = self.sel else {
+            return;
+        };
+        let Some(line) = self.rows().iter().position(|r| *r == caret) else {
+            return;
+        };
+        match caret {
+            Row::Search(s) => {
+                self.searches.remove(s);
+            }
+            Row::File(s, f) => {
+                self.searches[s].files.remove(f);
+            }
+            Row::Hit(s, f, h) => {
+                self.searches[s].files[f].hits.remove(h);
+            }
+        }
+        self.current = None;
+        // the caret stays on its line: the one that took the place
+        let rows = self.rows();
+        self.sel = rows
+            .get(line.min(rows.len().saturating_sub(1)))
+            .map(|r| (*r, *r));
+    }
+}
+
+#[derive(Debug, Default)]
+pub struct Results {
+    /// The Search results window of the Find dialog.
+    pub main: Finder,
+    pub open: bool,
+    /// Windows made by "Find in these search results...".
+    pub others: Vec<Finder>,
+    /// The window in front: 0 the main one, then the others.
+    pub shown: usize,
     /// Find in Files at work in the background.
     #[cfg(not(target_arch = "wasm32"))]
     running: Option<std::sync::mpsc::Receiver<Search>>,
@@ -108,6 +351,27 @@ pub struct Results {
     confirm: Option<Confirm>,
     /// Search > Incremental Search.
     pub incremental: Option<Incremental>,
+    /// Find in search results: the options of its last search, and the
+    /// window it searches.
+    find_in: Option<DialogState>,
+    find_in_source: usize,
+}
+
+impl Results {
+    /// Window `k`: 0 the main one, then the others.
+    pub fn finder(&self, k: usize) -> Option<&Finder> {
+        match k {
+            0 => Some(&self.main),
+            k => self.others.get(k - 1),
+        }
+    }
+
+    pub fn finder_mut(&mut self, k: usize) -> Option<&mut Finder> {
+        match k {
+            0 => Some(&mut self.main),
+            k => self.others.get_mut(k - 1),
+        }
+    }
 }
 
 #[derive(Debug, Clone)]
@@ -161,10 +425,11 @@ fn hits_in_text(q: &Query, text: &str) -> Vec<Hit> {
 pub fn show_results(app: &mut App, title: String, files: Vec<FileHits>) {
     let searched = files.len();
     let r = &mut app.find_results;
-    for s in &mut r.searches {
+    let m = &mut r.main;
+    for s in &mut m.searches {
         s.collapsed = true;
     }
-    r.searches.insert(
+    m.searches.insert(
         0,
         Search {
             title: Some(title),
@@ -174,9 +439,11 @@ pub fn show_results(app: &mut App, title: String, files: Vec<FileHits>) {
             collapsed: false,
         },
     );
-    r.searches.truncate(20);
-    r.current = None;
+    m.searches.truncate(20);
+    m.current = None;
+    m.sel = None;
     r.open = true;
+    r.shown = 0;
 }
 
 fn add_search(app: &mut App, mut search: Search) {
@@ -191,13 +458,20 @@ fn add_search(app: &mut App, mut search: Search) {
         app.dialogs.find_open = false;
     }
     let r = &mut app.find_results;
-    for s in &mut r.searches {
+    let m = &mut r.main;
+    // Purge for every search
+    if m.purge {
+        m.clear();
+    }
+    for s in &mut m.searches {
         s.collapsed = true;
     }
-    r.searches.insert(0, search);
-    r.searches.truncate(20);
-    r.current = None;
+    m.searches.insert(0, search);
+    m.searches.truncate(20);
+    m.current = None;
+    m.sel = None;
     r.open = true;
+    r.shown = 0;
 }
 
 // ----- the Find dialog --------------------------------------------------------
@@ -440,6 +714,7 @@ fn find_all(app: &mut App, ctx: &egui::Context, all_tabs: bool) {
             path: tab.doc.path.clone(),
             tab: Some(tab.id),
             hits: hits_of(&tab.doc, &found),
+            collapsed: false,
         });
     }
     let search = Search {
@@ -698,6 +973,7 @@ fn find_in_files(app: &mut App, ctx: &egui::Context, projects: bool) {
                         path: Some(path.clone()),
                         tab: in_editor.map(|(_, id, _)| *id),
                         hits,
+                        collapsed: false,
                     });
                 }
             }
@@ -837,12 +1113,12 @@ pub fn dialog_button(app: &mut App, ctx: &egui::Context, id: &str) -> bool {
 
 // ----- going through the results ----------------------------------------------
 
-/// Opens the file of a hit and selects the match.
-fn go_to(app: &mut App, s: usize, f: usize, h: usize) {
+/// Opens the file of a hit of window `k` and selects the match.
+fn go_to(app: &mut App, k: usize, s: usize, f: usize, h: usize) {
     let Some(file) = app
         .find_results
-        .searches
-        .get(s)
+        .finder(k)
+        .and_then(|x| x.searches.get(s))
         .and_then(|x| x.files.get(f))
         .cloned()
     else {
@@ -871,13 +1147,17 @@ fn go_to(app: &mut App, s: usize, f: usize, h: usize) {
         .select((start + hit.cols.0).min(end), (start + hit.cols.1).min(end));
     tab.view.reveal_caret = true;
     tab.view.focus = true;
-    app.find_results.current = Some((s, f, h));
+    if let Some(finder) = app.find_results.finder_mut(k) {
+        finder.current = Some((s, f, h));
+        let r = Row::Hit(s, f, h);
+        finder.sel = Some((r, r));
+    }
 }
 
 /// Search > Next / Previous Search Result: through the hits of the latest
 /// search.
 fn step(app: &mut App, forward: bool) {
-    let Some(search) = app.find_results.searches.first() else {
+    let Some(search) = app.find_results.main.searches.first() else {
         return;
     };
     let flat: Vec<(usize, usize)> = search
@@ -889,7 +1169,7 @@ fn step(app: &mut App, forward: bool) {
     if flat.is_empty() {
         return;
     }
-    let at = match app.find_results.current {
+    let at = match app.find_results.main.current {
         Some((0, f, h)) => flat.iter().position(|x| *x == (f, h)),
         _ => None,
     };
@@ -900,7 +1180,7 @@ fn step(app: &mut App, forward: bool) {
         None => flat.len() - 1,
     };
     let (f, h) = flat[next];
-    go_to(app, 0, f, h);
+    go_to(app, 0, 0, f, h);
 }
 
 /// The Search menu's commands of this module. False for any other.
@@ -910,6 +1190,7 @@ pub fn run(app: &mut App, id: i32) -> bool {
         IDM_SEARCH_GOTOPREVFOUND => step(app, false),
         IDM_FOCUS_ON_FOUND_RESULTS => {
             app.find_results.open = true;
+            app.find_results.shown = 0;
         }
         IDM_SEARCH_FINDINCREMENT => {
             let caret = app.doc().sel.start();
@@ -931,6 +1212,319 @@ pub fn run(app: &mut App, id: i32) -> bool {
         _ => return false,
     }
     true
+}
+
+// ----- the context menu of the Search results window -----------------------------
+
+/// The commands of the Search results window's context menu.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum FinderCmd {
+    FindInThese,
+    CloseThis,
+    FoldAll,
+    UnfoldAll,
+    Copy,
+    CopyLines,
+    CopyPaths,
+    SelectAll,
+    ClearAll,
+    OpenAll,
+    Wrap,
+    Purge,
+}
+
+/// The menu, as Notepad++'s Finder builds it: text, command (none for a
+/// separator), enabled, checked.
+pub fn finder_menu(f: &Finder) -> Vec<(&'static str, Option<FinderCmd>, bool, bool)> {
+    use FinderCmd::*;
+    let mut m = vec![(
+        "Find in these search results...",
+        Some(FindInThese),
+        true,
+        false,
+    )];
+    if f.volatile {
+        m.push(("Close these search results", Some(CloseThis), true, false));
+    }
+    m.extend([
+        ("", None, true, false),
+        ("Fold all", Some(FoldAll), true, false),
+        ("Unfold all", Some(UnfoldAll), true, false),
+        ("", None, true, false),
+        ("Copy", Some(Copy), f.has_selection(), false),
+        ("Copy Selected Line(s)", Some(CopyLines), true, false),
+        ("Copy Selected Pathname(s)", Some(CopyPaths), true, false),
+        ("Select All", Some(SelectAll), true, false),
+        ("Clear all", Some(ClearAll), !f.volatile, false),
+        ("", None, true, false),
+        ("Open Selected Pathname(s)", Some(OpenAll), true, false),
+        ("", None, true, false),
+        ("Word wrap long lines", Some(Wrap), true, f.wrap),
+        (
+            "Purge for every search",
+            Some(Purge),
+            !f.volatile,
+            f.purge && !f.volatile,
+        ),
+    ]);
+    m
+}
+
+fn shortcut_of(cmd: FinderCmd) -> &'static str {
+    match cmd {
+        FinderCmd::Copy => "Ctrl+C",
+        FinderCmd::SelectAll => "Ctrl+A",
+        _ => "",
+    }
+}
+
+/// Draws the context menu of window `f`; the command picked.
+fn show_finder_menu(ui: &mut Ui, f: &Finder) -> Option<FinderCmd> {
+    let mut picked = None;
+    for (text, cmd, enabled, checked) in finder_menu(f) {
+        let Some(cmd) = cmd else {
+            ui.separator();
+            continue;
+        };
+        let mut b = egui::Button::new(text).shortcut_text(shortcut_of(cmd));
+        if checked {
+            b = b.selected(true);
+        }
+        if ui.add_enabled(enabled, b).clicked() {
+            picked = Some(cmd);
+            ui.close();
+        }
+    }
+    picked
+}
+
+/// Carries out a command of the context menu on window `k`.
+pub fn finder_command(app: &mut App, ctx: &egui::Context, k: usize, cmd: FinderCmd) {
+    let Some(f) = app.find_results.finder_mut(k) else {
+        return;
+    };
+    match cmd {
+        FinderCmd::FindInThese => open_find_in(app, k),
+        FinderCmd::CloseThis => {
+            if k > 0 {
+                app.find_results.others.remove(k - 1);
+                app.find_results.shown = 0;
+            }
+        }
+        FinderCmd::FoldAll => f.fold_all(true),
+        FinderCmd::UnfoldAll => f.fold_all(false),
+        FinderCmd::Copy => {
+            if let Some(text) = f.copy_verbatim() {
+                ctx.copy_text(text);
+            }
+        }
+        FinderCmd::CopyLines => {
+            if let Some(text) = f.copy_lines() {
+                ctx.copy_text(text);
+            }
+        }
+        FinderCmd::CopyPaths => {
+            let text: String = f.paths(false).iter().map(|p| format!("{p}\r\n")).collect();
+            if !text.is_empty() {
+                ctx.copy_text(text);
+            }
+        }
+        FinderCmd::SelectAll => f.select_all(),
+        FinderCmd::ClearAll => {
+            if !f.volatile {
+                f.clear();
+            }
+        }
+        FinderCmd::OpenAll => {
+            for p in f.paths(false) {
+                open_result_file(app, &p);
+            }
+        }
+        FinderCmd::Wrap => f.wrap = !f.wrap,
+        FinderCmd::Purge => {
+            if !f.volatile {
+                f.purge = !f.purge;
+            }
+        }
+    }
+}
+
+/// Opens a file of the results (or goes to its tab).
+fn open_result_file(app: &mut App, name: &str) {
+    if let Some(i) = app.tabs.iter().position(|t| {
+        t.doc
+            .path
+            .as_ref()
+            .map(|p| p.display().to_string())
+            .as_deref()
+            == Some(name)
+            || (t.doc.path.is_none() && t.full_name() == name)
+    }) {
+        app.activate(i);
+        return;
+    }
+    let path = std::path::Path::new(name);
+    if path.is_absolute() {
+        app.open_path(path);
+    }
+}
+
+// ----- Find in these search results (IDD_FINDINFINDER_DLG) -----------------------
+
+pub const FIND_IN: &str = "IDD_FINDINFINDER_DLG";
+
+/// "Find in these search results...": the dialog, with the options of the
+/// last time.
+fn open_find_in(app: &mut App, k: usize) {
+    let saved = app.find_results.find_in.clone();
+    app.find_results.find_in_source = k;
+    let s = app.dialogs.open_generic(FIND_IN);
+    *s = saved.unwrap_or_default();
+    s.focus = Some("IDFINDWHAT_FIFOLDER".into());
+    enable_find_in(s);
+}
+
+/// Whole word is greyed out for a regular expression; ". matches newline"
+/// is for regular expressions only.
+fn enable_find_in(s: &mut DialogState) {
+    let regex = s.radio("IDNORMAL_FIFOLDER") == "IDREGEXP_FIFOLDER";
+    if regex {
+        s.set_checked("IDWHOLEWORD_FIFOLDER", false);
+    }
+    s.set_enabled("IDWHOLEWORD_FIFOLDER", !regex);
+    s.set_enabled("IDREDOTMATCHNL_FIFOLDER", regex);
+}
+
+fn find_in_query(s: &DialogState) -> Query {
+    let mode = match s.radio("IDNORMAL_FIFOLDER").as_str() {
+        "IDEXTENDED_FIFOLDER" => crate::find::Mode::Extended,
+        "IDREGEXP_FIFOLDER" => crate::find::Mode::Regex,
+        _ => crate::find::Mode::Normal,
+    };
+    Query {
+        text: s.text("IDFINDWHAT_FIFOLDER").to_string(),
+        mode,
+        match_case: s.checked("IDMATCHCASE_FIFOLDER"),
+        whole_word: s.checked("IDWHOLEWORD_FIFOLDER") && mode != crate::find::Mode::Regex,
+        dot_newline: s.checked("IDREDOTMATCHNL_FIFOLDER"),
+    }
+}
+
+/// The buttons of the Find in search results dialog.
+pub fn handle_find_in(
+    app: &mut App,
+    ctx: &egui::Context,
+    state: &mut DialogState,
+    events: &DialogEvents,
+) -> bool {
+    enable_find_in(state);
+    let go = events.clicked.as_deref() == Some("IDOK")
+        || events.submitted.as_deref() == Some("IDFINDWHAT_FIFOLDER");
+    if !go {
+        return false;
+    }
+    app.find_results.find_in = Some(state.clone());
+    app.dialogs.close_generic(FIND_IN);
+    let source = app.find_results.find_in_source;
+    find_in_finder(app, ctx, source, &find_in_query(state), {
+        state.checked("IDC_MATCHLINENUM_CHECK_FIFOLDER")
+    });
+    true
+}
+
+/// Searches the files of window `source` (with `only_found_lines`, the
+/// lines it lists alone); the hits go to a new Search results window.
+fn find_in_finder(
+    app: &mut App,
+    ctx: &egui::Context,
+    source: usize,
+    q: &Query,
+    only_found_lines: bool,
+) {
+    if q.text.is_empty() {
+        return;
+    }
+    if q.regex().is_err() {
+        app.notify(ctx, "Find: Invalid Regular Expression");
+        return;
+    }
+    let Some(src) = app.find_results.finder(source) else {
+        return;
+    };
+    // the files, each once, with the lines found in them
+    let mut files: Vec<(FileHits, Vec<usize>)> = Vec::new();
+    for search in &src.searches {
+        for file in &search.files {
+            let name = file.full_path();
+            let lines = file.hits.iter().map(|h| h.line);
+            match files.iter_mut().find(|(f, _)| f.full_path() == name) {
+                Some((_, l)) => l.extend(lines),
+                None => files.push((file.clone(), lines.collect())),
+            }
+        }
+    }
+    let ignore_unsaved = crate::prefs::searching(app).prefer_disk;
+    let mut out = Vec::new();
+    let searched = files.len();
+    for (file, lines) in files {
+        let tab = app.tabs.iter().find(|t| {
+            Some(t.id) == file.tab
+                || (file.path.is_some() && t.doc.path.as_ref() == file.path.as_ref())
+        });
+        let text = match tab {
+            Some(t) if !ignore_unsaved || t.doc.path.is_none() => Some(t.doc.text()),
+            _ => {
+                #[cfg(not(target_arch = "wasm32"))]
+                {
+                    file.path.as_deref().and_then(read_text)
+                }
+                #[cfg(target_arch = "wasm32")]
+                {
+                    None
+                }
+            }
+        };
+        let Some(text) = text else { continue };
+        let Ok(found) = find_chars(q, &text, 0, text.chars().count()) else {
+            continue;
+        };
+        let doc = nex_core::Document::from_bytes(text.as_bytes());
+        let mut hits = hits_of(&doc, &found);
+        if only_found_lines {
+            hits.retain(|h| lines.contains(&h.line));
+        }
+        if hits.is_empty() {
+            continue;
+        }
+        out.push(FileHits {
+            name: file.name.clone(),
+            path: file.path.clone(),
+            tab: tab.map(|t| t.id),
+            hits,
+            collapsed: false,
+        });
+    }
+    let mut search = Search {
+        title: None,
+        needle: q.text.clone(),
+        files: out,
+        searched,
+        collapsed: false,
+    };
+    if crate::prefs::searching(app).one_entry_per_line {
+        for f in &mut search.files {
+            f.hits = one_entry_per_line(std::mem::take(&mut f.hits));
+        }
+    }
+    let r = &mut app.find_results;
+    let finder = Finder {
+        searches: vec![search],
+        wrap: r.main.wrap,
+        volatile: true,
+        ..Default::default()
+    };
+    r.others.push(finder);
+    r.shown = r.others.len();
 }
 
 // ----- drawing -------------------------------------------------------------------
@@ -985,28 +1579,84 @@ pub fn frame(app: &mut App, ctx: &egui::Context) {
     }
 }
 
+/// The id that has the keyboard while the Search results window has it.
+fn focus_id() -> egui::Id {
+    egui::Id::unique("search_results_focus")
+}
+
+/// Keys of the Search results window while it has the keyboard, before
+/// the shortcuts of the menus take them: Ctrl+A, Ctrl+C, Delete and Enter.
+pub fn finder_keys(app: &mut App, ctx: &egui::Context) {
+    if !ctx.memory(|m| m.has_focus(focus_id())) {
+        return;
+    }
+    let k = app.find_results.shown;
+    let (select_all, copy, delete, enter) = ctx.input_mut(|i| {
+        let copy = i.events.iter().any(|e| matches!(e, egui::Event::Copy));
+        i.events.retain(|e| !matches!(e, egui::Event::Copy));
+        (
+            i.consume_key(egui::Modifiers::COMMAND, egui::Key::A),
+            copy,
+            i.consume_key(egui::Modifiers::NONE, egui::Key::Delete),
+            i.consume_key(egui::Modifiers::NONE, egui::Key::Enter),
+        )
+    });
+    if select_all {
+        finder_command(app, ctx, k, FinderCmd::SelectAll);
+    }
+    if copy {
+        finder_command(app, ctx, k, FinderCmd::Copy);
+    }
+    if delete {
+        if let Some(f) = app.find_results.finder_mut(k) {
+            f.delete_at_caret();
+        }
+    }
+    if enter {
+        if let Some(Row::Hit(s, f, h)) = app
+            .find_results
+            .finder(k)
+            .and_then(|f| f.sel)
+            .map(|(_, c)| c)
+        {
+            go_to(app, k, s, f, h);
+        }
+    }
+}
+
 impl App {
     /// The docked windows at the bottom: Incremental Search and the Search
     /// results.
     pub fn find_panels_ui(&mut self, ui: &mut Ui) {
         if self.find_results.incremental.is_some() {
             egui::Panel::bottom("incremental_search")
-                .frame(egui::Frame::new().fill(self.theme.bg).inner_margin(4))
+                .frame(egui::Frame::new().fill(self.theme.bg))
                 .show(ui, |ui| self.incremental_ui(ui));
         }
-        if !self.find_results.open {
+        // the windows shown: the main one when open, then the others
+        let windows: Vec<usize> = (0..=self.find_results.others.len())
+            .filter(|&k| k > 0 || self.find_results.open)
+            .collect();
+        if windows.is_empty() {
             return;
         }
+        if !windows.contains(&self.find_results.shown) {
+            self.find_results.shown = windows[0];
+        }
+        let k = self.find_results.shown;
         let t = self.theme;
         let mut close = false;
         let mut go = None;
+        let mut cmd = None;
+        let mut pick_tab = None;
         egui::Panel::bottom("search_results")
             .resizable(true)
             .default_size(180.0)
             .size_range(60.0..=600.0)
             .frame(egui::Frame::new().fill(t.bg))
             .show(ui, |ui| {
-                let total: usize = self.find_results.searches.first().map_or(0, |s| s.hits());
+                let finder = self.find_results.finder(k).expect("a window");
+                let total: usize = finder.searches.first().map_or(0, |s| s.hits());
                 let (bar, _) =
                     ui.allocate_exact_size(vec2(ui.available_width(), 22.0), Sense::hover());
                 ui.painter().rect_filled(bar, 0.0, t.soft_bg);
@@ -1032,91 +1682,143 @@ impl App {
                 if resp.clicked() {
                     close = true;
                 }
+                // several windows: their tabs at the bottom, as Notepad++
+                // docks them together
+                if windows.len() > 1 {
+                    egui::Panel::bottom("search_results_tabs")
+                        .frame(egui::Frame::new().fill(t.soft_bg))
+                        .show(ui, |ui| {
+                            ui.horizontal(|ui| {
+                                for &w in &windows {
+                                    if ui.selectable_label(w == k, "Search results").clicked() {
+                                        pick_tab = Some(w);
+                                    }
+                                }
+                            });
+                        });
+                }
+                let area = ui.available_rect_before_wrap();
+                // the window's own background: it takes the keyboard and
+                // the context menu where no line is
+                let bg = ui.interact(area, focus_id(), Sense::click());
+                if bg.clicked() {
+                    bg.request_focus();
+                }
+                bg.context_menu(|ui| cmd = show_finder_menu(ui, finder));
+                let finder = self.find_results.finder_mut(k).expect("a window");
                 let font = FontId::monospace(12.0);
-                let current = self.find_results.current;
-                egui::ScrollArea::both()
-                    .id_salt("search_results")
+                let current = finder.current;
+                let rows = finder.rows();
+                let selected: Option<(usize, usize)> = finder.has_selection().then(|| {
+                    let at = |r: Row| rows.iter().position(|x| *x == r).unwrap_or(0);
+                    let (a, c) = finder.sel.expect("a selection");
+                    (at(a).min(at(c)), at(a).max(at(c)))
+                });
+                let caret = finder.sel.map(|(_, c)| c);
+                let wrap = finder.wrap;
+                let mut clicked: Option<(Row, bool)> = None;
+                let mut toggle: Option<Row> = None;
+                let mut menu_on: Option<Row> = None;
+                let shift = ui.input(|i| i.modifiers.shift);
+                let sel_bg = t.selection;
+                let focused = ui.memory(|m| m.has_focus(focus_id()));
+                let scroll = if wrap {
+                    egui::ScrollArea::vertical()
+                } else {
+                    egui::ScrollArea::both()
+                };
+                scroll
+                    .id_salt(("search_results", k))
                     .auto_shrink([false, false])
                     .show(ui, |ui| {
-                        for (s, search) in self.find_results.searches.iter_mut().enumerate() {
-                            let head =
-                                ui.add(
-                                    egui::Label::new(
-                                        egui::RichText::new(format!(
-                                            "{} {}",
-                                            if search.collapsed { "⊞" } else { "⊟" },
-                                            search.header()
-                                        ))
-                                        .font(font.clone())
-                                        .color(Color32::from_rgb(0x00, 0x80, 0xFF))
-                                        .background_color(if t.is_dark() {
-                                            Color32::from_rgb(0x30, 0x30, 0x48)
-                                        } else {
-                                            Color32::from_rgb(0xBB, 0xBB, 0xFF)
-                                        }),
-                                    )
-                                    .sense(Sense::click()),
-                                );
-                            if head.clicked() {
-                                search.collapsed = !search.collapsed;
-                            }
+                        ui.style_mut().wrap_mode = Some(if wrap {
+                            egui::TextWrapMode::Wrap
+                        } else {
+                            egui::TextWrapMode::Extend
+                        });
+                        let finder = self.find_results.finder(k).expect("a window");
+                        let in_sel = |i: usize| selected.is_some_and(|(a, b)| (a..=b).contains(&i));
+                        let mut i = 0;
+                        for (s, search) in finder.searches.iter().enumerate() {
+                            let row = Row::Search(s);
+                            let bg = if in_sel(i) {
+                                sel_bg
+                            } else if t.is_dark() {
+                                Color32::from_rgb(0x30, 0x30, 0x48)
+                            } else {
+                                Color32::from_rgb(0xBB, 0xBB, 0xFF)
+                            };
+                            let head = ui.add(
+                                egui::Label::new(
+                                    egui::RichText::new(format!(
+                                        "{} {}",
+                                        if search.collapsed { "⊞" } else { "⊟" },
+                                        search.header()
+                                    ))
+                                    .font(font.clone())
+                                    .color(Color32::from_rgb(0x00, 0x80, 0xFF))
+                                    .background_color(bg),
+                                )
+                                .sense(Sense::click()),
+                            );
+                            row_events(
+                                &head,
+                                row,
+                                shift,
+                                &mut clicked,
+                                &mut toggle,
+                                &mut menu_on,
+                                finder,
+                                &mut cmd,
+                            );
+                            mark_caret(ui, &head, caret == Some(row) && focused, t.text);
+                            i += 1;
                             if search.collapsed {
+                                i += search.files.iter().map(|f| 1 + f.hits.len()).sum::<usize>();
                                 continue;
                             }
                             for (f, file) in search.files.iter().enumerate() {
+                                let row = Row::File(s, f);
                                 let n = file.count();
-                                ui.label(
-                                    egui::RichText::new(format!(
-                                        "  {} ({} hit{})",
-                                        file.name,
-                                        n,
-                                        if n == 1 { "" } else { "s" }
-                                    ))
-                                    .font(font.clone())
-                                    .color(Color32::from_rgb(0x00, 0xA0, 0x00)),
+                                let mut text = egui::RichText::new(format!(
+                                    "  {} {} ({} hit{})",
+                                    if file.collapsed { "⊞" } else { "⊟" },
+                                    file.name,
+                                    n,
+                                    if n == 1 { "" } else { "s" }
+                                ))
+                                .font(font.clone())
+                                .color(Color32::from_rgb(0x00, 0xA0, 0x00));
+                                if in_sel(i) {
+                                    text = text.background_color(sel_bg);
+                                }
+                                let resp = ui.add(egui::Label::new(text).sense(Sense::click()));
+                                row_events(
+                                    &resp,
+                                    row,
+                                    shift,
+                                    &mut clicked,
+                                    &mut toggle,
+                                    &mut menu_on,
+                                    finder,
+                                    &mut cmd,
                                 );
+                                mark_caret(ui, &resp, caret == Some(row) && focused, t.text);
+                                i += 1;
+                                if file.collapsed {
+                                    i += file.hits.len();
+                                    continue;
+                                }
                                 for (h, hit) in file.hits.iter().enumerate() {
-                                    let prefix = format!("\tLine {}: ", hit.line + 1);
-                                    let mut job = egui::text::LayoutJob::default();
-                                    let fmt = |c: Color32, bg: Color32| egui::TextFormat {
-                                        font_id: font.clone(),
-                                        color: c,
-                                        background: bg,
-                                        ..Default::default()
+                                    let row = Row::Hit(s, f, h);
+                                    let line_bg = if in_sel(i) {
+                                        sel_bg
+                                    } else {
+                                        Color32::TRANSPARENT
                                     };
-                                    let chars: Vec<char> = hit.text.chars().collect();
-                                    job.append(&prefix, 0.0, fmt(t.dim_text, Color32::TRANSPARENT));
-                                    let mut ranges: Vec<(usize, usize)> = std::iter::once(hit.cols)
-                                        .chain(hit.more.iter().copied())
-                                        .collect();
-                                    ranges.sort_unstable();
-                                    let mut at = 0;
-                                    for (a, b) in ranges {
-                                        let a = a.clamp(at, chars.len());
-                                        let b = b.clamp(a, chars.len());
-                                        job.append(
-                                            &chars[at..a].iter().collect::<String>(),
-                                            0.0,
-                                            fmt(t.text, Color32::TRANSPARENT),
-                                        );
-                                        job.append(
-                                            &chars[a..b].iter().collect::<String>(),
-                                            0.0,
-                                            fmt(
-                                                Color32::from_rgb(0xFF, 0x00, 0x00),
-                                                Color32::from_rgb(0xFF, 0xFF, 0xBF),
-                                            ),
-                                        );
-                                        at = b;
-                                    }
-                                    job.append(
-                                        &chars[at..].iter().collect::<String>(),
-                                        0.0,
-                                        fmt(t.text, Color32::TRANSPARENT),
-                                    );
-                                    let selected = current == Some((s, f, h));
+                                    let job = hit_job(hit, &font, t, line_bg);
                                     let resp = ui.add(egui::Label::new(job).sense(Sense::click()));
-                                    if selected {
+                                    if current == Some((s, f, h)) {
                                         ui.painter().rect_stroke(
                                             resp.rect,
                                             0.0,
@@ -1124,19 +1826,73 @@ impl App {
                                             egui::StrokeKind::Outside,
                                         );
                                     }
+                                    mark_caret(ui, &resp, caret == Some(row) && focused, t.text);
                                     if resp.double_clicked() {
                                         go = Some((s, f, h));
                                     }
+                                    row_events(
+                                        &resp,
+                                        row,
+                                        shift,
+                                        &mut clicked,
+                                        &mut toggle,
+                                        &mut menu_on,
+                                        finder,
+                                        &mut cmd,
+                                    );
+                                    i += 1;
                                 }
                             }
                         }
                     });
+                if let Some(row) = menu_on {
+                    // a right click leaves the selection as it is; the
+                    // caret goes there when nothing is selected
+                    let finder = self.find_results.finder_mut(k).expect("a window");
+                    if !finder.has_selection() {
+                        finder.sel = Some((row, row));
+                    }
+                }
+                if let Some((row, extend)) = clicked {
+                    bg.request_focus();
+                    let finder = self.find_results.finder_mut(k).expect("a window");
+                    finder.sel = match (extend, finder.sel) {
+                        (true, Some((anchor, _))) => Some((anchor, row)),
+                        _ => Some((row, row)),
+                    };
+                }
+                if let Some(row) = toggle {
+                    let finder = self.find_results.finder_mut(k).expect("a window");
+                    match row {
+                        Row::Search(s) => {
+                            let x = &mut finder.searches[s].collapsed;
+                            *x = !*x;
+                        }
+                        Row::File(s, f) => {
+                            let x = &mut finder.searches[s].files[f].collapsed;
+                            *x = !*x;
+                        }
+                        Row::Hit(..) => {}
+                    }
+                }
             });
+        let ctx = ui.ctx().clone();
+        if let Some(c) = cmd {
+            finder_command(self, &ctx, k, c);
+        }
+        if let Some(w) = pick_tab {
+            self.find_results.shown = w;
+        }
         if close {
-            self.find_results.open = false;
+            if k == 0 {
+                self.find_results.open = false;
+            } else {
+                self.find_results.others.remove(k - 1);
+            }
+            self.find_results.shown = 0;
         }
         if let Some((s, f, h)) = go {
-            go_to(self, s, f, h);
+            go_to(self, k, s, f, h);
         }
     }
 
@@ -1228,6 +1984,95 @@ impl App {
     }
 }
 
+/// What a click does on a line: the caret (Shift: the selection) goes
+/// there, a header folds or unfolds, a right click opens the menu.
+#[allow(clippy::too_many_arguments)]
+fn row_events(
+    resp: &egui::Response,
+    row: Row,
+    shift: bool,
+    clicked: &mut Option<(Row, bool)>,
+    toggle: &mut Option<Row>,
+    menu_on: &mut Option<Row>,
+    finder: &Finder,
+    cmd: &mut Option<FinderCmd>,
+) {
+    if resp.clicked() {
+        *clicked = Some((row, shift));
+        if !shift && !matches!(row, Row::Hit(..)) {
+            *toggle = Some(row);
+        }
+    }
+    if resp.secondary_clicked() {
+        *menu_on = Some(row);
+    }
+    resp.context_menu(|ui| {
+        if let Some(c) = show_finder_menu(ui, finder) {
+            *cmd = Some(c);
+        }
+    });
+}
+
+/// The caret's line, while the window has the keyboard: a dotted frame.
+fn mark_caret(ui: &Ui, resp: &egui::Response, on: bool, color: Color32) {
+    if on {
+        ui.painter().rect_stroke(
+            resp.rect,
+            0.0,
+            Stroke::new(1.0, color.gamma_multiply(0.5)),
+            egui::StrokeKind::Inside,
+        );
+    }
+}
+
+/// `\tLine n: text`, the matches in red on yellow.
+fn hit_job(
+    hit: &Hit,
+    font: &FontId,
+    t: crate::theme::Theme,
+    line_bg: Color32,
+) -> egui::text::LayoutJob {
+    let prefix = format!("\tLine {}: ", hit.line + 1);
+    let mut job = egui::text::LayoutJob::default();
+    let fmt = |c: Color32, bg: Color32| egui::TextFormat {
+        font_id: font.clone(),
+        color: c,
+        background: bg,
+        ..Default::default()
+    };
+    let chars: Vec<char> = hit.text.chars().collect();
+    job.append(&prefix, 0.0, fmt(t.dim_text, line_bg));
+    let mut ranges: Vec<(usize, usize)> = std::iter::once(hit.cols)
+        .chain(hit.more.iter().copied())
+        .collect();
+    ranges.sort_unstable();
+    let mut at = 0;
+    for (a, b) in ranges {
+        let a = a.clamp(at, chars.len());
+        let b = b.clamp(a, chars.len());
+        job.append(
+            &chars[at..a].iter().collect::<String>(),
+            0.0,
+            fmt(t.text, line_bg),
+        );
+        job.append(
+            &chars[a..b].iter().collect::<String>(),
+            0.0,
+            fmt(
+                Color32::from_rgb(0xFF, 0x00, 0x00),
+                Color32::from_rgb(0xFF, 0xFF, 0xBF),
+            ),
+        );
+        at = b;
+    }
+    job.append(
+        &chars[at..].iter().collect::<String>(),
+        0.0,
+        fmt(t.text, line_bg),
+    );
+    job
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -1263,6 +2108,7 @@ mod tests {
                         more: Vec::new(),
                     },
                 ],
+                collapsed: false,
             }],
             searched: 3,
             collapsed: false,
@@ -1287,6 +2133,136 @@ x",
         assert_eq!(merged.len(), 2);
         assert_eq!(merged[0].more, vec![(2, 3)]);
         assert_eq!(merged.iter().map(Hit::count).sum::<usize>(), 3);
+    }
+
+    fn finder() -> Finder {
+        let hit = |line: usize, text: &str| Hit {
+            line,
+            cols: (0, 1),
+            text: text.into(),
+            more: Vec::new(),
+        };
+        let file = |name: &str, hits: Vec<Hit>| FileHits {
+            name: name.into(),
+            path: Some(PathBuf::from(name)),
+            tab: None,
+            hits,
+            collapsed: false,
+        };
+        Finder {
+            searches: vec![
+                Search {
+                    title: None,
+                    needle: "x".into(),
+                    files: vec![
+                        file("/a.txt", vec![hit(0, "x1"), hit(0, "x1"), hit(4, "x2")]),
+                        file("/b.txt", vec![hit(2, "x3")]),
+                    ],
+                    searched: 2,
+                    collapsed: false,
+                },
+                Search {
+                    title: None,
+                    needle: "y".into(),
+                    files: vec![],
+                    searched: 2,
+                    collapsed: true,
+                },
+            ],
+            ..Default::default()
+        }
+    }
+
+    #[test]
+    fn finder_copies_like_notepad_plus_plus() {
+        let mut f = finder();
+        // caret on the search line: every found line under it, once each
+        f.sel = Some((Row::Search(0), Row::Search(0)));
+        assert_eq!(f.copy_lines().as_deref(), Some("x1\r\nx2\r\nx3\r\n"));
+        assert_eq!(f.copy_verbatim(), None);
+        // caret on a file: that file's lines
+        f.sel = Some((Row::File(0, 1), Row::File(0, 1)));
+        assert_eq!(f.copy_lines().as_deref(), Some("x3\r\n"));
+        // a search without hits: nothing
+        f.sel = Some((Row::Search(1), Row::Search(1)));
+        assert_eq!(f.copy_lines(), None);
+        // a selection: the lines in it
+        f.sel = Some((Row::Hit(0, 0, 2), Row::Hit(0, 1, 0)));
+        assert_eq!(f.copy_lines().as_deref(), Some("x2\r\nx3\r\n"));
+        assert_eq!(
+            f.copy_verbatim().as_deref(),
+            Some("\tLine 5: x2\r\n  /b.txt (1 hit)\r\n\tLine 3: x3")
+        );
+    }
+
+    #[test]
+    fn finder_paths() {
+        let mut f = finder();
+        assert_eq!(f.paths(true), vec!["/a.txt", "/b.txt"]);
+        // a file's own line counts only at the end of the selection
+        f.sel = Some((Row::Search(0), Row::File(0, 0)));
+        assert_eq!(f.paths(false), vec!["/a.txt"]);
+        f.sel = Some((Row::File(0, 1), Row::Search(0)));
+        assert_eq!(f.paths(false), vec!["/a.txt", "/b.txt"]);
+        f.sel = Some((Row::Search(1), Row::File(0, 1)));
+        assert_eq!(f.paths(false), vec!["/b.txt"]);
+        f.sel = Some((Row::Hit(0, 1, 0), Row::Hit(0, 1, 0)));
+        assert_eq!(f.paths(false), vec!["/b.txt"]);
+    }
+
+    #[test]
+    fn finder_fold_select_delete_clear() {
+        let mut f = finder();
+        f.fold_all(true);
+        assert!(f.searches.iter().all(|s| s.collapsed));
+        assert!(f.searches[0].files.iter().all(|x| x.collapsed));
+        f.fold_all(false);
+        assert!(!f.searches[1].collapsed && !f.searches[0].files[0].collapsed);
+        f.select_all();
+        assert_eq!(f.sel, Some((Row::Search(0), Row::Search(1))));
+        assert!(f.has_selection());
+        f.sel = Some((Row::Hit(0, 0, 2), Row::Hit(0, 0, 2)));
+        f.delete_at_caret();
+        assert_eq!(f.searches[0].files[0].hits.len(), 2);
+        assert_eq!(f.sel, Some((Row::File(0, 1), Row::File(0, 1))));
+        f.delete_at_caret();
+        assert_eq!(f.searches[0].files.len(), 1);
+        f.clear();
+        assert!(f.searches.is_empty() && f.sel.is_none());
+    }
+
+    #[test]
+    fn finder_menu_follows_the_window() {
+        let mut f = finder();
+        let titles: Vec<&str> = finder_menu(&f).iter().map(|m| m.0).collect();
+        assert_eq!(
+            titles,
+            [
+                "Find in these search results...",
+                "",
+                "Fold all",
+                "Unfold all",
+                "",
+                "Copy",
+                "Copy Selected Line(s)",
+                "Copy Selected Pathname(s)",
+                "Select All",
+                "Clear all",
+                "",
+                "Open Selected Pathname(s)",
+                "",
+                "Word wrap long lines",
+                "Purge for every search",
+            ]
+        );
+        f.volatile = true;
+        f.purge = true;
+        let m = finder_menu(&f);
+        assert_eq!(m[1].0, "Close these search results");
+        let clear = m.iter().find(|x| x.0 == "Clear all").unwrap();
+        assert!(!clear.2);
+        let purge = m.iter().find(|x| x.0 == "Purge for every search").unwrap();
+        assert!(!purge.2 && !purge.3);
     }
 
     #[cfg(not(target_arch = "wasm32"))]
