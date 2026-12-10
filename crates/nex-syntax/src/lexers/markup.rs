@@ -521,7 +521,7 @@ fn error_line(line: &str) -> u8 {
         let file = if file.len() == 1 {
             // a drive letter: c:\x.c:12:
             return if line[2..]
-                .splitn(3, ':')
+                .split(':')
                 .nth(1)
                 .is_some_and(|n| !n.is_empty() && n.chars().all(|c| c.is_ascii_digit()))
             {

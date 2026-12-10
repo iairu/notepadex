@@ -254,9 +254,7 @@ pub fn cobol(sc: &mut Sc, kw: &Keywords) {
             let c = sc.ch();
             if word_start(c) || (c == b'$' && is_alpha(next)) {
                 sc.set_state(SCE_COBOL_IDENTIFIER);
-            } else if column == 6 && (c == b'*' || c == b'/') {
-                sc.set_state(SCE_COBOL_COMMENTLINE);
-            } else if c == b'*' && next == b'>' {
+            } else if (column == 6 && (c == b'*' || c == b'/')) || (c == b'*' && next == b'>') {
                 sc.set_state(SCE_COBOL_COMMENTLINE);
             } else if column == 0 && (c == b'*' || c == b'/') {
                 sc.set_state(if next == b'*' {
@@ -698,16 +696,16 @@ pub fn inno(sc: &mut Sc, kw: &Keywords) {
                 }
             }
             SCE_INNO_PREPROC => {
-                if c == b' ' || c == b'\t' || sc.at_line_end() {
-                    if sc.ch_prev().is_ascii_alphabetic() {
-                        let s = sc.current_lower();
-                        let word = s.trim_start_matches(['#', ' ', '\t']);
-                        if !kw.has_ci("type2", word) {
-                            sc.change_state(SCE_INNO_DEFAULT);
-                        }
-                        sc.set_state(SCE_INNO_DEFAULT);
-                        continue;
+                if (c == b' ' || c == b'\t' || sc.at_line_end())
+                    && sc.ch_prev().is_ascii_alphabetic()
+                {
+                    let s = sc.current_lower();
+                    let word = s.trim_start_matches(['#', ' ', '\t']);
+                    if !kw.has_ci("type2", word) {
+                        sc.change_state(SCE_INNO_DEFAULT);
                     }
+                    sc.set_state(SCE_INNO_DEFAULT);
+                    continue;
                 }
             }
             SCE_INNO_STRING_DOUBLE | SCE_INNO_STRING_SINGLE => {

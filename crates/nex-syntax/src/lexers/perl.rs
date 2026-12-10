@@ -932,10 +932,8 @@ pub fn perl(sc: &mut Sc, kw: &Keywords) {
                     sc.forward();
                 }
             }
-            SCE_PL_ERROR => {
-                if match_line_end(sc) {
-                    sc.set_state(SCE_PL_DEFAULT);
-                }
+            SCE_PL_ERROR if match_line_end(sc) => {
+                sc.set_state(SCE_PL_DEFAULT);
             }
             _ => {}
         }

@@ -331,7 +331,8 @@ fn raku() {
 
 #[test]
 fn the_other_lexers() {
-    let cases: &[(&str, &str, &[(&str, &str)])] = &[
+    type Case<'a> = (&'a str, &'a str, &'a [(&'a str, &'a str)]);
+    let cases: &[Case] = &[
         (
             "rc",
             "#include \"a.h\"\nIDD_X DIALOG 0, 0, 10, 10 // c\nBEGIN\nEND\n",

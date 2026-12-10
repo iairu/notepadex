@@ -106,7 +106,7 @@ pub fn srec(sc: &mut Sc, _kw: &Keywords) {
         } else {
             count.saturating_sub(addr_size + 1)
         };
-        let counted = (line.len().saturating_sub(4) + 1) / 2;
+        let counted = line.len().saturating_sub(4).div_ceil(2);
         let count_ok = count == counted && count == addr_size + data_size + 1;
         let checksum_ok = match (sum(line, 2, count * 2), byte_at(line, 2 + count * 2)) {
             (Some(s), Some(cs)) => !s & 0xff == cs,
@@ -171,7 +171,7 @@ pub fn ihex(sc: &mut Sc, _kw: &Keywords) {
             Some(3) | Some(5) => 4,
             _ => count,
         };
-        let counted = (line.len().saturating_sub(11) + 1) / 2;
+        let counted = line.len().saturating_sub(11).div_ceil(2);
         let count_ok = line.len() >= 11 && count == counted && count == data_size;
         let checksum_ok = match (sum(line, 1, 8 + count * 2), byte_at(line, 9 + count * 2)) {
             (Some(s), Some(cs)) => s.wrapping_neg() & 0xff == cs,
@@ -224,8 +224,12 @@ pub fn tehex(sc: &mut Sc, _kw: &Keywords) {
         };
         let checksum = || -> Option<u32> {
             let mut cs = nibble(*line.get(1)?)? + nibble(*line.get(2)?)? + nibble(*line.get(3)?)?;
-            for i in 6..=digits.min(line.len().saturating_sub(1)) {
-                cs += nibble(line[i])?;
+            for &d in line
+                .iter()
+                .take(digits.min(line.len().saturating_sub(1)) + 1)
+                .skip(6)
+            {
+                cs += nibble(d)?;
             }
             Some(cs & 0xff)
         };

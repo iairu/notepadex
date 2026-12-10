@@ -612,6 +612,10 @@ impl<'a> Sc<'a> {
         self.text.len()
     }
 
+    pub fn is_empty(&self) -> bool {
+        self.text.is_empty()
+    }
+
     pub fn at_end(&self) -> bool {
         self.pos >= self.text.len()
     }
