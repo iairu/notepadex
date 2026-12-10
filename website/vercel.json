@@ -16,7 +16,8 @@
     { "source": "/download/", "destination": "/downloads/", "permanent": true },
     { "source": "/rss/", "destination": "/index.xml", "permanent": true },
     { "source": "/feed/", "destination": "/index.xml", "permanent": true },
-    { "source": "/brand-book/", "destination": "/brand/", "permanent": true }
+    { "source": "/brand-book/", "destination": "/brand/", "permanent": true },
+    { "source": "/gaps/", "destination": "/compare/", "permanent": true }
   ],
   "headers": [
     {

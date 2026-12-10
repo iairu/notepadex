@@ -34,7 +34,6 @@ const NAV = [
   ["News", "/news/"],
   ["Online Help", "/online-help/"],
   ["Resources", "/resources/"],
-  ["Gap Register", "/gaps/"],
   ["Comparison", "/compare/"],
   ["Brand", "/brand/"],
   ["RSS", "/index.xml"],
