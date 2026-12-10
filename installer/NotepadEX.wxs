@@ -8,9 +8,16 @@
   three ticks: launch NotepadEX, open .md files with it, open .txt files
   with it.
 
+  "Edit with NotepadEX" is added to the Explorer right-click menu of every
+  file, like Notepad++'s "Edit with Notepad++": a registry verb for the
+  classic menu (Windows 10, and "Show more options" on Windows 11) and a
+  sparse package for the Windows 11 menu (ContextMenu below).
+
   Preprocessor variables: Version (three numbers), BinDir (the folder with
-  notepadex.exe), LicenseRtf (the licence as rich text). Other paths are
-  relative to the repository root.
+  notepadex.exe and notepadex_shell.dll), LicenseRtf (the licence as rich
+  text), ShellDir (the signed context menu package and its certificate) and
+  ShellThumbprint (that certificate's thumbprint), all from build.sh. Other
+  paths are relative to the repository root.
 -->
 <Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">
   <Package Name="NotepadEX" Manufacturer="NotepadEX" Version="$(var.Version)"
@@ -39,6 +46,7 @@
     <Feature Id="Main" Title="NotepadEX" Level="1" AllowAbsent="no">
       <ComponentGroupRef Id="Program" />
       <ComponentGroupRef Id="FileTypes" />
+      <ComponentGroupRef Id="ContextMenu" />
     </Feature>
 
     <ComponentGroup Id="Program" Directory="INSTALLFOLDER">
@@ -112,6 +120,64 @@
       </Component>
     </ComponentGroup>
 
+    <!-- "Edit with NotepadEX" on the right-click menu of every file.
+
+         The classic menu reads the registry verb. It opens each selected
+         file with "notepadex.exe <file>", and a running NotepadEX takes
+         them all into one window.
+
+         The Windows 11 menu shows only packaged commands, so, like
+         Notepad++'s NppShell, notepadex_shell.dll (crates/nex-shell) is
+         registered through a sparse package (installer/shell) whose
+         external location is the install folder. The package is signed
+         with a certificate made for this build (build.sh), which goes to
+         the computer's Trusted People so Windows accepts it. The package is
+         registered for the user who installs NotepadEX; Windows 10 refuses
+         it (it needs build 22000) and keeps the classic entry only. -->
+    <ComponentGroup Id="ContextMenu" Directory="INSTALLFOLDER">
+      <Component Id="ClassicContextMenu">
+        <RegistryKey Root="HKLM" Key="Software\Classes\*\shell\NotepadEX">
+          <RegistryValue Value="Edit with NotepadEX" Type="string" KeyPath="yes" />
+          <RegistryValue Name="Icon" Value="&quot;[#NotepadExExe]&quot;,0" Type="string" />
+          <RegistryValue Key="command" Value="&quot;[#NotepadExExe]&quot; &quot;%1&quot;" Type="string" />
+        </RegistryKey>
+      </Component>
+      <Component>
+        <File Id="NotepadExShellDll" Source="$(var.BinDir)\notepadex_shell.dll" KeyPath="yes" />
+      </Component>
+      <Component>
+        <File Id="ContextMenuMsix" Source="$(var.ShellDir)\NotepadEX-ContextMenu.msix" KeyPath="yes" />
+      </Component>
+      <Component>
+        <File Id="ContextMenuCer" Source="$(var.ShellDir)\NotepadEX-ContextMenu.cer" KeyPath="yes" />
+      </Component>
+    </ComponentGroup>
+
+    <!-- Install: trust the certificate (as the system), then register the
+         package (as the user, whose package it is). Remove: unregister it
+         for every user, then drop the certificate. A failure is logged
+         and ignored: the classic entry still works. -->
+    <SetProperty Id="NexTrustCert" Sequence="execute" Before="NexTrustCert"
+                 Value="&quot;[System64Folder]certutil.exe&quot; -f -addstore TrustedPeople &quot;[#ContextMenuCer]&quot;" />
+    <CustomAction Id="NexTrustCert" BinaryRef="Wix4UtilCA_$(sys.BUILDARCHSHORT)" DllEntry="WixQuietExec"
+                  Execute="deferred" Impersonate="no" Return="ignore" />
+    <SetProperty Id="NexRegisterMenu" Sequence="execute" Before="NexRegisterMenu"
+                 Value="&quot;[System64Folder]WindowsPowerShell\v1.0\powershell.exe&quot; -NoProfile -NonInteractive -ExecutionPolicy Bypass -Command &quot;Add-AppxPackage -Path '[#ContextMenuMsix]' -ExternalLocation '[INSTALLFOLDER]' -ForceUpdateFromAnyVersion&quot;" />
+    <CustomAction Id="NexRegisterMenu" BinaryRef="Wix4UtilCA_$(sys.BUILDARCHSHORT)" DllEntry="WixQuietExec"
+                  Execute="deferred" Impersonate="yes" Return="ignore" />
+    <SetProperty Id="NexUnregisterMenu" Sequence="execute" Before="NexUnregisterMenu"
+                 Value="&quot;[System64Folder]WindowsPowerShell\v1.0\powershell.exe&quot; -NoProfile -NonInteractive -ExecutionPolicy Bypass -Command &quot;Get-AppxPackage -AllUsers -Name NotepadEX.ContextMenu | Remove-AppxPackage -AllUsers&quot;" />
+    <CustomAction Id="NexUnregisterMenu" BinaryRef="Wix4UtilCA_$(sys.BUILDARCHSHORT)" DllEntry="WixQuietExec"
+                  Execute="deferred" Impersonate="no" Return="ignore" />
+    <SetProperty Id="NexUnregisterMenuUser" Sequence="execute" Before="NexUnregisterMenuUser"
+                 Value="&quot;[System64Folder]WindowsPowerShell\v1.0\powershell.exe&quot; -NoProfile -NonInteractive -ExecutionPolicy Bypass -Command &quot;Get-AppxPackage -Name NotepadEX.ContextMenu | Remove-AppxPackage&quot;" />
+    <CustomAction Id="NexUnregisterMenuUser" BinaryRef="Wix4UtilCA_$(sys.BUILDARCHSHORT)" DllEntry="WixQuietExec"
+                  Execute="deferred" Impersonate="yes" Return="ignore" />
+    <SetProperty Id="NexDistrustCert" Sequence="execute" Before="NexDistrustCert"
+                 Value="&quot;[System64Folder]certutil.exe&quot; -delstore TrustedPeople $(var.ShellThumbprint)" />
+    <CustomAction Id="NexDistrustCert" BinaryRef="Wix4UtilCA_$(sys.BUILDARCHSHORT)" DllEntry="WixQuietExec"
+                  Execute="deferred" Impersonate="no" Return="ignore" />
+
     <!-- Branding. The bitmaps come from installer/assets/render.js. -->
     <WixVariable Id="WixUILicenseRtf" Value="$(var.LicenseRtf)" />
     <WixVariable Id="WixUIBannerBmp" Value="installer\assets\banner.bmp" />
@@ -136,6 +202,11 @@
     <CustomAction Id="NexRefreshIcons" BinaryRef="Wix4UtilCA_$(sys.BUILDARCHSHORT)" DllEntry="WixQuietExec"
                   Execute="deferred" Impersonate="yes" Return="ignore" />
     <InstallExecuteSequence>
+      <Custom Action="NexUnregisterMenuUser" Before="RemoveFiles" Condition="REMOVE~=&quot;ALL&quot;" />
+      <Custom Action="NexUnregisterMenu" After="NexUnregisterMenuUser" Condition="REMOVE~=&quot;ALL&quot;" />
+      <Custom Action="NexDistrustCert" After="NexUnregisterMenu" Condition="REMOVE~=&quot;ALL&quot;" />
+      <Custom Action="NexTrustCert" After="InstallFiles" Condition="NOT REMOVE~=&quot;ALL&quot;" />
+      <Custom Action="NexRegisterMenu" After="NexTrustCert" Condition="NOT REMOVE~=&quot;ALL&quot;" />
       <Custom Action="NexRefreshIcons" Before="InstallFinalize" />
     </InstallExecuteSequence>
 
