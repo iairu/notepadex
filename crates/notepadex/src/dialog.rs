@@ -285,6 +285,16 @@ pub fn show_controls(
                 };
                 ui.painter()
                     .galley(pos2(x, r.top() - 1.0), galley, text_color);
+                // SS_NOTIFY: a text that answers clicks ("(?)" tips)
+                if c.has_style("SS_NOTIFY") {
+                    let resp = ui.interact(r, ui.scope_id().with(("notify", &k)), egui::Sense::click());
+                    if resp.hovered() {
+                        ui.ctx().set_cursor_icon(egui::CursorIcon::PointingHand);
+                    }
+                    if resp.clicked() {
+                        events.clicked = Some(k.clone());
+                    }
+                }
             }
             ControlKind::PushButton | ControlKind::DefPushButton => {
                 // a label the program sets ("Undock") takes the template's place

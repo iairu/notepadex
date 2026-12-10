@@ -14,6 +14,7 @@ mod dialog;
 mod dialog_ops;
 mod dialogs;
 mod edit_ops;
+mod editing_prefs;
 mod editor;
 mod extensions;
 mod file_ops;

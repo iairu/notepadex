@@ -751,6 +751,7 @@ impl App {
                 wrap_symbol: false,
                 multi_editing: true,
                 column_to_multi: true,
+                prefs: Default::default(),
                 colors: theme.editor,
             },
             toolbar,
@@ -840,6 +841,9 @@ impl App {
         crate::shortcuts::load(&mut app);
         app.udl.load();
         crate::startup::mark("shortcuts.xml and user languages");
+        if let Ok(list) = std::env::var("NOTEPADEX_PREFS") {
+            crate::editing_prefs::set_from_env(&mut app.dialogs, &list);
+        }
         if let Ok(query) = std::env::var("NOTEPADEX_PALETTE") {
             app.palette.show(&query);
         }
@@ -883,6 +887,11 @@ impl App {
             split: Default::default(),
         });
         self.active = self.tabs.len() - 1;
+        // Preferences > Editing 1 > Enable word wrap by default for each
+        // document
+        if crate::editing_prefs::read(&self.dialogs).wrap_by_default {
+            self.settings.word_wrap = true;
+        }
     }
 
     pub fn open_path(&mut self, path: &std::path::Path) {
@@ -1540,8 +1549,14 @@ impl App {
             }
             cmd::IDM_EDIT_UNDO => tab.doc.can_undo(),
             cmd::IDM_EDIT_REDO => tab.doc.can_redo(),
-            cmd::IDM_EDIT_CUT => tab.doc.any_selected() && !tab.view.read_only,
-            cmd::IDM_EDIT_COPY => tab.doc.any_selected(),
+            // Preferences > Editing 1 > Enable Copy/Cut Line without selection
+            cmd::IDM_EDIT_CUT => {
+                (tab.doc.any_selected() || crate::editing_prefs::read(&self.dialogs).line_copy_cut)
+                    && !tab.view.read_only
+            }
+            cmd::IDM_EDIT_COPY => {
+                tab.doc.any_selected() || crate::editing_prefs::read(&self.dialogs).line_copy_cut
+            }
             cmd::IDM_EDIT_MULTISELECTUNDO => tab.doc.has_multiple(),
             cmd::IDM_EDIT_MULTISELECTSSKIP => !tab.doc.sel.is_empty(),
             // the command that began a Begin/End Select ends it
@@ -2332,24 +2347,14 @@ impl App {
                 self.macros.record_input(&events);
             }
         }
-        // Distraction Free: the text in a column in the middle
-        let side = if self.modes.distraction_free {
-            (ui.available_width() / 6.0).max(0.0) as i8 as i32
-        } else {
-            0
-        };
-        let side = side.clamp(0, i8::MAX as i32) as i8;
+        // Distraction Free: the editor pads the text into a column in the
+        // middle (Preferences > Margins/Border/Edge > Padding)
         let tab_bar_hidden = self
             .dialogs
             .preference_page(crate::window_prefs::TAB_BAR)
             .checked("IDC_CHECK_TAB_HIDE");
         egui::CentralPanel::default()
-            .frame(egui::Frame::new().inner_margin(egui::Margin {
-                left: side,
-                right: side,
-                top: 0,
-                bottom: 0,
-            }))
+            .frame(egui::Frame::new())
             .show(ui, |ui| {
                 if !crate::views::is_split(self) {
                     let index = self.active.min(self.tabs.len() - 1);
@@ -2478,6 +2483,9 @@ impl App {
         settings.multi_editing = p.checked("IDC_CHECK_MULTISELECTION");
         settings.column_to_multi =
             settings.multi_editing && p.checked("IDC_CHECK_COLUMN2MULTIEDITING");
+        // Preferences > Editing 1, Editing 2 and Margins/Border/Edge
+        settings.prefs = crate::editing_prefs::read(&self.dialogs);
+        settings.prefs.distraction_free = self.modes.distraction_free;
         let touch = self.touch;
         // enabled state of the context menu's commands, taken
         // before the document is borrowed for editing
@@ -2552,6 +2560,7 @@ impl App {
             self.run_command(&ctx, id);
         }
         crate::dialogs::show(self, &ctx);
+        crate::editing_prefs::frame(self, &ctx);
         crate::tool_panels::watch_clipboard(self, &ctx);
         crate::autocomplete::frame(self);
         crate::find_ops::frame(self, &ctx);

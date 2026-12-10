@@ -66,6 +66,15 @@ pub struct EditorColors {
     pub brace: Color32,
     pub bad_brace: Color32,
     pub caret: Color32,
+    /// Vertical edge (Preferences > Margins/Border/Edge).
+    pub edge: Color32,
+    /// Selected text, when Preferences > Editing 1 applies a custom
+    /// colour to it.
+    pub selected_fg: Color32,
+    /// Line endings and non-printing characters with a custom colour
+    /// (Preferences > Editing 2).
+    pub eol_custom: Color32,
+    pub npc_custom: Color32,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -174,6 +183,10 @@ impl Theme {
                     brace: rgb(0xFF0000),
                     bad_brace: rgb(0x800000),
                     caret: rgb(0x8000FF),
+                    edge: rgb(0x80FFFF),
+                    selected_fg: rgb(0x000000),
+                    eol_custom: rgb(0xDADADA),
+                    npc_custom: rgb(0xFFB56A),
                 },
             },
             Mode::Dark(Tone::Customized(c)) => {
@@ -231,6 +244,10 @@ impl Theme {
                         brace: rgb(0xF0F9F9),
                         bad_brace: rgb(0xF09F9F),
                         caret: rgb(0x8FAF9F),
+                        edge: rgb(0x4F5F5F),
+                        selected_fg: rgb(0x000000),
+                        eol_custom: rgb(0x808080),
+                        npc_custom: rgb(0x5F5F5F),
                     },
                 }
             }
@@ -327,6 +344,10 @@ impl Theme {
                 ),
                 bad_brace: pick(&["error"], base.editor.bad_brace),
                 caret: def.cursor.map(from).unwrap_or(accent),
+                edge: pick(&["editor.wrap_guide"], base.editor.edge),
+                selected_fg: editor_fg,
+                eol_custom: pick(&["editor.invisible"], base.editor.eol_custom),
+                npc_custom: pick(&["editor.invisible"], base.editor.npc_custom),
             },
         }
     }
