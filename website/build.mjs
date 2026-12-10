@@ -303,7 +303,9 @@ const sitemap = [];
 for (const p of pages) {
   const url = p.url ?? `/${p.name}/`;
   const is404 = p.name === "404";
-  const body = p.body.replaceAll("{{news}}", newsList).replaceAll("{{releases}}", releaseList).replaceAll("{{repo}}", REPO);
+  const body = p.body.replaceAll("{{news}}", newsList).replaceAll("{{releases}}", releaseList).replaceAll("{{repo}}", REPO)
+    .replaceAll("{{version}}", latest?.version ?? "")
+    .replaceAll("{{latest}}", latest?.url ?? "/downloads/");
   const graph = [];
 
   // Questions and answers marked up as <h3 class="... faq-q"> followed by <p>.

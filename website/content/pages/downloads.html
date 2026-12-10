@@ -1,9 +1,16 @@
 title: Downloads
-summary: Download NotepadEX for Windows: installer, portable zip and SHA-256 digests. No release is published yet; use the web app or build from source.
-seotitle: Download NotepadEX for Windows | NotepadEX
-updated: 2026-12-08
+summary: Download NotepadEX for Windows, macOS and Linux: installer, portable packages and SHA-256 digests, or run the web app in your browser.
+seotitle: Download NotepadEX for Windows, macOS and Linux | NotepadEX
+updated: 2026-12-10
 ---
 <h1 class="title">Downloads</h1>
+<div class="notice">
+  <p class="label">Current version: {{version}}</p>
+  <p class="actions"><a class="button primary" href="{{repo}}/releases/download/v{{version}}/NotepadEX-{{version}}-x64.msi">Windows installer (.msi)</a><a class="button" href="{{repo}}/releases/download/v{{version}}/NotepadEX-{{version}}-macos-universal.dmg">macOS (.dmg)</a><a class="button" href="{{repo}}/releases/download/v{{version}}/notepadex_{{version}}_amd64.deb">Linux (.deb)</a></p>
+  <p class="small">Portable packages, the web app package and the SHA-256 digests are on the <a href="{{latest}}">v{{version}} release page</a>. The first build is not code-signed or notarized yet, so Windows and macOS ask once before opening it.</p>
+</div>
+
+<h2 class="heading">All releases</h2>
 {{releases}}
 
 <h2 class="heading">What a release contains</h2>
@@ -14,6 +21,10 @@ updated: 2026-12-08
   <tbody>
     <tr><td><code>NotepadEX-&lt;version&gt;-x64.msi</code></td><td>Installer for 64-bit Windows 10 or later. It replaces an older version, and can open .md and .txt files with NotepadEX.</td></tr>
     <tr><td><code>NotepadEX-&lt;version&gt;-x64.zip</code></td><td>Portable package for 64-bit Windows 10 or later. Unzip it anywhere and run the program inside.</td></tr>
+    <tr><td><code>NotepadEX-&lt;version&gt;-macos-universal.dmg</code>, <code>.zip</code></td><td>The macOS app for Apple silicon and Intel Macs. Drag it to Applications.</td></tr>
+    <tr><td><code>notepadex_&lt;version&gt;_amd64.deb</code></td><td>Package for 64-bit Debian, Ubuntu and their derivatives.</td></tr>
+    <tr><td><code>NotepadEX-&lt;version&gt;-linux-x64.tar.gz</code></td><td>Portable package for 64-bit Linux with GTK 3.</td></tr>
+    <tr><td><code>NotepadEX-&lt;version&gt;-web.zip</code></td><td>The web app as static files, to host on your own server.</td></tr>
     <tr><td><code>*.sha256</code></td><td>The SHA-256 digest of each file above, to check the download.</td></tr>
     <tr><td>Source code</td><td>The tagged source, as zip and tar.gz, from GitHub.</td></tr>
   </tbody>
@@ -22,10 +33,10 @@ updated: 2026-12-08
 <p class="muted small">32-bit x86 and ARM64 builds are not available yet.</p>
 
 <h2 class="heading" id="web-app">Web app</h2>
-<p>Until the first release, the <a href="/app/">NotepadEX web app</a> runs the same program in your browser, with nothing to install. On a phone or tablet, add it to the home screen to open it like an app.</p>
+<p>The <a href="/app/">NotepadEX web app</a> runs the same program in your browser, with nothing to install. On a phone or tablet, add it to the home screen to open it like an app.</p>
 
 <h2 class="heading" id="build-from-source">Build from source</h2>
-<p>You need the stable <a href="https://rustup.rs/">Rust</a> toolchain on Windows 10 or later, with the MSVC build tools that <code>rustup</code> offers to install.</p>
+<p>You need the stable <a href="https://rustup.rs/">Rust</a> toolchain. On Windows, also the MSVC build tools that <code>rustup</code> offers to install.</p>
 <pre><code>git clone https://github.com/iairu/notepadex
 cd notepadex
 cargo build --release</code></pre>
