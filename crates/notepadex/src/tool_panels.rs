@@ -762,6 +762,7 @@ fn row(
 ) -> egui::Response {
     let (r, resp) =
         ui.allocate_exact_size(vec2(ui.available_width().max(200.0), 20.0), Sense::click());
+    crate::a11y::item(&resp, label, selected);
     if selected {
         ui.painter().rect_filled(r, 0.0, t.selection);
     } else if resp.hovered() {
@@ -920,6 +921,7 @@ impl App {
                     .hline(head.x_range(), head.bottom(), Stroke::new(1.0, t.line));
                 for (v, cells) in doc_rows.iter().enumerate() {
                     let (r, resp) = ui.allocate_exact_size(vec2(total, 18.0), Sense::click());
+                    crate::a11y::item(&resp, &cells.join(", "), false);
                     if resp.hovered() {
                         ui.painter().rect_filled(r, 0.0, t.hot_bg);
                     }
@@ -992,6 +994,7 @@ impl App {
                         })
                         .take(64)
                         .collect();
+                    crate::a11y::item(&resp, &shown, h.selected == Some(i));
                     ui.painter().with_clip_rect(r).text(
                         r.left_center() + vec2(4.0, 0.0),
                         Align2::LEFT_CENTER,

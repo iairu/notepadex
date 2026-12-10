@@ -2,6 +2,7 @@
 
 #![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
 
+mod a11y;
 mod app;
 mod autocomplete;
 mod bundled_plugins;
@@ -52,6 +53,7 @@ mod tables;
 mod textops;
 mod theme;
 mod tool_panels;
+mod tray;
 mod typing;
 mod udl;
 mod update;

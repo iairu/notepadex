@@ -238,6 +238,9 @@ pub fn show_controls(
         }
     }
 
+    // screen readers: the static text before a field names it, as in a
+    // Win32 dialog
+    let mut name_of_field: Option<egui::Id> = None;
     for c in &dlg.controls {
         if c.kind == ControlKind::RadioButton {
             if c.has_style("WS_GROUP") || radio_group.is_empty() {
@@ -295,6 +298,7 @@ pub fn show_controls(
                 } else {
                     text_color
                 };
+                let spoken = strip_link_markup(&label);
                 let mut job = egui::text::LayoutJob::simple(
                     label,
                     font.clone(),
@@ -314,12 +318,16 @@ pub fn show_controls(
                 if c.has_style("SS_NOTIFY") {
                     let resp =
                         ui.interact(r, ui.scope_id().with(("notify", &k)), egui::Sense::click());
+                    crate::a11y::button(&resp, &spoken);
                     if resp.hovered() {
                         ui.ctx().set_cursor_icon(egui::CursorIcon::PointingHand);
                     }
                     if resp.clicked() {
                         events.clicked = Some(k.clone());
                     }
+                } else {
+                    let id = ui.scope_id().with(("static", &k));
+                    name_of_field = Some(crate::a11y::label(ui.ctx(), id, r, &spoken));
                 }
             }
             ControlKind::PushButton | ControlKind::DefPushButton => {
@@ -428,6 +436,10 @@ pub fn show_controls(
                         )
                     })
                     .inner;
+                let resp = match name_of_field.take() {
+                    Some(name) => resp.labelled_by(name),
+                    None => resp,
+                };
                 if state.focus.as_deref() == Some(k.as_str()) {
                     resp.request_focus();
                     state.focus = None;
@@ -449,9 +461,10 @@ pub fn show_controls(
                 if c.has_style("CBS_DROPDOWNLIST") {
                     let mut sel = state.selected.get(&k).copied().unwrap_or(0);
                     let current = items.get(sel).cloned().unwrap_or_default();
+                    let name = name_of_field.take();
                     ui.scope_builder(UiBuilder::new().max_rect(r), |ui| {
                         ui.spacing_mut().interact_size.y = r.height();
-                        egui::ComboBox::from_id_salt((dlg.name.as_str(), k.as_str()))
+                        let combo = egui::ComboBox::from_id_salt((dlg.name.as_str(), k.as_str()))
                             .width(r.width())
                             .selected_text(current)
                             .show_ui(ui, |ui| {
@@ -462,6 +475,9 @@ pub fn show_controls(
                                     }
                                 }
                             });
+                        if let Some(name) = name {
+                            let _ = combo.response.labelled_by(name);
+                        }
                     });
                     state.selected.insert(k, sel);
                 } else {
@@ -555,9 +571,13 @@ pub fn show_controls(
                 "syslink" => {
                     let text =
                         strip_link_markup(&crate::native_lang::control(&dlg.name, c.id, &c.text));
-                    let rect =
-                        ui.painter()
-                            .text(r.left_top(), Align2::LEFT_TOP, text, font.clone(), link);
+                    let rect = ui.painter().text(
+                        r.left_top(),
+                        Align2::LEFT_TOP,
+                        text.clone(),
+                        font.clone(),
+                        link,
+                    );
                     let resp = ui
                         .interact(
                             rect,
@@ -565,6 +585,7 @@ pub fn show_controls(
                             egui::Sense::click(),
                         )
                         .on_hover_cursor(egui::CursorIcon::PointingHand);
+                    resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Link, true, &text));
                     if resp.hovered() {
                         ui.painter().line_segment(
                             [rect.left_bottom(), rect.right_bottom()],
@@ -620,6 +641,7 @@ pub fn show_controls(
                             ui.scope_id().with((dlg.name.as_str(), k.as_str(), i)),
                             egui::Sense::click(),
                         );
+                        crate::a11y::tab(&resp, item, i == sel);
                         let fill = if i == sel {
                             ui.visuals().panel_fill
                         } else if resp.hovered() {
@@ -731,6 +753,7 @@ fn list_view(
                 ui.scope_id().with((dlg.name.as_str(), k, "col", i)),
                 egui::Sense::click(),
             );
+            resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::ColumnHeader, true, title));
             let fill = if resp.hovered() {
                 visuals.widgets.hovered.weak_bg_fill
             } else {
@@ -776,6 +799,7 @@ fn list_view(
                         egui::Sense::click(),
                     );
                     let on = chosen.contains(&i);
+                    crate::a11y::item(&resp, &rows[i].replace('\t', ", "), on);
                     if on {
                         ui.painter()
                             .rect_filled(rect, 0.0, visuals.selection.bg_fill);

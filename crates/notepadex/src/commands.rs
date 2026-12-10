@@ -285,17 +285,17 @@ impl App {
                     .collect();
                 self.request_close(ids);
             }
-            IDM_FILE_EXIT | IDM_SYSTRAYPOPUP_CLOSE => {
+            IDM_FILE_EXIT => {
+                self.tray.quitting = true;
                 ctx.send_viewport_cmd(egui::ViewportCommand::Close)
             }
+            IDM_SYSTRAYPOPUP_CLOSE => crate::tray::close_icon(self, ctx),
             // the menu of the icon in the system tray
             IDM_SYSTRAYPOPUP_ACTIVATE
             | IDM_SYSTRAYPOPUP_NEWDOC
             | IDM_SYSTRAYPOPUP_NEW_AND_PASTE
             | IDM_SYSTRAYPOPUP_OPENFILE => {
-                ctx.send_viewport_cmd(egui::ViewportCommand::Visible(true));
-                ctx.send_viewport_cmd(egui::ViewportCommand::Minimized(false));
-                ctx.send_viewport_cmd(egui::ViewportCommand::Focus);
+                crate::tray::restore(self, ctx);
                 match id {
                     IDM_SYSTRAYPOPUP_NEWDOC => self.new_document(),
                     IDM_SYSTRAYPOPUP_NEW_AND_PASTE => {

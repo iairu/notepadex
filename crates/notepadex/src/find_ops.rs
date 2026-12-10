@@ -1672,6 +1672,7 @@ impl App {
                     vec2(16.0, 16.0),
                 );
                 let resp = ui.interact(x, ui.scope_id().with("results_close"), Sense::click());
+                crate::a11y::button(&resp, "Close");
                 ui.painter().text(
                     x.center(),
                     Align2::CENTER_CENTER,
