@@ -373,6 +373,7 @@ pub fn special_file(app: &App, path: &std::path::Path) -> Option<Special> {
 }
 
 /// The session file extension for the Load and Save Session dialogs.
+#[cfg_attr(target_arch = "wasm32", allow(dead_code))]
 pub fn session_ext(app: &App) -> String {
     match file_ext(app, "IDC_EDIT_SESSIONFILEEXT") {
         e if e.is_empty() => "xml".to_string(),
