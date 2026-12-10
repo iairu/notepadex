@@ -173,6 +173,14 @@ pub struct App {
     /// The chosen dialog font was just loaded (it is used from the next
     /// frame on).
     dialog_font_pending: bool,
+    /// The dialog font, once loaded.
+    dialog_face: Option<std::sync::Arc<egui::FontData>>,
+    /// A system font for the script of the localization (CJK, Arabic, ...),
+    /// after egui's own fonts.
+    script_face: Option<std::sync::Arc<egui::FontData>>,
+    /// Preferences > General > Localization: the nativeLang file chosen
+    /// (`-L` changes the language of one launch, not this).
+    pub localization: String,
     pub shortcuts: Vec<(KeyboardShortcut, i32)>,
     pub shortcut_text: HashMap<i32, String>,
     command_titles: HashMap<i32, String>,
@@ -856,6 +864,9 @@ impl App {
             alt_alone: false,
             dialog_font: String::new(),
             dialog_font_pending: false,
+            dialog_face: None,
+            script_face: None,
+            localization: crate::native_lang::ENGLISH.to_string(),
             shortcuts,
             shortcut_text,
             command_titles,
@@ -910,6 +921,7 @@ impl App {
             config: Default::default(),
         };
         crate::config::Config::finish(&mut app, &stored, dialog_defaults);
+        crate::native_lang::startup(&app.localization, launch.localization.as_deref());
         crate::startup::mark("App struct");
         // The session first: files of the command line join it.
         crate::platform::startup(&mut app, ctx, &launch);
@@ -1423,10 +1435,11 @@ impl App {
                         crate::file_prefs::recent_menu(self, ui, clicked);
                     }
                     let grayed = flags.iter().any(|f| f == "GRAYED");
+                    let text = crate::native_lang::command(*id, text);
                     let mut button = if self.command_checked(*id) {
-                        egui::Button::new(format!("✔ {}", strip_mnemonic(text)))
+                        egui::Button::new(format!("✔ {}", strip_mnemonic(&text)))
                     } else {
-                        egui::Button::new(strip_mnemonic(text))
+                        egui::Button::new(strip_mnemonic(&text))
                     };
                     if let Some(s) = self.shortcut_text.get(id) {
                         button = button.shortcut_text(s.as_str());
@@ -1471,7 +1484,8 @@ impl App {
                     let settings_menu = text == "&Settings";
                     let plugins_menu = text == "&Plugins";
                     let macro_menu = text == "&Macro";
-                    ui.menu_button(strip_mnemonic(text), |ui| {
+                    let label = strip_mnemonic(&crate::native_lang::popup(text));
+                    ui.menu_button(label, |ui| {
                         self.menu_items(ui, items, clicked);
                         if plugins_menu {
                             // the plugins Notepad++ ships with
@@ -2426,19 +2440,56 @@ impl App {
             self.dialog_font = general.font_name.clone();
             if general.font_name.is_empty() {
                 crate::dialog::set_font_family_ready(false);
+                self.dialog_face = None;
             } else {
                 crate::window_prefs::system_fonts::load(general.font_name);
             }
         }
+        let mut rebuild = false;
         if let Some((name, bytes, index)) = crate::window_prefs::system_fonts::take() {
-            if name != self.dialog_font {
-                return;
+            if name == self.dialog_font {
+                let mut data = egui::FontData::from_owned(bytes);
+                data.index = index;
+                self.dialog_face = Some(std::sync::Arc::new(data));
+                // the family exists from the next frame on
+                self.dialog_font_pending = true;
+                rebuild = true;
             }
-            let mut defs = egui::FontDefinitions::default();
-            let mut data = egui::FontData::from_owned(bytes);
-            data.index = index;
-            defs.font_data
-                .insert("dialog".into(), std::sync::Arc::new(data));
+        }
+        // the font of the localization's script, once found
+        if let Some((file, face)) = crate::native_lang::fonts::take() {
+            if file.eq_ignore_ascii_case(&crate::native_lang::current_file()) {
+                self.script_face = face.map(|(bytes, index)| {
+                    let mut data = egui::FontData::from_owned(bytes);
+                    data.index = index;
+                    std::sync::Arc::new(data)
+                });
+                rebuild = true;
+            }
+        }
+        if rebuild {
+            ctx.set_fonts(self.font_definitions());
+            ctx.request_repaint();
+        } else if std::mem::take(&mut self.dialog_font_pending) {
+            crate::dialog::set_font_family_ready(true);
+        }
+    }
+
+    /// egui's fonts, the localization's script font after them, and the
+    /// dialog font's family (the dialog font first).
+    fn font_definitions(&self) -> egui::FontDefinitions {
+        let mut defs = egui::FontDefinitions::default();
+        if let Some(face) = &self.script_face {
+            defs.font_data.insert("script".into(), face.clone());
+            for family in [egui::FontFamily::Proportional, egui::FontFamily::Monospace] {
+                defs.families
+                    .entry(family)
+                    .or_default()
+                    .push("script".into());
+            }
+        }
+        if let Some(face) = &self.dialog_face {
+            defs.font_data.insert("dialog".into(), face.clone());
             let mut family = vec!["dialog".to_string()];
             family.extend(
                 defs.families
@@ -2450,13 +2501,8 @@ impl App {
                 egui::FontFamily::Name(crate::dialog::DIALOG_FAMILY.into()),
                 family,
             );
-            ctx.set_fonts(defs);
-            // the family exists from the next frame on
-            self.dialog_font_pending = true;
-            ctx.request_repaint();
-        } else if std::mem::take(&mut self.dialog_font_pending) {
-            crate::dialog::set_font_family_ready(true);
         }
+        defs
     }
 
     /// The title bar, the menu bar, the toolbar and the status bar. Returns

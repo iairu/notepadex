@@ -222,7 +222,7 @@ pub fn show_controls(
             Stroke::new(1.0, group_border),
             StrokeKind::Inside,
         );
-        let caption = strip_mnemonic(&c.text);
+        let caption = strip_mnemonic(&crate::native_lang::control(&dlg.name, c.id, &c.text));
         if !caption.is_empty() {
             let galley = ui
                 .painter()
@@ -251,7 +251,7 @@ pub fn show_controls(
         }
         let r = rect_px(origin, c);
         let k = key(c);
-        let label = strip_mnemonic(&c.text);
+        let label = strip_mnemonic(&crate::native_lang::control(&dlg.name, c.id, &c.text));
         // a control the program greys out ("<id>#disabled")
         let mut greyed;
         let ui: &mut Ui = if state.checked(&format!("{k}#disabled")) {
@@ -441,7 +441,11 @@ pub fn show_controls(
             }
             ControlKind::ComboBox => {
                 let r = Rect::from_min_size(r.min, vec2(r.width(), (13.0 * DLU_Y).round()));
-                let items = state.items.get(&k).cloned().unwrap_or_default();
+                let items = crate::native_lang::combo(
+                    &dlg.name,
+                    c.id,
+                    state.items.get(&k).cloned().unwrap_or_default(),
+                );
                 if c.has_style("CBS_DROPDOWNLIST") {
                     let mut sel = state.selected.get(&k).copied().unwrap_or(0);
                     let current = items.get(sel).cloned().unwrap_or_default();
@@ -549,7 +553,8 @@ pub fn show_controls(
             ControlKind::ScrollBar => {}
             ControlKind::Custom => match c.class.to_ascii_lowercase().as_str() {
                 "syslink" => {
-                    let text = strip_link_markup(&c.text);
+                    let text =
+                        strip_link_markup(&crate::native_lang::control(&dlg.name, c.id, &c.text));
                     let rect =
                         ui.painter()
                             .text(r.left_top(), Align2::LEFT_TOP, text, font.clone(), link);
@@ -605,9 +610,9 @@ pub fn show_controls(
                     let mut sel = state.selected.get(&k).copied().unwrap_or(0);
                     let mut x = r.left();
                     for (i, item) in items.iter().enumerate() {
-                        let galley =
-                            ui.painter()
-                                .layout_no_wrap(item.clone(), font.clone(), text_color);
+                        // tabs are named as dialogs are (Find, Replace, ...)
+                        let label = strip_mnemonic(&crate::native_lang::title(item));
+                        let galley = ui.painter().layout_no_wrap(label, font.clone(), text_color);
                         let w = galley.size().x + 16.0;
                         let tab = Rect::from_min_size(pos2(x, r.top()), vec2(w, r.height() + 2.0));
                         let resp = ui.interact(
@@ -859,7 +864,7 @@ pub fn show_window(
     // a dialog taller than the window scrolls
     let max_height = (screen.height() - 40.0).max(100.0);
     let docked = state.text("#dock") == "1";
-    let mut window = egui::Window::new(title)
+    let mut window = egui::Window::new(crate::native_lang::title(title).into_owned())
         .id(egui::Id::unique(("dialog", dlg.name.as_str())))
         .open(open)
         .collapsible(false)

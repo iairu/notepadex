@@ -79,7 +79,28 @@ fn main() {
     }
     writeln!(out, "}}").unwrap();
 
-    let dest = PathBuf::from(std::env::var("OUT_DIR").unwrap()).join("embedded.rs");
+    // The nativeLang translations, deflated: 7.5 MB of XML becomes about
+    // 2 MB in the program, and only the chosen one is inflated at startup.
+    let out_dir = PathBuf::from(std::env::var("OUT_DIR").unwrap());
+    writeln!(out, "pub const NATIVE_LANGS: &[(&str, &[u8])] = &[").unwrap();
+    for f in files
+        .iter()
+        .filter(|f| ext(f, "xml") && rel(f).starts_with("nativeLang/"))
+    {
+        let name = f.file_name().unwrap().to_string_lossy().to_string();
+        let packed = miniz_oxide::deflate::compress_to_vec(&std::fs::read(f).unwrap(), 9);
+        let dest = out_dir.join(format!("nativeLang-{name}.deflate"));
+        std::fs::write(&dest, packed).unwrap();
+        writeln!(
+            out,
+            "    ({name:?}, include_bytes!({:?})),",
+            dest.display().to_string()
+        )
+        .unwrap();
+    }
+    writeln!(out, "];").unwrap();
+
+    let dest = out_dir.join("embedded.rs");
     std::fs::write(dest, out).unwrap();
 
     windows_resources(&manifest);

@@ -172,6 +172,8 @@ pub const COMPUTED: &[&str] = &[
     "IDC_SETTINGSONCLOUD_WARNING_STATIC",
     "IDC_WHICHPART_STATIC",
     "IDC_EDIT_VIEWPANEL",
+    // kept as the file of the language (config.rs)
+    "IDC_COMBO_LOCALIZATION",
 ];
 
 fn grey(d: &mut DialogState, id: &str, off: bool) {
