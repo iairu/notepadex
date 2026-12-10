@@ -29,6 +29,8 @@ pub struct Style {
 struct Named {
     /// Upper case, as in the file ("COMMENT LINE").
     name: String,
+    /// The Scintilla style number (`styleID`).
+    id: Option<u8>,
     style: Style,
 }
 
@@ -83,6 +85,7 @@ impl StyleSheet {
                         .filter_map(|c| {
                             Some(Named {
                                 name: c.attribute("name")?.trim().to_ascii_uppercase(),
+                                id: c.attribute("styleID").and_then(|i| i.trim().parse().ok()),
                                 style: style(c),
                             })
                         })
@@ -143,6 +146,19 @@ impl StyleSheet {
         let lexer = lexer.to_ascii_lowercase();
         let styles = self.lexers.get(&lexer).or_else(|| self.lexers.get("cpp"))?;
         let default = styles.iter().find(|s| s.name == "DEFAULT").map(|s| s.style);
+        // a Lexilla lexer's style: `capture|#id`
+        let (capture, id) = match capture.split_once("|#") {
+            Some((cap, id)) => (cap, id.parse::<u8>().ok()),
+            None => (capture, None),
+        };
+        if let Some(id) = id {
+            if let Some(s) = styles.iter().find(|s| s.id == Some(id)) {
+                if Some(s.style) == default && s.id != Some(0) {
+                    return None;
+                }
+                return Some(s.style);
+            }
+        }
         for wish in candidates(capture) {
             let hit = match wish {
                 Wish::Exact(name) => styles.iter().find(|s| s.name == *name),
@@ -361,6 +377,23 @@ fn candidates(capture: &str) -> &'static [Wish] {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn colours_a_lexer_style_by_its_number() {
+        let light = StyleSheet::default_theme();
+        let perl = |id: u8| {
+            let key = crate::lexers::capture_key("perl", id);
+            light.style_for("perl", &key)
+        };
+        // COMMENT LINE and INSTRUCTION WORD of the Perl lexer
+        assert_eq!(perl(2).unwrap().fg, Some([0, 0x80, 0]));
+        assert_eq!(perl(5).unwrap().fg, Some([0, 0, 0xFF]));
+        // a number the lexer does not have: by the capture's name
+        assert_eq!(
+            light.style_for("perl", "comment|#200").unwrap().fg,
+            Some([0, 0x80, 0])
+        );
+    }
 
     #[test]
     fn reads_the_notepad_plus_plus_themes() {

@@ -12,6 +12,7 @@
 use crate::theme::{EditorColors, Theme};
 use egui::Color32;
 use nex_core::{Document, Language};
+use nex_syntax::lexers::{self, LexDoc, Lexer};
 use nex_syntax::{grammars, DocSyntax, HighlightConfig, Loading, Registry, Style, StyleSheet};
 use std::collections::HashMap;
 use std::sync::Arc;
@@ -45,9 +46,41 @@ pub struct Run {
 pub type Highlighter<'a> = dyn FnMut(&Document, usize, usize) -> Vec<Vec<Run>> + 'a;
 
 struct Tab {
-    config: Arc<HighlightConfig>,
-    doc: DocSyntax,
+    parser: Parser,
     revision: Option<u64>,
+}
+
+/// What a tab's document is highlighted with.
+enum Parser {
+    /// A tree-sitter grammar (built in or from an extension).
+    Tree {
+        config: Arc<HighlightConfig>,
+        doc: DocSyntax,
+    },
+    /// A port of the Lexilla lexer Notepad++ uses, for the languages
+    /// without a grammar.
+    Lexer(LexDoc),
+}
+
+impl Parser {
+    fn set_text(&mut self, text: String) {
+        match self {
+            Parser::Tree { doc, .. } => doc.set_text(text),
+            Parser::Lexer(doc) => doc.set_text(text),
+        }
+    }
+
+    fn highlights(
+        &mut self,
+        registry: &mut Registry,
+        range: std::ops::Range<usize>,
+        keep: &dyn Fn(u32) -> bool,
+    ) -> Vec<nex_syntax::Span> {
+        match self {
+            Parser::Tree { doc, .. } => doc.highlights(registry, range, keep),
+            Parser::Lexer(doc) => doc.highlights(registry, range, keep),
+        }
+    }
 }
 
 /// A Notepad++ theme that can be picked.
@@ -272,6 +305,9 @@ impl Syntax {
     /// The grammar a document is parsed with. Built-in grammars are
     /// compiled in the background: `Pending` until they are.
     fn config_for(&mut self, lang: &Language, doc: &Document) -> Loading {
+        if lexer_for(lang, doc).is_some() {
+            return Loading::Ready(None);
+        }
         if let Some(g) = grammars::for_npp_language(lang, doc_file(doc)) {
             if !lang.name.starts_with("ext:") {
                 return self.registry.builtin_nowait(g.name);
@@ -403,6 +439,8 @@ impl Syntax {
             let id = self.palette.len() as u32;
             let paint = self.registry.key(id).and_then(|(lexer, capture)| {
                 if let Some(def) = extension_theme {
+                    // a lexer's style: `capture|#id`
+                    let capture = capture.split("|#").next().unwrap_or(capture);
                     let c = def.syntax_color(capture)?;
                     return Some(Paint {
                         color: Color32::from_rgba_unmultiplied(c.r, c.g, c.b, c.a.max(0x60)),
@@ -464,29 +502,38 @@ impl Syntax {
         if !self.enabled || doc.len_bytes() > MAX_BYTES || first >= last {
             return Vec::new();
         }
-        let config = match self.config_for(lang, doc) {
-            Loading::Ready(Some(config)) => config,
-            Loading::Ready(None) => {
-                self.tabs.remove(&tab_id);
-                return Vec::new();
+        if let Some(lexer) = lexer_for(lang, doc) {
+            if !matches!(self.tabs.get(&tab_id), Some(Tab { parser: Parser::Lexer(d), .. }) if std::ptr::eq(d.lexer(), lexer))
+            {
+                self.tabs.insert(
+                    tab_id,
+                    Tab {
+                        parser: Parser::Lexer(LexDoc::new(lexer)),
+                        revision: None,
+                    },
+                );
             }
-            // drawn without colours until the grammar is ready
-            Loading::Pending => return Vec::new(),
-        };
-        if self
-            .tabs
-            .get(&tab_id)
-            .is_none_or(|t| !Arc::ptr_eq(&t.config, &config))
-        {
-            let doc = DocSyntax::new(&mut self.registry, config.clone());
-            self.tabs.insert(
-                tab_id,
-                Tab {
-                    config,
-                    doc,
-                    revision: None,
-                },
-            );
+        } else {
+            let config = match self.config_for(lang, doc) {
+                Loading::Ready(Some(config)) => config,
+                Loading::Ready(None) => {
+                    self.tabs.remove(&tab_id);
+                    return Vec::new();
+                }
+                // drawn without colours until the grammar is ready
+                Loading::Pending => return Vec::new(),
+            };
+            if !matches!(self.tabs.get(&tab_id), Some(Tab { parser: Parser::Tree { config: c, .. }, .. }) if Arc::ptr_eq(c, &config))
+            {
+                let doc = DocSyntax::new(&mut self.registry, config.clone());
+                self.tabs.insert(
+                    tab_id,
+                    Tab {
+                        parser: Parser::Tree { config, doc },
+                        revision: None,
+                    },
+                );
+            }
         }
         self.resolve(extension_theme);
         let tab = self.tabs.get_mut(&tab_id).expect("just made");
@@ -497,7 +544,7 @@ impl Syntax {
             } else {
                 text
             };
-            tab.doc.set_text(text);
+            tab.parser.set_text(text);
             tab.revision = Some(doc.revision());
         }
 
@@ -511,7 +558,7 @@ impl Syntax {
             Some(Some(p)) => p.is_some(),
             _ => true,
         };
-        let spans = tab.doc.highlights(&mut self.registry, start..end, &keep);
+        let spans = tab.parser.highlights(&mut self.registry, start..end, &keep);
         self.resolve(extension_theme);
 
         let mut out = Vec::with_capacity(last - first);
@@ -546,6 +593,15 @@ impl Syntax {
         }
         out
     }
+}
+
+/// The Lexilla lexer port for a Notepad++ language that has no
+/// tree-sitter grammar (Perl, Tcl, NSIS...).
+fn lexer_for(lang: &Language, doc: &Document) -> Option<&'static Lexer> {
+    if lang.name.starts_with("ext:") || grammars::for_npp_language(lang, doc_file(doc)).is_some() {
+        return None;
+    }
+    lexers::LEXERS.iter().find(|l| l.name == lang.name)
 }
 
 fn doc_file(doc: &Document) -> Option<&str> {
