@@ -14,7 +14,36 @@ use std::collections::HashMap;
 
 pub const DLU_X: f32 = 6.0 / 4.0;
 pub const DLU_Y: f32 = 13.0 / 8.0;
+/// Size of the dialog font at Notepad++'s default of 8 points.
 pub const FONT_SIZE: f32 = 11.5;
+
+/// Preferences > General > Dialog Font: the size in points (Notepad++'s
+/// default is 8) and whether a font of the user's choice is loaded as the
+/// `dialog` family.
+static FONT_POINTS: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(8);
+static FONT_FAMILY: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+/// The egui font family that holds the chosen dialog font.
+pub const DIALOG_FAMILY: &str = "dialog";
+
+pub fn set_font_points(points: u32) {
+    FONT_POINTS.store(points.clamp(6, 48), std::sync::atomic::Ordering::Relaxed);
+}
+
+pub fn set_font_family_ready(ready: bool) {
+    FONT_FAMILY.store(ready, std::sync::atomic::Ordering::Relaxed);
+}
+
+/// The font of dialog text: Preferences > General > Dialog Font.
+pub fn font() -> FontId {
+    let points = FONT_POINTS.load(std::sync::atomic::Ordering::Relaxed) as f32;
+    let size = (FONT_SIZE * points / 8.0 * 2.0).round() / 2.0;
+    if FONT_FAMILY.load(std::sync::atomic::Ordering::Relaxed) {
+        FontId::new(size, egui::FontFamily::Name(DIALOG_FAMILY.into()))
+    } else {
+        FontId::proportional(size)
+    }
+}
 
 /// Outline of the control the command palette jumped to (brand magenta).
 const HIGHLIGHT: Color32 = Color32::from_rgb(0xFF, 0x2A, 0x6D);
@@ -148,7 +177,7 @@ fn shown(state: &DialogState, c: &Control) -> bool {
 /// Applies the compact metrics of a Windows dialog to `ui`.
 pub fn apply_dialog_style(ui: &mut Ui) {
     let style = ui.style_mut();
-    style.override_font_id = Some(FontId::proportional(FONT_SIZE));
+    style.override_font_id = Some(font());
     style.spacing.button_padding = vec2(3.0, 0.0);
     style.spacing.interact_size = vec2(16.0, 14.0);
     style.spacing.icon_width = 13.0;
@@ -172,7 +201,7 @@ pub fn show_controls(
     let group_border = ui.visuals().widgets.noninteractive.bg_stroke.color;
     let field_bg = ui.visuals().extreme_bg_color;
     let link = ui.visuals().hyperlink_color;
-    let font = FontId::proportional(FONT_SIZE);
+    let font = font();
     // Radio buttons form a group from one WS_GROUP radio to the next.
     let mut radio_group = String::new();
 
@@ -620,7 +649,7 @@ fn list_view(
     ui.painter().rect_filled(r, 0.0, visuals.extreme_bg_color);
     ui.painter()
         .rect_stroke(r, 0.0, Stroke::new(1.0, border), StrokeKind::Inside);
-    let font = FontId::proportional(FONT_SIZE);
+    let font = font();
     let cols = state
         .items
         .get(&format!("{k}#cols"))
