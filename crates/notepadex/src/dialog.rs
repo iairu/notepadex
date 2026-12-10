@@ -66,6 +66,9 @@ pub struct DialogState {
     /// Control to point out with a coloured outline, and the time
     /// (`egui::InputState::time`) until which it stays.
     pub highlight: Option<(String, f64)>,
+    /// Controls shown (`true`) or hidden (`false`) against the template's
+    /// `WS_VISIBLE`.
+    pub visibility: HashMap<String, bool>,
 }
 
 impl DialogState {
@@ -91,6 +94,16 @@ impl DialogState {
             .get(&format!("radio:{first}"))
             .cloned()
             .unwrap_or_else(|| first.to_string())
+    }
+
+    /// Greys a control out (`false`) or brings it back (`true`).
+    pub fn set_enabled(&mut self, id: &str, enabled: bool) {
+        let key = format!("{id}#disabled");
+        if enabled {
+            self.checks.remove(&key);
+        } else {
+            self.checks.insert(key, true);
+        }
     }
 
     pub fn set_items(&mut self, id: &str, items: &[&str]) {
@@ -152,6 +165,15 @@ fn strip_link_markup(text: &str) -> String {
     out
 }
 
+/// Whether a control is shown: as the template says, unless the program
+/// shows or hides it.
+fn shown(state: &DialogState, c: &Control) -> bool {
+    match state.visibility.get(&key(c)) {
+        Some(v) => *v,
+        None => !c.not_styles.iter().any(|s| s == "WS_VISIBLE"),
+    }
+}
+
 /// Applies the compact metrics of a Windows dialog to `ui`.
 pub fn apply_dialog_style(ui: &mut Ui) {
     let style = ui.style_mut();
@@ -189,7 +211,7 @@ pub fn show_controls(
         .iter()
         .filter(|c| c.kind == ControlKind::GroupBox)
     {
-        if !visible(c) || c.not_styles.iter().any(|s| s == "WS_VISIBLE") {
+        if !visible(c) || !shown(state, c) {
             continue;
         }
         let r = rect_px(origin, c);
@@ -224,10 +246,7 @@ pub fn show_controls(
         } else if c.has_style("WS_GROUP") {
             radio_group.clear();
         }
-        if c.kind == ControlKind::GroupBox
-            || !visible(c)
-            || c.not_styles.iter().any(|s| s == "WS_VISIBLE")
-        {
+        if c.kind == ControlKind::GroupBox || !visible(c) || !shown(state, c) {
             continue;
         }
         let r = rect_px(origin, c);
@@ -476,9 +495,14 @@ pub fn show_controls(
                             ui.spacing_mut().item_spacing.y = 0.0;
                             ui.with_layout(Layout::top_down_justified(Align::Min), |ui| {
                                 for (i, item) in items.iter().enumerate() {
-                                    if ui.selectable_label(i == sel, item).clicked() {
+                                    let resp = ui.selectable_label(i == sel, item);
+                                    if resp.clicked() {
                                         sel = i;
                                         events.changed = Some(k.clone());
+                                    }
+                                    // a double click acts on the item
+                                    if resp.double_clicked() {
+                                        events.submitted = Some(k.clone());
                                     }
                                 }
                             });

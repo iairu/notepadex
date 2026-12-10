@@ -353,6 +353,7 @@ fn preference_defaults(page: &str) -> DialogState {
         _ => {}
     }
     crate::prefs::defaults(page, &mut d);
+    crate::file_prefs::defaults(page, &mut d);
     d
 }
 
@@ -917,6 +918,7 @@ fn show_preferences(app: &mut App, ctx: &egui::Context) {
         fill_font_names(page_state);
     }
     crate::prefs::sync_page(title, page_state);
+    crate::file_prefs::update_enabled(page_state, title);
     crate::window_prefs::sync_enabled(title, page_state, dark);
     let mut open = true;
     let mut page_events = dialog::DialogEvents::default();
@@ -982,6 +984,7 @@ fn show_preferences(app: &mut App, ctx: &egui::Context) {
     if !crate::editing_prefs::handle(app, ctx, title, &page_events) {
         crate::prefs::page_events(app, ctx, title, &page_events);
     }
+    crate::file_prefs::page_event(app, title, &page_events);
 }
 
 /// The arrow of the Reset split button: a menu of the tones whose colours
