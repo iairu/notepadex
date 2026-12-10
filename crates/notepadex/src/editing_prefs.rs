@@ -195,8 +195,7 @@ fn slider(p: &DialogState, id: &str, r: Range, default: i32) -> i32 {
 }
 
 fn radio(d: &mut DialogState, first: &str, chosen: &str) {
-    d.texts
-        .insert(format!("radio:{first}"), chosen.to_string());
+    d.texts.insert(format!("radio:{first}"), chosen.to_string());
 }
 
 /// The trackbars with the number shown next to them.
@@ -240,10 +239,8 @@ pub fn defaults(page: &str) -> Option<DialogState> {
     match page {
         EDITING1 => {
             radio(&mut d, "IDC_RADIO_CLM_NONE", "IDC_RADIO_CLM_HILITE");
-            d.sliders.insert(
-                "IDC_CARETLINEFRAME_WIDTH_SLIDER".into(),
-                position(1, FRAME),
-            );
+            d.sliders
+                .insert("IDC_CARETLINEFRAME_WIDTH_SLIDER".into(), position(1, FRAME));
             d.set_items(
                 "IDC_WIDTH_COMBO",
                 &["0", "1", "2", "3", "Block", "Block After"],
@@ -261,8 +258,16 @@ pub fn defaults(page: &str) -> Option<DialogState> {
             // Multi-Editing is on by default in Notepad++.
             d.set_checked("IDC_CHECK_MULTISELECTION", true);
             d.set_checked("IDC_CHECK_COLUMN2MULTIEDITING", true);
-            radio(&mut d, "IDC_RADIO_ROUNDCORNER_CRLF", "IDC_RADIO_ROUNDCORNER_CRLF");
-            radio(&mut d, "IDC_RADIO_NPC_ABBREVIATION", "IDC_RADIO_NPC_ABBREVIATION");
+            radio(
+                &mut d,
+                "IDC_RADIO_ROUNDCORNER_CRLF",
+                "IDC_RADIO_ROUNDCORNER_CRLF",
+            );
+            radio(
+                &mut d,
+                "IDC_RADIO_NPC_ABBREVIATION",
+                "IDC_RADIO_NPC_ABBREVIATION",
+            );
             d.set_checked("IDC_CHECK_NPC_NOINPUTC0", e.no_input_c0);
         }
         MARGINS => {
@@ -314,12 +319,9 @@ pub fn read(d: &Dialogs) -> EditPrefs {
     let p = d.preference_page(EDITING1);
     e.current_line = match p.radio("IDC_RADIO_CLM_NONE").as_str() {
         "IDC_RADIO_CLM_NONE" => LineIndicator::None,
-        "IDC_RADIO_CLM_FRAME" => LineIndicator::Frame(slider(
-            p,
-            "IDC_CARETLINEFRAME_WIDTH_SLIDER",
-            FRAME,
-            1,
-        ) as u8),
+        "IDC_RADIO_CLM_FRAME" => {
+            LineIndicator::Frame(slider(p, "IDC_CARETLINEFRAME_WIDTH_SLIDER", FRAME, 1) as u8)
+        }
         _ => LineIndicator::Highlight,
     };
     e.caret = match p.selected.get("IDC_WIDTH_COMBO").copied().unwrap_or(1) {

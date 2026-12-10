@@ -875,10 +875,9 @@ fn virtual_key(
             let pos = doc.sel.caret;
             let lay = view.layout(doc, tab);
             let col = lay.locate(doc, pos, tab).1;
-            view.virtual_space = (doc.sel.is_empty()
-                && pos == doc.line_end(doc.line_of(pos))
-                && want > col)
-                .then(|| (pos, want - col));
+            view.virtual_space =
+                (doc.sel.is_empty() && pos == doc.line_end(doc.line_of(pos)) && want > col)
+                    .then(|| (pos, want - col));
             true
         }
         _ => {
@@ -1080,8 +1079,7 @@ pub fn show(
     // Preferences > Margins/Border/Edge > Border Width: a gap around the
     // editor, and the line around it unless "No edge"
     let full = ui.available_rect_before_wrap();
-    ui.painter()
-        .rect_filled(full, 0.0, ui.visuals().panel_fill);
+    ui.painter().rect_filled(full, 0.0, ui.visuals().panel_fill);
     let mut inner = full.shrink(p.border as f32);
     if p.edge_line {
         let colour = ui.visuals().widgets.noninteractive.bg_stroke.color;
@@ -1159,8 +1157,7 @@ fn show_editor(
     let page_rows = ((outer.height() / row_h) as isize - 1).max(1);
     // Word wrap: as many columns as fit beside the margins and the
     // vertical scroll bar.
-    let room =
-        outer.width() - text_left - pad_right - ui.spacing().scroll.allocated_width() - 4.0;
+    let room = outer.width() - text_left - pad_right - ui.spacing().scroll.allocated_width() - 4.0;
     view.text_cols = ((room / char_w).floor() as usize).max(8);
     view.wrap_cols = s.word_wrap.then_some(view.text_cols);
     view.wrap_indent = pf.wrap_indent;
@@ -1230,9 +1227,9 @@ fn show_editor(
                         ui.ctx().copy_text(t);
                     }
                 }
-                Event::Cut => cut_multi(doc, view, tab, pf.line_copy_cut, |t| {
-                    ui.ctx().copy_text(t)
-                }),
+                Event::Cut => {
+                    cut_multi(doc, view, tab, pf.line_copy_cut, |t| ui.ctx().copy_text(t))
+                }
                 // Text composed by an input method or an on-screen keyboard.
                 Event::Ime(egui::ImeEvent::Commit(t)) => {
                     fill_virtual(doc, view);
@@ -1565,7 +1562,11 @@ fn show_editor(
         // a right click outside the selection moves the caret there,
         // unless Preferences > Editing 1 keeps the selection
         if resp.secondary_clicked() && !pf.right_click_keeps_selection {
-            if let Some(at) = resp.interact_pointer_pos().map(flip).filter(|p| !in_margin(*p)) {
+            if let Some(at) = resp
+                .interact_pointer_pos()
+                .map(flip)
+                .filter(|p| !in_margin(*p))
+            {
                 let pos = hit(at, doc);
                 let inside = doc
                     .selections()
@@ -1646,8 +1647,7 @@ fn show_editor(
                 let (c0, c1) = (col_of(&text, s0, tab), col_of(&text, s1, tab));
                 // rows after the first of a wrapped line may start further in
                 let ind = lay.indent(line, seg) as f32 * char_w;
-                let x_of =
-                    |col: usize| origin.x + text_left + ind + (col - c0) as f32 * char_w;
+                let x_of = |col: usize| origin.x + text_left + ind + (col - c0) as f32 * char_w;
                 let last_seg = seg + 1 == segs;
                 if seg == 0 {
                     numbered.push((y, line));
@@ -1703,8 +1703,7 @@ fn show_editor(
                         let a = (*lo).max(c0);
                         let b = if last_seg { *hi } else { (*hi).min(c1) };
                         if b > a {
-                            let r =
-                                Rect::from_min_max(pos2(x_of(a), y), pos2(x_of(b), y + row_h));
+                            let r = Rect::from_min_max(pos2(x_of(a), y), pos2(x_of(b), y + row_h));
                             painter.rect_filled(r, 0.0, k.selection);
                             selected.push(r);
                         }
@@ -2085,9 +2084,8 @@ fn show_editor(
                         // "Block" covers the last selected character when
                         // the selection ends at the caret, "Block After"
                         // the one after it
-                        let inside = pf.caret == CaretShape::Block
-                            && !s.is_empty()
-                            && s.caret > s.anchor;
+                        let inside =
+                            pf.caret == CaretShape::Block && !s.is_empty() && s.caret > s.anchor;
                         let pos = if inside { s.caret - 1 } else { s.caret };
                         let (row, col) = lay.locate(doc, pos, tab);
                         // the main caret may stand in virtual space
@@ -2146,7 +2144,8 @@ fn show_editor(
                 if (first..last).contains(&row) {
                     let x = (origin.x + text_left + col as f32 * char_w).round();
                     let y = origin.y + row as f32 * row_h;
-                    painter.line_segment([pos2(x, y), pos2(x, y + row_h)], Stroke::new(1.0, k.caret));
+                    painter
+                        .line_segment([pos2(x, y), pos2(x, y + row_h)], Stroke::new(1.0, k.caret));
                 }
             }
         }
@@ -2283,7 +2282,8 @@ fn show_editor(
                         // a bare minus or plus
                         FoldStyle::Simple => {
                             let wide = Stroke::new(1.5, fold_ink);
-                            painter.line_segment([pos2(c.x - 3.5, c.y), pos2(c.x + 3.5, c.y)], wide);
+                            painter
+                                .line_segment([pos2(c.x - 3.5, c.y), pos2(c.x + 3.5, c.y)], wide);
                             if is_folded {
                                 painter.line_segment(
                                     [pos2(c.x, c.y - 3.5), pos2(c.x, c.y + 3.5)],
@@ -2679,11 +2679,32 @@ mod tests {
         let mut view = ViewState::default();
         doc.set_caret(2, false); // end of "ab"
         let none = Modifiers::NONE;
-        assert!(virtual_key(&mut doc, &mut view, Key::ArrowRight, none, 10, &s));
-        assert!(virtual_key(&mut doc, &mut view, Key::ArrowRight, none, 10, &s));
+        assert!(virtual_key(
+            &mut doc,
+            &mut view,
+            Key::ArrowRight,
+            none,
+            10,
+            &s
+        ));
+        assert!(virtual_key(
+            &mut doc,
+            &mut view,
+            Key::ArrowRight,
+            none,
+            10,
+            &s
+        ));
         assert_eq!(virtual_cols(&doc, &view), 2);
         // down keeps the column: 4 on the longer line
-        assert!(virtual_key(&mut doc, &mut view, Key::ArrowDown, none, 10, &s));
+        assert!(virtual_key(
+            &mut doc,
+            &mut view,
+            Key::ArrowDown,
+            none,
+            10,
+            &s
+        ));
         assert_eq!(doc.sel.caret, 3 + 4);
         assert!(virtual_key(&mut doc, &mut view, Key::ArrowUp, none, 10, &s));
         assert_eq!((doc.sel.caret, virtual_cols(&doc, &view)), (2, 2));

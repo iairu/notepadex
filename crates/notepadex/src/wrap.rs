@@ -82,10 +82,7 @@ pub fn breaks_indented(text: &str, width: usize, indent: usize, tab: usize) -> V
 /// its first character ("Aligned"), or one indent level further
 /// ("Indent"). Never more than half the row.
 fn continuation_indent(text: &str, width: usize, tab: usize, how: WrapIndent) -> usize {
-    let lead = text
-        .chars()
-        .take_while(|c| *c == ' ' || *c == '\t')
-        .count();
+    let lead = text.chars().take_while(|c| *c == ' ' || *c == '\t').count();
     let mut ind = if lead == text.chars().count() {
         0 // a line of blanks
     } else {
