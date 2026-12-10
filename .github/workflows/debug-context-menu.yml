@@ -3,35 +3,19 @@ on:
   push:
     branches: [claude/context-menu-debug]
 jobs:
-  build:
-    runs-on: windows-latest
-    timeout-minutes: 25
-    defaults: { run: { shell: bash } }
-    steps:
-      - uses: actions/checkout@v7
-      - uses: dtolnay/rust-toolchain@stable
-      - uses: Swatinem/rust-cache@v2
-        with: { key: x86_64-pc-windows-msvc, save-if: false }
-      - run: cargo build --release --locked --target x86_64-pc-windows-msvc -p notepadex -p nex-shell
-      - run: |
-          installer/build.sh x86_64-pc-windows-msvc dev
-          NEX_MSI_VERSION=0.0.1 installer/build.sh x86_64-pc-windows-msvc old
-      - uses: actions/upload-artifact@v7
-        with: { name: msis, path: dist/*.msi }
   probe:
-    needs: build
     runs-on: windows-latest
     timeout-minutes: 8
     strategy:
       fail-fast: false
       matrix:
-        probe: [none, install, verbs, com, remove, upgrade]
+        probe: [repair, full]
     steps:
       - uses: actions/checkout@v7
       - uses: actions/download-artifact@v7
-        with: { name: msis, path: msis }
+        with: { name: msis, path: msis, run-id: 48525004898, github-token: '${{ github.token }}' }
       - shell: pwsh
-        timeout-minutes: 5
+        timeout-minutes: 6
         run: installer/test/probe.ps1 ${{ matrix.probe }} (Get-Item msis/NotepadEX-dev-*.msi).FullName (Get-Item msis/NotepadEX-old-*.msi).FullName
       - uses: actions/upload-artifact@v7
         if: always()
