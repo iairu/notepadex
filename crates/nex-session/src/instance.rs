@@ -21,6 +21,8 @@ use std::sync::mpsc::{channel, Receiver};
 use std::time::Duration;
 
 const TIMEOUT: Duration = Duration::from_secs(2);
+/// A running NotepadEX listens, so it answers a connection at once.
+const CONNECT_TIMEOUT: Duration = Duration::from_millis(500);
 
 /// What a launch hands over.
 #[derive(Debug, Default, Clone, PartialEq)]
@@ -32,6 +34,38 @@ pub struct Request {
 pub struct Listener {
     requests: Receiver<Request>,
     _lock: File,
+    info: PathBuf,
+}
+
+impl Drop for Listener {
+    /// No longer listening: the next launch must not try to connect
+    /// (on Windows, connecting to a port nobody listens on takes 2
+    /// seconds to fail).
+    fn drop(&mut self) {
+        let ours = fs::read_to_string(&self.info)
+            .ok()
+            .and_then(|t| serde_json::from_str::<Value>(&t).ok())
+            .is_some_and(|v| v["pid"].as_u64() == Some(std::process::id() as u64));
+        if ours {
+            let _ = fs::remove_file(&self.info);
+        }
+    }
+}
+
+/// Whether a NotepadEX holds the instance lock of `dir`, that is, runs
+/// and listens. `None` when that cannot be told.
+fn lock_is_held(dir: &Path) -> Option<bool> {
+    let lock = OpenOptions::new()
+        .create(true)
+        .truncate(false)
+        .write(true)
+        .open(dir.join("instance.lock"))
+        .ok()?;
+    match lock.try_lock() {
+        Ok(()) => Some(false),
+        Err(std::fs::TryLockError::WouldBlock) => Some(true),
+        Err(std::fs::TryLockError::Error(_)) => None,
+    }
 }
 
 fn token() -> String {
@@ -91,6 +125,7 @@ impl Listener {
         Some(Listener {
             requests,
             _lock: lock,
+            info: dir.join("instance.json"),
         })
     }
 
@@ -125,6 +160,12 @@ fn read_request(stream: TcpStream, token: &str) -> Option<(Request, TcpStream)> 
 /// Hands `request` to the running NotepadEX of `dir`. False when none runs
 /// or it did not answer: then this launch carries on by itself.
 pub fn hand_over(dir: &Path, request: &Request) -> bool {
+    // Nobody holds the lock: no NotepadEX runs, and the instance.json
+    // that a crashed one left is stale. Connecting to its port would only
+    // fail, slowly on Windows.
+    if !dir.join("instance.json").is_file() || lock_is_held(dir) == Some(false) {
+        return false;
+    }
     let Ok(text) = fs::read_to_string(dir.join("instance.json")) else {
         return false;
     };
@@ -135,7 +176,7 @@ pub fn hand_over(dir: &Path, request: &Request) -> bool {
         return false;
     };
     let addr = SocketAddr::from((Ipv4Addr::LOCALHOST, port as u16));
-    let Ok(mut stream) = TcpStream::connect_timeout(&addr, TIMEOUT) else {
+    let Ok(mut stream) = TcpStream::connect_timeout(&addr, CONNECT_TIMEOUT) else {
         return false;
     };
     let _ = stream.set_read_timeout(Some(TIMEOUT));
@@ -198,6 +239,12 @@ mod tests {
 
         // once it quits, another process can take over
         drop(listener);
+        assert!(!dir.join("instance.json").exists(), "removed on quitting");
+        // what a crashed NotepadEX leaves: not even tried
+        fs::write(dir.join("instance.json"), info.to_string()).unwrap();
+        let started = std::time::Instant::now();
+        assert!(!hand_over(&dir, &request));
+        assert!(started.elapsed() < Duration::from_millis(100));
         let again = Listener::try_start(&dir, || {});
         assert!(again.is_some());
         drop(again);

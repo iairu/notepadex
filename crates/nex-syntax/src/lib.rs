@@ -22,7 +22,7 @@ pub mod registry;
 pub mod syntax;
 
 pub use npp_style::{Style, StyleSheet};
-pub use registry::{ExtensionLanguage, HighlightConfig, Registry};
+pub use registry::{ExtensionLanguage, HighlightConfig, Loading, Registry};
 pub use syntax::{DocSyntax, Span};
 
 #[cfg(test)]
