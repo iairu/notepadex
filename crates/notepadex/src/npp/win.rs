@@ -819,10 +819,25 @@ impl Host {
                     | (WS_CHILD | WS_CLIPSIBLINGS) as isize,
             );
             SetParent(data.client, if floating { frame } else { self.npp });
+            let mut r: RECT = std::mem::zeroed();
             if floating {
-                let mut r: RECT = std::mem::zeroed();
                 GetClientRect(frame, &mut r);
                 MoveWindow(data.client, 0, 0, r.right, r.bottom, 1);
+            } else {
+                // the size it will have docked, before it is first shown:
+                // plugins measure their panel when they show it
+                // (ComparePlus' NavBar divides by its height)
+                GetClientRect(self.npp, &mut r);
+                let (w, h) = (r.right.max(400), r.bottom.max(300));
+                let side = ((data.mask >> 28) & 3) as i32;
+                let (pw, ph) = if side < 2 {
+                    ((w / 5).max(200), h * 3 / 4)
+                } else {
+                    (w, (h / 4).max(150))
+                };
+                let x = if side == 1 { w - pw } else { 0 };
+                let y = if side == 3 { h - ph } else { 0 };
+                MoveWindow(data.client, x, y, pw, ph, 0);
             }
             dialog_keys_for(data.client, true);
             self.panels.push(Panel {
