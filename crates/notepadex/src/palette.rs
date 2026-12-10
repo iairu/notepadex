@@ -383,7 +383,15 @@ mod tests {
             label(IDM_EDIT_UPPERCASE),
             Some("Edit: Convert Case to: UPPERCASE")
         );
-        assert_eq!(label(IDM_ABOUT), Some("Help: About Notepad++"));
+        assert_eq!(label(IDM_ABOUT), Some("Help: About NotepadEX"));
+        assert_eq!(
+            label(crate::resources::IDM_ABOUT_NPP),
+            Some("Help: About Notepad++")
+        );
+        assert_eq!(
+            label(crate::resources::IDM_ABOUT_ZED),
+            Some("Help: About Zed")
+        );
         // no label twice
         let mut labels: Vec<&str> = p.entries.iter().map(|e| e.label.as_str()).collect();
         let n = labels.len();

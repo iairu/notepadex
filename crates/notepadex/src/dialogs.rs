@@ -367,8 +367,9 @@ pub struct Dialogs {
     pub find: DialogState,
     pub goto_open: bool,
     goto: DialogState,
-    pub about_open: bool,
-    about: Dialog,
+    /// The About boxes that are open: NotepadEX, Notepad++ and Zed.
+    pub about_open: [bool; 3],
+    about: [Dialog; 3],
     /// Other dialogs that are open: template name and control values.
     generic: Vec<(String, DialogState)>,
     message: Option<(String, String)>,
@@ -392,13 +393,7 @@ impl Dialogs {
         let mut find = DialogState::default();
         find.set_checked("IDWRAP", true);
 
-        // The About box names this program instead of Notepad++.
-        let mut about = resources::dialog("IDD_ABOUTBOX").clone();
-        for c in &mut about.controls {
-            if c.text.starts_with("Notepad++ v") {
-                c.text = format!("{} v{}", crate::app::APP_NAME, env!("CARGO_PKG_VERSION"));
-            }
-        }
+        let about = [About::NotepadEx, About::NotepadPlusPlus, About::Zed].map(about_dialog);
 
         Dialogs {
             preferences_open: false,
@@ -439,7 +434,7 @@ impl Dialogs {
                 s.set_items("IDC_COL_HEXUC_COMBO", &["a-f", "A-F"]);
                 s
             },
-            about_open: false,
+            about_open: [false; 3],
             about,
             generic: Vec::new(),
             message: None,
@@ -1104,30 +1099,172 @@ fn show_generic(app: &mut App, ctx: &egui::Context) {
     }
 }
 
+// ----- About boxes ------------------------------------------------------------
+
+/// The About boxes of the ? menu: NotepadEX itself, and the two projects
+/// it derives from.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum About {
+    NotepadEx = 0,
+    NotepadPlusPlus = 1,
+    Zed = 2,
+}
+
+pub const NOTEPAD_PLUS_PLUS_HOME: &str = "https://notepad-plus-plus.org/";
+pub const ZED_HOME: &str = "https://zed.dev/";
+
+pub struct AboutPage {
+    pub title: &'static str,
+    /// Name and version, where Notepad++ shows "Notepad++ v8.9.9.1".
+    pub name: String,
+    pub home: &'static str,
+    /// Title of the licence frame.
+    pub licence_title: &'static str,
+    pub licence: String,
+}
+
+pub fn about_page(which: About) -> AboutPage {
+    let app = crate::app::APP_NAME;
+    match which {
+        About::NotepadEx => AboutPage {
+            title: "About NotepadEX",
+            name: format!("{app} v{}", env!("CARGO_PKG_VERSION")),
+            home: crate::view_ops::HOME_PAGE,
+            licence_title: "GNU General Public Licence",
+            licence: format!(
+                "{app} is a derivative work of Notepad++ (by Don HO and \
+                 contributors) and of Zed (by Zed Industries), recreated in Rust. \
+                 See ? > About Notepad++ and ? > About Zed.\r\n\r\n\
+                 This program is free software; you can redistribute it and/or \
+                 modify it under the terms of the GNU General Public License as \
+                 published by the Free Software Foundation; either version 3 of \
+                 the License, or (at your option) any later version.\r\n\r\n\
+                 This program is distributed in the hope that it will be useful, \
+                 but WITHOUT ANY WARRANTY; without even the implied warranty of \
+                 MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU \
+                 General Public License for more details: \
+                 https://www.gnu.org/licenses/gpl-3.0.html\r\n\r\n\
+                 Source code: {}",
+                crate::view_ops::PROJECT_PAGE
+            ),
+        },
+        About::NotepadPlusPlus => AboutPage {
+            title: "About Notepad++",
+            name: resources::npp()
+                .defines
+                .string("NOTEPAD_PLUS_VERSION")
+                .unwrap_or_else(|| "Notepad++".into()),
+            home: NOTEPAD_PLUS_PLUS_HOME,
+            licence_title: "GNU General Public Licence",
+            licence: format!(
+                "{app} derives from Notepad++: its menus, dialogs, commands, \
+                 settings, themes and language definitions are those of \
+                 Notepad++, whose resources {app} is built from.\r\n\r\n\
+                 Notepad++ is Copyright (C) Don HO and the Notepad++ \
+                 contributors. Notepad++ is free software; you may redistribute \
+                 and/or modify it under the terms of the GNU General Public \
+                 License as published by the Free Software Foundation; version 3, \
+                 with the clarifications and exceptions of its COPYING file.\r\n\r\n\
+                 It is distributed in the hope that it will be useful, but \
+                 WITHOUT ANY WARRANTY; without even the implied warranty of \
+                 MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.\r\n\r\n\
+                 Source code: https://github.com/notepad-plus-plus/notepad-plus-plus"
+            ),
+        },
+        About::Zed => AboutPage {
+            title: "About Zed",
+            name: "Zed (zedex fork)".into(),
+            home: ZED_HOME,
+            licence_title: "GNU GPL v3 and Apache License 2.0",
+            licence: format!(
+                "{app} derives from Zed: its text buffer, rope and undo history \
+                 come from the editing core of zedex (a fork of Zed), as do its \
+                 Tree-sitter grammars and queries and its extension format.\r\n\r\n\
+                 Zed is Copyright (C) Zed Industries, Inc. and the Zed \
+                 contributors. Its editor crates (text, rope, language, editor \
+                 and most others) are licensed under the GNU General Public \
+                 License, version 3 or (at your option) any later version; GPUI, \
+                 sum_tree and other library crates under the Apache License, \
+                 Version 2.0; Zed's collaboration server under the GNU Affero \
+                 General Public License v3. Each crate's Cargo.toml names its \
+                 licence.\r\n\r\n\
+                 Zed is distributed WITHOUT ANY WARRANTY; without even the implied \
+                 warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.\r\n\r\n\
+                 Source code: https://github.com/zed-industries/zed and \
+                 https://github.com/iairu/zedex"
+            ),
+        },
+    }
+}
+
+/// The About box template, with the name, version and home page of
+/// `which`. The home address is a link.
+fn about_dialog(which: About) -> Dialog {
+    let page = about_page(which);
+    let mut d = resources::dialog("IDD_ABOUTBOX").clone();
+    d.name = format!("{}#{}", d.name, which as usize);
+    let version = resources::npp()
+        .defines
+        .string("NOTEPAD_PLUS_VERSION")
+        .map(|v| resources::rebrand_text(&v));
+    for c in &mut d.controls {
+        if Some(&c.text) == version.as_ref() {
+            c.text = page.name.clone();
+        } else if c.id_name == "IDC_HOME_ADDR" {
+            c.text = page.home.to_string();
+            c.styles.push("SS_NOTIFY".into());
+        } else if c.kind == ControlKind::GroupBox {
+            c.text = page.licence_title.to_string();
+        }
+    }
+    d
+}
+
 fn show_about(app: &mut App, ctx: &egui::Context) {
-    let d = &mut app.dialogs;
-    if !d.about_open {
-        return;
+    for which in [About::NotepadEx, About::NotepadPlusPlus, About::Zed] {
+        let i = which as usize;
+        if !app.dialogs.about_open[i] {
+            continue;
+        }
+        let page = about_page(which);
+        let mut open = true;
+        let mut state = DialogState::default();
+        if which == About::NotepadEx {
+            state.set_text(
+                "IDC_BUILD_DATETIME",
+                format!("Version {}", env!("CARGO_PKG_VERSION")),
+            );
+            let bits = if cfg!(target_pointer_width = "64") {
+                "(64-bit)"
+            } else {
+                "(32-bit)"
+            };
+            state.set_text("IDC_VERSION_BIT", bits);
+        } else {
+            state.set_text("IDC_VERSION_BIT", " ");
+            state.visibility.insert("IDC_BUILD_DATETIME".into(), false);
+        }
+        state.set_text("IDC_LICENCE_EDIT", page.licence.clone());
+        let events = dialog::show_window(
+            ctx,
+            &app.dialogs.about[i],
+            page.title,
+            &mut open,
+            &mut state,
+            &all,
+            |_, _| {},
+        );
+        match events.clicked.as_deref() {
+            Some("IDC_HOME_ADDR") => {
+                if let Err(e) = crate::platform::open_url(ctx, page.home) {
+                    app.notify(ctx, format!("{}: {e}", page.home));
+                }
+            }
+            Some(_) => open = false,
+            None => {}
+        }
+        app.dialogs.about_open[i] = open;
     }
-    let mut open = true;
-    let mut state = DialogState::default();
-    state.set_text(
-        "IDC_BUILD_DATETIME",
-        format!("Version {}", env!("CARGO_PKG_VERSION")),
-    );
-    let events = dialog::show_window(
-        ctx,
-        &d.about,
-        "About NotepadEX",
-        &mut open,
-        &mut state,
-        &all,
-        |_, _| {},
-    );
-    if events.clicked.is_some() {
-        open = false;
-    }
-    d.about_open = open;
 }
 
 fn show_message(app: &mut App, ctx: &egui::Context) {

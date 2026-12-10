@@ -289,6 +289,12 @@ pub fn show_controls(
                 } else {
                     Align::Min
                 };
+                // a web address that answers clicks is a link
+                let text_color = if c.has_style("SS_NOTIFY") && label.starts_with("http") {
+                    link
+                } else {
+                    text_color
+                };
                 let mut job = egui::text::LayoutJob::simple(
                     label,
                     font.clone(),
@@ -368,8 +374,38 @@ pub fn show_controls(
                 let text = state.texts.entry(k.clone()).or_default();
                 let read_only = c.has_style("ES_READONLY");
                 let borderless = c.not_styles.iter().any(|s| s == "WS_border");
+                let frame = if borderless {
+                    egui::Frame::NONE
+                } else {
+                    egui::Frame::NONE
+                        .fill(field_bg)
+                        .stroke(Stroke::new(1.0, border))
+                };
                 let resp = ui
                     .scope_builder(UiBuilder::new().max_rect(r), |ui| {
+                        // a read-only text longer than its box scrolls (the
+                        // licence of the About box)
+                        if read_only && c.has_style("ES_MULTILINE") {
+                            return frame
+                                .show(ui, |ui| {
+                                    ui.set_min_size(r.size() - vec2(2.0, 2.0));
+                                    egui::ScrollArea::vertical()
+                                        .id_salt((dlg.name.as_str(), k.as_str()))
+                                        .max_height(r.height() - 2.0)
+                                        .auto_shrink(false)
+                                        .show(ui, |ui| {
+                                            ui.add(
+                                                egui::TextEdit::multiline(text)
+                                                    .interactive(false)
+                                                    .frame(egui::Frame::NONE)
+                                                    .margin(egui::Margin::symmetric(3, 1))
+                                                    .desired_width(f32::INFINITY),
+                                            )
+                                        })
+                                        .inner
+                                })
+                                .inner;
+                        }
                         let mut edit = if c.has_style("ES_MULTILINE") {
                             egui::TextEdit::multiline(text)
                         } else {
