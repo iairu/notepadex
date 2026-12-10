@@ -819,9 +819,15 @@ pub struct Triggers {
     pub signature_help: Vec<char>,
     pub signature_retrigger: Vec<char>,
     pub format_on_type: Vec<char>,
+    /// The capabilities offered (`"renameProvider"`...), by any server.
+    pub provides: std::collections::BTreeSet<String>,
 }
 
 impl Triggers {
+    pub fn offers(&self, capability: &str) -> bool {
+        self.provides.contains(capability)
+    }
+
     pub fn from_capabilities(caps: &Value) -> Triggers {
         let chars = |v: &Value| -> Vec<char> {
             v.as_array()
@@ -843,11 +849,19 @@ impl Triggers {
             signature_help: chars(&caps["signatureHelpProvider"]["triggerCharacters"]),
             signature_retrigger: chars(&caps["signatureHelpProvider"]["retriggerCharacters"]),
             format_on_type,
+            provides: caps
+                .as_object()
+                .into_iter()
+                .flatten()
+                .filter(|(k, _)| supports(caps, k))
+                .map(|(k, _)| k.clone())
+                .collect(),
         }
     }
 
     /// Merged with another server's triggers.
     pub fn merge(&mut self, o: Triggers) {
+        self.provides.extend(o.provides);
         for (a, b) in [
             (&mut self.completion, o.completion),
             (&mut self.signature_help, o.signature_help),
@@ -950,10 +964,10 @@ pub fn client_capabilities() -> Value {
             "didChangeConfiguration": {"dynamicRegistration": false},
             "symbol": {"symbolKind": {"valueSet": (1..=26).collect::<Vec<u32>>()}},
             "executeCommand": {},
-            "inlayHint": {"refreshSupport": false},
-            "semanticTokens": {"refreshSupport": false},
-            "codeLens": {"refreshSupport": false},
-            "diagnostics": {"refreshSupport": false},
+            "inlayHint": {"refreshSupport": true},
+            "semanticTokens": {"refreshSupport": true},
+            "codeLens": {"refreshSupport": true},
+            "diagnostics": {"refreshSupport": true},
         },
         "window": {"workDoneProgress": true, "showDocument": {"support": true}},
     })

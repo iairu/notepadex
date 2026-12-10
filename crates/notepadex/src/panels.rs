@@ -689,15 +689,30 @@ impl App {
                 self.panels.sorted = !self.panels.sorted;
             }
         });
-        let mut list = symbols(&name, &text);
+        // the language server's outline when it has one, else the
+        // function list's own patterns
+        #[cfg(not(target_arch = "wasm32"))]
+        let server = crate::lsp_features::outline(self, index);
+        #[cfg(target_arch = "wasm32")]
+        let server: Option<Vec<(String, usize)>> = None;
+        let mut list = match server {
+            Some(outline) => outline
+                .into_iter()
+                .map(|(name, line)| Symbol { name, line })
+                .collect(),
+            None => symbols(&name, &text),
+        };
         let filter = self.panels.filter.to_lowercase();
         list.retain(|s| filter.is_empty() || s.name.to_lowercase().contains(&filter));
         // the function the caret is in: the last one above it
+        // (the first of several on that line: a server's outline nests a
+        // struct's fields on its line)
         let current = list
             .iter()
             .filter(|s| s.line <= caret_line)
             .map(|s| s.line)
-            .max();
+            .max()
+            .and_then(|l| list.iter().find(|s| s.line == l).cloned());
         if self.panels.sorted {
             list.sort_by_key(|s| s.name.trim_start().to_lowercase());
         }
@@ -710,7 +725,7 @@ impl App {
                     ui.weak("No functions found");
                 }
                 for s in &list {
-                    let selected = Some(s.line) == current;
+                    let selected = current.as_ref() == Some(s);
                     let resp = ui.add(egui::Button::selectable(selected, s.name.as_str()).fill(
                         if selected {
                             t.selection

@@ -21,6 +21,30 @@ pub struct Levels {
     pub header: Vec<bool>,
 }
 
+/// Fold levels from a language server's folding ranges (the first and
+/// last line of each): the first line heads a fold of the lines after it,
+/// up to the last.
+pub fn from_ranges(lines: usize, ranges: &[(usize, usize)]) -> Levels {
+    let mut diff = vec![0i64; lines + 1];
+    let mut header = vec![false; lines];
+    for &(a, b) in ranges {
+        let b = b.min(lines.saturating_sub(1));
+        if b <= a {
+            continue;
+        }
+        header[a] = true;
+        diff[a + 1] += 1;
+        diff[b + 1] -= 1;
+    }
+    let mut level = Vec::with_capacity(lines);
+    let mut depth = 0i64;
+    for d in diff.iter().take(lines) {
+        depth += d;
+        level.push(depth.max(0) as u32);
+    }
+    Levels { level, header }
+}
+
 impl Levels {
     pub fn is_header(&self, line: usize) -> bool {
         self.header.get(line).copied().unwrap_or(false)
@@ -482,6 +506,15 @@ fn caret_to_visible(doc: &mut Document, levels: &Levels) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn server_ranges() {
+        let l = from_ranges(6, &[(0, 4), (1, 2), (5, 9)]);
+        assert_eq!(l.level, [0, 1, 2, 1, 1, 0]);
+        assert!(l.is_header(0) && l.is_header(1) && !l.is_header(5));
+        assert_eq!(l.last_child(0), 4);
+        assert_eq!(l.last_child(1), 2);
+    }
 
     #[test]
     fn braces() {

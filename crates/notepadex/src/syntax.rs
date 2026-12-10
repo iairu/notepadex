@@ -422,6 +422,34 @@ impl Syntax {
         }
     }
 
+    /// The colour of highlight name `capture` ("function", "type"...) in
+    /// language `lexer`, for colours that come from a language server.
+    pub fn capture_paint(
+        &self,
+        lexer: &str,
+        capture: &str,
+        extension_theme: Option<&nex_ext::ThemeDef>,
+    ) -> Option<Paint> {
+        if !self.enabled {
+            return None;
+        }
+        if let Some(def) = extension_theme {
+            let c = def.syntax_color(capture)?;
+            return Some(Paint {
+                color: Color32::from_rgba_unmultiplied(c.r, c.g, c.b, c.a.max(0x60)),
+                italic: false,
+                underline: false,
+            });
+        }
+        let s: Style = self.sheet.as_ref()?.style_for(lexer, capture)?;
+        let [r, g, b] = s.fg?;
+        Some(Paint {
+            color: Color32::from_rgb(r, g, b),
+            italic: s.italic,
+            underline: s.underline,
+        })
+    }
+
     /// The runs of lines `first..last` of a tab's document. Lines without
     /// highlighting get none.
     pub fn lines(
