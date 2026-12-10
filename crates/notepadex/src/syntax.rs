@@ -606,18 +606,6 @@ pub fn run_command(app: &mut crate::app::App, ctx: &egui::Context, id: i32) -> b
     true
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn char_index_counts_chars() {
-        assert_eq!(char_index("abc", 2), 2);
-        assert_eq!(char_index("héllo", 3), 2);
-        assert_eq!(char_index("héllo", 99), 5);
-    }
-}
-
 /// The SQL text the grammar parses when a backslash escapes: the same
 /// length, so that every offset stays.
 fn sql_escapes(text: String) -> String {
@@ -645,4 +633,16 @@ fn sql_escapes(text: String) -> String {
         }
     }
     out
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn char_index_counts_chars() {
+        assert_eq!(char_index("abc", 2), 2);
+        assert_eq!(char_index("héllo", 3), 2);
+        assert_eq!(char_index("héllo", 99), 5);
+    }
 }

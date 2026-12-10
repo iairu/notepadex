@@ -2682,6 +2682,8 @@ impl App {
         let active_doc = crate::views::document_index(self, self.active.min(self.tabs.len() - 1));
         let mut extra_marks = crate::lang_prefs::smart_word(self, &self.tabs[active_doc].doc)
             .filter(|w| focused || w.other_view)
+            // Preferences > Performance > "Allow Smart Highlighting"
+            .filter(|_| large.is_none_or(|l| l.smart_highlight))
             .map(|w| {
                 let lines = self.tabs[index].view.visible_lines;
                 crate::lang_prefs::smart_marks(&self.tabs[doc_index].doc, lines, &w)

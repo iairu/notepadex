@@ -300,7 +300,10 @@ mod tests {
             ["mailto:me@x.org", "git://repo"]
         );
         assert_eq!(urls("'https://q.com'"), ["https://q.com"]);
-        assert_eq!(urls("nohttp://x.com xhttp: http:// plain"), Vec::<String>::new());
+        assert_eq!(
+            urls("nohttp://x.com xhttp: http:// plain"),
+            Vec::<String>::new()
+        );
         assert!(urls("myscheme://x").is_empty());
         set_schemes("myscheme://");
         assert_eq!(urls("myscheme://x"), ["myscheme://x"]);
