@@ -1064,6 +1064,7 @@ pub fn docks(app: &mut App, ui: &mut egui::Ui) {
     };
     let t = app.theme;
     let ppp = ui.ctx().pixels_per_point();
+    let mut ops = Vec::new();
     for side in 0..4 {
         let here: Vec<usize> = (0..h.panels.len())
             .filter(|&i| {
@@ -1172,9 +1173,10 @@ pub fn docks(app: &mut App, ui: &mut egui::Ui) {
             });
         if close {
             let client = h.panels[shown].client;
-            h.show_panel(client, false);
-            // SAFETY: the panel's window.
-            unsafe { closed(client) };
+            let p = &mut h.panels[shown];
+            p.visible = false;
+            p.placed = None;
+            ops.push(DockOp::Close(client));
             continue;
         }
         if let Some(i) = pick {
@@ -1185,8 +1187,7 @@ pub fn docks(app: &mut App, ui: &mut egui::Ui) {
             let p = &mut h.panels[i];
             if i != shown {
                 if p.placed.take().is_some() {
-                    // SAFETY: the panel's window.
-                    unsafe { ShowWindow(p.client, SW_HIDE) };
+                    ops.push(DockOp::Hide(p.client));
                 }
                 continue;
             }
@@ -1197,17 +1198,41 @@ pub fn docks(app: &mut App, ui: &mut egui::Ui) {
                 (body.height() * ppp).round().max(1.0) as i32,
             );
             if p.placed != Some(at) {
-                // SAFETY: the panel's window, a child of the main window.
-                unsafe {
-                    MoveWindow(p.client, at.0, at.1, at.2, at.3, 1);
-                    if p.placed.is_none() {
-                        ShowWindow(p.client, SW_SHOWNA);
-                    }
-                }
+                ops.push(DockOp::Place(p.client, at, p.placed.is_none()));
                 p.placed = Some(at);
             }
         }
     }
+    // The windows are moved once the panels are no longer borrowed, with
+    // the App reachable: a panel answers WM_SIZE by asking the editor
+    // (ComparePlus divides by SCI_GETLINECOUNT, which must not be 0).
+    for op in ops {
+        // SAFETY: the panels' windows, children of the main window.
+        call(app, || unsafe {
+            match op {
+                DockOp::Hide(w) => {
+                    ShowWindow(w, SW_HIDE);
+                }
+                DockOp::Close(w) => {
+                    ShowWindow(w, SW_HIDE);
+                    closed(w);
+                }
+                DockOp::Place(w, at, show) => {
+                    MoveWindow(w, at.0, at.1, at.2, at.3, 1);
+                    if show {
+                        ShowWindow(w, SW_SHOWNA);
+                    }
+                }
+            }
+        });
+    }
+}
+
+/// A change to a docked panel's window, made after the docks are drawn.
+enum DockOp {
+    Hide(HWND),
+    Close(HWND),
+    Place(HWND, (i32, i32, i32, i32), bool),
 }
 
 /// Whether a DLL is for x64, as this program is.
