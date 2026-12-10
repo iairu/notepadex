@@ -9,7 +9,7 @@ use nex_core::Document;
 
 /// Runs `id` when it is one of these commands. Returns false otherwise.
 pub fn run(app: &mut App, ctx: &egui::Context, id: i32) -> bool {
-    let tab_width = app.settings.tab_width;
+    let tab_width = crate::lang_prefs::active_indent(app).size;
     match id {
         IDM_EDIT_INSERT_DATETIME_CUSTOMIZED => {
             let format = custom_date_format(app);
@@ -369,7 +369,7 @@ fn sort(app: &mut App, ctx: &egui::Context, id: i32) {
         IDM_EDIT_SORTLINES_REVERSE_ORDER => (Sort::Reverse, false),
         _ => (Sort::Random, false),
     };
-    let tab_width = app.settings.tab_width;
+    let tab_width = crate::lang_prefs::active_indent(app).size;
     let tab = app.tab();
     let rect = tab.view.rect;
     let doc = &mut tab.doc;

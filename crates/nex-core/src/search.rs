@@ -12,7 +12,7 @@ pub struct SearchOptions {
 }
 
 fn is_word(c: char) -> bool {
-    c.is_alphanumeric() || c == '_'
+    crate::words::is_word_char(c)
 }
 
 fn char_at(rope: &Rope, pos: usize) -> char {

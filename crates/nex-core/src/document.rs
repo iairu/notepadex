@@ -145,9 +145,7 @@ impl Default for Document {
     }
 }
 
-fn is_word_char(c: char) -> bool {
-    c.is_alphanumeric() || c == '_'
-}
+use crate::words::is_word_char;
 
 fn is_eol_char(c: char) -> bool {
     c == '\n' || c == '\r'

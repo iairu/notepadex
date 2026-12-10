@@ -50,20 +50,22 @@ pub fn set_schemes(custom: &str) {
     }
 }
 
-fn scheme_supported(text: &[char]) -> bool {
+/// The length of the listed scheme `text` starts with ("http://" is 7).
+fn scheme_supported(text: &[char]) -> Option<usize> {
     let schemes = SCHEMES.read().map(|s| s.clone()).unwrap_or_default();
     let schemes = if schemes.is_empty() {
         BUILT_IN.split(' ').map(String::from).collect()
     } else {
         schemes
     };
-    schemes.iter().any(|s| {
+    schemes.iter().find_map(|s| {
         let n = s.chars().count();
-        n <= text.len()
+        (n <= text.len()
             && text[..n]
                 .iter()
                 .zip(s.chars())
-                .all(|(a, b)| a.to_ascii_lowercase() == b)
+                .all(|(a, b)| a.to_ascii_lowercase() == b))
+        .then_some(n)
     })
 }
 
@@ -102,9 +104,9 @@ fn query_delimiter(c: char) -> bool {
     matches!(c, '&' | '+' | '=' | ';')
 }
 
-/// Where a URL could start at or after `start`: its distance and the
-/// length of its scheme.
-fn scan_to_start(t: &[char], start: usize) -> Option<(usize, usize)> {
+/// Where a URL could start at or after `start`: its distance, the length
+/// of its scheme up to the colon, and of the listed scheme it matched.
+fn scan_to_start(t: &[char], start: usize) -> Option<(usize, usize, usize)> {
     let mut p0 = None;
     for p in start..t.len() {
         match p0 {
@@ -114,8 +116,10 @@ fn scan_to_start(t: &[char], start: usize) -> Option<(usize, usize)> {
                 }
             }
             Some(s) => {
-                if t[p] == ':' && scheme_supported(&t[s..]) {
-                    return Some((s - start, p - s + 1));
+                if t[p] == ':' {
+                    if let Some(listed) = scheme_supported(&t[s..]) {
+                        return Some((s - start, p - s + 1, listed));
+                    }
                 }
                 if !scheme_start(t[p]) {
                     p0 = None;
@@ -241,7 +245,7 @@ pub fn find(line: &[char]) -> Vec<(usize, usize)> {
     let mut out = Vec::new();
     let mut at = 0;
     while at < line.len() {
-        let Some((dist, scheme)) = scan_to_start(line, at) else {
+        let Some((dist, scheme, listed)) = scan_to_start(line, at) else {
             break;
         };
         let start = at + dist;
@@ -259,7 +263,8 @@ pub fn find(line: &[char]) -> Vec<(usize, usize)> {
             len -= 1;
         }
         while drop_trailing(&line[start..], &mut len) {}
-        if len > scheme {
+        // something after "http://" (Windows' InternetCrackUrl in Notepad++)
+        if len > scheme.max(listed) {
             out.push((start, start + len));
         }
         at = start + scheme + rest;
@@ -295,7 +300,7 @@ mod tests {
             ["mailto:me@x.org", "git://repo"]
         );
         assert_eq!(urls("'https://q.com'"), ["https://q.com"]);
-        assert!(urls("nohttp://x.com xhttp: http:// plain").is_empty());
+        assert_eq!(urls("nohttp://x.com xhttp: http:// plain"), Vec::<String>::new());
         assert!(urls("myscheme://x").is_empty());
         set_schemes("myscheme://");
         assert_eq!(urls("myscheme://x"), ["myscheme://x"]);
