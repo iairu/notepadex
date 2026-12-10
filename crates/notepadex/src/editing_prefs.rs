@@ -110,6 +110,11 @@ pub struct EditPrefs {
     /// View > Distraction Free Mode is on (not a preference: the editor
     /// pads the text by `distraction_free_div` then).
     pub distraction_free: bool,
+    /// Preferences > Cloud & Link > Clickable Link Settings (off in a
+    /// large file unless Performance allows it).
+    pub links: crate::links::LinkStyle,
+    /// Preferences > Performance: a large file without brace matching.
+    pub no_brace_match: bool,
 }
 
 impl Default for EditPrefs {
@@ -151,6 +156,8 @@ impl Default for EditPrefs {
             distraction_free_div: 4,
             bookmark_margin: true,
             distraction_free: false,
+            links: crate::links::LinkStyle::Off,
+            no_brace_match: false,
         }
     }
 }

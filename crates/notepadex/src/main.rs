@@ -24,6 +24,7 @@ mod find;
 mod find_ops;
 mod fold;
 mod hash;
+mod links;
 mod lsp;
 mod lsp_ui;
 mod macros;

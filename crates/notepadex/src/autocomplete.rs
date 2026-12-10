@@ -195,6 +195,10 @@ pub fn frame(app: &mut App) {
         return;
     }
     let index = app.active.min(app.tabs.len() - 1);
+    // Preferences > Performance > "Allow Auto-Completion" in a large file
+    if crate::prefs::large_file(app, index).is_some_and(|l| !l.auto_completion) {
+        return;
+    }
     let tab_id = app.tabs[index].id;
     let local = app.tabs[index]
         .view
