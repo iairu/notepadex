@@ -334,6 +334,101 @@ fn symlink_warning(app: &mut App, events: &DialogEvents) {
     );
 }
 
+// ----- MISC. ------------------------------------------------------------------------
+
+/// A file that opens as something other than a document.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum Special {
+    Session,
+    Workspace,
+}
+
+/// The extension typed in a MISC. field, without its dot; empty for none.
+fn file_ext(app: &App, id: &str) -> String {
+    let p = app.dialogs.preference_page("MISC.");
+    p.text(id).trim().trim_start_matches('.').to_lowercase()
+}
+
+/// Session file ext. and Workspace file ext.: such a file is opened as a
+/// session or in Project Panel 1.
+pub fn special_file(app: &App, path: &std::path::Path) -> Option<Special> {
+    let ext = path.extension()?.to_string_lossy().to_lowercase();
+    if ext == file_ext(app, "IDC_EDIT_SESSIONFILEEXT") {
+        Some(Special::Session)
+    } else if ext == file_ext(app, "IDC_EDIT_WORKSPACEFILEEXT") {
+        Some(Special::Workspace)
+    } else {
+        None
+    }
+}
+
+/// The session file extension for the Load and Save Session dialogs.
+pub fn session_ext(app: &App) -> String {
+    match file_ext(app, "IDC_EDIT_SESSIONFILEEXT") {
+        e if e.is_empty() => "xml".to_string(),
+        e => e,
+    }
+}
+
+/// Every frame: settings that live outside the program's own state.
+pub fn frame(app: &App) {
+    nex_core::set_detect_encoding(
+        app.dialogs
+            .preference_page("MISC.")
+            .checked("IDC_CHECK_DETECTENCODING"),
+    );
+}
+
+/// The "Save" box of File > Save All.
+pub const SAVE_ALL: &str = "IDD_DOSAVEALLBOX";
+
+/// File > Save All: asks first with "Enable Save All confirm dialog".
+pub fn save_all_confirm(app: &mut App) {
+    if !app
+        .dialogs
+        .preference_page("MISC.")
+        .checked("IDC_CHECK_SAVEALLCONFIRM")
+    {
+        save_all(app);
+        return;
+    }
+    let s = app.dialogs.open_generic(SAVE_ALL);
+    s.set_text(
+        "IDC_DOSAVEALLTEXT",
+        "Are you sure you want to save all modified documents?\n\nChoose \"Always yes\" if you don't want to see this dialog again.\nYou can re-activate this dialog in Preferences later.",
+    );
+}
+
+pub fn save_all(app: &mut App) {
+    for i in 0..app.tabs.len() {
+        if app.tabs[i].doc.is_dirty() && !app.save_tab(i, false) {
+            break;
+        }
+    }
+}
+
+/// Yes, Always yes or No in the Save All box.
+pub fn save_all_box(app: &mut App, events: &DialogEvents) -> bool {
+    let Some(id) = events.clicked.as_deref() else {
+        return false;
+    };
+    match id {
+        "IDYES" | "IDRETRY" | "IDNO" => {
+            app.dialogs.close_generic(SAVE_ALL);
+            if id == "IDRETRY" {
+                app.dialogs
+                    .preference_page_mut("MISC.")
+                    .set_checked("IDC_CHECK_SAVEALLCONFIRM", false);
+            }
+            if id != "IDNO" {
+                save_all(app);
+            }
+            true
+        }
+        _ => false,
+    }
+}
+
 // ----- Searching ------------------------------------------------------------------
 
 /// Preferences > Searching.

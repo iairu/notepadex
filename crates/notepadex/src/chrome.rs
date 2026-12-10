@@ -589,10 +589,15 @@ impl App {
     /// Title shown in the title bar and given to the system (taskbar).
     pub fn window_title(&self) -> String {
         let tab = &self.tabs[self.active.min(self.tabs.len() - 1)];
+        // Preferences > MISC. > "Show only filename in title bar"
+        let short = self
+            .dialogs
+            .preference_page("MISC.")
+            .checked("IDC_CHECK_SHORTTITLE");
         format!(
             "{}{} - {APP_NAME}",
             if tab.doc.is_dirty() { "*" } else { "" },
-            tab.full_name()
+            if short { tab.name() } else { tab.full_name() }
         )
     }
 }

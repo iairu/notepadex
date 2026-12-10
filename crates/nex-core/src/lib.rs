@@ -14,7 +14,8 @@ mod search;
 
 pub use document::{Document, Edit, Selection};
 pub use encoding::{
-    decode, decode_code_page, detect_eol, encode, encode_code_page, Encoding, Eol, CHARACTER_SETS,
+    decode, decode_code_page, detect_eol, encode, encode_code_page, set_detect_encoding, Encoding,
+    Eol, CHARACTER_SETS,
 };
 pub use lang::{LangType, Language};
 pub use search::{find, SearchOptions};

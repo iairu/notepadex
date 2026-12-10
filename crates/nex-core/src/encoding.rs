@@ -228,6 +228,40 @@ impl Eol {
     }
 }
 
+/// Notepad++'s "Autodetect character encoding" (Preferences > MISC.):
+/// besides byte order marks and UTF-8, recognise UTF-16 text that has no
+/// byte order mark.
+static DETECT_ENCODING: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(true);
+
+pub fn set_detect_encoding(on: bool) {
+    DETECT_ENCODING.store(on, std::sync::atomic::Ordering::Relaxed);
+}
+
+/// UTF-16 without a byte order mark: most characters of the first part
+/// have a zero high byte, in the low (`Some(true)`, big-endian) or high
+/// (`Some(false)`, little-endian) position.
+fn utf16_without_bom(bytes: &[u8]) -> Option<bool> {
+    let sample = &bytes[..bytes.len().min(4096) & !1];
+    if sample.len() < 4 {
+        return None;
+    }
+    let pairs = sample.len() / 2;
+    let zero_even = sample.iter().step_by(2).filter(|b| **b == 0).count();
+    let zero_odd = sample
+        .iter()
+        .skip(1)
+        .step_by(2)
+        .filter(|b| **b == 0)
+        .count();
+    if zero_odd * 10 >= pairs * 4 && zero_even * 20 <= pairs {
+        Some(false)
+    } else if zero_even * 10 >= pairs * 4 && zero_odd * 20 <= pairs {
+        Some(true)
+    } else {
+        None
+    }
+}
+
 /// Detects the encoding of raw file content and decodes it.
 pub fn decode(bytes: &[u8]) -> (String, Encoding) {
     if let Some(rest) = bytes.strip_prefix(&[0xEF, 0xBB, 0xBF]) {
@@ -243,6 +277,19 @@ pub fn decode(bytes: &[u8]) -> (String, Encoding) {
     if let Some(rest) = bytes.strip_prefix(&[0xFE, 0xFF]) {
         let (s, _) = encoding_rs::UTF_16BE.decode_without_bom_handling(rest);
         return (s.into_owned(), Encoding::Utf16BeBom);
+    }
+    if DETECT_ENCODING.load(std::sync::atomic::Ordering::Relaxed) {
+        match utf16_without_bom(bytes) {
+            Some(false) => {
+                let (s, _) = encoding_rs::UTF_16LE.decode_without_bom_handling(bytes);
+                return (s.into_owned(), Encoding::Utf16LeBom);
+            }
+            Some(true) => {
+                let (s, _) = encoding_rs::UTF_16BE.decode_without_bom_handling(bytes);
+                return (s.into_owned(), Encoding::Utf16BeBom);
+            }
+            None => {}
+        }
     }
     match std::str::from_utf8(bytes) {
         Ok(s) => (s.to_owned(), Encoding::Utf8),
@@ -331,5 +378,29 @@ mod tests {
         assert_eq!(detect_eol("a\nb\r\n"), Some(Eol::Unix));
         assert_eq!(detect_eol("a\rb"), Some(Eol::Mac));
         assert_eq!(detect_eol("ab"), None);
+    }
+}
+
+#[cfg(test)]
+mod detect_tests {
+    use super::*;
+
+    #[test]
+    fn utf16_without_bom_is_recognised() {
+        let le: Vec<u8> = "hello world"
+            .encode_utf16()
+            .flat_map(|u| u.to_le_bytes())
+            .collect();
+        let be: Vec<u8> = "hello world"
+            .encode_utf16()
+            .flat_map(|u| u.to_be_bytes())
+            .collect();
+        assert_eq!(utf16_without_bom(&le), Some(false));
+        assert_eq!(utf16_without_bom(&be), Some(true));
+        assert_eq!(utf16_without_bom(b"plain ascii text"), None);
+        assert_eq!(
+            decode(&le),
+            ("hello world".to_string(), Encoding::Utf16LeBom)
+        );
     }
 }
