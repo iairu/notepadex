@@ -2,7 +2,7 @@
 
 The source of the NotepadEX website, deployed on Vercel as the project `notepadex`.
 
-The pages and the menu follow the layout of the Notepad++ website: Home, Download, News, Online Help, Resources, RSS, Donate and Author, plus the brand book, with the logo, the current version and the menu in a column on the left. The text is written for NotepadEX. The look follows the [brand book](../docs/brand/README.md).
+The pages and the menu follow a classic editor website layout: Home, Download, News, Online Help, Resources, RSS, Donate and Author, plus the brand book, with the logo, the current version and the menu in a column on the left. The text is written for NotepadEX. The look follows the [brand book](../docs/brand/README.md).
 
 ## Build
 

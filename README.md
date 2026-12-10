@@ -6,10 +6,10 @@
   </picture>
 </h1>
 
-<p align="center"><strong>Notepad++, rebuilt in Rust and made to be extended.</strong></p>
+<p align="center"><strong>Notepad, rebuilt in Rust and made to be extended.</strong></p>
 
 <p align="center">
-  A faithful Rust port of the Notepad++ source code editor: the same menus, the same dialogs, the same shortcuts.<br>
+  A fast, native source code editor with familiar menus, dialogs and shortcuts.<br>
   For Windows, macOS, Linux and the browser.
 </p>
 
@@ -38,19 +38,19 @@
 </p>
 
 <p align="center">
-  <a href="https://www.notepadex.com/"><img alt="NotepadEX with the Catppuccin Mocha theme: a CSS file with syntax highlighting and word wrap, the Notepad++ menu bar, toolbar and tabs, and the command palette open in the title bar" src="website/static/shots/hero-1100.png" width="880"></a>
+  <a href="https://www.notepadex.com/"><img alt="NotepadEX with the Catppuccin Mocha theme: a CSS file with syntax highlighting and word wrap, the menu bar, toolbar and tabs, and the command palette open in the title bar" src="website/static/shots/hero-1100.png" width="880"></a>
 </p>
 
-NotepadEX is a ground-up rewrite of [Notepad++](https://notepad-plus-plus.org/) in Rust. The EX stands for *extensible* and *extended*: the first goal is an editor that a Notepad++ user cannot tell apart from the original, and the second is to build new features and new platforms on top of that.
+NotepadEX is a source code editor written from the ground up in Rust. The EX stands for *extensible* and *extended*: the first goal is a complete, familiar classic editor, and the second is to build new features and new platforms on top of that.
 
 ## Project status
 
-**NotepadEX is in early development.** The first public build, [v0.2.1](https://github.com/iairu/notepadex/releases/tag/v0.2.1), is out for Windows, macOS, Linux and the web. Most of the Notepad++ menus, dialogs and shortcuts are in place, and the port continues.
+**NotepadEX is in early development.** The first public build, [v0.2.1](https://github.com/iairu/notepadex/releases/tag/v0.2.1), is out for Windows, macOS, Linux and the web. Most of the menus, dialogs and shortcuts are in place, and work continues.
 
 ## Goals
 
-1. **Complete parity with Notepad++.** Every feature, every dialog and every menu entry, down to where each control sits in the Preferences window. If Notepad++ does it, NotepadEX does it the same way.
-2. **Extended.** Once parity is reached, new features that Notepad++ does not have.
+1. **A complete classic editor.** Every feature, every dialog and every menu entry, down to where each control sits in the Preferences window.
+2. **Extended.** Once that is complete, new features on top.
 3. **Everywhere.** Windows is the first platform. Ports to other platforms follow.
 
 ## Download
@@ -88,14 +88,14 @@ cargo test --workspace --all-targets
 
 ## Roadmap
 
-- [ ] Port all of Notepad++ to Rust: editor, menus, dialogs, Preferences, syntax highlighting, search, macros, plugins, localisation
+- [ ] Complete the editor: menus, dialogs, Preferences, syntax highlighting, search, macros, plugins, localisation
 - [x] First public release (v0.2.1: Windows, macOS, Linux, web)
-- [ ] New features beyond Notepad++
+- [ ] New features beyond the classic editor
 - [ ] Ports to other platforms
 
 ## Contributing
 
-Problems and ideas are welcome in the [issue tracker](https://github.com/iairu/notepadex/issues). For a difference in behaviour from Notepad++, please say which Notepad++ version you compared against and what it does there.
+Problems and ideas are welcome in the [issue tracker](https://github.com/iairu/notepadex/issues). For a bug, please say what you expected and what NotepadEX did instead.
 
 Pull requests are checked automatically: formatting, Clippy with warnings as errors, the tests, and a Windows release build.
 
@@ -110,11 +110,9 @@ The [release workflow](.github/workflows/release.yml) runs the tests, checks tha
 
 ## Credits
 
-NotepadEX is based on [Notepad++](https://github.com/notepad-plus-plus/notepad-plus-plus) by Don Ho and its contributors. Notepad++ is in turn built on [Scintilla](https://www.scintilla.org/) and Lexilla by Neil Hodgson.
+The editing model follows [Scintilla](https://www.scintilla.org/) and Lexilla by Neil Hodgson.
 
-Syntax highlighting uses [tree-sitter](https://tree-sitter.github.io/) and its grammars, with the highlight queries of [zedex](https://github.com/iairu/zedex) (from [Zed](https://zed.dev)) and, for a few languages, of [nvim-treesitter](https://github.com/nvim-treesitter/nvim-treesitter) (Apache-2.0); the colours are those of the Notepad++ Style Configurator themes.
-
-NotepadEX is an independent project. It is not affiliated with or endorsed by the Notepad++ project, and "Notepad++" is the name of that project, used here only to say what NotepadEX is a port of.
+Syntax highlighting uses [tree-sitter](https://tree-sitter.github.io/) and its grammars, with the highlight queries of [zedex](https://github.com/iairu/zedex) (from [Zed](https://zed.dev)) and, for a few languages, of [nvim-treesitter](https://github.com/nvim-treesitter/nvim-treesitter) (Apache-2.0); the colours come from the Style Configurator themes.
 
 ## Star history
 

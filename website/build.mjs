@@ -117,7 +117,7 @@ const WEBSITE = {
   "@id": `${siteUrl}/#website`,
   url: `${siteUrl}/`,
   name: "NotepadEX",
-  description: "NotepadEX is Notepad++ rebuilt in Rust.",
+  description: "NotepadEX is Notepad rebuilt in Rust.",
   inLanguage: "en",
   publisher: { "@id": `${siteUrl}/#project` },
 };
@@ -226,7 +226,6 @@ ${body}
   </main>
   <footer class="foot">
     <p class="small">NotepadEX is free software under the <a href="${REPO}/blob/main/LICENSE">GNU General Public License, version 3</a>. Source code on <a href="${REPO}">GitHub</a>.</p>
-    <p class="small">NotepadEX is an independent project. It is not affiliated with or endorsed by Notepad++ or its author.</p>
     <p class="theme"><span class="label" id="theme-label">Theme</span>
       <button type="button" class="theme-button" data-set-theme="night" aria-describedby="theme-label">Night</button><button type="button" class="theme-button" data-set-theme="day" aria-describedby="theme-label">Day</button>
     </p>
@@ -331,7 +330,6 @@ for (const p of pages) {
       isAccessibleForFree: true,
       creativeWorkStatus: latest ? "Published" : "In development",
       ...(latest ? { softwareVersion: latest.version, downloadUrl: `${siteUrl}${latest.url}`, offers: { "@type": "Offer", price: "0", priceCurrency: "USD" } } : {}),
-      isBasedOn: { "@type": "SoftwareApplication", name: "Notepad++", url: "https://notepad-plus-plus.org/" },
       codeRepository: REPO,
       programmingLanguage: "Rust",
       image: `${siteUrl}${SOCIAL_IMAGE.path}`,
@@ -438,7 +436,7 @@ await writeFile(
 <channel>
 <title>NotepadEX</title>
 <link>${siteUrl}/</link>
-<description>News and releases of NotepadEX, a Rust recreation of Notepad++.</description>
+<description>News and releases of NotepadEX, Notepad rebuilt in Rust.</description>
 <language>en</language>${feedItems.length ? `\n<lastBuildDate>${rssDate(feedItems[0].date)}</lastBuildDate>` : ""}
 <image><url>${siteUrl}/logo/icon-256.png</url><title>NotepadEX</title><link>${siteUrl}/</link></image>
 <atom:link href="${siteUrl}/index.xml" rel="self" type="application/rss+xml"/>
@@ -477,9 +475,9 @@ await writeFile(
   path.join(out, "llms.txt"),
   `# NotepadEX
 
-> NotepadEX is Notepad++ rebuilt in Rust: the same menus, the same dialogs, the same shortcuts. It is free software under the GNU General Public License, version 3. Windows is the first platform. ${latest ? `The current version is ${latest.version}.` : "It is in early development and there is no release to download yet."}
+> NotepadEX is Notepad rebuilt in Rust: familiar menus, dialogs and shortcuts. It is free software under the GNU General Public License, version 3. Windows is the first platform. ${latest ? `The current version is ${latest.version}.` : "It is in early development and there is no release to download yet."}
 
-NotepadEX is an independent project. It is not affiliated with or endorsed by Notepad++ or its author. Write the name as NotepadEX: one word, capital N, E and X. EX is for extended and extensible.
+Write the name as NotepadEX: one word, capital N, E and X. EX is for extended and extensible.
 
 ## Pages
 

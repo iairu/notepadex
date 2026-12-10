@@ -10,7 +10,7 @@ This book covers the name, the logo, colour, type, shape, voice and the rules fo
 <!-- /repo-only -->
 ## Brand core
 
-NotepadEX is Notepad++ rebuilt in Rust, feature for feature, and then opened up to go further. EX stands for extended and extensible.
+NotepadEX is Notepad rebuilt in Rust, feature for feature, and then opened up to go further. EX stands for extended and extensible.
 
 It is for people who already know their editor by heart. Nothing they rely on moves. What changes is underneath: one fast native codebase that can grow new features and reach new platforms.
 
@@ -18,7 +18,7 @@ Positioning line: **The notepad, extended.**
 
 | Trait | What it means in practice |
 | --- | --- |
-| Faithful | Every menu, dialog and shortcut is where a Notepad++ user expects it. The brand never asks the interface to move. |
+| Faithful | Every menu, dialog and shortcut is where a classic editor user expects it. The brand never asks the interface to move. |
 | Fast | Opens at once, stays out of the way. Copy is as short as the action it describes. |
 | Exact | Says what happened, with the file name, the line and the count. No vague success messages. |
 | Open | Built to be extended, in the open. Plugins, themes and ports are first-class, not afterthoughts. |
@@ -40,7 +40,7 @@ Write **NotepadEX**: one word, capital N, capital E and X.
 | Windows executable | `notepadex.exe` |
 | Short form, only where space is tight | NEX |
 
-- Do not write Notepad EX, NotepadEx, Notepad-EX, NotePadEX or Notepad++EX.
+- Do not write Notepad EX, NotepadEx, Notepad-EX, NotePadEX.
 - Say it "notepad E X", with the two letters spelled out.
 - EX is never expanded in the name itself. Explain it once in a sentence: "EX for extended and extensible."
 - Do not add "++" or any other suffix to the name.
@@ -250,34 +250,33 @@ NotepadEX talks like a good status bar: short, exact and calm.
 
 - Lead with what happened or what to do. Then stop.
 - Give the number, the file name, the line. "3 files" is better than "some files".
-- Use the words Notepad++ users already know: Find in Files, Document Map, Function List, Macro, Session. Do not rename features.
+- Use the words editor users already know: Find in Files, Document Map, Function List, Macro, Session. Do not rename features.
 - No exclamation marks, no emoji, no mascots, no jokes in error messages.
 - Address the reader as "you". The app is "NotepadEX", never "we" or "I".
-- Use sentence case for sentences and the original Notepad++ capitalisation for menu items and dialog titles.
+- Use sentence case for sentences and the established capitalisation for menu items and dialog titles.
 
 | Write | Not |
 | --- | --- |
 | Replaced 14 occurrences in 3 files. | Success! Your replacements have been applied. |
 | `settings.xml` changed on disk. Reload it? | Uh-oh, looks like something changed! |
 | Can't save `notes.txt`. The file is read-only. | An unexpected error occurred. |
-| NotepadEX is Notepad++ rebuilt in Rust. | The next-generation, blazingly fast editor of the future. |
-| Every Notepad++ feature. Then more. | Supercharge your workflow. |
+| NotepadEX is Notepad rebuilt in Rust. | The next-generation, blazingly fast editor of the future. |
+| Every classic editor feature. Then more. | Supercharge your workflow. |
 
 When writing about the project:
 
 - Say what works today and what does not. A feature that is not ported yet is "not ported yet".
-- Credit Notepad++ plainly. NotepadEX exists because Notepad++ is good.
 - "Fast" needs a number next to it, or it stays out.
 
 ## In the application
 
-The interface of NotepadEX matches Notepad++ exactly, so the brand stays out of its layout.
+The interface of NotepadEX follows the classic editor layout exactly, so the brand stays out of its layout.
 
 | The brand applies to | The brand does not change |
 | --- | --- |
 | The application icon and installer | Menu structure, wording and order |
 | The About dialog and the splash image | Dialog layouts and control positions |
-| The website, README, release notes, social images | Toolbar icons that Notepad++ users know |
+| The website, README, release notes, social images | Toolbar icons that editor users know |
 | The bundled "NotepadEX Night" and "NotepadEX Day" editor themes | The default light look of a fresh install |
 
 A starting point for the "NotepadEX Night" editor theme:
@@ -295,7 +294,6 @@ A starting point for the "NotepadEX Night" editor theme:
 
 ## Other people's brands
 
-- **Notepad++.** NotepadEX is an independent project and is not affiliated with Notepad++ or its author. Say "a Rust recreation of Notepad++" in text. Never use the Notepad++ logo, its chameleon, its green, or "++" in NotepadEX's own identity.
 - **Cyberpunk.** The palette comes from Dolisty's theme of that name. Call it "the NotepadEX palette" in public. Do not use the name, typeface or glitch styling of any game or film.
 - **Dolisty.** A sibling, not a parent. The two logos never merge into one lockup. Show them side by side, each with its own clear space.
 
@@ -314,6 +312,6 @@ A starting point for the "NotepadEX Night" editor theme:
 ## Open questions for review
 
 1. Is the pronunciation "notepad E X" right?
-2. Should a fresh install open in the Notepad++ light look (as proposed here) or in NotepadEX Night?
+2. Should a fresh install open in the classic light look (as proposed here) or in NotepadEX Night?
 3. Is NEX acceptable as a short form?
 <!-- /repo-only -->
