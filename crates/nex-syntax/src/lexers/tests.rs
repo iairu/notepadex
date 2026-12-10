@@ -83,19 +83,41 @@ fn every_lexer_handles_odd_text() {
 
 #[test]
 fn lexing_again_after_an_edit_gives_the_same_styles() {
-    let base = "Dim x As Integer ' comment\nx = \"string\" & 12\n".repeat(400);
+    let bases = [
+        "Dim x As Integer ' comment\nx = \"string\" & 12\n".repeat(400),
+        concat!(
+            "# comment \\\n  more\n/* block\n still */ x = 'a' + \"b\\\"\" ; y := 1.5e3\n",
+            "%{ \\begin{x} $m$ %}\n<<EOF\nhere\nEOF\nproc p {a} { set x [list $a] }\n",
+            "(* nested (* *) *) {pragma} \"\"\"triple\n\"\"\" #[ nim #[ ]# ]#\n",
+            "=pod\ndoc\n=cut\nmy $s = q{brace}; s/a/b/g; @x = (1..3);\n",
+            ":10010000214601360121470136007EFE09D2190140\nS1130000285F245F2212226A000424290008237C2A\n",
+        )
+        .repeat(150),
+    ];
+    let mut failed = Vec::new();
     for l in LEXERS {
-        let mut doc = LexDoc::new(l);
-        doc.set_text(base.clone());
-        let _ = doc.styles();
-        let mut edited = base.clone();
-        edited.insert_str(base.len() / 2, "\"open (* /* {");
-        doc.set_text(edited.clone());
-        let incremental = doc.styles();
-        let mut fresh = LexDoc::new(l);
-        fresh.set_text(edited);
-        assert!(incremental == fresh.styles(), "{}", l.name);
+        for base in &bases {
+            for (at, insert) in [(2, "\"open (* /* {"), (3, "*/ \" }"), (5, "\n=begin\n")] {
+                let mut doc = LexDoc::new(l);
+                doc.set_text(base.clone());
+                let _ = doc.styles();
+                let mut edited = base.clone();
+                let mut i = base.len() / at;
+                while !edited.is_char_boundary(i) {
+                    i += 1;
+                }
+                edited.insert_str(i, insert);
+                doc.set_text(edited.clone());
+                let incremental = doc.styles();
+                let mut fresh = LexDoc::new(l);
+                fresh.set_text(edited);
+                if incremental != fresh.styles() && !failed.contains(&l.name) {
+                    failed.push(l.name);
+                }
+            }
+        }
     }
+    assert!(failed.is_empty(), "{failed:?}");
 }
 
 #[test]
@@ -184,3 +206,4 @@ fn scripts() {
     check("nncrontab", "\\ c\n#( task\n)#\n", &[("\\ c", "COMMENT"), ("#( task", "TASK START/END")]);
     check("postscript", "%!PS\n/x 10 def (text) show\n", &[("/x", "LITERAL"), ("10", "NUMBER"), ("def", "INSTRUCTION"), ("(text)", "TEXT")]);
 }
+

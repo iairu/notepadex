@@ -390,7 +390,12 @@ pub fn capture_key(lexer: &str, id: u8) -> String {
 struct Checkpoint {
     pos: usize,
     line: usize,
+    /// The lexer's state at `pos`: the first one set there, or else the
+    /// one its loop sees there
+    state: u8,
     user: u64,
+    /// Whether `state` is still the one `forward` saw
+    pending: bool,
 }
 
 /// Lexes at most this many bytes between checkpoints.
@@ -557,13 +562,20 @@ impl<'a> Sc<'a> {
     /// Whether there is more to lex: not at the end, and not past the
     /// first line start after what is wanted.
     pub fn more(&mut self) -> bool {
+        if let Some(c) = self.lexed.checkpoints.last_mut() {
+            if c.pending && c.pos == self.pos {
+                c.state = self.state;
+                c.user = self.user;
+                c.pending = false;
+            }
+        }
         self.pos < self.text.len()
             && self.lexed.checkpoints.last().is_none_or(|c| c.pos < self.limit)
     }
 
     /// Moves on by a character. Arriving at a line start records a
     /// checkpoint there now and then, which lexing can start again from
-    /// (in the style of the line break before it, as Scintilla does).
+    /// (in the state the lexer's loop then sees there).
     pub fn forward(&mut self) {
         if self.pos >= self.text.len() {
             self.pos = self.text.len() + 1;
@@ -579,7 +591,9 @@ impl<'a> Sc<'a> {
                 self.lexed.checkpoints.push(Checkpoint {
                     pos: self.pos,
                     line: self.line,
+                    state: self.state,
                     user: self.user,
+                    pending: true,
                 });
             }
         }
@@ -613,6 +627,13 @@ impl<'a> Sc<'a> {
     pub fn set_state(&mut self, state: u8) {
         self.colour_to(self.pos, self.state);
         self.state = state;
+        // a state set at a checkpoint is the one to start again in there
+        if let Some(c) = self.lexed.checkpoints.last_mut() {
+            if c.pending && c.pos == self.pos {
+                c.state = state;
+                c.pending = false;
+            }
+        }
     }
 
     pub fn forward_set_state(&mut self, state: u8) {
@@ -808,7 +829,9 @@ impl LexDoc {
             .unwrap_or(Checkpoint {
                 pos: 0,
                 line: 0,
+                state: self.lexer.initial,
                 user: 0,
+                pending: false,
             });
         let lexed = &mut self.lexed;
         lexed.checkpoints.retain(|c| c.pos <= start.pos);
@@ -818,11 +841,7 @@ impl LexDoc {
         let keep = lexed.runs.partition_point(|r| r.start < start.pos);
         lexed.runs.truncate(keep);
         lexed.line_states.truncate(start.line);
-        // the style the line break before it has
-        let state = match lexed.runs.last() {
-            Some(r) if start.pos > 0 => r.style,
-            _ => self.lexer.initial,
-        };
+        let state = start.state;
         let mut sc = Sc {
             text: self.text.as_bytes(),
             pos: start.pos,
