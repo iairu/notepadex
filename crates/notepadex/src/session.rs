@@ -107,11 +107,14 @@ fn eol_from(name: &str) -> Option<Eol> {
 
 /// The open documents as a session.
 pub fn snapshot(app: &App) -> Session {
+    // Preferences > Backup: without the snapshot only the files are kept
+    let snapshot = crate::file_prefs::snapshot_mode(app);
     let tabs = app
         .tabs
         .iter()
+        .filter(|t| snapshot || t.doc.path.is_some())
         .map(|t| {
-            let dirty = t.doc.is_dirty();
+            let dirty = t.doc.is_dirty() && snapshot;
             // In the browser there is no file to read back.
             let keep_text = crate::platform::IS_WEB || dirty || t.doc.path.is_none();
             TabState {
@@ -154,6 +157,13 @@ pub fn apply(app: &mut App, session: &Session) -> bool {
             }
             (None, Some(name)) => match Document::load(std::path::Path::new(name)) {
                 Ok(doc) => doc,
+                // Preferences > Backup: "Remember inaccessible files from
+                // past session"
+                Err(_) if crate::file_prefs::keep_absent_files(app) => {
+                    let mut doc = Document::new();
+                    doc.path = Some(PathBuf::from(name));
+                    doc
+                }
                 Err(_) => continue,
             },
             (None, None) => Document::new(),
@@ -215,9 +225,24 @@ pub fn autosave(app: &mut App, ctx: &egui::Context) -> bool {
         state.changed_at = None;
         return !state.failed;
     }
+    // Preferences > Backup: unsaved text is stored every N seconds; a tab
+    // opened, closed or saved is stored right away
+    let text_only = state.stored.as_ref().is_some_and(|(old, active)| {
+        *active == app.active
+            && old.len() == print.len()
+            && old.iter().zip(&print).all(|(a, b)| {
+                a.0 == b.0 && a.2 == b.2 && a.3 == b.3 && a.4 == b.4 && a.5 == b.5 && a.7 == b.7
+            })
+    });
+    let wait = if text_only && !crate::platform::IS_WEB {
+        crate::file_prefs::snapshot_seconds(app).max(QUIET)
+    } else {
+        QUIET
+    };
+    let state = &mut app.session;
     let since = *state.changed_at.get_or_insert(now);
-    if state.stored.is_some() && now - since < QUIET {
-        ctx.request_repaint_after(std::time::Duration::from_secs_f64(QUIET));
+    if state.stored.is_some() && now - since < wait {
+        ctx.request_repaint_after(std::time::Duration::from_secs_f64(wait - (now - since)));
         return false;
     }
     let ok = write(app, true);

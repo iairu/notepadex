@@ -349,6 +349,7 @@ fn preference_defaults(page: &str) -> DialogState {
         _ => {}
     }
     crate::prefs::defaults(page, &mut d);
+    crate::file_prefs::defaults(page, &mut d);
     d
 }
 
@@ -826,8 +827,9 @@ fn show_preferences(app: &mut App, ctx: &egui::Context) {
     let title = PREFERENCE_PAGES[page].0;
     let page_state = &mut d.preference_pages[page];
     crate::prefs::sync_page(title, page_state);
-    let mut page_events = dialog::DialogEvents::default();
+    crate::file_prefs::update_enabled(page_state, title);
     let mut open = true;
+    let mut page_events = dialog::DialogEvents::default();
     let events = dialog::show_window(
         ctx,
         dlg,
@@ -850,6 +852,7 @@ fn show_preferences(app: &mut App, ctx: &egui::Context) {
     }
     d.preferences_open = open;
     crate::prefs::page_events(app, ctx, title, &page_events);
+    crate::file_prefs::page_event(app, title, &page_events);
 }
 
 fn show_generic(app: &mut App, ctx: &egui::Context) {

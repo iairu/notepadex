@@ -152,6 +152,9 @@ pub struct App {
     pub user_commands: Vec<(String, String)>,
     /// Scintilla commands given other keys in the Shortcut Mapper.
     pub scintilla_keys: crate::shortcuts::ScintillaKeys,
+    /// Recent files, last used folder and the other state of Preferences >
+    /// New Document to Backup.
+    pub file_prefs: crate::file_prefs::State,
 }
 
 /// Where NotepadEX keeps its settings (plugins, user defined languages,
@@ -683,6 +686,7 @@ impl App {
             styler: Default::default(),
             user_commands: Vec::new(),
             scintilla_keys: Default::default(),
+            file_prefs: Default::default(),
         };
         crate::startup::mark("App struct");
         // The session first: files of the command line join it.
@@ -692,6 +696,15 @@ impl App {
             app.open_path(f);
         }
         if app.tabs.is_empty() {
+            app.new_document();
+        } else if crate::file_prefs::new_document_at_startup(&app)
+            && !app
+                .tabs
+                .iter()
+                .any(|t| t.doc.path.is_none() && !t.doc.is_dirty() && t.doc.len_chars() == 0)
+        {
+            // Preferences > New Document: "Always open a new document in
+            // addition at startup"
             app.new_document();
         }
         // Development hooks: run commands at startup and save a screenshot.
@@ -736,6 +749,8 @@ impl App {
             n += 1;
         }
         self.push_tab(Document::new(), format!("new {n}"));
+        // Preferences > New Document: line ending, encoding and language
+        crate::file_prefs::setup_new_document(self);
     }
 
     pub fn push_tab(&mut self, doc: Document, untitled: String) {
@@ -767,7 +782,11 @@ impl App {
             return;
         }
         match Document::load(&path) {
-            Ok(doc) => self.push_opened(doc),
+            Ok(mut doc) => {
+                crate::file_prefs::opened_encoding(self, &mut doc);
+                crate::file_prefs::opened(self, &path);
+                self.push_opened(doc)
+            }
             Err(e) => self.dialogs.message(
                 "Open file failed",
                 format!("Cannot open file \"{}\".\n{e}", path.display()),
@@ -827,8 +846,12 @@ impl App {
             return;
         };
         crate::views::before_remove(self, i);
-        self.tabs.remove(i);
+        let closed = self.tabs.remove(i);
         self.syntax.forget(id);
+        self.file_prefs.renamed.remove(&id);
+        if let Some(path) = &closed.doc.path {
+            crate::file_prefs::closed(self, path);
+        }
         if self.tabs.is_empty() {
             self.new_document();
         } else {
@@ -1094,9 +1117,14 @@ impl App {
                 {
                     self.document_list(ui, clicked);
                 }
+
                 MenuItem::Item {
                     text, id, flags, ..
                 } => {
+                    if *id == cmd::IDM_FILE_EXIT {
+                        // the recent files come before Exit
+                        crate::file_prefs::recent_menu(self, ui, clicked);
+                    }
                     let grayed = flags.iter().any(|f| f == "GRAYED");
                     let mut button = if self.command_checked(*id) {
                         egui::Button::new(format!("✔ {}", strip_mnemonic(text)))
@@ -1843,6 +1871,7 @@ impl eframe::App for App {
         }
         crate::platform::poll(self, &ctx);
         crate::multiwindow::poll(self, &ctx);
+        crate::file_prefs::poll(self);
 
         let mut commands = std::mem::take(&mut self.pending_commands);
         let modal_open = !self.close_queue.is_empty();

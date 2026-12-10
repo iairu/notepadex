@@ -11,10 +11,15 @@ pub const IS_WEB: bool = false;
 /// File > Open: asks for files and opens them.
 pub fn open_dialog(app: &mut App) {
     let mut dlg = rfd::FileDialog::new().set_title("Open");
-    if let Some(dir) = app.tab().doc.path.as_ref().and_then(|p| p.parent()) {
+    // Preferences > Default Directory
+    if let Some(dir) = crate::file_prefs::dialog_dir(app) {
         dlg = dlg.set_directory(dir);
     }
-    for path in dlg.pick_files().unwrap_or_default() {
+    let paths = dlg.pick_files().unwrap_or_default();
+    if let Some(first) = paths.first() {
+        crate::file_prefs::used_path(app, first);
+    }
+    for path in paths {
         app.open_path(&path);
     }
 }
@@ -55,28 +60,52 @@ pub fn pick_folder() -> Option<PathBuf> {
 
 /// Opens the files that were dropped onto the window.
 pub fn open_dropped(app: &mut App, _ctx: &egui::Context, files: Vec<egui::DroppedFileHandle>) {
-    for file in files {
-        app.open_path(file.path());
-    }
+    let paths = files.iter().map(|f| f.path().to_path_buf()).collect();
+    crate::file_prefs::open_dropped(app, paths);
 }
 
 /// Saves a document, asking for a file name when it has none or when `ask`
 /// is set. Returns false when the user cancelled or it failed.
 pub fn save_tab(app: &mut App, index: usize, ask: bool) -> bool {
-    let tab = &mut app.tabs[index];
-    let result = if tab.doc.path.is_none() || ask {
+    let result = if app.tabs[index].doc.path.is_none() || ask {
         let mut dlg = rfd::FileDialog::new()
             .set_title("Save As")
-            .set_file_name(tab.name());
-        if let Some(dir) = tab.doc.path.as_ref().and_then(|p| p.parent()) {
+            .set_file_name(app.tabs[index].name());
+        // Preferences > Default Directory; a file stays in its folder
+        let own = app.tabs[index]
+            .doc
+            .path
+            .as_ref()
+            .and_then(|p| p.parent())
+            .map(|p| p.to_path_buf());
+        if let Some(dir) = own.or_else(|| crate::file_prefs::dialog_dir(app)) {
             dlg = dlg.set_directory(dir);
         }
         match dlg.save_file() {
-            Some(path) => tab.doc.save_as(&path),
+            Some(path) => {
+                crate::file_prefs::used_path(app, &path);
+                app.tabs[index].doc.save_as(&path)
+            }
             None => return false,
         }
     } else {
-        tab.doc.save()
+        // Preferences > Backup: Backup on save
+        let path = app.tabs[index].doc.path.clone().unwrap_or_default();
+        if let Err(target) = crate::file_prefs::backup_before_save(app, &path) {
+            let go_on = rfd::MessageDialog::new()
+                .set_title("File Backup Failed")
+                .set_description(format!(
+                    "The previous version of the file could not be saved into the backup directory at \"{}\".\n\nDo you want to save the current file anyway?",
+                    target.display()
+                ))
+                .set_level(rfd::MessageLevel::Error)
+                .set_buttons(rfd::MessageButtons::YesNo)
+                .show();
+            if go_on != rfd::MessageDialogResult::Yes {
+                return false;
+            }
+        }
+        app.tabs[index].doc.save()
     };
     match result {
         Ok(()) => true,
@@ -216,7 +245,8 @@ pub fn startup(app: &mut App, ctx: &egui::Context, launch: &Launch) {
             Some(id) => store.load(id).or_else(|| {
                 nex_session::is_valid_id(id).then(|| nex_session::Session::new(id.clone()))
             }),
-            None if launch.new_window => None,
+            // Preferences > Backup: "Remember current session for next launch"
+            None if launch.new_window || !crate::file_prefs::remember_session(app) => None,
             None => store.previous(),
         };
         match wanted.and_then(|s| store.claim(&s.id).map(|c| (s, c))) {
@@ -298,7 +328,10 @@ pub fn closing(app: &mut App, asked: bool) -> bool {
         None => return false,
     };
     if !others {
-        return crate::session::write(app, true);
+        // without the snapshot (Preferences > Backup) unsaved documents are
+        // asked about
+        let stored = crate::session::write(app, true);
+        return stored && crate::file_prefs::snapshot_mode(app);
     }
     if !asked && app.tabs.iter().any(|t| t.doc.is_dirty()) {
         return false;
@@ -554,4 +587,165 @@ fn rtf_from_clipboard(_c: &mut arboard::Clipboard) -> Option<String> {
 
 pub fn take_special_paste() -> Option<Option<String>> {
     SPECIAL_PASTE.with(|p| p.borrow_mut().take())
+}
+
+/// Preferences > File Association: makes NotepadEX open files of `ext`
+/// (".txt") for this user, or gives them back.
+pub fn associate(ext: &str, register: bool) -> Result<(), String> {
+    #[cfg(windows)]
+    {
+        windows_associate(ext, register)
+    }
+    #[cfg(target_os = "linux")]
+    {
+        linux_associate(ext, register)
+    }
+    #[cfg(not(any(windows, target_os = "linux")))]
+    {
+        let _ = (ext, register);
+        Err("File types are associated in the system settings on this platform.".into())
+    }
+}
+
+/// The file type NotepadEX registers its extensions to.
+#[cfg(windows)]
+const PROG_ID: &str = "NotepadEX_file";
+
+#[cfg(windows)]
+fn reg(args: &[&str]) -> Result<String, String> {
+    use std::os::windows::process::CommandExt;
+    const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+    let out = std::process::Command::new("reg")
+        .args(args)
+        .creation_flags(CREATE_NO_WINDOW)
+        .output()
+        .map_err(|e| e.to_string())?;
+    if out.status.success() {
+        Ok(String::from_utf8_lossy(&out.stdout).into_owned())
+    } else {
+        Err(String::from_utf8_lossy(&out.stderr).trim().to_string())
+    }
+}
+
+/// As Notepad++ does under HKEY_CLASSES_ROOT, for this user
+/// (HKCU\Software\Classes, no administrator needed): the extension's file
+/// type becomes NotepadEX's, the one before is kept in "NotepadEX_backup"
+/// and put back when the extension is unregistered.
+#[cfg(windows)]
+fn windows_associate(ext: &str, register: bool) -> Result<(), String> {
+    let key = format!(r"HKCU\Software\Classes\{ext}");
+    let current = reg(&["query", &key, "/ve"]).ok().and_then(|out| {
+        out.lines()
+            .find(|l| l.contains("REG_SZ"))
+            .and_then(|l| l.split("REG_SZ").nth(1))
+            .map(|v| v.trim().to_string())
+    });
+    if register {
+        let exe = std::env::current_exe().map_err(|e| e.to_string())?;
+        let command = format!("\"{}\" \"%1\"", exe.display());
+        let prog = format!(r"HKCU\Software\Classes\{PROG_ID}");
+        reg(&["add", &prog, "/ve", "/d", "NotepadEX file", "/f"])?;
+        reg(&[
+            "add",
+            &format!(r"{prog}\DefaultIcon"),
+            "/ve",
+            "/d",
+            &format!("{},0", exe.display()),
+            "/f",
+        ])?;
+        reg(&[
+            "add",
+            &format!(r"{prog}\shell\open\command"),
+            "/ve",
+            "/d",
+            &command,
+            "/f",
+        ])?;
+        if let Some(old) = current.filter(|c| !c.is_empty() && c != PROG_ID) {
+            reg(&["add", &key, "/v", "NotepadEX_backup", "/d", &old, "/f"])?;
+        }
+        reg(&["add", &key, "/ve", "/d", PROG_ID, "/f"])?;
+    } else {
+        let backup = reg(&["query", &key, "/v", "NotepadEX_backup"])
+            .ok()
+            .and_then(|out| {
+                out.lines()
+                    .find(|l| l.contains("REG_SZ"))
+                    .and_then(|l| l.split("REG_SZ").nth(1))
+                    .map(|v| v.trim().to_string())
+            });
+        match backup {
+            Some(old) => {
+                reg(&["add", &key, "/ve", "/d", &old, "/f"])?;
+                let _ = reg(&["delete", &key, "/v", "NotepadEX_backup", "/f"]);
+            }
+            None if current.as_deref() == Some(PROG_ID) => {
+                let _ = reg(&["delete", &key, "/ve", "/f"]);
+            }
+            None => {}
+        }
+    }
+    // Explorer picks the change up
+    let _ = std::process::Command::new("ie4uinit.exe")
+        .arg("-show")
+        .spawn();
+    Ok(())
+}
+
+/// The MIME type the shared MIME database gives files of `ext`.
+#[cfg(target_os = "linux")]
+fn mime_type_of(ext: &str) -> Option<String> {
+    let pattern = format!("*{}", ext.to_lowercase());
+    let mut dirs: Vec<std::path::PathBuf> = Vec::new();
+    if let Some(home) = std::env::var_os("XDG_DATA_HOME")
+        .map(PathBuf::from)
+        .or_else(|| std::env::var_os("HOME").map(|h| PathBuf::from(h).join(".local/share")))
+    {
+        dirs.push(home);
+    }
+    let system =
+        std::env::var("XDG_DATA_DIRS").unwrap_or_else(|_| "/usr/local/share:/usr/share".into());
+    dirs.extend(
+        system
+            .split(':')
+            .filter(|d| !d.is_empty())
+            .map(PathBuf::from),
+    );
+    let mut best: Option<(u32, String)> = None;
+    for dir in dirs {
+        let Ok(text) = std::fs::read_to_string(dir.join("mime/globs2")) else {
+            continue;
+        };
+        for line in text.lines().filter(|l| !l.starts_with('#')) {
+            let mut parts = line.split(':');
+            let (Some(weight), Some(mime), Some(glob)) = (parts.next(), parts.next(), parts.next())
+            else {
+                continue;
+            };
+            if glob.eq_ignore_ascii_case(&pattern) {
+                let w = weight.parse().unwrap_or(50);
+                if best.as_ref().is_none_or(|(b, _)| w > *b) {
+                    best = Some((w, mime.to_string()));
+                }
+            }
+        }
+    }
+    best.map(|(_, m)| m)
+}
+
+/// Sets (or removes) NotepadEX as the default application of the
+/// extension's MIME type in `~/.config/mimeapps.list`.
+#[cfg(target_os = "linux")]
+fn linux_associate(ext: &str, register: bool) -> Result<(), String> {
+    let mime =
+        mime_type_of(ext).ok_or_else(|| format!("The system knows no file type for {ext}."))?;
+    let config = std::env::var_os("XDG_CONFIG_HOME")
+        .map(PathBuf::from)
+        .or_else(|| std::env::var_os("HOME").map(|h| PathBuf::from(h).join(".config")))
+        .ok_or("No home folder")?;
+    let file = config.join("mimeapps.list");
+    let text = std::fs::read_to_string(&file).unwrap_or_default();
+    let updated = crate::file_prefs::set_mime_default(&text, &mime, "notepadex.desktop", register);
+    std::fs::create_dir_all(&config).map_err(|e| e.to_string())?;
+    std::fs::write(&file, updated).map_err(|e| e.to_string())
 }

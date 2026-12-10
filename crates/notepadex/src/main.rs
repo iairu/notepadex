@@ -16,6 +16,7 @@ mod edit_ops;
 mod editor;
 mod extensions;
 mod file_ops;
+mod file_prefs;
 mod find;
 mod find_ops;
 mod fold;
