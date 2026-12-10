@@ -78,6 +78,9 @@ pub struct ViewState {
     /// What Notepad++ plugins drew on the view (crate::npp, set before
     /// each frame): indicator looks and line markers.
     pub plugin: Option<std::sync::Arc<PluginDecor>>,
+    /// Where the editor was drawn last frame, in points (crate::npp sizes
+    /// the plugins' Scintilla windows to it).
+    pub screen_rect: Option<egui::Rect>,
 }
 
 /// Mark styles from this one up are a plugin's indicators (style
@@ -1225,6 +1228,7 @@ pub fn show(
     context_menu: impl FnOnce(&mut Ui),
 ) {
     let p = s.prefs;
+    view.screen_rect = Some(ui.available_rect_before_wrap());
     if p.border == 0 && !p.edge_line {
         return show_editor(ui, doc, view, s, id, highlight, context_menu);
     }

@@ -71,7 +71,6 @@ pub fn title(id: i32) -> Option<&'static str> {
 
 /// The submenus, at the end of the Plugins menu.
 pub fn menu(ui: &mut egui::Ui, clicked: &mut Option<i32>) {
-    ui.separator();
     for (name, entries) in MENUS {
         ui.menu_button(*name, |ui| {
             for (id, t) in *entries {

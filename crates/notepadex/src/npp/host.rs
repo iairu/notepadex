@@ -687,6 +687,8 @@ unsafe fn nppm_inner(app: &mut App, msg: u32, w: WPARAM, l: LPARAM) -> LRESULT {
             TRUE
         }
         NPPM_HIDETABBAR | NPPM_HIDETOOLBAR | NPPM_HIDEMENU | NPPM_HIDESTATUSBAR => FALSE,
+        // NPPM_ALLOCATECMDID and the rest are there
+        NPPM_ALLOCATESUPPORTED_DEPRECATED => TRUE,
         NPPM_ISTABBARHIDDEN | NPPM_ISTOOLBARHIDDEN | NPPM_ISMENUHIDDEN | NPPM_ISSTATUSBARHIDDEN => {
             FALSE
         }

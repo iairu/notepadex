@@ -1498,8 +1498,9 @@ impl App {
                     let macro_menu = text == "&Macro";
                     let label = strip_mnemonic(&crate::native_lang::popup(text));
                     ui.menu_button(label, |ui| {
-                        self.menu_items(ui, items, clicked);
                         if plugins_menu {
+                            // the plugins first, then Plugins Admin and the
+                            // menu's own entries (PluginsManager::initMenu):
                             // the plugins Notepad++ ships with
                             crate::bundled_plugins::menu(ui, clicked);
                             // language servers, as a plugin would add them
@@ -1508,7 +1509,12 @@ impl App {
                             }
                             // Notepad++ plugin DLLs
                             crate::npp::menu(self, ui, clicked);
+                            ui.separator();
+                            if ui.button("Plugins Admin...").clicked() {
+                                *clicked = Some(cmd::IDM_SETTING_PLUGINADM);
+                            }
                         }
+                        self.menu_items(ui, items, clicked);
                         if settings_menu {
                             // Beyond Notepad++: sync of the open documents.
                             ui.separator();

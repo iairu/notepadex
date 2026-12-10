@@ -533,6 +533,13 @@ unsafe extern "system" fn panel_proc(hwnd: HWND, msg: u32, w: WPARAM, l: LPARAM)
     }
 }
 
+/// A menu entry's name: up to its NUL (plugins leave whatever was in the
+/// buffer after it).
+fn item_name(name: &[u16]) -> String {
+    let end = name.iter().position(|&c| c == 0).unwrap_or(name.len());
+    String::from_utf16_lossy(&name[..end])
+}
+
 /// Tells a panel it was closed (`DMN_CLOSE`): the plugin unchecks its
 /// menu entry.
 ///
@@ -971,7 +978,7 @@ pub fn toolbar_textures(app: &mut App, ctx: &egui::Context) {
             .iter()
             .find(|(id, ..)| *id == t.cmd)
             .map(|(_, pi, fi)| {
-                let name = String::from_utf16_lossy(&h.plugins[*pi].funcs()[*fi].name);
+                let name = item_name(&h.plugins[*pi].funcs()[*fi].name);
                 name.trim_end_matches('\0').replace('&', "")
             })
             .unwrap_or_default();
@@ -1362,6 +1369,11 @@ pub fn frame(app: &mut App, ctx: &egui::Context, frame: &eframe::Frame) {
     }
     changes(app);
     toolbar_textures(app, ctx);
+    // the Scintilla windows have the size of the views: plugins measure
+    // them (ComparePlus' NavBar divides by their height)
+    let rects = [false, true]
+        .map(|second| crate::views::shown(app, second).and_then(|i| app.tabs[i].view.screen_rect));
+    place_views(app, rects, ctx.pixels_per_point());
     // what is typed this frame, for SCN_CHARADDED once the editor has it
     let eol = app.tabs[app.active.min(app.tabs.len() - 1)].doc.eol;
     app.npp.typed = ctx.input(|i| {
@@ -1403,7 +1415,7 @@ fn script(app: &mut App, ctx: &egui::Context) {
     let id = app.npp.host.as_ref().and_then(|h| {
         h.commands.iter().find_map(|(id, pi, fi)| {
             let p = &h.plugins[*pi];
-            let name = String::from_utf16_lossy(&p.funcs()[*fi].name);
+            let name = item_name(&p.funcs()[*fi].name);
             let name = name.trim_end_matches('\0').replace('&', "");
             let pname = p.name.replace('&', "");
             (pname.eq_ignore_ascii_case(&plugin.replace('&', ""))
@@ -1430,11 +1442,7 @@ fn script(app: &mut App, ctx: &egui::Context) {
                 let entries: Vec<String> = p
                     .funcs()
                     .iter()
-                    .map(|f| {
-                        String::from_utf16_lossy(&f.name)
-                            .trim_end_matches('\0')
-                            .to_string()
-                    })
+                    .map(|f| item_name(&f.name).trim_end_matches('\0').to_string())
                     .filter(|n| !n.is_empty())
                     .collect();
                 log.push_str(&format!(
@@ -1702,10 +1710,12 @@ pub fn focus_main(app: &App) {
 
 /// Sizes the hidden Scintilla windows like the views, so that plugins that
 /// place a window by them (a list, a tooltip) put it over the text.
-#[allow(dead_code)]
 pub fn place_views(app: &App, rects: [Option<egui::Rect>; 2], pixels_per_point: f32) {
     let Some(h) = &app.npp.host else { return };
     for (view, r) in rects.iter().enumerate() {
+        // a view not shown keeps the other's size, as Notepad++'s hidden
+        // second view does
+        let r = r.or(rects[0]).or(rects[1]);
         if let Some(r) = r {
             let p = pixels_per_point;
             // SAFETY: a hidden child window of the host.
