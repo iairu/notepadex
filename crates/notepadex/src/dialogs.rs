@@ -391,11 +391,6 @@ impl Dialogs {
         let mut find = DialogState::default();
         find.set_checked("IDWRAP", true);
 
-        // Multi-Editing is on by default in Notepad++.
-        let mut editing2 = DialogState::default();
-        editing2.set_checked("IDC_CHECK_MULTISELECTION", true);
-        editing2.set_checked("IDC_CHECK_COLUMN2MULTIEDITING", true);
-
         // The About box names this program instead of Notepad++.
         let mut about = resources::dialog("IDD_ABOUTBOX").clone();
         for c in &mut about.controls {
@@ -409,8 +404,8 @@ impl Dialogs {
             preferences,
             preference_pages: (0..PREFERENCE_PAGES.len())
                 .map(|page| {
-                    if PREFERENCE_PAGES[page].0 == "Editing 2" {
-                        editing2.clone()
+                    if let Some(d) = crate::editing_prefs::defaults(PREFERENCE_PAGES[page].0) {
+                        d
                     } else {
                         preference_defaults(PREFERENCE_PAGES[page].0)
                     }
@@ -986,7 +981,9 @@ fn show_preferences(app: &mut App, ctx: &egui::Context) {
         _ => {}
     }
     d.preferences_open = open;
-    crate::prefs::page_events(app, ctx, title, &page_events);
+    if !crate::editing_prefs::handle(app, ctx, title, &page_events) {
+        crate::prefs::page_events(app, ctx, title, &page_events);
+    }
     crate::file_prefs::page_event(app, title, &page_events);
 }
 

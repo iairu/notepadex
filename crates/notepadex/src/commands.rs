@@ -312,13 +312,16 @@ impl App {
                 self.doc().redo();
             }
             IDM_EDIT_CUT => {
+                let line = crate::editing_prefs::read(&self.dialogs).line_copy_cut;
                 let tab = self.tab();
-                editor::cut_multi(&mut tab.doc, &mut tab.view, tab_width, |t| ctx.copy_text(t));
+                editor::cut_multi(&mut tab.doc, &mut tab.view, tab_width, line, |t| {
+                    ctx.copy_text(t)
+                });
             }
             IDM_EDIT_COPY => {
-                let doc = self.doc();
-                if doc.any_selected() {
-                    ctx.copy_text(doc.selections_text());
+                let line = crate::editing_prefs::read(&self.dialogs).line_copy_cut;
+                if let Some(text) = editor::copy_text(self.doc(), line) {
+                    ctx.copy_text(text);
                 }
             }
             IDM_EDIT_PASTE => {
