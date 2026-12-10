@@ -249,7 +249,22 @@ impl Config {
             addon: self.is_addon(id),
             requires_marker: spec.is_some_and(|s| s.requires_marker)
                 && user.and_then(|u| u.root_markers.as_ref()).is_none(),
-            env: user.map(|u| u.env.clone()).unwrap_or_default(),
+            env: {
+                let mut env = user.map(|u| u.env.clone()).unwrap_or_default();
+                // npm servers start through `#!/usr/bin/env node`: give them
+                // NotepadEX's own Node.js when it downloaded one
+                if let Some(node) = self
+                    .install_dir
+                    .as_deref()
+                    .and_then(crate::install::private_node_dir)
+                {
+                    if !env.iter().any(|(k, _)| k == "PATH") {
+                        let path = crate::install::path_with(&node);
+                        env.push(("PATH".into(), path.to_string_lossy().into_owned()));
+                    }
+                }
+                env
+            },
         })
     }
 }
@@ -297,7 +312,7 @@ mod tests {
             }"#,
         )
         .unwrap();
-        assert_eq!(c.candidates("python"), ["basedpyright", "pylsp"]);
+        assert_eq!(c.candidates("python"), ["basedpyright", "pylsp", "ruff"]);
         assert_eq!(c.candidates("tcl"), ["my-tcl"]);
         assert_eq!(c.candidates("go"), ["sqls", "gopls"]);
         assert!(c.candidates("diff").is_empty());

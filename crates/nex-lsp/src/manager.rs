@@ -255,6 +255,8 @@ impl LspManager {
                     docs: HashMap::new(),
                     next_conn: 1,
                     groups: HashMap::new(),
+                    installs: Default::default(),
+                    installing: Default::default(),
                 }
                 .run(rx)
             })
@@ -407,6 +409,11 @@ struct Worker {
     docs: HashMap<DocId, Doc>,
     next_conn: u64,
     groups: HashMap<(DocId, u64), Group>,
+    /// Servers downloaded (or being downloaded) this session, so a failed
+    /// download is not tried again for every file opened.
+    installs: std::collections::HashSet<String>,
+    /// Downloads running now.
+    installing: std::collections::HashSet<String>,
 }
 
 /// The project root of `file` for a server: the nearest directory holding
@@ -816,6 +823,7 @@ impl Worker {
                     Msg::Cmd(c) => self.command(c),
                     Msg::In(i) => self.inbound(i),
                     Msg::Installed { server, result } => {
+                        self.installing.remove(&server);
                         let ok = result.is_ok();
                         self.emit(Event::Installed {
                             server: server.clone(),
@@ -1322,6 +1330,25 @@ impl Worker {
         let resolved = self.config.resolve_all(language.name);
         if resolved.is_empty() {
             let state = self.missing_state(language);
+            // like zedex, fetch a missing server the first time a file
+            // needs it, unless lsp.json says "auto_install": false
+            let auto = self
+                .config
+                .options
+                .get("auto_install")
+                .copied()
+                .unwrap_or(true);
+            if let ServerState::Missing {
+                server,
+                installable: true,
+                ..
+            } = &state
+            {
+                if auto && self.config.install_dir.is_some() && !self.installs.contains(server) {
+                    self.install(doc);
+                    return;
+                }
+            }
             self.emit(Event::Status { doc, state });
             return;
         }
@@ -1603,6 +1630,10 @@ impl Worker {
                 server: server.clone(),
             },
         });
+        if !self.installing.insert(server.clone()) {
+            return; // already downloading: the documents wait for it
+        }
+        self.installs.insert(server.clone());
         let tx = self.tx.clone();
         std::thread::spawn(move || {
             let result = crate::install::install(spec, &dir);
