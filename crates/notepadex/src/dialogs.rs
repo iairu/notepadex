@@ -514,6 +514,15 @@ impl Dialogs {
         &self.preference_pages[page]
     }
 
+    /// Every Preferences page, in [`PREFERENCE_PAGES`] order.
+    pub fn preference_pages(&self) -> &[DialogState] {
+        &self.preference_pages
+    }
+
+    pub fn preference_pages_mut(&mut self) -> &mut [DialogState] {
+        &mut self.preference_pages
+    }
+
     pub fn preference_page_mut(&mut self, title: &str) -> &mut DialogState {
         let page = PREFERENCE_PAGES
             .iter()
