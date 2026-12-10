@@ -1204,6 +1204,7 @@ fn load_all(app: &mut App, npp: HWND) {
     if std::env::var_os("NOTEPADEX_NO_PLUGINS").is_some() {
         return;
     }
+    super::list::apply_removals(&super::user_plugin_dir());
     let paths = super::find_plugins(&super::plugin_dirs());
     if paths.is_empty() {
         return;
