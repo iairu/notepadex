@@ -65,7 +65,7 @@ pub fn server_running(app: &App, tab: u64) -> bool {
 }
 
 pub fn is_word_char(c: char) -> bool {
-    c.is_alphanumeric() || c == '_' || c == '$'
+    c == '$' || nex_core::is_word_char(c)
 }
 
 /// Start of the word that ends at `pos`.

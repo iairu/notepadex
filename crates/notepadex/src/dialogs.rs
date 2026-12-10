@@ -349,6 +349,7 @@ fn preference_defaults(page: &str) -> DialogState {
         _ => {}
     }
     crate::prefs::defaults(page, &mut d);
+    crate::lang_prefs::defaults(page, &mut d);
     d
 }
 
@@ -831,10 +832,16 @@ fn show_preferences(app: &mut App, ctx: &egui::Context) {
         .get("IDC_LIST_DLGTITLE")
         .copied()
         .unwrap_or(0);
-    let sub = resources::dialog(PREFERENCE_PAGES[page].1);
     let title = PREFERENCE_PAGES[page].0;
     let page_state = &mut d.preference_pages[page];
     crate::prefs::sync_page(title, page_state);
+    crate::lang_prefs::sync_page(title, page_state);
+    let moved = crate::lang_prefs::template(title, page_state);
+    let sub = moved
+        .as_ref()
+        .unwrap_or_else(|| resources::dialog(PREFERENCE_PAGES[page].1));
+    let hidden = crate::lang_prefs::hidden(page_state);
+    let visible = |c: &Control| !hidden.contains(&c.id_name);
     let mut page_events = dialog::DialogEvents::default();
     let mut open = true;
     let events = dialog::show_window(
@@ -851,7 +858,7 @@ fn show_preferences(app: &mut App, ctx: &egui::Context) {
                     (sub.x as f32 * DLU_X).round(),
                     (sub.y as f32 * DLU_Y).round(),
                 );
-            page_events = dialog::show_controls(ui, sub, sub_origin, page_state, &all);
+            page_events = dialog::show_controls(ui, sub, sub_origin, page_state, &visible);
         },
     );
     if events.clicked.as_deref() == Some("IDC_BUTTON_CLOSE") {
@@ -859,6 +866,7 @@ fn show_preferences(app: &mut App, ctx: &egui::Context) {
     }
     d.preferences_open = open;
     crate::prefs::page_events(app, ctx, title, &page_events);
+    crate::lang_prefs::page_events(app, title, &page_events);
 }
 
 fn show_generic(app: &mut App, ctx: &egui::Context) {
@@ -1102,7 +1110,7 @@ fn show_column_editor(app: &mut App, ctx: &egui::Context) {
     if events.clicked.as_deref() == Some("IDOK") || events.submitted.is_some() {
         match column_insert(&app.dialogs.column_editor) {
             Ok(what) => {
-                let tab_width = app.settings.tab_width.max(1);
+                let tab_width = crate::lang_prefs::active_indent(app).size.max(1);
                 let tab = app.tab();
                 if tab.view.read_only {
                     app.notify(ctx, "The document is read-only");

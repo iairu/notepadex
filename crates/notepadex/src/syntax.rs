@@ -189,6 +189,9 @@ pub struct Syntax {
     preview: Option<String>,
     /// The extensions whose languages are registered (ids).
     extensions_seen: Vec<String>,
+    /// Preferences > Language > Treat backslash as escape character for
+    /// SQL.
+    sql_backslash: bool,
 }
 
 impl Default for Syntax {
@@ -209,6 +212,7 @@ impl Syntax {
             sheet: None,
             preview: None,
             extensions_seen: Vec::new(),
+            sql_backslash: false,
         }
     }
 
@@ -294,6 +298,18 @@ impl Syntax {
         // an extension that knows the file's extension
         let ext = file?.rsplit_once('.')?.1.to_string();
         self.registry.by_name(&ext)
+    }
+
+    /// Preferences > Language > Treat backslash as escape character for
+    /// SQL. The SQL grammar knows only `''`; with the option a `\'` (or
+    /// `\"`) is read as that, and `\\` as two plain characters.
+    pub fn set_sql_backslash_escape(&mut self, on: bool) {
+        if self.sql_backslash != on {
+            self.sql_backslash = on;
+            for t in self.tabs.values_mut() {
+                t.revision = None;
+            }
+        }
     }
 
     pub fn forget(&mut self, tab_id: u64) {
@@ -443,7 +459,13 @@ impl Syntax {
         self.resolve(extension_theme);
         let tab = self.tabs.get_mut(&tab_id).expect("just made");
         if tab.revision != Some(doc.revision()) {
-            tab.doc.set_text(doc.buffer().text());
+            let text = doc.buffer().text();
+            let text = if self.sql_backslash && lang.lang_type == nex_core::LangType::SQL {
+                sql_escapes(text)
+            } else {
+                text
+            };
+            tab.doc.set_text(text);
             tab.revision = Some(doc.revision());
         }
 
@@ -590,4 +612,33 @@ mod tests {
         assert_eq!(char_index("héllo", 3), 2);
         assert_eq!(char_index("héllo", 99), 5);
     }
+}
+
+/// The SQL text the grammar parses when a backslash escapes: the same
+/// length, so that every offset stays.
+fn sql_escapes(text: String) -> String {
+    if !text.contains('\\') {
+        return text;
+    }
+    let mut out = String::with_capacity(text.len());
+    let mut chars = text.chars();
+    while let Some(c) = chars.next() {
+        if c != '\\' {
+            out.push(c);
+            continue;
+        }
+        match chars.next() {
+            Some(q @ ('\'' | '"')) => {
+                out.push(q);
+                out.push(q);
+            }
+            Some('\\') => out.push_str("__"),
+            Some(other) => {
+                out.push(c);
+                out.push(other);
+            }
+            None => out.push(c),
+        }
+    }
+    out
 }

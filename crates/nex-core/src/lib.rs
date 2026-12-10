@@ -11,6 +11,7 @@ mod encoding;
 pub mod lang;
 mod oem;
 mod search;
+mod words;
 
 pub use document::{Document, Edit, Selection};
 pub use encoding::{
@@ -19,3 +20,4 @@ pub use encoding::{
 pub use lang::{LangType, Language};
 pub use search::{find, SearchOptions};
 pub use text;
+pub use words::{extra_word_chars, is_word_char, set_extra_word_chars};
