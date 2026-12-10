@@ -30,9 +30,39 @@ pub enum Install {
     Pip(&'static str),
     /// `gem install --user-install <gem>`.
     Gem(&'static str),
+    /// A release download from GitHub, as zedex fetches rust-analyzer and
+    /// clangd: unpacked to `<data>/lsp-servers/<id>`.
+    GitHub(&'static Download),
+    /// A download from a fixed address (Eclipse JDT LS).
+    Url(&'static Download),
     /// Installed by hand (a toolchain component or a download); `hint`
     /// says how.
     Manual,
+}
+
+/// A server program to download and unpack.
+#[derive(Debug, PartialEq, Eq)]
+pub struct Download {
+    /// `owner/name` of the GitHub repository (empty for [`Install::Url`]).
+    pub repo: &'static str,
+    /// Platform (`linux-x64`, `linux-arm64`, `macos-x64`, `macos-arm64`,
+    /// `windows-x64`, `windows-arm64`, or `any`) and the release asset's
+    /// name, `*` matching anything (or the address, for a URL). Archives
+    /// (.zip, .tar.gz, .tar.xz, .gz) are unpacked; anything else is the
+    /// program itself.
+    pub assets: &'static [(&'static str, &'static str)],
+    /// The program's file name in the archive (without `.exe`); a final
+    /// `*` matches the rest of the name.
+    pub bin: &'static str,
+}
+
+impl Install {
+    /// Installs that only download into NotepadEX's own folder: they need
+    /// nothing else installed and run by themselves when a file needs
+    /// them, as zedex does (`"auto_install": false` in lsp.json stops it).
+    pub fn downloads(self) -> bool {
+        matches!(self, Install::Npm(_) | Install::GitHub(_) | Install::Url(_))
+    }
 }
 
 #[derive(Debug, PartialEq, Eq)]
@@ -86,14 +116,64 @@ macro_rules! server {
 
 use Install::*;
 
+const ESLINT_CONFIGS: &[&str] = &[
+    "eslint.config.js",
+    "eslint.config.mjs",
+    "eslint.config.cjs",
+    "eslint.config.ts",
+    "eslint.config.mts",
+    "eslint.config.cts",
+    ".eslintrc",
+    ".eslintrc.js",
+    ".eslintrc.cjs",
+    ".eslintrc.yaml",
+    ".eslintrc.yml",
+    ".eslintrc.json",
+];
+const TAILWIND_CONFIGS: &[&str] = &[
+    "tailwind.config.js",
+    "tailwind.config.cjs",
+    "tailwind.config.mjs",
+    "tailwind.config.ts",
+];
+
+/// zedex's ESLint settings (`languages/src/eslint.rs`).
+const ESLINT_SETTINGS: &str = r#"{
+  "validate": "on", "rulesCustomizations": [], "run": "onType", "nodePath": null,
+  "workingDirectory": {"mode": "auto"},
+  "workspaceFolder": {"uri": "${rootUri}", "name": "${rootName}"},
+  "problems": {}, "codeActionOnSave": {"enable": true},
+  "codeAction": {"disableRuleComment": {"enable": true, "location": "separateLine"},
+                 "showDocumentation": {"enable": true}},
+  "experimental": {}, "format": false, "quiet": false, "onIgnoredFiles": "off"
+}"#;
+
+macro_rules! download {
+    ($repo:literal, $bin:literal, [$(($plat:literal, $asset:literal)),+ $(,)?]) => {
+        &Download { repo: $repo, bin: $bin, assets: &[$(($plat, $asset)),+] }
+    };
+}
+
 #[rustfmt::skip]
 pub static SERVERS: &[ServerSpec] = &[
     // ---- zedex built-in adapters ----------------------------------------
     server!("clangd", "clangd", [], ["c", "cpp", "objc"],
         &["compile_commands.json", "compile_flags.txt", ".clangd", "CMakeLists.txt", ".git"],
-        Manual, "Install clangd from LLVM (https://clangd.llvm.org/installation) or your package manager."),
+        GitHub(download!("clangd/clangd", "clangd", [
+            ("linux-x64", "clangd-linux-*.zip"), ("macos-x64", "clangd-mac-*.zip"),
+            ("macos-arm64", "clangd-mac-*.zip"), ("windows-x64", "clangd-windows-*.zip"),
+        ])),
+        "Install clangd from LLVM (https://clangd.llvm.org/installation) or your package manager."),
     server!("rust-analyzer", "rust-analyzer", [], ["rust"], &["Cargo.toml", ".git"],
-        Manual, "Run `rustup component add rust-analyzer`."),
+        GitHub(download!("rust-lang/rust-analyzer", "rust-analyzer", [
+            ("linux-x64", "rust-analyzer-x86_64-unknown-linux-gnu.gz"),
+            ("linux-arm64", "rust-analyzer-aarch64-unknown-linux-gnu.gz"),
+            ("macos-x64", "rust-analyzer-x86_64-apple-darwin.gz"),
+            ("macos-arm64", "rust-analyzer-aarch64-apple-darwin.gz"),
+            ("windows-x64", "rust-analyzer-x86_64-pc-windows-msvc.zip"),
+            ("windows-arm64", "rust-analyzer-aarch64-pc-windows-msvc.zip"),
+        ])),
+        "Run `rustup component add rust-analyzer`."),
     server!("gopls", "gopls", [], ["go"], &["go.work", "go.mod", ".git"],
         Go("golang.org/x/tools/gopls"), "Run `go install golang.org/x/tools/gopls@latest`."),
     server!("basedpyright", "basedpyright-langserver", ["--stdio"], ["python"],
@@ -122,7 +202,10 @@ pub static SERVERS: &[ServerSpec] = &[
         Npm(&["bash-language-server"]), "Run `npm install -g bash-language-server`."),
     // ---- zedex language extensions --------------------------------------
     server!("jdtls", "jdtls", [], ["java"], &["pom.xml", "build.gradle", "build.gradle.kts", "settings.gradle", ".git"],
-        Manual, "Install Eclipse JDT LS (https://github.com/eclipse-jdtls/eclipse.jdt.ls) so `jdtls` is on PATH (needs Java 21+)."),
+        Url(&Download { repo: "", bin: "jdtls", assets: &[
+            ("any", "https://download.eclipse.org/jdtls/snapshots/jdt-language-server-latest.tar.gz"),
+        ]}),
+        "Eclipse JDT LS needs Java 21+ and Python 3 on PATH (https://github.com/eclipse-jdtls/eclipse.jdt.ls)."),
     server!("phpactor", "phpactor", ["language-server"], ["php"], &["composer.json", ".git"],
         Manual, "Install phpactor (https://phpactor.readthedocs.io/en/master/usage/standalone.html)."),
     server!("intelephense", "intelephense", ["--stdio"], ["php"], &["composer.json", ".git"],
@@ -134,7 +217,14 @@ pub static SERVERS: &[ServerSpec] = &[
     server!("sourcekit-lsp", "sourcekit-lsp", [], ["swift"], &["Package.swift", ".git"],
         Manual, "sourcekit-lsp ships with the Swift toolchain (https://www.swift.org/install/)."),
     server!("lua-language-server", "lua-language-server", [], ["lua"], &[".luarc.json", ".luarc.jsonc", ".git"],
-        Manual, "Install LuaLS (https://luals.github.io/#install)."),
+        GitHub(download!("LuaLS/lua-language-server", "lua-language-server", [
+            ("linux-x64", "lua-language-server-*-linux-x64.tar.gz"),
+            ("linux-arm64", "lua-language-server-*-linux-arm64.tar.gz"),
+            ("macos-x64", "lua-language-server-*-darwin-x64.tar.gz"),
+            ("macos-arm64", "lua-language-server-*-darwin-arm64.tar.gz"),
+            ("windows-x64", "lua-language-server-*-win32-x64.zip"),
+        ])),
+        "Install LuaLS (https://luals.github.io/#install)."),
     server!("haskell-language-server", "haskell-language-server-wrapper", ["--lsp"], ["haskell"],
         &["stack.yaml", "cabal.project", "package.yaml", "hie.yaml", ".git"],
         Manual, "Install HLS with ghcup: `ghcup install hls`."),
@@ -147,13 +237,27 @@ pub static SERVERS: &[ServerSpec] = &[
     server!("nimlangserver", "nimlangserver", [], ["nim"], &["*.nimble", ".git"],
         Manual, "Run `nimble install nimlangserver`."),
     server!("taplo", "taplo", ["lsp", "stdio"], ["toml"], GIT,
-        Cargo("taplo-cli"), "Run `cargo install --locked taplo-cli` or `npm install -g @taplo/cli`."),
+        GitHub(download!("tamasfe/taplo", "taplo", [
+            ("linux-x64", "taplo-linux-x86_64.gz"), ("linux-arm64", "taplo-linux-aarch64.gz"),
+            ("macos-x64", "taplo-darwin-x86_64.gz"), ("macos-arm64", "taplo-darwin-aarch64.gz"),
+            ("windows-x64", "taplo-windows-x86_64.zip"),
+        ])),
+        "Run `cargo install --locked taplo-cli` or `npm install -g @taplo/cli`."),
     server!("tombi", "tombi", ["lsp"], ["toml"], GIT,
         Manual, "Install Tombi (https://tombi-toml.github.io/tombi/docs/installation)."),
     server!("lemminx", "lemminx", [], ["xml"], GIT,
-        Manual, "Download LemMinX (https://github.com/eclipse/lemminx/releases) as `lemminx` on PATH."),
+        GitHub(download!("redhat-developer/vscode-xml", "lemminx*", [
+            ("linux-x64", "lemminx-linux.zip"), ("macos-x64", "lemminx-osx-x86_64.zip"),
+            ("macos-arm64", "lemminx-osx-aarch_64.zip"), ("windows-x64", "lemminx-win32.zip"),
+        ])),
+        "Download LemMinX (https://github.com/eclipse/lemminx/releases) as `lemminx` on PATH."),
     server!("texlab", "texlab", [], ["latex", "tex"], &[".latexmkrc", "Tectonic.toml", ".git"],
-        Cargo("texlab"), "Run `cargo install --locked texlab`."),
+        GitHub(download!("latex-lsp/texlab", "texlab", [
+            ("linux-x64", "texlab-x86_64-linux.tar.gz"), ("linux-arm64", "texlab-aarch64-linux.tar.gz"),
+            ("macos-x64", "texlab-x86_64-macos.tar.gz"), ("macos-arm64", "texlab-aarch64-macos.tar.gz"),
+            ("windows-x64", "texlab-x86_64-windows.zip"), ("windows-arm64", "texlab-aarch64-windows.zip"),
+        ])),
+        "Run `cargo install --locked texlab`."),
     server!("r-languageserver", "R", ["--slave", "-e", "languageserver::run()"], ["r"], &["DESCRIPTION", ".Rproj.user", ".git"],
         Manual, "In R run `install.packages(\"languageserver\")`."),
     server!("powershell-editor-services", "powershell-editor-services", [], ["powershell"], GIT,
@@ -180,7 +284,11 @@ pub static SERVERS: &[ServerSpec] = &[
     server!("fortls", "fortls", [], ["fortran", "fortran77"], &[".fortls", ".git"],
         Pip("fortls"), "Run `pip install fortls`."),
     server!("serve-d", "serve-d", [], ["d"], &["dub.json", "dub.sdl", ".git"],
-        Manual, "Install serve-d (https://github.com/Pure-D/serve-d)."),
+        GitHub(download!("Pure-D/serve-d", "serve-d", [
+            ("linux-x64", "serve-d_*-linux-x86_64.tar.xz"), ("macos-x64", "serve-d_*-osx-x86_64.tar.xz"),
+            ("macos-arm64", "serve-d_*-osx-*.tar.xz"), ("windows-x64", "serve-d_*-windows-x86_64.zip"),
+        ])),
+        "Install serve-d (https://github.com/Pure-D/serve-d)."),
     server!("sqls", "sqls", [], ["sql", "mssql"], GIT,
         Go("github.com/sqls-server/sqls"), "Run `go install github.com/sqls-server/sqls@latest`."),
     server!("cmake-language-server", "cmake-language-server", [], ["cmake"], &["CMakeLists.txt", ".git"],
@@ -190,9 +298,21 @@ pub static SERVERS: &[ServerSpec] = &[
     server!("asm-lsp", "asm-lsp", [], ["asm", "mmixal"], &[".asm-lsp.toml", ".git"],
         Cargo("asm-lsp"), "Run `cargo install --locked asm-lsp`."),
     server!("vhdl_ls", "vhdl_ls", [], ["vhdl"], &["vhdl_ls.toml", ".git"],
-        Cargo("vhdl_ls"), "Run `cargo install --locked vhdl_ls`."),
+        GitHub(download!("VHDL-LS/rust_hdl", "vhdl_ls", [
+            ("linux-x64", "vhdl_ls-x86_64-unknown-linux-gnu.zip"),
+            ("macos-arm64", "vhdl_ls-aarch64-apple-darwin.zip"),
+            ("macos-x64", "vhdl_ls-x86_64-apple-darwin.zip"),
+            ("windows-x64", "vhdl_ls-x86_64-pc-windows-msvc.zip"),
+        ])),
+        "Run `cargo install --locked vhdl_ls`."),
     server!("verible", "verible-verilog-ls", [], ["verilog"], &["verible_filelist", ".git"],
-        Manual, "Install Verible (https://github.com/chipsalliance/verible/releases)."),
+        GitHub(download!("chipsalliance/verible", "verible-verilog-ls", [
+            ("linux-x64", "verible-*-linux-static-x86_64.tar.gz"),
+            ("linux-arm64", "verible-*-linux-static-arm64.tar.gz"),
+            ("macos-x64", "verible-*-macOS.tar.gz"), ("macos-arm64", "verible-*-macOS.tar.gz"),
+            ("windows-x64", "verible-*-win64.zip"),
+        ])),
+        "Install Verible (https://github.com/chipsalliance/verible/releases)."),
     server!("ada_language_server", "ada_language_server", [], ["ada"], &["alire.toml", "*.gpr", ".git"],
         Manual, "Install the Ada Language Server (https://github.com/AdaCore/ada_language_server)."),
     server!("pasls", "pasls", [], ["pascal"], &["*.lpi", ".git"],
@@ -209,6 +329,115 @@ pub static SERVERS: &[ServerSpec] = &[
         Manual, "Run `raco pkg install racket-langserver`."),
     server!("cobol-lsp", "cobol-language-support", [], ["cobol"], GIT,
         Manual, "Install the Eclipse Che4z COBOL language server and set its start command in lsp.json."),
+    // ---- add-ons: run beside the main server, as zedex runs them ------
+    ServerSpec {
+        addon: true,
+        requires_marker: true,
+        settings: Some(ESLINT_SETTINGS),
+        ..server!("eslint", "vscode-eslint-language-server", ["--stdio"],
+            ["javascript.js", "javascript", "typescript"], ESLINT_CONFIGS,
+            Npm(&["vscode-langservers-extracted"]), "Run `npm install -g vscode-langservers-extracted`.")
+    },
+    ServerSpec {
+        addon: true,
+        requires_marker: true,
+        ..server!("tailwindcss-language-server", "tailwindcss-language-server", ["--stdio"],
+            ["html", "css", "javascript.js", "javascript", "typescript", "php"], TAILWIND_CONFIGS,
+            Npm(&["@tailwindcss/language-server"]), "Run `npm install -g @tailwindcss/language-server`.")
+    },
+    ServerSpec {
+        addon: true,
+        ..server!("ruff", "ruff", ["server"], ["python"],
+            &["pyproject.toml", "ruff.toml", ".ruff.toml", ".git"],
+            GitHub(download!("astral-sh/ruff", "ruff", [
+                ("linux-x64", "ruff-x86_64-unknown-linux-gnu.tar.gz"),
+                ("linux-arm64", "ruff-aarch64-unknown-linux-gnu.tar.gz"),
+                ("macos-x64", "ruff-x86_64-apple-darwin.tar.gz"),
+                ("macos-arm64", "ruff-aarch64-apple-darwin.tar.gz"),
+                ("windows-x64", "ruff-x86_64-pc-windows-msvc.zip"),
+                ("windows-arm64", "ruff-aarch64-pc-windows-msvc.zip"),
+            ])),
+            "Run `pip install ruff`.")
+    },
+    ServerSpec {
+        addon: true,
+        requires_marker: true,
+        ..server!("biome", "biome", ["lsp-proxy"], ["javascript.js", "javascript", "typescript", "json", "css"],
+            &["biome.json", "biome.jsonc"],
+            GitHub(download!("biomejs/biome", "biome*", [
+                ("linux-x64", "biome-linux-x64"), ("linux-arm64", "biome-linux-arm64"),
+                ("macos-x64", "biome-darwin-x64"), ("macos-arm64", "biome-darwin-arm64"),
+                ("windows-x64", "biome-win32-x64.exe"), ("windows-arm64", "biome-win32-arm64.exe"),
+            ])),
+            "Run `npm install -g @biomejs/biome`.")
+    },
+    // ---- languages that zedex extensions add (`ext:` names), with the
+    // ---- server ids those extensions use
+    server!("zls", "zls", [], ["ext:zig"], &["build.zig", "build.zig.zon", ".git"],
+        GitHub(download!("zigtools/zls", "zls", [
+            ("linux-x64", "zls-x86_64-linux.tar.xz"), ("linux-arm64", "zls-aarch64-linux.tar.xz"),
+            ("macos-x64", "zls-x86_64-macos.tar.xz"), ("macos-arm64", "zls-aarch64-macos.tar.xz"),
+            ("windows-x64", "zls-x86_64-windows.zip"),
+        ])),
+        "Install ZLS (https://github.com/zigtools/zls)."),
+    server!("tinymist", "tinymist", [], ["ext:typst"], &["typst.toml", ".git"],
+        GitHub(download!("Myriad-Dreamin/tinymist", "tinymist*", [
+            ("linux-x64", "tinymist-linux-x64"), ("linux-arm64", "tinymist-linux-arm64"),
+            ("macos-x64", "tinymist-darwin-x64"), ("macos-arm64", "tinymist-darwin-arm64"),
+            ("windows-x64", "tinymist-win32-x64.exe"),
+        ])),
+        "Install Tinymist (https://github.com/Myriad-Dreamin/tinymist)."),
+    server!("marksman", "marksman", ["server"], ["ext:markdown"], &[".marksman.toml", ".git"],
+        GitHub(download!("artempyanykh/marksman", "marksman*", [
+            ("linux-x64", "marksman-linux-x64"), ("linux-arm64", "marksman-linux-arm64"),
+            ("macos-x64", "marksman-macos"), ("macos-arm64", "marksman-macos"),
+            ("windows-x64", "marksman.exe"),
+        ])),
+        "Install Marksman (https://github.com/artempyanykh/marksman)."),
+    server!("clojure-lsp", "clojure-lsp", [], ["ext:clojure"], &["deps.edn", "project.clj", "bb.edn", ".git"],
+        GitHub(download!("clojure-lsp/clojure-lsp", "clojure-lsp", [
+            ("linux-x64", "clojure-lsp-native-linux-amd64.zip"),
+            ("linux-arm64", "clojure-lsp-native-linux-aarch64.zip"),
+            ("macos-x64", "clojure-lsp-native-macos-amd64.zip"),
+            ("macos-arm64", "clojure-lsp-native-macos-aarch64.zip"),
+            ("windows-x64", "clojure-lsp-native-windows-amd64.zip"),
+        ])),
+        "Install clojure-lsp (https://clojure-lsp.io/installation/)."),
+    server!("gleam", "gleam", ["lsp"], ["ext:gleam"], &["gleam.toml", ".git"],
+        GitHub(download!("gleam-lang/gleam", "gleam", [
+            ("linux-x64", "gleam-v*-x86_64-unknown-linux-musl.tar.gz"),
+            ("linux-arm64", "gleam-v*-aarch64-unknown-linux-musl.tar.gz"),
+            ("macos-x64", "gleam-v*-x86_64-apple-darwin.tar.gz"),
+            ("macos-arm64", "gleam-v*-aarch64-apple-darwin.tar.gz"),
+            ("windows-x64", "gleam-v*-x86_64-pc-windows-msvc.zip"),
+        ])),
+        "Install Gleam (https://gleam.run/getting-started/installing/)."),
+    server!("kotlin-language-server", "kotlin-language-server", [], ["ext:kotlin"],
+        &["settings.gradle.kts", "settings.gradle", "build.gradle.kts", "pom.xml", ".git"],
+        GitHub(download!("fwcd/kotlin-language-server", "kotlin-language-server", [("any", "server.zip")])),
+        "Install the Kotlin language server (https://github.com/fwcd/kotlin-language-server); it needs Java."),
+    server!("nil", "nil", [], ["ext:nix"], &["flake.nix", ".git"],
+        GitHub(download!("oxalica/nil", "nil*", [("linux-x64", "nil-x86_64-linux")])),
+        "Install nil (https://github.com/oxalica/nil)."),
+    server!("dockerfile-language-server", "docker-langserver", ["--stdio"], ["ext:dockerfile"], GIT,
+        Npm(&["dockerfile-language-server-nodejs"]), "Run `npm install -g dockerfile-language-server-nodejs`."),
+    server!("svelte-language-server", "svelteserver", ["--stdio"], ["ext:svelte"], &["svelte.config.js", "package.json", ".git"],
+        Npm(&["svelte-language-server"]), "Run `npm install -g svelte-language-server`."),
+    server!("vue-language-server", "vue-language-server", ["--stdio"], ["ext:vue.js"], &["package.json", ".git"],
+        Npm(&["@vue/language-server"]), "Run `npm install -g @vue/language-server`."),
+    server!("prisma-language-server", "prisma-language-server", ["--stdio"], ["ext:prisma"], &["package.json", ".git"],
+        Npm(&["@prisma/language-server"]), "Run `npm install -g @prisma/language-server`."),
+    server!("elm-language-server", "elm-language-server", ["--stdio"], ["ext:elm"], &["elm.json", ".git"],
+        Npm(&["@elm-tooling/elm-language-server"]), "Run `npm install -g @elm-tooling/elm-language-server`."),
+    server!("graphql", "graphql-lsp", ["server", "-m", "stream"], ["ext:graphql"],
+        &[".graphqlrc", ".graphqlrc.yml", ".graphqlrc.json", "graphql.config.js", "package.json", ".git"],
+        Npm(&["graphql-language-service-cli"]), "Run `npm install -g graphql-language-service-cli`."),
+    server!("terraform-ls", "terraform-ls", ["serve"], ["ext:terraform"], &[".terraform", ".git"],
+        Manual, "Install terraform-ls (https://github.com/hashicorp/terraform-ls)."),
+    server!("dart", "dart", ["language-server", "--protocol=lsp"], ["ext:dart"], &["pubspec.yaml", ".git"],
+        Manual, "The Dart language server comes with the Dart SDK (https://dart.dev/get-dart)."),
+    server!("elixir-ls", "elixir-ls", [], ["ext:elixir"], &["mix.exs", ".git"],
+        Manual, "Install ElixirLS (https://github.com/elixir-lsp/elixir-ls)."),
 ];
 
 /// The servers `language` (a `nex_core::lang` name) can use, best first.
@@ -249,7 +478,7 @@ mod tests {
         let mut ids = std::collections::HashSet::new();
         for s in SERVERS {
             assert!(ids.insert(s.id), "duplicate server id {}", s.id);
-            for l in s.languages {
+            for l in s.languages.iter().filter(|l| !l.starts_with("ext:")) {
                 assert!(
                     nex_core::lang::by_name(l).is_some(),
                     "{}: unknown language {l}",

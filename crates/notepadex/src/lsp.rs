@@ -1077,12 +1077,18 @@ mod tests {
     fn extension_servers_join_the_config() {
         let mut c = Config::default();
         let servers = vec![
-            ("elixir-ls".to_string(), vec!["ext:elixir".to_string()]),
+            (
+                "roc_language_server".to_string(),
+                vec!["ext:roc".to_string()],
+            ),
             ("phpactor".to_string(), vec!["php".to_string()]),
         ];
         merge_extension_servers(&mut c, &servers);
-        assert_eq!(c.candidates("ext:elixir"), ["elixir-ls"]);
-        assert_eq!(c.servers["elixir-ls"].command.as_deref(), Some("elixir-ls"));
+        assert_eq!(c.candidates("ext:roc"), ["roc_language_server"]);
+        assert_eq!(
+            c.servers["roc_language_server"].command.as_deref(),
+            Some("roc_language_server")
+        );
         // a built-in server keeps its own command line
         assert!(c.servers["phpactor"].command.is_none());
         assert_eq!(c.candidates("php")[0], "phpactor");
