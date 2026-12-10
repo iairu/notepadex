@@ -135,6 +135,14 @@ fn civil_from_days(z: i64) -> (i64, u32, u32) {
 }
 
 /// Current date and time (UTC until local time zones are wired in).
+/// "16:24 10/26/1985" becomes "10/26/1985 16:24": the date first.
+pub fn reverse_date_time(text: &str) -> String {
+    match text.split_once(' ') {
+        Some((time, date)) => format!("{date} {time}"),
+        None => text.to_string(),
+    }
+}
+
 pub fn date_time(long: bool) -> String {
     let secs = crate::platform::clock_secs();
     let days = secs.div_euclid(86_400);
@@ -319,8 +327,16 @@ impl App {
             }
             IDM_EDIT_DELETE => self.doc().for_each_selection(|d| d.delete_forward()),
             IDM_EDIT_SELECTALL => self.doc().select_all(),
-            IDM_EDIT_INSERT_DATETIME_SHORT => self.doc().insert(&date_time(false)),
-            IDM_EDIT_INSERT_DATETIME_LONG => self.doc().insert(&date_time(true)),
+            IDM_EDIT_INSERT_DATETIME_SHORT | IDM_EDIT_INSERT_DATETIME_LONG => {
+                let text = date_time(id == IDM_EDIT_INSERT_DATETIME_LONG);
+                // Preferences > Multi-Instance & Date: date before time
+                let text = if crate::prefs::reverse_date_order(self) {
+                    reverse_date_time(&text)
+                } else {
+                    text
+                };
+                self.doc().insert(&text);
+            }
             IDM_EDIT_FULLPATHTOCLIP => ctx.copy_text(self.tab().full_name()),
             IDM_EDIT_FILENAMETOCLIP => ctx.copy_text(self.tab().name()),
             IDM_EDIT_CURRENTDIRTOCLIP => {
@@ -439,22 +455,13 @@ impl App {
 
             // ----- Search --------------------------------------------------
             IDM_SEARCH_FIND | IDM_SEARCH_REPLACE | IDM_SEARCH_FINDINFILES | IDM_SEARCH_MARK => {
-                let seed = {
-                    let doc = self.doc();
-                    if doc.sel.is_empty() {
-                        let (a, b) = doc.word_at(doc.sel.caret);
-                        doc.slice(a, b).trim().to_string()
-                    } else {
-                        doc.selected_text()
-                    }
-                };
                 let tab = match id {
                     IDM_SEARCH_FIND => 0,
                     IDM_SEARCH_REPLACE => 1,
                     IDM_SEARCH_FINDINFILES => 2,
                     _ => 4,
                 };
-                self.dialogs.open_find(tab, Some(seed));
+                crate::prefs::open_find(self, tab);
             }
             IDM_SEARCH_FINDNEXT => {
                 dialogs::find_next(self, ctx, false);
