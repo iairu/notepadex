@@ -30,7 +30,7 @@ pub const MARK_BOOKMARK: u32 = 20;
 
 /// The first [`Document`] mark style that holds a plugin's indicator:
 /// indicator `n` is style `INDICATOR_STYLE + n`.
-pub const INDICATOR_STYLE: u8 = 64;
+pub const INDICATOR_STYLE: u8 = crate::editor::PLUGIN_STYLE;
 
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Default)]
@@ -74,11 +74,25 @@ impl Default for Indicator {
 }
 
 /// How a plugin drew a marker (`SCI_MARKERDEFINE`, `SCI_MARKERSETBACK`).
-#[derive(Clone, Copy, Debug, Default, PartialEq)]
+#[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Marker {
     pub symbol: u32,
     pub fore: u32,
     pub back: u32,
+    /// `SCI_MARKERSETALPHA`, 256 for none (`SC_ALPHA_NOALPHA`).
+    pub alpha: u32,
+}
+
+impl Default for Marker {
+    /// Scintilla's: a circle, black on white.
+    fn default() -> Self {
+        Marker {
+            symbol: 0,
+            fore: 0,
+            back: 0xFFFFFF,
+            alpha: 256,
+        }
+    }
 }
 
 /// What Scintilla keeps per view.
@@ -183,6 +197,157 @@ pub struct DocExtra {
     pub ranges: Vec<Vec<u8>>,
     /// `SCI_SETREADONLY` set by a plugin.
     pub read_only: Option<bool>,
+    /// The edits since the plugins were last told (`SCN_MODIFIED`).
+    pub watch: Option<Watch>,
+}
+
+/// Follows the edits of a document, for `SCN_MODIFIED`.
+pub struct Watch {
+    edits: nex_core::text::Subscription<usize>,
+    /// The text as the plugins last heard of it, for the deleted text.
+    before: nex_core::text::Rope,
+    revision: u64,
+}
+
+impl std::fmt::Debug for Watch {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("Watch")
+            .field("revision", &self.revision)
+            .finish()
+    }
+}
+
+/// One `SCN_MODIFIED`: text inserted or deleted at a byte position.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Modification {
+    pub position: usize,
+    pub inserted: bool,
+    pub text: Vec<u8>,
+    /// Line breaks added, negative when deleted.
+    pub lines_added: isize,
+    /// The line the change starts on.
+    pub line: usize,
+}
+
+fn rope_bytes(rope: &nex_core::text::Rope, range: std::ops::Range<usize>) -> Vec<u8> {
+    let mut out = Vec::with_capacity(range.len());
+    for chunk in rope.chunks_in_range(range) {
+        out.extend_from_slice(chunk.as_bytes());
+    }
+    out
+}
+
+fn breaks(text: &[u8]) -> isize {
+    text.iter().filter(|&&b| b == b'\n').count() as isize
+}
+
+impl DocExtra {
+    /// What changed in `doc` since the last call, in the order Scintilla
+    /// tells of it: for each edit, the deletion, then the insertion. The
+    /// first call only starts following the document. Markers move with
+    /// their lines.
+    pub fn modifications(&mut self, doc: &mut Document) -> Vec<Modification> {
+        let Some(watch) = &mut self.watch else {
+            self.watch = Some(Watch {
+                edits: doc.subscribe(),
+                before: doc.rope().clone(),
+                revision: doc.revision(),
+            });
+            return Vec::new();
+        };
+        if watch.revision == doc.revision() {
+            return Vec::new();
+        }
+        let mut edits = watch.edits.consume().into_inner();
+        let after = doc.rope().clone();
+        if edits.is_empty() {
+            // maybe a new buffer (the file was reloaded): follow that one,
+            // and tell of all of it if the text is not the same
+            watch.edits = doc.subscribe();
+            let same = after.len() == watch.before.len()
+                && after
+                    .chunks()
+                    .flat_map(|c| c.bytes())
+                    .eq(watch.before.chunks().flat_map(|c| c.bytes()));
+            if !same {
+                edits.push(nex_core::text::Edit {
+                    old: 0..watch.before.len(),
+                    new: 0..after.len(),
+                });
+            }
+        }
+        let before = std::mem::replace(&mut watch.before, after.clone());
+        watch.revision = doc.revision();
+        let mut out = Vec::new();
+        for e in edits {
+            let at = e.new.start;
+            let line = after.offset_to_point(at.min(after.len())).row as usize;
+            if !e.old.is_empty() {
+                let text = rope_bytes(&before, e.old.clone());
+                let lines = breaks(&text);
+                self.shift_markers(line, -lines);
+                out.push(Modification {
+                    position: at,
+                    inserted: false,
+                    lines_added: -lines,
+                    text,
+                    line,
+                });
+            }
+            if !e.new.is_empty() {
+                let text = rope_bytes(&after, e.new.clone());
+                let lines = breaks(&text);
+                self.shift_markers(line, lines);
+                out.push(Modification {
+                    position: at,
+                    inserted: true,
+                    lines_added: lines,
+                    text,
+                    line,
+                });
+            }
+        }
+        out
+    }
+
+    /// Moves the markers below `line` by `by` lines; the markers of
+    /// deleted lines go to `line`, as Scintilla merges them.
+    fn shift_markers(&mut self, line: usize, by: isize) {
+        if by == 0 {
+            return;
+        }
+        let gone = |l: usize| by < 0 && l > line && l <= line + (-by) as usize;
+        let moved = |l: usize| {
+            if l <= line {
+                l
+            } else if gone(l) {
+                line
+            } else {
+                (l as isize + by) as usize
+            }
+        };
+        let old = std::mem::take(&mut self.markers);
+        for (l, mask) in old {
+            *self.markers.entry(moved(l)).or_default() |= mask;
+        }
+        for (l, _) in self.marker_handles.values_mut() {
+            *l = moved(*l);
+        }
+        for map in [&mut self.annotations, &mut self.eol_annotations] {
+            let old = std::mem::take(map);
+            for (l, text) in old {
+                if !gone(l) {
+                    map.insert(moved(l), text);
+                }
+            }
+        }
+        let old = std::mem::take(&mut self.line_states);
+        for (l, v) in old {
+            if !gone(l) {
+                self.line_states.insert(moved(l), v);
+            }
+        }
+    }
 }
 
 /// One view as a plugin addresses it: the document, NotepadEX's view of it
@@ -1377,6 +1542,29 @@ impl Sci<'_> {
                 }
                 0
             }
+            SCI_MARKERSETFORETRANSLUCENT | SCI_MARKERSETBACKTRANSLUCENT => {
+                let m = self.extra.markers.entry(w as u32).or_default();
+                let rgb = l as u32 & 0xFFFFFF;
+                if msg == SCI_MARKERSETFORETRANSLUCENT {
+                    m.fore = rgb;
+                } else {
+                    m.back = rgb;
+                    m.alpha = (l as u32 >> 24) & 0xFF;
+                }
+                0
+            }
+            SCI_MARKERSETALPHA => {
+                self.extra.markers.entry(w as u32).or_default().alpha = l as u32;
+                0
+            }
+            SCI_MARKERDEFINEPIXMAP => {
+                self.extra.markers.entry(w as u32).or_default().symbol = SC_MARK_PIXMAP;
+                0
+            }
+            SCI_MARKERDEFINERGBAIMAGE => {
+                self.extra.markers.entry(w as u32).or_default().symbol = SC_MARK_RGBAIMAGE;
+                0
+            }
             SCI_MARKERSYMBOLDEFINED => self
                 .extra
                 .markers
@@ -1883,6 +2071,46 @@ pub fn translate_regex(pattern: &str, posix: bool) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn modifications_and_markers() {
+        let mut doc = Document::new();
+        doc.eol = nex_core::Eol::Unix;
+        doc.insert("one\ntwo\nthree\nfour\n");
+        let mut data = DocExtra::default();
+        assert!(data.modifications(&mut doc).is_empty());
+        data.markers.insert(3, 1 << 2);
+        data.markers.insert(1, 1 << 3);
+        // replace "two\nthree" by "2"
+        let (a, b) = (doc.line_start(1), doc.line_end(2));
+        doc.replace_range(a, b, "2");
+        let mods = data.modifications(&mut doc);
+        assert_eq!(mods.len(), 2);
+        assert_eq!(
+            mods[0],
+            Modification {
+                position: 4,
+                inserted: false,
+                text: b"two\nthree".to_vec(),
+                lines_added: -1,
+                line: 1
+            }
+        );
+        assert_eq!(
+            (mods[1].inserted, mods[1].text.clone(), mods[1].lines_added),
+            (true, b"2".to_vec(), 0)
+        );
+        // "four" moved up a line; the marker of line 2 went to line 1
+        assert_eq!(data.markers.get(&2), Some(&(1 << 2)));
+        assert_eq!(data.markers.get(&1), Some(&(1 << 3)));
+        assert!(data.modifications(&mut doc).is_empty());
+        // a whole new document
+        let mut other = Document::new();
+        other.insert("x");
+        let mods = data.modifications(&mut other);
+        assert_eq!(mods.len(), 2);
+        assert_eq!(mods[1].text, b"x".to_vec());
+    }
 
     struct Fixture {
         doc: Document,
