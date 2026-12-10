@@ -346,21 +346,9 @@ fn preference_defaults(page: &str) -> DialogState {
             d.set_checked("IDD_AUTOC_USEENTER", true);
             d.set_checked("IDD_FUNC_CHECK", true);
         }
-        "Multi-Instance & Date" => {
-            d.set_text("IDC_DATETIMEFORMAT_EDIT", "yyyy-MM-dd HH:mm:ss");
-        }
-        "Search Engine" => {
-            d.texts.insert(
-                "radio:IDC_SEARCHENGINE_DUCKDUCKGO_RADIO".to_string(),
-                "IDC_SEARCHENGINE_GOOGLE_RADIO".to_string(),
-            );
-            d.set_text(
-                "IDC_SEARCHENGINE_EDIT",
-                "https://www.google.com/search?q=$(CURRENT_WORD)",
-            );
-        }
         _ => {}
     }
+    crate::prefs::defaults(page, &mut d);
     d
 }
 
@@ -535,6 +523,14 @@ impl Dialogs {
         &mut self.preference_pages
     }
 
+    pub fn preference_page_mut(&mut self, title: &str) -> &mut DialogState {
+        let page = PREFERENCE_PAGES
+            .iter()
+            .position(|(t, _)| *t == title)
+            .expect("a Preferences page");
+        &mut self.preference_pages[page]
+    }
+
     /// Opens Preferences on `page` and points at one of its controls.
     pub fn open_preference(&mut self, page: usize, control: Option<String>, now: f64) {
         self.preferences_open = true;
@@ -635,8 +631,10 @@ fn show_find(app: &mut App, ctx: &egui::Context) {
     // the ▲ ▼ buttons in place of Find Next and Backward direction
     let two_buttons = app.dialogs.find.checked("IDC_2_BUTTONS_MODE") && tab <= 1;
     let compact = app.dialogs.find.checked("#compact");
+    let monospace = crate::prefs::searching(app).monospace;
     {
         let f = &mut app.dialogs.find;
+        f.set_checked("#monospace", monospace);
         f.set_text("IDC_FINDPREV#label", "▲");
         f.set_text("IDC_FINDNEXT#label", "▼ Find Next");
         f.set_text(
@@ -834,7 +832,10 @@ fn show_preferences(app: &mut App, ctx: &egui::Context) {
         .copied()
         .unwrap_or(0);
     let sub = resources::dialog(PREFERENCE_PAGES[page].1);
+    let title = PREFERENCE_PAGES[page].0;
     let page_state = &mut d.preference_pages[page];
+    crate::prefs::sync_page(title, page_state);
+    let mut page_events = dialog::DialogEvents::default();
     let mut open = true;
     let events = dialog::show_window(
         ctx,
@@ -850,13 +851,14 @@ fn show_preferences(app: &mut App, ctx: &egui::Context) {
                     (sub.x as f32 * DLU_X).round(),
                     (sub.y as f32 * DLU_Y).round(),
                 );
-            dialog::show_controls(ui, sub, sub_origin, page_state, &all);
+            page_events = dialog::show_controls(ui, sub, sub_origin, page_state, &all);
         },
     );
     if events.clicked.as_deref() == Some("IDC_BUTTON_CLOSE") {
         open = false;
     }
     d.preferences_open = open;
+    crate::prefs::page_events(app, ctx, title, &page_events);
 }
 
 fn show_generic(app: &mut App, ctx: &egui::Context) {
