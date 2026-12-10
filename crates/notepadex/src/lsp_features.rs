@@ -1,0 +1,1754 @@
+//! The language-server features beyond completion and hover, in the
+//! editor: find references, rename, code actions, formatting (and format
+//! on save), signature help, the document's and the project's symbols
+//! (palette `@` and `#`, Function List), inlay hints, code lenses,
+//! semantic highlighting, document highlights, folding ranges, expand and
+//! shrink selection, call and type hierarchy, document links and a
+//! project-wide problems list.
+//!
+//! As in zedex, results with several places (references, calls,
+//! problems) open in a list (here the Search results panel), a single
+//! place is jumped to, and edits from the server (rename, code actions,
+//! formatting) apply to open documents and open the other files they
+//! touch, unsaved, so they can be reviewed and undone.
+
+use crate::app::App;
+use crate::find_ops::{FileHits, Hit};
+use crate::lsp::{from_lsp, to_lsp, *};
+use crate::lsp_ui::SemanticSpan;
+use nex_core::Document;
+use nex_lsp::features::{
+    CodeAction, CodeLens, FileChange, FormatOptions, LspCommand, Symbol, WorkspaceEdit,
+};
+use nex_lsp::{Answer, Command, Diagnostic, Location, Query, Range, TextEdit, Triggers};
+use std::collections::{BTreeMap, HashMap};
+use std::path::{Path, PathBuf};
+use std::sync::Arc;
+
+/// Seconds the document must rest before hints, tokens, lenses and
+/// folding ranges are asked again.
+const SETTLE: f64 = 0.35;
+/// Seconds the caret must rest before its symbol is highlighted.
+const CARET_SETTLE: f64 = 0.25;
+/// Seconds a save waits for format on save.
+const FORMAT_TIMEOUT: f64 = 2.0;
+
+/// Options from `lsp.json` (top level), toggled from the palette.
+#[derive(Debug, Clone, Copy)]
+pub struct Options {
+    pub format_on_save: bool,
+    pub inlay_hints: bool,
+    pub semantic_tokens: bool,
+    pub code_lens: bool,
+    pub document_highlights: bool,
+    pub folding: bool,
+}
+
+impl Default for Options {
+    fn default() -> Self {
+        // zedex's defaults
+        Options {
+            format_on_save: false,
+            inlay_hints: false,
+            semantic_tokens: false,
+            code_lens: false,
+            document_highlights: true,
+            folding: true,
+        }
+    }
+}
+
+impl Options {
+    pub fn from_config(c: &nex_lsp::Config) -> Options {
+        let d = Options::default();
+        let get = |k: &str, default: bool| c.options.get(k).copied().unwrap_or(default);
+        Options {
+            format_on_save: get("format_on_save", d.format_on_save),
+            inlay_hints: get("inlay_hints", d.inlay_hints),
+            semantic_tokens: get("semantic_tokens", d.semantic_tokens),
+            code_lens: get("code_lens", d.code_lens),
+            document_highlights: get("document_highlights", d.document_highlights),
+            folding: get("folding_ranges", d.folding),
+        }
+    }
+}
+
+enum Pending {
+    Goto {
+        what: &'static str,
+    },
+    References {
+        name: String,
+    },
+    PrepareRename {
+        tab: u64,
+        word: String,
+    },
+    Rename,
+    CodeActions {
+        tab: u64,
+        lenses: Vec<CodeLens>,
+        /// Organize Imports: run the first one.
+        run_first: bool,
+    },
+    Run,
+    Format {
+        tab: u64,
+        revision: u64,
+        then_save: bool,
+    },
+    Signature {
+        tab: u64,
+        open: usize,
+    },
+    Inlay {
+        tab: u64,
+        revision: u64,
+    },
+    Lenses {
+        tab: u64,
+        revision: u64,
+    },
+    Semantic {
+        tab: u64,
+        revision: u64,
+    },
+    Folding {
+        tab: u64,
+        revision: u64,
+    },
+    Highlights {
+        tab: u64,
+        revision: u64,
+    },
+    Selection {
+        tab: u64,
+    },
+    Hierarchy {
+        title: String,
+    },
+    Outline {
+        tab: u64,
+        revision: u64,
+    },
+    WorkspaceSymbols {
+        query: String,
+    },
+    Links {
+        tab: u64,
+        caret: usize,
+    },
+}
+
+impl Pending {
+    /// Asked by a command (not automatically while typing or resting).
+    fn asked(&self) -> bool {
+        matches!(
+            self,
+            Pending::Goto { .. }
+                | Pending::References { .. }
+                | Pending::Rename
+                | Pending::Run
+                | Pending::Hierarchy { .. }
+                | Pending::PrepareRename { .. }
+                | Pending::Selection { .. }
+                | Pending::Links { .. }
+        )
+    }
+}
+
+/// Per tab: what was last asked automatically.
+#[derive(Default)]
+struct Auto {
+    revision: u64,
+    changed_at: f64,
+    sent: Option<u64>,
+    caret: usize,
+    caret_at: f64,
+    highlight_sent: Option<(u64, usize)>,
+    outline_sent: Option<u64>,
+}
+
+/// An entry of the code action list.
+#[derive(Clone)]
+enum Item {
+    Action(CodeAction),
+    Lens(CodeLens),
+}
+
+struct ActionList {
+    tab: u64,
+    items: Vec<Item>,
+    selected: usize,
+}
+
+struct RenameBox {
+    tab: u64,
+    pos: usize,
+    name: String,
+    focus: bool,
+}
+
+/// Expand Selection: tab, ranges innermost first, where the selection is.
+type SelectionWalk = (u64, Vec<(usize, usize)>, usize);
+
+/// Where a palette symbol goes.
+#[derive(Clone)]
+struct Target {
+    path: Option<PathBuf>,
+    tab: u64,
+    range: Range,
+}
+
+#[derive(Default)]
+pub struct State {
+    pub options: Options,
+    pending: HashMap<u64, Pending>,
+    pub triggers: HashMap<u64, Triggers>,
+    /// Problems by file, then server.
+    problems: BTreeMap<PathBuf, BTreeMap<String, Vec<Diagnostic>>>,
+    actions: Option<ActionList>,
+    rename: Option<RenameBox>,
+    auto: HashMap<u64, Auto>,
+    /// The symbols the palette lists (`@` / `#`) and where they go.
+    palette_targets: Vec<Target>,
+    palette_asked: Option<String>,
+    /// Tab outlines (Function List), with the revision they are for.
+    pub outlines: HashMap<u64, (u64, Vec<Symbol>)>,
+    /// Saves waiting for format on save: tab and deadline.
+    saving: Vec<(u64, f64)>,
+    /// Expand Selection: the ranges around the caret, innermost first, and
+    /// how far out the selection is.
+    selection: Option<SelectionWalk>,
+}
+
+struct Caps {
+    inlay_hints: bool,
+    code_lens: bool,
+    semantic_tokens: bool,
+    folding: bool,
+    highlights: bool,
+    symbols: bool,
+}
+
+fn offers(app: &mut App, ctx: &egui::Context, tab: u64, capability: &str) -> bool {
+    state(app, ctx)
+        .triggers
+        .get(&tab)
+        .is_some_and(|t| t.offers(capability))
+}
+
+fn now(ctx: &egui::Context) -> f64 {
+    ctx.input(|i| i.time)
+}
+
+fn tab_index(app: &App, tab: u64) -> Option<usize> {
+    app.tabs.iter().position(|t| t.id == tab)
+}
+
+fn running_tab(app: &mut App, ctx: &egui::Context) -> Option<(usize, u64)> {
+    if app.tabs.is_empty() {
+        return None;
+    }
+    let index = app.active.min(app.tabs.len() - 1);
+    let tab = app.tabs[index].id;
+    server_running(app, tab).then(|| {
+        let _ = ctx;
+        (index, tab)
+    })
+}
+
+/// Sends `query` about `tab` and remembers what to do with the answer.
+fn ask(app: &mut App, ctx: &egui::Context, tab: u64, query: Query, then: Pending) {
+    let n = native(app, ctx);
+    let request = n.manager.request_id();
+    n.manager.send(Command::Query {
+        doc: tab,
+        request,
+        query,
+    });
+    n.features.pending.insert(request, then);
+}
+
+fn state<'a>(app: &'a mut App, ctx: &egui::Context) -> &'a mut State {
+    &mut native(app, ctx).features
+}
+
+fn format_options(app: &App) -> FormatOptions {
+    let indent = crate::lang_prefs::active_indent(app);
+    FormatOptions {
+        tab_size: indent.size as u32,
+        insert_spaces: indent.spaces,
+    }
+}
+
+// ---- commands ----------------------------------------------------------
+
+/// The palette commands of this module; false for any other.
+pub fn command(app: &mut App, ctx: &egui::Context, id: i32) -> bool {
+    if !(CMD_LSP_FIRST..=CMD_LSP_LAST).contains(&id) {
+        return false;
+    }
+    // toggles work without a server
+    let toggled = {
+        let o = &mut state(app, ctx).options;
+        match id {
+            CMD_LSP_TOGGLE_INLAY => Some(("Inlay hints", {
+                o.inlay_hints = !o.inlay_hints;
+                o.inlay_hints
+            })),
+            CMD_LSP_TOGGLE_SEMANTIC => Some(("Semantic highlighting", {
+                o.semantic_tokens = !o.semantic_tokens;
+                o.semantic_tokens
+            })),
+            CMD_LSP_TOGGLE_LENS => Some(("Code lenses", {
+                o.code_lens = !o.code_lens;
+                o.code_lens
+            })),
+            CMD_LSP_TOGGLE_FORMAT_ON_SAVE => Some(("Format on save", {
+                o.format_on_save = !o.format_on_save;
+                o.format_on_save
+            })),
+            _ => None,
+        }
+    };
+    if let Some((what, on)) = toggled {
+        // what was drawn goes; what is wanted is asked again
+        for t in &mut app.tabs {
+            t.view.lsp.virtual_text.clear();
+            t.view.lsp.semantic = None;
+        }
+        for a in state(app, ctx).auto.values_mut() {
+            a.sent = None;
+        }
+        app.notify(ctx, format!("{what} {}", if on { "on" } else { "off" }));
+        return true;
+    }
+    if id == CMD_LSP_PROBLEMS {
+        show_problems(app);
+        return true;
+    }
+    let Some((index, tab)) = running_tab(app, ctx) else {
+        app.notify(ctx, "No language server runs for this document");
+        return true;
+    };
+    let doc = &app.tabs[index].doc;
+    let caret = doc.sel.caret;
+    let pos = to_lsp(doc, caret);
+    let (wa, wb) = doc.word_at(caret);
+    let word = doc.slice(wa, wb);
+    let selection = Range {
+        start: to_lsp(doc, doc.sel.start()),
+        end: to_lsp(doc, doc.sel.end()),
+    };
+    let whole = Range {
+        start: to_lsp(doc, 0),
+        end: to_lsp(doc, doc.len_chars()),
+    };
+    let revision = doc.revision();
+    match id {
+        CMD_LSP_DECLARATION => ask(
+            app,
+            ctx,
+            tab,
+            Query::Declaration(pos),
+            Pending::Goto {
+                what: "declaration",
+            },
+        ),
+        CMD_LSP_TYPE_DEFINITION => ask(
+            app,
+            ctx,
+            tab,
+            Query::TypeDefinition(pos),
+            Pending::Goto {
+                what: "type definition",
+            },
+        ),
+        CMD_LSP_IMPLEMENTATION => ask(
+            app,
+            ctx,
+            tab,
+            Query::Implementation(pos),
+            Pending::Goto {
+                what: "implementation",
+            },
+        ),
+        CMD_LSP_REFERENCES => ask(
+            app,
+            ctx,
+            tab,
+            Query::References {
+                pos,
+                include_declaration: true,
+            },
+            Pending::References { name: word },
+        ),
+        CMD_LSP_RENAME => ask(
+            app,
+            ctx,
+            tab,
+            Query::PrepareRename(pos),
+            Pending::PrepareRename { tab, word },
+        ),
+        CMD_LSP_CODE_ACTIONS => code_actions_with_lenses(app, ctx),
+        CMD_LSP_ORGANIZE_IMPORTS => ask(
+            app,
+            ctx,
+            tab,
+            Query::CodeActions {
+                range: whole,
+                only: vec!["source.organizeImports".into()],
+            },
+            Pending::CodeActions {
+                tab,
+                lenses: Vec::new(),
+                run_first: true,
+            },
+        ),
+        CMD_LSP_FORMAT => {
+            let options = format_options(app);
+            ask(
+                app,
+                ctx,
+                tab,
+                Query::Format(options),
+                Pending::Format {
+                    tab,
+                    revision,
+                    then_save: false,
+                },
+            );
+        }
+        CMD_LSP_FORMAT_SELECTION => {
+            let options = format_options(app);
+            ask(
+                app,
+                ctx,
+                tab,
+                Query::FormatRange {
+                    range: selection,
+                    options,
+                },
+                Pending::Format {
+                    tab,
+                    revision,
+                    then_save: false,
+                },
+            );
+        }
+        CMD_LSP_SIGNATURE => ask(
+            app,
+            ctx,
+            tab,
+            Query::SignatureHelp(pos),
+            Pending::Signature { tab, open: caret },
+        ),
+        CMD_LSP_EXPAND_SELECTION | CMD_LSP_SHRINK_SELECTION => {
+            let expand = id == CMD_LSP_EXPAND_SELECTION;
+            let sel = {
+                let d = &app.tabs[index].doc;
+                (d.sel.start(), d.sel.end())
+            };
+            let st = state(app, ctx);
+            // walking a list asked before, while the selection is one of it
+            if let Some((t, ranges, at)) = st.selection.as_mut() {
+                if *t == tab && ranges.get(*at) == Some(&sel) {
+                    let next = if expand {
+                        (*at + 1).min(ranges.len() - 1)
+                    } else {
+                        at.saturating_sub(1)
+                    };
+                    *at = next;
+                    let (a, b) = ranges[next];
+                    let t = &mut app.tabs[index];
+                    t.doc.select(a, b);
+                    t.view.reveal_caret = true;
+                    return true;
+                }
+            }
+            if expand {
+                ask(
+                    app,
+                    ctx,
+                    tab,
+                    Query::SelectionRanges(pos),
+                    Pending::Selection { tab },
+                );
+            }
+        }
+        CMD_LSP_INCOMING_CALLS | CMD_LSP_OUTGOING_CALLS => {
+            let outgoing = id == CMD_LSP_OUTGOING_CALLS;
+            ask(
+                app,
+                ctx,
+                tab,
+                Query::CallHierarchy { pos, outgoing },
+                Pending::Hierarchy {
+                    title: format!(
+                        "{} \"{word}\"",
+                        if outgoing { "Calls from" } else { "Calls to" }
+                    ),
+                },
+            );
+        }
+        CMD_LSP_SUPERTYPES | CMD_LSP_SUBTYPES => {
+            let supertypes = id == CMD_LSP_SUPERTYPES;
+            ask(
+                app,
+                ctx,
+                tab,
+                Query::TypeHierarchy { pos, supertypes },
+                Pending::Hierarchy {
+                    title: format!(
+                        "{} of \"{word}\"",
+                        if supertypes { "Supertypes" } else { "Subtypes" }
+                    ),
+                },
+            );
+        }
+        CMD_LSP_OPEN_LINK => ask(
+            app,
+            ctx,
+            tab,
+            Query::DocumentLinks,
+            Pending::Links { tab, caret },
+        ),
+        CMD_LSP_DOCUMENT_SYMBOLS => app.palette.show("@"),
+        CMD_LSP_WORKSPACE_SYMBOLS => app.palette.show("#"),
+        _ => return false,
+    }
+    true
+}
+
+/// File > Save with format on save: formats first, and saves when the
+/// server answered (or did not in time). False when the save should go
+/// ahead now.
+pub fn format_before_save(app: &mut App, ctx: &egui::Context, index: usize) -> bool {
+    let tab = app.tabs[index].id;
+    if !server_running(app, tab) || !state(app, ctx).options.format_on_save {
+        return false;
+    }
+    if !offers(app, ctx, tab, "documentFormattingProvider") {
+        return false;
+    }
+    let revision = app.tabs[index].doc.revision();
+    let options = {
+        let saved = app.active;
+        app.active = index;
+        let o = format_options(app);
+        app.active = saved;
+        o
+    };
+    let deadline = now(ctx) + FORMAT_TIMEOUT;
+    state(app, ctx).saving.push((tab, deadline));
+    ask(
+        app,
+        ctx,
+        tab,
+        Query::Format(options),
+        Pending::Format {
+            tab,
+            revision,
+            then_save: true,
+        },
+    );
+    true
+}
+
+// ---- once a frame ------------------------------------------------------
+
+/// Asks what the active document shows (hints, tokens, lenses, folding,
+/// highlights, outline) once it rests, and keeps the palette's symbols
+/// current.
+pub fn frame(app: &mut App, ctx: &egui::Context) {
+    let t = now(ctx);
+    // saves whose formatting did not come in time
+    let late: Vec<u64> = {
+        let st = state(app, ctx);
+        let late = st
+            .saving
+            .iter()
+            .filter(|(_, d)| *d <= t)
+            .map(|(tab, _)| *tab)
+            .collect();
+        st.saving.retain(|(_, d)| *d > t);
+        late
+    };
+    for tab in late {
+        if let Some(i) = tab_index(app, tab) {
+            app.save_tab(i, false);
+        }
+    }
+    let ids: Vec<u64> = app.tabs.iter().map(|t| t.id).collect();
+    {
+        let st = state(app, ctx);
+        st.auto.retain(|id, _| ids.contains(id));
+        st.outlines.retain(|id, _| ids.contains(id));
+        st.triggers.retain(|id, _| ids.contains(id));
+    }
+    popups(app, ctx);
+    let Some((index, tab)) = running_tab(app, ctx) else {
+        return;
+    };
+    let (revision, caret, len) = {
+        let d = &app.tabs[index].doc;
+        (d.revision(), d.sel.caret, d.len_chars())
+    };
+    let has = |app: &mut App, k: &str| offers(app, ctx, tab, k);
+    let caps = Caps {
+        inlay_hints: has(app, "inlayHintProvider"),
+        code_lens: has(app, "codeLensProvider"),
+        semantic_tokens: has(app, "semanticTokensProvider"),
+        folding: has(app, "foldingRangeProvider"),
+        highlights: has(app, "documentHighlightProvider"),
+        symbols: has(app, "documentSymbolProvider"),
+    };
+    let options = state(app, ctx).options;
+    let (due, highlight_due, outline_due) = {
+        let a = state(app, ctx).auto.entry(tab).or_default();
+        if a.revision != revision {
+            a.revision = revision;
+            a.changed_at = t;
+        }
+        if a.caret != caret {
+            a.caret = caret;
+            a.caret_at = t;
+        }
+        let rested = t - a.changed_at >= SETTLE;
+        let due = rested && a.sent != Some(revision);
+        if due {
+            a.sent = Some(revision);
+        }
+        let caret_rested = t - a.caret_at >= CARET_SETTLE && rested;
+        let highlight_due = caret_rested && a.highlight_sent != Some((revision, caret));
+        if highlight_due {
+            a.highlight_sent = Some((revision, caret));
+        }
+        let outline_due = rested && a.outline_sent != Some(revision);
+        (due, highlight_due, outline_due)
+    };
+    if !due || !highlight_due {
+        ctx.request_repaint_after(std::time::Duration::from_millis(120));
+    }
+    let doc = &app.tabs[index].doc;
+    let whole = Range {
+        start: to_lsp(doc, 0),
+        end: to_lsp(doc, len),
+    };
+    let pos = to_lsp(doc, caret);
+    if due {
+        if options.inlay_hints && caps.inlay_hints {
+            ask(
+                app,
+                ctx,
+                tab,
+                Query::InlayHints(whole),
+                Pending::Inlay { tab, revision },
+            );
+        }
+        if options.code_lens && caps.code_lens {
+            ask(
+                app,
+                ctx,
+                tab,
+                Query::CodeLenses,
+                Pending::Lenses { tab, revision },
+            );
+        }
+        if options.semantic_tokens && caps.semantic_tokens {
+            ask(
+                app,
+                ctx,
+                tab,
+                Query::SemanticTokens,
+                Pending::Semantic { tab, revision },
+            );
+        }
+        if options.folding && caps.folding {
+            ask(
+                app,
+                ctx,
+                tab,
+                Query::FoldingRanges,
+                Pending::Folding { tab, revision },
+            );
+        }
+    }
+    if highlight_due && options.document_highlights && caps.highlights {
+        ask(
+            app,
+            ctx,
+            tab,
+            Query::DocumentHighlight(pos),
+            Pending::Highlights { tab, revision },
+        );
+    }
+    // the outline, for the Function List and the palette's `@`
+    let wants_outline = app.panels.is_open(crate::panels::Panel::FunctionList)
+        || (app.palette.open && app.palette.query.starts_with('@'));
+    if wants_outline && outline_due && caps.symbols {
+        state(app, ctx).auto.entry(tab).or_default().outline_sent = Some(revision);
+        ask(
+            app,
+            ctx,
+            tab,
+            Query::DocumentSymbols,
+            Pending::Outline { tab, revision },
+        );
+    }
+    palette_symbols(app, ctx, tab, revision);
+}
+
+/// Servers know more than when they were last asked: ask again.
+pub fn refresh(app: &mut App, ctx: &egui::Context) {
+    let st = state(app, ctx);
+    for a in st.auto.values_mut() {
+        a.sent = None;
+        a.outline_sent = None;
+        a.highlight_sent = None;
+    }
+    st.palette_asked = None;
+}
+
+/// Keeps `app.palette.symbols` in step with its `@` / `#` query.
+fn palette_symbols(app: &mut App, ctx: &egui::Context, tab: u64, revision: u64) {
+    let query = app.palette.query.clone();
+    let mode = query.chars().next();
+    if !app.palette.open || !matches!(mode, Some('@') | Some('#')) {
+        state(app, ctx).palette_asked = None;
+        return;
+    }
+    if mode == Some('@') {
+        let outline = state(app, ctx)
+            .outlines
+            .get(&tab)
+            .filter(|(r, _)| *r == revision)
+            .map(|(_, s)| s.clone());
+        match outline {
+            Some(symbols) => {
+                let key = format!("@{revision}");
+                if state(app, ctx).palette_asked.as_deref() != Some(key.as_str()) {
+                    set_palette_symbols(app, ctx, tab, &symbols);
+                    state(app, ctx).palette_asked = Some(key);
+                }
+            }
+            None => app.palette.symbols = None,
+        }
+        return;
+    }
+    let q = query[1..].trim().to_string();
+    if state(app, ctx).palette_asked.as_deref() == Some(query.as_str()) {
+        return;
+    }
+    state(app, ctx).palette_asked = Some(query.clone());
+    if q.is_empty() {
+        app.palette.symbols = Some(Vec::new());
+        return;
+    }
+    ask(
+        app,
+        ctx,
+        tab,
+        Query::WorkspaceSymbols(q.clone()),
+        Pending::WorkspaceSymbols { query: q },
+    );
+}
+
+fn set_palette_symbols(app: &mut App, ctx: &egui::Context, tab: u64, symbols: &[Symbol]) {
+    let entries = symbols
+        .iter()
+        .map(|s| crate::palette::SymbolEntry {
+            label: format!("{}{}", "  ".repeat(s.depth as usize), s.name),
+            detail: match (&s.path, &s.container) {
+                (Some(p), _) => format!(
+                    "{}  {}",
+                    nex_lsp::features::symbol_kind_name(s.kind),
+                    p.display()
+                ),
+                (None, Some(c)) => {
+                    format!("{}  in {c}", nex_lsp::features::symbol_kind_name(s.kind))
+                }
+                (None, None) => nex_lsp::features::symbol_kind_name(s.kind).to_string(),
+            },
+        })
+        .collect();
+    let targets = symbols
+        .iter()
+        .map(|s| Target {
+            path: s.path.clone(),
+            tab,
+            range: s.selection,
+        })
+        .collect();
+    state(app, ctx).palette_targets = targets;
+    app.palette.symbols = Some(entries);
+}
+
+/// The palette's `@` / `#` row `i` was chosen.
+pub fn go_to_palette_symbol(app: &mut App, ctx: &egui::Context, i: usize) {
+    let Some(t) = state(app, ctx).palette_targets.get(i).cloned() else {
+        return;
+    };
+    match t.path {
+        Some(path) => go_to(app, &path, t.range),
+        None => {
+            if let Some(index) = tab_index(app, t.tab) {
+                app.activate(index);
+                select_range(app, index, t.range);
+            }
+        }
+    }
+}
+
+/// The Function List from the language server, when it has an outline
+/// for the document as it is: name (indented by depth) and line.
+pub fn outline(app: &App, index: usize) -> Option<Vec<(String, usize)>> {
+    let n = app.lsp.native.as_ref()?;
+    let tab = &app.tabs[index];
+    let (rev, symbols) = n.features.outlines.get(&tab.id)?;
+    if *rev != tab.doc.revision() {
+        return None;
+    }
+    Some(
+        symbols
+            .iter()
+            .map(|s| {
+                (
+                    format!("{}{}", "  ".repeat(s.depth as usize), s.name),
+                    s.selection.start.line as usize,
+                )
+            })
+            .collect(),
+    )
+}
+
+// ---- answers -----------------------------------------------------------
+
+/// Handles an answer; false when it was not for this module.
+pub fn answer(app: &mut App, ctx: &egui::Context, request: u64, answer: Answer) -> bool {
+    let Some(p) = state(app, ctx).pending.remove(&request) else {
+        return false;
+    };
+    if let Answer::Error(e) = &answer {
+        // automatic requests fail quietly
+        if p.asked() {
+            app.notify(ctx, format!("Language server: {e}"));
+        }
+        if let Pending::Format {
+            tab,
+            then_save: true,
+            ..
+        } = p
+        {
+            save_now(app, ctx, tab);
+        }
+        return true;
+    }
+    match (p, answer) {
+        (Pending::Goto { what }, Answer::Locations(locations)) => {
+            show_locations(app, ctx, what, &format!("Go to {what}"), locations)
+        }
+        (Pending::References { name }, Answer::Locations(locations)) => {
+            let title = format!("References to \"{name}\"");
+            show_locations(app, ctx, "reference", &title, locations)
+        }
+        (Pending::PrepareRename { tab, word }, a) => {
+            let name = match a {
+                Answer::PrepareRename(None) => {
+                    app.notify(ctx, "This symbol cannot be renamed");
+                    return true;
+                }
+                Answer::PrepareRename(Some((_, name))) if !name.is_empty() => name,
+                // the server takes any position, or offers no preparation
+                _ => word,
+            };
+            let Some(i) = tab_index(app, tab) else {
+                return true;
+            };
+            let pos = app.tabs[i].doc.sel.caret;
+            state(app, ctx).rename = Some(RenameBox {
+                tab,
+                pos,
+                name,
+                focus: true,
+            });
+        }
+        (Pending::Rename, Answer::Edit(edit)) => {
+            if edit.is_empty() {
+                app.notify(ctx, "Nothing to rename");
+            } else {
+                let files = apply_workspace_edit(app, &edit);
+                app.notify(
+                    ctx,
+                    format!(
+                        "Renamed in {files} file{}",
+                        if files == 1 { "" } else { "s" }
+                    ),
+                );
+            }
+        }
+        (
+            Pending::CodeActions {
+                tab,
+                lenses,
+                run_first,
+            },
+            a,
+        ) => {
+            let actions = match a {
+                Answer::CodeActions(a) => a,
+                _ => Vec::new(),
+            };
+            let mut items: Vec<Item> = actions
+                .into_iter()
+                .filter(|a| a.disabled.is_none())
+                .map(Item::Action)
+                .collect();
+            if run_first {
+                match items.into_iter().next() {
+                    Some(Item::Action(a)) => run_action(app, ctx, tab, a),
+                    _ => app.notify(ctx, "Nothing to organize"),
+                }
+                return true;
+            }
+            // the code lenses of the caret's line
+            if let Some(i) = tab_index(app, tab) {
+                let line = app.tabs[i].doc.line_of(app.tabs[i].doc.sel.caret) as u32;
+                items.extend(
+                    lenses
+                        .into_iter()
+                        .filter(|l| l.range.start.line == line && l.command.is_some())
+                        .map(Item::Lens),
+                );
+            }
+            if items.is_empty() {
+                app.notify(ctx, "No code actions here");
+            } else {
+                state(app, ctx).actions = Some(ActionList {
+                    tab,
+                    items,
+                    selected: 0,
+                });
+            }
+        }
+        (Pending::Run, _) => {}
+        (
+            Pending::Format {
+                tab,
+                revision,
+                then_save,
+            },
+            Answer::TextEdits(edits),
+        ) => {
+            if let Some(i) = tab_index(app, tab) {
+                // only onto the text it was asked for
+                if app.tabs[i].doc.revision() == revision && !edits.is_empty() {
+                    apply_text_edits(&mut app.tabs[i].doc, &edits);
+                }
+            }
+            if then_save {
+                save_now(app, ctx, tab);
+            }
+        }
+        (Pending::Format { tab, then_save, .. }, _) => {
+            if then_save {
+                save_now(app, ctx, tab);
+            }
+        }
+        (Pending::Signature { tab, open }, Answer::SignatureHelp(help)) => {
+            let Some(i) = tab_index(app, tab) else {
+                return true;
+            };
+            let view = &mut app.tabs[i].view.lsp;
+            view.calltip = help.map(|h| {
+                let param = h.active_parameter();
+                crate::lsp_ui::CallTip {
+                    open: view.calltip.as_ref().map_or(open, |c| c.open),
+                    signatures: h.signatures.into_iter().map(|s| s.label).collect(),
+                    current: h.active_signature,
+                    param,
+                }
+            });
+        }
+        (Pending::Inlay { tab, revision }, Answer::InlayHints(hints)) => {
+            let Some(i) = tab_index(app, tab) else {
+                return true;
+            };
+            if app.tabs[i].doc.revision() != revision {
+                return true;
+            }
+            let mut by_line: BTreeMap<usize, Vec<String>> = BTreeMap::new();
+            for h in hints {
+                let label = h.label.trim().to_string();
+                if !label.is_empty() {
+                    by_line
+                        .entry(h.position.line as usize)
+                        .or_default()
+                        .push(label);
+                }
+            }
+            let view = &mut app.tabs[i].view.lsp;
+            view.virtual_text.retain(|(_, t)| t.starts_with('\u{25B8}'));
+            view.virtual_text
+                .extend(by_line.into_iter().map(|(l, v)| (l, v.join("  "))));
+            view.virtual_text.sort_by_key(|(l, _)| *l);
+        }
+        (Pending::Lenses { tab, revision }, Answer::CodeLenses(lenses)) => {
+            let Some(i) = tab_index(app, tab) else {
+                return true;
+            };
+            if app.tabs[i].doc.revision() != revision {
+                return true;
+            }
+            let mut by_line: BTreeMap<usize, Vec<String>> = BTreeMap::new();
+            for l in &lenses {
+                if let Some(c) = &l.command {
+                    by_line
+                        .entry(l.range.start.line as usize)
+                        .or_default()
+                        .push(c.title.clone());
+                }
+            }
+            let view = &mut app.tabs[i].view.lsp;
+            // lens titles start with a marker; inlay hints keep their place
+            view.virtual_text
+                .retain(|(_, t)| !t.starts_with('\u{25B8}'));
+            view.virtual_text.extend(
+                by_line
+                    .into_iter()
+                    .map(|(l, v)| (l, format!("\u{25B8} {}", v.join(" | ")))),
+            );
+            view.virtual_text.sort_by_key(|(l, _)| *l);
+            native(app, ctx).lenses.insert(tab, lenses);
+        }
+        (Pending::Semantic { tab, revision }, Answer::SemanticTokens(tokens)) => {
+            let Some(i) = tab_index(app, tab) else {
+                return true;
+            };
+            let doc = &app.tabs[i].doc;
+            if doc.revision() != revision {
+                return true;
+            }
+            let spans = semantic_spans(doc, &tokens);
+            app.tabs[i].view.lsp.semantic = Some(Arc::new(spans));
+        }
+        (Pending::Folding { tab, revision }, Answer::FoldingRanges(ranges)) => {
+            let Some(i) = tab_index(app, tab) else {
+                return true;
+            };
+            if app.tabs[i].doc.revision() != revision || ranges.is_empty() {
+                return true;
+            }
+            let r = ranges
+                .iter()
+                .map(|f| (f.start_line as usize, f.end_line as usize))
+                .collect();
+            app.tabs[i].view.lsp.folding = Some((revision, Arc::new(r)));
+        }
+        (Pending::Highlights { tab, revision }, Answer::Highlights(h)) => {
+            let Some(i) = tab_index(app, tab) else {
+                return true;
+            };
+            let doc = &app.tabs[i].doc;
+            if doc.revision() != revision {
+                return true;
+            }
+            // a lone occurrence is not worth marking
+            let ranges: Vec<(usize, usize)> = if h.len() > 1 {
+                h.iter()
+                    .map(|x| (from_lsp(doc, x.range.start), from_lsp(doc, x.range.end)))
+                    .filter(|(a, b)| b > a)
+                    .collect()
+            } else {
+                Vec::new()
+            };
+            app.tabs[i].view.lsp.highlights = ranges;
+        }
+        (Pending::Selection { tab }, Answer::SelectionRanges(ranges)) => {
+            let Some(i) = tab_index(app, tab) else {
+                return true;
+            };
+            let doc = &app.tabs[i].doc;
+            let sel = (doc.sel.start(), doc.sel.end());
+            let mut list: Vec<(usize, usize)> = ranges
+                .iter()
+                .map(|r| (from_lsp(doc, r.start), from_lsp(doc, r.end)))
+                .collect();
+            list.dedup();
+            // the first range bigger than the selection
+            let at = list
+                .iter()
+                .position(|&(a, b)| a <= sel.0 && b >= sel.1 && (a, b) != sel);
+            let Some(at) = at else { return true };
+            if sel.0 != sel.1 {
+                list.insert(at, sel);
+            } else {
+                list.insert(0, sel);
+            }
+            let at = list.iter().position(|r| *r == sel).unwrap_or(0) + 1;
+            let (a, b) = list[at.min(list.len() - 1)];
+            let t = &mut app.tabs[i];
+            t.doc.select(a, b);
+            t.view.reveal_caret = true;
+            state(app, ctx).selection = Some((tab, list, at));
+        }
+        (Pending::Hierarchy { title }, Answer::Calls(calls)) => {
+            let locations = calls
+                .into_iter()
+                .filter_map(|c| {
+                    Some(Location {
+                        path: c.symbol.path.clone()?,
+                        range: c.symbol.selection,
+                    })
+                })
+                .collect();
+            show_locations(app, ctx, "call", &title, locations);
+        }
+        (Pending::Hierarchy { title }, Answer::Types(types)) => {
+            let locations = types
+                .into_iter()
+                .filter_map(|s| {
+                    Some(Location {
+                        path: s.path.clone()?,
+                        range: s.selection,
+                    })
+                })
+                .collect();
+            show_locations(app, ctx, "type", &title, locations);
+        }
+        (Pending::Outline { tab, revision }, Answer::Symbols(symbols)) => {
+            state(app, ctx).outlines.insert(tab, (revision, symbols));
+        }
+        (Pending::WorkspaceSymbols { query }, Answer::Symbols(symbols)) => {
+            // only while the palette still asks for it
+            if app.palette.query.get(1..).map(str::trim) == Some(query.as_str()) {
+                let tab = app.tabs[app.active.min(app.tabs.len() - 1)].id;
+                set_palette_symbols(app, ctx, tab, &symbols);
+            }
+        }
+        (Pending::Links { tab, caret }, Answer::Links(links)) => {
+            let Some(i) = tab_index(app, tab) else {
+                return true;
+            };
+            let doc = &app.tabs[i].doc;
+            let hit = links.into_iter().find(|l| {
+                from_lsp(doc, l.range.start) <= caret && caret <= from_lsp(doc, l.range.end)
+            });
+            match hit.and_then(|l| l.target) {
+                Some(t) => match nex_lsp::path_from_uri(&t) {
+                    Some(path) => app.open_path(&path),
+                    None => {
+                        let _ = webbrowser::open(&t);
+                    }
+                },
+                None => app.notify(ctx, "No link at the caret"),
+            }
+        }
+        (p, Answer::Unsupported) if p.asked() => {
+            app.notify(ctx, "The language server does not offer this");
+        }
+        _ => {}
+    }
+    true
+}
+
+fn save_now(app: &mut App, ctx: &egui::Context, tab: u64) {
+    let st = state(app, ctx);
+    let waiting = st.saving.iter().any(|(t, _)| *t == tab);
+    st.saving.retain(|(t, _)| *t != tab);
+    if waiting {
+        if let Some(i) = tab_index(app, tab) {
+            app.save_tab(i, false);
+        }
+    }
+}
+
+/// Signature help while typing: asked on the servers' trigger characters.
+pub fn typed(app: &mut App, ctx: &egui::Context, index: usize, c: char) {
+    let tab = app.tabs[index].id;
+    let triggers = state(app, ctx)
+        .triggers
+        .get(&tab)
+        .cloned()
+        .unwrap_or_default();
+    let doc = &app.tabs[index].doc;
+    let caret = doc.sel.caret;
+    let open_tip = app.tabs[index].view.lsp.calltip.is_some();
+    let sig = triggers.signature_help.contains(&c)
+        || (open_tip && triggers.signature_retrigger.contains(&c))
+        || (open_tip && c == ',');
+    if sig {
+        let pos = to_lsp(doc, caret);
+        let open = caret.saturating_sub(1);
+        ask(
+            app,
+            ctx,
+            tab,
+            Query::SignatureHelp(pos),
+            Pending::Signature { tab, open },
+        );
+    }
+    if triggers.format_on_type.contains(&c) {
+        let pos = to_lsp(&app.tabs[index].doc, caret);
+        let revision = app.tabs[index].doc.revision();
+        let saved = app.active;
+        app.active = index;
+        let options = format_options(app);
+        app.active = saved;
+        ask(
+            app,
+            ctx,
+            tab,
+            Query::FormatOnType {
+                pos,
+                ch: c,
+                options,
+            },
+            Pending::Format {
+                tab,
+                revision,
+                then_save: false,
+            },
+        );
+    }
+}
+
+// ---- edits -------------------------------------------------------------
+
+/// Applies LSP text edits to `doc` as one undo step; the caret keeps its
+/// place in the text around it.
+pub fn apply_text_edits(doc: &mut Document, edits: &[TextEdit]) {
+    let mut spans: Vec<(usize, usize, usize, &str)> = edits
+        .iter()
+        .enumerate()
+        .map(|(i, e)| {
+            let a = from_lsp(doc, e.range.start);
+            let b = from_lsp(doc, e.range.end).max(a);
+            (a, b, i, e.new_text.as_str())
+        })
+        .collect();
+    // from the end, so that earlier positions stay valid; edits at one
+    // place go in in their order
+    spans.sort_by_key(|x| std::cmp::Reverse((x.0, x.2)));
+    let caret = doc.sel.caret;
+    let mut shift: isize = 0;
+    doc.begin_undo_group();
+    for &(a, b, _, text) in &spans {
+        let n = text.chars().count();
+        if b <= caret {
+            shift += n as isize - (b - a) as isize;
+        }
+        doc.replace_range(a, b, text);
+    }
+    doc.end_undo_group();
+    let to = (caret as isize + shift).clamp(0, doc.len_chars() as isize) as usize;
+    doc.set_caret(to, false);
+}
+
+/// Applies a workspace edit: open documents are edited in place, other
+/// files are opened and edited (unsaved). Returns the number of files.
+pub fn apply_workspace_edit(app: &mut App, edit: &WorkspaceEdit) -> usize {
+    let active = app.active;
+    let mut files = 0;
+    for change in &edit.changes {
+        match change {
+            FileChange::Edit { path, edits } => {
+                if edits.is_empty() {
+                    continue;
+                }
+                let index = find_or_open(app, path);
+                if let Some(i) = index {
+                    apply_text_edits(&mut app.tabs[i].doc, edits);
+                    files += 1;
+                }
+            }
+            FileChange::Create { path } => {
+                if !path.exists() {
+                    if let Some(dir) = path.parent() {
+                        let _ = std::fs::create_dir_all(dir);
+                    }
+                    let _ = std::fs::write(path, "");
+                }
+                files += 1;
+            }
+            FileChange::Rename { from, to } => {
+                if std::fs::rename(from, to).is_ok() {
+                    for t in &mut app.tabs {
+                        if t.doc.path.as_deref() == Some(from.as_path()) {
+                            t.doc.path = Some(to.clone());
+                        }
+                    }
+                }
+                files += 1;
+            }
+            FileChange::Delete { path } => {
+                let _ = std::fs::remove_file(path);
+                files += 1;
+            }
+        }
+    }
+    if active < app.tabs.len() {
+        app.activate(active);
+    }
+    files
+}
+
+fn find_or_open(app: &mut App, path: &Path) -> Option<usize> {
+    let find = |app: &App| {
+        app.tabs
+            .iter()
+            .position(|t| t.doc.path.as_deref() == Some(path))
+    };
+    if let Some(i) = find(app) {
+        return Some(i);
+    }
+    app.open_path(path);
+    find(app)
+}
+
+fn select_range(app: &mut App, index: usize, r: Range) {
+    let t = &mut app.tabs[index];
+    let a = from_lsp(&t.doc, r.start);
+    let b = from_lsp(&t.doc, r.end);
+    t.doc.select(a, b.max(a));
+    t.view.reveal_caret = true;
+    t.view.focus = true;
+}
+
+fn go_to(app: &mut App, path: &Path, r: Range) {
+    if let Some(i) = find_or_open(app, path) {
+        app.activate(i);
+        select_range(app, i, r);
+    }
+}
+
+/// One place: jump there. Several: list them in the Search results panel.
+fn show_locations(
+    app: &mut App,
+    ctx: &egui::Context,
+    what: &str,
+    title: &str,
+    locations: Vec<Location>,
+) {
+    match locations.len() {
+        0 => app.notify(ctx, format!("No {what} found")),
+        1 if what != "reference" => {
+            let l = &locations[0];
+            go_to(app, &l.path.clone(), l.range);
+        }
+        _ => {
+            let mut by_file: BTreeMap<PathBuf, Vec<Range>> = BTreeMap::new();
+            for l in locations {
+                by_file.entry(l.path).or_default().push(l.range);
+            }
+            let files: Vec<FileHits> = by_file
+                .into_iter()
+                .map(|(path, ranges)| file_hits(app, path, ranges, |_| String::new()))
+                .collect();
+            let n: usize = files.iter().map(|f| f.hits.len()).sum();
+            let header = format!(
+                "{title} ({n} {what}{} in {} file{})",
+                if n == 1 { "" } else { "s" },
+                files.len(),
+                if files.len() == 1 { "" } else { "s" }
+            );
+            crate::find_ops::show_results(app, header, files);
+        }
+    }
+}
+
+/// The hits of one file: each range's line text (from its tab, or read
+/// from disk) with the range marked, and `suffix` after it.
+fn file_hits(
+    app: &App,
+    path: PathBuf,
+    mut ranges: Vec<Range>,
+    suffix: impl Fn(usize) -> String,
+) -> FileHits {
+    ranges.sort_by_key(|r| r.start);
+    let tab = app
+        .tabs
+        .iter()
+        .find(|t| t.doc.path.as_deref() == Some(path.as_path()));
+    let loaded;
+    let doc: &Document = match tab {
+        Some(t) => &t.doc,
+        None => {
+            let bytes = std::fs::read(&path).unwrap_or_default();
+            loaded = Document::from_bytes(&bytes);
+            &loaded
+        }
+    };
+    let lines = doc.len_lines();
+    let hits = ranges
+        .iter()
+        .enumerate()
+        .map(|(i, r)| {
+            let line = (r.start.line as usize).min(lines.saturating_sub(1));
+            let start = doc.line_start(line);
+            let a = from_lsp(doc, r.start).saturating_sub(start);
+            let b = if r.end.line == r.start.line {
+                from_lsp(doc, r.end).saturating_sub(start)
+            } else {
+                doc.line_end(line) - start
+            };
+            Hit {
+                line,
+                cols: (a, b.max(a)),
+                text: format!("{}{}", doc.line_text(line), suffix(i)),
+                more: Vec::new(),
+            }
+        })
+        .collect();
+    FileHits {
+        name: path.display().to_string(),
+        tab: tab.map(|t| t.id),
+        path: Some(path),
+        hits,
+    }
+}
+
+/// Keeps what servers report for any file, for the problems list.
+pub fn file_diagnostics(
+    app: &mut App,
+    ctx: &egui::Context,
+    server: String,
+    path: PathBuf,
+    items: Vec<Diagnostic>,
+) {
+    let p = &mut state(app, ctx).problems;
+    let entry = p.entry(path.clone()).or_default();
+    if items.is_empty() {
+        entry.remove(&server);
+        if entry.is_empty() {
+            p.remove(&path);
+        }
+    } else {
+        entry.insert(server, items);
+    }
+}
+
+/// Count of errors and warnings over the project, for the status bar.
+pub fn problem_counts(app: &App) -> Option<(usize, usize)> {
+    let n = app.lsp.native.as_ref()?;
+    let (mut e, mut w) = (0, 0);
+    for servers in n.features.problems.values() {
+        for d in servers.values().flatten() {
+            match d.severity {
+                nex_lsp::Severity::Error => e += 1,
+                nex_lsp::Severity::Warning => w += 1,
+                _ => {}
+            }
+        }
+    }
+    (e + w > 0).then_some((e, w))
+}
+
+fn show_problems(app: &mut App) {
+    let Some(n) = app.lsp.native.as_ref() else {
+        return;
+    };
+    let problems = n.features.problems.clone();
+    let mut files = Vec::new();
+    let (mut errors, mut warnings) = (0, 0);
+    for (path, servers) in problems {
+        let mut list: Vec<Diagnostic> = servers.into_values().flatten().collect();
+        list.sort_by_key(|d| (d.range.start, d.severity));
+        for d in &list {
+            match d.severity {
+                nex_lsp::Severity::Error => errors += 1,
+                nex_lsp::Severity::Warning => warnings += 1,
+                _ => {}
+            }
+        }
+        let ranges = list.iter().map(|d| d.range).collect();
+        let notes: Vec<String> = list
+            .iter()
+            .map(|d| {
+                let sev = match d.severity {
+                    nex_lsp::Severity::Error => "error",
+                    nex_lsp::Severity::Warning => "warning",
+                    nex_lsp::Severity::Information => "info",
+                    nex_lsp::Severity::Hint => "hint",
+                };
+                let msg = d.message.lines().next().unwrap_or_default();
+                match &d.source {
+                    Some(s) => format!("    \u{2190} {sev}: {msg} ({s})"),
+                    None => format!("    \u{2190} {sev}: {msg}"),
+                }
+            })
+            .collect();
+        files.push(file_hits(app, path, ranges, |i| notes[i].clone()));
+    }
+    let header = format!(
+        "Problems ({errors} error{}, {warnings} warning{} in {} file{})",
+        if errors == 1 { "" } else { "s" },
+        if warnings == 1 { "" } else { "s" },
+        files.len(),
+        if files.len() == 1 { "" } else { "s" }
+    );
+    crate::find_ops::show_results(app, header, files);
+}
+
+// ---- semantic tokens ----------------------------------------------------
+
+/// The highlight name whose colour a semantic token type takes.
+pub fn capture_for(token_type: &str, modifiers: &[String]) -> Option<&'static str> {
+    Some(match token_type {
+        "function" => "function",
+        "method" => "function.method",
+        "macro" => "function.macro",
+        "type" | "class" | "struct" | "enum" | "interface" | "typeParameter" | "typeAlias" => {
+            "type"
+        }
+        "namespace" | "module" => "namespace",
+        "parameter" => "variable.parameter",
+        "property" | "field" => "property",
+        "enumMember" => "constant",
+        "variable" if modifiers.iter().any(|m| m == "readonly" || m == "constant") => "constant",
+        "decorator" | "attribute" | "attributeBracket" => "attribute",
+        "keyword" | "selfKeyword" => "keyword",
+        "lifetime" => "lifetime",
+        "label" => "label",
+        "comment" => "comment",
+        _ => return None,
+    })
+}
+
+fn semantic_spans(
+    doc: &Document,
+    tokens: &[nex_lsp::features::SemanticToken],
+) -> Vec<SemanticSpan> {
+    let lines = doc.len_lines();
+    tokens
+        .iter()
+        .filter_map(|t| {
+            let capture = capture_for(&t.token_type, &t.modifiers)?;
+            let line = t.line as usize;
+            if line >= lines {
+                return None;
+            }
+            let start = doc.line_start(line);
+            let a = doc.utf16_to_pos(line, t.start as usize) - start;
+            let b = doc.utf16_to_pos(line, (t.start + t.length) as usize) - start;
+            (b > a).then_some(SemanticSpan {
+                line,
+                start: a,
+                end: b,
+                capture,
+            })
+        })
+        .collect()
+}
+
+// ---- popups ------------------------------------------------------------
+
+fn popups(app: &mut App, ctx: &egui::Context) {
+    action_list(app, ctx);
+    rename_box(app, ctx);
+}
+
+fn action_list(app: &mut App, ctx: &egui::Context) {
+    let Some(list) = app
+        .lsp
+        .native
+        .as_mut()
+        .and_then(|n| n.features.actions.take())
+    else {
+        return;
+    };
+    let mut list = list;
+    let mut chosen = None;
+    let mut close = false;
+    ctx.input_mut(|i| {
+        let n = list.items.len();
+        if i.consume_key(egui::Modifiers::NONE, egui::Key::ArrowDown) {
+            list.selected = (list.selected + 1) % n;
+        }
+        if i.consume_key(egui::Modifiers::NONE, egui::Key::ArrowUp) {
+            list.selected = (list.selected + n - 1) % n;
+        }
+        if i.consume_key(egui::Modifiers::NONE, egui::Key::Enter) {
+            chosen = Some(list.selected);
+        }
+        if i.consume_key(egui::Modifiers::NONE, egui::Key::Escape) {
+            close = true;
+        }
+    });
+    egui::Window::new("Code Actions")
+        .collapsible(false)
+        .resizable(false)
+        .anchor(egui::Align2::CENTER_TOP, egui::vec2(0.0, 80.0))
+        .show(ctx, |ui| {
+            for (i, item) in list.items.iter().enumerate() {
+                let (title, tag) = match item {
+                    Item::Action(a) => (
+                        a.title.as_str(),
+                        match a.kind.as_deref() {
+                            Some(k) if k.starts_with("quickfix") => "fix",
+                            Some(k) if k.starts_with("refactor") => "refactor",
+                            Some(k) if k.starts_with("source") => "source",
+                            _ => "",
+                        },
+                    ),
+                    Item::Lens(l) => (l.command.as_ref().map_or("", |c| c.title.as_str()), "lens"),
+                };
+                let preferred = matches!(item, Item::Action(a) if a.preferred);
+                let label = if preferred {
+                    format!("\u{2605} {title}")
+                } else {
+                    title.to_string()
+                };
+                ui.horizontal(|ui| {
+                    if ui.selectable_label(i == list.selected, label).clicked() {
+                        chosen = Some(i);
+                    }
+                    if !tag.is_empty() {
+                        ui.weak(tag);
+                    }
+                });
+            }
+            ui.weak("Enter runs, Esc closes");
+        });
+    if let Some(i) = chosen {
+        let tab = list.tab;
+        match list.items[i].clone() {
+            Item::Action(a) => run_action(app, ctx, tab, a),
+            Item::Lens(l) => {
+                if let Some(command) = l.command {
+                    run_command(app, ctx, tab, l.server, command);
+                }
+            }
+        }
+    } else if !close {
+        state(app, ctx).actions = Some(list);
+    }
+}
+
+fn run_action(app: &mut App, ctx: &egui::Context, tab: u64, action: CodeAction) {
+    ask(app, ctx, tab, Query::RunCodeAction(action), Pending::Run);
+}
+
+fn run_command(app: &mut App, ctx: &egui::Context, tab: u64, server: u64, command: LspCommand) {
+    ask(
+        app,
+        ctx,
+        tab,
+        Query::ExecuteCommand { server, command },
+        Pending::Run,
+    );
+}
+
+fn rename_box(app: &mut App, ctx: &egui::Context) {
+    let Some(mut b) = app
+        .lsp
+        .native
+        .as_mut()
+        .and_then(|n| n.features.rename.take())
+    else {
+        return;
+    };
+    let mut go = false;
+    let mut close = false;
+    egui::Window::new("Rename Symbol")
+        .collapsible(false)
+        .resizable(false)
+        .anchor(egui::Align2::CENTER_TOP, egui::vec2(0.0, 80.0))
+        .show(ctx, |ui| {
+            ui.label("New name:");
+            let r = ui.add(egui::TextEdit::singleline(&mut b.name).desired_width(320.0));
+            if b.focus {
+                r.request_focus();
+                b.focus = false;
+            }
+            if r.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter)) {
+                go = true;
+            }
+            ui.horizontal(|ui| {
+                if ui.button("Rename").clicked() {
+                    go = true;
+                }
+                if ui.button("Cancel").clicked() || ui.input(|i| i.key_pressed(egui::Key::Escape)) {
+                    close = true;
+                }
+            });
+        });
+    if go && !b.name.trim().is_empty() {
+        if let Some(i) = tab_index(app, b.tab) {
+            let pos = to_lsp(&app.tabs[i].doc, b.pos);
+            ask(
+                app,
+                ctx,
+                b.tab,
+                Query::Rename {
+                    pos,
+                    new_name: b.name.trim().to_string(),
+                },
+                Pending::Rename,
+            );
+        }
+    } else if !close && !go {
+        state(app, ctx).rename = Some(b);
+    }
+}
+
+/// The code lenses last shown for a tab, for Code Actions.
+pub fn lenses_of(app: &App, tab: u64) -> Vec<CodeLens> {
+    app.lsp
+        .native
+        .as_ref()
+        .and_then(|n| n.lenses.get(&tab).cloned())
+        .unwrap_or_default()
+}
+
+/// Code Actions: also offers the caret line's lenses.
+pub fn code_actions_with_lenses(app: &mut App, ctx: &egui::Context) {
+    let Some((index, tab)) = running_tab(app, ctx) else {
+        return;
+    };
+    let doc = &app.tabs[index].doc;
+    let range = Range {
+        start: to_lsp(doc, doc.sel.start()),
+        end: to_lsp(doc, doc.sel.end()),
+    };
+    let lenses = lenses_of(app, tab);
+    ask(
+        app,
+        ctx,
+        tab,
+        Query::CodeActions {
+            range,
+            only: Vec::new(),
+        },
+        Pending::CodeActions {
+            tab,
+            lenses,
+            run_first: false,
+        },
+    );
+}
+
+/// The edits a server asks for (`workspace/applyEdit`).
+pub fn server_edit(app: &mut App, ctx: &egui::Context, label: Option<String>, edit: WorkspaceEdit) {
+    if edit.is_empty() {
+        return;
+    }
+    let files = apply_workspace_edit(app, &edit);
+    if let Some(l) = label {
+        app.notify(
+            ctx,
+            format!("{l} ({files} file{})", if files == 1 { "" } else { "s" }),
+        );
+    }
+}
+
+/// `window/showDocument`.
+pub fn show_document(app: &mut App, path: PathBuf, selection: Option<Range>) {
+    match selection {
+        Some(r) => go_to(app, &path, r),
+        None => {
+            find_or_open(app, &path);
+        }
+    }
+}

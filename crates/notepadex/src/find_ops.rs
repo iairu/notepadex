@@ -63,6 +63,8 @@ pub struct FileHits {
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct Search {
+    /// The header, when it is not a search's (language-server lists).
+    pub title: Option<String>,
     pub needle: String,
     pub files: Vec<FileHits>,
     pub searched: usize,
@@ -76,6 +78,9 @@ impl Search {
 
     /// `Search "x" (3 hits in 1 file of 2 searched)`, as Notepad++ heads it.
     pub fn header(&self) -> String {
+        if let Some(t) = &self.title {
+            return t.clone();
+        }
         let hits = self.hits();
         let files = self.files.len();
         format!(
@@ -149,6 +154,29 @@ fn hits_in_text(q: &Query, text: &str) -> Vec<Hit> {
     };
     let doc = nex_core::Document::from_bytes(text.as_bytes());
     hits_of(&doc, &found)
+}
+
+/// Lists places a language server found (references, calls, problems) in
+/// the Search results panel, as a search would.
+pub fn show_results(app: &mut App, title: String, files: Vec<FileHits>) {
+    let searched = files.len();
+    let r = &mut app.find_results;
+    for s in &mut r.searches {
+        s.collapsed = true;
+    }
+    r.searches.insert(
+        0,
+        Search {
+            title: Some(title),
+            needle: String::new(),
+            files,
+            searched,
+            collapsed: false,
+        },
+    );
+    r.searches.truncate(20);
+    r.current = None;
+    r.open = true;
 }
 
 fn add_search(app: &mut App, mut search: Search) {
@@ -415,6 +443,7 @@ fn find_all(app: &mut App, ctx: &egui::Context, all_tabs: bool) {
         });
     }
     let search = Search {
+        title: None,
         needle: q.text.clone(),
         files,
         searched: indices.len(),
@@ -673,6 +702,7 @@ fn find_in_files(app: &mut App, ctx: &egui::Context, projects: bool) {
                 }
             }
             let _ = tx.send(Search {
+                title: None,
                 needle: q.text.clone(),
                 files: out,
                 searched: files.len(),
@@ -1213,6 +1243,7 @@ mod tests {
     #[test]
     fn header_counts() {
         let s = Search {
+            title: None,
             needle: "x".into(),
             files: vec![FileHits {
                 name: "a".into(),

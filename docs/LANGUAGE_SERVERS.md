@@ -1,6 +1,25 @@
 # Language servers
 
-NotepadEX starts a language server for the file in the active tab and shows what it reports: wavy underlines for errors and warnings, a tooltip when the mouse rests on code (the diagnostic and the server's hover text), a completion list while typing or on Ctrl+Space, and Ctrl+click (or the command palette's "Go to Definition") to jump to a definition.
+NotepadEX starts a language server for the file in the active tab and shows what it reports: wavy underlines for errors and warnings, a tooltip when the mouse rests on code (the diagnostic and the server's hover text), a completion list while typing or on Ctrl+Space, and Ctrl+click to jump to a definition.
+
+Everything else the server offers is under **Plugins > Language Server**, where Notepad++ puts what plugins add, and in the command palette as "Language Server: ...":
+
+| Command | What it does |
+|---|---|
+| Go to Definition, Declaration, Type Definition, Implementation | Jumps there; several places are listed in the Search results panel |
+| Find All References | Lists every use in the Search results panel, grouped by file |
+| Go to Symbol in Document / in Project | The palette with `@` (the document's outline) or `#` (project symbols) |
+| Show Calls To / From, Show Supertypes / Subtypes | Call and type hierarchy, in the Search results panel |
+| Rename Symbol... | Renames across the project; files that are not open are opened, unsaved, so the change can be reviewed and undone |
+| Code Actions... | Quick fixes, refactors and the line's code lenses |
+| Organize Imports, Format Document, Format Selection | Applied as one undo step |
+| Show Parameter Info | Signature help with the current parameter in bold blue; it also opens on `(` and `,` (Edit > Auto-Completion > Function Parameters Hint shows the same tip) |
+| Expand Selection, Shrink Selection | Grows the selection by syntax node |
+| Open Link at Caret | The server's document links |
+| Show Problems | Every error and warning the servers report for the project, in the Search results panel; the status bar counts them |
+| Inlay Hints, Semantic Highlighting, Code Lenses, Format on Save | Switches (hints and lenses are drawn after the end of their line) |
+
+Without any command: the Function List panel shows the server's outline, folding follows the server's folding ranges, the other occurrences of the symbol under the caret are marked in the Smart Highlighting style, and formatting on type runs where the server asks for it.
 
 The servers are the ones zedex uses (its built-in adapters and its language extensions); languages zedex has no server for use the community's standard one. The first server in the list that is installed is started, one per server and project root. The status bar shows the language and the server, or how to install one. Servers marked "yes" can be installed from the command palette (Ctrl+Shift+P, "Language Server: Install for This Language") through npm, go, cargo, dotnet, pip or gem.
 
@@ -10,6 +29,10 @@ Language servers that enabled zedex extensions declare are started too, by runni
 
 ```json
 {
+  "format_on_save": true,
+  "inlay_hints": true,
+  "semantic_tokens": false,
+  "code_lens": false,
   "servers": {
     "pyright": { "enabled": false },
     "rust-analyzer": { "settings": { "rust-analyzer": { "checkOnSave": true } } },

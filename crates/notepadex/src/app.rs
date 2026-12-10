@@ -586,10 +586,10 @@ pub fn palette_extras() -> Vec<crate::palette::Entry> {
         });
     }
     if !crate::platform::IS_WEB {
-        for (label, id) in crate::lsp::PALETTE {
+        for (label, id) in crate::lsp::palette_entries() {
             out.push(Entry {
-                label: label.to_string(),
-                action: Action::Command(*id),
+                label,
+                action: Action::Command(id),
             });
         }
     }
@@ -1476,6 +1476,10 @@ impl App {
                         if plugins_menu {
                             // the plugins Notepad++ ships with
                             crate::bundled_plugins::menu(ui, clicked);
+                            // language servers, as a plugin would add them
+                            if !crate::platform::IS_WEB {
+                                crate::lsp::plugin_menu(ui, clicked);
+                            }
                         }
                         if settings_menu {
                             // Beyond Notepad++: sync of the open documents.
@@ -2680,7 +2684,21 @@ impl App {
         // Highlight Matching Tags
         let focused = index == self.active;
         let active_doc = crate::views::document_index(self, self.active.min(self.tabs.len() - 1));
+        // a language server's highlights of the symbol under the caret
+        // stand in for Smart Highlighting's word matches
+        let server_marks: Vec<(u8, usize, usize)> = if focused {
+            self.tabs[index]
+                .view
+                .lsp
+                .highlights
+                .iter()
+                .map(|&(a, b)| (editor::SMART_STYLE, a, b))
+                .collect()
+        } else {
+            Vec::new()
+        };
         let mut extra_marks = crate::lang_prefs::smart_word(self, &self.tabs[active_doc].doc)
+            .filter(|_| server_marks.is_empty())
             .filter(|w| focused || w.other_view)
             // Preferences > Performance > "Allow Smart Highlighting"
             .filter(|_| large.is_none_or(|l| l.smart_highlight))
@@ -2696,6 +2714,7 @@ impl App {
                 language,
             ));
         }
+        extra_marks.extend(server_marks);
         self.tabs[index].view.extra_marks = extra_marks;
         let syntax = &mut self.syntax;
         let udl = &mut self.udl;
@@ -2732,12 +2751,18 @@ impl App {
         view.fold_levels(doc, language, udl_lang.as_ref());
         view.touch = touch;
         let id = egui::Id::unique(("editor", tab_id));
-        let mut highlight = |doc: &nex_core::Document, first: usize, last: usize| match language
-            .name
-            .strip_prefix("udl:")
-        {
-            Some(name) => udl.lines(tab_id, name, doc, first, last),
-            None => syntax.lines(tab_id, language, doc, extension_theme, first, last),
+        let semantic = view.lsp.semantic.clone();
+        let mut highlight = |doc: &nex_core::Document, first: usize, last: usize| {
+            let mut runs = match language.name.strip_prefix("udl:") {
+                Some(name) => udl.lines(tab_id, name, doc, first, last),
+                None => syntax.lines(tab_id, language, doc, extension_theme, first, last),
+            };
+            if let Some(spans) = &semantic {
+                crate::lsp::overlay_semantic(&mut runs, first, last, spans, |capture| {
+                    syntax.capture_paint(language.name, capture, extension_theme)
+                });
+            }
+            runs
         };
         editor::show(ui, doc, view, &settings, id, &mut highlight, |ui| {
             let enabled = |id: i32| {

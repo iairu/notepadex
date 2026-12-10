@@ -45,6 +45,9 @@ pub struct Config {
     pub install_dir: Option<PathBuf>,
     /// Off switch for the whole feature.
     pub disabled: bool,
+    /// Other top-level switches the editor reads (`format_on_save`,
+    /// `inlay_hints`, `semantic_tokens`, `code_lens`...).
+    pub options: HashMap<String, bool>,
 }
 
 /// A server ready to start for one language.
@@ -83,6 +86,13 @@ impl Config {
             disabled: v.get("enabled").and_then(Value::as_bool) == Some(false),
             ..Default::default()
         };
+        if let Some(map) = v.as_object() {
+            for (k, x) in map {
+                if let (Some(b), false) = (x.as_bool(), k == "enabled") {
+                    c.options.insert(k.clone(), b);
+                }
+            }
+        }
         if let Some(map) = v.get("servers").and_then(Value::as_object) {
             for (id, s) in map {
                 c.servers.insert(

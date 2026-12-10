@@ -23,16 +23,92 @@ pub const CMD_LSP_INSTALL: i32 = 900_100;
 pub const CMD_LSP_RESTART: i32 = 900_101;
 pub const CMD_LSP_DEFINITION: i32 = 900_102;
 pub const CMD_LSP_CONFIG: i32 = 900_103;
+pub const CMD_LSP_FIRST: i32 = 900_104;
+pub const CMD_LSP_DECLARATION: i32 = 900_104;
+pub const CMD_LSP_TYPE_DEFINITION: i32 = 900_105;
+pub const CMD_LSP_IMPLEMENTATION: i32 = 900_106;
+pub const CMD_LSP_REFERENCES: i32 = 900_107;
+pub const CMD_LSP_RENAME: i32 = 900_108;
+pub const CMD_LSP_CODE_ACTIONS: i32 = 900_109;
+pub const CMD_LSP_ORGANIZE_IMPORTS: i32 = 900_110;
+pub const CMD_LSP_FORMAT: i32 = 900_111;
+pub const CMD_LSP_FORMAT_SELECTION: i32 = 900_112;
+pub const CMD_LSP_SIGNATURE: i32 = 900_113;
+pub const CMD_LSP_DOCUMENT_SYMBOLS: i32 = 900_114;
+pub const CMD_LSP_WORKSPACE_SYMBOLS: i32 = 900_115;
+pub const CMD_LSP_EXPAND_SELECTION: i32 = 900_116;
+pub const CMD_LSP_SHRINK_SELECTION: i32 = 900_117;
+pub const CMD_LSP_INCOMING_CALLS: i32 = 900_118;
+pub const CMD_LSP_OUTGOING_CALLS: i32 = 900_119;
+pub const CMD_LSP_SUPERTYPES: i32 = 900_120;
+pub const CMD_LSP_SUBTYPES: i32 = 900_121;
+pub const CMD_LSP_OPEN_LINK: i32 = 900_122;
+pub const CMD_LSP_PROBLEMS: i32 = 900_123;
+pub const CMD_LSP_TOGGLE_INLAY: i32 = 900_124;
+pub const CMD_LSP_TOGGLE_SEMANTIC: i32 = 900_125;
+pub const CMD_LSP_TOGGLE_LENS: i32 = 900_126;
+pub const CMD_LSP_TOGGLE_FORMAT_ON_SAVE: i32 = 900_127;
+pub const CMD_LSP_LAST: i32 = 900_127;
 
-pub const PALETTE: &[(&str, i32)] = &[
-    (
-        "Language Server: Install for This Language",
-        CMD_LSP_INSTALL,
-    ),
-    ("Language Server: Restart", CMD_LSP_RESTART),
-    ("Language Server: Go to Definition", CMD_LSP_DEFINITION),
-    ("Language Server: Settings (lsp.json)", CMD_LSP_CONFIG),
+/// The Plugins > Language Server menu, in order; `0` is a separator. The
+/// command palette lists the same entries as "Language Server: ...".
+pub const MENU: &[(&str, i32)] = &[
+    ("Go to Definition", CMD_LSP_DEFINITION),
+    ("Go to Declaration", CMD_LSP_DECLARATION),
+    ("Go to Type Definition", CMD_LSP_TYPE_DEFINITION),
+    ("Go to Implementation", CMD_LSP_IMPLEMENTATION),
+    ("Find All References", CMD_LSP_REFERENCES),
+    ("-", 0),
+    ("Go to Symbol in Document...", CMD_LSP_DOCUMENT_SYMBOLS),
+    ("Go to Symbol in Project...", CMD_LSP_WORKSPACE_SYMBOLS),
+    ("Show Calls To", CMD_LSP_INCOMING_CALLS),
+    ("Show Calls From", CMD_LSP_OUTGOING_CALLS),
+    ("Show Supertypes", CMD_LSP_SUPERTYPES),
+    ("Show Subtypes", CMD_LSP_SUBTYPES),
+    ("-", 0),
+    ("Rename Symbol...", CMD_LSP_RENAME),
+    ("Code Actions...", CMD_LSP_CODE_ACTIONS),
+    ("Organize Imports", CMD_LSP_ORGANIZE_IMPORTS),
+    ("Format Document", CMD_LSP_FORMAT),
+    ("Format Selection", CMD_LSP_FORMAT_SELECTION),
+    ("Show Parameter Info", CMD_LSP_SIGNATURE),
+    ("Expand Selection", CMD_LSP_EXPAND_SELECTION),
+    ("Shrink Selection", CMD_LSP_SHRINK_SELECTION),
+    ("Open Link at Caret", CMD_LSP_OPEN_LINK),
+    ("-", 0),
+    ("Show Problems", CMD_LSP_PROBLEMS),
+    ("Inlay Hints", CMD_LSP_TOGGLE_INLAY),
+    ("Semantic Highlighting", CMD_LSP_TOGGLE_SEMANTIC),
+    ("Code Lenses", CMD_LSP_TOGGLE_LENS),
+    ("Format on Save", CMD_LSP_TOGGLE_FORMAT_ON_SAVE),
+    ("-", 0),
+    ("Install for This Language", CMD_LSP_INSTALL),
+    ("Restart", CMD_LSP_RESTART),
+    ("Settings (lsp.json)", CMD_LSP_CONFIG),
 ];
+
+/// The palette's "Language Server: ..." entries.
+pub fn palette_entries() -> impl Iterator<Item = (String, i32)> {
+    MENU.iter().filter(|(_, id)| *id != 0).map(|(t, id)| {
+        (
+            format!("Language Server: {}", t.trim_end_matches("...")),
+            *id,
+        )
+    })
+}
+
+/// Plugins > Language Server, after the plugins Notepad++ ships with.
+pub fn plugin_menu(ui: &mut egui::Ui, clicked: &mut Option<i32>) {
+    ui.menu_button("Language Server", |ui| {
+        for (title, id) in MENU {
+            if *id == 0 {
+                ui.separator();
+            } else if ui.button(*title).clicked() {
+                *clicked = Some(*id);
+            }
+        }
+    });
+}
 
 /// Documents above this size are not sent to servers.
 #[cfg(not(target_arch = "wasm32"))]
@@ -43,7 +119,7 @@ pub struct Lsp {
     /// Languages chosen in the Language menu, by tab id.
     pub chosen: HashMap<u64, &'static Language>,
     #[cfg(not(target_arch = "wasm32"))]
-    native: Option<Native>,
+    pub(crate) native: Option<Native>,
 }
 
 /// Whether a language server serves tab `tab`.
@@ -149,7 +225,11 @@ pub fn status_text(app: &App) -> String {
     if let Some(n) = &app.lsp.native {
         if let Some(state) = n.states.get(&app.tabs[index].id) {
             if let Some(s) = describe(state, &n.progress) {
-                return format!("{}    {s}", language.long_name);
+                let problems = match crate::lsp_features::problem_counts(app) {
+                    Some((e, w)) => format!("    \u{2716} {e}  \u{26A0} {w}"),
+                    None => String::new(),
+                };
+                return format!("{}    {s}{problems}", language.long_name);
             }
         }
     }
@@ -259,8 +339,12 @@ struct Completion {
 }
 
 #[cfg(not(target_arch = "wasm32"))]
-struct Native {
-    manager: LspManager,
+pub(crate) struct Native {
+    pub(crate) manager: LspManager,
+    /// Everything beyond completion, hover and definition.
+    pub(crate) features: crate::lsp_features::State,
+    /// The code lenses last shown, by tab.
+    pub(crate) lenses: HashMap<u64, Vec<nex_lsp::features::CodeLens>>,
     config_path: Option<PathBuf>,
     /// The language servers enabled extensions declare, as last merged
     /// into the configuration.
@@ -364,7 +448,7 @@ fn load_config(path: Option<&PathBuf>) -> (Config, Option<String>) {
 }
 
 #[cfg(not(target_arch = "wasm32"))]
-fn to_lsp(doc: &Document, pos: usize) -> Position {
+pub(crate) fn to_lsp(doc: &Document, pos: usize) -> Position {
     let (line, character) = doc.pos_to_utf16(pos.min(doc.len_chars()));
     Position {
         line: line as u32,
@@ -373,19 +457,23 @@ fn to_lsp(doc: &Document, pos: usize) -> Position {
 }
 
 #[cfg(not(target_arch = "wasm32"))]
-fn from_lsp(doc: &Document, p: Position) -> usize {
+pub(crate) fn from_lsp(doc: &Document, p: Position) -> usize {
     doc.utf16_to_pos(p.line as usize, p.character as usize)
 }
 
 #[cfg(not(target_arch = "wasm32"))]
-fn native<'a>(app: &'a mut App, ctx: &egui::Context) -> &'a mut Native {
+pub(crate) fn native<'a>(app: &'a mut App, ctx: &egui::Context) -> &'a mut Native {
     let servers = extension_servers(app);
     app.lsp.native.get_or_insert_with(|| {
         let config_path = config_dir().map(|d| d.join("lsp.json"));
         let (mut config, _) = load_config(config_path.as_ref());
         merge_extension_servers(&mut config, &servers);
         let ctx = ctx.clone();
+        let mut features = crate::lsp_features::State::default();
+        features.options = crate::lsp_features::Options::from_config(&config);
         Native {
+            features,
+            lenses: HashMap::new(),
             manager: LspManager::new(config, move || ctx.request_repaint()),
             config_path,
             extension_servers: servers,
@@ -425,6 +513,7 @@ fn native_command(app: &mut App, ctx: &egui::Context, id: i32, name: Option<&str
             }
             app.open_path(&path);
         }
+        _ if crate::lsp_features::command(app, ctx, id) => {}
         _ if name == Some("IDM_EDIT_AUTOCOMPLETE") => {
             let running = matches!(
                 native(app, ctx).states.get(&tab),
@@ -503,6 +592,7 @@ fn native_frame(app: &mut App, ctx: &egui::Context) {
     }
     editor_requests(app, ctx);
     refresh_completion(app);
+    crate::lsp_features::frame(app, ctx);
 }
 
 #[cfg(not(target_arch = "wasm32"))]
@@ -592,6 +682,7 @@ fn sync_documents(app: &mut App, ctx: &egui::Context) {
     if reload_config {
         let (mut config, error) = load_config(n.config_path.as_ref());
         merge_extension_servers(&mut config, &n.extension_servers);
+        n.features.options = crate::lsp_features::Options::from_config(&config);
         n.manager.send(Command::SetConfig(config));
         if let Some(e) = error {
             app.notify(ctx, e);
@@ -622,7 +713,12 @@ fn apply_event(app: &mut App, ctx: &egui::Context, e: Event) {
         Event::Status { doc, state } => {
             if !matches!(state, ServerState::Running { .. }) {
                 if let Some(i) = find(app, doc) {
-                    app.tabs[i].view.lsp.completion = None;
+                    let l = &mut app.tabs[i].view.lsp;
+                    l.completion = None;
+                    l.virtual_text.clear();
+                    l.highlights.clear();
+                    l.semantic = None;
+                    l.folding = None;
                 }
             }
             native(app, ctx).states.insert(doc, state);
@@ -696,12 +792,24 @@ fn apply_event(app: &mut App, ctx: &egui::Context, e: Event) {
                 tab.view.focus = true;
             }
         }
-        // the editor does not ask for the other features yet
-        Event::Answer { .. }
-        | Event::ApplyEdit { .. }
-        | Event::Triggers { .. }
-        | Event::FileDiagnostics { .. }
-        | Event::ShowDocument { .. } => {}
+        Event::Answer {
+            request, answer, ..
+        } => {
+            crate::lsp_features::answer(app, ctx, request, answer);
+        }
+        Event::ApplyEdit { label, edit } => crate::lsp_features::server_edit(app, ctx, label, edit),
+        Event::Triggers { doc, triggers } => {
+            native(app, ctx).features.triggers.insert(doc, triggers);
+        }
+        Event::FileDiagnostics {
+            server,
+            path,
+            items,
+        } => crate::lsp_features::file_diagnostics(app, ctx, server, path, items),
+        Event::Refresh => crate::lsp_features::refresh(app, ctx),
+        Event::ShowDocument { path, selection } => {
+            crate::lsp_features::show_document(app, path, selection)
+        }
     }
 }
 
@@ -735,6 +843,7 @@ fn editor_requests(app: &mut App, ctx: &egui::Context) {
         accept_completion(app, ctx, i);
     }
     if let Some(c) = typed {
+        crate::lsp_features::typed(app, ctx, index, c);
         let caret = app.tabs[index].doc.sel.caret;
         let open = native(app, ctx)
             .completion
@@ -877,6 +986,58 @@ fn accept_completion(app: &mut App, ctx: &egui::Context, shown_index: usize) {
     tab.view.focus = true;
 }
 
+/// The palette's `@` / `#` row `i` was chosen.
+pub fn go_to_palette_symbol(app: &mut App, ctx: &egui::Context, i: usize) {
+    #[cfg(not(target_arch = "wasm32"))]
+    crate::lsp_features::go_to_palette_symbol(app, ctx, i);
+    #[cfg(target_arch = "wasm32")]
+    let _ = (app, ctx, i);
+}
+
+/// Semantic tokens over the syntax colours of lines `first..last`: the
+/// runs under a token are cut and the token gets its highlight's colour.
+pub fn overlay_semantic(
+    runs: &mut Vec<Vec<crate::syntax::Run>>,
+    first: usize,
+    last: usize,
+    spans: &[crate::lsp_ui::SemanticSpan],
+    mut paint: impl FnMut(&str) -> Option<crate::syntax::Paint>,
+) {
+    use crate::syntax::Run;
+    let mut cache: HashMap<&str, Option<crate::syntax::Paint>> = HashMap::new();
+    let from = spans.partition_point(|s| s.line < first);
+    for s in spans[from..].iter().take_while(|s| s.line < last) {
+        let Some(p) = *cache.entry(s.capture).or_insert_with(|| paint(s.capture)) else {
+            continue;
+        };
+        let i = s.line - first;
+        if runs.len() <= i {
+            runs.resize_with(i + 1, Vec::new);
+        }
+        let line = &mut runs[i];
+        let mut out: Vec<Run> = Vec::with_capacity(line.len() + 2);
+        for r in line.drain(..) {
+            if r.end <= s.start || r.start >= s.end {
+                out.push(r);
+                continue;
+            }
+            if r.start < s.start {
+                out.push(Run { end: s.start, ..r });
+            }
+            if r.end > s.end {
+                out.push(Run { start: s.end, ..r });
+            }
+        }
+        out.push(Run {
+            start: s.start,
+            end: s.end,
+            paint: p,
+        });
+        out.sort_by_key(|r| r.start);
+        *line = out;
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -925,6 +1086,50 @@ mod tests {
         // a built-in server keeps its own command line
         assert!(c.servers["phpactor"].command.is_none());
         assert_eq!(c.candidates("php")[0], "phpactor");
+    }
+
+    #[test]
+    fn semantic_overlay() {
+        use crate::syntax::{Paint, Run};
+        let p = |n: u8| Paint {
+            color: egui::Color32::from_gray(n),
+            italic: false,
+            underline: false,
+        };
+        let mut runs = vec![
+            vec![Run {
+                start: 0,
+                end: 10,
+                paint: p(1),
+            }],
+            vec![],
+        ];
+        let spans = [
+            crate::lsp_ui::SemanticSpan {
+                line: 0,
+                start: 2,
+                end: 4,
+                capture: "function",
+            },
+            crate::lsp_ui::SemanticSpan {
+                line: 1,
+                start: 0,
+                end: 3,
+                capture: "type",
+            },
+            crate::lsp_ui::SemanticSpan {
+                line: 2,
+                start: 0,
+                end: 3,
+                capture: "type",
+            },
+        ];
+        overlay_semantic(&mut runs, 0, 2, &spans, |_| Some(p(9)));
+        let cuts: Vec<(usize, usize)> = runs[0].iter().map(|r| (r.start, r.end)).collect();
+        assert_eq!(cuts, [(0, 2), (2, 4), (4, 10)]);
+        assert_eq!(runs[0][1].paint, p(9));
+        assert_eq!(runs[1].len(), 1);
+        assert_eq!(runs.len(), 2);
     }
 
     #[test]

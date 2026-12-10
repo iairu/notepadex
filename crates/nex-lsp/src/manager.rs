@@ -157,6 +157,10 @@ pub enum Event {
         path: PathBuf,
         items: Vec<Diagnostic>,
     },
+    /// What servers computed may have changed (a server finished loading
+    /// the project, or asked for hints, tokens or lenses to be fetched
+    /// again): automatic requests should be made again.
+    Refresh,
     /// A server asks to show a file (`window/showDocument`).
     ShowDocument {
         path: PathBuf,
@@ -1721,12 +1725,23 @@ impl Worker {
                 }
                 Value::Null
             }
-            "window/workDoneProgress/create"
-            | "window/showMessageRequest"
-            | "workspace/semanticTokens/refresh"
+            "workspace/semanticTokens/refresh"
             | "workspace/inlayHint/refresh"
             | "workspace/codeLens/refresh"
-            | "workspace/diagnostic/refresh" => Value::Null,
+            | "workspace/foldingRange/refresh" => {
+                let _ = s.conn.respond(id, Value::Null);
+                self.emit(Event::Refresh);
+                return;
+            }
+            "workspace/diagnostic/refresh" => {
+                let _ = s.conn.respond(id, Value::Null);
+                let docs: Vec<DocId> = s.docs.iter().copied().collect();
+                for doc in docs {
+                    self.pull_diagnostics(doc);
+                }
+                return;
+            }
+            "window/workDoneProgress/create" | "window/showMessageRequest" => Value::Null,
             "workspace/applyEdit" => {
                 let edit = features::parse_workspace_edit(&params["edit"]);
                 let label = params["label"].as_str().map(str::to_owned);
@@ -2033,7 +2048,12 @@ impl Worker {
                         Some(format!("{title} {msg}{pct}").trim().to_string())
                     }
                 };
+                let done = message.is_none();
                 self.emit(Event::Progress { server, message });
+                // a server that finished indexing knows more now
+                if done {
+                    self.emit(Event::Refresh);
+                }
             }
             "window/showMessage" if params["type"].as_u64().is_some_and(|t| t <= 2) => {
                 let text = params["message"].as_str().unwrap_or_default().to_string();

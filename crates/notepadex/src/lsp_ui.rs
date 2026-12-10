@@ -45,6 +45,23 @@ pub struct CallTip {
     pub open: usize,
     pub signatures: Vec<String>,
     pub current: usize,
+    /// The parameter the caret is in, as a char range of the current
+    /// signature (from a language server's signature help).
+    pub param: Option<(usize, usize)>,
+}
+
+/// Folding ranges from a server (first and last line) for a document
+/// revision.
+pub type ServerFolds = (u64, std::sync::Arc<Vec<(usize, usize)>>);
+
+/// A token a language server coloured (semantic tokens), in chars of its
+/// line, with the highlight name whose colour it takes.
+#[derive(Debug, Clone, PartialEq)]
+pub struct SemanticSpan {
+    pub line: usize,
+    pub start: usize,
+    pub end: usize,
+    pub capture: &'static str,
 }
 
 #[derive(Debug, Clone, Default)]
@@ -54,6 +71,17 @@ pub struct LspView {
     pub hover: Option<(usize, usize, String)>,
     pub completion: Option<CompletionList>,
     pub calltip: Option<CallTip>,
+    /// Inlay hints and code lens titles, drawn after the end of their
+    /// line: line and text.
+    pub virtual_text: Vec<(usize, String)>,
+    /// The other occurrences of the symbol under the caret (document
+    /// highlights), as char ranges.
+    pub highlights: Vec<(usize, usize)>,
+    /// Semantic tokens, drawn over the syntax colours.
+    pub semantic: Option<std::sync::Arc<Vec<SemanticSpan>>>,
+    /// The server's folding ranges (first and last line) and the document
+    /// revision they are for.
+    pub folding: Option<ServerFolds>,
 
     // ---- requests, taken by crate::lsp ----
     /// The pointer rests on this position.
@@ -134,6 +162,42 @@ pub fn paint_squiggles(
             };
             wave(painter, x_at(from), x_at(to), row_bottom(r) - 1.5, color);
         }
+    }
+}
+
+/// Inlay hints and code lenses after the end of their lines, in a weak
+/// colour.
+#[allow(clippy::too_many_arguments)]
+pub fn paint_virtual_text(
+    painter: &Painter,
+    doc: &Document,
+    lay: &Layout,
+    view: &LspView,
+    tab: usize,
+    rows: std::ops::Range<usize>,
+    x_at: impl Fn(usize) -> f32,
+    row_top: impl Fn(usize) -> f32,
+    font: &FontId,
+    color: Color32,
+) {
+    let lines = doc.len_lines();
+    for (line, text) in &view.virtual_text {
+        if *line >= lines {
+            continue;
+        }
+        let end = doc.line_end(*line);
+        let (row, col) = lay.locate(doc, end, tab);
+        if !rows.contains(&row) {
+            continue;
+        }
+        let small = FontId::new(font.size * 0.9, font.family.clone());
+        painter.text(
+            pos2(x_at(col + 2), row_top(row) + font.size * 0.05),
+            egui::Align2::LEFT_TOP,
+            text,
+            small,
+            color,
+        );
     }
 }
 

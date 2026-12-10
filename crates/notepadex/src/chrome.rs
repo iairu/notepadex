@@ -482,6 +482,11 @@ impl App {
                     return;
                 }
                 Action::Document(index) => self.activate(index),
+                Action::Symbol(i) => {
+                    self.palette.close();
+                    crate::lsp::go_to_palette_symbol(self, ctx, i);
+                    return;
+                }
                 Action::Line(line) => {
                     let tab = self.tab();
                     let pos = tab.doc.line_start(line - 1);
