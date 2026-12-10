@@ -526,6 +526,15 @@ impl Dialogs {
         &self.preference_pages[page]
     }
 
+    /// Every Preferences page, in [`PREFERENCE_PAGES`] order.
+    pub fn preference_pages(&self) -> &[DialogState] {
+        &self.preference_pages
+    }
+
+    pub fn preference_pages_mut(&mut self) -> &mut [DialogState] {
+        &mut self.preference_pages
+    }
+
     /// Opens Preferences on `page` and points at one of its controls.
     pub fn open_preference(&mut self, page: usize, control: Option<String>, now: f64) {
         self.preferences_open = true;

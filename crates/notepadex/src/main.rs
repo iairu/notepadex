@@ -8,6 +8,7 @@ mod bundled_plugins;
 mod chrome;
 mod cloud;
 mod commands;
+mod config;
 mod context_menu;
 mod dialog;
 mod dialog_ops;
