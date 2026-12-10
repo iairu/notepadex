@@ -27,11 +27,12 @@ if ($Probe -eq 'verbs') {
     $j = Start-Job { param($d) (New-Object -ComObject Shell.Application).Namespace($d).ParseName('sample.txt').Verbs() | % { $_.Name } } -ArgumentList $logs
     if (Wait-Job $j -Timeout 60) { Say ('verbs: ' + ((Receive-Job $j) -join ', ')) } else { Say 'verbs timed out' }
 }
-if ($Probe -in 'com', 'repair') {
+if ($Probe -in 'com', 'comonly', 'repair', 'repairkill') {
     $j = Start-Job { $t = [Type]::GetTypeFromCLSID([Guid]'A3BFED4C-3DA3-40BE-9315-A922F7809F00', $true); $o = [Activator]::CreateInstance($t); "created $o" }
     if (Wait-Job $j -Timeout 60) { Say ('com: ' + (Receive-Job $j 2>&1)) } else { Say 'com timed out' }
     State
 }
-if ($Probe -eq 'repair') { Msi @('/fa', "`"$Msi`"") 'repair.log'; Say 'repair returned'; State }
+if ($Probe -eq 'repairkill') { Get-Process dllhost -ErrorAction SilentlyContinue | Where-Object { $_.Modules.ModuleName -contains 'notepadex_shell.dll' } | ForEach-Object { Say "killing dllhost $($_.Id)"; Stop-Process $_ -Force }; Start-Sleep 2; State }
+if ($Probe -in 'repair', 'repairkill') { Msi @('/fa', "`"$Msi`"") 'repair.log'; Say 'repair returned'; State }
 if ($Probe -eq 'remove') { Msi @('/x', "`"$Msi`"") 'remove.log'; foreach ($i in 1..6) { Start-Sleep 10; Say "alive $i" }; State }
 Say 'probe done'
