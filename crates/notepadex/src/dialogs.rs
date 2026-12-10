@@ -4,7 +4,7 @@ use crate::app::App;
 use crate::dialog::{self, DialogState, DLU_X, DLU_Y};
 use crate::resources;
 use crate::theme::{Mode, Tone};
-use egui::{pos2, vec2, Align, FontId, Layout, Rect, Sense, Stroke};
+use egui::{pos2, vec2, Align, Layout, Rect, Sense, Stroke};
 use nex_rc::{Control, ControlKind, Dialog};
 
 /// Preferences categories in Notepad++ order, with their sub-dialogs.
@@ -349,6 +349,10 @@ fn preference_defaults(page: &str) -> DialogState {
         "Multi-Instance & Date" => {
             d.set_text("IDC_DATETIMEFORMAT_EDIT", "yyyy-MM-dd HH:mm:ss");
         }
+        crate::window_prefs::GENERAL
+        | crate::window_prefs::TOOLBAR
+        | crate::window_prefs::TAB_BAR
+        | crate::window_prefs::DARK_MODE => crate::window_prefs::defaults(page, &mut d),
         "Search Engine" => {
             d.texts.insert(
                 "radio:IDC_SEARCHENGINE_DUCKDUCKGO_RADIO".to_string(),
@@ -395,13 +399,6 @@ impl Dialogs {
         let titles: Vec<&str> = PREFERENCE_PAGES.iter().map(|(t, _)| *t).collect();
         preferences.set_items("IDC_LIST_DLGTITLE", &titles);
 
-        // NotepadEX starts in dark mode with the black tone.
-        let mut dark = DialogState::default();
-        dark.texts.insert(
-            format!("radio:{MODE_RADIOS}"),
-            "IDC_RADIO_DARKMODE_DARKMODE".to_string(),
-        );
-
         let mut find = DialogState::default();
         find.set_checked("IDWRAP", true);
 
@@ -423,9 +420,7 @@ impl Dialogs {
             preferences,
             preference_pages: (0..PREFERENCE_PAGES.len())
                 .map(|page| {
-                    if page == DARK_MODE_PAGE {
-                        dark.clone()
-                    } else if PREFERENCE_PAGES[page].0 == "Editing 2" {
+                    if PREFERENCE_PAGES[page].0 == "Editing 2" {
                         editing2.clone()
                     } else {
                         preference_defaults(PREFERENCE_PAGES[page].0)
@@ -526,6 +521,33 @@ impl Dialogs {
         &self.preference_pages[page]
     }
 
+    /// Development hook (NOTEPADEX_PREFS): sets Preferences controls, as
+    /// `Page/ID=on|off`, `Page/radio:FIRST=ID`, `Page/sel:ID=n` or
+    /// `Page/ID=text`, separated by `;`.
+    pub fn set_preferences(&mut self, spec: &str) {
+        for entry in spec.split(';').filter(|e| !e.trim().is_empty()) {
+            let Some((page, rest)) = entry.split_once('/') else {
+                continue;
+            };
+            let Some((key, value)) = rest.split_once('=') else {
+                continue;
+            };
+            let Some(i) = PREFERENCE_PAGES.iter().position(|(t, _)| *t == page.trim()) else {
+                continue;
+            };
+            let d = &mut self.preference_pages[i];
+            if key.starts_with("radio:") {
+                d.texts.insert(key.to_string(), value.to_string());
+            } else if let Some(id) = key.strip_prefix("sel:") {
+                d.selected.insert(id.to_string(), value.parse().unwrap_or(0));
+            } else if value == "on" || value == "off" {
+                d.set_checked(key, value == "on");
+            } else {
+                d.set_text(key, value);
+            }
+        }
+    }
+
     /// Opens Preferences on `page` and points at one of its controls.
     pub fn open_preference(&mut self, page: usize, control: Option<String>, now: f64) {
         self.preferences_open = true;
@@ -554,7 +576,9 @@ impl Dialogs {
             "IDC_RADIO_DARKMODE_PURPLE" => Tone::Purple,
             "IDC_RADIO_DARKMODE_CYAN" => Tone::Cyan,
             "IDC_RADIO_DARKMODE_OLIVE" => Tone::Olive,
-            // "Customized" has no colour pickers yet
+            "IDC_RADIO_DARKMODE_CUSTOMIZED" => {
+                Tone::Customized(crate::window_prefs::custom_colours(page))
+            }
             _ => Tone::Black,
         })
     }
@@ -689,7 +713,7 @@ fn show_find(app: &mut App, ctx: &egui::Context) {
                 v.widgets.inactive.bg_stroke.color,
             );
             let mut x = origin.x + 4.0;
-            let font = FontId::proportional(dialog::FONT_SIZE);
+            let font = dialog::font();
             for (i, title) in FIND_TABS.iter().enumerate() {
                 let galley = ui
                     .painter()
@@ -812,11 +836,63 @@ fn show_goto(app: &mut App, ctx: &egui::Context) {
     }
 }
 
+/// A Preferences page's template, with the colour pickers Notepad++ adds
+/// to it at run time (`move2CtrlLeft`: 25 px, 5 px left of a text).
+fn preference_template(name: &str) -> &'static Dialog {
+    use std::collections::HashMap;
+    use std::sync::{Mutex, OnceLock};
+    static CACHE: OnceLock<Mutex<HashMap<String, &'static Dialog>>> = OnceLock::new();
+    let pickers: Vec<(String, &str)> = match name {
+        "IDD_PREFERENCE_SUB_TOOLBAR" => {
+            vec![(
+                crate::window_prefs::TOOLBAR_PICKER.to_string(),
+                "IDC_STATIC",
+            )]
+        }
+        "IDD_PREFERENCE_SUB_DARKMODE" => crate::theme::CUSTOM_COLOURS
+            .iter()
+            .map(|(_, label)| (crate::window_prefs::picker(label), *label))
+            .collect(),
+        _ => return resources::dialog(name),
+    };
+    let cache = CACHE.get_or_init(Default::default);
+    let mut cache = cache.lock().unwrap();
+    if let Some(d) = cache.get(name) {
+        return d;
+    }
+    let mut d = resources::dialog(name).clone();
+    for (id, next_to) in pickers {
+        let Some(t) = d.controls.iter().find(|c| c.id_name == next_to).cloned() else {
+            continue;
+        };
+        let (w, h) = ((25.0 / DLU_X).round() as i32, (25.0 / DLU_Y).round() as i32);
+        d.controls.push(nex_rc::Control {
+            kind: ControlKind::Custom,
+            class: "ColourPicker".into(),
+            text: String::new(),
+            id_name: id,
+            id: 0,
+            x: t.x - (5.0 / DLU_X).round() as i32 - w,
+            y: t.y + t.h / 2 - h / 2,
+            w,
+            h,
+            styles: Vec::new(),
+            not_styles: Vec::new(),
+            ex_styles: Vec::new(),
+        });
+    }
+    let d: &'static Dialog = Box::leak(Box::new(d));
+    cache.insert(name.to_string(), d);
+    d
+}
+
 fn show_preferences(app: &mut App, ctx: &egui::Context) {
-    let d = &mut app.dialogs;
-    if !d.preferences_open {
+    if !app.dialogs.preferences_open {
         return;
     }
+    let system_dark = ctx.system_theme() != Some(egui::Theme::Light);
+    let dark = app.dialogs.theme_mode(system_dark) != Mode::Light;
+    let d = &mut app.dialogs;
     let dlg = resources::dialog("IDD_PREFERENCE_BOX");
     let page = d
         .preferences
@@ -824,9 +900,16 @@ fn show_preferences(app: &mut App, ctx: &egui::Context) {
         .get("IDC_LIST_DLGTITLE")
         .copied()
         .unwrap_or(0);
-    let sub = resources::dialog(PREFERENCE_PAGES[page].1);
+    let title = PREFERENCE_PAGES[page].0;
+    let sub = preference_template(PREFERENCE_PAGES[page].1);
     let page_state = &mut d.preference_pages[page];
+    if title == crate::window_prefs::GENERAL {
+        fill_font_names(page_state);
+    }
+    crate::window_prefs::sync_enabled(title, page_state, dark);
     let mut open = true;
+    let mut page_events = dialog::DialogEvents::default();
+    let mut reset_to = None;
     let events = dialog::show_window(
         ctx,
         dlg,
@@ -841,13 +924,119 @@ fn show_preferences(app: &mut App, ctx: &egui::Context) {
                     (sub.x as f32 * DLU_X).round(),
                     (sub.y as f32 * DLU_Y).round(),
                 );
-            dialog::show_controls(ui, sub, sub_origin, page_state, &all);
+            page_events = dialog::show_controls(ui, sub, sub_origin, page_state, &all);
+            if title == crate::window_prefs::DARK_MODE {
+                reset_to = reset_menu(ui, sub, sub_origin, page_state);
+            }
         },
     );
     if events.clicked.as_deref() == Some("IDC_BUTTON_CLOSE") {
         open = false;
     }
+    let page_state = &mut d.preference_pages[page];
+    match title {
+        crate::window_prefs::DARK_MODE => {
+            // Reset: the black tone's colours; its menu: another tone's
+            if page_events.clicked.as_deref() == Some("IDD_CUSTOMIZED_RESET_BUTTON") {
+                reset_to = Some(Tone::Black);
+            }
+            if let Some(tone) = reset_to {
+                crate::window_prefs::set_custom_colours(page_state, tone.colours());
+            }
+        }
+        crate::window_prefs::GENERAL
+            if page_events.changed.as_deref() == Some("IDC_COMBO_DIALOG_FONT_NAME") =>
+        {
+            let i = page_state
+                .selected
+                .get("IDC_COMBO_DIALOG_FONT_NAME")
+                .copied()
+                .unwrap_or(0);
+            let name = page_state
+                .items
+                .get("IDC_COMBO_DIALOG_FONT_NAME")
+                .and_then(|items| items.get(i))
+                .cloned()
+                .unwrap_or_default();
+            let name = if name == crate::window_prefs::BUILT_IN_FONT {
+                String::new()
+            } else {
+                name
+            };
+            page_state.set_text(crate::window_prefs::FONT_CHOSEN, name);
+        }
+        _ => {}
+    }
     d.preferences_open = open;
+}
+
+/// The arrow of the Reset split button: a menu of the tones whose colours
+/// to start from.
+fn reset_menu(
+    ui: &mut egui::Ui,
+    sub: &Dialog,
+    origin: egui::Pos2,
+    state: &DialogState,
+) -> Option<Tone> {
+    let button = sub
+        .controls
+        .iter()
+        .find(|c| c.id_name == "IDD_CUSTOMIZED_RESET_BUTTON")?;
+    let r = Rect::from_min_size(
+        origin
+            + vec2(
+                (button.x as f32 * DLU_X).round(),
+                (button.y as f32 * DLU_Y).round(),
+            ),
+        vec2(
+            (button.w as f32 * DLU_X).round(),
+            (button.h as f32 * DLU_Y).round(),
+        ),
+    );
+    let arrow = Rect::from_min_max(pos2(r.right() - 16.0, r.top()), r.max);
+    let enabled = !state.checked("IDD_CUSTOMIZED_RESET_BUTTON#disabled");
+    let mut picked = None;
+    ui.scope_builder(egui::UiBuilder::new().max_rect(arrow), |ui| {
+        ui.add_enabled_ui(enabled, |ui| {
+            ui.spacing_mut().button_padding = vec2(2.0, 0.0);
+            ui.menu_button("⏷", |ui| {
+                for (label, tone) in [
+                    ("Black", Tone::Black),
+                    ("Red", Tone::Red),
+                    ("Green", Tone::Green),
+                    ("Blue", Tone::Blue),
+                    ("Purple", Tone::Purple),
+                    ("Cyan", Tone::Cyan),
+                    ("Olive", Tone::Olive),
+                ] {
+                    if ui.button(label).clicked() {
+                        picked = Some(tone);
+                    }
+                }
+            });
+        });
+    });
+    picked
+}
+
+/// General > Dialog Font > Name: the fonts of the system, sorted, once
+/// they are known, after the built-in font; the chosen one selected.
+fn fill_font_names(page: &mut DialogState) {
+    const LIST: &str = "IDC_COMBO_DIALOG_FONT_NAME";
+    if page.items.get(LIST).is_some_and(|i| !i.is_empty()) {
+        return;
+    }
+    let Some(names) = crate::window_prefs::system_fonts::names() else {
+        return;
+    };
+    let chosen = page.text(crate::window_prefs::FONT_CHOSEN).to_string();
+    // first, the font NotepadEX draws with when none is chosen
+    let mut list: Vec<&str> = vec![crate::window_prefs::BUILT_IN_FONT];
+    list.extend(names.iter().map(|s| s.as_str()));
+    let names = list;
+    let sel = names.iter().position(|n| *n == chosen).unwrap_or(0);
+    page.set_items(LIST, &names);
+    page.selected.insert(LIST.to_string(), sel);
 }
 
 fn show_generic(app: &mut App, ctx: &egui::Context) {

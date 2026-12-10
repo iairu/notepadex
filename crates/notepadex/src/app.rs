@@ -69,10 +69,89 @@ enum ToolItem {
     Separator,
     Button {
         command: i32,
+        /// Its name (`IDM_...`), its Fluent icon and disabled icon.
+        source: (&'static str, &'static str, &'static str),
         tip: String,
         /// Enabled and disabled, for light mode and for dark mode.
         icons: [TextureHandle; 4],
     },
+}
+
+/// The icons of a toolbar button in the icon set and colours of
+/// Preferences > Toolbar: enabled and disabled, light and dark.
+fn toolbar_icons(
+    ctx: &egui::Context,
+    (name, icon, disabled): (&str, &str, &str),
+    style: &crate::window_prefs::Toolbar,
+) -> [TextureHandle; 4] {
+    use crate::window_prefs::{recolour_icon, secondary, IconSet};
+    let load = |image: egui::ColorImage, key: String| {
+        ctx.load_texture(key, image, egui::TextureOptions::LINEAR)
+    };
+    if style.set == IconSet::Standard {
+        // the bitmaps of old Notepad++, greyed out when disabled
+        let bmp = crate::tables::TOOLBAR_STANDARD
+            .iter()
+            .find(|(c, _)| *c == name)
+            .and_then(|(_, b)| load_bitmap(b))
+            .unwrap_or_else(|| egui::ColorImage::filled([16, 16], Color32::TRANSPARENT));
+        let mut grey = bmp.clone();
+        for p in grey.pixels_mut().iter_mut() {
+            let [r, g, b, a] = p.to_srgba_unmultiplied();
+            let l = ((r as u32 * 3 + g as u32 * 6 + b as u32) / 10) as u8;
+            *p = Color32::from_rgba_unmultiplied(l, l, l, (a as f32 * 0.45) as u8);
+        }
+        let enabled = load(bmp, format!("{name}#standard"));
+        let off = load(grey, format!("{name}#standard-disabled"));
+        return [enabled.clone(), off.clone(), enabled, off];
+    }
+    let size = style.set.size();
+    let path = |p: &str, dark: bool| {
+        let mut p = p.to_string();
+        if style.set.filled() {
+            p = p.replace("/regular/", "/filled/");
+        }
+        if dark {
+            p = p.replace("icons/light/", "icons/dark/");
+        }
+        p
+    };
+    let one = |p: String, dark: bool, normal: bool| {
+        let mut image = load_icon_sized(&p, size)
+            .unwrap_or_else(|| egui::ColorImage::filled([16, 16], Color32::TRANSPARENT));
+        // only the normal icons take the colour (IconList::addIcon)
+        if let Some((every, to)) = style.recolour(dark).filter(|_| normal) {
+            recolour_icon(&mut image, every, secondary(dark), to);
+        }
+        load(image, format!("{p}#{size}#{:?}", style.recolour(dark)))
+    };
+    [
+        one(path(icon, false), false, true),
+        one(path(disabled, false), false, false),
+        one(path(icon, true), true, true),
+        one(path(disabled, true), true, false),
+    ]
+}
+
+/// A toolbar bitmap of "Standard icons", its background (the colour of
+/// its first pixel, LR_LOADTRANSPARENT) made transparent.
+fn load_bitmap(path: &str) -> Option<egui::ColorImage> {
+    let bytes = resources::bitmap_bytes(path)?;
+    let mut img = image::load_from_memory_with_format(bytes, image::ImageFormat::Bmp)
+        .ok()?
+        .to_rgba8();
+    let key = *img.get_pixel(0, 0);
+    for p in img.pixels_mut() {
+        if p.0[..3] == key.0[..3] {
+            p.0[3] = 0;
+        }
+    }
+    let img = if img.width() != 16 || img.height() != 16 {
+        image::imageops::resize(&img, 16, 16, image::imageops::FilterType::Nearest)
+    } else {
+        img
+    };
+    Some(egui::ColorImage::from_rgba_unmultiplied([16, 16], &img))
 }
 
 pub struct App {
@@ -81,6 +160,19 @@ pub struct App {
     next_tab_id: u64,
     pub settings: EditorSettings,
     toolbar: Vec<ToolItem>,
+    /// Preferences > Toolbar as the toolbar icons were last made.
+    toolbar_style: crate::window_prefs::Toolbar,
+    /// The document state icons of the tab bar, by path.
+    tab_icons: HashMap<&'static str, TextureHandle>,
+    /// General > Menu > Hide: the menu bar shown by Alt or F10.
+    menu_peek: bool,
+    /// Alt is down and no other key was pressed with it.
+    alt_alone: bool,
+    /// General > Dialog Font > Name: the font the dialogs have.
+    dialog_font: String,
+    /// The chosen dialog font was just loaded (it is used from the next
+    /// frame on).
+    dialog_font_pending: bool,
     pub shortcuts: Vec<(KeyboardShortcut, i32)>,
     pub shortcut_text: HashMap<i32, String>,
     command_titles: HashMap<i32, String>,
@@ -513,23 +605,42 @@ impl App {
 
         crate::startup::mark("theme");
         let mut toolbar = Vec::new();
+        let toolbar_style = crate::window_prefs::Toolbar::read(
+            dialogs.preference_page(crate::window_prefs::TOOLBAR),
+        );
         for (command, icon, disabled) in tables::TOOLBAR {
             if command.is_empty() {
                 toolbar.push(ToolItem::Separator);
                 continue;
             }
-            let load = |path: &str| {
-                let image = load_icon_sized(path, 16)
-                    .unwrap_or_else(|| egui::ColorImage::filled([16, 16], Color32::TRANSPARENT));
-                ctx.load_texture(path, image, egui::TextureOptions::LINEAR)
-            };
             // Notepad++ has a second icon set for dark mode
-            let dark = |path: &str| load(&path.replace("icons/light/", "icons/dark/"));
+            let source = (*command, *icon, *disabled);
             toolbar.push(ToolItem::Button {
                 command: resources::command_id(command).unwrap_or(0),
+                source,
                 tip: String::new(),
-                icons: [load(icon), load(disabled), dark(icon), dark(disabled)],
+                icons: toolbar_icons(ctx, source, &toolbar_style),
             });
+        }
+        // the document state icons of the tabs
+        let mut tab_icons = HashMap::new();
+        for alt in [false, true] {
+            for dark in [false, true] {
+                for (dirty, ro, mon) in [
+                    (false, false, false),
+                    (true, false, false),
+                    (false, true, false),
+                    (false, false, true),
+                ] {
+                    let path = crate::window_prefs::tab_icon(alt, dark, dirty, ro, mon);
+                    if let Some(image) = load_icon_sized(path, 16) {
+                        tab_icons.insert(
+                            path,
+                            ctx.load_texture(path, image, egui::TextureOptions::LINEAR),
+                        );
+                    }
+                }
+            }
         }
 
         crate::startup::mark("toolbar icons");
@@ -636,6 +747,12 @@ impl App {
                 colors: theme.editor,
             },
             toolbar,
+            toolbar_style,
+            tab_icons,
+            menu_peek: false,
+            alt_alone: false,
+            dialog_font: String::new(),
+            dialog_font_pending: false,
             shortcuts,
             shortcut_text,
             command_titles,
@@ -716,6 +833,9 @@ impl App {
         crate::startup::mark("shortcuts.xml and user languages");
         if let Ok(query) = std::env::var("NOTEPADEX_PALETTE") {
             app.palette.show(&query);
+        }
+        if let Ok(spec) = std::env::var("NOTEPADEX_PREFS") {
+            app.dialogs.set_preferences(&spec);
         }
         if let Ok(path) = std::env::var("NOTEPADEX_SCREENSHOT") {
             app.screenshot = Some((PathBuf::from(path), 0));
@@ -840,6 +960,20 @@ impl App {
         }
     }
 
+    /// Removes a tab the user closed. Tab Bar > Exit on close the last
+    /// tab: closing the only document quits.
+    fn close_tab(&mut self, id: u64) {
+        let last = self.tabs.len() == 1;
+        self.remove_tab(id);
+        let exit = self
+            .dialogs
+            .preference_page(crate::window_prefs::TAB_BAR)
+            .checked("IDC_CHECK_TAB_LAST_EXIT");
+        if last && exit && !self.is_exiting() && !crate::platform::IS_WEB {
+            self.pending_commands.push(cmd::IDM_FILE_EXIT);
+        }
+    }
+
     /// Closes this window without asking about anything: its documents
     /// went to other windows.
     #[cfg_attr(target_arch = "wasm32", allow(dead_code))]
@@ -882,7 +1016,7 @@ impl App {
 
     /// Follows a dragged tab: along the tab bar it changes places with its
     /// neighbours; pulled away and dropped, it goes to another window.
-    fn drag_tab(&mut self, ui: &Ui) {
+    fn drag_tab(&mut self, ui: &Ui, tb: &crate::window_prefs::TabBar) {
         let Some(mut drag) = self.tab_drag else {
             return;
         };
@@ -900,10 +1034,14 @@ impl App {
         // window that overlaps this one), or out of the window. Once out,
         // it comes back only over the tab bar.
         let tabs_right = self.tab_rects.last().map_or(bar.left(), |r| r.right());
-        let away = outside_window
-            || drag.pointer.y < bar.top() - TAB_DETACH_DISTANCE
-            || drag.pointer.y > bar.bottom() + TAB_DETACH_DISTANCE
-            || drag.pointer.x > tabs_right + 2.0 * TAB_DETACH_DISTANCE;
+        let away = if tb.vertical {
+            outside_window || !bar.expand(TAB_DETACH_DISTANCE).contains(drag.pointer)
+        } else {
+            outside_window
+                || drag.pointer.y < bar.top() - TAB_DETACH_DISTANCE
+                || drag.pointer.y > bar.bottom() + TAB_DETACH_DISTANCE
+                || drag.pointer.x > tabs_right + 2.0 * TAB_DETACH_DISTANCE
+        };
         drag.detached = crate::multiwindow::MULTI_WINDOW
             && (away || (drag.detached && !bar.expand(4.0).contains(drag.pointer)));
         let released = ctx.input(|i| !i.pointer.primary_down());
@@ -913,7 +1051,19 @@ impl App {
                 .tab_rects
                 .iter()
                 .enumerate()
-                .filter(|(i, r)| *i != index && r.center().x < drag.pointer.x)
+                .filter(|(i, r)| {
+                    let p = drag.pointer;
+                    *i != index
+                        && if tb.vertical {
+                            r.center().y < p.y
+                        } else if tb.multi_line {
+                            // rows above the pointer's, then along its row
+                            let y = p.y.clamp(bar.top(), bar.bottom() - 1.0);
+                            r.bottom() <= y || (r.top() <= y && r.center().x < p.x)
+                        } else {
+                            r.center().x < p.x
+                        }
+                })
                 .count();
             self.move_tab(index, to);
         }
@@ -1008,7 +1158,7 @@ impl App {
             };
             if !self.tabs[i].doc.is_dirty() || crate::views::has_twin(self, i) {
                 self.close_queue.pop_front();
-                self.remove_tab(id);
+                self.close_tab(id);
                 continue;
             }
             // Ask: Save file "name" ?
@@ -1048,7 +1198,7 @@ impl App {
                 Some(0) => {
                     if self.save_tab(i, false) {
                         self.close_queue.pop_front();
-                        self.remove_tab(id);
+                        self.close_tab(id);
                     } else {
                         self.close_queue.clear();
                         self.exit_after_close = false;
@@ -1058,7 +1208,7 @@ impl App {
                     self.close_queue.pop_front();
                     // discard: drop the tab even though it is dirty
                     let tab_id = self.tabs[i].id;
-                    self.remove_tab(tab_id);
+                    self.close_tab(tab_id);
                 }
                 Some(_) => {
                     self.close_queue.clear();
@@ -1197,7 +1347,7 @@ impl App {
         }
     }
 
-    fn menu_bar(&self, ui: &mut Ui) -> Option<i32> {
+    fn menu_bar(&self, ui: &mut Ui, right_shortcuts: bool) -> Option<i32> {
         let mut clicked = None;
         let menu = resources::menu("IDR_M30_MENU");
         egui::MenuBar::new().ui(ui, |ui| {
@@ -1215,9 +1365,16 @@ impl App {
                     {
                         skipped_full_language = true;
                     }
-                    MenuItem::Popup { text, .. } if text == "▼" => right_side.push(item),
+                    // General > Menu > Hide right shortcuts ＋ ▼ ✕
+                    MenuItem::Popup { text, .. } if text == "▼" => {
+                        if right_shortcuts {
+                            right_side.push(item)
+                        }
+                    }
                     MenuItem::Item { flags, .. } if flags.iter().any(|f| f == "HELP") => {
-                        right_side.push(item)
+                        if right_shortcuts {
+                            right_side.push(item)
+                        }
                     }
                     other => left_side.push(other),
                 }
@@ -1398,7 +1555,7 @@ impl App {
         }
     }
 
-    fn tool_bar(&self, ui: &mut Ui) -> Option<i32> {
+    fn tool_bar(&self, ui: &mut Ui, icon: f32) -> Option<i32> {
         let mut clicked = None;
         // In the web app the toolbar scrolls sideways when it does not fit.
         let scroll = egui::ScrollArea::horizontal()
@@ -1411,7 +1568,7 @@ impl App {
             for item in &self.toolbar {
                 match item {
                     ToolItem::Separator => {
-                        let (r, _) = ui.allocate_exact_size(vec2(8.0, 22.0), Sense::hover());
+                        let (r, _) = ui.allocate_exact_size(vec2(8.0, icon + 6.0), Sense::hover());
                         ui.painter().vline(
                             r.center().x,
                             r.y_range().shrink(2.0),
@@ -1422,11 +1579,12 @@ impl App {
                         command,
                         tip,
                         icons,
+                        ..
                     } => {
                         let enabled = self.command_enabled(*command);
                         let set = if self.theme.is_dark() { 2 } else { 0 };
                         let tex = &icons[set + usize::from(!enabled)];
-                        let image = egui::Image::new((tex.id(), vec2(16.0, 16.0)));
+                        let image = egui::Image::new((tex.id(), vec2(icon, icon)));
                         let checked = self.command_checked(*command);
                         let button = egui::Button::image(image)
                             .frame_when_inactive(checked)
@@ -1452,33 +1610,54 @@ impl App {
         clicked
     }
 
+    /// The tab bar of the main view, as Preferences > Tab Bar sets it up.
     fn tab_bar(&mut self, ui: &mut Ui) -> Option<i32> {
         let t = self.theme;
+        let tb = crate::window_prefs::TabBar::read(
+            self.dialogs.preference_page(crate::window_prefs::TAB_BAR),
+        );
         let mut command = None;
         let mut activate = None;
         let mut close = None;
+        let mut pin = None;
         let font = FontId::proportional(12.0);
         let bar = ui.available_rect_before_wrap();
-        let height = 22.0;
+        let height = tb.tab_height();
         let mut rects = Vec::with_capacity(self.tabs.len());
         let mut drag_start = None;
         let dragged = self.tab_drag.filter(|d| !d.detached).map(|d| d.id);
         // with two views, the bar of the main view (the second has its own)
         let count = crate::views::tabs_of(self, false).end;
         let shown = crate::views::shown(self, false);
-        ui.horizontal(|ui| {
-            ui.spacing_mut().item_spacing.x = 0.0;
+        let dark = t.is_dark();
+        let mut tabs_ui = |ui: &mut Ui| {
+            ui.spacing_mut().item_spacing = vec2(0.0, 0.0);
             for (i, tab) in self.tabs.iter().enumerate().take(count) {
                 let active = Some(i) == shown || dragged == Some(tab.id);
-                let galley = ui
-                    .painter()
-                    .layout_no_wrap(tab.name(), font.clone(), t.text);
-                let pin_w = if tab.pinned { 12.0 } else { 0.0 };
-                let width = 6.0 + 16.0 + 4.0 + galley.size().x + 6.0 + pin_w + 12.0 + 6.0;
-                let (rect, resp) =
-                    ui.allocate_exact_size(vec2(width, height), Sense::click_and_drag());
+                let galley =
+                    ui.painter()
+                        .layout_no_wrap(tb.label(&tab.name()), font.clone(), t.text);
+                // along the tab: icon, name, pin button, close button
+                let pin_w = if tb.pin_button { 14.0 } else { 0.0 };
+                let close_w = if tb.close_button { 14.0 } else { 0.0 };
+                let length = 6.0 + 16.0 + 4.0 + galley.size().x + 6.0 + pin_w + close_w + 4.0;
+                let size = if tb.vertical {
+                    vec2(height, length)
+                } else {
+                    vec2(length, height)
+                };
+                let (rect, resp) = ui.allocate_exact_size(size, Sense::click_and_drag());
                 rects.push(rect);
-                if resp.drag_started() {
+                // a point `a` along the tab from where it starts, and `b`
+                // across it from its middle (vertical tabs read upwards)
+                let at = |a: f32, b: f32| {
+                    if tb.vertical {
+                        pos2(rect.center().x + b, rect.bottom() - a)
+                    } else {
+                        pos2(rect.left() + a, rect.center().y + b)
+                    }
+                };
+                if resp.drag_started() && !tb.lock {
                     if let Some(p) = resp.interact_pointer_pos() {
                         drag_start = Some(TabDrag {
                             id: tab.id,
@@ -1489,47 +1668,47 @@ impl App {
                     }
                 }
                 let p = ui.painter();
-                let fill = if active {
+                let hovered = resp.hovered();
+                // Change inactive tab color: inactive tabs darker than the
+                // active one; off, all alike
+                let inactive_fill = if !tb.inactive_colour {
                     t.ctrl_bg
-                } else if t.is_dark() {
+                } else if dark {
                     t.bg
                 } else {
                     Color32::from_rgb(0xE6, 0xE6, 0xE6)
                 };
+                let mut fill = if active { t.ctrl_bg } else { inactive_fill };
                 // View > Tab > Apply Color (stylers.model.xml: Tab color 1-5)
-                let fill = match tab.colour {
-                    Some(c) => {
-                        const LIGHT: [(u8, u8, u8); 5] = [
-                            (0xF3, 0xF0, 0xCB),
-                            (0xDB, 0xF3, 0xCB),
-                            (0xCB, 0xDB, 0xF3),
-                            (0xF3, 0xDB, 0xCB),
-                            (0xF3, 0xCB, 0xEE),
-                        ];
-                        const DARK: [(u8, u8, u8); 5] = [
-                            (0x80, 0x78, 0x48),
-                            (0x56, 0x80, 0x48),
-                            (0x50, 0x70, 0x94),
-                            (0x80, 0x48, 0x49),
-                            (0x75, 0x48, 0x80),
-                        ];
-                        let (r, g, b) = if t.is_dark() { DARK } else { LIGHT }[c as usize % 5];
-                        let c = Color32::from_rgb(r, g, b);
-                        if active {
-                            c
-                        } else {
-                            c.gamma_multiply(0.75)
-                        }
-                    }
-                    None => fill,
-                };
+                if let Some(c) = tab.colour {
+                    const LIGHT: [(u8, u8, u8); 5] = [
+                        (0xF3, 0xF0, 0xCB),
+                        (0xDB, 0xF3, 0xCB),
+                        (0xCB, 0xDB, 0xF3),
+                        (0xF3, 0xDB, 0xCB),
+                        (0xF3, 0xCB, 0xEE),
+                    ];
+                    const DARK: [(u8, u8, u8); 5] = [
+                        (0x80, 0x78, 0x48),
+                        (0x56, 0x80, 0x48),
+                        (0x50, 0x70, 0x94),
+                        (0x80, 0x48, 0x49),
+                        (0x75, 0x48, 0x80),
+                    ];
+                    let (r, g, b) = if dark { DARK } else { LIGHT }[c as usize % 5];
+                    let c = Color32::from_rgb(r, g, b);
+                    fill = if active { c } else { c.gamma_multiply(0.75) };
+                } else if hovered && !active && fill != t.ctrl_bg && dragged.is_none() {
+                    // hover on a darker inactive tab makes it lighter
+                    fill = fill.lerp_to_gamma(t.ctrl_bg, 0.35);
+                }
                 p.rect_filled(rect, 0.0, fill);
                 p.rect_stroke(
                     rect,
                     0.0,
                     Stroke::new(
                         1.0,
-                        if t.is_dark() {
+                        if dark {
                             t.edge
                         } else {
                             Color32::from_gray(0xB8)
@@ -1537,74 +1716,113 @@ impl App {
                     ),
                     egui::StrokeKind::Inside,
                 );
-                if active {
-                    // orange bar of the active tab
-                    p.rect_filled(
-                        Rect::from_min_size(rect.min, vec2(rect.width(), 3.0)),
-                        0.0,
-                        Color32::from_rgb(0xFA, 0xAA, 0x3C),
-                    );
+                if active && tb.top_bar {
+                    // the orange bar of the active tab (on the outer edge)
+                    let bar_rect = if tb.vertical {
+                        Rect::from_min_size(rect.min, vec2(3.0, rect.height()))
+                    } else {
+                        Rect::from_min_size(rect.min, vec2(rect.width(), 3.0))
+                    };
+                    p.rect_filled(bar_rect, 0.0, Color32::from_rgb(0xFA, 0xAA, 0x3C));
                 }
-                // document state icon: blue = saved, red = unsaved
-                let icon = Rect::from_center_size(
-                    pos2(rect.left() + 13.0, rect.center().y + 1.0),
-                    vec2(11.0, 11.0),
+                // document state icon (saved, unsaved, read-only, monitored)
+                let icon = crate::window_prefs::tab_icon(
+                    tb.alt_icons,
+                    dark,
+                    tab.doc.is_dirty(),
+                    tab.view.read_only,
+                    tab.view.monitoring,
                 );
-                let color = if tab.doc.is_dirty() {
-                    Color32::from_rgb(0xD0, 0x30, 0x30)
-                } else {
-                    Color32::from_rgb(0x3A, 0x7B, 0xD5)
-                };
-                p.rect_filled(icon, 1.5, color);
-                p.rect_filled(
-                    Rect::from_min_size(icon.min + vec2(3.0, 0.0), vec2(5.0, 4.0)),
-                    0.0,
-                    Color32::WHITE,
-                );
-                p.galley(
-                    pos2(
-                        rect.left() + 24.0,
-                        rect.center().y - galley.size().y / 2.0 + 1.0,
-                    ),
-                    galley,
-                    t.text,
-                );
-
-                if tab.pinned {
-                    // the pin of a pinned tab, left of its close button
-                    let c = pos2(rect.right() - 25.0, rect.center().y + 1.0);
-                    let pin = Color32::from_rgb(0xD0, 0x60, 0x30);
-                    p.circle_filled(c + vec2(0.0, -2.0), 3.0, pin);
-                    p.line_segment(
-                        [c + vec2(0.0, 1.0), c + vec2(0.0, 5.0)],
-                        Stroke::new(1.5, pin),
-                    );
+                if let Some(tex) = self.tab_icons.get(icon) {
+                    let c = at(6.0 + 8.0, 1.0);
+                    egui::Image::new((tex.id(), vec2(16.0, 16.0)))
+                        .paint_at(ui, Rect::from_center_size(c, vec2(16.0, 16.0)));
                 }
-                let x_rect = Rect::from_center_size(
-                    pos2(rect.right() - 11.0, rect.center().y + 1.0),
-                    vec2(12.0, 12.0),
-                );
-                let x_resp = ui.interact(
-                    x_rect,
-                    ui.scope_id().with(("tab_close", tab.id)),
-                    Sense::click(),
-                );
-                let x_color = if x_resp.hovered() {
-                    Color32::from_rgb(0xD0, 0x30, 0x30)
+                let p = ui.painter();
+                let text_start = 6.0 + 16.0 + 4.0;
+                if tb.vertical {
+                    let pos = at(text_start, 0.0) - vec2(galley.size().y / 2.0, 0.0);
+                    p.add(
+                        egui::epaint::TextShape::new(pos, galley, t.text)
+                            .with_angle(-std::f32::consts::FRAC_PI_2),
+                    );
                 } else {
-                    t.dim_text
-                };
-                let c = x_rect.center();
-                ui.painter().line_segment(
-                    [c + vec2(-3.0, -3.0), c + vec2(3.0, 3.0)],
-                    Stroke::new(1.5, x_color),
-                );
-                ui.painter().line_segment(
-                    [c + vec2(-3.0, 3.0), c + vec2(3.0, -3.0)],
-                    Stroke::new(1.5, x_color),
-                );
+                    let pos = at(text_start, -galley.size().y / 2.0 + 1.0);
+                    p.galley(pos, galley, t.text);
+                }
 
-                if x_resp.clicked() || resp.middle_clicked() {
+                // the buttons show on the active tab and the one under the
+                // pointer, or on every tab (Show buttons on inactive tabs)
+                let buttons_shown = active || hovered || tb.inactive_buttons;
+                let end = length - 4.0;
+                if tb.close_button {
+                    let c = at(end - 7.0, 1.0);
+                    let x_rect = Rect::from_center_size(c, vec2(12.0, 12.0));
+                    let x_resp = ui.interact(
+                        x_rect,
+                        ui.scope_id().with(("tab_close", tab.id)),
+                        Sense::click(),
+                    );
+                    if buttons_shown || x_resp.hovered() {
+                        let x_color = if x_resp.hovered() {
+                            Color32::from_rgb(0xD0, 0x30, 0x30)
+                        } else {
+                            t.dim_text
+                        };
+                        let stroke = Stroke::new(1.5, x_color);
+                        let p = ui.painter();
+                        p.line_segment([c + vec2(-3.0, -3.0), c + vec2(3.0, 3.0)], stroke);
+                        p.line_segment([c + vec2(-3.0, 3.0), c + vec2(3.0, -3.0)], stroke);
+                    }
+                    if x_resp.clicked() {
+                        close = Some(tab.id);
+                    }
+                }
+                if tb.pin_button {
+                    let c = at(end - close_w - 7.0, 1.0);
+                    let pin_rect = Rect::from_center_size(c, vec2(12.0, 12.0));
+                    let pin_resp = ui.interact(
+                        pin_rect,
+                        ui.scope_id().with(("tab_pin", tab.id)),
+                        Sense::click(),
+                    );
+                    // a pinned tab always shows its pin; an unpinned one
+                    // only with the buttons (and never with "Show only
+                    // pinned button")
+                    let show = tab.pinned
+                        || (!tb.only_pinned_button && (buttons_shown || pin_resp.hovered()));
+                    if show {
+                        let colour = if tab.pinned {
+                            Color32::from_rgb(0xD0, 0x60, 0x30)
+                        } else if pin_resp.hovered() {
+                            t.text
+                        } else {
+                            t.dim_text
+                        };
+                        let p = ui.painter();
+                        let head = if tb.vertical {
+                            c + vec2(2.0, 0.0)
+                        } else {
+                            c + vec2(0.0, -2.0)
+                        };
+                        let tail = if tb.vertical {
+                            [c + vec2(-1.0, 0.0), c + vec2(-5.0, 0.0)]
+                        } else {
+                            [c + vec2(0.0, 1.0), c + vec2(0.0, 5.0)]
+                        };
+                        if tab.pinned {
+                            p.circle_filled(head, 3.0, colour);
+                        } else {
+                            p.circle_stroke(head, 2.5, Stroke::new(1.2, colour));
+                        }
+                        p.line_segment(tail, Stroke::new(1.5, colour));
+                    }
+                    if pin_resp.clicked() {
+                        pin = Some(i);
+                    }
+                }
+
+                if resp.middle_clicked() || (tb.double_click_close && resp.double_clicked()) {
                     close = Some(tab.id);
                 } else if resp.clicked() {
                     activate = Some(i);
@@ -1623,30 +1841,60 @@ impl App {
                     resp.on_hover_text(tab.full_name());
                 }
             }
-        });
+        };
+        if tb.vertical {
+            ui.vertical(|ui| tabs_ui(ui));
+        } else if tb.multi_line {
+            ui.horizontal_wrapped(|ui| tabs_ui(ui));
+        } else {
+            ui.horizontal(|ui| tabs_ui(ui));
+        }
         // double-click on the empty part of the tab bar opens a new document
         let used = ui.min_rect();
-        let empty = Rect::from_min_max(
-            pos2(used.right(), bar.top()),
-            pos2(bar.right(), bar.top() + height),
-        );
-        if empty.width() > 0.0 {
+        let empty = if tb.vertical {
+            Rect::from_min_max(
+                pos2(bar.left(), used.bottom()),
+                pos2(bar.left() + height, bar.bottom()),
+            )
+        } else {
+            let last = rects
+                .last()
+                .copied()
+                .unwrap_or(Rect::from_min_size(bar.min, vec2(0.0, height)));
+            Rect::from_min_max(
+                pos2(last.right(), last.top()),
+                pos2(bar.right(), last.bottom()),
+            )
+        };
+        if empty.width() > 0.0 && empty.height() > 0.0 {
             let resp = ui.interact(empty, ui.scope_id().with("tab_bar_empty"), Sense::click());
             if resp.double_clicked() {
                 self.new_document();
             }
         }
         self.tab_rects = rects;
-        self.tab_bar_rect = Rect::from_min_size(bar.min, vec2(bar.width(), height));
+        self.tab_bar_rect = if tb.vertical {
+            Rect::from_min_size(bar.min, vec2(height, bar.height()))
+        } else {
+            Rect::from_min_max(
+                bar.min,
+                pos2(bar.right(), used.bottom().max(bar.top() + height)),
+            )
+        };
         if let Some(drag) = drag_start {
             if let Some(i) = self.tabs.iter().position(|t| t.id == drag.id) {
                 self.activate(i);
             }
             self.tab_drag = Some(drag);
         }
-        self.drag_tab(ui);
+        self.drag_tab(ui, &tb);
         if let Some(i) = activate {
             self.activate(i);
+        }
+        if let Some(i) = pin {
+            // the pin button: Pin Tab on that tab
+            self.activate(i);
+            command = Some(cmd::IDM_PINTAB);
         }
         if let Some(id) = close {
             self.request_close([id]);
@@ -1878,6 +2126,7 @@ impl eframe::App for App {
             .sync_theme(self.extensions.store.theme(), &self.theme);
         self.settings.colors = self.syntax.editor_colors(self.theme.editor);
 
+        self.sync_dialog_font(&ctx);
         let panel = egui::Frame::new().fill(self.theme.bg);
         // Post-It and Distraction Free: the text alone
         let bare = self.modes.bare();
@@ -1889,7 +2138,21 @@ impl eframe::App for App {
         self.panels_ui(ui);
         self.find_panels_ui(ui);
         crate::views::normalize(self);
-        if !bare {
+        let tb = crate::window_prefs::TabBar::read(
+            self.dialogs.preference_page(crate::window_prefs::TAB_BAR),
+        );
+        if bare || tb.hide {
+            self.tab_rects.clear();
+            self.tab_bar_rect = Rect::NOTHING;
+        } else if tb.vertical {
+            egui::Panel::left("tab_bar_vertical")
+                .frame(panel)
+                .resizable(false)
+                .exact_size(tb.tab_height())
+                .show(ui, |ui| {
+                    commands.extend(self.tab_bar(ui));
+                });
+        } else {
             egui::Panel::top("tab_bar").frame(panel).show(ui, |ui| {
                 commands.extend(self.tab_bar(ui));
             });
@@ -1901,6 +2164,98 @@ impl eframe::App for App {
 }
 
 impl App {
+    /// Remakes the toolbar icons when Preferences > Toolbar changed.
+    fn sync_toolbar_icons(&mut self, ctx: &egui::Context, style: crate::window_prefs::Toolbar) {
+        if style == self.toolbar_style {
+            return;
+        }
+        self.toolbar_style = style;
+        for item in &mut self.toolbar {
+            if let ToolItem::Button { source, icons, .. } = item {
+                *icons = toolbar_icons(ctx, *source, &style);
+            }
+        }
+    }
+
+    /// Alt pressed and released alone, or F10, shows or hides the menu bar
+    /// that General > Menu > Hide hides (Escape hides it again).
+    fn toggle_menu_keys(&mut self, ctx: &egui::Context) {
+        let (alt, other, f10, escape) = ctx.input(|i| {
+            let other = i.events.iter().any(|e| {
+                matches!(
+                    e,
+                    egui::Event::Key { pressed: true, .. } | egui::Event::Text(_)
+                ) || matches!(e, egui::Event::PointerButton { pressed: true, .. })
+            });
+            (
+                i.modifiers.alt,
+                other,
+                i.key_pressed(Key::F10),
+                i.key_pressed(Key::Escape),
+            )
+        });
+        if alt {
+            if !self.alt_alone && !other {
+                // Alt went down: alone so far
+                self.alt_alone = !ctx.input(|i| i.modifiers.ctrl || i.modifiers.shift);
+            } else if other {
+                self.alt_alone = false;
+            }
+        } else if std::mem::take(&mut self.alt_alone) && !other {
+            self.menu_peek = !self.menu_peek;
+        }
+        if f10 {
+            self.menu_peek = !self.menu_peek;
+        }
+        if escape && self.menu_peek {
+            self.menu_peek = false;
+        }
+    }
+
+    /// General > Dialog Font: its size, and the font of the chosen name
+    /// once it is loaded.
+    fn sync_dialog_font(&mut self, ctx: &egui::Context) {
+        let general = crate::window_prefs::General::read(
+            self.dialogs.preference_page(crate::window_prefs::GENERAL),
+        );
+        crate::dialog::set_font_points(general.font_points);
+        if general.font_name != self.dialog_font {
+            self.dialog_font = general.font_name.clone();
+            if general.font_name.is_empty() {
+                crate::dialog::set_font_family_ready(false);
+            } else {
+                crate::window_prefs::system_fonts::load(general.font_name);
+            }
+        }
+        if let Some((name, bytes, index)) = crate::window_prefs::system_fonts::take() {
+            if name != self.dialog_font {
+                return;
+            }
+            let mut defs = egui::FontDefinitions::default();
+            let mut data = egui::FontData::from_owned(bytes);
+            data.index = index;
+            defs.font_data
+                .insert("dialog".into(), std::sync::Arc::new(data));
+            let mut family = vec!["dialog".to_string()];
+            family.extend(
+                defs.families
+                    .get(&egui::FontFamily::Proportional)
+                    .cloned()
+                    .unwrap_or_default(),
+            );
+            defs.families.insert(
+                egui::FontFamily::Name(crate::dialog::DIALOG_FAMILY.into()),
+                family,
+            );
+            ctx.set_fonts(defs);
+            // the family exists from the next frame on
+            self.dialog_font_pending = true;
+            ctx.request_repaint();
+        } else if std::mem::take(&mut self.dialog_font_pending) {
+            crate::dialog::set_font_family_ready(true);
+        }
+    }
+
     /// The title bar, the menu bar, the toolbar and the status bar. Returns
     /// the title bar's rectangle.
     fn window_bars(&mut self, ui: &mut Ui, commands: &mut Vec<i32>, panel: egui::Frame) -> Rect {
@@ -1912,21 +2267,45 @@ impl App {
             .inner;
         let bar = Rect::from_min_size(bar.min, vec2(bar.width(), crate::chrome::TITLEBAR_H));
         self.titlebar(ui, bar);
-        egui::Panel::top("menu_bar")
-            .frame(panel.inner_margin(egui::Margin::symmetric(2, 1)))
-            .show(ui, |ui| {
-                commands.extend(self.menu_bar(ui));
-            });
-        egui::Panel::top("tool_bar")
-            .frame(panel.inner_margin(egui::Margin::symmetric(0, 2)))
-            .show(ui, |ui| {
-                commands.extend(self.tool_bar(ui));
-            });
-        egui::Panel::bottom("status_bar")
-            .frame(panel.inner_margin(egui::Margin::symmetric(0, 1)))
-            .show(ui, |ui| {
-                self.status_bar(ui);
-            });
+        let general = crate::window_prefs::General::read(
+            self.dialogs.preference_page(crate::window_prefs::GENERAL),
+        );
+        // General > Menu > Hide: Alt or F10 shows it until a command is
+        // chosen (or the key is pressed again)
+        if !general.hide_menu {
+            self.menu_peek = false;
+        } else {
+            self.toggle_menu_keys(ui.ctx());
+        }
+        if !general.hide_menu || self.menu_peek {
+            egui::Panel::top("menu_bar")
+                .frame(panel.inner_margin(egui::Margin::symmetric(2, 1)))
+                .show(ui, |ui| {
+                    let picked = self.menu_bar(ui, !general.hide_right_shortcuts);
+                    if picked.is_some() {
+                        self.menu_peek = false;
+                    }
+                    commands.extend(picked);
+                });
+        }
+        let toolbar = crate::window_prefs::Toolbar::read(
+            self.dialogs.preference_page(crate::window_prefs::TOOLBAR),
+        );
+        self.sync_toolbar_icons(ui.ctx(), toolbar);
+        if !toolbar.hide {
+            egui::Panel::top("tool_bar")
+                .frame(panel.inner_margin(egui::Margin::symmetric(0, 2)))
+                .show(ui, |ui| {
+                    commands.extend(self.tool_bar(ui, toolbar.set.size() as f32));
+                });
+        }
+        if !general.hide_status {
+            egui::Panel::bottom("status_bar")
+                .frame(panel.inner_margin(egui::Margin::symmetric(0, 1)))
+                .show(ui, |ui| {
+                    self.status_bar(ui);
+                });
+        }
         bar
     }
 
@@ -1949,6 +2328,10 @@ impl App {
             0
         };
         let side = side.clamp(0, i8::MAX as i32) as i8;
+        let tab_bar_hidden = self
+            .dialogs
+            .preference_page(crate::window_prefs::TAB_BAR)
+            .checked("IDC_CHECK_TAB_HIDE");
         egui::CentralPanel::default()
             .frame(egui::Frame::new().inner_margin(egui::Margin {
                 left: side,
@@ -1981,7 +2364,7 @@ impl App {
                     let mut child = ui.new_child(egui::UiBuilder::new().max_rect(rect));
                     child.set_clip_rect(rect);
                     let mut rect = rect;
-                    if sub {
+                    if sub && !tab_bar_hidden {
                         // the tab bar of the second view
                         let bar = Rect::from_min_size(rect.min, vec2(rect.width(), 24.0));
                         let mut bar_ui = child.new_child(egui::UiBuilder::new().max_rect(bar));
