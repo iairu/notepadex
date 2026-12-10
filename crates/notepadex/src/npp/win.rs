@@ -176,17 +176,38 @@ impl Plugin {
     }
 }
 
-/// A plugin panel (`NPPM_DMMREGASDCKDLG`), shown in a floating frame of
-/// its own.
+/// A plugin panel (`NPPM_DMMREGASDCKDLG`): docked at a side of the main
+/// window as Notepad++ docks it, or in a floating frame of its own.
 pub struct Panel {
     pub client: HWND,
+    /// The floating frame; null while docked.
     pub frame: HWND,
     pub name: String,
+    /// `DWS_ADDINFO`: shown after the name.
+    pub add_info: String,
     pub module: String,
     #[allow(dead_code)]
     pub dlg_id: i32,
     pub visible: bool,
+    /// `CONT_LEFT`, `CONT_RIGHT`, `CONT_TOP` or `CONT_BOTTOM`.
+    pub side: usize,
+    /// Where the client was last put in the main window, physical pixels.
+    pub placed: Option<(i32, i32, i32, i32)>,
 }
+
+impl Panel {
+    pub fn title(&self) -> String {
+        if self.add_info.is_empty() {
+            self.name.clone()
+        } else {
+            format!("{} - {}", self.name, self.add_info)
+        }
+    }
+}
+
+/// Docking.h: `DWS_ADDINFO`, `DWS_DF_FLOATING`; the side is `mask >> 28`.
+const DWS_ADDINFO: u32 = 0x4;
+const DWS_DF_FLOATING: u32 = 0x8000_0000;
 
 /// A toolbar button a plugin added (`NPPM_ADDTOOLBARICON_FORDARKMODE`).
 #[allow(dead_code)]
@@ -217,6 +238,9 @@ pub struct Host {
     pub toolbar: Vec<ToolbarIcon>,
     /// `NPPM_MODELESSDIALOG`.
     pub modeless: Vec<HWND>,
+    /// The panel shown in each dock (left, right, top, bottom) when it
+    /// holds several.
+    pub dock_tab: [Option<HWND>; 4],
 }
 
 // ----- the App from a window procedure ---------------------------------------
@@ -348,10 +372,54 @@ unsafe extern "system" fn main_proc(hwnd: HWND, msg: u32, w: WPARAM, l: LPARAM) 
             return 0;
         }
     }
+    // a click on NotepadEX takes the keyboard back from a plugin's panel
+    if matches!(msg, WM_LBUTTONDOWN | WM_RBUTTONDOWN | WM_MBUTTONDOWN)
+        && windows_sys::Win32::UI::Input::KeyboardAndMouse::GetFocus() != hwnd
+    {
+        SetFocus(hwnd);
+    }
     let old = OLD_PROC.load(std::sync::atomic::Ordering::Relaxed);
     // SAFETY: `old` is the window procedure the window had.
     let old: WNDPROC = std::mem::transmute::<isize, WNDPROC>(old);
     CallWindowProcW(old, hwnd, msg, w, l)
+}
+
+/// `WH_GETMESSAGE` hook: keyboard messages for a plugin's panel or
+/// modeless dialog go through `IsDialogMessage` (Tab, Enter, Escape).
+unsafe extern "system" fn dialog_keys(code: i32, w: WPARAM, l: LPARAM) -> LRESULT {
+    if code >= 0 && w as u32 == PM_REMOVE {
+        if let Some(m) = (l as *mut MSG).as_mut() {
+            if (WM_KEYFIRST..=WM_KEYLAST).contains(&m.message) {
+                let dialogs = with_dialogs(|d| d.to_vec());
+                for d in dialogs {
+                    if (d == m.hwnd || IsChild(d, m.hwnd) != 0) && IsDialogMessageW(d, m) != 0 {
+                        m.message = WM_NULL;
+                        break;
+                    }
+                }
+            }
+        }
+    }
+    CallNextHookEx(std::ptr::null_mut(), code, w, l)
+}
+
+thread_local! {
+    /// Windows whose keys go through `IsDialogMessage`.
+    static DIALOGS: std::cell::RefCell<Vec<HWND>> = const { std::cell::RefCell::new(Vec::new()) };
+}
+
+fn with_dialogs<R>(f: impl FnOnce(&mut Vec<HWND>) -> R) -> R {
+    DIALOGS.with(|d| f(&mut d.borrow_mut()))
+}
+
+/// Keys of `hwnd` go through `IsDialogMessage` (or no longer).
+pub fn dialog_keys_for(hwnd: HWND, add: bool) {
+    with_dialogs(|d| {
+        d.retain(|x| *x != hwnd);
+        if add {
+            d.push(hwnd);
+        }
+    });
 }
 
 /// The window procedure of the two Scintilla windows.
@@ -457,18 +525,26 @@ unsafe extern "system" fn panel_proc(hwnd: HWND, msg: u32, w: WPARAM, l: LPARAM)
                 }
             });
             if !child.is_null() {
-                // the plugin unchecks its menu entry
-                let mut nm = NotifyHeader {
-                    hwnd_from: child,
-                    id_from: 0,
-                    code: DMN_CLOSE,
-                };
-                SendMessageW(child, WM_NOTIFY, 0, &mut nm as *mut _ as isize);
+                closed(child);
             }
             0
         }
         _ => DefWindowProcW(hwnd, msg, w, l),
     }
+}
+
+/// Tells a panel it was closed (`DMN_CLOSE`): the plugin unchecks its
+/// menu entry.
+///
+/// # Safety
+/// `client` is a panel's window.
+unsafe fn closed(client: HWND) {
+    let mut nm = NotifyHeader {
+        hwnd_from: client,
+        id_from: 0,
+        code: DMN_CLOSE,
+    };
+    SendMessageW(client, WM_NOTIFY, 0, &mut nm as *mut _ as isize);
 }
 
 const SCI_CLASS: &str = "Scintilla";
@@ -527,6 +603,17 @@ impl Host {
         unsafe {
             let old = SetWindowLongPtrW(npp, GWLP_WNDPROC, main_proc as *const () as isize);
             OLD_PROC.store(old, std::sync::atomic::Ordering::Relaxed);
+            // docked panels are child windows the GL drawing keeps off
+            let style = GetWindowLongPtrW(npp, GWL_STYLE);
+            SetWindowLongPtrW(npp, GWL_STYLE, style | WS_CLIPCHILDREN as isize);
+            // keys of panels and modeless dialogs go through
+            // IsDialogMessage, as Notepad++'s message loop does
+            SetWindowsHookExW(
+                WH_GETMESSAGE,
+                Some(dialog_keys),
+                std::ptr::null_mut(),
+                windows_sys::Win32::System::Threading::GetCurrentThreadId(),
+            );
         }
         // SAFETY: menus owned by the host.
         let (plugins_menu, main_menu) = unsafe { (CreatePopupMenu(), CreateMenu()) };
@@ -544,6 +631,7 @@ impl Host {
             panels: Vec::new(),
             toolbar: Vec::new(),
             modeless: Vec::new(),
+            dock_tab: [None; 4],
         }
     }
 
@@ -682,57 +770,404 @@ impl Host {
         keys
     }
 
-    /// The window of the frame of a panel, made the first time.
-    pub fn panel_frame(&mut self, data: &DockData) -> HWND {
+    /// Takes a plugin's panel: docked on the side it asks for, or in a
+    /// floating frame. Hidden until the plugin shows it.
+    pub fn add_panel(&mut self, data: &DockData) {
         let class = wide(PANEL_CLASS);
         // SAFETY: the plugin gave its panel's data.
         unsafe {
             let name = from_wide(data.name);
             let module = from_wide(data.module_name);
-            let title = wide(&name);
-            let frame = CreateWindowExW(
-                WS_EX_TOOLWINDOW,
-                class.as_ptr(),
-                title.as_ptr(),
-                WS_OVERLAPPEDWINDOW | WS_CLIPCHILDREN,
-                CW_USEDEFAULT,
-                CW_USEDEFAULT,
-                320,
-                480,
-                self.npp,
-                std::ptr::null_mut(),
-                hinstance(),
-                std::ptr::null(),
-            );
+            let add_info = if data.mask & DWS_ADDINFO != 0 {
+                from_wide(data.add_info)
+            } else {
+                String::new()
+            };
+            let floating = data.mask & DWS_DF_FLOATING != 0;
+            let frame = if floating {
+                let title = wide(&name);
+                CreateWindowExW(
+                    WS_EX_TOOLWINDOW,
+                    class.as_ptr(),
+                    title.as_ptr(),
+                    WS_OVERLAPPEDWINDOW | WS_CLIPCHILDREN,
+                    CW_USEDEFAULT,
+                    CW_USEDEFAULT,
+                    320,
+                    480,
+                    self.npp,
+                    std::ptr::null_mut(),
+                    hinstance(),
+                    std::ptr::null(),
+                )
+            } else {
+                std::ptr::null_mut()
+            };
+            ShowWindow(data.client, SW_HIDE);
             let style = GetWindowLongPtrW(data.client, GWL_STYLE);
             SetWindowLongPtrW(
                 data.client,
                 GWL_STYLE,
-                (style & !(WS_POPUP as isize) & !(WS_CAPTION as isize)) | WS_CHILD as isize,
+                (style & !(WS_POPUP as isize) & !(WS_CAPTION as isize) & !(WS_THICKFRAME as isize))
+                    | (WS_CHILD | WS_CLIPSIBLINGS) as isize,
             );
-            SetParent(data.client, frame);
-            let mut r: RECT = std::mem::zeroed();
-            GetClientRect(frame, &mut r);
-            MoveWindow(data.client, 0, 0, r.right, r.bottom, 1);
+            SetParent(data.client, if floating { frame } else { self.npp });
+            if floating {
+                let mut r: RECT = std::mem::zeroed();
+                GetClientRect(frame, &mut r);
+                MoveWindow(data.client, 0, 0, r.right, r.bottom, 1);
+            }
+            dialog_keys_for(data.client, true);
             self.panels.push(Panel {
                 client: data.client,
                 frame,
                 name,
+                add_info,
                 module,
                 dlg_id: data.dlg_id,
                 visible: false,
+                side: ((data.mask >> 28) & 3) as usize,
+                placed: None,
             });
-            frame
         }
     }
 
     pub fn show_panel(&mut self, client: HWND, show: bool) {
-        if let Some(p) = self.panels.iter_mut().find(|p| p.client == client) {
-            p.visible = show;
-            // SAFETY: windows of the panel.
-            unsafe {
-                ShowWindow(p.client, if show { SW_SHOW } else { SW_HIDE });
-                ShowWindow(p.frame, if show { SW_SHOW } else { SW_HIDE });
+        let Some(p) = self.panels.iter_mut().find(|p| p.client == client) else {
+            return;
+        };
+        p.visible = show;
+        if p.frame.is_null() {
+            // docked: the dock places it on the next frame
+            if show {
+                self.dock_tab[p.side] = Some(client);
+            } else {
+                p.placed = None;
+                // SAFETY: the panel's window.
+                unsafe { ShowWindow(client, SW_HIDE) };
+            }
+            return;
+        }
+        // SAFETY: windows of the panel.
+        unsafe {
+            ShowWindow(p.client, if show { SW_SHOW } else { SW_HIDE });
+            ShowWindow(p.frame, if show { SW_SHOW } else { SW_HIDE });
+        }
+    }
+}
+
+/// The pixels of a toolbar image a plugin gave: an icon (`HICON`) or a
+/// bitmap (`HBITMAP`).
+///
+/// # Safety
+/// `handle` is an icon or a bitmap as `is_icon` says, or null.
+unsafe fn image_of(handle: *mut c_void, is_icon: bool) -> Option<egui::ColorImage> {
+    use windows_sys::Win32::Graphics::Gdi::*;
+    if handle.is_null() {
+        return None;
+    }
+    let (bitmap, mask) = if is_icon {
+        let mut info: ICONINFO = std::mem::zeroed();
+        if GetIconInfo(handle, &mut info) == 0 {
+            return None;
+        }
+        (info.hbmColor, info.hbmMask)
+    } else {
+        (handle as HBITMAP, std::ptr::null_mut())
+    };
+    let read = |bm: HBITMAP| -> Option<(usize, usize, Vec<u8>)> {
+        if bm.is_null() {
+            return None;
+        }
+        let mut b: BITMAP = std::mem::zeroed();
+        if GetObjectW(
+            bm,
+            std::mem::size_of::<BITMAP>() as i32,
+            &mut b as *mut _ as *mut c_void,
+        ) == 0
+        {
+            return None;
+        }
+        let (w, h) = (
+            b.bmWidth.max(0) as usize,
+            b.bmHeight.unsigned_abs() as usize,
+        );
+        if w == 0 || h == 0 || w > 256 || h > 256 {
+            return None;
+        }
+        let mut bi: BITMAPINFO = std::mem::zeroed();
+        bi.bmiHeader.biSize = std::mem::size_of::<BITMAPINFOHEADER>() as u32;
+        bi.bmiHeader.biWidth = w as i32;
+        bi.bmiHeader.biHeight = -(h as i32);
+        bi.bmiHeader.biPlanes = 1;
+        bi.bmiHeader.biBitCount = 32;
+        bi.bmiHeader.biCompression = BI_RGB;
+        let mut px = vec![0u8; w * h * 4];
+        let dc = GetDC(std::ptr::null_mut());
+        let ok = GetDIBits(
+            dc,
+            bm,
+            0,
+            h as u32,
+            px.as_mut_ptr() as *mut c_void,
+            &mut bi,
+            DIB_RGB_COLORS,
+        );
+        ReleaseDC(std::ptr::null_mut(), dc);
+        (ok != 0).then_some((w, h, px))
+    };
+    let colour = read(bitmap);
+    let mask_px = read(mask);
+    if is_icon {
+        if !bitmap.is_null() {
+            DeleteObject(bitmap);
+        }
+        if !mask.is_null() {
+            DeleteObject(mask);
+        }
+    }
+    let (w, h, px) = colour?;
+    let has_alpha = px.chunks(4).any(|p| p[3] != 0);
+    // bitmaps without alpha: the colour of the first pixel is see through,
+    // as LR_LOADTRANSPARENT makes it
+    let key = [px[0], px[1], px[2]];
+    let mut out = Vec::with_capacity(w * h);
+    for (i, p) in px.chunks(4).enumerate() {
+        let a = if has_alpha {
+            p[3]
+        } else if let Some((mw, mh, m)) = &mask_px {
+            // a white mask pixel is see through
+            let (x, y) = (i % w, i / w);
+            if x < *mw && y < *mh && m[(y * mw + x) * 4] != 0 {
+                0
+            } else {
+                255
+            }
+        } else if [p[0], p[1], p[2]] == key {
+            0
+        } else {
+            255
+        };
+        out.push(egui::Color32::from_rgba_unmultiplied(p[2], p[1], p[0], a));
+    }
+    Some(egui::ColorImage::new([w, h], out))
+}
+
+/// Textures of the plugins' toolbar buttons, made once (light, dark).
+pub fn toolbar_textures(app: &mut App, ctx: &egui::Context) {
+    let Some(h) = app.npp.host.as_ref() else {
+        return;
+    };
+    if app.npp.toolbar.len() == h.toolbar.len() {
+        return;
+    }
+    let mut made = Vec::new();
+    for (n, t) in h.toolbar.iter().enumerate().skip(app.npp.toolbar.len()) {
+        // SAFETY: the handles the plugin gave with NPPM_ADDTOOLBARICON.
+        let light = unsafe { image_of(t.icon, true).or_else(|| image_of(t.bitmap, false)) };
+        let dark = unsafe { image_of(t.icon_dark, true) };
+        let tip = h
+            .commands
+            .iter()
+            .find(|(id, ..)| *id == t.cmd)
+            .map(|(_, pi, fi)| {
+                let name = String::from_utf16_lossy(&h.plugins[*pi].funcs()[*fi].name);
+                name.trim_end_matches('\0').replace('&', "")
+            })
+            .unwrap_or_default();
+        let tex = |img: Option<egui::ColorImage>, which: &str| {
+            img.map(|i| {
+                ctx.load_texture(
+                    format!("npp-toolbar-{n}-{which}"),
+                    i,
+                    egui::TextureOptions::LINEAR,
+                )
+            })
+        };
+        let light = tex(light, "light");
+        let dark = tex(dark, "dark").or_else(|| light.clone());
+        if let (Some(light), Some(dark)) = (light, dark) {
+            made.push(super::ToolbarButton {
+                command: t.cmd,
+                tip,
+                icons: [light, dark],
+            });
+        } else {
+            let none = ctx.load_texture(
+                format!("npp-toolbar-{n}-none"),
+                egui::ColorImage::filled([16, 16], egui::Color32::GRAY),
+                egui::TextureOptions::LINEAR,
+            );
+            made.push(super::ToolbarButton {
+                command: t.cmd,
+                tip,
+                icons: [none.clone(), none],
+            });
+        }
+    }
+    app.npp.toolbar.extend(made);
+}
+
+/// Whether a plugin's menu entry is checked (`SETMENUITEMCHECK`).
+pub fn checked(app: &App, id: i32) -> bool {
+    app.npp.host.as_ref().is_some_and(|h| {
+        // SAFETY: the host's menu.
+        unsafe { GetMenuState(h.plugins_menu, id as u32, MF_BYCOMMAND) & MF_CHECKED != 0 }
+    })
+}
+
+/// The docks of plugin panels around the editor, as Notepad++ docks them:
+/// a caption with the panel's name and a close button, and tabs at the
+/// bottom when a dock holds several. The panel's own window is put over
+/// the dock's body.
+pub fn docks(app: &mut App, ui: &mut egui::Ui) {
+    use egui::{pos2, vec2, Align2, FontId, Rect, Sense, Stroke};
+    let Some(h) = app.npp.host.as_mut() else {
+        return;
+    };
+    let t = app.theme;
+    let ppp = ui.ctx().pixels_per_point();
+    for side in 0..4 {
+        let here: Vec<usize> = (0..h.panels.len())
+            .filter(|&i| {
+                let p = &h.panels[i];
+                p.visible && p.frame.is_null() && p.side == side
+            })
+            .collect();
+        if here.is_empty() {
+            continue;
+        }
+        let shown = here
+            .iter()
+            .copied()
+            .find(|&i| Some(h.panels[i].client) == h.dock_tab[side])
+            .unwrap_or(here[0]);
+        let id = ("npp_dock", side);
+        let panel = match side {
+            0 => egui::Panel::left(id),
+            1 => egui::Panel::right(id),
+            2 => egui::Panel::top(id),
+            _ => egui::Panel::bottom(id),
+        };
+        let mut close = false;
+        let mut pick = None;
+        let mut body = Rect::NOTHING;
+        panel
+            .resizable(true)
+            .default_size(if side < 2 { 260.0 } else { 180.0 })
+            .size_range(60.0..=900.0)
+            .frame(egui::Frame::new().fill(t.bg))
+            .show(ui, |ui| {
+                let (bar, _) =
+                    ui.allocate_exact_size(vec2(ui.available_width(), 22.0), Sense::hover());
+                ui.painter().rect_filled(bar, 0.0, t.soft_bg);
+                ui.painter().text(
+                    bar.left_center() + vec2(6.0, 0.0),
+                    Align2::LEFT_CENTER,
+                    h.panels[shown].title(),
+                    FontId::proportional(12.0),
+                    t.text,
+                );
+                let x =
+                    Rect::from_center_size(bar.right_center() - vec2(12.0, 0.0), vec2(16.0, 16.0));
+                let resp = ui.interact(
+                    x,
+                    ui.scope_id().with(("npp_dock_close", side)),
+                    Sense::click(),
+                );
+                crate::a11y::button(&resp, "Close");
+                if resp.hovered() {
+                    ui.painter().rect_filled(x, 2.0, t.hot_bg);
+                }
+                let c = x.center();
+                let st = Stroke::new(1.3, t.text);
+                ui.painter()
+                    .line_segment([c + vec2(-4.0, -4.0), c + vec2(4.0, 4.0)], st);
+                ui.painter()
+                    .line_segment([c + vec2(-4.0, 4.0), c + vec2(4.0, -4.0)], st);
+                close = resp.on_hover_text("Close").clicked();
+                let tabs_h = if here.len() > 1 { 24.0 } else { 0.0 };
+                body = Rect::from_min_max(
+                    ui.cursor().min,
+                    pos2(ui.max_rect().right(), ui.max_rect().bottom() - tabs_h),
+                );
+                if here.len() > 1 {
+                    let strip = Rect::from_min_max(
+                        pos2(ui.max_rect().left(), ui.max_rect().bottom() - tabs_h),
+                        ui.max_rect().right_bottom(),
+                    );
+                    ui.painter()
+                        .hline(strip.x_range(), strip.top(), Stroke::new(1.0, t.line));
+                    let mut x = strip.left() + 2.0;
+                    for &i in &here {
+                        let title = h.panels[i].name.clone();
+                        let g = ui.painter().layout_no_wrap(
+                            title.clone(),
+                            FontId::proportional(11.5),
+                            t.text,
+                        );
+                        let r = Rect::from_min_size(
+                            pos2(x, strip.top()),
+                            vec2(g.size().x + 12.0, tabs_h - 2.0),
+                        );
+                        let resp = ui.interact(
+                            r,
+                            ui.scope_id().with(("npp_dock_tab", side, i)),
+                            Sense::click(),
+                        );
+                        crate::a11y::tab(&resp, &title, i == shown);
+                        let fill = if i == shown {
+                            t.ctrl_bg
+                        } else if resp.hovered() {
+                            t.hot_bg
+                        } else {
+                            t.bg
+                        };
+                        ui.painter().rect_filled(r, 0.0, fill);
+                        ui.painter().galley(r.min + vec2(6.0, 4.0), g, t.text);
+                        if resp.clicked() {
+                            pick = Some(i);
+                        }
+                        x = r.right() + 1.0;
+                    }
+                }
+                ui.allocate_rect(body, Sense::hover());
+            });
+        if close {
+            let client = h.panels[shown].client;
+            h.show_panel(client, false);
+            // SAFETY: the panel's window.
+            unsafe { closed(client) };
+            continue;
+        }
+        if let Some(i) = pick {
+            h.dock_tab[side] = Some(h.panels[i].client);
+        }
+        let shown = pick.unwrap_or(shown);
+        for &i in &here {
+            let p = &mut h.panels[i];
+            if i != shown {
+                if p.placed.take().is_some() {
+                    // SAFETY: the panel's window.
+                    unsafe { ShowWindow(p.client, SW_HIDE) };
+                }
+                continue;
+            }
+            let at = (
+                (body.left() * ppp).round() as i32,
+                (body.top() * ppp).round() as i32,
+                (body.width() * ppp).round().max(1.0) as i32,
+                (body.height() * ppp).round().max(1.0) as i32,
+            );
+            if p.placed != Some(at) {
+                // SAFETY: the panel's window, a child of the main window.
+                unsafe {
+                    MoveWindow(p.client, at.0, at.1, at.2, at.3, 1);
+                    if p.placed.is_none() {
+                        ShowWindow(p.client, SW_SHOWNA);
+                    }
+                }
+                p.placed = Some(at);
             }
         }
     }
@@ -923,6 +1358,7 @@ pub fn frame(app: &mut App, ctx: &egui::Context, frame: &eframe::Frame) {
         return;
     }
     changes(app);
+    toolbar_textures(app, ctx);
     // what is typed this frame, for SCN_CHARADDED once the editor has it
     let eol = app.tabs[app.active.min(app.tabs.len() - 1)].doc.eol;
     app.npp.typed = ctx.input(|i| {

@@ -756,6 +756,7 @@ unsafe fn nppm_inner(app: &mut App, msg: u32, w: WPARAM, l: LPARAM) -> LRESULT {
                 } else {
                     h.modeless.retain(|x| *x != hwnd);
                 }
+                super::win::dialog_keys_for(hwnd, w as u32 == MODELESSDIALOGADD);
             }
             l
         }
@@ -765,7 +766,7 @@ unsafe fn nppm_inner(app: &mut App, msg: u32, w: WPARAM, l: LPARAM) -> LRESULT {
             };
             if let Some(h) = app.npp.host.as_mut() {
                 if !h.panels.iter().any(|p| p.client == data.client) {
-                    h.panel_frame(data);
+                    h.add_panel(data);
                 }
             }
             TRUE
@@ -779,7 +780,9 @@ unsafe fn nppm_inner(app: &mut App, msg: u32, w: WPARAM, l: LPARAM) -> LRESULT {
         NPPM_DMMUPDATEDISPINFO => {
             if let Some(h) = app.npp.host.as_ref() {
                 if let Some(p) = h.panels.iter().find(|p| p.client == l as HWND) {
-                    SetWindowTextW(p.frame, wide(&p.name).as_ptr());
+                    if !p.frame.is_null() {
+                        SetWindowTextW(p.frame, wide(&p.title()).as_ptr());
+                    }
                 }
             }
             TRUE
