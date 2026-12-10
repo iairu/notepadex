@@ -29,6 +29,11 @@ pub struct ServerConfig {
     /// Returned for `workspace/configuration` and sent with
     /// `workspace/didChangeConfiguration`.
     pub settings: Option<Value>,
+    /// Runs beside the main server of its languages (a linter, say)
+    /// instead of competing with it.
+    pub addon: Option<bool>,
+    /// Environment variables for the server process.
+    pub env: Vec<(String, String)>,
 }
 
 #[derive(Debug, Clone, Default)]
@@ -50,6 +55,11 @@ pub struct Resolved {
     pub root_markers: Vec<String>,
     pub initialization_options: Option<Value>,
     pub settings: Option<Value>,
+    /// Runs beside the main server.
+    pub addon: bool,
+    /// Only started when a root marker is found.
+    pub requires_marker: bool,
+    pub env: Vec<(String, String)>,
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -85,6 +95,16 @@ impl Config {
                         root_markers: s.get("root_markers").and_then(strings),
                         initialization_options: s.get("initialization_options").cloned(),
                         settings: s.get("settings").cloned(),
+                        addon: s.get("addon").and_then(Value::as_bool),
+                        env: s
+                            .get("env")
+                            .and_then(Value::as_object)
+                            .map(|m| {
+                                m.iter()
+                                    .filter_map(|(k, v)| Some((k.clone(), v.as_str()?.to_owned())))
+                                    .collect()
+                            })
+                            .unwrap_or_default(),
                     },
                 );
             }
@@ -139,7 +159,38 @@ impl Config {
         }
         self.candidates(language)
             .iter()
+            .filter(|id| !self.is_addon(id))
             .find_map(|id| self.resolve_server(id))
+    }
+
+    /// Whether server `id` runs beside the main one rather than instead.
+    pub fn is_addon(&self, id: &str) -> bool {
+        self.servers
+            .get(id)
+            .and_then(|s| s.addon)
+            .or_else(|| servers::by_id(id).map(|s| s.addon))
+            .unwrap_or(false)
+    }
+
+    /// The servers to start for `language`: the first main server that is
+    /// installed, then every installed add-on (ESLint beside the
+    /// TypeScript server, Ruff beside Pyright...), as zedex runs them.
+    pub fn resolve_all(&self, language: &str) -> Vec<Resolved> {
+        if self.disabled {
+            return Vec::new();
+        }
+        let ids = self.candidates(language);
+        let main = ids
+            .iter()
+            .filter(|id| !self.is_addon(id))
+            .find_map(|id| self.resolve_server(id));
+        main.into_iter()
+            .chain(
+                ids.iter()
+                    .filter(|id| self.is_addon(id))
+                    .filter_map(|id| self.resolve_server(id)),
+            )
+            .collect()
     }
 
     /// `id` ready to start, or `None` when it is not installed.
@@ -179,9 +230,44 @@ impl Config {
                 .and_then(|u| u.root_markers.clone())
                 .or_else(|| spec.map(|s| s.root_markers.iter().map(|m| m.to_string()).collect()))
                 .unwrap_or_else(|| vec![".git".into()]),
-            initialization_options: user.and_then(|u| u.initialization_options.clone()),
-            settings: user.and_then(|u| u.settings.clone()),
+            initialization_options: user
+                .and_then(|u| u.initialization_options.clone())
+                .or_else(|| spec.and_then(|s| parse_static(s.initialization_options))),
+            settings: user
+                .and_then(|u| u.settings.clone())
+                .or_else(|| spec.and_then(|s| parse_static(s.settings))),
+            addon: self.is_addon(id),
+            requires_marker: spec.is_some_and(|s| s.requires_marker)
+                && user.and_then(|u| u.root_markers.as_ref()).is_none(),
+            env: user.map(|u| u.env.clone()).unwrap_or_default(),
         })
+    }
+}
+
+fn parse_static(json: Option<&str>) -> Option<Value> {
+    serde_json::from_str(json?).ok()
+}
+
+/// `${rootUri}`, `${rootName}` and `${rootPath}` in the strings of a
+/// server's settings, filled in for one project.
+pub fn substitute(v: &Value, root_uri: &str, root_name: &str, root: &Path) -> Value {
+    match v {
+        Value::String(s) if s.contains("${") => Value::String(
+            s.replace("${rootUri}", root_uri)
+                .replace("${rootName}", root_name)
+                .replace("${rootPath}", &root.to_string_lossy()),
+        ),
+        Value::Array(a) => Value::Array(
+            a.iter()
+                .map(|x| substitute(x, root_uri, root_name, root))
+                .collect(),
+        ),
+        Value::Object(o) => Value::Object(
+            o.iter()
+                .map(|(k, x)| (k.clone(), substitute(x, root_uri, root_name, root)))
+                .collect(),
+        ),
+        _ => v.clone(),
     }
 }
 

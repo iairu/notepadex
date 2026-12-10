@@ -1,6 +1,7 @@
 //! The worker thread that owns the language servers.
 
 use crate::config::{Config, Launch, Resolved};
+use crate::features::{self, Answer, Legend, Query, Triggers, WorkspaceEdit};
 use crate::rpc::{Connection, Inbound};
 use crate::servers::{self, Install};
 use crate::uri::{path_from_uri, path_to_uri};
@@ -66,6 +67,8 @@ pub struct CompletionItem {
     pub range: Option<Range>,
     pub filter_text: String,
     pub sort_text: String,
+    /// The item's documentation, as plain text.
+    pub documentation: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -132,6 +135,33 @@ pub enum Event {
         server: String,
         result: Result<(), String>,
     },
+    /// The answer to a [`Command::Query`].
+    Answer {
+        doc: DocId,
+        request: u64,
+        answer: Answer,
+    },
+    /// A server asks to change files (`workspace/applyEdit`, typically
+    /// while a code action's command runs). It was told the edit applied.
+    ApplyEdit {
+        label: Option<String>,
+        edit: WorkspaceEdit,
+    },
+    /// The characters that should ask the servers again while typing in
+    /// `doc`, once its servers run.
+    Triggers { doc: DocId, triggers: Triggers },
+    /// Everything one server reports for one file, open in the editor or
+    /// not (the project diagnostics list); empty when cleared.
+    FileDiagnostics {
+        server: String,
+        path: PathBuf,
+        items: Vec<Diagnostic>,
+    },
+    /// A server asks to show a file (`window/showDocument`).
+    ShowDocument {
+        path: PathBuf,
+        selection: Option<Range>,
+    },
 }
 
 #[derive(Debug)]
@@ -166,6 +196,13 @@ pub enum Command {
         doc: DocId,
         request: u64,
         pos: Position,
+    },
+    /// Any other feature: references, rename, code actions, formatting,
+    /// symbols... answered by [`Event::Answer`] with the same `request`.
+    Query {
+        doc: DocId,
+        request: u64,
+        query: Query,
     },
     /// Installs the best server for the document's language and starts it.
     Install {
@@ -213,6 +250,7 @@ impl LspManager {
                     servers: HashMap::new(),
                     docs: HashMap::new(),
                     next_conn: 1,
+                    groups: HashMap::new(),
                 }
                 .run(rx)
             })
@@ -255,9 +293,57 @@ impl Drop for LspManager {
 
 enum Pending {
     Initialize,
-    Completion { doc: DocId, request: u64 },
-    Hover { doc: DocId, request: u64 },
-    Definition { doc: DocId, request: u64 },
+    Completion {
+        doc: DocId,
+        request: u64,
+    },
+    Hover {
+        doc: DocId,
+        request: u64,
+    },
+    Definition {
+        doc: DocId,
+        request: u64,
+    },
+    Query {
+        doc: DocId,
+        request: u64,
+        query: Query,
+    },
+    /// Code actions are asked of every server and merged.
+    CodeActions {
+        doc: DocId,
+        request: u64,
+    },
+    /// `prepareCallHierarchy` / `prepareTypeHierarchy`; the second request
+    /// follows with the first item.
+    Prepare {
+        doc: DocId,
+        request: u64,
+        query: Query,
+    },
+    Calls {
+        doc: DocId,
+        request: u64,
+        outgoing: bool,
+    },
+    Types {
+        doc: DocId,
+        request: u64,
+    },
+    /// `codeAction/resolve`, then the action runs.
+    Resolve {
+        doc: DocId,
+        request: u64,
+    },
+    Execute {
+        doc: DocId,
+        request: u64,
+    },
+    /// `textDocument/diagnostic` (pull diagnostics).
+    PullDiagnostics {
+        doc: DocId,
+    },
 }
 
 #[derive(PartialEq)]
@@ -274,9 +360,15 @@ struct Server {
     child: Option<Child>,
     phase: Phase,
     capabilities: Value,
+    legend: Legend,
     settings: Option<Value>,
     pending: HashMap<i64, Pending>,
+    /// Documents attached to it.
     docs: HashSet<DocId>,
+    /// Documents it was sent `didOpen` for.
+    opened: HashSet<DocId>,
+    /// It registered for `workspace/didChangeWatchedFiles`.
+    watches_files: bool,
     stderr: VecDeque<String>,
 }
 
@@ -286,9 +378,20 @@ struct Doc {
     language: &'static Language,
     text: String,
     version: i32,
-    /// Connection id of its server.
-    server: Option<u64>,
-    open_sent: bool,
+    /// Connection ids of its servers, the main one first.
+    servers: Vec<u64>,
+    /// By server and whether pulled (`textDocument/diagnostic`) or pushed.
+    diagnostics: HashMap<(u64, bool), Vec<Diagnostic>>,
+    /// The last failure to start its main server.
+    failure: Option<ServerState>,
+}
+
+/// Answers asked of several servers at once, merged as they come.
+#[derive(Default)]
+struct Group {
+    remaining: usize,
+    completions: Vec<CompletionItem>,
+    actions: Vec<features::CodeAction>,
 }
 
 struct Worker {
@@ -299,6 +402,7 @@ struct Worker {
     servers: HashMap<u64, Server>,
     docs: HashMap<DocId, Doc>,
     next_conn: u64,
+    groups: HashMap<(DocId, u64), Group>,
 }
 
 /// The project root of `file` for a server: the nearest directory holding
@@ -327,18 +431,43 @@ pub fn find_root(file: &Path, markers: &[String]) -> PathBuf {
     dir
 }
 
-fn pos_json(p: Position) -> Value {
+/// [`find_root`], or `None` when `strict` and no marker is found (servers
+/// that only make sense in a configured project, like ESLint).
+pub fn find_root_strict(file: &Path, markers: &[String], strict: bool) -> Option<PathBuf> {
+    let root = find_root(file, markers);
+    if strict {
+        let found = markers.iter().any(|m| {
+            if let Some(ext) = m.strip_prefix("*.") {
+                std::fs::read_dir(&root).is_ok_and(|rd| {
+                    rd.flatten().any(|e| {
+                        e.path()
+                            .extension()
+                            .is_some_and(|x| x.eq_ignore_ascii_case(ext))
+                    })
+                })
+            } else {
+                root.join(m).exists()
+            }
+        });
+        if !found {
+            return None;
+        }
+    }
+    Some(root)
+}
+
+pub(crate) fn pos_json(p: Position) -> Value {
     json!({"line": p.line, "character": p.character})
 }
 
-fn parse_pos(v: &Value) -> Position {
+pub(crate) fn parse_pos(v: &Value) -> Position {
     Position {
         line: v.get("line").and_then(Value::as_u64).unwrap_or(0) as u32,
         character: v.get("character").and_then(Value::as_u64).unwrap_or(0) as u32,
     }
 }
 
-fn parse_range(v: &Value) -> Range {
+pub(crate) fn parse_range(v: &Value) -> Range {
     Range {
         start: parse_pos(&v["start"]),
         end: parse_pos(&v["end"]),
@@ -425,7 +554,7 @@ pub fn expand_snippet(s: &str) -> (String, Option<usize>) {
     (out, first.map(|(_, at)| at))
 }
 
-fn markup_to_text(v: &Value) -> String {
+pub(crate) fn markup_to_text(v: &Value) -> String {
     match v {
         Value::String(s) => s.clone(),
         Value::Array(a) => a
@@ -453,7 +582,7 @@ fn markup_to_text(v: &Value) -> String {
     }
 }
 
-fn parse_completion(item: &Value) -> CompletionItem {
+pub(crate) fn parse_completion(item: &Value) -> CompletionItem {
     let label = item["label"].as_str().unwrap_or_default().to_string();
     let snippet = item["insertTextFormat"].as_u64() == Some(2);
     let (raw, range) = match item.get("textEdit") {
@@ -479,6 +608,7 @@ fn parse_completion(item: &Value) -> CompletionItem {
         kind: item["kind"].as_u64().map(|k| k as u32),
         filter_text: item["filterText"].as_str().unwrap_or(&label).to_string(),
         sort_text: item["sortText"].as_str().unwrap_or(&label).to_string(),
+        documentation: features::markup_text(&item["documentation"]),
         label,
         insert_text,
         caret,
@@ -486,7 +616,7 @@ fn parse_completion(item: &Value) -> CompletionItem {
     }
 }
 
-fn parse_locations(v: &Value) -> Vec<Location> {
+pub(crate) fn parse_locations(v: &Value) -> Vec<Location> {
     let one = |l: &Value| -> Option<Location> {
         let uri = l.get("uri").or_else(|| l.get("targetUri"))?.as_str()?;
         let range = l
@@ -520,10 +650,139 @@ fn section(settings: &Value, section: &str) -> Value {
     v.clone()
 }
 
+/// The single change that turns `old` into `new` (common start and end
+/// kept), as an incremental `TextDocumentContentChangeEvent`. Lines break
+/// at `\n`, `\r\n` and `\r`, as LSP counts them.
+pub fn incremental_change(old: &str, new: &str) -> Value {
+    let ob = old.as_bytes();
+    let nb = new.as_bytes();
+    let mut pre = ob.iter().zip(nb).take_while(|(a, b)| a == b).count();
+    while !old.is_char_boundary(pre) || !new.is_char_boundary(pre) {
+        pre -= 1;
+    }
+    // never between the \r and \n of a line break
+    if pre > 0 && ob[pre - 1] == b'\r' && ob.get(pre) == Some(&b'\n') {
+        pre -= 1;
+    }
+    let max_suf = ob.len().min(nb.len()) - pre;
+    let mut suf = ob
+        .iter()
+        .rev()
+        .zip(nb.iter().rev())
+        .take(max_suf)
+        .take_while(|(a, b)| a == b)
+        .count();
+    while !old.is_char_boundary(ob.len() - suf) || !new.is_char_boundary(nb.len() - suf) {
+        suf -= 1;
+    }
+    let end = ob.len() - suf;
+    if suf > 0 && end > 0 && ob[end - 1] == b'\r' && ob[end] == b'\n' {
+        suf -= 1;
+    }
+    let end = ob.len() - suf;
+    json!({
+        "range": {"start": pos_json(lsp_pos(old, pre)), "end": pos_json(lsp_pos(old, end))},
+        "text": &new[pre..nb.len() - suf],
+    })
+}
+
+/// LSP position of byte offset `at` in `text`.
+fn lsp_pos(text: &str, at: usize) -> Position {
+    let mut line = 0u32;
+    let mut col = 0u32;
+    let mut it = text[..at].chars().peekable();
+    let rest_starts_lf = text[at..].starts_with('\n');
+    while let Some(c) = it.next() {
+        match c {
+            '\n' => {
+                line += 1;
+                col = 0;
+            }
+            '\r' => {
+                // \r\n breaks once, at the \n
+                let lf_next = match it.peek() {
+                    Some(&n) => n == '\n',
+                    None => rest_starts_lf,
+                };
+                if !lf_next {
+                    line += 1;
+                    col = 0;
+                }
+            }
+            _ => col += c.len_utf16() as u32,
+        }
+    }
+    Position {
+        line,
+        character: col,
+    }
+}
+
+/// The capability key a dynamically registered method turns on.
+fn registered_capability(method: &str) -> Option<&'static str> {
+    Some(match method {
+        "textDocument/completion" => "completionProvider",
+        "textDocument/hover" => "hoverProvider",
+        "textDocument/signatureHelp" => "signatureHelpProvider",
+        "textDocument/definition" => "definitionProvider",
+        "textDocument/declaration" => "declarationProvider",
+        "textDocument/typeDefinition" => "typeDefinitionProvider",
+        "textDocument/implementation" => "implementationProvider",
+        "textDocument/references" => "referencesProvider",
+        "textDocument/documentHighlight" => "documentHighlightProvider",
+        "textDocument/documentSymbol" => "documentSymbolProvider",
+        "textDocument/codeAction" => "codeActionProvider",
+        "textDocument/codeLens" => "codeLensProvider",
+        "textDocument/documentLink" => "documentLinkProvider",
+        "textDocument/formatting" => "documentFormattingProvider",
+        "textDocument/rangeFormatting" => "documentRangeFormattingProvider",
+        "textDocument/onTypeFormatting" => "documentOnTypeFormattingProvider",
+        "textDocument/rename" => "renameProvider",
+        "textDocument/foldingRange" => "foldingRangeProvider",
+        "textDocument/selectionRange" => "selectionRangeProvider",
+        "textDocument/prepareCallHierarchy" => "callHierarchyProvider",
+        "textDocument/prepareTypeHierarchy" => "typeHierarchyProvider",
+        "textDocument/semanticTokens" => "semanticTokensProvider",
+        "textDocument/inlayHint" => "inlayHintProvider",
+        "textDocument/diagnostic" => "diagnosticProvider",
+        "workspace/symbol" => "workspaceSymbolProvider",
+        "workspace/executeCommand" => "executeCommandProvider",
+        _ => return None,
+    })
+}
+
+fn parse_diagnostics(v: &Value) -> Vec<Diagnostic> {
+    v.as_array()
+        .map(|a| {
+            a.iter()
+                .map(|d| Diagnostic {
+                    range: parse_range(&d["range"]),
+                    severity: match d["severity"].as_u64() {
+                        Some(2) => Severity::Warning,
+                        Some(3) => Severity::Information,
+                        Some(4) => Severity::Hint,
+                        _ => Severity::Error,
+                    },
+                    message: d["message"].as_str().unwrap_or_default().to_string(),
+                    source: d["source"].as_str().map(str::to_owned),
+                })
+                .collect()
+        })
+        .unwrap_or_default()
+}
+
 impl Worker {
     fn emit(&self, e: Event) {
         let _ = self.events.send(e);
         (self.wake)();
+    }
+
+    fn answer(&self, doc: DocId, request: u64, answer: Answer) {
+        self.emit(Event::Answer {
+            doc,
+            request,
+            answer,
+        });
     }
 
     fn run(mut self, rx: Receiver<Msg>) {
@@ -562,7 +821,7 @@ impl Worker {
                         let waiting: Vec<DocId> = self
                             .docs
                             .iter()
-                            .filter(|(_, d)| d.server.is_none())
+                            .filter(|(_, d)| d.servers.is_empty())
                             .map(|(id, _)| *id)
                             .collect();
                         for doc in waiting {
@@ -599,8 +858,9 @@ impl Worker {
                         language,
                         text,
                         version: 0,
-                        server: None,
-                        open_sent: false,
+                        servers: Vec::new(),
+                        diagnostics: HashMap::new(),
+                        failure: None,
                     },
                 );
                 self.attach(doc);
@@ -612,58 +872,99 @@ impl Worker {
                 if d.text == text {
                     return;
                 }
-                d.text = text;
+                let old = std::mem::replace(&mut d.text, text);
                 d.version += 1;
-                let (Some(conn), true) = (d.server, d.open_sent) else {
-                    return;
-                };
-                let params = json!({
-                    "textDocument": {"uri": d.uri, "version": d.version},
-                    "contentChanges": [{"text": d.text}],
-                });
-                if let Some(s) = self.servers.get(&conn) {
-                    if sync_kind(&s.capabilities) != 0 {
-                        let _ = s.conn.notify("textDocument/didChange", params);
+                let d = &self.docs[&doc];
+                let mut incremental = None;
+                for conn in d.servers.clone() {
+                    let Some(s) = self.servers.get(&conn) else {
+                        continue;
+                    };
+                    if !s.opened.contains(&doc) {
+                        continue;
                     }
+                    let change = match sync_kind(&s.capabilities) {
+                        0 => continue,
+                        2 => incremental
+                            .get_or_insert_with(|| incremental_change(&old, &d.text))
+                            .clone(),
+                        _ => json!({"text": d.text}),
+                    };
+                    let _ = s.conn.notify(
+                        "textDocument/didChange",
+                        json!({
+                            "textDocument": {"uri": d.uri, "version": d.version},
+                            "contentChanges": [change],
+                        }),
+                    );
                 }
+                self.pull_diagnostics(doc);
             }
             Command::Saved { doc } => {
                 let Some(d) = self.docs.get(&doc) else { return };
-                let Some(s) = d.server.and_then(|c| self.servers.get(&c)) else {
-                    return;
-                };
-                if !d.open_sent {
-                    return;
+                for conn in &d.servers {
+                    let Some(s) = self.servers.get(conn) else {
+                        continue;
+                    };
+                    if !s.opened.contains(&doc) {
+                        continue;
+                    }
+                    let save = &s.capabilities["textDocumentSync"]["save"];
+                    let mut params = json!({"textDocument": {"uri": d.uri}});
+                    if save["includeText"].as_bool() == Some(true) {
+                        params["text"] = json!(d.text);
+                    }
+                    let _ = s.conn.notify("textDocument/didSave", params);
                 }
-                let save = &s.capabilities["textDocumentSync"]["save"];
-                let mut params = json!({"textDocument": {"uri": d.uri}});
-                if save["includeText"].as_bool() == Some(true) {
-                    params["text"] = json!(d.text);
+                // servers watching the project hear about the file
+                for s in self.servers.values() {
+                    if s.watches_files && s.phase == Phase::Running && d.path.starts_with(&s.root) {
+                        let _ = s.conn.notify(
+                            "workspace/didChangeWatchedFiles",
+                            json!({"changes": [{"uri": d.uri, "type": 2}]}),
+                        );
+                    }
                 }
-                let _ = s.conn.notify("textDocument/didSave", params);
+                self.pull_diagnostics(doc);
             }
             Command::Close { doc } => self.close(doc),
             Command::Completion { doc, request, pos } => {
-                let sent = self.request(
-                    doc,
-                    "textDocument/completion",
-                    |uri| {
-                        json!({"textDocument": {"uri": uri}, "position": pos_json(pos),
+                // every server that completes is asked; the lists merge
+                let targets = self.capable(doc, "completionProvider");
+                let mut sent = 0;
+                for conn in targets {
+                    let ok = self.send_to(
+                        conn,
+                        doc,
+                        "textDocument/completion",
+                        |uri| {
+                            json!({"textDocument": {"uri": uri}, "position": pos_json(pos),
                                   "context": {"triggerKind": 1}})
-                    },
-                    Pending::Completion { doc, request },
-                );
-                if !sent {
+                        },
+                        Pending::Completion { doc, request },
+                    );
+                    sent += ok as usize;
+                }
+                if sent == 0 {
                     self.emit(Event::Completion {
                         doc,
                         request,
                         items: Vec::new(),
                     });
+                } else {
+                    self.groups.insert(
+                        (doc, request),
+                        Group {
+                            remaining: sent,
+                            ..Default::default()
+                        },
+                    );
                 }
             }
             Command::Hover { doc, request, pos } => {
                 let sent = self.request(
                     doc,
+                    "hoverProvider",
                     "textDocument/hover",
                     |uri| json!({"textDocument": {"uri": uri}, "position": pos_json(pos)}),
                     Pending::Hover { doc, request },
@@ -679,6 +980,7 @@ impl Worker {
             Command::Definition { doc, request, pos } => {
                 let sent = self.request(
                     doc,
+                    "definitionProvider",
                     "textDocument/definition",
                     |uri| json!({"textDocument": {"uri": uri}, "position": pos_json(pos)}),
                     Pending::Definition { doc, request },
@@ -691,16 +993,27 @@ impl Worker {
                     });
                 }
             }
+            Command::Query {
+                doc,
+                request,
+                query,
+            } => self.query(doc, request, query),
             Command::Install { doc } => self.install(doc),
             Command::Restart { doc } => {
-                if let Some(conn) = self.docs.get(&doc).and_then(|d| d.server) {
-                    let docs: Vec<DocId> = self.servers[&conn].docs.iter().copied().collect();
-                    self.stop_server(conn);
-                    for d in docs {
-                        self.attach(d);
+                let conns = self
+                    .docs
+                    .get(&doc)
+                    .map(|d| d.servers.clone())
+                    .unwrap_or_default();
+                let mut docs: HashSet<DocId> = HashSet::from([doc]);
+                for conn in conns {
+                    if let Some(s) = self.servers.get(&conn) {
+                        docs.extend(s.docs.iter().copied());
                     }
-                } else {
-                    self.attach(doc);
+                    self.stop_server(conn);
+                }
+                for d in docs {
+                    self.attach(d);
                 }
             }
             Command::SetConfig(config) => {
@@ -718,8 +1031,26 @@ impl Worker {
         }
     }
 
-    fn request(
+    /// The running servers of `doc` that offer `capability`, main first.
+    fn capable(&self, doc: DocId, capability: &str) -> Vec<u64> {
+        let Some(d) = self.docs.get(&doc) else {
+            return Vec::new();
+        };
+        d.servers
+            .iter()
+            .copied()
+            .filter(|c| {
+                self.servers.get(c).is_some_and(|s| {
+                    s.phase == Phase::Running && features::supports(&s.capabilities, capability)
+                })
+            })
+            .collect()
+    }
+
+    /// Sends a request about `doc` to server `conn`.
+    fn send_to(
         &mut self,
+        conn: u64,
         doc: DocId,
         method: &str,
         params: impl FnOnce(&str) -> Value,
@@ -728,7 +1059,7 @@ impl Worker {
         let Some(d) = self.docs.get(&doc) else {
             return false;
         };
-        let Some(s) = d.server.and_then(|c| self.servers.get_mut(&c)) else {
+        let Some(s) = self.servers.get_mut(&conn) else {
             return false;
         };
         if s.phase != Phase::Running {
@@ -743,8 +1074,176 @@ impl Worker {
         }
     }
 
+    /// Sends a request to the first server of `doc` offering `capability`.
+    fn request(
+        &mut self,
+        doc: DocId,
+        capability: &str,
+        method: &str,
+        params: impl FnOnce(&str) -> Value,
+        pending: Pending,
+    ) -> bool {
+        match self.capable(doc, capability).first() {
+            Some(&conn) => self.send_to(conn, doc, method, params, pending),
+            None => false,
+        }
+    }
+
+    fn query(&mut self, doc: DocId, request: u64, query: Query) {
+        match query {
+            Query::RunCodeAction(action) => {
+                let conn = action.server;
+                let resolvable = self.servers.get(&conn).is_some_and(|s| {
+                    s.capabilities["codeActionProvider"]["resolveProvider"].as_bool() == Some(true)
+                });
+                if action.edit.is_none() && action.command.is_none() && resolvable {
+                    let raw = action.raw.clone();
+                    let sent = self.send_to(
+                        conn,
+                        doc,
+                        "codeAction/resolve",
+                        |_| raw,
+                        Pending::Resolve { doc, request },
+                    );
+                    if !sent {
+                        self.answer(doc, request, Answer::Error("the server stopped".into()));
+                    }
+                } else {
+                    self.run_action(doc, request, action);
+                }
+            }
+            Query::ExecuteCommand { server, command } => {
+                let sent = self.send_to(
+                    server,
+                    doc,
+                    "workspace/executeCommand",
+                    |_| json!({"command": command.command, "arguments": command.arguments}),
+                    Pending::Execute { doc, request },
+                );
+                if !sent {
+                    self.answer(doc, request, Answer::Error("the server stopped".into()));
+                }
+            }
+            Query::CodeActions { .. } => {
+                let targets = self.capable(doc, query.capability());
+                let mut sent = 0;
+                for conn in targets {
+                    let q = query.clone();
+                    sent += self.send_to(
+                        conn,
+                        doc,
+                        "textDocument/codeAction",
+                        |uri| q.request(uri).expect("a request").1,
+                        Pending::CodeActions { doc, request },
+                    ) as usize;
+                }
+                if sent == 0 {
+                    self.answer(doc, request, Answer::Unsupported);
+                } else {
+                    self.groups.insert(
+                        (doc, request),
+                        Group {
+                            remaining: sent,
+                            ..Default::default()
+                        },
+                    );
+                }
+            }
+            _ => {
+                let Some(&conn) = self.capable(doc, query.capability()).first() else {
+                    self.answer(doc, request, Answer::Unsupported);
+                    return;
+                };
+                let two_step = matches!(
+                    query,
+                    Query::CallHierarchy { .. } | Query::TypeHierarchy { .. }
+                );
+                let q = query.clone();
+                let (method, _) = q.request("").expect("a request");
+                let pending = if two_step {
+                    Pending::Prepare {
+                        doc,
+                        request,
+                        query,
+                    }
+                } else {
+                    Pending::Query {
+                        doc,
+                        request,
+                        query,
+                    }
+                };
+                let sent = self.send_to(
+                    conn,
+                    doc,
+                    method,
+                    |uri| q.request(uri).expect("a request").1,
+                    pending,
+                );
+                if !sent {
+                    self.answer(doc, request, Answer::Error("the server stopped".into()));
+                }
+            }
+        }
+    }
+
+    /// Applies a code action: its edit goes to the editor, its command to
+    /// the server.
+    fn run_action(&mut self, doc: DocId, request: u64, action: features::CodeAction) {
+        if let Some(edit) = action.edit {
+            self.emit(Event::ApplyEdit {
+                label: Some(action.title.clone()),
+                edit,
+            });
+        }
+        match action.command {
+            Some(command) => {
+                let sent = self.send_to(
+                    action.server,
+                    doc,
+                    "workspace/executeCommand",
+                    |_| json!({"command": command.command, "arguments": command.arguments}),
+                    Pending::Execute { doc, request },
+                );
+                if !sent {
+                    self.answer(doc, request, Answer::Done);
+                }
+            }
+            None => self.answer(doc, request, Answer::Done),
+        }
+    }
+
+    /// Asks the servers that offer pull diagnostics for `doc`'s.
+    fn pull_diagnostics(&mut self, doc: DocId) {
+        for conn in self.capable(doc, "diagnosticProvider") {
+            let opened = self.servers[&conn].opened.contains(&doc);
+            if opened {
+                self.send_to(
+                    conn,
+                    doc,
+                    "textDocument/diagnostic",
+                    |uri| json!({"textDocument": {"uri": uri}}),
+                    Pending::PullDiagnostics { doc },
+                );
+            }
+        }
+    }
+
+    /// Sends `doc`'s diagnostics from all its servers.
+    fn emit_diagnostics(&self, doc: DocId) {
+        let Some(d) = self.docs.get(&doc) else { return };
+        let mut keys: Vec<&(u64, bool)> = d.diagnostics.keys().collect();
+        keys.sort();
+        let items = keys
+            .into_iter()
+            .flat_map(|k| d.diagnostics[k].iter().cloned())
+            .collect();
+        self.emit(Event::Diagnostics { doc, items });
+    }
+
     fn missing_state(&self, language: &Language) -> ServerState {
         let ids = self.config.candidates(language.name);
+        let ids: Vec<&String> = ids.iter().filter(|id| !self.config.is_addon(id)).collect();
         let Some(first) = ids.first() else {
             return ServerState::NoServer;
         };
@@ -761,68 +1260,123 @@ impl Worker {
                 installable: s.install != Install::Manual,
             },
             None => ServerState::Missing {
-                server: first.clone(),
+                server: first.to_string(),
                 hint: format!("Set the command of \"{first}\" in lsp.json."),
                 installable: false,
             },
         }
     }
 
-    /// Finds or starts the server of `doc` and opens the document there.
-    fn attach(&mut self, doc: DocId) {
-        let Some(d) = self.docs.get(&doc) else { return };
-        let language = d.language;
-        let Some(resolved) = self.config.resolve(language.name) else {
-            let state = self.missing_state(language);
-            self.emit(Event::Status { doc, state });
-            return;
+    /// The state the status bar shows for `doc`: its main server's, named
+    /// with the servers beside it.
+    fn doc_state(&self, doc: DocId) -> ServerState {
+        let Some(d) = self.docs.get(&doc) else {
+            return ServerState::NoServer;
         };
-        let root = find_root(&d.path, &resolved.root_markers);
-        let existing = self
+        let Some(main) = d.servers.first().and_then(|c| self.servers.get(c)) else {
+            return d
+                .failure
+                .clone()
+                .unwrap_or_else(|| self.missing_state(d.language));
+        };
+        let names: Vec<&str> = d
             .servers
             .iter()
-            .find(|(_, s)| s.id == resolved.id && s.root == root && s.phase != Phase::Dead)
-            .map(|(c, _)| *c);
-        let conn = match existing {
-            Some(c) => c,
-            None => match self.start(&resolved, &root) {
-                Ok(c) => c,
-                Err(error) => {
-                    self.emit(Event::Status {
-                        doc,
-                        state: ServerState::Failed {
-                            server: resolved.id.clone(),
-                            error,
-                        },
-                    });
-                    return;
-                }
+            .filter_map(|c| self.servers.get(c))
+            .filter(|s| s.phase == Phase::Running || std::ptr::eq(*s, main))
+            .map(|s| s.id.as_str())
+            .collect();
+        let server = names.join(" + ");
+        match main.phase {
+            Phase::Running => ServerState::Running { server },
+            _ => ServerState::Starting {
+                server: main.id.clone(),
             },
-        };
-        let s = self.servers.get_mut(&conn).expect("server");
-        s.docs.insert(doc);
-        let running = s.phase == Phase::Running;
-        let server = s.id.clone();
-        self.docs.get_mut(&doc).unwrap().server = Some(conn);
-        if running {
-            self.did_open(conn, doc);
-            self.emit(Event::Status {
-                doc,
-                state: ServerState::Running { server },
-            });
-        } else {
-            self.emit(Event::Status {
-                doc,
-                state: ServerState::Starting { server },
-            });
         }
     }
 
+    fn emit_status(&self, doc: DocId) {
+        let state = self.doc_state(doc);
+        let running = matches!(state, ServerState::Running { .. });
+        self.emit(Event::Status { doc, state });
+        if running {
+            let mut triggers = Triggers::default();
+            for c in &self.docs[&doc].servers {
+                if let Some(s) = self.servers.get(c).filter(|s| s.phase == Phase::Running) {
+                    triggers.merge(Triggers::from_capabilities(&s.capabilities));
+                }
+            }
+            self.emit(Event::Triggers { doc, triggers });
+        }
+    }
+
+    /// Finds or starts the servers of `doc` and opens the document there.
+    fn attach(&mut self, doc: DocId) {
+        let Some(d) = self.docs.get(&doc) else { return };
+        let language = d.language;
+        let path = d.path.clone();
+        let resolved = self.config.resolve_all(language.name);
+        if resolved.is_empty() {
+            let state = self.missing_state(language);
+            self.emit(Event::Status { doc, state });
+            return;
+        }
+        let mut conns = Vec::new();
+        let mut failure = None;
+        for (i, r) in resolved.iter().enumerate() {
+            let Some(root) = find_root_strict(&path, &r.root_markers, r.requires_marker) else {
+                continue;
+            };
+            let existing = self
+                .servers
+                .iter()
+                .find(|(_, s)| s.id == r.id && s.root == root && s.phase != Phase::Dead)
+                .map(|(c, _)| *c);
+            let conn = match existing {
+                Some(c) => c,
+                None => match self.start(r, &root) {
+                    Ok(c) => c,
+                    Err(error) => {
+                        if i == 0 {
+                            failure = Some(ServerState::Failed {
+                                server: r.id.clone(),
+                                error,
+                            });
+                        }
+                        continue;
+                    }
+                },
+            };
+            conns.push(conn);
+        }
+        if conns.is_empty() {
+            let state = failure.unwrap_or_else(|| self.missing_state(language));
+            if let Some(d) = self.docs.get_mut(&doc) {
+                d.failure = Some(state.clone());
+            }
+            self.emit(Event::Status { doc, state });
+            return;
+        }
+        for &conn in &conns {
+            let s = self.servers.get_mut(&conn).expect("server");
+            s.docs.insert(doc);
+        }
+        let d = self.docs.get_mut(&doc).unwrap();
+        d.servers = conns.clone();
+        d.failure = failure;
+        for conn in conns {
+            if self.servers[&conn].phase == Phase::Running {
+                self.did_open(conn, doc);
+            }
+        }
+        self.emit_status(doc);
+    }
+
     fn did_open(&mut self, conn: u64, doc: DocId) {
-        let Some(d) = self.docs.get_mut(&doc) else {
+        let Some(d) = self.docs.get(&doc) else {
             return;
         };
-        let Some(s) = self.servers.get(&conn) else {
+        let Some(s) = self.servers.get_mut(&conn) else {
             return;
         };
         let _ = s.conn.notify(
@@ -834,7 +1388,16 @@ impl Worker {
                 "text": d.text,
             }}),
         );
-        d.open_sent = true;
+        s.opened.insert(doc);
+        if features::supports(&s.capabilities, "diagnosticProvider") {
+            self.send_to(
+                conn,
+                doc,
+                "textDocument/diagnostic",
+                |uri| json!({"textDocument": {"uri": uri}}),
+                Pending::PullDiagnostics { doc },
+            );
+        }
     }
 
     fn start(&mut self, r: &Resolved, root: &Path) -> Result<u64, String> {
@@ -860,6 +1423,9 @@ impl Worker {
                     .stdin(Stdio::piped())
                     .stdout(Stdio::piped())
                     .stderr(Stdio::piped());
+                for (k, v) in &r.env {
+                    cmd.env(k, v);
+                }
                 crate::install::hide_console(&mut cmd);
                 let mut child = cmd
                     .spawn()
@@ -902,35 +1468,15 @@ impl Worker {
             .file_name()
             .map(|n| n.to_string_lossy().into_owned())
             .unwrap_or_else(|| root.display().to_string());
+        let subst = |v: &Value| crate::config::substitute(v, &root_uri, &name, root);
         let params = json!({
             "processId": std::process::id(),
             "clientInfo": {"name": "NotepadEX", "version": env!("CARGO_PKG_VERSION")},
             "rootUri": root_uri,
             "rootPath": root,
             "workspaceFolders": [{"uri": root_uri, "name": name}],
-            "initializationOptions": r.initialization_options.clone().unwrap_or(Value::Null),
-            "capabilities": {
-                "general": {"positionEncodings": ["utf-16"]},
-                "textDocument": {
-                    "synchronization": {"didSave": true, "dynamicRegistration": false},
-                    "completion": {
-                        "completionItem": {
-                            "snippetSupport": true,
-                            "documentationFormat": ["plaintext", "markdown"],
-                        },
-                        "contextSupport": true,
-                    },
-                    "hover": {"contentFormat": ["plaintext", "markdown"]},
-                    "definition": {"linkSupport": true},
-                    "publishDiagnostics": {"relatedInformation": false},
-                },
-                "workspace": {
-                    "configuration": true,
-                    "workspaceFolders": true,
-                    "didChangeConfiguration": {"dynamicRegistration": false},
-                },
-                "window": {"workDoneProgress": true},
-            },
+            "initializationOptions": r.initialization_options.as_ref().map(subst).unwrap_or(Value::Null),
+            "capabilities": features::client_capabilities(),
         });
         let init = conn
             .request("initialize", params)
@@ -946,9 +1492,12 @@ impl Worker {
                 child,
                 phase: Phase::Starting,
                 capabilities: Value::Null,
-                settings: r.settings.clone(),
+                legend: Legend::default(),
+                settings: r.settings.as_ref().map(subst),
                 pending,
                 docs: HashSet::new(),
+                opened: HashSet::new(),
+                watches_files: false,
                 stderr: VecDeque::new(),
             },
         );
@@ -959,20 +1508,22 @@ impl Worker {
         let Some(d) = self.docs.remove(&doc) else {
             return;
         };
-        let Some(conn) = d.server else { return };
-        let Some(s) = self.servers.get_mut(&conn) else {
-            return;
-        };
-        s.docs.remove(&doc);
-        if d.open_sent {
-            let _ = s.conn.notify(
-                "textDocument/didClose",
-                json!({"textDocument": {"uri": d.uri}}),
-            );
-        }
-        // the last document of a server takes it down
-        if s.docs.is_empty() {
-            self.stop_server(conn);
+        self.groups.retain(|(g, _), _| *g != doc);
+        for conn in d.servers {
+            let Some(s) = self.servers.get_mut(&conn) else {
+                continue;
+            };
+            s.docs.remove(&doc);
+            if s.opened.remove(&doc) {
+                let _ = s.conn.notify(
+                    "textDocument/didClose",
+                    json!({"textDocument": {"uri": d.uri}}),
+                );
+            }
+            // the last document of a server takes it down
+            if s.docs.is_empty() {
+                self.stop_server(conn);
+            }
         }
     }
 
@@ -982,8 +1533,8 @@ impl Worker {
         };
         for doc in &s.docs {
             if let Some(d) = self.docs.get_mut(doc) {
-                d.server = None;
-                d.open_sent = false;
+                d.servers.retain(|c| *c != conn);
+                d.diagnostics.retain(|(c, _), _| *c != conn);
             }
         }
         let _ = s.conn.request("shutdown", Value::Null);
@@ -1063,42 +1614,7 @@ impl Worker {
                 id,
                 method,
                 params,
-            } => {
-                let Some(s) = self.servers.get(&conn) else {
-                    return;
-                };
-                let result = match method.as_str() {
-                    "workspace/configuration" => {
-                        let settings = s.settings.clone().unwrap_or(json!({}));
-                        let items = params["items"].as_array().cloned().unwrap_or_default();
-                        Value::Array(
-                            items
-                                .iter()
-                                .map(|i| section(&settings, i["section"].as_str().unwrap_or("")))
-                                .collect(),
-                        )
-                    }
-                    "workspace/workspaceFolders" => {
-                        let uri = path_to_uri(&s.root);
-                        json!([{"uri": uri, "name": s.root.file_name()
-                            .map(|n| n.to_string_lossy().into_owned()).unwrap_or_default()}])
-                    }
-                    "window/workDoneProgress/create"
-                    | "client/registerCapability"
-                    | "client/unregisterCapability"
-                    | "window/showMessageRequest"
-                    | "workspace/semanticTokens/refresh"
-                    | "workspace/inlayHint/refresh"
-                    | "workspace/codeLens/refresh"
-                    | "workspace/diagnostic/refresh" => Value::Null,
-                    "workspace/applyEdit" => json!({"applied": false}),
-                    _ => {
-                        let _ = s.conn.respond_error(id, -32601, "method not found");
-                        return;
-                    }
-                };
-                let _ = s.conn.respond(id, result);
-            }
+            } => self.server_request(conn, id, &method, params),
             Inbound::Notification {
                 conn,
                 method,
@@ -1131,24 +1647,112 @@ impl Worker {
                 }
                 self.servers.remove(&conn);
                 for doc in docs {
-                    if let Some(d) = self.docs.get_mut(&doc) {
-                        d.server = None;
-                        d.open_sent = false;
-                    }
-                    self.emit(Event::Diagnostics {
-                        doc,
-                        items: Vec::new(),
-                    });
-                    self.emit(Event::Status {
-                        doc,
-                        state: ServerState::Failed {
+                    let Some(d) = self.docs.get_mut(&doc) else {
+                        continue;
+                    };
+                    let was_main = d.servers.first() == Some(&conn);
+                    d.servers.retain(|c| *c != conn);
+                    d.diagnostics.retain(|(c, _), _| *c != conn);
+                    if was_main || d.servers.is_empty() {
+                        d.failure = Some(ServerState::Failed {
                             server: server.clone(),
                             error: error.clone(),
-                        },
-                    });
+                        });
+                    }
+                    self.emit_diagnostics(doc);
+                    if self.docs[&doc].servers.is_empty() || was_main {
+                        let state = self.docs[&doc].failure.clone().expect("set");
+                        self.emit(Event::Status { doc, state });
+                    } else {
+                        self.emit_status(doc);
+                    }
                 }
             }
         }
+    }
+
+    fn server_request(&mut self, conn: u64, id: Value, method: &str, params: Value) {
+        let Some(s) = self.servers.get_mut(&conn) else {
+            return;
+        };
+        let result = match method {
+            "workspace/configuration" => {
+                let settings = s.settings.clone().unwrap_or(json!({}));
+                let items = params["items"].as_array().cloned().unwrap_or_default();
+                Value::Array(
+                    items
+                        .iter()
+                        .map(|i| section(&settings, i["section"].as_str().unwrap_or("")))
+                        .collect(),
+                )
+            }
+            "workspace/workspaceFolders" => {
+                let uri = path_to_uri(&s.root);
+                json!([{"uri": uri, "name": s.root.file_name()
+                    .map(|n| n.to_string_lossy().into_owned()).unwrap_or_default()}])
+            }
+            "client/registerCapability" => {
+                for r in params["registrations"].as_array().into_iter().flatten() {
+                    let m = r["method"].as_str().unwrap_or_default();
+                    if m == "workspace/didChangeWatchedFiles" {
+                        s.watches_files = true;
+                    } else if let Some(key) = registered_capability(m) {
+                        let options = match &r["registerOptions"] {
+                            Value::Object(o) => Value::Object(o.clone()),
+                            _ => json!(true),
+                        };
+                        if let Some(caps) = s.capabilities.as_object_mut() {
+                            caps.insert(key.to_string(), options);
+                        }
+                        if key == "semanticTokensProvider" {
+                            s.legend = Legend::from_capabilities(&s.capabilities);
+                        }
+                    }
+                }
+                Value::Null
+            }
+            "client/unregisterCapability" => {
+                for r in params["unregisterations"].as_array().into_iter().flatten() {
+                    if let Some(key) = registered_capability(r["method"].as_str().unwrap_or("")) {
+                        if let Some(caps) = s.capabilities.as_object_mut() {
+                            caps.remove(key);
+                        }
+                    }
+                }
+                Value::Null
+            }
+            "window/workDoneProgress/create"
+            | "window/showMessageRequest"
+            | "workspace/semanticTokens/refresh"
+            | "workspace/inlayHint/refresh"
+            | "workspace/codeLens/refresh"
+            | "workspace/diagnostic/refresh" => Value::Null,
+            "workspace/applyEdit" => {
+                let edit = features::parse_workspace_edit(&params["edit"]);
+                let label = params["label"].as_str().map(str::to_owned);
+                let _ = s.conn.respond(id, json!({"applied": true}));
+                self.emit(Event::ApplyEdit { label, edit });
+                return;
+            }
+            "window/showDocument" => {
+                let path = params["uri"].as_str().and_then(path_from_uri);
+                let external = params["external"].as_bool() == Some(true);
+                let ok = path.is_some() && !external;
+                let _ = s.conn.respond(id, json!({"success": ok}));
+                if let (Some(path), false) = (path, external) {
+                    self.emit(Event::ShowDocument {
+                        path,
+                        selection: params.get("selection").map(parse_range),
+                    });
+                }
+                return;
+            }
+            _ => {
+                let _ = s.conn.respond_error(id, -32601, "method not found");
+                return;
+            }
+        };
+        let _ = s.conn.respond(id, result);
     }
 
     fn response(&mut self, conn: u64, id: i64, result: Result<Value, String>) {
@@ -1162,6 +1766,10 @@ impl Worker {
             Pending::Initialize => match result {
                 Ok(v) => {
                     s.capabilities = v["capabilities"].clone();
+                    if !s.capabilities.is_object() {
+                        s.capabilities = json!({});
+                    }
+                    s.legend = Legend::from_capabilities(&s.capabilities);
                     s.phase = Phase::Running;
                     let _ = s.conn.notify("initialized", json!({}));
                     if let Some(settings) = &s.settings {
@@ -1170,45 +1778,57 @@ impl Worker {
                             json!({"settings": settings}),
                         );
                     }
-                    let server = s.id.clone();
                     let docs: Vec<DocId> = s.docs.iter().copied().collect();
                     for doc in docs {
                         self.did_open(conn, doc);
-                        self.emit(Event::Status {
-                            doc,
-                            state: ServerState::Running {
-                                server: server.clone(),
-                            },
-                        });
+                        self.emit_status(doc);
                     }
                 }
                 Err(error) => {
                     let server = s.id.clone();
                     let docs: Vec<DocId> = s.docs.iter().copied().collect();
+                    let main_of: Vec<DocId> = docs
+                        .iter()
+                        .copied()
+                        .filter(|d| self.docs.get(d).and_then(|d| d.servers.first()) == Some(&conn))
+                        .collect();
                     self.stop_server(conn);
                     for doc in docs {
-                        self.emit(Event::Status {
-                            doc,
-                            state: ServerState::Failed {
+                        if main_of.contains(&doc) {
+                            let state = ServerState::Failed {
                                 server: server.clone(),
                                 error: error.clone(),
-                            },
-                        });
+                            };
+                            if let Some(d) = self.docs.get_mut(&doc) {
+                                d.failure = Some(state.clone());
+                            }
+                            self.emit(Event::Status { doc, state });
+                        } else {
+                            self.emit_status(doc);
+                        }
                     }
                 }
             },
             Pending::Completion { doc, request } => {
                 let v = result.unwrap_or(Value::Null);
                 let list = v.get("items").unwrap_or(&v);
-                let items = list
+                let items: Vec<CompletionItem> = list
                     .as_array()
                     .map(|a| a.iter().map(parse_completion).collect())
                     .unwrap_or_default();
-                self.emit(Event::Completion {
-                    doc,
-                    request,
-                    items,
-                });
+                let Some(g) = self.groups.get_mut(&(doc, request)) else {
+                    return;
+                };
+                g.completions.extend(items);
+                g.remaining -= 1;
+                if g.remaining == 0 {
+                    let g = self.groups.remove(&(doc, request)).expect("group");
+                    self.emit(Event::Completion {
+                        doc,
+                        request,
+                        items: g.completions,
+                    });
+                }
             }
             Pending::Hover { doc, request } => {
                 let text = result
@@ -1226,6 +1846,145 @@ impl Worker {
                     locations,
                 });
             }
+            Pending::Query {
+                doc,
+                request,
+                query,
+            } => {
+                let answer = match result {
+                    Ok(v) => query.answer(&v, conn, &s.legend),
+                    Err(e) => Answer::Error(e),
+                };
+                self.answer(doc, request, answer);
+            }
+            Pending::CodeActions { doc, request } => {
+                let actions: Vec<features::CodeAction> = result
+                    .ok()
+                    .and_then(|v| v.as_array().cloned())
+                    .into_iter()
+                    .flatten()
+                    .map(|a| features::parse_code_action(&a, conn))
+                    .collect();
+                let Some(g) = self.groups.get_mut(&(doc, request)) else {
+                    return;
+                };
+                g.actions.extend(actions);
+                g.remaining -= 1;
+                if g.remaining == 0 {
+                    let mut g = self.groups.remove(&(doc, request)).expect("group");
+                    // preferred fixes first, otherwise in the servers' order
+                    g.actions.sort_by_key(|a| !a.preferred);
+                    self.answer(doc, request, Answer::CodeActions(g.actions));
+                }
+            }
+            Pending::Prepare {
+                doc,
+                request,
+                query,
+            } => {
+                let item = match result {
+                    Ok(v) => v.get(0).cloned(),
+                    Err(e) => {
+                        self.answer(doc, request, Answer::Error(e));
+                        return;
+                    }
+                };
+                let Some(item) = item else {
+                    let empty = match query {
+                        Query::TypeHierarchy { .. } => Answer::Types(Vec::new()),
+                        _ => Answer::Calls(Vec::new()),
+                    };
+                    self.answer(doc, request, empty);
+                    return;
+                };
+                let (method, pending) = match query {
+                    Query::CallHierarchy { outgoing, .. } => (
+                        if outgoing {
+                            "callHierarchy/outgoingCalls"
+                        } else {
+                            "callHierarchy/incomingCalls"
+                        },
+                        Pending::Calls {
+                            doc,
+                            request,
+                            outgoing,
+                        },
+                    ),
+                    Query::TypeHierarchy { supertypes, .. } => (
+                        if supertypes {
+                            "typeHierarchy/supertypes"
+                        } else {
+                            "typeHierarchy/subtypes"
+                        },
+                        Pending::Types { doc, request },
+                    ),
+                    _ => return,
+                };
+                if let Ok(id) = s.conn.request(method, json!({"item": item})) {
+                    s.pending.insert(id, pending);
+                }
+            }
+            Pending::Calls {
+                doc,
+                request,
+                outgoing,
+            } => {
+                let answer = match result {
+                    Ok(v) => Answer::Calls(features::parse_calls(&v, outgoing)),
+                    Err(e) => Answer::Error(e),
+                };
+                self.answer(doc, request, answer);
+            }
+            Pending::Types { doc, request } => {
+                let answer = match result {
+                    Ok(v) => Answer::Types(
+                        v.as_array()
+                            .into_iter()
+                            .flatten()
+                            .map(features::parse_item)
+                            .collect(),
+                    ),
+                    Err(e) => Answer::Error(e),
+                };
+                self.answer(doc, request, answer);
+            }
+            Pending::Resolve { doc, request } => match result {
+                Ok(v) => {
+                    let action = features::parse_code_action(&v, conn);
+                    if action.edit.is_none() && action.command.is_none() {
+                        self.answer(doc, request, Answer::Done);
+                    } else {
+                        self.run_action(doc, request, action);
+                    }
+                }
+                Err(e) => self.answer(doc, request, Answer::Error(e)),
+            },
+            Pending::Execute { doc, request } => {
+                let answer = match result {
+                    Ok(_) => Answer::Done,
+                    Err(e) => Answer::Error(e),
+                };
+                self.answer(doc, request, answer);
+            }
+            Pending::PullDiagnostics { doc } => {
+                let Ok(v) = result else { return };
+                if v["kind"].as_str() != Some("full") {
+                    return;
+                }
+                let items = parse_diagnostics(&v["items"]);
+                let server = s.id.clone();
+                let Some(d) = self.docs.get_mut(&doc) else {
+                    return;
+                };
+                let path = d.path.clone();
+                d.diagnostics.insert((conn, true), items.clone());
+                self.emit_diagnostics(doc);
+                self.emit(Event::FileDiagnostics {
+                    server,
+                    path,
+                    items,
+                });
+            }
         }
     }
 
@@ -1238,31 +1997,27 @@ impl Worker {
             "textDocument/publishDiagnostics" => {
                 let uri = params["uri"].as_str().unwrap_or_default();
                 let path = path_from_uri(uri);
-                let Some((&doc, _)) = self.docs.iter().find(|(_, d)| {
-                    d.server == Some(conn)
-                        && (d.uri == uri || path.as_deref() == Some(d.path.as_path()))
-                }) else {
-                    return;
-                };
-                let items = params["diagnostics"]
-                    .as_array()
-                    .map(|a| {
-                        a.iter()
-                            .map(|d| Diagnostic {
-                                range: parse_range(&d["range"]),
-                                severity: match d["severity"].as_u64() {
-                                    Some(2) => Severity::Warning,
-                                    Some(3) => Severity::Information,
-                                    Some(4) => Severity::Hint,
-                                    _ => Severity::Error,
-                                },
-                                message: d["message"].as_str().unwrap_or_default().to_string(),
-                                source: d["source"].as_str().map(str::to_owned),
-                            })
-                            .collect()
+                let items = parse_diagnostics(&params["diagnostics"]);
+                let doc = self
+                    .docs
+                    .iter()
+                    .find(|(_, d)| {
+                        d.servers.contains(&conn)
+                            && (d.uri == uri || path.as_deref() == Some(d.path.as_path()))
                     })
-                    .unwrap_or_default();
-                self.emit(Event::Diagnostics { doc, items });
+                    .map(|(id, _)| *id);
+                if let Some(doc) = doc {
+                    let d = self.docs.get_mut(&doc).expect("doc");
+                    d.diagnostics.insert((conn, false), items.clone());
+                    self.emit_diagnostics(doc);
+                }
+                if let Some(path) = path {
+                    self.emit(Event::FileDiagnostics {
+                        server,
+                        path,
+                        items,
+                    });
+                }
             }
             "$/progress" => {
                 let v = &params["value"];
@@ -1345,6 +2100,42 @@ mod tests {
         );
         let c = parse_completion(&json!({"label": "x"}));
         assert_eq!(c.insert_text, "x");
+    }
+
+    #[test]
+    fn incremental_changes() {
+        let c = incremental_change("ab\ncd", "ab\nxcd");
+        assert_eq!(c["range"]["start"], json!({"line": 1, "character": 0}));
+        assert_eq!(c["range"]["end"], json!({"line": 1, "character": 0}));
+        assert_eq!(c["text"], "x");
+        // CRLF counts as one break, the emoji as two units
+        let c = incremental_change("😀\r\nab", "😀\r\nb");
+        assert_eq!(c["range"]["start"], json!({"line": 1, "character": 0}));
+        assert_eq!(c["range"]["end"], json!({"line": 1, "character": 1}));
+        assert_eq!(c["text"], "");
+        let c = incremental_change("x😀", "x😀y");
+        assert_eq!(c["range"]["start"], json!({"line": 0, "character": 3}));
+        // never splits a CRLF
+        let c = incremental_change("a\r\nb", "a\rz\nb");
+        assert_eq!(c["range"]["start"]["line"], 0);
+        assert_eq!(c["text"], "\rz\n");
+        let c = incremental_change("same", "same");
+        assert_eq!(c["text"], "");
+        // a lone CR breaks a line too
+        assert_eq!(
+            lsp_pos("a\rb", 3),
+            Position {
+                line: 1,
+                character: 1
+            }
+        );
+        assert_eq!(
+            lsp_pos("a\r\nb", 2),
+            Position {
+                line: 0,
+                character: 1
+            }
+        );
     }
 
     #[test]

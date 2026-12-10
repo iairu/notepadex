@@ -1,6 +1,8 @@
 //! A minimal language server for the tests: an error diagnostic on every
-//! "ERR" in a document, one completion, hovers that name their position
-//! and definitions that point at the first line.
+//! "ERR" in a document, one completion, hovers that name their position,
+//! definitions that point at the first line, and a canned answer for each
+//! of the other features. It keeps documents with incremental sync, so the
+//! diagnostics show whether the client's changes applied right.
 
 use serde_json::{json, Value};
 use std::io::{BufRead, BufReader, Write};
@@ -53,7 +55,33 @@ fn diagnostics(uri: &str, text: &str) {
     );
 }
 
+/// Byte offset of an LSP position (UTF-16 columns, `\n` lines).
+fn offset(text: &str, pos: &Value) -> usize {
+    let line = pos["line"].as_u64().unwrap() as usize;
+    let col = pos["character"].as_u64().unwrap() as usize;
+    let mut at = 0;
+    for (i, l) in text.split_inclusive('\n').enumerate() {
+        if i == line {
+            let mut units = 0;
+            for (b, c) in l.char_indices() {
+                if units >= col {
+                    return at + b;
+                }
+                units += c.len_utf16();
+            }
+            return at + l.len();
+        }
+        at += l.len();
+    }
+    text.len()
+}
+
+fn range(l0: u32, c0: u32, l1: u32, c1: u32) -> Value {
+    json!({"start": {"line": l0, "character": c0}, "end": {"line": l1, "character": c1}})
+}
+
 fn main() {
+    let mut docs: std::collections::HashMap<String, String> = Default::default();
     let mut r = BufReader::new(std::io::stdin());
     eprintln!("fake server up");
     while let Some(msg) = read(&mut r) {
@@ -67,10 +95,20 @@ fn main() {
         };
         match method.as_str() {
             "initialize" => reply(json!({"capabilities": {
-                "textDocumentSync": 1,
+                "textDocumentSync": 2,
                 "completionProvider": {"triggerCharacters": ["."]},
                 "hoverProvider": true,
                 "definitionProvider": true,
+                "referencesProvider": true,
+                "renameProvider": {"prepareProvider": true},
+                "codeActionProvider": {"resolveProvider": true},
+                "executeCommandProvider": {"commands": ["fake.edit"]},
+                "documentFormattingProvider": true,
+                "signatureHelpProvider": {"triggerCharacters": ["("]},
+                "documentSymbolProvider": true,
+                "callHierarchyProvider": true,
+                "semanticTokensProvider": {"legend": {"tokenTypes": ["function"],
+                    "tokenModifiers": []}, "full": true},
             }})),
             "initialized" => {
                 // ask the client for settings, as many servers do
@@ -79,14 +117,95 @@ fn main() {
                             "params": {"items": [{"section": "fake"}]}}),
                 );
             }
-            "textDocument/didOpen" => diagnostics(
-                p["textDocument"]["uri"].as_str().unwrap(),
-                p["textDocument"]["text"].as_str().unwrap(),
-            ),
-            "textDocument/didChange" => diagnostics(
-                p["textDocument"]["uri"].as_str().unwrap(),
-                p["contentChanges"][0]["text"].as_str().unwrap(),
-            ),
+            "textDocument/didOpen" => {
+                let uri = p["textDocument"]["uri"].as_str().unwrap().to_string();
+                let text = p["textDocument"]["text"].as_str().unwrap().to_string();
+                diagnostics(&uri, &text);
+                docs.insert(uri, text);
+            }
+            "textDocument/didChange" => {
+                let uri = p["textDocument"]["uri"].as_str().unwrap().to_string();
+                let text = docs.entry(uri.clone()).or_default();
+                for c in p["contentChanges"].as_array().unwrap() {
+                    let new = c["text"].as_str().unwrap();
+                    match c.get("range") {
+                        Some(r) => {
+                            let a = offset(text, &r["start"]);
+                            let b = offset(text, &r["end"]);
+                            text.replace_range(a..b, new);
+                        }
+                        None => *text = new.to_string(),
+                    }
+                }
+                diagnostics(&uri, text);
+            }
+            "textDocument/references" => reply(json!([
+                {"uri": p["textDocument"]["uri"], "range": range(0, 0, 0, 2)},
+                {"uri": p["textDocument"]["uri"], "range": range(1, 0, 1, 2)},
+            ])),
+            "textDocument/prepareRename" => {
+                reply(json!({"range": range(0, 0, 0, 2), "placeholder": "ok"}))
+            }
+            "textDocument/rename" => {
+                let uri = p["textDocument"]["uri"].as_str().unwrap();
+                let mut changes = serde_json::Map::new();
+                changes.insert(
+                    uri.to_string(),
+                    json!([{"range": range(0, 0, 0, 2), "newText": p["newName"]}]),
+                );
+                reply(json!({"changes": changes}))
+            }
+            "textDocument/codeAction" => reply(json!([
+                {"title": "Remove ERR", "kind": "quickfix", "data": {"uri": p["textDocument"]["uri"]}},
+                {"title": "Run fake.edit", "command": "fake.edit", "arguments": [p["textDocument"]["uri"]]},
+            ])),
+            "codeAction/resolve" => {
+                let uri = p["data"]["uri"].as_str().unwrap();
+                let mut changes = serde_json::Map::new();
+                changes.insert(
+                    uri.to_string(),
+                    json!([{"range": range(1, 0, 1, 3), "newText": "OK"}]),
+                );
+                let mut a = p.clone();
+                a["edit"] = json!({"changes": changes});
+                reply(a)
+            }
+            "workspace/executeCommand" => {
+                let uri = p["arguments"][0].as_str().unwrap();
+                let mut changes = serde_json::Map::new();
+                changes.insert(
+                    uri.to_string(),
+                    json!([{"range": range(0, 0, 0, 0), "newText": "// cmd\n"}]),
+                );
+                send(
+                    json!({"jsonrpc": "2.0", "id": "edit", "method": "workspace/applyEdit",
+                            "params": {"label": "fake", "edit": {"changes": changes}}}),
+                );
+                reply(Value::Null)
+            }
+            "textDocument/formatting" => reply(json!([
+                {"range": range(0, 0, 0, 0), "newText": format!("// tab {}\n", p["options"]["tabSize"])},
+            ])),
+            "textDocument/signatureHelp" => reply(json!({
+                "signatures": [{"label": "hello(x, y)", "parameters": [{"label": "x"}, {"label": "y"}]}],
+                "activeSignature": 0, "activeParameter": 1,
+            })),
+            "textDocument/documentSymbol" => reply(json!([
+                {"name": "outer", "kind": 12, "range": range(0, 0, 1, 0),
+                 "selectionRange": range(0, 0, 0, 2),
+                 "children": [{"name": "inner", "kind": 13, "range": range(1, 0, 1, 1),
+                               "selectionRange": range(1, 0, 1, 1)}]},
+            ])),
+            "textDocument/prepareCallHierarchy" => reply(json!([
+                {"name": "callee", "kind": 12, "uri": p["textDocument"]["uri"],
+                 "range": range(0, 0, 0, 2), "selectionRange": range(0, 0, 0, 2)},
+            ])),
+            "callHierarchy/incomingCalls" => reply(json!([
+                {"from": {"name": "caller", "kind": 12, "uri": p["item"]["uri"],
+                          "range": range(1, 0, 1, 2), "selectionRange": range(1, 0, 1, 2)},
+                 "fromRanges": [range(1, 0, 1, 1)]},
+            ])),
+            "textDocument/semanticTokens/full" => reply(json!({"data": [0, 0, 2, 0, 0]})),
             "textDocument/completion" => reply(json!({"isIncomplete": false, "items": [
                 {"label": "hello", "kind": 3, "detail": "fn hello(x)",
                  "insertTextFormat": 2, "insertText": "hello(${1:x})"},
@@ -105,10 +224,10 @@ fn main() {
             _ => {
                 // a response to our configuration request: echo it as a
                 // message so the test can see it arrived
-                if msg.get("result").is_some() {
+                if msg.get("result").is_some() && msg["id"] == "cfg" {
                     send(json!({"jsonrpc": "2.0", "method": "window/showMessage",
                                 "params": {"type": 1, "message": format!("config {}", msg["result"])}}));
-                } else if id.is_some() {
+                } else if id.is_some() && msg.get("method").is_some() {
                     reply(Value::Null);
                 }
             }
