@@ -2533,7 +2533,7 @@ dependencies = [
 
 [[package]]
 name = "nex-core"
-version = "0.2.2"
+version = "0.2.5"
 dependencies = [
  "encoding_rs",
  "text",
@@ -2541,7 +2541,7 @@ dependencies = [
 
 [[package]]
 name = "nex-ext"
-version = "0.2.2"
+version = "0.2.5"
 dependencies = [
  "flate2",
  "serde",
@@ -2553,7 +2553,7 @@ dependencies = [
 
 [[package]]
 name = "nex-lsp"
-version = "0.2.2"
+version = "0.2.5"
 dependencies = [
  "flate2",
  "lzma-rs",
@@ -2566,11 +2566,11 @@ dependencies = [
 
 [[package]]
 name = "nex-rc"
-version = "0.2.2"
+version = "0.2.5"
 
 [[package]]
 name = "nex-session"
-version = "0.2.2"
+version = "0.2.5"
 dependencies = [
  "getrandom 0.3.4",
  "serde_json",
@@ -2578,7 +2578,7 @@ dependencies = [
 
 [[package]]
 name = "nex-shell"
-version = "0.2.2"
+version = "0.2.5"
 dependencies = [
  "windows",
  "windows-core",
@@ -2586,7 +2586,7 @@ dependencies = [
 
 [[package]]
 name = "nex-sync"
-version = "0.2.2"
+version = "0.2.5"
 dependencies = [
  "base64",
  "getrandom 0.3.4",
@@ -2603,7 +2603,7 @@ dependencies = [
 
 [[package]]
 name = "nex-syntax"
-version = "0.2.2"
+version = "0.2.5"
 dependencies = [
  "nex-core",
  "roxmltree 0.20.0",
@@ -2678,7 +2678,7 @@ dependencies = [
 
 [[package]]
 name = "notepadex"
-version = "0.2.2"
+version = "0.2.5"
 dependencies = [
  "arboard",
  "base64",
