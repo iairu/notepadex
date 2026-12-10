@@ -2699,6 +2699,7 @@ dependencies = [
  "nex-session",
  "nex-sync",
  "nex-syntax",
+ "raw-window-handle",
  "rfd",
  "roxmltree 0.20.0",
  "serde_json",
@@ -2710,6 +2711,7 @@ dependencies = [
  "wasm-bindgen-futures",
  "web-sys",
  "webbrowser",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]

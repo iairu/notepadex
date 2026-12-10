@@ -109,7 +109,7 @@ updated: 2026-12-10
 <div class="table-wrap"><table>
 <thead><tr><th>Feature</th><th>Status</th><th>Effort</th><th>What is missing</th></tr></thead>
 <tbody>
-<tr><td><strong>Classic plugin API</strong></td><td><span class="status">Missing</span></td><td>XL</td><td>No DLL plugins, NPPM_/SCI_ messages, plugin panels or nppPluginList. Plugins Admin manages zedex extensions instead, so existing plugin DLLs cannot run.</td></tr>
+<tr><td><strong>Classic plugin API</strong></td><td><span class="status">Partial</span></td><td>L</td><td>Windows loads plugin DLLs from <code>plugins\&lt;Name&gt;\&lt;Name&gt;.dll</code> (next to the program and in the settings folder), gives them NppData, their Plugins submenus and shortcuts, and answers the NPPM_ messages and the common SCI_ messages. Plugin panels open in floating windows instead of docking, SCN_MODIFIED is not sent, plugin indicators, markers and annotations are kept but not drawn, and Plugins Admin does not list nppPluginList yet.</td></tr>
 <tr><td><strong>NppExport rich clipboard</strong></td><td><span class="status">Partial</span></td><td>S</td><td>Copy RTF, Copy HTML and Copy all formats put the RTF or HTML source on the clipboard as plain text, not as rich text.</td></tr>
 </tbody></table></div>
 

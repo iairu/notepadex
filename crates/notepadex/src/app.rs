@@ -265,6 +265,8 @@ pub struct App {
     pub file_prefs: crate::file_prefs::State,
     /// `config.xml`: Preferences and View toggles kept between launches.
     pub config: crate::config::Config,
+    /// Notepad++ plugins (DLLs, Windows only).
+    pub npp: crate::npp::NppPlugins,
 }
 
 /// Where NotepadEX keeps its settings (plugins, user defined languages,
@@ -922,6 +924,7 @@ impl App {
             scintilla_keys: Default::default(),
             file_prefs: Default::default(),
             config: Default::default(),
+            npp: Default::default(),
         };
         crate::config::Config::finish(&mut app, &stored, dialog_defaults);
         crate::native_lang::startup(&app.localization, launch.localization.as_deref());
@@ -1401,7 +1404,9 @@ impl App {
     /// Saves a document, asking for a file name when it has none or when
     /// `ask` is set. Returns false when the user cancelled or it failed.
     pub fn save_tab(&mut self, index: usize, ask: bool) -> bool {
+        crate::npp::saving(self, index, None);
         let saved = crate::platform::save_tab(self, index, ask);
+        crate::npp::saving(self, index, Some(saved));
         if saved {
             // what is on disk now is our own writing
             if let Some(path) = self.tabs[index].doc.path.clone() {
@@ -1501,6 +1506,8 @@ impl App {
                             if !crate::platform::IS_WEB {
                                 crate::lsp::plugin_menu(ui, clicked);
                             }
+                            // Notepad++ plugin DLLs
+                            crate::npp::menu(self, ui, clicked);
                         }
                         if settings_menu {
                             // Beyond Notepad++: sync of the open documents.
@@ -2188,7 +2195,7 @@ impl App {
                 sel_lines
             );
         }
-        let fields = [
+        let mut fields = [
             (if overtype { "OVR" } else { "INS" }.to_string(), 30.0),
             (doc.encoding.display_name().to_string(), 120.0),
             (doc.eol.display_name().to_string(), 120.0),
@@ -2202,6 +2209,19 @@ impl App {
                 220.0,
             ),
         ];
+        // texts Notepad++ plugins put in the fields (NPPM_SETSTATUSBAR)
+        let (revision, caret) = (doc.revision(), doc.sel.caret);
+        let buffer = crate::npp::buffer_id(self, self.active.min(self.tabs.len() - 1));
+        let mut language = language;
+        for part in 0..6 {
+            if let Some(t) = crate::npp::status_text(self, part, buffer, revision, caret) {
+                match part {
+                    0 => language = t,
+                    // DOC_SIZE, CUR_POS, EOF_FORMAT, UNICODE_TYPE, TYPING_MODE
+                    _ => fields[5 - part].0 = t,
+                }
+            }
+        }
         let narrow = crate::platform::IS_WEB && ui.available_width() < 900.0;
         let fields = if narrow {
             // On a narrow screen the fields keep their order from the left
@@ -2288,12 +2308,30 @@ impl eframe::App for App {
     /// Runs before every pass, and alone while the window is hidden in the
     /// system tray.
     fn logic(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
+        crate::npp::ui_begin();
         crate::tray::poll(self, ctx);
+        crate::npp::ui_end();
     }
 
-    fn ui(&mut self, ui: &mut Ui, _frame: &mut eframe::Frame) {
+    fn ui(&mut self, ui: &mut Ui, frame: &mut eframe::Frame) {
+        crate::npp::ui_begin();
+        self.ui_frame(ui, frame);
+        crate::npp::ui_end();
+    }
+
+    #[cfg(not(target_arch = "wasm32"))]
+    fn on_exit(&mut self, _gl: Option<&eframe::glow::Context>) {
+        // Notepad++ plugins save their settings
+        crate::npp::shutdown(self);
+    }
+}
+
+impl App {
+    fn ui_frame(&mut self, ui: &mut Ui, frame: &mut eframe::Frame) {
         crate::startup::frame();
         let ctx = ui.ctx().clone();
+        // Notepad++ plugins: loaded on the first frame, told what changed
+        crate::npp::frame(self, &ctx, frame);
 
         // Preferences > MISC.: "Close to system tray" hides the window.
         let close_requested = ctx.input(|i| i.viewport().close_requested())

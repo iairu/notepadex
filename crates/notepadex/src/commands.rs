@@ -191,6 +191,10 @@ impl App {
             crate::extensions::run(self, ctx, id);
             return;
         }
+        if crate::npp::handles(id) {
+            crate::npp::run(self, ctx, id);
+            return;
+        }
         let guard = {
             let tab = self.tab();
             (tab.view.read_only && id != IDM_FILE_RELOAD)

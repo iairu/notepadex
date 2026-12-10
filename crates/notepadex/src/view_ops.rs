@@ -214,6 +214,10 @@ pub fn run(app: &mut App, ctx: &egui::Context, id: i32) -> bool {
 
         // ----- Plugins, Settings ---------------------------------------
         IDM_SETTING_OPENPLUGINSDIR => {
+            // where Notepad++ plugin DLLs go (see crate::npp)
+            #[cfg(not(target_arch = "wasm32"))]
+            let dir = crate::npp::user_plugin_dir();
+            #[cfg(target_arch = "wasm32")]
             let dir = crate::app::config_dir().join("plugins");
             open_folder(app, ctx, &dir);
         }

@@ -35,6 +35,7 @@ mod macros;
 mod multiwindow;
 mod native_lang;
 mod netpath;
+mod npp;
 mod palette;
 mod panels;
 mod platform;
@@ -130,7 +131,10 @@ fn main() -> eframe::Result {
             {
                 multiwindow::receive_tab(&mut app, tab, None);
             }
-            Ok(Box::new(app))
+            let mut app = Box::new(app);
+            // Notepad++ plugins send messages between frames too
+            npp::register(&mut app);
+            Ok(app)
         }),
     )
 }

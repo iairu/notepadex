@@ -1,0 +1,360 @@
+//! Notepad++ plugins: the plugin DLLs of Notepad++ (`plugins\<Name>\<Name>.dll`),
+//! loaded and run against NotepadEX on Windows.
+//!
+//! A plugin gets the handles of `NppData` (setInfo), gives its menu entries
+//! (getFuncsArray) and is told what happens (beNotified). It talks back with
+//! window messages: `NPPM_*` to the main window, `SCI_*` to the two
+//! Scintilla windows. NotepadEX has no Win32 editor, so:
+//!
+//! * the main window of NotepadEX is the Notepad++ window: its window
+//!   procedure is subclassed to answer the `NPPM_*` messages and the
+//!   `WM_COMMAND`s of menu commands ([`win`]);
+//! * the two Scintilla handles are hidden windows of the class "Scintilla"
+//!   whose window procedure answers the `SCI_*` messages from the document
+//!   each view shows ([`sci`]);
+//! * the Plugins menu is a real menu (`HMENU`), which plugins may change
+//!   (check marks, new entries), drawn as the egui Plugins menu.
+//!
+//! Plugins are found where Notepad++ looks for them, the `plugins` folder
+//! next to the program, and in `plugins` of the settings folder, where
+//! Plugins Admin installs them. Their settings go to `plugins\Config` of the
+//! settings folder (`NPPM_GETPLUGINSCONFIGDIR`).
+//!
+//! Off Windows there are no plugins: the module only keeps the parts that do
+//! not depend on Windows, and its tests.
+
+#![cfg_attr(not(windows), allow(dead_code))]
+
+pub mod msgs;
+pub mod sci;
+
+#[cfg(windows)]
+mod host;
+#[cfg(windows)]
+mod win;
+
+use crate::app::App;
+use std::collections::HashMap;
+
+/// The commands of the plugins' menu entries (`ID_PLUGINS_CMD` of Notepad++
+/// starts at 22000; the plugins NotepadEX has built in take 22000 to 22099).
+pub const ID_FIRST: i32 = 22100;
+pub const ID_LAST: i32 = 22999;
+/// `NPPM_ALLOCATECMDID` (`ID_PLUGINS_CMD_DYNAMIC`).
+pub const ID_DYNAMIC: i32 = 23000;
+pub const ID_DYNAMIC_LAST: i32 = 24999;
+
+/// The Notepad++ version NotepadEX answers `NPPM_GETNPPVERSION` with: the
+/// one its menus, dialogs and messages are taken from.
+pub const NPP_VERSION: (u32, u32) = (8, 991);
+
+/// Plugins, and what NotepadEX keeps for them.
+#[derive(Default)]
+pub struct NppPlugins {
+    /// The loaded plugins and their windows (Windows only).
+    #[cfg(windows)]
+    pub host: Option<win::Host>,
+    /// Scintilla's state of the main view and the second view.
+    pub views: [sci::ViewExtra; 2],
+    /// Scintilla's state of each document, by tab id.
+    pub docs: HashMap<u64, sci::DocExtra>,
+    /// The second view while it shows nothing: Notepad++ always has a
+    /// document in it.
+    pub blank: Option<Box<crate::app::Tab>>,
+    /// Scintilla windows plugins made for themselves
+    /// (`NPPM_CREATESCINTILLAHANDLE`): view 2 and on.
+    pub extra: Vec<(Box<crate::app::Tab>, sci::ViewExtra)>,
+    /// `NPPM_SETSTATUSBAR`: a text for a field of the status bar, until the
+    /// field changes.
+    pub status: [Option<StatusText>; 6],
+    /// What was told to the plugins, to tell them what changed.
+    pub seen: Seen,
+    /// The last frame's context, for messages that come between frames.
+    pub ctx: Option<egui::Context>,
+    /// Messages no plugin got an answer to, by number (for the log).
+    pub unanswered: HashMap<u32, u32>,
+}
+
+/// A status bar text a plugin set, and the state it was set in.
+#[derive(Clone, Debug)]
+pub struct StatusText {
+    pub text: String,
+    pub buffer: usize,
+    pub revision: u64,
+    pub caret: usize,
+}
+
+/// The state of the documents as the plugins last heard of it.
+#[derive(Default, Debug)]
+pub struct Seen {
+    pub ready: bool,
+    /// Buffer id, path, dirty, language of each open document.
+    pub buffers: Vec<(usize, Option<std::path::PathBuf>, bool, u32)>,
+    pub active: usize,
+    /// Revision and selection of the active document.
+    pub revision: u64,
+    pub sel: (usize, usize),
+    pub dark: bool,
+    /// Frames since the plugins were loaded.
+    pub frames: u32,
+}
+
+/// The App, boxed by eframe: plugins' windows reach it between frames.
+pub fn register(app: &mut App) {
+    #[cfg(windows)]
+    win::register(app as *mut App);
+    #[cfg(not(windows))]
+    let _ = app;
+}
+
+/// eframe runs a frame of the App.
+pub fn ui_begin() {
+    #[cfg(windows)]
+    win::ui_begin();
+}
+
+pub fn ui_end() {
+    #[cfg(windows)]
+    win::ui_end();
+}
+
+/// Whether command `id` belongs to a plugin.
+pub fn handles(id: i32) -> bool {
+    (ID_FIRST..=ID_DYNAMIC_LAST).contains(&id)
+}
+
+/// Runs a plugin's menu command.
+pub fn run(app: &mut App, ctx: &egui::Context, id: i32) {
+    #[cfg(windows)]
+    win::run(app, ctx, id);
+    #[cfg(not(windows))]
+    let _ = (app, ctx, id);
+}
+
+/// Once a frame: loads the plugins on the first one, tells them what
+/// changed and places the windows they look at.
+pub fn frame(app: &mut App, ctx: &egui::Context, frame: &eframe::Frame) {
+    app.npp.ctx = Some(ctx.clone());
+    #[cfg(windows)]
+    win::frame(app, ctx, frame);
+    #[cfg(not(windows))]
+    let _ = frame;
+}
+
+/// The plugins' submenus in the Plugins menu.
+pub fn menu(app: &App, ui: &mut egui::Ui, clicked: &mut Option<i32>) {
+    #[cfg(windows)]
+    win::menu(app, ui, clicked);
+    #[cfg(not(windows))]
+    let _ = (app, ui, clicked);
+}
+
+/// Before document `index` is saved, and after (`saved`): NPPN_FILEBEFORESAVE
+/// and NPPN_FILESAVED.
+pub fn saving(app: &mut App, index: usize, saved: Option<bool>) {
+    #[cfg(windows)]
+    win::saving(app, index, saved);
+    #[cfg(not(windows))]
+    let _ = (app, index, saved);
+}
+
+/// The window is closing: NPPN_SHUTDOWN.
+pub fn shutdown(app: &mut App) {
+    #[cfg(windows)]
+    win::shutdown(app);
+    #[cfg(not(windows))]
+    let _ = app;
+}
+
+/// The plugins' folders: next to the program, and in the settings folder.
+pub fn plugin_dirs() -> Vec<std::path::PathBuf> {
+    let mut dirs = Vec::new();
+    if let Some(exe) = std::env::current_exe()
+        .ok()
+        .and_then(|e| e.parent().map(|p| p.to_path_buf()))
+    {
+        dirs.push(exe.join("plugins"));
+    }
+    #[cfg(not(target_arch = "wasm32"))]
+    dirs.push(user_plugin_dir());
+    dirs.dedup();
+    dirs
+}
+
+/// Where Plugins Admin installs plugins: `plugins` of the settings folder.
+#[cfg(not(target_arch = "wasm32"))]
+pub fn user_plugin_dir() -> std::path::PathBuf {
+    crate::app::local_config_dir().join("plugins")
+}
+
+/// `NPPM_GETPLUGINSCONFIGDIR`: `plugins\Config` of the settings folder.
+#[cfg(not(target_arch = "wasm32"))]
+pub fn config_dir() -> std::path::PathBuf {
+    crate::app::config_dir().join("plugins").join("Config")
+}
+
+/// The DLL of each plugin folder: `<dir>\<Name>\<Name>.dll`, skipping
+/// `Config` and `disabled` as Notepad++ does. Sorted by name, case
+/// ignored; a name found twice is loaded from the first folder only.
+pub fn find_plugins(dirs: &[std::path::PathBuf]) -> Vec<std::path::PathBuf> {
+    let mut found: Vec<(String, std::path::PathBuf)> = Vec::new();
+    for dir in dirs {
+        let Ok(entries) = std::fs::read_dir(dir) else {
+            continue;
+        };
+        for e in entries.flatten() {
+            let name = e.file_name().to_string_lossy().into_owned();
+            if !e.path().is_dir()
+                || name.eq_ignore_ascii_case("config")
+                || name.eq_ignore_ascii_case("disabled")
+            {
+                continue;
+            }
+            let dll = e.path().join(format!("{name}.dll"));
+            if dll.is_file() && !found.iter().any(|(n, _)| n.eq_ignore_ascii_case(&name)) {
+                found.push((name, dll));
+            }
+        }
+    }
+    found.sort_by_key(|(n, _)| n.to_lowercase());
+    found.into_iter().map(|(_, p)| p).collect()
+}
+
+/// A status bar field with the text a plugin put there, if it still holds.
+pub fn status_text(
+    app: &App,
+    part: usize,
+    buffer: usize,
+    revision: u64,
+    caret: usize,
+) -> Option<String> {
+    let s = app.npp.status.get(part)?.as_ref()?;
+    // the document type, line ending and encoding hold until another
+    // document comes; the position and size until they change
+    let holds = s.buffer == buffer
+        && match part as u32 {
+            msgs::STATUSBAR_DOC_SIZE => s.revision == revision,
+            msgs::STATUSBAR_CUR_POS => s.revision == revision && s.caret == caret,
+            _ => true,
+        };
+    holds.then(|| s.text.clone())
+}
+
+/// The buffer id of tab `index` as plugins see it (Notepad++'s `BufferID`
+/// is a pointer: never 0). A clone has the id of the tab that holds the
+/// document.
+pub fn buffer_id(app: &App, index: usize) -> usize {
+    let tab = &app.tabs[index];
+    let id = match (tab.split.shadow, tab.split.twin) {
+        (true, Some(twin)) => twin,
+        _ => tab.id,
+    };
+    id as usize + 1
+}
+
+/// The tab that holds the document of a buffer id.
+pub fn tab_of_buffer(app: &App, buffer: usize) -> Option<usize> {
+    let id = (buffer as u64).checked_sub(1)?;
+    app.tabs
+        .iter()
+        .position(|t| t.id == id && !t.split.shadow)
+        .or_else(|| app.tabs.iter().position(|t| t.id == id))
+}
+
+/// Answers a Scintilla message sent to view `view` (0 main, 1 second).
+///
+/// # Safety
+/// The pointers in `w` and `l` are what the message expects.
+pub unsafe fn sci_message(app: &mut App, view: usize, msg: u32, w: usize, l: isize) -> isize {
+    if view >= 2 {
+        // a Scintilla of a plugin's own: a document of its own
+        let Some((tab, extra)) = app.npp.extra.get_mut(view - 2) else {
+            return 0;
+        };
+        let data = app.npp.docs.entry(tab.id).or_default();
+        let mut sci = sci::Sci {
+            doc: &mut tab.doc,
+            view: &mut tab.view,
+            extra,
+            data,
+        };
+        let mut effects = Vec::new();
+        return sci.message(msg, w, l, &mut effects);
+    }
+    let shown = crate::views::shown(app, view == 1);
+    let tab_width = crate::lang_prefs::active_indent(app).size;
+    let wrap = app.settings.word_wrap;
+    let (fore, back) = {
+        let e = &app.theme.editor;
+        (colorref(e.fg), colorref(e.bg))
+    };
+    let npp = &mut app.npp;
+    let extra = &mut npp.views[view.min(1)];
+    extra.tab_width = tab_width;
+    extra.wrap = wrap;
+    extra.default_fore = fore;
+    extra.default_back = back;
+    let tab: &mut crate::app::Tab = match shown {
+        Some(i) => {
+            // a clone's document is held by its twin
+            let i = match (app.tabs[i].split.shadow, app.tabs[i].split.twin) {
+                (true, Some(twin)) => app.tabs.iter().position(|t| t.id == twin).unwrap_or(i),
+                _ => i,
+            };
+            &mut app.tabs[i]
+        }
+        None => npp.blank.get_or_insert_with(|| blank_tab(u64::MAX)),
+    };
+    let data = npp.docs.entry(tab.id).or_default();
+    let mut sci = sci::Sci {
+        doc: &mut tab.doc,
+        view: &mut tab.view,
+        extra,
+        data,
+    };
+    let mut effects = Vec::new();
+    let result = sci.message(msg, w, l, &mut effects);
+    for e in effects {
+        match e {
+            sci::Effect::Copy(text) => {
+                if let Some(ctx) = &app.npp.ctx {
+                    ctx.copy_text(text);
+                }
+            }
+            sci::Effect::Paste => {
+                if let Some(ctx) = app.npp.ctx.clone() {
+                    crate::editor::request_paste(&ctx);
+                }
+            }
+            sci::Effect::Focus => {
+                if let Some(i) = shown {
+                    app.activate(i);
+                }
+            }
+            sci::Effect::Command(id) => app.pending_commands.push(id),
+            sci::Effect::Unsupported(m) => *app.npp.unanswered.entry(m).or_default() += 1,
+        }
+    }
+    if let Some(ctx) = &app.npp.ctx {
+        ctx.request_repaint();
+    }
+    result
+}
+
+/// A document of no tab: the hidden second view, a plugin's own Scintilla.
+pub fn blank_tab(id: u64) -> Box<crate::app::Tab> {
+    Box::new(crate::app::Tab {
+        id,
+        doc: nex_core::Document::new(),
+        view: Default::default(),
+        untitled: "new 1".into(),
+        pinned: false,
+        colour: None,
+        split: Default::default(),
+    })
+}
+
+/// A colour as Windows has it: 0x00BBGGRR.
+pub fn colorref(c: egui::Color32) -> u32 {
+    c.r() as u32 | (c.g() as u32) << 8 | (c.b() as u32) << 16
+}

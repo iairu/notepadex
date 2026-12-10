@@ -358,6 +358,33 @@ impl Document {
         self.rope().offset_to_char(offset)
     }
 
+    /// Char index of the byte offset `offset` of the UTF-8 text, moved
+    /// back to the start of the char it falls in and clipped to the text:
+    /// the positions of Scintilla, which plugins use.
+    pub fn byte_to_pos(&self, offset: usize) -> usize {
+        let rope = self.rope();
+        let offset = rope.clip_offset(offset.min(rope.len()), text::Bias::Left);
+        self.offset_to_char(offset)
+    }
+
+    /// The bytes `start..end` of the UTF-8 text as it is outside (the CRs
+    /// of a classic Mac file restored), clipped to the text.
+    pub fn bytes_range(&self, start: usize, end: usize) -> Vec<u8> {
+        let rope = self.rope();
+        let end = end.min(rope.len());
+        let start = start.min(end);
+        let mut out = Vec::with_capacity(end - start);
+        for chunk in rope.bytes_in_range(start..end) {
+            out.extend_from_slice(chunk);
+        }
+        if self.cr_breaks {
+            for b in out.iter_mut().filter(|b| **b == b'\n') {
+                *b = b'\r';
+            }
+        }
+        out
+    }
+
     /// Char index `pos` as a line and a column in UTF-16 code units, the
     /// positions of the Language Server Protocol.
     pub fn pos_to_utf16(&self, pos: usize) -> (usize, usize) {
