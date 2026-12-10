@@ -32,7 +32,7 @@
 </p>
 
 <p align="center">
-  <a href="https://www.notepadex.com/downloads/v0.2.1/"><strong>Download v0.2.1</strong></a> ·
+  <a href="https://www.notepadex.com/downloads/v0.2.2/"><strong>Download v0.2.2</strong></a> ·
   <a href="https://www.notepadex.com/app/">Open the web app</a> ·
   <a href="https://www.notepadex.com/">Website</a>
 </p>
@@ -45,7 +45,7 @@ NotepadEX is a source code editor written from the ground up in Rust. The EX sta
 
 ## Project status
 
-**NotepadEX is in early development.** The first public build, [v0.2.1](https://github.com/iairu/notepadex/releases/tag/v0.2.1), is out for Windows, macOS, Linux and the web. Most of the menus, dialogs and shortcuts are in place, and work continues.
+**NotepadEX is in early development.** The current build, [v0.2.2](https://github.com/iairu/notepadex/releases/tag/v0.2.2), is out for Windows, macOS, Linux and the web. Most of the menus, dialogs and shortcuts are in place, and work continues.
 
 ## Goals
 
@@ -55,16 +55,16 @@ NotepadEX is a source code editor written from the ground up in Rust. The EX sta
 
 ## Download
 
-The current version is **[v0.2.1](https://github.com/iairu/notepadex/releases/tag/v0.2.1)**. All releases are on the [releases page](https://github.com/iairu/notepadex/releases) and the [website](https://www.notepadex.com/downloads/). Each file has a `.sha256` beside it to check the download.
+The current version is **[v0.2.2](https://github.com/iairu/notepadex/releases/tag/v0.2.2)**. All releases are on the [releases page](https://github.com/iairu/notepadex/releases) and the [website](https://www.notepadex.com/downloads/). Each file has a `.sha256` beside it to check the download.
 
 | Platform | File | How |
 | --- | --- | --- |
-| Windows | [`NotepadEX-0.2.1-x64.msi`](https://github.com/iairu/notepadex/releases/download/v0.2.1/NotepadEX-0.2.1-x64.msi) | The installer (not code-signed yet, so SmartScreen asks once: More info, Run anyway). |
-| Windows, portable | [`NotepadEX-0.2.1-x64.zip`](https://github.com/iairu/notepadex/releases/download/v0.2.1/NotepadEX-0.2.1-x64.zip) | Unzip anywhere and run `notepadex.exe`. |
-| macOS (Apple silicon and Intel) | [`NotepadEX-0.2.1-macos-universal.dmg`](https://github.com/iairu/notepadex/releases/download/v0.2.1/NotepadEX-0.2.1-macos-universal.dmg) or [`.zip`](https://github.com/iairu/notepadex/releases/download/v0.2.1/NotepadEX-0.2.1-macos-universal.zip) | Drag NotepadEX to Applications. It is not notarized, so open it the first time with right-click, Open. |
-| Linux (Debian, Ubuntu) | [`notepadex_0.2.1_amd64.deb`](https://github.com/iairu/notepadex/releases/download/v0.2.1/notepadex_0.2.1_amd64.deb) | `sudo apt install ./notepadex_0.2.1_amd64.deb` |
-| Linux, portable | [`NotepadEX-0.2.1-linux-x64.tar.gz`](https://github.com/iairu/notepadex/releases/download/v0.2.1/NotepadEX-0.2.1-linux-x64.tar.gz) | Unpack and run `./notepadex`, or `packaging/linux/install.sh` to add it to the menu. |
-| Web | [`NotepadEX-0.2.1-web.zip`](https://github.com/iairu/notepadex/releases/download/v0.2.1/NotepadEX-0.2.1-web.zip) | The web app as static files, to host yourself. Or [open it](https://www.notepadex.com/app/) on the website. |
+| Windows | [`NotepadEX-0.2.2-x64.msi`](https://github.com/iairu/notepadex/releases/download/v0.2.2/NotepadEX-0.2.2-x64.msi) | The installer (not code-signed yet, so SmartScreen asks once: More info, Run anyway). |
+| Windows, portable | [`NotepadEX-0.2.2-x64.zip`](https://github.com/iairu/notepadex/releases/download/v0.2.2/NotepadEX-0.2.2-x64.zip) | Unzip anywhere and run `notepadex.exe`. |
+| macOS (Apple silicon and Intel) | [`NotepadEX-0.2.2-macos-universal.dmg`](https://github.com/iairu/notepadex/releases/download/v0.2.2/NotepadEX-0.2.2-macos-universal.dmg) or [`.zip`](https://github.com/iairu/notepadex/releases/download/v0.2.2/NotepadEX-0.2.2-macos-universal.zip) | Drag NotepadEX to Applications. It is not notarized, so open it the first time with right-click, Open. |
+| Linux (Debian, Ubuntu) | [`notepadex_0.2.2_amd64.deb`](https://github.com/iairu/notepadex/releases/download/v0.2.2/notepadex_0.2.2_amd64.deb) | `sudo apt install ./notepadex_0.2.2_amd64.deb` |
+| Linux, portable | [`NotepadEX-0.2.2-linux-x64.tar.gz`](https://github.com/iairu/notepadex/releases/download/v0.2.2/NotepadEX-0.2.2-linux-x64.tar.gz) | Unpack and run `./notepadex`, or `packaging/linux/install.sh` to add it to the menu. |
+| Web | [`NotepadEX-0.2.2-web.zip`](https://github.com/iairu/notepadex/releases/download/v0.2.2/NotepadEX-0.2.2-web.zip) | The web app as static files, to host yourself. Or [open it](https://www.notepadex.com/app/) on the website. |
 
 ## Build from source
 
