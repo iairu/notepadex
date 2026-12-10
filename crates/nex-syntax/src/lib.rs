@@ -17,6 +17,7 @@
 //! `syntax_color` or with [`StyleSheet::style_for`].
 
 pub mod grammars;
+pub mod lexers;
 pub mod npp_style;
 pub mod registry;
 pub mod syntax;
