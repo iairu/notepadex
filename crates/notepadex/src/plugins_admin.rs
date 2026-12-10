@@ -1,10 +1,14 @@
 //! Plugins > Plugins Admin and Settings > Import > Import plugin(s).
 //!
-//! NotepadEX is extended by zedex extensions rather than Windows plugin
-//! DLLs, so Plugins Admin manages those, in Notepad++'s dialog: the
-//! extension registry is the plugin list (Available, Updates), the
-//! installed extensions are the Installed tab, and extensions that cannot
-//! be read are Incompatible.
+//! Plugins Admin manages two kinds of plugins in Notepad++'s dialog:
+//!
+//! * zedex extensions: the extension registry is their list (Available,
+//!   Updates), the installed extensions are in Installed, and extensions
+//!   that cannot be read are Incompatible;
+//! * on Windows, Notepad++ plugin DLLs (crate::npp): nppPluginList is
+//!   their list, as in Notepad++, and they are installed into `plugins`
+//!   of the settings folder, loaded at the next start. Their ids here
+//!   start with `npp:`.
 
 use crate::app::App;
 use crate::dialog::{DialogEvents, DialogState};
@@ -38,6 +42,173 @@ pub struct PluginsAdmin {
     job: Option<Job>,
     /// What is going on, or went wrong, for the box below the list.
     status: Option<String>,
+    /// nppPluginList, once it came (Windows).
+    #[cfg(not(target_arch = "wasm32"))]
+    npp_list: Option<Vec<crate::npp::list::Entry>>,
+    /// Fetching nppPluginList, or installing from it: the list, or what
+    /// to say when done.
+    #[cfg(not(target_arch = "wasm32"))]
+    npp_job: Option<std::sync::mpsc::Receiver<NppDone>>,
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+type NppDone = Result<Result<Vec<crate::npp::list::Entry>, String>, String>;
+
+/// Notepad++ plugins are offered where they run.
+const NPP_PLUGINS: bool = cfg!(windows);
+const NPP_PREFIX: &str = "npp:";
+
+/// The Notepad++ plugins installed: folder name, DLL.
+fn npp_installed() -> Vec<(String, std::path::PathBuf)> {
+    if !NPP_PLUGINS {
+        return Vec::new();
+    }
+    crate::npp::installed()
+        .into_iter()
+        .filter_map(|dll| {
+            let folder = dll.parent()?.file_name()?.to_string_lossy().into_owned();
+            Some((folder, dll))
+        })
+        .collect()
+}
+
+/// Fetches nppPluginList, or runs an install, off the UI thread.
+#[cfg(not(target_arch = "wasm32"))]
+fn npp_start(
+    app: &mut App,
+    ctx: &egui::Context,
+    what: Option<String>,
+    work: impl FnOnce() -> NppDone + Send + 'static,
+) {
+    let (tx, rx) = std::sync::mpsc::channel();
+    let ctx = ctx.clone();
+    std::thread::spawn(move || {
+        let _ = tx.send(work());
+        ctx.request_repaint();
+    });
+    app.plugins_admin.npp_job = Some(rx);
+    if what.is_some() {
+        app.plugins_admin.status = what;
+    }
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+fn npp_poll(app: &mut App) -> bool {
+    let Some(rx) = &app.plugins_admin.npp_job else {
+        return false;
+    };
+    let Ok(done) = rx.try_recv() else {
+        return false;
+    };
+    app.plugins_admin.npp_job = None;
+    match done {
+        Ok(Ok(list)) => app.plugins_admin.npp_list = Some(list),
+        Ok(Err(said)) => app.plugins_admin.status = Some(said),
+        Err(e) => app.plugins_admin.status = Some(e),
+    }
+    true
+}
+
+#[cfg(target_arch = "wasm32")]
+fn npp_poll(_app: &mut App) -> bool {
+    false
+}
+
+/// The rows of the Notepad++ plugins for a tab.
+fn npp_rows(app: &App, tab: usize) -> Vec<Row> {
+    if !NPP_PLUGINS {
+        return Vec::new();
+    }
+    #[cfg(not(target_arch = "wasm32"))]
+    {
+        use crate::npp::list;
+        let installed = npp_installed();
+        let entries = app.plugins_admin.npp_list.as_deref().unwrap_or_default();
+        let entry = |folder: &str| {
+            entries
+                .iter()
+                .find(|e| e.folder.eq_ignore_ascii_case(folder))
+        };
+        let root = crate::npp::user_plugin_dir();
+        let row = |e: &list::Entry| Row {
+            id: format!("{NPP_PREFIX}{}", e.folder),
+            name: e.name.clone(),
+            version: e.version.clone(),
+            about: about(
+                &e.name,
+                &e.version,
+                &[e.author.clone()]
+                    .into_iter()
+                    .filter(|a| !a.is_empty())
+                    .collect::<Vec<_>>(),
+                &e.description,
+                &e.homepage,
+            ),
+        };
+        let npp = list::npp_version();
+        let failures = crate::npp::failures(app);
+        match tab {
+            AVAILABLE => entries
+                .iter()
+                .filter(|e| {
+                    !installed
+                        .iter()
+                        .any(|(f, _)| f.eq_ignore_ascii_case(&e.folder))
+                })
+                .filter(|e| list::compatible(&e.compatible, &npp))
+                .map(row)
+                .collect(),
+            UPDATES => installed
+                .iter()
+                .filter_map(|(folder, dll)| {
+                    let e = entry(folder)?;
+                    let have = list::installed_version(dll)?;
+                    (list::compare(&e.version, &have).is_gt()
+                        && list::compatible(&e.compatible, &npp))
+                    .then(|| row(e))
+                })
+                .collect(),
+            INSTALLED => installed
+                .iter()
+                .filter(|(folder, dll)| {
+                    !failures.iter().any(|(p, _)| p == dll) && !list::removing(&root, folder)
+                })
+                .map(|(folder, dll)| {
+                    let version = list::installed_version(dll).unwrap_or_default();
+                    match entry(folder) {
+                        Some(e) => Row { version, ..row(e) },
+                        None => Row {
+                            id: format!("{NPP_PREFIX}{folder}"),
+                            name: folder.clone(),
+                            about: format!("{folder}\r\n{}\r\n", dll.display()),
+                            version,
+                        },
+                    }
+                })
+                .collect(),
+            _ => failures
+                .iter()
+                .map(|(dll, why)| {
+                    let folder = dll
+                        .parent()
+                        .and_then(|p| p.file_name())
+                        .map(|f| f.to_string_lossy().into_owned())
+                        .unwrap_or_default();
+                    Row {
+                        id: format!("{NPP_PREFIX}{folder}"),
+                        name: folder.clone(),
+                        version: String::new(),
+                        about: format!("{folder}\r\n{why}\r\n{}", dll.display()),
+                    }
+                })
+                .collect(),
+        }
+    }
+    #[cfg(target_arch = "wasm32")]
+    {
+        let _ = (app, tab);
+        Vec::new()
+    }
 }
 
 /// The template with the tabs and the list Notepad++ makes at run time.
@@ -105,6 +276,10 @@ fn fetch(app: &mut App, ctx: &egui::Context) {
         });
         app.plugins_admin.job = Some(rx);
         app.plugins_admin.status = Some("Loading the plugin list...".into());
+    }
+    #[cfg(not(target_arch = "wasm32"))]
+    if NPP_PLUGINS && app.plugins_admin.npp_list.is_none() && app.plugins_admin.npp_job.is_none() {
+        npp_start(app, ctx, None, || Ok(crate::npp::list::fetch()));
     }
     #[cfg(not(all(not(target_arch = "wasm32"), feature = "registry")))]
     {
@@ -177,6 +352,12 @@ fn about(name: &str, version: &str, authors: &[String], desc: &str, repo: &str) 
 }
 
 fn rows(app: &App, tab: usize) -> Vec<Row> {
+    let mut rows = extension_rows(app, tab);
+    rows.extend(npp_rows(app, tab));
+    rows
+}
+
+fn extension_rows(app: &App, tab: usize) -> Vec<Row> {
     let store = &app.extensions.store;
     match tab {
         INSTALLED => store
@@ -265,6 +446,18 @@ fn fill(app: &mut App) {
         .unwrap_or_default();
     #[cfg(not(all(not(target_arch = "wasm32"), feature = "registry")))]
     let count = String::new();
+    #[cfg(not(target_arch = "wasm32"))]
+    let count = match (&app.plugins_admin.npp_list, NPP_PLUGINS) {
+        (Some(l), true) => {
+            let npp = format!("nppPluginList {}", l.len());
+            if count.is_empty() {
+                npp
+            } else {
+                format!("{count} + {npp}")
+            }
+        }
+        _ => count,
+    };
     let status = app.plugins_admin.status.clone();
     let Some(s) = app.dialogs.generic_state(DIALOG) else {
         return;
@@ -341,7 +534,7 @@ fn chosen_ids(s: &DialogState) -> Vec<String> {
 }
 
 pub fn handle(app: &mut App, ctx: &egui::Context, s: &mut DialogState, ev: &DialogEvents) -> bool {
-    let mut refill = poll(app);
+    let mut refill = poll(app) | npp_poll(app);
     if ev.changed.as_deref() == Some(TABS) {
         s.multi.insert(LIST.into(), Default::default());
         app.plugins_admin.status = None;
@@ -351,8 +544,67 @@ pub fn handle(app: &mut App, ctx: &egui::Context, s: &mut DialogState, ev: &Dial
         app.plugins_admin.status = None;
         refill = true;
     }
-    let ids = chosen_ids(s);
+    let all = chosen_ids(s);
+    let (npp_ids, ids): (Vec<String>, Vec<String>) =
+        all.into_iter().partition(|id| id.starts_with(NPP_PREFIX));
+    let npp_ids: Vec<String> = npp_ids
+        .into_iter()
+        .map(|id| id[NPP_PREFIX.len()..].to_string())
+        .collect();
     match ev.clicked.as_deref() {
+        Some("IDC_PLUGINADM_INSTALL" | "IDC_PLUGINADM_UPDATE") if !npp_ids.is_empty() => {
+            #[cfg(not(target_arch = "wasm32"))]
+            {
+                let entries: Vec<crate::npp::list::Entry> = app
+                    .plugins_admin
+                    .npp_list
+                    .iter()
+                    .flatten()
+                    .filter(|e| npp_ids.iter().any(|f| f.eq_ignore_ascii_case(&e.folder)))
+                    .cloned()
+                    .collect();
+                let root = crate::npp::user_plugin_dir();
+                npp_start(app, ctx, Some("Installing...".into()), move || {
+                    for e in &entries {
+                        crate::npp::list::install(e, &root)?;
+                    }
+                    Ok(Err(format!(
+                        "Installed {}. Restart NotepadEX to load {}.",
+                        entries
+                            .iter()
+                            .map(|e| e.name.as_str())
+                            .collect::<Vec<_>>()
+                            .join(", "),
+                        if entries.len() == 1 { "it" } else { "them" }
+                    )))
+                });
+            }
+            s.multi.insert(LIST.into(), Default::default());
+            refill = true;
+        }
+        Some("IDC_PLUGINADM_REMOVE") if !npp_ids.is_empty() => {
+            let root = crate::npp::user_plugin_dir();
+            let mut kept = Vec::new();
+            for folder in &npp_ids {
+                if root.join(folder).is_dir() {
+                    #[cfg(not(target_arch = "wasm32"))]
+                    crate::npp::list::schedule(&root, folder);
+                } else {
+                    // next to the program: not Plugins Admin's to remove
+                    kept.push(folder.clone());
+                }
+            }
+            app.plugins_admin.status = Some(if kept.is_empty() {
+                "The plugin(s) will be removed when NotepadEX restarts.".into()
+            } else {
+                format!(
+                    "{} is in the plugins folder of the program; remove it there.",
+                    kept.join(", ")
+                )
+            });
+            s.multi.insert(LIST.into(), Default::default());
+            refill = true;
+        }
         Some("IDC_PLUGINADM_RESEARCH_NEXT") => {
             // the next plugin whose name holds the search text
             let needle = s.text("IDC_PLUGINADM_SEARCH_EDIT").to_lowercase();

@@ -25,6 +25,8 @@
 
 #![cfg_attr(not(windows), allow(dead_code))]
 
+#[cfg(not(target_arch = "wasm32"))]
+pub mod list;
 pub mod msgs;
 pub mod sci;
 
@@ -187,6 +189,22 @@ pub fn frame(app: &mut App, ctx: &egui::Context, frame: &eframe::Frame) {
     if !app.npp.docs.is_empty() || app.npp.views.iter().any(|v| !v.indicators.is_empty()) {
         decorate(app);
     }
+}
+
+/// The Notepad++ plugins found, by folder name, and the DLLs that would
+/// not load (Windows) with why.
+pub fn installed() -> Vec<std::path::PathBuf> {
+    find_plugins(&plugin_dirs())
+}
+
+/// The plugin DLLs that would not load, and why.
+pub fn failures(app: &App) -> Vec<(std::path::PathBuf, String)> {
+    #[cfg(windows)]
+    if let Some(h) = &app.npp.host {
+        return h.failures.clone();
+    }
+    let _ = app;
+    Vec::new()
 }
 
 /// The docks of the plugins' panels, around the editor.
