@@ -1,0 +1,501 @@
+//! `config.xml`: the settings that outlive a launch.
+//!
+//! Notepad++ keeps its Preferences and the View menu's toggles in
+//! `%APPDATA%\Notepad++\config.xml`. NotepadEX keeps them in `config.xml` of
+//! its own settings folder ([`crate::app::config_dir`]; the browser's storage
+//! in the web app), in the same shape:
+//!
+//! ```xml
+//! <NotepadPlus>
+//!   <GUIConfigs>
+//!     <GUIConfig name="ScintillaPrimaryView" Wrap="yes" whiteSpaceShow="hide" ... />
+//!   </GUIConfigs>
+//!   <Preferences>
+//!     <Page name="General">
+//!       <Check id="IDC_CHECK_HIDESTATUSBAR" value="yes" />
+//!       <Text id="radio:IDC_RADIO_..." value="IDC_RADIO_..." />
+//!       <Select id="IDC_COMBO_..." value="2" />
+//!       <Slider id="IDC_..._SLIDER" value="40" />
+//!     </Page>
+//!   </Preferences>
+//! </NotepadPlus>
+//! ```
+//!
+//! * `GUIConfigs` holds what has a Notepad++ name, with Notepad++'s
+//!   attribute names and values (see [`VIEW`]).
+//! * `Preferences` holds every control of every Preferences page, by the
+//!   control's resource id: whatever a page shows is what comes back at the
+//!   next launch. Only values that differ from the defaults are written, so
+//!   a default changed in a later version reaches everyone who left it alone.
+//!
+//! # How a setting is bound
+//!
+//! A Preferences control needs nothing more than to be drawn: its value
+//! lives in its page's [`DialogState`](crate::dialog::DialogState), and
+//! [`Config::autosave`] notices the change and writes it. Code that acts on a
+//! setting reads it from there, every time it needs it:
+//!
+//! ```ignore
+//! let page = app.dialogs.preference_page("Editing 1");
+//! let blink = page.checked("IDC_CHECK_CARETBLINK");
+//! ```
+//!
+//! and its Notepad++ default goes in `preference_defaults` (dialogs.rs).
+//! Settings outside the Preferences dialog are fields of [`App`]: add them
+//! to [`VIEW`] (or a table like it) with their Notepad++ `GUIConfig`
+//! attribute, a getter and a setter.
+//!
+//! Every window is a process of its own. A save writes only the values this
+//! window changed since its last save, over what is on disk then, so two
+//! windows do not undo each other's changes.
+
+use crate::app::{App, DEFAULT_FONT_SIZE};
+use crate::dialog::DialogState;
+use crate::dialogs::PREFERENCE_PAGES;
+use std::collections::BTreeMap;
+
+pub const FILE: &str = "config.xml";
+
+/// The settings, flattened: `GUIConfig/<name>/<attribute>` and
+/// `Preferences/<page>/<Check|Text|Select|Slider>/<control id>`.
+pub type Values = BTreeMap<String, String>;
+
+/// How soon after a change it is written.
+const SAVE_DELAY: f64 = 0.4;
+
+/// `config.xml` as this window knows it.
+#[derive(Default)]
+pub struct Config {
+    /// The values as this window last read or wrote them.
+    saved: Values,
+    /// The values that come from no file: Notepad++'s defaults.
+    defaults: Values,
+    /// A change is waiting to be written, since this time.
+    pending_since: Option<f64>,
+}
+
+fn yes_no(v: bool) -> &'static str {
+    if v {
+        "yes"
+    } else {
+        "no"
+    }
+}
+
+fn show_hide(v: bool) -> &'static str {
+    if v {
+        "show"
+    } else {
+        "hide"
+    }
+}
+
+fn is_true(v: &str) -> bool {
+    matches!(v, "yes" | "show" | "true" | "1")
+}
+
+/// A setting of the window with a Notepad++ `GUIConfig` attribute.
+pub struct Setting {
+    pub gui_config: &'static str,
+    pub attribute: &'static str,
+    pub get: fn(&App) -> String,
+    pub set: fn(&mut App, &str),
+}
+
+/// The View menu's toggles, as Notepad++ keeps them in
+/// `<GUIConfig name="ScintillaPrimaryView">`.
+pub const VIEW: &[Setting] = &[
+    Setting {
+        gui_config: "ScintillaPrimaryView",
+        attribute: "Wrap",
+        get: |a| yes_no(a.settings.word_wrap).into(),
+        set: |a, v| a.settings.word_wrap = is_true(v),
+    },
+    Setting {
+        gui_config: "ScintillaPrimaryView",
+        attribute: "whiteSpaceShow",
+        get: |a| show_hide(a.settings.show_whitespace).into(),
+        set: |a, v| a.settings.show_whitespace = is_true(v),
+    },
+    Setting {
+        gui_config: "ScintillaPrimaryView",
+        attribute: "eolShow",
+        get: |a| show_hide(a.settings.show_eol).into(),
+        set: |a, v| a.settings.show_eol = is_true(v),
+    },
+    Setting {
+        gui_config: "ScintillaPrimaryView",
+        attribute: "npcShow",
+        get: |a| show_hide(a.settings.show_npc).into(),
+        set: |a, v| a.settings.show_npc = is_true(v),
+    },
+    Setting {
+        gui_config: "ScintillaPrimaryView",
+        attribute: "ccShow",
+        get: |a| yes_no(a.settings.show_cc).into(),
+        set: |a, v| a.settings.show_cc = is_true(v),
+    },
+    Setting {
+        gui_config: "ScintillaPrimaryView",
+        attribute: "indentGuideLine",
+        get: |a| show_hide(a.settings.indent_guides).into(),
+        set: |a, v| a.settings.indent_guides = is_true(v),
+    },
+    Setting {
+        gui_config: "ScintillaPrimaryView",
+        attribute: "wrapSymbolShow",
+        get: |a| show_hide(a.settings.wrap_symbol).into(),
+        set: |a, v| a.settings.wrap_symbol = is_true(v),
+    },
+    Setting {
+        gui_config: "ScintillaPrimaryView",
+        attribute: "zoomSync",
+        get: |a| yes_no(a.modes.zoom_sync).into(),
+        set: |a, v| a.modes.zoom_sync = is_true(v),
+    },
+    // Notepad++'s zoom is points added to the font size, -10 to 20
+    Setting {
+        gui_config: "ScintillaPrimaryView",
+        attribute: "zoom",
+        get: |a| {
+            format!(
+                "{}",
+                (a.settings.font_size - DEFAULT_FONT_SIZE).round() as i32
+            )
+        },
+        set: |a, v| {
+            if let Ok(z) = v.trim().parse::<i32>() {
+                a.settings.font_size =
+                    (DEFAULT_FONT_SIZE + z.clamp(-10, 20) as f32).clamp(5.0, 60.0);
+            }
+        },
+    },
+    // NotepadEX's own: View > Synchronize Vertical / Horizontal Scrolling
+    Setting {
+        gui_config: "NotepadEXView",
+        attribute: "syncScrollV",
+        get: |a| yes_no(a.sync_scroll.0).into(),
+        set: |a, v| a.sync_scroll.0 = is_true(v),
+    },
+    Setting {
+        gui_config: "NotepadEXView",
+        attribute: "syncScrollH",
+        get: |a| yes_no(a.sync_scroll.1).into(),
+        set: |a, v| a.sync_scroll.1 = is_true(v),
+    },
+];
+
+/// Not kept: the program's own marks (`<id>#disabled`, `#...`) and texts
+/// it writes itself, such as the date format preview.
+fn kept(id: &str) -> bool {
+    !id.contains('#') && !crate::prefs::COMPUTED.contains(&id)
+}
+
+/// Every persisted value of a Preferences page.
+fn page_values(title: &str, page: &DialogState, out: &mut Values) {
+    for (id, v) in page.checks.iter().filter(|(id, _)| kept(id)) {
+        out.insert(format!("Preferences/{title}/Check/{id}"), yes_no(*v).into());
+    }
+    for (id, v) in page.texts.iter().filter(|(id, _)| kept(id)) {
+        out.insert(format!("Preferences/{title}/Text/{id}"), v.clone());
+    }
+    for (id, v) in &page.selected {
+        out.insert(format!("Preferences/{title}/Select/{id}"), v.to_string());
+    }
+    for (id, v) in &page.sliders {
+        out.insert(format!("Preferences/{title}/Slider/{id}"), format!("{v}"));
+    }
+}
+
+/// Every persisted value of the Preferences pages.
+pub fn dialog_values(dialogs: &crate::dialogs::Dialogs) -> Values {
+    let mut out = Values::new();
+    for (i, (title, _)) in PREFERENCE_PAGES.iter().enumerate() {
+        page_values(title, &dialogs.preference_pages()[i], &mut out);
+    }
+    out
+}
+
+/// Every persisted value of the window's own settings (not Preferences).
+fn view_values(app: &App) -> Values {
+    VIEW.iter()
+        .map(|s| {
+            (
+                format!("GUIConfig/{}/{}", s.gui_config, s.attribute),
+                (s.get)(app),
+            )
+        })
+        .collect()
+}
+
+/// Every persisted value of the window.
+pub fn snapshot(app: &App) -> Values {
+    let mut out = dialog_values(&app.dialogs);
+    out.extend(view_values(app));
+    out
+}
+
+/// The stored settings; none when there is no `config.xml` yet.
+pub fn read() -> Values {
+    crate::app::read_config(FILE)
+        .map(|t| from_xml(&t))
+        .unwrap_or_default()
+}
+
+/// Sets the Preferences pages from stored values. It comes before the
+/// window is built, so that the first frame already has the right theme.
+pub fn apply_dialogs(dialogs: &mut crate::dialogs::Dialogs, stored: &Values) {
+    for (key, value) in stored {
+        let mut parts = key.splitn(4, '/');
+        let (Some("Preferences"), Some(title), Some(kind), Some(id)) =
+            (parts.next(), parts.next(), parts.next(), parts.next())
+        else {
+            continue;
+        };
+        let Some(i) = PREFERENCE_PAGES.iter().position(|(t, _)| *t == title) else {
+            continue;
+        };
+        let page = &mut dialogs.preference_pages_mut()[i];
+        match kind {
+            "Check" => page.set_checked(id, is_true(value)),
+            "Text" => page.set_text(id, value.as_str()),
+            "Select" => {
+                if let Ok(n) = value.parse() {
+                    page.selected.insert(id.to_string(), n);
+                }
+            }
+            "Slider" => {
+                if let Ok(n) = value.parse::<f32>() {
+                    page.sliders.insert(id.to_string(), n.clamp(0.0, 100.0));
+                }
+            }
+            _ => {}
+        }
+    }
+}
+
+/// Sets the window's own settings (View toggles) from stored values.
+fn apply_view(app: &mut App, stored: &Values) {
+    for (key, value) in stored {
+        let mut parts = key.splitn(3, '/');
+        if let (Some("GUIConfig"), Some(name), Some(attr)) =
+            (parts.next(), parts.next(), parts.next())
+        {
+            if let Some(s) = VIEW
+                .iter()
+                .find(|s| s.gui_config == name && s.attribute == attr)
+            {
+                (s.set)(app, value);
+            }
+        }
+    }
+}
+
+fn escape(s: &str) -> String {
+    let mut out = String::with_capacity(s.len());
+    for c in s.chars() {
+        match c {
+            '&' => out.push_str("&amp;"),
+            '<' => out.push_str("&lt;"),
+            '>' => out.push_str("&gt;"),
+            '"' => out.push_str("&quot;"),
+            '\n' => out.push_str("&#10;"),
+            '\r' => out.push_str("&#13;"),
+            '\t' => out.push_str("&#9;"),
+            c => out.push(c),
+        }
+    }
+    out
+}
+
+/// `config.xml` from flattened values.
+pub fn to_xml(values: &Values) -> String {
+    let mut gui: BTreeMap<&str, Vec<(&str, &str)>> = BTreeMap::new();
+    let mut pages: BTreeMap<&str, Vec<(&str, &str, &str)>> = BTreeMap::new();
+    for (key, value) in values {
+        let parts: Vec<&str> = key.splitn(4, '/').collect();
+        match parts.as_slice() {
+            ["GUIConfig", name, attr] => gui.entry(name).or_default().push((attr, value)),
+            ["Preferences", page, kind, id] => {
+                pages.entry(page).or_default().push((kind, id, value))
+            }
+            _ => {}
+        }
+    }
+    let mut xml = String::from("<?xml version=\"1.0\" encoding=\"UTF-8\" ?>\n<NotepadPlus>\n");
+    xml += "    <GUIConfigs>\n";
+    for (name, attrs) in &gui {
+        xml += &format!("        <GUIConfig name=\"{}\"", escape(name));
+        for (attr, value) in attrs {
+            xml += &format!(" {attr}=\"{}\"", escape(value));
+        }
+        xml += " />\n";
+    }
+    xml += "    </GUIConfigs>\n    <Preferences>\n";
+    for (page, controls) in &pages {
+        xml += &format!("        <Page name=\"{}\">\n", escape(page));
+        for (kind, id, value) in controls {
+            xml += &format!(
+                "            <{kind} id=\"{}\" value=\"{}\" />\n",
+                escape(id),
+                escape(value)
+            );
+        }
+        xml += "        </Page>\n";
+    }
+    xml += "    </Preferences>\n</NotepadPlus>\n";
+    xml
+}
+
+/// Flattened values from `config.xml`; nothing from a file that does not
+/// parse.
+pub fn from_xml(text: &str) -> Values {
+    let mut out = Values::new();
+    let Ok(doc) = roxmltree::Document::parse(text) else {
+        return out;
+    };
+    let root = doc.root_element();
+    for section in root.children().filter(|n| n.is_element()) {
+        match section.tag_name().name() {
+            "GUIConfigs" => {
+                for gc in section.children().filter(|n| n.has_tag_name("GUIConfig")) {
+                    let Some(name) = gc.attribute("name") else {
+                        continue;
+                    };
+                    for a in gc.attributes().filter(|a| a.name() != "name") {
+                        out.insert(format!("GUIConfig/{name}/{}", a.name()), a.value().into());
+                    }
+                }
+            }
+            "Preferences" => {
+                for page in section.children().filter(|n| n.has_tag_name("Page")) {
+                    let Some(title) = page.attribute("name") else {
+                        continue;
+                    };
+                    for c in page.children().filter(|n| n.is_element()) {
+                        let (Some(id), Some(value)) = (c.attribute("id"), c.attribute("value"))
+                        else {
+                            continue;
+                        };
+                        let kind = c.tag_name().name();
+                        out.insert(format!("Preferences/{title}/{kind}/{id}"), value.into());
+                    }
+                }
+            }
+            _ => {}
+        }
+    }
+    out
+}
+
+/// The values that differ from `defaults`.
+fn without_defaults(values: Values, defaults: &Values) -> Values {
+    values
+        .into_iter()
+        .filter(|(k, v)| defaults.get(k) != Some(v))
+        .collect()
+}
+
+impl Config {
+    /// Finishes reading `config.xml` once the window is built: its View
+    /// toggles. `dialog_defaults` are the Preferences values from before
+    /// [`apply_dialogs`]. Whatever the window holds now counts as saved, so
+    /// a development hook (`NOTEPADEX_THEME`) is not written.
+    pub fn finish(app: &mut App, stored: &Values, dialog_defaults: Values) {
+        let mut defaults = dialog_defaults;
+        defaults.extend(view_values(app));
+        apply_view(app, stored);
+        app.config = Config {
+            saved: without_defaults(snapshot(app), &defaults),
+            defaults,
+            pending_since: None,
+        };
+    }
+
+    /// Writes the settings when they changed, a moment after the change.
+    /// Call it once a frame; `closing` writes at once.
+    pub fn autosave(app: &mut App, ctx: &egui::Context, closing: bool) {
+        let now = ctx.input(|i| i.time);
+        let current = without_defaults(snapshot(app), &app.config.defaults);
+        if current == app.config.saved {
+            app.config.pending_since = None;
+            return;
+        }
+        let since = *app.config.pending_since.get_or_insert(now);
+        if !closing && now - since < SAVE_DELAY {
+            ctx.request_repaint_after(std::time::Duration::from_secs_f64(SAVE_DELAY));
+            return;
+        }
+        // only what this window changed, over what is on disk now
+        let mut disk = read();
+        let saved = &app.config.saved;
+        for key in saved.keys().chain(current.keys()) {
+            match (saved.get(key), current.get(key)) {
+                (a, b) if a == b => {}
+                (_, Some(v)) => {
+                    disk.insert(key.clone(), v.clone());
+                }
+                (_, None) => {
+                    disk.remove(key);
+                }
+            }
+        }
+        if let Err(e) = crate::app::write_config(FILE, &to_xml(&disk)) {
+            app.status_message = Some((format!("{FILE}: {e}"), now + 5.0));
+        }
+        app.config.saved = current;
+        app.config.pending_since = None;
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn xml_round_trip() {
+        let mut v = Values::new();
+        v.insert("GUIConfig/ScintillaPrimaryView/Wrap".into(), "yes".into());
+        v.insert("GUIConfig/ScintillaPrimaryView/zoom".into(), "-2".into());
+        v.insert(
+            "Preferences/General/Check/IDC_CHECK_HIDESTATUSBAR".into(),
+            "yes".into(),
+        );
+        v.insert(
+            "Preferences/Multi-Instance & Date/Text/IDC_DATETIMEFORMAT_EDIT".into(),
+            "a \"b\" <c> & d\ne".into(),
+        );
+        v.insert(
+            "Preferences/Print/Select/IDC_COMBO_HFONTSIZE".into(),
+            "3".into(),
+        );
+        v.insert(
+            "Preferences/Editing 1/Slider/IDC_CARETBLINKRATE_SLIDER".into(),
+            "42.5".into(),
+        );
+        let xml = to_xml(&v);
+        assert!(xml.contains("<GUIConfig name=\"ScintillaPrimaryView\""));
+        assert_eq!(from_xml(&xml), v);
+    }
+
+    #[test]
+    fn bad_file_gives_nothing() {
+        assert!(from_xml("<NotepadPlus><GUIConfigs>").is_empty());
+        assert!(from_xml("").is_empty());
+    }
+
+    #[test]
+    fn reads_notepad_plus_plus_view_settings() {
+        let xml = r#"<?xml version="1.0" encoding="UTF-8" ?>
+<NotepadPlus>
+    <GUIConfigs>
+        <GUIConfig name="ToolBar" visible="yes">standard</GUIConfig>
+        <GUIConfig name="ScintillaPrimaryView" lineNumberMargin="show" Wrap="yes" eolShow="show" />
+    </GUIConfigs>
+</NotepadPlus>"#;
+        let v = from_xml(xml);
+        assert_eq!(v["GUIConfig/ScintillaPrimaryView/Wrap"], "yes");
+        assert_eq!(v["GUIConfig/ScintillaPrimaryView/eolShow"], "show");
+        assert_eq!(v["GUIConfig/ToolBar/visible"], "yes");
+    }
+}

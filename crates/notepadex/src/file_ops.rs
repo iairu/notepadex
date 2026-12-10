@@ -424,6 +424,8 @@ pub fn show(app: &mut App, ctx: &egui::Context) {
                         t.doc.path = Some(std::path::PathBuf::from(&name));
                     } else {
                         t.untitled = name;
+                        // its name no longer follows its first line
+                        app.file_prefs.renamed.insert(tab);
                     }
                 }
             }

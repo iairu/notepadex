@@ -246,3 +246,8 @@ pub fn request_special_paste(ctx: &egui::Context, html: bool) {
 pub fn take_special_paste() -> Option<Option<String>> {
     SPECIAL_PASTE.with(|p| p.borrow_mut().take())
 }
+
+/// Preferences > File Association: the browser has no file types.
+pub fn associate(_ext: &str, _register: bool) -> Result<(), String> {
+    Err("File types cannot be associated in the browser.".into())
+}

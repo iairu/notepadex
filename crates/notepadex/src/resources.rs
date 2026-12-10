@@ -74,6 +74,11 @@ pub fn icon_bytes(path: &str) -> Option<&'static [u8]> {
     ICONS.iter().find(|(p, _)| *p == path).map(|(_, b)| *b)
 }
 
+/// The toolbar bitmaps of "Standard icons" (`.bmp`).
+pub fn bitmap_bytes(path: &str) -> Option<&'static [u8]> {
+    BITMAPS.iter().find(|(p, _)| *p == path).map(|(_, b)| *b)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -92,6 +97,23 @@ mod tests {
                     icon_bytes(icon).is_some() && icon_bytes(dis).is_some(),
                     "{icon}"
                 );
+            }
+        }
+        for (c, bmp) in crate::tables::TOOLBAR_STANDARD {
+            assert!(command_id(c).is_some(), "{c}");
+            assert!(bitmap_bytes(bmp).is_some(), "{bmp}");
+        }
+        // every Fluent icon also comes filled, and in the dark mode set
+        for (c, icon, dis) in crate::tables::TOOLBAR {
+            if !c.is_empty() {
+                for p in [icon, dis] {
+                    for q in [
+                        p.replace("/regular/", "/filled/"),
+                        p.replace("light/", "dark/"),
+                    ] {
+                        assert!(icon_bytes(&q).is_some(), "{q}");
+                    }
+                }
             }
         }
         for (_, c, ..) in crate::tables::KEY_DEFS {

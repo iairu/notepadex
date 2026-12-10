@@ -166,6 +166,14 @@ const PRINT_PARTS: [(&str, &str); 6] = [
     ("IDC_EDIT_FRIGHT", "Footer Right part"),
 ];
 
+/// Texts [`sync_page`] writes, which are not settings.
+pub const COMPUTED: &[&str] = &[
+    "IDD_DATETIMEFORMAT_RESULT_STATIC",
+    "IDC_SETTINGSONCLOUD_WARNING_STATIC",
+    "IDC_WHICHPART_STATIC",
+    "IDC_EDIT_VIEWPANEL",
+];
+
 fn grey(d: &mut DialogState, id: &str, off: bool) {
     let key = format!("{id}#disabled");
     if off {

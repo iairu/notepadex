@@ -8,14 +8,17 @@ mod bundled_plugins;
 mod chrome;
 mod cloud;
 mod commands;
+mod config;
 mod context_menu;
 mod dialog;
 mod dialog_ops;
 mod dialogs;
 mod edit_ops;
+mod editing_prefs;
 mod editor;
 mod extensions;
 mod file_ops;
+mod file_prefs;
 mod file_watch;
 mod find;
 mod find_ops;
@@ -47,6 +50,7 @@ mod udl;
 mod update;
 mod view_ops;
 mod views;
+mod window_prefs;
 mod wrap;
 
 #[cfg(not(target_arch = "wasm32"))]
