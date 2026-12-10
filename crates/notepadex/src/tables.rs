@@ -512,3 +512,41 @@ pub const EDIT_CONTEXT_MENU: &[(&str, i32, &str, &str, &str, &str)] = &[
     ("", 0, "", "", "", ""),
     ("", 0, "View", "Hide lines", "", ""),
 ];
+
+/// Toolbar buttons of "Standard icons: small" (`toolBarIcons` of
+/// Notepad_plus.cpp): command and bitmap.
+#[rustfmt::skip]
+pub const TOOLBAR_STANDARD: &[(&str, &str)] = &[
+    ("IDM_FILE_NEW", "icons/standard/toolbar/newFile.bmp"),
+    ("IDM_FILE_OPEN", "icons/standard/toolbar/openFile.bmp"),
+    ("IDM_FILE_SAVE", "icons/standard/toolbar/saveFile.bmp"),
+    ("IDM_FILE_SAVEALL", "icons/standard/toolbar/saveAll.bmp"),
+    ("IDM_FILE_CLOSE", "icons/standard/toolbar/closeFile.bmp"),
+    ("IDM_FILE_CLOSEALL", "icons/standard/toolbar/closeAll.bmp"),
+    ("IDM_FILE_PRINT", "icons/standard/toolbar/print.bmp"),
+    ("IDM_EDIT_CUT", "icons/standard/toolbar/cut.bmp"),
+    ("IDM_EDIT_COPY", "icons/standard/toolbar/copy.bmp"),
+    ("IDM_EDIT_PASTE", "icons/standard/toolbar/paste.bmp"),
+    ("IDM_EDIT_UNDO", "icons/standard/toolbar/undo.bmp"),
+    ("IDM_EDIT_REDO", "icons/standard/toolbar/redo.bmp"),
+    ("IDM_SEARCH_FIND", "icons/standard/toolbar/find.bmp"),
+    ("IDM_SEARCH_REPLACE", "icons/standard/toolbar/findReplace.bmp"),
+    ("IDM_VIEW_ZOOMIN", "icons/standard/toolbar/zoomIn.bmp"),
+    ("IDM_VIEW_ZOOMOUT", "icons/standard/toolbar/zoomOut.bmp"),
+    ("IDM_VIEW_SYNSCROLLV", "icons/standard/toolbar/syncV.bmp"),
+    ("IDM_VIEW_SYNSCROLLH", "icons/standard/toolbar/syncH.bmp"),
+    ("IDM_VIEW_WRAP", "icons/standard/toolbar/wrap.bmp"),
+    ("IDM_VIEW_ALL_CHARACTERS", "icons/standard/toolbar/allChars.bmp"),
+    ("IDM_VIEW_INDENT_GUIDE", "icons/standard/toolbar/indentGuide.bmp"),
+    ("IDM_LANG_USER_DLG", "icons/standard/toolbar/udl.bmp"),
+    ("IDM_VIEW_DOC_MAP", "icons/standard/toolbar/docMap.bmp"),
+    ("IDM_VIEW_DOCLIST", "icons/standard/toolbar/docList.bmp"),
+    ("IDM_VIEW_FUNC_LIST", "icons/standard/toolbar/funcList.bmp"),
+    ("IDM_VIEW_FILEBROWSER", "icons/standard/toolbar/fileBrowser.bmp"),
+    ("IDM_VIEW_MONITORING", "icons/standard/toolbar/monitoring.bmp"),
+    ("IDM_MACRO_STARTRECORDINGMACRO", "icons/standard/toolbar/startRecord.bmp"),
+    ("IDM_MACRO_STOPRECORDINGMACRO", "icons/standard/toolbar/stopRecord.bmp"),
+    ("IDM_MACRO_PLAYBACKRECORDEDMACRO", "icons/standard/toolbar/playRecord.bmp"),
+    ("IDM_MACRO_RUNMULTIMACRODLG", "icons/standard/toolbar/playRecord_m.bmp"),
+    ("IDM_MACRO_SAVECURRENTMACRO", "icons/standard/toolbar/saveRecord.bmp"),
+];

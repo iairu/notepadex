@@ -46,6 +46,7 @@ mod udl;
 mod update;
 mod view_ops;
 mod views;
+mod window_prefs;
 mod wrap;
 
 #[cfg(not(target_arch = "wasm32"))]
