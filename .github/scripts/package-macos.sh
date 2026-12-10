@@ -28,10 +28,36 @@ NEX_BINARY="$root/target/universal/notepadex" packaging/macos/make-app.sh "$stag
 # An ad-hoc signature, so Apple silicon runs the universal binary.
 codesign --force --deep --sign - "$stage/NotepadEX.app"
 
+# Each icon must open in Apple's own reader: iconutil refuses a broken one.
+for icns in "$stage/NotepadEX.app/Contents/Resources/"*.icns; do
+  check="$(mktemp -d)"
+  iconutil -c iconset -o "$check/x.iconset" "$icns"
+  ls "$check/x.iconset"
+  rm -rf "$check"
+done
+
 (cd "$stage" && ditto -c -k --keepParent NotepadEX.app "../$name.zip")
 ln -s /Applications "$stage/Applications"
 cp LICENSE "$stage/LICENSE.txt"
-hdiutil create -volname "NotepadEX $version" -srcfolder "$stage" -ov -format UDZO "dist/$name.dmg"
+# The mounted disk shows the app icon: .VolumeIcon.icns at its root and the
+# custom-icon flag on the volume, set on a writable image before it is
+# compressed.
+cp "$stage/NotepadEX.app/Contents/Resources/NotepadEX.icns" "$stage/.VolumeIcon.icns"
+volume="NotepadEX $version"
+hdiutil create -volname "$volume" -srcfolder "$stage" -ov -format UDRW "dist/$name-rw.dmg"
+mount="$(mktemp -d)"
+hdiutil attach "dist/$name-rw.dmg" -nobrowse -noautoopen -mountpoint "$mount"
+if command -v SetFile >/dev/null; then
+  SetFile -c icnC "$mount/.VolumeIcon.icns"
+  SetFile -a C "$mount"
+else
+  # FinderInfo with kHasCustomIcon (0x0400) in its flags.
+  xattr -wx com.apple.FinderInfo \
+    "0000000000000000040000000000000000000000000000000000000000000000" "$mount"
+fi
+hdiutil detach "$mount"
+hdiutil convert "dist/$name-rw.dmg" -format UDZO -ov -o "dist/$name.dmg"
+rm -f "dist/$name-rw.dmg"
 rm -rf "$stage"
 
 (

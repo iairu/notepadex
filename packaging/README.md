@@ -23,3 +23,10 @@ upgrade or removal (and `associate.cmd` after it changes a default app),
 `linux/install.sh` updates the hicolor icon cache and the desktop database,
 and `macos/make-app.sh` touches the bundle and registers it again with
 Launch Services.
+
+Both `.icns` files are written by `macos/make-icns.py`, with the entries
+Apple's `iconutil` writes and every picture 8-bit RGBA. Finder draws
+palette or alpha-less PNG entries as noise at the small sizes it uses in
+lists and the copy dialog, while the Dock, which draws the big ones, looks
+right. The macOS release checks each `.icns` with `iconutil`, and the `.dmg`
+shows the app icon as its volume icon.
