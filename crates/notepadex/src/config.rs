@@ -184,6 +184,17 @@ pub const VIEW: &[Setting] = &[
         get: crate::prefs::panels_value,
         set: crate::prefs::panels_restore,
     },
+    // Preferences > General > Localization (Notepad++ copies the file to
+    // nativeLang.xml; NotepadEX keeps its name)
+    Setting {
+        gui_config: "NotepadEXView",
+        attribute: "localization",
+        get: |a| a.localization.clone(),
+        set: |a, v| {
+            a.localization = v.to_string();
+            crate::native_lang::set(Some(v));
+        },
+    },
     Setting {
         gui_config: "NotepadEXView",
         attribute: "syncScrollH",
@@ -206,7 +217,7 @@ fn page_values(title: &str, page: &DialogState, out: &mut Values) {
     for (id, v) in page.texts.iter().filter(|(id, _)| kept(id)) {
         out.insert(format!("Preferences/{title}/Text/{id}"), v.clone());
     }
-    for (id, v) in &page.selected {
+    for (id, v) in page.selected.iter().filter(|(id, _)| kept(id)) {
         out.insert(format!("Preferences/{title}/Select/{id}"), v.to_string());
     }
     for (id, v) in &page.sliders {

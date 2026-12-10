@@ -31,8 +31,7 @@ pub fn picker(label: &str) -> String {
 pub fn defaults(page: &str, d: &mut DialogState) {
     match page {
         GENERAL => {
-            // only English: there are no nativeLang translations yet
-            d.set_items("IDC_COMBO_LOCALIZATION", &["English"]);
+            crate::native_lang::fill_combo(d);
             d.set_items("IDC_COMBO_DIALOG_FONT_SIZE", &FONT_SIZES);
             d.set_items("IDC_COMBO_DIALOG_FONT_NAME", &[]);
         }

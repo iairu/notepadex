@@ -32,6 +32,7 @@ mod lsp_features;
 mod lsp_ui;
 mod macros;
 mod multiwindow;
+mod native_lang;
 mod palette;
 mod panels;
 mod platform;

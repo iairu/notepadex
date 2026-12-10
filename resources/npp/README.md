@@ -9,6 +9,8 @@ NotepadEX reads them at build time and at startup:
 - `*.rc` and their headers: every menu entry and every dialog template, so texts,
   command identifiers and dialog-unit coordinates match Notepad++ exactly.
 - `icons/`: the toolbar icons.
+- `nativeLang/`: the translations of the user interface (`PowerEditor/installer/nativeLang`),
+  packed into the program by `build.rs` and read by `native_lang.rs`.
 
 Do not edit them by hand. To pick up a newer Notepad++, copy the files again and run
 `tools/gen_tables.py <notepad-plus-plus>/PowerEditor/src`.
