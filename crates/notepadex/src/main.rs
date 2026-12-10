@@ -33,6 +33,7 @@ mod resources;
 mod search_ops;
 mod session;
 mod shortcuts;
+mod startup;
 mod styler;
 mod syntax;
 mod tables;
@@ -47,6 +48,7 @@ mod wrap;
 
 #[cfg(not(target_arch = "wasm32"))]
 fn main() -> eframe::Result {
+    startup::begin();
     let args: Vec<std::ffi::OsString> = std::env::args_os().skip(1).collect();
     // a window opened for a tab dragged out of another one
     let window = multiwindow::Launch::take_from(&mut args.clone());
@@ -54,8 +56,15 @@ fn main() -> eframe::Result {
     // NotepadEX runs once: a second launch hands its files to the first,
     // which adds them to its session.
     if launch.hand_over() {
+        startup::mark("handed over to the running NotepadEX");
         return Ok(());
     }
+    startup::mark("no running NotepadEX to hand over to");
+    // The Notepad++ resources (menus, dialogs, strings) are parsed while
+    // the window and its GL context are made.
+    std::thread::spawn(|| {
+        resources::npp();
+    });
 
     let mut viewport = egui::ViewportBuilder::default()
         .with_title("NotepadEX")
@@ -91,10 +100,12 @@ fn main() -> eframe::Result {
         viewport,
         ..Default::default()
     };
+    startup::mark("window icon");
     eframe::run_native(
         "NotepadEX",
         options,
         Box::new(move |cc| {
+            startup::mark("window and GL context created");
             let mut app = app::App::new(cc, launch);
             if let Some(tab) = window
                 .tab_file

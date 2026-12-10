@@ -52,6 +52,34 @@ pub struct Registry {
     engine: tree_sitter::wasmtime::Engine,
     #[cfg(feature = "wasm-grammars")]
     wasm_loader: Option<tree_sitter::WasmStore>,
+    /// Built-in grammars whose queries a background thread is compiling
+    /// (see [`Registry::builtin_nowait`]).
+    #[cfg(not(target_arch = "wasm32"))]
+    pending: HashMap<String, std::sync::mpsc::Receiver<(Language, Compiled)>>,
+    /// Called from the background thread when a grammar is ready.
+    #[cfg(not(target_arch = "wasm32"))]
+    wake: Option<Arc<dyn Fn() + Send + Sync>>,
+}
+
+type Compiled = (
+    Result<(Query, Vec<String>), tree_sitter::QueryError>,
+    Option<Result<(Query, Vec<String>), tree_sitter::QueryError>>,
+);
+
+/// What [`Registry::builtin_nowait`] has.
+pub enum Loading {
+    /// The grammar's configuration, or `None` when it has none.
+    Ready(Option<Arc<HighlightConfig>>),
+    /// Its queries are being compiled.
+    Pending,
+}
+
+/// Compiles the queries of a grammar: the slow part of loading it, which
+/// needs no registry, so it can run on another thread.
+fn compile_queries(language: &Language, highlights: &str, injections: &str) -> Compiled {
+    let highlights = lenient_query(language, highlights);
+    let injections = (!injections.trim().is_empty()).then(|| lenient_query(language, injections));
+    (highlights, injections)
 }
 
 impl Default for Registry {
@@ -73,7 +101,86 @@ impl Registry {
             engine: tree_sitter::wasmtime::Engine::default(),
             #[cfg(feature = "wasm-grammars")]
             wasm_loader: None,
+            #[cfg(not(target_arch = "wasm32"))]
+            pending: HashMap::new(),
+            #[cfg(not(target_arch = "wasm32"))]
+            wake: None,
         }
+    }
+
+    /// What is called (from another thread) when a grammar that
+    /// [`builtin_nowait`](Self::builtin_nowait) compiles is ready.
+    pub fn set_wake(&mut self, wake: impl Fn() + Send + Sync + 'static) {
+        #[cfg(not(target_arch = "wasm32"))]
+        {
+            self.wake = Some(Arc::new(wake));
+        }
+        #[cfg(target_arch = "wasm32")]
+        let _ = wake;
+    }
+
+    /// Like [`builtin`](Self::builtin), but never waits for the queries to
+    /// compile (which takes up to a few hundred milliseconds for the big
+    /// grammars): they are compiled on a background thread, and until they
+    /// are, this is [`Loading::Pending`]. Starting NotepadEX with a
+    /// document open shows it at once, and colours it a moment later.
+    pub fn builtin_nowait(&mut self, name: &str) -> Loading {
+        let Some(grammar) = grammars::by_name(name) else {
+            return Loading::Ready(None);
+        };
+        if let Some(c) = self.configs.get(grammar.name) {
+            return Loading::Ready(c.clone());
+        }
+        #[cfg(target_arch = "wasm32")]
+        {
+            Loading::Ready(self.builtin(name))
+        }
+        #[cfg(not(target_arch = "wasm32"))]
+        {
+            use std::sync::mpsc::TryRecvError;
+            if let Some(rx) = self.pending.get(grammar.name) {
+                return match rx.try_recv() {
+                    Ok(done) => Loading::Ready(self.finish_pending(grammar, done)),
+                    Err(TryRecvError::Empty) => Loading::Pending,
+                    Err(TryRecvError::Disconnected) => {
+                        self.pending.remove(grammar.name);
+                        Loading::Ready(self.builtin(name))
+                    }
+                };
+            }
+            let (send, rx) = std::sync::mpsc::channel();
+            let wake = self.wake.clone();
+            let spawned = std::thread::Builder::new()
+                .name(format!("grammar {}", grammar.name))
+                .spawn(move || {
+                    let language = (grammar.language)();
+                    let compiled =
+                        compile_queries(&language, grammar.highlights, grammar.injections);
+                    let _ = send.send((language, compiled));
+                    if let Some(wake) = wake {
+                        wake();
+                    }
+                });
+            if spawned.is_err() {
+                return Loading::Ready(self.builtin(name));
+            }
+            self.pending.insert(grammar.name.to_string(), rx);
+            Loading::Pending
+        }
+    }
+
+    #[cfg(not(target_arch = "wasm32"))]
+    fn finish_pending(
+        &mut self,
+        g: &Grammar,
+        (language, compiled): (Language, Compiled),
+    ) -> Option<Arc<HighlightConfig>> {
+        self.pending.remove(g.name);
+        let config = self
+            .finish(g.name, language, compiled, g.lexer, false)
+            .map(Arc::new);
+        self.configs.insert(g.name.to_string(), config.clone());
+        config
     }
 
     /// Forgets the languages and grammars of extensions (before adding
@@ -106,6 +213,14 @@ impl Registry {
     /// The configuration of a built-in grammar, by name or alias.
     pub fn builtin(&mut self, name: &str) -> Option<Arc<HighlightConfig>> {
         let grammar = grammars::by_name(name)?;
+        // being compiled in the background: wait for it
+        #[cfg(not(target_arch = "wasm32"))]
+        if let Some(rx) = self.pending.get(grammar.name) {
+            if let Ok(done) = rx.recv() {
+                return self.finish_pending(grammar, done);
+            }
+            self.pending.remove(grammar.name);
+        }
         self.load(grammar.name.to_string(), |reg| reg.compile_builtin(grammar))
     }
 
@@ -227,7 +342,20 @@ impl Registry {
         lexer: &str,
         wasm: bool,
     ) -> Option<HighlightConfig> {
-        let highlights = match lenient_query(&language, highlights) {
+        let compiled = compile_queries(&language, highlights, injections);
+        self.finish(name, language, compiled, lexer, wasm)
+    }
+
+    /// Makes the configuration of a grammar from its compiled queries.
+    fn finish(
+        &mut self,
+        name: &str,
+        language: Language,
+        (highlights, injections): Compiled,
+        lexer: &str,
+        wasm: bool,
+    ) -> Option<HighlightConfig> {
+        let highlights = match highlights {
             Ok((q, dropped)) => {
                 self.errors.extend(
                     dropped
@@ -241,22 +369,19 @@ impl Registry {
                 return None;
             }
         };
-        let injections = if injections.trim().is_empty() {
-            None
-        } else {
-            match lenient_query(&language, injections) {
-                Ok((q, dropped)) => {
-                    self.errors.extend(
-                        dropped
-                            .into_iter()
-                            .map(|e| format!("{name} injections.scm: {e}")),
-                    );
-                    Some(q)
-                }
-                Err(e) => {
-                    self.errors.push(format!("{name} injections.scm: {e}"));
-                    None
-                }
+        let injections = match injections {
+            None => None,
+            Some(Ok((q, dropped))) => {
+                self.errors.extend(
+                    dropped
+                        .into_iter()
+                        .map(|e| format!("{name} injections.scm: {e}")),
+                );
+                Some(q)
+            }
+            Some(Err(e)) => {
+                self.errors.push(format!("{name} injections.scm: {e}"));
+                None
             }
         };
         let lexer: Arc<str> = Arc::from(lexer);

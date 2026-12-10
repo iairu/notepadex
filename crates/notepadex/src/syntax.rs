@@ -12,7 +12,7 @@
 use crate::theme::{EditorColors, Theme};
 use egui::Color32;
 use nex_core::{Document, Language};
-use nex_syntax::{grammars, DocSyntax, HighlightConfig, Registry, Style, StyleSheet};
+use nex_syntax::{grammars, DocSyntax, HighlightConfig, Loading, Registry, Style, StyleSheet};
 use std::collections::HashMap;
 use std::sync::Arc;
 
@@ -246,8 +246,37 @@ impl Syntax {
         self.tabs.clear();
     }
 
-    /// The grammar a document is parsed with.
-    fn config_for(&mut self, lang: &Language, doc: &Document) -> Option<Arc<HighlightConfig>> {
+    /// Repaints when a grammar compiled in the background is ready.
+    pub fn set_wake(&mut self, ctx: &egui::Context) {
+        let ctx = ctx.clone();
+        self.registry.set_wake(move || ctx.request_repaint());
+    }
+
+    /// Starts compiling the grammar of a document in the background, so
+    /// it is (nearly) ready by the time the document is drawn.
+    pub fn prepare(&mut self, lang: &Language, doc: &Document) {
+        if self.enabled && doc.len_bytes() <= MAX_BYTES {
+            let _ = self.config_for(lang, doc);
+        }
+    }
+
+    /// Waits for the grammar of a document, when it is being compiled.
+    pub fn wait(&mut self, lang: &Language, doc: &Document) {
+        let _ = self.config_for_now(lang, doc);
+    }
+
+    /// The grammar a document is parsed with. Built-in grammars are
+    /// compiled in the background: `Pending` until they are.
+    fn config_for(&mut self, lang: &Language, doc: &Document) -> Loading {
+        if let Some(g) = grammars::for_npp_language(lang, doc_file(doc)) {
+            if !lang.name.starts_with("ext:") {
+                return self.registry.builtin_nowait(g.name);
+            }
+        }
+        Loading::Ready(self.config_for_now(lang, doc))
+    }
+
+    fn config_for_now(&mut self, lang: &Language, doc: &Document) -> Option<Arc<HighlightConfig>> {
         let file = doc
             .path
             .as_ref()
@@ -387,9 +416,14 @@ impl Syntax {
         if !self.enabled || doc.len_bytes() > MAX_BYTES || first >= last {
             return Vec::new();
         }
-        let Some(config) = self.config_for(lang, doc) else {
-            self.tabs.remove(&tab_id);
-            return Vec::new();
+        let config = match self.config_for(lang, doc) {
+            Loading::Ready(Some(config)) => config,
+            Loading::Ready(None) => {
+                self.tabs.remove(&tab_id);
+                return Vec::new();
+            }
+            // drawn without colours until the grammar is ready
+            Loading::Pending => return Vec::new(),
         };
         if self
             .tabs
@@ -458,6 +492,13 @@ impl Syntax {
         }
         out
     }
+}
+
+fn doc_file(doc: &Document) -> Option<&str> {
+    doc.path
+        .as_ref()
+        .and_then(|p| p.file_name())
+        .and_then(|f| f.to_str())
 }
 
 /// The char index of byte `byte` of `text`.

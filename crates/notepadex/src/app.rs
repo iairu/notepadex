@@ -488,6 +488,7 @@ impl App {
     pub fn new(cc: &eframe::CreationContext<'_>, launch: crate::platform::Launch) -> Self {
         let ctx = &cc.egui_ctx;
         let mut dialogs = Dialogs::new();
+        crate::startup::mark("dialogs");
         // Development hook: NOTEPADEX_THEME=light|black|red|green|blue|purple|cyan|olive
         if let Ok(name) = std::env::var("NOTEPADEX_THEME") {
             match name.to_ascii_uppercase().as_str() {
@@ -510,6 +511,7 @@ impl App {
             }
         });
 
+        crate::startup::mark("theme");
         let mut toolbar = Vec::new();
         for (command, icon, disabled) in tables::TOOLBAR {
             if command.is_empty() {
@@ -530,6 +532,7 @@ impl App {
             });
         }
 
+        crate::startup::mark("toolbar icons");
         let mut shortcuts = Vec::new();
         let mut shortcut_text = HashMap::new();
         for (vk, command, ctrl, alt, shift, _name) in tables::KEY_DEFS {
@@ -581,6 +584,7 @@ impl App {
             )
         });
 
+        crate::startup::mark("shortcuts");
         let mut command_titles = HashMap::new();
         collect_titles(&resources::menu("IDR_M30_MENU").items, &mut command_titles);
         command_titles.insert(
@@ -600,6 +604,18 @@ impl App {
             }
         }
 
+        crate::startup::mark("command titles");
+        let palette =
+            crate::palette::Palette::new(&resources::menu("IDR_M30_MENU").items, palette_extras());
+        let editor_menu = crate::context_menu::editor_menu();
+        let tab_menu = crate::context_menu::tab_menu();
+        crate::startup::mark("command palette and context menus");
+        let cloud = crate::cloud::Cloud::new(ctx);
+        crate::startup::mark("Dropbox sync");
+        let extensions = crate::extensions::Extensions::new();
+        crate::startup::mark("extensions");
+        let windows = crate::multiwindow::Windows::start(ctx);
+        crate::startup::mark("windows");
         let mut app = App {
             tabs: Vec::new(),
             active: 0,
@@ -624,16 +640,13 @@ impl App {
             shortcut_text,
             command_titles,
             dialogs,
-            palette: crate::palette::Palette::new(
-                &resources::menu("IDR_M30_MENU").items,
-                palette_extras(),
-            ),
+            palette,
             macros: Default::default(),
             panels: Default::default(),
             sync_scroll: (false, false),
             multi_select: Default::default(),
-            editor_menu: crate::context_menu::editor_menu(),
-            tab_menu: crate::context_menu::tab_menu(),
+            editor_menu,
+            tab_menu,
             theme,
             status_message: None,
             close_queue: VecDeque::new(),
@@ -643,11 +656,11 @@ impl App {
             pending_commands: Vec::new(),
             monitor_next: 0.0,
             screenshot: None,
-            cloud: crate::cloud::Cloud::new(ctx),
-            extensions: crate::extensions::Extensions::new(),
+            cloud,
+            extensions,
             touch: false,
             session: crate::session::Local::new(crate::session::new_id()),
-            windows: crate::multiwindow::Windows::start(ctx),
+            windows,
             lsp: Default::default(),
             syntax: Default::default(),
             tab_drag: None,
@@ -671,8 +684,10 @@ impl App {
             user_commands: Vec::new(),
             scintilla_keys: Default::default(),
         };
+        crate::startup::mark("App struct");
         // The session first: files of the command line join it.
         crate::platform::startup(&mut app, ctx, &launch);
+        crate::startup::mark("session restored");
         for f in &launch.files {
             app.open_path(f);
         }
@@ -686,8 +701,19 @@ impl App {
                 .filter_map(|n| resources::command_id(n.trim()).or_else(|| n.trim().parse().ok()))
                 .collect();
         }
+        crate::startup::mark("command line files opened");
+        // The grammars of the open documents compile in the background
+        // while the window comes up, the visible one first.
+        app.syntax.set_wake(ctx);
+        let mut order: Vec<usize> = (0..app.tabs.len()).collect();
+        order.sort_by_key(|&i| i != app.active);
+        for i in order {
+            let language = crate::lsp::language_of(&app, i);
+            app.syntax.prepare(language, &app.tabs[i].doc);
+        }
         crate::shortcuts::load(&mut app);
         app.udl.load();
+        crate::startup::mark("shortcuts.xml and user languages");
         if let Ok(query) = std::env::var("NOTEPADEX_PALETTE") {
             app.palette.show(&query);
         }
@@ -1783,6 +1809,7 @@ impl App {
 
 impl eframe::App for App {
     fn ui(&mut self, ui: &mut Ui, _frame: &mut eframe::Frame) {
+        crate::startup::frame();
         let ctx = ui.ctx().clone();
 
         // Window close button. Unsaved documents stay in the session of the

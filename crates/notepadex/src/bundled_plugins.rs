@@ -273,6 +273,7 @@ fn coloured_lines(app: &mut App) -> Vec<Vec<Piece>> {
     let runs = if let Some(name) = language.name.strip_prefix("udl:") {
         app.udl.lines(tab.id, name, &tab.doc, 0, n)
     } else {
+        app.syntax.wait(language, &tab.doc);
         app.syntax.lines(tab.id, language, &tab.doc, theme, 0, n)
     };
     (0..n)

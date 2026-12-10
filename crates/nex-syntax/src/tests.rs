@@ -192,3 +192,33 @@ fn leaves_out_patterns_for_other_grammar_versions() {
     assert_eq!(dropped.len(), 2, "{dropped:?}");
     assert_eq!(q.pattern_count(), 2);
 }
+
+#[test]
+fn grammars_compile_in_the_background() {
+    use crate::Loading;
+    let mut registry = Registry::new();
+    let (send, woken) = std::sync::mpsc::channel();
+    let send = std::sync::Mutex::new(send);
+    registry.set_wake(move || {
+        let _ = send.lock().unwrap().send(());
+    });
+    assert!(matches!(registry.builtin_nowait("rust"), Loading::Pending));
+    woken
+        .recv_timeout(std::time::Duration::from_secs(30))
+        .expect("woken when ready");
+    match registry.builtin_nowait("rust") {
+        Loading::Ready(Some(config)) => assert_eq!(config.name, "rust"),
+        _ => panic!("rust is ready"),
+    }
+    // one that is still compiling is waited for
+    assert!(matches!(registry.builtin_nowait("cpp"), Loading::Pending));
+    assert!(registry.builtin("cpp").is_some());
+    assert!(matches!(
+        registry.builtin_nowait("cpp"),
+        Loading::Ready(Some(_))
+    ));
+    assert!(matches!(
+        registry.builtin_nowait("no such grammar"),
+        Loading::Ready(None)
+    ));
+}
