@@ -62,6 +62,12 @@ pub struct ViewState {
     pub begin_select: Option<(usize, bool)>,
     /// Edit > Text Direction RTL.
     pub rtl: bool,
+    /// Brackets and quotes Auto-Insert closed, to step over (Preferences
+    /// > Auto-Completion).
+    pub pairs: crate::typing::InsertedPairs,
+    /// Highlights set before each frame: Smart Highlighting and matching
+    /// tags (style and char range, see [`mark_colour`]).
+    pub extra_marks: Vec<(u8, usize, usize)>,
     /// Preferences > Editing 1 > Line Wrap (set every frame).
     pub wrap_indent: crate::editing_prefs::WrapIndent,
     /// Preferences > Editing 1 > Enable virtual space: the caret stands
@@ -207,7 +213,16 @@ impl ViewState {
 pub struct EditorSettings {
     pub font_size: f32,
     pub tab_width: usize,
-    pub auto_indent: bool,
+    /// Preferences > Indentation: the document language's tab settings
+    /// (`indent.size` is `tab_width`) and auto-indent.
+    pub indent: crate::typing::Indent,
+    pub auto_indent: crate::typing::AutoIndent,
+    pub indent_kind: crate::typing::IndentKind,
+    /// Preferences > Auto-Completion > Auto-Insert.
+    pub pairs: crate::typing::AutoPairs,
+    /// Preferences > Delimiter: open and close characters of Ctrl+double
+    /// click, and whether the selection may span lines.
+    pub delimiters: (char, char, bool),
     /// View > Show Symbol: spaces and tabs / line endings.
     pub show_whitespace: bool,
     pub show_eol: bool,
@@ -491,6 +506,50 @@ pub fn type_multi(doc: &mut Document, view: &mut ViewState, text: &str, tab: usi
     view.desired_col = None;
 }
 
+/// After one character was typed at a single caret: Auto-Insert and the
+/// Advanced auto-indent of `{` and `}`.
+fn after_typing(doc: &mut Document, view: &mut ViewState, text: &str, s: &EditorSettings) {
+    let mut chars = text.chars();
+    let (Some(ch), None) = (chars.next(), chars.next()) else {
+        return;
+    };
+    if doc.has_multiple() || view.rect.is_some() || view.overtype {
+        return;
+    }
+    let indent = crate::typing::Indent {
+        size: s.tab_width.max(1),
+        ..s.indent
+    };
+    doc.begin_undo_group();
+    if matches!(ch, '{' | '}') {
+        crate::typing::maintain_indent(doc, ch, s.auto_indent, s.indent_kind, indent);
+    }
+    if s.pairs.any() {
+        crate::typing::auto_insert(doc, &mut view.pairs, ch, &s.pairs);
+    }
+    doc.end_undo_group();
+}
+
+/// Selects between the delimiters around `pos`; false when there are
+/// none.
+fn delimited_select(
+    doc: &mut Document,
+    view: &mut ViewState,
+    pos: usize,
+    s: &EditorSettings,
+) -> bool {
+    let (open, close, lines) = s.delimiters;
+    match crate::typing::delimited(doc, pos, open, close, lines) {
+        Some((a, b)) => {
+            doc.clear_extra_selections();
+            doc.select(a, b);
+            view.rect = None;
+            true
+        }
+        None => false,
+    }
+}
+
 /// Pastes `text` at every selection; a column gets a line per caret.
 pub fn paste_multi(doc: &mut Document, view: &mut ViewState, text: &str, tab: usize) {
     let rect = view.rect;
@@ -760,38 +819,6 @@ fn smart_home(doc: &Document) -> usize {
     }
 }
 
-/// Indents or unindents the selected lines (Tab / Shift+Tab).
-pub fn indent_lines(doc: &mut Document, outdent: bool, tab: usize) {
-    let first = doc.line_of(doc.sel.start());
-    let mut last = doc.line_of(doc.sel.end());
-    if last > first && doc.sel.end() == doc.line_start(last) {
-        last -= 1;
-    }
-    doc.begin_undo_group();
-    for line in first..=last {
-        let start = doc.line_start(line);
-        if outdent {
-            let text = doc.line_text(line);
-            let n = if text.starts_with('\t') {
-                1
-            } else {
-                text.chars().take(tab).take_while(|c| *c == ' ').count()
-            };
-            doc.replace_range(start, start + n, "");
-        } else if doc.line_end(line) > start {
-            doc.replace_range(start, start, "\t");
-        }
-    }
-    doc.end_undo_group();
-    let a = doc.line_start(first);
-    let b = if last + 1 < doc.len_lines() {
-        doc.line_start(last + 1)
-    } else {
-        doc.len_chars()
-    };
-    doc.select(a, b);
-}
-
 /// Keys that move or select without changing the text.
 fn is_navigation(key: Key) -> bool {
     matches!(
@@ -925,6 +952,10 @@ pub fn handle_key(
     s: &EditorSettings,
 ) -> bool {
     let tab = s.tab_width;
+    let indent = crate::typing::Indent {
+        size: tab.max(1),
+        ..s.indent
+    };
     let ctrl = m.command || m.ctrl;
     let shift = m.shift;
     if m.alt {
@@ -985,7 +1016,7 @@ pub fn handle_key(
                 let p = doc.sel.caret;
                 doc.replace_range(doc.word_left(p), p, "");
             } else {
-                doc.delete_back();
+                crate::typing::backspace(doc, indent);
             }
         }
         Key::Delete if !shift => {
@@ -996,13 +1027,16 @@ pub fn handle_key(
                 doc.delete_forward();
             }
         }
-        Key::Enter if !ctrl => doc.new_line(s.auto_indent),
+        Key::Enter if !ctrl => {
+            view.pairs.clear();
+            crate::typing::new_line(doc, s.auto_indent, s.indent_kind, indent);
+        }
         Key::Tab if !ctrl => {
             let multi = doc.line_of(doc.sel.start()) != doc.line_of(doc.sel.end());
             if multi || shift {
-                indent_lines(doc, shift, tab);
+                crate::typing::indent_lines(doc, shift, indent);
             } else {
-                doc.insert("\t");
+                crate::typing::tab_key(doc, indent);
             }
         }
         Key::Insert if !ctrl && !shift => view.overtype = !view.overtype,
@@ -1219,6 +1253,7 @@ fn show_editor(
                     if (!(m.ctrl || m.command) || m.alt) && !t.is_empty() {
                         fill_virtual(doc, view);
                         type_multi(doc, view, &t, tab);
+                        after_typing(doc, view, &t, s);
                         view.lsp.typed = t.chars().last();
                     }
                 }
@@ -1434,6 +1469,14 @@ fn show_editor(
                 };
                 doc.select(doc.line_start(line), end);
                 view.rect = None;
+            } else if resp.double_clicked()
+                && ctrl
+                && !m.alt
+                && !m.shift
+                && delimited_select(doc, view, hit(p, doc), s)
+            {
+                // Ctrl+double click: between the delimiters of Preferences
+                // > Delimiter
             } else if resp.double_clicked() {
                 let (a, b) = doc.word_at(hit(p, doc));
                 if multi {
@@ -1603,10 +1646,11 @@ fn show_editor(
             );
             doc.all_marks()
                 .into_iter()
+                .chain(view.extra_marks.iter().copied())
                 .filter(|m| m.2 > lo && m.1 <= hi)
                 .collect()
         } else {
-            Vec::new()
+            view.extra_marks.clone()
         };
         let mut guides = egui::Mesh::default();
         let ws = Stroke::new(1.0, k.whitespace);
@@ -2577,6 +2621,11 @@ fn colored_job(
     job
 }
 
+/// Styles of [`ViewState::extra_marks`].
+pub const SMART_STYLE: u8 = 6;
+pub const TAG_MATCH_STYLE: u8 = 7;
+pub const TAG_ATTR_STYLE: u8 = 8;
+
 /// The colours of the styles (`stylers.model.xml`: Find Mark Style, Mark
 /// Style 1 to 5), see through.
 pub fn mark_colour(style: u8) -> Color32 {
@@ -2587,6 +2636,9 @@ pub fn mark_colour(style: u8) -> Color32 {
         3 => (0xFF, 0xFF, 0x00),
         4 => (0x80, 0x00, 0xFF),
         5 => (0x00, 0x80, 0x00),
+        // Tags match highlighting, Tags attribute
+        TAG_MATCH_STYLE => (0x80, 0x00, 0xFF),
+        TAG_ATTR_STYLE => (0xFF, 0xFF, 0x00),
         // Smart Highlighting
         _ => (0x00, 0xFF, 0x00),
     };
@@ -2616,7 +2668,11 @@ mod tests {
         EditorSettings {
             font_size: 12.0,
             tab_width: 4,
-            auto_indent: true,
+            indent: Default::default(),
+            auto_indent: Default::default(),
+            indent_kind: Default::default(),
+            pairs: Default::default(),
+            delimiters: ('(', ')', false),
             show_whitespace: false,
             show_npc: false,
             show_cc: true,

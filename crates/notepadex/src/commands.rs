@@ -222,7 +222,7 @@ impl App {
             self.run_macro(ctx, index, crate::macros::Times::Count(1));
             return;
         }
-        let tab_width = self.settings.tab_width;
+        let tab_width = crate::lang_prefs::active_indent(self).size;
         let active = self.active;
         let mut edited = true;
         match id {
@@ -357,8 +357,10 @@ impl App {
                     .collect::<Vec<_>>()
                     .join("\r\n"),
             ),
-            IDM_EDIT_INS_TAB => editor::indent_lines(self.doc(), false, tab_width),
-            IDM_EDIT_RMV_TAB => editor::indent_lines(self.doc(), true, tab_width),
+            IDM_EDIT_INS_TAB | IDM_EDIT_RMV_TAB => {
+                let indent = crate::lang_prefs::active_indent(self);
+                crate::typing::indent_lines(self.doc(), id == IDM_EDIT_RMV_TAB, indent);
+            }
             IDM_EDIT_DUP_LINE => duplicate_line(self.doc()),
             IDM_EDIT_LINE_UP => move_lines(self.doc(), false),
             IDM_EDIT_LINE_DOWN => move_lines(self.doc(), true),

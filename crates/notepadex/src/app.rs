@@ -465,7 +465,7 @@ impl App {
                 part("IDC_EDIT_FMIDDLE"),
                 part("IDC_EDIT_FRIGHT"),
             ],
-            tab_width: self.settings.tab_width,
+            tab_width: crate::lang_prefs::active_indent(self).size,
         };
         let page = crate::print::page(&name, &tab.doc.text(), &options);
         if let Err(e) = crate::platform::print_page(&name, &page) {
@@ -748,7 +748,11 @@ impl App {
             settings: EditorSettings {
                 font_size: DEFAULT_FONT_SIZE,
                 tab_width: 4,
-                auto_indent: true,
+                indent: Default::default(),
+                auto_indent: Default::default(),
+                indent_kind: Default::default(),
+                pairs: Default::default(),
+                delimiters: ('(', ')', false),
                 show_whitespace: false,
                 show_eol: false,
                 show_npc: false,
@@ -1314,7 +1318,14 @@ impl App {
                 {
                     self.document_list(ui, clicked);
                 }
-
+                // Preferences > Language: languages taken out of the menu
+                MenuItem::Item { id, .. } if crate::lang_prefs::menu_hidden(self, *id) => {}
+                MenuItem::Popup { items, .. }
+                    if !items.is_empty()
+                        && items.iter().all(|i| {
+                            matches!(i, MenuItem::Item { id, .. }
+                                if crate::lang_prefs::menu_hidden(self, *id))
+                        }) => {}
                 MenuItem::Item {
                     text, id, flags, ..
                 } => {
@@ -1427,18 +1438,20 @@ impl App {
         let menu = resources::menu("IDR_M30_MENU");
         egui::MenuBar::new().ui(ui, |ui| {
             ui.spacing_mut().item_spacing.x = 2.0;
-            // The template holds the Language menu twice (full and compact
-            // list); like Notepad++ with its default settings, show the
-            // compact one.
-            let mut skipped_full_language = false;
+            // The template holds the Language menu twice: the full list,
+            // then the compact one (Preferences > Language > Make language
+            // menu compact, on by default as in Notepad++).
+            let compact = crate::lang_prefs::compact_language_menu(self);
+            let mut language_menus = 0;
             let mut left_side = Vec::new();
             let mut right_side = Vec::new();
             for item in &menu.items {
                 match item {
-                    MenuItem::Popup { text, .. }
-                        if text == "&Language" && !skipped_full_language =>
-                    {
-                        skipped_full_language = true;
+                    MenuItem::Popup { text, .. } if text == "&Language" => {
+                        language_menus += 1;
+                        if (language_menus == 2) == compact {
+                            left_side.push(item);
+                        }
                     }
                     // General > Menu > Hide right shortcuts ＋ ▼ ✕
                     MenuItem::Popup { text, .. } if text == "▼" => {
@@ -2004,7 +2017,7 @@ impl App {
         }
         let message = self.status_message.as_ref().map(|(m, _)| m.clone());
         let language = crate::lsp::status_text(self);
-        let tab_width = self.settings.tab_width;
+        let tab_width = crate::lang_prefs::active_indent(self).size;
         let overtype = self.tab().view.overtype;
         let column = self.tab().view.rect.is_some();
         let doc = &self.tab().doc;
@@ -2566,6 +2579,28 @@ impl App {
         // a clone shown in the unfocused view draws its twin's document
         let doc_index = crate::views::document_index(self, index);
         let language = crate::lsp::language_of(self, doc_index);
+        // Preferences > Indentation, Auto-Completion and Delimiter for the
+        // document's language
+        crate::lang_prefs::editor_settings(self, language, &mut settings);
+        // Smart Highlighting (also in the other view, when asked) and
+        // Highlight Matching Tags
+        let focused = index == self.active;
+        let active_doc = crate::views::document_index(self, self.active.min(self.tabs.len() - 1));
+        let mut extra_marks = crate::lang_prefs::smart_word(self, &self.tabs[active_doc].doc)
+            .filter(|w| focused || w.other_view)
+            .map(|w| {
+                let lines = self.tabs[index].view.visible_lines;
+                crate::lang_prefs::smart_marks(&self.tabs[doc_index].doc, lines, &w)
+            })
+            .unwrap_or_default();
+        if focused {
+            extra_marks.extend(crate::lang_prefs::tag_marks(
+                self,
+                &self.tabs[doc_index].doc,
+                language,
+            ));
+        }
+        self.tabs[index].view.extra_marks = extra_marks;
         let syntax = &mut self.syntax;
         let udl = &mut self.udl;
         let extension_theme = self.extensions.store.theme();
@@ -2635,6 +2670,7 @@ impl App {
         crate::editing_prefs::frame(self, &ctx);
         crate::tool_panels::watch_clipboard(self, &ctx);
         crate::autocomplete::frame(self);
+        crate::lang_prefs::frame(self);
         crate::find_ops::frame(self, &ctx);
         crate::bundled_plugins::show(self, &ctx);
         crate::lsp::frame(self, &ctx);

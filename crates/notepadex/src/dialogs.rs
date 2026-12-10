@@ -354,6 +354,7 @@ fn preference_defaults(page: &str) -> DialogState {
     }
     crate::prefs::defaults(page, &mut d);
     crate::file_prefs::defaults(page, &mut d);
+    crate::lang_prefs::defaults(page, &mut d);
     d
 }
 
@@ -920,6 +921,11 @@ fn show_preferences(app: &mut App, ctx: &egui::Context) {
     crate::prefs::sync_page(title, page_state);
     crate::file_prefs::update_enabled(page_state, title);
     crate::window_prefs::sync_enabled(title, page_state, dark);
+    crate::lang_prefs::sync_page(title, page_state);
+    let moved = crate::lang_prefs::template(title, page_state);
+    let sub = moved.as_ref().unwrap_or(sub);
+    let hidden = crate::lang_prefs::hidden(page_state);
+    let visible = |c: &Control| !hidden.contains(&c.id_name);
     let mut open = true;
     let mut page_events = dialog::DialogEvents::default();
     let mut reset_to = None;
@@ -937,7 +943,7 @@ fn show_preferences(app: &mut App, ctx: &egui::Context) {
                     (sub.x as f32 * DLU_X).round(),
                     (sub.y as f32 * DLU_Y).round(),
                 );
-            page_events = dialog::show_controls(ui, sub, sub_origin, page_state, &all);
+            page_events = dialog::show_controls(ui, sub, sub_origin, page_state, &visible);
             if title == crate::window_prefs::DARK_MODE {
                 reset_to = reset_menu(ui, sub, sub_origin, page_state);
             }
@@ -981,6 +987,7 @@ fn show_preferences(app: &mut App, ctx: &egui::Context) {
         _ => {}
     }
     d.preferences_open = open;
+    crate::lang_prefs::page_events(app, title, &page_events);
     if !crate::editing_prefs::handle(app, ctx, title, &page_events) {
         crate::prefs::page_events(app, ctx, title, &page_events);
     }
@@ -1297,7 +1304,7 @@ fn show_column_editor(app: &mut App, ctx: &egui::Context) {
     if events.clicked.as_deref() == Some("IDOK") || events.submitted.is_some() {
         match column_insert(&app.dialogs.column_editor) {
             Ok(what) => {
-                let tab_width = app.settings.tab_width.max(1);
+                let tab_width = crate::lang_prefs::active_indent(app).size.max(1);
                 let tab = app.tab();
                 if tab.view.read_only {
                     app.notify(ctx, "The document is read-only");
