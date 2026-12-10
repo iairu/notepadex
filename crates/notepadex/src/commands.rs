@@ -237,6 +237,8 @@ impl App {
                             let caret = tab.doc.sel.caret;
                             tab.doc = doc;
                             tab.doc.set_caret(caret, false);
+                            let id = tab.id;
+                            self.watch.synced(id, path);
                         }
                         Err(e) => self.dialogs.message("Reload failed", e.to_string()),
                     }
@@ -249,13 +251,7 @@ impl App {
                 self.save_tab(active, true);
             }
             IDM_FILE_SAVECOPYAS => crate::platform::save_copy(self),
-            IDM_FILE_SAVEALL => {
-                for i in 0..self.tabs.len() {
-                    if self.tabs[i].doc.is_dirty() && !self.save_tab(i, false) {
-                        break;
-                    }
-                }
-            }
+            IDM_FILE_SAVEALL => crate::prefs::save_all_confirm(self),
             IDM_FILE_CLOSE => {
                 let id = self.tab().id;
                 self.request_close([id]);
@@ -576,6 +572,7 @@ impl App {
             IDM_VIEW_ZOOMIN => self.settings.font_size = (self.settings.font_size + 1.0).min(60.0),
             IDM_VIEW_ZOOMOUT => self.settings.font_size = (self.settings.font_size - 1.0).max(5.0),
             IDM_VIEW_ZOOMRESTORE => self.settings.font_size = DEFAULT_FONT_SIZE,
+            IDC_NEXT_DOC | IDC_PREV_DOC => crate::switcher::step(self, id == IDC_NEXT_DOC),
             IDM_VIEW_TAB_NEXT => {
                 let n = (active + 1) % self.tabs.len();
                 self.activate(n);

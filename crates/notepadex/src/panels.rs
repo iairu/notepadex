@@ -533,6 +533,12 @@ impl App {
         }
         let mut open = None;
         let mut remove = None;
+        // Preferences > MISC. > "Allow loading symlinks in Folder as
+        // Workspace panel"
+        let links = self
+            .dialogs
+            .preference_page("MISC.")
+            .checked("IDC_CHECK_ALOOWSIMLINKFAW");
         egui::ScrollArea::both()
             .id_salt("folders")
             .auto_shrink([false, false])
@@ -545,7 +551,7 @@ impl App {
                     let resp = egui::CollapsingHeader::new(name)
                         .id_salt(("root", root))
                         .default_open(true)
-                        .show(ui, |ui| folder_tree(ui, root, &mut open))
+                        .show(ui, |ui| folder_tree(ui, root, &mut open, links))
                         .header_response;
                     resp.on_hover_text(root.display().to_string())
                         .context_menu(|ui| {
@@ -570,7 +576,13 @@ impl App {
         let resp = ui.allocate_rect(area, Sense::click_and_drag());
         let painter = ui.painter_at(area);
         painter.rect_filled(area, 0.0, self.settings.colors.bg);
-        let tab = &self.tabs[self.active.min(self.tabs.len() - 1)];
+        // MISC. > "Peek on document map": the document of the tab under
+        // the pointer
+        let peeked = self
+            .switcher
+            .peek_map
+            .and_then(|id| self.tabs.iter().position(|t| t.id == id));
+        let tab = &self.tabs[peeked.unwrap_or(self.active.min(self.tabs.len() - 1))];
         let doc = &tab.doc;
         let lines = doc.len_lines();
         let (vis_a, vis_b) = tab.view.visible_lines;
@@ -632,6 +644,9 @@ impl App {
             Stroke::new(1.0, t.accent.gamma_multiply(0.6)),
             egui::StrokeKind::Inside,
         );
+        if peeked.is_some() {
+            return;
+        }
         if let Some(p) = resp
             .interact_pointer_pos()
             .filter(|_| resp.clicked() || resp.dragged())
@@ -721,13 +736,14 @@ impl App {
 
 /// One folder of Folder as Workspace: sub-folders first, then files, each
 /// by name; read when it is expanded.
-fn folder_tree(ui: &mut Ui, dir: &Path, open: &mut Option<PathBuf>) {
+fn folder_tree(ui: &mut Ui, dir: &Path, open: &mut Option<PathBuf>, links: bool) {
     let Ok(read) = std::fs::read_dir(dir) else {
         ui.weak("(cannot be read)");
         return;
     };
     let mut entries: Vec<(bool, String, PathBuf)> = read
         .flatten()
+        .filter(|e| links || !e.file_type().is_ok_and(|t| t.is_symlink()))
         .map(|e| {
             let p = e.path();
             (p.is_dir(), e.file_name().to_string_lossy().to_string(), p)
@@ -743,7 +759,7 @@ fn folder_tree(ui: &mut Ui, dir: &Path, open: &mut Option<PathBuf>) {
             egui::CollapsingHeader::new(name)
                 .id_salt(("dir", &path))
                 .default_open(false)
-                .show(ui, |ui| folder_tree(ui, &path, open));
+                .show(ui, |ui| folder_tree(ui, &path, open, links));
         } else {
             let resp = ui.add(
                 egui::Label::new(format!("  {name}"))

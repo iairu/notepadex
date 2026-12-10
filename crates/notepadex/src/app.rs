@@ -244,6 +244,10 @@ pub struct App {
     pub user_commands: Vec<(String, String)>,
     /// Scintilla commands given other keys in the Shortcut Mapper.
     pub scintilla_keys: crate::shortcuts::ScintillaKeys,
+    /// Preferences > MISC. > File Status Auto-Detection.
+    pub watch: crate::file_watch::Watch,
+    /// Preferences > MISC.: Document Switcher and Peeker.
+    pub switcher: crate::switcher::Switcher,
     /// Recent files, last used folder and the other state of Preferences >
     /// New Document to Backup.
     pub file_prefs: crate::file_prefs::State,
@@ -783,6 +787,8 @@ impl App {
             title: String::new(),
             pending_commands: Vec::new(),
             monitor_next: 0.0,
+            watch: Default::default(),
+            switcher: Default::default(),
             screenshot: None,
             cloud,
             extensions,
@@ -918,6 +924,21 @@ impl App {
         {
             self.activate(i);
             return;
+        }
+        // Preferences > MISC. > Session / Workspace file ext.
+        match crate::prefs::special_file(self, &path) {
+            Some(crate::prefs::Special::Session) => {
+                if let Ok(xml) = std::fs::read_to_string(&path) {
+                    if crate::file_ops::open_session(self, &xml) > 0 {
+                        return;
+                    }
+                }
+            }
+            Some(crate::prefs::Special::Workspace) => {
+                crate::tool_panels::open_workspace(self, &path);
+                return;
+            }
+            None => {}
         }
         match Document::load(&path) {
             Ok(mut doc) => {
@@ -1268,7 +1289,15 @@ impl App {
     /// Saves a document, asking for a file name when it has none or when
     /// `ask` is set. Returns false when the user cancelled or it failed.
     pub fn save_tab(&mut self, index: usize, ask: bool) -> bool {
-        crate::platform::save_tab(self, index, ask)
+        let saved = crate::platform::save_tab(self, index, ask);
+        if saved {
+            // what is on disk now is our own writing
+            if let Some(path) = self.tabs[index].doc.path.clone() {
+                let id = self.tabs[index].id;
+                self.watch.synced(id, path);
+            }
+        }
+        saved
     }
 
     // ----- user interface --------------------------------------------------
@@ -1681,6 +1710,8 @@ impl App {
         // with two views, the bar of the main view (the second has its own)
         let count = crate::views::tabs_of(self, false).end;
         let shown = crate::views::shown(self, false);
+        let peek = crate::switcher::options(self);
+        let mut peeked = None;
         let dark = t.is_dark();
         let mut tabs_ui = |ui: &mut Ui| {
             ui.spacing_mut().item_spacing = vec2(0.0, 0.0);
@@ -1890,7 +1921,10 @@ impl App {
                     }
                 });
                 if !resp.context_menu_opened() {
-                    resp.on_hover_text(tab.full_name());
+                    if resp.hovered() && !active {
+                        peeked = Some(tab.id);
+                    }
+                    crate::switcher::tab_tip(resp, tab, peek.peek_on_tab && !active);
                 }
             }
         };
@@ -1900,6 +1934,11 @@ impl App {
             ui.horizontal_wrapped(|ui| tabs_ui(ui));
         } else {
             ui.horizontal(|ui| tabs_ui(ui));
+        }
+        let peeked = peeked.filter(|_| peek.peek_on_map);
+        if self.switcher.peek_map != peeked {
+            self.switcher.peek_map = peeked;
+            ui.ctx().request_repaint();
         }
         // double-click on the empty part of the tab bar opens a new document
         let used = ui.min_rect();
@@ -2211,6 +2250,9 @@ impl eframe::App for App {
             });
         }
         self.poll_monitoring(&ctx);
+        crate::prefs::frame(self);
+        crate::file_watch::frame(self, &ctx);
+        crate::switcher::frame(self, &ctx);
         self.editor_area(ui, &ctx, &mut commands);
         self.after_frame(&ctx, commands, bar);
         // config.xml: Preferences and View toggles that changed
@@ -2453,6 +2495,7 @@ impl App {
         let t = self.theme;
         let range = crate::views::tabs_of(self, true);
         let shown = crate::views::shown(self, true);
+        let peek_on_tab = crate::switcher::options(self).peek_on_tab;
         let mut activate = None;
         let mut close = None;
         ui.painter().rect_filled(ui.max_rect(), 0.0, t.bg);
@@ -2492,7 +2535,7 @@ impl App {
                 if x.clicked() {
                     close = Some(tab.id);
                 }
-                resp.on_hover_text(tab.full_name());
+                crate::switcher::tab_tip(resp, tab, peek_on_tab && !active);
             }
         });
         if let Some(i) = activate {

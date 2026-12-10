@@ -309,7 +309,7 @@ fn load_session(app: &mut App) {
     let Some(path) = rfd::FileDialog::new()
         .set_title("Open Session File")
         .add_filter("All types", &["*"])
-        .add_filter("Session file", &["xml"])
+        .add_filter("Session file", &[crate::prefs::session_ext(app).as_str()])
         .pick_file()
     else {
         return;
@@ -345,7 +345,7 @@ fn save_session(app: &mut App, ctx: &egui::Context) {
         let _ = ctx;
         if let Some(path) = rfd::FileDialog::new()
             .set_title("Save Session File")
-            .add_filter("Session file", &["xml"])
+            .add_filter("Session file", &[crate::prefs::session_ext(app).as_str()])
             .add_filter("All types", &["*"])
             .save_file()
         {

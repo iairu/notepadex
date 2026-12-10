@@ -1,0 +1,277 @@
+//! Preferences > MISC. > File Status Auto-Detection: notices when another
+//! program changes or deletes the file of an open document, and reloads it
+//! or asks, as Notepad++ does.
+//!
+//! * "Enable for current file(s)" looks at the active document only, so a
+//!   document in the background is looked at when it comes to the front.
+//! * "Enable for all opened files" looks at every document.
+//! * "Update silently" reloads a document without unsaved changes without
+//!   asking; "Scroll to the last line after update" shows its end.
+
+use crate::app::{file_stamp, App};
+use nex_core::Document;
+use std::collections::HashMap;
+use std::path::PathBuf;
+use std::time::SystemTime;
+
+/// Seconds between two looks at the files.
+const EVERY: f64 = 1.0;
+
+type Stamp = Option<(SystemTime, u64)>;
+
+#[derive(Default)]
+pub struct Watch {
+    /// Per tab: the file and its stamp when last read or written. A stamp
+    /// of None is a file that did not exist.
+    known: HashMap<u64, (PathBuf, Stamp)>,
+    next: f64,
+    /// The question on screen.
+    asking: Option<Ask>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq)]
+enum Ask {
+    /// Modified by another program: reload?
+    Reload(u64),
+    /// Deleted: keep it in the editor?
+    Keep(u64),
+}
+
+/// The File Status Auto-Detection choice.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Detection {
+    pub all_files: bool,
+    pub silent: bool,
+    pub go_to_end: bool,
+}
+
+/// None when detection is disabled.
+pub fn detection(app: &App) -> Option<Detection> {
+    let p = app.dialogs.preference_page("MISC.");
+    match crate::prefs::choice(p, "IDC_COMBO_FILEUPDATECHOICE") {
+        2 => None,
+        choice => Some(Detection {
+            all_files: choice == 1,
+            silent: p.checked("IDC_CHECK_UPDATESILENTLY"),
+            go_to_end: p.checked("IDC_CHECK_UPDATEGOTOEOF"),
+        }),
+    }
+}
+
+impl Watch {
+    /// The document of `tab` was just written to or read from `path`.
+    pub fn synced(&mut self, tab: u64, path: PathBuf) {
+        let stamp = file_stamp(&path);
+        self.known.insert(tab, (path, stamp));
+    }
+}
+
+/// What a look at one document found.
+#[derive(Debug, Clone, Copy, PartialEq)]
+enum Change {
+    None,
+    Modified,
+    Deleted,
+}
+
+fn look(watch: &mut Watch, tab: u64, path: &std::path::Path) -> Change {
+    let now = file_stamp(path);
+    match watch.known.get_mut(&tab) {
+        Some((known_path, known)) if known_path == path => {
+            if *known == now {
+                return Change::None;
+            }
+            let before = known.is_some();
+            *known = now;
+            match (before, now.is_some()) {
+                (true, false) => Change::Deleted,
+                (_, true) => Change::Modified,
+                (false, false) => Change::None,
+            }
+        }
+        // first look, or saved under another name: what is there now is
+        // what the document holds
+        _ => {
+            watch.known.insert(tab, (path.to_path_buf(), now));
+            Change::None
+        }
+    }
+}
+
+/// Reloads the document of tab `index` from its file. Returns false when
+/// it could not be read.
+pub fn reload(app: &mut App, index: usize, go_to_end: bool) -> bool {
+    let Some(path) = app.tabs[index].doc.path.clone() else {
+        return false;
+    };
+    let Ok(doc) = Document::load(&path) else {
+        return false;
+    };
+    let tab = &mut app.tabs[index];
+    let caret = tab.doc.sel.caret;
+    tab.doc = doc;
+    let end = tab.doc.len_chars();
+    tab.doc
+        .set_caret(if go_to_end { end } else { caret.min(end) }, false);
+    tab.view.reveal_caret = go_to_end;
+    let id = tab.id;
+    app.watch.synced(id, path);
+    true
+}
+
+/// Every frame: looks at the files now and then and asks what to do.
+pub fn frame(app: &mut App, ctx: &egui::Context) {
+    if crate::platform::IS_WEB {
+        return;
+    }
+    // forget closed tabs
+    if app.watch.known.len() > app.tabs.len() {
+        let open: Vec<u64> = app.tabs.iter().map(|t| t.id).collect();
+        app.watch.known.retain(|id, _| open.contains(id));
+    }
+    if app.watch.asking.is_some() {
+        ask(app, ctx);
+        return;
+    }
+    let Some(detect) = detection(app) else {
+        return;
+    };
+    if !app.tabs.iter().any(|t| t.doc.path.is_some()) {
+        return;
+    }
+    ctx.request_repaint_after(std::time::Duration::from_secs_f64(EVERY));
+    let now = ctx.input(|i| i.time);
+    if now < app.watch.next {
+        return;
+    }
+    app.watch.next = now + EVERY;
+    let active = app.active.min(app.tabs.len() - 1);
+    let indices: Vec<usize> = if detect.all_files {
+        (0..app.tabs.len()).collect()
+    } else {
+        vec![active]
+    };
+    for i in indices {
+        let tab = &app.tabs[i];
+        // View > Monitoring reloads by itself; the stand-in of a split
+        // view has no document of its own
+        if tab.view.monitoring || tab.split.shadow {
+            continue;
+        }
+        let (id, dirty) = (tab.id, tab.doc.is_dirty());
+        let Some(path) = tab.doc.path.clone() else {
+            continue;
+        };
+        match look(&mut app.watch, id, &path) {
+            Change::None => {}
+            Change::Modified if detect.silent && !dirty => {
+                reload(app, i, detect.go_to_end);
+            }
+            Change::Modified => {
+                app.activate(i);
+                app.watch.asking = Some(Ask::Reload(id));
+                break;
+            }
+            Change::Deleted => {
+                app.activate(i);
+                app.watch.asking = Some(Ask::Keep(id));
+                break;
+            }
+        }
+    }
+}
+
+fn ask(app: &mut App, ctx: &egui::Context) {
+    let Some(asking) = app.watch.asking else {
+        return;
+    };
+    let id = match asking {
+        Ask::Reload(id) | Ask::Keep(id) => id,
+    };
+    let Some(index) = app.tabs.iter().position(|t| t.id == id) else {
+        app.watch.asking = None;
+        return;
+    };
+    let tab = &app.tabs[index];
+    let path = tab.doc.path.clone().unwrap_or_default();
+    let (title, text) = match asking {
+        Ask::Reload(_) if tab.doc.is_dirty() => (
+            "Reload",
+            format!(
+                "\"{}\"\n\nThis file has been modified by another program.\nDo you want to reload it and lose the changes made in NotepadEX?",
+                path.display()
+            ),
+        ),
+        Ask::Reload(_) => (
+            "Reload",
+            format!(
+                "\"{}\"\n\nThis file has been modified by another program.\nDo you want to reload it?",
+                path.display()
+            ),
+        ),
+        Ask::Keep(_) => (
+            "Keep non existing file",
+            format!(
+                "The file \"{}\" doesn't exist anymore.\nKeep this file in editor?",
+                path.display()
+            ),
+        ),
+    };
+    let mut answer = None;
+    egui::Modal::new(egui::Id::unique("file_status_changed")).show(ctx, |ui| {
+        ui.set_max_width(420.0);
+        ui.strong(title);
+        ui.add_space(4.0);
+        ui.label(text);
+        ui.add_space(8.0);
+        ui.horizontal(|ui| {
+            if ui.button("Yes").clicked() {
+                answer = Some(true);
+            }
+            if ui.button("No").clicked() {
+                answer = Some(false);
+            }
+        });
+    });
+    let Some(yes) = answer else {
+        return;
+    };
+    app.watch.asking = None;
+    match (asking, yes) {
+        (Ask::Reload(_), true) => {
+            let go_to_end = detection(app).is_some_and(|d| d.go_to_end);
+            if !reload(app, index, go_to_end) {
+                app.notify(ctx, format!("Cannot reload \"{}\"", path.display()));
+            }
+        }
+        // not reloaded: the document no longer matches its file
+        (Ask::Reload(_), false) | (Ask::Keep(_), true) => app.tabs[index].doc.mark_dirty(),
+        (Ask::Keep(_), false) => app.remove_tab(id),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn notices_changes_and_deletion() {
+        let dir = std::env::temp_dir().join(format!("nex_watch_{}", std::process::id()));
+        let _ = std::fs::create_dir_all(&dir);
+        let path = dir.join("a.txt");
+        std::fs::write(&path, "one").unwrap();
+        let mut w = Watch::default();
+        assert_eq!(look(&mut w, 1, &path), Change::None, "first look");
+        assert_eq!(look(&mut w, 1, &path), Change::None);
+        std::fs::write(&path, "one two").unwrap();
+        assert_eq!(look(&mut w, 1, &path), Change::Modified);
+        assert_eq!(look(&mut w, 1, &path), Change::None, "asked once");
+        w.synced(1, path.clone());
+        std::fs::remove_file(&path).unwrap();
+        assert_eq!(look(&mut w, 1, &path), Change::Deleted);
+        assert_eq!(look(&mut w, 1, &path), Change::None);
+        std::fs::write(&path, "back").unwrap();
+        assert_eq!(look(&mut w, 1, &path), Change::Modified, "created again");
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+}

@@ -259,6 +259,18 @@ fn config_key(n: usize) -> String {
     format!("projectPanel{}.txt", n + 1)
 }
 
+/// A workspace file opened as a document (Preferences > MISC. >
+/// Workspace file ext.): Notepad++ shows it in Project Panel 1.
+pub fn open_workspace(app: &mut crate::app::App, path: &Path) {
+    let p = &mut app.project_panels[0];
+    p.loaded = true;
+    p.open(path);
+    let _ = crate::app::write_config(&config_key(0), &path.display().to_string());
+    if !app.panels.is_open(crate::panels::Panel::Project(0)) {
+        app.panels.toggle(crate::panels::Panel::Project(0));
+    }
+}
+
 impl ProjectPanel {
     fn load(&mut self, n: usize) {
         if self.loaded {

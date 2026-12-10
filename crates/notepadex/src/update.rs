@@ -18,6 +18,11 @@ pub struct Updater {
     pending: Option<Answer>,
     /// Set Updater Proxy: the dialog's fields while it is open.
     proxy_dialog: Option<(String, String)>,
+    /// The check is the automatic one at startup: only a newer version is
+    /// worth saying.
+    quiet: bool,
+    /// Preferences > MISC. > Auto-updater was looked at.
+    auto_done: bool,
 }
 
 /// "1.2.3" > "1.2" and so on, by numbers.
@@ -94,6 +99,7 @@ pub fn check(app: &mut App, ctx: &egui::Context) {
         if app.updater.pending.is_some() {
             return;
         }
+        app.updater.quiet = false;
         let slot = Arc::new(Mutex::new(None));
         app.updater.pending = Some(slot.clone());
         let proxy = proxy();
@@ -114,10 +120,28 @@ pub fn frame(app: &mut App, ctx: &egui::Context) {
         .pending
         .as_ref()
         .and_then(|p| p.lock().unwrap().take());
+    // Preferences > MISC. > Auto-updater: "Enable on NotepadEX startup"
+    if !app.updater.auto_done {
+        app.updater.auto_done = true;
+        let page = app.dialogs.preference_page("MISC.");
+        if !crate::platform::IS_WEB && crate::prefs::choice(page, "IDC_COMBO_AUTOUPDATE") == 1 {
+            check(app, ctx);
+            app.updater.quiet = true;
+            app.status_message = None;
+        }
+    }
     if let Some(result) = done {
         app.updater.pending = None;
         let current = env!("CARGO_PKG_VERSION");
+        let quiet = std::mem::take(&mut app.updater.quiet);
         match result {
+            Ok((tag, _)) if quiet && newer(&tag, current) => {
+                app.notify(
+                    ctx,
+                    format!("A new version of NotepadEX is available: {tag}. Use ? > Update NotepadEX to download it."),
+                );
+            }
+            _ if quiet => {}
             Ok((tag, url)) if newer(&tag, current) => {
                 app.dialogs.message(
                     "Update NotepadEX",

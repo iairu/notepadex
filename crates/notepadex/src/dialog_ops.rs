@@ -96,6 +96,7 @@ pub fn handle(
         crate::udl::DIALOG | crate::udl::STRING | crate::udl::STYLER => {
             crate::udl::handle(app, ctx, name, state, events)
         }
+        crate::prefs::SAVE_ALL => crate::prefs::save_all_box(app, events),
         DEBUG_INFO => {
             if events.clicked.as_deref() == Some("IDC_DEBUGINFO_COPYLINK") {
                 ctx.copy_text(state.text("IDC_DEBUGINFO_EDIT").to_string());

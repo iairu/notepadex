@@ -185,12 +185,18 @@ pub const VIEW: &[Setting] = &[
     },
 ];
 
+/// Not kept: the program's own marks (`<id>#disabled`, `#...`) and texts
+/// it writes itself, such as the date format preview.
+fn kept(id: &str) -> bool {
+    !id.contains('#') && !crate::prefs::COMPUTED.contains(&id)
+}
+
 /// Every persisted value of a Preferences page.
 fn page_values(title: &str, page: &DialogState, out: &mut Values) {
-    for (id, v) in &page.checks {
+    for (id, v) in page.checks.iter().filter(|(id, _)| kept(id)) {
         out.insert(format!("Preferences/{title}/Check/{id}"), yes_no(*v).into());
     }
-    for (id, v) in &page.texts {
+    for (id, v) in page.texts.iter().filter(|(id, _)| kept(id)) {
         out.insert(format!("Preferences/{title}/Text/{id}"), v.clone());
     }
     for (id, v) in &page.selected {
