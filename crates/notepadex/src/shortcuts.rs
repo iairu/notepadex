@@ -959,7 +959,7 @@ pub fn run_validate(app: &mut App) {
     match crate::app::read_config(FILE) {
         None => app.dialogs.message(
             "Validate shortcuts.xml",
-            "There is no shortcuts.xml yet: the shortcuts are Notepad++'s defaults.",
+            "There is no shortcuts.xml yet: the shortcuts are NotepadEX's defaults.",
         ),
         Some(xml) => {
             let problems = validate(&xml);

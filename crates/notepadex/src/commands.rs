@@ -767,7 +767,9 @@ impl App {
             }
             IDM_DEBUGINFO => crate::dialog_ops::open_debug_info(self, ctx),
             IDM_CMDLINEARGUMENTS => crate::dialog_ops::open_command_line_help(self),
-            IDM_ABOUT => self.dialogs.about_open = true,
+            IDM_ABOUT => self.dialogs.about_open[0] = true,
+            crate::resources::IDM_ABOUT_NPP => self.dialogs.about_open[1] = true,
+            crate::resources::IDM_ABOUT_ZED => self.dialogs.about_open[2] = true,
             crate::cloud::CMD_CLOUD_SYNC => {
                 edited = false;
                 self.cloud.window_open = true;

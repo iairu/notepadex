@@ -646,7 +646,7 @@ pub fn show(app: &mut App, ctx: &egui::Context) {
             ui.label(
                 RichText::new(
                     "Extensions use the zedex format (extension.toml) and registry. \
-                     Notepad++ plugins are separate: Plugins > Plugins Admin.",
+                     Plugins are separate: Plugins > Plugins Admin.",
                 )
                 .small()
                 .color(Color32::GRAY),

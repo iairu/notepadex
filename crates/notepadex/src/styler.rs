@@ -716,7 +716,7 @@ pub fn import_themes(app: &mut App, ctx: &egui::Context) {
     {
         let Some(files) = rfd::FileDialog::new()
             .set_title("Import style theme(s)")
-            .add_filter("Notepad++ theme", &["xml"])
+            .add_filter("NotepadEX theme", &["xml"])
             .pick_files()
         else {
             return;

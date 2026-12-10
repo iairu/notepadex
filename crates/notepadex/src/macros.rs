@@ -45,6 +45,8 @@ fn recordable(id: i32) -> bool {
             | cmd::IDM_MACRO_RUNMULTIMACRODLG
             | cmd::IDM_SETTING_PREFERENCE
             | cmd::IDM_ABOUT
+            | crate::resources::IDM_ABOUT_NPP
+            | crate::resources::IDM_ABOUT_ZED
     ) && !(ID_MACRO..ID_MACRO_LIMIT).contains(&id)
         && id < crate::app::CMD_ACTIVATE_TAB
 }

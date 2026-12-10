@@ -238,7 +238,7 @@ pub fn run(app: &mut App, ctx: &egui::Context, id: i32) -> bool {
                 }
                 app.dialogs.message(
                     "Editing contextMenu",
-                    "Editing contextMenu.xml allows you to modify your Notepad++ popup context menu on edit zone.\nYou have to restart your Notepad++ to take effect after modifying contextMenu.xml.",
+                    "Editing contextMenu.xml allows you to modify your NotepadEX popup context menu on edit zone.\nYou have to restart your NotepadEX to take effect after modifying contextMenu.xml.",
                 );
                 app.open_path(&path);
             }
