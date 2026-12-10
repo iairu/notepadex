@@ -97,13 +97,15 @@ cargo test --workspace --all-targets
 
 Problems and ideas are welcome in the [issue tracker](https://github.com/iairu/notepadex/issues). For a bug, please say what you expected and what NotepadEX did instead.
 
-Pull requests are checked automatically: formatting, Clippy with warnings as errors, the tests, and a Windows release build.
+Open pull requests against the `develop` branch; they are squash-merged there. `develop` is merged into `main` once it has gathered 10 or more commits and its CI passes.
+
+Pull requests are checked automatically with the basic checks: formatting, Clippy with warnings as errors, and the tests. Pushes to `develop` and `main` also build the web app and the Windows release with its installer tests, and only those two branches produce app artifacts.
 
 ### Releasing
 
 Releases are built by GitHub Actions, not by hand:
 
-1. Set the new version in `Cargo.toml` and merge that to `main`.
+1. Set the new version in `Cargo.toml` and merge that to `develop`, then `develop` to `main`.
 2. Push a tag with the same version: `git tag v0.1.0 && git push origin v0.1.0`.
 
 The [release workflow](.github/workflows/release.yml) runs the tests, checks that the tag matches `Cargo.toml`, builds and zips the Windows package, and publishes a GitHub release with generated notes. A tag with a hyphen, such as `v0.1.0-beta.1`, is published as a pre-release.
