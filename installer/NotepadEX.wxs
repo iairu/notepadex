@@ -175,6 +175,19 @@
                  Value="&quot;[System64Folder]WindowsPowerShell\v1.0\powershell.exe&quot; -NoProfile -NonInteractive -ExecutionPolicy Bypass -File &quot;[#ContextMenuPs1]&quot; unregister" />
     <CustomAction Id="NexUnregisterMenu" BinaryRef="Wix4UtilCA_$(sys.BUILDARCHSHORT)" DllEntry="WixQuietExec"
                   Execute="deferred" Impersonate="no" Return="ignore" />
+    <!-- Explorer runs notepadex_shell.dll in a dllhost.exe surrogate that
+         stays a few minutes after the menu was used. Replacing or removing
+         the DLL while that process holds it hangs Windows Installer (a
+         repair on CI never returned), so the surrogate is stopped first,
+         before setup checks for files in use. The command is, encoded so
+         that Windows Installer does not read its brackets as properties:
+         Get-Process dllhost -ErrorAction SilentlyContinue |
+           Where-Object { $_.Modules.ModuleName -contains 'notepadex_shell.dll' } |
+           Stop-Process -Force -->
+    <SetProperty Id="WixQuietExecCmdLine" Sequence="execute" Before="NexStopMenuHost"
+                 Value="&quot;[System64Folder]WindowsPowerShell\v1.0\powershell.exe&quot; -NoProfile -NonInteractive -EncodedCommand RwBlAHQALQBQAHIAbwBjAGUAcwBzACAAZABsAGwAaABvAHMAdAAgAC0ARQByAHIAbwByAEEAYwB0AGkAbwBuACAAUwBpAGwAZQBuAHQAbAB5AEMAbwBuAHQAaQBuAHUAZQAgAHwAIABXAGgAZQByAGUALQBPAGIAagBlAGMAdAAgAHsAIAAkAF8ALgBNAG8AZAB1AGwAZQBzAC4ATQBvAGQAdQBsAGUATgBhAG0AZQAgAC0AYwBvAG4AdABhAGkAbgBzACAAJwBuAG8AdABlAHAAYQBkAGUAeABfAHMAaABlAGwAbAAuAGQAbABsACcAIAB9ACAAfAAgAFMAdABvAHAALQBQAHIAbwBjAGUAcwBzACAALQBGAG8AcgBjAGUA" />
+    <CustomAction Id="NexStopMenuHost" BinaryRef="Wix4UtilCA_$(sys.BUILDARCHSHORT)" DllEntry="WixQuietExec"
+                  Execute="immediate" Return="ignore" />
     <SetProperty Id="NexDistrustCert" Sequence="execute" Before="NexDistrustCert"
                  Value="&quot;[System64Folder]certutil.exe&quot; -delstore TrustedPeople $(var.ShellThumbprint)" />
     <CustomAction Id="NexDistrustCert" BinaryRef="Wix4UtilCA_$(sys.BUILDARCHSHORT)" DllEntry="WixQuietExec"
@@ -204,6 +217,7 @@
     <CustomAction Id="NexRefreshIcons" BinaryRef="Wix4UtilCA_$(sys.BUILDARCHSHORT)" DllEntry="WixQuietExec"
                   Execute="deferred" Impersonate="yes" Return="ignore" />
     <InstallExecuteSequence>
+      <Custom Action="NexStopMenuHost" Before="InstallValidate" />
       <Custom Action="NexUnregisterMenu" Before="RemoveFiles" Condition="REMOVE~=&quot;ALL&quot; AND NOT UPGRADINGPRODUCTCODE" />
       <Custom Action="NexDistrustCert" After="NexUnregisterMenu" Condition="REMOVE~=&quot;ALL&quot;" />
       <Custom Action="NexTrustCert" After="InstallFiles" Condition="NOT REMOVE~=&quot;ALL&quot;" />

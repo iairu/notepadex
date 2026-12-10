@@ -51,6 +51,12 @@ try {
             $msix = Join-Path $Folder 'NotepadEX-ContextMenu.msix'
             Add-AppxPackage -Path $msix -ExternalLocation $Folder -ForceUpdateFromAnyVersion
             Write-Log "registered $msix with $Folder"
+            # Windows lists the packaged command under "Show more options"
+            # too; hide the registry verb there for this user, so the entry
+            # is not shown twice.
+            $classic = 'HKCU:\Software\Classes\*\shell\NotepadEX'
+            New-Item -Path $classic -Force | Out-Null
+            New-ItemProperty -LiteralPath $classic -Name ProgrammaticAccessOnly -Value '' -PropertyType String -Force | Out-Null
         }
     } else {
         $packages = @(Get-AppxPackage -AllUsers -Name $name)
