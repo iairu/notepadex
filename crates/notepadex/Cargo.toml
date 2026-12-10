@@ -36,6 +36,8 @@ getrandom = "0.3"
 ureq = { version = "2.12", features = ["native-certs"] }
 # Opens links in the default browser (ShellExecute on Windows).
 webbrowser = "1"
+# Preferences > General > Dialog Font: the installed fonts.
+fontique = { version = "0.13", default-features = false, features = ["system", "fontconfig-dlopen"] }
 
 # The web app (https://www.notepadex.com/app): the same program in the browser.
 [target.'cfg(target_arch = "wasm32")'.dependencies]

@@ -68,6 +68,13 @@ pub struct ViewState {
     /// Highlights set before each frame: Smart Highlighting and matching
     /// tags (style and char range, see [`mark_colour`]).
     pub extra_marks: Vec<(u8, usize, usize)>,
+    /// Preferences > Editing 1 > Line Wrap (set every frame).
+    pub wrap_indent: crate::editing_prefs::WrapIndent,
+    /// Preferences > Editing 1 > Enable virtual space: the caret stands
+    /// this many columns past the end of its line, at this position.
+    pub virtual_space: Option<(usize, usize)>,
+    /// Where dragged selected text would be dropped.
+    pub drop_at: Option<usize>,
 }
 
 /// A column selection: two corners, as line and visual column. The
@@ -98,11 +105,20 @@ pub enum DragMode {
     Column,
     /// Ctrl+drag (Multi-Editing): extends the selection it added.
     Add,
+    /// A drag that starts in the selection moves it (Ctrl: copies it).
+    Move,
 }
 
 /// What a layout was made from: document revision, fold revision, fold
 /// levels revision, row width and tab width.
-type LayoutKey = (u64, u64, u64, Option<usize>, usize);
+type LayoutKey = (
+    u64,
+    u64,
+    u64,
+    Option<usize>,
+    usize,
+    crate::editing_prefs::WrapIndent,
+);
 
 impl ViewState {
     /// The visual rows of `doc`, made again only when it changed.
@@ -114,13 +130,19 @@ impl ViewState {
             levels_rev,
             self.wrap_cols,
             tab,
+            self.wrap_indent,
         );
         match &self.layout {
             Some((k, lay)) if *k == key && lay.rows() >= doc.len_lines().min(1) => lay.clone(),
             _ => {
                 let hidden = self.hidden_lines(doc);
-                let lay =
-                    std::sync::Arc::new(Layout::with_hidden(doc, self.wrap_cols, tab, &hidden));
+                let lay = std::sync::Arc::new(Layout::with_indent(
+                    doc,
+                    self.wrap_cols,
+                    tab,
+                    &hidden,
+                    self.wrap_indent,
+                ));
                 self.layout = Some((key, lay.clone()));
                 lay
             }
@@ -222,6 +244,8 @@ pub struct EditorSettings {
     /// Multi-Editing: after a column selection the carets move on their
     /// own lines instead of the column collapsing.
     pub column_to_multi: bool,
+    /// Preferences > Editing 1, Editing 2 and Margins/Border/Edge.
+    pub prefs: crate::editing_prefs::EditPrefs,
     pub colors: crate::theme::EditorColors,
 }
 
@@ -541,11 +565,95 @@ pub fn paste_multi(doc: &mut Document, view: &mut ViewState, text: &str, tab: us
     view.desired_col = None;
 }
 
-/// Cuts every selection to `copy` (the clipboard).
-pub fn cut_multi(doc: &mut Document, view: &mut ViewState, tab: usize, copy: impl FnOnce(String)) {
+thread_local! {
+    /// The text the last Copy/Cut Line without selection put on the
+    /// clipboard: pasted, it goes in as whole lines, above the caret's.
+    static LINE_CLIP: std::cell::RefCell<Option<String>> = const { std::cell::RefCell::new(None) };
+}
+
+/// The caret's line with its line ending, for Copy/Cut Line without
+/// selection (Scintilla's `SCI_COPYALLOWLINE`).
+fn caret_line_text(doc: &Document) -> (usize, usize, String) {
+    let line = doc.line_of(doc.sel.caret);
+    let (a, b) = (doc.line_start(line), doc.line_full_end(line));
+    let mut text = doc.slice(a, b);
+    if b == doc.line_end(line) {
+        text.push_str(doc.eol.as_str());
+    }
+    (a, b, text)
+}
+
+/// What Copy puts on the clipboard: the selections, or with
+/// `line_copy` and nothing selected the caret's line.
+pub fn copy_text(doc: &Document, line_copy: bool) -> Option<String> {
+    if doc.any_selected() {
+        LINE_CLIP.with(|c| *c.borrow_mut() = None);
+        return Some(doc.selections_text());
+    }
+    if !line_copy || doc.has_multiple() {
+        return None;
+    }
+    let (_, _, text) = caret_line_text(doc);
+    LINE_CLIP.with(|c| *c.borrow_mut() = Some(text.clone()));
+    Some(text)
+}
+
+/// Pastes a line that Copy/Cut Line put on the clipboard above the
+/// caret's line, as Scintilla does. False when `text` is not one.
+fn paste_line(doc: &mut Document, text: &str) -> bool {
+    let is_line = LINE_CLIP.with(|c| c.borrow().as_deref() == Some(text));
+    if !is_line || doc.has_multiple() || !doc.sel.is_empty() {
+        return false;
+    }
+    let caret = doc.sel.caret;
+    let start = doc.line_start(doc.line_of(caret));
+    doc.replace_range(start, start, text);
+    doc.set_caret(caret + text.chars().count(), false);
+    true
+}
+
+/// Control characters (C0) that typing may not put in the document
+/// (Preferences > Editing 2 > Prevent control character typing).
+fn strip_c0(text: &str) -> std::borrow::Cow<'_, str> {
+    let bad = |c: char| (c as u32) < 0x20 && !matches!(c, '\t' | '\n' | '\r');
+    if text.chars().any(bad) {
+        text.chars().filter(|c| !bad(*c)).collect::<String>().into()
+    } else {
+        text.into()
+    }
+}
+
+/// Cuts the caret's line (Copy/Cut Line without selection).
+fn cut_line(doc: &mut Document, copy: impl FnOnce(String)) {
+    let (a, b, text) = caret_line_text(doc);
+    LINE_CLIP.with(|c| *c.borrow_mut() = Some(text.clone()));
+    copy(text);
+    // the last line has no ending of its own: the one before it goes
+    let a = if b == doc.len_chars() && a > 0 && b == doc.line_end(doc.line_of(a)) {
+        doc.line_end(doc.line_of(a) - 1)
+    } else {
+        a
+    };
+    doc.replace_range(a, b, "");
+    doc.set_caret(a.min(doc.len_chars()), false);
+}
+
+/// Cuts every selection to `copy` (the clipboard); with `line_copy` and
+/// nothing selected, the caret's line.
+pub fn cut_multi(
+    doc: &mut Document,
+    view: &mut ViewState,
+    tab: usize,
+    line_copy: bool,
+    copy: impl FnOnce(String),
+) {
     if !doc.any_selected() {
+        if line_copy && !doc.has_multiple() {
+            cut_line(doc, copy);
+        }
         return;
     }
+    LINE_CLIP.with(|c| *c.borrow_mut() = None);
     copy(doc.selections_text());
     doc.for_each_selection(|d| {
         if !d.sel.is_empty() {
@@ -729,6 +837,111 @@ fn is_navigation(key: Key) -> bool {
     )
 }
 
+/// Columns the caret stands past the end of its line (virtual space).
+pub fn virtual_cols(doc: &Document, view: &ViewState) -> usize {
+    match view.virtual_space {
+        Some((pos, n))
+            if !doc.has_multiple()
+                && view.rect.is_none()
+                && doc.sel.is_empty()
+                && doc.sel.caret == pos =>
+        {
+            n
+        }
+        _ => 0,
+    }
+}
+
+/// Before typing in virtual space: the blanks up to the caret.
+fn fill_virtual(doc: &mut Document, view: &mut ViewState) {
+    let n = virtual_cols(doc, view);
+    view.virtual_space = None;
+    if n > 0 {
+        doc.insert(&" ".repeat(n));
+    }
+}
+
+/// The keys that move the caret in virtual space (Preferences > Editing
+/// 1 > Enable virtual space): Right goes on past the end of the line,
+/// Left and Backspace come back, Up and Down keep the column. True when
+/// the key was used.
+fn virtual_key(
+    doc: &mut Document,
+    view: &mut ViewState,
+    key: Key,
+    m: Modifiers,
+    page: isize,
+    s: &EditorSettings,
+) -> bool {
+    let tab = s.tab_width.max(1);
+    let v = virtual_cols(doc, view);
+    let plain = !(m.shift || m.ctrl || m.command || m.alt);
+    if !plain || doc.has_multiple() || view.rect.is_some() {
+        view.virtual_space = None;
+        return false;
+    }
+    let caret = doc.sel.caret;
+    let at_end = doc.sel.is_empty() && caret == doc.line_end(doc.line_of(caret));
+    match key {
+        Key::ArrowRight if at_end => {
+            view.virtual_space = Some((caret, v + 1));
+            view.desired_col = None;
+            true
+        }
+        Key::ArrowLeft | Key::Backspace if v > 0 => {
+            view.virtual_space = Some((caret, v - 1));
+            view.desired_col = None;
+            true
+        }
+        Key::ArrowUp | Key::ArrowDown | Key::PageUp | Key::PageDown => {
+            let lay = view.layout(doc, tab);
+            let want = *view
+                .desired_col
+                .get_or_insert(lay.locate(doc, caret, tab).1 + v);
+            handle_key(doc, view, key, m, page, s);
+            let pos = doc.sel.caret;
+            let lay = view.layout(doc, tab);
+            let col = lay.locate(doc, pos, tab).1;
+            view.virtual_space =
+                (doc.sel.is_empty() && pos == doc.line_end(doc.line_of(pos)) && want > col)
+                    .then(|| (pos, want - col));
+            true
+        }
+        _ => {
+            if is_navigation(key) || matches!(key, Key::Enter | Key::Delete | Key::Tab) {
+                view.virtual_space = None;
+            }
+            false
+        }
+    }
+}
+
+/// Moves (or with `copy` copies) the selection to `to`, the end of a
+/// drag of selected text.
+fn drop_selection(doc: &mut Document, to: usize, copy: bool) {
+    let (a, b) = (doc.sel.start(), doc.sel.end());
+    if !copy && (a..=b).contains(&to) {
+        doc.set_caret(to, false);
+        return;
+    }
+    let text = doc.slice(a, b);
+    let n = text.chars().count();
+    doc.begin_undo_group();
+    let at = if copy || to < a {
+        if !copy {
+            doc.replace_range(a, b, "");
+        }
+        doc.replace_range(to, to, &text);
+        to
+    } else {
+        doc.replace_range(to, to, &text);
+        doc.replace_range(a, b, "");
+        to - n
+    };
+    doc.end_undo_group();
+    doc.select(at, at + n);
+}
+
 /// Handles one key press. Returns true when the key was used.
 pub fn handle_key(
     doc: &mut Document,
@@ -893,27 +1106,95 @@ pub fn show(
     highlight: &mut crate::syntax::Highlighter,
     context_menu: impl FnOnce(&mut Ui),
 ) {
+    let p = s.prefs;
+    if p.border == 0 && !p.edge_line {
+        return show_editor(ui, doc, view, s, id, highlight, context_menu);
+    }
+    // Preferences > Margins/Border/Edge > Border Width: a gap around the
+    // editor, and the line around it unless "No edge"
+    let full = ui.available_rect_before_wrap();
+    ui.painter().rect_filled(full, 0.0, ui.visuals().panel_fill);
+    let mut inner = full.shrink(p.border as f32);
+    if p.edge_line {
+        let colour = ui.visuals().widgets.noninteractive.bg_stroke.color;
+        ui.painter().rect_stroke(
+            inner,
+            0.0,
+            Stroke::new(1.0, colour),
+            egui::StrokeKind::Inside,
+        );
+        inner = inner.shrink(1.0);
+    }
+    let mut child = ui.new_child(egui::UiBuilder::new().max_rect(inner));
+    show_editor(&mut child, doc, view, s, id, highlight, context_menu);
+    ui.allocate_rect(full, Sense::hover());
+}
+
+fn show_editor(
+    ui: &mut Ui,
+    doc: &mut Document,
+    view: &mut ViewState,
+    s: &EditorSettings,
+    id: egui::Id,
+    highlight: &mut crate::syntax::Highlighter,
+    context_menu: impl FnOnce(&mut Ui),
+) {
+    use crate::editing_prefs::{CaretShape, FoldStyle, LineIndicator};
+    let pf = s.prefs;
     let k = s.colors;
     let font = FontId::monospace(s.font_size);
     let (char_w, row_h) = ui.fonts_mut(|f| (f.glyph_width(&font, 'm'), f.row_height(&font)));
     let row_h = row_h.ceil();
     let tab = s.tab_width.max(1);
+    // Disable advanced scrolling feature: no smooth scrolling
+    if pf.plain_scrolling {
+        ui.style_mut().scroll_animation = egui::style::ScrollAnimation::none();
+    }
 
     let lines = doc.len_lines();
-    let digits = lines.to_string().len().max(1);
-    // Line-number margin plus the bookmark and fold margins of Notepad++.
-    let number_w = (digits as f32 * char_w + 8.0).ceil();
-    let gutter_w = number_w + 16.0 + 14.0;
-    let text_left = gutter_w + 2.0;
+    // Line Number: as wide as the last line on screen needs (at least 3
+    // digits), or with "Constant width" the last line of the document
+    // (at least 4), as Notepad++ sizes it
+    let digits = if pf.numbers_dynamic {
+        view.visible_lines.1.max(1).to_string().len().max(3)
+    } else {
+        lines.to_string().len().max(4)
+    };
+    // The margins of Notepad++: line numbers, bookmarks, change history
+    // and folding, each of which the Margins page can leave out.
+    let number_w = if pf.line_numbers {
+        (digits as f32 * char_w + 8.0).ceil()
+    } else {
+        0.0
+    };
+    let mark_w = if pf.bookmark_margin { 16.0 } else { 0.0 };
+    let history_w = if pf.history_margin { 4.0 } else { 0.0 };
+    let fold_w = if pf.fold_style == FoldStyle::None {
+        0.0
+    } else {
+        14.0
+    };
+    let fold_left = number_w + mark_w + history_w;
+    let gutter_w = fold_left + fold_w;
 
     let outer = ui.available_rect_before_wrap();
+    // Padding: room between the margins and the text, and at the right;
+    // in Distraction Free a share of the width on both sides
+    let free = if pf.distraction_free {
+        (outer.width() / pf.distraction_free_div.max(3) as f32).floor()
+    } else {
+        0.0
+    };
+    let text_left = gutter_w + 2.0 + pf.padding_left as f32 + free;
+    let pad_right = pf.padding_right as f32 + free;
     ui.painter().rect_filled(outer, 0.0, k.bg);
     let page_rows = ((outer.height() / row_h) as isize - 1).max(1);
     // Word wrap: as many columns as fit beside the margins and the
     // vertical scroll bar.
-    let room = outer.width() - text_left - ui.spacing().scroll.allocated_width() - 4.0;
+    let room = outer.width() - text_left - pad_right - ui.spacing().scroll.allocated_width() - 4.0;
     view.text_cols = ((room / char_w).floor() as usize).max(8);
     view.wrap_cols = s.word_wrap.then_some(view.text_cols);
+    view.wrap_indent = pf.wrap_indent;
 
     check_rect(doc, view);
 
@@ -949,8 +1230,8 @@ pub fn show(
                 match &ev {
                     Event::Text(_) | Event::Paste(_) | Event::Ime(_) => continue,
                     Event::Cut => {
-                        if doc.any_selected() {
-                            ui.ctx().copy_text(doc.selections_text());
+                        if let Some(t) = copy_text(doc, pf.line_copy_cut) {
+                            ui.ctx().copy_text(t);
                         }
                         continue;
                     }
@@ -963,25 +1244,42 @@ pub fn show(
             match ev {
                 Event::Text(t) => {
                     let m = ui.input(|i| i.modifiers);
-                    if !(m.ctrl || m.command) || m.alt {
+                    // Prevent control character (C0 code) typing into document
+                    let t = if pf.no_input_c0 {
+                        strip_c0(&t).into_owned()
+                    } else {
+                        t
+                    };
+                    if (!(m.ctrl || m.command) || m.alt) && !t.is_empty() {
+                        fill_virtual(doc, view);
                         type_multi(doc, view, &t, tab);
                         after_typing(doc, view, &t, s);
                         view.lsp.typed = t.chars().last();
                     }
                 }
                 Event::Copy => {
-                    if doc.any_selected() {
-                        ui.ctx().copy_text(doc.selections_text());
+                    if let Some(t) = copy_text(doc, pf.line_copy_cut) {
+                        ui.ctx().copy_text(t);
                     }
                 }
-                Event::Cut => cut_multi(doc, view, tab, |t| ui.ctx().copy_text(t)),
+                Event::Cut => {
+                    cut_multi(doc, view, tab, pf.line_copy_cut, |t| ui.ctx().copy_text(t))
+                }
                 // Text composed by an input method or an on-screen keyboard.
-                Event::Ime(egui::ImeEvent::Commit(t)) => type_multi(doc, view, &t, tab),
+                Event::Ime(egui::ImeEvent::Commit(t)) => {
+                    fill_virtual(doc, view);
+                    type_multi(doc, view, &t, tab)
+                }
                 Event::Paste(t) if view.paste_to_bookmarks => {
                     view.paste_to_bookmarks = false;
                     paste_to_bookmarked_lines(doc, &t);
                 }
-                Event::Paste(t) => paste_multi(doc, view, &t, tab),
+                Event::Paste(t) => {
+                    fill_virtual(doc, view);
+                    if !paste_line(doc, &t) {
+                        paste_multi(doc, view, &t, tab)
+                    }
+                }
                 Event::Key {
                     key,
                     pressed: true,
@@ -994,7 +1292,10 @@ pub fn show(
                         && view.lsp.calltip.is_some()
                     {
                         view.lsp.calltip = None;
-                    } else if !(plain && crate::lsp_ui::completion_key(&mut view.lsp, key)) {
+                    } else if !(plain && crate::lsp_ui::completion_key(&mut view.lsp, key))
+                        && !(pf.virtual_space
+                            && virtual_key(doc, view, key, modifiers, page_rows, s))
+                    {
                         handle_key_multi(doc, view, key, modifiers, page_rows, s);
                     }
                 }
@@ -1023,7 +1324,14 @@ pub fn show(
     } else {
         text_left + (view.max_cols + 8) as f32 * char_w
     };
-    let content_h = rows as f32 * row_h;
+    // Enable scrolling beyond last line: the last line can go up to the
+    // top of the window
+    let beyond = if pf.scroll_beyond_last_line {
+        (outer.height() - row_h).max(0.0)
+    } else {
+        0.0
+    };
+    let content_h = rows as f32 * row_h + beyond;
     let reveal = if view.reveal_caret {
         Some(lay.locate(doc, doc.sel.caret, tab))
     } else {
@@ -1095,7 +1403,10 @@ pub fn show(
             let col = ((p.x - origin.x - text_left) / char_w + 0.5)
                 .floor()
                 .max(0.0) as usize;
-            (line, col_of(&text, s0, tab) + col)
+            (
+                line,
+                col_of(&text, s0, tab) + col.saturating_sub(lay.indent(line, seg)),
+            )
         };
 
         // ---- mouse -------------------------------------------------------
@@ -1124,7 +1435,7 @@ pub fn show(
             .filter(|p| in_margin(*p));
         if let Some(p) = margin_click {
             let line = lay.line_of_row(row_at(p).min(rows - 1)).0;
-            if resp.clicked() && p.x >= clip.left() + number_w + 16.0 {
+            if resp.clicked() && fold_w > 0.0 && p.x >= clip.left() + fold_left {
                 // the fold margin: a click on a header folds or unfolds it,
                 // one next to hidden lines shows them
                 if !doc.show_hidden_near(line)
@@ -1133,7 +1444,10 @@ pub fn show(
                     let folded = doc.is_folded(line);
                     doc.set_folded(line, !folded);
                 }
-            } else if resp.clicked() && p.x >= clip.left() + number_w {
+            } else if resp.clicked()
+                && p.x >= clip.left() + number_w
+                && p.x < clip.left() + number_w + mark_w
+            {
                 // a click in the bookmark margin toggles the line's bookmark
                 doc.toggle_bookmark(line);
             }
@@ -1192,7 +1506,20 @@ pub fn show(
                 let pos = hit(at, doc);
                 view.desired_col = None;
                 view.lsp.completion = None;
-                if m.alt && !view.touch {
+                // a drag that starts in the selection drags its text
+                // (unless Preferences > Editing 1 disables it)
+                let drags_text = resp.drag_started()
+                    && !pf.no_drag_drop
+                    && !(m.alt || m.shift || multi || view.touch)
+                    && view.rect.is_none()
+                    && !doc.has_multiple()
+                    && !doc.sel.is_empty()
+                    && doc.sel.start() < pos
+                    && pos < doc.sel.end();
+                if drags_text {
+                    view.drag = Some(DragMode::Move);
+                    view.drop_at = Some(pos);
+                } else if m.alt && !view.touch {
                     // Alt+click/drag: a column selection; Alt+Shift+click
                     // stretches the one there is
                     let corner = cell(at, doc);
@@ -1227,6 +1554,14 @@ pub fn show(
                     view.rect = None;
                     doc.set_caret(pos, m.shift);
                     view.drag = Some(DragMode::Stream);
+                    // Enable virtual space: a click past the end of a
+                    // line puts the caret there
+                    if pf.virtual_space && !m.shift {
+                        let (_, col) = cell(at, doc);
+                        let end = line_col(doc, pos, tab).1;
+                        let at_end = pos == doc.line_end(doc.line_of(pos));
+                        view.virtual_space = (at_end && col > end).then(|| (pos, col - end));
+                    }
                     // Ctrl+click goes to the definition, as in zedex, when
                     // it does not add a caret
                     if resp.clicked() && ctrl && !s.multi_editing {
@@ -1241,6 +1576,7 @@ pub fn show(
                         view.rect = Some(r);
                         apply_rect(doc, &r, tab);
                     }
+                    (Some(DragMode::Move), _) => view.drop_at = Some(pos),
                     (Some(DragMode::Add), _) => {
                         let main = Selection {
                             anchor: doc.sel.anchor,
@@ -1258,7 +1594,32 @@ pub fn show(
             }
         }
         if resp.drag_stopped() {
+            if view.drag == Some(DragMode::Move) {
+                if let Some(to) = view.drop_at.take() {
+                    let m = ui.input(|i| i.modifiers);
+                    drop_selection(doc, to, m.ctrl || m.command);
+                }
+            }
             view.drag = None;
+        }
+        // a right click outside the selection moves the caret there,
+        // unless Preferences > Editing 1 keeps the selection
+        if resp.secondary_clicked() && !pf.right_click_keeps_selection {
+            if let Some(at) = resp
+                .interact_pointer_pos()
+                .map(flip)
+                .filter(|p| !in_margin(*p))
+            {
+                let pos = hit(at, doc);
+                let inside = doc
+                    .selections()
+                    .iter()
+                    .any(|s| !s.is_empty() && s.start() <= pos && pos <= s.end());
+                if !inside {
+                    view.rect = None;
+                    doc.set_caret(pos, false);
+                }
+            }
         }
         if resp.clicked() || resp.drag_started() || resp.long_touched() {
             ui.memory_mut(|m| m.request_focus(id));
@@ -1295,6 +1656,18 @@ pub fn show(
         let ws = Stroke::new(1.0, k.whitespace);
         // rows that start a line: they get its number and bookmark
         let mut numbered: Vec<(f32, usize)> = Vec::new();
+        // Change History: changed lines, true once saved
+        let changed = doc.changed_lines();
+        let history_colour = |saved: bool| {
+            if saved {
+                Color32::from_rgb(0x00, 0xA0, 0x00)
+            } else {
+                Color32::from_rgb(0xFF, 0x80, 0x00)
+            }
+        };
+        // the rows of the caret's line, for the Frame indicator
+        let mut caret_rows: Option<Rect> = None;
+        let edge_bg = pf.edge_background_column().map(usize::from);
         let mut row = first;
         while row < last {
             let (line, first_seg) = lay.line_of_row(row);
@@ -1316,19 +1689,44 @@ pub fn show(
                 let y = origin.y + r as f32 * row_h;
                 let (s0, s1) = lay.segment(line, seg, len);
                 let (c0, c1) = (col_of(&text, s0, tab), col_of(&text, s1, tab));
-                let x_of = |col: usize| origin.x + text_left + (col - c0) as f32 * char_w;
+                // rows after the first of a wrapped line may start further in
+                let ind = lay.indent(line, seg) as f32 * char_w;
+                let x_of = |col: usize| origin.x + text_left + ind + (col - c0) as f32 * char_w;
                 let last_seg = seg + 1 == segs;
                 if seg == 0 {
                     numbered.push((y, line));
                 }
 
                 if line == caret_line {
-                    painter.rect_filled(
-                        Rect::from_min_max(pos2(clip.left(), y), pos2(clip.right(), y + row_h)),
-                        0.0,
-                        k.current_line,
-                    );
+                    let band =
+                        Rect::from_min_max(pos2(clip.left(), y), pos2(clip.right(), y + row_h));
+                    match pf.current_line {
+                        LineIndicator::Highlight => {
+                            painter.rect_filled(band, 0.0, k.current_line);
+                        }
+                        LineIndicator::Frame(_) => {
+                            caret_rows = Some(caret_rows.map_or(band, |r| r.union(band)));
+                        }
+                        LineIndicator::None => {}
+                    }
                 }
+                // Vertical edge in Background mode: the text past the
+                // column on the edge colour
+                if let Some(edge) = edge_bg {
+                    if c1 > edge.max(c0) {
+                        painter.rect_filled(
+                            Rect::from_min_max(
+                                pos2(x_of(edge.max(c0)), y),
+                                pos2(x_of(c1), y + row_h),
+                            ),
+                            0.0,
+                            k.edge,
+                        );
+                    }
+                }
+                // selected parts of the row, for the custom selection
+                // foreground
+                let mut selected: Vec<Rect> = Vec::new();
                 // styled text: the Mark tab of Find and the token styles
                 for &(style, m_a, m_b) in marks
                     .iter()
@@ -1349,11 +1747,9 @@ pub fn show(
                         let a = (*lo).max(c0);
                         let b = if last_seg { *hi } else { (*hi).min(c1) };
                         if b > a {
-                            painter.rect_filled(
-                                Rect::from_min_max(pos2(x_of(a), y), pos2(x_of(b), y + row_h)),
-                                0.0,
-                                k.selection,
-                            );
+                            let r = Rect::from_min_max(pos2(x_of(a), y), pos2(x_of(b), y + row_h));
+                            painter.rect_filled(r, 0.0, k.selection);
+                            selected.push(r);
                         }
                     }
                     _ => {
@@ -1366,12 +1762,10 @@ pub fn show(
                             if last_seg && sel_b > start + len {
                                 b += 1.0; // the line ending is selected too
                             }
-                            let x1 = origin.x + text_left + (b - c0 as f32) * char_w;
-                            painter.rect_filled(
-                                Rect::from_min_max(pos2(x_of(a), y), pos2(x1, y + row_h)),
-                                0.0,
-                                k.selection,
-                            );
+                            let x1 = origin.x + text_left + ind + (b - c0 as f32) * char_w;
+                            let r = Rect::from_min_max(pos2(x_of(a), y), pos2(x1, y + row_h));
+                            painter.rect_filled(r, 0.0, k.selection);
+                            selected.push(r);
                         }
                     }
                 }
@@ -1401,6 +1795,19 @@ pub fn show(
                     .filter(|r| !r.is_empty());
                 if c1 > c0 {
                     let piece: String = expanded[c0..c1.min(expanded.len())].iter().collect();
+                    let piece = if rtl {
+                        piece.chars().rev().collect()
+                    } else {
+                        piece
+                    };
+                    // Apply custom color to selected text foreground: the
+                    // selected text in one colour, drawn over in its place
+                    let recolour = if pf.selected_fg {
+                        selected.clone()
+                    } else {
+                        Vec::new()
+                    };
+                    let single = piece.clone();
                     match runs {
                         Some(runs) => {
                             let mut job = colored_job(&chars, runs, tab, c0, c1, &font, k.fg);
@@ -1412,11 +1819,6 @@ pub fn show(
                             painter.galley(pos2(x_of(c0), y), galley, k.fg);
                         }
                         None => {
-                            let piece = if rtl {
-                                piece.chars().rev().collect()
-                            } else {
-                                piece
-                            };
                             painter.text(
                                 pos2(x_of(c0), y),
                                 Align2::LEFT_TOP,
@@ -1425,6 +1827,31 @@ pub fn show(
                                 k.fg,
                             );
                         }
+                    }
+                    for r in recolour {
+                        let over = painter.with_clip_rect(r.intersect(clip));
+                        over.rect_filled(r, 0.0, k.selection);
+                        over.text(
+                            pos2(x_of(c0), y),
+                            Align2::LEFT_TOP,
+                            single.clone(),
+                            font.clone(),
+                            k.selected_fg,
+                        );
+                    }
+                }
+                // Change History > Show in the text: the changed lines
+                // underlined in the colour of their state
+                if pf.history_text && c1 > c0 {
+                    if let Some(saved) = changed.get(&line) {
+                        painter.rect_filled(
+                            Rect::from_min_max(
+                                pos2(x_of(c0), y + row_h - 2.0),
+                                pos2(x_of(c1), y + row_h),
+                            ),
+                            0.0,
+                            history_colour(*saved),
+                        );
                     }
                 }
 
@@ -1457,22 +1884,37 @@ pub fn show(
                 if s.show_npc || s.show_cc {
                     let mut col = c0;
                     for &c in &chars[s0..s1] {
-                        let name = if s.show_cc { control_name(c) } else { None }.or_else(|| {
-                            if s.show_npc {
-                                npc_name(c)
+                        // Preferences > Editing 2 > Non-Printing Characters:
+                        // abbreviation or code point, and the colour; the
+                        // control characters follow them only when asked
+                        let cc = if s.show_cc { control_name(c) } else { None };
+                        let npc = if s.show_npc && cc.is_none() {
+                            npc_name(c)
+                        } else {
+                            None
+                        };
+                        let styled = npc.is_some() || (cc.is_some() && pf.npc_include_cc);
+                        let name = cc.or(npc).map(|n| {
+                            if styled && pf.npc_codepoint {
+                                format!("U+{:04X}", c as u32)
                             } else {
-                                None
+                                n.to_string()
                             }
                         });
+                        let colour = if styled && pf.npc_custom_color {
+                            k.npc_custom
+                        } else {
+                            k.fg
+                        };
                         if let Some(name) = name {
                             let small = FontId::monospace((s.font_size * 0.55).max(6.0));
-                            let galley = painter.layout_no_wrap(name.to_string(), small, k.bg);
+                            let galley = painter.layout_no_wrap(name, small, k.bg);
                             let w = galley.size().x.max(char_w - 2.0) + 2.0;
                             let r = Rect::from_min_size(
                                 pos2(x_of(col) + 1.0, y + 2.0),
                                 vec2(w, row_h - 4.0),
                             );
-                            painter.rect_filled(r, 2.0, k.fg);
+                            painter.rect_filled(r, 2.0, colour);
                             painter.galley(
                                 pos2(r.left() + 1.0, r.center().y - galley.size().y / 2.0),
                                 galley,
@@ -1497,14 +1939,36 @@ pub fn show(
                     if !label.is_empty() {
                         let small = FontId::monospace((s.font_size * 0.7).max(7.0));
                         let x = x_of(c1) + 2.0;
-                        let galley =
-                            painter.layout_no_wrap(label.to_string(), small, Color32::WHITE);
-                        let r = Rect::from_min_size(
-                            pos2(x, y + (row_h - galley.size().y) / 2.0 - 1.0),
-                            galley.size() + egui::vec2(4.0, 2.0),
-                        );
-                        painter.rect_filled(r, 3.0, Color32::from_rgb(0x60, 0x60, 0x60));
-                        painter.galley(r.min + egui::vec2(2.0, 1.0), galley, Color32::WHITE);
+                        // Preferences > Editing 2 > EOL (CRLF): a rounded
+                        // box or plain text, in a custom colour if asked
+                        if pf.eol_plain {
+                            let colour = if pf.eol_custom_color {
+                                k.eol_custom
+                            } else {
+                                k.whitespace
+                            };
+                            let galley = painter.layout_no_wrap(label.to_string(), small, colour);
+                            let top = y + (row_h - galley.size().y) / 2.0;
+                            painter.galley(pos2(x, top), galley, colour);
+                        } else {
+                            let box_colour = if pf.eol_custom_color {
+                                k.eol_custom
+                            } else {
+                                Color32::from_rgb(0x60, 0x60, 0x60)
+                            };
+                            let ink = if pf.eol_custom_color {
+                                k.bg
+                            } else {
+                                Color32::WHITE
+                            };
+                            let galley = painter.layout_no_wrap(label.to_string(), small, ink);
+                            let r = Rect::from_min_size(
+                                pos2(x, y + (row_h - galley.size().y) / 2.0 - 1.0),
+                                galley.size() + egui::vec2(4.0, 2.0),
+                            );
+                            painter.rect_filled(r, 3.0, box_colour);
+                            painter.galley(r.min + egui::vec2(2.0, 1.0), galley, ink);
+                        }
                     }
                 }
                 if s.wrap_symbol && !last_seg {
@@ -1524,6 +1988,28 @@ pub fn show(
 
         if !guides.is_empty() {
             painter.add(guides);
+        }
+        // Current Line Indicator > Frame
+        if let (Some(band), LineIndicator::Frame(w)) = (caret_rows, pf.current_line) {
+            let band = Rect::from_min_max(pos2(clip.left() + gutter_w, band.top()), band.max);
+            painter.rect_stroke(
+                band,
+                0.0,
+                Stroke::new(w as f32, k.current_line),
+                egui::StrokeKind::Inside,
+            );
+        }
+        // Vertical Edge Settings: a line at each column
+        if edge_bg.is_none() {
+            for &col in pf.edges() {
+                let x = (origin.x + text_left + col as f32 * char_w).round() + 0.5;
+                if x > clip.left() + gutter_w && x < clip.right() {
+                    painter.line_segment(
+                        [pos2(x, clip.top()), pos2(x, clip.bottom())],
+                        Stroke::new(1.0, k.edge),
+                    );
+                }
+            }
         }
 
         // ---- language server: diagnostics and hover ----------------------
@@ -1578,7 +2064,9 @@ pub fn show(
                 let x = origin.x + text_left + col as f32 * char_w;
                 let y = origin.y + r as f32 * row_h;
                 let cell = Rect::from_min_size(pos2(x, y), egui::vec2(char_w, row_h));
-                let bg = if doc.line_of(pos) == caret_line {
+                let bg = if doc.line_of(pos) == caret_line
+                    && pf.current_line == LineIndicator::Highlight
+                {
                     k.current_line
                 } else {
                     k.bg
@@ -1619,27 +2107,47 @@ pub fn show(
         if focused {
             // every caret, the main one included; in a column selection
             // they stand in its column, past short lines too
-            let carets: Vec<(usize, usize)> = match view.rect {
+            // (row, column, and the character a block caret covers)
+            let block = matches!(pf.caret, CaretShape::Block | CaretShape::BlockAfter);
+            let virtual_n = virtual_cols(doc, view);
+            let carets: Vec<(usize, usize, Option<usize>)> = match view.rect {
                 Some(r) => r
                     .lines()
                     .map(|line| {
                         let pos = pos_at_col(doc, line, r.caret.1, tab);
                         let (row, col) = lay.locate(doc, pos, tab);
                         let (_, at) = line_col(doc, pos, tab);
-                        (row, col + r.caret.1.saturating_sub(at))
+                        (row, col + r.caret.1.saturating_sub(at), None)
                     })
                     .collect(),
                 None => doc
                     .selections()
                     .iter()
-                    .map(|s| lay.locate(doc, s.caret, tab))
+                    .enumerate()
+                    .map(|(i, s)| {
+                        // "Block" covers the last selected character when
+                        // the selection ends at the caret, "Block After"
+                        // the one after it
+                        let inside =
+                            pf.caret == CaretShape::Block && !s.is_empty() && s.caret > s.anchor;
+                        let pos = if inside { s.caret - 1 } else { s.caret };
+                        let (row, col) = lay.locate(doc, pos, tab);
+                        // the main caret may stand in virtual space
+                        let extra = if i == 0 { virtual_n } else { 0 };
+                        (row, col + extra, (block && extra == 0).then_some(pos))
+                    })
                     .collect(),
             };
+            // Caret Settings > Blink rate: on for half the period, off for
+            // the other half; the slowest end does not blink
             let t = ui.input(|i| i.time);
-            let on = (t * 1000.0) as u64 % 1200 < 600;
-            ui.ctx()
-                .request_repaint_after(std::time::Duration::from_millis(100));
-            for (row, col) in carets {
+            let half = pf.blink_ms as u64;
+            let on = half == 0 || (t * 1000.0) as u64 % (2 * half) < half;
+            if half > 0 {
+                ui.ctx()
+                    .request_repaint_after(std::time::Duration::from_millis(half.min(100)));
+            }
+            for (row, col, under) in carets {
                 if !on || !(first..last).contains(&row) {
                     continue;
                 }
@@ -1651,7 +2159,35 @@ pub fn show(
                         [pos2(x, y + row_h - 1.0), pos2(x + char_w, y + row_h - 1.0)],
                         Stroke::new(2.0, k.caret),
                     );
-                } else {
+                } else if block {
+                    // the character in the background colour on the caret's
+                    painter.rect_filled(
+                        Rect::from_min_size(pos2(x, y), vec2(char_w, row_h)),
+                        0.0,
+                        k.caret,
+                    );
+                    let ch = under
+                        .filter(|p| *p < doc.line_end(doc.line_of(*p)))
+                        .map(|p| doc.slice(p, p + 1))
+                        .filter(|c| c != "\t");
+                    if let Some(ch) = ch {
+                        painter.text(pos2(x, y), Align2::LEFT_TOP, ch, font.clone(), k.bg);
+                    }
+                } else if let CaretShape::Line(w @ 1..) = pf.caret {
+                    let w = w as f32;
+                    painter.rect_filled(
+                        Rect::from_min_size(pos2(x - (w / 2.0).floor(), y), vec2(w, row_h)),
+                        0.0,
+                        k.caret,
+                    );
+                }
+            }
+            // where dragged text would go
+            if let (Some(DragMode::Move), Some(to)) = (view.drag, view.drop_at) {
+                let (row, col) = lay.locate(doc, to, tab);
+                if (first..last).contains(&row) {
+                    let x = (origin.x + text_left + col as f32 * char_w).round();
+                    let y = origin.y + row as f32 * row_h;
                     painter
                         .line_segment([pos2(x, y), pos2(x, y + row_h)], Stroke::new(1.0, k.caret));
                 }
@@ -1704,29 +2240,34 @@ pub fn show(
         // ---- margins (stay put while scrolling horizontally) -------------
         let gx = clip.left();
         painter.rect_filled(
-            Rect::from_min_max(
-                pos2(gx, clip.top()),
-                pos2(gx + number_w + 16.0, clip.bottom()),
-            ),
+            Rect::from_min_max(pos2(gx, clip.top()), pos2(gx + fold_left, clip.bottom())),
             0.0,
             k.margin_bg,
         );
-        painter.rect_filled(
-            Rect::from_min_max(
-                pos2(gx + number_w + 16.0, clip.top()),
-                pos2(gx + gutter_w, clip.bottom()),
-            ),
-            0.0,
-            k.fold_margin,
-        );
-        let changed = doc.changed_lines();
-        let levels = view.folds.as_ref().map(|f| f.2.clone());
+        if fold_w > 0.0 {
+            painter.rect_filled(
+                Rect::from_min_max(
+                    pos2(gx + fold_left, clip.top()),
+                    pos2(gx + gutter_w, clip.bottom()),
+                ),
+                0.0,
+                k.fold_margin,
+            );
+        }
+        let levels = view
+            .folds
+            .as_ref()
+            .map(|f| f.2.clone())
+            .filter(|_| fold_w > 0.0);
         let folded = doc.folded_lines();
         let hidden_ranges = doc.hidden_ranges();
-        let fold_x = gx + number_w + 16.0 + 7.0;
+        let fold_x = gx + fold_left + 7.0;
         let fold_ink = k.margin_fg;
+        let ink = Stroke::new(1.0, fold_ink);
+        let tree = matches!(pf.fold_style, FoldStyle::Box | FoldStyle::Circle);
         // the lines of the folds the screen shows: from the header down
-        if let Some(levels) = &levels {
+        // (the tree styles only)
+        if let Some(levels) = levels.as_ref().filter(|_| tree) {
             for &(y, line) in &numbered {
                 if levels.is_header(line) && !folded.contains(&line) {
                     let rows_down = (levels.last_child(line) + 1..doc.len_lines())
@@ -1738,44 +2279,93 @@ pub fn show(
                             pos2(fold_x, y + row_h / 2.0 + 4.0),
                             pos2(fold_x, bottom - 2.0),
                         ],
-                        Stroke::new(1.0, fold_ink),
+                        ink,
                     );
-                    painter.line_segment(
-                        [pos2(fold_x, bottom - 2.0), pos2(fold_x + 4.0, bottom - 2.0)],
-                        Stroke::new(1.0, fold_ink),
-                    );
+                    if pf.fold_style == FoldStyle::Circle {
+                        // a rounded end
+                        painter.line_segment(
+                            [pos2(fold_x, bottom - 2.0), pos2(fold_x + 3.0, bottom - 1.0)],
+                            ink,
+                        );
+                    } else {
+                        painter.line_segment(
+                            [pos2(fold_x, bottom - 2.0), pos2(fold_x + 4.0, bottom - 2.0)],
+                            ink,
+                        );
+                    }
                 }
             }
         }
         for (y, line) in numbered {
             if let Some(levels) = &levels {
                 if levels.is_header(line) {
-                    // a boxed minus, or a plus when folded
                     let c = pos2(fold_x, y + row_h / 2.0);
-                    let r = Rect::from_center_size(c, vec2(8.0, 8.0));
-                    painter.rect_filled(r, 0.0, k.fold_margin);
-                    painter.rect_stroke(
-                        r,
-                        0.0,
-                        Stroke::new(1.0, fold_ink),
-                        egui::StrokeKind::Inside,
-                    );
-                    painter.line_segment(
-                        [pos2(c.x - 2.5, c.y), pos2(c.x + 2.5, c.y)],
-                        Stroke::new(1.0, fold_ink),
-                    );
-                    if folded.contains(&line) {
-                        painter.line_segment(
-                            [pos2(c.x, c.y - 2.5), pos2(c.x, c.y + 2.5)],
-                            Stroke::new(1.0, fold_ink),
-                        );
+                    let is_folded = folded.contains(&line);
+                    let minus = [pos2(c.x - 2.5, c.y), pos2(c.x + 2.5, c.y)];
+                    let bar = [pos2(c.x, c.y - 2.5), pos2(c.x, c.y + 2.5)];
+                    match pf.fold_style {
+                        // a boxed minus, or a plus when folded
+                        FoldStyle::Box => {
+                            let r = Rect::from_center_size(c, vec2(8.0, 8.0));
+                            painter.rect_filled(r, 0.0, k.fold_margin);
+                            painter.rect_stroke(r, 0.0, ink, egui::StrokeKind::Inside);
+                            painter.line_segment(minus, ink);
+                            if is_folded {
+                                painter.line_segment(bar, ink);
+                            }
+                        }
+                        // the same in a circle
+                        FoldStyle::Circle => {
+                            painter.circle_filled(c, 4.5, k.fold_margin);
+                            painter.circle_stroke(c, 4.5, ink);
+                            painter.line_segment(minus, ink);
+                            if is_folded {
+                                painter.line_segment(bar, ink);
+                            }
+                        }
+                        // a bare minus or plus
+                        FoldStyle::Simple => {
+                            let wide = Stroke::new(1.5, fold_ink);
+                            painter
+                                .line_segment([pos2(c.x - 3.5, c.y), pos2(c.x + 3.5, c.y)], wide);
+                            if is_folded {
+                                painter.line_segment(
+                                    [pos2(c.x, c.y - 3.5), pos2(c.x, c.y + 3.5)],
+                                    wide,
+                                );
+                            }
+                        }
+                        // an arrow down, or right when folded
+                        FoldStyle::Arrow => {
+                            let points = if is_folded {
+                                vec![
+                                    pos2(c.x - 2.0, c.y - 4.0),
+                                    pos2(c.x + 3.0, c.y),
+                                    pos2(c.x - 2.0, c.y + 4.0),
+                                ]
+                            } else {
+                                vec![
+                                    pos2(c.x - 4.0, c.y - 2.0),
+                                    pos2(c.x + 4.0, c.y - 2.0),
+                                    pos2(c.x, c.y + 3.0),
+                                ]
+                            };
+                            painter.add(egui::Shape::convex_polygon(
+                                points,
+                                fold_ink,
+                                Stroke::NONE,
+                            ));
+                        }
+                        FoldStyle::None => {}
+                    }
+                    if is_folded {
                         // the line under a folded header
                         painter.line_segment(
                             [
                                 pos2(gx + gutter_w, y + row_h - 0.5),
                                 pos2(clip.right(), y + row_h - 0.5),
                             ],
-                            Stroke::new(1.0, fold_ink),
+                            ink,
                         );
                     }
                 }
@@ -1809,26 +2399,28 @@ pub fn show(
                 }
             }
             // Change History: orange until saved, then green
-            if let Some(saved) = changed.get(&line) {
-                let colour = if *saved {
-                    Color32::from_rgb(0x00, 0xA0, 0x00)
-                } else {
-                    Color32::from_rgb(0xFF, 0x80, 0x00)
-                };
-                painter.rect_filled(
-                    Rect::from_min_size(pos2(gx + number_w + 16.0, y), vec2(3.0, row_h)),
-                    0.0,
-                    colour,
+            if history_w > 0.0 {
+                if let Some(saved) = changed.get(&line) {
+                    painter.rect_filled(
+                        Rect::from_min_size(
+                            pos2(gx + number_w + mark_w, y),
+                            vec2(history_w - 1.0, row_h),
+                        ),
+                        0.0,
+                        history_colour(*saved),
+                    );
+                }
+            }
+            if number_w > 0.0 {
+                painter.text(
+                    pos2(gx + number_w - 4.0, y),
+                    Align2::RIGHT_TOP,
+                    (line + 1).to_string(),
+                    font.clone(),
+                    k.margin_fg,
                 );
             }
-            painter.text(
-                pos2(gx + number_w - 4.0, y),
-                Align2::RIGHT_TOP,
-                (line + 1).to_string(),
-                font.clone(),
-                k.margin_fg,
-            );
-            if doc.has_bookmark(line) {
+            if mark_w > 0.0 && doc.has_bookmark(line) {
                 let c = pos2(gx + number_w + 8.0, y + row_h / 2.0);
                 let r = (row_h / 2.0 - 2.0).min(6.0);
                 painter.circle_filled(c, r, BOOKMARK);
@@ -2090,8 +2682,92 @@ mod tests {
             wrap_symbol: false,
             multi_editing: true,
             column_to_multi: true,
+            prefs: Default::default(),
             colors: crate::theme::Theme::new(crate::theme::Mode::Light).editor,
         }
+    }
+
+    #[test]
+    fn copy_and_cut_line_without_selection() {
+        let mut doc = Document::from_bytes(b"one\ntwo\nthree");
+        doc.set_caret(5, false); // in "two"
+        assert_eq!(copy_text(&doc, false), None);
+        assert_eq!(copy_text(&doc, true).as_deref(), Some("two\n"));
+        // pasted, the copied line goes in above the caret's line
+        assert!(paste_line(&mut doc, "two\n"));
+        assert_eq!(doc.text(), "one\ntwo\ntwo\nthree");
+        let mut view = ViewState::default();
+        let mut cut = String::new();
+        doc.set_caret(doc.len_chars(), false); // on "three", the last line
+        cut_multi(&mut doc, &mut view, 4, true, |t| cut = t);
+        assert_eq!(cut, "three\n");
+        assert_eq!(doc.text(), "one\ntwo\ntwo");
+    }
+
+    #[test]
+    fn control_characters_are_not_typed() {
+        assert_eq!(strip_c0("a\u{1}b\tc"), "ab\tc");
+        assert_eq!(strip_c0("plain"), "plain");
+    }
+
+    #[test]
+    fn dragged_text_moves_or_copies() {
+        let mut doc = Document::from_bytes(b"abc def ghi");
+        doc.select(0, 3);
+        drop_selection(&mut doc, 8, false);
+        assert_eq!(doc.text(), " def abcghi");
+        assert_eq!(doc.selected_text(), "abc");
+        doc.select(1, 4); // "def"
+        drop_selection(&mut doc, 0, true);
+        assert_eq!(doc.text(), "def def abcghi");
+        // dropped inside itself: only the caret moves
+        doc.select(0, 3);
+        drop_selection(&mut doc, 2, false);
+        assert_eq!(doc.text(), "def def abcghi");
+        assert!(doc.sel.is_empty());
+    }
+
+    #[test]
+    fn virtual_space_keys() {
+        let mut s = settings();
+        s.prefs.virtual_space = true;
+        let mut doc = Document::from_bytes(b"ab\nabcdef");
+        let mut view = ViewState::default();
+        doc.set_caret(2, false); // end of "ab"
+        let none = Modifiers::NONE;
+        assert!(virtual_key(
+            &mut doc,
+            &mut view,
+            Key::ArrowRight,
+            none,
+            10,
+            &s
+        ));
+        assert!(virtual_key(
+            &mut doc,
+            &mut view,
+            Key::ArrowRight,
+            none,
+            10,
+            &s
+        ));
+        assert_eq!(virtual_cols(&doc, &view), 2);
+        // down keeps the column: 4 on the longer line
+        assert!(virtual_key(
+            &mut doc,
+            &mut view,
+            Key::ArrowDown,
+            none,
+            10,
+            &s
+        ));
+        assert_eq!(doc.sel.caret, 3 + 4);
+        assert!(virtual_key(&mut doc, &mut view, Key::ArrowUp, none, 10, &s));
+        assert_eq!((doc.sel.caret, virtual_cols(&doc, &view)), (2, 2));
+        // typing there fills the gap with blanks
+        fill_virtual(&mut doc, &mut view);
+        doc.insert("x");
+        assert_eq!(doc.line_text(0), "ab  x");
     }
 
     #[test]
@@ -2132,7 +2808,7 @@ mod tests {
         view.rect = Some(r);
         assert_eq!(doc.selections_text(), "23\n78\nbc");
         let mut copied = String::new();
-        cut_multi(&mut doc, &mut view, 4, |t| copied = t);
+        cut_multi(&mut doc, &mut view, 4, true, |t| copied = t);
         assert_eq!(copied, "23\n78\nbc");
         assert_eq!(doc.text(), "145\n690\nade");
         // pasting it back gives every line its piece

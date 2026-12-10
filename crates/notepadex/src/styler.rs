@@ -244,6 +244,24 @@ pub fn open(app: &mut App) {
     fill_languages(app);
 }
 
+/// Opens the Style Configurator on the global style `name` (the "..."
+/// buttons of Preferences).
+pub fn open_at(app: &mut App, name: &str) {
+    open(app);
+    let Some(i) = app
+        .styler
+        .model
+        .as_ref()
+        .and_then(|m| m.globals.iter().position(|st| st.name() == name))
+    else {
+        return;
+    };
+    if let Some(s) = app.dialogs.generic_state(DIALOG) {
+        s.selected.insert(STYLES.into(), i);
+    }
+    fill_styles(app);
+}
+
 fn fill_languages(app: &mut App) {
     let Some(model) = &app.styler.model else {
         return;

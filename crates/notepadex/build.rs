@@ -43,6 +43,7 @@ fn main() {
         ("HEADERS", "h", false),
         ("SCRIPTS", "rc", false),
         ("ICONS", "ico", true),
+        ("BITMAPS", "bmp", true),
     ] {
         let ty = if binary { "&[u8]" } else { "&str" };
         let mac = if binary {
