@@ -245,7 +245,14 @@ impl App {
                 }
             }
             IDM_FILE_SAVE => {
-                self.save_tab(active, false);
+                // format on save: the save follows the formatting
+                #[cfg(not(target_arch = "wasm32"))]
+                let formatting = crate::lsp_features::format_before_save(self, ctx, active);
+                #[cfg(target_arch = "wasm32")]
+                let formatting = false;
+                if !formatting {
+                    self.save_tab(active, false);
+                }
             }
             IDM_FILE_SAVEAS => {
                 self.save_tab(active, true);

@@ -154,10 +154,12 @@ pub struct Launch {
     pub multi_inst: bool,
     /// `-nosession`: do not read or write the session.
     pub no_session: bool,
+    /// `-L<langCode>`: the localization of this launch.
+    pub localization: Option<String>,
 }
 
 impl Launch {
-    /// Reads the command line: Notepad++'s `-multiInst` and `-nosession`,
+    /// Reads the command line: Notepad++'s `-multiInst`, `-nosession` and `-L`,
     /// NotepadEX's `--session <id>` and `--new-window`; other options are
     /// left for their owners and the rest are files.
     pub fn parse(args: impl IntoIterator<Item = std::ffi::OsString>) -> Launch {
@@ -170,6 +172,9 @@ impl Launch {
                 Some("--new-window") => launch.new_window = true,
                 Some("--session") => {
                     launch.session = args.next().and_then(|a| a.into_string().ok())
+                }
+                Some(a) if a.starts_with("-L") && a.len() > 2 => {
+                    launch.localization = Some(a[2..].to_string())
                 }
                 // options of other features that take a value
                 Some("--tab-file" | "--pos") => {

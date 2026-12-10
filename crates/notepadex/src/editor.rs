@@ -196,13 +196,27 @@ impl ViewState {
         language: &'static nex_core::Language,
         udl: Option<&crate::udl::UserLang>,
     ) -> std::sync::Arc<crate::fold::Levels> {
+        // a language server's folding ranges, while they are current
+        let server = self
+            .lsp
+            .folding
+            .as_ref()
+            .filter(|(rev, _)| *rev == doc.revision())
+            .map(|(_, r)| r.clone());
+        const SERVER: &str = "\u{0}language server";
+        let key = if server.is_some() {
+            SERVER
+        } else {
+            language.name
+        };
         match &self.folds {
-            Some((rev, name, levels)) if *rev == doc.revision() && *name == language.name => {
-                levels.clone()
-            }
+            Some((rev, name, levels)) if *rev == doc.revision() && *name == key => levels.clone(),
             _ => {
-                let levels = std::sync::Arc::new(crate::fold::levels(doc, language, udl));
-                self.folds = Some((doc.revision(), language.name, levels.clone()));
+                let levels = std::sync::Arc::new(match server {
+                    Some(r) => crate::fold::from_ranges(doc.len_lines(), &r),
+                    None => crate::fold::levels(doc, language, udl),
+                });
+                self.folds = Some((doc.revision(), key, levels.clone()));
                 levels
             }
         }
@@ -2084,6 +2098,20 @@ fn show_editor(
                 |row| origin.y + (row + 1) as f32 * row_h,
             );
         }
+        if !view.lsp.virtual_text.is_empty() {
+            crate::lsp_ui::paint_virtual_text(
+                &painter,
+                doc,
+                &lay,
+                &view.lsp,
+                tab,
+                first..last,
+                |col| origin.x + text_left + col as f32 * char_w,
+                |row| origin.y + row as f32 * row_h,
+                &font,
+                k.fg.gamma_multiply(0.45),
+            );
+        }
         match hover.filter(|p| !in_margin(*p)) {
             Some(p) if ui.input(|i| i.pointer.time_since_last_movement()) > 0.5 => {
                 let pos = hit(p, doc);
@@ -2284,7 +2312,25 @@ fn show_editor(
                 } else {
                     tip.signatures[tip.current].clone()
                 };
-                let galley = painter.layout_no_wrap(text, font.clone(), Color32::from_gray(0x20));
+                // the parameter the caret is in, in bold blue
+                let skip = text.chars().count() - tip.signatures[tip.current].chars().count();
+                let galley = match tip.param {
+                    Some((a, b)) if b > a => {
+                        use egui::text::{LayoutJob, TextFormat};
+                        let mut job = LayoutJob::default();
+                        let chars: Vec<char> = text.chars().collect();
+                        let (a, b) = ((a + skip).min(chars.len()), (b + skip).min(chars.len()));
+                        let plain = TextFormat::simple(font.clone(), Color32::from_gray(0x20));
+                        let strong =
+                            TextFormat::simple(font.clone(), Color32::from_rgb(0x00, 0x40, 0xC0));
+                        let part = |x: usize, y: usize| chars[x..y].iter().collect::<String>();
+                        job.append(&part(0, a), 0.0, plain.clone());
+                        job.append(&part(a, b), 0.0, strong);
+                        job.append(&part(b, chars.len()), 0.0, plain);
+                        painter.layout_job(job)
+                    }
+                    _ => painter.layout_no_wrap(text, font.clone(), Color32::from_gray(0x20)),
+                };
                 let r = Rect::from_min_size(pos2(x, y), galley.size() + vec2(8.0, 4.0));
                 painter.rect_filled(r, 0.0, Color32::from_rgb(0xFF, 0xFF, 0xE1));
                 painter.rect_stroke(

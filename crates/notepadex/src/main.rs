@@ -27,9 +27,12 @@ mod hash;
 mod lang_prefs;
 mod links;
 mod lsp;
+#[cfg(not(target_arch = "wasm32"))]
+mod lsp_features;
 mod lsp_ui;
 mod macros;
 mod multiwindow;
+mod native_lang;
 mod netpath;
 mod palette;
 mod panels;

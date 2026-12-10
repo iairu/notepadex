@@ -422,11 +422,14 @@ pub fn frame(app: &mut App, ctx: &egui::Context) {
                 with(|s| s.shown = true);
                 let st = app.dialogs.open_generic(DIALOG);
                 *st = Default::default();
+                // the message and title of the chosen translation, if any
+                let message = crate::native_lang::control(DIALOG, 1771, MESSAGE);
                 st.set_text(
                     "IDC_NETWORKPATHWARNINGTEXT",
-                    MESSAGE.replace("$STR_REPLACE$", &path),
+                    crate::resources::rebrand_text(&message.replace("$STR_REPLACE$", &path)),
                 );
-                st.set_text(TITLE, crate::resources::rebrand_text(origin.title()));
+                let title = crate::native_lang::title(origin.title());
+                st.set_text(TITLE, crate::resources::rebrand_text(&title));
                 ctx.request_repaint();
                 return;
             }

@@ -909,9 +909,18 @@ fn show_preferences(app: &mut App, ctx: &egui::Context) {
         .unwrap_or(0);
     let title = PREFERENCE_PAGES[page].0;
     let sub = preference_template(PREFERENCE_PAGES[page].1);
+    // the pages' names in the language of the localization
+    let titles = PREFERENCE_PAGES
+        .iter()
+        .map(|(t, _)| crate::native_lang::title(t).into_owned())
+        .collect();
+    d.preferences
+        .items
+        .insert("IDC_LIST_DLGTITLE".to_string(), titles);
     let page_state = &mut d.preference_pages[page];
     if title == crate::window_prefs::GENERAL {
         fill_font_names(page_state);
+        crate::native_lang::fill_combo(page_state);
     }
     crate::prefs::sync_page(title, page_state);
     crate::file_prefs::update_enabled(page_state, title);
@@ -982,6 +991,14 @@ fn show_preferences(app: &mut App, ctx: &egui::Context) {
         _ => {}
     }
     d.preferences_open = open;
+    if title == crate::window_prefs::GENERAL
+        && page_events.changed.as_deref() == Some(crate::native_lang::COMBO)
+    {
+        if let Some(file) = crate::native_lang::chosen(&app.dialogs.preference_pages()[page]) {
+            app.localization = file.to_string();
+            crate::native_lang::set(Some(file));
+        }
+    }
     crate::lang_prefs::page_events(app, title, &page_events);
     if !crate::editing_prefs::handle(app, ctx, title, &page_events) {
         crate::prefs::page_events(app, ctx, title, &page_events);

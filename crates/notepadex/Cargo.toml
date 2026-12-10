@@ -56,5 +56,7 @@ registry = ["nex-ext/net"]
 
 [build-dependencies]
 nex-rc = { path = "../nex-rc" }
+# Packs the nativeLang translations (build.rs).
+miniz_oxide = "0.8"
 # The icon and version information of notepadex.exe (build.rs).
 embed-resource = "3"

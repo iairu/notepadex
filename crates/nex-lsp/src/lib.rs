@@ -13,7 +13,7 @@
 
 pub mod config;
 pub mod features;
-mod install;
+pub mod install;
 mod manager;
 pub mod position;
 mod rpc;

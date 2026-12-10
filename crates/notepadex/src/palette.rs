@@ -20,6 +20,10 @@ pub enum Mode {
     Documents,
     Line,
     Help,
+    /// `@`: the symbols of the document (from its language server).
+    Symbols,
+    /// `#`: symbols anywhere in the project.
+    WorkspaceSymbols,
 }
 
 /// What the palette asks the application to do.
@@ -36,6 +40,16 @@ pub enum Action {
     },
     /// Replace the input with this text (picking a row of the help list).
     SetQuery(&'static str),
+    /// Go to entry `n` of [`Palette::symbols`].
+    Symbol(usize),
+}
+
+/// A symbol the palette lists in `@` and `#` modes.
+#[derive(Debug, Clone, PartialEq)]
+pub struct SymbolEntry {
+    pub label: String,
+    /// Its kind and container or file.
+    pub detail: String,
 }
 
 /// A row of the result list.
@@ -63,12 +77,17 @@ pub struct Palette {
     pub recent: Vec<String>,
     /// Scroll the selected row into view.
     pub reveal: bool,
+    /// `@` / `#` modes: what the language server found, kept up to date
+    /// by `crate::lsp`; `None` while it is asked.
+    pub symbols: Option<Vec<SymbolEntry>>,
 }
 
 pub const HELP: &[(&str, &str, &str)] = &[
     ("", "Go to Document", "open documents"),
     (">", "Show and Run Commands", "Ctrl+Shift+P"),
     (":", "Go to Line", "Ctrl+G"),
+    ("@", "Go to Symbol in Document", "language server"),
+    ("#", "Go to Symbol in Project", "language server"),
     ("?", "Help", ""),
 ];
 
@@ -213,6 +232,8 @@ impl Palette {
             Some('>') => Mode::Commands,
             Some(':') => Mode::Line,
             Some('?') => Mode::Help,
+            Some('@') => Mode::Symbols,
+            Some('#') => Mode::WorkspaceSymbols,
             _ => Mode::Documents,
         }
     }
@@ -337,6 +358,50 @@ impl Palette {
                         None,
                     )],
                 }
+            }
+            Mode::Symbols | Mode::WorkspaceSymbols => {
+                let Some(symbols) = &self.symbols else {
+                    return vec![plain(
+                        "Asking the language server…".into(),
+                        String::new(),
+                        None,
+                    )];
+                };
+                let q = self.query[1..].trim();
+                // the server already matched project symbols; the document's
+                // are matched here and keep their order when nothing is typed
+                let mut rows: Vec<(i32, usize, Row)> = Vec::new();
+                for (i, s) in symbols.iter().enumerate() {
+                    let found = fuzzy(q, &s.label).or_else(|| {
+                        (self.mode() == Mode::WorkspaceSymbols).then(|| (0, Vec::new()))
+                    });
+                    if let Some((score, matched)) = found {
+                        let score = if q.is_empty() { 0 } else { score };
+                        rows.push((
+                            score,
+                            i,
+                            Row {
+                                label: s.label.clone(),
+                                matched,
+                                detail: s.detail.clone(),
+                                action: Some(Action::Symbol(i)),
+                                separator: false,
+                            },
+                        ));
+                    }
+                }
+                rows.sort_by(|a, b| b.0.cmp(&a.0).then(a.1.cmp(&b.1)));
+                let mut rows: Vec<Row> = rows.into_iter().map(|r| r.2).collect();
+                if rows.is_empty() {
+                    let text = if self.mode() == Mode::WorkspaceSymbols && q.is_empty() {
+                        "Type a symbol name to search the project"
+                    } else {
+                        "No matching symbols"
+                    };
+                    rows.push(plain(text.into(), String::new(), None));
+                }
+                rows.truncate(500);
+                rows
             }
             Mode::Help => HELP
                 .iter()

@@ -76,6 +76,8 @@ impl FileHits {
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct Search {
+    /// The header, when it is not a search's (language-server lists).
+    pub title: Option<String>,
     pub needle: String,
     pub files: Vec<FileHits>,
     pub searched: usize,
@@ -89,6 +91,9 @@ impl Search {
 
     /// `Search "x" (3 hits in 1 file of 2 searched)`, as Notepad++ heads it.
     pub fn header(&self) -> String {
+        if let Some(t) = &self.title {
+            return t.clone();
+        }
         let hits = self.hits();
         let files = self.files.len();
         format!(
@@ -415,6 +420,32 @@ fn hits_in_text(q: &Query, text: &str) -> Vec<Hit> {
     hits_of(&doc, &found)
 }
 
+/// Lists places a language server found (references, calls, problems) in
+/// the Search results panel, as a search would.
+pub fn show_results(app: &mut App, title: String, files: Vec<FileHits>) {
+    let searched = files.len();
+    let r = &mut app.find_results;
+    let m = &mut r.main;
+    for s in &mut m.searches {
+        s.collapsed = true;
+    }
+    m.searches.insert(
+        0,
+        Search {
+            title: Some(title),
+            needle: String::new(),
+            files,
+            searched,
+            collapsed: false,
+        },
+    );
+    m.searches.truncate(20);
+    m.current = None;
+    m.sel = None;
+    r.open = true;
+    r.shown = 0;
+}
+
 fn add_search(app: &mut App, mut search: Search) {
     if crate::prefs::searching(app).one_entry_per_line {
         for f in &mut search.files {
@@ -687,6 +718,7 @@ fn find_all(app: &mut App, ctx: &egui::Context, all_tabs: bool) {
         });
     }
     let search = Search {
+        title: None,
         needle: q.text.clone(),
         files,
         searched: indices.len(),
@@ -946,6 +978,7 @@ fn find_in_files(app: &mut App, ctx: &egui::Context, projects: bool) {
                 }
             }
             let _ = tx.send(Search {
+                title: None,
                 needle: q.text.clone(),
                 files: out,
                 searched: files.len(),
@@ -1472,6 +1505,7 @@ fn find_in_finder(
         });
     }
     let mut search = Search {
+        title: None,
         needle: q.text.clone(),
         files: out,
         searched,
@@ -2054,6 +2088,7 @@ mod tests {
     #[test]
     fn header_counts() {
         let s = Search {
+            title: None,
             needle: "x".into(),
             files: vec![FileHits {
                 name: "a".into(),
@@ -2117,6 +2152,7 @@ x",
         Finder {
             searches: vec![
                 Search {
+                    title: None,
                     needle: "x".into(),
                     files: vec![
                         file("/a.txt", vec![hit(0, "x1"), hit(0, "x1"), hit(4, "x2")]),
@@ -2126,6 +2162,7 @@ x",
                     collapsed: false,
                 },
                 Search {
+                    title: None,
                     needle: "y".into(),
                     files: vec![],
                     searched: 2,

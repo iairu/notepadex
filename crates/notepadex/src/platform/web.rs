@@ -156,6 +156,8 @@ pub fn clock_secs() -> i64 {
 #[derive(Default)]
 pub struct Launch {
     pub files: Vec<PathBuf>,
+    /// `-L<langCode>`: none in the browser.
+    pub localization: Option<String>,
 }
 
 /// The web app has no windows to close.

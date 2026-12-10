@@ -239,7 +239,10 @@ pub fn show(ui: &mut egui::Ui, entries: &[Entry], enabled: &dyn Fn(i32) -> bool)
         if e.id == 0 {
             ui.separator();
         } else if ui
-            .add_enabled(enabled(e.id), egui::Button::new(e.title.as_str()))
+            .add_enabled(
+                enabled(e.id),
+                egui::Button::new(strip_mnemonic(&crate::native_lang::command(e.id, &e.title))),
+            )
             .clicked()
         {
             clicked = Some(e.id);
@@ -251,7 +254,8 @@ pub fn show(ui: &mut egui::Ui, entries: &[Entry], enabled: &dyn Fn(i32) -> bool)
             item(ui, e);
         } else if !done.contains(&e.folder.as_str()) {
             done.push(e.folder.as_str());
-            ui.menu_button(e.folder.as_str(), |ui| {
+            let folder = strip_mnemonic(&crate::native_lang::popup(&e.folder));
+            ui.menu_button(folder, |ui| {
                 for sub in entries.iter().filter(|s| s.folder == e.folder) {
                     item(ui, sub);
                 }

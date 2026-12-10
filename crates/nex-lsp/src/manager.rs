@@ -157,6 +157,10 @@ pub enum Event {
         path: PathBuf,
         items: Vec<Diagnostic>,
     },
+    /// What servers computed may have changed (a server finished loading
+    /// the project, or asked for hints, tokens or lenses to be fetched
+    /// again): automatic requests should be made again.
+    Refresh,
     /// A server asks to show a file (`window/showDocument`).
     ShowDocument {
         path: PathBuf,
@@ -251,6 +255,8 @@ impl LspManager {
                     docs: HashMap::new(),
                     next_conn: 1,
                     groups: HashMap::new(),
+                    installs: Default::default(),
+                    installing: Default::default(),
                 }
                 .run(rx)
             })
@@ -403,6 +409,11 @@ struct Worker {
     docs: HashMap<DocId, Doc>,
     next_conn: u64,
     groups: HashMap<(DocId, u64), Group>,
+    /// Servers downloaded (or being downloaded) this session, so a failed
+    /// download is not tried again for every file opened.
+    installs: std::collections::HashSet<String>,
+    /// Downloads running now.
+    installing: std::collections::HashSet<String>,
 }
 
 /// The project root of `file` for a server: the nearest directory holding
@@ -812,6 +823,7 @@ impl Worker {
                     Msg::Cmd(c) => self.command(c),
                     Msg::In(i) => self.inbound(i),
                     Msg::Installed { server, result } => {
+                        self.installing.remove(&server);
                         let ok = result.is_ok();
                         self.emit(Event::Installed {
                             server: server.clone(),
@@ -1318,6 +1330,25 @@ impl Worker {
         let resolved = self.config.resolve_all(language.name);
         if resolved.is_empty() {
             let state = self.missing_state(language);
+            // like zedex, fetch a missing server the first time a file
+            // needs it, unless lsp.json says "auto_install": false
+            let auto = self
+                .config
+                .options
+                .get("auto_install")
+                .copied()
+                .unwrap_or(true);
+            if let ServerState::Missing {
+                server,
+                installable: true,
+                ..
+            } = &state
+            {
+                if auto && self.config.install_dir.is_some() && !self.installs.contains(server) {
+                    self.install(doc);
+                    return;
+                }
+            }
             self.emit(Event::Status { doc, state });
             return;
         }
@@ -1599,6 +1630,10 @@ impl Worker {
                 server: server.clone(),
             },
         });
+        if !self.installing.insert(server.clone()) {
+            return; // already downloading: the documents wait for it
+        }
+        self.installs.insert(server.clone());
         let tx = self.tx.clone();
         std::thread::spawn(move || {
             let result = crate::install::install(spec, &dir);
@@ -1721,12 +1756,23 @@ impl Worker {
                 }
                 Value::Null
             }
-            "window/workDoneProgress/create"
-            | "window/showMessageRequest"
-            | "workspace/semanticTokens/refresh"
+            "workspace/semanticTokens/refresh"
             | "workspace/inlayHint/refresh"
             | "workspace/codeLens/refresh"
-            | "workspace/diagnostic/refresh" => Value::Null,
+            | "workspace/foldingRange/refresh" => {
+                let _ = s.conn.respond(id, Value::Null);
+                self.emit(Event::Refresh);
+                return;
+            }
+            "workspace/diagnostic/refresh" => {
+                let _ = s.conn.respond(id, Value::Null);
+                let docs: Vec<DocId> = s.docs.iter().copied().collect();
+                for doc in docs {
+                    self.pull_diagnostics(doc);
+                }
+                return;
+            }
+            "window/workDoneProgress/create" | "window/showMessageRequest" => Value::Null,
             "workspace/applyEdit" => {
                 let edit = features::parse_workspace_edit(&params["edit"]);
                 let label = params["label"].as_str().map(str::to_owned);
@@ -2033,7 +2079,12 @@ impl Worker {
                         Some(format!("{title} {msg}{pct}").trim().to_string())
                     }
                 };
+                let done = message.is_none();
                 self.emit(Event::Progress { server, message });
+                // a server that finished indexing knows more now
+                if done {
+                    self.emit(Event::Refresh);
+                }
             }
             "window/showMessage" if params["type"].as_u64().is_some_and(|t| t <= 2) => {
                 let text = params["message"].as_str().unwrap_or_default().to_string();

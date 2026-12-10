@@ -173,6 +173,14 @@ pub struct App {
     /// The chosen dialog font was just loaded (it is used from the next
     /// frame on).
     dialog_font_pending: bool,
+    /// The dialog font, once loaded.
+    dialog_face: Option<std::sync::Arc<egui::FontData>>,
+    /// A system font for the script of the localization (CJK, Arabic, ...),
+    /// after egui's own fonts.
+    script_face: Option<std::sync::Arc<egui::FontData>>,
+    /// Preferences > General > Localization: the nativeLang file chosen
+    /// (`-L` changes the language of one launch, not this).
+    pub localization: String,
     pub shortcuts: Vec<(KeyboardShortcut, i32)>,
     pub shortcut_text: HashMap<i32, String>,
     command_titles: HashMap<i32, String>,
@@ -586,10 +594,10 @@ pub fn palette_extras() -> Vec<crate::palette::Entry> {
         });
     }
     if !crate::platform::IS_WEB {
-        for (label, id) in crate::lsp::PALETTE {
+        for (label, id) in crate::lsp::palette_entries() {
             out.push(Entry {
-                label: label.to_string(),
-                action: Action::Command(*id),
+                label,
+                action: Action::Command(id),
             });
         }
     }
@@ -856,6 +864,9 @@ impl App {
             alt_alone: false,
             dialog_font: String::new(),
             dialog_font_pending: false,
+            dialog_face: None,
+            script_face: None,
+            localization: crate::native_lang::ENGLISH.to_string(),
             shortcuts,
             shortcut_text,
             command_titles,
@@ -910,6 +921,7 @@ impl App {
             config: Default::default(),
         };
         crate::config::Config::finish(&mut app, &stored, dialog_defaults);
+        crate::native_lang::startup(&app.localization, launch.localization.as_deref());
         crate::startup::mark("App struct");
         // The session first: files of the command line join it.
         crate::platform::startup(&mut app, ctx, &launch);
@@ -1423,10 +1435,11 @@ impl App {
                         crate::file_prefs::recent_menu(self, ui, clicked);
                     }
                     let grayed = flags.iter().any(|f| f == "GRAYED");
+                    let text = crate::native_lang::command(*id, text);
                     let mut button = if self.command_checked(*id) {
-                        egui::Button::new(format!("✔ {}", strip_mnemonic(text)))
+                        egui::Button::new(format!("✔ {}", strip_mnemonic(&text)))
                     } else {
-                        egui::Button::new(strip_mnemonic(text))
+                        egui::Button::new(strip_mnemonic(&text))
                     };
                     if let Some(s) = self.shortcut_text.get(id) {
                         button = button.shortcut_text(s.as_str());
@@ -1471,11 +1484,16 @@ impl App {
                     let settings_menu = text == "&Settings";
                     let plugins_menu = text == "&Plugins";
                     let macro_menu = text == "&Macro";
-                    ui.menu_button(strip_mnemonic(text), |ui| {
+                    let label = strip_mnemonic(&crate::native_lang::popup(text));
+                    ui.menu_button(label, |ui| {
                         self.menu_items(ui, items, clicked);
                         if plugins_menu {
                             // the plugins Notepad++ ships with
                             crate::bundled_plugins::menu(ui, clicked);
+                            // language servers, as a plugin would add them
+                            if !crate::platform::IS_WEB {
+                                crate::lsp::plugin_menu(ui, clicked);
+                            }
                         }
                         if settings_menu {
                             // Beyond Notepad++: sync of the open documents.
@@ -2424,19 +2442,56 @@ impl App {
             self.dialog_font = general.font_name.clone();
             if general.font_name.is_empty() {
                 crate::dialog::set_font_family_ready(false);
+                self.dialog_face = None;
             } else {
                 crate::window_prefs::system_fonts::load(general.font_name);
             }
         }
+        let mut rebuild = false;
         if let Some((name, bytes, index)) = crate::window_prefs::system_fonts::take() {
-            if name != self.dialog_font {
-                return;
+            if name == self.dialog_font {
+                let mut data = egui::FontData::from_owned(bytes);
+                data.index = index;
+                self.dialog_face = Some(std::sync::Arc::new(data));
+                // the family exists from the next frame on
+                self.dialog_font_pending = true;
+                rebuild = true;
             }
-            let mut defs = egui::FontDefinitions::default();
-            let mut data = egui::FontData::from_owned(bytes);
-            data.index = index;
-            defs.font_data
-                .insert("dialog".into(), std::sync::Arc::new(data));
+        }
+        // the font of the localization's script, once found
+        if let Some((file, face)) = crate::native_lang::fonts::take() {
+            if file.eq_ignore_ascii_case(&crate::native_lang::current_file()) {
+                self.script_face = face.map(|(bytes, index)| {
+                    let mut data = egui::FontData::from_owned(bytes);
+                    data.index = index;
+                    std::sync::Arc::new(data)
+                });
+                rebuild = true;
+            }
+        }
+        if rebuild {
+            ctx.set_fonts(self.font_definitions());
+            ctx.request_repaint();
+        } else if std::mem::take(&mut self.dialog_font_pending) {
+            crate::dialog::set_font_family_ready(true);
+        }
+    }
+
+    /// egui's fonts, the localization's script font after them, and the
+    /// dialog font's family (the dialog font first).
+    fn font_definitions(&self) -> egui::FontDefinitions {
+        let mut defs = egui::FontDefinitions::default();
+        if let Some(face) = &self.script_face {
+            defs.font_data.insert("script".into(), face.clone());
+            for family in [egui::FontFamily::Proportional, egui::FontFamily::Monospace] {
+                defs.families
+                    .entry(family)
+                    .or_default()
+                    .push("script".into());
+            }
+        }
+        if let Some(face) = &self.dialog_face {
+            defs.font_data.insert("dialog".into(), face.clone());
             let mut family = vec!["dialog".to_string()];
             family.extend(
                 defs.families
@@ -2448,13 +2503,8 @@ impl App {
                 egui::FontFamily::Name(crate::dialog::DIALOG_FAMILY.into()),
                 family,
             );
-            ctx.set_fonts(defs);
-            // the family exists from the next frame on
-            self.dialog_font_pending = true;
-            ctx.request_repaint();
-        } else if std::mem::take(&mut self.dialog_font_pending) {
-            crate::dialog::set_font_family_ready(true);
         }
+        defs
     }
 
     /// The title bar, the menu bar, the toolbar and the status bar. Returns
@@ -2682,7 +2732,21 @@ impl App {
         // Highlight Matching Tags
         let focused = index == self.active;
         let active_doc = crate::views::document_index(self, self.active.min(self.tabs.len() - 1));
+        // a language server's highlights of the symbol under the caret
+        // stand in for Smart Highlighting's word matches
+        let server_marks: Vec<(u8, usize, usize)> = if focused {
+            self.tabs[index]
+                .view
+                .lsp
+                .highlights
+                .iter()
+                .map(|&(a, b)| (editor::SMART_STYLE, a, b))
+                .collect()
+        } else {
+            Vec::new()
+        };
         let mut extra_marks = crate::lang_prefs::smart_word(self, &self.tabs[active_doc].doc)
+            .filter(|_| server_marks.is_empty())
             .filter(|w| focused || w.other_view)
             // Preferences > Performance > "Allow Smart Highlighting"
             .filter(|_| large.is_none_or(|l| l.smart_highlight))
@@ -2698,6 +2762,7 @@ impl App {
                 language,
             ));
         }
+        extra_marks.extend(server_marks);
         self.tabs[index].view.extra_marks = extra_marks;
         let syntax = &mut self.syntax;
         let udl = &mut self.udl;
@@ -2734,12 +2799,18 @@ impl App {
         view.fold_levels(doc, language, udl_lang.as_ref());
         view.touch = touch;
         let id = egui::Id::unique(("editor", tab_id));
-        let mut highlight = |doc: &nex_core::Document, first: usize, last: usize| match language
-            .name
-            .strip_prefix("udl:")
-        {
-            Some(name) => udl.lines(tab_id, name, doc, first, last),
-            None => syntax.lines(tab_id, language, doc, extension_theme, first, last),
+        let semantic = view.lsp.semantic.clone();
+        let mut highlight = |doc: &nex_core::Document, first: usize, last: usize| {
+            let mut runs = match language.name.strip_prefix("udl:") {
+                Some(name) => udl.lines(tab_id, name, doc, first, last),
+                None => syntax.lines(tab_id, language, doc, extension_theme, first, last),
+            };
+            if let Some(spans) = &semantic {
+                crate::lsp::overlay_semantic(&mut runs, first, last, spans, |capture| {
+                    syntax.capture_paint(language.name, capture, extension_theme)
+                });
+            }
+            runs
         };
         editor::show(ui, doc, view, &settings, id, &mut highlight, |ui| {
             let enabled = |id: i32| {

@@ -398,6 +398,7 @@ fn calltip(app: &mut App) {
         open,
         signatures,
         current: 0,
+        param: None,
     });
 }
 
