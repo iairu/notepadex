@@ -4,12 +4,12 @@ seotitle: NotepadEX gap register: what is still missing
 updated: 2026-12-10
 ---
 <h1 class="title">Gap register</h1>
-<p>NotepadEX is in early development. This page lists every feature it is still missing or has only partly built, so you can see where the work stands. It was checked against the source code of version 0.2.2 on 10 December 2026.</p>
-<p>Nearly every menu command works. The gaps sit underneath the menus: most Preferences controls change nothing yet, settings are not saved between launches, and 41 languages have no highlighting. Compared with Zed, the project-scale tools are missing: git, a terminal, a file finder and most language-server features.</p>
+<p>NotepadEX is in early development. This page lists every feature it is still missing or has only partly built, so you can see where the work stands. It was checked against the source code of the latest development version on 10 December 2026.</p>
+<p>Nearly every menu command and every Preferences page now works, and settings are kept between launches. The classic features still to come are deeper: 41 languages without highlighting, plugins, docking, translations, language-aware folding and most command-line switches. Compared with Zed, the project-scale tools are missing: git, a terminal, a file finder and most language-server features.</p>
 <div class="table-wrap"><table>
 <thead><tr><th>Measure</th><th>Today</th></tr></thead>
 <tbody>
-<tr><td>Preferences controls that take effect</td><td>54 of 280</td></tr>
+<tr><td>Preferences controls that take effect</td><td>275 of 280</td></tr>
 <tr><td>Main-menu commands with a handler</td><td>485 of 487</td></tr>
 <tr><td>Classic languages with syntax highlighting</td><td>51 of 92</td></tr>
 <tr><td>Language-server features used</td><td>4 of about 20</td></tr>
@@ -22,12 +22,12 @@ updated: 2026-12-10
 <div class="table-wrap"><table>
 <thead><tr><th>Area</th><th>Missing</th><th>Partial</th><th>Stub</th></tr></thead>
 <tbody>
-<tr><td><a href="#np-settings-and-persistence">Settings and persistence</a></td><td>2</td><td>2</td><td>1</td></tr>
-<tr><td><a href="#np-preferences-pages">Preferences pages</a></td><td>0</td><td>6</td><td>15</td></tr>
-<tr><td><a href="#np-file">File</a></td><td>3</td><td>2</td><td>0</td></tr>
-<tr><td><a href="#np-edit-and-editor">Edit and editor</a></td><td>5</td><td>3</td><td>1</td></tr>
+<tr><td><a href="#np-settings-and-persistence">Settings and persistence</a></td><td>1</td><td>2</td><td>0</td></tr>
+<tr><td><a href="#np-preferences-pages">Preferences pages</a></td><td>0</td><td>0</td><td>2</td></tr>
+<tr><td><a href="#np-file">File</a></td><td>1</td><td>2</td><td>0</td></tr>
+<tr><td><a href="#np-edit-and-editor">Edit and editor</a></td><td>0</td><td>3</td><td>1</td></tr>
 <tr><td><a href="#np-search">Search</a></td><td>1</td><td>1</td><td>0</td></tr>
-<tr><td><a href="#np-view-and-panels">View and panels</a></td><td>3</td><td>5</td><td>0</td></tr>
+<tr><td><a href="#np-view-and-panels">View and panels</a></td><td>1</td><td>5</td><td>0</td></tr>
 <tr><td><a href="#np-encoding">Encoding</a></td><td>0</td><td>1</td><td>1</td></tr>
 <tr><td><a href="#np-languages">Languages</a></td><td>1</td><td>1</td><td>0</td></tr>
 <tr><td><a href="#np-plugins">Plugins</a></td><td>1</td><td>1</td><td>0</td></tr>
@@ -38,10 +38,8 @@ updated: 2026-12-10
 <div class="table-wrap"><table>
 <thead><tr><th>Feature</th><th>Status</th><th>Effort</th><th>What is missing</th></tr></thead>
 <tbody>
-<tr><td><strong>Preferences are not saved between launches</strong></td><td><span class="status">Missing</span></td><td>M</td><td>No config.xml is read or written. Every Preferences page, the View toggles (word wrap, show symbols, zoom) and the dark mode tone reset when NotepadEX restarts. The per-window session keeps only the tabs.</td></tr>
-<tr><td><strong>Preferences controls that do nothing</strong></td><td><span class="status">Stub</span></td><td>XL</td><td>About 226 of 280 controls draw and keep their value but nothing reads them. The pages are broken down in the Preferences group below.</td></tr>
 <tr><td><strong>Session keeps only text, caret and encoding</strong></td><td><span class="status">Partial</span></td><td>M</td><td>A full session also keeps bookmarks, folds, language, scroll position, selections, which view a tab is in, and read-only state. NotepadEX keeps name, text, encoding, EOL, dirty and caret.</td></tr>
-<tr><td><strong>Localization (nativeLang.xml)</strong></td><td><span class="status">Missing</span></td><td>L</td><td>English only. The General page's Localization list and the -L command-line switch do nothing; the classic localisation files cover about 90 languages.</td></tr>
+<tr><td><strong>Localization (nativeLang.xml)</strong></td><td><span class="status">Missing</span></td><td>L</td><td>English only. The General page's Localization list offers English alone and the -L switch does nothing; the classic localisation files cover about 90 languages.</td></tr>
 <tr><td><strong>Command-line switches</strong></td><td><span class="status">Partial</span></td><td>M</td><td>Only -multiInst and -nosession are understood. Missing: -n -c -l -L -x -y -r -ro -fullReadOnly -udl -openSession -titleAdd -settingsDir -qn/-qt/-qf -notabbar -alwaysOnTop -monitor -p -z -pluginMessage. The help dialog lists them all.</td></tr>
 </tbody></table></div>
 
@@ -49,36 +47,15 @@ updated: 2026-12-10
 <div class="table-wrap"><table>
 <thead><tr><th>Feature</th><th>Status</th><th>Effort</th><th>What is missing</th></tr></thead>
 <tbody>
-<tr><td><strong>General</strong></td><td><span class="status">Stub</span></td><td>M</td><td>Hide menu bar (Alt/F10), hide right shortcuts, hide status bar, Localization, dialog font name and size.</td></tr>
-<tr><td><strong>Toolbar</strong></td><td><span class="status">Stub</span></td><td>M</td><td>Hide toolbar, the five icon sets (Fluent small/large, filled, standard), and the icon colour choices including System Accent and Custom.</td></tr>
-<tr><td><strong>Tab Bar</strong></td><td><span class="status">Stub</span></td><td>M</td><td>Hide, vertical, multi-line, lock drag, double-click to close, exit on closing the last tab, reduce, alternate icons, inactive colour, coloured bar, close and pin buttons, buttons on inactive tabs, compact label length.</td></tr>
-<tr><td><strong>Editing 1</strong></td><td><span class="status">Stub</span></td><td>L</td><td>Caret line None/Highlight/Frame and frame width, caret width, wrap indent Default/Aligned/Indent, smooth font, virtual space, toggleable folding, right-click keeps selection, copy/cut line without selection, selected text colour, scroll beyond last line, disable drag and drop, word wrap by default. Only caret blink rate is wired.</td></tr>
-<tr><td><strong>Editing 2</strong></td><td><span class="status">Partial</span></td><td>S</td><td>Multi-Editing and Column-to-Multi-Editing work. EOL appearance (Default, Plain Text, Custom Color), non-printing characters as abbreviation or codepoint, custom colour, apply to C0/C1, and blocking C0 input do not.</td></tr>
-<tr><td><strong>Dark Mode: Customized tone</strong></td><td><span class="status">Stub</span></td><td>M</td><td>The tones work. Customized, its colour pickers and Reset do nothing.</td></tr>
-<tr><td><strong>Margins, Border, Edge</strong></td><td><span class="status">Stub</span></td><td>M</td><td>Fold margin style (simple, arrow, circle tree, box tree, none), border width, vertical edge columns and background mode, change history in margin or text, line numbers on/off and dynamic or constant width, padding, distraction-free width, bookmark margin.</td></tr>
-<tr><td><strong>New Document</strong></td><td><span class="status">Stub</span></td><td>S</td><td>Default EOL, default encoding, apply UTF-8 to opened ANSI files, default language, open a new document at startup, first line as untitled tab name.</td></tr>
-<tr><td><strong>Default Directory</strong></td><td><span class="status">Partial</span></td><td>S</td><td>The fixed folder choice works. Follow current document, remember last used, and dropping a folder to open its files do not.</td></tr>
-<tr><td><strong>Language</strong></td><td><span class="status">Stub</span></td><td>M</td><td>Enable or disable languages in the Language menu, compact Language menu, backslash as SQL escape.</td></tr>
-<tr><td><strong>Indentation</strong></td><td><span class="status">Stub</span></td><td>M</td><td>Per-language tab size, tab or spaces, backspace unindents, auto-indent None/Basic/Advanced. Tab width is fixed at 4 and Tab always inserts a tab character.</td></tr>
-<tr><td><strong>Highlighting</strong></td><td><span class="status">Partial</span></td><td>M</td><td>Mark All and Smart Highlighting options work. Matching tag highlighting (with attributes and comment/php/asp zones), smart highlighting in the other view, and its Match case do not.</td></tr>
-<tr><td><strong>Print</strong></td><td><span class="status">Partial</span></td><td>S</td><td>Line numbers, margins and header/footer text work. Colour mode (WYSIWYG, invert, black on white, no background), header/footer fonts and bold/italic, the variable picker and formfeed page breaks do not.</td></tr>
-<tr><td><strong>Searching</strong></td><td><span class="status">Partial</span></td><td>S</td><td>Only the fill-from-selection length limit is read. Fill directory from active document, fill with selection, select word under caret, monospaced Find font, keep dialog open, one entry per line, prefer on-disk content, In-selection threshold.</td></tr>
-<tr><td><strong>Backup</strong></td><td><span class="status">Stub</span></td><td>M</td><td>Remember session (always on), session snapshot and periodic backup with its interval and folder, remember inaccessible files, backup on save None/Simple/Verbose, custom backup folder.</td></tr>
-<tr><td><strong>Auto-Completion: auto-insert</strong></td><td><span class="status">Stub</span></td><td>M</td><td>Completion settings work. Auto-insert of ( [ { ' " and HTML/XML close tags, the three custom matched pairs, and the brief list option do not.</td></tr>
-<tr><td><strong>Multi-Instance and Date</strong></td><td><span class="status">Partial</span></td><td>S</td><td>Instance mode and the date format work. Reverse date order and the panel checkboxes on this page do not.</td></tr>
-<tr><td><strong>Delimiter</strong></td><td><span class="status">Stub</span></td><td>S</td><td>Word character list (default or custom) and the select-between-delimiters pair with multi-line option.</td></tr>
-<tr><td><strong>Cloud and Link</strong></td><td><span class="status">Stub</span></td><td>M</td><td>Cloud settings folder and clickable links (enable, no underline, full box, URI schemes). URLs are not clickable in the editor at all.</td></tr>
-<tr><td><strong>Performance</strong></td><td><span class="status">Stub</span></td><td>M</td><td>Large file restriction with its size and the options to switch off highlighting, wrap, completion, smart highlighting, brace match and links; the 2 GB warning. There is no large-file mode.</td></tr>
-<tr><td><strong>MISC.</strong></td><td><span class="status">Stub</span></td><td>M</td><td>Ctrl+Tab document switcher and MRU, peek on tab and document map, mute sounds, autodetect encoding, short title, Save All confirm, symlinks in Folder as Workspace, tray action, rendering technology, auto-update, file status auto-detection, update silently, scroll to end after update, workspace and session file extensions.</td></tr>
+<tr><td><strong>MISC.: options with nothing to act on</strong></td><td><span class="status">Stub</span></td><td>M</td><td>Saved but with no effect: the system tray action (there is no tray icon), rendering technology (GDI/DirectWrite), auto-update on exit, and Mute all sounds (NotepadEX plays none).</td></tr>
+<tr><td><strong>Multi-Instance and Date: Plugin Panels</strong></td><td><span class="status">Stub</span></td><td>S</td><td>The Plugin Panels box in Panel State is kept but there are no plugin panels to bring back.</td></tr>
 </tbody></table></div>
 
 <h3 class="heading sub" id="np-file">File</h3>
 <div class="table-wrap"><table>
 <thead><tr><th>Feature</th><th>Status</th><th>Effort</th><th>What is missing</th></tr></thead>
 <tbody>
-<tr><td><strong>Recent files history</strong></td><td><span class="status">Missing</span></td><td>M</td><td>No recent files in the File menu, no Restore Recent Closed File (Ctrl+Shift+T, which exists only as a shortcut entry), Open All Recent Files or Empty Recent Files List.</td></tr>
-<tr><td><strong>Detect files changed or deleted by another program</strong></td><td><span class="status">Missing</span></td><td>M</td><td>Only View &gt; Monitoring polls its file. Other tabs never ask "modified by another program, reload?" or warn that the file was deleted.</td></tr>
-<tr><td><strong>Print</strong></td><td><span class="status">Partial</span></td><td>M</td><td>Opens a print page in the browser. No native print dialog or printer choice; Print Now does the same as Print.</td></tr>
+<tr><td><strong>Print</strong></td><td><span class="status">Partial</span></td><td>M</td><td>Opens a print page in the browser, now with colour modes, header/footer fonts and page numbers. No native print dialog or printer choice; Print Now does the same as Print.</td></tr>
 <tr><td><strong>Save prompt</strong></td><td><span class="status">Partial</span></td><td>S</td><td>Yes / No / Cancel only. The classic dialog (IDD_DOSAVEORNOTBOX) adds Yes to All and No to All when closing several documents.</td></tr>
 <tr><td><strong>Network path warning</strong></td><td><span class="status">Missing</span></td><td>S</td><td>IDD_NETWORKPATHWARNINGBOX is never shown.</td></tr>
 </tbody></table></div>
@@ -89,11 +66,6 @@ updated: 2026-12-10
 <tbody>
 <tr><td><strong>Insert Date Time in local time</strong></td><td><span class="status">Partial</span></td><td>S</td><td>Uses UTC.</td></tr>
 <tr><td><strong>Text direction RTL</strong></td><td><span class="status">Partial</span></td><td>M</td><td>Mirrors the drawing of the whole line, so Latin words read backwards. Needs real bidi layout.</td></tr>
-<tr><td><strong>Auto-close brackets, quotes and tags</strong></td><td><span class="status">Missing</span></td><td>M</td><td>Typing ( [ { ' " or an HTML tag inserts only that character.</td></tr>
-<tr><td><strong>Advanced auto-indent</strong></td><td><span class="status">Missing</span></td><td>M</td><td>Only Basic (copy the previous line's indent). No indent after { or :, no dedent on }.</td></tr>
-<tr><td><strong>Drag and drop of selected text</strong></td><td><span class="status">Missing</span></td><td>S</td><td>Selected text cannot be dragged to move or copy it.</td></tr>
-<tr><td><strong>Vertical edge (long line marker)</strong></td><td><span class="status">Missing</span></td><td>S</td><td>No column marker or background mode.</td></tr>
-<tr><td><strong>Clickable links</strong></td><td><span class="status">Missing</span></td><td>M</td><td>URLs are not underlined or opened on double-click.</td></tr>
 <tr><td><strong>Wide characters (CJK) and IME composition</strong></td><td><span class="status">Partial</span></td><td>M</td><td>Characters wider than one cell are not aligned, and IME text shows only once committed, with no pre-edit underline.</td></tr>
 <tr><td><strong>Editor font from Style Configurator</strong></td><td><span class="status">Stub</span></td><td>S</td><td>The font name is saved in the theme but the editor always draws with the built-in monospace font.</td></tr>
 </tbody></table></div>
@@ -111,8 +83,6 @@ updated: 2026-12-10
 <thead><tr><th>Feature</th><th>Status</th><th>Effort</th><th>What is missing</th></tr></thead>
 <tbody>
 <tr><td><strong>Docking manager</strong></td><td><span class="status">Partial</span></td><td>L</td><td>Panels sit in fixed left and right docks (search results at the bottom). They cannot float, be dragged to another side, or be stacked.</td></tr>
-<tr><td><strong>Ctrl+Tab document switcher</strong></td><td><span class="status">Missing</span></td><td>S</td><td>IDD_TASKLIST_DLG popup with MRU order is missing.</td></tr>
-<tr><td><strong>Document peeker</strong></td><td><span class="status">Missing</span></td><td>S</td><td>No preview when hovering a tab or the document map.</td></tr>
 <tr><td><strong>Function List parsers</strong></td><td><span class="status">Partial</span></td><td>L</td><td>A small built-in heuristic finds functions. The functionList/*.xml parsers, class trees and per-language rules are not used.</td></tr>
 <tr><td><strong>Folder as Workspace</strong></td><td><span class="status">Partial</span></td><td>M</td><td>Only Remove on a root folder. Missing Remove All, Copy Path, Copy File Name, Find in Files here, Explorer/CMD here, locate current file, fold/unfold all, and watching the folder for changes.</td></tr>
 <tr><td><strong>Folding per language</strong></td><td><span class="status">Partial</span></td><td>L</td><td>Folds come from braces, tags, UDL keywords or indentation. No lexer folding: comments, #region, begin/end and end-keyword languages, SQL, folding styles.</td></tr>
@@ -124,7 +94,7 @@ updated: 2026-12-10
 <div class="table-wrap"><table>
 <thead><tr><th>Feature</th><th>Status</th><th>Effort</th><th>What is missing</th></tr></thead>
 <tbody>
-<tr><td><strong>Encoding detection</strong></td><td><span class="status">Partial</span></td><td>M</td><td>Only BOM, valid UTF-8, else ANSI read as Windows-1252. No charset detection, no BOM-less UTF-16, ANSI is not the system code page.</td></tr>
+<tr><td><strong>Encoding detection</strong></td><td><span class="status">Partial</span></td><td>M</td><td>BOM, valid UTF-8 and (with Autodetect on) BOM-less UTF-16 are recognised; anything else opens as ANSI read as Windows-1252. No charset detection for other code pages, and ANSI is not the system code page.</td></tr>
 <tr><td><strong>ISO 8859-10</strong></td><td><span class="status">Stub</span></td><td>S</td><td>The menu entry has no handler and reports "not implemented yet".</td></tr>
 </tbody></table></div>
 
