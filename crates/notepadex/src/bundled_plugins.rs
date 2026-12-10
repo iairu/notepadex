@@ -263,7 +263,7 @@ pub struct ConversionPanel {
 /// italic, underline) pieces.
 type Piece = (String, egui::Color32, bool, bool);
 
-fn coloured_lines(app: &mut App) -> Vec<Vec<Piece>> {
+pub fn coloured_lines(app: &mut App) -> Vec<Vec<Piece>> {
     let index = app.active.min(app.tabs.len() - 1);
     let language = crate::lsp::language_of(app, index);
     let fg = app.settings.colors.fg;

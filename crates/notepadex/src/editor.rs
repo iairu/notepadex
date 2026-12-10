@@ -1096,6 +1096,20 @@ pub fn guide_extent(doc: &Document, line: usize, tab: usize) -> usize {
     before.unwrap_or(0).max(after.unwrap_or(0))
 }
 
+/// The URL at `pos` when clickable links are on.
+fn link_at(doc: &Document, pos: usize, style: crate::links::LinkStyle) -> Option<String> {
+    if style == crate::links::LinkStyle::Off {
+        return None;
+    }
+    let line = doc.line_of(pos);
+    let col = pos - doc.line_start(line);
+    let chars: Vec<char> = doc.line_text(line).chars().collect();
+    crate::links::find(&chars)
+        .into_iter()
+        .find(|&(a, b)| a <= col && col < b)
+        .map(|(a, b)| chars[a..b].iter().collect())
+}
+
 /// Shows the editor for `doc`, filling the available space.
 pub fn show(
     ui: &mut Ui,
@@ -1477,6 +1491,14 @@ fn show_editor(
             {
                 // Ctrl+double click: between the delimiters of Preferences
                 // > Delimiter
+            } else if resp.double_clicked()
+                && !multi
+                && link_at(doc, hit(p, doc), pf.links).is_some()
+            {
+                // a double-click on a link opens it
+                if let Some(url) = link_at(doc, hit(p, doc), pf.links) {
+                    let _ = crate::platform::open_url(ui.ctx(), &url);
+                }
             } else if resp.double_clicked() {
                 let (a, b) = doc.word_at(hit(p, doc));
                 if multi {
@@ -1855,6 +1877,43 @@ fn show_editor(
                     }
                 }
 
+                // Preferences > Cloud & Link: URLs underlined, boxed or
+                // underlined under the pointer, as their style says
+                if pf.links != crate::links::LinkStyle::Off && c1 > c0 {
+                    let pointer = ui.input(|i| i.pointer.hover_pos());
+                    let link = ui.visuals().hyperlink_color;
+                    for (a, b) in crate::links::find(&chars) {
+                        let (a, b) = (a.max(s0), b.min(s1));
+                        if a >= b {
+                            continue;
+                        }
+                        let r = Rect::from_min_max(
+                            pos2(x_of(col_of(&text, a, tab)), y),
+                            pos2(x_of(col_of(&text, b, tab)), y + row_h),
+                        );
+                        let hovered = pointer.is_some_and(|p| r.contains(p) && clip.contains(p));
+                        if hovered {
+                            ui.ctx().set_cursor_icon(egui::CursorIcon::PointingHand);
+                        }
+                        if hovered && pf.links.boxed() {
+                            painter.rect_stroke(
+                                r,
+                                0.0,
+                                Stroke::new(1.0, link),
+                                egui::StrokeKind::Inside,
+                            );
+                        } else if hovered || pf.links.underlined() {
+                            painter.line_segment(
+                                [
+                                    pos2(r.left(), r.bottom() - 1.5),
+                                    pos2(r.right(), r.bottom() - 1.5),
+                                ],
+                                Stroke::new(if hovered { 1.5 } else { 1.0 }, link),
+                            );
+                        }
+                    }
+                }
+
                 // whitespace and line endings (View > Show Symbol)
                 if s.show_whitespace {
                     let mut col = c0;
@@ -2048,7 +2107,8 @@ fn show_editor(
         }
 
         // ---- matching braces ------------------------------------------------
-        if let Some(brace) = doc.brace_near(caret) {
+        // (Preferences > Performance can turn it off in a large file)
+        if let Some(brace) = doc.brace_near(caret).filter(|_| !pf.no_brace_match) {
             let other = doc.matching_brace(brace);
             // red for a matched pair, dark red for a brace without partner
             let colour = if other.is_some() {

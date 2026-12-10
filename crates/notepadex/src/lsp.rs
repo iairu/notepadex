@@ -87,6 +87,10 @@ pub fn language_of(app: &App, index: usize) -> &'static Language {
     if let Some(l) = app.lsp.chosen.get(&tab.id) {
         return l;
     }
+    // Preferences > Performance: a large file is not highlighted
+    if crate::prefs::large_file(app, index).is_some() {
+        return lang::normal_text();
+    }
     let Some(path) = &tab.doc.path else {
         return lang::normal_text();
     };

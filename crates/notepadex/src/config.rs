@@ -177,6 +177,13 @@ pub const VIEW: &[Setting] = &[
         get: |a| yes_no(a.sync_scroll.0).into(),
         set: |a, v| a.sync_scroll.0 = is_true(v),
     },
+    // the open panels (restored as Multi-Instance & Date > Panel State says)
+    Setting {
+        gui_config: "NotepadEXView",
+        attribute: "panels",
+        get: crate::prefs::panels_value,
+        set: crate::prefs::panels_restore,
+    },
     Setting {
         gui_config: "NotepadEXView",
         attribute: "syncScrollH",

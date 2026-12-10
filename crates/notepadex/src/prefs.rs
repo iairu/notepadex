@@ -378,13 +378,210 @@ pub fn session_ext(app: &App) -> String {
     }
 }
 
-/// Every frame: settings that live outside the program's own state.
-pub fn frame(app: &App) {
-    nex_core::set_detect_encoding(
-        app.dialogs
-            .preference_page("MISC.")
-            .checked("IDC_CHECK_DETECTENCODING"),
-    );
+/// State of this module between frames.
+#[derive(Default)]
+pub struct State {
+    /// Tabs already seen to hold a large file.
+    large_seen: std::collections::HashSet<u64>,
+    /// A 2 GB+ file waiting for "Do you want to open it?".
+    pub huge: Option<std::path::PathBuf>,
+    /// The file the user agreed to open.
+    pub huge_ok: Option<std::path::PathBuf>,
+    /// The cloud folder last written to the cloud choice (None inside:
+    /// no cloud); None until the page was first looked at.
+    #[cfg_attr(target_arch = "wasm32", allow(dead_code))]
+    cloud_stored: Option<Option<String>>,
+    /// Panels open at the last exit, to show on the first frame.
+    panels: Option<Vec<i32>>,
+}
+
+/// Every frame: settings that live outside the program's own state, and
+/// what a newly opened large file turns off.
+pub fn frame(app: &mut App, ctx: &egui::Context) {
+    let misc = app.dialogs.preference_page("MISC.");
+    nex_core::set_detect_encoding(misc.checked("IDC_CHECK_DETECTENCODING"));
+    let link = app.dialogs.preference_page("Cloud & Link");
+    crate::links::set_schemes(link.text("IDC_URISCHEMES_EDIT"));
+    // Performance > "Deactivate Word Wrap globally" when a large file opens
+    for i in 0..app.tabs.len() {
+        let id = app.tabs[i].id;
+        if app.prefs_state.large_seen.contains(&id) {
+            continue;
+        }
+        if let Some(large) = large_file(app, i) {
+            app.prefs_state.large_seen.insert(id);
+            if large.word_wrap_off {
+                app.settings.word_wrap = false;
+            }
+        }
+    }
+    huge_file_question(app, ctx);
+    restore_panels(app);
+    #[cfg(not(target_arch = "wasm32"))]
+    store_cloud_choice(app);
+}
+
+// ----- Cloud & Link: settings on cloud ----------------------------------------------------
+
+/// The file in the local settings folder that names the cloud folder, as
+/// Notepad++'s `cloud\\choice`.
+#[cfg(not(target_arch = "wasm32"))]
+const CLOUD_CHOICE: &str = "cloud/choice";
+
+/// The cloud folder chosen for the settings, when it exists.
+#[cfg(not(target_arch = "wasm32"))]
+pub fn cloud_dir(local: &std::path::Path) -> Option<std::path::PathBuf> {
+    let text = std::fs::read_to_string(local.join(CLOUD_CHOICE)).ok()?;
+    let dir = std::path::PathBuf::from(text.trim());
+    dir.is_dir().then_some(dir)
+}
+
+/// Writes or removes the cloud choice when the page changes it. The
+/// settings files go along to a new cloud folder that has none yet.
+#[cfg(not(target_arch = "wasm32"))]
+fn store_cloud_choice(app: &mut App) {
+    let p = app.dialogs.preference_page("Cloud & Link");
+    let want = if p.radio("IDC_NOCLOUD_RADIO") == "IDC_WITHCLOUD_RADIO" {
+        let path = p.text("IDC_CLOUDPATH_EDIT").trim().to_string();
+        cloud_dir_valid(&path).then_some(path)
+    } else {
+        None
+    };
+    if app.prefs_state.cloud_stored.as_ref() == Some(&want) {
+        return;
+    }
+    let first = app.prefs_state.cloud_stored.is_none();
+    app.prefs_state.cloud_stored = Some(want.clone());
+    let local = crate::app::local_config_dir();
+    let file = local.join(CLOUD_CHOICE);
+    if first && cloud_dir(&local).map(|d| d.display().to_string()) == want {
+        return;
+    }
+    match want {
+        Some(dir) => {
+            let _ = std::fs::create_dir_all(local.join("cloud"));
+            let _ = std::fs::write(&file, &dir);
+            // the settings files, unless the folder has its own
+            if let Ok(entries) = std::fs::read_dir(crate::app::config_dir()) {
+                for e in entries.flatten() {
+                    let to = std::path::Path::new(&dir).join(e.file_name());
+                    if e.path().is_file() && !to.exists() {
+                        let _ = std::fs::copy(e.path(), to);
+                    }
+                }
+            }
+        }
+        None if !first => {
+            let _ = std::fs::remove_file(&file);
+        }
+        None => {}
+    }
+}
+
+// ----- Performance -------------------------------------------------------------------
+
+/// What Performance > Large File Restriction leaves on in a large file.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Large {
+    pub word_wrap_off: bool,
+    pub auto_completion: bool,
+    pub smart_highlight: bool,
+    pub brace_match: bool,
+    pub links: bool,
+}
+
+/// Some when the document of tab `index` is a large file: the restriction
+/// is on and the document is at least "Define Large File Size". Its
+/// syntax highlighting is off.
+pub fn large_file(app: &App, index: usize) -> Option<Large> {
+    let p = app.dialogs.preference_page("Performance");
+    if !p.checked("IDC_CHECK_PERFORMANCE_ENABLE") {
+        return None;
+    }
+    let mb = number(p, "IDC_EDIT_PERFORMANCE_FILESIZE", 200, 1, 2046) as usize;
+    let tab = app.tabs.get(index)?;
+    if tab.doc.len_bytes() < mb * 1024 * 1024 {
+        return None;
+    }
+    Some(Large {
+        word_wrap_off: p.checked("IDC_CHECK_PERFORMANCE_DEACTIVATEWORDWRAP"),
+        auto_completion: p.checked("IDC_CHECK_PERFORMANCE_ALLOWAUTOCOMPLETION"),
+        smart_highlight: p.checked("IDC_CHECK_PERFORMANCE_ALLOWSMARTHILITE"),
+        brace_match: p.checked("IDC_CHECK_PERFORMANCE_ALLOWBRACEMATCH"),
+        links: p.checked("IDC_CHECK_PERFORMANCE_ALLOWCLICKABLELINK"),
+    })
+}
+
+/// "Suppress warning when opening ≥2GB files": false when `path` is a
+/// huge file that waits for the question (the caller stops opening it).
+pub fn may_open(app: &mut App, path: &std::path::Path) -> bool {
+    const HUGE: u64 = 2 * 1024 * 1024 * 1024;
+    if app.prefs_state.huge_ok.as_deref() == Some(path) {
+        app.prefs_state.huge_ok = None;
+        return true;
+    }
+    let size = std::fs::metadata(path).map(|m| m.len()).unwrap_or(0);
+    if size < HUGE
+        || app
+            .dialogs
+            .preference_page("Performance")
+            .checked("IDC_CHECK_PERFORMANCE_SUPPRESS2GBWARNING")
+    {
+        return true;
+    }
+    app.prefs_state.huge = Some(path.to_path_buf());
+    false
+}
+
+fn huge_file_question(app: &mut App, ctx: &egui::Context) {
+    let Some(path) = app.prefs_state.huge.clone() else {
+        return;
+    };
+    let mut answer = None;
+    egui::Modal::new(egui::Id::unique("huge_file")).show(ctx, |ui| {
+        ui.set_max_width(400.0);
+        ui.strong("Opening huge file warning");
+        ui.add_space(4.0);
+        ui.label(
+            "Opening a huge file of 2GB+ could take several minutes.\nDo you want to open it?",
+        );
+        ui.add_space(8.0);
+        ui.horizontal(|ui| {
+            if ui.button("Yes").clicked() {
+                answer = Some(true);
+            }
+            if ui.button("No").clicked() {
+                answer = Some(false);
+            }
+        });
+    });
+    if let Some(yes) = answer {
+        app.prefs_state.huge = None;
+        if yes {
+            app.prefs_state.huge_ok = Some(path.clone());
+            app.open_path(&path);
+        }
+    }
+}
+
+// ----- Cloud & Link -------------------------------------------------------------------
+
+/// Clickable Link Settings, off in a large file unless allowed.
+pub fn link_style(app: &App, large: Option<Large>) -> crate::links::LinkStyle {
+    use crate::links::LinkStyle;
+    let p = app.dialogs.preference_page("Cloud & Link");
+    if !p.checked("IDC_CHECK_CLICKABLELINK_ENABLE") || large.is_some_and(|l| !l.links) {
+        return LinkStyle::Off;
+    }
+    match (
+        p.checked("IDC_CHECK_CLICKABLELINK_NOUNDERLINE"),
+        p.checked("IDC_CHECK_CLICKABLELINK_FULLBOXMODE"),
+    ) {
+        (false, false) => LinkStyle::Underline,
+        (true, false) => LinkStyle::NoUnderline,
+        (false, true) => LinkStyle::UnderlineBox,
+        (true, true) => LinkStyle::NoUnderlineBox,
+    }
 }
 
 /// The "Save" box of File > Save All.
@@ -510,6 +707,61 @@ pub fn open_find(app: &mut App, tab: usize) {
 }
 
 // ----- Multi-Instance & Date ---------------------------------------------------------
+
+/// The Panel State checkbox of a panel.
+fn panel_checkbox(p: crate::panels::Panel) -> &'static str {
+    use crate::panels::Panel;
+    match p {
+        Panel::ClipboardHistory => "IDC_CHECK_CLIPBOARDHISTORY",
+        Panel::DocumentList => "IDC_CHECK_DOCLIST",
+        Panel::Characters => "IDC_CHECK_CHARPANEL",
+        Panel::FolderAsWorkspace => "IDC_CHECK_FILEBROWSER",
+        Panel::Project(_) => "IDC_CHECK_PROJECTPANEL",
+        Panel::DocumentMap => "IDC_CHECK_DOCMAP",
+        Panel::FunctionList => "IDC_CHECK_FUNCLIST",
+    }
+}
+
+/// The open panels, kept in config.xml: their command ids.
+pub fn panels_value(app: &App) -> String {
+    app.panels
+        .open
+        .iter()
+        .map(|p| p.command().to_string())
+        .collect::<Vec<_>>()
+        .join(" ")
+}
+
+pub fn panels_restore(app: &mut App, value: &str) {
+    app.prefs_state.panels = Some(
+        value
+            .split_whitespace()
+            .filter_map(|v| v.parse().ok())
+            .collect(),
+    );
+}
+
+/// The first frame: the panels open at the last exit come back. Without a
+/// session (-nosession) or in multi-instance mode, only those checked under
+/// "Panel State and [-nosession]" do, as in Notepad++.
+fn restore_panels(app: &mut App) {
+    let Some(ids) = app.prefs_state.panels.take() else {
+        return;
+    };
+    let page = app.dialogs.preference_page("Multi-Instance & Date");
+    let restricted =
+        !app.session.persist || page.radio("IDC_MONOINST_RADIO") != "IDC_MONOINST_RADIO";
+    let wanted: Vec<crate::panels::Panel> = ids
+        .into_iter()
+        .filter_map(crate::panels::Panel::from_command)
+        .filter(|p| !restricted || page.checked(panel_checkbox(*p)))
+        .collect();
+    for p in wanted {
+        if !app.panels.is_open(p) {
+            app.panels.toggle(p);
+        }
+    }
+}
 
 /// "Reverse default date time order (short & long formats)".
 pub fn reverse_date_order(app: &App) -> bool {
