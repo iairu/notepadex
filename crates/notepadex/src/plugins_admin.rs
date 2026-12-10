@@ -59,7 +59,7 @@ const NPP_PLUGINS: bool = cfg!(windows);
 const NPP_PREFIX: &str = "npp:";
 
 /// The Notepad++ plugins installed: folder name, DLL.
-#[cfg(not(target_arch = "wasm32"))]
+#[cfg_attr(target_arch = "wasm32", allow(dead_code))]
 fn npp_installed() -> Vec<(String, std::path::PathBuf)> {
     if !NPP_PLUGINS {
         return Vec::new();
@@ -583,13 +583,12 @@ pub fn handle(app: &mut App, ctx: &egui::Context, s: &mut DialogState, ev: &Dial
             s.multi.insert(LIST.into(), Default::default());
             refill = true;
         }
-        // The web app has no plugins folder.
-        #[cfg(not(target_arch = "wasm32"))]
         Some("IDC_PLUGINADM_REMOVE") if !npp_ids.is_empty() => {
             let root = crate::npp::user_plugin_dir();
             let mut kept = Vec::new();
             for folder in &npp_ids {
                 if root.join(folder).is_dir() {
+                    #[cfg(not(target_arch = "wasm32"))]
                     crate::npp::list::schedule(&root, folder);
                 } else {
                     // next to the program: not Plugins Admin's to remove
