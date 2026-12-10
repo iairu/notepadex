@@ -511,9 +511,16 @@ impl Dialogs {
 
     /// Development hook (NOTEPADEX_PREFS): sets Preferences controls, as
     /// `Page/ID=on|off`, `Page/radio:FIRST=ID`, `Page/sel:ID=n` or
-    /// `Page/ID=text`, separated by `;`.
+    /// `Page/ID=text`, separated by `;`; `open=Page` opens Preferences there.
     pub fn set_preferences(&mut self, spec: &str) {
         for entry in spec.split(';').filter(|e| !e.trim().is_empty()) {
+            // "open=Page": Preferences open on that page
+            if let Some(page) = entry.strip_prefix("open=") {
+                if let Some(i) = PREFERENCE_PAGES.iter().position(|(t, _)| *t == page) {
+                    self.open_preference(i, None, 0.0);
+                }
+                continue;
+            }
             let Some((page, rest)) = entry.split_once('/') else {
                 continue;
             };
