@@ -244,6 +244,8 @@ pub struct App {
     pub user_commands: Vec<(String, String)>,
     /// Scintilla commands given other keys in the Shortcut Mapper.
     pub scintilla_keys: crate::shortcuts::ScintillaKeys,
+    /// `config.xml`: Preferences and View toggles kept between launches.
+    pub config: crate::config::Config,
 }
 
 /// Where NotepadEX keeps its settings (plugins, user defined languages,
@@ -581,6 +583,11 @@ impl App {
         let ctx = &cc.egui_ctx;
         let mut dialogs = Dialogs::new();
         crate::startup::mark("dialogs");
+        // config.xml: the Preferences as they were left
+        let stored = crate::config::read();
+        let dialog_defaults = crate::config::dialog_values(&dialogs);
+        crate::config::apply_dialogs(&mut dialogs, &stored);
+        crate::startup::mark("config.xml");
         // Development hook: NOTEPADEX_THEME=light|black|red|green|blue|purple|cyan|olive
         if let Ok(name) = std::env::var("NOTEPADEX_THEME") {
             match name.to_ascii_uppercase().as_str() {
@@ -800,7 +807,9 @@ impl App {
             styler: Default::default(),
             user_commands: Vec::new(),
             scintilla_keys: Default::default(),
+            config: Default::default(),
         };
+        crate::config::Config::finish(&mut app, &stored, dialog_defaults);
         crate::startup::mark("App struct");
         // The session first: files of the command line join it.
         crate::platform::startup(&mut app, ctx, &launch);
@@ -2160,6 +2169,8 @@ impl eframe::App for App {
         self.poll_monitoring(&ctx);
         self.editor_area(ui, &ctx, &mut commands);
         self.after_frame(&ctx, commands, bar);
+        // config.xml: Preferences and View toggles that changed
+        crate::config::Config::autosave(self, &ctx, close_requested);
     }
 }
 

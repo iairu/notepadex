@@ -346,25 +346,13 @@ fn preference_defaults(page: &str) -> DialogState {
             d.set_checked("IDD_AUTOC_USEENTER", true);
             d.set_checked("IDD_FUNC_CHECK", true);
         }
-        "Multi-Instance & Date" => {
-            d.set_text("IDC_DATETIMEFORMAT_EDIT", "yyyy-MM-dd HH:mm:ss");
-        }
         crate::window_prefs::GENERAL
         | crate::window_prefs::TOOLBAR
         | crate::window_prefs::TAB_BAR
         | crate::window_prefs::DARK_MODE => crate::window_prefs::defaults(page, &mut d),
-        "Search Engine" => {
-            d.texts.insert(
-                "radio:IDC_SEARCHENGINE_DUCKDUCKGO_RADIO".to_string(),
-                "IDC_SEARCHENGINE_GOOGLE_RADIO".to_string(),
-            );
-            d.set_text(
-                "IDC_SEARCHENGINE_EDIT",
-                "https://www.google.com/search?q=$(CURRENT_WORD)",
-            );
-        }
         _ => {}
     }
+    crate::prefs::defaults(page, &mut d);
     d
 }
 
@@ -539,13 +527,31 @@ impl Dialogs {
             if key.starts_with("radio:") {
                 d.texts.insert(key.to_string(), value.to_string());
             } else if let Some(id) = key.strip_prefix("sel:") {
-                d.selected.insert(id.to_string(), value.parse().unwrap_or(0));
+                d.selected
+                    .insert(id.to_string(), value.parse().unwrap_or(0));
             } else if value == "on" || value == "off" {
                 d.set_checked(key, value == "on");
             } else {
                 d.set_text(key, value);
             }
         }
+    }
+
+    /// Every Preferences page, in [`PREFERENCE_PAGES`] order.
+    pub fn preference_pages(&self) -> &[DialogState] {
+        &self.preference_pages
+    }
+
+    pub fn preference_pages_mut(&mut self) -> &mut [DialogState] {
+        &mut self.preference_pages
+    }
+
+    pub fn preference_page_mut(&mut self, title: &str) -> &mut DialogState {
+        let page = PREFERENCE_PAGES
+            .iter()
+            .position(|(t, _)| *t == title)
+            .expect("a Preferences page");
+        &mut self.preference_pages[page]
     }
 
     /// Opens Preferences on `page` and points at one of its controls.
@@ -650,8 +656,10 @@ fn show_find(app: &mut App, ctx: &egui::Context) {
     // the ▲ ▼ buttons in place of Find Next and Backward direction
     let two_buttons = app.dialogs.find.checked("IDC_2_BUTTONS_MODE") && tab <= 1;
     let compact = app.dialogs.find.checked("#compact");
+    let monospace = crate::prefs::searching(app).monospace;
     {
         let f = &mut app.dialogs.find;
+        f.set_checked("#monospace", monospace);
         f.set_text("IDC_FINDPREV#label", "▲");
         f.set_text("IDC_FINDNEXT#label", "▼ Find Next");
         f.set_text(
@@ -906,6 +914,7 @@ fn show_preferences(app: &mut App, ctx: &egui::Context) {
     if title == crate::window_prefs::GENERAL {
         fill_font_names(page_state);
     }
+    crate::prefs::sync_page(title, page_state);
     crate::window_prefs::sync_enabled(title, page_state, dark);
     let mut open = true;
     let mut page_events = dialog::DialogEvents::default();
@@ -968,6 +977,7 @@ fn show_preferences(app: &mut App, ctx: &egui::Context) {
         _ => {}
     }
     d.preferences_open = open;
+    crate::prefs::page_events(app, ctx, title, &page_events);
 }
 
 /// The arrow of the Reset split button: a menu of the tones whose colours

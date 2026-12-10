@@ -233,10 +233,9 @@ pub fn show_controls(
         let r = rect_px(origin, c);
         let k = key(c);
         let label = strip_mnemonic(&c.text);
-        // "ID#disabled": greyed out and not clickable (EnableWindow FALSE)
-        let disabled = state.checked(&format!("{k}#disabled"));
+        // a control the program greys out ("<id>#disabled")
         let mut greyed;
-        let ui: &mut Ui = if disabled {
+        let ui: &mut Ui = if state.checked(&format!("{k}#disabled")) {
             greyed = ui.new_child(
                 UiBuilder::new()
                     .max_rect(ui.max_rect())
@@ -247,6 +246,13 @@ pub fn show_controls(
         } else {
             &mut *ui
         };
+        let text_color = if ui.is_enabled() {
+            text_color
+        } else {
+            ui.visuals().weak_text_color()
+        };
+        // "#monospace": edit fields in the fixed-width font
+        let mono = state.checked("#monospace");
         match c.kind {
             ControlKind::Text | ControlKind::Icon => {
                 // a text the program sets takes the template's place
@@ -334,11 +340,14 @@ pub fn show_controls(
                 let borderless = c.not_styles.iter().any(|s| s == "WS_border");
                 let resp = ui
                     .scope_builder(UiBuilder::new().max_rect(r), |ui| {
-                        let edit = if c.has_style("ES_MULTILINE") {
+                        let mut edit = if c.has_style("ES_MULTILINE") {
                             egui::TextEdit::multiline(text)
                         } else {
                             egui::TextEdit::singleline(text)
                         };
+                        if mono {
+                            edit = edit.font(egui::TextStyle::Monospace);
+                        }
                         ui.add_sized(
                             r.size(),
                             edit.interactive(!read_only)
@@ -419,8 +428,13 @@ pub fn show_controls(
                         .scope_builder(UiBuilder::new().max_rect(r), |ui| {
                             ui.add_sized(
                                 r.size(),
-                                egui::TextEdit::singleline(text)
-                                    .margin(egui::Margin::symmetric(3, 1)),
+                                if mono {
+                                    egui::TextEdit::singleline(text)
+                                        .font(egui::TextStyle::Monospace)
+                                } else {
+                                    egui::TextEdit::singleline(text)
+                                }
+                                .margin(egui::Margin::symmetric(3, 1)),
                             )
                         })
                         .inner;
