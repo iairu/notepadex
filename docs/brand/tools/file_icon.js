@@ -59,14 +59,17 @@ const sizes = [16, 20, 24, 32, 40, 48, 64, 128, 256, 512, 1024];
   execFileSync('python3', ['-I', '-c', `
 import sys
 from PIL import Image
-ico, icns, *files = sys.argv[1:]
+ico, _icns, *files = sys.argv[1:]
 imgs = {int(f.rsplit('-',1)[1][:-4]): Image.open(f).convert('RGBA') for f in files}
 big = imgs[256]
 big.save(ico, format='ICO', sizes=[(n, n) for n in (16, 20, 24, 32, 40, 48, 64, 256)],
          append_images=[imgs[n] for n in (16, 20, 24, 32, 40, 48, 64)])
-imgs[1024].save(icns, format='ICNS', append_images=[imgs[n] for n in (16, 32, 64, 128, 256, 512)])
 `, path.join(root, 'docs/brand/logo/notepadex-file.ico'),
      path.join(root, 'packaging/macos/NotepadEX-document.icns'),
      ...Object.values(pngs)], { stdio: 'inherit' });
+  // The .icns as iconutil writes it (RGBA entries, ARGB at 16 and 32).
+  execFileSync('python3', ['-I', path.join(root, 'packaging/macos/make-icns.py'),
+    path.join(root, 'packaging/macos/NotepadEX-document.icns'), pngs[1024],
+    ...[16, 32, 64, 128, 256, 512].map((n) => `${n}=${pngs[n]}`)], { stdio: 'inherit' });
   console.log('wrote file-icon.svg, notepadex-file.ico, file-icon-*.png, NotepadEX-document.icns');
 })();

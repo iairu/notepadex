@@ -6,8 +6,11 @@
 #   packaging/macos/make-app.sh           (writes dist/NotepadEX.app)
 #
 # NotepadEX.icns is made from docs/brand/png/app-icon-1024.png: the sheet on
-# the Void tile, as macOS icons are tiles. Remake it after a change there
-# (on a Mac: iconutil; anywhere: the PNG-backed entries icp4..ic14).
+# the Void tile, as macOS icons are tiles. Remake it after a change there:
+#   python3 -I packaging/macos/make-icns.py packaging/macos/NotepadEX.icns \
+#     docs/brand/png/app-icon-1024.png
+# (8-bit RGBA entries, as iconutil writes; palette PNGs show as noise in
+# Finder's lists and copy dialog).
 set -euo pipefail
 
 root="$(cd "$(dirname "$0")/../.." && pwd)"
