@@ -264,6 +264,12 @@ pub fn user_plugin_dir() -> std::path::PathBuf {
     crate::app::local_config_dir().join("plugins")
 }
 
+/// The web app has no plugins folder; Plugins Admin finds nothing there.
+#[cfg(target_arch = "wasm32")]
+pub fn user_plugin_dir() -> std::path::PathBuf {
+    std::path::PathBuf::from("plugins")
+}
+
 /// `NPPM_GETPLUGINSCONFIGDIR`: `plugins\Config` of the settings folder.
 #[cfg(not(target_arch = "wasm32"))]
 pub fn config_dir() -> std::path::PathBuf {

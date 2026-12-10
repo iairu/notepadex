@@ -59,6 +59,7 @@ const NPP_PLUGINS: bool = cfg!(windows);
 const NPP_PREFIX: &str = "npp:";
 
 /// The Notepad++ plugins installed: folder name, DLL.
+#[cfg_attr(target_arch = "wasm32", allow(dead_code))]
 fn npp_installed() -> Vec<(String, std::path::PathBuf)> {
     if !NPP_PLUGINS {
         return Vec::new();
