@@ -231,6 +231,7 @@ impl App {
         if !self.palette.open {
             return;
         }
+        crate::ext_tools::palette_frame(self, ctx);
         let documents: Vec<(String, String)> = self
             .tabs
             .iter()
@@ -475,6 +476,18 @@ impl App {
             match action {
                 Action::SetQuery(prefix) => {
                     self.palette.show(prefix);
+                    return;
+                }
+                Action::Query(text) => {
+                    self.palette.query = text;
+                    self.palette.focus = true;
+                    self.palette.selected = 0;
+                    return;
+                }
+                Action::Slash { command, args } => {
+                    self.palette.close();
+                    crate::ext_tools::run_slash(self, ctx, command, args);
+                    self.tab().view.focus = true;
                     return;
                 }
                 Action::Command(id) => {

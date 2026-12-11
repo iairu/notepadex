@@ -19,6 +19,10 @@ pub const CMD_EXT_RELOAD: i32 = 910_003;
 /// Extensions > Extension Settings: what extension code reads
 /// (`extension-settings.json`).
 pub const CMD_EXT_SETTINGS: i32 = 910_004;
+/// Extensions > Slash Commands...: the palette in `/` mode.
+pub const CMD_EXT_SLASH: i32 = 910_005;
+/// Extensions > Context Servers...
+pub const CMD_EXT_CONTEXT_SERVERS: i32 = 910_006;
 /// Extensions > Theme > NotepadEX (Preferences > Dark Mode).
 pub const CMD_EXT_THEME_BUILT_IN: i32 = 910_010;
 /// Extensions > Theme > the n-th extension theme.
@@ -39,6 +43,8 @@ pub fn titles() -> Vec<(i32, &'static str)> {
         (CMD_EXT_OPEN_FOLDER, "Open Extensions Folder"),
         (CMD_EXT_RELOAD, "Reload Extensions"),
         (CMD_EXT_SETTINGS, "Extension Settings"),
+        (CMD_EXT_SLASH, "Slash Commands..."),
+        (CMD_EXT_CONTEXT_SERVERS, "Context Servers..."),
     ]
 }
 
@@ -137,6 +143,9 @@ pub fn menu(app: &App, ui: &mut Ui, clicked: &mut Option<i32>) {
         item(ui, CMD_EXT_RELOAD, "Reload Extensions", ext.available);
         item(ui, CMD_EXT_SETTINGS, "Extension Settings", desktop);
         ui.separator();
+        item(ui, CMD_EXT_SLASH, "Slash Commands...", desktop);
+        item(ui, CMD_EXT_CONTEXT_SERVERS, "Context Servers...", desktop);
+        ui.separator();
         ui.menu_button("Theme", |ui| {
             let current = ext.store.theme().map(|t| t.name.as_str());
             let mark = |on: bool, text: &str| {
@@ -192,6 +201,8 @@ pub fn run(app: &mut App, ctx: &egui::Context, id: i32) {
             app.notify(ctx, format!("{n} extension(s) loaded"));
         }
         CMD_EXT_SETTINGS => open_settings(app),
+        CMD_EXT_SLASH => app.palette.show("/"),
+        CMD_EXT_CONTEXT_SERVERS => crate::ext_tools::open_context_servers(app),
         CMD_EXT_THEME_BUILT_IN => set_theme(app, None),
         _ if id >= CMD_EXT_THEME_FIRST => {
             let name = app
@@ -243,7 +254,7 @@ fn install_dev(_app: &mut App) {}
 
 /// Opens `extension-settings.json`, made from a template the first time.
 #[cfg(not(target_arch = "wasm32"))]
-fn open_settings(app: &mut App) {
+pub(crate) fn open_settings(app: &mut App) {
     let path = crate::ext_host::settings_path();
     if !path.exists() {
         if let Some(dir) = path.parent() {
@@ -255,7 +266,7 @@ fn open_settings(app: &mut App) {
 }
 
 #[cfg(target_arch = "wasm32")]
-fn open_settings(_app: &mut App) {}
+pub(crate) fn open_settings(_app: &mut App) {}
 
 #[cfg(not(target_arch = "wasm32"))]
 fn open_folder(app: &mut App) {

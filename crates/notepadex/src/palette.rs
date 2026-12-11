@@ -1,8 +1,9 @@
 //! Command palette in the title bar, modelled on the one in VS Code.
 //!
 //! The input's first character picks the mode, as in VS Code:
-//! `>` runs a command, `:` goes to a line, `?` lists the modes, and plain
-//! text switches between the open documents.
+//! `>` runs a command, `:` goes to a line, `?` lists the modes, `/` runs a
+//! slash command of an extension, and plain text switches between the open
+//! documents.
 
 use nex_rc::{strip_mnemonic, MenuItem};
 
@@ -24,6 +25,8 @@ pub enum Mode {
     Symbols,
     /// `#`: symbols anywhere in the project.
     WorkspaceSymbols,
+    /// `/`: the slash commands of extensions.
+    SlashCommands,
 }
 
 /// What the palette asks the application to do.
@@ -42,6 +45,32 @@ pub enum Action {
     SetQuery(&'static str),
     /// Go to entry `n` of [`Palette::symbols`].
     Symbol(usize),
+    /// Replace the input with this text (completing a slash command).
+    Query(String),
+    /// Run slash command `n` of [`Palette::slash`] with these arguments.
+    Slash {
+        command: usize,
+        args: Vec<String>,
+    },
+}
+
+/// A slash command of an extension, for `/` mode.
+#[derive(Debug, Clone, PartialEq)]
+pub struct SlashEntry {
+    pub name: String,
+    pub description: String,
+    pub requires_argument: bool,
+    /// The extension's name.
+    pub extension: String,
+}
+
+/// A completion of a slash command's argument (from the extension).
+#[derive(Debug, Clone, PartialEq)]
+pub struct SlashCompletion {
+    pub label: String,
+    pub new_text: String,
+    /// Picking it runs the command at once.
+    pub run: bool,
 }
 
 /// A symbol the palette lists in `@` and `#` modes.
@@ -80,6 +109,10 @@ pub struct Palette {
     /// `@` / `#` modes: what the language server found, kept up to date
     /// by `crate::lsp`; `None` while it is asked.
     pub symbols: Option<Vec<SymbolEntry>>,
+    /// `/` mode: the slash commands of the enabled extensions.
+    pub slash: Vec<SlashEntry>,
+    /// Completions of the argument being typed, and the input they are for.
+    pub slash_completions: Option<(String, Vec<SlashCompletion>)>,
 }
 
 pub const HELP: &[(&str, &str, &str)] = &[
@@ -88,6 +121,7 @@ pub const HELP: &[(&str, &str, &str)] = &[
     (":", "Go to Line", "Ctrl+G"),
     ("@", "Go to Symbol in Document", "language server"),
     ("#", "Go to Symbol in Project", "language server"),
+    ("/", "Run Slash Command", "extensions"),
     ("?", "Help", ""),
 ];
 
@@ -234,6 +268,7 @@ impl Palette {
             Some('?') => Mode::Help,
             Some('@') => Mode::Symbols,
             Some('#') => Mode::WorkspaceSymbols,
+            Some('/') => Mode::SlashCommands,
             _ => Mode::Documents,
         }
     }
@@ -403,6 +438,7 @@ impl Palette {
                 rows.truncate(500);
                 rows
             }
+            Mode::SlashCommands => self.slash_rows(),
             Mode::Help => HELP
                 .iter()
                 .map(|(prefix, title, hint)| {
@@ -415,6 +451,128 @@ impl Palette {
                 })
                 .collect(),
         }
+    }
+
+    /// `/name args`: the commands matching `name`, or once a known command
+    /// is followed by a space, running it and the argument completions.
+    fn slash_rows(&self) -> Vec<Row> {
+        let plain = |label: String, detail: String, action: Option<Action>| Row {
+            label,
+            matched: Vec::new(),
+            detail,
+            action,
+            separator: false,
+        };
+        if self.slash.is_empty() {
+            return vec![plain(
+                "No installed extension has slash commands".into(),
+                String::new(),
+                None,
+            )];
+        }
+        let q = &self.query[1..];
+        let (name, rest) = match q.split_once(char::is_whitespace) {
+            Some((n, r)) => (n, Some(r)),
+            None => (q, None),
+        };
+        if let Some(rest) = rest {
+            if let Some(i) = self.slash.iter().position(|c| c.name == name) {
+                let c = &self.slash[i];
+                let args: Vec<String> = rest.split_whitespace().map(str::to_string).collect();
+                let mut rows = vec![plain(
+                    format!("/{} {}", c.name, rest.trim()),
+                    format!("run    {}", c.extension),
+                    Some(Action::Slash {
+                        command: i,
+                        args: args.clone(),
+                    }),
+                )];
+                if let Some((asked, items)) = &self.slash_completions {
+                    if asked == &self.query {
+                        let head: Vec<&str> = if rest.ends_with(char::is_whitespace) {
+                            args.iter().map(String::as_str).collect()
+                        } else {
+                            args.iter()
+                                .take(args.len().saturating_sub(1))
+                                .map(String::as_str)
+                                .collect()
+                        };
+                        for (n, item) in items.iter().enumerate() {
+                            let mut new_args: Vec<String> =
+                                head.iter().map(|s| s.to_string()).collect();
+                            new_args.push(item.new_text.clone());
+                            let action = if item.run {
+                                Action::Slash {
+                                    command: i,
+                                    args: new_args,
+                                }
+                            } else {
+                                Action::Query(format!("/{} {} ", c.name, new_args.join(" ")))
+                            };
+                            let mut row = plain(item.label.clone(), String::new(), Some(action));
+                            row.separator = n == 0;
+                            rows.push(row);
+                        }
+                    }
+                }
+                return rows;
+            }
+        }
+        let mut rows: Vec<(i32, usize, Row)> = Vec::new();
+        for (i, c) in self.slash.iter().enumerate() {
+            let label = format!("/{}", c.name);
+            if let Some((score, matched)) = fuzzy(name, &c.name) {
+                rows.push((
+                    score,
+                    i,
+                    Row {
+                        // the label has a leading slash
+                        matched: matched.into_iter().map(|m| m + 1).collect(),
+                        label,
+                        detail: if c.description.is_empty() {
+                            c.extension.clone()
+                        } else {
+                            format!("{}    {}", c.description, c.extension)
+                        },
+                        action: Some(if c.requires_argument {
+                            Action::Query(format!("/{} ", c.name))
+                        } else {
+                            Action::Slash {
+                                command: i,
+                                args: Vec::new(),
+                            }
+                        }),
+                        separator: false,
+                    },
+                ));
+            }
+        }
+        rows.sort_by(|a, b| b.0.cmp(&a.0).then(a.1.cmp(&b.1)));
+        let mut rows: Vec<Row> = rows.into_iter().map(|r| r.2).collect();
+        if rows.is_empty() {
+            rows.push(plain(
+                "No matching slash commands".into(),
+                String::new(),
+                None,
+            ));
+        }
+        rows
+    }
+
+    /// The slash command and arguments to ask completions for: once the
+    /// input is a known command followed by a space.
+    #[cfg_attr(target_arch = "wasm32", allow(dead_code))]
+    pub fn slash_completion_request(&self) -> Option<(usize, Vec<String>)> {
+        if self.mode() != Mode::SlashCommands {
+            return None;
+        }
+        let (name, rest) = self.query[1..].split_once(char::is_whitespace)?;
+        let i = self.slash.iter().position(|c| c.name == name)?;
+        let mut args: Vec<String> = rest.split_whitespace().map(str::to_string).collect();
+        if rest.is_empty() || rest.ends_with(char::is_whitespace) {
+            args.push(String::new());
+        }
+        Some((i, args))
     }
 
     pub fn placeholder(&self) -> &'static str {
@@ -537,6 +695,64 @@ mod tests {
         let a = fuzzy("save", "File: Save").unwrap().0;
         let b = fuzzy("save", "Search: Advanced view elements").unwrap().0;
         assert!(a > b);
+    }
+
+    #[test]
+    fn slash_commands() {
+        let mut p = palette();
+        p.slash = vec![
+            SlashEntry {
+                name: "docs".into(),
+                description: "Look up docs".into(),
+                requires_argument: true,
+                extension: "Docs".into(),
+            },
+            SlashEntry {
+                name: "now".into(),
+                description: String::new(),
+                requires_argument: false,
+                extension: "Clock".into(),
+            },
+        ];
+        p.show("/");
+        assert_eq!(p.mode(), Mode::SlashCommands);
+        let rows = p.rows(&[], 1, &|_| None);
+        assert_eq!(rows.len(), 2);
+        assert_eq!(rows[0].action, Some(Action::Query("/docs ".into())));
+        assert_eq!(
+            rows[1].action,
+            Some(Action::Slash {
+                command: 1,
+                args: vec![]
+            })
+        );
+        p.query = "/docs ser".into();
+        assert_eq!(p.slash_completion_request(), Some((0, vec!["ser".into()])));
+        p.slash_completions = Some((
+            p.query.clone(),
+            vec![SlashCompletion {
+                label: "serde".into(),
+                new_text: "serde".into(),
+                run: true,
+            }],
+        ));
+        let rows = p.rows(&[], 1, &|_| None);
+        assert_eq!(
+            rows[0].action,
+            Some(Action::Slash {
+                command: 0,
+                args: vec!["ser".into()]
+            })
+        );
+        assert_eq!(
+            rows[1].action,
+            Some(Action::Slash {
+                command: 0,
+                args: vec!["serde".into()]
+            })
+        );
+        p.query = "/docs ".into();
+        assert_eq!(p.slash_completion_request(), Some((0, vec!["".into()])));
     }
 
     #[test]

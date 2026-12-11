@@ -22,6 +22,7 @@ mod archive;
 pub mod extension;
 mod github;
 mod http;
+pub mod mcp;
 mod node;
 mod wit;
 
