@@ -58,6 +58,7 @@ mod pdf_view;
 mod platform;
 mod plugins_admin;
 mod prefs;
+mod prefs_window;
 mod print;
 mod resources;
 mod search_ops;
