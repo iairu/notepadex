@@ -1,0 +1,61 @@
+title: Download NotepadEX v0.2.5
+date: 2026-12-10
+summary: Notepad++ plugins load on Windows, the Preferences dialog works, language server features arrive in the editor, and the app speaks about 90 languages.
+---
+<p>NotepadEX 0.2.5 runs Notepad++ plugins on Windows, makes every Preferences page work, and brings language server features into the editor.</p>
+
+<h2 class="heading">Download</h2>
+<div class="table-wrap">
+<table>
+  <thead><tr><th>Platform</th><th>File</th><th>How to install</th></tr></thead>
+  <tbody>
+    <tr><td>Windows x64</td><td><a href="{{repo}}/releases/download/v{{version}}/NotepadEX-{{version}}-x64.msi">Installer (.msi)</a> · <a href="{{repo}}/releases/download/v{{version}}/NotepadEX-{{version}}-x64.msi.sha256">SHA-256</a></td><td>Run the installer. It is not code-signed yet, so SmartScreen may warn once: choose More info, then Run anyway.</td></tr>
+    <tr><td>Windows x64, portable</td><td><a href="{{repo}}/releases/download/v{{version}}/NotepadEX-{{version}}-x64.zip">Portable (.zip)</a> · <a href="{{repo}}/releases/download/v{{version}}/NotepadEX-{{version}}-x64.zip.sha256">SHA-256</a></td><td>Unzip anywhere and run <code>notepadex.exe</code>.</td></tr>
+    <tr><td>macOS (Apple silicon and Intel)</td><td><a href="{{repo}}/releases/download/v{{version}}/NotepadEX-{{version}}-macos-universal.dmg">Disk image (.dmg)</a> · <a href="{{repo}}/releases/download/v{{version}}/NotepadEX-{{version}}-macos-universal.dmg.sha256">SHA-256</a><br><a href="{{repo}}/releases/download/v{{version}}/NotepadEX-{{version}}-macos-universal.zip">App (.zip)</a> · <a href="{{repo}}/releases/download/v{{version}}/NotepadEX-{{version}}-macos-universal.zip.sha256">SHA-256</a></td><td>Drag NotepadEX to Applications. It is not notarized, so the first time right-click it and choose Open.</td></tr>
+    <tr><td>Linux x64 (Debian, Ubuntu)</td><td><a href="{{repo}}/releases/download/v{{version}}/notepadex_{{version}}_amd64.deb">Package (.deb)</a> · <a href="{{repo}}/releases/download/v{{version}}/notepadex_{{version}}_amd64.deb.sha256">SHA-256</a></td><td><code>sudo apt install ./notepadex_{{version}}_amd64.deb</code></td></tr>
+    <tr><td>Linux x64, portable</td><td><a href="{{repo}}/releases/download/v{{version}}/NotepadEX-{{version}}-linux-x64.tar.gz">Portable (.tar.gz)</a> · <a href="{{repo}}/releases/download/v{{version}}/NotepadEX-{{version}}-linux-x64.tar.gz.sha256">SHA-256</a></td><td>Unpack and run <code>./notepadex</code>, or <code>packaging/linux/install.sh</code> to add it to the menu. Needs GTK 3.</td></tr>
+    <tr><td>Web</td><td><a href="{{repo}}/releases/download/v{{version}}/NotepadEX-{{version}}-web.zip">Web app (.zip)</a> · <a href="{{repo}}/releases/download/v{{version}}/NotepadEX-{{version}}-web.zip.sha256">SHA-256</a></td><td>The web app as static files, to host yourself. Or just <a href="/app/">open it here</a>.</td></tr>
+  </tbody>
+</table>
+</div>
+
+<h2 class="heading">Download source code</h2>
+<p><a href="{{repo}}/releases/tag/v{{version}}">Release v{{version}} on GitHub</a>, with the source code as zip and tar.gz.</p>
+
+<h2 class="heading">New features and bug fixes</h2>
+<h3 class="heading sub">Notepad++ plugins</h3>
+<ul>
+  <li>Notepad++ plugin DLLs load on Windows, with the Plugins menu, NppData and the NPPM_ and SCI_ messages real plugins send.</li>
+  <li>Plugin panels dock in the window, and plugins can add toolbar buttons, draw indicators and markers, and get SCN_MODIFIED and SCN_CHARADDED.</li>
+  <li>Plugins Admin lists, installs, updates and removes plugins from Notepad++'s plugin list, and has its place in the Plugins menu.</li>
+  <li>The <code>-noPlugin</code> command line option starts NotepadEX without plugins.</li>
+  <li>Fixed a crash with ComparePlus and a frozen editor area some plugins caused.</li>
+</ul>
+<h3 class="heading sub">Preferences</h3>
+<ul>
+  <li>The Preferences pages now take effect: General, Toolbar, Tab Bar, Dark Mode, Editing 1 and 2, Margins/Border/Edge, New Document, Default Directory, Recent Files History, File Association, Language, Indentation, Highlighting, Print, Searching, Backup, Auto-Completion, Delimiter, Performance, Cloud &amp; Link and MISC.</li>
+  <li>Preferences and View toggles are kept between launches in <code>config.xml</code>.</li>
+  <li>File change detection, the Ctrl+Tab document switcher and the tab peeker.</li>
+</ul>
+<h3 class="heading sub">Languages and language servers</h3>
+<ul>
+  <li>Syntax highlighting for the 41 languages that had none, with ports of Lexilla's lexers.</li>
+  <li>Language server features in the editor, laid out the Notepad++ way: references, rename, code actions, formatting, symbols and more.</li>
+  <li>Language servers download on demand, and 20 more servers are supported.</li>
+</ul>
+<h3 class="heading sub">Windows and the rest of the app</h3>
+<ul>
+  <li>The interface is translated into about 90 languages, from Notepad++'s translations.</li>
+  <li>"Edit with NotepadEX" in the Explorer right-click menu, including the Windows 11 menu.</li>
+  <li>System tray icon and screen reader support.</li>
+  <li>Search results context menu, Find in search results, and the Network Path Warning.</li>
+  <li>The app is branded NotepadEX throughout, with About Notepad++ and About Zed in the ? menu.</li>
+  <li>Fixed the glitched macOS icon in Finder, and the disk image has a volume icon.</li>
+</ul>
+
+<h2 class="heading">Known limitations</h2>
+<ul>
+  <li>The Windows installer and executables are not code-signed, and the macOS app is not notarized.</li>
+  <li>Windows ARM64 and 32-bit builds are not available yet.</li>
+  <li>Notepad++ plugins work on Windows only.</li>
+</ul>
