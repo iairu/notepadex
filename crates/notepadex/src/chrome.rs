@@ -245,6 +245,8 @@ impl App {
             return;
         }
         crate::ext_tools::palette_frame(self, ctx);
+        // opened by this very click (pressed and released in one frame)
+        let opening = self.palette.focus;
         let documents: Vec<(String, String)> = self
             .tabs
             .iter()
@@ -473,7 +475,7 @@ impl App {
                     .interact_pos()
                     .is_some_and(|p| !frame_rect.contains(p))
         });
-        if escape || clicked_outside {
+        if escape || (clicked_outside && !opening) {
             self.palette.close();
             self.tab().view.focus = true;
             return;
@@ -516,7 +518,9 @@ impl App {
                 Action::Document(index) => self.activate(index),
                 Action::Symbol(i) => {
                     self.palette.close();
-                    crate::lsp::go_to_palette_symbol(self, ctx, i);
+                    if !crate::breadcrumbs::go_to_palette_symbol(self, i) {
+                        crate::lsp::go_to_palette_symbol(self, ctx, i);
+                    }
                     return;
                 }
                 Action::Line(line) => {

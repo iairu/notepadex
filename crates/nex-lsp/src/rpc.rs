@@ -1,6 +1,7 @@
 //! JSON-RPC 2.0 with `Content-Length` framing, over a child process's
 //! stdio or a TCP socket.
 
+use crate::uri::WslMap;
 use serde_json::{json, Value};
 use std::io::{self, BufRead, BufReader, Read, Write};
 use std::sync::atomic::{AtomicI64, Ordering};
@@ -39,6 +40,8 @@ pub enum Inbound {
 pub struct Connection {
     writer: Arc<Mutex<Box<dyn Write + Send>>>,
     next_id: AtomicI64,
+    /// A server inside a WSL distro: its names of files.
+    map: Option<WslMap>,
 }
 
 /// Reads one framed message; `Ok(None)` at end of stream.
@@ -85,12 +88,17 @@ impl Connection {
         read: Box<dyn Read + Send>,
         write: Box<dyn Write + Send>,
         inbound: Sender<Inbound>,
+        map: Option<WslMap>,
     ) -> Connection {
+        let reader_map = map.clone();
         std::thread::Builder::new()
             .name(format!("lsp-read-{id}"))
             .spawn(move || {
                 let mut r = BufReader::new(read);
-                while let Ok(Some(msg)) = read_message(&mut r) {
+                while let Ok(Some(mut msg)) = read_message(&mut r) {
+                    if let Some(m) = &reader_map {
+                        m.to_client(&mut msg);
+                    }
                     let out = classify(id, msg);
                     if let Some(out) = out {
                         if inbound.send(out).is_err() {
@@ -104,10 +112,17 @@ impl Connection {
         Connection {
             writer: Arc::new(Mutex::new(write)),
             next_id: AtomicI64::new(1),
+            map,
         }
     }
 
     fn send(&self, v: &Value) -> io::Result<()> {
+        if let Some(m) = &self.map {
+            let mut v = v.clone();
+            m.to_server(&mut v);
+            let mut w = self.writer.lock().unwrap_or_else(|e| e.into_inner());
+            return write_message(&mut **w, &v);
+        }
         let mut w = self.writer.lock().unwrap_or_else(|e| e.into_inner());
         write_message(&mut **w, v)
     }

@@ -247,10 +247,52 @@ impl Config {
 
     /// `id` ready to start, or `None` when it is not installed.
     pub fn resolve_server(&self, id: &str) -> Option<Resolved> {
+        let install_dir = self.install_dir.as_deref();
+        self.resolve_server_with(id, &|cmd| crate::install::which(cmd, install_dir, id), true)
+    }
+
+    /// [`Config::resolve_all`] for a file of WSL distro `distro`: the
+    /// servers installed in the distro, which run there. Servers of
+    /// extensions run on Windows, so they are left out.
+    pub fn resolve_all_in_wsl(&self, language: &str, distro: &str) -> Vec<Resolved> {
+        if self.disabled {
+            return Vec::new();
+        }
+        let which = |cmd: &str| -> Option<PathBuf> {
+            // a command set as a Linux path is taken as it is
+            if cmd.starts_with('/') {
+                return Some(PathBuf::from(cmd));
+            }
+            let name = Path::new(cmd).file_stem()?.to_string_lossy().into_owned();
+            nex_core::wsl::which(distro, &name).map(PathBuf::from)
+        };
+        let ids = self.candidates(language);
+        let main = ids
+            .iter()
+            .filter(|id| !self.is_addon(id))
+            .find_map(|id| self.resolve_server_with(id, &which, false));
+        main.into_iter()
+            .chain(
+                ids.iter()
+                    .filter(|id| self.is_addon(id))
+                    .filter_map(|id| self.resolve_server_with(id, &which, false)),
+            )
+            .collect()
+    }
+
+    fn resolve_server_with(
+        &self,
+        id: &str,
+        which: &dyn Fn(&str) -> Option<PathBuf>,
+        extensions: bool,
+    ) -> Option<Resolved> {
         let spec = servers::by_id(id);
         let user = self.servers.get(id);
-        let from_extension =
-            user.is_some_and(|u| u.extension && u.command.is_none()) && self.launcher.is_some();
+        let extension_only = user.is_some_and(|u| u.extension && u.command.is_none());
+        if extension_only && !extensions {
+            return None;
+        }
+        let from_extension = extension_only && self.launcher.is_some();
         if spec.is_none() && user.and_then(|u| u.command.as_ref()).is_none() && !from_extension {
             return None;
         }
@@ -261,7 +303,7 @@ impl Config {
                     .unwrap_or_default(),
             },
             (_, Some(cmd)) => Launch::Process {
-                program: crate::install::which(&cmd, self.install_dir.as_deref(), id)?,
+                program: which(&cmd)?,
                 args: user
                     .and_then(|u| u.args.clone())
                     .or_else(|| spec.map(|s| s.args.iter().map(|a| a.to_string()).collect()))
@@ -275,7 +317,7 @@ impl Config {
                 None,
             ) => Launch::Tcp(*port),
             (Some(spec), None) => Launch::Process {
-                program: crate::install::which(spec.command, self.install_dir.as_deref(), id)?,
+                program: which(spec.command)?,
                 args: user
                     .and_then(|u| u.args.clone())
                     .unwrap_or_else(|| spec.args.iter().map(|a| a.to_string()).collect()),

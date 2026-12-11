@@ -12,14 +12,20 @@ pub const CMD_TERMINAL: i32 = 900_400;
 pub const CMD_TERMINAL_NEW: i32 = 900_401;
 pub const CMD_TERMINAL_RUN_SELECTION: i32 = 900_402;
 pub const CMD_TERMINAL_HERE: i32 = 900_403;
+/// A shell of the default WSL distro (Windows).
+pub const CMD_TERMINAL_WSL: i32 = 900_404;
+/// A shell of the n-th WSL distro: `CMD_TERMINAL_WSL_DISTRO + n` (palette).
+pub const CMD_TERMINAL_WSL_DISTRO: i32 = 900_410;
+const MAX_DISTROS: i32 = 32;
 pub const CMD_TERMINAL_FIRST: i32 = CMD_TERMINAL;
-pub const CMD_TERMINAL_LAST: i32 = CMD_TERMINAL_HERE;
+pub const CMD_TERMINAL_LAST: i32 = CMD_TERMINAL_WSL_DISTRO + MAX_DISTROS - 1;
 
 /// View > Terminal: its entries.
 pub const MENU: &[(&str, i32)] = &[
     ("Show Terminal", CMD_TERMINAL),
     ("New Terminal", CMD_TERMINAL_NEW),
     ("Terminal in Document's Folder", CMD_TERMINAL_HERE),
+    ("New WSL Terminal", CMD_TERMINAL_WSL),
     ("Run Selection in Terminal", CMD_TERMINAL_RUN_SELECTION),
 ];
 
@@ -28,7 +34,24 @@ pub fn handles(id: i32) -> bool {
 }
 
 pub fn palette_entries() -> impl Iterator<Item = (String, i32)> {
-    MENU.iter().map(|(t, id)| (format!("Terminal: {t}"), *id))
+    #[cfg(not(target_arch = "wasm32"))]
+    let distros = nex_core::wsl::distros();
+    #[cfg(target_arch = "wasm32")]
+    let distros: Vec<String> = Vec::new();
+    MENU.iter()
+        .map(|(t, id)| (format!("Terminal: {t}"), *id))
+        .chain(
+            distros
+                .into_iter()
+                .take(MAX_DISTROS as usize)
+                .enumerate()
+                .map(|(i, d)| {
+                    (
+                        format!("Terminal: New WSL Terminal ({d})"),
+                        CMD_TERMINAL_WSL_DISTRO + i as i32,
+                    )
+                }),
+        )
 }
 
 /// The terminal's name in the docking manager.
@@ -91,6 +114,32 @@ pub fn run(app: &mut App, ctx: &egui::Context, id: i32) {
             app.terminal.open = true;
             app.terminal.focus = true;
         }
+        _ if id == CMD_TERMINAL_WSL || id >= CMD_TERMINAL_WSL_DISTRO => {
+            #[cfg(not(target_arch = "wasm32"))]
+            {
+                if !cfg!(windows) {
+                    app.notify(ctx, "WSL is a part of Windows");
+                    return;
+                }
+                let distro = if id == CMD_TERMINAL_WSL {
+                    None
+                } else {
+                    let list = nex_core::wsl::distros();
+                    match list.get((id - CMD_TERMINAL_WSL_DISTRO) as usize) {
+                        Some(d) => Some(d.clone()),
+                        None => return,
+                    }
+                };
+                let dir = start_dir(app);
+                app.terminal.session = None;
+                match native::Session::start(ctx, dir, 24, 80, Some(distro)) {
+                    Ok(s) => app.terminal.session = Some(s),
+                    Err(e) => app.notify(ctx, format!("The WSL terminal could not start: {e}")),
+                }
+            }
+            app.terminal.open = true;
+            app.terminal.focus = true;
+        }
         CMD_TERMINAL_RUN_SELECTION => {
             let doc = &app.tab().doc;
             let text = if doc.sel.is_empty() {
@@ -143,7 +192,12 @@ fn start_dir(app: &App) -> Option<std::path::PathBuf> {
 #[cfg(not(target_arch = "wasm32"))]
 fn start(app: &mut App, ctx: &egui::Context, dir: Option<std::path::PathBuf>) {
     let dir = dir.or_else(|| start_dir(app));
-    match native::Session::start(ctx, dir, 24, 80) {
+    // a folder inside WSL gets the distro's shell
+    let wsl = dir
+        .as_deref()
+        .and_then(nex_core::wsl::locate)
+        .map(|(d, _)| Some(d.name));
+    match native::Session::start(ctx, dir, 24, 80, wsl) {
         Ok(s) => app.terminal.session = Some(s),
         Err(e) => app.notify(ctx, format!("The terminal could not start: {e}")),
     }
@@ -627,6 +681,8 @@ mod native {
             dir: Option<PathBuf>,
             rows: u16,
             cols: u16,
+            // a WSL shell: of this distro, or of the default one
+            wsl: Option<Option<String>>,
         ) -> Result<Session, String> {
             let pty = portable_pty::native_pty_system();
             let size = PtySize {
@@ -636,15 +692,54 @@ mod native {
                 pixel_height: 0,
             };
             let pair = pty.openpty(size).map_err(|e| e.to_string())?;
-            let mut cmd = shell();
-            let shell = cmd
-                .get_argv()
-                .first()
-                .map(|s| s.to_string_lossy().to_string())
-                .unwrap_or_default();
+            let mut cmd = match &wsl {
+                Some(distro) => {
+                    // wsl.exe [-d <distro>] --cd <folder>: the user's login
+                    // shell there; --cd takes Windows and Linux paths
+                    let mut c = CommandBuilder::new("wsl.exe");
+                    if let Some(d) = distro {
+                        c.args(["-d", d]);
+                    }
+                    let cd = dir
+                        .as_deref()
+                        .map(|d| match nex_core::wsl::locate(d) {
+                            Some((_, linux)) => linux,
+                            None => d.to_string_lossy().into_owned(),
+                        })
+                        .filter(|d| !d.is_empty())
+                        .unwrap_or_else(|| "~".into());
+                    c.args(["--cd", &cd]);
+                    c
+                }
+                None => shell(),
+            };
+            let shell = match &wsl {
+                Some(Some(d)) => format!("WSL: {d}"),
+                Some(None) => "WSL".to_string(),
+                None => cmd
+                    .get_argv()
+                    .first()
+                    .map(|s| s.to_string_lossy().to_string())
+                    .unwrap_or_default(),
+            };
             cmd.env("TERM", "xterm-256color");
             cmd.env("COLORTERM", "truecolor");
             cmd.env("TERM_PROGRAM", "NotepadEX");
+            if wsl.is_some() {
+                // hand these on into the distro
+                let mut list = std::env::var("WSLENV").unwrap_or_default();
+                for v in ["TERM", "COLORTERM", "TERM_PROGRAM"] {
+                    if !list.split(':').any(|x| x.split('/').next() == Some(v)) {
+                        if !list.is_empty() {
+                            list.push(':');
+                        }
+                        list.push_str(v);
+                    }
+                }
+                cmd.env("WSLENV", list);
+            }
+            // wsl.exe is told the folder with --cd
+            let dir = if wsl.is_some() { None } else { dir };
             let dir = dir.filter(|d| d.is_dir()).or_else(|| {
                 std::env::var_os(if cfg!(windows) { "USERPROFILE" } else { "HOME" })
                     .map(PathBuf::from)
@@ -797,7 +892,7 @@ mod tests {
     #[test]
     fn shell_echoes() {
         let ctx = egui::Context::default();
-        let mut s = native::Session::start(&ctx, None, 24, 80).expect("a shell");
+        let mut s = native::Session::start(&ctx, None, 24, 80, None).expect("a shell");
         s.write(b"echo nex-$((40+2))\r");
         let mut seen = false;
         for _ in 0..100 {

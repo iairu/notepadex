@@ -1,0 +1,53 @@
+#!/usr/bin/env sh
+# `notepadex` in a WSL shell: opens files of the distro in NotepadEX on
+# Windows, as `code` does for VS Code.
+#
+#   notepadex [options] [files...]
+#
+# The installer puts this script and notepadex.cmd in <install folder>\bin
+# and adds that folder to the Windows PATH, which WSL appends to the PATH of
+# every distro: `notepadex` finds this script in a WSL shell and
+# notepadex.cmd in cmd and PowerShell. The paths are handed to NotepadEX as
+# Windows names them (`wslpath -w`): \\wsl.localhost\<distro>\... for the
+# distro's files, C:\... for /mnt/c/...
+here=$(dirname -- "$(readlink -f -- "$0")")
+exe="$here/../notepadex.exe"
+[ -f "$exe" ] || exe="$here/notepadex.exe"
+
+# Git Bash, Cygwin and MSYS2 turn the paths into Windows paths on their own.
+if ! command -v wslpath >/dev/null 2>&1; then
+  exec "$exe" "$@"
+fi
+
+# The Windows name of a path, made or not yet.
+to_windows() {
+  if w=$(wslpath -aw "$1" 2>/dev/null) && [ -n "$w" ]; then
+    printf '%s' "$w"
+    return
+  fi
+  # a file not made yet: its folder's name and the file's
+  if w=$(wslpath -aw "$(dirname -- "$1")" 2>/dev/null) && [ -n "$w" ]; then
+    printf '%s\\%s' "${w%\\}" "$(basename -- "$1")"
+    return
+  fi
+  printf '%s' "$1"
+}
+
+count=$#
+value=no
+for arg do
+  if [ "$value" = yes ]; then
+    value=no
+  else
+    case $arg in
+      --pos) value=yes ;;
+      -*) ;;
+      *) arg=$(to_windows "$arg") ;;
+    esac
+  fi
+  set -- "$@" "$arg"
+done
+shift "$count"
+
+# NotepadEX is a window of Windows: leave the shell free.
+"$exe" "$@" </dev/null >/dev/null 2>&1 &

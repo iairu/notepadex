@@ -215,6 +215,13 @@ pub const VIEW: &[Setting] = &[
             crate::native_lang::set(Some(v));
         },
     },
+    // View > Breadcrumbs (crate::breadcrumbs)
+    Setting {
+        gui_config: "NotepadEXView",
+        attribute: "breadcrumbs",
+        get: |a| yes_no(a.breadcrumbs.show).into(),
+        set: |a, v| a.breadcrumbs.show = is_true(v),
+    },
     Setting {
         gui_config: "NotepadEXView",
         attribute: "syncScrollH",

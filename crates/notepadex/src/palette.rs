@@ -21,7 +21,8 @@ pub enum Mode {
     Documents,
     Line,
     Help,
-    /// `@`: the symbols of the document (from its language server).
+    /// `@`: the outline of the document (its syntax tree, or its language
+    /// server).
     Symbols,
     /// `#`: symbols anywhere in the project.
     WorkspaceSymbols,
@@ -119,7 +120,7 @@ pub const HELP: &[(&str, &str, &str)] = &[
     ("", "Go to Document", "open documents"),
     (">", "Show and Run Commands", "Ctrl+Shift+P"),
     (":", "Go to Line", "Ctrl+G"),
-    ("@", "Go to Symbol in Document", "language server"),
+    ("@", "Go to Symbol in Document", "outline"),
     ("#", "Go to Symbol in Project", "language server"),
     ("/", "Run Slash Command", "extensions"),
     ("?", "Help", ""),
@@ -396,11 +397,7 @@ impl Palette {
             }
             Mode::Symbols | Mode::WorkspaceSymbols => {
                 let Some(symbols) = &self.symbols else {
-                    return vec![plain(
-                        "Asking the language server…".into(),
-                        String::new(),
-                        None,
-                    )];
+                    return vec![plain("Looking for symbols…".into(), String::new(), None)];
                 };
                 let q = self.query[1..].trim();
                 // the server already matched project symbols; the document's
