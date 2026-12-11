@@ -44,6 +44,8 @@ zip = { version = "2", default-features = false, features = ["deflate"] }
 tray-icon = { version = "0.28", default-features = false, features = ["ksni"] }
 # Opens links in the default browser (ShellExecute on Windows).
 webbrowser = "1"
+# Icon themes of extensions: their SVG icons.
+resvg = { version = "0.51", default-features = false }
 # Preferences > General > Dialog Font: the installed fonts.
 fontique = { version = "0.13", default-features = false, features = ["system", "fontconfig-dlopen"] }
 

@@ -60,6 +60,7 @@ impl Provides {
         matches!(
             self,
             Provides::Themes
+                | Provides::IconThemes
                 | Provides::Languages
                 | Provides::Grammars
                 | Provides::LanguageServers

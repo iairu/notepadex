@@ -21,6 +21,7 @@ mod editor;
 mod ext_host;
 mod ext_tools;
 mod extensions;
+mod file_icons;
 mod file_ops;
 mod file_prefs;
 mod file_watch;

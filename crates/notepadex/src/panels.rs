@@ -489,7 +489,20 @@ impl App {
                     } else {
                         Color32::from_rgb(0x3A, 0x7B, 0xD5)
                     };
-                    ui.painter().rect_filled(icon, 1.5, colour);
+                    // the file's icon of the extension icon theme, if any
+                    let themed = crate::file_icons::file(
+                        ui.ctx(),
+                        self.extensions.store.icon_theme(),
+                        Path::new(&tab.name()),
+                    );
+                    if let Some(tex) = themed {
+                        crate::file_icons::paint(ui, &tex, icon);
+                        if tab.doc.is_dirty() {
+                            ui.painter().circle_filled(icon.right_bottom(), 3.0, colour);
+                        }
+                    } else {
+                        ui.painter().rect_filled(icon, 1.5, colour);
+                    }
                     let name = tab.name();
                     let (stem, ext) = match name.rsplit_once('.') {
                         Some((s, e)) if !s.is_empty() && tab.doc.path.is_some() => {
@@ -542,6 +555,7 @@ impl App {
             .dialogs
             .preference_page("MISC.")
             .checked("IDC_CHECK_ALOOWSIMLINKFAW");
+        let icons = self.extensions.store.icon_theme();
         egui::ScrollArea::both()
             .id_salt("folders")
             .auto_shrink([false, false])
@@ -554,7 +568,7 @@ impl App {
                     let resp = egui::CollapsingHeader::new(name)
                         .id_salt(("root", root))
                         .default_open(true)
-                        .show(ui, |ui| folder_tree(ui, root, &mut open, links))
+                        .show(ui, |ui| folder_tree(ui, root, &mut open, links, icons))
                         .header_response;
                     resp.on_hover_text(root.display().to_string())
                         .context_menu(|ui| {
@@ -754,7 +768,13 @@ impl App {
 
 /// One folder of Folder as Workspace: sub-folders first, then files, each
 /// by name; read when it is expanded.
-fn folder_tree(ui: &mut Ui, dir: &Path, open: &mut Option<PathBuf>, links: bool) {
+fn folder_tree(
+    ui: &mut Ui,
+    dir: &Path,
+    open: &mut Option<PathBuf>,
+    links: bool,
+    icons: Option<&nex_ext::IconTheme>,
+) {
     let Ok(read) = std::fs::read_dir(dir) else {
         ui.weak("(cannot be read)");
         return;
@@ -774,16 +794,38 @@ fn folder_tree(ui: &mut Ui, dir: &Path, open: &mut Option<PathBuf>, links: bool)
     });
     for (is_dir, name, path) in entries {
         if is_dir {
-            egui::CollapsingHeader::new(name)
+            let id = ui.make_persistent_id(("dir", &path));
+            let expanded = egui::collapsing_header::CollapsingState::load(ui.ctx(), id)
+                .is_some_and(|s| s.is_open());
+            let mut header = egui::CollapsingHeader::new(name)
                 .id_salt(("dir", &path))
-                .default_open(false)
-                .show(ui, |ui| folder_tree(ui, &path, open, links));
+                .default_open(false);
+            if let Some(tex) = crate::file_icons::folder(ui.ctx(), icons, &path, expanded) {
+                header = header.icon(move |ui, _openness, resp| {
+                    crate::file_icons::paint(ui, &tex, resp.rect);
+                });
+            }
+            header.show(ui, |ui| folder_tree(ui, &path, open, links, icons));
         } else {
-            let resp = ui.add(
-                egui::Label::new(format!("  {name}"))
-                    .sense(Sense::click())
-                    .truncate(),
-            );
+            let resp = match crate::file_icons::file(ui.ctx(), icons, &path) {
+                Some(tex) => {
+                    ui.horizontal(|ui| {
+                        ui.add_space(4.0);
+                        let (r, _) = ui.allocate_exact_size(
+                            vec2(crate::file_icons::SIZE, crate::file_icons::SIZE),
+                            Sense::hover(),
+                        );
+                        crate::file_icons::paint(ui, &tex, r);
+                        ui.add(egui::Label::new(name).sense(Sense::click()).truncate())
+                    })
+                    .inner
+                }
+                None => ui.add(
+                    egui::Label::new(format!("  {name}"))
+                        .sense(Sense::click())
+                        .truncate(),
+                ),
+            };
             if resp.double_clicked() {
                 *open = Some(path);
             }

@@ -1,6 +1,7 @@
 //! The installed extensions: where they are, which are switched off, and
 //! what they contribute.
 
+use crate::icon_theme::{IconTheme, IconThemeFamily};
 use crate::language::LanguageConfig;
 use crate::manifest::Manifest;
 use crate::snippets::{self, Snippet};
@@ -19,6 +20,7 @@ pub struct Extension {
     /// (or a copy of it), kept out of updates.
     pub dev: bool,
     pub themes: Vec<ThemeFamily>,
+    pub icon_themes: Vec<IconThemeFamily>,
     pub languages: Vec<LanguageConfig>,
     pub snippets: Vec<Snippet>,
     /// What could not be read, for the Extensions Manager.
@@ -41,6 +43,20 @@ impl Extension {
                 .and_then(|t| ThemeFamily::parse(&t))
             {
                 Ok(f) => themes.push(f),
+                Err(e) => problems.push(format!("{}: {e}", rel.display())),
+            }
+        }
+        let mut icon_themes = Vec::new();
+        for rel in &manifest.icon_themes {
+            let Some(path) = inside(dir, rel) else {
+                problems.push(format!("{}: outside the extension", rel.display()));
+                continue;
+            };
+            match std::fs::read_to_string(&path)
+                .map_err(|e| e.to_string())
+                .and_then(|t| IconThemeFamily::parse(&t, dir))
+            {
+                Ok(f) => icon_themes.push(f),
                 Err(e) => problems.push(format!("{}: {e}", rel.display())),
             }
         }
@@ -80,6 +96,7 @@ impl Extension {
             enabled: true,
             dev: false,
             themes,
+            icon_themes,
             languages,
             snippets: all_snippets,
             problems,
@@ -103,6 +120,9 @@ pub struct State {
     /// of Preferences > Dark Mode.
     #[serde(default)]
     pub theme: Option<String>,
+    /// The chosen icon theme, by name; None for no file icons.
+    #[serde(default)]
+    pub icon_theme: Option<String>,
 }
 
 /// All installed extensions.
@@ -293,6 +313,34 @@ impl Store {
     /// Chooses an extension theme by name, or the built-in themes.
     pub fn set_theme(&mut self, name: Option<&str>) -> std::io::Result<()> {
         self.state.theme = name.map(str::to_string);
+        self.save_state()
+    }
+
+    /// Every icon theme of the enabled extensions, with its extension.
+    pub fn icon_themes(&self) -> Vec<(&Extension, &IconTheme)> {
+        let mut out = Vec::new();
+        for ext in self.enabled() {
+            for fam in &ext.icon_themes {
+                for t in &fam.themes {
+                    out.push((ext, t));
+                }
+            }
+        }
+        out
+    }
+
+    /// The chosen icon theme, if it is still installed and enabled.
+    pub fn icon_theme(&self) -> Option<&IconTheme> {
+        let name = self.state.icon_theme.as_deref()?;
+        self.icon_themes()
+            .into_iter()
+            .find(|(_, t)| t.name == name)
+            .map(|(_, t)| t)
+    }
+
+    /// Chooses an icon theme by name, or none.
+    pub fn set_icon_theme(&mut self, name: Option<&str>) -> std::io::Result<()> {
+        self.state.icon_theme = name.map(str::to_string);
         self.save_state()
     }
 
