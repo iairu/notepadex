@@ -214,9 +214,9 @@ class New(Item):
 
 
 class Gap(Node):
-    def __init__(self, w=0, h=0):
-        self.w, self.h = w, h
-        self.fill = False
+    def __init__(self, w=0, h=0, fill=False):
+        self.w, self.h = (None if fill else w), h
+        self.fill = fill
 
     def measure(self, w):
         return self.h
@@ -265,6 +265,8 @@ class Stack(Node):
 
     def measure(self, w):
         w -= self.indent
+        if not self.children:
+            return 0
         return sum(c.measure(w) for c in self.children) + self.gap * (len(self.children) - 1)
 
     def place(self, d, x, y, w):
@@ -280,15 +282,20 @@ class Card(Node):
     (or a new caption with `new=`); `check` puts a check box in the caption's
     place (Notepad++'s check box group boxes)."""
 
-    def __init__(self, key, *children, new=None, check=None, w=None, gap=ROW_GAP):
-        self.key, self.new, self.check = key, new, check
+    def __init__(self, key, *children, new=None, check=None, w=None, gap=ROW_GAP, head=None, bare=False):
+        self.key, self.new, self.check, self.head = key, new, check, head
+        # `bare`: a group box without a caption: as much room above as below
+        self.top = PAD_BOTTOM if bare else PAD_TOP
         self.body = Stack(*children, gap=gap)
         self.w = w
         self.fill = w is None
         self.min_h = 0
 
     def measure(self, w):
-        return max(PAD_TOP + self.body.measure(w - 2 * PAD_X) + PAD_BOTTOM, self.min_h)
+        top = self.top
+        if self.head is not None:
+            top += max(0, self.head.measure(self.head.width()) - 12)
+        return max(top + self.body.measure(w - 2 * PAD_X) + PAD_BOTTOM, self.min_h)
 
     def place(self, d, x, y, w):
         h = self.measure(w)
@@ -302,7 +309,14 @@ class Card(Node):
             c = d.get(self.check)
             c.x, c.y, c.w, c.h = x + 6, y + 2, min(w - 12, 160), 10
             c.placed = True
-        self.body.place(d, x + PAD_X, y + PAD_TOP, w - 2 * PAD_X)
+        if self.head is not None:
+            # buttons and check boxes on the caption's line, to the right
+            hw = self.head.width()
+            self.head.place(d, x + w - PAD_X - hw, y + 3, hw)
+            top = self.top + max(0, self.head.measure(hw) - 12)
+        else:
+            top = self.top
+        self.body.place(d, x + PAD_X, y + top, w - 2 * PAD_X)
 
 
 class Cols(Node):
@@ -325,6 +339,24 @@ class Cols(Node):
             if isinstance(c, Card):
                 c.min_h = h
         self.row.place(d, x, y, w)
+
+
+class At(Node):
+    """A node at a place of its own (dialog units from the dialog's corner)."""
+
+    def __init__(self, x, y, node, w=None):
+        self.x, self.y, self.node = x, y, node
+        self.w = w if w is not None else node.width()
+        self.fill = False
+
+    def measure(self, w):
+        return 0
+
+    def place(self, d, x, y, w):
+        self.node.place(d, self.x, self.y, self.w)
+
+    def bottom(self):
+        return self.y + self.node.measure(self.w)
 
 
 class Doc:
@@ -357,20 +389,33 @@ class Doc:
         raise KeyError("%s: no control %s" % (self.name, key))
 
 
-def dialog(name, width, *children, drop=(), gap=CARD_GAP, pad=0, keep_size=False, caption=None):
+HEIGHTS = {}
+
+
+def dialog(name, width, *children, drop=(), gap=CARD_GAP, pad=0, keep_size=False, caption=None,
+           height=None, as_name=None, park=False, min_h=0, same=None):
+    """`park`: controls left out keep their place (they are never shown
+    with this layout); `as_name`: the layout of `name` under another name."""
     d = Doc(name)
     body = Stack(*children, gap=gap)
     h = body.measure(width - 2 * pad)
     body.place(d, pad, pad, width - 2 * pad)
+    for key, other in (same or {}).items():
+        # a control in the place of another (never shown together)
+        c, o = d.get(key), d.get(other)
+        c.x, c.y, c.w, c.h = o.x, o.y, o.w, o.h
+        c.placed = True
     for key in drop:
         d.get(key).placed = True
         d.get(key).dropped = True
     missing = [c.id if c.id != "IDC_STATIC" else c.text for c in d.ctls if not c.placed]
-    if missing:
+    if missing and not park:
         sys.exit("%s: not placed: %s" % (name, ", ".join(missing)))
     m = re.match(r"^(\w+)\s+(DIALOGEX?)\s+(-?\d+)\s*,\s*(-?\d+)\s*,\s*(\d+)\s*,\s*(\d+)(.*)$", d.header[0])
-    w, hh = (int(m.group(5)), int(m.group(6))) if keep_size else (width, h + 2 * pad)
-    out = ["%s %s %s, %s, %d, %d%s" % (m.group(1), m.group(2), m.group(3), m.group(4), w, hh, m.group(7))]
+    hh = height if height is not None else max(h + 2 * pad, min_h)
+    w, hh = (int(m.group(5)), int(m.group(6))) if keep_size else (width, hh)
+    HEIGHTS[as_name or name] = hh
+    out = ["%s %s %s, %s, %d, %d%s" % (as_name or m.group(1), m.group(2), m.group(3), m.group(4), w, hh, m.group(7))]
     for line in d.header[1:]:
         if caption and line.startswith("CAPTION"):
             line = 'CAPTION "%s"' % caption
@@ -851,6 +896,340 @@ page("IDD_PREFERENCE_SUB_MISC",
           Row(lbl("IDC_WORKSPACEFILEEXT_STATIC", 80), fld("IDC_EDIT_WORKSPACEFILEEXT", 50), Gap()),
           new="File Extensions"))
 
+
+# ----------------------------------------------------------------- dialogs
+
+DIALOGS = []
+
+
+def footer(*buttons, w=50):
+    """OK, Cancel and the like: at the bottom right."""
+    return Row(Gap(fill=True), *[btn(b, w) if isinstance(b, str) else b for b in buttons])
+
+
+# User Defined Language: the bar of the dialog, then the tabs (placed by
+# udl.rs at UDL_TAB_Y) and the pages under them (at 8, UDL_PAGE_Y).
+UDL_W = 470
+UDL_PW = UDL_W - 16
+UDL_TAB_Y, UDL_PAGE_Y = 44, 62
+
+
+def styler(key):
+    return Row(btn(key, 50), Gap(fill=True))
+
+
+def fold_card(n, title_key, edits, w=None):
+    rows = [styler("IDC_FOLDER_IN_%s_STYLER" % n)]
+    for part in ("OPEN", "MIDDLE", "CLOSE"):
+        rows.append(Stack(txt("IDC_FOLDER_IN_%s_%s_STATIC" % (n, part)),
+                          fld("IDC_FOLDER_IN_%s_%s_EDIT" % (n, part), h=edits), gap=2))
+    return Card(title_key, *rows, w=w)
+
+
+UDL_PAGES = [
+    dialog("IDD_FOLDER_STYLE_DLG", UDL_PW,
+           Cols(Card("IDC_WEB_HELP_DESCGROUP_STATIC", Item("IDC_WEB_HELP_LINK", "txt", h=10)),
+                Card("IDC_DEFAULT_DESCGROUP_STATIC", styler("IDC_DEFAULT_STYLER")),
+                Card(None, chk("IDC_FOLDER_FOLD_COMPACT"), new="Folding")),
+           Cols(fold_card("COMMENT", "IDC_FOLDER_IN_COMMENT_DESCGROUP_STATIC", 26, w=130),
+                fold_card("CODE1", "IDC_FOLDER_IN_CODE1_DESCGROUP_STATIC", 26, w=130),
+                fold_card("CODE2", "IDC_FOLDER_IN_CODE2_DESCGROUP_STATIC", 26))),
+    dialog("IDD_KEYWORD_STYLE_DLG", UDL_PW,
+           *[Cols(*[Card("IDC_KEYWORD%d_DESCGROUP_STATIC" % n,
+                         Row(btn("IDC_KEYWORD%d_STYLER" % n, 50), chk("IDC_KEYWORD%d_PREFIX_CHECK" % n, w=60), Gap(fill=True),
+                             gap=8),
+                         fld("IDC_KEYWORD%d_EDIT" % n, h=32))
+                    for n in (r, r + 1)])
+             for r in (1, 3, 5, 7)]),
+    dialog("IDD_COMMENT_STYLE_DLG", UDL_PW,
+           Cols(Card("IDC_COMMENTLINE_POSITION_STATIC",
+                     chk("IDC_ALLOW_ANYWHERE"), chk("IDC_FORCE_AT_BOL"), chk("IDC_ALLOW_WHITESPACE")),
+                Card(None, chk("IDC_FOLDING_OF_COMMENTS"), new="Folding")),
+           Cols(Card("IDC_COMMENTLINE_DESCGROUP_STATIC",
+                     styler("IDC_COMMENTLINE_STYLER"),
+                     Row(lbl("IDC_COMMENTLINE_OPEN_STATIC", 70), fld("IDC_COMMENTLINE_OPEN_EDIT", h=13)),
+                     Row(lbl("IDC_COMMENTLINE_CONTINUE_STATIC", 70), fld("IDC_COMMENTLINE_CONTINUE_EDIT", h=13)),
+                     Row(lbl("IDC_COMMENTLINE_CLOSE_STATIC", 70), fld("IDC_COMMENTLINE_CLOSE_EDIT", h=13))),
+                Card("IDC_COMMENT_DESCGROUP_STATIC",
+                     styler("IDC_COMMENT_STYLER"),
+                     Row(lbl("IDC_COMMENT_OPEN_STATIC", 40), fld("IDC_COMMENT_OPEN_EDIT", h=13)),
+                     Row(lbl("IDC_COMMENT_CLOSE_STATIC", 40), fld("IDC_COMMENT_CLOSE_EDIT", h=13)))),
+           Card("IDC_NUMBER_DESCGROUP_STATIC",
+                styler("IDC_NUMBER_STYLER"),
+                *[Row(Row(lbl("IDC_NUMBER_%s1_STATIC" % k, 40), fld("IDC_NUMBER_%s1_EDIT" % k, h=20)),
+                      Row(lbl("IDC_NUMBER_%s2_STATIC" % k, 40), fld("IDC_NUMBER_%s2_EDIT" % k, h=20)), gap=12)
+                  for k in ("PREFIX", "EXTRAS", "SUFFIX")],
+                Row(Row(lbl("IDC_NUMBER_RANGE_STATIC", 40), fld("IDC_NUMBER_RANGE_EDIT", h=20)),
+                    Card("IDC_DECIMAL_SEPARATOR_STATIC",
+                         Row(chk("IDC_DOT_RADIO", w=40), chk("IDC_COMMA_RADIO", w=44), chk("IDC_BOTH_RADIO"))),
+                    gap=12))),
+    dialog("IDD_SYMBOL_STYLE_DLG", UDL_PW,
+           Card("IDC_OPERATOR_DESCGROUP_STATIC",
+                styler("IDC_OPERATOR_STYLER"),
+                Row(Stack(lbl("IDC_OPERATOR1_STATIC", None), fld("IDC_OPERATOR1_EDIT", h=20), gap=2),
+                    Stack(lbl("IDC_OPERATOR2_STATIC", None), fld("IDC_OPERATOR2_EDIT", h=20), gap=2), gap=12)),
+           *[Cols(*[Card("IDC_DELIMITER%d_DESCGROUP_STATIC" % n,
+                         Row(lbl("IDC_DELIMITER%d_BOUNDARYOPEN_STATIC" % n, 28),
+                             fld("IDC_DELIMITER%d_BOUNDARYOPEN_EDIT" % n, h=13)),
+                         Row(lbl("IDC_DELIMITER%d_ESCAPE_STATIC" % n, 28),
+                             fld("IDC_DELIMITER%d_ESCAPE_EDIT" % n, h=13)),
+                         Row(lbl("IDC_DELIMITER%d_BOUNDARYCLOSE_STATIC" % n, 28),
+                             fld("IDC_DELIMITER%d_BOUNDARYCLOSE_EDIT" % n, h=13)),
+                         styler("IDC_DELIMITER%d_STYLER" % n))
+                    for n in range(r, r + 4)])
+             for r in (1, 5)]),
+]
+UDL_PAGE_H = max(HEIGHTS[n] for n in ("IDD_FOLDER_STYLE_DLG", "IDD_KEYWORD_STYLE_DLG",
+                                       "IDD_COMMENT_STYLE_DLG", "IDD_SYMBOL_STYLE_DLG"))
+DIALOGS += UDL_PAGES
+DIALOGS.append(dialog(
+    "IDD_GLOBAL_USERDEFINE_DLG", UDL_W,
+    Row(lbl("IDC_LANGNAME_STATIC", 56), cmb("IDC_LANGNAME_COMBO"),
+        btn("IDC_ADDNEW_BUTTON", 58), btn("IDC_SAVEAS_BUTTON", 46), btn("IDC_RENAME_BUTTON", 44),
+        btn("IDC_REMOVELANG_BUTTON", 44), Gap(6), btn("IDC_DOCK_BUTTON", 40)),
+    Row(btn("IDC_IMPORT_BUTTON", 50), btn("IDC_EXPORT_BUTTON", 50), Gap(4),
+        chk("IDC_LANGNAME_IGNORECASE_CHECK", w=60), Gap(fill=True),
+        chk("IDC_UD_TRANSPARENT_CHECK", w=56), sld("IDC_UD_PERCENTAGE_SLIDER", 40), Gap(6),
+        lbl("IDC_EXT_STATIC", 18), fld("IDC_EXT_EDIT", 70)),
+    gap=3, pad=8, height=UDL_PAGE_Y + UDL_PAGE_H + 8))
+
+DIALOGS.append(dialog(
+    "IDD_STYLER_POPUP_DLG", 300,
+    Card("IDC_STYLER_STATIC_FONT_OPTIONS",
+         Row(lbl("IDC_STYLER_NAME_STATIC", 26), cmb("IDC_STYLER_COMBO_FONT_NAME"),
+             Gap(6), lbl("IDC_STYLER_SIZE_STATIC", 20), cmb("IDC_STYLER_COMBO_FONT_SIZE", 40)),
+         Row(chk("IDC_STYLER_CHECK_BOLD", w=50), chk("IDC_STYLER_CHECK_ITALIC", w=50),
+             chk("IDC_STYLER_CHECK_UNDERLINE"), gap=8),
+         Gap(0, 2),
+         # the colour pickers go right of the two labels (udl.rs)
+         Row(lbl("IDC_STYLER_FG_STATIC", 66), Gap(28, 14), chk("IDC_STYLER_CHECK_FG_TRANSPARENT")),
+         Row(lbl("IDC_STYLER_BG_STATIC", 66), Gap(28, 14), chk("IDC_STYLER_CHECK_BG_TRANSPARENT"))),
+    Card("IDC_STYLER_STATIC_NESTING_GROUP",
+         Row(Stack(*[chk("IDC_STYLER_CHECK_NESTING_DELIMITER%d" % n) for n in range(1, 9)]),
+             Stack(*[chk("IDC_STYLER_CHECK_NESTING_KEYWORD%d" % n) for n in range(1, 9)]),
+             Stack(chk("IDC_STYLER_CHECK_NESTING_COMMENT"), chk("IDC_STYLER_CHECK_NESTING_COMMENT_LINE"),
+                   chk("IDC_STYLER_CHECK_NESTING_OPERATORS1"), chk("IDC_STYLER_CHECK_NESTING_OPERATORS2"),
+                   chk("IDC_STYLER_CHECK_NESTING_NUMBERS")),
+             align="top", gap=8)),
+    footer("IDOK", "IDCANCEL"),
+    pad=8))
+
+
+class Over(Node):
+    """A node drawn where the next one is (never shown together): takes no room."""
+
+    def __init__(self, node):
+        self.node = node
+        self.fill = True
+
+    def measure(self, w):
+        return 0
+
+    def place(self, d, x, y, w):
+        self.node.place(d, x, y, w)
+
+
+# Style Configurator: the colour pickers go right of their labels (styler.rs)
+DIALOGS.append(dialog(
+    "IDD_STYLER_DLG", 500,
+    Row(lbl("IDC_SWITCH2THEME_STATIC", 50), cmb("IDC_SWITCH2THEME_COMBO", 150), Gap(fill=True)),
+    Cols(Card("STATIC:",
+              txt("IDC_LANGDESC_STATIC"), cmb("IDC_LANGUAGES_COMBO"),
+              Gap(0, 1),
+              txt("IDC_STYLEDESC_STATIC"), lst("IDC_STYLES_LIST", h=118),
+              Gap(0, 1),
+              Row(Stack(txt("IDC_DEF_EXT_STATIC"), fld("IDC_DEF_EXT_EDIT"), gap=2),
+                  txt("IDC_PLUSSYMBOL2_STATIC", 6, dy=6),
+                  Stack(txt("IDC_USER_EXT_STATIC"), fld("IDC_USER_EXT_EDIT"), gap=2)),
+              w=170, bare=True),
+         Card("STATIC:#2",
+              txt("IDC_STYLEDESCRIPTION_STATIC", h=16),
+              Cols(Card("IDC_COLOURGROUP_STATIC",
+                        Row(lbl("IDC_FG_STATIC", 64), Gap(28, 14)),
+                        Row(lbl("IDC_BG_STATIC", 64), Gap(28, 14)),
+                        w=110),
+                   Card("IDC_FONTGROUP_STATIC",
+                        Row(lbl("IDC_FONTNAME_STATIC", 40), cmb("IDC_FONT_COMBO")),
+                        Row(lbl("IDC_FONTSIZE_STATIC", 40), cmb("IDC_FONTSIZE_COMBO", 40), Gap(fill=True)),
+                        Row(chk("IDC_BOLD_CHECK", w=40), chk("IDC_ITALIC_CHECK", w=40),
+                            chk("IDC_UNDERLINE_CHECK"), gap=6))),
+              # the keywords of a language, or the global overrides
+              Over(Row(Stack(chk("IDC_GLOBAL_FG_CHECK"), chk("IDC_GLOBAL_BG_CHECK"),
+                             Gap(0, 2),
+                             txt("IDC_GLOBAL_GOTOSETTINGS_LINK", h=10),
+                             txt("IDC_GLOBAL_WHATISGLOBALOVERRIDE_LINK", h=10)),
+                       Stack(chk("IDC_GLOBAL_FONT_CHECK"), chk("IDC_GLOBAL_FONTSIZE_CHECK"),
+                             chk("IDC_GLOBAL_BOLD_CHECK"), chk("IDC_GLOBAL_ITALIC_CHECK"),
+                             chk("IDC_GLOBAL_UNDERLINE_CHECK")),
+                       align="top", gap=8)),
+              Row(Stack(txt("IDC_DEF_KEYWORDS_STATIC"), fld("IDC_DEF_KEYWORDS_EDIT", h=52), gap=2),
+                  txt("IDC_PLUSSYMBOL_STATIC", 6, dy=4),
+                  Stack(txt("IDC_USER_KEYWORDS_STATIC"), fld("IDC_USER_KEYWORDS_EDIT", h=52), gap=2)),
+              bare=True)),
+    Row(chk("IDC_SC_TRANSPARENT_CHECK", w=56), sld("IDC_SC_PERCENTAGE_SLIDER", 50), Gap(fill=True),
+        btn("IDC_SAVECLOSE_BUTTON", 60), btn("IDCANCEL", 50)),
+    pad=8))
+
+# Shortcut Mapper: the filter under the tabs; the grid (shortcuts.rs) from
+# under the filter to the description
+DIALOGS.append(dialog(
+    "IDD_SHORTCUTMAPPER_DLG", 450,
+    Item("IDC_BABYGRID_TABBAR", "fld", h=14),
+    Row(lbl("IDC_BABYGRID_STATIC", 22), fld("IDC_BABYGRID_FILTER"), btn("IDC_BABYGRID_FILTER_CLEAR", 12, h=12)),
+    Gap(0, 246),
+    fld("IDC_BABYGRID_INFO", h=28),
+    Row(Gap(fill=True), btn("IDM_BABYGRID_MODIFY", 50), btn("IDM_BABYGRID_CLEAR", 50), btn("IDM_BABYGRID_DELETE", 50),
+        Gap(6), btn("IDOK", 50)),
+    gap=4, pad=8))
+
+# Plugins Admin: the tabs (plugins_admin.rs) above the search, the list
+# from under it to the description
+DIALOGS.append(dialog(
+    "IDD_PLUGINSADMIN_DLG", 500,
+    Gap(0, 14),
+    Row(lbl("IDC_PLUGINADM_SEARCH_STATIC", 28), fld("IDC_PLUGINADM_SEARCH_EDIT", 150),
+        btn("IDC_PLUGINADM_RESEARCH_NEXT", 50), Gap(fill=True),
+        btn("IDC_PLUGINADM_DEACTIVATE", 60), btn("IDC_PLUGINADM_INSTALL", 60)),
+    Gap(0, 124),
+    fld("IDC_PLUGINADM_EDIT", h=60),
+    Row(txt("IDC_PLUGINLIST_ADDR", 90, h=10, as_="LTEXT"), Gap(fill=True),
+        txt("IDC_PLUGINLIST_VERSION_STATIC", 70), txt("IDC_PLUGINLIST_VERSIONNUMBER_STATIC", 24, as_="LTEXT"),
+        Gap(6), btn("IDCANCEL", 50)),
+    gap=6, pad=8,
+    same={"IDC_PLUGINADM_UPDATE": "IDC_PLUGINADM_INSTALL", "IDC_PLUGINADM_REMOVE": "IDC_PLUGINADM_INSTALL",
+          "IDC_PLUGINADM_ACTIVATE": "IDC_PLUGINADM_DEACTIVATE"}))
+
+DIALOGS.append(dialog(
+    "IDD_COLUMNEDIT", 220,
+    Card("IDC_COL_TEXT_GRP_STATIC", fld("IDC_COL_TEXT_EDIT"), check="IDC_COL_TEXT_RADIO"),
+    Card("IDC_COL_NUM_GRP_STATIC",
+         Row(lbl("IDC_COL_INITNUM_STATIC", 56), fld("IDC_COL_INITNUM_EDIT", 60), Gap(fill=True)),
+         Row(lbl("IDC_COL_INCRNUM_STATIC", 56), fld("IDC_COL_INCREASENUM_EDIT", 60), Gap(fill=True)),
+         Row(lbl("IDC_COL_REPEATNUM_STATIC", 56), fld("IDC_COL_REPEATNUM_EDIT", 60), Gap(fill=True)),
+         Row(lbl("IDC_COL_LEADING_STATIC", 56), cmb("IDC_COL_LEADING_COMBO", 90), Gap(fill=True)),
+         Gap(0, 1),
+         Card("IDC_COL_FORMAT_GRP_STATIC",
+              Row(chk("IDC_COL_DEC_RADIO", w=40), chk("IDC_COL_HEX_RADIO", w=36), cmb("IDC_COL_HEXUC_COMBO", 40),
+                  Gap(fill=True)),
+              Row(chk("IDC_COL_OCT_RADIO", w=40), chk("IDC_COL_BIN_RADIO", w=36), Gap(fill=True))),
+         check="IDC_COL_NUM_RADIO"),
+    footer("IDOK", "IDCANCEL"),
+    pad=8))
+
+DIALOGS.append(dialog(
+    "IDD_GOLINE", 230,
+    Row(chk("IDC_RADIO_GOTOLINE", w=50), chk("IDC_RADIO_GOTOOFFSET", w=50), Gap(fill=True)),
+    Card(None,
+         Row(lbl("ID_URHERE_STATIC", 96), fld("ID_CURRLINE_EDIT")),
+         Row(lbl("ID_UGO_STATIC", 96), fld("ID_GOLINE_EDIT")),
+         Row(lbl("ID_NOMORETHAN_STATIC", 96), txt("ID_LASTLINE")),
+         new="", bare=True),
+    footer("IDOK", "IDCANCEL", w=84),
+    pad=8))
+
+DIALOGS.append(dialog(
+    "IDD_RUN_DLG", 402,
+    Card("IDC_MAINTEXT_STATIC",
+         Row(cmb("IDC_COMBO_RUN_PATH"), btn("IDC_BUTTON_FILE_BROWSER", 16), btn("IDC_BUTTON_VARIABLES", 16))),
+    footer("IDOK", "IDC_BUTTON_SAVE", "IDCANCEL"),
+    pad=8))
+
+# Find / Replace / Find in Files / Find in Projects / Mark: a layout for
+# each tab (dialogs.rs picks the one of the tab; the controls of the other
+# tabs are never shown with it). The fields on the left, the buttons on the
+# right, Search Mode and Transparency under the fold (FIND_FOLD).
+FIND_W, FIND_FOLD = 412, 128
+FX, FW = 8, 282          # the fields
+BX, BW = 298, 92         # the buttons
+SX = 394                 # the small check boxes right of the buttons
+FIND_TOP = 20
+
+
+def find_field(label, combo, extra=None):
+    kids = [lbl(label, 56), cmb(combo)]
+    if extra:
+        kids += extra
+    else:
+        kids.append(Gap(24))
+    return Row(*kids)
+
+
+def find_variant(suffix, fields, options, buttons, smalls=(), same=None, swap=False):
+    kids = [At(FX, FIND_TOP, Stack(*fields, gap=6), w=FW),
+            At(FX, FIND_TOP + len(fields) * 18 + 4, options, w=FW),
+            At(BX, FIND_TOP, Stack(*[btn(b, BW, h=h) for b, h in buttons], gap=4), w=BW),
+            At(BX, 106, btn("IDCANCEL", BW), w=BW),
+            At(SX, 108, btn("IDD_RESIZE_TOGGLE_BUTTON", 14, h=12), w=14),
+            At(FX, FIND_FOLD,
+               Cols(Card("IDC_MODE_STATIC",
+                         chk("IDNORMAL"), chk("IDEXTENDED"),
+                         Row(chk("IDREGEXP", w=80), chk("IDREDOTMATCHNL"))),
+                    Card("IDC_TRANSPARENT_GRPBOX",
+                         Row(chk("IDC_TRANSPARENT_LOSSFOCUS_RADIO", w=72), chk("IDC_TRANSPARENT_ALWAYS_RADIO")),
+                         sld("IDC_PERCENTAGE_SLIDER"),
+                         check="IDC_TRANSPARENT_CHECK", w=150)),
+               w=FIND_W - 16)]
+    for key, y in smalls:
+        kids.append(At(SX, y, chk(key, w=12), w=12))
+    if swap:
+        kids.append(At(FX + FW - 20, FIND_TOP + 7, btn("IDD_FINDREPLACE_SWAP_BUTTON", 20, h=16), w=20))
+    return dialog("IDD_FIND_REPLACE_DLG", FIND_W, *kids, park=True, height=FIND_FOLD + 58 + 8,
+                  as_name="IDD_FIND_REPLACE_DLG__" + suffix, same=same)
+
+
+def in_selection():
+    return Card("IDC_REPLACEINSELECTION", chk("IDC_IN_SELECTION_CHECK"), bare=True, w=100)
+
+
+FIND_VARIANTS = [
+    find_variant("FIND",
+                 [find_field("IDFINDWHAT_STATIC", "IDFINDWHAT")],
+                 Row(Stack(chk("IDC_BACKWARDDIRECTION"), chk("IDWHOLEWORD"), chk("IDMATCHCASE"), chk("IDWRAP")),
+                     in_selection(), align="top"),
+                 [("IDOK", 14), ("IDCCOUNTALL", 14), ("IDC_FINDALL_CURRENTFILE", 21),
+                  ("IDC_FINDALL_OPENEDFILES", 21)],
+                 smalls=[("IDC_2_BUTTONS_MODE", FIND_TOP + 2)]),
+    find_variant("REPLACE",
+                 [find_field("IDFINDWHAT_STATIC", "IDFINDWHAT"),
+                  find_field("ID_STATICTEXT_REPLACE", "IDREPLACEWITH")],
+                 Row(Stack(chk("IDC_BACKWARDDIRECTION"), chk("IDWHOLEWORD"), chk("IDMATCHCASE"), chk("IDWRAP")),
+                     in_selection(), align="top"),
+                 [("IDOK", 14), ("IDREPLACE", 14), ("IDREPLACEALL", 14), ("IDC_REPLACE_OPENEDFILES", 21)],
+                 smalls=[("IDC_2_BUTTONS_MODE", FIND_TOP + 2), ("IDC_REPLACEANDSTOP", FIND_TOP + 20),
+                         ("IDC_CONFIRMREPLACEOPENDOCS", FIND_TOP + 59)],
+                 swap=True),
+    find_variant("FINDINFILES",
+                 [find_field("IDFINDWHAT_STATIC", "IDFINDWHAT"),
+                  find_field("ID_STATICTEXT_REPLACE", "IDREPLACEWITH"),
+                  find_field("IDD_FINDINFILES_FILTERS_STATIC", "IDD_FINDINFILES_FILTERS_COMBO",
+                             [tip("IDC_FIF_FILTER_TIP_STATIC"), Gap(10)]),
+                  find_field("IDD_FINDINFILES_DIR_STATIC", "IDD_FINDINFILES_DIR_COMBO",
+                             [btn("IDD_FINDINFILES_BROWSE_BUTTON", 16), btn("IDD_FINDINFILES_SETDIRFROMDOC_BUTTON", 16)])],
+                 Row(Stack(chk("IDWHOLEWORD"), chk("IDMATCHCASE")),
+                     Stack(chk("IDD_FINDINFILES_RECURSIVE_CHECK"), chk("IDD_FINDINFILES_INHIDDENDIR_CHECK")),
+                     align="top"),
+                 [("IDD_FINDINFILES_FIND_BUTTON", 14), ("IDD_FINDINFILES_REPLACEINFILES", 14)],
+                 swap=True),
+    find_variant("FINDINPROJECTS",
+                 [find_field("IDFINDWHAT_STATIC", "IDFINDWHAT"),
+                  find_field("ID_STATICTEXT_REPLACE", "IDREPLACEWITH"),
+                  find_field("IDD_FINDINFILES_FILTERS_STATIC", "IDD_FINDINFILES_FILTERS_COMBO",
+                             [tip("IDC_FIF_FILTER_TIP_STATIC"), Gap(10)])],
+                 Row(Stack(chk("IDWHOLEWORD"), chk("IDMATCHCASE")),
+                     Stack(chk("IDD_FINDINFILES_PROJECT1_CHECK"), chk("IDD_FINDINFILES_PROJECT2_CHECK"),
+                           chk("IDD_FINDINFILES_PROJECT3_CHECK")),
+                     align="top"),
+                 [("IDD_FINDINFILES_FIND_BUTTON", 14), ("IDD_FINDINFILES_REPLACEINPROJECTS", 14)],
+                 swap=True),
+    find_variant("MARK",
+                 [find_field("IDFINDWHAT_STATIC", "IDFINDWHAT")],
+                 Row(Stack(chk("IDC_MARKLINE_CHECK"), chk("IDC_PURGE_CHECK"), chk("IDC_BACKWARDDIRECTION"),
+                           chk("IDWHOLEWORD"), chk("IDMATCHCASE"), chk("IDWRAP")),
+                     in_selection(), align="top"),
+                 [("IDCMARKALL", 14), ("IDC_CLEAR_ALL", 14), ("IDC_COPY_MARKED_TEXT", 14)]),
+]
+DIALOGS += FIND_VARIANTS
+
 # ------------------------------------------------------------------ output
 
 HEADER = """// NotepadEX's layouts of the Notepad++ dialogs.
@@ -862,6 +1241,6 @@ HEADER = """// NotepadEX's layouts of the Notepad++ dialogs.
 
 if __name__ == "__main__":
     os.makedirs(os.path.dirname(OUT), exist_ok=True)
-    text = HEADER + "\n" + "\n\n".join(PAGES) + "\n"
+    text = HEADER + "\n" + "\n\n".join(PAGES + DIALOGS) + "\n"
     open(OUT, "w", encoding="utf-8", newline="\n").write(text)
-    print("wrote %s: %d dialogs" % (os.path.relpath(OUT, ROOT), len(PAGES)))
+    print("wrote %s: %d dialogs" % (os.path.relpath(OUT, ROOT), len(PAGES + DIALOGS)))

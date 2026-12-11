@@ -909,10 +909,10 @@ pub fn highlight(l: &UserLang, text: &str) -> Vec<Vec<Run>> {
 // ----- the dialog ----------------------------------------------------------------
 
 const TAB_NAMES: [&str; 4] = [
-    "Folder & Default",
+    "Folder && Default",
     "Keywords Lists",
-    "Comment & Number",
-    "Operators & Delimiter",
+    "Comment && Number",
+    "Operators && Delimiter",
 ];
 const PAGES: [&str; 4] = [
     "IDD_FOLDER_STYLE_DLG",
@@ -920,8 +920,11 @@ const PAGES: [&str; 4] = [
     "IDD_COMMENT_STYLE_DLG",
     "IDD_SYMBOL_STYLE_DLG",
 ];
-const PAGE_X: i32 = 12;
-const PAGE_Y: i32 = 54;
+/// Where the tabs and the pages go (NotepadEX's layout of the dialog,
+/// resources/notepadex/modern.rc, leaves this room for them).
+const TAB_Y: i32 = 44;
+const PAGE_X: i32 = 8;
+const PAGE_Y: i32 = 62;
 
 /// The dialog with its tab bar and the four pages under it (Notepad++
 /// puts them together at run time).
@@ -929,8 +932,9 @@ pub fn template() -> &'static nex_rc::Dialog {
     static T: std::sync::OnceLock<nex_rc::Dialog> = std::sync::OnceLock::new();
     T.get_or_init(|| {
         let mut d = crate::resources::dialog(DIALOG).clone();
+        let w = d.w - 2 * PAGE_X;
         d.controls
-            .push(custom(TABS, "SysTabControl32", 5, 40, 480, 12));
+            .push(custom(TABS, "SysTabControl32", PAGE_X, TAB_Y, w, 14));
         for page in PAGES {
             for c in &crate::resources::dialog(page).controls {
                 let mut c = c.clone();
@@ -969,10 +973,18 @@ pub fn styler_template() -> &'static nex_rc::Dialog {
     static T: std::sync::OnceLock<nex_rc::Dialog> = std::sync::OnceLock::new();
     T.get_or_init(|| {
         let mut d = crate::resources::dialog(STYLER).clone();
-        d.controls
-            .push(custom("#fg", "ColourPicker", 93, 72, 25, 14));
-        d.controls
-            .push(custom("#bg", "ColourPicker", 232, 72, 25, 14));
+        // right of their labels
+        for (picker, label) in [
+            ("#fg", "IDC_STYLER_FG_STATIC"),
+            ("#bg", "IDC_STYLER_BG_STATIC"),
+        ] {
+            let (x, y) = d
+                .control(label)
+                .map(|c| (c.x + c.w + 2, c.y + c.h / 2 - 7))
+                .unwrap_or((93, 72));
+            d.controls
+                .push(custom(picker, "ColourPicker", x, y, 25, 14));
+        }
         d
     })
 }
