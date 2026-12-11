@@ -11,6 +11,8 @@
 //!
 //! * **themes**: every theme of a Zed theme family can be picked from the
 //!   Extensions menu and colours the whole window;
+//! * **icon themes**: file and folder icons in the tab bar, Document List
+//!   and Folder as Workspace;
 //! * **languages**: file name suffixes, comment tokens and tab settings, so a
 //!   file is recognised as the extension's language;
 //! * **snippets**: read and listed per language;
@@ -28,6 +30,7 @@
 //!     state.json                          disabled extensions, chosen theme
 //! ```
 
+pub mod icon_theme;
 pub mod language;
 pub mod manifest;
 #[cfg(all(feature = "net", not(target_arch = "wasm32")))]
@@ -36,6 +39,7 @@ pub mod snippets;
 pub mod store;
 pub mod theme;
 
+pub use icon_theme::{IconTheme, IconThemeFamily};
 pub use language::LanguageConfig;
 pub use manifest::{Manifest, Provides, SlashCommandInfo};
 pub use snippets::Snippet;
