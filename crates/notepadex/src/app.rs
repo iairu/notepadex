@@ -157,6 +157,8 @@ fn load_bitmap(path: &str) -> Option<egui::ColorImage> {
 pub struct App {
     pub tabs: Vec<Tab>,
     pub active: usize,
+    /// The MCP server (Preferences > MCP Server).
+    pub mcp: crate::mcp::Mcp,
     next_tab_id: u64,
     pub settings: EditorSettings,
     toolbar: Vec<ToolItem>,
@@ -894,6 +896,7 @@ impl App {
             watch: Default::default(),
             switcher: Default::default(),
             prefs_state: Default::default(),
+            mcp: Default::default(),
             screenshot: None,
             cloud,
             extensions,
@@ -2445,6 +2448,7 @@ impl App {
         }
         self.poll_monitoring(&ctx);
         crate::prefs::frame(self, &ctx);
+        crate::mcp::frame(self, &ctx);
         crate::file_watch::frame(self, &ctx);
         crate::switcher::frame(self, &ctx);
         self.editor_area(ui, &ctx, &mut commands);
