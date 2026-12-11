@@ -20,6 +20,10 @@ pub enum Panel {
     Characters,
     /// Edit > Clipboard History.
     ClipboardHistory,
+    /// Beyond Notepad++: View > Git > Git Panel.
+    Git,
+    /// Beyond Notepad++: View > Markdown Preview.
+    MarkdownPreview,
 }
 
 impl Panel {
@@ -34,6 +38,8 @@ impl Panel {
             Panel::Project(_) => "Project Panel 3",
             Panel::Characters => "ASCII Codes Insertion Panel",
             Panel::ClipboardHistory => "Clipboard History",
+            Panel::Git => "Git",
+            Panel::MarkdownPreview => crate::markdown::TITLE,
         }
     }
 
@@ -46,6 +52,8 @@ impl Panel {
             Panel::Project(n) => cmd::IDM_VIEW_PROJECT_PANEL_1 + n as i32,
             Panel::Characters => cmd::IDM_EDIT_CHAR_PANEL,
             Panel::ClipboardHistory => cmd::IDM_EDIT_CLIPBOARDHISTORY_PANEL,
+            Panel::Git => crate::git::CMD_GIT_PANEL,
+            Panel::MarkdownPreview => crate::markdown::CMD_MARKDOWN_PREVIEW,
         }
     }
 
@@ -60,6 +68,8 @@ impl Panel {
             Panel::Project(2),
             Panel::Characters,
             Panel::ClipboardHistory,
+            Panel::Git,
+            Panel::MarkdownPreview,
         ]
         .into_iter()
         .find(|p| p.command() == id)
@@ -68,7 +78,7 @@ impl Panel {
     fn left(self) -> bool {
         matches!(
             self,
-            Panel::FolderAsWorkspace | Panel::DocumentList | Panel::Project(_)
+            Panel::FolderAsWorkspace | Panel::DocumentList | Panel::Project(_) | Panel::Git
         )
     }
 }
@@ -85,6 +95,8 @@ pub struct Panels {
     filter: String,
     /// Function List: sorted by name instead of by position.
     sorted: bool,
+    /// Folder as Workspace: the file operation asking its question.
+    pub fs_edit: Option<crate::folder_ops::Edit>,
 }
 
 impl Panels {
@@ -343,9 +355,11 @@ impl App {
                 .default_size(match shown {
                     Panel::DocumentMap => 140.0,
                     Panel::Characters => 300.0,
+                    Panel::MarkdownPreview => 420.0,
+                    Panel::Git => 260.0,
                     _ => 220.0,
                 })
-                .size_range(90.0..=600.0)
+                .size_range(90.0..=900.0)
                 .frame(egui::Frame::new().fill(t.bg))
                 .show(ui, |ui| {
                     // caption: title and close button
@@ -403,6 +417,12 @@ impl App {
                             Panel::Project(n) => self.project_panel_ui(ui, n as usize),
                             Panel::Characters => self.char_panel_ui(ui),
                             Panel::ClipboardHistory => self.clipboard_history_ui(ui),
+                            Panel::Git => {
+                                egui::Frame::new()
+                                    .inner_margin(egui::Margin::symmetric(6, 0))
+                                    .show(ui, |ui| crate::git::panel_ui(self, ui));
+                            }
+                            Panel::MarkdownPreview => crate::markdown::panel_ui(self, ui),
                         }
                     });
                     if here.len() > 1 {
@@ -536,6 +556,8 @@ impl App {
         }
         let mut open = None;
         let mut remove = None;
+        let mut action = None;
+        let git = crate::folder_ops::git_colours(self);
         // Preferences > MISC. > "Allow loading symlinks in Folder as
         // Workspace panel"
         let links = self
@@ -551,16 +573,26 @@ impl App {
                         .file_name()
                         .map(|n| n.to_string_lossy().to_string())
                         .unwrap_or_else(|| root.display().to_string());
+                    let mut tree = Tree {
+                        open: &mut open,
+                        action: &mut action,
+                        links,
+                        git: &git,
+                    };
                     let resp = egui::CollapsingHeader::new(name)
                         .id_salt(("root", root))
                         .default_open(true)
-                        .show(ui, |ui| folder_tree(ui, root, &mut open, links))
+                        .show(ui, |ui| folder_tree(ui, root, &mut tree))
                         .header_response;
                     resp.on_hover_text(root.display().to_string())
                         .context_menu(|ui| {
                             if ui.button("Remove").clicked() {
                                 remove = Some(i);
                                 ui.close();
+                            }
+                            if !crate::platform::IS_WEB {
+                                ui.separator();
+                                crate::folder_ops::context_menu(ui, root, true, &mut action);
                             }
                         });
                 }
@@ -571,6 +603,11 @@ impl App {
         if let Some(path) = open {
             self.open_path(&path);
         }
+        let ctx = ui.ctx().clone();
+        if let Some(a) = action {
+            crate::folder_ops::start(self, &ctx, a);
+        }
+        crate::folder_ops::dialog_ui(self, &ctx);
     }
 
     fn document_map_ui(&mut self, ui: &mut Ui) {
@@ -754,7 +791,16 @@ impl App {
 
 /// One folder of Folder as Workspace: sub-folders first, then files, each
 /// by name; read when it is expanded.
-fn folder_tree(ui: &mut Ui, dir: &Path, open: &mut Option<PathBuf>, links: bool) {
+/// What the tree of Folder as Workspace reports and reads.
+struct Tree<'a> {
+    open: &'a mut Option<PathBuf>,
+    action: &'a mut Option<crate::folder_ops::Action>,
+    links: bool,
+    git: &'a std::collections::HashMap<PathBuf, char>,
+}
+
+fn folder_tree(ui: &mut Ui, dir: &Path, tree: &mut Tree) {
+    let links = tree.links;
     let Ok(read) = std::fs::read_dir(dir) else {
         ui.weak("(cannot be read)");
         return;
@@ -773,20 +819,31 @@ fn folder_tree(ui: &mut Ui, dir: &Path, open: &mut Option<PathBuf>, links: bool)
             .then(a.1.to_lowercase().cmp(&b.1.to_lowercase()))
     });
     for (is_dir, name, path) in entries {
-        if is_dir {
-            egui::CollapsingHeader::new(name)
+        // git: changed files (and the folders holding them) in colour
+        let colour = crate::folder_ops::colour_of(tree.git.get(&path));
+        let resp = if is_dir {
+            let mut text = egui::RichText::new(name);
+            if let Some(c) = colour {
+                text = text.color(c);
+            }
+            egui::CollapsingHeader::new(text)
                 .id_salt(("dir", &path))
                 .default_open(false)
-                .show(ui, |ui| folder_tree(ui, &path, open, links));
+                .show(ui, |ui| folder_tree(ui, &path, tree))
+                .header_response
         } else {
-            let resp = ui.add(
-                egui::Label::new(format!("  {name}"))
-                    .sense(Sense::click())
-                    .truncate(),
-            );
-            if resp.double_clicked() {
-                *open = Some(path);
+            let mut text = egui::RichText::new(format!("  {name}"));
+            if let Some(c) = colour {
+                text = text.color(c);
             }
+            let resp = ui.add(egui::Label::new(text).sense(Sense::click()).truncate());
+            if resp.double_clicked() {
+                *tree.open = Some(path.clone());
+            }
+            resp
+        };
+        if !crate::platform::IS_WEB {
+            resp.context_menu(|ui| crate::folder_ops::context_menu(ui, &path, is_dir, tree.action));
         }
     }
 }
