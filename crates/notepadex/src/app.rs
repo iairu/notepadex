@@ -611,6 +611,10 @@ pub fn palette_extras() -> Vec<crate::palette::Entry> {
         label: format!("Settings: {}", crate::cloud::CLOUD_SYNC_TITLE),
         action: Action::Command(crate::cloud::CMD_CLOUD_SYNC),
     });
+    out.push(Entry {
+        label: format!("Settings: {}", crate::cloud::CLOUD_SESSIONS_TITLE),
+        action: Action::Command(crate::cloud::CMD_CLOUD_SESSIONS),
+    });
     for (label, id) in crate::syntax::palette_entries() {
         out.push(Entry {
             label,
@@ -872,6 +876,10 @@ impl App {
             crate::cloud::CMD_CLOUD_SYNC,
             crate::cloud::CLOUD_SYNC_TITLE.to_string(),
         );
+        command_titles.insert(
+            crate::cloud::CMD_CLOUD_SESSIONS,
+            crate::cloud::CLOUD_SESSIONS_TITLE.to_string(),
+        );
         for (id, title) in crate::extensions::titles() {
             command_titles.insert(id, title.to_string());
         }
@@ -1060,6 +1068,9 @@ impl App {
         }
         if let Ok(spec) = std::env::var("NOTEPADEX_PREFS") {
             app.dialogs.set_preferences(&spec);
+        }
+        if std::env::var("NOTEPADEX_DEMO_SESSIONS").is_ok() {
+            crate::cloud::demo_sessions(&mut app);
         }
         if let Ok(path) = std::env::var("NOTEPADEX_SCREENSHOT") {
             app.screenshot = Some((PathBuf::from(path), 0));
@@ -1605,6 +1616,9 @@ impl App {
                             ui.separator();
                             if ui.button(crate::cloud::CLOUD_SYNC_TITLE).clicked() {
                                 *clicked = Some(crate::cloud::CMD_CLOUD_SYNC);
+                            }
+                            if ui.button(crate::cloud::CLOUD_SESSIONS_TITLE).clicked() {
+                                *clicked = Some(crate::cloud::CMD_CLOUD_SESSIONS);
                             }
                         }
                         if run_menu && !crate::platform::IS_WEB {
