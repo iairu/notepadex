@@ -125,9 +125,9 @@ cargo test --workspace --all-targets
 
 Problems and ideas are welcome in the [issue tracker](https://github.com/iairu/notepadex/issues). For a bug, please say what you expected and what NotepadEX did instead.
 
-Open pull requests against the `develop` branch; they are squash-merged there. `develop` is merged into `main` once it has gathered 10 or more commits and its CI passes.
+Open pull requests against the `develop` branch; they are squash-merged there. `develop` is merged into `main` through a pull request once it has gathered 10 or more commits and its CI passes.
 
-Pull requests are checked automatically with the basic checks: formatting, Clippy with warnings as errors, and the tests. Pushes to `develop` and `main` also build the web app and the Windows release with its installer tests, and only those two branches produce app artifacts.
+CI does not run on every commit or feature pull request. It runs on pull requests from `develop` into `main` and on pushes to `main`: formatting, Clippy with warnings as errors, the tests, the web app build and the Windows release with its installer tests and app artifacts. To get an app build of `develop` in between, start the NotepadEX workflow by hand from the Actions tab.
 
 ### Releasing
 
