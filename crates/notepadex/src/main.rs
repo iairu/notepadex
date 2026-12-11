@@ -51,6 +51,7 @@ mod netpath;
 mod npp;
 mod palette;
 mod panels;
+mod pdf_view;
 mod platform;
 mod plugins_admin;
 mod prefs;

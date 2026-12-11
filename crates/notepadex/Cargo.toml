@@ -26,6 +26,9 @@ sha2 = "0.10"
 image = { version = "0.25", default-features = false, features = ["bmp", "ico", "png"] }
 # View > Markdown Preview (desktop and web app).
 egui_commonmark = { version = "0.27", default-features = false, features = ["pulldown_cmark"] }
+# The PDF viewer: hayro draws PDF pages in pure Rust (no native library
+# to ship), on the desktop and in the web app.
+hayro = "0.10"
 # Git gutter: the lines changed since the last commit.
 similar = { version = "2", default-features = false, features = ["text"] }
 
