@@ -330,6 +330,11 @@ impl Cloud {
     /// The document of a tab in the cloud, which a session stores with
     /// the tab and gives back through [`restore`](Self::restore).
     #[cfg_attr(not(target_arch = "wasm32"), allow(dead_code))]
+    /// Linked to a Dropbox account.
+    pub fn linked(&self) -> bool {
+        self.status.linked
+    }
+
     pub fn doc_id(&self, tab: u64) -> Option<&str> {
         self.tracked
             .get(&tab)
