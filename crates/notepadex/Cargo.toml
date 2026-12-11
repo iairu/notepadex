@@ -31,6 +31,8 @@ egui_commonmark = { version = "0.27", default-features = false, features = ["pul
 hayro = "0.10"
 # Git gutter: the lines changed since the last commit.
 similar = { version = "2", default-features = false, features = ["text"] }
+# Display width of characters: East Asian wide text takes two columns.
+unicode-width = "0.2"
 
 # The desktop build: native file dialogs.
 [target.'cfg(not(target_arch = "wasm32"))'.dependencies]

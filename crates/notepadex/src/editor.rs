@@ -62,6 +62,9 @@ pub struct ViewState {
     pub begin_select: Option<(usize, bool)>,
     /// Edit > Text Direction RTL.
     pub rtl: bool,
+    /// The text an input method is composing (Japanese, Chinese, Korean
+    /// input), shown at the caret until it is committed.
+    pub preedit: String,
     /// Brackets and quotes Auto-Insert closed, to step over (Preferences
     /// > Auto-Completion).
     pub pairs: crate::typing::InsertedPairs,
@@ -364,8 +367,40 @@ pub struct EditorSettings {
     pub colors: crate::theme::EditorColors,
 }
 
-/// Visual column of char offset `offset` in `line`, expanding tabs.
+/// Columns `c` takes on screen when it is not a tab: two for the wide
+/// and fullwidth characters of East Asian scripts (as Scintilla lays out
+/// CJK text in a monospaced font), none for combining marks, one for the
+/// rest (control characters included: they show as one box).
+pub fn char_cols(c: char) -> usize {
+    if c.is_ascii() || c.is_control() {
+        return 1;
+    }
+    unicode_width::UnicodeWidthChar::width(c).unwrap_or(1)
+}
+
+/// Column after `c` when it starts at column `col`.
+pub(crate) fn next_col(c: char, col: usize, tab: usize) -> usize {
+    if c == '\t' {
+        (col / tab + 1) * tab
+    } else {
+        col + char_cols(c)
+    }
+}
+
+/// Visual column of char offset `offset` in `line`, expanding tabs and
+/// counting wide characters as two columns.
 pub fn col_of(line: &str, offset: usize, tab: usize) -> usize {
+    let mut col = 0;
+    for c in line.chars().take(offset) {
+        col = next_col(c, col, tab);
+    }
+    col
+}
+
+/// Column of char offset `offset` in `line` as Notepad++ reports it (the
+/// status bar's Col, `SCI_GETCOLUMN`): tabs expanded, every other
+/// character one column, wide or not.
+pub fn char_col_of(line: &str, offset: usize, tab: usize) -> usize {
     let mut col = 0;
     for c in line.chars().take(offset) {
         col = if c == '\t' {
@@ -381,11 +416,7 @@ pub fn col_of(line: &str, offset: usize, tab: usize) -> usize {
 pub fn offset_at_col(line: &str, col: usize, tab: usize) -> usize {
     let mut cur = 0;
     for (i, c) in line.chars().enumerate() {
-        let next = if c == '\t' {
-            (cur / tab + 1) * tab
-        } else {
-            cur + 1
-        };
+        let next = next_col(c, cur, tab);
         if col < next {
             return if col - cur > (next - cur) / 2 {
                 i + 1
@@ -396,25 +427,6 @@ pub fn offset_at_col(line: &str, col: usize, tab: usize) -> usize {
         cur = next;
     }
     line.chars().count()
-}
-
-fn expand_tabs(line: &str, tab: usize) -> String {
-    if !line.contains('\t') {
-        return line.to_string();
-    }
-    let mut out = String::with_capacity(line.len() + 8);
-    let mut col = 0;
-    for c in line.chars() {
-        if c == '\t' {
-            let next = (col / tab + 1) * tab;
-            out.extend(std::iter::repeat_n(' ', next - col));
-            col = next;
-        } else {
-            out.push(c);
-            col += 1;
-        }
-    }
-    out
 }
 
 /// Position on `line` at visual column `col`, or the line's end when the
@@ -1404,9 +1416,12 @@ fn show_editor(
                 }
                 // Text composed by an input method or an on-screen keyboard.
                 Event::Ime(egui::ImeEvent::Commit(t)) => {
+                    view.preedit.clear();
                     fill_virtual(doc, view);
                     type_multi(doc, view, &t, tab)
                 }
+                // an empty preedit: the input method was dismissed
+                Event::Ime(egui::ImeEvent::Preedit { text, .. }) => view.preedit = text,
                 Event::Paste(t) if view.paste_to_bookmarks => {
                     view.paste_to_bookmarks = false;
                     paste_to_bookmarked_lines(doc, &t);
@@ -1832,6 +1847,8 @@ fn show_editor(
         let mut caret_rows: Option<Rect> = None;
         let edge_bg = pf.edge_background_column().map(usize::from);
         let mut row = first;
+        // advances of the glyphs not in ASCII, asked of the font once a frame
+        let mut glyph_w: std::collections::HashMap<char, f32> = Default::default();
         while row < last {
             let (line, first_seg) = lay.line_of_row(row);
             let line_row = lay.row_of_line(line);
@@ -1841,7 +1858,6 @@ fn show_editor(
             let len = text.chars().count();
             let cols = col_of(&text, len, tab);
             view.max_cols = view.max_cols.max(cols);
-            let expanded: Vec<char> = expand_tabs(&text, tab).chars().collect();
             let chars: Vec<char> = text.chars().collect();
 
             for seg in first_seg..segs {
@@ -1985,50 +2001,41 @@ fn show_editor(
                     .and_then(|i| colored.get(i))
                     .filter(|r| !r.is_empty());
                 if c1 > c0 {
-                    let piece: String = expanded[c0..c1.min(expanded.len())].iter().collect();
-                    let piece = if rtl {
-                        piece.chars().rev().collect()
-                    } else {
-                        piece
+                    let cells =
+                        row_cells(&chars, runs.map_or(&[][..], |r| &r[..]), tab, c0, c1, k.fg);
+                    let mut width = |c: char| {
+                        *glyph_w
+                            .entry(c)
+                            .or_insert_with(|| ui.fonts_mut(|f| f.glyph_width(&font, c)))
                     };
+                    let job = grid_job(&cells, (c0, c1), rtl, char_w, &mut width, &font, None);
+                    let galley = painter.layout_job(job);
+                    // mirrored as a whole below: placed so that its right
+                    // edge lands on the left of the row's columns
+                    let at = if rtl {
+                        x_of(c1) - galley.size().x
+                    } else {
+                        x_of(c0)
+                    };
+                    painter.galley(pos2(at, y), galley, k.fg);
                     // Apply custom color to selected text foreground: the
                     // selected text in one colour, drawn over in its place
-                    let recolour = if pf.selected_fg {
-                        selected.clone()
-                    } else {
-                        Vec::new()
-                    };
-                    let single = piece.clone();
-                    match runs {
-                        Some(runs) => {
-                            let mut job = colored_job(&chars, runs, tab, c0, c1, &font, k.fg);
-                            if rtl {
-                                // mirrored as a whole below: the first char on the right
-                                job = reversed_job(job);
-                            }
-                            let galley = painter.layout_job(job);
-                            painter.galley(pos2(x_of(c0), y), galley, k.fg);
-                        }
-                        None => {
-                            painter.text(
-                                pos2(x_of(c0), y),
-                                Align2::LEFT_TOP,
-                                piece,
-                                font.clone(),
-                                k.fg,
-                            );
-                        }
-                    }
-                    for r in recolour {
-                        let over = painter.with_clip_rect(r.intersect(clip));
-                        over.rect_filled(r, 0.0, k.selection);
-                        over.text(
-                            pos2(x_of(c0), y),
-                            Align2::LEFT_TOP,
-                            single.clone(),
-                            font.clone(),
-                            k.selected_fg,
+                    if pf.selected_fg && !selected.is_empty() {
+                        let job = grid_job(
+                            &cells,
+                            (c0, c1),
+                            rtl,
+                            char_w,
+                            &mut width,
+                            &font,
+                            Some(k.selected_fg),
                         );
+                        let galley = painter.layout_job(job);
+                        for r in &selected {
+                            let over = painter.with_clip_rect(r.intersect(clip));
+                            over.rect_filled(*r, 0.0, k.selection);
+                            over.galley(pos2(at, y), galley.clone(), k.selected_fg);
+                        }
                     }
                 }
                 // Change History > Show in the text: the changed lines
@@ -2377,7 +2384,7 @@ fn show_editor(
                         let (row, col) = lay.locate(doc, pos, tab);
                         // the main caret may stand in virtual space
                         let extra = if i == 0 { virtual_n } else { 0 };
-                        (row, col + extra, (block && extra == 0).then_some(pos))
+                        (row, col + extra, (extra == 0).then_some(pos))
                     })
                     .collect(),
             };
@@ -2396,25 +2403,34 @@ fn show_editor(
                 }
                 let x = (origin.x + text_left + col as f32 * char_w).round();
                 let y = origin.y + row as f32 * row_h;
+                // the character the caret is on, and the columns it takes
+                let ch = under
+                    .filter(|p| *p < doc.line_end(doc.line_of(*p)))
+                    .and_then(|p| doc.slice(p, p + 1).chars().next());
+                let cell_w = ch.map_or(1, |c| if c == '\t' { 1 } else { char_cols(c).max(1) })
+                    as f32
+                    * char_w;
                 if view.overtype {
                     // overtype shows a bar under the character
                     painter.line_segment(
-                        [pos2(x, y + row_h - 1.0), pos2(x + char_w, y + row_h - 1.0)],
+                        [pos2(x, y + row_h - 1.0), pos2(x + cell_w, y + row_h - 1.0)],
                         Stroke::new(2.0, k.caret),
                     );
                 } else if block {
                     // the character in the background colour on the caret's
                     painter.rect_filled(
-                        Rect::from_min_size(pos2(x, y), vec2(char_w, row_h)),
+                        Rect::from_min_size(pos2(x, y), vec2(cell_w, row_h)),
                         0.0,
                         k.caret,
                     );
-                    let ch = under
-                        .filter(|p| *p < doc.line_end(doc.line_of(*p)))
-                        .map(|p| doc.slice(p, p + 1))
-                        .filter(|c| c != "\t");
-                    if let Some(ch) = ch {
-                        painter.text(pos2(x, y), Align2::LEFT_TOP, ch, font.clone(), k.bg);
+                    if let Some(ch) = ch.filter(|c| *c != '\t') {
+                        painter.text(
+                            pos2(x + cell_w / 2.0, y),
+                            Align2::CENTER_TOP,
+                            ch,
+                            font.clone(),
+                            k.bg,
+                        );
                     }
                 } else if let CaretShape::Line(w @ 1..) = pf.caret {
                     let w = w as f32;
@@ -2435,6 +2451,36 @@ fn show_editor(
                         .line_segment([pos2(x, y), pos2(x, y + row_h)], Stroke::new(1.0, k.caret));
                 }
             }
+        }
+
+        // ---- input method composition -----------------------------------
+        // What is being composed, on the grid at the caret, underlined, with
+        // a caret after it (the text after the caret stays underneath)
+        if focused && !view.preedit.is_empty() && (first..last).contains(&caret_row) {
+            let chars: Vec<char> = view.preedit.chars().collect();
+            let cols = col_of(&view.preedit, chars.len(), tab);
+            let cells = row_cells(&chars, &[], tab, 0, cols, k.fg);
+            let mut width = |c: char| ui.fonts_mut(|f| f.glyph_width(&font, c));
+            let job = grid_job(&cells, (0, cols), false, char_w, &mut width, &font, None);
+            let galley = painter.layout_job(job);
+            let w = cols as f32 * char_w;
+            let r = Rect::from_min_size(pos2(caret_x, caret_y), vec2(w, row_h));
+            painter.rect_filled(r, 0.0, k.bg);
+            painter.galley(r.min, galley, k.fg);
+            painter.line_segment(
+                [
+                    pos2(r.left(), r.bottom() - 1.0),
+                    pos2(r.right(), r.bottom() - 1.0),
+                ],
+                Stroke::new(1.0, k.fg),
+            );
+            painter.line_segment(
+                [
+                    pos2(r.right().round(), r.top()),
+                    pos2(r.right().round(), r.bottom()),
+                ],
+                Stroke::new(1.0, k.caret),
+            );
         }
 
         // ---- completion list (language server) ---------------------------
@@ -2844,79 +2890,134 @@ fn mirror(shape: &mut egui::Shape, axis: f32) {
 
 /// Asks the platform for the clipboard content; it arrives as a paste
 /// event on the next frame.
-/// The columns `c0..c1` of a line (`chars`, tabs expanded) as text in
-/// the colours of `runs` (char ranges of the line); the rest in `fg`.
-/// A layout job with its characters in reverse order.
-fn reversed_job(job: egui::text::LayoutJob) -> egui::text::LayoutJob {
-    let mut out = egui::text::LayoutJob::default();
-    for section in job.sections.iter().rev() {
-        let (a, b) = (section.byte_range.start.0, section.byte_range.end.0);
-        let text: String = job.text[a..b].chars().rev().collect();
-        out.append(&text, 0.0, section.format.clone());
-    }
-    out
+/// A character of a row on the editor's grid: its first column, the
+/// columns it takes (a tab is spaces, one column each) and its paint.
+#[derive(Clone, Copy, Debug, PartialEq)]
+struct Cell {
+    col: usize,
+    cols: usize,
+    c: char,
+    paint: crate::syntax::Paint,
 }
 
-fn colored_job(
+/// The cells of columns `c0..c1` of a line (`chars`), in the colours of
+/// `runs` (char ranges of the line) and the rest in `fg`.
+fn row_cells(
     chars: &[char],
     runs: &[crate::syntax::Run],
     tab: usize,
     c0: usize,
     c1: usize,
-    font: &FontId,
     fg: Color32,
-) -> egui::text::LayoutJob {
-    use egui::text::{LayoutJob, TextFormat};
+) -> Vec<Cell> {
     let plain = crate::syntax::Paint {
         color: fg,
         italic: false,
         underline: false,
     };
-    let mut job = LayoutJob::default();
+    let mut out = Vec::new();
     let mut ri = 0;
     let mut col = 0;
-    let mut text = String::new();
-    let mut current = plain;
-    let flush = |job: &mut LayoutJob, text: &mut String, p: crate::syntax::Paint| {
-        if text.is_empty() {
-            return;
-        }
-        let mut format = TextFormat::simple(font.clone(), p.color);
-        format.italics = p.italic;
-        if p.underline {
-            format.underline = Stroke::new(1.0, p.color);
-        }
-        job.append(text, 0.0, format);
-        text.clear();
-    };
     for (i, &c) in chars.iter().enumerate() {
         if col >= c1 {
             break;
         }
-        while ri < runs.len() && runs[ri].end <= i {
-            ri += 1;
+        let next = next_col(c, col, tab);
+        if next > c0 || (next == col && col >= c0) {
+            while ri < runs.len() && runs[ri].end <= i {
+                ri += 1;
+            }
+            let paint = match runs.get(ri) {
+                Some(r) if r.start <= i => r.paint,
+                _ => plain,
+            };
+            if c == '\t' {
+                for at in col.max(c0)..next.min(c1) {
+                    out.push(Cell {
+                        col: at,
+                        cols: 1,
+                        c: ' ',
+                        paint,
+                    });
+                }
+            } else {
+                out.push(Cell {
+                    col,
+                    cols: next - col,
+                    c,
+                    paint,
+                });
+            }
         }
-        let paint = match runs.get(ri) {
-            Some(r) if r.start <= i => r.paint,
-            _ => plain,
+        col = next;
+    }
+    out
+}
+
+/// `cells` (columns `c0..c1`) as one layout job whose glyphs sit on the
+/// editor's grid of `char_w` wide columns, whatever the width of the font
+/// that draws them: a wide character centred in its two columns. The
+/// caret, clicks and selections all go by columns, so text drawn from a
+/// fallback font (Japanese, Chinese, Korean, emoji) must not drift from
+/// them. With `rtl` the characters go in reverse order, the first on the
+/// right; the job is then mirrored as a whole. `width` gives the advance
+/// of a glyph; `colour` draws every cell in one colour.
+fn grid_job(
+    cells: &[Cell],
+    (c0, c1): (usize, usize),
+    rtl: bool,
+    char_w: f32,
+    mut width: impl FnMut(char) -> f32,
+    font: &FontId,
+    colour: Option<Color32>,
+) -> egui::text::LayoutJob {
+    use egui::text::{LayoutJob, TextFormat};
+    let mut job = LayoutJob::default();
+    let mut text = String::new();
+    let mut current: Option<(crate::syntax::Paint, f32)> = None;
+    let flush =
+        |job: &mut LayoutJob, text: &mut String, cur: Option<(crate::syntax::Paint, f32)>| {
+            let Some((p, leading)) = cur else { return };
+            if text.is_empty() {
+                return;
+            }
+            let colour = colour.unwrap_or(p.color);
+            let mut format = TextFormat::simple(font.clone(), colour);
+            format.italics = p.italic;
+            if p.underline {
+                format.underline = Stroke::new(1.0, colour);
+            }
+            job.append(text, leading, format);
+            text.clear();
         };
-        let width = if c == '\t' {
-            (col / tab + 1) * tab - col
+    // where the next glyph lands when nothing moves it
+    let mut x = 0.0f32;
+    let order: Box<dyn Iterator<Item = &Cell>> = if rtl {
+        Box::new(cells.iter().rev())
+    } else {
+        Box::new(cells.iter())
+    };
+    for cell in order {
+        let first = if rtl {
+            c1.saturating_sub(cell.col + cell.cols)
         } else {
-            1
+            cell.col.saturating_sub(c0)
         };
-        for k in 0..width {
-            let at = col + k;
-            if at < c0 || at >= c1 {
-                continue;
-            }
-            if paint != current {
-                flush(&mut job, &mut text, current);
-                current = paint;
-            }
-            text.push(if c == '\t' { ' ' } else { c });
+        let glyph = if cell.c.is_ascii() {
+            char_w
+        } else {
+            width(cell.c)
+        };
+        let room = cell.cols as f32 * char_w;
+        let want = first as f32 * char_w + (room - glyph) / 2.0;
+        let gap = (want - x).max(0.0);
+        let same = matches!(current, Some((p, _)) if p == cell.paint);
+        if !same || gap > 0.01 {
+            flush(&mut job, &mut text, current);
+            current = Some((cell.paint, gap));
         }
-        col += width;
+        text.push(cell.c);
+        x += gap + glyph;
     }
     flush(&mut job, &mut text, current);
     job
@@ -3332,6 +3433,105 @@ mod tests {
         assert_eq!(doc.selections().len(), 4);
         column_insert(&mut doc, &mut view, &ColumnInsert::Text("x".into()), 4);
         assert_eq!(doc.text(), "ax\nbxb\n x\ncx");
+    }
+
+    #[test]
+    fn wide_characters_take_two_columns() {
+        // "日本語 abc": three wide characters, a space and ASCII
+        let line = "日本語 abc";
+        assert_eq!(char_cols('日'), 2);
+        assert_eq!(char_cols('ｱ'), 1); // halfwidth katakana
+        assert_eq!(char_cols('\u{301}'), 0); // combining acute accent
+        assert_eq!(col_of(line, 0, 4), 0);
+        assert_eq!(col_of(line, 1, 4), 2);
+        assert_eq!(col_of(line, 3, 4), 6);
+        assert_eq!(col_of(line, 4, 4), 7);
+        // a tab after a wide character goes to the next tab stop
+        assert_eq!(col_of("日\tx", 2, 4), 4);
+        // clicks: the column before a character's middle is before it
+        assert_eq!(offset_at_col(line, 0, 4), 0);
+        assert_eq!(offset_at_col(line, 2, 4), 1);
+        assert_eq!(offset_at_col(line, 4, 4), 2);
+        assert_eq!(offset_at_col(line, 7, 4), 4);
+        assert_eq!(offset_at_col(line, 99, 4), 7);
+        for off in 0..=line.chars().count() {
+            assert_eq!(offset_at_col(line, col_of(line, off, 4), 4), off);
+        }
+        // the status bar counts characters, as Notepad++ does
+        assert_eq!(char_col_of(line, 4, 4), 4);
+        assert_eq!(char_col_of("日\tx", 2, 4), 4);
+    }
+
+    #[test]
+    fn wide_glyphs_sit_on_the_grid() {
+        let chars: Vec<char> = "a日b".chars().collect();
+        let cells = row_cells(&chars, &[], 4, 0, 4, Color32::WHITE);
+        let cols: Vec<_> = cells.iter().map(|c| (c.col, c.cols, c.c)).collect();
+        assert_eq!(cols, vec![(0, 1, 'a'), (1, 2, '日'), (3, 1, 'b')]);
+        let font = FontId::monospace(10.0);
+        // a fallback font draws 日 16 wide on a grid of 6
+        let job = grid_job(&cells, (0, 4), false, 6.0, |_| 16.0, &font, None);
+        let parts: Vec<(String, f32)> = job
+            .sections
+            .iter()
+            .map(|s| {
+                (
+                    job.text[s.byte_range.start.0..s.byte_range.end.0].to_string(),
+                    s.leading_space,
+                )
+            })
+            .collect();
+        // 日 is wider than its 12: it starts right after a and b follows
+        // it, as close to column 3 as it can get
+        assert_eq!(parts[0], ("a日b".to_string(), 0.0));
+        // a narrower glyph (10) is centred in its two columns, and b lands
+        // on column 3 (18)
+        let job = grid_job(&cells, (0, 4), false, 6.0, |_| 10.0, &font, None);
+        let parts: Vec<(String, f32)> = job
+            .sections
+            .iter()
+            .map(|s| {
+                (
+                    job.text[s.byte_range.start.0..s.byte_range.end.0].to_string(),
+                    s.leading_space,
+                )
+            })
+            .collect();
+        assert_eq!(
+            parts,
+            vec![
+                ("a".to_string(), 0.0),
+                ("日".to_string(), 1.0),
+                ("b".to_string(), 1.0)
+            ]
+        );
+        // right to left: the last character first, from column 4 back
+        let job = grid_job(&cells, (0, 4), true, 6.0, |_| 10.0, &font, None);
+        let parts: Vec<(String, f32)> = job
+            .sections
+            .iter()
+            .map(|s| {
+                (
+                    job.text[s.byte_range.start.0..s.byte_range.end.0].to_string(),
+                    s.leading_space,
+                )
+            })
+            .collect();
+        assert_eq!(
+            parts,
+            vec![
+                ("b".to_string(), 0.0),
+                ("日".to_string(), 1.0),
+                ("a".to_string(), 1.0)
+            ]
+        );
+    }
+
+    #[test]
+    fn wrapped_wide_text_breaks_by_columns() {
+        // ten wide characters in rows of 8 columns: four a row
+        let text = "あいうえおかきくけこ";
+        assert_eq!(crate::wrap::breaks(text, 8, 4), vec![4, 8]);
     }
 
     #[test]

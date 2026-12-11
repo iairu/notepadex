@@ -468,7 +468,7 @@ unsafe fn nppm_inner(app: &mut App, msg: u32, w: WPARAM, l: LPARAM) -> LRESULT {
             let width = crate::lang_prefs::active_indent(app).size;
             let doc = &app.tab().doc;
             let line = doc.line_of(doc.sel.caret);
-            crate::editor::col_of(
+            crate::editor::char_col_of(
                 &doc.line_text(line),
                 doc.sel.caret - doc.line_start(line),
                 width,
