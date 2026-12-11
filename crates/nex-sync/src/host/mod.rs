@@ -42,6 +42,10 @@ pub enum Command {
     },
     CancelLink,
     Unlink,
+    /// Use another Dropbox app from now on: [`SyncEngine::set_app_key`].
+    SetAppKey {
+        app_key: String,
+    },
     Open {
         id: DocId,
         name: String,
@@ -143,6 +147,7 @@ pub(crate) async fn handle<P: Platform>(
             }
             Command::CancelLink => engine.cancel_authorize(),
             Command::Unlink => engine.unlink(platform).await,
+            Command::SetAppKey { app_key } => engine.set_app_key(platform, &app_key).await,
             Command::Open {
                 id,
                 name,

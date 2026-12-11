@@ -309,6 +309,26 @@ impl SyncEngine {
         Ok(())
     }
 
+    /// The Dropbox app this engine links with.
+    pub fn app_key(&self) -> &str {
+        &self.app_key
+    }
+
+    /// Switches to another Dropbox app. A link belongs to the app it was
+    /// made with (its tokens refresh only with that key, and each app has
+    /// its own app folder), so an existing link is removed first and an
+    /// authorization in progress is dropped.
+    pub async fn set_app_key<P: Platform>(&mut self, platform: &P, app_key: &str) {
+        if app_key == self.app_key {
+            return;
+        }
+        if self.is_linked() || self.is_authorizing() {
+            self.unlink(platform).await;
+        }
+        self.app_key = app_key.to_owned();
+        self.last_error = None;
+    }
+
     /// Removes the link. The documents stay open in the host and stay in
     /// Dropbox, where the other devices keep using them; the engine itself
     /// forgets them.
