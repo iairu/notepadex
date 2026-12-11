@@ -1,5 +1,5 @@
-//! The Preferences pages that shape the window: General, Toolbar, Tab Bar
-//! and Dark Mode. Their values stay in the pages' [`DialogState`] (so they
+//! The Preferences pages that shape the window: General, Toolbar, Tab Bar,
+//! Title Bar (NotepadEX's own) and Dark Mode. Their values stay in the pages' [`DialogState`] (so they
 //! are kept wherever the Preferences are); this module gives their
 //! defaults, greys out what Notepad++ greys out, and reads them for the
 //! menu bar, toolbar, tab bar, status bar and theme.
@@ -12,6 +12,31 @@ pub const GENERAL: &str = "General";
 pub const TOOLBAR: &str = "Toolbar";
 pub const TAB_BAR: &str = "Tab Bar";
 pub const DARK_MODE: &str = "Dark Mode";
+/// NotepadEX's own page, after Tab Bar: the system's title bar in place of
+/// NotepadEX's, and the command palette turned off.
+pub const TITLE_BAR: &str = "Title Bar";
+pub const NATIVE_TITLEBAR: &str = "IDC_CHECK_NATIVETITLEBAR";
+pub const DISABLE_PALETTE: &str = "IDC_CHECK_DISABLEPALETTE";
+
+/// Title Bar: whether the operating system draws the title bar. The web
+/// app is in the browser's window, so it never does.
+pub fn native_titlebar(page: &DialogState) -> bool {
+    !crate::platform::IS_WEB && page.checked(NATIVE_TITLEBAR)
+}
+
+/// Title Bar > Command Palette > Disable.
+pub fn palette_disabled(page: &DialogState) -> bool {
+    page.checked(DISABLE_PALETTE)
+}
+
+/// Title Bar > "Use the system's title bar", from the stored settings,
+/// before there is a window (it decides how the window is made).
+#[cfg_attr(target_arch = "wasm32", allow(dead_code))]
+pub fn stored_native_titlebar(stored: &crate::config::Values) -> bool {
+    stored
+        .get(&format!("Preferences/{TITLE_BAR}/Check/{NATIVE_TITLEBAR}"))
+        .is_some_and(|v| crate::config::is_true(v))
+}
 
 /// General > Dialog Font > Size (`GeneralSubDlg`).
 pub const FONT_SIZES: [&str; 11] = [
@@ -126,6 +151,10 @@ const TONES: [&str; 8] = [
 /// dark mode is on.
 pub fn sync_enabled(page: &str, d: &mut DialogState, dark: bool) {
     match page {
+        TITLE_BAR => {
+            // the browser draws the web app's window
+            disable(d, &[NATIVE_TITLEBAR], crate::platform::IS_WEB);
+        }
         TOOLBAR => {
             // Standard icons cannot be coloured; the picker is for Custom
             let standard = d.radio("IDC_RADIO_SMALLICON") == "IDC_RADIO_STANDARD";
@@ -559,6 +588,28 @@ mod tests {
         let g = General::read(&page(GENERAL));
         assert_eq!(g.font_points, 8);
         assert!(!g.hide_menu && !g.hide_status);
+    }
+
+    #[test]
+    fn title_bar_page_is_off_by_default_and_stored() {
+        let p = page(TITLE_BAR);
+        assert!(!native_titlebar(&p) && !palette_disabled(&p));
+        let mut on = p.clone();
+        on.set_checked(NATIVE_TITLEBAR, true);
+        on.set_checked(DISABLE_PALETTE, true);
+        assert!(native_titlebar(&on) && palette_disabled(&on));
+        let mut stored = crate::config::Values::new();
+        assert!(!stored_native_titlebar(&stored));
+        stored.insert(
+            format!("Preferences/{TITLE_BAR}/Check/{NATIVE_TITLEBAR}"),
+            "yes".into(),
+        );
+        assert!(stored_native_titlebar(&stored));
+        // its template is in the resources, with both check boxes
+        let dlg = crate::resources::dialog("IDD_PREFERENCE_SUB_TITLEBAR");
+        for id in [NATIVE_TITLEBAR, DISABLE_PALETTE] {
+            assert!(dlg.controls.iter().any(|c| c.id_name == id), "{id}");
+        }
     }
 
     #[test]

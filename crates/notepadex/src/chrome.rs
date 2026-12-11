@@ -137,8 +137,21 @@ impl App {
         logo_mark(&painter, logo, mark, t.bg);
 
         // Command palette box in the middle; it shows the window title.
+        // With the palette disabled, the title alone.
         let field = palette_box(bar);
-        if !self.palette.open {
+        if self.palette_disabled() {
+            let colour = if focused { t.text } else { t.dim_text };
+            let font = FontId::proportional(12.5);
+            let mut title = self.window_title();
+            let max = field.width() - 16.0;
+            let mut galley = painter.layout_no_wrap(title.clone(), font.clone(), colour);
+            while galley.size().x > max && title.chars().count() > 4 {
+                let cut: String = title.chars().skip(4).collect();
+                title = format!("…{cut}");
+                galley = painter.layout_no_wrap(title.clone(), font.clone(), colour);
+            }
+            painter.galley(field.center() - galley.size() / 2.0, galley, colour);
+        } else if !self.palette.open {
             let resp = ui
                 .interact(field, Id::unique("titlebar-palette"), Sense::click())
                 .on_hover_text("Search documents and commands (Ctrl+Shift+P)");
@@ -612,6 +625,52 @@ impl App {
                 StrokeKind::Inside,
             );
         }
+    }
+
+    /// Preferences > Title Bar > "Use the system's title bar".
+    pub fn native_titlebar(&self) -> bool {
+        crate::window_prefs::native_titlebar(
+            self.dialogs.preference_page(crate::window_prefs::TITLE_BAR),
+        )
+    }
+
+    /// Preferences > Title Bar > Command Palette > Disable.
+    pub fn palette_disabled(&self) -> bool {
+        crate::window_prefs::palette_disabled(
+            self.dialogs.preference_page(crate::window_prefs::TITLE_BAR),
+        )
+    }
+
+    /// With the palette disabled, only the lists that menu commands open
+    /// in it stay: Go to Symbol (`@`, `#`) and Slash Commands (`/`). The
+    /// palette itself (commands, documents, lines, help) closes.
+    pub fn close_disabled_palette(&mut self) {
+        use crate::palette::Mode;
+        if self.palette.open
+            && !matches!(
+                self.palette.mode(),
+                Mode::Symbols | Mode::WorkspaceSymbols | Mode::SlashCommands
+            )
+        {
+            self.palette.close();
+            self.tab().view.focus = true;
+        }
+    }
+
+    /// Gives the window the system's frame or takes it away, as "Use the
+    /// system's title bar" (Preferences, Title Bar) says, at once: no
+    /// restart. Post-It and Distraction Free have none either way. Returns
+    /// whether the system frames the window (and so resizes it).
+    pub fn sync_decorations(&mut self, ctx: &egui::Context) -> bool {
+        if IS_WEB {
+            return false;
+        }
+        let native = self.native_titlebar() && !self.modes.bare();
+        if self.decorations != Some(native) {
+            self.decorations = Some(native);
+            ctx.send_viewport_cmd(ViewportCommand::Decorations(native));
+        }
+        native
     }
 
     /// Title shown in the title bar and given to the system (taskbar).
