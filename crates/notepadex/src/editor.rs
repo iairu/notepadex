@@ -84,6 +84,11 @@ pub struct ViewState {
     /// The lines changed since the last commit (crate::git, set when the
     /// document is in a git repository).
     pub git: Option<std::sync::Arc<crate::git::Marks>>,
+    /// The lines with something to run (a test, `main`): a ▶ in the
+    /// margin (crate::tasks, from the syntax tree's runnables).
+    pub runnables: Option<std::sync::Arc<std::collections::BTreeSet<usize>>>,
+    /// The ▶ of this line was clicked (crate::tasks runs it).
+    pub runnable_clicked: Option<usize>,
 }
 
 /// Mark styles from this one up are a plugin's indicators (style
@@ -1302,7 +1307,11 @@ fn show_editor(
     // Git: the lines changed since the last commit, beside Change History
     let git_marks = view.git.clone();
     let git_w = if git_marks.is_some() { 4.0 } else { 0.0 };
-    let fold_left = number_w + mark_w + history_w + git_w;
+    // Tasks: a ▶ beside the lines that can run (tests, main)
+    let run_marks = view.runnables.clone();
+    let run_w = if run_marks.is_some() { 14.0 } else { 0.0 };
+    let run_left = number_w + mark_w + history_w + git_w;
+    let fold_left = run_left + run_w;
     let gutter_w = fold_left + fold_w;
 
     let outer = ui.available_rect_before_wrap();
@@ -1572,6 +1581,13 @@ fn show_editor(
                     let folded = doc.is_folded(line);
                     doc.set_folded(line, !folded);
                 }
+            } else if resp.clicked()
+                && run_w > 0.0
+                && p.x >= clip.left() + run_left
+                && run_marks.as_ref().is_some_and(|m| m.contains(&line))
+            {
+                // the ▶ of a test or main function runs it
+                view.runnable_clicked = Some(line);
             } else if resp.clicked()
                 && p.x >= clip.left() + number_w
                 && p.x < clip.left() + number_w + mark_w
@@ -2680,6 +2696,16 @@ fn show_editor(
                         ));
                     }
                 }
+            }
+            if run_marks.as_ref().is_some_and(|m| m.contains(&line)) {
+                let x = gx + run_left + 3.0;
+                let mid = y + row_h / 2.0;
+                let h = (row_h / 2.0 - 2.0).clamp(3.0, 5.0);
+                painter.add(egui::Shape::convex_polygon(
+                    vec![pos2(x, mid - h), pos2(x + h * 1.7, mid), pos2(x, mid + h)],
+                    Color32::from_rgb(0x2E, 0xA0, 0x43),
+                    Stroke::NONE,
+                ));
             }
             if number_w > 0.0 {
                 painter.text(

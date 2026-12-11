@@ -64,6 +64,7 @@ mod styler;
 mod switcher;
 mod syntax;
 mod tables;
+mod tasks;
 mod terminal;
 mod textops;
 mod theme;

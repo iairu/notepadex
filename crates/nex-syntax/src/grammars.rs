@@ -203,3 +203,26 @@ pub fn outline_query(grammar_name: &str) -> Option<&'static str> {
         _ => return None,
     })
 }
+
+/// The runnables query of a built-in grammar (`runnables.scm`, zedex's):
+/// where tasks can run from (tests, `main`, scripts).
+pub fn runnables_query(grammar_name: &str) -> Option<&'static str> {
+    macro_rules! q {
+        ($name:literal) => {
+            include_str!(concat!("../queries/", $name, "/runnables.scm"))
+        };
+    }
+    Some(match grammar_name {
+        "bash" => q!("bash"),
+        "c" => q!("c"),
+        "cpp" => q!("cpp"),
+        "go" => q!("go"),
+        "javascript" => q!("javascript"),
+        "json" => q!("json"),
+        "python" => q!("python"),
+        "rust" => q!("rust"),
+        "tsx" => q!("tsx"),
+        "typescript" => q!("typescript"),
+        _ => return None,
+    })
+}
