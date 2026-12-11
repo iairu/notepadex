@@ -31,6 +31,14 @@ pub fn mark(step: &str) {
     let _ = step;
 }
 
+/// Seconds since the launch (`-loadingTime`).
+pub fn elapsed() -> Option<f64> {
+    #[cfg(not(target_arch = "wasm32"))]
+    return START.get().map(|s| s.elapsed().as_secs_f64());
+    #[cfg(target_arch = "wasm32")]
+    None
+}
+
 /// Called at the start of every frame: marks the first few.
 pub fn frame() {
     use std::sync::atomic::{AtomicU32, Ordering};

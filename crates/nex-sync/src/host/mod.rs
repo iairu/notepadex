@@ -84,6 +84,17 @@ pub enum Command {
     RemoveSession {
         session: SessionId,
     },
+    /// [`SyncEngine::close_session`].
+    CloseSession,
+    /// [`SyncEngine::merge_sessions`].
+    MergeSessions {
+        into: Option<SessionId>,
+        from: Vec<SessionId>,
+    },
+    /// The beginning of these documents: answered by [`Event::Previews`].
+    Preview {
+        docs: Vec<DocId>,
+    },
     Sync,
 }
 
@@ -100,9 +111,14 @@ pub enum Event {
     /// After a sync without error: the sessions in the cloud
     /// ([`SyncEngine::sessions`]).
     Sessions(Vec<SessionInfo>),
+    /// The beginning of documents a [`Command::Preview`] asked for.
+    Previews(Vec<(DocId, String)>),
     /// Sent after every batch of commands.
     Status(Status),
 }
+
+/// How much of a document a session preview shows.
+const PREVIEW_BYTES: usize = 2048;
 
 /// Runs a batch of commands. Returns the events and, when the link to the
 /// account changed, the state to save.
@@ -156,6 +172,14 @@ pub(crate) async fn handle<P: Platform>(
                 device,
             } => engine.set_session(order, active, &device),
             Command::RemoveSession { session } => engine.remove_session(&session),
+            Command::CloseSession => engine.close_session(),
+            Command::MergeSessions { into, from } => {
+                engine.merge_sessions(into.as_deref(), &from);
+            }
+            Command::Preview { docs } => {
+                let previews = engine.preview(platform, &docs, PREVIEW_BYTES).await;
+                events.push(Event::Previews(previews));
+            }
             Command::Sync => sync = true,
         }
     }

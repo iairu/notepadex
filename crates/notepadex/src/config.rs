@@ -215,6 +215,13 @@ pub const VIEW: &[Setting] = &[
             crate::native_lang::set(Some(v));
         },
     },
+    // Edit > Format on Save (crate::formatters)
+    Setting {
+        gui_config: "NotepadEXView",
+        attribute: "formatOnSave",
+        get: |a| yes_no(a.formatters.on_save).into(),
+        set: |a, v| a.formatters.on_save = is_true(v),
+    },
     // View > Image Viewer (crate::image_view)
     Setting {
         gui_config: "NotepadEXView",

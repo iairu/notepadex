@@ -203,6 +203,10 @@ pub struct App {
     pub compares: std::collections::HashMap<u64, crate::compare::Compare>,
     /// The image viewer (crate::image_view).
     pub images: crate::image_view::Images,
+    /// What the command line's switches leave for the run (crate::cmdline).
+    pub cmdline: crate::cmdline::State,
+    /// Edit > Format Document (crate::formatters).
+    pub formatters: crate::formatters::Formatters,
     /// Run > Run Task (crate::tasks).
     pub tasks: crate::tasks::Tasks,
     /// View > Breadcrumbs (crate::breadcrumbs).
@@ -611,6 +615,10 @@ pub fn palette_extras() -> Vec<crate::palette::Entry> {
         label: format!("Settings: {}", crate::cloud::CLOUD_SYNC_TITLE),
         action: Action::Command(crate::cloud::CMD_CLOUD_SYNC),
     });
+    out.push(Entry {
+        label: format!("Settings: {}", crate::cloud::CLOUD_SESSIONS_TITLE),
+        action: Action::Command(crate::cloud::CMD_CLOUD_SESSIONS),
+    });
     for (label, id) in crate::syntax::palette_entries() {
         out.push(Entry {
             label,
@@ -634,6 +642,12 @@ pub fn palette_extras() -> Vec<crate::palette::Entry> {
         });
     }
     if !crate::platform::IS_WEB {
+        for (label, id) in crate::formatters::palette_entries() {
+            out.push(Entry {
+                label,
+                action: Action::Command(id),
+            });
+        }
         for (label, id) in crate::tasks::palette_entries() {
             out.push(Entry {
                 label,
@@ -872,6 +886,10 @@ impl App {
             crate::cloud::CMD_CLOUD_SYNC,
             crate::cloud::CLOUD_SYNC_TITLE.to_string(),
         );
+        command_titles.insert(
+            crate::cloud::CMD_CLOUD_SESSIONS,
+            crate::cloud::CLOUD_SESSIONS_TITLE.to_string(),
+        );
         for (id, title) in crate::extensions::titles() {
             command_titles.insert(id, title.to_string());
         }
@@ -941,6 +959,8 @@ impl App {
             compares: Default::default(),
             images: Default::default(),
             tasks: Default::default(),
+            formatters: Default::default(),
+            cmdline: Default::default(),
             macros: Default::default(),
             panels: Default::default(),
             sync_scroll: (false, false),
@@ -1007,14 +1027,12 @@ impl App {
             app.tray.prelaunch = launch.system_tray;
         }
         crate::startup::mark("session restored");
-        for f in &launch.files {
-            #[cfg(not(target_arch = "wasm32"))]
-            if launch.folders_as_workspace && f.is_dir() {
-                app.panels.add_folder(f.clone());
-                continue;
-            }
-            app.open_path(f);
-        }
+        // the files, and the switches for them (-n, -l, -ro, -qt...)
+        #[cfg(not(target_arch = "wasm32"))]
+        let workspace = launch.folders_as_workspace;
+        #[cfg(target_arch = "wasm32")]
+        let workspace = false;
+        crate::cmdline::startup(&mut app, ctx, &launch.cmdline, &launch.files, workspace);
         #[cfg(not(target_arch = "wasm32"))]
         if let Some((old, new)) = &launch.diff {
             app.open_path(new);
@@ -1063,6 +1081,9 @@ impl App {
         }
         if std::env::var_os("NOTEPADEX_DROPBOX_SYNC").is_some() {
             app.cloud.window_open = true;
+        }
+        if std::env::var("NOTEPADEX_DEMO_SESSIONS").is_ok() {
+            crate::cloud::demo_sessions(&mut app);
         }
         if let Ok(path) = std::env::var("NOTEPADEX_SCREENSHOT") {
             app.screenshot = Some((PathBuf::from(path), 0));
@@ -1145,7 +1166,9 @@ impl App {
             Ok(mut doc) => {
                 crate::file_prefs::opened_encoding(self, &mut doc);
                 crate::file_prefs::opened(self, &path);
-                self.push_opened(doc)
+                self.push_opened(doc);
+                let index = self.active;
+                crate::cmdline::opened(self, index);
             }
             Err(e) => self.dialogs.message(
                 "Open file failed",
@@ -1490,6 +1513,13 @@ impl App {
     /// Saves a document, asking for a file name when it has none or when
     /// `ask` is set. Returns false when the user cancelled or it failed.
     pub fn save_tab(&mut self, index: usize, ask: bool) -> bool {
+        if crate::cmdline::saving_forbidden(self) {
+            self.dialogs.message(
+                "Save",
+                "Saving is disabled: NotepadEX was started with -fullReadOnlySavingForbidden.",
+            );
+            return false;
+        }
         crate::npp::saving(self, index, None);
         let saved = crate::platform::save_tab(self, index, ask);
         crate::npp::saving(self, index, Some(saved));
@@ -1584,6 +1614,7 @@ impl App {
                     let macro_menu = text == "&Macro";
                     let view_menu = text == "&View";
                     let run_menu = text == "&Run";
+                    let edit_menu = text == "&Edit";
                     let label = strip_mnemonic(&crate::native_lang::popup(text));
                     ui.menu_button(label, |ui| {
                         if plugins_menu {
@@ -1609,6 +1640,44 @@ impl App {
                             if ui.button(crate::cloud::CLOUD_SYNC_TITLE).clicked() {
                                 *clicked = Some(crate::cloud::CMD_CLOUD_SYNC);
                             }
+                            if ui.button(crate::cloud::CLOUD_SESSIONS_TITLE).clicked() {
+                                *clicked = Some(crate::cloud::CMD_CLOUD_SESSIONS);
+                            }
+                        }
+                        if edit_menu && !crate::platform::IS_WEB {
+                            // Beyond Notepad++: Zed's formatters
+                            ui.separator();
+                            ui.menu_button("Format", |ui| {
+                                for (title, id) in crate::formatters::MENU {
+                                    let title = if self.command_checked(*id) {
+                                        format!("✔ {title}")
+                                    } else {
+                                        title.to_string()
+                                    };
+                                    let mut button = egui::Button::new(title);
+                                    if let Some(s) = self.shortcut_text.get(id) {
+                                        button = button.shortcut_text(s.as_str());
+                                    }
+                                    if ui.add(button).clicked() {
+                                        *clicked = Some(*id);
+                                    }
+                                }
+                                ui.separator();
+                                for (title, id) in [
+                                    (
+                                        "Edit Project Settings (.zed/settings.json)",
+                                        crate::formatters::CMD_EDIT_PROJECT_SETTINGS,
+                                    ),
+                                    (
+                                        "Edit Global Settings (settings.json)",
+                                        crate::formatters::CMD_EDIT_GLOBAL_SETTINGS,
+                                    ),
+                                ] {
+                                    if ui.button(title).clicked() {
+                                        *clicked = Some(id);
+                                    }
+                                }
+                            });
                         }
                         if run_menu && !crate::platform::IS_WEB {
                             // Beyond Notepad++: Zed's tasks
@@ -1908,6 +1977,7 @@ impl App {
             crate::breadcrumbs::CMD_BREADCRUMBS => self.breadcrumbs.show,
             id if crate::compare::handles(id) => crate::compare::checked(self, id),
             id if crate::image_view::handles(id) => crate::image_view::checked(self, id),
+            id if crate::formatters::handles(id) => crate::formatters::checked(self, id),
             crate::git::CMD_GIT_PANEL => self.panels.is_open(crate::panels::Panel::Git),
             crate::syntax::CMD_TOGGLE => self.syntax.enabled,
             crate::terminal::CMD_TERMINAL => self.terminal.open,
@@ -2715,7 +2785,7 @@ impl App {
         let tb = crate::window_prefs::TabBar::read(
             self.dialogs.preference_page(crate::window_prefs::TAB_BAR),
         );
-        if bare || tb.hide {
+        if bare || tb.hide || self.cmdline.no_tabbar {
             self.tab_rects.clear();
             self.tab_bar_rect = Rect::NOTHING;
         } else if tb.vertical {
@@ -3192,6 +3262,8 @@ impl App {
         crate::compare::frame(self);
         crate::image_view::frame(self);
         crate::tasks::frame(self, &ctx);
+        crate::formatters::frame(self, &ctx);
+        crate::cmdline::frame(self, &ctx);
         crate::lsp::frame(self, &ctx);
         crate::edit_ops::frame(self, &ctx);
         crate::file_ops::show(self, &ctx);

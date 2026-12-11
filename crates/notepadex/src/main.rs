@@ -9,6 +9,7 @@ mod breadcrumbs;
 mod bundled_plugins;
 mod chrome;
 mod cloud;
+mod cmdline;
 mod commands;
 mod compare;
 mod config;
@@ -33,6 +34,7 @@ mod find;
 mod find_ops;
 mod fold;
 mod folder_ops;
+mod formatters;
 mod git;
 mod hash;
 mod image_view;
@@ -93,6 +95,12 @@ fn main() -> eframe::Result {
     // a window opened for a tab dragged out of another one
     let window = multiwindow::Launch::take_from(&mut args.clone());
     let launch = platform::Launch::parse(args);
+    // -settingsDir="dir": every settings file of this run lives there
+    if let Some(dir) = &launch.cmdline.settings_dir {
+        let dir = nex_session::instance::absolute(dir);
+        let _ = std::fs::create_dir_all(&dir);
+        std::env::set_var("NOTEPADEX_CONFIG_DIR", dir);
+    }
     // NotepadEX runs once: a second launch hands its files to the first,
     // which adds them to its session.
     if launch.hand_over() {
@@ -115,7 +123,8 @@ fn main() -> eframe::Result {
         .with_resizable(true)
         .with_inner_size([1100.0, 700.0])
         .with_min_inner_size([320.0, 200.0]);
-    if let Some([x, y]) = window.pos {
+    // -x and -y place the window, as a dragged-out tab's window is placed
+    if let Some([x, y]) = window.pos.or(launch.cmdline.window_pos()) {
         viewport = viewport.with_position([x, y]);
     }
     // The window icon (title bar, taskbar, Alt+Tab, the X11 dock). macOS

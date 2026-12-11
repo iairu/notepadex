@@ -36,6 +36,16 @@ mod host;
 mod win;
 
 use crate::app::App;
+
+/// `-pluginMessage="..."`: told to the plugins once they are ready
+/// (`NPPN_CMDLINEPLUGINMSG`).
+#[cfg(windows)]
+static PLUGIN_MESSAGE: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+
+#[cfg(windows)]
+pub fn set_plugin_message(message: String) {
+    let _ = PLUGIN_MESSAGE.set(message);
+}
 use std::collections::HashMap;
 
 /// The commands of the plugins' menu entries (`ID_PLUGINS_CMD` of Notepad++

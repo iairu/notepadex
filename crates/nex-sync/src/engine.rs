@@ -9,7 +9,7 @@ use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet};
 
 mod sessions;
-use sessions::{LocalSession, Scope};
+use sessions::{LocalSession, Merge, Scope};
 pub use sessions::{Manifest, SessionId, SessionInfo};
 
 /// Identifies a document on every device: 16 hexadecimal digits, which is
@@ -163,6 +163,8 @@ pub struct SyncEngine {
     manifests: BTreeMap<SessionId, (String, Manifest)>,
     /// Sessions the user removed, to delete at the next round.
     removing: BTreeSet<SessionId>,
+    /// Sessions the user merged, to fold together at the next round.
+    merging: Vec<Merge>,
     tokens: Option<Tokens>,
     pending_auth: Option<PendingAuth>,
     docs: BTreeMap<DocId, Doc>,
@@ -211,6 +213,7 @@ impl SyncEngine {
             remote_sessions: BTreeMap::new(),
             manifests: BTreeMap::new(),
             removing: BTreeSet::new(),
+            merging: Vec::new(),
             tokens: saved.tokens,
             pending_auth: saved.pending_auth,
             docs: BTreeMap::new(),
