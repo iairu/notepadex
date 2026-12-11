@@ -58,6 +58,9 @@ portable-pty = "0.9"
 vt100 = "0.18"
 # Folder as Workspace > Delete: to the Recycle Bin (the trash elsewhere).
 trash = "5"
+# The image viewer: the formats the desktop build opens besides PNG, BMP
+# and ICO (the web app keeps to those, to stay small).
+image = { version = "0.25", default-features = false, features = ["bmp", "ico", "png", "jpeg", "gif", "webp", "tiff", "tga"] }
 
 # Notepad++ plugins: the plugin DLLs and the window messages they send.
 [target.'cfg(windows)'.dependencies]

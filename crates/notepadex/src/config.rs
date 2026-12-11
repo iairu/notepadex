@@ -215,6 +215,13 @@ pub const VIEW: &[Setting] = &[
             crate::native_lang::set(Some(v));
         },
     },
+    // View > Image Viewer (crate::image_view)
+    Setting {
+        gui_config: "NotepadEXView",
+        attribute: "imageViewer",
+        get: |a| yes_no(a.images.enabled).into(),
+        set: |a, v| a.images.enabled = is_true(v),
+    },
     // View > Breadcrumbs (crate::breadcrumbs)
     Setting {
         gui_config: "NotepadEXView",

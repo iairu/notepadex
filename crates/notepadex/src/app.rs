@@ -201,6 +201,8 @@ pub struct App {
     /// View > Compare: the comparisons shown in place of tabs' editors,
     /// by tab id (crate::compare).
     pub compares: std::collections::HashMap<u64, crate::compare::Compare>,
+    /// The image viewer (crate::image_view).
+    pub images: crate::image_view::Images,
     /// View > Breadcrumbs (crate::breadcrumbs).
     pub breadcrumbs: crate::breadcrumbs::Breadcrumbs,
     pub macros: crate::macros::Macros,
@@ -623,6 +625,12 @@ pub fn palette_extras() -> Vec<crate::palette::Entry> {
         label: format!("View: {}", crate::markdown::TITLE),
         action: Action::Command(crate::markdown::CMD_MARKDOWN_PREVIEW),
     });
+    for (label, id) in crate::image_view::palette_entries() {
+        out.push(Entry {
+            label,
+            action: Action::Command(id),
+        });
+    }
     for (label, id) in crate::compare::palette_entries() {
         out.push(Entry {
             label,
@@ -921,6 +929,7 @@ impl App {
             palette,
             breadcrumbs: Default::default(),
             compares: Default::default(),
+            images: Default::default(),
             macros: Default::default(),
             panels: Default::default(),
             sync_scroll: (false, false),
@@ -1776,6 +1785,14 @@ impl App {
         {
             *clicked = Some(syntax);
         }
+        let iv = crate::image_view::CMD_IMAGE_VIEWER;
+        if ui
+            .button(check(self.command_checked(iv), "Image Viewer"))
+            .on_hover_text("Open pictures as pictures rather than as text")
+            .clicked()
+        {
+            *clicked = Some(iv);
+        }
         ui.menu_button("Compare", |ui| {
             // the other open documents
             ui.menu_button("Compare with Document", |ui| {
@@ -1853,6 +1870,7 @@ impl App {
             }
             crate::breadcrumbs::CMD_BREADCRUMBS => self.breadcrumbs.show,
             id if crate::compare::handles(id) => crate::compare::checked(self, id),
+            id if crate::image_view::handles(id) => crate::image_view::checked(self, id),
             crate::git::CMD_GIT_PANEL => self.panels.is_open(crate::panels::Panel::Git),
             crate::syntax::CMD_TOGGLE => self.syntax.enabled,
             crate::terminal::CMD_TERMINAL => self.terminal.open,
@@ -2987,6 +3005,12 @@ impl App {
             crate::compare::show(self, ui, index);
             return;
         }
+        // a picture: the image viewer
+        let shown_doc = crate::views::document_index(self, index);
+        if crate::image_view::shows(self, shown_doc) {
+            crate::image_view::show(self, ui, shown_doc);
+            return;
+        }
         let mut settings = self.settings;
         // Preferences > Editing 2 > Multi-Editing
         let p = self.dialogs.preference_page("Editing 2");
@@ -3129,6 +3153,7 @@ impl App {
         crate::bundled_plugins::show(self, &ctx);
         crate::breadcrumbs::frame(self);
         crate::compare::frame(self);
+        crate::image_view::frame(self);
         crate::lsp::frame(self, &ctx);
         crate::edit_ops::frame(self, &ctx);
         crate::file_ops::show(self, &ctx);
