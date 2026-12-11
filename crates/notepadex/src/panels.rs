@@ -792,17 +792,19 @@ impl App {
                 self.panels.sorted = !self.panels.sorted;
             }
         });
-        // the language server's outline when it has one, else the
-        // function list's own patterns
-        #[cfg(not(target_arch = "wasm32"))]
-        let server = crate::lsp_features::outline(self, index);
-        #[cfg(target_arch = "wasm32")]
-        let server: Option<Vec<(String, usize)>> = None;
-        let mut list = match server {
-            Some(outline) => outline
-                .into_iter()
-                .map(|(name, line)| Symbol { name, line })
-                .collect(),
+        // the outline of the syntax tree (zedex's outline queries) or of
+        // the language server, else the function list's own patterns
+        let mut list = match crate::breadcrumbs::outline(self, index) {
+            Some((_, outline)) => {
+                let doc = &self.tabs[index].doc;
+                outline
+                    .iter()
+                    .map(|e| Symbol {
+                        name: format!("{}{}", "  ".repeat(e.depth), e.name()),
+                        line: doc.line_of(e.name_start),
+                    })
+                    .collect()
+            }
             None => symbols(&name, &text),
         };
         let filter = self.panels.filter.to_lowercase();

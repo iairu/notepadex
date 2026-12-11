@@ -161,3 +161,45 @@ pub fn for_file_name(file_name: &str) -> Option<&'static Grammar> {
     let ext = lower.rsplit_once('.')?.1;
     all().find(|g| g.suffixes.contains(&ext))
 }
+
+/// The outline query of a built-in grammar (`outline.scm`, in the format
+/// of zedex's): what the breadcrumbs and the Function List show. zedex's
+/// own where it has one, else one written for NotepadEX in its format.
+pub fn outline_query(grammar_name: &str) -> Option<&'static str> {
+    macro_rules! q {
+        ($name:literal) => {
+            include_str!(concat!("../queries/", $name, "/outline.scm"))
+        };
+    }
+    Some(match grammar_name {
+        "bash" => q!("bash"),
+        "c" => q!("c"),
+        "cpp" => q!("cpp"),
+        "csharp" => q!("csharp"),
+        "css" => q!("css"),
+        "go" => q!("go"),
+        "html" => q!("html"),
+        "ini" => q!("ini"),
+        "java" => q!("java"),
+        "javascript" => q!("javascript"),
+        "json" => q!("json"),
+        "jsonc" => q!("jsonc"),
+        "lua" => q!("lua"),
+        "make" => q!("make"),
+        "markdown" => q!("markdown"),
+        "php" | "php_only" => q!("php"),
+        "powershell" => q!("powershell"),
+        "python" => q!("python"),
+        "ruby" => q!("ruby"),
+        "rust" => q!("rust"),
+        "scala" => q!("scala"),
+        "swift" => q!("swift"),
+        "toml" => q!("toml"),
+        "tsx" => q!("tsx"),
+        "typescript" => q!("typescript"),
+        "xml" => q!("xml"),
+        "yaml" => q!("yaml"),
+        "zig" => q!("zig"),
+        _ => return None,
+    })
+}
