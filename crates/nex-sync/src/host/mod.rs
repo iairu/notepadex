@@ -86,6 +86,10 @@ pub enum Command {
     },
     /// [`SyncEngine::close_session`].
     CloseSession,
+    /// [`SyncEngine::set_max_doc_bytes`].
+    SetMaxDocBytes {
+        bytes: usize,
+    },
     /// [`SyncEngine::merge_sessions`].
     MergeSessions {
         into: Option<SessionId>,
@@ -173,6 +177,7 @@ pub(crate) async fn handle<P: Platform>(
             } => engine.set_session(order, active, &device),
             Command::RemoveSession { session } => engine.remove_session(&session),
             Command::CloseSession => engine.close_session(),
+            Command::SetMaxDocBytes { bytes } => engine.set_max_doc_bytes(bytes),
             Command::MergeSessions { into, from } => {
                 engine.merge_sessions(into.as_deref(), &from);
             }

@@ -349,3 +349,27 @@ fn previews_show_the_beginning_of_documents() {
     let preview = block_on(b.preview(&db, &[id.clone(), "missing".into()], 2));
     assert_eq!(preview, vec![(id, "h".to_string())]);
 }
+
+#[test]
+fn files_over_the_size_limit_stay_on_their_device() {
+    let cloud = Cloud::new();
+    let (mut a, da) = linked(&cloud, 1, Some("s1"));
+    a.set_max_doc_bytes(4096);
+    let big = a.open(&da, "big.png", vec![7; 5000]);
+    let small = a.open(&da, "small.txt", b"hi".to_vec());
+    a.set_session(vec![big, small], None, "Test");
+    sync(&mut a, &da);
+    assert_eq!(cloud.borrow().files.len(), 2, "small.txt and the manifest");
+
+    // Raised on another device, a file of the cloud over the limit there
+    // is not opened.
+    let (mut b, db) = linked(&cloud, 2, Some("s1"));
+    b.set_max_doc_bytes(1024);
+    let c = b.open(&db, "mid.txt", vec![b'x'; 2000]);
+    b.set_session(vec![c], None, "Test");
+    let (mut w, dw) = linked(&cloud, 3, Some("s1"));
+    w.set_max_doc_bytes(1024);
+    assert_eq!(opened(&sync(&mut w, &dw)), vec!["small.txt"]);
+    let _ = sync(&mut b, &db);
+    assert_eq!(a.max_doc_bytes(), 4096);
+}

@@ -257,7 +257,22 @@ pub struct Cloud {
     /// closed in the cloud before the program ends.
     #[cfg_attr(target_arch = "wasm32", allow(dead_code))]
     closing_session: bool,
+    /// The size limit of synced files, in MB per file.
+    max_mb: u32,
 }
+
+/// Where the size limit of synced files is kept.
+const MAX_MB_NAME: &str = "max-file-mb";
+
+fn load_max_mb() -> u32 {
+    Host::load(MAX_MB_NAME)
+        .and_then(|t| t.trim().parse().ok())
+        .filter(|mb| (1..=MAX_MB).contains(mb))
+        .unwrap_or((nex_sync::DEFAULT_MAX_DOC_BYTES / MB) as u32)
+}
+
+const MB: usize = 1024 * 1024;
+const MAX_MB: u32 = (nex_sync::MAX_DOC_BYTES / MB) as u32;
 
 impl Cloud {
     pub fn new(ctx: &egui::Context) -> Cloud {
@@ -275,6 +290,10 @@ impl Cloud {
         let ctx = ctx.clone();
         let host = Host::new(key, move || ctx.request_repaint());
         sessions::start(self, &host);
+        self.max_mb = load_max_mb();
+        host.send(Command::SetMaxDocBytes {
+            bytes: self.max_mb as usize * MB,
+        });
         // Answers with the status: linked or not.
         host.send(Command::Sync);
         self.syncing = true;
@@ -821,6 +840,17 @@ pub fn close_session(app: &mut App) {
 /// made-up sessions, for screenshots.
 pub fn demo_sessions(app: &mut App) {
     sessions::demo(&mut app.cloud);
+    // NOTEPADEX_DEMO_SESSIONS=right: docked on the right.
+    if std::env::var("NOTEPADEX_DEMO_SESSIONS").as_deref() == Ok("right") {
+        app.panels
+            .dock
+            .set_place("synced_sessions", crate::dock::Place::Right);
+    }
+}
+
+/// The session manager as a pane of the main window (floating or docked).
+pub fn panel_ui(app: &mut App, ui: &mut egui::Ui) {
+    sessions::panel_ui(app, ui);
 }
 
 /// Settings > Synced Sessions...
@@ -861,6 +891,28 @@ pub fn show(app: &mut App, ctx: &egui::Context) {
                 own_app(ui, ctx, cloud);
                 return;
             };
+            ui.horizontal(|ui| {
+                ui.label("Largest file to sync:");
+                let changed = ui
+                    .add(
+                        egui::DragValue::new(&mut cloud.max_mb)
+                            .range(1..=MAX_MB)
+                            .suffix(" MB"),
+                    )
+                    .on_hover_text(
+                        "Per file. A larger document, picture or PDF stays on the device \
+                         that has it and is not opened from Dropbox.",
+                    )
+                    .changed();
+                if changed {
+                    Host::save(MAX_MB_NAME, &cloud.max_mb.to_string());
+                    host.send(Command::SetMaxDocBytes {
+                        bytes: cloud.max_mb as usize * MB,
+                    });
+                    cloud.next_sync = 0.0;
+                }
+            });
+            ui.add_space(6.0);
             if !cloud.ready {
                 ui.label("Starting...");
             } else if cloud.status.linked {
