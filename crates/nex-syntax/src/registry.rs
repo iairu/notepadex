@@ -28,6 +28,9 @@ pub struct HighlightConfig {
     /// The `outline.scm` query, compiled when first asked for.
     pub(crate) outline_source: String,
     pub(crate) outline: std::sync::OnceLock<Option<crate::outline::OutlineConfig>>,
+    /// The `runnables.scm` query, compiled when first asked for.
+    pub(crate) runnables_source: String,
+    pub(crate) runnables: std::sync::OnceLock<Option<crate::runnables::RunnablesConfig>>,
 }
 
 impl HighlightConfig {
@@ -36,6 +39,16 @@ impl HighlightConfig {
         self.outline
             .get_or_init(|| {
                 crate::outline::OutlineConfig::new(&self.language, &self.outline_source)
+                    .map(|(c, _)| c)
+            })
+            .as_ref()
+    }
+
+    /// The compiled runnables query, if the language has one.
+    pub fn runnables(&self) -> Option<&crate::runnables::RunnablesConfig> {
+        self.runnables
+            .get_or_init(|| {
+                crate::runnables::RunnablesConfig::new(&self.language, &self.runnables_source)
                     .map(|(c, _)| c)
             })
             .as_ref()
@@ -315,7 +328,8 @@ impl Registry {
                     let outline = read("outline.scm");
                     return self
                         .compile(&lang.name, language, &highlights, &injections, lexer, true)
-                        .map(|c| with_outline(c, &outline, ""));
+                        .map(|c| with_outline(c, &outline, ""))
+                        .map(|c| with_runnables(c, &read("runnables.scm"), ""));
                 }
                 Err(e) => self.errors.push(format!("{}: {e}", path.display())),
             }
@@ -331,7 +345,9 @@ impl Registry {
             false,
         );
         // queries written for another version of the grammar: use ours
-        let config = config.map(|c| with_outline(c, &outline, builtin.name));
+        let config = config
+            .map(|c| with_outline(c, &outline, builtin.name))
+            .map(|c| with_runnables(c, &read("runnables.scm"), builtin.name));
         config.or_else(|| self.compile_builtin(builtin))
     }
 
@@ -425,6 +441,8 @@ impl Registry {
             wasm,
             outline_source: grammars::outline_query(name).unwrap_or("").to_string(),
             outline: std::sync::OnceLock::new(),
+            runnables_source: grammars::runnables_query(name).unwrap_or("").to_string(),
+            runnables: std::sync::OnceLock::new(),
         })
     }
 
@@ -473,6 +491,19 @@ impl Registry {
 fn with_outline(mut c: HighlightConfig, own: &str, fallback: &str) -> HighlightConfig {
     c.outline_source = if own.trim().is_empty() {
         grammars::outline_query(fallback).unwrap_or("").to_string()
+    } else {
+        own.to_string()
+    };
+    c
+}
+
+/// An extension language's configuration with its own `runnables.scm`,
+/// or else that of the built-in grammar `fallback`.
+fn with_runnables(mut c: HighlightConfig, own: &str, fallback: &str) -> HighlightConfig {
+    c.runnables_source = if own.trim().is_empty() {
+        grammars::runnables_query(fallback)
+            .unwrap_or("")
+            .to_string()
     } else {
         own.to_string()
     };

@@ -185,28 +185,96 @@ pub fn expand_escapes(s: &str) -> String {
 /// `$&`/`$0` and the escapes.
 fn regex_replacement(with: &str, caps: &Captures) -> String {
     let chars: Vec<char> = with.chars().collect();
-    let mut out = String::new();
+    let mut out = Cased::default();
+    format_into(&chars, caps, &mut out);
+    out.text
+}
+
+/// Boost's case changes in a replacement: `\U` and `\L` until `\E`, `\u`
+/// and `\l` for the next character.
+#[derive(Default)]
+struct Cased {
+    text: String,
+    /// Some(true): upper case, Some(false): lower case.
+    mode: Option<bool>,
+    next: Option<bool>,
+}
+
+impl Cased {
+    fn push(&mut self, c: char) {
+        match self.next.take().or(self.mode) {
+            Some(true) => self.text.extend(c.to_uppercase()),
+            Some(false) => self.text.extend(c.to_lowercase()),
+            None => self.text.push(c),
+        }
+    }
+
+    fn push_str(&mut self, s: &str) {
+        for c in s.chars() {
+            self.push(c);
+        }
+    }
+}
+
+/// The end of a `(?n yes:no)` conditional starting at `chars[0]` (just
+/// after the `(?n`): the index of its `:` (if any) and of its `)`.
+fn conditional_parts(chars: &[char]) -> Option<(Option<usize>, usize)> {
+    let mut depth = 0;
+    let mut colon = None;
     let mut i = 0;
+    while i < chars.len() {
+        match chars[i] {
+            '\\' => i += 1,
+            '(' if chars.get(i + 1) == Some(&'?') => depth += 1,
+            ':' if depth == 0 && colon.is_none() => colon = Some(i),
+            ')' if depth == 0 => return Some((colon, i)),
+            ')' => depth -= 1,
+            _ => {}
+        }
+        i += 1;
+    }
+    None
+}
+
+/// Notepad++'s (Boost's) replacement format: `$1`, `\1`, `${name}`,
+/// `$+{name}`, `$&`, `$$`, the escapes, case changes and `(?1yes:no)`
+/// conditionals.
+fn format_into(chars: &[char], caps: &Captures, out: &mut Cased) {
     let group = |n: usize| caps.get(n).map_or("", |m| m.as_str()).to_string();
+    let named = |name: &str| match name.parse::<usize>() {
+        Ok(n) => caps.get(n).map(|m| m.as_str().to_string()),
+        Err(_) => caps.name(name).map(|m| m.as_str().to_string()),
+    };
+    let mut i = 0;
     while i < chars.len() {
         let c = chars[i];
         let next = chars.get(i + 1).copied();
         match (c, next) {
-            ('$', Some('{')) => {
-                if let Some(end) = chars[i + 2..].iter().position(|c| *c == '}') {
-                    let name: String = chars[i + 2..i + 2 + end].iter().collect();
-                    let text = match name.parse::<usize>() {
-                        Ok(n) => group(n),
-                        Err(_) => caps.name(&name).map_or("", |m| m.as_str()).to_string(),
-                    };
-                    out.push_str(&text);
-                    i += 3 + end;
-                    continue;
-                }
-                out.push(c);
+            ('$', Some('{')) | ('$', Some('+'))
+                if {
+                    let open = if next == Some('+') { i + 2 } else { i + 1 };
+                    chars.get(open) == Some(&'{') && chars[open + 1..].contains(&'}')
+                } =>
+            {
+                let open = if next == Some('+') { i + 2 } else { i + 1 };
+                let end = open
+                    + 1
+                    + chars[open + 1..]
+                        .iter()
+                        .position(|c| *c == '}')
+                        .unwrap_or(0);
+                let name: String = chars[open + 1..end].iter().collect();
+                out.push_str(&named(&name).unwrap_or_default());
+                i = end + 1;
+                continue;
             }
             ('$', Some('&')) => {
                 out.push_str(&group(0));
+                i += 2;
+                continue;
+            }
+            ('$', Some('$')) => {
+                out.push('$');
                 i += 2;
                 continue;
             }
@@ -221,14 +289,51 @@ fn regex_replacement(with: &str, caps: &Captures) -> String {
                 i = j;
                 continue;
             }
+            // (?1yes:no), (?{name}yes:no)
+            ('(', Some('?')) => {
+                let at = i + 2;
+                let (key, body) = if chars.get(at) == Some(&'{') {
+                    match chars[at..].iter().position(|c| *c == '}') {
+                        Some(e) => (
+                            Some(chars[at + 1..at + e].iter().collect::<String>()),
+                            at + e + 1,
+                        ),
+                        None => (None, at),
+                    }
+                } else {
+                    let digits = chars[at..]
+                        .iter()
+                        .take_while(|c| c.is_ascii_digit())
+                        .count();
+                    (
+                        (digits > 0).then(|| chars[at..at + digits].iter().collect()),
+                        at + digits,
+                    )
+                };
+                if let (Some(key), Some((colon, close))) = (key, conditional_parts(&chars[body..]))
+                {
+                    let matched = named(&key).is_some();
+                    let (yes, no) = match colon {
+                        Some(k) => (&chars[body..body + k], &chars[body + k + 1..body + close]),
+                        None => (&chars[body..body + close], &chars[0..0]),
+                    };
+                    format_into(if matched { yes } else { no }, caps, out);
+                    i = body + close + 1;
+                    continue;
+                }
+                out.push(c);
+            }
             ('\\', Some(e)) => {
                 let s = match e {
                     'n' => Some('\n'),
                     'r' => Some('\r'),
                     't' => Some('\t'),
                     '0' => Some('\0'),
-                    '\\' => Some('\\'),
-                    '$' => Some('$'),
+                    'a' => Some('\x07'),
+                    'f' => Some('\x0C'),
+                    'v' => Some('\x0B'),
+                    'e' => Some('\x1B'),
+                    '\\' | '$' | '(' | ')' | '?' | ':' => Some(e),
                     _ => None,
                 };
                 if let Some(s) = s {
@@ -236,13 +341,52 @@ fn regex_replacement(with: &str, caps: &Captures) -> String {
                     i += 2;
                     continue;
                 }
+                let case = match e {
+                    'U' => Some((Some(true), None)),
+                    'L' => Some((Some(false), None)),
+                    'E' => Some((None, None)),
+                    'u' => Some((out.mode, Some(true))),
+                    'l' => Some((out.mode, Some(false))),
+                    _ => None,
+                };
+                if let Some((mode, one)) = case {
+                    out.mode = mode;
+                    out.next = one;
+                    i += 2;
+                    continue;
+                }
+                // \x41, \x{263A}
+                if e == 'x' {
+                    let (digits, skip) = if chars.get(i + 2) == Some(&'{') {
+                        let end = chars[i + 3..].iter().position(|c| *c == '}');
+                        match end {
+                            Some(e) => (chars[i + 3..i + 3 + e].iter().collect::<String>(), e + 4),
+                            None => (String::new(), 0),
+                        }
+                    } else {
+                        let d: String = chars[i + 2..]
+                            .iter()
+                            .take(2)
+                            .take_while(|c| c.is_ascii_hexdigit())
+                            .collect();
+                        let n = d.chars().count();
+                        (d, n + 2)
+                    };
+                    if let Some(ch) = u32::from_str_radix(&digits, 16)
+                        .ok()
+                        .and_then(char::from_u32)
+                    {
+                        out.push(ch);
+                        i += skip;
+                        continue;
+                    }
+                }
                 out.push(c);
             }
             _ => out.push(c),
         }
         i += 1;
     }
-    out
 }
 
 /// A match: byte range in the text searched.
@@ -429,5 +573,28 @@ mod tests {
             replacement_at(&r, "$2", "x a=b", 2, 5),
             Some("b".to_string())
         );
+    }
+
+    #[test]
+    fn boost_case_changes_and_conditionals() {
+        let words = q(r"(\w+) (\w+)", Mode::Regex);
+        let r = |with: &str, text: &str| replace_in(&words, with, text, 0, text.len()).unwrap().0;
+        assert_eq!(r(r"\U$1\E $2", "hello world"), "HELLO world");
+        assert_eq!(r(r"\L$0", "HeLLo WORLD"), "hello world");
+        assert_eq!(r(r"\u$1 \u$2", "hello world"), "Hello World");
+        assert_eq!(r(r"\U$1 \l$2", "hello World"), "HELLO wORLD");
+        assert_eq!(r(r"\L\u$2, $1", "JOHN SMITH"), "Smith, john");
+        assert_eq!(r(r"\x41\x{263A}\(\)$$", "a b"), "A\u{263A}()$");
+        // (?n yes:no) on whether a group matched
+        let opt = q(r"(a)?b(?<c>c)?", Mode::Regex);
+        let o = |with: &str, text: &str| replace_in(&opt, with, text, 0, text.len()).unwrap().0;
+        assert_eq!(o("(?1A:no-a)", "ab"), "A");
+        assert_eq!(o("(?1A:no-a)", "b"), "no-a");
+        assert_eq!(o("(?{c}[$+{c}])", "bc"), "[c]");
+        assert_eq!(o("(?{c}[$+{c}])x", "b"), "x");
+        assert_eq!(o(r"(?1\U$1:(?{c}C:none))", "b"), "none");
+        assert_eq!(o(r"(?1\U$1:(?{c}C:none))", "ab"), "A");
+        // plain parentheses stay
+        assert_eq!(o("($0)", "ab"), "(ab)");
     }
 }

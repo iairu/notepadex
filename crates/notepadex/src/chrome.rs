@@ -523,6 +523,12 @@ impl App {
                     }
                     return;
                 }
+                Action::Task(i) => {
+                    self.palette.close();
+                    self.tab().view.focus = true;
+                    crate::tasks::run_offered(self, ctx, i);
+                    return;
+                }
                 Action::Line(line) => {
                     let tab = self.tab();
                     let pos = tab.doc.line_start(line - 1);
@@ -681,10 +687,16 @@ impl App {
             .dialogs
             .preference_page("MISC.")
             .checked("IDC_CHECK_SHORTTITLE");
-        format!(
+        let mut title = format!(
             "{}{} - {APP_NAME}",
             if tab.doc.is_dirty() { "*" } else { "" },
             if short { tab.name() } else { tab.full_name() }
-        )
+        );
+        // -titleAdd="text"
+        if let Some(add) = &self.cmdline.title_add {
+            title.push_str(" - ");
+            title.push_str(add);
+        }
+        title
     }
 }

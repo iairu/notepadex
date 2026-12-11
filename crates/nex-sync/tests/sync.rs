@@ -457,3 +457,26 @@ fn a_restored_tab_closed_elsewhere_meanwhile_closes() {
     assert_eq!(sync(&mut a, &da), vec![open(&busy, "busy", b"1 and more")]);
     assert_eq!(cloud.borrow().files.len(), 2);
 }
+
+#[test]
+fn another_app_key_drops_the_link_of_the_old_app() {
+    let cloud = Cloud::new();
+    let (mut a, da) = linked(&cloud, 1);
+    sync(&mut a, &da);
+    assert_eq!(a.app_key(), "app-key");
+
+    // The same key changes nothing.
+    block_on(a.set_app_key(&da, "app-key"));
+    assert!(a.is_linked());
+
+    // Another app: its tokens would not refresh and its app folder differs.
+    block_on(a.set_app_key(&da, "own-app"));
+    assert!(!a.is_linked());
+    assert_eq!(a.app_key(), "own-app");
+    assert!(a.begin_authorize(&da, None).contains("client_id=own-app"));
+
+    // An authorization in progress is dropped too.
+    block_on(a.set_app_key(&da, "third-app"));
+    assert!(!a.is_authorizing());
+    assert!(!a.is_linked());
+}

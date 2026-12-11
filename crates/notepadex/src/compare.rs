@@ -459,10 +459,17 @@ fn start(app: &mut App, index: usize, source: Source, title: String, other: Stri
 /// Starts comparing the active tab with the text of a file.
 #[cfg_attr(target_arch = "wasm32", allow(dead_code))]
 pub fn compare_with_file(app: &mut App, path: PathBuf) {
+    let title = path.display().to_string();
+    compare_with_file_titled(app, path, title);
+}
+
+/// The same, with a title of its own for the other side (a local
+/// history version).
+#[cfg_attr(target_arch = "wasm32", allow(dead_code))]
+pub fn compare_with_file_titled(app: &mut App, path: PathBuf, title: String) {
     let index = app.active.min(app.tabs.len() - 1);
     match read_text(&path) {
         Ok(text) => {
-            let title = path.display().to_string();
             start(app, index, Source::File(path), title, text);
         }
         Err(e) => app

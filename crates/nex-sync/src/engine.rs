@@ -9,16 +9,20 @@ use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet};
 
 mod sessions;
-use sessions::{LocalSession, Scope};
+use sessions::{LocalSession, Merge, Scope};
 pub use sessions::{Manifest, SessionId, SessionInfo};
 
 /// Identifies a document on every device: 16 hexadecimal digits, which is
 /// also the name of its folder in Dropbox.
 pub type DocId = String;
 
-/// Larger documents stay on the device; a text editor's open work is small
-/// and one upload request of Dropbox ends at 150 MB.
-pub const MAX_DOC_BYTES: usize = 32 * 1024 * 1024;
+/// The most the size limit of synced files can be raised to: one upload
+/// request of Dropbox ends at 150 MB.
+pub const MAX_DOC_BYTES: usize = 150 * 1024 * 1024;
+
+/// Larger files stay on the device unless the user raises the limit
+/// ([`SyncEngine::set_max_doc_bytes`]): pictures and PDFs open in tabs too.
+pub const DEFAULT_MAX_DOC_BYTES: usize = 20 * 1024 * 1024;
 
 /// What the host has to do to its tabs after a sync.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -163,6 +167,8 @@ pub struct SyncEngine {
     manifests: BTreeMap<SessionId, (String, Manifest)>,
     /// Sessions the user removed, to delete at the next round.
     removing: BTreeSet<SessionId>,
+    /// Sessions the user merged, to fold together at the next round.
+    merging: Vec<Merge>,
     tokens: Option<Tokens>,
     pending_auth: Option<PendingAuth>,
     docs: BTreeMap<DocId, Doc>,
@@ -170,6 +176,8 @@ pub struct SyncEngine {
     cursor: Option<String>,
     last_sync_ms: Option<u64>,
     last_error: Option<String>,
+    /// Larger files are not synced.
+    max_doc_bytes: usize,
 }
 
 /// A file name Dropbox accepts on every platform it syncs to.
@@ -211,6 +219,7 @@ impl SyncEngine {
             remote_sessions: BTreeMap::new(),
             manifests: BTreeMap::new(),
             removing: BTreeSet::new(),
+            merging: Vec::new(),
             tokens: saved.tokens,
             pending_auth: saved.pending_auth,
             docs: BTreeMap::new(),
@@ -218,6 +227,7 @@ impl SyncEngine {
             cursor: None,
             last_sync_ms: None,
             last_error: None,
+            max_doc_bytes: DEFAULT_MAX_DOC_BYTES,
         }
     }
 
@@ -306,6 +316,26 @@ impl SyncEngine {
         Ok(())
     }
 
+    /// The Dropbox app this engine links with.
+    pub fn app_key(&self) -> &str {
+        &self.app_key
+    }
+
+    /// Switches to another Dropbox app. A link belongs to the app it was
+    /// made with (its tokens refresh only with that key, and each app has
+    /// its own app folder), so an existing link is removed first and an
+    /// authorization in progress is dropped.
+    pub async fn set_app_key<P: Platform>(&mut self, platform: &P, app_key: &str) {
+        if app_key == self.app_key {
+            return;
+        }
+        if self.is_linked() || self.is_authorizing() {
+            self.unlink(platform).await;
+        }
+        self.app_key = app_key.to_owned();
+        self.last_error = None;
+    }
+
     /// Removes the link. The documents stay open in the host and stay in
     /// Dropbox, where the other devices keep using them; the engine itself
     /// forgets them.
@@ -362,7 +392,7 @@ impl SyncEngine {
     /// kept ([`Action::Conflict`]).
     pub fn open_with_id(&mut self, id: &str, name: &str, bytes: Vec<u8>, seen: Option<&str>) {
         let hash = content_hash(&bytes);
-        let too_large = bytes.len() > MAX_DOC_BYTES;
+        let too_large = bytes.len() > self.max_doc_bytes;
         self.docs.insert(
             id.to_lowercase(),
             Doc {
@@ -406,7 +436,7 @@ impl SyncEngine {
             return;
         }
         doc.hash = hash;
-        doc.too_large = bytes.len() > MAX_DOC_BYTES;
+        doc.too_large = bytes.len() > self.max_doc_bytes;
         doc.pending = (!doc.too_large).then_some(bytes);
     }
 
@@ -434,6 +464,17 @@ impl SyncEngine {
             doc.closing = true;
             doc.pending = None;
         }
+    }
+
+    /// The size limit of synced files, per file (at most [`MAX_DOC_BYTES`]).
+    /// A larger file stays on the device that has it, and is not opened
+    /// from the cloud.
+    pub fn set_max_doc_bytes(&mut self, bytes: usize) {
+        self.max_doc_bytes = bytes.clamp(1024, MAX_DOC_BYTES);
+    }
+
+    pub fn max_doc_bytes(&self) -> usize {
+        self.max_doc_bytes
     }
 
     pub fn is_tracked(&self, id: &str) -> bool {
@@ -601,7 +642,7 @@ impl SyncEngine {
         let Some(doc) = self.docs.get(id) else {
             // Open on another device, not here yet.
             let Some(remote) = remote else { return Ok(()) };
-            if remote.size as usize > MAX_DOC_BYTES || !self.wanted(id) {
+            if remote.size as usize > self.max_doc_bytes || !self.wanted(id) {
                 return Ok(());
             }
             let (name, bytes) = self.fetch(platform, token, id, &remote).await?;

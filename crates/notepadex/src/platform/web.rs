@@ -158,6 +158,8 @@ pub struct Launch {
     pub files: Vec<PathBuf>,
     /// `-L<langCode>`: none in the browser.
     pub localization: Option<String>,
+    /// None in the browser.
+    pub cmdline: crate::cmdline::Options,
 }
 
 /// The web app has no windows to close.

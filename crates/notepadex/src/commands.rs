@@ -203,6 +203,27 @@ impl App {
             crate::terminal::run(self, ctx, id);
             return;
         }
+        if crate::local_history::handles(id) {
+            crate::local_history::run(self, ctx, id);
+            return;
+        }
+        if crate::formatters::handles(id) {
+            crate::formatters::run(self, ctx, id);
+            return;
+        }
+        if crate::tasks::handles(id) {
+            crate::tasks::run(self, ctx, id);
+            return;
+        }
+        if crate::pdf_view::handles(id) {
+            crate::pdf_view::run(self, ctx, id);
+            return;
+        }
+        // Find, Copy, Select All, Go To and Zoom in a PDF file
+        if let Some(pdf) = crate::pdf_view::translate(self, id) {
+            crate::pdf_view::run(self, ctx, pdf);
+            return;
+        }
         if crate::image_view::handles(id) {
             crate::image_view::run(self, ctx, id);
             return;
@@ -274,10 +295,7 @@ impl App {
             }
             IDM_FILE_SAVE => {
                 // format on save: the save follows the formatting
-                #[cfg(not(target_arch = "wasm32"))]
-                let formatting = crate::lsp_features::format_before_save(self, ctx, active);
-                #[cfg(target_arch = "wasm32")]
-                let formatting = false;
+                let formatting = crate::formatters::format_before_save(self, ctx, active);
                 if !formatting {
                     self.save_tab(active, false);
                 }
@@ -659,6 +677,13 @@ impl App {
             IDM_SETTING_IMPORTPLUGIN => crate::plugins_admin::import(self, ctx),
             IDM_EXECUTE => crate::dialog_ops::open_run(self),
             // ----- read-only and monitoring ----------------------------------
+            IDM_EDIT_TOGGLEREADONLY | IDM_EDIT_CLEARREADONLYFORALLDOCS
+                if crate::cmdline::saving_forbidden(self) =>
+            {
+                // -fullReadOnlySavingForbidden
+                self.notify(ctx, "Read-only cannot be turned off in this session");
+                edited = false;
+            }
             IDM_EDIT_TOGGLEREADONLY => {
                 let view = &mut self.tab().view;
                 view.read_only = !view.read_only;
@@ -808,6 +833,10 @@ impl App {
             crate::cloud::CMD_CLOUD_SYNC => {
                 edited = false;
                 self.cloud.window_open = true;
+            }
+            crate::cloud::CMD_CLOUD_SESSIONS => {
+                edited = false;
+                crate::cloud::open_sessions(self);
             }
 
             _ if crate::edit_ops::run(self, ctx, id) => {}

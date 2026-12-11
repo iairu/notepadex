@@ -28,6 +28,8 @@ pub enum Mode {
     WorkspaceSymbols,
     /// `/`: the slash commands of extensions.
     SlashCommands,
+    /// `!`: the tasks that can run (tasks.json, the language's).
+    Tasks,
 }
 
 /// What the palette asks the application to do.
@@ -48,6 +50,8 @@ pub enum Action {
     Symbol(usize),
     /// Replace the input with this text (completing a slash command).
     Query(String),
+    /// Run entry `n` of [`Palette::tasks`].
+    Task(usize),
     /// Run slash command `n` of [`Palette::slash`] with these arguments.
     Slash {
         command: usize,
@@ -110,6 +114,9 @@ pub struct Palette {
     /// `@` / `#` modes: what the language server found, kept up to date
     /// by `crate::lsp`; `None` while it is asked.
     pub symbols: Option<Vec<SymbolEntry>>,
+    /// `!` mode: the tasks that can run, kept up to date by
+    /// `crate::tasks`; `None` until they are gathered.
+    pub tasks: Option<Vec<SymbolEntry>>,
     /// `/` mode: the slash commands of the enabled extensions.
     pub slash: Vec<SlashEntry>,
     /// Completions of the argument being typed, and the input they are for.
@@ -123,6 +130,7 @@ pub const HELP: &[(&str, &str, &str)] = &[
     ("@", "Go to Symbol in Document", "outline"),
     ("#", "Go to Symbol in Project", "language server"),
     ("/", "Run Slash Command", "extensions"),
+    ("!", "Run Task", "tasks.json"),
     ("?", "Help", ""),
 ];
 
@@ -270,6 +278,7 @@ impl Palette {
             Some('@') => Mode::Symbols,
             Some('#') => Mode::WorkspaceSymbols,
             Some('/') => Mode::SlashCommands,
+            Some('!') => Mode::Tasks,
             _ => Mode::Documents,
         }
     }
@@ -436,6 +445,40 @@ impl Palette {
                 rows
             }
             Mode::SlashCommands => self.slash_rows(),
+            Mode::Tasks => {
+                let Some(tasks) = &self.tasks else {
+                    return vec![plain("Looking for tasks…".into(), String::new(), None)];
+                };
+                let q = self.query[1..].trim();
+                let mut rows: Vec<(i32, usize, Row)> = Vec::new();
+                for (i, t) in tasks.iter().enumerate() {
+                    if let Some((score, matched)) = fuzzy(q, &t.label) {
+                        let score = if q.is_empty() { 0 } else { score };
+                        rows.push((
+                            score,
+                            i,
+                            Row {
+                                label: t.label.clone(),
+                                matched,
+                                detail: t.detail.clone(),
+                                action: Some(Action::Task(i)),
+                                separator: false,
+                            },
+                        ));
+                    }
+                }
+                rows.sort_by(|a, b| b.0.cmp(&a.0).then(a.1.cmp(&b.1)));
+                let mut rows: Vec<Row> = rows.into_iter().map(|r| r.2).collect();
+                if rows.is_empty() {
+                    let text = if tasks.is_empty() {
+                        "No tasks: add them to .zed/tasks.json or .vscode/tasks.json"
+                    } else {
+                        "No matching tasks"
+                    };
+                    rows.push(plain(text.into(), String::new(), None));
+                }
+                rows
+            }
             Mode::Help => HELP
                 .iter()
                 .map(|(prefix, title, hint)| {

@@ -52,6 +52,8 @@ struct Tab {
     revision: Option<u64>,
     /// The outline, and the revision it is of.
     outline: Option<(u64, Arc<Vec<OutlineItem>>)>,
+    /// The runnables, and the revision they are of.
+    runnables: Option<(u64, Arc<Vec<nex_syntax::Runnable>>)>,
 }
 
 /// What a tab's document is highlighted with.
@@ -515,6 +517,7 @@ impl Syntax {
                         parser: Parser::Lexer(LexDoc::new(lexer)),
                         revision: None,
                         outline: None,
+                        runnables: None,
                     },
                 );
             }
@@ -593,6 +596,7 @@ impl Syntax {
                     parser: Parser::Tree { config, doc },
                     revision: None,
                     outline: None,
+                    runnables: None,
                 },
             );
         }
@@ -645,6 +649,38 @@ impl Syntax {
         };
         let items = Arc::new(syntax.outline());
         tab.outline = Some((revision, items.clone()));
+        Some(items)
+    }
+
+    /// The runnables of a tab's document from its syntax tree (zedex's
+    /// `runnables.scm` queries): tests, `main` functions, scripts.
+    pub fn runnables(
+        &mut self,
+        tab_id: u64,
+        lang: &Language,
+        doc: &Document,
+    ) -> Option<Arc<Vec<nex_syntax::Runnable>>> {
+        if doc.len_bytes() > MAX_BYTES || lexer_for(lang, doc).is_some() {
+            return None;
+        }
+        let Loading::Ready(Some(config)) = self.config_for(lang, doc) else {
+            return None;
+        };
+        config.runnables()?;
+        self.tree_tab(tab_id, config);
+        self.bring_up_to_date(tab_id, lang, doc);
+        let tab = self.tabs.get_mut(&tab_id)?;
+        let revision = doc.revision();
+        if let Some((r, items)) = &tab.runnables {
+            if *r == revision {
+                return Some(items.clone());
+            }
+        }
+        let Parser::Tree { doc: syntax, .. } = &tab.parser else {
+            return None;
+        };
+        let items = Arc::new(syntax.runnables());
+        tab.runnables = Some((revision, items.clone()));
         Some(items)
     }
 }

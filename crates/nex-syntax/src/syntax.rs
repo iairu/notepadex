@@ -60,6 +60,15 @@ impl DocSyntax {
         &self.text
     }
 
+    /// The runnables of the text as last set (see [`crate::runnables`]);
+    /// empty when the language has no runnables query.
+    pub fn runnables(&self) -> Vec<crate::runnables::Runnable> {
+        match (self.config.runnables(), &self.tree) {
+            (Some(config), Some(tree)) => crate::runnables::runnables(config, tree, &self.text),
+            _ => Vec::new(),
+        }
+    }
+
     /// The outline of the text as last set (see [`crate::outline`]); empty
     /// when the language has no outline query.
     pub fn outline(&self) -> Vec<crate::outline::OutlineItem> {
