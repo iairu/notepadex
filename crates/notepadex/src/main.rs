@@ -35,6 +35,7 @@ mod fold;
 mod folder_ops;
 mod git;
 mod hash;
+mod image_view;
 mod lang_prefs;
 mod links;
 mod lsp;
