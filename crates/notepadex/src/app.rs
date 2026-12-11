@@ -160,6 +160,12 @@ pub struct App {
     /// The MCP server (Preferences > MCP Server); the web app has none.
     #[cfg_attr(target_arch = "wasm32", allow(dead_code))]
     pub mcp: crate::mcp::Mcp,
+    /// Git: the margin marks, the branch and the Git Panel (crate::git).
+    pub git: crate::git::Git,
+    /// View > Terminal (crate::terminal).
+    pub terminal: crate::terminal::Terminal,
+    /// View > Markdown Preview (crate::markdown).
+    pub markdown: crate::markdown::Preview,
     next_tab_id: u64,
     pub settings: EditorSettings,
     toolbar: Vec<ToolItem>,
@@ -605,7 +611,17 @@ pub fn palette_extras() -> Vec<crate::palette::Entry> {
             action: Action::Command(id),
         });
     }
+    out.push(Entry {
+        label: format!("View: {}", crate::markdown::TITLE),
+        action: Action::Command(crate::markdown::CMD_MARKDOWN_PREVIEW),
+    });
     if !crate::platform::IS_WEB {
+        for (label, id) in crate::git::palette_entries().chain(crate::terminal::palette_entries()) {
+            out.push(Entry {
+                label,
+                action: Action::Command(id),
+            });
+        }
         for (label, id) in crate::lsp::palette_entries() {
             out.push(Entry {
                 label,
@@ -903,6 +919,9 @@ impl App {
             switcher: Default::default(),
             prefs_state: Default::default(),
             mcp: Default::default(),
+            git: Default::default(),
+            terminal: Default::default(),
+            markdown: Default::default(),
             screenshot: None,
             cloud,
             extensions,
@@ -1512,6 +1531,7 @@ impl App {
                     let settings_menu = text == "&Settings";
                     let plugins_menu = text == "&Plugins";
                     let macro_menu = text == "&Macro";
+                    let view_menu = text == "&View";
                     let label = strip_mnemonic(&crate::native_lang::popup(text));
                     ui.menu_button(label, |ui| {
                         if plugins_menu {
@@ -1537,6 +1557,11 @@ impl App {
                             if ui.button(crate::cloud::CLOUD_SYNC_TITLE).clicked() {
                                 *clicked = Some(crate::cloud::CMD_CLOUD_SYNC);
                             }
+                        }
+                        if view_menu {
+                            // Beyond Notepad++: the tools of Zed and VS Code
+                            ui.separator();
+                            self.extra_view_menu(ui, clicked);
                         }
                         if macro_menu && !self.macros.saved.is_empty() {
                             // the saved macros, as Notepad++ lists them
@@ -1691,11 +1716,57 @@ impl App {
         clicked
     }
 
+    /// View > Markdown Preview, Git and Terminal.
+    fn extra_view_menu(&self, ui: &mut Ui, clicked: &mut Option<i32>) {
+        let check = |on: bool, t: &str| {
+            if on {
+                format!("✔ {t}")
+            } else {
+                t.to_string()
+            }
+        };
+        let md = crate::markdown::CMD_MARKDOWN_PREVIEW;
+        if ui
+            .button(check(self.command_checked(md), crate::markdown::TITLE))
+            .clicked()
+        {
+            *clicked = Some(md);
+        }
+        if crate::platform::IS_WEB {
+            return;
+        }
+        for (name, menu) in [
+            ("Git", crate::git::MENU),
+            ("Terminal", crate::terminal::MENU),
+        ] {
+            ui.menu_button(name, |ui| {
+                for (title, id) in menu {
+                    if *id == 0 {
+                        ui.separator();
+                        continue;
+                    }
+                    let mut button = egui::Button::new(check(self.command_checked(*id), title));
+                    if let Some(s) = self.shortcut_text.get(id) {
+                        button = button.shortcut_text(s.as_str());
+                    }
+                    if ui.add(button).clicked() {
+                        *clicked = Some(*id);
+                    }
+                }
+            });
+        }
+    }
+
     /// Whether a menu entry shows a check mark (and its toolbar button
     /// shows as pressed).
     fn command_checked(&self, id: i32) -> bool {
         let s = &self.settings;
         match id {
+            crate::markdown::CMD_MARKDOWN_PREVIEW => {
+                self.panels.is_open(crate::panels::Panel::MarkdownPreview)
+            }
+            crate::git::CMD_GIT_PANEL => self.panels.is_open(crate::panels::Panel::Git),
+            crate::terminal::CMD_TERMINAL => self.terminal.open,
             cmd::IDM_VIEW_TAB_SPACE => s.show_whitespace && !s.show_eol,
             cmd::IDM_VIEW_EOL => s.show_eol && !s.show_whitespace,
             cmd::IDM_VIEW_ALL_CHARACTERS => s.show_whitespace && s.show_eol && s.show_npc,
@@ -2189,7 +2260,11 @@ impl App {
             self.status_message = None;
         }
         let message = self.status_message.as_ref().map(|(m, _)| m.clone());
-        let language = crate::lsp::status_text(self);
+        // the git branch, after the language
+        let language = match crate::git::status_text(self) {
+            Some(branch) => format!("{}    {branch}", crate::lsp::status_text(self)),
+            None => crate::lsp::status_text(self),
+        };
         let tab_width = crate::lang_prefs::active_indent(self).size;
         let overtype = self.tab().view.overtype;
         let column = self.tab().view.rect.is_some();
@@ -2423,7 +2498,8 @@ impl App {
         }
         // the Search results window's own keys, while it has the keyboard
         crate::find_ops::finder_keys(self, &ctx);
-        if !modal_open && !self.palette.open {
+        // the terminal keeps the keys for its shell
+        if !modal_open && !self.palette.open && !crate::terminal::has_focus(&ctx) {
             // keys given to Scintilla commands in the Shortcut Mapper
             let keys = &self.scintilla_keys;
             commands.extend(ctx.input_mut(|i| keys.translate(&mut i.events)));
@@ -2456,6 +2532,9 @@ impl App {
         };
         self.panels_ui(ui);
         crate::npp::docks_ui(self, ui);
+        if !bare {
+            crate::terminal::ui(self, ui);
+        }
         self.find_panels_ui(ui);
         crate::views::normalize(self);
         let tb = crate::window_prefs::TabBar::read(
@@ -2480,6 +2559,7 @@ impl App {
         self.poll_monitoring(&ctx);
         crate::prefs::frame(self, &ctx);
         crate::mcp::frame(self, &ctx);
+        crate::git::frame(self, &ctx);
         crate::file_watch::frame(self, &ctx);
         crate::switcher::frame(self, &ctx);
         self.editor_area(ui, &ctx, &mut commands);

@@ -81,6 +81,9 @@ pub struct ViewState {
     /// Where the editor was drawn last frame, in points (crate::npp sizes
     /// the plugins' Scintilla windows to it).
     pub screen_rect: Option<egui::Rect>,
+    /// The lines changed since the last commit (crate::git, set when the
+    /// document is in a git repository).
+    pub git: Option<std::sync::Arc<crate::git::Marks>>,
 }
 
 /// Mark styles from this one up are a plugin's indicators (style
@@ -1296,7 +1299,10 @@ fn show_editor(
     } else {
         14.0
     };
-    let fold_left = number_w + mark_w + history_w;
+    // Git: the lines changed since the last commit, beside Change History
+    let git_marks = view.git.clone();
+    let git_w = if git_marks.is_some() { 4.0 } else { 0.0 };
+    let fold_left = number_w + mark_w + history_w + git_w;
     let gutter_w = fold_left + fold_w;
 
     let outer = ui.available_rect_before_wrap();
@@ -2648,6 +2654,31 @@ fn show_editor(
                         0.0,
                         history_colour(*saved),
                     );
+                }
+            }
+            // Git: green added, blue modified, a red wedge where lines went
+            if let Some(mark) = git_marks.as_ref().and_then(|m| m.get(&line)) {
+                let x = gx + number_w + mark_w + history_w;
+                match mark {
+                    crate::git::LineMark::Added | crate::git::LineMark::Modified => {
+                        let colour = if *mark == crate::git::LineMark::Added {
+                            Color32::from_rgb(0x2E, 0xA0, 0x43)
+                        } else {
+                            Color32::from_rgb(0x3B, 0x82, 0xD6)
+                        };
+                        painter.rect_filled(
+                            Rect::from_min_size(pos2(x, y), vec2(git_w - 1.0, row_h)),
+                            0.0,
+                            colour,
+                        );
+                    }
+                    crate::git::LineMark::Deleted => {
+                        painter.add(egui::Shape::convex_polygon(
+                            vec![pos2(x, y - 3.0), pos2(x + git_w + 1.0, y), pos2(x, y + 3.0)],
+                            Color32::from_rgb(0xD0, 0x40, 0x40),
+                            Stroke::NONE,
+                        ));
+                    }
                 }
             }
             if number_w > 0.0 {
