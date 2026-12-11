@@ -12,7 +12,7 @@ pub struct Agent {
 }
 
 pub fn handles(id: i32) -> bool {
-    (CMD_AGENT_PANEL..=CMD_INLINE_ASSIST).contains(&id)
+    matches!(id, CMD_AGENT_PANEL | CMD_NEW_THREAD | CMD_INLINE_ASSIST)
 }
 
 pub fn palette_entries() -> impl Iterator<Item = (String, i32)> {
