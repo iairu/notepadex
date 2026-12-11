@@ -686,6 +686,7 @@ pub fn frame(app: &mut App, ctx: &egui::Context) {
     }
     // the outline, for the Function List and the palette's `@`
     let wants_outline = app.panels.is_open(crate::panels::Panel::FunctionList)
+        || app.breadcrumbs.show
         || (app.palette.open && app.palette.query.starts_with('@'));
     if wants_outline && outline_due && caps.symbols {
         state(app, ctx).auto.entry(tab).or_default().outline_sent = Some(revision);
@@ -720,6 +721,11 @@ fn palette_symbols(app: &mut App, ctx: &egui::Context, tab: u64, revision: u64) 
         return;
     }
     if mode == Some('@') {
+        // the syntax tree's outline, when the language has one
+        if crate::breadcrumbs::palette_is_local(app) {
+            state(app, ctx).palette_asked = None;
+            return;
+        }
         let outline = state(app, ctx)
             .outlines
             .get(&tab)
@@ -801,26 +807,13 @@ pub fn go_to_palette_symbol(app: &mut App, ctx: &egui::Context, i: usize) {
     }
 }
 
-/// The Function List from the language server, when it has an outline
-/// for the document as it is: name (indented by depth) and line.
-pub fn outline(app: &App, index: usize) -> Option<Vec<(String, usize)>> {
+/// The language server's outline of tab `index`'s document, when it has
+/// one for the text as it is.
+pub fn outline_symbols(app: &App, index: usize) -> Option<Vec<Symbol>> {
     let n = app.lsp.native.as_ref()?;
     let tab = &app.tabs[index];
     let (rev, symbols) = n.features.outlines.get(&tab.id)?;
-    if *rev != tab.doc.revision() {
-        return None;
-    }
-    Some(
-        symbols
-            .iter()
-            .map(|s| {
-                (
-                    format!("{}{}", "  ".repeat(s.depth as usize), s.name),
-                    s.selection.start.line as usize,
-                )
-            })
-            .collect(),
-    )
+    (*rev == tab.doc.revision()).then(|| symbols.clone())
 }
 
 // ---- answers -----------------------------------------------------------

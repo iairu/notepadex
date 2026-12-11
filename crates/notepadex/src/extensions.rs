@@ -16,10 +16,21 @@ pub const CMD_EXT_MANAGER: i32 = 910_000;
 pub const CMD_EXT_INSTALL_DEV: i32 = 910_001;
 pub const CMD_EXT_OPEN_FOLDER: i32 = 910_002;
 pub const CMD_EXT_RELOAD: i32 = 910_003;
+/// Extensions > Extension Settings: what extension code reads
+/// (`extension-settings.json`).
+pub const CMD_EXT_SETTINGS: i32 = 910_004;
+/// Extensions > Slash Commands...: the palette in `/` mode.
+pub const CMD_EXT_SLASH: i32 = 910_005;
+/// Extensions > Context Servers...
+pub const CMD_EXT_CONTEXT_SERVERS: i32 = 910_006;
 /// Extensions > Theme > NotepadEX (Preferences > Dark Mode).
 pub const CMD_EXT_THEME_BUILT_IN: i32 = 910_010;
 /// Extensions > Theme > the n-th extension theme.
 pub const CMD_EXT_THEME_FIRST: i32 = 911_000;
+/// Extensions > Icon Theme > None.
+pub const CMD_EXT_ICON_THEME_NONE: i32 = 910_011;
+/// Extensions > Icon Theme > the n-th extension icon theme.
+pub const CMD_EXT_ICON_THEME_FIRST: i32 = 911_500;
 const CMD_EXT_LAST: i32 = 911_999;
 
 pub const MANAGER_TITLE: &str = "Extensions Manager...";
@@ -35,7 +46,13 @@ pub fn titles() -> Vec<(i32, &'static str)> {
         (CMD_EXT_INSTALL_DEV, "Install Dev Extension..."),
         (CMD_EXT_OPEN_FOLDER, "Open Extensions Folder"),
         (CMD_EXT_RELOAD, "Reload Extensions"),
+        (CMD_EXT_SETTINGS, "Extension Settings"),
+        (CMD_EXT_SLASH, "Slash Commands..."),
+        (CMD_EXT_CONTEXT_SERVERS, "Context Servers..."),
     ]
+    .into_iter()
+    .chain(crate::debugger::COMMANDS.iter().copied())
+    .collect()
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -131,6 +148,11 @@ pub fn menu(app: &App, ui: &mut Ui, clicked: &mut Option<i32>) {
         item(ui, CMD_EXT_INSTALL_DEV, "Install Dev Extension...", desktop);
         item(ui, CMD_EXT_OPEN_FOLDER, "Open Extensions Folder", desktop);
         item(ui, CMD_EXT_RELOAD, "Reload Extensions", ext.available);
+        item(ui, CMD_EXT_SETTINGS, "Extension Settings", desktop);
+        ui.separator();
+        item(ui, CMD_EXT_SLASH, "Slash Commands...", desktop);
+        item(ui, CMD_EXT_CONTEXT_SERVERS, "Context Servers...", desktop);
+        crate::debugger::menu(app, ui, clicked);
         ui.separator();
         ui.menu_button("Theme", |ui| {
             let current = ext.store.theme().map(|t| t.name.as_str());
@@ -154,7 +176,7 @@ pub fn menu(app: &App, ui: &mut Ui, clicked: &mut Option<i32>) {
             if !themes.is_empty() {
                 ui.separator();
             }
-            for (i, (_, _, t)) in themes.iter().enumerate().take(999) {
+            for (i, (_, _, t)) in themes.iter().enumerate().take(500) {
                 if ui
                     .button(mark(current == Some(t.name.as_str()), &t.name))
                     .clicked()
@@ -164,6 +186,40 @@ pub fn menu(app: &App, ui: &mut Ui, clicked: &mut Option<i32>) {
             }
             if themes.is_empty() {
                 ui.add_enabled(false, egui::Button::new("No extension themes installed"));
+            }
+        });
+        ui.menu_button("Icon Theme", |ui| {
+            let current = ext.store.icon_theme().map(|t| t.name.as_str());
+            let mark = |on: bool, text: &str| {
+                if on {
+                    format!("✔ {text}")
+                } else {
+                    text.to_string()
+                }
+            };
+            if ui
+                .button(mark(current.is_none(), "None (document state icons)"))
+                .clicked()
+            {
+                *clicked = Some(CMD_EXT_ICON_THEME_NONE);
+            }
+            let themes = ext.store.icon_themes();
+            if !themes.is_empty() {
+                ui.separator();
+            }
+            for (i, (_, t)) in themes.iter().enumerate().take(500) {
+                if ui
+                    .button(mark(current == Some(t.name.as_str()), &t.name))
+                    .clicked()
+                {
+                    *clicked = Some(CMD_EXT_ICON_THEME_FIRST + i as i32);
+                }
+            }
+            if themes.is_empty() {
+                ui.add_enabled(
+                    false,
+                    egui::Button::new("No extension icon themes installed"),
+                );
             }
         });
         let installed = ext.store.extensions.len();
@@ -186,7 +242,27 @@ pub fn run(app: &mut App, ctx: &egui::Context, id: i32) {
             let n = app.extensions.store.extensions.len();
             app.notify(ctx, format!("{n} extension(s) loaded"));
         }
+        CMD_EXT_SETTINGS => open_settings(app),
+        CMD_EXT_SLASH => app.palette.show("/"),
+        CMD_EXT_CONTEXT_SERVERS => crate::ext_tools::open_context_servers(app),
+        crate::debugger::CMD_DEBUGGER..=crate::debugger::CMD_PAUSE
+            if crate::debugger::COMMANDS.iter().any(|(c, _)| *c == id) =>
+        {
+            crate::debugger::command(app, ctx, id)
+        }
         CMD_EXT_THEME_BUILT_IN => set_theme(app, None),
+        CMD_EXT_ICON_THEME_NONE => set_icon_theme(app, ctx, None),
+        _ if id >= CMD_EXT_ICON_THEME_FIRST => {
+            let name = app
+                .extensions
+                .store
+                .icon_themes()
+                .get((id - CMD_EXT_ICON_THEME_FIRST) as usize)
+                .map(|(_, t)| t.name.clone());
+            if let Some(name) = name {
+                set_icon_theme(app, ctx, Some(&name));
+            }
+        }
         _ if id >= CMD_EXT_THEME_FIRST => {
             let name = app
                 .extensions
@@ -199,6 +275,14 @@ pub fn run(app: &mut App, ctx: &egui::Context, id: i32) {
             }
         }
         _ => {}
+    }
+}
+
+fn set_icon_theme(app: &mut App, ctx: &egui::Context, name: Option<&str>) {
+    crate::file_icons::clear(ctx);
+    if let Err(e) = app.extensions.store.set_icon_theme(name) {
+        app.dialogs
+            .message("Extensions", format!("The icon theme was not saved: {e}"));
     }
 }
 
@@ -234,6 +318,22 @@ fn install_dev(app: &mut App) {
 
 #[cfg(target_arch = "wasm32")]
 fn install_dev(_app: &mut App) {}
+
+/// Opens `extension-settings.json`, made from a template the first time.
+#[cfg(not(target_arch = "wasm32"))]
+pub(crate) fn open_settings(app: &mut App) {
+    let path = crate::ext_host::settings_path();
+    if !path.exists() {
+        if let Some(dir) = path.parent() {
+            let _ = std::fs::create_dir_all(dir);
+        }
+        let _ = std::fs::write(&path, crate::ext_host::SETTINGS_TEMPLATE);
+    }
+    app.open_path(&path);
+}
+
+#[cfg(target_arch = "wasm32")]
+pub(crate) fn open_settings(_app: &mut App) {}
 
 #[cfg(not(target_arch = "wasm32"))]
 fn open_folder(app: &mut App) {
@@ -327,11 +427,14 @@ fn chips(ui: &mut Ui, provides: &[Provides]) {
             } else {
                 (
                     RichText::new(p.to_string()).small().weak(),
-                    "Read from the extension; it runs once NotepadEX hosts the zedex extension runtime",
+                    "Read from the extension, not used by NotepadEX yet",
                 )
             };
             egui::Frame::new()
-                .stroke(egui::Stroke::new(1.0, ui.visuals().widgets.noninteractive.bg_stroke.color))
+                .stroke(egui::Stroke::new(
+                    1.0,
+                    ui.visuals().widgets.noninteractive.bg_stroke.color,
+                ))
                 .corner_radius(3)
                 .inner_margin(egui::Margin::symmetric(4, 0))
                 .show(ui, |ui| ui.label(text))
@@ -353,6 +456,8 @@ fn installed_page(app: &mut App, ui: &mut Ui) {
     let mut remove = None;
     let mut theme = None;
     let current_theme = ext.store.theme().map(|t| t.name.clone());
+    let mut icon_theme = None;
+    let current_icons = ext.store.icon_theme().map(|t| t.name.clone());
     let shown: Vec<usize> = (0..ext.store.extensions.len())
         .filter(|&i| {
             let e = &ext.store.extensions[i];
@@ -420,6 +525,17 @@ fn installed_page(app: &mut App, ui: &mut Ui) {
                             }
                         });
                     }
+                    for fam in &e.icon_themes {
+                        ui.horizontal_wrapped(|ui| {
+                            ui.label(RichText::new("Icon themes:").small());
+                            for t in &fam.themes {
+                                let on = current_icons.as_deref() == Some(t.name.as_str());
+                                if ui.selectable_label(on, &t.name).clicked() {
+                                    icon_theme = Some(if on { None } else { Some(t.name.clone()) });
+                                }
+                            }
+                        });
+                    }
                     if !e.languages.is_empty() {
                         let names: Vec<String> = e
                             .languages
@@ -447,6 +563,16 @@ fn installed_page(app: &mut App, ui: &mut Ui) {
                     if !e.snippets.is_empty() {
                         ui.label(RichText::new(format!("{} snippet(s)", e.snippets.len())).small());
                     }
+                }
+                #[cfg(not(target_arch = "wasm32"))]
+                match crate::ext_host::status_of(&m.id) {
+                    Some(nex_ext_host::HostStatus::Busy(s)) => {
+                        ui.label(RichText::new(s).small().italics());
+                    }
+                    Some(nex_ext_host::HostStatus::Failed(s)) => {
+                        ui.colored_label(ui.visuals().warn_fg_color, RichText::new(s).small());
+                    }
+                    _ => {}
                 }
                 for p in &e.problems {
                     ui.colored_label(ui.visuals().warn_fg_color, RichText::new(p).small());
@@ -477,6 +603,9 @@ fn installed_page(app: &mut App, ui: &mut Ui) {
     }
     if let Some(name) = theme {
         set_theme(app, name.as_deref());
+    }
+    if let Some(name) = icon_theme {
+        set_icon_theme(app, ui.ctx(), name.as_deref());
     }
 }
 

@@ -4,7 +4,9 @@
 //
 // content/pages/*.html      one file per page
 // content/news/*.html       one file per news item, named YYYY-MM-DD-slug.html
-// content/downloads/*.html  one file per release, named v<version>.html
+// content/downloads/*.html  one file per release, named v<version>.html. A
+//                           release published on GitHub without one gets a
+//                           page made from its files and notes (releases.mjs).
 // static/                   copied to dist/ as it is
 // ../docs/brand/            the brand book, published under /brand/
 //
@@ -17,6 +19,7 @@ import { cp, mkdir, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { brandPages } from "./brand.mjs";
+import { PACKAGES, downloadTable, fetchReleases, generatedPage, packagesOf } from "./releases.mjs";
 
 const root = path.dirname(fileURLToPath(import.meta.url));
 const out = path.join(root, "dist");
@@ -269,14 +272,34 @@ const news = (await readContent("news"))
     return { ...n, date: m[1], slug: m[2], url: `/news/${m[2]}/` };
   })
   .sort((a, b) => b.date.localeCompare(a.date) || Number(b.order ?? 0) - Number(a.order ?? 0));
-const releases = (await readContent("downloads"))
-  .map((r) => {
-    if (!/^v\d/.test(r.name)) throw new Error(`downloads/${r.name}: name it v<version>.html`);
-    if (!r.date) throw new Error(`downloads/${r.name}: no date`);
-    return { ...r, version: r.name.slice(1), url: `/downloads/${r.name}/` };
-  })
+const written = await readContent("downloads");
+for (const r of written) {
+  if (!/^v\d/.test(r.name)) throw new Error(`downloads/${r.name}: name it v<version>.html`);
+  if (!r.date) throw new Error(`downloads/${r.name}: no date`);
+}
+// The releases on GitHub. A hand-written page wins over a generated one; the
+// files GitHub lists are used for the download buttons and tables either way.
+const published = await fetchReleases();
+const releases = [
+  ...written.map((r) => {
+    const gh = published.find((g) => `v${g.version}` === r.name);
+    return { ...r, version: r.name.slice(1), assets: gh?.assets ?? null, published: Boolean(gh) };
+  }),
+  ...published.filter((g) => !written.some((r) => r.name === `v${g.version}`)).map((g) => ({ ...generatedPage(REPO, g), version: g.version, assets: g.assets, published: true })),
+]
+  .map((r) => ({ ...r, url: `/downloads/v${r.version}/` }))
   .sort((a, b) => compareVersions(b.version, a.version));
-const latest = releases.find((r) => !r.version.includes("-")) ?? releases[0];
+// The newest stable release whose files are out. Without an answer from
+// GitHub, the newest hand-written page.
+const stable = releases.filter((r) => !r.version.includes("-"));
+const latest = (published.length ? stable.find((r) => r.published) : stable[0]) ?? releases[0];
+if (latest) console.log(`Current version: ${latest.version}${published.length ? "" : " (GitHub not reached: from content/downloads/)"}`);
+const latestButtons = latest
+  ? packagesOf(latest)
+      .filter((p) => p.button)
+      .map((p, i) => `<a class="button${i ? "" : " primary"}" href="${REPO}/releases/download/v${latest.version}/${p.file(latest.version)}">${p.button}</a>`)
+      .join("")
+  : "";
 
 const entry = (i) =>
   `<article class="entry"><h2 class="heading"><a href="${i.url}">${esc(i.title)}</a></h2><p class="small"><time datetime="${i.date}">${longDate(i.date)}</time></p><p class="entry-summary">${esc(i.summary)}</p></article>`;
@@ -306,6 +329,7 @@ for (const p of pages) {
   const is404 = p.name === "404";
   const body = p.body.replaceAll("{{news}}", newsList).replaceAll("{{releases}}", releaseList).replaceAll("{{repo}}", REPO)
     .replaceAll("{{version}}", latest?.version ?? "")
+    .replaceAll("{{buttons}}", latestButtons)
     .replaceAll("{{latest}}", latest?.url ?? "/downloads/");
   const graph = [];
 
@@ -396,12 +420,32 @@ for (const r of releases) {
   const body = `<p class="label crumb"><a href="/downloads/">Downloads</a></p>
 <h1 class="title">${esc(r.title)}</h1>
 <p class="small meta">Release date: <time datetime="${r.date}">${longDate(r.date)}</time></p>
-${r.body.replaceAll("{{repo}}", REPO).replaceAll("{{version}}", r.version)}`;
+${r.body.replaceAll("{{downloads}}", downloadTable(REPO, r)).replaceAll("{{repo}}", REPO).replaceAll("{{version}}", r.version)}`;
   await writePage(
     r.url,
     layout({ title: r.title, description: r.summary, url: r.url, body, current: "/downloads/", latest, type: "article", published: r.date, modified: r.date, trail: [["Home", "/"], ["Downloads", "/downloads/"], [`v${r.version}`, r.url]] }),
   );
   sitemap.push({ url: r.url, lastmod: r.date });
+}
+
+// /downloads/latest/<package>/ sends to that file of the current version, so
+// links elsewhere (the README) never need a new version number.
+if (latest) {
+  const links = [];
+  // A package this release lacks (the macOS job can fail) sends to its page.
+  const has = new Set(packagesOf(latest).map((p) => p.key));
+  for (const p of PACKAGES) {
+    const target = has.has(p.key) ? `${REPO}/releases/download/v${latest.version}/${p.file(latest.version)}` : `${siteUrl}${latest.url}`;
+    if (has.has(p.key)) links.push(`<li><a href="/downloads/latest/${p.key}/">${esc(p.platform)}: ${esc(p.label)}</a></li>`);
+    await writePage(
+      `/downloads/latest/${p.key}/`,
+      `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Download NotepadEX ${esc(latest.version)}</title><meta name="robots" content="noindex"><meta http-equiv="refresh" content="0; url=${esc(target)}"><link rel="canonical" href="${siteUrl}${latest.url}"></head><body><p><a href="${esc(target)}">Download NotepadEX ${esc(latest.version)}: ${esc(p.label)}</a></p></body></html>\n`,
+    );
+  }
+  await writePage(
+    "/downloads/latest/",
+    `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>NotepadEX ${esc(latest.version)}</title><meta name="robots" content="noindex"><meta http-equiv="refresh" content="0; url=${latest.url}"><link rel="canonical" href="${siteUrl}${latest.url}"></head><body><p><a href="${latest.url}">NotepadEX ${esc(latest.version)}</a></p><ul>${links.join("")}</ul></body></html>\n`,
+  );
 }
 
 // The brand book: docs/brand/README.md, one page per chapter, with its files.

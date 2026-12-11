@@ -4,6 +4,7 @@
 //! share the dock and are switched with tabs at its bottom.
 
 use crate::app::App;
+use crate::dock::Place;
 use crate::resources::cmd;
 use egui::{pos2, vec2, Align2, Color32, FontId, Rect, Sense, Stroke, Ui};
 use std::path::{Path, PathBuf};
@@ -20,6 +21,10 @@ pub enum Panel {
     Characters,
     /// Edit > Clipboard History.
     ClipboardHistory,
+    /// Beyond Notepad++: View > Git > Git Panel.
+    Git,
+    /// Beyond Notepad++: View > Markdown Preview.
+    MarkdownPreview,
 }
 
 impl Panel {
@@ -34,6 +39,8 @@ impl Panel {
             Panel::Project(_) => "Project Panel 3",
             Panel::Characters => "ASCII Codes Insertion Panel",
             Panel::ClipboardHistory => "Clipboard History",
+            Panel::Git => "Git",
+            Panel::MarkdownPreview => crate::markdown::TITLE,
         }
     }
 
@@ -46,6 +53,8 @@ impl Panel {
             Panel::Project(n) => cmd::IDM_VIEW_PROJECT_PANEL_1 + n as i32,
             Panel::Characters => cmd::IDM_EDIT_CHAR_PANEL,
             Panel::ClipboardHistory => cmd::IDM_EDIT_CLIPBOARDHISTORY_PANEL,
+            Panel::Git => crate::git::CMD_GIT_PANEL,
+            Panel::MarkdownPreview => crate::markdown::CMD_MARKDOWN_PREVIEW,
         }
     }
 
@@ -60,16 +69,32 @@ impl Panel {
             Panel::Project(2),
             Panel::Characters,
             Panel::ClipboardHistory,
+            Panel::Git,
+            Panel::MarkdownPreview,
         ]
         .into_iter()
         .find(|p| p.command() == id)
     }
 
-    fn left(self) -> bool {
-        matches!(
+    /// Where the panel docks until it is moved: Notepad++'s left and
+    /// right docks.
+    pub fn default_place(self) -> Place {
+        if matches!(
             self,
-            Panel::FolderAsWorkspace | Panel::DocumentList | Panel::Project(_)
-        )
+            Panel::FolderAsWorkspace | Panel::DocumentList | Panel::Project(_) | Panel::Git
+        ) {
+            Place::Left
+        } else {
+            Place::Right
+        }
+    }
+
+    /// Its name in the docking manager (and config.xml).
+    pub fn key(self) -> String {
+        match self {
+            Panel::Project(n) => format!("project{}", n + 1),
+            p => format!("{p:?}").to_ascii_lowercase(),
+        }
     }
 }
 
@@ -77,14 +102,18 @@ impl Panel {
 pub struct Panels {
     /// Open panels in the order they were opened.
     pub open: Vec<Panel>,
-    /// The panel shown in each dock (left, right).
-    shown: [Option<Panel>; 2],
+    /// The panel shown in each dock (left, right, top, bottom).
+    shown: [Option<Panel>; 4],
+    /// Where every pane is docked, or floats.
+    pub dock: crate::dock::Docking,
     /// Root folders of Folder as Workspace.
     pub folders: Vec<PathBuf>,
     /// Function List: the filter text.
     filter: String,
     /// Function List: sorted by name instead of by position.
     sorted: bool,
+    /// Folder as Workspace: the file operation asking its question.
+    pub fs_edit: Option<crate::folder_ops::Edit>,
 }
 
 impl Panels {
@@ -92,25 +121,48 @@ impl Panels {
         self.open.contains(&p)
     }
 
+    pub fn place(&self, p: Panel) -> Place {
+        self.dock.place(&p.key(), p.default_place())
+    }
+
+    /// Whether the panel can be seen: open, and the one shown in its dock
+    /// (floating panels always are).
+    fn visible(&self, p: Panel) -> bool {
+        let place = self.place(p);
+        self.is_open(p) && (place == Place::Float || self.shown[place.index()] == Some(p))
+    }
+
     /// Shows a panel, or hides it when it is the one shown in its dock.
     pub fn toggle(&mut self, p: Panel) {
-        let side = usize::from(!p.left());
-        if self.is_open(p) && self.shown[side] == Some(p) {
+        if self.visible(p) {
             self.close(p);
         } else {
             if !self.is_open(p) {
                 self.open.push(p);
             }
-            self.shown[side] = Some(p);
+            let place = self.place(p);
+            if place != Place::Float {
+                self.shown[place.index()] = Some(p);
+            }
         }
     }
 
     pub fn close(&mut self, p: Panel) {
         self.open.retain(|o| *o != p);
-        let side = usize::from(!p.left());
-        if self.shown[side] == Some(p) {
-            self.shown[side] = self.open.iter().copied().find(|o| o.left() == p.left());
+        for shown in &mut self.shown {
+            if *shown == Some(p) {
+                *shown = None;
+            }
         }
+    }
+
+    /// The panel shown on `side`: the one picked there, else the first
+    /// open panel docked there.
+    fn shown_on(&self, side: Place) -> Option<Panel> {
+        let here = |p: Panel| self.place(p) == side;
+        self.shown[side.index()]
+            .filter(|p| self.is_open(*p) && here(*p))
+            .or_else(|| self.open.iter().copied().find(|p| here(*p)))
     }
 
     /// Adds a root folder to Folder as Workspace and shows it.
@@ -118,9 +170,7 @@ impl Panels {
         if !self.folders.contains(&dir) {
             self.folders.push(dir);
         }
-        if !self.is_open(Panel::FolderAsWorkspace)
-            || self.shown[0] != Some(Panel::FolderAsWorkspace)
-        {
+        if !self.visible(Panel::FolderAsWorkspace) {
             self.toggle(Panel::FolderAsWorkspace);
         }
     }
@@ -328,120 +378,138 @@ pub fn symbols(name: &str, text: &str) -> Vec<Symbol> {
 impl App {
     /// The left and right docks, around the editor.
     pub fn panels_ui(&mut self, ui: &mut Ui) {
-        for (side, left) in [(0usize, true), (1, false)] {
-            let Some(shown) = self.panels.shown[side] else {
+        // a panel just docked is the one shown on its side
+        if let Some((key, place)) = self.panels.dock.docked.take() {
+            let p = self.panels.open.iter().copied().find(|p| p.key() == key);
+            if let (Some(p), true) = (p, place != Place::Float) {
+                self.panels.shown[place.index()] = Some(p);
+            }
+        }
+        // the docks of the sides: the panel shown, and tabs at the bottom
+        // for the others docked there
+        for side in Place::SIDES {
+            let Some(shown) = self.panels.shown_on(side) else {
                 continue;
             };
-            let panel = if left {
-                egui::Panel::left("left_dock")
-            } else {
-                egui::Panel::right("right_dock")
+            let here: Vec<Panel> = self
+                .panels
+                .open
+                .iter()
+                .copied()
+                .filter(|p| self.panels.place(*p) == side)
+                .collect();
+            let size = match (side, shown) {
+                (Place::Top | Place::Bottom, _) => 200.0,
+                (_, Panel::DocumentMap) => 140.0,
+                (_, Panel::Characters) => 300.0,
+                (_, Panel::MarkdownPreview) => 420.0,
+                (_, Panel::Git) => 260.0,
+                _ => 220.0,
             };
-            let t = self.theme;
-            panel
-                .resizable(true)
-                .default_size(match shown {
-                    Panel::DocumentMap => 140.0,
-                    Panel::Characters => 300.0,
-                    _ => 220.0,
-                })
-                .size_range(90.0..=600.0)
-                .frame(egui::Frame::new().fill(t.bg))
-                .show(ui, |ui| {
-                    // caption: title and close button
-                    let (bar, _) =
-                        ui.allocate_exact_size(vec2(ui.available_width(), 22.0), Sense::hover());
-                    ui.painter().rect_filled(bar, 0.0, t.soft_bg);
-                    ui.painter().text(
-                        bar.left_center() + vec2(6.0, 0.0),
-                        Align2::LEFT_CENTER,
-                        shown.title(),
-                        FontId::proportional(12.0),
-                        t.text,
-                    );
-                    let x = Rect::from_center_size(
-                        bar.right_center() - vec2(12.0, 0.0),
-                        vec2(16.0, 16.0),
-                    );
-                    let close =
-                        ui.interact(x, ui.scope_id().with(("dock_close", side)), Sense::click());
-                    crate::a11y::button(&close, "Close");
-                    if close.hovered() {
-                        ui.painter().rect_filled(x, 2.0, t.hot_bg);
-                    }
-                    let c = x.center();
-                    let st = Stroke::new(1.3, t.text);
-                    ui.painter()
-                        .line_segment([c + vec2(-4.0, -4.0), c + vec2(4.0, 4.0)], st);
-                    ui.painter()
-                        .line_segment([c + vec2(-4.0, 4.0), c + vec2(4.0, -4.0)], st);
-                    if close.on_hover_text("Close").clicked() {
-                        self.panels.close(shown);
-                        return;
-                    }
+            let fill = self.theme.bg;
+            let mut dock = std::mem::take(&mut self.panels.dock);
+            dock.show(ui, side.name(), side, size, fill, |ui, dock| {
+                self.panel_body(ui, dock, shown, side, &here);
+            });
+            dock.moved |= std::mem::take(&mut self.panels.dock.moved);
+            self.panels.dock = dock;
+        }
+        // the floating panels, each a window of its own
+        let floating: Vec<Panel> = self
+            .panels
+            .open
+            .iter()
+            .copied()
+            .filter(|p| self.panels.place(*p) == Place::Float)
+            .collect();
+        for p in floating {
+            let fill = self.theme.bg;
+            let mut dock = std::mem::take(&mut self.panels.dock);
+            dock.show(ui, &p.key(), Place::Float, 320.0, fill, |ui, dock| {
+                self.panel_body(ui, dock, p, Place::Float, &[p]);
+            });
+            self.panels.dock = dock;
+        }
+    }
 
-                    // tabs at the bottom when the dock holds several panels
-                    let here: Vec<Panel> = self
-                        .panels
-                        .open
-                        .iter()
-                        .copied()
-                        .filter(|p| p.left() == left)
-                        .collect();
-                    let tabs_h = if here.len() > 1 { 24.0 } else { 0.0 };
-                    let body = Rect::from_min_max(
-                        ui.cursor().min,
-                        pos2(ui.max_rect().right(), ui.max_rect().bottom() - tabs_h),
-                    );
-                    ui.scope_builder(egui::UiBuilder::new().max_rect(body), |ui| {
-                        ui.set_clip_rect(body);
-                        match shown {
-                            Panel::DocumentList => self.document_list_ui(ui),
-                            Panel::FolderAsWorkspace => self.folder_ui(ui),
-                            Panel::DocumentMap => self.document_map_ui(ui),
-                            Panel::FunctionList => self.function_list_ui(ui),
-                            Panel::Project(n) => self.project_panel_ui(ui, n as usize),
-                            Panel::Characters => self.char_panel_ui(ui),
-                            Panel::ClipboardHistory => self.clipboard_history_ui(ui),
-                        }
-                    });
-                    if here.len() > 1 {
-                        let strip = Rect::from_min_max(
-                            pos2(ui.max_rect().left(), ui.max_rect().bottom() - tabs_h),
-                            ui.max_rect().right_bottom(),
-                        );
-                        ui.painter()
-                            .hline(strip.x_range(), strip.top(), Stroke::new(1.0, t.line));
-                        let mut x = strip.left() + 2.0;
-                        for p in here {
-                            let font = FontId::proportional(11.5);
-                            let g = ui.painter().layout_no_wrap(p.title().into(), font, t.text);
-                            let r = Rect::from_min_size(
-                                pos2(x, strip.top()),
-                                vec2(g.size().x + 12.0, tabs_h - 2.0),
-                            );
-                            let resp = ui.interact(
-                                r,
-                                ui.scope_id().with(("dock_tab", p.title())),
-                                Sense::click(),
-                            );
-                            crate::a11y::tab(&resp, p.title(), p == shown);
-                            let fill = if p == shown {
-                                t.ctrl_bg
-                            } else if resp.hovered() {
-                                t.hot_bg
-                            } else {
-                                t.bg
-                            };
-                            ui.painter().rect_filled(r, 0.0, fill);
-                            ui.painter().galley(r.min + vec2(6.0, 4.0), g, t.text);
-                            if resp.clicked() {
-                                self.panels.shown[side] = Some(p);
-                            }
-                            x = r.right() + 1.0;
-                        }
-                    }
-                });
+    /// A panel in its dock or window: the caption, the panel, and the tabs
+    /// of the other panels docked with it.
+    fn panel_body(
+        &mut self,
+        ui: &mut Ui,
+        dock: &mut crate::dock::Docking,
+        shown: Panel,
+        place: Place,
+        here: &[Panel],
+    ) {
+        let t = self.theme;
+        let caption = dock.caption(ui, &shown.key(), shown.title(), place, &t);
+        if caption.close {
+            self.panels.close(shown);
+            return;
+        }
+        let tabs_h = if here.len() > 1 { 24.0 } else { 0.0 };
+        let body = Rect::from_min_max(
+            ui.cursor().min,
+            pos2(ui.max_rect().right(), ui.max_rect().bottom() - tabs_h),
+        );
+        ui.scope_builder(egui::UiBuilder::new().max_rect(body), |ui| {
+            ui.set_clip_rect(body.intersect(ui.clip_rect()));
+            match shown {
+                Panel::DocumentList => self.document_list_ui(ui),
+                Panel::FolderAsWorkspace => self.folder_ui(ui),
+                Panel::DocumentMap => self.document_map_ui(ui),
+                Panel::FunctionList => self.function_list_ui(ui),
+                Panel::Project(n) => self.project_panel_ui(ui, n as usize),
+                Panel::Characters => self.char_panel_ui(ui),
+                Panel::ClipboardHistory => self.clipboard_history_ui(ui),
+                Panel::Git => {
+                    egui::Frame::new()
+                        .inner_margin(egui::Margin::symmetric(6, 0))
+                        .show(ui, |ui| crate::git::panel_ui(self, ui));
+                }
+                Panel::MarkdownPreview => crate::markdown::panel_ui(self, ui),
+            }
+        });
+        if place == Place::Float {
+            // a window takes the room its panel asks for
+            ui.allocate_rect(body, Sense::hover());
+        }
+        if here.len() > 1 {
+            let strip = Rect::from_min_max(
+                pos2(ui.max_rect().left(), ui.max_rect().bottom() - tabs_h),
+                ui.max_rect().right_bottom(),
+            );
+            ui.painter()
+                .hline(strip.x_range(), strip.top(), Stroke::new(1.0, t.line));
+            let mut x = strip.left() + 2.0;
+            for &p in here {
+                let font = FontId::proportional(11.5);
+                let g = ui.painter().layout_no_wrap(p.title().into(), font, t.text);
+                let r = Rect::from_min_size(
+                    pos2(x, strip.top()),
+                    vec2(g.size().x + 12.0, tabs_h - 2.0),
+                );
+                let resp = ui.interact(
+                    r,
+                    ui.scope_id().with(("dock_tab", p.title())),
+                    Sense::click(),
+                );
+                crate::a11y::tab(&resp, p.title(), p == shown);
+                let fill = if p == shown {
+                    t.ctrl_bg
+                } else if resp.hovered() {
+                    t.hot_bg
+                } else {
+                    t.bg
+                };
+                ui.painter().rect_filled(r, 0.0, fill);
+                ui.painter().galley(r.min + vec2(6.0, 4.0), g, t.text);
+                if resp.clicked() {
+                    self.panels.shown[place.index()] = Some(p);
+                }
+                x = r.right() + 1.0;
+            }
         }
     }
 
@@ -489,7 +557,20 @@ impl App {
                     } else {
                         Color32::from_rgb(0x3A, 0x7B, 0xD5)
                     };
-                    ui.painter().rect_filled(icon, 1.5, colour);
+                    // the file's icon of the extension icon theme, if any
+                    let themed = crate::file_icons::file(
+                        ui.ctx(),
+                        self.extensions.store.icon_theme(),
+                        Path::new(&tab.name()),
+                    );
+                    if let Some(tex) = themed {
+                        crate::file_icons::paint(ui, &tex, icon);
+                        if tab.doc.is_dirty() {
+                            ui.painter().circle_filled(icon.right_bottom(), 3.0, colour);
+                        }
+                    } else {
+                        ui.painter().rect_filled(icon, 1.5, colour);
+                    }
                     let name = tab.name();
                     let (stem, ext) = match name.rsplit_once('.') {
                         Some((s, e)) if !s.is_empty() && tab.doc.path.is_some() => {
@@ -536,12 +617,15 @@ impl App {
         }
         let mut open = None;
         let mut remove = None;
+        let mut action = None;
+        let git = crate::folder_ops::git_colours(self);
         // Preferences > MISC. > "Allow loading symlinks in Folder as
         // Workspace panel"
         let links = self
             .dialogs
             .preference_page("MISC.")
             .checked("IDC_CHECK_ALOOWSIMLINKFAW");
+        let icons = self.extensions.store.icon_theme();
         egui::ScrollArea::both()
             .id_salt("folders")
             .auto_shrink([false, false])
@@ -551,16 +635,27 @@ impl App {
                         .file_name()
                         .map(|n| n.to_string_lossy().to_string())
                         .unwrap_or_else(|| root.display().to_string());
+                    let mut tree = Tree {
+                        open: &mut open,
+                        action: &mut action,
+                        links,
+                        git: &git,
+                        icons,
+                    };
                     let resp = egui::CollapsingHeader::new(name)
                         .id_salt(("root", root))
                         .default_open(true)
-                        .show(ui, |ui| folder_tree(ui, root, &mut open, links))
+                        .show(ui, |ui| folder_tree(ui, root, &mut tree))
                         .header_response;
                     resp.on_hover_text(root.display().to_string())
                         .context_menu(|ui| {
                             if ui.button("Remove").clicked() {
                                 remove = Some(i);
                                 ui.close();
+                            }
+                            if !crate::platform::IS_WEB {
+                                ui.separator();
+                                crate::folder_ops::context_menu(ui, root, true, &mut action);
                             }
                         });
                 }
@@ -571,6 +666,11 @@ impl App {
         if let Some(path) = open {
             self.open_path(&path);
         }
+        let ctx = ui.ctx().clone();
+        if let Some(a) = action {
+            crate::folder_ops::start(self, &ctx, a);
+        }
+        crate::folder_ops::dialog_ui(self, &ctx);
     }
 
     fn document_map_ui(&mut self, ui: &mut Ui) {
@@ -692,17 +792,19 @@ impl App {
                 self.panels.sorted = !self.panels.sorted;
             }
         });
-        // the language server's outline when it has one, else the
-        // function list's own patterns
-        #[cfg(not(target_arch = "wasm32"))]
-        let server = crate::lsp_features::outline(self, index);
-        #[cfg(target_arch = "wasm32")]
-        let server: Option<Vec<(String, usize)>> = None;
-        let mut list = match server {
-            Some(outline) => outline
-                .into_iter()
-                .map(|(name, line)| Symbol { name, line })
-                .collect(),
+        // the outline of the syntax tree (zedex's outline queries) or of
+        // the language server, else the function list's own patterns
+        let mut list = match crate::breadcrumbs::outline(self, index) {
+            Some((_, outline)) => {
+                let doc = &self.tabs[index].doc;
+                outline
+                    .iter()
+                    .map(|e| Symbol {
+                        name: format!("{}{}", "  ".repeat(e.depth), e.name()),
+                        line: doc.line_of(e.name_start),
+                    })
+                    .collect()
+            }
             None => symbols(&name, &text),
         };
         let filter = self.panels.filter.to_lowercase();
@@ -752,9 +854,20 @@ impl App {
     }
 }
 
+/// What the tree of Folder as Workspace reports and reads.
+struct Tree<'a> {
+    open: &'a mut Option<PathBuf>,
+    action: &'a mut Option<crate::folder_ops::Action>,
+    links: bool,
+    git: &'a std::collections::HashMap<PathBuf, char>,
+    icons: Option<&'a nex_ext::IconTheme>,
+}
+
 /// One folder of Folder as Workspace: sub-folders first, then files, each
 /// by name; read when it is expanded.
-fn folder_tree(ui: &mut Ui, dir: &Path, open: &mut Option<PathBuf>, links: bool) {
+fn folder_tree(ui: &mut Ui, dir: &Path, tree: &mut Tree) {
+    let links = tree.links;
+    let icons = tree.icons;
     let Ok(read) = std::fs::read_dir(dir) else {
         ui.weak("(cannot be read)");
         return;
@@ -773,20 +886,61 @@ fn folder_tree(ui: &mut Ui, dir: &Path, open: &mut Option<PathBuf>, links: bool)
             .then(a.1.to_lowercase().cmp(&b.1.to_lowercase()))
     });
     for (is_dir, name, path) in entries {
-        if is_dir {
-            egui::CollapsingHeader::new(name)
-                .id_salt(("dir", &path))
-                .default_open(false)
-                .show(ui, |ui| folder_tree(ui, &path, open, links));
-        } else {
-            let resp = ui.add(
-                egui::Label::new(format!("  {name}"))
-                    .sense(Sense::click())
-                    .truncate(),
-            );
-            if resp.double_clicked() {
-                *open = Some(path);
+        // git: changed files (and the folders holding them) in colour
+        let colour = crate::folder_ops::colour_of(tree.git.get(&path));
+        let text = |t: String| {
+            let mut text = egui::RichText::new(t);
+            if let Some(c) = colour {
+                text = text.color(c);
             }
+            text
+        };
+        let resp = if is_dir {
+            let id = ui.make_persistent_id(("dir", &path));
+            let expanded = egui::collapsing_header::CollapsingState::load(ui.ctx(), id)
+                .is_some_and(|s| s.is_open());
+            let mut header = egui::CollapsingHeader::new(text(name))
+                .id_salt(("dir", &path))
+                .default_open(false);
+            if let Some(tex) = crate::file_icons::folder(ui.ctx(), icons, &path, expanded) {
+                header = header.icon(move |ui, _openness, resp| {
+                    crate::file_icons::paint(ui, &tex, resp.rect);
+                });
+            }
+            header
+                .show(ui, |ui| folder_tree(ui, &path, tree))
+                .header_response
+        } else {
+            let resp = match crate::file_icons::file(ui.ctx(), icons, &path) {
+                Some(tex) => {
+                    ui.horizontal(|ui| {
+                        ui.add_space(4.0);
+                        let (r, _) = ui.allocate_exact_size(
+                            vec2(crate::file_icons::SIZE, crate::file_icons::SIZE),
+                            Sense::hover(),
+                        );
+                        crate::file_icons::paint(ui, &tex, r);
+                        ui.add(
+                            egui::Label::new(text(name))
+                                .sense(Sense::click())
+                                .truncate(),
+                        )
+                    })
+                    .inner
+                }
+                None => ui.add(
+                    egui::Label::new(text(format!("  {name}")))
+                        .sense(Sense::click())
+                        .truncate(),
+                ),
+            };
+            if resp.double_clicked() {
+                *tree.open = Some(path.clone());
+            }
+            resp
+        };
+        if !crate::platform::IS_WEB {
+            resp.context_menu(|ui| crate::folder_ops::context_menu(ui, &path, is_dir, tree.action));
         }
     }
 }
@@ -841,10 +995,19 @@ mod tests {
         assert_eq!(p.shown[0], Some(Panel::FolderAsWorkspace));
         // the shown panel's command hides it; the other one shows again
         p.toggle(Panel::FolderAsWorkspace);
-        assert_eq!(p.shown[0], Some(Panel::DocumentList));
+        assert_eq!(p.shown_on(Place::Left), Some(Panel::DocumentList));
         assert!(!p.is_open(Panel::FolderAsWorkspace));
         p.toggle(Panel::DocumentMap);
-        assert_eq!(p.shown[1], Some(Panel::DocumentMap));
+        assert_eq!(p.shown_on(Place::Right), Some(Panel::DocumentMap));
+        // moved to the bottom, it leaves the right dock
+        p.dock.set_place(&Panel::DocumentMap.key(), Place::Bottom);
+        assert_eq!(p.shown_on(Place::Right), None);
+        assert_eq!(p.shown_on(Place::Bottom), Some(Panel::DocumentMap));
+        // floating, it is shown on its own and its command hides it
+        p.dock.set_place(&Panel::DocumentList.key(), Place::Float);
+        assert!(p.visible(Panel::DocumentList));
+        p.toggle(Panel::DocumentList);
+        assert!(!p.is_open(Panel::DocumentList));
         assert_eq!(
             Panel::from_command(cmd::IDM_VIEW_FUNC_LIST),
             Some(Panel::FunctionList)

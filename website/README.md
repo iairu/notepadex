@@ -21,9 +21,9 @@ The site is written to `dist/`. To look at it, serve that folder, for example wi
 | --- | --- |
 | Edit a page | Edit its file in `content/pages/`. |
 | Add a news item | Add `content/news/YYYY-MM-DD-slug.html`. It appears in the News list and the RSS feed. |
-| Add a release | Add `content/downloads/v<version>.html` with a `date:` line. It appears in the Downloads list and the RSS feed, and the newest stable version becomes the "Current version" in the menu column. |
+| Add a release | Nothing to do: publishing it on GitHub is enough. The build reads the releases from GitHub (`releases.mjs`) and makes a page for each one from its files and notes. To write the page by hand instead, add `content/downloads/v<version>.html` with a `date:` line; it wins over the generated one. The newest published stable release becomes the "Current version" in the menu column, the download buttons and `/downloads/latest/<package>/`. Set `NOTEPADEX_OFFLINE=1` to build without asking GitHub, or `GITHUB_TOKEN` to avoid its limit of 60 requests an hour. |
 
-Each content file starts with `key: value` lines (`title`, `summary`, and `date` for a release), then a line with `---`, then the HTML of the page body. In the body, `{{repo}}` is the address of the GitHub repository and, in a release, `{{version}}` is the version number.
+Each content file starts with `key: value` lines (`title`, `summary`, and `date` for a release), then a line with `---`, then the HTML of the page body. In the body, `{{repo}}` is the address of the GitHub repository and, in a release, `{{version}}` is the version number and `{{downloads}}` the table of its files.
 
 A release page follows this outline:
 

@@ -5,26 +5,37 @@
 mod a11y;
 mod app;
 mod autocomplete;
+mod breadcrumbs;
 mod bundled_plugins;
 mod chrome;
 mod cloud;
 mod commands;
+mod compare;
 mod config;
 mod context_menu;
+mod debugger;
 mod dialog;
 mod dialog_ops;
 mod dialogs;
+mod dock;
 mod edit_ops;
 mod editing_prefs;
 mod editor;
+#[cfg(not(target_arch = "wasm32"))]
+mod ext_host;
+mod ext_tools;
 mod extensions;
+mod file_icons;
 mod file_ops;
 mod file_prefs;
 mod file_watch;
 mod find;
 mod find_ops;
 mod fold;
+mod folder_ops;
+mod git;
 mod hash;
+mod image_view;
 mod lang_prefs;
 mod links;
 mod lsp;
@@ -32,6 +43,8 @@ mod lsp;
 mod lsp_features;
 mod lsp_ui;
 mod macros;
+mod markdown;
+mod mcp;
 mod multiwindow;
 mod native_lang;
 mod netpath;
@@ -51,6 +64,7 @@ mod styler;
 mod switcher;
 mod syntax;
 mod tables;
+mod terminal;
 mod textops;
 mod theme;
 mod tool_panels;
@@ -65,6 +79,14 @@ mod wrap;
 
 #[cfg(not(target_arch = "wasm32"))]
 fn main() -> eframe::Result {
+    // `--mcp-stdio`: the MCP server for Claude Desktop and other clients
+    // that talk over standard input and output (see mcp/bridge.rs)
+    if std::env::args_os()
+        .nth(1)
+        .is_some_and(|a| a == "--mcp-stdio")
+    {
+        std::process::exit(mcp::bridge::run());
+    }
     startup::begin();
     let args: Vec<std::ffi::OsString> = std::env::args_os().skip(1).collect();
     // a window opened for a tab dragged out of another one
@@ -86,8 +108,9 @@ fn main() -> eframe::Result {
     let mut viewport = egui::ViewportBuilder::default()
         .with_title("NotepadEX")
         .with_app_id("notepadex")
-        // NotepadEX draws its own title bar (see chrome.rs).
-        .with_decorations(false)
+        // NotepadEX draws its own title bar (see chrome.rs), unless
+        // Preferences > Title Bar > "Use the system's title bar".
+        .with_decorations(window_prefs::stored_native_titlebar(&config::read()))
         .with_resizable(true)
         .with_inner_size([1100.0, 700.0])
         .with_min_inner_size([320.0, 200.0]);

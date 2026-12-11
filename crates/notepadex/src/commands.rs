@@ -195,6 +195,30 @@ impl App {
             crate::npp::run(self, ctx, id);
             return;
         }
+        if crate::git::handles(id) {
+            crate::git::run(self, ctx, id);
+            return;
+        }
+        if crate::terminal::handles(id) {
+            crate::terminal::run(self, ctx, id);
+            return;
+        }
+        if crate::image_view::handles(id) {
+            crate::image_view::run(self, ctx, id);
+            return;
+        }
+        if crate::compare::handles(id) {
+            crate::compare::run(self, ctx, id);
+            return;
+        }
+        if crate::breadcrumbs::handles(id) {
+            self.breadcrumbs.show = !self.breadcrumbs.show;
+            return;
+        }
+        if crate::markdown::handles(id) {
+            self.panels.toggle(crate::panels::Panel::MarkdownPreview);
+            return;
+        }
         let guard = {
             let tab = self.tab();
             (tab.view.read_only && id != IDM_FILE_RELOAD)

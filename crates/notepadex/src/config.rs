@@ -90,7 +90,7 @@ fn show_hide(v: bool) -> &'static str {
     }
 }
 
-fn is_true(v: &str) -> bool {
+pub fn is_true(v: &str) -> bool {
     matches!(v, "yes" | "show" | "true" | "1")
 }
 
@@ -197,6 +197,13 @@ pub const VIEW: &[Setting] = &[
         get: crate::prefs::panels_value,
         set: crate::prefs::panels_restore,
     },
+    // where the panels are docked, or float (crate::dock)
+    Setting {
+        gui_config: "NotepadEXView",
+        attribute: "docking",
+        get: |a| a.panels.dock.value(),
+        set: |a, v| a.panels.dock.restore(v),
+    },
     // Preferences > General > Localization (Notepad++ copies the file to
     // nativeLang.xml; NotepadEX keeps its name)
     Setting {
@@ -207,6 +214,20 @@ pub const VIEW: &[Setting] = &[
             a.localization = v.to_string();
             crate::native_lang::set(Some(v));
         },
+    },
+    // View > Image Viewer (crate::image_view)
+    Setting {
+        gui_config: "NotepadEXView",
+        attribute: "imageViewer",
+        get: |a| yes_no(a.images.enabled).into(),
+        set: |a, v| a.images.enabled = is_true(v),
+    },
+    // View > Breadcrumbs (crate::breadcrumbs)
+    Setting {
+        gui_config: "NotepadEXView",
+        attribute: "breadcrumbs",
+        get: |a| yes_no(a.breadcrumbs.show).into(),
+        set: |a, v| a.breadcrumbs.show = is_true(v),
     },
     Setting {
         gui_config: "NotepadEXView",

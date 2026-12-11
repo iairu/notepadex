@@ -19,8 +19,69 @@ pub struct Npp {
 /// the ? menu (`IDM_ABOUT + 12`), in its range.
 pub const IDM_ABOUT_NPP: i32 = cmd::IDM_ABOUT + 50;
 pub const IDM_ABOUT_ZED: i32 = cmd::IDM_ABOUT + 51;
-const NOTEPADEX_IDS: &str =
-    "#define IDM_ABOUT_NPP (IDM_ABOUT + 50)\n#define IDM_ABOUT_ZED (IDM_ABOUT + 51)\n";
+const NOTEPADEX_IDS: &str = concat!(
+    "#define IDM_ABOUT_NPP (IDM_ABOUT + 50)\n#define IDM_ABOUT_ZED (IDM_ABOUT + 51)\n",
+    // Preferences > MCP Server (see mcp/mod.rs)
+    "#define IDD_PREFERENCE_SUB_MCP 27000\n",
+    "#define IDC_MCP_GB_STATIC 27001\n",
+    "#define IDC_CHECK_MCP_ENABLE 27002\n",
+    "#define IDC_MCP_PORT_STATIC 27003\n",
+    "#define IDC_MCP_PORT_EDIT 27004\n",
+    "#define IDC_CHECK_MCP_ALLOWEDIT 27005\n",
+    "#define IDC_MCP_STATUS_STATIC 27006\n",
+    "#define IDC_MCP_CONNECT_GB_STATIC 27007\n",
+    "#define IDC_MCP_CLAUDECODE_STATIC 27008\n",
+    "#define IDC_MCP_CLAUDECODE_EDIT 27009\n",
+    "#define IDC_MCP_CLAUDEDESKTOP_STATIC 27010\n",
+    "#define IDC_MCP_COPY_CODE_BUTTON 27011\n",
+    "#define IDC_MCP_COPY_DESKTOP_BUTTON 27012\n",
+    // Preferences > Title Bar (see window_prefs.rs)
+    "#define IDD_PREFERENCE_SUB_TITLEBAR 27100\n",
+    "#define IDC_TITLEBAR_GB_STATIC 27101\n",
+    "#define IDC_CHECK_NATIVETITLEBAR 27102\n",
+    "#define IDC_NATIVETITLEBAR_STATIC 27103\n",
+    "#define IDC_PALETTE_GB_STATIC 27104\n",
+    "#define IDC_CHECK_DISABLEPALETTE 27105\n",
+    "#define IDC_DISABLEPALETTE_STATIC 27106\n",
+);
+
+/// NotepadEX's own dialog templates, in the Notepad++ resource script
+/// form: the Preferences pages of the MCP server and of the title bar,
+/// placed and sized like the pages of `preference.rc` (Cloud & Link,
+/// Search Engine; General for the title bar's centred column).
+const NOTEPADEX_RC: &str = r#"
+IDD_PREFERENCE_SUB_MCP DIALOGEX 115, 10, 460, 205
+STYLE DS_SETFONT | DS_FIXEDSYS | DS_CONTROL | WS_CHILD
+FONT 8, "MS Shell Dlg", 0, 0, 0x1
+BEGIN
+    GROUPBOX        "MCP Server (Model Context Protocol)",IDC_MCP_GB_STATIC,74,2,297,92,BS_CENTER
+    CONTROL         "Enable the MCP server for Claude and other AI assistants",IDC_CHECK_MCP_ENABLE,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,90,15,270,10
+    LTEXT           "Port:",IDC_MCP_PORT_STATIC,90,32,40,8
+    EDITTEXT        IDC_MCP_PORT_EDIT,135,30,40,12,ES_NUMBER
+    CONTROL         "Allow changes to documents (edit, save, run commands)",IDC_CHECK_MCP_ALLOWEDIT,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,90,48,270,10
+    LTEXT           "",IDC_MCP_STATUS_STATIC,90,64,270,24
+
+    GROUPBOX        "Connect Claude",IDC_MCP_CONNECT_GB_STATIC,74,99,297,100,BS_CENTER
+    LTEXT           "Claude Code: run this command in a terminal",IDC_MCP_CLAUDECODE_STATIC,90,112,270,8
+    EDITTEXT        IDC_MCP_CLAUDECODE_EDIT,90,123,270,12,ES_AUTOHSCROLL | ES_READONLY
+    LTEXT           "Claude Desktop: Settings > Developer > Edit Config, then add the copied server to ""mcpServers"" in claude_desktop_config.json and restart Claude.",IDC_MCP_CLAUDEDESKTOP_STATIC,90,142,270,26
+    PUSHBUTTON      "Copy Claude Code Command",IDC_MCP_COPY_CODE_BUTTON,90,175,130,14
+    PUSHBUTTON      "Copy Claude Desktop Config",IDC_MCP_COPY_DESKTOP_BUTTON,230,175,130,14
+END
+
+IDD_PREFERENCE_SUB_TITLEBAR DIALOGEX 115, 10, 460, 205
+STYLE DS_SETFONT | DS_FIXEDSYS | DS_CONTROL | WS_CHILD
+FONT 8, "MS Shell Dlg", 0, 0, 0x1
+BEGIN
+    GROUPBOX        "Title Bar",IDC_TITLEBAR_GB_STATIC,134,3,186,54,BS_CENTER
+    CONTROL         "&Use the system's title bar",IDC_CHECK_NATIVETITLEBAR,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,140,15,174,10
+    LTEXT           "The operating system draws the window's title, frame and buttons in place of NotepadEX's own title bar.",IDC_NATIVETITLEBAR_STATIC,140,28,174,24
+
+    GROUPBOX        "Command Palette",IDC_PALETTE_GB_STATIC,134,63,186,64,BS_CENTER
+    CONTROL         "&Disable",IDC_CHECK_DISABLEPALETTE,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,140,75,174,10
+    LTEXT           "Ctrl+Shift+P and the title bar's search box no longer open it. Go to Symbol and Slash Commands keep their lists, and every command stays in the menus.",IDC_DISABLEPALETTE_STATIC,140,88,174,34
+END
+"#;
 
 const WINDOWS_IDS: &str = "#define IDOK 1\n#define IDCANCEL 2\n#define IDABORT 3\n#define IDRETRY 4\n#define IDIGNORE 5\n#define IDYES 6\n#define IDNO 7\n#define IDCLOSE 8\n#define IDHELP 9\n#define IDC_STATIC -1\n";
 
@@ -44,6 +105,10 @@ pub fn npp() -> &'static Npp {
                 Ok(r) => resources.extend(r),
                 Err(e) => panic!("{name}: {e}"),
             }
+        }
+        match nex_rc::parse(NOTEPADEX_RC, &defines) {
+            Ok(r) => resources.extend(r),
+            Err(e) => panic!("NotepadEX dialogs: {e}"),
         }
         rebrand(&mut resources);
         let mut command_names = HashMap::new();
@@ -213,7 +278,9 @@ mod tests {
     #[test]
     fn resources_load() {
         let n = npp();
-        assert_eq!(n.resources.dialogs.len(), 70);
+        // Notepad++'s 70 and NotepadEX's own Preferences > MCP Server and
+        // Title Bar
+        assert_eq!(n.resources.dialogs.len(), 72);
         assert_eq!(cmd::IDM_FILE_NEW, 41001);
         assert_eq!(n.command_names[&41001], "IDM_FILE_NEW");
         assert!(dialog("IDD_PREFERENCE_BOX").w == 580);

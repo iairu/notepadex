@@ -23,16 +23,21 @@
 </p>
 
 <p align="center">
+  <a href="https://github.com/iairu/notepadex/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/iairu/notepadex?label=latest%20release"></a>
+</p>
+
+<p align="center">
   <a href="#project-status">Status</a> ·
   <a href="#download">Download</a> ·
   <a href="#build-from-source">Build from source</a> ·
+  <a href="#how-it-compares">Compare</a> ·
   <a href="#roadmap">Roadmap</a> ·
   <a href="#contributing">Contributing</a> ·
   <a href="https://github.com/iairu/notepadex/issues">Report a problem</a>
 </p>
 
 <p align="center">
-  <a href="https://www.notepadex.com/downloads/v0.2.5/"><strong>Download v0.2.5</strong></a> ·
+  <a href="https://www.notepadex.com/downloads/latest/"><strong>Download the latest version</strong></a> ·
   <a href="https://www.notepadex.com/app/">Open the web app</a> ·
   <a href="https://www.notepadex.com/">Website</a>
 </p>
@@ -45,7 +50,28 @@ NotepadEX is a source code editor written from the ground up in Rust. The EX sta
 
 ## Project status
 
-**NotepadEX is in early development.** The current build, [v0.2.5](https://github.com/iairu/notepadex/releases/tag/v0.2.5), is out for Windows, macOS, Linux and the web. Most of the menus, dialogs and shortcuts are in place, and work continues.
+**NotepadEX is in early development.** The [latest build](https://github.com/iairu/notepadex/releases/latest) is out for Windows, macOS, Linux and the web. Most of the menus, dialogs and shortcuts are in place, and work continues.
+
+Claude and other AI assistants can work with the open documents through NotepadEX's built-in MCP server, which is off until you turn it on in Preferences > MCP Server. See [docs/MCP.md](docs/MCP.md).
+
+## How it compares
+
+NotepadEX compared with nine other editors and note apps, as the share of 66 features in 7 areas that each one has built in (partial counts half; plugins and extensions count nothing). The full matrix, with notes on every cell and the list of NotepadEX's open gaps, is on [notepadex.com/compare](https://www.notepadex.com/compare/).
+
+| Product | All | Platform | Editing | Code tools | AI | Notes | Files and sync | Customizing |
+|---|--:|--:|--:|--:|--:|--:|--:|--:|
+| VS Code | 67% | 72% | 75% | 100% | 100% | 15% | 57% | 86% |
+| Zed | 66% | 67% | 78% | 100% | 100% | 15% | 64% | 64% |
+| **NotepadEX** | **64%** | 94% | 78% | 77% | 17% | 15% | 57% | 86% |
+| Obsidian | 58% | 56% | 56% | 9% | 0% | 92% | 79% | 79% |
+| Logseq | 48% | 72% | 31% | 9% | 0% | 77% | 64% | 64% |
+| Sublime Text | 47% | 61% | 91% | 32% | 0% | 4% | 43% | 57% |
+| OneNote | 46% | 67% | 19% | 0% | 67% | 73% | 100% | 43% |
+| Notepad++ | 44% | 56% | 72% | 23% | 0% | 8% | 29% | 100% |
+| Typora | 33% | 33% | 28% | 9% | 0% | 46% | 43% | 57% |
+| Notepad | 20% | 33% | 16% | 0% | 33% | 27% | 14% | 36% |
+
+NotepadEX covers nearly everything Notepad++ and Sublime Text do, and adds a web app, a command palette, language servers, a terminal, git, a compare view, breadcrumbs, a debugger, WSL support, an image viewer, a Markdown preview, Zed extensions and a built-in MCP server. Zed and VS Code are still ahead on AI, SSH and containers, and the note apps on rich text, links between notes and tables. Checked on 11 December 2026.
 
 ## Goals
 
@@ -55,16 +81,18 @@ NotepadEX is a source code editor written from the ground up in Rust. The EX sta
 
 ## Download
 
-The current version is **[v0.2.5](https://github.com/iairu/notepadex/releases/tag/v0.2.5)**. All releases are on the [releases page](https://github.com/iairu/notepadex/releases) and the [website](https://www.notepadex.com/downloads/). Each file has a `.sha256` beside it to check the download.
+Every push to `main` that passes CI is published as a new release, and the links below always lead to the newest one. All releases are on the [releases page](https://github.com/iairu/notepadex/releases) and the [website](https://www.notepadex.com/downloads/). Each file has a `.sha256` beside it to check the download.
 
 | Platform | File | How |
 | --- | --- | --- |
-| Windows | [`NotepadEX-0.2.5-x64.msi`](https://github.com/iairu/notepadex/releases/download/v0.2.5/NotepadEX-0.2.5-x64.msi) | The installer (not code-signed yet, so SmartScreen asks once: More info, Run anyway). |
-| Windows, portable | [`NotepadEX-0.2.5-x64.zip`](https://github.com/iairu/notepadex/releases/download/v0.2.5/NotepadEX-0.2.5-x64.zip) | Unzip anywhere and run `notepadex.exe`. |
-| macOS (Apple silicon and Intel) | [`NotepadEX-0.2.5-macos-universal.dmg`](https://github.com/iairu/notepadex/releases/download/v0.2.5/NotepadEX-0.2.5-macos-universal.dmg) or [`.zip`](https://github.com/iairu/notepadex/releases/download/v0.2.5/NotepadEX-0.2.5-macos-universal.zip) | Drag NotepadEX to Applications. It is not notarized, so open it the first time with right-click, Open. |
-| Linux (Debian, Ubuntu) | [`notepadex_0.2.5_amd64.deb`](https://github.com/iairu/notepadex/releases/download/v0.2.5/notepadex_0.2.5_amd64.deb) | `sudo apt install ./notepadex_0.2.5_amd64.deb` |
-| Linux, portable | [`NotepadEX-0.2.5-linux-x64.tar.gz`](https://github.com/iairu/notepadex/releases/download/v0.2.5/NotepadEX-0.2.5-linux-x64.tar.gz) | Unpack and run `./notepadex`, or `packaging/linux/install.sh` to add it to the menu. |
-| Web | [`NotepadEX-0.2.5-web.zip`](https://github.com/iairu/notepadex/releases/download/v0.2.5/NotepadEX-0.2.5-web.zip) | The web app as static files, to host yourself. Or [open it](https://www.notepadex.com/app/) on the website. |
+| Windows | [Installer (`.msi`)](https://www.notepadex.com/downloads/latest/windows-msi/) | Not code-signed yet, so SmartScreen asks once: More info, Run anyway. |
+| Windows, portable | [Portable (`.zip`)](https://www.notepadex.com/downloads/latest/windows-zip/) | Unzip anywhere and run `notepadex.exe`. |
+| macOS (Apple silicon and Intel) | [Disk image (`.dmg`)](https://www.notepadex.com/downloads/latest/macos-dmg/) or [app (`.zip`)](https://www.notepadex.com/downloads/latest/macos-zip/) | Drag NotepadEX to Applications. It is not notarized, so open it the first time with right-click, Open. |
+| Linux (Debian, Ubuntu) | [Package (`.deb`)](https://www.notepadex.com/downloads/latest/linux-deb/) | `sudo apt install ./notepadex_*_amd64.deb` |
+| Linux, portable | [Portable (`.tar.gz`)](https://www.notepadex.com/downloads/latest/linux-tar/) | Unpack and run `./notepadex`, or `packaging/linux/install.sh` to add it to the menu. |
+| Web | [Web app (`.zip`)](https://www.notepadex.com/downloads/latest/web-zip/) | The web app as static files, to host yourself. Or [open it](https://www.notepadex.com/app/) on the website. |
+
+On Windows, `notepadex` also works from WSL shells, and files inside WSL distros get the distro's git, language servers and shell: see [docs/WSL.md](docs/WSL.md).
 
 ## Build from source
 
@@ -105,7 +133,9 @@ Pull requests are checked automatically with the basic checks: formatting, Clipp
 
 Every push to `main` is released automatically by the [release workflow](.github/workflows/release.yml), once CI has passed on that commit. It builds the Windows .zip and .msi, the macOS .dmg and .zip, the Linux .tar.gz and .deb and the web app, tags the commit and publishes a GitHub release with notes generated from the merged pull requests. Nothing is released when CI fails.
 
-The version is the newest release's with the patch number raised by one (0.2.5, then 0.2.3, and so on). For a new minor or major version, set it in `Cargo.toml` (for example `0.3.0`) and merge that through `develop` to `main`; the next release uses it.
+The version is the newest release's with the patch number raised by one (0.2.6, then 0.2.7, and so on). For a new minor or major version, set it in `Cargo.toml` (for example `0.3.0`) and merge that through `develop` to `main`; the next release uses it.
+
+The website follows on its own: [`website/build.mjs`](website/build.mjs) reads the published releases from GitHub, makes a download page for any release that has no hand-written one in `website/content/downloads/`, and points every download button and the `notepadex.com/downloads/latest/...` links at the newest release. After publishing, the release workflow rebuilds the site through a Vercel deploy hook (the `VERCEL_DEPLOY_HOOK` secret).
 
 A release can also be made by hand by pushing a tag that matches `Cargo.toml`: `git tag v0.3.0 && git push origin v0.3.0`. A tag with a hyphen, such as `v0.3.0-beta.1`, is published as a pre-release.
 

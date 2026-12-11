@@ -1,0 +1,592 @@
+//! Beyond Notepad++: images open in an image viewer, as in Zed (its
+//! `image_viewer` crate). A PNG, JPEG, GIF, WebP, BMP, ICO, TIFF, TGA or
+//! SVG file shows as a picture in its tab instead of as bytes: fitted to
+//! the tab, on a checkerboard where it is transparent, with its size,
+//! format and file size above it. Zoom with Ctrl+wheel, Ctrl+Plus /
+//! Ctrl+Minus or the buttons (Fit, 100%), drag to move it. "Open as Text"
+//! (or View > Show Image as Text) shows the bytes in the editor, as
+//! Notepad++ does; View > Image Viewer turns the viewer off altogether.
+//! The web app opens PNG, BMP and ICO files.
+
+use crate::app::App;
+use egui::{pos2, vec2, Color32, Rect, Sense, Stroke, Ui};
+use std::collections::{HashMap, HashSet};
+use std::path::Path;
+
+pub const CMD_IMAGE_VIEWER: i32 = 900_800;
+pub const CMD_IMAGE_AS_TEXT: i32 = 900_801;
+pub const CMD_IMAGE_ZOOM_IN: i32 = 900_802;
+pub const CMD_IMAGE_ZOOM_OUT: i32 = 900_803;
+pub const CMD_IMAGE_FIT: i32 = 900_804;
+pub const CMD_IMAGE_ACTUAL: i32 = 900_805;
+
+pub fn handles(id: i32) -> bool {
+    (CMD_IMAGE_VIEWER..=CMD_IMAGE_ACTUAL).contains(&id)
+}
+
+pub fn palette_entries() -> impl Iterator<Item = (String, i32)> {
+    [
+        ("View: Image Viewer", CMD_IMAGE_VIEWER),
+        ("Image: Show as Text / as Image", CMD_IMAGE_AS_TEXT),
+        ("Image: Zoom In", CMD_IMAGE_ZOOM_IN),
+        ("Image: Zoom Out", CMD_IMAGE_ZOOM_OUT),
+        ("Image: Fit to Window", CMD_IMAGE_FIT),
+        ("Image: Actual Size", CMD_IMAGE_ACTUAL),
+    ]
+    .into_iter()
+    .map(|(t, id)| (t.to_string(), id))
+}
+
+/// The formats the viewer opens, by file name ending.
+pub fn format_of(path: &Path) -> Option<&'static str> {
+    let ext = path.extension()?.to_str()?.to_ascii_lowercase();
+    let f = match ext.as_str() {
+        "png" => "PNG",
+        "bmp" | "dib" => "BMP",
+        "ico" | "cur" => "ICO",
+        "jpg" | "jpeg" | "jpe" | "jfif" if !crate::platform::IS_WEB => "JPEG",
+        "gif" if !crate::platform::IS_WEB => "GIF",
+        "webp" if !crate::platform::IS_WEB => "WebP",
+        "tif" | "tiff" if !crate::platform::IS_WEB => "TIFF",
+        "tga" if !crate::platform::IS_WEB => "TGA",
+        "svg" if !crate::platform::IS_WEB => "SVG",
+        _ => return None,
+    };
+    Some(f)
+}
+
+/// The viewer of one tab.
+struct View {
+    /// The document revision the picture was made from.
+    revision: u64,
+    picture: Result<Picture, String>,
+    /// Points per pixel; `None`: fitted to the tab.
+    zoom: Option<f32>,
+    /// Where the picture's centre is, from the tab's centre.
+    offset: egui::Vec2,
+    /// The zoom that fitted it last frame.
+    fit: f32,
+}
+
+struct Picture {
+    texture: egui::TextureHandle,
+    /// Pixels.
+    width: u32,
+    height: u32,
+    format: &'static str,
+    bytes: usize,
+    /// More than one frame (an animated GIF): only the first shows.
+    animated: bool,
+}
+
+/// The viewer's state: on or off, the tabs shown as text, and each
+/// tab's picture.
+pub struct Images {
+    /// View > Image Viewer.
+    pub enabled: bool,
+    /// Tabs shown as text (by tab id).
+    as_text: HashSet<u64>,
+    views: HashMap<u64, View>,
+}
+
+impl Default for Images {
+    fn default() -> Self {
+        Images {
+            enabled: true,
+            as_text: HashSet::new(),
+            views: HashMap::new(),
+        }
+    }
+}
+
+/// Whether tab `index` shows its image rather than its text.
+pub fn shows(app: &App, index: usize) -> bool {
+    let tab = &app.tabs[index];
+    app.images.enabled
+        && !app.images.as_text.contains(&tab.id)
+        && !tab.doc.is_dirty()
+        && tab.doc.path.as_deref().and_then(format_of).is_some()
+}
+
+/// Decodes `bytes` (an SVG is drawn at `svg_px` for its longer side).
+pub fn decode(bytes: &[u8], format: &str) -> Result<(egui::ColorImage, bool), String> {
+    if format == "SVG" {
+        return svg(bytes);
+    }
+    let animated = format == "GIF" && gif_frames(bytes) > 1;
+    let img = image::load_from_memory(bytes).map_err(|e| e.to_string())?;
+    let rgba = img.to_rgba8();
+    let size = [rgba.width() as usize, rgba.height() as usize];
+    Ok((
+        egui::ColorImage::from_rgba_unmultiplied(size, rgba.as_raw()),
+        animated,
+    ))
+}
+
+/// How many frames a GIF has (counts image descriptors, roughly).
+fn gif_frames(bytes: &[u8]) -> usize {
+    // a graphic control extension precedes each frame of an animation
+    bytes
+        .windows(3)
+        .filter(|w| w == &[0x21, 0xF9, 0x04])
+        .count()
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+fn svg(bytes: &[u8]) -> Result<(egui::ColorImage, bool), String> {
+    use resvg::{tiny_skia, usvg};
+    let tree = usvg::Tree::from_data(
+        bytes,
+        &usvg::Options::default(),
+        &usvg::Resolvers::default(),
+    )
+    .map_err(|e| e.to_string())?;
+    let size = tree.size();
+    // drawn sharp up to 4096 pixels on the longer side
+    let longest = size.width().max(size.height()).max(1.0);
+    let scale = (2048.0 / longest).clamp(1.0, 8.0).min(4096.0 / longest);
+    let w = (size.width() * scale).ceil().max(1.0) as u32;
+    let h = (size.height() * scale).ceil().max(1.0) as u32;
+    let mut pixmap = tiny_skia::Pixmap::new(w, h).ok_or("the picture is too large")?;
+    resvg::render(
+        &tree,
+        tiny_skia::Transform::from_scale(scale, scale),
+        &mut pixmap.as_mut(),
+    );
+    Ok((
+        egui::ColorImage::from_rgba_premultiplied([w as usize, h as usize], pixmap.data()),
+        false,
+    ))
+}
+
+#[cfg(target_arch = "wasm32")]
+fn svg(_bytes: &[u8]) -> Result<(egui::ColorImage, bool), String> {
+    Err("SVG pictures open as text in the web app".into())
+}
+
+/// The file's bytes: from disk on the desktop, from the document in the
+/// web app.
+fn bytes_of(app: &App, index: usize) -> Result<Vec<u8>, String> {
+    let doc = &app.tabs[index].doc;
+    #[cfg(not(target_arch = "wasm32"))]
+    if let Some(p) = &doc.path {
+        if let Ok(b) = std::fs::read(p) {
+            return Ok(b);
+        }
+    }
+    Ok(doc.to_bytes())
+}
+
+/// Picture of tab `index`, decoded again when the file changed.
+fn ensure(app: &mut App, ctx: &egui::Context, index: usize) {
+    let tab = &app.tabs[index];
+    let (id, rev) = (tab.id, tab.doc.revision());
+    if app.images.views.get(&id).is_some_and(|v| v.revision == rev) {
+        return;
+    }
+    let format = tab.doc.path.as_deref().and_then(format_of).unwrap_or("PNG");
+    let picture = bytes_of(app, index).and_then(|bytes| {
+        let (image, animated) = decode(&bytes, format)?;
+        let [w, h] = image.resolution();
+        Ok(Picture {
+            texture: ctx.load_texture(
+                format!("image-view-{id}"),
+                image,
+                egui::TextureOptions::LINEAR,
+            ),
+            width: w as u32,
+            height: h as u32,
+            format,
+            bytes: bytes.len(),
+            animated,
+        })
+    });
+    let old = app.images.views.remove(&id);
+    app.images.views.insert(
+        id,
+        View {
+            revision: rev,
+            picture,
+            zoom: old.as_ref().and_then(|v| v.zoom),
+            offset: old.as_ref().map(|v| v.offset).unwrap_or_default(),
+            fit: old.map(|v| v.fit).unwrap_or(1.0),
+        },
+    );
+}
+
+/// "245.3 KB".
+pub fn file_size(bytes: usize) -> String {
+    let b = bytes as f64;
+    if b < 1024.0 {
+        format!("{bytes} B")
+    } else if b < 1024.0 * 1024.0 {
+        format!("{:.1} KB", b / 1024.0)
+    } else {
+        format!("{:.1} MB", b / 1024.0 / 1024.0)
+    }
+}
+
+/// The zoom steps, as in image viewers: 10% to 3200%.
+const STEPS: &[f32] = &[
+    0.1, 0.25, 0.33, 0.5, 0.67, 0.75, 1.0, 1.25, 1.5, 2.0, 3.0, 4.0, 6.0, 8.0, 12.0, 16.0, 24.0,
+    32.0,
+];
+
+/// The next zoom step up or down from `z`.
+pub fn zoom_step(z: f32, up: bool) -> f32 {
+    if up {
+        STEPS
+            .iter()
+            .copied()
+            .find(|s| *s > z + 1e-3)
+            .unwrap_or(32.0)
+    } else {
+        STEPS
+            .iter()
+            .rev()
+            .copied()
+            .find(|s| *s < z - 1e-3)
+            .unwrap_or(0.1)
+    }
+}
+
+/// The zoom that fits `w`×`h` pixels in `area` (never above 100%, as Zed).
+pub fn fit_zoom(w: u32, h: u32, area: egui::Vec2) -> f32 {
+    let z = (area.x / w.max(1) as f32).min(area.y / h.max(1) as f32);
+    if z.is_nan() {
+        1.0
+    } else {
+        z.clamp(0.01, 1.0)
+    }
+}
+
+pub fn run(app: &mut App, ctx: &egui::Context, id: i32) {
+    let index = app.active.min(app.tabs.len() - 1);
+    let tab_id = app.tabs[index].id;
+    match id {
+        CMD_IMAGE_VIEWER => app.images.enabled = !app.images.enabled,
+        CMD_IMAGE_AS_TEXT => {
+            if !app.images.as_text.remove(&tab_id) {
+                app.images.as_text.insert(tab_id);
+            }
+            if app.tabs[index]
+                .doc
+                .path
+                .as_deref()
+                .and_then(format_of)
+                .is_none()
+            {
+                app.notify(ctx, "The document is not a picture the viewer opens");
+            }
+        }
+        CMD_IMAGE_ZOOM_IN | CMD_IMAGE_ZOOM_OUT | CMD_IMAGE_FIT | CMD_IMAGE_ACTUAL => {
+            let Some(v) = app.images.views.get_mut(&tab_id) else {
+                return;
+            };
+            let current = v.zoom.unwrap_or(v.fit);
+            v.zoom = match id {
+                CMD_IMAGE_ZOOM_IN => Some(zoom_step(current, true)),
+                CMD_IMAGE_ZOOM_OUT => Some(zoom_step(current, false)),
+                CMD_IMAGE_FIT => None,
+                _ => Some(1.0),
+            };
+            v.offset = egui::Vec2::ZERO;
+        }
+        _ => {}
+    }
+}
+
+pub fn checked(app: &App, id: i32) -> bool {
+    match id {
+        CMD_IMAGE_VIEWER => app.images.enabled,
+        CMD_IMAGE_AS_TEXT => app
+            .tabs
+            .get(app.active)
+            .is_some_and(|t| app.images.as_text.contains(&t.id)),
+        _ => false,
+    }
+}
+
+/// Forgets the pictures of closed tabs.
+pub fn frame(app: &mut App) {
+    if app.images.views.is_empty() && app.images.as_text.is_empty() {
+        return;
+    }
+    let ids: HashSet<u64> = app.tabs.iter().map(|t| t.id).collect();
+    app.images.views.retain(|id, _| ids.contains(id));
+    app.images.as_text.retain(|id| ids.contains(id));
+}
+
+/// Draws tab `index`'s picture in place of its editor.
+pub fn show(app: &mut App, ui: &mut Ui, index: usize) {
+    ensure(app, ui.ctx(), index);
+    let tab_id = app.tabs[index].id;
+    let t = app.theme;
+    let full = ui.available_rect_before_wrap();
+    ui.allocate_rect(full, Sense::hover());
+    let painter = ui.painter_at(full);
+    painter.rect_filled(full, 0.0, app.settings.colors.bg);
+    let header = Rect::from_min_size(full.min, vec2(full.width(), 28.0));
+    painter.rect_filled(header, 0.0, t.bg);
+    painter.line_segment(
+        [header.left_bottom(), header.right_bottom()],
+        Stroke::new(1.0, t.line),
+    );
+    let area = Rect::from_min_max(pos2(full.left(), header.bottom()), full.max);
+    let mut command = None;
+    let focused = index == app.active && !app.palette.open;
+    let Some(view) = app.images.views.get_mut(&tab_id) else {
+        return;
+    };
+    let fit = match &view.picture {
+        Ok(p) => fit_zoom(p.width, p.height, area.size() - vec2(32.0, 32.0)),
+        Err(_) => 1.0,
+    };
+    view.fit = fit;
+    let zoom = view.zoom.unwrap_or(fit);
+
+    // the header: what it is, and the zoom buttons
+    {
+        let mut hui = ui.new_child(egui::UiBuilder::new().max_rect(header.shrink2(vec2(8.0, 2.0))));
+        hui.horizontal_centered(|ui| {
+            match &view.picture {
+                Ok(p) => {
+                    ui.label(egui::RichText::new(format!("{} × {}", p.width, p.height)).strong());
+                    ui.weak(format!("{}  ·  {}", p.format, file_size(p.bytes)));
+                    if p.animated {
+                        ui.weak("·  first frame");
+                    }
+                }
+                Err(_) => {
+                    ui.weak("The picture could not be read");
+                }
+            }
+            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                if ui
+                    .button("Open as Text")
+                    .on_hover_text("Show the file's bytes in the editor, as Notepad++ does")
+                    .clicked()
+                {
+                    command = Some(CMD_IMAGE_AS_TEXT);
+                }
+                ui.separator();
+                if ui
+                    .selectable_label(view.zoom.is_none(), "Fit")
+                    .on_hover_text("Fit to Window (Ctrl+0)")
+                    .clicked()
+                {
+                    command = Some(CMD_IMAGE_FIT);
+                }
+                if ui
+                    .selectable_label(view.zoom == Some(1.0), "100%")
+                    .on_hover_text("Actual Size (Ctrl+1)")
+                    .clicked()
+                {
+                    command = Some(CMD_IMAGE_ACTUAL);
+                }
+                if ui
+                    .button("+")
+                    .on_hover_text("Zoom In (Ctrl+Plus)")
+                    .clicked()
+                {
+                    command = Some(CMD_IMAGE_ZOOM_IN);
+                }
+                ui.label(format!("{:.0}%", zoom * 100.0));
+                if ui
+                    .button("−")
+                    .on_hover_text("Zoom Out (Ctrl+Minus)")
+                    .clicked()
+                {
+                    command = Some(CMD_IMAGE_ZOOM_OUT);
+                }
+            });
+        });
+    }
+
+    match &view.picture {
+        Err(e) => {
+            painter.text(
+                area.center(),
+                egui::Align2::CENTER_CENTER,
+                format!("This picture could not be shown: {e}"),
+                egui::FontId::proportional(14.0),
+                t.dim_text,
+            );
+        }
+        Ok(p) => {
+            let size = vec2(p.width as f32, p.height as f32) * zoom;
+            let resp = ui.interact(
+                area,
+                ui.scope_id().with(("image_view", tab_id)),
+                Sense::click_and_drag(),
+            );
+            // drag to move a picture larger than the tab
+            if resp.dragged() {
+                view.offset += resp.drag_delta();
+            }
+            // Ctrl+wheel zooms about the pointer
+            if resp.hovered() {
+                let (scroll, ctrl, pointer) = ui.input(|i| {
+                    (
+                        i.smooth_scroll_delta,
+                        i.modifiers.command,
+                        i.pointer.hover_pos(),
+                    )
+                });
+                let pinch = ui.input(|i| i.zoom_delta());
+                let factor = if ctrl && scroll.y != 0.0 {
+                    (scroll.y / 200.0).exp()
+                } else if pinch != 1.0 {
+                    pinch
+                } else {
+                    1.0
+                };
+                if factor != 1.0 {
+                    let new = (zoom * factor).clamp(0.05, 32.0);
+                    if let Some(p) = pointer {
+                        // keep the point under the pointer where it is
+                        let c = area.center() + view.offset;
+                        view.offset += (p - c) * (1.0 - new / zoom);
+                    }
+                    view.zoom = Some(new);
+                } else if !ctrl && scroll != egui::Vec2::ZERO {
+                    view.offset += scroll;
+                }
+            }
+            // keep some of the picture in the tab
+            let max = (size - area.size()).max(egui::Vec2::ZERO) / 2.0 + vec2(32.0, 32.0);
+            view.offset = view.offset.clamp(-max, max);
+            let rect = Rect::from_center_size(area.center() + view.offset, size);
+            let clip = painter.with_clip_rect(area);
+            checkerboard(&clip, rect.intersect(area));
+            clip.image(
+                p.texture.id(),
+                rect,
+                Rect::from_min_max(pos2(0.0, 0.0), pos2(1.0, 1.0)),
+                Color32::WHITE,
+            );
+            clip.rect_stroke(
+                rect,
+                0.0,
+                Stroke::new(1.0, t.line),
+                egui::StrokeKind::Outside,
+            );
+            if resp.double_clicked() {
+                command = Some(if view.zoom.is_none() {
+                    CMD_IMAGE_ACTUAL
+                } else {
+                    CMD_IMAGE_FIT
+                });
+            }
+            if resp.dragged() {
+                ui.ctx().set_cursor_icon(egui::CursorIcon::Grabbing);
+            } else if resp.hovered() && size.x.max(size.y) > area.width().min(area.height()) {
+                ui.ctx().set_cursor_icon(egui::CursorIcon::Grab);
+            }
+        }
+    }
+    if focused && command.is_none() {
+        ui.input_mut(|i| {
+            use egui::{Key, Modifiers};
+            if i.consume_key(Modifiers::COMMAND, Key::Plus)
+                || i.consume_key(Modifiers::COMMAND, Key::Equals)
+            {
+                command = Some(CMD_IMAGE_ZOOM_IN);
+            } else if i.consume_key(Modifiers::COMMAND, Key::Minus) {
+                command = Some(CMD_IMAGE_ZOOM_OUT);
+            } else if i.consume_key(Modifiers::COMMAND, Key::Num0) {
+                command = Some(CMD_IMAGE_FIT);
+            } else if i.consume_key(Modifiers::COMMAND, Key::Num1) {
+                command = Some(CMD_IMAGE_ACTUAL);
+            }
+        });
+    }
+    if let Some(id) = command {
+        if index != app.active {
+            app.activate(index);
+        }
+        app.pending_commands.push(id);
+    }
+}
+
+/// The grey checks behind a transparent picture.
+fn checkerboard(painter: &egui::Painter, rect: Rect) {
+    if rect.width() <= 0.0 || rect.height() <= 0.0 {
+        return;
+    }
+    let s = 8.0;
+    painter.rect_filled(rect, 0.0, Color32::from_gray(0xCC));
+    let painter = painter.with_clip_rect(rect.intersect(painter.clip_rect()));
+    let cols = (rect.width() / s).ceil() as i32;
+    let rows = (rect.height() / s).ceil() as i32;
+    if (cols as i64) * (rows as i64) > 40_000 {
+        return;
+    }
+    for y in 0..rows {
+        for x in 0..cols {
+            if (x + y) % 2 == 0 {
+                continue;
+            }
+            painter.rect_filled(
+                Rect::from_min_size(
+                    pos2(rect.left() + x as f32 * s, rect.top() + y as f32 * s),
+                    vec2(s, s),
+                ),
+                0.0,
+                Color32::from_gray(0x99),
+            );
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn formats_by_name() {
+        assert_eq!(format_of(Path::new("a.PNG")), Some("PNG"));
+        assert_eq!(format_of(Path::new("a.jpeg")), Some("JPEG"));
+        assert_eq!(format_of(Path::new("logo.svg")), Some("SVG"));
+        assert_eq!(format_of(Path::new("a.txt")), None);
+        assert_eq!(format_of(Path::new("png")), None);
+    }
+
+    #[test]
+    fn decodes_png_and_svg() {
+        let mut png = Vec::new();
+        let img = image::RgbaImage::from_pixel(3, 2, image::Rgba([255, 0, 0, 128]));
+        image::DynamicImage::ImageRgba8(img)
+            .write_to(&mut std::io::Cursor::new(&mut png), image::ImageFormat::Png)
+            .unwrap();
+        let (c, animated) = decode(&png, "PNG").unwrap();
+        assert_eq!(c.resolution(), [3, 2]);
+        assert!(!animated);
+        assert!(decode(b"not a picture", "PNG").is_err());
+        let svg = br#"<svg xmlns="http://www.w3.org/2000/svg" width="20" height="10"><rect width="20" height="10" fill="blue"/></svg>"#;
+        let (c, _) = decode(svg, "SVG").unwrap();
+        // drawn larger than its size, keeping its shape
+        assert_eq!(c.resolution()[0], c.resolution()[1] * 2);
+        assert!(c.resolution()[0] >= 20);
+    }
+
+    #[test]
+    fn zoom_steps_and_fit() {
+        assert_eq!(zoom_step(1.0, true), 1.25);
+        assert_eq!(zoom_step(1.0, false), 0.75);
+        assert_eq!(zoom_step(0.8, true), 1.0);
+        assert_eq!(zoom_step(32.0, true), 32.0);
+        assert_eq!(zoom_step(0.1, false), 0.1);
+        // never enlarged to fit, shrunk to the narrower side
+        assert_eq!(fit_zoom(100, 50, vec2(1000.0, 1000.0)), 1.0);
+        assert_eq!(fit_zoom(2000, 1000, vec2(1000.0, 1000.0)), 0.5);
+        assert_eq!(fit_zoom(1000, 2000, vec2(1000.0, 500.0)), 0.25);
+    }
+
+    #[test]
+    fn sizes_read_well() {
+        assert_eq!(file_size(512), "512 B");
+        assert_eq!(file_size(2048), "2.0 KB");
+        assert_eq!(file_size(3 * 1024 * 1024 + 1024 * 512), "3.5 MB");
+    }
+}

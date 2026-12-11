@@ -227,6 +227,12 @@ enum Msg {
         server: String,
         result: Result<(), String>,
     },
+    /// An extension answered how its server starts in `root`.
+    Launched {
+        server: String,
+        root: PathBuf,
+        result: Result<crate::config::ExtensionLaunch, String>,
+    },
 }
 
 /// The editor's handle on the language servers.
@@ -257,6 +263,7 @@ impl LspManager {
                     groups: HashMap::new(),
                     installs: Default::default(),
                     installing: Default::default(),
+                    launches: Default::default(),
                 }
                 .run(rx)
             })
@@ -414,6 +421,9 @@ struct Worker {
     installs: std::collections::HashSet<String>,
     /// Downloads running now.
     installing: std::collections::HashSet<String>,
+    /// How extension servers start, per server and root; `None` while the
+    /// extension is being asked.
+    launches: HashMap<(String, PathBuf), Option<Result<crate::config::ExtensionLaunch, String>>>,
 }
 
 /// The project root of `file` for a server: the nearest directory holding
@@ -822,6 +832,31 @@ impl Worker {
                     }
                     Msg::Cmd(c) => self.command(c),
                     Msg::In(i) => self.inbound(i),
+                    Msg::Launched {
+                        server,
+                        root,
+                        result,
+                    } => {
+                        let ok = result.is_ok();
+                        if let Err(error) = &result {
+                            self.emit(Event::Installed {
+                                server: server.clone(),
+                                result: Err(error.clone()),
+                            });
+                        }
+                        self.launches.insert((server, root), Some(result));
+                        let waiting: Vec<DocId> = self
+                            .docs
+                            .iter()
+                            .filter(|(_, d)| d.servers.is_empty())
+                            .map(|(id, _)| *id)
+                            .collect();
+                        for doc in waiting {
+                            if ok || self.docs[&doc].failure.is_none() {
+                                self.attach(doc);
+                            }
+                        }
+                    }
                     Msg::Installed { server, result } => {
                         self.installing.remove(&server);
                         let ok = result.is_ok();
@@ -1030,6 +1065,7 @@ impl Worker {
             }
             Command::SetConfig(config) => {
                 self.config = config;
+                self.launches.retain(|_, l| l.is_none());
                 let ids: Vec<u64> = self.servers.keys().copied().collect();
                 for conn in ids {
                     self.stop_server(conn);
@@ -1327,8 +1363,28 @@ impl Worker {
         let Some(d) = self.docs.get(&doc) else { return };
         let language = d.language;
         let path = d.path.clone();
-        let resolved = self.config.resolve_all(language.name);
+        let wsl = nex_core::wsl::locate(&path).map(|(distro, _)| distro);
+        let resolved = match &wsl {
+            Some(distro) => self.config.resolve_all_in_wsl(language.name, &distro.name),
+            None => self.config.resolve_all(language.name),
+        };
         if resolved.is_empty() {
+            if let Some(distro) = &wsl {
+                // a file inside WSL needs the server installed there
+                let state = match self.missing_state(language) {
+                    ServerState::Missing { server, hint, .. } => ServerState::Missing {
+                        hint: format!(
+                            "The file is in WSL: install {server} inside {} (in a WSL terminal). {hint}",
+                            distro.name
+                        ),
+                        server,
+                        installable: false,
+                    },
+                    other => other,
+                };
+                self.emit(Event::Status { doc, state });
+                return;
+            }
             let state = self.missing_state(language);
             // like zedex, fetch a missing server the first time a file
             // needs it, unless lsp.json says "auto_install": false
@@ -1363,9 +1419,43 @@ impl Worker {
                 .iter()
                 .find(|(_, s)| s.id == r.id && s.root == root && s.phase != Phase::Dead)
                 .map(|(c, _)| *c);
+            let concrete;
+            let r = match &r.launch {
+                Launch::Extension { language } if existing.is_none() => {
+                    match self.extension_launch(r, language, &root) {
+                        Some(Ok(c)) => {
+                            concrete = c;
+                            &concrete
+                        }
+                        Some(Err(error)) => {
+                            if i == 0 {
+                                failure = Some(ServerState::Failed {
+                                    server: r.id.clone(),
+                                    error,
+                                });
+                            }
+                            continue;
+                        }
+                        None => {
+                            // the extension is being asked: wait for it
+                            if i == 0 {
+                                self.emit(Event::Status {
+                                    doc,
+                                    state: ServerState::Installing {
+                                        server: r.id.clone(),
+                                    },
+                                });
+                                return;
+                            }
+                            continue;
+                        }
+                    }
+                }
+                _ => r,
+            };
             let conn = match existing {
                 Some(c) => c,
-                None => match self.start(r, &root) {
+                None => match self.start(r, &root, wsl.as_ref()) {
                     Ok(c) => c,
                     Err(error) => {
                         if i == 0 {
@@ -1431,7 +1521,15 @@ impl Worker {
         }
     }
 
-    fn start(&mut self, r: &Resolved, root: &Path) -> Result<u64, String> {
+    /// Starts server `r` for folder `root`; inside `wsl`'s distro when the
+    /// folder is there.
+    fn start(
+        &mut self,
+        r: &Resolved,
+        root: &Path,
+        wsl: Option<&nex_core::wsl::Distro>,
+    ) -> Result<u64, String> {
+        let map = wsl.map(|d| crate::uri::WslMap::new(d.clone()));
         let id = self.next_conn;
         self.next_conn += 1;
         let inbound = {
@@ -1448,15 +1546,44 @@ impl Worker {
         };
         let (conn, child) = match &r.launch {
             Launch::Process { program, args } => {
-                let mut cmd = Process::new(program);
-                cmd.args(args)
-                    .current_dir(root)
-                    .stdin(Stdio::piped())
+                let mut cmd = match wsl {
+                    // wsl.exe -d <distro> --cd <root> -e env PATH=... program args
+                    Some(d) => {
+                        let linux_root = nex_core::wsl::linux_path(d, root);
+                        let env: Vec<(String, String)> =
+                            r.env.iter().map(|(k, v)| (k.clone(), v.clone())).collect();
+                        // paths among the arguments (C:\x) as the distro names them
+                        let args: Vec<String> = args
+                            .iter()
+                            .map(|a| {
+                                let p = Path::new(a);
+                                if a.get(1..2) == Some(":") || a.starts_with(r"\\") {
+                                    nex_core::wsl::linux_path(d, p).unwrap_or_else(|| a.clone())
+                                } else {
+                                    a.clone()
+                                }
+                            })
+                            .collect();
+                        nex_core::wsl::command(
+                            &d.name,
+                            linux_root.as_deref(),
+                            &program.to_string_lossy().replace('\\', "/"),
+                            &args,
+                            &env,
+                        )
+                    }
+                    None => {
+                        let mut cmd = Process::new(program);
+                        cmd.args(args).current_dir(root);
+                        for (k, v) in &r.env {
+                            cmd.env(k, v);
+                        }
+                        cmd
+                    }
+                };
+                cmd.stdin(Stdio::piped())
                     .stdout(Stdio::piped())
                     .stderr(Stdio::piped());
-                for (k, v) in &r.env {
-                    cmd.env(k, v);
-                }
                 crate::install::hide_console(&mut cmd);
                 let mut child = cmd
                     .spawn()
@@ -1477,7 +1604,7 @@ impl Worker {
                     }
                 });
                 (
-                    Connection::new(id, Box::new(stdout), Box::new(stdin), inbound),
+                    Connection::new(id, Box::new(stdout), Box::new(stdin), inbound, map),
                     Some(child),
                 )
             }
@@ -1489,9 +1616,12 @@ impl Worker {
                 .map_err(|e| format!("nothing listens on port {port}: {e}"))?;
                 let read = stream.try_clone().map_err(|e| e.to_string())?;
                 (
-                    Connection::new(id, Box::new(read), Box::new(stream), inbound),
+                    Connection::new(id, Box::new(read), Box::new(stream), inbound, None),
                     None,
                 )
+            }
+            Launch::Extension { .. } => {
+                return Err(format!("{} has not been asked how to start", r.id));
             }
         };
         let root_uri = path_to_uri(root);
@@ -1605,6 +1735,59 @@ impl Worker {
             }
             let _ = c.kill();
             let _ = c.wait();
+        }
+    }
+
+    /// The process launch of extension server `r` in `root`: `None` while
+    /// the extension is being asked (on a thread of its own, since it may
+    /// download the server).
+    fn extension_launch(
+        &mut self,
+        r: &Resolved,
+        language: &str,
+        root: &Path,
+    ) -> Option<Result<Resolved, String>> {
+        let key = (r.id.clone(), root.to_path_buf());
+        match self.launches.get(&key) {
+            Some(Some(Ok(l))) => {
+                let mut env = l.env.clone();
+                for (k, v) in &r.env {
+                    if !env.iter().any(|(e, _)| e == k) {
+                        env.push((k.clone(), v.clone()));
+                    }
+                }
+                Some(Ok(Resolved {
+                    launch: Launch::Process {
+                        program: l.program.clone(),
+                        args: l.args.clone(),
+                    },
+                    initialization_options: r
+                        .initialization_options
+                        .clone()
+                        .or_else(|| l.initialization_options.clone()),
+                    settings: r.settings.clone().or_else(|| l.settings.clone()),
+                    env,
+                    ..r.clone()
+                }))
+            }
+            Some(Some(Err(e))) => Some(Err(e.clone())),
+            Some(None) => None,
+            None => {
+                let launcher = self.config.launcher.clone()?;
+                self.launches.insert(key, None);
+                let tx = self.tx.clone();
+                let (server, language, root) =
+                    (r.id.clone(), language.to_string(), root.to_path_buf());
+                std::thread::spawn(move || {
+                    let result = launcher.0.launch(&server, &language, &root);
+                    let _ = tx.send(Msg::Launched {
+                        server,
+                        root,
+                        result,
+                    });
+                });
+                None
+            }
         }
     }
 

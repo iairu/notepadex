@@ -1,0 +1,467 @@
+//! The docking manager: every panel (Folder as Workspace, Function List,
+//! Git, Markdown Preview, the terminal, Search results...) can be docked on
+//! any side of the window, or unpinned to float over it. A panel moves by
+//! dragging its caption: dropped near an edge of the window it docks there
+//! (the edge lights up while it is over it), dropped anywhere else it
+//! floats where it was dropped. The ▾ button of the caption does the same
+//! from a menu.
+
+use egui::{pos2, vec2, Align2, Color32, FontId, Rect, Sense, Stroke, Ui};
+use std::collections::HashMap;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum Place {
+    Left,
+    Right,
+    Top,
+    Bottom,
+    /// Unpinned: a window of its own over the editor.
+    Float,
+}
+
+impl Place {
+    pub const SIDES: [Place; 4] = [Place::Left, Place::Right, Place::Top, Place::Bottom];
+
+    pub fn name(self) -> &'static str {
+        match self {
+            Place::Left => "left",
+            Place::Right => "right",
+            Place::Top => "top",
+            Place::Bottom => "bottom",
+            Place::Float => "float",
+        }
+    }
+
+    fn from_name(s: &str) -> Option<Place> {
+        [
+            Place::Left,
+            Place::Right,
+            Place::Top,
+            Place::Bottom,
+            Place::Float,
+        ]
+        .into_iter()
+        .find(|p| p.name() == s)
+    }
+
+    /// 0 to 3 for the sides.
+    pub fn index(self) -> usize {
+        match self {
+            Place::Left => 0,
+            Place::Right => 1,
+            Place::Top => 2,
+            Place::Bottom => 3,
+            Place::Float => 4,
+        }
+    }
+}
+
+/// A caption being dragged.
+#[derive(Debug, Clone)]
+struct Drag {
+    key: String,
+    /// Where the pointer holds the window, from its top left corner.
+    grab: egui::Vec2,
+    /// The pointer went down here.
+    from: egui::Pos2,
+    /// Moved far enough to be a move, not a click.
+    moving: bool,
+    /// The size of the pane when the drag started.
+    size: egui::Vec2,
+}
+
+#[derive(Debug, Default)]
+pub struct Docking {
+    /// The panes moved from where they start.
+    places: HashMap<String, Place>,
+    /// Where the floating panes are, and their size.
+    floats: HashMap<String, Rect>,
+    drag: Option<Drag>,
+    /// A pane whose caption asked for a new place this frame.
+    pub moved: bool,
+    /// The pane just docked by dropping or the menu: it becomes the one
+    /// shown in its dock.
+    pub docked: Option<(String, Place)>,
+}
+
+/// What a pane's caption asked for.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Caption {
+    pub close: bool,
+    /// The caption's room for the pane's own buttons: right of the title,
+    /// left of the dock and close buttons.
+    pub bar: Rect,
+}
+
+/// Room the edges give for dropping a pane on them.
+const EDGE: f32 = 56.0;
+
+impl Docking {
+    pub fn place(&self, key: &str, default: Place) -> Place {
+        self.places.get(key).copied().unwrap_or(default)
+    }
+
+    pub fn set_place(&mut self, key: &str, place: Place) {
+        self.places.insert(key.to_string(), place);
+        self.moved = true;
+        self.docked = Some((key.to_string(), place));
+    }
+
+    /// The panes moved, for config.xml: `key=place[@x,y,w,h];...`.
+    pub fn value(&self) -> String {
+        let mut keys: Vec<&String> = self.places.keys().collect();
+        keys.sort();
+        keys.into_iter()
+            .map(|k| {
+                let place = self.places.get(k).copied().unwrap_or(Place::Float);
+                let mut v = format!("{k}={}", place.name());
+                if let Some(r) = self.floats.get(k) {
+                    v.push_str(&format!(
+                        "@{},{},{},{}",
+                        r.min.x.round(),
+                        r.min.y.round(),
+                        r.width().round(),
+                        r.height().round()
+                    ));
+                }
+                v
+            })
+            .collect::<Vec<_>>()
+            .join(";")
+    }
+
+    pub fn restore(&mut self, value: &str) {
+        for item in value.split(';') {
+            let Some((key, rest)) = item.split_once('=') else {
+                continue;
+            };
+            let (place, rect) = rest.split_once('@').unwrap_or((rest, ""));
+            if let Some(p) = Place::from_name(place) {
+                self.places.insert(key.to_string(), p);
+            }
+            let n: Vec<f32> = rect.split(',').filter_map(|v| v.parse().ok()).collect();
+            if let [x, y, w, h] = n[..] {
+                self.floats.insert(
+                    key.to_string(),
+                    Rect::from_min_size(pos2(x, y), vec2(w.max(120.0), h.max(80.0))),
+                );
+            }
+        }
+    }
+
+    /// The caption of pane `key`: its title, a ▾ menu to dock or unpin it,
+    /// a close button, and dragging it moves the pane.
+    pub fn caption(
+        &mut self,
+        ui: &mut Ui,
+        key: &str,
+        title: &str,
+        place: Place,
+        t: &crate::theme::Theme,
+    ) -> Caption {
+        let (bar, _) = ui.allocate_exact_size(vec2(ui.available_width(), 22.0), Sense::hover());
+        let ctx = ui.ctx().clone();
+        let grab = ui.interact(
+            bar,
+            ui.scope_id().with(("dock_caption", key)),
+            Sense::drag(),
+        );
+        ui.painter().rect_filled(bar, 0.0, t.soft_bg);
+        ui.painter().with_clip_rect(bar).text(
+            bar.left_center() + vec2(6.0, 0.0),
+            Align2::LEFT_CENTER,
+            title,
+            FontId::proportional(12.0),
+            t.text,
+        );
+        let button = |ui: &mut Ui, x: f32, salt: &str, tip: &str| {
+            let r = Rect::from_center_size(pos2(x, bar.center().y), vec2(16.0, 16.0));
+            let resp = ui.interact(r, ui.scope_id().with((salt, key)), Sense::click());
+            crate::a11y::button(&resp, tip);
+            if resp.hovered() {
+                ui.painter().rect_filled(r, 2.0, t.hot_bg);
+            }
+            (r, resp.on_hover_text(tip))
+        };
+        // close
+        let (x, close) = button(ui, bar.right() - 12.0, "dock_close", "Close");
+        let c = x.center();
+        let st = Stroke::new(1.3, t.text);
+        ui.painter()
+            .line_segment([c + vec2(-4.0, -4.0), c + vec2(4.0, 4.0)], st);
+        ui.painter()
+            .line_segment([c + vec2(-4.0, 4.0), c + vec2(4.0, -4.0)], st);
+        // dock / unpin
+        let (m, menu) = button(ui, bar.right() - 30.0, "dock_menu", "Dock or unpin");
+        let c = m.center();
+        ui.painter().add(egui::Shape::convex_polygon(
+            vec![
+                c + vec2(-4.0, -2.0),
+                c + vec2(4.0, -2.0),
+                c + vec2(0.0, 3.0),
+            ],
+            t.text,
+            Stroke::NONE,
+        ));
+        egui::Popup::menu(&menu).show(|ui| {
+            for (label, p) in [
+                ("Dock Left", Place::Left),
+                ("Dock Right", Place::Right),
+                ("Dock Top", Place::Top),
+                ("Dock Bottom", Place::Bottom),
+                ("Unpin (Float)", Place::Float),
+            ] {
+                let text = if p == place {
+                    format!("✔ {label}")
+                } else {
+                    label.to_string()
+                };
+                if ui.button(text).clicked() {
+                    if p == Place::Float && !self.floats.contains_key(key) {
+                        let screen = ctx.content_rect();
+                        let size = vec2(360.0, 300.0);
+                        self.floats.insert(
+                            key.to_string(),
+                            Rect::from_center_size(screen.center(), size),
+                        );
+                    }
+                    self.set_place(key, p);
+                    ui.close();
+                }
+            }
+        });
+        // dragging the caption moves the pane
+        if grab.drag_started() {
+            if let Some(p) = grab.interact_pointer_pos() {
+                let pane = ui.max_rect();
+                self.drag = Some(Drag {
+                    key: key.to_string(),
+                    grab: p - pane.min,
+                    from: p,
+                    moving: false,
+                    size: vec2(pane.width(), pane.height())
+                        .max(vec2(220.0, 160.0))
+                        .min(vec2(640.0, 480.0)),
+                });
+            }
+        }
+        if grab.hovered() || grab.dragged() {
+            ctx.set_cursor_icon(egui::CursorIcon::Grab);
+        }
+        Caption {
+            close: close.clicked(),
+            bar: Rect::from_min_max(bar.min, pos2(bar.right() - 40.0, bar.bottom())),
+        }
+    }
+
+    /// Where floating pane `key` is (placed in the middle at first).
+    pub fn float_rect(&mut self, ctx: &egui::Context, key: &str, size: f32) -> Rect {
+        let screen = ctx.content_rect();
+        *self.floats.entry(key.to_string()).or_insert_with(|| {
+            Rect::from_center_size(screen.center(), vec2(size.max(300.0), size.max(240.0)))
+        })
+    }
+
+    pub fn set_float(&mut self, key: &str, rect: Rect) {
+        self.floats.insert(key.to_string(), rect);
+    }
+
+    /// Shows pane `key` at its place, the docking manager lent to `body`.
+    pub fn show<R>(
+        &mut self,
+        ui: &mut Ui,
+        key: &str,
+        place: Place,
+        size: f32,
+        fill: Color32,
+        body: impl FnOnce(&mut Ui, &mut Docking) -> R,
+    ) -> Option<R> {
+        let float = if place == Place::Float {
+            self.float_rect(ui.ctx(), key, size)
+        } else {
+            Rect::NOTHING
+        };
+        let (out, rect) = container(ui, key, place, size, fill, float, |ui| body(ui, self));
+        if let Some(r) = rect {
+            self.set_float(key, r);
+        }
+        out
+    }
+
+    /// After the panes are drawn: moves the pane being dragged and docks
+    /// it where it is dropped.
+    pub fn frame_end(&mut self, ctx: &egui::Context, t: &crate::theme::Theme) {
+        let Some(drag) = self.drag.as_mut() else {
+            return;
+        };
+        let (pointer, down) = ctx.input(|i| (i.pointer.latest_pos(), i.pointer.primary_down()));
+        let Some(p) = pointer else {
+            return;
+        };
+        if !drag.moving && (p - drag.from).length() > 8.0 {
+            drag.moving = true;
+        }
+        let key = drag.key.clone();
+        let (grab, size, moving) = (drag.grab, drag.size, drag.moving);
+        if !moving {
+            if !down {
+                self.drag = None;
+            }
+            return;
+        }
+        // the pane follows the pointer, as a window
+        let grab = vec2(grab.x.min(size.x - 40.0).max(10.0), grab.y.min(20.0));
+        let min = p - grab;
+        let size = self.floats.get(&key).map_or(size, |r| r.size());
+        self.floats
+            .insert(key.clone(), Rect::from_min_size(min, size));
+        if self.places.get(&key) != Some(&Place::Float) {
+            self.places.insert(key.clone(), Place::Float);
+        }
+        let target = drop_target(ctx.content_rect(), p);
+        if down {
+            // the edge it would dock on
+            if let Some(side) = target {
+                let r = edge_rect(ctx.content_rect(), side);
+                let painter = ctx.layer_painter(egui::LayerId::new(
+                    egui::Order::Tooltip,
+                    egui::Id::unique("dock_target"),
+                ));
+                painter.rect_filled(r, 0.0, t.accent.gamma_multiply(0.25));
+                painter.rect_stroke(r, 0.0, Stroke::new(2.0, t.accent), egui::StrokeKind::Inside);
+            }
+            ctx.set_cursor_icon(egui::CursorIcon::Grabbing);
+            ctx.request_repaint();
+        } else {
+            if let Some(side) = target {
+                self.set_place(&key, side);
+                // unpinned again later, it starts in the middle
+                self.floats.remove(&key);
+            }
+            self.moved = true;
+            self.drag = None;
+        }
+    }
+}
+
+/// The pane `key` at `place`: a docked panel on a side, or a window of its
+/// own at `float`. `size` is its first width (sides) or height (top,
+/// bottom). Returns what `body` did and, floating, the window's place.
+pub fn container<R>(
+    ui: &mut Ui,
+    key: &str,
+    place: Place,
+    size: f32,
+    fill: Color32,
+    float: Rect,
+    body: impl FnOnce(&mut Ui) -> R,
+) -> (Option<R>, Option<Rect>) {
+    let frame = egui::Frame::new().fill(fill);
+    let id = format!("dock_{key}");
+    let panel = match place {
+        Place::Left => Some(egui::Panel::left(id)),
+        Place::Right => Some(egui::Panel::right(id)),
+        Place::Top => Some(egui::Panel::top(id)),
+        Place::Bottom => Some(egui::Panel::bottom(id)),
+        Place::Float => None,
+    };
+    if let Some(panel) = panel {
+        let range = if matches!(place, Place::Left | Place::Right) {
+            90.0..=900.0
+        } else {
+            60.0..=900.0
+        };
+        let out = panel
+            .resizable(true)
+            .default_size(size)
+            .size_range(range)
+            .frame(frame)
+            .show(ui, body)
+            .inner;
+        return (Some(out), None);
+    }
+    let ctx = ui.ctx().clone();
+    let Some(out) = egui::Window::new(key)
+        .id(egui::Id::unique(("dock_float", key)))
+        .title_bar(false)
+        .resizable(true)
+        .default_size(float.size())
+        .min_size(vec2(140.0, 80.0))
+        .current_pos(float.min)
+        .movable(false)
+        .frame(
+            egui::Frame::window(&ctx.global_style())
+                .fill(fill)
+                .inner_margin(0.0),
+        )
+        .show(&ctx, body)
+    else {
+        return (None, None);
+    };
+    // the size the user gave it
+    let r = out.response.rect;
+    (out.inner, Some(Rect::from_min_size(float.min, r.size())))
+}
+
+/// The side a pane dropped at `p` docks on, if near an edge.
+pub fn drop_target(screen: Rect, p: egui::Pos2) -> Option<Place> {
+    // below the title, menu and tool bars
+    let top = screen.top() + 86.0;
+    if p.x < screen.left() + EDGE {
+        Some(Place::Left)
+    } else if p.x > screen.right() - EDGE {
+        Some(Place::Right)
+    } else if p.y > screen.bottom() - EDGE {
+        Some(Place::Bottom)
+    } else if p.y < top + EDGE + 14.0 && p.y > top - 30.0 {
+        Some(Place::Top)
+    } else {
+        None
+    }
+}
+
+/// Where a pane dropped on `side` would go, shown while dragging.
+fn edge_rect(screen: Rect, side: Place) -> Rect {
+    let top = screen.top() + 86.0;
+    let body = Rect::from_min_max(pos2(screen.left(), top), screen.max);
+    match side {
+        Place::Left => Rect::from_min_size(body.min, vec2(240.0, body.height())),
+        Place::Right => Rect::from_min_max(pos2(body.right() - 240.0, body.top()), body.max),
+        Place::Top => Rect::from_min_size(body.min, vec2(body.width(), 180.0)),
+        _ => Rect::from_min_max(pos2(body.left(), body.bottom() - 180.0), body.max),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn keeps_places() {
+        let mut d = Docking::default();
+        d.set_place("terminal", Place::Right);
+        d.floats.insert(
+            "git".into(),
+            Rect::from_min_size(pos2(10.0, 20.0), vec2(300.0, 200.0)),
+        );
+        d.set_place("git", Place::Float);
+        let v = d.value();
+        let mut e = Docking::default();
+        e.restore(&v);
+        assert_eq!(e.place("terminal", Place::Bottom), Place::Right);
+        assert_eq!(e.place("git", Place::Left), Place::Float);
+        assert_eq!(e.floats["git"].min, pos2(10.0, 20.0));
+        assert_eq!(e.place("other", Place::Top), Place::Top);
+    }
+
+    #[test]
+    fn edges() {
+        let s = Rect::from_min_size(pos2(0.0, 0.0), vec2(1000.0, 800.0));
+        assert_eq!(drop_target(s, pos2(10.0, 400.0)), Some(Place::Left));
+        assert_eq!(drop_target(s, pos2(990.0, 400.0)), Some(Place::Right));
+        assert_eq!(drop_target(s, pos2(500.0, 790.0)), Some(Place::Bottom));
+        assert_eq!(drop_target(s, pos2(500.0, 140.0)), Some(Place::Top));
+        assert_eq!(drop_target(s, pos2(500.0, 200.0)), None);
+        assert_eq!(drop_target(s, pos2(500.0, 400.0)), None);
+    }
+}

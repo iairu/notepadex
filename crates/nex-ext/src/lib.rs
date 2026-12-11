@@ -11,23 +11,32 @@
 //!
 //! * **themes**: every theme of a Zed theme family can be picked from the
 //!   Extensions menu and colours the whole window;
+//! * **icon themes**: file and folder icons in the tab bar, Document List
+//!   and Folder as Workspace;
 //! * **languages**: file name suffixes, comment tokens and tab settings, so a
 //!   file is recognised as the extension's language;
-//! * **snippets**: read and listed per language.
-//!
-//! Tree-sitter grammars, language servers, slash commands, context servers
-//! and debug adapters are read from the manifest and reported in the
-//! Extensions Manager; they run once the zedex editing core and its
-//! extension host are in place.
+//! * **snippets**: read and listed per language;
+//! * **grammars**: the compiled tree-sitter grammars (`grammars/*.wasm`)
+//!   highlight the extension's languages (nex-syntax);
+//! * **language servers**: started through the extension's Wasm code
+//!   (`extension.wasm`, run by nex-ext-host), which finds or downloads the
+//!   server, as in zedex;
+//! * **slash commands**: run from the command palette (`/`), with argument
+//!   completions, through the Wasm code;
+//! * **context servers**: MCP servers started from Extensions > Context
+//!   Servers;
+//! * **debug adapters**: started through the Wasm code by the debugger
+//!   (Extensions > Debug).
 //!
 //! Layout on disk (see [`Store`]):
 //!
 //! ```text
 //! <config dir>/extensions/
 //!     installed/<id>/extension.toml ...   one directory per extension
-//!     state.json                          disabled extensions, chosen theme
+//!     state.json                          disabled extensions, chosen themes
 //! ```
 
+pub mod icon_theme;
 pub mod language;
 pub mod manifest;
 #[cfg(all(feature = "net", not(target_arch = "wasm32")))]
@@ -36,8 +45,9 @@ pub mod snippets;
 pub mod store;
 pub mod theme;
 
+pub use icon_theme::{IconTheme, IconThemeFamily};
 pub use language::LanguageConfig;
-pub use manifest::{Manifest, Provides};
+pub use manifest::{Manifest, Provides, SlashCommandInfo};
 pub use snippets::Snippet;
 pub use store::{Extension, Store};
 pub use theme::{Appearance, Rgba, ThemeDef, ThemeFamily};

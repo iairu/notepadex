@@ -358,7 +358,7 @@ pub fn private_node_dir(install_dir: &Path) -> Option<PathBuf> {
         .then(|| node.parent().expect("dir").to_path_buf())
 }
 
-fn npm_cli(install_dir: &Path) -> Option<PathBuf> {
+pub fn npm_cli(install_dir: &Path) -> Option<PathBuf> {
     let dir = private_node_dir(install_dir)?;
     // <root>/bin/node with <root>/lib/node_modules, or <root>/node.exe with
     // <root>/node_modules on Windows
