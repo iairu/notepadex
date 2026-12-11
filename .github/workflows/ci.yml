@@ -148,7 +148,9 @@ jobs:
     needs: detect
     if: needs.detect.outputs.rust == 'true' && needs.detect.outputs.full == 'true'
     runs-on: windows-latest
-    timeout-minutes: 20
+    # a build with a cold cache (after a Cargo.lock change) takes about 17
+    # minutes before the installer is built and tested
+    timeout-minutes: 35
     strategy:
       fail-fast: false
       matrix:
