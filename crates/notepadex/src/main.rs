@@ -14,6 +14,7 @@ mod context_menu;
 mod dialog;
 mod dialog_ops;
 mod dialogs;
+mod dock;
 mod edit_ops;
 mod editing_prefs;
 mod editor;

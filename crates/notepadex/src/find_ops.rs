@@ -8,7 +8,7 @@ use crate::dialog::{DialogEvents, DialogState};
 use crate::find::{find_chars, replace_in, replacement_at, Query};
 use crate::resources::cmd::*;
 use crate::search_ops::FIND_MARK_STYLE;
-use egui::{vec2, Align2, Color32, FontId, Sense, Stroke, Ui};
+use egui::{Color32, FontId, Sense, Stroke, Ui};
 #[cfg(not(target_arch = "wasm32"))]
 use std::path::Path;
 use std::path::PathBuf;
@@ -1651,121 +1651,131 @@ impl App {
         let mut go = None;
         let mut cmd = None;
         let mut pick_tab = None;
-        egui::Panel::bottom("search_results")
-            .resizable(true)
-            .default_size(180.0)
-            .size_range(60.0..=600.0)
-            .frame(egui::Frame::new().fill(t.bg))
-            .show(ui, |ui| {
-                let finder = self.find_results.finder(k).expect("a window");
-                let total: usize = finder.searches.first().map_or(0, |s| s.hits());
-                let (bar, _) =
-                    ui.allocate_exact_size(vec2(ui.available_width(), 22.0), Sense::hover());
-                ui.painter().rect_filled(bar, 0.0, t.soft_bg);
-                ui.painter().text(
-                    bar.left_center() + vec2(6.0, 0.0),
-                    Align2::LEFT_CENTER,
-                    format!("Search results - ({total} hits)"),
-                    FontId::proportional(12.0),
-                    t.text,
-                );
-                let x = egui::Rect::from_center_size(
-                    bar.right_center() - vec2(12.0, 0.0),
-                    vec2(16.0, 16.0),
-                );
-                let resp = ui.interact(x, ui.scope_id().with("results_close"), Sense::click());
-                crate::a11y::button(&resp, "Close");
-                ui.painter().text(
-                    x.center(),
-                    Align2::CENTER_CENTER,
-                    "×",
-                    FontId::proportional(14.0),
-                    t.text,
-                );
-                if resp.clicked() {
-                    close = true;
-                }
-                // several windows: their tabs at the bottom, as Notepad++
-                // docks them together
-                if windows.len() > 1 {
-                    egui::Panel::bottom("search_results_tabs")
-                        .frame(egui::Frame::new().fill(t.soft_bg))
-                        .show(ui, |ui| {
-                            ui.horizontal(|ui| {
-                                for &w in &windows {
-                                    if ui.selectable_label(w == k, "Search results").clicked() {
-                                        pick_tab = Some(w);
-                                    }
-                                }
-                            });
-                        });
-                }
-                let area = ui.available_rect_before_wrap();
-                // the window's own background: it takes the keyboard and
-                // the context menu where no line is
-                let bg = ui.interact(area, focus_id(), Sense::click());
-                if bg.clicked() {
-                    bg.request_focus();
-                }
-                bg.context_menu(|ui| cmd = show_finder_menu(ui, finder));
-                let finder = self.find_results.finder_mut(k).expect("a window");
-                let font = FontId::monospace(12.0);
-                let current = finder.current;
-                let rows = finder.rows();
-                let selected: Option<(usize, usize)> = finder.has_selection().then(|| {
-                    let at = |r: Row| rows.iter().position(|x| *x == r).unwrap_or(0);
-                    let (a, c) = finder.sel.expect("a selection");
-                    (at(a).min(at(c)), at(a).max(at(c)))
-                });
-                let caret = finder.sel.map(|(_, c)| c);
-                let wrap = finder.wrap;
-                let mut clicked: Option<(Row, bool)> = None;
-                let mut toggle: Option<Row> = None;
-                let mut menu_on: Option<Row> = None;
-                let shift = ui.input(|i| i.modifiers.shift);
-                let sel_bg = t.selection;
-                let focused = ui.memory(|m| m.has_focus(focus_id()));
-                let scroll = if wrap {
-                    egui::ScrollArea::vertical()
-                } else {
-                    egui::ScrollArea::both()
-                };
-                scroll
-                    .id_salt(("search_results", k))
-                    .auto_shrink([false, false])
+        let place = self
+            .panels
+            .dock
+            .place("search_results", crate::dock::Place::Bottom);
+        let mut dock = std::mem::take(&mut self.panels.dock);
+        dock.show(ui, "search_results", place, 180.0, t.bg, |ui, dock| {
+            let finder = self.find_results.finder(k).expect("a window");
+            let total: usize = finder.searches.first().map_or(0, |s| s.hits());
+            let title = format!("Search results - ({total} hits)");
+            if dock.caption(ui, "search_results", &title, place, &t).close {
+                close = true;
+            }
+            // several windows: their tabs at the bottom, as Notepad++
+            // docks them together
+            if windows.len() > 1 {
+                egui::Panel::bottom("search_results_tabs")
+                    .frame(egui::Frame::new().fill(t.soft_bg))
                     .show(ui, |ui| {
-                        ui.style_mut().wrap_mode = Some(if wrap {
-                            egui::TextWrapMode::Wrap
-                        } else {
-                            egui::TextWrapMode::Extend
+                        ui.horizontal(|ui| {
+                            for &w in &windows {
+                                if ui.selectable_label(w == k, "Search results").clicked() {
+                                    pick_tab = Some(w);
+                                }
+                            }
                         });
-                        let finder = self.find_results.finder(k).expect("a window");
-                        let in_sel = |i: usize| selected.is_some_and(|(a, b)| (a..=b).contains(&i));
-                        let mut i = 0;
-                        for (s, search) in finder.searches.iter().enumerate() {
-                            let row = Row::Search(s);
-                            let bg = if in_sel(i) {
-                                sel_bg
-                            } else if t.is_dark() {
-                                Color32::from_rgb(0x30, 0x30, 0x48)
-                            } else {
-                                Color32::from_rgb(0xBB, 0xBB, 0xFF)
-                            };
-                            let head = ui.add(
-                                egui::Label::new(
-                                    egui::RichText::new(format!(
-                                        "{} {}",
-                                        if search.collapsed { "⊞" } else { "⊟" },
-                                        search.header()
-                                    ))
-                                    .font(font.clone())
-                                    .color(Color32::from_rgb(0x00, 0x80, 0xFF))
-                                    .background_color(bg),
-                                )
-                                .sense(Sense::click()),
-                            );
+                    });
+            }
+            let area = ui.available_rect_before_wrap();
+            // the window's own background: it takes the keyboard and
+            // the context menu where no line is
+            let bg = ui.interact(area, focus_id(), Sense::click());
+            if bg.clicked() {
+                bg.request_focus();
+            }
+            bg.context_menu(|ui| cmd = show_finder_menu(ui, finder));
+            let finder = self.find_results.finder_mut(k).expect("a window");
+            let font = FontId::monospace(12.0);
+            let current = finder.current;
+            let rows = finder.rows();
+            let selected: Option<(usize, usize)> = finder.has_selection().then(|| {
+                let at = |r: Row| rows.iter().position(|x| *x == r).unwrap_or(0);
+                let (a, c) = finder.sel.expect("a selection");
+                (at(a).min(at(c)), at(a).max(at(c)))
+            });
+            let caret = finder.sel.map(|(_, c)| c);
+            let wrap = finder.wrap;
+            let mut clicked: Option<(Row, bool)> = None;
+            let mut toggle: Option<Row> = None;
+            let mut menu_on: Option<Row> = None;
+            let shift = ui.input(|i| i.modifiers.shift);
+            let sel_bg = t.selection;
+            let focused = ui.memory(|m| m.has_focus(focus_id()));
+            let scroll = if wrap {
+                egui::ScrollArea::vertical()
+            } else {
+                egui::ScrollArea::both()
+            };
+            scroll
+                .id_salt(("search_results", k))
+                .auto_shrink([false, false])
+                .show(ui, |ui| {
+                    ui.style_mut().wrap_mode = Some(if wrap {
+                        egui::TextWrapMode::Wrap
+                    } else {
+                        egui::TextWrapMode::Extend
+                    });
+                    let finder = self.find_results.finder(k).expect("a window");
+                    let in_sel = |i: usize| selected.is_some_and(|(a, b)| (a..=b).contains(&i));
+                    let mut i = 0;
+                    for (s, search) in finder.searches.iter().enumerate() {
+                        let row = Row::Search(s);
+                        let bg = if in_sel(i) {
+                            sel_bg
+                        } else if t.is_dark() {
+                            Color32::from_rgb(0x30, 0x30, 0x48)
+                        } else {
+                            Color32::from_rgb(0xBB, 0xBB, 0xFF)
+                        };
+                        let head = ui.add(
+                            egui::Label::new(
+                                egui::RichText::new(format!(
+                                    "{} {}",
+                                    if search.collapsed { "⊞" } else { "⊟" },
+                                    search.header()
+                                ))
+                                .font(font.clone())
+                                .color(Color32::from_rgb(0x00, 0x80, 0xFF))
+                                .background_color(bg),
+                            )
+                            .sense(Sense::click()),
+                        );
+                        row_events(
+                            &head,
+                            row,
+                            shift,
+                            &mut clicked,
+                            &mut toggle,
+                            &mut menu_on,
+                            finder,
+                            &mut cmd,
+                        );
+                        mark_caret(ui, &head, caret == Some(row) && focused, t.text);
+                        i += 1;
+                        if search.collapsed {
+                            i += search.files.iter().map(|f| 1 + f.hits.len()).sum::<usize>();
+                            continue;
+                        }
+                        for (f, file) in search.files.iter().enumerate() {
+                            let row = Row::File(s, f);
+                            let n = file.count();
+                            let mut text = egui::RichText::new(format!(
+                                "  {} {} ({} hit{})",
+                                if file.collapsed { "⊞" } else { "⊟" },
+                                file.name,
+                                n,
+                                if n == 1 { "" } else { "s" }
+                            ))
+                            .font(font.clone())
+                            .color(Color32::from_rgb(0x00, 0xA0, 0x00));
+                            if in_sel(i) {
+                                text = text.background_color(sel_bg);
+                            }
+                            let resp = ui.add(egui::Label::new(text).sense(Sense::click()));
                             row_events(
-                                &head,
+                                &resp,
                                 row,
                                 shift,
                                 &mut clicked,
@@ -1774,28 +1784,33 @@ impl App {
                                 finder,
                                 &mut cmd,
                             );
-                            mark_caret(ui, &head, caret == Some(row) && focused, t.text);
+                            mark_caret(ui, &resp, caret == Some(row) && focused, t.text);
                             i += 1;
-                            if search.collapsed {
-                                i += search.files.iter().map(|f| 1 + f.hits.len()).sum::<usize>();
+                            if file.collapsed {
+                                i += file.hits.len();
                                 continue;
                             }
-                            for (f, file) in search.files.iter().enumerate() {
-                                let row = Row::File(s, f);
-                                let n = file.count();
-                                let mut text = egui::RichText::new(format!(
-                                    "  {} {} ({} hit{})",
-                                    if file.collapsed { "⊞" } else { "⊟" },
-                                    file.name,
-                                    n,
-                                    if n == 1 { "" } else { "s" }
-                                ))
-                                .font(font.clone())
-                                .color(Color32::from_rgb(0x00, 0xA0, 0x00));
-                                if in_sel(i) {
-                                    text = text.background_color(sel_bg);
+                            for (h, hit) in file.hits.iter().enumerate() {
+                                let row = Row::Hit(s, f, h);
+                                let line_bg = if in_sel(i) {
+                                    sel_bg
+                                } else {
+                                    Color32::TRANSPARENT
+                                };
+                                let job = hit_job(hit, &font, t, line_bg);
+                                let resp = ui.add(egui::Label::new(job).sense(Sense::click()));
+                                if current == Some((s, f, h)) {
+                                    ui.painter().rect_stroke(
+                                        resp.rect,
+                                        0.0,
+                                        Stroke::new(1.0, t.text),
+                                        egui::StrokeKind::Outside,
+                                    );
                                 }
-                                let resp = ui.add(egui::Label::new(text).sense(Sense::click()));
+                                mark_caret(ui, &resp, caret == Some(row) && focused, t.text);
+                                if resp.double_clicked() {
+                                    go = Some((s, f, h));
+                                }
                                 row_events(
                                     &resp,
                                     row,
@@ -1806,79 +1821,43 @@ impl App {
                                     finder,
                                     &mut cmd,
                                 );
-                                mark_caret(ui, &resp, caret == Some(row) && focused, t.text);
                                 i += 1;
-                                if file.collapsed {
-                                    i += file.hits.len();
-                                    continue;
-                                }
-                                for (h, hit) in file.hits.iter().enumerate() {
-                                    let row = Row::Hit(s, f, h);
-                                    let line_bg = if in_sel(i) {
-                                        sel_bg
-                                    } else {
-                                        Color32::TRANSPARENT
-                                    };
-                                    let job = hit_job(hit, &font, t, line_bg);
-                                    let resp = ui.add(egui::Label::new(job).sense(Sense::click()));
-                                    if current == Some((s, f, h)) {
-                                        ui.painter().rect_stroke(
-                                            resp.rect,
-                                            0.0,
-                                            Stroke::new(1.0, t.text),
-                                            egui::StrokeKind::Outside,
-                                        );
-                                    }
-                                    mark_caret(ui, &resp, caret == Some(row) && focused, t.text);
-                                    if resp.double_clicked() {
-                                        go = Some((s, f, h));
-                                    }
-                                    row_events(
-                                        &resp,
-                                        row,
-                                        shift,
-                                        &mut clicked,
-                                        &mut toggle,
-                                        &mut menu_on,
-                                        finder,
-                                        &mut cmd,
-                                    );
-                                    i += 1;
-                                }
                             }
                         }
-                    });
-                if let Some(row) = menu_on {
-                    // a right click leaves the selection as it is; the
-                    // caret goes there when nothing is selected
-                    let finder = self.find_results.finder_mut(k).expect("a window");
-                    if !finder.has_selection() {
-                        finder.sel = Some((row, row));
                     }
+                });
+            if let Some(row) = menu_on {
+                // a right click leaves the selection as it is; the
+                // caret goes there when nothing is selected
+                let finder = self.find_results.finder_mut(k).expect("a window");
+                if !finder.has_selection() {
+                    finder.sel = Some((row, row));
                 }
-                if let Some((row, extend)) = clicked {
-                    bg.request_focus();
-                    let finder = self.find_results.finder_mut(k).expect("a window");
-                    finder.sel = match (extend, finder.sel) {
-                        (true, Some((anchor, _))) => Some((anchor, row)),
-                        _ => Some((row, row)),
-                    };
-                }
-                if let Some(row) = toggle {
-                    let finder = self.find_results.finder_mut(k).expect("a window");
-                    match row {
-                        Row::Search(s) => {
-                            let x = &mut finder.searches[s].collapsed;
-                            *x = !*x;
-                        }
-                        Row::File(s, f) => {
-                            let x = &mut finder.searches[s].files[f].collapsed;
-                            *x = !*x;
-                        }
-                        Row::Hit(..) => {}
+            }
+            if let Some((row, extend)) = clicked {
+                bg.request_focus();
+                let finder = self.find_results.finder_mut(k).expect("a window");
+                finder.sel = match (extend, finder.sel) {
+                    (true, Some((anchor, _))) => Some((anchor, row)),
+                    _ => Some((row, row)),
+                };
+            }
+            if let Some(row) = toggle {
+                let finder = self.find_results.finder_mut(k).expect("a window");
+                match row {
+                    Row::Search(s) => {
+                        let x = &mut finder.searches[s].collapsed;
+                        *x = !*x;
                     }
+                    Row::File(s, f) => {
+                        let x = &mut finder.searches[s].files[f].collapsed;
+                        *x = !*x;
+                    }
+                    Row::Hit(..) => {}
                 }
-            });
+            }
+        });
+        self.panels.dock = dock;
         let ctx = ui.ctx().clone();
         if let Some(c) = cmd {
             finder_command(self, &ctx, k, c);

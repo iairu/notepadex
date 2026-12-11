@@ -197,6 +197,13 @@ pub const VIEW: &[Setting] = &[
         get: crate::prefs::panels_value,
         set: crate::prefs::panels_restore,
     },
+    // where the panels are docked, or float (crate::dock)
+    Setting {
+        gui_config: "NotepadEXView",
+        attribute: "docking",
+        get: |a| a.panels.dock.value(),
+        set: |a, v| a.panels.dock.restore(v),
+    },
     // Preferences > General > Localization (Notepad++ copies the file to
     // nativeLang.xml; NotepadEX keeps its name)
     Setting {
