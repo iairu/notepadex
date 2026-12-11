@@ -223,6 +223,9 @@ pub struct App {
     pub cloud: crate::cloud::Cloud,
     /// zedex extensions (not plugins): Extensions menu and manager.
     pub extensions: crate::extensions::Extensions,
+    /// Slash commands and context servers of extensions.
+    #[cfg_attr(target_arch = "wasm32", allow(dead_code))]
+    pub ext_tools: crate::ext_tools::ExtTools,
     /// A phone or tablet: a finger on the text scrolls it.
     pub touch: bool,
     /// The session of this window: its id and what was last stored of it.
@@ -920,6 +923,7 @@ impl App {
             screenshot: None,
             cloud,
             extensions,
+            ext_tools: Default::default(),
             touch: false,
             session: crate::session::Local::new(crate::session::new_id()),
             windows,
@@ -3007,6 +3011,7 @@ impl App {
         crate::cloud::poll(self, &ctx);
         crate::cloud::show(self, &ctx);
         crate::extensions::show(self, &ctx);
+        crate::ext_tools::frame(self, &ctx);
         self.pump_close_queue(&ctx);
         self.palette_ui(&ctx, bar);
         self.window_edges(&ctx);

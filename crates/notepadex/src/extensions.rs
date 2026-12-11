@@ -16,6 +16,13 @@ pub const CMD_EXT_MANAGER: i32 = 910_000;
 pub const CMD_EXT_INSTALL_DEV: i32 = 910_001;
 pub const CMD_EXT_OPEN_FOLDER: i32 = 910_002;
 pub const CMD_EXT_RELOAD: i32 = 910_003;
+/// Extensions > Extension Settings: what extension code reads
+/// (`extension-settings.json`).
+pub const CMD_EXT_SETTINGS: i32 = 910_004;
+/// Extensions > Slash Commands...: the palette in `/` mode.
+pub const CMD_EXT_SLASH: i32 = 910_005;
+/// Extensions > Context Servers...
+pub const CMD_EXT_CONTEXT_SERVERS: i32 = 910_006;
 /// Extensions > Theme > NotepadEX (Preferences > Dark Mode).
 pub const CMD_EXT_THEME_BUILT_IN: i32 = 910_010;
 /// Extensions > Theme > the n-th extension theme.
@@ -35,6 +42,9 @@ pub fn titles() -> Vec<(i32, &'static str)> {
         (CMD_EXT_INSTALL_DEV, "Install Dev Extension..."),
         (CMD_EXT_OPEN_FOLDER, "Open Extensions Folder"),
         (CMD_EXT_RELOAD, "Reload Extensions"),
+        (CMD_EXT_SETTINGS, "Extension Settings"),
+        (CMD_EXT_SLASH, "Slash Commands..."),
+        (CMD_EXT_CONTEXT_SERVERS, "Context Servers..."),
     ]
 }
 
@@ -131,6 +141,10 @@ pub fn menu(app: &App, ui: &mut Ui, clicked: &mut Option<i32>) {
         item(ui, CMD_EXT_INSTALL_DEV, "Install Dev Extension...", desktop);
         item(ui, CMD_EXT_OPEN_FOLDER, "Open Extensions Folder", desktop);
         item(ui, CMD_EXT_RELOAD, "Reload Extensions", ext.available);
+        item(ui, CMD_EXT_SETTINGS, "Extension Settings", desktop);
+        ui.separator();
+        item(ui, CMD_EXT_SLASH, "Slash Commands...", desktop);
+        item(ui, CMD_EXT_CONTEXT_SERVERS, "Context Servers...", desktop);
         ui.separator();
         ui.menu_button("Theme", |ui| {
             let current = ext.store.theme().map(|t| t.name.as_str());
@@ -186,6 +200,9 @@ pub fn run(app: &mut App, ctx: &egui::Context, id: i32) {
             let n = app.extensions.store.extensions.len();
             app.notify(ctx, format!("{n} extension(s) loaded"));
         }
+        CMD_EXT_SETTINGS => open_settings(app),
+        CMD_EXT_SLASH => app.palette.show("/"),
+        CMD_EXT_CONTEXT_SERVERS => crate::ext_tools::open_context_servers(app),
         CMD_EXT_THEME_BUILT_IN => set_theme(app, None),
         _ if id >= CMD_EXT_THEME_FIRST => {
             let name = app
@@ -234,6 +251,22 @@ fn install_dev(app: &mut App) {
 
 #[cfg(target_arch = "wasm32")]
 fn install_dev(_app: &mut App) {}
+
+/// Opens `extension-settings.json`, made from a template the first time.
+#[cfg(not(target_arch = "wasm32"))]
+pub(crate) fn open_settings(app: &mut App) {
+    let path = crate::ext_host::settings_path();
+    if !path.exists() {
+        if let Some(dir) = path.parent() {
+            let _ = std::fs::create_dir_all(dir);
+        }
+        let _ = std::fs::write(&path, crate::ext_host::SETTINGS_TEMPLATE);
+    }
+    app.open_path(&path);
+}
+
+#[cfg(target_arch = "wasm32")]
+pub(crate) fn open_settings(_app: &mut App) {}
 
 #[cfg(not(target_arch = "wasm32"))]
 fn open_folder(app: &mut App) {
@@ -327,11 +360,14 @@ fn chips(ui: &mut Ui, provides: &[Provides]) {
             } else {
                 (
                     RichText::new(p.to_string()).small().weak(),
-                    "Read from the extension; it runs once NotepadEX hosts the zedex extension runtime",
+                    "Read from the extension, not used by NotepadEX yet",
                 )
             };
             egui::Frame::new()
-                .stroke(egui::Stroke::new(1.0, ui.visuals().widgets.noninteractive.bg_stroke.color))
+                .stroke(egui::Stroke::new(
+                    1.0,
+                    ui.visuals().widgets.noninteractive.bg_stroke.color,
+                ))
                 .corner_radius(3)
                 .inner_margin(egui::Margin::symmetric(4, 0))
                 .show(ui, |ui| ui.label(text))
@@ -447,6 +483,16 @@ fn installed_page(app: &mut App, ui: &mut Ui) {
                     if !e.snippets.is_empty() {
                         ui.label(RichText::new(format!("{} snippet(s)", e.snippets.len())).small());
                     }
+                }
+                #[cfg(not(target_arch = "wasm32"))]
+                match crate::ext_host::status_of(&m.id) {
+                    Some(nex_ext_host::HostStatus::Busy(s)) => {
+                        ui.label(RichText::new(s).small().italics());
+                    }
+                    Some(nex_ext_host::HostStatus::Failed(s)) => {
+                        ui.colored_label(ui.visuals().warn_fg_color, RichText::new(s).small());
+                    }
+                    _ => {}
                 }
                 for p in &e.problems {
                     ui.colored_label(ui.visuals().warn_fg_color, RichText::new(p).small());

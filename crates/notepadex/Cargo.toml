@@ -32,6 +32,9 @@ similar = { version = "2", default-features = false, features = ["text"] }
 # The desktop build: native file dialogs.
 [target.'cfg(not(target_arch = "wasm32"))'.dependencies]
 nex-lsp = { path = "../nex-lsp" }
+# The Wasm code of zedex extensions (language servers, slash commands,
+# context servers, debug adapters).
+nex-ext-host = { path = "../nex-ext-host" }
 # Every built-in grammar, and the grammars of zedex extensions (WebAssembly).
 nex-syntax = { path = "../nex-syntax", features = ["full", "wasm-grammars"] }
 rfd = "0.15"

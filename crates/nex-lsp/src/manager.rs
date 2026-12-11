@@ -227,6 +227,12 @@ enum Msg {
         server: String,
         result: Result<(), String>,
     },
+    /// An extension answered how its server starts in `root`.
+    Launched {
+        server: String,
+        root: PathBuf,
+        result: Result<crate::config::ExtensionLaunch, String>,
+    },
 }
 
 /// The editor's handle on the language servers.
@@ -257,6 +263,7 @@ impl LspManager {
                     groups: HashMap::new(),
                     installs: Default::default(),
                     installing: Default::default(),
+                    launches: Default::default(),
                 }
                 .run(rx)
             })
@@ -414,6 +421,9 @@ struct Worker {
     installs: std::collections::HashSet<String>,
     /// Downloads running now.
     installing: std::collections::HashSet<String>,
+    /// How extension servers start, per server and root; `None` while the
+    /// extension is being asked.
+    launches: HashMap<(String, PathBuf), Option<Result<crate::config::ExtensionLaunch, String>>>,
 }
 
 /// The project root of `file` for a server: the nearest directory holding
@@ -822,6 +832,31 @@ impl Worker {
                     }
                     Msg::Cmd(c) => self.command(c),
                     Msg::In(i) => self.inbound(i),
+                    Msg::Launched {
+                        server,
+                        root,
+                        result,
+                    } => {
+                        let ok = result.is_ok();
+                        if let Err(error) = &result {
+                            self.emit(Event::Installed {
+                                server: server.clone(),
+                                result: Err(error.clone()),
+                            });
+                        }
+                        self.launches.insert((server, root), Some(result));
+                        let waiting: Vec<DocId> = self
+                            .docs
+                            .iter()
+                            .filter(|(_, d)| d.servers.is_empty())
+                            .map(|(id, _)| *id)
+                            .collect();
+                        for doc in waiting {
+                            if ok || self.docs[&doc].failure.is_none() {
+                                self.attach(doc);
+                            }
+                        }
+                    }
                     Msg::Installed { server, result } => {
                         self.installing.remove(&server);
                         let ok = result.is_ok();
@@ -1030,6 +1065,7 @@ impl Worker {
             }
             Command::SetConfig(config) => {
                 self.config = config;
+                self.launches.retain(|_, l| l.is_none());
                 let ids: Vec<u64> = self.servers.keys().copied().collect();
                 for conn in ids {
                     self.stop_server(conn);
@@ -1363,6 +1399,40 @@ impl Worker {
                 .iter()
                 .find(|(_, s)| s.id == r.id && s.root == root && s.phase != Phase::Dead)
                 .map(|(c, _)| *c);
+            let concrete;
+            let r = match &r.launch {
+                Launch::Extension { language } if existing.is_none() => {
+                    match self.extension_launch(r, language, &root) {
+                        Some(Ok(c)) => {
+                            concrete = c;
+                            &concrete
+                        }
+                        Some(Err(error)) => {
+                            if i == 0 {
+                                failure = Some(ServerState::Failed {
+                                    server: r.id.clone(),
+                                    error,
+                                });
+                            }
+                            continue;
+                        }
+                        None => {
+                            // the extension is being asked: wait for it
+                            if i == 0 {
+                                self.emit(Event::Status {
+                                    doc,
+                                    state: ServerState::Installing {
+                                        server: r.id.clone(),
+                                    },
+                                });
+                                return;
+                            }
+                            continue;
+                        }
+                    }
+                }
+                _ => r,
+            };
             let conn = match existing {
                 Some(c) => c,
                 None => match self.start(r, &root) {
@@ -1493,6 +1563,9 @@ impl Worker {
                     None,
                 )
             }
+            Launch::Extension { .. } => {
+                return Err(format!("{} has not been asked how to start", r.id));
+            }
         };
         let root_uri = path_to_uri(root);
         let name = root
@@ -1605,6 +1678,59 @@ impl Worker {
             }
             let _ = c.kill();
             let _ = c.wait();
+        }
+    }
+
+    /// The process launch of extension server `r` in `root`: `None` while
+    /// the extension is being asked (on a thread of its own, since it may
+    /// download the server).
+    fn extension_launch(
+        &mut self,
+        r: &Resolved,
+        language: &str,
+        root: &Path,
+    ) -> Option<Result<Resolved, String>> {
+        let key = (r.id.clone(), root.to_path_buf());
+        match self.launches.get(&key) {
+            Some(Some(Ok(l))) => {
+                let mut env = l.env.clone();
+                for (k, v) in &r.env {
+                    if !env.iter().any(|(e, _)| e == k) {
+                        env.push((k.clone(), v.clone()));
+                    }
+                }
+                Some(Ok(Resolved {
+                    launch: Launch::Process {
+                        program: l.program.clone(),
+                        args: l.args.clone(),
+                    },
+                    initialization_options: r
+                        .initialization_options
+                        .clone()
+                        .or_else(|| l.initialization_options.clone()),
+                    settings: r.settings.clone().or_else(|| l.settings.clone()),
+                    env,
+                    ..r.clone()
+                }))
+            }
+            Some(Some(Err(e))) => Some(Err(e.clone())),
+            Some(None) => None,
+            None => {
+                let launcher = self.config.launcher.clone()?;
+                self.launches.insert(key, None);
+                let tx = self.tx.clone();
+                let (server, language, root) =
+                    (r.id.clone(), language.to_string(), root.to_path_buf());
+                std::thread::spawn(move || {
+                    let result = launcher.0.launch(&server, &language, &root);
+                    let _ = tx.send(Msg::Launched {
+                        server,
+                        root,
+                        result,
+                    });
+                });
+                None
+            }
         }
     }
 

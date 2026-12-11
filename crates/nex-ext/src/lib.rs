@@ -13,12 +13,12 @@
 //!   Extensions menu and colours the whole window;
 //! * **languages**: file name suffixes, comment tokens and tab settings, so a
 //!   file is recognised as the extension's language;
-//! * **snippets**: read and listed per language.
-//!
-//! Tree-sitter grammars, language servers, slash commands, context servers
-//! and debug adapters are read from the manifest and reported in the
-//! Extensions Manager; they run once the zedex editing core and its
-//! extension host are in place.
+//! * **snippets**: read and listed per language;
+//! * **grammars**: the compiled tree-sitter grammars (`grammars/*.wasm`)
+//!   highlight the extension's languages (nex-syntax);
+//! * **language servers**: started through the extension's Wasm code
+//!   (`extension.wasm`, run by nex-ext-host), which finds or downloads the
+//!   server, as in zedex.
 //!
 //! Layout on disk (see [`Store`]):
 //!
@@ -37,7 +37,7 @@ pub mod store;
 pub mod theme;
 
 pub use language::LanguageConfig;
-pub use manifest::{Manifest, Provides};
+pub use manifest::{Manifest, Provides, SlashCommandInfo};
 pub use snippets::Snippet;
 pub use store::{Extension, Store};
 pub use theme::{Appearance, Rgba, ThemeDef, ThemeFamily};
