@@ -157,7 +157,8 @@ fn load_bitmap(path: &str) -> Option<egui::ColorImage> {
 pub struct App {
     pub tabs: Vec<Tab>,
     pub active: usize,
-    /// The MCP server (Preferences > MCP Server).
+    /// The MCP server (Preferences > MCP Server); the web app has none.
+    #[cfg_attr(target_arch = "wasm32", allow(dead_code))]
     pub mcp: crate::mcp::Mcp,
     next_tab_id: u64,
     pub settings: EditorSettings,
