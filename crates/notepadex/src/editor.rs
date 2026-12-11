@@ -1349,7 +1349,15 @@ fn show_editor(
                     tab: true,
                     horizontal_arrows: true,
                     vertical_arrows: true,
-                    escape: doc.has_multiple(),
+                    // Esc belongs to the editor, as in Scintilla: it
+                    // closes the completion list or the call tip, or
+                    // drops the extra selections. Left to egui, it takes
+                    // the focus away instead, before the editor sees the
+                    // key, and the list under the caret stays open. A
+                    // list opens after this filter is set (the
+                    // auto-completion runs after the editor), so it
+                    // cannot depend on whether one is open now.
+                    escape: true,
                 },
             );
         });
@@ -1361,6 +1369,8 @@ fn show_editor(
             doc.can_undo(),
             doc.can_redo(),
         );
+        // Esc that closed the list or the tip: no one else sees it
+        let mut dismissed = false;
         for ev in events {
             if view.read_only {
                 // only reading: moving, selecting and copying
@@ -1425,10 +1435,13 @@ fn show_editor(
                 } => {
                     let plain = !(modifiers.ctrl || modifiers.command || modifiers.alt);
                     if key == Key::Escape
-                        && view.lsp.completion.is_none()
-                        && view.lsp.calltip.is_some()
+                        && (view.lsp.completion.is_some() || view.lsp.calltip.is_some())
                     {
-                        view.lsp.calltip = None;
+                        // the list first, then the tip, one per press
+                        if view.lsp.completion.take().is_none() {
+                            view.lsp.calltip = None;
+                        }
+                        dismissed = true;
                     } else if !(plain && crate::lsp_ui::completion_key(&mut view.lsp, key))
                         && !(pf.virtual_space
                             && virtual_key(doc, view, key, modifiers, page_rows, s))
@@ -1438,6 +1451,9 @@ fn show_editor(
                 }
                 _ => {}
             }
+        }
+        if dismissed {
+            ui.input_mut(|i| while i.consume_key(Modifiers::NONE, Key::Escape) {});
         }
         if before
             != (
@@ -3349,5 +3365,75 @@ mod tests {
         assert_eq!(guide_extent(&doc, 2, 4), 8);
         assert_eq!(guide_extent(&doc, 3, 4), 4);
         assert_eq!(guide_extent(&doc, 5, 4), 0);
+    }
+
+    /// Esc with the word completion list open closes the list, keeps the
+    /// editor focused and is not seen by anything drawn after it.
+    #[test]
+    fn escape_closes_completion_list() {
+        use crate::lsp_ui::{CallTip, CompletionEntry, CompletionList};
+        let ctx = egui::Context::default();
+        let mut doc = Document::from_bytes(b"hello help he");
+        doc.set_caret(doc.len_chars(), false);
+        let mut view = ViewState {
+            focus: true,
+            ..Default::default()
+        };
+        let s = settings();
+        let id = egui::Id::unique("editor");
+        let frame = |doc: &mut Document, view: &mut ViewState, escape: bool| {
+            let mut input = egui::RawInput {
+                screen_rect: Some(Rect::from_min_size(pos2(0.0, 0.0), vec2(400.0, 300.0))),
+                ..Default::default()
+            };
+            if escape {
+                input.events.push(Event::Key {
+                    key: Key::Escape,
+                    physical_key: None,
+                    pressed: true,
+                    repeat: false,
+                    modifiers: Modifiers::NONE,
+                });
+            }
+            let mut leaked = false;
+            let mut out = ctx.run_ui(input, |ui| {
+                let mut highlight = |_: &Document, _: usize, _: usize| Vec::new();
+                show(ui, doc, view, &s, id, &mut highlight, |_| {});
+                leaked = ui.input(|i| i.key_pressed(Key::Escape));
+            });
+            out.textures_delta.clear();
+            leaked
+        };
+        let list = || CompletionList {
+            entries: ["hello", "help"]
+                .into_iter()
+                .map(|w| CompletionEntry {
+                    label: w.into(),
+                    detail: None,
+                    kind: None,
+                })
+                .collect(),
+            selected: 0,
+            word_start: 11,
+            local: true,
+        };
+        frame(&mut doc, &mut view, false);
+        frame(&mut doc, &mut view, false);
+        assert!(ctx.memory(|m| m.has_focus(id)));
+        // the list opens after the editor drew (as the auto-completion
+        // does), and Esc comes in the very next frame
+        view.lsp.completion = Some(list());
+        view.lsp.calltip = Some(CallTip {
+            signatures: vec!["help(a)".into()],
+            ..Default::default()
+        });
+        assert!(!frame(&mut doc, &mut view, true), "Esc leaked");
+        assert!(view.lsp.completion.is_none());
+        assert!(view.lsp.calltip.is_some(), "one press closes the list only");
+        assert!(ctx.memory(|m| m.has_focus(id)), "the editor lost focus");
+        assert!(!frame(&mut doc, &mut view, true));
+        assert!(view.lsp.calltip.is_none());
+        assert_eq!(doc.text(), "hello help he");
+        assert!(ctx.memory(|m| m.has_focus(id)));
     }
 }
