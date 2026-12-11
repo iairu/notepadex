@@ -67,6 +67,7 @@ impl Provides {
                 | Provides::ContextServers
                 | Provides::SlashCommands
                 | Provides::Snippets
+                | Provides::DebugAdapters
         )
     }
 }
