@@ -112,6 +112,11 @@ pub struct ClipboardHistory {
 const HISTORY_MAX: usize = 30;
 
 impl ClipboardHistory {
+    /// The text copied last.
+    pub fn latest(&self) -> Option<String> {
+        self.entries.first().cloned()
+    }
+
     pub fn add(&mut self, text: &str) {
         if text.is_empty() {
             return;

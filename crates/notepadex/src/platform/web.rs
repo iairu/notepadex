@@ -243,6 +243,13 @@ pub fn request_special_paste(ctx: &egui::Context, html: bool) {
     CALLBACKS.with(|c| c.borrow_mut().push(deliver.into_js_value()));
 }
 
+/// The clipboard's text: browsers hand it over only to a paste, so the
+/// web app has none to read (View > Compare uses the last text copied in
+/// NotepadEX instead).
+pub fn clipboard_text() -> Option<String> {
+    None
+}
+
 /// The content asked for by [`request_special_paste`]: `Some(None)` when
 /// the clipboard had none.
 pub fn take_special_paste() -> Option<Option<String>> {

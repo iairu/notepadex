@@ -298,6 +298,17 @@ pub fn current_root(app: &App) -> Option<PathBuf> {
         .find_map(|f| app.git.roots.get(f).cloned().flatten())
 }
 
+/// The text of file `path` in the last commit, when git has been asked
+/// (empty for a file added since); `None` outside a repository or for an
+/// ignored file.
+pub fn committed_text(app: &App, path: &Path) -> Option<String> {
+    match app.git.bases.get(path)? {
+        Base::Text(t) => Some(t.as_str().to_string()),
+        Base::New => Some(String::new()),
+        Base::Ignored => None,
+    }
+}
+
 /// The status bar's branch: "⎇ main ↑1 ↓2".
 pub fn status_text(app: &App) -> Option<String> {
     let root = current_root(app)?;
