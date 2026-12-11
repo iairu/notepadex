@@ -203,6 +203,8 @@ pub struct App {
     pub compares: std::collections::HashMap<u64, crate::compare::Compare>,
     /// The image viewer (crate::image_view).
     pub images: crate::image_view::Images,
+    /// File > Local History (crate::local_history).
+    pub local_history: crate::local_history::LocalHistory,
     /// What the command line's switches leave for the run (crate::cmdline).
     pub cmdline: crate::cmdline::State,
     /// Edit > Format Document (crate::formatters).
@@ -642,6 +644,12 @@ pub fn palette_extras() -> Vec<crate::palette::Entry> {
         });
     }
     if !crate::platform::IS_WEB {
+        for (label, id) in crate::local_history::palette_entries() {
+            out.push(Entry {
+                label,
+                action: Action::Command(id),
+            });
+        }
         for (label, id) in crate::formatters::palette_entries() {
             out.push(Entry {
                 label,
@@ -961,6 +969,7 @@ impl App {
             tasks: Default::default(),
             formatters: Default::default(),
             cmdline: Default::default(),
+            local_history: Default::default(),
             macros: Default::default(),
             panels: Default::default(),
             sync_scroll: (false, false),
@@ -1526,6 +1535,7 @@ impl App {
                 let id = self.tabs[index].id;
                 self.watch.synced(id, path);
             }
+            crate::local_history::saved(self, index);
         }
         saved
     }
@@ -1612,6 +1622,7 @@ impl App {
                     let view_menu = text == "&View";
                     let run_menu = text == "&Run";
                     let edit_menu = text == "&Edit";
+                    let file_menu = text == "&File";
                     let label = strip_mnemonic(&crate::native_lang::popup(text));
                     ui.menu_button(label, |ui| {
                         if plugins_menu {
@@ -1640,6 +1651,32 @@ impl App {
                             if ui.button(crate::cloud::CLOUD_SESSIONS_TITLE).clicked() {
                                 *clicked = Some(crate::cloud::CMD_CLOUD_SESSIONS);
                             }
+                        }
+                        if file_menu && !crate::platform::IS_WEB {
+                            // Beyond Notepad++: VS Code's local history
+                            ui.separator();
+                            ui.menu_button("Local History", |ui| {
+                                for (title, id) in [
+                                    (
+                                        "Show Versions of This File…",
+                                        crate::local_history::CMD_SHOW,
+                                    ),
+                                    (
+                                        "Compare with Previous Version",
+                                        crate::local_history::CMD_COMPARE_PREVIOUS,
+                                    ),
+                                    ("Keep Local History", crate::local_history::CMD_TOGGLE),
+                                ] {
+                                    let title = if self.command_checked(id) {
+                                        format!("✔ {title}")
+                                    } else {
+                                        title.to_string()
+                                    };
+                                    if ui.button(title).clicked() {
+                                        *clicked = Some(id);
+                                    }
+                                }
+                            });
                         }
                         if edit_menu && !crate::platform::IS_WEB {
                             // Beyond Notepad++: Zed's formatters
@@ -1975,6 +2012,7 @@ impl App {
             id if crate::compare::handles(id) => crate::compare::checked(self, id),
             id if crate::image_view::handles(id) => crate::image_view::checked(self, id),
             id if crate::formatters::handles(id) => crate::formatters::checked(self, id),
+            id if crate::local_history::handles(id) => crate::local_history::checked(self, id),
             crate::git::CMD_GIT_PANEL => self.panels.is_open(crate::panels::Panel::Git),
             crate::syntax::CMD_TOGGLE => self.syntax.enabled,
             crate::terminal::CMD_TERMINAL => self.terminal.open,
@@ -3261,6 +3299,7 @@ impl App {
         crate::tasks::frame(self, &ctx);
         crate::formatters::frame(self, &ctx);
         crate::cmdline::frame(self, &ctx);
+        crate::local_history::show(self, &ctx);
         crate::lsp::frame(self, &ctx);
         crate::edit_ops::frame(self, &ctx);
         crate::file_ops::show(self, &ctx);
