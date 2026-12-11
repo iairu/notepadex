@@ -203,6 +203,10 @@ impl App {
             crate::terminal::run(self, ctx, id);
             return;
         }
+        if crate::tasks::handles(id) {
+            crate::tasks::run(self, ctx, id);
+            return;
+        }
         if crate::image_view::handles(id) {
             crate::image_view::run(self, ctx, id);
             return;

@@ -203,6 +203,8 @@ pub struct App {
     pub compares: std::collections::HashMap<u64, crate::compare::Compare>,
     /// The image viewer (crate::image_view).
     pub images: crate::image_view::Images,
+    /// Run > Run Task (crate::tasks).
+    pub tasks: crate::tasks::Tasks,
     /// View > Breadcrumbs (crate::breadcrumbs).
     pub breadcrumbs: crate::breadcrumbs::Breadcrumbs,
     pub macros: crate::macros::Macros,
@@ -631,6 +633,14 @@ pub fn palette_extras() -> Vec<crate::palette::Entry> {
             action: Action::Command(id),
         });
     }
+    if !crate::platform::IS_WEB {
+        for (label, id) in crate::tasks::palette_entries() {
+            out.push(Entry {
+                label,
+                action: Action::Command(id),
+            });
+        }
+    }
     for (label, id) in crate::compare::palette_entries() {
         out.push(Entry {
             label,
@@ -930,6 +940,7 @@ impl App {
             breadcrumbs: Default::default(),
             compares: Default::default(),
             images: Default::default(),
+            tasks: Default::default(),
             macros: Default::default(),
             panels: Default::default(),
             sync_scroll: (false, false),
@@ -1569,6 +1580,7 @@ impl App {
                     let plugins_menu = text == "&Plugins";
                     let macro_menu = text == "&Macro";
                     let view_menu = text == "&View";
+                    let run_menu = text == "&Run";
                     let label = strip_mnemonic(&crate::native_lang::popup(text));
                     ui.menu_button(label, |ui| {
                         if plugins_menu {
@@ -1593,6 +1605,28 @@ impl App {
                             ui.separator();
                             if ui.button(crate::cloud::CLOUD_SYNC_TITLE).clicked() {
                                 *clicked = Some(crate::cloud::CMD_CLOUD_SYNC);
+                            }
+                        }
+                        if run_menu && !crate::platform::IS_WEB {
+                            // Beyond Notepad++: Zed's tasks
+                            ui.separator();
+                            for (title, id) in crate::tasks::MENU {
+                                if *id == 0 {
+                                    ui.separator();
+                                    continue;
+                                }
+                                let mut button = egui::Button::new(*title);
+                                if let Some(s) = self.shortcut_text.get(id) {
+                                    button = button.shortcut_text(s.as_str());
+                                }
+                                #[cfg(not(target_arch = "wasm32"))]
+                                let enabled = *id != crate::tasks::CMD_TASK_STOP
+                                    || !crate::terminal::running_tasks(self).is_empty();
+                                #[cfg(target_arch = "wasm32")]
+                                let enabled = true;
+                                if ui.add_enabled(enabled, button).clicked() {
+                                    *clicked = Some(*id);
+                                }
                             }
                         }
                         if view_menu {
@@ -3154,6 +3188,7 @@ impl App {
         crate::breadcrumbs::frame(self);
         crate::compare::frame(self);
         crate::image_view::frame(self);
+        crate::tasks::frame(self, &ctx);
         crate::lsp::frame(self, &ctx);
         crate::edit_ops::frame(self, &ctx);
         crate::file_ops::show(self, &ctx);

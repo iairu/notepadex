@@ -1,0 +1,1482 @@
+//! Beyond Notepad++: tasks, as in Zed. A task is a command with a label,
+//! run in a terminal of its own (View > Terminal shows it beside the
+//! shell, marked ▶ running, ✓ done or ✗ failed).
+//!
+//! * Tasks come from `tasks.json` files in Zed's format: `.zed/tasks.json`
+//!   in the Folder as Workspace roots and the active document's
+//!   repository, `tasks.json` in NotepadEX's settings folder for every
+//!   project, and `.vscode/tasks.json` (converted as Zed does).
+//! * Each language brings its own (Rust: Check, Run, Test; Python: run
+//!   the file; Go, JavaScript, Bash, C...).
+//! * Runnables: zedex's `runnables.scm` queries find tests, `main`
+//!   functions and `package.json` scripts; a ▶ in the margin runs the
+//!   task for them, and Run > Run Runnable at Caret too. A task of
+//!   `tasks.json` with `"tags": ["rust-test"]` is offered there as well.
+//! * Run > Run Task… (or `!` in the command palette) lists them, the last
+//!   run first; Run > Rerun Last Task runs the last one again.
+//!
+//! Commands and arguments can use Zed's variables (`$ZED_FILE`,
+//! `${ZED_ROW}`, `${ZED_SELECTED_TEXT:default}`, see [`Context`]); a task
+//! whose variables have no value here is not offered.
+
+use crate::app::App;
+use serde_json::Value;
+use std::collections::BTreeMap;
+use std::path::{Path, PathBuf};
+
+pub const CMD_TASK_SPAWN: i32 = 900_900;
+pub const CMD_TASK_RERUN: i32 = 900_901;
+pub const CMD_TASK_RUNNABLE: i32 = 900_902;
+pub const CMD_TASK_EDIT: i32 = 900_903;
+pub const CMD_TASK_EDIT_GLOBAL: i32 = 900_904;
+pub const CMD_TASK_STOP: i32 = 900_905;
+
+pub fn handles(id: i32) -> bool {
+    (CMD_TASK_SPAWN..=CMD_TASK_STOP).contains(&id)
+}
+
+/// Run menu: title and command; 0 is a separator.
+pub const MENU: &[(&str, i32)] = &[
+    ("Run Task…", CMD_TASK_SPAWN),
+    ("Rerun Last Task", CMD_TASK_RERUN),
+    ("Run Runnable at Caret", CMD_TASK_RUNNABLE),
+    ("Stop Task", CMD_TASK_STOP),
+    ("", 0),
+    ("Edit Project Tasks (tasks.json)", CMD_TASK_EDIT),
+    ("Edit Global Tasks (tasks.json)", CMD_TASK_EDIT_GLOBAL),
+];
+
+pub fn palette_entries() -> impl Iterator<Item = (String, i32)> {
+    MENU.iter()
+        .filter(|(_, id)| *id != 0)
+        .map(|(t, id)| (format!("Tasks: {}", t.trim_end_matches('…')), *id))
+}
+
+/// When a task's terminal comes to the front (Zed's `reveal`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum Reveal {
+    #[default]
+    Always,
+    NoFocus,
+    Never,
+}
+
+/// When a task's terminal closes by itself (Zed's `hide`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum Hide {
+    #[default]
+    Never,
+    Always,
+    OnSuccess,
+}
+
+/// A task as written: its texts may hold variables.
+#[derive(Debug, Clone, PartialEq, Default)]
+pub struct TaskDef {
+    pub label: String,
+    pub command: String,
+    pub args: Vec<String>,
+    pub env: BTreeMap<String, String>,
+    pub cwd: Option<String>,
+    pub use_new_terminal: bool,
+    pub allow_concurrent_runs: bool,
+    pub reveal: Reveal,
+    pub hide: Hide,
+    /// Run through this shell program instead of the system's.
+    pub shell: Option<Vec<String>>,
+    pub tags: Vec<String>,
+    /// Where it comes from: a file, or the language.
+    pub source: String,
+}
+
+/// A task with its variables filled in, ready to run.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Resolved {
+    pub label: String,
+    pub command: String,
+    pub args: Vec<String>,
+    pub env: Vec<(String, String)>,
+    pub cwd: Option<PathBuf>,
+    pub use_new_terminal: bool,
+    pub allow_concurrent_runs: bool,
+    pub reveal: Reveal,
+    pub hide: Hide,
+    pub shell: Option<Vec<String>>,
+}
+
+// ---- tasks.json -----------------------------------------------------------
+
+/// JSON with `//` and `/* */` comments and trailing commas, as Zed's
+/// settings files allow, made plain JSON.
+pub fn strip_jsonc(text: &str) -> String {
+    let b: Vec<char> = text.chars().collect();
+    let mut out = String::with_capacity(text.len());
+    let mut i = 0;
+    let mut in_string = false;
+    while i < b.len() {
+        let c = b[i];
+        if in_string {
+            out.push(c);
+            if c == '\\' && i + 1 < b.len() {
+                out.push(b[i + 1]);
+                i += 2;
+                continue;
+            }
+            if c == '"' {
+                in_string = false;
+            }
+            i += 1;
+            continue;
+        }
+        match c {
+            '"' => {
+                in_string = true;
+                out.push(c);
+                i += 1;
+            }
+            '/' if b.get(i + 1) == Some(&'/') => {
+                while i < b.len() && b[i] != '\n' {
+                    i += 1;
+                }
+            }
+            '/' if b.get(i + 1) == Some(&'*') => {
+                i += 2;
+                while i + 1 < b.len() && !(b[i] == '*' && b[i + 1] == '/') {
+                    i += 1;
+                }
+                i += 2;
+            }
+            ',' => {
+                // a trailing comma
+                let next = b[i + 1..].iter().find(|c| !c.is_whitespace());
+                if !matches!(next, Some('}') | Some(']')) {
+                    out.push(c);
+                }
+                i += 1;
+            }
+            _ => {
+                out.push(c);
+                i += 1;
+            }
+        }
+    }
+    out
+}
+
+fn strings(v: Option<&Value>) -> Vec<String> {
+    v.and_then(Value::as_array)
+        .into_iter()
+        .flatten()
+        .filter_map(|a| match a {
+            Value::String(s) => Some(s.clone()),
+            Value::Number(n) => Some(n.to_string()),
+            Value::Bool(b) => Some(b.to_string()),
+            _ => None,
+        })
+        .collect()
+}
+
+fn env_of(v: Option<&Value>) -> BTreeMap<String, String> {
+    v.and_then(Value::as_object)
+        .into_iter()
+        .flatten()
+        .filter_map(|(k, v)| Some((k.clone(), v.as_str()?.to_string())))
+        .collect()
+}
+
+/// Zed's `shell`: "system", `{"program": "bash"}` or
+/// `{"with_arguments": {"program": "bash", "args": ["-c"]}}`.
+fn shell_of(v: Option<&Value>) -> Option<Vec<String>> {
+    let v = v?;
+    if let Some(p) = v.get("program").and_then(Value::as_str) {
+        return Some(vec![p.to_string()]);
+    }
+    let w = v.get("with_arguments")?;
+    let mut out = vec![w.get("program")?.as_str()?.to_string()];
+    out.extend(strings(w.get("args")));
+    Some(out)
+}
+
+/// The tasks of a Zed `tasks.json`: an array of task objects.
+pub fn parse_tasks_json(text: &str, source: &str) -> Result<Vec<TaskDef>, String> {
+    let v: Value = serde_json::from_str(&strip_jsonc(text)).map_err(|e| e.to_string())?;
+    let list = v.as_array().ok_or("tasks.json holds a list of tasks")?;
+    Ok(list
+        .iter()
+        .filter_map(|t| {
+            let label = t.get("label")?.as_str()?.to_string();
+            let command = t.get("command")?.as_str()?.to_string();
+            Some(TaskDef {
+                label,
+                command,
+                args: strings(t.get("args")),
+                env: env_of(t.get("env")),
+                cwd: t.get("cwd").and_then(Value::as_str).map(str::to_string),
+                use_new_terminal: t
+                    .get("use_new_terminal")
+                    .and_then(Value::as_bool)
+                    .unwrap_or(false),
+                allow_concurrent_runs: t
+                    .get("allow_concurrent_runs")
+                    .and_then(Value::as_bool)
+                    .unwrap_or(false),
+                reveal: match t.get("reveal").and_then(Value::as_str) {
+                    Some("no_focus") => Reveal::NoFocus,
+                    Some("never") => Reveal::Never,
+                    _ => Reveal::Always,
+                },
+                hide: match t.get("hide").and_then(Value::as_str) {
+                    Some("always") => Hide::Always,
+                    Some("on_success") => Hide::OnSuccess,
+                    _ => Hide::Never,
+                },
+                shell: shell_of(t.get("shell")),
+                tags: strings(t.get("tags")),
+                source: source.to_string(),
+            })
+        })
+        .collect())
+}
+
+/// VS Code's variables in Zed's terms (as Zed converts `.vscode/tasks.json`).
+fn from_vscode_vars(s: &str) -> String {
+    const MAP: &[(&str, &str)] = &[
+        ("${workspaceFolder}", "${ZED_WORKTREE_ROOT}"),
+        ("${workspaceRoot}", "${ZED_WORKTREE_ROOT}"),
+        ("${file}", "${ZED_FILE}"),
+        ("${fileBasename}", "${ZED_FILENAME}"),
+        ("${fileBasenameNoExtension}", "${ZED_STEM}"),
+        ("${fileDirname}", "${ZED_DIRNAME}"),
+        ("${fileExtname}", "${ZED_EXT}"),
+        ("${relativeFile}", "${ZED_RELATIVE_FILE}"),
+        ("${relativeFileDirname}", "${ZED_RELATIVE_DIR}"),
+        ("${lineNumber}", "${ZED_ROW}"),
+        ("${selectedText}", "${ZED_SELECTED_TEXT}"),
+        ("${cwd}", "${ZED_WORKTREE_ROOT}"),
+    ];
+    let mut s = s.to_string();
+    for (a, b) in MAP {
+        s = s.replace(a, b);
+    }
+    // ${env:NAME}: the environment, as $NAME
+    while let Some(i) = s.find("${env:") {
+        let Some(end) = s[i..].find('}') else {
+            break;
+        };
+        let name = s[i + 6..i + end].to_string();
+        s.replace_range(i..i + end + 1, &format!("${{{name}}}"));
+    }
+    s
+}
+
+/// The tasks of a VS Code `tasks.json` (`{"version": "2.0.0", "tasks":
+/// [...]}`): shell and process tasks with a command.
+pub fn parse_vscode_tasks(text: &str, source: &str) -> Result<Vec<TaskDef>, String> {
+    let v: Value = serde_json::from_str(&strip_jsonc(text)).map_err(|e| e.to_string())?;
+    let list = v
+        .get("tasks")
+        .and_then(Value::as_array)
+        .ok_or("no \"tasks\" in tasks.json")?;
+    Ok(list
+        .iter()
+        .filter_map(|t| {
+            let command = t.get("command")?.as_str()?;
+            let label = t
+                .get("label")
+                .and_then(Value::as_str)
+                .unwrap_or(command)
+                .to_string();
+            let opts = t.get("options");
+            Some(TaskDef {
+                label,
+                command: from_vscode_vars(command),
+                args: strings(t.get("args"))
+                    .iter()
+                    .map(|a| from_vscode_vars(a))
+                    .collect(),
+                env: env_of(opts.and_then(|o| o.get("env")))
+                    .into_iter()
+                    .map(|(k, v)| (k, from_vscode_vars(&v)))
+                    .collect(),
+                cwd: opts
+                    .and_then(|o| o.get("cwd"))
+                    .and_then(Value::as_str)
+                    .map(from_vscode_vars),
+                source: source.to_string(),
+                ..Default::default()
+            })
+        })
+        .collect())
+}
+
+// ---- variables ------------------------------------------------------------
+
+/// The variables a task can use, by name without the `$`.
+pub type Context = BTreeMap<String, String>;
+
+/// Fills in `$NAME`, `${NAME}` and `${NAME:default}` from `vars`, then
+/// from the environment. `None` when a variable has no value and no
+/// default (the task is then not offered). `$$` is a `$`.
+pub fn substitute(s: &str, vars: &Context) -> Option<String> {
+    let lookup = |name: &str| -> Option<String> {
+        vars.get(name).cloned().or_else(|| std::env::var(name).ok())
+    };
+    let b = s.as_bytes();
+    let mut out = String::with_capacity(s.len());
+    let mut i = 0;
+    while i < s.len() {
+        let c = s[i..].chars().next()?;
+        if c != '$' {
+            out.push(c);
+            i += c.len_utf8();
+            continue;
+        }
+        match b.get(i + 1) {
+            Some(b'$') => {
+                out.push('$');
+                i += 2;
+            }
+            Some(b'{') => {
+                // ${NAME} or ${NAME:default}, braces nesting in the default
+                let mut depth = 0;
+                let mut end = None;
+                for (j, ch) in s[i + 2..].char_indices() {
+                    match ch {
+                        '{' => depth += 1,
+                        '}' if depth == 0 => {
+                            end = Some(i + 2 + j);
+                            break;
+                        }
+                        '}' => depth -= 1,
+                        _ => {}
+                    }
+                }
+                let end = end?;
+                let inner = &s[i + 2..end];
+                let (name, default) = match inner.find(':') {
+                    Some(k) => (&inner[..k], Some(&inner[k + 1..])),
+                    None => (inner, None),
+                };
+                match (lookup(name), default) {
+                    (Some(v), _) => out.push_str(&v),
+                    (None, Some(d)) => out.push_str(&substitute(d, vars)?),
+                    (None, None) => return None,
+                }
+                i = end + 1;
+            }
+            Some(&n) if n.is_ascii_alphabetic() || n == b'_' => {
+                let start = i + 1;
+                let mut end = start;
+                while end < b.len() && (b[end].is_ascii_alphanumeric() || b[end] == b'_') {
+                    end += 1;
+                }
+                out.push_str(&lookup(&s[start..end])?);
+                i = end;
+            }
+            _ => {
+                out.push('$');
+                i += 1;
+            }
+        }
+    }
+    Some(out)
+}
+
+/// A task filled in from `vars`; `None` when one of its variables has no
+/// value. The working folder defaults to the project's root, else the
+/// document's folder.
+pub fn resolve(def: &TaskDef, vars: &Context) -> Option<Resolved> {
+    let cwd = match &def.cwd {
+        Some(c) => Some(PathBuf::from(substitute(c, vars)?)),
+        None => vars
+            .get("ZED_WORKTREE_ROOT")
+            .or_else(|| vars.get("ZED_DIRNAME"))
+            .map(PathBuf::from),
+    };
+    Some(Resolved {
+        label: substitute(&def.label, vars)?,
+        command: substitute(&def.command, vars)?,
+        args: def
+            .args
+            .iter()
+            .map(|a| substitute(a, vars))
+            .collect::<Option<_>>()?,
+        env: def
+            .env
+            .iter()
+            .map(|(k, v)| Some((k.clone(), substitute(v, vars)?)))
+            .collect::<Option<_>>()?,
+        cwd,
+        use_new_terminal: def.use_new_terminal,
+        allow_concurrent_runs: def.allow_concurrent_runs,
+        reveal: def.reveal,
+        hide: def.hide,
+        shell: def.shell.clone(),
+    })
+}
+
+/// An argument as a POSIX shell reads it back.
+pub fn quote_posix(a: &str) -> String {
+    if !a.is_empty()
+        && a.chars()
+            .all(|c| c.is_ascii_alphanumeric() || "-_./=:,+@%^".contains(c))
+    {
+        a.to_string()
+    } else {
+        format!("'{}'", a.replace('\'', "'\\''"))
+    }
+}
+
+/// An argument as PowerShell reads it back.
+pub fn quote_powershell(a: &str) -> String {
+    if !a.is_empty()
+        && a.chars()
+            .all(|c| c.is_ascii_alphanumeric() || "-_./=:,+\\".contains(c))
+    {
+        a.to_string()
+    } else {
+        format!("'{}'", a.replace('\'', "''"))
+    }
+}
+
+/// The command line of a task: the command as written (it may use the
+/// shell's own syntax, as in Zed), then the arguments quoted.
+pub fn command_line(r: &Resolved, windows: bool) -> String {
+    let mut line = r.command.clone();
+    for a in &r.args {
+        line.push(' ');
+        line.push_str(&if windows {
+            quote_powershell(a)
+        } else {
+            quote_posix(a)
+        });
+    }
+    line
+}
+
+/// What runs: the task's shell (or the system's) with the command line.
+#[cfg_attr(target_arch = "wasm32", allow(dead_code))]
+pub fn argv(r: &Resolved, windows: bool) -> Vec<String> {
+    let line = command_line(r, windows);
+    match &r.shell {
+        Some(sh) if sh.len() > 1 => {
+            let mut v = sh.clone();
+            v.push(line);
+            v
+        }
+        Some(sh) => {
+            let program = sh[0].clone();
+            let flag = if program.to_ascii_lowercase().contains("powershell")
+                || program.to_ascii_lowercase().contains("pwsh")
+            {
+                "-Command"
+            } else if program.to_ascii_lowercase().ends_with("cmd")
+                || program.to_ascii_lowercase().ends_with("cmd.exe")
+            {
+                "/C"
+            } else {
+                "-c"
+            };
+            vec![program, flag.into(), line]
+        }
+        None if windows => vec![
+            "powershell.exe".into(),
+            "-NoLogo".into(),
+            "-NoProfile".into(),
+            "-Command".into(),
+            line,
+        ],
+        None => {
+            let sh = std::env::var("SHELL").unwrap_or_else(|_| "/bin/sh".into());
+            vec![sh, "-c".into(), line]
+        }
+    }
+}
+
+// ---- what the active document offers ----------------------------------------
+
+/// The folder a document's project starts at: the Folder as Workspace
+/// root it is in, else its git repository, else its folder.
+pub fn project_root(app: &App, path: Option<&Path>) -> Option<PathBuf> {
+    let path = path?;
+    if let Some(r) = app
+        .panels
+        .folders
+        .iter()
+        .filter(|f| path.starts_with(f))
+        .max_by_key(|f| f.components().count())
+    {
+        return Some(r.clone());
+    }
+    if let Some(r) = app.git.root_of(path) {
+        return Some(r.to_path_buf());
+    }
+    // a folder above it with a .zed or .git folder
+    let mut dir = path.parent();
+    while let Some(d) = dir {
+        if d.join(".zed").is_dir() || d.join(".git").exists() {
+            return Some(d.to_path_buf());
+        }
+        dir = d.parent();
+    }
+    path.parent().map(Path::to_path_buf)
+}
+
+/// The variables of tab `index` (Zed's names), with the caret's line and
+/// column, the selection and the outline item the caret is in.
+pub fn context(app: &mut App, index: usize) -> Context {
+    let mut v = Context::new();
+    let di = crate::views::document_index(app, index);
+    let root = project_root(app, app.tabs[di].doc.path.as_deref());
+    // the outline item the caret is in
+    let caret = app.tabs[di].doc.sel.caret;
+    if let Some((_, entries)) = crate::breadcrumbs::outline(app, index) {
+        if let Some(e) = crate::breadcrumbs::containing(&entries, caret).last() {
+            v.insert("ZED_SYMBOL".into(), e.name());
+        }
+    }
+    let tab = &app.tabs[di];
+    let doc = &tab.doc;
+    let line = doc.line_of(caret);
+    v.insert("ZED_ROW".into(), (line + 1).to_string());
+    v.insert(
+        "ZED_COLUMN".into(),
+        (caret - doc.line_start(line) + 1).to_string(),
+    );
+    let sel = doc.selected_text();
+    if !sel.is_empty() {
+        v.insert("ZED_SELECTED_TEXT".into(), sel);
+    }
+    if let Some(path) = &doc.path {
+        let s = |p: &Path| p.display().to_string();
+        v.insert("ZED_FILE".into(), s(path));
+        if let Some(n) = path.file_name() {
+            v.insert("ZED_FILENAME".into(), n.to_string_lossy().into_owned());
+        }
+        if let Some(st) = path.file_stem() {
+            v.insert("ZED_STEM".into(), st.to_string_lossy().into_owned());
+        }
+        if let Some(e) = path.extension() {
+            v.insert("ZED_EXT".into(), format!(".{}", e.to_string_lossy()));
+        }
+        if let Some(d) = path.parent() {
+            v.insert("ZED_DIRNAME".into(), s(d));
+        }
+        if let Some(r) = &root {
+            v.insert("ZED_WORKTREE_ROOT".into(), s(r));
+            if let Ok(rel) = path.strip_prefix(r) {
+                v.insert("ZED_RELATIVE_FILE".into(), s(rel));
+                if let Some(d) = rel.parent() {
+                    v.insert("ZED_RELATIVE_DIR".into(), s(d));
+                }
+            }
+        }
+        language_context(path, &mut v);
+    } else if let Some(r) = root {
+        v.insert("ZED_WORKTREE_ROOT".into(), r.display().to_string());
+    }
+    v
+}
+
+/// The variables a language's tasks need: for Rust the package and the
+/// folder of its `Cargo.toml`, and the module path of the file; for
+/// JavaScript the test runner of `package.json`.
+fn language_context(path: &Path, v: &mut Context) {
+    let mut dir = path.parent();
+    while let Some(d) = dir {
+        let manifest = d.join("Cargo.toml");
+        if let Some(name) = std::fs::read_to_string(&manifest)
+            .ok()
+            .as_deref()
+            .and_then(cargo_package)
+        {
+            v.insert("ZED_CUSTOM_RUST_PACKAGE".into(), name);
+            v.insert(
+                "ZED_CUSTOM_RUST_MANIFEST_DIRNAME".into(),
+                d.display().to_string(),
+            );
+            if let Ok(rel) = path.strip_prefix(d) {
+                v.insert("ZED_CUSTOM_RUST_MODULE_PATH".into(), rust_module_path(rel));
+                if let Some(bin) = rust_bin(rel) {
+                    v.insert("ZED_CUSTOM_RUST_BIN_ARGS".into(), bin);
+                }
+            }
+            break;
+        }
+        if let Ok(text) = std::fs::read_to_string(d.join("package.json")) {
+            v.insert(
+                "ZED_CUSTOM_JS_TEST_RUNNER".into(),
+                js_test_runner(&text).into(),
+            );
+            v.insert("ZED_CUSTOM_PACKAGE_DIR".into(), d.display().to_string());
+            break;
+        }
+        dir = d.parent();
+    }
+}
+
+/// `[package] name` of a `Cargo.toml`.
+pub fn cargo_package(toml: &str) -> Option<String> {
+    let mut in_package = false;
+    for line in toml.lines() {
+        let l = line.trim();
+        if l.starts_with('[') {
+            in_package = l == "[package]";
+            continue;
+        }
+        if in_package {
+            if let Some(rest) = l.strip_prefix("name") {
+                let rest = rest.trim_start().strip_prefix('=')?.trim();
+                return Some(rest.trim_matches('"').trim_matches('\'').to_string());
+            }
+        }
+    }
+    None
+}
+
+/// The module path of a source file of a crate (`src/a/b.rs`: `a::b`;
+/// `lib.rs`, `main.rs` and `mod.rs` name their folder).
+pub fn rust_module_path(rel: &Path) -> String {
+    let mut parts: Vec<String> = rel
+        .components()
+        .map(|c| c.as_os_str().to_string_lossy().into_owned())
+        .collect();
+    if parts.first().map(String::as_str) == Some("src") {
+        parts.remove(0);
+    } else if matches!(
+        parts.first().map(String::as_str),
+        Some("tests" | "examples" | "benches")
+    ) {
+        // a target of its own: its modules start from the file
+        parts.drain(..parts.len().saturating_sub(1));
+    }
+    if parts.first().map(String::as_str) == Some("bin") {
+        parts.drain(..2.min(parts.len()));
+    }
+    if let Some(last) = parts.last_mut() {
+        let stem = last.trim_end_matches(".rs").to_string();
+        *last = stem;
+    }
+    if matches!(
+        parts.last().map(String::as_str),
+        Some("mod" | "lib" | "main")
+    ) {
+        parts.pop();
+    }
+    if rel.starts_with("tests") || rel.starts_with("examples") || rel.starts_with("benches") {
+        parts.clear();
+    }
+    parts.join("::")
+}
+
+/// `--bin <name>` for `src/bin/<name>.rs`, `--example <name>` for an
+/// example.
+fn rust_bin(rel: &Path) -> Option<String> {
+    let parts: Vec<String> = rel
+        .components()
+        .map(|c| c.as_os_str().to_string_lossy().into_owned())
+        .collect();
+    let stem = |s: &str| s.trim_end_matches(".rs").to_string();
+    match parts
+        .iter()
+        .map(String::as_str)
+        .collect::<Vec<_>>()
+        .as_slice()
+    {
+        ["src", "bin", f] => Some(format!("--bin {}", stem(f))),
+        ["src", "bin", d, _] => Some(format!("--bin {d}")),
+        ["examples", f] => Some(format!("--example {}", stem(f))),
+        _ => None,
+    }
+}
+
+/// The test runner a `package.json` uses: vitest, jest, mocha, else
+/// Node's own.
+pub fn js_test_runner(package_json: &str) -> &'static str {
+    for r in ["vitest", "jest", "mocha", "jasmine"] {
+        if package_json.contains(&format!("\"{r}\"")) {
+            return r;
+        }
+    }
+    "node"
+}
+
+fn def(label: &str, command: &str, args: &[&str], cwd: Option<&str>, tags: &[&str]) -> TaskDef {
+    TaskDef {
+        label: label.into(),
+        command: command.into(),
+        args: args.iter().map(|a| a.to_string()).collect(),
+        cwd: cwd.map(str::to_string),
+        tags: tags.iter().map(|t| t.to_string()).collect(),
+        source: "language".into(),
+        ..Default::default()
+    }
+}
+
+/// The tasks a language brings (zedex's, in short), for the document's
+/// language (`rust`, `python`...): those with tags run from runnables.
+pub fn language_tasks(lang: &str) -> Vec<TaskDef> {
+    let rust_dir = Some("$ZED_CUSTOM_RUST_MANIFEST_DIRNAME");
+    let pkg = "$ZED_CUSTOM_RUST_PACKAGE";
+    match lang {
+        "rust" => vec![
+            def(
+                "Check (package: $ZED_CUSTOM_RUST_PACKAGE)",
+                "cargo",
+                &["check", "-p", pkg],
+                rust_dir,
+                &[],
+            ),
+            def(
+                "Check all targets (workspace)",
+                "cargo",
+                &["check", "--workspace", "--all-targets"],
+                rust_dir,
+                &[],
+            ),
+            def(
+                "Test (package: $ZED_CUSTOM_RUST_PACKAGE)",
+                "cargo",
+                &["test", "-p", pkg],
+                rust_dir,
+                &[],
+            ),
+            def(
+                "Run (package: $ZED_CUSTOM_RUST_PACKAGE)",
+                "cargo",
+                &["run", "-p", pkg],
+                rust_dir,
+                &[],
+            ),
+            def("Clean", "cargo", &["clean"], rust_dir, &[]),
+            def(
+                "Test '$ZED_RUNNABLE_SYMBOL' (package: $ZED_CUSTOM_RUST_PACKAGE)",
+                "cargo",
+                &[
+                    "test",
+                    "-p",
+                    pkg,
+                    "--",
+                    "--nocapture",
+                    "--include-ignored",
+                    "${ZED_CUSTOM_RUST_TEST_PATH}",
+                ],
+                rust_dir,
+                &["rust-test"],
+            ),
+            def(
+                "Test mod '$ZED_RUNNABLE_SYMBOL' (package: $ZED_CUSTOM_RUST_PACKAGE)",
+                "cargo",
+                &["test", "-p", pkg, "--", "${ZED_CUSTOM_RUST_TEST_PATH}::"],
+                rust_dir,
+                &["rust-mod-test"],
+            ),
+            def(
+                "Doc tests (package: $ZED_CUSTOM_RUST_PACKAGE)",
+                "cargo",
+                &["test", "--doc", "-p", pkg, "--", "${ZED_SYMBOL:}"],
+                rust_dir,
+                &["rust-doc-test"],
+            ),
+            def(
+                "Run main (package: $ZED_CUSTOM_RUST_PACKAGE)",
+                "cargo run -p $ZED_CUSTOM_RUST_PACKAGE ${ZED_CUSTOM_RUST_BIN_ARGS:}",
+                &[],
+                rust_dir,
+                &["rust-main"],
+            ),
+        ],
+        "python" => vec![
+            def(
+                "Run '$ZED_FILENAME'",
+                "python3",
+                &["$ZED_FILE"],
+                Some("$ZED_DIRNAME"),
+                &["python-module-main-method"],
+            ),
+            def(
+                "Test file '$ZED_FILENAME' (pytest)",
+                "python3",
+                &["-m", "pytest", "$ZED_FILE"],
+                None,
+                &[],
+            ),
+            def(
+                "Test '$ZED_RUNNABLE_SYMBOL' (pytest)",
+                "python3",
+                &["-m", "pytest", "$ZED_FILE::${ZED_CUSTOM_PYTHON_TEST_PATH}"],
+                None,
+                &[
+                    "python-pytest-method",
+                    "python-pytest-class",
+                    "python-unittest-class",
+                    "python-unittest-method",
+                ],
+            ),
+        ],
+        "go" => vec![
+            def(
+                "Run package",
+                "go",
+                &["run", "."],
+                Some("$ZED_DIRNAME"),
+                &["go-main"],
+            ),
+            def(
+                "Test package",
+                "go",
+                &["test"],
+                Some("$ZED_DIRNAME"),
+                &["go-package-test"],
+            ),
+            def("Test all packages", "go", &["test", "./..."], None, &[]),
+            def(
+                "Test '$ZED_RUNNABLE_SYMBOL'",
+                "go",
+                &["test", "-run", "^$ZED_RUNNABLE_SYMBOL$"],
+                Some("$ZED_DIRNAME"),
+                &["go-test", "go-example", "go-testify-suite"],
+            ),
+            def(
+                "Benchmark '$ZED_RUNNABLE_SYMBOL'",
+                "go",
+                &[
+                    "test",
+                    "-benchmem",
+                    "-run=^$$",
+                    "-bench",
+                    "^$ZED_RUNNABLE_SYMBOL$",
+                ],
+                Some("$ZED_DIRNAME"),
+                &["go-benchmark"],
+            ),
+            def(
+                "Fuzz '$ZED_RUNNABLE_SYMBOL'",
+                "go",
+                &["test", "-fuzz=^$ZED_RUNNABLE_SYMBOL$"],
+                Some("$ZED_DIRNAME"),
+                &["go-fuzz"],
+            ),
+            def(
+                "Generate",
+                "go",
+                &["generate"],
+                Some("$ZED_DIRNAME"),
+                &["go-generate"],
+            ),
+        ],
+        "javascript" | "typescript" | "tsx" => vec![
+            def(
+                "Run '$ZED_FILENAME' with Node",
+                "node",
+                &["$ZED_FILE"],
+                Some("$ZED_DIRNAME"),
+                &[],
+            ),
+            def(
+                "Test '$ZED_RUNNABLE_SYMBOL'",
+                "${ZED_CUSTOM_JS_TEST_COMMAND}",
+                &[],
+                Some("${ZED_CUSTOM_PACKAGE_DIR:$ZED_DIRNAME}"),
+                &["js-test"],
+            ),
+        ],
+        "json" => vec![def(
+            "npm run $ZED_RUNNABLE_SYMBOL",
+            "npm",
+            &["run", "$ZED_RUNNABLE_SYMBOL"],
+            Some("$ZED_DIRNAME"),
+            &["package-script"],
+        )],
+        "bash" => vec![def(
+            "Run '$ZED_FILENAME'",
+            "bash",
+            &["$ZED_FILE"],
+            Some("$ZED_DIRNAME"),
+            &["bash-script"],
+        )],
+        "c" => vec![def(
+            "Build and run '$ZED_FILENAME'",
+            "cc \"$ZED_FILE\" -o \"$ZED_DIRNAME/$ZED_STEM\" && \"$ZED_DIRNAME/$ZED_STEM\"",
+            &[],
+            Some("$ZED_DIRNAME"),
+            &["c-main"],
+        )],
+        "cpp" => vec![def(
+            "Build and run '$ZED_FILENAME'",
+            "c++ \"$ZED_FILE\" -o \"$ZED_DIRNAME/$ZED_STEM\" && \"$ZED_DIRNAME/$ZED_STEM\"",
+            &[],
+            Some("$ZED_DIRNAME"),
+            &["cpp-main"],
+        )],
+        _ => Vec::new(),
+    }
+}
+
+/// The variables a runnable adds: `$ZED_RUNNABLE_SYMBOL`, its captures as
+/// `$ZED_CUSTOM_<name>`, and the test paths the language tasks use.
+pub fn runnable_context(r: &nex_syntax::Runnable, vars: &mut Context) {
+    vars.insert("ZED_RUNNABLE_SYMBOL".into(), r.symbol.clone());
+    for (k, v) in &r.captures {
+        vars.insert(format!("ZED_CUSTOM_{k}"), v.clone());
+    }
+    // Rust: module path and name (cargo test matches a part of the path)
+    let module = vars
+        .get("ZED_CUSTOM_RUST_MODULE_PATH")
+        .cloned()
+        .unwrap_or_default();
+    let test = if module.is_empty() {
+        r.symbol.clone()
+    } else {
+        format!("{module}::{}", r.symbol)
+    };
+    vars.insert("ZED_CUSTOM_RUST_TEST_PATH".into(), test);
+    // Python: Class::method for a test in a class
+    let class = r
+        .captures
+        .get("unittest_class_name")
+        .or_else(|| r.captures.get("pytest_class_name"))
+        .filter(|c| **c != r.symbol);
+    let py = match class {
+        Some(c) => format!("{c}::{}", r.symbol),
+        None => r.symbol.clone(),
+    };
+    vars.insert("ZED_CUSTOM_PYTHON_TEST_PATH".into(), py);
+    // JavaScript: the runner's command for one test
+    let name = r.symbol.trim_matches(|c| c == '"' || c == '\'' || c == '`');
+    let file = vars.get("ZED_FILE").cloned().unwrap_or_default();
+    let q = |s: &str| quote_posix(s);
+    let cmd = match vars
+        .get("ZED_CUSTOM_JS_TEST_RUNNER")
+        .map(String::as_str)
+        .unwrap_or("node")
+    {
+        "vitest" => format!("npx vitest run {} -t {}", q(&file), q(name)),
+        "jest" => format!("npx jest {} -t {}", q(&file), q(name)),
+        "mocha" => format!("npx mocha {} -g {}", q(&file), q(name)),
+        "jasmine" => format!("npx jasmine {} --filter={}", q(&file), q(name)),
+        _ => format!("node --test --test-name-pattern={} {}", q(name), q(&file)),
+    };
+    vars.insert("ZED_CUSTOM_JS_TEST_COMMAND".into(), cmd);
+}
+
+/// The `tasks.json` files of a project, in order: the project's
+/// `.zed/tasks.json`, its `.vscode/tasks.json`, then NotepadEX's own
+/// (for every project).
+pub fn task_files(app: &App, root: Option<&Path>) -> Vec<(PathBuf, bool)> {
+    let mut out = Vec::new();
+    let mut roots: Vec<PathBuf> = root.map(Path::to_path_buf).into_iter().collect();
+    for f in &app.panels.folders {
+        if !roots.contains(f) {
+            roots.push(f.clone());
+        }
+    }
+    for r in roots {
+        out.push((r.join(".zed").join("tasks.json"), false));
+        out.push((r.join(".vscode").join("tasks.json"), true));
+    }
+    out.push((global_tasks_file(), false));
+    out
+}
+
+pub fn global_tasks_file() -> PathBuf {
+    crate::app::config_dir().join("tasks.json")
+}
+
+/// Every task of the project's files, and the errors of those that do
+/// not read.
+pub fn file_tasks(app: &App, root: Option<&Path>) -> (Vec<TaskDef>, Vec<String>) {
+    let mut tasks = Vec::new();
+    let mut errors = Vec::new();
+    for (path, vscode) in task_files(app, root) {
+        let Ok(text) = std::fs::read_to_string(&path) else {
+            continue;
+        };
+        let source = path.display().to_string();
+        let parsed = if vscode {
+            parse_vscode_tasks(&text, &source)
+        } else {
+            parse_tasks_json(&text, &source)
+        };
+        match parsed {
+            Ok(t) => tasks.extend(t),
+            Err(e) => errors.push(format!("{source}: {e}")),
+        }
+    }
+    (tasks, errors)
+}
+
+/// The grammar name of tab `index`'s language (`rust`), if it has one.
+fn grammar_of(app: &App, index: usize) -> Option<&'static str> {
+    let di = crate::views::document_index(app, index);
+    let lang = crate::lsp::language_of(app, di);
+    let file = app.tabs[di]
+        .doc
+        .path
+        .as_deref()
+        .and_then(|p| p.file_name())
+        .and_then(|n| n.to_str());
+    nex_syntax::grammars::for_npp_language(lang, file).map(|g| match g.name {
+        // JavaScript is parsed as TSX in zedex, but runs as JavaScript
+        "jsonc" => "json",
+        n => n,
+    })
+}
+
+// ---- the session's tasks ------------------------------------------------------
+
+/// The tasks offered and the last one run.
+#[derive(Default)]
+pub struct Tasks {
+    /// The last task run, for Rerun Last Task.
+    pub last: Option<Resolved>,
+    /// Labels run, the latest first (they come first in the list).
+    pub recent: Vec<String>,
+    /// The palette's `!` list, and what each row runs.
+    pub offered: Vec<Resolved>,
+    offered_for: Option<(u64, u64, usize)>,
+    /// Each tab's runnables: revision, and line to what runs there.
+    runnables: std::collections::HashMap<u64, (u64, Vec<(usize, nex_syntax::Runnable)>)>,
+}
+
+/// The runnables of tab `index` by line, kept for its revision.
+pub fn runnables_of(app: &mut App, index: usize) -> Vec<(usize, nex_syntax::Runnable)> {
+    let di = crate::views::document_index(app, index);
+    let (id, rev) = (app.tabs[di].id, app.tabs[di].doc.revision());
+    if let Some((r, list)) = app.tasks.runnables.get(&id) {
+        if *r == rev {
+            return list.clone();
+        }
+    }
+    let lang = crate::lsp::language_of(app, di);
+    let tab = &app.tabs[di];
+    let list: Vec<(usize, nex_syntax::Runnable)> = app
+        .syntax
+        .runnables(tab.id, lang, &tab.doc)
+        .map(|items| {
+            items
+                .iter()
+                .map(|r| {
+                    let line = tab.doc.line_of(tab.doc.offset_to_char(r.run.start));
+                    (line, r.clone())
+                })
+                .collect()
+        })
+        .unwrap_or_default();
+    app.tasks.runnables.insert(id, (rev, list.clone()));
+    list
+}
+
+/// The tasks for a runnable: those whose tags it has, from the files
+/// first, then the language's.
+fn tasks_for_runnable(app: &mut App, index: usize, r: &nex_syntax::Runnable) -> Vec<Resolved> {
+    let mut vars = context(app, index);
+    runnable_context(r, &mut vars);
+    let root = vars.get("ZED_WORKTREE_ROOT").map(PathBuf::from);
+    let (files, _) = file_tasks(app, root.as_deref());
+    let lang = grammar_of(app, index).unwrap_or("");
+    files
+        .into_iter()
+        .chain(language_tasks(lang))
+        .filter(|d| d.tags.iter().any(|t| r.tags.contains(t)))
+        .filter_map(|d| resolve(&d, &vars))
+        .collect()
+}
+
+/// Every task that can run for tab `index` now: recent ones first, then
+/// the project's files, then the language's (without tags).
+pub fn offered(app: &mut App, index: usize) -> (Vec<Resolved>, Vec<String>) {
+    let vars = context(app, index);
+    let root = vars.get("ZED_WORKTREE_ROOT").map(PathBuf::from);
+    let (files, errors) = file_tasks(app, root.as_deref());
+    let lang = grammar_of(app, index).unwrap_or("");
+    let mut list: Vec<Resolved> = files
+        .into_iter()
+        .chain(
+            language_tasks(lang)
+                .into_iter()
+                .filter(|d| d.tags.is_empty()),
+        )
+        .filter_map(|d| resolve(&d, &vars))
+        .collect();
+    // the runnable at the caret, too
+    let line = {
+        let di = crate::views::document_index(app, index);
+        let d = &app.tabs[di].doc;
+        d.line_of(d.sel.caret)
+    };
+    if let Some((_, r)) = runnables_of(app, index)
+        .into_iter()
+        .rfind(|(l, _)| *l <= line)
+    {
+        for t in tasks_for_runnable(app, index, &r) {
+            list.insert(0, t);
+        }
+    }
+    let mut seen = std::collections::HashSet::new();
+    list.retain(|t| seen.insert(t.label.clone()));
+    let recent = &app.tasks.recent;
+    list.sort_by_key(|t| {
+        recent
+            .iter()
+            .position(|l| *l == t.label)
+            .unwrap_or(usize::MAX)
+    });
+    (list, errors)
+}
+
+/// Runs a resolved task in a terminal of its own.
+pub fn run_task(app: &mut App, ctx: &egui::Context, task: Resolved) {
+    #[cfg(not(target_arch = "wasm32"))]
+    {
+        let windows = cfg!(windows);
+        let line = command_line(&task, windows);
+        let result = crate::terminal::spawn_task(
+            app,
+            ctx,
+            &task.label,
+            &line,
+            argv(&task, windows),
+            task.cwd.clone(),
+            task.env.clone(),
+            task.reveal,
+            task.hide,
+            task.use_new_terminal,
+            task.allow_concurrent_runs,
+        );
+        match result {
+            Ok(()) => {
+                app.tasks.recent.retain(|l| *l != task.label);
+                app.tasks.recent.insert(0, task.label.clone());
+                app.tasks.recent.truncate(20);
+                app.tasks.last = Some(task);
+            }
+            Err(e) => app.notify(ctx, format!("The task could not start: {e}")),
+        }
+    }
+    #[cfg(target_arch = "wasm32")]
+    {
+        let _ = task;
+        app.notify(ctx, "Tasks do not run in the web app");
+    }
+}
+
+/// Runs the task of the runnable on `line` of tab `index` (the first
+/// that fits, as Zed's run button does).
+pub fn run_runnable_at(app: &mut App, ctx: &egui::Context, index: usize, line: usize) {
+    let found = runnables_of(app, index)
+        .into_iter()
+        .filter(|(l, _)| *l == line)
+        .map(|(_, r)| r)
+        .collect::<Vec<_>>();
+    for r in found {
+        if let Some(t) = tasks_for_runnable(app, index, &r).into_iter().next() {
+            run_task(app, ctx, t);
+            return;
+        }
+    }
+    app.notify(ctx, "No task runs here");
+}
+
+/// Opens (or makes) a `tasks.json` with an example task.
+fn edit(app: &mut App, ctx: &egui::Context, path: PathBuf) {
+    if !path.exists() {
+        if let Some(d) = path.parent() {
+            let _ = std::fs::create_dir_all(d);
+        }
+        let example = "// Tasks of this project, in Zed's format: Run > Run Task… lists them.\n\
+// Variables: $ZED_FILE, $ZED_FILENAME, $ZED_DIRNAME, $ZED_STEM, $ZED_RELATIVE_FILE,\n\
+// $ZED_WORKTREE_ROOT, $ZED_ROW, $ZED_COLUMN, $ZED_SYMBOL, $ZED_SELECTED_TEXT,\n\
+// with a default: ${ZED_SELECTED_TEXT:nothing}\n\
+[\n  {\n    \"label\": \"Example task\",\n    \"command\": \"echo\",\n    \"args\": [\"$ZED_FILENAME\", \"line\", \"$ZED_ROW\"],\n    // \"cwd\": \"$ZED_WORKTREE_ROOT\",\n    // \"env\": { \"NAME\": \"value\" },\n    // \"use_new_terminal\": false,\n    // \"allow_concurrent_runs\": false,\n    // \"reveal\": \"always\",       // or \"no_focus\", \"never\"\n    // \"hide\": \"never\",          // or \"always\", \"on_success\"\n    // \"tags\": [\"rust-test\"]     // run from these runnables' ▶ too\n  }\n]\n";
+        if let Err(e) = std::fs::write(&path, example) {
+            app.notify(ctx, format!("{}: {e}", path.display()));
+            return;
+        }
+    }
+    app.open_path(&path);
+}
+
+pub fn run(app: &mut App, ctx: &egui::Context, id: i32) {
+    if crate::platform::IS_WEB {
+        app.notify(ctx, "Tasks do not run in the web app");
+        return;
+    }
+    let index = app.active.min(app.tabs.len() - 1);
+    match id {
+        CMD_TASK_SPAWN => app.palette.show("!"),
+        CMD_TASK_RERUN => match app.tasks.last.clone() {
+            Some(t) => run_task(app, ctx, t),
+            None => app.palette.show("!"),
+        },
+        CMD_TASK_RUNNABLE => {
+            let di = crate::views::document_index(app, index);
+            let line = app.tabs[di].doc.line_of(app.tabs[di].doc.sel.caret);
+            let at = runnables_of(app, index)
+                .into_iter()
+                .filter(|(l, _)| *l <= line)
+                .map(|(l, _)| l)
+                .next_back();
+            match at {
+                Some(l) => run_runnable_at(app, ctx, index, l),
+                None => app.notify(ctx, "No test or main function above the caret"),
+            }
+        }
+        CMD_TASK_STOP =>
+        {
+            #[cfg(not(target_arch = "wasm32"))]
+            if !crate::terminal::stop_task(app) {
+                app.notify(ctx, "No task is running");
+            }
+        }
+        CMD_TASK_EDIT => {
+            let di = crate::views::document_index(app, index);
+            let root = project_root(app, app.tabs[di].doc.path.as_deref())
+                .or_else(|| app.panels.folders.first().cloned());
+            match root {
+                Some(r) => edit(app, ctx, r.join(".zed").join("tasks.json")),
+                None => app.notify(
+                    ctx,
+                    "Save the document, or open a folder as workspace, to have project tasks",
+                ),
+            }
+        }
+        CMD_TASK_EDIT_GLOBAL => edit(app, ctx, global_tasks_file()),
+        _ => {}
+    }
+}
+
+/// Once a frame: the palette's `!` list, the runnables of the visible
+/// tabs for their ▶, and the tasks that ended.
+pub fn frame(app: &mut App, ctx: &egui::Context) {
+    if app.tabs.is_empty() {
+        return;
+    }
+    #[cfg(not(target_arch = "wasm32"))]
+    for (label, code) in crate::terminal::poll_tasks(app) {
+        if code == 0 {
+            app.notify(ctx, format!("Task \"{label}\" finished"));
+        } else {
+            app.notify(
+                ctx,
+                format!("Task \"{label}\" failed with exit code {code}"),
+            );
+        }
+    }
+    let ids: std::collections::HashSet<u64> = app.tabs.iter().map(|t| t.id).collect();
+    app.tasks.runnables.retain(|id, _| ids.contains(id));
+    // the ▶ of the tabs on screen
+    for sub in [false, true] {
+        let Some(index) = crate::views::shown(app, sub) else {
+            continue;
+        };
+        let lines: std::collections::BTreeSet<usize> = if crate::platform::IS_WEB {
+            Default::default()
+        } else {
+            runnables_of(app, index)
+                .into_iter()
+                .map(|(l, _)| l)
+                .collect()
+        };
+        let view = &mut app.tabs[index].view;
+        let marks = (!lines.is_empty()).then(|| std::sync::Arc::new(lines));
+        if view.runnables != marks {
+            view.runnables = marks;
+        }
+        if let Some(line) = view.runnable_clicked.take() {
+            run_runnable_at(app, ctx, index, line);
+        }
+    }
+    // the palette's list
+    if app.palette.open && app.palette.query.starts_with('!') {
+        let index = app.active.min(app.tabs.len() - 1);
+        let di = crate::views::document_index(app, index);
+        let key = (
+            app.tabs[di].id,
+            app.tabs[di].doc.revision(),
+            app.tabs[di].doc.sel.caret,
+        );
+        if app.tasks.offered_for != Some(key) {
+            let (list, errors) = offered(app, index);
+            app.palette.tasks = Some(
+                list.iter()
+                    .map(|t| crate::palette::SymbolEntry {
+                        label: t.label.clone(),
+                        detail: command_line(t, cfg!(windows)),
+                    })
+                    .chain(errors.into_iter().map(|e| crate::palette::SymbolEntry {
+                        label: "tasks.json could not be read".into(),
+                        detail: e,
+                    }))
+                    .collect(),
+            );
+            app.tasks.offered = list;
+            app.tasks.offered_for = Some(key);
+        }
+    } else {
+        app.tasks.offered_for = None;
+    }
+}
+
+/// The palette's `!` row `i` was chosen.
+pub fn run_offered(app: &mut App, ctx: &egui::Context, i: usize) {
+    if let Some(t) = app.tasks.offered.get(i).cloned() {
+        run_task(app, ctx, t);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn vars(pairs: &[(&str, &str)]) -> Context {
+        pairs
+            .iter()
+            .map(|(k, v)| (k.to_string(), v.to_string()))
+            .collect()
+    }
+
+    #[test]
+    fn jsonc_comments_and_trailing_commas() {
+        let t = "// tasks\n[\n  { \"label\": \"a // not a comment\", /* x */ \"command\": \"ls\", },\n]\n";
+        let v: Value = serde_json::from_str(&strip_jsonc(t)).unwrap();
+        assert_eq!(v[0]["label"], "a // not a comment");
+        assert_eq!(v[0]["command"], "ls");
+    }
+
+    #[test]
+    fn zed_tasks_json() {
+        let t = r#"[
+          {"label": "Build", "command": "make", "args": ["-j", 4], "env": {"CC": "clang"},
+           "cwd": "$ZED_WORKTREE_ROOT", "reveal": "no_focus", "hide": "on_success",
+           "use_new_terminal": true, "allow_concurrent_runs": true, "tags": ["c-main"],
+           "shell": {"with_arguments": {"program": "bash", "args": ["-lc"]}}},
+          {"label": "no command"}
+        ]"#;
+        let list = parse_tasks_json(t, "x").unwrap();
+        assert_eq!(list.len(), 1);
+        let b = &list[0];
+        assert_eq!(b.args, ["-j", "4"]);
+        assert_eq!(b.env["CC"], "clang");
+        assert_eq!(b.reveal, Reveal::NoFocus);
+        assert_eq!(b.hide, Hide::OnSuccess);
+        assert!(b.use_new_terminal && b.allow_concurrent_runs);
+        assert_eq!(b.tags, ["c-main"]);
+        assert_eq!(
+            b.shell.as_deref(),
+            Some(&["bash".to_string(), "-lc".to_string()][..])
+        );
+        assert!(parse_tasks_json("{}", "x").is_err());
+    }
+
+    #[test]
+    fn vscode_tasks_are_converted() {
+        let t = r#"{"version": "2.0.0", "tasks": [
+            {"label": "lint", "type": "shell", "command": "eslint ${file}",
+             "args": ["--cwd", "${workspaceFolder}"], "options": {"cwd": "${fileDirname}",
+             "env": {"HOME2": "${env:HOME}"}}}
+        ]}"#;
+        let list = parse_vscode_tasks(t, "x").unwrap();
+        assert_eq!(list[0].command, "eslint ${ZED_FILE}");
+        assert_eq!(list[0].args[1], "${ZED_WORKTREE_ROOT}");
+        assert_eq!(list[0].cwd.as_deref(), Some("${ZED_DIRNAME}"));
+        assert_eq!(list[0].env["HOME2"], "${HOME}");
+    }
+
+    #[test]
+    fn variables_and_defaults() {
+        let v = vars(&[("ZED_FILE", "/a/b.rs"), ("ZED_ROW", "3")]);
+        assert_eq!(substitute("$ZED_FILE:$ZED_ROW", &v).unwrap(), "/a/b.rs:3");
+        assert_eq!(substitute("${ZED_FILE}x", &v).unwrap(), "/a/b.rsx");
+        assert_eq!(substitute("${ZED_SELECTED_TEXT:none}", &v).unwrap(), "none");
+        assert_eq!(
+            substitute("${ZED_SELECTED_TEXT:$ZED_ROW}", &v).unwrap(),
+            "3"
+        );
+        assert_eq!(substitute("${ZED_SELECTED_TEXT:}", &v).unwrap(), "");
+        assert_eq!(substitute("cost $$5", &v).unwrap(), "cost $5");
+        assert_eq!(substitute("a $ b", &v).unwrap(), "a $ b");
+        assert!(substitute("$ZED_SELECTED_TEXT", &v).is_none());
+        // a task with a variable that has no value is not offered
+        let d = TaskDef {
+            label: "x".into(),
+            command: "echo".into(),
+            args: vec!["$ZED_SYMBOL".into()],
+            ..Default::default()
+        };
+        assert!(resolve(&d, &v).is_none());
+    }
+
+    #[test]
+    fn resolving_and_command_lines() {
+        let v = vars(&[("ZED_FILE", "/p/it's here.txt"), ("ZED_DIRNAME", "/p")]);
+        let d = TaskDef {
+            label: "Cat $ZED_FILE".into(),
+            command: "cat".into(),
+            args: vec!["$ZED_FILE".into(), "-n".into()],
+            ..Default::default()
+        };
+        let r = resolve(&d, &v).unwrap();
+        assert_eq!(r.cwd.as_deref(), Some(Path::new("/p")));
+        assert_eq!(command_line(&r, false), "cat '/p/it'\\''s here.txt' -n");
+        assert_eq!(command_line(&r, true), "cat '/p/it''s here.txt' -n");
+        let a = argv(&r, false);
+        assert_eq!(a[1], "-c");
+        let mut with_shell = r.clone();
+        with_shell.shell = Some(vec!["pwsh".into()]);
+        assert_eq!(argv(&with_shell, true)[1], "-Command");
+        with_shell.shell = Some(vec!["bash".into(), "-lc".into()]);
+        assert_eq!(argv(&with_shell, false)[..2], ["bash", "-lc"]);
+    }
+
+    #[test]
+    fn rust_packages_and_module_paths() {
+        assert_eq!(
+            cargo_package("[workspace]\n[package]\nname = \"nex-core\"\nversion = \"1\"\n")
+                .as_deref(),
+            Some("nex-core")
+        );
+        assert_eq!(cargo_package("[workspace]\nmembers = []\n"), None);
+        assert_eq!(rust_module_path(Path::new("src/lib.rs")), "");
+        assert_eq!(rust_module_path(Path::new("src/a/b.rs")), "a::b");
+        assert_eq!(rust_module_path(Path::new("src/a/mod.rs")), "a");
+        assert_eq!(rust_module_path(Path::new("tests/it.rs")), "");
+        assert_eq!(
+            rust_bin(Path::new("src/bin/tool.rs")).as_deref(),
+            Some("--bin tool")
+        );
+        assert_eq!(rust_bin(Path::new("src/main.rs")), None);
+    }
+
+    #[test]
+    fn language_tasks_resolve_for_a_runnable() {
+        let mut v = vars(&[
+            ("ZED_FILE", "/p/src/a.rs"),
+            ("ZED_DIRNAME", "/p/src"),
+            ("ZED_CUSTOM_RUST_PACKAGE", "demo"),
+            ("ZED_CUSTOM_RUST_MANIFEST_DIRNAME", "/p"),
+            ("ZED_CUSTOM_RUST_MODULE_PATH", "a"),
+        ]);
+        let r = nex_syntax::Runnable {
+            tags: vec!["rust-test".into()],
+            run: 0..1,
+            symbol: "adds".into(),
+            captures: Default::default(),
+        };
+        runnable_context(&r, &mut v);
+        let test = language_tasks("rust")
+            .into_iter()
+            .find(|d| d.tags.contains(&"rust-test".to_string()))
+            .unwrap();
+        let t = resolve(&test, &v).unwrap();
+        assert_eq!(t.label, "Test 'adds' (package: demo)");
+        assert_eq!(t.args.last().unwrap(), "a::adds");
+        assert_eq!(t.cwd.as_deref(), Some(Path::new("/p")));
+        // the JavaScript runner of package.json
+        assert_eq!(
+            js_test_runner("{\"devDependencies\": {\"vitest\": \"1\"}}"),
+            "vitest"
+        );
+        assert_eq!(js_test_runner("{}"), "node");
+    }
+}

@@ -523,6 +523,12 @@ impl App {
                     }
                     return;
                 }
+                Action::Task(i) => {
+                    self.palette.close();
+                    self.tab().view.focus = true;
+                    crate::tasks::run_offered(self, ctx, i);
+                    return;
+                }
                 Action::Line(line) => {
                     let tab = self.tab();
                     let pos = tab.doc.line_start(line - 1);

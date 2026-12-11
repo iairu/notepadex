@@ -79,6 +79,159 @@ pub struct Terminal {
     scrolled: usize,
     #[cfg(not(target_arch = "wasm32"))]
     session: Option<native::Session>,
+    /// Tasks run in terminals of their own (crate::tasks), the latest
+    /// last.
+    #[cfg(not(target_arch = "wasm32"))]
+    pub tasks: Vec<TaskTerminal>,
+    /// The task terminal shown, else the shell.
+    #[cfg_attr(target_arch = "wasm32", allow(dead_code))]
+    pub showing: Option<usize>,
+}
+
+/// A task running, or run, in a terminal of its own.
+#[cfg(not(target_arch = "wasm32"))]
+pub struct TaskTerminal {
+    pub label: String,
+    /// The command line, shown in the caption's tooltip.
+    pub command: String,
+    session: native::Session,
+    /// Its exit code once it ended.
+    pub exit: Option<i32>,
+    /// Close it when it ends: always, or when it succeeded.
+    pub hide: crate::tasks::Hide,
+}
+
+/// Starts a task in a terminal of its own: `argv` in `cwd` with `env`.
+/// A finished terminal of the same label is reused unless `new_terminal`;
+/// one still running is shown again unless `concurrent`.
+#[cfg(not(target_arch = "wasm32"))]
+#[allow(clippy::too_many_arguments)]
+pub fn spawn_task(
+    app: &mut App,
+    ctx: &egui::Context,
+    label: &str,
+    command: &str,
+    argv: Vec<String>,
+    cwd: Option<std::path::PathBuf>,
+    env: Vec<(String, String)>,
+    reveal: crate::tasks::Reveal,
+    hide: crate::tasks::Hide,
+    new_terminal: bool,
+    concurrent: bool,
+) -> Result<(), String> {
+    use crate::tasks::Reveal;
+    let t = &mut app.terminal;
+    if !concurrent {
+        if let Some(i) = t
+            .tasks
+            .iter()
+            .position(|k| k.label == label && k.exit.is_none())
+        {
+            if reveal != Reveal::Never {
+                t.showing = Some(i);
+                t.open = true;
+                t.focus = reveal == Reveal::Always;
+            }
+            return Ok(());
+        }
+    }
+    let session = native::Session::start_program(ctx, cwd, 24, 80, argv, env)?;
+    let task = TaskTerminal {
+        label: label.to_string(),
+        command: command.to_string(),
+        session,
+        exit: None,
+        hide,
+    };
+    let reuse = (!new_terminal)
+        .then(|| {
+            t.tasks
+                .iter()
+                .position(|k| k.label == label && k.exit.is_some())
+        })
+        .flatten();
+    let i = match reuse {
+        Some(i) => {
+            t.tasks[i] = task;
+            i
+        }
+        None => {
+            t.tasks.push(task);
+            // at most 16 kept: finished ones go first
+            while t.tasks.len() > 16 {
+                match t.tasks.iter().position(|k| k.exit.is_some()) {
+                    Some(j) => {
+                        t.tasks.remove(j);
+                    }
+                    None => break,
+                }
+            }
+            t.tasks.len() - 1
+        }
+    };
+    if reveal != Reveal::Never {
+        t.showing = Some(i);
+        t.open = true;
+        t.focus = reveal == Reveal::Always;
+    }
+    Ok(())
+}
+
+/// Notes the tasks that ended, and closes those that hide when they do.
+/// Returns the labels and exit codes of those that ended this frame.
+#[cfg(not(target_arch = "wasm32"))]
+pub fn poll_tasks(app: &mut App) -> Vec<(String, i32)> {
+    use crate::tasks::Hide;
+    let mut ended = Vec::new();
+    for k in &mut app.terminal.tasks {
+        if k.exit.is_none() {
+            if let Some(code) = k.session.exit_code() {
+                k.exit = Some(code);
+                ended.push((k.label.clone(), code));
+            }
+        }
+    }
+    let t = &mut app.terminal;
+    let shown = t
+        .showing
+        .and_then(|i| t.tasks.get(i))
+        .map(|k| k.label.clone());
+    t.tasks.retain(|k| {
+        !matches!(
+            (k.exit, k.hide),
+            (Some(_), Hide::Always) | (Some(0), Hide::OnSuccess)
+        )
+    });
+    t.showing = shown.and_then(|l| t.tasks.iter().position(|k| k.label == l));
+    ended
+}
+
+/// The tasks running now (label), for the Run menu.
+#[cfg(not(target_arch = "wasm32"))]
+pub fn running_tasks(app: &App) -> Vec<String> {
+    app.terminal
+        .tasks
+        .iter()
+        .filter(|k| k.exit.is_none())
+        .map(|k| k.label.clone())
+        .collect()
+}
+
+/// Stops the running task terminal shown (or the last one running).
+#[cfg(not(target_arch = "wasm32"))]
+pub fn stop_task(app: &mut App) -> bool {
+    let t = &mut app.terminal;
+    let i = t
+        .showing
+        .filter(|&i| t.tasks.get(i).is_some_and(|k| k.exit.is_none()))
+        .or_else(|| t.tasks.iter().rposition(|k| k.exit.is_none()));
+    match i {
+        Some(i) => {
+            t.tasks[i].session.kill();
+            true
+        }
+        None => false,
+    }
 }
 
 /// Runs a command of [`MENU`].
@@ -187,6 +340,24 @@ fn start_dir(app: &App) -> Option<std::path::PathBuf> {
     crate::git::current_root(app)
         .or_else(|| app.panels.folders.first().cloned())
         .or_else(|| tab.doc.path.as_deref()?.parent().map(Into::into))
+}
+
+/// The session shown: the task terminal picked, else the shell.
+#[cfg(not(target_arch = "wasm32"))]
+fn active(t: &Terminal) -> Option<&native::Session> {
+    match t.showing.and_then(|i| t.tasks.get(i)) {
+        Some(k) => Some(&k.session),
+        None => t.session.as_ref(),
+    }
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+fn active_mut(t: &mut Terminal) -> (Option<&mut native::Session>, &mut usize) {
+    let session = match t.showing.filter(|&i| i < t.tasks.len()) {
+        Some(i) => Some(&mut t.tasks[i].session),
+        None => t.session.as_mut(),
+    };
+    (session, &mut t.scrolled)
 }
 
 #[cfg(not(target_arch = "wasm32"))]
@@ -319,7 +490,15 @@ pub fn ui(app: &mut App, ui: &mut Ui) {
     #[cfg(target_arch = "wasm32")]
     let _ = &ctx;
     #[cfg(not(target_arch = "wasm32"))]
-    if app.terminal.session.is_none() {
+    if app
+        .terminal
+        .showing
+        .is_some_and(|i| i >= app.terminal.tasks.len())
+    {
+        app.terminal.showing = None;
+    }
+    #[cfg(not(target_arch = "wasm32"))]
+    if app.terminal.session.is_none() && app.terminal.showing.is_none() {
         start(app, &ctx, None);
         if app.terminal.session.is_none() {
             app.terminal.open = false;
@@ -329,12 +508,15 @@ pub fn ui(app: &mut App, ui: &mut Ui) {
     let mut close = false;
     let mut restart = false;
     #[cfg(not(target_arch = "wasm32"))]
-    let title = app
-        .terminal
-        .session
-        .as_ref()
-        .map(|s| s.title())
-        .unwrap_or_default();
+    let title = match app.terminal.showing.and_then(|i| app.terminal.tasks.get(i)) {
+        Some(k) => format!("Task: {}", k.label),
+        None => app
+            .terminal
+            .session
+            .as_ref()
+            .map(|s| s.title())
+            .unwrap_or_default(),
+    };
     #[cfg(target_arch = "wasm32")]
     let title = String::new();
     let place = app.panels.dock.place(DOCK_KEY, crate::dock::Place::Bottom);
@@ -373,8 +555,56 @@ pub fn ui(app: &mut App, ui: &mut Ui) {
         }
         if button(ui, "Copy", "Copy the text on screen") {
             #[cfg(not(target_arch = "wasm32"))]
-            if let Some(s) = &app.terminal.session {
+            if let Some(s) = active(&app.terminal) {
                 ui.ctx().copy_text(s.contents());
+            }
+        }
+        // the task terminals, and the shell: a click shows one
+        #[cfg(not(target_arch = "wasm32"))]
+        if !app.terminal.tasks.is_empty() {
+            let mut pick = None;
+            let mut drop = None;
+            for (i, k) in app.terminal.tasks.iter().enumerate().rev() {
+                let mark = match k.exit {
+                    None => "▶",
+                    Some(0) => "✓",
+                    Some(_) => "✗",
+                };
+                let shown = app.terminal.showing == Some(i);
+                let label = if shown {
+                    format!("[{mark} {}]", k.label)
+                } else {
+                    format!("{mark} {}", k.label)
+                };
+                let tip = match k.exit {
+                    None => format!("{}\nRunning. Click to show", k.command),
+                    Some(c) => format!(
+                        "{}\nExited with code {c}. Click to show, again to close",
+                        k.command
+                    ),
+                };
+                if button(ui, &label, &tip) {
+                    if shown && k.exit.is_some() {
+                        drop = Some(i);
+                    } else {
+                        pick = Some(Some(i));
+                    }
+                }
+            }
+            let shell = if app.terminal.showing.is_none() {
+                "[Shell]"
+            } else {
+                "Shell"
+            };
+            if button(ui, shell, "Show the shell") {
+                pick = Some(None);
+            }
+            if let Some(i) = drop {
+                app.terminal.tasks.remove(i);
+                app.terminal.showing = None;
+            } else if let Some(p) = pick {
+                app.terminal.showing = p;
+                app.terminal.focus = true;
             }
         }
         let body = ui.available_rect_before_wrap();
@@ -394,6 +624,7 @@ pub fn ui(app: &mut App, ui: &mut Ui) {
         #[cfg(not(target_arch = "wasm32"))]
         {
             app.terminal.session = None;
+            app.terminal.showing = None;
             start(app, &ctx, None);
         }
         app.terminal.focus = true;
@@ -429,7 +660,12 @@ fn screen_ui(app: &mut App, ui: &mut Ui, body: Rect) {
             )
         });
     }
-    let Some(session) = app.terminal.session.as_mut() else {
+    let is_task = app
+        .terminal
+        .showing
+        .is_some_and(|i| i < app.terminal.tasks.len());
+    let (session, scroll) = active_mut(&mut app.terminal);
+    let Some(session) = session else {
         return;
     };
     session.resize(rows, cols);
@@ -474,10 +710,10 @@ fn screen_ui(app: &mut App, ui: &mut Ui, body: Rect) {
                     // Shift+PageUp/PageDown scroll the history
                     if modifiers.shift && matches!(key, egui::Key::PageUp | egui::Key::PageDown) {
                         let page = rows as usize;
-                        app.terminal.scrolled = if key == egui::Key::PageUp {
-                            app.terminal.scrolled + page
+                        *scroll = if key == egui::Key::PageUp {
+                            *scroll + page
                         } else {
-                            app.terminal.scrolled.saturating_sub(page)
+                            scroll.saturating_sub(page)
                         };
                         continue;
                     }
@@ -490,7 +726,7 @@ fn screen_ui(app: &mut App, ui: &mut Ui, body: Rect) {
             }
         }
         if typed {
-            app.terminal.scrolled = 0;
+            *scroll = 0;
         }
     }
     // the mouse wheel scrolls the history
@@ -498,10 +734,10 @@ fn screen_ui(app: &mut App, ui: &mut Ui, body: Rect) {
         let dy = ui.input(|i| i.smooth_scroll_delta.y);
         if dy != 0.0 {
             let lines = (dy / rh).round() as isize;
-            app.terminal.scrolled = (app.terminal.scrolled as isize + lines).max(0) as usize;
+            *scroll = (*scroll as isize + lines).max(0) as usize;
         }
     }
-    let scrolled = app.terminal.scrolled;
+    let scrolled = *scroll;
     let painter = ui.painter_at(body);
     painter.rect_filled(body, 0.0, bg);
     let origin = body.min + vec2(pad, pad);
@@ -585,12 +821,20 @@ fn screen_ui(app: &mut App, ui: &mut Ui, body: Rect) {
         }
         shown
     });
-    app.terminal.scrolled = shown;
+    *scroll = shown;
     if session.exited() {
+        let ended = match session.exit_code() {
+            Some(code) if is_task => {
+                format!(
+                    "The task ended with exit code {code}. Run > Rerun Last Task runs it again."
+                )
+            }
+            _ => "The shell has ended. Press New to start another.".to_string(),
+        };
         painter.text(
             body.right_bottom() - vec2(8.0, 6.0),
             Align2::RIGHT_BOTTOM,
-            "The shell has ended. Press New to start another.",
+            ended,
             FontId::proportional(12.0),
             t.dim_text,
         );
@@ -676,6 +920,26 @@ mod native {
     }
 
     impl Session {
+        /// A program (a task) in a terminal: `argv` in `dir` with `env`.
+        pub fn start_program(
+            ctx: &egui::Context,
+            dir: Option<PathBuf>,
+            rows: u16,
+            cols: u16,
+            argv: Vec<String>,
+            env: Vec<(String, String)>,
+        ) -> Result<Session, String> {
+            if argv.is_empty() {
+                return Err("no command".into());
+            }
+            let mut c = CommandBuilder::new(&argv[0]);
+            c.args(&argv[1..]);
+            for (k, v) in env {
+                c.env(k, v);
+            }
+            Session::spawn(ctx, dir, rows, cols, None, Some(c))
+        }
+
         pub fn start(
             ctx: &egui::Context,
             dir: Option<PathBuf>,
@@ -683,6 +947,17 @@ mod native {
             cols: u16,
             // a WSL shell: of this distro, or of the default one
             wsl: Option<Option<String>>,
+        ) -> Result<Session, String> {
+            Session::spawn(ctx, dir, rows, cols, wsl, None)
+        }
+
+        fn spawn(
+            ctx: &egui::Context,
+            dir: Option<PathBuf>,
+            rows: u16,
+            cols: u16,
+            wsl: Option<Option<String>>,
+            program: Option<CommandBuilder>,
         ) -> Result<Session, String> {
             let pty = portable_pty::native_pty_system();
             let size = PtySize {
@@ -692,8 +967,9 @@ mod native {
                 pixel_height: 0,
             };
             let pair = pty.openpty(size).map_err(|e| e.to_string())?;
-            let mut cmd = match &wsl {
-                Some(distro) => {
+            let mut cmd = match (&wsl, program) {
+                (_, Some(program)) => program,
+                (Some(distro), None) => {
                     // wsl.exe [-d <distro>] --cd <folder>: the user's login
                     // shell there; --cd takes Windows and Linux paths
                     let mut c = CommandBuilder::new("wsl.exe");
@@ -711,7 +987,7 @@ mod native {
                     c.args(["--cd", &cd]);
                     c
                 }
-                None => shell(),
+                (None, None) => shell(),
             };
             let shell = match &wsl {
                 Some(Some(d)) => format!("WSL: {d}"),
@@ -848,6 +1124,18 @@ mod native {
 
         pub fn exited(&self) -> bool {
             self.exited.load(Ordering::Relaxed)
+        }
+
+        /// The exit code, once the program ended.
+        pub fn exit_code(&mut self) -> Option<i32> {
+            match self.child.try_wait() {
+                Ok(Some(status)) => Some(status.exit_code() as i32),
+                _ => None,
+            }
+        }
+
+        pub fn kill(&mut self) {
+            let _ = self.child.kill();
         }
     }
 
