@@ -12,6 +12,11 @@ pub const PREFERENCE_PAGES: &[(&str, &str)] = &[
     ("General", "IDD_PREFERENCE_SUB_GENERAL"),
     ("Toolbar", "IDD_PREFERENCE_SUB_TOOLBAR"),
     ("Tab Bar", "IDD_PREFERENCE_SUB_TABBAR"),
+    // NotepadEX's own page (not in Notepad++): see window_prefs.rs
+    (
+        crate::window_prefs::TITLE_BAR,
+        "IDD_PREFERENCE_SUB_TITLEBAR",
+    ),
     ("Editing 1", "IDD_PREFERENCE_SUB_EDITING"),
     ("Editing 2", "IDD_PREFERENCE_SUB_EDITING2"),
     ("Dark Mode", "IDD_PREFERENCE_SUB_DARKMODE"),

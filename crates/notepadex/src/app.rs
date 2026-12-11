@@ -175,6 +175,9 @@ pub struct App {
     tab_icons: HashMap<&'static str, TextureHandle>,
     /// General > Menu > Hide: the menu bar shown by Alt or F10.
     menu_peek: bool,
+    /// Whether the system draws the window's frame, as last told to the
+    /// window (Title Bar > "Use the system's title bar").
+    pub decorations: Option<bool>,
     /// Alt is down and no other key was pressed with it.
     alt_alone: bool,
     /// General > Dialog Font > Name: the font the dialogs have.
@@ -889,6 +892,7 @@ impl App {
             toolbar_style,
             tab_icons,
             menu_peek: false,
+            decorations: None,
             alt_alone: false,
             dialog_font: String::new(),
             dialog_font_pending: false,
@@ -1716,7 +1720,7 @@ impl App {
         clicked
     }
 
-    /// View > Markdown Preview, Git and Terminal.
+    /// View > Markdown Preview, Syntax Highlighting, Git and Terminal.
     fn extra_view_menu(&self, ui: &mut Ui, clicked: &mut Option<i32>) {
         let check = |on: bool, t: &str| {
             if on {
@@ -1731,6 +1735,14 @@ impl App {
             .clicked()
         {
             *clicked = Some(md);
+        }
+        // otherwise only in the command palette, which can be disabled
+        let syntax = crate::syntax::CMD_TOGGLE;
+        if ui
+            .button(check(self.command_checked(syntax), "Syntax Highlighting"))
+            .clicked()
+        {
+            *clicked = Some(syntax);
         }
         if crate::platform::IS_WEB {
             return;
@@ -1766,6 +1778,7 @@ impl App {
                 self.panels.is_open(crate::panels::Panel::MarkdownPreview)
             }
             crate::git::CMD_GIT_PANEL => self.panels.is_open(crate::panels::Panel::Git),
+            crate::syntax::CMD_TOGGLE => self.syntax.enabled,
             crate::terminal::CMD_TERMINAL => self.terminal.open,
             cmd::IDM_VIEW_TAB_SPACE => s.show_whitespace && !s.show_eol,
             cmd::IDM_VIEW_EOL => s.show_eol && !s.show_whitespace,
@@ -2510,9 +2523,15 @@ impl App {
 
         let mut commands = std::mem::take(&mut self.pending_commands);
         let modal_open = !self.close_queue.is_empty();
-        // Ctrl+Shift+P opens the command palette, as in VS Code.
+        // Ctrl+Shift+P opens the command palette, as in VS Code (unless
+        // Title Bar > Command Palette > Disable: the key is then free for
+        // the Shortcut Mapper, Macro > Playback as in Notepad++).
+        let palette_off = self.palette_disabled();
+        if palette_off {
+            self.close_disabled_palette();
+        }
         let palette_key = KeyboardShortcut::new(Modifiers::CTRL | Modifiers::SHIFT, Key::P);
-        if !modal_open && ctx.input_mut(|i| i.consume_shortcut(&palette_key)) {
+        if !modal_open && !palette_off && ctx.input_mut(|i| i.consume_shortcut(&palette_key)) {
             if self.palette.open {
                 self.palette.close();
                 self.tab().view.focus = true;
@@ -2730,14 +2749,22 @@ impl App {
     /// The title bar, the menu bar, the toolbar and the status bar. Returns
     /// the title bar's rectangle.
     fn window_bars(&mut self, ui: &mut Ui, commands: &mut Vec<i32>, panel: egui::Frame) -> Rect {
-        let bar = egui::Panel::top("titlebar")
-            .exact_size(crate::chrome::TITLEBAR_H)
-            .frame(egui::Frame::new())
-            .show_separator_line(false)
-            .show(ui, |ui| ui.max_rect())
-            .inner;
-        let bar = Rect::from_min_size(bar.min, vec2(bar.width(), crate::chrome::TITLEBAR_H));
-        self.titlebar(ui, bar);
+        // Title Bar > "Use the system's title bar": the system draws it, and
+        // the palette opens from the top of the window.
+        let bar = if self.native_titlebar() {
+            let top = ui.max_rect();
+            Rect::from_min_size(top.min, vec2(top.width(), 0.0))
+        } else {
+            let bar = egui::Panel::top("titlebar")
+                .exact_size(crate::chrome::TITLEBAR_H)
+                .frame(egui::Frame::new())
+                .show_separator_line(false)
+                .show(ui, |ui| ui.max_rect())
+                .inner;
+            let bar = Rect::from_min_size(bar.min, vec2(bar.width(), crate::chrome::TITLEBAR_H));
+            self.titlebar(ui, bar);
+            bar
+        };
         let general = crate::window_prefs::General::read(
             self.dialogs.preference_page(crate::window_prefs::GENERAL),
         );
@@ -3026,7 +3053,9 @@ impl App {
         crate::debugger::frame(self, &ctx);
         self.pump_close_queue(&ctx);
         self.palette_ui(&ctx, bar);
-        self.window_edges(&ctx);
+        if !self.sync_decorations(&ctx) {
+            self.window_edges(&ctx);
+        }
         self.update_title(&ctx);
 
         // Development hook: save a screenshot after a few frames and quit.

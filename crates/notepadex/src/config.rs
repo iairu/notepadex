@@ -90,7 +90,7 @@ fn show_hide(v: bool) -> &'static str {
     }
 }
 
-fn is_true(v: &str) -> bool {
+pub fn is_true(v: &str) -> bool {
     matches!(v, "yes" | "show" | "true" | "1")
 }
 
