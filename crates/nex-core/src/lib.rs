@@ -12,6 +12,7 @@ pub mod lang;
 mod oem;
 mod search;
 mod words;
+pub mod wsl;
 
 pub use document::{Document, Edit, Selection};
 pub use encoding::{

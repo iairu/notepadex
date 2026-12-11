@@ -1063,6 +1063,8 @@ impl App {
 
     pub fn open_path(&mut self, path: &std::path::Path) {
         let path = std::fs::canonicalize(path).unwrap_or_else(|_| path.to_path_buf());
+        // a file inside WSL: \\wsl.localhost\..., not \\?\UNC\wsl.localhost\...
+        let path = nex_core::wsl::normalize(&path);
         if let Some(i) = self
             .tabs
             .iter()

@@ -1363,8 +1363,28 @@ impl Worker {
         let Some(d) = self.docs.get(&doc) else { return };
         let language = d.language;
         let path = d.path.clone();
-        let resolved = self.config.resolve_all(language.name);
+        let wsl = nex_core::wsl::locate(&path).map(|(distro, _)| distro);
+        let resolved = match &wsl {
+            Some(distro) => self.config.resolve_all_in_wsl(language.name, &distro.name),
+            None => self.config.resolve_all(language.name),
+        };
         if resolved.is_empty() {
+            if let Some(distro) = &wsl {
+                // a file inside WSL needs the server installed there
+                let state = match self.missing_state(language) {
+                    ServerState::Missing { server, hint, .. } => ServerState::Missing {
+                        hint: format!(
+                            "The file is in WSL: install {server} inside {} (in a WSL terminal). {hint}",
+                            distro.name
+                        ),
+                        server,
+                        installable: false,
+                    },
+                    other => other,
+                };
+                self.emit(Event::Status { doc, state });
+                return;
+            }
             let state = self.missing_state(language);
             // like zedex, fetch a missing server the first time a file
             // needs it, unless lsp.json says "auto_install": false
@@ -1435,7 +1455,7 @@ impl Worker {
             };
             let conn = match existing {
                 Some(c) => c,
-                None => match self.start(r, &root) {
+                None => match self.start(r, &root, wsl.as_ref()) {
                     Ok(c) => c,
                     Err(error) => {
                         if i == 0 {
@@ -1501,7 +1521,15 @@ impl Worker {
         }
     }
 
-    fn start(&mut self, r: &Resolved, root: &Path) -> Result<u64, String> {
+    /// Starts server `r` for folder `root`; inside `wsl`'s distro when the
+    /// folder is there.
+    fn start(
+        &mut self,
+        r: &Resolved,
+        root: &Path,
+        wsl: Option<&nex_core::wsl::Distro>,
+    ) -> Result<u64, String> {
+        let map = wsl.map(|d| crate::uri::WslMap::new(d.clone()));
         let id = self.next_conn;
         self.next_conn += 1;
         let inbound = {
@@ -1518,15 +1546,44 @@ impl Worker {
         };
         let (conn, child) = match &r.launch {
             Launch::Process { program, args } => {
-                let mut cmd = Process::new(program);
-                cmd.args(args)
-                    .current_dir(root)
-                    .stdin(Stdio::piped())
+                let mut cmd = match wsl {
+                    // wsl.exe -d <distro> --cd <root> -e env PATH=... program args
+                    Some(d) => {
+                        let linux_root = nex_core::wsl::linux_path(d, root);
+                        let env: Vec<(String, String)> =
+                            r.env.iter().map(|(k, v)| (k.clone(), v.clone())).collect();
+                        // paths among the arguments (C:\x) as the distro names them
+                        let args: Vec<String> = args
+                            .iter()
+                            .map(|a| {
+                                let p = Path::new(a);
+                                if a.get(1..2) == Some(":") || a.starts_with(r"\\") {
+                                    nex_core::wsl::linux_path(d, p).unwrap_or_else(|| a.clone())
+                                } else {
+                                    a.clone()
+                                }
+                            })
+                            .collect();
+                        nex_core::wsl::command(
+                            &d.name,
+                            linux_root.as_deref(),
+                            &program.to_string_lossy().replace('\\', "/"),
+                            &args,
+                            &env,
+                        )
+                    }
+                    None => {
+                        let mut cmd = Process::new(program);
+                        cmd.args(args).current_dir(root);
+                        for (k, v) in &r.env {
+                            cmd.env(k, v);
+                        }
+                        cmd
+                    }
+                };
+                cmd.stdin(Stdio::piped())
                     .stdout(Stdio::piped())
                     .stderr(Stdio::piped());
-                for (k, v) in &r.env {
-                    cmd.env(k, v);
-                }
                 crate::install::hide_console(&mut cmd);
                 let mut child = cmd
                     .spawn()
@@ -1547,7 +1604,7 @@ impl Worker {
                     }
                 });
                 (
-                    Connection::new(id, Box::new(stdout), Box::new(stdin), inbound),
+                    Connection::new(id, Box::new(stdout), Box::new(stdin), inbound, map),
                     Some(child),
                 )
             }
@@ -1559,7 +1616,7 @@ impl Worker {
                 .map_err(|e| format!("nothing listens on port {port}: {e}"))?;
                 let read = stream.try_clone().map_err(|e| e.to_string())?;
                 (
-                    Connection::new(id, Box::new(read), Box::new(stream), inbound),
+                    Connection::new(id, Box::new(read), Box::new(stream), inbound, None),
                     None,
                 )
             }
