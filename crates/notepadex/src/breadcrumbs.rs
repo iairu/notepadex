@@ -223,7 +223,12 @@ pub fn bar(app: &mut App, ui: &mut Ui, index: usize) {
     let crumbs: Vec<Entry> = containing(&entries, caret).into_iter().cloned().collect();
 
     let width = ui.available_width();
+    // no gap below the bar: the editor starts right under it (a gap would
+    // show the dark panel behind as a black line)
+    let spacing = ui.spacing().item_spacing.y;
+    ui.spacing_mut().item_spacing.y = 0.0;
     let (rect, _) = ui.allocate_exact_size(egui::vec2(width, HEIGHT), Sense::hover());
+    ui.spacing_mut().item_spacing.y = spacing;
     let painter = ui.painter_at(rect);
     painter.rect_filled(rect, 0.0, t.bg);
     painter.line_segment(
