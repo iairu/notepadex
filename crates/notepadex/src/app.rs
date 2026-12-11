@@ -11,7 +11,7 @@ use egui::{
 use nex_core::Document;
 use nex_rc::{strip_mnemonic, MenuItem};
 use std::collections::{HashMap, VecDeque};
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 use crate::theme::Theme;
 
@@ -964,6 +964,11 @@ impl App {
         }
         crate::startup::mark("session restored");
         for f in &launch.files {
+            #[cfg(not(target_arch = "wasm32"))]
+            if launch.folders_as_workspace && f.is_dir() {
+                app.panels.add_folder(f.clone());
+                continue;
+            }
             app.open_path(f);
         }
         if app.tabs.is_empty() {
@@ -2038,7 +2043,25 @@ impl App {
                     tab.view.read_only,
                     tab.view.monitoring,
                 );
-                if let Some(tex) = self.tab_icons.get(icon) {
+                // the icon theme of an extension: the file's icon, with a
+                // dot while it has unsaved changes
+                let file_icon = crate::file_icons::file(
+                    ui.ctx(),
+                    self.extensions.store.icon_theme(),
+                    Path::new(&tab.name()),
+                );
+                if let Some(tex) = file_icon {
+                    let c = at(6.0 + 8.0, 1.0);
+                    let r = Rect::from_center_size(c, vec2(16.0, 16.0));
+                    crate::file_icons::paint(ui, &tex, r);
+                    if tab.doc.is_dirty() {
+                        ui.painter().circle_filled(
+                            r.right_bottom() - vec2(1.0, 1.0),
+                            3.0,
+                            Color32::from_rgb(0xD0, 0x30, 0x30),
+                        );
+                    }
+                } else if let Some(tex) = self.tab_icons.get(icon) {
                     let c = at(6.0 + 8.0, 1.0);
                     egui::Image::new((tex.id(), vec2(16.0, 16.0)))
                         .paint_at(ui, Rect::from_center_size(c, vec2(16.0, 16.0)));

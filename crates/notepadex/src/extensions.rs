@@ -27,6 +27,10 @@ pub const CMD_EXT_CONTEXT_SERVERS: i32 = 910_006;
 pub const CMD_EXT_THEME_BUILT_IN: i32 = 910_010;
 /// Extensions > Theme > the n-th extension theme.
 pub const CMD_EXT_THEME_FIRST: i32 = 911_000;
+/// Extensions > Icon Theme > None.
+pub const CMD_EXT_ICON_THEME_NONE: i32 = 910_011;
+/// Extensions > Icon Theme > the n-th extension icon theme.
+pub const CMD_EXT_ICON_THEME_FIRST: i32 = 911_500;
 const CMD_EXT_LAST: i32 = 911_999;
 
 pub const MANAGER_TITLE: &str = "Extensions Manager...";
@@ -168,7 +172,7 @@ pub fn menu(app: &App, ui: &mut Ui, clicked: &mut Option<i32>) {
             if !themes.is_empty() {
                 ui.separator();
             }
-            for (i, (_, _, t)) in themes.iter().enumerate().take(999) {
+            for (i, (_, _, t)) in themes.iter().enumerate().take(500) {
                 if ui
                     .button(mark(current == Some(t.name.as_str()), &t.name))
                     .clicked()
@@ -178,6 +182,40 @@ pub fn menu(app: &App, ui: &mut Ui, clicked: &mut Option<i32>) {
             }
             if themes.is_empty() {
                 ui.add_enabled(false, egui::Button::new("No extension themes installed"));
+            }
+        });
+        ui.menu_button("Icon Theme", |ui| {
+            let current = ext.store.icon_theme().map(|t| t.name.as_str());
+            let mark = |on: bool, text: &str| {
+                if on {
+                    format!("✔ {text}")
+                } else {
+                    text.to_string()
+                }
+            };
+            if ui
+                .button(mark(current.is_none(), "None (document state icons)"))
+                .clicked()
+            {
+                *clicked = Some(CMD_EXT_ICON_THEME_NONE);
+            }
+            let themes = ext.store.icon_themes();
+            if !themes.is_empty() {
+                ui.separator();
+            }
+            for (i, (_, t)) in themes.iter().enumerate().take(500) {
+                if ui
+                    .button(mark(current == Some(t.name.as_str()), &t.name))
+                    .clicked()
+                {
+                    *clicked = Some(CMD_EXT_ICON_THEME_FIRST + i as i32);
+                }
+            }
+            if themes.is_empty() {
+                ui.add_enabled(
+                    false,
+                    egui::Button::new("No extension icon themes installed"),
+                );
             }
         });
         let installed = ext.store.extensions.len();
@@ -204,6 +242,18 @@ pub fn run(app: &mut App, ctx: &egui::Context, id: i32) {
         CMD_EXT_SLASH => app.palette.show("/"),
         CMD_EXT_CONTEXT_SERVERS => crate::ext_tools::open_context_servers(app),
         CMD_EXT_THEME_BUILT_IN => set_theme(app, None),
+        CMD_EXT_ICON_THEME_NONE => set_icon_theme(app, ctx, None),
+        _ if id >= CMD_EXT_ICON_THEME_FIRST => {
+            let name = app
+                .extensions
+                .store
+                .icon_themes()
+                .get((id - CMD_EXT_ICON_THEME_FIRST) as usize)
+                .map(|(_, t)| t.name.clone());
+            if let Some(name) = name {
+                set_icon_theme(app, ctx, Some(&name));
+            }
+        }
         _ if id >= CMD_EXT_THEME_FIRST => {
             let name = app
                 .extensions
@@ -216,6 +266,14 @@ pub fn run(app: &mut App, ctx: &egui::Context, id: i32) {
             }
         }
         _ => {}
+    }
+}
+
+fn set_icon_theme(app: &mut App, ctx: &egui::Context, name: Option<&str>) {
+    crate::file_icons::clear(ctx);
+    if let Err(e) = app.extensions.store.set_icon_theme(name) {
+        app.dialogs
+            .message("Extensions", format!("The icon theme was not saved: {e}"));
     }
 }
 
@@ -389,6 +447,8 @@ fn installed_page(app: &mut App, ui: &mut Ui) {
     let mut remove = None;
     let mut theme = None;
     let current_theme = ext.store.theme().map(|t| t.name.clone());
+    let mut icon_theme = None;
+    let current_icons = ext.store.icon_theme().map(|t| t.name.clone());
     let shown: Vec<usize> = (0..ext.store.extensions.len())
         .filter(|&i| {
             let e = &ext.store.extensions[i];
@@ -452,6 +512,17 @@ fn installed_page(app: &mut App, ui: &mut Ui) {
                                 let on = current_theme.as_deref() == Some(t.name.as_str());
                                 if ui.selectable_label(on, &t.name).clicked() {
                                     theme = Some(if on { None } else { Some(t.name.clone()) });
+                                }
+                            }
+                        });
+                    }
+                    for fam in &e.icon_themes {
+                        ui.horizontal_wrapped(|ui| {
+                            ui.label(RichText::new("Icon themes:").small());
+                            for t in &fam.themes {
+                                let on = current_icons.as_deref() == Some(t.name.as_str());
+                                if ui.selectable_label(on, &t.name).clicked() {
+                                    icon_theme = Some(if on { None } else { Some(t.name.clone()) });
                                 }
                             }
                         });
@@ -523,6 +594,9 @@ fn installed_page(app: &mut App, ui: &mut Ui) {
     }
     if let Some(name) = theme {
         set_theme(app, name.as_deref());
+    }
+    if let Some(name) = icon_theme {
+        set_icon_theme(app, ui.ctx(), name.as_deref());
     }
 }
 

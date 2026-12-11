@@ -158,6 +158,9 @@ pub struct Launch {
     pub localization: Option<String>,
     /// `-systemtray`: start in the system tray.
     pub system_tray: bool,
+    /// `-openFoldersAsWorkspace`: folders of the command line go to the
+    /// Folder as Workspace panel.
+    pub folders_as_workspace: bool,
 }
 
 impl Launch {
@@ -172,6 +175,7 @@ impl Launch {
                 Some("-multiInst") => launch.multi_inst = true,
                 Some("-nosession") => launch.no_session = true,
                 Some("-systemtray") => launch.system_tray = true,
+                Some("-openFoldersAsWorkspace") => launch.folders_as_workspace = true,
                 // Notepad++'s plugin DLLs are not loaded
                 Some("-noPlugin") => {
                     crate::npp::DISABLED.store(true, std::sync::atomic::Ordering::Relaxed)
