@@ -33,7 +33,8 @@
   <a href="#how-it-compares">Compare</a> ·
   <a href="#roadmap">Roadmap</a> ·
   <a href="#contributing">Contributing</a> ·
-  <a href="https://github.com/iairu/notepadex/issues">Report a problem</a>
+  <a href="#support">Support</a> ·
+  <a href="https://github.com/iairu/notepadex/issues/new/choose">Open an issue</a>
 </p>
 
 <p align="center">
@@ -121,9 +122,19 @@ cargo test --workspace --all-targets
 - [ ] New features beyond the classic editor
 - [ ] Ports to other platforms
 
+## Support
+
+GitHub issues are NotepadEX's main source of support. [Open a new issue](https://github.com/iairu/notepadex/issues/new/choose) and we will get back to you.
+
+- **Bug report:** something went wrong. Say what you expected and what NotepadEX did instead.
+- **Feature request:** an idea or a missing feature.
+- **Feedback:** a question or what you think. In the app, **? > Submit Feedback...** opens this form with your version filled in, and **? > NotepadEX Support (GitHub Issues)** opens the issue list.
+
+Please search the [existing issues](https://github.com/iairu/notepadex/issues?q=is%3Aissue) first. See also [SUPPORT.md](.github/SUPPORT.md).
+
 ## Contributing
 
-Problems and ideas are welcome in the [issue tracker](https://github.com/iairu/notepadex/issues). For a bug, please say what you expected and what NotepadEX did instead.
+Bugs and ideas go to the [issue tracker](https://github.com/iairu/notepadex/issues/new/choose), as described under [Support](#support).
 
 Open pull requests against the `develop` branch; they are squash-merged there. `develop` is merged into `main` once it has gathered 10 or more commits and its CI passes.
 

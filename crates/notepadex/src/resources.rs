@@ -19,8 +19,11 @@ pub struct Npp {
 /// the ? menu (`IDM_ABOUT + 12`), in its range.
 pub const IDM_ABOUT_NPP: i32 = cmd::IDM_ABOUT + 50;
 pub const IDM_ABOUT_ZED: i32 = cmd::IDM_ABOUT + 51;
+/// ? > Submit Feedback...: opens a new GitHub issue.
+pub const IDM_SUBMIT_FEEDBACK: i32 = cmd::IDM_ABOUT + 52;
 const NOTEPADEX_IDS: &str = concat!(
     "#define IDM_ABOUT_NPP (IDM_ABOUT + 50)\n#define IDM_ABOUT_ZED (IDM_ABOUT + 51)\n",
+    "#define IDM_SUBMIT_FEEDBACK (IDM_ABOUT + 52)\n",
     // Preferences > MCP Server (see mcp/mod.rs)
     "#define IDD_PREFERENCE_SUB_MCP 27000\n",
     "#define IDC_MCP_GB_STATIC 27001\n",
@@ -146,7 +149,8 @@ pub fn rebrand_text(text: &str) -> String {
 }
 
 /// Rebrands the menus and dialogs, points the About box at NotepadEX's
-/// website and adds About Notepad++ and About Zed to the ? menu.
+/// website, adds About Notepad++ and About Zed to the ? menu and makes
+/// GitHub issues its support (Support, Submit Feedback...).
 fn rebrand(resources: &mut Resources) {
     fn items(list: &mut [MenuItem]) {
         for item in list.iter_mut() {
@@ -182,6 +186,24 @@ fn rebrand(resources: &mut Resources) {
             };
             help.insert(at, item("About Zed", "IDM_ABOUT_ZED", IDM_ABOUT_ZED));
             help.insert(at, item("About Notepad++", "IDM_ABOUT_NPP", IDM_ABOUT_NPP));
+            // GitHub issues are NotepadEX's support: the forum entry leads
+            // there, and Submit Feedback opens a new issue.
+            let forum = help
+                .iter_mut()
+                .position(|i| matches!(i, MenuItem::Item { id, .. } if *id == cmd::IDM_FORUM));
+            if let Some(p) = forum {
+                if let MenuItem::Item { text, .. } = &mut help[p] {
+                    *text = format!("{} Support (GitHub Issues)", crate::app::APP_NAME);
+                }
+                help.insert(
+                    p + 1,
+                    item(
+                        "Submit Feedback...",
+                        "IDM_SUBMIT_FEEDBACK",
+                        IDM_SUBMIT_FEEDBACK,
+                    ),
+                );
+            }
         }
     }
     for dlg in &mut resources.dialogs {
@@ -259,8 +281,13 @@ mod tests {
         assert_eq!(find(IDM_ABOUT_NPP), "About Notepad++");
         assert_eq!(find(IDM_ABOUT_ZED), "About Zed");
         assert_eq!(find(cmd::IDM_HOMESWEETHOME), "NotepadEX Home");
+        assert_eq!(find(cmd::IDM_FORUM), "NotepadEX Support (GitHub Issues)");
+        assert_eq!(find(IDM_SUBMIT_FEEDBACK), "Submit Feedback...");
+        // Submit Feedback follows Support in the ? menu
+        let at = |id: i32| texts.iter().position(|(_, i)| *i == id).unwrap();
+        assert_eq!(at(IDM_SUBMIT_FEEDBACK), at(cmd::IDM_FORUM) + 1);
         // the new commands take no identifier of Notepad++
-        for id in [IDM_ABOUT_NPP, IDM_ABOUT_ZED] {
+        for id in [IDM_ABOUT_NPP, IDM_ABOUT_ZED, IDM_SUBMIT_FEEDBACK] {
             let names: Vec<_> = n
                 .defines
                 .names()
