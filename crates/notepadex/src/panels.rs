@@ -149,9 +149,9 @@ impl Panels {
 
     pub fn close(&mut self, p: Panel) {
         self.open.retain(|o| *o != p);
-        for i in 0..4 {
-            if self.shown[i] == Some(p) {
-                self.shown[i] = None;
+        for shown in &mut self.shown {
+            if *shown == Some(p) {
+                *shown = None;
             }
         }
     }
