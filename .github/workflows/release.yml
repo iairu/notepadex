@@ -354,3 +354,18 @@ jobs:
             --target "$SHA" \
             --title "NotepadEX ${TAG#v}" \
             --generate-notes $prerelease
+      # notepadex.com reads the releases from GitHub when it is built, so a
+      # rebuild puts this release on its download buttons and pages. Vercel
+      # builds main on each push, before the release exists; the deploy hook
+      # (Vercel: Project Settings > Git > Deploy Hooks, branch main) rebuilds
+      # it now. Without the secret the site catches up on the next push.
+      - name: Rebuild notepadex.com with the new release
+        env:
+          HOOK: ${{ secrets.VERCEL_DEPLOY_HOOK }}
+        run: |
+          if [ -z "$HOOK" ]; then
+            echo "::warning::No VERCEL_DEPLOY_HOOK secret, so notepadex.com shows this release only after the next push to main."
+            exit 0
+          fi
+          curl -fsS --retry 3 -X POST "$HOOK" >/dev/null
+          echo "Asked Vercel to rebuild notepadex.com."
