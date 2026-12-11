@@ -6,7 +6,7 @@
 //! columns with tabs expanded.
 
 use crate::editing_prefs::WrapIndent;
-use crate::editor::{col_of, offset_at_col};
+use crate::editor::{col_of, next_col, offset_at_col};
 use nex_core::Document;
 
 #[derive(Debug, Default)]
@@ -50,11 +50,7 @@ pub fn breaks_indented(text: &str, width: usize, indent: usize, tab: usize) -> V
     let mut after_space: Option<(usize, usize)> = None;
     let mut col = 0;
     for (i, c) in text.chars().enumerate() {
-        let next = if c == '\t' {
-            (col / tab + 1) * tab
-        } else {
-            col + 1
-        };
+        let next = next_col(c, col, tab);
         if next - seg_col > width && i > seg_start {
             let (at, at_col) = match after_space {
                 Some((o, oc)) if o > seg_start && o <= i => (o, oc),

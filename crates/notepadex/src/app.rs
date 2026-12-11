@@ -2564,7 +2564,7 @@ impl App {
         let column = self.tab().view.rect.is_some();
         let doc = &self.tab().doc;
         let line = doc.line_of(doc.sel.caret);
-        let col = editor::col_of(
+        let col = editor::char_col_of(
             &doc.line_text(line),
             doc.sel.caret - doc.line_start(line),
             tab_width,
