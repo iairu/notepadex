@@ -682,12 +682,36 @@ pub fn find_next(app: &mut App, ctx: &egui::Context, reverse: bool) -> bool {
     crate::find_ops::find_next(app, ctx, reverse)
 }
 
+/// The layouts of the Find dialog, one for each tab (NotepadEX's own,
+/// resources/notepadex/modern.rc), under the dialog's name.
+const FIND_LAYOUTS: [&str; 5] = ["FIND", "REPLACE", "FINDINFILES", "FINDINPROJECTS", "MARK"];
+
+fn find_template(tab: usize) -> &'static nex_rc::Dialog {
+    static T: std::sync::OnceLock<Vec<nex_rc::Dialog>> = std::sync::OnceLock::new();
+    let all = T.get_or_init(|| {
+        FIND_LAYOUTS
+            .iter()
+            .map(|l| {
+                let name = format!("IDD_FIND_REPLACE_DLG__{l}");
+                let mut d = resources::npp()
+                    .resources
+                    .dialog(&name)
+                    .cloned()
+                    .unwrap_or_else(|| resources::dialog("IDD_FIND_REPLACE_DLG").clone());
+                d.name = "IDD_FIND_REPLACE_DLG".into();
+                d
+            })
+            .collect()
+    });
+    &all[tab.min(all.len() - 1)]
+}
+
 fn show_find(app: &mut App, ctx: &egui::Context) {
     if !app.dialogs.find_open {
         return;
     }
-    let dlg = resources::dialog("IDD_FIND_REPLACE_DLG");
     let tab = app.dialogs.find_tab;
+    let dlg = find_template(tab);
     // the ▲ ▼ buttons in place of Find Next and Backward direction
     let two_buttons = app.dialogs.find.checked("IDC_2_BUTTONS_MODE") && tab <= 1;
     let compact = app.dialogs.find.checked("#compact");
@@ -1529,6 +1553,63 @@ pub fn show(app: &mut App, ctx: &egui::Context) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// On each tab of the Find dialog the controls it shows do not overlap
+    /// and are inside the dialog; the fold hides Search Mode and
+    /// Transparency but not the button that unfolds it.
+    #[test]
+    fn find_tabs_do_not_overlap() {
+        for (tab, per_tab) in FIND_PER_TAB.iter().enumerate() {
+            let d = find_template(tab);
+            assert_eq!(d.name, "IDD_FIND_REPLACE_DLG");
+            let shown: Vec<&Control> = d
+                .controls
+                .iter()
+                .filter(|c| c.kind != nex_rc::ControlKind::GroupBox)
+                .filter(|c| {
+                    let id = c.id_name.as_str();
+                    FIND_COMMON.contains(&id) || per_tab.contains(&id)
+                })
+                .collect();
+            let rect = |c: &Control| {
+                let h = if c.kind == nex_rc::ControlKind::ComboBox {
+                    12
+                } else {
+                    c.h
+                };
+                (c.x, c.y, c.x + c.w, c.y + h)
+            };
+            for (i, a) in shown.iter().enumerate() {
+                let (ax0, ay0, ax1, ay1) = rect(a);
+                assert!(ax1 <= d.w && ay1 <= d.h, "tab {tab}: {} outside", a.id_name);
+                for b in &shown[i + 1..] {
+                    let (bx0, by0, bx1, by1) = rect(b);
+                    assert!(
+                        !(ax0 < bx1 && bx0 < ax1 && ay0 < by1 && by0 < ay1),
+                        "tab {tab}: {} overlaps {}",
+                        a.id_name,
+                        b.id_name
+                    );
+                }
+            }
+            let fold = |id: &str| d.control(id).map(|c| c.y > 125).unwrap_or(false);
+            assert!(fold("IDC_MODE_STATIC") && fold("IDC_TRANSPARENT_GRPBOX"));
+            let toggle = d.control("IDD_RESIZE_TOGGLE_BUTTON").unwrap();
+            assert!(
+                toggle.y + toggle.h <= 128,
+                "tab {tab}: the fold hides its button"
+            );
+            for id in per_tab.iter().chain(FIND_COMMON) {
+                if !fold(id) && *id != "IDD_RESIZE_TOGGLE_BUTTON" {
+                    let c = d.control(id).unwrap();
+                    assert!(
+                        c.y + c.h.min(21) <= 128,
+                        "tab {tab}: {id} is under the fold"
+                    );
+                }
+            }
+        }
+    }
 
     #[test]
     fn settings_are_named_and_unique() {
