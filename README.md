@@ -30,6 +30,7 @@
   <a href="#project-status">Status</a> ·
   <a href="#download">Download</a> ·
   <a href="#build-from-source">Build from source</a> ·
+  <a href="#how-it-compares">Compare</a> ·
   <a href="#roadmap">Roadmap</a> ·
   <a href="#contributing">Contributing</a> ·
   <a href="https://github.com/iairu/notepadex/issues">Report a problem</a>
@@ -52,6 +53,25 @@ NotepadEX is a source code editor written from the ground up in Rust. The EX sta
 **NotepadEX is in early development.** The [latest build](https://github.com/iairu/notepadex/releases/latest) is out for Windows, macOS, Linux and the web. Most of the menus, dialogs and shortcuts are in place, and work continues.
 
 Claude and other AI assistants can work with the open documents through NotepadEX's built-in MCP server, which is off until you turn it on in Preferences > MCP Server. See [docs/MCP.md](docs/MCP.md).
+
+## How it compares
+
+NotepadEX compared with nine other editors and note apps, as the share of 66 features in 7 areas that each one has built in (partial counts half; plugins and extensions count nothing). The full matrix, with notes on every cell and the list of NotepadEX's open gaps, is on [notepadex.com/compare](https://www.notepadex.com/compare/).
+
+| Product | All | Platform | Editing | Code tools | AI | Notes | Files and sync | Customizing |
+|---|--:|--:|--:|--:|--:|--:|--:|--:|
+| VS Code | 67% | 72% | 75% | 100% | 100% | 15% | 57% | 86% |
+| Zed | 66% | 67% | 78% | 100% | 100% | 15% | 64% | 64% |
+| **NotepadEX** | **59%** | 94% | 72% | 64% | 17% | 12% | 57% | 86% |
+| Obsidian | 58% | 56% | 56% | 9% | 0% | 92% | 79% | 79% |
+| Logseq | 48% | 72% | 31% | 9% | 0% | 77% | 64% | 64% |
+| Sublime Text | 47% | 61% | 91% | 32% | 0% | 4% | 43% | 57% |
+| OneNote | 46% | 67% | 19% | 0% | 67% | 73% | 100% | 43% |
+| Notepad++ | 44% | 56% | 72% | 23% | 0% | 8% | 29% | 100% |
+| Typora | 33% | 33% | 28% | 9% | 0% | 46% | 43% | 57% |
+| Notepad | 20% | 33% | 16% | 0% | 33% | 27% | 14% | 36% |
+
+NotepadEX covers nearly everything Notepad++ and Sublime Text do, and adds a web app, a command palette, language servers, a terminal, git, a Markdown preview, Zed extensions (all nine kinds, debug adapters included) and a built-in MCP server. Zed and VS Code are still ahead on AI, a fuller debugger and remote development, and the note apps on rich text, links between notes and tables. Checked on 11 December 2026.
 
 ## Goals
 
