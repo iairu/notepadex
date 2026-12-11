@@ -164,6 +164,8 @@ pub struct Launch {
     /// `--diff <old> <new>` (as Zed's) or `-compare <old> <new>`: opens
     /// `new` compared with `old` (View > Compare).
     pub diff: Option<(PathBuf, PathBuf)>,
+    /// The other Notepad++ switches (crate::cmdline).
+    pub cmdline: crate::cmdline::Options,
 }
 
 impl Launch {
@@ -172,6 +174,19 @@ impl Launch {
     /// left for their owners and the rest are files.
     pub fn parse(args: impl IntoIterator<Item = std::ffi::OsString>) -> Launch {
         let mut launch = Launch::default();
+        let mut args: Vec<std::ffi::OsString> = args.into_iter().collect();
+        // -notepadStyleCmdline: the rest is one file name, as Notepad reads it
+        let strings: Vec<String> = args
+            .iter()
+            .map(|a| a.to_string_lossy().into_owned())
+            .collect();
+        if let Some(i) = strings.iter().position(|a| a == "-notepadStyleCmdline") {
+            let file = crate::cmdline::notepad_style(&strings);
+            args.truncate(i);
+            if let Some(f) = file {
+                args.push(f.into());
+            }
+        }
         let mut args = args.into_iter();
         while let Some(arg) = args.next() {
             match arg.to_str() {
@@ -204,7 +219,11 @@ impl Launch {
                 Some("--tab-file" | "--pos") => {
                     args.next();
                 }
-                Some(a) if a.starts_with('-') && a.len() > 1 => {}
+                Some(a) if a.starts_with('-') && a.len() > 1 => {
+                    let a = a.to_string();
+                    let mut next = || args.next().map(|n| n.to_string_lossy().into_owned());
+                    launch.cmdline.take(&a, &mut next);
+                }
                 _ => launch
                     .files
                     .push(nex_core::wsl::normalize(&nex_session::instance::absolute(
@@ -212,6 +231,7 @@ impl Launch {
                     ))),
             }
         }
+        launch.files = crate::cmdline::expand(launch.files, launch.cmdline.recursive);
         // the plugin test hook (crate::npp) runs on its own
         if std::env::var_os("NOTEPADEX_PLUGIN_RUN").is_some() {
             launch.multi_inst = true;

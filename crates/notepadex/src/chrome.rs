@@ -687,10 +687,16 @@ impl App {
             .dialogs
             .preference_page("MISC.")
             .checked("IDC_CHECK_SHORTTITLE");
-        format!(
+        let mut title = format!(
             "{}{} - {APP_NAME}",
             if tab.doc.is_dirty() { "*" } else { "" },
             if short { tab.name() } else { tab.full_name() }
-        )
+        );
+        // -titleAdd="text"
+        if let Some(add) = &self.cmdline.title_add {
+            title.push_str(" - ");
+            title.push_str(add);
+        }
+        title
     }
 }
