@@ -1921,7 +1921,9 @@ impl App {
     }
 
     /// The tab bar of the main view, as Preferences > Tab Bar sets it up.
-    fn tab_bar(&mut self, ui: &mut Ui) -> Option<i32> {
+    /// The tab bar of the main view, or of the second one (`sub`): with
+    /// two views side by side each has its own above it, as in Notepad++.
+    fn tab_bar(&mut self, ui: &mut Ui, sub: bool) -> Option<i32> {
         let t = self.theme;
         let tb = crate::window_prefs::TabBar::read(
             self.dialogs.preference_page(crate::window_prefs::TAB_BAR),
@@ -1936,15 +1938,20 @@ impl App {
         let mut rects = Vec::with_capacity(self.tabs.len());
         let mut drag_start = None;
         let dragged = self.tab_drag.filter(|d| !d.detached).map(|d| d.id);
-        // with two views, the bar of the main view (the second has its own)
-        let count = crate::views::tabs_of(self, false).end;
-        let shown = crate::views::shown(self, false);
+        let range = crate::views::tabs_of(self, sub);
+        let shown = crate::views::shown(self, sub);
         let peek = crate::switcher::options(self);
         let mut peeked = None;
         let dark = t.is_dark();
         let mut tabs_ui = |ui: &mut Ui| {
             ui.spacing_mut().item_spacing = vec2(0.0, 0.0);
-            for (i, tab) in self.tabs.iter().enumerate().take(count) {
+            for (i, tab) in self
+                .tabs
+                .iter()
+                .enumerate()
+                .skip(range.start)
+                .take(range.len())
+            {
                 let active = Some(i) == shown || dragged == Some(tab.id);
                 let galley =
                     ui.painter()
@@ -1970,7 +1977,7 @@ impl App {
                         pos2(rect.left() + a, rect.center().y + b)
                     }
                 };
-                if resp.drag_started() && !tb.lock {
+                if resp.drag_started() && !tb.lock && !sub {
                     if let Some(p) = resp.interact_pointer_pos() {
                         drag_start = Some(TabDrag {
                             id: tab.id,
@@ -2215,10 +2222,27 @@ impl App {
             )
         };
         if empty.width() > 0.0 && empty.height() > 0.0 {
-            let resp = ui.interact(empty, ui.scope_id().with("tab_bar_empty"), Sense::click());
+            let resp = ui.interact(
+                empty,
+                ui.scope_id().with(("tab_bar_empty", sub)),
+                Sense::click(),
+            );
             if resp.double_clicked() {
                 self.new_document();
             }
+        }
+        if sub {
+            if let Some(i) = activate {
+                self.activate(i);
+            }
+            if let Some(i) = pin {
+                self.activate(i);
+                command = Some(cmd::IDM_PINTAB);
+            }
+            if let Some(id) = close {
+                self.request_close([id]);
+            }
+            return command;
         }
         self.tab_rects = rects;
         self.tab_bar_rect = if tb.vertical {
@@ -2550,11 +2574,15 @@ impl App {
                 .resizable(false)
                 .exact_size(tb.tab_height())
                 .show(ui, |ui| {
-                    commands.extend(self.tab_bar(ui));
+                    commands.extend(self.tab_bar(ui, false));
                 });
+        } else if crate::views::is_split(self) {
+            // each view draws its own bar (editor_area)
+            self.tab_rects.clear();
+            self.tab_bar_rect = Rect::NOTHING;
         } else {
             egui::Panel::top("tab_bar").frame(panel).show(ui, |ui| {
-                commands.extend(self.tab_bar(ui));
+                commands.extend(self.tab_bar(ui, false));
             });
         }
         self.poll_monitoring(&ctx);
@@ -2766,10 +2794,11 @@ impl App {
         }
         // Distraction Free: the editor pads the text into a column in the
         // middle (Preferences > Margins/Border/Edge > Padding)
-        let tab_bar_hidden = self
-            .dialogs
-            .preference_page(crate::window_prefs::TAB_BAR)
-            .checked("IDC_CHECK_TAB_HIDE");
+        let tb = crate::window_prefs::TabBar::read(
+            self.dialogs.preference_page(crate::window_prefs::TAB_BAR),
+        );
+        // with two views each draws its own horizontal tab bar
+        let own_bars = !tb.hide && !tb.vertical && !self.modes.bare();
         egui::CentralPanel::default()
             .frame(egui::Frame::new())
             .show(ui, |ui| {
@@ -2797,12 +2826,19 @@ impl App {
                     let mut child = ui.new_child(egui::UiBuilder::new().max_rect(rect));
                     child.set_clip_rect(rect);
                     let mut rect = rect;
-                    if sub && !tab_bar_hidden {
-                        // the tab bar of the second view
-                        let bar = Rect::from_min_size(rect.min, vec2(rect.width(), 24.0));
-                        let mut bar_ui = child.new_child(egui::UiBuilder::new().max_rect(bar));
-                        self.sub_tab_bar(&mut bar_ui);
-                        rect.min.y += 24.0;
+                    if own_bars {
+                        // the view's tab bar, drawn as the single one
+                        let mut bar_ui = child.new_child(egui::UiBuilder::new().max_rect(rect));
+                        bar_ui.set_clip_rect(rect);
+                        bar_ui.painter().rect_filled(
+                            Rect::from_min_size(rect.min, vec2(rect.width(), tb.tab_height())),
+                            0.0,
+                            self.theme.bg,
+                        );
+                        let before = bar_ui.cursor().top();
+                        commands.extend(self.tab_bar(&mut bar_ui, sub));
+                        let used = (bar_ui.min_rect().bottom() - before).max(tb.tab_height());
+                        rect.min.y += used;
                         child = ui.new_child(egui::UiBuilder::new().max_rect(rect));
                         child.set_clip_rect(rect);
                     }
@@ -2834,62 +2870,6 @@ impl App {
                 }
                 self.views.last_top = Some((self.tabs[focused].id, top));
             });
-    }
-
-    /// The tab bar of the second view: its tabs, the one shown marked.
-    fn sub_tab_bar(&mut self, ui: &mut Ui) {
-        let t = self.theme;
-        let range = crate::views::tabs_of(self, true);
-        let shown = crate::views::shown(self, true);
-        let peek_on_tab = crate::switcher::options(self).peek_on_tab;
-        let mut activate = None;
-        let mut close = None;
-        ui.painter().rect_filled(ui.max_rect(), 0.0, t.bg);
-        ui.horizontal(|ui| {
-            ui.spacing_mut().item_spacing.x = 0.0;
-            for i in range {
-                let tab = &self.tabs[i];
-                let active = Some(i) == shown;
-                let fill = if active { t.ctrl_bg } else { t.bg };
-                let label = egui::RichText::new(format!("{}  ", tab.name()))
-                    .color(t.text)
-                    .size(12.0);
-                let resp = ui.add(
-                    egui::Button::new(label)
-                        .fill(fill)
-                        .stroke(Stroke::new(1.0, t.edge))
-                        .min_size(vec2(0.0, 22.0)),
-                );
-                if active {
-                    ui.painter().rect_filled(
-                        Rect::from_min_size(resp.rect.min, vec2(resp.rect.width(), 3.0)),
-                        0.0,
-                        Color32::from_rgb(0xFA, 0xAA, 0x3C),
-                    );
-                }
-                if resp.clicked() {
-                    activate = Some(i);
-                }
-                if resp.middle_clicked() {
-                    close = Some(tab.id);
-                }
-                let x = ui.add(
-                    egui::Button::new(egui::RichText::new("×").color(t.dim_text))
-                        .fill(fill)
-                        .min_size(vec2(16.0, 22.0)),
-                );
-                if x.clicked() {
-                    close = Some(tab.id);
-                }
-                crate::switcher::tab_tip(resp, tab, peek_on_tab && !active);
-            }
-        });
-        if let Some(i) = activate {
-            self.activate(i);
-        }
-        if let Some(id) = close {
-            self.request_close([id]);
-        }
     }
 
     /// The editor of tab `index` (the focused one, or the tab the other
