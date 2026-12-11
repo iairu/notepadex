@@ -19,11 +19,20 @@ use std::collections::HashMap;
 /// Pseudo command: Settings > Dropbox Sync...
 pub const CMD_CLOUD_SYNC: i32 = 900_000;
 pub const CLOUD_SYNC_TITLE: &str = "Dropbox Sync...";
+/// Pseudo command: Settings > Synced Sessions...
+pub const CMD_CLOUD_SESSIONS: i32 = 900_001;
+pub const CLOUD_SESSIONS_TITLE: &str = "Synced Sessions...";
 
 /// The app key of the "NotepadEX" Dropbox app. It is public by design: the
 /// link uses PKCE and no secret. Can be replaced at build time and, on the
-/// desktop, at run time, with `NOTEPADEX_DROPBOX_APP_KEY`.
+/// desktop, at run time, with `NOTEPADEX_DROPBOX_APP_KEY`, and by the user
+/// with an app of their own (Settings > Dropbox Sync... > Your own Dropbox
+/// app), which lifts the limit of linked users of an app in development.
 const DEFAULT_APP_KEY: Option<&str> = Some("4kjc4022n26oapc");
+
+/// Where the key of the user's own Dropbox app is kept (configuration
+/// folder on the desktop, `localStorage` in the web app).
+const OWN_KEY_NAME: &str = "dropbox-app-key";
 
 /// Seconds without typing before a change is sent.
 const QUIET: f64 = 1.0;
@@ -31,15 +40,61 @@ const QUIET: f64 = 1.0;
 const POLL: f64 = 8.0;
 const POLL_AFTER_ERROR: f64 = 30.0;
 
-fn app_key() -> Option<String> {
+/// Where the key in use comes from.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+enum KeySource {
+    /// `NOTEPADEX_DROPBOX_APP_KEY` in the environment (desktop).
+    Environment,
+    /// The user's own Dropbox app.
+    Own,
+    /// The key this build came with.
+    BuiltIn,
+}
+
+fn env_key() -> Option<String> {
     #[cfg(not(target_arch = "wasm32"))]
     if let Ok(key) = std::env::var("NOTEPADEX_DROPBOX_APP_KEY") {
-        return Some(key).filter(|k| !k.trim().is_empty());
+        if !key.trim().is_empty() {
+            return Some(key.trim().to_owned());
+        }
     }
+    None
+}
+
+fn built_in_key() -> Option<String> {
     option_env!("NOTEPADEX_DROPBOX_APP_KEY")
         .or(DEFAULT_APP_KEY)
-        .filter(|k| !k.trim().is_empty())
+        .map(str::trim)
+        .filter(|k| !k.is_empty())
         .map(str::to_owned)
+}
+
+/// The key of the user's own app, if they set one.
+fn own_key() -> Option<String> {
+    Host::load(OWN_KEY_NAME)
+        .and_then(|t| serde_json::from_str::<String>(&t).ok())
+        .map(|k| k.trim().to_owned())
+        .filter(|k| valid_app_key(k))
+}
+
+fn save_own_key(key: Option<&str>) {
+    let text = serde_json::to_string(&key.unwrap_or_default()).unwrap_or_default();
+    Host::save(OWN_KEY_NAME, &text);
+}
+
+/// The key to link with: the environment, then the user's own app, then
+/// the built-in one.
+fn app_key() -> Option<(String, KeySource)> {
+    env_key()
+        .map(|k| (k, KeySource::Environment))
+        .or_else(|| own_key().map(|k| (k, KeySource::Own)))
+        .or_else(|| built_in_key().map(|k| (k, KeySource::BuiltIn)))
+}
+
+/// Dropbox app keys are 15 lowercase letters and digits; anything of that
+/// shape, a little longer or shorter, is accepted.
+fn valid_app_key(key: &str) -> bool {
+    (8..=32).contains(&key.len()) && key.bytes().all(|b| b.is_ascii_alphanumeric())
 }
 
 /// What decides whether a tab has to be sent again.
@@ -190,28 +245,67 @@ pub struct Cloud {
     /// The window's session is known (the first frame has run).
     initialized: bool,
     windows_launched: bool,
-    picker: sessions::Picker,
+    manager: sessions::Manager,
     /// Where the links of this window are kept.
     links_name: String,
+    /// Where the app key in use comes from.
+    key_source: Option<KeySource>,
+    /// "Your own Dropbox app": the key being typed, and why it was refused.
+    own_key_input: String,
+    own_key_error: Option<String>,
+    /// The window is closing while others stay open: its session is marked
+    /// closed in the cloud before the program ends.
+    #[cfg_attr(target_arch = "wasm32", allow(dead_code))]
+    closing_session: bool,
 }
 
 impl Cloud {
     pub fn new(ctx: &egui::Context) -> Cloud {
-        let mut cloud = Cloud::default();
-        if let Some(key) = app_key() {
-            let ctx = ctx.clone();
-            let host = Host::new(&key, move || ctx.request_repaint());
-            sessions::start(&mut cloud, &host);
-            // Answers with the status: linked or not.
-            host.send(Command::Sync);
-            cloud.syncing = true;
-            cloud.links = Host::load(&cloud.links_name)
-                .map(|t| links_from_text(&t))
-                .unwrap_or_default();
-            cloud.saved_links = cloud.links.clone();
-            cloud.host = Some(host);
+        let mut cloud = Cloud {
+            own_key_input: own_key().unwrap_or_default(),
+            ..Cloud::default()
+        };
+        if let Some((key, source)) = app_key() {
+            cloud.start(ctx, &key, source);
         }
         cloud
+    }
+
+    fn start(&mut self, ctx: &egui::Context, key: &str, source: KeySource) {
+        let ctx = ctx.clone();
+        let host = Host::new(key, move || ctx.request_repaint());
+        sessions::start(self, &host);
+        // Answers with the status: linked or not.
+        host.send(Command::Sync);
+        self.syncing = true;
+        self.links = Host::load(&self.links_name)
+            .map(|t| links_from_text(&t))
+            .unwrap_or_default();
+        self.saved_links = self.links.clone();
+        self.host = Some(host);
+        self.key_source = Some(source);
+    }
+
+    /// Links with another Dropbox app from now on: the user's own (`Some`)
+    /// or the built-in one. Only while not linked: a link belongs to the
+    /// app it was made with.
+    fn use_app(&mut self, ctx: &egui::Context, own: Option<String>) {
+        save_own_key(own.as_deref());
+        let Some((key, source)) = app_key() else {
+            return;
+        };
+        self.auth_url = None;
+        self.open_error = None;
+        self.paste_code = false;
+        self.code.clear();
+        self.link_error = None;
+        match &self.host {
+            Some(host) => {
+                host.send(Command::SetAppKey { app_key: key });
+                self.key_source = Some(source);
+            }
+            None => self.start(ctx, &key, source),
+        }
     }
 
     /// The document of a tab in the cloud, which a session stores with
@@ -359,6 +453,7 @@ pub fn poll(app: &mut App, ctx: &egui::Context) {
                 }
             }
             Event::Sessions(list) => sessions::arrived(app, &mut cloud, list),
+            Event::Previews(list) => sessions::previews_arrived(&mut cloud, list),
         }
     }
 
@@ -395,8 +490,7 @@ fn report_tabs(app: &App, cloud: &mut Cloud, now: f64) -> bool {
     for tab in &app.tabs {
         let state = key(&tab.doc);
         let Some(tracked) = cloud.tracked.get_mut(&tab.id) else {
-            let worth = tab.doc.path.is_some() || tab.doc.len_chars() > 0;
-            if !worth || cloud.detached.get(&tab.id) == Some(&state) {
+            if blank(tab) || cloud.detached.get(&tab.id) == Some(&state) {
                 continue;
             }
             let content = bytes(&tab.doc);
@@ -447,7 +541,18 @@ fn report_tabs(app: &App, cloud: &mut Cloud, now: f64) -> bool {
         }
         match tracked.changed {
             Some((seen, since)) if seen == state => {
-                if now - since >= QUIET {
+                if now - since >= QUIET && blank(tab) {
+                    // An untitled document that was emptied: it leaves the
+                    // cloud (and the tab stays here), so that no session is
+                    // left holding nothing but empty documents. Typing into
+                    // it again makes it a new document of the cloud.
+                    let doc = tracked.doc.clone();
+                    cloud.tracked.remove(&tab.id);
+                    cloud.links.retain(|l| l.doc != doc);
+                    cloud.send(Command::Close { id: doc });
+                    cloud.detached.insert(tab.id, state);
+                    dirty = true;
+                } else if now - since >= QUIET {
                     tracked.sent = state;
                     tracked.changed = None;
                     let id = tracked.doc.clone();
@@ -482,6 +587,15 @@ fn report_tabs(app: &App, cloud: &mut Cloud, now: f64) -> bool {
         .restored
         .retain(|id, _| app.tabs.iter().any(|t| t.id == *id));
     dirty
+}
+
+/// An untitled tab with nothing but blanks in it, which the cloud does not
+/// keep: there is nothing in it to open on another device.
+fn blank(tab: &Tab) -> bool {
+    const LOOK: usize = 4096;
+    tab.doc.path.is_none()
+        && (tab.doc.len_chars() == 0
+            || (tab.doc.len_chars() <= LOOK && tab.doc.text().trim().is_empty()))
 }
 
 /// Opens a tab for a document that arrived, without taking the user away
@@ -672,7 +786,7 @@ pub fn flush(app: &mut App) {
             }
         }
     }
-    if !changed && cloud.status.pending == 0 {
+    if !changed && cloud.status.pending == 0 && !cloud.closing_session {
         return;
     }
     host.send(Command::Sync);
@@ -691,9 +805,32 @@ pub fn flush(app: &mut App) {
     }
 }
 
+/// Desktop: the window closes while others stay open. Its session is
+/// marked closed in the cloud (by [`flush`], which follows), so that no
+/// device opens it again on its own; the session manager still lists it.
+#[cfg(not(target_arch = "wasm32"))]
+pub fn close_session(app: &mut App) {
+    let cloud = &mut app.cloud;
+    if cloud.status.linked && cloud.session.is_some() && !cloud.closing_session {
+        cloud.closing_session = true;
+        cloud.send(Command::CloseSession);
+    }
+}
+
+/// Development hook (`NOTEPADEX_DEMO_SESSIONS`): the session manager with
+/// made-up sessions, for screenshots.
+pub fn demo_sessions(app: &mut App) {
+    sessions::demo(&mut app.cloud);
+}
+
+/// Settings > Synced Sessions...
+pub fn open_sessions(app: &mut App) {
+    sessions::show_manager(&mut app.cloud);
+}
+
 /// The "Dropbox Sync" window.
 pub fn show(app: &mut App, ctx: &egui::Context) {
-    sessions::show_picker(app, ctx);
+    sessions::show_manager_window(app, ctx);
     if !app.cloud.window_open {
         return;
     }
@@ -717,8 +854,11 @@ pub fn show(app: &mut App, ctx: &egui::Context) {
             ui.add_space(8.0);
             let Some(host) = &cloud.host else {
                 ui.label(
-                    "This build of NotepadEX has no Dropbox app key, so sync is not available.",
+                    "This build of NotepadEX has no Dropbox app key. Sync works with a \
+                     Dropbox app of your own: see below.",
                 );
+                ui.add_space(8.0);
+                own_app(ui, ctx, cloud);
                 return;
             };
             if !cloud.ready {
@@ -742,6 +882,10 @@ pub fn show(app: &mut App, ctx: &egui::Context) {
                 ui.add_space(8.0);
                 ui.horizontal(|ui| {
                     if ui.button("Sync now").clicked() {
+                        cloud.next_sync = 0.0;
+                    }
+                    if ui.button(CLOUD_SESSIONS_TITLE).clicked() {
+                        cloud.manager.open = true;
                         cloud.next_sync = 0.0;
                     }
                     if ui.button("Unlink").clicked() {
@@ -816,8 +960,126 @@ pub fn show(app: &mut App, ctx: &egui::Context) {
                     cloud.paste_code = !host.begin_link();
                 }
             }
+            ui.add_space(8.0);
+            own_app(ui, ctx, cloud);
         });
     cloud.window_open = open;
+}
+
+const APP_CONSOLE: &str = "https://www.dropbox.com/developers/apps/create";
+
+/// "Your own Dropbox app": links with an app the user registered instead of
+/// the built-in one, which in development status takes 500 users at most.
+fn own_app(ui: &mut egui::Ui, ctx: &egui::Context, cloud: &mut Cloud) {
+    let source = cloud.key_source;
+    egui::CollapsingHeader::new("Your own Dropbox app")
+        .id_salt("dropbox-own-app")
+        .default_open(source == Some(KeySource::Own))
+        .show(ui, |ui| {
+            ui.label(match source {
+                Some(KeySource::Own) => "In use: your own Dropbox app.",
+                Some(KeySource::Environment) => {
+                    "In use: the app key of NOTEPADEX_DROPBOX_APP_KEY, which wins over \
+                     this setting."
+                }
+                Some(KeySource::BuiltIn) => {
+                    "In use: the NotepadEX app that comes with the program."
+                }
+                None => "In use: none.",
+            });
+            ui.add_space(4.0);
+            ui.label(
+                "The built-in app can be linked by a limited number of Dropbox users. If it \
+                 refuses to link, or if you prefer an app that only you use, register your \
+                 own (free, a few minutes) and enter its app key here:",
+            );
+            ui.add_space(4.0);
+            ui.label("1. Open the Dropbox App Console and create an app:");
+            ui.horizontal(|ui| {
+                ui.add_space(14.0);
+                if ui.link(APP_CONSOLE).clicked() {
+                    let _ = crate::platform::open_url(ctx, APP_CONSOLE);
+                }
+            });
+            ui.label(
+                "    \"Scoped access\", \"App folder\", and any name that does not contain \
+                 \"Dropbox\" (for example \"NotepadEX sync <your name>\").",
+            );
+            ui.label(
+                "2. Permissions tab: tick files.metadata.read, files.content.read and \
+                 files.content.write, then Submit.",
+            );
+            ui.label("3. Settings tab, OAuth 2 > Redirect URIs: add both of these exactly:");
+            for uri in [
+                nex_sync::host::DESKTOP_REDIRECT_URI,
+                nex_sync::host::WEB_REDIRECT_URI,
+            ] {
+                ui.horizontal(|ui| {
+                    ui.add_space(14.0);
+                    let mut shown = uri;
+                    ui.add(
+                        egui::TextEdit::singleline(&mut shown)
+                            .desired_width(250.0)
+                            .font(egui::TextStyle::Monospace),
+                    );
+                    if ui.small_button("Copy").clicked() {
+                        ctx.copy_text(uri.to_owned());
+                    }
+                });
+            }
+            ui.label(
+                "    Leave \"Allow public clients (Implicit Grant & PKCE)\" on. No app secret \
+                 is needed: NotepadEX never asks for one.",
+            );
+            ui.label("4. Copy the \"App key\" from the Settings tab and paste it here:");
+            let busy = cloud.status.linked || cloud.auth_url.is_some();
+            ui.add_enabled_ui(!busy, |ui| {
+                ui.horizontal(|ui| {
+                    ui.add(
+                        egui::TextEdit::singleline(&mut cloud.own_key_input)
+                            .hint_text("App key")
+                            .desired_width(170.0)
+                            .font(egui::TextStyle::Monospace),
+                    );
+                    if ui.button("Use this app").clicked() {
+                        let key = cloud.own_key_input.trim().to_owned();
+                        if valid_app_key(&key) {
+                            cloud.own_key_error = None;
+                            cloud.own_key_input = key.clone();
+                            cloud.use_app(ctx, Some(key));
+                        } else {
+                            cloud.own_key_error = Some(
+                                "That is not an app key: it is 15 letters and digits, \
+                                 shown as \"App key\" in the App Console."
+                                    .into(),
+                            );
+                        }
+                    }
+                    let own = source == Some(KeySource::Own);
+                    if ui
+                        .add_enabled(own, egui::Button::new("Use the built-in app"))
+                        .clicked()
+                    {
+                        cloud.own_key_error = None;
+                        cloud.own_key_input.clear();
+                        cloud.use_app(ctx, None);
+                    }
+                });
+            });
+            if let Some(e) = &cloud.own_key_error {
+                ui.colored_label(ui.visuals().error_fg_color, e.as_str());
+            }
+            if busy {
+                ui.label("Unlink first: a link belongs to the app it was made with.");
+            }
+            ui.add_space(4.0);
+            ui.label(
+                "Then press Link Dropbox... above. Your documents go to Apps/<your app's name> \
+                 instead of Apps/NotepadEX, and every device that should share them needs the \
+                 same app key. An app of your own can stay in development status: it links \
+                 up to 500 Dropbox accounts, plenty for yours.",
+            );
+        });
 }
 
 #[cfg(test)]
@@ -861,6 +1123,15 @@ mod tests {
         assert_eq!(merge(&mut doc, b"theirs", &seen), None);
         assert_eq!(merge(&mut doc, b"theirs", ""), None);
         assert_eq!(doc.text(), "mine");
+    }
+
+    #[test]
+    fn app_keys() {
+        assert!(valid_app_key("4kjc4022n26oapc"));
+        assert!(!valid_app_key(""));
+        assert!(!valid_app_key("abc"));
+        assert!(!valid_app_key("4kjc4022n26oapc "));
+        assert!(!valid_app_key("https://dropbox.com/x"));
     }
 
     #[test]

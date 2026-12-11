@@ -9,7 +9,7 @@ use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet};
 
 mod sessions;
-use sessions::{LocalSession, Scope};
+use sessions::{LocalSession, Merge, Scope};
 pub use sessions::{Manifest, SessionId, SessionInfo};
 
 /// Identifies a document on every device: 16 hexadecimal digits, which is
@@ -163,6 +163,8 @@ pub struct SyncEngine {
     manifests: BTreeMap<SessionId, (String, Manifest)>,
     /// Sessions the user removed, to delete at the next round.
     removing: BTreeSet<SessionId>,
+    /// Sessions the user merged, to fold together at the next round.
+    merging: Vec<Merge>,
     tokens: Option<Tokens>,
     pending_auth: Option<PendingAuth>,
     docs: BTreeMap<DocId, Doc>,
@@ -211,6 +213,7 @@ impl SyncEngine {
             remote_sessions: BTreeMap::new(),
             manifests: BTreeMap::new(),
             removing: BTreeSet::new(),
+            merging: Vec::new(),
             tokens: saved.tokens,
             pending_auth: saved.pending_auth,
             docs: BTreeMap::new(),
@@ -304,6 +307,26 @@ impl SyncEngine {
         self.forget_cloud();
         self.last_error = None;
         Ok(())
+    }
+
+    /// The Dropbox app this engine links with.
+    pub fn app_key(&self) -> &str {
+        &self.app_key
+    }
+
+    /// Switches to another Dropbox app. A link belongs to the app it was
+    /// made with (its tokens refresh only with that key, and each app has
+    /// its own app folder), so an existing link is removed first and an
+    /// authorization in progress is dropped.
+    pub async fn set_app_key<P: Platform>(&mut self, platform: &P, app_key: &str) {
+        if app_key == self.app_key {
+            return;
+        }
+        if self.is_linked() || self.is_authorizing() {
+            self.unlink(platform).await;
+        }
+        self.app_key = app_key.to_owned();
+        self.last_error = None;
     }
 
     /// Removes the link. The documents stay open in the host and stay in

@@ -386,6 +386,10 @@ pub fn config_dir() -> Option<PathBuf> {
             .filter(|v| !v.is_empty())
             .map(PathBuf::from)
     };
+    // -settingsDir (and tests)
+    if let Some(dir) = var("NOTEPADEX_CONFIG_DIR") {
+        return Some(dir);
+    }
     if cfg!(windows) {
         Some(var("APPDATA")?.join("NotepadEX"))
     } else if cfg!(target_os = "macos") {

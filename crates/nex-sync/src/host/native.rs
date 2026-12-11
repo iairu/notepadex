@@ -73,13 +73,17 @@ fn random_bytes(buf: &mut [u8]) {
 }
 
 /// `%APPDATA%\NotepadEX`, `~/Library/Application Support/NotepadEX` or
-/// `$XDG_CONFIG_HOME/notepadex`.
+/// `$XDG_CONFIG_HOME/notepadex`; `NOTEPADEX_CONFIG_DIR` (`-settingsDir`)
+/// replaces it.
 fn config_dir() -> Option<PathBuf> {
     let var = |name: &str| {
         std::env::var_os(name)
             .filter(|v| !v.is_empty())
             .map(PathBuf::from)
     };
+    if let Some(dir) = var("NOTEPADEX_CONFIG_DIR") {
+        return Some(dir);
+    }
     if cfg!(windows) {
         Some(var("APPDATA")?.join("NotepadEX"))
     } else if cfg!(target_os = "macos") {

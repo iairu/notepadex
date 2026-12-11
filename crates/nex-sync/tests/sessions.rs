@@ -184,3 +184,168 @@ fn documents_of_older_versions_are_taken_in_once() {
     // The old version ignores the manifests.
     assert_eq!(sync(&mut old, &device), vec![]);
 }
+
+const MINUTE: u64 = 60 * 1000;
+
+fn session_files(cloud: &Rc<RefCell<Cloud>>) -> usize {
+    cloud
+        .borrow()
+        .paths()
+        .iter()
+        .filter(|p| p.starts_with("/sessions/"))
+        .count()
+}
+
+#[test]
+fn sessions_with_only_empty_documents_are_hidden() {
+    let cloud = Cloud::new();
+    let (mut a, da) = linked(&cloud, 1, Some("s1"));
+    let id = a.open(&da, "new 1", Vec::new());
+    a.set_session(vec![id], None, "Test");
+    sync(&mut a, &da);
+    assert_eq!(session_files(&cloud), 1);
+    let (mut b, db) = linked(&cloud, 2, None);
+    sync(&mut b, &db);
+    assert!(b.sessions().is_empty());
+}
+
+#[test]
+fn empty_sessions_are_removed_once_their_window_is_closed() {
+    let cloud = Cloud::new();
+    let (mut a, da) = linked(&cloud, 1, Some("s1"));
+    let id = a.open(&da, "new 1", Vec::new());
+    a.set_session(vec![id], None, "Test");
+    sync(&mut a, &da);
+    let (mut b, db) = linked(&cloud, 2, Some("s2"));
+    // A window that is open may still type into it.
+    cloud.borrow_mut().now_ms += 20 * MINUTE;
+    sync(&mut b, &db);
+    assert_eq!(cloud.borrow().files.len(), 2);
+    // Its window closes while others stay open.
+    a.close_session();
+    sync(&mut a, &da);
+    sync(&mut b, &db);
+    assert_eq!(cloud.borrow().files.len(), 2, "within the grace period");
+    cloud.borrow_mut().now_ms += 20 * MINUTE;
+    sync(&mut b, &db);
+    assert!(cloud.borrow().files.is_empty());
+}
+
+#[test]
+fn a_session_whose_documents_are_gone_is_removed() {
+    let cloud = Cloud::new();
+    let (mut a, da) = linked(&cloud, 1, Some("s1"));
+    let mut tabs = Vec::new();
+    open_tab(&mut a, &da, &mut tabs, "doc");
+    sync(&mut a, &da);
+    // The window died before it could write its manifest again.
+    cloud
+        .borrow_mut()
+        .files
+        .retain(|p, _| p.starts_with("/sessions/"));
+    cloud.borrow_mut().now_ms += 20 * MINUTE;
+    let (mut b, db) = linked(&cloud, 2, Some("s2"));
+    sync(&mut b, &db);
+    assert_eq!(session_files(&cloud), 0);
+}
+
+#[test]
+fn a_session_with_text_is_never_swept() {
+    let cloud = Cloud::new();
+    let (mut a, da) = linked(&cloud, 1, Some("s1"));
+    let mut tabs = Vec::new();
+    open_tab(&mut a, &da, &mut tabs, "doc");
+    a.close_session();
+    sync(&mut a, &da);
+    cloud.borrow_mut().now_ms += 30 * 24 * 60 * MINUTE;
+    let (mut b, db) = linked(&cloud, 2, Some("s2"));
+    sync(&mut b, &db);
+    assert_eq!(cloud.borrow().files.len(), 2);
+    let sessions = b.sessions();
+    assert_eq!(sessions.len(), 1);
+    assert!(sessions[0].closed);
+    assert_eq!(sessions[0].bytes(), 3);
+}
+
+#[test]
+fn opening_a_closed_session_reopens_it() {
+    let cloud = Cloud::new();
+    let (mut a, da) = linked(&cloud, 1, Some("s1"));
+    let mut tabs = Vec::new();
+    open_tab(&mut a, &da, &mut tabs, "doc");
+    a.close_session();
+    sync(&mut a, &da);
+    let (mut b, db) = linked(&cloud, 2, Some("s1"));
+    let opened_ids: Vec<String> = sync(&mut b, &db)
+        .into_iter()
+        .filter_map(|a| match a {
+            Action::Open { id, .. } => Some(id),
+            _ => None,
+        })
+        .collect();
+    b.set_session(opened_ids, None, "Test");
+    sync(&mut b, &db);
+    assert!(!b.sessions()[0].closed);
+}
+
+#[test]
+fn merging_into_the_window_opens_the_documents_here() {
+    let cloud = Cloud::new();
+    let (mut a, da) = linked(&cloud, 1, Some("s1"));
+    let (mut b, db) = linked(&cloud, 2, Some("s2"));
+    let (mut c, dc) = linked(&cloud, 3, Some("s3"));
+    open_tab(&mut a, &da, &mut Vec::new(), "one");
+    open_tab(&mut b, &db, &mut Vec::new(), "two");
+    open_tab(&mut c, &dc, &mut Vec::new(), "three");
+    sync(&mut a, &da);
+    sync(&mut b, &db);
+    sync(&mut c, &dc);
+
+    let (mut w, dw) = linked(&cloud, 4, Some("s4"));
+    sync(&mut w, &dw);
+    assert_eq!(w.sessions().len(), 3);
+    w.merge_sessions(None, &["s1".into(), "s2".into()]);
+    assert_eq!(w.sessions().len(), 1, "hidden while the merge waits");
+    assert_eq!(opened(&sync(&mut w, &dw)), vec!["one", "two"]);
+    let sessions = w.sessions();
+    let ids: Vec<&str> = sessions.iter().map(|s| s.id.as_str()).collect();
+    assert_eq!(sessions.len(), 2);
+    assert!(ids.contains(&"s3") && ids.contains(&"s4"));
+    let s4 = sessions.iter().find(|s| s.id == "s4").unwrap();
+    assert_eq!(s4.docs.len(), 2);
+    // Nothing was deleted but the two manifests.
+    assert_eq!(cloud.borrow().files.len(), 5);
+}
+
+#[test]
+fn merging_sessions_elsewhere_leaves_the_window_alone() {
+    let cloud = Cloud::new();
+    let (mut a, da) = linked(&cloud, 1, Some("s1"));
+    let (mut b, db) = linked(&cloud, 2, Some("s2"));
+    open_tab(&mut a, &da, &mut Vec::new(), "one");
+    open_tab(&mut b, &db, &mut Vec::new(), "two");
+    sync(&mut a, &da);
+    sync(&mut b, &db);
+    let (mut w, dw) = linked(&cloud, 4, Some("s4"));
+    sync(&mut w, &dw);
+    w.merge_sessions(Some("s1"), &["s2".into()]);
+    assert_eq!(opened(&sync(&mut w, &dw)), Vec::<String>::new());
+    let sessions = w.sessions();
+    assert_eq!(sessions.len(), 1);
+    assert_eq!(sessions[0].id, "s1");
+    assert_eq!(sessions[0].docs.len(), 2);
+}
+
+#[test]
+fn previews_show_the_beginning_of_documents() {
+    let cloud = Cloud::new();
+    let (mut a, da) = linked(&cloud, 1, Some("s1"));
+    let id = a.open(&da, "long", "héllo world".as_bytes().to_vec());
+    a.set_session(vec![id.clone()], None, "Test");
+    sync(&mut a, &da);
+    let (mut b, db) = linked(&cloud, 2, None);
+    sync(&mut b, &db);
+    // Cut inside the two bytes of "é".
+    let preview = block_on(b.preview(&db, &[id.clone(), "missing".into()], 2));
+    assert_eq!(preview, vec![(id, "h".to_string())]);
+}

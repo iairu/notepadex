@@ -860,7 +860,7 @@ pub fn open_debug_info(app: &mut App, ctx: &egui::Context) {
 /// NotepadEX adds.
 pub const COMMAND_LINE_HELP: &str = "Usage :\n\
 \n\
-notepadex [--help] [-multiInst] [-noPlugin] [-lLanguage] [-udl=\"My UDL Name\"] [-LlangCode] [-nLineNumber] [-cColumnNumber] [-pPosition] [-xLeftPos] [-yTopPos] [-monitor] [-nosession] [-notabbar] [-ro] [-systemtray] [-loadingTime] [-alwaysOnTop] [-openSession] [-r] [-qn=\"Easter egg name\" | -qt=\"a text to display.\" | -qf=\"D:\\my quote.txt\"] [-qSpeed1|2|3] [-quickPrint] [-settingsDir=\"d:\\your settings dir\\\"] [-openFoldersAsWorkspace] [-titleAdd=\"additional title bar text\"] [-pluginMessage=\"ArgsToPlugin\"] [--session id] [--new-window] [filePath]\n\
+notepadex [--help] [-multiInst] [-noPlugin] [-lLanguage] [-udl=\"My UDL Name\"] [-LlangCode] [-nLineNumber] [-cColumnNumber] [-pPosition] [-xLeftPos] [-yTopPos] [-monitor] [-nosession] [-notabbar] [-ro] [-fullReadOnly] [-fullReadOnlySavingForbidden] [-systemtray] [-loadingTime] [-alwaysOnTop] [-openSession] [-r] [-qn=\"Easter egg name\" | -qt=\"a text to display.\" | -qf=\"D:\\my quote.txt\"] [-qSpeed1|2|3] [-quickPrint] [-settingsDir=\"d:\\your settings dir\\\"] [-openFoldersAsWorkspace] [-titleAdd=\"additional title bar text\"] [-pluginMessage=\"ArgsToPlugin\"] [-z] [-notepadStyleCmdline] [--session id] [--diff old new] [--new-window] [filePath]\n\
 \n\
 --help : This help message\n\
 -multiInst : Launch another NotepadEX instance\n\
@@ -894,6 +894,9 @@ notepadex [--help] [-multiInst] [-noPlugin] [-lLanguage] [-udl=\"My UDL Name\"] 
 -openFoldersAsWorkspace : open filePath of folder(s) as workspace\n\
 -titleAdd=\"string\" : Add string to NotepadEX title bar\n\
 -pluginMessage=\"string\" : pass string to plugins\n\
+-z : Ignore the next argument (when NotepadEX replaces Notepad)\n\
+-notepadStyleCmdline : Read the rest of the command line as one file name, as Notepad does\n\
+--diff old new : Compare new with old side by side (NotepadEX, also -compare)\n\
 --session id : Show the stored session with this id (NotepadEX)\n\
 --new-window : Open an empty window with a session of its own (NotepadEX)\n\
 filePath : file or folder name to open (absolute or relative path name)\n";
