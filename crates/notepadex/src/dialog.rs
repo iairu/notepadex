@@ -45,6 +45,46 @@ pub fn font() -> FontId {
     }
 }
 
+/// Corner radius of buttons, fields and lists.
+pub const RADIUS: f32 = 4.0;
+/// Corner radius of the cards that group boxes are drawn as.
+pub const CARD_RADIUS: f32 = 6.0;
+/// The accent of the default button and the selected tab.
+pub const ACCENT: Color32 = Color32::from_rgb(0x00, 0x67, 0xC0);
+const ACCENT_DARK: Color32 = Color32::from_rgb(0x4C, 0xA8, 0xF0);
+
+/// The accent for the current light or dark look.
+pub fn accent(visuals: &egui::Visuals) -> Color32 {
+    if visuals.dark_mode {
+        ACCENT_DARK
+    } else {
+        ACCENT
+    }
+}
+
+/// Background of a card (a group box): a step lighter than the dialog.
+pub fn card_fill(visuals: &egui::Visuals) -> Color32 {
+    let panel = visuals.panel_fill;
+    if visuals.dark_mode {
+        panel.lerp_to_gamma(Color32::WHITE, 0.035)
+    } else {
+        panel.lerp_to_gamma(Color32::WHITE, 0.65)
+    }
+}
+
+fn card_border(border: Color32, dark: bool) -> Color32 {
+    if dark {
+        border.gamma_multiply(0.7)
+    } else {
+        border.lerp_to_gamma(Color32::WHITE, 0.35)
+    }
+}
+
+/// The font of a card's heading: the dialog font, a little larger.
+fn heading_font(font: &FontId) -> FontId {
+    FontId::new(font.size + 0.5, font.family.clone())
+}
+
 /// Outline of the control the command palette jumped to (brand magenta).
 const HIGHLIGHT: Color32 = Color32::from_rgb(0xFF, 0x2A, 0x6D);
 
@@ -178,12 +218,32 @@ fn shown(state: &DialogState, c: &Control) -> bool {
 pub fn apply_dialog_style(ui: &mut Ui) {
     let style = ui.style_mut();
     style.override_font_id = Some(font());
-    style.spacing.button_padding = vec2(3.0, 0.0);
+    style.spacing.button_padding = vec2(6.0, 0.0);
     style.spacing.interact_size = vec2(16.0, 14.0);
-    style.spacing.icon_width = 13.0;
-    style.spacing.icon_width_inner = 7.0;
-    style.spacing.icon_spacing = 4.0;
+    style.spacing.icon_width = 14.0;
+    style.spacing.icon_width_inner = 8.0;
+    style.spacing.icon_spacing = 6.0;
     style.spacing.item_spacing = vec2(4.0, 2.0);
+    let radius = egui::CornerRadius::same(RADIUS as u8);
+    let w = &mut style.visuals.widgets;
+    for v in [
+        &mut w.noninteractive,
+        &mut w.inactive,
+        &mut w.hovered,
+        &mut w.active,
+        &mut w.open,
+    ] {
+        v.corner_radius = radius;
+    }
+    // a field with the keyboard focus is outlined in the accent
+    let accent = accent(&style.visuals);
+    style.visuals.widgets.hovered.bg_stroke.color = style
+        .visuals
+        .widgets
+        .hovered
+        .bg_stroke
+        .color
+        .lerp_to_gamma(accent, 0.25);
 }
 
 /// Shows the controls of `dlg` with the dialog's top-left corner at
@@ -205,36 +265,50 @@ pub fn show_controls(
     // Radio buttons form a group from one WS_GROUP radio to the next.
     let mut radio_group = String::new();
 
-    // Group boxes first: they are frames behind the other controls.
-    for c in dlg
+    // Group boxes first: they are cards behind the other controls, with
+    // their caption as a heading in the top-left corner. A group box
+    // inside another one is only outlined, so the cards do not stack up.
+    let groups: Vec<&Control> = dlg
         .controls
         .iter()
-        .filter(|c| c.kind == ControlKind::GroupBox)
-    {
-        if !visible(c) || !shown(state, c) {
-            continue;
-        }
+        .filter(|c| c.kind == ControlKind::GroupBox && visible(c) && shown(state, c))
+        .collect();
+    let dark = ui.visuals().dark_mode;
+    let card_fill = card_fill(ui.visuals());
+    let heading = ui.visuals().strong_text_color();
+    for c in &groups {
         let r = rect_px(origin, c);
-        let frame = Rect::from_min_max(pos2(r.left(), r.top() + 6.0), r.max);
-        ui.painter().rect_stroke(
-            frame,
-            2.0,
-            Stroke::new(1.0, group_border),
-            StrokeKind::Inside,
-        );
+        let nested = groups.iter().any(|g| {
+            !std::ptr::eq(*g, *c)
+                && g.x <= c.x
+                && g.y <= c.y
+                && c.x + c.w <= g.x + g.w
+                && c.y + c.h <= g.y + g.h
+        });
+        let frame = Rect::from_min_max(pos2(r.left(), r.top() + 1.0), r.max);
+        if nested {
+            ui.painter().rect_stroke(
+                frame,
+                CARD_RADIUS - 2.0,
+                Stroke::new(1.0, group_border.gamma_multiply(0.8)),
+                StrokeKind::Inside,
+            );
+        } else {
+            ui.painter().rect(
+                frame,
+                CARD_RADIUS,
+                card_fill,
+                Stroke::new(1.0, card_border(group_border, dark)),
+                StrokeKind::Inside,
+            );
+        }
         let caption = strip_mnemonic(&crate::native_lang::control(&dlg.name, c.id, &c.text));
         if !caption.is_empty() {
             let galley = ui
                 .painter()
-                .layout_no_wrap(caption, font.clone(), text_color);
-            let x = if c.has_style("BS_CENTER") {
-                r.center().x - galley.size().x / 2.0
-            } else {
-                r.left() + 9.0
-            };
-            let bg = Rect::from_min_size(pos2(x - 2.0, r.top()), galley.size() + vec2(4.0, 0.0));
-            ui.painter().rect_filled(bg, 0.0, ui.visuals().panel_fill);
-            ui.painter().galley(pos2(x, r.top()), galley, text_color);
+                .layout_no_wrap(caption, heading_font(&font), heading);
+            ui.painter()
+                .galley(pos2(r.left() + 8.0, r.top() + 4.0), galley, heading);
         }
     }
 
@@ -336,10 +410,21 @@ pub fn show_controls(
                     Some(t) => t.clone(),
                     None => label,
                 };
-                let mut button = egui::Button::new(label).wrap();
-                if c.kind == ControlKind::DefPushButton {
-                    button = button.stroke(Stroke::new(1.5, Color32::from_rgb(0x00, 0x78, 0xD4)));
-                }
+                let button = if c.kind == ControlKind::DefPushButton && ui.is_enabled() {
+                    // the default button: filled with the accent
+                    let accent = accent(ui.visuals());
+                    let on = if ui.visuals().dark_mode {
+                        Color32::BLACK
+                    } else {
+                        Color32::WHITE
+                    };
+                    egui::Button::new(egui::RichText::new(label).color(on))
+                        .wrap()
+                        .fill(accent)
+                        .stroke(Stroke::new(1.0, accent))
+                } else {
+                    egui::Button::new(label).wrap()
+                };
                 if ui.put(r, button).clicked() {
                     events.clicked = Some(k);
                 }
@@ -388,6 +473,7 @@ pub fn show_controls(
                     egui::Frame::NONE
                         .fill(field_bg)
                         .stroke(Stroke::new(1.0, border))
+                        .corner_radius(RADIUS)
                 };
                 let resp = ui
                     .scope_builder(UiBuilder::new().max_rect(r), |ui| {
@@ -400,10 +486,13 @@ pub fn show_controls(
                                     egui::ScrollArea::vertical()
                                         .id_salt((dlg.name.as_str(), k.as_str()))
                                         .max_height(r.height() - 2.0)
+                                        // not 64 px at least: as tall as the box
+                                        .min_scrolled_height(0.0)
                                         .auto_shrink(false)
                                         .show(ui, |ui| {
                                             ui.add(
                                                 egui::TextEdit::multiline(text)
+                                                    .desired_rows(1)
                                                     .interactive(false)
                                                     .frame(egui::Frame::NONE)
                                                     .margin(egui::Margin::symmetric(3, 1))
@@ -415,12 +504,26 @@ pub fn show_controls(
                                 .inner;
                         }
                         let mut edit = if c.has_style("ES_MULTILINE") {
-                            egui::TextEdit::multiline(text)
+                            // as tall as its box, not four rows at least
+                            egui::TextEdit::multiline(text).desired_rows(1)
                         } else {
-                            egui::TextEdit::singleline(text)
+                            // one line: in the middle of the field, and
+                            // centred or to the right as the template says
+                            let align = if c.has_style("ES_CENTER") {
+                                Align2::CENTER_CENTER
+                            } else if c.has_style("ES_RIGHT") {
+                                Align2::RIGHT_CENTER
+                            } else {
+                                Align2::LEFT_CENTER
+                            };
+                            egui::TextEdit::singleline(text).align(align)
                         };
                         if mono {
                             edit = edit.font(egui::TextStyle::Monospace);
+                        }
+                        // a token or a password shows as dots
+                        if c.has_style("ES_PASSWORD") {
+                            edit = edit.password(true);
                         }
                         ui.add_sized(
                             r.size(),
@@ -431,6 +534,7 @@ pub fn show_controls(
                                     egui::Frame::NONE
                                         .fill(field_bg)
                                         .stroke(Stroke::new(1.0, border))
+                                        .corner_radius(RADIUS)
                                 })
                                 .margin(egui::Margin::symmetric(3, 1)),
                         )
@@ -538,14 +642,16 @@ pub fn show_controls(
             }
             ControlKind::ListBox => {
                 ui.painter()
-                    .rect_filled(r, 0.0, ui.visuals().extreme_bg_color);
+                    .rect_filled(r, RADIUS, ui.visuals().extreme_bg_color);
                 ui.painter()
-                    .rect_stroke(r, 0.0, Stroke::new(1.0, border), StrokeKind::Inside);
+                    .rect_stroke(r, RADIUS, Stroke::new(1.0, border), StrokeKind::Inside);
                 let items = state.items.get(&k).cloned().unwrap_or_default();
                 let mut sel = state.selected.get(&k).copied().unwrap_or(0);
                 ui.scope_builder(UiBuilder::new().max_rect(r.shrink(1.0)), |ui| {
                     egui::ScrollArea::vertical()
                         .id_salt((dlg.name.as_str(), k.as_str()))
+                        .max_height(r.height() - 2.0)
+                        .min_scrolled_height(0.0)
                         .auto_shrink([false, false])
                         .show(ui, |ui| {
                             ui.spacing_mut().item_spacing.y = 0.0;
@@ -626,55 +732,29 @@ pub fn show_controls(
                 }
                 "syslistview32" => list_view(ui, dlg, c, r, &k, state, &mut events),
                 "systabcontrol32" if state.items.contains_key(&k) => {
-                    // tabs from the items; the selected one is raised
                     let items = state.items.get(&k).cloned().unwrap_or_default();
                     let mut sel = state.selected.get(&k).copied().unwrap_or(0);
-                    let mut x = r.left();
-                    for (i, item) in items.iter().enumerate() {
-                        // tabs are named as dialogs are (Find, Replace, ...)
-                        let label = strip_mnemonic(&crate::native_lang::title(item));
-                        let galley = ui.painter().layout_no_wrap(label, font.clone(), text_color);
-                        let w = galley.size().x + 16.0;
-                        let tab = Rect::from_min_size(pos2(x, r.top()), vec2(w, r.height() + 2.0));
-                        let resp = ui.interact(
-                            tab,
-                            ui.scope_id().with((dlg.name.as_str(), k.as_str(), i)),
-                            egui::Sense::click(),
-                        );
-                        crate::a11y::tab(&resp, item, i == sel);
-                        let fill = if i == sel {
-                            ui.visuals().panel_fill
-                        } else if resp.hovered() {
-                            ui.visuals().widgets.hovered.weak_bg_fill
-                        } else {
-                            ui.visuals().widgets.inactive.weak_bg_fill
-                        };
-                        ui.painter().rect_filled(tab, 0.0, fill);
-                        ui.painter().rect_stroke(
-                            tab,
-                            0.0,
-                            Stroke::new(1.0, border),
-                            StrokeKind::Inside,
-                        );
-                        ui.painter().galley(
-                            pos2(tab.left() + 8.0, tab.center().y - galley.size().y / 2.0),
-                            galley,
-                            text_color,
-                        );
-                        if resp.clicked() && i != sel {
-                            sel = i;
-                            events.changed = Some(k.clone());
-                        }
-                        x += w;
+                    // tabs are named as dialogs are (Find, Replace, ...)
+                    let labels: Vec<String> = items
+                        .iter()
+                        .map(|i| strip_mnemonic(&crate::native_lang::title(i)))
+                        .collect();
+                    if let Some(i) = tabs(ui, r, &labels, sel, (dlg.name.as_str(), k.as_str())) {
+                        sel = i;
+                        events.changed = Some(k.clone());
                     }
                     state.selected.insert(k, sel);
                 }
                 _ => {
                     // tab controls and other owner-drawn areas
                     ui.painter()
-                        .rect_filled(r, 0.0, ui.visuals().extreme_bg_color);
-                    ui.painter()
-                        .rect_stroke(r, 0.0, Stroke::new(1.0, border), StrokeKind::Inside);
+                        .rect_filled(r, RADIUS, ui.visuals().extreme_bg_color);
+                    ui.painter().rect_stroke(
+                        r,
+                        RADIUS,
+                        Stroke::new(1.0, border),
+                        StrokeKind::Inside,
+                    );
                 }
             },
             ControlKind::GroupBox => {}
@@ -704,6 +784,73 @@ pub fn show_controls(
     events
 }
 
+/// A row of tabs across `r`: the selected one is underlined in the
+/// accent, over a hairline along the bottom of `r`. Returns the tab that
+/// was clicked, when it is not the selected one.
+pub fn tabs(
+    ui: &mut Ui,
+    r: Rect,
+    labels: &[String],
+    sel: usize,
+    salt: impl std::hash::Hash + std::fmt::Debug + Copy,
+) -> Option<usize> {
+    let font = font();
+    let accent = accent(ui.visuals());
+    let strong = ui.visuals().strong_text_color();
+    let weak = ui.visuals().text_color();
+    let line = ui.visuals().widgets.noninteractive.bg_stroke.color;
+    let base = r.bottom();
+    ui.painter()
+        .hline(r.left()..=r.right(), base - 0.5, Stroke::new(1.0, line));
+    let mut picked = None;
+    let mut x = r.left();
+    for (i, label) in labels.iter().enumerate() {
+        let on = i == sel;
+        let colour = if on { strong } else { weak };
+        let galley = ui
+            .painter()
+            .layout_no_wrap(label.clone(), font.clone(), colour);
+        let w = galley.size().x + 20.0;
+        let tab = Rect::from_min_max(pos2(x, r.top()), pos2(x + w, base));
+        let resp = ui.interact(
+            tab,
+            ui.scope_id().with((salt, "tab", i)),
+            egui::Sense::click(),
+        );
+        crate::a11y::tab(&resp, label, on);
+        if resp.hovered() && !on {
+            ui.painter().rect_filled(
+                tab.shrink2(vec2(1.0, 2.0)),
+                RADIUS,
+                ui.visuals().widgets.hovered.weak_bg_fill,
+            );
+        }
+        ui.painter().galley(
+            pos2(
+                tab.left() + 10.0,
+                tab.center().y - galley.size().y / 2.0 - 1.0,
+            ),
+            galley,
+            colour,
+        );
+        if on {
+            ui.painter().rect_filled(
+                Rect::from_min_max(
+                    pos2(tab.left() + 6.0, base - 3.0),
+                    pos2(tab.right() - 6.0, base),
+                ),
+                1.5,
+                accent,
+            );
+        }
+        if resp.clicked() && !on {
+            picked = Some(i);
+        }
+        x += w;
+    }
+    picked
+}
+
 /// A report-style list view: the rows of `state.items[k]` with their cells
 /// separated by tabs, under the headers of `state.items["k#cols"]`. The
 /// relative widths of the columns may be given in `state.items["k#widths"]`.
@@ -720,9 +867,10 @@ fn list_view(
 ) {
     let visuals = ui.visuals().clone();
     let border = visuals.widgets.inactive.bg_stroke.color;
-    ui.painter().rect_filled(r, 0.0, visuals.extreme_bg_color);
     ui.painter()
-        .rect_stroke(r, 0.0, Stroke::new(1.0, border), StrokeKind::Inside);
+        .rect_filled(r, RADIUS, visuals.extreme_bg_color);
+    ui.painter()
+        .rect_stroke(r, RADIUS, Stroke::new(1.0, border), StrokeKind::Inside);
     let font = font();
     let cols = state
         .items

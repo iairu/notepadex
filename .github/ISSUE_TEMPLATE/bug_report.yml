@@ -1,0 +1,48 @@
+name: Bug report
+description: NotepadEX did something you did not expect, crashed or lost text.
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for reporting a problem. Open the issue and we will get back to you here.
+        Please search the [existing issues](https://github.com/iairu/notepadex/issues?q=is%3Aissue) first, in case it is already known.
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened
+      description: What did NotepadEX do, and what did you expect it to do instead?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: The shortest steps that make it happen again. Attach a sample file or a screenshot if it helps.
+      placeholder: |
+        1. Open a file with...
+        2. Press...
+        3. See...
+    validations:
+      required: true
+  - type: dropdown
+    id: platform
+    attributes:
+      label: Platform
+      options:
+        - Windows
+        - macOS
+        - Linux
+        - Web app (www.notepadex.com/app)
+    validations:
+      required: true
+  - type: textarea
+    id: environment
+    attributes:
+      label: Environment
+      description: Your NotepadEX version and system. "? > Debug Info..." shows everything; you can paste it here (remove any paths you do not want to share).
+      placeholder: NotepadEX v0.2.9 on windows x86_64
+      render: text
+    validations:
+      required: true

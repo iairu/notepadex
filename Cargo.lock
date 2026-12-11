@@ -3209,6 +3209,7 @@ dependencies = [
  "similar",
  "trash",
  "tray-icon",
+ "unicode-width",
  "ureq",
  "vt100",
  "wasm-bindgen",

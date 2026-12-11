@@ -1,0 +1,22 @@
+name: Feedback
+description: Tell us what you think of NotepadEX, ask a question or share an idea.
+title: "[Feedback]: "
+labels: ["feedback"]
+body:
+  - type: markdown
+    attributes:
+      value: Thank you for your feedback. Open the issue and we will get back to you here.
+  - type: textarea
+    id: feedback
+    attributes:
+      label: Your feedback
+      description: What works well, what does not, or what you would like to ask.
+    validations:
+      required: true
+  - type: textarea
+    id: environment
+    attributes:
+      label: Environment
+      description: Filled in when you use "? > Submit Feedback..." in NotepadEX.
+      placeholder: NotepadEX v0.2.9 on windows x86_64
+      render: text

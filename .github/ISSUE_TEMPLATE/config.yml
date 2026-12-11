@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: NotepadEX documentation
+    url: https://www.notepadex.com/docs/
+    about: How each feature works, on Windows, macOS, Linux and the web app.
+  - name: Download the latest version
+    url: https://www.notepadex.com/downloads/latest/
+    about: Please check whether the newest version already fixes your problem.

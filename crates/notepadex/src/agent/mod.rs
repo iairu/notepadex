@@ -1,0 +1,1692 @@
+//! The agent, forked from Zed's agent panel and inline assistant, set up
+//! for Ollama alone (<https://ollama.com>): every model of the user's own
+//! Ollama server, on this computer or another one, and nothing sent
+//! anywhere else.
+//!
+//! - View > Agent Panel: threads with a model that works in the project
+//!   with Zed's tools ([`tools`]): it reads, searches, edits and creates
+//!   files, and works on the open documents. Like Zed, a tool that changes
+//!   something waits for Allow, Deny or Always Allow; Zed's profiles
+//!   (Write, Ask, Minimal) choose which tools the model has.
+//! - Edit > Inline Assist ([`inline`]): a prompt over the selection (or
+//!   at the caret) whose answer replaces it after Accept.
+
+pub mod inline;
+pub mod ollama;
+pub mod tools;
+
+use crate::app::App;
+use egui::{Color32, RichText, Ui};
+use ollama::{Event, Model};
+use serde_json::{json, Value};
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::mpsc::Receiver;
+use std::sync::Arc;
+use tools::Profile;
+
+pub const CMD_AGENT_PANEL: i32 = 902_000;
+pub const CMD_NEW_THREAD: i32 = 902_001;
+pub const CMD_INLINE_ASSIST: i32 = 902_002;
+pub const TITLE: &str = "Agent Panel";
+const DOCK_KEY: &str = "agent_panel";
+pub const DEFAULT_URL: &str = "http://127.0.0.1:11434";
+/// The context window asked for when the model's own is larger: what a
+/// computer without a large graphics card runs comfortably.
+pub const DEFAULT_CONTEXT: u64 = 16_384;
+/// The most tool rounds one message may take.
+const MAX_ROUNDS: usize = 25;
+/// The most of a tool's result a card shows.
+const MAX_SHOWN: usize = 2000;
+
+pub fn handles(id: i32) -> bool {
+    (CMD_AGENT_PANEL..=CMD_INLINE_ASSIST).contains(&id)
+}
+
+pub fn palette_entries() -> impl Iterator<Item = (String, i32)> {
+    [
+        (format!("View: {TITLE}"), CMD_AGENT_PANEL),
+        ("Agent: New Thread".to_string(), CMD_NEW_THREAD),
+        ("Agent: Inline Assist".to_string(), CMD_INLINE_ASSIST),
+    ]
+    .into_iter()
+}
+
+pub fn run(app: &mut App, ctx: &egui::Context, id: i32) {
+    match id {
+        CMD_AGENT_PANEL => {
+            let a = &mut app.agent;
+            a.open = !a.open;
+            if a.open {
+                a.focus_input = true;
+                a.load(ctx);
+            } else {
+                app.tab().view.focus = true;
+            }
+        }
+        CMD_NEW_THREAD => {
+            app.agent.open = true;
+            app.agent.load(ctx);
+            new_thread(&mut app.agent);
+        }
+        CMD_INLINE_ASSIST => {
+            app.agent.load(ctx);
+            inline::start(app);
+        }
+        _ => {}
+    }
+}
+
+/// The settings, kept in `agent.json` in the settings folder.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Settings {
+    /// The server's address; empty for `OLLAMA_HOST` or the default.
+    pub url: String,
+    pub model: String,
+    pub profile: Profile,
+    /// Tools that run without asking ("Always Allow").
+    pub always_allow: Vec<String>,
+    /// The largest context window asked for (`num_ctx`).
+    pub context: u64,
+    /// Let models that can think do so (and show it).
+    pub thinking: bool,
+}
+
+impl Default for Settings {
+    fn default() -> Self {
+        Settings {
+            url: String::new(),
+            model: String::new(),
+            profile: Profile::Write,
+            always_allow: Vec::new(),
+            context: DEFAULT_CONTEXT,
+            thinking: true,
+        }
+    }
+}
+
+impl Settings {
+    fn file() -> std::path::PathBuf {
+        crate::app::config_dir().join("agent.json")
+    }
+
+    pub fn from_json(v: &Value) -> Settings {
+        let d = Settings::default();
+        let s = |k: &str| {
+            v.get(k)
+                .and_then(Value::as_str)
+                .unwrap_or_default()
+                .to_string()
+        };
+        Settings {
+            url: s("ollamaUrl"),
+            model: s("model"),
+            profile: Profile::from_name(&s("profile")),
+            always_allow: v["alwaysAllow"]
+                .as_array()
+                .map(|a| {
+                    a.iter()
+                        .filter_map(Value::as_str)
+                        .map(str::to_string)
+                        .collect()
+                })
+                .unwrap_or_default(),
+            context: v["contextWindow"]
+                .as_u64()
+                .unwrap_or(d.context)
+                .clamp(2048, 1 << 20),
+            thinking: v["thinking"].as_bool().unwrap_or(d.thinking),
+        }
+    }
+
+    pub fn to_json(&self) -> Value {
+        json!({
+            "ollamaUrl": self.url,
+            "model": self.model,
+            "profile": self.profile.name(),
+            "alwaysAllow": self.always_allow,
+            "contextWindow": self.context,
+            "thinking": self.thinking,
+        })
+    }
+
+    fn load() -> Settings {
+        std::fs::read_to_string(Self::file())
+            .ok()
+            .and_then(|t| serde_json::from_str::<Value>(&t).ok())
+            .map(|v| Settings::from_json(&v))
+            .unwrap_or_default()
+    }
+
+    fn save(&self) {
+        let path = Self::file();
+        if let Some(dir) = path.parent() {
+            let _ = std::fs::create_dir_all(dir);
+        }
+        let _ = std::fs::write(
+            path,
+            serde_json::to_string_pretty(&self.to_json()).unwrap_or_default(),
+        );
+    }
+
+    /// The address to use: the setting, `OLLAMA_HOST`, or the default.
+    pub fn base_url(&self) -> String {
+        let env = std::env::var("OLLAMA_HOST").unwrap_or_default();
+        normalise_url(&self.url)
+            .or_else(|| normalise_url(&env))
+            .unwrap_or_else(|| DEFAULT_URL.to_string())
+    }
+}
+
+/// `localhost` → `http://localhost:11434`, `http://host:11434/` →
+/// `http://host:11434`. The address a server listens on everywhere
+/// (0.0.0.0, as in `OLLAMA_HOST`) is reached at 127.0.0.1. A full URL is
+/// kept as it is (a server behind a proxy).
+pub fn normalise_url(text: &str) -> Option<String> {
+    let t = text.trim().trim_end_matches('/');
+    if t.is_empty() {
+        return None;
+    }
+    let t = t.replace("0.0.0.0", "127.0.0.1");
+    if t.contains("://") {
+        return Some(t);
+    }
+    let host = t.split('/').next().unwrap_or_default();
+    if host.contains(':') && !host.ends_with(']') {
+        Some(format!("http://{t}"))
+    } else {
+        let (host, path) = t.split_once('/').map_or((t.as_str(), ""), |(h, p)| (h, p));
+        let path = if path.is_empty() {
+            String::new()
+        } else {
+            format!("/{path}")
+        };
+        Some(format!("http://{host}:11434{path}"))
+    }
+}
+
+/// Removes what reasoning models write between `<think>` and `</think>`
+/// in the answer itself, and returns it apart: (thinking, answer).
+pub fn split_thinking(text: &str) -> (String, String) {
+    let mut out = String::new();
+    let mut thought = String::new();
+    let mut rest = text;
+    while let Some(start) = rest.find("<think>") {
+        out.push_str(&rest[..start]);
+        let after = &rest[start + "<think>".len()..];
+        match after.find("</think>") {
+            Some(end) => {
+                thought.push_str(&after[..end]);
+                rest = &after[end + "</think>".len()..];
+            }
+            None => {
+                thought.push_str(after);
+                rest = "";
+            }
+        }
+    }
+    out.push_str(rest);
+    (thought.trim().to_string(), out.trim_start().to_string())
+}
+
+/// A piece of an answer: prose, or a fenced code block with its language.
+#[derive(Debug, Clone, PartialEq)]
+pub enum Piece {
+    Text(String),
+    Code { lang: String, code: String },
+}
+
+/// Splits an answer at its ``` fences.
+pub fn pieces(text: &str) -> Vec<Piece> {
+    let mut out = Vec::new();
+    let mut prose = String::new();
+    let mut code: Option<(String, String)> = None;
+    for line in text.split_inclusive('\n') {
+        let fence = line.trim_start().starts_with("```");
+        match &mut code {
+            None if fence => {
+                if !prose.trim().is_empty() {
+                    out.push(Piece::Text(prose.trim().to_string()));
+                }
+                prose.clear();
+                let lang = line.trim().trim_start_matches('`').trim().to_string();
+                code = Some((lang, String::new()));
+            }
+            None => prose.push_str(line),
+            Some(_) if fence => {
+                let (lang, body) = code.take().unwrap_or_default();
+                out.push(Piece::Code { lang, code: body });
+            }
+            Some((_, body)) => body.push_str(line),
+        }
+    }
+    if let Some((lang, body)) = code {
+        out.push(Piece::Code { lang, code: body });
+    }
+    if !prose.trim().is_empty() {
+        out.push(Piece::Text(prose.trim().to_string()));
+    }
+    out
+}
+
+/// A tool's arguments: an object, or JSON text of one (some models).
+pub fn arguments(v: &Value) -> Value {
+    match v {
+        Value::String(s) => serde_json::from_str(s).unwrap_or_else(|_| json!({})),
+        Value::Null => json!({}),
+        v => v.clone(),
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+enum CallState {
+    /// Waits for Allow or Deny.
+    Waiting,
+    Done(String),
+    Failed(String),
+    Denied,
+}
+
+#[derive(Debug, Clone)]
+struct Call {
+    /// The card's title, as it was when the model asked.
+    title: String,
+    name: String,
+    args: Value,
+    state: CallState,
+}
+
+#[derive(Debug, Clone)]
+enum Entry {
+    User(String),
+    Assistant {
+        thinking: String,
+        text: String,
+    },
+    /// A tool call, by its index in the thread's calls.
+    Call(usize),
+    Note(String),
+    Error(String),
+}
+
+/// One conversation.
+#[derive(Debug, Clone, Default)]
+struct Thread {
+    title: String,
+    /// The messages sent to the model (the system prompt first).
+    messages: Vec<Value>,
+    entries: Vec<Entry>,
+    calls: Vec<Call>,
+    /// The calls of the answer being handled: `calls[round..]`.
+    round: Option<usize>,
+    rounds: usize,
+    /// Tokens of the last prompt and answer.
+    tokens: u64,
+}
+
+impl Thread {
+    fn waiting(&self) -> usize {
+        self.calls
+            .iter()
+            .filter(|c| c.state == CallState::Waiting)
+            .count()
+    }
+}
+
+/// An answer being streamed.
+struct Stream {
+    rx: Receiver<Event>,
+    cancel: Arc<AtomicBool>,
+    thinking: String,
+    text: String,
+    tool_calls: Vec<Value>,
+    /// Tools and thinking were asked for (to ask again without them when
+    /// the model has none).
+    tools: bool,
+    think: bool,
+}
+
+/// The agent: settings, models, threads.
+#[derive(Default)]
+pub struct Agent {
+    pub open: bool,
+    pub focus_input: bool,
+    pub settings: Settings,
+    loaded: bool,
+    pub models: Vec<Model>,
+    models_rx: Option<Receiver<Result<Vec<Model>, String>>>,
+    pub models_error: Option<String>,
+    thread: Thread,
+    /// Earlier threads of this session, the latest first.
+    history: Vec<Thread>,
+    stream: Option<Stream>,
+    input: String,
+    show_settings: bool,
+    show_history: bool,
+    /// Markdown of the answers.
+    markdown: egui_commonmark::CommonMarkCache,
+    /// The inline assistant's prompt, when one is open.
+    pub inline: Option<inline::Inline>,
+}
+
+impl Agent {
+    pub fn busy(&self) -> bool {
+        self.stream.is_some()
+    }
+
+    /// Reads the settings and looks for the models, the first time.
+    pub fn load(&mut self, ctx: &egui::Context) {
+        if !self.loaded {
+            self.loaded = true;
+            self.settings = Settings::load();
+            self.refresh(ctx);
+        }
+    }
+
+    pub fn refresh(&mut self, ctx: &egui::Context) {
+        let url = self.settings.base_url();
+        let (tx, rx) = std::sync::mpsc::channel();
+        let wake = ctx.clone();
+        std::thread::spawn(move || {
+            let _ = tx.send(ollama::models(&url));
+            wake.request_repaint();
+        });
+        self.models_rx = Some(rx);
+        self.models_error = None;
+    }
+
+    pub fn looking(&self) -> bool {
+        self.models_rx.is_some()
+    }
+
+    pub fn model(&self) -> Option<&Model> {
+        self.models.iter().find(|m| m.name == self.settings.model)
+    }
+
+    /// `options.num_ctx`: the model's window, at most the setting.
+    pub fn num_ctx(&self) -> u64 {
+        let own = self
+            .model()
+            .and_then(|m| m.context)
+            .unwrap_or(self.settings.context);
+        own.min(self.settings.context)
+    }
+
+    pub fn save_settings(&self) {
+        self.settings.save();
+    }
+}
+
+fn new_thread(a: &mut Agent) {
+    if let Some(s) = a.stream.take() {
+        s.cancel.store(true, Ordering::Relaxed);
+    }
+    let old = std::mem::take(&mut a.thread);
+    if !old.entries.is_empty() {
+        a.history.insert(0, old);
+        a.history.truncate(50);
+    }
+    a.focus_input = true;
+    a.show_history = false;
+}
+
+/// What the model is told before the conversation, after Zed's system
+/// prompt.
+fn system_prompt(app: &App, profile: Profile) -> String {
+    let roots = tools::roots(app);
+    let project = if roots.is_empty() {
+        "There is no project folder: the user has opened no folder and no saved file. Work with the open documents, or ask for an absolute path.".to_string()
+    } else {
+        let mut s =
+            "The project's root folders (start every path with one of their names):\n".to_string();
+        for r in &roots {
+            s.push_str(&format!(
+                "- {} ({})\n",
+                r.file_name()
+                    .map(|n| n.to_string_lossy().into_owned())
+                    .unwrap_or_default(),
+                r.display()
+            ));
+        }
+        s
+    };
+    let mut docs = String::new();
+    for (i, t) in app.tabs.iter().enumerate().take(60) {
+        let path = t
+            .doc
+            .path
+            .as_ref()
+            .map(|p| tools::display(&roots, p))
+            .unwrap_or_else(|| "untitled".into());
+        docs.push_str(&format!(
+            "- id {}: {}{} ({path}){}\n",
+            t.id,
+            t.name(),
+            if t.doc.is_dirty() { " *unsaved*" } else { "" },
+            if i == app.active { " ← active" } else { "" },
+        ));
+    }
+    let tools = match profile {
+        Profile::Write => "You can read, search, create and edit files and documents with your tools. \
+            When the user asks for a change, make it with the tools instead of only describing it; \
+            when they ask for a new file, create it with write_file (or create_file without a path for an \
+            untitled tab). Read a file before you edit it, and prefer edit_file for changes to existing \
+            files. The user approves every change before it is made, so don't ask for permission in text.",
+        Profile::Ask => "You can read and search the files and documents with your tools, but not change \
+            them: show changes as code blocks in your answer.",
+        Profile::Minimal => "You have no tools: answer from the conversation, and show code in fenced blocks.",
+    };
+    format!(
+        "You are a highly skilled software engineer and writer working in NotepadEX, a text and code editor. \
+         Be concise and direct. Use Markdown, and put code in fenced blocks with the language.\n\n\
+         {tools}\n\n{project}\nThe open documents:\n{docs}"
+    )
+}
+
+/// Asks the model for its next answer.
+fn request(app: &mut App, ctx: &egui::Context) {
+    let profile = app.agent.settings.profile;
+    let system = json!({ "role": "system", "content": system_prompt(app, profile) });
+    let a = &mut app.agent;
+    let t = &mut a.thread;
+    if t.messages.first().is_some_and(|m| m["role"] == "system") {
+        t.messages[0] = system;
+    } else {
+        t.messages.insert(0, system);
+    }
+    let model = a.model().cloned();
+    let use_tools =
+        profile != Profile::Minimal && model.as_ref().is_none_or(|m| m.supports_tools());
+    let think = a.settings.thinking && model.as_ref().is_some_and(|m| m.supports_thinking());
+    start_stream(a, ctx, use_tools, think);
+}
+
+fn start_stream(a: &mut Agent, ctx: &egui::Context, use_tools: bool, think: bool) {
+    let mut body = json!({
+        "model": a.settings.model,
+        "messages": a.thread.messages,
+        "stream": true,
+        "keep_alive": "30m",
+        "options": { "num_ctx": a.num_ctx() },
+    });
+    if use_tools {
+        body["tools"] = Value::Array(tools::definitions(a.settings.profile));
+    }
+    if think {
+        body["think"] = json!(true);
+    }
+    let url = a.settings.base_url();
+    let (tx, rx) = std::sync::mpsc::channel();
+    let cancel = Arc::new(AtomicBool::new(false));
+    let c = cancel.clone();
+    let wake = ctx.clone();
+    std::thread::spawn(move || {
+        ollama::stream_chat(&url, &body, &c, &tx, &|| wake.request_repaint());
+    });
+    a.stream = Some(Stream {
+        rx,
+        cancel,
+        thinking: String::new(),
+        text: String::new(),
+        tool_calls: Vec::new(),
+        tools: use_tools,
+        think,
+    });
+}
+
+fn send(app: &mut App, ctx: &egui::Context) {
+    let a = &mut app.agent;
+    let text = a.input.trim().to_string();
+    if text.is_empty() || a.busy() || a.thread.waiting() > 0 {
+        return;
+    }
+    if a.settings.model.is_empty() {
+        a.thread.entries.push(Entry::Error(
+            "Choose a model first. If the list is empty, pull one in a terminal, for example: ollama pull qwen3".into(),
+        ));
+        return;
+    }
+    a.input.clear();
+    if a.thread.title.is_empty() {
+        a.thread.title = shorten(text.lines().next().unwrap_or_default(), 60);
+    }
+    a.thread.entries.push(Entry::User(text.clone()));
+    a.thread
+        .messages
+        .push(json!({ "role": "user", "content": text }));
+    a.thread.rounds = 0;
+    request(app, ctx);
+}
+
+fn run_tool(app: &mut App, ctx: &egui::Context, i: usize) {
+    let (name, args) = {
+        let c = &app.agent.thread.calls[i];
+        (c.name.clone(), c.args.clone())
+    };
+    let state = match tools::call(app, ctx, &name, &args) {
+        Ok(r) => CallState::Done(r),
+        Err(e) => CallState::Failed(e),
+    };
+    app.agent.thread.calls[i].state = state;
+}
+
+/// The streamed answer is complete.
+fn finish(app: &mut App, ctx: &egui::Context, s: Stream) {
+    let a = &mut app.agent;
+    // models that think in the text itself
+    let (more, text) = split_thinking(&s.text);
+    let mut thinking = s.thinking.clone();
+    if !more.is_empty() {
+        thinking.push_str(&more);
+    }
+    let mut kept = json!({ "role": "assistant", "content": text });
+    if !s.tool_calls.is_empty() {
+        kept["tool_calls"] = Value::Array(s.tool_calls.clone());
+    }
+    a.thread.messages.push(kept);
+    if text.trim().is_empty() && thinking.is_empty() {
+        // only tool calls: no empty bubble
+        if matches!(a.thread.entries.last(), Some(Entry::Assistant { text, thinking }) if text.is_empty() && thinking.is_empty())
+        {
+            a.thread.entries.pop();
+        }
+    } else if let Some(Entry::Assistant {
+        thinking: th,
+        text: tx,
+    }) = a.thread.entries.last_mut()
+    {
+        *th = thinking;
+        *tx = text.trim().to_string();
+    }
+    if s.tool_calls.is_empty() {
+        return;
+    }
+    let start = a.thread.calls.len();
+    a.thread.round = Some(start);
+    for tc in &s.tool_calls {
+        let f = tc.get("function").unwrap_or(tc);
+        let name = f
+            .get("name")
+            .and_then(Value::as_str)
+            .unwrap_or_default()
+            .to_string();
+        let args = arguments(f.get("arguments").unwrap_or(&Value::Null));
+        a.thread.entries.push(Entry::Call(a.thread.calls.len()));
+        a.thread.calls.push(Call {
+            title: String::new(),
+            name,
+            args,
+            state: CallState::Waiting,
+        });
+    }
+    for i in start..app.agent.thread.calls.len() {
+        let title = call_title(app, &app.agent.thread.calls[i]);
+        app.agent.thread.calls[i].title = title;
+    }
+    for i in start..app.agent.thread.calls.len() {
+        let c = &app.agent.thread.calls[i];
+        let allowed = app.agent.settings.profile.allows(&c.name);
+        if !allowed {
+            app.agent.thread.calls[i].state = CallState::Failed(format!(
+                "The {} profile does not allow {}.",
+                app.agent.settings.profile.name(),
+                c.name
+            ));
+        } else if !tools::writes(&c.name) || app.agent.settings.always_allow.contains(&c.name) {
+            run_tool(app, ctx, i);
+        }
+    }
+    continue_round(app, ctx);
+}
+
+/// Once every call of the answer is decided: gives the model the results.
+fn continue_round(app: &mut App, ctx: &egui::Context) {
+    let t = &mut app.agent.thread;
+    let Some(start) = t.round else {
+        return;
+    };
+    if t.calls[start..]
+        .iter()
+        .any(|c| c.state == CallState::Waiting)
+    {
+        return;
+    }
+    t.round = None;
+    for c in &t.calls[start..] {
+        let content = match &c.state {
+            CallState::Done(r) => r.clone(),
+            CallState::Failed(e) => format!("Error: {e}"),
+            CallState::Denied => "The user denied this tool call; nothing was changed. Don't try it again unless they ask.".to_string(),
+            CallState::Waiting => unreachable!(),
+        };
+        t.messages
+            .push(json!({ "role": "tool", "content": content, "tool_name": c.name }));
+    }
+    t.rounds += 1;
+    if t.rounds >= MAX_ROUNDS {
+        t.entries.push(Entry::Error(format!(
+            "Stopped after {MAX_ROUNDS} tool rounds. Send a message to go on."
+        )));
+        return;
+    }
+    request(app, ctx);
+}
+
+/// Every frame: the models found, and the streamed answers.
+pub fn frame(app: &mut App, ctx: &egui::Context) {
+    let a = &mut app.agent;
+    if let Some(rx) = &a.models_rx {
+        if let Ok(r) = rx.try_recv() {
+            a.models_rx = None;
+            match r {
+                Ok(models) => {
+                    if !models.iter().any(|m| m.name == a.settings.model) {
+                        // the first model that can use tools
+                        if let Some(m) = models
+                            .iter()
+                            .find(|m| m.supports_tools())
+                            .or(models.first())
+                        {
+                            a.settings.model = m.name.clone();
+                            a.settings.save();
+                        }
+                    }
+                    a.models_error = models.is_empty().then(|| {
+                        "Ollama has no models yet. Pull one in a terminal, for example: ollama pull qwen3".to_string()
+                    });
+                    a.models = models;
+                }
+                Err(e) => a.models_error = Some(e),
+            }
+        }
+    }
+    inline::frame(app, ctx);
+    let a = &mut app.agent;
+    let Some(s) = a.stream.as_mut() else {
+        return;
+    };
+    let mut finished = false;
+    let mut failed = None;
+    for e in s.rx.try_iter() {
+        match e {
+            Event::Thinking(t) => s.thinking.push_str(&t),
+            Event::Text(t) => s.text.push_str(&t),
+            Event::ToolCalls(c) => s.tool_calls.extend(c),
+            Event::Done {
+                prompt_tokens,
+                tokens,
+            } => {
+                a.thread.tokens = prompt_tokens + tokens;
+                finished = true;
+            }
+            Event::Error(e) => failed = Some(e),
+        }
+    }
+    // the answer so far
+    if !s.thinking.is_empty() || !s.text.is_empty() {
+        let (more, text) = split_thinking(&s.text);
+        let thinking = format!("{}{more}", s.thinking);
+        match a.thread.entries.last_mut() {
+            Some(Entry::Assistant {
+                thinking: th,
+                text: tx,
+            }) => {
+                *th = thinking;
+                *tx = text;
+            }
+            _ => a.thread.entries.push(Entry::Assistant { thinking, text }),
+        }
+    }
+    if let Some(e) = failed {
+        let s = a.stream.take().expect("streaming");
+        // asked for what the model does not have: ask again without it
+        if s.tools && e.contains("does not support tools") {
+            a.thread.entries.push(Entry::Note(format!(
+                "{} cannot use tools, so it only answers. The buttons under its code blocks open them as new files; choose a model marked \"tools\" to let it work on files.",
+                a.settings.model
+            )));
+            start_stream(a, ctx, false, s.think);
+        } else if s.think && e.contains("does not support thinking") {
+            start_stream(a, ctx, s.tools, false);
+        } else {
+            a.thread.entries.push(Entry::Error(e));
+        }
+        return;
+    }
+    if finished {
+        let s = a.stream.take().expect("streaming");
+        finish(app, ctx, s);
+    }
+}
+
+fn shorten(text: &str, max: usize) -> String {
+    if text.len() <= max {
+        return text.to_string();
+    }
+    let mut end = max;
+    while !text.is_char_boundary(end) {
+        end -= 1;
+    }
+    format!("{}…", &text[..end])
+}
+
+/// The title of a tool call's card, as Zed words them.
+fn call_title(app: &App, c: &Call) -> String {
+    let s = |k: &str| c.args.get(k).and_then(Value::as_str).unwrap_or_default();
+    let paths = tools::paths_of(app, &c.args);
+    let first = paths.first().cloned().unwrap_or_default();
+    match c.name.as_str() {
+        "read_file" => format!("Read file {first}"),
+        "write_file" => {
+            let exists = tools::resolve(&tools::roots(app), s("path"))
+                .map(|p| p.exists())
+                .unwrap_or(false);
+            if exists {
+                format!("Overwrite {first}")
+            } else {
+                format!("Create file {first}")
+            }
+        }
+        "edit_file" => format!("Edit {first}"),
+        "list_directory" => format!("List the {first} directory's contents"),
+        "find_path" => format!("Find paths matching \"{}\"", s("glob")),
+        "grep" => format!("Search files for \"{}\"", s("regex")),
+        "create_directory" => format!("Create directory {first}"),
+        "copy_path" => format!(
+            "Copy {} to {}",
+            first,
+            paths.get(1).cloned().unwrap_or_default()
+        ),
+        "move_path" => format!(
+            "Move {} to {}",
+            first,
+            paths.get(1).cloned().unwrap_or_default()
+        ),
+        "delete_path" => format!("Delete {first}"),
+        "create_file" => {
+            if first.is_empty() {
+                "Create a new untitled document".into()
+            } else {
+                format!("Create file {first}")
+            }
+        }
+        "replace_text" => "Edit an open document".into(),
+        "insert_text" => "Insert text into an open document".into(),
+        "replace_selection" => "Replace the selection".into(),
+        "set_document_text" => "Replace a document's whole text".into(),
+        "save_document" => match s("path") {
+            "" => "Save a document".into(),
+            p => format!("Save a document as {p}"),
+        },
+        "new_document" => "Open a new document".into(),
+        "open_file" => format!("Open {}", s("path")),
+        "list_documents" => "List the open documents".into(),
+        "read_document" => "Read an open document".into(),
+        "get_selection" => "Read the selection".into(),
+        "search" => format!("Search the open documents for \"{}\"", s("query")),
+        "activate_document" => "Switch documents".into(),
+        "select_range" => "Select text".into(),
+        other => other.to_string(),
+    }
+}
+
+/// A line of a diff.
+#[derive(Debug, Clone, PartialEq)]
+pub enum DiffLine {
+    Same(String),
+    Removed(String),
+    Added(String),
+}
+
+/// The lines of `new` against `old`, with up to `context` unchanged lines
+/// around each change.
+pub fn diff_lines(old: &str, new: &str, context: usize) -> Vec<DiffLine> {
+    let diff = similar::TextDiff::from_lines(old, new);
+    let mut all = Vec::new();
+    for c in diff.iter_all_changes() {
+        let text = c.value().trim_end_matches(['\n', '\r']).to_string();
+        all.push(match c.tag() {
+            similar::ChangeTag::Equal => DiffLine::Same(text),
+            similar::ChangeTag::Delete => DiffLine::Removed(text),
+            similar::ChangeTag::Insert => DiffLine::Added(text),
+        });
+    }
+    let changed: Vec<usize> = all
+        .iter()
+        .enumerate()
+        .filter(|(_, l)| !matches!(l, DiffLine::Same(_)))
+        .map(|(i, _)| i)
+        .collect();
+    let keep = |i: usize| changed.iter().any(|&c| c.abs_diff(i) <= context);
+    let mut out = Vec::new();
+    let mut skipped = false;
+    for (i, l) in all.into_iter().enumerate() {
+        if keep(i) {
+            if skipped {
+                out.push(DiffLine::Same("⋯".into()));
+                skipped = false;
+            }
+            out.push(l);
+        } else {
+            skipped = true;
+        }
+    }
+    out
+}
+
+pub fn diff_ui(
+    ui: &mut Ui,
+    id: impl std::hash::Hash + std::fmt::Debug,
+    lines: &[DiffLine],
+    max_height: f32,
+) {
+    let dark = ui.visuals().dark_mode;
+    let (red, green) = if dark {
+        (Color32::from_rgb(90, 30, 30), Color32::from_rgb(28, 70, 36))
+    } else {
+        (
+            Color32::from_rgb(255, 220, 220),
+            Color32::from_rgb(214, 245, 214),
+        )
+    };
+    egui::Frame::new()
+        .fill(ui.visuals().extreme_bg_color)
+        .corner_radius(3.0)
+        .inner_margin(2.0)
+        .show(ui, |ui| {
+            egui::ScrollArea::both()
+                .id_salt(id)
+                .max_height(max_height)
+                .auto_shrink([false, true])
+                .show(ui, |ui| {
+                    ui.spacing_mut().item_spacing.y = 0.0;
+                    for l in lines {
+                        let (mark, text, bg) = match l {
+                            DiffLine::Same(t) => (" ", t, Color32::TRANSPARENT),
+                            DiffLine::Removed(t) => ("-", t, red),
+                            DiffLine::Added(t) => ("+", t, green),
+                        };
+                        egui::Frame::new().fill(bg).show(ui, |ui| {
+                            ui.set_min_width(ui.available_width());
+                            ui.add(
+                                egui::Label::new(
+                                    RichText::new(format!("{mark} {text}")).monospace(),
+                                )
+                                .extend(),
+                            );
+                        });
+                    }
+                });
+        });
+}
+
+fn code_box(ui: &mut Ui, id: impl std::hash::Hash + std::fmt::Debug, text: &str, max_height: f32) {
+    egui::Frame::new()
+        .fill(ui.visuals().extreme_bg_color)
+        .corner_radius(3.0)
+        .inner_margin(4.0)
+        .show(ui, |ui| {
+            egui::ScrollArea::both()
+                .id_salt(id)
+                .max_height(max_height)
+                .auto_shrink([false, true])
+                .show(ui, |ui| {
+                    ui.add(egui::Label::new(RichText::new(text).monospace()).extend());
+                });
+        });
+}
+
+/// What a waiting call would change, to look at before Allow.
+fn call_preview(app: &App, ui: &mut Ui, i: usize, c: &Call) {
+    let s = |k: &str| {
+        c.args
+            .get(k)
+            .and_then(Value::as_str)
+            .unwrap_or_default()
+            .to_string()
+    };
+    match c.name.as_str() {
+        "write_file" => {
+            let old = tools::resolve(&tools::roots(app), &s("path"))
+                .ok()
+                .and_then(|p| std::fs::read_to_string(p).ok());
+            match old {
+                Some(old) => diff_ui(
+                    ui,
+                    ("agent_diff", i),
+                    &diff_lines(&old, &s("content"), 3),
+                    260.0,
+                ),
+                None => code_box(ui, ("agent_new", i), &s("content"), 260.0),
+            }
+        }
+        "edit_file" => {
+            let edits = c.args["edits"].as_array().cloned().unwrap_or_default();
+            for (k, e) in edits.iter().enumerate() {
+                let old = e["old_text"].as_str().unwrap_or_default();
+                let new = e["new_text"].as_str().unwrap_or_default();
+                diff_ui(ui, ("agent_edit", i, k), &diff_lines(old, new, 2), 200.0);
+            }
+        }
+        "replace_text" => diff_ui(
+            ui,
+            ("agent_replace", i),
+            &diff_lines(&s("old_text"), &s("new_text"), 2),
+            200.0,
+        ),
+        "create_file" | "insert_text" | "replace_selection" | "set_document_text" => {
+            code_box(ui, ("agent_text", i), &s("text"), 220.0)
+        }
+        _ => {
+            let shown = serde_json::to_string_pretty(&c.args).unwrap_or_default();
+            if shown != "{}" {
+                code_box(ui, ("agent_args", i), &shown, 120.0);
+            }
+        }
+    }
+}
+
+/// What a click in the panel asks for, done once it is drawn.
+enum Action {
+    Send,
+    Stop,
+    NewThread,
+    OpenThread(usize),
+    Refresh,
+    Allow(usize),
+    AlwaysAllow(usize),
+    Deny(usize),
+    AllowAll,
+    NewTab(String),
+    Insert(String),
+    SaveSettings,
+}
+
+fn entries_ui(
+    app: &App,
+    a: &Agent,
+    markdown: &mut egui_commonmark::CommonMarkCache,
+    ui: &mut Ui,
+    actions: &mut Vec<Action>,
+) {
+    let t = &app.theme;
+    for (n, e) in a.thread.entries.iter().enumerate() {
+        match e {
+            Entry::User(text) => {
+                egui::Frame::new()
+                    .fill(t.soft_bg)
+                    .stroke(egui::Stroke::new(1.0, t.edge))
+                    .corner_radius(4.0)
+                    .inner_margin(6.0)
+                    .show(ui, |ui| {
+                        ui.set_width(ui.available_width());
+                        ui.add(egui::Label::new(text.as_str()).wrap().selectable(true));
+                    });
+            }
+            Entry::Assistant { thinking, text } => {
+                if !thinking.trim().is_empty() {
+                    let streaming = a.busy() && n + 1 == a.thread.entries.len() && text.is_empty();
+                    egui::CollapsingHeader::new(
+                        RichText::new(if streaming {
+                            "Thinking…"
+                        } else {
+                            "Thought Process"
+                        })
+                        .small()
+                        .color(t.dim_text),
+                    )
+                    .id_salt(("agent_thinking", n))
+                    .default_open(false)
+                    .show(ui, |ui| {
+                        ui.add(
+                            egui::Label::new(
+                                RichText::new(thinking.trim()).small().color(t.dim_text),
+                            )
+                            .wrap(),
+                        );
+                    });
+                }
+                for (k, p) in pieces(text).into_iter().enumerate() {
+                    match p {
+                        Piece::Text(s) => {
+                            ui.push_id(("agent_md", n, k), |ui| {
+                                egui_commonmark::CommonMarkViewer::new().show(ui, markdown, &s);
+                            });
+                        }
+                        Piece::Code { lang, code } => {
+                            code_box(ui, ("agent_code", n, k), &code, 260.0);
+                            ui.horizontal(|ui| {
+                                if !lang.is_empty() {
+                                    ui.label(RichText::new(&lang).small().color(t.dim_text));
+                                }
+                                if ui
+                                    .small_button("New File")
+                                    .on_hover_text("Open this code in a new tab")
+                                    .clicked()
+                                {
+                                    actions.push(Action::NewTab(code.clone()));
+                                }
+                                if ui
+                                    .small_button("Insert")
+                                    .on_hover_text("Insert at the caret of the active document")
+                                    .clicked()
+                                {
+                                    actions.push(Action::Insert(code.clone()));
+                                }
+                                if ui.small_button("Copy").clicked() {
+                                    ui.ctx().copy_text(code.clone());
+                                }
+                            });
+                        }
+                    }
+                }
+            }
+            Entry::Call(i) => {
+                let c = &a.thread.calls[*i];
+                let (mark, colour) = match &c.state {
+                    CallState::Waiting => ("⏵", t.accent),
+                    CallState::Done(_) => ("✓", t.dim_text),
+                    CallState::Failed(_) => ("✗", t.error),
+                    CallState::Denied => ("⊘", t.dim_text),
+                };
+                egui::Frame::new()
+                    .stroke(egui::Stroke::new(1.0, if c.state == CallState::Waiting { t.accent } else { t.edge }))
+                    .corner_radius(4.0)
+                    .inner_margin(6.0)
+                    .show(ui, |ui| {
+                        ui.set_width(ui.available_width());
+                        ui.horizontal_wrapped(|ui| {
+                            ui.label(RichText::new(mark).color(colour));
+                            ui.label(RichText::new(&c.title).strong());
+                        });
+                        match &c.state {
+                            CallState::Waiting => {
+                                call_preview(app, ui, *i, c);
+                                ui.horizontal_wrapped(|ui| {
+                                    if ui
+                                        .button(RichText::new("Allow").strong())
+                                        .on_hover_text("Run this once")
+                                        .clicked()
+                                    {
+                                        actions.push(Action::Allow(*i));
+                                    }
+                                    if ui
+                                        .button(format!("Always Allow {}", c.name))
+                                        .on_hover_text("Run this tool without asking from now on (the agent's settings can take it back)")
+                                        .clicked()
+                                    {
+                                        actions.push(Action::AlwaysAllow(*i));
+                                    }
+                                    if ui.button("Deny").clicked() {
+                                        actions.push(Action::Deny(*i));
+                                    }
+                                });
+                            }
+                            CallState::Done(r) => {
+                                egui::CollapsingHeader::new(RichText::new("Output").small())
+                                    .id_salt(("agent_output", *i))
+                                    .show(ui, |ui| {
+                                        code_box(ui, ("agent_result", *i), &shorten(r, MAX_SHOWN), 180.0);
+                                    });
+                            }
+                            CallState::Failed(e) => {
+                                ui.add(egui::Label::new(RichText::new(e).color(t.error)).wrap());
+                            }
+                            CallState::Denied => {
+                                ui.label(RichText::new("Denied").small().color(t.dim_text));
+                            }
+                        }
+                    });
+            }
+            Entry::Note(text) => {
+                ui.add(egui::Label::new(RichText::new(text).italics().color(t.dim_text)).wrap());
+            }
+            Entry::Error(text) => {
+                egui::Frame::new()
+                    .stroke(egui::Stroke::new(1.0, t.error))
+                    .corner_radius(4.0)
+                    .inner_margin(6.0)
+                    .show(ui, |ui| {
+                        ui.set_width(ui.available_width());
+                        ui.add(egui::Label::new(RichText::new(text).color(t.error)).wrap());
+                    });
+            }
+        }
+        ui.add_space(6.0);
+    }
+}
+
+/// The model picker: every local model, with what it can do.
+pub fn model_picker(ui: &mut Ui, a: &mut Agent, id: &str, width: f32) -> bool {
+    let mut changed = false;
+    let shown = if a.settings.model.is_empty() {
+        "Choose a model".to_string()
+    } else {
+        a.settings.model.clone()
+    };
+    egui::ComboBox::from_id_salt(id)
+        .selected_text(shown)
+        .width(width)
+        .height(400.0)
+        .show_ui(ui, |ui| {
+            ui.label(RichText::new("Ollama").small().strong());
+            if a.models.is_empty() {
+                ui.label(
+                    RichText::new(if a.looking() {
+                        "Looking for models…"
+                    } else {
+                        "No models"
+                    })
+                    .weak(),
+                );
+            }
+            for m in &a.models {
+                let mut tags = Vec::new();
+                if m.supports_tools() && !m.capabilities.is_empty() {
+                    tags.push("tools");
+                }
+                if m.supports_thinking() {
+                    tags.push("thinking");
+                }
+                if m.supports_vision() {
+                    tags.push("vision");
+                }
+                let mut job = egui::text::LayoutJob::default();
+                let style = ui.style().clone();
+                RichText::new(&m.name).append_to(
+                    &mut job,
+                    &style,
+                    egui::FontSelection::Default,
+                    egui::Align::LEFT,
+                );
+                let detail = [m.details(), tags.join(", ")]
+                    .into_iter()
+                    .filter(|s| !s.is_empty())
+                    .collect::<Vec<_>>()
+                    .join(" · ");
+                if !detail.is_empty() {
+                    RichText::new(format!("\n{detail}"))
+                        .small()
+                        .weak()
+                        .append_to(
+                            &mut job,
+                            &style,
+                            egui::FontSelection::Default,
+                            egui::Align::LEFT,
+                        );
+                }
+                if ui
+                    .selectable_label(m.name == a.settings.model, job)
+                    .clicked()
+                {
+                    a.settings.model = m.name.clone();
+                    changed = true;
+                }
+            }
+        });
+    if changed {
+        a.save_settings();
+    }
+    changed
+}
+
+fn settings_ui(ui: &mut Ui, a: &mut Agent, actions: &mut Vec<Action>) {
+    egui::Frame::new()
+        .stroke(egui::Stroke::new(1.0, ui.visuals().widgets.noninteractive.bg_stroke.color))
+        .corner_radius(4.0)
+        .inner_margin(6.0)
+        .show(ui, |ui| {
+            ui.set_width(ui.available_width());
+            ui.label(RichText::new("Ollama").strong());
+            ui.horizontal(|ui| {
+                ui.label("API URL:");
+                let hint = a.settings.base_url();
+                let r = ui.add(
+                    egui::TextEdit::singleline(&mut a.settings.url)
+                        .hint_text(hint)
+                        .desired_width(ui.available_width()),
+                );
+                if r.lost_focus() {
+                    actions.push(Action::SaveSettings);
+                    actions.push(Action::Refresh);
+                }
+            });
+            ui.horizontal(|ui| {
+                ui.label("Context window:");
+                if ui
+                    .add(
+                        egui::DragValue::new(&mut a.settings.context)
+                            .range(2048..=1_048_576)
+                            .speed(512.0)
+                            .suffix(" tokens"),
+                    )
+                    .on_hover_text("The most context asked of a model (num_ctx). Larger windows need more memory.")
+                    .changed()
+                {
+                    actions.push(Action::SaveSettings);
+                }
+            });
+            if ui
+                .checkbox(&mut a.settings.thinking, "Let models think before answering")
+                .on_hover_text("For models that can (marked \"thinking\"); the thought process shows above the answer")
+                .changed()
+            {
+                actions.push(Action::SaveSettings);
+            }
+            ui.add_space(4.0);
+            ui.label(RichText::new("Always allowed tools").strong());
+            if a.settings.always_allow.is_empty() {
+                ui.label(RichText::new("None: every change asks first.").weak());
+            }
+            let mut remove = None;
+            for (i, t) in a.settings.always_allow.iter().enumerate() {
+                ui.horizontal(|ui| {
+                    ui.label(t);
+                    if ui.small_button("✕").on_hover_text("Ask again").clicked() {
+                        remove = Some(i);
+                    }
+                });
+            }
+            if let Some(i) = remove {
+                a.settings.always_allow.remove(i);
+                actions.push(Action::SaveSettings);
+            }
+            ui.add_space(4.0);
+            ui.horizontal_wrapped(|ui| {
+                ui.label(RichText::new("Pull models with").weak());
+                ui.code("ollama pull <model>");
+                ui.hyperlink_to("Browse models", "https://ollama.com/search");
+            });
+        });
+}
+
+/// The panel.
+pub fn ui(app: &mut App, ui: &mut Ui) {
+    if !app.agent.open {
+        return;
+    }
+    let ctx = ui.ctx().clone();
+    app.agent.load(&ctx);
+    let t = app.theme;
+    let place = app.panels.dock.place(DOCK_KEY, crate::dock::Place::Right);
+    let mut dock = std::mem::take(&mut app.panels.dock);
+    let mut a = std::mem::take(&mut app.agent);
+    let mut actions = Vec::new();
+    let mut close = false;
+    dock.show(ui, DOCK_KEY, place, 380.0, t.bg, |ui, dock| {
+        let title = if a.thread.title.is_empty() {
+            "New Thread".to_string()
+        } else {
+            a.thread.title.clone()
+        };
+        let caption = dock.caption(ui, DOCK_KEY, &format!("Agent - {title}"), place, &t);
+        close = caption.close;
+        let inner = ui.available_rect_before_wrap().shrink2(egui::vec2(6.0, 4.0));
+        ui.scope_builder(egui::UiBuilder::new().max_rect(inner), |ui| {
+            ui.visuals_mut().override_text_color = Some(t.text);
+            // the toolbar: new thread, history, settings
+            ui.horizontal(|ui| {
+                if ui.button("✚ New Thread").clicked() {
+                    actions.push(Action::NewThread);
+                }
+                if ui
+                    .selectable_label(a.show_history, "History")
+                    .on_hover_text("The threads of this session")
+                    .clicked()
+                {
+                    a.show_history = !a.show_history;
+                }
+                if ui
+                    .selectable_label(a.show_settings, "⚙ Settings")
+                    .clicked()
+                {
+                    a.show_settings = !a.show_settings;
+                }
+            });
+            if a.show_settings {
+                settings_ui(ui, &mut a, &mut actions);
+            }
+            if a.show_history {
+                egui::Frame::new()
+                    .stroke(egui::Stroke::new(1.0, t.edge))
+                    .corner_radius(4.0)
+                    .inner_margin(6.0)
+                    .show(ui, |ui| {
+                        ui.set_width(ui.available_width());
+                        if a.history.is_empty() {
+                            ui.label(RichText::new("No earlier threads in this session.").weak());
+                        }
+                        for (i, h) in a.history.iter().enumerate() {
+                            let title = if h.title.is_empty() { "Untitled" } else { &h.title };
+                            if ui.selectable_label(false, title).clicked() {
+                                actions.push(Action::OpenThread(i));
+                            }
+                        }
+                    });
+            }
+            if a.looking() {
+                ui.horizontal(|ui| {
+                    ui.spinner();
+                    ui.label(format!("Connecting to Ollama at {}…", a.settings.base_url()));
+                });
+            } else if let Some(e) = &a.models_error {
+                ui.add(egui::Label::new(RichText::new(e).color(t.error)).wrap());
+                ui.horizontal(|ui| {
+                    ui.hyperlink_to("Download Ollama", "https://ollama.com/download");
+                    if ui.small_button("Retry").clicked() {
+                        actions.push(Action::Refresh);
+                    }
+                });
+            }
+            ui.separator();
+            // the thread, then the message editor at the bottom
+            let editor_height = 128.0;
+            let height = (ui.available_height() - editor_height).max(60.0);
+            egui::ScrollArea::vertical()
+                .id_salt("agent_thread")
+                .max_height(height)
+                .auto_shrink([false, false])
+                .stick_to_bottom(true)
+                .show(ui, |ui| {
+                    if a.thread.entries.is_empty() {
+                        ui.add_space(12.0);
+                        ui.vertical_centered(|ui| {
+                            ui.label(RichText::new("Ask, edit, or create files").heading().color(t.dim_text));
+                        });
+                        ui.add(
+                            egui::Label::new(
+                                RichText::new(
+                                    "The agent works in the project (Folder as Workspace, or the folders of your open files) \
+                                     and in your open documents. For example: \"Create docs/setup.md explaining how to build this\", \
+                                     \"Add error handling to the open script\", \"Where is the config parsed?\". \
+                                     Changes wait for your Allow.",
+                                )
+                                .color(t.dim_text),
+                            )
+                            .wrap(),
+                        );
+                    }
+                    let mut markdown = std::mem::take(&mut a.markdown);
+                    entries_ui(app, &a, &mut markdown, ui, &mut actions);
+                    a.markdown = markdown;
+                    if a.busy() && !matches!(a.thread.entries.last(), Some(Entry::Assistant { .. })) {
+                        ui.horizontal(|ui| {
+                            ui.spinner();
+                            ui.label(RichText::new("Generating…").color(t.dim_text));
+                        });
+                    }
+                    if a.thread.waiting() > 1 && ui.button("Allow All").clicked() {
+                        actions.push(Action::AllowAll);
+                    }
+                });
+            ui.separator();
+            let edit = egui::TextEdit::multiline(&mut a.input)
+                .id_salt("agent_input")
+                .hint_text("Message the agent — Enter to send, Shift+Enter for a new line")
+                .desired_rows(3)
+                .desired_width(ui.available_width());
+            let r = ui.add(edit);
+            if a.focus_input {
+                r.request_focus();
+                a.focus_input = false;
+            }
+            if r.has_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter) && !i.modifiers.shift) {
+                if a.input.ends_with('\n') {
+                    a.input.pop();
+                }
+                actions.push(Action::Send);
+            }
+            ui.horizontal(|ui| {
+                // Zed's profile selector
+                let profile = a.settings.profile;
+                egui::ComboBox::from_id_salt("agent_profile")
+                    .selected_text(profile.name())
+                    .width(70.0)
+                    .show_ui(ui, |ui| {
+                        for p in Profile::ALL {
+                            if ui
+                                .selectable_label(p == profile, p.name())
+                                .on_hover_text(p.description())
+                                .clicked()
+                            {
+                                a.settings.profile = p;
+                                actions.push(Action::SaveSettings);
+                            }
+                        }
+                    });
+                let w = (ui.available_width() - 70.0).max(90.0);
+                model_picker(ui, &mut a, "agent_model", w);
+                if a.busy() {
+                    if ui.button("■ Stop").clicked() {
+                        actions.push(Action::Stop);
+                    }
+                } else if ui
+                    .add_enabled(
+                        !a.input.trim().is_empty() && a.thread.waiting() == 0,
+                        egui::Button::new("Send"),
+                    )
+                    .clicked()
+                {
+                    actions.push(Action::Send);
+                }
+            });
+            ui.horizontal(|ui| {
+                if a.thread.waiting() > 0 {
+                    ui.label(RichText::new("Allow or deny the tool calls above to go on").small().color(t.accent));
+                } else if a.thread.tokens > 0 {
+                    let fmt = |n: u64| if n >= 1000 { format!("{:.1}k", n as f64 / 1000.0) } else { n.to_string() };
+                    ui.label(
+                        RichText::new(format!("{} / {} tokens", fmt(a.thread.tokens), fmt(a.num_ctx())))
+                            .small()
+                            .color(t.dim_text),
+                    )
+                    .on_hover_text("The last answer's tokens, of the context window");
+                }
+            });
+        });
+        ui.allocate_rect(ui.available_rect_before_wrap(), egui::Sense::hover());
+    });
+    app.panels.dock = dock;
+    app.agent = a;
+    if close {
+        app.agent.open = false;
+        app.tab().view.focus = true;
+    }
+    for action in actions {
+        match action {
+            Action::Send => send(app, &ctx),
+            Action::Stop => {
+                if let Some(s) = app.agent.stream.take() {
+                    s.cancel.store(true, Ordering::Relaxed);
+                    // what came so far stays in the thread
+                    let text = split_thinking(&s.text).1;
+                    app.agent
+                        .thread
+                        .messages
+                        .push(json!({ "role": "assistant", "content": text }));
+                }
+                app.agent
+                    .thread
+                    .entries
+                    .push(Entry::Note("Stopped.".into()));
+            }
+            Action::NewThread => new_thread(&mut app.agent),
+            Action::OpenThread(i) => {
+                let a = &mut app.agent;
+                if a.busy() {
+                    continue;
+                }
+                let picked = a.history.remove(i);
+                let current = std::mem::replace(&mut a.thread, picked);
+                if !current.entries.is_empty() {
+                    a.history.insert(0, current);
+                }
+                a.show_history = false;
+            }
+            Action::Refresh => app.agent.refresh(&ctx),
+            Action::SaveSettings => app.agent.save_settings(),
+            Action::Allow(i) | Action::AlwaysAllow(i) => {
+                if let Action::AlwaysAllow(_) = action {
+                    let name = app.agent.thread.calls[i].name.clone();
+                    if !app.agent.settings.always_allow.contains(&name) {
+                        app.agent.settings.always_allow.push(name.clone());
+                        app.agent.save_settings();
+                    }
+                    // the other waiting calls of that tool too
+                    for k in 0..app.agent.thread.calls.len() {
+                        let c = &app.agent.thread.calls[k];
+                        if k != i && c.state == CallState::Waiting && c.name == name {
+                            run_tool(app, &ctx, k);
+                        }
+                    }
+                }
+                if app.agent.thread.calls[i].state == CallState::Waiting {
+                    run_tool(app, &ctx, i);
+                }
+                continue_round(app, &ctx);
+            }
+            Action::Deny(i) => {
+                if app.agent.thread.calls[i].state == CallState::Waiting {
+                    app.agent.thread.calls[i].state = CallState::Denied;
+                    continue_round(app, &ctx);
+                }
+            }
+            Action::AllowAll => {
+                for i in 0..app.agent.thread.calls.len() {
+                    if app.agent.thread.calls[i].state == CallState::Waiting {
+                        run_tool(app, &ctx, i);
+                    }
+                }
+                continue_round(app, &ctx);
+            }
+            Action::NewTab(code) => {
+                app.new_document();
+                let i = app.active;
+                app.tabs[i].doc.insert(&code);
+            }
+            Action::Insert(code) => {
+                if app.tabs.is_empty() {
+                    app.new_document();
+                }
+                let tab = app.tab();
+                if tab.view.read_only {
+                    app.notify(&ctx, "The document is read-only");
+                } else {
+                    tab.doc.begin_undo_group();
+                    tab.doc.insert(&code);
+                    tab.doc.end_undo_group();
+                    tab.view.reveal_caret = true;
+                }
+            }
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn addresses_are_normalised() {
+        assert_eq!(normalise_url(""), None);
+        assert_eq!(
+            normalise_url("localhost").as_deref(),
+            Some("http://localhost:11434")
+        );
+        assert_eq!(
+            normalise_url("http://127.0.0.1:11434/").as_deref(),
+            Some("http://127.0.0.1:11434")
+        );
+        assert_eq!(
+            normalise_url("0.0.0.0:11434").as_deref(),
+            Some("http://127.0.0.1:11434")
+        );
+        assert_eq!(
+            normalise_url("https://ollama.example.com").as_deref(),
+            Some("https://ollama.example.com")
+        );
+        assert_eq!(
+            normalise_url("192.168.1.5:8080").as_deref(),
+            Some("http://192.168.1.5:8080")
+        );
+    }
+
+    #[test]
+    fn thinking_is_set_apart() {
+        assert_eq!(
+            split_thinking("<think>hmm</think>\nDone."),
+            ("hmm".into(), "Done.".into())
+        );
+        assert_eq!(
+            split_thinking("<think>still"),
+            ("still".into(), String::new())
+        );
+        assert_eq!(split_thinking("plain"), (String::new(), "plain".into()));
+    }
+
+    #[test]
+    fn answers_split_at_fences() {
+        assert_eq!(
+            pieces("Here:\n```python\nprint(1)\n```\nDone."),
+            vec![
+                Piece::Text("Here:".into()),
+                Piece::Code {
+                    lang: "python".into(),
+                    code: "print(1)\n".into()
+                },
+                Piece::Text("Done.".into()),
+            ]
+        );
+        assert_eq!(
+            pieces("```\nx"),
+            vec![Piece::Code {
+                lang: String::new(),
+                code: "x".into()
+            }]
+        );
+    }
+
+    #[test]
+    fn arguments_may_be_json_text() {
+        assert_eq!(arguments(&json!("{\"a\":1}")), json!({ "a": 1 }));
+        assert_eq!(arguments(&json!({ "a": 1 })), json!({ "a": 1 }));
+        assert_eq!(arguments(&Value::Null), json!({}));
+    }
+
+    #[test]
+    fn settings_round_trip() {
+        let s = Settings {
+            url: "http://box:11434".into(),
+            model: "qwen3:8b".into(),
+            profile: Profile::Ask,
+            always_allow: vec!["write_file".into()],
+            context: 32_768,
+            thinking: false,
+        };
+        assert_eq!(Settings::from_json(&s.to_json()), s);
+        assert_eq!(Settings::from_json(&json!({})), Settings::default());
+    }
+
+    #[test]
+    fn diffs_keep_context_around_changes() {
+        let old = "a\nb\nc\nd\ne\nf\ng\n";
+        let new = "a\nb\nc\nD\ne\nf\ng\n";
+        assert_eq!(
+            diff_lines(old, new, 1),
+            vec![
+                DiffLine::Same("⋯".into()),
+                DiffLine::Same("c".into()),
+                DiffLine::Removed("d".into()),
+                DiffLine::Added("D".into()),
+                DiffLine::Same("e".into()),
+            ]
+        );
+    }
+
+    #[test]
+    fn commands_are_known() {
+        for id in [CMD_AGENT_PANEL, CMD_NEW_THREAD, CMD_INLINE_ASSIST] {
+            assert!(handles(id));
+        }
+        assert!(!handles(CMD_INLINE_ASSIST + 1));
+    }
+}

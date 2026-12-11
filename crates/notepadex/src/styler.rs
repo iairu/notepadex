@@ -492,13 +492,21 @@ pub fn template() -> &'static nex_rc::Dialog {
     static T: std::sync::OnceLock<nex_rc::Dialog> = std::sync::OnceLock::new();
     T.get_or_init(|| {
         let mut d = crate::resources::dialog(DIALOG).clone();
-        let picker = |name: &str, y: i32| nex_rc::Control {
+        // right of their labels
+        let at = |label: &str, y: i32| {
+            d.control(label)
+                .map(|c| (c.x + c.w + 2, c.y + c.h / 2 - 7))
+                .unwrap_or((266, y))
+        };
+        let fg = at("IDC_FG_STATIC", 69);
+        let bg = at("IDC_BG_STATIC", 96);
+        let picker = |name: &str, (x, y): (i32, i32)| nex_rc::Control {
             kind: nex_rc::ControlKind::Custom,
             class: "ColourPicker".into(),
             text: String::new(),
             id_name: name.into(),
             id: 0,
-            x: 266,
+            x,
             y,
             w: 25,
             h: 14,
@@ -506,8 +514,8 @@ pub fn template() -> &'static nex_rc::Dialog {
             not_styles: Vec::new(),
             ex_styles: Vec::new(),
         };
-        d.controls.push(picker(FG, 69));
-        d.controls.push(picker(BG, 96));
+        d.controls.push(picker(FG, fg));
+        d.controls.push(picker(BG, bg));
         // the two links are clickable
         for c in &mut d.controls {
             if c.id_name.ends_with("_LINK") {

@@ -655,6 +655,10 @@ mod tests {
             label(crate::resources::IDM_ABOUT_ZED),
             Some("Help: About Zed")
         );
+        assert_eq!(
+            label(crate::resources::IDM_SUBMIT_FEEDBACK),
+            Some("Help: Submit Feedback...")
+        );
         // no label twice
         let mut labels: Vec<&str> = p.entries.iter().map(|e| e.label.as_str()).collect();
         let n = labels.len();

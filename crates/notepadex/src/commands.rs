@@ -203,6 +203,10 @@ impl App {
             crate::terminal::run(self, ctx, id);
             return;
         }
+        if crate::agent::handles(id) {
+            crate::agent::run(self, ctx, id);
+            return;
+        }
         if crate::local_history::handles(id) {
             crate::local_history::run(self, ctx, id);
             return;
@@ -839,6 +843,7 @@ impl App {
                 crate::cloud::open_sessions(self);
             }
 
+            _ if crate::integrations::run(self, ctx, id) => edited = false,
             _ if crate::edit_ops::run(self, ctx, id) => {}
             _ if crate::search_ops::run(self, ctx, id) => {}
             _ if crate::file_ops::run(self, ctx, id) => edited = false,

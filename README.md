@@ -33,7 +33,8 @@
   <a href="#how-it-compares">Compare</a> ·
   <a href="#roadmap">Roadmap</a> ·
   <a href="#contributing">Contributing</a> ·
-  <a href="https://github.com/iairu/notepadex/issues">Report a problem</a>
+  <a href="#support">Support</a> ·
+  <a href="https://github.com/iairu/notepadex/issues/new/choose">Open an issue</a>
 </p>
 
 <p align="center">
@@ -54,24 +55,26 @@ NotepadEX is a source code editor written from the ground up in Rust. The EX sta
 
 Claude and other AI assistants can work with the open documents through NotepadEX's built-in MCP server, which is off until you turn it on in Preferences > MCP Server. See [docs/MCP.md](docs/MCP.md).
 
+NotepadEX also has Zed's agent panel and inline assistant, running on the models of your own [Ollama](https://ollama.com) server: View > Agent Panel reads, edits and creates files in your project (each change waits for your Allow), and Edit > Inline Assist (Ctrl+Shift+I) rewrites the selection. See [docs/AGENT.md](docs/AGENT.md).
+
 ## How it compares
 
-NotepadEX compared with nine other editors and note apps, as the share of 66 features in 7 areas that each one has built in (partial counts half; plugins and extensions count nothing). The full matrix, with notes on every cell and the list of NotepadEX's open gaps, is on [notepadex.com/compare](https://www.notepadex.com/compare/).
+NotepadEX compared with nine other editors and note apps, as the share of 72 features in 8 areas that each one has built in (partial counts half; plugins and extensions count nothing). The full matrix, with notes on every cell and the list of NotepadEX's open gaps, is on [notepadex.com/compare](https://www.notepadex.com/compare/).
 
-| Product | All | Platform | Editing | Code tools | AI | Notes | Files and sync | Customizing |
-|---|--:|--:|--:|--:|--:|--:|--:|--:|
-| **NotepadEX** | **67%** | 94% | 81% | 86% | 17% | 15% | 64% | 93% |
-| VS Code | 67% | 72% | 75% | 100% | 100% | 15% | 57% | 86% |
-| Zed | 66% | 67% | 78% | 100% | 100% | 15% | 64% | 64% |
-| Obsidian | 58% | 56% | 56% | 9% | 0% | 92% | 79% | 79% |
-| Logseq | 48% | 72% | 31% | 9% | 0% | 77% | 64% | 64% |
-| Sublime Text | 47% | 61% | 91% | 32% | 0% | 4% | 43% | 57% |
-| OneNote | 46% | 67% | 19% | 0% | 67% | 73% | 100% | 43% |
-| Notepad++ | 44% | 56% | 72% | 23% | 0% | 8% | 29% | 100% |
-| Typora | 33% | 33% | 28% | 9% | 0% | 46% | 43% | 57% |
-| Notepad | 20% | 33% | 16% | 0% | 33% | 27% | 14% | 36% |
+| Product | All | Platform | Editing | Code tools | AI | Notes | Files and sync | Customizing | Help and integrations |
+|---|--:|--:|--:|--:|--:|--:|--:|--:|--:|
+| VS Code | 69% | 72% | 75% | 100% | 100% | 15% | 57% | 86% | 75% |
+| Zed | 67% | 67% | 78% | 100% | 100% | 15% | 64% | 64% | 75% |
+| **NotepadEX** | **63%** | 94% | 81% | 86% | 20% | 15% | 64% | 93% | 13% |
+| Obsidian | 56% | 56% | 56% | 9% | 0% | 92% | 79% | 79% | 50% |
+| OneNote | 48% | 67% | 19% | 0% | 40% | 73% | 100% | 43% | 100% |
+| Logseq | 45% | 72% | 31% | 9% | 0% | 77% | 64% | 64% | 25% |
+| Sublime Text | 44% | 61% | 91% | 32% | 0% | 4% | 43% | 57% | 13% |
+| Notepad++ | 42% | 56% | 72% | 23% | 0% | 8% | 29% | 100% | 25% |
+| Typora | 32% | 33% | 28% | 9% | 0% | 46% | 43% | 57% | 38% |
+| Notepad | 23% | 33% | 16% | 0% | 30% | 27% | 14% | 36% | 63% |
 
-NotepadEX covers nearly everything Notepad++ and Sublime Text do, and adds a web app, a command palette, language servers, a terminal, git, a compare view, breadcrumbs, a debugger, WSL support, an image viewer, a PDF viewer, a Markdown preview, Zed's tasks and runnables, Prettier and formatter commands, a local history of every save, Zed extensions and a built-in MCP server. It now ties VS Code for first place (both 44.5 of 66) and is ahead of Zed. Zed and VS Code are still ahead on AI, SSH and containers, and the note apps on rich text, links between notes and tables. Checked on 11 December 2026.
+NotepadEX covers nearly everything Notepad++ and Sublime Text do, and adds a web app, a command palette, language servers, a terminal, git, a compare view, breadcrumbs, a debugger, WSL support, an image viewer, a PDF viewer, a Markdown preview, Zed's tasks and runnables, Prettier and formatter commands, a local history of every save, Zed extensions and a built-in MCP server. Six rows were added for v0.2.9: documentation online with search, documentation in many languages, reporting a problem from the app, connections to other apps and services, local models through Ollama, and AI that creates new files. Most of these are still being built, so NotepadEX is third for now (45.5 of 72), behind VS Code (49.5) and Zed (48.5); with all of them in it would be first. Zed and VS Code are still ahead on AI, SSH and containers, and the note apps on rich text, links between notes and tables. Checked on 11 December 2026.
 
 ## Goals
 
@@ -121,13 +124,23 @@ cargo test --workspace --all-targets
 - [ ] New features beyond the classic editor
 - [ ] Ports to other platforms
 
+## Support
+
+GitHub issues are NotepadEX's main source of support. [Open a new issue](https://github.com/iairu/notepadex/issues/new/choose) and we will get back to you.
+
+- **Bug report:** something went wrong. Say what you expected and what NotepadEX did instead.
+- **Feature request:** an idea or a missing feature.
+- **Feedback:** a question or what you think. In the app, **? > Submit Feedback...** opens this form with your version filled in, and **? > NotepadEX Support (GitHub Issues)** opens the issue list.
+
+Please search the [existing issues](https://github.com/iairu/notepadex/issues?q=is%3Aissue) first. See also [SUPPORT.md](.github/SUPPORT.md).
+
 ## Contributing
 
-Problems and ideas are welcome in the [issue tracker](https://github.com/iairu/notepadex/issues). For a bug, please say what you expected and what NotepadEX did instead.
+Bugs and ideas go to the [issue tracker](https://github.com/iairu/notepadex/issues/new/choose), as described under [Support](#support).
 
-Open pull requests against the `develop` branch; they are squash-merged there. `develop` is merged into `main` once it has gathered 10 or more commits and its CI passes.
+Open pull requests against the `develop` branch; they are squash-merged there. `develop` is merged into `main` through a pull request once it has gathered 10 or more commits and its CI passes.
 
-Pull requests are checked automatically with the basic checks: formatting, Clippy with warnings as errors, and the tests. Pushes to `develop` and `main` also build the web app and the Windows release with its installer tests, and only those two branches produce app artifacts.
+CI does not run on every commit or feature pull request. It runs on pull requests from `develop` into `main` and on pushes to `main`: formatting, Clippy with warnings as errors, the tests, the web app build and the Windows release with its installer tests and app artifacts. To get an app build of `develop` in between, start the NotepadEX workflow by hand from the Actions tab.
 
 ### Releasing
 

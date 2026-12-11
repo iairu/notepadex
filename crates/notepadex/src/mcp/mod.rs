@@ -41,7 +41,7 @@ mod http;
 #[cfg(not(target_arch = "wasm32"))]
 mod protocol;
 #[cfg(not(target_arch = "wasm32"))]
-mod tools;
+pub mod tools;
 
 /// The settings of the page.
 #[derive(Debug, Clone, Copy, PartialEq)]

@@ -160,10 +160,15 @@ pub struct App {
     /// The MCP server (Preferences > MCP Server); the web app has none.
     #[cfg_attr(target_arch = "wasm32", allow(dead_code))]
     pub mcp: crate::mcp::Mcp,
+    /// Tools > Integrations: the requests on their way (none in the web app).
+    #[cfg_attr(target_arch = "wasm32", allow(dead_code))]
+    pub integrations: crate::integrations::Integrations,
     /// Git: the margin marks, the branch and the Git Panel (crate::git).
     pub git: crate::git::Git,
     /// View > Terminal (crate::terminal).
     pub terminal: crate::terminal::Terminal,
+    /// View > Agent Panel and Edit > Inline Assist (crate::agent).
+    pub agent: crate::agent::Agent,
     /// View > Markdown Preview (crate::markdown).
     pub markdown: crate::markdown::Preview,
     next_tab_id: u64,
@@ -682,7 +687,10 @@ pub fn palette_extras() -> Vec<crate::palette::Entry> {
         action: Action::Command(crate::breadcrumbs::CMD_BREADCRUMBS),
     });
     if !crate::platform::IS_WEB {
-        for (label, id) in crate::git::palette_entries().chain(crate::terminal::palette_entries()) {
+        for (label, id) in crate::git::palette_entries()
+            .chain(crate::terminal::palette_entries())
+            .chain(crate::agent::palette_entries())
+        {
             out.push(Entry {
                 label,
                 action: Action::Command(id),
@@ -888,6 +896,18 @@ impl App {
                 shortcuts.push((KeyboardShortcut::new(modifiers, key), id));
             }
         }
+        // Inline Assist gets Ctrl+Shift+I, where Notepad++ has nothing
+        // (Zed's Ctrl+Enter is Notepad++'s word completion).
+        if !crate::platform::IS_WEB {
+            let id = crate::agent::CMD_INLINE_ASSIST;
+            let k = KeyboardShortcut::new(Modifiers::CTRL | Modifiers::SHIFT, Key::I);
+            if !shortcuts.iter().any(|(s, _)| *s == k) {
+                shortcuts.push((k, id));
+                shortcut_text
+                    .entry(id)
+                    .or_insert("Ctrl+Shift+I".to_string());
+            }
+        }
         // Most specific shortcuts first, so Ctrl+Shift+S wins over Ctrl+S.
         shortcuts.sort_by_key(|(s, _)| {
             std::cmp::Reverse(
@@ -898,6 +918,9 @@ impl App {
         crate::startup::mark("shortcuts");
         let mut command_titles = HashMap::new();
         collect_titles(&resources::menu("IDR_M30_MENU").items, &mut command_titles);
+        for (title, id) in crate::agent::palette_entries() {
+            command_titles.insert(id, title);
+        }
         command_titles.insert(
             crate::cloud::CMD_CLOUD_SYNC,
             crate::cloud::CLOUD_SYNC_TITLE.to_string(),
@@ -998,8 +1021,10 @@ impl App {
             switcher: Default::default(),
             prefs_state: Default::default(),
             mcp: Default::default(),
+            integrations: Default::default(),
             git: Default::default(),
             terminal: Default::default(),
+            agent: Default::default(),
             markdown: Default::default(),
             screenshot: None,
             cloud,
@@ -1691,8 +1716,21 @@ impl App {
                             });
                         }
                         if edit_menu && !crate::platform::IS_WEB {
-                            // Beyond Notepad++: Zed's formatters
+                            // Beyond Notepad++: Zed's inline assistant and
+                            // formatters
                             ui.separator();
+                            let ia = crate::agent::CMD_INLINE_ASSIST;
+                            let mut button = egui::Button::new("Inline Assist...");
+                            if let Some(s) = self.shortcut_text.get(&ia) {
+                                button = button.shortcut_text(s.as_str());
+                            }
+                            if ui
+                                .add(button)
+                                .on_hover_text("Ask the Ollama model to rewrite the selection, or to write at the caret")
+                                .clicked()
+                            {
+                                *clicked = Some(ia);
+                            }
                             ui.menu_button("Format", |ui| {
                                 for (title, id) in crate::formatters::MENU {
                                     let title = if self.command_checked(*id) {
@@ -1998,6 +2036,20 @@ impl App {
         if crate::platform::IS_WEB {
             return;
         }
+        let ai = crate::agent::CMD_AGENT_PANEL;
+        let mut button = egui::Button::new(check(self.command_checked(ai), crate::agent::TITLE));
+        if let Some(s) = self.shortcut_text.get(&ai) {
+            button = button.shortcut_text(s.as_str());
+        }
+        if ui
+            .add(button)
+            .on_hover_text(
+                "Zed's agent with the models of your own Ollama server: it reads, edits and creates files",
+            )
+            .clicked()
+        {
+            *clicked = Some(ai);
+        }
         for (name, menu) in [
             ("Git", crate::git::MENU),
             ("Terminal", crate::terminal::MENU),
@@ -2037,6 +2089,7 @@ impl App {
             crate::git::CMD_GIT_PANEL => self.panels.is_open(crate::panels::Panel::Git),
             crate::syntax::CMD_TOGGLE => self.syntax.enabled,
             crate::terminal::CMD_TERMINAL => self.terminal.open,
+            crate::agent::CMD_AGENT_PANEL => self.agent.open,
             cmd::IDM_VIEW_TAB_SPACE => s.show_whitespace && !s.show_eol,
             cmd::IDM_VIEW_EOL => s.show_eol && !s.show_whitespace,
             cmd::IDM_VIEW_ALL_CHARACTERS => s.show_whitespace && s.show_eol && s.show_npc,
@@ -2564,7 +2617,7 @@ impl App {
         let column = self.tab().view.rect.is_some();
         let doc = &self.tab().doc;
         let line = doc.line_of(doc.sel.caret);
-        let col = editor::col_of(
+        let col = editor::char_col_of(
             &doc.line_text(line),
             doc.sel.caret - doc.line_start(line),
             tab_width,
@@ -2834,6 +2887,7 @@ impl App {
         crate::npp::docks_ui(self, ui);
         if !bare {
             crate::terminal::ui(self, ui);
+            crate::agent::ui(self, ui);
             crate::debugger::panel_ui(self, ui);
             crate::cloud::panel_ui(self, ui);
         }
@@ -2865,6 +2919,8 @@ impl App {
         self.poll_monitoring(&ctx);
         crate::prefs::frame(self, &ctx);
         crate::mcp::frame(self, &ctx);
+        crate::agent::frame(self, &ctx);
+        crate::integrations::frame(self, &ctx);
         crate::git::frame(self, &ctx);
         crate::file_watch::frame(self, &ctx);
         crate::switcher::frame(self, &ctx);

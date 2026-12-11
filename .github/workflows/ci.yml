@@ -4,32 +4,38 @@ name: NotepadEX
 #
 # Branch flow: feature branches open pull requests against `develop`, which
 # are squash-merged there. `develop` is merged into `main` once it has 10 or
-# more commits that `main` lacks and its CI passes.
+# more commits that `main` lacks.
 #
-# - Pull requests and branches other than main and develop run only the
-#   basic checks: formatting, and the tests and Clippy on Windows.
-# - Pushes to `develop` and `main` run the full suite: the basic checks, the
-#   web app (WebAssembly) build, the Windows release build with its installer
-#   tests, and they are the only runs that upload app artifacts.
+# CI runs only where it matters, not on every commit or feature PR:
 #
-# After CI passes on a push to main, release.yml publishes it as a release.
+# - Pull requests from `develop` into `main` run the full suite: formatting,
+#   the tests and Clippy on Windows, the web app (WebAssembly) build and the
+#   Windows release build with its installer tests and app artifacts.
+# - Pushes to `main` (the merge of such a pull request) run the same suite,
+#   because release.yml publishes a release only after CI passes on main.
+# - Feature pull requests, other pull requests and pushes to `develop` or any
+#   other branch run nothing.
+# - It can be started by hand (Actions > NotepadEX > Run workflow) on
+#   `develop` or `main`, for example to get an app build of a new feature.
+#   Only those two branches build app artifacts.
 
 on:
   push:
-    branches: [main, develop]
+    branches: [main]
     paths-ignore:
       - '**.md'
       - 'LICENSE'
   pull_request:
+    branches: [main]
     paths-ignore:
       - '**.md'
       - 'LICENSE'
   workflow_dispatch:
 
-# A new push to a pull request cancels its older run. On develop and main
-# every commit gets its own run, so each merged feature has a CI result.
+# A new push to a pull request cancels its older run. On main every commit
+# gets its own run, so each release has a CI result.
 concurrency:
-  group: notepadex-${{ github.ref }}-${{ (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/develop') && github.sha || 'latest' }}
+  group: notepadex-${{ github.ref }}-${{ github.ref == 'refs/heads/main' && github.sha || 'latest' }}
   cancel-in-progress: true
 
 permissions:
@@ -44,26 +50,21 @@ env:
 jobs:
   # The repository starts out without any Rust code. Until a Cargo.toml lands
   # at the root, the cargo jobs below are skipped instead of failing.
+  #
+  # Pull requests into main run only when they come from develop, and manual
+  # runs only on develop and main; anything else skips every job.
   detect:
     name: Find the Rust project
+    if: (github.event_name == 'pull_request' && github.head_ref == 'develop') || (github.event_name != 'pull_request' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/develop'))
     runs-on: ubuntu-latest
     timeout-minutes: 5
     outputs:
       rust: ${{ steps.find.outputs.rust }}
       lockfile: ${{ steps.find.outputs.lockfile }}
-      # true on pushes and manual runs on develop and main: the full suite and
-      # the app artifacts. Everything else gets only the basic checks.
-      full: ${{ steps.find.outputs.full }}
     steps:
       - uses: actions/checkout@v7
       - id: find
-        env:
-          FULL: ${{ github.event_name != 'pull_request' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/develop') }}
         run: |
-          echo "full=$FULL" >> "$GITHUB_OUTPUT"
-          if [ "$FULL" != "true" ]; then
-            echo "::notice::Basic checks only. The full suite and the app artifacts run on develop and main."
-          fi
           if [ -f Cargo.toml ]; then echo "rust=true" >> "$GITHUB_OUTPUT"; else
             echo "rust=false" >> "$GITHUB_OUTPUT"
             echo "::notice::No Cargo.toml at the repository root yet: skipping the Rust jobs."
@@ -116,7 +117,7 @@ jobs:
   web:
     name: Web app (WebAssembly)
     needs: detect
-    if: needs.detect.outputs.rust == 'true' && needs.detect.outputs.full == 'true'
+    if: needs.detect.outputs.rust == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -146,9 +147,11 @@ jobs:
   build:
     name: Release build (${{ matrix.name }})
     needs: detect
-    if: needs.detect.outputs.rust == 'true' && needs.detect.outputs.full == 'true'
+    if: needs.detect.outputs.rust == 'true'
     runs-on: windows-latest
-    timeout-minutes: 20
+    # a build with a cold cache (after a Cargo.lock change) takes about 17
+    # minutes before the installer is built and tested
+    timeout-minutes: 35
     strategy:
       fail-fast: false
       matrix:

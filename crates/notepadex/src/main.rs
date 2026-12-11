@@ -3,6 +3,13 @@
 #![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
 
 mod a11y;
+// Zed's agent panel and inline assistant with Ollama (the desktop app;
+// the web app has the same commands, which do nothing).
+#[cfg(not(target_arch = "wasm32"))]
+mod agent;
+#[cfg(target_arch = "wasm32")]
+#[path = "agent/web.rs"]
+mod agent;
 mod app;
 mod autocomplete;
 mod breadcrumbs;
@@ -38,6 +45,7 @@ mod formatters;
 mod git;
 mod hash;
 mod image_view;
+mod integrations;
 mod lang_prefs;
 mod links;
 mod local_history;
@@ -58,6 +66,7 @@ mod pdf_view;
 mod platform;
 mod plugins_admin;
 mod prefs;
+mod prefs_window;
 mod print;
 mod resources;
 mod search_ops;
