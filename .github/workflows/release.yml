@@ -114,7 +114,7 @@ jobs:
     needs: plan
     if: needs.plan.outputs.stamp != 'true'
     runs-on: windows-latest
-    timeout-minutes: 15
+    timeout-minutes: 25
     defaults:
       run:
         shell: bash
