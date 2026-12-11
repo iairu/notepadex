@@ -40,7 +40,8 @@ pub mod host;
 mod platform;
 
 pub use engine::{
-    Action, DocId, Manifest, SessionId, SessionInfo, Status, SyncEngine, SyncReport, MAX_DOC_BYTES,
+    Action, DocId, Manifest, SessionId, SessionInfo, Status, SyncEngine, SyncReport,
+    DEFAULT_MAX_DOC_BYTES, MAX_DOC_BYTES,
 };
 pub use hash::content_hash;
 pub use platform::{HttpRequest, HttpResponse, Platform, SyncError};

@@ -262,6 +262,11 @@ impl Docking {
         })
     }
 
+    /// True once pane `key` has had a floating place.
+    pub fn has_float(&self, key: &str) -> bool {
+        self.floats.contains_key(key)
+    }
+
     pub fn set_float(&mut self, key: &str, rect: Rect) {
         self.floats.insert(key.to_string(), rect);
     }

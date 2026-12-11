@@ -312,6 +312,7 @@ pub(super) fn demo(cloud: &mut Cloud) {
             closed,
         };
     cloud.initialized = true;
+    cloud.max_mb = 20;
     cloud.session = Some("own".into());
     cloud.sessions = vec![
         session("own", "Mac, studio", 0, &[("notes.md", 2210)], false),
@@ -327,7 +328,11 @@ pub(super) fn demo(cloud: &mut Cloud) {
             "c3",
             "Windows, DESKTOP-7Q",
             60 * 26,
-            &[("draft.md", 5_300), ("config.toml", 410)],
+            &[
+                ("draft.md", 5_300),
+                ("scan.pdf", 48_000_000),
+                ("config.toml", 410),
+            ],
             true,
         ),
         session(
@@ -451,55 +456,101 @@ fn badge(ui: &mut egui::Ui, text: &str, color: egui::Color32) {
         .corner_radius(4.0)
         .inner_margin(egui::Margin::symmetric(5, 1))
         .show(ui, |ui| {
-            ui.label(egui::RichText::new(text).small().color(color));
+            ui.add(egui::Label::new(egui::RichText::new(text).small().color(color)).extend());
         });
 }
 
-/// The session manager: a modal while the web app has no session yet,
-/// a window of its own otherwise.
+/// Where the docking manager keeps the session manager pane.
+const DOCK_KEY: &str = "synced_sessions";
+
+/// While the web app has no session yet, the session manager is a modal
+/// that has to be answered.
 pub(super) fn show_manager_window(app: &mut App, ctx: &egui::Context) {
-    if !app.cloud.manager.open {
+    if !app.cloud.manager.open || app.cloud.session.is_some() {
         return;
     }
-    let picking = app.cloud.session.is_none();
     let mut intents = Vec::new();
-    if picking {
-        egui::Modal::new(egui::Id::unique("session_manager_pick")).show(ctx, |ui| {
-            ui.set_width(560.0_f32.min(ctx.content_rect().width() - 40.0));
-            ui.heading("Pick a session");
-            body(ui, ctx, &mut app.cloud, true, &mut intents);
-        });
-    } else {
-        let mut open = true;
-        egui::Window::new("Synced Sessions")
-            .open(&mut open)
-            .collapsible(false)
-            .resizable(true)
-            .default_size([600.0, 480.0])
-            .pivot(egui::Align2::CENTER_CENTER)
-            .default_pos(ctx.content_rect().center())
-            .show(ctx, |ui| body(ui, ctx, &mut app.cloud, false, &mut intents));
-        if !open {
-            let manager = &mut app.cloud.manager;
-            manager.open = false;
-            manager.fresh.clear();
-            manager.confirm_delete = None;
-        }
-    }
+    egui::Modal::new(egui::Id::unique("session_manager_pick")).show(ctx, |ui| {
+        ui.set_width(560.0_f32.min(ctx.content_rect().width() - 40.0));
+        ui.heading("Pick a session");
+        let height = (ctx.content_rect().height() * 0.55).max(160.0);
+        body(ui, ctx, &mut app.cloud, true, height, &mut intents);
+    });
     for intent in intents {
         apply(app, ctx, intent);
     }
 }
 
+/// Otherwise it is a pane like the others: floating over the editor at
+/// first (as a window), and docked on any side of the main window from
+/// its caption's menu or by dragging the caption to an edge.
+pub(super) fn panel_ui(app: &mut App, ui: &mut egui::Ui) {
+    if !app.cloud.manager.open || app.cloud.session.is_none() {
+        return;
+    }
+    let ctx = ui.ctx().clone();
+    let place = app.panels.dock.place(DOCK_KEY, crate::dock::Place::Float);
+    let mut dock = std::mem::take(&mut app.panels.dock);
+    let fill = app.theme.bg;
+    let theme = app.theme;
+    let mut intents = Vec::new();
+    let mut close = false;
+    let cloud = &mut app.cloud;
+    if place == crate::dock::Place::Float && !dock_has_float(&dock) {
+        // A window's size, in the middle, the first time.
+        let screen = ctx.content_rect();
+        dock.set_float(
+            DOCK_KEY,
+            egui::Rect::from_center_size(
+                screen.center(),
+                egui::vec2(
+                    600.0_f32.min(screen.width() - 40.0),
+                    520.0_f32.min(screen.height() - 60.0),
+                ),
+            ),
+        );
+    }
+    dock.show(ui, DOCK_KEY, place, 380.0, fill, |ui, dock| {
+        if dock
+            .caption(ui, DOCK_KEY, "Synced Sessions", place, &theme)
+            .close
+        {
+            close = true;
+        }
+        egui::Frame::new().inner_margin(8).show(ui, |ui| {
+            // The list takes what the pane has left, less the actions below.
+            body(ui, &ctx, cloud, false, -110.0, &mut intents);
+        });
+    });
+    app.panels.dock = dock;
+    if close {
+        let manager = &mut app.cloud.manager;
+        manager.open = false;
+        manager.fresh.clear();
+        manager.confirm_delete = None;
+    }
+    for intent in intents {
+        apply(app, &ctx, intent);
+    }
+}
+
+/// True once the pane has had a floating place.
+fn dock_has_float(dock: &crate::dock::Docking) -> bool {
+    dock.has_float(DOCK_KEY)
+}
+
 fn body(
     ui: &mut egui::Ui,
-    ctx: &egui::Context,
+    _ctx: &egui::Context,
     cloud: &mut Cloud,
     picking: bool,
+    // Negative: fill the room left but that much.
+    list_height: f32,
     intents: &mut Vec<Intent>,
 ) {
     let own = cloud.session.clone();
     let desktop = !cfg!(target_arch = "wasm32");
+    let max_mb = cloud.max_mb;
     let manager = &mut cloud.manager;
     let sessions = &cloud.sessions;
     let total_docs: usize = sessions.iter().map(|s| s.docs.len()).sum();
@@ -520,7 +571,7 @@ fn body(
         );
     }
     ui.add_space(6.0);
-    ui.horizontal(|ui| {
+    ui.horizontal_wrapped(|ui| {
         ui.label(format!(
             "{} session(s), {} document(s)",
             sessions.len(),
@@ -548,7 +599,7 @@ fn body(
     // Sessions an action on several may touch: not this window's, not one
     // another window of this device shows.
     let free = |s: &SessionInfo| Some(&s.id) != own.as_ref() && !manager.held.contains(&s.id);
-    ui.horizontal(|ui| {
+    ui.horizontal_wrapped(|ui| {
         if ui.small_button("Select all").clicked() {
             manager.selected = shown
                 .iter()
@@ -576,7 +627,12 @@ fn body(
     });
     ui.separator();
 
-    let list_height = (ctx.content_rect().height() * 0.55).max(160.0);
+    // Negative: all the room left but that much.
+    let list_height = if list_height < 0.0 {
+        (ui.available_height() + list_height).max(120.0)
+    } else {
+        list_height
+    };
     egui::ScrollArea::vertical()
         .max_height(list_height)
         .auto_shrink([false, true])
@@ -594,7 +650,7 @@ fn body(
                 let held = manager.held.contains(sid);
                 egui::Frame::group(ui.style()).show(ui, |ui| {
                     ui.set_width(ui.available_width());
-                    ui.horizontal(|ui| {
+                    ui.horizontal_wrapped(|ui| {
                         let mut ticked = manager.selected.contains(sid);
                         let enabled = !is_own && !held;
                         if ui
@@ -635,7 +691,9 @@ fn body(
                     // The tabs, in order; a click shows the beginning of one.
                     ui.horizontal_wrapped(|ui| {
                         ui.spacing_mut().item_spacing.x = 4.0;
-                        for (doc, name) in &session.docs {
+                        let limit = u64::from(max_mb) * 1024 * 1024;
+                        for (i, (doc, name)) in session.docs.iter().enumerate() {
+                            let too_large = session.sizes.get(i).is_some_and(|s| *s > limit);
                             let active = session.active.as_ref() == Some(doc);
                             let current = manager
                                 .preview
@@ -645,12 +703,18 @@ fn body(
                             if active {
                                 text = text.strong();
                             }
-                            let response =
-                                ui.selectable_label(current, text).on_hover_text(if active {
-                                    "The active tab. Click for a preview."
-                                } else {
-                                    "Click for a preview."
-                                });
+                            if too_large {
+                                text = text.weak().strikethrough();
+                            }
+                            let tip = if too_large {
+                                "Larger than the size limit of synced files \
+                                 (Settings > Dropbox Sync...): it does not open here."
+                            } else if active {
+                                "The active tab. Click for a preview."
+                            } else {
+                                "Click for a preview."
+                            };
+                            let response = ui.selectable_label(current, text).on_hover_text(tip);
                             if response.clicked() {
                                 if current {
                                     manager.preview = None;
@@ -689,7 +753,7 @@ fn body(
                             });
                     }
                     if !is_own {
-                        ui.horizontal(|ui| {
+                        ui.horizontal_wrapped(|ui| {
                             let open_tip = if held {
                                 "Already open in another window of this device."
                             } else if desktop {
@@ -748,7 +812,7 @@ fn body(
                 doomed.len()
             ),
         );
-        ui.horizontal(|ui| {
+        ui.horizontal_wrapped(|ui| {
             if ui.button("Delete").clicked() {
                 intents.push(Intent::Delete(doomed.clone()));
             }

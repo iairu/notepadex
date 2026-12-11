@@ -318,7 +318,7 @@ impl SyncEngine {
             let Some(remote) = self.remote.get(id) else {
                 continue;
             };
-            if remote.size as usize > super::MAX_DOC_BYTES {
+            if remote.size as usize > self.max_doc_bytes {
                 continue;
             }
             if let Ok((_, bytes)) = dropbox::download(platform, &token, &remote.path).await {

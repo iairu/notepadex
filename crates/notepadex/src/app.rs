@@ -2776,6 +2776,7 @@ impl App {
         if !bare {
             crate::terminal::ui(self, ui);
             crate::debugger::panel_ui(self, ui);
+            crate::cloud::panel_ui(self, ui);
         }
         self.find_panels_ui(ui);
         crate::views::normalize(self);
