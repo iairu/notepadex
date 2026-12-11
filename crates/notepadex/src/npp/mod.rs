@@ -189,9 +189,8 @@ pub fn frame(app: &mut App, ctx: &egui::Context, frame: &eframe::Frame) {
     win::frame(app, ctx, frame);
     #[cfg(not(windows))]
     let _ = frame;
-    if !app.npp.docs.is_empty() || app.npp.views.iter().any(|v| !v.indicators.is_empty()) {
-        decorate(app);
-    }
+    // the debugger's breakpoints are drawn like a plugin's markers
+    decorate(app);
 }
 
 /// The Notepad++ plugins found, by folder name, and the DLLs that would
@@ -506,7 +505,8 @@ pub fn decorate(app: &mut App) {
         };
         let extra = &app.npp.views[second as usize];
         let data = app.npp.docs.get(&holder);
-        let decor = decor_of(extra, data);
+        let mut decor = decor_of(extra, data);
+        crate::debugger::decorate(app, i, &mut decor);
         let view = &mut app.tabs[i].view;
         let empty = decor.indicators.is_empty() && decor.lines.is_empty();
         let same = match &view.plugin {
