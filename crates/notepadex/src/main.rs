@@ -5,6 +5,7 @@
 mod a11y;
 mod app;
 mod autocomplete;
+mod breadcrumbs;
 mod bundled_plugins;
 mod chrome;
 mod cloud;

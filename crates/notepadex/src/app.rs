@@ -195,6 +195,8 @@ pub struct App {
     command_titles: HashMap<i32, String>,
     pub dialogs: Dialogs,
     pub palette: crate::palette::Palette,
+    /// View > Breadcrumbs (crate::breadcrumbs).
+    pub breadcrumbs: crate::breadcrumbs::Breadcrumbs,
     pub macros: crate::macros::Macros,
     pub panels: crate::panels::Panels,
     /// View > Synchronize Vertical / Horizontal Scrolling.
@@ -615,6 +617,10 @@ pub fn palette_extras() -> Vec<crate::palette::Entry> {
         label: format!("View: {}", crate::markdown::TITLE),
         action: Action::Command(crate::markdown::CMD_MARKDOWN_PREVIEW),
     });
+    out.push(Entry {
+        label: format!("View: {}", crate::breadcrumbs::TITLE),
+        action: Action::Command(crate::breadcrumbs::CMD_BREADCRUMBS),
+    });
     if !crate::platform::IS_WEB {
         for (label, id) in crate::git::palette_entries().chain(crate::terminal::palette_entries()) {
             out.push(Entry {
@@ -900,6 +906,7 @@ impl App {
             command_titles,
             dialogs,
             palette,
+            breadcrumbs: Default::default(),
             macros: Default::default(),
             panels: Default::default(),
             sync_scroll: (false, false),
@@ -1734,6 +1741,13 @@ impl App {
         {
             *clicked = Some(md);
         }
+        let bc = crate::breadcrumbs::CMD_BREADCRUMBS;
+        if ui
+            .button(check(self.command_checked(bc), crate::breadcrumbs::TITLE))
+            .clicked()
+        {
+            *clicked = Some(bc);
+        }
         if crate::platform::IS_WEB {
             return;
         }
@@ -1767,6 +1781,7 @@ impl App {
             crate::markdown::CMD_MARKDOWN_PREVIEW => {
                 self.panels.is_open(crate::panels::Panel::MarkdownPreview)
             }
+            crate::breadcrumbs::CMD_BREADCRUMBS => self.breadcrumbs.show,
             crate::git::CMD_GIT_PANEL => self.panels.is_open(crate::panels::Panel::Git),
             crate::terminal::CMD_TERMINAL => self.terminal.open,
             cmd::IDM_VIEW_TAB_SPACE => s.show_whitespace && !s.show_eol,
@@ -2877,6 +2892,10 @@ impl App {
     /// The editor of tab `index` (the focused one, or the tab the other
     /// view shows).
     fn editor_pane(&mut self, ui: &mut Ui, index: usize, commands: &mut Vec<i32>) {
+        // View > Breadcrumbs, above the editor of each view
+        if self.breadcrumbs.show && !self.modes.bare() {
+            crate::breadcrumbs::bar(self, ui, index);
+        }
         let mut settings = self.settings;
         // Preferences > Editing 2 > Multi-Editing
         let p = self.dialogs.preference_page("Editing 2");
@@ -3017,6 +3036,7 @@ impl App {
         crate::find_ops::frame(self, &ctx);
         crate::netpath::frame(self, &ctx);
         crate::bundled_plugins::show(self, &ctx);
+        crate::breadcrumbs::frame(self);
         crate::lsp::frame(self, &ctx);
         crate::edit_ops::frame(self, &ctx);
         crate::file_ops::show(self, &ctx);

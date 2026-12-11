@@ -25,6 +25,21 @@ pub struct HighlightConfig {
     pub(crate) injection_language: Option<u32>,
     /// The grammar was loaded from WebAssembly: parsing needs a store.
     pub wasm: bool,
+    /// The `outline.scm` query, compiled when first asked for.
+    pub(crate) outline_source: String,
+    pub(crate) outline: std::sync::OnceLock<Option<crate::outline::OutlineConfig>>,
+}
+
+impl HighlightConfig {
+    /// The compiled outline query, if the language has one.
+    pub fn outline(&self) -> Option<&crate::outline::OutlineConfig> {
+        self.outline
+            .get_or_init(|| {
+                crate::outline::OutlineConfig::new(&self.language, &self.outline_source)
+                    .map(|(c, _)| c)
+            })
+            .as_ref()
+    }
 }
 
 /// A language that an installed extension adds: its `config.toml`, the
@@ -297,19 +312,16 @@ impl Registry {
         {
             match self.load_wasm(&grammar_name, &path) {
                 Ok(language) => {
-                    return self.compile(
-                        &lang.name,
-                        language,
-                        &highlights,
-                        &injections,
-                        lexer,
-                        true,
-                    );
+                    let outline = read("outline.scm");
+                    return self
+                        .compile(&lang.name, language, &highlights, &injections, lexer, true)
+                        .map(|c| with_outline(c, &outline, ""));
                 }
                 Err(e) => self.errors.push(format!("{}: {e}", path.display())),
             }
         }
         let builtin = builtin?;
+        let outline = read("outline.scm");
         let config = self.compile(
             &lang.name,
             (builtin.language)(),
@@ -319,6 +331,7 @@ impl Registry {
             false,
         );
         // queries written for another version of the grammar: use ours
+        let config = config.map(|c| with_outline(c, &outline, builtin.name));
         config.or_else(|| self.compile_builtin(builtin))
     }
 
@@ -410,6 +423,8 @@ impl Registry {
             lexer: lexer.to_string(),
             capture_keys,
             wasm,
+            outline_source: grammars::outline_query(name).unwrap_or("").to_string(),
+            outline: std::sync::OnceLock::new(),
         })
     }
 
@@ -451,6 +466,17 @@ impl Registry {
         let _ = config;
         parser
     }
+}
+
+/// An extension language's configuration with its own `outline.scm`, or
+/// else that of the built-in grammar `fallback` it is parsed with.
+fn with_outline(mut c: HighlightConfig, own: &str, fallback: &str) -> HighlightConfig {
+    c.outline_source = if own.trim().is_empty() {
+        grammars::outline_query(fallback).unwrap_or("").to_string()
+    } else {
+        own.to_string()
+    };
+    c
 }
 
 /// Compiles a query, leaving out the patterns that name what the grammar

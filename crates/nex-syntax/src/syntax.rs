@@ -60,6 +60,15 @@ impl DocSyntax {
         &self.text
     }
 
+    /// The outline of the text as last set (see [`crate::outline`]); empty
+    /// when the language has no outline query.
+    pub fn outline(&self) -> Vec<crate::outline::OutlineItem> {
+        match (self.config.outline(), &self.tree) {
+            (Some(config), Some(tree)) => crate::outline::outline(config, tree, &self.text, false),
+            _ => Vec::new(),
+        }
+    }
+
     /// Brings the tree up to `text`. The change from the last text is
     /// found by comparing the two, and only that part is parsed again.
     pub fn set_text(&mut self, text: String) {

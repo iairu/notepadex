@@ -13,7 +13,9 @@ use crate::theme::{EditorColors, Theme};
 use egui::Color32;
 use nex_core::{Document, Language};
 use nex_syntax::lexers::{self, LexDoc, Lexer};
-use nex_syntax::{grammars, DocSyntax, HighlightConfig, Loading, Registry, Style, StyleSheet};
+use nex_syntax::{
+    grammars, DocSyntax, HighlightConfig, Loading, OutlineItem, Registry, Style, StyleSheet,
+};
 use std::collections::HashMap;
 use std::sync::Arc;
 
@@ -48,6 +50,8 @@ pub type Highlighter<'a> = dyn FnMut(&Document, usize, usize) -> Vec<Vec<Run>> +
 struct Tab {
     parser: Parser,
     revision: Option<u64>,
+    /// The outline, and the revision it is of.
+    outline: Option<(u64, Arc<Vec<OutlineItem>>)>,
 }
 
 /// What a tab's document is highlighted with.
@@ -510,6 +514,7 @@ impl Syntax {
                     Tab {
                         parser: Parser::Lexer(LexDoc::new(lexer)),
                         revision: None,
+                        outline: None,
                     },
                 );
             }
@@ -523,30 +528,11 @@ impl Syntax {
                 // drawn without colours until the grammar is ready
                 Loading::Pending => return Vec::new(),
             };
-            if !matches!(self.tabs.get(&tab_id), Some(Tab { parser: Parser::Tree { config: c, .. }, .. }) if Arc::ptr_eq(c, &config))
-            {
-                let doc = DocSyntax::new(&mut self.registry, config.clone());
-                self.tabs.insert(
-                    tab_id,
-                    Tab {
-                        parser: Parser::Tree { config, doc },
-                        revision: None,
-                    },
-                );
-            }
+            self.tree_tab(tab_id, config);
         }
         self.resolve(extension_theme);
+        self.bring_up_to_date(tab_id, lang, doc);
         let tab = self.tabs.get_mut(&tab_id).expect("just made");
-        if tab.revision != Some(doc.revision()) {
-            let text = doc.buffer().text();
-            let text = if self.sql_backslash && lang.lang_type == nex_core::LangType::SQL {
-                sql_escapes(text)
-            } else {
-                text
-            };
-            tab.parser.set_text(text);
-            tab.revision = Some(doc.revision());
-        }
 
         let last = last.min(doc.len_lines());
         let start = doc.char_to_offset(doc.line_start(first));
@@ -592,6 +578,74 @@ impl Syntax {
             out.push(runs);
         }
         out
+    }
+}
+
+impl Syntax {
+    /// Makes sure tab `tab_id` is parsed with the grammar of `config`.
+    fn tree_tab(&mut self, tab_id: u64, config: Arc<HighlightConfig>) {
+        if !matches!(self.tabs.get(&tab_id), Some(Tab { parser: Parser::Tree { config: c, .. }, .. }) if Arc::ptr_eq(c, &config))
+        {
+            let doc = DocSyntax::new(&mut self.registry, config.clone());
+            self.tabs.insert(
+                tab_id,
+                Tab {
+                    parser: Parser::Tree { config, doc },
+                    revision: None,
+                    outline: None,
+                },
+            );
+        }
+    }
+
+    /// Gives the parser of tab `tab_id` the document's text, when it
+    /// changed since.
+    fn bring_up_to_date(&mut self, tab_id: u64, lang: &Language, doc: &Document) {
+        let sql = self.sql_backslash && lang.lang_type == nex_core::LangType::SQL;
+        let Some(tab) = self.tabs.get_mut(&tab_id) else {
+            return;
+        };
+        if tab.revision != Some(doc.revision()) {
+            let text = doc.buffer().text();
+            // the escapes keep every byte where it is
+            let text = if sql { sql_escapes(text) } else { text };
+            tab.parser.set_text(text);
+            tab.revision = Some(doc.revision());
+        }
+    }
+
+    /// The outline of a tab's document from its syntax tree (zedex's
+    /// `outline.scm` queries): `None` when its language has no grammar
+    /// with an outline query, or the grammar is still loading. Ranges are
+    /// bytes of the document's text.
+    pub fn outline(
+        &mut self,
+        tab_id: u64,
+        lang: &Language,
+        doc: &Document,
+    ) -> Option<Arc<Vec<OutlineItem>>> {
+        if doc.len_bytes() > MAX_BYTES || lexer_for(lang, doc).is_some() {
+            return None;
+        }
+        let Loading::Ready(Some(config)) = self.config_for(lang, doc) else {
+            return None;
+        };
+        config.outline()?;
+        self.tree_tab(tab_id, config);
+        self.bring_up_to_date(tab_id, lang, doc);
+        let tab = self.tabs.get_mut(&tab_id)?;
+        let revision = doc.revision();
+        if let Some((r, items)) = &tab.outline {
+            if *r == revision {
+                return Some(items.clone());
+            }
+        }
+        let Parser::Tree { doc: syntax, .. } = &tab.parser else {
+            return None;
+        };
+        let items = Arc::new(syntax.outline());
+        tab.outline = Some((revision, items.clone()));
+        Some(items)
     }
 }
 
