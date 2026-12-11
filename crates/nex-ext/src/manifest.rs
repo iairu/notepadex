@@ -59,7 +59,11 @@ impl Provides {
     pub fn is_supported(self) -> bool {
         matches!(
             self,
-            Provides::Themes | Provides::Languages | Provides::Snippets
+            Provides::Themes
+                | Provides::Languages
+                | Provides::Grammars
+                | Provides::LanguageServers
+                | Provides::Snippets
         )
     }
 }
@@ -105,6 +109,20 @@ pub struct Manifest {
     pub debug_adapters: Vec<String>,
     /// The extension has compiled code (`extension.wasm`).
     pub has_wasm: bool,
+    /// `slash_commands` with their description and whether they take an
+    /// argument, in the order of `slash_commands`.
+    pub slash_command_info: Vec<SlashCommandInfo>,
+    /// The `process:exec` capabilities: a command and its arguments (`*`
+    /// for any one argument, a final `**` for any further ones).
+    pub exec_capabilities: Vec<(String, Vec<String>)>,
+}
+
+/// A slash command an extension declares.
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct SlashCommandInfo {
+    pub name: String,
+    pub description: String,
+    pub requires_argument: bool,
 }
 
 #[derive(Deserialize)]
@@ -138,6 +156,8 @@ struct TomlManifest {
     snippets: Option<Snippets>,
     #[serde(default)]
     debug_adapters: BTreeMap<String, toml::Value>,
+    #[serde(default)]
+    capabilities: Vec<toml::Value>,
 }
 
 #[derive(Deserialize)]
@@ -231,7 +251,41 @@ impl Manifest {
                 })
                 .collect(),
             context_servers: m.context_servers.into_keys().collect(),
+            slash_command_info: m
+                .slash_commands
+                .iter()
+                .map(|(name, v)| SlashCommandInfo {
+                    name: name.clone(),
+                    description: v
+                        .get("description")
+                        .and_then(|d| d.as_str())
+                        .unwrap_or_default()
+                        .to_string(),
+                    requires_argument: v
+                        .get("requires_argument")
+                        .and_then(|r| r.as_bool())
+                        .unwrap_or(false),
+                })
+                .collect(),
             slash_commands: m.slash_commands.into_keys().collect(),
+            exec_capabilities: m
+                .capabilities
+                .iter()
+                .filter(|c| c.get("kind").and_then(|k| k.as_str()) == Some("process:exec"))
+                .filter_map(|c| {
+                    let command = c.get("command")?.as_str()?.to_string();
+                    let args = c
+                        .get("args")
+                        .and_then(|a| a.as_array())
+                        .map(|a| {
+                            a.iter()
+                                .filter_map(|x| x.as_str().map(str::to_string))
+                                .collect()
+                        })
+                        .unwrap_or_default();
+                    Some((command, args))
+                })
+                .collect(),
             snippets: match m.snippets {
                 None => Vec::new(),
                 Some(Snippets::Single(p)) => vec![p],

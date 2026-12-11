@@ -17,6 +17,8 @@ mod dialogs;
 mod edit_ops;
 mod editing_prefs;
 mod editor;
+#[cfg(not(target_arch = "wasm32"))]
+mod ext_host;
 mod extensions;
 mod file_ops;
 mod file_prefs;

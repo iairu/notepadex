@@ -396,9 +396,15 @@ pub fn config_dir() -> Option<PathBuf> {
     }
 }
 
-/// Server name and the languages (`nex_core::lang` names) it serves.
+/// Server name, the languages (`nex_core::lang` names) it serves, and
+/// for an extension with Wasm code, the extension and its name of the
+/// first language.
 #[cfg(not(target_arch = "wasm32"))]
-type ExtensionServers = Vec<(String, Vec<String>)>;
+type ExtensionServers = Vec<(
+    String,
+    Vec<String>,
+    Option<(nex_ext_host::ExtensionInfo, String)>,
+)>;
 
 #[cfg(not(target_arch = "wasm32"))]
 fn extension_servers(app: &App) -> ExtensionServers {
@@ -406,26 +412,37 @@ fn extension_servers(app: &App) -> ExtensionServers {
         .store
         .language_servers()
         .into_iter()
-        .map(|(_, server, languages)| {
+        .map(|(ext, server, languages)| {
             (
                 server.to_string(),
                 languages
                     .iter()
                     .map(|l| language_name_for_extension(l))
                     .collect(),
+                ext.manifest.has_wasm.then(|| {
+                    (
+                        crate::ext_host::info(ext),
+                        languages.first().cloned().unwrap_or_default(),
+                    )
+                }),
             )
         })
         .collect()
 }
 
-/// Adds the servers zedex extensions declare. Zed asks an extension's Wasm
-/// code for the command line; NotepadEX runs a program of the server's
-/// name, unless `lsp.json` says otherwise.
+/// Adds the servers zedex extensions declare. As in zedex, the extension's
+/// Wasm code gives the command line (it may download the server first);
+/// an extension without code runs a program of the server's name. A
+/// `command` in `lsp.json` wins over both.
 #[cfg(not(target_arch = "wasm32"))]
 fn merge_extension_servers(config: &mut Config, servers: &ExtensionServers) {
-    for (server, languages) in servers {
+    let mut launcher = HashMap::new();
+    for (server, languages, wasm) in servers {
         let entry = config.servers.entry(server.clone()).or_default();
-        if entry.command.is_none() && nex_lsp::servers::by_id(server).is_none() {
+        if let Some(w) = wasm {
+            entry.extension = true;
+            launcher.insert(server.clone(), w.clone());
+        } else if entry.command.is_none() && nex_lsp::servers::by_id(server).is_none() {
             entry.command = Some(server.clone());
         }
         for l in languages {
@@ -433,6 +450,11 @@ fn merge_extension_servers(config: &mut Config, servers: &ExtensionServers) {
                 entry.languages.push(l.clone());
             }
         }
+    }
+    if !launcher.is_empty() {
+        config.launcher = Some(nex_lsp::config::Launcher(std::sync::Arc::new(
+            crate::ext_host::Launcher { servers: launcher },
+        )));
     }
 }
 
@@ -1080,8 +1102,23 @@ mod tests {
             (
                 "roc_language_server".to_string(),
                 vec!["ext:roc".to_string()],
+                None,
             ),
-            ("phpactor".to_string(), vec!["php".to_string()]),
+            ("phpactor".to_string(), vec!["php".to_string()], None),
+            (
+                "gleam".to_string(),
+                vec!["ext:gleam".to_string()],
+                Some((
+                    nex_ext_host::ExtensionInfo {
+                        id: "gleam".into(),
+                        name: "Gleam".into(),
+                        version: "1".into(),
+                        dir: "/x".into(),
+                        exec: vec![],
+                    },
+                    "Gleam".to_string(),
+                )),
+            ),
         ];
         merge_extension_servers(&mut c, &servers);
         assert_eq!(c.candidates("ext:roc"), ["roc_language_server"]);
@@ -1092,6 +1129,13 @@ mod tests {
         // a built-in server keeps its own command line
         assert!(c.servers["phpactor"].command.is_none());
         assert_eq!(c.candidates("php")[0], "phpactor");
+        // a server with Wasm code starts through the extension
+        assert!(c.servers["gleam"].extension);
+        assert!(c.servers["gleam"].command.is_none());
+        assert!(matches!(
+            c.resolve_server("gleam").unwrap().launch,
+            nex_lsp::config::Launch::Extension { .. }
+        ));
     }
 
     #[test]

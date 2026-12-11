@@ -1,0 +1,19 @@
+# A small zedex extension the extension host's tests run. Build it with
+#   cargo build --release --target wasm32-wasip2
+# and copy target/wasm32-wasip2/release/nex_fixture_extension.wasm to
+# ../fixture.wasm (see ../host.rs).
+[package]
+name = "nex-fixture-extension"
+version = "0.1.0"
+edition = "2021"
+publish = false
+license = "GPL-3.0-or-later"
+
+[lib]
+crate-type = ["cdylib"]
+path = "src/lib.rs"
+
+[dependencies]
+zed_extension_api = "=0.7.0"
+
+[workspace]
