@@ -19,8 +19,40 @@ pub struct Npp {
 /// the ? menu (`IDM_ABOUT + 12`), in its range.
 pub const IDM_ABOUT_NPP: i32 = cmd::IDM_ABOUT + 50;
 pub const IDM_ABOUT_ZED: i32 = cmd::IDM_ABOUT + 51;
+/// NotepadEX's own Tools > Integrations commands (see integrations.rs),
+/// past the last command of the Tools menu (`IDM_TOOL + 12`), in its range.
+pub const IDM_TOOL_INTEG_GIST: i32 = cmd::IDM_TOOL + 50;
+pub const IDM_TOOL_INTEG_WEBHOOK: i32 = cmd::IDM_TOOL + 51;
+pub const IDM_TOOL_INTEG_SETTINGS: i32 = cmd::IDM_TOOL + 52;
 const NOTEPADEX_IDS: &str = concat!(
     "#define IDM_ABOUT_NPP (IDM_ABOUT + 50)\n#define IDM_ABOUT_ZED (IDM_ABOUT + 51)\n",
+    "#define IDM_TOOL_INTEG_GIST (IDM_TOOL + 50)\n",
+    "#define IDM_TOOL_INTEG_WEBHOOK (IDM_TOOL + 51)\n",
+    "#define IDM_TOOL_INTEG_SETTINGS (IDM_TOOL + 52)\n",
+    // Preferences > Integrations (see integrations.rs)
+    "#define IDD_PREFERENCE_SUB_INTEGRATIONS 27200\n",
+    "#define IDC_INTEG_MCP_GB_STATIC 27201\n",
+    "#define IDC_INTEG_MCP_STATUS 27202\n",
+    "#define IDC_INTEG_MCP_SETTINGS_BUTTON 27203\n",
+    "#define IDC_INTEG_CLIENT_STATIC 27204\n",
+    "#define IDC_INTEG_CLIENT_COMBO 27205\n",
+    "#define IDC_INTEG_CLIENT_COPY_BUTTON 27206\n",
+    "#define IDC_INTEG_CLIENT_HINT 27207\n",
+    "#define IDC_INTEG_GIST_GB_STATIC 27208\n",
+    "#define IDC_INTEG_GIST_TOKEN_STATIC 27209\n",
+    "#define IDC_INTEG_GIST_TOKEN_EDIT 27210\n",
+    "#define IDC_INTEG_GIST_NEWTOKEN_BUTTON 27211\n",
+    "#define IDC_CHECK_INTEG_GIST_PUBLIC 27212\n",
+    "#define IDC_INTEG_HOOK_GB_STATIC 27213\n",
+    "#define IDC_INTEG_HOOK_SERVICE_STATIC 27214\n",
+    "#define IDC_INTEG_HOOK_COMBO 27215\n",
+    "#define IDC_INTEG_HOOK_TEST_BUTTON 27216\n",
+    "#define IDC_INTEG_HOOK_URL_STATIC 27217\n",
+    "#define IDC_INTEG_HOOK_URL_EDIT 27218\n",
+    "#define IDC_INTEG_DROPBOX_GB_STATIC 27219\n",
+    "#define IDC_INTEG_DROPBOX_STATUS 27220\n",
+    "#define IDC_INTEG_DROPBOX_BUTTON 27221\n",
+    "#define IDC_INTEG_STATUS 27222\n",
     // Preferences > MCP Server (see mcp/mod.rs)
     "#define IDD_PREFERENCE_SUB_MCP 27000\n",
     "#define IDC_MCP_GB_STATIC 27001\n",
@@ -67,6 +99,38 @@ BEGIN
     LTEXT           "Claude Desktop: Settings > Developer > Edit Config, then add the copied server to ""mcpServers"" in claude_desktop_config.json and restart Claude.",IDC_MCP_CLAUDEDESKTOP_STATIC,90,142,270,26
     PUSHBUTTON      "Copy Claude Code Command",IDC_MCP_COPY_CODE_BUTTON,90,175,130,14
     PUSHBUTTON      "Copy Claude Desktop Config",IDC_MCP_COPY_DESKTOP_BUTTON,230,175,130,14
+END
+
+IDD_PREFERENCE_SUB_INTEGRATIONS DIALOGEX 115, 10, 460, 205
+STYLE DS_SETFONT | DS_FIXEDSYS | DS_CONTROL | WS_CHILD
+FONT 8, "MS Shell Dlg", 0, 0, 0x1
+BEGIN
+    GROUPBOX        "AI Assistants (MCP)",IDC_INTEG_MCP_GB_STATIC,74,2,297,52,BS_CENTER
+    LTEXT           "",IDC_INTEG_MCP_STATUS,90,15,190,8
+    PUSHBUTTON      "MCP Server...",IDC_INTEG_MCP_SETTINGS_BUTTON,285,12,75,14
+    LTEXT           "Connect:",IDC_INTEG_CLIENT_STATIC,90,31,40,8
+    COMBOBOX        IDC_INTEG_CLIENT_COMBO,135,29,145,80,CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
+    PUSHBUTTON      "Copy Setup",IDC_INTEG_CLIENT_COPY_BUTTON,285,28,75,14
+    LTEXT           "",IDC_INTEG_CLIENT_HINT,90,43,270,8
+
+    GROUPBOX        "GitHub Gist",IDC_INTEG_GIST_GB_STATIC,74,57,297,40,BS_CENTER
+    LTEXT           "Token:",IDC_INTEG_GIST_TOKEN_STATIC,90,70,40,8
+    EDITTEXT        IDC_INTEG_GIST_TOKEN_EDIT,135,68,145,12,ES_AUTOHSCROLL | ES_PASSWORD
+    PUSHBUTTON      "Create Token...",IDC_INTEG_GIST_NEWTOKEN_BUTTON,285,67,75,14
+    CONTROL         "Public gists (secret when unchecked)",IDC_CHECK_INTEG_GIST_PUBLIC,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,90,83,190,10
+
+    GROUPBOX        "Chat Webhook",IDC_INTEG_HOOK_GB_STATIC,74,100,297,46,BS_CENTER
+    LTEXT           "Service:",IDC_INTEG_HOOK_SERVICE_STATIC,90,113,40,8
+    COMBOBOX        IDC_INTEG_HOOK_COMBO,135,111,145,80,CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
+    PUSHBUTTON      "Send Test",IDC_INTEG_HOOK_TEST_BUTTON,285,110,75,14
+    LTEXT           "URL:",IDC_INTEG_HOOK_URL_STATIC,90,130,40,8
+    EDITTEXT        IDC_INTEG_HOOK_URL_EDIT,135,128,225,12,ES_AUTOHSCROLL
+
+    GROUPBOX        "Dropbox",IDC_INTEG_DROPBOX_GB_STATIC,74,149,297,30,BS_CENTER
+    LTEXT           "",IDC_INTEG_DROPBOX_STATUS,90,163,190,8
+    PUSHBUTTON      "Dropbox Sync...",IDC_INTEG_DROPBOX_BUTTON,285,160,75,14
+
+    LTEXT           "",IDC_INTEG_STATUS,74,184,297,18
 END
 
 IDD_PREFERENCE_SUB_TITLEBAR DIALOGEX 115, 10, 460, 205
@@ -183,6 +247,41 @@ fn rebrand(resources: &mut Resources) {
             help.insert(at, item("About Zed", "IDM_ABOUT_ZED", IDM_ABOUT_ZED));
             help.insert(at, item("About Notepad++", "IDM_ABOUT_NPP", IDM_ABOUT_NPP));
         }
+        // Tools > Integrations (see integrations.rs)
+        let tools = menu.items.iter_mut().find_map(|i| match i {
+            MenuItem::Popup { text, items } if text == "T&ools" => Some(items),
+            _ => None,
+        });
+        if let Some(tools) = tools {
+            let item = |text: &str, id_name: &str, id: i32| MenuItem::Item {
+                text: text.into(),
+                id_name: id_name.into(),
+                id,
+                flags: Vec::new(),
+            };
+            tools.push(MenuItem::Separator);
+            tools.push(MenuItem::Popup {
+                text: "&Integrations".into(),
+                items: vec![
+                    item(
+                        "Share as GitHub &Gist",
+                        "IDM_TOOL_INTEG_GIST",
+                        IDM_TOOL_INTEG_GIST,
+                    ),
+                    item(
+                        "Send to Chat &Webhook",
+                        "IDM_TOOL_INTEG_WEBHOOK",
+                        IDM_TOOL_INTEG_WEBHOOK,
+                    ),
+                    MenuItem::Separator,
+                    item(
+                        "Integration &Settings...",
+                        "IDM_TOOL_INTEG_SETTINGS",
+                        IDM_TOOL_INTEG_SETTINGS,
+                    ),
+                ],
+            });
+        }
     }
     for dlg in &mut resources.dialogs {
         dlg.caption = rebrand_text(&dlg.caption);
@@ -260,7 +359,14 @@ mod tests {
         assert_eq!(find(IDM_ABOUT_ZED), "About Zed");
         assert_eq!(find(cmd::IDM_HOMESWEETHOME), "NotepadEX Home");
         // the new commands take no identifier of Notepad++
-        for id in [IDM_ABOUT_NPP, IDM_ABOUT_ZED] {
+        assert_eq!(find(IDM_TOOL_INTEG_GIST), "Share as GitHub &Gist");
+        for id in [
+            IDM_ABOUT_NPP,
+            IDM_ABOUT_ZED,
+            IDM_TOOL_INTEG_GIST,
+            IDM_TOOL_INTEG_WEBHOOK,
+            IDM_TOOL_INTEG_SETTINGS,
+        ] {
             let names: Vec<_> = n
                 .defines
                 .names()
@@ -278,9 +384,9 @@ mod tests {
     #[test]
     fn resources_load() {
         let n = npp();
-        // Notepad++'s 70 and NotepadEX's own Preferences > MCP Server and
-        // Title Bar
-        assert_eq!(n.resources.dialogs.len(), 72);
+        // Notepad++'s 70 and NotepadEX's own Preferences > MCP Server,
+        // Integrations and Title Bar
+        assert_eq!(n.resources.dialogs.len(), 73);
         assert_eq!(cmd::IDM_FILE_NEW, 41001);
         assert_eq!(n.command_names[&41001], "IDM_FILE_NEW");
         assert!(dialog("IDD_PREFERENCE_BOX").w == 580);

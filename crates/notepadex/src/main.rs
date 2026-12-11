@@ -38,6 +38,7 @@ mod formatters;
 mod git;
 mod hash;
 mod image_view;
+mod integrations;
 mod lang_prefs;
 mod links;
 mod local_history;

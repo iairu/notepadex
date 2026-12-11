@@ -422,6 +422,10 @@ pub fn show_controls(
                         if mono {
                             edit = edit.font(egui::TextStyle::Monospace);
                         }
+                        // a token or a password shows as dots
+                        if c.has_style("ES_PASSWORD") {
+                            edit = edit.password(true);
+                        }
                         ui.add_sized(
                             r.size(),
                             edit.interactive(!read_only)

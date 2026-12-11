@@ -24,6 +24,7 @@ pub fn choice(page: &DialogState, id: &str) -> usize {
 /// Notepad++'s defaults for the pages of this module, put into `d`.
 pub fn defaults(title: &str, d: &mut DialogState) {
     crate::mcp::defaults(title, d);
+    crate::integrations::defaults(title, d);
     match title {
         "Searching" => {
             d.set_text("IDC_INSELECTION_THRESHOLD_EDIT", "1024");
@@ -177,6 +178,10 @@ pub const COMPUTED: &[&str] = &[
     "IDC_COMBO_LOCALIZATION",
     crate::mcp::COMPUTED[0],
     crate::mcp::COMPUTED[1],
+    crate::integrations::COMPUTED[0],
+    crate::integrations::COMPUTED[1],
+    crate::integrations::COMPUTED[2],
+    crate::integrations::COMPUTED[3],
 ];
 
 pub fn grey(d: &mut DialogState, id: &str, off: bool) {
@@ -260,6 +265,7 @@ pub fn sync_page(title: &str, d: &mut DialogState) {
             }
         }
         crate::mcp::PAGE => crate::mcp::sync_page(d),
+        crate::integrations::PAGE => crate::integrations::sync_page(d),
         "Search Engine" => {
             let custom =
                 d.radio("IDC_SEARCHENGINE_DUCKDUCKGO_RADIO") == "IDC_SEARCHENGINE_CUSTOM_RADIO";
@@ -328,6 +334,7 @@ pub fn page_events(app: &mut App, ctx: &egui::Context, title: &str, events: &Dia
         }
         "MISC." => symlink_warning(app, events),
         crate::mcp::PAGE => crate::mcp::page_events(app, ctx, events),
+        crate::integrations::PAGE => crate::integrations::page_events(app, ctx, events),
         _ => {}
     }
 }
