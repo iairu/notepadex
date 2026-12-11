@@ -40,6 +40,7 @@ mod hash;
 mod image_view;
 mod lang_prefs;
 mod links;
+mod local_history;
 mod lsp;
 #[cfg(not(target_arch = "wasm32"))]
 mod lsp_features;

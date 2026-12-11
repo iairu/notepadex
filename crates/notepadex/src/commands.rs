@@ -203,6 +203,10 @@ impl App {
             crate::terminal::run(self, ctx, id);
             return;
         }
+        if crate::local_history::handles(id) {
+            crate::local_history::run(self, ctx, id);
+            return;
+        }
         if crate::formatters::handles(id) {
             crate::formatters::run(self, ctx, id);
             return;
