@@ -1,0 +1,35 @@
+<!--
+title: Syntax highlighting and languages
+nav: Syntax highlighting
+seo: Syntax highlighting for 90+ languages
+description: How NotepadEX highlights code with tree-sitter for every Notepad++ language plus extension grammars, how to set a language, and how to change colours.
+-->
+<p>NotepadEX highlights code with tree-sitter grammars, the same parsers Zed uses, for nearly every language Notepad++ knows, and for more languages from Zed extensions. A parser understands the structure of the code, so a function name, a type and a keyword each get their own colour, and code inside other code, such as the JavaScript and CSS of an HTML page or the code blocks of Markdown, is highlighted in its own language.</p>
+<figure><img src="/docs-img/highlight-html-monokai.webp" alt="An HTML page with CSS in a style element and JavaScript in a script element, each highlighted in its own language with the Monokai theme"><figcaption>HTML with CSS and JavaScript inside it, in the Monokai theme.</figcaption></figure>
+
+<h2>The document's language</h2>
+<p>NotepadEX picks the language from the file name's extension, or from well-known names such as <code>Makefile</code>, <code>CMakeLists.txt</code> and <code>Gemfile</code>. The status bar shows it on the left.</p>
+<ul>
+<li>To change it, choose one in the <b>Language</b> menu, sorted by first letter.</li>
+<li>To use a language for an extension it does not know, add the extension to the language's <b>User ext.</b> field in <b>Settings &gt; Style Configurator</b>.</li>
+<li><b>Preferences &gt; Language</b> hides languages you never use from the menu, can make the menu one flat list, and sets tab size and tabs or spaces for each language.</li>
+<li>On the command line, <code>-l&lt;language&gt;</code> opens a file in a given language.</li>
+</ul>
+
+<h2>Colours</h2>
+<p>Highlighting colours come from one of two places:</p>
+<ul>
+<li>The <a href="/docs/customize/dark-mode-and-styles/">Style Configurator</a> (<b>Settings &gt; Style Configurator</b>) with Notepad++'s themes, such as Default, Obsidian, Monokai, Zenburn and Solarized. Each language's styles, such as keywords, comments and strings, can be changed one by one.</li>
+<li>A theme from a <a href="/docs/extensions/themes-and-icon-themes/">Zed extension</a>, such as Catppuccin, Dracula or One Dark, chosen in <b>Extensions &gt; Theme</b>. These colour the code by the parser's names, as Zed does.</li>
+</ul>
+<figure><img src="/docs-img/highlight-rust.webp" alt="Rust code in dark mode with macros, attributes, lifetimes, types and strings in distinct colours"><figcaption>Rust in dark mode.</figcaption></figure>
+
+<h2>More languages from extensions</h2>
+<p>Install a Zed extension that brings a language, such as Kotlin, Zig, Elixir or Svelte, from <b>Extensions &gt; Extensions Manager</b>. Its grammar is compiled the first time a file of that language opens, and the language appears in the Language menu.</p>
+<figure><img src="/docs-img/highlight-kotlin-extension.webp" alt="A Kotlin file highlighted by the grammar of the zedex kotlin extension"><figcaption>Kotlin, highlighted by an extension's grammar.</figcaption></figure>
+
+<h2>Your own language</h2>
+<p>For a language that no grammar covers, such as a configuration format of your own, define a <a href="/docs/code/user-defined-languages/">User Defined Language</a> with its keywords, comments and operators.</p>
+
+<h2>Turn it off</h2>
+<p><b>View &gt; Syntax Highlighting</b> switches highlighting off and on for every document. Files above the large file size in <b>Preferences &gt; Performance</b> open without highlighting, so they stay fast.</p>

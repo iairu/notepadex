@@ -1,0 +1,35 @@
+<!--
+title: Title bar and command palette
+seo: The title bar and the command palette
+description: Use the command palette (Ctrl+Shift+P) to run any command, open a setting, go to a line or symbol, or switch documents, and pick a title bar.
+-->
+<p>NotepadEX draws its own title bar, with the logo on the left, the window buttons on the right and the <b>command palette</b> in the middle, as in VS Code and Zed. The palette reaches every menu command, every setting and every open document from the keyboard.</p>
+<figure><img src="/docs-img/title-bar.webp" alt="The NotepadEX title bar with the logo on the left, a search box showing the file name in the middle and the window buttons on the right"><figcaption>NotepadEX's title bar.</figcaption></figure>
+
+<h2 id="palette">The command palette</h2>
+<p>Press <kbd>Ctrl+Shift+P</kbd> (also on macOS, where it is the Control key), or click the search box in the title bar. The first character you type picks what the palette does:</p>
+<table>
+<thead><tr><th>Type</th><th>To</th></tr></thead>
+<tbody>
+<tr><td>(text)</td><td>Switch to an open document by name</td></tr>
+<tr><td><code>&gt;</code></td><td>Run a command: every menu entry, both context menus, the tray menu, and every setting of Preferences</td></tr>
+<tr><td><code>:</code></td><td>Go to a line (<kbd>Ctrl+G</kbd>)</td></tr>
+<tr><td><code>@</code></td><td>Go to a symbol in the document (<a href="/docs/code/outline-and-breadcrumbs/">outline</a>)</td></tr>
+<tr><td><code>#</code></td><td>Go to a symbol in the project (needs a <a href="/docs/code/language-servers/">language server</a>)</td></tr>
+<tr><td><code>/</code></td><td>Run a <a href="/docs/extensions/slash-commands/">slash command</a> of an extension</td></tr>
+<tr><td><code>!</code></td><td>Run a <a href="/docs/code/tasks/">task</a></td></tr>
+<tr><td><code>?</code></td><td>List these modes</td></tr>
+</tbody>
+</table>
+<p><kbd>Ctrl+Shift+P</kbd> opens it with <code>&gt;</code> already typed. Commands are listed with their menu path, so <code>&gt;view wrap</code> finds <b>View: Word wrap</b>.</p>
+<figure><img src="/docs-img/system-title-bar.webp" alt="The command palette with syn typed, listing Syntax Highlighting: Toggle, View: Synchronize Vertical Scrolling and other matching commands"><figcaption>Commands that match <code>syn</code>.</figcaption></figure>
+<figure><img src="/docs-img/help-about-palette.webp" alt="The command palette with help: about typed, listing About NotepadEX, About Notepad++ and About Zed"><figcaption>Every menu entry is there, down to the About boxes.</figcaption></figure>
+<p>Settings are listed as <b>Preferences: Page: setting</b>; picking one opens Preferences on that control. See <a href="/docs/customize/preferences/#find">Find a setting</a>.</p>
+
+<h2 id="title-bar-page">Preferences &gt; Title Bar</h2>
+<figure><img src="/docs-img/prefs-title-bar.webp" alt="The Title Bar page of Preferences with Use the system's title bar and, under Command Palette, Disable"><figcaption>Preferences &gt; Title Bar.</figcaption></figure>
+<ul>
+<li><b>Use the system's title bar</b>: Windows, macOS or your Linux desktop draws the title, frame and buttons instead of NotepadEX. The palette is then still on <kbd>Ctrl+Shift+P</kbd>.</li>
+<li><b>Command Palette: Disable</b>: <kbd>Ctrl+Shift+P</kbd> and the title bar's search box no longer open the palette, and <kbd>Ctrl+Shift+P</kbd> goes back to Notepad++'s <b>Macro &gt; Playback</b>. Go to Symbol and Slash Commands keep their lists, and every command stays in the menus.</li>
+</ul>
+<p>Drag NotepadEX's title bar to move the window and double-click it to maximize; the window's edges and corners resize it. In the web app, the browser's tab and address bar take the place of the title bar, and the palette works the same.</p>

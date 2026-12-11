@@ -1,0 +1,61 @@
+<!--
+title: Preferences
+seo: Preferences: find and change any setting
+description: The Preferences window of NotepadEX: every Notepad++ page plus Title Bar, MCP Server and Integrations, a settings search, and where settings are kept.
+-->
+<p><b>Settings &gt; Preferences...</b> holds the same pages and settings as in Notepad++, in the same order, plus pages for what NotepadEX adds. A search field finds a setting by name, and the command palette can jump straight to one.</p>
+<figure><img src="/docs-img/prefs-general.webp" alt="The Preferences window: the Search settings field and list of pages on the left, the General page with Localization, Status Bar, Menu and Dialog Font on the right"><figcaption>The Preferences window.</figcaption></figure>
+
+<h2 id="find">Find a setting</h2>
+<ul>
+<li>Type in <b>Search settings</b> at the top left. The list keeps only the pages with a setting whose label holds your text.</li>
+<li>Or press <kbd>Ctrl+Shift+P</kbd> and type <code>&gt;pref</code> and a word, for example <code>&gt;pref blink</code>. Every control of every page is in the command palette as <b>Preferences: Page: setting</b>.</li>
+</ul>
+<figure><img src="/docs-img/palette-settings.webp" alt="The command palette listing settings that match pref blink, such as Preferences: Editing 1: Caret Settings: Blink rate"><figcaption>Settings in the command palette.</figcaption></figure>
+<p>Pick a setting there and Preferences opens on its page, with the control marked:</p>
+<figure><img src="/docs-img/palette-setting-jump.webp" alt="The Editing 1 page of Preferences with the Blink rate slider outlined in red"><figcaption>The setting you picked, outlined.</figcaption></figure>
+
+<h2 id="pages">The pages</h2>
+<table>
+<thead><tr><th>Page</th><th>What it sets</th></tr></thead>
+<tbody>
+<tr><td>General</td><td>Interface language, menu bar, status bar and dialog font</td></tr>
+<tr><td>Toolbar</td><td>Hidden or shown, icon set and size, colour</td></tr>
+<tr><td>Tab Bar</td><td>Vertical or multi-line tabs, close and pin buttons, behaviour</td></tr>
+<tr><td>Title Bar</td><td>NotepadEX's own title bar or the system's, and the command palette (NotepadEX)</td></tr>
+<tr><td>Editing 1, Editing 2</td><td>Current line, caret, line wrap, multi-editing, scrolling, non-printing characters</td></tr>
+<tr><td>Dark Mode</td><td>Light, dark or following the system, and the tones</td></tr>
+<tr><td>Margins/Border/Edge</td><td>Line numbers, bookmarks, folding style, vertical edge, padding</td></tr>
+<tr><td>New Document</td><td>Line endings, encoding and language of new documents</td></tr>
+<tr><td>Default Directory</td><td>Where Open and Save start, and what a dropped folder does</td></tr>
+<tr><td>Recent Files History</td><td>How many recent files, and how they are shown</td></tr>
+<tr><td>File Association</td><td>Which file types open with NotepadEX (Windows)</td></tr>
+<tr><td>Language</td><td>Language menu, tab settings per language</td></tr>
+<tr><td>Indentation</td><td>Tab size, tabs or spaces, auto-indent, per language</td></tr>
+<tr><td>Highlighting</td><td>Smart highlighting and matching tags</td></tr>
+<tr><td>Print</td><td>Line numbers, colours, margins, header and footer (see <a href="/docs/files/printing/">Printing</a>)</td></tr>
+<tr><td>Searching</td><td>Find dialog behaviour and Search results</td></tr>
+<tr><td>Backup</td><td>Session, snapshot and backups (see <a href="/docs/files/sessions-and-backup/">Sessions and backup</a>)</td></tr>
+<tr><td>Auto-Completion</td><td>Word and function completion, auto-insert of brackets and quotes</td></tr>
+<tr><td>Multi-Instance &amp; Date</td><td>One window or several, and the custom date format</td></tr>
+<tr><td>Delimiter</td><td>Word characters and delimiters for selection</td></tr>
+<tr><td>Performance</td><td>Large file restrictions</td></tr>
+<tr><td>Cloud &amp; Link</td><td>Settings in the cloud, and clickable links</td></tr>
+<tr><td>Search Engine</td><td>Which engine <b>Search on Internet</b> uses</td></tr>
+<tr><td>MCP Server</td><td>The server for Claude and other AI assistants (NotepadEX; see <a href="/docs/integrations/claude-mcp/">Claude</a>)</td></tr>
+<tr><td>Integrations</td><td>AI assistants, GitHub Gist, chat webhooks and Dropbox in one place (NotepadEX; see <a href="/docs/integrations/">Integrations</a>)</td></tr>
+<tr><td>MISC.</td><td>File change detection, Document Switcher, Document Map and more</td></tr>
+</tbody>
+</table>
+<p>Most settings take effect as soon as you change them.</p>
+<figure><img src="/docs-img/prefs-editing-1.webp" alt="The Editing 1 page of Preferences with Current Line Indicator, Caret Settings, Line Wrap and the Editor options"><figcaption>Preferences &gt; Editing 1.</figcaption></figure>
+
+<h2 id="settings-folder">Where settings are kept</h2>
+<p>Settings are kept in Notepad++'s files (<code>config.xml</code>, <code>shortcuts.xml</code>, <code>stylers.xml</code> and the rest) in the settings folder:</p>
+<div class="os">
+<div data-os="windows" data-label="Windows"><p><code>%APPDATA%\NotepadEX</code></p></div><!-- /panel -->
+<div data-os="mac" data-label="macOS"><p><code>~/Library/Application Support/NotepadEX</code></p></div><!-- /panel -->
+<div data-os="linux" data-label="Linux"><p><code>~/.config/notepadex</code></p></div><!-- /panel -->
+<div data-os="web" data-label="Web app"><p>In the browser's storage for <code>notepadex.com</code>. Clearing the site's data resets them.</p></div><!-- /panel -->
+</div><!-- /os -->
+<p>To keep settings elsewhere, for example on a USB stick, start NotepadEX with <code>-settingsDir="path"</code> or set the environment variable <code>NOTEPADEX_CONFIG_DIR</code>.</p>

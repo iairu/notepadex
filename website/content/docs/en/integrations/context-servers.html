@@ -1,0 +1,33 @@
+<!--
+title: Context servers (MCP servers in NotepadEX)
+nav: Context servers
+seo: Run MCP context servers inside NotepadEX
+description: Start the MCP servers of Zed extensions, or your own, from Extensions > Context Servers, and call their tools, prompts and resources into a document.
+-->
+<p>The <a href="/docs/integrations/claude-mcp/">MCP server</a> lets assistants use NotepadEX. Context servers go the other way: NotepadEX starts MCP servers itself and lets you use their tools, prompts and resources directly, with the result going into your document. They come from <a href="/docs/extensions/zed-extensions/">Zed extensions</a>, or from your own settings.</p>
+<figure><img src="/docs-img/context-servers.webp" alt="The Context Servers window with a running server, its Tools, Prompts and Resources tabs, a tool's arguments in JSON and a Call Tool button"><figcaption>Extensions &gt; Context Servers.</figcaption></figure>
+
+<h2 id="use">Use a context server</h2>
+<ol class="steps" data-howto="Call a tool of an MCP context server in NotepadEX">
+<li>Choose <b>Extensions &gt; Context Servers...</b>. It lists the servers of your enabled extensions and of your settings.</li>
+<li>Click <b>Start</b> next to a server. Once it runs, its <b>Tools</b>, <b>Prompts</b> and <b>Resources</b> are listed with how many of each it has.</li>
+<li>Pick a tool, fill in its <b>Arguments (JSON):</b> and click <b>Call Tool</b>. For a prompt, fill in its arguments and click <b>Get Prompt</b>; for a resource, click <b>Read Resource</b>.</li>
+<li>Choose <b>Insert at Caret</b> or <b>Open in New Tab</b> for the result.</li>
+</ol>
+<p><b>Stop</b> ends the server. If a server needs settings, such as an API key, the window shows them under <b>Setting it up</b>.</p>
+
+<h2 id="settings">Settings and your own servers</h2>
+<p><b>Extensions &gt; Extension Settings</b> opens <code>extension-settings.json</code>, in the form of Zed's settings. Its <code>context_servers</code> section holds the settings of extensions' servers, and can add servers of your own: any MCP server that runs as a program.</p>
+<pre><code>{
+  "context_servers": {
+    // settings for an extension's server
+    "mcp-server-github": { "settings": { "github_personal_access_token": "..." } },
+    // a server of your own
+    "filesystem": {
+      "command": "npx",
+      "args": ["-y", "@modelcontextprotocol/server-filesystem", "/home/me/notes"]
+    }
+  }
+}</code></pre>
+<p><code>command</code> can also be an object with <code>path</code>, <code>args</code> and <code>env</code>, as in Zed.</p>
+<div class="callout"><p>Context servers run programs on your computer, so they are in the desktop program only. Install extensions only from sources you trust.</p></div>

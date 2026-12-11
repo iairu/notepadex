@@ -1,0 +1,35 @@
+<!--
+title: Compare files
+nav: Compare
+seo: Compare two files side by side in NotepadEX
+description: Compare a document with its saved file, another document, the clipboard, any file or its last git commit in NotepadEX, side by side with word-level changes.
+-->
+<p><b>View &gt; Compare</b> shows a document beside another text, with the lines aligned and the differences coloured, as Zed's and VS Code's diff views do. No plugin is needed.</p>
+<figure><img src="/docs-img/compare.webp" alt="Two Rust files side by side: removed lines in red on the left, added lines in green on the right, changed words picked out, and a ruler of changes at the right edge"><figcaption>A side-by-side comparison with word-level changes.</figcaption></figure>
+
+<h2>What to compare with</h2>
+<table>
+<thead><tr><th>Command (View &gt; Compare)</th><th>The other side</th></tr></thead>
+<tbody>
+<tr><td>Compare with Document</td><td>Another open document, chosen from the list; both stay live as you edit</td></tr>
+<tr><td>Compare with Saved File</td><td>The file on disk: what you changed since saving</td></tr>
+<tr><td>Compare with Clipboard</td><td>The text on the clipboard</td></tr>
+<tr><td>Compare Selection with Clipboard</td><td>Only the selection, against the clipboard</td></tr>
+<tr><td>Compare with File</td><td>Any file you pick</td></tr>
+<tr><td>Compare with Last Commit</td><td>The file as git last committed it (desktop)</td></tr>
+</tbody>
+</table>
+<p>From a terminal, <code>notepadex --diff old.txt new.txt</code> opens a comparison at once, which also lets you use NotepadEX as git's diff tool.</p>
+
+<h2>Reading and using the comparison</h2>
+<ul>
+<li>The other text is on the left and your document on the right; <b>Swap Sides</b> turns them round.</li>
+<li>Removed lines are red, added lines green, changed lines are on both sides with the changed words picked out, and hatched gaps stand where one side has no line.</li>
+<li><b>Next Change</b> (<kbd>Alt+Down</kbd>) and <b>Previous Change</b> (<kbd>Alt+Up</kbd>) step through the changes; the ruler on the right shows them all.</li>
+<li>Click the arrow between the columns to copy a change from the other side into your document.</li>
+<li><b>Ignore Whitespace</b> and <b>Ignore Case</b> change what counts as a change.</li>
+<li>Double-click a line of your document, or press <kbd>Esc</kbd>, to go back to editing it there; <b>Close Compare</b> ends the comparison.</li>
+</ul>
+
+<h2>Compare with an older version</h2>
+<p>The <a href="/docs/files/local-history/">local history</a> keeps earlier saves of each file. <b>File &gt; Local History &gt; Compare with Previous Version</b> compares the document with the save before the last one.</p>

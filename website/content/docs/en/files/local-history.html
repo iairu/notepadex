@@ -1,0 +1,27 @@
+<!--
+title: Local history
+seo: Local history: every save of a file, kept
+new: 0.2.8
+description: NotepadEX keeps a copy of every save of a file, git or not. Browse the versions, compare one with the document, restore it, or turn local history off.
+-->
+<p>Every time you save a file, NotepadEX keeps a copy of it, as VS Code's local history does. It works for any file, whether or not it is in git, so an earlier version is there even when you never committed it.</p>
+<figure><img src="/docs-img/local-history.webp" alt="The Local History list of a file, with its saved versions newest first and buttons to compare, restore or delete one"><figcaption>File &gt; Local History &gt; Show Versions of This File.</figcaption></figure>
+
+<h2>Browse the versions of a file</h2>
+<ol class="steps" data-howto="Restore an earlier version of a file in NotepadEX">
+<li>Open the file and choose <b>File &gt; Local History &gt; Show Versions of This File…</b>.</li>
+<li>The list shows its saved versions, newest first, with when each was saved.</li>
+<li>Pick one and choose <b>Compare with Document</b> to see it beside the document in <a href="/docs/code/compare/">Compare</a>, <b>Restore</b> to put its text back in the document, or <b>Delete</b> to remove it.</li>
+</ol>
+<p>A restore is one step you can undo with <kbd>Ctrl+Z</kbd>, and the document is not saved until you save it.</p>
+<p><b>File &gt; Local History &gt; Compare with Previous Version</b> goes straight to a comparison with the save before the last one: the quickest way to see what you changed last time.</p>
+
+<h2>What is kept</h2>
+<ul>
+<li>Each file keeps its 50 most recent versions.</li>
+<li>Saves within 10 seconds of the previous one replace it, so saving over and over does not push older versions out.</li>
+<li>Files over 1 MB are not kept.</li>
+<li>The versions are in the <code>history</code> folder of the settings folder, one folder per file.</li>
+</ul>
+<p>To stop keeping versions, untick <b>File &gt; Local History &gt; Keep Local History</b>. The commands are in the <a href="/docs/customize/title-bar-and-palette/">command palette</a> too: type <code>history</code>.</p>
+<div class="callout"><p>Local history needs the settings folder on your computer, so it is in the desktop program and not in the web app.</p></div>

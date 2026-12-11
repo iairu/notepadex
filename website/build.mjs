@@ -9,6 +9,7 @@
 //                           page made from its files and notes (releases.mjs).
 // static/                   copied to dist/ as it is
 // ../docs/brand/            the brand book, published under /brand/
+// content/docs/             the documentation, published under /docs/ (docs.mjs)
 //
 // Each content file starts with "key: value" lines, then a line with "---",
 // then the HTML of the page body. "wide: yes" in the header lets the page use
@@ -19,6 +20,7 @@ import { cp, mkdir, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { brandPages } from "./brand.mjs";
+import { buildDocs } from "./docs.mjs";
 import { PACKAGES, downloadTable, fetchReleases, generatedPage, packagesOf } from "./releases.mjs";
 
 const root = path.dirname(fileURLToPath(import.meta.url));
@@ -35,6 +37,7 @@ const NAV = [
   ["Download", "/downloads/"],
   ["Web App", "/app/"],
   ["News", "/news/"],
+  ["Docs", "/docs/"],
   ["Online Help", "/online-help/"],
   ["Resources", "/resources/"],
   ["Comparison", "/compare/"],
@@ -472,6 +475,11 @@ ${pager}`;
   }
 }
 
+// The documentation: content/docs/, built by docs.mjs.
+const docs = await buildDocs({ root, out, siteUrl, repo: REPO, latest, socialImage: SOCIAL_IMAGE });
+sitemap.push(...docs.sitemap);
+problems.push(...docs.problems);
+
 const feedItems = [
   ...news.map((n) => ({ title: n.title, url: n.url, date: n.date, summary: n.summary, category: "News" })),
   ...releases.map((r) => ({ title: r.title, url: r.url, date: r.date, summary: r.summary, category: "Release" })),
@@ -535,6 +543,10 @@ ${pages
   .join("\n")}
 - [Brand book](${siteUrl}/brand/): The NotepadEX logo, colours, type and voice, with the logo files to download.
 
+## Documentation
+
+${docs.llms.map((d) => `- [${d.section ? `${d.section}: ` : ""}${d.title}](${siteUrl}${d.url}): ${d.summary}`).join("\n")}
+
 ## News
 
 ${news.map((n) => `- [${n.title}](${siteUrl}${n.url}) (${n.date}): ${n.summary}`).join("\n")}
@@ -551,4 +563,4 @@ if (problems.length) {
   console.error(problems.join("\n"));
   process.exit(1);
 }
-console.log(`Built ${sitemap.length} pages (${news.length} news items, ${releases.length} releases) into dist/ for ${siteUrl}`);
+console.log(`Built ${sitemap.length} pages (${news.length} news items, ${releases.length} releases, ${docs.llms.length} docs pages in ${docs.languages} language${docs.languages === 1 ? "" : "s"}, ${docs.images} docs pictures) into dist/ for ${siteUrl}`);

@@ -1,0 +1,39 @@
+<!--
+title: Notepad++ plugins and Plugins Admin
+nav: Notepad++ plugins
+seo: Use Notepad++ plugins in NotepadEX
+description: Install Notepad++ plugins on Windows with Plugins Admin, use the built-in MIME Tools, Converter and NppExport everywhere, and find plugin settings.
+-->
+<p>The <b>Plugins</b> menu works as in Notepad++. The three plugins that come with Notepad++ are built into NotepadEX on every system, and on Windows NotepadEX loads the plugin DLLs written for Notepad++.</p>
+
+<h2 id="bundled">Built-in plugins</h2>
+<table>
+<thead><tr><th>Plugin</th><th>Commands</th></tr></thead>
+<tbody>
+<tr><td>MIME Tools</td><td>Base64 encode and decode (with padding, by line, strict, URL-safe), Quoted-printable, URL encoding and decoding, SAML decode</td></tr>
+<tr><td>Converter</td><td>ASCII to HEX, HEX to ASCII, and the Conversion Panel between ASCII, decimal, hexadecimal, octal and binary</td></tr>
+<tr><td>NppExport</td><td>Export to RTF or HTML, or copy RTF, HTML or both to the clipboard, with the syntax colours</td></tr>
+</tbody>
+</table>
+<p>They work on the selection, or the whole document when nothing is selected, in the desktop program and the web app.</p>
+
+<h2 id="dll">Notepad++ plugin DLLs</h2>
+<div class="os">
+<div data-os="windows" data-label="Windows">
+<ol class="steps" data-howto="Install a Notepad++ plugin in NotepadEX">
+<li>Choose <b>Plugins &gt; Plugins Admin...</b>.</li>
+<li>The <b>Available</b> tab lists the plugins of Notepad++'s own plugin list, for your processor (x64 or ARM64). Tick the ones you want and click <b>Install</b>.</li>
+<li>Restart NotepadEX. The plugins appear in the <b>Plugins</b> menu, with their own commands and settings.</li>
+</ol>
+<p>The <b>Updates</b> tab offers newer versions, and <b>Installed</b> lists what you have, ready to remove. To add a plugin DLL you downloaded yourself, put it in <code>plugins\&lt;Name&gt;\&lt;Name&gt;.dll</code> of the folder below and restart.</p>
+<p>Plugins are loaded from the <code>plugins</code> folder next to <code>notepadex.exe</code>, as Notepad++ does, and from <code>%APPDATA%\NotepadEX\plugins</code>, where Plugins Admin installs them. Their settings go to <code>%APPDATA%\NotepadEX\plugins\Config</code>.</p>
+<div class="callout"><p>NotepadEX answers the Notepad++ plugin API (the <code>NPPM_*</code> and Scintilla <code>SCI_*</code> messages) itself, without a Scintilla window. Most plugins work, but a plugin that draws into Notepad++'s own windows may not. If one misbehaves, start once with <code>notepadex -noPlugin</code> and <a href="{{newissue}}">tell us in an issue</a>.</p></div>
+</div><!-- /panel -->
+<div data-os="mac,linux" data-label="macOS and Linux">
+<p>Notepad++ plugins are Windows DLLs, so they cannot run on macOS or Linux. The built-in plugins above are there, and <a href="/docs/extensions/zed-extensions/">Zed extensions</a> do most of what other plugins do. Plugins Admin lists and installs Zed extensions on these systems.</p>
+</div><!-- /panel -->
+<div data-os="web" data-label="Web app">
+<p>The web app has the built-in plugins only.</p>
+</div><!-- /panel -->
+</div><!-- /os -->
+<p>In Plugins Admin, Zed extensions sit beside the DLLs: the extension registry fills <b>Available</b> and <b>Updates</b>, and extensions that cannot be read are under <b>Incompatible</b>. <b>Settings &gt; Import &gt; Import plugin(s)...</b> installs an extension from a folder with an <code>extension.toml</code>.</p>

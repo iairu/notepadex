@@ -1,0 +1,45 @@
+<!--
+title: Sessions, snapshots and backups
+nav: Sessions and backup
+seo: Sessions, session snapshots and backups
+description: How NotepadEX reopens your files and keeps unsaved changes between launches, saves session files, and makes .bak copies of files before they are overwritten.
+-->
+<p>Close NotepadEX with a dozen tabs open, some never saved, and it opens them all again next time, with the caret where you left it. This page explains the settings behind that, in <b>Settings &gt; Preferences &gt; Backup</b>, and the session files you can save and load yourself.</p>
+
+<figure><img src="/docs-img/prefs-backup.webp" alt="The Backup page of Preferences with Remember current session, Enable session snapshot and periodic backup every 7 seconds, the backup path, and Backup on save"><figcaption>Preferences &gt; Backup.</figcaption></figure>
+
+<h2 id="remember">Remember the session</h2>
+<p><b>Remember current session for next launch</b> (on by default) reopens the files that were open when you closed NotepadEX, in the same order, with their encoding, line endings and caret position.</p>
+<p><b>Remember inaccessible files from past session</b> keeps a tab for a file that is missing at startup, for example on a drive that is not plugged in, instead of dropping it.</p>
+<p>To start once without the last session, run <code>notepadex -nosession</code>.</p>
+
+<h2 id="snapshot">Session snapshot and periodic backup</h2>
+<p>With <b>Enable session snapshot and periodic backup</b> on (the default), NotepadEX also keeps your unsaved changes, and documents that were never saved at all, every few seconds (7 by default, set next to the tick box). Quitting then does not ask whether to save: everything comes back as it was, still unsaved, even after a crash or a power cut.</p>
+<div class="os">
+<div data-os="windows" data-label="Windows"><p>The snapshot is kept in <code>%APPDATA%\NotepadEX\sessions\</code>, shown read-only as <b>Backup path</b>.</p></div><!-- /panel -->
+<div data-os="mac" data-label="macOS"><p>The snapshot is kept in <code>~/Library/Application Support/NotepadEX/sessions/</code>, shown read-only as <b>Backup path</b>.</p></div><!-- /panel -->
+<div data-os="linux" data-label="Linux"><p>The snapshot is kept in <code>~/.config/notepadex/sessions/</code>, shown read-only as <b>Backup path</b>.</p></div><!-- /panel -->
+<div data-os="web" data-label="Web app"><p>The web app always works this way: your tabs and unsaved text are kept in the browser's storage for this site. Clearing the site's data in the browser removes them.</p></div><!-- /panel -->
+</div><!-- /os -->
+<p>Turn the snapshot off and NotepadEX behaves like a classic editor again: it asks about each unsaved document when you close it.</p>
+
+<h2 id="session-files">Save and load session files</h2>
+<p>A session file lists a set of open files, so you can switch between whole projects. <b>File &gt; Save Session...</b> writes the open tabs to a file, and <b>File &gt; Load Session...</b> opens the files of one. The format is Notepad++'s, so sessions from Notepad++ load too.</p>
+<p>To start with a session file, pass it with <code>-openSession</code>: <code>notepadex -openSession work.session</code>. To carry your open tabs to another computer, use <a href="/docs/sync/synced-sessions/">synced sessions</a>.</p>
+
+<h2 id="backup-on-save">Backup on save</h2>
+<p><b>Backup on save</b> copies a file just before Save overwrites it:</p>
+<table>
+<thead><tr><th>Choice</th><th>The copy</th></tr></thead>
+<tbody>
+<tr><td>None</td><td>No copy (the default)</td></tr>
+<tr><td>Simple backup</td><td><code>name.bak</code> next to the file, replaced by each save</td></tr>
+<tr><td>Verbose backup</td><td><code>nppBackup/name.YYYY-MM-DD_HHMMSS.bak</code> next to the file, a new one for each save</td></tr>
+</tbody>
+</table>
+<p>Tick <b>Custom Backup Directory</b> and pick a folder to keep the copies there instead. For a history of saves that you can browse and compare, <a href="/docs/files/local-history/">local history</a> is usually more convenient.</p>
+
+<h2 id="network-paths">Network paths</h2>
+<p>On Windows, opening a file on a network share (<code>\\server\share\...</code>) makes Windows sign in to that server with your account, which could give your credentials away to a server you do not trust. So, like Notepad++, NotepadEX asks with a <b>Network Path Warning</b> before it opens such a file on its own: from the last session at startup, from <b>File &gt; Load Session</b>, from a Project Panel workspace or from a <code>file://</code> link. Files you open yourself with <b>File &gt; Open</b> or on the command line open without asking.</p>
+<figure><img src="/docs-img/network-path-warning.webp" alt="The Network Path Warning dialog asking whether to load a file from a network share"><figcaption>The Network Path Warning.</figcaption></figure>
+<p>Your answers, including servers you always allow, are kept in <code>serverWhiteList.xml</code> in the settings folder.</p>

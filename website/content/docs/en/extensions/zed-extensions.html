@@ -1,0 +1,47 @@
+<!--
+title: Zed extensions
+seo: Install Zed extensions in NotepadEX
+description: Browse and install Zed extensions in NotepadEX with the Extensions Manager: themes, languages, tree-sitter grammars, language servers, slash commands and more.
+-->
+<p>NotepadEX installs the extensions of <a href="https://zed.dev/extensions" rel="noopener">Zed</a>, from the same registry, in the same format. Most of what an extension brings works in NotepadEX as it does in Zed.</p>
+<figure><img src="/docs-img/extensions-manager.webp" alt="The Installed tab of the Extensions Manager with Catppuccin, Dracula and Ruby, their themes listed under each"><figcaption>The Extensions Manager.</figcaption></figure>
+
+<h2 id="install">Install an extension</h2>
+<ol class="steps" data-howto="Install a Zed extension in NotepadEX">
+<li>Choose <b>Extensions &gt; Extensions Manager...</b>.</li>
+<li>Open the <b>Browse</b> tab, type a name in <b>Search extensions</b> and press <kbd>Enter</kbd>. The drop-down next to it (<b>Everything</b>) narrows the list to what an extension provides, such as themes or language servers.</li>
+<li>Click <b>Install</b>. The status line says when it is installed.</li>
+</ol>
+<p>The <b>Installed</b> tab lists your extensions, with what each brings. <b>Update</b> appears when a newer version is out, and <b>Disable</b>, <b>Enable</b> and <b>Uninstall</b> do what they say. The Plugins Admin of the Plugins menu manages the same extensions in Notepad++'s dialog.</p>
+
+<h2 id="provides">What an extension can bring</h2>
+<table>
+<thead><tr><th>Provides</th><th>In NotepadEX</th></tr></thead>
+<tbody>
+<tr><td>Themes</td><td>Colour the whole window; pick one in <a href="/docs/extensions/themes-and-icon-themes/">Extensions &gt; Theme</a></td></tr>
+<tr><td>Icon themes</td><td>File and folder icons in the tab bar, Document List and Folder as Workspace</td></tr>
+<tr><td>Languages</td><td>File name suffixes, comment tokens and tab settings, so files are recognised</td></tr>
+<tr><td>Grammars</td><td>Tree-sitter grammars that <a href="/docs/code/syntax-highlighting/">highlight</a> the extension's languages</td></tr>
+<tr><td>Language servers</td><td>Found or downloaded by the extension and started as <a href="/docs/code/language-servers/">language servers</a></td></tr>
+<tr><td>Slash commands</td><td>Run from the command palette; see <a href="/docs/extensions/slash-commands/">Slash commands</a></td></tr>
+<tr><td>Context servers</td><td>MCP servers started from <a href="/docs/integrations/context-servers/">Extensions &gt; Context Servers</a></td></tr>
+<tr><td>Debug adapters</td><td>Used by the <a href="/docs/code/debugger/">debugger</a></td></tr>
+<tr><td>Snippets</td><td>Read and listed in the Extensions Manager, not used yet</td></tr>
+</tbody>
+</table>
+
+<h2 id="menu">The Extensions menu</h2>
+<ul>
+<li><b>Extensions Manager...</b>: browse, install and manage extensions.</li>
+<li><b>Install Dev Extension...</b>: install an extension from a folder with an <code>extension.toml</code>, to try one you are writing.</li>
+<li><b>Open Extensions Folder</b> and <b>Reload Extensions</b>.</li>
+<li><b>Extension Settings</b>: opens <code>extension-settings.json</code>, where extensions' language servers and context servers get their settings, in Zed's form.</li>
+<li><b>Slash Commands...</b>, <b>Context Servers...</b>, <b>Theme</b>, <b>Icon Theme</b> and the <b>Debug</b> submenu.</li>
+</ul>
+<div class="os">
+<div data-os="windows" data-label="Windows"><p>Extensions are installed in <code>%APPDATA%\NotepadEX\extensions</code>.</p></div><!-- /panel -->
+<div data-os="mac" data-label="macOS"><p>Extensions are installed in <code>~/Library/Application Support/NotepadEX/extensions</code>.</p></div><!-- /panel -->
+<div data-os="linux" data-label="Linux"><p>Extensions are installed in <code>~/.config/notepadex/extensions</code>.</p></div><!-- /panel -->
+<div data-os="web" data-label="Web app"><p>Extensions are in the desktop program only.</p></div><!-- /panel -->
+</div><!-- /os -->
+<div class="callout warn"><p>The code of an extension runs in a WebAssembly sandbox, but the language servers, context servers and debuggers it starts are ordinary programs on your computer. Install extensions from authors you trust, as you would in Zed.</p></div>

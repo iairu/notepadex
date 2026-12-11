@@ -1,0 +1,63 @@
+<!--
+title: Word wrap, folding and display
+nav: Wrap, folding and symbols
+seo: Word wrap, code folding and show symbols
+description: Wrap long lines in NotepadEX, fold code blocks and levels, show spaces, tabs and line endings, zoom, and use full screen, Post-It and distraction-free modes.
+-->
+<p>These settings change how a document is shown, not its text: wrapping long lines, folding blocks out of sight, showing invisible characters and making the window fit the work.</p>
+
+<h2>Word wrap</h2>
+<p><b>View &gt; Word wrap</b>, or the wrap button on the toolbar, breaks lines that are wider than the window at the window's edge. The file is not changed: the line numbers stay the same, and a long line just takes several rows on screen.</p>
+<ul>
+<li><b>Preferences &gt; Editing 1 &gt; Line Wrap</b> sets where wrapped rows start: at the left edge (<b>Default</b>), under the start of the text (<b>Aligned</b>), or one indent further (<b>Indent</b>).</li>
+<li><b>View &gt; Show Symbol &gt; Show Wrap Symbol</b> marks the rows that continue a line.</li>
+<li><b>Preferences &gt; Editing 1 &gt; Enable word wrap by default for each document</b> turns it on for every new tab.</li>
+</ul>
+<p>To break lines in the file itself, select them and use <b>Edit &gt; Line Operations &gt; Split Lines</b> (<kbd>Ctrl+I</kbd>).</p>
+<figure><img src="/docs-img/word-wrap.webp" alt="A document whose long paragraph and long function call are wrapped at the window edge, with the wrapped rows indented"><figcaption>Word wrap with the Indent setting.</figcaption></figure>
+
+<h2 id="show-symbol">Show spaces, tabs and line endings</h2>
+<p><b>View &gt; Show Symbol</b>:</p>
+<ul>
+<li><b>Show Space and Tab</b>: dots for spaces and arrows for tabs.</li>
+<li><b>Show End of Line</b>: CR and LF at the end of each line.</li>
+<li><b>Show Non-Printing Characters</b> and <b>Show Control Characters &amp; Unicode EOL</b>: invisible characters such as the zero-width space and control codes, as labels.</li>
+<li><b>Show All Characters</b>: all of these at once.</li>
+<li><b>Show Indent Guide</b>: thin vertical lines at each indent level.</li>
+<li><b>Show Wrap Symbol</b>: the mark at the end of wrapped rows.</li>
+</ul>
+<p><b>Preferences &gt; Editing 2</b> sets how spaces look and which non-printing characters are shown, as labels or as their code.</p>
+
+<h2>Code folding</h2>
+<p>The fold margin left of the text has a box at the start of each block: a function, a brace pair, an HTML element or an indented section. Click it to fold the block into one line, and again to unfold it.</p>
+<table>
+<thead><tr><th>Command (View menu)</th><th>Keys</th></tr></thead>
+<tbody>
+<tr><td>Fold All / Unfold All</td><td><kbd>Alt+0</kbd> / <kbd>Alt+Shift+0</kbd></td></tr>
+<tr><td>Fold / Unfold Current Level</td><td><kbd>Ctrl+Alt+F</kbd> / <kbd>Ctrl+Alt+Shift+F</kbd></td></tr>
+<tr><td>Fold Level 1 to 8</td><td><kbd>Alt+1</kbd> to <kbd>Alt+8</kbd></td></tr>
+<tr><td>Unfold Level 1 to 8</td><td><kbd>Alt+Shift+1</kbd> to <kbd>Alt+Shift+8</kbd></td></tr>
+</tbody>
+</table>
+<p>Folds come from braces in C-like languages, from tags in HTML and XML, from the folding keywords of a <a href="/docs/code/user-defined-languages/">User Defined Language</a>, from indentation in Python and YAML, and from the language server when one runs. <b>Preferences &gt; Margins/Border/Edge &gt; Fold Margin Style</b> picks the look of the boxes: simple, arrow, circle tree or box tree.</p>
+
+<h2>Zoom</h2>
+<p><kbd>Ctrl</kbd> with the mouse wheel, <kbd>Ctrl+Plus</kbd> and <kbd>Ctrl+Minus</kbd> zoom the text in and out; <kbd>Ctrl+0</kbd> (<b>View &gt; Zoom &gt; Restore Default Zoom</b>) goes back. <b>Synchronize Across Views</b> zooms both views together. The base size of the text is the font size of <b>Default Style</b> in the <a href="/docs/customize/dark-mode-and-styles/">Style Configurator</a>.</p>
+
+<h2>Window modes</h2>
+<table>
+<thead><tr><th>Mode</th><th>Keys</th><th>What it does</th></tr></thead>
+<tbody>
+<tr><td>Toggle Full Screen Mode</td><td><kbd>F11</kbd></td><td>Fills the screen and hides the title bar</td></tr>
+<tr><td>Post-It</td><td><kbd>F12</kbd></td><td>Hides the title bar, menu, toolbar, tab bar and status bar: only the text is left, like a sticky note</td></tr>
+<tr><td>Distraction Free Mode</td><td></td><td>Full screen with the text in a column in the middle; the width is set in <b>Preferences &gt; Margins/Border/Edge &gt; Padding</b></td></tr>
+<tr><td>Always on Top</td><td></td><td>Keeps NotepadEX above other windows</td></tr>
+</tbody>
+</table>
+<p>Press the same key, or <kbd>Esc</kbd> in distraction-free mode, to go back.</p>
+
+<h2>Document Map and Summary</h2>
+<p><b>View &gt; Document Map</b> shows the whole document in miniature beside the text, with the visible part outlined; click or drag in it to scroll. <b>View &gt; Summary</b> counts the characters, words, lines and bytes of the document and of the selection.</p>
+
+<h2>Right-to-left text</h2>
+<p><b>View &gt; Text Direction RTL</b> (<kbd>Ctrl+Alt+R</kbd>) and <b>LTR</b> (<kbd>Ctrl+Alt+L</kbd>) set the direction of the document. Arabic and Hebrew letters show, but their shaping is not complete yet.</p>

@@ -1,0 +1,36 @@
+<!--
+title: Files changed outside NotepadEX and monitoring
+nav: Changed files and monitoring
+seo: Reload changed files and follow logs (tail -f)
+description: How NotepadEX notices files changed by other programs, reloads them with or without asking, and follows a growing log file like tail -f with View > Monitoring.
+-->
+<p>When another program changes or deletes a file you have open, NotepadEX notices and offers to reload it. For log files that keep growing, <b>View &gt; Monitoring (tail -f)</b> follows the end of the file as it is written.</p>
+
+<h2>When a file changes on disk</h2>
+<p>By default NotepadEX asks before it reloads a document whose file changed:</p>
+<figure><img src="/docs-img/file-modified-prompt.webp" alt="A dialog saying the file has been modified by another program and asking whether to reload it"><figcaption>The reload prompt.</figcaption></figure>
+<p>If the file was deleted, it asks instead whether to keep the document in the editor. Keep it, and saving writes the file again.</p>
+<p>How NotepadEX watches files is set under <b>File Status Auto-Detection</b> in <b>Settings &gt; Preferences &gt; MISC.</b>:</p>
+<table>
+<thead><tr><th>Setting</th><th>What it does</th></tr></thead>
+<tbody>
+<tr><td>Enable for current file(s)</td><td>Checks only the document you are looking at</td></tr>
+<tr><td>Enable for all opened files</td><td>Checks every open document, also those in background tabs</td></tr>
+<tr><td>Disable</td><td>Never checks</td></tr>
+<tr><td>Update silently</td><td>Reloads a document without unsaved changes without asking</td></tr>
+<tr><td>Scroll to the last line after update</td><td>Shows the end of the file after a reload</td></tr>
+</tbody>
+</table>
+<figure><img src="/docs-img/prefs-misc.webp" alt="The MISC. page of Preferences with File Status Auto-Detection and its options among other settings"><figcaption>Preferences &gt; MISC.</figcaption></figure>
+<p>A document with unsaved changes is never reloaded without asking, because the reload would throw your changes away.</p>
+
+<h2>Follow a log file</h2>
+<figure><img src="/docs-img/monitoring.webp" alt="A log file in monitoring mode, its tab showing the monitoring icon and the newest lines at the bottom"><figcaption>A log file followed with View &gt; Monitoring.</figcaption></figure>
+<ol class="steps" data-howto="Follow a log file in NotepadEX">
+<li>Open the log file.</li>
+<li>Choose <b>View &gt; Monitoring (tail -f)</b>, or click its button on the toolbar.</li>
+<li>The document becomes read-only and reloads by itself whenever the file grows, staying at the last line.</li>
+<li>Choose the command again to stop.</li>
+</ol>
+<p>Monitoring needs a document saved in a file. To start with a file followed already, run <code>notepadex -monitor app.log</code>.</p>
+<div class="callout"><p>The web app sees only the copy of a file you opened, not the file on disk, so it neither notices changes nor monitors files.</p></div>

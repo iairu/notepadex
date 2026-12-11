@@ -27,7 +27,7 @@ use std::collections::VecDeque;
 pub const DIALOG: &str = "IDD_NETWORKPATHWARNINGBOX";
 pub const FILE: &str = "serverWhiteList.xml";
 /// Where the "?" button leads.
-const MANUAL: &str = "https://npp-user-manual.org/docs/session/#session-network-security";
+const MANUAL: &str = "https://www.notepadex.com/docs/files/sessions-and-backup/#network-paths";
 
 const MESSAGE: &str = "Network Path Warning:\n\n$STR_REPLACE$\n\nLoading this file will cause Windows to automatically authenticate to its server, potentially exposing your Windows login information.\n\nLoad anyway?";
 

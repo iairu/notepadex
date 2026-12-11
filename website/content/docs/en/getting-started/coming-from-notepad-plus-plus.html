@@ -1,0 +1,53 @@
+<!--
+title: Coming from Notepad++
+seo: Switch from Notepad++ to NotepadEX
+description: What stays the same when you move from Notepad++ to NotepadEX, what NotepadEX adds, how to bring your themes, macros and UDLs, and what differs.
+-->
+<p>NotepadEX started as a port of Notepad++ to Rust: every menu entry, every dialog and every Preferences page is built from Notepad++'s own resource files, so controls sit where you remember them. If you know Notepad++, you already know most of NotepadEX.</p>
+
+<h2>What stays the same</h2>
+<ul>
+<li><b>Menus and shortcuts.</b> File, Edit, Search, View, Encoding, Language, Settings, Tools, Macro, Run, Plugins and Window have the same entries and the same default keys.</li>
+<li><b>Dialogs.</b> Find, Replace, Find in Files, Mark, the Column Editor, Preferences, the Style Configurator, the Shortcut Mapper and the User Defined Language dialog.</li>
+<li><b>Files.</b> <code>config.xml</code>, <code>shortcuts.xml</code>, <code>stylers.xml</code> and themes, <code>langs.xml</code>, <code>userDefineLangs</code> and session files have the Notepad++ format.</li>
+<li><b>Languages.</b> All of Notepad++'s languages, and its translations of the interface (about 90).</li>
+<li><b>The command line.</b> Every Notepad++ switch, such as <code>-n</code>, <code>-l</code>, <code>-ro</code>, <code>-multiInst</code> and <code>-settingsDir</code>. See <a href="/docs/getting-started/command-line/">Command line</a>.</li>
+<li><b>Plugins.</b> On Windows, Notepad++ plugin DLLs load and Plugins Admin installs them. See <a href="/docs/extensions/notepad-plus-plus-plugins/">Notepad++ plugins</a>.</li>
+</ul>
+
+<h2>What NotepadEX adds</h2>
+<table>
+<thead><tr><th>Feature</th><th>Where</th></tr></thead>
+<tbody>
+<tr><td>macOS, Linux and a web app</td><td><a href="/docs/getting-started/install/">Install</a>, <a href="/docs/getting-started/web-app/">The web app</a></td></tr>
+<tr><td>Command palette that also finds every setting</td><td><kbd>Ctrl+Shift+P</kbd>, <a href="/docs/customize/title-bar-and-palette/">Title bar and palette</a></td></tr>
+<tr><td>Language servers: completion, hover, go to definition, rename, diagnostics</td><td><a href="/docs/code/language-servers/">Language servers</a></td></tr>
+<tr><td>Tree-sitter syntax highlighting and outlines, breadcrumbs</td><td><a href="/docs/code/syntax-highlighting/">Syntax highlighting</a>, <a href="/docs/code/outline-and-breadcrumbs/">Outline and breadcrumbs</a></td></tr>
+<tr><td>Terminal, tasks and runnables, debugger</td><td><a href="/docs/code/terminal/">Terminal</a>, <a href="/docs/code/tasks/">Tasks</a>, <a href="/docs/code/debugger/">Debugger</a></td></tr>
+<tr><td>Git in the margin and a Git panel</td><td><a href="/docs/code/git/">Git</a></td></tr>
+<tr><td>Side-by-side compare and a local history of every save</td><td><a href="/docs/code/compare/">Compare</a>, <a href="/docs/files/local-history/">Local history</a></td></tr>
+<tr><td>Image viewer, PDF viewer and Markdown preview</td><td><a href="/docs/files/image-and-pdf-viewers/">Viewers</a>, <a href="/docs/files/markdown-preview/">Markdown preview</a></td></tr>
+<tr><td>Dropbox sync of open documents and sessions</td><td><a href="/docs/sync/dropbox-sync/">Dropbox sync</a></td></tr>
+<tr><td>MCP server for Claude and other AI assistants</td><td><a href="/docs/integrations/claude-mcp/">Claude and MCP</a></td></tr>
+<tr><td>Zed extensions: themes, icon themes, languages, language servers, debug adapters</td><td><a href="/docs/extensions/zed-extensions/">Zed extensions</a></td></tr>
+<tr><td>WSL support, tabs dragged between windows, docking panels anywhere</td><td><a href="/docs/code/wsl/">WSL</a>, <a href="/docs/files/windows-and-tabs/">Windows and tabs</a></td></tr>
+</tbody>
+</table>
+
+<h2>Bring your Notepad++ setup</h2>
+<ol class="steps" data-howto="Move your Notepad++ setup to NotepadEX">
+<li><b>Themes:</b> <b>Settings &gt; Import &gt; Import style theme(s)</b> and pick the theme's .xml file, then choose it in <b>Settings &gt; Style Configurator</b>.</li>
+<li><b>User Defined Languages:</b> in <b>Language &gt; User Defined Language &gt; Define your language</b>, click <b>Import</b>, or copy the .xml files to the <code>userDefineLangs</code> folder of the NotepadEX settings folder (<b>Language &gt; User Defined Language &gt; Open User Defined Language folder</b>).</li>
+<li><b>Macros and Run commands:</b> copy the <code>&lt;Macros&gt;</code> and <code>&lt;UserDefinedCommands&gt;</code> parts of Notepad++'s <code>shortcuts.xml</code> (in <code>%APPDATA%\Notepad++</code>) into NotepadEX's <code>shortcuts.xml</code>, with NotepadEX closed.</li>
+<li><b>Plugins (Windows):</b> install them again from <b>Plugins &gt; Plugins Admin</b>, or with <b>Settings &gt; Import &gt; Import plugin(s)</b>.</li>
+</ol>
+
+<h2>What differs</h2>
+<p>NotepadEX is a new program, and a few things work differently from Notepad++:</p>
+<ul>
+<li><b>Regular expressions</b> use a Rust engine instead of Boost. Replace accepts Boost's format (<code>\U</code>, <code>\L</code>, <code>\E</code>, conditionals), but a few Boost-only search constructs differ. See <a href="/docs/search/regular-expressions/">Regular expressions</a>.</li>
+<li><b>Printing</b> opens a print page in your browser instead of the Windows print dialog. See <a href="/docs/files/printing/">Printing</a>.</li>
+<li><b>Sessions</b> keep the text, caret, encoding and line ending of each document, but not yet folds, bookmarks or the split view.</li>
+<li><b>Right-to-left and complex scripts</b> such as Arabic and Indic text are not shaped yet.</li>
+</ul>
+<p>The <a href="/compare/">feature comparison</a> lists every open gap against Notepad++ and Zed, with its status.</p>

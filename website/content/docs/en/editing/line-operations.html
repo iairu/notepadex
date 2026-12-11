@@ -1,0 +1,66 @@
+<!--
+title: Line operations and text tools
+nav: Line operations
+seo: Sort, duplicate, join and convert lines
+description: The Edit menu's text tools in NotepadEX: sort and deduplicate lines, move and join lines, change case, comment code, trim blanks, insert dates and make hashes.
+-->
+<p>The Edit menu holds the tools that change text in bulk. Most of them work on the selected lines, or on the whole document when nothing is selected. Every change is one step of <b>Undo</b> (<kbd>Ctrl+Z</kbd>).</p>
+
+<h2>Line operations</h2>
+<p><b>Edit &gt; Line Operations</b>:</p>
+<table>
+<thead><tr><th>Command</th><th>Keys</th><th>What it does</th></tr></thead>
+<tbody>
+<tr><td>Duplicate Current Line</td><td><kbd>Ctrl+D</kbd></td><td>Copies the line, or the selection, below itself</td></tr>
+<tr><td>Move Up / Move Down Current Line</td><td><kbd>Ctrl+Shift+Up</kbd> / <kbd>Down</kbd></td><td>Moves the line or the selected lines</td></tr>
+<tr><td>Split Lines</td><td><kbd>Ctrl+I</kbd></td><td>Breaks the selected lines at the edge set in <b>Preferences &gt; Margins/Border/Edge</b></td></tr>
+<tr><td>Join Lines</td><td><kbd>Ctrl+J</kbd></td><td>Joins the selected lines into one</td></tr>
+<tr><td>Insert Blank Line Above / Below Current</td><td><kbd>Ctrl+Alt+Enter</kbd> / <kbd>Ctrl+Alt+Shift+Enter</kbd></td><td>Adds an empty line without moving text</td></tr>
+<tr><td>Remove Duplicate Lines</td><td></td><td>Keeps the first of each line that appears several times</td></tr>
+<tr><td>Remove Consecutive Duplicate Lines</td><td></td><td>Removes repeats that follow each other</td></tr>
+<tr><td>Remove Empty Lines</td><td></td><td>Also a variant for lines that hold only spaces and tabs</td></tr>
+<tr><td>Reverse Line Order, Randomize Line Order</td><td></td><td>Turns the lines upside down, or shuffles them</td></tr>
+<tr><td>Sort Lines</td><td></td><td>Ascending or descending: lexicographically, ignoring case, in locale order, as integers, as decimals with a comma or a dot, or by length</td></tr>
+</tbody>
+</table>
+<p>With a column selection, the sort commands sort the lines by the text inside the column.</p>
+
+<h2>Case</h2>
+<p><b>Edit &gt; Convert Case to</b>: UPPERCASE (<kbd>Ctrl+Shift+U</kbd>), lowercase (<kbd>Ctrl+U</kbd>), Proper Case (<kbd>Alt+U</kbd>), Sentence case (<kbd>Ctrl+Alt+U</kbd>), iNVERT cASE and ranDOm CasE. The <i>blend</i> variants only change the first letter of each word or sentence and leave the other letters alone.</p>
+
+<h2>Comments</h2>
+<p><b>Edit &gt; Comment/Uncomment</b> uses the comment marks of the document's language:</p>
+<ul>
+<li><b>Toggle Single Line Comment</b> (<kbd>Ctrl+Q</kbd>) comments or uncomments the selected lines.</li>
+<li><b>Single Line Comment</b> (<kbd>Ctrl+K</kbd>) and <b>Single Line Uncomment</b> (<kbd>Ctrl+Shift+K</kbd>).</li>
+<li><b>Block Comment</b> (<kbd>Ctrl+Shift+Q</kbd>) wraps the selection in a block comment such as <code>/* */</code>, and <b>Block Uncomment</b> removes it.</li>
+</ul>
+
+<h2>Blanks, indentation and line endings</h2>
+<ul>
+<li><b>Edit &gt; Blank Operations</b>: trim trailing space, trim leading space or both, turn line ends into spaces, turn tabs into spaces, and spaces into tabs (all, or only leading).</li>
+<li><b>Edit &gt; Indent</b>: increase (<kbd>Tab</kbd>) or decrease (<kbd>Shift+Tab</kbd>) the indent of the selected lines. The indent size and tabs or spaces are set per language in <b>Preferences &gt; Indentation</b>.</li>
+<li><b>Edit &gt; EOL Conversion</b>: Windows (CR LF), Unix (LF) or Macintosh (CR). See <a href="/docs/editing/encodings-and-line-endings/">Encodings and line endings</a>.</li>
+</ul>
+
+<h2>Insert and copy</h2>
+<ul>
+<li><b>Edit &gt; Insert &gt; Date Time</b>: short, long, or in the format you set in <b>Preferences &gt; Multi-Instance &amp; Date</b>.</li>
+<li><b>Edit &gt; Copy to Clipboard</b>: the current file's full path, its name or its folder, or the names or paths of every open file.</li>
+<li><b>Edit &gt; Paste Special</b>: paste the HTML or RTF form of the clipboard, and copy, cut or paste text that holds NUL characters.</li>
+<li><b>Edit &gt; Clipboard History</b> opens a panel with the texts you copied; double-click one to paste it.</li>
+<li><b>Edit &gt; Character Panel</b> opens the ASCII codes table; double-click a character to insert it.</li>
+</ul>
+
+<h2>On the selection</h2>
+<p><b>Edit &gt; On Selection</b> opens the selected file name, opens its folder, searches the web for the selected text (<b>Preferences &gt; Search Engine</b> picks the site), or redacts the selection with █ characters (● with <kbd>Shift</kbd>).</p>
+
+<h2>Read-only</h2>
+<p><b>Edit &gt; Read-Only in NotepadEX</b> stops changes to the current document or to all of them. <b>Read-Only Attribute in Windows</b> sets the file's attribute on disk.</p>
+
+<h2>Hashes and encodings</h2>
+<ul>
+<li><b>Tools &gt; MD5</b>, <b>SHA-1</b>, <b>SHA-256</b> and <b>SHA-512</b> make the digest of a text you type, of files, or of the selection (copied to the clipboard).</li>
+<li><b>Plugins &gt; MIME Tools</b> encodes and decodes Base64, Quoted-printable and URLs, and decodes SAML.</li>
+<li><b>Plugins &gt; Converter</b> turns ASCII into hexadecimal and back, and its Conversion Panel shows a value in decimal, hexadecimal, octal, binary and as a character.</li>
+</ul>

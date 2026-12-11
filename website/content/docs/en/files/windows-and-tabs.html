@@ -1,0 +1,44 @@
+<!--
+title: Windows, panels and dragging tabs
+nav: Windows and panels
+seo: Several windows, tab dragging and panel docking
+description: Drag a tab out of NotepadEX to open it in a new window or move it to another one, and dock the side panels on any edge of the window or let them float.
+-->
+<p>NotepadEX can run several windows side by side, and tabs move between them by drag and drop, unsaved changes included. The panels around the editor, from Folder as Workspace to the terminal, can sit on any side of the window or float above it.</p>
+
+<h2 id="windows">Several windows</h2>
+<figure><img src="/docs-img/tab-drag-new-window.webp" alt="Three NotepadEX windows on one screen, one of them made by dragging a tab out of another window"><figcaption>A tab dragged out into a window of its own.</figcaption></figure>
+<div class="os">
+<div data-os="windows,mac,linux" data-label="Desktop">
+<ul>
+<li>Drag a tab out of the tab bar and drop it outside any NotepadEX window: it opens in a new window where you dropped it.</li>
+<li>Drop it on another NotepadEX window instead, and it moves into that window.</li>
+<li>Either way the document keeps its unsaved changes: nothing is saved or lost on the way.</li>
+<li>Right-click a tab and choose <b>Move Document Right-click a tab for <b>Move to New Instance</b> and <b>Open in New Instance</b>, as in Notepad++.gt; Move to New Instance</b> or <b>Open in New Instance</b>, as in Notepad++.</li>
+<li>Run <code>notepadex --new-window</code> (or <code>-multiInst</code>) to open a new window from a terminal.</li>
+</ul>
+<p>Each window keeps its own tabs and its own session, and windows can be <a href="/docs/sync/synced-sessions/">synced across your devices</a>.</p>
+</div><!-- /panel -->
+<div data-os="web" data-label="Web app">
+<p>The web app has a single window, so dragging a tab only moves it to another place in the tab bar. Open the web app in a second browser tab for a second window.</p>
+</div><!-- /panel -->
+</div><!-- /os -->
+<p>To show two documents in the same window, use the second view instead: right-click a tab and choose <b>Move Document right-click a tab and choose <b>Move to Other View</b> or <b>Clone to Other View</b>gt; Move to Other View</b> or <b>Clone to Other View</b>. See <a href="/docs/editing/tabs-and-views/">Tabs and views</a>.</p>
+
+<h2 id="panels">Panels</h2>
+<p>The panels of the View menu (Folder as Workspace, Document List, Document Map, Function List, the Project Panels, Clipboard History, the ASCII Codes Insertion Panel) and those NotepadEX adds (Git, Markdown Preview, the terminal, Search results) all dock the same way.</p>
+<figure><img src="/docs-img/panels.webp" alt="NotepadEX with the Folder as Workspace panel on the left, two documents in tabs, and the Document Map and Function List on the right"><figcaption>Panels docked on both sides of the editor.</figcaption></figure>
+<h3>Move a panel</h3>
+<ol class="steps" data-howto="Dock a panel on another side of the NotepadEX window">
+<li>Drag the panel by its caption, the bar with its name.</li>
+<li>Move it near an edge of the window. The edge lights up where the panel will dock.</li>
+<li>Drop it. Dropped anywhere else, the panel floats where you dropped it.</li>
+</ol>
+<figure><img src="/docs-img/dock-drag.webp" alt="A panel being dragged to the right edge of the window, which is highlighted in yellow where it will dock"><figcaption>Dragging a panel: the edge where it will dock lights up.</figcaption></figure>
+<h3>Dock from a menu</h3>
+<p>The ▾ button in the caption opens a menu with <b>Dock Left</b>, <b>Dock Right</b>, <b>Dock Top</b>, <b>Dock Bottom</b> and <b>Unpin (Float)</b>. The × button closes the panel.</p>
+<figure><img src="/docs-img/dock-menu.webp" alt="The dock menu of a panel's caption with Dock Left, Dock Right, Dock Top, Dock Bottom and Unpin (Float)"><figcaption>The dock menu.</figcaption></figure>
+<h3>Floating panels</h3>
+<p>An unpinned panel floats over the editor in a window of its own that you can move and resize. Dock it again from its ▾ menu or by dragging it to an edge.</p>
+<figure><img src="/docs-img/panels-floating.webp" alt="The Git panel and the terminal floating over the editor"><figcaption>Floating panels.</figcaption></figure>
+<p>Panels docked on the same side share it, with a tab for each at the bottom. Where every panel was is remembered for the next launch.</p>

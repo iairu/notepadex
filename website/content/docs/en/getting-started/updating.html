@@ -1,0 +1,31 @@
+<!--
+title: Update NotepadEX
+nav: Updating
+seo: Update NotepadEX to the latest version
+description: How NotepadEX tells you about a new version and how to update it on Windows, macOS, Linux and the web app, including the updater proxy and release notes.
+-->
+<p>A new NotepadEX release is published whenever enough work has gathered, often several times a week. Each one has its notes on the <a href="/downloads/">download page</a>, in the <a href="/news/">news</a> and on <a href="{{repo}}/releases">GitHub releases</a>.</p>
+
+<h2>How you find out</h2>
+<p>When NotepadEX starts, it asks GitHub for the newest release. If it is newer than yours, the status bar says <b>A new version of NotepadEX is available</b>. <b>? &gt; Update NotepadEX</b> checks at any time and offers the download.</p>
+<p>The check at startup is set in <b>Preferences &gt; MISC. &gt; Auto-updater</b>. Behind a proxy, enter it in <b>? &gt; Set Updater Proxy</b>.</p>
+
+<h2>Install the update</h2>
+<div class="os">
+<div data-os="windows">
+<p>Download the new <b>.msi</b> and run it. It replaces the installed version in one step and keeps your settings and session. For the portable build, unzip the new version over the old folder.</p>
+</div><!-- /panel -->
+<div data-os="mac">
+<p>Download the new <b>.dmg</b>, drag NotepadEX to Applications and choose <b>Replace</b>. Quit NotepadEX first.</p>
+</div><!-- /panel -->
+<div data-os="linux">
+<p>For the .deb, download the new package and run <code>sudo apt install ./notepadex_*_amd64.deb</code> again. For the .tar.gz, unpack the new version over the old folder.</p>
+</div><!-- /panel -->
+<div data-os="web">
+<p>The web app updates itself: reload the page, or close and reopen the installed app. The open documents stay.</p>
+</div><!-- /panel -->
+</div><!-- /os -->
+
+<h2>Which version do I have?</h2>
+<p><b>? &gt; About NotepadEX</b> shows the version. <b>? &gt; Debug Info</b> adds the bitness, the program's path, the command line and the main settings, ready to paste into a <a href="{{newissue}}">GitHub issue</a>.</p>
+<figure><img src="/docs-img/about-notepadex.webp" alt="The About NotepadEX dialog showing the version number, the home page link and the GNU General Public License text"><figcaption>The About dialog.</figcaption></figure>

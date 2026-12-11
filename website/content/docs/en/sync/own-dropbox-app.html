@@ -1,0 +1,23 @@
+<!--
+title: Use your own Dropbox app
+nav: Your own Dropbox app
+seo: Sync with a Dropbox app of your own
+description: Register your own free Dropbox app and give NotepadEX its key, so Dropbox sync keeps working even if the built-in app reaches its account limit.
+-->
+<p>NotepadEX links to Dropbox through a Dropbox "app" registered by the project. While that app is waiting for Dropbox's production approval, Dropbox lets it link at most 500 accounts in all. So that this limit never stops you, you can register a Dropbox app of your own in a few minutes, for free, and have NotepadEX link through it instead.</p>
+<figure><img src="/docs-img/dropbox-own-app.webp" alt="The Dropbox Sync window with Your own Dropbox app open, listing the four steps, the two redirect addresses with Copy buttons and a field for the app key"><figcaption>Settings &gt; Dropbox Sync &gt; Your own Dropbox app.</figcaption></figure>
+
+<h2>Register your app</h2>
+<ol class="steps" data-howto="Use your own Dropbox app for NotepadEX sync">
+<li>In NotepadEX, choose <b>Settings &gt; Dropbox Sync...</b> and open <b>Your own Dropbox app</b>. If Dropbox is linked, <b>Unlink</b> first: the app can only be changed while unlinked.</li>
+<li>Open the <a href="https://www.dropbox.com/developers/apps/create" rel="noopener">Dropbox App Console</a> and create an app with <b>Scoped access</b>, <b>App folder</b>, and a name that does not contain "Dropbox", for example <code>NotepadEX sync Alex</code>.</li>
+<li>On the <b>Permissions</b> tab, tick <code>files.metadata.read</code>, <code>files.content.read</code> and <code>files.content.write</code>, then click <b>Submit</b>.</li>
+<li>On the <b>Settings</b> tab, under <b>OAuth 2 &gt; Redirect URIs</b>, add both addresses exactly as NotepadEX shows them (use the <b>Copy</b> buttons): <code>http://127.0.0.1:48735/</code> and <code>https://www.notepadex.com/app/</code>. Leave <b>Allow public clients (Implicit Grant &amp; PKCE)</b> allowed. No app secret is needed.</li>
+<li>Copy the <b>App key</b> from the Settings tab, paste it into NotepadEX and click <b>Use this app</b>.</li>
+<li>Click <b>Link Dropbox...</b> as usual.</li>
+</ol>
+<p>Your documents then go to <code>Dropbox/Apps/&lt;your app's name&gt;</code>. An app of your own stays in development status, which allows up to 500 linked accounts: plenty for your own devices.</p>
+
+<h2>Every device needs the same key</h2>
+<p>A link belongs to the app it was made with, and each app has its own folder. So every device that should share documents, the web app included, needs your app key: repeat the last two steps on each of them. The key is kept in <code>dropbox-app-key.json</code> in the settings folder, or in the browser's storage in the web app.</p>
+<p><b>Use the built-in app</b> goes back to the NotepadEX app. The line <b>In use:</b> at the top says which app is in use.</p>

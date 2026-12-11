@@ -1,0 +1,39 @@
+<!--
+title: Print and save as PDF
+nav: Printing
+seo: Print a document or save it as PDF
+description: Print a document from NotepadEX with its syntax colours, line numbers, margins, header and footer, or save it as a PDF, on Windows, macOS, Linux and the web.
+-->
+<p><b>File &gt; Print...</b> (<kbd>Ctrl+P</kbd>) prints the active document with its syntax colours, laid out by the settings in <b>Settings &gt; Preferences &gt; Print</b>.</p>
+
+<h2>Print or save as PDF</h2>
+<p>NotepadEX turns the document into a print-ready page and opens it in your web browser together with the browser's print dialog. That dialog lists every printer on your computer and offers <b>Save as PDF</b> on every system, so printing works the same everywhere.</p>
+<figure><img src="/docs-img/print-page.webp" alt="A printed page of a Rust file with line numbers and syntax colours, the file's path and the date in the header and the page number in the footer"><figcaption>A printed page, with a header and a footer.</figcaption></figure>
+<div class="os">
+<div data-os="windows,mac,linux" data-label="Desktop"><p>The page opens in your default browser. Choose the printer, or <b>Save as PDF</b> (<b>Microsoft Print to PDF</b> on Windows works too), and print.</p></div><!-- /panel -->
+<div data-os="web" data-label="Web app"><p>The page opens in a new browser tab. If nothing opens, allow pop-ups for the site and print again.</p></div><!-- /panel -->
+</div><!-- /os -->
+<p><b>File &gt; Print Now</b> prints the same page without stopping at the preferences first; in practice both end in the browser's dialog.</p>
+
+<h2>Print settings</h2>
+<p><b>Settings &gt; Preferences &gt; Print</b> has the same options as in Notepad++:</p>
+<figure><img src="/docs-img/prefs-print.webp" alt="The Print page of Preferences with line numbers, colour options, margins, and the header and footer parts"><figcaption>Preferences &gt; Print.</figcaption></figure>
+<ul>
+<li><b>Print line number</b>: the line numbers at the left of each line.</li>
+<li><b>Print formfeed as page break</b>: a form feed character (<code>\f</code>) starts a new page.</li>
+<li><b>Color Options</b>: <b>WYSIWYG</b> (as on screen, background included), <b>Invert</b>, <b>Black on white</b> or <b>No background color</b> (the colours on white paper).</li>
+<li><b>Margin Setting</b>, in millimetres. 0 leaves the margin to the printer.</li>
+<li><b>Header and Footer</b>: left, middle and right parts, each in bold or italic if you like.</li>
+</ul>
+<h3>Variables in the header and footer</h3>
+<p>Choose a variable in <b>Variable:</b> and click <b>Add</b> to put it in a part. They repeat on every printed page:</p>
+<table>
+<thead><tr><th>Variable</th><th>Printed as</th></tr></thead>
+<tbody>
+<tr><td><code>$(FULL_CURRENT_PATH)</code></td><td>The full path of the file</td></tr>
+<tr><td><code>$(FILE_NAME)</code></td><td>The file's name</td></tr>
+<tr><td><code>$(CURRENT_PRINTING_PAGE)</code></td><td>The page number</td></tr>
+<tr><td><code>$(SHORT_DATE)</code>, <code>$(LONG_DATE)</code>, <code>$(TIME)</code></td><td>The date and time of printing</td></tr>
+</tbody>
+</table>
+<p>From a terminal, <code>notepadex -quickPrint file.txt</code> prints the file and closes again.</p>
