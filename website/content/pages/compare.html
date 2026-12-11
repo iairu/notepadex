@@ -232,10 +232,10 @@ const M=[
 ["Customizing and access","System tray icon","yynnnnnnnn",{}],
 ["Customizing and access","Command-line options","yyyyynynpn",{ex:"Every Notepad++ switch, plus --diff",ob:"CLI since 1.12"}],
 
-["Help and integrations","Online documentation with search","nyyyppyyyy",{ex:"Not yet; a documentation site at notepadex.com/docs is being written for v0.2.9",np:"npp-user-manual.org",st:"Reference pages without a search box",nt:"Microsoft Support articles"}],
+["Help and integrations","Online documentation with search","yyyyppyyyy",{ex:"notepadex.com/docs: 70 pages with search, a platform selector and screenshots; English first, translations to follow",np:"npp-user-manual.org",st:"Reference pages without a search box",nt:"Microsoft Support articles"}],
 ["Help and integrations","Documentation in many languages","nnnnnyyypn",{ex:"Not yet; the docs are planned in 22 languages",np:"English only",zd:"English only",vs:"English only; the interface is translated",nt:"Microsoft Support in many languages",ob:"Help translated by the community",on:"Microsoft Support in many languages",ty:"English and Chinese"}],
-["Help and integrations","Report a problem from the app","nnyynynynn",{ex:"Not yet; Help > Submit feedback opening a new GitHub issue is planned. Support goes through GitHub issues",np:"Debug Info to paste into a report",zd:"Help > File Bug Report",vs:"Help > Report Issue",nt:"Send feedback, through Feedback Hub",on:"Help > Feedback"}],
-["Help and integrations","Connections to other apps and services","pnyynnxynx",{ex:"A built-in MCP server for Claude and other agents, extension context servers and Dropbox; an Integrations page is planned",zd:"MCP context servers, AI providers and git hosts",vs:"MCP servers and extensions",ob:"Community plugins",on:"Outlook, Teams and Power Automate",lq:"Plugins"}],
+["Help and integrations","Report a problem from the app","ynyynynynn",{ex:"? > Submit Feedback... opens a new GitHub issue with the version filled in; GitHub issues are the support",np:"Debug Info to paste into a report",zd:"Help > File Bug Report",vs:"Help > Report Issue",nt:"Send feedback, through Feedback Hub",on:"Help > Feedback"}],
+["Help and integrations","Connections to other apps and services","ynyynnxynx",{ex:"Preferences > Integrations: Claude and seven other MCP clients, GitHub Gist, Slack, Discord, Mattermost and Google Chat webhooks, Dropbox; extension context servers",zd:"MCP context servers, AI providers and git hosts",vs:"MCP servers and extensions",ob:"Community plugins",on:"Outlook, Teams and Power Automate",lq:"Plugins"}],
 ];
 const R=M.map(([a,f,c,n],i)=>({i,a,f,c:[...c],n}));
 const cats=[...new Set(R.map(r=>r.a))];
