@@ -24,6 +24,10 @@ md-5 = "0.10"
 sha1 = "0.10"
 sha2 = "0.10"
 image = { version = "0.25", default-features = false, features = ["bmp", "ico", "png"] }
+# View > Markdown Preview (desktop and web app).
+egui_commonmark = { version = "0.27", default-features = false, features = ["pulldown_cmark"] }
+# Git gutter: the lines changed since the last commit.
+similar = { version = "2", default-features = false, features = ["text"] }
 
 # The desktop build: native file dialogs.
 [target.'cfg(not(target_arch = "wasm32"))'.dependencies]
@@ -48,6 +52,12 @@ webbrowser = "1"
 resvg = { version = "0.51", default-features = false }
 # Preferences > General > Dialog Font: the installed fonts.
 fontique = { version = "0.13", default-features = false, features = ["system", "fontconfig-dlopen"] }
+# View > Terminal: a shell in a pseudo-terminal (ConPTY on Windows) and the
+# screen its output draws.
+portable-pty = "0.9"
+vt100 = "0.18"
+# Folder as Workspace > Delete: to the Recycle Bin (the trash elsewhere).
+trash = "5"
 
 # Notepad++ plugins: the plugin DLLs and the window messages they send.
 [target.'cfg(windows)'.dependencies]

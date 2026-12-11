@@ -1,0 +1,821 @@
+//! Beyond Notepad++: View > Terminal, a shell docked under the editor as in
+//! Zed and VS Code. The shell runs in a pseudo-terminal (ConPTY on
+//! Windows), and vt100 keeps the screen its output draws, colours,
+//! full-screen programs and scrollback included. The web app has none.
+
+use crate::app::App;
+use egui::{pos2, vec2, Align2, FontId, Rect, Sense, Ui};
+#[cfg(not(target_arch = "wasm32"))]
+use egui::{Color32, Stroke};
+
+pub const CMD_TERMINAL: i32 = 900_400;
+pub const CMD_TERMINAL_NEW: i32 = 900_401;
+pub const CMD_TERMINAL_RUN_SELECTION: i32 = 900_402;
+pub const CMD_TERMINAL_HERE: i32 = 900_403;
+pub const CMD_TERMINAL_FIRST: i32 = CMD_TERMINAL;
+pub const CMD_TERMINAL_LAST: i32 = CMD_TERMINAL_HERE;
+
+/// View > Terminal: its entries.
+pub const MENU: &[(&str, i32)] = &[
+    ("Show Terminal", CMD_TERMINAL),
+    ("New Terminal", CMD_TERMINAL_NEW),
+    ("Terminal in Document's Folder", CMD_TERMINAL_HERE),
+    ("Run Selection in Terminal", CMD_TERMINAL_RUN_SELECTION),
+];
+
+pub fn handles(id: i32) -> bool {
+    (CMD_TERMINAL_FIRST..=CMD_TERMINAL_LAST).contains(&id)
+}
+
+pub fn palette_entries() -> impl Iterator<Item = (String, i32)> {
+    MENU.iter().map(|(t, id)| (format!("Terminal: {t}"), *id))
+}
+
+/// The id the terminal has the keyboard focus under.
+fn focus_id() -> egui::Id {
+    egui::Id::unique("nex_terminal")
+}
+
+/// Whether the terminal has the keyboard: the editor's shortcuts then
+/// leave the keys to the shell.
+pub fn has_focus(ctx: &egui::Context) -> bool {
+    ctx.memory(|m| m.has_focus(focus_id()))
+}
+
+#[derive(Default)]
+pub struct Terminal {
+    /// Shown under the editor.
+    pub open: bool,
+    /// Give it the keyboard on the next frame.
+    focus: bool,
+    /// Rows scrolled back into the history.
+    #[cfg_attr(target_arch = "wasm32", allow(dead_code))]
+    scrolled: usize,
+    #[cfg(not(target_arch = "wasm32"))]
+    session: Option<native::Session>,
+}
+
+/// Runs a command of [`MENU`].
+pub fn run(app: &mut App, ctx: &egui::Context, id: i32) {
+    if crate::platform::IS_WEB {
+        app.notify(ctx, "The terminal is not available in the web app");
+        return;
+    }
+    match id {
+        CMD_TERMINAL => {
+            app.terminal.open = !app.terminal.open || !has_focus(ctx);
+            app.terminal.focus = app.terminal.open;
+            if !app.terminal.open {
+                app.tab().view.focus = true;
+            }
+        }
+        CMD_TERMINAL_NEW | CMD_TERMINAL_HERE => {
+            #[cfg(not(target_arch = "wasm32"))]
+            {
+                let dir = if id == CMD_TERMINAL_HERE {
+                    app.tab()
+                        .doc
+                        .path
+                        .as_deref()
+                        .and_then(|p| p.parent())
+                        .map(Into::into)
+                } else {
+                    None
+                };
+                app.terminal.session = None;
+                start(app, ctx, dir);
+            }
+            app.terminal.open = true;
+            app.terminal.focus = true;
+        }
+        CMD_TERMINAL_RUN_SELECTION => {
+            let doc = &app.tab().doc;
+            let text = if doc.sel.is_empty() {
+                doc.line_text(doc.line_of(doc.sel.caret))
+            } else {
+                doc.selected_text()
+            };
+            app.terminal.open = true;
+            #[cfg(not(target_arch = "wasm32"))]
+            {
+                if app.terminal.session.as_ref().is_none_or(|s| s.exited()) {
+                    start(app, ctx, None);
+                }
+                if let Some(s) = &mut app.terminal.session {
+                    let text = text.replace("\r\n", "\r").replace('\n', "\r");
+                    s.write(text.trim_end_matches('\r').as_bytes());
+                    s.write(b"\r");
+                }
+            }
+            #[cfg(target_arch = "wasm32")]
+            let _ = text;
+        }
+        _ => {}
+    }
+}
+
+/// A new shell in folder `dir`, shown.
+pub fn open_in(app: &mut App, ctx: &egui::Context, dir: std::path::PathBuf) {
+    #[cfg(not(target_arch = "wasm32"))]
+    {
+        app.terminal.session = None;
+        start(app, ctx, Some(dir));
+    }
+    #[cfg(target_arch = "wasm32")]
+    let _ = (ctx, dir);
+    app.terminal.open = true;
+    app.terminal.focus = true;
+}
+
+/// The folder a new shell starts in: the active document's, else the first
+/// folder of Folder as Workspace, else the home folder.
+#[cfg(not(target_arch = "wasm32"))]
+fn start_dir(app: &App) -> Option<std::path::PathBuf> {
+    let tab = &app.tabs[app.active.min(app.tabs.len() - 1)];
+    crate::git::current_root(app)
+        .or_else(|| app.panels.folders.first().cloned())
+        .or_else(|| tab.doc.path.as_deref()?.parent().map(Into::into))
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+fn start(app: &mut App, ctx: &egui::Context, dir: Option<std::path::PathBuf>) {
+    let dir = dir.or_else(|| start_dir(app));
+    match native::Session::start(ctx, dir, 24, 80) {
+        Ok(s) => app.terminal.session = Some(s),
+        Err(e) => app.notify(ctx, format!("The terminal could not start: {e}")),
+    }
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+/// The 16 ANSI colours, as VS Code's terminal has them.
+fn ansi(i: u8, dark: bool) -> Color32 {
+    const DARK: [u32; 16] = [
+        0x000000, 0xCD3131, 0x0DBC79, 0xE5E510, 0x2472C8, 0xBC3FBC, 0x11A8CD, 0xE5E5E5, 0x666666,
+        0xF14C4C, 0x23D18B, 0xF5F543, 0x3B8EEA, 0xD670D6, 0x29B8DB, 0xFFFFFF,
+    ];
+    const LIGHT: [u32; 16] = [
+        0x000000, 0xCD3131, 0x00BC00, 0x949800, 0x0451A5, 0xBC05BC, 0x0598BC, 0x555555, 0x666666,
+        0xCD3131, 0x14CE14, 0xB5BA00, 0x0451A5, 0xBC05BC, 0x0598BC, 0xA5A5A5,
+    ];
+    let c = if dark { DARK } else { LIGHT }[i as usize & 15];
+    Color32::from_rgb((c >> 16) as u8, (c >> 8) as u8, c as u8)
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+/// An xterm 256-colour index.
+fn indexed(i: u8, dark: bool) -> Color32 {
+    match i {
+        0..=15 => ansi(i, dark),
+        16..=231 => {
+            let i = i - 16;
+            let level = |v: u8| if v == 0 { 0 } else { 55 + v * 40 };
+            Color32::from_rgb(level(i / 36), level(i / 6 % 6), level(i % 6))
+        }
+        _ => {
+            let v = 8 + (i - 232) * 10;
+            Color32::from_rgb(v, v, v)
+        }
+    }
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+fn colour(c: vt100::Color, default: Color32, dark: bool) -> Color32 {
+    match c {
+        vt100::Color::Default => default,
+        vt100::Color::Idx(i) => indexed(i, dark),
+        vt100::Color::Rgb(r, g, b) => Color32::from_rgb(r, g, b),
+    }
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+/// The bytes a key sends to the shell.
+pub fn key_bytes(key: egui::Key, m: egui::Modifiers, app_cursor: bool) -> Option<Vec<u8>> {
+    use egui::Key;
+    let csi = |s: &str| Some(format!("\x1b[{s}").into_bytes());
+    let cursor = |c: char| {
+        // with Ctrl or Shift: xterm's modified arrows
+        let modifier = 1 + u8::from(m.shift) + 2 * u8::from(m.alt) + 4 * u8::from(m.ctrl);
+        if modifier > 1 {
+            Some(format!("\x1b[1;{modifier}{c}").into_bytes())
+        } else if app_cursor {
+            Some(format!("\x1bO{c}").into_bytes())
+        } else {
+            Some(format!("\x1b[{c}").into_bytes())
+        }
+    };
+    if m.ctrl && !m.alt {
+        // Ctrl+letter: the control character
+        let name = key.name();
+        if name.len() == 1 {
+            let c = name.as_bytes()[0].to_ascii_uppercase();
+            if c.is_ascii_uppercase() {
+                return Some(vec![c - b'@']);
+            }
+        }
+        match key {
+            Key::OpenBracket => return Some(vec![0x1b]),
+            Key::Backslash => return Some(vec![0x1c]),
+            Key::CloseBracket => return Some(vec![0x1d]),
+            Key::Space => return Some(vec![0]),
+            _ => {}
+        }
+    }
+    match key {
+        Key::Enter => Some(b"\r".to_vec()),
+        Key::Backspace => Some(if m.ctrl { vec![0x08] } else { vec![0x7f] }),
+        Key::Tab if m.shift => csi("Z"),
+        Key::Tab => Some(b"\t".to_vec()),
+        Key::Escape => Some(vec![0x1b]),
+        Key::ArrowUp => cursor('A'),
+        Key::ArrowDown => cursor('B'),
+        Key::ArrowRight => cursor('C'),
+        Key::ArrowLeft => cursor('D'),
+        Key::Home => cursor('H'),
+        Key::End => cursor('F'),
+        Key::Insert => csi("2~"),
+        Key::Delete => csi("3~"),
+        Key::PageUp => csi("5~"),
+        Key::PageDown => csi("6~"),
+        Key::F1 => Some(b"\x1bOP".to_vec()),
+        Key::F2 => Some(b"\x1bOQ".to_vec()),
+        Key::F3 => Some(b"\x1bOR".to_vec()),
+        Key::F4 => Some(b"\x1bOS".to_vec()),
+        Key::F5 => csi("15~"),
+        Key::F6 => csi("17~"),
+        Key::F7 => csi("18~"),
+        Key::F8 => csi("19~"),
+        Key::F9 => csi("20~"),
+        Key::F10 => csi("21~"),
+        Key::F11 => csi("23~"),
+        Key::F12 => csi("24~"),
+        _ => None,
+    }
+}
+
+/// The terminal under the editor, while it is open.
+pub fn ui(app: &mut App, ui: &mut Ui) {
+    if !app.terminal.open || crate::platform::IS_WEB {
+        return;
+    }
+    let t = app.theme;
+    let ctx = ui.ctx().clone();
+    #[cfg(target_arch = "wasm32")]
+    let _ = &ctx;
+    #[cfg(not(target_arch = "wasm32"))]
+    if app.terminal.session.is_none() {
+        start(app, &ctx, None);
+        if app.terminal.session.is_none() {
+            app.terminal.open = false;
+            return;
+        }
+    }
+    let mut close = false;
+    let mut restart = false;
+    egui::Panel::bottom("terminal_dock")
+        .resizable(true)
+        .default_size(220.0)
+        .size_range(80.0..=900.0)
+        .frame(egui::Frame::new().fill(t.bg))
+        .show(ui, |ui| {
+            // caption: title, New, Copy, Close
+            let (bar, _) = ui.allocate_exact_size(vec2(ui.available_width(), 22.0), Sense::hover());
+            ui.painter().rect_filled(bar, 0.0, t.soft_bg);
+            #[cfg(not(target_arch = "wasm32"))]
+            let title = app
+                .terminal
+                .session
+                .as_ref()
+                .map(|s| s.title())
+                .unwrap_or_default();
+            #[cfg(target_arch = "wasm32")]
+            let title = String::new();
+            ui.painter().text(
+                bar.left_center() + vec2(6.0, 0.0),
+                Align2::LEFT_CENTER,
+                format!("Terminal - {title}"),
+                FontId::proportional(12.0),
+                t.text,
+            );
+            let mut x = bar.right() - 4.0;
+            let mut button = |ui: &mut Ui, label: &str, tip: &str| {
+                let font = FontId::proportional(12.0);
+                let g = ui.painter().layout_no_wrap(label.to_string(), font, t.text);
+                let r = Rect::from_min_max(
+                    pos2(x - g.size().x - 10.0, bar.top() + 2.0),
+                    pos2(x, bar.bottom() - 2.0),
+                );
+                x = r.left() - 2.0;
+                let resp = ui.interact(
+                    r,
+                    ui.scope_id().with(("terminal_btn", label)),
+                    Sense::click(),
+                );
+                crate::a11y::button(&resp, tip);
+                if resp.hovered() {
+                    ui.painter().rect_filled(r, 2.0, t.hot_bg);
+                }
+                ui.painter().galley(
+                    pos2(r.left() + 5.0, r.center().y - g.size().y / 2.0),
+                    g,
+                    t.text,
+                );
+                resp.on_hover_text(tip).clicked()
+            };
+            if button(ui, "✕", "Close") {
+                close = true;
+            }
+            if button(ui, "New", "Restart the shell") {
+                restart = true;
+            }
+            if button(ui, "Copy", "Copy the text on screen") {
+                #[cfg(not(target_arch = "wasm32"))]
+                if let Some(s) = &app.terminal.session {
+                    ui.ctx().copy_text(s.contents());
+                }
+            }
+            let body = ui.available_rect_before_wrap();
+            // the panel keeps its height
+            ui.allocate_rect(body, Sense::hover());
+            #[cfg(not(target_arch = "wasm32"))]
+            screen_ui(app, ui, body);
+            #[cfg(target_arch = "wasm32")]
+            let _ = body;
+        });
+    if close {
+        app.terminal.open = false;
+        app.tab().view.focus = true;
+    }
+    if restart {
+        #[cfg(not(target_arch = "wasm32"))]
+        {
+            app.terminal.session = None;
+            start(app, &ctx, None);
+        }
+        app.terminal.focus = true;
+    }
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+fn screen_ui(app: &mut App, ui: &mut Ui, body: Rect) {
+    let t = app.theme;
+    let dark = t.is_dark();
+    let (fg, bg) = (t.text, t.ctrl_bg);
+    let font = FontId::monospace(13.0);
+    let (cw, rh) = ui.fonts_mut(|f| (f.glyph_width(&font, 'm'), f.row_height(&font)));
+    let pad = 4.0;
+    let cols = (((body.width() - 2.0 * pad) / cw).floor() as u16).max(2);
+    let rows = (((body.height() - 2.0 * pad) / rh).floor() as u16).max(1);
+    let id = focus_id();
+    let resp = ui.interact(body, id, Sense::click_and_drag());
+    if resp.clicked() || resp.drag_started() || std::mem::take(&mut app.terminal.focus) {
+        ui.memory_mut(|m| m.request_focus(id));
+    }
+    let focused = ui.memory(|m| m.has_focus(id));
+    if focused {
+        ui.memory_mut(|m| {
+            m.set_focus_lock_filter(
+                id,
+                egui::EventFilter {
+                    tab: true,
+                    horizontal_arrows: true,
+                    vertical_arrows: true,
+                    escape: true,
+                },
+            )
+        });
+    }
+    let Some(session) = app.terminal.session.as_mut() else {
+        return;
+    };
+    session.resize(rows, cols);
+    // the keys typed and text pasted
+    if focused {
+        let app_cursor = session.with_screen(|s| s.application_cursor());
+        let bracketed = session.with_screen(|s| s.bracketed_paste());
+        let events = ui.input(|i| i.events.clone());
+        let mut typed = false;
+        for ev in events {
+            match ev {
+                egui::Event::Text(text) => {
+                    session.write(text.as_bytes());
+                    typed = true;
+                }
+                egui::Event::Paste(text) => {
+                    let text = text.replace("\r\n", "\r").replace('\n', "\r");
+                    if bracketed {
+                        session.write(b"\x1b[200~");
+                        session.write(text.as_bytes());
+                        session.write(b"\x1b[201~");
+                    } else {
+                        session.write(text.as_bytes());
+                    }
+                    typed = true;
+                }
+                // Ctrl+C and Ctrl+X reach egui as Copy and Cut
+                egui::Event::Copy => {
+                    session.write(&[0x03]);
+                    typed = true;
+                }
+                egui::Event::Cut => {
+                    session.write(&[0x18]);
+                    typed = true;
+                }
+                egui::Event::Key {
+                    key,
+                    pressed: true,
+                    modifiers,
+                    ..
+                } => {
+                    // Shift+PageUp/PageDown scroll the history
+                    if modifiers.shift && matches!(key, egui::Key::PageUp | egui::Key::PageDown) {
+                        let page = rows as usize;
+                        app.terminal.scrolled = if key == egui::Key::PageUp {
+                            app.terminal.scrolled + page
+                        } else {
+                            app.terminal.scrolled.saturating_sub(page)
+                        };
+                        continue;
+                    }
+                    if let Some(bytes) = key_bytes(key, modifiers, app_cursor) {
+                        session.write(&bytes);
+                        typed = true;
+                    }
+                }
+                _ => {}
+            }
+        }
+        if typed {
+            app.terminal.scrolled = 0;
+        }
+    }
+    // the mouse wheel scrolls the history
+    if resp.hovered() {
+        let dy = ui.input(|i| i.smooth_scroll_delta.y);
+        if dy != 0.0 {
+            let lines = (dy / rh).round() as isize;
+            app.terminal.scrolled = (app.terminal.scrolled as isize + lines).max(0) as usize;
+        }
+    }
+    let scrolled = app.terminal.scrolled;
+    let painter = ui.painter_at(body);
+    painter.rect_filled(body, 0.0, bg);
+    let origin = body.min + vec2(pad, pad);
+    let shown = session.with_screen_mut(|screen| {
+        screen.set_scrollback(scrolled);
+        let shown = screen.scrollback();
+        let (crow, ccol) = screen.cursor_position();
+        let hide_cursor = screen.hide_cursor() || shown > 0;
+        let (srows, scols) = screen.size();
+        for r in 0..srows.get() {
+            let y = origin.y + r as f32 * rh;
+            let mut job = egui::text::LayoutJob::default();
+            let mut c = 0;
+            while c < scols.get() {
+                let Some(cell) = screen.cell(r, c) else {
+                    break;
+                };
+                if cell.is_wide_continuation() {
+                    c += 1;
+                    continue;
+                }
+                let mut f = colour(cell.fgcolor(), fg, dark);
+                let mut b = colour(cell.bgcolor(), bg, dark);
+                if cell.inverse() {
+                    std::mem::swap(&mut f, &mut b);
+                }
+                if cell.bold() {
+                    if let vt100::Color::Idx(i @ 0..=7) = cell.fgcolor() {
+                        f = ansi(i + 8, dark);
+                    }
+                }
+                if cell.dim() {
+                    f = f.gamma_multiply(0.6);
+                }
+                let width = if cell.is_wide() { 2.0 } else { 1.0 };
+                let x = origin.x + c as f32 * cw;
+                if b != bg {
+                    painter.rect_filled(
+                        Rect::from_min_size(pos2(x, y), vec2(cw * width, rh)),
+                        0.0,
+                        b,
+                    );
+                }
+                let text = if cell.has_contents() {
+                    cell.contents()
+                } else {
+                    " "
+                };
+                job.append(
+                    text,
+                    0.0,
+                    egui::TextFormat {
+                        font_id: font.clone(),
+                        color: f,
+                        italics: cell.italic(),
+                        underline: if cell.underline() {
+                            Stroke::new(1.0, f)
+                        } else {
+                            Stroke::NONE
+                        },
+                        ..Default::default()
+                    },
+                );
+                c += 1;
+            }
+            // each cell at its own column, whatever the font does with
+            // characters it lacks
+            let galley = ui.fonts_mut(|fonts| fonts.layout_job(job));
+            painter.galley(pos2(origin.x, y), galley, fg);
+        }
+        if !hide_cursor {
+            let r = Rect::from_min_size(
+                pos2(origin.x + ccol as f32 * cw, origin.y + crow as f32 * rh),
+                vec2(cw, rh),
+            );
+            if focused {
+                painter.rect_filled(r, 0.0, fg.gamma_multiply(0.6));
+            } else {
+                painter.rect_stroke(r, 0.0, Stroke::new(1.0, fg), egui::StrokeKind::Inside);
+            }
+        }
+        shown
+    });
+    app.terminal.scrolled = shown;
+    if session.exited() {
+        painter.text(
+            body.right_bottom() - vec2(8.0, 6.0),
+            Align2::RIGHT_BOTTOM,
+            "The shell has ended. Press New to start another.",
+            FontId::proportional(12.0),
+            t.dim_text,
+        );
+    }
+    resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Terminal, true, "Terminal"));
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+mod native {
+    use portable_pty::{CommandBuilder, MasterPty, PtySize};
+    use std::io::{Read, Write};
+    use std::num::NonZeroU16;
+    use std::path::PathBuf;
+    use std::sync::atomic::{AtomicBool, Ordering};
+    use std::sync::{Arc, Mutex};
+
+    /// Answers the questions programs ask the terminal (where the cursor
+    /// is), and keeps the title they set.
+    #[derive(Default)]
+    pub struct Replies {
+        pending: Vec<u8>,
+        title: String,
+    }
+
+    impl vt100::Callbacks for Replies {
+        fn unhandled_csi(
+            &mut self,
+            screen: &mut vt100::Screen,
+            i1: Option<u8>,
+            _i2: Option<u8>,
+            params: &[&[u16]],
+            c: char,
+        ) {
+            // DSR: report the cursor position, or that all is well
+            if c == 'n' && i1.is_none() {
+                match params.first().and_then(|p| p.first()) {
+                    Some(6) => {
+                        let (r, col) = screen.cursor_position();
+                        self.pending
+                            .extend(format!("\x1b[{};{}R", r + 1, col + 1).into_bytes());
+                    }
+                    Some(5) => self.pending.extend(b"\x1b[0n"),
+                    _ => {}
+                }
+            }
+            // DA: a VT100 with advanced video
+            if c == 'c' && i1.is_none() {
+                self.pending.extend(b"\x1b[?1;2c");
+            }
+        }
+
+        fn set_window_title(&mut self, _: &mut vt100::Screen, title: &[u8]) {
+            self.title = String::from_utf8_lossy(title).into_owned();
+        }
+    }
+
+    type Parser = vt100::Parser<Replies>;
+
+    pub struct Session {
+        parser: Arc<Mutex<Parser>>,
+        writer: Arc<Mutex<Box<dyn Write + Send>>>,
+        master: Box<dyn MasterPty + Send>,
+        child: Box<dyn portable_pty::Child + Send + Sync>,
+        size: (u16, u16),
+        exited: Arc<AtomicBool>,
+        shell: String,
+    }
+
+    fn nz(v: u16) -> NonZeroU16 {
+        NonZeroU16::new(v.max(1)).expect("not zero")
+    }
+
+    /// The user's shell: PowerShell on Windows, `$SHELL` elsewhere.
+    fn shell() -> CommandBuilder {
+        if cfg!(windows) {
+            let mut c = CommandBuilder::new("powershell.exe");
+            c.arg("-NoLogo");
+            c
+        } else {
+            let sh = std::env::var("SHELL").unwrap_or_else(|_| "/bin/sh".into());
+            CommandBuilder::new(sh)
+        }
+    }
+
+    impl Session {
+        pub fn start(
+            ctx: &egui::Context,
+            dir: Option<PathBuf>,
+            rows: u16,
+            cols: u16,
+        ) -> Result<Session, String> {
+            let pty = portable_pty::native_pty_system();
+            let size = PtySize {
+                rows,
+                cols,
+                pixel_width: 0,
+                pixel_height: 0,
+            };
+            let pair = pty.openpty(size).map_err(|e| e.to_string())?;
+            let mut cmd = shell();
+            let shell = cmd
+                .get_argv()
+                .first()
+                .map(|s| s.to_string_lossy().to_string())
+                .unwrap_or_default();
+            cmd.env("TERM", "xterm-256color");
+            cmd.env("COLORTERM", "truecolor");
+            cmd.env("TERM_PROGRAM", "NotepadEX");
+            let dir = dir.filter(|d| d.is_dir()).or_else(|| {
+                std::env::var_os(if cfg!(windows) { "USERPROFILE" } else { "HOME" })
+                    .map(PathBuf::from)
+            });
+            if let Some(d) = dir {
+                cmd.cwd(d);
+            }
+            let child = pair.slave.spawn_command(cmd).map_err(|e| e.to_string())?;
+            drop(pair.slave);
+            let mut reader = pair.master.try_clone_reader().map_err(|e| e.to_string())?;
+            let writer = Arc::new(Mutex::new(
+                pair.master.take_writer().map_err(|e| e.to_string())?,
+            ));
+            let parser = Arc::new(Mutex::new(vt100::Parser::new_with_callbacks(
+                nz(rows),
+                nz(cols),
+                5000,
+                Replies::default(),
+            )));
+            let exited = Arc::new(AtomicBool::new(false));
+            {
+                let parser = parser.clone();
+                let writer = writer.clone();
+                let exited = exited.clone();
+                let ctx = ctx.clone();
+                std::thread::spawn(move || {
+                    let mut buf = [0u8; 16 * 1024];
+                    loop {
+                        match reader.read(&mut buf) {
+                            Ok(0) | Err(_) => break,
+                            Ok(n) => {
+                                let replies = {
+                                    let mut p = parser.lock().expect("terminal");
+                                    p.process(&buf[..n]);
+                                    std::mem::take(&mut p.callbacks_mut().pending)
+                                };
+                                if !replies.is_empty() {
+                                    let mut w = writer.lock().expect("terminal");
+                                    let _ = w.write_all(&replies);
+                                    let _ = w.flush();
+                                }
+                                ctx.request_repaint();
+                            }
+                        }
+                    }
+                    exited.store(true, Ordering::Relaxed);
+                    ctx.request_repaint();
+                });
+            }
+            Ok(Session {
+                parser,
+                writer,
+                master: pair.master,
+                child,
+                size: (rows, cols),
+                exited,
+                shell,
+            })
+        }
+
+        pub fn write(&mut self, bytes: &[u8]) {
+            let mut w = self.writer.lock().expect("terminal");
+            let _ = w.write_all(bytes);
+            let _ = w.flush();
+        }
+
+        pub fn resize(&mut self, rows: u16, cols: u16) {
+            if self.size == (rows, cols) {
+                return;
+            }
+            self.size = (rows, cols);
+            let _ = self.master.resize(PtySize {
+                rows,
+                cols,
+                pixel_width: 0,
+                pixel_height: 0,
+            });
+            self.parser
+                .lock()
+                .expect("terminal")
+                .set_size(nz(rows), nz(cols));
+        }
+
+        pub fn with_screen<R>(&self, f: impl FnOnce(&vt100::Screen) -> R) -> R {
+            f(self.parser.lock().expect("terminal").screen())
+        }
+
+        pub fn with_screen_mut<R>(&self, f: impl FnOnce(&mut vt100::Screen) -> R) -> R {
+            f(self.parser.lock().expect("terminal").screen_mut())
+        }
+
+        pub fn contents(&self) -> String {
+            self.with_screen(|s| s.contents())
+        }
+
+        /// The title the shell set, else the shell's name.
+        pub fn title(&self) -> String {
+            let p = self.parser.lock().expect("terminal");
+            let t = &p.callbacks().title;
+            if t.is_empty() {
+                self.shell.clone()
+            } else {
+                t.clone()
+            }
+        }
+
+        pub fn exited(&self) -> bool {
+            self.exited.load(Ordering::Relaxed)
+        }
+    }
+
+    impl Drop for Session {
+        fn drop(&mut self) {
+            let _ = self.child.kill();
+        }
+    }
+}
+
+#[cfg(all(test, not(target_arch = "wasm32")))]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn keys() {
+        let none = egui::Modifiers::NONE;
+        assert_eq!(
+            key_bytes(egui::Key::Enter, none, false),
+            Some(b"\r".to_vec())
+        );
+        assert_eq!(
+            key_bytes(egui::Key::ArrowUp, none, false),
+            Some(b"\x1b[A".to_vec())
+        );
+        assert_eq!(
+            key_bytes(egui::Key::ArrowUp, none, true),
+            Some(b"\x1bOA".to_vec())
+        );
+        assert_eq!(
+            key_bytes(egui::Key::C, egui::Modifiers::CTRL, false),
+            Some(vec![3])
+        );
+        assert_eq!(
+            key_bytes(egui::Key::ArrowLeft, egui::Modifiers::CTRL, false),
+            Some(b"\x1b[1;5D".to_vec())
+        );
+        assert_eq!(indexed(196, true), Color32::from_rgb(255, 0, 0));
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn shell_echoes() {
+        let ctx = egui::Context::default();
+        let mut s = native::Session::start(&ctx, None, 24, 80).expect("a shell");
+        s.write(b"echo nex-$((40+2))\r");
+        let mut seen = false;
+        for _ in 0..100 {
+            std::thread::sleep(std::time::Duration::from_millis(50));
+            if s.contents().contains("nex-42") {
+                seen = true;
+                break;
+            }
+        }
+        assert!(seen, "{}", s.contents());
+    }
+}
