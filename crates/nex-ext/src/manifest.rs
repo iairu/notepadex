@@ -63,6 +63,8 @@ impl Provides {
                 | Provides::Languages
                 | Provides::Grammars
                 | Provides::LanguageServers
+                | Provides::ContextServers
+                | Provides::SlashCommands
                 | Provides::Snippets
         )
     }
