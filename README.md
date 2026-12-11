@@ -47,6 +47,8 @@ NotepadEX is a source code editor written from the ground up in Rust. The EX sta
 
 **NotepadEX is in early development.** The current build, [v0.2.5](https://github.com/iairu/notepadex/releases/tag/v0.2.5), is out for Windows, macOS, Linux and the web. Most of the menus, dialogs and shortcuts are in place, and work continues.
 
+Claude and other AI assistants can work with the open documents through NotepadEX's built-in MCP server, which is off until you turn it on in Preferences > MCP Server. See [docs/MCP.md](docs/MCP.md).
+
 ## Goals
 
 1. **A complete classic editor.** Every feature, every dialog and every menu entry, down to where each control sits in the Preferences window.

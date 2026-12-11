@@ -32,6 +32,7 @@ mod lsp;
 mod lsp_features;
 mod lsp_ui;
 mod macros;
+mod mcp;
 mod multiwindow;
 mod native_lang;
 mod netpath;
@@ -65,6 +66,14 @@ mod wrap;
 
 #[cfg(not(target_arch = "wasm32"))]
 fn main() -> eframe::Result {
+    // `--mcp-stdio`: the MCP server for Claude Desktop and other clients
+    // that talk over standard input and output (see mcp/bridge.rs)
+    if std::env::args_os()
+        .nth(1)
+        .is_some_and(|a| a == "--mcp-stdio")
+    {
+        std::process::exit(mcp::bridge::run());
+    }
     startup::begin();
     let args: Vec<std::ffi::OsString> = std::env::args_os().skip(1).collect();
     // a window opened for a tab dragged out of another one

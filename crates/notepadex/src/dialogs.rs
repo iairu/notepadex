@@ -38,6 +38,8 @@ pub const PREFERENCE_PAGES: &[(&str, &str)] = &[
     ("Performance", "IDD_PREFERENCE_SUB_PERFORMANCE"),
     ("Cloud & Link", "IDD_PREFERENCE_SUB_CLOUD_LINK"),
     ("Search Engine", "IDD_PREFERENCE_SUB_SEARCHENGINE"),
+    // NotepadEX's own page (not in Notepad++): see mcp/mod.rs
+    (crate::mcp::PAGE, "IDD_PREFERENCE_SUB_MCP"),
     ("MISC.", "IDD_PREFERENCE_SUB_MISC"),
 ];
 
