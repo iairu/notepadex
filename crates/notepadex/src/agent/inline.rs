@@ -1,0 +1,494 @@
+//! Edit > Inline Assist, forked from Zed's inline assistant: a prompt
+//! that opens over the selection (or at the caret), sends the document
+//! around it to the Ollama model with Zed's content prompt, and shows the
+//! rewrite as a diff to Accept or Reject. Accept replaces the selection
+//! (inserts at the caret) as one undo step.
+
+use super::ollama::{self, Event};
+use crate::app::App;
+use egui::{RichText, Ui};
+use serde_json::json;
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::mpsc::Receiver;
+use std::sync::Arc;
+
+/// The most of the document sent on each side of the selection.
+const CONTEXT_CHARS: usize = 12_000;
+
+#[derive(Debug, Clone, PartialEq)]
+pub enum State {
+    Prompt,
+    Generating,
+    Done,
+    Error(String),
+}
+
+pub struct Inline {
+    tab_id: u64,
+    /// The selection, in characters; equal when inserting at the caret.
+    start: usize,
+    end: usize,
+    original: String,
+    pub prompt: String,
+    pub state: State,
+    /// What the model wrote so far.
+    raw: String,
+    rx: Option<Receiver<Event>>,
+    cancel: Arc<AtomicBool>,
+    focus: bool,
+}
+
+impl Inline {
+    fn insert(&self) -> bool {
+        self.start == self.end
+    }
+
+    /// The rewrite: the model's code block, or all it wrote. A selection
+    /// of whole lines keeps its last line break.
+    pub fn output(&self) -> String {
+        let mut out = extract(&self.raw);
+        if self.original.ends_with('\n') && !out.is_empty() && !out.ends_with('\n') {
+            out.push('\n');
+        }
+        out
+    }
+}
+
+/// The text of the first fenced block of an answer (as far as it goes
+/// while it streams), else the answer itself, thinking removed.
+pub fn extract(raw: &str) -> String {
+    let (_, text) = super::split_thinking(raw);
+    let Some(open) = text.find("```") else {
+        return text.trim_matches('\n').to_string();
+    };
+    let after = &text[open + 3..];
+    // the language after the fence
+    let body = match after.find('\n') {
+        Some(nl) => &after[nl + 1..],
+        None => return String::new(),
+    };
+    let body = match body.find("\n```") {
+        Some(close) => &body[..close + 1],
+        None => body.strip_suffix("```").unwrap_or(body),
+    };
+    body.strip_suffix('\n').unwrap_or(body).to_string()
+}
+
+/// Zed's content prompt for a document, the selection marked.
+pub fn content_prompt(
+    language: &str,
+    text: &str,
+    start: usize,
+    end: usize,
+    user_prompt: &str,
+) -> String {
+    let chars: Vec<char> = text.chars().collect();
+    let from = start.saturating_sub(CONTEXT_CHARS);
+    let to = (end + CONTEXT_CHARS).min(chars.len());
+    let truncated = from > 0 || to < chars.len();
+    let before: String = chars[from..start].iter().collect();
+    let section: String = chars[start..end].iter().collect();
+    let after: String = chars[end..to].iter().collect();
+    let insert = start == end;
+    let kind = if language.is_empty() || language.eq_ignore_ascii_case("normal text") {
+        "text"
+    } else {
+        "code"
+    };
+    let mut p = String::new();
+    if kind == "code" {
+        p.push_str(&format!(
+            "Here's a file of {language} that I'm going to ask you to make an edit to.\n\n"
+        ));
+    } else {
+        p.push_str("Here's a file of text that I'm going to ask you to make an edit to.\n\n");
+    }
+    if insert {
+        p.push_str(
+            "The point you'll need to insert at is marked with <insert_here></insert_here>.\n\n",
+        );
+        p.push_str(&format!(
+            "<document>\n{before}<insert_here></insert_here>{after}\n</document>\n\n"
+        ));
+    } else {
+        p.push_str("The section you'll need to rewrite is marked with <rewrite_this></rewrite_this> tags.\n\n");
+        p.push_str(&format!(
+            "<document>\n{before}<rewrite_this>\n{section}\n</rewrite_this>{after}\n</document>\n\n"
+        ));
+    }
+    if truncated {
+        p.push_str("The context around the relevant section has been truncated (possibly in the middle of a line) for brevity.\n\n");
+    }
+    if insert {
+        p.push_str(&format!(
+            "You can't replace {kind}, your answer will be inserted in place of the `<insert_here></insert_here>` tags. Don't include the insert_here tags in your output.\n\n\
+             Generate {kind} based on the following prompt:\n\n<prompt>\n{user_prompt}\n</prompt>\n\n\
+             Match the indentation in the original file in the inserted {kind}, don't include any indentation on blank lines.\n\n\
+             Return ONLY the {kind} to insert. Do NOT include any XML tags like <document>, <insert_here>, or any surrounding markup from the input.\n\n\
+             Respond with a code block containing the {kind} to insert. Replace {{INSERTED_CODE}} with your actual {kind}:\n\n```\n{{INSERTED_CODE}}\n```"
+        ));
+    } else {
+        p.push_str(&format!(
+            "Edit the section of {kind} in <rewrite_this></rewrite_this> tags based on the following prompt:\n\n<prompt>\n{user_prompt}\n</prompt>\n\n\
+             And here's the section to rewrite based on that prompt again for reference:\n\n<rewrite_this>\n{section}\n</rewrite_this>\n\n\
+             Only make changes that are necessary to fulfill the prompt, leave everything else as-is. All surrounding {kind} will be preserved.\n\n\
+             Start at the indentation level in the original file in the rewritten {kind}. Don't stop until you've rewritten the entire section, even if you have no more changes to make, always write out the whole section with no unnecessary elisions.\n\n\
+             Return ONLY the rewritten {kind}. Do NOT include any XML tags like <document>, <rewrite_this>, or any surrounding markup from the input.\n\n\
+             Respond with a code block containing the rewritten {kind}. Replace {{REWRITTEN_CODE}} with your actual rewritten {kind}:\n\n```\n{{REWRITTEN_CODE}}\n```"
+        ));
+    }
+    p
+}
+
+/// Edit > Inline Assist: opens the prompt over the active document's
+/// selection.
+pub fn start(app: &mut App) {
+    if app.tabs.is_empty() {
+        app.new_document();
+    }
+    let i = app.active.min(app.tabs.len() - 1);
+    if app.tabs[i].view.read_only {
+        app.dialogs
+            .message("Inline Assist", "The document is read-only.");
+        return;
+    }
+    let doc = &app.tabs[i].doc;
+    let (a, c) = (doc.sel.anchor, doc.sel.caret);
+    let (start, end) = (a.min(c), a.max(c));
+    // the prompt already open on this selection: back to it
+    if let Some(open) = &mut app.agent.inline {
+        if open.tab_id == app.tabs[i].id && open.start == start && open.end == end {
+            open.focus = true;
+            return;
+        }
+    }
+    app.agent.inline = Some(Inline {
+        tab_id: app.tabs[i].id,
+        start,
+        end,
+        original: doc.slice(start, end),
+        prompt: String::new(),
+        state: State::Prompt,
+        raw: String::new(),
+        rx: None,
+        cancel: Arc::new(AtomicBool::new(false)),
+        focus: true,
+    });
+}
+
+fn generate(app: &mut App, ctx: &egui::Context) {
+    let Some(il) = app.agent.inline.as_ref() else {
+        return;
+    };
+    let Some(i) = app.tabs.iter().position(|t| t.id == il.tab_id) else {
+        app.agent.inline = None;
+        return;
+    };
+    if app.agent.settings.model.is_empty() {
+        if let Some(il) = app.agent.inline.as_mut() {
+            il.state =
+                State::Error("Choose a model first (ollama pull qwen3 if there is none).".into());
+        }
+        return;
+    }
+    let language = crate::lsp::language_of(app, i).short_name.to_string();
+    let text = app.tabs[i].doc.text();
+    let prompt = content_prompt(&language, &text, il.start, il.end, il.prompt.trim());
+    let a = &app.agent;
+    let mut body = json!({
+        "model": a.settings.model,
+        "messages": [{ "role": "user", "content": prompt }],
+        "stream": true,
+        "keep_alive": "30m",
+        "options": { "num_ctx": a.num_ctx() },
+    });
+    // an edit wants the answer, not the thought process
+    if a.model().is_some_and(|m| m.supports_thinking()) {
+        body["think"] = json!(false);
+    }
+    let url = a.settings.base_url();
+    let (tx, rx) = std::sync::mpsc::channel();
+    let cancel = Arc::new(AtomicBool::new(false));
+    let c = cancel.clone();
+    let wake = ctx.clone();
+    std::thread::spawn(move || {
+        ollama::stream_chat(&url, &body, &c, &tx, &|| wake.request_repaint());
+    });
+    let il = app.agent.inline.as_mut().expect("open");
+    il.raw.clear();
+    il.rx = Some(rx);
+    il.cancel = cancel;
+    il.state = State::Generating;
+}
+
+fn close(app: &mut App) {
+    if let Some(il) = app.agent.inline.take() {
+        il.cancel.store(true, Ordering::Relaxed);
+        if let Some(i) = app.tabs.iter().position(|t| t.id == il.tab_id) {
+            app.activate(i);
+            app.tabs[i].view.focus = true;
+        }
+    }
+}
+
+fn accept(app: &mut App, ctx: &egui::Context) {
+    let Some(il) = app.agent.inline.as_ref() else {
+        return;
+    };
+    let Some(i) = app.tabs.iter().position(|t| t.id == il.tab_id) else {
+        app.agent.inline = None;
+        return;
+    };
+    let output = il.output();
+    let doc = &mut app.tabs[i].doc;
+    if il.end > doc.len_chars() || doc.slice(il.start, il.end) != il.original {
+        let msg = "The text changed since the prompt was opened; nothing was replaced.".to_string();
+        if let Some(il) = app.agent.inline.as_mut() {
+            il.state = State::Error(msg);
+        }
+        return;
+    }
+    let (start, end) = (il.start, il.end);
+    doc.select(start, end);
+    doc.begin_undo_group();
+    doc.insert(&output);
+    doc.end_undo_group();
+    app.tabs[i].view.reveal_caret = true;
+    app.notify(ctx, "Inline Assist: applied");
+    close(app);
+}
+
+/// Every frame: the streamed answer, and the prompt over the editor.
+pub fn frame(app: &mut App, ctx: &egui::Context) {
+    let Some(il) = app.agent.inline.as_mut() else {
+        return;
+    };
+    if let Some(rx) = &il.rx {
+        for e in rx.try_iter() {
+            match e {
+                Event::Text(t) => il.raw.push_str(&t),
+                Event::Thinking(_) | Event::ToolCalls(_) => {}
+                Event::Done { .. } => il.state = State::Done,
+                Event::Error(e) => il.state = State::Error(e),
+            }
+        }
+        if il.state != State::Generating {
+            il.rx = None;
+            if il.state == State::Done && il.output().trim().is_empty() && !il.original.is_empty() {
+                il.state = State::Error("The model gave back nothing to put there.".into());
+            }
+        }
+    }
+    // the prompt shows over its own document only
+    let Some(i) = app.tabs.iter().position(|t| t.id == il.tab_id) else {
+        app.agent.inline = None;
+        return;
+    };
+    if i != app.active.min(app.tabs.len() - 1) {
+        return;
+    }
+    let anchor = app.tabs[i].view.caret_rect;
+    let area = app.tabs[i].view.text_rect.unwrap_or(egui::Rect::NOTHING);
+    let width = if area.is_positive() {
+        (area.width() - 24.0).clamp(320.0, 720.0)
+    } else {
+        520.0
+    };
+    let pos = match anchor {
+        Some(r) if area.is_positive() => egui::pos2(
+            area.left() + 12.0,
+            (r.bottom() + 4.0).min(area.bottom() - 60.0),
+        ),
+        _ => ctx.content_rect().center_top() + egui::vec2(-width / 2.0, 80.0),
+    };
+    let mut action = None;
+    let t = app.theme;
+    let mut il = app.agent.inline.take().expect("open");
+    egui::Area::new(egui::Id::unique("inline_assist"))
+        .order(egui::Order::Foreground)
+        .fixed_pos(pos)
+        .show(ctx, |ui| {
+            egui::Frame::popup(ui.style())
+                .fill(t.dialog_bg)
+                .show(ui, |ui| {
+                    ui.set_width(width);
+                    ui.visuals_mut().override_text_color = Some(t.text);
+                    action = inline_ui(ui, &mut il, &mut app.agent);
+                });
+        });
+    app.agent.inline = Some(il);
+    match action {
+        Some(InlineAction::Generate) => generate(app, ctx),
+        Some(InlineAction::Stop) => {
+            if let Some(il) = app.agent.inline.as_mut() {
+                il.cancel.store(true, Ordering::Relaxed);
+                il.rx = None;
+                il.state = State::Done;
+            }
+        }
+        Some(InlineAction::Accept) => accept(app, ctx),
+        Some(InlineAction::Close) => close(app),
+        None => {}
+    }
+}
+
+enum InlineAction {
+    Generate,
+    Stop,
+    Accept,
+    Close,
+}
+
+fn inline_ui(ui: &mut Ui, il: &mut Inline, agent: &mut super::Agent) -> Option<InlineAction> {
+    let mut action = None;
+    let escape = ui.input_mut(|i| i.consume_key(egui::Modifiers::NONE, egui::Key::Escape));
+    ui.horizontal(|ui| {
+        ui.label(RichText::new("Assist").strong());
+        let hint = if il.insert() {
+            "Ask to generate text at the caret…"
+        } else {
+            "Ask to transform the selection…"
+        };
+        let r = ui.add_enabled(
+            il.state != State::Generating,
+            egui::TextEdit::singleline(&mut il.prompt)
+                .id_salt("inline_prompt")
+                .hint_text(hint)
+                .desired_width((ui.available_width() - 190.0).max(120.0)),
+        );
+        if il.focus {
+            r.request_focus();
+            il.focus = false;
+        }
+        let entered = r.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));
+        if entered && !il.prompt.trim().is_empty() && il.state != State::Generating {
+            action = Some(InlineAction::Generate);
+        }
+        super::model_picker(ui, agent, "inline_model", 150.0);
+        if ui.small_button("✕").on_hover_text("Close (Esc)").clicked() {
+            action = Some(InlineAction::Close);
+        }
+    });
+    if agent.models_error.is_some() && agent.models.is_empty() {
+        ui.label(
+            RichText::new(agent.models_error.clone().unwrap_or_default())
+                .small()
+                .color(ui.visuals().error_fg_color),
+        );
+    }
+    match &il.state {
+        State::Prompt => {
+            ui.horizontal(|ui| {
+                if ui
+                    .add_enabled(!il.prompt.trim().is_empty(), egui::Button::new("Generate"))
+                    .on_hover_text("Enter")
+                    .clicked()
+                {
+                    action = Some(InlineAction::Generate);
+                }
+                ui.label(
+                    RichText::new(if il.insert() {
+                        "Inserts at the caret"
+                    } else {
+                        "Rewrites the selection"
+                    })
+                    .small()
+                    .weak(),
+                );
+            });
+        }
+        State::Generating => {
+            ui.horizontal(|ui| {
+                ui.spinner();
+                ui.label("Generating…");
+                if ui.button("Stop").clicked() {
+                    action = Some(InlineAction::Stop);
+                }
+            });
+            let lines = super::diff_lines(&il.original, &il.output(), 3);
+            super::diff_ui(ui, "inline_diff", &lines, 280.0);
+        }
+        State::Done => {
+            let lines = super::diff_lines(&il.original, &il.output(), 3);
+            super::diff_ui(ui, "inline_diff", &lines, 320.0);
+            let accept_key = ui.input(|i| {
+                i.key_pressed(egui::Key::Enter) && (i.modifiers.command || i.modifiers.alt)
+            });
+            ui.horizontal(|ui| {
+                if ui
+                    .button(RichText::new("Accept").strong())
+                    .on_hover_text("Ctrl+Enter")
+                    .clicked()
+                    || accept_key
+                {
+                    action = Some(InlineAction::Accept);
+                }
+                if ui.button("Reject").on_hover_text("Esc").clicked() {
+                    action = Some(InlineAction::Close);
+                }
+                if ui
+                    .button("Regenerate")
+                    .on_hover_text("Ask again; change the prompt above first if you like")
+                    .clicked()
+                {
+                    action = Some(InlineAction::Generate);
+                }
+            });
+        }
+        State::Error(e) => {
+            ui.add(egui::Label::new(RichText::new(e).color(ui.visuals().error_fg_color)).wrap());
+            if ui.button("Try Again").clicked() {
+                action = Some(InlineAction::Generate);
+            }
+        }
+    }
+    if escape && action.is_none() {
+        action = Some(if il.state == State::Generating {
+            InlineAction::Stop
+        } else {
+            InlineAction::Close
+        });
+    }
+    action
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_code_block_is_the_rewrite() {
+        assert_eq!(extract("Sure:\n```rust\nfn a() {}\n```\nDone"), "fn a() {}");
+        // while it streams
+        assert_eq!(extract("```py\nprint(1)\npri"), "print(1)\npri");
+        assert_eq!(extract("```"), "");
+        assert_eq!(extract("<think>x</think>plain answer\n"), "plain answer");
+        assert_eq!(extract("```\na\n\nb\n```"), "a\n\nb");
+    }
+
+    #[test]
+    fn the_prompt_marks_the_selection() {
+        let p = content_prompt("Rust", "fn a() {}\nfn b() {}\n", 10, 19, "rename to c");
+        assert!(p.starts_with("Here's a file of Rust"));
+        assert!(p.contains("fn a() {}\n<rewrite_this>\nfn b() {}\n</rewrite_this>"));
+        assert!(p.contains("<prompt>\nrename to c\n</prompt>"));
+        assert!(!p.contains("truncated"));
+        let q = content_prompt("", "hello world", 5, 5, "add a comma");
+        assert!(q.contains("hello<insert_here></insert_here> world"));
+        assert!(q.contains("file of text"));
+    }
+
+    #[test]
+    fn long_documents_are_cut_around_the_selection() {
+        let text = "x".repeat(CONTEXT_CHARS * 3);
+        let p = content_prompt(
+            "Rust",
+            &text,
+            CONTEXT_CHARS * 3 / 2,
+            CONTEXT_CHARS * 3 / 2,
+            "y",
+        );
+        assert!(p.contains("truncated"));
+        assert!(p.len() < CONTEXT_CHARS * 3);
+    }
+}

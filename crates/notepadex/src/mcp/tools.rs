@@ -6,7 +6,8 @@ use serde_json::{json, Value};
 
 /// Tools that change documents or files: refused unless Preferences >
 /// MCP Server > "Allow changes to documents" is checked.
-const CHANGING: &[&str] = &[
+pub const CHANGING: &[&str] = &[
+    "create_file",
     "replace_text",
     "insert_text",
     "replace_selection",
@@ -37,7 +38,7 @@ pub fn definitions() -> Vec<Value> {
             "annotations": {
                 "title": title,
                 "readOnlyHint": !changes && !matches!(name, "open_file" | "new_document" | "activate_document" | "select_range" | "close_document"),
-                "destructiveHint": matches!(name, "set_document_text" | "save_document" | "run_command"),
+                "destructiveHint": matches!(name, "set_document_text" | "save_document" | "run_command" | "create_file"),
                 "openWorldHint": false,
             }
         })
@@ -99,6 +100,19 @@ pub fn definitions() -> Vec<Value> {
             "New document",
             "Opens a new, untitled document, optionally with text, and makes it active.",
             schema(json!({ "text": { "type": "string" } }), &[]),
+        ),
+        tool(
+            "create_file",
+            "Create a file",
+            "Creates a new file with text and opens it in a new tab. With path, the file is written to disk (a relative path is taken from the active document's folder; missing folders are made) and an existing file is only replaced when overwrite is true. Without path, a new untitled tab is opened that the user can save later.",
+            schema(
+                json!({
+                    "path": { "type": "string", "description": "Where to write the file: absolute, or relative to the active document's folder. Leave out for an untitled tab." },
+                    "text": { "type": "string", "description": "The file's contents." },
+                    "overwrite": { "type": "boolean", "description": "Replace the file when it exists. Default false." }
+                }),
+                &["text"],
+            ),
         ),
         tool(
             "activate_document",
@@ -215,7 +229,7 @@ pub fn call(
     if app.tabs.is_empty()
         && !matches!(
             name,
-            "open_file" | "new_document" | "list_commands" | "list_documents"
+            "open_file" | "new_document" | "create_file" | "list_commands" | "list_documents"
         )
     {
         return Err("No document is open.".into());
@@ -245,6 +259,7 @@ pub fn call(
             }
             Ok(to_text(&info(app, i)))
         }
+        "create_file" => create_file(app, args),
         "activate_document" => {
             let i = document(app, args)?;
             app.activate(i);
@@ -611,6 +626,99 @@ fn open_file(app: &mut App, args: &Value) -> Result<String, String> {
             )
         })?;
     Ok(to_text(&info(app, i)))
+}
+
+/// Where `create_file` writes a path: as given when absolute, otherwise
+/// in the folder of the active document.
+pub fn resolve_path(app: &App, path: &str) -> Result<std::path::PathBuf, String> {
+    let path = std::path::PathBuf::from(path.trim());
+    if path.as_os_str().is_empty() {
+        return Err("The path is empty.".into());
+    }
+    if path.is_absolute() {
+        return Ok(path);
+    }
+    let base = app
+        .tabs
+        .get(app.active)
+        .and_then(|t| t.doc.path.as_ref())
+        .and_then(|p| p.parent())
+        .ok_or_else(|| {
+            "The active document has no folder to put a relative path in: give an absolute path."
+                .to_string()
+        })?;
+    Ok(base.join(path))
+}
+
+fn create_file(app: &mut App, args: &Value) -> Result<String, String> {
+    let text = string(args, "text")?;
+    let path = args
+        .get("path")
+        .and_then(Value::as_str)
+        .map(str::trim)
+        .filter(|p| !p.is_empty());
+    let Some(path) = path else {
+        app.new_document();
+        let i = app.active;
+        app.tabs[i].doc.insert(text);
+        return Ok(to_text(&json!({
+            "created": "untitled",
+            "document": info(app, i),
+        })));
+    };
+    let path = resolve_path(app, path)?;
+    let overwrite = args
+        .get("overwrite")
+        .and_then(Value::as_bool)
+        .unwrap_or(false);
+    if path.is_dir() {
+        return Err(format!("{} is a folder.", path.display()));
+    }
+    let existed = path.exists();
+    if existed && !overwrite {
+        return Err(format!(
+            "{} already exists. Set overwrite to replace it, or choose another path.",
+            path.display()
+        ));
+    }
+    // an open tab of the file with unsaved changes would lose them
+    if existed {
+        let canonical = std::fs::canonicalize(&path).unwrap_or(path.clone());
+        if app
+            .tabs
+            .iter()
+            .any(|t| t.doc.path.as_deref() == Some(&canonical) && t.doc.is_dirty())
+        {
+            return Err(format!(
+                "{} is open with unsaved changes; edit that document instead.",
+                path.display()
+            ));
+        }
+    }
+    if let Some(dir) = path.parent() {
+        std::fs::create_dir_all(dir)
+            .map_err(|e| format!("Cannot make the folder {}: {e}", dir.display()))?;
+    }
+    std::fs::write(&path, text).map_err(|e| format!("Cannot write {}: {e}", path.display()))?;
+    app.open_path(&path);
+    let canonical = std::fs::canonicalize(&path).unwrap_or(path.clone());
+    if let Some(i) = app
+        .tabs
+        .iter()
+        .position(|t| t.doc.path.as_deref() == Some(&canonical))
+    {
+        // a tab that had the file open shows what was written
+        if existed && app.tabs[i].doc.text() != text {
+            app.tabs[i].doc.set_text(text);
+            app.tabs[i].doc.mark_clean();
+        }
+        return Ok(to_text(&json!({
+            "created": path.display().to_string(),
+            "replaced": existed,
+            "document": info(app, i),
+        })));
+    }
+    Ok(format!("Wrote {}.", path.display()))
 }
 
 fn save(app: &mut App, args: &Value) -> Result<String, String> {

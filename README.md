@@ -54,6 +54,8 @@ NotepadEX is a source code editor written from the ground up in Rust. The EX sta
 
 Claude and other AI assistants can work with the open documents through NotepadEX's built-in MCP server, which is off until you turn it on in Preferences > MCP Server. See [docs/MCP.md](docs/MCP.md).
 
+NotepadEX also has Zed's agent panel and inline assistant, running on the models of your own [Ollama](https://ollama.com) server: View > Agent Panel reads, edits and creates files in your project (each change waits for your Allow), and Edit > Inline Assist (Ctrl+Shift+I) rewrites the selection. See [docs/AGENT.md](docs/AGENT.md).
+
 ## How it compares
 
 NotepadEX compared with nine other editors and note apps, as the share of 66 features in 7 areas that each one has built in (partial counts half; plugins and extensions count nothing). The full matrix, with notes on every cell and the list of NotepadEX's open gaps, is on [notepadex.com/compare](https://www.notepadex.com/compare/).
