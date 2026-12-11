@@ -4,7 +4,7 @@ use crate::app::App;
 use crate::dialog::{self, DialogState, DLU_X, DLU_Y};
 use crate::resources;
 use crate::theme::{Mode, Tone};
-use egui::{pos2, vec2, Align, Layout, Rect, Sense, Stroke};
+use egui::{pos2, vec2, Align, Layout, Rect};
 use nex_rc::{Control, ControlKind, Dialog};
 
 /// Preferences categories in Notepad++ order, with their sub-dialogs.
@@ -45,6 +45,8 @@ pub const PREFERENCE_PAGES: &[(&str, &str)] = &[
     ("Search Engine", "IDD_PREFERENCE_SUB_SEARCHENGINE"),
     // NotepadEX's own page (not in Notepad++): see mcp/mod.rs
     (crate::mcp::PAGE, "IDD_PREFERENCE_SUB_MCP"),
+    // NotepadEX's own page (not in Notepad++): see integrations.rs
+    (crate::integrations::PAGE, "IDD_PREFERENCE_SUB_INTEGRATIONS"),
     ("MISC.", "IDD_PREFERENCE_SUB_MISC"),
 ];
 
@@ -89,6 +91,7 @@ fn label_for(dlg: &Dialog, c: &Control) -> Option<String> {
 /// position ("..." buttons, arrows, fields between two texts).
 const SETTING_NAMES: &[(&str, &str)] = &[
     ("IDC_CARETBLINKRATE_SLIDER", "Blink rate"),
+    ("IDC_BORDERWIDTH_SLIDER", "Width"),
     (
         "IDC_BUTTON_LAUNCHSTYLECONF_CRLF",
         "Custom Color: Style Configurator",
@@ -223,9 +226,35 @@ pub fn preference_settings() -> Vec<(usize, String, String)> {
     out
 }
 
-/// Index of "Dark Mode" in [`PREFERENCE_PAGES`], and the first radio
-/// button of its two groups.
-const DARK_MODE_PAGE: usize = 5;
+/// The labels of [`preference_settings`] in lower case, by page: what the
+/// search field of Preferences looks through.
+fn preference_labels() -> &'static [(usize, String)] {
+    static LABELS: std::sync::OnceLock<Vec<(usize, String)>> = std::sync::OnceLock::new();
+    LABELS.get_or_init(|| {
+        preference_settings()
+            .into_iter()
+            .map(|(page, _, label)| {
+                // without "Preferences: Page: "
+                let rest = label
+                    .splitn(3, ": ")
+                    .nth(2)
+                    .unwrap_or(&label)
+                    .to_lowercase();
+                (page, rest)
+            })
+            .collect()
+    })
+}
+
+/// Index of "Dark Mode" in [`PREFERENCE_PAGES`] (found by its title, as
+/// NotepadEX's own pages shift the others), and the first radio button
+/// of its two groups.
+fn dark_mode_page() -> usize {
+    PREFERENCE_PAGES
+        .iter()
+        .position(|(t, _)| *t == crate::window_prefs::DARK_MODE)
+        .expect("the Dark Mode page")
+}
 const MODE_RADIOS: &str = "IDC_RADIO_DARKMODE_LIGHTMODE";
 const TONE_RADIOS: &str = "IDC_RADIO_DARKMODE_BLACK";
 
@@ -572,7 +601,7 @@ impl Dialogs {
     /// The theme chosen on the Dark Mode page. `system_dark` answers
     /// "Follow Windows".
     pub fn theme_mode(&self, system_dark: bool) -> Mode {
-        let page = &self.preference_pages[DARK_MODE_PAGE];
+        let page = &self.preference_pages[dark_mode_page()];
         let dark = match page.radio(MODE_RADIOS).as_str() {
             "IDC_RADIO_DARKMODE_DARKMODE" => true,
             "IDC_RADIO_DARKMODE_FOLLOWWINDOWS" => system_dark,
@@ -597,7 +626,7 @@ impl Dialogs {
 
     /// Picks radio buttons of the Dark Mode page (by identifier).
     pub fn set_theme_radios(&mut self, mode: Option<&str>, tone: Option<&str>) {
-        let page = &mut self.preference_pages[DARK_MODE_PAGE];
+        let page = &mut self.preference_pages[dark_mode_page()];
         for (group, value) in [(MODE_RADIOS, mode), (TONE_RADIOS, tone)] {
             if let Some(value) = value {
                 page.texts
@@ -719,38 +748,16 @@ fn show_find(app: &mut App, ctx: &egui::Context) {
         &visible,
         |ui, origin| {
             // tab strip across the top of the dialog
-            let v = ui.visuals();
-            let (text, active, inactive, edge) = (
-                v.text_color(),
-                v.extreme_bg_color,
-                v.widgets.inactive.weak_bg_fill,
-                v.widgets.inactive.bg_stroke.color,
+            let strip = Rect::from_min_max(
+                pos2(origin.x + 8.0, origin.y + 2.0),
+                pos2(origin.x + dialog::size_px(dlg).x - 8.0, origin.y + 25.0),
             );
-            let mut x = origin.x + 4.0;
-            let font = dialog::font();
-            for (i, title) in FIND_TABS.iter().enumerate() {
-                let galley = ui
-                    .painter()
-                    .layout_no_wrap(title.to_string(), font.clone(), text);
-                let rect = Rect::from_min_size(
-                    pos2(x, origin.y + 3.0),
-                    vec2(galley.size().x + 14.0, 20.0),
-                );
-                let resp = ui.interact(rect, ui.scope_id().with(("find_tab", i)), Sense::click());
-                crate::a11y::tab(&resp, title, i == tab);
-                let fill = if i == tab { active } else { inactive };
-                ui.painter().rect_filled(rect, 0.0, fill);
-                ui.painter().rect_stroke(
-                    rect,
-                    0.0,
-                    Stroke::new(1.0, edge),
-                    egui::StrokeKind::Inside,
-                );
-                ui.painter().galley(rect.min + vec2(7.0, 3.0), galley, text);
-                if resp.clicked() {
-                    new_tab = i;
-                }
-                x = rect.right() - 1.0;
+            let labels: Vec<String> = FIND_TABS
+                .iter()
+                .map(|t| crate::native_lang::title(t).into_owned())
+                .collect();
+            if let Some(i) = dialog::tabs(ui, strip, &labels, tab, "find_tab") {
+                new_tab = i;
             }
         },
     );
@@ -908,7 +915,6 @@ fn show_preferences(app: &mut App, ctx: &egui::Context) {
     let system_dark = ctx.system_theme() != Some(egui::Theme::Light);
     let dark = app.dialogs.theme_mode(system_dark) != Mode::Light;
     let d = &mut app.dialogs;
-    let dlg = resources::dialog("IDD_PREFERENCE_BOX");
     let page = d
         .preferences
         .selected
@@ -941,27 +947,39 @@ fn show_preferences(app: &mut App, ctx: &egui::Context) {
     let mut open = true;
     let mut page_events = dialog::DialogEvents::default();
     let mut reset_to = None;
-    let events = dialog::show_window(
+    let page_height = dialog::size_px(sub).y;
+    let filter_ready = !d.preferences.text("#filter").trim().is_empty();
+    let settings = if filter_ready {
+        preference_labels()
+    } else {
+        &[]
+    };
+    let matches = |i: usize, query: &str| {
+        settings
+            .iter()
+            .any(|(p, label)| *p == i && label.contains(query))
+    };
+    let titles = d
+        .preferences
+        .items
+        .get("IDC_LIST_DLGTITLE")
+        .cloned()
+        .unwrap_or_default();
+    let outcome = crate::prefs_window::show(
         ctx,
-        dlg,
-        "Preferences",
         &mut open,
         &mut d.preferences,
-        &all,
+        &titles,
+        page_height,
+        &matches,
         |ui, origin| {
-            // The sub-dialog is a child window at its own template position.
-            let sub_origin = origin
-                + vec2(
-                    (sub.x as f32 * DLU_X).round(),
-                    (sub.y as f32 * DLU_Y).round(),
-                );
-            page_events = dialog::show_controls(ui, sub, sub_origin, page_state, &visible);
+            page_events = dialog::show_controls(ui, sub, origin, page_state, &visible);
             if title == crate::window_prefs::DARK_MODE {
-                reset_to = reset_menu(ui, sub, sub_origin, page_state);
+                reset_to = reset_menu(ui, sub, origin, page_state);
             }
         },
     );
-    if events.clicked.as_deref() == Some("IDC_BUTTON_CLOSE") {
+    if outcome.close {
         open = false;
     }
     let page_state = &mut d.preference_pages[page];
@@ -1539,6 +1557,11 @@ mod tests {
         assert!(has(
             "Preferences: Print: Margin Setting (Unit:mm): Bottom (field)"
         ));
-        assert!(has("Preferences: MISC.: Mute all sounds"));
+        assert!(has("Preferences: MISC.: Application: Mute all sounds"));
+        if std::env::var_os("PRINT_SETTINGS").is_some() {
+            for s in &all {
+                eprintln!("{}", s.2);
+            }
+        }
     }
 }

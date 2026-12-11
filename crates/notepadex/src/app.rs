@@ -160,6 +160,9 @@ pub struct App {
     /// The MCP server (Preferences > MCP Server); the web app has none.
     #[cfg_attr(target_arch = "wasm32", allow(dead_code))]
     pub mcp: crate::mcp::Mcp,
+    /// Tools > Integrations: the requests on their way (none in the web app).
+    #[cfg_attr(target_arch = "wasm32", allow(dead_code))]
+    pub integrations: crate::integrations::Integrations,
     /// Git: the margin marks, the branch and the Git Panel (crate::git).
     pub git: crate::git::Git,
     /// View > Terminal (crate::terminal).
@@ -1018,6 +1021,7 @@ impl App {
             switcher: Default::default(),
             prefs_state: Default::default(),
             mcp: Default::default(),
+            integrations: Default::default(),
             git: Default::default(),
             terminal: Default::default(),
             agent: Default::default(),
@@ -2916,6 +2920,7 @@ impl App {
         crate::prefs::frame(self, &ctx);
         crate::mcp::frame(self, &ctx);
         crate::agent::frame(self, &ctx);
+        crate::integrations::frame(self, &ctx);
         crate::git::frame(self, &ctx);
         crate::file_watch::frame(self, &ctx);
         crate::switcher::frame(self, &ctx);

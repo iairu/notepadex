@@ -231,6 +231,7 @@ ${body}
   </main>
   <footer class="foot">
     <p class="small">NotepadEX is free software under the <a href="${REPO}/blob/main/LICENSE">GNU General Public License, version 3</a>. Source code on <a href="${REPO}">GitHub</a>.</p>
+    <p class="small">Need help? <a href="${REPO}/issues/new/choose">Open a new issue on GitHub</a> and we will get back to you.</p>
     <p class="theme"><span class="label" id="theme-label">Theme</span>
       <button type="button" class="theme-button" data-set-theme="night" aria-describedby="theme-label">Night</button><button type="button" class="theme-button" data-set-theme="day" aria-describedby="theme-label">Day</button>
     </p>
@@ -541,6 +542,7 @@ ${news.map((n) => `- [${n.title}](${siteUrl}${n.url}) (${n.date}): ${n.summary}`
 ## Source
 
 - [Source code](${REPO}): The NotepadEX repository on GitHub.
+- [Support](${REPO}/issues/new/choose): GitHub issues are NotepadEX's main support. Open a new issue and we will get back to you.
 - [RSS feed](${siteUrl}/index.xml): News and releases.
 `,
 );

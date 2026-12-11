@@ -13,7 +13,12 @@ use nex_core::Encoding;
 pub const HOME_PAGE: &str = "https://www.notepadex.com/";
 pub const PROJECT_PAGE: &str = "https://github.com/iairu/notepadex";
 pub const USER_MANUAL: &str = "https://npp-user-manual.org/";
+/// NotepadEX's support: its GitHub issues. Open a new issue and we will
+/// get back to you.
 pub const COMMUNITY: &str = "https://github.com/iairu/notepadex/issues";
+/// ? > Submit Feedback...: the feedback form of a new GitHub issue.
+pub const NEW_FEEDBACK: &str =
+    "https://github.com/iairu/notepadex/issues/new?template=feedback.yml";
 #[cfg_attr(target_arch = "wasm32", allow(dead_code))]
 pub const RELEASES: &str = "https://github.com/iairu/notepadex/releases/latest";
 
@@ -255,11 +260,41 @@ pub fn run(app: &mut App, ctx: &egui::Context, id: i32) -> bool {
         IDM_PROJECTPAGE => open_url(app, ctx, PROJECT_PAGE),
         IDM_ONLINEDOCUMENT => open_url(app, ctx, USER_MANUAL),
         IDM_FORUM => open_url(app, ctx, COMMUNITY),
+        crate::resources::IDM_SUBMIT_FEEDBACK => open_url(app, ctx, &feedback_url()),
         IDM_UPDATE_NPP => crate::update::check(app, ctx),
         IDM_CONFUPDATERPROXY => crate::update::open_proxy_dialog(app),
         _ => return false,
     }
     true
+}
+
+/// A new feedback issue with its Environment field filled in: the version
+/// and the platform, nothing that names the user or their files.
+pub fn feedback_url() -> String {
+    let platform = if cfg!(target_arch = "wasm32") {
+        "web app".to_string()
+    } else {
+        format!("{} {}", std::env::consts::OS, std::env::consts::ARCH)
+    };
+    let environment = format!(
+        "{} v{} on {platform}",
+        crate::app::APP_NAME,
+        env!("CARGO_PKG_VERSION")
+    );
+    format!("{NEW_FEEDBACK}&environment={}", query_escape(&environment))
+}
+
+/// Percent-encodes a query string value.
+fn query_escape(s: &str) -> String {
+    let mut out = String::with_capacity(s.len());
+    for b in s.bytes() {
+        if b.is_ascii_alphanumeric() || b"-_.~".contains(&b) {
+            out.push(b as char);
+        } else {
+            out += &format!("%{b:02X}");
+        }
+    }
+    out
 }
 
 fn strip_bom(bytes: &[u8], enc: Encoding) -> &[u8] {
@@ -508,6 +543,17 @@ mod tests {
         assert_eq!(character_set(IDM_FORMAT_WIN_1251), Some(1251));
         assert_eq!(character_set(IDM_FORMAT_DOS_437), Some(437));
         assert_eq!(character_set(IDM_FILE_NEW), None);
+    }
+
+    #[test]
+    fn feedback_opens_a_new_issue() {
+        assert_eq!(
+            query_escape("NotepadEX v1.0 on a/b"),
+            "NotepadEX%20v1.0%20on%20a%2Fb"
+        );
+        let url = feedback_url();
+        assert!(url.starts_with("https://github.com/iairu/notepadex/issues/new?template=feedback.yml&environment=NotepadEX%20v"));
+        assert!(url.contains(env!("CARGO_PKG_VERSION")));
     }
 
     #[test]
