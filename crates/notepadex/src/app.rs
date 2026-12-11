@@ -1061,6 +1061,9 @@ impl App {
         if let Ok(spec) = std::env::var("NOTEPADEX_PREFS") {
             app.dialogs.set_preferences(&spec);
         }
+        if std::env::var_os("NOTEPADEX_DROPBOX_SYNC").is_some() {
+            app.cloud.window_open = true;
+        }
         if let Ok(path) = std::env::var("NOTEPADEX_SCREENSHOT") {
             app.screenshot = Some((PathBuf::from(path), 0));
         }

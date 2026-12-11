@@ -84,8 +84,32 @@ Sync needs an app registered at <https://www.dropbox.com/developers/apps>:
 The **app key** (not the secret, which is not used) is `DEFAULT_APP_KEY` in `cloud.rs`. It
 is public by design. Another app can be used by setting the environment variable
 `NOTEPADEX_DROPBOX_APP_KEY` when building (desktop and `website/build-app.sh`) or, on the
-desktop, when running. Until Dropbox has approved the app for production, only the app's
-owner and invited testers can link.
+desktop, when running.
+
+### The 500-user limit and users' own apps
+
+An app in **development** status links at most 500 Dropbox accounts in all. Once 50 have
+linked, Dropbox gives two weeks to apply for **production** status; without it, new links
+are frozen. Production status removes the limit. To apply, the app needs an icon (Branding
+tab), must follow the [developer guide](https://www.dropbox.com/developers/reference/developer-guide)
+(branding guidelines included) and the [developer terms](https://www.dropbox.com/developers/terms),
+and keeps its name for good.
+
+So that the limit never stops anyone, every user can link with an app of their own:
+**Settings > Dropbox Sync... > Your own Dropbox app** (desktop and web app) walks through
+creating one (steps 1 to 4 above, under a name without "Dropbox") and takes its app key.
+The key is kept in `dropbox-app-key.json` of the configuration folder, or in
+`localStorage` (`notepadex.dropbox-app-key.v1`) in the web app; "Use the built-in app" goes
+back to `DEFAULT_APP_KEY`. Which key is used, first match wins:
+`NOTEPADEX_DROPBOX_APP_KEY` at run time (desktop), the user's own app, the build-time
+`NOTEPADEX_DROPBOX_APP_KEY`, `DEFAULT_APP_KEY`.
+
+A link belongs to the app it was made with (its tokens refresh only with that key, and
+each app has its own folder, `Apps/<app name>`), so the key can only be changed while
+unlinked, and `SyncEngine::set_app_key` drops any link or authorization in progress. Every
+device that should share documents needs the same key. Nothing in the developer terms
+forbids this, and Dropbox staff advise that people who build their own copy of an
+open-source app register their own key.
 
 ## Trying it without an account
 
