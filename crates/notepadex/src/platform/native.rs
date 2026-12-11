@@ -161,6 +161,9 @@ pub struct Launch {
     /// `-openFoldersAsWorkspace`: folders of the command line go to the
     /// Folder as Workspace panel.
     pub folders_as_workspace: bool,
+    /// `--diff <old> <new>` (as Zed's) or `-compare <old> <new>`: opens
+    /// `new` compared with `old` (View > Compare).
+    pub diff: Option<(PathBuf, PathBuf)>,
 }
 
 impl Launch {
@@ -181,6 +184,16 @@ impl Launch {
                     crate::npp::DISABLED.store(true, std::sync::atomic::Ordering::Relaxed)
                 }
                 Some("--new-window") => launch.new_window = true,
+                Some("--diff" | "-compare") => {
+                    let abs = |a: std::ffi::OsString| {
+                        nex_core::wsl::normalize(&nex_session::instance::absolute(
+                            std::path::Path::new(&a),
+                        ))
+                    };
+                    if let (Some(old), Some(new)) = (args.next(), args.next()) {
+                        launch.diff = Some((abs(old), abs(new)));
+                    }
+                }
                 Some("--session") => {
                     launch.session = args.next().and_then(|a| a.into_string().ok())
                 }
@@ -216,7 +229,7 @@ impl Launch {
     /// Hands the files to the running NotepadEX. True when it took them:
     /// then this process has nothing more to do.
     pub fn hand_over(&self) -> bool {
-        if self.multi_inst || self.new_window || self.session.is_some() {
+        if self.multi_inst || self.new_window || self.session.is_some() || self.diff.is_some() {
             return false;
         }
         let Some(dir) = nex_session::store::config_dir() else {
@@ -608,6 +621,15 @@ fn rtf_from_clipboard(_c: &mut arboard::Clipboard) -> Option<String> {
     None
 }
 
+/// The clipboard's text (View > Compare with Clipboard).
+pub fn clipboard_text() -> Option<String> {
+    arboard::Clipboard::new()
+        .ok()?
+        .get_text()
+        .ok()
+        .filter(|t| !t.is_empty())
+}
+
 pub fn take_special_paste() -> Option<Option<String>> {
     SPECIAL_PASTE.with(|p| p.borrow_mut().take())
 }
@@ -771,4 +793,22 @@ fn linux_associate(ext: &str, register: bool) -> Result<(), String> {
     let updated = crate::file_prefs::set_mime_default(&text, &mime, "notepadex.desktop", register);
     std::fs::create_dir_all(&config).map_err(|e| e.to_string())?;
     std::fs::write(&file, updated).map_err(|e| e.to_string())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn diff_takes_two_files_and_keeps_the_window_its_own() {
+        let args = ["--diff", "old.txt", "new.txt", "other.txt"].map(std::ffi::OsString::from);
+        let l = Launch::parse(args);
+        let (old, new) = l.diff.clone().unwrap();
+        assert!(old.ends_with("old.txt") && old.is_absolute());
+        assert!(new.ends_with("new.txt"));
+        assert_eq!(l.files.len(), 1);
+        assert!(!l.hand_over());
+        let l = Launch::parse(["-compare", "a", "b"].map(std::ffi::OsString::from));
+        assert!(l.diff.is_some() && l.files.is_empty());
+    }
 }

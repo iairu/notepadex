@@ -198,6 +198,9 @@ pub struct App {
     command_titles: HashMap<i32, String>,
     pub dialogs: Dialogs,
     pub palette: crate::palette::Palette,
+    /// View > Compare: the comparisons shown in place of tabs' editors,
+    /// by tab id (crate::compare).
+    pub compares: std::collections::HashMap<u64, crate::compare::Compare>,
     /// View > Breadcrumbs (crate::breadcrumbs).
     pub breadcrumbs: crate::breadcrumbs::Breadcrumbs,
     pub macros: crate::macros::Macros,
@@ -620,6 +623,12 @@ pub fn palette_extras() -> Vec<crate::palette::Entry> {
         label: format!("View: {}", crate::markdown::TITLE),
         action: Action::Command(crate::markdown::CMD_MARKDOWN_PREVIEW),
     });
+    for (label, id) in crate::compare::palette_entries() {
+        out.push(Entry {
+            label,
+            action: Action::Command(id),
+        });
+    }
     out.push(Entry {
         label: format!("View: {}", crate::breadcrumbs::TITLE),
         action: Action::Command(crate::breadcrumbs::CMD_BREADCRUMBS),
@@ -911,6 +920,7 @@ impl App {
             dialogs,
             palette,
             breadcrumbs: Default::default(),
+            compares: Default::default(),
             macros: Default::default(),
             panels: Default::default(),
             sync_scroll: (false, false),
@@ -984,6 +994,11 @@ impl App {
                 continue;
             }
             app.open_path(f);
+        }
+        #[cfg(not(target_arch = "wasm32"))]
+        if let Some((old, new)) = &launch.diff {
+            app.open_path(new);
+            crate::compare::compare_with_file(&mut app, old.clone());
         }
         if app.tabs.is_empty() {
             app.new_document();
@@ -1761,6 +1776,48 @@ impl App {
         {
             *clicked = Some(syntax);
         }
+        ui.menu_button("Compare", |ui| {
+            // the other open documents
+            ui.menu_button("Compare with Document", |ui| {
+                let active = self.active.min(self.tabs.len() - 1);
+                let mut any = false;
+                for (i, t) in self.tabs.iter().enumerate() {
+                    if i == active || i >= 200 {
+                        continue;
+                    }
+                    any = true;
+                    if ui.button(t.name()).on_hover_text(t.full_name()).clicked() {
+                        *clicked = Some(crate::compare::CMD_COMPARE_DOC + i as i32);
+                    }
+                }
+                if !any {
+                    ui.add_enabled(false, egui::Button::new("No other document is open"));
+                }
+            });
+            for (title, id) in crate::compare::MENU {
+                if *id == 0 {
+                    ui.separator();
+                    continue;
+                }
+                if crate::platform::IS_WEB && *id == crate::compare::CMD_COMPARE_HEAD {
+                    continue;
+                }
+                let mut button = egui::Button::new(check(self.command_checked(*id), title));
+                if let Some(s) = self.shortcut_text.get(id) {
+                    button = button.shortcut_text(s.as_str());
+                } else if *id == crate::compare::CMD_COMPARE_NEXT {
+                    button = button.shortcut_text("Alt+Down");
+                } else if *id == crate::compare::CMD_COMPARE_PREV {
+                    button = button.shortcut_text("Alt+Up");
+                }
+                if ui
+                    .add_enabled(crate::compare::enabled(self, *id), button)
+                    .clicked()
+                {
+                    *clicked = Some(*id);
+                }
+            }
+        });
         if crate::platform::IS_WEB {
             return;
         }
@@ -1795,6 +1852,7 @@ impl App {
                 self.panels.is_open(crate::panels::Panel::MarkdownPreview)
             }
             crate::breadcrumbs::CMD_BREADCRUMBS => self.breadcrumbs.show,
+            id if crate::compare::handles(id) => crate::compare::checked(self, id),
             crate::git::CMD_GIT_PANEL => self.panels.is_open(crate::panels::Panel::Git),
             crate::syntax::CMD_TOGGLE => self.syntax.enabled,
             crate::terminal::CMD_TERMINAL => self.terminal.open,
@@ -2924,6 +2982,11 @@ impl App {
         if self.breadcrumbs.show && !self.modes.bare() {
             crate::breadcrumbs::bar(self, ui, index);
         }
+        // View > Compare: the comparison in place of the editor
+        if self.compares.contains_key(&self.tabs[index].id) {
+            crate::compare::show(self, ui, index);
+            return;
+        }
         let mut settings = self.settings;
         // Preferences > Editing 2 > Multi-Editing
         let p = self.dialogs.preference_page("Editing 2");
@@ -3065,6 +3128,7 @@ impl App {
         crate::netpath::frame(self, &ctx);
         crate::bundled_plugins::show(self, &ctx);
         crate::breadcrumbs::frame(self);
+        crate::compare::frame(self);
         crate::lsp::frame(self, &ctx);
         crate::edit_ops::frame(self, &ctx);
         crate::file_ops::show(self, &ctx);

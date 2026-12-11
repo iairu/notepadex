@@ -10,6 +10,7 @@ mod bundled_plugins;
 mod chrome;
 mod cloud;
 mod commands;
+mod compare;
 mod config;
 mod context_menu;
 mod debugger;
