@@ -236,6 +236,13 @@ pub const VIEW: &[Setting] = &[
         get: |a| yes_no(a.images.enabled).into(),
         set: |a, v| a.images.enabled = is_true(v),
     },
+    // View > PDF Viewer (crate::pdf_view)
+    Setting {
+        gui_config: "NotepadEXView",
+        attribute: "pdfViewer",
+        get: |a| yes_no(a.pdfs.enabled).into(),
+        set: |a, v| a.pdfs.enabled = is_true(v),
+    },
     // View > Breadcrumbs (crate::breadcrumbs)
     Setting {
         gui_config: "NotepadEXView",

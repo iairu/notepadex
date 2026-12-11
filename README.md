@@ -71,7 +71,7 @@ NotepadEX compared with nine other editors and note apps, as the share of 66 fea
 | Typora | 33% | 33% | 28% | 9% | 0% | 46% | 43% | 57% |
 | Notepad | 20% | 33% | 16% | 0% | 33% | 27% | 14% | 36% |
 
-NotepadEX covers nearly everything Notepad++ and Sublime Text do, and adds a web app, a command palette, language servers, a terminal, git, a compare view, breadcrumbs, a debugger, WSL support, an image viewer, a Markdown preview, Zed's tasks and runnables, Prettier and formatter commands, a local history of every save, Zed extensions and a built-in MCP server. It now ties VS Code for first place (both 44.5 of 66) and is ahead of Zed. Zed and VS Code are still ahead on AI, SSH and containers, and the note apps on rich text, links between notes and tables. Checked on 11 December 2026.
+NotepadEX covers nearly everything Notepad++ and Sublime Text do, and adds a web app, a command palette, language servers, a terminal, git, a compare view, breadcrumbs, a debugger, WSL support, an image viewer, a PDF viewer, a Markdown preview, Zed's tasks and runnables, Prettier and formatter commands, a local history of every save, Zed extensions and a built-in MCP server. It now ties VS Code for first place (both 44.5 of 66) and is ahead of Zed. Zed and VS Code are still ahead on AI, SSH and containers, and the note apps on rich text, links between notes and tables. Checked on 11 December 2026.
 
 ## Goals
 

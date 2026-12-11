@@ -215,6 +215,15 @@ impl App {
             crate::tasks::run(self, ctx, id);
             return;
         }
+        if crate::pdf_view::handles(id) {
+            crate::pdf_view::run(self, ctx, id);
+            return;
+        }
+        // Find, Copy, Select All, Go To and Zoom in a PDF file
+        if let Some(pdf) = crate::pdf_view::translate(self, id) {
+            crate::pdf_view::run(self, ctx, pdf);
+            return;
+        }
         if crate::image_view::handles(id) {
             crate::image_view::run(self, ctx, id);
             return;

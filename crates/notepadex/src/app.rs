@@ -203,6 +203,8 @@ pub struct App {
     pub compares: std::collections::HashMap<u64, crate::compare::Compare>,
     /// The image viewer (crate::image_view).
     pub images: crate::image_view::Images,
+    /// The PDF viewer (crate::pdf_view).
+    pub pdfs: crate::pdf_view::Pdfs,
     /// File > Local History (crate::local_history).
     pub local_history: crate::local_history::LocalHistory,
     /// What the command line's switches leave for the run (crate::cmdline).
@@ -643,6 +645,12 @@ pub fn palette_extras() -> Vec<crate::palette::Entry> {
             action: Action::Command(id),
         });
     }
+    for (label, id) in crate::pdf_view::palette_entries() {
+        out.push(Entry {
+            label,
+            action: Action::Command(id),
+        });
+    }
     if !crate::platform::IS_WEB {
         for (label, id) in crate::local_history::palette_entries() {
             out.push(Entry {
@@ -966,6 +974,7 @@ impl App {
             breadcrumbs: Default::default(),
             compares: Default::default(),
             images: Default::default(),
+            pdfs: Default::default(),
             tasks: Default::default(),
             formatters: Default::default(),
             cmdline: Default::default(),
@@ -1936,6 +1945,14 @@ impl App {
         {
             *clicked = Some(iv);
         }
+        let pv = crate::pdf_view::CMD_PDF_VIEWER;
+        if ui
+            .button(check(self.command_checked(pv), "PDF Viewer"))
+            .on_hover_text("Open PDF files as pages rather than as text")
+            .clicked()
+        {
+            *clicked = Some(pv);
+        }
         ui.menu_button("Compare", |ui| {
             // the other open documents
             ui.menu_button("Compare with Document", |ui| {
@@ -2014,6 +2031,7 @@ impl App {
             crate::breadcrumbs::CMD_BREADCRUMBS => self.breadcrumbs.show,
             id if crate::compare::handles(id) => crate::compare::checked(self, id),
             id if crate::image_view::handles(id) => crate::image_view::checked(self, id),
+            id if crate::pdf_view::handles(id) => crate::pdf_view::checked(self, id),
             id if crate::formatters::handles(id) => crate::formatters::checked(self, id),
             id if crate::local_history::handles(id) => crate::local_history::checked(self, id),
             crate::git::CMD_GIT_PANEL => self.panels.is_open(crate::panels::Panel::Git),
@@ -3156,6 +3174,11 @@ impl App {
             crate::image_view::show(self, ui, shown_doc);
             return;
         }
+        // a PDF file: the PDF viewer
+        if crate::pdf_view::shows(self, shown_doc) {
+            crate::pdf_view::show(self, ui, shown_doc);
+            return;
+        }
         let mut settings = self.settings;
         // Preferences > Editing 2 > Multi-Editing
         let p = self.dialogs.preference_page("Editing 2");
@@ -3299,6 +3322,7 @@ impl App {
         crate::breadcrumbs::frame(self);
         crate::compare::frame(self);
         crate::image_view::frame(self);
+        crate::pdf_view::frame(self);
         crate::tasks::frame(self, &ctx);
         crate::formatters::frame(self, &ctx);
         crate::cmdline::frame(self, &ctx);
