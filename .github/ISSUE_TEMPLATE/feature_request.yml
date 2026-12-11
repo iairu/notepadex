@@ -1,0 +1,31 @@
+name: Feature request
+description: Suggest a feature, a missing Notepad++ behaviour or an improvement.
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: Thank you for the idea. Open the issue and we will get back to you here.
+  - type: textarea
+    id: problem
+    attributes:
+      label: What would you like to do?
+      description: The task you want to get done, and what gets in the way today.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: How should it work?
+      description: How you picture the feature. If Notepad++, Zed or another editor already does it, say how.
+  - type: dropdown
+    id: platform
+    attributes:
+      label: Platforms
+      multiple: true
+      options:
+        - Windows
+        - macOS
+        - Linux
+        - Web app
+        - All of them

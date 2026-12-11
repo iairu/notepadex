@@ -47,6 +47,7 @@ fn recordable(id: i32) -> bool {
             | cmd::IDM_ABOUT
             | crate::resources::IDM_ABOUT_NPP
             | crate::resources::IDM_ABOUT_ZED
+            | crate::resources::IDM_SUBMIT_FEEDBACK
             | crate::resources::IDM_TOOL_INTEG_GIST
             | crate::resources::IDM_TOOL_INTEG_WEBHOOK
             | crate::resources::IDM_TOOL_INTEG_SETTINGS

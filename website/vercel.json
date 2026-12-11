@@ -17,7 +17,9 @@
     { "source": "/rss/", "destination": "/index.xml", "permanent": true },
     { "source": "/feed/", "destination": "/index.xml", "permanent": true },
     { "source": "/brand-book/", "destination": "/brand/", "permanent": true },
-    { "source": "/gaps/", "destination": "/compare/", "permanent": true }
+    { "source": "/gaps/", "destination": "/compare/", "permanent": true },
+    { "source": "/support/", "destination": "/online-help/", "permanent": false },
+    { "source": "/feedback/", "destination": "https://github.com/iairu/notepadex/issues/new?template=feedback.yml", "permanent": false }
   ],
   "headers": [
     {
