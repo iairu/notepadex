@@ -105,16 +105,12 @@ kbd { font: 700 .8em var(--font-mono); border: 1px solid var(--line-strong); bor
 .docs { display: grid; grid-template-columns: 264px minmax(0, 1fr) 232px; gap: 44px; max-width: 1520px; margin: 0 auto; padding: 0 24px; }
 .side, .toc { position: sticky; top: calc(var(--top) + var(--tabs) + 1px); align-self: start; max-height: calc(100vh - var(--top) - var(--tabs) - 1px); overflow-y: auto; padding: 24px 0 40px; scrollbar-width: thin; }
 .side nav { display: flex; flex-direction: column; gap: 1px; font-size: 14px; }
+.side__title { font: 800 12px var(--font-mono) !important; text-transform: uppercase; letter-spacing: .07em; color: var(--ink) !important; padding: 8px 10px !important; margin-bottom: 4px; }
+.side__list { list-style: none; margin: 0; padding: 0; }
 .side a { display: block; color: var(--muted); text-decoration: none; padding: 5px 10px; line-height: 1.35; border-left: 2px solid transparent; }
 .side a:hover { color: var(--ink); background: var(--panel); }
 .side a[aria-current] { color: var(--ink); background: var(--panel); border-left-color: var(--signal); font-weight: 700; }
 [data-theme="day"] .side a[aria-current] { border-left-color: var(--ink); background: var(--raised); }
-.side__home { font-weight: 700; margin-bottom: 6px; }
-.side__sec summary { cursor: pointer; list-style: none; padding: 8px 10px; font: 800 12px var(--font-mono); text-transform: uppercase; letter-spacing: .07em; color: var(--ink); display: flex; justify-content: space-between; }
-.side__sec summary::-webkit-details-marker { display: none; }
-.side__sec summary::after { content: "+"; color: var(--muted); }
-.side__sec[open] summary::after { content: "-"; }
-.side__sec ul { list-style: none; margin: 0 0 8px 12px; padding: 0 0 0 6px; border-left: 1px solid var(--line); }
 .dot-new { font: 800 10px var(--font-mono); color: var(--signal-text); text-transform: uppercase; letter-spacing: .05em; vertical-align: 1px; }
 .toc__title { font: 800 12px var(--font-mono); text-transform: uppercase; letter-spacing: .07em; margin: 0 0 10px; }
 .toc ul { list-style: none; margin: 0; padding: 0; border-left: 1px solid var(--line); font-size: 13.5px; }

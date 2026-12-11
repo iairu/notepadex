@@ -31,20 +31,14 @@
 // Translations live in content/docs/<lang>/ with the same files and the same headings,
 // served at /<lang>/docs/. A page missing in a language falls back to English, noindex.
 
+import { LANGS } from "./langs.mjs";
 import { createHash } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";
 import { mkdir, writeFile } from "node:fs/promises";
 import { execSync } from "node:child_process";
 import path from "node:path";
 
-export const LANGS = [
-  ["en", "English", "en_GB"], ["cs", "Čeština", "cs_CZ"], ["de", "Deutsch", "de_DE"], ["es", "Español", "es_ES"],
-  ["fr", "Français", "fr_FR"], ["id", "Bahasa Indonesia", "id_ID"], ["it", "Italiano", "it_IT"], ["hu", "Magyar", "hu_HU"],
-  ["nl", "Nederlands", "nl_NL"], ["pl", "Polski", "pl_PL"], ["pt-BR", "Português (Brasil)", "pt_BR"], ["ro", "Română", "ro_RO"],
-  ["sk", "Slovenčina", "sk_SK"], ["sv", "Svenska", "sv_SE"], ["vi", "Tiếng Việt", "vi_VN"], ["tr", "Türkçe", "tr_TR"],
-  ["ru", "Русский", "ru_RU"], ["uk", "Українська", "uk_UA"], ["hi", "हिन्दी", "hi_IN"], ["ja", "日本語", "ja_JP"],
-  ["ko", "한국어", "ko_KR"], ["zh-CN", "简体中文", "zh_CN"], ["zh-TW", "繁體中文", "zh_TW"],
-].map(([code, name, locale]) => ({ code, name, locale, slug: code.toLowerCase(), base: code === "en" ? "/docs" : `/${code.toLowerCase()}/docs` }));
+export { LANGS };
 
 const OS_KEYS = ["windows", "mac", "linux", "web"];
 
@@ -172,6 +166,8 @@ export async function buildDocs({ root, out, siteUrl, repo, latest, socialImage 
   for (const L of LIVE) {
     const T = { ...EN, ...(L.code === "en" ? {} : existsSync(path.join(DOCS, "i18n", `${L.code}.json`)) ? JSON.parse(readFileSync(path.join(DOCS, "i18n", `${L.code}.json`), "utf8")) : {}) };
     const OS = Object.fromEntries(OS_KEYS.map((k) => [k, T[`os_${k}`]]));
+    // A page of the site in this language where it is translated (langs.mjs).
+    const site = (u, name) => (L.code !== "en" && existsSync(path.join(root, "content", "i18n", L.code, "pages", `${name}.html`)) ? `${L.prefix}${u}` : u);
 
     const pages = STRUCT.map((e) => {
       const en = ENG.get(e.key);
@@ -337,7 +333,7 @@ ${ld.map(ldTag).join("\n")}
 
     const topbar = (page, cur) => `<header class="top">
   <div class="top__in">
-    <a class="lockup" href="/" aria-label="NotepadEX home">
+    <a class="lockup" href="${site("/", "index")}" aria-label="NotepadEX home">
       <img class="logo-night" src="/logo/lockup-on-dark.svg" alt="NotepadEX" width="146" height="32">
       <img class="logo-day" src="/logo/lockup-on-light.svg" alt="" width="146" height="32">
     </a>
@@ -345,11 +341,11 @@ ${ld.map(ldTag).join("\n")}
     <button type="button" class="search-btn" data-search-open aria-label="${esc(T.searchLabel)}">${ICON_SEARCH}<span>${esc(T.searchButton)}</span><kbd>Ctrl K</kbd></button>
     <nav class="top__nav" aria-label="${esc(T.site)}">
       <a href="/app/">${esc(T.webApp)}</a>
-      <a href="/compare/">${esc(T.compare)}</a>
+      <a href="${site("/compare/", "compare")}">${esc(T.compare)}</a>
       <a href="${repo}">GitHub</a>
       ${langMenu(page, "top")}
       <button type="button" class="theme-toggle" data-theme-toggle aria-label="${esc(T.theme)}"><span class="theme-toggle__night">${esc(T.night)}</span><span class="theme-toggle__day">${esc(T.day)}</span></button>
-      <a class="btn" href="/downloads/">${esc(T.download)}</a>
+      <a class="btn" href="${site("/downloads/", "downloads")}">${esc(T.download)}</a>
     </nav>
     <button type="button" class="nav-btn" aria-expanded="false" aria-controls="docs-nav" aria-label="${esc(T.menu)}"><span></span><span></span><span></span></button>
   </div>
@@ -382,8 +378,8 @@ ${ld.map(ldTag).join("\n")}
       <a href="${L.base}/help/get-help/">${esc(T.getHelp)}</a>
       <a href="${NEW_ISSUE}">${esc(T.feedback)}</a>
       <a href="${repo}/releases">${esc(T.releases)}</a>
-      <a href="/news/">${esc(T.news)}</a>
-      <a href="/compare/">${esc(T.compare)}</a>
+      <a href="${site("/news/", "news")}">${esc(T.news)}</a>
+      <a href="${site("/compare/", "compare")}">${esc(T.compare)}</a>
       <a href="${repo}">GitHub</a>
     </nav>
     ${langMenu(page, "foot")}
@@ -395,16 +391,18 @@ ${ld.map(ldTag).join("\n")}
 `;
 
     const badge = (p) => (p.new ? `<span class="badge-new">${esc(fill(T.newIn, { v: p.new }))}</span>` : "");
-    const sidebar = (page) =>
-      [
-        `<a class="side__home" href="${L.base}/"${page.isHome ? ' aria-current="page"' : ""}>${esc(T.docsHome)}</a>`,
-        ...secs.map(
-          (s) =>
-            `<details class="side__sec"${page.section === s ? " open" : ""}><summary>${esc(s.title)}</summary><ul>${s.items
-              .map((p) => `<li><a href="${p.path}"${p === page ? ' aria-current="page"' : ""}>${esc(p.isIndex ? T.overview : p.nav || p.title)}${p.new ? ` <span class="dot-new">${esc(T.newDot)}</span>` : ""}</a></li>`)
-              .join("")}</ul></details>`,
-        ),
+    // The sidebar lists only the pages of the section chosen in the tabs
+    // above it (the docs home shows the first section's), so it never
+    // repeats the tabs.
+    const sidebar = (page) => {
+      const s = page.section || secs[0];
+      return [
+        `<a class="side__title" href="${s.index.path}">${esc(s.title)}</a>`,
+        `<ul class="side__list">${s.items
+          .map((p) => `<li><a href="${p.path}"${p === page ? ' aria-current="page"' : ""}>${esc(p.isIndex ? T.overview : p.nav || p.title)}${p.new ? ` <span class="dot-new">${esc(T.newDot)}</span>` : ""}</a></li>`)
+          .join("")}</ul>`,
       ].join("\n");
+    };
 
     const index = [];
     for (const page of pages) {
