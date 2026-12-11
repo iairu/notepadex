@@ -521,17 +521,29 @@ pub fn command(app: &mut App, ctx: &egui::Context, id: i32) -> bool {
     true
 }
 
-/// File > Save with format on save: formats first, and saves when the
-/// server answered (or did not in time). False when the save should go
-/// ahead now.
-pub fn format_before_save(app: &mut App, ctx: &egui::Context, index: usize) -> bool {
+/// `lsp.json`'s `format_on_save` (or its palette toggle).
+pub fn server_format_on_save(app: &mut App, ctx: &egui::Context) -> bool {
+    state(app, ctx).options.format_on_save
+}
+
+/// The language server of tab `index` formats documents.
+pub fn can_format(app: &mut App, ctx: &egui::Context, index: usize) -> bool {
     let tab = app.tabs[index].id;
-    if !server_running(app, tab) || !state(app, ctx).options.format_on_save {
+    server_running(app, tab) && offers(app, ctx, tab, "documentFormattingProvider")
+}
+
+/// The language server of tab `index` formats it (and the tab is saved
+/// after, with `then_save`). False when no server can.
+pub fn format_with_server(
+    app: &mut App,
+    ctx: &egui::Context,
+    index: usize,
+    then_save: bool,
+) -> bool {
+    if !can_format(app, ctx, index) {
         return false;
     }
-    if !offers(app, ctx, tab, "documentFormattingProvider") {
-        return false;
-    }
+    let tab = app.tabs[index].id;
     let revision = app.tabs[index].doc.revision();
     let options = {
         let saved = app.active;
@@ -540,8 +552,10 @@ pub fn format_before_save(app: &mut App, ctx: &egui::Context, index: usize) -> b
         app.active = saved;
         o
     };
-    let deadline = now(ctx) + FORMAT_TIMEOUT;
-    state(app, ctx).saving.push((tab, deadline));
+    if then_save {
+        let deadline = now(ctx) + FORMAT_TIMEOUT;
+        state(app, ctx).saving.push((tab, deadline));
+    }
     ask(
         app,
         ctx,
@@ -550,7 +564,7 @@ pub fn format_before_save(app: &mut App, ctx: &egui::Context, index: usize) -> b
         Pending::Format {
             tab,
             revision,
-            then_save: true,
+            then_save,
         },
     );
     true

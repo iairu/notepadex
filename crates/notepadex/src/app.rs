@@ -203,6 +203,8 @@ pub struct App {
     pub compares: std::collections::HashMap<u64, crate::compare::Compare>,
     /// The image viewer (crate::image_view).
     pub images: crate::image_view::Images,
+    /// Edit > Format Document (crate::formatters).
+    pub formatters: crate::formatters::Formatters,
     /// Run > Run Task (crate::tasks).
     pub tasks: crate::tasks::Tasks,
     /// View > Breadcrumbs (crate::breadcrumbs).
@@ -638,6 +640,12 @@ pub fn palette_extras() -> Vec<crate::palette::Entry> {
         });
     }
     if !crate::platform::IS_WEB {
+        for (label, id) in crate::formatters::palette_entries() {
+            out.push(Entry {
+                label,
+                action: Action::Command(id),
+            });
+        }
         for (label, id) in crate::tasks::palette_entries() {
             out.push(Entry {
                 label,
@@ -949,6 +957,7 @@ impl App {
             compares: Default::default(),
             images: Default::default(),
             tasks: Default::default(),
+            formatters: Default::default(),
             macros: Default::default(),
             panels: Default::default(),
             sync_scroll: (false, false),
@@ -1592,6 +1601,7 @@ impl App {
                     let macro_menu = text == "&Macro";
                     let view_menu = text == "&View";
                     let run_menu = text == "&Run";
+                    let edit_menu = text == "&Edit";
                     let label = strip_mnemonic(&crate::native_lang::popup(text));
                     ui.menu_button(label, |ui| {
                         if plugins_menu {
@@ -1620,6 +1630,41 @@ impl App {
                             if ui.button(crate::cloud::CLOUD_SESSIONS_TITLE).clicked() {
                                 *clicked = Some(crate::cloud::CMD_CLOUD_SESSIONS);
                             }
+                        }
+                        if edit_menu && !crate::platform::IS_WEB {
+                            // Beyond Notepad++: Zed's formatters
+                            ui.separator();
+                            ui.menu_button("Format", |ui| {
+                                for (title, id) in crate::formatters::MENU {
+                                    let title = if self.command_checked(*id) {
+                                        format!("✔ {title}")
+                                    } else {
+                                        title.to_string()
+                                    };
+                                    let mut button = egui::Button::new(title);
+                                    if let Some(s) = self.shortcut_text.get(id) {
+                                        button = button.shortcut_text(s.as_str());
+                                    }
+                                    if ui.add(button).clicked() {
+                                        *clicked = Some(*id);
+                                    }
+                                }
+                                ui.separator();
+                                for (title, id) in [
+                                    (
+                                        "Edit Project Settings (.zed/settings.json)",
+                                        crate::formatters::CMD_EDIT_PROJECT_SETTINGS,
+                                    ),
+                                    (
+                                        "Edit Global Settings (settings.json)",
+                                        crate::formatters::CMD_EDIT_GLOBAL_SETTINGS,
+                                    ),
+                                ] {
+                                    if ui.button(title).clicked() {
+                                        *clicked = Some(id);
+                                    }
+                                }
+                            });
                         }
                         if run_menu && !crate::platform::IS_WEB {
                             // Beyond Notepad++: Zed's tasks
@@ -1919,6 +1964,7 @@ impl App {
             crate::breadcrumbs::CMD_BREADCRUMBS => self.breadcrumbs.show,
             id if crate::compare::handles(id) => crate::compare::checked(self, id),
             id if crate::image_view::handles(id) => crate::image_view::checked(self, id),
+            id if crate::formatters::handles(id) => crate::formatters::checked(self, id),
             crate::git::CMD_GIT_PANEL => self.panels.is_open(crate::panels::Panel::Git),
             crate::syntax::CMD_TOGGLE => self.syntax.enabled,
             crate::terminal::CMD_TERMINAL => self.terminal.open,
@@ -3203,6 +3249,7 @@ impl App {
         crate::compare::frame(self);
         crate::image_view::frame(self);
         crate::tasks::frame(self, &ctx);
+        crate::formatters::frame(self, &ctx);
         crate::lsp::frame(self, &ctx);
         crate::edit_ops::frame(self, &ctx);
         crate::file_ops::show(self, &ctx);

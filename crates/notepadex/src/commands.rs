@@ -203,6 +203,10 @@ impl App {
             crate::terminal::run(self, ctx, id);
             return;
         }
+        if crate::formatters::handles(id) {
+            crate::formatters::run(self, ctx, id);
+            return;
+        }
         if crate::tasks::handles(id) {
             crate::tasks::run(self, ctx, id);
             return;
@@ -278,10 +282,7 @@ impl App {
             }
             IDM_FILE_SAVE => {
                 // format on save: the save follows the formatting
-                #[cfg(not(target_arch = "wasm32"))]
-                let formatting = crate::lsp_features::format_before_save(self, ctx, active);
-                #[cfg(target_arch = "wasm32")]
-                let formatting = false;
+                let formatting = crate::formatters::format_before_save(self, ctx, active);
                 if !formatting {
                     self.save_tab(active, false);
                 }
