@@ -372,6 +372,8 @@ pub fn closing(app: &mut App, asked: bool) -> bool {
     if !asked && app.tabs.iter().any(|t| t.doc.is_dirty()) {
         return false;
     }
+    // No device opens this session on its own any more.
+    crate::cloud::close_session(app);
     let session = crate::session::snapshot(app);
     if session.is_empty() {
         if let Some(store) = &app.session.desktop.store {

@@ -809,6 +809,10 @@ impl App {
                 edited = false;
                 self.cloud.window_open = true;
             }
+            crate::cloud::CMD_CLOUD_SESSIONS => {
+                edited = false;
+                crate::cloud::open_sessions(self);
+            }
 
             _ if crate::edit_ops::run(self, ctx, id) => {}
             _ if crate::search_ops::run(self, ctx, id) => {}

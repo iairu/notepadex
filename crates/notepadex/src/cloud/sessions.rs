@@ -3,16 +3,24 @@
 //!
 //! * Desktop: each window has a session of its own (`app.session.id`, see
 //!   `session.rs`), which is also its id in the cloud. At launch, the
-//!   first window opens one more window (`notepadex --session <id>`) for
-//!   each session of the cloud that this device has never had.
+//!   first window looks for sessions of the cloud that this device has
+//!   never had: one opens in a window of its own (`notepadex --session
+//!   <id>`); several open the session manager instead, where the user
+//!   picks what to open, merge or delete. A window closed while others
+//!   stay open marks its session closed, and no device opens a closed
+//!   session on its own again.
 //! * Web (one window, as on a phone): when Dropbox is linked and the cloud
-//!   has sessions, a picker comes first: continue a session, open another
-//!   one, start a new one, or remove one.
+//!   has sessions, the session manager comes first: continue a session,
+//!   open another one, merge several, start a new one, or delete some.
+//!
+//! Sessions with nothing but empty documents are neither listed nor
+//! opened, and the sync engine removes them from the cloud.
 
 use super::{bytes, content_hash, Cloud};
 use crate::app::App;
 use nex_sync::host::{Command, Host};
 use nex_sync::{DocId, SessionId, SessionInfo};
+use std::collections::{BTreeSet, HashMap, HashSet};
 
 /// Desktop: true when NotepadEX was started without `--session` or
 /// `--new-window`; that window opens the sessions of the cloud.
@@ -27,11 +35,40 @@ fn plain_launch() -> bool {
     }
 }
 
+/// The session manager: Settings > Synced Sessions..., and what a launch
+/// shows when the cloud has several sessions to pick from.
 #[derive(Default)]
-pub struct Picker {
+pub struct Manager {
     pub open: bool,
-    /// The session whose removal waits for a second click.
-    confirm_remove: Option<SessionId>,
+    /// Ticked rows, for the actions on several sessions at once.
+    selected: BTreeSet<SessionId>,
+    /// Shows only sessions whose device or documents contain it.
+    filter: String,
+    /// The document shown in a session's preview.
+    preview: Option<(SessionId, DocId)>,
+    /// The beginning of documents, as the cloud sent it.
+    previews: HashMap<DocId, String>,
+    requested: HashSet<DocId>,
+    /// Sessions whose deletion waits for a second click.
+    confirm_delete: Option<Vec<SessionId>>,
+    /// Sessions this device sees for the first time (launch).
+    fresh: HashSet<SessionId>,
+    /// Desktop: sessions shown by another window of this device.
+    held: HashSet<SessionId>,
+    /// What the last action did.
+    notice: Option<String>,
+}
+
+/// What the user asked for in the session manager.
+enum Intent {
+    Open(Vec<SessionId>),
+    /// Into the window's own session.
+    MergeHere(Vec<SessionId>),
+    /// Into the most recent of them.
+    MergeTogether(Vec<SessionId>),
+    Delete(Vec<SessionId>),
+    NewSession,
+    Preview(SessionId, DocId),
 }
 
 /// A name for this device, shown in the session pickers of the others.
@@ -96,6 +133,7 @@ fn ago(ms: u64) -> String {
         0..=59 => "just now".into(),
         60..=3599 => format!("{} min ago", s / 60),
         3600..=86_399 => format!("{} h ago", s / 3600),
+        86_400..=172_799 => "1 day ago".into(),
         _ => format!("{} days ago", s / 86_400),
     }
 }
@@ -155,13 +193,24 @@ pub(super) fn init(app: &App, cloud: &mut Cloud) {
 /// The sessions of the cloud after a sync.
 pub(super) fn arrived(app: &mut App, cloud: &mut Cloud, list: Vec<SessionInfo>) {
     cloud.sessions = list;
-    if cloud.session.is_none() && !cloud.picker.open && cloud.initialized {
+    let ids: HashSet<&SessionId> = cloud.sessions.iter().map(|s| &s.id).collect();
+    let manager = &mut cloud.manager;
+    manager.selected.retain(|s| ids.contains(s));
+    if manager
+        .preview
+        .as_ref()
+        .is_some_and(|(s, _)| !ids.contains(s))
+    {
+        manager.preview = None;
+    }
+    manager.held = held_elsewhere(&cloud.sessions, cloud.session.as_deref());
+    if cloud.session.is_none() && !cloud.manager.open && cloud.initialized {
         if cloud.sessions.is_empty() {
             // Nothing to pick from: the window's session continues.
             let sid = cloud.previous_session.clone();
             choose(app, cloud, sid);
         } else {
-            cloud.picker.open = true;
+            open_manager(cloud);
         }
     }
     if cloud.home && !cloud.windows_launched {
@@ -170,21 +219,53 @@ pub(super) fn arrived(app: &mut App, cloud: &mut Cloud, list: Vec<SessionInfo>) 
     }
 }
 
-/// Desktop, at launch: a window for each session of the cloud this device
-/// has never had. Sessions it had are its own business (`session.rs`
-/// reopens the windows of the last run; a session whose window the user
-/// closed stays closed).
-fn launch_windows(cloud: &Cloud) {
+/// Desktop: the sessions that a running window of this device shows.
+fn held_elsewhere(sessions: &[SessionInfo], own: Option<&str>) -> HashSet<SessionId> {
+    #[cfg(not(target_arch = "wasm32"))]
+    {
+        let Some(store) = nex_session::store::Store::open_default() else {
+            return HashSet::new();
+        };
+        sessions
+            .iter()
+            .filter(|s| Some(s.id.as_str()) != own && store.is_held(&s.id))
+            .map(|s| s.id.clone())
+            .collect()
+    }
+    #[cfg(target_arch = "wasm32")]
+    {
+        let _ = (sessions, own);
+        HashSet::new()
+    }
+}
+
+/// Desktop, at launch: the sessions of the cloud this device has never
+/// had, that are not closed. Sessions it had are its own business
+/// (`session.rs` reopens the windows of the last run; a session whose
+/// window the user closed stays closed). One opens in a window of its own;
+/// several open the session manager, so that a launch never brings up a
+/// pile of windows.
+fn launch_windows(cloud: &mut Cloud) {
     #[cfg(not(target_arch = "wasm32"))]
     {
         let store = nex_session::store::Store::open_default();
         let mut seen = load_set("seen-sessions");
         let own = cloud.session.clone().unwrap_or_default();
-        for session in &cloud.sessions {
-            let sid = &session.id;
-            let local = store.as_ref().is_some_and(|s| s.load(sid).is_some());
-            if *sid != own && !seen.contains(sid) && !local {
-                crate::platform::reopen(sid);
+        let new: Vec<SessionId> = cloud
+            .sessions
+            .iter()
+            .filter(|s| {
+                let local = store.as_ref().is_some_and(|st| st.load(&s.id).is_some());
+                s.id != own && !s.closed && !seen.contains(&s.id) && !local
+            })
+            .map(|s| s.id.clone())
+            .collect();
+        match new.as_slice() {
+            [] => {}
+            [one] => crate::platform::reopen(one),
+            _ => {
+                cloud.manager.fresh = new.iter().cloned().collect();
+                open_manager(cloud);
             }
         }
         for sid in cloud.sessions.iter().map(|s| &s.id).chain([&own]) {
@@ -196,6 +277,85 @@ fn launch_windows(cloud: &Cloud) {
     }
     #[cfg(target_arch = "wasm32")]
     let _ = cloud;
+}
+
+fn open_manager(cloud: &mut Cloud) {
+    let manager = &mut cloud.manager;
+    manager.open = true;
+    manager.notice = None;
+    manager.confirm_delete = None;
+    manager.held = held_elsewhere(&cloud.sessions, cloud.session.as_deref());
+}
+
+/// Settings > Synced Sessions...
+pub(super) fn show_manager(cloud: &mut Cloud) {
+    open_manager(cloud);
+    // A fresh list.
+    cloud.next_sync = 0.0;
+}
+
+/// Made-up sessions in the manager, for screenshots of it.
+pub(super) fn demo(cloud: &mut Cloud) {
+    let now = now_ms();
+    let session =
+        |id: &str, device: &str, mins: u64, docs: &[(&str, u64)], closed: bool| SessionInfo {
+            id: id.into(),
+            device: device.into(),
+            updated_ms: now - mins * 60_000,
+            docs: docs
+                .iter()
+                .enumerate()
+                .map(|(i, (n, _))| (format!("{id}{i}"), n.to_string()))
+                .collect(),
+            sizes: docs.iter().map(|(_, s)| *s).collect(),
+            active: Some(format!("{id}0")),
+            closed,
+        };
+    cloud.initialized = true;
+    cloud.session = Some("own".into());
+    cloud.sessions = vec![
+        session("own", "Mac, studio", 0, &[("notes.md", 2210)], false),
+        session(
+            "a1",
+            "Windows, DESKTOP-7Q",
+            12,
+            &[("todo.txt", 840), ("main.rs", 12_400), ("new 3", 96)],
+            false,
+        ),
+        session("b2", "iPhone, web app", 190, &[("groceries", 120)], false),
+        session(
+            "c3",
+            "Windows, DESKTOP-7Q",
+            60 * 26,
+            &[("draft.md", 5_300), ("config.toml", 410)],
+            true,
+        ),
+        session(
+            "d4",
+            "Linux, thinkpad",
+            60 * 24 * 4,
+            &[("new 1", 18)],
+            false,
+        ),
+    ];
+    let manager = &mut cloud.manager;
+    manager.open = true;
+    manager.fresh = ["a1", "b2", "d4"].iter().map(|s| s.to_string()).collect();
+    manager.selected = ["b2", "d4"].iter().map(|s| s.to_string()).collect();
+    manager.preview = Some(("a1".into(), "a10".into()));
+    manager.previews.insert(
+        "a10".into(),
+        "- [x] session manager\n- [ ] discard empty sessions\n- [ ] merge sessions\n\nShip it \
+         to develop first."
+            .into(),
+    );
+}
+
+/// The beginning of documents, for the previews.
+pub(super) fn previews_arrived(cloud: &mut Cloud, previews: Vec<(DocId, String)>) {
+    for (doc, text) in previews {
+        cloud.manager.previews.insert(doc, text);
+    }
 }
 
 /// Tells the engine the order of the tabs. Returns true when it changed.
@@ -271,92 +431,500 @@ fn choose(app: &mut App, cloud: &mut Cloud, session: Option<SessionId>) {
     });
     cloud.session = Some(sid);
     cloud.sent_session = None;
-    cloud.picker = Picker::default();
+    cloud.manager.open = false;
     cloud.next_sync = 0.0;
 }
 
-/// The session picker of the web app.
-pub(super) fn show_picker(app: &mut App, ctx: &egui::Context) {
-    if !app.cloud.picker.open {
+fn size_text(bytes: u64) -> String {
+    match bytes {
+        0..=1023 => format!("{bytes} B"),
+        1024..=1_048_575 => format!("{:.1} KB", bytes as f64 / 1024.0),
+        _ => format!("{:.1} MB", bytes as f64 / 1_048_576.0),
+    }
+}
+
+/// A short badge next to a session's title.
+fn badge(ui: &mut egui::Ui, text: &str, color: egui::Color32) {
+    egui::Frame::new()
+        .fill(color.gamma_multiply(0.18))
+        .stroke(egui::Stroke::new(1.0, color.gamma_multiply(0.6)))
+        .corner_radius(4.0)
+        .inner_margin(egui::Margin::symmetric(5, 1))
+        .show(ui, |ui| {
+            ui.label(egui::RichText::new(text).small().color(color));
+        });
+}
+
+/// The session manager: a modal while the web app has no session yet,
+/// a window of its own otherwise.
+pub(super) fn show_manager_window(app: &mut App, ctx: &egui::Context) {
+    if !app.cloud.manager.open {
         return;
     }
-    let mut picked: Option<Option<SessionId>> = None;
-    let mut remove: Option<SessionId> = None;
-    {
-        let cloud = &mut app.cloud;
-        egui::Modal::new(egui::Id::unique("session_picker")).show(ctx, |ui| {
-            ui.set_width(420.0_f32.min(ctx.content_rect().width() - 40.0));
+    let picking = app.cloud.session.is_none();
+    let mut intents = Vec::new();
+    if picking {
+        egui::Modal::new(egui::Id::unique("session_manager_pick")).show(ctx, |ui| {
+            ui.set_width(560.0_f32.min(ctx.content_rect().width() - 40.0));
             ui.heading("Pick a session");
-            ui.add_space(4.0);
-            ui.label(
-                "Each session is the set of documents open in one window, on this device \
-                 or another one, kept in your Dropbox.",
+            body(ui, ctx, &mut app.cloud, true, &mut intents);
+        });
+    } else {
+        let mut open = true;
+        egui::Window::new("Synced Sessions")
+            .open(&mut open)
+            .collapsible(false)
+            .resizable(true)
+            .default_size([600.0, 480.0])
+            .pivot(egui::Align2::CENTER_CENTER)
+            .default_pos(ctx.content_rect().center())
+            .show(ctx, |ui| body(ui, ctx, &mut app.cloud, false, &mut intents));
+        if !open {
+            let manager = &mut app.cloud.manager;
+            manager.open = false;
+            manager.fresh.clear();
+            manager.confirm_delete = None;
+        }
+    }
+    for intent in intents {
+        apply(app, ctx, intent);
+    }
+}
+
+fn body(
+    ui: &mut egui::Ui,
+    ctx: &egui::Context,
+    cloud: &mut Cloud,
+    picking: bool,
+    intents: &mut Vec<Intent>,
+) {
+    let own = cloud.session.clone();
+    let desktop = !cfg!(target_arch = "wasm32");
+    let manager = &mut cloud.manager;
+    let sessions = &cloud.sessions;
+    let total_docs: usize = sessions.iter().map(|s| s.docs.len()).sum();
+    ui.label(
+        "Each session is the set of documents open in one window, on this device or \
+         another one, kept in your Dropbox. Sessions with nothing but empty documents \
+         are removed by themselves.",
+    );
+    if !manager.fresh.is_empty() {
+        ui.add_space(4.0);
+        ui.colored_label(
+            ui.visuals().warn_fg_color,
+            format!(
+                "{} sessions from other devices are new here. Pick what to open, merge \
+                 or delete; closing this window leaves them in Dropbox.",
+                manager.fresh.len()
+            ),
+        );
+    }
+    ui.add_space(6.0);
+    ui.horizontal(|ui| {
+        ui.label(format!(
+            "{} session(s), {} document(s)",
+            sessions.len(),
+            total_docs
+        ));
+        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+            ui.add(
+                egui::TextEdit::singleline(&mut manager.filter)
+                    .hint_text("Filter by device or document")
+                    .desired_width(200.0),
             );
-            ui.add_space(8.0);
-            egui::ScrollArea::vertical()
-                .max_height(ctx.content_rect().height() * 0.6)
-                .show(ui, |ui| {
-                    for session in &cloud.sessions {
-                        egui::Frame::group(ui.style()).show(ui, |ui| {
-                            ui.set_width(ui.available_width());
-                            let mut title =
-                                format!("{} · {}", session.device, ago(session.updated_ms));
-                            if Some(&session.id) == cloud.previous_session.as_ref() {
-                                title.push_str(" · last used here");
+        });
+    });
+    let needle = manager.filter.trim().to_lowercase();
+    let shown: Vec<&SessionInfo> = sessions
+        .iter()
+        .filter(|s| {
+            needle.is_empty()
+                || s.device.to_lowercase().contains(&needle)
+                || s.docs
+                    .iter()
+                    .any(|(_, n)| n.to_lowercase().contains(&needle))
+        })
+        .collect();
+    // Sessions an action on several may touch: not this window's, not one
+    // another window of this device shows.
+    let free = |s: &SessionInfo| Some(&s.id) != own.as_ref() && !manager.held.contains(&s.id);
+    ui.horizontal(|ui| {
+        if ui.small_button("Select all").clicked() {
+            manager.selected = shown
+                .iter()
+                .filter(|s| free(s))
+                .map(|s| s.id.clone())
+                .collect();
+        }
+        if ui.small_button("Select closed").clicked() {
+            manager.selected = shown
+                .iter()
+                .filter(|s| s.closed && free(s))
+                .map(|s| s.id.clone())
+                .collect();
+        }
+        if !manager.fresh.is_empty() && ui.small_button("Select new").clicked() {
+            manager.selected = shown
+                .iter()
+                .filter(|s| manager.fresh.contains(&s.id) && free(s))
+                .map(|s| s.id.clone())
+                .collect();
+        }
+        if ui.small_button("Select none").clicked() {
+            manager.selected.clear();
+        }
+    });
+    ui.separator();
+
+    let list_height = (ctx.content_rect().height() * 0.55).max(160.0);
+    egui::ScrollArea::vertical()
+        .max_height(list_height)
+        .auto_shrink([false, true])
+        .show(ui, |ui| {
+            if shown.is_empty() {
+                ui.weak(if sessions.is_empty() {
+                    "Dropbox holds no other session."
+                } else {
+                    "No session matches the filter."
+                });
+            }
+            for session in &shown {
+                let sid = &session.id;
+                let is_own = Some(sid) == own.as_ref();
+                let held = manager.held.contains(sid);
+                egui::Frame::group(ui.style()).show(ui, |ui| {
+                    ui.set_width(ui.available_width());
+                    ui.horizontal(|ui| {
+                        let mut ticked = manager.selected.contains(sid);
+                        let enabled = !is_own && !held;
+                        if ui
+                            .add_enabled(enabled, egui::Checkbox::without_text(&mut ticked))
+                            .changed()
+                        {
+                            if ticked {
+                                manager.selected.insert(sid.clone());
+                            } else {
+                                manager.selected.remove(sid);
                             }
-                            ui.strong(title);
-                            let names: Vec<&str> =
-                                session.docs.iter().map(|(_, n)| n.as_str()).collect();
-                            let mut list = names.join(", ");
-                            if list.chars().count() > 90 {
-                                list = list.chars().take(87).collect::<String>() + "...";
+                        }
+                        ui.strong(&session.device);
+                        ui.weak(format!(
+                            "· {} · {} tab(s) · {}",
+                            ago(session.updated_ms),
+                            session.docs.len(),
+                            size_text(session.bytes())
+                        ));
+                        let accent = ui.visuals().selection.bg_fill;
+                        let warn = ui.visuals().warn_fg_color;
+                        let weak = ui.visuals().weak_text_color();
+                        if is_own {
+                            badge(ui, "This window", accent);
+                        } else if picking && Some(sid) == cloud.previous_session.as_ref() {
+                            badge(ui, "Last used here", accent);
+                        }
+                        if held {
+                            badge(ui, "Open in another window", accent);
+                        }
+                        if manager.fresh.contains(sid) {
+                            badge(ui, "New", warn);
+                        }
+                        if session.closed {
+                            badge(ui, "Closed", weak);
+                        }
+                    });
+                    // The tabs, in order; a click shows the beginning of one.
+                    ui.horizontal_wrapped(|ui| {
+                        ui.spacing_mut().item_spacing.x = 4.0;
+                        for (doc, name) in &session.docs {
+                            let active = session.active.as_ref() == Some(doc);
+                            let current = manager
+                                .preview
+                                .as_ref()
+                                .is_some_and(|(s, d)| s == sid && d == doc);
+                            let mut text = egui::RichText::new(name);
+                            if active {
+                                text = text.strong();
                             }
-                            ui.label(format!("{} document(s): {list}", names.len()));
-                            ui.horizontal(|ui| {
-                                if cloud.picker.confirm_remove.as_ref() == Some(&session.id) {
-                                    ui.label("Remove these documents from Dropbox?");
-                                    if ui.button("Remove").clicked() {
-                                        remove = Some(session.id.clone());
-                                    }
-                                    if ui.button("Keep").clicked() {
-                                        cloud.picker.confirm_remove = None;
-                                    }
+                            let response =
+                                ui.selectable_label(current, text).on_hover_text(if active {
+                                    "The active tab. Click for a preview."
                                 } else {
-                                    if ui.button("Open").clicked() {
-                                        picked = Some(Some(session.id.clone()));
+                                    "Click for a preview."
+                                });
+                            if response.clicked() {
+                                if current {
+                                    manager.preview = None;
+                                } else {
+                                    intents.push(Intent::Preview(sid.clone(), doc.clone()));
+                                }
+                            }
+                        }
+                    });
+                    if let Some((_, doc)) = manager.preview.as_ref().filter(|(s, _)| s == sid) {
+                        egui::Frame::new()
+                            .fill(ui.visuals().extreme_bg_color)
+                            .inner_margin(6.0)
+                            .corner_radius(4.0)
+                            .show(ui, |ui| {
+                                ui.set_width(ui.available_width());
+                                match manager.previews.get(doc) {
+                                    Some(text) if text.trim().is_empty() => {
+                                        ui.weak("(empty)");
                                     }
-                                    if ui.button("Remove...").clicked() {
-                                        cloud.picker.confirm_remove = Some(session.id.clone());
+                                    Some(text) => {
+                                        let lines: Vec<&str> = text.lines().take(12).collect();
+                                        let mut shown = lines.join("\n");
+                                        if text.lines().nth(12).is_some() {
+                                            shown.push_str("\n...");
+                                        }
+                                        ui.label(egui::RichText::new(shown).monospace().small());
+                                    }
+                                    None => {
+                                        ui.horizontal(|ui| {
+                                            ui.spinner();
+                                            ui.weak("Loading the preview...");
+                                        });
                                     }
                                 }
                             });
+                    }
+                    if !is_own {
+                        ui.horizontal(|ui| {
+                            let open_tip = if held {
+                                "Already open in another window of this device."
+                            } else if desktop {
+                                "Opens the session in a window of its own."
+                            } else {
+                                "Continues this session in this tab."
+                            };
+                            if ui
+                                .add_enabled(!held, egui::Button::new("Open"))
+                                .on_hover_text(open_tip)
+                                .on_disabled_hover_text(open_tip)
+                                .clicked()
+                            {
+                                intents.push(Intent::Open(vec![sid.clone()]));
+                            }
+                            let here = if picking {
+                                "Merge into a new session"
+                            } else {
+                                "Merge into this window"
+                            };
+                            if ui
+                                .add_enabled(!held, egui::Button::new(here))
+                                .on_hover_text(
+                                    "Moves its documents here and removes the session; \
+                                     nothing is deleted.",
+                                )
+                                .clicked()
+                            {
+                                intents.push(Intent::MergeHere(vec![sid.clone()]));
+                            }
+                            if ui
+                                .add_enabled(!held, egui::Button::new("Delete..."))
+                                .clicked()
+                            {
+                                manager.confirm_delete = Some(vec![sid.clone()]);
+                            }
                         });
-                        ui.add_space(4.0);
                     }
                 });
-            ui.add_space(8.0);
-            if ui.button("New session").clicked() {
-                picked = Some(None);
+                ui.add_space(4.0);
             }
         });
-    }
-    if let Some(sid) = remove {
-        let cloud = &mut app.cloud;
-        cloud.send(Command::RemoveSession {
-            session: sid.clone(),
+
+    ui.separator();
+    if let Some(doomed) = manager.confirm_delete.clone() {
+        let docs: usize = sessions
+            .iter()
+            .filter(|s| doomed.contains(&s.id))
+            .map(|s| s.docs.len())
+            .sum();
+        ui.colored_label(
+            ui.visuals().warn_fg_color,
+            format!(
+                "Delete {} session(s) and their {docs} document(s) from Dropbox? Their tabs \
+                 close on every device. Files of a device stay where they are.",
+                doomed.len()
+            ),
+        );
+        ui.horizontal(|ui| {
+            if ui.button("Delete").clicked() {
+                intents.push(Intent::Delete(doomed.clone()));
+            }
+            if ui.button("Keep").clicked() {
+                manager.confirm_delete = None;
+            }
         });
-        cloud.sessions.retain(|s| s.id != sid);
-        cloud.picker.confirm_remove = None;
-        cloud.next_sync = 0.0;
-        if cloud.sessions.is_empty() {
-            picked = Some(None);
+        return;
+    }
+    if let Some(notice) = &manager.notice {
+        ui.label(notice.as_str());
+    }
+    let picked: Vec<SessionId> = sessions
+        .iter()
+        .filter(|s| manager.selected.contains(&s.id))
+        .map(|s| s.id.clone())
+        .collect();
+    ui.horizontal_wrapped(|ui| {
+        let n = picked.len();
+        ui.label(format!("{n} selected:"));
+        if desktop
+            && ui
+                .add_enabled(n > 0, egui::Button::new("Open"))
+                .on_hover_text("Each in a window of its own.")
+                .clicked()
+        {
+            intents.push(Intent::Open(picked.clone()));
+        }
+        let here = if picking {
+            "Merge into a new session"
+        } else {
+            "Merge into this window"
+        };
+        if ui.add_enabled(n > 0, egui::Button::new(here)).clicked() {
+            intents.push(Intent::MergeHere(picked.clone()));
+        }
+        if ui
+            .add_enabled(n > 1, egui::Button::new("Merge together"))
+            .on_hover_text(
+                "Makes one session of them: the most recent one, with the documents of the others.",
+            )
+            .clicked()
+        {
+            intents.push(Intent::MergeTogether(picked.clone()));
+        }
+        if ui
+            .add_enabled(n > 0, egui::Button::new("Delete..."))
+            .clicked()
+        {
+            manager.confirm_delete = Some(picked.clone());
+        }
+    });
+    if picking {
+        ui.add_space(6.0);
+        if ui.button("New session").clicked() {
+            intents.push(Intent::NewSession);
         }
     }
-    if let Some(sid) = picked {
-        let mut cloud = std::mem::take(&mut app.cloud);
-        choose(app, &mut cloud, sid);
-        app.cloud = cloud;
-        // Sync now rather than at the next frame that happens to come.
-        ctx.request_repaint();
+}
+
+fn apply(app: &mut App, ctx: &egui::Context, intent: Intent) {
+    let mut cloud = std::mem::take(&mut app.cloud);
+    let picking = cloud.session.is_none();
+    match intent {
+        Intent::Preview(sid, doc) => {
+            let manager = &mut cloud.manager;
+            manager.preview = Some((sid.clone(), doc));
+            // The whole session at once: the next tab is there already.
+            let docs: Vec<DocId> = cloud
+                .sessions
+                .iter()
+                .find(|s| s.id == sid)
+                .map(|s| s.docs.iter().map(|(d, _)| d.clone()).collect())
+                .unwrap_or_default();
+            let missing: Vec<DocId> = docs
+                .into_iter()
+                .filter(|d| {
+                    !manager.previews.contains_key(d) && manager.requested.insert(d.clone())
+                })
+                .collect();
+            if !missing.is_empty() {
+                cloud.send(Command::Preview { docs: missing });
+            }
+        }
+        Intent::Open(list) => {
+            if picking || cfg!(target_arch = "wasm32") {
+                // One tab, one session: the first one picked.
+                if let Some(sid) = list.into_iter().next() {
+                    choose(app, &mut cloud, Some(sid));
+                }
+            } else {
+                #[cfg(not(target_arch = "wasm32"))]
+                for sid in &list {
+                    crate::platform::reopen(sid);
+                }
+                let manager = &mut cloud.manager;
+                for sid in &list {
+                    manager.selected.remove(sid);
+                    manager.fresh.remove(sid);
+                    manager.held.insert(sid.clone());
+                }
+                manager.notice = Some(format!("Opened {} session(s) in new windows.", list.len()));
+                if manager.fresh.is_empty() && cloud.sessions.len() <= list.len() + 1 {
+                    manager.open = false;
+                }
+            }
+        }
+        Intent::MergeHere(list) => {
+            if picking {
+                choose(app, &mut cloud, None);
+            }
+            cloud.send(Command::MergeSessions {
+                into: None,
+                from: list.clone(),
+            });
+            forget(&mut cloud, &list);
+            cloud.manager.notice = Some(format!(
+                "Merged {} session(s) into this window: their documents open in a moment.",
+                list.len()
+            ));
+            cloud.next_sync = 0.0;
+        }
+        Intent::MergeTogether(list) => {
+            // The most recent one stays (the list is most recent first).
+            let into = cloud
+                .sessions
+                .iter()
+                .find(|s| list.contains(&s.id))
+                .map(|s| s.id.clone());
+            if let Some(into) = into {
+                let from: Vec<SessionId> = list.iter().filter(|s| **s != into).cloned().collect();
+                cloud.send(Command::MergeSessions {
+                    into: Some(into.clone()),
+                    from: from.clone(),
+                });
+                forget(&mut cloud, &from);
+                cloud.manager.selected = [into].into_iter().collect();
+                cloud.manager.notice =
+                    Some(format!("Merged {} sessions into one.", from.len() + 1));
+                cloud.next_sync = 0.0;
+            }
+        }
+        Intent::Delete(list) => {
+            for sid in &list {
+                cloud.send(Command::RemoveSession {
+                    session: sid.clone(),
+                });
+            }
+            forget(&mut cloud, &list);
+            cloud.manager.confirm_delete = None;
+            cloud.manager.notice = Some(format!("Deleted {} session(s).", list.len()));
+            cloud.next_sync = 0.0;
+            if picking && cloud.sessions.is_empty() {
+                choose(app, &mut cloud, None);
+            }
+        }
+        Intent::NewSession => choose(app, &mut cloud, None),
+    }
+    app.cloud = cloud;
+    // Sync now rather than at the next frame that happens to come.
+    ctx.request_repaint();
+}
+
+/// Takes sessions off the list until the next sync tells how they are.
+fn forget(cloud: &mut Cloud, list: &[SessionId]) {
+    cloud.sessions.retain(|s| !list.contains(&s.id));
+    let manager = &mut cloud.manager;
+    for sid in list {
+        manager.selected.remove(sid);
+        manager.fresh.remove(sid);
+    }
+    if manager
+        .preview
+        .as_ref()
+        .is_some_and(|(s, _)| list.contains(s))
+    {
+        manager.preview = None;
     }
 }

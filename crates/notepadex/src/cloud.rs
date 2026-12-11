@@ -19,6 +19,9 @@ use std::collections::HashMap;
 /// Pseudo command: Settings > Dropbox Sync...
 pub const CMD_CLOUD_SYNC: i32 = 900_000;
 pub const CLOUD_SYNC_TITLE: &str = "Dropbox Sync...";
+/// Pseudo command: Settings > Synced Sessions...
+pub const CMD_CLOUD_SESSIONS: i32 = 900_001;
+pub const CLOUD_SESSIONS_TITLE: &str = "Synced Sessions...";
 
 /// The app key of the "NotepadEX" Dropbox app. It is public by design: the
 /// link uses PKCE and no secret. Can be replaced at build time and, on the
@@ -190,9 +193,13 @@ pub struct Cloud {
     /// The window's session is known (the first frame has run).
     initialized: bool,
     windows_launched: bool,
-    picker: sessions::Picker,
+    manager: sessions::Manager,
     /// Where the links of this window are kept.
     links_name: String,
+    /// The window is closing while others stay open: its session is marked
+    /// closed in the cloud before the program ends.
+    #[cfg_attr(target_arch = "wasm32", allow(dead_code))]
+    closing_session: bool,
 }
 
 impl Cloud {
@@ -359,6 +366,7 @@ pub fn poll(app: &mut App, ctx: &egui::Context) {
                 }
             }
             Event::Sessions(list) => sessions::arrived(app, &mut cloud, list),
+            Event::Previews(list) => sessions::previews_arrived(&mut cloud, list),
         }
     }
 
@@ -395,8 +403,7 @@ fn report_tabs(app: &App, cloud: &mut Cloud, now: f64) -> bool {
     for tab in &app.tabs {
         let state = key(&tab.doc);
         let Some(tracked) = cloud.tracked.get_mut(&tab.id) else {
-            let worth = tab.doc.path.is_some() || tab.doc.len_chars() > 0;
-            if !worth || cloud.detached.get(&tab.id) == Some(&state) {
+            if blank(tab) || cloud.detached.get(&tab.id) == Some(&state) {
                 continue;
             }
             let content = bytes(&tab.doc);
@@ -447,7 +454,18 @@ fn report_tabs(app: &App, cloud: &mut Cloud, now: f64) -> bool {
         }
         match tracked.changed {
             Some((seen, since)) if seen == state => {
-                if now - since >= QUIET {
+                if now - since >= QUIET && blank(tab) {
+                    // An untitled document that was emptied: it leaves the
+                    // cloud (and the tab stays here), so that no session is
+                    // left holding nothing but empty documents. Typing into
+                    // it again makes it a new document of the cloud.
+                    let doc = tracked.doc.clone();
+                    cloud.tracked.remove(&tab.id);
+                    cloud.links.retain(|l| l.doc != doc);
+                    cloud.send(Command::Close { id: doc });
+                    cloud.detached.insert(tab.id, state);
+                    dirty = true;
+                } else if now - since >= QUIET {
                     tracked.sent = state;
                     tracked.changed = None;
                     let id = tracked.doc.clone();
@@ -482,6 +500,15 @@ fn report_tabs(app: &App, cloud: &mut Cloud, now: f64) -> bool {
         .restored
         .retain(|id, _| app.tabs.iter().any(|t| t.id == *id));
     dirty
+}
+
+/// An untitled tab with nothing but blanks in it, which the cloud does not
+/// keep: there is nothing in it to open on another device.
+fn blank(tab: &Tab) -> bool {
+    const LOOK: usize = 4096;
+    tab.doc.path.is_none()
+        && (tab.doc.len_chars() == 0
+            || (tab.doc.len_chars() <= LOOK && tab.doc.text().trim().is_empty()))
 }
 
 /// Opens a tab for a document that arrived, without taking the user away
@@ -672,7 +699,7 @@ pub fn flush(app: &mut App) {
             }
         }
     }
-    if !changed && cloud.status.pending == 0 {
+    if !changed && cloud.status.pending == 0 && !cloud.closing_session {
         return;
     }
     host.send(Command::Sync);
@@ -691,9 +718,32 @@ pub fn flush(app: &mut App) {
     }
 }
 
+/// Desktop: the window closes while others stay open. Its session is
+/// marked closed in the cloud (by [`flush`], which follows), so that no
+/// device opens it again on its own; the session manager still lists it.
+#[cfg(not(target_arch = "wasm32"))]
+pub fn close_session(app: &mut App) {
+    let cloud = &mut app.cloud;
+    if cloud.status.linked && cloud.session.is_some() && !cloud.closing_session {
+        cloud.closing_session = true;
+        cloud.send(Command::CloseSession);
+    }
+}
+
+/// Development hook (`NOTEPADEX_DEMO_SESSIONS`): the session manager with
+/// made-up sessions, for screenshots.
+pub fn demo_sessions(app: &mut App) {
+    sessions::demo(&mut app.cloud);
+}
+
+/// Settings > Synced Sessions...
+pub fn open_sessions(app: &mut App) {
+    sessions::show_manager(&mut app.cloud);
+}
+
 /// The "Dropbox Sync" window.
 pub fn show(app: &mut App, ctx: &egui::Context) {
-    sessions::show_picker(app, ctx);
+    sessions::show_manager_window(app, ctx);
     if !app.cloud.window_open {
         return;
     }
@@ -742,6 +792,10 @@ pub fn show(app: &mut App, ctx: &egui::Context) {
                 ui.add_space(8.0);
                 ui.horizontal(|ui| {
                     if ui.button("Sync now").clicked() {
+                        cloud.next_sync = 0.0;
+                    }
+                    if ui.button(CLOUD_SESSIONS_TITLE).clicked() {
+                        cloud.manager.open = true;
                         cloud.next_sync = 0.0;
                     }
                     if ui.button("Unlink").clicked() {
