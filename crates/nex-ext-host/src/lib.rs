@@ -19,6 +19,7 @@
 //!   adapters.
 
 mod archive;
+pub mod dap;
 pub mod extension;
 mod github;
 mod http;

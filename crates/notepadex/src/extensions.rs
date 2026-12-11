@@ -50,6 +50,9 @@ pub fn titles() -> Vec<(i32, &'static str)> {
         (CMD_EXT_SLASH, "Slash Commands..."),
         (CMD_EXT_CONTEXT_SERVERS, "Context Servers..."),
     ]
+    .into_iter()
+    .chain(crate::debugger::COMMANDS.iter().copied())
+    .collect()
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -149,6 +152,7 @@ pub fn menu(app: &App, ui: &mut Ui, clicked: &mut Option<i32>) {
         ui.separator();
         item(ui, CMD_EXT_SLASH, "Slash Commands...", desktop);
         item(ui, CMD_EXT_CONTEXT_SERVERS, "Context Servers...", desktop);
+        crate::debugger::menu(app, ui, clicked);
         ui.separator();
         ui.menu_button("Theme", |ui| {
             let current = ext.store.theme().map(|t| t.name.as_str());
@@ -241,6 +245,11 @@ pub fn run(app: &mut App, ctx: &egui::Context, id: i32) {
         CMD_EXT_SETTINGS => open_settings(app),
         CMD_EXT_SLASH => app.palette.show("/"),
         CMD_EXT_CONTEXT_SERVERS => crate::ext_tools::open_context_servers(app),
+        crate::debugger::CMD_DEBUGGER..=crate::debugger::CMD_PAUSE
+            if crate::debugger::COMMANDS.iter().any(|(c, _)| *c == id) =>
+        {
+            crate::debugger::command(app, ctx, id)
+        }
         CMD_EXT_THEME_BUILT_IN => set_theme(app, None),
         CMD_EXT_ICON_THEME_NONE => set_icon_theme(app, ctx, None),
         _ if id >= CMD_EXT_ICON_THEME_FIRST => {

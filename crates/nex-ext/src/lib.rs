@@ -20,14 +20,20 @@
 //!   highlight the extension's languages (nex-syntax);
 //! * **language servers**: started through the extension's Wasm code
 //!   (`extension.wasm`, run by nex-ext-host), which finds or downloads the
-//!   server, as in zedex.
+//!   server, as in zedex;
+//! * **slash commands**: run from the command palette (`/`), with argument
+//!   completions, through the Wasm code;
+//! * **context servers**: MCP servers started from Extensions > Context
+//!   Servers;
+//! * **debug adapters**: started through the Wasm code by the debugger
+//!   (Extensions > Debug).
 //!
 //! Layout on disk (see [`Store`]):
 //!
 //! ```text
 //! <config dir>/extensions/
 //!     installed/<id>/extension.toml ...   one directory per extension
-//!     state.json                          disabled extensions, chosen theme
+//!     state.json                          disabled extensions, chosen themes
 //! ```
 
 pub mod icon_theme;

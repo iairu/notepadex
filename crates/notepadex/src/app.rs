@@ -226,6 +226,8 @@ pub struct App {
     /// Slash commands and context servers of extensions.
     #[cfg_attr(target_arch = "wasm32", allow(dead_code))]
     pub ext_tools: crate::ext_tools::ExtTools,
+    /// Breakpoints and the debug session (debug adapters of extensions).
+    pub debugger: crate::debugger::Debugger,
     /// A phone or tablet: a finger on the text scrolls it.
     pub touch: bool,
     /// The session of this window: its id and what was last stored of it.
@@ -924,6 +926,7 @@ impl App {
             cloud,
             extensions,
             ext_tools: Default::default(),
+            debugger: Default::default(),
             touch: false,
             session: crate::session::Local::new(crate::session::new_id()),
             windows,
@@ -3035,6 +3038,7 @@ impl App {
         crate::cloud::show(self, &ctx);
         crate::extensions::show(self, &ctx);
         crate::ext_tools::frame(self, &ctx);
+        crate::debugger::frame(self, &ctx);
         self.pump_close_queue(&ctx);
         self.palette_ui(&ctx, bar);
         self.window_edges(&ctx);

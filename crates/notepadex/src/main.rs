@@ -11,6 +11,7 @@ mod cloud;
 mod commands;
 mod config;
 mod context_menu;
+mod debugger;
 mod dialog;
 mod dialog_ops;
 mod dialogs;
