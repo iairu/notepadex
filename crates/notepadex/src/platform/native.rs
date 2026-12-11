@@ -194,7 +194,9 @@ impl Launch {
                 Some(a) if a.starts_with('-') && a.len() > 1 => {}
                 _ => launch
                     .files
-                    .push(nex_session::instance::absolute(std::path::Path::new(&arg))),
+                    .push(nex_core::wsl::normalize(&nex_session::instance::absolute(
+                        std::path::Path::new(&arg),
+                    ))),
             }
         }
         // the plugin test hook (crate::npp) runs on its own

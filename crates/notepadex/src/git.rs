@@ -316,11 +316,27 @@ pub fn status_text(app: &App) -> Option<String> {
 
 #[cfg(not(target_arch = "wasm32"))]
 fn git(dir: &Path, args: &[&str]) -> Result<String, String> {
-    let mut command = std::process::Command::new("git");
+    // A folder inside WSL: the distro's git, which sees Linux paths, file
+    // modes and line endings, and owns the files (Git for Windows calls a
+    // repository of \\wsl.localhost "dubious ownership" and is slow there).
+    let mut command = match nex_core::wsl::locate(dir) {
+        Some((distro, linux)) => {
+            let mut args: Vec<String> = args.iter().map(|a| a.to_string()).collect();
+            args.insert(0, "GIT_OPTIONAL_LOCKS=0".into());
+            args.insert(0, "GIT_TERMINAL_PROMPT=0".into());
+            args.insert(2, "git".into());
+            let mut c = nex_core::wsl::wsl_exe();
+            c.args(["-d", &distro.name, "--cd", &linux, "-e", "env"])
+                .args(args);
+            c
+        }
+        None => {
+            let mut c = std::process::Command::new("git");
+            c.arg("-C").arg(dir).args(args);
+            c
+        }
+    };
     command
-        .arg("-C")
-        .arg(dir)
-        .args(args)
         // never wait for a password typed in a console nobody sees
         .env("GIT_TERMINAL_PROMPT", "0")
         .env("GIT_OPTIONAL_LOCKS", "0")
@@ -378,7 +394,11 @@ impl Git {
                 .ok()
                 .map(|r| r.trim().to_string())
                 .filter(|r| !r.is_empty())
-                .map(|r| std::fs::canonicalize(&r).unwrap_or_else(|_| PathBuf::from(r)));
+                .map(|r| match nex_core::wsl::locate(&dir) {
+                    // the distro's git answers with a Linux path
+                    Some((distro, _)) => distro.windows_path(&r),
+                    None => std::fs::canonicalize(&r).unwrap_or_else(|_| PathBuf::from(r)),
+                });
             Reply::Root(dir, root)
         });
     }
@@ -740,7 +760,11 @@ fn run_repo_command(app: &mut App, ctx: &egui::Context, id: i32) {
             "diff",
             "--no-index",
             "--",
-            if cfg!(windows) { "NUL" } else { "/dev/null" },
+            if cfg!(windows) && !nex_core::wsl::is_wsl(&root) {
+                "NUL"
+            } else {
+                "/dev/null"
+            },
             &rel,
         ]
     } else {

@@ -77,6 +77,17 @@ pub fn is_unc_file_url(url: &str) -> bool {
         || (h.len() == 2 && h[0].is_ascii_alphabetic() && (h[1] == b':' || h[1] == b'|')))
 }
 
+/// A `file://` link to a file of a WSL distro: `file://wsl.localhost/...`,
+/// `file://wsl$/...` or `file:////wsl.localhost/...`.
+pub fn wsl_file_url(url: &str) -> bool {
+    if url.len() < 7 || !url[..7].eq_ignore_ascii_case("file://") {
+        return false;
+    }
+    let rest = url[7..].trim_start_matches(['/', '\\']);
+    let rest = rest.replace("%24", "$");
+    nex_core::wsl::split_str(&format!("//{rest}")).is_some()
+}
+
 /// The server of a network path or `file://` link, as `serverWhiteList.xml`
 /// names it.
 pub fn server_name(path: &str) -> Option<String> {
@@ -298,7 +309,14 @@ pub fn verdict(path: &str, link: bool) -> Verdict {
     } else {
         is_unc_path(path)
     };
-    if !network {
+    // a WSL distro (\\wsl.localhost\Ubuntu, \\wsl$\Ubuntu) is on this
+    // computer: no server to sign in to
+    let wsl = if link {
+        crate::netpath::wsl_file_url(path)
+    } else {
+        nex_core::wsl::split_str(path).is_some()
+    };
+    if !network || wsl {
         return Verdict::Load;
     }
     let w = white_list();
@@ -462,6 +480,18 @@ mod tests {
         assert!(!is_unc_path(r"C:\a.txt"));
         assert!(!is_unc_path("/home/a.txt"));
         assert!(!is_unc_path(r"\a.txt"));
+        assert_eq!(
+            verdict(r"\\wsl.localhost\Ubuntu\home\a.txt", false),
+            Verdict::Load
+        );
+        assert_eq!(verdict(r"\\wsl$\Ubuntu\home\a.txt", false), Verdict::Load);
+        assert_eq!(
+            verdict("file://wsl.localhost/Ubuntu/a.txt", true),
+            Verdict::Load
+        );
+        assert_eq!(verdict("file://wsl%24/Ubuntu/a.txt", true), Verdict::Load);
+        assert!(wsl_file_url("file:////wsl.localhost/Ubuntu/a.txt"));
+        assert!(!wsl_file_url("file://server/share/a.txt"));
     }
 
     #[test]
