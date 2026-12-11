@@ -16,6 +16,35 @@ use crate::servers::{self, ServerSpec};
 use serde_json::Value;
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
+use std::sync::Arc;
+
+/// How a server provided by a zedex extension's Wasm code starts: the
+/// extension is asked for its command line, initialization options and
+/// workspace configuration (zedex's `language_server_command` and
+/// friends). Called on a background thread: it may download the server.
+pub trait ExtensionLauncher: Send + Sync {
+    fn launch(&self, server: &str, language: &str, root: &Path) -> Result<ExtensionLaunch, String>;
+}
+
+/// What the extension answered.
+#[derive(Debug, Clone, PartialEq)]
+pub struct ExtensionLaunch {
+    pub program: PathBuf,
+    pub args: Vec<String>,
+    pub env: Vec<(String, String)>,
+    pub initialization_options: Option<Value>,
+    pub settings: Option<Value>,
+}
+
+/// The [`ExtensionLauncher`] of a [`Config`].
+#[derive(Clone)]
+pub struct Launcher(pub Arc<dyn ExtensionLauncher>);
+
+impl std::fmt::Debug for Launcher {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("Launcher")
+    }
+}
 
 #[derive(Debug, Clone, Default)]
 pub struct ServerConfig {
@@ -34,6 +63,9 @@ pub struct ServerConfig {
     pub addon: Option<bool>,
     /// Environment variables for the server process.
     pub env: Vec<(String, String)>,
+    /// Started through the Wasm code of the zedex extension that declares
+    /// it, unless `command` is set.
+    pub extension: bool,
 }
 
 #[derive(Debug, Clone, Default)]
@@ -48,6 +80,8 @@ pub struct Config {
     /// Other top-level switches the editor reads (`format_on_save`,
     /// `inlay_hints`, `semantic_tokens`, `code_lens`...).
     pub options: HashMap<String, bool>,
+    /// Starts the servers of zedex extensions.
+    pub launcher: Option<Launcher>,
 }
 
 /// A server ready to start for one language.
@@ -67,8 +101,15 @@ pub struct Resolved {
 
 #[derive(Debug, Clone, PartialEq)]
 pub enum Launch {
-    Process { program: PathBuf, args: Vec<String> },
+    Process {
+        program: PathBuf,
+        args: Vec<String>,
+    },
     Tcp(u16),
+    /// Ask the extension (see [`ExtensionLauncher`]).
+    Extension {
+        language: String,
+    },
 }
 
 fn strings(v: &Value) -> Option<Vec<String>> {
@@ -115,6 +156,7 @@ impl Config {
                                     .collect()
                             })
                             .unwrap_or_default(),
+                        extension: false,
                     },
                 );
             }
@@ -207,10 +249,17 @@ impl Config {
     pub fn resolve_server(&self, id: &str) -> Option<Resolved> {
         let spec = servers::by_id(id);
         let user = self.servers.get(id);
-        if spec.is_none() && user.and_then(|u| u.command.as_ref()).is_none() {
+        let from_extension =
+            user.is_some_and(|u| u.extension && u.command.is_none()) && self.launcher.is_some();
+        if spec.is_none() && user.and_then(|u| u.command.as_ref()).is_none() && !from_extension {
             return None;
         }
         let launch = match (spec, user.and_then(|u| u.command.clone())) {
+            _ if from_extension => Launch::Extension {
+                language: user
+                    .and_then(|u| u.languages.first().cloned())
+                    .unwrap_or_default(),
+            },
             (_, Some(cmd)) => Launch::Process {
                 program: crate::install::which(&cmd, self.install_dir.as_deref(), id)?,
                 args: user

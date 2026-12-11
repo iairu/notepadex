@@ -373,3 +373,78 @@ fn references_rename_actions_formatting_symbols() {
     drop(m);
     remove_dir(&dir);
 }
+
+/// A server of a zedex extension: the launcher (the extension's Wasm code
+/// in NotepadEX) gives the command line and the settings.
+#[test]
+fn extension_servers_start_from_the_launcher() {
+    use nex_lsp::config::{ExtensionLaunch, ExtensionLauncher, Launcher, ServerConfig};
+    use std::sync::{Arc, Mutex};
+
+    struct Fake(Mutex<Vec<(String, String)>>);
+    impl ExtensionLauncher for Fake {
+        fn launch(
+            &self,
+            server: &str,
+            language: &str,
+            _root: &std::path::Path,
+        ) -> Result<ExtensionLaunch, String> {
+            self.0
+                .lock()
+                .unwrap()
+                .push((server.to_string(), language.to_string()));
+            Ok(ExtensionLaunch {
+                program: env!("CARGO_BIN_EXE_nex-fake-lsp").into(),
+                args: vec![],
+                env: vec![],
+                initialization_options: None,
+                settings: Some(serde_json::json!({"fake": {"answer": 7}})),
+            })
+        }
+    }
+    let fake = Arc::new(Fake(Mutex::new(Vec::new())));
+    let mut config = Config::default();
+    config.servers.insert(
+        "ext-fake".into(),
+        ServerConfig {
+            languages: vec!["tcl".into()],
+            extension: true,
+            ..Default::default()
+        },
+    );
+    config.launcher = Some(Launcher(fake.clone()));
+    let mut m = LspManager::new(config, || {});
+    let dir = std::env::temp_dir().join(format!("nex-lsp-ext-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let path = dir.join("a.tcl");
+    m.send(Command::Open {
+        doc: 1,
+        path: path.clone(),
+        language: nex_core::lang::detect(&path),
+        text: "ok\n".into(),
+    });
+    next(&m, |e| {
+        matches!(
+            e,
+            Event::Status {
+                state: ServerState::Running { .. },
+                ..
+            }
+        )
+    });
+    let e = next(&m, |e| matches!(e, Event::Message { .. }));
+    assert_eq!(
+        e,
+        Event::Message {
+            server: "ext-fake".into(),
+            text: "config [{\"answer\":7}]".into()
+        }
+    );
+    assert_eq!(
+        fake.0.lock().unwrap().as_slice(),
+        &[("ext-fake".to_string(), "tcl".to_string())]
+    );
+    m.send(Command::Close { doc: 1 });
+    let _ = &mut m;
+    remove_dir(&dir);
+}
