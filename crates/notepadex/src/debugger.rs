@@ -135,10 +135,13 @@ pub fn command(app: &mut App, ctx: &egui::Context, id: i32) {
 }
 
 #[cfg(not(target_arch = "wasm32"))]
-pub use desktop::frame;
+pub use desktop::{frame, panel_ui};
 
 #[cfg(target_arch = "wasm32")]
 pub fn frame(_app: &mut App, _ctx: &egui::Context) {}
+
+#[cfg(target_arch = "wasm32")]
+pub fn panel_ui(_app: &mut App, _ui: &mut egui::Ui) {}
 
 #[cfg(not(target_arch = "wasm32"))]
 mod desktop {
@@ -625,9 +628,15 @@ mod desktop {
                 start(app, ctx);
             }
         }
+    }
+
+    /// The Debugger, docked or floating as the docking manager has it
+    /// (floating at first, as it was a window).
+    pub fn panel_ui(app: &mut App, ui: &mut egui::Ui) {
         if !app.debugger.state.window_open {
             return;
         }
+        let ctx = &ui.ctx().clone();
         let list = adapters(app);
         let mut open = true;
         let mut run = None;
@@ -637,14 +646,19 @@ mod desktop {
         let mut expand = None;
         let mut collapse = None;
         let mut remove_bp = None;
-        egui::Window::new("Debugger")
-            .open(&mut open)
-            .collapsible(false)
-            .default_width(640.0)
-            .default_height(520.0)
-            .pivot(egui::Align2::CENTER_CENTER)
-            .default_pos(ctx.content_rect().center())
-            .show(ctx, |ui| {
+        let place = app.panels.dock.place("debugger", crate::dock::Place::Float);
+        let mut dock = std::mem::take(&mut app.panels.dock);
+        let fill = app.theme.bg;
+        let theme = app.theme;
+        dock.show(ui, "debugger", place, 560.0, fill, |ui, dock| {
+            if dock
+                .caption(ui, "debugger", "Debugger", place, &theme)
+                .close
+            {
+                open = false;
+            }
+            let ui = &mut *ui;
+            egui::Frame::new().inner_margin(6).show(ui, |ui| {
                 let state = &mut app.debugger.state;
                 let running = state.session.is_some();
                 ui.horizontal(|ui| {
@@ -827,6 +841,8 @@ mod desktop {
                     }
                 });
             });
+        });
+        app.panels.dock = dock;
         let state = &mut app.debugger.state;
         if !open {
             state.window_open = false;

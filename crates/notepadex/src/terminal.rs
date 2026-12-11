@@ -4,9 +4,9 @@
 //! full-screen programs and scrollback included. The web app has none.
 
 use crate::app::App;
-use egui::{pos2, vec2, Align2, FontId, Rect, Sense, Ui};
+use egui::{pos2, FontId, Rect, Sense, Ui};
 #[cfg(not(target_arch = "wasm32"))]
-use egui::{Color32, Stroke};
+use egui::{vec2, Align2, Color32, Stroke};
 
 pub const CMD_TERMINAL: i32 = 900_400;
 pub const CMD_TERMINAL_NEW: i32 = 900_401;
@@ -30,6 +30,9 @@ pub fn handles(id: i32) -> bool {
 pub fn palette_entries() -> impl Iterator<Item = (String, i32)> {
     MENU.iter().map(|(t, id)| (format!("Terminal: {t}"), *id))
 }
+
+/// The terminal's name in the docking manager.
+const DOCK_KEY: &str = "terminal";
 
 /// The id the terminal has the keyboard focus under.
 fn focus_id() -> egui::Id {
@@ -271,76 +274,64 @@ pub fn ui(app: &mut App, ui: &mut Ui) {
     }
     let mut close = false;
     let mut restart = false;
-    egui::Panel::bottom("terminal_dock")
-        .resizable(true)
-        .default_size(220.0)
-        .size_range(80.0..=900.0)
-        .frame(egui::Frame::new().fill(t.bg))
-        .show(ui, |ui| {
-            // caption: title, New, Copy, Close
-            let (bar, _) = ui.allocate_exact_size(vec2(ui.available_width(), 22.0), Sense::hover());
-            ui.painter().rect_filled(bar, 0.0, t.soft_bg);
-            #[cfg(not(target_arch = "wasm32"))]
-            let title = app
-                .terminal
-                .session
-                .as_ref()
-                .map(|s| s.title())
-                .unwrap_or_default();
-            #[cfg(target_arch = "wasm32")]
-            let title = String::new();
-            ui.painter().text(
-                bar.left_center() + vec2(6.0, 0.0),
-                Align2::LEFT_CENTER,
-                format!("Terminal - {title}"),
-                FontId::proportional(12.0),
+    #[cfg(not(target_arch = "wasm32"))]
+    let title = app
+        .terminal
+        .session
+        .as_ref()
+        .map(|s| s.title())
+        .unwrap_or_default();
+    #[cfg(target_arch = "wasm32")]
+    let title = String::new();
+    let place = app.panels.dock.place(DOCK_KEY, crate::dock::Place::Bottom);
+    let mut dock = std::mem::take(&mut app.panels.dock);
+    dock.show(ui, DOCK_KEY, place, 220.0, t.bg, |ui, dock| {
+        // caption: title, New, Copy, and the dock's own buttons
+        let caption = dock.caption(ui, DOCK_KEY, &format!("Terminal - {title}"), place, &t);
+        close = caption.close;
+        let bar = caption.bar;
+        let mut x = bar.right() - 2.0;
+        let mut button = |ui: &mut Ui, label: &str, tip: &str| {
+            let font = FontId::proportional(12.0);
+            let g = ui.painter().layout_no_wrap(label.to_string(), font, t.text);
+            let r = Rect::from_min_max(
+                pos2(x - g.size().x - 10.0, bar.top() + 2.0),
+                pos2(x, bar.bottom() - 2.0),
+            );
+            x = r.left() - 2.0;
+            let resp = ui.interact(
+                r,
+                ui.scope_id().with(("terminal_btn", label)),
+                Sense::click(),
+            );
+            crate::a11y::button(&resp, tip);
+            ui.painter()
+                .rect_filled(r, 2.0, if resp.hovered() { t.hot_bg } else { t.soft_bg });
+            ui.painter().galley(
+                pos2(r.left() + 5.0, r.center().y - g.size().y / 2.0),
+                g,
                 t.text,
             );
-            let mut x = bar.right() - 4.0;
-            let mut button = |ui: &mut Ui, label: &str, tip: &str| {
-                let font = FontId::proportional(12.0);
-                let g = ui.painter().layout_no_wrap(label.to_string(), font, t.text);
-                let r = Rect::from_min_max(
-                    pos2(x - g.size().x - 10.0, bar.top() + 2.0),
-                    pos2(x, bar.bottom() - 2.0),
-                );
-                x = r.left() - 2.0;
-                let resp = ui.interact(
-                    r,
-                    ui.scope_id().with(("terminal_btn", label)),
-                    Sense::click(),
-                );
-                crate::a11y::button(&resp, tip);
-                if resp.hovered() {
-                    ui.painter().rect_filled(r, 2.0, t.hot_bg);
-                }
-                ui.painter().galley(
-                    pos2(r.left() + 5.0, r.center().y - g.size().y / 2.0),
-                    g,
-                    t.text,
-                );
-                resp.on_hover_text(tip).clicked()
-            };
-            if button(ui, "✕", "Close") {
-                close = true;
-            }
-            if button(ui, "New", "Restart the shell") {
-                restart = true;
-            }
-            if button(ui, "Copy", "Copy the text on screen") {
-                #[cfg(not(target_arch = "wasm32"))]
-                if let Some(s) = &app.terminal.session {
-                    ui.ctx().copy_text(s.contents());
-                }
-            }
-            let body = ui.available_rect_before_wrap();
-            // the panel keeps its height
-            ui.allocate_rect(body, Sense::hover());
+            resp.on_hover_text(tip).clicked()
+        };
+        if button(ui, "New", "Restart the shell") {
+            restart = true;
+        }
+        if button(ui, "Copy", "Copy the text on screen") {
             #[cfg(not(target_arch = "wasm32"))]
-            screen_ui(app, ui, body);
-            #[cfg(target_arch = "wasm32")]
-            let _ = body;
-        });
+            if let Some(s) = &app.terminal.session {
+                ui.ctx().copy_text(s.contents());
+            }
+        }
+        let body = ui.available_rect_before_wrap();
+        // the panel keeps its size
+        ui.allocate_rect(body, Sense::hover());
+        #[cfg(not(target_arch = "wasm32"))]
+        screen_ui(app, ui, body);
+        #[cfg(target_arch = "wasm32")]
+        let _ = body;
+    });
+    app.panels.dock = dock;
     if close {
         app.terminal.open = false;
         app.tab().view.focus = true;

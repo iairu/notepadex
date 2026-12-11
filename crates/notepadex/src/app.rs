@@ -2534,6 +2534,7 @@ impl App {
         crate::npp::docks_ui(self, ui);
         if !bare {
             crate::terminal::ui(self, ui);
+            crate::debugger::panel_ui(self, ui);
         }
         self.find_panels_ui(ui);
         crate::views::normalize(self);
@@ -2563,6 +2564,10 @@ impl App {
         crate::file_watch::frame(self, &ctx);
         crate::switcher::frame(self, &ctx);
         self.editor_area(ui, &ctx, &mut commands);
+        // a panel dragged by its caption follows the pointer and docks
+        // where it is dropped
+        let theme = self.theme;
+        self.panels.dock.frame_end(&ctx, &theme);
         self.after_frame(&ctx, commands, bar);
         // config.xml: Preferences and View toggles that changed
         crate::config::Config::autosave(self, &ctx, close_requested);
