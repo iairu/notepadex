@@ -664,6 +664,13 @@ impl App {
             IDM_SETTING_IMPORTPLUGIN => crate::plugins_admin::import(self, ctx),
             IDM_EXECUTE => crate::dialog_ops::open_run(self),
             // ----- read-only and monitoring ----------------------------------
+            IDM_EDIT_TOGGLEREADONLY | IDM_EDIT_CLEARREADONLYFORALLDOCS
+                if crate::cmdline::saving_forbidden(self) =>
+            {
+                // -fullReadOnlySavingForbidden
+                self.notify(ctx, "Read-only cannot be turned off in this session");
+                edited = false;
+            }
             IDM_EDIT_TOGGLEREADONLY => {
                 let view = &mut self.tab().view;
                 view.read_only = !view.read_only;

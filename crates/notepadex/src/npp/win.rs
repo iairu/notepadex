@@ -1328,6 +1328,11 @@ fn load_all(app: &mut App, npp: HWND) {
     }
     notify_npp(app, NPPN_TBMODIFICATION, 0);
     notify_npp(app, NPPN_READY, 0);
+    // -pluginMessage: idFrom points at the text (UTF-16), as in Notepad++
+    if let Some(message) = super::PLUGIN_MESSAGE.get() {
+        let wide: Vec<u16> = message.encode_utf16().chain(std::iter::once(0)).collect();
+        notify_npp(app, NPPN_CMDLINEPLUGINMSG, wide.as_ptr() as usize);
+    }
 }
 
 /// Tells every plugin `n` (beNotified).

@@ -203,6 +203,8 @@ pub struct App {
     pub compares: std::collections::HashMap<u64, crate::compare::Compare>,
     /// The image viewer (crate::image_view).
     pub images: crate::image_view::Images,
+    /// What the command line's switches leave for the run (crate::cmdline).
+    pub cmdline: crate::cmdline::State,
     /// Edit > Format Document (crate::formatters).
     pub formatters: crate::formatters::Formatters,
     /// Run > Run Task (crate::tasks).
@@ -958,6 +960,7 @@ impl App {
             images: Default::default(),
             tasks: Default::default(),
             formatters: Default::default(),
+            cmdline: Default::default(),
             macros: Default::default(),
             panels: Default::default(),
             sync_scroll: (false, false),
@@ -1024,14 +1027,12 @@ impl App {
             app.tray.prelaunch = launch.system_tray;
         }
         crate::startup::mark("session restored");
-        for f in &launch.files {
-            #[cfg(not(target_arch = "wasm32"))]
-            if launch.folders_as_workspace && f.is_dir() {
-                app.panels.add_folder(f.clone());
-                continue;
-            }
-            app.open_path(f);
-        }
+        // the files, and the switches for them (-n, -l, -ro, -qt...)
+        #[cfg(not(target_arch = "wasm32"))]
+        let workspace = launch.folders_as_workspace;
+        #[cfg(target_arch = "wasm32")]
+        let workspace = false;
+        crate::cmdline::startup(&mut app, ctx, &launch.cmdline, &launch.files, workspace);
         #[cfg(not(target_arch = "wasm32"))]
         if let Some((old, new)) = &launch.diff {
             app.open_path(new);
@@ -1162,7 +1163,9 @@ impl App {
             Ok(mut doc) => {
                 crate::file_prefs::opened_encoding(self, &mut doc);
                 crate::file_prefs::opened(self, &path);
-                self.push_opened(doc)
+                self.push_opened(doc);
+                let index = self.active;
+                crate::cmdline::opened(self, index);
             }
             Err(e) => self.dialogs.message(
                 "Open file failed",
@@ -1507,6 +1510,13 @@ impl App {
     /// Saves a document, asking for a file name when it has none or when
     /// `ask` is set. Returns false when the user cancelled or it failed.
     pub fn save_tab(&mut self, index: usize, ask: bool) -> bool {
+        if crate::cmdline::saving_forbidden(self) {
+            self.dialogs.message(
+                "Save",
+                "Saving is disabled: NotepadEX was started with -fullReadOnlySavingForbidden.",
+            );
+            return false;
+        }
         crate::npp::saving(self, index, None);
         let saved = crate::platform::save_tab(self, index, ask);
         crate::npp::saving(self, index, Some(saved));
@@ -2772,7 +2782,7 @@ impl App {
         let tb = crate::window_prefs::TabBar::read(
             self.dialogs.preference_page(crate::window_prefs::TAB_BAR),
         );
-        if bare || tb.hide {
+        if bare || tb.hide || self.cmdline.no_tabbar {
             self.tab_rects.clear();
             self.tab_bar_rect = Rect::NOTHING;
         } else if tb.vertical {
@@ -3250,6 +3260,7 @@ impl App {
         crate::image_view::frame(self);
         crate::tasks::frame(self, &ctx);
         crate::formatters::frame(self, &ctx);
+        crate::cmdline::frame(self, &ctx);
         crate::lsp::frame(self, &ctx);
         crate::edit_ops::frame(self, &ctx);
         crate::file_ops::show(self, &ctx);
