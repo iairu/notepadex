@@ -42,7 +42,7 @@ nex-lsp = { path = "../nex-lsp" }
 nex-ext-host = { path = "../nex-ext-host" }
 # Every built-in grammar, and the grammars of zedex extensions (WebAssembly).
 nex-syntax = { path = "../nex-syntax", features = ["full", "wasm-grammars"] }
-rfd = "0.15"
+rfd = "0.18"
 arboard = { version = "3", default-features = false }
 getrandom = "0.3"
 ureq = { version = "2.12", features = ["native-certs"] }
