@@ -1,0 +1,55 @@
+<!--
+title: Git
+seo: Git: cambios, stage, commit, push y blame
+description: Usa git en NotepadEX: líneas cambiadas en el margen, la rama en la barra de estado, el panel Git para preparar, hacer commit, pull y push, y diff y blame.
+-->
+<p>Cuando un archivo está dentro de un repositorio git, NotepadEX muestra qué ha cambiado y te permite hacer commit sin salir del editor. Ejecuta en segundo plano el programa <code>git</code> instalado en tu ordenador, así que el editor nunca tiene que esperarlo.</p>
+<figure><img src="/docs-img/git-panel.webp" alt="El panel Git a la izquierda con la rama main, los botones Pull, Push y Fetch, un cuadro para el mensaje de commit y listas de archivos preparados y cambiados, y marcas de cambio en el margen del editor"><figcaption>El panel Git y las marcas de cambio en el margen.</figcaption></figure>
+
+<h2>En el margen y en la barra de estado</h2>
+<ul>
+<li>Las líneas añadidas desde el último commit se marcan en verde en el margen, las cambiadas en azul, y una marca roja indica dónde se borraron líneas.</li>
+<li><b>Git &gt; Next Change</b> y <b>Previous Change</b> saltan entre ellas.</li>
+<li>La barra de estado muestra la rama.</li>
+<li>En el panel Carpeta como espacio de trabajo, los archivos se colorean según su estado en git.</li>
+</ul>
+
+<h2>El panel Git</h2>
+<p><b>Vista &gt; Git &gt; Git Panel</b> abre el panel:</p>
+<ul>
+<li><b>Pull</b>, <b>Push</b> y <b>Fetch</b> en la parte superior, con el nombre de la rama.</li>
+<li><b>Changes</b>: los archivos cambiados, marcados con M (modificado), A (añadido), D (borrado) o R (renombrado). Prepara uno con <b>Stage</b>, o todos con <b>Stage all</b>. Haz clic en un archivo para abrirlo.</li>
+<li><b>Staged Changes</b>: lo que contendrá el próximo commit. Quita uno con <b>Unstage</b>, o todos con <b>Unstage all</b>.</li>
+<li>Escribe un mensaje y haz clic en <b>Commit</b> para hacer commit de los cambios preparados, o en <b>Commit All</b> para preparar todos los cambios, incluidos los archivos nuevos, y hacer commit.</li>
+</ul>
+
+<h2>El historial de un archivo</h2>
+<p>El menú <b>Vista &gt; Git</b>, y la paleta como <b>Git: …</b>, también ofrecen:</p>
+<table>
+<thead><tr><th>Comando</th><th>Qué hace</th></tr></thead>
+<tbody>
+<tr><td>Diff of Current File</td><td>Los cambios desde el último commit, en una pestaña nueva</td></tr>
+<tr><td>Blame of Current File</td><td>Quién cambió por última vez cada línea, y cuándo</td></tr>
+<tr><td>History of Current File</td><td>Los commits que cambiaron el archivo</td></tr>
+<tr><td>Stage / Unstage Current File</td><td>Sin abrir el panel</td></tr>
+<tr><td>Refresh</td><td>Vuelve a leer el repositorio</td></tr>
+</tbody>
+</table>
+<p>Para ver los cambios uno al lado del otro, usa <b>Vista &gt; Compare &gt; Compare with Last Commit</b>; consulta <a href="/docs/code/compare/">Compare</a>.</p>
+
+<h2>Lo que necesitas</h2>
+<div class="os">
+<div data-os="windows">
+<p>Instala <a href="https://git-scm.com/download/win">Git for Windows</a>. Para los repositorios dentro de una distribución de WSL, NotepadEX usa el git de la propia distribución; consulta <a href="/docs/code/wsl/">WSL</a>.</p>
+</div><!-- /panel -->
+<div data-os="mac">
+<p>git viene con las herramientas de línea de comandos de Apple: ejecuta <code>xcode-select --install</code> una vez, o instálalo con Homebrew.</p>
+</div><!-- /panel -->
+<div data-os="linux">
+<p>Instala git desde tu distribución, por ejemplo con <code>sudo apt install git</code>.</p>
+</div><!-- /panel -->
+<div data-os="web">
+<p>La aplicación web no tiene git.</p>
+</div><!-- /panel -->
+</div><!-- /os -->
+<p>Pull y push usan las credenciales del propio git, igual que en la línea de comandos. Las ramas, las fusiones y los rebases aún no están en NotepadEX: usa el <a href="/docs/code/terminal/">terminal</a> para ellos.</p>

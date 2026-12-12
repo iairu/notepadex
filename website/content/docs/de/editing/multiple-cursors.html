@@ -1,0 +1,42 @@
+<!--
+title: Mehrere Cursor und Spaltenbearbeitung
+nav: Mehrere Cursor
+seo: Mehrere Cursor und Spaltenbearbeitung
+description: Viele Stellen gleichzeitig bearbeiten: Cursor per Ctrl+Klick, jedes Vorkommen eines Wortes auswählen, Spaltenauswahl und der Block-Editor.
+-->
+<p>NotepadEX kann an vielen Stellen gleichzeitig tippen, löschen und einfügen. Es gibt drei Wege zu mehreren Cursorn: sie hineinklicken, die Vorkommen eines Wortes auswählen oder ein Rechteck aus Text auswählen.</p>
+
+<h2>Cursor mit der Maus hinzufügen</h2>
+<p>Halten Sie <kbd>Ctrl</kbd> gedrückt und klicken Sie, um einen Cursor hinzuzufügen, oder halten Sie <kbd>Ctrl</kbd> gedrückt und ziehen Sie, um eine weitere Auswahl hinzuzufügen. Alles, was Sie dann tippen, löschen oder einfügen, geschieht an jedem Cursor. Drücken Sie <kbd>Esc</kbd>, um zu einem einzigen Cursor zurückzukehren.</p>
+<p>Dafür muss <b>Optionen &gt; Bearbeiten 2 &gt; Mehrfach-Bearbeitung &gt; Enable Multi-Editing</b> eingeschaltet sein, was standardmäßig der Fall ist.</p>
+
+<h2>Jedes Vorkommen eines Wortes auswählen</h2>
+<p>Setzen Sie den Cursor auf ein Wort oder wählen Sie Text aus, und verwenden Sie dann <b>Bearbeiten &gt; Mehrfachauswahl ALLE</b>, um jedes Vorkommen im Dokument auszuwählen, oder <b>Bearbeiten &gt; Mehrfachauswahl Nächstes</b>, um jeweils das nächste hinzuzufügen. Beide gibt es in vier Varianten: Groß-/Kleinschreibung und ganzes Wort ignorieren, nur Groß-/Kleinschreibung beachten, nur ganzes Wort beachten sowie Groß-/Kleinschreibung und ganzes Wort beachten.</p>
+<ul>
+<li><b>Letzte Mehrfachauswahl rückgängig machen</b> nimmt den zuletzt hinzugefügten Treffer zurück.</li>
+<li><b>Aktuelle überspringen &amp; zur nächsten Mehrfachauswahl gehen</b> überspringt einen Treffer, den Sie nicht möchten.</li>
+</ul>
+<p>Diese Befehle haben standardmäßig keine Tasten. Belegen Sie sie unter <a href="/docs/customize/keyboard-shortcuts/">Einstellungen &gt; Tastenkombinationen</a> mit den Tasten, die Sie aus anderen Editoren kennen, etwa <kbd>Ctrl+D</kbd> oder <kbd>Ctrl+Shift+L</kbd>.</p>
+<figure><img src="/docs-img/multi-select-all.webp" alt="Eine Rust-Datei, in der nach Mehrfachauswahl ALLE jedes Vorkommen des Wortes item gleichzeitig ausgewählt ist"><figcaption>Mehrfachauswahl ALLE wählt jedes <code>item</code> aus; Tippen ersetzt sie alle.</figcaption></figure>
+
+<h2>Spaltenauswahl (Rechteckauswahl)</h2>
+<ul>
+<li>Halten Sie <kbd>Alt</kbd> gedrückt und ziehen Sie mit der Maus, oder halten Sie <kbd>Alt+Shift</kbd> gedrückt und verwenden Sie die Pfeiltasten.</li>
+<li><b>Bearbeiten &gt; Auswahl im Spaltenmodus beginnen/beenden</b> (<kbd>Alt+Shift+B</kbd>) markiert eine Ecke und, nachdem Sie den Cursor bewegt haben, die andere Ecke.</li>
+<li>Tippen in einer Spaltenauswahl schreibt in jede Zeile; eine leere Spaltenauswahl wirkt wie eine Spalte von Cursorn.</li>
+</ul>
+<figure><img src="/docs-img/column-typing.webp" alt="Eine Spalte von Cursorn am Anfang von fünf Zeilen, in der das Tippen zweier Schrägstriche alle gleichzeitig auskommentiert"><figcaption>Tippen von <code>//</code> in eine Spaltenauswahl kommentiert fünf Zeilen auf einmal aus.</figcaption></figure>
+
+<h2>Der Block-Editor</h2>
+<p><b>Bearbeiten &gt; Block-Editor</b> (<kbd>Alt+C</kbd>) füllt eine Spaltenauswahl oder jede Zeile ab dem Cursor abwärts mit Text oder Zahlen:</p>
+<ul>
+<li><b>Text einfügen</b> setzt in jede Zeile denselben Text.</li>
+<li><b>Zahlen einfügen</b> zählt hoch: Legen Sie Startzahl, Schrittweite und die Anzahl der Wiederholungen jeder Zahl fest, dezimal, hexadezimal, oktal oder binär, mit führenden Nullen oder Leerzeichen.</li>
+</ul>
+<figure><img src="/docs-img/column-editor.webp" alt="Der Dialog Column / Multi-Selection Editor mit gewähltem Zahlen einfügen, Format dezimal und Feldern für Startzahl, Schrittweite, Wiederholung und führende Zeichen"><figcaption>Der Block-Editor.</figcaption></figure>
+
+<h2>Tipps</h2>
+<ul>
+<li><kbd>Home</kbd> und <kbd>End</kbd> bewegen jeden Cursor an den Anfang oder das Ende seiner eigenen Zeile.</li>
+<li>Um Text in jeder Zeile zu ändern, die auf ein Muster passt, ist <a href="/docs/search/find-and-replace/">Ersetzen</a> mit einem <a href="/docs/search/regular-expressions/">regulären Ausdruck</a> oft schneller.</li>
+</ul>

@@ -1,0 +1,43 @@
+<!--
+title: Pintasan keyboard dan Peta Pintasan
+nav: Pintasan keyboard
+seo: Pintasan keyboard dan Peta Pintasan
+description: NotepadEX memakai pintasan keyboard Notepad++. Ubah yang mana saja di Pengaturan > Peta Pintasan, termasuk makro, perintah Jalankan, dan tombol Scintilla.
+-->
+<p>NotepadEX memakai pintasan keyboard Notepad++, jadi jari-jari Anda sudah mengenalnya. Satu-satunya perbedaan: <kbd>Ctrl+Shift+P</kbd> membuka <a href="/docs/customize/title-bar-and-palette/">palet perintah</a> alih-alih memutar makro, kecuali Anda mematikan paletnya. Setiap pintasan bisa diubah.</p>
+
+<h2 id="mac">Di macOS</h2>
+<div class="os">
+<div data-os="mac" data-label="macOS"><p>Pintasan memakai tombol <kbd>Control</kbd>, seperti yang tertulis di menu (<kbd>Ctrl+S</kbd> menyimpan), bukan <kbd>Command</kbd>, sehingga sama dengan di Windows dan Linux.</p></div><!-- /panel -->
+<div data-os="windows,linux,web" data-label="Windows, Linux, dan web"><p>Pintasannya sama seperti di Notepad++. Di aplikasi web, peramban menyimpan beberapa tombol untuk dirinya sendiri, seperti <kbd>Ctrl+N</kbd>, <kbd>Ctrl+T</kbd>, dan <kbd>Ctrl+W</kbd> di sebagian peramban; gunakan menu atau palet perintah untuk itu.</p></div><!-- /panel -->
+</div><!-- /os -->
+
+<h2 id="common">Pintasan umum</h2>
+<table>
+<thead><tr><th>Tombol</th><th>Perintah</th></tr></thead>
+<tbody>
+<tr><td><kbd>Ctrl+Shift+P</kbd></td><td>Palet perintah</td></tr>
+<tr><td><kbd>Ctrl+N</kbd>, <kbd>Ctrl+O</kbd>, <kbd>Ctrl+S</kbd></td><td>Baru, Buka, Simpan</td></tr>
+<tr><td><kbd>Ctrl+Tab</kbd></td><td>Dokumen berikutnya</td></tr>
+<tr><td><kbd>Ctrl+F</kbd>, <kbd>Ctrl+H</kbd>, <kbd>Ctrl+Shift+F</kbd></td><td>Temukan, Ganti, Temukan dalam Berkas</td></tr>
+<tr><td><kbd>F3</kbd>, <kbd>Shift+F3</kbd></td><td>Temukan berikutnya, sebelumnya</td></tr>
+<tr><td><kbd>Ctrl+G</kbd></td><td>Pergi ke baris</td></tr>
+<tr><td><kbd>Ctrl+D</kbd></td><td>Duplikatkan baris atau pilihan</td></tr>
+<tr><td><kbd>Ctrl+L</kbd>, <kbd>Ctrl+Shift+L</kbd></td><td>Potong baris, hapus baris</td></tr>
+<tr><td><kbd>Ctrl+Shift+Up</kbd>, <kbd>Ctrl+Shift+Down</kbd></td><td>Naikkan baris, turunkan baris</td></tr>
+<tr><td><kbd>Ctrl+Q</kbd></td><td>Sakelar komentar</td></tr>
+<tr><td><kbd>Ctrl+Space</kbd></td><td>Lengkapi kata atau fungsi</td></tr>
+<tr><td><kbd>Ctrl+F2</kbd>, <kbd>F2</kbd></td><td>Sakelar markah, markah berikutnya</td></tr>
+<tr><td><kbd>Alt</kbd>+seret</td><td>Pilihan kolom</td></tr>
+<tr><td><kbd>F11</kbd>, <kbd>F12</kbd></td><td>Layar penuh, Post-It</td></tr>
+</tbody>
+</table>
+
+<h2 id="mapper">Mengubah pintasan</h2>
+<ol class="steps" data-howto="Mengubah pintasan keyboard di NotepadEX">
+<li>Pilih <b>Pengaturan &gt; Peta Pintasan...</b>.</li>
+<li>Pilih tabnya: <b>Menu Utama</b>, <b>Makro</b>, <b>Perintah jalankan</b>, <b>Perintah plugin</b>, atau <b>Perintah Scintilla</b> (tombol milik editor itu sendiri). Ketik di <b>Filter</b> untuk mencari perintah.</li>
+<li>Klik ganda perintahnya, atau pilih lalu klik <b>Ubah</b>. Centang <b>Ctrl</b>, <b>Alt</b>, dan <b>Shift</b> sesuai kebutuhan, pilih tombolnya, lalu klik <b>Oke</b>.</li>
+</ol>
+<p>Pintasan yang sudah dipakai perintah lain dilaporkan sebagai konflik di bagian bawah jendela. <b>Bersihkan</b> menghapus sebuah pintasan, dan <b>Hapus</b> menghapus makro atau perintah Jalankan.</p>
+<p>Pintasan disimpan di <code>shortcuts.xml</code> di folder pengaturan, dalam format Notepad++, sehingga Anda bisa menyalin milik Anda dari Notepad++. <b>Jalankan &gt; Validate shortcuts.xml</b> memeriksa berkas itu setelah Anda menyuntingnya secara manual.</p>

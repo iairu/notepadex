@@ -1,0 +1,32 @@
+<!--
+title: Toegankelijkheid en schermlezers
+nav: Toegankelijkheid
+seo: Toegankelijkheid: schermlezers en toetsenbord
+description: NotepadEX werkt met schermlezers (Verteller, NVDA, JAWS, VoiceOver, Orca) via de toegankelijkheids-API van elk systeem, en volledig met het toetsenbord.
+-->
+<p>NotepadEX beschrijft zijn venster aan schermlezers via de eigen toegankelijkheidsinterface van elk systeem, en alles wat het doet, is met het toetsenbord bereikbaar.</p>
+
+<h2 id="screen-readers">Schermlezers</h2>
+<div class="os">
+<div data-os="windows" data-label="Windows"><p>NotepadEX spreekt UI Automation, dat Verteller, NVDA en JAWS lezen.</p></div><!-- /panel -->
+<div data-os="mac" data-label="macOS"><p>NotepadEX spreekt NSAccessibility, dat VoiceOver leest.</p></div><!-- /panel -->
+<div data-os="linux" data-label="Linux"><p>NotepadEX spreekt AT-SPI, dat Orca leest.</p></div><!-- /panel -->
+<div data-os="web" data-label="Web-app"><p>De web-app tekent op een canvas. De ondersteuning voor schermlezers is daar beperkter dan in het desktopprogramma; gebruik met een schermlezer het desktopprogramma.</p></div><!-- /panel -->
+</div><!-- /os -->
+<p>Knoppen, selectievakjes, invoervelden en menu's beschrijven zichzelf. NotepadEX beschrijft ook wat het zelf tekent: de tekst en cursor van de editor, de tabbladen, de vensterknoppen en de teksten van de dialoogvensters. De beschrijving wordt pas opgebouwd als een schermlezer erom vraagt, dus het kost niets als er geen draait.</p>
+
+<h2 id="keyboard">Toetsenbord</h2>
+<ul>
+<li>Elke menuopdracht, elke instelling van Voorkeuren en elk geopend document is bereikbaar via het <a href="/docs/customize/title-bar-and-palette/">opdrachtenpalet</a> (<kbd>Ctrl+Shift+P</kbd>).</li>
+<li><kbd>Alt</kbd> of <kbd>F10</kbd> opent de menubalk, en de onderstreepte letters werken zoals in Notepad++.</li>
+<li>Elke sneltoets kun je wijzigen in de <a href="/docs/customize/keyboard-shortcuts/">Sneltoetsen-mapper</a>.</li>
+</ul>
+
+<h2 id="seeing">De tekst goed zien</h2>
+<ul>
+<li>Zoom de tekst in met <kbd>Ctrl</kbd> en het muiswiel, of met <b>Beeld &gt; Zoomen</b>; <b>Standaardzoom herstellen</b> zet het terug.</li>
+<li>Stel een groter lettertype in via <b>Instellingen &gt; Stijlconfigurator</b> (Global Styles, Global override), en een groter lettertype voor dialoogvensters op de pagina <b>Algemeen</b> van Voorkeuren.</li>
+<li>Maak de cursor breder en wijzig de knippersnelheid in <b>Voorkeuren &gt; Bewerken 1</b>, en markeer de huidige regel met een achtergrond of een kader.</li>
+<li>Kies lichte of donkere modus, of je eigen kleuren met hoog contrast, in <a href="/docs/customize/dark-mode-and-styles/">Donkere modus</a>.</li>
+</ul>
+<p>Kun je iets niet bereiken of horen? <a href="{{newissue}}">Open een issue</a>: toegankelijkheidsproblemen zijn bugs.</p>

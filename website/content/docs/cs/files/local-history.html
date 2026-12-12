@@ -1,0 +1,27 @@
+<!--
+title: Místní historie
+seo: Místní historie: každé uložení souboru zachováno
+new: 0.2.8
+description: NotepadEX uchovává kopii každého uložení souboru, v gitu i mimo něj. Procházejte verze, porovnejte je s dokumentem, obnovte je, nebo historii vypněte.
+-->
+<p>Pokaždé, když soubor uložíte, NotepadEX si uchová jeho kopii, podobně jako místní historie ve VS Code. Funguje pro jakýkoli soubor, ať je v gitu, nebo ne, takže starší verze existuje, i když jste ji nikdy necommitli.</p>
+<figure><img src="/docs-img/local-history.webp" alt="Seznam Local History pro soubor s uloženými verzemi od nejnovější a tlačítky pro porovnání, obnovení nebo smazání verze"><figcaption>Soubor &gt; Local History &gt; Show Versions of This File.</figcaption></figure>
+
+<h2>Procházení verzí souboru</h2>
+<ol class="steps" data-howto="Obnovení starší verze souboru v NotepadEX">
+<li>Otevřete soubor a zvolte <b>Soubor &gt; Local History &gt; Show Versions of This File…</b>.</li>
+<li>Seznam ukazuje jeho uložené verze od nejnovější a u každé, kdy byla uložena.</li>
+<li>Vyberte jednu a zvolte <b>Compare with Document</b>, chcete-li ji vidět vedle dokumentu v nástroji <a href="/docs/code/compare/">Compare</a>, <b>Restore</b>, chcete-li její text vrátit do dokumentu, nebo <b>Delete</b>, chcete-li ji odstranit.</li>
+</ol>
+<p>Obnovení je jeden krok, který můžete vrátit pomocí <kbd>Ctrl+Z</kbd>, a dokument se neuloží, dokud ho neuložíte vy.</p>
+<p><b>Soubor &gt; Local History &gt; Compare with Previous Version</b> rovnou porovná dokument s předposledním uložením: nejrychlejší způsob, jak zjistit, co jste minule změnili.</p>
+
+<h2>Co se uchovává</h2>
+<ul>
+<li>Každý soubor uchovává svých 50 posledních verzí.</li>
+<li>Uložení do 10 sekund od předchozího ho nahradí, takže opakované ukládání nevytlačí starší verze.</li>
+<li>Soubory větší než 1 MB se neuchovávají.</li>
+<li>Verze jsou ve složce <code>history</code> ve složce nastavení, jedna složka pro každý soubor.</li>
+</ul>
+<p>Chcete-li verze přestat uchovávat, zrušte zaškrtnutí <b>Soubor &gt; Local History &gt; Keep Local History</b>. Příkazy najdete i v <a href="/docs/customize/title-bar-and-palette/">paletě příkazů</a>: napište <code>history</code>.</p>
+<div class="callout"><p>Místní historie potřebuje složku nastavení ve vašem počítači, proto je v desktopovém programu, a ne ve webové aplikaci.</p></div>

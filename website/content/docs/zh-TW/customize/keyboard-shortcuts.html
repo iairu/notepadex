@@ -1,0 +1,43 @@
+<!--
+title: 快速鍵與快速鍵對映表
+nav: 快速鍵
+seo: 快速鍵與快速鍵對映表
+description: NotepadEX 使用 Notepad++ 的快速鍵。你可以在 設定 > 快速鍵對映表 中變更任何快速鍵，包括巨集、自訂指令和 Scintilla 按鍵。
+-->
+<p>NotepadEX 使用 Notepad++ 的快速鍵，所以你的手指早就熟悉它了。唯一的差別是：<kbd>Ctrl+Shift+P</kbd> 會開啟<a href="/docs/customize/title-bar-and-palette/">命令選擇區</a>，而不是播放巨集，除非你關閉命令選擇區。每一個快速鍵都可以變更。</p>
+
+<h2 id="mac">在 macOS 上</h2>
+<div class="os">
+<div data-os="mac" data-label="macOS"><p>快速鍵使用 <kbd>Control</kbd> 鍵，和選單上標示的一樣（<kbd>Ctrl+S</kbd> 是儲存），而不是 <kbd>Command</kbd>，因此與 Windows 和 Linux 上相同。</p></div><!-- /panel -->
+<div data-os="windows,linux,web" data-label="Windows、Linux 與網頁版"><p>快速鍵和 Notepad++ 相同。在網頁版中，瀏覽器會保留幾個按鍵給自己使用，例如某些瀏覽器中的 <kbd>Ctrl+N</kbd>、<kbd>Ctrl+T</kbd> 和 <kbd>Ctrl+W</kbd>；這些命令請改用選單或命令選擇區。</p></div><!-- /panel -->
+</div><!-- /os -->
+
+<h2 id="common">常用快速鍵</h2>
+<table>
+<thead><tr><th>按鍵</th><th>命令</th></tr></thead>
+<tbody>
+<tr><td><kbd>Ctrl+Shift+P</kbd></td><td>命令選擇區</td></tr>
+<tr><td><kbd>Ctrl+N</kbd>、<kbd>Ctrl+O</kbd>、<kbd>Ctrl+S</kbd></td><td>新增、開啟、儲存</td></tr>
+<tr><td><kbd>Ctrl+Tab</kbd></td><td>下一份文件</td></tr>
+<tr><td><kbd>Ctrl+F</kbd>、<kbd>Ctrl+H</kbd>、<kbd>Ctrl+Shift+F</kbd></td><td>尋找、取代、在檔案中尋找</td></tr>
+<tr><td><kbd>F3</kbd>、<kbd>Shift+F3</kbd></td><td>尋找下一個、上一個</td></tr>
+<tr><td><kbd>Ctrl+G</kbd></td><td>跳至指定行</td></tr>
+<tr><td><kbd>Ctrl+D</kbd></td><td>複製目前行或選取範圍</td></tr>
+<tr><td><kbd>Ctrl+L</kbd>、<kbd>Ctrl+Shift+L</kbd></td><td>剪下目前行、刪除目前行</td></tr>
+<tr><td><kbd>Ctrl+Shift+Up</kbd>、<kbd>Ctrl+Shift+Down</kbd></td><td>將目前行上移、下移</td></tr>
+<tr><td><kbd>Ctrl+Q</kbd></td><td>切換註解</td></tr>
+<tr><td><kbd>Ctrl+Space</kbd></td><td>完成字詞或函式</td></tr>
+<tr><td><kbd>Ctrl+F2</kbd>、<kbd>F2</kbd></td><td>切換書籤、下一個書籤</td></tr>
+<tr><td><kbd>Alt</kbd>+拖曳</td><td>矩形選取</td></tr>
+<tr><td><kbd>F11</kbd>、<kbd>F12</kbd></td><td>全螢幕、便條模式</td></tr>
+</tbody>
+</table>
+
+<h2 id="mapper">變更快速鍵</h2>
+<ol class="steps" data-howto="在 NotepadEX 中變更快速鍵">
+<li>選擇 <b>設定 &gt; 快速鍵對映表...</b>。</li>
+<li>選擇頁籤：<b>主選單</b>、<b>巨集</b>、<b>自訂指令</b>、<b>外掛指令</b>或 <b>Scintilla 指令</b>（編輯器本身的按鍵）。在 <b>篩選</b> 中輸入文字即可找到命令。</li>
+<li>按兩下該命令，或選取它後按一下 <b>修改</b>。視需要勾選 <b>Ctrl</b>、<b>Alt</b> 和 <b>Shift</b>，選擇按鍵，然後按一下 <b>確定</b>。</li>
+</ol>
+<p>如果快速鍵已被其他命令使用，視窗底部會顯示衝突。<b>清除</b> 會移除快速鍵，<b>刪除</b> 則會移除巨集或自訂指令。</p>
+<p>快速鍵以 Notepad++ 的格式儲存在設定資料夾的 <code>shortcuts.xml</code> 中，所以你可以直接從 Notepad++ 複製自己的設定過來。手動編輯該檔案後，可以用 <b>執行 &gt; 驗證 shortcuts.xml 檔案</b> 檢查它。</p>

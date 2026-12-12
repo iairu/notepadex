@@ -1,0 +1,33 @@
+<!--
+title: Makrolar
+seo: NotepadEX'te makro kaydedin, saklayın ve çalıştırın
+description: NotepadEX'te tuş vuruşlarını ve komutları makro olarak kaydedin, oynatın, birçok kez ya da dosyanın sonuna kadar çalıştırın ve bir kısayolla saklayın.
+-->
+<p>Makro, düzenleyicide yaptıklarınızı (yazdığınız metni, bastığınız tuşları, pano işlemlerini ve menü komutlarını) kaydeder ve geçerli belgede yeniden oynatır. Makrolar, <a href="/docs/search/find-and-replace/">bul ve değiştir</a> için fazla düzensiz olan bir düzenlemeyi tekrarlamanın en hızlı yoludur.</p>
+
+<h2>Kaydetme ve oynatma</h2>
+<ol class="steps" data-howto="NotepadEX'te bir makro kaydedin ve oynatın">
+<li>İmleci düzenlemenin başladığı yere koyun, örneğin bir satırın başına.</li>
+<li><b>Makrolar &gt; Kaydı Başlat</b> öğesini seçin ya da <kbd>Ctrl+Shift+R</kbd> tuşlarına basın. Araç çubuğundaki kayıt düğmesi kırmızıya döner.</li>
+<li>Düzenlemeyi bir kez yapın. İmleç bir sonraki tekrarın başlaması gereken yerde, örneğin sonraki satırın başında (<kbd>Home</kbd>, <kbd>Down</kbd>) olacak şekilde bitirin.</li>
+<li><b>Makrolar &gt; Kaydı Durdur</b> öğesini seçin ya da yeniden <kbd>Ctrl+Shift+R</kbd> tuşlarına basın.</li>
+<li>Bir kez çalıştırmak için <b>Makrolar &gt; Oynat</b> öğesini ya da araç çubuğundaki oynat düğmesini seçin.</li>
+</ol>
+<div class="callout"><p>Notepad++'ta Oynat'ın tuşu olan <kbd>Ctrl+Shift+P</kbd>, NotepadEX'te komut paletini açar. Menüyü ya da araç çubuğu düğmesini kullanın veya tuşu Oynat'a geri vermek için paleti <b>Tercihler &gt; Title Bar</b> içinde kapatın.</p></div>
+<figure><img src="/docs-img/macro-save.webp" alt="Kaydı Başlat, Kaydı Durdur, Oynat, Kaydedilen Makroyu Sakla ve Makroyu Birden Çok Kez Çalıştır öğeleriyle Makrolar menüsü; altında Ctrl, Alt ve Shift kutularıyla bir makroyu Bullet list olarak adlandırmak için Kısayol iletişim kutusu"><figcaption>Makrolar menüsü ve bir makroyu bir ad ve kısayolla saklayan iletişim kutusu.</figcaption></figure>
+
+<h2>Bir makroyu birçok kez çalıştırma</h2>
+<p><b>Makrolar &gt; Makroyu Birden Çok Kez Çalıştır</b>, bir makro seçer ve onu belirli sayıda ya da <b>dosyanın sonuna kadar</b> çalıştırır; bu, bir satır düzenlemesini imlecin altındaki her satıra uygulamanın olağan yoludur.</p>
+<figure><img src="/docs-img/macro-run.webp" alt="Dosyanın sonuna kadar çalıştırılan kayıtlı bir makronun her satıra madde işareti eklediği bir meyve listesi"><figcaption>Madde işareti ekleyen, dosyanın sonuna kadar çalıştırılmış bir makro.</figcaption></figure>
+
+<h2>Bir makroyu saklama</h2>
+<p><b>Makrolar &gt; Kaydedilen Makroyu Sakla</b>, bir ad ve isterseniz bir kısayol ister. Saklanan makrolar Makrolar menüsünün altında ve <a href="/docs/customize/title-bar-and-palette/">komut paletinde</a> listelenir ve ayarlar klasöründeki <code>shortcuts.xml</code> dosyasında Notepad++'ınkiyle aynı biçimde tutulur; böylece Notepad++'tan kopyalanan makrolar da çalışır.</p>
+<p>Bir makroyu yeniden adlandırmak, kısayolunu değiştirmek ya da silmek için <b>Ayarlar &gt; Kısayol Eşleyici</b> ve onun <b>Macros</b> sekmesini açın ya da Makrolar menüsünün altındaki <b>Kısayolu Değiştir/Makroyu Sil</b> öğesini seçin.</p>
+
+<h2>Bir makro neleri kaydedebilir</h2>
+<ul>
+<li>Klavyeyle yazma, silme, imleci taşıma ve seçme.</li>
+<li>Kesme, kopyalama ve yapıştırma.</li>
+<li>Bir satır işlemi ya da harf dönüştürme gibi menü komutları.</li>
+</ul>
+<p>Metindeki fare tıklamaları ve Bul ve Değiştir gibi iletişim kutularına yazılan seçenekler kaydedilmez: kayıt sırasında klavyeyle hareket edin ve kayıttan önce ayarladığınız bir aramayı tekrarlamak için <b>Ara &gt; Sonrakini Bul</b> (<kbd>F3</kbd>) kullanın.</p>

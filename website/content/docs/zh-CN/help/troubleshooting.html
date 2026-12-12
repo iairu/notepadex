@@ -1,0 +1,52 @@
+<!--
+title: 故障排除
+seo: 排除 NotepadEX 的常见问题
+description: NotepadEX 常见问题的解决方法：首次启动、窗口打不开、设置、插件、语言服务器、MCP 服务器以及 Dropbox。
+-->
+<p>大多数问题都有快速的解决办法。如果这里没有你的问题，请<a href="{{newissue}}">提交 issue</a>，我们会回复你。</p>
+
+<h2 id="first-start">NotepadEX 第一次无法打开</h2>
+<div class="os">
+<div data-os="windows" data-label="Windows"><p>NotepadEX 目前还没有代码签名，所以运行安装程序时 Microsoft Defender SmartScreen 可能会发出警告。请选择<b>更多信息</b>，然后选择<b>仍要运行</b>。这只会出现一次。</p></div><!-- /panel -->
+<div data-os="mac" data-label="macOS"><p>NotepadEX 目前还没有经过公证，所以第一次双击时 macOS 会拒绝打开。请在“应用程序”中右键点击 NotepadEX，选择<b>打开</b>，然后再次点击<b>打开</b>。如果 macOS 没有提供“打开”按钮，请前往<b>系统设置 &gt; 隐私与安全性</b>，然后点击<b>仍要打开</b>。</p></div><!-- /panel -->
+<div data-os="linux" data-label="Linux"><p>请用 <code>sudo apt install ./NotepadEX-*.deb</code> 安装 <code>.deb</code> 软件包，这样 <code>apt</code> 也会安装它所需的 GTK 3。如果使用 <code>.tar.gz</code>，请运行其中的 <code>notepadex</code> 程序；系统中必须已安装 GTK 3。</p></div><!-- /panel -->
+<div data-os="web" data-label="网页版"><p>网页版需要支持 WebAssembly 和 WebGL 的新版浏览器。如果页面一直空白，请更新浏览器，或者换一个浏览器试试。</p></div><!-- /panel -->
+</div><!-- /os -->
+
+<h2 id="window">窗口不出现或显示异常</h2>
+<ul>
+<li>NotepadEX 使用 OpenGL 绘制界面。如果电脑或虚拟机没有可用的显卡驱动，请先更新驱动。</li>
+<li>如果更换显示器后 NotepadEX 在屏幕外打开，请用 <code>notepadex -x0 -y0</code> 启动，把它放到左上角。</li>
+<li>如果标题栏与你的桌面环境不协调，请在<a href="/docs/customize/title-bar-and-palette/">首选项 &gt; Title Bar</a> 中勾选 <b>Use the system's title bar</b>。</li>
+</ul>
+
+<h2 id="reset">使用全新的设置启动</h2>
+<p>要判断问题是否由某项设置引起，可以用一个空的设置文件夹启动一次，而不会动到你自己的设置：</p>
+<pre><code>notepadex -settingsDir="/tmp/notepadex-clean"</code></pre>
+<p>如果问题消失了，那就是某项设置造成的。如果要彻底重置 NotepadEX，请关闭它，然后重命名它的设置文件夹：Windows 上是 <code>%APPDATA%\NotepadEX</code>，macOS 上是 <code>~/Library/Application Support/NotepadEX</code>，Linux 上是 <code>~/.config/notepadex</code>。</p>
+
+<h2 id="plugins">某个插件或扩展工作异常</h2>
+<ul>
+<li>用 <code>notepadex -noPlugin</code> 启动，不加载 Notepad++ 插件。</li>
+<li>在 <b>Extensions &gt; Extensions Manager</b> 中逐个禁用扩展。</li>
+</ul>
+
+<h2 id="lsp">没有显示补全或错误</h2>
+<p>需要为该语言安装一个<a href="/docs/code/language-servers/">语言服务器</a>。缺少语言服务器时状态栏会提示：选择<b>插件 &gt; Language Server &gt; Install for This Language</b>（也可以在命令面板中找到），或者自己安装，然后在 <code>lsp.json</code>（<b>插件 &gt; Language Server &gt; Settings (lsp.json)</b>）中填写它的路径。</p>
+
+<h2 id="unsaved">关闭 NotepadEX 后我的文字不见了</h2>
+<ul>
+<li>开启<a href="/docs/files/sessions-and-backup/#snapshot">会话快照</a>（默认开启）时，未保存的文档会在下次启动时恢复。请正常启动 NotepadEX，不要加 <code>-nosession</code>。</li>
+<li>对于已保存的文件，<a href="/docs/files/local-history/">文件 &gt; Local History</a> 保留了它早先的保存版本。</li>
+<li>在网页版中，文字保存在浏览器为该网站提供的存储空间中：必须使用同一个浏览器和同一个配置文件，并且不能清除该网站的数据。</li>
+</ul>
+
+<h2 id="mcp">Claude 无法连接</h2>
+<p>参见<a href="/docs/integrations/claude-mcp/#troubleshooting">如果无法连接</a>。</p>
+
+<h2 id="sync">Dropbox 同步停止了</h2>
+<ul>
+<li>打开<b>设置 &gt; Dropbox Sync...</b>：这里会显示所有错误。<b>Sync now</b> 会立即重试。</li>
+<li>如果 Dropbox 不允许你关联，请<a href="/docs/sync/own-dropbox-app/">使用你自己的 Dropbox 应用</a>。</li>
+<li>名为 <b>(conflicted copy)</b> 的标签页表示某个文档同时在两台设备上被编辑过；参见<a href="/docs/sync/dropbox-sync/#conflicts">在两台设备上编辑</a>。</li>
+</ul>

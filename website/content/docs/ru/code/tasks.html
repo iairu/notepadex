@@ -1,0 +1,42 @@
+<!--
+title: Задачи и запускаемые элементы
+nav: Задачи
+seo: Задачи, тесты и сборка в NotepadEX
+description: Запускайте команды сборки, тесты и скрипты как задачи в NotepadEX — с файлами tasks.json из Zed и VS Code, кнопками ▶ у тестов и main и меню «Запуск».
+-->
+<p>Задача — это команда с именем, например <code>cargo test</code> или <code>npm run build</code>, которая выполняется в собственном терминале под редактором. NotepadEX читает задачи в формате Zed, преобразует задачи VS Code и приносит готовые задачи для распространённых языков.</p>
+<figure><img src="/docs-img/tasks-palette.webp" alt="Палитра команд после ввода восклицательного знака со списком задач, таких как Run main, Check, Test и Clean, с их командами"><figcaption><code>!</code> в палитре показывает задачи, которые можно запустить.</figcaption></figure>
+
+<h2>Запуск задачи</h2>
+<ul>
+<li><b>Запуск &gt; Run Task</b> или <code>!</code> в палитре команд показывает список задач, первой — последнюю запущенную. Выберите задачу и нажмите <kbd>Enter</kbd>.</li>
+<li><b>Запуск &gt; Rerun Last Task</b> снова запускает последнюю задачу.</li>
+<li><b>Запуск &gt; Stop Task</b> останавливает выполняющуюся задачу.</li>
+</ul>
+<p>Вывод задачи появляется в панели <a href="/docs/code/terminal/">терминала</a> с пометкой ▶ во время выполнения, ✓ при успехе и ✗ при ошибке.</p>
+
+<h2>Запускаемые элементы: ▶ на полях</h2>
+<p>NotepadEX находит в коде тесты, функции <code>main</code> и скрипты <code>package.json</code> и ставит рядом с ними ▶ на полях. Щёлкните её или используйте <b>Запуск &gt; Run Runnable at Caret</b>, чтобы запустить этот тест или программу.</p>
+<figure><img src="/docs-img/tasks-runnable.webp" alt="Файл Rust с метками запуска на полях рядом с main и двумя тестами, а ниже терминал с выводом cargo test для одного теста"><figcaption>Запуск одного теста Rust кнопкой ▶ рядом с ним.</figcaption></figure>
+
+<h2>Встроенные задачи</h2>
+<p>Каждый язык приносит свои: у Rust есть Check, Run и Test через cargo; Python запускает файл; у Go, JavaScript, Bash, C и других есть свои. Они появляются, когда файл и его инструменты подходят.</p>
+
+<h2>Свои задачи: tasks.json</h2>
+<p><b>Запуск &gt; Edit Project Tasks</b> открывает <code>.zed/tasks.json</code> проекта; <b>Edit Global Tasks</b> открывает <code>tasks.json</code> в папке настроек — для всех проектов. <code>.vscode/tasks.json</code> тоже читается.</p>
+<pre><code>[
+  {
+    "label": "Serve the site",
+    "command": "python3 -m http.server -d dist",
+    "cwd": "$ZED_WORKTREE_ROOT/website"
+  },
+  {
+    "label": "Lint this file",
+    "command": "eslint",
+    "args": ["$ZED_FILE"]
+  }
+]</code></pre>
+<p>В командах можно использовать переменные Zed, такие как <code>$ZED_FILE</code> (путь к файлу), <code>$ZED_WORKTREE_ROOT</code> (папка проекта), <code>$ZED_ROW</code> (строка курсора) и <code>${ZED_SELECTED_TEXT:default}</code>. Задача, у переменных которой нет значения, не предлагается. Задача с <code>"tags": ["rust-test"]</code> предлагается также кнопкой ▶ у тестов Rust.</p>
+
+<h2>Классическое меню «Запуск»</h2>
+<p><b>Запуск &gt; Запустить</b> (<kbd>F5</kbd>) работает как в Notepad++: введите команду с переменными, например <code>$(FULL_CURRENT_PATH)</code>, и выполните её или <b>Сохраните</b> под именем и с сочетанием клавиш внизу меню «Запуск». Эти команды запускают программу и не показывают её вывод; задачи показывают.</p>

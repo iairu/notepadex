@@ -1,0 +1,17 @@
+<!--
+title: Comandos de barra
+seo: Ejecuta comandos de barra de extensiones
+description: Ejecuta los comandos de barra de las extensiones de Zed desde la paleta de comandos de NotepadEX, con sugerencias para sus argumentos y salida en el cursor.
+-->
+<p>Algunas extensiones de Zed traen <b>comandos de barra</b>: pequeños comandos como <code>/docs</code> o <code>/fetch</code> que producen texto. Zed los ejecuta para su asistente. NotepadEX los ejecuta directamente e inserta su salida en tu documento.</p>
+<figure><img src="/docs-img/slash-commands.webp" alt="La paleta de comandos con /echo al escrito y la sugerencia alpha ofrecida para el argumento"><figcaption>Un comando de barra con una sugerencia para su argumento.</figcaption></figure>
+
+<h2>Ejecutar un comando de barra</h2>
+<ol class="steps" data-howto="Ejecutar un comando de barra de una extensión en NotepadEX">
+<li>Pulsa <kbd>Ctrl+Shift+P</kbd> y sustituye el <code>&gt;</code> por <code>/</code>, o elige <b>Extensions &gt; Slash Commands...</b>. La paleta muestra los comandos de barra de tus extensiones activadas.</li>
+<li>Elige uno, o escribe su nombre, y escribe después sus argumentos. Si la extensión ofrece sugerencias para un argumento, aparecen mientras escribes: elige una con las flechas y <kbd>Tab</kbd> o <kbd>Enter</kbd>.</li>
+<li>Pulsa <kbd>Enter</kbd> para ejecutarlo. Su salida se inserta en el cursor, como un paso que puedes deshacer.</li>
+</ol>
+<p>Un comando de barra se ejecuta dentro del código WebAssembly de la extensión, y algunos descargan cosas de internet. La línea de estado lo indica mientras hay uno en marcha.</p>
+<p>Encuentra extensiones con comandos de barra en el <a href="/docs/extensions/zed-extensions/">Extensions Manager</a>: elige <b>slash-commands</b> en la lista desplegable junto al campo de búsqueda.</p>
+<div class="callout"><p>Los comandos de barra necesitan el programa de escritorio. Los demás modos de la paleta se describen en <a href="/docs/customize/title-bar-and-palette/">Barra de título y paleta de comandos</a>.</p></div>

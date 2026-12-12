@@ -1,0 +1,47 @@
+<!--
+title: Zed-tillägg
+seo: Installera Zed-tillägg i NotepadEX
+description: Installera Zed-tillägg i NotepadEX med Extensions Manager: teman, språk, tree-sitter-grammatiker, språkservrar, snedstreckskommandon med mera.
+-->
+<p>NotepadEX installerar tilläggen för <a href="https://zed.dev/extensions" rel="noopener">Zed</a>, från samma register och i samma format. Det mesta som ett tillägg för med sig fungerar i NotepadEX på samma sätt som i Zed.</p>
+<figure><img src="/docs-img/extensions-manager.webp" alt="Fliken Installed i Extensions Manager med Catppuccin, Dracula och Ruby, med deras teman listade under vart och ett"><figcaption>Extensions Manager.</figcaption></figure>
+
+<h2 id="install">Installera ett tillägg</h2>
+<ol class="steps" data-howto="Installera ett Zed-tillägg i NotepadEX">
+<li>Välj <b>Extensions &gt; Extensions Manager...</b>.</li>
+<li>Öppna fliken <b>Browse</b>, skriv ett namn i <b>Search extensions</b> och tryck på <kbd>Enter</kbd>. Listrutan bredvid (<b>Everything</b>) begränsar listan till vad ett tillägg erbjuder, till exempel teman eller språkservrar.</li>
+<li>Klicka på <b>Install</b>. Statusraden visar när det är installerat.</li>
+</ol>
+<p>Fliken <b>Installed</b> listar dina tillägg, med vad vart och ett för med sig. <b>Update</b> visas när en nyare version finns, och <b>Disable</b>, <b>Enable</b> och <b>Uninstall</b> gör det de säger. Hantera insticksprogram i menyn Insticksprogram hanterar samma tillägg i Notepad++:s dialogruta.</p>
+
+<h2 id="provides">Vad ett tillägg kan föra med sig</h2>
+<table>
+<thead><tr><th>Erbjuder</th><th>I NotepadEX</th></tr></thead>
+<tbody>
+<tr><td>Teman</td><td>Färgar hela fönstret; välj ett i <a href="/docs/extensions/themes-and-icon-themes/">Extensions &gt; Theme</a></td></tr>
+<tr><td>Ikonteman</td><td>Fil- och mappikoner i flikfältet, dokumentlistan och Mapp som arbetsyta</td></tr>
+<tr><td>Språk</td><td>Filändelser, kommentarstecken och tabbinställningar, så att filerna känns igen</td></tr>
+<tr><td>Grammatiker</td><td>Tree-sitter-grammatiker som <a href="/docs/code/syntax-highlighting/">färgar</a> tilläggets språk</td></tr>
+<tr><td>Språkservrar</td><td>Hittas eller laddas ner av tillägget och startas som <a href="/docs/code/language-servers/">språkservrar</a></td></tr>
+<tr><td>Snedstreckskommandon</td><td>Körs från kommandopaletten; se <a href="/docs/extensions/slash-commands/">Snedstreckskommandon</a></td></tr>
+<tr><td>Kontextservrar</td><td>MCP-servrar som startas från <a href="/docs/integrations/context-servers/">Extensions &gt; Context Servers</a></td></tr>
+<tr><td>Debug-adaptrar</td><td>Används av <a href="/docs/code/debugger/">felsökaren</a></td></tr>
+<tr><td>Kodsnuttar</td><td>Läses in och listas i Extensions Manager, används inte än</td></tr>
+</tbody>
+</table>
+
+<h2 id="menu">Menyn Extensions</h2>
+<ul>
+<li><b>Extensions Manager...</b>: bläddra bland, installera och hantera tillägg.</li>
+<li><b>Install Dev Extension...</b>: installera ett tillägg från en mapp med en <code>extension.toml</code>, för att prova ett som du håller på att skriva.</li>
+<li><b>Open Extensions Folder</b> och <b>Reload Extensions</b>.</li>
+<li><b>Extension Settings</b>: öppnar <code>extension-settings.json</code>, där tilläggens språkservrar och kontextservrar får sina inställningar, i Zeds format.</li>
+<li><b>Slash Commands...</b>, <b>Context Servers...</b>, <b>Theme</b>, <b>Icon Theme</b> och undermenyn <b>Debug</b>.</li>
+</ul>
+<div class="os">
+<div data-os="windows" data-label="Windows"><p>Tilläggen installeras i <code>%APPDATA%\NotepadEX\extensions</code>.</p></div><!-- /panel -->
+<div data-os="mac" data-label="macOS"><p>Tilläggen installeras i <code>~/Library/Application Support/NotepadEX/extensions</code>.</p></div><!-- /panel -->
+<div data-os="linux" data-label="Linux"><p>Tilläggen installeras i <code>~/.config/notepadex/extensions</code>.</p></div><!-- /panel -->
+<div data-os="web" data-label="Webbapp"><p>Tillägg finns bara i skrivbordsprogrammet.</p></div><!-- /panel -->
+</div><!-- /os -->
+<div class="callout warn"><p>Ett tilläggs kod körs i en WebAssembly-sandlåda, men de språkservrar, kontextservrar och felsökare som det startar är vanliga program på din dator. Installera tillägg från upphovspersoner du litar på, precis som i Zed.</p></div>

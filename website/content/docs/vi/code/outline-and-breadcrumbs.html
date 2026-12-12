@@ -1,0 +1,26 @@
+<!--
+title: Danh sách hàm, dàn ý và breadcrumbs
+nav: Dàn ý và breadcrumbs
+seo: Danh sách hàm, dàn ý và breadcrumbs
+description: Di chuyển trong mã bằng bảng Danh sách hàm, thanh breadcrumbs phía trên trình soạn thảo, dàn ý @ và ký hiệu dự án # trong bảng lệnh.
+-->
+<p>NotepadEX hiển thị cấu trúc của một tệp, gồm các hàm, lớp, đề mục và phần, ở ba nơi dùng chung một dàn ý. Dàn ý lấy từ cây cú pháp đối với các ngôn ngữ có truy vấn dàn ý, từ máy chủ ngôn ngữ đối với các ngôn ngữ khác, và cuối cùng từ các bộ phân tích Danh sách hàm của Notepad++.</p>
+
+<h2>Danh sách hàm</h2>
+<p><b>Xem &gt; Danh sách hàm</b> mở một bảng chứa dàn ý của tài liệu hiện tại. Nhấp vào một mục để đi đến đó. Ô ở trên cùng lọc danh sách khi bạn gõ, và các nút chuyển giữa thứ tự trong tệp và thứ tự bảng chữ cái.</p>
+<figure><img src="/docs-img/function-list-lsp.webp" alt="Bảng Danh sách hàm ở bên phải một tệp Rust, liệt kê struct Point, các trường của nó và các hàm add và main"><figcaption>Danh sách hàm của một tệp Rust.</figcaption></figure>
+
+<h2>Breadcrumbs</h2>
+<p>Thanh phía trên mỗi khung nhìn cho biết con trỏ đang ở đâu: đường dẫn của tệp, tính từ thư mục không gian làm việc nếu tệp nằm trong đó, tiếp theo là các mục bao quanh con trỏ, chẳng hạn <code>impl Display for Point › fn fmt</code>. Nhấp vào một mục để đi đến đó, hoặc nhấp vào đường dẫn để mở dàn ý của tệp trong bảng lệnh. <b>Xem &gt; Breadcrumbs</b> hiện hoặc ẩn thanh này.</p>
+<figure><img src="/docs-img/breadcrumbs.webp" alt="Thanh breadcrumbs phía trên một tệp Rust hiển thị đường dẫn tệp, impl fmt::Display for Point và phương thức fmt, với chú giải trên một mục"><figcaption>Breadcrumbs phía trên trình soạn thảo.</figcaption></figure>
+
+<h2>Dàn ý trong bảng lệnh</h2>
+<p>Nhấn <kbd>Ctrl+Shift+P</kbd> và gõ <code>@</code> để liệt kê các ký hiệu của tài liệu; gõ tiếp để lọc, và nhấn <kbd>Enter</kbd> để đi đến đó. Thay vào đó, gõ <code>#</code> để tìm ký hiệu trong cả dự án, việc này cần một <a href="/docs/code/language-servers/">máy chủ ngôn ngữ</a>.</p>
+<figure><img src="/docs-img/outline-palette.webp" alt="Bảng lệnh sau khi gõ @, liệt kê pub struct Point, các trường của nó, impl Display for Point, fn fmt, mod geometry và fn main cùng số dòng"><figcaption><code>@</code> liệt kê dàn ý kèm số dòng.</figcaption></figure>
+
+<h2>Danh sách tài liệu và Bản đồ tài liệu</h2>
+<ul>
+<li><b>Xem &gt; Danh sách tài liệu</b> liệt kê các tài liệu đang mở trong một bảng, kèm phần mở rộng; nhấp vào một tài liệu để chuyển sang nó.</li>
+<li><b>Xem &gt; Bản đồ tài liệu</b> hiển thị hình thu nhỏ của toàn bộ tài liệu; nhấp hoặc kéo trong đó để cuộn.</li>
+</ul>
+<figure><img src="/docs-img/panel-document-list.webp" alt="Bảng Danh sách tài liệu ở bên trái liệt kê ba tệp đang mở, và Bản đồ tài liệu ở bên phải hiển thị hình thu nhỏ của mã"><figcaption>Danh sách tài liệu bên trái, Bản đồ tài liệu bên phải.</figcaption></figure>

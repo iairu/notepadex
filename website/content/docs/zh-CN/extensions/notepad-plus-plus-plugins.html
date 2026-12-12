@@ -1,0 +1,39 @@
+<!--
+title: Notepad++ 插件和插件管理
+nav: Notepad++ 插件
+seo: 在 NotepadEX 中使用 Notepad++ 插件
+description: 在 Windows 上通过插件管理安装 Notepad++ 插件，在所有平台上使用内置的 MIME Tools、Converter 和 NppExport，并了解插件设置的位置。
+-->
+<p><b>插件</b>菜单的用法与 Notepad++ 相同。Notepad++ 自带的三个插件在所有系统上都已内置于 NotepadEX 中；在 Windows 上，NotepadEX 还能加载为 Notepad++ 编写的插件 DLL。</p>
+
+<h2 id="bundled">内置插件</h2>
+<table>
+<thead><tr><th>插件</th><th>命令</th></tr></thead>
+<tbody>
+<tr><td>MIME Tools</td><td>Base64 编码和解码（带填充、按行、严格模式、URL 安全）、Quoted-printable、URL 编码和解码、SAML 解码</td></tr>
+<tr><td>Converter</td><td>ASCII 转 HEX、HEX 转 ASCII，以及在 ASCII、十进制、十六进制、八进制和二进制之间转换的 Conversion Panel</td></tr>
+<tr><td>NppExport</td><td>带语法颜色导出为 RTF 或 HTML，或者将 RTF、HTML 或两者一起复制到剪贴板</td></tr>
+</tbody>
+</table>
+<p>它们作用于选中内容，没有选中任何内容时作用于整个文档，在桌面程序和网页版中都可以使用。</p>
+
+<h2 id="dll">Notepad++ 插件 DLL</h2>
+<div class="os">
+<div data-os="windows" data-label="Windows">
+<ol class="steps" data-howto="在 NotepadEX 中安装 Notepad++ 插件">
+<li>选择<b>插件 &gt; 插件管理...</b>。</li>
+<li><b>可用</b>标签页列出了 Notepad++ 官方插件列表中适用于你的处理器（x64 或 ARM64）的插件。勾选你需要的插件，然后点击<b>安装</b>。</li>
+<li>重启 NotepadEX。这些插件会出现在<b>插件</b>菜单中，带有各自的命令和设置。</li>
+</ol>
+<p><b>可更新</b>标签页提供较新的版本，<b>已安装</b>标签页列出你已有的插件，可以在这里移除。如果要添加你自己下载的插件 DLL，请把它放到下面文件夹的 <code>plugins\&lt;Name&gt;\&lt;Name&gt;.dll</code> 中，然后重启。</p>
+<p>与 Notepad++ 一样，插件会从 <code>notepadex.exe</code> 旁边的 <code>plugins</code> 文件夹加载，也会从插件管理安装插件的 <code>%APPDATA%\NotepadEX\plugins</code> 加载。插件的设置保存在 <code>%APPDATA%\NotepadEX\plugins\Config</code> 中。</p>
+<div class="callout"><p>NotepadEX 自己响应 Notepad++ 插件 API（<code>NPPM_*</code> 和 Scintilla <code>SCI_*</code> 消息），并不需要 Scintilla 窗口。大多数插件都能正常工作，但直接在 Notepad++ 自身窗口中绘制内容的插件可能不行。如果某个插件工作异常，请用 <code>notepadex -noPlugin</code> 启动一次，并<a href="{{newissue}}">提交 issue 告诉我们</a>。</p></div>
+</div><!-- /panel -->
+<div data-os="mac,linux" data-label="macOS 和 Linux">
+<p>Notepad++ 插件是 Windows DLL，因此无法在 macOS 或 Linux 上运行。上面的内置插件在这些系统上都有，而其他插件的大部分功能可以由 <a href="/docs/extensions/zed-extensions/">Zed 扩展</a>提供。在这些系统上，插件管理会列出并安装 Zed 扩展。</p>
+</div><!-- /panel -->
+<div data-os="web" data-label="网页版">
+<p>网页版只有内置插件。</p>
+</div><!-- /panel -->
+</div><!-- /os -->
+<p>在插件管理中，Zed 扩展与 DLL 并列显示：扩展注册表的内容会填入<b>可用</b>和<b>可更新</b>，无法读取的扩展则列在<b>不兼容</b>下。<b>设置 &gt; 导入 &gt; 导入插件...</b>可以从包含 <code>extension.toml</code> 的文件夹安装扩展。</p>

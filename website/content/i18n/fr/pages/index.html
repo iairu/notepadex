@@ -1,0 +1,113 @@
+title: NotepadEX
+url: /
+summary: NotepadEX, c’est le Bloc-notes réécrit en Rust : menus et raccourcis familiers, coloration, retour à la ligne, palette, thèmes Zed. Gratuit, GPL-3.0.
+seotitle: NotepadEX : le Bloc-notes réécrit en Rust, libre et gratuit
+updated: 2026-12-10
+---
+<section class="hero">
+  <p class="label">Le Bloc-notes, réécrit en Rust</p>
+  <h1 class="display">Le bloc-notes, étendu.</h1>
+  <p class="lead">Chaque menu, boîte de dialogue et raccourci là où vous l’attendez. Une seule base de code Rust native en dessous.</p>
+  <p class="actions"><a class="button primary" href="{{latest}}">Télécharger la v{{version}}</a><a class="button" href="/app/">Ouvrir l’application web</a><a class="button" href="{{repo}}">Code source</a></p>
+</section>
+
+<figure class="shot">
+  <picture>
+    <source type="image/webp" srcset="/shots/hero-1100.webp 1100w, /shots/hero-2200.webp 2200w" sizes="(max-width: 860px) 100vw, 720px">
+    <img src="/shots/hero-1100.png" width="1100" height="700" alt="NotepadEX avec le thème Catppuccin Mocha : un fichier CSS avec coloration syntaxique et retour à la ligne, la barre de menus, la barre d’outils et les onglets, et la palette de commandes ouverte dans la barre de titre avec la requête « word wrap »." fetchpriority="high" decoding="async">
+  </picture>
+  <figcaption class="small">La palette de commandes de la barre de titre trouve chaque commande de menu et chaque réglage des Préférences. En dessous, les menus, la barre d’outils et les onglets, une feuille de style colorée par tree-sitter avec le retour à la ligne activé, et le thème Catppuccin Mocha issu du registre d’extensions de Zed.</figcaption>
+</figure>
+
+<h2 class="heading">Qu’est-ce que NotepadEX</h2>
+<p>NotepadEX est un éditeur de code source gratuit qui remplace le Bloc-notes : écrit en Rust, avec toutes les fonctions d’un éditeur classique. Il est publié sous la licence publique générale GNU, version 3. Il fonctionne sous Windows, macOS, Linux et dans le navigateur.</p>
+<p>Le premier objectif est un éditeur classique complet. Rechercher dans les fichiers, Plan du document, Liste des fonctions, Macro, Session, Préférences : chacun garde son nom, sa place et son comportement. EX signifie étendu et extensible. Une fois cette base complète, de nouvelles fonctions et de nouvelles plateformes viennent s’y ajouter.</p>
+
+<div class="notice">
+  <p class="label">État : développement précoce</p>
+  <p>La première version publique, <a href="{{latest}}">v{{version}}</a>, est disponible pour Windows, macOS et Linux. Vous pouvez aussi utiliser NotepadEX dans l’<a href="/app/">application web</a>, ou <a href="/downloads/#build-from-source">le compiler depuis les sources</a>. Le portage est en cours d’écriture, et ce site liste chaque partie à mesure qu’elle arrive. Une fonction pas encore portée est indiquée comme « pas encore portée ».</p>
+</div>
+
+<h2 class="heading" id="features">Ce qui fonctionne aujourd’hui</h2>
+<div class="features">
+  <section>
+    <h3 class="heading sub">La disposition classique</h3>
+    <p>La barre de menus complète, la barre d’outils, les onglets et la barre d’état, avec chaque libellé et chaque raccourci à sa place. Les 70 boîtes de dialogue, et les Préférences avec chaque contrôle à sa place.</p>
+  </section>
+  <section>
+    <h3 class="heading sub">Palette de commandes</h3>
+    <p>Le milieu de la barre de titre est une palette dans le style de VS Code. <kbd>Ctrl+Shift+P</kbd> cherche parmi chaque commande de menu, entrée de menu contextuel et réglage des Préférences, passe d’un document à l’autre, et <code>:</code> va à une ligne.</p>
+  </section>
+  <section>
+    <h3 class="heading sub">Coloration syntaxique</h3>
+    <p>Des grammaires tree-sitter pour 54 langages, avec des langages dans les langages : les scripts et styles du HTML, les blocs de code du Markdown. Les couleurs viennent du Configurateur de coloration syntaxique et de ses 22 thèmes, ou d’un thème d’extension.</p>
+  </section>
+  <section>
+    <h3 class="heading sub">Retour à la ligne</h3>
+    <p>Affichage &gt; Retour automatique à la ligne coupe les longues lignes au bord de la fenêtre après une espace. Les touches Haut, Bas et Page se déplacent par rangée visuelle, et les numéros de ligne restent sur la première rangée d’une ligne.</p>
+  </section>
+  <section>
+    <h3 class="heading sub">Thèmes et extensions Zed</h3>
+    <p>Le menu Extensions installe des thèmes, des langages et des extraits de code depuis le registre d’extensions de Zed, comme Catppuccin. Un thème colore toute la fenêtre, barre de titre comprise. Les modules d’extension sont à part et pas encore portés.</p>
+  </section>
+  <section>
+    <h3 class="heading sub">Curseurs multiples et édition en colonne</h3>
+    <p><kbd>Ctrl</kbd>+clic ajoute des curseurs, <kbd>Alt</kbd>+glisser sélectionne une colonne, et Multi-sélection Suivant sélectionne l’occurrence suivante. L’Édition en colonnes insère du texte et des suites de nombres.</p>
+  </section>
+  <section>
+    <h3 class="heading sub">Serveurs de langage</h3>
+    <p>Erreurs soulignées pendant la saisie, aide au survol, complétion et Ctrl+clic pour aller à une définition, grâce au serveur de langage de chaque langage. NotepadEX propose d’installer un serveur manquant.</p>
+  </section>
+  <section>
+    <h3 class="heading sub">Panneaux</h3>
+    <p>Dossier en tant qu’espace de travail, Commutateur de documents, Plan du document et Liste des fonctions, ancrés sur les côtés de la fenêtre.</p>
+  </section>
+  <section>
+    <h3 class="heading sub">Sessions et synchronisation Dropbox</h3>
+    <p>Chaque fenêtre se rouvre avec ses documents, texte non enregistré compris. Liez Dropbox et les fichiers que vous avez ouverts vous suivent sur vos autres ordinateurs et dans l’application web. Fermez un fichier et il quitte le cloud.</p>
+  </section>
+  <section>
+    <h3 class="heading sub">Onglets, fenêtres et macros</h3>
+    <p>Faites glisser un onglet vers une autre fenêtre ou hors de la fenêtre pour en créer une nouvelle. Enregistrez, sauvegardez et rejouez des macros, et lancez-en une plusieurs fois. La surveillance suit un fichier journal pendant qu’il grossit.</p>
+  </section>
+</div>
+
+<figure class="shot">
+  <picture>
+    <source type="image/webp" srcset="/shots/panels-1100.webp 1100w, /shots/panels-2200.webp 2200w" sizes="(max-width: 860px) 100vw, 720px">
+    <img src="/shots/panels-1100.png" width="1100" height="700" alt="NotepadEX avec le panneau Commutateur de documents à gauche, le panneau Liste des fonctions à droite et un fichier JavaScript entre les deux, coupé et coloré, avec le serveur de langage indiqué dans la barre d’état." loading="lazy" decoding="async">
+  </picture>
+  <figcaption class="small">Le Commutateur de documents et la Liste des fonctions ancrés à côté de l’éditeur. La barre d’état indique le langage et son serveur de langage en cours d’exécution.</figcaption>
+</figure>
+
+<h2 class="heading">Objectifs</h2>
+<ol>
+  <li><strong>Un éditeur classique complet.</strong> Chaque fonction, chaque boîte de dialogue et chaque entrée de menu, jusqu’à l’emplacement de chaque contrôle dans la fenêtre Préférences.</li>
+  <li><strong>Étendu.</strong> Ensuite, de nouvelles fonctions par-dessus. Modules d’extension, thèmes et portages sont des citoyens de première classe.</li>
+  <li><strong>Partout.</strong> Windows d’abord. Les autres plateformes suivent.</li>
+</ol>
+
+<h2 class="heading" id="faq">Questions et réponses</h2>
+
+<h3 class="heading sub faq-q">NotepadEX est-il gratuit ?</h3>
+<p>Oui. NotepadEX est un logiciel libre sous licence publique générale GNU, version 3. Vous pouvez l’utiliser à la maison et au travail, y compris à des fins commerciales, et vous pouvez lire et modifier son code source.</p>
+
+<h3 class="heading sub faq-q">Puis-je télécharger NotepadEX dès aujourd’hui ?</h3>
+<p>Oui. La version {{version}} propose un programme d’installation (.msi) et un zip portable pour Windows 10 ou ultérieur en 64 bits, une application macOS pour Apple silicon et Intel, et un paquet .deb et une archive portable pour Linux en 64 bits, sur la <a href="/downloads/">page de téléchargement</a>. C’est une version précoce, et elle n’est pas encore signée.</p>
+
+<h3 class="heading sub faq-q">NotepadEX fonctionne-t-il dans un navigateur ?</h3>
+<p>Oui. L’<a href="/app/">application web</a> est le même programme compilé en WebAssembly. Elle a les 30 grammaires les plus utilisées au lieu de 54, et elle peut être ajoutée à l’écran d’accueil d’un téléphone ou d’une tablette. Les serveurs de langage nécessitent le programme de bureau.</p>
+
+<h3 class="heading sub faq-q">Mes modules d’extension, thèmes et réglages fonctionneront-ils ?</h3>
+<p>Les thèmes, oui : 22 thèmes du Configurateur de coloration syntaxique sont intégrés, et un fichier de thème placé dans le dossier des paramètres est pris en compte. Les modules d’extension, les langages utilisateur et les traductions ne sont pas encore portés. La <a href="/resources/">page des ressources</a> indique l’état de chacun.</p>
+
+<h3 class="heading sub faq-q">NotepadEX fonctionne-t-il sous macOS ou Linux ?</h3>
+<p>Oui. Windows est la première plateforme, et la version {{version}} existe aussi en application macOS et en paquets Linux. L’application web fonctionne dans tout navigateur récent.</p>
+
+<h3 class="heading sub faq-q">Que signifie EX ?</h3>
+<p>EX signifie étendu et extensible. NotepadEX complète d’abord l’éditeur classique, fonction par fonction, puis ajoute de nouvelles fonctions et plateformes.</p>
+
+<h3 class="heading sub faq-q">Pourquoi Rust ?</h3>
+<p>Les éditeurs classiques sont souvent écrits en C++ pour l’API Win32, ce qui les lie à Windows. Une seule base de code Rust native conserve la même interface tout en atteignant d’autres plateformes et en accueillant de nouvelles fonctions.</p>
+
+<p>Suivez le travail dans les <a href="/news/">actualités</a>, lisez le <a href="{{repo}}">code source</a>, ou découvrez le logo et les couleurs dans la <a href="/brand/">charte de marque</a>.</p>

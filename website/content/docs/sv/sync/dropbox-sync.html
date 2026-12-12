@@ -1,0 +1,50 @@
+<!--
+title: Synka öppna dokument med Dropbox
+nav: Dropbox-synk
+seo: Synka öppna dokument mellan enheter med Dropbox
+description: Länka NotepadEX till din Dropbox och ha dina öppna dokument på alla enheter, dator eller webb: vad som laddas upp, konflikter och avlänkning.
+-->
+<p>Med Dropbox-synk påslagen sparas varje dokument som du har öppet i NotepadEX i din Dropbox och är öppet på alla enheter som är länkade till samma konto. Skriv på datorn, fortsätt i webbappen på telefonen, och texten följer med.</p>
+<figure><img src="/docs-img/dropbox-sync.webp" alt="Fönstret Dropbox Sync, länkat, med knapparna Sync now och Unlink"><figcaption>Fönstret Dropbox Sync.</figcaption></figure>
+
+<h2 id="turn-on">Slå på Dropbox-synk</h2>
+<ol class="steps" data-howto="Slå på Dropbox-synk i NotepadEX">
+<li>Välj <b>Inställningar &gt; Dropbox Sync...</b> (eller skriv <code>Dropbox</code> i <a href="/docs/customize/title-bar-and-palette/">kommandopaletten</a>).</li>
+<li>Klicka på <b>Link Dropbox...</b>. Dropbox öppnas i webbläsaren och ber dig tillåta NotepadEX.</li>
+<li>Tillåt det. Fönstret visar sedan hur många öppna dokument som synkas.</li>
+<li>Gör likadant på dina andra enheter, med samma Dropbox-konto.</li>
+</ol>
+<div class="os">
+<div data-os="windows,mac,linux" data-label="Skrivbord"><p>Dropbox-sidan öppnas i din standardwebbläsare, och NotepadEX fortsätter av sig självt när du har tillåtit det. Om ingen sida öppnas väljer du <b>Copy address</b> och klistrar in adressen i webbläsaren; visar Dropbox då en kod klistrar du in den i NotepadEX och klickar på <b>Finish</b>. Länken sparas i <code>sync.json</code> i inställningsmappen, och bara du kan läsa den.</p></div><!-- /panel -->
+<div data-os="web" data-label="Webbapp"><p>Webbappen går till Dropbox-sidan och kommer tillbaka till <code>notepadex.com/app/</code> när du har tillåtit det. Länken sparas i webbläsarens lagring för webbplatsen.</p></div><!-- /panel -->
+</div><!-- /os -->
+
+<h2 id="what-syncs">Vad som synkas</h2>
+<ul>
+<li>När du öppnar ett dokument laddas det upp. När du redigerar det laddas den nya texten upp ungefär en sekund efter din senaste tangenttryckning.</li>
+<li><b>När du stänger ett dokument tas det bort från Dropbox</b> och stängs på de andra enheterna.</li>
+<li>Att avsluta NotepadEX, stänga webbläsaren eller läsa in sidan igen räknas inte som att stänga: dokumenten finns kvar i Dropbox och är öppna igen nästa gång, här eller någon annanstans.</li>
+<li>Bara de öppna dokumenten laddas upp. NotepadEX ser bara sin egen mapp, <code>Dropbox/Apps/NotepadEX</code>, och inget annat i ditt konto.</li>
+<li>Ett orört, tomt <b>new 1</b> synkas inte. Ett dokument som är större än <b>Largest file to sync</b> (i samma fönster, i MB) stannar på den enhet där det finns.</li>
+<li>Andra enheters ändringar hämtas med några sekunders mellanrum. <b>Sync now</b> hämtar dem direkt.</li>
+</ul>
+
+<h2 id="conflicts">Redigeringar på två enheter</h2>
+<table>
+<thead><tr><th>Vad som händer</th><th>Resultat</th></tr></thead>
+<tbody>
+<tr><td>En annan enhet öppnar, redigerar eller byter namn på ett dokument</td><td>En flik öppnas, dess text ändras (som ett steg du kan ångra) eller dess namn ändras</td></tr>
+<tr><td>En annan enhet stänger ett dokument</td><td>Fliken stängs. Om den har ändringar som inte sparats till en fil på den här enheten förblir den öppen och slutar synka tills du redigerar den</td></tr>
+<tr><td>Samma dokument redigeras på två enheter innan de har synkat</td><td>Inget går förlorat: den enhet som synkar sist behåller sin text och får den andra som en flik som heter <b>name (conflicted copy)</b></td></tr>
+<tr><td>En enhet stänger ett dokument som en annan har osynkade ändringar i</td><td>Ändringarna vinner och dokumentet kommer tillbaka</td></tr>
+<tr><td>Du är offline</td><td>Du fortsätter arbeta; allt skickas vid nästa lyckade synk</td></tr>
+<tr><td>Ett dokument är en fil på den här datorn</td><td>Andra enheter får det som ett dokument utan fil. Deras ändringar kommer hit och skrivs till filen när du sparar den</td></tr>
+</tbody>
+</table>
+<div class="callout"><p>Två enheter som skriver i samma dokument i exakt samma ögonblick slutar med en konfliktkopia: NotepadEX slår inte ihop de två texterna. Jämför dem med <a href="/docs/code/compare/">Visa &gt; Compare &gt; Compare with Document</a>.</p></div>
+
+<h2 id="unlink">Avlänka Dropbox</h2>
+<p>Välj <b>Inställningar &gt; Dropbox Sync...</b> och klicka på <b>Unlink</b>. Dokumenten förblir öppna på den här enheten och finns kvar i din Dropbox; de slutar bara synka. För att helt återkalla NotepadEX:s åtkomst tar du bort det under <b>Anslutna appar</b> i inställningarna för ditt Dropbox-konto.</p>
+
+<h2 id="sessions">Fönster och sessioner</h2>
+<p>Med synk påslagen är varje NotepadEX-fönster en session i Dropbox, så att en annan enhet kan öppna samma uppsättning flikar. Se <a href="/docs/sync/synced-sessions/">Synkade sessioner</a>. Om den inbyggda Dropbox-appen någon gång inte kan länka fler konton kan du <a href="/docs/sync/own-dropbox-app/">använda en egen Dropbox-app</a>.</p>

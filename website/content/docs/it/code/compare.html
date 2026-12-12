@@ -1,0 +1,35 @@
+<!--
+title: Confrontare file
+nav: Confronto
+seo: Confronta due file affiancati in NotepadEX
+description: Confronta un documento con il file salvato, un altro documento, gli appunti, un file o l'ultimo commit git, affiancati e con modifiche per parola.
+-->
+<p><b>Visualizza &gt; Compare</b> mostra un documento accanto a un altro testo, con le righe allineate e le differenze colorate, come fanno le viste diff di Zed e VS Code. Non serve alcun plugin.</p>
+<figure><img src="/docs-img/compare.webp" alt="Due file Rust affiancati: righe rimosse in rosso a sinistra, righe aggiunte in verde a destra, parole modificate evidenziate e un righello delle modifiche sul bordo destro"><figcaption>Un confronto affiancato con le modifiche parola per parola.</figcaption></figure>
+
+<h2>Con cosa confrontare</h2>
+<table>
+<thead><tr><th>Comando (Visualizza &gt; Compare)</th><th>L'altro lato</th></tr></thead>
+<tbody>
+<tr><td>Compare with Document</td><td>Un altro documento aperto, scelto dall'elenco; entrambi restano aggiornati mentre scrivi</td></tr>
+<tr><td>Compare with Saved File</td><td>Il file su disco: quello che hai cambiato dall'ultimo salvataggio</td></tr>
+<tr><td>Compare with Clipboard</td><td>Il testo negli appunti</td></tr>
+<tr><td>Compare Selection with Clipboard</td><td>Solo la selezione, rispetto agli appunti</td></tr>
+<tr><td>Compare with File</td><td>Un file qualsiasi a tua scelta</td></tr>
+<tr><td>Compare with Last Commit</td><td>Il file com'era nell'ultimo commit git (desktop)</td></tr>
+</tbody>
+</table>
+<p>Da un terminale, <code>notepadex --diff old.txt new.txt</code> apre subito un confronto, e così puoi usare NotepadEX anche come strumento diff di git.</p>
+
+<h2>Leggere e usare il confronto</h2>
+<ul>
+<li>L'altro testo è a sinistra e il tuo documento a destra; <b>Swap Sides</b> li inverte.</li>
+<li>Le righe rimosse sono rosse, quelle aggiunte verdi, quelle modificate compaiono su entrambi i lati con le parole cambiate evidenziate, e degli spazi tratteggiati indicano dove un lato non ha la riga.</li>
+<li><b>Next Change</b> (<kbd>Alt+Down</kbd>) e <b>Previous Change</b> (<kbd>Alt+Up</kbd>) scorrono le modifiche; il righello a destra le mostra tutte.</li>
+<li>Fai clic sulla freccia tra le colonne per copiare una modifica dall'altro lato nel tuo documento.</li>
+<li><b>Ignore Whitespace</b> e <b>Ignore Case</b> cambiano ciò che conta come modifica.</li>
+<li>Fai doppio clic su una riga del tuo documento, oppure premi <kbd>Esc</kbd>, per tornare a modificarla lì; <b>Close Compare</b> chiude il confronto.</li>
+</ul>
+
+<h2>Confrontare con una versione precedente</h2>
+<p>La <a href="/docs/files/local-history/">cronologia locale</a> conserva i salvataggi precedenti di ogni file. <b>File &gt; Local History &gt; Compare with Previous Version</b> confronta il documento con il penultimo salvataggio.</p>

@@ -1,0 +1,48 @@
+<!--
+title: Çalışma Alanı Olarak Klasör ve Proje Panelleri
+nav: Çalışma alanı ve projeler
+seo: Çalışma Alanı Olarak Klasör ve Proje Panelleri
+description: Dosyalara göz atmak, oluşturmak, yeniden adlandırmak ve silmek için NotepadEX'te bir klasörü çalışma alanı olarak açın ya da her yerden dosyaları bir Proje Paneli'nde toplayın.
+-->
+<p>NotepadEX'te bir projenin dosyalarını el altında tutmanın iki yolu vardır. <b>Çalışma Alanı Olarak Klasör</b>, diskteki klasörleri bir ağaç olarak gösterir. Üç <b>Proje Paneli</b> ise çalışma alanlarını tutar: dosyalar nerede olursa olsun kendiniz bir araya getirdiğiniz dosya listeleri.</p>
+<figure><img src="/docs-img/panel-workspace-map.webp" alt="Düzenleyicinin solunda bir projenin klasörlerini ve dosyalarını gösteren Çalışma Alanı Olarak Klasör paneli"><figcaption>Çalışma Alanı Olarak Klasör paneli.</figcaption></figure>
+
+<h2>Bir klasörü çalışma alanı olarak açma</h2>
+<div class="os">
+<div data-os="windows,mac,linux" data-label="Masaüstü">
+<ol class="steps" data-howto="NotepadEX'te bir klasörü çalışma alanı olarak açın">
+<li><b>Dosya &gt; Klasörü Çalışma Alanı Olarak Aç...</b> öğesini seçin ya da bir klasörü pencereye bırakın.</li>
+<li>Klasörü seçin. <b>Çalışma Alanı Olarak Klasör</b> paneli ağacıyla birlikte açılır.</li>
+<li>Bir dosyayı açmak için ona çift tıklayın. Başka klasörleri de aynı şekilde açın: her biri ağacın yeni bir kökü olur.</li>
+</ol>
+<p>Bir terminalden <code>notepadex -openFoldersAsWorkspace ~/src/app</code> aynı şeyi yapar. O dosyanın klasörünü eklemek için bir sekmeye sağ tıklayıp <b>Open into &gt; Open Containing Folder as Workspace</b> seçin.</p>
+</div><!-- /panel -->
+<div data-os="web" data-label="Web uygulaması">
+<p>Web uygulaması bilgisayarınızdaki klasörleri okuyamaz; bu yüzden Çalışma Alanı Olarak Klasör orada kullanılamaz. Bunun yerine tek tek dosyaları <b>Dosya &gt; Aç...</b> ile açın.</p>
+</div><!-- /panel -->
+</div><!-- /os -->
+<p>Pencereye bırakılan bir klasörün çalışma alanı olarak mı açılacağı yoksa tüm dosyalarının mı açılacağı <b>Ayarlar &gt; Tercihler &gt; Varsayılan Dizin</b> içinde ayarlanır.</p>
+
+<h2>Dosya oluşturma, yeniden adlandırma ve silme</h2>
+<p>Notepad++'ın paneli yalnızca göz atar. NotepadEX'te ağaçtaki bir klasöre ya da dosyaya sağ tıklayınca şunlar gelir:</p>
+<ul>
+<li><b>New File...</b> ve <b>New Folder...</b>: tıkladığınız klasörün içinde oluşturulur;</li>
+<li><b>Yeniden Adlandır...</b> ve <b>Sil</b> (bir sekmede açık olan dosya da onunla birlikte yeniden adlandırılır);</li>
+<li><b>Yolu kopyala</b> ve <b>Dosya Adını Kopyala</b>;</li>
+<li><b>Open Terminal Here</b>: <a href="/docs/code/terminal/">terminali</a> o klasörde açar;</li>
+<li><b>Reveal in File Manager</b>: onu Explorer'da, Finder'da ya da dosya yöneticinizde gösterir.</li>
+</ul>
+<p>Bir git deposunda adlar, Zed ve VS Code'daki gibi <a href="/docs/code/git/">git durumlarına</a> göre renklendirilir. Sembolik bağlantılar yalnızca <b>Tercihler &gt; Çeşitli</b> izin verdiğinde izlenir.</p>
+
+<h2>Proje Panelleri</h2>
+<p><b>Görünüm &gt; Proje &gt; Proje Paneli 1</b> (2 ve 3 de aynı şekilde çalışır), Notepad++ biçiminde bir çalışma alanı dosyasını tutan bir panel açar; böylece Notepad++'ta oluşturduğunuz çalışma alanları olduğu gibi açılır.</p>
+<ul>
+<li>Panelin <b>Çalışma Alanı</b> menüsünde <b>Yeni Çalışma Alanı</b>, <b>Çalışma Alanı Aç...</b>, <b>Çalışma Alanını Yeniden Yükle</b>, <b>Kaydet</b>, <b>Farklı Kaydet...</b>, <b>Kopya Olarak Kaydet...</b> ve <b>Yeni Proje Ekle</b> bulunur.</li>
+<li>İçindeki bir projeye ya da klasöre sağ tıklayınca <b>Klasör ekle</b>, <b>Dosya ekle...</b>, <b>Dizinden dosya ekle...</b>, <b>Geçerli Belgeyi Ekle</b>, <b>Yeniden Adlandır</b>, <b>Yukarı taşı</b>, <b>Aşağı taşı</b> ve <b>Kaldır</b> gelir.</li>
+<li>Bir projedeki klasörler yalnızca gruplardır: diskteki klasörlerle eşleşmeleri gerekmez.</li>
+</ul>
+<div class="callout warn"><p>Windows'ta NotepadEX, bir ağ paylaşımındaki (<code>\\server\share</code>) bir çalışma alanı dosyasını açmadan önce sorar; çünkü onu açmak sizi o sunucuda oturum açtırır. Bkz. <a href="/docs/files/sessions-and-backup/#network-paths">Ağ yolları</a>.</p></div>
+
+<h2>Diğer paneller</h2>
+<p>Çalışma Alanı Olarak Klasör ve Proje Panelleri; <b>Dosya Listesi</b>, <b>Belge Haritası</b>, <b>Fonksiyon Listesi</b>, <b>Pano Geçmişi</b> ve <b>ASCII Kodları Ekleme Paneli</b> ile yan yana durur. Hepsi pencerenin herhangi bir kenarına yerleşir ya da yüzer; bkz. <a href="/docs/files/windows-and-tabs/#panels">Paneller</a>.</p>
+<figure><img src="/docs-img/panel-document-list.webp" alt="Açık belgeleri adları ve uzantılarıyla listeleyen Dosya Listesi paneli"><figcaption>Dosya Listesi paneli.</figcaption></figure>

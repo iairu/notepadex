@@ -1,0 +1,47 @@
+<!--
+title: Könyvjelzők, kiemelések és intelligens kiemelés
+nav: Könyvjelzők és kiemelés
+seo: Könyvjelzők, kiemelések és intelligens kiemelés
+description: Könyvjelzők, egy keresés összes találatának kiemelése, szavak színezése öt stílussal, intelligens kiemelés, módosítási előzmények, sorok elrejtése.
+-->
+<p>A NotepadEX többféleképpen teheti feltűnővé egy dokumentum bizonyos helyeit: könyvjelzőkkel a sorokon, színes kiemelésekkel a szövegen, a kurzor alatti szó automatikus kiemelésével és a margón látható módosítási előzményekkel.</p>
+
+<h2>Könyvjelzők</h2>
+<p>A könyvjelző egy kék jelölő a margón, amelyhez ugrani lehet.</p>
+<table>
+<thead><tr><th>Feladat</th><th>Módja</th></tr></thead>
+<tbody>
+<tr><td>Könyvjelző hozzáadása vagy eltávolítása</td><td><kbd>Ctrl+F2</kbd>, vagy kattintás a könyvjelzőmargóra</td></tr>
+<tr><td>Következő / előző könyvjelző</td><td><kbd>F2</kbd> / <kbd>Shift+F2</kbd></td></tr>
+<tr><td>Minden egyező sor megjelölése könyvjelzővel</td><td><b>Keresés &gt; Kiemelés</b>, bejelölt <b>Könyvjelzők hozzáadása/eltávolítása</b> beállítással</td></tr>
+</tbody>
+</table>
+<p>A <b>Keresés &gt; Könyvjelzők</b> menü a könyvjelzővel ellátott sorokon egyszerre is dolgozik: az összes könyvjelző törlése, a megjelölt sorok kivágása, másolása vagy eltávolítása, beillesztés a helyükre, minden <i>nem</i> megjelölt sor eltávolítása, vagy a könyvjelzők megfordítása. A Kiemeléssel együtt így gyorsan megtarthat vagy törölhet minden sort, amely tartalmaz valamit.</p>
+<figure><img src="/docs-img/bookmarks-symbols.webp" alt="Egy rövid Rust-fájl könyvjelzőkkel a margón, látható sorvégjelekkel, az állapotsorban az átírási módot jelző OVR felirattal"><figcaption>Könyvjelzők a margón.</figcaption></figure>
+
+<h2>Minden találat kiemelése</h2>
+<p>A <b>Keresés &gt; Kiemelés</b> (<kbd>Ctrl+M</kbd>) a Keresés párbeszédablak Kiemelés fülét nyitja meg. Írja be, mit keres, a Kereséssel azonos beállításokkal (kis- és nagybetűk, teljes szó, reguláris kifejezés), és kattintson <b>Az összes kiemelése</b> gombra. Minden találat a piros keresési kiemelés stílust kapja. Jelölje be az <b>Új kiemelés(ek) minden kereséskor</b> lehetőséget, hogy előbb a korábbi kiemelések törlődjenek, és a <b>Könyvjelzők hozzáadása/eltávolítása</b> lehetőséget, hogy a sorok könyvjelzőt is kapjanak. A <b>Kiemelt szöveg másolása</b> minden találatot átmásol.</p>
+
+<h2>Elemkiemelési stílusok</h2>
+<p>Öt színnel jelölhet meg szavakat, ameddig csak szüksége van rájuk, például hogy több változót kövessen végig egy fájlon.</p>
+<ul>
+<li>A <b>Keresés &gt; Az összes előfordulás kiemelése</b> a kijelölt szó minden előfordulását az 1–5. stílus egyikével színezi.</li>
+<li>A <b>Keresés &gt; Egy elem kiemelése</b> csak a kijelölést színezi.</li>
+<li>A <b>Keresés &gt; Ugrás a következő kiemeléshez / Ugrás az előző kiemeléshez</b> a következő vagy az előző, adott stílusú szövegre ugrik: <kbd>Ctrl+1</kbd>–<kbd>Ctrl+5</kbd>, illetve <kbd>Ctrl+0</kbd> a keresési kiemelés stílushoz, a <kbd>Shift</kbd> billentyűvel felfelé.</li>
+<li>A <b>Keresés &gt; Kiemeltek másolása</b> egy vagy az összes stílus szövegét másolja.</li>
+<li>A <b>Keresés &gt; Kiemelések eltávolítása</b> egy vagy az összes stílust eltávolítja.</li>
+</ul>
+<p>A szerkesztő jobb gombos menüjében ugyanezek a parancsok vannak. A színeket a <b>Beállítások &gt; Stílusbeállítások &gt; Global Styles</b> alatt találja.</p>
+
+<h2>Intelligens kiemelés</h2>
+<p>Ha kijelöl egy szót, vagy duplán kattint rá, a képernyőn látható összes többi előfordulása zölddel kiemelődik. A <b>Gépház &gt; Kiemelések</b> oldalon állíthatja be, hogy be legyen-e kapcsolva, csak a kis- és nagybetűknek és teljes szavaknak megfelelőket jelölje-e, vagy a Keresés párbeszédablak beállításait kövesse, és hogy a másik nézetben is kiemeljen-e. Ha nyelvi szerver fut, a kurzor alatti szimbólum előfordulásai ugyanígy kiemelődnek.</p>
+<p>Ugyanezen az oldalon kapcsolható be az összetartozó HTML- vagy XML-címke és attribútumai kiemelése.</p>
+
+<h2>Módosítási előzmények</h2>
+<p>A margó mutatja, mely sorokat módosította a fájl megnyitása óta: narancssárgával a még nem mentett, zölddel a mentett módosításokat. A <b>Keresés &gt; Módosítási előzmények</b> a következő vagy az előző módosításra ugrik, vagy törli az előzményeket. A jelölő fajtáját a <b>Gépház &gt; Margók, keretek és élek &gt; Módosítási előzmények</b> alatt állíthatja be. A githez képesti módosításokról lásd: <a href="/docs/code/git/">Git</a>.</p>
+
+<h2>Sorok elrejtése</h2>
+<p>A <b>Nézet &gt; Sorok elrejtése</b> (<kbd>Alt+H</kbd>) elrejti a kijelölt sorokat. A helyüket két nyíl jelzi a margón; kattintson rájuk, hogy a sorok ismét megjelenjenek.</p>
+
+<h2>Karakterek keresése egy tartományban</h2>
+<p>A <b>Keresés &gt; Keresés karaktertartományban</b> kód alapján keres karaktereket: nem ASCII-karaktereket (128–255), ASCII-karaktereket (0–127) vagy bármely megadott tartományt. Így találhat meg gyorsan egy kósza nem ASCII-karaktert egy olyan fájlban, amelyben nem kellene lennie.</p>

@@ -1,0 +1,50 @@
+<!--
+title: Aplikacja webowa
+seo: Aplikacja webowa NotepadEX w przeglądarce
+description: Używaj NotepadEX w przeglądarce pod adresem notepadex.com/app, zainstaluj go na komputerze lub telefonie, pracuj offline i sprawdź, czym różni się od programu.
+-->
+<p>Aplikacja webowa NotepadEX to program na komputer skompilowany do WebAssembly. Ma te same menu, okna dialogowe, skróty, podświetlanie składni, wyszukiwanie, makra, motywy i paletę poleceń, a działa w całości w przeglądarce: Twój tekst nie jest wysyłany na żaden serwer. Otwórz ją pod adresem <a href="/app/">notepadex.com/app</a>.</p>
+<figure><img src="/docs-img/web-app-desktop.webp" alt="Cztery widoki aplikacji webowej NotepadEX w przeglądarce na komputerze: edytor, menu Plik, okno wyszukiwania i okno ustawień"><figcaption>Aplikacja webowa w przeglądarce na komputerze, z tymi samymi oknami dialogowymi co program na komputer.</figcaption></figure>
+
+<h2>Instalacja jako aplikacja</h2>
+<p>Po instalacji aplikacja webowa ma własne okno i ikonę i otwiera się bez paska adresu przeglądarki. Po pierwszej wizycie działa też offline.</p>
+<div class="os">
+<div data-os="windows,linux" data-label="Windows i Linux">
+<p>W Chrome lub Edge otwórz <a href="/app/">notepadex.com/app</a> i kliknij ikonę instalacji na prawym końcu paska adresu albo użyj menu przeglądarki: <b>Przesyłaj, zapisz i udostępnij &gt; Zainstaluj stronę jako aplikację</b> w Chrome, <b>Aplikacje &gt; Zainstaluj tę witrynę jako aplikację</b> w Edge.</p>
+<p>Zainstalowaną aplikację można wybrać w <b>Otwórz za pomocą</b> dla plików tekstowych, takich jak .txt, .md, .json i pliki źródłowe.</p>
+</div><!-- /panel -->
+<div data-os="mac">
+<p>W Safari otwórz <a href="/app/">notepadex.com/app</a> i wybierz <b>Plik &gt; Dodaj do Docka</b>. W Chrome użyj ikony instalacji na pasku adresu.</p>
+</div><!-- /panel -->
+<div data-os="web" data-label="iPhone, iPad i Android">
+<p><b>iPhone i iPad:</b> otwórz stronę w Safari, stuknij przycisk Udostępnij, a potem <b>Do ekranu początkowego</b>.</p>
+<p><b>Android:</b> otwórz stronę w Chrome, stuknij menu, a potem <b>Dodaj do ekranu głównego</b> lub <b>Zainstaluj aplikację</b>.</p>
+<figure><img src="/docs-img/web-app-phone.webp" alt="Trzy zrzuty ekranu aplikacji webowej NotepadEX na telefonie w poziomie: długi dokument, numery linii i menu Ustawienia"><figcaption>Na telefonie menu, pasek narzędzi i edytor dopasowują się do ekranu.</figcaption></figure>
+</div><!-- /panel -->
+</div><!-- /os -->
+
+<h2>Otwieranie i zapisywanie plików</h2>
+<p>Strona internetowa nie może sama czytać ani zapisywać Twoich folderów. W aplikacji webowej:</p>
+<ul>
+<li><b>Plik &gt; Otwórz</b> wyświetla okno wyboru plików przeglądarki i wczytuje wybrane pliki do aplikacji. Pliki możesz też upuścić na stronę.</li>
+<li><b>Plik &gt; Zapisz</b> pobiera plik. W aplikacji na ekranie początkowym iPhone'a lub iPada otwiera arkusz udostępniania, gdzie <b>Zachowaj w Plikach</b> zapisuje plik w folderze lub na iCloud Drive.</li>
+<li>Otwarte dokumenty, zapisane czy nie, są przechowywane w pamięci przeglądarki i wracają przy następnej wizycie.</li>
+</ul>
+<div class="callout warn"><p><b>Pamięć przeglądarki może zostać wyczyszczona.</b> Wyczyszczenie danych witryny lub okno prywatne usuwa przechowywane tam dokumenty. Zapisz te, których potrzebujesz, lub włącz <a href="/docs/sync/dropbox-sync/">synchronizację z Dropboxem</a>, aby mieć je na każdym urządzeniu.</p></div>
+
+<h2>Czego nie ma w aplikacji webowej</h2>
+<p>Niektóre funkcje potrzebują pod spodem prawdziwego komputera, dlatego są dostępne tylko w programie na komputer:</p>
+<ul>
+<li>terminal, zadania i debuger;</li>
+<li>serwery języków, git, formatery i historia lokalna;</li>
+<li>wtyczki Notepad++ i rozszerzenia uruchamiające kod;</li>
+<li>wiele okien, ikona w zasobniku systemowym i monitorowanie plików;</li>
+<li>serwer MCP dla asystentów AI.</li>
+</ul>
+<p>Przeglądarka obrazów otwiera w przeglądarce pliki PNG, BMP i ICO. Cała reszta, w tym przeglądarka PDF, podgląd Markdown, porównywanie (poza porównaniem z ostatnim commitem), makra, języki zdefiniowane przez użytkownika, Konfigurator stylów, okno skrótów klawiszowych i synchronizacja z Dropboxem, działa tak samo.</p>
+
+<h2>Aktualizacje</h2>
+<p>Aplikacja webowa zawsze udostępnia najnowsze wydanie. Aby wczytać nową wersję, odśwież stronę albo zamknij i ponownie otwórz zainstalowaną aplikację; kopia przechowywana do pracy offline jest wymieniana w tym samym momencie.</p>
+
+<h2>Własny hosting</h2>
+<p>Każde wydanie zawiera plik <b>Web app (.zip)</b>, dostępny na <a href="/downloads/">stronie pobierania</a>: pliki statyczne, które można umieścić na dowolnym serwerze WWW, na przykład w sieci firmowej. Udostępniaj je przez HTTPS, aby działały kopia offline i instalacja.</p>

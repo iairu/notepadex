@@ -1,0 +1,63 @@
+<!--
+title: Ajuste de línea, plegado y visualización
+nav: Ajuste, plegado y símbolos
+seo: Ajuste de línea, plegado de código y símbolos
+description: Ajusta líneas largas en NotepadEX, pliega bloques y niveles, muestra espacios, tabulaciones y finales de línea, haz zoom y usa pantalla completa y Post-It.
+-->
+<p>Estos ajustes cambian cómo se muestra un documento, no su texto: ajustar las líneas largas, plegar bloques para quitarlos de la vista, mostrar los caracteres invisibles y adaptar la ventana al trabajo.</p>
+
+<h2>Ajuste de línea</h2>
+<p><b>Vista &gt; Ajuste del texto</b>, o el botón de ajuste de la barra de herramientas, corta en el borde de la ventana las líneas más anchas que ella. El archivo no cambia: los números de línea siguen siendo los mismos y una línea larga simplemente ocupa varias filas en pantalla.</p>
+<ul>
+<li><b>Preferencias &gt; Edición 1 &gt; Ajuste de línea</b> define dónde empiezan las filas ajustadas: en el borde izquierdo (<b>Por defecto</b>), bajo el inicio del texto (<b>Alineado</b>) o una sangría más allá (<b>Sangría</b>).</li>
+<li><b>Vista &gt; Mostrar opciones de líneas &gt; Mostrar símbolo de ajuste</b> marca las filas que continúan una línea.</li>
+<li><b>Preferencias &gt; Edición 1 &gt; Enable word wrap by default for each document</b> lo activa en cada pestaña nueva.</li>
+</ul>
+<p>Para cortar las líneas en el propio archivo, selecciónalas y usa <b>Editar &gt; Operaciones con líneas &gt; Dividir líneas</b> (<kbd>Ctrl+I</kbd>).</p>
+<figure><img src="/docs-img/word-wrap.webp" alt="Un documento cuyo párrafo largo y cuya llamada a función larga se ajustan en el borde de la ventana, con las filas ajustadas sangradas"><figcaption>Ajuste de línea con la opción Sangría.</figcaption></figure>
+
+<h2 id="show-symbol">Mostrar espacios, tabulaciones y finales de línea</h2>
+<p><b>Vista &gt; Mostrar opciones de líneas</b>:</p>
+<ul>
+<li><b>Mostrar espacios y tabulaciones</b>: puntos para los espacios y flechas para las tabulaciones.</li>
+<li><b>Mostrar fin de línea</b>: CR y LF al final de cada línea.</li>
+<li><b>Mostrar caracteres no imprimibles</b> y <b>Mostrar caracteres de control y EOL de Unicode</b>: caracteres invisibles, como el espacio de anchura cero y los códigos de control, en forma de etiquetas.</li>
+<li><b>Mostrar todos los caracteres</b>: todo lo anterior a la vez.</li>
+<li><b>Mostrar líneas de sangrías</b>: finas líneas verticales en cada nivel de sangría.</li>
+<li><b>Mostrar símbolo de ajuste</b>: la marca al final de las filas ajustadas.</li>
+</ul>
+<p><b>Preferencias &gt; Edición 2</b> define el aspecto de los espacios y qué caracteres no imprimibles se muestran, como etiquetas o con su código.</p>
+
+<h2>Plegado de código</h2>
+<p>El margen de plegado, a la izquierda del texto, tiene una casilla al principio de cada bloque: una función, un par de llaves, un elemento HTML o una sección sangrada. Haz clic en ella para plegar el bloque en una sola línea, y otra vez para desplegarlo.</p>
+<table>
+<thead><tr><th>Comando (menú Vista)</th><th>Teclas</th></tr></thead>
+<tbody>
+<tr><td>Contraer todo / Expandir todo</td><td><kbd>Alt+0</kbd> / <kbd>Alt+Shift+0</kbd></td></tr>
+<tr><td>Contraer / Expandir nivel actual</td><td><kbd>Ctrl+Alt+F</kbd> / <kbd>Ctrl+Alt+Shift+F</kbd></td></tr>
+<tr><td>Contraer los niveles 1 a 8</td><td><kbd>Alt+1</kbd> a <kbd>Alt+8</kbd></td></tr>
+<tr><td>Expandir los niveles 1 a 8</td><td><kbd>Alt+Shift+1</kbd> a <kbd>Alt+Shift+8</kbd></td></tr>
+</tbody>
+</table>
+<p>Los pliegues salen de las llaves en los lenguajes de tipo C, de las etiquetas en HTML y XML, de las palabras clave de plegado de un <a href="/docs/code/user-defined-languages/">lenguaje definido por el usuario</a>, de la sangría en Python y YAML, y del servidor de lenguaje cuando hay uno en marcha. <b>Preferencias &gt; Margen, borde y líneas &gt; Estilo de margen</b> elige el aspecto de las casillas: simple, flecha, árbol de círculos o árbol de cuadros.</p>
+
+<h2>Zoom</h2>
+<p><kbd>Ctrl</kbd> con la rueda del ratón, <kbd>Ctrl+Plus</kbd> y <kbd>Ctrl+Minus</kbd> amplían y reducen el texto; <kbd>Ctrl+0</kbd> (<b>Vista &gt; Zoom &gt; Restaurar zoom 100%</b>) vuelve al tamaño normal. <b>Sincronizar entre vistas</b> aplica el zoom a las dos vistas a la vez. El tamaño base del texto es el tamaño de fuente del <b>Estilo por defecto</b> en el <a href="/docs/customize/dark-mode-and-styles/">Configurador de estilos</a>.</p>
+
+<h2>Modos de ventana</h2>
+<table>
+<thead><tr><th>Modo</th><th>Teclas</th><th>Qué hace</th></tr></thead>
+<tbody>
+<tr><td>Activar modo de pantalla completa</td><td><kbd>F11</kbd></td><td>Ocupa toda la pantalla y oculta la barra de título</td></tr>
+<tr><td>Post-It</td><td><kbd>F12</kbd></td><td>Oculta la barra de título, el menú, la barra de herramientas, la barra de pestañas y la barra de estado: solo queda el texto, como en una nota adhesiva</td></tr>
+<tr><td>Modo "Sin distracciones"</td><td></td><td>Pantalla completa con el texto en una columna en el centro; la anchura se define en <b>Preferencias &gt; Margen, borde y líneas &gt; Relleno</b></td></tr>
+<tr><td>Siempre visible</td><td></td><td>Mantiene NotepadEX por encima de las demás ventanas</td></tr>
+</tbody>
+</table>
+<p>Pulsa la misma tecla, o <kbd>Esc</kbd> en el modo sin distracciones, para volver.</p>
+
+<h2>Mapa del documento y Resumen</h2>
+<p><b>Vista &gt; Mapa del documento</b> muestra todo el documento en miniatura junto al texto, con la parte visible recuadrada; haz clic o arrastra en él para desplazarte. <b>Vista &gt; Resumen</b> cuenta los caracteres, palabras, líneas y bytes del documento y de la selección.</p>
+
+<h2>Texto de derecha a izquierda</h2>
+<p><b>Vista &gt; Texto derecha-izquierda</b> (<kbd>Ctrl+Alt+R</kbd>) y <b>Texto izquierda-derecha</b> (<kbd>Ctrl+Alt+L</kbd>) definen la dirección del documento. Las letras árabes y hebreas se muestran, pero su modelado aún no está completo.</p>

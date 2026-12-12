@@ -1,0 +1,39 @@
+<!--
+title: Nyomtatás és mentés PDF-be
+nav: Nyomtatás
+seo: Dokumentum nyomtatása vagy mentése PDF-be
+description: Dokumentum nyomtatása szintaxisszínekkel, sorszámokkal, margókkal, élőfejjel és élőlábbal, vagy mentése PDF-be Windowson, macOS-en, Linuxon és weben.
+-->
+<p>A <b>Fájl &gt; Nyomtatás...</b> (<kbd>Ctrl+P</kbd>) az aktív dokumentumot a szintaxisszíneivel nyomtatja ki, a <b>Beállítások &gt; Gépház &gt; Nyomtatás</b> oldal beállításai szerint elrendezve.</p>
+
+<h2>Nyomtatás vagy mentés PDF-be</h2>
+<p>A NotepadEX a dokumentumot nyomtatásra kész oldallá alakítja, és megnyitja a webböngészőjében a böngésző nyomtatási párbeszédablakával együtt. Ez a párbeszédablak a számítógép összes nyomtatóját felsorolja, és minden rendszeren felkínálja a <b>Mentés PDF-ként</b> lehetőséget, így a nyomtatás mindenhol ugyanúgy működik.</p>
+<figure><img src="/docs-img/print-page.webp" alt="Egy Rust-fájl kinyomtatott oldala sorszámokkal és szintaxisszínekkel, az élőfejben a fájl elérési útjával és a dátummal, az élőlábban az oldalszámmal"><figcaption>Egy kinyomtatott oldal élőfejjel és élőlábbal.</figcaption></figure>
+<div class="os">
+<div data-os="windows,mac,linux" data-label="Asztali"><p>Az oldal az alapértelmezett böngészőjében nyílik meg. Válassza ki a nyomtatót vagy a <b>Mentés PDF-ként</b> lehetőséget (Windowson a <b>Microsoft Print to PDF</b> is működik), és nyomtasson.</p></div><!-- /panel -->
+<div data-os="web" data-label="Webalkalmazás"><p>Az oldal új böngészőlapon nyílik meg. Ha semmi sem nyílik meg, engedélyezze a felugró ablakokat a webhelynek, és nyomtasson újra.</p></div><!-- /panel -->
+</div><!-- /os -->
+<p>A <b>Fájl &gt; Közvetlen nyomtatás</b> ugyanazt az oldalt nyomtatja ki, a beállítások megállása nélkül; a gyakorlatban mindkettő a böngésző párbeszédablakában ér véget.</p>
+
+<h2>Nyomtatási beállítások</h2>
+<p>A <b>Beállítások &gt; Gépház &gt; Nyomtatás</b> oldalon ugyanazok a lehetőségek vannak, mint a Notepad++-ban:</p>
+<figure><img src="/docs-img/prefs-print.webp" alt="A Gépház Nyomtatás oldala a sorszámokkal, a színbeállításokkal, a margókkal, valamint az élőfej és élőláb részeivel"><figcaption>Gépház &gt; Nyomtatás.</figcaption></figure>
+<ul>
+<li><b>Sorok számozásának nyomtatása</b>: a sorszámok minden sor bal oldalán.</li>
+<li><b>Lapemelés (form feed) oldaltörésként</b>: a lapemelés karakter (<code>\f</code>) új oldalt kezd.</li>
+<li><b>Színbeállítások</b>: <b>Ahogy látszik (WYSIWYG)</b> (mint a képernyőn, háttérrel együtt), <b>Fordított színek</b>, <b>Fekete-fehér</b> vagy <b>Háttérszín nélküli</b> (a színek fehér papíron).</li>
+<li><b>Margóbeállítások</b>, milliméterben. A 0 a margót a nyomtatóra bízza.</li>
+<li><b>Élőfej és élőláb</b>: bal oldali, középső és jobb oldali rész, igény szerint félkövér vagy dőlt betűvel.</li>
+</ul>
+<h3>Változók az élőfejben és az élőlábban</h3>
+<p>Válasszon egy változót a <b>Változó:</b> listában, és kattintson a <b>Hozzáadás</b> gombra, hogy egy részbe tegye. Minden kinyomtatott oldalon megismétlődnek:</p>
+<table>
+<thead><tr><th>Változó</th><th>Nyomtatva</th></tr></thead>
+<tbody>
+<tr><td><code>$(FULL_CURRENT_PATH)</code></td><td>A fájl teljes elérési útja</td></tr>
+<tr><td><code>$(FILE_NAME)</code></td><td>A fájl neve</td></tr>
+<tr><td><code>$(CURRENT_PRINTING_PAGE)</code></td><td>Az oldalszám</td></tr>
+<tr><td><code>$(SHORT_DATE)</code>, <code>$(LONG_DATE)</code>, <code>$(TIME)</code></td><td>A nyomtatás dátuma és ideje</td></tr>
+</tbody>
+</table>
+<p>Terminálból a <code>notepadex -quickPrint file.txt</code> kinyomtatja a fájlt, majd ismét bezárul.</p>

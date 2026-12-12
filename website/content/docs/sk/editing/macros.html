@@ -1,0 +1,33 @@
+<!--
+title: Makrá
+seo: Nahrávanie, ukladanie a spúšťanie makier
+description: Nahrajte v NotepadEX stlačenia kláves a príkazy ako makro, prehrajte ho, spustite ho viackrát alebo do konca súboru a uložte ho s klávesovou skratkou.
+-->
+<p>Makro zaznamená, čo robíte v editore, text, ktorý píšete, klávesy, ktoré stláčate, prácu so schránkou a príkazy ponúk, a prehrá to na aktuálnom dokumente. Makrá sú najrýchlejší spôsob, ako zopakovať úpravu, ktorá je príliš nepravidelná na <a href="/docs/search/find-and-replace/">hľadanie a nahrádzanie</a>.</p>
+
+<h2>Nahrávanie a prehrávanie</h2>
+<ol class="steps" data-howto="Nahrajte a prehrajte makro v NotepadEX">
+<li>Umiestnite kurzor tam, kde úprava začína, napríklad na začiatok riadka.</li>
+<li>Zvoľte <b>Makro &gt; Spustiť nahrávanie</b> alebo stlačte <kbd>Ctrl+Shift+R</kbd>. Tlačidlo nahrávania na paneli nástrojov sčervenie.</li>
+<li>Urobte úpravu raz. Skončite s kurzorom tam, kde má začať ďalšie opakovanie, napríklad na začiatku nasledujúceho riadka (<kbd>Home</kbd>, <kbd>Down</kbd>).</li>
+<li>Zvoľte <b>Makro &gt; Zastaviť nahrávanie</b> alebo znova stlačte <kbd>Ctrl+Shift+R</kbd>.</li>
+<li>Zvoľte <b>Makro &gt; Spustiť makro</b> alebo tlačidlo prehrávania na paneli nástrojov a makro sa raz spustí.</li>
+</ol>
+<div class="callout"><p><kbd>Ctrl+Shift+P</kbd>, ktorý v Notepad++ spúšťa makro, otvára v NotepadEX paletu príkazov. Použite ponuku alebo tlačidlo na paneli nástrojov, alebo paletu vypnite v <b>Predvoľby &gt; Title Bar</b> a kláves sa vráti prehrávaniu makra.</p></div>
+<figure><img src="/docs-img/macro-save.webp" alt="Ponuka Makro s položkami Spustiť nahrávanie, Zastaviť nahrávanie, Spustiť makro, Uložiť aktuálne zaznamenané makro a Spustiť makro viacnásobne nad dialógom Skratka, v ktorom sa makro pomenúva Bullet list, s poľami Ctrl, Alt a Shift"><figcaption>Ponuka Makro a dialóg, ktorý uloží makro pod názvom a so skratkou.</figcaption></figure>
+
+<h2>Spustenie makra viackrát</h2>
+<p><b>Makro &gt; Spustiť makro viacnásobne</b> vyberie makro a spustí ho zadaný počet ráz, alebo <b>až do konca súboru</b>, čo je bežný spôsob, ako použiť úpravu riadka na každý riadok pod kurzorom.</p>
+<figure><img src="/docs-img/macro-run.webp" alt="Zoznam ovocia, v ktorom nahrané makro pridalo odrážku ku každému riadku po spustení až do konca súboru"><figcaption>Makro, ktoré pridáva odrážku, spustené až do konca súboru.</figcaption></figure>
+
+<h2>Uloženie makra</h2>
+<p><b>Makro &gt; Uložiť aktuálne zaznamenané makro</b> si vypýta názov a, ak chcete, klávesovú skratku. Uložené makrá sú uvedené v dolnej časti ponuky Makro a v <a href="/docs/customize/title-bar-and-palette/">palete príkazov</a> a uchovávajú sa v súbore <code>shortcuts.xml</code> v priečinku nastavení v rovnakom formáte ako v Notepad++, takže fungujú aj makrá skopírované z Notepad++.</p>
+<p>Ak chcete makro premenovať, zmeniť jeho skratku alebo ho odstrániť, otvorte <b>Nastavenia &gt; Nastavenie klávesových skratiek</b> a jeho kartu <b>Makrá</b>, alebo zvoľte <b>Upraviť klávesovú skratku/Odstrániť makro</b> v dolnej časti ponuky Makro.</p>
+
+<h2>Čo dokáže makro zaznamenať</h2>
+<ul>
+<li>Písanie, mazanie, pohyb kurzora a výber pomocou klávesnice.</li>
+<li>Vystrihnutie, kopírovanie a prilepenie.</li>
+<li>Príkazy ponúk, napríklad operáciu s riadkami alebo zmenu veľkosti písmen.</li>
+</ul>
+<p>Kliknutia myšou do textu a možnosti zadané do dialógov, napríklad Hľadať a Nahradiť, sa nezaznamenávajú: počas nahrávania sa pohybujte klávesnicou a na zopakovanie hľadania, ktoré ste nastavili pred nahrávaním, použite <b>Hľadať &gt; Hľadať ďalší</b> (<kbd>F3</kbd>).</p>

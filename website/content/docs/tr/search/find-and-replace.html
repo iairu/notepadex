@@ -1,0 +1,65 @@
+<!--
+title: Bul ve değiştir
+seo: NotepadEX'te metin bulun ve değiştirin
+description: NotepadEX'te bul ve değiştir: Bul iletişim kutusu ve seçenekleri, Normal ve Genişletilmiş modlar, toplu değiştirme ve satıra gitme.
+-->
+<p>Bulmak için <kbd>Ctrl+F</kbd>, değiştirmek için <kbd>Ctrl+H</kbd> tuşlarına basın. İkisi de Bul iletişim kutusunu Bul ya da Değiştir sekmesinde açar; seçili metin ya da imleçteki sözcük <b>Aranan</b> alanına önceden yazılmış olur.</p>
+
+<h2>Bul</h2>
+<ol class="steps" data-howto="NotepadEX'te metin bulun">
+<li><kbd>Ctrl+F</kbd> tuşlarına basın.</li>
+<li>Aradığınız metni <b>Aranan</b> alanına yazın. Önceki aramalar bu alanın listesindedir.</li>
+<li><b>Sonrakini Bul</b>'a tıklayın ya da <kbd>Enter</kbd> tuşuna basın. Her basış bir sonraki eşleşmeye gider.</li>
+<li>İletişim kutusunu <kbd>Esc</kbd> ile kapatın, sonra <kbd>F3</kbd> (sonraki) ve <kbd>Shift+F3</kbd> (önceki) ile devam edin.</li>
+</ol>
+<p>Bul sekmesindeki diğer düğmeler:</p>
+<ul>
+<li><b>Say</b>, kaç eşleşme olduğunu söyler.</li>
+<li><b>Geçerli Belgede Tümünü Bul</b> ve <b>Tüm Açık Belgelerde Bul</b>, her eşleşmeyi <a href="/docs/search/search-results/">Arama sonuçları</a> panelinde listeler.</li>
+</ul>
+
+<h2>Seçenekler</h2>
+<table>
+<thead><tr><th>Seçenek</th><th>Ne yapar</th></tr></thead>
+<tbody>
+<tr><td>Geriye Doğru</td><td>Aşağı yerine yukarı doğru arar</td></tr>
+<tr><td>Sadece tam sözcükleri eşleştir</td><td>Daha uzun sözcüklerin içindeki eşleşmeleri atlar: <code>cat</code>, <code>concatenate</code> içinde bulunmaz</td></tr>
+<tr><td>Büyük/küçük harf eşleştir</td><td>Büyük harfleri küçük harflerden ayırır</td></tr>
+<tr><td>Aramayı sürdür</td><td>Belgenin öbür ucundan devam eder</td></tr>
+<tr><td>Seçildiğinde</td><td>Yalnızca seçimin içinde arar ve değiştirir</td></tr>
+<tr><td>Saydamlaştır</td><td>İletişim kutusunu her zaman ya da odağı kaybettiğinde saydam yapar</td></tr>
+</tbody>
+</table>
+
+<h2>Arama modları</h2>
+<ul>
+<li><b>Normal</b>, metni tam yazıldığı gibi bulur.</li>
+<li><b>Genişletilmiş</b>, kaçış dizilerini anlar: <code>\n</code> (satır besleme), <code>\r</code> (satır başı), <code>\t</code> (sekme), <code>\0</code> (NUL), <code>\\</code> ve <code>\xFF</code>, <code>\d255</code>, <code>\o377</code>, <code>\b11111111</code> ya da <code>￿</code> biçiminde koduyla verilen karakterler. Windows satır sonlarını bulmak için <code>\r\n</code> arayın ya da her öğeyi kendi satırına koymak için <code>,</code> karakterini <code>\n</code> ile değiştirin.</li>
+<li><b>Düzenli ifade</b>, <code>^\s+$</code> ya da <code>(\d+)-(\d+)</code> gibi kalıplar kullanır; <code>.</code> karakterinin satırları aşabilmesi için <b>. Yeni Satırı Eşle</b> kutusunu işaretleyin. Bkz. <a href="/docs/search/regular-expressions/">Düzenli ifadeler</a>.</li>
+</ul>
+
+<h2>Değiştir</h2>
+<ol class="steps" data-howto="NotepadEX'te metin değiştirin">
+<li><kbd>Ctrl+H</kbd> tuşlarına basın.</li>
+<li><b>Aranan</b> ve <b>Değiştir</b> alanlarını doldurun.</li>
+<li>Geçerli eşleşmeyi değiştirip sonrakine gitmek için <b>Değiştir</b>'e, her eşleşmeyi bir kerede değiştirmek için <b>Tümünü Değiştir</b>'e tıklayın.</li>
+</ol>
+<p><b>Tüm Açık Belgelerde Değiştir</b> aynısını her sekmede yapar. Her Tümünü Değiştir işlemi tek bir geri alma adımıdır: <kbd>Ctrl+Z</kbd> hepsini geri alır.</p>
+<figure><img src="/docs-img/replace-dialog.webp" alt="Hello sözcüğünü bulup değiştiren Değiştir iletişim kutusu; Değiştir, Tümünü Değiştir ve Tüm Açık Belgelerde Değiştir düğmeleriyle" loading="lazy"><figcaption>Altta seçenekler ve arama modlarıyla Değiştir.</figcaption></figure>
+
+<h2>İletişim kutusu olmadan hızlı aramalar</h2>
+<table>
+<thead><tr><th>Komut (Ara menüsü)</th><th>Tuşlar</th><th>Ne yapar</th></tr></thead>
+<tbody>
+<tr><td>Seç ve Sonrakini Bul / Öncekini Bul</td><td><kbd>Ctrl+F3</kbd> / <kbd>Ctrl+Shift+F3</kbd></td><td>Seçili sözcüğün sonraki eşleşmesini bulur</td></tr>
+<tr><td>Sonrakini Bul (Geçici) / Öncekini Bul (Geçici)</td><td><kbd>Ctrl+Alt+F3</kbd> / <kbd>Ctrl+Alt+Shift+F3</kbd></td><td>Aynısını, Bul iletişim kutusunun aradığı metni değiştirmeden yapar</td></tr>
+<tr><td>Gelişmiş Arama</td><td><kbd>Ctrl+Alt+I</kbd></td><td>Düzenleyicinin altında, siz yazarken arayan ve tüm eşleşmeleri vurgulayabilen bir arama çubuğu</td></tr>
+<tr><td>Git</td><td><kbd>Ctrl+G</kbd></td><td>Bir satır numarasına ya da bir bayt konumuna gider</td></tr>
+<tr><td>Eşleşen Kaşlı Ayraca Git</td><td><kbd>Ctrl+B</kbd></td><td><code>(</code> ile <code>)</code>, <code>[</code> ile <code>]</code>, <code>{</code> ile <code>}</code> arasında atlar</td></tr>
+<tr><td>{} [] ya da () Arasındaki Her Şeyi Seç</td><td><kbd>Ctrl+Alt+B</kbd></td><td>İmlecin çevresindeki ayraçların içindekini seçer</td></tr>
+</tbody>
+</table>
+<p><a href="/docs/customize/title-bar-and-palette/">Komut paletinde</a> <code>:</code> ve ardından bir sayı yazmak da o satıra gider.</p>
+
+<h2>Arama ayarları</h2>
+<p><b>Tercihler &gt; Arama</b>, iletişim kutusunun davranışını belirler: <b>Aranan</b> alanını seçimden doldurup doldurmayacağı ve en fazla kaç karaktere kadar, büyük bir seçimin <b>Seçildiğinde</b> kutusunu kendiliğinden işaretleyip işaretlemeyeceği, Sonrakini Bul'dan sonra açık kalıp kalmayacağı, Değiştir'in son eşleşmeden sonra durup durmayacağı ve Arama sonuçları penceresinin eşleşmeleri nasıl listeleyeceği.</p>

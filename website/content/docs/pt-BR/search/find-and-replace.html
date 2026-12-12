@@ -1,0 +1,65 @@
+<!--
+title: Localizar e substituir
+seo: Localize e substitua texto no NotepadEX
+description: Localizar e substituir no NotepadEX: a caixa de diálogo e suas opções, os modos Normal e Estendida, substituir em vários documentos e Ir para a linha.
+-->
+<p>Pressione <kbd>Ctrl+F</kbd> para localizar e <kbd>Ctrl+H</kbd> para substituir. Os dois abrem a caixa de diálogo Localizar, na aba Localizar ou Substituir, com o texto selecionado, ou a palavra no cursor, já em <b>Localizar</b>.</p>
+
+<h2>Localizar</h2>
+<ol class="steps" data-howto="Localizar texto no NotepadEX">
+<li>Pressione <kbd>Ctrl+F</kbd>.</li>
+<li>Digite o que procurar em <b>Localizar</b>. As pesquisas anteriores ficam na lista do campo.</li>
+<li>Clique em <b>Localizar próximo</b> ou pressione <kbd>Enter</kbd>. Cada vez leva à ocorrência seguinte.</li>
+<li>Feche a caixa de diálogo com <kbd>Esc</kbd> e continue com <kbd>F3</kbd> (próxima) e <kbd>Shift+F3</kbd> (anterior).</li>
+</ol>
+<p>Outros botões da aba Localizar:</p>
+<ul>
+<li><b>Contar</b> diz quantas ocorrências existem.</li>
+<li><b>Localizar no documento atual</b> e <b>Localizar em todos os documentos abertos</b> listam todas as ocorrências no painel de <a href="/docs/search/search-results/">resultados da pesquisa</a>.</li>
+</ul>
+
+<h2>Opções</h2>
+<table>
+<thead><tr><th>Opção</th><th>O que faz</th></tr></thead>
+<tbody>
+<tr><td>Direção para trás</td><td>Pesquisa para cima em vez de para baixo</td></tr>
+<tr><td>Coincidir palavra inteira</td><td>Ignora ocorrências dentro de palavras maiores: <code>cat</code> não encontra <code>concatenate</code></td></tr>
+<tr><td>Diferenciar maiúsculas/minúsculas</td><td>Distingue letras maiúsculas de minúsculas</td></tr>
+<tr><td>Pesquisa circular</td><td>Continua a partir da outra ponta do documento</td></tr>
+<tr><td>Na seleção</td><td>Pesquisa e substitui apenas dentro da seleção</td></tr>
+<tr><td>Transparência</td><td>Deixa a caixa de diálogo transparente, sempre ou quando perde o foco</td></tr>
+</tbody>
+</table>
+
+<h2>Modos de pesquisa</h2>
+<ul>
+<li><b>Normal</b> encontra o texto exatamente como digitado.</li>
+<li><b>Estendida</b> entende sequências de escape: <code>\n</code> (avanço de linha), <code>\r</code> (retorno de carro), <code>\t</code> (tabulação), <code>\0</code> (NUL), <code>\\</code> e caracteres pelo código, como <code>\xFF</code>, <code>\d255</code>, <code>\o377</code>, <code>\b11111111</code> ou <code>￿</code>. Pesquise <code>\r\n</code> para encontrar quebras de linha do Windows, ou substitua <code>,</code> por <code>\n</code> para colocar cada item em uma linha.</li>
+<li><b>Expressão regular</b> usa padrões como <code>^\s+$</code> ou <code>(\d+)-(\d+)</code>; marque <b>. coin. quebra de linha</b> para deixar o <code>.</code> atravessar linhas. Veja <a href="/docs/search/regular-expressions/">Expressões regulares</a>.</li>
+</ul>
+
+<h2>Substituir</h2>
+<ol class="steps" data-howto="Substituir texto no NotepadEX">
+<li>Pressione <kbd>Ctrl+H</kbd>.</li>
+<li>Preencha <b>Localizar</b> e <b>Substituir por</b>.</li>
+<li>Clique em <b>Substituir</b> para substituir a ocorrência atual e ir para a próxima, ou em <b>Substituir todos</b> para substituir todas de uma vez.</li>
+</ol>
+<p><b>Substituir em todos os documentos abertos</b> faz o mesmo em todas as abas. Cada Substituir todos é um único passo de desfazer: <kbd>Ctrl+Z</kbd> desfaz tudo.</p>
+<figure><img src="/docs-img/replace-dialog.webp" alt="A caixa de diálogo Substituir localizando Hello e substituindo-o, com os botões Substituir, Substituir todos e Substituir em todos os documentos abertos" loading="lazy"><figcaption>Substituir, com as opções e os modos de pesquisa embaixo.</figcaption></figure>
+
+<h2>Pesquisas rápidas sem a caixa de diálogo</h2>
+<table>
+<thead><tr><th>Comando (menu Localizar)</th><th>Teclas</th><th>O que faz</th></tr></thead>
+<tbody>
+<tr><td>Selecionar e localizar próximo / anterior</td><td><kbd>Ctrl+F3</kbd> / <kbd>Ctrl+Shift+F3</kbd></td><td>Encontra a próxima ocorrência da palavra selecionada</td></tr>
+<tr><td>Localizar próximo / anterior (temporário)</td><td><kbd>Ctrl+Alt+F3</kbd> / <kbd>Ctrl+Alt+Shift+F3</kbd></td><td>O mesmo, sem mudar o que a caixa de diálogo Localizar procura</td></tr>
+<tr><td>Busca incremental</td><td><kbd>Ctrl+Alt+I</kbd></td><td>Uma barra de pesquisa abaixo do editor que encontra enquanto você digita e pode destacar todas as ocorrências</td></tr>
+<tr><td>Ir para a linha</td><td><kbd>Ctrl+G</kbd></td><td>Vai para um número de linha ou uma posição em bytes</td></tr>
+<tr><td>Ir para a chave correspondente</td><td><kbd>Ctrl+B</kbd></td><td>Pula entre <code>(</code> e <code>)</code>, <code>[</code> e <code>]</code>, <code>{</code> e <code>}</code></td></tr>
+<tr><td>Selecionar tudo entre as chaves correspondentes</td><td><kbd>Ctrl+Alt+B</kbd></td><td>Seleciona o que está dentro dos parênteses ou chaves em volta do cursor</td></tr>
+</tbody>
+</table>
+<p>Na <a href="/docs/customize/title-bar-and-palette/">paleta de comandos</a>, <code>:</code> seguido de um número também vai para aquela linha.</p>
+
+<h2>Configurações de pesquisa</h2>
+<p><b>Preferências &gt; Pesquisa</b> define como a caixa de diálogo se comporta: se ela preenche <b>Localizar</b> com a seleção e até quantos caracteres, se uma seleção grande marca <b>Na seleção</b> sozinha, se ela continua aberta depois de Localizar próximo, se Substituir para depois da última ocorrência e como a janela de resultados da pesquisa lista as ocorrências.</p>

@@ -1,0 +1,50 @@
+<!--
+title: Aplicația web
+seo: Aplicația web NotepadEX: în browserul tău
+description: Folosește NotepadEX în browser la notepadex.com/app, instalează-l pe un calculator sau telefon, lucrează offline și vezi ce diferă față de programul desktop.
+-->
+<p>Aplicația web NotepadEX este programul desktop compilat în WebAssembly. Are aceleași meniuri, dialoguri, scurtături, evidențiere a sintaxei, căutare, macrocomenzi, teme și paletă de comenzi și rulează în întregime în browserul tău: textul tău nu este trimis la niciun server. Deschide-o la <a href="/app/">notepadex.com/app</a>.</p>
+<figure><img src="/docs-img/web-app-desktop.webp" alt="Patru vederi ale aplicației web NotepadEX într-un browser desktop: editorul, meniul Fișier, dialogul de căutare și fereastra Preferințe"><figcaption>Aplicația web într-un browser desktop, cu aceleași dialoguri ca programul desktop.</figcaption></figure>
+
+<h2>Instalează-o ca aplicație</h2>
+<p>Instalarea îi dă aplicației web propria fereastră și pictogramă și o deschide fără bara de adrese a browserului. De asemenea, funcționează offline după prima vizită.</p>
+<div class="os">
+<div data-os="windows,linux" data-label="Windows și Linux">
+<p>În Chrome sau Edge, deschide <a href="/app/">notepadex.com/app</a> și fă clic pe pictograma de instalare din capătul din dreapta al barei de adrese sau folosește meniul browserului: <b>Proiectați, salvați și trimiteți &gt; Instalați pagina ca aplicație</b> în Chrome, <b>Aplicații &gt; Instalați acest site ca aplicație</b> în Edge.</p>
+<p>Aplicația instalată poate fi aleasă în <b>Deschide cu</b> pentru fișiere text precum .txt, .md, .json și fișiere sursă.</p>
+</div><!-- /panel -->
+<div data-os="mac">
+<p>În Safari, deschide <a href="/app/">notepadex.com/app</a> și alege <b>Fișier &gt; Adaugă în Dock</b>. În Chrome, folosește pictograma de instalare din bara de adrese.</p>
+</div><!-- /panel -->
+<div data-os="web" data-label="iPhone, iPad și Android">
+<p><b>iPhone și iPad:</b> deschide pagina în Safari, atinge butonul Partajează, apoi <b>Adaugă pe ecranul principal</b>.</p>
+<p><b>Android:</b> deschide pagina în Chrome, atinge meniul, apoi <b>Adaugă pe ecranul de pornire</b> sau <b>Instalează aplicația</b>.</p>
+<figure><img src="/docs-img/web-app-phone.webp" alt="Trei capturi de ecran ale aplicației web NotepadEX pe un telefon în modul peisaj: un document lung, numerele liniilor și meniul Setări"><figcaption>Pe telefon, meniurile, bara de unelte și editorul se adaptează la ecran.</figcaption></figure>
+</div><!-- /panel -->
+</div><!-- /os -->
+
+<h2>Deschiderea și salvarea fișierelor</h2>
+<p>O pagină web nu poate citi sau scrie singură în folderele tale. În aplicația web:</p>
+<ul>
+<li><b>Fișier &gt; Deschide</b> afișează selectorul de fișiere al browserului și citește fișierele alese în aplicație. Poți și să tragi fișiere pe pagină.</li>
+<li><b>Fișier &gt; Salvare</b> descarcă fișierul. Într-o aplicație de pe ecranul principal al unui iPhone sau iPad, deschide foaia de partajare, unde <b>Salvează în Fișiere</b> îl pune într-un folder sau în iCloud Drive.</li>
+<li>Documentele deschise, salvate sau nu, sunt păstrate în spațiul de stocare al browserului și revin la următoarea vizită.</li>
+</ul>
+<div class="callout warn"><p><b>Spațiul de stocare al browserului poate fi golit.</b> Ștergerea datelor site-ului sau o fereastră privată elimină documentele păstrate acolo. Salvează-le pe cele de care ai nevoie sau activează <a href="/docs/sync/dropbox-sync/">sincronizarea Dropbox</a> ca să le ai pe fiecare dispozitiv.</p></div>
+
+<h2>Ce nu are aplicația web</h2>
+<p>Unele funcții au nevoie de un calculator real sub ele, așa că există doar în programul desktop:</p>
+<ul>
+<li>terminalul, sarcinile și depanatorul;</li>
+<li>serverele de limbaj, git, formatatoarele și istoricul local;</li>
+<li>modulele Notepad++ și extensiile care rulează cod;</li>
+<li>mai multe ferestre, pictograma din zona de notificare și monitorizarea fișierelor;</li>
+<li>serverul MCP pentru asistenți AI.</li>
+</ul>
+<p>Vizualizatorul de imagini deschide fișiere PNG, BMP și ICO în browser. Restul, inclusiv vizualizatorul PDF, previzualizarea Markdown, compararea (cu excepția comparării cu ultimul commit), macrocomenzile, limbajele definite de utilizator, Configuratorul de stiluri, Lista combinațiilor de taste și sincronizarea Dropbox, funcționează la fel.</p>
+
+<h2>Actualizări</h2>
+<p>Aplicația web servește întotdeauna cea mai nouă versiune. Reîncarcă pagina sau închide și redeschide aplicația instalată pentru a încărca o versiune nouă; copia păstrată pentru utilizarea offline este înlocuită în același timp.</p>
+
+<h2>Găzduiește-o singur</h2>
+<p>Fiecare versiune include <b>Aplicația web (.zip)</b> pe <a href="/downloads/">pagina de descărcare</a>: fișiere statice de pus pe orice server web, de exemplu în rețeaua unei companii. Servește-le prin HTTPS, ca să funcționeze copia offline și instalarea.</p>

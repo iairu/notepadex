@@ -1,0 +1,53 @@
+<!--
+title: Переход с Notepad++
+seo: Переход с Notepad++ на NotepadEX
+description: Что остаётся прежним при переходе с Notepad++ на NotepadEX, что добавляет NotepadEX, как перенести темы, макросы и UDL и чем программы отличаются.
+-->
+<p>NotepadEX начинался как порт Notepad++ на Rust: каждый пункт меню, каждый диалог и каждая страница настроек построены из ресурсных файлов самого Notepad++, поэтому элементы управления находятся там, где вы привыкли их видеть. Если вы знаете Notepad++, вы уже знаете большую часть NotepadEX.</p>
+
+<h2>Что остаётся прежним</h2>
+<ul>
+<li><b>Меню и сочетания клавиш.</b> В меню Файл, Правка, Поиск, Вид, Кодировки, Синтаксисы, Опции, Инструменты, Макросы, Запуск, Плагины и Вкладки те же пункты и те же клавиши по умолчанию.</li>
+<li><b>Диалоги.</b> Поиск, замена, поиск в файлах, пометки, генератор столбца, настройки, конфигуратор стилей, назначение клавиш и диалог пользовательского синтаксиса.</li>
+<li><b>Файлы.</b> <code>config.xml</code>, <code>shortcuts.xml</code>, <code>stylers.xml</code> и темы, <code>langs.xml</code>, <code>userDefineLangs</code> и файлы сессий имеют формат Notepad++.</li>
+<li><b>Языки.</b> Все языки Notepad++ и его переводы интерфейса (около 90).</li>
+<li><b>Командная строка.</b> Все ключи Notepad++, такие как <code>-n</code>, <code>-l</code>, <code>-ro</code>, <code>-multiInst</code> и <code>-settingsDir</code>. См. <a href="/docs/getting-started/command-line/">Командная строка</a>.</li>
+<li><b>Плагины.</b> В Windows загружаются DLL-плагины Notepad++, а Управление Плагинами устанавливает их. См. <a href="/docs/extensions/notepad-plus-plus-plugins/">Плагины Notepad++</a>.</li>
+</ul>
+
+<h2>Что добавляет NotepadEX</h2>
+<table>
+<thead><tr><th>Возможность</th><th>Где</th></tr></thead>
+<tbody>
+<tr><td>macOS, Linux и веб-приложение</td><td><a href="/docs/getting-started/install/">Установка</a>, <a href="/docs/getting-started/web-app/">Веб-приложение</a></td></tr>
+<tr><td>Палитра команд, которая находит и любую настройку</td><td><kbd>Ctrl+Shift+P</kbd>, <a href="/docs/customize/title-bar-and-palette/">Строка заголовка и палитра</a></td></tr>
+<tr><td>Языковые серверы: автодополнение, подсказки при наведении, переход к определению, переименование, диагностика</td><td><a href="/docs/code/language-servers/">Языковые серверы</a></td></tr>
+<tr><td>Подсветка синтаксиса и структура на Tree-sitter, хлебные крошки</td><td><a href="/docs/code/syntax-highlighting/">Подсветка синтаксиса</a>, <a href="/docs/code/outline-and-breadcrumbs/">Структура и хлебные крошки</a></td></tr>
+<tr><td>Терминал, задачи и запускаемые элементы, отладчик</td><td><a href="/docs/code/terminal/">Терминал</a>, <a href="/docs/code/tasks/">Задачи</a>, <a href="/docs/code/debugger/">Отладчик</a></td></tr>
+<tr><td>Git на полях и панель Git</td><td><a href="/docs/code/git/">Git</a></td></tr>
+<tr><td>Сравнение бок о бок и локальная история каждого сохранения</td><td><a href="/docs/code/compare/">Сравнение</a>, <a href="/docs/files/local-history/">Локальная история</a></td></tr>
+<tr><td>Просмотр изображений, PDF и предпросмотр Markdown</td><td><a href="/docs/files/image-and-pdf-viewers/">Просмотрщики</a>, <a href="/docs/files/markdown-preview/">Предпросмотр Markdown</a></td></tr>
+<tr><td>Синхронизация открытых документов и сессий через Dropbox</td><td><a href="/docs/sync/dropbox-sync/">Синхронизация с Dropbox</a></td></tr>
+<tr><td>MCP-сервер для Claude и других ИИ-ассистентов</td><td><a href="/docs/integrations/claude-mcp/">Claude и MCP</a></td></tr>
+<tr><td>Расширения Zed: темы, темы значков, языки, языковые серверы, адаптеры отладки</td><td><a href="/docs/extensions/zed-extensions/">Расширения Zed</a></td></tr>
+<tr><td>Поддержка WSL, перетаскивание вкладок между окнами, закрепление панелей где угодно</td><td><a href="/docs/code/wsl/">WSL</a>, <a href="/docs/files/windows-and-tabs/">Окна и вкладки</a></td></tr>
+</tbody>
+</table>
+
+<h2>Перенос настроек Notepad++</h2>
+<ol class="steps" data-howto="Перенос настроек Notepad++ в NotepadEX">
+<li><b>Темы:</b> <b>Опции &gt; Импортировать &gt; Импортировать Тему(ы)</b> и выберите .xml-файл темы, затем выберите её в <b>Опции &gt; Конфигуратор стилей</b>.</li>
+<li><b>Пользовательские синтаксисы:</b> в <b>Синтаксисы &gt; Польз. Синтаксис &gt; Задать свой синтаксис</b> нажмите <b>Импорт</b> или скопируйте .xml-файлы в папку <code>userDefineLangs</code> в папке настроек NotepadEX (<b>Синтаксисы &gt; Польз. Синтаксис &gt; Открыть папку синтаксисов</b>).</li>
+<li><b>Макросы и команды запуска:</b> скопируйте разделы <code>&lt;Macros&gt;</code> и <code>&lt;UserDefinedCommands&gt;</code> из файла <code>shortcuts.xml</code> Notepad++ (в <code>%APPDATA%\Notepad++</code>) в <code>shortcuts.xml</code> NotepadEX, пока NotepadEX закрыт.</li>
+<li><b>Плагины (Windows):</b> установите их заново через <b>Плагины &gt; Управление Плагинами</b> или командой <b>Опции &gt; Импортировать &gt; Импортировать Плагин(ы)</b>.</li>
+</ol>
+
+<h2>Чем отличается</h2>
+<p>NotepadEX — новая программа, и некоторые вещи в ней работают иначе, чем в Notepad++:</p>
+<ul>
+<li><b>Регулярные выражения</b> используют движок на Rust вместо Boost. Замена принимает формат Boost (<code>\U</code>, <code>\L</code>, <code>\E</code>, условия), но несколько конструкций поиска, которые есть только в Boost, отличаются. См. <a href="/docs/search/regular-expressions/">Регулярные выражения</a>.</li>
+<li><b>Печать</b> открывает страницу печати в браузере вместо диалога печати Windows. См. <a href="/docs/files/printing/">Печать</a>.</li>
+<li><b>Сессии</b> сохраняют текст, позицию курсора, кодировку и конец строки каждого документа, но пока не свёрнутые блоки, закладки и разделённый вид.</li>
+<li><b>Письмо справа налево и сложные системы письма</b>, такие как арабская и индийские, пока не обрабатываются.</li>
+</ul>
+<p>В <a href="/compare/">сравнении возможностей</a> перечислены все оставшиеся пробелы по сравнению с Notepad++ и Zed с их статусом.</p>

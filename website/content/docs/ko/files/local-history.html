@@ -1,0 +1,27 @@
+<!--
+title: 로컬 기록
+seo: 로컬 기록: 파일을 저장할 때마다 보관
+new: 0.2.8
+description: NotepadEX는 git 여부와 관계없이 파일을 저장할 때마다 사본을 보관합니다. 버전을 둘러보고, 문서와 비교하고, 복원하거나, 로컬 기록을 끌 수 있습니다.
+-->
+<p>파일을 저장할 때마다 NotepadEX는 VS Code의 로컬 기록처럼 그 사본을 보관합니다. git에 있든 없든 어떤 파일에서나 동작하므로, 한 번도 커밋하지 않았어도 이전 버전이 남아 있습니다.</p>
+<figure><img src="/docs-img/local-history.webp" alt="파일의 Local History 목록. 저장된 버전이 최신순으로 나열되고, 하나를 비교, 복원, 삭제하는 단추가 있습니다"><figcaption>파일 &gt; Local History &gt; Show Versions of This File.</figcaption></figure>
+
+<h2>파일의 버전 둘러보기</h2>
+<ol class="steps" data-howto="NotepadEX에서 파일의 이전 버전 복원하기">
+<li>파일을 열고 <b>파일 &gt; Local History &gt; Show Versions of This File…</b>을 고릅니다.</li>
+<li>목록에 저장된 버전이 최신순으로, 각각 저장된 시각과 함께 표시됩니다.</li>
+<li>하나를 고른 뒤 <b>Compare with Document</b>로 <a href="/docs/code/compare/">비교</a>에서 문서와 나란히 보거나, <b>Restore</b>로 그 텍스트를 문서에 되돌리거나, <b>Delete</b>로 지웁니다.</li>
+</ol>
+<p>복원은 <kbd>Ctrl+Z</kbd> 한 번으로 되돌릴 수 있으며, 직접 저장하기 전까지 문서는 저장되지 않습니다.</p>
+<p><b>파일 &gt; Local History &gt; Compare with Previous Version</b>은 마지막 저장 직전의 저장본과 바로 비교합니다. 지난번에 무엇을 바꿨는지 가장 빨리 확인하는 방법입니다.</p>
+
+<h2>보관되는 내용</h2>
+<ul>
+<li>파일마다 최근 버전 50개를 보관합니다.</li>
+<li>이전 저장 후 10초 이내에 다시 저장하면 이전 것을 대체하므로, 계속 저장해도 오래된 버전이 밀려나지 않습니다.</li>
+<li>1MB가 넘는 파일은 보관하지 않습니다.</li>
+<li>버전은 설정 폴더의 <code>history</code> 폴더에 파일마다 폴더 하나씩 저장됩니다.</li>
+</ul>
+<p>버전 보관을 멈추려면 <b>파일 &gt; Local History &gt; Keep Local History</b>의 체크를 해제하세요. 이 명령들은 <a href="/docs/customize/title-bar-and-palette/">명령 팔레트</a>에도 있습니다. <code>history</code>를 입력하세요.</p>
+<div class="callout"><p>로컬 기록에는 컴퓨터의 설정 폴더가 필요하므로 데스크톱 프로그램에만 있고 웹 앱에는 없습니다.</p></div>

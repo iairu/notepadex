@@ -1,0 +1,34 @@
+<!--
+title: Teckenkodning och radslut
+seo: Teckenkodning och radslut (UTF-8, CRLF)
+description: Hur NotepadEX läser och skriver UTF-8, UTF-8 med BOM, UTF-16 och äldre teckentabeller, och hur du ser och konverterar radslut för Windows, Unix och Mac.
+-->
+<p>Statusfältet visar teckenkodning och radslut för det aktuella dokumentet, till exempel <b>UTF-8</b> och <b>Windows (CR LF)</b>. NotepadEX behåller båda som filen hade dem, om du inte ändrar dem.</p>
+
+<h2>Teckenkodning</h2>
+<p>Menyn <b>Kodning</b> har två sorters val, och skillnaden spelar roll:</p>
+<ul>
+<li><b>ANSI, UTF-8, UTF-8-BOM, UTF-16 BE BOM, UTF-16 LE BOM</b> och undermenyn <b>Teckenuppsättning</b> <i>läser in filen på nytt</i> med den kodningen. Använd dem när en fil öppnades med fel tecken, till exempel <code>Ã©</code> i stället för <code>é</code>.</li>
+<li><b>Konvertera till ANSI, Konvertera till UTF-8</b> och de andra <b>Konvertera till</b>-valen <i>behåller texten</i> och ändrar kodningen som den sparas i. Använd dem för att göra om en fil till UTF-8.</li>
+</ul>
+<p>Undermenyn <b>Teckenuppsättning</b> listar äldre teckentabeller per region, till exempel Windows-1250 för centraleuropeiska språk, Windows-1251 för kyrilliska, Shift-JIS för japanska, GB2312 och Big5 för kinesiska samt DOS OEM-teckentabeller.</p>
+<p>Nya dokument använder kodningen som är inställd i <b>Inställningar &gt; Nytt dokument</b>, som standard UTF-8. På samma sida gör <b>Tillämpa på öppnade ANSI-filer</b> att filer utan specialtecken behandlas som UTF-8.</p>
+<div class="callout"><p>NotepadEX känner pålitligt igen UTF-8, UTF-16 och filer med byte order mark. Att gissa vilken äldre teckentabell en gammal fil använder är svårare; om tecknen ser fel ut väljer du rätt tabell i <b>Kodning &gt; Teckenuppsättning</b>.</p></div>
+
+<h2>Radslut</h2>
+<table>
+<thead><tr><th>Namn</th><th>Tecken</th><th>Används av</th></tr></thead>
+<tbody>
+<tr><td>Windows (CR LF)</td><td><code>\r\n</code></td><td>Windows-filer</td></tr>
+<tr><td>Unix (LF)</td><td><code>\n</code></td><td>Linux, macOS och det mesta av all källkod</td></tr>
+<tr><td>Macintosh (CR)</td><td><code>\r</code></td><td>Klassiska Mac OS, före 2001</td></tr>
+</tbody>
+</table>
+<p>För att konvertera ett dokument använder du <b>Redigera &gt; Konvertera radbrytningar</b>. Nya dokument använder radslutet som är inställt i <b>Inställningar &gt; Nytt dokument</b>.</p>
+<p>För att se radsluten använder du <b>Visa &gt; Visa symbol &gt; Visa radslut</b>: CR och LF visas som små etiketter i slutet av varje rad.</p>
+
+<h2>Filer med blandade radslut</h2>
+<p>En fil kan innehålla mer än en sorts radslut, till exempel efter att text har kopierats mellan system. <b>Redigera &gt; Konvertera radbrytningar</b> gör alla likadana. Sök efter <code>\r\n</code> eller <code>\n</code> i läget <b>Utökat</b> för att hitta dem.</p>
+
+<h2>Stora filer</h2>
+<p><b>Inställningar &gt; Prestanda</b> anger en storlek över vilken en fil räknas som stor: NotepadEX stänger då av de funktioner som tar tid i stora filer, till exempel syntaxmarkering, smart markering, matchning av parenteser och radbrytning, så att en logg på hundratals megabyte ändå öppnas och rullar snabbt.</p>

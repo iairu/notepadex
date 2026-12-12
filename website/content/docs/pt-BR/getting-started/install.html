@@ -1,0 +1,80 @@
+<!--
+title: Instalar o NotepadEX
+nav: Instalação
+seo: Instalar o NotepadEX no Windows, macOS e Linux
+description: Como baixar e instalar o NotepadEX: o instalador ou o zip portátil do Windows, a imagem de disco do macOS, o .deb ou .tar.gz do Linux e o aplicativo web.
+-->
+<p>O NotepadEX é livre e de código aberto sob a licença GPL-3.0. Cada versão tem compilações para Windows, macOS e Linux, além do aplicativo web. Baixe a mais recente na <a href="/downloads/">página de downloads</a> ou nas <a href="{{repo}}/releases/latest">versões do GitHub</a>. Cada arquivo tem um arquivo <code>.sha256</code> ao lado para conferir o download.</p>
+
+<h2>Escolha sua plataforma</h2>
+<div class="os">
+<div data-os="windows">
+<p>Há suporte para Windows 10 e Windows 11 em x64. Existem duas compilações:</p>
+<ul>
+<li><a href="/downloads/latest/windows-msi/"><b>Instalador (.msi)</b></a>: instala em <code>C:\Program Files\NotepadEX</code>, adiciona uma entrada ao menu Iniciar, coloca <code>notepadex</code> no <code>PATH</code> e adiciona <b>Edit with NotepadEX</b> ao menu de clique direito do Explorador de Arquivos.</li>
+<li><a href="/downloads/latest/windows-zip/"><b>Portátil (.zip)</b></a>: descompacte em qualquer lugar, por exemplo em um pendrive, e execute <code>notepadex.exe</code>. Nada é gravado no registro.</li>
+</ul>
+<ol class="steps" data-howto="Instalar o NotepadEX no Windows">
+<li>Baixe o <b>NotepadEX-x64.msi</b> na página de downloads.</li>
+<li>Execute-o. O instalador ainda não tem assinatura de código, então o Microsoft Defender SmartScreen pode exibir um aviso na primeira vez: escolha <b>Mais informações</b> e depois <b>Executar assim mesmo</b>.</li>
+<li>Siga o assistente: boas-vindas, licença, pasta de instalação, pronto para instalar.</li>
+<li>Na última página, marque o que você quiser: <b>Launch NotepadEX</b>, abrir arquivos <b>.md</b> com o NotepadEX e abrir arquivos <b>.txt</b> com o NotepadEX. Clique em <b>Finish</b>.</li>
+</ol>
+<figure><img src="/docs-img/installer-wizard.webp" alt="As seis páginas do instalador do NotepadEX para Windows: boas-vindas, licença, pasta de destino, pronto para instalar, um aviso de atualização e a página final com três caixas de seleção"><figcaption>As páginas do instalador. Uma versão existente é substituída na mesma etapa, e suas configurações são mantidas.</figcaption></figure>
+<p>O Windows protege um aplicativo padrão que você já escolheu. Se os arquivos .txt ou .md já abrem em outro programa, o instalador abre <b>Configurações &gt; Aplicativos padrão</b> na página do NotepadEX, onde um clique confirma a alteração.</p>
+<p>Para remover o NotepadEX, use <b>Configurações &gt; Aplicativos &gt; Aplicativos instalados</b>. Suas configurações ficam em <code>%APPDATA%\NotepadEX</code>; apague essa pasta também para uma remoção completa.</p>
+</div><!-- /panel -->
+<div data-os="mac">
+<p>Uma única compilação universal roda em Macs com Apple silicon e Intel.</p>
+<ol class="steps" data-howto="Instalar o NotepadEX no macOS">
+<li>Baixe a <a href="/downloads/latest/macos-dmg/"><b>imagem de disco (.dmg)</b></a> ou o <a href="/downloads/latest/macos-zip/">app em .zip</a>.</li>
+<li>Abra-a e arraste o <b>NotepadEX</b> para <b>Aplicativos</b>.</li>
+<li>O NotepadEX ainda não é notarizado pela Apple. Na primeira vez, clique com o botão direito (ou com Control pressionado) no NotepadEX em Aplicativos e escolha <b>Abrir</b>; depois, <b>Abrir</b> de novo no aviso. A partir daí ele abre normalmente.</li>
+</ol>
+<p>Se o macOS disser que o app "está danificado e não pode ser aberto", a causa é o atributo de quarentena do download. Remova-o no Terminal com <code>xattr -dr com.apple.quarantine /Applications/NotepadEX.app</code>.</p>
+<p>Suas configurações ficam em <code>~/Library/Application Support/NotepadEX</code>.</p>
+</div><!-- /panel -->
+<div data-os="linux">
+<p>As compilações para Linux são para x64 e precisam do GTK 3, que todo ambiente desktop comum tem.</p>
+<ul>
+<li><a href="/downloads/latest/linux-deb/"><b>Pacote (.deb)</b></a> para Debian, Ubuntu, Linux Mint, Pop!_OS e outros sistemas baseados em Debian. Ele adiciona o NotepadEX ao menu de aplicativos e <code>notepadex</code> ao <code>PATH</code>.</li>
+<li><a href="/downloads/latest/linux-tar/"><b>Portátil (.tar.gz)</b></a> para qualquer distribuição.</li>
+</ul>
+<ol class="steps" data-howto="Instalar o NotepadEX no Linux">
+<li>Baixe o .deb ou o .tar.gz na página de downloads.</li>
+<li>Para o .deb, execute <code>sudo apt install ./notepadex_*_amd64.deb</code> na pasta em que você o baixou.</li>
+<li>Para o .tar.gz, descompacte-o e execute <code>./notepadex</code>. Para adicioná-lo ao menu de aplicativos com o ícone, execute <code>packaging/linux/install.sh</code> a partir da pasta descompactada.</li>
+</ol>
+<p>Suas configurações ficam em <code>~/.config/notepadex</code> (ou <code>$XDG_CONFIG_HOME/notepadex</code>).</p>
+</div><!-- /panel -->
+<div data-os="web">
+<p>Não há nada para instalar: abra <a href="/app/">notepadex.com/app</a> em qualquer navegador moderno. Ele funciona offline depois da primeira visita, e você pode instalá-lo como app em um computador, iPhone, iPad ou celular Android. Veja <a href="/docs/getting-started/web-app/">O aplicativo web</a>.</p>
+<p>Para hospedar o aplicativo web você mesmo, baixe o <a href="/downloads/latest/web-zip/"><b>Aplicativo web (.zip)</b></a>: arquivos estáticos que qualquer servidor web pode servir.</p>
+</div><!-- /panel -->
+</div><!-- /os -->
+
+<h2>Onde o NotepadEX guarda suas configurações</h2>
+<p>Preferências, atalhos, temas, sessões, macros e o histórico local são arquivos em uma única pasta de configurações, no mesmo formato da do Notepad++ (<code>config.xml</code>, <code>shortcuts.xml</code>, <code>stylers.xml</code> e assim por diante):</p>
+<table>
+<thead><tr><th>Plataforma</th><th>Pasta de configurações</th></tr></thead>
+<tbody>
+<tr><td>Windows</td><td><code>%APPDATA%\NotepadEX</code></td></tr>
+<tr><td>macOS</td><td><code>~/Library/Application Support/NotepadEX</code></td></tr>
+<tr><td>Linux</td><td><code>~/.config/notepadex</code></td></tr>
+<tr><td>Aplicativo web</td><td>O armazenamento do navegador para notepadex.com</td></tr>
+</tbody>
+</table>
+<p>Defina a variável de ambiente <code>NOTEPADEX_CONFIG_DIR</code>, ou inicie o NotepadEX com <code>-settingsDir="path"</code>, para usar outra pasta. <b>Preferências &gt; Nuvem e link</b> pode manter as configurações em uma pasta na nuvem, como Dropbox ou OneDrive, para que vários computadores as compartilhem.</p>
+
+<h2>Compilar a partir do código-fonte</h2>
+<p>O NotepadEX é escrito em Rust. Com o toolchain estável de <a href="https://rustup.rs/">rustup.rs</a>:</p>
+<pre><code>git clone https://github.com/iairu/notepadex
+cd notepadex
+cargo build --release</code></pre>
+<p>O programa é gerado em <code>target/release/</code>. O <a href="{{repo}}#build-from-source">README</a> traz os detalhes de cada plataforma.</p>
+
+<h2>Perguntas frequentes</h2>
+<details class="faq"><summary>O NotepadEX é gratuito?</summary><p>Sim. O NotepadEX é software livre sob a Licença Pública Geral GNU, versão 3. Não há edição paga, conta nem telemetria.</p></details>
+<details class="faq"><summary>Por que o Windows exibe um aviso sobre o instalador?</summary><p>O instalador ainda não tem assinatura de código, então o SmartScreen não o conhece. Escolha Mais informações e depois Executar assim mesmo. Você pode conferir o download com o arquivo .sha256 publicado ao lado dele.</p></details>
+<details class="faq"><summary>Posso usar o NotepadEX sem instalá-lo?</summary><p>Sim. Use o .zip portátil no Windows, o .tar.gz no Linux ou abra o aplicativo web em um navegador.</p></details>
+<details class="faq"><summary>O NotepadEX e o Notepad++ podem ser instalados lado a lado?</summary><p>Sim. Eles usam pastas e configurações diferentes, e o NotepadEX nunca altera os arquivos do Notepad++.</p></details>

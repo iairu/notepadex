@@ -1,0 +1,27 @@
+<!--
+title: ローカル履歴
+seo: ローカル履歴: ファイルの保存をすべて保持
+new: 0.2.8
+description: NotepadEX は、Git 管理下かどうかに関係なく、ファイルを保存するたびにコピーを保持します。バージョンを閲覧し、文書と比較し、復元できます。ローカル履歴はオフにもできます。
+-->
+<p>ファイルを保存するたびに、NotepadEX はそのコピーを保持します。VS Code のローカル履歴と同じ仕組みです。Git 管理下かどうかに関係なくどのファイルでも動作するため、一度もコミットしていなくても以前のバージョンが残っています。</p>
+<figure><img src="/docs-img/local-history.webp" alt="ファイルの Local History 一覧。保存されたバージョンが新しい順に並び、比較、復元、削除のボタンがある"><figcaption>ファイル &gt; Local History &gt; Show Versions of This File。</figcaption></figure>
+
+<h2>ファイルのバージョンを閲覧する</h2>
+<ol class="steps" data-howto="NotepadEX でファイルの以前のバージョンを復元する">
+<li>ファイルを開き、<b>ファイル &gt; Local History &gt; Show Versions of This File…</b> を選びます。</li>
+<li>保存されたバージョンが新しい順に、保存日時とともに一覧表示されます。</li>
+<li>1 つを選び、<b>Compare with Document</b> で <a href="/docs/code/compare/">Compare</a> を使って文書と並べて表示するか、<b>Restore</b> でそのテキストを文書に戻すか、<b>Delete</b> で削除します。</li>
+</ol>
+<p>復元は <kbd>Ctrl+Z</kbd> で元に戻せる 1 回の操作です。文書は自分で保存するまで保存されません。</p>
+<p><b>ファイル &gt; Local History &gt; Compare with Previous Version</b> を使うと、最後の保存の 1 つ前の保存との比較をすぐに表示できます。前回何を変更したかを確認する最も手早い方法です。</p>
+
+<h2>保持される内容</h2>
+<ul>
+<li>各ファイルについて、最新の 50 バージョンが保持されます。</li>
+<li>前回の保存から 10 秒以内の保存は前回のものを置き換えるため、何度も保存しても古いバージョンが押し出されることはありません。</li>
+<li>1 MB を超えるファイルは保持されません。</li>
+<li>バージョンは設定フォルダーの <code>history</code> フォルダーに、ファイルごとに 1 つのフォルダーとして保存されます。</li>
+</ul>
+<p>バージョンの保持をやめるには、<b>ファイル &gt; Local History &gt; Keep Local History</b> のチェックを外します。これらのコマンドは<a href="/docs/customize/title-bar-and-palette/">コマンドパレット</a>にもあります。<code>history</code> と入力してください。</p>
+<div class="callout"><p>ローカル履歴にはコンピューター上の設定フォルダーが必要なため、デスクトップ版で使え、Web アプリでは使えません。</p></div>

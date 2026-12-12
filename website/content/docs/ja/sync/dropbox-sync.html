@@ -1,0 +1,50 @@
+<!--
+title: 開いている文書を Dropbox で同期する
+nav: Dropbox 同期
+seo: 開いている文書を Dropbox でデバイス間同期
+description: NotepadEX を Dropbox と連携して、開いている文書をデスクトップでも Web でもすべてのデバイスで使えます。アップロードされる内容、競合の扱い、連携の解除について説明します。
+-->
+<p>Dropbox 同期をオンにすると、NotepadEX で開いているすべての文書が Dropbox に保存され、同じアカウントに連携したすべてのデバイスで開かれます。デスクトップで入力し、スマートフォンの Web アプリで続きを書けば、テキストがついてきます。</p>
+<figure><img src="/docs-img/dropbox-sync.webp" alt="連携済みの Dropbox Sync ウィンドウ。Sync now と Unlink のボタンがある"><figcaption>Dropbox Sync ウィンドウ。</figcaption></figure>
+
+<h2 id="turn-on">Dropbox 同期をオンにする</h2>
+<ol class="steps" data-howto="NotepadEX で Dropbox 同期をオンにする">
+<li><b>設定 &gt; Dropbox Sync...</b> を選びます（または<a href="/docs/customize/title-bar-and-palette/">コマンドパレット</a>で <code>Dropbox</code> と入力します）。</li>
+<li><b>Link Dropbox...</b> をクリックします。ブラウザーで Dropbox が開き、NotepadEX を許可するよう求められます。</li>
+<li>許可します。ウィンドウに、同期されている開いた文書の数が表示されます。</li>
+<li>他のデバイスでも、同じ Dropbox アカウントで同じ操作をします。</li>
+</ol>
+<div class="os">
+<div data-os="windows,mac,linux" data-label="デスクトップ"><p>Dropbox のページが既定のブラウザーで開き、許可すると NotepadEX が自動で処理を続けます。ページが開かない場合は、<b>Copy address</b> でアドレスをコピーしてブラウザーに貼り付けます。その後 Dropbox にコードが表示されたら、それを NotepadEX に貼り付けて <b>Finish</b> をクリックします。連携情報は設定フォルダーの <code>sync.json</code> に保存され、あなただけが読み取れます。</p></div><!-- /panel -->
+<div data-os="web" data-label="Web アプリ"><p>Web アプリは Dropbox のページに移動し、許可すると <code>notepadex.com/app/</code> に戻ってきます。連携情報はサイトのブラウザーのストレージに保存されます。</p></div><!-- /panel -->
+</div><!-- /os -->
+
+<h2 id="what-syncs">同期される内容</h2>
+<ul>
+<li>文書を開くとアップロードされます。編集すると、最後のキー入力の約 1 秒後に新しいテキストがアップロードされます。</li>
+<li><b>文書を閉じると Dropbox から削除され</b>、他のデバイスでも閉じられます。</li>
+<li>NotepadEX の終了、ブラウザーを閉じること、ページの再読み込みは「閉じる」には当たりません。文書は Dropbox に残り、次回はここでも別の場所でも再び開かれます。</li>
+<li>アップロードされるのは開いている文書だけです。NotepadEX が見られるのは自分専用のフォルダー <code>Dropbox/Apps/NotepadEX</code> だけで、アカウント内のその他のものは見えません。</li>
+<li>何も入力していない空の <b>new 1</b> は同期されません。<b>Largest file to sync</b>（同じウィンドウで MB 単位で設定）を超える文書は、それを持っているデバイスにとどまります。</li>
+<li>他のデバイスの変更は数秒ごとに取得されます。<b>Sync now</b> ですぐに取得します。</li>
+</ul>
+
+<h2 id="conflicts">2 つのデバイスでの編集</h2>
+<table>
+<thead><tr><th>起きること</th><th>結果</th></tr></thead>
+<tbody>
+<tr><td>別のデバイスが文書を開く、編集する、名前を変更する</td><td>タブが開く、テキストが変わる（1 回の操作として元に戻せます）、または名前が変わります</td></tr>
+<tr><td>別のデバイスが文書を閉じる</td><td>タブが閉じます。このデバイスでファイルに保存していない変更がある場合は、開いたままになり、編集するまで同期が止まります</td></tr>
+<tr><td>同期の前に、同じ文書が 2 つのデバイスで編集された</td><td>何も失われません。後から同期したデバイスは自分のテキストを保持し、もう一方のテキストを <b>名前 (conflicted copy)</b> という名前のタブとして受け取ります</td></tr>
+<tr><td>あるデバイスが、別のデバイスで未同期の編集がある文書を閉じた</td><td>編集が優先され、文書は元に戻ります</td></tr>
+<tr><td>オフラインのとき</td><td>そのまま作業を続けられます。次に同期が成功したときにすべて送信されます</td></tr>
+<tr><td>文書がこのコンピューター上のファイルである</td><td>他のデバイスは、ファイルを持たない文書としてそれを受け取ります。他のデバイスでの編集はここに届き、保存したときにファイルに書き込まれます</td></tr>
+</tbody>
+</table>
+<div class="callout"><p>2 つのデバイスでまったく同時に同じ文書に入力すると、conflicted copy ができます。NotepadEX は 2 つのテキストを統合しません。<a href="/docs/code/compare/">表示 &gt; Compare &gt; Compare with Document</a> で比較してください。</p></div>
+
+<h2 id="unlink">Dropbox との連携を解除する</h2>
+<p><b>設定 &gt; Dropbox Sync...</b> を選び、<b>Unlink</b> をクリックします。文書はこのデバイスで開いたまま、Dropbox にも残り、同期が止まるだけです。NotepadEX のアクセスを完全に取り消すには、Dropbox のアカウント設定の <b>Connected apps</b> から削除してください。</p>
+
+<h2 id="sessions">ウィンドウとセッション</h2>
+<p>同期をオンにすると、NotepadEX の各ウィンドウが Dropbox 内のセッションになり、別のデバイスで同じタブのまとまりを開けます。<a href="/docs/sync/synced-sessions/">同期セッション</a>を参照してください。組み込みの Dropbox アプリでそれ以上アカウントを連携できなくなった場合は、<a href="/docs/sync/own-dropbox-app/">独自の Dropbox アプリを使ってください</a>。</p>

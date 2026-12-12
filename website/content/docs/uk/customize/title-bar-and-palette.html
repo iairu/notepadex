@@ -1,0 +1,35 @@
+<!--
+title: Рядок заголовка і палітра команд
+seo: Рядок заголовка і палітра команд
+description: Палітра команд (Ctrl+Shift+P) виконує будь-яку команду, відкриває налаштування, переходить до рядка чи символу й перемикає документи.
+-->
+<p>NotepadEX малює власний рядок заголовка: логотип ліворуч, кнопки вікна праворуч і <b>палітра команд</b> посередині, як у VS Code і Zed. Палітра дає доступ із клавіатури до будь-якої команди меню, будь-якого налаштування і будь-якого відкритого документа.</p>
+<figure><img src="/docs-img/title-bar.webp" alt="Рядок заголовка NotepadEX з логотипом ліворуч, полем пошуку з назвою файлу посередині й кнопками вікна праворуч"><figcaption>Рядок заголовка NotepadEX.</figcaption></figure>
+
+<h2 id="palette">Палітра команд</h2>
+<p>Натисніть <kbd>Ctrl+Shift+P</kbd> (також у macOS, де це клавіша Control) або клацніть поле пошуку в рядку заголовка. Перший введений символ визначає, що робить палітра:</p>
+<table>
+<thead><tr><th>Введіть</th><th>Щоб</th></tr></thead>
+<tbody>
+<tr><td>(текст)</td><td>Перейти до відкритого документа за назвою</td></tr>
+<tr><td><code>&gt;</code></td><td>Виконати команду: будь-який пункт меню, обох контекстних меню, меню в системному лотку та будь-яке налаштування</td></tr>
+<tr><td><code>:</code></td><td>Перейти до рядка (<kbd>Ctrl+G</kbd>)</td></tr>
+<tr><td><code>@</code></td><td>Перейти до символу в документі (<a href="/docs/code/outline-and-breadcrumbs/">структура</a>)</td></tr>
+<tr><td><code>#</code></td><td>Перейти до символу в проєкті (потрібен <a href="/docs/code/language-servers/">мовний сервер</a>)</td></tr>
+<tr><td><code>/</code></td><td>Виконати <a href="/docs/extensions/slash-commands/">slash-команду</a> розширення</td></tr>
+<tr><td><code>!</code></td><td>Запустити <a href="/docs/code/tasks/">завдання</a></td></tr>
+<tr><td><code>?</code></td><td>Показати ці режими</td></tr>
+</tbody>
+</table>
+<p><kbd>Ctrl+Shift+P</kbd> відкриває палітру з уже введеним <code>&gt;</code>. Команди показано разом зі шляхом у меню, тож <code>&gt;view wrap</code> знаходить <b>View: Word wrap</b>.</p>
+<figure><img src="/docs-img/system-title-bar.webp" alt="Палітра команд із введеним syn зі списком Syntax Highlighting: Toggle, View: Synchronize Vertical Scrolling та інших відповідних команд"><figcaption>Команди, що відповідають <code>syn</code>.</figcaption></figure>
+<figure><img src="/docs-img/help-about-palette.webp" alt="Палітра команд із введеним help: about зі списком About NotepadEX, About Notepad++ і About Zed"><figcaption>Тут є кожен пункт меню, аж до вікон «Про програму».</figcaption></figure>
+<p>Налаштування показано як <b>Preferences: Page: setting</b>; якщо вибрати одне з них, вікно налаштувань відкриється на цьому елементі керування. Див. <a href="/docs/customize/preferences/#find">Пошук налаштування</a>.</p>
+
+<h2 id="title-bar-page">Налаштування &gt; Title Bar</h2>
+<figure><img src="/docs-img/prefs-title-bar.webp" alt="Сторінка Title Bar налаштувань із параметром Use the system's title bar і, в розділі Command Palette, параметром Disable"><figcaption>Налаштування &gt; Title Bar.</figcaption></figure>
+<ul>
+<li><b>Use the system's title bar</b>: заголовок, рамку й кнопки малює Windows, macOS або ваше робоче середовище Linux, а не NotepadEX. Палітра й надалі відкривається за <kbd>Ctrl+Shift+P</kbd>.</li>
+<li><b>Command Palette: Disable</b>: <kbd>Ctrl+Shift+P</kbd> і поле пошуку в рядку заголовка більше не відкривають палітру, а <kbd>Ctrl+Shift+P</kbd> знову виконує команду Notepad++ <b>Макрос &gt; Відтворити</b>. Перехід до символу та slash-команди зберігають свої списки, а всі команди лишаються в меню.</li>
+</ul>
+<p>Перетягуйте рядок заголовка NotepadEX, щоб перемістити вікно, і клацніть його двічі, щоб розгорнути; краї й кути вікна змінюють його розмір. У вебзастосунку замість рядка заголовка є вкладка й адресний рядок браузера, а палітра працює так само.</p>

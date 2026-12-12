@@ -1,0 +1,42 @@
+<!--
+title: टास्क और runnable
+nav: टास्क
+seo: NotepadEX में टास्क, टेस्ट और बिल्ड चलाएँ
+description: NotepadEX में बिल्ड कमांड, टेस्ट और स्क्रिप्ट को टास्क के रूप में चलाएँ: Zed और VS Code की tasks.json फ़ाइलें, टेस्ट और main के पास प्ले बटन, और Run मेनू।
+-->
+<p>टास्क एक नाम वाली कमांड है, जैसे <code>cargo test</code> या <code>npm run build</code>, जो एडिटर के नीचे अपने अलग टर्मिनल में चलती है। NotepadEX Zed के फ़ॉर्मैट में टास्क पढ़ता है, VS Code के टास्क को बदल लेता है, और आम भाषाओं के लिए पहले से तैयार टास्क देता है।</p>
+<figure><img src="/docs-img/tasks-palette.webp" alt="विस्मयादिबोधक चिह्न टाइप करने के बाद कमांड पैलेट, जिसमें Run main, Check, Test और Clean जैसे टास्क अपनी कमांड के साथ दिख रहे हैं"><figcaption>पैलेट में <code>!</code> उन टास्क की सूची दिखाता है जिन्हें आप चला सकते हैं।</figcaption></figure>
+
+<h2>टास्क चलाएँ</h2>
+<ul>
+<li><b>चलाये &gt; Run Task</b>, या कमांड पैलेट में <code>!</code>, टास्क की सूची दिखाता है, सबसे ऊपर वह जो आपने आखिरी बार चलाया। कोई चुनें और <kbd>Enter</kbd> दबाएँ।</li>
+<li><b>चलाये &gt; Rerun Last Task</b> आखिरी टास्क फिर से चलाता है।</li>
+<li><b>चलाये &gt; Stop Task</b> चल रहे टास्क को रोकता है।</li>
+</ul>
+<p>टास्क का आउटपुट <a href="/docs/code/terminal/">टर्मिनल</a> पैनल में दिखता है: चलते समय ▶, सफल होने पर ✓ और विफल होने पर ✗ से चिह्नित।</p>
+
+<h2>Runnable: मार्जिन में ▶</h2>
+<p>NotepadEX कोड में टेस्ट, <code>main</code> फ़ंक्शन और <code>package.json</code> स्क्रिप्ट ढूँढता है और उनके पास मार्जिन में ▶ लगा देता है। उस एक टेस्ट या प्रोग्राम को चलाने के लिए उस पर क्लिक करें, या <b>चलाये &gt; Run Runnable at Caret</b> इस्तेमाल करें।</p>
+<figure><img src="/docs-img/tasks-runnable.webp" alt="एक Rust फ़ाइल जिसके मार्जिन में main और दो टेस्ट के पास प्ले निशान हैं, और नीचे टर्मिनल एक टेस्ट के लिए cargo test का आउटपुट दिखा रहा है"><figcaption>पास वाले ▶ से एक Rust टेस्ट चलाना।</figcaption></figure>
+
+<h2>बिल्ट-इन टास्क</h2>
+<p>हर भाषा अपने टास्क लाती है: Rust में cargo के साथ Check, Run और Test हैं; Python फ़ाइल चलाता है; Go, JavaScript, Bash, C और दूसरी भाषाओं के अपने टास्क हैं। ये तब दिखते हैं जब फ़ाइल और उसके टूल मेल खाते हैं।</p>
+
+<h2>आपके अपने टास्क: tasks.json</h2>
+<p><b>चलाये &gt; Edit Project Tasks</b> प्रोजेक्ट की <code>.zed/tasks.json</code> खोलता है; <b>Edit Global Tasks</b> सेटिंग फ़ोल्डर की <code>tasks.json</code> खोलता है, जो हर प्रोजेक्ट के लिए है। <code>.vscode/tasks.json</code> भी पढ़ी जाती है।</p>
+<pre><code>[
+  {
+    "label": "Serve the site",
+    "command": "python3 -m http.server -d dist",
+    "cwd": "$ZED_WORKTREE_ROOT/website"
+  },
+  {
+    "label": "Lint this file",
+    "command": "eslint",
+    "args": ["$ZED_FILE"]
+  }
+]</code></pre>
+<p>कमांड में Zed के वेरिएबल इस्तेमाल हो सकते हैं, जैसे <code>$ZED_FILE</code> (फ़ाइल का पाथ), <code>$ZED_WORKTREE_ROOT</code> (प्रोजेक्ट फ़ोल्डर), <code>$ZED_ROW</code> (कैरेट की पंक्ति) और <code>${ZED_SELECTED_TEXT:default}</code>। जिस टास्क के वेरिएबल का कोई मान नहीं होता, वह सूची में नहीं आता। <code>"tags": ["rust-test"]</code> वाला टास्क Rust टेस्ट के ▶ से भी मिलता है।</p>
+
+<h2>क्लासिक Run मेनू</h2>
+<p><b>चलाये &gt; चलायें (Run)...</b> (<kbd>F5</kbd>) Notepad++ वाला है: <code>$(FULL_CURRENT_PATH)</code> जैसे वेरिएबल के साथ कोई कमांड टाइप करें और चलाएँ, या उसे किसी नाम और शॉर्टकट के साथ <b>सेव करें</b>, जिससे वह Run मेनू के नीचे दिखे। ये कमांड प्रोग्राम शुरू करती हैं और उसका आउटपुट नहीं दिखातीं; टास्क दिखाते हैं।</p>

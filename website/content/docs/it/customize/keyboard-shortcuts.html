@@ -1,0 +1,43 @@
+<!--
+title: Scorciatoie da tastiera e Tasti di scelta rapida
+nav: Scorciatoie da tastiera
+seo: Scorciatoie da tastiera e Tasti di scelta rapida
+description: NotepadEX ha le scorciatoie da tastiera di Notepad++. Cambiale in Configurazione > Tasti di scelta rapida, compresi macro, comandi Esegui e tasti di Scintilla.
+-->
+<p>NotepadEX ha le scorciatoie da tastiera di Notepad++, quindi le tue dita lo conoscono già. L'unica differenza: <kbd>Ctrl+Shift+P</kbd> apre la <a href="/docs/customize/title-bar-and-palette/">palette dei comandi</a> invece di riprodurre una macro, a meno che tu non disattivi la palette. Ogni scorciatoia si può cambiare.</p>
+
+<h2 id="mac">Su macOS</h2>
+<div class="os">
+<div data-os="mac" data-label="macOS"><p>Le scorciatoie usano il tasto <kbd>Control</kbd>, come indicato nei menu (<kbd>Ctrl+S</kbd> salva), non <kbd>Command</kbd>, quindi sono le stesse di Windows e Linux.</p></div><!-- /panel -->
+<div data-os="windows,linux,web" data-label="Windows, Linux e web"><p>Le scorciatoie sono quelle di Notepad++. Nell'app web il browser tiene per sé alcuni tasti, come <kbd>Ctrl+N</kbd>, <kbd>Ctrl+T</kbd> e <kbd>Ctrl+W</kbd> in alcuni browser; per quelli usa il menu o la palette dei comandi.</p></div><!-- /panel -->
+</div><!-- /os -->
+
+<h2 id="common">Scorciatoie comuni</h2>
+<table>
+<thead><tr><th>Tasti</th><th>Comando</th></tr></thead>
+<tbody>
+<tr><td><kbd>Ctrl+Shift+P</kbd></td><td>Palette dei comandi</td></tr>
+<tr><td><kbd>Ctrl+N</kbd>, <kbd>Ctrl+O</kbd>, <kbd>Ctrl+S</kbd></td><td>Nuovo, Apri, Salva</td></tr>
+<tr><td><kbd>Ctrl+Tab</kbd></td><td>Documento successivo</td></tr>
+<tr><td><kbd>Ctrl+F</kbd>, <kbd>Ctrl+H</kbd>, <kbd>Ctrl+Shift+F</kbd></td><td>Trova, Sostituisci, Cerca nei file</td></tr>
+<tr><td><kbd>F3</kbd>, <kbd>Shift+F3</kbd></td><td>Trova successivo, precedente</td></tr>
+<tr><td><kbd>Ctrl+G</kbd></td><td>Vai alla riga</td></tr>
+<tr><td><kbd>Ctrl+D</kbd></td><td>Duplica la riga o la selezione</td></tr>
+<tr><td><kbd>Ctrl+L</kbd>, <kbd>Ctrl+Shift+L</kbd></td><td>Taglia la riga, elimina la riga</td></tr>
+<tr><td><kbd>Ctrl+Shift+Up</kbd>, <kbd>Ctrl+Shift+Down</kbd></td><td>Sposta la riga su, giù</td></tr>
+<tr><td><kbd>Ctrl+Q</kbd></td><td>Commenta / rimuovi commento</td></tr>
+<tr><td><kbd>Ctrl+Space</kbd></td><td>Completa la parola o la funzione</td></tr>
+<tr><td><kbd>Ctrl+F2</kbd>, <kbd>F2</kbd></td><td>Attiva/disattiva segnalibro, segnalibro successivo</td></tr>
+<tr><td><kbd>Alt</kbd>+trascinamento</td><td>Selezione a colonne</td></tr>
+<tr><td><kbd>F11</kbd>, <kbd>F12</kbd></td><td>Schermo intero, Post-it</td></tr>
+</tbody>
+</table>
+
+<h2 id="mapper">Cambiare una scorciatoia</h2>
+<ol class="steps" data-howto="Cambiare una scorciatoia da tastiera in NotepadEX">
+<li>Scegli <b>Configurazione &gt; Tasti di scelta rapida...</b>.</li>
+<li>Scegli la scheda: <b>Menu principale</b>, <b>Macro</b>, <b>Avvia comando</b>, <b>Comandi plugin</b> o <b>Comandi Scintilla</b> (i tasti propri dell'editor). Scrivi in <b>Filtra</b> per trovare un comando.</li>
+<li>Fai doppio clic su di esso, oppure selezionalo e fai clic su <b>Modifica</b>. Spunta <b>Ctrl</b>, <b>Alt</b> e <b>Shift</b> secondo necessità, scegli il tasto e fai clic su <b>Conferma</b>.</li>
+</ol>
+<p>Una scorciatoia già usata da un altro comando viene segnalata come conflitto in fondo alla finestra. <b>Pulisci</b> rimuove una scorciatoia, ed <b>Elimina</b> rimuove una macro o un comando Esegui.</p>
+<p>Le scorciatoie sono conservate in <code>shortcuts.xml</code> nella cartella delle impostazioni, nel formato di Notepad++, quindi puoi copiare le tue da Notepad++. <b>Esegui &gt; Convalida shortcuts.xml</b> controlla il file dopo che lo hai modificato a mano.</p>

@@ -1,0 +1,52 @@
+<!--
+title: Khắc phục sự cố
+seo: Khắc phục sự cố thường gặp với NotepadEX
+description: Cách khắc phục các sự cố thường gặp với NotepadEX: lần khởi động đầu tiên, cửa sổ không mở, thiết đặt, trình cắm, máy chủ ngôn ngữ, máy chủ MCP và Dropbox.
+-->
+<p>Phần lớn sự cố đều có cách khắc phục nhanh. Nếu sự cố của bạn không có ở đây, hãy <a href="{{newissue}}">mở một issue</a> và chúng tôi sẽ phản hồi bạn.</p>
+
+<h2 id="first-start">NotepadEX không mở được lần đầu</h2>
+<div class="os">
+<div data-os="windows" data-label="Windows"><p>NotepadEX chưa được ký mã, nên Microsoft Defender SmartScreen có thể cảnh báo khi bạn chạy trình cài đặt. Chọn <b>More info</b>, rồi <b>Run anyway</b>. Điều này chỉ xảy ra một lần.</p></div><!-- /panel -->
+<div data-os="mac" data-label="macOS"><p>NotepadEX chưa được công chứng (notarize), nên macOS từ chối mở nó bằng cách nhấp đúp ở lần đầu tiên. Nhấp chuột phải vào NotepadEX trong Applications và chọn <b>Open</b>, rồi <b>Open</b> lần nữa. Nếu macOS không đưa ra nút Open, hãy vào <b>System Settings &gt; Privacy &amp; Security</b> và nhấp <b>Open Anyway</b>.</p></div><!-- /panel -->
+<div data-os="linux" data-label="Linux"><p>Cài gói <code>.deb</code> bằng <code>sudo apt install ./NotepadEX-*.deb</code>, để <code>apt</code> cài luôn GTK 3 mà nó cần. Với bản <code>.tar.gz</code>, hãy chạy chương trình <code>notepadex</code> bên trong; GTK 3 phải được cài sẵn.</p></div><!-- /panel -->
+<div data-os="web" data-label="Ứng dụng web"><p>Ứng dụng web cần một trình duyệt hiện đại có WebAssembly và WebGL. Nếu trang vẫn trống, hãy cập nhật trình duyệt, hoặc thử trình duyệt khác.</p></div><!-- /panel -->
+</div><!-- /os -->
+
+<h2 id="window">Cửa sổ không xuất hiện hoặc hiển thị sai</h2>
+<ul>
+<li>NotepadEX vẽ bằng OpenGL. Trên máy tính hoặc máy ảo không có trình điều khiển đồ họa hoạt động, hãy cập nhật trình điều khiển trước.</li>
+<li>Nếu NotepadEX mở ra ngoài màn hình sau khi bạn đổi màn hình, hãy khởi động nó với <code>notepadex -x0 -y0</code> để đặt nó ở góc trên bên trái.</li>
+<li>Nếu thanh tiêu đề không hợp với môi trường desktop của bạn, hãy đánh dấu <b>Use the system's title bar</b> trong <a href="/docs/customize/title-bar-and-palette/">Sở thích &gt; Title Bar</a>.</li>
+</ul>
+
+<h2 id="reset">Khởi động với thiết đặt sạch</h2>
+<p>Để biết liệu một thiết đặt có gây ra sự cố không, hãy khởi động một lần với thư mục thiết đặt trống, mà không động đến thiết đặt của bạn:</p>
+<pre><code>notepadex -settingsDir="/tmp/notepadex-clean"</code></pre>
+<p>Nếu sự cố biến mất, nguyên nhân là một thiết đặt. Để đặt lại NotepadEX hẳn, hãy đóng nó và đổi tên thư mục thiết đặt: <code>%APPDATA%\NotepadEX</code> trên Windows, <code>~/Library/Application Support/NotepadEX</code> trên macOS, <code>~/.config/notepadex</code> trên Linux.</p>
+
+<h2 id="plugins">Một trình cắm hoặc tiện ích hoạt động sai</h2>
+<ul>
+<li>Khởi động với <code>notepadex -noPlugin</code> để chạy mà không có trình cắm Notepad++.</li>
+<li>Tắt lần lượt từng tiện ích trong <b>Extensions &gt; Extensions Manager</b>.</li>
+</ul>
+
+<h2 id="lsp">Gợi ý hoàn thành hoặc lỗi không hiển thị</h2>
+<p>Cần cài một <a href="/docs/code/language-servers/">máy chủ ngôn ngữ</a> cho ngôn ngữ đó. Thanh trạng thái cho biết khi thiếu máy chủ: chọn <b>Trình cắm &gt; Language Server &gt; Install for This Language</b> (cũng có trong bảng lệnh), hoặc tự cài và ghi đường dẫn của nó trong <code>lsp.json</code> (<b>Trình cắm &gt; Language Server &gt; Settings (lsp.json)</b>).</p>
+
+<h2 id="unsaved">Tôi đã đóng NotepadEX và văn bản của tôi biến mất</h2>
+<ul>
+<li>Khi <a href="/docs/files/sessions-and-backup/#snapshot">bản chụp phiên</a> được bật (mặc định), các tài liệu chưa lưu sẽ trở lại ở lần khởi động sau. Hãy khởi động NotepadEX bình thường, không dùng <code>-nosession</code>.</li>
+<li>Với tệp đã lưu, <a href="/docs/files/local-history/">Tệp &gt; Local History</a> giữ các lần lưu trước đó.</li>
+<li>Trong ứng dụng web, văn bản nằm trong bộ nhớ của trình duyệt dành cho trang web: phải dùng cùng trình duyệt và cùng hồ sơ, và dữ liệu của trang web không được bị xóa.</li>
+</ul>
+
+<h2 id="mcp">Claude không kết nối được</h2>
+<p>Xem <a href="/docs/integrations/claude-mcp/#troubleshooting">Nếu không kết nối được</a>.</p>
+
+<h2 id="sync">Đồng bộ Dropbox bị dừng</h2>
+<ul>
+<li>Mở <b>Thiết đặt &gt; Dropbox Sync...</b>: nó hiển thị mọi lỗi. <b>Sync now</b> thử lại ngay lập tức.</li>
+<li>Nếu Dropbox không cho bạn liên kết, hãy <a href="/docs/sync/own-dropbox-app/">dùng ứng dụng Dropbox của riêng bạn</a>.</li>
+<li>Một thẻ có tên <b>(conflicted copy)</b> nghĩa là một tài liệu đã được sửa trên hai thiết bị cùng lúc; xem <a href="/docs/sync/dropbox-sync/#conflicts">Chỉnh sửa trên hai thiết bị</a>.</li>
+</ul>

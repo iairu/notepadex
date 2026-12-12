@@ -1,0 +1,61 @@
+<!--
+title: 첫걸음
+seo: 첫걸음: 창, 파일, 탭
+description: NotepadEX 창 둘러보기: 메뉴, 도구 모음, 탭, 편집기 여백과 상태 표시줄, 파일 열기와 저장, 그리고 저장하지 않은 작업이 보관되는 방식.
+-->
+<p>이 페이지는 NotepadEX를 처음 여는 분을 위한 짧은 안내입니다. Notepad++를 써 보셨다면 거의 모든 것이 예상한 자리에 있으며, 다른 점은 <a href="/docs/getting-started/coming-from-notepad-plus-plus/">Notepad++에서 넘어오셨나요?</a>에 정리되어 있습니다.</p>
+
+<h2>창의 구성</h2>
+<figure><img src="/docs-img/panels.webp" alt="왼쪽에 폴더를 작업 영역으로 패널, 탭에 문서 두 개, 오른쪽에 문서 구조와 함수 목록, 아래쪽에 상태 표시줄이 있는 NotepadEX"><figcaption>양쪽에 패널을 도킹한 NotepadEX 창.</figcaption></figure>
+<table>
+<thead><tr><th>부분</th><th>하는 일</th></tr></thead>
+<tbody>
+<tr><td>제목 표시줄</td><td>파일 이름과 경로, 창 단추, 그리고 가운데에 <a href="/docs/customize/title-bar-and-palette/">명령 팔레트</a>의 검색 칸(<kbd>Ctrl+Shift+P</kbd>)이 있습니다.</td></tr>
+<tr><td>메뉴 표시줄</td><td>파일, 편집, 찾기, 보기, 인코딩, 언어, 설정, 도구, 매크로, 실행, 플러그인, Extensions, 창 관리, <b>?</b>(도움말). <kbd>Alt</kbd>나 <kbd>F10</kbd>을 누르면 키보드로 메뉴에 접근할 수 있습니다.</td></tr>
+<tr><td>도구 모음</td><td>자주 쓰는 명령을 아이콘으로 보여 줍니다. 크기, 아이콘 세트, 색상은 <b>환경설정 &gt; 도구 모음</b>에서 바꿉니다.</td></tr>
+<tr><td>탭 바</td><td>열린 문서마다 탭이 하나씩 있습니다. 빨간 디스크 아이콘은 저장하지 않은 변경 사항을 뜻합니다. 탭을 오른쪽 클릭하면 <a href="/docs/files/windows-and-tabs/">탭 메뉴</a>가 열립니다.</td></tr>
+<tr><td>편집기</td><td>텍스트가 표시되며, 줄 번호, 책갈피, git 변경 사항, 중단점, 접기를 위한 여백이 있습니다.</td></tr>
+<tr><td>패널</td><td>폴더를 작업 영역으로, 문서 목록, 함수 목록, 문서 구조, Git, Terminal, 찾기 결과 등. 어느 쪽에나 도킹하거나 띄워 둘 수 있습니다. <a href="/docs/files/workspace-and-projects/">작업 영역과 프로젝트</a>를 참고하세요.</td></tr>
+<tr><td>상태 표시줄</td><td>언어, 언어 서버, 길이와 줄 수, 커서 위치, 줄 끝 문자, 인코딩, INS/OVR을 보여 줍니다.</td></tr>
+</tbody>
+</table>
+
+<h2>열기, 저장, 닫기</h2>
+<table>
+<thead><tr><th>하려는 일</th><th>방법</th></tr></thead>
+<tbody>
+<tr><td>새 문서 시작</td><td><b>파일 &gt; 새 파일</b>, <kbd>Ctrl+N</kbd>, 또는 탭 바의 빈 곳을 더블 클릭</td></tr>
+<tr><td>파일 열기</td><td><b>파일 &gt; 열기</b>, <kbd>Ctrl+O</kbd>, 또는 창에 파일을 끌어다 놓기</td></tr>
+<tr><td>폴더 열기</td><td><b>파일 &gt; 작업 영역으로 폴더 열기</b>, 또는 창에 폴더를 끌어다 놓기</td></tr>
+<tr><td>저장</td><td><b>파일 &gt; 저장</b>, <kbd>Ctrl+S</kbd>; <b>다른 이름으로 저장</b> <kbd>Ctrl+Alt+S</kbd>; <b>모두 저장</b> <kbd>Ctrl+Shift+S</kbd></td></tr>
+<tr><td>닫기</td><td><b>파일 &gt; 닫기</b>, <kbd>Ctrl+W</kbd>, 또는 탭의 ×; <b>모두 닫기</b> <kbd>Ctrl+Shift+W</kbd></td></tr>
+<tr><td>마지막으로 닫은 탭 다시 열기</td><td><kbd>Ctrl+Shift+T</kbd></td></tr>
+<tr><td>디스크에서 다시 불러오기</td><td><b>파일 &gt; 파일 다시 불러오기</b>, <kbd>Ctrl+R</kbd></td></tr>
+<tr><td>최근 파일 열기</td><td>파일 메뉴 아래쪽의 목록(개수는 <b>환경설정 &gt; 최근 파일 사용 기록</b>에서 정함)</td></tr>
+</tbody>
+</table>
+<div class="os">
+<div data-os="windows,mac,linux" data-label="데스크톱">
+<p>파일은 디스크에서 직접 읽고 디스크에 직접 저장합니다. 다른 프로그램이 열려 있는 파일을 바꾸면, NotepadEX가 다시 불러올지 묻습니다(<b>환경설정 &gt; 기타</b>에서 묻지 않고 다시 불러오게 할 수 있습니다).</p>
+</div><!-- /panel -->
+<div data-os="web">
+<p>브라우저는 내 폴더에 직접 저장할 수 없습니다. <b>파일 &gt; 열기</b>는 브라우저의 파일 선택 창을 띄워 파일을 앱으로 읽어 들이고, <b>저장</b>은 파일을 다운로드로 돌려줍니다. iPhone이나 iPad 홈 화면 앱에서는 저장을 누르면 공유 시트가 열리고, 여기서 <b>파일에 저장</b>을 선택하면 폴더에 넣을 수 있습니다. 열린 문서 자체는 다음 방문 때까지 브라우저에 보관됩니다.</p>
+</div><!-- /panel -->
+</div><!-- /os -->
+
+<h2>작업 내용은 다음 실행 때도 남아 있습니다</h2>
+<p>NotepadEX는 종료할 때 저장하지 않은 변경 사항에 대해 묻지 않습니다. 저장했든 안 했든 열린 모든 문서가 커서 위치와 인코딩까지 그대로 다음 실행 때 돌아옵니다. Notepad++의 세션 스냅샷과 같은 방식입니다. 저장하지 않은 텍스트는 저장하기 전까지 파일이 아니라 세션 안에 있습니다. 대신 묻게 하려면 <b>환경설정 &gt; 백업</b>에서 <b>세션 스냅샷 및 정기적 백업 사용</b>을 끄세요. <a href="/docs/files/sessions-and-backup/">세션과 백업</a>을 참고하세요.</p>
+
+<h2>명령 팔레트로 무엇이든 찾기</h2>
+<p><kbd>Ctrl+Shift+P</kbd>를 누르거나 제목 표시줄의 검색 칸을 클릭하세요. <b>대문자로 변환</b>을 찾으려면 <code>upper</code>처럼 명령 이름 일부를, 설정을 찾으려면 <code>blink</code>처럼 설정 이름 일부를 입력하고 <kbd>Enter</kbd>를 누릅니다. <code>&gt;</code> 없이 입력하면 팔레트는 열린 문서 사이를 전환합니다. <code>:</code>는 줄로, <code>@</code>는 문서의 심볼로 이동하고, <code>?</code>는 모든 모드를 보여 줍니다.</p>
+<figure><img src="/docs-img/command-palette.webp" alt="제목 표시줄의 명령 팔레트가 conv up 입력에 따라 명령을 걸러 내고 Edit: Convert Case to UPPERCASE가 선택된 모습"><figcaption>팔레트는 메뉴 명령을 이름으로 실행하고 단축키도 보여 줍니다.</figcaption></figure>
+
+<h2>Mac에서의 단축키</h2>
+<p>메뉴와 단축키 설정은 Windows, Linux와 마찬가지로 단축키를 <kbd>Ctrl</kbd>로 표시합니다. Mac에서는 이 단축키에 Control 키를 씁니다. 클립보드는 Mac의 습관을 따라, <kbd>⌘C</kbd>, <kbd>⌘X</kbd>, <kbd>⌘V</kbd>로 복사, 잘라내기, 붙여넣기를 합니다. 단축키는 <a href="/docs/customize/keyboard-shortcuts/">설정 &gt; 단축키 설정</a>에서 바꿀 수 있습니다.</p>
+
+<h2>다음 단계</h2>
+<ul>
+<li><a href="/docs/customize/dark-mode-and-styles/">다크 모드와 스타일</a>에서 원하는 모양을 고르세요.</li>
+<li><a href="/docs/editing/multiple-cursors/">다중 커서</a>와 <a href="/docs/search/find-and-replace/">찾기와 바꾸기</a>를 익히세요.</li>
+<li>프로젝트 폴더를 열고 <a href="/docs/code/language-servers/">언어 서버</a>를 켜세요.</li>
+</ul>

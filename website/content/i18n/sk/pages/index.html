@@ -1,0 +1,113 @@
+title: NotepadEX
+url: /
+summary: NotepadEX je Notepad prepísaný v Ruste: známe ponuky a skratky, zvýrazňovanie syntaxe, zalamovanie, paleta príkazov a motívy zo Zedu. Zadarmo, GPL-3.0.
+seotitle: NotepadEX: Notepad prepísaný v Ruste, zadarmo a open source
+updated: 2026-12-10
+---
+<section class="hero">
+  <p class="label">Notepad prepísaný v Ruste</p>
+  <h1 class="display">Poznámkový blok, rozšírený.</h1>
+  <p class="lead">Každá ponuka, dialóg a skratka tam, kde ich čakáte. Pod tým jeden natívny kód v Ruste.</p>
+  <p class="actions"><a class="button primary" href="{{latest}}">Stiahnuť v{{version}}</a><a class="button" href="/app/">Otvoriť webovú aplikáciu</a><a class="button" href="{{repo}}">Zdrojový kód</a></p>
+</section>
+
+<figure class="shot">
+  <picture>
+    <source type="image/webp" srcset="/shots/hero-1100.webp 1100w, /shots/hero-2200.webp 2200w" sizes="(max-width: 860px) 100vw, 720px">
+    <img src="/shots/hero-1100.png" width="1100" height="700" alt="NotepadEX s motívom Catppuccin Mocha: súbor CSS so zvýrazňovaním syntaxe a zalamovaním riadkov, panel ponúk, panel nástrojov a karty a paleta príkazov otvorená v záhlaví s dotazom „word wrap“." fetchpriority="high" decoding="async">
+  </picture>
+  <figcaption class="small">Paleta príkazov v záhlaví nájde každý príkaz ponuky aj nastavenie Predvolieb. Pod ňou ponuky, panel nástrojov a karty, štýl zvýraznený cez tree-sitter so zapnutým zalamovaním a motív Catppuccin Mocha z registra rozšírení pre Zed.</figcaption>
+</figure>
+
+<h2 class="heading">Čo je NotepadEX</h2>
+<p>NotepadEX je bezplatný editor zdrojového kódu a náhrada Poznámkového bloku: napísaný v Ruste, so všetkými funkciami klasického editora. Vydáva sa pod licenciou GNU General Public License, verzia 3. Beží na Windowse, macOS, Linuxe a v prehliadači.</p>
+<p>Prvým cieľom je úplný klasický editor. Hľadať v súboroch, Mapa dokumentu, Zoznam funkcií, Makro, Relácia, Predvoľby: každá funkcia si zachováva svoj názov, miesto a správanie. EX znamená extended a extensible, teda rozšírený a rozšíriteľný. Keď bude tento základ hotový, pribudnú na ňom nové funkcie a nové platformy.</p>
+
+<div class="notice">
+  <p class="label">Stav: raná fáza vývoja</p>
+  <p>Prvé verejné zostavenie, <a href="{{latest}}">v{{version}}</a>, je k dispozícii pre Windows, macOS a Linux. NotepadEX môžete spustiť aj vo <a href="/app/">webovej aplikácii</a> alebo si ho <a href="/downloads/#build-from-source">zostaviť zo zdrojového kódu</a>. Port sa práve píše a táto stránka uvádza každú časť, keď pribudne. Funkcia, ktorá ešte nie je prenesená, je označená ako „zatiaľ neprenesená“.</p>
+</div>
+
+<h2 class="heading" id="features">Čo funguje už dnes</h2>
+<div class="features">
+  <section>
+    <h3 class="heading sub">Klasické rozloženie</h3>
+    <p>Úplný panel ponúk, panel nástrojov, karty a stavový riadok, s každým popisom a skratkou na svojom mieste. Všetkých 70 dialógov a Predvoľby s každým ovládacím prvkom tam, kde má byť.</p>
+  </section>
+  <section>
+    <h3 class="heading sub">Paleta príkazov</h3>
+    <p>Stred záhlavia tvorí paleta v štýle VS Code. <kbd>Ctrl+Shift+P</kbd> prehľadá každý príkaz ponuky, položku kontextovej ponuky a nastavenie Predvolieb, prepína medzi dokumentmi a <code>:</code> prejde na riadok.</p>
+  </section>
+  <section>
+    <h3 class="heading sub">Zvýrazňovanie syntaxe</h3>
+    <p>Gramatiky tree-sitter pre 54 jazykov, s jazykmi vnútri jazykov: skripty a štýly v HTML, bloky kódu v Markdowne. Farby pochádzajú z Nastavenia štýlov a jeho 22 motívov alebo z motívu rozšírenia.</p>
+  </section>
+  <section>
+    <h3 class="heading sub">Zalamovanie riadkov</h3>
+    <p>Zobraziť &gt; Zalomiť riadky zalomí dlhé riadky na okraji okna za medzerou. Klávesy hore, dole a Page sa posúvajú po zobrazených riadkoch a čísla riadkov zostávajú na prvom riadku každého riadka.</p>
+  </section>
+  <section>
+    <h3 class="heading sub">Motívy a rozšírenia pre Zed</h3>
+    <p>Ponuka Extensions inštaluje motívy, jazyky a snippety z registra rozšírení pre Zed, napríklad Catppuccin. Motív zafarbí celé okno vrátane záhlavia. Doplnky sú samostatná vec a zatiaľ nie sú prenesené.</p>
+  </section>
+  <section>
+    <h3 class="heading sub">Viacero kurzorov a stĺpcové úpravy</h3>
+    <p><kbd>Ctrl</kbd>+kliknutie pridáva kurzory, <kbd>Alt</kbd>+ťahanie vyberá stĺpec a Viacnásobný výber Ďalší vyberie ďalšiu zhodu. Stĺpcový editor vkladá text a číselné postupnosti.</p>
+  </section>
+  <section>
+    <h3 class="heading sub">Jazykové servery</h3>
+    <p>Chyby podčiarknuté počas písania, pomocník pri ukázaní myšou, dokončovanie a Ctrl+kliknutie na prechod na definíciu, z jazykového servera každého jazyka. NotepadEX ponúkne nainštalovať chýbajúci server.</p>
+  </section>
+  <section>
+    <h3 class="heading sub">Panely</h3>
+    <p>Priečinok ako pracovný priestor, Zoznam dokumentov, Mapa dokumentu a Zoznam funkcií, ukotvené po stranách okna.</p>
+  </section>
+  <section>
+    <h3 class="heading sub">Relácie a synchronizácia cez Dropbox</h3>
+    <p>Každé okno sa znova otvorí so svojimi dokumentmi vrátane neuloženého textu. Prepojte Dropbox a súbory, ktoré máte otvorené, vás budú nasledovať na ďalšie počítače aj do webovej aplikácie. Zatvorte súbor a z cloudu zmizne.</p>
+  </section>
+  <section>
+    <h3 class="heading sub">Karty, okná a makrá</h3>
+    <p>Presuňte kartu do iného okna alebo ju vytiahnite do nového. Nahrávajte, ukladajte a prehrávajte makrá a spúšťajte ich viackrát. Sledovanie zmien sleduje log, ako rastie.</p>
+  </section>
+</div>
+
+<figure class="shot">
+  <picture>
+    <source type="image/webp" srcset="/shots/panels-1100.webp 1100w, /shots/panels-2200.webp 2200w" sizes="(max-width: 860px) 100vw, 720px">
+    <img src="/shots/panels-1100.png" width="1100" height="700" alt="NotepadEX s panelom Zoznam dokumentov vľavo, panelom Zoznam funkcií vpravo a súborom JavaScript medzi nimi, zalomeným a zvýrazneným, s názvom jazykového servera v stavovom riadku." loading="lazy" decoding="async">
+  </picture>
+  <figcaption class="small">Zoznam dokumentov a Zoznam funkcií ukotvené vedľa editora. Stavový riadok uvádza jazyk a jeho bežiaci jazykový server.</figcaption>
+</figure>
+
+<h2 class="heading">Ciele</h2>
+<ol>
+  <li><strong>Úplný klasický editor.</strong> Každá funkcia, každý dialóg a každá položka ponuky, až po umiestnenie každého ovládacieho prvku v okne Predvoľby.</li>
+  <li><strong>Rozšírený.</strong> Potom nové funkcie navrch. Doplnky, motívy a porty sú plnohodnotnou súčasťou.</li>
+  <li><strong>Všade.</strong> Najprv Windows. Ostatné platformy nasledujú.</li>
+</ol>
+
+<h2 class="heading" id="faq">Otázky a odpovede</h2>
+
+<h3 class="heading sub faq-q">Je NotepadEX zadarmo?</h3>
+<p>Áno. NotepadEX je slobodný softvér pod licenciou GNU General Public License, verzia 3. Môžete ho používať doma aj v práci, vrátane komerčného použitia, a môžete čítať a meniť jeho zdrojový kód.</p>
+
+<h3 class="heading sub faq-q">Môžem si NotepadEX stiahnuť už dnes?</h3>
+<p>Áno. Verzia {{version}} má inštalátor (.msi) a prenosný zip pre 64-bitový Windows 10 alebo novší, aplikáciu pre macOS pre Apple silicon aj Intel a balík .deb a prenosný archív pre 64-bitový Linux, na <a href="/downloads/">stránke na stiahnutie</a>. Je to rané zostavenie a zatiaľ nie je digitálne podpísané.</p>
+
+<h3 class="heading sub faq-q">Beží NotepadEX v prehliadači?</h3>
+<p>Áno. <a href="/app/">Webová aplikácia</a> je ten istý program skompilovaný do WebAssembly. Má 30 najpoužívanejších gramatík namiesto 54 a dá sa pridať na plochu telefónu alebo tabletu. Jazykové servery vyžadujú desktopový program.</p>
+
+<h3 class="heading sub faq-q">Budú fungovať moje doplnky, motívy a nastavenia?</h3>
+<p>Motívy áno: 22 motívov Nastavenia štýlov je zabudovaných a súbor motívu v priečinku nastavení sa načíta. Doplnky, používateľom definované jazyky a preklady zatiaľ nie sú prenesené. <a href="/resources/">Stránka zdrojov</a> ukazuje stav každej z týchto vecí.</p>
+
+<h3 class="heading sub faq-q">Beží NotepadEX na macOS alebo Linuxe?</h3>
+<p>Áno. Windows je prvá platforma a verzia {{version}} je k dispozícii aj ako aplikácia pre macOS a ako balíky pre Linux. Webová aplikácia beží v akomkoľvek aktuálnom prehliadači.</p>
+
+<h3 class="heading sub faq-q">Čo znamená EX?</h3>
+<p>EX znamená extended a extensible, teda rozšírený a rozšíriteľný. NotepadEX najprv dokončí klasický editor, funkciu po funkcii, a potom pridá nové funkcie a platformy.</p>
+
+<h3 class="heading sub faq-q">Prečo Rust?</h3>
+<p>Klasické editory sú často napísané v C++ nad rozhraním Win32 API, ktoré ich viaže na Windows. Jeden natívny kód v Ruste zachová rovnaké rozhranie, a predsa sa dostane na ďalšie platformy a môže rásť o nové funkcie.</p>
+
+<p>Sledujte prácu v <a href="/news/">novinkách</a>, prečítajte si <a href="{{repo}}">zdrojový kód</a> alebo si pozrite logo a farby v <a href="/brand/">manuáli značky</a>.</p>

@@ -1,0 +1,94 @@
+<!--
+title: Conectează Claude prin serverul MCP
+nav: Claude (server MCP)
+seo: Conectează Claude Code și Claude Desktop (MCP)
+description: Pornește serverul MCP din NotepadEX ca Claude Code și Claude Desktop să citească, să caute și să editeze documentele deschise, chiar și nesalvate.
+-->
+<p>NotepadEX are un server <a href="https://modelcontextprotocol.io" rel="noopener">Model Context Protocol</a> (MCP) inclus. Când este pornit, Claude poate lucra cu documentele deschise în editor: textul exact așa cum apare pe ecran, inclusiv modificările nesalvate. Cere-i lui Claude să citească fișierul la care te uiți, să găsească ceva în filele deschise sau să facă o editare pe care apoi o verifici și o salvezi.</p>
+<figure><img src="/docs-img/prefs-mcp-server.webp" alt="Pagina MCP Server din Preferințe, cu caseta de bifare care pornește serverul, portul, opțiunea Allow changes și comenzile pentru conectarea Claude Code și Claude Desktop"><figcaption>Preferințe &gt; MCP Server.</figcaption></figure>
+
+<h2 id="turn-on">Pornește serverul</h2>
+<ol class="steps" data-howto="Pornește serverul MCP al NotepadEX">
+<li>Alege <b>Setări &gt; Preferințe &gt; MCP Server</b>.</li>
+<li>Bifează <b>Enable the MCP server for Claude and other AI assistants</b>. Pagina afișează adresa pe care ascultă, implicit <code>http://127.0.0.1:39217/mcp</code>.</li>
+<li>Debifează <b>Allow changes to documents (edit, save, run commands)</b> dacă asistentul trebuie doar să citească, să caute și să deschidă documente.</li>
+</ol>
+<p>Serverul este oprit implicit și nimic nu ascultă până nu îl pornești. Ascultă doar pe propriul tău calculator (127.0.0.1) și refuză cererile care nu vin de acolo, așa că alte mașini și paginile web nu îl pot accesa. Schimbă <b>Port</b> dacă 39217 este ocupat. Cu mai multe ferestre NotepadEX deschise, răspunde prima.</p>
+
+<h2 id="claude-code">Claude Code</h2>
+<p>Dă clic pe <b>Copy Claude Code Command</b> și rulează comanda într-un terminal sau scrie-o singur:</p>
+<pre><code>claude mcp add --transport http notepadex http://127.0.0.1:39217/mcp</code></pre>
+<p>Adaugă <code>--scope user</code> ca să ai NotepadEX în toate proiectele. În Claude Code, <code>/mcp</code> arată dacă este conectat.</p>
+
+<h2 id="claude-desktop">Claude Desktop</h2>
+<p>Claude Desktop își pornește serverele locale ca programe, iar <code>notepadex --mcp-stdio</code> este acel program: transmite mesajele lui Claude către NotepadEX-ul care rulează și pornește NotepadEX dacă nu rulează.</p>
+<ol class="steps" data-howto="Conectează Claude Desktop la NotepadEX">
+<li>Dă clic pe <b>Copy Claude Desktop Config</b>. Copiază intrarea de mai jos, cu calea NotepadEX-ului tău.</li>
+<li>În Claude Desktop, alege <b>Settings &gt; Developer &gt; Edit Config</b> ca să deschizi <code>claude_desktop_config.json</code>.</li>
+<li>Adaugă intrarea sub <code>mcpServers</code>, salvează și repornește Claude Desktop.</li>
+</ol>
+<div class="os">
+<div data-os="windows" data-label="Windows">
+<pre><code>{
+  "mcpServers": {
+    "notepadex": {
+      "command": "C:\\Program Files\\NotepadEX\\notepadex.exe",
+      "args": ["--mcp-stdio"]
+    }
+  }
+}</code></pre>
+</div><!-- /panel -->
+<div data-os="mac" data-label="macOS">
+<pre><code>{
+  "mcpServers": {
+    "notepadex": {
+      "command": "/Applications/NotepadEX.app/Contents/MacOS/notepadex",
+      "args": ["--mcp-stdio"]
+    }
+  }
+}</code></pre>
+</div><!-- /panel -->
+<div data-os="linux" data-label="Linux">
+<pre><code>{
+  "mcpServers": {
+    "notepadex": {
+      "command": "/usr/bin/notepadex",
+      "args": ["--mcp-stdio"]
+    }
+  }
+}</code></pre>
+</div><!-- /panel -->
+<div data-os="web" data-label="Aplicația web"><p>Aplicația web nu poate rula un server, așa că conectează Claude la programul desktop.</p></div><!-- /panel -->
+</div><!-- /os -->
+
+<h2 id="tools">Ce poate face Claude</h2>
+<p>Documentele sunt identificate prin id-ul din <code>list_documents</code>, prin calea completă sau prin numele filei. Fără un astfel de nume, un instrument lucrează pe documentul activ.</p>
+<table>
+<thead><tr><th>Instrument</th><th>Ce face</th><th>Are nevoie de „Allow changes”</th></tr></thead>
+<tbody>
+<tr><td><code>list_documents</code></td><td>Filele deschise: id, nume, cale, limbaj, modificări nesalvate, care este activă</td><td></td></tr>
+<tr><td><code>read_document</code></td><td>Textul sau un interval de linii, opțional numerotate</td><td></td></tr>
+<tr><td><code>get_selection</code></td><td>Cursorul și textul fiecărei selecții</td><td></td></tr>
+<tr><td><code>search</code></td><td>Potriviri în toate documentele deschise sau într-unul: text sau regex, potrivirea literelor, cuvânt întreg</td><td></td></tr>
+<tr><td><code>open_file</code></td><td>Deschide un fișier sau trece la el</td><td></td></tr>
+<tr><td><code>new_document</code></td><td>Un document nou, fără titlu, opțional cu text</td><td></td></tr>
+<tr><td><code>activate_document</code></td><td>Trece la o filă</td><td></td></tr>
+<tr><td><code>select_range</code></td><td>Selectează un interval și derulează la el, ca să-ți arate un loc</td><td></td></tr>
+<tr><td><code>close_document</code></td><td>Închide o filă; dacă are modificări nesalvate, NotepadEX te întreabă</td><td></td></tr>
+<tr><td><code>list_commands</code></td><td>Comenzile din meniu, cu titlurile lor</td><td></td></tr>
+<tr><td><code>replace_text</code></td><td>Înlocuiește o bucată exactă de text, o dată sau peste tot</td><td>da</td></tr>
+<tr><td><code>insert_text</code></td><td>Inserează la cursor sau la o linie și coloană</td><td>da</td></tr>
+<tr><td><code>replace_selection</code></td><td>Înlocuiește textul selectat</td><td>da</td></tr>
+<tr><td><code>set_document_text</code></td><td>Înlocuiește tot textul</td><td>da</td></tr>
+<tr><td><code>save_document</code></td><td>Salvează sau salvează la o cale</td><td>da</td></tr>
+<tr><td><code>run_command</code></td><td>Rulează o comandă din meniu pe documentul activ</td><td>da</td></tr>
+</tbody>
+</table>
+<p>Fiecare editare făcută de Claude este un singur pas de anulare: <kbd>Ctrl+Z</kbd> o anulează. Nimic nu se scrie pe disc până când Claude nu apelează <code>save_document</code> sau până nu salvezi tu.</p>
+
+<h2 id="troubleshooting">Dacă nu se conectează</h2>
+<ul>
+<li>Verifică dacă pagina spune că serverul este pornit. <b>Cannot listen on port</b> înseamnă că alt program sau alt NotepadEX ocupă portul: alege altul și actualizează adresa în clientul tău.</li>
+<li>Claude Code trebuie să ruleze pe același calculator ca NotepadEX.</li>
+<li>Pentru Claude Desktop, verifică dacă calea din configurare este cea unde e instalat NotepadEX și repornește Claude Desktop după ce o editezi.</li>
+</ul>

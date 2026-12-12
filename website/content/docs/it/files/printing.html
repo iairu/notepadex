@@ -1,0 +1,39 @@
+<!--
+title: Stampare e salvare come PDF
+nav: Stampa
+seo: Stampa un documento o salvalo come PDF
+description: Stampa da NotepadEX con colori della sintassi, numeri di riga, margini, intestazione e piè di pagina, o salva come PDF, su desktop e web.
+-->
+<p><b>File &gt; Stampa...</b> (<kbd>Ctrl+P</kbd>) stampa il documento attivo con i colori della sintassi, impaginato secondo le impostazioni di <b>Configurazione &gt; Preferenze &gt; Stampa</b>.</p>
+
+<h2>Stampare o salvare come PDF</h2>
+<p>NotepadEX trasforma il documento in una pagina pronta per la stampa e la apre nel browser insieme alla finestra di stampa del browser. Quella finestra elenca tutte le stampanti del computer e offre <b>Salva come PDF</b> su ogni sistema, quindi la stampa funziona allo stesso modo ovunque.</p>
+<figure><img src="/docs-img/print-page.webp" alt="Una pagina stampata di un file Rust con numeri di riga e colori della sintassi, il percorso del file e la data nell'intestazione e il numero di pagina nel piè di pagina"><figcaption>Una pagina stampata, con intestazione e piè di pagina.</figcaption></figure>
+<div class="os">
+<div data-os="windows,mac,linux" data-label="Desktop"><p>La pagina si apre nel browser predefinito. Scegli la stampante, oppure <b>Salva come PDF</b> (su Windows funziona anche <b>Microsoft Print to PDF</b>), e stampa.</p></div><!-- /panel -->
+<div data-os="web" data-label="App web"><p>La pagina si apre in una nuova scheda del browser. Se non si apre nulla, consenti i pop-up per il sito e stampa di nuovo.</p></div><!-- /panel -->
+</div><!-- /os -->
+<p><b>File &gt; Stampa subito</b> stampa la stessa pagina senza passare prima dalle preferenze; in pratica entrambi finiscono nella finestra del browser.</p>
+
+<h2>Impostazioni di stampa</h2>
+<p><b>Configurazione &gt; Preferenze &gt; Stampa</b> ha le stesse opzioni di Notepad++:</p>
+<figure><img src="/docs-img/prefs-print.webp" alt="La pagina Stampa delle Preferenze con i numeri di riga, le opzioni di colore, i margini e le sezioni di intestazione e piè di pagina"><figcaption>Preferenze &gt; Stampa.</figcaption></figure>
+<ul>
+<li><b>Numeri di riga</b>: i numeri di riga a sinistra di ogni riga.</li>
+<li><b>Stampa il carattere di avanzamento pagina come interruzione pagina</b>: un carattere di avanzamento pagina (<code>\f</code>) inizia una nuova pagina.</li>
+<li><b>Opzioni Colore</b>: <b>WYSIWYG</b> (come sullo schermo, sfondo compreso), <b>Inverti</b>, <b>Bianco e nero</b> oppure <b>Non stampare i colori di sfondo</b> (i colori su carta bianca).</li>
+<li><b>Impostazione dei Margini</b>, in millimetri. 0 lascia il margine alla stampante.</li>
+<li><b>Intestazione e Piè Di Pagina</b>: sezioni di sinistra, centrale e di destra, ognuna in grassetto o corsivo se vuoi.</li>
+</ul>
+<h3>Variabili nell'intestazione e nel piè di pagina</h3>
+<p>Scegli una variabile in <b>Variabile:</b> e fai clic su <b>Aggiungi</b> per inserirla in una sezione. Si ripetono su ogni pagina stampata:</p>
+<table>
+<thead><tr><th>Variabile</th><th>Stampata come</th></tr></thead>
+<tbody>
+<tr><td><code>$(FULL_CURRENT_PATH)</code></td><td>Il percorso completo del file</td></tr>
+<tr><td><code>$(FILE_NAME)</code></td><td>Il nome del file</td></tr>
+<tr><td><code>$(CURRENT_PRINTING_PAGE)</code></td><td>Il numero di pagina</td></tr>
+<tr><td><code>$(SHORT_DATE)</code>, <code>$(LONG_DATE)</code>, <code>$(TIME)</code></td><td>La data e l'ora di stampa</td></tr>
+</tbody>
+</table>
+<p>Da un terminale, <code>notepadex -quickPrint file.txt</code> stampa il file e si chiude di nuovo.</p>

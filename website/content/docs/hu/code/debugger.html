@@ -1,0 +1,28 @@
+<!--
+title: Hibakereső
+seo: Programok hibakeresése debug adapterekkel
+description: Programok hibakeresése a NotepadEX-ben a Zed-bővítmények debug adaptereivel: töréspontok, lépésenkénti futtatás, a hívási verem és a változók vizsgálata.
+-->
+<p>A NotepadEX a Debug Adapter Protocolt használja, ugyanazt, mint a VS Code és a Zed, és a Zed-bővítmények által hozott debug adaptereket futtatja, például a Pythonhoz (debugpy), a Góhoz (Delve), a Rusthoz és a C-hez (CodeLLDB) vagy a JavaScripthez valókat. Előbb telepítse a nyelvéhez tartozó bővítményt az <b>Extensions &gt; Extensions Manager</b> ablakból.</p>
+<figure><img src="/docs-img/debugger.webp" alt="Az alulra dokkolt Debugger panel a debug adapter választójával, a Continue, Pause, Step Over, Step Into, Step Out és Stop gombokkal, a hívási veremmel, a változókkal, a töréspontokkal és a kimenettel"><figcaption>A Debugger panel a szerkesztő alá dokkolva.</figcaption></figure>
+
+<h2>Program hibakeresése</h2>
+<ol class="steps" data-howto="Program hibakeresése a NotepadEX-ben">
+<li>Mentse a fájlt: a töréspontok fájlokban vannak.</li>
+<li>Kattintson a sorszámtól balra lévő margóra, vagy használja az <b>Extensions &gt; Debug &gt; Toggle Breakpoint</b> parancsot egy töréspont (piros pont) beállításához.</li>
+<li>Nyissa meg az <b>Extensions &gt; Debug &gt; Debugger</b> panelt. Válassza ki a <b>Debug adapter</b> értékét.</li>
+<li>Ellenőrizze a <b>launch configuration</b> beállítást, az adapter saját JSON-beállításait. A <b>Configuration for Current File</b> kitölt egy olyat, amely az aktuális fájlt futtatja.</li>
+<li>Kattintson a <b>Start</b> (később <b>Continue</b>) gombra. A program a töréspontnál megáll, és a sor kiemelődik.</li>
+<li>Lépkedjen a <b>Step Over</b>, a <b>Step Into</b> és a <b>Step Out</b> gombbal; a <b>Pause</b> és a <b>Stop</b> ott állít meg, ahol szeretné.</li>
+</ol>
+<figure><img src="/docs-img/debugger-extension.webp" alt="Egy töréspontnál megállított Python-fájl egy lebegő Debugger ablakban, amely a hívási vermet, a helyi változókat, a töréspontok listáját és a program kimenetét mutatja"><figcaption>Töréspontnál megállított Python-program.</figcaption></figure>
+
+<h2>Mit mutat a panel</h2>
+<ul>
+<li><b>Call Stack</b>: a függvények, amelyek ehhez a sorhoz vezettek; kattintson egyre, hogy odaugorjon.</li>
+<li><b>Variables</b>: a helyi változók és értékeik, mezőkre és elemekre kibontva.</li>
+<li><b>Breakpoints</b>: az összes töréspont, odaugráshoz vagy eltávolításhoz.</li>
+<li><b>Output</b>: amit a program és az adapter kiír, egy mezővel, amelyben kifejezést értékelhet ki a megállított programban.</li>
+</ul>
+<p>A parancsok a palettán is megtalálhatók <b>Debug: …</b> néven, és a Billentyűparancs-összerendelésekben billentyűt kaphatnak, például <kbd>F9</kbd> a töréspontokhoz, <kbd>F10</kbd> és <kbd>F11</kbd> a lépkedéshez.</p>
+<div class="callout"><p>A hibakereső új, és az alapokat fedi le: sorokra tett töréspontok, lépkedés, a hívási verem és a változók. Feltételes töréspontok és figyelt kifejezések még nincsenek. Az asztali program kell hozzá.</p></div>

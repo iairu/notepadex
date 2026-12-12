@@ -1,0 +1,113 @@
+title: NotepadEX
+url: /
+summary: A NotepadEX Rustban újraírt jegyzettömb: ismerős menük és billentyűparancsok, szintaxiskiemelés, sortördelés, parancspaletta és Zed-témák. Ingyenes, GPL-3.0.
+seotitle: NotepadEX: Rustban újraírt jegyzettömb, ingyenes és nyílt forrású
+updated: 2026-12-10
+---
+<section class="hero">
+  <p class="label">A jegyzettömb, Rustban újraírva</p>
+  <h1 class="display">A jegyzettömb, kibővítve.</h1>
+  <p class="lead">Minden menü, párbeszédablak és billentyűparancs ott, ahol várja. Alatta egyetlen natív Rust-kódbázis.</p>
+  <p class="actions"><a class="button primary" href="{{latest}}">A v{{version}} letöltése</a><a class="button" href="/app/">A webalkalmazás megnyitása</a><a class="button" href="{{repo}}">Forráskód</a></p>
+</section>
+
+<figure class="shot">
+  <picture>
+    <source type="image/webp" srcset="/shots/hero-1100.webp 1100w, /shots/hero-2200.webp 2200w" sizes="(max-width: 860px) 100vw, 720px">
+    <img src="/shots/hero-1100.png" width="1100" height="700" alt="A NotepadEX a Catppuccin Mocha témával: egy CSS-fájl szintaxiskiemeléssel és sortördeléssel, a menüsor, az eszköztár és a fülek, valamint a címsorban megnyitott parancspaletta a „word wrap” kereséssel." fetchpriority="high" decoding="async">
+  </picture>
+  <figcaption class="small">A címsorban lévő parancspaletta megtalál minden menüparancsot és Gépház-beállítást. Alatta a menük, az eszköztár és a fülek, egy tree-sitterrel kiemelt stíluslap bekapcsolt sortördeléssel, és a Zed bővítményjegyzékéből származó Catppuccin Mocha téma.</figcaption>
+</figure>
+
+<h2 class="heading">Mi a NotepadEX</h2>
+<p>A NotepadEX ingyenes forráskódszerkesztő és Jegyzettömb-helyettesítő: Rustban írva, a klasszikus szerkesztő minden funkciójával. A GNU General Public License 3-as verziója alatt jelenik meg. Windowson, macOS-en, Linuxon és a böngészőben fut.</p>
+<p>Az első cél egy teljes klasszikus szerkesztő. Keresés fájlokban, Dokumentumtérkép, Függvénylista, Makró, Munkamenet, Gépház: mindegyik megtartja a nevét, a helyét és a viselkedését. Az EX a kibővítettet és a bővíthetőt jelenti (extended, extensible). Ha ez elkészült, erre épülnek az új funkciók és az új platformok.</p>
+
+<div class="notice">
+  <p class="label">Állapot: korai fejlesztés</p>
+  <p>Az első nyilvános változat, a <a href="{{latest}}">v{{version}}</a>, megjelent Windowsra, macOS-re és Linuxra. A NotepadEX-et a <a href="/app/">webalkalmazásban</a> is futtathatja, vagy <a href="/downloads/#build-from-source">lefordíthatja forráskódból</a>. Az átírás most zajlik, és ez a webhely minden részt felsorol, amint elkészül. Az a funkció, amely még nincs átírva, „még nincs átírva” jelölést kap.</p>
+</div>
+
+<h2 class="heading" id="features">Ami ma működik</h2>
+<div class="features">
+  <section>
+    <h3 class="heading sub">A klasszikus elrendezés</h3>
+    <p>A teljes menüsor, eszköztár, fülek és állapotsor, minden felirattal és billentyűparanccsal a helyén. Mind a 70 párbeszédablak, és a Gépház minden vezérlővel a helyén.</p>
+  </section>
+  <section>
+    <h3 class="heading sub">Parancspaletta</h3>
+    <p>A címsor közepén VS Code-stílusú paletta van. A <kbd>Ctrl+Shift+P</kbd> minden menüparancsban, helyi menüelemben és Gépház-beállításban keres, dokumentumok között vált, a <code>:</code> pedig egy sorra ugrik.</p>
+  </section>
+  <section>
+    <h3 class="heading sub">Szintaxiskiemelés</h3>
+    <p>tree-sitter nyelvtanok 54 nyelvhez, nyelveken belüli nyelvekkel: a HTML szkriptjei és stílusai, a Markdown kódblokkjai. A színek a Stílusbeállításokból és annak 22 témájából, vagy egy bővítménytémából származnak.</p>
+  </section>
+  <section>
+    <h3 class="heading sub">Sortördelés</h3>
+    <p>A Nézet &gt; Sorok tördelése az ablak szélénél, egy szóköz után töri meg a hosszú sorokat. A Fel, Le és lapozóbillentyűk képernyősoronként mozognak, a sorszámok pedig a sor első képernyősorán maradnak.</p>
+  </section>
+  <section>
+    <h3 class="heading sub">Zed-témák és -bővítmények</h3>
+    <p>Az Extensions menü témákat, nyelveket és kódrészleteket telepít a Zed bővítményjegyzékéből, például a Catppuccint. A téma az egész ablakot színezi, a címsort is. A pluginek ettől külön állnak, és még nincsenek átírva.</p>
+  </section>
+  <section>
+    <h3 class="heading sub">Több kurzor és oszlopszerkesztés</h3>
+    <p>A <kbd>Ctrl</kbd>+kattintás kurzorokat ad hozzá, az <kbd>Alt</kbd>+húzás oszlopot jelöl ki, a Többszörös kijelölés a következő egyezővel pedig a következő találatot jelöli ki. Az Oszlopszerkesztő szöveget és számsorokat szúr be.</p>
+  </section>
+  <section>
+    <h3 class="heading sub">Nyelvi szerverek</h3>
+    <p>Gépelés közben aláhúzott hibák, súgó az egér alatt, kiegészítés és Ctrl+kattintással ugrás a definícióra, minden nyelv saját nyelvi szerverétől. A NotepadEX felajánlja a hiányzó szerver telepítését.</p>
+  </section>
+  <section>
+    <h3 class="heading sub">Panelek</h3>
+    <p>Mappa munkaterületként, Dokumentumlista, Dokumentumtérkép és Függvénylista, az ablak oldalaihoz dokkolva.</p>
+  </section>
+  <section>
+    <h3 class="heading sub">Munkamenetek és Dropbox-szinkronizálás</h3>
+    <p>Minden ablak a dokumentumaival együtt nyílik meg újra, a mentetlen szöveggel is. Kapcsolja össze a Dropboxot, és a megnyitott fájljai követik Önt a többi számítógépére és a webalkalmazásba. Ha bezár egy fájlt, az a felhőből is eltűnik.</p>
+  </section>
+  <section>
+    <h3 class="heading sub">Fülek, ablakok és makrók</h3>
+    <p>Húzzon egy fület egy másik ablakba, vagy ki egy újba. Rögzítsen, mentsen és játsszon le makrókat, és futtasson egyet többször is. A fájlfelügyelet követi a növekvő naplófájlt.</p>
+  </section>
+</div>
+
+<figure class="shot">
+  <picture>
+    <source type="image/webp" srcset="/shots/panels-1100.webp 1100w, /shots/panels-2200.webp 2200w" sizes="(max-width: 860px) 100vw, 720px">
+    <img src="/shots/panels-1100.png" width="1100" height="700" alt="A NotepadEX bal oldalon a Dokumentumlista, jobb oldalon a Függvénylista panellel, köztük egy tördelt és kiemelt JavaScript-fájllal, az állapotsorban a nyelvi szerver nevével." loading="lazy" decoding="async">
+  </picture>
+  <figcaption class="small">A szerkesztő mellé dokkolt Dokumentumlista és Függvénylista. Az állapotsor a nyelvet és a futó nyelvi szerverét mutatja.</figcaption>
+</figure>
+
+<h2 class="heading">Célok</h2>
+<ol>
+  <li><strong>Teljes klasszikus szerkesztő.</strong> Minden funkció, minden párbeszédablak és minden menüelem, egészen addig, hogy melyik vezérlő hol áll a Gépház ablakban.</li>
+  <li><strong>Kibővítve.</strong> Ezután új funkciók erre építve. A pluginek, a témák és a portok elsőrangúak.</li>
+  <li><strong>Mindenhol.</strong> Először Windows. A többi platform követi.</li>
+</ol>
+
+<h2 class="heading" id="faq">Kérdések és válaszok</h2>
+
+<h3 class="heading sub faq-q">Ingyenes a NotepadEX?</h3>
+<p>Igen. A NotepadEX szabad szoftver a GNU General Public License 3-as verziója alatt. Használhatja otthon és munkahelyen, kereskedelmi célra is, és olvashatja és módosíthatja a forráskódját.</p>
+
+<h3 class="heading sub faq-q">Letölthetem már ma a NotepadEX-et?</h3>
+<p>Igen. A {{version}} verzióhoz telepítő (.msi) és hordozható zip készült 64 bites Windows 10-hez vagy újabbhoz, macOS-alkalmazás Apple chipes és Intel-alapú gépekre, valamint .deb csomag és hordozható archívum 64 bites Linuxra, a <a href="/downloads/">letöltési oldalon</a>. Ez egy korai változat, és még nincs digitálisan aláírva.</p>
+
+<h3 class="heading sub faq-q">Fut a NotepadEX böngészőben?</h3>
+<p>Igen. A <a href="/app/">webalkalmazás</a> ugyanaz a program WebAssemblyre fordítva. 54 helyett a 30 leggyakrabban használt nyelvtan van benne, és felvehető egy telefon vagy táblagép kezdőképernyőjére. A nyelvi szerverekhez az asztali program kell.</p>
+
+<h3 class="heading sub faq-q">Működni fognak a pluginjeim, témáim és beállításaim?</h3>
+<p>A témák igen: 22 Stílusbeállítások-téma be van építve, és a beállításmappában lévő témafájlt is felismeri. A pluginek, a felhasználói nyelvek és a fordítások még nincsenek átírva. A <a href="/resources/">források oldala</a> mindegyik állapotát mutatja.</p>
+
+<h3 class="heading sub faq-q">Fut a NotepadEX macOS-en vagy Linuxon?</h3>
+<p>Igen. A Windows az első platform, és a {{version}} verzió macOS-alkalmazásként és Linux-csomagokként is elérhető. A webalkalmazás bármely naprakész böngészőben fut.</p>
+
+<h3 class="heading sub faq-q">Mit jelent az EX?</h3>
+<p>Az EX a kibővítettet és a bővíthetőt jelenti (extended, extensible). A NotepadEX először funkcióról funkcióra elkészíti a klasszikus szerkesztőt, majd új funkciókat és platformokat ad hozzá.</p>
+
+<h3 class="heading sub faq-q">Miért Rust?</h3>
+<p>A klasszikus szerkesztőket gyakran C++-ban írják a Win32 API-ra, ami a Windowshoz köti őket. Egyetlen natív Rust-kódbázis megtartja ugyanazt a felületet, mégis eljut más platformokra, és új funkciókkal bővülhet.</p>
+
+<p>Kövesse a munkát a <a href="/news/">hírekben</a>, olvassa a <a href="{{repo}}">forráskódot</a>, vagy nézze meg a logót és a színeket az <a href="/brand/">arculati kézikönyvben</a>.</p>

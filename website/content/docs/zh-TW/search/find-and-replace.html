@@ -1,0 +1,65 @@
+<!--
+title: 尋找與取代
+seo: 在 NotepadEX 中尋找與取代文字
+description: 在 NotepadEX 中尋找與取代：尋找對話方塊及其選項、一般和延伸模式、在選取範圍或所有文件中取代，以及跳至指定行。
+-->
+<p>按 <kbd>Ctrl+F</kbd> 尋找，按 <kbd>Ctrl+H</kbd> 取代。兩者都會開啟尋找對話方塊的尋找或取代頁籤，而且 <b>尋找內容</b> 中已經填入選取的文字或游標所在的字詞。</p>
+
+<h2>尋找</h2>
+<ol class="steps" data-howto="在 NotepadEX 中尋找文字">
+<li>按 <kbd>Ctrl+F</kbd>。</li>
+<li>在 <b>尋找內容</b> 中輸入要尋找的內容。先前的搜尋都在它的清單中。</li>
+<li>按一下 <b>尋找下一個</b> 或按 <kbd>Enter</kbd>。每按一次就會移到下一個相符項目。</li>
+<li>按 <kbd>Esc</kbd> 關閉對話方塊，然後用 <kbd>F3</kbd>（下一個）和 <kbd>Shift+F3</kbd>（上一個）繼續尋找。</li>
+</ol>
+<p>尋找頁籤上的其他按鈕：</p>
+<ul>
+<li><b>計數</b> 會告訴你有多少個相符項目。</li>
+<li><b>在目前文件中全部尋找</b> 和 <b>在所有開啟的文件中尋找</b> 會在<a href="/docs/search/search-results/">搜尋結果</a>面板中列出每一個相符項目。</li>
+</ul>
+
+<h2>選項</h2>
+<table>
+<thead><tr><th>選項</th><th>作用</th></tr></thead>
+<tbody>
+<tr><td>向上搜尋</td><td>往上搜尋，而不是往下</td></tr>
+<tr><td>僅符合整個單字</td><td>略過較長單字中的相符項目：<code>cat</code> 不會找到 <code>concatenate</code></td></tr>
+<tr><td>區分大小寫</td><td>區分大寫和小寫字母</td></tr>
+<tr><td>循環搜尋</td><td>到達文件一端後從另一端繼續搜尋</td></tr>
+<tr><td>僅尋找選取範圍</td><td>只在選取範圍內搜尋和取代</td></tr>
+<tr><td>透明</td><td>讓對話方塊呈半透明，可設定為一律透明或失去焦點時透明</td></tr>
+</tbody>
+</table>
+
+<h2>搜尋模式</h2>
+<ul>
+<li><b>一般</b> 會完全依照輸入的文字尋找。</li>
+<li><b>延伸</b> 可以理解跳脫字元：<code>\n</code>（換行）、<code>\r</code>（歸位）、<code>\t</code>（Tab）、<code>\0</code>（NUL）、<code>\\</code>，以及以字碼表示的字元，例如 <code>\xFF</code>、<code>\d255</code>、<code>\o377</code>、<code>\b11111111</code> 或 <code>￿</code>。搜尋 <code>\r\n</code> 可以找出 Windows 的換行，或把 <code>,</code> 取代為 <code>\n</code>，讓每個項目各佔一行。</li>
+<li><b>正規表示式</b> 使用 <code>^\s+$</code> 或 <code>(\d+)-(\d+)</code> 之類的模式；勾選 <b>「.」符合換行字元</b> 可讓 <code>.</code> 跨越多行。請參閱<a href="/docs/search/regular-expressions/">正規表示式</a>。</li>
+</ul>
+
+<h2>取代</h2>
+<ol class="steps" data-howto="在 NotepadEX 中取代文字">
+<li>按 <kbd>Ctrl+H</kbd>。</li>
+<li>填入 <b>尋找內容</b> 和 <b>取代為</b>。</li>
+<li>按一下 <b>取代</b> 取代目前的相符項目並移到下一個，或按 <b>全部取代</b> 一次取代所有相符項目。</li>
+</ol>
+<p><b>在所有開啟的文件中取代</b> 會在每個頁籤中做同樣的事。每次全部取代都是一個還原步驟：<kbd>Ctrl+Z</kbd> 會全部復原。</p>
+<figure><img src="/docs-img/replace-dialog.webp" alt="取代對話方塊正在尋找並取代 Hello，有取代、全部取代和在所有開啟的文件中取代等按鈕" loading="lazy"><figcaption>取代，底部是各項選項和搜尋模式。</figcaption></figure>
+
+<h2>不開對話方塊的快速搜尋</h2>
+<table>
+<thead><tr><th>命令（搜尋選單）</th><th>按鍵</th><th>作用</th></tr></thead>
+<tbody>
+<tr><td>選取並尋找下一個／上一個</td><td><kbd>Ctrl+F3</kbd> / <kbd>Ctrl+Shift+F3</kbd></td><td>尋找所選字詞的下一個相符項目</td></tr>
+<tr><td>快速尋找下一個／上一個</td><td><kbd>Ctrl+Alt+F3</kbd> / <kbd>Ctrl+Alt+Shift+F3</kbd></td><td>功能相同，但不會變更尋找對話方塊所要搜尋的內容</td></tr>
+<tr><td>逐步尋找</td><td><kbd>Ctrl+Alt+I</kbd></td><td>編輯器下方的搜尋列，邊輸入邊尋找，並可醒目提示所有相符項目</td></tr>
+<tr><td>跳至</td><td><kbd>Ctrl+G</kbd></td><td>跳至某個行號或位元組位移</td></tr>
+<tr><td>跳至對應括號</td><td><kbd>Ctrl+B</kbd></td><td>在 <code>(</code> 和 <code>)</code>、<code>[</code> 和 <code>]</code>、<code>{</code> 和 <code>}</code> 之間跳躍</td></tr>
+<tr><td>選取對應括號</td><td><kbd>Ctrl+Alt+B</kbd></td><td>選取游標周圍括號內的內容</td></tr>
+</tbody>
+</table>
+<p>在<a href="/docs/customize/title-bar-and-palette/">命令選擇區</a>中，輸入 <code>:</code> 加上數字也可以跳至該行。</p>
+
+<h2>搜尋設定</h2>
+<p><b>偏好設定 &gt; 尋找</b> 可設定對話方塊的行為：是否從選取範圍填入 <b>尋找內容</b> 以及最多幾個字元、選取範圍較大時是否自動勾選 <b>僅尋找選取範圍</b>、按下尋找下一個後是否保持開啟、取代是否在最後一個相符項目後停止，以及搜尋結果視窗如何列出相符項目。</p>

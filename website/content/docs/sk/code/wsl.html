@@ -1,0 +1,26 @@
+<!--
+title: WSL (Windows Subsystem for Linux)
+nav: WSL
+seo: Úpravy súborov WSL z Windowsu
+description: Používajte NotepadEX na Windowse so súbormi vo WSL: otvárajte ich z linuxového shellu a využívajte git, jazykové servery a shell distribúcie ako vo VS Code.
+-->
+<p>Na Windowse pracuje NotepadEX so súbormi distribúcií WSL (Windows Subsystem for Linux) tak ako VS Code a Zed: editor beží na Windowse a programy, ktoré potrebujú Linux, git, jazykové servery a shell, bežia vnútri distribúcie.</p>
+
+<h2>Otváranie súborov</h2>
+<ul>
+<li><b>Zo shellu WSL:</b> napíšte <code>notepadex file.txt</code>, alebo <code>notepadex .</code> pre súbory priečinka. Inštalátor pridá priečinok <code>bin</code> NotepadEX do <code>PATH</code> Windowsu, ktorú WSL pridá do <code>PATH</code> každej distribúcie; skript <code>notepadex</code> v ňom prevedie cesty Linuxu na cesty Windowsu a spustí NotepadEX bez blokovania shellu. Pri prenosnom .zip pridajte jeho priečinok <code>bin</code> do <code>PATH</code> sami.</li>
+<li><b>Z Windowsu:</b> Súbor &gt; Otvoriť, Priečinok ako pracovný priestor aj príkazový riadok prijímajú cesty <code>\\wsl.localhost\&lt;distro&gt;\…</code> a <code>\\wsl$\&lt;distro&gt;\…</code>. Sú vo vašom počítači, preto sa pre ne nezobrazuje Upozornenie na sieťovú cestu.</li>
+</ul>
+<p>Uloženie zapíše súbor na mieste, takže jeho vlastník a oprávnenia, napríklad príznak spustiteľnosti skriptu, zostanú také, aké boli, a rovnako aj jeho konce riadkov.</p>
+
+<h2>Git</h2>
+<p>Pre repozitár vnútri distribúcie spúšťajú panel Git, značky zmien na okraji a vetva v stavovom riadku vlastný <code>git</code> distribúcie, nie Git for Windows. Ten vidí linuxové režimy súborov a konce riadkov, používa prihlasovacie údaje a konfiguráciu distribúcie a nesťažuje sa na „dubious ownership“.</p>
+
+<h2>Jazykové servery</h2>
+<p>Súbor vnútri distribúcie dostane jazykové servery nainštalované <i>v tejto distribúcii</i>, spustené v nej s <code>PATH</code> vášho prihlasovacieho shellu, takže sa nájdu <code>~/.cargo/bin</code>, <code>~/go/bin</code> aj Node z nvm. Cesty k súborom sa prekladajú oboma smermi. Keď server chýba, stavový riadok povie, čo treba v distribúcii nainštalovať; vlastné stiahnuté servery NotepadEX sú programy pre Windows, preto sa tam nepoužívajú.</p>
+
+<h2>Terminál</h2>
+<ul>
+<li><b>Zobraziť &gt; Terminal &gt; New WSL Terminal</b> otvorí shell predvolenej distribúcie v aktuálnom priečinku; paleta príkazov má <b>New WSL Terminal (&lt;distro&gt;)</b> pre každú nainštalovanú distribúciu.</li>
+<li>Terminál otvorený pre priečinok vnútri distribúcie je shell tejto distribúcie v danom priečinku.</li>
+</ul>

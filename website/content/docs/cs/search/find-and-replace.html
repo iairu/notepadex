@@ -1,0 +1,65 @@
+<!--
+title: Najít a nahradit
+seo: Hledání a nahrazování textu v NotepadEX
+description: Hledání a nahrazování v NotepadEX: dialog Najít a jeho volby, režimy Normální a Rozšířený, nahrazení ve výběru nebo ve všech dokumentech a přechod na řádek.
+-->
+<p>Stiskněte <kbd>Ctrl+F</kbd> pro hledání a <kbd>Ctrl+H</kbd> pro nahrazování. Obě klávesy otevřou dialog Najít, na kartě Najít nebo Nahradit, s vybraným textem, nebo slovem u kurzoru, už vyplněným v poli <b>Najít co</b>.</p>
+
+<h2>Hledání</h2>
+<ol class="steps" data-howto="Hledání textu v NotepadEX">
+<li>Stiskněte <kbd>Ctrl+F</kbd>.</li>
+<li>Do pole <b>Najít co</b> napište, co hledáte. Dřívější hledání najdete v jeho seznamu.</li>
+<li>Klikněte na <b>Najít další</b> nebo stiskněte <kbd>Enter</kbd>. Každé stisknutí přejde na další shodu.</li>
+<li>Zavřete dialog klávesou <kbd>Esc</kbd> a pokračujte klávesami <kbd>F3</kbd> (další) a <kbd>Shift+F3</kbd> (předchozí).</li>
+</ol>
+<p>Další tlačítka na kartě Najít:</p>
+<ul>
+<li><b>Počet</b> řekne, kolik shod existuje.</li>
+<li><b>Najít vše v aktuálním dokumentu</b> a <b>Najít vše ve všech otevřených dokumentech</b> vypíšou všechny shody v panelu <a href="/docs/search/search-results/">Výsledky vyhledávání</a>.</li>
+</ul>
+
+<h2>Volby</h2>
+<table>
+<thead><tr><th>Volba</th><th>Co dělá</th></tr></thead>
+<tbody>
+<tr><td>Zpětný směr</td><td>Hledá nahoru místo dolů</td></tr>
+<tr><td>Hledat pouze celá slova</td><td>Přeskočí shody uvnitř delších slov: <code>cat</code> nenajde <code>concatenate</code></td></tr>
+<tr><td>Rozlišovat velikost písmen</td><td>Rozlišuje velká a malá písmena</td></tr>
+<tr><td>Dokola</td><td>Pokračuje od druhého konce dokumentu</td></tr>
+<tr><td>Ve vybraném</td><td>Hledá a nahrazuje jen uvnitř výběru</td></tr>
+<tr><td>Průhlednost</td><td>Udělá dialog průhledný, vždy nebo když ztratí fokus</td></tr>
+</tbody>
+</table>
+
+<h2>Režimy hledání</h2>
+<ul>
+<li><b>Normální</b> najde text přesně tak, jak je napsaný.</li>
+<li><b>Rozšířený</b> rozumí escape sekvencím: <code>\n</code> (nový řádek), <code>\r</code> (návrat vozíku), <code>\t</code> (tabulátor), <code>\0</code> (NUL), <code>\\</code> a znakům podle kódu jako <code>\xFF</code>, <code>\d255</code>, <code>\o377</code>, <code>\b11111111</code> nebo <code>￿</code>. Hledáním <code>\r\n</code> najdete zalomení řádků Windows, nahrazením <code>,</code> za <code>\n</code> dáte každou položku na vlastní řádek.</li>
+<li><b>Regulární výraz</b> používá vzory jako <code>^\s+$</code> nebo <code>(\d+)-(\d+)</code>; zaškrtněte <b>. označuje nový ř.</b>, aby <code>.</code> mohla přecházet přes řádky. Viz <a href="/docs/search/regular-expressions/">Regulární výrazy</a>.</li>
+</ul>
+
+<h2>Nahrazování</h2>
+<ol class="steps" data-howto="Nahrazení textu v NotepadEX">
+<li>Stiskněte <kbd>Ctrl+H</kbd>.</li>
+<li>Vyplňte <b>Najít co</b> a <b>Nahradit</b>.</li>
+<li>Klikněte na <b>Nahradit</b>, chcete-li nahradit aktuální shodu a přejít na další, nebo na <b>Nahradit vše</b>, chcete-li nahradit všechny shody najednou.</li>
+</ol>
+<p><b>Nahradit vše ve všech otevřených dokumentech</b> udělá totéž v každé kartě. Každé Nahradit vše je jeden krok zpět: <kbd>Ctrl+Z</kbd> ho celé vrátí.</p>
+<figure><img src="/docs-img/replace-dialog.webp" alt="Dialog Nahradit, který hledá Hello a nahrazuje ho, s tlačítky Nahradit, Nahradit vše a Nahradit vše ve všech otevřených dokumentech" loading="lazy"><figcaption>Nahrazování s volbami a režimy hledání dole.</figcaption></figure>
+
+<h2>Rychlé hledání bez dialogu</h2>
+<table>
+<thead><tr><th>Příkaz (menu Najít)</th><th>Klávesy</th><th>Co dělá</th></tr></thead>
+<tbody>
+<tr><td>Vybrat a najít další / předchozí</td><td><kbd>Ctrl+F3</kbd> / <kbd>Ctrl+Shift+F3</kbd></td><td>Najde další shodu vybraného slova</td></tr>
+<tr><td>Najít další / předchozí (volatile)</td><td><kbd>Ctrl+Alt+F3</kbd> / <kbd>Ctrl+Alt+Shift+F3</kbd></td><td>Totéž, aniž by se změnilo, co hledá dialog Najít</td></tr>
+<tr><td>Postupné vyhledávání</td><td><kbd>Ctrl+Alt+I</kbd></td><td>Vyhledávací lišta pod editorem, která hledá už při psaní a umí zvýraznit všechny shody</td></tr>
+<tr><td>Přejít na</td><td><kbd>Ctrl+G</kbd></td><td>Přejde na číslo řádku nebo posun v bajtech</td></tr>
+<tr><td>Jdi na párovou závorku</td><td><kbd>Ctrl+B</kbd></td><td>Skáče mezi <code>(</code> a <code>)</code>, <code>[</code> a <code>]</code>, <code>{</code> a <code>}</code></td></tr>
+<tr><td>Vybrat vše mezi souvisejícími závorkami {}, [] nebo ()</td><td><kbd>Ctrl+Alt+B</kbd></td><td>Vybere obsah závorek kolem kurzoru</td></tr>
+</tbody>
+</table>
+<p>V <a href="/docs/customize/title-bar-and-palette/">paletě příkazů</a> také přejdete na řádek, když napíšete <code>:</code> a za ní číslo.</p>
+
+<h2>Nastavení hledání</h2>
+<p><b>Volby &gt; Vyhledávání</b> určuje chování dialogu: zda vyplní <b>Najít co</b> z výběru a do kolika znaků, zda velký výběr sám zaškrtne <b>Ve vybraném</b>, zda dialog zůstane otevřený po Najít další, zda se nahrazování zastaví po poslední shodě a jak okno s výsledky vyhledávání vypisuje shody.</p>

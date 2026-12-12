@@ -1,0 +1,66 @@
+<!--
+title: Operaciones con líneas y herramientas de texto
+nav: Operaciones con líneas
+seo: Ordenar, duplicar, unir y convertir líneas
+description: Las herramientas del menú Editar de NotepadEX: ordena, deduplica, mueve y une líneas, cambia mayúsculas, comenta código, recorta espacios y crea hashes.
+-->
+<p>El menú Editar reúne las herramientas que cambian texto en bloque. La mayoría funcionan sobre las líneas seleccionadas, o sobre todo el documento cuando no hay nada seleccionado. Cada cambio es un solo paso de <b>Deshacer</b> (<kbd>Ctrl+Z</kbd>).</p>
+
+<h2>Operaciones con líneas</h2>
+<p><b>Editar &gt; Operaciones con líneas</b>:</p>
+<table>
+<thead><tr><th>Comando</th><th>Teclas</th><th>Qué hace</th></tr></thead>
+<tbody>
+<tr><td>Duplicar línea actual</td><td><kbd>Ctrl+D</kbd></td><td>Copia la línea, o la selección, debajo de sí misma</td></tr>
+<tr><td>Subir / Bajar línea actual</td><td><kbd>Ctrl+Shift+Up</kbd> / <kbd>Down</kbd></td><td>Mueve la línea o las líneas seleccionadas</td></tr>
+<tr><td>Dividir líneas</td><td><kbd>Ctrl+I</kbd></td><td>Corta las líneas seleccionadas en el borde definido en <b>Preferencias &gt; Margen, borde y líneas</b></td></tr>
+<tr><td>Unir líneas</td><td><kbd>Ctrl+J</kbd></td><td>Une las líneas seleccionadas en una sola</td></tr>
+<tr><td>Insertar línea en blanco encima / debajo de la actual</td><td><kbd>Ctrl+Alt+Enter</kbd> / <kbd>Ctrl+Alt+Shift+Enter</kbd></td><td>Añade una línea vacía sin mover el texto</td></tr>
+<tr><td>Eliminar líneas duplicadas</td><td></td><td>Conserva la primera de cada línea que aparece varias veces</td></tr>
+<tr><td>Eliminar líneas consecutivas duplicadas</td><td></td><td>Elimina las repeticiones que van seguidas</td></tr>
+<tr><td>Eliminar líneas vacías</td><td></td><td>También hay una variante para las líneas que solo contienen espacios y tabulaciones</td></tr>
+<tr><td>Orden de líneas inverso, Ordenar líneas al azar</td><td></td><td>Pone las líneas del revés o las mezcla</td></tr>
+<tr><td>Ordenar líneas</td><td></td><td>En sentido ascendente o descendente: lexicográficamente, sin distinguir mayúsculas, según la configuración regional, como enteros, como decimales con coma o con punto, o por longitud</td></tr>
+</tbody>
+</table>
+<p>Con una selección en columna, los comandos de ordenación ordenan las líneas según el texto que hay dentro de la columna.</p>
+
+<h2>Mayúsculas y minúsculas</h2>
+<p><b>Editar &gt; Conversión de mayúsculas y minúsculas</b>: MAYÚSCULAS (<kbd>Ctrl+Shift+U</kbd>), minúsculas (<kbd>Ctrl+U</kbd>), Todas las iniciales a mayúsculas (<kbd>Alt+U</kbd>), Inicial de frase a mayúscula (<kbd>Ctrl+Alt+U</kbd>), iNVERTIR mAYÚSCULAS y mAyúsculas ALeatoriAS. Las variantes <i>blend</i> solo cambian la primera letra de cada palabra o frase y dejan el resto de letras como están.</p>
+
+<h2>Comentarios</h2>
+<p><b>Editar &gt; Comentar / Descomentar</b> usa las marcas de comentario del lenguaje del documento:</p>
+<ul>
+<li><b>Alternar comentario de líneas</b> (<kbd>Ctrl+Q</kbd>) comenta o descomenta las líneas seleccionadas.</li>
+<li><b>Comentar una línea</b> (<kbd>Ctrl+K</kbd>) y <b>Descomentar una línea</b> (<kbd>Ctrl+Shift+K</kbd>).</li>
+<li><b>Comentar bloque seleccionado</b> (<kbd>Ctrl+Shift+Q</kbd>) envuelve la selección en un comentario de bloque como <code>/* */</code>, y <b>Descomentar bloque seleccionado</b> lo quita.</li>
+</ul>
+
+<h2>Espacios, sangría y finales de línea</h2>
+<ul>
+<li><b>Editar &gt; Operaciones de limpieza</b>: recortar los espacios finales, los iniciales o ambos, convertir los finales de línea en espacios, las tabulaciones en espacios y los espacios en tabulaciones (todos o solo los iniciales).</li>
+<li><b>Editar &gt; Sangría</b>: aumentar (<kbd>Tab</kbd>) o reducir (<kbd>Shift+Tab</kbd>) la sangría de las líneas seleccionadas. El tamaño de la sangría y el uso de tabulaciones o espacios se definen por lenguaje en <b>Preferencias &gt; Sangrías</b>.</li>
+<li><b>Editar &gt; Conversión fin de línea</b>: Windows (CR LF), Unix (LF) o Macintosh (CR). Consulta <a href="/docs/editing/encodings-and-line-endings/">Codificaciones y finales de línea</a>.</li>
+</ul>
+
+<h2>Insertar y copiar</h2>
+<ul>
+<li><b>Editar &gt; Insertar &gt; Fecha y hora</b>: corta, larga o con el formato que definas en <b>Preferencias &gt; Multi instancia &amp; Fecha</b>.</li>
+<li><b>Editar &gt; Copiar al Portapapeles</b>: la ruta completa del archivo actual, su nombre o su carpeta, o los nombres o rutas de todos los archivos abiertos.</li>
+<li><b>Editar &gt; Pegado especial</b>: pega el contenido HTML o RTF del portapapeles, y copia, corta o pega texto que contiene caracteres NUL.</li>
+<li><b>Editar &gt; Historial del Portapapeles</b> abre un panel con los textos que has copiado; haz doble clic en uno para pegarlo.</li>
+<li><b>Editar &gt; Panel de caracteres</b> abre la tabla de códigos ASCII; haz doble clic en un carácter para insertarlo.</li>
+</ul>
+
+<h2>Sobre la selección</h2>
+<p><b>Editar &gt; Selección</b> abre el archivo cuyo nombre está seleccionado, abre su carpeta, busca en la web el texto seleccionado (<b>Preferencias &gt; Motores de búsqueda</b> elige el sitio) o tacha la selección con caracteres █ (● con <kbd>Shift</kbd>).</p>
+
+<h2>Solo lectura</h2>
+<p><b>Editar &gt; Read-Only in NotepadEX</b> impide cambios en el documento actual o en todos. <b>Atributo de solo lectura en Windows</b> establece el atributo del archivo en el disco.</p>
+
+<h2>Hashes y codificaciones</h2>
+<ul>
+<li><b>Herramientas &gt; MD5</b>, <b>SHA-1</b>, <b>SHA-256</b> y <b>SHA-512</b> generan el resumen de un texto que escribas, de archivos o de la selección (se copia al portapapeles).</li>
+<li><b>Complementos &gt; MIME Tools</b> codifica y descodifica Base64, Quoted-printable y URL, y descodifica SAML.</li>
+<li><b>Complementos &gt; Converter</b> convierte ASCII en hexadecimal y viceversa, y su Conversion Panel muestra un valor en decimal, hexadecimal, octal, binario y como carácter.</li>
+</ul>

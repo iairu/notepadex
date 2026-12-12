@@ -1,0 +1,80 @@
+<!--
+title: Cài đặt NotepadEX
+nav: Cài đặt
+seo: Cài NotepadEX trên Windows, macOS, Linux
+description: Cách tải và cài NotepadEX: bộ cài hoặc bản zip di động cho Windows, ảnh đĩa macOS, gói .deb hoặc .tar.gz cho Linux, và ứng dụng web.
+-->
+<p>NotepadEX miễn phí và mã nguồn mở theo giấy phép GPL-3.0. Mỗi bản phát hành đều có bản dựng cho Windows, macOS và Linux, cùng ứng dụng web. Hãy tải bản mới nhất từ <a href="/downloads/">trang tải về</a> hoặc từ <a href="{{repo}}/releases/latest">GitHub releases</a>. Mỗi tệp đều có một tệp <code>.sha256</code> đi kèm để kiểm tra bản tải về.</p>
+
+<h2>Chọn nền tảng của bạn</h2>
+<div class="os">
+<div data-os="windows">
+<p>Hỗ trợ Windows 10 và Windows 11 trên x64. Có hai bản dựng:</p>
+<ul>
+<li><a href="/downloads/latest/windows-msi/"><b>Bộ cài đặt (.msi)</b></a>: cài vào <code>C:\Program Files\NotepadEX</code>, thêm một mục vào menu Start, đưa <code>notepadex</code> vào <code>PATH</code> và thêm <b>Edit with NotepadEX</b> vào menu chuột phải của Explorer.</li>
+<li><a href="/downloads/latest/windows-zip/"><b>Bản di động (.zip)</b></a>: giải nén ở bất kỳ đâu, chẳng hạn trên ổ USB, rồi chạy <code>notepadex.exe</code>. Không có gì được ghi vào registry.</li>
+</ul>
+<ol class="steps" data-howto="Cài NotepadEX trên Windows">
+<li>Tải <b>NotepadEX-x64.msi</b> từ trang tải về.</li>
+<li>Chạy tệp đó. Bộ cài chưa được ký số, nên Microsoft Defender SmartScreen có thể cảnh báo ở lần đầu: chọn <b>More info</b>, rồi <b>Run anyway</b>.</li>
+<li>Làm theo trình hướng dẫn: chào mừng, giấy phép, thư mục cài đặt, sẵn sàng cài đặt.</li>
+<li>Ở trang cuối, đánh dấu những gì bạn muốn: <b>Launch NotepadEX</b>, mở tệp <b>.md</b> bằng NotepadEX và mở tệp <b>.txt</b> bằng NotepadEX. Nhấn <b>Finish</b>.</li>
+</ol>
+<figure><img src="/docs-img/installer-wizard.webp" alt="Sáu trang của bộ cài NotepadEX cho Windows: chào mừng, giấy phép, thư mục đích, sẵn sàng cài đặt, thông báo nâng cấp và trang hoàn tất với ba ô đánh dấu"><figcaption>Các trang của bộ cài. Phiên bản cũ được thay thế ngay trong bước này, và các thiết đặt của bạn được giữ lại.</figcaption></figure>
+<p>Windows bảo vệ ứng dụng mặc định mà bạn đã chọn. Nếu tệp .txt hoặc .md đang được mở bằng một chương trình khác, bộ cài sẽ mở <b>Cài đặt &gt; Ứng dụng mặc định</b> tại trang của NotepadEX, nơi chỉ cần một cú nhấp để xác nhận thay đổi.</p>
+<p>Để gỡ NotepadEX, dùng <b>Cài đặt &gt; Ứng dụng &gt; Ứng dụng đã cài đặt</b>. Các thiết đặt của bạn vẫn nằm trong <code>%APPDATA%\NotepadEX</code>; hãy xóa cả thư mục đó nếu muốn gỡ sạch.</p>
+</div><!-- /panel -->
+<div data-os="mac">
+<p>Một bản dựng universal duy nhất chạy được trên máy Mac dùng chip Apple silicon lẫn Intel.</p>
+<ol class="steps" data-howto="Cài NotepadEX trên macOS">
+<li>Tải <a href="/downloads/latest/macos-dmg/"><b>ảnh đĩa (.dmg)</b></a>, hoặc <a href="/downloads/latest/macos-zip/">ứng dụng dạng .zip</a>.</li>
+<li>Mở tệp và kéo <b>NotepadEX</b> vào <b>Applications</b>.</li>
+<li>NotepadEX chưa được Apple công chứng (notarize). Lần đầu tiên, hãy nhấp chuột phải (hoặc Control-nhấp) vào NotepadEX trong Applications và chọn <b>Open</b>, rồi chọn <b>Open</b> lần nữa trong cảnh báo. Sau đó ứng dụng sẽ mở bình thường.</li>
+</ol>
+<p>Nếu macOS báo ứng dụng "is damaged and can't be opened" (bị hỏng và không mở được), đó là do cờ cách ly (quarantine) của bản tải về. Hãy gỡ cờ này trong Terminal bằng <code>xattr -dr com.apple.quarantine /Applications/NotepadEX.app</code>.</p>
+<p>Các thiết đặt của bạn được lưu trong <code>~/Library/Application Support/NotepadEX</code>.</p>
+</div><!-- /panel -->
+<div data-os="linux">
+<p>Các bản dựng Linux dành cho x64 và cần GTK 3, thứ mà mọi môi trường desktop phổ biến đều có.</p>
+<ul>
+<li><a href="/downloads/latest/linux-deb/"><b>Gói (.deb)</b></a> cho Debian, Ubuntu, Linux Mint, Pop!_OS và các hệ thống dựa trên Debian khác. Gói này thêm NotepadEX vào menu ứng dụng và <code>notepadex</code> vào <code>PATH</code>.</li>
+<li><a href="/downloads/latest/linux-tar/"><b>Bản di động (.tar.gz)</b></a> cho mọi bản phân phối.</li>
+</ul>
+<ol class="steps" data-howto="Cài NotepadEX trên Linux">
+<li>Tải tệp .deb hoặc .tar.gz từ trang tải về.</li>
+<li>Với tệp .deb, chạy <code>sudo apt install ./notepadex_*_amd64.deb</code> trong thư mục bạn đã tải về.</li>
+<li>Với tệp .tar.gz, giải nén rồi chạy <code>./notepadex</code>. Để thêm chương trình vào menu ứng dụng kèm biểu tượng, chạy <code>packaging/linux/install.sh</code> từ thư mục đã giải nén.</li>
+</ol>
+<p>Các thiết đặt của bạn được lưu trong <code>~/.config/notepadex</code> (hoặc <code>$XDG_CONFIG_HOME/notepadex</code>).</p>
+</div><!-- /panel -->
+<div data-os="web">
+<p>Không cần cài gì cả: hãy mở <a href="/app/">notepadex.com/app</a> trong bất kỳ trình duyệt hiện đại nào. Ứng dụng hoạt động ngoại tuyến sau lần truy cập đầu tiên, và bạn có thể cài nó như một ứng dụng trên máy tính, iPhone, iPad hoặc điện thoại Android. Xem <a href="/docs/getting-started/web-app/">Ứng dụng web</a>.</p>
+<p>Để tự lưu trữ ứng dụng web, hãy tải <a href="/downloads/latest/web-zip/"><b>Ứng dụng web (.zip)</b></a>: các tệp tĩnh mà máy chủ web nào cũng phục vụ được.</p>
+</div><!-- /panel -->
+</div><!-- /os -->
+
+<h2>NotepadEX lưu thiết đặt của bạn ở đâu</h2>
+<p>Sở thích, phím tắt, chủ đề, phiên làm việc, vĩ lệnh và lịch sử cục bộ là các tệp nằm trong một thư mục thiết đặt duy nhất, có cùng cấu trúc với của Notepad++ (<code>config.xml</code>, <code>shortcuts.xml</code>, <code>stylers.xml</code> và các tệp khác):</p>
+<table>
+<thead><tr><th>Nền tảng</th><th>Thư mục thiết đặt</th></tr></thead>
+<tbody>
+<tr><td>Windows</td><td><code>%APPDATA%\NotepadEX</code></td></tr>
+<tr><td>macOS</td><td><code>~/Library/Application Support/NotepadEX</code></td></tr>
+<tr><td>Linux</td><td><code>~/.config/notepadex</code></td></tr>
+<tr><td>Ứng dụng web</td><td>Bộ nhớ lưu trữ của trình duyệt dành cho notepadex.com</td></tr>
+</tbody>
+</table>
+<p>Đặt biến môi trường <code>NOTEPADEX_CONFIG_DIR</code>, hoặc khởi động NotepadEX với <code>-settingsDir="path"</code>, để dùng một thư mục khác. <b>Sở thích &gt; Đám mây &amp; liên kết</b> có thể lưu thiết đặt trong một thư mục đám mây như Dropbox hoặc OneDrive, để nhiều máy tính dùng chung.</p>
+
+<h2>Biên dịch từ mã nguồn</h2>
+<p>NotepadEX được viết bằng Rust. Với bộ công cụ ổn định (stable toolchain) từ <a href="https://rustup.rs/">rustup.rs</a>:</p>
+<pre><code>git clone https://github.com/iairu/notepadex
+cd notepadex
+cargo build --release</code></pre>
+<p>Chương trình được tạo ra trong <code>target/release/</code>. Tệp <a href="{{repo}}#build-from-source">README</a> có hướng dẫn chi tiết cho từng nền tảng.</p>
+
+<h2>Câu hỏi thường gặp</h2>
+<details class="faq"><summary>NotepadEX có miễn phí không?</summary><p>Có. NotepadEX là phần mềm tự do theo Giấy phép Công cộng GNU, phiên bản 3. Không có phiên bản trả phí, không cần tài khoản và không thu thập dữ liệu sử dụng (telemetry).</p></details>
+<details class="faq"><summary>Vì sao Windows cảnh báo về bộ cài?</summary><p>Bộ cài chưa được ký số, nên SmartScreen chưa nhận ra nó. Hãy chọn More info, rồi Run anyway. Bạn có thể đối chiếu bản tải về với tệp .sha256 được công bố bên cạnh.</p></details>
+<details class="faq"><summary>Có thể chạy NotepadEX mà không cần cài đặt không?</summary><p>Có. Dùng bản .zip di động trên Windows, bản .tar.gz trên Linux, hoặc mở ứng dụng web trong trình duyệt.</p></details>
+<details class="faq"><summary>Có thể cài NotepadEX song song với Notepad++ không?</summary><p>Có. Hai chương trình dùng thư mục và thiết đặt khác nhau, và NotepadEX không bao giờ thay đổi các tệp của Notepad++.</p></details>

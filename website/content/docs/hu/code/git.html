@@ -1,0 +1,55 @@
+<!--
+title: Git
+seo: Git: módosítások, stage, commit, push, blame
+description: A git a NotepadEX-ben: módosított sorok a margón, az ág az állapotsorban, a Git panel stage-hez, commithoz, pullhoz és pushhoz, diff és blame.
+-->
+<p>Ha egy fájl git-tárolóban van, a NotepadEX megmutatja, mi változott, és a szerkesztő elhagyása nélkül commitolhat. A számítógépére telepített <code>git</code> programot futtatja a háttérben, így a szerkesztőnek soha nem kell rá várnia.</p>
+<figure><img src="/docs-img/git-panel.webp" alt="A Git panel bal oldalon a main ággal, a Pull, Push és Fetch gombokkal, a commitüzenet mezőjével, valamint a stage-elt és a módosított fájlok listájával, a szerkesztő margóján módosításjelekkel"><figcaption>A Git panel és a módosításjelek a margón.</figcaption></figure>
+
+<h2>A margón és az állapotsorban</h2>
+<ul>
+<li>Az utolsó commit óta hozzáadott sorokat zöld, a módosítottakat kék jel mutatja a margón, egy piros jel pedig ott látszik, ahol sorokat töröltek.</li>
+<li>A <b>Git &gt; Next Change</b> és a <b>Previous Change</b> ezek között ugrál.</li>
+<li>Az állapotsor az ágat mutatja.</li>
+<li>A Mappa munkaterületként panelen a fájlok színe a git-állapotukat jelzi.</li>
+</ul>
+
+<h2>A Git panel</h2>
+<p>A <b>Nézet &gt; Git &gt; Git Panel</b> nyitja meg a panelt:</p>
+<ul>
+<li>Felül a <b>Pull</b>, a <b>Push</b> és a <b>Fetch</b> gomb, az ág nevével.</li>
+<li><b>Changes</b>: a módosított fájlok, M (módosított), A (hozzáadott), D (törölt) vagy R (átnevezett) jelöléssel. <b>Stage</b> egy fájlra, vagy <b>Stage all</b>. Kattintson egy fájlra a megnyitásához.</li>
+<li><b>Staged Changes</b>: amit a következő commit tartalmaz. <b>Unstage</b> egy fájlra, vagy <b>Unstage all</b>.</li>
+<li>Írjon be egy üzenetet, és kattintson a <b>Commit</b> gombra a stage-elt módosítások commitolásához, vagy a <b>Commit All</b> gombra, hogy minden módosítást, az új fájlokat is, stage-eljen és commitoljon.</li>
+</ul>
+
+<h2>Egy fájl előzményei</h2>
+<p>A <b>Nézet &gt; Git</b> menüben, illetve a palettán <b>Git: …</b> néven ezek is megtalálhatók:</p>
+<table>
+<thead><tr><th>Parancs</th><th>Mit csinál</th></tr></thead>
+<tbody>
+<tr><td>Diff of Current File</td><td>Az utolsó commit óta történt módosítások, új fülön</td></tr>
+<tr><td>Blame of Current File</td><td>Ki és mikor módosította utoljára az egyes sorokat</td></tr>
+<tr><td>History of Current File</td><td>A fájlt módosító commitok</td></tr>
+<tr><td>Stage / Unstage Current File</td><td>A panel megnyitása nélkül</td></tr>
+<tr><td>Refresh</td><td>Újraolvassa a tárolót</td></tr>
+</tbody>
+</table>
+<p>A módosítások egymás melletti nézetéhez használja a <b>Nézet &gt; Compare &gt; Compare with Last Commit</b> parancsot; lásd: <a href="/docs/code/compare/">Összehasonlítás</a>.</p>
+
+<h2>Mire van szükség</h2>
+<div class="os">
+<div data-os="windows">
+<p>Telepítse a <a href="https://git-scm.com/download/win">Git for Windowst</a>. A WSL-disztribúción belüli tárolókhoz a NotepadEX a disztribúció saját gitjét használja; lásd: <a href="/docs/code/wsl/">WSL</a>.</p>
+</div><!-- /panel -->
+<div data-os="mac">
+<p>A git az Apple parancssori eszközeivel érkezik: futtassa egyszer az <code>xcode-select --install</code> parancsot, vagy telepítse Homebrew-val.</p>
+</div><!-- /panel -->
+<div data-os="linux">
+<p>Telepítse a gitet a disztribúciójából, például: <code>sudo apt install git</code>.</p>
+</div><!-- /panel -->
+<div data-os="web">
+<p>A webalkalmazásban nincs git.</p>
+</div><!-- /panel -->
+</div><!-- /os -->
+<p>A pull és a push a git saját hitelesítő adatait használja, ugyanúgy, mint a parancssorban. Az ágak, az egyesítések és a rebase még nincsenek a NotepadEX-ben: ezekhez használja a <a href="/docs/code/terminal/">terminált</a>.</p>

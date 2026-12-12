@@ -1,0 +1,36 @@
+<!--
+title: Fichiers modifiés hors de NotepadEX et surveillance
+nav: Fichiers modifiés et surveillance
+seo: Recharger les fichiers et suivre un journal
+description: Comment NotepadEX repère les fichiers modifiés par d’autres programmes, les recharge avec ou sans demander, et suit un journal qui grossit comme tail -f.
+-->
+<p>Quand un autre programme modifie ou supprime un fichier que vous avez ouvert, NotepadEX s’en aperçoit et propose de le recharger. Pour les journaux qui ne cessent de grossir, <b>Affichage &gt; Surveillance de Log (tail -f)</b> suit la fin du fichier au fur et à mesure de son écriture.</p>
+
+<h2>Quand un fichier change sur le disque</h2>
+<p>Par défaut, NotepadEX demande avant de recharger un document dont le fichier a changé :</p>
+<figure><img src="/docs-img/file-modified-prompt.webp" alt="Une boîte de dialogue indiquant que le fichier a été modifié par un autre programme et demandant s’il faut le recharger"><figcaption>La demande de rechargement.</figcaption></figure>
+<p>Si le fichier a été supprimé, il demande plutôt s’il faut garder le document dans l’éditeur. Gardez-le, et l’enregistrement réécrira le fichier.</p>
+<p>La façon dont NotepadEX surveille les fichiers se règle sous <b>Surveillance de l’état des fichiers</b> dans <b>Paramètres &gt; Préférences &gt; Divers</b> :</p>
+<table>
+<thead><tr><th>Réglage</th><th>Ce qu’il fait</th></tr></thead>
+<tbody>
+<tr><td>Activer pour onglet(s) courant(s)</td><td>Vérifie seulement le document que vous regardez</td></tr>
+<tr><td>Activer avec tous les onglets</td><td>Vérifie tous les documents ouverts, y compris ceux des onglets en arrière-plan</td></tr>
+<tr><td>Désactiver</td><td>Ne vérifie jamais</td></tr>
+<tr><td>Mise à jour sans alerte</td><td>Recharge sans demander un document sans modifications non enregistrées</td></tr>
+<tr><td>Aller à la dernière ligne après mise à jour</td><td>Affiche la fin du fichier après un rechargement</td></tr>
+</tbody>
+</table>
+<figure><img src="/docs-img/prefs-misc.webp" alt="La page Divers des Préférences avec la surveillance de l’état des fichiers et ses options parmi d’autres réglages"><figcaption>Préférences &gt; Divers.</figcaption></figure>
+<p>Un document qui a des modifications non enregistrées n’est jamais rechargé sans demander, car le rechargement effacerait vos modifications.</p>
+
+<h2>Suivre un journal</h2>
+<figure><img src="/docs-img/monitoring.webp" alt="Un fichier journal en mode surveillance, son onglet affichant l’icône de surveillance et les lignes les plus récentes en bas"><figcaption>Un journal suivi avec Affichage &gt; Surveillance de Log.</figcaption></figure>
+<ol class="steps" data-howto="Suivre un fichier journal dans NotepadEX">
+<li>Ouvrez le fichier journal.</li>
+<li>Choisissez <b>Affichage &gt; Surveillance de Log (tail -f)</b>, ou cliquez sur son bouton dans la barre d’outils.</li>
+<li>Le document passe en lecture seule et se recharge de lui-même chaque fois que le fichier grossit, en restant sur la dernière ligne.</li>
+<li>Choisissez à nouveau la commande pour arrêter.</li>
+</ol>
+<p>La surveillance nécessite un document enregistré dans un fichier. Pour démarrer avec un fichier déjà suivi, lancez <code>notepadex -monitor app.log</code>.</p>
+<div class="callout"><p>L’application web ne voit que la copie d’un fichier que vous avez ouvert, pas le fichier sur le disque : elle ne repère donc pas les modifications et ne surveille pas les fichiers.</p></div>

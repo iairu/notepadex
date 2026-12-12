@@ -1,0 +1,17 @@
+<!--
+title: Slash-opdrachten
+seo: Slash-opdrachten van extensies uitvoeren
+description: Voer de slash-opdrachten van Zed-extensies uit vanuit het opdrachtenpalet van NotepadEX, met aanvulling van argumenten en de uitvoer bij de cursor.
+-->
+<p>Sommige Zed-extensies brengen <b>slash-opdrachten</b> mee: kleine opdrachten zoals <code>/docs</code> of <code>/fetch</code> die tekst opleveren. Zed voert ze uit voor zijn assistent. NotepadEX voert ze rechtstreeks uit en voegt de uitvoer in je document in.</p>
+<figure><img src="/docs-img/slash-commands.webp" alt="Het opdrachtenpalet met /echo al ingetypt en de aanvulling alpha aangeboden voor het argument"><figcaption>Een slash-opdracht met een aanvulling voor het argument.</figcaption></figure>
+
+<h2>Een slash-opdracht uitvoeren</h2>
+<ol class="steps" data-howto="Een slash-opdracht van een extensie uitvoeren in NotepadEX">
+<li>Druk op <kbd>Ctrl+Shift+P</kbd> en vervang de <code>&gt;</code> door <code>/</code>, of kies <b>Extensions &gt; Slash Commands...</b>. Het palet toont de slash-opdrachten van je ingeschakelde extensies.</li>
+<li>Kies er een, of typ de naam, en typ dan de argumenten. Biedt de extensie aanvullingen voor een argument, dan worden die getoond terwijl je typt: kies er een met de pijltoetsen en <kbd>Tab</kbd> of <kbd>Enter</kbd>.</li>
+<li>Druk op <kbd>Enter</kbd> om de opdracht uit te voeren. De uitvoer wordt bij de cursor ingevoegd, als één stap die je ongedaan kunt maken.</li>
+</ol>
+<p>Een slash-opdracht draait binnen de WebAssembly-code van de extensie, en sommige halen dingen van internet. De statusregel meldt het zolang er een loopt.</p>
+<p>Vind extensies met slash-opdrachten in de <a href="/docs/extensions/zed-extensions/">Extensions Manager</a>: kies <b>slash-commands</b> in de keuzelijst naast het zoekveld.</p>
+<div class="callout"><p>Slash-opdrachten hebben het desktopprogramma nodig. De andere modi van het palet staan beschreven in <a href="/docs/customize/title-bar-and-palette/">Titelbalk en opdrachtenpalet</a>.</p></div>

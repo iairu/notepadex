@@ -1,0 +1,37 @@
+<!--
+title: Panelen Sökresultat
+nav: Sökresultat
+seo: Arbeta med panelen Sökresultat i NotepadEX
+description: Panelen Sökresultat i NotepadEX: hoppa mellan träffar med F4, sök i resultaten, kopiera rader eller sökvägar, öppna filer och behåll tidigare sökningar.
+-->
+<p>Sök alla, Sök i filer och Sök i projekt listar sina träffar i panelen Sökresultat, dockad under redigeraren. Varje sökning är ett block med söktexten och antalet träffar, följt av varje fil med dess matchande rader.</p>
+<figure><img src="/docs-img/find-in-results.webp" alt="Panelen Sökresultat med dialogrutan Sök i sökresultat öppen ovanför, som erbjuder Sök bara i hittade rader, matchningsalternativ och söklägen"><figcaption>Sökning inuti resultaten.</figcaption></figure>
+
+<h2>Gå till träffarna</h2>
+<ul>
+<li>Dubbelklicka på en rad för att öppna filen där, med träffen markerad.</li>
+<li><kbd>F4</kbd> går till nästa resultat och <kbd>Shift+F4</kbd> till föregående, varifrån som helst (<b>Sök &gt; Nästa / Föregående sökresultat</b>).</li>
+<li><kbd>F7</kbd> (<b>Sök &gt; Sökresultatsfönster</b>) flyttar tangentbordet in i panelen och tillbaka.</li>
+</ul>
+
+<h2>Panelens meny</h2>
+<p>Högerklicka i panelen för att få:</p>
+<table>
+<thead><tr><th>Val</th><th>Vad det gör</th></tr></thead>
+<tbody>
+<tr><td>Sök i detta sökresultat</td><td>En ny sökning inuti de hittade filerna eller raderna; kryssa i <b>Sök bara i hittade rader</b> för att smalna av</td></tr>
+<tr><td>Stäng denna sökning</td><td>Tar bort den här sökningens block</td></tr>
+<tr><td>Minimera alla, Expandera alla</td><td>Fäller ihop blocken till sina rubriker</td></tr>
+<tr><td>Kopiera, Kopiera markerad(e) rad(er), Kopiera markerad(e) sökväg(ar)</td><td>Kopierar den hittade texten, hela raderna eller filsökvägarna</td></tr>
+<tr><td>Markera allt, Rensa alla</td><td>Markerar eller tar bort alla resultat</td></tr>
+<tr><td>Öppna markerad(e) sökväg(ar)</td><td>Öppnar filerna för de markerade resultaten</td></tr>
+<tr><td>Radbryt långa rader</td><td>Bryter långa resultatrader</td></tr>
+<tr><td>Rensa efter varje sökning</td><td>Ersätter de gamla resultaten vid varje ny sökning i stället för att lägga till</td></tr>
+</tbody>
+</table>
+
+<h2>Språkservrar använder den också</h2>
+<p>Kommandon som <b>Find All References</b>, <b>Show Calls To</b> och <b>Show Problems</b> från <a href="/docs/code/language-servers/">språkservrarna</a> listar sina resultat i samma panel, så samma tangenter och meny fungerar för dem.</p>
+
+<h2>Inställningar och dockning</h2>
+<p><b>Inställningar &gt; Sökning</b> kan visa en post per rad även när en rad har flera träffar. Som andra paneler kan panelen Sökresultat dras till en annan sida av fönstret eller flyta; se <a href="/docs/files/workspace-and-projects/">Arbetsyta och projekt</a>.</p>

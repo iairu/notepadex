@@ -1,0 +1,61 @@
+<!--
+title: Gépház
+seo: Gépház: bármely beállítás megkeresése és módosítása
+description: A NotepadEX Gépház ablaka: a Notepad++ minden oldala, valamint a Title Bar, az MCP Server és az Integrations, beállításkereső, és a beállítások tárolási helye.
+-->
+<p>A <b>Beállítások &gt; Gépház...</b> ugyanazokat az oldalakat és beállításokat tartalmazza, mint a Notepad++, ugyanabban a sorrendben, kiegészítve a NotepadEX újdonságainak oldalaival. Egy keresőmező név szerint megtalál egy beállítást, a parancspaletta pedig közvetlenül oda is ugorhat.</p>
+<figure><img src="/docs-img/prefs-general.webp" alt="A Gépház ablak: bal oldalon a Search settings mező és az oldalak listája, jobb oldalon az Általános oldal a Nyelv, az Állapotsor, a Menüsor és a Párbeszédablak-betűtípus beállításokkal"><figcaption>A Gépház ablak.</figcaption></figure>
+
+<h2 id="find">Beállítás megkeresése</h2>
+<ul>
+<li>Gépeljen a bal felső <b>Search settings</b> mezőbe. A lista csak azokat az oldalakat tartja meg, amelyeken van olyan beállítás, amelynek a felirata tartalmazza a szöveget.</li>
+<li>Vagy nyomja meg a <kbd>Ctrl+Shift+P</kbd> billentyűket, és írja be: <code>&gt;pref</code> és egy szó, például <code>&gt;pref blink</code>. Minden oldal minden vezérlője megtalálható a parancspalettán <b>Preferences: Page: setting</b> formában.</li>
+</ul>
+<figure><img src="/docs-img/palette-settings.webp" alt="A parancspaletta a pref blink kifejezésnek megfelelő beállításokkal, például Preferences: Editing 1: Caret Settings: Blink rate"><figcaption>Beállítások a parancspalettán.</figcaption></figure>
+<p>Ha ott kiválaszt egy beállítást, a Gépház az oldalán nyílik meg, a vezérlőt megjelölve:</p>
+<figure><img src="/docs-img/palette-setting-jump.webp" alt="A Gépház Szerkesztés oldala a villogási sebesség pirossal bekeretezett csúszkájával"><figcaption>A kiválasztott beállítás bekeretezve.</figcaption></figure>
+
+<h2 id="pages">Az oldalak</h2>
+<table>
+<thead><tr><th>Oldal</th><th>Mit állít be</th></tr></thead>
+<tbody>
+<tr><td>Általános</td><td>A kezelőfelület nyelve, a menüsor, az állapotsor és a párbeszédablakok betűtípusa</td></tr>
+<tr><td>Eszköztár</td><td>Elrejtés vagy megjelenítés, ikonkészlet és méret, szín</td></tr>
+<tr><td>Dokumentumfülek</td><td>Függőleges vagy többsoros fülek, bezárás- és kitűzés gombok, viselkedés</td></tr>
+<tr><td>Title Bar</td><td>A NotepadEX saját címsora vagy a rendszeré, és a parancspaletta (NotepadEX)</td></tr>
+<tr><td>Szerkesztés, További szerkesztés</td><td>Aktuális sor, kurzor, sortördelés, többszörös szerkesztés, görgetés, nem nyomtatható karakterek</td></tr>
+<tr><td>Sötét téma</td><td>Világos, sötét vagy a rendszert követő téma, és a tónusok</td></tr>
+<tr><td>Margók, keretek és élek</td><td>Sorszámok, könyvjelzők, összecsukási stílus, függőleges él, belső margó</td></tr>
+<tr><td>Új dokumentum</td><td>Az új dokumentumok sorvégződése, kódolása és nyelve</td></tr>
+<tr><td>Alapértelmezett mappa</td><td>Honnan indul a Megnyitás és a Mentés, és mi történik egy ráhúzott mappával</td></tr>
+<tr><td>Fájlelőzmények</td><td>Hány legutóbbi fájl legyen, és hogyan jelenjenek meg</td></tr>
+<tr><td>Fájltársítások</td><td>Mely fájltípusok nyíljanak meg a NotepadEX-szel (Windows)</td></tr>
+<tr><td>Nyelv</td><td>A Nyelv menü, nyelvenkénti tabulátorbeállítások</td></tr>
+<tr><td>Behúzások</td><td>Tabulátorméret, tabulátor vagy szóköz, automatikus behúzás, nyelvenként</td></tr>
+<tr><td>Kiemelések</td><td>Intelligens kiemelés és összetartozó címkék</td></tr>
+<tr><td>Nyomtatás</td><td>Sorszámok, színek, margók, élőfej és élőláb (lásd: <a href="/docs/files/printing/">Nyomtatás</a>)</td></tr>
+<tr><td>Keresés</td><td>A Keresés párbeszédablak viselkedése és a keresési eredmények</td></tr>
+<tr><td>Biztonsági mentések</td><td>Munkamenet, pillanatfelvétel és biztonsági mentések (lásd: <a href="/docs/files/sessions-and-backup/">Munkamenetek és biztonsági mentés</a>)</td></tr>
+<tr><td>Automatikus kiegészítés</td><td>Szó- és függvénykiegészítés, zárójelek és idézőjelek automatikus beszúrása</td></tr>
+<tr><td>Példányszámok és dátumok</td><td>Egy vagy több ablak, és az egyéni dátumformátum</td></tr>
+<tr><td>Határolójelek</td><td>Szókarakterek és határolójelek a kijelöléshez</td></tr>
+<tr><td>Teljesítmény</td><td>Korlátozások nagy fájloknál</td></tr>
+<tr><td>Felhő és hivatkozások</td><td>Beállítások a felhőben, és kattintható hivatkozások</td></tr>
+<tr><td>Keresőmotor</td><td>Melyik keresőt használja a <b>Keresés az interneten</b></td></tr>
+<tr><td>MCP Server</td><td>A szerver a Claude és más MI-asszisztensek számára (NotepadEX; lásd: <a href="/docs/integrations/claude-mcp/">Claude</a>)</td></tr>
+<tr><td>Integrations</td><td>MI-asszisztensek, GitHub Gist, csevegési webhookok és Dropbox egy helyen (NotepadEX; lásd: <a href="/docs/integrations/">Integrációk</a>)</td></tr>
+<tr><td>Egyéb</td><td>Fájlmódosítás-felismerés, Dokumentumváltó, Dokumentumtérkép és egyebek</td></tr>
+</tbody>
+</table>
+<p>A legtöbb beállítás azonnal életbe lép, amint módosítja.</p>
+<figure><img src="/docs-img/prefs-editing-1.webp" alt="A Gépház Szerkesztés oldala az aktuális sor jelzőjével, a kurzorbeállításokkal, a sortördeléssel és a szerkesztő beállításaival"><figcaption>Gépház &gt; Szerkesztés.</figcaption></figure>
+
+<h2 id="settings-folder">Hol tárolódnak a beállítások</h2>
+<p>A beállítások a Notepad++ fájljaiban (<code>config.xml</code>, <code>shortcuts.xml</code>, <code>stylers.xml</code> és a többi) tárolódnak a beállításmappában:</p>
+<div class="os">
+<div data-os="windows" data-label="Windows"><p><code>%APPDATA%\NotepadEX</code></p></div><!-- /panel -->
+<div data-os="mac" data-label="macOS"><p><code>~/Library/Application Support/NotepadEX</code></p></div><!-- /panel -->
+<div data-os="linux" data-label="Linux"><p><code>~/.config/notepadex</code></p></div><!-- /panel -->
+<div data-os="web" data-label="Webalkalmazás"><p>A böngésző tárhelyén, a <code>notepadex.com</code> számára. A webhely adatainak törlése visszaállítja őket.</p></div><!-- /panel -->
+</div><!-- /os -->
+<p>Ha a beállításokat máshol szeretné tartani, például egy USB-meghajtón, indítsa a NotepadEX-et a <code>-settingsDir="path"</code> kapcsolóval, vagy állítsa be a <code>NOTEPADEX_CONFIG_DIR</code> környezeti változót.</p>

@@ -1,0 +1,19 @@
+<!--
+title: Інтеграції
+seo: Інтеграції: Claude, MCP, Gist, вебхуки
+description: Підключіть NotepadEX до Claude та інших ШІ-асистентів через MCP, діліться документами як GitHub gist або у вебхуки Slack і Discord, синхронізуйтеся з Dropbox.
+-->
+<p>NotepadEX підключається до сервісів довкола вашого редактора з одного місця: <b>Налаштування &gt; Налаштування &gt; Integrations</b> або <b>Інструменти &gt; Integrations &gt; Integration Settings...</b>. Кожна інтеграція вимкнена, доки ви її не налаштуєте, і жодна не потребує облікового запису NotepadEX.</p>
+<figure><img src="/docs-img/prefs-integrations.webp" alt="Сторінка Integrations у налаштуваннях з розділами для ШІ-асистентів через MCP, GitHub Gist, Chat Webhook і Dropbox"><figcaption>Налаштування &gt; Integrations.</figcaption></figure>
+<table>
+<thead><tr><th>Інтеграція</th><th>Що вона робить</th><th>Де</th></tr></thead>
+<tbody>
+<tr><td><a href="/docs/integrations/claude-mcp/">Claude (сервер MCP)</a></td><td>Дає Claude Code і Claude Desktop змогу читати й редагувати документи, відкриті в NotepadEX</td><td>Настільна програма</td></tr>
+<tr><td><a href="/docs/integrations/mcp-clients/">Інші ШІ-асистенти</a></td><td>Те саме для Cursor, VS Code з GitHub Copilot, Windsurf, Zed, OpenAI Codex CLI і Gemini CLI</td><td>Настільна програма</td></tr>
+<tr><td><a href="/docs/integrations/gist-and-webhooks/">GitHub Gist</a></td><td>Публікує виділення або документ як gist і копіює його адресу</td><td>Настільна програма</td></tr>
+<tr><td><a href="/docs/integrations/gist-and-webhooks/#webhooks">Вебхуки чатів</a></td><td>Надсилає виділення або документ у Slack, Discord, Mattermost, Google Chat чи на будь-яку URL-адресу, що приймає JSON</td><td>Настільна програма</td></tr>
+<tr><td><a href="/docs/sync/dropbox-sync/">Dropbox</a></td><td>Зберігає ваші відкриті документи на кожному пристрої</td><td>Настільна програма і вебзастосунок</td></tr>
+<tr><td><a href="/docs/integrations/context-servers/">Контекстні сервери</a></td><td>Запускає сервери MCP з розширень або власні й вставляє результати їхніх інструментів у ваші документи</td><td>Настільна програма</td></tr>
+</tbody>
+</table>
+<div class="callout"><p>Вебзастосунок не має сервера MCP, а браузери не дозволяють вебсторінці надсилати дані у вебхуки чи зберігати токен GitHub для API, тому там ці елементи керування неактивні. Синхронізація з Dropbox працює і у вебзастосунку.</p></div>

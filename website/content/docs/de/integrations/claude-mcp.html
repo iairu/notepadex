@@ -1,0 +1,94 @@
+<!--
+title: Claude mit dem MCP-Server verbinden
+nav: Claude (MCP-Server)
+seo: Claude Code und Claude Desktop verbinden (MCP)
+description: Schalten Sie den MCP-Server ein, damit Claude Code und Claude Desktop Ihre geöffneten Dokumente lesen, durchsuchen und bearbeiten können.
+-->
+<p>NotepadEX hat einen eingebauten Server für das <a href="https://modelcontextprotocol.io" rel="noopener">Model Context Protocol</a> (MCP). Ist er eingeschaltet, kann Claude mit den Dokumenten arbeiten, die in Ihrem Editor geöffnet sind: mit dem Text genau so, wie er auf dem Bildschirm steht, einschließlich ungespeicherter Änderungen. Bitten Sie Claude, die Datei zu lesen, die Sie gerade ansehen, etwas in Ihren geöffneten Tabs zu finden oder eine Änderung vorzunehmen, die Sie dann prüfen und speichern.</p>
+<figure><img src="/docs-img/prefs-mcp-server.webp" alt="Die Seite MCP Server der Optionen mit dem Kontrollkästchen zum Einschalten des Servers, seinem Port, der Option Allow changes und den Befehlen zum Verbinden von Claude Code und Claude Desktop"><figcaption>Optionen &gt; MCP Server.</figcaption></figure>
+
+<h2 id="turn-on">Den Server einschalten</h2>
+<ol class="steps" data-howto="Den MCP-Server von NotepadEX einschalten">
+<li>Wählen Sie <b>Einstellungen &gt; Optionen &gt; MCP Server</b>.</li>
+<li>Setzen Sie ein Häkchen bei <b>Enable the MCP server for Claude and other AI assistants</b>. Die Seite zeigt die Adresse, auf der er lauscht, standardmäßig <code>http://127.0.0.1:39217/mcp</code>.</li>
+<li>Entfernen Sie das Häkchen bei <b>Allow changes to documents (edit, save, run commands)</b>, wenn der Assistent Dokumente nur lesen, durchsuchen und öffnen soll.</li>
+</ol>
+<p>Der Server ist standardmäßig ausgeschaltet, und nichts lauscht, bis Sie ihn einschalten. Er lauscht nur auf Ihrem eigenen Computer (127.0.0.1) und lehnt Anfragen ab, die nicht von dort kommen, sodass andere Rechner und Webseiten ihn nicht erreichen. Ändern Sie <b>Port</b>, wenn 39217 belegt ist. Sind mehrere NotepadEX-Fenster geöffnet, antwortet das erste.</p>
+
+<h2 id="claude-code">Claude Code</h2>
+<p>Klicken Sie auf <b>Copy Claude Code Command</b> und führen Sie den Befehl in einem Terminal aus, oder tippen Sie ihn selbst:</p>
+<pre><code>claude mcp add --transport http notepadex http://127.0.0.1:39217/mcp</code></pre>
+<p>Fügen Sie <code>--scope user</code> hinzu, um NotepadEX in jedem Projekt zu haben. In Claude Code zeigt <code>/mcp</code>, ob die Verbindung besteht.</p>
+
+<h2 id="claude-desktop">Claude Desktop</h2>
+<p>Claude Desktop startet seine lokalen Server als Programme, und <code>notepadex --mcp-stdio</code> ist dieses Programm: Es reicht die Nachrichten von Claude an das laufende NotepadEX weiter und startet NotepadEX, wenn es nicht läuft.</p>
+<ol class="steps" data-howto="Claude Desktop mit NotepadEX verbinden">
+<li>Klicken Sie auf <b>Copy Claude Desktop Config</b>. Das kopiert den Eintrag unten mit dem Pfad Ihres NotepadEX.</li>
+<li>Wählen Sie in Claude Desktop <b>Settings &gt; Developer &gt; Edit Config</b>, um <code>claude_desktop_config.json</code> zu öffnen.</li>
+<li>Fügen Sie den Eintrag unter <code>mcpServers</code> hinzu, speichern Sie und starten Sie Claude Desktop neu.</li>
+</ol>
+<div class="os">
+<div data-os="windows" data-label="Windows">
+<pre><code>{
+  "mcpServers": {
+    "notepadex": {
+      "command": "C:\\Program Files\\NotepadEX\\notepadex.exe",
+      "args": ["--mcp-stdio"]
+    }
+  }
+}</code></pre>
+</div><!-- /panel -->
+<div data-os="mac" data-label="macOS">
+<pre><code>{
+  "mcpServers": {
+    "notepadex": {
+      "command": "/Applications/NotepadEX.app/Contents/MacOS/notepadex",
+      "args": ["--mcp-stdio"]
+    }
+  }
+}</code></pre>
+</div><!-- /panel -->
+<div data-os="linux" data-label="Linux">
+<pre><code>{
+  "mcpServers": {
+    "notepadex": {
+      "command": "/usr/bin/notepadex",
+      "args": ["--mcp-stdio"]
+    }
+  }
+}</code></pre>
+</div><!-- /panel -->
+<div data-os="web" data-label="Web-App"><p>Die Web-App kann keinen Server ausführen; verbinden Sie Claude daher mit dem Desktop-Programm.</p></div><!-- /panel -->
+</div><!-- /os -->
+
+<h2 id="tools">Was Claude tun kann</h2>
+<p>Dokumente werden über die ID aus <code>list_documents</code>, ihren vollständigen Pfad oder ihren Tab-Namen angegeben. Ohne Angabe wirkt ein Werkzeug auf das aktive Dokument.</p>
+<table>
+<thead><tr><th>Werkzeug</th><th>Was es tut</th><th>Braucht „Allow changes“</th></tr></thead>
+<tbody>
+<tr><td><code>list_documents</code></td><td>Die geöffneten Tabs: ID, Name, Pfad, Sprache, ungespeicherte Änderungen, welcher aktiv ist</td><td></td></tr>
+<tr><td><code>read_document</code></td><td>Den Text oder einen Zeilenbereich, wahlweise nummeriert</td><td></td></tr>
+<tr><td><code>get_selection</code></td><td>Den Cursor und den Text jeder Auswahl</td><td></td></tr>
+<tr><td><code>search</code></td><td>Treffer in allen geöffneten Dokumenten oder in einem: Text oder Regex, Groß-/Kleinschreibung, ganzes Wort</td><td></td></tr>
+<tr><td><code>open_file</code></td><td>Öffnet eine Datei oder wechselt zu ihr</td><td></td></tr>
+<tr><td><code>new_document</code></td><td>Ein neues unbenanntes Dokument, wahlweise mit Text</td><td></td></tr>
+<tr><td><code>activate_document</code></td><td>Wechselt zu einem Tab</td><td></td></tr>
+<tr><td><code>select_range</code></td><td>Wählt einen Bereich aus und scrollt dorthin, um Ihnen eine Stelle zu zeigen</td><td></td></tr>
+<tr><td><code>close_document</code></td><td>Schließt einen Tab; bei ungespeicherten Änderungen fragt NotepadEX Sie</td><td></td></tr>
+<tr><td><code>list_commands</code></td><td>Die Menübefehle mit ihren Titeln</td><td></td></tr>
+<tr><td><code>replace_text</code></td><td>Ersetzt ein genau angegebenes Textstück, einmal oder überall</td><td>ja</td></tr>
+<tr><td><code>insert_text</code></td><td>Fügt am Cursor oder an einer Zeile und Spalte ein</td><td>ja</td></tr>
+<tr><td><code>replace_selection</code></td><td>Ersetzt den ausgewählten Text</td><td>ja</td></tr>
+<tr><td><code>set_document_text</code></td><td>Ersetzt den ganzen Text</td><td>ja</td></tr>
+<tr><td><code>save_document</code></td><td>Speichert, oder speichert unter einem Pfad</td><td>ja</td></tr>
+<tr><td><code>run_command</code></td><td>Führt einen Menübefehl auf dem aktiven Dokument aus</td><td>ja</td></tr>
+</tbody>
+</table>
+<p>Jede Änderung, die Claude vornimmt, ist ein Rückgängig-Schritt: <kbd>Ctrl+Z</kbd> macht sie rückgängig. Nichts wird auf den Datenträger geschrieben, bis Claude <code>save_document</code> aufruft oder Sie speichern.</p>
+
+<h2 id="troubleshooting">Wenn keine Verbindung zustande kommt</h2>
+<ul>
+<li>Prüfen Sie, ob die Seite meldet, dass der Server läuft. <b>Cannot listen on port</b> bedeutet, dass ein anderes Programm oder ein anderes NotepadEX den Port belegt: Wählen Sie einen anderen und passen Sie die Adresse in Ihrem Client an.</li>
+<li>Claude Code muss auf demselben Computer laufen wie NotepadEX.</li>
+<li>Prüfen Sie bei Claude Desktop, ob der Pfad in der Konfiguration dort liegt, wo NotepadEX installiert ist, und starten Sie Claude Desktop nach dem Bearbeiten neu.</li>
+</ul>

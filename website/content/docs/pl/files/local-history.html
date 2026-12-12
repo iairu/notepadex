@@ -1,0 +1,27 @@
+<!--
+title: Historia lokalna
+seo: Historia lokalna: każdy zapis pliku zachowany
+new: 0.2.8
+description: NotepadEX zachowuje kopię każdego zapisu pliku, w gicie lub nie. Przeglądaj wersje, porównuj je z dokumentem, przywracaj lub wyłącz historię lokalną.
+-->
+<p>Za każdym razem, gdy zapisujesz plik, NotepadEX zachowuje jego kopię, tak jak historia lokalna w VS Code. Działa to dla każdego pliku, niezależnie od tego, czy jest w gicie, więc wcześniejsza wersja jest dostępna nawet wtedy, gdy nigdy jej nie zatwierdzono w commicie.</p>
+<figure><img src="/docs-img/local-history.webp" alt="Lista Local History pliku z zapisanymi wersjami od najnowszej i przyciskami porównania, przywrócenia i usunięcia wersji"><figcaption>Plik &gt; Local History &gt; Show Versions of This File.</figcaption></figure>
+
+<h2>Przeglądanie wersji pliku</h2>
+<ol class="steps" data-howto="Przywracanie wcześniejszej wersji pliku w NotepadEX">
+<li>Otwórz plik i wybierz <b>Plik &gt; Local History &gt; Show Versions of This File…</b>.</li>
+<li>Lista pokazuje zapisane wersje, od najnowszej, z czasem każdego zapisu.</li>
+<li>Wybierz jedną i kliknij <b>Compare with Document</b>, aby zobaczyć ją obok dokumentu w widoku <a href="/docs/code/compare/">Compare</a>, <b>Restore</b>, aby przywrócić jej tekst do dokumentu, lub <b>Delete</b>, aby ją usunąć.</li>
+</ol>
+<p>Przywrócenie to jeden krok, który można cofnąć klawiszami <kbd>Ctrl+Z</kbd>, a dokument nie jest zapisywany, dopóki go nie zapiszesz.</p>
+<p><b>Plik &gt; Local History &gt; Compare with Previous Version</b> od razu porównuje dokument z zapisem sprzed ostatniego: to najszybszy sposób, aby zobaczyć, co zmieniono ostatnim razem.</p>
+
+<h2>Co jest zachowywane</h2>
+<ul>
+<li>Każdy plik zachowuje 50 najnowszych wersji.</li>
+<li>Zapis wykonany w ciągu 10 sekund od poprzedniego go zastępuje, więc wielokrotne zapisywanie nie wypycha starszych wersji.</li>
+<li>Pliki większe niż 1 MB nie są zachowywane.</li>
+<li>Wersje znajdują się w folderze <code>history</code> w folderze ustawień, w osobnym folderze dla każdego pliku.</li>
+</ul>
+<p>Aby przestać zachowywać wersje, odznacz <b>Plik &gt; Local History &gt; Keep Local History</b>. Polecenia są też dostępne w <a href="/docs/customize/title-bar-and-palette/">palecie poleceń</a>: wpisz <code>history</code>.</p>
+<div class="callout"><p>Historia lokalna wymaga folderu ustawień na komputerze, dlatego jest dostępna w programie na komputer, a nie w aplikacji webowej.</p></div>

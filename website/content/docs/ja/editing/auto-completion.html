@@ -1,0 +1,30 @@
+<!--
+title: 自動補完とパラメーターのヒント
+nav: 自動補完
+seo: NotepadEX の自動補完とパラメーターのヒント
+description: NotepadEX で単語と関数の補完をオンにし、パラメーターのヒントを表示し、パスを補完し、括弧や引用符を自動で閉じ、言語サーバーを活用できます。
+-->
+<p>NotepadEX には 2 種類の補完があります。従来の補完は、Notepad++ と同様に、文書内の単語と、その言語の API ファイルにある関数を補完します。ファイルに対して<a href="/docs/code/language-servers/">言語サーバー</a>が動作していると、型やドキュメント付きの言語サーバーの補完候補が一覧に加わります。</p>
+<figure><img src="/docs-img/lsp-completion.webp" alt="Go ファイルで fmt.Pr の後に補完一覧が開き、Print、Printf、Println などがシグネチャ付きで表示され、上には診断の下線がある"><figcaption>Go の言語サーバーによる補完。各関数のシグネチャが表示されています。</figcaption></figure>
+
+<figure><img src="/docs-img/prefs-auto-completion.webp" alt="環境設定の自動補完ページ。入力毎の自動補完、関数名と単語の補完、補完を始める文字数、補完の確定キー、自動挿入のペアが表示されている"><figcaption>環境設定 &gt; 自動補完。</figcaption></figure>
+
+<h2>入力しながら補完する</h2>
+<p><b>環境設定 &gt; 自動補完</b> で <b>入力毎に補完を行う</b> にチェックを入れ、<b>関数名補完</b>、<b>単語補完</b>、<b>関数名と単語の補完</b> のいずれかと、何文字目から一覧を表示するかを選びます。<b>数字は補完しない</b> にチェックを入れると、数字が単語の一覧に入らなくなります。</p>
+<p>一覧では、<kbd>Enter</kbd> または <kbd>Tab</kbd> で選択した項目を挿入し（どのキーを使うかは同じページで設定します）、<kbd>Esc</kbd> で閉じます。</p>
+
+<h2>必要なときに補完する</h2>
+<table>
+<thead><tr><th>コマンド（編集 &gt; 自動補完）</th><th>キー</th></tr></thead>
+<tbody>
+<tr><td>関数名補完</td><td><kbd>Ctrl+Space</kbd></td></tr>
+<tr><td>単語補完</td><td><kbd>Ctrl+Enter</kbd></td></tr>
+<tr><td>関数パラメータのヒント</td><td><kbd>Ctrl+Shift+Space</kbd></td></tr>
+<tr><td>前 / 次の関数パラメータのヒントへ</td><td><kbd>Alt+Up</kbd> / <kbd>Alt+Down</kbd></td></tr>
+<tr><td>パス補完</td><td><kbd>Ctrl+Alt+Space</kbd></td></tr>
+</tbody>
+</table>
+<p>言語サーバーがある場合、<kbd>Ctrl+Space</kbd> で言語サーバーの補完候補が表示され、<code>(</code> や <code>,</code> を入力するとパラメーターのヒントが自動で開き、現在のパラメーターが太字で示されます。</p>
+
+<h2>ペアとタグ</h2>
+<p>同じページの <b>自動挿入</b> で、開いたものを NotepadEX が閉じるように設定できます。<code>( )</code>、<code>[ ]</code>、<code>{ }</code>、<code>" "</code>、<code>' '</code>、独自のペア最大 3 つ、そして HTML と XML の閉じタグ（<code>&lt;p&gt;</code> で <code>&lt;/p&gt;</code> が追加されます）です。</p>

@@ -1,0 +1,47 @@
+<!--
+title: Bladwijzers, markeringen en accentuering
+nav: Bladwijzers en markeringen
+seo: Bladwijzers, markeringen en slimme markering
+description: Bladwijzers in NotepadEX, alle zoekresultaten markeren, woorden kleuren met vijf tokenstijlen, slimme markering, wijzigingsgeschiedenis en regels verbergen.
+-->
+<p>NotepadEX heeft verschillende manieren om plekken in een document te laten opvallen: bladwijzers op regels, gekleurde markeringen op tekst, het automatisch markeren van het woord onder de cursor en de geschiedenis van wijzigingen in de marge.</p>
+
+<h2>Bladwijzers</h2>
+<p>Een bladwijzer is een blauwe markering in de marge waar je naartoe kunt springen.</p>
+<table>
+<thead><tr><th>Om</th><th>Gebruik</th></tr></thead>
+<tbody>
+<tr><td>Een bladwijzer te zetten of te verwijderen</td><td><kbd>Ctrl+F2</kbd>, of klik in de bladwijzermarge</td></tr>
+<tr><td>Naar de volgende / vorige bladwijzer te gaan</td><td><kbd>F2</kbd> / <kbd>Shift+F2</kbd></td></tr>
+<tr><td>Elke overeenkomende regel een bladwijzer te geven</td><td><b>Zoeken &gt; Markeren</b> met <b>Bladwijzer toevoegen aan regel</b> aangevinkt</td></tr>
+</tbody>
+</table>
+<p><b>Zoeken &gt; Bladwijzers</b> werkt ook op alle regels met een bladwijzer tegelijk: alle bladwijzers wissen, de regels met een bladwijzer knippen, kopiëren of verwijderen, eroverheen plakken, elke regel <i>zonder</i> bladwijzer verwijderen, of de bladwijzers omkeren. Samen met Markeren is dit een snelle manier om elke regel die iets bevat te bewaren of te verwijderen.</p>
+<figure><img src="/docs-img/bookmarks-symbols.webp" alt="Een kort Rust-bestand met bladwijzers in de marge, zichtbare regeleindesymbolen en OVR in de statusbalk voor de overschrijfmodus"><figcaption>Bladwijzers in de marge.</figcaption></figure>
+
+<h2>Elke overeenkomst markeren</h2>
+<p><b>Zoeken &gt; Markeren</b> (<kbd>Ctrl+M</kbd>) opent het tabblad Markeren van het zoekvenster. Typ wat je zoekt, met dezelfde opties als bij Zoeken (hoofdlettergevoelig, heel woord, reguliere expressie), en klik op <b>Alles markeren</b>. Elke overeenkomst krijgt de rode stijl Find Mark. Vink <b>Markering wissen bij opnieuw zoeken</b> aan om eerdere markeringen eerst te wissen, en <b>Bladwijzer toevoegen aan regel</b> om de regels ook een bladwijzer te geven. <b>Gemarkeerde tekst kopiëren</b> kopieert elke overeenkomst.</p>
+
+<h2>Tokenstijlen</h2>
+<p>Vijf kleuren markeren woorden zolang je ze nodig hebt, bijvoorbeeld om meerdere variabelen door een bestand te volgen.</p>
+<ul>
+<li><b>Zoeken &gt; Alle overeenkomsten van token stileren</b> kleurt elk voorkomen van het geselecteerde woord met stijl 1 tot 5.</li>
+<li><b>Zoeken &gt; Eén token stileren</b> kleurt alleen de selectie.</li>
+<li><b>Zoeken &gt; Omlaag springen / Omhoog springen</b> gaat naar de volgende of vorige tekst in een stijl: <kbd>Ctrl+1</kbd> tot <kbd>Ctrl+5</kbd> en <kbd>Ctrl+0</kbd> voor de stijl Find Mark, met <kbd>Shift</kbd> om omhoog te gaan.</li>
+<li><b>Zoeken &gt; Tekst met stijl kopiëren</b> kopieert de tekst van één stijl of van alle stijlen.</li>
+<li><b>Zoeken &gt; Stijl wissen</b> verwijdert één stijl of alle stijlen.</li>
+</ul>
+<p>Het rechtsklikmenu van de editor heeft dezelfde opdrachten. De kleuren staan in <b>Instellingen &gt; Stijlconfigurator &gt; Global Styles</b>.</p>
+
+<h2>Slimme markering</h2>
+<p>Als je een woord selecteert of erop dubbelklikt, wordt elk ander voorkomen op het scherm groen gemarkeerd. <b>Voorkeuren &gt; Markeren</b> bepaalt of dit aan staat, of het hoofdlettergevoelig is en alleen hele woorden vindt of de opties van het zoekvenster volgt, en of het ook in de andere weergave markeert. Draait er een language server, dan worden de plekken van het symbool onder de cursor op dezelfde manier gemarkeerd.</p>
+<p>Op dezelfde pagina zet je het markeren van de bijpassende HTML- of XML-tag en de attributen ervan aan.</p>
+
+<h2>Geschiedenis van wijzigingen</h2>
+<p>De marge toont welke regels je hebt gewijzigd sinds het bestand is geopend: oranje voor wijzigingen die nog niet zijn opgeslagen, groen voor opgeslagen wijzigingen. <b>Zoeken &gt; Geschiedenis van wijzigingen</b> springt naar de volgende of vorige wijziging, of wist de geschiedenis. Het soort markering stel je in via <b>Voorkeuren &gt; Marges/grens/rand &gt; Geschiedenis van wijzigingen</b>. Voor wijzigingen ten opzichte van git, zie <a href="/docs/code/git/">Git</a>.</p>
+
+<h2>Regels verbergen</h2>
+<p><b>Beeld &gt; Regels verbergen</b> (<kbd>Alt+H</kbd>) verbergt de geselecteerde regels. Twee pijlen in de marge markeren de plek; klik erop om de regels weer te tonen.</p>
+
+<h2>Tekens in een bereik zoeken</h2>
+<p><b>Zoeken &gt; Tekens zoeken in bereik</b> zoekt tekens op code: niet-ASCII-tekens (128 tot 255), ASCII-tekens (0 tot 127) of elk bereik dat je invoert. Zo vind je snel een verdwaald niet-ASCII-teken in een bestand dat er geen hoort te hebben.</p>

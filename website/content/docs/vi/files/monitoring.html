@@ -1,0 +1,36 @@
+<!--
+title: Tệp bị thay đổi bên ngoài NotepadEX và giám sát
+nav: Tệp thay đổi và giám sát
+seo: Tải lại tệp thay đổi và theo dõi log (tail -f)
+description: Cách NotepadEX phát hiện tệp bị chương trình khác thay đổi, tải lại có hoặc không hỏi, và theo dõi tệp nhật ký đang lớn dần như tail -f bằng Xem > Giám sát.
+-->
+<p>Khi một chương trình khác thay đổi hoặc xóa một tệp bạn đang mở, NotepadEX sẽ nhận ra và đề nghị tải lại. Với các tệp nhật ký liên tục lớn dần, <b>Xem &gt; Giám sát (tail -f)</b> theo dõi phần cuối của tệp khi nó đang được ghi.</p>
+
+<h2>Khi tệp trên đĩa thay đổi</h2>
+<p>Theo mặc định, NotepadEX hỏi trước khi tải lại một tài liệu có tệp đã thay đổi:</p>
+<figure><img src="/docs-img/file-modified-prompt.webp" alt="Hộp thoại cho biết tệp đã bị một chương trình khác sửa đổi và hỏi có tải lại không"><figcaption>Lời nhắc tải lại.</figcaption></figure>
+<p>Nếu tệp đã bị xóa, thay vào đó nó hỏi có giữ tài liệu trong trình soạn thảo không. Nếu giữ, việc lưu sẽ ghi lại tệp.</p>
+<p>Cách NotepadEX theo dõi tệp được đặt trong <b>Tự phát hiện trạng thái tệp</b> ở <b>Thiết đặt &gt; Sở thích &gt; KHÁC</b>:</p>
+<table>
+<thead><tr><th>Thiết đặt</th><th>Chức năng</th></tr></thead>
+<tbody>
+<tr><td>Bật</td><td>Chỉ kiểm tra tài liệu bạn đang xem</td></tr>
+<tr><td>Bật cho mọi tệp được mở</td><td>Kiểm tra mọi tài liệu đang mở, kể cả những tài liệu ở thẻ nền</td></tr>
+<tr><td>Tắt</td><td>Không bao giờ kiểm tra</td></tr>
+<tr><td>Lặng lẽ cập nhật</td><td>Tải lại tài liệu không có thay đổi chưa lưu mà không hỏi</td></tr>
+<tr><td>Cuộn xuống dòng cuối sau khi cập nhật</td><td>Hiển thị cuối tệp sau khi tải lại</td></tr>
+</tbody>
+</table>
+<figure><img src="/docs-img/prefs-misc.webp" alt="Trang KHÁC của Sở thích với Tự phát hiện trạng thái tệp và các tùy chọn của nó giữa các thiết đặt khác"><figcaption>Sở thích &gt; KHÁC.</figcaption></figure>
+<p>Tài liệu có thay đổi chưa lưu không bao giờ bị tải lại mà không hỏi, vì việc tải lại sẽ làm mất các thay đổi của bạn.</p>
+
+<h2>Theo dõi tệp nhật ký</h2>
+<figure><img src="/docs-img/monitoring.webp" alt="Một tệp nhật ký ở chế độ giám sát, thẻ của nó hiển thị biểu tượng giám sát và các dòng mới nhất ở dưới cùng"><figcaption>Một tệp nhật ký được theo dõi bằng Xem &gt; Giám sát.</figcaption></figure>
+<ol class="steps" data-howto="Theo dõi một tệp nhật ký trong NotepadEX">
+<li>Mở tệp nhật ký.</li>
+<li>Chọn <b>Xem &gt; Giám sát (tail -f)</b>, hoặc nhấp vào nút của nó trên thanh công cụ.</li>
+<li>Tài liệu trở thành chỉ đọc và tự tải lại mỗi khi tệp lớn thêm, luôn ở dòng cuối cùng.</li>
+<li>Chọn lại lệnh này để dừng.</li>
+</ol>
+<p>Giám sát cần một tài liệu đã được lưu thành tệp. Để khởi động với một tệp đã được theo dõi sẵn, hãy chạy <code>notepadex -monitor app.log</code>.</p>
+<div class="callout"><p>Ứng dụng web chỉ thấy bản sao của tệp bạn đã mở, không thấy tệp trên đĩa, nên nó không phát hiện thay đổi cũng như không giám sát tệp.</p></div>

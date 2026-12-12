@@ -1,0 +1,27 @@
+<!--
+title: Helyi előzmények
+seo: Helyi előzmények: egy fájl minden mentése
+new: 0.2.8
+description: A NotepadEX minden fájlmentésről másolatot őriz, akár gitben van a fájl, akár nem. Böngéssze a verziókat, hasonlítsa össze vagy állítsa vissza őket.
+-->
+<p>Minden alkalommal, amikor ment egy fájlt, a NotepadEX megőriz róla egy másolatot, ahogy a VS Code helyi előzményei is. Bármely fájlnál működik, akár gitben van, akár nem, így egy korábbi verzió akkor is megvan, ha soha nem commitolta.</p>
+<figure><img src="/docs-img/local-history.webp" alt="Egy fájl Local History listája a mentett verziókkal, a legújabbal kezdve, és gombokkal egy verzió összehasonlításához, visszaállításához vagy törléséhez"><figcaption>Fájl &gt; Local History &gt; Show Versions of This File.</figcaption></figure>
+
+<h2>Egy fájl verzióinak böngészése</h2>
+<ol class="steps" data-howto="Egy fájl korábbi verziójának visszaállítása a NotepadEX-ben">
+<li>Nyissa meg a fájlt, és válassza a <b>Fájl &gt; Local History &gt; Show Versions of This File…</b> parancsot.</li>
+<li>A lista a mentett verziókat mutatja, a legújabbal kezdve, mindegyiknél a mentés idejével.</li>
+<li>Válasszon ki egyet, és a <b>Compare with Document</b> gombbal a dokumentum mellett láthatja az <a href="/docs/code/compare/">Összehasonlításban</a>, a <b>Restore</b> gombbal visszateheti a szövegét a dokumentumba, a <b>Delete</b> gombbal pedig törölheti.</li>
+</ol>
+<p>A visszaállítás egyetlen lépés, amelyet a <kbd>Ctrl+Z</kbd> billentyűkkel visszavonhat, és a dokumentum csak akkor mentődik, amikor Ön menti.</p>
+<p>A <b>Fájl &gt; Local History &gt; Compare with Previous Version</b> közvetlenül az utolsó előtti mentéssel veti össze a dokumentumot: így láthatja a leggyorsabban, mit módosított legutóbb.</p>
+
+<h2>Mi marad meg</h2>
+<ul>
+<li>Minden fájl 50 legutóbbi verziója marad meg.</li>
+<li>Az előzőt követő 10 másodpercen belüli mentés lecseréli azt, így az ismételt mentések nem szorítják ki a régebbi verziókat.</li>
+<li>Az 1 MB-nál nagyobb fájlokról nem készül másolat.</li>
+<li>A verziók a beállításmappa <code>history</code> mappájában vannak, fájlonként külön mappában.</li>
+</ul>
+<p>Ha nem szeretne több verziót megőrizni, vegye ki a pipát a <b>Fájl &gt; Local History &gt; Keep Local History</b> elől. A parancsok a <a href="/docs/customize/title-bar-and-palette/">parancspalettán</a> is megvannak: írja be, hogy <code>history</code>.</p>
+<div class="callout"><p>A helyi előzményekhez a beállításmappának a számítógépén kell lennie, ezért ez az asztali programban érhető el, a webalkalmazásban nem.</p></div>

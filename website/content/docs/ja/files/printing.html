@@ -1,0 +1,39 @@
+<!--
+title: 印刷と PDF への保存
+nav: 印刷
+seo: 文書を印刷する、PDF として保存する
+description: NotepadEX から、構文の色、行番号、余白、ヘッダーとフッター付きで文書を印刷したり、PDF として保存したりできます。Windows、macOS、Linux、Web のどれでも使えます。
+-->
+<p><b>ファイル &gt; 印刷...</b>（<kbd>Ctrl+P</kbd>）は、アクティブな文書を構文の色付きで印刷します。レイアウトは <b>設定 &gt; 環境設定 &gt; 印刷</b> の設定に従います。</p>
+
+<h2>印刷する、PDF として保存する</h2>
+<p>NotepadEX は文書を印刷用のページに変換し、Web ブラウザーで開いてブラウザーの印刷ダイアログを表示します。このダイアログにはコンピューター上のすべてのプリンターが表示され、どのシステムでも <b>PDF として保存</b> を選べるので、どこでも同じように印刷できます。</p>
+<figure><img src="/docs-img/print-page.webp" alt="行番号と構文の色付きで印刷された Rust ファイルのページ。ヘッダーにファイルのパスと日付、フッターにページ番号がある"><figcaption>ヘッダーとフッター付きで印刷されたページ。</figcaption></figure>
+<div class="os">
+<div data-os="windows,mac,linux" data-label="デスクトップ"><p>ページは既定のブラウザーで開きます。プリンター、または <b>PDF として保存</b>（Windows では <b>Microsoft Print to PDF</b> も使えます）を選んで印刷します。</p></div><!-- /panel -->
+<div data-os="web" data-label="Web アプリ"><p>ページはブラウザーの新しいタブで開きます。何も開かない場合は、サイトのポップアップを許可してからもう一度印刷してください。</p></div><!-- /panel -->
+</div><!-- /os -->
+<p><b>ファイル &gt; 今すぐ印刷</b> は、先に設定で止まることなく同じページを印刷します。実際にはどちらもブラウザーのダイアログで終わります。</p>
+
+<h2>印刷の設定</h2>
+<p><b>設定 &gt; 環境設定 &gt; 印刷</b> には Notepad++ と同じオプションがあります。</p>
+<figure><img src="/docs-img/prefs-print.webp" alt="環境設定の印刷ページ。行番号、色のオプション、余白、ヘッダーとフッターの各部分がある"><figcaption>環境設定 &gt; 印刷。</figcaption></figure>
+<ul>
+<li><b>行番号を印刷する</b>: 各行の左に行番号を印刷します。</li>
+<li><b>formfeed制御文字を改ページとして扱う</b>: 改ページ文字（<code>\f</code>）で新しいページを始めます。</li>
+<li><b>色</b>: <b>編集画面の表示のまま</b>（背景も含めて画面どおり）、<b>反転</b>、<b>白地に黒文字</b>、<b>背景色なし</b>（白い紙に色付きの文字）。</li>
+<li><b>余白設定(単位 mm)</b>。0 にすると余白はプリンターに任せます。</li>
+<li><b>ヘッダーとフッター</b>: 左、中央、右の各部分。それぞれ太字や斜体にもできます。</li>
+</ul>
+<h3>ヘッダーとフッターの変数</h3>
+<p><b>特殊変数:</b> で変数を選び、<b>追加</b> をクリックすると、その部分に挿入されます。変数は印刷される各ページに繰り返し表示されます。</p>
+<table>
+<thead><tr><th>変数</th><th>印刷される内容</th></tr></thead>
+<tbody>
+<tr><td><code>$(FULL_CURRENT_PATH)</code></td><td>ファイルのフルパス</td></tr>
+<tr><td><code>$(FILE_NAME)</code></td><td>ファイル名</td></tr>
+<tr><td><code>$(CURRENT_PRINTING_PAGE)</code></td><td>ページ番号</td></tr>
+<tr><td><code>$(SHORT_DATE)</code>、<code>$(LONG_DATE)</code>、<code>$(TIME)</code></td><td>印刷した日付と時刻</td></tr>
+</tbody>
+</table>
+<p>ターミナルから <code>notepadex -quickPrint file.txt</code> を実行すると、ファイルを印刷して再び閉じます。</p>

@@ -1,0 +1,37 @@
+<!--
+title: Panel Výsledky hľadania
+nav: Výsledky hľadania
+seo: Práca s panelom Výsledky hľadania
+description: Panel Výsledky hľadania v NotepadEX: skoky medzi zhodami cez F4, hľadanie vo výsledkoch, kopírovanie riadkov či ciest, otváranie súborov a staršie hľadania.
+-->
+<p>Hľadať všetko, Hľadať v súboroch a Hľadať v projektoch vypisujú zhody v paneli Výsledky hľadania, ukotvenom pod editorom. Každé hľadanie je blok s hľadaným textom a počtom zásahov, za ktorým nasleduje každý súbor s riadkami, ktoré zodpovedajú.</p>
+<figure><img src="/docs-img/find-in-results.webp" alt="Panel Výsledky hľadania s otvoreným dialógom Hľadať vo výsledkoch vyhľadávania nad ním, ktorý ponúka Vyhľadávať iba v nájdených riadkoch, možnosti zhody a režimy vyhľadávania"><figcaption>Hľadanie vo výsledkoch.</figcaption></figure>
+
+<h2>Prechod na zhody</h2>
+<ul>
+<li>Dvojitým kliknutím na riadok otvoríte súbor na tom mieste s vybranou zhodou.</li>
+<li><kbd>F4</kbd> prejde na ďalší výsledok a <kbd>Shift+F4</kbd> na predchádzajúci, odkiaľkoľvek (<b>Hľadať &gt; Ďalší výsledok hľadania / Predchádzajúci výsledok hľadania</b>).</li>
+<li><kbd>F7</kbd> (<b>Hľadať &gt; Okno s výsledkami hľadania</b>) presunie klávesnicu do panela a späť.</li>
+</ul>
+
+<h2>Ponuka panela</h2>
+<p>Po kliknutí pravým tlačidlom na panel máte k dispozícii:</p>
+<table>
+<thead><tr><th>Položka</th><th>Čo robí</th></tr></thead>
+<tbody>
+<tr><td>Vyhľadať v týchto výsledkoch hľadania</td><td>Nové hľadanie v nájdených súboroch alebo riadkoch; zaškrtnutím <b>Vyhľadávať iba v nájdených riadkoch</b> výsledky zúžite</td></tr>
+<tr><td>Zavrieť tieto výsledky vyhľadávania</td><td>Odstráni blok tohto hľadania</td></tr>
+<tr><td>Zbaliť všetko, Rozbaliť všetko</td><td>Zbalí bloky na ich nadpisy</td></tr>
+<tr><td>Kopírovať, Kopírovať vybrané riadky, Kopírovať vybrané cesty k súborom</td><td>Skopíruje nájdený text, celé riadky alebo cesty k súborom</td></tr>
+<tr><td>Vybrať všetko, Vymazať všetko</td><td>Vyberie alebo odstráni všetky výsledky</td></tr>
+<tr><td>Otvoriť vybrané cesty k súborom</td><td>Otvorí súbory vybraných výsledkov</td></tr>
+<tr><td>Zalamovať dlhé riadky</td><td>Zalomí dlhé riadky výsledkov</td></tr>
+<tr><td>Vymazať pri každom hľadaní</td><td>Pri každom novom hľadaní nahradí staré výsledky namiesto ich doplnenia</td></tr>
+</tbody>
+</table>
+
+<h2>Využívajú ho aj jazykové servery</h2>
+<p>Príkazy <a href="/docs/code/language-servers/">jazykových serverov</a> ako <b>Find All References</b>, <b>Show Calls To</b> a <b>Show Problems</b> vypisujú výsledky do toho istého panela, takže pre ne fungujú rovnaké klávesy aj ponuka.</p>
+
+<h2>Nastavenia a ukotvenie</h2>
+<p><b>Predvoľby &gt; Vyhľadávanie</b> môže zobraziť jednu položku na riadok, aj keď má riadok viac zhôd. Ako ostatné panely, aj panel Výsledky hľadania môžete presunúť na inú stranu okna alebo ho nechať plávať; pozrite si <a href="/docs/files/workspace-and-projects/">Pracovný priestor a projekty</a>.</p>

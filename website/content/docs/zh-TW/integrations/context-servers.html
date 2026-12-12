@@ -1,0 +1,33 @@
+<!--
+title: 情境伺服器（NotepadEX 中的 MCP 伺服器）
+nav: 情境伺服器
+seo: 在 NotepadEX 中執行 MCP 情境伺服器
+description: 從 Extensions > Context Servers 啟動 Zed 擴充功能的 MCP 伺服器或你自己的伺服器，並把它們的工具、提示和資源的結果放進文件中。
+-->
+<p><a href="/docs/integrations/claude-mcp/">MCP 伺服器</a>讓助理能使用 NotepadEX。情境伺服器則反過來：由 NotepadEX 自己啟動 MCP 伺服器，讓你直接使用它們的工具、提示和資源，並把結果放進你的文件中。這些伺服器來自 <a href="/docs/extensions/zed-extensions/">Zed 擴充功能</a>，或來自你自己的設定。</p>
+<figure><img src="/docs-img/context-servers.webp" alt="Context Servers 視窗中有一個執行中的伺服器，包含 Tools、Prompts 和 Resources 頁籤、以 JSON 撰寫的工具參數，以及 Call Tool 按鈕"><figcaption>Extensions &gt; Context Servers。</figcaption></figure>
+
+<h2 id="use">使用情境伺服器</h2>
+<ol class="steps" data-howto="在 NotepadEX 中呼叫 MCP 情境伺服器的工具">
+<li>選擇 <b>Extensions &gt; Context Servers...</b>。它會列出已啟用擴充功能的伺服器，以及你在設定中加入的伺服器。</li>
+<li>按一下伺服器旁的 <b>Start</b>。伺服器執行後，會列出它的 <b>Tools</b>、<b>Prompts</b> 和 <b>Resources</b>，以及各自的數量。</li>
+<li>選擇一個工具，填寫它的 <b>Arguments (JSON):</b>，然後按一下 <b>Call Tool</b>。如果是提示，請填寫參數並按一下 <b>Get Prompt</b>；如果是資源，請按一下 <b>Read Resource</b>。</li>
+<li>選擇 <b>Insert at Caret</b> 或 <b>Open in New Tab</b> 來處理結果。</li>
+</ol>
+<p><b>Stop</b> 會結束伺服器。如果伺服器需要設定（例如 API 金鑰），視窗會在 <b>Setting it up</b> 下方顯示。</p>
+
+<h2 id="settings">設定與你自己的伺服器</h2>
+<p><b>Extensions &gt; Extension Settings</b> 會開啟 <code>extension-settings.json</code>，格式和 Zed 的設定相同。其中的 <code>context_servers</code> 區段存放擴充功能伺服器的設定，也可以加入你自己的伺服器：任何以程式形式執行的 MCP 伺服器都可以。</p>
+<pre><code>{
+  "context_servers": {
+    // settings for an extension's server
+    "mcp-server-github": { "settings": { "github_personal_access_token": "..." } },
+    // a server of your own
+    "filesystem": {
+      "command": "npx",
+      "args": ["-y", "@modelcontextprotocol/server-filesystem", "/home/me/notes"]
+    }
+  }
+}</code></pre>
+<p><code>command</code> 也可以和 Zed 一樣，是一個包含 <code>path</code>、<code>args</code> 和 <code>env</code> 的物件。</p>
+<div class="callout"><p>情境伺服器會在你的電腦上執行程式，因此只在桌面程式中提供。請只從你信任的來源安裝擴充功能。</p></div>

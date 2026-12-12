@@ -1,0 +1,44 @@
+<!--
+title: Cửa sổ, bảng và kéo thẻ
+nav: Cửa sổ và bảng
+seo: Nhiều cửa sổ, kéo thẻ và neo bảng
+description: Kéo một thẻ ra khỏi NotepadEX để mở nó trong cửa sổ mới hoặc chuyển sang cửa sổ khác, và neo các bảng bên vào bất kỳ cạnh nào của cửa sổ hoặc để chúng nổi.
+-->
+<p>NotepadEX có thể chạy nhiều cửa sổ cạnh nhau, và các thẻ di chuyển giữa chúng bằng cách kéo và thả, kể cả các thay đổi chưa lưu. Các bảng quanh trình soạn thảo, từ Thư mục như là không gian làm việc đến terminal, có thể nằm ở bất kỳ cạnh nào của cửa sổ hoặc nổi phía trên nó.</p>
+
+<h2 id="windows">Nhiều cửa sổ</h2>
+<figure><img src="/docs-img/tab-drag-new-window.webp" alt="Ba cửa sổ NotepadEX trên một màn hình, một trong số đó được tạo bằng cách kéo một thẻ ra khỏi cửa sổ khác"><figcaption>Một thẻ được kéo ra thành cửa sổ riêng.</figcaption></figure>
+<div class="os">
+<div data-os="windows,mac,linux" data-label="Máy tính">
+<ul>
+<li>Kéo một thẻ ra khỏi thanh thẻ và thả nó bên ngoài mọi cửa sổ NotepadEX: nó sẽ mở trong một cửa sổ mới ngay tại chỗ bạn thả.</li>
+<li>Còn nếu thả nó lên một cửa sổ NotepadEX khác, nó sẽ chuyển vào cửa sổ đó.</li>
+<li>Dù bằng cách nào, tài liệu vẫn giữ các thay đổi chưa lưu: không có gì bị lưu hay bị mất trong quá trình đó.</li>
+<li>Nhấp chuột phải vào một thẻ và chọn <b>Di chuyển đến hiện thể mới</b> hoặc <b>Mở trong hiện thể mới</b>, như trong Notepad++.</li>
+<li>Chạy <code>notepadex --new-window</code> (hoặc <code>-multiInst</code>) để mở một cửa sổ mới từ terminal.</li>
+</ul>
+<p>Mỗi cửa sổ giữ các thẻ và phiên làm việc riêng, và các cửa sổ có thể được <a href="/docs/sync/synced-sessions/">đồng bộ giữa các thiết bị của bạn</a>.</p>
+</div><!-- /panel -->
+<div data-os="web" data-label="Ứng dụng web">
+<p>Ứng dụng web chỉ có một cửa sổ, nên kéo một thẻ chỉ di chuyển nó đến vị trí khác trên thanh thẻ. Mở ứng dụng web trong thẻ trình duyệt thứ hai để có cửa sổ thứ hai.</p>
+</div><!-- /panel -->
+</div><!-- /os -->
+<p>Để hiển thị hai tài liệu trong cùng một cửa sổ, hãy dùng khung nhìn thứ hai: nhấp chuột phải vào một thẻ và chọn <b>Di chuyển đến khung nhìn khác</b> hoặc <b>Sao đôi sang khung nhìn khác</b>. Xem <a href="/docs/editing/tabs-and-views/">Thẻ và khung nhìn</a>.</p>
+
+<h2 id="panels">Các bảng</h2>
+<p>Các bảng trong menu Xem (Thư mục như là không gian làm việc, Danh sách tài liệu, Bản đồ tài liệu, Danh sách hàm, các Bảng Dự án, Lịch sử bảng tạm, Bảng chèn ASCII) và những bảng mà NotepadEX bổ sung (Git, Markdown Preview, terminal, kết quả tìm kiếm) đều neo theo cùng một cách.</p>
+<figure><img src="/docs-img/panels.webp" alt="NotepadEX với bảng Thư mục như là không gian làm việc ở bên trái, hai tài liệu trong các thẻ, và Bản đồ tài liệu cùng Danh sách hàm ở bên phải"><figcaption>Các bảng được neo ở cả hai bên trình soạn thảo.</figcaption></figure>
+<h3>Di chuyển một bảng</h3>
+<ol class="steps" data-howto="Neo một bảng vào cạnh khác của cửa sổ NotepadEX">
+<li>Kéo bảng bằng thanh tiêu đề của nó, thanh có tên bảng.</li>
+<li>Đưa nó đến gần một cạnh của cửa sổ. Cạnh đó sáng lên ở nơi bảng sẽ được neo.</li>
+<li>Thả ra. Nếu thả ở bất kỳ chỗ nào khác, bảng sẽ nổi ngay tại chỗ bạn thả.</li>
+</ol>
+<figure><img src="/docs-img/dock-drag.webp" alt="Một bảng đang được kéo đến cạnh phải của cửa sổ, nơi được tô sáng màu vàng ở vị trí nó sẽ được neo"><figcaption>Kéo một bảng: cạnh nơi nó sẽ được neo sáng lên.</figcaption></figure>
+<h3>Neo từ menu</h3>
+<p>Nút ▾ trên thanh tiêu đề mở một menu với <b>Dock Left</b>, <b>Dock Right</b>, <b>Dock Top</b>, <b>Dock Bottom</b> và <b>Unpin (Float)</b>. Nút × đóng bảng.</p>
+<figure><img src="/docs-img/dock-menu.webp" alt="Menu neo trên thanh tiêu đề của một bảng với Dock Left, Dock Right, Dock Top, Dock Bottom và Unpin (Float)"><figcaption>Menu neo.</figcaption></figure>
+<h3>Bảng nổi</h3>
+<p>Một bảng được bỏ ghim sẽ nổi trên trình soạn thảo trong một cửa sổ riêng mà bạn có thể di chuyển và đổi kích thước. Neo lại nó từ menu ▾ hoặc bằng cách kéo đến một cạnh.</p>
+<figure><img src="/docs-img/panels-floating.webp" alt="Bảng Git và terminal nổi trên trình soạn thảo"><figcaption>Các bảng nổi.</figcaption></figure>
+<p>Các bảng được neo ở cùng một cạnh sẽ chia sẻ cạnh đó, với một thẻ cho mỗi bảng ở dưới cùng. Vị trí của mọi bảng được ghi nhớ cho lần khởi động sau.</p>

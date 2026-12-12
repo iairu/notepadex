@@ -1,0 +1,45 @@
+<!--
+title: Sesiones, instantáneas y copias de seguridad
+nav: Sesiones y copias
+seo: Sesiones, instantáneas y copias de seguridad
+description: Cómo vuelve a abrir NotepadEX tus archivos y conserva lo no guardado entre inicios, guarda archivos de sesión y hace copias .bak antes de sobrescribir.
+-->
+<p>Cierra NotepadEX con una docena de pestañas abiertas, algunas nunca guardadas, y la próxima vez las volverá a abrir todas, con el cursor donde lo dejaste. Esta página explica los ajustes que hay detrás, en <b>Configuración &gt; Preferencias &gt; Copias de seguridad</b>, y los archivos de sesión que puedes guardar y cargar tú mismo.</p>
+
+<figure><img src="/docs-img/prefs-backup.webp" alt="La página Copias de seguridad de Preferencias con Recordar la sesión actual, Automatizar copias de seguridad y de sesiones cada 7 segundos, la ruta de las copias y Copia de seguridad al guardar"><figcaption>Preferencias &gt; Copias de seguridad.</figcaption></figure>
+
+<h2 id="remember">Recordar la sesión</h2>
+<p><b>Recordar la sesión actual en el próximo inicio</b> (activado de forma predeterminada) vuelve a abrir los archivos que estaban abiertos cuando cerraste NotepadEX, en el mismo orden, con su codificación, sus finales de línea y la posición del cursor.</p>
+<p><b>Recordar los archivos inaccesibles de la sesión anterior</b> conserva una pestaña para un archivo que falta al iniciar, por ejemplo en una unidad que no está conectada, en lugar de descartarlo.</p>
+<p>Para iniciar una vez sin la última sesión, ejecuta <code>notepadex -nosession</code>.</p>
+
+<h2 id="snapshot">Instantánea de sesión y copia de seguridad periódica</h2>
+<p>Con <b>Automatizar copias de seguridad y de sesiones</b> activado (lo predeterminado), NotepadEX también guarda tus cambios sin guardar, y los documentos que nunca se han guardado, cada pocos segundos (7 de forma predeterminada, ajustable junto a la casilla). Así, al salir no te pregunta si quieres guardar: todo vuelve tal como estaba, aún sin guardar, incluso después de un cierre inesperado o un corte de luz.</p>
+<div class="os">
+<div data-os="windows" data-label="Windows"><p>La instantánea se guarda en <code>%APPDATA%\NotepadEX\sessions\</code>, que aparece como solo lectura en <b>Guardar en</b>.</p></div><!-- /panel -->
+<div data-os="mac" data-label="macOS"><p>La instantánea se guarda en <code>~/Library/Application Support/NotepadEX/sessions/</code>, que aparece como solo lectura en <b>Guardar en</b>.</p></div><!-- /panel -->
+<div data-os="linux" data-label="Linux"><p>La instantánea se guarda en <code>~/.config/notepadex/sessions/</code>, que aparece como solo lectura en <b>Guardar en</b>.</p></div><!-- /panel -->
+<div data-os="web" data-label="Aplicación web"><p>La aplicación web siempre funciona así: tus pestañas y el texto sin guardar se conservan en el almacenamiento del navegador para este sitio. Si borras los datos del sitio en el navegador, se eliminan.</p></div><!-- /panel -->
+</div><!-- /os -->
+<p>Desactiva la instantánea y NotepadEX vuelve a comportarse como un editor clásico: pregunta por cada documento sin guardar al cerrarlo.</p>
+
+<h2 id="session-files">Guardar y cargar archivos de sesión</h2>
+<p>Un archivo de sesión enumera un conjunto de archivos abiertos, para que puedas cambiar entre proyectos completos. <b>Archivo &gt; Guardar sesión...</b> escribe las pestañas abiertas en un archivo, y <b>Archivo &gt; Cargar sesión...</b> abre los archivos de uno. El formato es el de Notepad++, así que las sesiones de Notepad++ también se cargan.</p>
+<p>Para iniciar con un archivo de sesión, pásalo con <code>-openSession</code>: <code>notepadex -openSession work.session</code>. Para llevar tus pestañas abiertas a otro ordenador, usa las <a href="/docs/sync/synced-sessions/">sesiones sincronizadas</a>.</p>
+
+<h2 id="backup-on-save">Copia de seguridad al guardar</h2>
+<p><b>Copia de seguridad</b> al guardar copia un archivo justo antes de que Guardar lo sobrescriba:</p>
+<table>
+<thead><tr><th>Opción</th><th>La copia</th></tr></thead>
+<tbody>
+<tr><td>Ninguna</td><td>Sin copia (lo predeterminado)</td></tr>
+<tr><td>Copia simple</td><td><code>name.bak</code> junto al archivo, sustituida en cada guardado</td></tr>
+<tr><td>Copia detallada</td><td><code>nppBackup/name.YYYY-MM-DD_HHMMSS.bak</code> junto al archivo, una nueva en cada guardado</td></tr>
+</tbody>
+</table>
+<p>Marca <b>Usar esta carpeta para las copias personalizadas</b> y elige una carpeta para guardar allí las copias. Para un historial de guardados que puedas explorar y comparar, el <a href="/docs/files/local-history/">historial local</a> suele ser más cómodo.</p>
+
+<h2 id="network-paths">Rutas de red</h2>
+<p>En Windows, abrir un archivo de una carpeta compartida en red (<code>\\server\share\...</code>) hace que Windows inicie sesión en ese servidor con tu cuenta, lo que podría entregar tus credenciales a un servidor en el que no confías. Por eso, como Notepad++, NotepadEX pregunta con un aviso <b>Network Path Warning</b> antes de abrir por su cuenta un archivo así: desde la última sesión al iniciar, desde <b>Archivo &gt; Cargar sesión</b>, desde un área de trabajo de un Panel de proyecto o desde un enlace <code>file://</code>. Los archivos que abres tú con <b>Archivo &gt; Abrir</b> o desde la línea de comandos se abren sin preguntar.</p>
+<figure><img src="/docs-img/network-path-warning.webp" alt="El cuadro de diálogo Network Path Warning, que pregunta si cargar un archivo de una carpeta compartida en red"><figcaption>El aviso Network Path Warning.</figcaption></figure>
+<p>Tus respuestas, incluidos los servidores que permites siempre, se guardan en <code>serverWhiteList.xml</code> en la carpeta de configuración.</p>

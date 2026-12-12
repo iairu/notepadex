@@ -1,0 +1,29 @@
+<!--
+title: Câu hỏi thường gặp
+nav: FAQ
+seo: Câu hỏi thường gặp về NotepadEX
+description: Giải đáp câu hỏi thường gặp về NotepadEX: quan hệ với Notepad++, chi phí, hệ thống hỗ trợ, trình cắm, quyền riêng tư, AI và cách nhận trợ giúp.
+-->
+<p>Câu trả lời ngắn cho những câu hỏi được hỏi nhiều nhất. Với mọi điều khác, hãy <a href="{{newissue}}">mở một issue</a> và chúng tôi sẽ phản hồi bạn.</p>
+
+<h2 id="about">Về NotepadEX</h2>
+<details class="faq"><summary>NotepadEX là gì?</summary><p>Một bản xây dựng lại Notepad++ bằng Rust, được thiết kế để mở rộng. Nó giữ nguyên menu, hộp thoại, thiết đặt và phím tắt của Notepad++, chạy trên Windows, macOS, Linux và trong trình duyệt, và bổ sung những gì các trình soạn thảo mới hơn có: bảng lệnh, máy chủ ngôn ngữ, git, terminal, tiện ích Zed và máy chủ MCP cho trợ lý AI.</p></details>
+<details class="faq"><summary>NotepadEX có phải do nhóm Notepad++ làm ra không?</summary><p>Không. NotepadEX là một dự án độc lập. Nó tái sử dụng các tài nguyên mã nguồn mở của Notepad++, như bản dịch và chủ đề, theo giấy phép GNU GPL, và ghi công Notepad++ trong hộp thoại giới thiệu.</p></details>
+<details class="faq"><summary>NotepadEX có miễn phí không?</summary><p>Có. NotepadEX là phần mềm tự do theo Giấy phép Công cộng GNU, phiên bản 3. Không có phiên bản trả phí và không cần tài khoản.</p></details>
+<details class="faq"><summary>Nó chạy trên những hệ thống nào?</summary><p>Windows (x64), macOS (Apple silicon và Intel), Linux, và mọi trình duyệt hiện đại qua ứng dụng web tại notepadex.com/app. Xem <a href="/docs/getting-started/install/">Cài đặt NotepadEX</a>.</p></details>
+<details class="faq"><summary>Tôi có dùng được thiết đặt Notepad++ của mình không?</summary><p>Có. NotepadEX đọc các tệp của Notepad++: config.xml, shortcuts.xml, stylers.xml, chủ đề, phiên làm việc và không gian làm việc. Xem <a href="/docs/getting-started/coming-from-notepad-plus-plus/">Chuyển từ Notepad++ sang</a>.</p></details>
+
+<h2 id="features">Tính năng</h2>
+<details class="faq"><summary>Trình cắm Notepad++ có hoạt động không?</summary><p>Trên Windows, NotepadEX nạp các DLL trình cắm của Notepad++ và Quản trị trình cắm cài đặt chúng. Trên macOS và Linux chúng không thể chạy, nhưng MIME Tools, Converter và NppExport tích hợp sẵn vẫn có, và tiện ích Zed đáp ứng phần lớn nhu cầu còn lại. Xem <a href="/docs/extensions/notepad-plus-plus-plugins/">Trình cắm Notepad++</a>.</p></details>
+<details class="faq"><summary>NotepadEX có AI không?</summary><p>NotepadEX không có khung trò chuyện riêng. Máy chủ MCP tích hợp sẵn của nó, tắt cho đến khi bạn bật lên, cho phép Claude Code, Claude Desktop, Cursor, Copilot và các trợ lý khác đọc và sửa các tài liệu đang mở của bạn. Xem <a href="/docs/integrations/claude-mcp/">Kết nối Claude</a>.</p></details>
+<details class="faq"><summary>Tôi có mở được tệp rất lớn không?</summary><p>Có. Sở thích &gt; Hiệu năng tắt các tính năng tốn tài nguyên cho các tệp vượt quá kích thước bạn chọn, giống như Notepad++, nên các tệp nhật ký lớn vẫn mở và cuộn nhanh.</p></details>
+<details class="faq"><summary>Ứng dụng web có tải tệp của tôi lên không?</summary><p>Không. Ứng dụng web chạy hoàn toàn trong trình duyệt của bạn. Các tệp bạn mở vẫn ở trên thiết bị của bạn, và các thẻ được giữ trong bộ nhớ của trình duyệt. Chỉ có đồng bộ Dropbox, nếu bạn bật nó, mới gửi tài liệu đi, và chỉ gửi đến Dropbox của chính bạn.</p></details>
+
+<h2 id="privacy">Quyền riêng tư</h2>
+<details class="faq"><summary>NotepadEX có thu thập dữ liệu về tôi không?</summary><p>Không. Không có telemetry và không có tài khoản. NotepadEX liên hệ GitHub để kiểm tra phiên bản mới, và các dịch vụ do chính bạn thiết lập, như Dropbox, GitHub Gist, webhook trò chuyện hoặc tải về máy chủ ngôn ngữ.</p></details>
+<details class="faq"><summary>Ai có thể truy cập máy chủ MCP?</summary><p>Chỉ các chương trình trên chính máy tính của bạn. Nó tắt theo mặc định, chỉ lắng nghe trên 127.0.0.1 và từ chối yêu cầu từ các trang web. Bạn cũng có thể chỉ cho phép trợ lý đọc, không cho thay đổi, tài liệu của bạn.</p></details>
+
+<h2 id="support">Hỗ trợ</h2>
+<details class="faq"><summary>Làm sao để nhận trợ giúp?</summary><p>Mở một issue mới trên GitHub và chúng tôi sẽ phản hồi bạn. GitHub issues là kênh hỗ trợ chính của NotepadEX. Xem <a href="/docs/help/get-help/">Nhận trợ giúp</a>.</p></details>
+<details class="faq"><summary>Làm sao để đề xuất tính năng hoặc gửi góp ý?</summary><p>Chọn ? &gt; Submit Feedback... trong NotepadEX, hoặc mở một yêu cầu tính năng trên GitHub.</p></details>
+<details class="faq"><summary>Tôi có thể giúp gì?</summary><p>Báo lỗi, đề xuất tính năng, dịch thuật, hoặc gửi pull request. Mã nguồn có trên <a href="{{repo}}">GitHub</a>.</p></details>

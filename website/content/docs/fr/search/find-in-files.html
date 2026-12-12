@@ -1,0 +1,29 @@
+<!--
+title: Rechercher dans les fichiers
+seo: Rechercher et remplacer dans des dossiers
+description: Cherchez et remplacez dans un dossier et ses sous-dossiers : filtres, dossiers cachés, recherche dans les projets, fichiers non ouverts.
+-->
+<p>Rechercher dans les fichiers parcourt tous les fichiers d’un dossier sans les ouvrir, et liste les résultats dans le panneau des <a href="/docs/search/search-results/">résultats de recherche</a>. Appuyez sur <kbd>Ctrl+Shift+F</kbd> ou choisissez <b>Recherche &gt; Rechercher dans les fichiers</b>.</p>
+<figure><img src="/docs-img/search-results.webp" alt="Le panneau des résultats de recherche sous l’éditeur listant les occurrences d’un mot dans plusieurs fichiers Rust, regroupées par fichier avec les numéros de ligne et le mot trouvé surligné"><figcaption>Résultats de Rechercher dans les fichiers, regroupés par fichier.</figcaption></figure>
+
+<h2>Chercher dans un dossier</h2>
+<ol class="steps" data-howto="Chercher dans tous les fichiers d’un dossier avec NotepadEX">
+<li>Appuyez sur <kbd>Ctrl+Shift+F</kbd>.</li>
+<li>Tapez ce que vous cherchez dans <b>Recherche :</b>.</li>
+<li>Dans <b>Filtres :</b>, indiquez les fichiers à parcourir, séparés par des espaces : <code>*.rs *.toml</code>, ou <code>*.*</code> pour tous les fichiers. Commencez un filtre par <code>!</code> pour exclure des fichiers : <code>*.* !*.min.js</code>. Un filtre comme <code>!\target</code> exclut un dossier.</li>
+<li>Dans <b>Dossier :</b>, choisissez le dossier avec le bouton <b>…</b>, ou cliquez sur <b>&lt;&lt;</b> pour utiliser le dossier du document actuel.</li>
+<li>Cochez <b>Sous-dossiers</b> pour chercher en dessous, et <b>Dossiers cachés</b> pour inclure des dossiers comme <code>.git</code>.</li>
+<li>Cliquez sur <b>Trouver tout</b>.</li>
+</ol>
+<p>Le respect de la casse, les mots entiers et le mode de recherche, y compris les <a href="/docs/search/regular-expressions/">expressions régulières</a>, fonctionnent comme dans un seul document.</p>
+
+<h2>Remplacer dans les fichiers</h2>
+<p>Remplissez <b>Remplacer par :</b> et cliquez sur <b>Remplacer tout</b>. NotepadEX demande confirmation, puis modifie et enregistre chaque fichier concerné, y compris les fichiers qui ne sont pas ouverts.</p>
+<div class="callout warn"><p><b>Le remplacement dans les fichiers ne peut pas être annulé</b> pour les fichiers qui n’étaient pas ouverts, car ils sont enregistrés immédiatement. Utilisez d’abord <b>Trouver tout</b> pour vérifier les résultats, et travaillez dans un dossier sous git, où <a href="/docs/code/git/">Git</a> montre et annule les modifications.</p></div>
+
+<h2>Rechercher dans les projets</h2>
+<p>L’onglet <b>Rechercher dans les projets</b> parcourt les fichiers des <a href="/docs/files/workspace-and-projects/">Panneaux de projet</a> au lieu d’un dossier. Cochez le Panneau de projet #1, #2 ou #3, puis <b>Trouver tout</b> ou <b>Remplacer tout</b>.</p>
+
+<h2>Dossiers réseau</h2>
+<p>Ouvrir des fichiers sur un partage réseau (<code>\\server\share</code>) fait que Windows se connecte à ce serveur. Avant que NotepadEX n’ouvre de lui-même de tels chemins, par exemple depuis une session, il affiche un <b>Network Path Warning</b> où vous pouvez autoriser le serveur une fois ou toujours.</p>
+<figure><img src="/docs-img/network-path-warning.webp" alt="La boîte de dialogue Network Path Warning demandant s’il faut charger un fichier depuis un serveur réseau, avec Skip, Always load from this server et Always load network paths"><figcaption>L’avertissement de chemin réseau.</figcaption></figure>

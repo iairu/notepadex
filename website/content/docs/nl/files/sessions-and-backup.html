@@ -1,0 +1,45 @@
+<!--
+title: Sessies, momentopnamen en back-ups
+nav: Sessies en back-up
+seo: Sessies, sessie-momentopnamen en back-ups
+description: Hoe NotepadEX je bestanden en niet-opgeslagen wijzigingen tussen starts bewaart, sessiebestanden opslaat en .bak-kopieën maakt vóór het overschrijven.
+-->
+<p>Sluit NotepadEX af met een tiental tabbladen open, sommige nooit opgeslagen, en de volgende keer opent het ze allemaal weer, met de cursor waar je hem liet. Deze pagina legt de instellingen daarachter uit, in <b>Instellingen &gt; Voorkeuren &gt; Back-up</b>, en de sessiebestanden die je zelf kunt opslaan en laden.</p>
+
+<figure><img src="/docs-img/prefs-backup.webp" alt="De pagina Back-up van Voorkeuren met Huidige sessie onthouden, Sessie-momentopname en regelmatige back-up elke 7 seconden, de back-upmap en Back-up bij opslaan"><figcaption>Voorkeuren &gt; Back-up.</figcaption></figure>
+
+<h2 id="remember">De sessie onthouden</h2>
+<p><b>Huidige sessie onthouden voor volgende start</b> (standaard aan) opent de bestanden die open waren toen je NotepadEX afsloot opnieuw, in dezelfde volgorde, met hun tekenset, regeleinden en cursorpositie.</p>
+<p><b>Niet-toegankelijke bestanden van vorige sessie onthouden</b> houdt een tabblad voor een bestand dat bij het opstarten ontbreekt, bijvoorbeeld op een schijf die niet is aangesloten, in plaats van het weg te laten.</p>
+<p>Om één keer zonder de laatste sessie te starten, voer je <code>notepadex -nosession</code> uit.</p>
+
+<h2 id="snapshot">Sessie-momentopname en regelmatige back-up</h2>
+<p>Met <b>Sessie-momentopname en regelmatige back-up inschakelen</b> aan (de standaard) bewaart NotepadEX ook je niet-opgeslagen wijzigingen, en documenten die nooit zijn opgeslagen, om de paar seconden (standaard 7, in te stellen naast het selectievakje). Afsluiten vraagt dan niet of je wilt opslaan: alles komt terug zoals het was, nog steeds niet opgeslagen, zelfs na een crash of een stroomstoring.</p>
+<div class="os">
+<div data-os="windows" data-label="Windows"><p>De momentopname wordt bewaard in <code>%APPDATA%\NotepadEX\sessions\</code>, alleen-lezen getoond als <b>Backup-map</b>.</p></div><!-- /panel -->
+<div data-os="mac" data-label="macOS"><p>De momentopname wordt bewaard in <code>~/Library/Application Support/NotepadEX/sessions/</code>, alleen-lezen getoond als <b>Backup-map</b>.</p></div><!-- /panel -->
+<div data-os="linux" data-label="Linux"><p>De momentopname wordt bewaard in <code>~/.config/notepadex/sessions/</code>, alleen-lezen getoond als <b>Backup-map</b>.</p></div><!-- /panel -->
+<div data-os="web" data-label="Web-app"><p>De web-app werkt altijd zo: je tabbladen en niet-opgeslagen tekst worden bewaard in de opslag van de browser voor deze site. Als je de sitegegevens in de browser wist, worden ze verwijderd.</p></div><!-- /panel -->
+</div><!-- /os -->
+<p>Zet je de momentopname uit, dan gedraagt NotepadEX zich weer als een klassieke editor: het vraagt bij het sluiten naar elk niet-opgeslagen document.</p>
+
+<h2 id="session-files">Sessiebestanden opslaan en laden</h2>
+<p>Een sessiebestand bevat een lijst geopende bestanden, zodat je tussen hele projecten kunt wisselen. <b>Bestand &gt; Sessie opslaan...</b> schrijft de geopende tabbladen naar een bestand, en <b>Bestand &gt; Sessie laden...</b> opent de bestanden uit een sessie. De indeling is die van Notepad++, dus sessies uit Notepad++ worden ook geladen.</p>
+<p>Om met een sessiebestand te starten, geef je het mee met <code>-openSession</code>: <code>notepadex -openSession work.session</code>. Om je geopende tabbladen naar een andere computer mee te nemen, gebruik je <a href="/docs/sync/synced-sessions/">gesynchroniseerde sessies</a>.</p>
+
+<h2 id="backup-on-save">Back-up bij opslaan</h2>
+<p><b>Back-up bij opslaan</b> kopieert een bestand vlak voordat Opslaan het overschrijft:</p>
+<table>
+<thead><tr><th>Keuze</th><th>De kopie</th></tr></thead>
+<tbody>
+<tr><td>Geen</td><td>Geen kopie (de standaard)</td></tr>
+<tr><td>Eenvoudige back-up</td><td><code>name.bak</code> naast het bestand, vervangen bij elke opslag</td></tr>
+<tr><td>Uitgebreide back-up</td><td><code>nppBackup/name.YYYY-MM-DD_HHMMSS.bak</code> naast het bestand, een nieuwe bij elke opslag</td></tr>
+</tbody>
+</table>
+<p>Vink <b>Aangepaste map voor back-up</b> aan en kies een map om de kopieën daar te bewaren. Voor een geschiedenis van opslagen die je kunt bekijken en vergelijken, is de <a href="/docs/files/local-history/">lokale geschiedenis</a> meestal handiger.</p>
+
+<h2 id="network-paths">Netwerkpaden</h2>
+<p>Op Windows laat het openen van een bestand op een netwerkshare (<code>\\server\share\...</code>) Windows met je account bij die server inloggen, waardoor je inloggegevens bij een server terecht kunnen komen die je niet vertrouwt. Daarom vraagt NotepadEX, net als Notepad++, met een <b>Waarschuwing voor netwerkpad</b> voordat het zo'n bestand uit zichzelf opent: uit de laatste sessie bij het opstarten, via <b>Bestand &gt; Sessie laden</b>, vanuit een werkruimte van een projectpaneel of via een <code>file://</code>-link. Bestanden die je zelf opent met <b>Bestand &gt; Openen</b> of op de opdrachtregel, openen zonder vraag.</p>
+<figure><img src="/docs-img/network-path-warning.webp" alt="Het dialoogvenster Waarschuwing voor netwerkpad dat vraagt of een bestand van een netwerkshare geladen moet worden"><figcaption>De waarschuwing voor netwerkpaden.</figcaption></figure>
+<p>Je antwoorden, inclusief servers die je altijd toestaat, worden bewaard in <code>serverWhiteList.xml</code> in de instellingenmap.</p>

@@ -1,0 +1,63 @@
+<!--
+title: Reguläre Ausdrücke
+seo: Reguläre Ausdrücke zum Suchen und Ersetzen
+description: Reguläre Ausdrücke in Suchen, Ersetzen und In Dateien suchen: Syntax, Gruppen, Änderung der Schreibweise und Bedingungen, mit Beispielen.
+-->
+<p>Wählen Sie im Suchdialog unter <b>Suchmodus</b> die Option <b>Reguläre Ausdrücke</b>, um mit Mustern zu suchen. NotepadEX verwendet eine Rust-Engine für reguläre Ausdrücke mit Lookaround und Rückverweisen und liest Ersetzungen im selben Format wie Notepad++.</p>
+
+<h2>Die Grundlagen</h2>
+<table>
+<thead><tr><th>Muster</th><th>Passt auf</th></tr></thead>
+<tbody>
+<tr><td><code>.</code></td><td>Jedes Zeichen außer einem Zeilenumbruch (mit <b>. findet \r und \n</b> wirklich jedes)</td></tr>
+<tr><td><code>\d</code>, <code>\w</code>, <code>\s</code></td><td>Eine Ziffer, ein Wortzeichen, ein Leerzeichen, Tabulator oder Zeilenumbruch</td></tr>
+<tr><td><code>\D</code>, <code>\W</code>, <code>\S</code></td><td>Alles außer diesen</td></tr>
+<tr><td><code>[abc]</code>, <code>[^abc]</code>, <code>[a-z]</code></td><td>Eines der Zeichen, keines davon, ein Bereich</td></tr>
+<tr><td><code>*</code>, <code>+</code>, <code>?</code>, <code>{2,5}</code></td><td>Null oder mehr, eins oder mehr, optional, zwei- bis fünfmal; hängen Sie <code>?</code> an, um so wenig wie möglich zu erfassen</td></tr>
+<tr><td><code>^</code>, <code>$</code></td><td>Anfang und Ende einer Zeile</td></tr>
+<tr><td><code>\b</code></td><td>Eine Wortgrenze</td></tr>
+<tr><td><code>(…)</code>, <code>(?&lt;name&gt;…)</code>, <code>(?:…)</code></td><td>Eine nummerierte Gruppe, eine benannte Gruppe, eine nicht erfassende Gruppe</td></tr>
+<tr><td><code>a|b</code></td><td>Eines von beiden</td></tr>
+<tr><td><code>(?=…)</code>, <code>(?!…)</code>, <code>(?&lt;=…)</code>, <code>(?&lt;!…)</code></td><td>Gefolgt von, nicht gefolgt von, vorausgegangen von, nicht vorausgegangen von</td></tr>
+<tr><td><code>\1</code></td><td>Noch einmal derselbe Text wie Gruppe 1</td></tr>
+<tr><td><code>(?i)</code></td><td>Ab hier Groß-/Kleinschreibung ignorieren</td></tr>
+<tr><td><code>\r</code>, <code>\n</code>, <code>\t</code>, <code>\x{263A}</code></td><td>Wagenrücklauf, Zeilenvorschub, Tabulator, ein Zeichen per Code</td></tr>
+</tbody>
+</table>
+
+<h2>Ersetzungstext</h2>
+<table>
+<thead><tr><th>In Ersetzen durch</th><th>Fügt ein</th></tr></thead>
+<tbody>
+<tr><td><code>$1</code>, <code>\1</code>, <code>${1}</code></td><td>Gruppe 1</td></tr>
+<tr><td><code>${name}</code>, <code>$+{name}</code></td><td>Eine benannte Gruppe</td></tr>
+<tr><td><code>$0</code>, <code>$&amp;</code></td><td>Den ganzen Treffer</td></tr>
+<tr><td><code>$$</code></td><td>Ein Dollarzeichen</td></tr>
+<tr><td><code>\n</code>, <code>\r</code>, <code>\t</code></td><td>Zeilenvorschub, Wagenrücklauf, Tabulator</td></tr>
+<tr><td><code>\U</code> … <code>\E</code>, <code>\L</code> … <code>\E</code></td><td>Groß- oder Kleinbuchstaben bis <code>\E</code></td></tr>
+<tr><td><code>\u</code>, <code>\l</code></td><td>Das nächste Zeichen als Groß- oder Kleinbuchstabe</td></tr>
+<tr><td><code>(?1yes:no)</code></td><td><code>yes</code>, wenn Gruppe 1 gepasst hat, sonst <code>no</code></td></tr>
+</tbody>
+</table>
+
+<h2>Beispiele</h2>
+<table>
+<thead><tr><th>Aufgabe</th><th>Suchen nach</th><th>Ersetzen durch</th></tr></thead>
+<tbody>
+<tr><td>Leerzeichen am Zeilenende löschen</td><td><code>[ \t]+$</code></td><td>(leer)</td></tr>
+<tr><td>Leere Zeilen löschen</td><td><code>^\s*\r?\n</code></td><td>(leer)</td></tr>
+<tr><td>„Nachname, Vorname“ zu „Vorname Nachname“ umstellen</td><td><code>(\w+), (\w+)</code></td><td><code>$2 $1</code></td></tr>
+<tr><td>Aus 2026-12-31 wird 31.12.2026</td><td><code>(\d{4})-(\d{2})-(\d{2})</code></td><td><code>$3.$2.$1</code></td></tr>
+<tr><td>Das erste Wort jeder Zeile großschreiben</td><td><code>^(\w)</code></td><td><code>\u$1</code></td></tr>
+<tr><td>HTML-Tag-Namen kleinschreiben</td><td><code>&lt;(/?)(\w+)</code></td><td><code>&lt;$1\L$2</code></td></tr>
+<tr><td>Jede Zeile in Anführungszeichen setzen und ein Komma anhängen</td><td><code>^(.*)$</code></td><td><code>"$1",</code></td></tr>
+<tr><td>Zeilen finden, die kein TODO enthalten</td><td><code>^(?!.*TODO).*$</code></td><td></td></tr>
+<tr><td>Ein doppelt geschriebenes Wort finden</td><td><code>\b(\w+)\s+\1\b</code></td><td><code>$1</code></td></tr>
+</tbody>
+</table>
+
+<h2>Unterschiede zu Notepad++</h2>
+<p>Notepad++ verwendet die Boost-Engine. NotepadEX liest dasselbe Ersetzungsformat, einschließlich Änderungen der Schreibweise und Bedingungen, und die gängige Suchsyntax ist dieselbe. Einige nur in Boost vorhandene Konstrukte werden nicht unterstützt, etwa das Maskieren mit <code>\Q…\E</code> und possessive Quantoren wie <code>a++</code>. „Nur ganze Wörter suchen“ ist im Modus für reguläre Ausdrücke wie in Notepad++ ausgegraut; verwenden Sie stattdessen <code>\b</code>.</p>
+
+<h2>Vor dem Ersetzen testen</h2>
+<p>Klicken Sie zuerst auf <b>Zählen</b> oder <b>Alle in aktiver Datei suchen</b>, um zu sehen, worauf ein Muster passt. Geht ein Alle ersetzen schief, macht <kbd>Ctrl+Z</kbd> es in einem Schritt rückgängig, und die <a href="/docs/files/local-history/">lokale Historie</a> bewahrt die zuletzt gespeicherten Versionen der Datei auf.</p>

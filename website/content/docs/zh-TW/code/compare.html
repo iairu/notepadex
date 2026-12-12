@@ -1,0 +1,35 @@
+<!--
+title: 比較檔案
+nav: 比較
+seo: 在 NotepadEX 中並排比較兩個檔案
+description: 在 NotepadEX 中把文件與已儲存的檔案、另一份文件、剪貼簿、任何檔案或最後一次 git 提交並排比較，並標示出字詞層級的變更。
+-->
+<p><b>檢視 &gt; Compare</b> 會把文件和另一段文字並排顯示，各行對齊並以顏色標示差異，就像 Zed 和 VS Code 的差異檢視一樣。不需要任何外掛。</p>
+<figure><img src="/docs-img/compare.webp" alt="兩個並排的 Rust 檔案：左側以紅色標示刪除的行，右側以綠色標示新增的行，變更的字詞被特別標出，右側邊緣有一條變更尺規"><figcaption>標示出字詞層級變更的並排比較。</figcaption></figure>
+
+<h2>要和什麼比較</h2>
+<table>
+<thead><tr><th>命令（檢視 &gt; Compare）</th><th>另一側</th></tr></thead>
+<tbody>
+<tr><td>Compare with Document</td><td>從清單中選擇的另一份開啟中文件；編輯時兩者都會即時更新</td></tr>
+<tr><td>Compare with Saved File</td><td>磁碟上的檔案：顯示你在儲存之後所做的變更</td></tr>
+<tr><td>Compare with Clipboard</td><td>剪貼簿中的文字</td></tr>
+<tr><td>Compare Selection with Clipboard</td><td>只拿選取範圍與剪貼簿比較</td></tr>
+<tr><td>Compare with File</td><td>你選取的任何檔案</td></tr>
+<tr><td>Compare with Last Commit</td><td>git 最後一次提交時的檔案內容（桌面版）</td></tr>
+</tbody>
+</table>
+<p>在終端機中，<code>notepadex --diff old.txt new.txt</code> 會立即開啟比較，這也讓你可以把 NotepadEX 當作 git 的差異比較工具。</p>
+
+<h2>閱讀與使用比較結果</h2>
+<ul>
+<li>另一段文字在左側，你的文件在右側；<b>Swap Sides</b> 可以對調兩側。</li>
+<li>刪除的行為紅色、新增的行為綠色，修改的行會出現在兩側並標出變更的字詞，斜線填滿的空隙則表示某一側沒有對應的行。</li>
+<li><b>Next Change</b>（<kbd>Alt+Down</kbd>）和 <b>Previous Change</b>（<kbd>Alt+Up</kbd>）可以逐一瀏覽變更；右側的尺規會顯示所有變更。</li>
+<li>按一下兩欄之間的箭頭，即可把另一側的變更複製到你的文件中。</li>
+<li><b>Ignore Whitespace</b> 和 <b>Ignore Case</b> 會改變哪些內容算是變更。</li>
+<li>在你的文件中按兩下某一行，或按 <kbd>Esc</kbd>，即可回到該處繼續編輯；<b>Close Compare</b> 會結束比較。</li>
+</ul>
+
+<h2>與較舊的版本比較</h2>
+<p><a href="/docs/files/local-history/">本機歷程記錄</a>會保存每個檔案先前儲存的版本。<b>檔案 &gt; Local History &gt; Compare with Previous Version</b> 會把文件與倒數第二次儲存的版本進行比較。</p>

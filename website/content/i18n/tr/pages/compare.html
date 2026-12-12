@@ -1,0 +1,302 @@
+title: Özellik karşılaştırması
+summary: NotepadEX; Notepad++, VS Code, Zed, Sublime Text, Windows Not Defteri, Obsidian, OneNote, Typora ve Logseq ile özellik özellik karşılaştırıldı.
+seotitle: NotepadEX ile VS Code, Zed, Obsidian ve OneNote karşılaştırması
+updated: 2026-12-11
+wide: yes
+---
+<style>
+@font-face{font-family:"Hanken Grotesk";font-style:normal;font-weight:400;font-display:swap;src:url("/fonts/hanken-grotesk-latin-400-normal.woff2") format("woff2")}
+@font-face{font-family:"Hanken Grotesk";font-style:normal;font-weight:500;font-display:swap;src:url("/fonts/hanken-grotesk-latin-500-normal.woff2") format("woff2")}
+@font-face{font-family:"Hanken Grotesk";font-style:normal;font-weight:700;font-display:swap;src:url("/fonts/hanken-grotesk-latin-700-normal.woff2") format("woff2")}
+@font-face{font-family:"Hanken Grotesk";font-style:normal;font-weight:800;font-display:swap;src:url("/fonts/hanken-grotesk-latin-800-normal.woff2") format("woff2")}
+.cmp{color-scheme:light dark;--bg:light-dark(#fff,#1a1a19);--ink:light-dark(#111,#ecebe6);--dim:light-dark(#5b5b57,#a8a7a0);--con:light-dark(#d8d8d4,#34342f);--con2:light-dark(#efefec,#24241f);--line:light-dark(#111,#ecebe6);--y:#ffe600;--yb:light-dark(#fff8b8,#3a3510)}
+.cmp *{box-sizing:border-box;min-width:0}
+.cmp{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Hanken Grotesk",system-ui,sans-serif;overflow-x:clip}
+.cmp .band{padding-block:clamp(24px,4vw,56px);padding-inline:max(5vw,16px)}
+.cmp .wrap{max-width:1240px;margin:0 auto}
+.cmp h1{font-size:clamp(32px,4.4vw,50px);line-height:1.05;letter-spacing:-.02em;margin:0 0 14px;font-weight:800;text-wrap:balance;max-width:26ch}
+.cmp h2{font-size:26px;line-height:1.1;letter-spacing:-.01em;margin:0 0 8px;font-weight:800}
+.cmp h3{font-size:17px;margin:24px 0 8px;font-weight:700}
+.cmp p{margin:0 0 12px;max-width:72ch}
+.cmp a{color:inherit}
+.cmp .proj{display:inline-block;background:var(--y);color:#111;padding:6px 10px;font-size:15px;margin:0 0 14px}
+.cmp .lede{font-size:18px;max-width:80ch}
+.cmp .top{border-top:6px solid var(--line)}
+.cmp .figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(11em,1fr));border-top:1px solid var(--line);border-bottom:1px solid var(--line);margin-top:22px}
+.cmp .fg{padding:14px 16px 14px 0}
+.cmp .fg b{display:block;font-size:clamp(28px,3.4vw,40px);line-height:1;font-weight:800;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.cmp .fg span{display:block;margin-top:6px;font-size:14px;color:var(--dim)}
+.cmp .fg.hi b{background:var(--y);color:#111;display:inline-block;padding:2px 6px}
+.cmp .scroll{overflow-x:auto}
+.cmp .heat{border-collapse:collapse;margin-top:26px;width:100%;font-size:14px}
+.cmp .heat th{font-weight:700;font-size:13px;padding:6px 4px;text-align:center;vertical-align:bottom;line-height:1.2}
+.cmp .heat th.ar{text-align:left;font-weight:500;color:var(--dim);white-space:nowrap;padding-right:12px}
+.cmp .heat td{padding:2px;text-align:center}
+.cmp .heat button{all:unset;cursor:pointer;display:block;font-weight:700;text-align:left;white-space:nowrap;padding:6px 12px 6px 0}
+.cmp .heat button:hover,.cmp .heat button:focus-visible{text-decoration:underline}
+.cmp .heat button:focus-visible{outline:2px solid var(--ink)}
+.cmp .hc{display:block;min-width:52px;height:34px;line-height:34px;font-variant-numeric:tabular-nums;font-size:13px}
+.cmp .heat .ex{background:var(--yb)}
+.cmp .heat th.ex{background:var(--y);color:#111}
+.cmp .heat tr.all td,.cmp .heat tr.all th{border-top:2px solid var(--line);padding-top:6px}
+.cmp .key{display:flex;flex-wrap:wrap;gap:6px 20px;font-size:14px;color:var(--dim);margin-top:12px}
+.cmp .g{display:inline-block;width:14px;height:14px;vertical-align:-2px;flex:none}
+.cmp .g.y{background:var(--ink)}
+.cmp .g.p{background:repeating-linear-gradient(135deg,var(--ink) 0 2px,transparent 2px 6px);box-shadow:inset 0 0 0 1.5px var(--ink)}
+.cmp .g.x{box-shadow:inset 0 0 0 1.5px var(--ink);position:relative}
+.cmp .g.x::after{content:"+";position:absolute;inset:0;font:700 13px/14px system-ui;text-align:center}
+.cmp .g.n{width:10px;height:2px;background:var(--dim);vertical-align:4px;margin-inline:2px}
+.cmp .key .g{margin-right:6px}
+.cmp .ctl{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:8px 0 6px}
+.cmp .ctl button,.cmp .ctl input{font:inherit;font-size:16px;min-height:44px;padding:0 14px;border:1.5px solid var(--ink);background:var(--bg);color:var(--ink);cursor:pointer}
+.cmp .ctl button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.cmp .ctl input{cursor:text;flex:1 1 14em;max-width:22em}
+.cmp .ctl button:focus-visible,.cmp .ctl input:focus-visible{outline:3px solid var(--y);outline-offset:1px}
+.cmp .cnt{font-size:14px;color:var(--dim)}
+.cmp .sec{border-top:6px solid var(--line);margin-top:36px;padding-top:16px}
+.cmp .mx{border-collapse:separate;border-spacing:0;font-size:14px;width:100%}
+.cmp .mx th,.cmp .mx td{border-bottom:1px solid var(--con);padding:8px 8px;vertical-align:top;background:var(--bg)}
+.cmp .mx thead th{position:sticky;top:0;z-index:2;font-size:13px;text-align:left;border-bottom:1.5px solid var(--line);vertical-align:bottom;line-height:1.25}
+.cmp .mx thead th small{display:block;font-weight:400;color:var(--dim);font-size:12.5px}
+.cmp .mx th.f,.cmp .mx td.f{position:sticky;left:0;z-index:1;min-width:13em;max-width:16em;font-weight:700;border-right:1px solid var(--con)}
+.cmp .mx thead th.f{z-index:3}
+.cmp .mx td.c{min-width:8.4em;max-width:11em}
+.cmp .mx .ex{background:var(--yb)}
+.cmp .mx thead th.ex{background:var(--y);color:#111}
+.cmp .mx thead th.ex small{color:#333}
+.cmp .mx tr.cat th{background:var(--con2);text-align:left;font-size:15px;font-weight:800;padding:10px 8px;position:sticky;left:0}
+.cmp .c .g{margin-top:2px}
+.cmp .c em{display:block;font-style:normal;font-size:13px;color:var(--dim);line-height:1.35;margin-top:3px}
+.cmp .mx tbody tr:hover td{background:var(--con2)}
+.cmp .mx tbody tr:hover td.ex{background:var(--yb)}
+.cmp table.gp{border-collapse:collapse;width:100%;font-size:15px}
+.cmp .gp th{text-align:left;font-size:13px;color:var(--dim);font-weight:500;border-bottom:1px solid var(--line);padding:6px 10px 6px 0}
+.cmp .gp td{vertical-align:top;padding:9px 10px 9px 0;border-bottom:1px solid var(--con)}
+.cmp .gp td.f{font-weight:700;width:28%}
+.cmp .gp td.st{white-space:nowrap;width:7em}
+.cmp .gp td.e{width:3.5em;font-variant-numeric:tabular-nums}
+.cmp code{font-size:13px;overflow-wrap:anywhere;color:var(--dim)}
+.cmp .ev{display:block;margin-top:3px}
+.cmp .empty{padding:16px 0;color:var(--dim)}
+.cmp .cols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:28px}
+.cmp .closed{background:var(--con2);padding:16px 18px}
+.cmp .closed li{margin-bottom:6px}
+.cmp .foot{background:var(--con)}
+.cmp .foot p,.cmp .foot li{font-size:15px}
+.cmp .foot ul{padding-left:18px;max-width:82ch}
+@media(max-width:760px){.cmp .cols{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.cmp .mx th.f,.cmp .mx td.f{min-width:9.5em;max-width:10.5em}
+.cmp .mx td.c{min-width:7.2em}
+.cmp table.gp{font-size:14px}
+.cmp .stack thead{display:none}
+.cmp .stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--con)}
+.cmp .stack td{display:block;border:0;padding:2px 0;width:auto!important}}
+[data-theme=night] .cmp{color-scheme:dark}[data-theme=day] .cmp{color-scheme:light}
+.cmp{margin-top:calc(-1 * var(--space-6));margin-bottom:calc(-1 * var(--space-6))}
+.cmp th,.cmp td{font-family:inherit;letter-spacing:normal;text-transform:none;line-height:inherit}
+.cmp .heat th,.cmp .mx thead th{line-height:1.25}
+.cmp li::marker{color:var(--dim)}
+.cmp code{background:none;padding:0;font-family:var(--font-mono)}
+.cmp .band{padding-inline:clamp(16px,3vw,40px)}
+.cmp a:hover{color:var(--ink)}
+@media(max-width:860px){.cmp{margin-top:0;margin-inline:calc(-1 * var(--space-3))}}
+</style>
+<div class="cmp">
+<div class="band top"><div class="wrap">
+<h1 id="top-title">NotepadEX, v0.2.9'un belgeleri, tümleştirmeleri ve Ollama asistanı gelene kadar VS Code ve Zed'in hemen ardından üçüncü sırada</h1>
+<p class="lede">Notepad++ ve Sublime Text karşısında NotepadEX'te neredeyse her şey var; üstüne bir web uygulaması, bir komut paleti, dil sunucuları ve Dropbox eşitleme. Bu haftadan beri ayrıca bir terminal, kenar boşluğunda git ve bir Git paneli, yan yana karşılaştırma görünümü, içerik haritası (breadcrumbs), Zed uzantılarının hata ayıklama bağdaştırıcıları için bir hata ayıklayıcı, WSL desteği, bir resim görüntüleyici, bir Markdown önizlemesi, testler ve <code>main</code> yanında ▶ bulunan Zed görevleri, Prettier ve biçimlendirici komutları, her kaydın yerel geçmişi, tüm Notepad++ komut satırı seçenekleri ve Claude ile diğer yapay zekâ ajanlarının açık belgelerde çalışabilmesi için yerleşik bir MCP sunucusu var. Zed ve VS Code; yapay zekâ sohbeti ve tamamlamalarında, SSH ve konteynerlerde, daha kapsamlı bir hata ayıklayıcı ve git konusunda önde kalıyor. Not uygulamaları (Obsidian, OneNote, Logseq, Typora) farklı türde araçlardır: zengin metin, notlar arası bağlantılar ve tablo düzenleme, NotepadEX'te hiç bulunmayan özelliklerdir. Altı yeni satır v0.2.9'un eklediklerini kapsıyor: aramalı çevrimiçi belgeler, birçok dilde belgeler, uygulamadan sorun bildirme, diğer uygulama ve hizmetlere bağlantılar, Ollama üzerinden yerel modeller ve yeni dosyalar oluşturan yapay zekâ. Bunlar bugün <code>develop</code> dalındaki durumlarına göre işaretlendi; hepsi tamamlandığında NotepadEX yeniden birinci olur.</p>
+<div class="figs" id="figs"></div>
+<div class="scroll"><table class="heat" id="heat" aria-label="Ürüne göre her alanın yerleşik olarak sunulan payı"></table></div>
+<div class="key"><span>Her hücre: o alandaki özelliklerin yerleşik olarak sunulan payı (kısmi olanlar yarım sayılır; eklentiler hiç sayılmaz). Bir alana gitmek için üzerine tıklayın.</span></div>
+</div></div>
+
+<div class="band" style="padding-top:0"><div class="wrap">
+<section class="sec" id="matrix">
+<h2>Tam tablo</h2>
+<div class="key"><span><i class="g y"></i>Yerleşik</span><span><i class="g p"></i>Kısmi</span><span><i class="g x"></i>Eklenti ya da uzantıyla</span><span><i class="g n"></i>Yok</span></div>
+<div class="ctl" role="group" aria-label="Filtreler">
+<button data-k="grp" data-v="" aria-pressed="true">Tüm ürünler</button>
+<button data-k="grp" data-v="code" aria-pressed="false">Kod düzenleyicileri</button>
+<button data-k="grp" data-v="note" aria-pressed="false">Not uygulamaları</button>
+<button data-k="lack" data-v="1" aria-pressed="false">NotepadEX'in geride kaldığı yerler</button>
+<input id="q" type="search" placeholder="Özelliklerde ara…" aria-label="Özelliklerde ara">
+</div>
+<div class="cnt" id="cnt"></div>
+<div class="scroll" id="mxw" style="max-height:80vh;overflow:auto"><table class="mx" id="mx"></table></div>
+</section>
+
+<section class="sec" id="register">
+<h2>NotepadEX'in açık eksikleri</h2>
+<p>NotepadEX'te hâlâ eksik olan ya da yalnızca kısmen yapılmış her özellik; Notepad++ ve Zed ile karşılaştırmalı olarak, durumu ve kabaca gereken emekle: S bir güne kadar, M birkaç gün, L bir ila üç hafta, XL bir ay ya da daha fazla.</p>
+<div class="cols">
+<div><div class="ctl" role="group" aria-label="Liste filtresi">
+<button data-r="" aria-pressed="true">İkisi de</button><button data-r="np" aria-pressed="false">Notepad++</button><button data-r="zed" aria-pressed="false">Zed</button></div>
+<div class="cnt" id="rcnt"></div></div>
+</div>
+<div id="reg"></div>
+</section>
+</div></div>
+
+<div class="band foot"><div class="wrap">
+<h2>Neden bu ürünler ve bu nasıl denetlendi</h2>
+<ul>
+<li><b>Notepad++ ve Zed</b>, NotepadEX'in aktarım yaptığı iki üründür; sütunları ve açık eksikler listesi, bunların ve NotepadEX'in kaynak kodundan gelir.</li>
+<li><b>VS Code</b>, çoğu kişinin NotepadEX'i karşılaştıracağı düzenleyicidir; <b>Sublime Text</b> ise ruhen en yakın olanıdır: yerel, hızlı ve ücretli. <b>Windows Not Defteri</b>'nde artık sekmeler, Markdown biçimlendirme, tablolar ve yapay zekâ metin araçları var.</li>
+<li><b>Obsidian</b> ve <b>OneNote</b> en bilinen not uygulamalarıdır. <b>Typora</b> Markdown'ı görsel olarak yazmanın ölçütüdür; <b>Logseq</b> ise bağlantılar ve bir grafik sunan açık kaynak ana hat (outliner) uygulamasıdır.</li>
+<li>Dışarıda bırakılanlar: Notion (dosya düzenleyicisi değil, bir web veritabanı), Joplin (burada Obsidian'a yakın), Cursor ve diğer VS Code çatalları, JetBrains IDE'leri, Vim, Helix ve Kate.</li>
+<li>NotepadEX'in sütunu, 11 Aralık 2026'da, PR 139'dan sonraki <code>develop</code> dalında kaynak kodundan okundu. v0.2.9 satırları (belgeler, tümleştirmeler, geri bildirim ve Ollama asistanı) birleştirilmiş olanı gösterir ve bu çalışmalar tamamlandıkça değişir. Diğer sütunlar, Aralık 2026 itibarıyla üreticilerin sürüm notlarından ve belgelerinden gelir; ekran okuyucu işaretleri ve yalnızca eklentiyle sunulan birkaç özellik test değil, en iyi tahmindir.</li>
+<li>Sürümler: VS Code 1.150, Sublime Text build 4213, Zed 1.x, Windows 11 için Not Defteri, Obsidian 1.14, Microsoft 365 için OneNote, Typora 1.14, Logseq 0.10 ve işaretlenen yerlerde 2.0 veritabanı betası.</li>
+<li>Kaynaklar: <a href="https://zed.dev/blog/zed-1-0">Zed is 1.0</a>, <a href="https://zed.dev/docs/feedback-and-support">Zed feedback and support</a>, <a href="https://code.visualstudio.com/docs/agent-customization/model-providers">VS Code model providers and local models</a>, <a href="https://obsidian.md/help/translations">Obsidian Help translations</a>, <a href="https://code.visualstudio.com/updates/archive">VS Code release notes</a>, <a href="https://alternativeto.net/news/2026/9/sublime-text-build-4213-brings-python-3-14-support-and-syntax-highlighting-improvements/">Sublime Text build 4213</a>, <a href="https://blogs.windows.com/windows-insider/2026/01/21/notepad-and-paint-updates-begin-rolling-out-to-windows-insiders/">Notepad, January 2026</a>, <a href="https://www.windowslatest.com/2026/01/16/windows-11s-notepad-create-a-table-feature-is-now-available-along-with-ai-streaming-results">Notepad tables</a>, <a href="https://obsidian.md/changelog/2026-02-10-desktop-v1.12.0/">Obsidian 1.12</a>, <a href="https://obsidian.md/changelog/2026-09-29-desktop-v1.14.3/">Obsidian 1.14.3</a>, <a href="https://www.hubsite365.com/en-ww/crm-pages/7-new-features-in-microsoft-onenote-for-2026.htm">OneNote in 2026</a>, <a href="https://support.typora.io/What's-New-1.14/">Typora 1.14</a>, <a href="https://discuss.logseq.com/t/logseq-db-changelog/30013?page=2">Logseq DB changelog</a>.</li>
+</ul>
+</div></div>
+<noscript><p class="band">Karşılaştırma tabloları JavaScript gerektirir.</p></noscript>
+</div>
+<script>
+{
+const P=[["ex","NotepadEX","11 Ara 2026","code"],["np","Notepad++","8.9.9","code"],["zd","Zed","1.x","code"],["vs","VS Code","1.150","code"],["st","Sublime Text","build 4213","code"],["nt","Not Defteri","Windows 11","note"],["ob","Obsidian","1.14","note"],["on","OneNote","Microsoft 365","note"],["ty","Typora","1.14","note"],["lq","Logseq","0.10 / 2.0 beta","note"]];
+const K=P.map(p=>p[0]);
+// codes in product order: ex np zd vs st nt ob on ty lq ; y built in, p partial, x plugin, n none
+const M=[
+["Platform ve fiyat","Windows","yyyyyyyyyy",{}],
+["Platform ve fiyat","macOS","ynyyynyyyy",{np:"Yalnızca Wine ile",nt:"Yalnızca Windows"}],
+["Platform ve fiyat","Linux","ynyyynynyy",{np:"Yalnızca Wine ile",on:"Yalnızca webde OneNote"}],
+["Platform ve fiyat","Tarayıcıda çalışır","ynnynnnynp",{ex:"notepadex.com'da web uygulaması; kurulabilir, çevrimdışı çalışır",vs:"vscode.dev ve github.dev",on:"Webde OneNote",lq:"Web demosu; asıl uygulama masaüstü uygulamasıdır"}],
+["Platform ve fiyat","Telefon ve tablet","pnnnnnyyny",{ex:"Web uygulaması telefonun ana ekranına kurulur"}],
+["Platform ve fiyat","Açık kaynak","yyypnnnnny",{ex:"GPL-3.0",np:"GPL-3.0",zd:"GPL-3.0 ve AGPL",vs:"Code - OSS MIT lisanslıdır; Microsoft'un derlemesi değildir",lq:"AGPL-3.0"}],
+["Platform ve fiyat","Ücretsiz kullanım","yyyypyyyny",{zd:"Yapay zekâ planları ücretlidir",st:"Sınırsız deneme; lisans 99 ABD doları",nt:"Yapay zekâ araçları Microsoft hesabı gerektirir",ob:"Sync ve Publish ücretlidir",on:"Copilot, Microsoft 365 gerektirir",ty:"15 günlük denemeden sonra 14,99 ABD doları"}],
+["Platform ve fiyat","Electron değil, yerel uygulama","yyynyynynn",{ex:"Rust ve egui",zd:"Rust, GPU ile çizilen arayüz",vs:"Electron",ob:"Electron",ty:"Electron",lq:"Electron"}],
+["Platform ve fiyat","Taşınabilir, kurulum gerektirmez","yynyynnnnn",{vs:"Zip'ten taşınabilir mod"}],
+
+["Düzenleme","Sekmeler","yyyyyyyppx",{on:"Bölüm sekmeleri; bir seferde bir sayfa",ty:"Pencere sekmeleri yalnızca macOS'ta",lq:"Tabs eklentisi"}],
+["Düzenleme","Bölünmüş görünümler","ppyyynynnp",{ex:"Notepad++'taki gibi iki görünüm",np:"İki görünüm",lq:"Sayfalar sağ kenar çubuğunda açılır"}],
+["Düzenleme","Sözdizimi vurgulaması","yyyyynpnpp",{ex:"Notepad++'ın 92 dilinin tamamı ve uzantı dilbilgileri",ob:"Yalnızca kod blokları",ty:"Yalnızca kod blokları",lq:"Yalnızca kod blokları"}],
+["Düzenleme","Çoklu imleç","yyyyynynnn",{ob:"Alt+tıklama"}],
+["Düzenleme","Sütun (kutu) seçimi","yyyyynnnnn",{}],
+["Düzenleme","Düzenli ifadeyle bul ve değiştir","yyyyynpnyn",{ex:"Boost'un değiştirme biçimi: \\U \\L \\E harf değişimleri ve (?1yes:no) koşulları",nt:"Düz bul ve değiştir",ob:"Aramada regex var, regex ile değiştirme yok"}],
+["Düzenleme","Dosyalarda ya da notlar arasında bul","yyyyynyyyy",{}],
+["Düzenleme","Katlama","pyyyynypny",{ex:"Ayraçlardan, etiketlerden ve girintiden; dile özgü katlama yok",ob:"Başlıklar ve listeler",on:"Ana hat düzeylerini daraltma",lq:"Blokları daraltma"}],
+["Düzenleme","Makro kaydı","yynxynnnnn",{st:"Makro kaydetme ve saklama"}],
+["Düzenleme","Vim tuş atamaları","nnyxynynnn",{st:"Vintage modu, yerleşik",ob:"Ayarlarda Vim modu"}],
+["Düzenleme","Yazım denetimi","xxxxyyyyyy",{ex:"Eklentiler Yöneticisi'nden DSpellCheck, yalnızca Windows; test edilmedi",np:"Kurucunun önerdiği DSpellCheck eklentisi",zd:"Yazım denetimi dil sunucusu uzantıları"}],
+["Düzenleme","Kodlamalar ve satır sonları","yypyypnnpn",{ex:"Tam Kodlama menüsü; eski kod sayfalarının algılanması kısmi",nt:"ANSI, UTF-8 ve UTF-16",ob:"Yalnızca UTF-8 Markdown"}],
+["Düzenleme","İki dosyayı karşılaştırma","yxyypnnnnn",{ex:"Görünüm > Compare: sözcük düzeyinde değişikliklerle yan yana; başka bir belgeyle, kaydedilmiş dosyayla, panoyla ya da son commit ile",np:"ComparePlus eklentisi",zd:"Fark görünümü",st:"Kenar boşluğunda git farkları; tam fark Sublime Merge'de"}],
+["Düzenleme","Mini harita ya da belge haritası","yyyyynnnnn",{}],
+["Düzenleme","Komut paleti","ynyyynynny",{ex:"Her Tercihler denetimini de bulur"}],
+["Düzenleme","Büyüyen bir dosyayı izleme (tail -f)","yynnnnnnnn",{}],
+
+["Kod araçları","Sözcük ve fonksiyon tamamlama","yyyyynnnnn",{}],
+["Kod araçları","Dil sunucuları: tanım, başvurular, yeniden adlandırma, üzerine gelince bilgi","yxyyxnnnnn",{ex:"Zed gibi kurulan 70 bilinen sunucu; yalnızca masaüstü",np:"Topluluk LSP eklentisi",st:"LSP paketi"}],
+["Kod araçları","Tanılamalar ve hızlı düzeltmeler","yxyyxnnnnn",{ex:"Dil sunucuları üzerinden"}],
+["Kod araçları","Ana hat ya da fonksiyon listesi","yyyyynynyp",{ex:"Sözdizimi ağacından ya da dil sunucularından Fonksiyon Listesi, içerik haritası ve paletin @ kipi",ob:"Başlıkların ana hattı",ty:"Ana hat paneli",lq:"Sayfanın kendisi bir ana hattır"}],
+["Kod araçları","İçerik haritası (breadcrumbs)","ynyynnnnnn",{ex:"Her görünümün üstünde yol ve imlecin çevresindeki ana hat öğeleri"}],
+["Kod araçları","Biçimlendirme","yxyyxnnnnn",{ex:"Prettier, settings.json'daki biçimlendirici komutları, dil sunucuları, kaydederken biçimlendirme"}],
+["Kod araçları","Komut çalıştırma ve derleme görevleri","ypyyynnnnn",{ex:"tasks.json, testler ve main yanında ▶, Çalıştır menüsü",np:"Çalıştır menüsü",st:"Derleme sistemleri"}],
+["Kod araçları","Hata ayıklayıcı","pnyynnnnnn",{ex:"Zed uzantılarının hata ayıklama bağdaştırıcıları: kesme noktaları, adım adım ilerleme, çağrı yığını, değişkenler"}],
+["Kod araçları","Tümleşik terminal","yxyyxnnnnn",{ex:"Görünüm > Terminal: sözde terminalde kabuğunuz (Windows'ta ConPTY), renkler ve tam ekran programlar; yalnızca masaüstü",np:"NppExec konsolu",st:"Terminus paketi"}],
+["Kod araçları","Git","pnyypnxnnp",{ex:"Kenar boşluğunda değişen satırlar, durum çubuğunda dal, hazırlama, commit, pull ve push için bir Git paneli, bir dosyanın farkı, blame ve geçmişi; dal seçici ya da birleştirme aracı yok",st:"Kenar boşluğu farkları ve durum; gerisi için Sublime Merge",ob:"Obsidian Git eklentisi",lq:"İsteğe bağlı otomatik commit"}],
+["Kod araçları","Uzak geliştirme (SSH, konteynerler)","pnyynnnnnn",{ex:"Yalnızca WSL: git, dil sunucuları ve kabuklar dağıtımın içinde çalışır; SSH ya da konteyner yok"}],
+
+["Yapay zekâ","Yazarken tamamlama","nnyynnxnnn",{zd:"Edit predictions",vs:"GitHub Copilot",ob:"Topluluk eklentileri"}],
+["Yapay zekâ","Sohbet ve ajanlar","pnyynnxynx",{ex:"Kendine ait sohbeti yok; yerleşik bir MCP sunucusu (etkinleştirilene kadar kapalı) Claude Code, Claude Desktop ve diğer ajanların açık belgeleri okuyup düzenlemesini sağlar",zd:"Agent paneli ve harici ajanlar",vs:"Copilot ajan modu",on:"OneNote'ta Copilot"}],
+["Yapay zekâ","Metni yeniden yazma ve özetleme","nnyynyxynx",{nt:"Write, Rewrite ve Summarize",on:"Copilot"}],
+["Yapay zekâ","Yerel modeller (Ollama)","nxyyxpxnnx",{ex:"Henüz yok; v0.2.9 için bir Ollama asistanı geliştiriliyor",np:"Üçüncü taraf yapay zekâ eklentileri",zd:"Model sağlayıcıları olarak Ollama ve LM Studio",vs:"Manage Models üzerinden Ollama",st:"Üçüncü taraf paketler",nt:"Copilot+ bilgisayarlarda cihaz üzerinde modeller; model seçimi yok",ob:"Topluluk eklentileri",lq:"Eklentiler"}],
+["Yapay zekâ","Yapay zekâ yeni dosyalar oluşturur","pnyynnxnnn",{ex:"MCP sunucusu üzerinden bağlanan ajanlar yeni belgeler açabilir (new_document); henüz kendine ait bir asistanı yok",zd:"Ajan dosya oluşturur ve düzenler",vs:"Ajan modu dosya oluşturur ve düzenler",ob:"Topluluk eklentileri"}],
+
+["Notlar ve belgeler","Zengin metin ya da canlı Markdown","nnnnnpyyyy",{nt:"Araç çubuğuyla Markdown biçimlendirme",ob:"Live Preview",ty:"Kesintisiz WYSIWYG Markdown"}],
+["Notlar ve belgeler","Markdown önizlemesi","yxyyxyynyy",{ex:"Canlı önizleme paneli, masaüstü ve web uygulaması; görev kutuları işaretlenebilir; resim ya da matematik yok",np:"MarkdownViewer++ eklentisi",zd:"Önizleme sekmesi",vs:"Önizleme sekmesi"}],
+["Notlar ve belgeler","Tablolar","nnnnnyyyyy",{nt:"Ocak 2026'dan beri tablo ekleme",ob:"Live Preview'da tablo düzenleme",lq:"2.0'da etiketli blokların tablo görünümleri"}],
+["Notlar ve belgeler","Belge içinde resimler","pnpppnyyyy",{ex:"Yakınlaştırmalı resim görüntüleyici sekmesi, SVG dahil",zd:"Resim görüntüleyici sekmesi",vs:"Resim görüntüleyici sekmesi",st:"Resim görüntüleyici sekmesi"}],
+["Notlar ve belgeler","Matematik ve diyagramlar","nnppnnypyp",{zd:"Markdown önizlemesinde Mermaid",vs:"Önizlemede matematik; uzantıyla Mermaid",ob:"LaTeX ve Mermaid",on:"Denklem düzenleyici ve mürekkeple matematik",ty:"MathJax 4 ve Mermaid 11",lq:"LaTeX; eklentiyle diyagramlar"}],
+["Notlar ve belgeler","Notlar arası bağlantılar ve geri bağlantılar","nnnnnnypny",{on:"[[Page]] bağlantıları, geri bağlantı yok"}],
+["Notlar ve belgeler","Grafik görünümü","nnnnnnynny",{}],
+["Notlar ve belgeler","Etiketler, özellikler ve sorgular","nnnnnnypny",{ob:"Properties ve Bases (veritabanı görünümleri)",on:"Not etiketleri ve etiket özeti",lq:"Etiketler, özellikler ve sorgular"}],
+["Notlar ve belgeler","Günlük notlar ve şablonlar","nnnnnnyyny",{on:"Sayfa şablonları",lq:"Günlükler (Journals)"}],
+["Notlar ve belgeler","Tuval ya da serbest biçimli sayfa","nnnnnnyynp",{ob:"Canvas",on:"Her sayfa serbest biçimlidir",lq:"Dosya tabanlı sürümde beyaz tahtalar"}],
+["Notlar ve belgeler","Mürekkep, ses kaydı ve OCR","nnnnnnxynn",{on:"Kalem ve mürekkep oynatma, ses, resimlerden metin"}],
+["Notlar ve belgeler","Web kırpıcı","nnnnnnyynn",{}],
+["Notlar ve belgeler","Yazdırma ya da PDF'ye aktarma","pynxxyyyyy",{ex:"Tarayıcıda yazdırma sayfası; NppExport ile HTML ve RTF",np:"Yerel yazdırma ve NppExport",ty:"PDF, HTML, Word ve daha fazlası"}],
+
+["Dosyalar, eşitleme ve geçmiş","Klasör ya da proje ağacı","yyyyynyyyp",{ex:"Çalışma Alanı Olarak Klasör ve Proje panelleri",on:"Not defterleri ve bölümler",lq:"Tüm sayfalar listesi"}],
+["Dosyalar, eşitleme ve geçmiş","Ağaçta oluşturma, yeniden adlandırma ve silme","ynyyynyyyy",{ex:"Çalışma Alanı Olarak Klasör: yeni dosya ya da klasör, yeniden adlandırma, Geri Dönüşüm Kutusu'na silme, git renkleri",np:"Çalışma Alanı Olarak Klasör yalnızca gezinir"}],
+["Dosyalar, eşitleme ve geçmiş","Kaydedilmemiş çalışmayı açılışlar arasında korur","yyyyyyyypy",{ty:"Otomatik kaydetme bir ayardır"}],
+["Dosyalar, eşitleme ve geçmiş","Belgeleri cihazlar arasında eşitleme","pnnnnnyynp",{ex:"Dropbox: açık belgeler, masaüstü ve web",vs:"Yalnızca Settings Sync",ob:"Obsidian Sync (ücretli) ya da herhangi bir klasör eşitleme",on:"OneDrive",lq:"2.0 betasında eşitleme"}],
+["Dosyalar, eşitleme ve geçmiş","Gerçek zamanlı ortak çalışma","nnyxnnnynp",{zd:"Paylaşılan projeler ve kanallar",vs:"Live Share uzantısı",on:"Paylaşılan not defterleri",lq:"2.0 betasında"}],
+["Dosyalar, eşitleme ve geçmiş","Sürüm geçmişi","ynpynnyypp",{ex:"Her kaydın yerel geçmişi (karşılaştırma, geri yükleme) ve git: son commit'ten beri değişiklikler, bir dosyanın geçmişi ve blame",zd:"Git üzerinden",vs:"Timeline yerel geçmişi",ob:"Dosya kurtarma; Sync sürümleri tutar",on:"Sayfa sürümleri",ty:"İşletim sisteminden",lq:"Git ya da eşitleme üzerinden"}],
+["Dosyalar, eşitleme ve geçmiş","Şifreli notlar","nxnnnnpynp",{np:"NppCrypt eklentisi",ob:"Sync uçtan uca şifrelidir",on:"Parola korumalı bölümler",lq:"2.0'da şifreli eşitleme"}],
+
+["Özelleştirme ve erişilebilirlik","Temalar","yyyyypypyy",{nt:"Açık ve koyu",on:"Açık ve koyu"}],
+["Özelleştirme ve erişilebilirlik","Eklentiler ya da uzantılar","yyyyynyppy",{ex:"Windows'ta Eklentiler Yöneticisi ile Notepad++ DLL eklentileri; Zed uzantıları: temalar, simge temaları, diller, kod parçacıkları, dil sunucuları, eğik çizgi komutları, MCP bağlam sunucuları ve hata ayıklama bağdaştırıcıları (9 türün tamamı)",on:"COM eklentileri, yalnızca Windows masaüstü",ty:"Yalnızca temalar ve CSS"}],
+["Özelleştirme ve erişilebilirlik","Kısayolları yeniden atama","yyyyynynpy",{ty:"Yapılandırma dosyası üzerinden"}],
+["Özelleştirme ve erişilebilirlik","Çevrilmiş arayüz","yynynyyyyy",{ex:"Notepad++'ın çevirileriyle yaklaşık 90 dil",zd:"Yalnızca İngilizce",st:"Yalnızca İngilizce"}],
+["Özelleştirme ve erişilebilirlik","Ekran okuyucular","pypynypypp",{ex:"Düzenleyici ekrandaki satırları sunar"}],
+["Özelleştirme ve erişilebilirlik","Sistem tepsisi simgesi","yynnnnnnnn",{}],
+["Özelleştirme ve erişilebilirlik","Komut satırı seçenekleri","yyyyynynpn",{ex:"Tüm Notepad++ seçenekleri ve --diff",ob:"1.12'den beri CLI"}],
+
+["Yardım ve tümleştirmeler","Aramalı çevrimiçi belgeler","yyyyppyyyy",{ex:"notepadex.com/docs: arama, platform seçici ve ekran görüntüleriyle 70 sayfa; önce İngilizce, çeviriler ardından gelecek",np:"npp-user-manual.org",st:"Arama kutusu olmayan başvuru sayfaları",nt:"Microsoft Destek makaleleri"}],
+["Yardım ve tümleştirmeler","Birçok dilde belgeler","nnnnnyyypn",{ex:"Henüz yok; belgelerin 22 dilde olması planlanıyor",np:"Yalnızca İngilizce",zd:"Yalnızca İngilizce",vs:"Yalnızca İngilizce; arayüz çevrilmiştir",nt:"Birçok dilde Microsoft Destek",ob:"Topluluk tarafından çevrilmiş yardım",on:"Birçok dilde Microsoft Destek",ty:"İngilizce ve Çince"}],
+["Yardım ve tümleştirmeler","Uygulamadan sorun bildirme","ynyynynynn",{ex:"? > Submit Feedback... sürümü doldurulmuş yeni bir GitHub sorun kaydı açar; destek GitHub sorun kayıtlarıdır",np:"Bir bildirime yapıştırmak için Derleme Bilgileri",zd:"Help > File Bug Report",vs:"Help > Report Issue",nt:"Geri Bildirim Merkezi üzerinden geri bildirim gönderme",on:"Help > Feedback"}],
+["Yardım ve tümleştirmeler","Diğer uygulama ve hizmetlere bağlantılar","ynyynnxynx",{ex:"Tercihler > Integrations: Claude ve diğer yedi MCP istemcisi, GitHub Gist, Slack, Discord, Mattermost ve Google Chat webhook'ları, Dropbox; uzantıların bağlam sunucuları",zd:"MCP bağlam sunucuları, yapay zekâ sağlayıcıları ve git barındırıcıları",vs:"MCP sunucuları ve uzantılar",ob:"Topluluk eklentileri",on:"Outlook, Teams ve Power Automate",lq:"Eklentiler"}],
+];
+const R=M.map(([a,f,c,n],i)=>({i,a,f,c:[...c],n}));
+const cats=[...new Set(R.map(r=>r.a))];
+const W={y:1,p:.5,x:0,n:0},GL={y:"Yerleşik",p:"Kısmi",x:"Eklenti ya da uzantı",n:"Yok"};
+const esc=t=>String(t).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const slug=s=>"c-"+s.toLowerCase().replace(/[^\p{L}\p{M}\p{N}]+/gu,"-");
+const score=(rs,j)=>rs.reduce((t,r)=>t+W[r.c[j]],0)/rs.length;
+// figures
+const tot=K.map((_,j)=>score(R,j));
+const rank=[...tot].sort((a,b)=>b-a).indexOf(tot[0])+1;
+const lacks=R.filter(r=>r.c[0]!=="y"&&r.c.some((v,j)=>j&&v==="y")).length;
+const nr=R.filter(r=>r.a==="Notlar ve belgeler"),notesOnly=nr.filter(r=>r.c[0]==="n").length;
+document.getElementById("figs").innerHTML=[
+ ["hi",`%${Math.round(tot[0]*100)}`,"tüm özelliklerin NotepadEX'te yerleşik olan oranı"],
+ ["",`10 üründe ${rank}.`,"bu ölçüye göre sırası"],
+ ["",R.length,"özellik karşılaştırıldı, "+cats.length+" alanda"],
+ ["",lacks,"başka bir üründe olup NotepadEX'te olmayan"],
+ ["",`${nr.length} özellikten ${notesOnly}`,"not ve belge özelliğinin hiçbiri NotepadEX'te yok"]
+].map(([c,b,s])=>`<div class="fg ${c}"><b>${b}</b><span>${s}</span></div>`).join("");
+// heat grid
+const shade=v=>`background:color-mix(in srgb,var(--ink) ${Math.round(v*78)}%,transparent);color:${v>.55?"var(--bg)":"var(--ink)"}`;
+const hrow=(lab,rs,cls,btn)=>`<tr class="${cls}"><th class="ar" scope="row">${btn?`<button data-cat="${esc(lab)}">${esc(lab)}</button>`:esc(lab)}</th>`+K.map((k,j)=>{const v=score(rs,j);return `<td class="${k==="ex"?"ex":""}"><span class="hc" style="${shade(v)}" title="${esc(P[j][1])}: %${Math.round(v*100)}">${Math.round(v*100)}</span></td>`}).join("")+`</tr>`;
+document.getElementById("heat").innerHTML=`<thead><tr><th class="ar">Alan</th>${P.map(p=>`<th class="${p[0]==="ex"?"ex":""}">${esc(p[1])}</th>`).join("")}</tr></thead><tbody>`+
+ cats.map(c=>hrow(c,R.filter(r=>r.a===c),"",1)).join("")+hrow("Tüm özellikler",R,"all",0)+`</tbody>`;
+// matrix
+const F={grp:"",lack:"",q:""};
+const mx=document.getElementById("mx"),cnt=document.getElementById("cnt");
+const render=()=>{
+ const cols=P.map((p,j)=>j).filter(j=>!F.grp||j===0||P[j][3]===F.grp);
+ const q=F.q.toLowerCase();
+ const vis=R.filter(r=>(!F.lack||(r.c[0]!=="y"&&r.c.some((v,j)=>j&&v==="y")))&&(!q||(r.a+" "+r.f+" "+Object.values(r.n).join(" ")).toLowerCase().includes(q)));
+ cnt.textContent=`${R.length} özellikten ${vis.length} tanesi, ${cols.length} ürün`;
+ let h=`<thead><tr><th class="f">Özellik</th>${cols.map(j=>`<th class="${K[j]==="ex"?"ex":""}">${esc(P[j][1])}<small>${esc(P[j][2])}</small></th>`).join("")}</tr></thead><tbody>`;
+ for(const c of cats){const rs=vis.filter(r=>r.a===c);if(!rs.length)continue;
+  h+=`<tr class="cat" id="${slug(c)}"><th colspan="${cols.length+1}">${esc(c)}</th></tr>`+rs.map(r=>`<tr><td class="f">${esc(r.f)}</td>${cols.map(j=>{const v=r.c[j],n=r.n[K[j]];return `<td class="c ${K[j]==="ex"?"ex":""}"><i class="g ${v}" role="img" aria-label="${GL[v]}" title="${GL[v]}"></i>${n?`<em>${esc(n)}</em>`:""}</td>`}).join("")}</tr>`).join("");}
+ mx.innerHTML=h+`</tbody>`+(vis.length?"":"");
+ if(!vis.length)mx.innerHTML=`<tbody><tr><td class="empty">Eşleşen bir şey yok. Aramayı ya da filtreyi temizleyin.</td></tr></tbody>`;
+};
+const btns=[...document.querySelectorAll("#matrix .ctl button")];
+const sync=()=>btns.forEach(b=>b.setAttribute("aria-pressed",String(F[b.dataset.k]===b.dataset.v)));
+btns.forEach(b=>b.addEventListener("click",()=>{const k=b.dataset.k;F[k]=(k==="lack"&&F.lack)?"":b.dataset.v;sync();render()}));
+document.getElementById("q").addEventListener("input",e=>{F.q=e.target.value;render()});
+document.querySelectorAll("#heat button").forEach(b=>b.addEventListener("click",()=>{F.grp="";F.lack="";F.q="";document.getElementById("q").value="";sync();render();
+ const t=document.getElementById(slug(b.dataset.cat)),w=document.getElementById("mxw");
+ document.getElementById("matrix").scrollIntoView({behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth"});
+ if(t)w.scrollTop=t.offsetTop-40}));
+sync();render();
+
+// gap register, carried over and updated for PRs 72 to 77
+const D=[["np", "Ayarlar ve kalıcılık", "Oturum yalnızca metni, imleci ve kodlamayı tutar", "p", "M", "Tam bir oturum ayrıca yer imlerini, katlamaları, dili, kaydırma konumunu, seçimleri, bir sekmenin hangi görünümde olduğunu ve salt okunur durumu da tutar. NotepadEX adı, metni, kodlamayı, satır sonunu, değiştirilmiş durumunu ve imleci tutar.", ""], ["np", "Tercihler sayfaları", "Çeşitli: etkisi olmayan seçenekler", "s", "S", "Kaydedilir ama etkisi yoktur: işleme teknolojisi (GDI/DirectWrite), çıkışta otomatik güncelleme ve Tüm sesleri kapat (NotepadEX hiç ses çalmaz). Tepsi eylemi artık çalışıyor.", ""], ["np", "Dosya", "Yazdır", "p", "M", "Tarayıcıda bir yazdırma sayfası açar; artık renk modları, üst/alt bilgi yazı tipleri ve sayfa numaralarıyla. Yerel yazdırma iletişim kutusu ya da yazıcı seçimi yok; Hemen Yazdır, Yazdır ile aynı şeyi yapar.", ""], ["np", "Dosya", "Kaydetme sorusu", "p", "S", "Yalnızca Evet / Hayır / İptal. Notepad++ iletişim kutusu (IDD_DOSAVEORNOTBOX), birkaç belge kapatılırken Tümüne Evet ve Tümüne Hayır seçeneklerini ekler.", ""], ["np", "Düzen ve düzenleyici", "Tarih Saat Ekle'nin yerel saatle çalışması", "p", "S", "UTC kullanır.", ""], ["np", "Düzen ve düzenleyici", "Sağdan sola ve karmaşık yazı sistemleri", "p", "M", "RTL tüm satırın çizimini yansıtır; bu yüzden Latin sözcükler tersten okunur ve Arapça ile İbranice çeviriler soldan sağa dizilir. egui karmaşık biçimlendirme (shaping) yapmadığı için Arapça ve Hint dillerindeki metinler biçimlendirilmez.", ""], ["np", "Düzen ve düzenleyici", "Geniş karakterler (CJK) ve IME girişi", "p", "M", "Bir hücreden geniş karakterler hizalanmaz ve IME metni, ön düzenleme alt çizgisi olmadan yalnızca onaylandıktan sonra görünür.", ""], ["np", "Düzen ve düzenleyici", "Stil Yapılandırıcı'dan düzenleyici yazı tipi", "s", "S", "Yazı tipi adı temaya kaydedilir ama düzenleyici her zaman yerleşik eş aralıklı yazı tipiyle çizer.", ""], ["np", "Ara", "Boost gibi düzenli ifadeler", "p", "M", "Boost yerine fancy-regex. Değiştir artık Boost'un biçimini alıyor (\\U \\L \\E \\u \\l, (?1yes:no) koşulları), ancak \\Q...\\E ve sahiplenici sınıflar gibi yalnızca Boost'a özgü bazı arama söz dizimleri farklıdır.", ""], ["np", "Görünüm ve paneller", "Yerleştirme yöneticisi", "p", "S", "Paneller, terminal ve Arama sonuçları artık herhangi bir kenara yerleşir, kendi pencerelerinde yüzer ve başlıkları sürüklenerek (ya da ▾ menüsünden) taşınır; aynı kenara yerleşen paneller o kenarı sekmelerle paylaşır. Notepad++ eklenti panelleri hâlâ kendi yerleşim alanlarını kullanır ve iki panel tek bir yerleşim alanında yan yana duramaz.", ""], ["np", "Görünüm ve paneller", "Fonksiyon Listesi ayrıştırıcıları", "p", "L", "Fonksiyon Listesi artık önce tree-sitter ana hatlarını (27 dil), sonra dil sunucusu sembollerini, sonra küçük bir sezgisel yöntemi kullanıyor. functionList/*.xml ayrıştırıcıları, sınıf ağaçları ve dile özgü kurallar kullanılmıyor.", ""], ["np", "Görünüm ve paneller", "Çalışma Alanı Olarak Klasör", "p", "M", "Bağlam menülerinde artık Yolu Kopyala, Dosya Adını Kopyala, Open Terminal Here ve Dosya Yöneticisinde Göster ile yeni oluşturma, yeniden adlandırma ve silme var. Eksik olanlar: Tümünü Kaldır, burada Dosyalarda Bul, geçerli dosyayı bulma, tümünü katlama/açma ve klasördeki değişiklikleri izleme.", ""], ["np", "Görünüm ve paneller", "Dile özgü katlama", "p", "L", "Katlamalar ayraçlardan, etiketlerden, UDL anahtar sözcüklerinden ya da girintiden gelir. Sözcük çözümleyici (lexer) katlaması yok: yorumlar, #region, begin/end ve end anahtar sözcüklü diller, SQL, katlama stilleri.", ""], ["np", "Görünüm ve paneller", "Ayrı pencereler olarak iletişim kutuları", "p", "L", "Tüm iletişim kutuları kendi işletim sistemi pencereleri olmak yerine ana pencerenin içinde yüzer.", ""], ["np", "Kodlama", "Kodlama algılama", "p", "M", "BOM, geçerli UTF-8 ve (Otomatik algılama açıkken) BOM'suz UTF-16 tanınır; diğer her şey Windows-1252 olarak okunan ANSI şeklinde açılır. Diğer kod sayfaları için karakter seti algılama yok ve ANSI, sistem kod sayfası değildir.", ""], ["np", "Kodlama", "ISO 8859-10", "s", "S", "Menü girdisinin işleyicisi yok ve \"not implemented yet\" bildiriyor.", ""], ["np", "Diller", "Web uygulaması dilbilgileri", "p", "M", "Web uygulamasında 31 temel dilbilgisi var; Ada, C#, Swift, SQL ve yalnızca masaüstünde olan diğer dilbilgileri orada düz metin olarak görünür.", ""], ["np", "Eklentiler", "Notepad++ eklenti API'si", "p", "M", "Eklenti DLL'leri Windows'ta yüklenir: NppData, Eklentiler menüsü girdileri, NPPM_ ve SCI_ iletileri, SCN_MODIFIED ve SCN_CHARADDED, eklenti göstergeleri ve işaretçileri, yerleştirilmiş eklenti panelleri, araç çubuğu simgeleri ve Eklentiler Yöneticisi'nde nppPluginList. Gerçek eklentilerle denendi: JSON Viewer, XML Tools ve ComparePlus çalışıyor; NppExec konsolunu açıyor; HexEditor hiçbir şey göstermiyor (NotepadEX'te olmayan bir Scintilla penceresinin üzerine çiziyor). Henüz değil: açıklamalar tutuluyor ama çizilmiyor, işaretçi resimleri kutu olarak çiziliyor, menüler ve araç ipuçları yerleştirilmiş bir panelin altında kalabiliyor, yerleşim boyutları hatırlanmıyor.", ""], ["np", "Eklentiler", "NppExport zengin pano", "p", "S", "Copy RTF, Copy HTML ve Copy all formats, RTF ya da HTML kaynağını panoya zengin metin olarak değil, düz metin olarak koyar.", ""], ["zed", "Dil sunucuları", "Dil sunucusu olmayan diller", "m", "L", "Notepad++ dillerinden 40'ının hâlâ bilinen bir sunucusu yok: Batch, Visual Basic, Tcl, NSIS, AutoIt, Inno Setup, PureBasic, SAS, ini ve properties dosyaları ile hiçbir sunucusu olmayan Intel HEX, NFO ve Diff gibi veri biçimleri.", ""], ["zed", "Dil sunucuları", "Sunucu indirmeleri uçtan uca test edilmedi", "p", "S", "Sunucular artık zedex gibi kuruluyor: GitHub sürüm indirmeleri, npm sunucuları için özel bir Node.js LTS ve araç zinciri kurulumları (53'ü araç zinciri gerektirmez). GitHub sürüm indirmeleri henüz gerçek bir makinede test edilmedi.", ""], ["zed", "Dil sunucuları", "Web uygulamasında dil sunucuları", "m", "L", "nex-lsp yalnızca masaüstünde var; bu yüzden web uygulamasında dil sunucusu özelliklerinin hiçbiri yok.", ""], ["zed", "Uzantılar", "Dokuz türün ötesindeki uzantı ayrıntıları", "p", "M", "Dokuz uzantı katkı türünün tamamı, Wasm kodu dahil, çalışıyor: temalar, simge temaları, diller, dilbilgileri, dil sunucuları, kod parçacıkları, eğik çizgi komutları, MCP bağlam sunucuları ve hata ayıklama bağdaştırıcıları. Henüz değil: uzantı Wasm'ından tamamlama ve sembol etiketleri, hata ayıklama bağdaştırıcısı şemaları ve bulucuları ve web uygulamasında uzantılar.", ""], ["zed", "Düzenleme", "Yukarıya ya da aşağıya imleç ekleme", "m", "S", "Birden çok imleç var (Ctrl+tıklama, Tüm/Sonraki Çoklu Seçim, sütun modu) ama yukarıya/aşağıya imleç ekleme komutu yok.", ""], ["zed", "Düzenleme", "Ayraç renklendirme ve dil yapılandırmasından otomatik eşleme", "m", "S", "Gökkuşağı ayraçlar yok; dilin config.toml dosyasından brackets/autoclose kuralları yok.", ""], ["zed", "Düzenleme", "Bir sütunda yumuşak kaydırma ve kaydırma kılavuzları", "p", "S", "Sözcük kaydırma yalnızca pencere kenarını izler.", ""], ["zed", "Düzenleme", "EditorConfig", "m", "S", ".editorconfig okunmuyor.", ""], ["zed", "Düzenleme", "Vim ve Helix modları", "m", "L", "Kipli (modal) düzenleme yok.", ""], ["zed", "Düzenleme", "Temel tuş haritaları ve tuş haritası düzenleyicisi", "p", "M", "Kısayol Eşleyici Notepad++ kısayollarını düzenler; VS Code, JetBrains, Sublime ya da Emacs tuş haritası ön ayarları, tuş bağlamları ya da which-key yok.", ""], ["zed", "Düzenleme", "Edit predictions ve Copilot", "m", "XL", "Satır içi yapay zekâ tamamlamaları yok.", ""], ["zed", "Gezinme", "Dosya bulucu (Ctrl+P)", "m", "M", "Paletin düz metin modu yalnızca açık belgeler arasında geçiş yapar, projedeki dosyalar arasında değil.", ""], ["zed", "Gezinme", "Geri ve ileri gitme", "m", "S", "Tanımlar, aramalar ve tıklamalar için atlama geçmişi yok.", ""], ["zed", "Gezinme", "Son projeler", "m", "S", "Son açılan klasörlerin ya da çalışma alanlarının listesi yok.", ""], ["zed", "Proje ve arama", "Proje paneli dosya işlemleri", "p", "M", "Çalışma Alanı Olarak Klasör artık dosya ve klasör oluşturuyor, yeniden adlandırıyor, siliyor ve onları git durumuna göre renklendiriyor. Sürükle bırakla taşıma ya da klasördeki değişiklikleri izleme yok.", ""], ["zed", "Proje ve arama", "Çoklu arabellekler ve düzenlenebilir proje araması", "m", "XL", "Dosyalarda Bul, eşleşmeleri salt okunur bir panelde listeler. Zed onları tek bir arabellekte düzenlenebilir alıntılar olarak açar ve başvurular ile tanılamalar için çoklu arabellekler kullanır.", ""], ["zed", "Proje ve arama", "İstenildiği gibi bölünen bölmeler", "p", "L", "Yan yana iki görünüm. Zed her bölmeyi her iki yönde istenildiği kadar böler.", ""], ["zed", "Git", "Git tümleştirmesi", "p", "L", "Yapıldı: kenar boşluğunda değişen satırlar, durum çubuğunda dal ve bir dosyanın farkı, blame'i ve geçmişi bir sekmede olmak üzere hazırlama, hazırlıktan çıkarma, commit, pull, push ve fetch için bir Git paneli. Görünüm > Compare bir dosyayı son commit'iyle yan yana gösterir. Eksik: satır içi blame, dal seçici, parça (hunk) hazırlama, çakışma çözümü ve kalıcı bağlantılar.", ""], ["zed", "Terminal, görevler, hata ayıklama", "Görevler ve çalıştırılabilirler", "p", "S", "tasks.json (Zed ve VS Code), ZED_ değişkenleri, dil görevleri ve testler ile main yanında bir ▶; hepsi kendi terminallerinde çalışır. Henüz değil: uzantılardan gelen görevler, görev penceresinin tek seferlik komutları ve web uygulamasında görevler.", ""], ["zed", "Terminal, görevler, hata ayıklama", "Hata ayıklayıcı (DAP)", "p", "M", "Extensions > Debug, uzantıların hata ayıklama bağdaştırıcılarını çalıştırır: menüden açılıp kapatılan ve kenar boşluğunda çizilen kesme noktaları, devam, duraklatma ve adım adım ilerleme, çağrı yığını, değişkenler ve bir değerlendirme kutusu. Kenar boşluğuna tıklayarak kesme noktası, koşullu kesme noktaları, izlemeler, debug.json senaryoları ya da aynı anda birkaç oturum yok.", ""], ["zed", "Terminal, görevler, hata ayıklama", "REPL ve Jupyter çekirdekleri", "m", "L", "Satır içi kod çalıştırma yok.", ""], ["zed", "Terminal, görevler, hata ayıklama", "Araç zinciri seçici", "m", "M", "Dil sunucuları için Python sanal ortamı ya da araç zinciri seçici yok.", ""], ["zed", "Yapay zekâ ve ortak çalışma", "Ajan paneli ve satır içi asistan", "m", "XL", "Yapay zekâ sohbeti, ajan konuları, satır içi dönüştürme ya da harici ajanlar (ACP) yok. MCP iki yönlü çalışır: yerleşik bir MCP sunucusu Claude ve diğer ajanların açık belgeleri okuyup düzenlemesini sağlar, uzantıların bağlam sunucuları da Extensions > Context Servers üzerinden çalışır.", ""], ["zed", "Yapay zekâ ve ortak çalışma", "Gerçek zamanlı ortak çalışma", "m", "XL", "Paylaşılan projeler, kanallar, aramalar ya da başka birinin imlecini izleme yok.", ""], ["zed", "Çalışma alanı ve arayüz", "Markdown, SVG, resim ve CSV önizlemeleri", "p", "M", "Görünüm > Markdown Preview, Markdown'ı düzenleyicinin yanında canlı olarak işler ama resimler, matematik ya da Mermaid olmadan. Resimler ve SVG'ler bir resim görüntüleyici sekmesinde açılır. CSV tablo önizlemesi yok.", ""], ["zed", "Çalışma alanı ve arayüz", "Ayar dosyaları ve ayarlar arayüzü", "p", "L", "Dile özgü geçersiz kılmalar, profiller ve aranabilir bir ayar düzenleyicisi olan settings.json yerine Tercihler iletişim kutusu.", ""], ["zed", "Çalışma alanı ve arayüz", "Uzak geliştirme", "p", "XL", "WSL çalışıyor: git, dil sunucuları ve terminaller dağıtımın içinde çalışır ve notepadex WSL kabuklarından açılır. SSH projeleri ya da geliştirme konteynerleri yok.", ""]];
+const SL={m:"Eksik",p:"Kısmi",s:"Taslak"};
+const rg=D.map(r=>({s:r[0],a:r[1],f:r[2],st:r[3],e:r[4],n:r[5],ev:r[6]}));
+let RF="";
+const rrender=()=>{const vs=rg.filter(r=>!RF||r.s===RF);
+ document.getElementById("rcnt").textContent=`${vs.length} açık öge: ${vs.filter(r=>r.st==="m").length} eksik, ${vs.filter(r=>r.st==="p").length} kısmi, ${vs.filter(r=>r.st==="s").length} taslak`;
+ let h="";for(const [s,t] of [["np","Notepad++ ile karşılaştırıldığında"],["zed","Zed ile karşılaştırıldığında"]]){const x=vs.filter(r=>r.s===s);if(!x.length)continue;
+  h+=`<h3>${t}</h3><table class="gp stack"><thead><tr><th>Özellik</th><th>Durum</th><th>Emek</th><th>Eksik olan</th></tr></thead><tbody>`+
+  x.map(r=>`<tr><td class="f">${esc(r.f)}<span class="cnt" style="display:block;font-weight:400">${esc(r.a)}</span></td><td class="st"><i class="g ${r.st==="m"?"y":r.st==="p"?"p":"x"}" style="margin-right:6px"></i>${SL[r.st]}</td><td class="e">${r.e}</td><td>${esc(r.n)}${r.ev?`<code class="ev">${esc(r.ev)}</code>`:""}</td></tr>`).join("")+`</tbody></table>`;}
+ document.getElementById("reg").innerHTML=h;};
+const rb=[...document.querySelectorAll("#register .ctl button")];
+rb.forEach(b=>b.addEventListener("click",()=>{RF=b.dataset.r;rb.forEach(x=>x.setAttribute("aria-pressed",String(x===b)));rrender()}));
+rrender();
+}
+</script>

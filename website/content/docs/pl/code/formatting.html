@@ -1,0 +1,31 @@
+<!--
+title: Formatowanie kodu
+nav: Formatowanie
+seo: Formatowanie kodu: Prettier i formatery
+description: Formatuj dokumenty w NotepadEX przez Prettier, serwer języka lub formater, taki jak rustfmt, gofmt, black czy clang-format, na żądanie lub przy zapisie.
+-->
+<p><b>Edycja &gt; Format &gt; Format Document</b> formatuje cały plik, a <b>Format Selection</b> tylko zaznaczenie. <b>Format on Save</b> formatuje przy każdym zapisie. NotepadEX sam znajduje formater, tak jak Zed.</p>
+<figure><img src="/docs-img/format-prettier.webp" alt="Plik JavaScript z obiektem i funkcją w jednej linii, tuż przed formatowaniem przez Prettier"><figcaption>Plik JavaScript, zanim Prettier go sformatuje.</figcaption></figure>
+
+<h2>Który formater zostanie użyty</h2>
+<p>Domyślnie (<code>"formatter": "auto"</code>) NotepadEX próbuje po kolei:</p>
+<ol>
+<li><b>Prettier</b> dla języków, które formatuje: JavaScript, TypeScript, JSON, CSS, SCSS, HTML, Markdown, YAML, GraphQL i innych. Używa Prettiera z projektu (<code>node_modules/.bin/prettier</code>), tego ze zmiennej <code>PATH</code> lub za pierwszym razem instaluje go przez npm. Plik konfiguracyjny Prettiera w projekcie jest uwzględniany.</li>
+<li><b>Serwera języka</b> danego pliku, jeśli potrafi formatować.</li>
+<li><b>Programu formatującego</b> znalezionego na komputerze, takiego jak rustfmt, gofmt, ruff lub black, clang-format, shfmt, stylua lub taplo.</li>
+</ol>
+
+<h2>Wybór formatera: settings.json</h2>
+<p>Formatowanie korzysta z formatu <code>settings.json</code> z Zed, więc projekt skonfigurowany dla Zed działa bez zmian. <b>Edycja &gt; Format &gt; Edit Project Settings</b> otwiera plik <code>.zed/settings.json</code> projektu, a <b>Edit Global Settings</b> otwiera <code>settings.json</code> w folderze ustawień. Plik projektu ma pierwszeństwo.</p>
+<pre><code>{
+  "format_on_save": "on",
+  "formatter": "auto",
+  "languages": {
+    "Python": { "formatter": { "external": { "command": "black", "arguments": ["-q", "-"] } } },
+    "Rust": { "formatter": "language_server" },
+    "TypeScript": { "formatter": "prettier" }
+  }
+}</code></pre>
+<p><code>"formatter"</code> może mieć wartość <code>"auto"</code>, <code>"language_server"</code>, <code>"prettier"</code>, polecenia zewnętrznego (dostaje tekst na standardowe wejście, a <code>{buffer_path}</code> w jego argumentach to ścieżka pliku) lub listy takich wartości, uruchamianych jedna po drugiej.</p>
+<p>Formatowanie to jeden krok cofania: <kbd>Ctrl+Z</kbd> je cofa.</p>
+<div class="callout"><p>Formatowanie wymaga programu na komputer; aplikacja webowa nie ma formaterów.</p></div>

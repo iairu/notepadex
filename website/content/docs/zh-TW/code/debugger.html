@@ -1,0 +1,28 @@
+<!--
+title: 偵錯工具
+seo: 在 NotepadEX 中用偵錯配接器偵錯程式
+description: 在 NotepadEX 中使用 Zed 擴充功能的偵錯配接器偵錯程式：設定中斷點、逐步執行程式碼，並檢查呼叫堆疊和變數。
+-->
+<p>NotepadEX 支援偵錯配接器協定（Debug Adapter Protocol），也就是 VS Code 和 Zed 使用的協定，並能執行 Zed 擴充功能提供的偵錯配接器，例如 Python（debugpy）、Go（Delve）、Rust 和 C（CodeLLDB）或 JavaScript 的配接器。請先從 <b>Extensions &gt; Extensions Manager</b> 安裝適用於你所用語言的擴充功能。</p>
+<figure><img src="/docs-img/debugger.webp" alt="停駐在底部的偵錯工具面板，有偵錯配接器選擇器、Continue、Pause、Step Over、Step Into、Step Out 和 Stop 按鈕、呼叫堆疊、變數和中斷點，以及輸出"><figcaption>停駐在編輯器下方的偵錯工具面板。</figcaption></figure>
+
+<h2>偵錯程式</h2>
+<ol class="steps" data-howto="在 NotepadEX 中偵錯程式">
+<li>儲存檔案：中斷點是設定在檔案中的。</li>
+<li>在行號左側的邊界中按一下，或使用 <b>Extensions &gt; Debug &gt; Toggle Breakpoint</b>，即可設定中斷點（一個紅點）。</li>
+<li>開啟 <b>Extensions &gt; Debug &gt; Debugger</b>。選擇 <b>Debug adapter</b>。</li>
+<li>檢查<b>啟動設定</b>，也就是配接器自己的 JSON 格式設定。<b>Configuration for Current File</b> 會填入一份執行目前檔案的設定。</li>
+<li>按一下 <b>Start</b>（之後則是 <b>Continue</b>）。程式會在中斷點停下，該行會以醒目提示顯示。</li>
+<li>使用 <b>Step Over</b>、<b>Step Into</b> 和 <b>Step Out</b> 逐步執行；<b>Pause</b> 和 <b>Stop</b> 可以在你想要的地方暫停或結束。</li>
+</ol>
+<figure><img src="/docs-img/debugger-extension.webp" alt="一個 Python 檔案在中斷點暫停，浮動的偵錯工具視窗顯示呼叫堆疊、區域變數、中斷點清單和程式輸出"><figcaption>在中斷點暫停的 Python 程式。</figcaption></figure>
+
+<h2>面板顯示的內容</h2>
+<ul>
+<li><b>Call Stack</b>：執行到這一行所經過的函式；按一下其中一個即可跳至該處。</li>
+<li><b>Variables</b>：區域變數及其值，可以展開查看欄位和項目。</li>
+<li><b>Breakpoints</b>：所有中斷點，可以跳至該處或移除。</li>
+<li><b>Output</b>：程式和配接器輸出的內容，並有一個欄位可在暫停的程式中計算運算式。</li>
+</ul>
+<p>這些命令也以 <b>Debug: …</b> 的形式出現在命令選擇區中，並可在快速鍵對映表中指定按鍵，例如用 <kbd>F9</kbd> 設定中斷點，用 <kbd>F10</kbd> 和 <kbd>F11</kbd> 逐步執行。</p>
+<div class="callout"><p>偵錯工具是新功能，涵蓋基本功能：行中斷點、逐步執行、呼叫堆疊和變數。條件式中斷點和監看運算式目前還沒有。它需要桌面程式。</p></div>

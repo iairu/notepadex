@@ -1,0 +1,35 @@
+title: Tài nguyên
+summary: Tài nguyên NotepadEX: giấy phép GPL-3.0, mã nguồn, xác minh bản phát hành, bộ nhận diện thương hiệu, và tình trạng trình cắm, bản dịch và tệp UDL.
+seotitle: Tài nguyên NotepadEX: giấy phép, mã nguồn, trình cắm
+updated: 2026-12-08
+---
+<h1 class="title">Tài nguyên</h1>
+
+<h2 class="heading sub">Quyền sử dụng NotepadEX</h2>
+<p>Bạn không cần xin phép để dùng NotepadEX. Hãy cài nó trên bao nhiêu máy tính tùy thích, ở nhà hay ở nơi làm việc, kể cả cho mục đích thương mại. NotepadEX là phần mềm tự do theo <a href="{{repo}}/blob/main/LICENSE">Giấy phép Công cộng GNU, phiên bản 3</a>, cùng giấy phép với Notepad++, phần mềm mà nó được phát triển từ đó.</p>
+
+<h2 class="heading sub">Truy cập kho mã nguồn</h2>
+<p>Mã nguồn có trên GitHub: <a href="{{repo}}">iairu/notepadex</a>. Pull request được kiểm tra tự động: định dạng, Clippy với cảnh báo được coi là lỗi, các bài kiểm thử và một bản dựng phát hành cho Windows. <a href="{{repo}}#contributing">README</a> hướng dẫn cách chạy cùng các bước kiểm tra đó trước khi bạn gửi thay đổi.</p>
+
+<h2 class="heading sub">Các bản phát hành cũ</h2>
+<p>Phiên bản hiện tại là <a href="{{latest}}">{{version}}</a>. Mọi bản phát hành vẫn có sẵn trên <a href="{{repo}}/releases">trang phát hành GitHub</a> và trong <a href="/downloads/">danh sách tải về</a>.</p>
+
+<h2 class="heading sub">Xác minh bản phát hành</h2>
+<p>Mỗi tệp phát hành, trình cài đặt và bản zip, đều có một tệp <code>.sha256</code> đi kèm. Sau khi tải cả hai về, hãy so sánh mã băm trong PowerShell:</p>
+<pre><code>Get-FileHash .\NotepadEX-&lt;version&gt;-x64.zip -Algorithm SHA256</code></pre>
+<p>Kết quả phải khớp với nội dung của tệp <code>.sha256</code>. Các bản phát hành chưa được ký mã, và cũng chưa có khóa GPG cho bản phát hành.</p>
+
+<h2 class="heading sub">Bản dịch nhị phân</h2>
+<p>Chưa được chuyển. NotepadEX sẽ đọc định dạng tệp bản địa hóa cổ điển, nên một bản dịch có sẵn sẽ tiếp tục hoạt động.</p>
+
+<h2 class="heading sub">Trình cắm</h2>
+<p>Trình cắm chưa được chuyển. Việc hỗ trợ trình cắm là một phần của quá trình chuyển đổi. Riêng biệt với điều đó, menu Extensions cài tiện ích từ kho tiện ích Zed: chủ đề, ngôn ngữ và snippet.</p>
+
+<h2 class="heading sub">Tệp ngôn ngữ người dùng tự định nghĩa</h2>
+<p>Chưa được chuyển. NotepadEX sẽ đọc nguyên vẹn các tệp ngôn ngữ người dùng tự định nghĩa hiện có. Xem <a href="/online-help/">Trợ giúp trực tuyến</a> để biết về tài liệu.</p>
+
+<h2 class="heading sub">Thay thế Notepad</h2>
+<p>Chưa có. Trình cài đặt có thể đặt NotepadEX mở các tệp .md và .txt. Việc thay thế chính Notepad của Windows sẽ được hướng dẫn cùng bản phát hành đầu tiên.</p>
+
+<h2 class="heading sub">Bộ nhận diện thương hiệu và logo</h2>
+<p>Logo, bảng màu NotepadEX và quy tắc sử dụng chúng có trong <a href="/brand/">bộ nhận diện thương hiệu</a>. Tải logo dạng SVG, PNG và ICO từ trang <a href="/brand/downloads/">tệp logo</a>. Hãy dùng bộ logo kèm chữ (lockup) ở bất cứ đâu dự án được nhắc tên.</p>

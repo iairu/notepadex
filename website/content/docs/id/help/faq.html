@@ -1,0 +1,29 @@
+<!--
+title: Pertanyaan yang sering diajukan
+nav: FAQ
+seo: FAQ NotepadEX
+description: Jawaban atas pertanyaan umum tentang NotepadEX: hubungannya dengan Notepad++, biayanya, sistem yang didukung, plugin, privasi, AI, dan cara mendapatkan bantuan.
+-->
+<p>Jawaban singkat untuk pertanyaan yang paling sering diajukan. Untuk hal lain, <a href="{{newissue}}">buka issue</a> dan kami akan menanggapi Anda.</p>
+
+<h2 id="about">Tentang NotepadEX</h2>
+<details class="faq"><summary>Apa itu NotepadEX?</summary><p>Notepad++ yang dibangun ulang dengan Rust, dirancang untuk bisa diperluas. NotepadEX mempertahankan menu, dialog, pengaturan, dan pintasan Notepad++, berjalan di Windows, macOS, Linux, dan di peramban, serta menambahkan apa yang dimiliki editor-editor yang lebih baru: palet perintah, server bahasa, git, terminal, ekstensi Zed, dan server MCP untuk asisten AI.</p></details>
+<details class="faq"><summary>Apakah NotepadEX dibuat oleh tim Notepad++?</summary><p>Bukan. NotepadEX adalah proyek independen. Proyek ini memakai ulang sumber daya open source Notepad++, seperti terjemahan dan temanya, di bawah GNU GPL, dan mencantumkan Notepad++ di kotak Ihwal-nya.</p></details>
+<details class="faq"><summary>Apakah NotepadEX gratis?</summary><p>Ya. NotepadEX adalah perangkat lunak bebas di bawah GNU General Public License, versi 3. Tidak ada edisi berbayar dan tidak perlu akun.</p></details>
+<details class="faq"><summary>Di sistem apa saja NotepadEX berjalan?</summary><p>Windows (x64), macOS (Apple silicon dan Intel), Linux, dan peramban modern apa pun lewat aplikasi web di notepadex.com/app. Lihat <a href="/docs/getting-started/install/">Memasang NotepadEX</a>.</p></details>
+<details class="faq"><summary>Bisakah saya memakai pengaturan Notepad++ saya?</summary><p>Bisa. NotepadEX membaca berkas-berkas Notepad++: config.xml, shortcuts.xml, stylers.xml, tema, sesi, dan ruang kerja. Lihat <a href="/docs/getting-started/coming-from-notepad-plus-plus/">Pindah dari Notepad++</a>.</p></details>
+
+<h2 id="features">Fitur</h2>
+<details class="faq"><summary>Apakah plugin Notepad++ berfungsi?</summary><p>Di Windows, NotepadEX memuat DLL plugin Notepad++ dan Admin Plugin memasangnya. Di macOS dan Linux plugin itu tidak bisa berjalan, tetapi MIME Tools, Converter, dan NppExport bawaan tetap ada, dan ekstensi Zed mencakup sebagian besar sisanya. Lihat <a href="/docs/extensions/notepad-plus-plus-plugins/">Plugin Notepad++</a>.</p></details>
+<details class="faq"><summary>Apakah NotepadEX punya AI?</summary><p>NotepadEX tidak punya fitur obrolan sendiri. Server MCP bawaannya, yang mati sampai Anda mengaktifkannya, memungkinkan Claude Code, Claude Desktop, Cursor, Copilot, dan asisten lain membaca serta menyunting dokumen Anda yang terbuka. Lihat <a href="/docs/integrations/claude-mcp/">Menghubungkan Claude</a>.</p></details>
+<details class="faq"><summary>Bisakah saya membuka berkas yang sangat besar?</summary><p>Bisa. Preferensi &gt; Performa mematikan fitur-fitur yang berat untuk berkas di atas ukuran yang Anda pilih, seperti di Notepad++, sehingga log besar tetap cepat dibuka dan digulir.</p></details>
+<details class="faq"><summary>Apakah aplikasi web mengunggah berkas saya?</summary><p>Tidak. Aplikasi web berjalan sepenuhnya di peramban Anda. Berkas yang Anda buka tetap di perangkat Anda, dan tab Anda disimpan di penyimpanan peramban. Hanya sinkronisasi Dropbox, jika Anda mengaktifkannya, yang mengirim dokumen, dan hanya ke Dropbox Anda sendiri.</p></details>
+
+<h2 id="privacy">Privasi</h2>
+<details class="faq"><summary>Apakah NotepadEX mengumpulkan data tentang saya?</summary><p>Tidak. Tidak ada telemetri dan tidak ada akun. NotepadEX menghubungi GitHub untuk memeriksa versi baru, serta layanan yang Anda siapkan sendiri, seperti Dropbox, GitHub Gist, webhook obrolan, atau unduhan server bahasa.</p></details>
+<details class="faq"><summary>Siapa yang bisa menjangkau server MCP?</summary><p>Hanya program di komputer Anda sendiri. Server ini mati secara bawaan, hanya mendengarkan di 127.0.0.1, dan menolak permintaan dari halaman web. Anda juga bisa membuat asisten hanya membaca dokumen Anda, tanpa mengubahnya.</p></details>
+
+<h2 id="support">Dukungan</h2>
+<details class="faq"><summary>Bagaimana cara mendapatkan bantuan?</summary><p>Buka issue baru di GitHub dan kami akan menanggapi Anda. Issue GitHub adalah sumber dukungan utama NotepadEX. Lihat <a href="/docs/help/get-help/">Dapatkan bantuan</a>.</p></details>
+<details class="faq"><summary>Bagaimana cara mengusulkan fitur atau mengirim masukan?</summary><p>Pilih ? &gt; Submit Feedback... di NotepadEX, atau buka permintaan fitur di GitHub.</p></details>
+<details class="faq"><summary>Bagaimana saya bisa membantu?</summary><p>Laporkan bug, usulkan fitur, bantu menerjemahkan, atau kirim pull request. Kodenya ada di <a href="{{repo}}">GitHub</a>.</p></details>

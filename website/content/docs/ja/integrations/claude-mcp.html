@@ -1,0 +1,94 @@
+<!--
+title: MCP サーバーで Claude を接続する
+nav: Claude（MCP サーバー）
+seo: Claude Code と Claude Desktop を接続する（MCP）
+description: NotepadEX の組み込み MCP サーバーをオンにすると、Claude Code と Claude Desktop が、未保存の変更も含めてエディターで開いている文書を読み、検索し、編集できます。
+-->
+<p>NotepadEX には <a href="https://modelcontextprotocol.io" rel="noopener">Model Context Protocol</a>（MCP）サーバーが組み込まれています。オンにすると、Claude はエディターで開いている文書を、未保存の変更も含めて画面に表示されているとおりのテキストで扱えます。表示中のファイルを読む、開いているタブ全体から何かを探す、編集を行ってそれをあなたが確認して保存する、といったことを Claude に頼めます。</p>
+<figure><img src="/docs-img/prefs-mcp-server.webp" alt="環境設定の MCP Server ページ。サーバーを有効にするチェックボックス、ポート、Allow changes のオプション、Claude Code と Claude Desktop を接続するためのコマンドがある"><figcaption>環境設定 &gt; MCP Server。</figcaption></figure>
+
+<h2 id="turn-on">サーバーをオンにする</h2>
+<ol class="steps" data-howto="NotepadEX の MCP サーバーをオンにする">
+<li><b>設定 &gt; 環境設定 &gt; MCP Server</b> を選びます。</li>
+<li><b>Enable the MCP server for Claude and other AI assistants</b> にチェックを入れます。ページに待ち受けアドレスが表示されます。既定は <code>http://127.0.0.1:39217/mcp</code> です。</li>
+<li>アシスタントに文書の読み取り、検索、オープンだけを許可する場合は、<b>Allow changes to documents (edit, save, run commands)</b> のチェックを外します。</li>
+</ol>
+<p>サーバーは既定でオフで、オンにするまで何も待ち受けません。待ち受けるのは自分のコンピューター（127.0.0.1）だけで、そこから来ないリクエストは拒否するため、他のマシンや Web ページからはアクセスできません。39217 が使用中の場合は <b>Port</b> を変更してください。NotepadEX のウィンドウを複数開いている場合は、最初のウィンドウが応答します。</p>
+
+<h2 id="claude-code">Claude Code</h2>
+<p><b>Copy Claude Code Command</b> をクリックしてターミナルで実行するか、自分で入力します。</p>
+<pre><code>claude mcp add --transport http notepadex http://127.0.0.1:39217/mcp</code></pre>
+<p><code>--scope user</code> を付けると、すべてのプロジェクトで NotepadEX を使えます。Claude Code で <code>/mcp</code> を実行すると、接続されているかどうかを確認できます。</p>
+
+<h2 id="claude-desktop">Claude Desktop</h2>
+<p>Claude Desktop はローカルサーバーをプログラムとして起動します。<code>notepadex --mcp-stdio</code> がそのプログラムで、Claude のメッセージを実行中の NotepadEX に渡し、NotepadEX が起動していなければ起動します。</p>
+<ol class="steps" data-howto="Claude Desktop を NotepadEX に接続する">
+<li><b>Copy Claude Desktop Config</b> をクリックします。お使いの NotepadEX のパスを含む下記の項目がコピーされます。</li>
+<li>Claude Desktop で <b>Settings &gt; Developer &gt; Edit Config</b> を選び、<code>claude_desktop_config.json</code> を開きます。</li>
+<li><code>mcpServers</code> の下に項目を追加して保存し、Claude Desktop を再起動します。</li>
+</ol>
+<div class="os">
+<div data-os="windows" data-label="Windows">
+<pre><code>{
+  "mcpServers": {
+    "notepadex": {
+      "command": "C:\\Program Files\\NotepadEX\\notepadex.exe",
+      "args": ["--mcp-stdio"]
+    }
+  }
+}</code></pre>
+</div><!-- /panel -->
+<div data-os="mac" data-label="macOS">
+<pre><code>{
+  "mcpServers": {
+    "notepadex": {
+      "command": "/Applications/NotepadEX.app/Contents/MacOS/notepadex",
+      "args": ["--mcp-stdio"]
+    }
+  }
+}</code></pre>
+</div><!-- /panel -->
+<div data-os="linux" data-label="Linux">
+<pre><code>{
+  "mcpServers": {
+    "notepadex": {
+      "command": "/usr/bin/notepadex",
+      "args": ["--mcp-stdio"]
+    }
+  }
+}</code></pre>
+</div><!-- /panel -->
+<div data-os="web" data-label="Web アプリ"><p>Web アプリはサーバーを実行できないため、Claude はデスクトップ版に接続してください。</p></div><!-- /panel -->
+</div><!-- /os -->
+
+<h2 id="tools">Claude ができること</h2>
+<p>文書は、<code>list_documents</code> で得られる ID、フルパス、またはタブ名で指定します。指定しない場合、ツールはアクティブな文書に対して動作します。</p>
+<table>
+<thead><tr><th>ツール</th><th>動作</th><th>「Allow changes」が必要</th></tr></thead>
+<tbody>
+<tr><td><code>list_documents</code></td><td>開いているタブ: ID、名前、パス、言語、未保存の変更、どれがアクティブか</td><td></td></tr>
+<tr><td><code>read_document</code></td><td>テキスト全体または行の範囲。行番号を付けることもできます</td><td></td></tr>
+<tr><td><code>get_selection</code></td><td>キャレットと、すべての選択範囲のテキスト</td><td></td></tr>
+<tr><td><code>search</code></td><td>開いているすべての文書または 1 つの文書での一致箇所。テキストまたは正規表現、大文字と小文字の区別、単語単位</td><td></td></tr>
+<tr><td><code>open_file</code></td><td>ファイルを開くか、そのファイルに切り替えます</td><td></td></tr>
+<tr><td><code>new_document</code></td><td>新しい無題の文書。テキストを入れることもできます</td><td></td></tr>
+<tr><td><code>activate_document</code></td><td>タブに切り替えます</td><td></td></tr>
+<tr><td><code>select_range</code></td><td>範囲を選択してそこまでスクロールし、場所を示します</td><td></td></tr>
+<tr><td><code>close_document</code></td><td>タブを閉じます。未保存の変更がある場合は NotepadEX があなたに確認します</td><td></td></tr>
+<tr><td><code>list_commands</code></td><td>メニューコマンドとその名前</td><td></td></tr>
+<tr><td><code>replace_text</code></td><td>完全に一致するテキストを 1 回、またはすべて置換します</td><td>はい</td></tr>
+<tr><td><code>insert_text</code></td><td>キャレット位置、または行と列を指定して挿入します</td><td>はい</td></tr>
+<tr><td><code>replace_selection</code></td><td>選択したテキストを置換します</td><td>はい</td></tr>
+<tr><td><code>set_document_text</code></td><td>テキスト全体を置き換えます</td><td>はい</td></tr>
+<tr><td><code>save_document</code></td><td>保存するか、パスを指定して保存します</td><td>はい</td></tr>
+<tr><td><code>run_command</code></td><td>アクティブな文書でメニューコマンドを実行します</td><td>はい</td></tr>
+</tbody>
+</table>
+<p>Claude が行う編集は、それぞれ 1 回の元に戻す操作にまとまり、<kbd>Ctrl+Z</kbd> で取り消せます。Claude が <code>save_document</code> を呼ぶか、あなたが保存するまで、ディスクには何も書き込まれません。</p>
+
+<h2 id="troubleshooting">接続できない場合</h2>
+<ul>
+<li>ページにサーバーがオンと表示されているか確認してください。<b>Cannot listen on port</b> は、別のプログラムまたは別の NotepadEX がそのポートを使っていることを示します。別のポートを選び、クライアントのアドレスを更新してください。</li>
+<li>Claude Code は NotepadEX と同じコンピューターで実行する必要があります。</li>
+<li>Claude Desktop の場合は、設定ファイルのパスが NotepadEX のインストール先と一致しているか確認し、編集後に Claude Desktop を再起動してください。</li>
+</ul>

@@ -1,0 +1,55 @@
+<!--
+title: Git
+seo: Git: modificări, stage, commit, push, blame
+description: Folosește git în NotepadEX: liniile modificate în margine, ramura în bara de stare, panoul Git pentru stage, commit, pull și push, plus diff și blame.
+-->
+<p>Când un fișier se află într-un depozit git, NotepadEX îți arată ce s-a modificat și te lasă să faci commit fără să părăsești editorul. Rulează programul <code>git</code> instalat pe calculatorul tău, în fundal, așa că editorul nu îl așteaptă niciodată.</p>
+<figure><img src="/docs-img/git-panel.webp" alt="Panoul Git în stânga, cu ramura main, butoanele Pull, Push și Fetch, o casetă pentru mesajul de commit și listele de fișiere pregătite și modificate, plus marcajele de modificare în marginea editorului"><figcaption>Panoul Git și marcajele de modificare din margine.</figcaption></figure>
+
+<h2>În margine și în bara de stare</h2>
+<ul>
+<li>Liniile adăugate de la ultimul commit sunt marcate cu verde în margine, cele modificate cu albastru, iar un marcaj roșu arată unde s-au șters linii.</li>
+<li><b>Git &gt; Next Change</b> și <b>Previous Change</b> sar de la una la alta.</li>
+<li>Bara de stare afișează ramura.</li>
+<li>În panoul Folder ca spațiu de lucru, fișierele sunt colorate după starea lor în git.</li>
+</ul>
+
+<h2>Panoul Git</h2>
+<p><b>Afișare &gt; Git &gt; Git Panel</b> deschide panoul:</p>
+<ul>
+<li><b>Pull</b>, <b>Push</b> și <b>Fetch</b> sus, lângă numele ramurii.</li>
+<li><b>Changes</b>: fișierele modificate, marcate cu M (modificat), A (adăugat), D (șters) sau R (redenumit). Folosește <b>Stage</b> pentru unul sau <b>Stage all</b> pentru toate. Dă clic pe un fișier ca să-l deschizi.</li>
+<li><b>Staged Changes</b>: ce va conține următorul commit. <b>Unstage</b> scoate unul, <b>Unstage all</b> pe toate.</li>
+<li>Scrie un mesaj și dă clic pe <b>Commit</b> ca să faci commit cu modificările pregătite, sau pe <b>Commit All</b> ca să pregătești toate modificările, inclusiv fișierele noi, și să faci commit.</li>
+</ul>
+
+<h2>Istoricul unui fișier</h2>
+<p>Meniul <b>Afișare &gt; Git</b>, ca și paleta, la <b>Git: …</b>, mai conține:</p>
+<table>
+<thead><tr><th>Comandă</th><th>Ce face</th></tr></thead>
+<tbody>
+<tr><td>Diff of Current File</td><td>Modificările de la ultimul commit, într-o filă nouă</td></tr>
+<tr><td>Blame of Current File</td><td>Cine a modificat ultima dată fiecare linie și când</td></tr>
+<tr><td>History of Current File</td><td>Commiturile care au modificat fișierul</td></tr>
+<tr><td>Stage / Unstage Current File</td><td>Fără să deschizi panoul</td></tr>
+<tr><td>Refresh</td><td>Citește din nou depozitul</td></tr>
+</tbody>
+</table>
+<p>Pentru a vedea modificările una lângă alta, folosește <b>Afișare &gt; Compare &gt; Compare with Last Commit</b>; vezi <a href="/docs/code/compare/">Compare</a>.</p>
+
+<h2>De ce ai nevoie</h2>
+<div class="os">
+<div data-os="windows">
+<p>Instalează <a href="https://git-scm.com/download/win">Git for Windows</a>. Pentru depozitele dintr-o distribuție WSL, NotepadEX folosește git-ul acelei distribuții; vezi <a href="/docs/code/wsl/">WSL</a>.</p>
+</div><!-- /panel -->
+<div data-os="mac">
+<p>git vine cu instrumentele Apple pentru linia de comandă: rulează o dată <code>xcode-select --install</code> sau instalează-l cu Homebrew.</p>
+</div><!-- /panel -->
+<div data-os="linux">
+<p>Instalează git din distribuția ta, de exemplu <code>sudo apt install git</code>.</p>
+</div><!-- /panel -->
+<div data-os="web">
+<p>Aplicația web nu are git.</p>
+</div><!-- /panel -->
+</div><!-- /os -->
+<p>Pull și push folosesc credențialele git, la fel ca în linia de comandă. Ramurile, merge și rebase nu există încă în NotepadEX: folosește <a href="/docs/code/terminal/">terminalul</a> pentru ele.</p>

@@ -1,0 +1,50 @@
+<!--
+title: 열린 문서를 Dropbox와 동기화하기
+nav: Dropbox 동기화
+seo: Dropbox로 여러 기기에서 열린 문서 동기화
+description: NotepadEX를 내 Dropbox에 연결해 열린 문서를 데스크톱과 웹의 모든 기기에 두세요. 업로드되는 것, 충돌 처리, 연결 해제 방법을 알아봅니다.
+-->
+<p>Dropbox 동기화를 켜면 NotepadEX에 열어 둔 모든 문서가 내 Dropbox에 보관되고, 같은 계정에 연결된 모든 기기에서 열립니다. 데스크톱에서 입력하다가 휴대폰의 웹 앱에서 이어 써도 텍스트가 따라옵니다.</p>
+<figure><img src="/docs-img/dropbox-sync.webp" alt="연결된 상태의 Dropbox Sync 창. Sync now와 Unlink 단추가 있습니다"><figcaption>Dropbox Sync 창.</figcaption></figure>
+
+<h2 id="turn-on">Dropbox 동기화 켜기</h2>
+<ol class="steps" data-howto="NotepadEX에서 Dropbox 동기화 켜기">
+<li><b>설정 &gt; Dropbox Sync...</b>를 고릅니다(또는 <a href="/docs/customize/title-bar-and-palette/">명령 팔레트</a>에 <code>Dropbox</code>를 입력합니다).</li>
+<li><b>Link Dropbox...</b>를 클릭합니다. 브라우저에서 Dropbox가 열리고 NotepadEX를 허용할지 묻습니다.</li>
+<li>허용합니다. 그러면 창에 동기화된 열린 문서 수가 표시됩니다.</li>
+<li>다른 기기에서도 같은 Dropbox 계정으로 똑같이 합니다.</li>
+</ol>
+<div class="os">
+<div data-os="windows,mac,linux" data-label="데스크톱"><p>Dropbox 페이지가 기본 브라우저에서 열리고, 허용하면 NotepadEX가 알아서 이어 갑니다. 페이지가 열리지 않으면 <b>Copy address</b>를 눌러 브라우저에 붙여 넣으세요. 그 뒤 Dropbox가 코드를 보여 주면 NotepadEX에 붙여 넣고 <b>Finish</b>를 클릭하세요. 연결 정보는 설정 폴더의 <code>sync.json</code>에 보관되며, 본인만 읽을 수 있습니다.</p></div><!-- /panel -->
+<div data-os="web" data-label="웹 앱"><p>웹 앱은 Dropbox 페이지로 이동했다가, 허용하면 <code>notepadex.com/app/</code>으로 돌아옵니다. 연결 정보는 사이트의 브라우저 저장소에 보관됩니다.</p></div><!-- /panel -->
+</div><!-- /os -->
+
+<h2 id="what-syncs">동기화되는 것</h2>
+<ul>
+<li>문서를 열면 업로드됩니다. 편집하면 마지막 키 입력 후 1초쯤 뒤에 새 텍스트가 업로드됩니다.</li>
+<li><b>문서를 닫으면 Dropbox에서 삭제되고</b> 다른 기기에서도 닫힙니다.</li>
+<li>NotepadEX를 종료하거나, 브라우저를 닫거나, 페이지를 새로 고치는 것은 닫기가 아닙니다. 문서는 Dropbox에 그대로 있고, 다음에 여기서든 다른 곳에서든 다시 열립니다.</li>
+<li>열린 문서만 업로드됩니다. NotepadEX는 자기 폴더인 <code>Dropbox/Apps/NotepadEX</code>만 볼 수 있고, 계정의 다른 것은 볼 수 없습니다.</li>
+<li>손대지 않은 빈 <b>new 1</b>은 동기화되지 않습니다. <b>Largest file to sync</b>(같은 창, MB 단위)보다 큰 문서는 그 문서가 있는 기기에만 남습니다.</li>
+<li>다른 기기의 변경은 몇 초마다 가져옵니다. <b>Sync now</b>를 누르면 곧바로 가져옵니다.</li>
+</ul>
+
+<h2 id="conflicts">두 기기에서의 편집</h2>
+<table>
+<thead><tr><th>일어나는 일</th><th>결과</th></tr></thead>
+<tbody>
+<tr><td>다른 기기가 문서를 열거나, 편집하거나, 이름을 바꿈</td><td>탭이 열리거나, 텍스트가 바뀌거나(실행 취소할 수 있는 한 단계로), 이름이 바뀝니다</td></tr>
+<tr><td>다른 기기가 문서를 닫음</td><td>탭이 닫힙니다. 이 기기에서 파일에 저장하지 않은 변경이 있으면 열린 채로 남고, 편집할 때까지 동기화를 멈춥니다</td></tr>
+<tr><td>동기화되기 전에 같은 문서를 두 기기에서 편집함</td><td>잃는 것은 없습니다. 나중에 동기화한 기기가 자기 텍스트를 유지하고, 다른 쪽 텍스트는 <b>name (conflicted copy)</b>라는 탭으로 받습니다</td></tr>
+<tr><td>한 기기가 문서를 닫았는데 다른 기기에 동기화되지 않은 편집이 있음</td><td>편집이 우선이며 문서가 다시 돌아옵니다</td></tr>
+<tr><td>오프라인 상태</td><td>계속 작업할 수 있으며, 다음에 동기화에 성공할 때 모두 보냅니다</td></tr>
+<tr><td>문서가 이 컴퓨터의 파일임</td><td>다른 기기는 파일 없는 문서로 받습니다. 그쪽의 편집은 여기로 오며, 저장할 때 파일에 기록됩니다</td></tr>
+</tbody>
+</table>
+<div class="callout"><p>두 기기가 정확히 같은 순간에 같은 문서에 입력하면 충돌 사본이 생깁니다. NotepadEX는 두 텍스트를 병합하지 않습니다. <a href="/docs/code/compare/">보기 &gt; Compare &gt; Compare with Document</a>로 비교하세요.</p></div>
+
+<h2 id="unlink">Dropbox 연결 해제</h2>
+<p><b>설정 &gt; Dropbox Sync...</b>를 고르고 <b>Unlink</b>를 클릭하세요. 문서는 이 기기에서 열린 채로, 그리고 Dropbox에도 그대로 남으며, 동기화만 멈춥니다. NotepadEX의 접근 권한을 완전히 취소하려면 Dropbox 계정 설정의 <b>Connected apps</b>에서 제거하세요.</p>
+
+<h2 id="sessions">창과 세션</h2>
+<p>동기화를 켜면 NotepadEX 창 하나하나가 Dropbox의 세션이 되므로, 다른 기기에서 같은 탭 묶음을 열 수 있습니다. <a href="/docs/sync/synced-sessions/">동기화된 세션</a>을 참고하세요. 내장 Dropbox 앱이 더 이상 계정을 연결할 수 없게 되면 <a href="/docs/sync/own-dropbox-app/">내 Dropbox 앱을 쓰세요</a>.</p>

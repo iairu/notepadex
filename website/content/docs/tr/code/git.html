@@ -1,0 +1,55 @@
+<!--
+title: Git
+seo: Git: değişiklikler, stage, commit, push, blame
+description: NotepadEX'te git kullanın: kenar boşluğunda değişen satırlar, durum çubuğunda dal, stage, commit, pull ve push için Git paneli, ayrıca diff ve blame.
+-->
+<p>Bir dosya bir git deposunun içindeyse NotepadEX neyin değiştiğini gösterir ve düzenleyiciden ayrılmadan commit yapmanızı sağlar. Bilgisayarınızda kurulu <code>git</code> programını arka planda çalıştırır; böylece düzenleyici onu hiç beklemez.</p>
+<figure><img src="/docs-img/git-panel.webp" alt="Solda main dalı, Pull, Push ve Fetch düğmeleri, bir commit mesajı kutusu ile stage edilmiş ve değişmiş dosya listeleri olan Git paneli; düzenleyici kenar boşluğunda değişiklik işaretleri"><figcaption>Git paneli ve kenar boşluğundaki değişiklik işaretleri.</figcaption></figure>
+
+<h2>Kenar boşluğunda ve durum çubuğunda</h2>
+<ul>
+<li>Son commit'ten bu yana eklenen satırlar kenar boşluğunda yeşil, değişen satırlar mavi işaretlenir; kırmızı bir işaret satırların silindiği yeri gösterir.</li>
+<li><b>Git &gt; Next Change</b> ve <b>Previous Change</b> bunlar arasında atlar.</li>
+<li>Durum çubuğu dalı gösterir.</li>
+<li>Çalışma Alanı Olarak Klasör panelinde dosyalar git durumlarına göre renklendirilir.</li>
+</ul>
+
+<h2>Git paneli</h2>
+<p><b>Görünüm &gt; Git &gt; Git Panel</b> paneli açar:</p>
+<ul>
+<li>Üstte dal adıyla birlikte <b>Pull</b>, <b>Push</b> ve <b>Fetch</b>.</li>
+<li><b>Changes</b>: M (değiştirildi), A (eklendi), D (silindi) ya da R (yeniden adlandırıldı) ile işaretli değişen dosyalar. Birini <b>Stage</b> edin ya da <b>Stage all</b> kullanın. Açmak için bir dosyaya tıklayın.</li>
+<li><b>Staged Changes</b>: bir sonraki commit'in içerecekleri. Birini <b>Unstage</b> edin ya da <b>Unstage all</b> kullanın.</li>
+<li>Bir mesaj yazın ve stage edilmiş değişiklikleri commit etmek için <b>Commit</b>, yeni dosyalar dahil tüm değişiklikleri stage edip commit etmek için <b>Commit All</b> düğmesine tıklayın.</li>
+</ul>
+
+<h2>Tek bir dosyanın geçmişi</h2>
+<p><b>Görünüm &gt; Git</b> menüsünde ve palette <b>Git: …</b> olarak şunlar da vardır:</p>
+<table>
+<thead><tr><th>Komut</th><th>Ne yapar</th></tr></thead>
+<tbody>
+<tr><td>Diff of Current File</td><td>Son commit'ten bu yana yapılan değişiklikler, yeni bir sekmede</td></tr>
+<tr><td>Blame of Current File</td><td>Her satırı en son kimin ve ne zaman değiştirdiği</td></tr>
+<tr><td>History of Current File</td><td>Dosyayı değiştiren commit'ler</td></tr>
+<tr><td>Stage / Unstage Current File</td><td>Paneli açmadan</td></tr>
+<tr><td>Refresh</td><td>Depoyu yeniden okur</td></tr>
+</tbody>
+</table>
+<p>Değişikliklerin yan yana görünümü için <b>Görünüm &gt; Compare &gt; Compare with Last Commit</b> komutunu kullanın; bkz. <a href="/docs/code/compare/">Karşılaştırma</a>.</p>
+
+<h2>Neye ihtiyacınız var</h2>
+<div class="os">
+<div data-os="windows">
+<p><a href="https://git-scm.com/download/win">Git for Windows</a> kurun. Bir WSL dağıtımının içindeki depolar için NotepadEX dağıtımın kendi git'ini kullanır; bkz. <a href="/docs/code/wsl/">WSL</a>.</p>
+</div><!-- /panel -->
+<div data-os="mac">
+<p>git, Apple'ın komut satırı araçlarıyla gelir: bir kez <code>xcode-select --install</code> çalıştırın ya da Homebrew ile kurun.</p>
+</div><!-- /panel -->
+<div data-os="linux">
+<p>git'i dağıtımınızdan kurun, örneğin <code>sudo apt install git</code>.</p>
+</div><!-- /panel -->
+<div data-os="web">
+<p>Web uygulamasında git yoktur.</p>
+</div><!-- /panel -->
+</div><!-- /os -->
+<p>Pull ve push, komut satırındakiyle aynı şekilde git'in kendi kimlik bilgilerini kullanır. Dallar, birleştirmeler (merge) ve rebase henüz NotepadEX'te yok: bunlar için <a href="/docs/code/terminal/">terminali</a> kullanın.</p>

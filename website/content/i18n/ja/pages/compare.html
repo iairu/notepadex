@@ -1,0 +1,302 @@
+title: 機能の比較
+summary: NotepadEX を、Notepad++、VS Code、Zed、Sublime Text、Windows のメモ帳、Obsidian、OneNote、Typora、Logseq と機能ごとに比較しています。
+seotitle: NotepadEX と VS Code、Zed、Obsidian、OneNote の比較
+updated: 2026-12-11
+wide: yes
+---
+<style>
+@font-face{font-family:"Hanken Grotesk";font-style:normal;font-weight:400;font-display:swap;src:url("/fonts/hanken-grotesk-latin-400-normal.woff2") format("woff2")}
+@font-face{font-family:"Hanken Grotesk";font-style:normal;font-weight:500;font-display:swap;src:url("/fonts/hanken-grotesk-latin-500-normal.woff2") format("woff2")}
+@font-face{font-family:"Hanken Grotesk";font-style:normal;font-weight:700;font-display:swap;src:url("/fonts/hanken-grotesk-latin-700-normal.woff2") format("woff2")}
+@font-face{font-family:"Hanken Grotesk";font-style:normal;font-weight:800;font-display:swap;src:url("/fonts/hanken-grotesk-latin-800-normal.woff2") format("woff2")}
+.cmp{color-scheme:light dark;--bg:light-dark(#fff,#1a1a19);--ink:light-dark(#111,#ecebe6);--dim:light-dark(#5b5b57,#a8a7a0);--con:light-dark(#d8d8d4,#34342f);--con2:light-dark(#efefec,#24241f);--line:light-dark(#111,#ecebe6);--y:#ffe600;--yb:light-dark(#fff8b8,#3a3510)}
+.cmp *{box-sizing:border-box;min-width:0}
+.cmp{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Hanken Grotesk",system-ui,sans-serif;overflow-x:clip}
+.cmp .band{padding-block:clamp(24px,4vw,56px);padding-inline:max(5vw,16px)}
+.cmp .wrap{max-width:1240px;margin:0 auto}
+.cmp h1{font-size:clamp(32px,4.4vw,50px);line-height:1.05;letter-spacing:-.02em;margin:0 0 14px;font-weight:800;text-wrap:balance;max-width:26ch}
+.cmp h2{font-size:26px;line-height:1.1;letter-spacing:-.01em;margin:0 0 8px;font-weight:800}
+.cmp h3{font-size:17px;margin:24px 0 8px;font-weight:700}
+.cmp p{margin:0 0 12px;max-width:72ch}
+.cmp a{color:inherit}
+.cmp .proj{display:inline-block;background:var(--y);color:#111;padding:6px 10px;font-size:15px;margin:0 0 14px}
+.cmp .lede{font-size:18px;max-width:80ch}
+.cmp .top{border-top:6px solid var(--line)}
+.cmp .figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(11em,1fr));border-top:1px solid var(--line);border-bottom:1px solid var(--line);margin-top:22px}
+.cmp .fg{padding:14px 16px 14px 0}
+.cmp .fg b{display:block;font-size:clamp(28px,3.4vw,40px);line-height:1;font-weight:800;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.cmp .fg span{display:block;margin-top:6px;font-size:14px;color:var(--dim)}
+.cmp .fg.hi b{background:var(--y);color:#111;display:inline-block;padding:2px 6px}
+.cmp .scroll{overflow-x:auto}
+.cmp .heat{border-collapse:collapse;margin-top:26px;width:100%;font-size:14px}
+.cmp .heat th{font-weight:700;font-size:13px;padding:6px 4px;text-align:center;vertical-align:bottom;line-height:1.2}
+.cmp .heat th.ar{text-align:left;font-weight:500;color:var(--dim);white-space:nowrap;padding-right:12px}
+.cmp .heat td{padding:2px;text-align:center}
+.cmp .heat button{all:unset;cursor:pointer;display:block;font-weight:700;text-align:left;white-space:nowrap;padding:6px 12px 6px 0}
+.cmp .heat button:hover,.cmp .heat button:focus-visible{text-decoration:underline}
+.cmp .heat button:focus-visible{outline:2px solid var(--ink)}
+.cmp .hc{display:block;min-width:52px;height:34px;line-height:34px;font-variant-numeric:tabular-nums;font-size:13px}
+.cmp .heat .ex{background:var(--yb)}
+.cmp .heat th.ex{background:var(--y);color:#111}
+.cmp .heat tr.all td,.cmp .heat tr.all th{border-top:2px solid var(--line);padding-top:6px}
+.cmp .key{display:flex;flex-wrap:wrap;gap:6px 20px;font-size:14px;color:var(--dim);margin-top:12px}
+.cmp .g{display:inline-block;width:14px;height:14px;vertical-align:-2px;flex:none}
+.cmp .g.y{background:var(--ink)}
+.cmp .g.p{background:repeating-linear-gradient(135deg,var(--ink) 0 2px,transparent 2px 6px);box-shadow:inset 0 0 0 1.5px var(--ink)}
+.cmp .g.x{box-shadow:inset 0 0 0 1.5px var(--ink);position:relative}
+.cmp .g.x::after{content:"+";position:absolute;inset:0;font:700 13px/14px system-ui;text-align:center}
+.cmp .g.n{width:10px;height:2px;background:var(--dim);vertical-align:4px;margin-inline:2px}
+.cmp .key .g{margin-right:6px}
+.cmp .ctl{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:8px 0 6px}
+.cmp .ctl button,.cmp .ctl input{font:inherit;font-size:16px;min-height:44px;padding:0 14px;border:1.5px solid var(--ink);background:var(--bg);color:var(--ink);cursor:pointer}
+.cmp .ctl button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.cmp .ctl input{cursor:text;flex:1 1 14em;max-width:22em}
+.cmp .ctl button:focus-visible,.cmp .ctl input:focus-visible{outline:3px solid var(--y);outline-offset:1px}
+.cmp .cnt{font-size:14px;color:var(--dim)}
+.cmp .sec{border-top:6px solid var(--line);margin-top:36px;padding-top:16px}
+.cmp .mx{border-collapse:separate;border-spacing:0;font-size:14px;width:100%}
+.cmp .mx th,.cmp .mx td{border-bottom:1px solid var(--con);padding:8px 8px;vertical-align:top;background:var(--bg)}
+.cmp .mx thead th{position:sticky;top:0;z-index:2;font-size:13px;text-align:left;border-bottom:1.5px solid var(--line);vertical-align:bottom;line-height:1.25}
+.cmp .mx thead th small{display:block;font-weight:400;color:var(--dim);font-size:12.5px}
+.cmp .mx th.f,.cmp .mx td.f{position:sticky;left:0;z-index:1;min-width:13em;max-width:16em;font-weight:700;border-right:1px solid var(--con)}
+.cmp .mx thead th.f{z-index:3}
+.cmp .mx td.c{min-width:8.4em;max-width:11em}
+.cmp .mx .ex{background:var(--yb)}
+.cmp .mx thead th.ex{background:var(--y);color:#111}
+.cmp .mx thead th.ex small{color:#333}
+.cmp .mx tr.cat th{background:var(--con2);text-align:left;font-size:15px;font-weight:800;padding:10px 8px;position:sticky;left:0}
+.cmp .c .g{margin-top:2px}
+.cmp .c em{display:block;font-style:normal;font-size:13px;color:var(--dim);line-height:1.35;margin-top:3px}
+.cmp .mx tbody tr:hover td{background:var(--con2)}
+.cmp .mx tbody tr:hover td.ex{background:var(--yb)}
+.cmp table.gp{border-collapse:collapse;width:100%;font-size:15px}
+.cmp .gp th{text-align:left;font-size:13px;color:var(--dim);font-weight:500;border-bottom:1px solid var(--line);padding:6px 10px 6px 0}
+.cmp .gp td{vertical-align:top;padding:9px 10px 9px 0;border-bottom:1px solid var(--con)}
+.cmp .gp td.f{font-weight:700;width:28%}
+.cmp .gp td.st{white-space:nowrap;width:7em}
+.cmp .gp td.e{width:3.5em;font-variant-numeric:tabular-nums}
+.cmp code{font-size:13px;overflow-wrap:anywhere;color:var(--dim)}
+.cmp .ev{display:block;margin-top:3px}
+.cmp .empty{padding:16px 0;color:var(--dim)}
+.cmp .cols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:28px}
+.cmp .closed{background:var(--con2);padding:16px 18px}
+.cmp .closed li{margin-bottom:6px}
+.cmp .foot{background:var(--con)}
+.cmp .foot p,.cmp .foot li{font-size:15px}
+.cmp .foot ul{padding-left:18px;max-width:82ch}
+@media(max-width:760px){.cmp .cols{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.cmp .mx th.f,.cmp .mx td.f{min-width:9.5em;max-width:10.5em}
+.cmp .mx td.c{min-width:7.2em}
+.cmp table.gp{font-size:14px}
+.cmp .stack thead{display:none}
+.cmp .stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--con)}
+.cmp .stack td{display:block;border:0;padding:2px 0;width:auto!important}}
+[data-theme=night] .cmp{color-scheme:dark}[data-theme=day] .cmp{color-scheme:light}
+.cmp{margin-top:calc(-1 * var(--space-6));margin-bottom:calc(-1 * var(--space-6))}
+.cmp th,.cmp td{font-family:inherit;letter-spacing:normal;text-transform:none;line-height:inherit}
+.cmp .heat th,.cmp .mx thead th{line-height:1.25}
+.cmp li::marker{color:var(--dim)}
+.cmp code{background:none;padding:0;font-family:var(--font-mono)}
+.cmp .band{padding-inline:clamp(16px,3vw,40px)}
+.cmp a:hover{color:var(--ink)}
+@media(max-width:860px){.cmp{margin-top:0;margin-inline:calc(-1 * var(--space-3))}}
+</style>
+<div class="cmp">
+<div class="band top"><div class="wrap">
+<h1 id="top-title">NotepadEX は VS Code と Zed のすぐ後ろの 3 位。v0.2.9 のドキュメント、連携機能、Ollama アシスタントが加わるまでは</h1>
+<p class="lede">Notepad++ や Sublime Text と比べると、NotepadEX はほぼすべての機能を備え、さらに Web アプリ、コマンドパレット、言語サーバー、Dropbox 同期があります。今週からは、ターミナル、余白部の git 表示と Git パネル、左右に並べる比較ビュー、パンくずリスト、Zed 拡張機能のデバッグアダプターを使うデバッガー、WSL 対応、画像ビューアー、Markdown プレビュー、テストや <code>main</code> の横に ▶ が付く Zed のタスク、Prettier と整形コマンド、すべての保存のローカル履歴、Notepad++ のすべてのコマンドラインスイッチ、そして Claude などの AI エージェントが開いている文書で作業できる組み込みの MCP サーバーも加わりました。AI チャットと補完、SSH とコンテナー、より充実したデバッガーと git では、Zed と VS Code が先を行っています。ノートアプリ（Obsidian、OneNote、Logseq、Typora）は別の種類のツールで、リッチテキスト、ノート間のリンク、表の編集は NotepadEX にはまったくない機能です。v0.2.9 で加わる機能について 6 つの行を新たに設けました。検索付きのオンラインドキュメント、多言語のドキュメント、アプリからの問題の報告、他のアプリやサービスとの連携、Ollama によるローカルモデル、新しいファイルを作成する AI です。これらは現時点の <code>develop</code> の状態で記載しています。すべてがそろえば、NotepadEX は再び 1 位になります。</p>
+<div class="figs" id="figs"></div>
+<div class="scroll"><table class="heat" id="heat" aria-label="製品ごとの、各分野で組み込まれている機能の割合"></table></div>
+<div class="key"><span>各セル: その分野の機能のうち組み込まれているものの割合（部分的は半分、プラグインは 0 として計算）。分野をクリックするとその場所に移動します。</span></div>
+</div></div>
+
+<div class="band" style="padding-top:0"><div class="wrap">
+<section class="sec" id="matrix">
+<h2>機能の一覧表</h2>
+<div class="key"><span><i class="g y"></i>組み込み</span><span><i class="g p"></i>部分的</span><span><i class="g x"></i>プラグインまたは拡張機能で対応</span><span><i class="g n"></i>なし</span></div>
+<div class="ctl" role="group" aria-label="フィルター">
+<button data-k="grp" data-v="" aria-pressed="true">すべての製品</button>
+<button data-k="grp" data-v="code" aria-pressed="false">コードエディター</button>
+<button data-k="grp" data-v="note" aria-pressed="false">ノートアプリ</button>
+<button data-k="lack" data-v="1" aria-pressed="false">NotepadEX が劣る項目</button>
+<input id="q" type="search" placeholder="機能を検索…" aria-label="機能を検索">
+</div>
+<div class="cnt" id="cnt"></div>
+<div class="scroll" id="mxw" style="max-height:80vh;overflow:auto"><table class="mx" id="mx"></table></div>
+</section>
+
+<section class="sec" id="register">
+<h2>NotepadEX に足りないもの</h2>
+<p>Notepad++ と Zed と比べて、NotepadEX にまだない機能や一部しかできていない機能のすべてを、状況とおおよその工数とともに示します。工数は S が 1 日まで、M が数日、L が 1～3 週間、XL が 1 か月以上です。</p>
+<div class="cols">
+<div><div class="ctl" role="group" aria-label="一覧のフィルター">
+<button data-r="" aria-pressed="true">両方</button><button data-r="np" aria-pressed="false">Notepad++</button><button data-r="zed" aria-pressed="false">Zed</button></div>
+<div class="cnt" id="rcnt"></div></div>
+</div>
+<div id="reg"></div>
+</section>
+</div></div>
+
+<div class="band foot"><div class="wrap">
+<h2>これらの製品を選んだ理由と確認方法</h2>
+<ul>
+<li><b>Notepad++ と Zed</b> は、NotepadEX の移植元となる 2 つの製品です。その列と未解決の項目の一覧は、両者と NotepadEX のソースコードに基づいています。</li>
+<li><b>VS Code</b> は、多くの人が NotepadEX と比べるであろうエディターです。<b>Sublime Text</b> は、ネイティブで高速、そして有料という点で、考え方が最も近いエディターです。<b>Windows のメモ帳</b>には、今ではタブ、Markdown 書式、表、AI によるテキストツールがあります。</li>
+<li><b>Obsidian</b> と <b>OneNote</b> は最もよく知られたノートアプリです。<b>Typora</b> は Markdown を視覚的に書くための代表的なアプリで、<b>Logseq</b> はリンクとグラフを備えたオープンソースのアウトライナーです。</li>
+<li>対象外としたもの: Notion（ファイルエディターではなく Web のデータベース）、Joplin（ここでは Obsidian に近い）、Cursor などの VS Code のフォーク、JetBrains の IDE、Vim、Helix、Kate。</li>
+<li>NotepadEX の列は、2026 年 12 月 11 日に PR 139 の後の <code>develop</code> のソースコードから読み取りました。v0.2.9 の行（ドキュメント、連携機能、フィードバック、Ollama アシスタント）はマージ済みのものを示し、作業の進行に合わせて変わります。その他の列は、2026 年 12 月時点の各ベンダーのリリースノートとドキュメントに基づいています。スクリーンリーダーといくつかのプラグイン専用機能の評価は、テストではなく最善の判断によるものです。</li>
+<li>バージョン: VS Code 1.150、Sublime Text build 4213、Zed 1.x、Windows 11 のメモ帳、Obsidian 1.14、Microsoft 365 の OneNote、Typora 1.14、Logseq 0.10、および記載がある場合は 2.0 データベースベータ。</li>
+<li>出典: <a href="https://zed.dev/blog/zed-1-0">Zed is 1.0</a>, <a href="https://zed.dev/docs/feedback-and-support">Zed feedback and support</a>, <a href="https://code.visualstudio.com/docs/agent-customization/model-providers">VS Code model providers and local models</a>, <a href="https://obsidian.md/help/translations">Obsidian Help translations</a>, <a href="https://code.visualstudio.com/updates/archive">VS Code release notes</a>, <a href="https://alternativeto.net/news/2026/9/sublime-text-build-4213-brings-python-3-14-support-and-syntax-highlighting-improvements/">Sublime Text build 4213</a>, <a href="https://blogs.windows.com/windows-insider/2026/01/21/notepad-and-paint-updates-begin-rolling-out-to-windows-insiders/">Notepad, January 2026</a>, <a href="https://www.windowslatest.com/2026/01/16/windows-11s-notepad-create-a-table-feature-is-now-available-along-with-ai-streaming-results">Notepad tables</a>, <a href="https://obsidian.md/changelog/2026-02-10-desktop-v1.12.0/">Obsidian 1.12</a>, <a href="https://obsidian.md/changelog/2026-09-29-desktop-v1.14.3/">Obsidian 1.14.3</a>, <a href="https://www.hubsite365.com/en-ww/crm-pages/7-new-features-in-microsoft-onenote-for-2026.htm">OneNote in 2026</a>, <a href="https://support.typora.io/What's-New-1.14/">Typora 1.14</a>, <a href="https://discuss.logseq.com/t/logseq-db-changelog/30013?page=2">Logseq DB changelog</a>.</li>
+</ul>
+</div></div>
+<noscript><p class="band">比較表を表示するには JavaScript が必要です。</p></noscript>
+</div>
+<script>
+{
+const P=[["ex","NotepadEX","2026 年 12 月 11 日","code"],["np","Notepad++","8.9.9","code"],["zd","Zed","1.x","code"],["vs","VS Code","1.150","code"],["st","Sublime Text","build 4213","code"],["nt","Notepad","Windows 11","note"],["ob","Obsidian","1.14","note"],["on","OneNote","Microsoft 365","note"],["ty","Typora","1.14","note"],["lq","Logseq","0.10 / 2.0 ベータ","note"]];
+const K=P.map(p=>p[0]);
+// codes in product order: ex np zd vs st nt ob on ty lq ; y built in, p partial, x plugin, n none
+const M=[
+["プラットフォームと価格","Windows","yyyyyyyyyy",{}],
+["プラットフォームと価格","macOS","ynyyynyyyy",{np:"Wine 経由のみ",nt:"Windows のみ"}],
+["プラットフォームと価格","Linux","ynyyynynyy",{np:"Wine 経由のみ",on:"Web 版 OneNote のみ"}],
+["プラットフォームと価格","ブラウザーで動作","ynnynnnynp",{ex:"notepadex.com の Web アプリ。インストール可能で、オフラインでも動作",vs:"vscode.dev と github.dev",on:"Web 版 OneNote",lq:"Web デモ。メインはデスクトップアプリ"}],
+["プラットフォームと価格","スマートフォンとタブレット","pnnnnnyyny",{ex:"Web アプリをスマートフォンのホーム画面に追加できる"}],
+["プラットフォームと価格","オープンソース","yyypnnnnny",{ex:"GPL-3.0",np:"GPL-3.0",zd:"GPL-3.0 と AGPL",vs:"Code - OSS は MIT。Microsoft のビルドは違う",lq:"AGPL-3.0"}],
+["プラットフォームと価格","無料で使える","yyyypyyyny",{zd:"AI プランは有料",st:"無期限の試用。ライセンスは 99 米ドル",nt:"AI ツールには Microsoft アカウントが必要",ob:"Sync と Publish は有料",on:"Copilot には Microsoft 365 が必要",ty:"15 日間の試用後は 14.99 米ドル"}],
+["プラットフォームと価格","Electron ではないネイティブアプリ","yyynyynynn",{ex:"Rust と egui",zd:"Rust、GPU で描画する UI",vs:"Electron",ob:"Electron",ty:"Electron",lq:"Electron"}],
+["プラットフォームと価格","ポータブル、インストール不要","yynyynnnnn",{vs:"zip からのポータブルモード"}],
+
+["編集","タブ","yyyyyyyppx",{on:"セクションのタブ。一度に 1 ページ",ty:"ウィンドウのタブは macOS のみ",lq:"Tabs プラグイン"}],
+["編集","分割ビュー","ppyyynynnp",{ex:"Notepad++ と同じ 2 つのビュー",np:"2 つのビュー",lq:"ページを右サイドバーで開く"}],
+["編集","構文の強調表示","yyyyynpnpp",{ex:"Notepad++ の 92 言語すべてと、拡張機能の文法",ob:"コードブロックのみ",ty:"コードブロックのみ",lq:"コードブロックのみ"}],
+["編集","マルチカーソル","yyyyynynnn",{ob:"Alt+クリック"}],
+["編集","矩形（ボックス）選択","yyyyynnnnn",{}],
+["編集","正規表現による検索と置換","yyyyynpnyn",{ex:"Boost の置換書式: \\U \\L \\E による大文字/小文字の変換と (?1yes:no) の条件式",nt:"通常の検索と置換",ob:"検索では正規表現が使えるが、正規表現での置換は不可"}],
+["編集","複数ファイルやノート全体の検索","yyyyynyyyy",{}],
+["編集","折り畳み","pyyyynypny",{ex:"括弧、タグ、インデントから。言語ごとの折り畳みはなし",ob:"見出しとリスト",on:"アウトラインのレベルを折り畳む",lq:"ブロックを折り畳む"}],
+["編集","マクロの記録","yynxynnnnn",{st:"マクロを記録して保存"}],
+["編集","Vim のキーバインド","nnyxynynnn",{st:"Vintage モードを内蔵",ob:"設定に Vim モード"}],
+["編集","スペルチェック","xxxxyyyyyy",{ex:"プラグイン管理から DSpellCheck、Windows のみ。未検証",np:"DSpellCheck プラグイン。インストーラーで選択可能",zd:"スペルチェック用の言語サーバー拡張機能"}],
+["編集","エンコードと改行コード","yypyypnnpn",{ex:"エンコードメニューはすべてそろう。従来のコードページの検出は部分的",nt:"ANSI、UTF-8、UTF-16",ob:"UTF-8 の Markdown のみ"}],
+["編集","2 つのファイルの比較","yxyypnnnnn",{ex:"表示 > Compare: 単語単位の変更を左右に並べて表示。別の文書、保存済みのファイル、クリップボード、最後のコミットと比較",np:"ComparePlus プラグイン",zd:"差分ビュー",st:"余白部に Git の差分。完全な差分は Sublime Merge で"}],
+["編集","ミニマップまたは文書マップ","yyyyynnnnn",{}],
+["編集","コマンドパレット","ynyyynynny",{ex:"環境設定のすべての項目も検索できる"}],
+["編集","増えていくファイルを追跡（tail -f）","yynnnnnnnn",{}],
+
+["コードツール","単語と関数の補完","yyyyynnnnn",{}],
+["コードツール","言語サーバー: 定義、参照、名前変更、ホバー","yxyyxnnnnn",{ex:"既知のサーバーは 70、Zed と同様にインストール。デスクトップのみ",np:"コミュニティの LSP プラグイン",st:"LSP パッケージ"}],
+["コードツール","診断とクイックフィックス","yxyyxnnnnn",{ex:"言語サーバー経由"}],
+["コードツール","アウトラインまたは関数リスト","yyyyynynyp",{ex:"関数リスト、パンくずリスト、パレットの @。構文木または言語サーバーから",ob:"見出しのアウトライン",ty:"アウトラインパネル",lq:"ページそのものがアウトライン"}],
+["コードツール","パンくずリスト","ynyynnnnnn",{ex:"各ビューの上に、パスとキャレットを囲むアウトラインの項目"}],
+["コードツール","整形","yxyyxnnnnn",{ex:"Prettier、settings.json の整形コマンド、言語サーバー、保存時の整形"}],
+["コードツール","コマンドとビルドタスクの実行","ypyyynnnnn",{ex:"tasks.json、テストや main の横の ▶、実行メニュー",np:"実行メニュー",st:"ビルドシステム"}],
+["コードツール","デバッガー","pnyynnnnnn",{ex:"Zed 拡張機能のデバッグアダプター: ブレークポイント、ステップ実行、コールスタック、変数"}],
+["コードツール","統合ターミナル","yxyyxnnnnn",{ex:"表示 > Terminal: 疑似端末（Windows では ConPTY）で動くシェル。色と全画面プログラムに対応。デスクトップのみ",np:"NppExec コンソール",st:"Terminus パッケージ"}],
+["コードツール","Git","pnyypnxnnp",{ex:"余白部の変更行、ステータスバーのブランチ、ステージ・コミット・プル・プッシュを行う Git パネル、ファイルの差分・blame・履歴。ブランチの選択やマージツールはなし",st:"余白部の差分とステータス。その他は Sublime Merge で",ob:"Obsidian Git プラグイン",lq:"任意で自動コミット"}],
+["コードツール","リモート開発（SSH、コンテナー）","pnyynnnnnn",{ex:"WSL のみ: git、言語サーバー、シェルがディストリビューション内で動作。SSH やコンテナーはなし"}],
+
+["AI","入力中の補完","nnyynnxnnn",{zd:"編集予測",vs:"GitHub Copilot",ob:"コミュニティのプラグイン"}],
+["AI","チャットとエージェント","pnyynnxynx",{ex:"独自のチャットはなし。組み込みの MCP サーバー（有効にするまでオフ）で、Claude Code、Claude Desktop などのエージェントが開いている文書を読み書きできる",zd:"エージェントパネルと外部エージェント",vs:"Copilot のエージェントモード",on:"OneNote の Copilot"}],
+["AI","テキストの書き直しと要約","nnyynyxynx",{nt:"書く、書き直す、要約する",on:"Copilot"}],
+["AI","ローカルモデル（Ollama）","nxyyxpxnnx",{ex:"まだなし。v0.2.9 に向けて Ollama アシスタントを開発中",np:"サードパーティの AI プラグイン",zd:"モデルプロバイダーとして Ollama と LM Studio",vs:"Manage Models から Ollama",st:"サードパーティのパッケージ",nt:"Copilot+ PC 上のデバイス内モデル。モデルは選べない",ob:"コミュニティのプラグイン",lq:"プラグイン"}],
+["AI","AI が新しいファイルを作成","pnyynnxnnn",{ex:"MCP サーバー経由で接続したエージェントが新しい文書を開ける（new_document）。独自のアシスタントはまだなし",zd:"エージェントがファイルを作成・編集",vs:"エージェントモードでファイルを作成・編集",ob:"コミュニティのプラグイン"}],
+
+["ノートと文書","リッチテキストまたはライブ Markdown","nnnnnpyyyy",{nt:"ツールバー付きの Markdown 書式",ob:"ライブプレビュー",ty:"シームレスな WYSIWYG Markdown"}],
+["ノートと文書","Markdown プレビュー","yxyyxyynyy",{ex:"ライブプレビューパネル、デスクトップと Web アプリ。タスクのチェックボックスにチェックを入れられる。画像と数式はなし",np:"MarkdownViewer++ プラグイン",zd:"プレビュータブ",vs:"プレビュータブ"}],
+["ノートと文書","表","nnnnnyyyyy",{nt:"表の挿入、2026 年 1 月から",ob:"ライブプレビューで表を編集",lq:"2.0 でタグ付きブロックの表ビュー"}],
+["ノートと文書","文書内の画像","pnpppnyyyy",{ex:"ズーム付きの画像ビューアータブ、SVG にも対応",zd:"画像ビューアータブ",vs:"画像ビューアータブ",st:"画像ビューアータブ"}],
+["ノートと文書","数式と図","nnppnnypyp",{zd:"Markdown プレビューで Mermaid",vs:"プレビューで数式。Mermaid は拡張機能で",ob:"LaTeX と Mermaid",on:"数式エディターと手書き数式",ty:"MathJax 4 と Mermaid 11",lq:"LaTeX。図はプラグインで"}],
+["ノートと文書","ノート間のリンクとバックリンク","nnnnnnypny",{on:"[[Page]] リンク、バックリンクはなし"}],
+["ノートと文書","グラフビュー","nnnnnnynny",{}],
+["ノートと文書","タグ、プロパティ、クエリ","nnnnnnypny",{ob:"プロパティと Bases（データベースビュー）",on:"ノートのタグとタグの概要",lq:"タグ、プロパティ、クエリ"}],
+["ノートと文書","デイリーノートとテンプレート","nnnnnnyyny",{on:"ページのテンプレート",lq:"ジャーナル"}],
+["ノートと文書","キャンバスまたは自由形式のページ","nnnnnnyynp",{ob:"キャンバス",on:"すべてのページが自由形式",lq:"ファイルベース版のホワイトボード"}],
+["ノートと文書","手書き、録音、OCR","nnnnnnxynn",{on:"ペンと手書きの再生、音声、画像からのテキスト"}],
+["ノートと文書","Web クリッパー","nnnnnnyynn",{}],
+["ノートと文書","印刷または PDF へのエクスポート","pynxxyyyyy",{ex:"ブラウザーで印刷ページ。NppExport で HTML と RTF へ",np:"ネイティブの印刷と NppExport",ty:"PDF、HTML、Word など"}],
+
+["ファイル、同期、履歴","フォルダーまたはプロジェクトのツリー","yyyyynyyyp",{ex:"ワークスペース フォルダーとプロジェクトパネル",on:"ノートブックとセクション",lq:"全ページの一覧"}],
+["ファイル、同期、履歴","ツリーでの作成、名前変更、削除","ynyyynyyyy",{ex:"ワークスペース フォルダー: 新しいファイルやフォルダー、名前変更、ごみ箱への削除、git の色分け",np:"ワークスペース フォルダーは閲覧のみ"}],
+["ファイル、同期、履歴","未保存の作業を起動間で保持","yyyyyyyypy",{ty:"自動保存は設定項目"}],
+["ファイル、同期、履歴","デバイス間で文書を同期","pnnnnnyynp",{ex:"Dropbox: 開いている文書、デスクトップと Web",vs:"設定の同期のみ",ob:"Obsidian Sync（有料）または任意のフォルダー同期",on:"OneDrive",lq:"2.0 ベータで同期"}],
+["ファイル、同期、履歴","リアルタイムの共同編集","nnyxnnnynp",{zd:"共有プロジェクトとチャンネル",vs:"Live Share 拡張機能",on:"共有ノートブック",lq:"2.0 ベータで対応"}],
+["ファイル、同期、履歴","バージョン履歴","ynpynnyypp",{ex:"すべての保存のローカル履歴（比較、復元）と git: 最後のコミット以降の変更、ファイルの履歴と blame",zd:"git 経由",vs:"タイムラインのローカル履歴",ob:"ファイルの復元。Sync がバージョンを保持",on:"ページのバージョン",ty:"オペレーティングシステムによる",lq:"git または同期経由"}],
+["ファイル、同期、履歴","暗号化されたノート","nxnnnnpynp",{np:"NppCrypt プラグイン",ob:"Sync はエンドツーエンドで暗号化",on:"パスワード保護されたセクション",lq:"2.0 で暗号化された同期"}],
+
+["カスタマイズとアクセシビリティ","テーマ","yyyyypypyy",{nt:"ライトとダーク",on:"ライトとダーク"}],
+["カスタマイズとアクセシビリティ","プラグインまたは拡張機能","yyyyynyppy",{ex:"Windows ではプラグイン管理付きで Notepad++ の DLL プラグイン。Zed 拡張機能: テーマ、アイコンテーマ、言語、スニペット、言語サーバー、スラッシュコマンド、MCP コンテキストサーバー、デバッグアダプター（9 種類すべて）",on:"COM アドイン、Windows デスクトップのみ",ty:"テーマと CSS のみ"}],
+["カスタマイズとアクセシビリティ","ショートカットの割り当て変更","yyyyynynpy",{ty:"設定ファイル経由"}],
+["カスタマイズとアクセシビリティ","翻訳されたインターフェイス","yynynyyyyy",{ex:"約 90 言語、Notepad++ の翻訳",zd:"英語のみ",st:"英語のみ"}],
+["カスタマイズとアクセシビリティ","スクリーンリーダー","pypynypypp",{ex:"エディターは画面上の行を公開"}],
+["カスタマイズとアクセシビリティ","システムトレイのアイコン","yynnnnnnnn",{}],
+["カスタマイズとアクセシビリティ","コマンドラインオプション","yyyyynynpn",{ex:"Notepad++ のすべてのスイッチと --diff",ob:"1.12 から CLI"}],
+
+["ヘルプと連携","検索付きのオンラインドキュメント","yyyyppyyyy",{ex:"notepadex.com/docs: 検索、プラットフォームの切り替え、スクリーンショット付きの 70 ページ。まず英語、翻訳はこれから",np:"npp-user-manual.org",st:"検索欄のないリファレンスページ",nt:"Microsoft サポートの記事"}],
+["ヘルプと連携","多言語のドキュメント","nnnnnyyypn",{ex:"まだなし。ドキュメントは 22 の言語で予定",np:"英語のみ",zd:"英語のみ",vs:"英語のみ。インターフェイスは翻訳済み",nt:"多言語の Microsoft サポート",ob:"コミュニティによって翻訳されたヘルプ",on:"多言語の Microsoft サポート",ty:"英語と中国語"}],
+["ヘルプと連携","アプリから問題を報告","ynyynynynn",{ex:"? > Submit Feedback... でバージョンが入力された新しい GitHub Issue が開く。GitHub の Issue がサポート窓口",np:"報告に貼り付けるデバッグ情報",zd:"Help > File Bug Report",vs:"Help > Report Issue",nt:"Feedback Hub からフィードバックを送信",on:"Help > Feedback"}],
+["ヘルプと連携","他のアプリやサービスとの連携","ynyynnxynx",{ex:"環境設定 > Integrations: Claude とほか 7 つの MCP クライアント、GitHub Gist、Slack・Discord・Mattermost・Google Chat の Webhook、Dropbox。拡張機能のコンテキストサーバー",zd:"MCP コンテキストサーバー、AI プロバイダー、git ホスト",vs:"MCP サーバーと拡張機能",ob:"コミュニティのプラグイン",on:"Outlook、Teams、Power Automate",lq:"プラグイン"}],
+];
+const R=M.map(([a,f,c,n],i)=>({i,a,f,c:[...c],n}));
+const cats=[...new Set(R.map(r=>r.a))];
+const W={y:1,p:.5,x:0,n:0},GL={y:"組み込み",p:"部分的",x:"プラグインまたは拡張機能",n:"なし"};
+const esc=t=>String(t).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const slug=s=>"c-"+s.toLowerCase().replace(/[^\p{L}\p{M}\p{N}]+/gu,"-");
+const score=(rs,j)=>rs.reduce((t,r)=>t+W[r.c[j]],0)/rs.length;
+// figures
+const tot=K.map((_,j)=>score(R,j));
+const rank=[...tot].sort((a,b)=>b-a).indexOf(tot[0])+1;
+const lacks=R.filter(r=>r.c[0]!=="y"&&r.c.some((v,j)=>j&&v==="y")).length;
+const nr=R.filter(r=>r.a==="ノートと文書"),notesOnly=nr.filter(r=>r.c[0]==="n").length;
+document.getElementById("figs").innerHTML=[
+ ["hi",`${Math.round(tot[0]*100)}%`,"NotepadEX に組み込まれている機能の割合"],
+ ["",`10 中 ${rank} 位`,"その割合での順位"],
+ ["",R.length,cats.length+" の分野で比較した機能の数"],
+ ["",lacks,"他の製品にはあって NotepadEX にはない機能"],
+ ["",`${nr.length} 中 ${notesOnly}`,"NotepadEX にまったくないノートと文書の機能"]
+].map(([c,b,s])=>`<div class="fg ${c}"><b>${b}</b><span>${s}</span></div>`).join("");
+// heat grid
+const shade=v=>`background:color-mix(in srgb,var(--ink) ${Math.round(v*78)}%,transparent);color:${v>.55?"var(--bg)":"var(--ink)"}`;
+const hrow=(lab,rs,cls,btn)=>`<tr class="${cls}"><th class="ar" scope="row">${btn?`<button data-cat="${esc(lab)}">${esc(lab)}</button>`:esc(lab)}</th>`+K.map((k,j)=>{const v=score(rs,j);return `<td class="${k==="ex"?"ex":""}"><span class="hc" style="${shade(v)}" title="${esc(P[j][1])}: ${Math.round(v*100)}%">${Math.round(v*100)}</span></td>`}).join("")+`</tr>`;
+document.getElementById("heat").innerHTML=`<thead><tr><th class="ar">分野</th>${P.map(p=>`<th class="${p[0]==="ex"?"ex":""}">${esc(p[1])}</th>`).join("")}</tr></thead><tbody>`+
+ cats.map(c=>hrow(c,R.filter(r=>r.a===c),"",1)).join("")+hrow("すべての機能",R,"all",0)+`</tbody>`;
+// matrix
+const F={grp:"",lack:"",q:""};
+const mx=document.getElementById("mx"),cnt=document.getElementById("cnt");
+const render=()=>{
+ const cols=P.map((p,j)=>j).filter(j=>!F.grp||j===0||P[j][3]===F.grp);
+ const q=F.q.toLowerCase();
+ const vis=R.filter(r=>(!F.lack||(r.c[0]!=="y"&&r.c.some((v,j)=>j&&v==="y")))&&(!q||(r.a+" "+r.f+" "+Object.values(r.n).join(" ")).toLowerCase().includes(q)));
+ cnt.textContent=`${R.length} 件中 ${vis.length} 件の機能、${cols.length} 製品`;
+ let h=`<thead><tr><th class="f">機能</th>${cols.map(j=>`<th class="${K[j]==="ex"?"ex":""}">${esc(P[j][1])}<small>${esc(P[j][2])}</small></th>`).join("")}</tr></thead><tbody>`;
+ for(const c of cats){const rs=vis.filter(r=>r.a===c);if(!rs.length)continue;
+  h+=`<tr class="cat" id="${slug(c)}"><th colspan="${cols.length+1}">${esc(c)}</th></tr>`+rs.map(r=>`<tr><td class="f">${esc(r.f)}</td>${cols.map(j=>{const v=r.c[j],n=r.n[K[j]];return `<td class="c ${K[j]==="ex"?"ex":""}"><i class="g ${v}" role="img" aria-label="${GL[v]}" title="${GL[v]}"></i>${n?`<em>${esc(n)}</em>`:""}</td>`}).join("")}</tr>`).join("");}
+ mx.innerHTML=h+`</tbody>`+(vis.length?"":"");
+ if(!vis.length)mx.innerHTML=`<tbody><tr><td class="empty">一致するものはありません。検索またはフィルターを解除してください。</td></tr></tbody>`;
+};
+const btns=[...document.querySelectorAll("#matrix .ctl button")];
+const sync=()=>btns.forEach(b=>b.setAttribute("aria-pressed",String(F[b.dataset.k]===b.dataset.v)));
+btns.forEach(b=>b.addEventListener("click",()=>{const k=b.dataset.k;F[k]=(k==="lack"&&F.lack)?"":b.dataset.v;sync();render()}));
+document.getElementById("q").addEventListener("input",e=>{F.q=e.target.value;render()});
+document.querySelectorAll("#heat button").forEach(b=>b.addEventListener("click",()=>{F.grp="";F.lack="";F.q="";document.getElementById("q").value="";sync();render();
+ const t=document.getElementById(slug(b.dataset.cat)),w=document.getElementById("mxw");
+ document.getElementById("matrix").scrollIntoView({behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth"});
+ if(t)w.scrollTop=t.offsetTop-40}));
+sync();render();
+
+// gap register, carried over and updated for PRs 72 to 77
+const D=[["np", "設定と永続化", "セッションが保持するのはテキスト、キャレット、エンコードのみ", "p", "M", "完全なセッションでは、ブックマーク、折り畳み、言語、スクロール位置、選択範囲、タブがどのビューにあるか、読み取り専用の状態も保持する。NotepadEX が保持するのは名前、テキスト、エンコード、改行コード、変更状態、キャレット。", ""], ["np", "環境設定のページ", "その他: 実際には何もしないオプション", "s", "S", "保存はされるが効果がない: 描画方式（GDI/DirectWrite）、終了時の自動アップデート、すべての音を消す（NotepadEX は音を出さない）。トレイの動作は使えるようになった。", ""], ["np", "ファイル", "印刷", "p", "M", "ブラウザーで印刷ページを開く。カラーモード、ヘッダー/フッターのフォント、ページ番号に対応した。ネイティブの印刷ダイアログやプリンターの選択はなし。今すぐ印刷は印刷と同じ動作。", ""], ["np", "ファイル", "保存の確認", "p", "S", "はい / いいえ / キャンセルのみ。Notepad++ のダイアログ（IDD_DOSAVEORNOTBOX）では、複数の文書を閉じるときに「すべてはい」と「すべていいえ」が加わる。", ""], ["np", "編集とエディター", "日時の挿入をローカル時刻で", "p", "S", "UTC を使用。", ""], ["np", "編集とエディター", "右から左に書く文字と複雑な文字体系", "p", "M", "RTL では行全体の描画を反転するため、ラテン文字の単語が逆向きに読め、アラビア語とヘブライ語の翻訳は左から右に配置される。egui は複雑な字形処理を行わないため、アラビア文字とインド系文字は字形処理されない。", ""], ["np", "編集とエディター", "全角文字（CJK）と IME の変換", "p", "M", "1 セルより幅の広い文字は位置がそろわず、IME のテキストは確定後にしか表示されず、変換中の下線もない。", ""], ["np", "編集とエディター", "スタイル設定のエディターフォント", "s", "S", "フォント名はテーマに保存されるが、エディターは常に組み込みの等幅フォントで描画する。", ""], ["np", "検索", "Boost と同じ正規表現", "p", "M", "Boost の代わりに fancy-regex。置換は Boost の書式（\\U \\L \\E \\u \\l、(?1yes:no) の条件式）に対応したが、\\Q...\\E や強欲なクラスなど、Boost にしかない検索構文の一部は異なる。", ""], ["np", "表示とパネル", "ドッキングマネージャー", "p", "S", "パネル、ターミナル、検索結果はどの辺にもドッキングでき、独立したウィンドウにフロートし、見出しのドラッグ（または ▾ メニュー）で移動できるようになった。同じ辺にドッキングしたパネルはタブで共有する。Notepad++ プラグインのパネルは独自のドックのままで、1 つのドックに 2 つのパネルを並べることはできない。", ""], ["np", "表示とパネル", "関数リストのパーサー", "p", "L", "関数リストは tree-sitter のアウトライン（27 言語）、次に言語サーバーのシンボル、最後に簡易的な推定を使うようになった。functionList/*.xml のパーサー、クラスツリー、言語ごとのルールは使われない。", ""], ["np", "表示とパネル", "ワークスペース フォルダー", "p", "M", "コンテキストメニューに Copy Path、Copy File Name、Open Terminal Here、Reveal in File Manager と、新規作成、名前変更、削除が加わった。すべて取り除く、ここで複数ファイル内を検索、現在のファイルの場所を表示、すべて畳む/展開、フォルダーの変更の監視はまだない。", ""], ["np", "表示とパネル", "言語ごとの折り畳み", "p", "L", "折り畳みは括弧、タグ、UDL のキーワード、インデントから。レキサーによる折り畳み（コメント、#region、begin/end や end キーワードの言語、SQL、折り畳みスタイル）はなし。", ""], ["np", "表示とパネル", "独立したウィンドウとしてのダイアログ", "p", "L", "すべてのダイアログは、OS の独立したウィンドウではなく、メインウィンドウの中にフロートする。", ""], ["np", "エンコード", "エンコードの検出", "p", "M", "BOM、正しい UTF-8、（自動検出がオンなら）BOM なしの UTF-16 は認識される。それ以外は ANSI として開き、Windows-1252 として読む。その他のコードページの文字セット検出はなく、ANSI はシステムのコードページではない。", ""], ["np", "エンコード", "ISO 8859-10", "s", "S", "このメニュー項目には処理がなく、「not implemented yet」と表示する。", ""], ["np", "言語", "Web アプリの文法", "p", "M", "Web アプリには 31 の主要な文法がある。Ada、C#、Swift、SQL などデスクトップ専用の文法は、そこではプレーンテキストとして表示される。", ""], ["np", "プラグイン", "Notepad++ のプラグイン API", "p", "M", "Windows ではプラグイン DLL を読み込む: NppData、プラグインメニューの項目、NPPM_ と SCI_ のメッセージ、SCN_MODIFIED と SCN_CHARADDED、プラグインのインジケーターとマーカー、ドッキングしたプラグインのパネル、ツールバーのアイコン、プラグイン管理の nppPluginList。実際のプラグインで試した結果: JSON Viewer、XML Tools、ComparePlus は動作し、NppExec はコンソールを開き、HexEditor は何も表示しない（NotepadEX にはない Scintilla のウィンドウの上に描画するため）。未対応: 注釈は保持されるが描画されない、マーカーの画像は四角で描画される、メニューとツールチップがドッキングしたパネルの下に隠れることがある、ドックのサイズが記憶されない。", ""], ["np", "プラグイン", "NppExport のリッチなクリップボード", "p", "S", "Copy RTF、Copy HTML、Copy all formats は、RTF や HTML のソースをリッチテキストではなくプレーンテキストとしてクリップボードに置く。", ""], ["zed", "言語サーバー", "言語サーバーのない言語", "m", "L", "Notepad++ の言語のうち 40 には、まだ既知のサーバーがない: Batch、Visual Basic、Tcl、NSIS、AutoIt、Inno Setup、PureBasic、SAS、ini と properties ファイル、そして Intel HEX、NFO、Diff のようにサーバーが存在しないデータ形式。", ""], ["zed", "言語サーバー", "サーバーのダウンロードは端から端まで未検証", "p", "S", "サーバーは zedex と同じ方法でインストールされるようになった: GitHub リリースからのダウンロード、npm サーバー用の専用 Node.js LTS、ツールチェーンによるインストール（53 はツールチェーン不要）。GitHub リリースからのダウンロードは、実機ではまだテストされていない。", ""], ["zed", "言語サーバー", "Web アプリでの言語サーバー", "m", "L", "nex-lsp はデスクトップ専用のため、Web アプリには言語サーバーの機能が一切ない。", ""], ["zed", "拡張機能", "9 種類以外の拡張機能の詳細", "p", "M", "拡張機能が提供する 9 種類すべてが、Wasm のコードも含めて動作する: テーマ、アイコンテーマ、言語、文法、言語サーバー、スニペット、スラッシュコマンド、MCP コンテキストサーバー、デバッグアダプター。未対応: 拡張機能の Wasm による補完とシンボルのラベル、デバッグアダプターのスキーマとロケーター、Web アプリでの拡張機能。", ""], ["zed", "編集", "上または下にカーソルを追加", "m", "S", "複数のキャレットはある（Ctrl+クリック、すべての一致を選択/次の一致を追加、矩形モード）が、上または下にカーソルを追加するコマンドはない。", ""], ["zed", "編集", "括弧の色分けと言語設定からの自動ペア", "m", "S", "虹色の括弧はなく、言語の config.toml による括弧や自動クローズのルールもない。", ""], ["zed", "編集", "指定した列でのソフト折り返しと折り返しガイド", "p", "S", "折り返しはウィンドウの端に合わせるだけ。", ""], ["zed", "編集", "EditorConfig", "m", "S", ".editorconfig は読み込まれない。", ""], ["zed", "編集", "Vim と Helix のモード", "m", "L", "モーダル編集はない。", ""], ["zed", "編集", "基本キーマップとキーマップエディター", "p", "M", "ショートカット管理で Notepad++ のショートカットを編集できる。VS Code、JetBrains、Sublime、Emacs のキーマッププリセット、キーのコンテキスト、which-key はない。", ""], ["zed", "編集", "編集予測と Copilot", "m", "XL", "インラインの AI 補完はない。", ""], ["zed", "ナビゲーション", "ファイル検索（Ctrl+P）", "m", "M", "パレットのテキストモードで切り替えられるのは開いている文書だけで、プロジェクト内のファイルは対象外。", ""], ["zed", "ナビゲーション", "戻る・進む", "m", "S", "定義、検索、クリックのジャンプ履歴はない。", ""], ["zed", "ナビゲーション", "最近使ったプロジェクト", "m", "S", "最近開いたフォルダーやワークスペースの一覧はない。", ""], ["zed", "プロジェクトと検索", "プロジェクトパネルのファイル操作", "p", "M", "ワークスペース フォルダーでファイルやフォルダーの作成、名前変更、削除ができ、git のステータスで色分けされるようになった。ドラッグ＆ドロップによる移動やフォルダーの変更の監視はない。", ""], ["zed", "プロジェクトと検索", "マルチバッファーと編集可能なプロジェクト検索", "m", "XL", "複数ファイル内を検索は、一致箇所を読み取り専用のパネルに一覧表示する。Zed はそれらを 1 つのバッファーの編集可能な抜粋として開き、参照や診断にもマルチバッファーを使う。", ""], ["zed", "プロジェクトと検索", "任意の分割ペイン", "p", "L", "左右に並ぶ 2 つのビュー。Zed はどのペインも、どちらの方向にも何度でも分割できる。", ""], ["zed", "Git", "Git との統合", "p", "L", "対応済み: 余白部の変更行、ステータスバーのブランチ、ステージ、ステージ解除、コミット、プル、プッシュ、フェッチを行う Git パネルと、ファイルの差分・blame・履歴のタブ表示。表示 > Compare でファイルを最後のコミットと左右に並べて比較できる。未対応: インラインの blame、ブランチの選択、ハンクのステージ、競合の解決、パーマリンク。", ""], ["zed", "ターミナル、タスク、デバッグ", "タスクと実行可能項目", "p", "S", "tasks.json（Zed と VS Code）、ZED_ 変数、言語のタスク、テストや main の横の ▶ が、それぞれ専用のターミナルで実行される。未対応: 拡張機能のタスク、タスクモーダルの一回限りのコマンド、Web アプリでのタスク。", ""], ["zed", "ターミナル、タスク、デバッグ", "デバッガー（DAP）", "p", "M", "Extensions > Debug で拡張機能のデバッグアダプターを実行する: メニューから切り替えて余白部に表示されるブレークポイント、続行、一時停止、ステップ実行、コールスタック、変数、評価ボックス。余白部のクリックによるブレークポイント、条件付きブレークポイント、ウォッチ、debug.json のシナリオ、複数セッションの同時実行はない。", ""], ["zed", "ターミナル、タスク、デバッグ", "REPL と Jupyter カーネル", "m", "L", "インラインでのコード実行はない。", ""], ["zed", "ターミナル、タスク、デバッグ", "ツールチェーンの選択", "m", "M", "言語サーバー用の Python 仮想環境やツールチェーンの選択はない。", ""], ["zed", "AI と共同編集", "エージェントパネルとインラインアシスタント", "m", "XL", "AI チャット、エージェントのスレッド、インライン変換、外部エージェント（ACP）はない。MCP は双方向に動作する: 組み込みの MCP サーバーで Claude などのエージェントが開いている文書を読み書きでき、拡張機能のコンテキストサーバーは Extensions > Context Servers から実行できる。", ""], ["zed", "AI と共同編集", "リアルタイムの共同編集", "m", "XL", "共有プロジェクト、チャンネル、通話、他の人のカーソルの追従はない。", ""], ["zed", "ワークスペースと UI", "Markdown、SVG、画像、CSV のプレビュー", "p", "M", "表示 > Markdown Preview でエディターの横に Markdown をライブ描画するが、画像、数式、Mermaid はない。画像と SVG は画像ビューアーのタブで開く。CSV の表のプレビューはない。", ""], ["zed", "ワークスペースと UI", "設定ファイルと設定 UI", "p", "L", "言語ごとの上書き、プロファイル、検索できる設定エディターを備えた settings.json ではなく、環境設定ダイアログ。", ""], ["zed", "ワークスペースと UI", "リモート開発", "p", "XL", "WSL は動作する: git、言語サーバー、ターミナルがディストリビューション内で動作し、WSL のシェルから notepadex を開ける。SSH プロジェクトや開発コンテナーはない。", ""]];
+const SL={m:"未対応",p:"部分的",s:"スタブ"};
+const rg=D.map(r=>({s:r[0],a:r[1],f:r[2],st:r[3],e:r[4],n:r[5],ev:r[6]}));
+let RF="";
+const rrender=()=>{const vs=rg.filter(r=>!RF||r.s===RF);
+ document.getElementById("rcnt").textContent=`未解決の項目 ${vs.length} 件: 未対応 ${vs.filter(r=>r.st==="m").length} 件、部分的 ${vs.filter(r=>r.st==="p").length} 件、スタブ ${vs.filter(r=>r.st==="s").length} 件`;
+ let h="";for(const [s,t] of [["np","Notepad++ との比較"],["zed","Zed との比較"]]){const x=vs.filter(r=>r.s===s);if(!x.length)continue;
+  h+=`<h3>${t}</h3><table class="gp stack"><thead><tr><th>機能</th><th>状況</th><th>工数</th><th>足りないもの</th></tr></thead><tbody>`+
+  x.map(r=>`<tr><td class="f">${esc(r.f)}<span class="cnt" style="display:block;font-weight:400">${esc(r.a)}</span></td><td class="st"><i class="g ${r.st==="m"?"y":r.st==="p"?"p":"x"}" style="margin-right:6px"></i>${SL[r.st]}</td><td class="e">${r.e}</td><td>${esc(r.n)}${r.ev?`<code class="ev">${esc(r.ev)}</code>`:""}</td></tr>`).join("")+`</tbody></table>`;}
+ document.getElementById("reg").innerHTML=h;};
+const rb=[...document.querySelectorAll("#register .ctl button")];
+rb.forEach(b=>b.addEventListener("click",()=>{RF=b.dataset.r;rb.forEach(x=>x.setAttribute("aria-pressed",String(x===b)));rrender()}));
+rrender();
+}
+</script>

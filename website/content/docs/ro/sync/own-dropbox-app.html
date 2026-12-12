@@ -1,0 +1,23 @@
+<!--
+title: Folosește propria aplicație Dropbox
+nav: Propria aplicație Dropbox
+seo: Sincronizează cu propria aplicație Dropbox
+description: Înregistrează gratuit propria aplicație Dropbox și dă-i cheia lui NotepadEX, ca sincronizarea să meargă și când aplicația inclusă atinge limita de conturi.
+-->
+<p>NotepadEX se conectează la Dropbox printr-o „aplicație” Dropbox înregistrată de proiect. Cât timp acea aplicație așteaptă aprobarea de producție de la Dropbox, Dropbox îi permite să conecteze cel mult 500 de conturi în total. Ca această limită să nu te oprească niciodată, poți înregistra în câteva minute, gratuit, propria aplicație Dropbox și să-l pui pe NotepadEX să se conecteze prin ea.</p>
+<figure><img src="/docs-img/dropbox-own-app.webp" alt="Fereastra Dropbox Sync cu secțiunea Your own Dropbox app deschisă, care listează cei patru pași, cele două adrese de redirecționare cu butoane Copy și un câmp pentru cheia aplicației"><figcaption>Setări &gt; Dropbox Sync &gt; Your own Dropbox app.</figcaption></figure>
+
+<h2>Înregistrează-ți aplicația</h2>
+<ol class="steps" data-howto="Folosește propria aplicație Dropbox pentru sincronizarea NotepadEX">
+<li>În NotepadEX, alege <b>Setări &gt; Dropbox Sync...</b> și deschide <b>Your own Dropbox app</b>. Dacă Dropbox este conectat, folosește întâi <b>Unlink</b>: aplicația poate fi schimbată doar când nu ești conectat.</li>
+<li>Deschide <a href="https://www.dropbox.com/developers/apps/create" rel="noopener">Dropbox App Console</a> și creează o aplicație cu <b>Scoped access</b>, <b>App folder</b> și un nume care nu conține „Dropbox”, de exemplu <code>NotepadEX sync Alex</code>.</li>
+<li>În fila <b>Permissions</b>, bifează <code>files.metadata.read</code>, <code>files.content.read</code> și <code>files.content.write</code>, apoi dă clic pe <b>Submit</b>.</li>
+<li>În fila <b>Settings</b>, la <b>OAuth 2 &gt; Redirect URIs</b>, adaugă ambele adrese exact cum le afișează NotepadEX (folosește butoanele <b>Copy</b>): <code>http://127.0.0.1:48735/</code> și <code>https://www.notepadex.com/app/</code>. Lasă <b>Allow public clients (Implicit Grant &amp; PKCE)</b> permis. Nu ai nevoie de niciun secret al aplicației.</li>
+<li>Copiază <b>App key</b> din fila Settings, lipește-o în NotepadEX și dă clic pe <b>Use this app</b>.</li>
+<li>Dă clic pe <b>Link Dropbox...</b>, ca de obicei.</li>
+</ol>
+<p>Documentele tale ajung apoi în <code>Dropbox/Apps/&lt;your app's name&gt;</code>. O aplicație proprie rămâne în starea de dezvoltare, care permite până la 500 de conturi conectate: mai mult decât suficient pentru propriile dispozitive.</p>
+
+<h2>Toate dispozitivele au nevoie de aceeași cheie</h2>
+<p>O conexiune aparține aplicației cu care a fost făcută, iar fiecare aplicație are propriul folder. Așadar, fiecare dispozitiv care trebuie să împartă documentele, inclusiv aplicația web, are nevoie de cheia aplicației tale: repetă ultimii doi pași pe fiecare. Cheia este păstrată în <code>dropbox-app-key.json</code> din folderul de setări sau, în aplicația web, în spațiul de stocare al browserului.</p>
+<p><b>Use the built-in app</b> revine la aplicația NotepadEX. Rândul <b>In use:</b> din partea de sus arată ce aplicație este folosită.</p>

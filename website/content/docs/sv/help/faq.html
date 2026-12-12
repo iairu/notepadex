@@ -1,0 +1,29 @@
+<!--
+title: Vanliga frågor
+nav: Vanliga frågor
+seo: Vanliga frågor om NotepadEX
+description: Svar på vanliga frågor om NotepadEX: förhållandet till Notepad++, kostnad, system, insticksprogram, integritet, AI och hur du får hjälp.
+-->
+<p>Korta svar på de frågor som ställs oftast. För allt annat kan du <a href="{{newissue}}">öppna ett ärende</a>, så återkommer vi till dig.</p>
+
+<h2 id="about">Om NotepadEX</h2>
+<details class="faq"><summary>Vad är NotepadEX?</summary><p>En nybyggnad av Notepad++ i Rust, gjord för att byggas ut. Den behåller Notepad++:s menyer, dialogrutor, inställningar och kortkommandon, körs i Windows, macOS, Linux och i webbläsaren, och lägger till det som nyare redigerare har: en kommandopalett, språkservrar, git, en terminal, Zed-tillägg och en MCP-server för AI-assistenter.</p></details>
+<details class="faq"><summary>Är NotepadEX gjort av Notepad++-teamet?</summary><p>Nej. NotepadEX är ett fristående projekt. Det återanvänder Notepad++:s öppna resurser, till exempel översättningar och teman, under GNU GPL, och nämner Notepad++ i sin Om-ruta.</p></details>
+<details class="faq"><summary>Är NotepadEX gratis?</summary><p>Ja. NotepadEX är fri programvara under GNU General Public License, version 3. Det finns ingen betalversion och inget konto.</p></details>
+<details class="faq"><summary>Vilka system körs det på?</summary><p>Windows (x64), macOS (Apple silicon och Intel), Linux och alla moderna webbläsare via webbappen på notepadex.com/app. Se <a href="/docs/getting-started/install/">Installera NotepadEX</a>.</p></details>
+<details class="faq"><summary>Kan jag använda mina inställningar från Notepad++?</summary><p>Ja. NotepadEX läser Notepad++:s filer: config.xml, shortcuts.xml, stylers.xml, teman, sessioner och arbetsytor. Se <a href="/docs/getting-started/coming-from-notepad-plus-plus/">Från Notepad++</a>.</p></details>
+
+<h2 id="features">Funktioner</h2>
+<details class="faq"><summary>Fungerar Notepad++-insticksprogram?</summary><p>I Windows läser NotepadEX in DLL-filer för Notepad++-insticksprogram, och Hantera insticksprogram installerar dem. I macOS och Linux kan de inte köras, men de inbyggda MIME Tools, Converter och NppExport finns där, och Zed-tillägg täcker mycket av resten. Se <a href="/docs/extensions/notepad-plus-plus-plugins/">Notepad++-insticksprogram</a>.</p></details>
+<details class="faq"><summary>Har NotepadEX AI?</summary><p>NotepadEX har ingen egen chatt. Den inbyggda MCP-servern, som är avstängd tills du slår på den, låter Claude Code, Claude Desktop, Cursor, Copilot och andra assistenter läsa och redigera dina öppna dokument. Se <a href="/docs/integrations/claude-mcp/">Anslut Claude</a>.</p></details>
+<details class="faq"><summary>Kan jag öppna mycket stora filer?</summary><p>Ja. Inställningar &gt; Prestanda stänger av de kostsamma funktionerna för filer över en storlek som du väljer, som Notepad++ gör, så att stora loggar fortfarande öppnas och rullar snabbt.</p></details>
+<details class="faq"><summary>Laddar webbappen upp mina filer?</summary><p>Nej. Webbappen körs helt i din webbläsare. Filer du öppnar stannar på din enhet, och dina flikar sparas i webbläsarens lagring. Bara Dropbox-synk, om du slår på den, skickar dokument, och bara till din egen Dropbox.</p></details>
+
+<h2 id="privacy">Integritet</h2>
+<details class="faq"><summary>Samlar NotepadEX in data om mig?</summary><p>Nej. Det finns ingen telemetri och inget konto. NotepadEX kontaktar GitHub för att leta efter en ny version, och de tjänster som du själv ställer in, till exempel Dropbox, GitHub Gist, en chattwebhook eller nedladdning av en språkserver.</p></details>
+<details class="faq"><summary>Vem kan nå MCP-servern?</summary><p>Bara program på din egen dator. Den är avstängd som standard, lyssnar bara på 127.0.0.1 och avvisar förfrågningar från webbsidor. Du kan också låta assistenter bara läsa dina dokument, inte ändra dem.</p></details>
+
+<h2 id="support">Support</h2>
+<details class="faq"><summary>Hur får jag hjälp?</summary><p>Öppna ett nytt ärende på GitHub, så återkommer vi till dig. GitHub-ärenden är NotepadEX:s huvudsakliga supportkanal. Se <a href="/docs/help/get-help/">Få hjälp</a>.</p></details>
+<details class="faq"><summary>Hur föreslår jag en funktion eller skickar feedback?</summary><p>Välj ? &gt; Submit Feedback... i NotepadEX, eller öppna en funktionsförfrågan på GitHub.</p></details>
+<details class="faq"><summary>Hur kan jag hjälpa till?</summary><p>Rapportera buggar, föreslå funktioner, översätt eller skicka en pull request. Koden finns på <a href="{{repo}}">GitHub</a>.</p></details>

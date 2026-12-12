@@ -1,0 +1,33 @@
+<!--
+title: Máy chủ ngữ cảnh (máy chủ MCP trong NotepadEX)
+nav: Máy chủ ngữ cảnh
+seo: Chạy máy chủ ngữ cảnh MCP trong NotepadEX
+description: Khởi động máy chủ MCP của tiện ích Zed, hoặc của riêng bạn, từ Extensions > Context Servers, và gọi công cụ, prompt và tài nguyên của chúng vào tài liệu.
+-->
+<p><a href="/docs/integrations/claude-mcp/">Máy chủ MCP</a> cho phép các trợ lý sử dụng NotepadEX. Máy chủ ngữ cảnh đi theo chiều ngược lại: NotepadEX tự khởi động các máy chủ MCP và cho phép bạn trực tiếp dùng công cụ, prompt và tài nguyên của chúng, với kết quả được đưa vào tài liệu. Chúng đến từ <a href="/docs/extensions/zed-extensions/">tiện ích Zed</a>, hoặc từ thiết đặt của riêng bạn.</p>
+<figure><img src="/docs-img/context-servers.webp" alt="Cửa sổ Context Servers với một máy chủ đang chạy, các thẻ Tools, Prompts và Resources, đối số của một công cụ ở dạng JSON và nút Call Tool"><figcaption>Extensions &gt; Context Servers.</figcaption></figure>
+
+<h2 id="use">Dùng một máy chủ ngữ cảnh</h2>
+<ol class="steps" data-howto="Gọi một công cụ của máy chủ ngữ cảnh MCP trong NotepadEX">
+<li>Chọn <b>Extensions &gt; Context Servers...</b>. Cửa sổ liệt kê các máy chủ của những tiện ích đang bật và trong thiết đặt của bạn.</li>
+<li>Nhấp <b>Start</b> bên cạnh một máy chủ. Khi máy chủ chạy, <b>Tools</b>, <b>Prompts</b> và <b>Resources</b> của nó được liệt kê kèm số lượng của mỗi loại.</li>
+<li>Chọn một công cụ, điền <b>Arguments (JSON):</b> của nó và nhấp <b>Call Tool</b>. Với prompt, điền đối số và nhấp <b>Get Prompt</b>; với tài nguyên, nhấp <b>Read Resource</b>.</li>
+<li>Chọn <b>Insert at Caret</b> hoặc <b>Open in New Tab</b> cho kết quả.</li>
+</ol>
+<p><b>Stop</b> dừng máy chủ. Nếu một máy chủ cần thiết đặt, như khóa API, cửa sổ sẽ hiển thị chúng trong <b>Setting it up</b>.</p>
+
+<h2 id="settings">Thiết đặt và máy chủ của riêng bạn</h2>
+<p><b>Extensions &gt; Extension Settings</b> mở <code>extension-settings.json</code>, theo dạng thiết đặt của Zed. Phần <code>context_servers</code> của nó chứa thiết đặt cho máy chủ của tiện ích, và có thể thêm máy chủ của riêng bạn: bất kỳ máy chủ MCP nào chạy dưới dạng chương trình.</p>
+<pre><code>{
+  "context_servers": {
+    // settings for an extension's server
+    "mcp-server-github": { "settings": { "github_personal_access_token": "..." } },
+    // a server of your own
+    "filesystem": {
+      "command": "npx",
+      "args": ["-y", "@modelcontextprotocol/server-filesystem", "/home/me/notes"]
+    }
+  }
+}</code></pre>
+<p><code>command</code> cũng có thể là một đối tượng với <code>path</code>, <code>args</code> và <code>env</code>, như trong Zed.</p>
+<div class="callout"><p>Máy chủ ngữ cảnh chạy chương trình trên máy tính của bạn, nên chúng chỉ có trong chương trình máy tính. Chỉ cài tiện ích từ những nguồn bạn tin tưởng.</p></div>

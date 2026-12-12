@@ -1,0 +1,53 @@
+<!--
+title: Notepad++에서 옮겨 오기
+seo: Notepad++에서 NotepadEX로 옮기기
+description: Notepad++에서 NotepadEX로 옮길 때 그대로인 것, NotepadEX가 더한 것, 테마와 매크로와 UDL을 가져오는 방법, 그리고 달라진 점을 알아봅니다.
+-->
+<p>NotepadEX는 Notepad++를 Rust로 옮기는 작업에서 출발했습니다. 모든 메뉴 항목, 모든 대화 상자, 환경설정의 모든 페이지가 Notepad++의 리소스 파일로 만들어지므로, 컨트롤이 기억하는 자리에 그대로 있습니다. Notepad++를 안다면 NotepadEX도 대부분 이미 아는 셈입니다.</p>
+
+<h2>그대로인 것</h2>
+<ul>
+<li><b>메뉴와 단축키.</b> 파일, 편집, 찾기, 보기, 인코딩, 언어, 설정, 도구, 매크로, 실행, 플러그인, 창 관리 메뉴의 항목과 기본 키가 같습니다.</li>
+<li><b>대화 상자.</b> 찾기, 바꾸기, 파일에서 찾기, 표시, 열 편집기, 환경설정, 스타일 설정, 단축키 설정, 사용자 정의 언어 대화 상자.</li>
+<li><b>파일.</b> <code>config.xml</code>, <code>shortcuts.xml</code>, <code>stylers.xml</code>과 테마, <code>langs.xml</code>, <code>userDefineLangs</code>, 세션 파일이 Notepad++ 형식입니다.</li>
+<li><b>언어.</b> Notepad++의 모든 언어와 인터페이스 번역(약 90개).</li>
+<li><b>명령줄.</b> <code>-n</code>, <code>-l</code>, <code>-ro</code>, <code>-multiInst</code>, <code>-settingsDir</code> 같은 Notepad++의 모든 스위치. <a href="/docs/getting-started/command-line/">명령줄</a>을 참고하세요.</li>
+<li><b>플러그인.</b> Windows에서는 Notepad++ 플러그인 DLL이 로드되고 플러그인 관리에서 설치할 수 있습니다. <a href="/docs/extensions/notepad-plus-plus-plugins/">Notepad++ 플러그인</a>을 참고하세요.</li>
+</ul>
+
+<h2>NotepadEX가 더한 것</h2>
+<table>
+<thead><tr><th>기능</th><th>위치</th></tr></thead>
+<tbody>
+<tr><td>macOS, Linux, 웹 앱</td><td><a href="/docs/getting-started/install/">설치</a>, <a href="/docs/getting-started/web-app/">웹 앱</a></td></tr>
+<tr><td>모든 설정까지 찾아 주는 명령 팔레트</td><td><kbd>Ctrl+Shift+P</kbd>, <a href="/docs/customize/title-bar-and-palette/">제목 표시줄과 명령 팔레트</a></td></tr>
+<tr><td>언어 서버: 자동 완성, 호버, 정의로 이동, 이름 바꾸기, 진단</td><td><a href="/docs/code/language-servers/">언어 서버</a></td></tr>
+<tr><td>Tree-sitter 구문 강조와 개요, 이동 경로</td><td><a href="/docs/code/syntax-highlighting/">구문 강조</a>, <a href="/docs/code/outline-and-breadcrumbs/">개요와 이동 경로</a></td></tr>
+<tr><td>터미널, 작업과 실행 가능 항목, 디버거</td><td><a href="/docs/code/terminal/">터미널</a>, <a href="/docs/code/tasks/">작업</a>, <a href="/docs/code/debugger/">디버거</a></td></tr>
+<tr><td>여백의 Git 표시와 Git 패널</td><td><a href="/docs/code/git/">Git</a></td></tr>
+<tr><td>나란히 비교와 모든 저장의 로컬 기록</td><td><a href="/docs/code/compare/">비교</a>, <a href="/docs/files/local-history/">로컬 기록</a></td></tr>
+<tr><td>이미지 뷰어, PDF 뷰어, Markdown 미리 보기</td><td><a href="/docs/files/image-and-pdf-viewers/">뷰어</a>, <a href="/docs/files/markdown-preview/">Markdown 미리 보기</a></td></tr>
+<tr><td>열린 문서와 세션의 Dropbox 동기화</td><td><a href="/docs/sync/dropbox-sync/">Dropbox 동기화</a></td></tr>
+<tr><td>Claude와 다른 AI 도우미를 위한 MCP 서버</td><td><a href="/docs/integrations/claude-mcp/">Claude와 MCP</a></td></tr>
+<tr><td>Zed 확장: 테마, 아이콘 테마, 언어, 언어 서버, 디버그 어댑터</td><td><a href="/docs/extensions/zed-extensions/">Zed 확장</a></td></tr>
+<tr><td>WSL 지원, 창 사이의 탭 끌기, 어디에나 도킹되는 패널</td><td><a href="/docs/code/wsl/">WSL</a>, <a href="/docs/files/windows-and-tabs/">창과 탭</a></td></tr>
+</tbody>
+</table>
+
+<h2>Notepad++ 설정 가져오기</h2>
+<ol class="steps" data-howto="Notepad++ 설정을 NotepadEX로 옮기기">
+<li><b>테마:</b> <b>설정 &gt; 가져오기 &gt; 테마 가져오기...</b>에서 테마의 .xml 파일을 고른 다음, <b>설정 &gt; 스타일 설정</b>에서 그 테마를 고르세요.</li>
+<li><b>사용자 정의 언어:</b> <b>언어 &gt; 사용자 정의 언어 &gt; 언어 정의...</b>에서 <b>가져오기</b>를 클릭하거나, .xml 파일을 NotepadEX 설정 폴더의 <code>userDefineLangs</code> 폴더(<b>언어 &gt; 사용자 정의 언어 &gt; 사용자 정의 언어 폴더 열기...</b>)에 복사하세요.</li>
+<li><b>매크로와 실행 명령:</b> NotepadEX를 닫은 상태에서, Notepad++의 <code>shortcuts.xml</code>(<code>%APPDATA%\Notepad++</code>에 있음)에서 <code>&lt;Macros&gt;</code>와 <code>&lt;UserDefinedCommands&gt;</code> 부분을 NotepadEX의 <code>shortcuts.xml</code>에 복사하세요.</li>
+<li><b>플러그인(Windows):</b> <b>플러그인 &gt; 플러그인 관리...</b>에서 다시 설치하거나, <b>설정 &gt; 가져오기 &gt; 플러그인 가져오기...</b>를 쓰세요.</li>
+</ol>
+
+<h2>달라진 점</h2>
+<p>NotepadEX는 새 프로그램이라 Notepad++와 다르게 동작하는 부분이 몇 가지 있습니다.</p>
+<ul>
+<li><b>정규 표현식</b>은 Boost 대신 Rust 엔진을 씁니다. 바꾸기는 Boost의 형식(<code>\U</code>, <code>\L</code>, <code>\E</code>, 조건식)을 받아들이지만, Boost에만 있는 몇몇 검색 구문은 다르게 동작합니다. <a href="/docs/search/regular-expressions/">정규 표현식</a>을 참고하세요.</li>
+<li><b>인쇄</b>는 Windows 인쇄 대화 상자 대신 브라우저에서 인쇄 페이지를 엽니다. <a href="/docs/files/printing/">인쇄</a>를 참고하세요.</li>
+<li><b>세션</b>은 문서마다 텍스트, 캐럿, 인코딩, 줄 끝 문자를 기억하지만, 접기, 책갈피, 분할 보기는 아직 기억하지 않습니다.</li>
+<li>아랍어나 인도계 문자 같은 <b>오른쪽에서 왼쪽으로 쓰는 문자와 복합 문자</b>는 아직 글자 모양 처리(셰이핑)가 되지 않습니다.</li>
+</ul>
+<p><a href="/compare/">기능 비교</a>에는 Notepad++와 Zed에 비해 아직 부족한 점이 모두 상태와 함께 나와 있습니다.</p>

@@ -1,0 +1,34 @@
+<!--
+title: Kódolások és sorvégződések
+seo: Kódolások és sorvégződések (UTF-8, CRLF)
+description: Hogyan olvas és ír a NotepadEX UTF-8, BOM-os UTF-8, UTF-16 és régi kódlapos fájlokat, és hogyan jelenítheti meg és alakíthatja át a sorvégződéseket.
+-->
+<p>Az állapotsor az aktuális dokumentum kódolását és sorvégződését mutatja, például <b>UTF-8</b> és <b>Windows (CR LF)</b>. A NotepadEX mindkettőt úgy hagyja, ahogy a fájlban volt, hacsak Ön meg nem változtatja.</p>
+
+<h2>Kódolások</h2>
+<p>A <b>Kódolás</b> menüben kétféle elem van, és a különbség fontos:</p>
+<ul>
+<li>Az <b>ANSI, UTF-8, UTF-8-BOM, UTF-16 BE BOM, UTF-16 LE BOM</b> és a <b>Karakterkódolás</b> almenü <i>újraolvassa a fájlt</i> az adott kódolással. Akkor használja, ha egy fájl hibás karakterekkel nyílt meg, például <code>Ã©</code> jelenik meg <code>é</code> helyett.</li>
+<li>Az <b>Átalakítás ANSI-kódolásra, Átalakítás UTF-8-kódolásra</b> és a többi <b>Átalakítás</b> elem <i>megtartja a szöveget</i>, és azt a kódolást változtatja meg, amellyel a fájl mentésre kerül. Ezzel alakíthat egy fájlt UTF-8-ra.</li>
+</ul>
+<p>A <b>Karakterkódolás</b> almenü régiók szerint sorolja fel a régi kódlapokat, például a Windows-1250-et a közép-európai nyelvekhez, a Windows-1251-et a cirill íráshoz, a Shift-JIS-t a japánhoz, a GB2312-t és a Big5-öt a kínaihoz, valamint a DOS OEM-kódlapjait.</p>
+<p>Az új dokumentumok a <b>Gépház &gt; Új dokumentum</b> oldalon beállított kódolást használják, alapértelmezés szerint UTF-8-at. Ugyanezen az oldalon az <b>ANSI-fájlokat megnyitva is</b> beállítás a különleges karaktereket nem tartalmazó fájlokat UTF-8-ként kezeli.</p>
+<div class="callout"><p>A NotepadEX megbízhatóan felismeri az UTF-8-at, az UTF-16-ot és a bájtsorrendjelölővel (BOM) ellátott fájlokat. Azt kitalálni, hogy egy régi fájl melyik régi kódlapot használja, nehezebb; ha a karakterek hibásnak tűnnek, válassza ki a megfelelőt a <b>Kódolás &gt; Karakterkódolás</b> menüben.</p></div>
+
+<h2>Sorvégződések</h2>
+<table>
+<thead><tr><th>Név</th><th>Karakterek</th><th>Ki használja</th></tr></thead>
+<tbody>
+<tr><td>Windows (CR LF)</td><td><code>\r\n</code></td><td>Windowsos fájlok</td></tr>
+<tr><td>Unix (LF)</td><td><code>\n</code></td><td>Linux, macOS és a legtöbb forráskód</td></tr>
+<tr><td>Macintosh (CR)</td><td><code>\r</code></td><td>A klasszikus Mac OS, 2001 előtt</td></tr>
+</tbody>
+</table>
+<p>Egy dokumentum átalakításához használja a <b>Szerkesztés &gt; Sorvégződés-átalakítás</b> menüt. Az új dokumentumok a <b>Gépház &gt; Új dokumentum</b> oldalon beállított sorvégződést használják.</p>
+<p>A sorvégződések megjelenítéséhez használja a <b>Nézet &gt; Szimbólumok megjelenítése &gt; Sorvégjelek megjelenítése</b> parancsot: a CR és az LF kis címkékként jelenik meg minden sor végén.</p>
+
+<h2>Vegyes sorvégződésű fájlok</h2>
+<p>Egy fájlban többféle sorvégződés is lehet, például ha szöveget másoltak különböző rendszerek között. A <b>Szerkesztés &gt; Sorvégződés-átalakítás</b> mindet egyformává teszi. Megkereséséhez keressen a <code>\r\n</code> vagy a <code>\n</code> kifejezésre <b>kiterjesztett mód</b>ban.</p>
+
+<h2>Nagy fájlok</h2>
+<p>A <b>Gépház &gt; Teljesítmény</b> oldalon megadhatja azt a méretet, amely fölött egy fájl nagy fájlnak számít: ekkor a NotepadEX kikapcsolja a nagy fájloknál időigényes funkciókat, például a szintaxiskiemelést, az intelligens kiemelést, a zárójelpárok kiemelését és a sortördelést, hogy egy több száz megabájtos napló is gyorsan megnyíljon és görgethető legyen.</p>

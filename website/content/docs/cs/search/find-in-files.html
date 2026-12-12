@@ -1,0 +1,29 @@
+<!--
+title: Najít v souborech
+seo: Hledání a nahrazování v souborech a složkách
+description: Hledejte a nahrazujte ve složce a jejích podsložkách pomocí Najít v souborech: filtry, skryté složky, Najít v projektech a soubory, které nemáte otevřené.
+-->
+<p>Najít v souborech prohledá všechny soubory ve složce, aniž by je otevíralo, a vypíše shody v panelu <a href="/docs/search/search-results/">Výsledky vyhledávání</a>. Stiskněte <kbd>Ctrl+Shift+F</kbd> nebo zvolte <b>Najít &gt; Najít v souborech</b>.</p>
+<figure><img src="/docs-img/search-results.webp" alt="Panel Výsledky vyhledávání pod editorem se shodami jednoho slova v několika souborech v Rustu, seskupenými podle souboru, s čísly řádků a zvýrazněným nalezeným slovem"><figcaption>Výsledky Najít v souborech seskupené podle souboru.</figcaption></figure>
+
+<h2>Prohledání složky</h2>
+<ol class="steps" data-howto="Prohledání všech souborů ve složce v NotepadEX">
+<li>Stiskněte <kbd>Ctrl+Shift+F</kbd>.</li>
+<li>Do pole <b>Najít co</b> napište, co hledáte.</li>
+<li>Do pole <b>Filtry</b> zapište soubory k prohledání, oddělené mezerami: <code>*.rs *.toml</code>, nebo <code>*.*</code> pro všechny soubory. Filtr začínající <code>!</code> soubory vynechá: <code>*.* !*.min.js</code>. Filtr jako <code>!\target</code> vynechá složku.</li>
+<li>V poli <b>Adresář</b> vyberte složku tlačítkem <b>…</b>, nebo klikněte na <b>&lt;&lt;</b> a použije se složka aktuálního dokumentu.</li>
+<li>Zaškrtněte <b>Ve všech podadresářích</b>, chcete-li hledat i pod ní, a <b>Ve skrytých adresářích</b>, chcete-li zahrnout složky jako <code>.git</code>.</li>
+<li>Klikněte na <b>Najít vše</b>.</li>
+</ol>
+<p>Rozlišování velikosti písmen, celá slova a režim hledání, včetně <a href="/docs/search/regular-expressions/">regulárních výrazů</a>, fungují stejně jako v jednom dokumentu.</p>
+
+<h2>Nahrazování v souborech</h2>
+<p>Vyplňte <b>Nahradit</b> a klikněte na <b>Nahradit v souborech</b>. NotepadEX si vyžádá potvrzení a pak změní a uloží každý odpovídající soubor, včetně souborů, které nejsou otevřené.</p>
+<div class="callout warn"><p><b>Nahrazení v souborech nelze vrátit zpět</b> u souborů, které nebyly otevřené, protože se ihned uloží. Nejprve si shody zkontrolujte pomocí <b>Najít vše</b> a pracujte ve složce pod gitem, kde <a href="/docs/code/git/">Git</a> změny ukáže a umí je vrátit.</p></div>
+
+<h2>Najít v projektech</h2>
+<p>Karta <b>Najít v projektech</b> prohledává místo složky soubory z <a href="/docs/files/workspace-and-projects/">panelů projektu</a>. Zaškrtněte Projektový panel 1, 2 nebo 3 a pak klikněte na <b>Najít vše</b> nebo <b>Nahradit v projektech</b>.</p>
+
+<h2>Síťové složky</h2>
+<p>Otevírání souborů na síťové sdílené složce (<code>\\server\share</code>) přiměje Windows přihlásit se k danému serveru. Než NotepadEX takové cesty otevře sám od sebe, například z relace, zobrazí <b>Network Path Warning</b>, kde můžete server povolit jednou nebo natrvalo.</p>
+<figure><img src="/docs-img/network-path-warning.webp" alt="Dialog Network Path Warning s dotazem, zda načíst soubor ze síťového serveru, s tlačítky Skip, Always load from this server a Always load network paths"><figcaption>Upozornění Network Path Warning.</figcaption></figure>

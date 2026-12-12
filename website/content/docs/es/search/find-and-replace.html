@@ -1,0 +1,65 @@
+<!--
+title: Buscar y sustituir
+seo: Buscar y sustituir texto en NotepadEX
+description: Buscar y sustituir en NotepadEX: el cuadro de diálogo Buscar y sus opciones, los modos Normal y Extendido, sustituir en la selección o en todo, e Ir a la línea.
+-->
+<p>Pulsa <kbd>Ctrl+F</kbd> para buscar y <kbd>Ctrl+H</kbd> para sustituir. Ambos abren el cuadro de diálogo Buscar, en su pestaña Buscar o Sustituir, con el texto seleccionado, o la palabra del cursor, ya escrito en <b>Qué buscar</b>.</p>
+
+<h2>Buscar</h2>
+<ol class="steps" data-howto="Buscar texto en NotepadEX">
+<li>Pulsa <kbd>Ctrl+F</kbd>.</li>
+<li>Escribe lo que quieres buscar en <b>Qué buscar</b>. Las búsquedas anteriores están en su lista.</li>
+<li>Haz clic en <b>Encontrar siguiente</b> o pulsa <kbd>Enter</kbd>. Cada pulsación va a la coincidencia siguiente.</li>
+<li>Cierra el cuadro de diálogo con <kbd>Esc</kbd> y sigue con <kbd>F3</kbd> (siguiente) y <kbd>Shift+F3</kbd> (anterior).</li>
+</ol>
+<p>Otros botones de la pestaña Buscar:</p>
+<ul>
+<li><b>Contar</b> indica cuántas coincidencias hay.</li>
+<li><b>Buscar todo en el documento actual</b> y <b>Buscar en todos los archivos abiertos</b> muestran cada coincidencia en el panel de <a href="/docs/search/search-results/">resultados de búsqueda</a>.</li>
+</ul>
+
+<h2>Opciones</h2>
+<table>
+<thead><tr><th>Opción</th><th>Qué hace</th></tr></thead>
+<tbody>
+<tr><td>Hacia atrás</td><td>Busca hacia arriba en lugar de hacia abajo</td></tr>
+<tr><td>Solo palabras completas</td><td>Omite las coincidencias dentro de palabras más largas: <code>cat</code> no encuentra <code>concatenate</code></td></tr>
+<tr><td>Coincidir mayúsculas y minúsculas</td><td>Distingue las mayúsculas de las minúsculas</td></tr>
+<tr><td>Buscar en todo el documento</td><td>Continúa desde el otro extremo del documento</td></tr>
+<tr><td>En la selección</td><td>Busca y sustituye solo dentro de la selección</td></tr>
+<tr><td>Transparencia</td><td>Hace que el cuadro de diálogo sea transparente, siempre o al perder el foco</td></tr>
+</tbody>
+</table>
+
+<h2>Modos de búsqueda</h2>
+<ul>
+<li><b>Normal</b> busca el texto exactamente como se ha escrito.</li>
+<li><b>Extendido</b> entiende secuencias de escape: <code>\n</code> (salto de línea), <code>\r</code> (retorno de carro), <code>\t</code> (tabulación), <code>\0</code> (NUL), <code>\\</code>, y caracteres por código como <code>\xFF</code>, <code>\d255</code>, <code>\o377</code>, <code>\b11111111</code> o <code>￿</code>. Busca <code>\r\n</code> para encontrar saltos de línea de Windows, o sustituye <code>,</code> por <code>\n</code> para poner cada elemento en su propia línea.</li>
+<li><b>Expresión regular</b> usa patrones como <code>^\s+$</code> o <code>(\d+)-(\d+)</code>; marca <b>. para nueva línea</b> para que <code>.</code> pueda cruzar líneas. Consulta <a href="/docs/search/regular-expressions/">Expresiones regulares</a>.</li>
+</ul>
+
+<h2>Sustituir</h2>
+<ol class="steps" data-howto="Sustituir texto en NotepadEX">
+<li>Pulsa <kbd>Ctrl+H</kbd>.</li>
+<li>Rellena <b>Qué buscar</b> y <b>Sustituir con</b>.</li>
+<li>Haz clic en <b>Sustituir</b> para sustituir la coincidencia actual y pasar a la siguiente, o en <b>Sustituir todo</b> para sustituir todas las coincidencias a la vez.</li>
+</ol>
+<p><b>Sustituir en todos los archivos abiertos</b> hace lo mismo en cada pestaña. Cada Sustituir todo es un solo paso de deshacer: <kbd>Ctrl+Z</kbd> lo revierte entero.</p>
+<figure><img src="/docs-img/replace-dialog.webp" alt="El cuadro de diálogo Sustituir buscando Hello para sustituirlo, con los botones Sustituir, Sustituir todo y Sustituir en todos los archivos abiertos" loading="lazy"><figcaption>Sustituir, con las opciones y los modos de búsqueda en la parte inferior.</figcaption></figure>
+
+<h2>Búsquedas rápidas sin el cuadro de diálogo</h2>
+<table>
+<thead><tr><th>Comando (menú Buscar)</th><th>Teclas</th><th>Qué hace</th></tr></thead>
+<tbody>
+<tr><td>Seleccionar y buscar siguiente / anterior</td><td><kbd>Ctrl+F3</kbd> / <kbd>Ctrl+Shift+F3</kbd></td><td>Busca la siguiente coincidencia de la palabra seleccionada</td></tr>
+<tr><td>Búsqueda (volátil) siguiente / anterior</td><td><kbd>Ctrl+Alt+F3</kbd> / <kbd>Ctrl+Alt+Shift+F3</kbd></td><td>Lo mismo, sin cambiar lo que busca el cuadro de diálogo Buscar</td></tr>
+<tr><td>Búsqueda incremental</td><td><kbd>Ctrl+Alt+I</kbd></td><td>Una barra de búsqueda bajo el editor que busca mientras escribes y puede resaltar todas las coincidencias</td></tr>
+<tr><td>Ir a la línea</td><td><kbd>Ctrl+G</kbd></td><td>Va a un número de línea o a una posición en bytes</td></tr>
+<tr><td>Ir al corchete</td><td><kbd>Ctrl+B</kbd></td><td>Salta entre <code>(</code> y <code>)</code>, <code>[</code> y <code>]</code>, <code>{</code> y <code>}</code></td></tr>
+<tr><td>Seleccionar todo lo que haya entre {} [] o ()</td><td><kbd>Ctrl+Alt+B</kbd></td><td>Selecciona lo que hay dentro de los paréntesis que rodean el cursor</td></tr>
+</tbody>
+</table>
+<p>En la <a href="/docs/customize/title-bar-and-palette/">paleta de comandos</a>, <code>:</code> seguido de un número también va a esa línea.</p>
+
+<h2>Ajustes de búsqueda</h2>
+<p><b>Preferencias &gt; Buscar</b> define cómo se comporta el cuadro de diálogo: si rellena <b>Qué buscar</b> con la selección y hasta cuántos caracteres, si una selección grande marca <b>En la selección</b> por sí sola, si sigue abierto después de Encontrar siguiente, si Sustituir se detiene tras la última coincidencia y cómo muestra las coincidencias la ventana de resultados de búsqueda.</p>

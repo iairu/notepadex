@@ -1,0 +1,51 @@
+<!--
+title: Aplikasi web
+seo: Aplikasi web NotepadEX: di peramban Anda
+description: Gunakan NotepadEX di peramban di notepadex.com/app, pasang di komputer atau ponsel, bekerja luring, dan lihat bedanya dengan program desktop.
+-->
+<p>Aplikasi web NotepadEX adalah program desktop yang dikompilasi ke WebAssembly. Menu, dialog, pintasan, penyorotan sintaksis, pencarian, makro, tema, dan palet perintahnya sama, dan semuanya berjalan sepenuhnya di peramban Anda: teks Anda tidak dikirim ke server. Buka di <a href="/app/">notepadex.com/app</a>.</p>
+
+<figure><img src="/docs-img/web-app-desktop.webp" alt="Empat tampilan aplikasi web NotepadEX di peramban desktop: editor, menu Berkas, dialog Temukan, dan jendela Preferensi"><figcaption>Aplikasi web di peramban desktop, dengan dialog yang sama seperti program desktop.</figcaption></figure>
+
+<h2>Memasangnya sebagai aplikasi</h2>
+<p>Dengan dipasang, aplikasi web mendapat jendela dan ikonnya sendiri, dan terbuka tanpa bilah alamat peramban. Aplikasi ini juga berfungsi luring setelah kunjungan pertama.</p>
+<div class="os">
+<div data-os="windows,linux" data-label="Windows dan Linux">
+<p>Di Chrome atau Edge, buka <a href="/app/">notepadex.com/app</a> lalu klik ikon pasang di ujung kanan bilah alamat, atau gunakan menu peramban: <b>Cast, simpan, dan bagikan &gt; Instal halaman sebagai aplikasi</b> di Chrome, <b>Aplikasi &gt; Instal situs ini sebagai aplikasi</b> di Edge.</p>
+<p>Aplikasi yang terpasang bisa dipilih di <b>Buka dengan</b> untuk berkas teks seperti .txt, .md, .json, dan berkas kode sumber.</p>
+</div><!-- /panel -->
+<div data-os="mac">
+<p>Di Safari, buka <a href="/app/">notepadex.com/app</a> dan pilih <b>Arsip &gt; Tambahkan ke Dock</b>. Di Chrome, gunakan ikon pasang di bilah alamat.</p>
+</div><!-- /panel -->
+<div data-os="web" data-label="iPhone, iPad, dan Android">
+<p><b>iPhone dan iPad:</b> buka halamannya di Safari, ketuk tombol Bagikan, lalu <b>Tambah ke Layar Utama</b>.</p>
+<p><b>Android:</b> buka halamannya di Chrome, ketuk menu, lalu <b>Tambahkan ke Layar utama</b> atau <b>Instal aplikasi</b>.</p>
+<figure><img src="/docs-img/web-app-phone.webp" alt="Tiga tangkapan layar aplikasi web NotepadEX di ponsel dalam posisi lanskap: dokumen panjang, nomor baris, dan menu Pengaturan"><figcaption>Di ponsel, menu, bilah alat, dan editor menyesuaikan ukuran layar.</figcaption></figure>
+</div><!-- /panel -->
+</div><!-- /os -->
+
+<h2>Membuka dan menyimpan berkas</h2>
+<p>Halaman web tidak bisa membaca atau menulis folder Anda sendiri. Di aplikasi web:</p>
+<ul>
+<li><b>Berkas &gt; Buka</b> menampilkan pemilih berkas peramban dan membaca berkas yang dipilih ke dalam aplikasi. Anda juga bisa menjatuhkan berkas ke halaman.</li>
+<li><b>Berkas &gt; Simpan</b> mengunduh berkasnya. Pada aplikasi layar utama di iPhone atau iPad, perintah ini membuka lembar berbagi, tempat <b>Simpan ke File</b> menaruhnya di sebuah folder atau iCloud Drive.</li>
+<li>Dokumen yang terbuka, tersimpan atau belum, disimpan di penyimpanan peramban dan kembali pada kunjungan Anda berikutnya.</li>
+</ul>
+<div class="callout warn"><p><b>Penyimpanan peramban bisa terhapus.</b> Menghapus data situs, atau memakai jendela pribadi, akan menghilangkan dokumen yang tersimpan di sana. Simpan dokumen yang Anda perlukan, atau aktifkan <a href="/docs/sync/dropbox-sync/">sinkronisasi Dropbox</a> agar dokumen tersedia di setiap perangkat.</p></div>
+
+<h2>Yang tidak ada di aplikasi web</h2>
+<p>Beberapa fitur membutuhkan komputer sungguhan di baliknya, jadi hanya ada di program desktop:</p>
+<ul>
+<li>terminal, tugas, dan debugger;</li>
+<li>server bahasa, git, pemformat, dan riwayat lokal;</li>
+<li>plugin Notepad++ dan ekstensi yang menjalankan kode;</li>
+<li>beberapa jendela, ikon baki sistem, dan pemantauan berkas;</li>
+<li>server MCP untuk asisten AI.</li>
+</ul>
+<p>Penampil gambar membuka berkas PNG, BMP, dan ICO di peramban. Selebihnya, termasuk penampil PDF, pratinjau Markdown, perbandingan (kecuali dengan commit terakhir), makro, Bahasa Definisi Pengguna, Konfigurator Gaya, Peta Pintasan, dan sinkronisasi Dropbox, berfungsi sama.</p>
+
+<h2>Pembaruan</h2>
+<p>Aplikasi web selalu menyajikan rilis terbaru. Muat ulang halaman, atau tutup lalu buka lagi aplikasi yang terpasang, untuk memuat versi baru; salinan yang disimpan untuk penggunaan luring diganti pada saat yang sama.</p>
+
+<h2>Meng-host sendiri</h2>
+<p>Setiap rilis menyertakan <b>Aplikasi web (.zip)</b> di <a href="/downloads/">halaman unduhan</a>: berkas statis untuk ditaruh di server web apa pun, misalnya di dalam jaringan perusahaan. Sajikan lewat HTTPS agar salinan luring dan pemasangan berfungsi.</p>

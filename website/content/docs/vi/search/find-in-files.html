@@ -1,0 +1,29 @@
+<!--
+title: Tìm trong các tệp
+seo: Tìm và thay thế trong tệp và thư mục
+description: Tìm và thay thế trên một thư mục và các thư mục con bằng Tìm trong các tệp: bộ lọc, thư mục ẩn, Tìm trong các dự án, và cả các tệp bạn chưa mở.
+-->
+<p>Tìm trong các tệp tìm kiếm mọi tệp của một thư mục mà không cần mở chúng, và liệt kê kết quả khớp trong bảng <a href="/docs/search/search-results/">kết quả tìm kiếm</a>. Nhấn <kbd>Ctrl+Shift+F</kbd> hoặc chọn <b>Tìm &gt; Tìm trong các tệp</b>.</p>
+<figure><img src="/docs-img/search-results.webp" alt="Bảng kết quả tìm kiếm bên dưới trình soạn thảo liệt kê các kết quả khớp của một từ trong nhiều tệp Rust, nhóm theo tệp kèm số dòng và từ khớp được tô sáng"><figcaption>Kết quả Tìm trong các tệp, nhóm theo tệp.</figcaption></figure>
+
+<h2>Tìm trong một thư mục</h2>
+<ol class="steps" data-howto="Tìm trong mọi tệp của một thư mục bằng NotepadEX">
+<li>Nhấn <kbd>Ctrl+Shift+F</kbd>.</li>
+<li>Gõ nội dung cần tìm vào <b>Tìm gì</b>.</li>
+<li>Trong <b>Bộ lọc</b>, liệt kê các tệp cần tìm, cách nhau bằng dấu cách: <code>*.rs *.toml</code>, hoặc <code>*.*</code> cho mọi tệp. Bắt đầu một bộ lọc bằng <code>!</code> để loại trừ tệp: <code>*.* !*.min.js</code>. Bộ lọc như <code>!\target</code> loại trừ một thư mục.</li>
+<li>Trong <b>Thư mục</b>, chọn thư mục bằng nút <b>…</b>, hoặc nhấp <b>&lt;&lt;</b> để dùng thư mục của tài liệu hiện tại.</li>
+<li>Đánh dấu <b>Trong tất cả các thư mục con</b> để tìm cả bên dưới, và <b>Trong thư mục ẩn</b> để bao gồm các thư mục như <code>.git</code>.</li>
+<li>Nhấp <b>Tìm tất cả</b>.</li>
+</ol>
+<p>Phân biệt hoa thường, khớp cả từ và chế độ tìm kiếm, kể cả <a href="/docs/search/regular-expressions/">biểu thức chính quy</a>, hoạt động như trong một tài liệu đơn lẻ.</p>
+
+<h2>Thay thế trong tệp</h2>
+<p>Điền <b>Thay bằng</b> và nhấp <b>Thay thế trong tệp</b>. NotepadEX yêu cầu xác nhận, rồi thay đổi và lưu mọi tệp khớp, kể cả các tệp chưa mở.</p>
+<div class="callout warn"><p><b>Thay thế trong tệp không thể hoàn tác</b> đối với các tệp chưa mở, vì chúng được lưu ngay lập tức. Hãy dùng <b>Tìm tất cả</b> trước để kiểm tra các kết quả khớp, và làm việc trong một thư mục có git, nơi <a href="/docs/code/git/">Git</a> hiển thị và hoàn nguyên thay đổi.</p></div>
+
+<h2>Tìm trong các dự án</h2>
+<p>Thẻ <b>Tìm trong các dự án</b> tìm trong các tệp của <a href="/docs/files/workspace-and-projects/">Bảng Dự án</a> thay vì một thư mục. Đánh dấu Bảng dự án 1, 2 hoặc 3, rồi nhấp <b>Tìm tất cả</b> hoặc <b>Thay thế trong các dự án</b>.</p>
+
+<h2>Thư mục mạng</h2>
+<p>Mở tệp trên thư mục chia sẻ mạng (<code>\\server\share</code>) khiến Windows đăng nhập vào máy chủ đó. Trước khi NotepadEX tự mở những đường dẫn như vậy, chẳng hạn từ một phiên làm việc, nó hiển thị <b>Network Path Warning</b>, nơi bạn có thể cho phép máy chủ một lần hoặc luôn luôn.</p>
+<figure><img src="/docs-img/network-path-warning.webp" alt="Hộp thoại Network Path Warning hỏi có nạp một tệp từ máy chủ mạng không, với Skip, Always load from this server và Always load network paths"><figcaption>Network Path Warning.</figcaption></figure>

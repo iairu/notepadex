@@ -1,0 +1,55 @@
+<!--
+title: Git
+seo: Git: změny, stage, commit, push, blame
+description: Používejte git v NotepadEX: změněné řádky na okraji, větev ve stavovém řádku, panel Git pro stage, commit, pull a push, a také diff a blame.
+-->
+<p>Když je soubor uvnitř repozitáře gitu, NotepadEX ukazuje, co se změnilo, a umožní vám commitovat, aniž byste opustili editor. Spouští program <code>git</code> nainstalovaný ve vašem počítači na pozadí, takže editor na něj nikdy nečeká.</p>
+<figure><img src="/docs-img/git-panel.webp" alt="Panel Git vlevo s větví main, tlačítky Pull, Push a Fetch, polem pro zprávu commitu a seznamy připravených a změněných souborů, a značky změn na okraji editoru"><figcaption>Panel Git a značky změn na okraji.</figcaption></figure>
+
+<h2>Na okraji a ve stavovém řádku</h2>
+<ul>
+<li>Řádky přidané od posledního commitu jsou na okraji označeny zeleně, změněné modře a červená značka ukazuje, kde byly řádky smazány.</li>
+<li><b>Git &gt; Next Change</b> a <b>Previous Change</b> mezi nimi přeskakují.</li>
+<li>Stavový řádek ukazuje větev.</li>
+<li>V panelu Složka jako Pracovní plocha jsou soubory obarveny podle svého stavu v gitu.</li>
+</ul>
+
+<h2>Panel Git</h2>
+<p><b>Zobrazit &gt; Git &gt; Git Panel</b> otevře panel:</p>
+<ul>
+<li><b>Pull</b>, <b>Push</b> a <b>Fetch</b> nahoře spolu s názvem větve.</li>
+<li><b>Changes</b>: změněné soubory označené M (upravený), A (přidaný), D (smazaný) nebo R (přejmenovaný). Připravte jeden pomocí <b>Stage</b>, nebo všechny pomocí <b>Stage all</b>. Kliknutím na soubor ho otevřete.</li>
+<li><b>Staged Changes</b>: co bude obsahovat příští commit. Jeden soubor vrátíte pomocí <b>Unstage</b>, všechny pomocí <b>Unstage all</b>.</li>
+<li>Napište zprávu a klikněte na <b>Commit</b>, chcete-li commitnout připravené změny, nebo na <b>Commit All</b>, chcete-li připravit všechny změny, včetně nových souborů, a commitnout je.</li>
+</ul>
+
+<h2>Historie jednoho souboru</h2>
+<p>Menu <b>Zobrazit &gt; Git</b>, a paleta jako <b>Git: …</b>, obsahuje také:</p>
+<table>
+<thead><tr><th>Příkaz</th><th>Co dělá</th></tr></thead>
+<tbody>
+<tr><td>Diff of Current File</td><td>Změny od posledního commitu v nové kartě</td></tr>
+<tr><td>Blame of Current File</td><td>Kdo naposledy změnil každý řádek a kdy</td></tr>
+<tr><td>History of Current File</td><td>Commity, které soubor změnily</td></tr>
+<tr><td>Stage / Unstage Current File</td><td>Bez otevírání panelu</td></tr>
+<tr><td>Refresh</td><td>Znovu načte repozitář</td></tr>
+</tbody>
+</table>
+<p>Pro zobrazení změn vedle sebe použijte <b>Zobrazit &gt; Compare &gt; Compare with Last Commit</b>; viz <a href="/docs/code/compare/">Compare</a>.</p>
+
+<h2>Co potřebujete</h2>
+<div class="os">
+<div data-os="windows">
+<p>Nainstalujte <a href="https://git-scm.com/download/win">Git for Windows</a>. Pro repozitáře uvnitř distribuce WSL používá NotepadEX git dané distribuce; viz <a href="/docs/code/wsl/">WSL</a>.</p>
+</div><!-- /panel -->
+<div data-os="mac">
+<p>git je součástí nástrojů příkazového řádku od Applu: jednou spusťte <code>xcode-select --install</code>, nebo ho nainstalujte přes Homebrew.</p>
+</div><!-- /panel -->
+<div data-os="linux">
+<p>Nainstalujte git ze své distribuce, například <code>sudo apt install git</code>.</p>
+</div><!-- /panel -->
+<div data-os="web">
+<p>Webová aplikace git nemá.</p>
+</div><!-- /panel -->
+</div><!-- /os -->
+<p>Pull a push používají vlastní přihlašovací údaje gitu, stejně jako na příkazovém řádku. Větve, slučování a rebase zatím v NotepadEX nejsou: použijte na ně <a href="/docs/code/terminal/">terminál</a>.</p>

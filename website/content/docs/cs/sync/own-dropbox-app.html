@@ -1,0 +1,23 @@
+<!--
+title: Použití vlastní aplikace Dropbox
+nav: Vlastní aplikace Dropbox
+seo: Synchronizace přes vlastní aplikaci Dropbox
+description: Zaregistrujte si vlastní bezplatnou aplikaci Dropbox a předejte NotepadEX její klíč, aby synchronizace fungovala, i když vestavěná aplikace dosáhne limitu účtů.
+-->
+<p>NotepadEX se k Dropboxu připojuje přes „aplikaci“ Dropbox zaregistrovanou projektem. Dokud tato aplikace čeká na schválení Dropboxem pro produkční provoz, dovolí jí Dropbox propojit celkem nejvýše 500 účtů. Aby vás tento limit nikdy nezastavil, můžete si během několika minut zdarma zaregistrovat vlastní aplikaci Dropbox a nechat NotepadEX propojit se přes ni.</p>
+<figure><img src="/docs-img/dropbox-own-app.webp" alt="Okno Dropbox Sync s otevřenou částí Your own Dropbox app, čtyřmi kroky, dvěma adresami pro přesměrování s tlačítky Copy a polem pro klíč aplikace"><figcaption>Nastavení &gt; Dropbox Sync &gt; Your own Dropbox app.</figcaption></figure>
+
+<h2>Registrace aplikace</h2>
+<ol class="steps" data-howto="Použití vlastní aplikace Dropbox pro synchronizaci NotepadEX">
+<li>V NotepadEX zvolte <b>Nastavení &gt; Dropbox Sync...</b> a otevřete <b>Your own Dropbox app</b>. Pokud je Dropbox propojený, nejprve použijte <b>Unlink</b>: aplikaci lze změnit jen bez propojení.</li>
+<li>Otevřete <a href="https://www.dropbox.com/developers/apps/create" rel="noopener">Dropbox App Console</a> a vytvořte aplikaci s <b>Scoped access</b>, <b>App folder</b> a názvem, který neobsahuje „Dropbox“, například <code>NotepadEX sync Alex</code>.</li>
+<li>Na kartě <b>Permissions</b> zaškrtněte <code>files.metadata.read</code>, <code>files.content.read</code> a <code>files.content.write</code> a klikněte na <b>Submit</b>.</li>
+<li>Na kartě <b>Settings</b> v části <b>OAuth 2 &gt; Redirect URIs</b> přidejte obě adresy přesně tak, jak je ukazuje NotepadEX (použijte tlačítka <b>Copy</b>): <code>http://127.0.0.1:48735/</code> a <code>https://www.notepadex.com/app/</code>. Volbu <b>Allow public clients (Implicit Grant &amp; PKCE)</b> nechte povolenou. Tajný klíč aplikace (app secret) není potřeba.</li>
+<li>Zkopírujte <b>App key</b> z karty Settings, vložte ho do NotepadEX a klikněte na <b>Use this app</b>.</li>
+<li>Klikněte jako obvykle na <b>Link Dropbox...</b>.</li>
+</ol>
+<p>Vaše dokumenty pak půjdou do <code>Dropbox/Apps/&lt;your app's name&gt;</code>. Vlastní aplikace zůstává ve vývojovém stavu, který povoluje až 500 propojených účtů: pro vaše vlastní zařízení víc než dost.</p>
+
+<h2>Každé zařízení potřebuje stejný klíč</h2>
+<p>Propojení patří k aplikaci, se kterou vzniklo, a každá aplikace má vlastní složku. Proto každé zařízení, které má sdílet dokumenty, včetně webové aplikace, potřebuje klíč vaší aplikace: zopakujte na každém z nich poslední dva kroky. Klíč se ukládá do <code>dropbox-app-key.json</code> ve složce nastavení, ve webové aplikaci do úložiště prohlížeče.</p>
+<p><b>Use the built-in app</b> se vrátí k aplikaci NotepadEX. Řádek <b>In use:</b> nahoře ukazuje, která aplikace se používá.</p>

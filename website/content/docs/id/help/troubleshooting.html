@@ -1,0 +1,52 @@
+<!--
+title: Pemecahan masalah
+seo: Memecahkan masalah umum NotepadEX
+description: Solusi untuk masalah umum NotepadEX: saat pertama dijalankan, jendela yang tidak terbuka, pengaturan, plugin, server bahasa, server MCP, dan Dropbox.
+-->
+<p>Sebagian besar masalah punya solusi cepat. Jika masalah Anda tidak ada di sini, <a href="{{newissue}}">buka issue</a> dan kami akan menanggapi Anda.</p>
+
+<h2 id="first-start">NotepadEX tidak mau terbuka saat pertama kali</h2>
+<div class="os">
+<div data-os="windows" data-label="Windows"><p>NotepadEX belum ditandatangani secara digital, jadi Microsoft Defender SmartScreen mungkin memberi peringatan saat Anda menjalankan penginstal. Pilih <b>More info</b>, lalu <b>Run anyway</b>. Ini hanya terjadi sekali.</p></div><!-- /panel -->
+<div data-os="mac" data-label="macOS"><p>NotepadEX belum dinotarisasi, jadi macOS menolak membukanya dengan klik ganda pada kali pertama. Klik kanan NotepadEX di Applications lalu pilih <b>Open</b>, kemudian <b>Open</b> lagi. Jika macOS tidak menawarkan tombol Open, buka <b>System Settings &gt; Privacy &amp; Security</b> lalu klik <b>Open Anyway</b>.</p></div><!-- /panel -->
+<div data-os="linux" data-label="Linux"><p>Pasang paket <code>.deb</code> dengan <code>sudo apt install ./NotepadEX-*.deb</code>, agar <code>apt</code> juga memasang GTK 3 yang diperlukannya. Dari <code>.tar.gz</code>, jalankan program <code>notepadex</code> di dalamnya; GTK 3 harus sudah terpasang.</p></div><!-- /panel -->
+<div data-os="web" data-label="Aplikasi web"><p>Aplikasi web memerlukan peramban terbaru dengan WebAssembly dan WebGL. Jika halamannya tetap kosong, perbarui peramban, atau coba peramban lain.</p></div><!-- /panel -->
+</div><!-- /os -->
+
+<h2 id="window">Jendela tidak muncul atau tampak salah</h2>
+<ul>
+<li>NotepadEX menggambar dengan OpenGL. Di komputer atau mesin virtual tanpa driver grafis yang berfungsi, perbarui dulu driver-nya.</li>
+<li>Jika NotepadEX terbuka di luar layar setelah Anda mengganti monitor, jalankan dengan <code>notepadex -x0 -y0</code> untuk menempatkannya di kiri atas.</li>
+<li>Jika bilah judul tidak cocok dengan desktop Anda, centang <b>Use the system's title bar</b> di <a href="/docs/customize/title-bar-and-palette/">Preferensi &gt; Title Bar</a>.</li>
+</ul>
+
+<h2 id="reset">Memulai dengan pengaturan bersih</h2>
+<p>Untuk mengetahui apakah sebuah pengaturan menyebabkan masalah, jalankan sekali dengan folder pengaturan kosong, tanpa menyentuh pengaturan Anda sendiri:</p>
+<pre><code>notepadex -settingsDir="/tmp/notepadex-clean"</code></pre>
+<p>Jika masalahnya hilang, penyebabnya adalah pengaturan. Untuk mengatur ulang NotepadEX secara permanen, tutup program lalu ganti nama folder pengaturannya: <code>%APPDATA%\NotepadEX</code> di Windows, <code>~/Library/Application Support/NotepadEX</code> di macOS, <code>~/.config/notepadex</code> di Linux.</p>
+
+<h2 id="plugins">Plugin atau ekstensi bermasalah</h2>
+<ul>
+<li>Jalankan dengan <code>notepadex -noPlugin</code> untuk memulai tanpa plugin Notepad++.</li>
+<li>Nonaktifkan ekstensi satu per satu di <b>Extensions &gt; Extensions Manager</b>.</li>
+</ul>
+
+<h2 id="lsp">Pelengkapan atau kesalahan tidak muncul</h2>
+<p><a href="/docs/code/language-servers/">Server bahasa</a> untuk bahasa itu harus terpasang. Bilah status memberi tahu bila ada yang kurang: pilih <b>Plugin &gt; Language Server &gt; Install for This Language</b> (juga ada di palet perintah), atau pasang sendiri lalu berikan jalurnya di <code>lsp.json</code> (<b>Plugin &gt; Language Server &gt; Settings (lsp.json)</b>).</p>
+
+<h2 id="unsaved">Saya menutup NotepadEX dan teks saya hilang</h2>
+<ul>
+<li>Dengan <a href="/docs/files/sessions-and-backup/#snapshot">jepretan sesi</a> aktif (bawaan), dokumen yang belum disimpan kembali saat program dimulai berikutnya. Jalankan NotepadEX seperti biasa, tanpa <code>-nosession</code>.</li>
+<li>Untuk berkas yang sudah disimpan, <a href="/docs/files/local-history/">Berkas &gt; Local History</a> menyimpan simpanan-simpanan sebelumnya.</li>
+<li>Di aplikasi web, teksnya ada di penyimpanan peramban untuk situs ini: peramban dan profil yang sama harus dipakai, dan data situs tidak boleh dihapus.</li>
+</ul>
+
+<h2 id="mcp">Claude tidak bisa tersambung</h2>
+<p>Lihat <a href="/docs/integrations/claude-mcp/#troubleshooting">Jika tidak tersambung</a>.</p>
+
+<h2 id="sync">Sinkronisasi Dropbox berhenti</h2>
+<ul>
+<li>Buka <b>Pengaturan &gt; Dropbox Sync...</b>: jendela ini menampilkan kesalahan apa pun. <b>Sync now</b> langsung mencoba lagi.</li>
+<li>Jika Dropbox tidak mengizinkan Anda menautkan, <a href="/docs/sync/own-dropbox-app/">pakai aplikasi Dropbox Anda sendiri</a>.</li>
+<li>Tab bernama <b>(conflicted copy)</b> berarti sebuah dokumen disunting di dua perangkat sekaligus; lihat <a href="/docs/sync/dropbox-sync/#conflicts">Suntingan di dua perangkat</a>.</li>
+</ul>

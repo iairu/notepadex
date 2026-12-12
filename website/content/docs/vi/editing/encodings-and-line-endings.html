@@ -1,0 +1,34 @@
+<!--
+title: Biên mã và kết thúc dòng
+seo: Biên mã và kết thúc dòng (UTF-8, CRLF)
+description: Cách NotepadEX đọc và ghi UTF-8, UTF-8 có BOM, UTF-16 và các bảng mã cũ, và cách xem và chuyển đổi kiểu kết thúc dòng Windows, Unix và Mac.
+-->
+<p>Thanh trạng thái hiển thị biên mã và kiểu kết thúc dòng của tài liệu hiện tại, chẳng hạn <b>UTF-8</b> và <b>Windows (CR LF)</b>. NotepadEX giữ nguyên cả hai như trong tệp gốc, trừ khi bạn thay đổi chúng.</p>
+
+<h2>Biên mã</h2>
+<p>Menu <b>Biên mã</b> có hai loại mục, và sự khác biệt giữa chúng rất quan trọng:</p>
+<ul>
+<li><b>ANSI, UTF-8, UTF-8-BOM, UTF-16 BE BOM, UTF-16 LE BOM</b> và menu con <b>Tập ký tự</b> <i>đọc lại tệp</i> theo biên mã đó. Hãy dùng chúng khi một tệp được mở ra với ký tự sai, chẳng hạn <code>Ã©</code> thay vì <code>é</code>.</li>
+<li><b>Chuyển đổi sang ANSI, Chuyển đổi sang UTF-8</b> và các mục <b>Chuyển đổi sang</b> khác <i>giữ nguyên văn bản</i> và thay đổi biên mã dùng khi lưu. Hãy dùng chúng để chuyển một tệp sang UTF-8.</li>
+</ul>
+<p>Menu con <b>Tập ký tự</b> liệt kê các bảng mã cũ theo khu vực, như Windows-1250 cho Trung Âu, Windows-1251 cho chữ Kirin, Shift-JIS cho tiếng Nhật, GB2312 và Big5 cho tiếng Trung, và các bảng mã OEM của DOS.</p>
+<p>Tài liệu mới dùng biên mã được đặt trong <b>Sở thích &gt; Tài liệu mới</b>, mặc định là UTF-8. Trên cùng trang đó, <b>Áp dụng cho các tệp ANSI đã mở</b> coi các tệp không có ký tự đặc biệt là UTF-8.</p>
+<div class="callout"><p>NotepadEX nhận biết đáng tin cậy UTF-8, UTF-16 và các tệp có dấu thứ tự byte (BOM). Đoán xem một tệp cũ dùng bảng mã nào thì khó hơn; nếu ký tự trông không đúng, hãy chọn bảng mã đúng trong <b>Biên mã &gt; Tập ký tự</b>.</p></div>
+
+<h2>Kết thúc dòng</h2>
+<table>
+<thead><tr><th>Tên</th><th>Ký tự</th><th>Được dùng bởi</th></tr></thead>
+<tbody>
+<tr><td>Windows (CR LF)</td><td><code>\r\n</code></td><td>Tệp Windows</td></tr>
+<tr><td>Unix (LF)</td><td><code>\n</code></td><td>Linux, macOS và phần lớn mã nguồn</td></tr>
+<tr><td>Macintosh (CR)</td><td><code>\r</code></td><td>Mac OS cổ điển, trước năm 2001</td></tr>
+</tbody>
+</table>
+<p>Để chuyển đổi một tài liệu, hãy dùng <b>Sửa &gt; Chuyển đổi EOL</b>. Tài liệu mới dùng kiểu kết thúc dòng được đặt trong <b>Sở thích &gt; Tài liệu mới</b>.</p>
+<p>Để xem kiểu kết thúc dòng, hãy dùng <b>Xem &gt; Hiển thị ký tự đặc biệt &gt; Hiện cuối dòng</b>: CR và LF xuất hiện dưới dạng nhãn nhỏ ở cuối mỗi dòng.</p>
+
+<h2>Tệp có kiểu kết thúc dòng lẫn lộn</h2>
+<p>Một tệp có thể chứa nhiều kiểu kết thúc dòng, chẳng hạn sau khi chép văn bản giữa các hệ thống. <b>Sửa &gt; Chuyển đổi EOL</b> đưa tất cả về cùng một kiểu. Tìm <code>\r\n</code> hoặc <code>\n</code> ở chế độ <b>Mở rộng</b> để tìm ra chúng.</p>
+
+<h2>Tệp lớn</h2>
+<p><b>Sở thích &gt; Hiệu năng</b> đặt kích thước mà vượt quá đó một tệp được coi là tệp lớn: khi đó NotepadEX tắt các tính năng tốn thời gian trên tệp lớn, như tô sáng cú pháp, tô sáng thông minh, khớp dấu ngoặc và tự ngắt chữ, để một tệp nhật ký hàng trăm megabyte vẫn mở và cuộn nhanh.</p>

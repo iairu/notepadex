@@ -1,0 +1,35 @@
+<!--
+title: Zvýrazňování syntaxe a jazyky
+nav: Zvýrazňování syntaxe
+seo: Zvýrazňování syntaxe pro více než 90 jazyků
+description: Jak NotepadEX zvýrazňuje kód pomocí tree-sitter pro všechny jazyky Notepad++ i gramatiky z rozšíření, jak nastavit jazyk a jak změnit barvy.
+-->
+<p>NotepadEX zvýrazňuje kód pomocí gramatik tree-sitter, stejných parserů, jaké používá Zed, pro téměř každý jazyk, který zná Notepad++, a pro další jazyky z rozšíření Zed. Parser rozumí struktuře kódu, takže název funkce, typ i klíčové slovo dostanou každý svou barvu, a kód uvnitř jiného kódu, například JavaScript a CSS na stránce HTML nebo bloky kódu v Markdownu, se zvýrazní ve svém vlastním jazyce.</p>
+<figure><img src="/docs-img/highlight-html-monokai.webp" alt="Stránka HTML s CSS v prvku style a JavaScriptem v prvku script, každý zvýrazněný ve svém jazyce v motivu Monokai"><figcaption>HTML s CSS a JavaScriptem uvnitř v motivu Monokai.</figcaption></figure>
+
+<h2>Jazyk dokumentu</h2>
+<p>NotepadEX vybere jazyk podle přípony názvu souboru, nebo podle známých názvů jako <code>Makefile</code>, <code>CMakeLists.txt</code> a <code>Gemfile</code>. Stavový řádek ho ukazuje vlevo.</p>
+<ul>
+<li>Chcete-li ho změnit, vyberte jiný v menu <b>Syntaxe</b>, seřazeném podle prvního písmene.</li>
+<li>Chcete-li použít jazyk pro příponu, kterou nezná, přidejte příponu do pole <b>Vlastní přípona</b> daného jazyka v <b>Nastavení &gt; Upravit styl</b>.</li>
+<li><b>Volby &gt; Syntaxe</b> skryje z menu jazyky, které nikdy nepoužíváte, umí udělat z menu jeden plochý seznam a nastavuje velikost tabulátoru a tabulátory nebo mezery pro každý jazyk.</li>
+<li>Na příkazovém řádku otevře <code>-l&lt;language&gt;</code> soubor v daném jazyce.</li>
+</ul>
+
+<h2>Barvy</h2>
+<p>Barvy zvýrazňování pocházejí z jednoho ze dvou míst:</p>
+<ul>
+<li>Z dialogu <a href="/docs/customize/dark-mode-and-styles/">Upravit styl</a> (<b>Nastavení &gt; Upravit styl</b>) s motivy Notepad++, jako jsou Default, Obsidian, Monokai, Zenburn a Solarized. Styly každého jazyka, například klíčová slova, komentáře a řetězce, můžete měnit jeden po druhém.</li>
+<li>Z motivu z <a href="/docs/extensions/themes-and-icon-themes/">rozšíření Zed</a>, například Catppuccin, Dracula nebo One Dark, vybraného v <b>Extensions &gt; Theme</b>. Ty obarvují kód podle názvů z parseru, stejně jako Zed.</li>
+</ul>
+<figure><img src="/docs-img/highlight-rust.webp" alt="Kód v Rustu v tmavém režimu s makry, atributy, životnostmi, typy a řetězci v odlišných barvách"><figcaption>Rust v tmavém režimu.</figcaption></figure>
+
+<h2>Další jazyky z rozšíření</h2>
+<p>Nainstalujte rozšíření Zed, které přináší jazyk, například Kotlin, Zig, Elixir nebo Svelte, přes <b>Extensions &gt; Extensions Manager</b>. Jeho gramatika se zkompiluje při prvním otevření souboru v daném jazyce a jazyk se objeví v menu Syntaxe.</p>
+<figure><img src="/docs-img/highlight-kotlin-extension.webp" alt="Soubor v Kotlinu zvýrazněný gramatikou rozšíření zedex kotlin"><figcaption>Kotlin zvýrazněný gramatikou z rozšíření.</figcaption></figure>
+
+<h2>Vlastní jazyk</h2>
+<p>Pro jazyk, který žádná gramatika nepokrývá, například vlastní konfigurační formát, definujte <a href="/docs/code/user-defined-languages/">uživatelem definovanou syntaxi</a> s jejími klíčovými slovy, komentáři a operátory.</p>
+
+<h2>Vypnutí</h2>
+<p><b>Zobrazit &gt; Syntax Highlighting</b> vypne a zapne zvýrazňování pro všechny dokumenty. Soubory větší než hranice velkého souboru ve <b>Volby &gt; Výkon</b> se otevírají bez zvýrazňování, aby zůstaly rychlé.</p>

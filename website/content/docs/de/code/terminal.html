@@ -1,0 +1,41 @@
+<!--
+title: Terminal
+seo: Das eingebaute Terminal in NotepadEX
+description: Öffnen Sie eine Shell unter dem Editor: PowerShell, bash, zsh oder eine WSL-Distribution in einem echten Terminal mit Farben und Tabs.
+-->
+<p><b>Ansicht &gt; Terminal &gt; Show Terminal</b> öffnet Ihre Shell in einem Fenster unter dem Editor, wie in Zed und VS Code. Es ist ein echtes Terminal (ConPTY unter Windows, ein Pseudo-Terminal unter macOS und Linux), daher funktionieren Farben, Prompts, <code>vim</code>, <code>htop</code> und andere Vollbildprogramme, mit Verlauf zum Zurückscrollen.</p>
+<figure><img src="/docs-img/terminal.webp" alt="Das Terminal-Fenster unter dem Editor, in dem ls mit farbiger Ausgabe in einem Projektordner läuft, daneben das Git-Fenster und die Markdown-Vorschau"><figcaption>Das Terminal-Fenster, unten angedockt.</figcaption></figure>
+
+<h2>Ein Terminal öffnen</h2>
+<table>
+<thead><tr><th>Befehl (Ansicht &gt; Terminal)</th><th>Was er öffnet</th></tr></thead>
+<tbody>
+<tr><td>Show Terminal</td><td>Blendet das Fenster ein oder aus, mit einer Shell im Arbeitsbereichsordner</td></tr>
+<tr><td>New Terminal</td><td>Eine weitere Shell, in einem Tab des Fensters</td></tr>
+<tr><td>Terminal in Document's Folder</td><td>Eine Shell im Ordner der aktuellen Datei</td></tr>
+<tr><td>New WSL Terminal</td><td>Die Shell der Standard-WSL-Distribution (Windows); die Palette bietet für jede installierte Distribution einen Eintrag</td></tr>
+<tr><td>Run Selection in Terminal</td><td>Sendet den ausgewählten Text oder die aktuelle Zeile an die Shell</td></tr>
+</tbody>
+</table>
+<p>Klicken Sie im Fenster Ordner als Arbeitsbereich mit der rechten Maustaste auf einen Ordner und wählen Sie <b>Open Terminal Here</b>. Keiner dieser Befehle hat standardmäßig eine Taste; belegen Sie sie unter <a href="/docs/customize/keyboard-shortcuts/">Einstellungen &gt; Tastenkombinationen</a> oder verwenden Sie die Befehlspalette (<code>terminal</code>).</p>
+
+<h2>Welche Shell</h2>
+<div class="os">
+<div data-os="windows">
+<p>PowerShell. Ein Ordner in einer WSL-Distribution, etwa <code>\\wsl.localhost\Ubuntu\home\you</code>, öffnet stattdessen die Shell dieser Distribution. Siehe <a href="/docs/code/wsl/">WSL</a>.</p>
+</div><!-- /panel -->
+<div data-os="mac,linux" data-label="macOS und Linux">
+<p>Ihre Login-Shell aus der Umgebungsvariablen <code>SHELL</code>, etwa zsh oder bash.</p>
+</div><!-- /panel -->
+<div data-os="web">
+<p>Die Web-App hat kein Terminal: Ein Browser kann keine Shell starten.</p>
+</div><!-- /panel -->
+</div><!-- /os -->
+
+<h2>Bedienung</h2>
+<ul>
+<li>Die Kopfzeile des Fensters enthält <b>Copy</b> und <b>New</b>; markieren Sie Text mit der Maus, um ihn zu kopieren.</li>
+<li>Solange das Terminal den Fokus hat, gehen Tastendrücke an die Shell, sodass <kbd>Ctrl+C</kbd> dort ein Programm abbricht. Klicken Sie in den Editor, um wieder im Dokument zu tippen.</li>
+<li>Das Fenster lässt sich wie andere Fenster an jeder Seite andocken oder frei schweben lassen: Ziehen Sie seine Titelzeile oder verwenden Sie sein Menü ▾.</li>
+<li><a href="/docs/code/tasks/">Tasks</a> laufen in eigenen Terminals neben Ihren Shells.</li>
+</ul>

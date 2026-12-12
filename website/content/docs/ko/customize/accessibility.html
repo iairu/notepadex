@@ -1,0 +1,32 @@
+<!--
+title: 접근성과 화면 낭독기
+nav: 접근성
+seo: 접근성: 화면 낭독기와 키보드 사용
+description: NotepadEX는 각 시스템의 접근성 API를 통해 화면 낭독기(내레이터, NVDA, JAWS, VoiceOver, Orca)와 함께 동작하며, 키보드만으로 모두 쓸 수 있습니다.
+-->
+<p>NotepadEX는 각 시스템 고유의 접근성 인터페이스를 통해 화면 낭독기에 창의 내용을 알려 주며, 모든 기능을 키보드로 쓸 수 있습니다.</p>
+
+<h2 id="screen-readers">화면 낭독기</h2>
+<div class="os">
+<div data-os="windows" data-label="Windows"><p>NotepadEX는 UI Automation을 지원하며, 내레이터, NVDA, JAWS가 이를 읽습니다.</p></div><!-- /panel -->
+<div data-os="mac" data-label="macOS"><p>NotepadEX는 NSAccessibility를 지원하며, VoiceOver가 이를 읽습니다.</p></div><!-- /panel -->
+<div data-os="linux" data-label="Linux"><p>NotepadEX는 AT-SPI를 지원하며, Orca가 이를 읽습니다.</p></div><!-- /panel -->
+<div data-os="web" data-label="웹 앱"><p>웹 앱은 캔버스에 그립니다. 화면 낭독기 지원이 데스크톱 프로그램보다 제한적이므로, 화면 낭독기를 쓴다면 데스크톱 프로그램을 쓰세요.</p></div><!-- /panel -->
+</div><!-- /os -->
+<p>단추, 확인란, 입력 칸, 메뉴는 스스로 자신을 설명합니다. NotepadEX는 직접 그리는 요소도 설명합니다. 편집기의 텍스트와 캐럿, 탭, 창 단추, 대화 상자의 텍스트가 그렇습니다. 이 설명은 화면 낭독기가 요청할 때만 만들어지므로, 화면 낭독기가 실행 중이 아니면 아무 부담도 없습니다.</p>
+
+<h2 id="keyboard">키보드</h2>
+<ul>
+<li>모든 메뉴 명령, 환경설정의 모든 설정, 열린 모든 문서에 <a href="/docs/customize/title-bar-and-palette/">명령 팔레트</a>(<kbd>Ctrl+Shift+P</kbd>)로 접근할 수 있습니다.</li>
+<li><kbd>Alt</kbd>나 <kbd>F10</kbd>을 누르면 메뉴 표시줄이 열리고, 밑줄 친 글자는 Notepad++에서처럼 동작합니다.</li>
+<li>어떤 단축키든 <a href="/docs/customize/keyboard-shortcuts/">단축키 설정</a>에서 바꿀 수 있습니다.</li>
+</ul>
+
+<h2 id="seeing">텍스트를 잘 보이게</h2>
+<ul>
+<li><kbd>Ctrl</kbd>과 마우스 휠, 또는 <b>보기 &gt; 확대/축소</b>로 텍스트를 확대합니다. <b>기본값 복원</b>으로 되돌립니다.</li>
+<li><b>설정 &gt; 스타일 설정</b>(Global Styles, Global override)에서 더 큰 글꼴을 지정하고, 환경설정의 <b>일반</b> 페이지에서 더 큰 대화 상자 글꼴을 지정합니다.</li>
+<li><b>환경설정 &gt; 편집 1</b>에서 캐럿을 더 넓게 하고 깜박임 속도를 바꾸며, 현재 줄을 배경색이나 테두리로 강조합니다.</li>
+<li><a href="/docs/customize/dark-mode-and-styles/">다크 모드</a>에서 라이트 모드나 다크 모드, 또는 직접 정한 고대비 색상을 고릅니다.</li>
+</ul>
+<p>접근할 수 없거나 들리지 않는 부분이 있나요? <a href="{{newissue}}">이슈를 열어 주세요</a>. 접근성 문제는 버그입니다.</p>

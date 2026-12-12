@@ -1,0 +1,47 @@
+<!--
+title: Segnalibri, evidenziazioni e stili
+nav: Segnalibri ed evidenziazione
+seo: Segnalibri, evidenziazioni e stili dei token
+description: Segnalibri sulle righe, evidenziazione dei risultati, cinque stili per le parole, evidenziazione intelligente, cronologia delle modifiche e righe nascoste.
+-->
+<p>NotepadEX ha diversi modi per far risaltare punti di un documento: segnalibri sulle righe, evidenziazioni colorate sul testo, l'evidenziazione automatica della parola sotto il cursore e la cronologia delle modifiche nel margine.</p>
+
+<h2>Segnalibri</h2>
+<p>Un segnalibro è un indicatore blu nel margine a cui puoi saltare.</p>
+<table>
+<thead><tr><th>Per</th><th>Usa</th></tr></thead>
+<tbody>
+<tr><td>Aggiungere o rimuovere un segnalibro</td><td><kbd>Ctrl+F2</kbd>, oppure fai clic nel margine dei segnalibri</td></tr>
+<tr><td>Segnalibro successivo / precedente</td><td><kbd>F2</kbd> / <kbd>Shift+F2</kbd></td></tr>
+<tr><td>Aggiungere un segnalibro a ogni riga corrispondente</td><td><b>Ricerca &gt; Evidenzia</b> con <b>Imposta un segnalibro sulla riga</b> spuntato</td></tr>
+</tbody>
+</table>
+<p><b>Ricerca &gt; Segnalibri</b> agisce anche su tutte le righe con segnalibro in una volta: cancella tutti i segnalibri, taglia, copia o rimuovi le righe con segnalibro, incolla al loro posto, rimuovi tutte le righe che <i>non</i> hanno un segnalibro, oppure inverti i segnalibri. Insieme a Evidenzia, è un modo rapido per tenere o eliminare tutte le righe che contengono qualcosa.</p>
+<figure><img src="/docs-img/bookmarks-symbols.webp" alt="Un breve file Rust con segnalibri nel margine, i simboli di fine riga visibili e OVR nella barra di stato per la modalità sovrascrittura"><figcaption>Segnalibri nel margine.</figcaption></figure>
+
+<h2>Evidenziare ogni risultato</h2>
+<p><b>Ricerca &gt; Evidenzia</b> (<kbd>Ctrl+M</kbd>) apre la scheda Evidenzia della finestra Trova. Scrivi cosa cercare, con le stesse opzioni di Trova (maiuscole/minuscole, parola intera, espressione regolare), e fai clic su <b>Trova tutti</b>. Ogni risultato riceve lo stile rosso Find Mark. Spunta <b>Pulisci ad ogni ricerca</b> per cancellare prima le evidenziazioni precedenti, e <b>Imposta un segnalibro sulla riga</b> per aggiungere anche un segnalibro alle righe. <b>Copia il testo evidenziato</b> copia tutti i risultati.</p>
+
+<h2>Stili per i token</h2>
+<p>Cinque colori marcano le parole per tutto il tempo che ti servono, per esempio per seguire diverse variabili attraverso un file.</p>
+<ul>
+<li><b>Ricerca &gt; Applica stile per tutte le corrispondenze</b> colora ogni occorrenza della parola selezionata con uno stile da 1 a 5.</li>
+<li><b>Ricerca &gt; Applica stile per la prima corrispondenza</b> colora solo la selezione.</li>
+<li><b>Ricerca &gt; Vai giù / Vai su</b> passa al testo successivo o precedente in uno stile: da <kbd>Ctrl+1</kbd> a <kbd>Ctrl+5</kbd> e <kbd>Ctrl+0</kbd> per lo stile Find Mark, con <kbd>Shift</kbd> per andare in su.</li>
+<li><b>Ricerca &gt; Copia il testo dello stile</b> copia il testo di uno stile o di tutti.</li>
+<li><b>Ricerca &gt; Rimuovi applicazione Stile</b> rimuove uno stile o tutti.</li>
+</ul>
+<p>Il menu del clic destro dell'editor ha gli stessi comandi. I colori si trovano in <b>Configurazione &gt; Configuratore di stili &gt; Global Styles</b>.</p>
+
+<h2>Evidenziazione intelligente</h2>
+<p>Quando selezioni una parola, o ci fai doppio clic, ogni altra sua occorrenza sullo schermo viene evidenziata in verde. <b>Preferenze &gt; Evidenziazione</b> stabilisce se è attiva, se distingue maiuscole e minuscole e considera solo parole intere oppure segue le opzioni della finestra Trova, e se evidenzia anche nell'altra vista. Quando è attivo un language server, le occorrenze del simbolo sotto il cursore vengono evidenziate allo stesso modo.</p>
+<p>La stessa pagina attiva l'evidenziazione del tag HTML o XML corrispondente e dei suoi attributi.</p>
+
+<h2>Cronologia delle modifiche</h2>
+<p>Il margine mostra quali righe hai modificato da quando il file è stato aperto: arancione per le modifiche non ancora salvate, verde per quelle salvate. <b>Ricerca &gt; Cronologia delle modifiche</b> salta alla modifica successiva o precedente, oppure cancella la cronologia. Il tipo di indicatore si imposta in <b>Preferenze &gt; Margini e Bordi &gt; Cronologia delle modifiche</b>. Per le modifiche rispetto a git, vedi <a href="/docs/code/git/">Git</a>.</p>
+
+<h2>Nascondere righe</h2>
+<p><b>Visualizza &gt; Nascondi righe</b> (<kbd>Alt+H</kbd>) nasconde le righe selezionate. Due frecce nel margine segnano il punto; fai clic su di esse per mostrare di nuovo le righe.</p>
+
+<h2>Trovare caratteri in un intervallo</h2>
+<p><b>Ricerca &gt; Trova caratteri</b> trova i caratteri in base al codice: caratteri non ASCII (da 128 a 255), caratteri ASCII (da 0 a 127) o qualsiasi intervallo tu inserisca. È il modo più rapido per trovare un carattere non ASCII finito per sbaglio in un file che non dovrebbe averne.</p>

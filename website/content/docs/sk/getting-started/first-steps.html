@@ -1,0 +1,61 @@
+<!--
+title: Prvé kroky
+seo: Prvé kroky: okno, súbory a karty
+description: Prehliadka okna NotepadEX: ponuky, panel nástrojov, karty, okraje editora a stavový riadok, otváranie a ukladanie súborov a ako sa uchováva neuložená práca.
+-->
+<p>Táto stránka je krátkou prehliadkou NotepadEX pre toho, kto ho otvára prvýkrát. Ak ste používali Notepad++, takmer všetko nájdete tam, kde to čakáte, a rozdiely uvádza stránka <a href="/docs/getting-started/coming-from-notepad-plus-plus/">Prechod z Notepad++</a>.</p>
+
+<h2>Okno</h2>
+<figure><img src="/docs-img/panels.webp" alt="NotepadEX s panelom Pracovný priestor vľavo, dvoma dokumentmi na kartách, Mapou dokumentu a Zoznamom funkcií vpravo a stavovým riadkom dole"><figcaption>Okno NotepadEX s panelmi ukotvenými na oboch stranách.</figcaption></figure>
+<table>
+<thead><tr><th>Časť</th><th>Čo robí</th></tr></thead>
+<tbody>
+<tr><td>Záhlavie okna</td><td>Názov a cesta súboru, tlačidlá okna a v strede vyhľadávacie pole <a href="/docs/customize/title-bar-and-palette/">palety príkazov</a> (<kbd>Ctrl+Shift+P</kbd>).</td></tr>
+<tr><td>Panel ponúk</td><td>Súbor, Úpravy, Hľadať, Zobraziť, Kódovanie, Jazyk, Nastavenia, Nástroje, Makro, Spustiť, Doplnky, Extensions, Okná a <b>?</b> (pomocník). Z klávesnice sa k nemu dostanete klávesom <kbd>Alt</kbd> alebo <kbd>F10</kbd>.</td></tr>
+<tr><td>Panel nástrojov</td><td>Bežné príkazy ako ikony. Jeho veľkosť, sadu ikon a farbu nájdete v <b>Predvoľby &gt; Panel nástrojov</b>.</td></tr>
+<tr><td>Panel kariet</td><td>Jedna karta na každý otvorený dokument. Ikona červeného disku označuje neuložené zmeny. Kliknutím pravým tlačidlom na kartu otvoríte jej <a href="/docs/files/windows-and-tabs/">ponuku karty</a>.</td></tr>
+<tr><td>Editor</td><td>Text s okrajmi pre čísla riadkov, záložky, zmeny v gite, body prerušenia a zbaľovanie.</td></tr>
+<tr><td>Panely</td><td>Pracovný priestor, Zoznam dokumentov, Zoznam funkcií, Mapa dokumentu, Git, Terminál, výsledky hľadania a ďalšie. Dajú sa ukotviť na ktorúkoľvek stranu alebo nechať plávať. Pozrite si <a href="/docs/files/workspace-and-projects/">Pracovný priestor a projekty</a>.</td></tr>
+<tr><td>Stavový riadok</td><td>Jazyk, jazykový server, dĺžka a počet riadkov, pozícia kurzora, koniec riadku, kódovanie a INS/OVR.</td></tr>
+</tbody>
+</table>
+
+<h2>Otváranie, ukladanie a zatváranie</h2>
+<table>
+<thead><tr><th>Ak chcete</th><th>Použite</th></tr></thead>
+<tbody>
+<tr><td>Začať nový dokument</td><td><b>Súbor &gt; Nový</b>, <kbd>Ctrl+N</kbd> alebo dvojklik na prázdnu časť panela kariet</td></tr>
+<tr><td>Otvoriť súbory</td><td><b>Súbor &gt; Otvoriť</b>, <kbd>Ctrl+O</kbd> alebo pretiahnite súbory do okna</td></tr>
+<tr><td>Otvoriť priečinok</td><td><b>Súbor &gt; Otvoriť priečinok ako pracovný priestor</b> alebo pretiahnite priečinok do okna</td></tr>
+<tr><td>Uložiť</td><td><b>Súbor &gt; Uložiť</b>, <kbd>Ctrl+S</kbd>; <b>Uložiť ako</b> <kbd>Ctrl+Alt+S</kbd>; <b>Uložiť všetko</b> <kbd>Ctrl+Shift+S</kbd></td></tr>
+<tr><td>Zavrieť</td><td><b>Súbor &gt; Zavrieť</b>, <kbd>Ctrl+W</kbd> alebo × na karte; <b>Zavrieť všetky</b> <kbd>Ctrl+Shift+W</kbd></td></tr>
+<tr><td>Znova otvoriť naposledy zatvorenú kartu</td><td><kbd>Ctrl+Shift+T</kbd></td></tr>
+<tr><td>Znova načítať z disku</td><td><b>Súbor &gt; Obnoviť z disku</b>, <kbd>Ctrl+R</kbd></td></tr>
+<tr><td>Otvoriť nedávny súbor</td><td>Zoznam v dolnej časti ponuky Súbor (počet nastavíte v <b>Predvoľby &gt; História súborov</b>)</td></tr>
+</tbody>
+</table>
+<div class="os">
+<div data-os="windows,mac,linux" data-label="Desktop">
+<p>Súbory sa čítajú z disku a ukladajú naň priamo. Keď iný program zmení otvorený súbor, NotepadEX sa opýta, či ho má znova načítať (v <b>Predvoľby &gt; Rôzne</b> môžete nastaviť tiché opätovné načítanie).</p>
+</div><!-- /panel -->
+<div data-os="web">
+<p>Prehliadač nemôže ukladať do vašich priečinkov. <b>Súbor &gt; Otvoriť</b> zobrazí výber súborov prehliadača a načíta súbory do aplikácie a <b>Uložiť</b> vám súbor vráti ako stiahnutý súbor. V aplikácii na ploche iPhonu alebo iPadu otvorí Uložiť ponuku zdieľania, kde ho <b>Uložiť do Súborov</b> umiestni do priečinka. Samotné otvorené dokumenty sa medzi návštevami uchovávajú v prehliadači.</p>
+</div><!-- /panel -->
+</div><!-- /os -->
+
+<h2>Vaša práca sa uchováva medzi spusteniami</h2>
+<p>Pri ukončení sa NotepadEX nepýta na neuložené zmeny. Každý otvorený dokument, uložený či nie, sa pri ďalšom spustení vráti aj s pozíciou kurzora a kódovaním, rovnako ako funguje bod obnovenia relácie v Notepad++. Neuložený text žije v relácii, nie vo vašich súboroch, kým ho neuložíte. Ak sa chcete radšej nechať opýtať, vypnite <b>Povoliť bod obnovenia a periodické zálohovanie</b> v <b>Predvoľby &gt; Zálohovanie</b>. Pozrite si <a href="/docs/files/sessions-and-backup/">Relácie a zálohy</a>.</p>
+
+<h2>Nájdite čokoľvek v palete príkazov</h2>
+<p>Stlačte <kbd>Ctrl+Shift+P</kbd> alebo kliknite na vyhľadávacie pole v záhlaví okna. Napíšte časť príkazu, napríklad <code>upper</code> pre <b>Konverzia znakov &gt; VEĽKÉ PÍSMENÁ</b>, alebo časť nastavenia, napríklad <code>blink</code>, a stlačte <kbd>Enter</kbd>. Bez znaku <code>&gt;</code> paleta prepína medzi otvorenými dokumentmi; <code>:</code> prejde na riadok, <code>@</code> na symbol dokumentu a <code>?</code> vypíše všetky režimy.</p>
+<figure><img src="/docs-img/command-palette.webp" alt="Paleta príkazov v záhlaví okna, ktorá filtruje príkazy počas písania conv up, s vybraným príkazom Edit: Convert Case to UPPERCASE"><figcaption>Paleta spustí ktorýkoľvek príkaz ponuky podľa názvu a zobrazí jeho skratku.</figcaption></figure>
+
+<h2>Skratky na Macu</h2>
+<p>Ponuky a Nastavenie klávesových skratiek zobrazujú skratky s <kbd>Ctrl</kbd>, rovnako ako na Windowse a Linuxe. Na Macu tieto skratky používajú kláves Control. Schránka sa riadi zvykmi Macu: <kbd>⌘C</kbd>, <kbd>⌘X</kbd> a <kbd>⌘V</kbd> kopírujú, vystrihujú a vkladajú. Akúkoľvek skratku zmeníte v <a href="/docs/customize/keyboard-shortcuts/">Nastavenia &gt; Nastavenie klávesových skratiek</a>.</p>
+
+<h2>Ďalšie kroky</h2>
+<ul>
+<li>Vyberte si vzhľad v časti <a href="/docs/customize/dark-mode-and-styles/">Tmavý režim a štýly</a>.</li>
+<li>Naučte sa <a href="/docs/editing/multiple-cursors/">viacero kurzorov</a> a <a href="/docs/search/find-and-replace/">hľadanie a nahrádzanie</a>.</li>
+<li>Otvorte priečinok projektu a zapnite <a href="/docs/code/language-servers/">jazykové servery</a>.</li>
+</ul>

@@ -1,0 +1,95 @@
+<!--
+title: Server bahasa
+seo: Server bahasa (LSP): pelengkapan, ganti nama
+description: NotepadEX menjalankan server bahasa untuk pelengkapan, hover, definisi, referensi, ganti nama, code action, inlay hint, dan diagnostik, sekaligus memasangnya.
+-->
+<p>Server bahasa adalah program yang memahami satu bahasa secara mendalam: ia tahu di mana sebuah fungsi didefinisikan, apa tipe sebuah variabel, dan baris mana yang berisi kesalahan. NotepadEX menjalankan server bahasa yang tepat untuk berkas di tab aktif, seperti Zed dan VS Code, dan memasangkannya untuk Anda pada kali pertama. NotepadEX mengenal sekitar 70 server, dari rust-analyzer dan clangd hingga Pyright, gopls, dan server TypeScript.</p>
+<figure><img src="/docs-img/lsp-completion.webp" alt="Berkas Go dengan kesalahan bergaris bawah dan pesannya di tooltip, serta daftar pelengkapan gopls yang terbuka"><figcaption>gopls di berkas Go: sebuah diagnostik, tooltip-nya, dan pelengkapan.</figcaption></figure>
+
+<h2>Yang Anda dapatkan tanpa melakukan apa pun</h2>
+<ul>
+<li><b>Diagnostik:</b> kesalahan dan peringatan digarisbawahi dengan garis bergelombang; arahkan mouse ke salah satunya untuk membacanya. Bilah status menghitungnya.</li>
+<li><b>Hover:</b> arahkan mouse ke sebuah nama untuk melihat tipe dan dokumentasinya.</li>
+<li><b>Pelengkapan</b> saat mengetik, atau dengan <kbd>Ctrl+Space</kbd>, dan <b>petunjuk parameter</b> setelah <code>(</code> dan <code>,</code>.</li>
+<li><b>Pergi ke definisi:</b> <kbd>Ctrl</kbd>+klik sebuah nama.</li>
+<li>Kemunculan lain dari simbol di bawah kursor disorot.</li>
+<li><a href="/docs/code/outline-and-breadcrumbs/">Daftar Fungsi, breadcrumb</a>, dan pelipatan memakai pemahaman server atas berkas tersebut.</li>
+</ul>
+
+<h2>Perintah</h2>
+<p>Sisanya ada di <b>Plugin &gt; Language Server</b>, tempat Notepad++ menaruh tambahan dari plugin, dan di palet perintah sebagai <b>Language Server: …</b>.</p>
+<table>
+<thead><tr><th>Perintah</th><th>Fungsinya</th></tr></thead>
+<tbody>
+<tr><td>Go to Definition, Declaration, Type Definition, Implementation</td><td>Melompat ke sana; bila ada beberapa tempat, semuanya dicantumkan di panel Hasil pencarian</td></tr>
+<tr><td>Find All References</td><td>Mencantumkan setiap pemakaian di panel Hasil pencarian, dikelompokkan per berkas</td></tr>
+<tr><td>Go to Symbol in Document / in Project</td><td>Palet dengan <code>@</code> (kerangka berkas ini) atau <code>#</code> (simbol seluruh proyek)</td></tr>
+<tr><td>Show Calls To / From, Show Supertypes / Subtypes</td><td>Hierarki panggilan dan tipe</td></tr>
+<tr><td>Rename Symbol</td><td>Mengganti nama di seluruh proyek; berkas yang belum terbuka dibuka tanpa disimpan, sehingga Anda bisa meninjau perubahannya dan mengurungkannya</td></tr>
+<tr><td>Code Actions</td><td>Perbaikan cepat, refaktor, dan code lens baris itu</td></tr>
+<tr><td>Organize Imports, Format Document, Format Selection</td><td>Diterapkan sebagai satu langkah urungkan</td></tr>
+<tr><td>Show Parameter Info</td><td>Signature, dengan parameter saat ini dicetak tebal</td></tr>
+<tr><td>Expand Selection, Shrink Selection</td><td>Memperluas pilihan ke ekspresi, pernyataan, blok… di sekitarnya</td></tr>
+<tr><td>Open Link at Caret</td><td>Membuka tautan yang ditemukan server di dokumen</td></tr>
+<tr><td>Show Problems</td><td>Setiap kesalahan dan peringatan di proyek, di panel Hasil pencarian</td></tr>
+<tr><td>Inlay Hints, Semantic Highlighting, Code Lenses, Format on Save</td><td>Sakelar; hint dan lens digambar setelah akhir barisnya</td></tr>
+</tbody>
+</table>
+<figure><img src="/docs-img/lsp-symbols-inlay.webp" alt="Inlay hint setelah pemanggilan fungsi Rust yang menampilkan tipe parameter, dan palet yang mencantumkan simbol berkas setelah mengetik @"><figcaption>Inlay hint, dan <code>@</code> di palet untuk simbol-simbol berkas.</figcaption></figure>
+
+<h2>Cara server dipasang</h2>
+<p>Saat Anda membuka berkas yang servernya belum ada di komputer Anda, NotepadEX memasangnya sekali, di latar belakang, dan menjalankannya saat siap. Bilah status menampilkan kemajuannya.</p>
+<table>
+<thead><tr><th>Jenis</th><th>Caranya</th><th>Contoh</th></tr></thead>
+<tbody>
+<tr><td>Diunduh</td><td>Rilis terbaru untuk sistem Anda, dari rilis GitHub milik server tersebut</td><td>rust-analyzer, clangd, lua-language-server, texlab, Eclipse JDT LS</td></tr>
+<tr><td>npm</td><td>Dipasang dengan npm. Tanpa Node.js di komputer, NotepadEX terlebih dahulu mengunduh salinan Node.js LTS-nya sendiri</td><td>Pyright, server TypeScript, HTML, CSS, dan JSON, bash-language-server, ESLint, Tailwind CSS</td></tr>
+<tr><td>go, cargo, pip, gem, dotnet</td><td>Toolchain itu yang memasangnya, jika ada di komputer Anda</td><td>gopls, ruby-lsp, cmake-language-server, OmniSharp</td></tr>
+<tr><td>Manual</td><td>Bilah status memberi tahu apa yang perlu dipasang</td><td>Haskell (ghcup), OCaml (opam), Swift (disertakan dengan toolchain-nya)</td></tr>
+</tbody>
+</table>
+<p>Server disimpan di <code>lsp-servers</code> di folder pengaturan. Server yang sudah ada di <code>PATH</code> Anda selalu didahulukan daripada yang diunduh, sehingga versi yang Anda pasang sendiri yang dipakai. Untuk memasang hanya atas permintaan, atur <code>"auto_install": false</code> (lihat di bawah) dan gunakan <b>Language Server: Install for This Language</b> di palet.</p>
+<p>Beberapa server berjalan di samping server utama: ESLint, Tailwind CSS, dan Biome di samping server TypeScript, Ruff di samping Pyright. ESLint, Tailwind CSS, dan Biome hanya berjalan di proyek yang punya berkas konfigurasinya.</p>
+
+<h2>Pengaturan: lsp.json</h2>
+<p><b>Plugin &gt; Language Server &gt; Settings (lsp.json)</b>, atau <b>Language Server: Settings</b> di palet, membuka <code>lsp.json</code> di folder pengaturan. Berkas ini mematikan server, mengubah baris perintahnya, meneruskan pengaturan, dan menambahkan server untuk bahasa lain:</p>
+<pre><code>{
+  "format_on_save": true,
+  "inlay_hints": true,
+  "semantic_tokens": false,
+  "code_lens": false,
+  "auto_install": true,
+  "servers": {
+    "pyright": { "enabled": false },
+    "rust-analyzer": { "settings": { "rust-analyzer": { "checkOnSave": true } } },
+    "my-tcl": { "command": "/opt/tcl-ls", "args": ["--stdio"], "languages": ["tcl"] }
+  },
+  "languages": { "python": ["pylsp"] }
+}</code></pre>
+<ul>
+<li><code>servers.&lt;name&gt;.enabled</code> mematikan sebuah server.</li>
+<li><code>command</code> dan <code>args</code> menjalankan server dengan cara Anda sendiri, atau menambahkan server yang tidak dikenal NotepadEX.</li>
+<li><code>settings</code> diteruskan ke server, seperti di pengaturan VS Code atau Zed.</li>
+<li><code>languages</code> memilih server mana yang dipakai sebuah bahasa, sesuai urutan.</li>
+</ul>
+<p>Ekstensi Zed juga bisa membawa server bahasa; lihat <a href="/docs/extensions/zed-extensions/">Ekstensi Zed</a>.</p>
+
+<h2>Catatan platform</h2>
+<div class="os">
+<div data-os="windows">
+<p>Untuk berkas di dalam distro WSL, NotepadEX menjalankan server yang terpasang <i>di distro itu</i>, dengan <code>PATH</code> dari login shell Anda. Lihat <a href="/docs/code/wsl/">WSL</a>.</p>
+</div><!-- /panel -->
+<div data-os="mac,linux" data-label="macOS dan Linux">
+<p>Server di <code>PATH</code> Anda dipakai terlebih dahulu. Aplikasi yang dijalankan dari Dock atau menu aplikasi bisa mendapat <code>PATH</code> yang lebih pendek daripada terminal Anda; jika server yang Anda pasang di <code>~/.cargo/bin</code>, <code>~/go/bin</code>, atau dengan nvm tidak ditemukan, berikan jalur lengkapnya sebagai <code>command</code> di <code>lsp.json</code>, atau jalankan NotepadEX dari terminal.</p>
+</div><!-- /panel -->
+<div data-os="web">
+<p>Aplikasi web tidak punya server bahasa: peramban tidak bisa menjalankan program. Penyorotan, Daftar Fungsi dari pohon sintaks, dan pelengkapan kata tetap berfungsi.</p>
+</div><!-- /panel -->
+</div><!-- /os -->
+
+<h2>Bila ada yang tidak berfungsi</h2>
+<ul>
+<li>Bilah status menampilkan nama dan keadaan server. Jika tertulis bahwa server belum terpasang, ikuti petunjuknya, atau jalankan <b>Language Server: Install for This Language</b>.</li>
+<li>Banyak server memerlukan akar proyek agar bekerja dengan baik: buka folder proyek dengan <b>Berkas &gt; Buka Folder sebagai Ruang Kerja</b>, atau simpan berkas di dalam repositori git-nya.</li>
+<li><b>Language Server: Restart</b> di palet menjalankan ulang server-server untuk berkas itu.</li>
+</ul>

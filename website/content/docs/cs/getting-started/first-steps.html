@@ -1,0 +1,61 @@
+<!--
+title: První kroky
+seo: První kroky: okno, soubory a karty
+description: Prohlídka okna NotepadEX: menu, panel nástrojů, karty, okraje editoru a stavový řádek, otevírání a ukládání souborů a jak se uchovává neuložená práce.
+-->
+<p>Tato stránka je krátká prohlídka NotepadEX pro ty, kdo ho otevírají poprvé. Pokud jste používali Notepad++, téměř vše najdete tam, kde to čekáte, a rozdíly shrnuje stránka <a href="/docs/getting-started/coming-from-notepad-plus-plus/">Přecházíte z Notepad++</a>.</p>
+
+<h2>Okno</h2>
+<figure><img src="/docs-img/panels.webp" alt="NotepadEX s panelem Složka jako Pracovní plocha vlevo, dvěma dokumenty na kartách, Přehlednou mapou dokumentu a Seznamem funkcí vpravo a stavovým řádkem dole"><figcaption>Okno NotepadEX s panely ukotvenými po obou stranách.</figcaption></figure>
+<table>
+<thead><tr><th>Část</th><th>Co dělá</th></tr></thead>
+<tbody>
+<tr><td>Titulní lišta</td><td>Název a cesta souboru, tlačítka okna a uprostřed vyhledávací pole <a href="/docs/customize/title-bar-and-palette/">palety příkazů</a> (<kbd>Ctrl+Shift+P</kbd>).</td></tr>
+<tr><td>Lišta menu</td><td>Soubor, Úpravy, Najít, Zobrazit, Formát, Syntaxe, Nastavení, Nástroje, Makro, Spustit, Pluginy, Extensions, Okna a <b>?</b> (nápověda). Z klávesnice se na ni dostanete klávesou <kbd>Alt</kbd> nebo <kbd>F10</kbd>.</td></tr>
+<tr><td>Panel nástrojů</td><td>Nejběžnější příkazy jako ikony. Jeho velikost, sadu ikon a barvu nastavíte v <b>Volby &gt; Lišta nástrojových ikon</b>.</td></tr>
+<tr><td>Lišta karet</td><td>Jedna karta pro každý otevřený dokument. Červená ikona disku označuje neuložené změny. Pravým kliknutím na kartu otevřete její <a href="/docs/files/windows-and-tabs/">menu karty</a>.</td></tr>
+<tr><td>Editor</td><td>Text s okraji pro čísla řádků, záložky, změny v gitu, zarážky a sbalování.</td></tr>
+<tr><td>Panely</td><td>Složka jako Pracovní plocha, Seznam dokumentů, Seznam funkcí, Přehledná mapa dokumentu, Git, Terminal, výsledky hledání a další. Ukotví se na kteroukoli stranu nebo plovou. Viz <a href="/docs/files/workspace-and-projects/">Pracovní plocha a projekty</a>.</td></tr>
+<tr><td>Stavový řádek</td><td>Jazyk, jazykový server, délka a počet řádků, pozice kurzoru, konec řádku, kódování a INS/OVR.</td></tr>
+</tbody>
+</table>
+
+<h2>Otevírání, ukládání a zavírání</h2>
+<table>
+<thead><tr><th>Chcete-li</th><th>Použijte</th></tr></thead>
+<tbody>
+<tr><td>Založit nový dokument</td><td><b>Soubor &gt; Nový</b>, <kbd>Ctrl+N</kbd> nebo dvojklik na prázdnou část lišty karet</td></tr>
+<tr><td>Otevřít soubory</td><td><b>Soubor &gt; Otevřít</b>, <kbd>Ctrl+O</kbd> nebo přetáhněte soubory do okna</td></tr>
+<tr><td>Otevřít složku</td><td><b>Soubor &gt; Otevřít složku jako pracovní plochu</b> nebo přetáhněte složku do okna</td></tr>
+<tr><td>Uložit</td><td><b>Soubor &gt; Uložit</b>, <kbd>Ctrl+S</kbd>; <b>Uložit jako</b> <kbd>Ctrl+Alt+S</kbd>; <b>Uložit vše</b> <kbd>Ctrl+Shift+S</kbd></td></tr>
+<tr><td>Zavřít</td><td><b>Soubor &gt; Zavřít</b>, <kbd>Ctrl+W</kbd> nebo × na kartě; <b>Zavřít vše</b> <kbd>Ctrl+Shift+W</kbd></td></tr>
+<tr><td>Znovu otevřít naposledy zavřenou kartu</td><td><kbd>Ctrl+Shift+T</kbd></td></tr>
+<tr><td>Znovu načíst z disku</td><td><b>Soubor &gt; Znovu načíst z disku</b>, <kbd>Ctrl+R</kbd></td></tr>
+<tr><td>Otevřít nedávný soubor</td><td>Seznam dole v menu Soubor (počet nastavíte v <b>Volby &gt; Historie posl. souborů</b>)</td></tr>
+</tbody>
+</table>
+<div class="os">
+<div data-os="windows,mac,linux" data-label="Desktop">
+<p>Soubory se čtou z disku a ukládají na disk přímo. Když otevřený soubor změní jiný program, NotepadEX se zeptá, zda ho má znovu načíst (v <b>Volby &gt; Různé</b> můžete nastavit tiché načtení).</p>
+</div><!-- /panel -->
+<div data-os="web">
+<p>Prohlížeč nemůže ukládat do vašich složek. <b>Soubor &gt; Otevřít</b> zobrazí výběr souborů prohlížeče a načte soubory do aplikace a <b>Uložit</b> vrátí soubor jako stažený soubor. V aplikaci na ploše iPhonu nebo iPadu otevře Uložit nabídku sdílení, kde ho <b>Uložit do Souborů</b> uloží do složky. Samotné otevřené dokumenty se mezi návštěvami uchovávají v prohlížeči.</p>
+</div><!-- /panel -->
+</div><!-- /os -->
+
+<h2>Vaše práce se mezi spuštěními uchovává</h2>
+<p>Při ukončení se NotepadEX na neuložené změny neptá. Každý otevřený dokument, uložený i neuložený, se při dalším spuštění vrátí i s pozicí kurzoru a kódováním, stejně jako funguje snímek relace v Notepad++. Neuložený text žije v relaci, ne ve vašich souborech, dokud ho neuložíte. Pokud se chcete nechat ptát, vypněte <b>Aktivovat ukládání bodů pro obnovení relace a periodické zálohování</b> v <b>Volby &gt; Zálohování</b>. Viz <a href="/docs/files/sessions-and-backup/">Relace a zálohování</a>.</p>
+
+<h2>Cokoli najdete paletou příkazů</h2>
+<p>Stiskněte <kbd>Ctrl+Shift+P</kbd> nebo klikněte do vyhledávacího pole v titulní liště. Napište část příkazu, třeba <code>upper</code> pro <b>Convert Case to UPPERCASE</b>, nebo část nastavení, třeba <code>blink</code>, a stiskněte <kbd>Enter</kbd>. Bez <code>&gt;</code> paleta přepíná mezi otevřenými dokumenty; <code>:</code> přejde na řádek, <code>@</code> na symbol dokumentu a <code>?</code> vypíše všechny režimy.</p>
+<figure><img src="/docs-img/command-palette.webp" alt="Paleta příkazů v titulní liště, která během psaní conv up filtruje příkazy a má vybraný Edit: Convert Case to UPPERCASE"><figcaption>Paleta spustí jakýkoli příkaz z menu podle názvu a ukáže jeho zkratku.</figcaption></figure>
+
+<h2>Zkratky na Macu</h2>
+<p>Menu a Asociace klávesových zkratek ukazují zkratky s <kbd>Ctrl</kbd>, stejně jako ve Windows a Linuxu. Na Macu tyto zkratky používají klávesu Control. Schránka se ale řídí zvyky Macu: <kbd>⌘C</kbd>, <kbd>⌘X</kbd> a <kbd>⌘V</kbd> kopírují, vyjímají a vkládají. Kteroukoli zkratku změníte v <a href="/docs/customize/keyboard-shortcuts/">Nastavení &gt; Asociace klávesových zkratek</a>.</p>
+
+<h2>Další kroky</h2>
+<ul>
+<li>Vyberte si vzhled v části <a href="/docs/customize/dark-mode-and-styles/">Tmavý režim a styly</a>.</li>
+<li>Naučte se <a href="/docs/editing/multiple-cursors/">více kurzorů</a> a <a href="/docs/search/find-and-replace/">hledání a nahrazování</a>.</li>
+<li>Otevřete složku projektu a zapněte <a href="/docs/code/language-servers/">jazykové servery</a>.</li>
+</ul>

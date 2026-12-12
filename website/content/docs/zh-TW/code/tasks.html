@@ -1,0 +1,42 @@
+<!--
+title: 工作與可執行項目
+nav: 工作
+seo: 在 NotepadEX 中執行工作、測試與建置
+description: 在 NotepadEX 中以工作的形式執行建置命令、測試和指令碼，支援 Zed 和 VS Code 的 tasks.json、測試與 main 旁的播放按鈕，以及執行選單。
+-->
+<p>工作是一個有名稱的命令，例如 <code>cargo test</code> 或 <code>npm run build</code>，它會在編輯器下方自己的終端機中執行。NotepadEX 可以讀取 Zed 格式的工作、轉換 VS Code 的工作，並為常見語言提供現成的工作。</p>
+<figure><img src="/docs-img/tasks-palette.webp" alt="輸入驚嘆號後的命令選擇區，列出 Run main、Check、Test 和 Clean 等工作及其命令"><figcaption>在命令選擇區中輸入 <code>!</code> 會列出可以執行的工作。</figcaption></figure>
+
+<h2>執行工作</h2>
+<ul>
+<li><b>執行 &gt; Run Task</b>，或在命令選擇區中輸入 <code>!</code>，會列出工作，最近執行的排在最前面。選擇一個並按 <kbd>Enter</kbd>。</li>
+<li><b>執行 &gt; Rerun Last Task</b> 會再次執行上一個工作。</li>
+<li><b>執行 &gt; Stop Task</b> 會停止正在執行的工作。</li>
+</ul>
+<p>工作的輸出會顯示在<a href="/docs/code/terminal/">終端機</a>面板中，執行中標示 ▶，成功時標示 ✓，失敗時標示 ✗。</p>
+
+<h2>可執行項目：邊界中的 ▶</h2>
+<p>NotepadEX 會在程式碼中找出測試、<code>main</code> 函式和 <code>package.json</code> 指令碼，並在它們旁邊的邊界放上 ▶。按一下它，或使用 <b>執行 &gt; Run Runnable at Caret</b>，即可執行那一個測試或程式。</p>
+<figure><img src="/docs-img/tasks-runnable.webp" alt="一個 Rust 檔案，main 和兩個測試旁的邊界中有播放標記，下方的終端機顯示其中一個測試的 cargo test 輸出"><figcaption>從旁邊的 ▶ 執行單一 Rust 測試。</figcaption></figure>
+
+<h2>內建工作</h2>
+<p>每種語言都有自己的工作：Rust 有使用 cargo 的 Check、Run 和 Test；Python 會執行該檔案；Go、JavaScript、Bash、C 等語言也各有它們的工作。當檔案及其工具符合條件時，這些工作就會出現。</p>
+
+<h2>你自己的工作：tasks.json</h2>
+<p><b>執行 &gt; Edit Project Tasks</b> 會開啟專案的 <code>.zed/tasks.json</code>；<b>Edit Global Tasks</b> 則會開啟設定資料夾中適用於所有專案的 <code>tasks.json</code>。<code>.vscode/tasks.json</code> 也會被讀取。</p>
+<pre><code>[
+  {
+    "label": "Serve the site",
+    "command": "python3 -m http.server -d dist",
+    "cwd": "$ZED_WORKTREE_ROOT/website"
+  },
+  {
+    "label": "Lint this file",
+    "command": "eslint",
+    "args": ["$ZED_FILE"]
+  }
+]</code></pre>
+<p>命令中可以使用 Zed 的變數，例如 <code>$ZED_FILE</code>（檔案的路徑）、<code>$ZED_WORKTREE_ROOT</code>（專案資料夾）、<code>$ZED_ROW</code>（游標所在的行）和 <code>${ZED_SELECTED_TEXT:default}</code>。若工作中的變數沒有值，就不會提供該工作。含有 <code>"tags": ["rust-test"]</code> 的工作也會出現在 Rust 測試旁的 ▶ 中。</p>
+
+<h2>經典的執行選單</h2>
+<p><b>執行 &gt; 執行</b>（<kbd>F5</kbd>）是 Notepad++ 原有的功能：輸入含有 <code>$(FULL_CURRENT_PATH)</code> 等變數的命令並執行，或用名稱和快速鍵 <b>儲存</b> 它，讓它出現在執行選單底部。這些命令會啟動程式，但不會顯示其輸出；工作則會顯示。</p>

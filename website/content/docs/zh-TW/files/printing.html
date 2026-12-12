@@ -1,0 +1,39 @@
+<!--
+title: 列印與另存為 PDF
+nav: 列印
+seo: 列印文件或另存為 PDF
+description: 從 NotepadEX 列印文件，包含語法色彩、行號、邊界、頁首和頁尾，或另存為 PDF，適用於 Windows、macOS、Linux 和網頁版。
+-->
+<p><b>檔案 &gt; 列印...</b>（<kbd>Ctrl+P</kbd>）會連同語法色彩一起列印目前使用中的文件，版面依照 <b>設定 &gt; 偏好設定 &gt; 列印</b> 中的設定編排。</p>
+
+<h2>列印或另存為 PDF</h2>
+<p>NotepadEX 會把文件轉換成可供列印的頁面，並在你的網頁瀏覽器中開啟它，同時開啟瀏覽器的列印對話方塊。這個對話方塊會列出你電腦上的每一台印表機，並在每個系統上都提供 <b>另存為 PDF</b>，因此在任何地方列印的方式都相同。</p>
+<figure><img src="/docs-img/print-page.webp" alt="一份 Rust 檔案的列印頁面，帶有行號和語法色彩，頁首是檔案路徑和日期，頁尾是頁碼"><figcaption>帶有頁首和頁尾的列印頁面。</figcaption></figure>
+<div class="os">
+<div data-os="windows,mac,linux" data-label="桌面版"><p>頁面會在你的預設瀏覽器中開啟。選擇印表機或 <b>另存為 PDF</b>（Windows 上的 <b>Microsoft Print to PDF</b> 也可以），然後列印。</p></div><!-- /panel -->
+<div data-os="web" data-label="網頁版"><p>頁面會在新的瀏覽器頁籤中開啟。如果什麼都沒有開啟，請允許該網站的彈出式視窗，然後再列印一次。</p></div><!-- /panel -->
+</div><!-- /os -->
+<p><b>檔案 &gt; 立即列印</b> 會列印同樣的頁面，但不會先停在偏好設定；實際上兩者最後都會進入瀏覽器的對話方塊。</p>
+
+<h2>列印設定</h2>
+<p><b>設定 &gt; 偏好設定 &gt; 列印</b> 的選項和 Notepad++ 相同：</p>
+<figure><img src="/docs-img/prefs-print.webp" alt="偏好設定的列印頁面，包含行號、顏色選項、邊界，以及頁首和頁尾的各個部分"><figcaption>偏好設定 &gt; 列印。</figcaption></figure>
+<ul>
+<li><b>列印行號</b>：在每一行左側印出行號。</li>
+<li><b>將換頁字元視為分頁</b>：換頁字元（<code>\f</code>）會開始新的一頁。</li>
+<li><b>顏色選項</b>：<b>所見即所得</b>（和螢幕上一樣，包括背景）、<b>反轉色彩</b>、<b>白底黑字</b>或 <b>無底色</b>（在白紙上印出色彩）。</li>
+<li><b>邊界 (mm)</b>，單位為公釐。設為 0 則由印表機決定邊界。</li>
+<li><b>頁首與頁尾</b>：分為左邊、中間和右邊三個部分，每個部分都可以設為粗體或斜體。</li>
+</ul>
+<h3>頁首與頁尾中的變數</h3>
+<p>在 <b>變數：</b> 中選擇一個變數，然後按一下 <b>加入</b>，把它放進某個部分。變數會在每一張列印頁面上重複出現：</p>
+<table>
+<thead><tr><th>變數</th><th>列印結果</th></tr></thead>
+<tbody>
+<tr><td><code>$(FULL_CURRENT_PATH)</code></td><td>檔案的完整路徑</td></tr>
+<tr><td><code>$(FILE_NAME)</code></td><td>檔案名稱</td></tr>
+<tr><td><code>$(CURRENT_PRINTING_PAGE)</code></td><td>頁碼</td></tr>
+<tr><td><code>$(SHORT_DATE)</code>、<code>$(LONG_DATE)</code>、<code>$(TIME)</code></td><td>列印的日期和時間</td></tr>
+</tbody>
+</table>
+<p>在終端機中，<code>notepadex -quickPrint file.txt</code> 會列印該檔案，然後再次關閉。</p>

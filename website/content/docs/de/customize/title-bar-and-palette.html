@@ -1,0 +1,35 @@
+<!--
+title: Titelleiste und Befehlspalette
+seo: Die Titelleiste und die Befehlspalette
+description: Mit der Befehlspalette (Ctrl+Shift+P) Befehle ausführen, Einstellungen öffnen, zu Zeile oder Symbol springen, Dokumente wechseln; Titelleiste wählen.
+-->
+<p>NotepadEX zeichnet eine eigene Titelleiste, mit dem Logo links, den Fensterschaltflächen rechts und der <b>Befehlspalette</b> in der Mitte, wie in VS Code und Zed. Über die Palette erreichen Sie jeden Menübefehl, jede Einstellung und jedes geöffnete Dokument mit der Tastatur.</p>
+<figure><img src="/docs-img/title-bar.webp" alt="Die Titelleiste von NotepadEX mit dem Logo links, einem Suchfeld mit dem Dateinamen in der Mitte und den Fensterschaltflächen rechts"><figcaption>Die Titelleiste von NotepadEX.</figcaption></figure>
+
+<h2 id="palette">Die Befehlspalette</h2>
+<p>Drücken Sie <kbd>Ctrl+Shift+P</kbd> (auch unter macOS, wo es die Control-Taste ist) oder klicken Sie auf das Suchfeld in der Titelleiste. Das erste Zeichen, das Sie tippen, bestimmt, was die Palette tut:</p>
+<table>
+<thead><tr><th>Eingabe</th><th>Zweck</th></tr></thead>
+<tbody>
+<tr><td>(Text)</td><td>Zu einem geöffneten Dokument nach Namen wechseln</td></tr>
+<tr><td><code>&gt;</code></td><td>Einen Befehl ausführen: jeden Menüeintrag, beide Kontextmenüs, das Infobereichsmenü und jede Einstellung der Optionen</td></tr>
+<tr><td><code>:</code></td><td>Zu einer Zeile springen (<kbd>Ctrl+G</kbd>)</td></tr>
+<tr><td><code>@</code></td><td>Zu einem Symbol im Dokument springen (<a href="/docs/code/outline-and-breadcrumbs/">Gliederung</a>)</td></tr>
+<tr><td><code>#</code></td><td>Zu einem Symbol im Projekt springen (benötigt einen <a href="/docs/code/language-servers/">Language Server</a>)</td></tr>
+<tr><td><code>/</code></td><td>Einen <a href="/docs/extensions/slash-commands/">Slash-Befehl</a> einer Extension ausführen</td></tr>
+<tr><td><code>!</code></td><td>Einen <a href="/docs/code/tasks/">Task</a> ausführen</td></tr>
+<tr><td><code>?</code></td><td>Diese Modi auflisten</td></tr>
+</tbody>
+</table>
+<p><kbd>Ctrl+Shift+P</kbd> öffnet sie mit bereits eingetipptem <code>&gt;</code>. Befehle werden mit ihrem Menüpfad aufgeführt, daher findet <code>&gt;view wrap</code> den Befehl <b>View: Word wrap</b>.</p>
+<figure><img src="/docs-img/system-title-bar.webp" alt="Die Befehlspalette mit der Eingabe syn und passenden Befehlen wie Syntax Highlighting: Toggle und View: Synchronize Vertical Scrolling"><figcaption>Befehle, die auf <code>syn</code> passen.</figcaption></figure>
+<figure><img src="/docs-img/help-about-palette.webp" alt="Die Befehlspalette mit der Eingabe help: about und den Einträgen About NotepadEX, About Notepad++ und About Zed"><figcaption>Jeder Menüeintrag ist da, bis hin zu den Info-Fenstern.</figcaption></figure>
+<p>Einstellungen werden als <b>Optionen: Seite: Einstellung</b> aufgeführt; wählen Sie eine, öffnen sich die Optionen an diesem Bedienelement. Siehe <a href="/docs/customize/preferences/#find">Eine Einstellung finden</a>.</p>
+
+<h2 id="title-bar-page">Optionen &gt; Title Bar</h2>
+<figure><img src="/docs-img/prefs-title-bar.webp" alt="Die Seite Title Bar der Optionen mit Use the system's title bar und unter Command Palette der Option Disable"><figcaption>Optionen &gt; Title Bar.</figcaption></figure>
+<ul>
+<li><b>Use the system's title bar</b>: Windows, macOS oder Ihr Linux-Desktop zeichnet Titel, Rahmen und Schaltflächen statt NotepadEX. Die Palette liegt dann weiterhin auf <kbd>Ctrl+Shift+P</kbd>.</li>
+<li><b>Command Palette: Disable</b>: <kbd>Ctrl+Shift+P</kbd> und das Suchfeld der Titelleiste öffnen die Palette nicht mehr, und <kbd>Ctrl+Shift+P</kbd> führt wieder <b>Makros &gt; Makro ausführen</b> von Notepad++ aus. Gehe zu Symbol und Slash-Befehle behalten ihre Listen, und alle Befehle bleiben in den Menüs.</li>
+</ul>
+<p>Ziehen Sie an der Titelleiste von NotepadEX, um das Fenster zu verschieben, und doppelklicken Sie darauf, um es zu maximieren; Ränder und Ecken des Fensters ändern seine Größe. In der Web-App ersetzen Tab und Adressleiste des Browsers die Titelleiste, und die Palette funktioniert genauso.</p>

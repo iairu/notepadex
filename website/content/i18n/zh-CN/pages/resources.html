@@ -1,0 +1,35 @@
+title: 资源
+summary: NotepadEX 资源：GPL-3.0 许可证、源代码、发布文件校验、品牌手册，以及插件、翻译和 UDL 文件的支持状态。
+seotitle: NotepadEX 资源：许可证、源代码、插件
+updated: 2026-12-08
+---
+<h1 class="title">资源</h1>
+
+<h2 class="heading sub">NotepadEX 的使用授权</h2>
+<p>使用 NotepadEX 不需要任何许可。你可以把它安装在任意多台电脑上，无论在家中还是工作中，包括用于商业用途。NotepadEX 是基于 <a href="{{repo}}/blob/main/LICENSE">GNU 通用公共许可证第 3 版</a>的自由软件，与它所衍生自的 Notepad++ 采用相同的许可证。</p>
+
+<h2 class="heading sub">访问源代码仓库</h2>
+<p>源代码托管在 GitHub 上：<a href="{{repo}}">iairu/notepadex</a>。pull request 会自动检查：代码格式、将警告视为错误的 Clippy、测试以及 Windows 发布版构建。<a href="{{repo}}#contributing">README</a> 说明了如何在提交修改之前运行同样的检查。</p>
+
+<h2 class="heading sub">旧版本</h2>
+<p>当前版本是 <a href="{{latest}}">{{version}}</a>。每个版本都会一直保留在 <a href="{{repo}}/releases">GitHub 发布页面</a>和<a href="/downloads/">下载列表</a>中。</p>
+
+<h2 class="heading sub">发布文件校验</h2>
+<p>每个发布文件（安装程序和 zip）旁边都有一个 <code>.sha256</code> 文件。把两者都下载后，在 PowerShell 中比较摘要：</p>
+<pre><code>Get-FileHash .\NotepadEX-&lt;version&gt;-x64.zip -Algorithm SHA256</code></pre>
+<p>输出必须与 <code>.sha256</code> 文件的内容一致。目前发布文件还没有代码签名，也还没有 GPG 发布密钥。</p>
+
+<h2 class="heading sub">二进制翻译文件</h2>
+<p>尚未移植。NotepadEX 将能读取经典的本地化文件格式，因此现有的翻译可以继续使用。</p>
+
+<h2 class="heading sub">插件</h2>
+<p>插件尚未移植。插件支持是移植工作的一部分。另外，Extensions 菜单可以从 Zed 扩展注册表安装扩展：主题、语言和代码片段。</p>
+
+<h2 class="heading sub">用户自定义语言文件</h2>
+<p>尚未移植。NotepadEX 将按原样读取现有的用户自定义语言文件。相关文档请参见<a href="/online-help/">在线帮助</a>。</p>
+
+<h2 class="heading sub">替换 Windows 记事本</h2>
+<p>暂不可用。安装程序可以设置用 NotepadEX 打开 .md 和 .txt 文件。替换 Windows 记事本本身的方法将随第一个正式版本一起提供说明。</p>
+
+<h2 class="heading sub">品牌手册和标志</h2>
+<p>标志、NotepadEX 配色及其使用规则都在<a href="/brand/">品牌手册</a>中。你可以在<a href="/brand/downloads/">标志文件</a>页面下载 SVG、PNG 和 ICO 格式的标志。凡是以名称提及本项目的地方，请使用组合标志。</p>

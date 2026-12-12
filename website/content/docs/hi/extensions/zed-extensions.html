@@ -1,0 +1,47 @@
+<!--
+title: Zed एक्सटेंशन
+seo: NotepadEX में Zed एक्सटेंशन इंस्टॉल करें
+description: Extensions Manager से NotepadEX में Zed एक्सटेंशन देखें और इंस्टॉल करें: थीम, भाषाएँ, tree-sitter ग्रामर, लैंग्वेज सर्वर, स्लैश कमांड और भी बहुत कुछ।
+-->
+<p>NotepadEX <a href="https://zed.dev/extensions" rel="noopener">Zed</a> के एक्सटेंशन इंस्टॉल करता है, उसी रजिस्ट्री से, उसी फ़ॉर्मैट में। कोई एक्सटेंशन जो कुछ लाता है, उसका ज़्यादातर हिस्सा NotepadEX में वैसे ही काम करता है जैसे Zed में।</p>
+<figure><img src="/docs-img/extensions-manager.webp" alt="Extensions Manager का Installed टैब, जिसमें Catppuccin, Dracula और Ruby हैं, हर एक के नीचे उसकी थीम"><figcaption>Extensions Manager।</figcaption></figure>
+
+<h2 id="install">एक्सटेंशन इंस्टॉल करें</h2>
+<ol class="steps" data-howto="NotepadEX में Zed एक्सटेंशन इंस्टॉल करें">
+<li><b>Extensions &gt; Extensions Manager...</b> चुनें।</li>
+<li><b>Browse</b> टैब खोलें, <b>Search extensions</b> में कोई नाम टाइप करें और <kbd>Enter</kbd> दबाएँ। उसके बगल वाला ड्रॉप-डाउन (<b>Everything</b>) सूची को उस चीज़ तक सीमित करता है जो एक्सटेंशन देता है, जैसे थीम या लैंग्वेज सर्वर।</li>
+<li><b>Install</b> पर क्लिक करें। इंस्टॉल होने पर स्टेटस लाइन बताती है।</li>
+</ol>
+<p><b>Installed</b> टैब आपके एक्सटेंशन दिखाता है, साथ में यह कि हर एक क्या लाता है। नया संस्करण आने पर <b>Update</b> दिखता है, और <b>Disable</b>, <b>Enable</b> और <b>Uninstall</b> वही करते हैं जो उनके नाम कहते हैं। प्लगिन्स मेनू का प्लगइन एडमिन इन्हीं एक्सटेंशन को Notepad++ के डायलॉग में संभालता है।</p>
+
+<h2 id="provides">एक्सटेंशन क्या ला सकता है</h2>
+<table>
+<thead><tr><th>देता है</th><th>NotepadEX में</th></tr></thead>
+<tbody>
+<tr><td>थीम</td><td>पूरी विंडो रंगती हैं; <a href="/docs/extensions/themes-and-icon-themes/">Extensions &gt; Theme</a> में कोई चुनें</td></tr>
+<tr><td>आइकन थीम</td><td>टैब बार, Document List और फोल्डर वर्कस्पेस की तरह में फ़ाइल और फ़ोल्डर आइकन</td></tr>
+<tr><td>भाषाएँ</td><td>फ़ाइल नाम के suffix, टिप्पणी टोकन और टैब सेटिंग, ताकि फ़ाइलें पहचानी जाएँ</td></tr>
+<tr><td>ग्रामर</td><td>Tree-sitter ग्रामर जो एक्सटेंशन की भाषाओं को <a href="/docs/code/syntax-highlighting/">हाइलाइट</a> करते हैं</td></tr>
+<tr><td>लैंग्वेज सर्वर</td><td>एक्सटेंशन उन्हें ढूँढता या डाउनलोड करता है और वे <a href="/docs/code/language-servers/">लैंग्वेज सर्वर</a> के रूप में शुरू होते हैं</td></tr>
+<tr><td>स्लैश कमांड</td><td>कमांड पैलेट से चलते हैं; देखें <a href="/docs/extensions/slash-commands/">स्लैश कमांड</a></td></tr>
+<tr><td>Context server</td><td><a href="/docs/integrations/context-servers/">Extensions &gt; Context Servers</a> से शुरू होने वाले MCP सर्वर</td></tr>
+<tr><td>डीबग एडैप्टर</td><td><a href="/docs/code/debugger/">डीबगर</a> इन्हें इस्तेमाल करता है</td></tr>
+<tr><td>Snippet</td><td>Extensions Manager में पढ़े और दिखाए जाते हैं, अभी इस्तेमाल नहीं होते</td></tr>
+</tbody>
+</table>
+
+<h2 id="menu">Extensions मेनू</h2>
+<ul>
+<li><b>Extensions Manager...</b>: एक्सटेंशन देखें, इंस्टॉल करें और संभालें।</li>
+<li><b>Install Dev Extension...</b>: किसी <code>extension.toml</code> वाले फ़ोल्डर से एक्सटेंशन इंस्टॉल करें, जिसे आप लिख रहे हैं उसे आज़माने के लिए।</li>
+<li><b>Open Extensions Folder</b> और <b>Reload Extensions</b>।</li>
+<li><b>Extension Settings</b>: <code>extension-settings.json</code> खोलता है, जहाँ एक्सटेंशन के लैंग्वेज सर्वर और context server को उनकी सेटिंग Zed के रूप में मिलती हैं।</li>
+<li><b>Slash Commands...</b>, <b>Context Servers...</b>, <b>Theme</b>, <b>Icon Theme</b> और <b>Debug</b> सबमेनू।</li>
+</ul>
+<div class="os">
+<div data-os="windows" data-label="Windows"><p>एक्सटेंशन <code>%APPDATA%\NotepadEX\extensions</code> में इंस्टॉल होते हैं।</p></div><!-- /panel -->
+<div data-os="mac" data-label="macOS"><p>एक्सटेंशन <code>~/Library/Application Support/NotepadEX/extensions</code> में इंस्टॉल होते हैं।</p></div><!-- /panel -->
+<div data-os="linux" data-label="Linux"><p>एक्सटेंशन <code>~/.config/notepadex/extensions</code> में इंस्टॉल होते हैं।</p></div><!-- /panel -->
+<div data-os="web" data-label="वेब ऐप"><p>एक्सटेंशन सिर्फ़ डेस्कटॉप प्रोग्राम में हैं।</p></div><!-- /panel -->
+</div><!-- /os -->
+<div class="callout warn"><p>एक्सटेंशन का कोड WebAssembly sandbox में चलता है, लेकिन वह जो लैंग्वेज सर्वर, context server और डीबगर शुरू करता है, वे आपके कंप्यूटर पर सामान्य प्रोग्राम हैं। एक्सटेंशन उन्हीं लेखकों से इंस्टॉल करें जिन पर आप भरोसा करते हैं, जैसे आप Zed में करते।</p></div>

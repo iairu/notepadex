@@ -1,0 +1,61 @@
+<!--
+title: 入門第一步
+seo: 入門第一步：視窗、檔案與頁籤
+description: 帶你認識 NotepadEX 視窗：選單、工具列、頁籤、編輯器邊界與狀態列，如何開啟和儲存檔案，以及未儲存的工作如何被保留。
+-->
+<p>這一頁是為第一次開啟 NotepadEX 的人準備的簡短導覽。如果你用過 Notepad++，幾乎所有東西都在你預期的位置；<a href="/docs/getting-started/coming-from-notepad-plus-plus/">從 Notepad++ 轉換過來</a>列出了兩者的差異。</p>
+
+<h2>視窗</h2>
+<figure><img src="/docs-img/panels.webp" alt="NotepadEX 左側是資料夾工作區面板，中間是兩個頁籤中的文件，右側是文件導覽和函式清單，底部是狀態列"><figcaption>兩側都停駐了面板的 NotepadEX 視窗。</figcaption></figure>
+<table>
+<thead><tr><th>部分</th><th>作用</th></tr></thead>
+<tbody>
+<tr><td>標題列</td><td>檔案名稱和路徑、視窗按鈕，中間則是<a href="/docs/customize/title-bar-and-palette/">命令選擇區</a>的搜尋框（<kbd>Ctrl+Shift+P</kbd>）。</td></tr>
+<tr><td>選單列</td><td>檔案、編輯、搜尋、檢視、編碼、語言、設定、工具、巨集、執行、外掛、Extensions、視窗和 <b>?</b>（說明）。按 <kbd>Alt</kbd> 或 <kbd>F10</kbd> 可用鍵盤進入選單列。</td></tr>
+<tr><td>工具列</td><td>以圖示呈現的常用命令。它的大小、圖示組和顏色可在 <b>偏好設定 &gt; 工具列</b> 中設定。</td></tr>
+<tr><td>頁籤列</td><td>每份開啟的文件各有一個頁籤。紅色磁碟圖示表示有未儲存的變更。在頁籤上按右鍵可開啟它的<a href="/docs/files/windows-and-tabs/">頁籤選單</a>。</td></tr>
+<tr><td>編輯器</td><td>文字內容，以及顯示行號、書籤、git 變更、中斷點和摺疊的邊界。</td></tr>
+<tr><td>面板</td><td>資料夾工作區、文件清單、函式清單、文件導覽、Git、Terminal、搜尋結果等等。它們可以停駐在任何一側或浮動顯示。請參閱<a href="/docs/files/workspace-and-projects/">工作區與專案</a>。</td></tr>
+<tr><td>狀態列</td><td>語言、語言伺服器、長度和行數、游標位置、換行格式、編碼以及 INS/OVR。</td></tr>
+</tbody>
+</table>
+
+<h2>開啟、儲存與關閉</h2>
+<table>
+<thead><tr><th>若要</th><th>使用</th></tr></thead>
+<tbody>
+<tr><td>建立新文件</td><td><b>檔案 &gt; 新增檔案</b>、<kbd>Ctrl+N</kbd>，或在頁籤列的空白處按兩下</td></tr>
+<tr><td>開啟檔案</td><td><b>檔案 &gt; 開啟</b>、<kbd>Ctrl+O</kbd>，或把檔案拖放到視窗上</td></tr>
+<tr><td>開啟資料夾</td><td><b>檔案 &gt; 開啟資料夾工作區</b>，或把資料夾拖放到視窗上</td></tr>
+<tr><td>儲存</td><td><b>檔案 &gt; 儲存</b>、<kbd>Ctrl+S</kbd>；<b>另存新檔</b> <kbd>Ctrl+Alt+S</kbd>；<b>全部儲存</b> <kbd>Ctrl+Shift+S</kbd></td></tr>
+<tr><td>關閉</td><td><b>檔案 &gt; 關閉</b>、<kbd>Ctrl+W</kbd>，或頁籤上的 ×；<b>全部關閉</b> <kbd>Ctrl+Shift+W</kbd></td></tr>
+<tr><td>重新開啟最後關閉的頁籤</td><td><kbd>Ctrl+Shift+T</kbd></td></tr>
+<tr><td>從磁碟重新載入</td><td><b>檔案 &gt; 重新載入</b>、<kbd>Ctrl+R</kbd></td></tr>
+<tr><td>開啟最近使用的檔案</td><td>檔案選單底部的清單（<b>偏好設定 &gt; 最近使用的檔案</b> 可設定顯示幾個）</td></tr>
+</tbody>
+</table>
+<div class="os">
+<div data-os="windows,mac,linux" data-label="桌面版">
+<p>檔案會直接從磁碟讀取並儲存到磁碟。當其他程式修改了開啟中的檔案時，NotepadEX 會詢問你是否要重新載入（<b>偏好設定 &gt; 其他</b> 可設定為不詢問直接重新載入）。</p>
+</div><!-- /panel -->
+<div data-os="web">
+<p>瀏覽器無法把檔案存進你的資料夾。<b>檔案 &gt; 開啟</b> 會顯示瀏覽器的檔案選擇器，把檔案讀進應用程式中，而 <b>儲存</b> 則會以下載的方式把檔案交還給你。在 iPhone 或 iPad 的主畫面 App 中，儲存會開啟分享表單，選擇其中的 <b>儲存到「檔案」</b> 即可把它放進資料夾。開啟中的文件本身會在每次造訪之間保存在瀏覽器中。</p>
+</div><!-- /panel -->
+</div><!-- /os -->
+
+<h2>你的工作會在每次啟動之間保留</h2>
+<p>結束 NotepadEX 時不會詢問未儲存的變更。每一份開啟中的文件，不論是否已儲存，都會在下次啟動時連同游標位置和編碼一起回來，就像 Notepad++ 的工作階段快照一樣。在你儲存之前，未儲存的文字存放在工作階段中，而不是你的檔案裡。若希望改為詢問，請在 <b>偏好設定 &gt; 備份</b> 中關閉 <b>啟用文件群組快照及定期備份</b>。請參閱<a href="/docs/files/sessions-and-backup/">工作階段與備份</a>。</p>
+
+<h2>用命令選擇區找到任何東西</h2>
+<p>按下 <kbd>Ctrl+Shift+P</kbd> 或按一下標題列中的搜尋框。輸入命令的一部分，例如輸入 <code>upper</code> 找到 <b>轉換大小寫 &gt; 大寫</b>，或輸入設定的一部分，例如 <code>blink</code>，然後按 <kbd>Enter</kbd>。不加 <code>&gt;</code> 時，命令選擇區會在開啟中的文件之間切換；<code>:</code> 跳至某一行，<code>@</code> 跳至文件中的某個符號，<code>?</code> 則列出所有模式。</p>
+<figure><img src="/docs-img/command-palette.webp" alt="標題列中的命令選擇區，在輸入 conv up 時篩選命令，選取了 Edit: Convert Case to UPPERCASE"><figcaption>命令選擇區可依名稱執行任何選單命令，並顯示其快速鍵。</figcaption></figure>
+
+<h2>Mac 上的快速鍵</h2>
+<p>選單和快速鍵對映表會以 <kbd>Ctrl</kbd> 顯示快速鍵，就和 Windows 及 Linux 上一樣。在 Mac 上，這些快速鍵使用的是 Control 鍵。剪貼簿操作則遵循 Mac 的習慣：<kbd>⌘C</kbd>、<kbd>⌘X</kbd> 和 <kbd>⌘V</kbd> 分別用來複製、剪下和貼上。你可以在<a href="/docs/customize/keyboard-shortcuts/">設定 &gt; 快速鍵對映表</a>中變更任何快速鍵。</p>
+
+<h2>下一步</h2>
+<ul>
+<li>在<a href="/docs/customize/dark-mode-and-styles/">深色模式與樣式</a>中挑選外觀。</li>
+<li>學習<a href="/docs/editing/multiple-cursors/">多重游標</a>和<a href="/docs/search/find-and-replace/">尋找與取代</a>。</li>
+<li>開啟一個專案資料夾並啟用<a href="/docs/code/language-servers/">語言伺服器</a>。</li>
+</ul>

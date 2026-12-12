@@ -1,0 +1,47 @@
+<!--
+title: Tiện ích Zed
+seo: Cài tiện ích Zed trong NotepadEX
+description: Duyệt và cài tiện ích Zed trong NotepadEX bằng Extensions Manager: chủ đề, ngôn ngữ, ngữ pháp tree-sitter, máy chủ ngôn ngữ, lệnh gạch chéo và hơn thế.
+-->
+<p>NotepadEX cài các tiện ích của <a href="https://zed.dev/extensions" rel="noopener">Zed</a>, từ cùng kho đăng ký, theo cùng định dạng. Phần lớn những gì một tiện ích mang lại hoạt động trong NotepadEX giống như trong Zed.</p>
+<figure><img src="/docs-img/extensions-manager.webp" alt="Thẻ Installed của Extensions Manager với Catppuccin, Dracula và Ruby, các chủ đề được liệt kê bên dưới mỗi tiện ích"><figcaption>Extensions Manager.</figcaption></figure>
+
+<h2 id="install">Cài một tiện ích</h2>
+<ol class="steps" data-howto="Cài một tiện ích Zed trong NotepadEX">
+<li>Chọn <b>Extensions &gt; Extensions Manager...</b>.</li>
+<li>Mở thẻ <b>Browse</b>, gõ tên vào <b>Search extensions</b> và nhấn <kbd>Enter</kbd>. Danh sách thả xuống bên cạnh (<b>Everything</b>) thu hẹp danh sách theo những gì tiện ích cung cấp, như chủ đề hoặc máy chủ ngôn ngữ.</li>
+<li>Nhấp <b>Install</b>. Dòng trạng thái cho biết khi nào tiện ích đã được cài.</li>
+</ol>
+<p>Thẻ <b>Installed</b> liệt kê các tiện ích của bạn, cùng những gì mỗi tiện ích mang lại. <b>Update</b> xuất hiện khi có phiên bản mới hơn, còn <b>Disable</b>, <b>Enable</b> và <b>Uninstall</b> làm đúng như tên gọi. Quản trị trình cắm trong menu Trình cắm quản lý cùng các tiện ích đó trong hộp thoại của Notepad++.</p>
+
+<h2 id="provides">Một tiện ích có thể mang lại gì</h2>
+<table>
+<thead><tr><th>Cung cấp</th><th>Trong NotepadEX</th></tr></thead>
+<tbody>
+<tr><td>Chủ đề</td><td>Tô màu toàn bộ cửa sổ; chọn một chủ đề trong <a href="/docs/extensions/themes-and-icon-themes/">Extensions &gt; Theme</a></td></tr>
+<tr><td>Chủ đề biểu tượng</td><td>Biểu tượng tệp và thư mục trên thanh thẻ, Danh sách tài liệu và Thư mục như là không gian làm việc</td></tr>
+<tr><td>Ngôn ngữ</td><td>Phần mở rộng tên tệp, ký hiệu chú thích và thiết đặt tab, để tệp được nhận diện</td></tr>
+<tr><td>Ngữ pháp</td><td>Ngữ pháp tree-sitter để <a href="/docs/code/syntax-highlighting/">tô sáng</a> các ngôn ngữ của tiện ích</td></tr>
+<tr><td>Máy chủ ngôn ngữ</td><td>Được tiện ích tìm hoặc tải về và khởi động như <a href="/docs/code/language-servers/">máy chủ ngôn ngữ</a></td></tr>
+<tr><td>Lệnh gạch chéo</td><td>Chạy từ bảng lệnh; xem <a href="/docs/extensions/slash-commands/">Lệnh gạch chéo</a></td></tr>
+<tr><td>Máy chủ ngữ cảnh</td><td>Máy chủ MCP được khởi động từ <a href="/docs/integrations/context-servers/">Extensions &gt; Context Servers</a></td></tr>
+<tr><td>Debug adapter</td><td>Được <a href="/docs/code/debugger/">trình gỡ lỗi</a> sử dụng</td></tr>
+<tr><td>Snippet</td><td>Được đọc và liệt kê trong Extensions Manager, chưa được sử dụng</td></tr>
+</tbody>
+</table>
+
+<h2 id="menu">Menu Extensions</h2>
+<ul>
+<li><b>Extensions Manager...</b>: duyệt, cài đặt và quản lý tiện ích.</li>
+<li><b>Install Dev Extension...</b>: cài tiện ích từ một thư mục có <code>extension.toml</code>, để thử một tiện ích bạn đang viết.</li>
+<li><b>Open Extensions Folder</b> và <b>Reload Extensions</b>.</li>
+<li><b>Extension Settings</b>: mở <code>extension-settings.json</code>, nơi máy chủ ngôn ngữ và máy chủ ngữ cảnh của tiện ích nhận thiết đặt, theo định dạng của Zed.</li>
+<li><b>Slash Commands...</b>, <b>Context Servers...</b>, <b>Theme</b>, <b>Icon Theme</b> và menu con <b>Debug</b>.</li>
+</ul>
+<div class="os">
+<div data-os="windows" data-label="Windows"><p>Tiện ích được cài trong <code>%APPDATA%\NotepadEX\extensions</code>.</p></div><!-- /panel -->
+<div data-os="mac" data-label="macOS"><p>Tiện ích được cài trong <code>~/Library/Application Support/NotepadEX/extensions</code>.</p></div><!-- /panel -->
+<div data-os="linux" data-label="Linux"><p>Tiện ích được cài trong <code>~/.config/notepadex/extensions</code>.</p></div><!-- /panel -->
+<div data-os="web" data-label="Ứng dụng web"><p>Tiện ích chỉ có trong chương trình máy tính.</p></div><!-- /panel -->
+</div><!-- /os -->
+<div class="callout warn"><p>Mã của tiện ích chạy trong hộp cát WebAssembly, nhưng các máy chủ ngôn ngữ, máy chủ ngữ cảnh và trình gỡ lỗi mà nó khởi động là những chương trình bình thường trên máy tính của bạn. Hãy cài tiện ích từ những tác giả bạn tin tưởng, như khi dùng Zed.</p></div>

@@ -1,0 +1,17 @@
+<!--
+title: Lomkové príkazy
+seo: Spúšťanie lomkových príkazov rozšírení
+description: Spúšťajte lomkové príkazy rozšírení pre Zed z palety príkazov NotepadEX, s dokončovaním ich argumentov, a ich výstup sa vloží na miesto kurzora.
+-->
+<p>Niektoré rozšírenia pre Zed prinášajú <b>lomkové príkazy</b>: malé príkazy ako <code>/docs</code> alebo <code>/fetch</code>, ktoré vytvárajú text. Zed ich spúšťa pre svojho asistenta. NotepadEX ich spúšťa priamo a ich výstup vloží do vášho dokumentu.</p>
+<figure><img src="/docs-img/slash-commands.webp" alt="Paleta príkazov s napísaným /echo al a ponúkaným dokončením alpha pre argument"><figcaption>Lomkový príkaz s dokončovaním argumentu.</figcaption></figure>
+
+<h2>Spustenie lomkového príkazu</h2>
+<ol class="steps" data-howto="Spustite lomkový príkaz rozšírenia v NotepadEX">
+<li>Stlačte <kbd>Ctrl+Shift+P</kbd> a nahraďte <code>&gt;</code> znakom <code>/</code>, alebo zvoľte <b>Extensions &gt; Slash Commands...</b>. Paleta zobrazí lomkové príkazy vašich zapnutých rozšírení.</li>
+<li>Vyberte jeden alebo napíšte jeho názov a potom jeho argumenty. Ak rozšírenie ponúka pre argument dokončovanie, návrhy sa zobrazujú počas písania: vyberte jeden šípkami a klávesom <kbd>Tab</kbd> alebo <kbd>Enter</kbd>.</li>
+<li>Stlačením <kbd>Enter</kbd> príkaz spustíte. Jeho výstup sa vloží na miesto kurzora ako jeden krok, ktorý sa dá vrátiť.</li>
+</ol>
+<p>Lomkový príkaz beží vnútri kódu WebAssembly rozšírenia a niektoré si sťahujú údaje z internetu. Stavový riadok oznamuje, kým nejaký beží.</p>
+<p>Rozšírenia s lomkovými príkazmi nájdete v <a href="/docs/extensions/zed-extensions/">Extensions Manager</a>: v rozbaľovacom zozname vedľa vyhľadávacieho poľa zvoľte <b>slash-commands</b>.</p>
+<div class="callout"><p>Lomkové príkazy vyžadujú desktopový program. Ostatné režimy palety sú opísané v časti <a href="/docs/customize/title-bar-and-palette/">Záhlavie a paleta príkazov</a>.</p></div>

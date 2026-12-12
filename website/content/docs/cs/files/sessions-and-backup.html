@@ -1,0 +1,45 @@
+<!--
+title: Relace, body obnovení a zálohy
+nav: Relace a zálohy
+seo: Relace, body obnovení relace a zálohy
+description: Jak NotepadEX znovu otevírá vaše soubory a mezi spuštěními uchovává neuložené změny, ukládá soubory relací a vytváří kopie .bak před přepsáním souboru.
+-->
+<p>Zavřete NotepadEX s tuctem otevřených karet, z nichž některé nikdy nebyly uložené, a příště je všechny znovu otevře, s kurzorem tam, kde jste skončili. Tato stránka vysvětluje nastavení, která za tím stojí, v <b>Nastavení &gt; Volby &gt; Zálohování</b>, a soubory relací, které můžete sami ukládat a načítat.</p>
+
+<figure><img src="/docs-img/prefs-backup.webp" alt="Stránka Zálohování ve Volbách se zapamatováním aktuální relace, ukládáním bodů obnovení a periodickým zálohováním každých 7 sekund, cestou k zálohám a zálohováním při ukládání"><figcaption>Volby &gt; Zálohování.</figcaption></figure>
+
+<h2 id="remember">Zapamatování relace</h2>
+<p><b>Zapamatovat aktuální relaci pro spuštění příště</b> (ve výchozím stavu zapnuto) znovu otevře soubory, které byly otevřené, když jste NotepadEX zavřeli, ve stejném pořadí, s jejich kódováním, konci řádků a pozicí kurzoru.</p>
+<p><b>Pamatovat si nedostupné soubory z poslední relace</b> ponechá kartu pro soubor, který při spuštění chybí, například na disku, který není připojený, místo aby ji zahodil.</p>
+<p>Chcete-li jednou spustit program bez poslední relace, spusťte <code>notepadex -nosession</code>.</p>
+
+<h2 id="snapshot">Body obnovení relace a periodické zálohování</h2>
+<p>Se zapnutou volbou <b>Aktivovat ukládání bodů pro obnovení relace a periodické zálohování</b> (výchozí stav) NotepadEX každých několik sekund (výchozí je 7, nastavíte vedle zaškrtávacího políčka) uchovává i vaše neuložené změny a dokumenty, které nikdy uložené nebyly. Při ukončení se pak neptá, zda uložit: vše se vrátí tak, jak to bylo, stále neuložené, i po pádu nebo výpadku proudu.</p>
+<div class="os">
+<div data-os="windows" data-label="Windows"><p>Bod obnovení se ukládá do <code>%APPDATA%\NotepadEX\sessions\</code>, zobrazeného jen pro čtení jako <b>Cesta k zálohám</b>.</p></div><!-- /panel -->
+<div data-os="mac" data-label="macOS"><p>Bod obnovení se ukládá do <code>~/Library/Application Support/NotepadEX/sessions/</code>, zobrazeného jen pro čtení jako <b>Cesta k zálohám</b>.</p></div><!-- /panel -->
+<div data-os="linux" data-label="Linux"><p>Bod obnovení se ukládá do <code>~/.config/notepadex/sessions/</code>, zobrazeného jen pro čtení jako <b>Cesta k zálohám</b>.</p></div><!-- /panel -->
+<div data-os="web" data-label="Webová aplikace"><p>Webová aplikace funguje vždy takto: vaše karty a neuložený text se uchovávají v úložišti prohlížeče pro tento web. Smazáním dat webu v prohlížeči se odstraní.</p></div><!-- /panel -->
+</div><!-- /os -->
+<p>Když body obnovení vypnete, NotepadEX se opět chová jako klasický editor: při zavírání se ptá na každý neuložený dokument.</p>
+
+<h2 id="session-files">Ukládání a načítání souborů relací</h2>
+<p>Soubor relace obsahuje seznam otevřených souborů, takže můžete přepínat mezi celými projekty. <b>Soubor &gt; Uložit relaci...</b> zapíše otevřené karty do souboru a <b>Soubor &gt; Nahrát relaci...</b> otevře soubory z jedné relace. Formát je stejný jako v Notepad++, takže se načtou i relace z Notepad++.</p>
+<p>Chcete-li začít se souborem relace, předejte ho přepínačem <code>-openSession</code>: <code>notepadex -openSession work.session</code>. Chcete-li přenést otevřené karty na jiný počítač, použijte <a href="/docs/sync/synced-sessions/">synchronizované relace</a>.</p>
+
+<h2 id="backup-on-save">Zálohování při ukládání</h2>
+<p><b>Zálohování při ukládání</b> zkopíruje soubor těsně předtím, než ho uložení přepíše:</p>
+<table>
+<thead><tr><th>Volba</th><th>Kopie</th></tr></thead>
+<tbody>
+<tr><td>Žádné</td><td>Žádná kopie (výchozí)</td></tr>
+<tr><td>Základní zálohování</td><td><code>name.bak</code> vedle souboru, nahrazená při každém uložení</td></tr>
+<tr><td>Zálohování s hlášeními</td><td><code>nppBackup/name.YYYY-MM-DD_HHMMSS.bak</code> vedle souboru, nová při každém uložení</td></tr>
+</tbody>
+</table>
+<p>Zaškrtněte <b>Uživatelský adresář pro zálohy</b> a vyberte složku, chcete-li kopie ukládat tam. Pro historii uložení, kterou můžete procházet a porovnávat, je obvykle pohodlnější <a href="/docs/files/local-history/">místní historie</a>.</p>
+
+<h2 id="network-paths">Síťové cesty</h2>
+<p>Ve Windows se při otevírání souboru na síťové sdílené složce (<code>\\server\share\...</code>) Windows přihlásí k danému serveru vaším účtem, čímž byste mohli prozradit své přihlašovací údaje serveru, kterému nedůvěřujete. Proto se NotepadEX, stejně jako Notepad++, zeptá upozorněním <b>Network Path Warning</b>, než takový soubor otevře sám od sebe: z poslední relace při spuštění, z <b>Soubor &gt; Nahrát relaci</b>, z pracovní plochy projektového panelu nebo z odkazu <code>file://</code>. Soubory, které otevřete sami přes <b>Soubor &gt; Otevřít</b> nebo z příkazového řádku, se otevřou bez ptaní.</p>
+<figure><img src="/docs-img/network-path-warning.webp" alt="Dialog Network Path Warning s dotazem, zda načíst soubor ze síťové sdílené složky"><figcaption>Upozornění Network Path Warning.</figcaption></figure>
+<p>Vaše odpovědi, včetně serverů, které povolujete vždy, se ukládají do <code>serverWhiteList.xml</code> ve složce nastavení.</p>

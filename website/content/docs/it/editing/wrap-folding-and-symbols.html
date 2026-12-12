@@ -1,0 +1,63 @@
+<!--
+title: Ritorno a capo, raggruppamento e visualizzazione
+nav: A capo, raggruppamento e simboli
+seo: A capo automatico, raggruppamento e simboli
+description: Ritorno a capo, raggruppamento di blocchi e livelli, spazi, tabulazioni e fine riga visibili, ingrandimento, schermo intero, Post-it e senza distrazioni.
+-->
+<p>Queste impostazioni cambiano il modo in cui un documento viene mostrato, non il suo testo: mandare a capo le righe lunghe, comprimere blocchi per nasconderli, mostrare i caratteri invisibili e adattare la finestra al lavoro.</p>
+
+<h2>Ritorno a capo automatico</h2>
+<p><b>Visualizza &gt; Attiva ritorno a capo automatico</b>, o il relativo pulsante della barra degli strumenti, spezza al bordo della finestra le righe più larghe della finestra stessa. Il file non viene modificato: i numeri di riga restano uguali, e una riga lunga occupa semplicemente più righe sullo schermo.</p>
+<ul>
+<li><b>Preferenze &gt; Modifica 1 &gt; Ritorno a Capo Autom.</b> stabilisce dove iniziano le righe spezzate: al bordo sinistro (<b>Predefinito</b>), sotto l'inizio del testo (<b>Allineato</b>) o un rientro più in là (<b>Indentato</b>).</li>
+<li><b>Visualizza &gt; Simboli &gt; Visualizza simbolo di Ritorno a capo automatico</b> segna le righe che continuano una riga.</li>
+<li><b>Preferenze &gt; Modifica 1 &gt; Enable word wrap by default for each document</b> lo attiva per ogni nuova scheda.</li>
+</ul>
+<p>Per spezzare le righe nel file stesso, selezionale e usa <b>Modifica &gt; Operazioni sulle righe &gt; Dividi le righe</b> (<kbd>Ctrl+I</kbd>).</p>
+<figure><img src="/docs-img/word-wrap.webp" alt="Un documento il cui paragrafo lungo e la lunga chiamata di funzione vanno a capo al bordo della finestra, con le righe spezzate rientrate"><figcaption>Ritorno a capo automatico con l'impostazione Indentato.</figcaption></figure>
+
+<h2 id="show-symbol">Mostrare spazi, tabulazioni e fine riga</h2>
+<p><b>Visualizza &gt; Simboli</b>:</p>
+<ul>
+<li><b>Visualizza gli spazi e le tabulazioni</b>: punti per gli spazi e frecce per le tabulazioni.</li>
+<li><b>Visualizza carattere di fine riga</b>: CR e LF alla fine di ogni riga.</li>
+<li><b>Visualizza i caratteri non stampabili</b> e <b>Visualizza i caratteri di controllo e ritorno a capo Unicode</b>: caratteri invisibili come lo spazio a larghezza zero e i codici di controllo, come etichette.</li>
+<li><b>Visualizza tutti i caratteri</b>: tutti questi insieme.</li>
+<li><b>Visualizza guide di indentazione</b>: sottili linee verticali a ogni livello di rientro.</li>
+<li><b>Visualizza simbolo di Ritorno a capo automatico</b>: il segno alla fine delle righe spezzate.</li>
+</ul>
+<p><b>Preferenze &gt; Modifica 2</b> stabilisce l'aspetto degli spazi e quali caratteri non stampabili mostrare, come etichette o come codice.</p>
+
+<h2>Raggruppamento del codice</h2>
+<p>Il margine di raggruppamento a sinistra del testo ha un riquadro all'inizio di ogni blocco: una funzione, una coppia di graffe, un elemento HTML o una sezione rientrata. Fai clic per comprimere il blocco in una sola riga, e di nuovo per espanderlo.</p>
+<table>
+<thead><tr><th>Comando (menu Visualizza)</th><th>Tasti</th></tr></thead>
+<tbody>
+<tr><td>Comprimi tutti i livelli / Espandi tutti i livelli</td><td><kbd>Alt+0</kbd> / <kbd>Alt+Shift+0</kbd></td></tr>
+<tr><td>Comprimi / Espandi il livello corrente</td><td><kbd>Ctrl+Alt+F</kbd> / <kbd>Ctrl+Alt+Shift+F</kbd></td></tr>
+<tr><td>Comprimi livello da 1 a 8</td><td>Da <kbd>Alt+1</kbd> a <kbd>Alt+8</kbd></td></tr>
+<tr><td>Espandi livello da 1 a 8</td><td>Da <kbd>Alt+Shift+1</kbd> a <kbd>Alt+Shift+8</kbd></td></tr>
+</tbody>
+</table>
+<p>I raggruppamenti derivano dalle graffe nei linguaggi simili al C, dai tag in HTML e XML, dalle parole chiave di raggruppamento di un <a href="/docs/code/user-defined-languages/">linguaggio definito dall'utente</a>, dal rientro in Python e YAML, e dal language server quando è attivo. <b>Preferenze &gt; Margini e Bordi &gt; Stile Raggruppamenti</b> sceglie l'aspetto dei riquadri: semplice, freccia, albero a cerchi o albero a riquadri.</p>
+
+<h2>Ingrandimento</h2>
+<p><kbd>Ctrl</kbd> con la rotellina del mouse, <kbd>Ctrl+Plus</kbd> e <kbd>Ctrl+Minus</kbd> ingrandiscono e riducono il testo; <kbd>Ctrl+0</kbd> (<b>Visualizza &gt; Ingrandimento &gt; Ripristina l'ingrandimento predefinito</b>) torna indietro. <b>Sincronizza tra le viste</b> ingrandisce entrambe le viste insieme. La dimensione di base del testo è la dimensione del carattere di <b>Default Style</b> nel <a href="/docs/customize/dark-mode-and-styles/">Configuratore di stili</a>.</p>
+
+<h2>Modalità della finestra</h2>
+<table>
+<thead><tr><th>Modalità</th><th>Tasti</th><th>Cosa fa</th></tr></thead>
+<tbody>
+<tr><td>Visualizzazione a tutto schermo</td><td><kbd>F11</kbd></td><td>Riempie lo schermo e nasconde la barra del titolo</td></tr>
+<tr><td>Modalità Post-it</td><td><kbd>F12</kbd></td><td>Nasconde barra del titolo, menu, barra degli strumenti, barra delle schede e barra di stato: resta solo il testo, come un foglietto adesivo</td></tr>
+<tr><td>Modalità "senza distrazioni"</td><td></td><td>Schermo intero con il testo in una colonna al centro; la larghezza si imposta in <b>Preferenze &gt; Margini e Bordi &gt; Riempimento</b></td></tr>
+<tr><td>Sempre in primo piano</td><td></td><td>Tiene NotepadEX sopra le altre finestre</td></tr>
+</tbody>
+</table>
+<p>Premi lo stesso tasto, o <kbd>Esc</kbd> nella modalità senza distrazioni, per tornare indietro.</p>
+
+<h2>Mappa documento e Informazioni file</h2>
+<p><b>Visualizza &gt; Mappa documento</b> mostra l'intero documento in miniatura accanto al testo, con la parte visibile contornata; fai clic o trascina al suo interno per scorrere. <b>Visualizza &gt; Informazioni file</b> conta caratteri, parole, righe e byte del documento e della selezione.</p>
+
+<h2>Testo da destra a sinistra</h2>
+<p><b>Visualizza &gt; Direzione del testo Destra-Sinistra</b> (<kbd>Ctrl+Alt+R</kbd>) e <b>Sinistra-Destra</b> (<kbd>Ctrl+Alt+L</kbd>) impostano la direzione del documento. Le lettere arabe ed ebraiche vengono mostrate, ma la loro resa grafica non è ancora completa.</p>

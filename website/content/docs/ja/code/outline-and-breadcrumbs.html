@@ -1,0 +1,26 @@
+<!--
+title: 関数リスト、アウトライン、パンくずリスト
+nav: アウトラインとパンくずリスト
+seo: 関数リスト、アウトライン、パンくずリスト
+description: 関数リストパネル、エディター上部のパンくずリスト、コマンドパレットの @ によるアウトラインと # によるプロジェクトのシンボル検索で、コード内を移動できます。
+-->
+<p>NotepadEX は、ファイルの構造（関数、クラス、見出し、セクション）を、1 つのアウトラインを共有する 3 つの場所に表示します。アウトラインは、アウトラインクエリを持つ言語では構文木から、その他の言語では言語サーバーから、最後の手段として Notepad++ の関数リストのパーサーから作られます。</p>
+
+<h2>関数リスト</h2>
+<p><b>表示 &gt; 関数リスト</b> で、現在の文書のアウトラインを表示するパネルが開きます。項目をクリックするとその場所に移動します。上部のボックスに入力すると一覧が絞り込まれ、ボタンでファイル内の順序とアルファベット順を切り替えられます。</p>
+<figure><img src="/docs-img/function-list-lsp.webp" alt="Rust ファイルの右側にある関数リストパネル。構造体 Point、そのフィールド、関数 add と main が表示されている"><figcaption>Rust ファイルの関数リスト。</figcaption></figure>
+
+<h2>パンくずリスト</h2>
+<p>各ビューの上のバーには、キャレットの位置が表示されます。ファイルのパス（ワークスペースのフォルダー内にあればそこからのパス）に続いて、<code>impl Display for Point › fn fmt</code> のようにキャレットを囲む項目が並びます。項目をクリックするとその場所に移動し、パスをクリックするとファイルのアウトラインがコマンドパレットで開きます。<b>表示 &gt; Breadcrumbs</b> でバーの表示・非表示を切り替えます。</p>
+<figure><img src="/docs-img/breadcrumbs.webp" alt="Rust ファイルの上のパンくずリストバー。ファイルのパス、impl fmt::Display for Point、メソッド fmt が表示され、項目にツールチップが出ている"><figcaption>エディターの上のパンくずリスト。</figcaption></figure>
+
+<h2>パレットでのアウトライン</h2>
+<p><kbd>Ctrl+Shift+P</kbd> を押して <code>@</code> を入力すると、文書のシンボルが一覧表示されます。続けて入力すると絞り込まれ、<kbd>Enter</kbd> でその場所に移動します。代わりに <code>#</code> を入力するとプロジェクト全体のシンボルを検索できます。これには<a href="/docs/code/language-servers/">言語サーバー</a>が必要です。</p>
+<figure><img src="/docs-img/outline-palette.webp" alt="@ を入力した後のコマンドパレット。pub struct Point、そのフィールド、impl Display for Point、fn fmt、mod geometry、fn main が行番号とともに表示されている"><figcaption><code>@</code> でアウトラインが行番号付きで表示されます。</figcaption></figure>
+
+<h2>文書一覧と文書マップ</h2>
+<ul>
+<li><b>表示 &gt; 文書一覧</b> は、開いている文書を拡張子付きでパネルに一覧表示します。クリックするとその文書に切り替わります。</li>
+<li><b>表示 &gt; 文書マップ</b> は、文書全体の縮小表示を表示します。その中をクリックまたはドラッグするとスクロールします。</li>
+</ul>
+<figure><img src="/docs-img/panel-document-list.webp" alt="左側に 3 つの開いているファイルを表示する文書一覧パネル、右側にコードの縮小表示を表示する文書マップ"><figcaption>左に文書一覧、右に文書マップ。</figcaption></figure>

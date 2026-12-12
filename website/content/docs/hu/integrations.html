@@ -1,0 +1,19 @@
+<!--
+title: Integrációk
+seo: Integrációk: Claude, MCP, Gist, webhookok
+description: Kapcsolja a NotepadEX-et a Claude-hoz és más MI-asszisztensekhez MCP-n át, osszon meg dokumentumokat gistként vagy Slack- és Discord-webhookon.
+-->
+<p>A NotepadEX egyetlen helyről kapcsolódik a szerkesztője körüli szolgáltatásokhoz: <b>Beállítások &gt; Gépház &gt; Integrations</b>, vagy <b>Eszközök &gt; Integrations &gt; Integration Settings...</b>. Minden integráció ki van kapcsolva, amíg be nem állítja, és egyikhez sem kell NotepadEX-fiók.</p>
+<figure><img src="/docs-img/prefs-integrations.webp" alt="A Gépház Integrations oldala az MCP-n keresztüli MI-asszisztensek, a GitHub Gist, a Chat Webhook és a Dropbox szakaszaival"><figcaption>Gépház &gt; Integrations.</figcaption></figure>
+<table>
+<thead><tr><th>Integráció</th><th>Mit csinál</th><th>Hol</th></tr></thead>
+<tbody>
+<tr><td><a href="/docs/integrations/claude-mcp/">Claude (MCP-szerver)</a></td><td>Lehetővé teszi, hogy a Claude Code és a Claude Desktop olvassa és szerkessze a NotepadEX-ben megnyitott dokumentumokat</td><td>Asztali</td></tr>
+<tr><td><a href="/docs/integrations/mcp-clients/">Más MI-asszisztensek</a></td><td>Ugyanez a Cursor, a VS Code a GitHub Copilottal, a Windsurf, a Zed, az OpenAI Codex CLI és a Gemini CLI számára</td><td>Asztali</td></tr>
+<tr><td><a href="/docs/integrations/gist-and-webhooks/">GitHub Gist</a></td><td>A kijelölést vagy a dokumentumot gistként osztja meg, és kimásolja a címét</td><td>Asztali</td></tr>
+<tr><td><a href="/docs/integrations/gist-and-webhooks/#webhooks">Csevegő-webhookok</a></td><td>A kijelölést vagy a dokumentumot elküldi a Slackre, a Discordra, a Mattermostra, a Google Chatre vagy bármely JSON-t fogadó URL-re</td><td>Asztali</td></tr>
+<tr><td><a href="/docs/sync/dropbox-sync/">Dropbox</a></td><td>Minden eszközén elérhetővé teszi a megnyitott dokumentumait</td><td>Asztali és webalkalmazás</td></tr>
+<tr><td><a href="/docs/integrations/context-servers/">Kontextusszerverek</a></td><td>Bővítmények MCP-szervereit vagy a sajátjait futtatja, és az eszközeik kimenetét a dokumentumaiba illeszti</td><td>Asztali</td></tr>
+</tbody>
+</table>
+<div class="callout"><p>A webalkalmazásban nincs MCP-szerver, a böngészők pedig nem engedik, hogy egy weboldal webhookokra küldjön, vagy GitHub-tokent tároljon az API-hoz, ezért ott ezek a vezérlők szürkén jelennek meg. A Dropbox-szinkronizálás a webalkalmazásban is működik.</p></div>

@@ -1,0 +1,42 @@
+<!--
+title: Múltiplos cursores e edição em coluna
+nav: Múltiplos cursores
+seo: Múltiplos cursores e edição em coluna
+description: Edite vários lugares ao mesmo tempo: cursores com Ctrl+clique, todas as ocorrências de uma palavra, seleção em coluna e o Editor de coluna.
+-->
+<p>O NotepadEX pode digitar, apagar e colar em vários lugares ao mesmo tempo. Há três maneiras de ter vários cursores: clicar para adicioná-los, selecionar as ocorrências de uma palavra ou selecionar um retângulo de texto.</p>
+
+<h2>Adicionar cursores com o mouse</h2>
+<p>Segure <kbd>Ctrl</kbd> e clique para adicionar um cursor, ou segure <kbd>Ctrl</kbd> e arraste para adicionar outra seleção. Tudo o que você digitar, apagar ou colar acontece então em cada cursor. Pressione <kbd>Esc</kbd> para voltar a um só cursor.</p>
+<p>Isso exige <b>Preferências &gt; Edição 2 &gt; Multi-Edição &gt; Habilitar Multi-Edição</b>, que vem ativado por padrão.</p>
+
+<h2>Selecionar todas as ocorrências de uma palavra</h2>
+<p>Coloque o cursor em uma palavra ou selecione um texto e use <b>Editar &gt; Multi-seleciona TODOS</b> para selecionar todas as ocorrências no documento, ou <b>Editar &gt; Multi-seleciona Próximo</b> para adicionar a próxima a cada vez. Cada um tem quatro variantes: ignorar maiúsculas e palavra inteira, diferenciar só maiúsculas, só palavra inteira, e diferenciar maiúsculas e palavra inteira.</p>
+<ul>
+<li><b>Desfazer a Multi-Seleção mais recente</b> desfaz a última ocorrência adicionada.</li>
+<li><b>Desprezar a atual Ir para próxima Multi-Seleção</b> pula uma ocorrência que você não quer.</li>
+</ul>
+<p>Esses comandos não têm teclas por padrão. Atribua a eles as teclas que você conhece de outros editores, como <kbd>Ctrl+D</kbd> ou <kbd>Ctrl+Shift+L</kbd>, em <a href="/docs/customize/keyboard-shortcuts/">Configurações &gt; Mapa de atalhos</a>.</p>
+<figure><img src="/docs-img/multi-select-all.webp" alt="Um arquivo Rust em que todas as ocorrências da palavra item estão selecionadas de uma vez depois de Multi-seleciona TODOS"><figcaption>Multi-seleciona TODOS seleciona cada <code>item</code>; digitar substitui todos eles.</figcaption></figure>
+
+<h2>Seleção em coluna (retangular)</h2>
+<ul>
+<li>Segure <kbd>Alt</kbd> e arraste com o mouse, ou segure <kbd>Alt+Shift</kbd> e use as setas.</li>
+<li><b>Editar &gt; Selecionar Início/Fim em Modo Coluna</b> (<kbd>Alt+Shift+B</kbd>) marca um canto e, depois que você move o cursor, o outro canto.</li>
+<li>Digitar em uma seleção em coluna digita em todas as linhas; uma seleção em coluna vazia funciona como uma coluna de cursores.</li>
+</ul>
+<figure><img src="/docs-img/column-typing.webp" alt="Uma coluna de cursores no início de cinco linhas, em que digitar duas barras comenta todas elas de uma vez"><figcaption>Digitar <code>//</code> em uma seleção em coluna comenta cinco linhas de uma vez.</figcaption></figure>
+
+<h2>O Editor de coluna</h2>
+<p><b>Editar &gt; Editor de coluna</b> (<kbd>Alt+C</kbd>) preenche uma seleção em coluna, ou todas as linhas do cursor para baixo, com texto ou com números:</p>
+<ul>
+<li><b>Texto para inserir</b> coloca o mesmo texto em todas as linhas.</li>
+<li><b>Número para inserir</b> conta para cima: defina o número inicial, o incremento e quantas vezes cada número se repete, em decimal, hexadecimal, octal ou binário, com zeros ou espaços à esquerda.</li>
+</ul>
+<figure><img src="/docs-img/column-editor.webp" alt="A caixa de diálogo do Editor de coluna / multisseleção com Número para inserir escolhido, o formato decimal e campos para o número inicial, o incremento, a repetição e o preenchimento à esquerda"><figcaption>O Editor de coluna.</figcaption></figure>
+
+<h2>Dicas</h2>
+<ul>
+<li><kbd>Home</kbd> e <kbd>End</kbd> levam cada cursor ao início ou ao fim da sua própria linha.</li>
+<li>Para mudar o texto de todas as linhas que correspondem a um padrão, <a href="/docs/search/find-and-replace/">Substituir</a> com uma <a href="/docs/search/regular-expressions/">expressão regular</a> costuma ser mais rápido.</li>
+</ul>

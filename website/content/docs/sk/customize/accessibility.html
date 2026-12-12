@@ -1,0 +1,32 @@
+<!--
+title: Prístupnosť a čítačky obrazovky
+nav: Prístupnosť
+seo: Prístupnosť: čítačky obrazovky a klávesnica
+description: NotepadEX funguje s čítačkami obrazovky (Narrator, NVDA, JAWS, VoiceOver, Orca) cez rozhranie prístupnosti každého systému a dá sa plne ovládať klávesnicou.
+-->
+<p>NotepadEX opisuje svoje okno čítačkám obrazovky cez vlastné rozhranie prístupnosti každého systému a všetko, čo dokáže, je dostupné z klávesnice.</p>
+
+<h2 id="screen-readers">Čítačky obrazovky</h2>
+<div class="os">
+<div data-os="windows" data-label="Windows"><p>NotepadEX hovorí rozhraním UI Automation, ktoré čítajú Narrator, NVDA a JAWS.</p></div><!-- /panel -->
+<div data-os="mac" data-label="macOS"><p>NotepadEX hovorí rozhraním NSAccessibility, ktoré číta VoiceOver.</p></div><!-- /panel -->
+<div data-os="linux" data-label="Linux"><p>NotepadEX hovorí rozhraním AT-SPI, ktoré číta Orca.</p></div><!-- /panel -->
+<div data-os="web" data-label="Webová aplikácia"><p>Webová aplikácia kreslí na plátno (canvas). Jej podpora čítačiek obrazovky je obmedzenejšia ako v desktopovom programe; s čítačkou obrazovky používajte desktopový program.</p></div><!-- /panel -->
+</div><!-- /os -->
+<p>Tlačidlá, začiarkavacie políčka, textové polia a ponuky sa opisujú samy. NotepadEX opisuje aj to, čo kreslí sám: text a kurzor editora, karty, tlačidlá okna a texty dialógov. Opis sa vytvorí, až keď si oň čítačka obrazovky požiada, takže nič nestojí, keď žiadna nebeží.</p>
+
+<h2 id="keyboard">Klávesnica</h2>
+<ul>
+<li>Každý príkaz ponuky, každé nastavenie Predvolieb a každý otvorený dokument sú dostupné z <a href="/docs/customize/title-bar-and-palette/">palety príkazov</a> (<kbd>Ctrl+Shift+P</kbd>).</li>
+<li><kbd>Alt</kbd> alebo <kbd>F10</kbd> otvorí panel ponúk a podčiarknuté písmená fungujú ako v Notepad++.</li>
+<li>Každú skratku môžete zmeniť v <a href="/docs/customize/keyboard-shortcuts/">Nastavení klávesových skratiek</a>.</li>
+</ul>
+
+<h2 id="seeing">Čitateľnosť textu</h2>
+<ul>
+<li>Text priblížite klávesom <kbd>Ctrl</kbd> s kolieskom myši alebo cez <b>Zobraziť &gt; Lupa</b>; <b>Obnoviť predvolené priblíženie</b> ho vráti.</li>
+<li>Väčšie písmo nastavíte v <b>Nastavenia &gt; Nastavenie štýlov</b> (Global Styles, Global override) a väčšie písmo dialógov na stránke <b>Všeobecné</b> v Predvoľbách.</li>
+<li>Kurzor rozšírite a rýchlosť jeho blikania zmeníte v <b>Predvoľby &gt; Úprava 1</b>, kde tiež zvýrazníte aktuálny riadok pozadím alebo rámikom.</li>
+<li>Svetlý alebo tmavý režim, alebo vlastné vysokokontrastné farby, zvolíte v časti <a href="/docs/customize/dark-mode-and-styles/">Tmavý režim</a>.</li>
+</ul>
+<p>Na niečo sa neviete dostať alebo to nepočujete? <a href="{{newissue}}">Otvorte issue</a>: problémy s prístupnosťou sú chyby.</p>

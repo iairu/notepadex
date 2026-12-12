@@ -1,0 +1,34 @@
+<!--
+title: Pengodean dan akhir baris
+seo: Pengodean dan akhir baris (UTF-8, CRLF)
+description: Cara NotepadEX membaca dan menulis UTF-8, UTF-8 dengan BOM, UTF-16, dan code page lama, serta cara melihat dan mengonversi akhir baris Windows, Unix, dan Mac.
+-->
+<p>Bilah status menampilkan pengodean dan akhir baris dokumen saat ini, misalnya <b>UTF-8</b> dan <b>Windows (CR LF)</b>. NotepadEX mempertahankan keduanya seperti aslinya di berkas, kecuali Anda mengubahnya.</p>
+
+<h2>Pengodean</h2>
+<p>Menu <b>Pengodean</b> punya dua jenis entri, dan perbedaannya penting:</p>
+<ul>
+<li><b>ANSI, UTF-8, UTF-8-BOM, UTF-16 BE BOM, UTF-16 LE BOM</b> dan submenu <b>Set Karakter</b> <i>membaca ulang berkas</i> dengan pengodean tersebut. Gunakan ini bila berkas terbuka dengan karakter yang salah, misalnya <code>Ã©</code> alih-alih <code>é</code>.</li>
+<li><b>Konversi ke ANSI, Konversi ke UTF-8</b> dan entri <b>Konversi ke</b> lainnya <i>mempertahankan teksnya</i> dan mengubah pengodean yang dipakai saat menyimpan. Gunakan ini untuk mengubah berkas menjadi UTF-8.</li>
+</ul>
+<p>Submenu <b>Set Karakter</b> mencantumkan code page lama per wilayah, seperti Windows-1250 untuk Eropa Tengah, Windows-1251 untuk Sirilik, Shift-JIS untuk Jepang, GB2312 dan Big5 untuk Tionghoa, serta code page OEM dari DOS.</p>
+<p>Dokumen baru memakai pengodean yang diatur di <b>Preferensi &gt; Dokumen Baru</b>, secara bawaan UTF-8. Di halaman yang sama, <b>Terapkan pada berkas ANSI terbuka</b> memperlakukan berkas tanpa karakter khusus sebagai UTF-8.</p>
+<div class="callout"><p>NotepadEX mengenali UTF-8, UTF-16, dan berkas dengan byte order mark secara andal. Menebak code page lama mana yang dipakai berkas lawas lebih sulit; jika karakternya tampak salah, pilih yang benar di <b>Pengodean &gt; Set Karakter</b>.</p></div>
+
+<h2>Akhir baris</h2>
+<table>
+<thead><tr><th>Nama</th><th>Karakter</th><th>Dipakai oleh</th></tr></thead>
+<tbody>
+<tr><td>Windows (CR LF)</td><td><code>\r\n</code></td><td>Berkas Windows</td></tr>
+<tr><td>Unix (LF)</td><td><code>\n</code></td><td>Linux, macOS, dan sebagian besar kode sumber</td></tr>
+<tr><td>Macintosh (CR)</td><td><code>\r</code></td><td>Mac OS klasik, sebelum 2001</td></tr>
+</tbody>
+</table>
+<p>Untuk mengonversi dokumen, gunakan <b>Edit &gt; Konversi EOL</b>. Dokumen baru memakai akhir baris yang diatur di <b>Preferensi &gt; Dokumen Baru</b>.</p>
+<p>Untuk melihat akhir baris, gunakan <b>Tampilan &gt; Tampilkan Simbol &gt; Tampilkan Akhir Baris</b>: CR dan LF muncul sebagai label kecil di ujung setiap baris.</p>
+
+<h2>Berkas dengan akhir baris campuran</h2>
+<p>Sebuah berkas bisa berisi lebih dari satu jenis akhir baris, misalnya setelah teks disalin antarsistem. <b>Edit &gt; Konversi EOL</b> menyeragamkan semuanya. Cari <code>\r\n</code> atau <code>\n</code> dalam mode <b>Lanjut</b> untuk menemukannya.</p>
+
+<h2>Berkas besar</h2>
+<p><b>Preferensi &gt; Performa</b> menetapkan ukuran yang membuat sebuah berkas dianggap berkas besar: NotepadEX lalu mematikan fitur-fitur yang memakan waktu pada berkas besar, seperti penyorotan sintaks, penyorotan cerdas, pencocokan kurung, dan kemas kata, sehingga log berukuran ratusan megabyte tetap terbuka dan bisa digulir dengan cepat.</p>

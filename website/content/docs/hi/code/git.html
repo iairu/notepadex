@@ -1,0 +1,55 @@
+<!--
+title: Git
+seo: Git: बदलाव, stage, commit, push, blame
+description: NotepadEX में git इस्तेमाल करें: मार्जिन में बदली पंक्तियाँ, स्टेटस बार में ब्रांच, stage, commit, pull और push के लिए Git पैनल, और diff व blame।
+-->
+<p>जब कोई फ़ाइल git रिपॉज़िटरी के अंदर होती है, तो NotepadEX दिखाता है कि क्या बदला और एडिटर छोड़े बिना commit करने देता है। यह आपके कंप्यूटर पर इंस्टॉल <code>git</code> प्रोग्राम को बैकग्राउंड में चलाता है, ताकि एडिटर को कभी उसका इंतज़ार न करना पड़े।</p>
+<figure><img src="/docs-img/git-panel.webp" alt="बाईं ओर Git पैनल, जिसमें ब्रांच main, Pull, Push और Fetch बटन, commit संदेश का बॉक्स, staged और बदली फ़ाइलों की सूचियाँ हैं, और एडिटर के मार्जिन में बदलाव के निशान"><figcaption>Git पैनल और मार्जिन में बदलाव के निशान।</figcaption></figure>
+
+<h2>मार्जिन और स्टेटस बार में</h2>
+<ul>
+<li>आखिरी commit के बाद जोड़ी गई पंक्तियाँ मार्जिन में हरे रंग से, बदली पंक्तियाँ नीले रंग से चिह्नित होती हैं, और लाल निशान दिखाता है कि पंक्तियाँ कहाँ से हटाई गईं।</li>
+<li><b>Git &gt; Next Change</b> और <b>Previous Change</b> इनके बीच कूदते हैं।</li>
+<li>स्टेटस बार ब्रांच दिखाता है।</li>
+<li>फोल्डर वर्कस्पेस की तरह वाले पैनल में फ़ाइलें अपनी git स्थिति के हिसाब से रंगी होती हैं।</li>
+</ul>
+
+<h2>Git पैनल</h2>
+<p><b>व्यू &gt; Git &gt; Git Panel</b> पैनल खोलता है:</p>
+<ul>
+<li>सबसे ऊपर <b>Pull</b>, <b>Push</b> और <b>Fetch</b>, ब्रांच के नाम के साथ।</li>
+<li><b>Changes</b>: बदली हुई फ़ाइलें, M (बदली गई), A (जोड़ी गई), D (हटाई गई) या R (नाम बदला गया) से चिह्नित। किसी एक को <b>Stage</b> करें, या <b>Stage all</b>। किसी फ़ाइल को खोलने के लिए उस पर क्लिक करें।</li>
+<li><b>Staged Changes</b>: अगले commit में क्या जाएगा। किसी एक को <b>Unstage</b> करें या <b>Unstage all</b>।</li>
+<li>संदेश लिखें और staged बदलाव commit करने के लिए <b>Commit</b> पर क्लिक करें, या हर बदलाव (नई फ़ाइलें भी) stage करके commit करने के लिए <b>Commit All</b> पर।</li>
+</ul>
+
+<h2>एक फ़ाइल का इतिहास</h2>
+<p><b>व्यू &gt; Git</b> मेनू में, और पैलेट में <b>Git: …</b> के रूप में, ये भी हैं:</p>
+<table>
+<thead><tr><th>कमांड</th><th>यह क्या करता है</th></tr></thead>
+<tbody>
+<tr><td>Diff of Current File</td><td>आखिरी commit के बाद के बदलाव, एक नए टैब में</td></tr>
+<tr><td>Blame of Current File</td><td>हर पंक्ति को आखिरी बार किसने और कब बदला</td></tr>
+<tr><td>History of Current File</td><td>वे commit जिन्होंने फ़ाइल बदली</td></tr>
+<tr><td>Stage / Unstage Current File</td><td>पैनल खोले बिना</td></tr>
+<tr><td>Refresh</td><td>रिपॉज़िटरी को फिर से पढ़ता है</td></tr>
+</tbody>
+</table>
+<p>बदलावों को आमने-सामने देखने के लिए <b>व्यू &gt; Compare &gt; Compare with Last Commit</b> इस्तेमाल करें; देखें <a href="/docs/code/compare/">तुलना</a>।</p>
+
+<h2>आपको क्या चाहिए</h2>
+<div class="os">
+<div data-os="windows">
+<p><a href="https://git-scm.com/download/win">Git for Windows</a> इंस्टॉल करें। किसी WSL distro के अंदर की रिपॉज़िटरी के लिए NotepadEX उस distro का अपना git इस्तेमाल करता है; देखें <a href="/docs/code/wsl/">WSL</a>।</p>
+</div><!-- /panel -->
+<div data-os="mac">
+<p>git Apple के कमांड लाइन टूल के साथ आता है: एक बार <code>xcode-select --install</code> चलाएँ, या इसे Homebrew से इंस्टॉल करें।</p>
+</div><!-- /panel -->
+<div data-os="linux">
+<p>अपने distribution से git इंस्टॉल करें, जैसे <code>sudo apt install git</code>।</p>
+</div><!-- /panel -->
+<div data-os="web">
+<p>वेब ऐप में git नहीं है।</p>
+</div><!-- /panel -->
+</div><!-- /os -->
+<p>Pull और push git के अपने क्रेडेंशियल इस्तेमाल करते हैं, बिल्कुल कमांड लाइन की तरह। ब्रांच, merge और rebase अभी NotepadEX में नहीं हैं: उनके लिए <a href="/docs/code/terminal/">टर्मिनल</a> इस्तेमाल करें।</p>

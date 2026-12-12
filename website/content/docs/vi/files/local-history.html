@@ -1,0 +1,27 @@
+<!--
+title: Lịch sử cục bộ
+seo: Lịch sử cục bộ: giữ lại mọi lần lưu tệp
+new: 0.2.8
+description: NotepadEX giữ một bản sao cho mỗi lần lưu tệp, dù có dùng git hay không. Duyệt các phiên bản, so sánh với tài liệu, khôi phục, hoặc tắt lịch sử cục bộ.
+-->
+<p>Mỗi lần bạn lưu một tệp, NotepadEX giữ lại một bản sao, giống như lịch sử cục bộ của VS Code. Tính năng này hoạt động với mọi tệp, dù có nằm trong git hay không, nên phiên bản cũ vẫn còn ngay cả khi bạn chưa bao giờ commit nó.</p>
+<figure><img src="/docs-img/local-history.webp" alt="Danh sách Local History của một tệp, với các phiên bản đã lưu, mới nhất ở trên, và các nút để so sánh, khôi phục hoặc xóa một phiên bản"><figcaption>Tệp &gt; Local History &gt; Show Versions of This File.</figcaption></figure>
+
+<h2>Duyệt các phiên bản của một tệp</h2>
+<ol class="steps" data-howto="Khôi phục một phiên bản cũ của tệp trong NotepadEX">
+<li>Mở tệp và chọn <b>Tệp &gt; Local History &gt; Show Versions of This File…</b>.</li>
+<li>Danh sách hiển thị các phiên bản đã lưu, mới nhất ở trên, kèm thời điểm lưu của từng phiên bản.</li>
+<li>Chọn một phiên bản và chọn <b>Compare with Document</b> để xem nó bên cạnh tài liệu trong <a href="/docs/code/compare/">So sánh</a>, <b>Restore</b> để đưa văn bản của nó trở lại tài liệu, hoặc <b>Delete</b> để xóa nó.</li>
+</ol>
+<p>Việc khôi phục là một bước bạn có thể hoàn tác bằng <kbd>Ctrl+Z</kbd>, và tài liệu chưa được lưu cho đến khi bạn lưu nó.</p>
+<p><b>Tệp &gt; Local History &gt; Compare with Previous Version</b> đi thẳng đến phép so sánh với lần lưu ngay trước lần lưu gần nhất: cách nhanh nhất để xem bạn đã thay đổi gì lần trước.</p>
+
+<h2>Những gì được giữ lại</h2>
+<ul>
+<li>Mỗi tệp giữ 50 phiên bản gần nhất.</li>
+<li>Các lần lưu cách lần trước dưới 10 giây sẽ thay thế lần đó, nên việc lưu liên tục không đẩy các phiên bản cũ ra ngoài.</li>
+<li>Các tệp lớn hơn 1 MB không được giữ lại.</li>
+<li>Các phiên bản nằm trong thư mục <code>history</code> của thư mục thiết đặt, mỗi tệp một thư mục.</li>
+</ul>
+<p>Để ngừng giữ phiên bản, hãy bỏ chọn <b>Tệp &gt; Local History &gt; Keep Local History</b>. Các lệnh này cũng có trong <a href="/docs/customize/title-bar-and-palette/">bảng lệnh</a>: gõ <code>history</code>.</p>
+<div class="callout"><p>Lịch sử cục bộ cần thư mục thiết đặt trên máy tính của bạn, nên nó có trong chương trình máy tính và không có trong ứng dụng web.</p></div>

@@ -1,0 +1,44 @@
+<!--
+title: Ablakok, panelek és fülek húzása
+nav: Ablakok és panelek
+seo: Több ablak, fülek húzása és panelek dokkolása
+description: Húzzon ki egy fület, hogy új ablakban nyíljon meg vagy másik ablakba kerüljön, és dokkolja a paneleket az ablak bármely szélére, vagy hagyja lebegni.
+-->
+<p>A NotepadEX több ablakot is futtathat egymás mellett, és a fülek fogd és vidd módszerrel mozognak közöttük, a mentetlen módosításokkal együtt. A szerkesztő körüli panelek, a Mappa munkaterületként paneltől a terminálig, az ablak bármely oldalán elhelyezkedhetnek, vagy lebeghetnek felette.</p>
+
+<h2 id="windows">Több ablak</h2>
+<figure><img src="/docs-img/tab-drag-new-window.webp" alt="Három NotepadEX-ablak egy képernyőn, közülük egy úgy készült, hogy egy fület kihúztak egy másik ablakból"><figcaption>Saját ablakba kihúzott fül.</figcaption></figure>
+<div class="os">
+<div data-os="windows,mac,linux" data-label="Asztali">
+<ul>
+<li>Húzzon ki egy fület a fülsávból, és engedje el bármely NotepadEX-ablakon kívül: új ablakban nyílik meg ott, ahol elengedte.</li>
+<li>Ha egy másik NotepadEX-ablakon engedi el, abba az ablakba kerül át.</li>
+<li>A dokumentum mindkét esetben megtartja a mentetlen módosításait: útközben semmi sem mentődik és semmi sem vész el.</li>
+<li>Kattintson jobb gombbal egy fülre, és válassza a <b>Dokumentum áthelyezése &gt; Áthelyezés egy új alkalmazáspéldányba</b> vagy a <b>Megnyitás egy új alkalmazáspéldányban is</b> parancsot, ahogy a Notepad++-ban.</li>
+<li>Terminálból a <code>notepadex --new-window</code> (vagy <code>-multiInst</code>) paranccsal nyithat új ablakot.</li>
+</ul>
+<p>Minden ablaknak saját fülei és saját munkamenete van, és az ablakok <a href="/docs/sync/synced-sessions/">szinkronizálhatók az eszközei között</a>.</p>
+</div><!-- /panel -->
+<div data-os="web" data-label="Webalkalmazás">
+<p>A webalkalmazásnak egyetlen ablaka van, így egy fül húzása csak a fülsávon belül helyezi át. Második ablakhoz nyissa meg a webalkalmazást egy második böngészőlapon.</p>
+</div><!-- /panel -->
+</div><!-- /os -->
+<p>Ha két dokumentumot ugyanabban az ablakban szeretne látni, használja inkább a második nézetet: kattintson jobb gombbal egy fülre, és válassza a <b>Dokumentum áthelyezése &gt; Áthelyezés másik nézetbe</b> vagy a <b>Megnyitás másik nézetben is</b> parancsot. Lásd: <a href="/docs/editing/tabs-and-views/">Fülek és nézetek</a>.</p>
+
+<h2 id="panels">Panelek</h2>
+<p>A Nézet menü paneljei (Mappa munkaterületként, Dokumentumlista, Dokumentumtérkép, Függvénylista, a projektpanelek, Vágólap-előzmények, ASCII-karakterek beillesztése) és a NotepadEX saját paneljei (Git, Markdown Preview, a terminál, a keresési eredmények) mind ugyanúgy dokkolhatók.</p>
+<figure><img src="/docs-img/panels.webp" alt="A NotepadEX bal oldalon a Mappa munkaterületként panellel, két dokumentummal füleken, jobb oldalon a Dokumentumtérképpel és a Függvénylistával"><figcaption>A szerkesztő mindkét oldalára dokkolt panelek.</figcaption></figure>
+<h3>Panel áthelyezése</h3>
+<ol class="steps" data-howto="Panel dokkolása a NotepadEX ablakának másik oldalára">
+<li>Húzza a panelt a fejlécénél, a nevét tartalmazó sávnál fogva.</li>
+<li>Vigye az ablak egyik széléhez. A szél ott világít fel, ahová a panel dokkolni fog.</li>
+<li>Engedje el. Ha máshol engedi el, a panel ott lebeg, ahol elengedte.</li>
+</ol>
+<figure><img src="/docs-img/dock-drag.webp" alt="Egy panel az ablak jobb széle felé húzva, a szél sárgán kiemelve ott, ahová dokkolni fog"><figcaption>Panel húzása: felvillan a szél, ahová dokkolni fog.</figcaption></figure>
+<h3>Dokkolás menüből</h3>
+<p>A fejlécben lévő ▾ gomb egy menüt nyit meg a <b>Dock Left</b>, <b>Dock Right</b>, <b>Dock Top</b>, <b>Dock Bottom</b> és <b>Unpin (Float)</b> elemekkel. A × gomb bezárja a panelt.</p>
+<figure><img src="/docs-img/dock-menu.webp" alt="Egy panel fejlécének dokkolási menüje a Dock Left, Dock Right, Dock Top, Dock Bottom és Unpin (Float) elemekkel"><figcaption>A dokkolási menü.</figcaption></figure>
+<h3>Lebegő panelek</h3>
+<p>A leválasztott panel saját ablakban lebeg a szerkesztő felett, amelyet mozgathat és átméretezhet. A ▾ menüjéből vagy egy szélhez húzva ismét dokkolhatja.</p>
+<figure><img src="/docs-img/panels-floating.webp" alt="A Git panel és a terminál a szerkesztő felett lebegve"><figcaption>Lebegő panelek.</figcaption></figure>
+<p>Az ugyanarra az oldalra dokkolt panelek osztoznak rajta, alul mindegyiknek egy füllel. A program megjegyzi, hol volt az egyes panel, és a következő indításkor ugyanott jeleníti meg.</p>

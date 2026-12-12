@@ -1,0 +1,61 @@
+<!--
+title: Eerste stappen
+seo: Eerste stappen: venster, bestanden, tabbladen
+description: Een rondleiding door het NotepadEX-venster: menu's, werkbalk, tabbladen, marges en statusbalk, bestanden openen en opslaan, en je werk tussen sessies.
+-->
+<p>Deze pagina is een korte rondleiding door NotepadEX voor wie het voor het eerst opent. Als je Notepad++ hebt gebruikt, staat bijna alles waar je het verwacht, en <a href="/docs/getting-started/coming-from-notepad-plus-plus/">Overstappen van Notepad++</a> zet de verschillen op een rij.</p>
+
+<h2>Het venster</h2>
+<figure><img src="/docs-img/panels.webp" alt="NotepadEX met het paneel Map als werkruimte links, twee documenten in tabbladen, de Overzichtskaart van document en de Functielijst rechts en de statusbalk onderaan"><figcaption>Het NotepadEX-venster met panelen aan beide kanten gekoppeld.</figcaption></figure>
+<table>
+<thead><tr><th>Onderdeel</th><th>Wat het doet</th></tr></thead>
+<tbody>
+<tr><td>Titelbalk</td><td>De bestandsnaam en het pad, de vensterknoppen en in het midden het zoekvak van het <a href="/docs/customize/title-bar-and-palette/">opdrachtenpalet</a> (<kbd>Ctrl+Shift+P</kbd>).</td></tr>
+<tr><td>Menubalk</td><td>Bestand, Bewerken, Zoeken, Beeld, Tekenset, Syntaxis, Instellingen, Gereedschap, Macro, Uitvoeren, Plugins, Extensions, Vensters en <b>?</b> (hulp). Druk op <kbd>Alt</kbd> of <kbd>F10</kbd> om er met het toetsenbord te komen.</td></tr>
+<tr><td>Werkbalk</td><td>De veelgebruikte opdrachten als pictogrammen. De grootte, pictogramset en kleur staan in <b>Voorkeuren &gt; Werkbalk</b>.</td></tr>
+<tr><td>Tabblad-balk</td><td>Eén tabblad per geopend document. Een rood schijfpictogram geeft niet-opgeslagen wijzigingen aan. Klik met de rechtermuisknop op een tabblad voor het <a href="/docs/files/windows-and-tabs/">tabbladmenu</a>.</td></tr>
+<tr><td>Editor</td><td>De tekst, met marges voor regelnummers, bladwijzers, git-wijzigingen, breakpoints en samenvouwen.</td></tr>
+<tr><td>Panelen</td><td>Map als werkruimte, Documentenlijst, Functielijst, Overzichtskaart van document, Git, Terminal, zoekresultaten en meer. Ze kunnen aan elke kant gekoppeld worden of zwevend zijn. Zie <a href="/docs/files/workspace-and-projects/">Werkruimte en projecten</a>.</td></tr>
+<tr><td>Statusbalk</td><td>De taal, de language server, de lengte en het aantal regels, de cursorpositie, het regeleinde, de tekenset en INS/OVR.</td></tr>
+</tbody>
+</table>
+
+<h2>Openen, opslaan en sluiten</h2>
+<table>
+<thead><tr><th>Om</th><th>Gebruik</th></tr></thead>
+<tbody>
+<tr><td>Een nieuw document te beginnen</td><td><b>Bestand &gt; Nieuw</b>, <kbd>Ctrl+N</kbd>, of dubbelklik op het lege deel van de tabblad-balk</td></tr>
+<tr><td>Bestanden te openen</td><td><b>Bestand &gt; Openen</b>, <kbd>Ctrl+O</kbd>, of sleep bestanden naar het venster</td></tr>
+<tr><td>Een map te openen</td><td><b>Bestand &gt; Map als werkruimte openen</b>, of sleep een map naar het venster</td></tr>
+<tr><td>Op te slaan</td><td><b>Bestand &gt; Opslaan</b>, <kbd>Ctrl+S</kbd>; <b>Opslaan als</b> <kbd>Ctrl+Alt+S</kbd>; <b>Alles opslaan</b> <kbd>Ctrl+Shift+S</kbd></td></tr>
+<tr><td>Te sluiten</td><td><b>Bestand &gt; Sluiten</b>, <kbd>Ctrl+W</kbd>, of de × op het tabblad; <b>Alles sluiten</b> <kbd>Ctrl+Shift+W</kbd></td></tr>
+<tr><td>Het laatst gesloten tabblad te heropenen</td><td><kbd>Ctrl+Shift+T</kbd></td></tr>
+<tr><td>Opnieuw te laden vanaf schijf</td><td><b>Bestand &gt; Opnieuw laden vanaf schijf</b>, <kbd>Ctrl+R</kbd></td></tr>
+<tr><td>Een recent bestand te openen</td><td>De lijst onderaan het menu Bestand (<b>Voorkeuren &gt; Recente bestanden</b> bepaalt hoeveel)</td></tr>
+</tbody>
+</table>
+<div class="os">
+<div data-os="windows,mac,linux" data-label="Desktop">
+<p>Bestanden worden rechtstreeks van schijf gelezen en naar schijf opgeslagen. Als een ander programma een geopend bestand wijzigt, vraagt NotepadEX of het opnieuw geladen moet worden (<b>Voorkeuren &gt; Overig</b> kan het stil opnieuw laden).</p>
+</div><!-- /panel -->
+<div data-os="web">
+<p>Een browser kan niet in je mappen opslaan. <b>Bestand &gt; Openen</b> toont de bestandskiezer van de browser en leest de bestanden in de app in, en <b>Opslaan</b> geeft het bestand terug als download. In een app op het beginscherm van een iPhone of iPad opent Opslaan het deelmenu, waar <b>Bewaar in Bestanden</b> het in een map zet. De geopende documenten zelf worden tussen bezoeken in de browser bewaard.</p>
+</div><!-- /panel -->
+</div><!-- /os -->
+
+<h2>Je werk blijft bewaard tussen sessies</h2>
+<p>Bij het afsluiten vraagt NotepadEX niet naar niet-opgeslagen wijzigingen. Elk geopend document, opgeslagen of niet, komt bij de volgende start terug met zijn cursorpositie en tekenset, zoals de sessie-momentopname van Notepad++ werkt. Niet-opgeslagen tekst staat in de sessie, niet in je bestanden, totdat je opslaat. Wil je liever wel een vraag krijgen, zet dan <b>Sessie-momentopname en regelmatige back-up inschakelen</b> uit in <b>Voorkeuren &gt; Back-up</b>. Zie <a href="/docs/files/sessions-and-backup/">Sessies en back-up</a>.</p>
+
+<h2>Vind alles met het opdrachtenpalet</h2>
+<p>Druk op <kbd>Ctrl+Shift+P</kbd> of klik op het zoekvak in de titelbalk. Typ een deel van een opdracht, zoals <code>upper</code> voor <b>Hoofdlettergebruik &gt; HOOFDLETTERS</b>, of een deel van een instelling, zoals <code>blink</code>, en druk op <kbd>Enter</kbd>. Zonder <code>&gt;</code> wisselt het palet tussen geopende documenten; <code>:</code> gaat naar een regel, <code>@</code> naar een symbool van het document en <code>?</code> toont alle modi.</p>
+<figure><img src="/docs-img/command-palette.webp" alt="Het opdrachtenpalet in de titelbalk dat opdrachten filtert terwijl je conv up typt, met Edit: Convert Case to UPPERCASE geselecteerd"><figcaption>Het palet voert elke menuopdracht op naam uit en toont de sneltoets ervan.</figcaption></figure>
+
+<h2>Sneltoetsen op een Mac</h2>
+<p>De menu's en de Sneltoetsen-mapper tonen sneltoetsen met <kbd>Ctrl</kbd>, zoals op Windows en Linux. Op een Mac gebruiken die sneltoetsen de Control-toets. Het klembord volgt ook de Mac-gewoonte: <kbd>⌘C</kbd>, <kbd>⌘X</kbd> en <kbd>⌘V</kbd> kopiëren, knippen en plakken. Wijzig elke sneltoets in <a href="/docs/customize/keyboard-shortcuts/">Instellingen &gt; Sneltoetsen-mapper</a>.</p>
+
+<h2>Volgende stappen</h2>
+<ul>
+<li>Kies een uiterlijk in <a href="/docs/customize/dark-mode-and-styles/">Donkere modus en stijlen</a>.</li>
+<li>Leer werken met <a href="/docs/editing/multiple-cursors/">meerdere cursors</a> en <a href="/docs/search/find-and-replace/">zoeken en vervangen</a>.</li>
+<li>Open een projectmap en schakel <a href="/docs/code/language-servers/">language servers</a> in.</li>
+</ul>

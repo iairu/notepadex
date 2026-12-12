@@ -1,0 +1,29 @@
+<!--
+title: Gyakori kérdések
+nav: GYIK
+seo: NotepadEX GYIK
+description: Válaszok a NotepadEX-szel kapcsolatos gyakori kérdésekre: kapcsolata a Notepad++-szal, ára, támogatott rendszerek, pluginek, adatvédelem, MI és segítség.
+-->
+<p>Rövid válaszok a leggyakrabban feltett kérdésekre. Minden másért <a href="{{newissue}}">nyisson egy issue-t</a>, és válaszolunk.</p>
+
+<h2 id="about">A NotepadEX-ről</h2>
+<details class="faq"><summary>Mi a NotepadEX?</summary><p>A Notepad++ Rustban újraírt, bővíthetőre tervezett változata. Megtartja a Notepad++ menüit, párbeszédablakait, beállításait és billentyűparancsait, fut Windowson, macOS-en, Linuxon és a böngészőben, és hozzáadja azt, amit az újabb szerkesztők tudnak: parancspalettát, nyelvi szervereket, gitet, terminált, Zed-bővítményeket és MCP-szervert az MI-asszisztensekhez.</p></details>
+<details class="faq"><summary>A Notepad++ csapata készíti a NotepadEX-et?</summary><p>Nem. A NotepadEX független projekt. A Notepad++ nyílt forráskódú erőforrásait, például a fordításait és a témáit, a GNU GPL alapján használja fel, és a Névjegy ablakában feltünteti a Notepad++-t.</p></details>
+<details class="faq"><summary>Ingyenes a NotepadEX?</summary><p>Igen. A NotepadEX szabad szoftver a GNU General Public License 3-as verziója alatt. Nincs fizetős kiadás, és nincs fiók.</p></details>
+<details class="faq"><summary>Milyen rendszereken fut?</summary><p>Windowson (x64), macOS-en (Apple chip és Intel), Linuxon, valamint bármely modern böngészőben a notepadex.com/app címen elérhető webalkalmazással. Lásd: <a href="/docs/getting-started/install/">A NotepadEX telepítése</a>.</p></details>
+<details class="faq"><summary>Használhatom a Notepad++-beállításaimat?</summary><p>Igen. A NotepadEX beolvassa a Notepad++ fájljait: a config.xml, a shortcuts.xml és a stylers.xml fájlt, a témákat, a munkameneteket és a munkaterületeket. Lásd: <a href="/docs/getting-started/coming-from-notepad-plus-plus/">Áttérés a Notepad++-ról</a>.</p></details>
+
+<h2 id="features">Funkciók</h2>
+<details class="faq"><summary>Működnek a Notepad++-pluginek?</summary><p>Windowson a NotepadEX betölti a Notepad++ plugin-DLL-jeit, és a Bővítménykezelő telepíti őket. macOS-en és Linuxon nem futhatnak, de a beépített MIME Tools, Converter és NppExport ott is megvan, a többi nagy részét pedig a Zed-bővítmények fedik le. Lásd: <a href="/docs/extensions/notepad-plus-plus-plugins/">Notepad++-pluginek</a>.</p></details>
+<details class="faq"><summary>Van a NotepadEX-ben MI?</summary><p>A NotepadEX-nek nincs saját csevegője. A beépített MCP-szervere, amely addig ki van kapcsolva, amíg be nem kapcsolja, lehetővé teszi, hogy a Claude Code, a Claude Desktop, a Cursor, a Copilot és más asszisztensek olvassák és szerkesszék a megnyitott dokumentumait. Lásd: <a href="/docs/integrations/claude-mcp/">A Claude csatlakoztatása</a>.</p></details>
+<details class="faq"><summary>Megnyithatok nagyon nagy fájlokat?</summary><p>Igen. A Gépház &gt; Teljesítmény oldal a Notepad++-hoz hasonlóan kikapcsolja a költséges funkciókat a megadott méretnél nagyobb fájloknál, így a nagy naplók is gyorsan megnyílnak és görgethetők.</p></details>
+<details class="faq"><summary>Feltölti a webalkalmazás a fájljaimat?</summary><p>Nem. A webalkalmazás teljes egészében a böngészőjében fut. A megnyitott fájlok az eszközén maradnak, a fülei pedig a böngésző tárhelyén. Csak a Dropbox-szinkronizálás küld dokumentumokat, ha bekapcsolja, és azt is csak a saját Dropboxába.</p></details>
+
+<h2 id="privacy">Adatvédelem</h2>
+<details class="faq"><summary>Gyűjt rólam adatokat a NotepadEX?</summary><p>Nem. Nincs telemetria és nincs fiók. A NotepadEX a GitHubhoz kapcsolódik, hogy ellenőrizze, van-e új verzió, valamint a saját maga által beállított szolgáltatásokhoz, például a Dropboxhoz, a GitHub Gisthez, egy csevegési webhookhoz vagy egy nyelvi szerver letöltéséhez.</p></details>
+<details class="faq"><summary>Ki érheti el az MCP-szervert?</summary><p>Csak a saját számítógépén futó programok. Alapértelmezés szerint ki van kapcsolva, csak a 127.0.0.1 címen figyel, és elutasítja a weboldalakról érkező kéréseket. Azt is beállíthatja, hogy az asszisztensek csak olvassák, de ne módosítsák a dokumentumait.</p></details>
+
+<h2 id="support">Támogatás</h2>
+<details class="faq"><summary>Hogyan kaphatok segítséget?</summary><p>Nyisson egy új issue-t a GitHubon, és válaszolunk. A GitHub-issue-k a NotepadEX támogatásának fő forrásai. Lásd: <a href="/docs/help/get-help/">Segítség kérése</a>.</p></details>
+<details class="faq"><summary>Hogyan javasolhatok funkciót vagy küldhetek visszajelzést?</summary><p>Válassza a NotepadEX-ben a ? &gt; Submit Feedback... parancsot, vagy nyisson egy funkciókérést a GitHubon.</p></details>
+<details class="faq"><summary>Hogyan segíthetek?</summary><p>Jelentsen hibákat, javasoljon funkciókat, fordítson, vagy küldjön pull requestet. A kód a <a href="{{repo}}">GitHubon</a> található.</p></details>

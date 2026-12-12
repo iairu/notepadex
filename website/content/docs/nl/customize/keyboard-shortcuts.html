@@ -1,0 +1,43 @@
+<!--
+title: Sneltoetsen en de Sneltoetsen-mapper
+nav: Sneltoetsen
+seo: Sneltoetsen en de Sneltoetsen-mapper
+description: NotepadEX heeft de sneltoetsen van Notepad++. Wijzig ze in Instellingen > Sneltoetsen-mapper, ook voor macro's, Uitvoeren-opdrachten en Scintilla-toetsen.
+-->
+<p>NotepadEX heeft de sneltoetsen van Notepad++, dus je vingers kennen het al. De enige wijziging: <kbd>Ctrl+Shift+P</kbd> opent het <a href="/docs/customize/title-bar-and-palette/">opdrachtenpalet</a> in plaats van een macro af te spelen, tenzij je het palet uitzet. Elke sneltoets kun je wijzigen.</p>
+
+<h2 id="mac">Op macOS</h2>
+<div class="os">
+<div data-os="mac" data-label="macOS"><p>Sneltoetsen gebruiken de <kbd>Control</kbd>-toets, zoals in de menu's staat (<kbd>Ctrl+S</kbd> slaat op), niet <kbd>Command</kbd>, dus ze zijn hetzelfde als op Windows en Linux.</p></div><!-- /panel -->
+<div data-os="windows,linux,web" data-label="Windows, Linux en web"><p>Sneltoetsen zijn zoals in Notepad++. In de web-app houdt de browser een paar toetsen voor zichzelf, zoals <kbd>Ctrl+N</kbd>, <kbd>Ctrl+T</kbd> en <kbd>Ctrl+W</kbd> in sommige browsers; gebruik daarvoor het menu of het opdrachtenpalet.</p></div><!-- /panel -->
+</div><!-- /os -->
+
+<h2 id="common">Veelgebruikte sneltoetsen</h2>
+<table>
+<thead><tr><th>Toetsen</th><th>Opdracht</th></tr></thead>
+<tbody>
+<tr><td><kbd>Ctrl+Shift+P</kbd></td><td>Opdrachtenpalet</td></tr>
+<tr><td><kbd>Ctrl+N</kbd>, <kbd>Ctrl+O</kbd>, <kbd>Ctrl+S</kbd></td><td>Nieuw, Openen, Opslaan</td></tr>
+<tr><td><kbd>Ctrl+Tab</kbd></td><td>Volgend document</td></tr>
+<tr><td><kbd>Ctrl+F</kbd>, <kbd>Ctrl+H</kbd>, <kbd>Ctrl+Shift+F</kbd></td><td>Zoeken, Vervangen, Zoeken in bestanden</td></tr>
+<tr><td><kbd>F3</kbd>, <kbd>Shift+F3</kbd></td><td>Volgende, vorige zoeken</td></tr>
+<tr><td><kbd>Ctrl+G</kbd></td><td>Naar regel gaan</td></tr>
+<tr><td><kbd>Ctrl+D</kbd></td><td>De regel of selectie dupliceren</td></tr>
+<tr><td><kbd>Ctrl+L</kbd>, <kbd>Ctrl+Shift+L</kbd></td><td>De regel knippen, de regel verwijderen</td></tr>
+<tr><td><kbd>Ctrl+Shift+Up</kbd>, <kbd>Ctrl+Shift+Down</kbd></td><td>De regel omhoog, omlaag verplaatsen</td></tr>
+<tr><td><kbd>Ctrl+Q</kbd></td><td>Commentaar aan/uit</td></tr>
+<tr><td><kbd>Ctrl+Space</kbd></td><td>Het woord of de functie aanvullen</td></tr>
+<tr><td><kbd>Ctrl+F2</kbd>, <kbd>F2</kbd></td><td>Bladwijzer aan/uit, volgende bladwijzer</td></tr>
+<tr><td><kbd>Alt</kbd>+slepen</td><td>Kolomselectie</td></tr>
+<tr><td><kbd>F11</kbd>, <kbd>F12</kbd></td><td>Volledig scherm, Post-It</td></tr>
+</tbody>
+</table>
+
+<h2 id="mapper">Een sneltoets wijzigen</h2>
+<ol class="steps" data-howto="Een sneltoets wijzigen in NotepadEX">
+<li>Kies <b>Instellingen &gt; Sneltoetsen-mapper...</b>.</li>
+<li>Kies het tabblad: <b>Hoofdmenu</b>, <b>Macro's</b>, <b>Uitvoer-opdrachten</b>, <b>Plugin-opdrachten</b> of <b>Scintilla-opdrachten</b> (de eigen toetsen van de editor). Typ in <b>Filter</b> om een opdracht te vinden.</li>
+<li>Dubbelklik erop, of selecteer de opdracht en klik op <b>Wijzigen</b>. Vink zo nodig <b>Ctrl</b>, <b>Alt</b> en <b>Shift</b> aan, kies de toets en klik op <b>OK</b>.</li>
+</ol>
+<p>Een sneltoets die al door een andere opdracht wordt gebruikt, wordt onderaan het venster als conflict gemeld. <b>Wissen</b> verwijdert een sneltoets, en <b>Verwijderen</b> verwijdert een macro of Uitvoeren-opdracht.</p>
+<p>Sneltoetsen worden bewaard in <code>shortcuts.xml</code> in de instellingenmap, in de indeling van Notepad++, dus je kunt de jouwe uit Notepad++ kopiëren. <b>Uitvoeren &gt; shortcuts.xml valideren</b> controleert het bestand nadat je het met de hand hebt bewerkt.</p>

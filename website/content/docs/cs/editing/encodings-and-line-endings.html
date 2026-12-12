@@ -1,0 +1,34 @@
+<!--
+title: Kódování a konce řádků
+seo: Kódování a konce řádků (UTF-8, CRLF)
+description: Jak NotepadEX čte a zapisuje UTF-8, UTF-8 s BOM, UTF-16 a starší kódové stránky a jak zobrazit a převést konce řádků Windows, Unix a Mac.
+-->
+<p>Stavový řádek ukazuje kódování a konec řádku aktuálního dokumentu, například <b>UTF-8</b> a <b>Windows (CR LF)</b>. NotepadEX zachovává obojí tak, jak to soubor měl, dokud to nezměníte.</p>
+
+<h2>Kódování</h2>
+<p>Menu <b>Formát</b> má dva druhy položek a rozdíl mezi nimi je důležitý:</p>
+<ul>
+<li><b>ANSI, UTF-8, UTF-8-BOM, UTF-16 BE BOM, UTF-16 LE BOM</b> a podmenu <b>Výběr znakové sady</b> <i>znovu načtou soubor</i> v daném kódování. Použijte je, když se soubor otevřel se špatnými znaky, například <code>Ã©</code> místo <code>é</code>.</li>
+<li><b>Konvertovat do ANSI, Konvertovat do UTF-8</b> a další položky <b>Konvertovat do</b> <i>zachovají text</i> a změní kódování, ve kterém se uloží. Použijte je, když chcete soubor převést do UTF-8.</li>
+</ul>
+<p>Podmenu <b>Výběr znakové sady</b> obsahuje starší kódové stránky podle oblastí, například Windows-1250 pro střední Evropu, Windows-1251 pro azbuku, Shift-JIS pro japonštinu, GB2312 a Big5 pro čínštinu a kódové stránky OEM z DOSu.</p>
+<p>Nové dokumenty používají kódování nastavené ve <b>Volby &gt; Nový dokument</b>, výchozí je UTF-8. Volba <b>Aplikovat při otevř. ANSI-souboru</b> na téže stránce zachází se soubory bez speciálních znaků jako s UTF-8.</p>
+<div class="callout"><p>NotepadEX spolehlivě rozpozná UTF-8, UTF-16 a soubory se značkou pořadí bajtů (BOM). Uhodnout, jakou starší kódovou stránku používá starý soubor, je těžší; pokud znaky vypadají špatně, vyberte správnou v <b>Formát &gt; Výběr znakové sady</b>.</p></div>
+
+<h2>Konce řádků</h2>
+<table>
+<thead><tr><th>Název</th><th>Znaky</th><th>Kde se používá</th></tr></thead>
+<tbody>
+<tr><td>Windows (CR LF)</td><td><code>\r\n</code></td><td>Soubory Windows</td></tr>
+<tr><td>Unix (LF)</td><td><code>\n</code></td><td>Linux, macOS a většina zdrojového kódu</td></tr>
+<tr><td>Macintosh (CR)</td><td><code>\r</code></td><td>Klasický Mac OS před rokem 2001</td></tr>
+</tbody>
+</table>
+<p>Dokument převedete pomocí <b>Úpravy &gt; Konverze konců řádků (EOL)</b>. Nové dokumenty používají konec řádku nastavený ve <b>Volby &gt; Nový dokument</b>.</p>
+<p>Konce řádků zobrazíte přes <b>Zobrazit &gt; Ukázat symboly &gt; Zobrazit konce řádků</b>: CR a LF se objeví jako malé štítky na konci každého řádku.</p>
+
+<h2>Soubory se smíšenými konci řádků</h2>
+<p>Soubor může obsahovat více druhů konců řádků, například po kopírování textu mezi systémy. <b>Úpravy &gt; Konverze konců řádků (EOL)</b> je všechny sjednotí. Najdete je hledáním <code>\r\n</code> nebo <code>\n</code> v režimu <b>Rozšířený</b>.</p>
+
+<h2>Velké soubory</h2>
+<p><b>Volby &gt; Výkon</b> určuje velikost, nad kterou je soubor považován za velký: NotepadEX pak vypne funkce, které u velkých souborů stojí čas, jako je zvýrazňování syntaxe, chytré zvýrazňování, párování závorek a zalamování řádků, takže i log o stovkách megabajtů se otevře a posouvá rychle.</p>

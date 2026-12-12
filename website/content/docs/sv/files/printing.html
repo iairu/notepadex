@@ -1,0 +1,39 @@
+<!--
+title: Skriv ut och spara som PDF
+nav: Utskrift
+seo: Skriv ut ett dokument eller spara det som PDF
+description: Skriv ut ett dokument från NotepadEX med syntaxfärger, radnummer, marginaler, sidhuvud och sidfot, eller spara det som PDF, på alla system och webben.
+-->
+<p><b>Arkiv &gt; Skriv ut...</b> (<kbd>Ctrl+P</kbd>) skriver ut det aktiva dokumentet med dess syntaxfärger, upplagt enligt inställningarna i <b>Inställningar &gt; Inställningar &gt; Utskrift</b>.</p>
+
+<h2>Skriv ut eller spara som PDF</h2>
+<p>NotepadEX gör om dokumentet till en utskriftsklar sida och öppnar den i din webbläsare tillsammans med webbläsarens utskriftsdialog. Den dialogen listar alla skrivare på datorn och erbjuder <b>Spara som PDF</b> på alla system, så utskrift fungerar likadant överallt.</p>
+<figure><img src="/docs-img/print-page.webp" alt="En utskriven sida av en Rust-fil med radnummer och syntaxfärger, filens sökväg och datumet i sidhuvudet och sidnumret i sidfoten"><figcaption>En utskriven sida, med sidhuvud och sidfot.</figcaption></figure>
+<div class="os">
+<div data-os="windows,mac,linux" data-label="Skrivbord"><p>Sidan öppnas i din standardwebbläsare. Välj skrivaren, eller <b>Spara som PDF</b> (<b>Microsoft Print to PDF</b> i Windows fungerar också), och skriv ut.</p></div><!-- /panel -->
+<div data-os="web" data-label="Webbapp"><p>Sidan öppnas i en ny webbläsarflik. Om inget öppnas tillåter du popup-fönster för webbplatsen och skriver ut igen.</p></div><!-- /panel -->
+</div><!-- /os -->
+<p><b>Arkiv &gt; Snabbutskrift</b> skriver ut samma sida utan att först stanna vid inställningarna; i praktiken hamnar båda i webbläsarens dialog.</p>
+
+<h2>Utskriftsinställningar</h2>
+<p><b>Inställningar &gt; Inställningar &gt; Utskrift</b> har samma alternativ som i Notepad++:</p>
+<figure><img src="/docs-img/prefs-print.webp" alt="Sidan Utskrift i Inställningar med radnummer, färginställningar, marginaler och delarna i sidhuvud och sidfot"><figcaption>Inställningar &gt; Utskrift.</figcaption></figure>
+<ul>
+<li><b>Skriv ut radnummer</b>: radnumren till vänster om varje rad.</li>
+<li><b>Skriv ut sidmatning som sidbrytning</b>: ett sidmatningstecken (<code>\f</code>) börjar en ny sida.</li>
+<li><b>Färginställningar</b>: <b>WYSIWYG</b> (som på skärmen, med bakgrund), <b>Invertera</b>, <b>Svart på vitt</b> eller <b>Ingen bakgrundsfärg</b> (färgerna på vitt papper).</li>
+<li><b>Marginalinställningar</b>, i millimeter. 0 överlåter marginalen åt skrivaren.</li>
+<li><b>Sidhuvud och sidfot</b>: vänster, mittre och höger del, var och en i fetstil eller kursiv om du vill.</li>
+</ul>
+<h3>Variabler i sidhuvud och sidfot</h3>
+<p>Välj en variabel i <b>Variabel:</b> och klicka på <b>Lägg till</b> för att lägga in den i en del. De upprepas på varje utskriven sida:</p>
+<table>
+<thead><tr><th>Variabel</th><th>Skrivs ut som</th></tr></thead>
+<tbody>
+<tr><td><code>$(FULL_CURRENT_PATH)</code></td><td>Filens fullständiga sökväg</td></tr>
+<tr><td><code>$(FILE_NAME)</code></td><td>Filens namn</td></tr>
+<tr><td><code>$(CURRENT_PRINTING_PAGE)</code></td><td>Sidnumret</td></tr>
+<tr><td><code>$(SHORT_DATE)</code>, <code>$(LONG_DATE)</code>, <code>$(TIME)</code></td><td>Datum och tid för utskriften</td></tr>
+</tbody>
+</table>
+<p>Från en terminal skriver <code>notepadex -quickPrint file.txt</code> ut filen och stänger sedan igen.</p>

@@ -1,0 +1,44 @@
+<!--
+title: Fenster, angedockte Fenster und Tabs ziehen
+nav: Fenster und Seitenfenster
+seo: Mehrere Fenster, Tabs ziehen, Fenster andocken
+description: Ziehen Sie einen Tab in ein neues oder anderes Fenster, und docken Sie die Seitenfenster an jeder Kante an oder lassen Sie sie schweben.
+-->
+<p>NotepadEX kann mehrere Fenster nebeneinander ausführen, und Tabs wandern per Drag &amp; Drop zwischen ihnen, samt ungespeicherter Änderungen. Die Fenster rund um den Editor, von Ordner als Arbeitsbereich bis zum Terminal, können an jeder Seite des Fensters sitzen oder darüber schweben.</p>
+
+<h2 id="windows">Mehrere Fenster</h2>
+<figure><img src="/docs-img/tab-drag-new-window.webp" alt="Drei NotepadEX-Fenster auf einem Bildschirm, eines davon entstanden, indem ein Tab aus einem anderen Fenster gezogen wurde"><figcaption>Ein Tab, in ein eigenes Fenster gezogen.</figcaption></figure>
+<div class="os">
+<div data-os="windows,mac,linux" data-label="Desktop">
+<ul>
+<li>Ziehen Sie einen Tab aus der Tableiste und lassen Sie ihn außerhalb jedes NotepadEX-Fensters los: Er öffnet sich in einem neuen Fenster an der Stelle, an der Sie ihn losgelassen haben.</li>
+<li>Lassen Sie ihn stattdessen über einem anderen NotepadEX-Fenster los, wandert er in dieses Fenster.</li>
+<li>In beiden Fällen behält das Dokument seine ungespeicherten Änderungen: Unterwegs wird nichts gespeichert und nichts geht verloren.</li>
+<li>Klicken Sie mit der rechten Maustaste auf einen Tab und wählen Sie <b>Datei verschieben/duplizieren &gt; In neue Instanz verschieben</b> oder <b>In neue Instanz duplizieren</b>, wie in Notepad++.</li>
+<li>Führen Sie <code>notepadex --new-window</code> (oder <code>-multiInst</code>) aus, um aus einem Terminal ein neues Fenster zu öffnen.</li>
+</ul>
+<p>Jedes Fenster hat eigene Tabs und eine eigene Sitzung, und Fenster lassen sich <a href="/docs/sync/synced-sessions/">über Ihre Geräte hinweg synchronisieren</a>.</p>
+</div><!-- /panel -->
+<div data-os="web" data-label="Web-App">
+<p>Die Web-App hat nur ein Fenster, daher verschiebt das Ziehen eines Tabs ihn nur an eine andere Stelle der Tableiste. Öffnen Sie die Web-App in einem zweiten Browser-Tab, um ein zweites Fenster zu erhalten.</p>
+</div><!-- /panel -->
+</div><!-- /os -->
+<p>Um zwei Dokumente im selben Fenster zu zeigen, verwenden Sie stattdessen die zweite Ansicht: Klicken Sie mit der rechten Maustaste auf einen Tab und wählen Sie <b>Datei verschieben/duplizieren &gt; In zweite Ansicht verschieben</b> oder <b>In zweite Ansicht duplizieren</b>. Siehe <a href="/docs/editing/tabs-and-views/">Tabs und Ansichten</a>.</p>
+
+<h2 id="panels">Fenster</h2>
+<p>Die Fenster des Menüs Ansicht (Ordner als Arbeitsbereich, Dokumentenliste, Miniaturansicht, Funktionsliste, die Projektfenster, Verlauf der Zwischenablage, die ASCII-Zeichentabelle) und die, die NotepadEX hinzufügt (Git, Markdown Preview, das Terminal, Suchergebnisse), werden alle auf dieselbe Weise angedockt.</p>
+<figure><img src="/docs-img/panels.webp" alt="NotepadEX mit dem Fenster Ordner als Arbeitsbereich links, zwei Dokumenten in Tabs sowie Miniaturansicht und Funktionsliste rechts"><figcaption>Fenster, an beiden Seiten des Editors angedockt.</figcaption></figure>
+<h3>Ein Fenster verschieben</h3>
+<ol class="steps" data-howto="Ein Fenster an einer anderen Seite des NotepadEX-Fensters andocken">
+<li>Ziehen Sie das Fenster an seiner Titelzeile, der Leiste mit seinem Namen.</li>
+<li>Bewegen Sie es in die Nähe einer Kante des Fensters. Die Kante leuchtet dort auf, wo das Fenster andocken wird.</li>
+<li>Lassen Sie es los. Woanders losgelassen, schwebt das Fenster an dieser Stelle.</li>
+</ol>
+<figure><img src="/docs-img/dock-drag.webp" alt="Ein Fenster wird an den rechten Rand des Fensters gezogen, der dort gelb hervorgehoben ist, wo es andocken wird"><figcaption>Ein Fenster ziehen: Die Kante, an der es andocken wird, leuchtet auf.</figcaption></figure>
+<h3>Über ein Menü andocken</h3>
+<p>Die Schaltfläche ▾ in der Titelzeile öffnet ein Menü mit <b>Dock Left</b>, <b>Dock Right</b>, <b>Dock Top</b>, <b>Dock Bottom</b> und <b>Unpin (Float)</b>. Die Schaltfläche × schließt das Fenster.</p>
+<figure><img src="/docs-img/dock-menu.webp" alt="Das Andockmenü in der Titelzeile eines Fensters mit Dock Left, Dock Right, Dock Top, Dock Bottom und Unpin (Float)"><figcaption>Das Andockmenü.</figcaption></figure>
+<h3>Schwebende Fenster</h3>
+<p>Ein gelöstes Fenster schwebt in einem eigenen Fenster über dem Editor, das Sie verschieben und in der Größe ändern können. Docken Sie es über sein Menü ▾ oder durch Ziehen an eine Kante wieder an.</p>
+<figure><img src="/docs-img/panels-floating.webp" alt="Das Git-Fenster und das Terminal schwebend über dem Editor"><figcaption>Schwebende Fenster.</figcaption></figure>
+<p>Fenster, die an derselben Seite angedockt sind, teilen sie sich, mit einem Tab für jedes unten. Wo jedes Fenster war, wird für den nächsten Start gespeichert.</p>

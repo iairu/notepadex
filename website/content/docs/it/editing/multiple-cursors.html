@@ -1,0 +1,42 @@
+<!--
+title: Cursori multipli e modifica a colonne
+nav: Cursori multipli
+seo: Cursori multipli e modifica a colonne
+description: Modifica molti punti insieme in NotepadEX: cursori con Ctrl+clic, ogni occorrenza di una parola, selezioni a colonne e Modifica alle colonne.
+-->
+<p>NotepadEX può scrivere, cancellare e incollare in molti punti contemporaneamente. Ci sono tre modi per avere più cursori: aggiungerli con un clic, selezionare le occorrenze di una parola, oppure selezionare un rettangolo di testo.</p>
+
+<h2>Aggiungere cursori con il mouse</h2>
+<p>Tieni premuto <kbd>Ctrl</kbd> e fai clic per aggiungere un cursore, oppure tieni premuto <kbd>Ctrl</kbd> e trascina per aggiungere un'altra selezione. Tutto ciò che scrivi, cancelli o incolli avviene allora su ogni cursore. Premi <kbd>Esc</kbd> per tornare a un solo cursore.</p>
+<p>Serve <b>Preferenze &gt; Modifica 2 &gt; Multi-Modifica &gt; Enable Multi-Editing</b>, attivo di default.</p>
+
+<h2>Selezionare ogni occorrenza di una parola</h2>
+<p>Metti il cursore su una parola o seleziona del testo, poi usa <b>Modifica &gt; Effettua la Selezione Multipla di tutto</b> per selezionare ogni occorrenza nel documento, oppure <b>Modifica &gt; Effettua la Selezione Multipla successiva</b> per aggiungere la successiva ogni volta. Ognuno ha quattro varianti: ignora maiuscole/minuscole e parola intera, distingui solo maiuscole/minuscole, solo parola intera, e distingui maiuscole/minuscole e parola intera.</p>
+<ul>
+<li><b>Annulla l'ultima Multi-Selezione aggiunta</b> toglie l'ultima occorrenza aggiunta.</li>
+<li><b>Skip Current Go to Next Multi-select</b> salta un'occorrenza che non vuoi.</li>
+</ul>
+<p>Questi comandi non hanno tasti di default. Assegna loro i tasti che conosci da altri editor, come <kbd>Ctrl+D</kbd> o <kbd>Ctrl+Shift+L</kbd>, in <a href="/docs/customize/keyboard-shortcuts/">Configurazione &gt; Tasti di scelta rapida</a>.</p>
+<figure><img src="/docs-img/multi-select-all.webp" alt="Un file Rust in cui ogni occorrenza della parola item è selezionata contemporaneamente dopo Multi-select All"><figcaption>La selezione multipla di tutto seleziona ogni <code>item</code>; scrivendo li sostituisci tutti.</figcaption></figure>
+
+<h2>Selezione a colonne (rettangolare)</h2>
+<ul>
+<li>Tieni premuto <kbd>Alt</kbd> e trascina con il mouse, oppure tieni premuto <kbd>Alt+Shift</kbd> e usa i tasti freccia.</li>
+<li><b>Modifica &gt; Inizio/Fine selezione in modalità Selezione-Colonna</b> (<kbd>Alt+Shift+B</kbd>) segna un angolo, poi l'altro dopo che hai spostato il cursore.</li>
+<li>Scrivere in una selezione a colonne scrive su ogni riga; una selezione a colonne vuota funziona come una colonna di cursori.</li>
+</ul>
+<figure><img src="/docs-img/column-typing.webp" alt="Una colonna di cursori all'inizio di cinque righe, dove digitando due barre le si commenta tutte insieme"><figcaption>Digitare <code>//</code> in una selezione a colonne commenta cinque righe in una volta.</figcaption></figure>
+
+<h2>Modifica alle colonne</h2>
+<p><b>Modifica &gt; Modifica alle colonne</b> (<kbd>Alt+C</kbd>) riempie una selezione a colonne, o ogni riga dal cursore in giù, con testo o numeri:</p>
+<ul>
+<li><b>Testo da inserire</b> mette lo stesso testo su ogni riga.</li>
+<li><b>Numero da inserire</b> conta in avanti: imposta il numero iniziale, l'incremento e quante volte si ripete ogni numero, in decimale, esadecimale, ottale o binario, con zeri o spazi iniziali.</li>
+</ul>
+<figure><img src="/docs-img/column-editor.webp" alt="La finestra Column / Multi-Selection Editor con Number to Insert selezionato, il formato impostato su decimale e i campi per numero iniziale, incremento, ripetizione e riempimento iniziale"><figcaption>Modifica alle colonne.</figcaption></figure>
+
+<h2>Suggerimenti</h2>
+<ul>
+<li><kbd>Home</kbd> e <kbd>End</kbd> spostano ogni cursore all'inizio o alla fine della propria riga.</li>
+<li>Per cambiare il testo in ogni riga che corrisponde a uno schema, spesso è più rapido <a href="/docs/search/find-and-replace/">Sostituisci</a> con un'<a href="/docs/search/regular-expressions/">espressione regolare</a>.</li>
+</ul>

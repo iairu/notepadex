@@ -1,0 +1,19 @@
+<!--
+title: 集成
+seo: 集成：Claude、MCP、Gist、Webhook
+description: 通过 MCP 将 NotepadEX 连接到 Claude 和其他 AI 助手，把文档分享为 GitHub Gist 或发送到 Slack 和 Discord 的 Webhook，并与 Dropbox 同步。
+-->
+<p>NotepadEX 可以在同一个地方连接编辑器周边的各种服务：<b>设置 &gt; 首选项 &gt; Integrations</b>，或者 <b>工具 &gt; Integrations &gt; Integration Settings...</b>。每项集成在你设置之前都处于关闭状态，而且都不需要 NotepadEX 账号。</p>
+<figure><img src="/docs-img/prefs-integrations.webp" alt="首选项的 Integrations 页面，包含通过 MCP 连接 AI 助手、GitHub Gist、Chat Webhook 和 Dropbox 几个部分"><figcaption>首选项 &gt; Integrations。</figcaption></figure>
+<table>
+<thead><tr><th>集成</th><th>作用</th><th>适用范围</th></tr></thead>
+<tbody>
+<tr><td><a href="/docs/integrations/claude-mcp/">Claude（MCP 服务器）</a></td><td>让 Claude Code 和 Claude Desktop 读取和编辑在 NotepadEX 中打开的文档</td><td>桌面版</td></tr>
+<tr><td><a href="/docs/integrations/mcp-clients/">其他 AI 助手</a></td><td>为 Cursor、带 GitHub Copilot 的 VS Code、Windsurf、Zed、OpenAI Codex CLI 和 Gemini CLI 提供同样的功能</td><td>桌面版</td></tr>
+<tr><td><a href="/docs/integrations/gist-and-webhooks/">GitHub Gist</a></td><td>将选中内容或整个文档分享为 Gist，并复制其地址</td><td>桌面版</td></tr>
+<tr><td><a href="/docs/integrations/gist-and-webhooks/#webhooks">聊天 Webhook</a></td><td>将选中内容或整个文档发送到 Slack、Discord、Mattermost、Google Chat 或任何接收 JSON 的 URL</td><td>桌面版</td></tr>
+<tr><td><a href="/docs/sync/dropbox-sync/">Dropbox</a></td><td>让你打开的文档出现在每一台设备上</td><td>桌面版和网页版</td></tr>
+<tr><td><a href="/docs/integrations/context-servers/">上下文服务器</a></td><td>运行扩展提供的 MCP 服务器或你自己的服务器，并将其工具的输出插入文档</td><td>桌面版</td></tr>
+</tbody>
+</table>
+<div class="callout"><p>网页版没有 MCP 服务器，而且浏览器不允许网页向 Webhook 发送内容，也不允许保存用于 API 的 GitHub 令牌，因此这些控件在网页版中显示为灰色。Dropbox 同步在网页版中同样可用。</p></div>

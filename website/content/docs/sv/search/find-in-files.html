@@ -1,0 +1,29 @@
+<!--
+title: Sök i filer
+seo: Sök och ersätt i filer och mappar
+description: Sök och ersätt i en mapp och dess undermappar med Sök i filer: filter, dolda mappar, Sök i projekt och filer som du inte har öppnat.
+-->
+<p>Sök i filer söker i alla filer i en mapp utan att öppna dem, och listar träffarna i panelen <a href="/docs/search/search-results/">Sökresultat</a>. Tryck på <kbd>Ctrl+Shift+F</kbd> eller välj <b>Sök &gt; Sök i filer</b>.</p>
+<figure><img src="/docs-img/search-results.webp" alt="Panelen Sökresultat under redigeraren som listar träffar för ett ord i flera Rust-filer, grupperade per fil med radnummer och det hittade ordet framhävt"><figcaption>Resultat från Sök i filer, grupperade per fil.</figcaption></figure>
+
+<h2>Sök i en mapp</h2>
+<ol class="steps" data-howto="Sök i alla filer i en mapp med NotepadEX">
+<li>Tryck på <kbd>Ctrl+Shift+F</kbd>.</li>
+<li>Skriv det du vill hitta i <b>Sök efter</b>.</li>
+<li>I <b>Filter</b> anger du filerna som ska genomsökas, åtskilda med blanksteg: <code>*.rs *.toml</code>, eller <code>*.*</code> för alla filer. Börja ett filter med <code>!</code> för att utesluta filer: <code>*.* !*.min.js</code>. Ett filter som <code>!\target</code> utesluter en mapp.</li>
+<li>I <b>Mapp</b> väljer du mappen med knappen <b>…</b>, eller klickar på <b>&lt;&lt;</b> för att använda det aktuella dokumentets mapp.</li>
+<li>Kryssa i <b>I alla undermappar</b> för att söka under den, och <b>I dolda mappar</b> för att ta med mappar som <code>.git</code>.</li>
+<li>Klicka på <b>Sök alla</b>.</li>
+</ol>
+<p>Matcha skiftläge, hela ord och sökläget, även <a href="/docs/search/regular-expressions/">reguljära uttryck</a>, fungerar som i ett enskilt dokument.</p>
+
+<h2>Ersätt i filer</h2>
+<p>Fyll i <b>Ersätt med</b> och klicka på <b>Ersätt i filer</b>. NotepadEX ber om bekräftelse och ändrar och sparar sedan varje matchande fil, även filer som inte är öppna.</p>
+<div class="callout warn"><p><b>Ersätt i filer kan inte ångras</b> för filer som inte var öppna, eftersom de sparas direkt. Använd <b>Sök alla</b> först för att kontrollera träffarna, och arbeta i en mapp under git, där <a href="/docs/code/git/">Git</a> visar och återställer ändringar.</p></div>
+
+<h2>Sök i projekt</h2>
+<p>Fliken <b>Sök i projekt</b> söker i filerna i <a href="/docs/files/workspace-and-projects/">projektpanelerna</a> i stället för i en mapp. Kryssa i projektpanel 1, 2 eller 3 och välj sedan <b>Sök alla</b> eller <b>Ersätt i projekt</b>.</p>
+
+<h2>Nätverksmappar</h2>
+<p>När filer öppnas från en nätverksresurs (<code>\\server\share</code>) loggar Windows in på den servern. Innan NotepadEX på egen hand öppnar sådana sökvägar, till exempel från en session, visar det en <b>Network Path Warning</b> där du kan tillåta servern en gång eller alltid.</p>
+<figure><img src="/docs-img/network-path-warning.webp" alt="Dialogrutan Network Path Warning som frågar om en fil ska läsas in från en nätverksserver, med Skip, Always load from this server och Always load network paths"><figcaption>Network Path Warning.</figcaption></figure>

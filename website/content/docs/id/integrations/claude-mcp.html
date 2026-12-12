@@ -1,0 +1,94 @@
+<!--
+title: Menghubungkan Claude dengan server MCP
+nav: Claude (server MCP)
+seo: Menghubungkan Claude Code dan Desktop (MCP)
+description: Aktifkan server MCP bawaan NotepadEX agar Claude Code dan Claude Desktop bisa membaca, mencari, dan menyunting dokumen terbuka, termasuk yang belum disimpan.
+-->
+<p>NotepadEX punya server <a href="https://modelcontextprotocol.io" rel="noopener">Model Context Protocol</a> (MCP) bawaan. Dengan server ini aktif, Claude bisa bekerja dengan dokumen yang terbuka di editor Anda: teksnya persis seperti di layar, termasuk perubahan yang belum disimpan. Minta Claude membaca berkas yang sedang Anda lihat, mencari sesuatu di seluruh tab yang terbuka, atau membuat suntingan yang kemudian Anda tinjau dan simpan.</p>
+<figure><img src="/docs-img/prefs-mcp-server.webp" alt="Halaman MCP Server di Preferensi dengan kotak centang untuk mengaktifkan server, port-nya, opsi Allow changes, dan perintah untuk menghubungkan Claude Code dan Claude Desktop"><figcaption>Preferensi &gt; MCP Server.</figcaption></figure>
+
+<h2 id="turn-on">Mengaktifkan server</h2>
+<ol class="steps" data-howto="Mengaktifkan server MCP NotepadEX">
+<li>Pilih <b>Pengaturan &gt; Preferensi &gt; MCP Server</b>.</li>
+<li>Centang <b>Enable the MCP server for Claude and other AI assistants</b>. Halaman itu menampilkan alamat yang didengarkannya, secara bawaan <code>http://127.0.0.1:39217/mcp</code>.</li>
+<li>Hapus centang <b>Allow changes to documents (edit, save, run commands)</b> jika asisten sebaiknya hanya membaca, mencari, dan membuka dokumen.</li>
+</ol>
+<p>Server ini mati secara bawaan, dan tidak ada yang mendengarkan sampai Anda mengaktifkannya. Server hanya mendengarkan di komputer Anda sendiri (127.0.0.1) dan menolak permintaan yang tidak berasal dari komputer itu, sehingga mesin lain dan halaman web tidak bisa menjangkaunya. Ubah <b>Port</b> jika 39217 sudah dipakai. Bila beberapa jendela NotepadEX terbuka, jendela pertama yang menjawab.</p>
+
+<h2 id="claude-code">Claude Code</h2>
+<p>Klik <b>Copy Claude Code Command</b> lalu jalankan di terminal, atau ketik sendiri:</p>
+<pre><code>claude mcp add --transport http notepadex http://127.0.0.1:39217/mcp</code></pre>
+<p>Tambahkan <code>--scope user</code> agar NotepadEX ada di setiap proyek. Di Claude Code, <code>/mcp</code> menunjukkan apakah koneksinya tersambung.</p>
+
+<h2 id="claude-desktop">Claude Desktop</h2>
+<p>Claude Desktop menjalankan server lokalnya sebagai program, dan <code>notepadex --mcp-stdio</code> adalah program itu: ia meneruskan pesan Claude ke NotepadEX yang sedang berjalan, dan menjalankan NotepadEX bila belum berjalan.</p>
+<ol class="steps" data-howto="Menghubungkan Claude Desktop ke NotepadEX">
+<li>Klik <b>Copy Claude Desktop Config</b>. Tombol ini menyalin entri di bawah dengan jalur NotepadEX Anda.</li>
+<li>Di Claude Desktop, pilih <b>Settings &gt; Developer &gt; Edit Config</b> untuk membuka <code>claude_desktop_config.json</code>.</li>
+<li>Tambahkan entri itu di bawah <code>mcpServers</code>, simpan, lalu jalankan ulang Claude Desktop.</li>
+</ol>
+<div class="os">
+<div data-os="windows" data-label="Windows">
+<pre><code>{
+  "mcpServers": {
+    "notepadex": {
+      "command": "C:\\Program Files\\NotepadEX\\notepadex.exe",
+      "args": ["--mcp-stdio"]
+    }
+  }
+}</code></pre>
+</div><!-- /panel -->
+<div data-os="mac" data-label="macOS">
+<pre><code>{
+  "mcpServers": {
+    "notepadex": {
+      "command": "/Applications/NotepadEX.app/Contents/MacOS/notepadex",
+      "args": ["--mcp-stdio"]
+    }
+  }
+}</code></pre>
+</div><!-- /panel -->
+<div data-os="linux" data-label="Linux">
+<pre><code>{
+  "mcpServers": {
+    "notepadex": {
+      "command": "/usr/bin/notepadex",
+      "args": ["--mcp-stdio"]
+    }
+  }
+}</code></pre>
+</div><!-- /panel -->
+<div data-os="web" data-label="Aplikasi web"><p>Aplikasi web tidak bisa menjalankan server, jadi hubungkan Claude ke program desktop.</p></div><!-- /panel -->
+</div><!-- /os -->
+
+<h2 id="tools">Apa yang bisa dilakukan Claude</h2>
+<p>Dokumen dirujuk dengan id dari <code>list_documents</code>, jalur lengkapnya, atau nama tabnya. Tanpa itu, sebuah tool bekerja pada dokumen aktif.</p>
+<table>
+<thead><tr><th>Tool</th><th>Fungsinya</th><th>Perlu "Allow changes"</th></tr></thead>
+<tbody>
+<tr><td><code>list_documents</code></td><td>Tab yang terbuka: id, nama, jalur, bahasa, perubahan yang belum disimpan, mana yang aktif</td><td></td></tr>
+<tr><td><code>read_document</code></td><td>Teksnya, atau rentang baris, dengan nomor baris jika diinginkan</td><td></td></tr>
+<tr><td><code>get_selection</code></td><td>Kursor dan teks dari setiap pilihan</td><td></td></tr>
+<tr><td><code>search</code></td><td>Temuan di semua dokumen yang terbuka atau di satu dokumen: teks atau regex, cocokkan huruf besar/kecil, seluruh kata</td><td></td></tr>
+<tr><td><code>open_file</code></td><td>Membuka berkas, atau beralih ke berkas itu</td><td></td></tr>
+<tr><td><code>new_document</code></td><td>Dokumen baru tanpa judul, dengan teks jika diinginkan</td><td></td></tr>
+<tr><td><code>activate_document</code></td><td>Beralih ke sebuah tab</td><td></td></tr>
+<tr><td><code>select_range</code></td><td>Memilih sebuah rentang dan menggulir ke sana, untuk menunjukkan sebuah tempat kepada Anda</td><td></td></tr>
+<tr><td><code>close_document</code></td><td>Menutup tab; bila ada perubahan yang belum disimpan, NotepadEX bertanya kepada Anda</td><td></td></tr>
+<tr><td><code>list_commands</code></td><td>Perintah menu, beserta judulnya</td><td></td></tr>
+<tr><td><code>replace_text</code></td><td>Mengganti potongan teks yang persis, sekali atau di semua tempat</td><td>ya</td></tr>
+<tr><td><code>insert_text</code></td><td>Menyisipkan di posisi kursor atau di baris dan kolom tertentu</td><td>ya</td></tr>
+<tr><td><code>replace_selection</code></td><td>Mengganti teks yang dipilih</td><td>ya</td></tr>
+<tr><td><code>set_document_text</code></td><td>Mengganti seluruh teks</td><td>ya</td></tr>
+<tr><td><code>save_document</code></td><td>Menyimpan, atau menyimpan ke sebuah jalur</td><td>ya</td></tr>
+<tr><td><code>run_command</code></td><td>Menjalankan perintah menu pada dokumen aktif</td><td>ya</td></tr>
+</tbody>
+</table>
+<p>Setiap suntingan yang dibuat Claude adalah satu langkah urungkan: <kbd>Ctrl+Z</kbd> membatalkannya. Tidak ada yang ditulis ke disk sampai Claude memanggil <code>save_document</code> atau Anda menyimpan.</p>
+
+<h2 id="troubleshooting">Jika tidak tersambung</h2>
+<ul>
+<li>Periksa bahwa halaman itu menyatakan server aktif. <b>Cannot listen on port</b> berarti program lain, atau NotepadEX lain, memakai port tersebut: pilih port lain dan perbarui alamatnya di klien Anda.</li>
+<li>Claude Code harus berjalan di komputer yang sama dengan NotepadEX.</li>
+<li>Untuk Claude Desktop, periksa bahwa jalur di konfigurasi adalah tempat NotepadEX terpasang, dan jalankan ulang Claude Desktop setelah menyuntingnya.</li>
+</ul>

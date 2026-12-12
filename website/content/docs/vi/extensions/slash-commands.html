@@ -1,0 +1,17 @@
+<!--
+title: Lệnh gạch chéo
+seo: Chạy lệnh gạch chéo của tiện ích trong NotepadEX
+description: Chạy lệnh gạch chéo của tiện ích Zed từ bảng lệnh NotepadEX, có gợi ý hoàn thành cho đối số, và chèn kết quả của chúng tại vị trí con trỏ.
+-->
+<p>Một số tiện ích Zed mang theo <b>lệnh gạch chéo</b> (slash command): những lệnh nhỏ như <code>/docs</code> hoặc <code>/fetch</code> tạo ra văn bản. Zed chạy chúng cho trợ lý của nó. NotepadEX chạy chúng trực tiếp và chèn kết quả vào tài liệu của bạn.</p>
+<figure><img src="/docs-img/slash-commands.webp" alt="Bảng lệnh với /echo al đã gõ và gợi ý hoàn thành alpha cho đối số"><figcaption>Một lệnh gạch chéo với gợi ý hoàn thành cho đối số.</figcaption></figure>
+
+<h2>Chạy một lệnh gạch chéo</h2>
+<ol class="steps" data-howto="Chạy lệnh gạch chéo của một tiện ích trong NotepadEX">
+<li>Nhấn <kbd>Ctrl+Shift+P</kbd> và thay <code>&gt;</code> bằng <code>/</code>, hoặc chọn <b>Extensions &gt; Slash Commands...</b>. Bảng lệnh liệt kê các lệnh gạch chéo của những tiện ích đang bật.</li>
+<li>Chọn một lệnh, hoặc gõ tên của nó, rồi gõ các đối số. Nếu tiện ích có gợi ý hoàn thành cho một đối số, chúng sẽ được liệt kê khi bạn gõ: chọn một gợi ý bằng phím mũi tên và <kbd>Tab</kbd> hoặc <kbd>Enter</kbd>.</li>
+<li>Nhấn <kbd>Enter</kbd> để chạy. Kết quả được chèn tại vị trí con trỏ, thành một bước bạn có thể hoàn tác.</li>
+</ol>
+<p>Lệnh gạch chéo chạy bên trong mã WebAssembly của tiện ích, và một số lệnh lấy dữ liệu từ internet. Dòng trạng thái thông báo khi có lệnh đang chạy.</p>
+<p>Tìm các tiện ích có lệnh gạch chéo trong <a href="/docs/extensions/zed-extensions/">Extensions Manager</a>: chọn <b>slash-commands</b> trong danh sách thả xuống bên cạnh ô tìm kiếm.</p>
+<div class="callout"><p>Lệnh gạch chéo cần chương trình máy tính. Các chế độ khác của bảng lệnh được mô tả trong <a href="/docs/customize/title-bar-and-palette/">Thanh tiêu đề và bảng lệnh</a>.</p></div>

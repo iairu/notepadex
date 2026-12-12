@@ -1,0 +1,29 @@
+<!--
+title: Hľadať v súboroch
+seo: Hľadanie a nahrádzanie v súboroch a priečinkoch
+description: Hľadajte a nahrádzajte v priečinku a jeho podpriečinkoch funkciou Hľadať v súboroch: filtre, skryté priečinky, Hľadať v projektoch a neotvorené súbory.
+-->
+<p>Hľadať v súboroch prehľadá každý súbor priečinka bez toho, aby ich otvoril, a vypíše zhody v paneli <a href="/docs/search/search-results/">Výsledky hľadania</a>. Stlačte <kbd>Ctrl+Shift+F</kbd> alebo zvoľte <b>Hľadať &gt; Hľadať v súboroch</b>.</p>
+<figure><img src="/docs-img/search-results.webp" alt="Panel Výsledky hľadania pod editorom so zhodami slova v niekoľkých súboroch Rust, zoskupenými podľa súborov, s číslami riadkov a zvýrazneným nájdeným slovom"><figcaption>Výsledky funkcie Hľadať v súboroch zoskupené podľa súborov.</figcaption></figure>
+
+<h2>Prehľadanie priečinka</h2>
+<ol class="steps" data-howto="Prehľadajte všetky súbory v priečinku pomocou NotepadEX">
+<li>Stlačte <kbd>Ctrl+Shift+F</kbd>.</li>
+<li>Do poľa <b>Hľadať</b> napíšte, čo sa má nájsť.</li>
+<li>Do poľa <b>Filtre</b> zadajte súbory, ktoré sa majú prehľadať, oddelené medzerami: <code>*.rs *.toml</code>, alebo <code>*.*</code> pre všetky súbory. Filter začínajúci <code>!</code> súbory vynechá: <code>*.* !*.min.js</code>. Filter ako <code>!\target</code> vynechá priečinok.</li>
+<li>V poli <b>Priečinok</b> vyberte priečinok tlačidlom <b>…</b>, alebo kliknite na <b>&lt;&lt;</b> a použije sa priečinok aktuálneho dokumentu.</li>
+<li>Zaškrtnite <b>Vo všet. podpriečinkoch</b>, ak chcete hľadať aj pod ním, a <b>V skrytých priečinkoch</b>, ak chcete zahrnúť priečinky ako <code>.git</code>.</li>
+<li>Kliknite na <b>Hľadať všetko</b>.</li>
+</ol>
+<p>Rozlišovanie veľkosti písmen, celé slová a režim vyhľadávania vrátane <a href="/docs/search/regular-expressions/">regulárnych výrazov</a> fungujú rovnako ako v jednom dokumente.</p>
+
+<h2>Nahrádzanie v súboroch</h2>
+<p>Vyplňte <b>Nahradiť čím</b> a kliknite na <b>Nahradiť v súboroch</b>. NotepadEX si vyžiada potvrdenie a potom zmení a uloží každý súbor so zhodou, aj tie, ktoré nie sú otvorené.</p>
+<div class="callout warn"><p><b>Nahradiť v súboroch sa nedá vrátiť späť</b> pri súboroch, ktoré neboli otvorené, pretože sa hneď uložia. Najprv si zhody skontrolujte cez <b>Hľadať všetko</b> a pracujte v priečinku pod gitom, kde <a href="/docs/code/git/">Git</a> zmeny ukáže a vráti.</p></div>
+
+<h2>Hľadať v projektoch</h2>
+<p>Karta <b>Hľadať v projektoch</b> prehľadáva súbory <a href="/docs/files/workspace-and-projects/">panelov projektu</a> namiesto priečinka. Zaškrtnite Panel projektu 1, 2 alebo 3 a potom <b>Hľadať všetko</b> alebo <b>Nahradiť v projektoch</b>.</p>
+
+<h2>Sieťové priečinky</h2>
+<p>Otvorenie súborov na sieťovom zdieľanom priečinku (<code>\\server\share</code>) spôsobí, že sa Windows prihlási na daný server. Skôr než NotepadEX otvorí takéto cesty sám, napríklad z relácie, zobrazí <b>Upozornenie na sieťovú cestu</b>, kde môžete server povoliť raz alebo natrvalo.</p>
+<figure><img src="/docs-img/network-path-warning.webp" alt="Dialóg Upozornenie na sieťovú cestu, ktorý sa pýta, či načítať súbor zo sieťového servera, s možnosťami preskočiť, vždy načítať z tohto servera a vždy načítať sieťové cesty"><figcaption>Upozornenie na sieťovú cestu.</figcaption></figure>

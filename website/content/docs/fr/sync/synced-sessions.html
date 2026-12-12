@@ -1,0 +1,44 @@
+<!--
+title: Sessions synchronisées
+seo: Sessions synchronisées : vos fenêtres partout
+description: Avec Dropbox, chaque fenêtre NotepadEX est une session. Ouvrez, fusionnez ou supprimez les sessions des autres appareils dans Synced Sessions.
+-->
+<p>Avec la <a href="/docs/sync/dropbox-sync/">synchronisation Dropbox</a> activée, chaque fenêtre NotepadEX est une <b>session</b> : son ensemble de documents ouverts, conservé dans votre Dropbox sous l’identifiant propre à la fenêtre. Un autre appareil peut ouvrir la même session, la fusionner dans l’une de ses fenêtres, ou la laisser de côté.</p>
+<figure><img src="/docs-img/session-manager.webp" alt="La fenêtre Synced Sessions listant des sessions d’un Mac, d’un PC Windows et d’un iPhone, avec les documents de chacune, l’aperçu de l’un d’eux, et les boutons Open, Merge into this window et Delete"><figcaption>Paramètres &gt; Synced Sessions.</figcaption></figure>
+
+<h2 id="what-happens">Ce qui se passe au lancement</h2>
+<div class="os">
+<div data-os="windows,mac,linux" data-label="Bureau">
+<ul>
+<li>Au démarrage, NotepadEX cherche dans votre Dropbox les sessions que cet ordinateur n’a jamais eues.</li>
+<li>S’il y en a une, elle s’ouvre dans sa propre fenêtre. S’il y en a plusieurs, c’est la fenêtre <b>Synced Sessions</b> qui s’ouvre, pour que vous choisissiez quoi ouvrir.</li>
+<li>Les fenêtres que vous aviez ouvertes la dernière fois reviennent comme d’habitude.</li>
+</ul>
+</div><!-- /panel -->
+<div data-os="web" data-label="Application web">
+<ul>
+<li>L’application web n’a qu’une fenêtre, comme sur un téléphone. Quand Dropbox est lié et contient des sessions, <b>Synced Sessions</b> s’affiche en premier : poursuivre une session, en ouvrir une autre, en fusionner plusieurs, en commencer une nouvelle ou en supprimer.</li>
+<li>Choisir une autre session remplace les onglets. Les onglets dont le texte n’est pas encore dans Dropbox suivent comme nouveaux documents : rien n’est perdu.</li>
+</ul>
+</div><!-- /panel -->
+</div><!-- /os -->
+
+<h2 id="manager">La fenêtre Synced Sessions</h2>
+<p>Ouvrez-la à tout moment avec <b>Paramètres &gt; Synced Sessions...</b>. Chaque ligne est une session, avec l’appareil sur lequel elle a été utilisée en dernier, il y a combien de temps, combien d’onglets et combien de texte elle contient, et ses documents. Cliquez sur un document pour voir le début de son texte. Une étiquette signale la session de <b>This window</b>, celle <b>Last used here</b>, celle <b>Open in another window</b> de cet ordinateur, les sessions que cet appareil n’a jamais vues et celles qui sont <b>Closed</b>.</p>
+<ul>
+<li><b>Open</b> ouvre la session dans sa propre fenêtre (dans l’application web, à la place de la session actuelle).</li>
+<li><b>Merge into this window</b> ajoute ses documents à la fenêtre dans laquelle vous êtes, et met fin à la session.</li>
+<li><b>Delete...</b> supprime la session et ses documents de Dropbox, après un second clic de confirmation.</li>
+<li>Cochez plusieurs sessions pour les ouvrir, les fusionner ou les supprimer d’un coup. <b>Select all</b>, <b>Select closed</b>, <b>Select new</b> et <b>Select none</b> les cochent pour vous, et la zone de filtre trouve les sessions par appareil ou par nom de document.</li>
+</ul>
+<figure><img src="/docs-img/session-manager-docked.webp" alt="La liste Synced Sessions ancrée comme panneau à droite de l’éditeur"><figcaption>Synced Sessions ancré comme panneau.</figcaption></figure>
+<p>Comme les autres panneaux, la liste peut être ancrée à côté de l’éditeur ou flotter ; voir <a href="/docs/files/windows-and-tabs/#panels">Panneaux</a>.</p>
+
+<h2 id="closing">Fermer des fenêtres et des sessions</h2>
+<ul>
+<li>Fermer le dernier document d’une session met fin à la session dans Dropbox.</li>
+<li>Fermer une fenêtre pendant que d’autres restent ouvertes marque sa session comme <b>Closed</b>. Aucun appareil ne rouvre de lui-même une session fermée, mais vous pouvez toujours l’ouvrir depuis Synced Sessions.</li>
+<li>Quitter NotepadEX ne ferme pas les sessions : elles reviennent la fois suivante.</li>
+<li>Les sessions qui ne contiennent que des documents vides ne sont pas listées et sont supprimées de Dropbox.</li>
+</ul>
+<p>Deux appareils peuvent afficher la même session en même temps : ce que l’un ouvre apparaît sur l’autre.</p>

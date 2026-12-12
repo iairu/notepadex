@@ -1,0 +1,83 @@
+<!--
+title: Opdrachtregel
+seo: Opdrachtregel: de opdracht notepadex
+description: Start NotepadEX vanuit een terminal: open bestanden op een regel, vergelijk twee bestanden, kies een taal, open mappen en gebruik elke Notepad++-optie.
+-->
+<p>NotepadEX accepteert dezelfde opdrachtregelopties als Notepad++, plus een paar eigen. <b>? &gt; Opdrachtregel-argumenten</b> toont de volledige lijst in het programma.</p>
+<figure><img src="/docs-img/cmdline-switches.webp" alt="NotepadEX geopend vanaf de opdrachtregel met een Rust-bestand op een bepaalde regel, en extra tekst in de titelbalk die is toegevoegd met -titleAdd"><figcaption>Een bestand geopend op regel 15 met <code>-n15</code>, en tekst van <code>-titleAdd</code> in de titelbalk.</figcaption></figure>
+
+<h2>De opdracht notepadex</h2>
+<div class="os">
+<div data-os="windows">
+<p>Het installatieprogramma voegt <code>C:\Program Files\NotepadEX\bin</code> toe aan het systeem-<code>PATH</code>, dus <code>notepadex</code> werkt in de opdrachtprompt, PowerShell en Windows Terminal (open na de installatie een nieuwe terminal). Het werkt ook in WSL-shells, waar Linux-paden voor je worden omgezet in Windows-paden; zie <a href="/docs/code/wsl/">WSL</a>.</p>
+<p>Voeg bij de draagbare .zip zelf de map <code>bin</code> toe aan het <code>PATH</code>, of start <code>notepadex.exe</code> met het volledige pad.</p>
+</div><!-- /panel -->
+<div data-os="mac">
+<p>Het programma in de app-bundel accepteert de opties. Voeg er een korte naam voor toe aan je shellprofiel:</p>
+<pre><code>alias notepadex='/Applications/NotepadEX.app/Contents/MacOS/notepadex'</code></pre>
+<p>Of open bestanden zoals gewoonlijk met de app: <code>open -a NotepadEX file.txt</code>.</p>
+</div><!-- /panel -->
+<div data-os="linux">
+<p>De .deb installeert <code>/usr/bin/notepadex</code>. Start bij de .tar.gz <code>./notepadex</code> vanuit de map, of maak een link in een map in je <code>PATH</code>, bijvoorbeeld <code>ln -s "$PWD/notepadex" ~/.local/bin/notepadex</code>.</p>
+</div><!-- /panel -->
+<div data-os="web">
+<p>De web-app heeft geen opdrachtregel. Zodra hij geïnstalleerd is, kun je er bestanden in openen via het menu <b>Openen met</b> van je computer; zie <a href="/docs/getting-started/web-app/">De web-app</a>.</p>
+</div><!-- /panel -->
+</div><!-- /os -->
+
+<h2>Veelgebruikte voorbeelden</h2>
+<table>
+<thead><tr><th>Opdracht</th><th>Wat het doet</th></tr></thead>
+<tbody>
+<tr><td><code>notepadex notes.txt todo.md</code></td><td>Opent de bestanden, in de draaiende NotepadEX als die er is</td></tr>
+<tr><td><code>notepadex .</code></td><td>Opent alle bestanden van de huidige map</td></tr>
+<tr><td><code>notepadex -openFoldersAsWorkspace src</code></td><td>Opent de map in het paneel Map als werkruimte</td></tr>
+<tr><td><code>notepadex -n120 -c5 main.rs</code></td><td>Opent <code>main.rs</code> op regel 120, kolom 5</td></tr>
+<tr><td><code>notepadex --diff old.json new.json</code></td><td>Vergelijkt de twee bestanden naast elkaar (ook <code>-compare</code>)</td></tr>
+<tr><td><code>notepadex -lpython script</code></td><td>Opent een bestand met Python-syntaxiskleuring</td></tr>
+<tr><td><code>notepadex -ro -monitor app.log</code></td><td>Opent een log alleen-lezen en volgt het terwijl het groeit</td></tr>
+<tr><td><code>notepadex -multiInst -nosession</code></td><td>Start een aparte NotepadEX zonder de opgeslagen sessie</td></tr>
+<tr><td><code>notepadex --new-window</code></td><td>Opent een leeg venster met een eigen sessie</td></tr>
+<tr><td><code>notepadex --mcp-stdio</code></td><td>Koppelt een AI-assistent aan de MCP-server van NotepadEX; zie <a href="/docs/integrations/claude-mcp/">Claude en MCP</a></td></tr>
+</tbody>
+</table>
+
+<h2>Alle opties</h2>
+<table>
+<thead><tr><th>Optie</th><th>Betekenis</th></tr></thead>
+<tbody>
+<tr><td><code>--help</code></td><td>Toont de lijst met opties</td></tr>
+<tr><td><code>-multiInst</code></td><td>Start een extra NotepadEX in plaats van de bestanden aan de draaiende te geven</td></tr>
+<tr><td><code>-noPlugin</code></td><td>Start zonder plugins te laden</td></tr>
+<tr><td><code>-l&lt;language&gt;</code></td><td>Gebruikt deze taal voor syntaxiskleuring, bijvoorbeeld <code>-lcpp</code> of <code>-lpython</code></td></tr>
+<tr><td><code>-udl="name"</code></td><td>Gebruikt een aangepaste syntaxis (User Defined Language)</td></tr>
+<tr><td><code>-L&lt;code&gt;</code></td><td>Toont de interface in deze taal, bijvoorbeeld <code>-Lfr</code></td></tr>
+<tr><td><code>-n&lt;line&gt;</code>, <code>-c&lt;column&gt;</code>, <code>-p&lt;position&gt;</code></td><td>Gaat naar deze regel, kolom of bytepositie</td></tr>
+<tr><td><code>-x&lt;left&gt;</code>, <code>-y&lt;top&gt;</code></td><td>Plaatst het venster op het scherm</td></tr>
+<tr><td><code>-monitor</code></td><td>Opent de bestanden met bewaking (tail -f) aan</td></tr>
+<tr><td><code>-nosession</code></td><td>Leest noch schrijft de sessie</td></tr>
+<tr><td><code>-notabbar</code></td><td>Verbergt de tabblad-balk</td></tr>
+<tr><td><code>-ro</code></td><td>Opent de bestanden alleen-lezen</td></tr>
+<tr><td><code>-fullReadOnly</code>, <code>-fullReadOnlySavingForbidden</code></td><td>Opent alle bestanden alleen-lezen; de tweede verbiedt ook opslaan</td></tr>
+<tr><td><code>-systemtray</code></td><td>Start in het systeemvak</td></tr>
+<tr><td><code>-loadingTime</code></td><td>Toont hoe lang het starten duurde</td></tr>
+<tr><td><code>-alwaysOnTop</code></td><td>Houdt het venster boven de andere</td></tr>
+<tr><td><code>-openSession</code></td><td>Behandelt het bestand als sessiebestand en opent de documenten erin</td></tr>
+<tr><td><code>-r</code></td><td>Laat jokertekens zoals <code>*.txt</code> ook in submappen zoeken</td></tr>
+<tr><td><code>-qn="name"</code>, <code>-qt="text"</code>, <code>-qf="file"</code>, <code>-qSpeed1|2|3</code></td><td>Spooktypen: typt een easter egg, een tekst of de inhoud van een bestand</td></tr>
+<tr><td><code>-quickPrint</code></td><td>Drukt het bestand af en sluit af</td></tr>
+<tr><td><code>-settingsDir="folder"</code></td><td>Bewaart alle instellingenbestanden van deze sessie in die map</td></tr>
+<tr><td><code>-openFoldersAsWorkspace</code></td><td>Opent mappen in het paneel Map als werkruimte</td></tr>
+<tr><td><code>-titleAdd="text"</code></td><td>Voegt tekst toe aan de titelbalk</td></tr>
+<tr><td><code>-pluginMessage="text"</code></td><td>Geeft de tekst door aan plugins</td></tr>
+<tr><td><code>-z</code></td><td>Negeert het volgende argument (om Windows Kladblok te vervangen)</td></tr>
+<tr><td><code>-notepadStyleCmdline</code></td><td>Leest de rest van de regel als één bestandsnaam, zoals Kladblok doet</td></tr>
+<tr><td><code>--diff old new</code>, <code>-compare old new</code></td><td>Opent <code>new</code> vergeleken met <code>old</code> (NotepadEX)</td></tr>
+<tr><td><code>--session id</code></td><td>Opent de opgeslagen sessie met deze id (NotepadEX)</td></tr>
+<tr><td><code>--new-window</code></td><td>Opent een leeg venster met een eigen sessie (NotepadEX)</td></tr>
+<tr><td><code>--mcp-stdio</code></td><td>Draait als MCP-brug voor AI-assistenten (NotepadEX)</td></tr>
+</tbody>
+</table>
+
+<h2>Eén NotepadEX tegelijk</h2>
+<p>Een tweede <code>notepadex</code> geeft zijn bestanden aan het draaiende venster en sluit af, zodat bestanden altijd als tabbladen openen in het venster dat je al hebt. Wil je in plaats daarvan een aparte NotepadEX starten, voeg dan <code>-multiInst</code> toe; om een ander venster met een eigen sessie te openen, gebruik je <code>--new-window</code>.</p>

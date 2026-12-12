@@ -1,0 +1,61 @@
+<!--
+title: Primeros pasos
+seo: Primeros pasos: la ventana, archivos y pestañas
+description: Un recorrido por la ventana de NotepadEX: menús, barra de herramientas, pestañas, márgenes, barra de estado, abrir y guardar archivos y el trabajo sin guardar.
+-->
+<p>Esta página es un breve recorrido por NotepadEX para quien lo abre por primera vez. Si has usado Notepad++, casi todo está donde esperas, y <a href="/docs/getting-started/coming-from-notepad-plus-plus/">Si vienes de Notepad++</a> enumera las diferencias.</p>
+
+<h2>La ventana</h2>
+<figure><img src="/docs-img/panels.webp" alt="NotepadEX con el panel Carpeta como espacio de trabajo a la izquierda, dos documentos en pestañas, el Mapa del documento y la Lista de funciones a la derecha y la barra de estado abajo"><figcaption>La ventana de NotepadEX con paneles acoplados a ambos lados.</figcaption></figure>
+<table>
+<thead><tr><th>Parte</th><th>Qué hace</th></tr></thead>
+<tbody>
+<tr><td>Barra de título</td><td>El nombre y la ruta del archivo, los botones de la ventana y, en el centro, el cuadro de búsqueda de la <a href="/docs/customize/title-bar-and-palette/">paleta de comandos</a> (<kbd>Ctrl+Shift+P</kbd>).</td></tr>
+<tr><td>Barra de menús</td><td>Archivo, Editar, Buscar, Vista, Codificación, Lenguaje, Configuración, Herramientas, Macro, Ejecutar, Complementos, Extensions, Pestañas y <b>?</b> (ayuda). Pulsa <kbd>Alt</kbd> o <kbd>F10</kbd> para llegar a ella con el teclado.</td></tr>
+<tr><td>Barra de herramientas</td><td>Los comandos habituales en forma de iconos. Su tamaño, su juego de iconos y su color están en <b>Preferencias &gt; Barra de herramientas</b>.</td></tr>
+<tr><td>Barra de pestañas</td><td>Una pestaña por cada documento abierto. Un icono de disco rojo indica cambios sin guardar. Haz clic derecho en una pestaña para abrir su <a href="/docs/files/windows-and-tabs/">menú de pestaña</a>.</td></tr>
+<tr><td>Editor</td><td>El texto, con márgenes para los números de línea, los marcadores, los cambios de git, los puntos de interrupción y el plegado.</td></tr>
+<tr><td>Paneles</td><td>Carpeta como espacio de trabajo, Lista de documentos, Lista de funciones, Mapa del documento, Git, Terminal, resultados de búsqueda y más. Se acoplan en cualquier lado o flotan. Consulta <a href="/docs/files/workspace-and-projects/">Espacio de trabajo y proyectos</a>.</td></tr>
+<tr><td>Barra de estado</td><td>El lenguaje, el servidor de lenguaje, la longitud y las líneas, la posición del cursor, el fin de línea, la codificación e INS/OVR.</td></tr>
+</tbody>
+</table>
+
+<h2>Abrir, guardar y cerrar</h2>
+<table>
+<thead><tr><th>Para</th><th>Usa</th></tr></thead>
+<tbody>
+<tr><td>Empezar un documento nuevo</td><td><b>Archivo &gt; Nuevo</b>, <kbd>Ctrl+N</kbd>, o haz doble clic en la parte vacía de la barra de pestañas</td></tr>
+<tr><td>Abrir archivos</td><td><b>Archivo &gt; Abrir</b>, <kbd>Ctrl+O</kbd>, o suelta los archivos en la ventana</td></tr>
+<tr><td>Abrir una carpeta</td><td><b>Archivo &gt; Abrir carpeta como espacio de trabajo</b>, o suelta una carpeta en la ventana</td></tr>
+<tr><td>Guardar</td><td><b>Archivo &gt; Guardar</b>, <kbd>Ctrl+S</kbd>; <b>Guardar como</b> <kbd>Ctrl+Alt+S</kbd>; <b>Guardar todo</b> <kbd>Ctrl+Shift+S</kbd></td></tr>
+<tr><td>Cerrar</td><td><b>Archivo &gt; Cerrar pestaña activa</b>, <kbd>Ctrl+W</kbd>, o la × de la pestaña; <b>Cerrar todas las pestañas</b> <kbd>Ctrl+Shift+W</kbd></td></tr>
+<tr><td>Volver a abrir la última pestaña cerrada</td><td><kbd>Ctrl+Shift+T</kbd></td></tr>
+<tr><td>Recargar desde el disco</td><td><b>Archivo &gt; Recargar desde disco</b>, <kbd>Ctrl+R</kbd></td></tr>
+<tr><td>Abrir un archivo reciente</td><td>La lista de la parte inferior del menú Archivo (<b>Preferencias &gt; Archivos recientes</b> define cuántos)</td></tr>
+</tbody>
+</table>
+<div class="os">
+<div data-os="windows,mac,linux" data-label="Escritorio">
+<p>Los archivos se leen y se guardan directamente en el disco. Cuando otro programa cambia un archivo abierto, NotepadEX pregunta si quieres recargarlo (<b>Preferencias &gt; Varios</b> permite que se recargue sin preguntar).</p>
+</div><!-- /panel -->
+<div data-os="web">
+<p>Un navegador no puede guardar en tus carpetas. <b>Archivo &gt; Abrir</b> muestra el selector de archivos del navegador y carga los archivos en la aplicación, y <b>Guardar</b> te devuelve el archivo como una descarga. En una aplicación de la pantalla de inicio de iPhone o iPad, Guardar abre la hoja de compartir, donde <b>Guardar en Archivos</b> lo coloca en una carpeta. Los documentos abiertos se conservan en el navegador entre visitas.</p>
+</div><!-- /panel -->
+</div><!-- /os -->
+
+<h2>Tu trabajo se conserva entre inicios</h2>
+<p>Al salir de NotepadEX no se pregunta por los cambios sin guardar. Cada documento abierto, guardado o no, vuelve en el siguiente inicio con su cursor y su codificación, igual que funciona la instantánea de sesión de Notepad++. El texto sin guardar vive en la sesión, no en tus archivos, hasta que lo guardas. Si prefieres que te pregunte, desactiva <b>Automatizar copias de seguridad y de sesiones</b> en <b>Preferencias &gt; Copias de seguridad</b>. Consulta <a href="/docs/files/sessions-and-backup/">Sesiones y copias de seguridad</a>.</p>
+
+<h2>Encuentra cualquier cosa con la paleta de comandos</h2>
+<p>Pulsa <kbd>Ctrl+Shift+P</kbd> o haz clic en el cuadro de búsqueda de la barra de título. Escribe parte de un comando, como <code>upper</code> para <b>Convertir a MAYÚSCULAS</b>, o parte de un ajuste, como <code>blink</code>, y pulsa <kbd>Enter</kbd>. Sin <code>&gt;</code> la paleta cambia entre los documentos abiertos; <code>:</code> va a una línea, <code>@</code> a un símbolo del documento y <code>?</code> muestra todos los modos.</p>
+<figure><img src="/docs-img/command-palette.webp" alt="La paleta de comandos en la barra de título, filtrando comandos mientras se escribe conv up, con Edit: Convert Case to UPPERCASE seleccionado"><figcaption>La paleta ejecuta cualquier comando de menú por su nombre y muestra su atajo.</figcaption></figure>
+
+<h2>Atajos en un Mac</h2>
+<p>Los menús y el Configurador de accesos directos muestran los atajos con <kbd>Ctrl</kbd>, como en Windows y Linux. En un Mac esos atajos usan la tecla Control. El portapapeles también sigue la costumbre del Mac: <kbd>⌘C</kbd>, <kbd>⌘X</kbd> y <kbd>⌘V</kbd> copian, cortan y pegan. Cambia cualquier atajo en <a href="/docs/customize/keyboard-shortcuts/">Configuración &gt; Configurador de accesos directos</a>.</p>
+
+<h2>Siguientes pasos</h2>
+<ul>
+<li>Elige un aspecto en <a href="/docs/customize/dark-mode-and-styles/">Modo oscuro y estilos</a>.</li>
+<li>Aprende a usar <a href="/docs/editing/multiple-cursors/">varios cursores</a> y <a href="/docs/search/find-and-replace/">buscar y sustituir</a>.</li>
+<li>Abre una carpeta de proyecto y activa los <a href="/docs/code/language-servers/">servidores de lenguaje</a>.</li>
+</ul>

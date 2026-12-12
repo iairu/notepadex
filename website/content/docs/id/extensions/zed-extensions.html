@@ -1,0 +1,47 @@
+<!--
+title: Ekstensi Zed
+seo: Memasang ekstensi Zed di NotepadEX
+description: Telusuri dan pasang ekstensi Zed di NotepadEX dengan Extensions Manager: tema, bahasa, grammar tree-sitter, server bahasa, perintah garis miring, dan lainnya.
+-->
+<p>NotepadEX memasang ekstensi <a href="https://zed.dev/extensions" rel="noopener">Zed</a>, dari registri yang sama, dalam format yang sama. Sebagian besar yang dibawa sebuah ekstensi berfungsi di NotepadEX seperti di Zed.</p>
+<figure><img src="/docs-img/extensions-manager.webp" alt="Tab Installed di Extensions Manager dengan Catppuccin, Dracula, dan Ruby, beserta tema masing-masing yang tercantum di bawahnya"><figcaption>Extensions Manager.</figcaption></figure>
+
+<h2 id="install">Memasang ekstensi</h2>
+<ol class="steps" data-howto="Memasang ekstensi Zed di NotepadEX">
+<li>Pilih <b>Extensions &gt; Extensions Manager...</b>.</li>
+<li>Buka tab <b>Browse</b>, ketik nama di <b>Search extensions</b>, lalu tekan <kbd>Enter</kbd>. Daftar tarik-turun di sampingnya (<b>Everything</b>) mempersempit daftar menurut apa yang disediakan ekstensi, seperti tema atau server bahasa.</li>
+<li>Klik <b>Install</b>. Baris status memberi tahu saat ekstensi sudah terpasang.</li>
+</ol>
+<p>Tab <b>Installed</b> mencantumkan ekstensi Anda, beserta apa yang dibawa masing-masing. <b>Update</b> muncul bila ada versi yang lebih baru, dan <b>Disable</b>, <b>Enable</b>, serta <b>Uninstall</b> melakukan sesuai namanya. Admin Plugin di menu Plugin mengelola ekstensi yang sama di dialog milik Notepad++.</p>
+
+<h2 id="provides">Apa yang bisa dibawa ekstensi</h2>
+<table>
+<thead><tr><th>Menyediakan</th><th>Di NotepadEX</th></tr></thead>
+<tbody>
+<tr><td>Tema</td><td>Mewarnai seluruh jendela; pilih salah satunya di <a href="/docs/extensions/themes-and-icon-themes/">Extensions &gt; Theme</a></td></tr>
+<tr><td>Tema ikon</td><td>Ikon berkas dan folder di bilah tab, Daftar Dokumen, dan Folder sebagai Ruang Kerja</td></tr>
+<tr><td>Bahasa</td><td>Akhiran nama berkas, token komentar, dan pengaturan tab, agar berkas dikenali</td></tr>
+<tr><td>Grammar</td><td>Grammar tree-sitter yang <a href="/docs/code/syntax-highlighting/">menyorot</a> bahasa-bahasa ekstensi itu</td></tr>
+<tr><td>Server bahasa</td><td>Ditemukan atau diunduh oleh ekstensi dan dijalankan sebagai <a href="/docs/code/language-servers/">server bahasa</a></td></tr>
+<tr><td>Perintah garis miring</td><td>Dijalankan dari palet perintah; lihat <a href="/docs/extensions/slash-commands/">Perintah garis miring</a></td></tr>
+<tr><td>Context server</td><td>Server MCP yang dijalankan dari <a href="/docs/integrations/context-servers/">Extensions &gt; Context Servers</a></td></tr>
+<tr><td>Debug adapter</td><td>Dipakai oleh <a href="/docs/code/debugger/">debugger</a></td></tr>
+<tr><td>Snippet</td><td>Dibaca dan dicantumkan di Extensions Manager, belum dipakai</td></tr>
+</tbody>
+</table>
+
+<h2 id="menu">Menu Extensions</h2>
+<ul>
+<li><b>Extensions Manager...</b>: menelusuri, memasang, dan mengelola ekstensi.</li>
+<li><b>Install Dev Extension...</b>: memasang ekstensi dari folder yang berisi <code>extension.toml</code>, untuk mencoba ekstensi yang sedang Anda tulis.</li>
+<li><b>Open Extensions Folder</b> dan <b>Reload Extensions</b>.</li>
+<li><b>Extension Settings</b>: membuka <code>extension-settings.json</code>, tempat server bahasa dan context server dari ekstensi mendapat pengaturannya, dalam format Zed.</li>
+<li><b>Slash Commands...</b>, <b>Context Servers...</b>, <b>Theme</b>, <b>Icon Theme</b>, dan submenu <b>Debug</b>.</li>
+</ul>
+<div class="os">
+<div data-os="windows" data-label="Windows"><p>Ekstensi dipasang di <code>%APPDATA%\NotepadEX\extensions</code>.</p></div><!-- /panel -->
+<div data-os="mac" data-label="macOS"><p>Ekstensi dipasang di <code>~/Library/Application Support/NotepadEX/extensions</code>.</p></div><!-- /panel -->
+<div data-os="linux" data-label="Linux"><p>Ekstensi dipasang di <code>~/.config/notepadex/extensions</code>.</p></div><!-- /panel -->
+<div data-os="web" data-label="Aplikasi web"><p>Ekstensi hanya ada di program desktop.</p></div><!-- /panel -->
+</div><!-- /os -->
+<div class="callout warn"><p>Kode sebuah ekstensi berjalan di sandbox WebAssembly, tetapi server bahasa, context server, dan debugger yang dijalankannya adalah program biasa di komputer Anda. Pasang ekstensi dari pembuat yang Anda percayai, seperti yang Anda lakukan di Zed.</p></div>

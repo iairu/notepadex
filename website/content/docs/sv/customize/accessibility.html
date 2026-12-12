@@ -1,0 +1,32 @@
+<!--
+title: Tillgänglighet och skärmläsare
+nav: Tillgänglighet
+seo: Tillgänglighet: skärmläsare och tangentbord
+description: NotepadEX fungerar med skärmläsare (Skärmläsaren, NVDA, JAWS, VoiceOver, Orca) via varje systems tillgänglighets-API, och helt från tangentbordet.
+-->
+<p>NotepadEX beskriver sitt fönster för skärmläsare via varje systems eget tillgänglighetsgränssnitt, och allt som programmet gör kan nås från tangentbordet.</p>
+
+<h2 id="screen-readers">Skärmläsare</h2>
+<div class="os">
+<div data-os="windows" data-label="Windows"><p>NotepadEX talar UI Automation, som Skärmläsaren (Narrator), NVDA och JAWS läser.</p></div><!-- /panel -->
+<div data-os="mac" data-label="macOS"><p>NotepadEX talar NSAccessibility, som VoiceOver läser.</p></div><!-- /panel -->
+<div data-os="linux" data-label="Linux"><p>NotepadEX talar AT-SPI, som Orca läser.</p></div><!-- /panel -->
+<div data-os="web" data-label="Webbapp"><p>Webbappen ritar på en canvas. Dess stöd för skärmläsare är mer begränsat än skrivbordsprogrammets; använd skrivbordsprogrammet tillsammans med en skärmläsare.</p></div><!-- /panel -->
+</div><!-- /os -->
+<p>Knappar, kryssrutor, redigeringsfält och menyer beskriver sig själva. NotepadEX beskriver också det som programmet ritar självt: redigerarens text och markör, flikarna, fönsterknapparna och texterna i dialogrutorna. Beskrivningen byggs först när en skärmläsare ber om den, så den kostar ingenting när ingen skärmläsare körs.</p>
+
+<h2 id="keyboard">Tangentbord</h2>
+<ul>
+<li>Varje menykommando, varje inställning i Inställningar och varje öppet dokument kan nås från <a href="/docs/customize/title-bar-and-palette/">kommandopaletten</a> (<kbd>Ctrl+Shift+P</kbd>).</li>
+<li><kbd>Alt</kbd> eller <kbd>F10</kbd> öppnar menyraden, och de understrukna bokstäverna fungerar som i Notepad++.</li>
+<li>Alla kortkommandon kan ändras i <a href="/docs/customize/keyboard-shortcuts/">Kortkommandon</a>.</li>
+</ul>
+
+<h2 id="seeing">Se texten</h2>
+<ul>
+<li>Zooma texten med <kbd>Ctrl</kbd> och mushjulet, eller med <b>Visa &gt; Zooma</b>; <b>Återställ zoom</b> går tillbaka.</li>
+<li>Välj ett större teckensnitt i <b>Inställningar &gt; Stilkonfigurering</b> (Global Styles, Global override), och ett större teckensnitt för dialogrutor på sidan <b>Allmänt</b> i Inställningar.</li>
+<li>Gör markören bredare och ändra hur snabbt den blinkar i <b>Inställningar &gt; Redigering 1</b>, och framhäv den aktuella raden med en bakgrund eller en ram.</li>
+<li>Välj ljust eller mörkt läge, eller egna färger med hög kontrast, i <a href="/docs/customize/dark-mode-and-styles/">Mörkt läge</a>.</li>
+</ul>
+<p>Är det något du inte kan nå eller höra? <a href="{{newissue}}">Öppna ett ärende</a>: tillgänglighetsproblem är buggar.</p>

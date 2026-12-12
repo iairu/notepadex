@@ -1,0 +1,17 @@
+<!--
+title: Eğik çizgi komutları
+seo: NotepadEX'te eklenti eğik çizgi komutlarını çalıştırın
+description: Zed eklentilerinin eğik çizgi komutlarını, argümanları için tamamlamalarla NotepadEX komut paletinden çalıştırın ve çıktılarını imlecin olduğu yere ekleyin.
+-->
+<p>Bazı Zed eklentileri <b>eğik çizgi komutları</b> (slash commands) getirir: <code>/docs</code> ya da <code>/fetch</code> gibi metin üreten küçük komutlar. Zed bunları asistanı için çalıştırır. NotepadEX bunları doğrudan çalıştırır ve çıktılarını belgenize ekler.</p>
+<figure><img src="/docs-img/slash-commands.webp" alt="/echo al yazılmış ve argüman için alpha tamamlaması sunulan komut paleti"><figcaption>Argümanı için tamamlama sunan bir eğik çizgi komutu.</figcaption></figure>
+
+<h2>Bir eğik çizgi komutu çalıştırma</h2>
+<ol class="steps" data-howto="NotepadEX'te bir eklentinin eğik çizgi komutunu çalıştırın">
+<li><kbd>Ctrl+Shift+P</kbd> tuşlarına basıp <code>&gt;</code> yerine <code>/</code> yazın ya da <b>Extensions &gt; Slash Commands...</b> öğesini seçin. Palet, etkin eklentilerinizin eğik çizgi komutlarını listeler.</li>
+<li>Birini seçin ya da adını yazın, ardından argümanlarını yazın. Eklenti bir argüman için tamamlamalar sunuyorsa yazdıkça listelenirler: ok tuşları ve <kbd>Tab</kbd> ya da <kbd>Enter</kbd> ile birini seçin.</li>
+<li>Çalıştırmak için <kbd>Enter</kbd> tuşuna basın. Çıktısı, geri alabileceğiniz tek bir adım olarak imlecin olduğu yere eklenir.</li>
+</ol>
+<p>Bir eğik çizgi komutu eklentinin WebAssembly kodunun içinde çalışır; bazıları internetten bir şeyler getirir. Biri çalışırken durum satırı bunu belirtir.</p>
+<p>Eğik çizgi komutları olan eklentileri <a href="/docs/extensions/zed-extensions/">Extensions Manager</a> içinde bulun: arama alanının yanındaki açılır listede <b>slash-commands</b> seçin.</p>
+<div class="callout"><p>Eğik çizgi komutları masaüstü programını gerektirir. Paletin diğer kipleri <a href="/docs/customize/title-bar-and-palette/">Başlık çubuğu ve komut paleti</a> sayfasında anlatılır.</p></div>

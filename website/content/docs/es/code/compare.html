@@ -1,0 +1,35 @@
+<!--
+title: Comparar archivos
+nav: Compare
+seo: Compara dos archivos lado a lado en NotepadEX
+description: Compara en NotepadEX un documento con su archivo guardado, otro documento, el portapapeles, un archivo o su último commit, lado a lado y por palabras.
+-->
+<p><b>Vista &gt; Compare</b> muestra un documento junto a otro texto, con las líneas alineadas y las diferencias en color, como hacen las vistas de diferencias de Zed y VS Code. No hace falta ningún complemento.</p>
+<figure><img src="/docs-img/compare.webp" alt="Dos archivos Rust lado a lado: las líneas eliminadas en rojo a la izquierda, las añadidas en verde a la derecha, las palabras cambiadas destacadas y una regla de cambios en el borde derecho"><figcaption>Una comparación lado a lado con cambios por palabra.</figcaption></figure>
+
+<h2>Con qué comparar</h2>
+<table>
+<thead><tr><th>Comando (Vista &gt; Compare)</th><th>El otro lado</th></tr></thead>
+<tbody>
+<tr><td>Compare with Document</td><td>Otro documento abierto, elegido de la lista; ambos siguen actualizándose mientras editas</td></tr>
+<tr><td>Compare with Saved File</td><td>El archivo en el disco: lo que has cambiado desde que guardaste</td></tr>
+<tr><td>Compare with Clipboard</td><td>El texto del portapapeles</td></tr>
+<tr><td>Compare Selection with Clipboard</td><td>Solo la selección, frente al portapapeles</td></tr>
+<tr><td>Compare with File</td><td>Cualquier archivo que elijas</td></tr>
+<tr><td>Compare with Last Commit</td><td>El archivo tal como quedó en el último commit de git (escritorio)</td></tr>
+</tbody>
+</table>
+<p>Desde un terminal, <code>notepadex --diff old.txt new.txt</code> abre directamente una comparación, lo que también te permite usar NotepadEX como herramienta de diferencias de git.</p>
+
+<h2>Leer y usar la comparación</h2>
+<ul>
+<li>El otro texto está a la izquierda y tu documento a la derecha; <b>Swap Sides</b> los intercambia.</li>
+<li>Las líneas eliminadas aparecen en rojo, las añadidas en verde, las cambiadas en ambos lados con las palabras cambiadas destacadas, y unos huecos rayados ocupan el lugar donde un lado no tiene línea.</li>
+<li><b>Next Change</b> (<kbd>Alt+Down</kbd>) y <b>Previous Change</b> (<kbd>Alt+Up</kbd>) recorren los cambios; la regla de la derecha los muestra todos.</li>
+<li>Haz clic en la flecha entre las columnas para copiar un cambio del otro lado a tu documento.</li>
+<li><b>Ignore Whitespace</b> e <b>Ignore Case</b> cambian lo que cuenta como cambio.</li>
+<li>Haz doble clic en una línea de tu documento, o pulsa <kbd>Esc</kbd>, para volver a editarlo en ese punto; <b>Close Compare</b> termina la comparación.</li>
+</ul>
+
+<h2>Comparar con una versión anterior</h2>
+<p>El <a href="/docs/files/local-history/">historial local</a> conserva los guardados anteriores de cada archivo. <b>Archivo &gt; Local History &gt; Compare with Previous Version</b> compara el documento con el guardado anterior al último.</p>

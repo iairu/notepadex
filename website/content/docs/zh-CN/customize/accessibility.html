@@ -1,0 +1,32 @@
+<!--
+title: 无障碍和屏幕阅读器
+nav: 无障碍
+seo: 无障碍：屏幕阅读器和键盘操作
+description: NotepadEX 通过各系统自带的无障碍接口支持屏幕阅读器（讲述人、NVDA、JAWS、VoiceOver、Orca），所有功能也都可以只用键盘完成。
+-->
+<p>NotepadEX 通过各个系统自带的无障碍接口向屏幕阅读器描述自己的窗口，而且它的每项功能都可以用键盘完成。</p>
+
+<h2 id="screen-readers">屏幕阅读器</h2>
+<div class="os">
+<div data-os="windows" data-label="Windows"><p>NotepadEX 支持 UI Automation，讲述人、NVDA 和 JAWS 都能读取。</p></div><!-- /panel -->
+<div data-os="mac" data-label="macOS"><p>NotepadEX 支持 NSAccessibility，VoiceOver 可以读取。</p></div><!-- /panel -->
+<div data-os="linux" data-label="Linux"><p>NotepadEX 支持 AT-SPI，Orca 可以读取。</p></div><!-- /panel -->
+<div data-os="web" data-label="网页版"><p>网页版在画布（canvas）上绘制界面，对屏幕阅读器的支持比桌面程序有限。如果使用屏幕阅读器，请使用桌面程序。</p></div><!-- /panel -->
+</div><!-- /os -->
+<p>按钮、复选框、编辑框和菜单会自行描述。NotepadEX 自己绘制的内容也会被描述出来：编辑器中的文本和光标、标签页、窗口按钮以及对话框中的文字。只有在屏幕阅读器请求时才会生成这些描述，所以没有运行屏幕阅读器时不会有任何开销。</p>
+
+<h2 id="keyboard">键盘</h2>
+<ul>
+<li>每条菜单命令、首选项中的每项设置以及每个打开的文档，都可以从<a href="/docs/customize/title-bar-and-palette/">命令面板</a>（<kbd>Ctrl+Shift+P</kbd>）中找到。</li>
+<li>按 <kbd>Alt</kbd> 或 <kbd>F10</kbd> 打开菜单栏，带下划线的字母和 Notepad++ 中一样可以使用。</li>
+<li>任何快捷键都可以在<a href="/docs/customize/keyboard-shortcuts/">快捷键管理</a>中修改。</li>
+</ul>
+
+<h2 id="seeing">看清文本</h2>
+<ul>
+<li>按住 <kbd>Ctrl</kbd> 滚动鼠标滚轮，或使用<b>视图 &gt; 缩放</b>来缩放文本；<b>恢复默认缩放</b>可以还原。</li>
+<li>在<b>设置 &gt; 语言样式配置器</b>（Global Styles，Global override）中设置更大的字体，在首选项的<b>常用</b>页面中设置更大的对话框字体。</li>
+<li>在<b>首选项 &gt; 编辑1</b>中加宽光标并修改其闪烁频率，还可以用背景色或边框高亮当前行。</li>
+<li>在<a href="/docs/customize/dark-mode-and-styles/">深色模式</a>中选择浅色或深色模式，或者使用你自己的高对比度颜色。</li>
+</ul>
+<p>有什么功能无法操作或听不到？<a href="{{newissue}}">提交 issue</a>：无障碍问题就是 bug。</p>

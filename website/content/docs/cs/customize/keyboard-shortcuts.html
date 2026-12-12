@@ -1,0 +1,43 @@
+<!--
+title: Klávesové zkratky a Asociace klávesových zkratek
+nav: Klávesové zkratky
+seo: Klávesové zkratky a jejich změna
+description: NotepadEX má klávesové zkratky Notepad++. Každou změníte v Nastavení > Asociace klávesových zkratek, včetně maker, spouštěcích příkazů a Scintilla.
+-->
+<p>NotepadEX má klávesové zkratky Notepad++, takže vaše prsty už ho znají. Jediná změna: <kbd>Ctrl+Shift+P</kbd> otevírá <a href="/docs/customize/title-bar-and-palette/">paletu příkazů</a> místo přehrání makra, pokud paletu nevypnete. Každou zkratku lze změnit.</p>
+
+<h2 id="mac">V macOS</h2>
+<div class="os">
+<div data-os="mac" data-label="macOS"><p>Zkratky používají klávesu <kbd>Control</kbd>, jak je uvedeno v menu (<kbd>Ctrl+S</kbd> ukládá), ne <kbd>Command</kbd>, takže jsou stejné jako ve Windows a Linuxu.</p></div><!-- /panel -->
+<div data-os="windows,linux,web" data-label="Windows, Linux a web"><p>Zkratky jsou stejné jako v Notepad++. Ve webové aplikaci si prohlížeč některé klávesy nechává pro sebe, v některých prohlížečích například <kbd>Ctrl+N</kbd>, <kbd>Ctrl+T</kbd> a <kbd>Ctrl+W</kbd>; pro ně použijte menu nebo paletu příkazů.</p></div><!-- /panel -->
+</div><!-- /os -->
+
+<h2 id="common">Běžné zkratky</h2>
+<table>
+<thead><tr><th>Klávesy</th><th>Příkaz</th></tr></thead>
+<tbody>
+<tr><td><kbd>Ctrl+Shift+P</kbd></td><td>Paleta příkazů</td></tr>
+<tr><td><kbd>Ctrl+N</kbd>, <kbd>Ctrl+O</kbd>, <kbd>Ctrl+S</kbd></td><td>Nový, Otevřít, Uložit</td></tr>
+<tr><td><kbd>Ctrl+Tab</kbd></td><td>Další dokument</td></tr>
+<tr><td><kbd>Ctrl+F</kbd>, <kbd>Ctrl+H</kbd>, <kbd>Ctrl+Shift+F</kbd></td><td>Najít, Nahradit, Najít v souborech</td></tr>
+<tr><td><kbd>F3</kbd>, <kbd>Shift+F3</kbd></td><td>Najít další, předchozí</td></tr>
+<tr><td><kbd>Ctrl+G</kbd></td><td>Přejít na řádek</td></tr>
+<tr><td><kbd>Ctrl+D</kbd></td><td>Duplikovat řádek nebo výběr</td></tr>
+<tr><td><kbd>Ctrl+L</kbd>, <kbd>Ctrl+Shift+L</kbd></td><td>Vyjmout řádek, smazat řádek</td></tr>
+<tr><td><kbd>Ctrl+Shift+Up</kbd>, <kbd>Ctrl+Shift+Down</kbd></td><td>Posunout řádek nahoru, dolů</td></tr>
+<tr><td><kbd>Ctrl+Q</kbd></td><td>Zakomentovat/odkomentovat</td></tr>
+<tr><td><kbd>Ctrl+Space</kbd></td><td>Dokončit slovo nebo funkci</td></tr>
+<tr><td><kbd>Ctrl+F2</kbd>, <kbd>F2</kbd></td><td>Přepnout záložku, další záložka</td></tr>
+<tr><td><kbd>Alt</kbd>+tažení</td><td>Sloupcový výběr</td></tr>
+<tr><td><kbd>F11</kbd>, <kbd>F12</kbd></td><td>Celá obrazovka, Post-It</td></tr>
+</tbody>
+</table>
+
+<h2 id="mapper">Změna zkratky</h2>
+<ol class="steps" data-howto="Změna klávesové zkratky v NotepadEX">
+<li>Zvolte <b>Nastavení &gt; Asociace klávesových zkratek...</b>.</li>
+<li>Vyberte kartu: <b>Hlavní menu</b>, <b>Makra</b>, <b>Spouštěcí příkazy</b>, <b>Pluginové příkazy</b> nebo <b>Scintilla příkazy</b> (vlastní klávesy editoru). Příkaz najdete psaním do pole <b>Filtr</b>.</li>
+<li>Dvakrát na něj klikněte, nebo ho vyberte a klikněte na <b>Změnit</b>. Podle potřeby zaškrtněte <b>Ctrl</b>, <b>Alt</b> a <b>Shift</b>, vyberte klávesu a klikněte na <b>OK</b>.</li>
+</ol>
+<p>Zkratka, kterou už používá jiný příkaz, se dole v okně ohlásí jako kolize. <b>Vypnout</b> zkratku odstraní a <b>Odstranit</b> odstraní makro nebo spouštěcí příkaz.</p>
+<p>Zkratky se ukládají do <code>shortcuts.xml</code> ve složce nastavení, ve formátu Notepad++, takže si své zkratky můžete zkopírovat z Notepad++. <b>Spustit &gt; Ověřit soubor shortcuts.xml</b> soubor zkontroluje, když ho upravíte ručně.</p>

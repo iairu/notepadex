@@ -1,0 +1,50 @@
+<!--
+title: Web uygulaması
+seo: NotepadEX web uygulaması: tarayıcınızda
+description: NotepadEX'i notepadex.com/app adresinde tarayıcıda kullanın, bilgisayara ya da telefona kurun, çevrimdışı çalışın ve masaüstü programından farklarını görün.
+-->
+<p>NotepadEX web uygulaması, WebAssembly'ye derlenmiş masaüstü programıdır. Aynı menülere, iletişim kutularına, kısayollara, sözdizimi vurgulamaya, aramaya, makrolara, temalara ve komut paletine sahiptir ve tamamen tarayıcınızda çalışır: metniniz bir sunucuya gönderilmez. <a href="/app/">notepadex.com/app</a> adresinden açın.</p>
+<figure><img src="/docs-img/web-app-desktop.webp" alt="Masaüstü tarayıcıda NotepadEX web uygulamasının dört görünümü: düzenleyici, Dosya menüsü, Bul iletişim kutusu ve Tercihler penceresi"><figcaption>Masaüstü tarayıcıda, masaüstü programıyla aynı iletişim kutularına sahip web uygulaması.</figcaption></figure>
+
+<h2>Uygulama olarak kurun</h2>
+<p>Kurulum, web uygulamasına kendi penceresini ve simgesini verir ve onu tarayıcının adres çubuğu olmadan açar. İlk ziyaretten sonra çevrimdışı da çalışır.</p>
+<div class="os">
+<div data-os="windows,linux" data-label="Windows ve Linux">
+<p>Chrome ya da Edge'de <a href="/app/">notepadex.com/app</a> adresini açın ve adres çubuğunun sağ ucundaki kurulum simgesine tıklayın ya da tarayıcı menüsünü kullanın: Chrome'da <b>Yayınla, kaydet ve paylaş &gt; Sayfayı uygulama olarak yükle</b>, Edge'de <b>Uygulamalar &gt; Bu siteyi uygulama olarak yükle</b>.</p>
+<p>Kurulan uygulama, .txt, .md, .json ve kaynak dosyaları gibi metin dosyaları için <b>Birlikte aç</b> menüsünde seçilebilir.</p>
+</div><!-- /panel -->
+<div data-os="mac">
+<p>Safari'de <a href="/app/">notepadex.com/app</a> adresini açın ve <b>Dosya &gt; Dock'a Ekle</b>'yi seçin. Chrome'da adres çubuğundaki kurulum simgesini kullanın.</p>
+</div><!-- /panel -->
+<div data-os="web" data-label="iPhone, iPad ve Android">
+<p><b>iPhone ve iPad:</b> sayfayı Safari'de açın, Paylaş düğmesine, ardından <b>Ana Ekrana Ekle</b>'ye dokunun.</p>
+<p><b>Android:</b> sayfayı Chrome'da açın, menüye, ardından <b>Ana ekrana ekle</b> ya da <b>Uygulamayı yükle</b>'ye dokunun.</p>
+<figure><img src="/docs-img/web-app-phone.webp" alt="Yatay tutulan bir telefonda NotepadEX web uygulamasının üç ekran görüntüsü: uzun bir belge, satır numaraları ve Ayarlar menüsü"><figcaption>Telefonda menüler, araç çubuğu ve düzenleyici ekrana göre ölçeklenir.</figcaption></figure>
+</div><!-- /panel -->
+</div><!-- /os -->
+
+<h2>Dosyaları açma ve kaydetme</h2>
+<p>Bir web sayfası klasörlerinizi kendi başına okuyamaz ve onlara yazamaz. Web uygulamasında:</p>
+<ul>
+<li><b>Dosya &gt; Aç</b> tarayıcının dosya seçicisini gösterir ve seçilen dosyaları uygulamaya okur. Dosyaları sayfaya da bırakabilirsiniz.</li>
+<li><b>Dosya &gt; Kaydet</b> dosyayı indirir. iPhone ya da iPad'deki bir ana ekran uygulamasında paylaşım sayfasını açar; orada <b>Dosyalar'a Kaydet</b> dosyayı bir klasöre ya da iCloud Drive'a koyar.</li>
+<li>Kaydedilmiş olsun ya da olmasın açık belgeler tarayıcının depolama alanında tutulur ve bir sonraki ziyaretinizde geri gelir.</li>
+</ul>
+<div class="callout warn"><p><b>Tarayıcı depolama alanı temizlenebilir.</b> Sitenin verilerini temizlemek ya da gizli pencere kullanmak orada tutulan belgeleri siler. İhtiyacınız olanları kaydedin ya da her cihazda bulunmaları için <a href="/docs/sync/dropbox-sync/">Dropbox eşitlemeyi</a> açın.</p></div>
+
+<h2>Web uygulamasında neler yok</h2>
+<p>Bazı özellikler altlarında gerçek bir bilgisayar gerektirir, bu yüzden yalnızca masaüstü programında bulunurlar:</p>
+<ul>
+<li>terminal, görevler ve hata ayıklayıcı;</li>
+<li>dil sunucuları, git, biçimlendiriciler ve yerel geçmiş;</li>
+<li>Notepad++ eklentileri ve kod çalıştıran uzantılar;</li>
+<li>birden çok pencere, sistem tepsisi simgesi ve dosya izleme;</li>
+<li>yapay zekâ asistanları için MCP sunucusu.</li>
+</ul>
+<p>Görüntü görüntüleyici tarayıcıda PNG, BMP ve ICO dosyalarını açar. PDF görüntüleyici, Markdown önizleme, karşılaştırma (son commit ile karşılaştırma hariç), makrolar, Kullanıcı Tanımlı Diller, Stil Yapılandırıcı, Kısayol Düzenleyici ve Dropbox eşitleme dahil diğer her şey aynı şekilde çalışır.</p>
+
+<h2>Güncellemeler</h2>
+<p>Web uygulaması her zaman en yeni sürümü sunar. Yeni bir sürümü yüklemek için sayfayı yenileyin ya da kurulu uygulamayı kapatıp yeniden açın; çevrimdışı kullanım için tutulan kopya da aynı anda değiştirilir.</p>
+
+<h2>Kendiniz barındırın</h2>
+<p>Her sürüm, <a href="/downloads/">indirme sayfasında</a> <b>Web uygulaması (.zip)</b> içerir: örneğin bir şirket ağı içinde, herhangi bir web sunucusuna koyabileceğiniz statik dosyalar. Çevrimdışı kopyanın ve kurulumun çalışması için bunları HTTPS üzerinden sunun.</p>

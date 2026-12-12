@@ -1,0 +1,39 @@
+<!--
+title: Tipărire și salvare ca PDF
+nav: Tipărirea
+seo: Tipărește un document sau salvează-l ca PDF
+description: Tipărește un document din NotepadEX cu culorile sintaxei, numerele liniilor, margini, antet și subsol sau salvează-l ca PDF, pe Windows, macOS, Linux și web.
+-->
+<p><b>Fișier &gt; Tipărire...</b> (<kbd>Ctrl+P</kbd>) tipărește documentul activ cu culorile sintaxei, așezat în pagină după setările din <b>Setări &gt; Preferințe &gt; Tipărire</b>.</p>
+
+<h2>Tipărește sau salvează ca PDF</h2>
+<p>NotepadEX transformă documentul într-o pagină gata de tipărit și o deschide în browserul tău web, împreună cu dialogul de tipărire al browserului. Acel dialog listează toate imprimantele de pe calculatorul tău și oferă <b>Salvează ca PDF</b> pe toate sistemele, așa că tipărirea funcționează la fel peste tot.</p>
+<figure><img src="/docs-img/print-page.webp" alt="O pagină tipărită dintr-un fișier Rust, cu numerele liniilor și culorile sintaxei, calea fișierului și data în antet și numărul paginii în subsol"><figcaption>O pagină tipărită, cu antet și subsol.</figcaption></figure>
+<div class="os">
+<div data-os="windows,mac,linux" data-label="Desktop"><p>Pagina se deschide în browserul implicit. Alege imprimanta sau <b>Salvează ca PDF</b> (funcționează și <b>Microsoft Print to PDF</b> pe Windows) și tipărește.</p></div><!-- /panel -->
+<div data-os="web" data-label="Aplicația web"><p>Pagina se deschide într-o filă nouă a browserului. Dacă nu se deschide nimic, permite ferestrele pop-up pentru site și tipărește din nou.</p></div><!-- /panel -->
+</div><!-- /os -->
+<p><b>Fișier &gt; Tipărește acum</b> tipărește aceeași pagină fără să se oprească întâi la preferințe; în practică, ambele ajung în dialogul browserului.</p>
+
+<h2>Setări de tipărire</h2>
+<p><b>Setări &gt; Preferințe &gt; Tipărire</b> are aceleași opțiuni ca în Notepad++:</p>
+<figure><img src="/docs-img/prefs-print.webp" alt="Pagina Tipărire din Preferințe, cu numerele liniilor, opțiunile de culoare, marginile și părțile antetului și subsolului"><figcaption>Preferințe &gt; Tipărire.</figcaption></figure>
+<ul>
+<li><b>Tipărește numărul liniilor</b>: numerele liniilor în stânga fiecărei linii.</li>
+<li><b>Print formfeed as page break</b>: un caracter de salt de pagină (<code>\f</code>) începe o pagină nouă.</li>
+<li><b>Opțiuni de culoare</b>: <b>WYSIWYG</b> (ca pe ecran, inclusiv fundalul), <b>Inversare</b>, <b>Alb și negru</b> sau <b>Fără culoare de fundal</b> (culorile pe hârtie albă).</li>
+<li><b>Setări margine</b>, în milimetri. 0 lasă marginea în seama imprimantei.</li>
+<li><b>Antet și subsol</b>: părțile din stânga, mijloc și dreapta, fiecare îngroșată sau înclinată, dacă vrei.</li>
+</ul>
+<h3>Variabile în antet și subsol</h3>
+<p>Alege o variabilă în <b>Variabilă:</b> și dă clic pe <b>Adăugare</b> ca s-o pui într-o parte. Ele se repetă pe fiecare pagină tipărită:</p>
+<table>
+<thead><tr><th>Variabilă</th><th>Tipărită ca</th></tr></thead>
+<tbody>
+<tr><td><code>$(FULL_CURRENT_PATH)</code></td><td>Calea completă a fișierului</td></tr>
+<tr><td><code>$(FILE_NAME)</code></td><td>Numele fișierului</td></tr>
+<tr><td><code>$(CURRENT_PRINTING_PAGE)</code></td><td>Numărul paginii</td></tr>
+<tr><td><code>$(SHORT_DATE)</code>, <code>$(LONG_DATE)</code>, <code>$(TIME)</code></td><td>Data și ora tipăririi</td></tr>
+</tbody>
+</table>
+<p>Dintr-un terminal, <code>notepadex -quickPrint file.txt</code> tipărește fișierul și se închide din nou.</p>

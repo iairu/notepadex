@@ -1,0 +1,43 @@
+<!--
+title: कीबोर्ड शॉर्टकट और शॉर्टकट मेपर
+nav: कीबोर्ड शॉर्टकट
+seo: कीबोर्ड शॉर्टकट और शॉर्टकट मेपर
+description: NotepadEX में Notepad++ के कीबोर्ड शॉर्टकट हैं। इनमें से कोई भी Settings > Shortcut Mapper में बदलें, मैक्रो, Run कमांड और Scintilla की समेत।
+-->
+<p>NotepadEX में Notepad++ के कीबोर्ड शॉर्टकट हैं, इसलिए आपकी उँगलियाँ इसे पहले से जानती हैं। बस एक बदलाव है: <kbd>Ctrl+Shift+P</kbd> मैक्रो चलाने के बजाय <a href="/docs/customize/title-bar-and-palette/">कमांड पैलेट</a> खोलता है, जब तक आप पैलेट बंद न करें। हर शॉर्टकट बदला जा सकता है।</p>
+
+<h2 id="mac">macOS पर</h2>
+<div class="os">
+<div data-os="mac" data-label="macOS"><p>शॉर्टकट <kbd>Command</kbd> नहीं, बल्कि <kbd>Control</kbd> की इस्तेमाल करते हैं, जैसा मेनू में लिखा है (<kbd>Ctrl+S</kbd> सेव करता है), इसलिए वे Windows और Linux जैसे ही हैं।</p></div><!-- /panel -->
+<div data-os="windows,linux,web" data-label="Windows, Linux और वेब"><p>शॉर्टकट Notepad++ जैसे ही हैं। वेब ऐप में ब्राउज़र कुछ की अपने लिए रखता है, जैसे कुछ ब्राउज़र में <kbd>Ctrl+N</kbd>, <kbd>Ctrl+T</kbd> और <kbd>Ctrl+W</kbd>; उनके लिए मेनू या कमांड पैलेट इस्तेमाल करें।</p></div><!-- /panel -->
+</div><!-- /os -->
+
+<h2 id="common">आम शॉर्टकट</h2>
+<table>
+<thead><tr><th>की</th><th>कमांड</th></tr></thead>
+<tbody>
+<tr><td><kbd>Ctrl+Shift+P</kbd></td><td>कमांड पैलेट</td></tr>
+<tr><td><kbd>Ctrl+N</kbd>, <kbd>Ctrl+O</kbd>, <kbd>Ctrl+S</kbd></td><td>नया, खोलें, सेव करें</td></tr>
+<tr><td><kbd>Ctrl+Tab</kbd></td><td>अगला दस्तावेज़</td></tr>
+<tr><td><kbd>Ctrl+F</kbd>, <kbd>Ctrl+H</kbd>, <kbd>Ctrl+Shift+F</kbd></td><td>खोजें, बदलें, फ़ाइलों में खोजें</td></tr>
+<tr><td><kbd>F3</kbd>, <kbd>Shift+F3</kbd></td><td>अगला, पिछला खोजें</td></tr>
+<tr><td><kbd>Ctrl+G</kbd></td><td>पंक्ति पर जाएँ</td></tr>
+<tr><td><kbd>Ctrl+D</kbd></td><td>पंक्ति या चयन की कॉपी बनाएँ</td></tr>
+<tr><td><kbd>Ctrl+L</kbd>, <kbd>Ctrl+Shift+L</kbd></td><td>पंक्ति काटें, पंक्ति मिटाएँ</td></tr>
+<tr><td><kbd>Ctrl+Shift+Up</kbd>, <kbd>Ctrl+Shift+Down</kbd></td><td>पंक्ति ऊपर, नीचे ले जाएँ</td></tr>
+<tr><td><kbd>Ctrl+Q</kbd></td><td>टिप्पणी टॉगल करें</td></tr>
+<tr><td><kbd>Ctrl+Space</kbd></td><td>शब्द या फ़ंक्शन पूरा करें</td></tr>
+<tr><td><kbd>Ctrl+F2</kbd>, <kbd>F2</kbd></td><td>बुकमार्क टॉगल करें, अगला बुकमार्क</td></tr>
+<tr><td><kbd>Alt</kbd>+खींचें</td><td>कॉलम चयन</td></tr>
+<tr><td><kbd>F11</kbd>, <kbd>F12</kbd></td><td>फ़ुल स्क्रीन, Post-It</td></tr>
+</tbody>
+</table>
+
+<h2 id="mapper">शॉर्टकट बदलें</h2>
+<ol class="steps" data-howto="NotepadEX में कीबोर्ड शॉर्टकट बदलें">
+<li><b>सेटिंग &gt; शॉर्टकट मेपर...</b> चुनें।</li>
+<li>टैब चुनें: <b>मुख्य मेनू</b>, <b>मैक्रोज</b>, <b>रन कमांडस</b>, <b>प्लगिन कमांडस</b> या <b>स्किनटिला कमांडस</b> (एडिटर की अपनी की)। कोई कमांड ढूँढने के लिए <b>फ़िल्टर</b> में टाइप करें।</li>
+<li>उस पर डबल-क्लिक करें, या उसे चुनकर <b>मॉडिफाई करें</b> पर क्लिक करें। ज़रूरत के हिसाब से <b>Ctrl</b>, <b>Alt</b> और <b>Shift</b> पर टिक करें, की चुनें और <b>ओके</b> पर क्लिक करें।</li>
+</ol>
+<p>किसी दूसरी कमांड में पहले से इस्तेमाल शॉर्टकट को विंडो के नीचे टकराव (conflict) के रूप में बताया जाता है। <b>क्लियर करें</b> शॉर्टकट हटाता है, और <b>डिलीट करें</b> कोई मैक्रो या Run कमांड हटाता है।</p>
+<p>शॉर्टकट सेटिंग फ़ोल्डर की <code>shortcuts.xml</code> में Notepad++ के फ़ॉर्मैट में रखे जाते हैं, इसलिए आप अपने शॉर्टकट Notepad++ से कॉपी कर सकते हैं। हाथ से बदलने के बाद <b>चलाये &gt; Validate shortcuts.xml</b> फ़ाइल की जाँच करता है।</p>

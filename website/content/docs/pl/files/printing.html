@@ -1,0 +1,39 @@
+<!--
+title: Drukowanie i zapis do PDF
+nav: Drukowanie
+seo: Drukowanie dokumentu lub zapis do PDF
+description: Drukuj z NotepadEX z kolorami składni, numerami linii, marginesami, nagłówkiem i stopką lub zapisuj jako PDF, w Windows, macOS, Linuksie i przeglądarce.
+-->
+<p><b>Plik &gt; Drukuj...</b> (<kbd>Ctrl+P</kbd>) drukuje aktywny dokument z kolorami składni, w układzie określonym ustawieniami na stronie <b>Ustawienia &gt; Ustawienia &gt; Drukowanie</b>.</p>
+
+<h2>Drukowanie lub zapis do PDF</h2>
+<p>NotepadEX zamienia dokument w stronę gotową do druku i otwiera ją w przeglądarce internetowej razem z jej oknem drukowania. To okno wymienia wszystkie drukarki na komputerze i w każdym systemie oferuje <b>Zapisz jako PDF</b>, więc drukowanie działa wszędzie tak samo.</p>
+<figure><img src="/docs-img/print-page.webp" alt="Wydrukowana strona pliku Rust z numerami linii i kolorami składni, ścieżką pliku i datą w nagłówku oraz numerem strony w stopce"><figcaption>Wydrukowana strona z nagłówkiem i stopką.</figcaption></figure>
+<div class="os">
+<div data-os="windows,mac,linux" data-label="Komputer"><p>Strona otwiera się w domyślnej przeglądarce. Wybierz drukarkę lub <b>Zapisz jako PDF</b> (w Windows działa też <b>Microsoft Print to PDF</b>) i wydrukuj.</p></div><!-- /panel -->
+<div data-os="web" data-label="Aplikacja webowa"><p>Strona otwiera się na nowej karcie przeglądarki. Jeśli nic się nie otworzy, zezwól witrynie na wyskakujące okna i wydrukuj ponownie.</p></div><!-- /panel -->
+</div><!-- /os -->
+<p><b>Plik &gt; Drukuj teraz</b> drukuje tę samą stronę bez wcześniejszego zatrzymania się na ustawieniach; w praktyce oba polecenia kończą się w oknie przeglądarki.</p>
+
+<h2>Ustawienia drukowania</h2>
+<p><b>Ustawienia &gt; Ustawienia &gt; Drukowanie</b> ma te same opcje co w Notepad++:</p>
+<figure><img src="/docs-img/prefs-print.webp" alt="Strona Drukowanie w ustawieniach z numerami linii, opcjami kolorów, marginesami oraz sekcjami nagłówka i stopki"><figcaption>Ustawienia &gt; Drukowanie.</figcaption></figure>
+<ul>
+<li><b>Drukuj numery linii</b>: numery linii po lewej stronie każdej linii.</li>
+<li><b>Print formfeed as page break</b>: znak wysuwu strony (<code>\f</code>) rozpoczyna nową stronę.</li>
+<li><b>Kolory</b>: <b>Takie jak na monitorze</b> (jak na ekranie, z tłem), <b>Odwrócone</b>, <b>Czarne na białym</b> lub <b>Bez koloru tła</b> (kolory na białym papierze).</li>
+<li><b>Margines (w milimetrach)</b>. Wartość 0 pozostawia margines drukarce.</li>
+<li><b>Nagłówek i stopka</b>: sekcje lewa, środkowa i prawa, każda pogrubiona lub kursywą, jeśli chcesz.</li>
+</ul>
+<h3>Zmienne w nagłówku i stopce</h3>
+<p>Wybierz zmienną w polu <b>Zawartość:</b> i kliknij <b>Dodaj</b>, aby wstawić ją do sekcji. Powtarzają się na każdej wydrukowanej stronie:</p>
+<table>
+<thead><tr><th>Zmienna</th><th>Drukowana jako</th></tr></thead>
+<tbody>
+<tr><td><code>$(FULL_CURRENT_PATH)</code></td><td>Pełna ścieżka pliku</td></tr>
+<tr><td><code>$(FILE_NAME)</code></td><td>Nazwa pliku</td></tr>
+<tr><td><code>$(CURRENT_PRINTING_PAGE)</code></td><td>Numer strony</td></tr>
+<tr><td><code>$(SHORT_DATE)</code>, <code>$(LONG_DATE)</code>, <code>$(TIME)</code></td><td>Data i godzina wydruku</td></tr>
+</tbody>
+</table>
+<p>Z terminala <code>notepadex -quickPrint file.txt</code> drukuje plik i ponownie się zamyka.</p>

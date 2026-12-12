@@ -1,0 +1,83 @@
+<!--
+title: 命令列
+seo: 命令列：notepadex 命令
+description: 從終端機啟動 NotepadEX：在指定行開啟檔案、比較兩個檔案、選擇語言、開啟資料夾，並使用 Notepad++ 的所有命令列參數。
+-->
+<p>NotepadEX 接受與 Notepad++ 相同的命令列參數，另外還有幾個自己的參數。<b>? &gt; 命令列參數</b> 會在程式中顯示完整清單。</p>
+<figure><img src="/docs-img/cmdline-switches.webp" alt="從命令列開啟 NotepadEX，在指定行開啟一個 Rust 檔案，標題列顯示了 -titleAdd 加入的額外文字"><figcaption>以 <code>-n15</code> 在第 15 行開啟的檔案，標題列中有 <code>-titleAdd</code> 的文字。</figcaption></figure>
+
+<h2>notepadex 命令</h2>
+<div class="os">
+<div data-os="windows">
+<p>安裝程式會把 <code>C:\Program Files\NotepadEX\bin</code> 加入系統的 <code>PATH</code>，因此在命令提示字元、PowerShell 和 Windows Terminal 中都能使用 <code>notepadex</code>（安裝後請開啟新的終端機）。在 WSL 殼層中也能使用，Linux 路徑會自動轉換成 Windows 路徑；請參閱 <a href="/docs/code/wsl/">WSL</a>。</p>
+<p>若使用免安裝版 .zip，請自行把其中的 <code>bin</code> 資料夾加入 <code>PATH</code>，或以完整路徑執行 <code>notepadex.exe</code>。</p>
+</div><!-- /panel -->
+<div data-os="mac">
+<p>App 套件內的程式可以接受參數。在你的殼層設定檔中為它加上一個簡短的名稱：</p>
+<pre><code>alias notepadex='/Applications/NotepadEX.app/Contents/MacOS/notepadex'</code></pre>
+<p>或者像平常一樣用這個 App 開啟檔案：<code>open -a NotepadEX file.txt</code>。</p>
+</div><!-- /panel -->
+<div data-os="linux">
+<p>.deb 套件會安裝 <code>/usr/bin/notepadex</code>。若使用 .tar.gz，請在其資料夾中執行 <code>./notepadex</code>，或把它連結到 <code>PATH</code> 中的某個資料夾，例如 <code>ln -s "$PWD/notepadex" ~/.local/bin/notepadex</code>。</p>
+</div><!-- /panel -->
+<div data-os="web">
+<p>網頁版沒有命令列。安裝後，你可以從電腦的<b>開啟檔案</b>選單用它開啟檔案；請參閱<a href="/docs/getting-started/web-app/">網頁版</a>。</p>
+</div><!-- /panel -->
+</div><!-- /os -->
+
+<h2>常見範例</h2>
+<table>
+<thead><tr><th>命令</th><th>作用</th></tr></thead>
+<tbody>
+<tr><td><code>notepadex notes.txt todo.md</code></td><td>開啟這些檔案；若 NotepadEX 已在執行，就在該視窗中開啟</td></tr>
+<tr><td><code>notepadex .</code></td><td>開啟目前資料夾中的所有檔案</td></tr>
+<tr><td><code>notepadex -openFoldersAsWorkspace src</code></td><td>在資料夾工作區面板中開啟該資料夾</td></tr>
+<tr><td><code>notepadex -n120 -c5 main.rs</code></td><td>在第 120 行、第 5 欄開啟 <code>main.rs</code></td></tr>
+<tr><td><code>notepadex --diff old.json new.json</code></td><td>並排比較這兩個檔案（也可以用 <code>-compare</code>）</td></tr>
+<tr><td><code>notepadex -lpython script</code></td><td>以 Python 語法醒目提示開啟檔案</td></tr>
+<tr><td><code>notepadex -ro -monitor app.log</code></td><td>以唯讀方式開啟記錄檔，並在檔案增長時持續追蹤</td></tr>
+<tr><td><code>notepadex -multiInst -nosession</code></td><td>另外啟動一個不載入已儲存工作階段的 NotepadEX</td></tr>
+<tr><td><code>notepadex --new-window</code></td><td>開啟一個擁有獨立工作階段的空白視窗</td></tr>
+<tr><td><code>notepadex --mcp-stdio</code></td><td>將 AI 助理連接到 NotepadEX 的 MCP 伺服器；請參閱 <a href="/docs/integrations/claude-mcp/">Claude 與 MCP</a></td></tr>
+</tbody>
+</table>
+
+<h2>所有參數</h2>
+<table>
+<thead><tr><th>參數</th><th>說明</th></tr></thead>
+<tbody>
+<tr><td><code>--help</code></td><td>顯示參數清單</td></tr>
+<tr><td><code>-multiInst</code></td><td>另外啟動一個 NotepadEX，而不是把檔案交給正在執行的那一個</td></tr>
+<tr><td><code>-noPlugin</code></td><td>啟動時不載入外掛</td></tr>
+<tr><td><code>-l&lt;language&gt;</code></td><td>以此語言進行語法醒目提示，例如 <code>-lcpp</code> 或 <code>-lpython</code></td></tr>
+<tr><td><code>-udl="name"</code></td><td>使用某個自訂程式語言</td></tr>
+<tr><td><code>-L&lt;code&gt;</code></td><td>以此語言顯示介面，例如 <code>-Lfr</code></td></tr>
+<tr><td><code>-n&lt;line&gt;</code>、<code>-c&lt;column&gt;</code>、<code>-p&lt;position&gt;</code></td><td>跳至此行、欄或位元組位置</td></tr>
+<tr><td><code>-x&lt;left&gt;</code>、<code>-y&lt;top&gt;</code></td><td>設定視窗在螢幕上的位置</td></tr>
+<tr><td><code>-monitor</code></td><td>開啟檔案並啟用監控 (tail -f)</td></tr>
+<tr><td><code>-nosession</code></td><td>既不讀取也不寫入工作階段</td></tr>
+<tr><td><code>-notabbar</code></td><td>隱藏頁籤列</td></tr>
+<tr><td><code>-ro</code></td><td>以唯讀方式開啟檔案</td></tr>
+<tr><td><code>-fullReadOnly</code>、<code>-fullReadOnlySavingForbidden</code></td><td>以唯讀方式開啟所有檔案；後者還會禁止儲存</td></tr>
+<tr><td><code>-systemtray</code></td><td>啟動時縮到系統匣</td></tr>
+<tr><td><code>-loadingTime</code></td><td>顯示啟動所花的時間</td></tr>
+<tr><td><code>-alwaysOnTop</code></td><td>讓視窗保持在其他視窗之上</td></tr>
+<tr><td><code>-openSession</code></td><td>把檔案當作工作階段檔案，並開啟其中的文件</td></tr>
+<tr><td><code>-r</code></td><td>讓 <code>*.txt</code> 這類萬用字元也比對子資料夾中的檔案</td></tr>
+<tr><td><code>-qn="name"</code>、<code>-qt="text"</code>、<code>-qf="file"</code>、<code>-qSpeed1|2|3</code></td><td>幽靈打字：自動輸入彩蛋、一段文字或某個檔案的內容</td></tr>
+<tr><td><code>-quickPrint</code></td><td>列印檔案後結束程式</td></tr>
+<tr><td><code>-settingsDir="folder"</code></td><td>這次執行的所有設定檔都存放在該資料夾中</td></tr>
+<tr><td><code>-openFoldersAsWorkspace</code></td><td>在資料夾工作區面板中開啟資料夾</td></tr>
+<tr><td><code>-titleAdd="text"</code></td><td>在標題列加上文字</td></tr>
+<tr><td><code>-pluginMessage="text"</code></td><td>把文字傳給外掛</td></tr>
+<tr><td><code>-z</code></td><td>忽略下一個引數（用於取代 Windows 記事本）</td></tr>
+<tr><td><code>-notepadStyleCmdline</code></td><td>像記事本一樣，把該行其餘部分視為單一檔名</td></tr>
+<tr><td><code>--diff old new</code>、<code>-compare old new</code></td><td>開啟 <code>new</code> 並與 <code>old</code> 比較（NotepadEX）</td></tr>
+<tr><td><code>--session id</code></td><td>開啟具有此 ID 的已儲存工作階段（NotepadEX）</td></tr>
+<tr><td><code>--new-window</code></td><td>開啟一個擁有獨立工作階段的空白視窗（NotepadEX）</td></tr>
+<tr><td><code>--mcp-stdio</code></td><td>作為 AI 助理的 MCP 橋接程式執行（NotepadEX）</td></tr>
+</tbody>
+</table>
+
+<h2>一次只執行一個 NotepadEX</h2>
+<p>第二個 <code>notepadex</code> 會把它的檔案交給正在執行的視窗後就結束，所以檔案一律會以頁籤的形式在你現有的視窗中開啟。若要另外啟動一個 NotepadEX，請加上 <code>-multiInst</code>；若要開啟另一個擁有獨立工作階段的視窗，請使用 <code>--new-window</code>。</p>

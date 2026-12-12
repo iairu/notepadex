@@ -1,0 +1,29 @@
+<!--
+title: GitHub Gist で共有、チャットの Webhook に送信
+nav: GitHub Gist と Webhook
+seo: コードを GitHub Gist や Slack で共有する
+new: 0.2.9
+description: NotepadEX から、選択範囲や文書を GitHub Gist として共有したり、Slack、Discord、Mattermost、Google Chat、または任意の JSON Webhook に投稿したりできます。
+-->
+<p>NotepadEX からテキストを 1 回の操作で送り出せる連携機能が 2 つあります。<b>Share as GitHub Gist</b> と <b>Send to Chat Webhook</b> で、どちらも <b>ツール &gt; Integrations</b> とコマンドパレットにあります。どちらも選択範囲を送信し、何も選択していなければ文書全体を送信します。</p>
+<figure><img src="/docs-img/prefs-integrations.webp" alt="GitHub のトークンと Slack の Webhook URL が入力された環境設定の Integrations ページ"><figcaption>環境設定 &gt; Integrations の GitHub Gist と Chat Webhook のセクション。</figcaption></figure>
+
+<h2 id="gist">GitHub Gist で共有する</h2>
+<ol class="steps" data-howto="NotepadEX から文書を GitHub Gist として共有する">
+<li><b>設定 &gt; 環境設定 &gt; Integrations</b> を開きます。</li>
+<li><b>GitHub Gist</b> の <b>Create Token...</b> をクリックします。ブラウザーで GitHub が開き、Gist の作成だけができる新しいトークンが用意されます。トークンを生成してコピーします。</li>
+<li><b>Token:</b> に貼り付けます。Gist を公開の一覧に載せたい場合は <b>Public gists</b> にチェックを入れます。チェックしない場合はシークレットになります（リンクを知っていれば誰でも開けます）。</li>
+<li>テキストを選択するか、文書全体なら何も選択せずに、<b>ツール &gt; Integrations &gt; Share as GitHub Gist</b> を選びます。</li>
+</ol>
+<p>NotepadEX は文書の名前で Gist を作成するので、GitHub は正しい言語で強調表示します。Gist のアドレスはクリップボードにコピーされます。完了したとき、または失敗したときはその理由を NotepadEX が知らせます。</p>
+
+<h2 id="webhooks">チャットの Webhook に送信する</h2>
+<ol class="steps" data-howto="NotepadEX からチャットの Webhook にテキストを送信する">
+<li>チャットサービスで受信 Webhook を作成し、その URL をコピーします。</li>
+<li><b>設定 &gt; 環境設定 &gt; Integrations</b> の <b>Chat Webhook</b> で <b>Service:</b> を選び、<b>URL:</b> に貼り付けます。</li>
+<li><b>Send Test</b> をクリックしてテストメッセージを投稿します。</li>
+<li>テキストを選択するか、文書全体なら何も選択せずに、<b>ツール &gt; Integrations &gt; Send to Chat Webhook</b> を選びます。</li>
+</ol>
+<p>Slack、Discord、Mattermost、Google Chat には、文書の名前の下にコードブロックとしてテキストが届きます。1 つのメッセージに収まる長さに切り詰められます。<b>Other (JSON)</b> は、独自の自動化のために任意の URL へ <code>{"source": "NotepadEX", "name": ..., "text": ...}</code> を投稿します。</p>
+<div class="callout warn"><p>トークンと Webhook の URL は設定フォルダーに保存されます。これらを持っている人は誰でも、あなたの名前で Gist を作成したり、あなたのチャンネルに投稿したりできるので、パスワードと同じように扱ってください。</p></div>
+<div class="callout"><p>どちらもデスクトップ版でのみ使えます。ブラウザーでは、Web ページから Webhook に投稿したり、API 用の GitHub トークンを保持したりできないためです。</p></div>

@@ -1,0 +1,53 @@
+<!--
+title: Chuyển từ Notepad++ sang
+seo: Chuyển từ Notepad++ sang NotepadEX
+description: Những gì giữ nguyên khi chuyển từ Notepad++ sang NotepadEX, những gì NotepadEX bổ sung, cách mang theo chủ đề, vĩ lệnh, UDL và những điểm khác biệt.
+-->
+<p>NotepadEX khởi đầu là bản chuyển Notepad++ sang Rust: mọi mục menu, mọi hộp thoại và mọi trang Sở thích đều được dựng từ chính các tệp tài nguyên của Notepad++, nên các điều khiển nằm đúng chỗ bạn nhớ. Nếu bạn đã biết Notepad++, bạn đã biết phần lớn NotepadEX.</p>
+
+<h2>Những gì giữ nguyên</h2>
+<ul>
+<li><b>Menu và phím tắt.</b> Tệp, Sửa, Tìm, Xem, Biên mã, Ngôn ngữ, Thiết đặt, Công cụ, Vĩ lệnh, Chạy, Trình cắm và Cửa sổ có cùng các mục và cùng các phím mặc định.</li>
+<li><b>Hộp thoại.</b> Tìm, Thay thế, Tìm trong các tệp, Đánh dấu, Trình chỉnh sửa cột, Sở thích, Cấu hình kiểu dáng, Trình ánh xạ phím tắt và hộp thoại Ngôn ngữ người dùng tự định nghĩa.</li>
+<li><b>Tệp.</b> <code>config.xml</code>, <code>shortcuts.xml</code>, <code>stylers.xml</code> và các chủ đề, <code>langs.xml</code>, <code>userDefineLangs</code> và các tệp phiên làm việc đều có định dạng của Notepad++.</li>
+<li><b>Ngôn ngữ.</b> Tất cả các ngôn ngữ lập trình của Notepad++, và các bản dịch giao diện của nó (khoảng 90).</li>
+<li><b>Dòng lệnh.</b> Mọi tham số của Notepad++, như <code>-n</code>, <code>-l</code>, <code>-ro</code>, <code>-multiInst</code> và <code>-settingsDir</code>. Xem <a href="/docs/getting-started/command-line/">Dòng lệnh</a>.</li>
+<li><b>Trình cắm.</b> Trên Windows, các DLL trình cắm của Notepad++ được nạp và Quản trị trình cắm cài đặt chúng. Xem <a href="/docs/extensions/notepad-plus-plus-plugins/">Trình cắm Notepad++</a>.</li>
+</ul>
+
+<h2>Những gì NotepadEX bổ sung</h2>
+<table>
+<thead><tr><th>Tính năng</th><th>Ở đâu</th></tr></thead>
+<tbody>
+<tr><td>macOS, Linux và ứng dụng web</td><td><a href="/docs/getting-started/install/">Cài đặt</a>, <a href="/docs/getting-started/web-app/">Ứng dụng web</a></td></tr>
+<tr><td>Bảng lệnh tìm được cả mọi thiết đặt</td><td><kbd>Ctrl+Shift+P</kbd>, <a href="/docs/customize/title-bar-and-palette/">Thanh tiêu đề và bảng lệnh</a></td></tr>
+<tr><td>Máy chủ ngôn ngữ: hoàn thành mã, thông tin khi rê chuột, đi tới định nghĩa, đổi tên, chẩn đoán lỗi</td><td><a href="/docs/code/language-servers/">Máy chủ ngôn ngữ</a></td></tr>
+<tr><td>Tô sáng cú pháp và dàn ý bằng Tree-sitter, thanh đường dẫn (breadcrumbs)</td><td><a href="/docs/code/syntax-highlighting/">Tô sáng cú pháp</a>, <a href="/docs/code/outline-and-breadcrumbs/">Dàn ý và breadcrumbs</a></td></tr>
+<tr><td>Terminal, tác vụ và runnable, trình gỡ lỗi</td><td><a href="/docs/code/terminal/">Terminal</a>, <a href="/docs/code/tasks/">Tác vụ</a>, <a href="/docs/code/debugger/">Trình gỡ lỗi</a></td></tr>
+<tr><td>Git ở lề và bảng Git</td><td><a href="/docs/code/git/">Git</a></td></tr>
+<tr><td>So sánh cạnh nhau và lịch sử cục bộ của mọi lần lưu</td><td><a href="/docs/code/compare/">So sánh</a>, <a href="/docs/files/local-history/">Lịch sử cục bộ</a></td></tr>
+<tr><td>Trình xem ảnh, trình xem PDF và xem trước Markdown</td><td><a href="/docs/files/image-and-pdf-viewers/">Trình xem</a>, <a href="/docs/files/markdown-preview/">Xem trước Markdown</a></td></tr>
+<tr><td>Đồng bộ Dropbox cho tài liệu đang mở và phiên làm việc</td><td><a href="/docs/sync/dropbox-sync/">Đồng bộ Dropbox</a></td></tr>
+<tr><td>Máy chủ MCP cho Claude và các trợ lý AI khác</td><td><a href="/docs/integrations/claude-mcp/">Claude và MCP</a></td></tr>
+<tr><td>Tiện ích mở rộng Zed: chủ đề, chủ đề biểu tượng, ngôn ngữ, máy chủ ngôn ngữ, bộ điều hợp gỡ lỗi</td><td><a href="/docs/extensions/zed-extensions/">Tiện ích mở rộng Zed</a></td></tr>
+<tr><td>Hỗ trợ WSL, kéo thẻ giữa các cửa sổ, neo bảng ở bất kỳ đâu</td><td><a href="/docs/code/wsl/">WSL</a>, <a href="/docs/files/windows-and-tabs/">Cửa sổ và thẻ</a></td></tr>
+</tbody>
+</table>
+
+<h2>Mang theo thiết lập Notepad++ của bạn</h2>
+<ol class="steps" data-howto="Chuyển thiết lập Notepad++ sang NotepadEX">
+<li><b>Chủ đề:</b> <b>Thiết đặt &gt; Nhập &gt; Nhập chủ đề kiểu dáng</b> và chọn tệp .xml của chủ đề, sau đó chọn chủ đề đó trong <b>Thiết đặt &gt; Cấu hình kiểu dáng</b>.</li>
+<li><b>Ngôn ngữ người dùng tự định nghĩa:</b> trong <b>Ngôn ngữ &gt; Ngôn ngữ người dùng tự định nghĩa &gt; Định nghĩa ngôn ngữ của bạn</b>, nhấn <b>Nhập</b>, hoặc sao chép các tệp .xml vào thư mục <code>userDefineLangs</code> trong thư mục thiết đặt của NotepadEX (<b>Ngôn ngữ &gt; Ngôn ngữ người dùng tự định nghĩa &gt; Mở thư mục ngôn ngữ người dùng tự định nghĩa</b>).</li>
+<li><b>Vĩ lệnh và lệnh Chạy:</b> sao chép phần <code>&lt;Macros&gt;</code> và <code>&lt;UserDefinedCommands&gt;</code> trong <code>shortcuts.xml</code> của Notepad++ (nằm trong <code>%APPDATA%\Notepad++</code>) vào <code>shortcuts.xml</code> của NotepadEX, khi NotepadEX đang đóng.</li>
+<li><b>Trình cắm (Windows):</b> cài lại chúng từ <b>Trình cắm &gt; Quản trị trình cắm</b>, hoặc bằng <b>Thiết đặt &gt; Nhập &gt; Nhập trình cắm</b>.</li>
+</ol>
+
+<h2>Những điểm khác biệt</h2>
+<p>NotepadEX là một chương trình mới, và một vài thứ hoạt động khác với Notepad++:</p>
+<ul>
+<li><b>Biểu thức chính quy</b> dùng một bộ máy viết bằng Rust thay cho Boost. Thay thế chấp nhận định dạng của Boost (<code>\U</code>, <code>\L</code>, <code>\E</code>, biểu thức điều kiện), nhưng một vài cấu trúc tìm kiếm chỉ có trong Boost thì khác. Xem <a href="/docs/search/regular-expressions/">Biểu thức chính quy</a>.</li>
+<li><b>In ấn</b> mở một trang in trong trình duyệt thay cho hộp thoại in của Windows. Xem <a href="/docs/files/printing/">In ấn</a>.</li>
+<li><b>Phiên làm việc</b> giữ văn bản, con trỏ, biên mã và kiểu kết thúc dòng của từng tài liệu, nhưng chưa giữ các vùng thu gọn, dấu trang hay chế độ chia đôi khung nhìn.</li>
+<li><b>Chữ viết từ phải sang trái và chữ viết phức tạp</b> như tiếng Ả Rập và các chữ Ấn Độ chưa được tạo hình (shaping).</li>
+</ul>
+<p>Trang <a href="/compare/">so sánh tính năng</a> liệt kê mọi điểm còn thiếu so với Notepad++ và Zed, cùng tình trạng của từng điểm.</p>

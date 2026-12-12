@@ -1,0 +1,44 @@
+<!--
+title: Janelas, painéis e arrastar abas
+nav: Janelas e painéis
+seo: Várias janelas, arrastar abas e encaixar painéis
+description: Arraste uma aba para fora do NotepadEX para abri-la em uma nova janela ou em outra, e encaixe os painéis em qualquer borda ou deixe-os flutuar.
+-->
+<p>O NotepadEX pode rodar várias janelas lado a lado, e as abas passam de uma para outra arrastando e soltando, com as alterações não salvas. Os painéis ao redor do editor, de Pasta como espaço de trabalho ao terminal, podem ficar em qualquer lado da janela ou flutuar sobre ela.</p>
+
+<h2 id="windows">Várias janelas</h2>
+<figure><img src="/docs-img/tab-drag-new-window.webp" alt="Três janelas do NotepadEX em uma tela, uma delas criada arrastando uma aba para fora de outra janela"><figcaption>Uma aba arrastada para fora, em uma janela própria.</figcaption></figure>
+<div class="os">
+<div data-os="windows,mac,linux" data-label="Desktop">
+<ul>
+<li>Arraste uma aba para fora da barra de abas e solte-a fora de qualquer janela do NotepadEX: ela abre em uma nova janela, onde você a soltou.</li>
+<li>Se você a soltar em outra janela do NotepadEX, ela passa para essa janela.</li>
+<li>Nos dois casos, o documento mantém as alterações não salvas: nada é salvo nem perdido no caminho.</li>
+<li>Clique com o botão direito em uma aba e escolha <b>Mover documento &gt; Mover para uma nova janela</b> ou <b>Abrir em uma nova janela</b>, como no Notepad++.</li>
+<li>Execute <code>notepadex --new-window</code> (ou <code>-multiInst</code>) para abrir uma nova janela a partir de um terminal.</li>
+</ul>
+<p>Cada janela mantém suas próprias abas e sua própria sessão, e as janelas podem ser <a href="/docs/sync/synced-sessions/">sincronizadas entre seus dispositivos</a>.</p>
+</div><!-- /panel -->
+<div data-os="web" data-label="Aplicativo web">
+<p>O aplicativo web tem uma única janela, então arrastar uma aba só a move para outro lugar da barra de abas. Abra o aplicativo web em uma segunda aba do navegador para ter uma segunda janela.</p>
+</div><!-- /panel -->
+</div><!-- /os -->
+<p>Para mostrar dois documentos na mesma janela, use a segunda visualização: clique com o botão direito em uma aba e escolha <b>Mover documento &gt; Mover para outra tela</b> ou <b>Clonar para Outra Tela</b>. Veja <a href="/docs/editing/tabs-and-views/">Abas e visualizações</a>.</p>
+
+<h2 id="panels">Painéis</h2>
+<p>Os painéis do menu Visualizar (Pasta como espaço de trabalho, Lista de documentos, Mapa do documento, Lista de funções, os Painéis de Projeto, Histórico da área de transferência, o Painel de inserção de códigos ASCII) e os que o NotepadEX acrescenta (Git, Markdown Preview, o terminal, os resultados da pesquisa) se encaixam todos do mesmo jeito.</p>
+<figure><img src="/docs-img/panels.webp" alt="O NotepadEX com o painel Pasta como espaço de trabalho à esquerda, dois documentos em abas e o Mapa do documento e a Lista de funções à direita"><figcaption>Painéis encaixados dos dois lados do editor.</figcaption></figure>
+<h3>Mover um painel</h3>
+<ol class="steps" data-howto="Encaixar um painel em outro lado da janela do NotepadEX">
+<li>Arraste o painel pela barra de título, a barra com o nome dele.</li>
+<li>Leve-o para perto de uma borda da janela. A borda se ilumina onde o painel vai se encaixar.</li>
+<li>Solte-o. Solto em qualquer outro lugar, o painel flutua onde você o soltou.</li>
+</ol>
+<figure><img src="/docs-img/dock-drag.webp" alt="Um painel sendo arrastado para a borda direita da janela, destacada em amarelo onde ele vai se encaixar"><figcaption>Arrastando um painel: a borda onde ele vai se encaixar se ilumina.</figcaption></figure>
+<h3>Encaixar por um menu</h3>
+<p>O botão ▾ na barra de título abre um menu com <b>Dock Left</b>, <b>Dock Right</b>, <b>Dock Top</b>, <b>Dock Bottom</b> e <b>Unpin (Float)</b>. O botão × fecha o painel.</p>
+<figure><img src="/docs-img/dock-menu.webp" alt="O menu de encaixe da barra de título de um painel, com Dock Left, Dock Right, Dock Top, Dock Bottom e Unpin (Float)"><figcaption>O menu de encaixe.</figcaption></figure>
+<h3>Painéis flutuantes</h3>
+<p>Um painel desencaixado flutua sobre o editor em uma janela própria, que você pode mover e redimensionar. Encaixe-o de novo pelo menu ▾ ou arrastando-o até uma borda.</p>
+<figure><img src="/docs-img/panels-floating.webp" alt="O painel Git e o terminal flutuando sobre o editor"><figcaption>Painéis flutuantes.</figcaption></figure>
+<p>Painéis encaixados no mesmo lado o compartilham, com uma aba para cada um embaixo. A posição de cada painel é lembrada na próxima execução.</p>

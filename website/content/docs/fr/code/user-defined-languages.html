@@ -1,0 +1,26 @@
+<!--
+title: Langages utilisateur
+seo: Langages utilisateur (UDL) dans NotepadEX
+description: Définissez votre propre langage pour la coloration et le repliement avec la boîte de dialogue Langage utilisateur, ou importez des fichiers UDL de Notepad++.
+-->
+<p>Un langage utilisateur (UDL, User Defined Language) est un langage que vous décrivez vous-même : ses mots-clés, ses marques de commentaire, ses nombres, ses opérateurs, ses délimiteurs et ses mots de repliement, chacun avec une couleur. NotepadEX lit et écrit les mêmes fichiers UDL 2.1 que Notepad++ : les centaines de langages de la <a href="https://github.com/notepad-plus-plus/userDefinedLanguages">collection UDL de Notepad++</a> fonctionnent tels quels.</p>
+
+<h2>Définir un langage</h2>
+<ol class="steps" data-howto="Définir un langage utilisateur dans NotepadEX">
+<li>Choisissez <b>Langage &gt; Langage utilisateur &gt; Définir votre langage</b>.</li>
+<li>Cliquez sur <b>Nouveau</b> et donnez un nom au langage.</li>
+<li>Dans <b>Ext. :</b>, indiquez les extensions de fichier concernées, séparées par des espaces, comme <code>conf cfg</code>.</li>
+<li>Remplissez les quatre onglets : <b>Relief syntaxique &amp; défaut</b> (le style par défaut, et les mots qui ouvrent et ferment un bloc replié), <b>Mots-clés</b> (jusqu’à huit groupes de mots-clés), <b>Commentaire &amp; Nombre</b> (commentaires de ligne et de bloc, formats de nombres) et <b>Opérateurs &amp; Délimiteurs</b> (opérateurs et jusqu’à huit sortes de texte délimité, comme les chaînes).</li>
+<li>Cliquez sur <b>Style</b> à côté de chaque liste pour régler sa police et ses couleurs.</li>
+</ol>
+<p>Les modifications s’appliquent immédiatement aux documents ouverts dans ce langage. Le langage est enregistré dans le dossier <code>userDefineLangs</code> du dossier des paramètres et listé en bas du menu Langage.</p>
+
+<h2>Importer et exporter</h2>
+<ul>
+<li><b>Importer</b> dans la boîte de dialogue lit un fichier UDL .xml. Vous pouvez aussi copier des fichiers .xml dans le dossier ouvert par <b>Langage &gt; Langage utilisateur &gt; Ouvrir le dossier des langages utilisateur</b>.</li>
+<li><b>Exporter</b> enregistre le langage sélectionné dans un fichier à partager.</li>
+<li><b>Renommer</b>, <b>Supprimer</b> et <b>Enregistrer sous</b> gèrent la liste.</li>
+</ul>
+
+<h2>Mode sombre</h2>
+<p>Un UDL a ses propres couleurs, qui peuvent ne convenir qu’à un fond clair ou qu’à un fond sombre. Cochez <b>Transparent</b> pour l’arrière-plan d’un style afin de laisser apparaître l’arrière-plan du thème.</p>

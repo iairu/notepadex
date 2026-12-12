@@ -1,0 +1,50 @@
+<!--
+title: Megnyitott dokumentumok szinkronizálása Dropboxszal
+nav: Dropbox-szinkronizálás
+seo: Dokumentumok szinkronizálása Dropboxszal
+description: Kapcsolja össze a NotepadEX-et a Dropboxszal, hogy megnyitott dokumentumai minden eszközén elérhetők legyenek: mi kerül feltöltésre, ütközések, leválasztás.
+-->
+<p>Bekapcsolt Dropbox-szinkronizálással minden, a NotepadEX-ben megnyitott dokumentuma a Dropboxában tárolódik, és nyitva van minden olyan eszközön, amely ugyanahhoz a fiókhoz kapcsolódik. Gépeljen az asztali gépén, folytassa a telefonján a webalkalmazásban, és a szöveg követi Önt.</p>
+<figure><img src="/docs-img/dropbox-sync.webp" alt="Az összekapcsolt Dropbox Sync ablak a Sync now és az Unlink gombbal"><figcaption>A Dropbox Sync ablak.</figcaption></figure>
+
+<h2 id="turn-on">A Dropbox-szinkronizálás bekapcsolása</h2>
+<ol class="steps" data-howto="A Dropbox-szinkronizálás bekapcsolása a NotepadEX-ben">
+<li>Válassza a <b>Beállítások &gt; Dropbox Sync...</b> parancsot (vagy írja be a <code>Dropbox</code> szót a <a href="/docs/customize/title-bar-and-palette/">parancspalettán</a>).</li>
+<li>Kattintson a <b>Link Dropbox...</b> gombra. A Dropbox megnyílik a böngészőjében, és engedélyt kér a NotepadEX számára.</li>
+<li>Engedélyezze. Az ablak ezután mutatja, hány megnyitott dokumentum van szinkronizálva.</li>
+<li>Tegye ugyanezt a többi eszközén is, ugyanazzal a Dropbox-fiókkal.</li>
+</ol>
+<div class="os">
+<div data-os="windows,mac,linux" data-label="Asztali"><p>A Dropbox oldala az alapértelmezett böngészőjében nyílik meg, és az engedélyezés után a NotepadEX magától folytatja. Ha nem nyílik meg oldal, kattintson a <b>Copy address</b> gombra, és illessze be a címet a böngészőjébe; ha a Dropbox ezután egy kódot mutat, illessze be a NotepadEX-be, és kattintson a <b>Finish</b> gombra. Az összekapcsolás a beállításmappa <code>sync.json</code> fájljában tárolódik, amelyet csak Ön olvashat.</p></div><!-- /panel -->
+<div data-os="web" data-label="Webalkalmazás"><p>A webalkalmazás a Dropbox oldalára lép, és az engedélyezés után visszatér a <code>notepadex.com/app/</code> címre. Az összekapcsolás a böngésző tárhelyén tárolódik a webhelyhez.</p></div><!-- /panel -->
+</div><!-- /os -->
+
+<h2 id="what-syncs">Mi szinkronizálódik</h2>
+<ul>
+<li>Egy dokumentum megnyitásakor feltöltődik. Szerkesztéskor az új szöveg nagyjából egy másodperccel az utolsó billentyűleütés után töltődik fel.</li>
+<li><b>Egy dokumentum bezárása törli azt a Dropboxból</b>, és a többi eszközön is bezárja.</li>
+<li>A NotepadEX-ből való kilépés, a böngésző bezárása vagy az oldal újratöltése nem számít bezárásnak: a dokumentumok a Dropboxban maradnak, és legközelebb ismét nyitva lesznek, itt vagy máshol.</li>
+<li>Csak a megnyitott dokumentumok töltődnek fel. A NotepadEX csak a saját mappáját, a <code>Dropbox/Apps/NotepadEX</code> mappát látja, a fiókjában semmi mást.</li>
+<li>Az érintetlen, üres <b>new 1</b> nem szinkronizálódik. A <b>Largest file to sync</b> értéknél (ugyanabban az ablakban, MB-ban) nagyobb dokumentum azon az eszközön marad, amelyiken van.</li>
+<li>A többi eszköz módosításait néhány másodpercenként lekéri. A <b>Sync now</b> azonnal lekéri őket.</li>
+</ul>
+
+<h2 id="conflicts">Szerkesztés két eszközön</h2>
+<table>
+<thead><tr><th>Mi történik</th><th>Eredmény</th></tr></thead>
+<tbody>
+<tr><td>Egy másik eszköz megnyit, szerkeszt vagy átnevez egy dokumentumot</td><td>Megnyílik egy fül, megváltozik a szövege (egyetlen visszavonható lépésként) vagy a neve</td></tr>
+<tr><td>Egy másik eszköz bezár egy dokumentumot</td><td>A fül bezárul. Ha ezen az eszközön fájlba nem mentett módosításai vannak, nyitva marad, és a szinkronizálása leáll, amíg nem szerkeszti</td></tr>
+<tr><td>Ugyanazt a dokumentumot két eszközön szerkesztik, mielőtt szinkronizálnának</td><td>Semmi sem vész el: a másodikként szinkronizáló eszköz megtartja a saját szövegét, a másikat pedig egy <b>name (conflicted copy)</b> nevű fülön kapja meg</td></tr>
+<tr><td>Az egyik eszköz bezár egy dokumentumot, amelyben egy másiknak szinkronizálatlan módosításai vannak</td><td>A módosítások győznek, és a dokumentum visszatér</td></tr>
+<tr><td>Nincs internetkapcsolat</td><td>Tovább dolgozhat; a következő sikeres szinkronizáláskor minden elküldésre kerül</td></tr>
+<tr><td>Egy dokumentum fájlként van ezen a számítógépen</td><td>A többi eszköz fájl nélküli dokumentumként kapja meg. Az ottani szerkesztések ide érkeznek, és mentéskor a fájlba íródnak</td></tr>
+</tbody>
+</table>
+<div class="callout"><p>Ha két eszköz pontosan ugyanabban a pillanatban gépel ugyanabba a dokumentumba, ütköző másolat jön létre: a NotepadEX nem egyesíti a két szöveget. Hasonlítsa össze őket a <a href="/docs/code/compare/">Nézet &gt; Compare &gt; Compare with Document</a> paranccsal.</p></div>
+
+<h2 id="unlink">A Dropbox leválasztása</h2>
+<p>Válassza a <b>Beállítások &gt; Dropbox Sync...</b> parancsot, és kattintson az <b>Unlink</b> gombra. A dokumentumok nyitva maradnak ezen az eszközön, és a Dropboxában is megmaradnak, csak a szinkronizálásuk áll le. Ha teljesen vissza szeretné vonni a NotepadEX hozzáférését, távolítsa el a Dropbox-fiókja beállításaiban, a <b>Connected apps</b> résznél.</p>
+
+<h2 id="sessions">Ablakok és munkamenetek</h2>
+<p>Bekapcsolt szinkronizálással minden NotepadEX-ablak egy munkamenet a Dropboxban, így egy másik eszköz megnyithatja ugyanazokat a füleket. Lásd: <a href="/docs/sync/synced-sessions/">Szinkronizált munkamenetek</a>. Ha a beépített Dropbox-alkalmazás egyszer nem tudna több fiókot összekapcsolni, <a href="/docs/sync/own-dropbox-app/">használjon saját Dropbox-alkalmazást</a>.</p>

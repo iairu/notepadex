@@ -1,0 +1,31 @@
+<!--
+title: Formatar código
+nav: Formatação
+seo: Formate código com Prettier e formatadores
+description: Formate documentos no NotepadEX com o Prettier, o servidor de linguagem ou rustfmt, gofmt, black ou clang-format, sob demanda ou ao salvar.
+-->
+<p><b>Editar &gt; Format &gt; Format Document</b> formata o arquivo inteiro, e <b>Format Selection</b> apenas a seleção. <b>Format on Save</b> formata toda vez que você salva. O NotepadEX encontra um formatador para você, como faz o Zed.</p>
+<figure><img src="/docs-img/format-prettier.webp" alt="Um arquivo JavaScript com um objeto e uma função em uma só linha, prestes a ser formatado com o Prettier"><figcaption>Um arquivo JavaScript antes de o Prettier formatá-lo.</figcaption></figure>
+
+<h2>Qual formatador é executado</h2>
+<p>Por padrão (<code>"formatter": "auto"</code>), o NotepadEX tenta, nesta ordem:</p>
+<ol>
+<li>O <b>Prettier</b>, para as linguagens que ele formata: JavaScript, TypeScript, JSON, CSS, SCSS, HTML, Markdown, YAML, GraphQL e outras. Ele usa o Prettier do próprio projeto (<code>node_modules/.bin/prettier</code>), o que estiver no seu <code>PATH</code>, ou o instala com o npm na primeira vez. Um arquivo de configuração do Prettier no projeto é respeitado.</li>
+<li>O <b>servidor de linguagem</b> do arquivo, se ele souber formatar.</li>
+<li>Um <b>programa formatador</b> encontrado no seu computador, como rustfmt, gofmt, ruff ou black, clang-format, shfmt, stylua ou taplo.</li>
+</ol>
+
+<h2>Escolher um formatador: settings.json</h2>
+<p>A formatação usa o formato <code>settings.json</code> do Zed, então um projeto configurado para o Zed funciona como está. <b>Editar &gt; Format &gt; Edit Project Settings</b> abre o <code>.zed/settings.json</code> do projeto, e <b>Edit Global Settings</b> abre o <code>settings.json</code> na pasta de configurações. O arquivo do projeto tem prioridade.</p>
+<pre><code>{
+  "format_on_save": "on",
+  "formatter": "auto",
+  "languages": {
+    "Python": { "formatter": { "external": { "command": "black", "arguments": ["-q", "-"] } } },
+    "Rust": { "formatter": "language_server" },
+    "TypeScript": { "formatter": "prettier" }
+  }
+}</code></pre>
+<p><code>"formatter"</code> pode ser <code>"auto"</code>, <code>"language_server"</code>, <code>"prettier"</code>, um comando externo (ele recebe o texto na entrada padrão, e <code>{buffer_path}</code> nos argumentos é o caminho do arquivo) ou uma lista desses, executados um após o outro.</p>
+<p>A formatação é um único passo de desfazer: <kbd>Ctrl+Z</kbd> a desfaz.</p>
+<div class="callout"><p>A formatação precisa do programa para desktop; o aplicativo web não tem formatadores.</p></div>

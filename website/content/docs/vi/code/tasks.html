@@ -1,0 +1,42 @@
+<!--
+title: Tác vụ và runnable
+nav: Tác vụ
+seo: Chạy tác vụ, kiểm thử và build trong NotepadEX
+description: Chạy lệnh build, kiểm thử và script dưới dạng tác vụ trong NotepadEX, với tệp tasks.json của Zed và VS Code, nút chạy cạnh test và main, và menu Chạy.
+-->
+<p>Tác vụ là một lệnh có tên, chẳng hạn <code>cargo test</code> hoặc <code>npm run build</code>, chạy trong một terminal riêng bên dưới trình soạn thảo. NotepadEX đọc tác vụ theo định dạng của Zed, chuyển đổi tác vụ của VS Code, và có sẵn các tác vụ cho những ngôn ngữ phổ biến.</p>
+<figure><img src="/docs-img/tasks-palette.webp" alt="Bảng lệnh sau khi gõ dấu chấm than, liệt kê các tác vụ như Run main, Check, Test và Clean cùng lệnh của chúng"><figcaption><code>!</code> trong bảng lệnh liệt kê các tác vụ bạn có thể chạy.</figcaption></figure>
+
+<h2>Chạy một tác vụ</h2>
+<ul>
+<li><b>Chạy &gt; Run Task</b>, hoặc <code>!</code> trong bảng lệnh, liệt kê các tác vụ, tác vụ bạn chạy gần nhất ở đầu. Chọn một tác vụ và nhấn <kbd>Enter</kbd>.</li>
+<li><b>Chạy &gt; Rerun Last Task</b> chạy lại tác vụ gần nhất.</li>
+<li><b>Chạy &gt; Stop Task</b> dừng tác vụ đang chạy.</li>
+</ul>
+<p>Đầu ra của tác vụ xuất hiện trong bảng <a href="/docs/code/terminal/">terminal</a>, được đánh dấu ▶ khi đang chạy, ✓ khi thành công và ✗ khi thất bại.</p>
+
+<h2>Runnable: dấu ▶ ở lề</h2>
+<p>NotepadEX tìm các bài kiểm thử, hàm <code>main</code> và script trong <code>package.json</code> trong mã và đặt một dấu ▶ ở lề bên cạnh chúng. Nhấp vào đó, hoặc dùng <b>Chạy &gt; Run Runnable at Caret</b>, để chạy riêng bài kiểm thử hoặc chương trình đó.</p>
+<figure><img src="/docs-img/tasks-runnable.webp" alt="Một tệp Rust với các dấu chạy ở lề cạnh main và hai bài kiểm thử, và terminal bên dưới hiển thị đầu ra của cargo test cho một bài kiểm thử"><figcaption>Chạy một bài kiểm thử Rust từ dấu ▶ bên cạnh nó.</figcaption></figure>
+
+<h2>Tác vụ có sẵn</h2>
+<p>Mỗi ngôn ngữ có tác vụ riêng: Rust có Check, Run và Test với cargo; Python chạy tệp; Go, JavaScript, Bash, C và các ngôn ngữ khác đều có tác vụ của mình. Chúng xuất hiện khi tệp và công cụ tương ứng phù hợp.</p>
+
+<h2>Tác vụ của riêng bạn: tasks.json</h2>
+<p><b>Chạy &gt; Edit Project Tasks</b> mở <code>.zed/tasks.json</code> của dự án; <b>Edit Global Tasks</b> mở <code>tasks.json</code> trong thư mục thiết đặt, dùng cho mọi dự án. <code>.vscode/tasks.json</code> cũng được đọc.</p>
+<pre><code>[
+  {
+    "label": "Serve the site",
+    "command": "python3 -m http.server -d dist",
+    "cwd": "$ZED_WORKTREE_ROOT/website"
+  },
+  {
+    "label": "Lint this file",
+    "command": "eslint",
+    "args": ["$ZED_FILE"]
+  }
+]</code></pre>
+<p>Lệnh có thể dùng các biến của Zed, như <code>$ZED_FILE</code> (đường dẫn của tệp), <code>$ZED_WORKTREE_ROOT</code> (thư mục dự án), <code>$ZED_ROW</code> (dòng của con trỏ) và <code>${ZED_SELECTED_TEXT:default}</code>. Tác vụ có biến không có giá trị sẽ không được đề xuất. Tác vụ có <code>"tags": ["rust-test"]</code> cũng được đề xuất qua dấu ▶ của các bài kiểm thử Rust.</p>
+
+<h2>Menu Chạy cổ điển</h2>
+<p><b>Chạy &gt; Chạy</b> (<kbd>F5</kbd>) là của Notepad++: gõ một lệnh có biến như <code>$(FULL_CURRENT_PATH)</code> rồi chạy, hoặc <b>Lưu</b> nó với một tên và phím tắt ở cuối menu Chạy. Các lệnh này khởi động một chương trình và không hiển thị đầu ra; tác vụ thì có.</p>

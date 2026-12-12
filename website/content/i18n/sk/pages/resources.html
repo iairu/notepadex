@@ -1,0 +1,35 @@
+title: Zdroje
+summary: Zdroje k NotepadEX: licencia GPL-3.0, zdrojový kód, overenie vydaní, manuál značky a stav doplnkov, prekladov a súborov UDL.
+seotitle: Zdroje NotepadEX: licencia, zdrojový kód, doplnky
+updated: 2026-12-08
+---
+<h1 class="title">Zdroje</h1>
+
+<h2 class="heading sub">Oprávnenie na používanie NotepadEX</h2>
+<p>Na používanie NotepadEX nepotrebujete žiadne povolenie. Nainštalujte ho na toľko počítačov, koľko chcete, doma aj v práci, vrátane komerčného použitia. NotepadEX je slobodný softvér pod licenciou <a href="{{repo}}/blob/main/LICENSE">GNU General Public License, verzia 3</a>, rovnakou licenciou ako Notepad++, z ktorého vychádza.</p>
+
+<h2 class="heading sub">Prístup k repozitáru zdrojového kódu</h2>
+<p>Zdrojový kód je na GitHube: <a href="{{repo}}">iairu/notepadex</a>. Pull requesty sa kontrolujú automaticky: formátovanie, Clippy s varovaniami ako chybami, testy a zostavenie vydania pre Windows. <a href="{{repo}}#contributing">README</a> popisuje, ako spustiť rovnaké kontroly predtým, ako pošlete zmenu.</p>
+
+<h2 class="heading sub">Staršie vydania</h2>
+<p>Aktuálna verzia je <a href="{{latest}}">{{version}}</a>. Každé vydanie zostáva dostupné na <a href="{{repo}}/releases">stránke vydaní na GitHube</a> a v <a href="/downloads/">zozname na stiahnutie</a>.</p>
+
+<h2 class="heading sub">Overenie vydania</h2>
+<p>Každý súbor vydania, inštalátor aj zip, má vedľa seba súbor <code>.sha256</code>. Po stiahnutí oboch porovnajte odtlačok v PowerShelli:</p>
+<pre><code>Get-FileHash .\NotepadEX-&lt;version&gt;-x64.zip -Algorithm SHA256</code></pre>
+<p>Výstup sa musí zhodovať s obsahom súboru <code>.sha256</code>. Vydania zatiaľ nie sú digitálne podpísané a zatiaľ neexistuje ani kľúč GPG pre vydania.</p>
+
+<h2 class="heading sub">Binárne preklady</h2>
+<p>Zatiaľ nie sú prenesené. NotepadEX bude čítať klasický formát súborov lokalizácie, takže existujúci preklad bude naďalej fungovať.</p>
+
+<h2 class="heading sub">Doplnky</h2>
+<p>Doplnky zatiaľ nie sú prenesené. Podpora doplnkov je súčasťou portu. Okrem toho ponuka Extensions inštaluje rozšírenia z registra rozšírení pre Zed: motívy, jazyky a snippety.</p>
+
+<h2 class="heading sub">Súbory používateľom definovaných jazykov</h2>
+<p>Zatiaľ nie sú prenesené. NotepadEX bude čítať existujúce súbory používateľom definovaných jazykov bez zmien. Dokumentáciu nájdete v <a href="/online-help/">Online pomoci</a>.</p>
+
+<h2 class="heading sub">Náhrada Poznámkového bloku</h2>
+<p>Zatiaľ nie je k dispozícii. Inštalátor môže nastaviť, aby NotepadEX otváral súbory .md a .txt. Nahradenie samotného Poznámkového bloku vo Windowse bude zdokumentované s prvým vydaním.</p>
+
+<h2 class="heading sub">Manuál značky a logo</h2>
+<p>Logo, paleta NotepadEX a pravidlá ich používania sú v <a href="/brand/">manuáli značky</a>. Logo vo formátoch SVG, PNG a ICO si stiahnete zo stránky <a href="/brand/downloads/">súbory loga</a>. Kombináciu loga a názvu používajte všade, kde sa projekt objavuje pod svojím menom.</p>

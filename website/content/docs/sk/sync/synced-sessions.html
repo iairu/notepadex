@@ -1,0 +1,44 @@
+<!--
+title: Synchronizované relácie
+seo: Synchronizované relácie: vaše okná kdekoľvek
+description: So synchronizáciou cez Dropbox je každé okno NotepadEX reláciou vo vašom Dropboxe. Relácie iných zariadení otvoríte, zlúčite či zmažete v Synced Sessions.
+-->
+<p>So zapnutou <a href="/docs/sync/dropbox-sync/">synchronizáciou cez Dropbox</a> je každé okno NotepadEX <b>reláciou</b>: sadou otvorených dokumentov uloženou vo vašom Dropboxe pod vlastným id okna. Iné zariadenie môže tú istú reláciu otvoriť, zlúčiť ju do jedného zo svojich okien alebo ju nechať tak.</p>
+<figure><img src="/docs-img/session-manager.webp" alt="Okno Synced Sessions so zoznamom relácií z Macu, počítača s Windowsom a iPhonu, s dokumentmi každej z nich, náhľadom jedného a tlačidlami Open, Merge into this window a Delete"><figcaption>Nastavenia &gt; Synced Sessions.</figcaption></figure>
+
+<h2 id="what-happens">Čo sa stane pri spustení</h2>
+<div class="os">
+<div data-os="windows,mac,linux" data-label="Desktop">
+<ul>
+<li>Pri spustení NotepadEX hľadá vo vašom Dropboxe relácie, ktoré tento počítač ešte nikdy nemal.</li>
+<li>Ak je jedna, otvorí sa vo vlastnom okne. Ak ich je viac, otvorí sa namiesto toho okno <b>Synced Sessions</b>, aby ste si vybrali, čo otvoriť.</li>
+<li>Okná, ktoré ste mali otvorené naposledy, sa vrátia ako zvyčajne.</li>
+</ul>
+</div><!-- /panel -->
+<div data-os="web" data-label="Webová aplikácia">
+<ul>
+<li>Webová aplikácia má jedno okno, ako na telefóne. Keď je Dropbox prepojený a obsahuje relácie, ako prvé sa ukáže <b>Synced Sessions</b>: pokračujte v relácii, otvorte inú, zlúčte niekoľko, začnite novú alebo niektoré zmažte.</li>
+<li>Výber inej relácie nahradí karty. Karty, ktorých text ešte nie je v Dropboxe, prejdú ako nové dokumenty, takže sa nič nestratí.</li>
+</ul>
+</div><!-- /panel -->
+</div><!-- /os -->
+
+<h2 id="manager">Okno Synced Sessions</h2>
+<p>Otvoríte ho kedykoľvek cez <b>Nastavenia &gt; Synced Sessions...</b>. Každý riadok je relácia so zariadením, na ktorom bola naposledy použitá, pred akým časom, koľko kariet a koľko textu obsahuje a s jej dokumentmi. Kliknutím na dokument uvidíte začiatok jeho textu. Štítok označuje reláciu <b>This window</b>, tú, ktorá je <b>Last used here</b>, reláciu <b>Open in another window</b> tohto počítača, relácie, ktoré toto zariadenie ešte nevidelo, a relácie <b>Closed</b>.</p>
+<ul>
+<li><b>Open</b> otvorí reláciu vo vlastnom okne (vo webovej aplikácii namiesto aktuálnej).</li>
+<li><b>Merge into this window</b> pridá jej dokumenty do okna, v ktorom ste, a reláciu ukončí.</li>
+<li><b>Delete...</b> odstráni reláciu a jej dokumenty z Dropboxu po druhom kliknutí na potvrdenie.</li>
+<li>Zaškrtnite niekoľko relácií a otvorte, zlúčte alebo zmažte ich naraz. <b>Select all</b>, <b>Select closed</b>, <b>Select new</b> a <b>Select none</b> ich zaškrtnú za vás a filtrovacie pole nájde relácie podľa zariadenia alebo názvu dokumentu.</li>
+</ul>
+<figure><img src="/docs-img/session-manager-docked.webp" alt="Zoznam Synced Sessions ukotvený ako panel vpravo od editora"><figcaption>Synced Sessions ukotvené ako panel.</figcaption></figure>
+<p>Ako ostatné panely, aj tento zoznam môžete ukotviť vedľa editora alebo nechať plávať; pozrite si <a href="/docs/files/windows-and-tabs/#panels">Panely</a>.</p>
+
+<h2 id="closing">Zatváranie okien a relácií</h2>
+<ul>
+<li>Zatvorením posledného dokumentu relácie sa relácia v Dropboxe ukončí.</li>
+<li>Zatvorením okna, kým ostatné zostávajú otvorené, sa jeho relácia označí ako <b>Closed</b>. Žiadne zariadenie už zatvorenú reláciu samo neotvorí, ale vy ju stále môžete otvoriť zo Synced Sessions.</li>
+<li>Ukončením NotepadEX sa relácie nezatvárajú: nabudúce sa vrátia.</li>
+<li>Relácie, ktoré obsahujú iba prázdne dokumenty, sa nezobrazujú a z Dropboxu sa odstránia.</li>
+</ul>
+<p>Dve zariadenia môžu zobrazovať tú istú reláciu naraz: čo jedno otvorí, objaví sa aj na druhom.</p>

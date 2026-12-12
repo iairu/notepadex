@@ -1,0 +1,33 @@
+<!--
+title: Macrocomenzi
+seo: Înregistrează, salvează și rulează macrocomenzi
+description: Înregistrează tastele și comenzile ca macrocomandă în NotepadEX, red-o, rulează-o de multe ori sau până la sfârșitul fișierului și salveaz-o cu o scurtătură.
+-->
+<p>O macrocomandă înregistrează ce faci în editor, adică textul pe care îl scrii, tastele pe care le apeși, acțiunile cu clipboardul și comenzile din meniu, și le redă pe documentul curent. Macrocomenzile sunt cea mai rapidă cale de a repeta o editare prea neregulată pentru <a href="/docs/search/find-and-replace/">căutare și înlocuire</a>.</p>
+
+<h2>Înregistrare și redare</h2>
+<ol class="steps" data-howto="Înregistrează și redă o macrocomandă în NotepadEX">
+<li>Pune cursorul acolo unde începe editarea, de exemplu la începutul unei linii.</li>
+<li>Alege <b>Macrocomenzi &gt; Pornește înregistrarea</b> sau apasă <kbd>Ctrl+Shift+R</kbd>. Butonul de înregistrare din bara de unelte devine roșu.</li>
+<li>Fă editarea o dată. Termină cu cursorul acolo unde ar trebui să înceapă următoarea repetare, cum ar fi începutul liniei următoare (<kbd>Home</kbd>, <kbd>Down</kbd>).</li>
+<li>Alege <b>Macrocomenzi &gt; Oprește înregistrarea</b> sau apasă din nou <kbd>Ctrl+Shift+R</kbd>.</li>
+<li>Alege <b>Macrocomenzi &gt; Redare</b> sau butonul de redare din bara de unelte ca s-o rulezi o dată.</li>
+</ol>
+<div class="callout"><p><kbd>Ctrl+Shift+P</kbd>, tasta pentru Redare în Notepad++, deschide în NotepadEX paleta de comenzi. Folosește meniul sau butonul din bara de unelte ori dezactivează paleta în <b>Preferințe &gt; Title Bar</b> ca să-i dai tasta înapoi comenzii Redare.</p></div>
+<figure><img src="/docs-img/macro-save.webp" alt="Meniul Macrocomenzi cu Start Recording, Stop Recording, Playback, Save Current Recorded Macro și Run a Macro Multiple Times, deasupra dialogului de scurtătură în care o macrocomandă este numită Bullet list, cu casetele Ctrl, Alt și Shift"><figcaption>Meniul Macrocomenzi și dialogul care salvează o macrocomandă cu un nume și o scurtătură.</figcaption></figure>
+
+<h2>Rulează o macrocomandă de multe ori</h2>
+<p><b>Macrocomenzi &gt; Execută o macrocomandă de mai multe ori</b> alege o macrocomandă și o rulează de un anumit număr de ori sau <b>până la sfârșitul fișierului</b>, care este calea obișnuită de a aplica o editare de linie fiecărei linii de sub cursor.</p>
+<figure><img src="/docs-img/macro-run.webp" alt="O listă de fructe în care o macrocomandă înregistrată a adăugat o buliță la fiecare linie, după ce a rulat până la sfârșitul fișierului"><figcaption>O macrocomandă care adaugă o buliță, rulată până la sfârșitul fișierului.</figcaption></figure>
+
+<h2>Salvează o macrocomandă</h2>
+<p><b>Macrocomenzi &gt; Salvează macrocomanda înregistrată în prezent</b> îți cere un nume și, dacă vrei, o scurtătură. Macrocomenzile salvate sunt listate în partea de jos a meniului Macrocomenzi și în <a href="/docs/customize/title-bar-and-palette/">paleta de comenzi</a> și sunt păstrate în <code>shortcuts.xml</code>, în folderul de setări, în același format ca în Notepad++, așa că funcționează și macrocomenzile copiate din Notepad++.</p>
+<p>Ca să redenumești o macrocomandă, să-i schimbi scurtătura sau s-o ștergi, deschide <b>Setări &gt; Lista combinațiilor de taste</b> și fila ei <b>Macrocomenzi</b> sau alege <b>Modifică scurtătura/ Șterge macrocomanda</b> din partea de jos a meniului Macrocomenzi.</p>
+
+<h2>Ce poate înregistra o macrocomandă</h2>
+<ul>
+<li>Scrierea, ștergerea, mutarea cursorului și selectarea, de la tastatură.</li>
+<li>Decuparea, copierea și lipirea.</li>
+<li>Comenzi din meniu, cum ar fi o operație pe linii sau o conversie a literelor.</li>
+</ul>
+<p>Clicurile mouse-ului în text și opțiunile scrise în dialoguri, cum ar fi Căutare și Înlocuire, nu sunt înregistrate: mută-te cu tastatura în timpul înregistrării și folosește <b>Căutare &gt; Caută următorul</b> (<kbd>F3</kbd>) ca să repeți o căutare configurată înainte de înregistrare.</p>

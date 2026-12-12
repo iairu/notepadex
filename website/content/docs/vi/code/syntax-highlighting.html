@@ -1,0 +1,35 @@
+<!--
+title: Tô sáng cú pháp và ngôn ngữ
+nav: Tô sáng cú pháp
+seo: Tô sáng cú pháp cho hơn 90 ngôn ngữ
+description: Cách NotepadEX tô sáng mã bằng tree-sitter cho mọi ngôn ngữ của Notepad++ và ngữ pháp từ tiện ích, cách đặt ngôn ngữ và cách đổi màu.
+-->
+<p>NotepadEX tô sáng mã bằng ngữ pháp tree-sitter, cùng bộ phân tích mà Zed sử dụng, cho gần như mọi ngôn ngữ Notepad++ hỗ trợ, và cho thêm nhiều ngôn ngữ khác từ tiện ích Zed. Bộ phân tích hiểu cấu trúc của mã, nên tên hàm, kiểu và từ khóa đều có màu riêng, và mã nằm bên trong mã khác, chẳng hạn JavaScript và CSS của một trang HTML hay các khối mã trong Markdown, được tô sáng theo đúng ngôn ngữ của nó.</p>
+<figure><img src="/docs-img/highlight-html-monokai.webp" alt="Một trang HTML có CSS trong phần tử style và JavaScript trong phần tử script, mỗi phần được tô sáng theo ngôn ngữ riêng với chủ đề Monokai"><figcaption>HTML chứa CSS và JavaScript bên trong, với chủ đề Monokai.</figcaption></figure>
+
+<h2>Ngôn ngữ của tài liệu</h2>
+<p>NotepadEX chọn ngôn ngữ theo phần mở rộng của tên tệp, hoặc theo các tên quen thuộc như <code>Makefile</code>, <code>CMakeLists.txt</code> và <code>Gemfile</code>. Thanh trạng thái hiển thị ngôn ngữ ở bên trái.</p>
+<ul>
+<li>Để thay đổi, hãy chọn một ngôn ngữ trong menu <b>Ngôn ngữ</b>, được sắp theo chữ cái đầu.</li>
+<li>Để dùng một ngôn ngữ cho phần mở rộng mà nó không nhận biết, hãy thêm phần mở rộng vào ô <b>Đuôi tập người dùng</b> của ngôn ngữ đó trong <b>Thiết đặt &gt; Cấu hình kiểu dáng</b>.</li>
+<li><b>Sở thích &gt; Ngôn ngữ</b> ẩn khỏi menu những ngôn ngữ bạn không bao giờ dùng, có thể biến menu thành một danh sách phẳng, và đặt kích thước tab cũng như dùng tab hay dấu cách cho từng ngôn ngữ.</li>
+<li>Trên dòng lệnh, <code>-l&lt;language&gt;</code> mở một tệp với ngôn ngữ chỉ định.</li>
+</ul>
+
+<h2>Màu sắc</h2>
+<p>Màu tô sáng đến từ một trong hai nơi:</p>
+<ul>
+<li><a href="/docs/customize/dark-mode-and-styles/">Cấu hình kiểu dáng</a> (<b>Thiết đặt &gt; Cấu hình kiểu dáng</b>) với các chủ đề của Notepad++, như Default, Obsidian, Monokai, Zenburn và Solarized. Các kiểu của từng ngôn ngữ, như từ khóa, chú thích và chuỗi, có thể được thay đổi riêng lẻ.</li>
+<li>Một chủ đề từ <a href="/docs/extensions/themes-and-icon-themes/">tiện ích Zed</a>, như Catppuccin, Dracula hay One Dark, chọn trong <b>Extensions &gt; Theme</b>. Những chủ đề này tô màu mã theo tên mà bộ phân tích đặt, giống như Zed.</li>
+</ul>
+<figure><img src="/docs-img/highlight-rust.webp" alt="Mã Rust ở chế độ tối với macro, thuộc tính, lifetime, kiểu và chuỗi có màu riêng biệt"><figcaption>Rust ở chế độ tối.</figcaption></figure>
+
+<h2>Thêm ngôn ngữ từ tiện ích</h2>
+<p>Cài một tiện ích Zed mang theo ngôn ngữ, như Kotlin, Zig, Elixir hay Svelte, từ <b>Extensions &gt; Extensions Manager</b>. Ngữ pháp của nó được biên dịch ở lần đầu tiên mở một tệp của ngôn ngữ đó, và ngôn ngữ xuất hiện trong menu Ngôn ngữ.</p>
+<figure><img src="/docs-img/highlight-kotlin-extension.webp" alt="Một tệp Kotlin được tô sáng bằng ngữ pháp của tiện ích zedex kotlin"><figcaption>Kotlin, được tô sáng bằng ngữ pháp của một tiện ích.</figcaption></figure>
+
+<h2>Ngôn ngữ của riêng bạn</h2>
+<p>Với ngôn ngữ chưa có ngữ pháp nào, chẳng hạn một định dạng cấu hình do bạn tự đặt ra, hãy định nghĩa một <a href="/docs/code/user-defined-languages/">ngôn ngữ người dùng tự định nghĩa</a> với từ khóa, chú thích và toán tử của nó.</p>
+
+<h2>Tắt tô sáng</h2>
+<p><b>Xem &gt; Syntax Highlighting</b> bật và tắt tô sáng cho mọi tài liệu. Các tệp lớn hơn ngưỡng tệp lớn trong <b>Sở thích &gt; Hiệu năng</b> được mở mà không tô sáng, để chúng luôn nhanh.</p>

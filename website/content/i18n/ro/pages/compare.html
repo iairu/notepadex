@@ -1,0 +1,302 @@
+title: Comparație de funcții
+summary: NotepadEX comparat funcție cu funcție cu Notepad++, VS Code, Zed, Sublime Text, Notepad din Windows, Obsidian, OneNote, Typora și Logseq.
+seotitle: NotepadEX față de VS Code, Zed, Obsidian și OneNote
+updated: 2026-12-11
+wide: yes
+---
+<style>
+@font-face{font-family:"Hanken Grotesk";font-style:normal;font-weight:400;font-display:swap;src:url("/fonts/hanken-grotesk-latin-400-normal.woff2") format("woff2")}
+@font-face{font-family:"Hanken Grotesk";font-style:normal;font-weight:500;font-display:swap;src:url("/fonts/hanken-grotesk-latin-500-normal.woff2") format("woff2")}
+@font-face{font-family:"Hanken Grotesk";font-style:normal;font-weight:700;font-display:swap;src:url("/fonts/hanken-grotesk-latin-700-normal.woff2") format("woff2")}
+@font-face{font-family:"Hanken Grotesk";font-style:normal;font-weight:800;font-display:swap;src:url("/fonts/hanken-grotesk-latin-800-normal.woff2") format("woff2")}
+.cmp{color-scheme:light dark;--bg:light-dark(#fff,#1a1a19);--ink:light-dark(#111,#ecebe6);--dim:light-dark(#5b5b57,#a8a7a0);--con:light-dark(#d8d8d4,#34342f);--con2:light-dark(#efefec,#24241f);--line:light-dark(#111,#ecebe6);--y:#ffe600;--yb:light-dark(#fff8b8,#3a3510)}
+.cmp *{box-sizing:border-box;min-width:0}
+.cmp{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Hanken Grotesk",system-ui,sans-serif;overflow-x:clip}
+.cmp .band{padding-block:clamp(24px,4vw,56px);padding-inline:max(5vw,16px)}
+.cmp .wrap{max-width:1240px;margin:0 auto}
+.cmp h1{font-size:clamp(32px,4.4vw,50px);line-height:1.05;letter-spacing:-.02em;margin:0 0 14px;font-weight:800;text-wrap:balance;max-width:26ch}
+.cmp h2{font-size:26px;line-height:1.1;letter-spacing:-.01em;margin:0 0 8px;font-weight:800}
+.cmp h3{font-size:17px;margin:24px 0 8px;font-weight:700}
+.cmp p{margin:0 0 12px;max-width:72ch}
+.cmp a{color:inherit}
+.cmp .proj{display:inline-block;background:var(--y);color:#111;padding:6px 10px;font-size:15px;margin:0 0 14px}
+.cmp .lede{font-size:18px;max-width:80ch}
+.cmp .top{border-top:6px solid var(--line)}
+.cmp .figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(11em,1fr));border-top:1px solid var(--line);border-bottom:1px solid var(--line);margin-top:22px}
+.cmp .fg{padding:14px 16px 14px 0}
+.cmp .fg b{display:block;font-size:clamp(28px,3.4vw,40px);line-height:1;font-weight:800;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.cmp .fg span{display:block;margin-top:6px;font-size:14px;color:var(--dim)}
+.cmp .fg.hi b{background:var(--y);color:#111;display:inline-block;padding:2px 6px}
+.cmp .scroll{overflow-x:auto}
+.cmp .heat{border-collapse:collapse;margin-top:26px;width:100%;font-size:14px}
+.cmp .heat th{font-weight:700;font-size:13px;padding:6px 4px;text-align:center;vertical-align:bottom;line-height:1.2}
+.cmp .heat th.ar{text-align:left;font-weight:500;color:var(--dim);white-space:nowrap;padding-right:12px}
+.cmp .heat td{padding:2px;text-align:center}
+.cmp .heat button{all:unset;cursor:pointer;display:block;font-weight:700;text-align:left;white-space:nowrap;padding:6px 12px 6px 0}
+.cmp .heat button:hover,.cmp .heat button:focus-visible{text-decoration:underline}
+.cmp .heat button:focus-visible{outline:2px solid var(--ink)}
+.cmp .hc{display:block;min-width:52px;height:34px;line-height:34px;font-variant-numeric:tabular-nums;font-size:13px}
+.cmp .heat .ex{background:var(--yb)}
+.cmp .heat th.ex{background:var(--y);color:#111}
+.cmp .heat tr.all td,.cmp .heat tr.all th{border-top:2px solid var(--line);padding-top:6px}
+.cmp .key{display:flex;flex-wrap:wrap;gap:6px 20px;font-size:14px;color:var(--dim);margin-top:12px}
+.cmp .g{display:inline-block;width:14px;height:14px;vertical-align:-2px;flex:none}
+.cmp .g.y{background:var(--ink)}
+.cmp .g.p{background:repeating-linear-gradient(135deg,var(--ink) 0 2px,transparent 2px 6px);box-shadow:inset 0 0 0 1.5px var(--ink)}
+.cmp .g.x{box-shadow:inset 0 0 0 1.5px var(--ink);position:relative}
+.cmp .g.x::after{content:"+";position:absolute;inset:0;font:700 13px/14px system-ui;text-align:center}
+.cmp .g.n{width:10px;height:2px;background:var(--dim);vertical-align:4px;margin-inline:2px}
+.cmp .key .g{margin-right:6px}
+.cmp .ctl{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:8px 0 6px}
+.cmp .ctl button,.cmp .ctl input{font:inherit;font-size:16px;min-height:44px;padding:0 14px;border:1.5px solid var(--ink);background:var(--bg);color:var(--ink);cursor:pointer}
+.cmp .ctl button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.cmp .ctl input{cursor:text;flex:1 1 14em;max-width:22em}
+.cmp .ctl button:focus-visible,.cmp .ctl input:focus-visible{outline:3px solid var(--y);outline-offset:1px}
+.cmp .cnt{font-size:14px;color:var(--dim)}
+.cmp .sec{border-top:6px solid var(--line);margin-top:36px;padding-top:16px}
+.cmp .mx{border-collapse:separate;border-spacing:0;font-size:14px;width:100%}
+.cmp .mx th,.cmp .mx td{border-bottom:1px solid var(--con);padding:8px 8px;vertical-align:top;background:var(--bg)}
+.cmp .mx thead th{position:sticky;top:0;z-index:2;font-size:13px;text-align:left;border-bottom:1.5px solid var(--line);vertical-align:bottom;line-height:1.25}
+.cmp .mx thead th small{display:block;font-weight:400;color:var(--dim);font-size:12.5px}
+.cmp .mx th.f,.cmp .mx td.f{position:sticky;left:0;z-index:1;min-width:13em;max-width:16em;font-weight:700;border-right:1px solid var(--con)}
+.cmp .mx thead th.f{z-index:3}
+.cmp .mx td.c{min-width:8.4em;max-width:11em}
+.cmp .mx .ex{background:var(--yb)}
+.cmp .mx thead th.ex{background:var(--y);color:#111}
+.cmp .mx thead th.ex small{color:#333}
+.cmp .mx tr.cat th{background:var(--con2);text-align:left;font-size:15px;font-weight:800;padding:10px 8px;position:sticky;left:0}
+.cmp .c .g{margin-top:2px}
+.cmp .c em{display:block;font-style:normal;font-size:13px;color:var(--dim);line-height:1.35;margin-top:3px}
+.cmp .mx tbody tr:hover td{background:var(--con2)}
+.cmp .mx tbody tr:hover td.ex{background:var(--yb)}
+.cmp table.gp{border-collapse:collapse;width:100%;font-size:15px}
+.cmp .gp th{text-align:left;font-size:13px;color:var(--dim);font-weight:500;border-bottom:1px solid var(--line);padding:6px 10px 6px 0}
+.cmp .gp td{vertical-align:top;padding:9px 10px 9px 0;border-bottom:1px solid var(--con)}
+.cmp .gp td.f{font-weight:700;width:28%}
+.cmp .gp td.st{white-space:nowrap;width:7em}
+.cmp .gp td.e{width:3.5em;font-variant-numeric:tabular-nums}
+.cmp code{font-size:13px;overflow-wrap:anywhere;color:var(--dim)}
+.cmp .ev{display:block;margin-top:3px}
+.cmp .empty{padding:16px 0;color:var(--dim)}
+.cmp .cols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:28px}
+.cmp .closed{background:var(--con2);padding:16px 18px}
+.cmp .closed li{margin-bottom:6px}
+.cmp .foot{background:var(--con)}
+.cmp .foot p,.cmp .foot li{font-size:15px}
+.cmp .foot ul{padding-left:18px;max-width:82ch}
+@media(max-width:760px){.cmp .cols{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.cmp .mx th.f,.cmp .mx td.f{min-width:9.5em;max-width:10.5em}
+.cmp .mx td.c{min-width:7.2em}
+.cmp table.gp{font-size:14px}
+.cmp .stack thead{display:none}
+.cmp .stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--con)}
+.cmp .stack td{display:block;border:0;padding:2px 0;width:auto!important}}
+[data-theme=night] .cmp{color-scheme:dark}[data-theme=day] .cmp{color-scheme:light}
+.cmp{margin-top:calc(-1 * var(--space-6));margin-bottom:calc(-1 * var(--space-6))}
+.cmp th,.cmp td{font-family:inherit;letter-spacing:normal;text-transform:none;line-height:inherit}
+.cmp .heat th,.cmp .mx thead th{line-height:1.25}
+.cmp li::marker{color:var(--dim)}
+.cmp code{background:none;padding:0;font-family:var(--font-mono)}
+.cmp .band{padding-inline:clamp(16px,3vw,40px)}
+.cmp a:hover{color:var(--ink)}
+@media(max-width:860px){.cmp{margin-top:0;margin-inline:calc(-1 * var(--space-3))}}
+</style>
+<div class="cmp">
+<div class="band top"><div class="wrap">
+<h1 id="top-title">NotepadEX este al treilea, imediat după VS Code și Zed, până când sosesc documentația, integrările și asistentul Ollama din v0.2.9</h1>
+<p class="lede">Față de Notepad++ și Sublime Text, NotepadEX are aproape totul, plus o aplicație web, o paletă de comenzi, servere de limbaj și sincronizare Dropbox. Din această săptămână are și un terminal, git în margine și un panou Git, o vizualizare de comparare alăturată, breadcrumbs, un depanator pentru adaptoarele de depanare ale extensiilor Zed, suport WSL, un vizualizator de imagini, o previzualizare Markdown, sarcinile din Zed cu un ▶ lângă teste și <code>main</code>, Prettier și comenzi de formatare, un istoric local al fiecărei salvări, toate opțiunile din linia de comandă ale Notepad++ și un server MCP inclus, ca Claude și alți agenți AI să poată lucra în documentele deschise. Zed și VS Code rămân în față la chat și completări AI, SSH și containere și la un depanator și un git mai complete. Aplicațiile de note (Obsidian, OneNote, Logseq, Typora) sunt alt tip de unealtă: textul formatat, legăturile între note și editarea tabelelor sunt funcțiile pe care NotepadEX nu le are deloc. Șase rânduri noi acoperă ce adaugă v0.2.9: documentație online cu căutare, documentație în multe limbi, raportarea unei probleme din aplicație, conexiuni cu alte aplicații și servicii, modele locale prin Ollama și AI care creează fișiere noi. Sunt marcate așa cum stau azi pe <code>develop</code>; cu toate incluse, NotepadEX ar fi din nou primul.</p>
+<div class="figs" id="figs"></div>
+<div class="scroll"><table class="heat" id="heat" aria-label="Ponderea fiecărei zone incluse, pe produs"></table></div>
+<div class="key"><span>Fiecare celulă: ponderea funcțiilor incluse din acea zonă (parțial contează pe jumătate; pluginurile nu contează). Dă clic pe o zonă ca să sari la ea.</span></div>
+</div></div>
+
+<div class="band" style="padding-top:0"><div class="wrap">
+<section class="sec" id="matrix">
+<h2>Matricea completă</h2>
+<div class="key"><span><i class="g y"></i>Inclus</span><span><i class="g p"></i>Parțial</span><span><i class="g x"></i>Printr-un plugin sau o extensie</span><span><i class="g n"></i>Indisponibil</span></div>
+<div class="ctl" role="group" aria-label="Filtre">
+<button data-k="grp" data-v="" aria-pressed="true">Toate produsele</button>
+<button data-k="grp" data-v="code" aria-pressed="false">Editoare de cod</button>
+<button data-k="grp" data-v="note" aria-pressed="false">Aplicații de note</button>
+<button data-k="lack" data-v="1" aria-pressed="false">Unde NotepadEX rămâne în urmă</button>
+<input id="q" type="search" placeholder="Caută funcții…" aria-label="Caută funcții">
+</div>
+<div class="cnt" id="cnt"></div>
+<div class="scroll" id="mxw" style="max-height:80vh;overflow:auto"><table class="mx" id="mx"></table></div>
+</section>
+
+<section class="sec" id="register">
+<h2>Lipsurile deschise ale NotepadEX</h2>
+<p>Fiecare funcție care încă lipsește din NotepadEX sau este doar parțial construită, comparat cu Notepad++ și cu Zed, cu stadiul ei și un efort aproximativ: S până la o zi, M câteva zile, L una până la trei săptămâni, XL o lună sau mai mult.</p>
+<div class="cols">
+<div><div class="ctl" role="group" aria-label="Filtrul listei">
+<button data-r="" aria-pressed="true">Ambele</button><button data-r="np" aria-pressed="false">Notepad++</button><button data-r="zed" aria-pressed="false">Zed</button></div>
+<div class="cnt" id="rcnt"></div></div>
+</div>
+<div id="reg"></div>
+</section>
+</div></div>
+
+<div class="band foot"><div class="wrap">
+<h2>De ce aceste produse și cum a fost verificat</h2>
+<ul>
+<li><b>Notepad++ și Zed</b> sunt cele două produse din care NotepadEX portează; coloanele lor și lista lipsurilor deschise provin din codul lor sursă și din cel al NotepadEX.</li>
+<li><b>VS Code</b> este editorul cu care majoritatea oamenilor ar compara NotepadEX; <b>Sublime Text</b> este cel mai apropiat ca spirit: nativ, rapid și plătit. <b>Notepad din Windows</b> are acum file, formatare Markdown, tabele și unelte AI pentru text.</li>
+<li><b>Obsidian</b> și <b>OneNote</b> sunt cele mai cunoscute aplicații de note. <b>Typora</b> este referința pentru scrierea vizuală de Markdown, iar <b>Logseq</b> este outliner-ul open-source cu legături și graf.</li>
+<li>Lăsate deoparte: Notion (o bază de date web, nu un editor de fișiere), Joplin (apropiat de Obsidian aici), Cursor și alte variante ale VS Code, IDE-urile JetBrains, Vim, Helix și Kate.</li>
+<li>Coloana NotepadEX este citită din codul sursă pe 11 decembrie 2026, pe <code>develop</code> după PR 139. Rândurile pentru v0.2.9 (documentație, integrări, feedback și asistentul Ollama) arată ce este integrat și se schimbă pe măsură ce lucrul ajunge. Celelalte coloane provin din notele de versiune și documentația producătorilor din decembrie 2026; marcajele pentru cititoarele de ecran și câteva funcții disponibile doar prin pluginuri sunt o estimare, nu un test.</li>
+<li>Versiuni: VS Code 1.150, Sublime Text build 4213, Zed 1.x, Notepad pentru Windows 11, Obsidian 1.14, OneNote pentru Microsoft 365, Typora 1.14, Logseq 0.10 și beta 2.0 cu bază de date acolo unde este marcat.</li>
+<li>Surse: <a href="https://zed.dev/blog/zed-1-0">Zed is 1.0</a>, <a href="https://zed.dev/docs/feedback-and-support">Zed feedback and support</a>, <a href="https://code.visualstudio.com/docs/agent-customization/model-providers">VS Code model providers and local models</a>, <a href="https://obsidian.md/help/translations">Obsidian Help translations</a>, <a href="https://code.visualstudio.com/updates/archive">VS Code release notes</a>, <a href="https://alternativeto.net/news/2026/9/sublime-text-build-4213-brings-python-3-14-support-and-syntax-highlighting-improvements/">Sublime Text build 4213</a>, <a href="https://blogs.windows.com/windows-insider/2026/01/21/notepad-and-paint-updates-begin-rolling-out-to-windows-insiders/">Notepad, January 2026</a>, <a href="https://www.windowslatest.com/2026/01/16/windows-11s-notepad-create-a-table-feature-is-now-available-along-with-ai-streaming-results">Notepad tables</a>, <a href="https://obsidian.md/changelog/2026-02-10-desktop-v1.12.0/">Obsidian 1.12</a>, <a href="https://obsidian.md/changelog/2026-09-29-desktop-v1.14.3/">Obsidian 1.14.3</a>, <a href="https://www.hubsite365.com/en-ww/crm-pages/7-new-features-in-microsoft-onenote-for-2026.htm">OneNote in 2026</a>, <a href="https://support.typora.io/What's-New-1.14/">Typora 1.14</a>, <a href="https://discuss.logseq.com/t/logseq-db-changelog/30013?page=2">Logseq DB changelog</a>.</li>
+</ul>
+</div></div>
+<noscript><p class="band">Tabelele de comparație au nevoie de JavaScript.</p></noscript>
+</div>
+<script>
+{
+const P=[["ex","NotepadEX","11 dec. 2026","code"],["np","Notepad++","8.9.9","code"],["zd","Zed","1.x","code"],["vs","VS Code","1.150","code"],["st","Sublime Text","build 4213","code"],["nt","Notepad","Windows 11","note"],["ob","Obsidian","1.14","note"],["on","OneNote","Microsoft 365","note"],["ty","Typora","1.14","note"],["lq","Logseq","0.10 / 2.0 beta","note"]];
+const K=P.map(p=>p[0]);
+// codes in product order: ex np zd vs st nt ob on ty lq ; y built in, p partial, x plugin, n none
+const M=[
+["Platformă și preț","Windows","yyyyyyyyyy",{}],
+["Platformă și preț","macOS","ynyyynyyyy",{np:"Doar prin Wine",nt:"Doar Windows"}],
+["Platformă și preț","Linux","ynyyynynyy",{np:"Doar prin Wine",on:"Doar OneNote pe web"}],
+["Platformă și preț","Rulează în browser","ynnynnnynp",{ex:"Aplicație web pe notepadex.com, instalabilă, funcționează offline",vs:"vscode.dev și github.dev",on:"OneNote pe web",lq:"Demo web; aplicația desktop este cea principală"}],
+["Platformă și preț","Telefon și tabletă","pnnnnnyyny",{ex:"Aplicația web se instalează pe ecranul principal al telefonului"}],
+["Platformă și preț","Open source","yyypnnnnny",{ex:"GPL-3.0",np:"GPL-3.0",zd:"GPL-3.0 și AGPL",vs:"Code - OSS este MIT; build-ul Microsoft nu",lq:"AGPL-3.0"}],
+["Platformă și preț","Gratuit","yyyypyyyny",{zd:"Planurile AI sunt plătite",st:"Evaluare nelimitată; licență 99 USD",nt:"Uneltele AI cer un cont Microsoft",ob:"Sync și Publish sunt plătite",on:"Copilot cere Microsoft 365",ty:"14,99 USD după o perioadă de probă de 15 zile"}],
+["Platformă și preț","Aplicație nativă, nu Electron","yyynyynynn",{ex:"Rust și egui",zd:"Rust, interfață desenată pe GPU",vs:"Electron",ob:"Electron",ty:"Electron",lq:"Electron"}],
+["Platformă și preț","Portabil, fără instalare","yynyynnnnn",{vs:"Mod portabil din zip"}],
+
+["Editare","File","yyyyyyyppx",{on:"File de secțiuni; o pagină odată",ty:"File de fereastră doar pe macOS",lq:"Plugin pentru file"}],
+["Editare","Vizualizări divizate","ppyyynynnp",{ex:"Două vizualizări, ca în Notepad++",np:"Două vizualizări",lq:"Paginile se deschid în bara laterală din dreapta"}],
+["Editare","Evidențierea sintaxei","yyyyynpnpp",{ex:"Toate cele 92 de limbaje Notepad++, plus gramaticile extensiilor",ob:"Doar blocurile de cod",ty:"Doar blocurile de cod",lq:"Doar blocurile de cod"}],
+["Editare","Cursoare multiple","yyyyynynnn",{ob:"Alt+clic"}],
+["Editare","Selecție pe coloană (dreptunghiulară)","yyyyynnnnn",{}],
+["Editare","Căutare și înlocuire cu expresii regulate","yyyyynpnyn",{ex:"Formatul de înlocuire Boost: schimbarea literelor cu \\U \\L \\E și condiții (?1yes:no)",nt:"Căutare și înlocuire simple",ob:"Regex la căutare, fără înlocuire cu regex"}],
+["Editare","Căutare în fișiere sau în note","yyyyynyyyy",{}],
+["Editare","Restrângere","pyyyynypny",{ex:"Din acolade, etichete și indentare; fără restrângere specifică limbajului",ob:"Titluri și liste",on:"Restrângerea nivelurilor de structură",lq:"Restrângerea blocurilor"}],
+["Editare","Înregistrare de macrocomenzi","yynxynnnnn",{st:"Înregistrează și salvează macrocomenzi"}],
+["Editare","Scurtături Vim","nnyxynynnn",{st:"Modul Vintage, inclus",ob:"Mod Vim în setări"}],
+["Editare","Verificare ortografică","xxxxyyyyyy",{ex:"DSpellCheck din administratorul de module, doar Windows; netestat",np:"Pluginul DSpellCheck, oferit de programul de instalare",zd:"Extensii cu servere de limbaj pentru verificare ortografică"}],
+["Editare","Codificări și sfârșituri de linie","yypyypnnpn",{ex:"Meniul Codificare complet; detectarea paginilor de cod vechi este parțială",nt:"ANSI, UTF-8 și UTF-16",ob:"Doar Markdown în UTF-8"}],
+["Editare","Compararea a două fișiere","yxyypnnnnn",{ex:"Afișare > Compare: alăturat, cu modificări la nivel de cuvânt, față de alt document, fișierul salvat, clipboardul sau ultimul commit",np:"Pluginul ComparePlus",zd:"Vizualizare de diferențe",st:"Diferențe git în margine; diff complet în Sublime Merge"}],
+["Editare","Minimap sau hartă a documentului","yyyyynnnnn",{}],
+["Editare","Paletă de comenzi","ynyyynynny",{ex:"Găsește și orice control din Preferințe"}],
+["Editare","Urmărirea unui fișier care crește (tail -f)","yynnnnnnnn",{}],
+
+["Unelte pentru cod","Completarea cuvintelor și funcțiilor","yyyyynnnnn",{}],
+["Unelte pentru cod","Servere de limbaj: definiție, referințe, redenumire, hover","yxyyxnnnnn",{ex:"70 de servere cunoscute, instalate ca în Zed; doar desktop",np:"Pluginul LSP al comunității",st:"Pachetul LSP"}],
+["Unelte pentru cod","Diagnostice și corecturi rapide","yxyyxnnnnn",{ex:"Prin serverele de limbaj"}],
+["Unelte pentru cod","Structură sau listă de funcții","yyyyynynyp",{ex:"Lista funcțiilor, breadcrumbs și @ din paletă, din arborele sintactic sau de la serverele de limbaj",ob:"Structura titlurilor",ty:"Panou de structură",lq:"Pagina este ea însăși o structură"}],
+["Unelte pentru cod","Breadcrumbs","ynyynnnnnn",{ex:"Calea și elementele structurii din jurul cursorului, deasupra fiecărei vizualizări"}],
+["Unelte pentru cod","Formatare","yxyyxnnnnn",{ex:"Prettier, comenzi de formatare din settings.json, servere de limbaj, formatare la salvare"}],
+["Unelte pentru cod","Rularea comenzilor și a sarcinilor de build","ypyyynnnnn",{ex:"tasks.json, ▶ lângă teste și main, meniul Executare",np:"Meniul Executare",st:"Sisteme de build"}],
+["Unelte pentru cod","Depanator","pnyynnnnnn",{ex:"Adaptoarele de depanare ale extensiilor Zed: puncte de întrerupere, rulare pas cu pas, stiva de apeluri, variabile"}],
+["Unelte pentru cod","Terminal integrat","yxyyxnnnnn",{ex:"Afișare > Terminal: shell-ul tău într-un pseudoterminal (ConPTY pe Windows), culori și programe pe tot ecranul; doar desktop",np:"Consola NppExec",st:"Pachetul Terminus"}],
+["Unelte pentru cod","Git","pnyypnxnnp",{ex:"Liniile modificate în margine, ramura în bara de stare, un panou Git pentru stage, commit, pull și push, diff, blame și istoricul unui fișier; fără selector de ramuri sau instrument de merge",st:"Diferențe și stare în margine; Sublime Merge pentru rest",ob:"Pluginul Obsidian Git",lq:"Commit automat opțional"}],
+["Unelte pentru cod","Dezvoltare la distanță (SSH, containere)","pnyynnnnnn",{ex:"Doar WSL: git, serverele de limbaj și shell-urile rulează în distribuție; fără SSH sau containere"}],
+
+["AI","Completări în timp ce scrii","nnyynnxnnn",{zd:"Predicții de editare",vs:"GitHub Copilot",ob:"Pluginuri ale comunității"}],
+["AI","Chat și agenți","pnyynnxynx",{ex:"Fără chat propriu; un server MCP inclus (oprit până îl activezi) le permite lui Claude Code, Claude Desktop și altor agenți să citească și să editeze documentele deschise",zd:"Panou de agent și agenți externi",vs:"Modul agent din Copilot",on:"Copilot în OneNote"}],
+["AI","Rescriere și rezumare de text","nnyynyxynx",{nt:"Write, Rewrite și Summarize",on:"Copilot"}],
+["AI","Modele locale (Ollama)","nxyyxpxnnx",{ex:"Încă nu; un asistent Ollama este în lucru pentru v0.2.9",np:"Pluginuri AI de la terți",zd:"Ollama și LM Studio ca furnizori de modele",vs:"Ollama prin Manage Models",st:"Pachete de la terți",nt:"Modele pe dispozitiv pe PC-urile Copilot+; fără alegerea modelului",ob:"Pluginuri ale comunității",lq:"Pluginuri"}],
+["AI","AI creează fișiere noi","pnyynnxnnn",{ex:"Agenții conectați prin serverul MCP pot deschide documente noi (new_document); încă fără asistent propriu",zd:"Agentul creează și editează fișiere",vs:"Modul agent creează și editează fișiere",ob:"Pluginuri ale comunității"}],
+
+["Note și documente","Text formatat sau Markdown în timp real","nnnnnpyyyy",{nt:"Formatare Markdown cu o bară de unelte",ob:"Live Preview",ty:"Markdown WYSIWYG fără întreruperi"}],
+["Note și documente","Previzualizare Markdown","yxyyxyynyy",{ex:"Panou de previzualizare în timp real, desktop și aplicația web; casetele de sarcini se pot bifa; fără imagini sau formule",np:"Pluginul MarkdownViewer++",zd:"Filă de previzualizare",vs:"Filă de previzualizare"}],
+["Note și documente","Tabele","nnnnnyyyyy",{nt:"Inserare de tabel, din ianuarie 2026",ob:"Editarea tabelelor în Live Preview",lq:"Vizualizări tabelare ale blocurilor etichetate în 2.0"}],
+["Note și documente","Imagini în document","pnpppnyyyy",{ex:"Filă de vizualizare a imaginilor, cu mărire, inclusiv SVG",zd:"Filă de vizualizare a imaginilor",vs:"Filă de vizualizare a imaginilor",st:"Filă de vizualizare a imaginilor"}],
+["Note și documente","Formule și diagrame","nnppnnypyp",{zd:"Mermaid în previzualizarea Markdown",vs:"Formule în previzualizare; Mermaid prin extensie",ob:"LaTeX și Mermaid",on:"Editor de ecuații și formule scrise de mână",ty:"MathJax 4 și Mermaid 11",lq:"LaTeX; diagrame prin plugin"}],
+["Note și documente","Legături între note și backlinks","nnnnnnypny",{on:"Legături [[Page]], fără backlinks"}],
+["Note și documente","Vizualizare de graf","nnnnnnynny",{}],
+["Note și documente","Etichete, proprietăți și interogări","nnnnnnypny",{ob:"Proprietăți și Bases (vizualizări de bază de date)",on:"Etichete de note și rezumatul etichetelor",lq:"Etichete, proprietăți și interogări"}],
+["Note și documente","Note zilnice și șabloane","nnnnnnyyny",{on:"Șabloane de pagină",lq:"Jurnale"}],
+["Note și documente","Canvas sau pagină liberă","nnnnnnyynp",{ob:"Canvas",on:"Fiecare pagină este liberă",lq:"Table albe în versiunea bazată pe fișiere"}],
+["Note și documente","Scriere de mână, înregistrare audio și OCR","nnnnnnxynn",{on:"Redarea scrisului de mână, audio, text din imagini"}],
+["Note și documente","Web clipper","nnnnnnyynn",{}],
+["Note și documente","Tipărire sau export în PDF","pynxxyyyyy",{ex:"Pagină de tipărire în browser; NppExport în HTML și RTF",np:"Tipărire nativă și NppExport",ty:"PDF, HTML, Word și altele"}],
+
+["Fișiere, sincronizare și istoric","Arbore de foldere sau de proiect","yyyyynyyyp",{ex:"Folder ca spațiu de lucru și panourile de proiecte",on:"Blocnotesuri și secțiuni",lq:"Lista tuturor paginilor"}],
+["Fișiere, sincronizare și istoric","Creare, redenumire și ștergere în arbore","ynyyynyyyy",{ex:"Folder ca spațiu de lucru: fișier sau folder nou, redenumire, ștergere în Coșul de gunoi, culori git",np:"Folder ca spațiu de lucru doar răsfoiește"}],
+["Fișiere, sincronizare și istoric","Păstrează lucrul nesalvat între porniri","yyyyyyyypy",{ty:"Salvarea automată este o setare"}],
+["Fișiere, sincronizare și istoric","Sincronizarea documentelor între dispozitive","pnnnnnyynp",{ex:"Dropbox: documentele deschise, desktop și web",vs:"Doar Settings Sync",ob:"Obsidian Sync (plătit) sau orice sincronizare de foldere",on:"OneDrive",lq:"Sincronizare în beta 2.0"}],
+["Fișiere, sincronizare și istoric","Colaborare în timp real","nnyxnnnynp",{zd:"Proiecte și canale partajate",vs:"Extensia Live Share",on:"Blocnotesuri partajate",lq:"În beta 2.0"}],
+["Fișiere, sincronizare și istoric","Istoricul versiunilor","ynpynnyypp",{ex:"Istoric local al fiecărei salvări (comparare, restaurare), plus git: modificările de la ultimul commit, istoricul și blame-ul unui fișier",zd:"Prin git",vs:"Istoric local în Timeline",ob:"Recuperarea fișierelor; Sync păstrează versiunile",on:"Versiuni ale paginilor",ty:"De la sistemul de operare",lq:"Prin git sau sincronizare"}],
+["Fișiere, sincronizare și istoric","Note criptate","nxnnnnpynp",{np:"Pluginul NppCrypt",ob:"Sync este criptat end-to-end",on:"Secțiuni protejate cu parolă",lq:"Sincronizare criptată în 2.0"}],
+
+["Personalizare și accesibilitate","Teme","yyyyypypyy",{nt:"Luminos și întunecat",on:"Luminos și întunecat"}],
+["Personalizare și accesibilitate","Pluginuri sau extensii","yyyyynyppy",{ex:"Module DLL Notepad++ pe Windows, cu administratorul de module; extensii Zed: teme, teme de pictograme, limbaje, fragmente de cod, servere de limbaj, comenzi slash, servere de context MCP și adaptoare de depanare (toate cele 9 tipuri)",on:"Add-in-uri COM, doar Windows desktop",ty:"Doar teme și CSS"}],
+["Personalizare și accesibilitate","Remaparea scurtăturilor","yyyyynynpy",{ty:"Prin fișierul de configurare"}],
+["Personalizare și accesibilitate","Interfață tradusă","yynynyyyyy",{ex:"Circa 90 de limbi, traducerile Notepad++",zd:"Doar engleză",st:"Doar engleză"}],
+["Personalizare și accesibilitate","Cititoare de ecran","pypynypypp",{ex:"Editorul expune liniile de pe ecran"}],
+["Personalizare și accesibilitate","Pictogramă în zona de notificare","yynnnnnnnn",{}],
+["Personalizare și accesibilitate","Opțiuni în linia de comandă","yyyyynynpn",{ex:"Toate opțiunile Notepad++, plus --diff",ob:"CLI din 1.12"}],
+
+["Ajutor și integrări","Documentație online cu căutare","yyyyppyyyy",{ex:"notepadex.com/docs: 70 de pagini cu căutare, selector de platformă și capturi de ecran; întâi în engleză, traducerile urmează",np:"npp-user-manual.org",st:"Pagini de referință fără casetă de căutare",nt:"Articole Microsoft Support"}],
+["Ajutor și integrări","Documentație în multe limbi","nnnnnyyypn",{ex:"Încă nu; documentația este planificată în 22 de limbi",np:"Doar engleză",zd:"Doar engleză",vs:"Doar engleză; interfața este tradusă",nt:"Microsoft Support în multe limbi",ob:"Ajutor tradus de comunitate",on:"Microsoft Support în multe limbi",ty:"Engleză și chineză"}],
+["Ajutor și integrări","Raportarea unei probleme din aplicație","ynyynynynn",{ex:"? > Submit Feedback... deschide un issue nou pe GitHub cu versiunea completată; issue-urile GitHub sunt asistența",np:"Informații de depanare de lipit într-un raport",zd:"Help > File Bug Report",vs:"Help > Report Issue",nt:"Trimite feedback, prin Feedback Hub",on:"Help > Feedback"}],
+["Ajutor și integrări","Conexiuni cu alte aplicații și servicii","ynyynnxynx",{ex:"Preferințe > Integrations: Claude și alți șapte clienți MCP, GitHub Gist, webhook-uri Slack, Discord, Mattermost și Google Chat, Dropbox; servere de context ale extensiilor",zd:"Servere de context MCP, furnizori AI și găzduiri git",vs:"Servere MCP și extensii",ob:"Pluginuri ale comunității",on:"Outlook, Teams și Power Automate",lq:"Pluginuri"}],
+];
+const R=M.map(([a,f,c,n],i)=>({i,a,f,c:[...c],n}));
+const cats=[...new Set(R.map(r=>r.a))];
+const W={y:1,p:.5,x:0,n:0},GL={y:"Inclus",p:"Parțial",x:"Plugin sau extensie",n:"Indisponibil"};
+const esc=t=>String(t).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const slug=s=>"c-"+s.toLowerCase().replace(/[^\p{L}\p{M}\p{N}]+/gu,"-");
+const score=(rs,j)=>rs.reduce((t,r)=>t+W[r.c[j]],0)/rs.length;
+// figures
+const tot=K.map((_,j)=>score(R,j));
+const rank=[...tot].sort((a,b)=>b-a).indexOf(tot[0])+1;
+const lacks=R.filter(r=>r.c[0]!=="y"&&r.c.some((v,j)=>j&&v==="y")).length;
+const nr=R.filter(r=>r.a==="Note și documente"),notesOnly=nr.filter(r=>r.c[0]==="n").length;
+document.getElementById("figs").innerHTML=[
+ ["hi",`${Math.round(tot[0]*100)}%`,"din toate funcțiile sunt incluse în NotepadEX"],
+ ["",`${rank} din 10`,"locul lui după această măsură"],
+ ["",R.length,"funcții comparate, în "+cats.length+" zone"],
+ ["",lacks,"unde un alt produs o are, iar NotepadEX nu"],
+ ["",`${notesOnly} din ${nr.length}`,"funcții pentru note și documente pe care NotepadEX nu le are deloc"]
+].map(([c,b,s])=>`<div class="fg ${c}"><b>${b}</b><span>${s}</span></div>`).join("");
+// heat grid
+const shade=v=>`background:color-mix(in srgb,var(--ink) ${Math.round(v*78)}%,transparent);color:${v>.55?"var(--bg)":"var(--ink)"}`;
+const hrow=(lab,rs,cls,btn)=>`<tr class="${cls}"><th class="ar" scope="row">${btn?`<button data-cat="${esc(lab)}">${esc(lab)}</button>`:esc(lab)}</th>`+K.map((k,j)=>{const v=score(rs,j);return `<td class="${k==="ex"?"ex":""}"><span class="hc" style="${shade(v)}" title="${esc(P[j][1])}: ${Math.round(v*100)}%">${Math.round(v*100)}</span></td>`}).join("")+`</tr>`;
+document.getElementById("heat").innerHTML=`<thead><tr><th class="ar">Zonă</th>${P.map(p=>`<th class="${p[0]==="ex"?"ex":""}">${esc(p[1])}</th>`).join("")}</tr></thead><tbody>`+
+ cats.map(c=>hrow(c,R.filter(r=>r.a===c),"",1)).join("")+hrow("Toate funcțiile",R,"all",0)+`</tbody>`;
+// matrix
+const F={grp:"",lack:"",q:""};
+const mx=document.getElementById("mx"),cnt=document.getElementById("cnt");
+const render=()=>{
+ const cols=P.map((p,j)=>j).filter(j=>!F.grp||j===0||P[j][3]===F.grp);
+ const q=F.q.toLowerCase();
+ const vis=R.filter(r=>(!F.lack||(r.c[0]!=="y"&&r.c.some((v,j)=>j&&v==="y")))&&(!q||(r.a+" "+r.f+" "+Object.values(r.n).join(" ")).toLowerCase().includes(q)));
+ cnt.textContent=`${vis.length} din ${R.length} funcții, ${cols.length} produse`;
+ let h=`<thead><tr><th class="f">Funcție</th>${cols.map(j=>`<th class="${K[j]==="ex"?"ex":""}">${esc(P[j][1])}<small>${esc(P[j][2])}</small></th>`).join("")}</tr></thead><tbody>`;
+ for(const c of cats){const rs=vis.filter(r=>r.a===c);if(!rs.length)continue;
+  h+=`<tr class="cat" id="${slug(c)}"><th colspan="${cols.length+1}">${esc(c)}</th></tr>`+rs.map(r=>`<tr><td class="f">${esc(r.f)}</td>${cols.map(j=>{const v=r.c[j],n=r.n[K[j]];return `<td class="c ${K[j]==="ex"?"ex":""}"><i class="g ${v}" role="img" aria-label="${GL[v]}" title="${GL[v]}"></i>${n?`<em>${esc(n)}</em>`:""}</td>`}).join("")}</tr>`).join("");}
+ mx.innerHTML=h+`</tbody>`+(vis.length?"":"");
+ if(!vis.length)mx.innerHTML=`<tbody><tr><td class="empty">Nimic nu se potrivește. Golește căutarea sau filtrul.</td></tr></tbody>`;
+};
+const btns=[...document.querySelectorAll("#matrix .ctl button")];
+const sync=()=>btns.forEach(b=>b.setAttribute("aria-pressed",String(F[b.dataset.k]===b.dataset.v)));
+btns.forEach(b=>b.addEventListener("click",()=>{const k=b.dataset.k;F[k]=(k==="lack"&&F.lack)?"":b.dataset.v;sync();render()}));
+document.getElementById("q").addEventListener("input",e=>{F.q=e.target.value;render()});
+document.querySelectorAll("#heat button").forEach(b=>b.addEventListener("click",()=>{F.grp="";F.lack="";F.q="";document.getElementById("q").value="";sync();render();
+ const t=document.getElementById(slug(b.dataset.cat)),w=document.getElementById("mxw");
+ document.getElementById("matrix").scrollIntoView({behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth"});
+ if(t)w.scrollTop=t.offsetTop-40}));
+sync();render();
+
+// gap register, carried over and updated for PRs 72 to 77
+const D=[["np", "Setări și persistență", "Sesiunea păstrează doar textul, cursorul și codificarea", "p", "M", "O sesiune completă păstrează și semnele de carte, restrângerile, limbajul, poziția de derulare, selecțiile, vizualizarea în care se află o filă și starea doar în citire. NotepadEX păstrează numele, textul, codificarea, EOL, starea modificat și cursorul.", ""], ["np", "Paginile Preferințe", "DIVERSE: opțiuni care nu au niciun efect", "s", "S", "Salvate, dar fără efect: tehnologia de randare (GDI/DirectWrite), actualizarea automată la ieșire și Mute all sounds (NotepadEX nu redă niciun sunet). Acțiunea din zona de notificare funcționează acum.", ""], ["np", "Fișier", "Tipărire", "p", "M", "Deschide o pagină de tipărire în browser, acum cu moduri de culoare, fonturi pentru antet/subsol și numere de pagină. Fără dialog nativ de tipărire sau alegerea imprimantei; Tipărește acum face același lucru ca Tipărire.", ""], ["np", "Fișier", "Întrebarea de salvare", "p", "S", "Doar Da / Nu / Revocare. Dialogul Notepad++ (IDD_DOSAVEORNOTBOX) adaugă Da la toate și Nu la toate când se închid mai multe documente.", ""], ["np", "Editare și editor", "Inserarea datei și orei în ora locală", "p", "S", "Folosește UTC.", ""], ["np", "Editare și editor", "Scrieri de la dreapta la stânga și complexe", "p", "M", "RTL oglindește desenul întregii linii, așa că cuvintele latine se citesc invers, iar traducerile în arabă și ebraică sunt așezate de la stânga la dreapta. Textul arab și indic nu este format, pentru că egui nu face formare complexă.", ""], ["np", "Editare și editor", "Caractere late (CJK) și compunere IME", "p", "M", "Caracterele mai late decât o celulă nu sunt aliniate, iar textul IME apare doar după confirmare, fără sublinierea de pre-editare.", ""], ["np", "Editare și editor", "Fontul editorului din Configuratorul de stiluri", "s", "S", "Numele fontului este salvat în temă, dar editorul desenează mereu cu fontul monospace inclus.", ""], ["np", "Căutare", "Expresii regulate ca în Boost", "p", "M", "fancy-regex în loc de Boost. Înlocuirea acceptă acum formatul Boost (\\U \\L \\E \\u \\l, condiții (?1yes:no)), dar unele sintaxe de căutare specifice Boost diferă, cum ar fi \\Q...\\E și clasele posesive.", ""], ["np", "Afișare și panouri", "Managerul de andocare", "p", "S", "Panourile, terminalul și rezultatele căutării se andochează acum pe orice latură, plutesc în ferestre proprii și se mută trăgându-le bara de titlu (sau din meniul ei ▾); panourile andocate pe aceeași latură o împart cu file. Panourile modulelor Notepad++ își păstrează încă propria andocare, iar două panouri nu pot sta unul lângă altul în aceeași zonă.", ""], ["np", "Afișare și panouri", "Analizoarele Listei funcțiilor", "p", "L", "Lista funcțiilor folosește acum structurile tree-sitter (27 de limbaje), apoi simbolurile serverului de limbaj, apoi o euristică simplă. Analizoarele functionList/*.xml, arborii de clase și regulile pe limbaj nu sunt folosite.", ""], ["np", "Afișare și panouri", "Folder ca spațiu de lucru", "p", "M", "Meniurile contextuale au acum Copy Path, Copy File Name, Open Terminal Here și Reveal in File Manager, plus creare, redenumire și ștergere. Lipsesc Remove All, Găsește în fișiere aici, localizarea fișierului curent, restrângerea/extinderea tuturor și urmărirea modificărilor din folder.", ""], ["np", "Afișare și panouri", "Restrângere pe limbaj", "p", "L", "Restrângerile provin din acolade, etichete, cuvinte-cheie UDL sau indentare. Fără restrângere din lexer: comentarii, #region, limbaje cu begin/end și cuvinte-cheie end, SQL, stiluri de restrângere.", ""], ["np", "Afișare și panouri", "Dialoguri ca ferestre separate", "p", "L", "Toate dialogurile plutesc în fereastra principală, în loc să fie ferestre proprii ale sistemului de operare.", ""], ["np", "Codificare", "Detectarea codificării", "p", "M", "BOM, UTF-8 valid și (cu Autodetect activ) UTF-16 fără BOM sunt recunoscute; orice altceva se deschide ca ANSI citit ca Windows-1252. Fără detectarea setului de caractere pentru alte pagini de cod, iar ANSI nu este pagina de cod a sistemului.", ""], ["np", "Codificare", "ISO 8859-10", "s", "S", "Intrarea din meniu nu are o acțiune și raportează „not implemented yet”.", ""], ["np", "Limbaje", "Gramaticile aplicației web", "p", "M", "Aplicația web are 31 de gramatici de bază; Ada, C#, Swift, SQL și celelalte gramatici doar pentru desktop apar acolo ca text simplu.", ""], ["np", "Pluginuri", "API-ul de module Notepad++", "p", "M", "DLL-urile de module se încarcă pe Windows: NppData, intrările din meniul Module, mesajele NPPM_ și SCI_, SCN_MODIFIED și SCN_CHARADDED, indicatorii și marcajele modulelor, panourile andocate ale modulelor, pictogramele din bara de unelte și nppPluginList în administratorul de module. Încercat cu module reale: JSON Viewer, XML Tools și ComparePlus funcționează; NppExec își deschide consola; HexEditor nu afișează nimic (desenează peste o fereastră Scintilla pe care NotepadEX nu o are). Încă nu: adnotările sunt păstrate, dar nu desenate, imaginile marcajelor sunt desenate ca dreptunghiuri, meniurile și balonul de informații pot fi ascunse sub un panou andocat, dimensiunile zonelor de andocare nu sunt memorate.", ""], ["np", "Pluginuri", "Clipboard formatat NppExport", "p", "S", "Copy RTF, Copy HTML și Copy all formats pun sursa RTF sau HTML în clipboard ca text simplu, nu ca text formatat.", ""], ["zed", "Servere de limbaj", "Limbaje fără server de limbaj", "m", "L", "40 dintre limbajele Notepad++ încă nu au un server cunoscut: Batch, Visual Basic, Tcl, NSIS, AutoIt, Inno Setup, PureBasic, SAS, fișierele ini și properties și formate de date precum Intel HEX, NFO și Diff, pentru care nu există server.", ""], ["zed", "Servere de limbaj", "Descărcarea serverelor netestată cap-coadă", "p", "S", "Serverele se instalează acum ca în zedex: descărcări din versiunile GitHub, un Node.js LTS privat pentru serverele npm și instalări prin seturi de instrumente (53 nu au nevoie de niciun set de instrumente). Descărcările din versiunile GitHub nu au fost încă testate pe o mașină reală.", ""], ["zed", "Servere de limbaj", "Servere de limbaj în aplicația web", "m", "L", "nex-lsp este doar pentru desktop, așa că aplicația web nu are niciuna dintre funcțiile serverelor de limbaj.", ""], ["zed", "Extensii", "Detalii ale extensiilor dincolo de cele nouă tipuri", "p", "M", "Toate cele nouă tipuri de contribuții ale extensiilor funcționează, inclusiv codul Wasm: teme, teme de pictograme, limbaje, gramatici, servere de limbaj, fragmente de cod, comenzi slash, servere de context MCP și adaptoare de depanare. Încă nu: etichetele de completare și de simboluri din Wasm-ul extensiilor, schemele și localizatoarele adaptoarelor de depanare și extensiile în aplicația web.", ""], ["zed", "Editare", "Adăugare de cursor deasupra sau dedesubt", "m", "S", "Există cursoare multiple (Ctrl+clic, Selectare multiplă pentru TOT/URMĂTORUL, modul coloană), dar nu există o comandă de adăugare a unui cursor deasupra/dedesubt.", ""], ["zed", "Editare", "Colorarea parantezelor și perechi automate din configurarea limbajului", "m", "S", "Fără paranteze curcubeu; fără reguli de paranteze/închidere automată din config.toml al limbajului.", ""], ["zed", "Editare", "Încadrare la o coloană și ghidaje de încadrare", "p", "S", "Încadrarea cuvintelor urmează doar marginea ferestrei.", ""], ["zed", "Editare", "EditorConfig", "m", "S", ".editorconfig nu este citit.", ""], ["zed", "Editare", "Modurile Vim și Helix", "m", "L", "Fără editare modală.", ""], ["zed", "Editare", "Hărți de taste de bază și editor de hărți de taste", "p", "M", "Lista combinațiilor de taste editează scurtăturile Notepad++; fără presetări de taste VS Code, JetBrains, Sublime sau Emacs, contexte de taste sau which-key.", ""], ["zed", "Editare", "Predicții de editare și Copilot", "m", "XL", "Fără completări AI inline.", ""], ["zed", "Navigare", "Căutarea fișierelor (Ctrl+P)", "m", "M", "Modul text simplu al paletei comută doar între documentele deschise, nu între fișierele din proiect.", ""], ["zed", "Navigare", "Navigare înapoi și înainte", "m", "S", "Fără istoric de salturi pentru definiții, căutări și clicuri.", ""], ["zed", "Navigare", "Proiecte recente", "m", "S", "Fără listă cu folderele sau spațiile de lucru deschise recent.", ""], ["zed", "Proiect și căutare", "Operații cu fișiere în panoul de proiect", "p", "M", "Folder ca spațiu de lucru creează, redenumește și șterge acum fișiere și foldere și le colorează după starea git. Fără mutare prin tragere și plasare sau urmărirea modificărilor din folder.", ""], ["zed", "Proiect și căutare", "Multibuffere și căutare editabilă în proiect", "m", "XL", "Găsește în fișiere listează rezultatele într-un panou doar în citire. Zed le deschide ca extrase editabile într-un singur buffer și folosește multibuffere pentru referințe și diagnostice.", ""], ["zed", "Proiect și căutare", "Panouri divizate arbitrar", "p", "L", "Două vizualizări una lângă alta. Zed împarte orice panou de oricâte ori, în orice direcție.", ""], ["zed", "Git", "Integrarea git", "p", "L", "Gata: liniile modificate în margine, ramura în bara de stare și un panou Git pentru stage, unstage, commit, pull, push și fetch, cu diff-ul, blame-ul și istoricul unui fișier într-o filă. Afișare > Compare arată un fișier alături de ultimul lui commit. Lipsesc: blame inline, un selector de ramuri, stage pe bucăți, rezolvarea conflictelor și permalinkurile.", ""], ["zed", "Terminal, sarcini, depanare", "Sarcini și elemente rulabile", "p", "S", "tasks.json (Zed și VS Code), variabilele ZED_, sarcinile limbajelor și un ▶ lângă teste și main rulează în terminale proprii. Încă nu: sarcinile din extensii, comenzile unice din fereastra de sarcini și sarcinile în aplicația web.", ""], ["zed", "Terminal, sarcini, depanare", "Depanator (DAP)", "p", "M", "Extensions > Debug rulează adaptoarele de depanare ale extensiilor: puncte de întrerupere comutate din meniu și desenate în margine, continuare, pauză și rulare pas cu pas, stiva de apeluri, variabile și o casetă de evaluare. Fără clic pentru puncte de întrerupere în margine, puncte de întrerupere condiționale, expresii urmărite, scenarii debug.json sau mai multe sesiuni deodată.", ""], ["zed", "Terminal, sarcini, depanare", "REPL și kernel-uri Jupyter", "m", "L", "Fără execuție de cod inline.", ""], ["zed", "Terminal, sarcini, depanare", "Selector de set de instrumente", "m", "M", "Fără selector de mediu virtual Python sau de set de instrumente pentru serverele de limbaj.", ""], ["zed", "AI și colaborare", "Panou de agent și asistent inline", "m", "XL", "Fără chat AI, fire de agent, transformare inline sau agenți externi (ACP). MCP funcționează în ambele sensuri: un server MCP inclus le permite lui Claude și altor agenți să citească și să editeze documentele deschise, iar serverele de context ale extensiilor rulează din Extensions > Context Servers.", ""], ["zed", "AI și colaborare", "Colaborare în timp real", "m", "XL", "Fără proiecte partajate, canale, apeluri sau urmărirea cursorului altei persoane.", ""], ["zed", "Spațiu de lucru și interfață", "Previzualizări Markdown, SVG, imagini și CSV", "p", "M", "Afișare > Markdown Preview randează Markdown în timp real lângă editor, dar fără imagini, formule sau Mermaid. Imaginile și SVG-urile se deschid într-o filă de vizualizare a imaginilor. Fără previzualizare tabelară pentru CSV.", ""], ["zed", "Spațiu de lucru și interfață", "Fișiere de setări și interfață pentru setări", "p", "L", "Dialogul Preferințe în loc de settings.json cu suprascrieri pe limbaj, profiluri și un editor de setări cu căutare.", ""], ["zed", "Spațiu de lucru și interfață", "Dezvoltare la distanță", "p", "XL", "WSL funcționează: git, serverele de limbaj și terminalele rulează în distribuție, iar notepadex se deschide din shell-urile WSL. Fără proiecte SSH sau containere de dezvoltare.", ""]];
+const SL={m:"Lipsește",p:"Parțial",s:"Schelet"};
+const rg=D.map(r=>({s:r[0],a:r[1],f:r[2],st:r[3],e:r[4],n:r[5],ev:r[6]}));
+let RF="";
+const rrender=()=>{const vs=rg.filter(r=>!RF||r.s===RF);
+ document.getElementById("rcnt").textContent=`${vs.length} elemente deschise: ${vs.filter(r=>r.st==="m").length} lipsă, ${vs.filter(r=>r.st==="p").length} parțiale, ${vs.filter(r=>r.st==="s").length} schelete`;
+ let h="";for(const [s,t] of [["np","Comparat cu Notepad++"],["zed","Comparat cu Zed"]]){const x=vs.filter(r=>r.s===s);if(!x.length)continue;
+  h+=`<h3>${t}</h3><table class="gp stack"><thead><tr><th>Funcție</th><th>Stadiu</th><th>Efort</th><th>Ce lipsește</th></tr></thead><tbody>`+
+  x.map(r=>`<tr><td class="f">${esc(r.f)}<span class="cnt" style="display:block;font-weight:400">${esc(r.a)}</span></td><td class="st"><i class="g ${r.st==="m"?"y":r.st==="p"?"p":"x"}" style="margin-right:6px"></i>${SL[r.st]}</td><td class="e">${r.e}</td><td>${esc(r.n)}${r.ev?`<code class="ev">${esc(r.ev)}</code>`:""}</td></tr>`).join("")+`</tbody></table>`;}
+ document.getElementById("reg").innerHTML=h;};
+const rb=[...document.querySelectorAll("#register .ctl button")];
+rb.forEach(b=>b.addEventListener("click",()=>{RF=b.dataset.r;rb.forEach(x=>x.setAttribute("aria-pressed",String(x===b)));rrender()}));
+rrender();
+}
+</script>

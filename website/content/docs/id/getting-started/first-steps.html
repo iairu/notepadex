@@ -1,0 +1,61 @@
+<!--
+title: Langkah pertama
+seo: Langkah pertama: jendela, berkas, dan tab
+description: Tur singkat jendela NotepadEX: menu, bilah alat, tab, margin editor dan bilah status, membuka dan menyimpan berkas, serta cara pekerjaan belum disimpan dijaga.
+-->
+<p>Halaman ini adalah tur singkat NotepadEX bagi Anda yang baru pertama kali membukanya. Jika Anda pernah memakai Notepad++, hampir semuanya ada di tempat yang Anda duga, dan <a href="/docs/getting-started/coming-from-notepad-plus-plus/">Pindah dari Notepad++</a> mencantumkan perbedaannya.</p>
+
+<h2>Jendela</h2>
+<figure><img src="/docs-img/panels.webp" alt="NotepadEX dengan panel Folder sebagai Ruang Kerja di kiri, dua dokumen dalam tab, Peta Dokumen dan Daftar Fungsi di kanan, serta bilah status di bawah"><figcaption>Jendela NotepadEX dengan panel tertambat di kedua sisi.</figcaption></figure>
+<table>
+<thead><tr><th>Bagian</th><th>Fungsinya</th></tr></thead>
+<tbody>
+<tr><td>Bilah judul</td><td>Nama dan jalur berkas, tombol jendela, dan, di tengah, kotak pencarian <a href="/docs/customize/title-bar-and-palette/">palet perintah</a> (<kbd>Ctrl+Shift+P</kbd>).</td></tr>
+<tr><td>Bilah menu</td><td>Berkas, Edit, Cari, Tampilan, Pengodean, Bahasa, Pengaturan, Alat, Makro, Jalankan, Plugin, Extensions, Jendela, dan <b>?</b> (bantuan). Tekan <kbd>Alt</kbd> atau <kbd>F10</kbd> untuk menjangkaunya dari keyboard.</td></tr>
+<tr><td>Bilah alat</td><td>Perintah-perintah umum sebagai ikon. Ukuran, set ikon, dan warnanya ada di <b>Preferensi &gt; Toolbar</b>.</td></tr>
+<tr><td>Bilah tab</td><td>Satu tab untuk setiap dokumen yang terbuka. Ikon disket merah menandai perubahan yang belum disimpan. Klik kanan sebuah tab untuk membuka <a href="/docs/files/windows-and-tabs/">menu tab</a>-nya.</td></tr>
+<tr><td>Editor</td><td>Teksnya, dengan margin untuk nomor baris, markah, perubahan git, breakpoint, dan pelipatan.</td></tr>
+<tr><td>Panel</td><td>Folder sebagai Ruang Kerja, Daftar Dokumen, Daftar Fungsi, Peta Dokumen, Git, Terminal, hasil pencarian, dan lainnya. Panel bisa ditambatkan di sisi mana pun atau mengambang. Lihat <a href="/docs/files/workspace-and-projects/">Ruang kerja dan proyek</a>.</td></tr>
+<tr><td>Bilah status</td><td>Bahasa, server bahasa, panjang dan jumlah baris, posisi kursor, akhir baris, pengodean, dan INS/OVR.</td></tr>
+</tbody>
+</table>
+
+<h2>Membuka, menyimpan, dan menutup</h2>
+<table>
+<thead><tr><th>Untuk</th><th>Gunakan</th></tr></thead>
+<tbody>
+<tr><td>Memulai dokumen baru</td><td><b>Berkas &gt; Baru</b>, <kbd>Ctrl+N</kbd>, atau klik ganda bagian kosong bilah tab</td></tr>
+<tr><td>Membuka berkas</td><td><b>Berkas &gt; Buka</b>, <kbd>Ctrl+O</kbd>, atau jatuhkan berkas ke jendela</td></tr>
+<tr><td>Membuka folder</td><td><b>Berkas &gt; Buka Folder sebagai Ruang Kerja</b>, atau jatuhkan folder ke jendela</td></tr>
+<tr><td>Menyimpan</td><td><b>Berkas &gt; Simpan</b>, <kbd>Ctrl+S</kbd>; <b>Simpan Sebagai</b> <kbd>Ctrl+Alt+S</kbd>; <b>Simpan Semua</b> <kbd>Ctrl+Shift+S</kbd></td></tr>
+<tr><td>Menutup</td><td><b>Berkas &gt; Tutup</b>, <kbd>Ctrl+W</kbd>, atau tanda × pada tab; <b>Tutup Semua</b> <kbd>Ctrl+Shift+W</kbd></td></tr>
+<tr><td>Membuka lagi tab yang terakhir ditutup</td><td><kbd>Ctrl+Shift+T</kbd></td></tr>
+<tr><td>Memuat ulang dari diska</td><td><b>Berkas &gt; Muat Ulang dari Diska</b>, <kbd>Ctrl+R</kbd></td></tr>
+<tr><td>Membuka berkas terbaru</td><td>Daftar di bagian bawah menu Berkas (<b>Preferensi &gt; Riwayat Berkas Terbaru</b> menentukan jumlahnya)</td></tr>
+</tbody>
+</table>
+<div class="os">
+<div data-os="windows,mac,linux" data-label="Desktop">
+<p>Berkas dibaca dari dan disimpan ke diska secara langsung. Saat program lain mengubah berkas yang sedang terbuka, NotepadEX menanyakan apakah berkas itu perlu dimuat ulang (<b>Preferensi &gt; Lain-lain</b> dapat membuatnya dimuat ulang tanpa bertanya).</p>
+</div><!-- /panel -->
+<div data-os="web">
+<p>Peramban tidak bisa menyimpan ke folder Anda. <b>Berkas &gt; Buka</b> menampilkan pemilih berkas peramban dan membaca berkas ke dalam aplikasi, sedangkan <b>Simpan</b> mengembalikan berkas sebagai unduhan. Pada aplikasi layar utama di iPhone atau iPad, Simpan membuka lembar berbagi, tempat <b>Simpan ke File</b> menaruhnya di sebuah folder. Dokumen yang terbuka sendiri disimpan di peramban di antara kunjungan.</p>
+</div><!-- /panel -->
+</div><!-- /os -->
+
+<h2>Pekerjaan Anda tetap ada di antara peluncuran</h2>
+<p>Keluar dari NotepadEX tidak akan menanyakan perubahan yang belum disimpan. Setiap dokumen yang terbuka, tersimpan atau belum, kembali pada peluncuran berikutnya lengkap dengan posisi kursor dan pengodeannya, seperti cara kerja jepret sesi Notepad++. Teks yang belum disimpan tinggal di sesi, bukan di berkas Anda, sampai Anda menyimpannya. Jika Anda lebih suka ditanya, matikan <b>Aktifkan jepret sesi dan pencadangan berkala</b> di <b>Preferensi &gt; Pencadangan</b>. Lihat <a href="/docs/files/sessions-and-backup/">Sesi dan pencadangan</a>.</p>
+
+<h2>Temukan apa saja dengan palet perintah</h2>
+<p>Tekan <kbd>Ctrl+Shift+P</kbd> atau klik kotak pencarian di bilah judul. Ketik sebagian nama perintah, misalnya <code>upper</code> untuk <b>Ganti Besar/Kecil ke HURUF BESAR</b>, atau sebagian nama pengaturan, misalnya <code>blink</code>, lalu tekan <kbd>Enter</kbd>. Tanpa <code>&gt;</code>, palet berpindah di antara dokumen yang terbuka; <code>:</code> pergi ke sebuah baris, <code>@</code> ke sebuah simbol dokumen, dan <code>?</code> mencantumkan semua mode.</p>
+<figure><img src="/docs-img/command-palette.webp" alt="Palet perintah di bilah judul, menyaring perintah saat Anda mengetik conv up, dengan Edit: Convert Case to UPPERCASE terpilih"><figcaption>Palet menjalankan perintah menu apa pun berdasarkan namanya dan menampilkan pintasannya.</figcaption></figure>
+
+<h2>Pintasan di Mac</h2>
+<p>Menu dan Peta Pintasan menampilkan pintasan dengan <kbd>Ctrl</kbd>, seperti di Windows dan Linux. Di Mac, pintasan itu memakai tombol Control. Papan klip juga mengikuti kebiasaan Mac: <kbd>⌘C</kbd>, <kbd>⌘X</kbd>, dan <kbd>⌘V</kbd> untuk menyalin, memotong, dan menempel. Ubah pintasan apa pun di <a href="/docs/customize/keyboard-shortcuts/">Pengaturan &gt; Peta Pintasan</a>.</p>
+
+<h2>Langkah berikutnya</h2>
+<ul>
+<li>Pilih tampilan di <a href="/docs/customize/dark-mode-and-styles/">Mode gelap dan gaya</a>.</li>
+<li>Pelajari <a href="/docs/editing/multiple-cursors/">banyak kursor</a> serta <a href="/docs/search/find-and-replace/">cari dan ganti</a>.</li>
+<li>Buka folder proyek dan aktifkan <a href="/docs/code/language-servers/">server bahasa</a>.</li>
+</ul>

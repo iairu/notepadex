@@ -1,0 +1,31 @@
+<!--
+title: Định dạng mã
+nav: Định dạng
+seo: Định dạng mã bằng Prettier và trình định dạng
+description: Định dạng tài liệu trong NotepadEX bằng Prettier, máy chủ ngôn ngữ hoặc trình định dạng như rustfmt, gofmt, black hay clang-format, khi cần hoặc mỗi lần lưu.
+-->
+<p><b>Sửa &gt; Format &gt; Format Document</b> định dạng toàn bộ tệp, còn <b>Format Selection</b> chỉ định dạng phần được chọn. <b>Format on Save</b> định dạng mỗi lần bạn lưu. NotepadEX tự tìm trình định dạng cho bạn, giống cách Zed làm.</p>
+<figure><img src="/docs-img/format-prettier.webp" alt="Một tệp JavaScript với một đối tượng và một hàm viết trên cùng một dòng, sắp được định dạng bằng Prettier"><figcaption>Một tệp JavaScript trước khi Prettier định dạng.</figcaption></figure>
+
+<h2>Trình định dạng nào được chạy</h2>
+<p>Theo mặc định (<code>"formatter": "auto"</code>), NotepadEX lần lượt thử:</p>
+<ol>
+<li><b>Prettier</b> cho các ngôn ngữ nó hỗ trợ: JavaScript, TypeScript, JSON, CSS, SCSS, HTML, Markdown, YAML, GraphQL và nhiều ngôn ngữ khác. Nó dùng Prettier riêng của dự án (<code>node_modules/.bin/prettier</code>), bản có trong <code>PATH</code> của bạn, hoặc cài bằng npm ở lần đầu tiên. Tệp cấu hình Prettier trong dự án sẽ được tôn trọng.</li>
+<li><b>Máy chủ ngôn ngữ</b> của tệp, nếu nó có thể định dạng.</li>
+<li>Một <b>chương trình định dạng</b> tìm thấy trên máy tính của bạn, chẳng hạn rustfmt, gofmt, ruff hoặc black, clang-format, shfmt, stylua hay taplo.</li>
+</ol>
+
+<h2>Chọn trình định dạng: settings.json</h2>
+<p>Việc định dạng dùng định dạng <code>settings.json</code> của Zed, nên một dự án đã thiết lập cho Zed sẽ hoạt động y nguyên. <b>Sửa &gt; Format &gt; Edit Project Settings</b> mở <code>.zed/settings.json</code> của dự án, còn <b>Edit Global Settings</b> mở <code>settings.json</code> trong thư mục thiết đặt. Tệp của dự án được ưu tiên.</p>
+<pre><code>{
+  "format_on_save": "on",
+  "formatter": "auto",
+  "languages": {
+    "Python": { "formatter": { "external": { "command": "black", "arguments": ["-q", "-"] } } },
+    "Rust": { "formatter": "language_server" },
+    "TypeScript": { "formatter": "prettier" }
+  }
+}</code></pre>
+<p><code>"formatter"</code> có thể là <code>"auto"</code>, <code>"language_server"</code>, <code>"prettier"</code>, một lệnh bên ngoài (lệnh này nhận văn bản qua đầu vào chuẩn, và <code>{buffer_path}</code> trong các đối số của nó là đường dẫn của tệp), hoặc một danh sách các giá trị trên, chạy lần lượt.</p>
+<p>Việc định dạng là một bước hoàn tác: <kbd>Ctrl+Z</kbd> sẽ hủy nó.</p>
+<div class="callout"><p>Việc định dạng cần chương trình máy tính; ứng dụng web không có trình định dạng.</p></div>

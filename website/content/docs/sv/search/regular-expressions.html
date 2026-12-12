@@ -1,0 +1,63 @@
+<!--
+title: Reguljära uttryck
+seo: Reguljära uttryck för sök och ersätt
+description: Använd reguljära uttryck i Sök, Ersätt och Sök i filer i NotepadEX: syntaxen, fångstgrupper, ändring av skiftläge och villkor, med exempel.
+-->
+<p>Välj <b>Reguljärt uttryck</b> under <b>Sökläge</b> i sökdialogen för att söka med mönster. NotepadEX använder en motor för reguljära uttryck i Rust med lookaround och bakåtreferenser, och läser ersättningar i samma format som Notepad++.</p>
+
+<h2>Grunderna</h2>
+<table>
+<thead><tr><th>Mönster</th><th>Matchar</th></tr></thead>
+<tbody>
+<tr><td><code>.</code></td><td>Vilket tecken som helst utom en radbrytning (vilket som helst med <b>. matchar ny rad</b>)</td></tr>
+<tr><td><code>\d</code>, <code>\w</code>, <code>\s</code></td><td>En siffra, ett ordtecken, ett blanksteg, en tabb eller en radbrytning</td></tr>
+<tr><td><code>\D</code>, <code>\W</code>, <code>\S</code></td><td>Allt utom dessa</td></tr>
+<tr><td><code>[abc]</code>, <code>[^abc]</code>, <code>[a-z]</code></td><td>Ett av tecknen, inget av dem, ett intervall</td></tr>
+<tr><td><code>*</code>, <code>+</code>, <code>?</code>, <code>{2,5}</code></td><td>Noll eller fler, en eller fler, valfritt, två till fem gånger; lägg till <code>?</code> för att matcha så få som möjligt</td></tr>
+<tr><td><code>^</code>, <code>$</code></td><td>Början och slutet av en rad</td></tr>
+<tr><td><code>\b</code></td><td>En ordgräns</td></tr>
+<tr><td><code>(…)</code>, <code>(?&lt;name&gt;…)</code>, <code>(?:…)</code></td><td>En numrerad grupp, en namngiven grupp, en grupp som inte fångas</td></tr>
+<tr><td><code>a|b</code></td><td>Det ena eller det andra</td></tr>
+<tr><td><code>(?=…)</code>, <code>(?!…)</code>, <code>(?&lt;=…)</code>, <code>(?&lt;!…)</code></td><td>Följs av, följs inte av, föregås av, föregås inte av</td></tr>
+<tr><td><code>\1</code></td><td>Samma text som grupp 1 igen</td></tr>
+<tr><td><code>(?i)</code></td><td>Ignorera skiftläge från och med här</td></tr>
+<tr><td><code>\r</code>, <code>\n</code>, <code>\t</code>, <code>\x{263A}</code></td><td>Vagnretur, radmatning, tabb, ett tecken efter kod</td></tr>
+</tbody>
+</table>
+
+<h2>Ersättningstext</h2>
+<table>
+<thead><tr><th>I Ersätt med</th><th>Infogar</th></tr></thead>
+<tbody>
+<tr><td><code>$1</code>, <code>\1</code>, <code>${1}</code></td><td>Grupp 1</td></tr>
+<tr><td><code>${name}</code>, <code>$+{name}</code></td><td>En namngiven grupp</td></tr>
+<tr><td><code>$0</code>, <code>$&amp;</code></td><td>Hela träffen</td></tr>
+<tr><td><code>$$</code></td><td>Ett dollartecken</td></tr>
+<tr><td><code>\n</code>, <code>\r</code>, <code>\t</code></td><td>Radmatning, vagnretur, tabb</td></tr>
+<tr><td><code>\U</code> … <code>\E</code>, <code>\L</code> … <code>\E</code></td><td>Versaler eller gemener fram till <code>\E</code></td></tr>
+<tr><td><code>\u</code>, <code>\l</code></td><td>Nästa tecken som versal eller gemen</td></tr>
+<tr><td><code>(?1yes:no)</code></td><td><code>yes</code> om grupp 1 matchade, annars <code>no</code></td></tr>
+</tbody>
+</table>
+
+<h2>Exempel</h2>
+<table>
+<thead><tr><th>Uppgift</th><th>Sök efter</th><th>Ersätt med</th></tr></thead>
+<tbody>
+<tr><td>Ta bort avslutande blanksteg</td><td><code>[ \t]+$</code></td><td>(tomt)</td></tr>
+<tr><td>Ta bort tomma rader</td><td><code>^\s*\r?\n</code></td><td>(tomt)</td></tr>
+<tr><td>Byt ”efternamn, förnamn” till ”förnamn efternamn”</td><td><code>(\w+), (\w+)</code></td><td><code>$2 $1</code></td></tr>
+<tr><td>Gör om 2026-12-31 till 31.12.2026</td><td><code>(\d{4})-(\d{2})-(\d{2})</code></td><td><code>$3.$2.$1</code></td></tr>
+<tr><td>Inled det första ordet på varje rad med versal</td><td><code>^(\w)</code></td><td><code>\u$1</code></td></tr>
+<tr><td>Gör HTML-taggnamn till gemener</td><td><code>&lt;(/?)(\w+)</code></td><td><code>&lt;$1\L$2</code></td></tr>
+<tr><td>Omge varje rad med citattecken och ett kommatecken</td><td><code>^(.*)$</code></td><td><code>"$1",</code></td></tr>
+<tr><td>Hitta rader som inte innehåller TODO</td><td><code>^(?!.*TODO).*$</code></td><td></td></tr>
+<tr><td>Hitta ett ord som skrivits två gånger</td><td><code>\b(\w+)\s+\1\b</code></td><td><code>$1</code></td></tr>
+</tbody>
+</table>
+
+<h2>Skillnader mot Notepad++</h2>
+<p>Notepad++ använder Boost-motorn. NotepadEX läser samma ersättningsformat, även ändring av skiftläge och villkor, och den vanliga söksyntaxen är densamma. Några konstruktioner som bara finns i Boost stöds inte, till exempel citering med <code>\Q…\E</code> och possessiva kvantifierare som <code>a++</code>. ”Matcha hela ord” är nedtonat i läget för reguljära uttryck, som i Notepad++; använd <code>\b</code> i stället.</p>
+
+<h2>Testa innan du ersätter</h2>
+<p>Klicka först på <b>Antal sökträffar</b> eller <b>Sök alla i det aktuella dokumentet</b> för att se vad ett mönster matchar. Om en Ersätt alla går fel ångrar <kbd>Ctrl+Z</kbd> den i ett steg, och den <a href="/docs/files/local-history/">lokala historiken</a> behåller filens senast sparade versioner.</p>

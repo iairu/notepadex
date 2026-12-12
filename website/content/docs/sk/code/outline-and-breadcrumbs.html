@@ -1,0 +1,26 @@
+<!--
+title: Zoznam funkcií, osnova a navigačná cesta
+nav: Osnova a navigačná cesta
+seo: Zoznam funkcií, osnova a navigačná cesta
+description: Pohybujte sa v kóde pomocou panela Zoznam funkcií, navigačnej cesty nad editorom a osnovy @ a symbolov projektu # v palete príkazov.
+-->
+<p>NotepadEX zobrazuje štruktúru súboru, jeho funkcie, triedy, nadpisy a sekcie, na troch miestach, ktoré zdieľajú jednu osnovu. Osnova pochádza zo syntaktického stromu pri jazykoch, ktoré majú dotazy na osnovu, z jazykového servera pri ostatných a ako posledná možnosť z parserov Zoznamu funkcií Notepad++.</p>
+
+<h2>Zoznam funkcií</h2>
+<p><b>Zobraziť &gt; Zoznam funkcií</b> otvorí panel s osnovou aktuálneho dokumentu. Kliknutím na položku na ňu prejdete. Pole navrchu filtruje zoznam počas písania a tlačidlá prepínajú medzi poradím v súbore a abecedným poradím.</p>
+<figure><img src="/docs-img/function-list-lsp.webp" alt="Panel Zoznam funkcií vpravo od súboru v Ruste so štruktúrou Point, jej poľami a funkciami add a main"><figcaption>Zoznam funkcií súboru v Ruste.</figcaption></figure>
+
+<h2>Navigačná cesta</h2>
+<p>Lišta nad každým zobrazením ukazuje, kde je kurzor: cestu k súboru, od priečinka pracovného priestoru, ak v nejakom je, a za ňou položky okolo kurzora, napríklad <code>impl Display for Point › fn fmt</code>. Kliknutím na položku na ňu prejdete, kliknutím na cestu otvoríte osnovu súboru v palete príkazov. <b>Zobraziť &gt; Breadcrumbs</b> lištu zobrazí alebo skryje.</p>
+<figure><img src="/docs-img/breadcrumbs.webp" alt="Lišta navigačnej cesty nad súborom v Ruste s cestou k súboru, impl fmt::Display for Point a metódou fmt a s bublinovým popisom pri položke"><figcaption>Navigačná cesta nad editorom.</figcaption></figure>
+
+<h2>Osnova v palete</h2>
+<p>Stlačte <kbd>Ctrl+Shift+P</kbd> a napíšte <code>@</code>, zobrazia sa symboly dokumentu; ďalším písaním ich filtrujete a klávesom <kbd>Enter</kbd> na symbol prejdete. Ak namiesto toho napíšete <code>#</code>, budete hľadať v symboloch celého projektu, čo vyžaduje <a href="/docs/code/language-servers/">jazykový server</a>.</p>
+<figure><img src="/docs-img/outline-palette.webp" alt="Paleta príkazov po napísaní @ so zoznamom pub struct Point, jej polí, impl Display for Point, fn fmt, mod geometry a fn main s číslami riadkov"><figcaption><code>@</code> zobrazí osnovu s číslami riadkov.</figcaption></figure>
+
+<h2>Zoznam dokumentov a Mapa dokumentu</h2>
+<ul>
+<li><b>Zobraziť &gt; Zoznam dokumentov</b> vypíše otvorené dokumenty v paneli aj s ich príponou; kliknutím na jeden sa naň prepnete.</li>
+<li><b>Zobraziť &gt; Mapa dokumentu</b> ukáže zmenšeninu celého dokumentu; kliknutím alebo ťahaním v nej posúvate.</li>
+</ul>
+<figure><img src="/docs-img/panel-document-list.webp" alt="Panel Zoznam dokumentov vľavo s tromi otvorenými súbormi a Mapa dokumentu vpravo so zmenšeninou kódu"><figcaption>Zoznam dokumentov vľavo, Mapa dokumentu vpravo.</figcaption></figure>

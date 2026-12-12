@@ -1,0 +1,42 @@
+<!--
+title: Banyak kursor dan penyuntingan kolom
+nav: Banyak kursor
+seo: Banyak kursor dan penyuntingan kolom
+description: Sunting banyak tempat sekaligus di NotepadEX: tambahkan kursor dengan Ctrl+klik, pilih setiap kemunculan kata, buat pilihan kolom, dan pakai Editor Kolom.
+-->
+<p>NotepadEX bisa mengetik, menghapus, dan menempel di banyak tempat sekaligus. Ada tiga cara untuk mendapatkan beberapa kursor: mengkliknya satu per satu, memilih kemunculan sebuah kata, atau memilih sepetak teks berbentuk persegi.</p>
+
+<h2>Menambahkan kursor dengan mouse</h2>
+<p>Tahan <kbd>Ctrl</kbd> lalu klik untuk menambahkan kursor, atau tahan <kbd>Ctrl</kbd> lalu seret untuk menambahkan pilihan lain. Semua yang Anda ketik, hapus, atau tempel kemudian terjadi di setiap kursor. Tekan <kbd>Esc</kbd> untuk kembali ke satu kursor.</p>
+<p>Ini memerlukan <b>Preferensi &gt; Editing 2 &gt; Multi-Editing &gt; Enable Multi-Editing</b>, yang aktif secara bawaan.</p>
+
+<h2>Memilih setiap kemunculan kata</h2>
+<p>Letakkan kursor pada sebuah kata atau pilih sebagian teks, lalu gunakan <b>Edit &gt; Multi-select All</b> untuk memilih setiap kemunculannya di dokumen, atau <b>Edit &gt; Multi-select Next</b> untuk menambahkan kemunculan berikutnya satu per satu. Masing-masing punya empat varian: abaikan huruf besar/kecil dan seluruh kata, hanya cocokkan huruf besar/kecil, hanya cocokkan seluruh kata, serta cocokkan huruf besar/kecil dan seluruh kata.</p>
+<ul>
+<li><b>Undo the Latest Added Multi-Select</b> membatalkan kemunculan terakhir yang ditambahkan.</li>
+<li><b>Skip Current Go to Next Multi-select</b> melewati kemunculan yang tidak Anda inginkan.</li>
+</ul>
+<p>Perintah-perintah ini tidak punya tombol secara bawaan. Berikan tombol yang Anda kenal dari editor lain, seperti <kbd>Ctrl+D</kbd> atau <kbd>Ctrl+Shift+L</kbd>, di <a href="/docs/customize/keyboard-shortcuts/">Pengaturan &gt; Peta Pintasan</a>.</p>
+<figure><img src="/docs-img/multi-select-all.webp" alt="Berkas Rust yang setiap kemunculan kata item-nya terpilih sekaligus setelah Multi-select All"><figcaption>Multi-select All memilih setiap <code>item</code>; mengetik akan mengganti semuanya.</figcaption></figure>
+
+<h2>Pilihan kolom (persegi)</h2>
+<ul>
+<li>Tahan <kbd>Alt</kbd> lalu seret dengan mouse, atau tahan <kbd>Alt+Shift</kbd> dan gunakan tombol panah.</li>
+<li><b>Edit &gt; Pilih Mulai/Akhir dalam Mode Kolom</b> (<kbd>Alt+Shift+B</kbd>) menandai satu sudut, lalu sudut lainnya setelah Anda memindahkan kursor.</li>
+<li>Mengetik di dalam pilihan kolom berarti mengetik di setiap baris; pilihan kolom yang kosong berfungsi sebagai sekolom kursor.</li>
+</ul>
+<figure><img src="/docs-img/column-typing.webp" alt="Sekolom kursor di awal lima baris, tempat mengetik dua garis miring mengomentari semuanya sekaligus"><figcaption>Mengetik <code>//</code> di pilihan kolom mengomentari lima baris sekaligus.</figcaption></figure>
+
+<h2>Editor Kolom</h2>
+<p><b>Edit &gt; Editor Kolom</b> (<kbd>Alt+C</kbd>) mengisi pilihan kolom, atau setiap baris dari kursor ke bawah, dengan teks atau angka:</p>
+<ul>
+<li><b>Sisipan teks</b> menaruh teks yang sama di setiap baris.</li>
+<li><b>Sisipan angka</b> menghitung naik: atur angka awal, penambahannya, dan berapa kali setiap angka diulang, dalam desimal, heksadesimal, oktal, atau biner, dengan nol atau spasi di depan.</li>
+</ul>
+<figure><img src="/docs-img/column-editor.webp" alt="Dialog Editor Kolom / Multi-Pilihan dengan Sisipan angka dipilih, format diatur ke desimal, dan kolom untuk angka awal, penambahan, pengulangan, dan pengisi di depan"><figcaption>Editor Kolom.</figcaption></figure>
+
+<h2>Tips</h2>
+<ul>
+<li><kbd>Home</kbd> dan <kbd>End</kbd> memindahkan setiap kursor ke awal atau akhir barisnya masing-masing.</li>
+<li>Untuk mengubah teks di setiap baris yang cocok dengan suatu pola, <a href="/docs/search/find-and-replace/">Ganti</a> dengan <a href="/docs/search/regular-expressions/">ekspresi reguler</a> sering kali lebih cepat.</li>
+</ul>

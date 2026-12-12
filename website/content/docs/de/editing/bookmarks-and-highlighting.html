@@ -1,0 +1,47 @@
+<!--
+title: Lesezeichen, Markierungen und Hervorhebung
+nav: Lesezeichen und Hervorhebung
+seo: Lesezeichen, Markierungen und Hervorhebung
+description: Lesezeichen setzen, jeden Suchtreffer markieren, Wörter in fünf Stilen färben, automatische Hervorhebung und Änderungshistorie nutzen, Zeilen ausblenden.
+-->
+<p>NotepadEX bietet mehrere Wege, Stellen in einem Dokument hervorzuheben: Lesezeichen auf Zeilen, farbige Markierungen im Text, die automatische Hervorhebung des Wortes unter dem Cursor und die Änderungshistorie im Rand.</p>
+
+<h2>Lesezeichen</h2>
+<p>Ein Lesezeichen ist eine blaue Markierung im Rand, die Sie anspringen können.</p>
+<table>
+<thead><tr><th>Ziel</th><th>So geht's</th></tr></thead>
+<tbody>
+<tr><td>Lesezeichen setzen oder entfernen</td><td><kbd>Ctrl+F2</kbd> oder Klick in den Lesezeichenrand</td></tr>
+<tr><td>Nächstes / vorheriges Lesezeichen</td><td><kbd>F2</kbd> / <kbd>Shift+F2</kbd></td></tr>
+<tr><td>Jede passende Zeile mit Lesezeichen versehen</td><td><b>Suchen &gt; Hervorheben</b> mit Häkchen bei <b>Lesezeichen setzen</b></td></tr>
+</tbody>
+</table>
+<p><b>Suchen &gt; Lesezeichen</b> wirkt außerdem auf alle Zeilen mit Lesezeichen zugleich: alle Lesezeichen löschen, die Zeilen mit Lesezeichen ausschneiden, kopieren oder entfernen, sie überschreibend einfügen, jede Zeile <i>ohne</i> Lesezeichen entfernen oder die Lesezeichen umkehren. Zusammen mit Hervorheben ist das ein schneller Weg, jede Zeile zu behalten oder zu löschen, die etwas Bestimmtes enthält.</p>
+<figure><img src="/docs-img/bookmarks-symbols.webp" alt="Eine kurze Rust-Datei mit Lesezeichen im Rand, angezeigten Zeilenendezeichen und OVR in der Statusleiste für den Überschreibmodus"><figcaption>Lesezeichen im Rand.</figcaption></figure>
+
+<h2>Jeden Treffer markieren</h2>
+<p><b>Suchen &gt; Hervorheben</b> (<kbd>Ctrl+M</kbd>) öffnet den Reiter Hervorheben des Suchdialogs. Geben Sie den Suchtext ein, mit denselben Optionen wie beim Suchen (Groß-/Kleinschreibung, ganzes Wort, regulärer Ausdruck), und klicken Sie auf <b>Alle markieren</b>. Jeder Treffer bekommt den roten Stil Find Mark. Setzen Sie ein Häkchen bei <b>Für jede Suche löschen</b>, um frühere Markierungen zuerst zu entfernen, und bei <b>Lesezeichen setzen</b>, um die Zeilen auch mit Lesezeichen zu versehen. <b>Markierten Text kopieren</b> kopiert alle Treffer.</p>
+
+<h2>Hervorhebungsstile</h2>
+<p>Fünf Farben markieren Wörter, so lange Sie sie brauchen, etwa um mehrere Variablen durch eine Datei zu verfolgen.</p>
+<ul>
+<li><b>Suchen &gt; Alle Treffer hervorheben</b> färbt jedes Vorkommen des ausgewählten Wortes mit Stil 1 bis 5 ein.</li>
+<li><b>Suchen &gt; Diesen Treffer hervorheben</b> färbt nur die Auswahl ein.</li>
+<li><b>Suchen &gt; Zur nächsten Hervorhebung springen / Zur vorherigen Hervorhebung springen</b> springt zum nächsten oder vorherigen Text in einem Stil: <kbd>Ctrl+1</kbd> bis <kbd>Ctrl+5</kbd> und <kbd>Ctrl+0</kbd> für den Stil Find Mark, mit <kbd>Shift</kbd> nach oben.</li>
+<li><b>Suchen &gt; Hervorgehobenen Text kopieren</b> kopiert den Text eines Stils oder aller Stile.</li>
+<li><b>Suchen &gt; Alle Hervorhebungen entfernen</b> entfernt einen Stil oder alle.</li>
+</ul>
+<p>Das Kontextmenü des Editors bietet dieselben Befehle. Die Farben finden Sie unter <b>Einstellungen &gt; Stil-Konfigurator &gt; Global Styles</b>.</p>
+
+<h2>Automatische Hervorhebung</h2>
+<p>Wenn Sie ein Wort auswählen oder doppelt anklicken, werden alle anderen Vorkommen auf dem Bildschirm grün hervorgehoben. <b>Optionen &gt; Hervorhebung</b> legt fest, ob das eingeschaltet ist, ob dabei Groß-/Kleinschreibung beachtet und nur ganze Wörter gefunden werden oder die Optionen des Suchdialogs gelten und ob auch in der anderen Ansicht hervorgehoben wird. Läuft ein Language Server, werden die Vorkommen des Symbols unter dem Cursor auf dieselbe Weise hervorgehoben.</p>
+<p>Dieselbe Seite schaltet die Hervorhebung des passenden HTML- oder XML-Tags und seiner Attribute ein.</p>
+
+<h2>Änderungshistorie</h2>
+<p>Der Rand zeigt, welche Zeilen Sie seit dem Öffnen der Datei geändert haben: orange für noch nicht gespeicherte Änderungen, grün für gespeicherte. <b>Suchen &gt; Änderungshistorie</b> springt zur nächsten oder vorherigen Änderung oder löscht die Historie. Die Art der Markierung legen Sie unter <b>Optionen &gt; Ränder/Rahmen/Umrandung &gt; Änderungshistorie</b> fest. Für Änderungen gegenüber Git siehe <a href="/docs/code/git/">Git</a>.</p>
+
+<h2>Zeilen ausblenden</h2>
+<p><b>Ansicht &gt; Zeilen ausblenden</b> (<kbd>Alt+H</kbd>) blendet die ausgewählten Zeilen aus. Zwei Pfeile im Rand markieren die Stelle; klicken Sie darauf, um die Zeilen wieder einzublenden.</p>
+
+<h2>Zeichen in einem Bereich finden</h2>
+<p><b>Suchen &gt; Nach Zeichencodes suchen</b> findet Zeichen nach ihrem Code: Nicht-ASCII-Zeichen (128 bis 255), ASCII-Zeichen (0 bis 127) oder einen beliebigen Bereich, den Sie eingeben. So finden Sie schnell ein verirrtes Nicht-ASCII-Zeichen in einer Datei, die keines enthalten sollte.</p>

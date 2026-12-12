@@ -1,0 +1,23 @@
+<!--
+title: 使用你自己的 Dropbox 应用
+nav: 你自己的 Dropbox 应用
+seo: 通过你自己的 Dropbox 应用进行同步
+description: 免费注册一个你自己的 Dropbox 应用并把它的密钥交给 NotepadEX，这样即使内置应用达到账号数量上限，Dropbox 同步也能继续工作。
+-->
+<p>NotepadEX 通过本项目注册的一个 Dropbox“应用”关联到 Dropbox。在该应用等待 Dropbox 的正式上线审批期间，Dropbox 只允许它总共关联最多 500 个账号。为了让这个上限永远不会影响你，你可以花几分钟免费注册一个你自己的 Dropbox 应用，让 NotepadEX 改为通过它进行关联。</p>
+<figure><img src="/docs-img/dropbox-own-app.webp" alt="打开了 Your own Dropbox app 的 Dropbox Sync 窗口，列出四个步骤、两个带 Copy 按钮的重定向地址以及填写应用密钥的输入框"><figcaption>设置 &gt; Dropbox Sync &gt; Your own Dropbox app。</figcaption></figure>
+
+<h2>注册你的应用</h2>
+<ol class="steps" data-howto="为 NotepadEX 同步使用你自己的 Dropbox 应用">
+<li>在 NotepadEX 中，选择<b>设置 &gt; Dropbox Sync...</b>，然后打开 <b>Your own Dropbox app</b>。如果已关联 Dropbox，请先点击 <b>Unlink</b>：只有在未关联时才能更换应用。</li>
+<li>打开 <a href="https://www.dropbox.com/developers/apps/create" rel="noopener">Dropbox App Console</a>，创建一个应用，选择 <b>Scoped access</b> 和 <b>App folder</b>，名称中不要包含“Dropbox”，例如 <code>NotepadEX sync Alex</code>。</li>
+<li>在 <b>Permissions</b> 标签页中，勾选 <code>files.metadata.read</code>、<code>files.content.read</code> 和 <code>files.content.write</code>，然后点击 <b>Submit</b>。</li>
+<li>在 <b>Settings</b> 标签页的 <b>OAuth 2 &gt; Redirect URIs</b> 下，按 NotepadEX 显示的原样添加两个地址（使用 <b>Copy</b> 按钮）：<code>http://127.0.0.1:48735/</code> 和 <code>https://www.notepadex.com/app/</code>。保持 <b>Allow public clients (Implicit Grant &amp; PKCE)</b> 为允许状态。不需要应用密码（app secret）。</li>
+<li>从 Settings 标签页复制 <b>App key</b>，粘贴到 NotepadEX 中，然后点击 <b>Use this app</b>。</li>
+<li>像平常一样点击 <b>Link Dropbox...</b>。</li>
+</ol>
+<p>之后你的文档会保存到 <code>Dropbox/Apps/&lt;your app's name&gt;</code>。你自己的应用会一直处于开发状态，最多可以关联 500 个账号：对你自己的设备来说绰绰有余。</p>
+
+<h2>每台设备都需要相同的密钥</h2>
+<p>关联属于创建它时所用的应用，而且每个应用都有自己的文件夹。因此，每台需要共享文档的设备（包括网页版）都需要你的应用密钥：请在每台设备上重复最后两个步骤。密钥保存在设置文件夹的 <code>dropbox-app-key.json</code> 中，在网页版中则保存在浏览器的存储空间中。</p>
+<p><b>Use the built-in app</b> 会恢复使用 NotepadEX 的应用。顶部的 <b>In use:</b> 一行显示当前使用的是哪个应用。</p>

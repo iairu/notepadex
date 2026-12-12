@@ -1,0 +1,37 @@
+<!--
+title: 搜索结果面板
+nav: 搜索结果
+seo: 使用 NotepadEX 的搜索结果面板
+description: 使用 NotepadEX 的搜索结果面板：用 F4 在匹配项之间跳转，在结果中再次搜索，复制行或路径，打开文件，折叠结果并保留之前的搜索。
+-->
+<p>全部查找、在文件中查找和在项目中查找都会在搜索结果面板中列出匹配项，该面板停靠在编辑器下方。每次搜索是一个区块，先显示搜索文本和命中数，然后列出每个文件及其匹配的行。</p>
+<figure><img src="/docs-img/find-in-results.webp" alt="搜索结果面板上方打开了在搜索结果中查找对话框，提供仅在找到的行中搜索、匹配选项和查找模式"><figcaption>在结果中搜索。</figcaption></figure>
+
+<h2>跳转到匹配项</h2>
+<ul>
+<li>双击某一行即可在该位置打开文件，并选中匹配项。</li>
+<li>在任何位置按 <kbd>F4</kbd> 都可以跳到下一个结果，按 <kbd>Shift+F4</kbd> 跳到上一个结果（<b>搜索 &gt; Next / Previous Search Result</b>）。</li>
+<li><kbd>F7</kbd>（<b>搜索 &gt; 搜索结果窗口</b>）可以将键盘焦点移入面板，再按一次则移回。</li>
+</ul>
+
+<h2>面板菜单</h2>
+<p>右键点击面板可以使用以下功能：</p>
+<table>
+<thead><tr><th>菜单项</th><th>作用</th></tr></thead>
+<tbody>
+<tr><td>在这些搜索结果中查找</td><td>在找到的文件或行中进行新的搜索；勾选<b>仅在找到的行中搜索</b>可以缩小范围</td></tr>
+<tr><td>关闭这些搜索结果</td><td>移除本次搜索的区块</td></tr>
+<tr><td>全部折叠、全部展开</td><td>将各区块折叠到只显示标题</td></tr>
+<tr><td>复制、复制选中的行、复制选中的路径名</td><td>复制匹配的文本、整行或文件路径</td></tr>
+<tr><td>全选、全部清除</td><td>选中或移除所有结果</td></tr>
+<tr><td>打开选中的路径名</td><td>打开选中结果所在的文件</td></tr>
+<tr><td>长行自动换行</td><td>对较长的结果行自动换行</td></tr>
+<tr><td>每次搜索时清除</td><td>每次新搜索都替换旧结果，而不是追加</td></tr>
+</tbody>
+</table>
+
+<h2>语言服务器也使用它</h2>
+<p><a href="/docs/code/language-servers/">语言服务器</a>的 <b>Find All References</b>、<b>Show Calls To</b> 和 <b>Show Problems</b> 等命令也会在同一面板中列出结果，因此同样的按键和菜单对它们也适用。</p>
+
+<h2>设置和停靠</h2>
+<p><b>首选项 &gt; 搜索</b>可以设置即使一行中有多个匹配项也只显示一个条目。和其他面板一样，搜索结果面板可以拖到窗口的另一侧，也可以浮动；参见<a href="/docs/files/workspace-and-projects/">工作区和项目</a>。</p>

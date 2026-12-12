@@ -1,0 +1,39 @@
+<!--
+title: Doplnky Notepad++ a Správa doplnkov
+nav: Doplnky Notepad++
+seo: Používanie doplnkov Notepad++ v NotepadEX
+description: Inštalujte doplnky Notepad++ na Windowse cez Správu doplnkov, používajte vstavané MIME Tools, Converter a NppExport všade a nájdite nastavenia doplnkov.
+-->
+<p>Ponuka <b>Doplnky</b> funguje ako v Notepad++. Tri doplnky, ktoré prichádzajú s Notepad++, sú zabudované do NotepadEX na každom systéme a na Windowse NotepadEX načítava DLL doplnkov napísaných pre Notepad++.</p>
+
+<h2 id="bundled">Vstavané doplnky</h2>
+<table>
+<thead><tr><th>Doplnok</th><th>Príkazy</th></tr></thead>
+<tbody>
+<tr><td>MIME Tools</td><td>Kódovanie a dekódovanie Base64 (s doplnením, po riadkoch, striktne, bezpečne pre URL), Quoted-printable, kódovanie a dekódovanie URL, dekódovanie SAML</td></tr>
+<tr><td>Converter</td><td>ASCII na HEX, HEX na ASCII a Conversion Panel medzi ASCII a desiatkovou, šestnástkovou, osmičkovou a dvojkovou sústavou</td></tr>
+<tr><td>NppExport</td><td>Export do RTF alebo HTML, alebo kopírovanie RTF, HTML či oboch do schránky, s farbami syntaxe</td></tr>
+</tbody>
+</table>
+<p>Pracujú s výberom, alebo s celým dokumentom, keď nie je nič vybrané, v desktopovom programe aj vo webovej aplikácii.</p>
+
+<h2 id="dll">DLL doplnkov Notepad++</h2>
+<div class="os">
+<div data-os="windows" data-label="Windows">
+<ol class="steps" data-howto="Nainštalujte doplnok Notepad++ do NotepadEX">
+<li>Zvoľte <b>Doplnky &gt; Správa doplnkov...</b>.</li>
+<li>Karta <b>Dostupné</b> uvádza doplnky z vlastného zoznamu doplnkov Notepad++ pre váš procesor (x64 alebo ARM64). Zaškrtnite tie, ktoré chcete, a kliknite na <b>Inštalovať</b>.</li>
+<li>Reštartujte NotepadEX. Doplnky sa objavia v ponuke <b>Doplnky</b> s vlastnými príkazmi a nastaveniami.</li>
+</ol>
+<p>Karta <b>Aktualizácie</b> ponúka novšie verzie a <b>Nainštalované</b> uvádza, čo máte, pripravené na odstránenie. Ak chcete pridať DLL doplnku, ktorú ste si stiahli sami, vložte ju do <code>plugins\&lt;Name&gt;\&lt;Name&gt;.dll</code> v priečinku uvedenom nižšie a reštartujte.</p>
+<p>Doplnky sa načítavajú z priečinka <code>plugins</code> vedľa <code>notepadex.exe</code>, ako v Notepad++, a z <code>%APPDATA%\NotepadEX\plugins</code>, kam ich inštaluje Správa doplnkov. Ich nastavenia sa ukladajú do <code>%APPDATA%\NotepadEX\plugins\Config</code>.</p>
+<div class="callout"><p>NotepadEX odpovedá na API doplnkov Notepad++ (správy <code>NPPM_*</code> a Scintilla <code>SCI_*</code>) sám, bez okna Scintilla. Väčšina doplnkov funguje, ale doplnok, ktorý kreslí do vlastných okien Notepad++, fungovať nemusí. Ak sa niektorý správa zle, spustite raz <code>notepadex -noPlugin</code> a <a href="{{newissue}}">dajte nám vedieť v issue</a>.</p></div>
+</div><!-- /panel -->
+<div data-os="mac,linux" data-label="macOS a Linux">
+<p>Doplnky Notepad++ sú DLL pre Windows, preto nemôžu bežať na macOS ani Linuxe. Vstavané doplnky uvedené vyššie tam sú a <a href="/docs/extensions/zed-extensions/">rozšírenia pre Zed</a> zvládnu väčšinu toho, čo robia ostatné doplnky. Správa doplnkov na týchto systémoch zobrazuje a inštaluje rozšírenia pre Zed.</p>
+</div><!-- /panel -->
+<div data-os="web" data-label="Webová aplikácia">
+<p>Webová aplikácia má iba vstavané doplnky.</p>
+</div><!-- /panel -->
+</div><!-- /os -->
+<p>V Správe doplnkov sú rozšírenia pre Zed vedľa DLL: register rozšírení plní karty <b>Dostupné</b> a <b>Aktualizácie</b> a rozšírenia, ktoré sa nedajú načítať, sú v karte <b>Nekompatibilné</b>. <b>Nastavenia &gt; Import &gt; Importovať doplnky...</b> nainštaluje rozšírenie z priečinka so súborom <code>extension.toml</code>.</p>

@@ -1,0 +1,42 @@
+<!--
+title: Sarcini și elemente rulabile
+nav: Sarcini
+seo: Rulează sarcini, teste și build-uri
+description: Rulează build-uri, teste și scripturi ca sarcini, cu fișiere tasks.json din Zed și VS Code, butoanele ▶ de lângă teste și main și meniul Executare.
+-->
+<p>O sarcină este o comandă cu nume, cum ar fi <code>cargo test</code> sau <code>npm run build</code>, care rulează într-un terminal propriu, sub editor. NotepadEX citește sarcinile în formatul Zed, le convertește pe cele din VS Code și aduce sarcini gata făcute pentru limbajele obișnuite.</p>
+<figure><img src="/docs-img/tasks-palette.webp" alt="Paleta de comenzi după tastarea unui semn de exclamare, care listează sarcini precum Run main, Check, Test și Clean, cu comenzile lor"><figcaption><code>!</code> în paletă listează sarcinile pe care le poți rula.</figcaption></figure>
+
+<h2>Rulează o sarcină</h2>
+<ul>
+<li><b>Executare &gt; Run Task</b> sau <code>!</code> în paleta de comenzi listează sarcinile, cu ultima rulată la început. Alege una și apasă <kbd>Enter</kbd>.</li>
+<li><b>Executare &gt; Rerun Last Task</b> rulează din nou ultima sarcină.</li>
+<li><b>Executare &gt; Stop Task</b> oprește sarcina care rulează.</li>
+</ul>
+<p>Ieșirea sarcinii apare în panoul <a href="/docs/code/terminal/">terminal</a>, marcată cu ▶ cât timp rulează, cu ✓ când a reușit și cu ✗ când a eșuat.</p>
+
+<h2>Elemente rulabile: ▶ din margine</h2>
+<p>NotepadEX găsește în cod teste, funcții <code>main</code> și scripturi din <code>package.json</code> și pune lângă ele un ▶ în margine. Dă clic pe el sau folosește <b>Executare &gt; Run Runnable at Caret</b> ca să rulezi acel test sau program.</p>
+<figure><img src="/docs-img/tasks-runnable.webp" alt="Un fișier Rust cu marcaje de rulare în margine lângă main și două teste, iar dedesubt terminalul cu ieșirea cargo test pentru un test"><figcaption>Rularea unui test Rust de la ▶-ul de lângă el.</figcaption></figure>
+
+<h2>Sarcini predefinite</h2>
+<p>Fiecare limbaj vine cu ale lui: Rust are Check, Run și Test cu cargo; Python rulează fișierul; Go, JavaScript, Bash, C și altele au sarcinile lor. Ele apar când fișierul și instrumentele lui se potrivesc.</p>
+
+<h2>Propriile sarcini: tasks.json</h2>
+<p><b>Executare &gt; Edit Project Tasks</b> deschide <code>.zed/tasks.json</code> al proiectului; <b>Edit Global Tasks</b> deschide <code>tasks.json</code> din folderul de setări, valabil pentru toate proiectele. Este citit și <code>.vscode/tasks.json</code>.</p>
+<pre><code>[
+  {
+    "label": "Serve the site",
+    "command": "python3 -m http.server -d dist",
+    "cwd": "$ZED_WORKTREE_ROOT/website"
+  },
+  {
+    "label": "Lint this file",
+    "command": "eslint",
+    "args": ["$ZED_FILE"]
+  }
+]</code></pre>
+<p>Comenzile pot folosi variabilele Zed, cum ar fi <code>$ZED_FILE</code> (calea fișierului), <code>$ZED_WORKTREE_ROOT</code> (folderul proiectului), <code>$ZED_ROW</code> (linia cursorului) și <code>${ZED_SELECTED_TEXT:default}</code>. O sarcină ale cărei variabile nu au valoare nu este oferită. O sarcină cu <code>"tags": ["rust-test"]</code> este oferită și de ▶-ul testelor Rust.</p>
+
+<h2>Meniul clasic Executare</h2>
+<p><b>Executare &gt; Executare</b> (<kbd>F5</kbd>) este cel din Notepad++: scrie o comandă cu variabile precum <code>$(FULL_CURRENT_PATH)</code> și rulează-o sau folosește <b>Salvare</b> ca s-o păstrezi cu un nume și o scurtătură în partea de jos a meniului Executare. Aceste comenzi pornesc un program și nu îi afișează ieșirea; sarcinile o afișează.</p>

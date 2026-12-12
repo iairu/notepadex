@@ -1,0 +1,47 @@
+<!--
+title: Zed 확장
+seo: NotepadEX에 Zed 확장 설치하기
+description: Extensions Manager로 NotepadEX에서 Zed 확장을 찾아 설치합니다. 테마, 언어, tree-sitter 문법, 언어 서버, 슬래시 명령 등을 더할 수 있습니다.
+-->
+<p>NotepadEX는 <a href="https://zed.dev/extensions" rel="noopener">Zed</a>의 확장을 같은 레지스트리에서 같은 형식으로 설치합니다. 확장이 제공하는 기능 대부분이 Zed에서와 똑같이 NotepadEX에서 동작합니다.</p>
+<figure><img src="/docs-img/extensions-manager.webp" alt="Catppuccin, Dracula, Ruby와 각각의 테마가 나열된 Extensions Manager의 Installed 탭"><figcaption>Extensions Manager.</figcaption></figure>
+
+<h2 id="install">확장 설치하기</h2>
+<ol class="steps" data-howto="NotepadEX에 Zed 확장 설치하기">
+<li><b>Extensions &gt; Extensions Manager...</b>를 고릅니다.</li>
+<li><b>Browse</b> 탭을 열고 <b>Search extensions</b>에 이름을 입력한 다음 <kbd>Enter</kbd>를 누릅니다. 옆의 드롭다운(<b>Everything</b>)으로 테마나 언어 서버처럼 확장이 제공하는 기능별로 목록을 좁힐 수 있습니다.</li>
+<li><b>Install</b>을 클릭합니다. 설치가 끝나면 상태 줄에 표시됩니다.</li>
+</ol>
+<p><b>Installed</b> 탭에는 설치한 확장과 각 확장이 제공하는 기능이 나열됩니다. 새 버전이 나오면 <b>Update</b>가 나타나고, <b>Disable</b>, <b>Enable</b>, <b>Uninstall</b>은 이름 그대로 동작합니다. 플러그인 메뉴의 플러그인 관리도 Notepad++ 대화 상자에서 같은 확장을 관리합니다.</p>
+
+<h2 id="provides">확장이 제공할 수 있는 것</h2>
+<table>
+<thead><tr><th>제공 기능</th><th>NotepadEX에서</th></tr></thead>
+<tbody>
+<tr><td>테마</td><td>창 전체에 색을 입힙니다. <a href="/docs/extensions/themes-and-icon-themes/">Extensions &gt; Theme</a>에서 고릅니다</td></tr>
+<tr><td>아이콘 테마</td><td>탭 바, 문서 목록, 폴더를 작업 영역으로의 파일 아이콘과 폴더 아이콘</td></tr>
+<tr><td>언어</td><td>파일 이름 접미사, 주석 기호, 탭 설정. 이를 통해 파일을 인식합니다</td></tr>
+<tr><td>문법</td><td>확장의 언어를 <a href="/docs/code/syntax-highlighting/">강조</a>하는 tree-sitter 문법</td></tr>
+<tr><td>언어 서버</td><td>확장이 찾거나 내려받아 <a href="/docs/code/language-servers/">언어 서버</a>로 시작합니다</td></tr>
+<tr><td>슬래시 명령</td><td>명령 팔레트에서 실행합니다. <a href="/docs/extensions/slash-commands/">슬래시 명령</a> 참고</td></tr>
+<tr><td>컨텍스트 서버</td><td><a href="/docs/integrations/context-servers/">Extensions &gt; Context Servers</a>에서 시작하는 MCP 서버</td></tr>
+<tr><td>디버그 어댑터</td><td><a href="/docs/code/debugger/">디버거</a>가 사용합니다</td></tr>
+<tr><td>스니펫</td><td>읽어서 Extensions Manager에 나열하지만 아직 쓰이지 않습니다</td></tr>
+</tbody>
+</table>
+
+<h2 id="menu">Extensions 메뉴</h2>
+<ul>
+<li><b>Extensions Manager...</b>: 확장을 찾고, 설치하고, 관리합니다.</li>
+<li><b>Install Dev Extension...</b>: 직접 만들고 있는 확장을 시험해 볼 수 있도록 <code>extension.toml</code>이 있는 폴더에서 확장을 설치합니다.</li>
+<li><b>Open Extensions Folder</b>와 <b>Reload Extensions</b>.</li>
+<li><b>Extension Settings</b>: 확장의 언어 서버와 컨텍스트 서버 설정을 Zed 형식으로 적는 <code>extension-settings.json</code>을 엽니다.</li>
+<li><b>Slash Commands...</b>, <b>Context Servers...</b>, <b>Theme</b>, <b>Icon Theme</b>, 그리고 <b>Debug</b> 하위 메뉴.</li>
+</ul>
+<div class="os">
+<div data-os="windows" data-label="Windows"><p>확장은 <code>%APPDATA%\NotepadEX\extensions</code>에 설치됩니다.</p></div><!-- /panel -->
+<div data-os="mac" data-label="macOS"><p>확장은 <code>~/Library/Application Support/NotepadEX/extensions</code>에 설치됩니다.</p></div><!-- /panel -->
+<div data-os="linux" data-label="Linux"><p>확장은 <code>~/.config/notepadex/extensions</code>에 설치됩니다.</p></div><!-- /panel -->
+<div data-os="web" data-label="웹 앱"><p>확장은 데스크톱 프로그램에만 있습니다.</p></div><!-- /panel -->
+</div><!-- /os -->
+<div class="callout warn"><p>확장의 코드는 WebAssembly 샌드박스 안에서 실행되지만, 확장이 시작하는 언어 서버, 컨텍스트 서버, 디버거는 컴퓨터의 일반 프로그램입니다. Zed에서와 마찬가지로 신뢰할 수 있는 작성자의 확장만 설치하세요.</p></div>

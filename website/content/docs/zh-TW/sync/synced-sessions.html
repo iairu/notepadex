@@ -1,0 +1,44 @@
+<!--
+title: 同步工作階段
+seo: 同步工作階段：在任何地方接續你的視窗
+description: 開啟 Dropbox 同步後，每個 NotepadEX 視窗都是你 Dropbox 中的一個工作階段。你可以在 Synced Sessions 中開啟、合併或刪除其他裝置的工作階段。
+-->
+<p>開啟 <a href="/docs/sync/dropbox-sync/">Dropbox 同步</a>後，每個 NotepadEX 視窗都是一個<b>工作階段</b>：也就是它的一組開啟中文件，以該視窗自己的 id 保存在你的 Dropbox 中。其他裝置可以開啟同一個工作階段、把它合併到自己的某個視窗中，或者不去理會它。</p>
+<figure><img src="/docs-img/session-manager.webp" alt="Synced Sessions 視窗列出來自 Mac、Windows 電腦和 iPhone 的工作階段，包含各自的文件、其中一份的預覽，以及 Open、Merge into this window 和 Delete 按鈕"><figcaption>設定 &gt; Synced Sessions。</figcaption></figure>
+
+<h2 id="what-happens">啟動時會發生什麼事</h2>
+<div class="os">
+<div data-os="windows,mac,linux" data-label="桌面版">
+<ul>
+<li>NotepadEX 啟動時，會在你的 Dropbox 中尋找這台電腦從未擁有過的工作階段。</li>
+<li>如果有一個，它會以獨立視窗開啟。如果有好幾個，則會改為開啟 <b>Synced Sessions</b> 視窗，讓你挑選要開啟哪些。</li>
+<li>你上次開啟的視窗會照常回來。</li>
+</ul>
+</div><!-- /panel -->
+<div data-os="web" data-label="網頁版">
+<ul>
+<li>網頁版和手機上一樣只有一個視窗。當 Dropbox 已連結且其中有工作階段時，會先顯示 <b>Synced Sessions</b>：你可以繼續某個工作階段、開啟另一個、合併多個、開始新的工作階段，或刪除其中一些。</li>
+<li>選擇另一個工作階段會取代目前的頁籤。文字尚未存入 Dropbox 的頁籤會以新文件的形式一起帶過去，所以不會遺失任何內容。</li>
+</ul>
+</div><!-- /panel -->
+</div><!-- /os -->
+
+<h2 id="manager">Synced Sessions 視窗</h2>
+<p>隨時都可以用 <b>設定 &gt; Synced Sessions...</b> 開啟它。每一列都是一個工作階段，顯示上次使用它的裝置、距今多久、有幾個頁籤、包含多少文字，以及其中的文件。按一下某份文件，即可看到其文字的開頭。標籤會標示出 <b>This window</b>（這個視窗）的工作階段、<b>Last used here</b>（上次在這裡使用）的工作階段、在這台電腦另一個視窗中開啟的 <b>Open in another window</b>、這台裝置之前沒看過的工作階段，以及 <b>Closed</b>（已關閉）的工作階段。</p>
+<ul>
+<li><b>Open</b> 會以獨立視窗開啟該工作階段（在網頁版中則取代目前的工作階段）。</li>
+<li><b>Merge into this window</b> 會把它的文件加入你目前所在的視窗，並結束該工作階段。</li>
+<li><b>Delete...</b> 會在你再按一次確認後，從 Dropbox 中移除該工作階段及其文件。</li>
+<li>勾選多個工作階段，即可一次開啟、合併或刪除。<b>Select all</b>、<b>Select closed</b>、<b>Select new</b> 和 <b>Select none</b> 會幫你勾選，篩選方塊則可以依裝置或文件名稱尋找工作階段。</li>
+</ul>
+<figure><img src="/docs-img/session-manager-docked.webp" alt="以面板形式停駐在編輯器右側的 Synced Sessions 清單"><figcaption>以面板形式停駐的 Synced Sessions。</figcaption></figure>
+<p>和其他面板一樣，這份清單可以停駐在編輯器旁邊或浮動；請參閱<a href="/docs/files/windows-and-tabs/#panels">面板</a>。</p>
+
+<h2 id="closing">關閉視窗與工作階段</h2>
+<ul>
+<li>關閉某個工作階段的最後一份文件，會結束 Dropbox 中的該工作階段。</li>
+<li>在其他視窗仍開啟的情況下關閉某個視窗，會把它的工作階段標示為 <b>Closed</b>。任何裝置都不會再自行開啟已關閉的工作階段，但你仍然可以從 Synced Sessions 開啟它。</li>
+<li>結束 NotepadEX 不會關閉工作階段：下次啟動時它們會回來。</li>
+<li>只有空白文件的工作階段不會列出，並且會從 Dropbox 中移除。</li>
+</ul>
+<p>兩台裝置可以同時顯示同一個工作階段：任何一方開啟的內容都會出現在另一方。</p>

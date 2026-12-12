@@ -1,0 +1,53 @@
+<!--
+title: Pindah dari Notepad++
+seo: Beralih dari Notepad++ ke NotepadEX
+description: Apa yang tetap sama saat beralih dari Notepad++ ke NotepadEX, apa yang ditambahkan NotepadEX, cara membawa tema, makro, dan UDL Anda, serta apa yang berbeda.
+-->
+<p>NotepadEX berawal sebagai port Notepad++ ke Rust: setiap entri menu, setiap dialog, dan setiap halaman Preferensi dibangun dari berkas sumber daya Notepad++ sendiri, sehingga kontrol-kontrolnya berada di tempat yang Anda ingat. Jika Anda mengenal Notepad++, Anda sudah mengenal sebagian besar NotepadEX.</p>
+
+<h2>Yang tetap sama</h2>
+<ul>
+<li><b>Menu dan pintasan.</b> Berkas, Edit, Cari, Tampilan, Pengodean, Bahasa, Pengaturan, Alat, Makro, Jalankan, Plugin, dan Jendela memiliki entri yang sama dan tombol bawaan yang sama.</li>
+<li><b>Dialog.</b> Temukan, Ganti, Temukan dalam Berkas, Tandai, Editor Kolom, Preferensi, Konfigurator Gaya, Peta Pintasan, dan dialog Bahasa Definisi Pengguna.</li>
+<li><b>Berkas.</b> <code>config.xml</code>, <code>shortcuts.xml</code>, <code>stylers.xml</code> dan tema, <code>langs.xml</code>, <code>userDefineLangs</code>, serta berkas sesi memakai format Notepad++.</li>
+<li><b>Bahasa.</b> Semua bahasa Notepad++, dan terjemahan antarmukanya (sekitar 90).</li>
+<li><b>Baris perintah.</b> Setiap switch Notepad++, seperti <code>-n</code>, <code>-l</code>, <code>-ro</code>, <code>-multiInst</code>, dan <code>-settingsDir</code>. Lihat <a href="/docs/getting-started/command-line/">Baris perintah</a>.</li>
+<li><b>Plugin.</b> Di Windows, DLL plugin Notepad++ dimuat dan Admin Plugin memasangnya. Lihat <a href="/docs/extensions/notepad-plus-plus-plugins/">Plugin Notepad++</a>.</li>
+</ul>
+
+<h2>Yang ditambahkan NotepadEX</h2>
+<table>
+<thead><tr><th>Fitur</th><th>Tempat</th></tr></thead>
+<tbody>
+<tr><td>macOS, Linux, dan aplikasi web</td><td><a href="/docs/getting-started/install/">Pemasangan</a>, <a href="/docs/getting-started/web-app/">Aplikasi web</a></td></tr>
+<tr><td>Palet perintah yang juga menemukan setiap pengaturan</td><td><kbd>Ctrl+Shift+P</kbd>, <a href="/docs/customize/title-bar-and-palette/">Bilah judul dan palet</a></td></tr>
+<tr><td>Server bahasa: pelengkapan, hover, buka definisi, ganti nama, diagnostik</td><td><a href="/docs/code/language-servers/">Server bahasa</a></td></tr>
+<tr><td>Penyorotan sintaksis dan kerangka Tree-sitter, breadcrumbs</td><td><a href="/docs/code/syntax-highlighting/">Penyorotan sintaksis</a>, <a href="/docs/code/outline-and-breadcrumbs/">Kerangka dan breadcrumbs</a></td></tr>
+<tr><td>Terminal, tugas dan runnable, debugger</td><td><a href="/docs/code/terminal/">Terminal</a>, <a href="/docs/code/tasks/">Tugas</a>, <a href="/docs/code/debugger/">Debugger</a></td></tr>
+<tr><td>Git di margin dan panel Git</td><td><a href="/docs/code/git/">Git</a></td></tr>
+<tr><td>Perbandingan berdampingan dan riwayat lokal setiap penyimpanan</td><td><a href="/docs/code/compare/">Perbandingan</a>, <a href="/docs/files/local-history/">Riwayat lokal</a></td></tr>
+<tr><td>Penampil gambar, penampil PDF, dan pratinjau Markdown</td><td><a href="/docs/files/image-and-pdf-viewers/">Penampil</a>, <a href="/docs/files/markdown-preview/">Pratinjau Markdown</a></td></tr>
+<tr><td>Sinkronisasi Dropbox untuk dokumen dan sesi yang terbuka</td><td><a href="/docs/sync/dropbox-sync/">Sinkronisasi Dropbox</a></td></tr>
+<tr><td>Server MCP untuk Claude dan asisten AI lain</td><td><a href="/docs/integrations/claude-mcp/">Claude dan MCP</a></td></tr>
+<tr><td>Ekstensi Zed: tema, tema ikon, bahasa, server bahasa, adaptor debug</td><td><a href="/docs/extensions/zed-extensions/">Ekstensi Zed</a></td></tr>
+<tr><td>Dukungan WSL, tab yang bisa diseret antarjendela, panel yang bisa ditambatkan di mana saja</td><td><a href="/docs/code/wsl/">WSL</a>, <a href="/docs/files/windows-and-tabs/">Jendela dan tab</a></td></tr>
+</tbody>
+</table>
+
+<h2>Membawa pengaturan Notepad++ Anda</h2>
+<ol class="steps" data-howto="Memindahkan pengaturan Notepad++ Anda ke NotepadEX">
+<li><b>Tema:</b> <b>Pengaturan &gt; Impor &gt; Impor tema gaya</b> lalu pilih berkas .xml tema itu, kemudian pilih temanya di <b>Pengaturan &gt; Konfigurator Gaya</b>.</li>
+<li><b>Bahasa Definisi Pengguna:</b> di <b>Bahasa &gt; Bahasa Definisi Pengguna &gt; Definisikan bahasa Anda</b>, klik <b>Impor</b>, atau salin berkas .xml ke folder <code>userDefineLangs</code> di folder pengaturan NotepadEX (<b>Bahasa &gt; Bahasa Definisi Pengguna &gt; Buka folder Bahasa Definisi Pengguna</b>).</li>
+<li><b>Makro dan perintah Jalankan:</b> salin bagian <code>&lt;Macros&gt;</code> dan <code>&lt;UserDefinedCommands&gt;</code> dari <code>shortcuts.xml</code> milik Notepad++ (di <code>%APPDATA%\Notepad++</code>) ke <code>shortcuts.xml</code> milik NotepadEX, saat NotepadEX tertutup.</li>
+<li><b>Plugin (Windows):</b> pasang lagi dari <b>Plugin &gt; Admin Plugin</b>, atau dengan <b>Pengaturan &gt; Impor &gt; Impor plugin</b>.</li>
+</ol>
+
+<h2>Yang berbeda</h2>
+<p>NotepadEX adalah program baru, dan beberapa hal bekerja berbeda dari Notepad++:</p>
+<ul>
+<li><b>Ekspresi reguler</b> memakai mesin Rust, bukan Boost. Penggantian menerima format Boost (<code>\U</code>, <code>\L</code>, <code>\E</code>, kondisional), tetapi beberapa konstruksi pencarian khusus Boost berbeda. Lihat <a href="/docs/search/regular-expressions/">Ekspresi reguler</a>.</li>
+<li><b>Pencetakan</b> membuka halaman cetak di peramban Anda, bukan dialog cetak Windows. Lihat <a href="/docs/files/printing/">Pencetakan</a>.</li>
+<li><b>Sesi</b> menyimpan teks, posisi kursor, pengodean, dan akhir baris setiap dokumen, tetapi belum menyimpan lipatan, markah, atau tampilan terpisah.</li>
+<li><b>Aksara kanan-ke-kiri dan kompleks</b> seperti teks Arab dan India belum dibentuk dengan benar.</li>
+</ul>
+<p><a href="/compare/">Perbandingan fitur</a> mencantumkan setiap kekurangan yang masih terbuka dibandingkan Notepad++ dan Zed, beserta statusnya.</p>

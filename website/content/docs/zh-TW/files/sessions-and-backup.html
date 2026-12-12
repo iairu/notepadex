@@ -1,0 +1,45 @@
+<!--
+title: 工作階段、快照與備份
+nav: 工作階段與備份
+seo: 工作階段、工作階段快照與備份
+description: NotepadEX 如何在每次啟動時重新開啟你的檔案並保留未儲存的變更、儲存工作階段檔案，以及在檔案被覆寫前建立 .bak 副本。
+-->
+<p>即使你在開著十幾個頁籤（其中有些從未儲存過）的情況下關閉 NotepadEX，下次啟動時它也會把它們全部重新開啟，游標也停在你離開時的位置。本頁說明這背後的設定（位於 <b>設定 &gt; 偏好設定 &gt; 備份</b>），以及你可以自行儲存和載入的工作階段檔案。</p>
+
+<figure><img src="/docs-img/prefs-backup.webp" alt="偏好設定的備份頁面，包含啟動時還原上次的文件群組、每 7 秒啟用文件群組快照及定期備份、備份資料夾，以及儲存時備份"><figcaption>偏好設定 &gt; 備份。</figcaption></figure>
+
+<h2 id="remember">記住工作階段</h2>
+<p><b>啟動時還原上次的文件群組</b>（預設開啟）會重新開啟你關閉 NotepadEX 時開啟中的檔案，順序相同，編碼、換行字元和游標位置也都相同。</p>
+<p><b>保留無法存取的文件</b> 會為啟動時找不到的檔案保留頁籤（例如位於未連接之磁碟機上的檔案），而不是直接捨棄。</p>
+<p>如果只想在某次啟動時不載入上次的工作階段，請執行 <code>notepadex -nosession</code>。</p>
+
+<h2 id="snapshot">工作階段快照與定期備份</h2>
+<p>開啟 <b>啟用文件群組快照及定期備份</b>（預設值）時，NotepadEX 還會每隔幾秒（預設為 7 秒，可在核取方塊旁設定）保存你未儲存的變更，以及從未儲存過的文件。這樣在結束程式時就不會詢問是否要儲存：所有內容都會原封不動地回來，仍然是未儲存狀態，即使程式當機或停電也一樣。</p>
+<div class="os">
+<div data-os="windows" data-label="Windows"><p>快照存放在 <code>%APPDATA%\NotepadEX\sessions\</code>，並以唯讀方式顯示在 <b>備份資料夾</b> 中。</p></div><!-- /panel -->
+<div data-os="mac" data-label="macOS"><p>快照存放在 <code>~/Library/Application Support/NotepadEX/sessions/</code>，並以唯讀方式顯示在 <b>備份資料夾</b> 中。</p></div><!-- /panel -->
+<div data-os="linux" data-label="Linux"><p>快照存放在 <code>~/.config/notepadex/sessions/</code>，並以唯讀方式顯示在 <b>備份資料夾</b> 中。</p></div><!-- /panel -->
+<div data-os="web" data-label="網頁版"><p>網頁版一律以這種方式運作：你的頁籤和未儲存的文字會保存在瀏覽器中這個網站的儲存空間。在瀏覽器中清除該網站的資料會將它們移除。</p></div><!-- /panel -->
+</div><!-- /os -->
+<p>關閉快照後，NotepadEX 就會恢復成傳統編輯器的行為：關閉時會逐一詢問每份未儲存的文件。</p>
+
+<h2 id="session-files">儲存與載入工作階段檔案</h2>
+<p>工作階段檔案會列出一組開啟中的檔案，讓你可以在整個專案之間切換。<b>檔案 &gt; 儲存文件群組...</b> 會把開啟中的頁籤寫入檔案，<b>檔案 &gt; 載入文件群組...</b> 則會開啟某個工作階段中的檔案。格式和 Notepad++ 相同，所以 Notepad++ 的工作階段也能載入。</p>
+<p>如果要以某個工作階段檔案啟動，請用 <code>-openSession</code> 傳入它：<code>notepadex -openSession work.session</code>。如果要把開啟中的頁籤帶到另一台電腦，請使用<a href="/docs/sync/synced-sessions/">同步工作階段</a>。</p>
+
+<h2 id="backup-on-save">儲存時備份</h2>
+<p><b>Backup on save</b> 會在儲存覆寫檔案之前先複製一份：</p>
+<table>
+<thead><tr><th>選項</th><th>副本</th></tr></thead>
+<tbody>
+<tr><td>無</td><td>不建立副本（預設值）</td></tr>
+<tr><td>簡易備份</td><td>在檔案旁建立 <code>name.bak</code>，每次儲存時取代</td></tr>
+<tr><td>多版本備份</td><td>在檔案旁建立 <code>nppBackup/name.YYYY-MM-DD_HHMMSS.bak</code>，每次儲存都建立新的一份</td></tr>
+</tbody>
+</table>
+<p>勾選 <b>自訂備份資料夾</b> 並選擇一個資料夾，就會改把副本存放在那裡。如果想要一份可以瀏覽和比較的儲存歷程，<a href="/docs/files/local-history/">本機歷程記錄</a>通常更方便。</p>
+
+<h2 id="network-paths">網路路徑</h2>
+<p>在 Windows 上，開啟網路共用資料夾（<code>\\server\share\...</code>）中的檔案時，Windows 會用你的帳號登入該伺服器，這可能會把你的認證資訊洩漏給你不信任的伺服器。因此，NotepadEX 和 Notepad++ 一樣，在自行開啟這類檔案之前會先以 <b>Network Path Warning</b> 詢問你：包括啟動時從上次的工作階段開啟、從 <b>檔案 &gt; 載入文件群組</b>、從專案面板的工作區，或從 <code>file://</code> 連結開啟。你自己透過 <b>檔案 &gt; 開啟檔案</b> 或在命令列開啟的檔案，則不會詢問。</p>
+<figure><img src="/docs-img/network-path-warning.webp" alt="Network Path Warning 對話方塊，詢問是否要從網路共用資料夾載入檔案"><figcaption>Network Path Warning。</figcaption></figure>
+<p>你的回答（包括你一律允許的伺服器）會保存在設定資料夾的 <code>serverWhiteList.xml</code> 中。</p>

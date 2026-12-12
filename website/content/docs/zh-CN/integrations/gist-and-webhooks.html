@@ -1,0 +1,29 @@
+<!--
+title: 分享为 GitHub Gist 和发送到聊天 Webhook
+nav: GitHub Gist 和 Webhook
+seo: 将代码分享为 GitHub Gist 或发送到 Slack
+new: 0.2.9
+description: 在 NotepadEX 中将选中内容或文档分享为 GitHub Gist，或者发送到 Slack、Discord、Mattermost、Google Chat 或任何接收 JSON 的 Webhook。
+-->
+<p>有两项集成可以一步把文本从 NotepadEX 发送出去：<b>Share as GitHub Gist</b> 和 <b>Send to Chat Webhook</b>，它们都在<b>工具 &gt; Integrations</b> 和命令面板中。两者都会发送选中内容，没有选中任何内容时发送整个文档。</p>
+<figure><img src="/docs-img/prefs-integrations.webp" alt="首选项的 Integrations 页面，已填入 GitHub 令牌和 Slack Webhook URL"><figcaption>首选项 &gt; Integrations 中的 GitHub Gist 和 Chat Webhook 部分。</figcaption></figure>
+
+<h2 id="gist">分享为 GitHub Gist</h2>
+<ol class="steps" data-howto="从 NotepadEX 将文档分享为 GitHub Gist">
+<li>打开<b>设置 &gt; 首选项 &gt; Integrations</b>。</li>
+<li>在 <b>GitHub Gist</b> 下点击 <b>Create Token...</b>。浏览器中会打开 GitHub，并新建一个只能创建 Gist 的令牌。生成它并复制。</li>
+<li>把它粘贴到 <b>Token:</b> 中。如果希望你的 Gist 公开列出，请勾选 <b>Public gists</b>；不勾选时它们是私密的（但任何拥有链接的人仍然可以打开）。</li>
+<li>选中一些文本（不选则为整个文档），然后选择<b>工具 &gt; Integrations &gt; Share as GitHub Gist</b>。</li>
+</ol>
+<p>NotepadEX 会以文档的名称创建 Gist，这样 GitHub 就能按正确的语言进行高亮，并把它的地址复制到剪贴板。完成后 NotepadEX 会告诉你，失败时也会告诉你原因。</p>
+
+<h2 id="webhooks">发送到聊天 Webhook</h2>
+<ol class="steps" data-howto="从 NotepadEX 将文本发送到聊天 Webhook">
+<li>在你的聊天服务中创建一个传入 Webhook，并复制它的 URL。</li>
+<li>在<b>设置 &gt; 首选项 &gt; Integrations</b> 的 <b>Chat Webhook</b> 下，选择 <b>Service:</b> 并粘贴 <b>URL:</b>。</li>
+<li>点击 <b>Send Test</b> 发送一条测试消息。</li>
+<li>选中一些文本（不选则为整个文档），然后选择<b>工具 &gt; Integrations &gt; Send to Chat Webhook</b>。</li>
+</ol>
+<p>Slack、Discord、Mattermost 和 Google Chat 收到的是一个以文档名称为标题的代码块，长度会截断到一条消息能容纳的大小。<b>Other (JSON)</b> 会把 <code>{"source": "NotepadEX", "name": ..., "text": ...}</code> 发送到任意 URL，方便你实现自己的自动化。</p>
+<div class="callout warn"><p>令牌和 Webhook URL 保存在你的设置文件夹中。任何拿到它们的人都可以以你的名义创建 Gist 或向你的频道发消息，所以请像对待密码一样对待它们。</p></div>
+<div class="callout"><p>两者都只在桌面程序中提供：浏览器不允许网页向 Webhook 发送内容，也不允许保存用于 API 的 GitHub 令牌。</p></div>

@@ -1,0 +1,29 @@
+<!--
+title: Găsește în fișiere
+seo: Caută și înlocuiește în fișiere și foldere
+description: Caută și înlocuiește într-un folder și subfolderele lui cu Găsește în fișiere: filtre, foldere ascunse, Găsire în proiecte și fișiere pe care nu le-ai deschis.
+-->
+<p>Găsește în fișiere caută în toate fișierele unui folder fără să le deschidă și listează potrivirile în panoul cu <a href="/docs/search/search-results/">rezultatele căutării</a>. Apasă <kbd>Ctrl+Shift+F</kbd> sau alege <b>Căutare &gt; Găsește în fișiere</b>.</p>
+<figure><img src="/docs-img/search-results.webp" alt="Panoul cu rezultatele căutării sub editor, care listează potrivirile unui cuvânt în mai multe fișiere Rust, grupate pe fișiere, cu numerele liniilor și cuvântul găsit evidențiat"><figcaption>Rezultatele Găsește în fișiere, grupate pe fișiere.</figcaption></figure>
+
+<h2>Caută într-un folder</h2>
+<ol class="steps" data-howto="Caută în toate fișierele unui folder cu NotepadEX">
+<li>Apasă <kbd>Ctrl+Shift+F</kbd>.</li>
+<li>Scrie ce cauți în <b>Căutare:</b>.</li>
+<li>În <b>Filtre</b>, enumeră fișierele în care cauți, separate prin spații: <code>*.rs *.toml</code> sau <code>*.*</code> pentru toate fișierele. Începe un filtru cu <code>!</code> ca să excluzi fișiere: <code>*.* !*.min.js</code>. Un filtru precum <code>!\target</code> exclude un folder.</li>
+<li>În <b>Folder</b>, alege folderul cu butonul <b>…</b> sau dă clic pe <b>&lt;&lt;</b> ca să folosești folderul documentului curent.</li>
+<li>Bifează <b>În toate subfolderele</b> ca să cauți și sub el și <b>În folderele ascunse</b> ca să incluzi foldere precum <code>.git</code>.</li>
+<li>Dă clic pe <b>Căutare totală</b>.</li>
+</ol>
+<p>Potrivirea literelor, cuvintele întregi și modul de căutare, inclusiv <a href="/docs/search/regular-expressions/">expresiile regulate</a>, funcționează ca într-un singur document.</p>
+
+<h2>Înlocuire în fișiere</h2>
+<p>Completează <b>Înlocuire cu:</b> și dă clic pe <b>Înlocuire în fișiere</b>. NotepadEX îți cere confirmarea, apoi modifică și salvează toate fișierele care se potrivesc, inclusiv cele care nu sunt deschise.</p>
+<div class="callout warn"><p><b>Înlocuire în fișiere nu poate fi anulată</b> pentru fișierele care nu erau deschise, pentru că sunt salvate imediat. Folosește întâi <b>Căutare totală</b> ca să verifici potrivirile și lucrează într-un folder aflat sub git, unde <a href="/docs/code/git/">Git</a> îți arată și anulează modificările.</p></div>
+
+<h2>Găsire în proiecte</h2>
+<p>Fila <b>Găsire în proiecte</b> caută în fișierele din <a href="/docs/files/workspace-and-projects/">panourile de proiecte</a> în loc de un folder. Bifează Panoul de proiecte 1, 2 sau 3, apoi <b>Căutare totală</b> sau <b>Înlocuire în proiecte</b>.</p>
+
+<h2>Foldere de rețea</h2>
+<p>Deschiderea fișierelor dintr-un folder partajat în rețea (<code>\\server\share</code>) face ca Windows să se autentifice la acel server. Înainte ca NotepadEX să deschidă singur astfel de căi, de exemplu dintr-o sesiune, afișează un <b>Network Path Warning</b> în care poți permite serverul o dată sau mereu.</p>
+<figure><img src="/docs-img/network-path-warning.webp" alt="Dialogul Network Path Warning, care întreabă dacă să încarce un fișier de pe un server din rețea, cu Skip, Always load from this server și Always load network paths"><figcaption>Avertismentul Network Path Warning.</figcaption></figure>

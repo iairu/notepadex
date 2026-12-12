@@ -1,0 +1,48 @@
+<!--
+title: Složka jako Pracovní plocha a panely projektu
+nav: Pracovní plocha a projekty
+seo: Složka jako Pracovní plocha a panely projektu
+description: Otevřete v NotepadEX složku jako pracovní plochu a procházejte, vytvářejte, přejmenovávejte a mažte soubory, nebo seskupte soubory odkudkoli v panelu projektu.
+-->
+<p>NotepadEX nabízí dva způsoby, jak mít soubory projektu po ruce. <b>Složka jako Pracovní plocha</b> zobrazuje složky na disku jako strom. Tři <b>panely projektu</b> obsahují pracovní plochy: seznamy souborů, které si sestavíte sami, ať jsou soubory kdekoli.</p>
+<figure><img src="/docs-img/panel-workspace-map.webp" alt="Panel Složka jako Pracovní plocha se složkami a soubory projektu vlevo od editoru"><figcaption>Panel Složka jako Pracovní plocha.</figcaption></figure>
+
+<h2>Otevření složky jako pracovní plochy</h2>
+<div class="os">
+<div data-os="windows,mac,linux" data-label="Desktop">
+<ol class="steps" data-howto="Otevření složky jako pracovní plochy v NotepadEX">
+<li>Zvolte <b>Soubor &gt; Otevřít složku jako pracovní plochu...</b>, nebo přetáhněte složku do okna.</li>
+<li>Vyberte složku. Otevře se panel <b>Složka jako Pracovní plocha</b> s jejím stromem.</li>
+<li>Dvojklikem na soubor ho otevřete. Další složky otevřete stejně: každá se stane dalším kořenem stromu.</li>
+</ol>
+<p>Z terminálu udělá totéž <code>notepadex -openFoldersAsWorkspace ~/src/app</code>. Chcete-li přidat složku souboru, klikněte pravým tlačítkem na jeho kartu a zvolte <b>Otevřít v &gt; Otevřít složku aktuálního souboru jako Pracovní plochu</b>.</p>
+</div><!-- /panel -->
+<div data-os="web" data-label="Webová aplikace">
+<p>Webová aplikace nemůže číst složky ve vašem počítači, proto v ní Složka jako Pracovní plocha není k dispozici. Jednotlivé soubory místo toho otevírejte přes <b>Soubor &gt; Otevřít...</b>.</p>
+</div><!-- /panel -->
+</div><!-- /os -->
+<p>Zda se složka přetažená do okna otevře jako pracovní plocha, nebo se otevřou všechny její soubory, nastavíte v <b>Nastavení &gt; Volby &gt; Implicitní adresář</b>.</p>
+
+<h2>Vytváření, přejmenování a mazání souborů</h2>
+<p>Panel v Notepad++ umí soubory jen procházet. V NotepadEX klikněte pravým tlačítkem na složku nebo soubor ve stromu a získáte:</p>
+<ul>
+<li><b>New File...</b> a <b>New Folder...</b>, vytvořené uvnitř složky, na kterou jste klikli;</li>
+<li><b>Rename...</b> a <b>Delete</b> (soubor otevřený v kartě se přejmenuje s ním);</li>
+<li><b>Copy Path</b> a <b>Copy File Name</b>;</li>
+<li><b>Open Terminal Here</b>, který otevře <a href="/docs/code/terminal/">terminál</a> v dané složce;</li>
+<li><b>Reveal in File Manager</b>, který ji ukáže v Průzkumníkovi, Finderu nebo vašem správci souborů.</li>
+</ul>
+<p>V repozitáři gitu jsou názvy obarvené podle jejich <a href="/docs/code/git/">stavu v gitu</a>, stejně jako v Zed a VS Code. Symbolické odkazy se sledují, jen pokud to povolí <b>Volby &gt; Různé</b>.</p>
+
+<h2>Panely projektu</h2>
+<p><b>Zobrazit &gt; Projekt &gt; Projektový panel 1</b> (2 a 3 fungují stejně) otevře panel, který obsahuje jeden soubor pracovní plochy ve formátu Notepad++, takže pracovní plochy vytvořené v Notepad++ se otevřou tak, jak jsou.</p>
+<ul>
+<li>Menu <b>Pracovní plocha</b> v panelu obsahuje <b>Nová pracovní plocha</b>, <b>Otevřít pracovní plochu...</b>, <b>Znovu načíst pracovní plochu</b>, <b>Uložit</b>, <b>Uložit jako...</b>, <b>Uložit kopii jako...</b> a <b>Přidat nový projekt</b>.</li>
+<li>Pravým kliknutím na projekt nebo složku v něm získáte <b>Přidat složku</b>, <b>Přidat soubory...</b>, <b>Přidat soubory ze složky...</b>, <b>Add Current Document</b>, <b>Přejmenovat</b>, <b>Posunout nahoru</b>, <b>Posunout dolů</b> a <b>Odstranit</b>.</li>
+<li>Složky v projektu jsou jen skupiny: nemusí odpovídat složkám na disku.</li>
+</ul>
+<div class="callout warn"><p>Ve Windows se NotepadEX zeptá, než otevře soubor pracovní plochy na síťové sdílené složce (<code>\\server\share</code>), protože jeho otevřením se k danému serveru přihlásíte. Viz <a href="/docs/files/sessions-and-backup/#network-paths">Síťové cesty</a>.</p></div>
+
+<h2>Ostatní panely</h2>
+<p>Složka jako Pracovní plocha a panely projektu stojí vedle panelů <b>Seznam dokumentů</b>, <b>Přehledná mapa dokumentu</b>, <b>Seznam funkcí</b>, <b>Historie Schránky</b> a <b>Panel ke vkládání ASCII znaků</b>. Všechny se ukotví na kteroukoli stranu okna nebo plovou; viz <a href="/docs/files/windows-and-tabs/#panels">Panely</a>.</p>
+<figure><img src="/docs-img/panel-document-list.webp" alt="Panel Seznam dokumentů s otevřenými dokumenty, jejich názvy a příponami"><figcaption>Panel Seznam dokumentů.</figcaption></figure>

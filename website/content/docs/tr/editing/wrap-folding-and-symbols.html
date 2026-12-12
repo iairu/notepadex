@@ -1,0 +1,63 @@
+<!--
+title: Sözcük kaydırma, katlama ve görüntü
+nav: Kaydırma, katlama ve simgeler
+seo: Sözcük kaydırma, kod katlama ve simge gösterme
+description: NotepadEX'te uzun satırları kaydırın, kod bloklarını ve düzeylerini katlayın, boşlukları, sekmeleri ve satır sonlarını gösterin, yakınlaştırın, tam ekran ve diğer kipleri kullanın.
+-->
+<p>Bu ayarlar bir belgenin metnini değil, nasıl gösterildiğini değiştirir: uzun satırları kaydırmak, blokları katlayarak gözden kaldırmak, görünmez karakterleri göstermek ve pencereyi işe uydurmak.</p>
+
+<h2>Sözcük kaydırma</h2>
+<p><b>Görünüm &gt; Sözcük Kaydır</b> ya da araç çubuğundaki kaydırma düğmesi, pencereden geniş satırları pencerenin kenarında böler. Dosya değişmez: satır numaraları aynı kalır, uzun bir satır yalnızca ekranda birkaç sıra kaplar.</p>
+<ul>
+<li><b>Tercihler &gt; Düzenleme 1 &gt; Satır Kaydırma</b>, kaydırılan sıraların nerede başlayacağını ayarlar: sol kenarda (<b>Varsayılan</b>), metnin başlangıcının altında (<b>Hizalanmış</b>) ya da bir girinti daha içeride (<b>Satır Girintisi</b>).</li>
+<li><b>Görünüm &gt; Simge Göster &gt; Sözcük Kaydırma Simgesini Göster</b>, bir satırın devamı olan sıraları işaretler.</li>
+<li><b>Tercihler &gt; Düzenleme 1 &gt; Enable word wrap by default for each document</b>, kaydırmayı her yeni sekme için açar.</li>
+</ul>
+<p>Satırları dosyanın kendisinde bölmek için onları seçip <b>Düzen &gt; Satır İşlemleri &gt; Satırları Böl</b> (<kbd>Ctrl+I</kbd>) komutunu kullanın.</p>
+<figure><img src="/docs-img/word-wrap.webp" alt="Uzun paragrafı ve uzun fonksiyon çağrısı pencere kenarında kaydırılmış, kaydırılan sıraları girintili bir belge"><figcaption>Satır Girintisi ayarıyla sözcük kaydırma.</figcaption></figure>
+
+<h2 id="show-symbol">Boşlukları, sekmeleri ve satır sonlarını gösterme</h2>
+<p><b>Görünüm &gt; Simge Göster</b>:</p>
+<ul>
+<li><b>Boşluğu ve Sekmeyi Göster</b>: boşluklar için noktalar, sekmeler için oklar.</li>
+<li><b>Satır Sonlarını Göster</b>: her satırın sonunda CR ve LF.</li>
+<li><b>Yazdırılamayan Karakterleri Göster</b> ve <b>Show Control Characters &amp; Unicode EOL</b>: sıfır genişlikli boşluk ve denetim kodları gibi görünmez karakterler, etiket olarak.</li>
+<li><b>Tüm Karakterleri Göster</b>: bunların hepsi birden.</li>
+<li><b>Girinti Kılavuzunu Göster</b>: her girinti düzeyinde ince dikey çizgiler.</li>
+<li><b>Sözcük Kaydırma Simgesini Göster</b>: kaydırılan sıraların sonundaki işaret.</li>
+</ul>
+<p><b>Tercihler &gt; Düzenleme 2</b>, boşlukların nasıl görüneceğini ve hangi yazdırılamayan karakterlerin etiket olarak ya da kodlarıyla gösterileceğini ayarlar.</p>
+
+<h2>Kod katlama</h2>
+<p>Metnin solundaki katlama kenar boşluğunda her bloğun başında bir kutu vardır: bir fonksiyon, bir ayraç çifti, bir HTML öğesi ya da girintili bir bölüm. Bloğu tek satıra katlamak için ona tıklayın, açmak için yeniden tıklayın.</p>
+<table>
+<thead><tr><th>Komut (Görünüm menüsü)</th><th>Tuşlar</th></tr></thead>
+<tbody>
+<tr><td>Tümünü Katla / Tümünü Aç</td><td><kbd>Alt+0</kbd> / <kbd>Alt+Shift+0</kbd></td></tr>
+<tr><td>Geçerli Düzeyi Katla / Aç</td><td><kbd>Ctrl+Alt+F</kbd> / <kbd>Ctrl+Alt+Shift+F</kbd></td></tr>
+<tr><td>1'den 8'e Kadar Düzeyi Katla</td><td><kbd>Alt+1</kbd> ile <kbd>Alt+8</kbd> arası</td></tr>
+<tr><td>1'den 8'e Kadar Düzeyi Aç</td><td><kbd>Alt+Shift+1</kbd> ile <kbd>Alt+Shift+8</kbd> arası</td></tr>
+</tbody>
+</table>
+<p>Katlamalar C benzeri dillerde ayraçlardan, HTML ve XML'de etiketlerden, bir <a href="/docs/code/user-defined-languages/">Kullanıcı Tanımlı Dil</a>'in katlama anahtar sözcüklerinden, Python ve YAML'da girintiden ve çalışıyorsa dil sunucusundan gelir. <b>Tercihler &gt; Boşluk/Sınır/Köşe &gt; Anahat Katlama Stili</b>, kutuların görünümünü seçer: basit, ok, daire ağacı ya da kutu ağacı.</p>
+
+<h2>Yakınlaştırma</h2>
+<p>Fare tekerleğiyle birlikte <kbd>Ctrl</kbd>, <kbd>Ctrl+Plus</kbd> ve <kbd>Ctrl+Minus</kbd> metni yakınlaştırır ve uzaklaştırır; <kbd>Ctrl+0</kbd> (<b>Görünüm &gt; Yakınlaştır &gt; Varsayılan Uzaklığa Geri Dön</b>) eski hâline getirir. <b>Synchronize Across Views</b>, iki görünümü birlikte yakınlaştırır. Metnin temel boyutu, <a href="/docs/customize/dark-mode-and-styles/">Stil Yapılandırıcı</a> içindeki <b>Varsayılan Stil</b>'in yazı tipi boyutudur.</p>
+
+<h2>Pencere kipleri</h2>
+<table>
+<thead><tr><th>Kip</th><th>Tuşlar</th><th>Ne yapar</th></tr></thead>
+<tbody>
+<tr><td>Tam Ekran Modunu Aç/Kapat</td><td><kbd>F11</kbd></td><td>Ekranı doldurur ve başlık çubuğunu gizler</td></tr>
+<tr><td>Pencereyi Ekrana Tuttur</td><td><kbd>F12</kbd></td><td>Başlık çubuğunu, menüyü, araç çubuğunu, sekme çubuğunu ve durum çubuğunu gizler: yapışkan not gibi yalnızca metin kalır</td></tr>
+<tr><td>Dikkat Dağınıklığı Önleyici Mod</td><td></td><td>Metin ortada bir sütunda olacak şekilde tam ekran; genişlik <b>Tercihler &gt; Boşluk/Sınır/Köşe &gt; Boşluk</b> içinde ayarlanır</td></tr>
+<tr><td>Her Zaman Üstte</td><td></td><td>NotepadEX'i diğer pencerelerin üstünde tutar</td></tr>
+</tbody>
+</table>
+<p>Geri dönmek için aynı tuşa ya da dikkat dağınıklığı önleyici modda <kbd>Esc</kbd> tuşuna basın.</p>
+
+<h2>Belge Haritası ve Özet</h2>
+<p><b>Görünüm &gt; Belge Haritası</b>, tüm belgeyi metnin yanında, görünür kısmı çerçeveli olarak küçük boyutta gösterir; kaydırmak için içine tıklayın ya da sürükleyin. <b>Görünüm &gt; Özet</b>, belgenin ve seçimin karakterlerini, sözcüklerini, satırlarını ve baytlarını sayar.</p>
+
+<h2>Sağdan sola metin</h2>
+<p><b>Görünüm &gt; Sağdan Sola Metin Yönü</b> (<kbd>Ctrl+Alt+R</kbd>) ve <b>LTR</b> (<kbd>Ctrl+Alt+L</kbd>), belgenin yönünü ayarlar. Arapça ve İbranice harfler görünür, ancak harf birleştirmeleri henüz tam değildir.</p>

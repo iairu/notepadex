@@ -1,0 +1,33 @@
+<!--
+title: 컨텍스트 서버(NotepadEX 안의 MCP 서버)
+nav: 컨텍스트 서버
+seo: NotepadEX 안에서 MCP 컨텍스트 서버 실행하기
+description: Extensions > Context Servers에서 Zed 확장의 MCP 서버나 직접 정한 서버를 시작하고, 그 도구, 프롬프트, 리소스를 불러와 결과를 문서에 넣으세요.
+-->
+<p><a href="/docs/integrations/claude-mcp/">MCP 서버</a>는 도우미가 NotepadEX를 쓰게 해 줍니다. 컨텍스트 서버는 그 반대입니다. NotepadEX가 직접 MCP 서버를 시작하고, 그 서버의 도구, 프롬프트, 리소스를 바로 쓸 수 있게 해 주며, 결과는 문서에 들어갑니다. 컨텍스트 서버는 <a href="/docs/extensions/zed-extensions/">Zed 확장</a>이나 직접 만든 설정에서 옵니다.</p>
+<figure><img src="/docs-img/context-servers.webp" alt="실행 중인 서버, Tools, Prompts, Resources 탭, JSON으로 된 도구 인수, Call Tool 단추가 있는 Context Servers 창"><figcaption>Extensions &gt; Context Servers.</figcaption></figure>
+
+<h2 id="use">컨텍스트 서버 사용하기</h2>
+<ol class="steps" data-howto="NotepadEX에서 MCP 컨텍스트 서버의 도구 호출하기">
+<li><b>Extensions &gt; Context Servers...</b>를 고릅니다. 사용 중인 확장과 설정에 있는 서버가 나열됩니다.</li>
+<li>서버 옆의 <b>Start</b>를 클릭합니다. 서버가 실행되면 <b>Tools</b>, <b>Prompts</b>, <b>Resources</b>가 각각 몇 개인지와 함께 나열됩니다.</li>
+<li>도구를 고르고 <b>Arguments (JSON):</b>을 채운 다음 <b>Call Tool</b>을 클릭합니다. 프롬프트라면 인수를 채우고 <b>Get Prompt</b>를, 리소스라면 <b>Read Resource</b>를 클릭합니다.</li>
+<li>결과를 넣을 방법으로 <b>Insert at Caret</b> 또는 <b>Open in New Tab</b>을 고릅니다.</li>
+</ol>
+<p><b>Stop</b>은 서버를 종료합니다. API 키처럼 설정이 필요한 서버라면 창의 <b>Setting it up</b> 아래에 필요한 설정이 표시됩니다.</p>
+
+<h2 id="settings">설정과 직접 추가한 서버</h2>
+<p><b>Extensions &gt; Extension Settings</b>는 Zed 설정 형식으로 된 <code>extension-settings.json</code>을 엽니다. 그 안의 <code>context_servers</code> 부분에는 확장 서버의 설정이 들어가며, 직접 서버를 추가할 수도 있습니다. 프로그램으로 실행되는 MCP 서버라면 무엇이든 됩니다.</p>
+<pre><code>{
+  "context_servers": {
+    // settings for an extension's server
+    "mcp-server-github": { "settings": { "github_personal_access_token": "..." } },
+    // a server of your own
+    "filesystem": {
+      "command": "npx",
+      "args": ["-y", "@modelcontextprotocol/server-filesystem", "/home/me/notes"]
+    }
+  }
+}</code></pre>
+<p>Zed처럼 <code>command</code>는 <code>path</code>, <code>args</code>, <code>env</code>를 가진 객체여도 됩니다.</p>
+<div class="callout"><p>컨텍스트 서버는 내 컴퓨터에서 프로그램을 실행하므로 데스크톱 프로그램에만 있습니다. 확장은 신뢰할 수 있는 곳에서만 설치하세요.</p></div>

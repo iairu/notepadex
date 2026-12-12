@@ -1,0 +1,33 @@
+<!--
+title: Контекстні сервери (MCP-сервери в NotepadEX)
+nav: Контекстні сервери
+seo: Запуск контекстних MCP-серверів у NotepadEX
+description: Запускайте MCP-сервери розширень Zed або власні з Extensions > Context Servers і вставляйте в документ результати їхніх інструментів, промптів і ресурсів.
+-->
+<p><a href="/docs/integrations/claude-mcp/">MCP-сервер</a> дає асистентам змогу користуватися NotepadEX. Контекстні сервери працюють навпаки: NotepadEX сам запускає MCP-сервери й дає вам безпосередньо користуватися їхніми інструментами, промптами й ресурсами, а результат потрапляє у ваш документ. Вони походять із <a href="/docs/extensions/zed-extensions/">розширень Zed</a> або з ваших власних налаштувань.</p>
+<figure><img src="/docs-img/context-servers.webp" alt="Вікно Context Servers із запущеним сервером, його вкладками Tools, Prompts і Resources, аргументами інструмента в JSON і кнопкою Call Tool"><figcaption>Extensions &gt; Context Servers.</figcaption></figure>
+
+<h2 id="use">Використання контекстного сервера</h2>
+<ol class="steps" data-howto="Виклик інструмента контекстного MCP-сервера в NotepadEX">
+<li>Виберіть <b>Extensions &gt; Context Servers...</b>. Там перелічено сервери ввімкнених розширень і ваших налаштувань.</li>
+<li>Натисніть <b>Start</b> поруч із сервером. Коли він запуститься, буде показано його <b>Tools</b>, <b>Prompts</b> і <b>Resources</b> із кількістю кожного з них.</li>
+<li>Виберіть інструмент, заповніть його <b>Arguments (JSON):</b> і натисніть <b>Call Tool</b>. Для промпту заповніть його аргументи й натисніть <b>Get Prompt</b>; для ресурсу натисніть <b>Read Resource</b>.</li>
+<li>Для результату виберіть <b>Insert at Caret</b> або <b>Open in New Tab</b>.</li>
+</ol>
+<p><b>Stop</b> зупиняє сервер. Якщо серверу потрібні налаштування, як-от ключ API, вікно показує їх у розділі <b>Setting it up</b>.</p>
+
+<h2 id="settings">Налаштування і власні сервери</h2>
+<p><b>Extensions &gt; Extension Settings</b> відкриває <code>extension-settings.json</code> у форматі налаштувань Zed. Його розділ <code>context_servers</code> містить налаштування серверів розширень і може додавати ваші власні сервери: будь-який MCP-сервер, що працює як програма.</p>
+<pre><code>{
+  "context_servers": {
+    // settings for an extension's server
+    "mcp-server-github": { "settings": { "github_personal_access_token": "..." } },
+    // a server of your own
+    "filesystem": {
+      "command": "npx",
+      "args": ["-y", "@modelcontextprotocol/server-filesystem", "/home/me/notes"]
+    }
+  }
+}</code></pre>
+<p><code>command</code> може бути й об'єктом із <code>path</code>, <code>args</code> і <code>env</code>, як у Zed.</p>
+<div class="callout"><p>Контекстні сервери запускають програми на вашому комп'ютері, тому вони є лише в настільній програмі. Встановлюйте розширення лише з джерел, яким довіряєте.</p></div>

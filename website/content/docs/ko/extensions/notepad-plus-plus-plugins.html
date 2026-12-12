@@ -1,0 +1,39 @@
+<!--
+title: Notepad++ 플러그인과 플러그인 관리
+nav: Notepad++ 플러그인
+seo: NotepadEX에서 Notepad++ 플러그인 쓰기
+description: Windows에서 플러그인 관리로 Notepad++ 플러그인을 설치하고, 기본 제공되는 MIME Tools, Converter, NppExport를 어디서나 쓰고, 플러그인 설정을 찾습니다.
+-->
+<p><b>플러그인</b> 메뉴는 Notepad++와 똑같이 동작합니다. Notepad++에 기본으로 딸린 세 플러그인은 모든 시스템의 NotepadEX에 내장되어 있으며, Windows에서는 NotepadEX가 Notepad++용으로 만든 플러그인 DLL을 불러옵니다.</p>
+
+<h2 id="bundled">내장 플러그인</h2>
+<table>
+<thead><tr><th>플러그인</th><th>명령</th></tr></thead>
+<tbody>
+<tr><td>MIME Tools</td><td>Base64 인코딩과 디코딩(패딩 포함, 줄 단위, 엄격, URL 안전), Quoted-printable, URL 인코딩과 디코딩, SAML 디코딩</td></tr>
+<tr><td>Converter</td><td>ASCII를 HEX로, HEX를 ASCII로, 그리고 ASCII, 10진수, 16진수, 8진수, 2진수 사이를 변환하는 Conversion Panel</td></tr>
+<tr><td>NppExport</td><td>구문 색을 살려 RTF나 HTML로 내보내거나, RTF, HTML, 또는 둘 다를 클립보드로 복사</td></tr>
+</tbody>
+</table>
+<p>이 플러그인들은 데스크톱 프로그램과 웹 앱 모두에서, 선택 영역 또는 아무것도 선택하지 않았으면 문서 전체에 동작합니다.</p>
+
+<h2 id="dll">Notepad++ 플러그인 DLL</h2>
+<div class="os">
+<div data-os="windows" data-label="Windows">
+<ol class="steps" data-howto="NotepadEX에 Notepad++ 플러그인 설치하기">
+<li><b>플러그인 &gt; 플러그인 관리...</b>를 고릅니다.</li>
+<li><b>사용 가능</b> 탭에는 Notepad++ 자체 플러그인 목록에 있는 플러그인 중 내 프로세서(x64 또는 ARM64)용이 나열됩니다. 원하는 것을 체크하고 <b>설치</b>를 클릭합니다.</li>
+<li>NotepadEX를 다시 시작합니다. 플러그인이 자체 명령과 설정을 갖고 <b>플러그인</b> 메뉴에 나타납니다.</li>
+</ol>
+<p><b>업데이트</b> 탭은 새 버전을 제공하고, <b>설치됨</b> 탭은 설치된 플러그인을 보여 주며 여기서 삭제할 수 있습니다. 직접 내려받은 플러그인 DLL을 추가하려면 아래 폴더의 <code>plugins\&lt;Name&gt;\&lt;Name&gt;.dll</code>에 넣고 다시 시작하세요.</p>
+<p>플러그인은 Notepad++처럼 <code>notepadex.exe</code> 옆의 <code>plugins</code> 폴더와, 플러그인 관리가 설치하는 <code>%APPDATA%\NotepadEX\plugins</code>에서 불러옵니다. 플러그인 설정은 <code>%APPDATA%\NotepadEX\plugins\Config</code>에 저장됩니다.</p>
+<div class="callout"><p>NotepadEX는 Scintilla 창 없이 Notepad++ 플러그인 API(<code>NPPM_*</code> 메시지와 Scintilla <code>SCI_*</code> 메시지)에 직접 응답합니다. 대부분의 플러그인이 동작하지만, Notepad++ 자체 창에 직접 그리는 플러그인은 동작하지 않을 수 있습니다. 플러그인이 이상하게 동작하면 <code>notepadex -noPlugin</code>으로 한 번 시작해 보고 <a href="{{newissue}}">이슈로 알려 주세요</a>.</p></div>
+</div><!-- /panel -->
+<div data-os="mac,linux" data-label="macOS와 Linux">
+<p>Notepad++ 플러그인은 Windows DLL이라 macOS나 Linux에서는 실행할 수 없습니다. 위의 내장 플러그인은 있으며, 다른 플러그인이 하는 일은 대부분 <a href="/docs/extensions/zed-extensions/">Zed 확장</a>으로 할 수 있습니다. 이 시스템에서 플러그인 관리는 Zed 확장을 나열하고 설치합니다.</p>
+</div><!-- /panel -->
+<div data-os="web" data-label="웹 앱">
+<p>웹 앱에는 내장 플러그인만 있습니다.</p>
+</div><!-- /panel -->
+</div><!-- /os -->
+<p>플러그인 관리에서 Zed 확장은 DLL과 나란히 표시됩니다. 확장 레지스트리가 <b>사용 가능</b>과 <b>업데이트</b>를 채우고, 읽을 수 없는 확장은 <b>호환되지 않음</b>에 들어갑니다. <b>설정 &gt; 가져오기 &gt; 플러그인 가져오기...</b>는 <code>extension.toml</code>이 있는 폴더에서 확장을 설치합니다.</p>

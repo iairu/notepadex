@@ -1,0 +1,52 @@
+<!--
+title: Розв'язання проблем
+seo: Розв'язання типових проблем NotepadEX
+description: Як виправити типові проблеми NotepadEX: перший запуск, вікно, що не відкривається, налаштування, плагіни, мовні сервери, MCP-сервер і Dropbox.
+-->
+<p>Більшість проблем мають швидке розв'язання. Якщо вашої тут немає, <a href="{{newissue}}">створіть issue</a>, і ми вам відповімо.</p>
+
+<h2 id="first-start">NotepadEX не відкривається першого разу</h2>
+<div class="os">
+<div data-os="windows" data-label="Windows"><p>NotepadEX поки не має цифрового підпису, тож Microsoft Defender SmartScreen може показати попередження, коли ви запускаєте інсталятор. Виберіть <b>Докладніше</b>, а потім <b>Усе одно запустити</b>. Це трапляється лише раз.</p></div><!-- /panel -->
+<div data-os="mac" data-label="macOS"><p>NotepadEX поки не нотаризований, тому першого разу macOS відмовляється відкривати його подвійним клацанням. Клацніть NotepadEX у теці «Програми» правою кнопкою миші й виберіть <b>Відкрити</b>, а потім ще раз <b>Відкрити</b>. Якщо macOS не пропонує кнопки «Відкрити», перейдіть до <b>Системні параметри &gt; Приватність і безпека</b> і натисніть <b>Усе одно відкрити</b>.</p></div><!-- /panel -->
+<div data-os="linux" data-label="Linux"><p>Встановіть пакет <code>.deb</code> командою <code>sudo apt install ./NotepadEX-*.deb</code>, щоб <code>apt</code> також установив потрібний йому GTK 3. З архіву <code>.tar.gz</code> запустіть програму <code>notepadex</code>, що в ньому; GTK 3 має бути встановлений.</p></div><!-- /panel -->
+<div data-os="web" data-label="Вебзастосунок"><p>Вебзастосунку потрібен сучасний браузер із WebAssembly та WebGL. Якщо сторінка залишається порожньою, оновіть браузер або спробуйте інший.</p></div><!-- /panel -->
+</div><!-- /os -->
+
+<h2 id="window">Вікно не з'являється або виглядає неправильно</h2>
+<ul>
+<li>NotepadEX малює за допомогою OpenGL. На комп'ютері чи віртуальній машині без робочих графічних драйверів спершу оновіть драйвери.</li>
+<li>Якщо після зміни моніторів NotepadEX відкривається за межами екрана, запустіть його командою <code>notepadex -x0 -y0</code>, щоб розмістити вікно вгорі ліворуч.</li>
+<li>Якщо рядок заголовка не пасує до вашого робочого столу, позначте <b>Use the system's title bar</b> у <a href="/docs/customize/title-bar-and-palette/">Налаштування &gt; Title Bar</a>.</li>
+</ul>
+
+<h2 id="reset">Запуск із чистими налаштуваннями</h2>
+<p>Щоб з'ясувати, чи спричиняє проблему якесь налаштування, запустіть програму один раз із порожньою текою налаштувань, не чіпаючи своєї:</p>
+<pre><code>notepadex -settingsDir="/tmp/notepadex-clean"</code></pre>
+<p>Якщо проблема зникла, річ у налаштуванні. Щоб остаточно скинути NotepadEX, закрийте його й перейменуйте його теку налаштувань: <code>%APPDATA%\NotepadEX</code> у Windows, <code>~/Library/Application Support/NotepadEX</code> у macOS, <code>~/.config/notepadex</code> у Linux.</p>
+
+<h2 id="plugins">Плагін або розширення поводиться неправильно</h2>
+<ul>
+<li>Запустіть <code>notepadex -noPlugin</code>, щоб стартувати без плагінів Notepad++.</li>
+<li>Вимикайте розширення по одному в <b>Extensions &gt; Extensions Manager</b>.</li>
+</ul>
+
+<h2 id="lsp">Не показуються автозавершення або помилки</h2>
+<p>Для мови має бути встановлений <a href="/docs/code/language-servers/">мовний сервер</a>. Рядок стану повідомляє, коли його бракує: виберіть <b>Плагіни &gt; Language Server &gt; Install for This Language</b> (є й у палітрі команд) або встановіть його самостійно й вкажіть шлях до нього в <code>lsp.json</code> (<b>Плагіни &gt; Language Server &gt; Settings (lsp.json)</b>).</p>
+
+<h2 id="unsaved">Я закрив NotepadEX, і мій текст зник</h2>
+<ul>
+<li>Якщо ввімкнено <a href="/docs/files/sessions-and-backup/#snapshot">знімок сеансу</a> (типово так і є), незбережені документи повертаються під час наступного запуску. Запускайте NotepadEX звичайно, без <code>-nosession</code>.</li>
+<li>Для збереженого файлу <a href="/docs/files/local-history/">Файл &gt; Local History</a> зберігає його попередні збереження.</li>
+<li>У вебзастосунку текст лежить у сховищі браузера для цього сайту: потрібно використовувати той самий браузер і профіль, а дані сайту не повинні бути очищені.</li>
+</ul>
+
+<h2 id="mcp">Claude не може під'єднатися</h2>
+<p>Див. <a href="/docs/integrations/claude-mcp/#troubleshooting">Якщо під'єднання не вдається</a>.</p>
+
+<h2 id="sync">Синхронізація з Dropbox зупиняється</h2>
+<ul>
+<li>Відкрийте <b>Налаштування &gt; Dropbox Sync...</b>: там показано помилку, якщо вона є. <b>Sync now</b> одразу пробує ще раз.</li>
+<li>Якщо Dropbox не дає під'єднати обліковий запис, <a href="/docs/sync/own-dropbox-app/">використайте власний застосунок Dropbox</a>.</li>
+<li>Вкладка з назвою <b>(conflicted copy)</b> означає, що документ редагували на двох пристроях одночасно; див. <a href="/docs/sync/dropbox-sync/#conflicts">Редагування на двох пристроях</a>.</li>
+</ul>

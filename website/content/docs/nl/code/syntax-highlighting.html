@@ -1,0 +1,35 @@
+<!--
+title: Syntaxismarkering en talen
+nav: Syntaxismarkering
+seo: Syntaxismarkering voor meer dan 90 talen
+description: Hoe NotepadEX code markeert met tree-sitter voor elke Notepad++-taal plus grammatica's uit extensies, hoe je een taal instelt en hoe je kleuren wijzigt.
+-->
+<p>NotepadEX markeert code met tree-sitter-grammatica's, dezelfde parsers die Zed gebruikt, voor bijna elke taal die Notepad++ kent, en voor nog meer talen uit Zed-extensies. Een parser begrijpt de structuur van de code, zodat een functienaam, een type en een trefwoord elk hun eigen kleur krijgen, en code binnen andere code, zoals de JavaScript en CSS van een HTML-pagina of de codeblokken van Markdown, wordt in zijn eigen taal gemarkeerd.</p>
+<figure><img src="/docs-img/highlight-html-monokai.webp" alt="Een HTML-pagina met CSS in een style-element en JavaScript in een script-element, elk in de eigen taal gemarkeerd met het thema Monokai"><figcaption>HTML met CSS en JavaScript erin, in het thema Monokai.</figcaption></figure>
+
+<h2>De taal van het document</h2>
+<p>NotepadEX kiest de taal op basis van de extensie van de bestandsnaam, of van bekende namen zoals <code>Makefile</code>, <code>CMakeLists.txt</code> en <code>Gemfile</code>. De statusbalk toont de taal links.</p>
+<ul>
+<li>Om die te wijzigen, kies je er een in het menu <b>Syntaxis</b>, gesorteerd op beginletter.</li>
+<li>Om een taal te gebruiken voor een extensie die NotepadEX niet kent, voeg je de extensie toe aan het veld <b>Aangepaste extensies</b> van die taal in <b>Instellingen &gt; Stijlconfigurator</b>.</li>
+<li><b>Voorkeuren &gt; Syntaxismarkering</b> verbergt talen die je nooit gebruikt uit het menu, kan het menu één platte lijst maken en stelt per taal de tabgrootte en tabs of spaties in.</li>
+<li>Op de opdrachtregel opent <code>-l&lt;language&gt;</code> een bestand in een bepaalde taal.</li>
+</ul>
+
+<h2>Kleuren</h2>
+<p>De kleuren van de markering komen van een van twee plekken:</p>
+<ul>
+<li>De <a href="/docs/customize/dark-mode-and-styles/">Stijlconfigurator</a> (<b>Instellingen &gt; Stijlconfigurator</b>) met de thema's van Notepad++, zoals Default, Obsidian, Monokai, Zenburn en Solarized. De stijlen van elke taal, zoals trefwoorden, commentaar en strings, kun je een voor een wijzigen.</li>
+<li>Een thema uit een <a href="/docs/extensions/themes-and-icon-themes/">Zed-extensie</a>, zoals Catppuccin, Dracula of One Dark, gekozen in <b>Extensions &gt; Theme</b>. Die kleuren de code op basis van de namen van de parser, zoals Zed doet.</li>
+</ul>
+<figure><img src="/docs-img/highlight-rust.webp" alt="Rust-code in donkere modus met macro's, attributen, lifetimes, typen en strings in verschillende kleuren"><figcaption>Rust in donkere modus.</figcaption></figure>
+
+<h2>Meer talen uit extensies</h2>
+<p>Installeer via <b>Extensions &gt; Extensions Manager</b> een Zed-extensie die een taal meebrengt, zoals Kotlin, Zig, Elixir of Svelte. De grammatica wordt gecompileerd zodra je voor het eerst een bestand in die taal opent, en de taal verschijnt in het menu Syntaxis.</p>
+<figure><img src="/docs-img/highlight-kotlin-extension.webp" alt="Een Kotlin-bestand gemarkeerd door de grammatica van de zedex-extensie kotlin"><figcaption>Kotlin, gemarkeerd door de grammatica van een extensie.</figcaption></figure>
+
+<h2>Je eigen taal</h2>
+<p>Voor een taal die geen enkele grammatica dekt, zoals een eigen configuratie-indeling, definieer je een <a href="/docs/code/user-defined-languages/">aangepaste syntaxis</a> met de trefwoorden, het commentaar en de operatoren ervan.</p>
+
+<h2>Uitzetten</h2>
+<p><b>Beeld &gt; Syntax Highlighting</b> zet de markering uit en aan voor elk document. Bestanden boven de grens voor grote bestanden in <b>Voorkeuren &gt; Prestaties</b> openen zonder markering, zodat ze snel blijven.</p>

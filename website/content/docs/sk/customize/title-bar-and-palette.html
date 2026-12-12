@@ -1,0 +1,35 @@
+<!--
+title: Záhlavie a paleta príkazov
+seo: Záhlavie a paleta príkazov
+description: Paletou príkazov (Ctrl+Shift+P) spustíte akýkoľvek príkaz, otvoríte nastavenie, prejdete na riadok či symbol alebo prepnete dokument; a vyberte si záhlavie.
+-->
+<p>NotepadEX kreslí vlastné záhlavie s logom vľavo, tlačidlami okna vpravo a <b>paletou príkazov</b> v strede, ako vo VS Code a Zede. Paleta sprístupní z klávesnice každý príkaz ponuky, každé nastavenie a každý otvorený dokument.</p>
+<figure><img src="/docs-img/title-bar.webp" alt="Záhlavie NotepadEX s logom vľavo, vyhľadávacím poľom s názvom súboru v strede a tlačidlami okna vpravo"><figcaption>Záhlavie NotepadEX.</figcaption></figure>
+
+<h2 id="palette">Paleta príkazov</h2>
+<p>Stlačte <kbd>Ctrl+Shift+P</kbd> (aj na macOS, kde je to kláves Control) alebo kliknite do vyhľadávacieho poľa v záhlaví. Prvý napísaný znak určí, čo paleta robí:</p>
+<table>
+<thead><tr><th>Napíšte</th><th>Ak chcete</th></tr></thead>
+<tbody>
+<tr><td>(text)</td><td>Prepnúť na otvorený dokument podľa názvu</td></tr>
+<tr><td><code>&gt;</code></td><td>Spustiť príkaz: každú položku ponuky, oboch kontextových ponúk, ponuky v systémovej lište a každé nastavenie Predvolieb</td></tr>
+<tr><td><code>:</code></td><td>Prejsť na riadok (<kbd>Ctrl+G</kbd>)</td></tr>
+<tr><td><code>@</code></td><td>Prejsť na symbol v dokumente (<a href="/docs/code/outline-and-breadcrumbs/">osnova</a>)</td></tr>
+<tr><td><code>#</code></td><td>Prejsť na symbol v projekte (vyžaduje <a href="/docs/code/language-servers/">jazykový server</a>)</td></tr>
+<tr><td><code>/</code></td><td>Spustiť <a href="/docs/extensions/slash-commands/">lomkový príkaz</a> rozšírenia</td></tr>
+<tr><td><code>!</code></td><td>Spustiť <a href="/docs/code/tasks/">úlohu</a></td></tr>
+<tr><td><code>?</code></td><td>Zobraziť tieto režimy</td></tr>
+</tbody>
+</table>
+<p><kbd>Ctrl+Shift+P</kbd> ju otvorí s už napísaným <code>&gt;</code>. Príkazy sú uvedené s cestou v ponuke, takže <code>&gt;view wrap</code> nájde <b>View: Word wrap</b>.</p>
+<figure><img src="/docs-img/system-title-bar.webp" alt="Paleta príkazov s napísaným syn so zoznamom Syntax Highlighting: Toggle, View: Synchronize Vertical Scrolling a ďalších zodpovedajúcich príkazov"><figcaption>Príkazy zodpovedajúce <code>syn</code>.</figcaption></figure>
+<figure><img src="/docs-img/help-about-palette.webp" alt="Paleta príkazov s napísaným help: about so zoznamom About NotepadEX, About Notepad++ a About Zed"><figcaption>Je tam každá položka ponuky, až po okná O programe.</figcaption></figure>
+<p>Nastavenia sú uvedené ako <b>Preferences: Page: setting</b>; výberom jedného sa Predvoľby otvoria na danom ovládacom prvku. Pozrite si <a href="/docs/customize/preferences/#find">Vyhľadanie nastavenia</a>.</p>
+
+<h2 id="title-bar-page">Predvoľby &gt; Title Bar</h2>
+<figure><img src="/docs-img/prefs-title-bar.webp" alt="Stránka Title Bar v Predvoľbách s možnosťou Use the system's title bar a v časti Command Palette možnosťou Disable"><figcaption>Predvoľby &gt; Title Bar.</figcaption></figure>
+<ul>
+<li><b>Use the system's title bar</b>: záhlavie, rám a tlačidlá namiesto NotepadEX kreslí Windows, macOS alebo vaše linuxové prostredie. Paleta potom zostáva na <kbd>Ctrl+Shift+P</kbd>.</li>
+<li><b>Command Palette: Disable</b>: <kbd>Ctrl+Shift+P</kbd> ani vyhľadávacie pole v záhlaví už paletu neotvárajú a <kbd>Ctrl+Shift+P</kbd> sa vráti k <b>Makro &gt; Spustiť makro</b> z Notepad++. Prechod na symbol a lomkové príkazy si ponechajú svoje zoznamy a každý príkaz zostane v ponukách.</li>
+</ul>
+<p>Potiahnutím záhlavia NotepadEX okno presuniete a dvojitým kliknutím ho maximalizujete; okraje a rohy okna menia jeho veľkosť. Vo webovej aplikácii nahrádza záhlavie karta a panel s adresou prehliadača a paleta funguje rovnako.</p>

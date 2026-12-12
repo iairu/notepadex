@@ -1,0 +1,47 @@
+<!--
+title: Estensioni Zed
+seo: Installa le estensioni Zed in NotepadEX
+description: Sfoglia e installa le estensioni Zed in NotepadEX con l'Extensions Manager: temi, linguaggi, grammatiche tree-sitter, language server, slash command e altro.
+-->
+<p>NotepadEX installa le estensioni di <a href="https://zed.dev/extensions" rel="noopener">Zed</a>, dallo stesso registro e nello stesso formato. La maggior parte di ciò che un'estensione porta funziona in NotepadEX come in Zed.</p>
+<figure><img src="/docs-img/extensions-manager.webp" alt="La scheda Installed dell'Extensions Manager con Catppuccin, Dracula e Ruby, e i relativi temi elencati sotto ciascuna"><figcaption>L'Extensions Manager.</figcaption></figure>
+
+<h2 id="install">Installare un'estensione</h2>
+<ol class="steps" data-howto="Installare un'estensione Zed in NotepadEX">
+<li>Scegli <b>Extensions &gt; Extensions Manager...</b>.</li>
+<li>Apri la scheda <b>Browse</b>, scrivi un nome in <b>Search extensions</b> e premi <kbd>Enter</kbd>. Il menu a discesa accanto (<b>Everything</b>) restringe l'elenco in base a ciò che un'estensione fornisce, come temi o language server.</li>
+<li>Fai clic su <b>Install</b>. La riga di stato indica quando è installata.</li>
+</ol>
+<p>La scheda <b>Installed</b> elenca le tue estensioni, con ciò che ognuna porta. <b>Update</b> compare quando esce una versione più recente, e <b>Disable</b>, <b>Enable</b> e <b>Uninstall</b> fanno ciò che dicono. Gestione plugin del menu Plugin gestisce le stesse estensioni nella finestra di Notepad++.</p>
+
+<h2 id="provides">Cosa può portare un'estensione</h2>
+<table>
+<thead><tr><th>Fornisce</th><th>In NotepadEX</th></tr></thead>
+<tbody>
+<tr><td>Temi</td><td>Colorano tutta la finestra; scegline uno in <a href="/docs/extensions/themes-and-icon-themes/">Extensions &gt; Theme</a></td></tr>
+<tr><td>Temi di icone</td><td>Icone di file e cartelle nella barra delle schede, nell'Elenco documenti e in Cartella come Area di Lavoro</td></tr>
+<tr><td>Linguaggi</td><td>Suffissi dei nomi di file, simboli di commento e impostazioni di tabulazione, così i file vengono riconosciuti</td></tr>
+<tr><td>Grammatiche</td><td>Grammatiche tree-sitter che <a href="/docs/code/syntax-highlighting/">evidenziano</a> i linguaggi dell'estensione</td></tr>
+<tr><td>Language server</td><td>Trovati o scaricati dall'estensione e avviati come <a href="/docs/code/language-servers/">language server</a></td></tr>
+<tr><td>Slash command</td><td>Si eseguono dalla palette dei comandi; vedi <a href="/docs/extensions/slash-commands/">Slash command</a></td></tr>
+<tr><td>Context server</td><td>Server MCP avviati da <a href="/docs/integrations/context-servers/">Extensions &gt; Context Servers</a></td></tr>
+<tr><td>Debug adapter</td><td>Usati dal <a href="/docs/code/debugger/">debugger</a></td></tr>
+<tr><td>Snippet</td><td>Letti ed elencati nell'Extensions Manager, non ancora usati</td></tr>
+</tbody>
+</table>
+
+<h2 id="menu">Il menu Extensions</h2>
+<ul>
+<li><b>Extensions Manager...</b>: sfoglia, installa e gestisci le estensioni.</li>
+<li><b>Install Dev Extension...</b>: installa un'estensione da una cartella con un <code>extension.toml</code>, per provarne una che stai scrivendo.</li>
+<li><b>Open Extensions Folder</b> e <b>Reload Extensions</b>.</li>
+<li><b>Extension Settings</b>: apre <code>extension-settings.json</code>, dove language server e context server delle estensioni ricevono le loro impostazioni, nel formato di Zed.</li>
+<li><b>Slash Commands...</b>, <b>Context Servers...</b>, <b>Theme</b>, <b>Icon Theme</b> e il sottomenu <b>Debug</b>.</li>
+</ul>
+<div class="os">
+<div data-os="windows" data-label="Windows"><p>Le estensioni vengono installate in <code>%APPDATA%\NotepadEX\extensions</code>.</p></div><!-- /panel -->
+<div data-os="mac" data-label="macOS"><p>Le estensioni vengono installate in <code>~/Library/Application Support/NotepadEX/extensions</code>.</p></div><!-- /panel -->
+<div data-os="linux" data-label="Linux"><p>Le estensioni vengono installate in <code>~/.config/notepadex/extensions</code>.</p></div><!-- /panel -->
+<div data-os="web" data-label="App web"><p>Le estensioni sono disponibili solo nel programma desktop.</p></div><!-- /panel -->
+</div><!-- /os -->
+<div class="callout warn"><p>Il codice di un'estensione gira in una sandbox WebAssembly, ma i language server, i context server e i debugger che avvia sono normali programmi sul tuo computer. Installa estensioni di autori di cui ti fidi, come faresti in Zed.</p></div>

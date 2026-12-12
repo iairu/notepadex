@@ -1,0 +1,61 @@
+<!--
+title: 最初のステップ
+seo: 最初のステップ: ウィンドウ、ファイル、タブ
+description: NotepadEX のウィンドウを案内します: メニュー、ツールバー、タブ、エディターの余白部とステータスバー、ファイルを開く・保存する方法、未保存の作業の保持について。
+-->
+<p>このページでは、NotepadEX を初めて開く方向けに、簡単に全体を案内します。Notepad++ を使ったことがあれば、ほとんどのものは思ったとおりの場所にあります。違いは <a href="/docs/getting-started/coming-from-notepad-plus-plus/">Notepad++ から移行する</a>にまとめています。</p>
+
+<h2>ウィンドウ</h2>
+<figure><img src="/docs-img/panels.webp" alt="左にワークスペース フォルダーパネル、タブに 2 つの文書、右に文書マップと関数リスト、下部にステータスバーがある NotepadEX"><figcaption>両側にパネルをドッキングした NotepadEX のウィンドウ。</figcaption></figure>
+<table>
+<thead><tr><th>部分</th><th>役割</th></tr></thead>
+<tbody>
+<tr><td>タイトルバー</td><td>ファイル名とパス、ウィンドウのボタン、そして中央には<a href="/docs/customize/title-bar-and-palette/">コマンドパレット</a>（<kbd>Ctrl+Shift+P</kbd>）の検索ボックスがあります。</td></tr>
+<tr><td>メニューバー</td><td>ファイル、編集、検索、表示、エンコード、言語、設定、ツール、マクロ、実行、プラグイン、Extensions、ウィンドウ管理、<b>?</b>（ヘルプ）。キーボードからは <kbd>Alt</kbd> または <kbd>F10</kbd> で移動できます。</td></tr>
+<tr><td>ツールバー</td><td>よく使うコマンドをアイコンで表示します。サイズ、アイコンセット、色は <b>環境設定 &gt; ツールバー</b> で設定します。</td></tr>
+<tr><td>タブバー</td><td>開いている文書ごとに 1 つのタブがあります。赤いディスクのアイコンは未保存の変更を示します。タブを右クリックすると<a href="/docs/files/windows-and-tabs/">タブメニュー</a>が開きます。</td></tr>
+<tr><td>エディター</td><td>テキストと、行番号、ブックマーク、Git の変更、ブレークポイント、折り畳み用の余白部です。</td></tr>
+<tr><td>パネル</td><td>ワークスペース フォルダー、文書一覧、関数リスト、文書マップ、Git、Terminal、検索結果など。どの辺にもドッキングでき、フロートさせることもできます。<a href="/docs/files/workspace-and-projects/">ワークスペースとプロジェクト</a>を参照してください。</td></tr>
+<tr><td>ステータスバー</td><td>言語、言語サーバー、文字数と行数、キャレット位置、改行コード、エンコード、INS/OVR を表示します。</td></tr>
+</tbody>
+</table>
+
+<h2>開く、保存する、閉じる</h2>
+<table>
+<thead><tr><th>操作</th><th>方法</th></tr></thead>
+<tbody>
+<tr><td>新しい文書を作る</td><td><b>ファイル &gt; 新規作成</b>、<kbd>Ctrl+N</kbd>、またはタブバーの空いている部分をダブルクリック</td></tr>
+<tr><td>ファイルを開く</td><td><b>ファイル &gt; 開く</b>、<kbd>Ctrl+O</kbd>、またはファイルをウィンドウにドロップ</td></tr>
+<tr><td>フォルダーを開く</td><td><b>ファイル &gt; フォルダーをワークスペースとして開く</b>、またはフォルダーをウィンドウにドロップ</td></tr>
+<tr><td>保存する</td><td><b>ファイル &gt; 上書き保存</b>、<kbd>Ctrl+S</kbd>。<b>名前を付けて保存</b> <kbd>Ctrl+Alt+S</kbd>。<b>すべて保存</b> <kbd>Ctrl+Shift+S</kbd></td></tr>
+<tr><td>閉じる</td><td><b>ファイル &gt; 閉じる</b>、<kbd>Ctrl+W</kbd>、またはタブの ×。<b>すべて閉じる</b> <kbd>Ctrl+Shift+W</kbd></td></tr>
+<tr><td>最後に閉じたタブを開き直す</td><td><kbd>Ctrl+Shift+T</kbd></td></tr>
+<tr><td>ディスクから再読み込みする</td><td><b>ファイル &gt; 再読み込み</b>、<kbd>Ctrl+R</kbd></td></tr>
+<tr><td>最近使ったファイルを開く</td><td>ファイルメニューの下部にある一覧（件数は <b>環境設定 &gt; ファイル履歴</b> で設定）</td></tr>
+</tbody>
+</table>
+<div class="os">
+<div data-os="windows,mac,linux" data-label="デスクトップ">
+<p>ファイルはディスクから直接読み込まれ、直接保存されます。開いているファイルを別のプログラムが変更すると、NotepadEX は再読み込みするかどうかを尋ねます（<b>環境設定 &gt; その他</b> で、確認せずに再読み込みするようにもできます）。</p>
+</div><!-- /panel -->
+<div data-os="web">
+<p>ブラウザーはフォルダーに直接保存できません。<b>ファイル &gt; 開く</b> はブラウザーのファイル選択画面を表示してファイルをアプリに読み込み、<b>上書き保存</b> はファイルをダウンロードとして渡します。iPhone や iPad のホーム画面アプリでは、保存すると共有シートが開き、<b>"ファイル"に保存</b> でフォルダーに保存できます。開いている文書自体は、次回のアクセスまでブラウザーに保持されます。</p>
+</div><!-- /panel -->
+</div><!-- /os -->
+
+<h2>作業内容は次回の起動まで保持される</h2>
+<p>NotepadEX を終了しても、未保存の変更について確認はされません。開いているすべての文書は、保存済みかどうかにかかわらず、キャレット位置とエンコードとともに次回の起動時に戻ってきます。Notepad++ のセッションスナップショットと同じしくみです。保存するまでは、未保存のテキストはファイルではなくセッションに保持されます。確認するようにしたい場合は、<b>環境設定 &gt; 自動バックアップ</b> で <b>セッションスナップショットと定期的なバックアップを有効にする</b> をオフにしてください。<a href="/docs/files/sessions-and-backup/">セッションとバックアップ</a>を参照してください。</p>
+
+<h2>コマンドパレットで何でも探す</h2>
+<p><kbd>Ctrl+Shift+P</kbd> を押すか、タイトルバーの検索ボックスをクリックします。<b>大文字に変換</b> なら <code>upper</code> のようにコマンドの一部を、または <code>blink</code> のように設定の一部を入力して、<kbd>Enter</kbd> を押します。<code>&gt;</code> を付けない場合、パレットは開いている文書を切り替えます。<code>:</code> で行に、<code>@</code> で文書のシンボルに移動し、<code>?</code> ですべてのモードを一覧表示します。</p>
+<figure><img src="/docs-img/command-palette.webp" alt="タイトルバーのコマンドパレット。conv up と入力してコマンドを絞り込み、Edit: Convert Case to UPPERCASE が選択されている"><figcaption>パレットではどのメニューコマンドも名前で実行でき、ショートカットも表示されます。</figcaption></figure>
+
+<h2>Mac でのショートカット</h2>
+<p>メニューとショートカット管理では、Windows や Linux と同じくショートカットを <kbd>Ctrl</kbd> で表示します。Mac ではこれらのショートカットに Control キーを使います。クリップボードは Mac の習慣に従い、<kbd>⌘C</kbd>、<kbd>⌘X</kbd>、<kbd>⌘V</kbd> でコピー、切り取り、貼り付けができます。ショートカットは<a href="/docs/customize/keyboard-shortcuts/">設定 &gt; ショートカット管理</a>で変更できます。</p>
+
+<h2>次のステップ</h2>
+<ul>
+<li><a href="/docs/customize/dark-mode-and-styles/">ダークモードとスタイル</a>で見た目を選びます。</li>
+<li><a href="/docs/editing/multiple-cursors/">複数カーソル</a>と<a href="/docs/search/find-and-replace/">検索と置換</a>を覚えます。</li>
+<li>プロジェクトフォルダーを開いて<a href="/docs/code/language-servers/">言語サーバー</a>を有効にします。</li>
+</ul>

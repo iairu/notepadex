@@ -1,0 +1,29 @@
+<!--
+title: Публикация в GitHub Gist и отправка на вебхуки чатов
+nav: GitHub Gist и вебхуки
+seo: Публикация кода в GitHub Gist или в Slack
+new: 0.2.9
+description: Публикуйте выделение или документ как GitHub gist или отправляйте их в Slack, Discord, Mattermost, Google Chat или на любой JSON-вебхук прямо из NotepadEX.
+-->
+<p>Две интеграции отправляют текст из NotepadEX за один шаг: <b>Share as GitHub Gist</b> и <b>Send to Chat Webhook</b>, обе в меню <b>Инструменты &gt; Integrations</b> и в палитре команд. Каждая отправляет выделение или весь документ, если ничего не выделено.</p>
+<figure><img src="/docs-img/prefs-integrations.webp" alt="Страница Integrations в настройках с введённым токеном GitHub и URL вебхука Slack"><figcaption>Разделы GitHub Gist и Chat Webhook в «Настройки &gt; Integrations».</figcaption></figure>
+
+<h2 id="gist">Публикация в GitHub Gist</h2>
+<ol class="steps" data-howto="Опубликовать документ как GitHub gist из NotepadEX">
+<li>Откройте <b>Опции &gt; Настройки &gt; Integrations</b>.</li>
+<li>В разделе <b>GitHub Gist</b> нажмите <b>Create Token...</b>. В браузере откроется GitHub с новым токеном, который может только создавать gist'ы. Сгенерируйте его и скопируйте.</li>
+<li>Вставьте его в поле <b>Token:</b>. Включите <b>Public gists</b>, если ваши gist'ы должны быть видны публично; если флажок снят, они секретные (но открыть их может любой, у кого есть ссылка).</li>
+<li>Выделите текст или ничего не выделяйте, чтобы отправить весь документ, и выберите <b>Инструменты &gt; Integrations &gt; Share as GitHub Gist</b>.</li>
+</ol>
+<p>NotepadEX создаёт gist с именем документа, поэтому GitHub подсвечивает его синтаксисом нужного языка, и копирует его адрес в буфер обмена. NotepadEX сообщает, когда всё готово, или почему не получилось.</p>
+
+<h2 id="webhooks">Отправка на вебхук чата</h2>
+<ol class="steps" data-howto="Отправить текст из NotepadEX на вебхук чата">
+<li>Создайте входящий вебхук в своём чат-сервисе и скопируйте его URL.</li>
+<li>В <b>Опции &gt; Настройки &gt; Integrations</b>, в разделе <b>Chat Webhook</b>, выберите <b>Service:</b> и вставьте <b>URL:</b>.</li>
+<li>Нажмите <b>Send Test</b>, чтобы отправить тестовое сообщение.</li>
+<li>Выделите текст или ничего не выделяйте, чтобы отправить весь документ, и выберите <b>Инструменты &gt; Integrations &gt; Send to Chat Webhook</b>.</li>
+</ol>
+<p>Slack, Discord, Mattermost и Google Chat получают текст в виде блока кода под именем документа, обрезанный до размера одного сообщения. <b>Other (JSON)</b> отправляет <code>{"source": "NotepadEX", "name": ..., "text": ...}</code> на любой URL — для вашей собственной автоматизации.</p>
+<div class="callout warn"><p>Токен и URL вебхука хранятся в папке настроек. Любой, у кого они есть, может создавать gist'ы от вашего имени или писать в ваш канал, поэтому обращайтесь с ними как с паролями.</p></div>
+<div class="callout"><p>Обе функции есть только в настольной программе: браузеры не позволяют веб-странице отправлять запросы на вебхуки или хранить токен GitHub для API.</p></div>

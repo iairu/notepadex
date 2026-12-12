@@ -1,0 +1,45 @@
+<!--
+title: Phiên làm việc, bản chụp và sao lưu
+nav: Phiên làm việc và sao lưu
+seo: Phiên làm việc, bản chụp phiên và sao lưu
+description: Cách NotepadEX mở lại tệp và giữ thay đổi chưa lưu giữa các lần khởi động, lưu tệp phiên làm việc, và tạo bản sao .bak của tệp trước khi bị ghi đè.
+-->
+<p>Đóng NotepadEX khi đang mở cả chục thẻ, một số chưa bao giờ được lưu, và lần sau nó sẽ mở lại tất cả, với con trỏ ở đúng chỗ bạn để lại. Trang này giải thích các thiết đặt đứng sau điều đó, trong <b>Thiết đặt &gt; Sở thích &gt; Sao lưu</b>, và các tệp phiên làm việc bạn có thể tự lưu và nạp.</p>
+
+<figure><img src="/docs-img/prefs-backup.webp" alt="Trang Sao lưu của Sở thích với ghi nhớ phiên hiện tại, kích hoạt bản chụp phiên và sao lưu định kì mỗi 7 giây, đường dẫn sao lưu và sao lưu khi lưu"><figcaption>Sở thích &gt; Sao lưu.</figcaption></figure>
+
+<h2 id="remember">Ghi nhớ phiên làm việc</h2>
+<p><b>Ghi nhớ phiên hiện tại cho lần khởi chạy kế tiếp</b> (bật theo mặc định) mở lại các tệp đang mở khi bạn đóng NotepadEX, theo cùng thứ tự, với biên mã, kiểu kết thúc dòng và vị trí con trỏ của chúng.</p>
+<p><b>Ghi nhớ các tệp không truy cập được từ phiên trước</b> giữ lại thẻ cho một tệp bị thiếu lúc khởi động, chẳng hạn trên một ổ đĩa chưa cắm vào, thay vì bỏ nó đi.</p>
+<p>Để khởi động một lần mà không có phiên làm việc trước, hãy chạy <code>notepadex -nosession</code>.</p>
+
+<h2 id="snapshot">Bản chụp phiên và sao lưu định kỳ</h2>
+<p>Khi bật <b>Kích hoạt bản chụp phiên và sao lưu định kì</b> (mặc định), NotepadEX còn giữ lại các thay đổi chưa lưu của bạn, và cả những tài liệu chưa từng được lưu, sau mỗi vài giây (mặc định là 7, đặt bên cạnh hộp kiểm). Khi đó, thoát chương trình sẽ không hỏi có lưu không: mọi thứ trở lại như cũ, vẫn ở trạng thái chưa lưu, kể cả sau khi chương trình gặp sự cố hoặc mất điện.</p>
+<div class="os">
+<div data-os="windows" data-label="Windows"><p>Bản chụp được lưu trong <code>%APPDATA%\NotepadEX\sessions\</code>, hiển thị ở dạng chỉ đọc tại <b>Đường dẫn sao lưu</b>.</p></div><!-- /panel -->
+<div data-os="mac" data-label="macOS"><p>Bản chụp được lưu trong <code>~/Library/Application Support/NotepadEX/sessions/</code>, hiển thị ở dạng chỉ đọc tại <b>Đường dẫn sao lưu</b>.</p></div><!-- /panel -->
+<div data-os="linux" data-label="Linux"><p>Bản chụp được lưu trong <code>~/.config/notepadex/sessions/</code>, hiển thị ở dạng chỉ đọc tại <b>Đường dẫn sao lưu</b>.</p></div><!-- /panel -->
+<div data-os="web" data-label="Ứng dụng web"><p>Ứng dụng web luôn hoạt động theo cách này: các thẻ và văn bản chưa lưu được giữ trong bộ nhớ của trình duyệt dành cho trang web này. Xóa dữ liệu của trang web trong trình duyệt sẽ xóa chúng.</p></div><!-- /panel -->
+</div><!-- /os -->
+<p>Tắt bản chụp đi, NotepadEX lại hoạt động như một trình soạn thảo cổ điển: nó hỏi về từng tài liệu chưa lưu khi bạn đóng.</p>
+
+<h2 id="session-files">Lưu và nạp tệp phiên làm việc</h2>
+<p>Tệp phiên làm việc liệt kê một tập hợp tệp đang mở, để bạn có thể chuyển giữa các dự án hoàn chỉnh. <b>Tệp &gt; Lưu phiên làm việc...</b> ghi các thẻ đang mở vào một tệp, và <b>Tệp &gt; Nạp phiên làm việc...</b> mở các tệp của một phiên. Định dạng là của Notepad++, nên phiên làm việc từ Notepad++ cũng nạp được.</p>
+<p>Để khởi động với một tệp phiên làm việc, hãy truyền nó cùng <code>-openSession</code>: <code>notepadex -openSession work.session</code>. Để mang các thẻ đang mở sang một máy tính khác, hãy dùng <a href="/docs/sync/synced-sessions/">phiên làm việc đồng bộ</a>.</p>
+
+<h2 id="backup-on-save">Sao lưu khi lưu</h2>
+<p><b>Sao lưu khi lưu</b> sao chép tệp ngay trước khi lệnh Lưu ghi đè lên nó:</p>
+<table>
+<thead><tr><th>Lựa chọn</th><th>Bản sao</th></tr></thead>
+<tbody>
+<tr><td>Không có</td><td>Không sao chép (mặc định)</td></tr>
+<tr><td>Sao lưu đơn giản</td><td><code>name.bak</code> bên cạnh tệp, được thay thế ở mỗi lần lưu</td></tr>
+<tr><td>Sao lưu chi tiết</td><td><code>nppBackup/name.YYYY-MM-DD_HHMMSS.bak</code> bên cạnh tệp, một bản mới cho mỗi lần lưu</td></tr>
+</tbody>
+</table>
+<p>Đánh dấu <b>Thư mục sao lưu tuỳ chỉnh</b> và chọn một thư mục để lưu các bản sao ở đó. Để có lịch sử các lần lưu mà bạn có thể duyệt và so sánh, <a href="/docs/files/local-history/">lịch sử cục bộ</a> thường tiện hơn.</p>
+
+<h2 id="network-paths">Đường dẫn mạng</h2>
+<p>Trên Windows, mở một tệp trên thư mục chia sẻ mạng (<code>\\server\share\...</code>) khiến Windows đăng nhập vào máy chủ đó bằng tài khoản của bạn, điều này có thể làm lộ thông tin đăng nhập cho một máy chủ bạn không tin tưởng. Vì vậy, giống như Notepad++, NotepadEX hỏi bằng một <b>Network Path Warning</b> trước khi tự mở một tệp như vậy: từ phiên làm việc trước lúc khởi động, từ <b>Tệp &gt; Nạp phiên làm việc</b>, từ không gian làm việc của Bảng Dự án hoặc từ một liên kết <code>file://</code>. Các tệp bạn tự mở bằng <b>Tệp &gt; Mở</b> hoặc trên dòng lệnh sẽ mở mà không hỏi.</p>
+<figure><img src="/docs-img/network-path-warning.webp" alt="Hộp thoại Network Path Warning hỏi có nạp một tệp từ thư mục chia sẻ mạng không"><figcaption>Network Path Warning.</figcaption></figure>
+<p>Câu trả lời của bạn, kể cả các máy chủ bạn luôn cho phép, được lưu trong <code>serverWhiteList.xml</code> trong thư mục thiết đặt.</p>

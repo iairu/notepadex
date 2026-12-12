@@ -1,0 +1,65 @@
+<!--
+title: Trova e sostituisci
+seo: Trova e sostituisci testo in NotepadEX
+description: Trova e sostituisci in NotepadEX: la finestra Trova e le sue opzioni, modalità Normale ed Estesa, sostituzione nella selezione o ovunque, e Vai a.
+-->
+<p>Premi <kbd>Ctrl+F</kbd> per cercare e <kbd>Ctrl+H</kbd> per sostituire. Entrambi aprono la finestra Trova, sulla scheda Trova o Sostituisci, con il testo selezionato, o la parola sotto il cursore, già inserito in <b>Trova</b>.</p>
+
+<h2>Trovare</h2>
+<ol class="steps" data-howto="Trovare testo in NotepadEX">
+<li>Premi <kbd>Ctrl+F</kbd>.</li>
+<li>Scrivi cosa cercare in <b>Trova</b>. Le ricerche precedenti sono nel suo elenco.</li>
+<li>Fai clic su <b>Trova Successivo</b> o premi <kbd>Enter</kbd>. Ogni pressione passa al risultato successivo.</li>
+<li>Chiudi la finestra con <kbd>Esc</kbd>, poi continua con <kbd>F3</kbd> (successivo) e <kbd>Shift+F3</kbd> (precedente).</li>
+</ol>
+<p>Altri pulsanti della scheda Trova:</p>
+<ul>
+<li><b>Conta corrispondenze</b> dice quanti risultati ci sono.</li>
+<li><b>Ricerca in tutto il documento corrente</b> e <b>Ricerca in tutti i documenti aperti</b> elencano ogni risultato nel pannello dei <a href="/docs/search/search-results/">risultati di ricerca</a>.</li>
+</ul>
+
+<h2>Opzioni</h2>
+<table>
+<thead><tr><th>Opzione</th><th>Cosa fa</th></tr></thead>
+<tbody>
+<tr><td>Ricerca a ritroso</td><td>Cerca verso l'alto invece che verso il basso</td></tr>
+<tr><td>Solo parole intere</td><td>Ignora i risultati all'interno di parole più lunghe: <code>cat</code> non trova <code>concatenate</code></td></tr>
+<tr><td>Distingui tra maiuscole e minuscole</td><td>Distingue le lettere maiuscole dalle minuscole</td></tr>
+<tr><td>Torna all'inizio se raggiunta la fine</td><td>Prosegue dall'altra estremità del documento</td></tr>
+<tr><td>Nella selezione</td><td>Cerca e sostituisce solo all'interno della selezione</td></tr>
+<tr><td>Trasparenza</td><td>Rende la finestra trasparente, sempre o quando perde il focus</td></tr>
+</tbody>
+</table>
+
+<h2>Tipi di ricerca</h2>
+<ul>
+<li><b>Normale</b> trova il testo esattamente come è stato scritto.</li>
+<li><b>Estesa</b> interpreta le sequenze di escape: <code>\n</code> (avanzamento riga), <code>\r</code> (ritorno a capo), <code>\t</code> (tabulazione), <code>\0</code> (NUL), <code>\\</code>, e i caratteri per codice come <code>\xFF</code>, <code>\d255</code>, <code>\o377</code>, <code>\b11111111</code> o <code>￿</code>. Cerca <code>\r\n</code> per trovare le interruzioni di riga di Windows, oppure sostituisci <code>,</code> con <code>\n</code> per mettere ogni elemento su una riga a sé.</li>
+<li><b>Espressione regolare</b> usa schemi come <code>^\s+$</code> o <code>(\d+)-(\d+)</code>; spunta <b>. significa "a capo"</b> per permettere a <code>.</code> di attraversare le righe. Vedi <a href="/docs/search/regular-expressions/">Espressioni regolari</a>.</li>
+</ul>
+
+<h2>Sostituire</h2>
+<ol class="steps" data-howto="Sostituire testo in NotepadEX">
+<li>Premi <kbd>Ctrl+H</kbd>.</li>
+<li>Compila <b>Trova</b> e <b>Sostituisci con</b>.</li>
+<li>Fai clic su <b>Sostituisci</b> per sostituire il risultato corrente e passare al successivo, oppure su <b>Sostituisci tutti</b> per sostituire tutti i risultati in una volta.</li>
+</ol>
+<p><b>Sostituisci in tutti i documenti aperti</b> fa lo stesso in ogni scheda. Ogni Sostituisci tutti è un unico passo di annullamento: <kbd>Ctrl+Z</kbd> lo annulla per intero.</p>
+<figure><img src="/docs-img/replace-dialog.webp" alt="La finestra Sostituisci che trova Hello e lo sostituisce, con i pulsanti Sostituisci, Sostituisci tutti e Sostituisci in tutti i documenti aperti" loading="lazy"><figcaption>Sostituisci, con le opzioni e i tipi di ricerca in basso.</figcaption></figure>
+
+<h2>Ricerche rapide senza la finestra</h2>
+<table>
+<thead><tr><th>Comando (menu Ricerca)</th><th>Tasti</th><th>Cosa fa</th></tr></thead>
+<tbody>
+<tr><td>Seleziona e trova successivo / precedente</td><td><kbd>Ctrl+F3</kbd> / <kbd>Ctrl+Shift+F3</kbd></td><td>Trova il risultato successivo della parola selezionata</td></tr>
+<tr><td>Trova (volatile) successivo / precedente</td><td><kbd>Ctrl+Alt+F3</kbd> / <kbd>Ctrl+Alt+Shift+F3</kbd></td><td>Lo stesso, senza cambiare ciò che cerca la finestra Trova</td></tr>
+<tr><td>Ricerca veloce</td><td><kbd>Ctrl+Alt+I</kbd></td><td>Una barra di ricerca sotto l'editor che trova mentre scrivi e può evidenziare tutti i risultati</td></tr>
+<tr><td>Vai a</td><td><kbd>Ctrl+G</kbd></td><td>Va a un numero di riga o a una posizione in byte</td></tr>
+<tr><td>Vai alla parentesi corrispondente</td><td><kbd>Ctrl+B</kbd></td><td>Salta tra <code>(</code> e <code>)</code>, <code>[</code> e <code>]</code>, <code>{</code> e <code>}</code></td></tr>
+<tr><td>Seleziona tutto tra le parentesi corrispondenti</td><td><kbd>Ctrl+Alt+B</kbd></td><td>Seleziona ciò che sta tra le parentesi intorno al cursore</td></tr>
+</tbody>
+</table>
+<p>Nella <a href="/docs/customize/title-bar-and-palette/">palette dei comandi</a>, <code>:</code> seguito da un numero porta anch'esso a quella riga.</p>
+
+<h2>Impostazioni di ricerca</h2>
+<p><b>Preferenze &gt; Ricerca</b> stabilisce come si comporta la finestra: se compila <b>Trova</b> con la selezione e fino a quanti caratteri, se una selezione ampia spunta da sola <b>Nella selezione</b>, se resta aperta dopo Trova Successivo, se Sostituisci si ferma dopo l'ultimo risultato, e come la finestra dei risultati di ricerca elenca i risultati.</p>

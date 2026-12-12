@@ -1,0 +1,63 @@
+<!--
+title: Zawijanie wierszy, zwijanie i wyświetlanie
+nav: Zawijanie, zwijanie i symbole
+seo: Zawijanie wierszy, zwijanie kodu i symbole
+description: Zawijaj długie linie, zwijaj bloki kodu, pokazuj spacje, tabulatory i końce linii, powiększaj tekst i używaj trybów pełnoekranowego, Post-It i skupienia.
+-->
+<p>Te ustawienia zmieniają sposób wyświetlania dokumentu, a nie jego tekst: zawijanie długich linii, ukrywanie bloków przez zwijanie, pokazywanie niewidocznych znaków i dopasowanie okna do pracy.</p>
+
+<h2>Zawijanie wierszy</h2>
+<p><b>Widok &gt; Zawijaj wiersze</b> lub przycisk zawijania na pasku narzędzi łamie linie szersze niż okno na jego krawędzi. Plik się nie zmienia: numery linii pozostają takie same, a długa linia po prostu zajmuje na ekranie kilka wierszy.</p>
+<ul>
+<li><b>Ustawienia &gt; Edycja 1 &gt; Zawijanie tekstu</b> określa, gdzie zaczynają się zawinięte wiersze: przy lewej krawędzi (<b>Domyślne</b>), pod początkiem tekstu (<b>Wyrównane</b>) lub o jedno wcięcie dalej (<b>Wcięte</b>).</li>
+<li><b>Widok &gt; Pokaż znaki i symbole &gt; Pokaż symbol zawijania</b> oznacza wiersze będące kontynuacją linii.</li>
+<li><b>Ustawienia &gt; Edycja 1 &gt; Enable word wrap by default for each document</b> włącza zawijanie dla każdej nowej karty.</li>
+</ul>
+<p>Aby złamać linie w samym pliku, zaznacz je i użyj <b>Edycja &gt; Działania na liniach &gt; Podziel linie</b> (<kbd>Ctrl+I</kbd>).</p>
+<figure><img src="/docs-img/word-wrap.webp" alt="Dokument, w którym długi akapit i długie wywołanie funkcji są zawinięte na krawędzi okna, a zawinięte wiersze mają wcięcie"><figcaption>Zawijanie wierszy z ustawieniem Wcięte.</figcaption></figure>
+
+<h2 id="show-symbol">Pokazywanie spacji, tabulatorów i końców linii</h2>
+<p><b>Widok &gt; Pokaż znaki i symbole</b>:</p>
+<ul>
+<li><b>Pokaż spacje i tabulatory</b>: kropki w miejscu spacji i strzałki w miejscu tabulatorów.</li>
+<li><b>Pokaż znaki końca linii</b>: CR i LF na końcu każdej linii.</li>
+<li><b>Pokaż znaki niedrukowane</b> i <b>Pokaż znaki kontrolne i EOL z Unicode</b>: niewidoczne znaki, takie jak spacja o zerowej szerokości i kody sterujące, w postaci etykiet.</li>
+<li><b>Pokaż wszystkie znaki</b>: wszystko powyższe naraz.</li>
+<li><b>Pokaż prowadnice kolumn</b>: cienkie pionowe linie na każdym poziomie wcięcia.</li>
+<li><b>Pokaż symbol zawijania</b>: znak na końcu zawiniętych wierszy.</li>
+</ul>
+<p><b>Ustawienia &gt; Edycja 2</b> określa wygląd spacji i to, które znaki niedrukowane są pokazywane, jako etykiety lub jako ich kod.</p>
+
+<h2>Zwijanie kodu</h2>
+<p>Margines zwijania po lewej stronie tekstu ma pole na początku każdego bloku: funkcji, pary nawiasów klamrowych, elementu HTML lub wciętej sekcji. Kliknij je, aby zwinąć blok do jednej linii, i ponownie, aby go rozwinąć.</p>
+<table>
+<thead><tr><th>Polecenie (menu Widok)</th><th>Klawisze</th></tr></thead>
+<tbody>
+<tr><td>Zwiń wszystko / Rozwiń wszystko</td><td><kbd>Alt+0</kbd> / <kbd>Alt+Shift+0</kbd></td></tr>
+<tr><td>Zwiń bieżący poziom / Rozwiń bieżący poziom</td><td><kbd>Ctrl+Alt+F</kbd> / <kbd>Ctrl+Alt+Shift+F</kbd></td></tr>
+<tr><td>Zwiń poziom od 1 do 8</td><td><kbd>Alt+1</kbd> do <kbd>Alt+8</kbd></td></tr>
+<tr><td>Rozwiń poziom od 1 do 8</td><td><kbd>Alt+Shift+1</kbd> do <kbd>Alt+Shift+8</kbd></td></tr>
+</tbody>
+</table>
+<p>Zwinięcia wynikają z nawiasów klamrowych w językach podobnych do C, ze znaczników w HTML i XML, ze słów kluczowych zwijania <a href="/docs/code/user-defined-languages/">języka zdefiniowanego przez użytkownika</a>, z wcięć w Pythonie i YAML oraz z serwera języka, gdy działa. <b>Ustawienia &gt; Marginesy i krawędzie &gt; Styl zwijania/rozwijania</b> wybiera wygląd pól: prosty, strzałki, drzewo z kółkami lub drzewo z kwadratami.</p>
+
+<h2>Powiększenie</h2>
+<p><kbd>Ctrl</kbd> z kółkiem myszy, <kbd>Ctrl+Plus</kbd> i <kbd>Ctrl+Minus</kbd> powiększają i pomniejszają tekst; <kbd>Ctrl+0</kbd> (<b>Widok &gt; Powiększenie &gt; Przywróć domyślne</b>) przywraca rozmiar. <b>Synchronize Across Views</b> powiększa oba widoki razem. Podstawowy rozmiar tekstu to rozmiar czcionki stylu <b>Domyślny styl</b> w <a href="/docs/customize/dark-mode-and-styles/">Konfiguratorze stylów</a>.</p>
+
+<h2>Tryby okna</h2>
+<table>
+<thead><tr><th>Tryb</th><th>Klawisze</th><th>Co robi</th></tr></thead>
+<tbody>
+<tr><td>Przełącz tryb pełnoekranowy</td><td><kbd>F11</kbd></td><td>Wypełnia ekran i ukrywa pasek tytułu</td></tr>
+<tr><td>Post-It</td><td><kbd>F12</kbd></td><td>Ukrywa pasek tytułu, menu, pasek narzędzi, pasek kart i pasek stanu: zostaje tylko tekst, jak na karteczce samoprzylepnej</td></tr>
+<tr><td>Tryb skupienia</td><td></td><td>Pełny ekran z tekstem w kolumnie pośrodku; szerokość ustawisz w <b>Ustawienia &gt; Marginesy i krawędzie &gt; Odstęp wewnętrzny</b></td></tr>
+<tr><td>Zawsze na wierzchu</td><td></td><td>Utrzymuje NotepadEX nad innymi oknami</td></tr>
+</tbody>
+</table>
+<p>Naciśnij ten sam klawisz lub <kbd>Esc</kbd> w trybie skupienia, aby wrócić.</p>
+
+<h2>Mapa dokumentu i informacje o pliku</h2>
+<p><b>Widok &gt; Mapa dokumentu</b> pokazuje cały dokument w miniaturze obok tekstu, z obramowaną widoczną częścią; kliknij lub przeciągnij w niej, aby przewinąć. <b>Widok &gt; Informacje o pliku</b> zlicza znaki, słowa, linie i bajty dokumentu oraz zaznaczenia.</p>
+
+<h2>Tekst od prawej do lewej</h2>
+<p><b>Widok &gt; Kierunek tekstu od prawej do lewej</b> (<kbd>Ctrl+Alt+R</kbd>) i <b>od lewej do prawej</b> (<kbd>Ctrl+Alt+L</kbd>) ustawiają kierunek dokumentu. Litery arabskie i hebrajskie są wyświetlane, ale ich kształtowanie nie jest jeszcze kompletne.</p>

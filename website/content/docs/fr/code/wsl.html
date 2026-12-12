@@ -1,0 +1,26 @@
+<!--
+title: WSL (Sous-système Windows pour Linux)
+nav: WSL
+seo: Modifier des fichiers WSL depuis Windows
+description: NotepadEX sous Windows avec des fichiers WSL : ouvrez-les depuis un shell Linux, avec le git, les serveurs de langage et le shell de la distribution.
+-->
+<p>Sous Windows, NotepadEX travaille avec les fichiers des distributions WSL (Windows Subsystem for Linux) comme le font VS Code et Zed : l’éditeur tourne sous Windows, et les programmes qui ont besoin de Linux, git, les serveurs de langage et le shell, tournent dans la distribution.</p>
+
+<h2>Ouvrir des fichiers</h2>
+<ul>
+<li><b>Depuis un shell WSL :</b> tapez <code>notepadex file.txt</code>, ou <code>notepadex .</code> pour les fichiers d’un dossier. Le programme d’installation ajoute le dossier <code>bin</code> de NotepadEX au <code>PATH</code> de Windows, que WSL ajoute au <code>PATH</code> de chaque distribution ; le script <code>notepadex</code> qui s’y trouve convertit les chemins Linux en chemins Windows et lance NotepadEX sans bloquer le shell. Avec le .zip portable, ajoutez vous-même son dossier <code>bin</code> au <code>PATH</code>.</li>
+<li><b>Depuis Windows :</b> Fichier &gt; Ouvrir, Dossier en tant qu’espace de travail et la ligne de commande acceptent les chemins <code>\\wsl.localhost\&lt;distro&gt;\…</code> et <code>\\wsl$\&lt;distro&gt;\…</code>. Ils sont sur votre ordinateur, aucun avertissement de chemin réseau n’est donc affiché pour eux.</li>
+</ul>
+<p>L’enregistrement écrit le fichier sur place : son propriétaire et ses permissions, comme le bit exécutable d’un script, restent inchangés, tout comme ses fins de ligne.</p>
+
+<h2>Git</h2>
+<p>Pour un dépôt situé dans une distribution, le panneau Git, les marques de modification dans la marge et la branche dans la barre d’état utilisent le <code>git</code> de la distribution, et non Git for Windows. Il voit les modes de fichier et les fins de ligne Linux, utilise les identifiants et la configuration de la distribution, et ne se plaint pas de « dubious ownership ».</p>
+
+<h2>Serveurs de langage</h2>
+<p>Un fichier situé dans une distribution utilise les serveurs de langage installés <i>dans cette distribution</i>, démarrés là-bas avec le <code>PATH</code> de votre shell de connexion : <code>~/.cargo/bin</code>, <code>~/go/bin</code> et le Node de nvm sont donc trouvés. Les chemins de fichier sont traduits dans les deux sens. Quand un serveur manque, la barre d’état indique quoi installer dans la distribution ; les téléchargements de NotepadEX sont des programmes Windows et ne sont donc pas utilisés là.</p>
+
+<h2>Terminal</h2>
+<ul>
+<li><b>Affichage &gt; Terminal &gt; New WSL Terminal</b> ouvre le shell de la distribution par défaut dans le dossier actuel ; la palette de commandes propose <b>New WSL Terminal (&lt;distro&gt;)</b> pour chaque distribution installée.</li>
+<li>Un terminal ouvert pour un dossier situé dans une distribution est le shell de cette distribution, dans ce dossier.</li>
+</ul>

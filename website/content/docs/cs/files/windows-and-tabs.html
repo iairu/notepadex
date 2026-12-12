@@ -1,0 +1,44 @@
+<!--
+title: Okna, panely a přetahování karet
+nav: Okna a panely
+seo: Více oken, přetahování karet a ukotvení panelů
+description: Přetáhněte kartu z NotepadEX a otevře se v novém okně nebo se přesune do jiného, a ukotvěte boční panely k libovolnému okraji okna nebo je nechte plovat.
+-->
+<p>NotepadEX může mít otevřeno několik oken vedle sebe a karty se mezi nimi přesouvají přetažením, včetně neuložených změn. Panely kolem editoru, od Složky jako Pracovní plocha po terminál, mohou být na kterékoli straně okna nebo plovat nad ním.</p>
+
+<h2 id="windows">Více oken</h2>
+<figure><img src="/docs-img/tab-drag-new-window.webp" alt="Tři okna NotepadEX na jedné obrazovce, z nichž jedno vzniklo přetažením karty z jiného okna"><figcaption>Karta přetažená do vlastního okna.</figcaption></figure>
+<div class="os">
+<div data-os="windows,mac,linux" data-label="Desktop">
+<ul>
+<li>Přetáhněte kartu z lišty karet a pusťte ji mimo jakékoli okno NotepadEX: otevře se v novém okně tam, kde jste ji pustili.</li>
+<li>Pustíte-li ji místo toho na jiné okno NotepadEX, přesune se do něj.</li>
+<li>V obou případech si dokument ponechá neuložené změny: cestou se nic neuloží ani neztratí.</li>
+<li>Klikněte pravým tlačítkem na kartu a zvolte <b>Přesunout dokument Pravým kliknutím na kartu získáte <b>Přesunout do nové instance</b> a <b>Otevřít v nové instanci</b>, stejně jako v Notepad++.gt; Přesunout do nové instance</b> nebo <b>Otevřít v nové instanci</b>, stejně jako v Notepad++.</li>
+<li>Spuštěním <code>notepadex --new-window</code> (nebo <code>-multiInst</code>) otevřete nové okno z terminálu.</li>
+</ul>
+<p>Každé okno má vlastní karty a vlastní relaci a okna lze <a href="/docs/sync/synced-sessions/">synchronizovat mezi vašimi zařízeními</a>.</p>
+</div><!-- /panel -->
+<div data-os="web" data-label="Webová aplikace">
+<p>Webová aplikace má jediné okno, takže přetažením karty ji jen přesunete na jiné místo v liště karet. Druhé okno získáte otevřením webové aplikace v druhé kartě prohlížeče.</p>
+</div><!-- /panel -->
+</div><!-- /os -->
+<p>Chcete-li zobrazit dva dokumenty ve stejném okně, použijte místo toho druhý pohled: klikněte pravým tlačítkem na kartu a zvolte <b>Přesunout dokument klikněte pravým tlačítkem na kartu a zvolte <b>Přesunout do druhého pohledu</b> nebo <b>Vytvořit kopii v druhém pohledu</b>gt; Přesunout do druhého pohledu</b> nebo <b>Vytvořit kopii v druhém pohledu</b>. Viz <a href="/docs/editing/tabs-and-views/">Karty a pohledy</a>.</p>
+
+<h2 id="panels">Panely</h2>
+<p>Panely z menu Zobrazit (Složka jako Pracovní plocha, Seznam dokumentů, Přehledná mapa dokumentu, Seznam funkcí, panely projektu, Historie Schránky, Panel ke vkládání ASCII znaků) i ty, které přidává NotepadEX (Git, Markdown Preview, terminál, Výsledky vyhledávání), se ukotvují stejně.</p>
+<figure><img src="/docs-img/panels.webp" alt="NotepadEX s panelem Složka jako Pracovní plocha vlevo, dvěma dokumenty v kartách a Přehlednou mapou dokumentu a Seznamem funkcí vpravo"><figcaption>Panely ukotvené po obou stranách editoru.</figcaption></figure>
+<h3>Přesunutí panelu</h3>
+<ol class="steps" data-howto="Ukotvení panelu na jinou stranu okna NotepadEX">
+<li>Uchopte panel za jeho záhlaví, lištu s jeho názvem.</li>
+<li>Přesuňte ho k okraji okna. Okraj se rozsvítí v místě, kam se panel ukotví.</li>
+<li>Pusťte ho. Pokud ho pustíte jinde, panel bude plovat tam, kde jste ho pustili.</li>
+</ol>
+<figure><img src="/docs-img/dock-drag.webp" alt="Panel přetahovaný k pravému okraji okna, který je v místě ukotvení zvýrazněn žlutě"><figcaption>Přetahování panelu: okraj, kam se ukotví, se rozsvítí.</figcaption></figure>
+<h3>Ukotvení z menu</h3>
+<p>Tlačítko ▾ v záhlaví otevře menu s položkami <b>Dock Left</b>, <b>Dock Right</b>, <b>Dock Top</b>, <b>Dock Bottom</b> a <b>Unpin (Float)</b>. Tlačítko × panel zavře.</p>
+<figure><img src="/docs-img/dock-menu.webp" alt="Menu ukotvení v záhlaví panelu s položkami Dock Left, Dock Right, Dock Top, Dock Bottom a Unpin (Float)"><figcaption>Menu ukotvení.</figcaption></figure>
+<h3>Plovoucí panely</h3>
+<p>Odepnutý panel plove nad editorem ve vlastním okně, které můžete přesouvat a měnit jeho velikost. Znovu ho ukotvíte z jeho menu ▾ nebo přetažením k okraji.</p>
+<figure><img src="/docs-img/panels-floating.webp" alt="Panel Git a terminál plovoucí nad editorem"><figcaption>Plovoucí panely.</figcaption></figure>
+<p>Panely ukotvené na stejné straně ji sdílejí a každý má dole svou kartu. Umístění každého panelu se zapamatuje pro příští spuštění.</p>

@@ -1,0 +1,23 @@
+<!--
+title: अपना ख़ुद का Dropbox ऐप इस्तेमाल करें
+nav: आपका अपना Dropbox ऐप
+seo: अपने ख़ुद के Dropbox ऐप से सिंक करें
+description: अपना मुफ़्त Dropbox ऐप रजिस्टर करें और उसकी key NotepadEX को दें, ताकि बिल्ट-इन ऐप की खाता सीमा पूरी होने पर भी Dropbox सिंक चलता रहे।
+-->
+<p>NotepadEX प्रोजेक्ट द्वारा रजिस्टर किए गए एक Dropbox "ऐप" के ज़रिए Dropbox से लिंक होता है। जब तक वह ऐप Dropbox की production मंज़ूरी का इंतज़ार कर रहा है, Dropbox उसे कुल मिलाकर ज़्यादा से ज़्यादा 500 खाते लिंक करने देता है। ताकि यह सीमा आपको कभी न रोके, आप कुछ ही मिनटों में मुफ़्त में अपना ख़ुद का Dropbox ऐप रजिस्टर कर सकते हैं और NotepadEX को उसके ज़रिए लिंक करवा सकते हैं।</p>
+<figure><img src="/docs-img/dropbox-own-app.webp" alt="Dropbox Sync विंडो, जिसमें Your own Dropbox app खुला है, चारों स्टेप, Copy बटन के साथ दोनों redirect पते और ऐप key का फ़ील्ड दिख रहे हैं"><figcaption>सेटिंग &gt; Dropbox Sync &gt; Your own Dropbox app।</figcaption></figure>
+
+<h2>अपना ऐप रजिस्टर करें</h2>
+<ol class="steps" data-howto="NotepadEX सिंक के लिए अपना ख़ुद का Dropbox ऐप इस्तेमाल करें">
+<li>NotepadEX में <b>सेटिंग &gt; Dropbox Sync...</b> चुनें और <b>Your own Dropbox app</b> खोलें। अगर Dropbox लिंक है, तो पहले <b>Unlink</b> करें: ऐप केवल अनलिंक होने पर ही बदला जा सकता है।</li>
+<li><a href="https://www.dropbox.com/developers/apps/create" rel="noopener">Dropbox App Console</a> खोलें और <b>Scoped access</b>, <b>App folder</b> और ऐसे नाम के साथ एक ऐप बनाएँ जिसमें "Dropbox" न हो, जैसे <code>NotepadEX sync Alex</code>।</li>
+<li><b>Permissions</b> टैब पर <code>files.metadata.read</code>, <code>files.content.read</code> और <code>files.content.write</code> पर टिक करें, फिर <b>Submit</b> पर क्लिक करें।</li>
+<li><b>Settings</b> टैब पर, <b>OAuth 2 &gt; Redirect URIs</b> के नीचे, दोनों पते ठीक वैसे ही जोड़ें जैसे NotepadEX उन्हें दिखाता है (<b>Copy</b> बटन इस्तेमाल करें): <code>http://127.0.0.1:48735/</code> और <code>https://www.notepadex.com/app/</code>। <b>Allow public clients (Implicit Grant &amp; PKCE)</b> को allowed ही रहने दें। किसी app secret की ज़रूरत नहीं है।</li>
+<li>Settings टैब से <b>App key</b> कॉपी करें, उसे NotepadEX में पेस्ट करें और <b>Use this app</b> पर क्लिक करें।</li>
+<li>हमेशा की तरह <b>Link Dropbox...</b> पर क्लिक करें।</li>
+</ol>
+<p>इसके बाद आपके दस्तावेज़ <code>Dropbox/Apps/&lt;your app's name&gt;</code> में जाते हैं। आपका अपना ऐप development स्टेटस में रहता है, जो 500 तक लिंक किए खातों की अनुमति देता है: आपके अपने डिवाइस के लिए काफ़ी।</p>
+
+<h2>हर डिवाइस को वही key चाहिए</h2>
+<p>लिंक उसी ऐप का होता है जिससे वह बना था, और हर ऐप का अपना फ़ोल्डर होता है। इसलिए हर उस डिवाइस को, वेब ऐप सहित, जिसे दस्तावेज़ साझा करने हैं, आपकी ऐप key चाहिए: हर एक पर आख़िरी दो स्टेप दोहराएँ। key सेटिंग फ़ोल्डर की <code>dropbox-app-key.json</code> में रखी जाती है, या वेब ऐप में ब्राउज़र के स्टोरेज में।</p>
+<p><b>Use the built-in app</b> वापस NotepadEX ऐप पर ले जाता है। ऊपर की <b>In use:</b> लाइन बताती है कि कौन-सा ऐप इस्तेमाल हो रहा है।</p>

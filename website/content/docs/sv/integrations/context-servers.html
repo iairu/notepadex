@@ -1,0 +1,33 @@
+<!--
+title: Kontextservrar (MCP-servrar i NotepadEX)
+nav: Kontextservrar
+seo: Kör MCP-kontextservrar i NotepadEX
+description: Starta MCP-servrarna från Zed-tillägg, eller dina egna, från Extensions > Context Servers, och hämta deras verktyg, promptar och resurser till ett dokument.
+-->
+<p><a href="/docs/integrations/claude-mcp/">MCP-servern</a> låter assistenter använda NotepadEX. Kontextservrar går åt andra hållet: NotepadEX startar själv MCP-servrar och låter dig använda deras verktyg, promptar och resurser direkt, med resultatet i ditt dokument. De kommer från <a href="/docs/extensions/zed-extensions/">Zed-tillägg</a>, eller från dina egna inställningar.</p>
+<figure><img src="/docs-img/context-servers.webp" alt="Fönstret Context Servers med en server som körs, dess flikar Tools, Prompts och Resources, ett verktygs argument i JSON och knappen Call Tool"><figcaption>Extensions &gt; Context Servers.</figcaption></figure>
+
+<h2 id="use">Använd en kontextserver</h2>
+<ol class="steps" data-howto="Anropa ett verktyg i en MCP-kontextserver i NotepadEX">
+<li>Välj <b>Extensions &gt; Context Servers...</b>. Den listar servrarna från dina aktiverade tillägg och från dina inställningar.</li>
+<li>Klicka på <b>Start</b> bredvid en server. När den körs listas dess <b>Tools</b>, <b>Prompts</b> och <b>Resources</b> med hur många den har av varje.</li>
+<li>Välj ett verktyg, fyll i dess <b>Arguments (JSON):</b> och klicka på <b>Call Tool</b>. För en prompt fyller du i dess argument och klickar på <b>Get Prompt</b>; för en resurs klickar du på <b>Read Resource</b>.</li>
+<li>Välj <b>Insert at Caret</b> eller <b>Open in New Tab</b> för resultatet.</li>
+</ol>
+<p><b>Stop</b> avslutar servern. Om en server behöver inställningar, till exempel en API-nyckel, visar fönstret dem under <b>Setting it up</b>.</p>
+
+<h2 id="settings">Inställningar och egna servrar</h2>
+<p><b>Extensions &gt; Extension Settings</b> öppnar <code>extension-settings.json</code>, i samma form som Zeds inställningar. Dess avsnitt <code>context_servers</code> innehåller inställningarna för tilläggens servrar och kan lägga till egna servrar: vilken MCP-server som helst som körs som ett program.</p>
+<pre><code>{
+  "context_servers": {
+    // settings for an extension's server
+    "mcp-server-github": { "settings": { "github_personal_access_token": "..." } },
+    // a server of your own
+    "filesystem": {
+      "command": "npx",
+      "args": ["-y", "@modelcontextprotocol/server-filesystem", "/home/me/notes"]
+    }
+  }
+}</code></pre>
+<p><code>command</code> kan också vara ett objekt med <code>path</code>, <code>args</code> och <code>env</code>, som i Zed.</p>
+<div class="callout"><p>Kontextservrar kör program på din dator, så de finns bara i skrivbordsprogrammet. Installera bara tillägg från källor du litar på.</p></div>

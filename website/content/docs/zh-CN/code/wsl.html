@@ -1,0 +1,26 @@
+<!--
+title: WSL（适用于 Linux 的 Windows 子系统）
+nav: WSL
+seo: 在 Windows 上用 NotepadEX 编辑 WSL 文件
+description: 在 Windows 上用 NotepadEX 处理 WSL 中的文件：从 Linux shell 打开文件，并像 VS Code 一样使用发行版自己的 git、语言服务器和 shell。
+-->
+<p>在 Windows 上，NotepadEX 处理 WSL（适用于 Linux 的 Windows 子系统）发行版中文件的方式与 VS Code 和 Zed 相同：编辑器在 Windows 上运行，而需要 Linux 的程序（git、语言服务器和 shell）在发行版内部运行。</p>
+
+<h2>打开文件</h2>
+<ul>
+<li><b>从 WSL shell：</b>输入 <code>notepadex file.txt</code>，或者输入 <code>notepadex .</code> 打开某个文件夹中的文件。安装程序会将 NotepadEX 的 <code>bin</code> 文件夹添加到 Windows 的 <code>PATH</code>，而 WSL 会将其添加到每个发行版的 <code>PATH</code> 中；其中的 <code>notepadex</code> 脚本会将 Linux 路径转换为 Windows 路径，并在不占用 shell 的情况下启动 NotepadEX。如果使用便携版 .zip，请自行将其 <code>bin</code> 文件夹添加到 <code>PATH</code>。</li>
+<li><b>从 Windows：</b>文件 &gt; 打开、文件夹工作区和命令行都接受 <code>\\wsl.localhost\&lt;distro&gt;\…</code> 和 <code>\\wsl$\&lt;distro&gt;\…</code> 路径。这些路径就在你的电脑上，因此不会对它们显示 Network Path Warning。</li>
+</ul>
+<p>保存时会原地写入文件，因此文件的所有者和权限（例如脚本的可执行位）以及换行符都会保持不变。</p>
+
+<h2>Git</h2>
+<p>对于发行版中的仓库，Git 面板、边栏中的更改标记和状态栏中的分支都使用发行版自己的 <code>git</code>，而不是 Git for Windows。它能识别 Linux 的文件模式和换行符，使用发行版的凭据和配置，也不会报告“dubious ownership”（所有权可疑）。</p>
+
+<h2>语言服务器</h2>
+<p>发行版中的文件会使用安装<i>在该发行版中</i>的语言服务器，这些服务器在发行版中以你的登录 shell 的 <code>PATH</code> 启动，因此能找到 <code>~/.cargo/bin</code>、<code>~/go/bin</code> 和 nvm 的 Node。文件路径会双向转换。如果缺少某个服务器，状态栏会提示需要在发行版中安装什么；NotepadEX 自己下载的是 Windows 程序，因此不会在发行版中使用。</p>
+
+<h2>终端</h2>
+<ul>
+<li><b>视图 &gt; Terminal &gt; New WSL Terminal</b> 会在当前文件夹中打开默认发行版的 shell；命令面板中为每个已安装的发行版都提供了 <b>New WSL Terminal (&lt;distro&gt;)</b>。</li>
+<li>为发行版中的文件夹打开的终端，就是该发行版在该文件夹中的 shell。</li>
+</ul>

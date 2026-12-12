@@ -1,0 +1,35 @@
+<!--
+title: Syntaxhervorhebung und Sprachen
+nav: Syntaxhervorhebung
+seo: Syntaxhervorhebung für über 90 Sprachen
+description: Wie NotepadEX Code mit tree-sitter für jede Notepad++-Sprache und Grammatiken aus Extensions hervorhebt, wie Sie die Sprache festlegen und die Farben ändern.
+-->
+<p>NotepadEX hebt Code mit tree-sitter-Grammatiken hervor, denselben Parsern, die Zed verwendet, für fast jede Sprache, die Notepad++ kennt, und für weitere Sprachen aus Zed-Extensions. Ein Parser versteht die Struktur des Codes: Funktionsname, Typ und Schlüsselwort bekommen jeweils eigene Farben, und Code in anderem Code, etwa JavaScript und CSS in einer HTML-Seite oder die Codeblöcke in Markdown, wird in seiner eigenen Sprache hervorgehoben.</p>
+<figure><img src="/docs-img/highlight-html-monokai.webp" alt="Eine HTML-Seite mit CSS in einem style-Element und JavaScript in einem script-Element, jeweils in der eigenen Sprache hervorgehoben, im Design Monokai"><figcaption>HTML mit eingebettetem CSS und JavaScript im Design Monokai.</figcaption></figure>
+
+<h2>Die Sprache des Dokuments</h2>
+<p>NotepadEX wählt die Sprache anhand der Dateiendung oder anhand bekannter Namen wie <code>Makefile</code>, <code>CMakeLists.txt</code> und <code>Gemfile</code>. Die Statusleiste zeigt sie links an.</p>
+<ul>
+<li>Um sie zu ändern, wählen Sie eine im Menü <b>Sprache</b>, nach Anfangsbuchstaben sortiert.</li>
+<li>Um eine Sprache für eine unbekannte Endung zu verwenden, tragen Sie die Endung im Feld <b>Benutzer-Erw.</b> der Sprache unter <b>Einstellungen &gt; Stil-Konfigurator</b> ein.</li>
+<li><b>Optionen &gt; Sprache</b> blendet Sprachen, die Sie nie verwenden, im Menü aus, kann das Menü zu einer flachen Liste machen und legt für jede Sprache Tabulatorbreite sowie Tabulatoren oder Leerzeichen fest.</li>
+<li>In der Befehlszeile öffnet <code>-l&lt;language&gt;</code> eine Datei in einer bestimmten Sprache.</li>
+</ul>
+
+<h2>Farben</h2>
+<p>Die Farben der Hervorhebung kommen aus einer von zwei Quellen:</p>
+<ul>
+<li>Dem <a href="/docs/customize/dark-mode-and-styles/">Stil-Konfigurator</a> (<b>Einstellungen &gt; Stil-Konfigurator</b>) mit den Designs von Notepad++, etwa Default, Obsidian, Monokai, Zenburn und Solarized. Die Stile jeder Sprache, etwa Schlüsselwörter, Kommentare und Zeichenketten, lassen sich einzeln ändern.</li>
+<li>Einem Design aus einer <a href="/docs/extensions/themes-and-icon-themes/">Zed-Extension</a>, etwa Catppuccin, Dracula oder One Dark, gewählt unter <b>Extensions &gt; Theme</b>. Diese färben den Code nach den Bezeichnungen des Parsers ein, so wie Zed.</li>
+</ul>
+<figure><img src="/docs-img/highlight-rust.webp" alt="Rust-Code im dunklen Modus mit Makros, Attributen, Lifetimes, Typen und Zeichenketten in unterschiedlichen Farben"><figcaption>Rust im dunklen Modus.</figcaption></figure>
+
+<h2>Weitere Sprachen aus Extensions</h2>
+<p>Installieren Sie über <b>Extensions &gt; Extensions Manager</b> eine Zed-Extension, die eine Sprache mitbringt, etwa Kotlin, Zig, Elixir oder Svelte. Ihre Grammatik wird kompiliert, wenn zum ersten Mal eine Datei dieser Sprache geöffnet wird, und die Sprache erscheint im Menü Sprache.</p>
+<figure><img src="/docs-img/highlight-kotlin-extension.webp" alt="Eine Kotlin-Datei, hervorgehoben von der Grammatik der Extension zedex kotlin"><figcaption>Kotlin, hervorgehoben von der Grammatik einer Extension.</figcaption></figure>
+
+<h2>Ihre eigene Sprache</h2>
+<p>Für eine Sprache, die keine Grammatik abdeckt, etwa ein eigenes Konfigurationsformat, definieren Sie eine <a href="/docs/code/user-defined-languages/">benutzerdefinierte Sprache</a> mit ihren Schlüsselwörtern, Kommentaren und Operatoren.</p>
+
+<h2>Ausschalten</h2>
+<p><b>Ansicht &gt; Syntax Highlighting</b> schaltet die Hervorhebung für alle Dokumente aus und wieder ein. Dateien über der Größe für große Dateien unter <b>Optionen &gt; Leistung</b> werden ohne Hervorhebung geöffnet, damit sie schnell bleiben.</p>

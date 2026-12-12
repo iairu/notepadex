@@ -1,0 +1,28 @@
+<!--
+title: Hata ayıklayıcı
+seo: NotepadEX'te hata ayıklama bağdaştırıcılarıyla debug
+description: Zed eklentilerinin hata ayıklama bağdaştırıcılarıyla NotepadEX'te program ayıklayın: kesme noktası koyun, kodda adım adım ilerleyin, çağrı yığınını ve değişkenleri inceleyin.
+-->
+<p>NotepadEX, VS Code ve Zed'in de kullandığı Debug Adapter Protocol'ü konuşur ve Zed eklentilerinin getirdiği hata ayıklama bağdaştırıcılarını çalıştırır: Python (debugpy), Go (Delve), Rust ve C (CodeLLDB) ya da JavaScript için olanlar gibi. Önce dilinizin eklentisini <b>Extensions &gt; Extensions Manager</b> içinden yükleyin.</p>
+<figure><img src="/docs-img/debugger.webp" alt="Altta yerleşik Debugger paneli: hata ayıklama bağdaştırıcısı seçicisi, Continue, Pause, Step Over, Step Into, Step Out ve Stop düğmeleri, çağrı yığını, değişkenler, kesme noktaları ve çıktı"><figcaption>Düzenleyicinin altına yerleştirilmiş Debugger paneli.</figcaption></figure>
+
+<h2>Bir programda hata ayıklama</h2>
+<ol class="steps" data-howto="NotepadEX'te bir programda hata ayıklayın">
+<li>Dosyayı kaydedin: kesme noktaları dosyalara konur.</li>
+<li>Kesme noktası (kırmızı nokta) koymak için bir satır numarasının solundaki kenar boşluğuna tıklayın ya da <b>Extensions &gt; Debug &gt; Toggle Breakpoint</b> komutunu kullanın.</li>
+<li><b>Extensions &gt; Debug &gt; Debugger</b> öğesini açın. <b>Debug adapter</b> seçin.</li>
+<li>Bağdaştırıcının JSON biçimindeki kendi ayarları olan <b>launch configuration</b> değerini kontrol edin. <b>Configuration for Current File</b>, geçerli dosyayı çalıştıran bir yapılandırmayı doldurur.</li>
+<li><b>Start</b> düğmesine (sonra <b>Continue</b>) tıklayın. Program kesme noktasında durur ve satır vurgulanır.</li>
+<li><b>Step Over</b>, <b>Step Into</b> ve <b>Step Out</b> ile adım adım ilerleyin; <b>Pause</b> ve <b>Stop</b> istediğiniz yerde durdurur.</li>
+</ol>
+<figure><img src="/docs-img/debugger-extension.webp" alt="Bir kesme noktasında duraklatılmış Python dosyası; yüzen Debugger penceresinde çağrı yığını, yerel değişkenler, kesme noktası listesi ve program çıktısı"><figcaption>Bir kesme noktasında duraklatılmış Python programı.</figcaption></figure>
+
+<h2>Panel neleri gösterir</h2>
+<ul>
+<li><b>Call Stack</b>: bu satıra götüren fonksiyonlar; oraya gitmek için birine tıklayın.</li>
+<li><b>Variables</b>: yerel değişkenler ve değerleri; alanlara ve öğelere açılır.</li>
+<li><b>Breakpoints</b>: tüm kesme noktaları; gitmek ya da kaldırmak için.</li>
+<li><b>Output</b>: programın ve bağdaştırıcının yazdıkları; duraklatılmış programda bir ifadeyi değerlendirmek için bir alanla birlikte.</li>
+</ul>
+<p>Komutlar palette <b>Debug: …</b> olarak da bulunur ve Kısayol Eşleyici'de tuş atanabilir; örneğin kesme noktaları için <kbd>F9</kbd>, adım adım ilerlemek için <kbd>F10</kbd> ve <kbd>F11</kbd>.</p>
+<div class="callout"><p>Hata ayıklayıcı yenidir ve temel işleri karşılar: satırlarda kesme noktaları, adım adım ilerleme, çağrı yığını ve değişkenler. Koşullu kesme noktaları ve izleme ifadeleri henüz yok. Masaüstü programı gerektirir.</p></div>

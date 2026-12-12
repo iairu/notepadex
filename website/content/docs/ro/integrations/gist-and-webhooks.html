@@ -1,0 +1,29 @@
+<!--
+title: Partajare ca GitHub Gist și trimitere către webhook-uri de chat
+nav: GitHub Gist și webhook-uri
+seo: Partajează cod ca GitHub Gist sau pe Slack
+new: 0.2.9
+description: Partajează selecția sau documentul ca gist GitHub ori trimite-l pe Slack, Discord, Mattermost, Google Chat sau la orice webhook JSON, direct din NotepadEX.
+-->
+<p>Două integrări trimit text din NotepadEX într-un singur pas: <b>Share as GitHub Gist</b> și <b>Send to Chat Webhook</b>, ambele în <b>Unelte &gt; Integrations</b> și în paleta de comenzi. Fiecare trimite selecția sau tot documentul când nu este nimic selectat.</p>
+<figure><img src="/docs-img/prefs-integrations.webp" alt="Pagina Integrations din Preferințe, cu un token GitHub introdus și un URL de webhook Slack"><figcaption>Secțiunile GitHub Gist și Chat Webhook din Preferințe &gt; Integrations.</figcaption></figure>
+
+<h2 id="gist">Partajare ca GitHub Gist</h2>
+<ol class="steps" data-howto="Partajează un document ca gist GitHub din NotepadEX">
+<li>Deschide <b>Setări &gt; Preferințe &gt; Integrations</b>.</li>
+<li>La <b>GitHub Gist</b>, dă clic pe <b>Create Token...</b>. GitHub se deschide în browser cu un token nou care poate doar să creeze gist-uri. Generează-l și copiază-l.</li>
+<li>Lipește-l în <b>Token:</b>. Bifează <b>Public gists</b> dacă gist-urile tale trebuie să fie listate public; nebifat, ele sunt secrete (oricine are legătura le poate totuși deschide).</li>
+<li>Selectează un text sau nimic pentru tot documentul și alege <b>Unelte &gt; Integrations &gt; Share as GitHub Gist</b>.</li>
+</ol>
+<p>NotepadEX creează gist-ul cu numele documentului, ca GitHub să-l evidențieze în limbajul potrivit, și îi copiază adresa în clipboard. NotepadEX îți spune când a terminat sau de ce a eșuat.</p>
+
+<h2 id="webhooks">Trimite către un webhook de chat</h2>
+<ol class="steps" data-howto="Trimite text din NotepadEX către un webhook de chat">
+<li>Creează un webhook de intrare în serviciul tău de chat și copiază-i URL-ul.</li>
+<li>În <b>Setări &gt; Preferințe &gt; Integrations</b>, la <b>Chat Webhook</b>, alege <b>Service:</b> și lipește <b>URL:</b>.</li>
+<li>Dă clic pe <b>Send Test</b> ca să trimiți un mesaj de test.</li>
+<li>Selectează un text sau nimic pentru tot documentul și alege <b>Unelte &gt; Integrations &gt; Send to Chat Webhook</b>.</li>
+</ol>
+<p>Slack, Discord, Mattermost și Google Chat primesc textul ca bloc de cod sub numele documentului, tăiat la cât poate cuprinde un mesaj. <b>Other (JSON)</b> trimite <code>{"source": "NotepadEX", "name": ..., "text": ...}</code> la orice URL, pentru propriile automatizări.</p>
+<div class="callout warn"><p>Tokenul și URL-ul webhook-ului sunt păstrate în folderul de setări. Oricine le are poate crea gist-uri în numele tău sau poate posta pe canalul tău, așa că tratează-le ca pe niște parole.</p></div>
+<div class="callout"><p>Ambele există doar în programul desktop: browserele nu permit unei pagini web să trimită la webhook-uri și nici să păstreze un token GitHub pentru API.</p></div>

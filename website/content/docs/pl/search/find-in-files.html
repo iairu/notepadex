@@ -1,0 +1,29 @@
+<!--
+title: Szukaj w plikach
+seo: Szukanie i zamiana w plikach i folderach
+description: Szukaj i zamieniaj w folderze i jego podfolderach za pomocą Szukaj w plikach: filtry, ukryte foldery, Szukaj w projektach oraz pliki, których nie otwarto.
+-->
+<p>Szukaj w plikach przeszukuje wszystkie pliki folderu bez ich otwierania i wyświetla wystąpienia w panelu <a href="/docs/search/search-results/">wyników wyszukiwania</a>. Naciśnij <kbd>Ctrl+Shift+F</kbd> lub wybierz <b>Szukaj &gt; Szukaj w plikach</b>.</p>
+<figure><img src="/docs-img/search-results.webp" alt="Panel wyników wyszukiwania pod edytorem z wystąpieniami słowa w kilku plikach Rust, pogrupowanymi według plików, z numerami linii i wyróżnionym słowem"><figcaption>Wyniki Szukaj w plikach, pogrupowane według plików.</figcaption></figure>
+
+<h2>Przeszukiwanie folderu</h2>
+<ol class="steps" data-howto="Przeszukiwanie wszystkich plików folderu w NotepadEX">
+<li>Naciśnij <kbd>Ctrl+Shift+F</kbd>.</li>
+<li>Wpisz szukany tekst w polu <b>Szukany tekst</b>.</li>
+<li>W polu <b>Filtry</b> wymień pliki do przeszukania, oddzielone spacjami: <code>*.rs *.toml</code> lub <code>*.*</code> dla wszystkich plików. Zacznij filtr od <code>!</code>, aby pominąć pliki: <code>*.* !*.min.js</code>. Filtr taki jak <code>!\target</code> pomija folder.</li>
+<li>W polu <b>Ścieżka</b> wybierz folder przyciskiem <b>…</b> lub kliknij <b>&lt;&lt;</b>, aby użyć folderu bieżącego dokumentu.</li>
+<li>Zaznacz <b>W podfolderach</b>, aby szukać także głębiej, oraz <b>W ukrytych folderach</b>, aby uwzględnić foldery takie jak <code>.git</code>.</li>
+<li>Kliknij <b>Znajdź wszystko</b>.</li>
+</ol>
+<p>Uwzględnianie wielkości liter, całe wyrazy i tryb szukania, w tym <a href="/docs/search/regular-expressions/">wyrażenia regularne</a>, działają tak samo jak w pojedynczym dokumencie.</p>
+
+<h2>Zamiana w plikach</h2>
+<p>Wypełnij pole <b>Zamień na</b> i kliknij <b>Zamień w plikach</b>. NotepadEX prosi o potwierdzenie, a potem zmienia i zapisuje każdy pasujący plik, także pliki, które nie są otwarte.</p>
+<div class="callout warn"><p><b>Zamiany w plikach nie można cofnąć</b> w plikach, które nie były otwarte, ponieważ są one od razu zapisywane. Najpierw użyj <b>Znajdź wszystko</b>, aby sprawdzić wystąpienia, i pracuj w folderze pod kontrolą gita, gdzie panel <a href="/docs/code/git/">Git</a> pokazuje i wycofuje zmiany.</p></div>
+
+<h2>Szukaj w projektach</h2>
+<p>Karta <b>Szukaj w projektach</b> przeszukuje pliki z <a href="/docs/files/workspace-and-projects/">paneli projektów</a> zamiast folderu. Zaznacz panel 1., 2. lub 3. projektu, a potem kliknij <b>Znajdź wszystko</b> lub <b>Zamień w projektach</b>.</p>
+
+<h2>Foldery sieciowe</h2>
+<p>Otwieranie plików z udziału sieciowego (<code>\\server\share</code>) powoduje, że Windows loguje się do tego serwera. Zanim NotepadEX sam otworzy takie ścieżki, na przykład z sesji, wyświetla okno <b>Network Path Warning</b>, w którym możesz zezwolić na ten serwer jednorazowo lub zawsze.</p>
+<figure><img src="/docs-img/network-path-warning.webp" alt="Okno Network Path Warning z pytaniem, czy wczytać plik z serwera sieciowego, z opcjami Skip, Always load from this server i Always load network paths"><figcaption>Ostrzeżenie o ścieżce sieciowej.</figcaption></figure>

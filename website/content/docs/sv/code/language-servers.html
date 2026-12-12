@@ -1,0 +1,95 @@
+<!--
+title: Språkservrar
+seo: Språkservrar (LSP): komplettering, namnbyte
+description: NotepadEX kör språkservrar för komplettering, hovring, definitioner, referenser, namnbyte, kodåtgärder, inlay-tips och diagnostik, och installerar dem.
+-->
+<p>En språkserver är ett program som förstår ett språk på djupet: den vet var en funktion är definierad, vilken typ en variabel har och vilka rader som innehåller fel. NotepadEX startar rätt språkserver för filen i den aktiva fliken, precis som Zed och VS Code, och installerar den åt dig första gången. Den känner till omkring 70 servrar, från rust-analyzer och clangd till Pyright, gopls och TypeScript-servern.</p>
+<figure><img src="/docs-img/lsp-completion.webp" alt="En Go-fil med ett fel understruket och felmeddelandet i ett verktygstips, och kompletteringslistan från gopls öppen"><figcaption>gopls i en Go-fil: en diagnostik, dess verktygstips och kompletteringar.</figcaption></figure>
+
+<h2>Det du får utan att göra något</h2>
+<ul>
+<li><b>Diagnostik:</b> fel och varningar understrukna med en vågig linje; vila musen på en för att läsa den. Statusfältet räknar dem.</li>
+<li><b>Hovring:</b> vila musen på ett namn för att se dess typ och dokumentation.</li>
+<li><b>Komplettering</b> medan du skriver, eller med <kbd>Ctrl+Space</kbd>, och <b>parametertips</b> efter <code>(</code> och <code>,</code>.</li>
+<li><b>Gå till definition:</b> <kbd>Ctrl</kbd>+klicka på ett namn.</li>
+<li>Övriga förekomster av symbolen vid markören markeras.</li>
+<li><a href="/docs/code/outline-and-breadcrumbs/">Funktionslistan, sökvägsraden (breadcrumbs)</a> och kodgrupperingen använder serverns bild av filen.</li>
+</ul>
+
+<h2>Kommandon</h2>
+<p>Resten finns i <b>Insticksprogram &gt; Language Server</b>, där Notepad++ samlar det som insticksprogram lägger till, och i kommandopaletten som <b>Language Server: …</b>.</p>
+<table>
+<thead><tr><th>Kommando</th><th>Vad det gör</th></tr></thead>
+<tbody>
+<tr><td>Go to Definition, Declaration, Type Definition, Implementation</td><td>Hoppar dit; finns det flera ställen listas de i panelen Sökresultat</td></tr>
+<tr><td>Find All References</td><td>Listar varje användning i panelen Sökresultat, grupperade per fil</td></tr>
+<tr><td>Go to Symbol in Document / in Project</td><td>Paletten med <code>@</code> (den här filens disposition) eller <code>#</code> (symboler i hela projektet)</td></tr>
+<tr><td>Show Calls To / From, Show Supertypes / Subtypes</td><td>Anrops- och typhierarkin</td></tr>
+<tr><td>Rename Symbol</td><td>Byter namn i hela projektet; filer som inte var öppna öppnas osparade, så att du kan granska ändringen och ångra den</td></tr>
+<tr><td>Code Actions</td><td>Snabbkorrigeringar, refaktoreringar och radens code lenses</td></tr>
+<tr><td>Organize Imports, Format Document, Format Selection</td><td>Tillämpas som ett enda ångrasteg</td></tr>
+<tr><td>Show Parameter Info</td><td>Signaturen, med den aktuella parametern i fetstil</td></tr>
+<tr><td>Expand Selection, Shrink Selection</td><td>Utökar markeringen till det omgivande uttrycket, satsen, blocket…</td></tr>
+<tr><td>Open Link at Caret</td><td>Öppnar en länk som servern hittade i dokumentet</td></tr>
+<tr><td>Show Problems</td><td>Alla fel och varningar i projektet i panelen Sökresultat</td></tr>
+<tr><td>Inlay Hints, Semantic Highlighting, Code Lenses, Format on Save</td><td>Av/på-lägen; tips och lenses ritas efter slutet av sin rad</td></tr>
+</tbody>
+</table>
+<figure><img src="/docs-img/lsp-symbols-inlay.webp" alt="Inlay-tips efter funktionsanrop i Rust som visar parametertyper, och paletten som listar filens symboler efter att @ skrivits"><figcaption>Inlay-tips, och <code>@</code> i paletten för filens symboler.</figcaption></figure>
+
+<h2>Hur servrar installeras</h2>
+<p>När du öppnar en fil vars server inte finns på datorn installerar NotepadEX den en gång, i bakgrunden, och startar den när den är klar. Statusfältet visar förloppet.</p>
+<table>
+<thead><tr><th>Typ</th><th>Hur</th><th>Exempel</th></tr></thead>
+<tbody>
+<tr><td>Nedladdad</td><td>Den senaste versionen för ditt system, från serverns GitHub-releaser</td><td>rust-analyzer, clangd, lua-language-server, texlab, Eclipse JDT LS</td></tr>
+<tr><td>npm</td><td>Installeras med npm. Finns inte Node.js på datorn laddar NotepadEX först ner en egen kopia av Node.js LTS</td><td>Pyright, servrarna för TypeScript, HTML, CSS och JSON, bash-language-server, ESLint, Tailwind CSS</td></tr>
+<tr><td>go, cargo, pip, gem, dotnet</td><td>Den verktygskedjan installerar den, om den finns på datorn</td><td>gopls, ruby-lsp, cmake-language-server, OmniSharp</td></tr>
+<tr><td>För hand</td><td>Statusfältet talar om vad du ska installera</td><td>Haskell (ghcup), OCaml (opam), Swift (följer med verktygskedjan)</td></tr>
+</tbody>
+</table>
+<p>Servrarna sparas i <code>lsp-servers</code> i inställningsmappen. En server som redan finns i din <code>PATH</code> vinner alltid över en nedladdad, så en version som du själv har installerat används. Vill du i stället installera på begäran sätter du <code>"auto_install": false</code> (se nedan) och använder <b>Language Server: Install for This Language</b> i paletten.</p>
+<p>Vissa servrar körs bredvid huvudservern: ESLint, Tailwind CSS och Biome bredvid TypeScript-servern, Ruff bredvid Pyright. ESLint, Tailwind CSS och Biome startar bara i projekt som har deras konfigurationsfil.</p>
+
+<h2>Inställningar: lsp.json</h2>
+<p><b>Insticksprogram &gt; Language Server &gt; Settings (lsp.json)</b>, eller <b>Language Server: Settings</b> i paletten, öppnar <code>lsp.json</code> i inställningsmappen. Där stänger du av servrar, ändrar deras kommandorad, skickar inställningar och lägger till servrar för andra språk:</p>
+<pre><code>{
+  "format_on_save": true,
+  "inlay_hints": true,
+  "semantic_tokens": false,
+  "code_lens": false,
+  "auto_install": true,
+  "servers": {
+    "pyright": { "enabled": false },
+    "rust-analyzer": { "settings": { "rust-analyzer": { "checkOnSave": true } } },
+    "my-tcl": { "command": "/opt/tcl-ls", "args": ["--stdio"], "languages": ["tcl"] }
+  },
+  "languages": { "python": ["pylsp"] }
+}</code></pre>
+<ul>
+<li><code>servers.&lt;name&gt;.enabled</code> stänger av en server.</li>
+<li><code>command</code> och <code>args</code> startar en server på ditt eget sätt, eller lägger till en som NotepadEX inte känner till.</li>
+<li><code>settings</code> skickas till servern, som i inställningarna för VS Code eller Zed.</li>
+<li><code>languages</code> väljer vilka servrar ett språk använder, i ordning.</li>
+</ul>
+<p>Zed-tillägg kan också föra med sig språkservrar; se <a href="/docs/extensions/zed-extensions/">Zed-tillägg</a>.</p>
+
+<h2>Plattformsanteckningar</h2>
+<div class="os">
+<div data-os="windows">
+<p>För filer i en WSL-distribution startar NotepadEX de servrar som är installerade <i>i den distributionen</i>, med <code>PATH</code> från ditt inloggningsskal. Se <a href="/docs/code/wsl/">WSL</a>.</p>
+</div><!-- /panel -->
+<div data-os="mac,linux" data-label="macOS och Linux">
+<p>En server i din <code>PATH</code> används först. Program som startas från Dock eller programmenyn kan få en kortare <code>PATH</code> än din terminal; om en server som du har installerat i <code>~/.cargo/bin</code>, <code>~/go/bin</code> eller med nvm inte hittas, anger du dess fullständiga sökväg som <code>command</code> i <code>lsp.json</code>, eller startar NotepadEX från en terminal.</p>
+</div><!-- /panel -->
+<div data-os="web">
+<p>Webbappen har inga språkservrar: en webbläsare kan inte starta program. Syntaxmarkering, funktionslistan från syntaxträdet och ordkomplettering fungerar ändå.</p>
+</div><!-- /panel -->
+</div><!-- /os -->
+
+<h2>När något inte fungerar</h2>
+<ul>
+<li>Statusfältet visar serverns namn och tillstånd. Står det att en server inte är installerad följer du tipset, eller kör <b>Language Server: Install for This Language</b>.</li>
+<li>Många servrar behöver projektets rot för att fungera bra: öppna projektmappen med <b>Arkiv &gt; Öppna mapp som arbetsyta</b>, eller låt filen ligga kvar i sitt git-repo.</li>
+<li><b>Language Server: Restart</b> i paletten startar om filens servrar.</li>
+</ul>

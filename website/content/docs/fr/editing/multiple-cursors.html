@@ -1,0 +1,42 @@
+<!--
+title: Curseurs multiples et édition en colonne
+nav: Curseurs multiples
+seo: Curseurs multiples et édition en colonne
+description: Modifiez plusieurs endroits à la fois : curseurs avec Ctrl+clic, chaque occurrence d’un mot, sélection en colonne, Édition en colonnes.
+-->
+<p>NotepadEX peut taper, supprimer et coller à plusieurs endroits à la fois. Il y a trois façons d’obtenir plusieurs curseurs : les placer d’un clic, sélectionner les occurrences d’un mot, ou sélectionner un rectangle de texte.</p>
+
+<h2>Ajouter des curseurs à la souris</h2>
+<p>Maintenez <kbd>Ctrl</kbd> et cliquez pour ajouter un curseur, ou maintenez <kbd>Ctrl</kbd> et faites glisser pour ajouter une autre sélection. Tout ce que vous tapez, supprimez ou collez se fait alors à chaque curseur. Appuyez sur <kbd>Esc</kbd> pour revenir à un seul curseur.</p>
+<p>Cela nécessite <b>Préférences &gt; Zones d’édition 2 &gt; Multi-édition &gt; Enable Multi-Editing</b>, activé par défaut.</p>
+
+<h2>Sélectionner chaque occurrence d’un mot</h2>
+<p>Placez le curseur sur un mot ou sélectionnez du texte, puis utilisez <b>Édition &gt; Multi-sélection TOUS</b> pour sélectionner toutes les occurrences du document, ou <b>Édition &gt; Multi-sélection Suivant</b> pour ajouter la suivante à chaque fois. Chacune a quatre variantes : ignorer la casse et le mot entier, respecter la casse seulement, mot entier seulement, et respecter la casse et le mot entier.</p>
+<ul>
+<li><b>Annuler le dernier ajout à la multi-sélection</b> retire la dernière occurrence ajoutée.</li>
+<li><b>Skip Current Go to Next Multi-select</b> saute une occurrence dont vous ne voulez pas.</li>
+</ul>
+<p>Ces commandes n’ont pas de raccourci par défaut. Attribuez-leur les touches que vous connaissez d’autres éditeurs, comme <kbd>Ctrl+D</kbd> ou <kbd>Ctrl+Shift+L</kbd>, dans <a href="/docs/customize/keyboard-shortcuts/">Paramètres &gt; Gestionnaire de raccourcis clavier</a>.</p>
+<figure><img src="/docs-img/multi-select-all.webp" alt="Un fichier Rust où toutes les occurrences du mot item sont sélectionnées d’un coup après Multi-sélection TOUS"><figcaption>Multi-sélection TOUS sélectionne chaque <code>item</code> ; la saisie les remplace tous.</figcaption></figure>
+
+<h2>Sélection en colonne (rectangulaire)</h2>
+<ul>
+<li>Maintenez <kbd>Alt</kbd> et faites glisser la souris, ou maintenez <kbd>Alt+Shift</kbd> et utilisez les touches fléchées.</li>
+<li><b>Édition &gt; Début/fin de sélection en mode colonne</b> (<kbd>Alt+Shift+B</kbd>) marque un coin, puis l’autre coin après que vous avez déplacé le curseur.</li>
+<li>Taper dans une sélection en colonne tape sur chaque ligne ; une sélection en colonne vide fonctionne comme une colonne de curseurs.</li>
+</ul>
+<figure><img src="/docs-img/column-typing.webp" alt="Une colonne de curseurs au début de cinq lignes, où taper deux barres obliques les commente toutes à la fois"><figcaption>Taper <code>//</code> dans une sélection en colonne commente cinq lignes à la fois.</figcaption></figure>
+
+<h2>L’Édition en colonnes</h2>
+<p><b>Édition &gt; Édition en colonnes</b> (<kbd>Alt+C</kbd>) remplit une sélection en colonne, ou chaque ligne à partir du curseur, avec du texte ou des nombres :</p>
+<ul>
+<li><b>Texte à insérer</b> place le même texte sur chaque ligne.</li>
+<li><b>Nombre à insérer</b> compte : choisissez le nombre initial, l’incrément et combien de fois chaque nombre se répète, en décimal, hexadécimal, octal ou binaire, avec des zéros ou des espaces en tête.</li>
+</ul>
+<figure><img src="/docs-img/column-editor.webp" alt="La boîte de dialogue d’édition en colonnes et multi-sélection avec Nombre à insérer choisi, le format réglé sur décimal et les champs du nombre initial, de l’incrément, de la répétition et du remplissage en tête"><figcaption>L’Édition en colonnes.</figcaption></figure>
+
+<h2>Astuces</h2>
+<ul>
+<li><kbd>Home</kbd> et <kbd>End</kbd> déplacent chaque curseur au début ou à la fin de sa propre ligne.</li>
+<li>Pour modifier le texte de chaque ligne qui correspond à un motif, <a href="/docs/search/find-and-replace/">Remplacer</a> avec une <a href="/docs/search/regular-expressions/">expression régulière</a> est souvent plus rapide.</li>
+</ul>

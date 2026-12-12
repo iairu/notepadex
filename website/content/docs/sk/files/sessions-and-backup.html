@@ -1,0 +1,45 @@
+<!--
+title: Relácie, body obnovenia a zálohy
+nav: Relácie a zálohy
+seo: Relácie, body obnovenia relácie a zálohy
+description: Ako NotepadEX znova otvorí vaše súbory a uchová neuložené zmeny medzi spusteniami, ukladá súbory relácií a vytvára kópie .bak pred prepísaním súborov.
+-->
+<p>Zatvorte NotepadEX s tuctom otvorených kariet, niektorými nikdy neuloženými, a nabudúce ich znova otvorí všetky, s kurzorom tam, kde ste skončili. Táto stránka vysvetľuje nastavenia, ktoré za tým stoja, v <b>Nastavenia &gt; Predvoľby &gt; Zálohovanie</b>, a súbory relácií, ktoré môžete ukladať a načítavať sami.</p>
+
+<figure><img src="/docs-img/prefs-backup.webp" alt="Stránka Zálohovanie v Predvoľbách s pamätaním aktuálnej relácie, bodom obnovenia a periodickým zálohovaním každých 7 sekúnd, cestou k zálohám a zálohou pri uložení"><figcaption>Predvoľby &gt; Zálohovanie.</figcaption></figure>
+
+<h2 id="remember">Zapamätanie relácie</h2>
+<p><b>Pamätať si aktuálnu reláciu pre ďalšie spustenie</b> (predvolene zapnuté) znova otvorí súbory, ktoré boli otvorené pri zatvorení NotepadEX, v rovnakom poradí, s ich kódovaním, koncami riadkov a pozíciou kurzora.</p>
+<p><b>Zapamätať si nedostupné súbory z poslednej relácie</b> ponechá kartu pre súbor, ktorý pri spustení chýba, napríklad na nepripojenom disku, namiesto toho, aby ju zahodil.</p>
+<p>Ak chcete jedenkrát spustiť program bez poslednej relácie, spustite <code>notepadex -nosession</code>.</p>
+
+<h2 id="snapshot">Bod obnovenia relácie a periodické zálohovanie</h2>
+<p>So zapnutým <b>Povoliť bod obnovenia a periodické zálohovanie</b> (predvolene) uchováva NotepadEX každých niekoľko sekúnd (predvolene 7, nastavíte vedľa začiarkavacieho políčka) aj vaše neuložené zmeny a dokumenty, ktoré neboli nikdy uložené. Pri ukončení sa potom nepýta, či uložiť: všetko sa vráti tak, ako to bolo, stále neuložené, aj po páde alebo výpadku prúdu.</p>
+<div class="os">
+<div data-os="windows" data-label="Windows"><p>Bod obnovenia sa uchováva v <code>%APPDATA%\NotepadEX\sessions\</code>, zobrazenom iba na čítanie ako <b>Cesta k zálohám</b>.</p></div><!-- /panel -->
+<div data-os="mac" data-label="macOS"><p>Bod obnovenia sa uchováva v <code>~/Library/Application Support/NotepadEX/sessions/</code>, zobrazenom iba na čítanie ako <b>Cesta k zálohám</b>.</p></div><!-- /panel -->
+<div data-os="linux" data-label="Linux"><p>Bod obnovenia sa uchováva v <code>~/.config/notepadex/sessions/</code>, zobrazenom iba na čítanie ako <b>Cesta k zálohám</b>.</p></div><!-- /panel -->
+<div data-os="web" data-label="Webová aplikácia"><p>Webová aplikácia funguje vždy takto: vaše karty a neuložený text sa uchovávajú v úložisku prehliadača pre túto stránku. Vymazaním údajov stránky v prehliadači sa odstránia.</p></div><!-- /panel -->
+</div><!-- /os -->
+<p>Ak bod obnovenia vypnete, NotepadEX sa bude znova správať ako klasický editor: pri zatváraní sa opýta na každý neuložený dokument.</p>
+
+<h2 id="session-files">Ukladanie a načítavanie súborov relácií</h2>
+<p>Súbor relácie obsahuje zoznam otvorených súborov, takže môžete prepínať medzi celými projektmi. <b>Súbor &gt; Uložiť reláciu...</b> zapíše otvorené karty do súboru a <b>Súbor &gt; Načítať reláciu...</b> otvorí súbory z neho. Formát je ten z Notepad++, takže sa načítajú aj relácie z Notepad++.</p>
+<p>Ak chcete začať so súborom relácie, odovzdajte ho cez <code>-openSession</code>: <code>notepadex -openSession work.session</code>. Ak chcete preniesť otvorené karty do iného počítača, použite <a href="/docs/sync/synced-sessions/">synchronizované relácie</a>.</p>
+
+<h2 id="backup-on-save">Záloha pri uložení</h2>
+<p><b>Záloha pri uložení</b> skopíruje súbor tesne predtým, ako ho Uložiť prepíše:</p>
+<table>
+<thead><tr><th>Voľba</th><th>Kópia</th></tr></thead>
+<tbody>
+<tr><td>Žiadna</td><td>Žiadna kópia (predvolené)</td></tr>
+<tr><td>Jednoduchá záloha</td><td><code>name.bak</code> vedľa súboru, nahradená pri každom uložení</td></tr>
+<tr><td>Záloha s hlásením</td><td><code>nppBackup/name.YYYY-MM-DD_HHMMSS.bak</code> vedľa súboru, nová pri každom uložení</td></tr>
+</tbody>
+</table>
+<p>Zaškrtnite <b>Voliteľný priečinok zálohy</b> a vyberte priečinok, ak chcete kópie uchovávať tam. Na históriu uložení, ktorú môžete prezerať a porovnávať, je zvyčajne pohodlnejšia <a href="/docs/files/local-history/">lokálna história</a>.</p>
+
+<h2 id="network-paths">Sieťové cesty</h2>
+<p>Na Windowse otvorenie súboru na sieťovom zdieľanom priečinku (<code>\\server\share\...</code>) spôsobí, že sa Windows na daný server prihlási vaším účtom, čím by mohol prezradiť vaše prihlasovacie údaje serveru, ktorému nedôverujete. Preto sa NotepadEX, rovnako ako Notepad++, opýta cez <b>Upozornenie na sieťovú cestu</b> predtým, ako taký súbor otvorí sám: z poslednej relácie pri spustení, cez <b>Súbor &gt; Načítať reláciu</b>, z pracovného priestoru panela projektu alebo z odkazu <code>file://</code>. Súbory, ktoré otvoríte sami cez <b>Súbor &gt; Otvoriť</b> alebo z príkazového riadka, sa otvoria bez opýtania.</p>
+<figure><img src="/docs-img/network-path-warning.webp" alt="Dialóg Upozornenie na sieťovú cestu, ktorý sa pýta, či načítať súbor zo sieťového zdieľaného priečinka"><figcaption>Upozornenie na sieťovú cestu.</figcaption></figure>
+<p>Vaše odpovede vrátane serverov, ktoré povoľujete vždy, sa uchovávajú v <code>serverWhiteList.xml</code> v priečinku nastavení.</p>

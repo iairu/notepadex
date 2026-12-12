@@ -1,0 +1,48 @@
+<!--
+title: Pasta como espaço de trabalho e Painéis de Projeto
+nav: Espaço de trabalho e projetos
+seo: Espaço de trabalho e Painéis de Projeto
+description: Abra uma pasta como espaço de trabalho para navegar, criar, renomear e excluir arquivos, ou agrupe arquivos em um Painel de Projeto.
+-->
+<p>O NotepadEX tem duas maneiras de manter os arquivos de um projeto à mão. <b>Pasta como espaço de trabalho</b> mostra pastas do disco como uma árvore. Os três <b>Painéis de Projeto</b> guardam espaços de trabalho: listas de arquivos que você mesmo monta, estejam os arquivos onde estiverem.</p>
+<figure><img src="/docs-img/panel-workspace-map.webp" alt="O painel Pasta como espaço de trabalho mostrando as pastas e os arquivos de um projeto à esquerda do editor"><figcaption>O painel Pasta como espaço de trabalho.</figcaption></figure>
+
+<h2>Abrir uma pasta como espaço de trabalho</h2>
+<div class="os">
+<div data-os="windows,mac,linux" data-label="Desktop">
+<ol class="steps" data-howto="Abrir uma pasta como espaço de trabalho no NotepadEX">
+<li>Escolha <b>Arquivo &gt; Abrir pasta como espaço de trabalho...</b>, ou solte uma pasta na janela.</li>
+<li>Escolha a pasta. O painel <b>Pasta como espaço de trabalho</b> abre com a árvore dela.</li>
+<li>Clique duas vezes em um arquivo para abri-lo. Abra mais pastas do mesmo jeito: cada uma vira outra raiz da árvore.</li>
+</ol>
+<p>Em um terminal, <code>notepadex -openFoldersAsWorkspace ~/src/app</code> faz o mesmo. Clique com o botão direito em uma aba e escolha <b>Abrir em &gt; Abrir o caminho como espaço de trabalho</b> para adicionar a pasta desse arquivo.</p>
+</div><!-- /panel -->
+<div data-os="web" data-label="Aplicativo web">
+<p>O aplicativo web não consegue ler pastas do seu computador, então Pasta como espaço de trabalho não está disponível nele. Abra arquivos individuais com <b>Arquivo &gt; Abrir...</b>.</p>
+</div><!-- /panel -->
+</div><!-- /os -->
+<p>Se uma pasta solta na janela abre como espaço de trabalho ou abre todos os seus arquivos é definido em <b>Configurações &gt; Preferências &gt; Diretório padrão</b>.</p>
+
+<h2>Criar, renomear e excluir arquivos</h2>
+<p>O painel do Notepad++ só navega. No NotepadEX, clique com o botão direito em uma pasta ou em um arquivo da árvore para ter:</p>
+<ul>
+<li><b>New File...</b> e <b>New Folder...</b>, criados dentro da pasta em que você clicou;</li>
+<li><b>Renomear...</b> e <b>Excluir</b> (um arquivo aberto em uma aba é renomeado junto);</li>
+<li><b>Copiar caminho</b> e <b>Copiar nome do arquivo</b>;</li>
+<li><b>Open Terminal Here</b>, que abre o <a href="/docs/code/terminal/">terminal</a> nessa pasta;</li>
+<li><b>Reveal in File Manager</b>, que o mostra no Explorer, no Finder ou no seu gerenciador de arquivos.</li>
+</ul>
+<p>Em um repositório git, os nomes são coloridos conforme o <a href="/docs/code/git/">status no git</a>, como no Zed e no VS Code. Links simbólicos só são seguidos quando <b>Preferências &gt; Diversos</b> permite.</p>
+
+<h2>Painéis de Projeto</h2>
+<p><b>Visualizar &gt; Projeto &gt; Painel de Projeto 1</b> (o 2 e o 3 funcionam igual) abre um painel que guarda um arquivo de espaço de trabalho no formato do Notepad++, então os espaços de trabalho que você criou no Notepad++ abrem como estão.</p>
+<ul>
+<li>O menu <b>Espaço de trabalho</b> do painel tem <b>Novo espaço de trabalho</b>, <b>Abrir espaço de trabalho</b>, <b>Recarregar espaço de trabalho</b>, <b>Salvar</b>, <b>Salvar como...</b>, <b>Salvar uma cópia como...</b> e <b>Adicionar novo projeto</b>.</li>
+<li>Clique com o botão direito em um projeto ou em uma pasta dele para ter <b>Adicionar pastas</b>, <b>Adicionar arquivos...</b>, <b>Adicionar arquivos de um diretório...</b>, <b>Add Current Document</b>, <b>Renomear</b>, <b>Mover para cima</b>, <b>Mover para baixo</b> e <b>Remover</b>.</li>
+<li>As pastas de um projeto são só grupos: não precisam corresponder a pastas do disco.</li>
+</ul>
+<div class="callout warn"><p>No Windows, o NotepadEX pergunta antes de abrir um arquivo de espaço de trabalho em um compartilhamento de rede (<code>\\server\share</code>), porque abri-lo faz você entrar nesse servidor. Veja <a href="/docs/files/sessions-and-backup/#network-paths">Caminhos de rede</a>.</p></div>
+
+<h2>Os outros painéis</h2>
+<p>Pasta como espaço de trabalho e os Painéis de Projeto ficam ao lado de <b>Lista de documentos</b>, <b>Mapa do documento</b>, <b>Lista de funções</b>, <b>Histórico da área de transferência</b> e do <b>Painel de inserção de códigos ASCII</b>. Todos eles se encaixam em qualquer lado da janela ou flutuam; veja <a href="/docs/files/windows-and-tabs/#panels">Painéis</a>.</p>
+<figure><img src="/docs-img/panel-document-list.webp" alt="O painel Lista de documentos listando os documentos abertos com seus nomes e extensões"><figcaption>O painel Lista de documentos.</figcaption></figure>

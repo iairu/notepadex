@@ -1,0 +1,61 @@
+<!--
+title: Pierwsze kroki
+seo: Pierwsze kroki: okno, pliki i karty
+description: Przegląd okna NotepadEX: menu, pasek narzędzi, karty, marginesy edytora i pasek stanu, otwieranie i zapisywanie plików oraz zachowywanie niezapisanej pracy.
+-->
+<p>Ta strona to krótki przegląd NotepadEX dla osób, które otwierają go po raz pierwszy. Jeśli znasz Notepad++, prawie wszystko jest tam, gdzie się spodziewasz, a strona <a href="/docs/getting-started/coming-from-notepad-plus-plus/">Przesiadka z Notepad++</a> wymienia różnice.</p>
+
+<h2>Okno programu</h2>
+<figure><img src="/docs-img/panels.webp" alt="NotepadEX z panelem Obszar roboczy po lewej, dwoma dokumentami na kartach, Mapą dokumentu i Listą funkcji po prawej oraz paskiem stanu na dole"><figcaption>Okno NotepadEX z panelami zadokowanymi po obu stronach.</figcaption></figure>
+<table>
+<thead><tr><th>Element</th><th>Do czego służy</th></tr></thead>
+<tbody>
+<tr><td>Pasek tytułu</td><td>Nazwa i ścieżka pliku, przyciski okna, a pośrodku pole wyszukiwania <a href="/docs/customize/title-bar-and-palette/">palety poleceń</a> (<kbd>Ctrl+Shift+P</kbd>).</td></tr>
+<tr><td>Pasek menu</td><td>Plik, Edycja, Szukaj, Widok, Format, Składnia, Ustawienia, Narzędzia, Makra, Uruchom, Wtyczki, Extensions, Karty i <b>?</b> (pomoc). Naciśnij <kbd>Alt</kbd> lub <kbd>F10</kbd>, aby przejść do niego z klawiatury.</td></tr>
+<tr><td>Pasek narzędzi</td><td>Najczęstsze polecenia w postaci ikon. Jego rozmiar, zestaw ikon i kolor ustawisz w <b>Ustawienia &gt; Pasek narzędzi</b>.</td></tr>
+<tr><td>Pasek kart</td><td>Jedna karta na każdy otwarty dokument. Czerwona ikona dyskietki oznacza niezapisane zmiany. Kliknij kartę prawym przyciskiem, aby otworzyć <a href="/docs/files/windows-and-tabs/">menu karty</a>.</td></tr>
+<tr><td>Edytor</td><td>Tekst, z marginesami na numery linii, zakładki, zmiany git, punkty przerwania i zwijanie.</td></tr>
+<tr><td>Panele</td><td>Obszar roboczy, Lista dokumentów, Lista funkcji, Mapa dokumentu, Git, Terminal, wyniki wyszukiwania i inne. Można je zadokować z dowolnej strony lub pozostawić jako pływające. Zobacz <a href="/docs/files/workspace-and-projects/">Obszar roboczy i projekty</a>.</td></tr>
+<tr><td>Pasek stanu</td><td>Język, serwer języka, długość i liczba linii, pozycja kursora, znak końca linii, kodowanie oraz INS/OVR.</td></tr>
+</tbody>
+</table>
+
+<h2>Otwieranie, zapisywanie i zamykanie</h2>
+<table>
+<thead><tr><th>Aby</th><th>Użyj</th></tr></thead>
+<tbody>
+<tr><td>Utworzyć nowy dokument</td><td><b>Plik &gt; Nowy</b>, <kbd>Ctrl+N</kbd> lub kliknij dwukrotnie pustą część paska kart</td></tr>
+<tr><td>Otworzyć pliki</td><td><b>Plik &gt; Otwórz</b>, <kbd>Ctrl+O</kbd> lub upuść pliki na okno</td></tr>
+<tr><td>Otworzyć folder</td><td><b>Plik &gt; Dodaj folder do obszaru roboczego</b> lub upuść folder na okno</td></tr>
+<tr><td>Zapisać</td><td><b>Plik &gt; Zapisz</b>, <kbd>Ctrl+S</kbd>; <b>Zapisz jako</b> <kbd>Ctrl+Alt+S</kbd>; <b>Zapisz wszystko</b> <kbd>Ctrl+Shift+S</kbd></td></tr>
+<tr><td>Zamknąć</td><td><b>Plik &gt; Zamknij</b>, <kbd>Ctrl+W</kbd> lub × na karcie; <b>Zamknij wszystko</b> <kbd>Ctrl+Shift+W</kbd></td></tr>
+<tr><td>Ponownie otworzyć ostatnio zamkniętą kartę</td><td><kbd>Ctrl+Shift+T</kbd></td></tr>
+<tr><td>Wczytać plik ponownie z dysku</td><td><b>Plik &gt; Odśwież z dysku</b>, <kbd>Ctrl+R</kbd></td></tr>
+<tr><td>Otworzyć ostatnio używany plik</td><td>Lista na dole menu Plik (liczbę pozycji ustawisz w <b>Ustawienia &gt; Historia ostatnich plików</b>)</td></tr>
+</tbody>
+</table>
+<div class="os">
+<div data-os="windows,mac,linux" data-label="Komputer">
+<p>Pliki są odczytywane i zapisywane bezpośrednio na dysku. Gdy inny program zmieni otwarty plik, NotepadEX pyta, czy wczytać go ponownie (na stronie <b>Ustawienia &gt; Inne</b> można ustawić ciche ponowne wczytywanie).</p>
+</div><!-- /panel -->
+<div data-os="web">
+<p>Przeglądarka nie może zapisywać w Twoich folderach. <b>Plik &gt; Otwórz</b> wyświetla okno wyboru plików przeglądarki i wczytuje pliki do aplikacji, a <b>Zapisz</b> zwraca plik jako pobieranie. W aplikacji na ekranie początkowym iPhone'a lub iPada polecenie Zapisz otwiera arkusz udostępniania, gdzie <b>Zachowaj w Plikach</b> zapisuje plik w folderze. Same otwarte dokumenty są przechowywane w przeglądarce między wizytami.</p>
+</div><!-- /panel -->
+</div><!-- /os -->
+
+<h2>Twoja praca jest zachowywana między uruchomieniami</h2>
+<p>Zamknięcie NotepadEX nie wywołuje pytania o niezapisane zmiany. Każdy otwarty dokument, zapisany czy nie, wraca przy następnym uruchomieniu wraz z pozycją kursora i kodowaniem, tak jak działa migawka sesji w Notepad++. Niezapisany tekst jest przechowywany w sesji, a nie w Twoich plikach, dopóki go nie zapiszesz. Aby program zamiast tego pytał, wyłącz <b>Włącz zapamiętywanie sesji i cykliczne kopie zapasowe</b> na stronie <b>Ustawienia &gt; Kopia zapasowa</b>. Zobacz <a href="/docs/files/sessions-and-backup/">Sesje i kopie zapasowe</a>.</p>
+
+<h2>Znajdź wszystko w palecie poleceń</h2>
+<p>Naciśnij <kbd>Ctrl+Shift+P</kbd> lub kliknij pole wyszukiwania na pasku tytułu. Wpisz fragment polecenia, na przykład <code>upper</code> dla <b>Konwertuj wielkość liter na WIELKIE LITERY</b>, lub fragment ustawienia, na przykład <code>blink</code>, i naciśnij <kbd>Enter</kbd>. Bez znaku <code>&gt;</code> paleta przełącza między otwartymi dokumentami; <code>:</code> przechodzi do linii, <code>@</code> do symbolu dokumentu, a <code>?</code> wyświetla wszystkie tryby.</p>
+<figure><img src="/docs-img/command-palette.webp" alt="Paleta poleceń na pasku tytułu filtrująca polecenia podczas wpisywania conv up, z zaznaczonym poleceniem Edit: Convert Case to UPPERCASE"><figcaption>Paleta uruchamia każde polecenie menu po nazwie i pokazuje jego skrót.</figcaption></figure>
+
+<h2>Skróty na Macu</h2>
+<p>Menu i okno skrótów klawiszowych pokazują skróty z klawiszem <kbd>Ctrl</kbd>, tak jak w Windows i Linuksie. Na Macu te skróty używają klawisza Control. Schowek działa zgodnie z przyzwyczajeniami z Maca: <kbd>⌘C</kbd>, <kbd>⌘X</kbd> i <kbd>⌘V</kbd> kopiują, wycinają i wklejają. Każdy skrót zmienisz w <a href="/docs/customize/keyboard-shortcuts/">Ustawienia &gt; Skróty klawiszowe</a>.</p>
+
+<h2>Następne kroki</h2>
+<ul>
+<li>Wybierz wygląd na stronie <a href="/docs/customize/dark-mode-and-styles/">Tryb ciemny i style</a>.</li>
+<li>Poznaj <a href="/docs/editing/multiple-cursors/">wiele kursorów</a> oraz <a href="/docs/search/find-and-replace/">szukanie i zamianę</a>.</li>
+<li>Otwórz folder projektu i włącz <a href="/docs/code/language-servers/">serwery języków</a>.</li>
+</ul>

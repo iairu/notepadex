@@ -1,0 +1,50 @@
+<!--
+title: 웹 앱
+seo: NotepadEX 웹 앱: 브라우저에서 바로 쓰기
+description: notepadex.com/app에서 브라우저로 NotepadEX를 쓰고, 컴퓨터나 휴대폰에 설치하고, 오프라인으로 작업하고, 데스크톱 프로그램과 다른 점을 알아보세요.
+-->
+<p>NotepadEX 웹 앱은 데스크톱 프로그램을 WebAssembly로 컴파일한 것입니다. 메뉴, 대화 상자, 단축키, 구문 강조, 찾기, 매크로, 테마, 명령 팔레트가 모두 같고, 전부 브라우저 안에서 실행되므로 텍스트가 서버로 전송되지 않습니다. <a href="/app/">notepadex.com/app</a>에서 여세요.</p>
+<figure><img src="/docs-img/web-app-desktop.webp" alt="데스크톱 브라우저에서 본 NotepadEX 웹 앱의 네 가지 화면: 편집기, 파일 메뉴, 찾기 대화 상자, 환경설정 창"><figcaption>데스크톱 브라우저에서 실행한 웹 앱. 대화 상자는 데스크톱 프로그램과 같습니다.</figcaption></figure>
+
+<h2>앱으로 설치하기</h2>
+<p>설치하면 웹 앱이 자체 창과 아이콘을 갖게 되고, 브라우저 주소 표시줄 없이 열립니다. 처음 방문한 뒤에는 오프라인에서도 동작합니다.</p>
+<div class="os">
+<div data-os="windows,linux" data-label="Windows와 Linux">
+<p>Chrome이나 Edge에서 <a href="/app/">notepadex.com/app</a>을 열고 주소 표시줄 오른쪽 끝의 설치 아이콘을 클릭하세요. 또는 브라우저 메뉴에서 Chrome은 <b>전송, 저장, 공유 &gt; 페이지를 앱으로 설치</b>를, Edge는 <b>앱 &gt; 이 사이트를 앱으로 설치</b>를 사용하세요.</p>
+<p>설치한 앱은 .txt, .md, .json, 소스 파일 같은 텍스트 파일의 <b>연결 프로그램</b>으로 선택할 수 있습니다.</p>
+</div><!-- /panel -->
+<div data-os="mac">
+<p>Safari에서 <a href="/app/">notepadex.com/app</a>을 열고 <b>파일 &gt; Dock에 추가</b>를 선택하세요. Chrome에서는 주소 표시줄의 설치 아이콘을 사용하세요.</p>
+</div><!-- /panel -->
+<div data-os="web" data-label="iPhone, iPad, Android">
+<p><b>iPhone과 iPad:</b> Safari에서 페이지를 열고 공유 버튼을 누른 다음 <b>홈 화면에 추가</b>를 누르세요.</p>
+<p><b>Android:</b> Chrome에서 페이지를 열고 메뉴를 누른 다음 <b>홈 화면에 추가</b> 또는 <b>앱 설치</b>를 누르세요.</p>
+<figure><img src="/docs-img/web-app-phone.webp" alt="가로 방향 휴대폰에서 본 NotepadEX 웹 앱 스크린샷 세 장: 긴 문서, 줄 번호, 설정 메뉴"><figcaption>휴대폰에서는 메뉴, 도구 모음, 편집기가 화면 크기에 맞춰집니다.</figcaption></figure>
+</div><!-- /panel -->
+</div><!-- /os -->
+
+<h2>파일 열기와 저장</h2>
+<p>웹 페이지는 스스로 내 폴더를 읽거나 쓸 수 없습니다. 웹 앱에서는 다음과 같이 동작합니다.</p>
+<ul>
+<li><b>파일 &gt; 열기</b>는 브라우저의 파일 선택 창을 띄우고, 고른 파일을 앱으로 읽어 들입니다. 페이지에 파일을 끌어다 놓아도 됩니다.</li>
+<li><b>파일 &gt; 저장</b>은 파일을 다운로드합니다. iPhone이나 iPad의 홈 화면 앱에서는 공유 시트가 열리며, 여기서 <b>파일에 저장</b>을 선택하면 폴더나 iCloud Drive에 넣을 수 있습니다.</li>
+<li>열린 문서는 저장 여부와 관계없이 브라우저 저장소에 보관되었다가 다음 방문 때 돌아옵니다.</li>
+</ul>
+<div class="callout warn"><p><b>브라우저 저장소는 지워질 수 있습니다.</b> 사이트 데이터를 지우거나 시크릿 창을 쓰면 그곳에 보관된 문서가 사라집니다. 필요한 문서는 저장해 두거나, <a href="/docs/sync/dropbox-sync/">Dropbox 동기화</a>를 켜서 모든 기기에서 볼 수 있게 하세요.</p></div>
+
+<h2>웹 앱에 없는 기능</h2>
+<p>일부 기능은 실제 컴퓨터가 있어야 동작하므로 데스크톱 프로그램에만 있습니다.</p>
+<ul>
+<li>터미널, 작업, 디버거</li>
+<li>언어 서버, git, 포매터, 로컬 기록</li>
+<li>코드를 실행하는 Notepad++ 플러그인과 확장 기능</li>
+<li>여러 개의 창, 시스템 트레이 아이콘, 파일 모니터링</li>
+<li>AI 도우미를 위한 MCP 서버</li>
+</ul>
+<p>이미지 뷰어는 브라우저에서 PNG, BMP, ICO 파일을 엽니다. 그 밖의 모든 기능, 즉 PDF 뷰어, Markdown 미리 보기, 비교(마지막 커밋과의 비교 제외), 매크로, 사용자 정의 언어, 스타일 설정, 단축키 설정, Dropbox 동기화는 똑같이 동작합니다.</p>
+
+<h2>업데이트</h2>
+<p>웹 앱은 항상 최신 릴리스를 제공합니다. 새 버전을 불러오려면 페이지를 새로 고치거나, 설치한 앱을 닫았다가 다시 여세요. 오프라인용으로 보관된 사본도 그때 함께 교체됩니다.</p>
+
+<h2>직접 호스팅하기</h2>
+<p>모든 릴리스의 <a href="/downloads/">다운로드 페이지</a>에는 <b>웹 앱(.zip)</b>이 있습니다. 회사 내부 네트워크 등 어떤 웹 서버에든 올릴 수 있는 정적 파일입니다. 오프라인 사본과 설치 기능이 동작하도록 HTTPS로 제공하세요.</p>

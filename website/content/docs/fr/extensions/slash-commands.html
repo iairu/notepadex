@@ -1,0 +1,17 @@
+<!--
+title: Commandes slash
+seo: Lancer les commandes slash des extensions
+description: Lancez les commandes slash des extensions Zed depuis la palette de NotepadEX, avec complétion des arguments, et insérez leur résultat.
+-->
+<p>Certaines extensions Zed apportent des <b>commandes slash</b> : de petites commandes comme <code>/docs</code> ou <code>/fetch</code> qui produisent du texte. Zed les exécute pour son assistant. NotepadEX les exécute directement et insère leur résultat dans votre document.</p>
+<figure><img src="/docs-img/slash-commands.webp" alt="La palette de commandes avec /echo al saisi et la complétion alpha proposée pour l’argument"><figcaption>Une commande slash avec une complétion pour son argument.</figcaption></figure>
+
+<h2>Lancer une commande slash</h2>
+<ol class="steps" data-howto="Lancer une commande slash d’une extension dans NotepadEX">
+<li>Appuyez sur <kbd>Ctrl+Shift+P</kbd> et remplacez le <code>&gt;</code> par <code>/</code>, ou choisissez <b>Extensions &gt; Slash Commands...</b>. La palette liste les commandes slash de vos extensions activées.</li>
+<li>Choisissez-en une, ou tapez son nom, puis tapez ses arguments. Si l’extension propose des complétions pour un argument, elles sont listées pendant la saisie : choisissez-en une avec les touches fléchées et <kbd>Tab</kbd> ou <kbd>Enter</kbd>.</li>
+<li>Appuyez sur <kbd>Enter</kbd> pour la lancer. Son résultat est inséré au curseur, en une seule étape que vous pouvez annuler.</li>
+</ol>
+<p>Une commande slash s’exécute dans le code WebAssembly de l’extension, et certaines vont chercher des éléments sur Internet. La ligne d’état indique quand l’une d’elles est en cours.</p>
+<p>Trouvez des extensions avec des commandes slash dans l’<a href="/docs/extensions/zed-extensions/">Extensions Manager</a> : choisissez <b>slash-commands</b> dans la liste déroulante à côté du champ de recherche.</p>
+<div class="callout"><p>Les commandes slash nécessitent le programme de bureau. Les autres modes de la palette sont décrits dans <a href="/docs/customize/title-bar-and-palette/">Barre de titre et palette de commandes</a>.</p></div>

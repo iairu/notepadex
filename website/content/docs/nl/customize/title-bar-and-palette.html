@@ -1,0 +1,35 @@
+<!--
+title: Titelbalk en opdrachtenpalet
+seo: De titelbalk en het opdrachtenpalet
+description: Gebruik het opdrachtenpalet (Ctrl+Shift+P) om opdrachten uit te voeren, instellingen te openen, naar een regel of symbool te gaan of van document te wisselen.
+-->
+<p>NotepadEX tekent zijn eigen titelbalk, met het logo links, de vensterknoppen rechts en het <b>opdrachtenpalet</b> in het midden, zoals in VS Code en Zed. Het palet bereikt elke menuopdracht, elke instelling en elk geopend document vanaf het toetsenbord.</p>
+<figure><img src="/docs-img/title-bar.webp" alt="De titelbalk van NotepadEX met het logo links, een zoekvak met de bestandsnaam in het midden en de vensterknoppen rechts"><figcaption>De titelbalk van NotepadEX.</figcaption></figure>
+
+<h2 id="palette">Het opdrachtenpalet</h2>
+<p>Druk op <kbd>Ctrl+Shift+P</kbd> (ook op macOS, waar het de Control-toets is), of klik op het zoekvak in de titelbalk. Het eerste teken dat je typt, bepaalt wat het palet doet:</p>
+<table>
+<thead><tr><th>Typ</th><th>Om</th></tr></thead>
+<tbody>
+<tr><td>(tekst)</td><td>Op naam naar een geopend document te wisselen</td></tr>
+<tr><td><code>&gt;</code></td><td>Een opdracht uit te voeren: elk menu-item, beide contextmenu's, het systeemvakmenu en elke instelling van Voorkeuren</td></tr>
+<tr><td><code>:</code></td><td>Naar een regel te gaan (<kbd>Ctrl+G</kbd>)</td></tr>
+<tr><td><code>@</code></td><td>Naar een symbool in het document te gaan (<a href="/docs/code/outline-and-breadcrumbs/">outline</a>)</td></tr>
+<tr><td><code>#</code></td><td>Naar een symbool in het project te gaan (vereist een <a href="/docs/code/language-servers/">language server</a>)</td></tr>
+<tr><td><code>/</code></td><td>Een <a href="/docs/extensions/slash-commands/">slash-opdracht</a> van een extensie uit te voeren</td></tr>
+<tr><td><code>!</code></td><td>Een <a href="/docs/code/tasks/">taak</a> uit te voeren</td></tr>
+<tr><td><code>?</code></td><td>Deze modi te tonen</td></tr>
+</tbody>
+</table>
+<p><kbd>Ctrl+Shift+P</kbd> opent het palet met <code>&gt;</code> al ingetypt. Opdrachten staan erin met hun menupad, dus <code>&gt;view wrap</code> vindt <b>View: Word wrap</b>.</p>
+<figure><img src="/docs-img/system-title-bar.webp" alt="Het opdrachtenpalet met syn ingetypt, met Syntax Highlighting: Toggle, View: Synchronize Vertical Scrolling en andere overeenkomende opdrachten"><figcaption>Opdrachten die overeenkomen met <code>syn</code>.</figcaption></figure>
+<figure><img src="/docs-img/help-about-palette.webp" alt="Het opdrachtenpalet met help: about ingetypt, met About NotepadEX, About Notepad++ en About Zed"><figcaption>Elk menu-item staat erin, tot en met de Over-vensters.</figcaption></figure>
+<p>Instellingen staan erin als <b>Preferences: Page: setting</b>; als je er een kiest, opent Voorkeuren op dat bedieningselement. Zie <a href="/docs/customize/preferences/#find">Een instelling vinden</a>.</p>
+
+<h2 id="title-bar-page">Voorkeuren &gt; Title Bar</h2>
+<figure><img src="/docs-img/prefs-title-bar.webp" alt="De pagina Title Bar van Voorkeuren met Use the system's title bar en, onder Command Palette, Disable"><figcaption>Voorkeuren &gt; Title Bar.</figcaption></figure>
+<ul>
+<li><b>Use the system's title bar</b>: Windows, macOS of je Linux-bureaublad tekent de titel, het kader en de knoppen in plaats van NotepadEX. Het palet zit dan nog steeds onder <kbd>Ctrl+Shift+P</kbd>.</li>
+<li><b>Command Palette: Disable</b>: <kbd>Ctrl+Shift+P</kbd> en het zoekvak in de titelbalk openen het palet niet meer, en <kbd>Ctrl+Shift+P</kbd> wordt weer <b>Macro &gt; Afspelen</b> van Notepad++. Go to Symbol en Slash Commands houden hun lijsten, en elke opdracht blijft in de menu's staan.</li>
+</ul>
+<p>Sleep de titelbalk van NotepadEX om het venster te verplaatsen en dubbelklik erop om het te maximaliseren; met de randen en hoeken van het venster wijzig je de grootte. In de web-app nemen het tabblad en de adresbalk van de browser de plaats van de titelbalk in, en het palet werkt hetzelfde.</p>

@@ -1,0 +1,43 @@
+title: डाउनलोड
+summary: Windows, macOS और Linux के लिए NotepadEX डाउनलोड करें: इंस्टॉलर, पोर्टेबल पैकेज और SHA-256 डाइजेस्ट, या वेब ऐप को अपने ब्राउज़र में चलाएँ।
+seotitle: Windows, macOS और Linux के लिए NotepadEX डाउनलोड करें | NotepadEX
+updated: 2026-12-10
+---
+<h1 class="title">डाउनलोड</h1>
+<div class="notice">
+  <p class="label">मौजूदा संस्करण: {{version}}</p>
+  <p class="actions">{{buttons}}</p>
+  <p class="small">पोर्टेबल पैकेज, वेब ऐप पैकेज और SHA-256 डाइजेस्ट <a href="{{latest}}">v{{version}} रिलीज़ पेज</a> पर हैं। पहला बिल्ड अभी कोड-साइन या notarized नहीं है, इसलिए Windows और macOS इसे खोलने से पहले एक बार पूछते हैं।</p>
+</div>
+
+<h2 class="heading">सभी रिलीज़</h2>
+{{releases}}
+
+<h2 class="heading">एक रिलीज़ में क्या होता है</h2>
+<p>रिलीज़ GitHub Actions द्वारा किसी संस्करण टैग से बनाई जाती हैं और <a href="{{repo}}/releases">GitHub रिलीज़ पेज</a> पर प्रकाशित होती हैं। हर रिलीज़ का यहाँ एक पेज है, जिसमें उसकी फ़ाइलें और बदलावों की सूची है।</p>
+<div class="table-wrap">
+<table>
+  <thead><tr><th>फ़ाइल</th><th>यह क्या है</th></tr></thead>
+  <tbody>
+    <tr><td><code>NotepadEX-&lt;version&gt;-x64.msi</code></td><td>64-बिट Windows 10 या बाद के लिए इंस्टॉलर। यह पुराने संस्करण की जगह ले लेता है, और .md व .txt फ़ाइलों को NotepadEX से खुलवा सकता है।</td></tr>
+    <tr><td><code>NotepadEX-&lt;version&gt;-x64.zip</code></td><td>64-बिट Windows 10 या बाद के लिए पोर्टेबल पैकेज। इसे कहीं भी अनज़िप करें और अंदर का प्रोग्राम चलाएँ।</td></tr>
+    <tr><td><code>NotepadEX-&lt;version&gt;-macos-universal.dmg</code>, <code>.zip</code></td><td>Apple silicon और Intel Mac के लिए macOS ऐप। इसे Applications में खींचें।</td></tr>
+    <tr><td><code>notepadex_&lt;version&gt;_amd64.deb</code></td><td>64-बिट Debian, Ubuntu और उनसे बने सिस्टम के लिए पैकेज।</td></tr>
+    <tr><td><code>NotepadEX-&lt;version&gt;-linux-x64.tar.gz</code></td><td>GTK 3 वाले 64-बिट Linux के लिए पोर्टेबल पैकेज।</td></tr>
+    <tr><td><code>NotepadEX-&lt;version&gt;-web.zip</code></td><td>स्टैटिक फ़ाइलों के रूप में वेब ऐप, आपके अपने सर्वर पर होस्ट करने के लिए।</td></tr>
+    <tr><td><code>*.sha256</code></td><td>ऊपर की हर फ़ाइल का SHA-256 डाइजेस्ट, डाउनलोड जाँचने के लिए।</td></tr>
+    <tr><td>सोर्स कोड</td><td>टैग किया गया सोर्स, zip और tar.gz के रूप में, GitHub से।</td></tr>
+  </tbody>
+</table>
+</div>
+<p class="muted small">32-बिट x86 और ARM64 बिल्ड अभी उपलब्ध नहीं हैं।</p>
+
+<h2 class="heading" id="web-app">वेब ऐप</h2>
+<p><a href="/app/">NotepadEX वेब ऐप</a> वही प्रोग्राम आपके ब्राउज़र में चलाता है, कुछ भी इंस्टॉल किए बिना। फ़ोन या टैबलेट पर, इसे ऐप की तरह खोलने के लिए होम स्क्रीन पर जोड़ें।</p>
+
+<h2 class="heading" id="build-from-source">सोर्स से बिल्ड करें</h2>
+<p>आपको स्टेबल <a href="https://rustup.rs/">Rust</a> टूलचेन चाहिए। Windows पर, साथ में वे MSVC बिल्ड टूल भी जिन्हें <code>rustup</code> इंस्टॉल करने की पेशकश करता है।</p>
+<pre><code>git clone https://github.com/iairu/notepadex
+cd notepadex
+cargo build --release</code></pre>
+<p>प्रोग्राम <code>target/release/</code> में लिखा जाता है।</p>

@@ -1,0 +1,29 @@
+<!--
+title: Localizar em arquivos
+seo: Localize e substitua em arquivos e pastas
+description: Pesquise e substitua em uma pasta e suas subpastas com Localizar em arquivos: filtros, pastas ocultas, Procurar nos projetos e arquivos que você não abriu.
+-->
+<p>Localizar em arquivos pesquisa todos os arquivos de uma pasta sem abri-los e lista as ocorrências no painel de <a href="/docs/search/search-results/">resultados da pesquisa</a>. Pressione <kbd>Ctrl+Shift+F</kbd> ou escolha <b>Localizar &gt; Localizar em arquivos</b>.</p>
+<figure><img src="/docs-img/search-results.webp" alt="O painel de resultados da pesquisa abaixo do editor listando ocorrências de uma palavra em vários arquivos Rust, agrupadas por arquivo com os números de linha e a palavra encontrada destacada"><figcaption>Resultados de Localizar em arquivos, agrupados por arquivo.</figcaption></figure>
+
+<h2>Pesquisar em uma pasta</h2>
+<ol class="steps" data-howto="Pesquisar em todos os arquivos de uma pasta com o NotepadEX">
+<li>Pressione <kbd>Ctrl+Shift+F</kbd>.</li>
+<li>Digite o que procurar em <b>Localizar</b>.</li>
+<li>Em <b>Filtros</b>, liste os arquivos a pesquisar, separados por espaços: <code>*.rs *.toml</code>, ou <code>*.*</code> para todos os arquivos. Comece um filtro com <code>!</code> para deixar arquivos de fora: <code>*.* !*.min.js</code>. Um filtro como <code>!\target</code> deixa uma pasta de fora.</li>
+<li>Em <b>Pasta</b>, escolha a pasta com o botão <b>…</b>, ou clique em <b>&lt;&lt;</b> para usar a pasta do documento atual.</li>
+<li>Marque <b>Incluir subpastas</b> para pesquisar abaixo dela, e <b>Incluir pastas ocultas</b> para incluir pastas como <code>.git</code>.</li>
+<li>Clique em <b>Localizar todos</b>.</li>
+</ol>
+<p>Diferenciar maiúsculas, palavra inteira e o modo de pesquisa, inclusive <a href="/docs/search/regular-expressions/">expressões regulares</a>, funcionam como em um único documento.</p>
+
+<h2>Substituir em arquivos</h2>
+<p>Preencha <b>Substituir por</b> e clique em <b>Substituir nos arquivos</b>. O NotepadEX pede confirmação e depois altera e salva todos os arquivos com ocorrências, inclusive os que não estão abertos.</p>
+<div class="callout warn"><p><b>Substituir nos arquivos não pode ser desfeito</b> nos arquivos que não estavam abertos, porque eles são salvos na hora. Use <b>Localizar todos</b> antes para conferir as ocorrências, e trabalhe em uma pasta sob o git, onde o <a href="/docs/code/git/">Git</a> mostra e reverte as alterações.</p></div>
+
+<h2>Procurar nos projetos</h2>
+<p>A aba <b>Procurar nos projetos</b> pesquisa os arquivos dos <a href="/docs/files/workspace-and-projects/">Painéis de Projeto</a> em vez de uma pasta. Marque o Painel de Projeto 1, 2 ou 3 e depois <b>Localizar todos</b> ou <b>Substituir nos projetos</b>.</p>
+
+<h2>Pastas de rede</h2>
+<p>Abrir arquivos em um compartilhamento de rede (<code>\\server\share</code>) faz o Windows entrar nesse servidor. Antes de o NotepadEX abrir sozinho caminhos assim, por exemplo a partir de uma sessão, ele mostra um <b>Aviso de Caminho de Rede</b>, em que você pode permitir o servidor uma vez ou sempre.</p>
+<figure><img src="/docs-img/network-path-warning.webp" alt="A caixa de diálogo Aviso de Caminho de Rede perguntando se deve carregar um arquivo de um servidor de rede, com Skip, Always load from this server e Always load network paths"><figcaption>O Aviso de Caminho de Rede.</figcaption></figure>

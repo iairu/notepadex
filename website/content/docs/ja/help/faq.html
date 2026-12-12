@@ -1,0 +1,29 @@
+<!--
+title: よくある質問
+nav: FAQ
+seo: NotepadEX のよくある質問
+description: NotepadEX についてよくある質問への回答: Notepad++ との関係、費用、対応システム、プラグイン、プライバシー、AI、ヘルプの得方。
+-->
+<p>よく寄せられる質問への短い回答です。その他のことは、<a href="{{newissue}}">Issue を作成していただければ</a>折り返しご連絡します。</p>
+
+<h2 id="about">NotepadEX について</h2>
+<details class="faq"><summary>NotepadEX とは何ですか？</summary><p>拡張できるように作られた、Rust による Notepad++ の作り直しです。Notepad++ のメニュー、ダイアログ、設定、ショートカットはそのままに、Windows、macOS、Linux、ブラウザーで動作し、新しいエディターが備える機能を加えています。コマンドパレット、言語サーバー、git、ターミナル、Zed 拡張機能、AI アシスタント向けの MCP サーバーです。</p></details>
+<details class="faq"><summary>NotepadEX は Notepad++ のチームが作っていますか？</summary><p>いいえ。NotepadEX は独立したプロジェクトです。翻訳やテーマなど Notepad++ のオープンソースのリソースを GNU GPL に基づいて再利用しており、バージョン情報ダイアログで Notepad++ のクレジットを表示しています。</p></details>
+<details class="faq"><summary>NotepadEX は無料ですか？</summary><p>はい。NotepadEX は GNU General Public License バージョン 3 のフリーソフトウェアです。有料版はなく、アカウントも不要です。</p></details>
+<details class="faq"><summary>どのシステムで動作しますか？</summary><p>Windows（x64）、macOS（Apple シリコンと Intel）、Linux、そして notepadex.com/app の Web アプリを通じて最新のブラウザーで動作します。<a href="/docs/getting-started/install/">NotepadEX のインストール</a>を参照してください。</p></details>
+<details class="faq"><summary>Notepad++ の設定を使えますか？</summary><p>はい。NotepadEX は Notepad++ のファイル（config.xml、shortcuts.xml、stylers.xml、テーマ、セッション、ワークスペース）を読み込みます。<a href="/docs/getting-started/coming-from-notepad-plus-plus/">Notepad++ から移行する</a>を参照してください。</p></details>
+
+<h2 id="features">機能</h2>
+<details class="faq"><summary>Notepad++ のプラグインは動作しますか？</summary><p>Windows では、NotepadEX は Notepad++ のプラグイン DLL を読み込み、プラグイン管理でインストールできます。macOS と Linux では動作しませんが、組み込みの MIME Tools、Converter、NppExport は使え、残りの多くは Zed 拡張機能でまかなえます。<a href="/docs/extensions/notepad-plus-plus-plugins/">Notepad++ プラグイン</a>を参照してください。</p></details>
+<details class="faq"><summary>NotepadEX に AI はありますか？</summary><p>NotepadEX には独自のチャットはありません。組み込みの MCP サーバー（オンにするまでは無効）を使うと、Claude Code、Claude Desktop、Cursor、Copilot などのアシスタントが、開いている文書を読んだり編集したりできます。<a href="/docs/integrations/claude-mcp/">Claude を接続する</a>を参照してください。</p></details>
+<details class="faq"><summary>非常に大きなファイルを開けますか？</summary><p>はい。Notepad++ と同様に、環境設定 &gt; パフォーマンス で、指定したサイズを超えるファイルでは負荷の高い機能をオフにするので、大きなログでもすばやく開いてスクロールできます。</p></details>
+<details class="faq"><summary>Web アプリはファイルをアップロードしますか？</summary><p>いいえ。Web アプリはすべてブラウザー内で動作します。開いたファイルはデバイス上にとどまり、タブはブラウザーのストレージに保存されます。文書を送信するのは、オンにした場合の Dropbox 同期だけで、送信先もあなた自身の Dropbox だけです。</p></details>
+
+<h2 id="privacy">プライバシー</h2>
+<details class="faq"><summary>NotepadEX は私のデータを収集しますか？</summary><p>いいえ。テレメトリーもアカウントもありません。NotepadEX が接続するのは、新しいバージョンを確認するための GitHub と、Dropbox、GitHub Gist、チャットの Webhook、言語サーバーのダウンロードなど、自分で設定したサービスだけです。</p></details>
+<details class="faq"><summary>MCP サーバーには誰がアクセスできますか？</summary><p>自分のコンピューター上のプログラムだけです。既定では無効で、127.0.0.1 だけで待ち受け、Web ページからのリクエストは拒否します。アシスタントには文書の読み取りだけを許可し、変更を禁止することもできます。</p></details>
+
+<h2 id="support">サポート</h2>
+<details class="faq"><summary>ヘルプを得るにはどうすればよいですか？</summary><p>GitHub で新しい Issue を作成していただければ、折り返しご連絡します。GitHub の Issue が NotepadEX の主なサポート窓口です。<a href="/docs/help/get-help/">ヘルプを得る</a>を参照してください。</p></details>
+<details class="faq"><summary>機能を提案したり、フィードバックを送ったりするには？</summary><p>NotepadEX で ? &gt; Submit Feedback... を選ぶか、GitHub で機能の要望を作成してください。</p></details>
+<details class="faq"><summary>どうすれば協力できますか？</summary><p>バグの報告、機能の提案、翻訳、プルリクエストの送信をお願いします。コードは <a href="{{repo}}">GitHub</a> にあります。</p></details>

@@ -1,0 +1,30 @@
+<!--
+title: Autocompletar e dicas de parâmetros
+nav: Autocompletar
+seo: Autocompletar e dicas de parâmetros no NotepadEX
+description: Complete palavras e funções no NotepadEX, veja dicas de parâmetros, complete caminhos e feche parênteses e aspas automaticamente.
+-->
+<p>O NotepadEX oferece dois tipos de sugestões. O clássico completa palavras do documento e as funções do arquivo de API da linguagem, como no Notepad++. Quando um <a href="/docs/code/language-servers/">servidor de linguagem</a> está rodando para o arquivo, as sugestões dele, com tipos e documentação, entram na lista.</p>
+<figure><img src="/docs-img/lsp-completion.webp" alt="Um arquivo Go com a lista de sugestões aberta depois de fmt.Pr, listando Print, Printf, Println e outras com suas assinaturas, e um sublinhado de diagnóstico acima"><figcaption>Sugestões do servidor de linguagem Go, com a assinatura de cada função.</figcaption></figure>
+
+<figure><img src="/docs-img/prefs-auto-completion.webp" alt="A página Autocompletar das Preferências com autocompletar a cada entrada, completar função e palavra, o caractere a partir do qual começar, as teclas de Inserir seleção e os pares de Autoinserir"><figcaption>Preferências &gt; Autocompletar.</figcaption></figure>
+
+<h2>Completar enquanto digita</h2>
+<p>Em <b>Preferências &gt; Autocompletar</b>, marque <b>Habilitar autocompletar para cada entrada</b> e escolha <b>Completar função</b>, <b>Completar palavra</b> ou <b>Completar função e palavra</b>, e a partir de qual caractere a lista aparece. <b>Ignorar números</b> deixa os números fora da lista de palavras.</p>
+<p>Na lista, <kbd>Enter</kbd> ou <kbd>Tab</kbd> insere o item selecionado (a página define quais teclas fazem isso), e <kbd>Esc</kbd> a fecha.</p>
+
+<h2>Completar quando pedir</h2>
+<table>
+<thead><tr><th>Comando (Editar &gt; Autocompletar)</th><th>Teclas</th></tr></thead>
+<tbody>
+<tr><td>Completar função</td><td><kbd>Ctrl+Space</kbd></td></tr>
+<tr><td>Completar palavra</td><td><kbd>Ctrl+Enter</kbd></td></tr>
+<tr><td>Dica de parâmetros da função</td><td><kbd>Ctrl+Shift+Space</kbd></td></tr>
+<tr><td>Dica de parâmetros anterior / seguinte</td><td><kbd>Alt+Up</kbd> / <kbd>Alt+Down</kbd></td></tr>
+<tr><td>Completar caminho de arquivo/diretório</td><td><kbd>Ctrl+Alt+Space</kbd></td></tr>
+</tbody>
+</table>
+<p>Com um servidor de linguagem, <kbd>Ctrl+Space</kbd> mostra as sugestões do servidor, e a dica de parâmetros abre sozinha quando você digita <code>(</code> ou <code>,</code>, com o parâmetro atual em negrito.</p>
+
+<h2>Pares e tags</h2>
+<p>Em <b>Autoinserir</b>, na mesma página, o NotepadEX pode fechar o que você abre: <code>( )</code>, <code>[ ]</code>, <code>{ }</code>, <code>" "</code> e <code>' '</code>, até três pares definidos por você, e a tag de fechamento em HTML e XML (<code>&lt;p&gt;</code> acrescenta <code>&lt;/p&gt;</code>).</p>

@@ -1,0 +1,47 @@
+<!--
+title: Zakładki, oznaczenia i wyróżnianie
+nav: Zakładki i wyróżnianie
+seo: Zakładki, oznaczenia i inteligentne wyróżnianie
+description: Zakładki w NotepadEX, oznaczanie wyników wyszukiwania, pięć stylów kolorowania słów, inteligentne wyróżnianie, historia zmian i ukrywanie linii.
+-->
+<p>NotepadEX ma kilka sposobów na wyróżnienie miejsc w dokumencie: zakładki na liniach, kolorowe oznaczenia tekstu, automatyczne wyróżnianie słowa pod kursorem i historię zmian na marginesie.</p>
+
+<h2>Zakładki</h2>
+<p>Zakładka to niebieski znacznik na marginesie, do którego można przeskoczyć.</p>
+<table>
+<thead><tr><th>Aby</th><th>Użyj</th></tr></thead>
+<tbody>
+<tr><td>Ustawić lub usunąć zakładkę</td><td><kbd>Ctrl+F2</kbd> lub kliknij margines zakładek</td></tr>
+<tr><td>Przejść do następnej / poprzedniej zakładki</td><td><kbd>F2</kbd> / <kbd>Shift+F2</kbd></td></tr>
+<tr><td>Dodać zakładkę do każdej pasującej linii</td><td><b>Szukaj &gt; Oznacz</b> z zaznaczoną opcją <b>Oznacz zakładką</b></td></tr>
+</tbody>
+</table>
+<p><b>Szukaj &gt; Zakładki</b> działa też na wszystkich liniach z zakładkami naraz: usuwa wszystkie zakładki, wycina, kopiuje lub usuwa linie z zakładkami, wkleja w ich miejsce, usuwa każdą linię, która <i>nie</i> ma zakładki, lub odwraca zakładki. Razem z funkcją Oznacz to szybki sposób na zachowanie lub usunięcie każdej linii, która coś zawiera.</p>
+<figure><img src="/docs-img/bookmarks-symbols.webp" alt="Krótki plik Rust z zakładkami na marginesie, widocznymi symbolami końca linii i OVR na pasku stanu oznaczającym tryb nadpisywania"><figcaption>Zakładki na marginesie.</figcaption></figure>
+
+<h2>Oznaczanie każdego wystąpienia</h2>
+<p><b>Szukaj &gt; Oznacz</b> (<kbd>Ctrl+M</kbd>) otwiera kartę Oznacz okna wyszukiwania. Wpisz, czego szukasz, z tymi samymi opcjami co w Znajdź (uwzględnianie wielkości liter, całe słowa, wyrażenie regularne), i kliknij <b>Oznacz wszystko</b>. Każde wystąpienie otrzymuje czerwony styl oznaczenia. Zaznacz <b>Nie zapisuj w historii</b>, aby najpierw usunąć wcześniejsze oznaczenia, i <b>Oznacz zakładką</b>, aby dodać zakładki także do linii. <b>Kopiuj oznaczony tekst</b> kopiuje wszystkie wystąpienia.</p>
+
+<h2>Style wyróżniania</h2>
+<p>Pięć kolorów oznacza słowa tak długo, jak ich potrzebujesz, na przykład aby śledzić kilka zmiennych w pliku.</p>
+<ul>
+<li><b>Szukaj &gt; Wyróżnij wszystko</b> koloruje każde wystąpienie zaznaczonego słowa stylem od 1 do 5.</li>
+<li><b>Szukaj &gt; Wyróżnij jedno</b> koloruje tylko zaznaczenie.</li>
+<li><b>Szukaj &gt; Przejdź niżej / Przejdź wyżej</b> przechodzi do następnego lub poprzedniego tekstu w danym stylu: <kbd>Ctrl+1</kbd> do <kbd>Ctrl+5</kbd> oraz <kbd>Ctrl+0</kbd> dla stylu oznaczenia, z <kbd>Shift</kbd>, aby iść w górę.</li>
+<li><b>Szukaj &gt; Kopiuj ostylowany tekst</b> kopiuje tekst jednego stylu lub wszystkich.</li>
+<li><b>Szukaj &gt; Usuń wyróżnienia</b> usuwa jeden styl lub wszystkie.</li>
+</ul>
+<p>Menu kontekstowe edytora ma te same polecenia. Kolory ustawisz w <b>Ustawienia &gt; Konfigurator stylów &gt; Global Styles</b>.</p>
+
+<h2>Inteligentne wyróżnianie</h2>
+<p>Gdy zaznaczysz słowo lub klikniesz je dwukrotnie, każde inne jego wystąpienie na ekranie zostaje wyróżnione na zielono. Strona <b>Ustawienia &gt; Podświetlanie</b> określa, czy funkcja jest włączona, czy uwzględnia wielkość liter i tylko całe słowa, czy stosuje opcje okna wyszukiwania oraz czy wyróżnia też w drugim widoku. Gdy działa serwer języka, wystąpienia symbolu pod kursorem są wyróżniane w ten sam sposób.</p>
+<p>Ta sama strona włącza wyróżnianie pasującego znacznika HTML lub XML i jego atrybutów.</p>
+
+<h2>Historia zmian</h2>
+<p>Margines pokazuje, które linie zmieniono od otwarcia pliku: pomarańczowe to zmiany jeszcze niezapisane, zielone to zmiany zapisane. <b>Szukaj &gt; Historia zmian</b> przechodzi do następnej lub poprzedniej zmiany albo czyści historię. Rodzaj znacznika ustawisz w <b>Ustawienia &gt; Marginesy i krawędzie &gt; Historia zmian</b>. Zmiany względem gita opisuje strona <a href="/docs/code/git/">Git</a>.</p>
+
+<h2>Ukrywanie linii</h2>
+<p><b>Widok &gt; Ukryj zaznaczone linie</b> (<kbd>Alt+H</kbd>) ukrywa zaznaczone linie. Dwie strzałki na marginesie oznaczają to miejsce; kliknij je, aby ponownie pokazać linie.</p>
+
+<h2>Szukanie znaków z zakresu</h2>
+<p><b>Szukaj &gt; Szukaj znaków z zakresu</b> znajduje znaki według kodu: znaki spoza ASCII (od 128 do 255), znaki ASCII (od 0 do 127) lub dowolny podany zakres. To szybki sposób na znalezienie przypadkowego znaku spoza ASCII w pliku, w którym nie powinno go być.</p>

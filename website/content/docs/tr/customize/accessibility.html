@@ -1,0 +1,32 @@
+<!--
+title: Erişilebilirlik ve ekran okuyucular
+nav: Erişilebilirlik
+seo: Erişilebilirlik: ekran okuyucular ve klavye
+description: NotepadEX, her sistemin erişilebilirlik arayüzü üzerinden ekran okuyucularla (Narrator, NVDA, JAWS, VoiceOver, Orca) çalışır ve tamamen klavyeyle kullanılabilir.
+-->
+<p>NotepadEX, penceresini her sistemin kendi erişilebilirlik arayüzü üzerinden ekran okuyuculara tarif eder ve yaptığı her şeye klavyeden ulaşılabilir.</p>
+
+<h2 id="screen-readers">Ekran okuyucular</h2>
+<div class="os">
+<div data-os="windows" data-label="Windows"><p>NotepadEX, Narrator, NVDA ve JAWS'ın okuduğu UI Automation'ı konuşur.</p></div><!-- /panel -->
+<div data-os="mac" data-label="macOS"><p>NotepadEX, VoiceOver'ın okuduğu NSAccessibility'yi konuşur.</p></div><!-- /panel -->
+<div data-os="linux" data-label="Linux"><p>NotepadEX, Orca'nın okuduğu AT-SPI'yi konuşur.</p></div><!-- /panel -->
+<div data-os="web" data-label="Web uygulaması"><p>Web uygulaması bir tuval (canvas) üzerine çizer. Ekran okuyucu desteği masaüstü programınınkinden daha sınırlıdır; ekran okuyucuyla masaüstü programını kullanın.</p></div><!-- /panel -->
+</div><!-- /os -->
+<p>Düğmeler, onay kutuları, düzenleme alanları ve menüler kendilerini tarif eder. NotepadEX kendi çizdiklerini de tarif eder: düzenleyicinin metni ve imleci, sekmeler, pencere düğmeleri ve iletişim kutularının metinleri. Tarif yalnızca bir ekran okuyucu istediğinde oluşturulur; bu yüzden hiçbiri çalışmıyorken hiçbir maliyeti yoktur.</p>
+
+<h2 id="keyboard">Klavye</h2>
+<ul>
+<li>Her menü komutuna, Tercihler'in her ayarına ve her açık belgeye <a href="/docs/customize/title-bar-and-palette/">komut paletinden</a> (<kbd>Ctrl+Shift+P</kbd>) ulaşılabilir.</li>
+<li><kbd>Alt</kbd> ya da <kbd>F10</kbd> menü çubuğunu açar ve altı çizili harfler Notepad++'taki gibi çalışır.</li>
+<li>Her kısayol <a href="/docs/customize/keyboard-shortcuts/">Kısayol Eşleyici</a> içinde değiştirilebilir.</li>
+</ul>
+
+<h2 id="seeing">Metni görmek</h2>
+<ul>
+<li>Metni <kbd>Ctrl</kbd> ve fare tekerleğiyle ya da <b>Görünüm &gt; Yakınlaştır</b> ile büyütün; <b>Varsayılan Uzaklığa Geri Dön</b> eski hâline getirir.</li>
+<li><b>Ayarlar &gt; Stil Yapılandırıcı</b> içinde (Global Styles, Global override) daha büyük bir yazı tipi, Tercihler'in <b>Genel</b> sayfasında da daha büyük bir iletişim kutusu yazı tipi ayarlayın.</li>
+<li><b>Tercihler &gt; Düzenleme 1</b> içinde imleci genişletin ve yanıp sönme hızını değiştirin; geçerli satırı bir arka planla ya da bir çerçeveyle vurgulayın.</li>
+<li><a href="/docs/customize/dark-mode-and-styles/">Koyu Mod</a> içinde açık ya da koyu modu veya kendi yüksek karşıtlıklı renklerinizi seçin.</li>
+</ul>
+<p>Ulaşamadığınız ya da duyamadığınız bir şey mi var? <a href="{{newissue}}">Bir sorun kaydı açın</a>: erişilebilirlik sorunları birer hatadır.</p>

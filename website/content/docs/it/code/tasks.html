@@ -1,0 +1,42 @@
+<!--
+title: Task e runnable
+nav: Task
+seo: Esegui task, test e build in NotepadEX
+description: Esegui comandi di build, test e script come task in NotepadEX, con i file tasks.json di Zed e VS Code, i pulsanti play accanto a test e main, e il menu Esegui.
+-->
+<p>Un task è un comando con un nome, come <code>cargo test</code> o <code>npm run build</code>, che viene eseguito in un terminale tutto suo sotto l'editor. NotepadEX legge i task nel formato di Zed, converte quelli di VS Code e include task già pronti per i linguaggi più comuni.</p>
+<figure><img src="/docs-img/tasks-palette.webp" alt="La palette dei comandi dopo aver digitato un punto esclamativo, con task come Run main, Check, Test e Clean e i relativi comandi"><figcaption><code>!</code> nella palette elenca i task che puoi eseguire.</figcaption></figure>
+
+<h2>Eseguire un task</h2>
+<ul>
+<li><b>Esegui &gt; Run Task</b>, oppure <code>!</code> nella palette dei comandi, elenca i task, con l'ultimo eseguito in cima. Scegline uno e premi <kbd>Enter</kbd>.</li>
+<li><b>Esegui &gt; Rerun Last Task</b> esegue di nuovo l'ultimo.</li>
+<li><b>Esegui &gt; Stop Task</b> ferma quello in esecuzione.</li>
+</ul>
+<p>L'output del task compare nel pannello del <a href="/docs/code/terminal/">terminale</a>, segnato con ▶ durante l'esecuzione, ✓ se è riuscito e ✗ se è fallito.</p>
+
+<h2>Runnable: il ▶ nel margine</h2>
+<p>NotepadEX trova nel codice i test, le funzioni <code>main</code> e gli script di <code>package.json</code>, e mette un ▶ nel margine accanto a ciascuno. Fai clic su di esso, oppure usa <b>Esegui &gt; Run Runnable at Caret</b>, per eseguire quel singolo test o programma.</p>
+<figure><img src="/docs-img/tasks-runnable.webp" alt="Un file Rust con i segni play nel margine accanto a main e a due test, e il terminale sotto con l'output di cargo test per un test"><figcaption>Esecuzione di un singolo test Rust dal ▶ accanto a esso.</figcaption></figure>
+
+<h2>Task integrati</h2>
+<p>Ogni linguaggio ha i suoi: Rust ha Check, Run e Test con cargo; Python esegue il file; Go, JavaScript, Bash, C e altri hanno i propri. Compaiono quando il file e i relativi strumenti sono adatti.</p>
+
+<h2>I tuoi task: tasks.json</h2>
+<p><b>Esegui &gt; Edit Project Tasks</b> apre il <code>.zed/tasks.json</code> del progetto; <b>Edit Global Tasks</b> apre <code>tasks.json</code> nella cartella delle impostazioni, valido per tutti i progetti. Viene letto anche <code>.vscode/tasks.json</code>.</p>
+<pre><code>[
+  {
+    "label": "Serve the site",
+    "command": "python3 -m http.server -d dist",
+    "cwd": "$ZED_WORKTREE_ROOT/website"
+  },
+  {
+    "label": "Lint this file",
+    "command": "eslint",
+    "args": ["$ZED_FILE"]
+  }
+]</code></pre>
+<p>I comandi possono usare le variabili di Zed, come <code>$ZED_FILE</code> (il percorso del file), <code>$ZED_WORKTREE_ROOT</code> (la cartella del progetto), <code>$ZED_ROW</code> (la riga del cursore) e <code>${ZED_SELECTED_TEXT:default}</code>. Un task le cui variabili non hanno valore non viene proposto. Un task con <code>"tags": ["rust-test"]</code> viene proposto anche dal ▶ dei test Rust.</p>
+
+<h2>Il classico menu Esegui</h2>
+<p><b>Esegui &gt; Esegui</b> (<kbd>F5</kbd>) è quello di Notepad++: scrivi un comando con variabili come <code>$(FULL_CURRENT_PATH)</code> ed eseguilo, oppure <b>Salva</b>lo con un nome e una scorciatoia in fondo al menu Esegui. Questi comandi avviano un programma ma non ne mostrano l'output; i task sì.</p>

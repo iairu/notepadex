@@ -1,0 +1,95 @@
+<!--
+title: Мовні сервери
+seo: Мовні сервери (LSP): автодоповнення
+description: NotepadEX запускає й встановлює мовні сервери для автодоповнення, підказок, переходу до визначень, посилань, перейменування й діагностики.
+-->
+<p>Мовний сервер — це програма, яка глибоко розуміє одну мову: вона знає, де визначено функцію, який тип має змінна і в яких рядках є помилки. NotepadEX запускає потрібний мовний сервер для файлу в активній вкладці, як це роблять Zed і VS Code, і сам установлює його під час першого використання. Він знає близько 70 серверів — від rust-analyzer і clangd до Pyright, gopls і сервера TypeScript.</p>
+<figure><img src="/docs-img/lsp-completion.webp" alt="Файл Go з підкресленою помилкою, її повідомлення у спливній підказці та відкритий список автодоповнення gopls"><figcaption>gopls у файлі Go: діагностика, її підказка й автодоповнення.</figcaption></figure>
+
+<h2>Що ви отримуєте без жодних дій</h2>
+<ul>
+<li><b>Діагностика:</b> помилки й попередження підкреслено хвилястою лінією; наведіть на них мишу, щоб прочитати. Рядок стану показує їхню кількість.</li>
+<li><b>Підказки при наведенні:</b> наведіть мишу на назву, щоб побачити її тип і документацію.</li>
+<li><b>Автодоповнення</b> під час введення або за <kbd>Ctrl+Space</kbd>, а також <b>підказки параметрів</b> після <code>(</code> і <code>,</code>.</li>
+<li><b>Перехід до визначення:</b> <kbd>Ctrl</kbd>+клацання на назві.</li>
+<li>Інші входження символу під курсором підсвічуються.</li>
+<li><a href="/docs/code/outline-and-breadcrumbs/">Список функцій, breadcrumbs</a> і згортання використовують те, як сервер бачить файл.</li>
+</ul>
+
+<h2>Команди</h2>
+<p>Решта є в меню <b>Плагіни &gt; Language Server</b>, де Notepad++ тримає те, що додають плагіни, а також у палітрі команд як <b>Language Server: …</b>.</p>
+<table>
+<thead><tr><th>Команда</th><th>Що вона робить</th></tr></thead>
+<tbody>
+<tr><td>Go to Definition, Declaration, Type Definition, Implementation</td><td>Переходить туди; якщо місць кілька, їх перелічено на панелі результатів пошуку</td></tr>
+<tr><td>Find All References</td><td>Перелічує всі використання на панелі результатів пошуку, згруповані за файлами</td></tr>
+<tr><td>Go to Symbol in Document / in Project</td><td>Палітра з <code>@</code> (структура цього файлу) або <code>#</code> (символи всього проєкту)</td></tr>
+<tr><td>Show Calls To / From, Show Supertypes / Subtypes</td><td>Ієрархія викликів і типів</td></tr>
+<tr><td>Rename Symbol</td><td>Перейменовує в усьому проєкті; файли, які не були відкриті, відкриваються незбереженими, щоб ви могли переглянути зміну й скасувати її</td></tr>
+<tr><td>Code Actions</td><td>Швидкі виправлення, рефакторинги та code lens рядка</td></tr>
+<tr><td>Organize Imports, Format Document, Format Selection</td><td>Застосовуються як один крок скасування</td></tr>
+<tr><td>Show Parameter Info</td><td>Сигнатура з поточним параметром, виділеним жирним</td></tr>
+<tr><td>Expand Selection, Shrink Selection</td><td>Розширює виділення до охопного виразу, інструкції, блоку…</td></tr>
+<tr><td>Open Link at Caret</td><td>Відкриває посилання, яке сервер знайшов у документі</td></tr>
+<tr><td>Show Problems</td><td>Усі помилки й попередження проєкту на панелі результатів пошуку</td></tr>
+<tr><td>Inlay Hints, Semantic Highlighting, Code Lenses, Format on Save</td><td>Перемикачі; підказки й lens відображаються після кінця свого рядка</td></tr>
+</tbody>
+</table>
+<figure><img src="/docs-img/lsp-symbols-inlay.webp" alt="Вбудовані підказки після викликів функцій Rust з типами параметрів і палітра, що перелічує символи файлу після введення @"><figcaption>Вбудовані підказки та <code>@</code> у палітрі для символів файлу.</figcaption></figure>
+
+<h2>Як установлюються сервери</h2>
+<p>Коли ви відкриваєте файл, сервера для якого немає на комп'ютері, NotepadEX один раз установлює його у фоновому режимі й запускає, щойно той буде готовий. Рядок стану показує поступ.</p>
+<table>
+<thead><tr><th>Тип</th><th>Як</th><th>Приклади</th></tr></thead>
+<tbody>
+<tr><td>Завантажувані</td><td>Найновіший випуск для вашої системи з випусків сервера на GitHub</td><td>rust-analyzer, clangd, lua-language-server, texlab, Eclipse JDT LS</td></tr>
+<tr><td>npm</td><td>Установлюються через npm. Якщо на комп'ютері немає Node.js, NotepadEX спершу завантажує власну копію Node.js LTS</td><td>Pyright, сервери TypeScript, HTML, CSS і JSON, bash-language-server, ESLint, Tailwind CSS</td></tr>
+<tr><td>go, cargo, pip, gem, dotnet</td><td>Установлює відповідний інструментарій, якщо він є на комп'ютері</td><td>gopls, ruby-lsp, cmake-language-server, OmniSharp</td></tr>
+<tr><td>Вручну</td><td>Рядок стану підкаже, що встановити</td><td>Haskell (ghcup), OCaml (opam), Swift (постачається з інструментарієм)</td></tr>
+</tbody>
+</table>
+<p>Сервери зберігаються в <code>lsp-servers</code> у теці налаштувань. Сервер, який уже є у вашому <code>PATH</code>, завжди має перевагу над завантаженим, тож використовується версія, яку ви встановили самі. Щоб установлювати сервери лише на запит, задайте <code>"auto_install": false</code> (див. нижче) і скористайтеся <b>Language Server: Install for This Language</b> у палітрі.</p>
+<p>Деякі сервери працюють поруч з основним: ESLint, Tailwind CSS і Biome — поруч із сервером TypeScript, Ruff — поруч із Pyright. ESLint, Tailwind CSS і Biome запускаються лише в проєктах, де є їхній файл конфігурації.</p>
+
+<h2>Налаштування: lsp.json</h2>
+<p><b>Плагіни &gt; Language Server &gt; Settings (lsp.json)</b> або <b>Language Server: Settings</b> у палітрі відкриває <code>lsp.json</code> у теці налаштувань. У ньому можна вимикати сервери, змінювати їхній командний рядок, передавати налаштування й додавати сервери для інших мов:</p>
+<pre><code>{
+  "format_on_save": true,
+  "inlay_hints": true,
+  "semantic_tokens": false,
+  "code_lens": false,
+  "auto_install": true,
+  "servers": {
+    "pyright": { "enabled": false },
+    "rust-analyzer": { "settings": { "rust-analyzer": { "checkOnSave": true } } },
+    "my-tcl": { "command": "/opt/tcl-ls", "args": ["--stdio"], "languages": ["tcl"] }
+  },
+  "languages": { "python": ["pylsp"] }
+}</code></pre>
+<ul>
+<li><code>servers.&lt;name&gt;.enabled</code> вимикає сервер.</li>
+<li><code>command</code> і <code>args</code> запускають сервер по-своєму або додають сервер, якого NotepadEX не знає.</li>
+<li><code>settings</code> передаються серверу, як у налаштуваннях VS Code чи Zed.</li>
+<li><code>languages</code> визначає, які сервери і в якому порядку використовує мова.</li>
+</ul>
+<p>Мовні сервери можуть постачати й розширення Zed; див. <a href="/docs/extensions/zed-extensions/">Розширення Zed</a>.</p>
+
+<h2>Примітки щодо платформ</h2>
+<div class="os">
+<div data-os="windows">
+<p>Для файлів усередині дистрибутива WSL NotepadEX запускає сервери, встановлені <i>в цьому дистрибутиві</i>, з <code>PATH</code> вашої оболонки входу. Див. <a href="/docs/code/wsl/">WSL</a>.</p>
+</div><!-- /panel -->
+<div data-os="mac,linux" data-label="macOS і Linux">
+<p>Першим використовується сервер із вашого <code>PATH</code>. Програми, запущені з Dock або меню застосунків, можуть отримати коротший <code>PATH</code>, ніж ваш термінал; якщо сервер, установлений у <code>~/.cargo/bin</code>, <code>~/go/bin</code> або через nvm, не знаходиться, вкажіть його повний шлях як <code>command</code> у <code>lsp.json</code> або запустіть NotepadEX із термінала.</p>
+</div><!-- /panel -->
+<div data-os="web">
+<p>У вебзастосунку мовних серверів немає: браузер не може запускати програми. Підсвічування, список функцій на основі синтаксичного дерева й завершення слів працюють і так.</p>
+</div><!-- /panel -->
+</div><!-- /os -->
+
+<h2>Якщо щось не працює</h2>
+<ul>
+<li>Рядок стану показує назву й стан сервера. Якщо там написано, що сервер не встановлено, скористайтеся підказкою або виконайте <b>Language Server: Install for This Language</b>.</li>
+<li>Багатьом серверам для нормальної роботи потрібен корінь проєкту: відкрийте теку проєкту через <b>Файл &gt; Відкрити теку як робочу область</b> або тримайте файл усередині його репозиторію git.</li>
+<li><b>Language Server: Restart</b> у палітрі перезапускає сервери файлу.</li>
+</ul>

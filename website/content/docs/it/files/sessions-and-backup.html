@@ -1,0 +1,45 @@
+<!--
+title: Sessioni, snapshot e backup
+nav: Sessioni e backup
+seo: Sessioni, snapshot di sessione e backup
+description: Come NotepadEX riapre i file e conserva le modifiche non salvate tra un avvio e l'altro, salva sessioni e crea copie .bak prima di sovrascrivere.
+-->
+<p>Chiudi NotepadEX con una dozzina di schede aperte, alcune mai salvate, e la volta successiva le riapre tutte, con il cursore dove lo avevi lasciato. Questa pagina spiega le impostazioni che stanno dietro a questo comportamento, in <b>Configurazione &gt; Preferenze &gt; Backup</b>, e i file di sessione che puoi salvare e caricare tu.</p>
+
+<figure><img src="/docs-img/prefs-backup.webp" alt="La pagina Backup delle Preferenze con Ricorda sessione corrente, Abilita snapshot di sessione e backup periodici ogni 7 secondi, la cartella di backup e Backup al Salvataggio"><figcaption>Preferenze &gt; Backup.</figcaption></figure>
+
+<h2 id="remember">Ricordare la sessione</h2>
+<p><b>Ricorda sessione corrente al prossimo avvio</b> (attivo di default) riapre i file che erano aperti quando hai chiuso NotepadEX, nello stesso ordine, con la loro codifica, i caratteri di fine riga e la posizione del cursore.</p>
+<p><b>Ricorda i file inaccessibili dalla sessione precedente</b> mantiene una scheda per un file che all'avvio manca, per esempio su un'unità non collegata, invece di scartarla.</p>
+<p>Per avviare una volta senza l'ultima sessione, esegui <code>notepadex -nosession</code>.</p>
+
+<h2 id="snapshot">Snapshot di sessione e backup periodico</h2>
+<p>Con <b>Abilita snapshot di sessione e backup periodici</b> attivo (il default), NotepadEX conserva anche le modifiche non salvate, e i documenti mai salvati, ogni pochi secondi (7 di default, impostabili accanto alla casella). Uscendo, quindi, non ti chiede se salvare: tutto torna com'era, ancora non salvato, anche dopo un crash o un'interruzione di corrente.</p>
+<div class="os">
+<div data-os="windows" data-label="Windows"><p>Lo snapshot è conservato in <code>%APPDATA%\NotepadEX\sessions\</code>, mostrato in sola lettura come <b>Cartella backup</b>.</p></div><!-- /panel -->
+<div data-os="mac" data-label="macOS"><p>Lo snapshot è conservato in <code>~/Library/Application Support/NotepadEX/sessions/</code>, mostrato in sola lettura come <b>Cartella backup</b>.</p></div><!-- /panel -->
+<div data-os="linux" data-label="Linux"><p>Lo snapshot è conservato in <code>~/.config/notepadex/sessions/</code>, mostrato in sola lettura come <b>Cartella backup</b>.</p></div><!-- /panel -->
+<div data-os="web" data-label="App web"><p>L'app web funziona sempre così: le schede e il testo non salvato sono conservati nello spazio di archiviazione del browser per questo sito. Cancellare i dati del sito nel browser li rimuove.</p></div><!-- /panel -->
+</div><!-- /os -->
+<p>Disattiva lo snapshot e NotepadEX torna a comportarsi come un editor classico: alla chiusura chiede per ogni documento non salvato.</p>
+
+<h2 id="session-files">Salvare e caricare file di sessione</h2>
+<p>Un file di sessione elenca un insieme di file aperti, così puoi passare da un intero progetto all'altro. <b>File &gt; Salva sessione...</b> scrive le schede aperte in un file, e <b>File &gt; Apri sessione...</b> apre i file di una sessione. Il formato è quello di Notepad++, quindi si caricano anche le sessioni di Notepad++.</p>
+<p>Per avviare con un file di sessione, passalo con <code>-openSession</code>: <code>notepadex -openSession work.session</code>. Per portare le schede aperte su un altro computer, usa le <a href="/docs/sync/synced-sessions/">sessioni sincronizzate</a>.</p>
+
+<h2 id="backup-on-save">Backup al salvataggio</h2>
+<p><b>Backup al Salvataggio</b> copia un file appena prima che Salva lo sovrascriva:</p>
+<table>
+<thead><tr><th>Scelta</th><th>La copia</th></tr></thead>
+<tbody>
+<tr><td>Nessuno</td><td>Nessuna copia (il default)</td></tr>
+<tr><td>Backup semplice</td><td><code>name.bak</code> accanto al file, sostituito a ogni salvataggio</td></tr>
+<tr><td>Backup dettagliato</td><td><code>nppBackup/name.YYYY-MM-DD_HHMMSS.bak</code> accanto al file, uno nuovo a ogni salvataggio</td></tr>
+</tbody>
+</table>
+<p>Spunta <b>Cartella di backup personalizzata</b> e scegli una cartella per tenere lì le copie. Per una cronologia dei salvataggi da sfogliare e confrontare, di solito è più comoda la <a href="/docs/files/local-history/">cronologia locale</a>.</p>
+
+<h2 id="network-paths">Percorsi di rete</h2>
+<p>Su Windows, aprire un file su una condivisione di rete (<code>\\server\share\...</code>) fa sì che Windows acceda a quel server con il tuo account, il che potrebbe consegnare le tue credenziali a un server di cui non ti fidi. Per questo, come Notepad++, NotepadEX chiede conferma con un <b>Network Path Warning</b> prima di aprire da solo un file del genere: dall'ultima sessione all'avvio, da <b>File &gt; Apri sessione</b>, da un'area di lavoro del Pannello Progetti o da un link <code>file://</code>. I file che apri tu con <b>File &gt; Apri</b> o dalla riga di comando si aprono senza chiedere.</p>
+<figure><img src="/docs-img/network-path-warning.webp" alt="La finestra Network Path Warning che chiede se caricare un file da una condivisione di rete"><figcaption>Il Network Path Warning.</figcaption></figure>
+<p>Le tue risposte, compresi i server che consenti sempre, sono conservate in <code>serverWhiteList.xml</code> nella cartella delle impostazioni.</p>

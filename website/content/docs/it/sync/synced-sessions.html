@@ -1,0 +1,44 @@
+<!--
+title: Sessioni sincronizzate
+seo: Sessioni sincronizzate: le tue finestre ovunque
+description: Con Dropbox attivo, ogni finestra di NotepadEX è una sessione nel tuo Dropbox. Apri, unisci o elimina le sessioni degli altri dispositivi.
+-->
+<p>Con la <a href="/docs/sync/dropbox-sync/">sincronizzazione Dropbox</a> attiva, ogni finestra di NotepadEX è una <b>sessione</b>: il suo insieme di documenti aperti, conservato nel tuo Dropbox con l'id della finestra. Un altro dispositivo può aprire la stessa sessione, unirla a una delle proprie finestre, oppure lasciarla stare.</p>
+<figure><img src="/docs-img/session-manager.webp" alt="La finestra Synced Sessions che elenca le sessioni di un Mac, un PC Windows e un iPhone, con i documenti di ciascuna, l'anteprima di uno e i pulsanti Open, Merge into this window e Delete"><figcaption>Configurazione &gt; Synced Sessions.</figcaption></figure>
+
+<h2 id="what-happens">Cosa succede all'avvio</h2>
+<div class="os">
+<div data-os="windows,mac,linux" data-label="Desktop">
+<ul>
+<li>All'avvio, NotepadEX cerca nel tuo Dropbox le sessioni che questo computer non ha mai avuto.</li>
+<li>Se ce n'è una, si apre in una finestra a sé. Se ce ne sono diverse, si apre invece la finestra <b>Synced Sessions</b>, così scegli tu cosa aprire.</li>
+<li>Le finestre che avevi aperto l'ultima volta tornano come al solito.</li>
+</ul>
+</div><!-- /panel -->
+<div data-os="web" data-label="App web">
+<ul>
+<li>L'app web ha una sola finestra, come su un telefono. Quando Dropbox è collegato e contiene sessioni, compare per prima <b>Synced Sessions</b>: continua una sessione, aprine un'altra, uniscine diverse, iniziane una nuova o eliminane alcune.</li>
+<li>Scegliere un'altra sessione sostituisce le schede. Le schede il cui testo non è ancora in Dropbox vengono portate con sé come nuovi documenti, così non si perde nulla.</li>
+</ul>
+</div><!-- /panel -->
+</div><!-- /os -->
+
+<h2 id="manager">La finestra Synced Sessions</h2>
+<p>Aprila in qualsiasi momento con <b>Configurazione &gt; Synced Sessions...</b>. Ogni riga è una sessione, con il dispositivo su cui è stata usata per ultimo, quanto tempo fa, quante schede e quanto testo contiene, e i suoi documenti. Fai clic su un documento per vedere l'inizio del suo testo. Un'etichetta indica la sessione di <b>This window</b>, quella <b>Last used here</b>, una <b>Open in another window</b> di questo computer, le sessioni che questo dispositivo non ha mai visto, e quelle <b>Closed</b>.</p>
+<ul>
+<li><b>Open</b> apre la sessione in una finestra a sé (nell'app web, al posto di quella corrente).</li>
+<li><b>Merge into this window</b> aggiunge i suoi documenti alla finestra in cui ti trovi, e chiude la sessione.</li>
+<li><b>Delete...</b> rimuove la sessione e i suoi documenti da Dropbox, dopo un secondo clic di conferma.</li>
+<li>Spunta più sessioni per aprirle, unirle o eliminarle insieme. <b>Select all</b>, <b>Select closed</b>, <b>Select new</b> e <b>Select none</b> le spuntano per te, e la casella del filtro trova le sessioni per dispositivo o nome del documento.</li>
+</ul>
+<figure><img src="/docs-img/session-manager-docked.webp" alt="L'elenco Synced Sessions agganciato come pannello a destra dell'editor"><figcaption>Synced Sessions agganciato come pannello.</figcaption></figure>
+<p>Come gli altri pannelli, l'elenco si può agganciare accanto all'editor o rendere mobile; vedi <a href="/docs/files/windows-and-tabs/#panels">Pannelli</a>.</p>
+
+<h2 id="closing">Chiudere finestre e sessioni</h2>
+<ul>
+<li>Chiudere l'ultimo documento di una sessione chiude la sessione in Dropbox.</li>
+<li>Chiudere una finestra mentre altre restano aperte segna la sua sessione come <b>Closed</b>. Nessun dispositivo riaprirà da solo una sessione chiusa, ma puoi comunque aprirla da Synced Sessions.</li>
+<li>Uscire da NotepadEX non chiude le sessioni: tornano la volta successiva.</li>
+<li>Le sessioni che contengono solo documenti vuoti non vengono elencate e vengono rimosse da Dropbox.</li>
+</ul>
+<p>Due dispositivi possono mostrare la stessa sessione contemporaneamente: ciò che uno apre compare sull'altro.</p>

@@ -1,0 +1,94 @@
+<!--
+title: MCP सर्वर से Claude कनेक्ट करें
+nav: Claude (MCP सर्वर)
+seo: Claude Code और Claude Desktop कनेक्ट करें (MCP)
+description: NotepadEX का बिल्ट-इन MCP सर्वर चालू करें ताकि Claude Code और Claude Desktop एडिटर में खुले दस्तावेज़ पढ़, खोज और बदल सकें, बिना सेव किए बदलावों सहित।
+-->
+<p>NotepadEX में एक बिल्ट-इन <a href="https://modelcontextprotocol.io" rel="noopener">Model Context Protocol</a> (MCP) सर्वर है। इसके चालू होने पर Claude आपके एडिटर में खुले दस्तावेज़ों के साथ काम कर सकता है: टेक्स्ट ठीक वैसा जैसा स्क्रीन पर है, बिना सेव किए बदलावों सहित। Claude से कहें कि वह वह फ़ाइल पढ़े जिसे आप देख रहे हैं, आपके खुले टैब में कुछ ढूँढे, या कोई बदलाव करे जिसे आप फिर जाँचें और सेव करें।</p>
+<figure><img src="/docs-img/prefs-mcp-server.webp" alt="पसंदगी का MCP Server पेज, जिसमें सर्वर चालू करने का चेकबॉक्स, उसका पोर्ट, Allow changes विकल्प और Claude Code व Claude Desktop कनेक्ट करने की कमांड हैं"><figcaption>पसंदगी (Preferences) &gt; MCP Server।</figcaption></figure>
+
+<h2 id="turn-on">सर्वर चालू करें</h2>
+<ol class="steps" data-howto="NotepadEX का MCP सर्वर चालू करें">
+<li><b>सेटिंग &gt; पसंदगी (Preferences) &gt; MCP Server</b> चुनें।</li>
+<li><b>Enable the MCP server for Claude and other AI assistants</b> पर टिक करें। पेज वह पता दिखाता है जिस पर सर्वर सुनता है, डिफ़ॉल्ट रूप से <code>http://127.0.0.1:39217/mcp</code>।</li>
+<li>अगर असिस्टेंट को केवल दस्तावेज़ पढ़ने, खोजने और खोलने चाहिए, तो <b>Allow changes to documents (edit, save, run commands)</b> से टिक हटा दें।</li>
+</ol>
+<p>सर्वर डिफ़ॉल्ट रूप से बंद रहता है, और जब तक आप उसे चालू न करें कुछ भी नहीं सुनता। यह केवल आपके अपने कंप्यूटर (127.0.0.1) पर सुनता है और वहाँ से न आने वाले अनुरोध ठुकरा देता है, इसलिए दूसरी मशीनें और वेब पेज उस तक नहीं पहुँच सकते। अगर 39217 पहले से इस्तेमाल में है तो <b>Port</b> बदलें। कई NotepadEX विंडो खुली हों, तो पहली विंडो जवाब देती है।</p>
+
+<h2 id="claude-code">Claude Code</h2>
+<p><b>Copy Claude Code Command</b> पर क्लिक करें और उसे टर्मिनल में चलाएँ, या ख़ुद टाइप करें:</p>
+<pre><code>claude mcp add --transport http notepadex http://127.0.0.1:39217/mcp</code></pre>
+<p>हर प्रोजेक्ट में NotepadEX रखने के लिए <code>--scope user</code> जोड़ें। Claude Code में <code>/mcp</code> दिखाता है कि यह कनेक्ट है या नहीं।</p>
+
+<h2 id="claude-desktop">Claude Desktop</h2>
+<p>Claude Desktop अपने लोकल सर्वर प्रोग्राम के रूप में शुरू करता है, और <code>notepadex --mcp-stdio</code> वही प्रोग्राम है: यह Claude के संदेश चल रहे NotepadEX तक पहुँचाता है, और अगर NotepadEX नहीं चल रहा हो तो उसे शुरू करता है।</p>
+<ol class="steps" data-howto="Claude Desktop को NotepadEX से कनेक्ट करें">
+<li><b>Copy Claude Desktop Config</b> पर क्लिक करें। यह नीचे दी गई एंट्री को आपके NotepadEX के पाथ के साथ कॉपी करता है।</li>
+<li><code>claude_desktop_config.json</code> खोलने के लिए Claude Desktop में <b>Settings &gt; Developer &gt; Edit Config</b> चुनें।</li>
+<li>एंट्री को <code>mcpServers</code> के नीचे जोड़ें, सेव करें, और Claude Desktop को रीस्टार्ट करें।</li>
+</ol>
+<div class="os">
+<div data-os="windows" data-label="Windows">
+<pre><code>{
+  "mcpServers": {
+    "notepadex": {
+      "command": "C:\\Program Files\\NotepadEX\\notepadex.exe",
+      "args": ["--mcp-stdio"]
+    }
+  }
+}</code></pre>
+</div><!-- /panel -->
+<div data-os="mac" data-label="macOS">
+<pre><code>{
+  "mcpServers": {
+    "notepadex": {
+      "command": "/Applications/NotepadEX.app/Contents/MacOS/notepadex",
+      "args": ["--mcp-stdio"]
+    }
+  }
+}</code></pre>
+</div><!-- /panel -->
+<div data-os="linux" data-label="Linux">
+<pre><code>{
+  "mcpServers": {
+    "notepadex": {
+      "command": "/usr/bin/notepadex",
+      "args": ["--mcp-stdio"]
+    }
+  }
+}</code></pre>
+</div><!-- /panel -->
+<div data-os="web" data-label="वेब ऐप"><p>वेब ऐप सर्वर नहीं चला सकता, इसलिए Claude को डेस्कटॉप प्रोग्राम से कनेक्ट करें।</p></div><!-- /panel -->
+</div><!-- /os -->
+
+<h2 id="tools">Claude क्या कर सकता है</h2>
+<p>दस्तावेज़ों को <code>list_documents</code> से मिली id, उनके पूरे पाथ या उनके टैब के नाम से पहचाना जाता है। इनमें से कुछ न दिया जाए, तो टूल सक्रिय दस्तावेज़ पर काम करता है।</p>
+<table>
+<thead><tr><th>टूल</th><th>यह क्या करता है</th><th>"Allow changes" चाहिए</th></tr></thead>
+<tbody>
+<tr><td><code>list_documents</code></td><td>खुले टैब: id, नाम, पाथ, भाषा, बिना सेव किए बदलाव, कौन-सा सक्रिय है</td><td></td></tr>
+<tr><td><code>read_document</code></td><td>टेक्स्ट, या लाइनों की एक रेंज, चाहें तो नंबर के साथ</td><td></td></tr>
+<tr><td><code>get_selection</code></td><td>कैरेट और हर चयन का टेक्स्ट</td><td></td></tr>
+<tr><td><code>search</code></td><td>सभी खुले दस्तावेज़ों में या एक में मिलान: टेक्स्ट या regex, केस मिलान, पूरा शब्द</td><td></td></tr>
+<tr><td><code>open_file</code></td><td>कोई फ़ाइल खोलता है, या उस पर स्विच करता है</td><td></td></tr>
+<tr><td><code>new_document</code></td><td>एक नया बिना नाम का दस्तावेज़, चाहें तो टेक्स्ट के साथ</td><td></td></tr>
+<tr><td><code>activate_document</code></td><td>किसी टैब पर स्विच करता है</td><td></td></tr>
+<tr><td><code>select_range</code></td><td>आपको कोई जगह दिखाने के लिए एक रेंज चुनता है और वहाँ तक स्क्रॉल करता है</td><td></td></tr>
+<tr><td><code>close_document</code></td><td>कोई टैब बंद करता है; बिना सेव किए बदलाव हों तो NotepadEX आपसे पूछता है</td><td></td></tr>
+<tr><td><code>list_commands</code></td><td>मेनू कमांड, उनके शीर्षकों के साथ</td><td></td></tr>
+<tr><td><code>replace_text</code></td><td>टेक्स्ट के किसी सटीक हिस्से को एक बार या हर जगह बदलता है</td><td>हाँ</td></tr>
+<tr><td><code>insert_text</code></td><td>कैरेट पर या किसी लाइन और कॉलम पर टेक्स्ट डालता है</td><td>हाँ</td></tr>
+<tr><td><code>replace_selection</code></td><td>चुना गया टेक्स्ट बदलता है</td><td>हाँ</td></tr>
+<tr><td><code>set_document_text</code></td><td>पूरा टेक्स्ट बदलता है</td><td>हाँ</td></tr>
+<tr><td><code>save_document</code></td><td>सेव करता है, या किसी पाथ पर सेव करता है</td><td>हाँ</td></tr>
+<tr><td><code>run_command</code></td><td>सक्रिय दस्तावेज़ पर कोई मेनू कमांड चलाता है</td><td>हाँ</td></tr>
+</tbody>
+</table>
+<p>Claude का हर बदलाव एक undo स्टेप होता है: <kbd>Ctrl+Z</kbd> उसे वापस ले लेता है। जब तक Claude <code>save_document</code> नहीं बुलाता या आप सेव नहीं करते, डिस्क पर कुछ नहीं लिखा जाता।</p>
+
+<h2 id="troubleshooting">अगर यह कनेक्ट नहीं होता</h2>
+<ul>
+<li>जाँचें कि पेज पर लिखा हो कि सर्वर चालू है। <b>Cannot listen on port</b> का मतलब है कि पोर्ट किसी दूसरे प्रोग्राम, या दूसरे NotepadEX, के पास है: कोई दूसरा पोर्ट चुनें और अपने क्लाइंट में पता अपडेट करें।</li>
+<li>Claude Code उसी कंप्यूटर पर चलना चाहिए जिस पर NotepadEX है।</li>
+<li>Claude Desktop के लिए जाँचें कि कॉन्फ़िग में दिया पाथ वही है जहाँ NotepadEX इंस्टॉल है, और उसे बदलने के बाद Claude Desktop रीस्टार्ट करें।</li>
+</ul>

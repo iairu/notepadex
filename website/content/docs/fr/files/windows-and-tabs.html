@@ -1,0 +1,44 @@
+<!--
+title: Fenêtres, panneaux et glisser des onglets
+nav: Fenêtres et panneaux
+seo: Plusieurs fenêtres, onglets et panneaux ancrés
+description: Glissez un onglet hors de NotepadEX pour l’ouvrir dans une nouvelle fenêtre, et ancrez les panneaux sur un bord ou laissez-les flotter.
+-->
+<p>NotepadEX peut faire tourner plusieurs fenêtres côte à côte, et les onglets passent de l’une à l’autre par glisser-déposer, modifications non enregistrées comprises. Les panneaux autour de l’éditeur, du Dossier en tant qu’espace de travail au terminal, peuvent se placer sur n’importe quel côté de la fenêtre ou flotter au-dessus.</p>
+
+<h2 id="windows">Plusieurs fenêtres</h2>
+<figure><img src="/docs-img/tab-drag-new-window.webp" alt="Trois fenêtres NotepadEX sur un même écran, dont l’une créée en faisant glisser un onglet hors d’une autre fenêtre"><figcaption>Un onglet glissé dans sa propre fenêtre.</figcaption></figure>
+<div class="os">
+<div data-os="windows,mac,linux" data-label="Bureau">
+<ul>
+<li>Faites glisser un onglet hors de la barre d’onglets et déposez-le en dehors de toute fenêtre NotepadEX : il s’ouvre dans une nouvelle fenêtre à l’endroit où vous l’avez déposé.</li>
+<li>Déposez-le plutôt sur une autre fenêtre NotepadEX, et il s’y déplace.</li>
+<li>Dans les deux cas, le document garde ses modifications non enregistrées : rien n’est enregistré ni perdu en route.</li>
+<li>Faites un clic droit sur un onglet et choisissez <b>Déplacer le document Clic droit sur un onglet pour <b>Déplacer vers une nouvelle fenêtre</b> et <b>Ouvrir dans une nouvelle fenêtre</b>, comme dans Notepad++.gt; Déplacer vers une nouvelle fenêtre</b> ou <b>Ouvrir dans une nouvelle fenêtre</b>, comme dans Notepad++.</li>
+<li>Lancez <code>notepadex --new-window</code> (ou <code>-multiInst</code>) pour ouvrir une nouvelle fenêtre depuis un terminal.</li>
+</ul>
+<p>Chaque fenêtre garde ses propres onglets et sa propre session, et les fenêtres peuvent être <a href="/docs/sync/synced-sessions/">synchronisées entre vos appareils</a>.</p>
+</div><!-- /panel -->
+<div data-os="web" data-label="Application web">
+<p>L’application web n’a qu’une seule fenêtre : faire glisser un onglet le déplace seulement ailleurs dans la barre d’onglets. Ouvrez l’application web dans un deuxième onglet du navigateur pour avoir une deuxième fenêtre.</p>
+</div><!-- /panel -->
+</div><!-- /os -->
+<p>Pour afficher deux documents dans la même fenêtre, utilisez plutôt la deuxième vue : faites un clic droit sur un onglet et choisissez <b>Déplacer le document clic droit sur un onglet et choisissez <b>Déplacer vers l’autre vue</b> ou <b>Cloner vers l’autre vue</b>gt; Déplacer vers l’autre vue</b> ou <b>Cloner vers l’autre vue</b>. Voir <a href="/docs/editing/tabs-and-views/">Onglets et vues</a>.</p>
+
+<h2 id="panels">Panneaux</h2>
+<p>Les panneaux du menu Affichage (Dossier en tant qu’espace de travail, Commutateur de documents, Plan du document, Liste des fonctions, les Panneaux de projet, l’Historique du presse-papiers, le Panneau des codes ASCII) et ceux qu’ajoute NotepadEX (Git, Markdown Preview, le terminal, les résultats de recherche) s’ancrent tous de la même façon.</p>
+<figure><img src="/docs-img/panels.webp" alt="NotepadEX avec le panneau Dossier en tant qu’espace de travail à gauche, deux documents en onglets, et le Plan du document et la Liste des fonctions à droite"><figcaption>Des panneaux ancrés des deux côtés de l’éditeur.</figcaption></figure>
+<h3>Déplacer un panneau</h3>
+<ol class="steps" data-howto="Ancrer un panneau sur un autre côté de la fenêtre NotepadEX">
+<li>Faites glisser le panneau par sa barre de titre, la barre qui porte son nom.</li>
+<li>Approchez-le d’un bord de la fenêtre. Le bord s’éclaire là où le panneau va s’ancrer.</li>
+<li>Déposez-le. Déposé ailleurs, le panneau flotte à l’endroit où vous l’avez lâché.</li>
+</ol>
+<figure><img src="/docs-img/dock-drag.webp" alt="Un panneau glissé vers le bord droit de la fenêtre, surligné en jaune là où il va s’ancrer"><figcaption>Faire glisser un panneau : le bord où il va s’ancrer s’éclaire.</figcaption></figure>
+<h3>Ancrer depuis un menu</h3>
+<p>Le bouton ▾ de la barre de titre ouvre un menu avec <b>Dock Left</b>, <b>Dock Right</b>, <b>Dock Top</b>, <b>Dock Bottom</b> et <b>Unpin (Float)</b>. Le bouton × ferme le panneau.</p>
+<figure><img src="/docs-img/dock-menu.webp" alt="Le menu d’ancrage de la barre de titre d’un panneau avec Dock Left, Dock Right, Dock Top, Dock Bottom et Unpin (Float)"><figcaption>Le menu d’ancrage.</figcaption></figure>
+<h3>Panneaux flottants</h3>
+<p>Un panneau détaché flotte au-dessus de l’éditeur dans sa propre fenêtre, que vous pouvez déplacer et redimensionner. Ancrez-le à nouveau depuis son menu ▾ ou en le faisant glisser vers un bord.</p>
+<figure><img src="/docs-img/panels-floating.webp" alt="Le panneau Git et le terminal flottant au-dessus de l’éditeur"><figcaption>Des panneaux flottants.</figcaption></figure>
+<p>Les panneaux ancrés du même côté le partagent, avec un onglet pour chacun en bas. L’emplacement de chaque panneau est mémorisé pour le lancement suivant.</p>

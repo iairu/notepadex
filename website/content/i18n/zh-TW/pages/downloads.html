@@ -1,0 +1,43 @@
+title: 下載
+summary: 下載適用於 Windows、macOS 和 Linux 的 NotepadEX：安裝程式、可攜式套件和 SHA-256 摘要值，或直接在瀏覽器中執行網頁版。
+seotitle: 下載適用於 Windows、macOS 和 Linux 的 NotepadEX | NotepadEX
+updated: 2026-12-10
+---
+<h1 class="title">下載</h1>
+<div class="notice">
+  <p class="label">目前版本：{{version}}</p>
+  <p class="actions">{{buttons}}</p>
+  <p class="small">可攜式套件、網頁版套件和 SHA-256 摘要值都在 <a href="{{latest}}">v{{version}} 版本頁面</a>上。第一個版本尚未進行程式碼簽署或公證，因此 Windows 和 macOS 在第一次開啟時會先詢問一次。</p>
+</div>
+
+<h2 class="heading">所有版本</h2>
+{{releases}}
+
+<h2 class="heading">每個版本包含的內容</h2>
+<p>版本由 GitHub Actions 根據版本標籤建置，並發布在 <a href="{{repo}}/releases">GitHub releases 頁面</a>上。每個版本在這裡都有一個頁面，列出其檔案和變更清單。</p>
+<div class="table-wrap">
+<table>
+  <thead><tr><th>檔案</th><th>說明</th></tr></thead>
+  <tbody>
+    <tr><td><code>NotepadEX-&lt;version&gt;-x64.msi</code></td><td>適用於 64 位元 Windows 10 或更新版本的安裝程式。它會取代舊版本，並可設定以 NotepadEX 開啟 .md 和 .txt 檔案。</td></tr>
+    <tr><td><code>NotepadEX-&lt;version&gt;-x64.zip</code></td><td>適用於 64 位元 Windows 10 或更新版本的可攜式套件。解壓縮到任何位置，然後執行其中的程式即可。</td></tr>
+    <tr><td><code>NotepadEX-&lt;version&gt;-macos-universal.dmg</code>、<code>.zip</code></td><td>適用於 Apple 晶片和 Intel Mac 的 macOS 應用程式。把它拖曳到「應用程式」資料夾即可。</td></tr>
+    <tr><td><code>notepadex_&lt;version&gt;_amd64.deb</code></td><td>適用於 64 位元 Debian、Ubuntu 及其衍生版本的套件。</td></tr>
+    <tr><td><code>NotepadEX-&lt;version&gt;-linux-x64.tar.gz</code></td><td>適用於安裝了 GTK 3 的 64 位元 Linux 的可攜式套件。</td></tr>
+    <tr><td><code>NotepadEX-&lt;version&gt;-web.zip</code></td><td>以靜態檔案形式提供的網頁版，可架設在你自己的伺服器上。</td></tr>
+    <tr><td><code>*.sha256</code></td><td>上述每個檔案的 SHA-256 摘要值，用來檢查下載的檔案。</td></tr>
+    <tr><td>原始碼</td><td>來自 GitHub、已加上標籤的原始碼，提供 zip 和 tar.gz 格式。</td></tr>
+  </tbody>
+</table>
+</div>
+<p class="muted small">目前尚未提供 32 位元 x86 和 ARM64 版本。</p>
+
+<h2 class="heading" id="web-app">網頁版</h2>
+<p><a href="/app/">NotepadEX 網頁版</a>在你的瀏覽器中執行同一個程式，無需安裝任何東西。在手機或平板上，把它加入主畫面，就能像應用程式一樣開啟。</p>
+
+<h2 class="heading" id="build-from-source">從原始碼建置</h2>
+<p>你需要穩定版的 <a href="https://rustup.rs/">Rust</a> 工具鏈。在 Windows 上，還需要 <code>rustup</code> 會提議安裝的 MSVC 建置工具。</p>
+<pre><code>git clone https://github.com/iairu/notepadex
+cd notepadex
+cargo build --release</code></pre>
+<p>程式會輸出到 <code>target/release/</code>。</p>

@@ -1,0 +1,65 @@
+<!--
+title: Zoeken en vervangen
+seo: Tekst zoeken en vervangen in NotepadEX
+description: Zoeken en vervangen in NotepadEX: het zoekvenster en de opties, de modi Normaal en Uitgebreid, vervangen in een selectie of alle documenten, en Ga naar.
+-->
+<p>Druk op <kbd>Ctrl+F</kbd> om te zoeken en op <kbd>Ctrl+H</kbd> om te vervangen. Beide openen het zoekvenster, op het tabblad Zoeken of Vervangen, met de geselecteerde tekst, of het woord bij de cursor, al ingevuld in <b>Zoeken naar</b>.</p>
+
+<h2>Zoeken</h2>
+<ol class="steps" data-howto="Tekst zoeken in NotepadEX">
+<li>Druk op <kbd>Ctrl+F</kbd>.</li>
+<li>Typ wat je zoekt in <b>Zoeken naar</b>. Eerdere zoekopdrachten staan in de lijst ervan.</li>
+<li>Klik op <b>Volgende zoeken</b> of druk op <kbd>Enter</kbd>. Elke keer ga je naar de volgende overeenkomst.</li>
+<li>Sluit het venster met <kbd>Esc</kbd> en ga daarna verder met <kbd>F3</kbd> (volgende) en <kbd>Shift+F3</kbd> (vorige).</li>
+</ol>
+<p>Andere knoppen op het tabblad Zoeken:</p>
+<ul>
+<li><b>Tellen</b> zegt hoeveel overeenkomsten er zijn.</li>
+<li><b>Alles in dit document zoeken</b> en <b>In alle geopende bestanden zoeken</b> tonen elke overeenkomst in het paneel <a href="/docs/search/search-results/">Zoekresultaten</a>.</li>
+</ul>
+
+<h2>Opties</h2>
+<table>
+<thead><tr><th>Optie</th><th>Wat het doet</th></tr></thead>
+<tbody>
+<tr><td>Achterwaarts</td><td>Zoekt omhoog in plaats van omlaag</td></tr>
+<tr><td>Alleen volledige woorden</td><td>Slaat overeenkomsten binnen langere woorden over: <code>cat</code> vindt <code>concatenate</code> niet</td></tr>
+<tr><td>Hoofdlettergevoelig</td><td>Maakt onderscheid tussen hoofdletters en kleine letters</td></tr>
+<tr><td>Documenteinde negeren</td><td>Gaat verder vanaf het andere einde van het document</td></tr>
+<tr><td>In selectie</td><td>Zoekt en vervangt alleen binnen de selectie</td></tr>
+<tr><td>Transparantie</td><td>Maakt het venster doorzichtig, altijd of als het de focus verliest</td></tr>
+</tbody>
+</table>
+
+<h2>Zoekmodi</h2>
+<ul>
+<li><b>Normaal</b> vindt de tekst precies zoals getypt.</li>
+<li><b>Uitgebreid</b> begrijpt escapes: <code>\n</code> (regelopschuiving), <code>\r</code> (regelterugloop), <code>\t</code> (tab), <code>\0</code> (NUL), <code>\\</code>, en tekens op code als <code>\xFF</code>, <code>\d255</code>, <code>\o377</code>, <code>\b11111111</code> of <code>￿</code>. Zoek naar <code>\r\n</code> om Windows-regeleinden te vinden, of vervang <code>,</code> door <code>\n</code> om elk item op een eigen regel te zetten.</li>
+<li><b>Reguliere expressie</b> gebruikt patronen zoals <code>^\s+$</code> of <code>(\d+)-(\d+)</code>; vink <b>. vindt \n en \r</b> aan om <code>.</code> over regels heen te laten gaan. Zie <a href="/docs/search/regular-expressions/">Reguliere expressies</a>.</li>
+</ul>
+
+<h2>Vervangen</h2>
+<ol class="steps" data-howto="Tekst vervangen in NotepadEX">
+<li>Druk op <kbd>Ctrl+H</kbd>.</li>
+<li>Vul <b>Zoeken naar</b> en <b>Vervangen door</b> in.</li>
+<li>Klik op <b>Vervangen</b> om de huidige overeenkomst te vervangen en naar de volgende te gaan, of op <b>Alles vervangen</b> om alle overeenkomsten tegelijk te vervangen.</li>
+</ol>
+<p><b>In alle geopende bestanden vervangen</b> doet hetzelfde in elk tabblad. Elke Alles vervangen is één ongedaan-maakstap: <kbd>Ctrl+Z</kbd> draait alles terug.</p>
+<figure><img src="/docs-img/replace-dialog.webp" alt="Het venster Vervangen dat Hello zoekt en vervangt, met de knoppen Vervangen, Alles vervangen en In alle geopende bestanden vervangen" loading="lazy"><figcaption>Vervangen, met de opties en de zoekmodi onderaan.</figcaption></figure>
+
+<h2>Snel zoeken zonder het venster</h2>
+<table>
+<thead><tr><th>Opdracht (menu Zoeken)</th><th>Toetsen</th><th>Wat het doet</th></tr></thead>
+<tbody>
+<tr><td>Selecteren en volgende / vorige zoeken</td><td><kbd>Ctrl+F3</kbd> / <kbd>Ctrl+Shift+F3</kbd></td><td>Vindt de volgende overeenkomst van het geselecteerde woord</td></tr>
+<tr><td>(Vluchtig) volgende / vorige zoeken</td><td><kbd>Ctrl+Alt+F3</kbd> / <kbd>Ctrl+Alt+Shift+F3</kbd></td><td>Hetzelfde, zonder te wijzigen waar het zoekvenster naar zoekt</td></tr>
+<tr><td>Snel zoeken</td><td><kbd>Ctrl+Alt+I</kbd></td><td>Een zoekbalk onder de editor die zoekt terwijl je typt en alle overeenkomsten kan markeren</td></tr>
+<tr><td>Ga naar</td><td><kbd>Ctrl+G</kbd></td><td>Gaat naar een regelnummer of een byte-positie</td></tr>
+<tr><td>Ga naar overeenkomend haakje</td><td><kbd>Ctrl+B</kbd></td><td>Springt tussen <code>(</code> en <code>)</code>, <code>[</code> en <code>]</code>, <code>{</code> en <code>}</code></td></tr>
+<tr><td>Alles selecteren tussen {} [] of ()</td><td><kbd>Ctrl+Alt+B</kbd></td><td>Selecteert wat binnen de haakjes rond de cursor staat</td></tr>
+</tbody>
+</table>
+<p>In het <a href="/docs/customize/title-bar-and-palette/">opdrachtenpalet</a> gaat <code>:</code> gevolgd door een getal ook naar die regel.</p>
+
+<h2>Zoekinstellingen</h2>
+<p><b>Voorkeuren &gt; Zoeken</b> bepaalt hoe het venster zich gedraagt: of het <b>Zoeken naar</b> vult vanuit de selectie en tot hoeveel tekens, of een grote selectie vanzelf <b>In selectie</b> aanvinkt, of het open blijft na Volgende zoeken, of Vervangen stopt na de laatste overeenkomst, en hoe het venster met zoekresultaten overeenkomsten toont.</p>

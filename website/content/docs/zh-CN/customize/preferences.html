@@ -1,0 +1,61 @@
+<!--
+title: 首选项
+seo: 首选项：查找和修改任意设置
+description: NotepadEX 的首选项窗口：Notepad++ 的全部页面，加上 Title Bar、MCP Server 和 Integrations，支持搜索设置，并说明设置保存在哪里。
+-->
+<p><b>设置 &gt; 首选项...</b>包含与 Notepad++ 相同的页面和设置，顺序也相同，另外还有 NotepadEX 新增功能的页面。你可以用搜索框按名称查找设置，也可以通过命令面板直接跳转到某项设置。</p>
+<figure><img src="/docs-img/prefs-general.webp" alt="首选项窗口：左侧是 Search settings 搜索框和页面列表，右侧是常用页面，包含界面语言、状态栏、菜单栏和 Dialog Font"><figcaption>首选项窗口。</figcaption></figure>
+
+<h2 id="find">查找设置</h2>
+<ul>
+<li>在左上角的 <b>Search settings</b> 中输入文字。列表中只保留那些有设置项标签包含该文字的页面。</li>
+<li>或者按 <kbd>Ctrl+Shift+P</kbd>，输入 <code>&gt;pref</code> 和一个词，例如 <code>&gt;pref blink</code>。每个页面的每个控件都以 <b>Preferences: 页面: 设置</b>的形式出现在命令面板中。</li>
+</ul>
+<figure><img src="/docs-img/palette-settings.webp" alt="命令面板列出了与 pref blink 匹配的设置，例如 Preferences: Editing 1: Caret Settings: Blink rate"><figcaption>命令面板中的设置。</figcaption></figure>
+<p>在那里选中一项设置，首选项就会打开到它所在的页面，并标出该控件：</p>
+<figure><img src="/docs-img/palette-setting-jump.webp" alt="首选项的编辑1页面，闪烁频率滑块用红框标出"><figcaption>你选中的设置会被框出。</figcaption></figure>
+
+<h2 id="pages">各个页面</h2>
+<table>
+<thead><tr><th>页面</th><th>设置内容</th></tr></thead>
+<tbody>
+<tr><td>常用</td><td>界面语言、菜单栏、状态栏和对话框字体</td></tr>
+<tr><td>工具栏</td><td>隐藏或显示、图标集和大小、颜色</td></tr>
+<tr><td>标签栏</td><td>垂直或多行标签、关闭和固定按钮、行为</td></tr>
+<tr><td>Title Bar</td><td>使用 NotepadEX 自己的标题栏还是系统标题栏，以及命令面板（NotepadEX）</td></tr>
+<tr><td>编辑1、编辑2</td><td>当前行、光标、折行、多重编辑、滚动、非打印字符</td></tr>
+<tr><td>深色模式</td><td>浅色、深色或跟随系统，以及色调</td></tr>
+<tr><td>边距/边框/边缘</td><td>行号、书签、折叠样式、垂直边缘线、内边距</td></tr>
+<tr><td>新建文档</td><td>新文档的换行符、编码和语言</td></tr>
+<tr><td>默认目录</td><td>打开和保存的起始位置，以及拖入文件夹时的操作</td></tr>
+<tr><td>最近文件记录</td><td>记录多少个最近文件，以及如何显示</td></tr>
+<tr><td>文件关联</td><td>哪些文件类型用 NotepadEX 打开（Windows）</td></tr>
+<tr><td>语言</td><td>语言菜单、各语言的制表符设置</td></tr>
+<tr><td>缩进</td><td>各语言的制表符宽度、使用制表符还是空格、自动缩进</td></tr>
+<tr><td>高亮</td><td>智能高亮和标签匹配</td></tr>
+<tr><td>打印</td><td>行号、颜色、页边距、页眉和页脚（参见<a href="/docs/files/printing/">打印</a>）</td></tr>
+<tr><td>搜索</td><td>查找对话框的行为和搜索结果</td></tr>
+<tr><td>备份</td><td>会话、快照和备份（参见<a href="/docs/files/sessions-and-backup/">会话和备份</a>）</td></tr>
+<tr><td>自动补全</td><td>单词和函数补全，自动插入括号和引号</td></tr>
+<tr><td>多实例与日期</td><td>单窗口还是多窗口，以及自定义日期格式</td></tr>
+<tr><td>分隔符</td><td>用于选择的单词字符和分隔符</td></tr>
+<tr><td>性能</td><td>大文件限制</td></tr>
+<tr><td>云同步与链接</td><td>云端设置和可点击的链接</td></tr>
+<tr><td>搜索引擎</td><td><b>在线搜索</b>使用哪个搜索引擎</td></tr>
+<tr><td>MCP Server</td><td>为 Claude 和其他 AI 助手提供的服务器（NotepadEX；参见 <a href="/docs/integrations/claude-mcp/">Claude</a>）</td></tr>
+<tr><td>Integrations</td><td>在一处设置 AI 助手、GitHub Gist、聊天 Webhook 和 Dropbox（NotepadEX；参见<a href="/docs/integrations/">集成</a>）</td></tr>
+<tr><td>其他</td><td>文件变更检测、文档切换器、文档结构图等</td></tr>
+</tbody>
+</table>
+<p>大多数设置在修改后立即生效。</p>
+<figure><img src="/docs-img/prefs-editing-1.webp" alt="首选项的编辑1页面，包含当前行指示、光标设置、折行和编辑器选项"><figcaption>首选项 &gt; 编辑1。</figcaption></figure>
+
+<h2 id="settings-folder">设置保存在哪里</h2>
+<p>设置保存在设置文件夹中的 Notepad++ 文件里（<code>config.xml</code>、<code>shortcuts.xml</code>、<code>stylers.xml</code> 等）：</p>
+<div class="os">
+<div data-os="windows" data-label="Windows"><p><code>%APPDATA%\NotepadEX</code></p></div><!-- /panel -->
+<div data-os="mac" data-label="macOS"><p><code>~/Library/Application Support/NotepadEX</code></p></div><!-- /panel -->
+<div data-os="linux" data-label="Linux"><p><code>~/.config/notepadex</code></p></div><!-- /panel -->
+<div data-os="web" data-label="网页版"><p>保存在浏览器为 <code>notepadex.com</code> 提供的存储空间中。清除该网站的数据会将其重置。</p></div><!-- /panel -->
+</div><!-- /os -->
+<p>如果想把设置保存在其他地方，例如 U 盘上，请用 <code>-settingsDir="path"</code> 启动 NotepadEX，或者设置环境变量 <code>NOTEPADEX_CONFIG_DIR</code>。</p>

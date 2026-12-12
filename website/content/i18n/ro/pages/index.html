@@ -1,0 +1,113 @@
+title: NotepadEX
+url: /
+summary: NotepadEX este Notepad reconstruit în Rust: meniuri și scurtături cunoscute, cu evidențierea sintaxei, încadrarea cuvintelor, paletă de comenzi și teme Zed. Gratuit, GPL-3.0.
+seotitle: NotepadEX: Notepad reconstruit în Rust, gratuit și open source
+updated: 2026-12-10
+---
+<section class="hero">
+  <p class="label">Notepad, reconstruit în Rust</p>
+  <h1 class="display">Notepad-ul, extins.</h1>
+  <p class="lead">Fiecare meniu, dialog și scurtătură acolo unde te aștepți. Dedesubt, o singură bază de cod nativă în Rust.</p>
+  <p class="actions"><a class="button primary" href="{{latest}}">Descarcă v{{version}}</a><a class="button" href="/app/">Deschide aplicația web</a><a class="button" href="{{repo}}">Codul sursă</a></p>
+</section>
+
+<figure class="shot">
+  <picture>
+    <source type="image/webp" srcset="/shots/hero-1100.webp 1100w, /shots/hero-2200.webp 2200w" sizes="(max-width: 860px) 100vw, 720px">
+    <img src="/shots/hero-1100.png" width="1100" height="700" alt="NotepadEX cu tema Catppuccin Mocha: un fișier CSS cu evidențierea sintaxei și încadrarea cuvintelor, bara de meniu, bara de unelte și filele, plus paleta de comenzi deschisă în bara de titlu cu căutarea „word wrap”." fetchpriority="high" decoding="async">
+  </picture>
+  <figcaption class="small">Paleta de comenzi din bara de titlu găsește orice comandă din meniu și orice setare din Preferințe. Dedesubt, meniurile, bara de unelte și filele, o foaie de stil evidențiată de tree-sitter cu încadrarea cuvintelor activă și tema Catppuccin Mocha din registrul de extensii Zed.</figcaption>
+</figure>
+
+<h2 class="heading">Ce este NotepadEX</h2>
+<p>NotepadEX este un editor de cod sursă gratuit și un înlocuitor pentru Notepad: scris în Rust, cu toate funcțiile unui editor clasic. Este publicat sub Licența Publică Generală GNU, versiunea 3. Rulează pe Windows, macOS, Linux și în browser.</p>
+<p>Primul obiectiv este un editor clasic complet. Găsește în fișiere, Harta documentului, Lista funcțiilor, Macrocomenzi, Sesiune, Preferințe: fiecare își păstrează numele, locul și comportamentul. EX vine de la extins și extensibil. Odată ce acesta este complet, funcțiile noi și platformele noi se construiesc peste el.</p>
+
+<div class="notice">
+  <p class="label">Stadiu: dezvoltare timpurie</p>
+  <p>Prima versiune publică, <a href="{{latest}}">v{{version}}</a>, este disponibilă pentru Windows, macOS și Linux. Poți rula NotepadEX și în <a href="/app/">aplicația web</a> sau îl poți <a href="/downloads/#build-from-source">compila din sursă</a>. Portarea se scrie acum, iar acest site listează fiecare parte pe măsură ce este gata. O funcție care nu a fost încă portată este marcată „încă neportată”.</p>
+</div>
+
+<h2 class="heading" id="features">Ce funcționează azi</h2>
+<div class="features">
+  <section>
+    <h3 class="heading sub">Aspectul clasic</h3>
+    <p>Bara de meniu completă, bara de unelte, filele și bara de stare, cu fiecare etichetă și scurtătură la locul ei. Toate cele 70 de dialoguri și Preferințele, cu fiecare control la locul lui.</p>
+  </section>
+  <section>
+    <h3 class="heading sub">Paleta de comenzi</h3>
+    <p>Mijlocul barei de titlu este o paletă în stilul VS Code. <kbd>Ctrl+Shift+P</kbd> caută în toate comenzile din meniu, intrările din meniurile contextuale și setările din Preferințe, comută între documente, iar <code>:</code> te duce la o linie.</p>
+  </section>
+  <section>
+    <h3 class="heading sub">Evidențierea sintaxei</h3>
+    <p>Gramatici tree-sitter pentru 54 de limbaje, cu limbaje în interiorul altor limbaje: scripturile și stilurile din HTML, blocurile de cod din Markdown. Culorile vin din Configuratorul de stiluri și cele 22 de teme ale lui sau dintr-o temă a unei extensii.</p>
+  </section>
+  <section>
+    <h3 class="heading sub">Încadrarea cuvintelor</h3>
+    <p>Afișare &gt; Încadrare cuvânt rupe liniile lungi la marginea ferestrei, după un spațiu. Tastele Sus, Jos și Page se mută pe rânduri vizuale, iar numerele liniilor rămân pe primul rând al fiecărei linii.</p>
+  </section>
+  <section>
+    <h3 class="heading sub">Teme și extensii Zed</h3>
+    <p>Meniul Extensions instalează teme, limbaje și fragmente de cod din registrul de extensii Zed, cum ar fi Catppuccin. O temă colorează toată fereastra, inclusiv bara de titlu. Modulele sunt separate și încă neportate.</p>
+  </section>
+  <section>
+    <h3 class="heading sub">Cursoare multiple și editare pe coloane</h3>
+    <p><kbd>Ctrl</kbd>+clic adaugă cursoare, <kbd>Alt</kbd>+tragere selectează o coloană, iar Selectare multiplă pentru URMĂTORUL selectează potrivirea următoare. Editorul de coloane inserează text și secvențe de numere.</p>
+  </section>
+  <section>
+    <h3 class="heading sub">Servere de limbaj</h3>
+    <p>Erori subliniate în timp ce scrii, ajutor la hover, completare și Ctrl+clic pentru a merge la o definiție, de la serverul de limbaj al fiecărui limbaj. NotepadEX se oferă să instaleze un server care lipsește.</p>
+  </section>
+  <section>
+    <h3 class="heading sub">Panouri</h3>
+    <p>Folder ca spațiu de lucru, Lista documentelor, Harta documentului și Lista funcțiilor, andocate pe laturile ferestrei.</p>
+  </section>
+  <section>
+    <h3 class="heading sub">Sesiuni și sincronizare Dropbox</h3>
+    <p>Fiecare fereastră se redeschide cu documentele ei, inclusiv textul nesalvat. Conectează Dropbox, iar fișierele deschise te urmează pe celelalte calculatoare și în aplicația web. Închide un fișier și el părăsește cloudul.</p>
+  </section>
+  <section>
+    <h3 class="heading sub">File, ferestre și macrocomenzi</h3>
+    <p>Trage o filă în altă fereastră sau afară, într-una nouă. Înregistrează, salvează și redă macrocomenzi și rulează una de mai multe ori. Monitorizarea urmărește un fișier jurnal pe măsură ce crește.</p>
+  </section>
+</div>
+
+<figure class="shot">
+  <picture>
+    <source type="image/webp" srcset="/shots/panels-1100.webp 1100w, /shots/panels-2200.webp 2200w" sizes="(max-width: 860px) 100vw, 720px">
+    <img src="/shots/panels-1100.png" width="1100" height="700" alt="NotepadEX cu panoul Lista documentelor în stânga, panoul Lista funcțiilor în dreapta și între ele un fișier JavaScript încadrat și evidențiat, cu serverul de limbaj numit în bara de stare." loading="lazy" decoding="async">
+  </picture>
+  <figcaption class="small">Lista documentelor și Lista funcțiilor andocate lângă editor. Bara de stare numește limbajul și serverul de limbaj care rulează.</figcaption>
+</figure>
+
+<h2 class="heading">Obiective</h2>
+<ol>
+  <li><strong>Un editor clasic complet.</strong> Fiecare funcție, fiecare dialog și fiecare intrare de meniu, până la locul fiecărui control în fereastra Preferințe.</li>
+  <li><strong>Extins.</strong> După aceea, funcții noi deasupra. Modulele, temele și portările sunt tratate cu prioritate.</li>
+  <li><strong>Peste tot.</strong> Întâi Windows. Celelalte platforme urmează.</li>
+</ol>
+
+<h2 class="heading" id="faq">Întrebări și răspunsuri</h2>
+
+<h3 class="heading sub faq-q">Este NotepadEX gratuit?</h3>
+<p>Da. NotepadEX este software liber sub Licența Publică Generală GNU, versiunea 3. Îl poți folosi acasă și la serviciu, inclusiv în scop comercial, și îi poți citi și modifica codul sursă.</p>
+
+<h3 class="heading sub faq-q">Pot descărca NotepadEX azi?</h3>
+<p>Da. Versiunea {{version}} are un program de instalare (.msi) și un zip portabil pentru Windows 10 sau mai nou pe 64 de biți, o aplicație macOS pentru Apple silicon și Intel și un pachet .deb și o arhivă portabilă pentru Linux pe 64 de biți, pe <a href="/downloads/">pagina de descărcare</a>. Este o versiune timpurie și nu are încă semnătură de cod.</p>
+
+<h3 class="heading sub faq-q">Rulează NotepadEX într-un browser?</h3>
+<p>Da. <a href="/app/">Aplicația web</a> este același program compilat în WebAssembly. Are cele mai folosite 30 de gramatici în loc de 54 și poate fi adăugată pe ecranul principal al unui telefon sau al unei tablete. Serverele de limbaj au nevoie de programul desktop.</p>
+
+<h3 class="heading sub faq-q">Vor funcționa modulele, temele și setările mele?</h3>
+<p>Temele, da: 22 de teme ale Configuratorului de stiluri sunt incluse, iar un fișier de temă din folderul de setări este preluat. Modulele, limbajele definite de utilizator și traducerile nu sunt încă portate. <a href="/resources/">Pagina de resurse</a> arată stadiul fiecăreia.</p>
+
+<h3 class="heading sub faq-q">Rulează NotepadEX pe macOS sau Linux?</h3>
+<p>Da. Windows este prima platformă, iar versiunea {{version}} vine și ca aplicație macOS și ca pachete Linux. Aplicația web rulează în orice browser actual.</p>
+
+<h3 class="heading sub faq-q">Ce înseamnă EX?</h3>
+<p>EX vine de la extins și extensibil. NotepadEX completează întâi editorul clasic, funcție cu funcție, apoi adaugă funcții și platforme noi.</p>
+
+<h3 class="heading sub faq-q">De ce Rust?</h3>
+<p>Editoarele clasice sunt adesea scrise în C++ pe API-ul Win32, ceea ce le leagă de Windows. O singură bază de cod nativă în Rust păstrează aceeași interfață și ajunge totuși pe alte platforme și primește funcții noi.</p>
+
+<p>Urmărește munca în <a href="/news/">noutăți</a>, citește <a href="{{repo}}">codul sursă</a> sau vezi logo-ul și culorile în <a href="/brand/">ghidul de identitate vizuală</a>.</p>

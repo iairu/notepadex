@@ -1,0 +1,35 @@
+<!--
+title: Sözdizimi vurgulama ve diller
+nav: Sözdizimi vurgulama
+seo: 90'dan fazla dil için sözdizimi vurgulama
+description: NotepadEX'in kodu her Notepad++ dili ve eklenti gramerleri için tree-sitter ile nasıl vurguladığı, dilin nasıl ayarlanacağı ve renklerin nasıl değiştirileceği.
+-->
+<p>NotepadEX, Notepad++'ın tanıdığı neredeyse her dil ve Zed eklentilerinden gelen başka diller için kodu tree-sitter gramerleriyle, yani Zed'in kullandığı ayrıştırıcılarla vurgular. Ayrıştırıcı kodun yapısını anlar; böylece bir fonksiyon adı, bir tür ve bir anahtar sözcük her biri kendi rengini alır ve başka bir kodun içindeki kod, örneğin bir HTML sayfasının JavaScript ve CSS'i ya da Markdown'ın kod blokları, kendi dilinde vurgulanır.</p>
+<figure><img src="/docs-img/highlight-html-monokai.webp" alt="style öğesinde CSS ve script öğesinde JavaScript bulunan, her biri Monokai temasıyla kendi dilinde vurgulanmış bir HTML sayfası"><figcaption>Monokai temasında, içinde CSS ve JavaScript bulunan HTML.</figcaption></figure>
+
+<h2>Belgenin dili</h2>
+<p>NotepadEX dili dosya adının uzantısından ya da <code>Makefile</code>, <code>CMakeLists.txt</code> ve <code>Gemfile</code> gibi bilinen adlardan seçer. Durum çubuğu dili solda gösterir.</p>
+<ul>
+<li>Değiştirmek için ilk harfe göre sıralanmış <b>Diller</b> menüsünden birini seçin.</li>
+<li>Tanımadığı bir uzantı için bir dili kullanmak üzere, uzantıyı <b>Ayarlar &gt; Stil Yapılandırıcı</b> içinde dilin <b>User ext.</b> alanına ekleyin.</li>
+<li><b>Tercihler &gt; Dil Menüsü</b>, hiç kullanmadığınız dilleri menüden gizler, menüyü tek düz bir liste yapabilir ve her dil için sekme boyutunu ve sekme ya da boşluk kullanımını ayarlar.</li>
+<li>Komut satırında <code>-l&lt;language&gt;</code>, bir dosyayı belirli bir dilde açar.</li>
+</ul>
+
+<h2>Renkler</h2>
+<p>Vurgulama renkleri iki yerden birinden gelir:</p>
+<ul>
+<li>Default, Obsidian, Monokai, Zenburn ve Solarized gibi Notepad++ temalarıyla <a href="/docs/customize/dark-mode-and-styles/">Stil Yapılandırıcı</a> (<b>Ayarlar &gt; Stil Yapılandırıcı</b>). Her dilin anahtar sözcükler, yorumlar ve dizgiler gibi stilleri tek tek değiştirilebilir.</li>
+<li><b>Extensions &gt; Theme</b> içinden seçilen, Catppuccin, Dracula ya da One Dark gibi bir <a href="/docs/extensions/themes-and-icon-themes/">Zed eklentisi</a> teması. Bunlar, Zed'in yaptığı gibi kodu ayrıştırıcının adlarına göre renklendirir.</li>
+</ul>
+<figure><img src="/docs-img/highlight-rust.webp" alt="Makroları, öznitelikleri, yaşam süreleri, türleri ve dizgileri ayrı renklerde olan koyu moddaki Rust kodu"><figcaption>Koyu modda Rust.</figcaption></figure>
+
+<h2>Eklentilerden gelen başka diller</h2>
+<p>Kotlin, Zig, Elixir ya da Svelte gibi bir dil getiren bir Zed eklentisini <b>Extensions &gt; Extensions Manager</b> içinden kurun. Grameri, o dilde bir dosya ilk açıldığında derlenir ve dil Diller menüsünde görünür.</p>
+<figure><img src="/docs-img/highlight-kotlin-extension.webp" alt="zedex kotlin eklentisinin grameriyle vurgulanmış bir Kotlin dosyası"><figcaption>Bir eklentinin grameriyle vurgulanmış Kotlin.</figcaption></figure>
+
+<h2>Kendi diliniz</h2>
+<p>Hiçbir gramerin kapsamadığı bir dil için, örneğin size ait bir yapılandırma biçimi için, anahtar sözcükleri, yorumları ve işleçleriyle bir <a href="/docs/code/user-defined-languages/">Kullanıcı Tanımlı Dil</a> tanımlayın.</p>
+
+<h2>Kapatma</h2>
+<p><b>Görünüm &gt; Syntax Highlighting</b>, tüm belgeler için vurgulamayı kapatıp açar. <b>Tercihler &gt; Performans</b> içindeki büyük dosya boyutunun üzerindeki dosyalar hızlı kalsın diye vurgulamasız açılır.</p>

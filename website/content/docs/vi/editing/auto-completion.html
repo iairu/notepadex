@@ -1,0 +1,30 @@
+<!--
+title: Tự động hoàn thành và gợi ý tham số
+nav: Tự động hoàn thành
+seo: Tự động hoàn thành và gợi ý tham số
+description: Bật hoàn thành từ và hàm trong NotepadEX, xem gợi ý tham số, hoàn thành đường dẫn, tự đóng ngoặc và dấu nháy, và dùng máy chủ ngôn ngữ.
+-->
+<p>NotepadEX cung cấp hai kiểu hoàn thành. Kiểu cổ điển hoàn thành các từ trong tài liệu và các hàm trong tệp API của ngôn ngữ, như trong Notepad++. Khi có một <a href="/docs/code/language-servers/">máy chủ ngôn ngữ</a> chạy cho tệp, các gợi ý của nó, kèm kiểu và tài liệu, sẽ được thêm vào danh sách.</p>
+<figure><img src="/docs-img/lsp-completion.webp" alt="Một tệp Go với danh sách hoàn thành mở sau fmt.Pr, liệt kê Print, Printf, Println và các hàm khác cùng chữ ký, và một gạch chân chẩn đoán phía trên"><figcaption>Gợi ý hoàn thành từ máy chủ ngôn ngữ Go, kèm chữ ký của từng hàm.</figcaption></figure>
+
+<figure><img src="/docs-img/prefs-auto-completion.webp" alt="Trang Tự động hoàn thành của Sở thích với tự động hoàn thành mỗi khi nhập, hoàn thành hàm và từ, ký tự bắt đầu, phím Chèn phần được chọn và các cặp Tự động chèn"><figcaption>Sở thích &gt; Tự động hoàn thành.</figcaption></figure>
+
+<h2>Hoàn thành khi gõ</h2>
+<p>Trong <b>Sở thích &gt; Tự động hoàn thành</b>, đánh dấu <b>Bật tự động hoàn thành mỗi khi nhập</b> và chọn <b>Hoàn thành hàm</b>, <b>Hoàn thành từ</b> hoặc <b>Hoàn thành từ và hàm</b>, cùng với số ký tự gõ vào trước khi danh sách xuất hiện. <b>Mặc kệ số</b> loại các con số ra khỏi danh sách từ.</p>
+<p>Trong danh sách, <kbd>Enter</kbd> hoặc <kbd>Tab</kbd> chèn mục đang chọn (trang thiết đặt quy định phím nào được dùng), và <kbd>Esc</kbd> đóng danh sách.</p>
+
+<h2>Hoàn thành theo yêu cầu</h2>
+<table>
+<thead><tr><th>Lệnh (Sửa &gt; Tự động hoàn thành)</th><th>Phím</th></tr></thead>
+<tbody>
+<tr><td>Hoàn thành hàm</td><td><kbd>Ctrl+Space</kbd></td></tr>
+<tr><td>Hoàn thành từ</td><td><kbd>Ctrl+Enter</kbd></td></tr>
+<tr><td>Gợi ý tham số hàm</td><td><kbd>Ctrl+Shift+Space</kbd></td></tr>
+<tr><td>Gợi ý tham số trước / sau</td><td><kbd>Alt+Up</kbd> / <kbd>Alt+Down</kbd></td></tr>
+<tr><td>Hoàn thành đường dẫn</td><td><kbd>Ctrl+Alt+Space</kbd></td></tr>
+</tbody>
+</table>
+<p>Khi có máy chủ ngôn ngữ, <kbd>Ctrl+Space</kbd> hiển thị gợi ý của máy chủ, và gợi ý tham số tự mở khi bạn gõ <code>(</code> hoặc <code>,</code>, với tham số hiện tại được in đậm.</p>
+
+<h2>Cặp ký tự và thẻ</h2>
+<p>Trong <b>Tự động chèn</b> trên cùng trang, NotepadEX có thể tự đóng những gì bạn mở: <code>( )</code>, <code>[ ]</code>, <code>{ }</code>, <code>" "</code> và <code>' '</code>, tối đa ba cặp do bạn tự đặt, và thẻ đóng trong HTML và XML (<code>&lt;p&gt;</code> sẽ thêm <code>&lt;/p&gt;</code>).</p>

@@ -1,0 +1,67 @@
+<!--
+title: 透過 MCP 連接其他 AI 助理
+nav: 其他 AI 助理
+seo: 連接 Cursor、Copilot、Zed 等（MCP）
+description: 將 Cursor、搭配 Copilot 的 VS Code、Windsurf、Zed、OpenAI Codex CLI 或 Gemini CLI 連接到 NotepadEX 的 MCP 伺服器，以讀取並編輯你的文件。
+-->
+<p><a href="/docs/integrations/claude-mcp/">MCP 伺服器</a>不只適用於 Claude，也適用於任何支援 Model Context Protocol 的助理。<b>偏好設定 &gt; Integrations</b> 已為每一種助理準備好可直接複製的設定。</p>
+<figure><img src="/docs-img/prefs-integrations.webp" alt="Integrations 頁面的 AI Assistants (MCP) 區段，Connect 下選擇了 Cursor，並有 Copy Setup 按鈕"><figcaption>在 <b>Connect</b> 下選擇用戶端，然後按一下 <b>Copy Setup</b>。</figcaption></figure>
+
+<h2 id="setup">設定用戶端</h2>
+<ol class="steps" data-howto="透過 MCP 將 AI 助理連接到 NotepadEX">
+<li>在 <b>設定 &gt; 偏好設定 &gt; MCP Server</b> 中開啟伺服器（Integrations 頁面上的 <b>MCP Server...</b> 按鈕會帶你到那裡）。</li>
+<li>在 <b>偏好設定 &gt; Integrations</b> 中，於 <b>Connect</b> 下選擇你的助理。</li>
+<li>按一下 <b>Copy Setup</b>，然後依照其下方那一行的說明放到指定位置，如下表所示。</li>
+</ol>
+<p>除非你變更了連接埠，否則位址為 <code>http://127.0.0.1:39217/mcp</code>。</p>
+
+<h2 id="clients">各用戶端的設定位置</h2>
+<table>
+<thead><tr><th>用戶端</th><th>設定放置的位置</th></tr></thead>
+<tbody>
+<tr><td>Claude Code</td><td>在終端機中執行複製的 <code>claude mcp add</code> 命令</td></tr>
+<tr><td>Claude Desktop</td><td><b>Settings &gt; Developer &gt; Edit Config</b>，放在 <code>claude_desktop_config.json</code> 中</td></tr>
+<tr><td>Cursor</td><td><code>~/.cursor/mcp.json</code>，或專案中的 <code>.cursor/mcp.json</code></td></tr>
+<tr><td>VS Code（GitHub Copilot）</td><td><code>.vscode/mcp.json</code>，或使用命令 <b>MCP: Open User Configuration</b></td></tr>
+<tr><td>Windsurf</td><td><code>~/.codeium/windsurf/mcp_config.json</code></td></tr>
+<tr><td>Zed</td><td>Zed 的 <code>settings.json</code>（<b>zed: open settings</b>）</td></tr>
+<tr><td>OpenAI Codex CLI</td><td>在終端機中執行複製的 <code>codex mcp add</code> 命令</td></tr>
+<tr><td>Gemini CLI</td><td><code>~/.gemini/settings.json</code></td></tr>
+</tbody>
+</table>
+
+<h3>複製的內容</h3>
+<h4>Cursor</h4>
+<pre><code>{
+  "mcpServers": {
+    "notepadex": { "url": "http://127.0.0.1:39217/mcp" }
+  }
+}</code></pre>
+<h4>VS Code</h4>
+<pre><code>{
+  "servers": {
+    "notepadex": { "type": "http", "url": "http://127.0.0.1:39217/mcp" }
+  }
+}</code></pre>
+<h4>Windsurf</h4>
+<pre><code>{
+  "mcpServers": {
+    "notepadex": { "serverUrl": "http://127.0.0.1:39217/mcp" }
+  }
+}</code></pre>
+<h4>Zed</h4>
+<pre><code>{
+  "context_servers": {
+    "notepadex": { "url": "http://127.0.0.1:39217/mcp" }
+  }
+}</code></pre>
+<h4>Codex CLI</h4>
+<pre><code>codex mcp add notepadex --url http://127.0.0.1:39217/mcp</code></pre>
+<h4>Gemini CLI</h4>
+<pre><code>{
+  "mcpServers": {
+    "notepadex": { "httpUrl": "http://127.0.0.1:39217/mcp" }
+  }
+}</code></pre>
+<p>只能以程式形式啟動伺服器的用戶端，可以改為執行 <code>notepadex --mcp-stdio</code>，就像 Claude Desktop 一樣。</p>
+<div class="callout"><p>這些助理會取得和 Claude 相同的工具，列在<a href="/docs/integrations/claude-mcp/#tools">連接 Claude</a> 中。在 MCP Server 頁面上取消勾選 <b>Allow changes to documents</b>，就能讓它們只能讀取。</p></div>

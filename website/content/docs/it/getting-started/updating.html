@@ -1,0 +1,31 @@
+<!--
+title: Aggiornare NotepadEX
+nav: Aggiornamenti
+seo: Aggiorna NotepadEX all'ultima versione
+description: Come NotepadEX ti avvisa di una nuova versione e come aggiornarlo su Windows, macOS, Linux e web, con proxy di aggiornamento e note di rilascio.
+-->
+<p>Una nuova versione di NotepadEX viene pubblicata ogni volta che si è accumulato abbastanza lavoro, spesso più volte alla settimana. Ognuna ha le sue note nella <a href="/downloads/">pagina di download</a>, nelle <a href="/news/">notizie</a> e nelle <a href="{{repo}}/releases">release su GitHub</a>.</p>
+
+<h2>Come lo scopri</h2>
+<p>All'avvio, NotepadEX chiede a GitHub qual è la versione più recente. Se è più nuova della tua, la barra di stato mostra <b>A new version of NotepadEX is available</b>. <b>? &gt; Aggiorna NotepadEX</b> controlla in qualsiasi momento e propone il download.</p>
+<p>Il controllo all'avvio si imposta in <b>Preferenze &gt; Varie &gt; Aggiornamento automatico</b>. Se sei dietro un proxy, inseriscilo in <b>? &gt; Imposta proxy aggiornamento</b>.</p>
+
+<h2>Installare l'aggiornamento</h2>
+<div class="os">
+<div data-os="windows">
+<p>Scarica il nuovo <b>.msi</b> ed eseguilo. Sostituisce la versione installata in un solo passaggio e mantiene impostazioni e sessione. Per la build portable, estrai la nuova versione sopra la vecchia cartella.</p>
+</div><!-- /panel -->
+<div data-os="mac">
+<p>Scarica il nuovo <b>.dmg</b>, trascina NotepadEX in Applicazioni e scegli <b>Sostituisci</b>. Prima chiudi NotepadEX.</p>
+</div><!-- /panel -->
+<div data-os="linux">
+<p>Per il .deb, scarica il nuovo pacchetto ed esegui di nuovo <code>sudo apt install ./notepadex_*_amd64.deb</code>. Per il .tar.gz, estrai la nuova versione sopra la vecchia cartella.</p>
+</div><!-- /panel -->
+<div data-os="web">
+<p>L'app web si aggiorna da sola: ricarica la pagina, oppure chiudi e riapri l'app installata. I documenti aperti restano.</p>
+</div><!-- /panel -->
+</div><!-- /os -->
+
+<h2>Quale versione ho?</h2>
+<p><b>? &gt; Informazioni su NotepadEX</b> mostra la versione. <b>? &gt; Informazioni di debug</b> aggiunge l'architettura (32/64 bit), il percorso del programma, la riga di comando e le impostazioni principali, pronti da incollare in una <a href="{{newissue}}">segnalazione su GitHub</a>.</p>
+<figure><img src="/docs-img/about-notepadex.webp" alt="La finestra Informazioni su NotepadEX con il numero di versione, il link alla home page e il testo della GNU General Public License"><figcaption>La finestra Informazioni.</figcaption></figure>

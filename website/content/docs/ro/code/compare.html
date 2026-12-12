@@ -1,0 +1,35 @@
+<!--
+title: Compararea fișierelor
+nav: Compare
+seo: Compară două fișiere alăturat în NotepadEX
+description: Compară un document cu fișierul salvat, alt document, clipboardul, orice fișier sau ultimul commit git, alăturat, cu modificări la nivel de cuvânt.
+-->
+<p><b>Afișare &gt; Compare</b> afișează un document lângă alt text, cu liniile aliniate și diferențele colorate, așa cum fac vizualizările de diferențe din Zed și VS Code. Nu ai nevoie de niciun plugin.</p>
+<figure><img src="/docs-img/compare.webp" alt="Două fișiere Rust unul lângă altul: liniile eliminate cu roșu în stânga, cele adăugate cu verde în dreapta, cuvintele modificate evidențiate și o riglă a modificărilor la marginea din dreapta"><figcaption>O comparație unul lângă altul, cu modificări la nivel de cuvânt.</figcaption></figure>
+
+<h2>Cu ce poți compara</h2>
+<table>
+<thead><tr><th>Comandă (Afișare &gt; Compare)</th><th>Cealaltă parte</th></tr></thead>
+<tbody>
+<tr><td>Compare with Document</td><td>Alt document deschis, ales din listă; amândouă rămân actualizate în timp ce editezi</td></tr>
+<tr><td>Compare with Saved File</td><td>Fișierul de pe disc: ce ai modificat de la ultima salvare</td></tr>
+<tr><td>Compare with Clipboard</td><td>Textul din clipboard</td></tr>
+<tr><td>Compare Selection with Clipboard</td><td>Doar selecția, comparată cu clipboardul</td></tr>
+<tr><td>Compare with File</td><td>Orice fișier alegi</td></tr>
+<tr><td>Compare with Last Commit</td><td>Fișierul așa cum a fost salvat în ultimul commit git (desktop)</td></tr>
+</tbody>
+</table>
+<p>Dintr-un terminal, <code>notepadex --diff old.txt new.txt</code> deschide imediat o comparație, ceea ce îți permite să folosești NotepadEX și ca instrument de diferențe pentru git.</p>
+
+<h2>Citirea și folosirea comparației</h2>
+<ul>
+<li>Celălalt text este în stânga, iar documentul tău în dreapta; <b>Swap Sides</b> le inversează.</li>
+<li>Liniile eliminate sunt roșii, cele adăugate verzi, liniile modificate apar pe ambele părți cu cuvintele schimbate evidențiate, iar spațiile hașurate apar acolo unde o parte nu are linia respectivă.</li>
+<li><b>Next Change</b> (<kbd>Alt+Down</kbd>) și <b>Previous Change</b> (<kbd>Alt+Up</kbd>) te duc de la o modificare la alta; rigla din dreapta le arată pe toate.</li>
+<li>Dă clic pe săgeata dintre coloane ca să copiezi o modificare din cealaltă parte în documentul tău.</li>
+<li><b>Ignore Whitespace</b> și <b>Ignore Case</b> schimbă ce se consideră modificare.</li>
+<li>Dă dublu clic pe o linie din documentul tău sau apasă <kbd>Esc</kbd> ca să revii la editare în acel loc; <b>Close Compare</b> închide comparația.</li>
+</ul>
+
+<h2>Compară cu o versiune mai veche</h2>
+<p><a href="/docs/files/local-history/">Istoricul local</a> păstrează salvările anterioare ale fiecărui fișier. <b>Fișier &gt; Local History &gt; Compare with Previous Version</b> compară documentul cu salvarea dinaintea ultimei.</p>

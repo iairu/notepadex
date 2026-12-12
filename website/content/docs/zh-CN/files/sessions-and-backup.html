@@ -1,0 +1,45 @@
+<!--
+title: 会话、快照和备份
+nav: 会话和备份
+seo: 会话、文件状态快照和备份
+description: NotepadEX 如何在两次启动之间重新打开文件并保留未保存的更改，如何保存会话文件，以及如何在覆盖文件之前生成 .bak 副本。
+-->
+<p>关闭 NotepadEX 时即使开着十几个标签页，其中有些从未保存过，下次启动时它们也会全部重新打开，光标还停在你离开时的位置。本页介绍<b>设置 &gt; 首选项 &gt; 备份</b>中与此相关的设置，以及你可以自己保存和加载的会话文件。</p>
+
+<figure><img src="/docs-img/prefs-backup.webp" alt="首选项的备份页面，包含记住当前会话、每 7 秒启用文件状态快照和定期备份、备份路径以及保存时备份"><figcaption>首选项 &gt; 备份。</figcaption></figure>
+
+<h2 id="remember">记住会话</h2>
+<p><b>记住当前打开的文件，下次启动时继续</b>（默认开启）会重新打开你关闭 NotepadEX 时打开着的文件，顺序不变，编码、换行符和光标位置也都保持原样。</p>
+<p><b>记住上次文件状态中无法访问的文件</b>会为启动时找不到的文件保留一个标签页（例如位于未插入的驱动器上的文件），而不是将其丢弃。</p>
+<p>如果想在某次启动时不加载上次的会话，请运行 <code>notepadex -nosession</code>。</p>
+
+<h2 id="snapshot">文件状态快照和定期备份</h2>
+<p>开启<b>启用文件状态快照和定期备份</b>（默认开启）后，NotepadEX 还会每隔几秒（默认 7 秒，在复选框旁边设置）保存你未保存的更改以及从未保存过的文档。这样退出时就不会询问是否保存：所有内容都会按原样恢复，仍然保持未保存状态，即使程序崩溃或断电也是如此。</p>
+<div class="os">
+<div data-os="windows" data-label="Windows"><p>快照保存在 <code>%APPDATA%\NotepadEX\sessions\</code> 中，以只读形式显示为<b>备份路径</b>。</p></div><!-- /panel -->
+<div data-os="mac" data-label="macOS"><p>快照保存在 <code>~/Library/Application Support/NotepadEX/sessions/</code> 中，以只读形式显示为<b>备份路径</b>。</p></div><!-- /panel -->
+<div data-os="linux" data-label="Linux"><p>快照保存在 <code>~/.config/notepadex/sessions/</code> 中，以只读形式显示为<b>备份路径</b>。</p></div><!-- /panel -->
+<div data-os="web" data-label="网页版"><p>网页版始终以这种方式工作：你的标签页和未保存的文本都保存在浏览器为本网站提供的存储空间中。在浏览器中清除网站数据会将它们删除。</p></div><!-- /panel -->
+</div><!-- /os -->
+<p>关闭快照后，NotepadEX 会恢复经典编辑器的行为：关闭每个未保存的文档时都会询问你。</p>
+
+<h2 id="session-files">保存和加载会话文件</h2>
+<p>会话文件记录了一组打开的文件，方便你在整个项目之间切换。<b>文件 &gt; 保存会话...</b>会将打开的标签页写入文件，<b>文件 &gt; 读取会话...</b>会打开某个会话中的文件。格式与 Notepad++ 相同，因此也可以加载 Notepad++ 的会话。</p>
+<p>如果想在启动时打开某个会话文件，请用 <code>-openSession</code> 传入它：<code>notepadex -openSession work.session</code>。如果想把打开的标签页带到另一台电脑上，请使用<a href="/docs/sync/synced-sessions/">同步会话</a>。</p>
+
+<h2 id="backup-on-save">保存时备份</h2>
+<p><b>保存时备份</b>会在保存覆盖文件之前复制一份：</p>
+<table>
+<thead><tr><th>选项</th><th>副本</th></tr></thead>
+<tbody>
+<tr><td>无</td><td>不复制（默认）</td></tr>
+<tr><td>简单备份</td><td>文件旁边的 <code>name.bak</code>，每次保存时替换</td></tr>
+<tr><td>冗余备份</td><td>文件旁边的 <code>nppBackup/name.YYYY-MM-DD_HHMMSS.bak</code>，每次保存都新建一份</td></tr>
+</tbody>
+</table>
+<p>勾选<b>使用自定义备份目录</b>并选择一个文件夹，即可将副本保存到那里。如果需要可以浏览和比较的保存历史，<a href="/docs/files/local-history/">本地历史</a>通常更方便。</p>
+
+<h2 id="network-paths">网络路径</h2>
+<p>在 Windows 上，打开网络共享（<code>\\server\share\...</code>）上的文件会让 Windows 用你的账户登录到该服务器，这可能会把你的凭据泄露给你不信任的服务器。因此，与 Notepad++ 一样，NotepadEX 在自动打开这类文件之前会显示 <b>Network Path Warning</b> 进行询问：包括启动时从上次会话打开、通过<b>文件 &gt; 读取会话</b>打开、从项目面板工作区打开，或从 <code>file://</code> 链接打开。你自己通过<b>文件 &gt; 打开</b>或命令行打开的文件则不会询问。</p>
+<figure><img src="/docs-img/network-path-warning.webp" alt="Network Path Warning 对话框，询问是否从网络共享加载文件"><figcaption>Network Path Warning 对话框。</figcaption></figure>
+<p>你的选择，包括始终允许的服务器，都保存在设置文件夹的 <code>serverWhiteList.xml</code> 中。</p>

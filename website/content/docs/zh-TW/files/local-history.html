@@ -1,0 +1,27 @@
+<!--
+title: 本機歷程記錄
+seo: 本機歷程記錄：保存檔案的每一次儲存
+new: 0.2.8
+description: 無論是否使用 git，NotepadEX 都會保存檔案每次儲存的副本。你可以瀏覽各個版本、與文件比較、還原，或關閉本機歷程記錄。
+-->
+<p>每次你儲存檔案時，NotepadEX 都會保存一份副本，就像 VS Code 的本機歷程記錄一樣。它適用於任何檔案，不論是否在 git 中，所以即使你從未提交過，較早的版本也仍然存在。</p>
+<figure><img src="/docs-img/local-history.webp" alt="某個檔案的 Local History 清單，已儲存的版本依新到舊排列，並有比較、還原或刪除版本的按鈕"><figcaption>檔案 &gt; Local History &gt; Show Versions of This File。</figcaption></figure>
+
+<h2>瀏覽檔案的各個版本</h2>
+<ol class="steps" data-howto="在 NotepadEX 中還原檔案的較早版本">
+<li>開啟檔案，然後選擇 <b>檔案 &gt; Local History &gt; Show Versions of This File…</b>。</li>
+<li>清單會依新到舊列出它已儲存的版本，以及每個版本的儲存時間。</li>
+<li>選擇一個版本，然後選擇 <b>Compare with Document</b>，在 <a href="/docs/code/compare/">Compare</a> 中與文件並排檢視；選擇 <b>Restore</b> 把它的文字放回文件中；或選擇 <b>Delete</b> 將它移除。</li>
+</ol>
+<p>還原是一個可以用 <kbd>Ctrl+Z</kbd> 復原的步驟，而且在你儲存之前，文件不會被儲存。</p>
+<p><b>檔案 &gt; Local History &gt; Compare with Previous Version</b> 會直接與倒數第二次儲存的版本比較：這是查看你上次修改了什麼的最快方法。</p>
+
+<h2>保存的內容</h2>
+<ul>
+<li>每個檔案保存最近的 50 個版本。</li>
+<li>在前一次儲存後 10 秒內再次儲存，會取代前一個版本，所以反覆儲存不會把較舊的版本擠掉。</li>
+<li>超過 1 MB 的檔案不會保存。</li>
+<li>這些版本存放在設定資料夾的 <code>history</code> 資料夾中，每個檔案一個資料夾。</li>
+</ul>
+<p>如果要停止保存版本，請取消勾選 <b>檔案 &gt; Local History &gt; Keep Local History</b>。這些命令也都在<a href="/docs/customize/title-bar-and-palette/">命令選擇區</a>中：輸入 <code>history</code> 即可。</p>
+<div class="callout"><p>本機歷程記錄需要使用你電腦上的設定資料夾，因此只在桌面程式中提供，網頁版沒有。</p></div>

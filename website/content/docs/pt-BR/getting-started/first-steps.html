@@ -1,0 +1,61 @@
+<!--
+title: Primeiros passos
+seo: Primeiros passos: a janela, arquivos e abas
+description: Um passeio pela janela do NotepadEX: menus, barra de ferramentas, abas, margens e barra de status, abrir e salvar arquivos e o trabalho não salvo.
+-->
+<p>Esta página é um passeio rápido pelo NotepadEX para quem o abre pela primeira vez. Se você já usou o Notepad++, quase tudo está onde você espera, e <a href="/docs/getting-started/coming-from-notepad-plus-plus/">Vindo do Notepad++</a> lista as diferenças.</p>
+
+<h2>A janela</h2>
+<figure><img src="/docs-img/panels.webp" alt="O NotepadEX com o painel Pasta como espaço de trabalho à esquerda, dois documentos em abas, o Mapa do documento e a Lista de funções à direita e a barra de status embaixo"><figcaption>A janela do NotepadEX com painéis encaixados dos dois lados.</figcaption></figure>
+<table>
+<thead><tr><th>Parte</th><th>O que faz</th></tr></thead>
+<tbody>
+<tr><td>Barra de título</td><td>O nome e o caminho do arquivo, os botões da janela e, no meio, a caixa de pesquisa da <a href="/docs/customize/title-bar-and-palette/">paleta de comandos</a> (<kbd>Ctrl+Shift+P</kbd>).</td></tr>
+<tr><td>Barra de menus</td><td>Arquivo, Editar, Localizar, Visualizar, Codificação, Linguagem, Configurações, Ferramentas, Macro, Executar, Plugins, Extensions, Janela e <b>?</b> (ajuda). Pressione <kbd>Alt</kbd> ou <kbd>F10</kbd> para chegar a ela pelo teclado.</td></tr>
+<tr><td>Barra de ferramentas</td><td>Os comandos mais comuns como ícones. O tamanho, o conjunto de ícones e a cor ficam em <b>Preferências &gt; Ferramentas</b>.</td></tr>
+<tr><td>Barra de abas</td><td>Uma aba por documento aberto. Um ícone de disco vermelho indica alterações não salvas. Clique com o botão direito em uma aba para abrir o <a href="/docs/files/windows-and-tabs/">menu da aba</a>.</td></tr>
+<tr><td>Editor</td><td>O texto, com margens para números de linha, marcadores, alterações do git, pontos de interrupção e dobramento.</td></tr>
+<tr><td>Painéis</td><td>Pasta como espaço de trabalho, Lista de documentos, Lista de funções, Mapa do documento, Git, Terminal, resultados da pesquisa e outros. Eles se encaixam em qualquer lado ou flutuam. Veja <a href="/docs/files/workspace-and-projects/">Espaço de trabalho e projetos</a>.</td></tr>
+<tr><td>Barra de status</td><td>A linguagem, o servidor de linguagem, o tamanho e as linhas, a posição do cursor, a quebra de linha, a codificação e INS/OVR.</td></tr>
+</tbody>
+</table>
+
+<h2>Abrir, salvar e fechar</h2>
+<table>
+<thead><tr><th>Para</th><th>Use</th></tr></thead>
+<tbody>
+<tr><td>Começar um novo documento</td><td><b>Arquivo &gt; Novo</b>, <kbd>Ctrl+N</kbd> ou clique duas vezes na parte vazia da barra de abas</td></tr>
+<tr><td>Abrir arquivos</td><td><b>Arquivo &gt; Abrir</b>, <kbd>Ctrl+O</kbd> ou solte os arquivos na janela</td></tr>
+<tr><td>Abrir uma pasta</td><td><b>Arquivo &gt; Abrir pasta como espaço de trabalho</b> ou solte uma pasta na janela</td></tr>
+<tr><td>Salvar</td><td><b>Arquivo &gt; Salvar</b>, <kbd>Ctrl+S</kbd>; <b>Salvar como</b> <kbd>Ctrl+Alt+S</kbd>; <b>Salvar todos</b> <kbd>Ctrl+Shift+S</kbd></td></tr>
+<tr><td>Fechar</td><td><b>Arquivo &gt; Fechar</b>, <kbd>Ctrl+W</kbd> ou o × na aba; <b>Fechar todos</b> <kbd>Ctrl+Shift+W</kbd></td></tr>
+<tr><td>Reabrir a última aba fechada</td><td><kbd>Ctrl+Shift+T</kbd></td></tr>
+<tr><td>Recarregar do disco</td><td><b>Arquivo &gt; Recarregar do disco</b>, <kbd>Ctrl+R</kbd></td></tr>
+<tr><td>Abrir um arquivo recente</td><td>A lista no fim do menu Arquivo (<b>Preferências &gt; Histórico de arquivos recentes</b> define quantos)</td></tr>
+</tbody>
+</table>
+<div class="os">
+<div data-os="windows,mac,linux" data-label="Desktop">
+<p>Os arquivos são lidos e salvos diretamente no disco. Quando outro programa altera um arquivo aberto, o NotepadEX pergunta se deve recarregá-lo (<b>Preferências &gt; Diversos</b> pode fazê-lo recarregar sem perguntar).</p>
+</div><!-- /panel -->
+<div data-os="web">
+<p>Um navegador não consegue salvar nas suas pastas. <b>Arquivo &gt; Abrir</b> mostra o seletor de arquivos do navegador e lê os arquivos para dentro do app, e <b>Salvar</b> devolve o arquivo como um download. Em um app na tela de início do iPhone ou iPad, Salvar abre a planilha de compartilhamento, onde <b>Salvar em Arquivos</b> o coloca em uma pasta. Os próprios documentos abertos ficam guardados no navegador entre as visitas.</p>
+</div><!-- /panel -->
+</div><!-- /os -->
+
+<h2>Seu trabalho é mantido entre as execuções</h2>
+<p>Ao sair do NotepadEX, ele não pergunta sobre alterações não salvas. Cada documento aberto, salvo ou não, volta na próxima inicialização com o cursor e a codificação, como funciona a captura de sessão do Notepad++. O texto não salvo fica na sessão, e não nos seus arquivos, até você salvar. Para ser perguntado, desative <b>Habilitar captura da sessão e backup periódico</b> em <b>Preferências &gt; Backup</b>. Veja <a href="/docs/files/sessions-and-backup/">Sessões e backup</a>.</p>
+
+<h2>Encontre qualquer coisa com a paleta de comandos</h2>
+<p>Pressione <kbd>Ctrl+Shift+P</kbd> ou clique na caixa de pesquisa da barra de título. Digite parte de um comando, como <code>upper</code> para <b>Converter para MAIÚSCULAS</b>, ou parte de uma configuração, como <code>blink</code>, e pressione <kbd>Enter</kbd>. Sem um <code>&gt;</code>, a paleta alterna entre os documentos abertos; <code>:</code> vai para uma linha, <code>@</code> para um símbolo do documento e <code>?</code> lista todos os modos.</p>
+<figure><img src="/docs-img/command-palette.webp" alt="A paleta de comandos na barra de título filtrando comandos enquanto se digita conv up, com Edit: Convert Case to UPPERCASE selecionado"><figcaption>A paleta executa qualquer comando de menu pelo nome e mostra o atalho dele.</figcaption></figure>
+
+<h2>Atalhos no Mac</h2>
+<p>Os menus e o Mapeador de atalhos mostram os atalhos com <kbd>Ctrl</kbd>, como no Windows e no Linux. No Mac, esses atalhos usam a tecla Control. A área de transferência também segue o hábito do Mac: <kbd>⌘C</kbd>, <kbd>⌘X</kbd> e <kbd>⌘V</kbd> copiam, recortam e colam. Altere qualquer atalho em <a href="/docs/customize/keyboard-shortcuts/">Configurações &gt; Mapeador de atalhos</a>.</p>
+
+<h2>Próximos passos</h2>
+<ul>
+<li>Escolha uma aparência em <a href="/docs/customize/dark-mode-and-styles/">Modo escuro e estilos</a>.</li>
+<li>Aprenda a usar <a href="/docs/editing/multiple-cursors/">vários cursores</a> e <a href="/docs/search/find-and-replace/">localizar e substituir</a>.</li>
+<li>Abra uma pasta de projeto e ative os <a href="/docs/code/language-servers/">servidores de linguagem</a>.</li>
+</ul>

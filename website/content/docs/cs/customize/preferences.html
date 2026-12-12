@@ -1,0 +1,61 @@
+<!--
+title: Volby
+seo: Volby: najděte a změňte libovolné nastavení
+description: Okno Volby v NotepadEX: všechny stránky z Notepad++ a navíc Title Bar, MCP Server a Integrations, hledání v nastavení a kde se nastavení ukládá.
+-->
+<p><b>Nastavení &gt; Volby...</b> obsahuje stejné stránky a nastavení jako v Notepad++, ve stejném pořadí, a k tomu stránky pro to, co přidává NotepadEX. Vyhledávací pole najde nastavení podle názvu a paleta příkazů na něj umí přímo skočit.</p>
+<figure><img src="/docs-img/prefs-general.webp" alt="Okno Volby: pole Search settings a seznam stránek vlevo, stránka Obecné s lokalizací, stavovým řádkem, menu a písmem dialogů vpravo"><figcaption>Okno Volby.</figcaption></figure>
+
+<h2 id="find">Hledání nastavení</h2>
+<ul>
+<li>Pište do pole <b>Search settings</b> vlevo nahoře. V seznamu zůstanou jen stránky s nastavením, jehož popisek obsahuje váš text.</li>
+<li>Nebo stiskněte <kbd>Ctrl+Shift+P</kbd> a napište <code>&gt;pref</code> a slovo, například <code>&gt;pref blink</code>. Každý ovládací prvek každé stránky je v paletě příkazů jako <b>Preferences: Stránka: nastavení</b>.</li>
+</ul>
+<figure><img src="/docs-img/palette-settings.webp" alt="Paleta příkazů s nastaveními odpovídajícími pref blink, například Preferences: Editing 1: Caret Settings: Blink rate"><figcaption>Nastavení v paletě příkazů.</figcaption></figure>
+<p>Vyberte tam nastavení a Volby se otevřou na jeho stránce s označeným ovládacím prvkem:</p>
+<figure><img src="/docs-img/palette-setting-jump.webp" alt="Stránka Editace 1 ve Volbách s posuvníkem rychlosti blikání orámovaným červeně"><figcaption>Vybrané nastavení, orámované.</figcaption></figure>
+
+<h2 id="pages">Stránky</h2>
+<table>
+<thead><tr><th>Stránka</th><th>Co nastavuje</th></tr></thead>
+<tbody>
+<tr><td>Obecné</td><td>Jazyk rozhraní, lištu menu, stavový řádek a písmo dialogů</td></tr>
+<tr><td>Lišta nástrojových ikon</td><td>Skrytí nebo zobrazení, sadu a velikost ikon, barvu</td></tr>
+<tr><td>Lišta karet (tabs)</td><td>Svislé nebo víceřádkové karty, tlačítka pro zavření a připnutí, chování</td></tr>
+<tr><td>Title Bar</td><td>Vlastní titulní lištu NotepadEX nebo systémovou a paletu příkazů (NotepadEX)</td></tr>
+<tr><td>Editace 1, Editace 2</td><td>Aktuální řádek, kurzor, zalamování řádků, vícenásobnou editaci, posouvání, netisknutelné znaky</td></tr>
+<tr><td>Tmavý režim</td><td>Světlý, tmavý nebo podle systému a odstíny</td></tr>
+<tr><td>Okraje/Lem/Hrana</td><td>Čísla řádků, záložky, styl sbalování, svislou hranu, výplň</td></tr>
+<tr><td>Nový dokument</td><td>Konce řádků, kódování a jazyk nových dokumentů</td></tr>
+<tr><td>Implicitní adresář</td><td>Kde začíná otevírání a ukládání a co udělá přetažená složka</td></tr>
+<tr><td>Historie posl. souborů</td><td>Kolik posledních souborů a jak se zobrazují</td></tr>
+<tr><td>Asociovat se soubory</td><td>Které typy souborů se otevírají v NotepadEX (Windows)</td></tr>
+<tr><td>Syntaxe</td><td>Menu Syntaxe, nastavení tabulátorů pro jednotlivé jazyky</td></tr>
+<tr><td>Odsazování</td><td>Velikost tabulátoru, tabulátory nebo mezery, automatické odsazení, pro jednotlivé jazyky</td></tr>
+<tr><td>Zvýrazňování</td><td>Chytré zvýrazňování a odpovídající tagy</td></tr>
+<tr><td>Tisk</td><td>Čísla řádků, barvy, okraje, záhlaví a zápatí (viz <a href="/docs/files/printing/">Tisk</a>)</td></tr>
+<tr><td>Vyhledávání</td><td>Chování dialogu Najít a výsledky vyhledávání</td></tr>
+<tr><td>Zálohování</td><td>Relaci, body obnovení a zálohy (viz <a href="/docs/files/sessions-and-backup/">Relace a zálohy</a>)</td></tr>
+<tr><td>Automat. dokončování</td><td>Dokončování slov a funkcí, automatické vkládání závorek a uvozovek</td></tr>
+<tr><td>Více instancí &amp; Datum</td><td>Jedno okno, nebo několik, a vlastní formát data</td></tr>
+<tr><td>Ohraničení</td><td>Znaky slov a oddělovače pro výběr</td></tr>
+<tr><td>Výkon</td><td>Omezení pro velké soubory</td></tr>
+<tr><td>Cloud a odkazy</td><td>Nastavení v cloudu a klikatelné odkazy</td></tr>
+<tr><td>Vyhledávač</td><td>Který vyhledávač používá <b>Vyhledat na Internetu</b></td></tr>
+<tr><td>MCP Server</td><td>Server pro Claude a další AI asistenty (NotepadEX; viz <a href="/docs/integrations/claude-mcp/">Claude</a>)</td></tr>
+<tr><td>Integrations</td><td>AI asistenty, GitHub Gist, chatovací webhooky a Dropbox na jednom místě (NotepadEX; viz <a href="/docs/integrations/">Integrace</a>)</td></tr>
+<tr><td>Různé</td><td>Detekci změn souborů, přepínač dokumentů, mapu dokumentu a další</td></tr>
+</tbody>
+</table>
+<p>Většina nastavení se projeví ihned po změně.</p>
+<figure><img src="/docs-img/prefs-editing-1.webp" alt="Stránka Editace 1 ve Volbách s indikátorem aktuálního řádku, nastavením kurzoru, zalamováním řádků a volbami editoru"><figcaption>Volby &gt; Editace 1.</figcaption></figure>
+
+<h2 id="settings-folder">Kde se nastavení ukládá</h2>
+<p>Nastavení se ukládá do souborů Notepad++ (<code>config.xml</code>, <code>shortcuts.xml</code>, <code>stylers.xml</code> a dalších) ve složce nastavení:</p>
+<div class="os">
+<div data-os="windows" data-label="Windows"><p><code>%APPDATA%\NotepadEX</code></p></div><!-- /panel -->
+<div data-os="mac" data-label="macOS"><p><code>~/Library/Application Support/NotepadEX</code></p></div><!-- /panel -->
+<div data-os="linux" data-label="Linux"><p><code>~/.config/notepadex</code></p></div><!-- /panel -->
+<div data-os="web" data-label="Webová aplikace"><p>V úložišti prohlížeče pro <code>notepadex.com</code>. Smazáním dat webu se nastavení obnoví na výchozí.</p></div><!-- /panel -->
+</div><!-- /os -->
+<p>Chcete-li nastavení ukládat jinam, například na USB flash disk, spusťte NotepadEX s <code>-settingsDir="path"</code> nebo nastavte proměnnou prostředí <code>NOTEPADEX_CONFIG_DIR</code>.</p>

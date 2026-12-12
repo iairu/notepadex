@@ -1,0 +1,30 @@
+<!--
+title: Automatické dokončovanie a pomôcky k parametrom
+nav: Automatické dokončovanie
+seo: Dokončovanie a pomôcky k parametrom
+description: Zapnite v NotepadEX dokončovanie slov a funkcií, pomôcky k parametrom a dopĺňanie ciest, automaticky uzatvárajte zátvorky a využite jazykové servery.
+-->
+<p>NotepadEX ponúka dva druhy dokončovania. Klasické dopĺňa slová z dokumentu a funkcie zo súboru API daného jazyka, ako v Notepad++. Keď pre súbor beží <a href="/docs/code/language-servers/">jazykový server</a>, do zoznamu pribudnú jeho návrhy aj s typmi a dokumentáciou.</p>
+<figure><img src="/docs-img/lsp-completion.webp" alt="Súbor v jazyku Go s otvoreným zoznamom dokončovania po fmt.Pr, v ktorom sú Print, Printf, Println a ďalšie so svojimi signatúrami, a nad ním podčiarknutie diagnostiky"><figcaption>Dokončovanie z jazykového servera pre Go so signatúrou každej funkcie.</figcaption></figure>
+
+<figure><img src="/docs-img/prefs-auto-completion.webp" alt="Stránka Automatické dokončovanie v Predvoľbách s dokončovaním pri každom vstupe, dokončovaním funkcií a slov, znakom, od ktorého sa začína, klávesmi na vloženie výberu a dvojicami Automatického vkladania"><figcaption>Predvoľby &gt; Automatické dokončovanie.</figcaption></figure>
+
+<h2>Dokončovanie počas písania</h2>
+<p>V <b>Predvoľby &gt; Automatické dokončovanie</b> zaškrtnite <b>Povoliť automatické dokončovanie</b> a zvoľte <b>Dokončovanie funkcií</b>, <b>Dokončovanie slov</b> alebo <b>Dokončovanie funkcií a slov</b> a tiež od ktorého znaku sa zoznam zobrazí. <b>Ignorovať čísla</b> vynechá čísla zo zoznamu slov.</p>
+<p>V zozname vloží vybranú položku <kbd>Enter</kbd> alebo <kbd>Tab</kbd> (ktoré klávesy to robia, určuje táto stránka) a <kbd>Esc</kbd> ho zatvorí.</p>
+
+<h2>Dokončovanie na požiadanie</h2>
+<table>
+<thead><tr><th>Príkaz (Úpravy &gt; Automatické dokončovanie)</th><th>Klávesy</th></tr></thead>
+<tbody>
+<tr><td>Dokončovanie funkcií</td><td><kbd>Ctrl+Space</kbd></td></tr>
+<tr><td>Dokončovanie slov</td><td><kbd>Ctrl+Enter</kbd></td></tr>
+<tr><td>Pomôcka k parametrom funkcie</td><td><kbd>Ctrl+Shift+Space</kbd></td></tr>
+<tr><td>Predchádzajúca / Nasledujúca pomôcka k parametrom funkcie</td><td><kbd>Alt+Up</kbd> / <kbd>Alt+Down</kbd></td></tr>
+<tr><td>Dokončovanie cesty</td><td><kbd>Ctrl+Alt+Space</kbd></td></tr>
+</tbody>
+</table>
+<p>S jazykovým serverom zobrazí <kbd>Ctrl+Space</kbd> návrhy servera a pomôcka k parametrom sa otvorí sama, keď napíšete <code>(</code> alebo <code>,</code>, pričom aktuálny parameter je tučným písmom.</p>
+
+<h2>Dvojice a značky</h2>
+<p>V časti <b>Automatické vkladanie</b> na tej istej stránke dokáže NotepadEX uzavrieť, čo otvoríte: <code>( )</code>, <code>[ ]</code>, <code>{ }</code>, <code>" "</code> a <code>' '</code>, až tri vlastné dvojice a uzatváraciu značku v HTML a XML (<code>&lt;p&gt;</code> pridá <code>&lt;/p&gt;</code>).</p>

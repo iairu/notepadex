@@ -1,0 +1,65 @@
+<!--
+title: 查找和替换
+seo: 在 NotepadEX 中查找和替换文本
+description: NotepadEX 中的查找和替换：查找对话框及其选项、普通和扩展模式、在选区内或所有文档中替换，以及跳转到指定行。
+-->
+<p>按 <kbd>Ctrl+F</kbd> 查找，按 <kbd>Ctrl+H</kbd> 替换。两者都会打开查找对话框，分别位于查找或替换标签页，并且选中的文本或光标所在的单词会自动填入<b>查找目标</b>。</p>
+
+<h2>查找</h2>
+<ol class="steps" data-howto="在 NotepadEX 中查找文本">
+<li>按 <kbd>Ctrl+F</kbd>。</li>
+<li>在<b>查找目标</b>中输入要查找的内容。以前的搜索记录在它的下拉列表中。</li>
+<li>点击<b>查找下一个</b>或按 <kbd>Enter</kbd>。每按一次就跳到下一个匹配项。</li>
+<li>按 <kbd>Esc</kbd> 关闭对话框，然后用 <kbd>F3</kbd>（下一个）和 <kbd>Shift+F3</kbd>（上一个）继续查找。</li>
+</ol>
+<p>查找标签页上的其他按钮：</p>
+<ul>
+<li><b>计数</b>会显示共有多少个匹配项。</li>
+<li><b>在当前文件中查找</b>和<b>查找所有打开文件</b>会在<a href="/docs/search/search-results/">搜索结果</a>面板中列出所有匹配项。</li>
+</ul>
+
+<h2>选项</h2>
+<table>
+<thead><tr><th>选项</th><th>作用</th></tr></thead>
+<tbody>
+<tr><td>反向查找</td><td>向上而不是向下搜索</td></tr>
+<tr><td>只匹配全词</td><td>跳过位于更长单词内部的匹配：<code>cat</code> 不会找到 <code>concatenate</code></td></tr>
+<tr><td>匹配大小写</td><td>区分大写和小写字母</td></tr>
+<tr><td>循环查找</td><td>到达文档一端后从另一端继续查找</td></tr>
+<tr><td>选取范围内</td><td>只在选中内容内查找和替换</td></tr>
+<tr><td>透明度</td><td>让对话框半透明，可以设置为始终透明或失去焦点时透明</td></tr>
+</tbody>
+</table>
+
+<h2>查找模式</h2>
+<ul>
+<li><b>普通</b>按输入的原样查找文本。</li>
+<li><b>扩展</b>可以识别转义序列：<code>\n</code>（换行）、<code>\r</code>（回车）、<code>\t</code>（制表符）、<code>\0</code>（NUL）、<code>\\</code>，以及以编码表示的字符，如 <code>\xFF</code>、<code>\d255</code>、<code>\o377</code>、<code>\b11111111</code> 或 <code>￿</code>。搜索 <code>\r\n</code> 可以找到 Windows 换行符，把 <code>,</code> 替换为 <code>\n</code> 可以让每一项各占一行。</li>
+<li><b>正则表达式</b>使用 <code>^\s+$</code> 或 <code>(\d+)-(\d+)</code> 之类的模式；勾选 <b>. 号匹配换行符</b>可以让 <code>.</code> 跨行匹配。参见<a href="/docs/search/regular-expressions/">正则表达式</a>。</li>
+</ul>
+
+<h2>替换</h2>
+<ol class="steps" data-howto="在 NotepadEX 中替换文本">
+<li>按 <kbd>Ctrl+H</kbd>。</li>
+<li>填写<b>查找目标</b>和<b>替换为</b>。</li>
+<li>点击<b>替换</b>替换当前匹配项并跳到下一个，或点击<b>全部替换</b>一次替换所有匹配项。</li>
+</ol>
+<p><b>替换所有打开文件</b>会在每个标签页中执行同样的操作。每次全部替换都是一个撤消步骤：按 <kbd>Ctrl+Z</kbd> 即可全部撤回。</p>
+<figure><img src="/docs-img/replace-dialog.webp" alt="替换对话框正在查找并替换 Hello，带有替换、全部替换和替换所有打开文件按钮" loading="lazy"><figcaption>替换标签页，底部是选项和查找模式。</figcaption></figure>
+
+<h2>不打开对话框的快速搜索</h2>
+<table>
+<thead><tr><th>命令（搜索菜单）</th><th>按键</th><th>作用</th></tr></thead>
+<tbody>
+<tr><td>选中并查找下一个 / 上一个</td><td><kbd>Ctrl+F3</kbd> / <kbd>Ctrl+Shift+F3</kbd></td><td>查找选中单词的下一个匹配项</td></tr>
+<tr><td>快速查找下一个 / 上一个</td><td><kbd>Ctrl+Alt+F3</kbd> / <kbd>Ctrl+Alt+Shift+F3</kbd></td><td>作用相同，但不会改变查找对话框中的搜索内容</td></tr>
+<tr><td>增量查找</td><td><kbd>Ctrl+Alt+I</kbd></td><td>编辑器下方的搜索栏，边输入边查找，并可高亮显示所有匹配项</td></tr>
+<tr><td>定位</td><td><kbd>Ctrl+G</kbd></td><td>跳转到某个行号或字节偏移量</td></tr>
+<tr><td>转到匹配的括号</td><td><kbd>Ctrl+B</kbd></td><td>在 <code>(</code> 和 <code>)</code>、<code>[</code> 和 <code>]</code>、<code>{</code> 和 <code>}</code> 之间跳转</td></tr>
+<tr><td>选中匹配括号之间的所有字符</td><td><kbd>Ctrl+Alt+B</kbd></td><td>选中光标周围括号内的内容</td></tr>
+</tbody>
+</table>
+<p>在<a href="/docs/customize/title-bar-and-palette/">命令面板</a>中，输入 <code>:</code> 加数字也可以跳转到该行。</p>
+
+<h2>搜索设置</h2>
+<p><b>首选项 &gt; 搜索</b>用于设置对话框的行为：是否用选中内容填充<b>查找目标</b>以及最多填充多少个字符，选中大段文本时是否自动勾选<b>选取范围内</b>，查找下一个之后对话框是否保持打开，替换在最后一个匹配项之后是否停止，以及搜索结果窗口如何列出匹配项。</p>

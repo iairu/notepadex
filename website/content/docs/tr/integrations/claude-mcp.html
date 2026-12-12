@@ -1,0 +1,94 @@
+<!--
+title: Claude'u MCP sunucusuyla bağlayın
+nav: Claude (MCP sunucusu)
+seo: Claude Code ve Claude Desktop'ı bağlayın
+description: Yerleşik MCP sunucusunu açın; Claude Code ve Claude Desktop açık belgeleri, kaydedilmemiş değişiklikler dahil okuyup düzenleyebilsin.
+-->
+<p>NotepadEX'in yerleşik bir <a href="https://modelcontextprotocol.io" rel="noopener">Model Context Protocol</a> (MCP) sunucusu vardır. Açık olduğunda Claude, düzenleyicinizde açık olan belgelerle çalışabilir: metni, kaydedilmemiş değişiklikler dahil, tam ekranda göründüğü gibi görür. Claude'dan baktığınız dosyayı okumasını, açık sekmeleriniz arasında bir şey bulmasını ya da sizin sonra gözden geçirip kaydedeceğiniz bir düzenleme yapmasını isteyin.</p>
+<figure><img src="/docs-img/prefs-mcp-server.webp" alt="Tercihler'in MCP Server sayfası; sunucuyu etkinleştirme kutusu, bağlantı noktası, Allow changes seçeneği ve Claude Code ile Claude Desktop'ı bağlama komutlarıyla"><figcaption>Tercihler &gt; MCP Server.</figcaption></figure>
+
+<h2 id="turn-on">Sunucuyu açın</h2>
+<ol class="steps" data-howto="NotepadEX MCP sunucusunu açın">
+<li><b>Ayarlar &gt; Tercihler &gt; MCP Server</b> seçeneğini seçin.</li>
+<li><b>Enable the MCP server for Claude and other AI assistants</b> kutusunu işaretleyin. Sayfa, sunucunun dinlediği adresi gösterir; varsayılan olarak <code>http://127.0.0.1:39217/mcp</code>.</li>
+<li>Asistanın yalnızca belgeleri okuması, araması ve açması gerekiyorsa <b>Allow changes to documents (edit, save, run commands)</b> kutusunun işaretini kaldırın.</li>
+</ol>
+<p>Sunucu varsayılan olarak kapalıdır ve siz açana kadar hiçbir şey dinlemez. Yalnızca kendi bilgisayarınızda (127.0.0.1) dinler ve oradan gelmeyen istekleri reddeder; böylece diğer makineler ve web sayfaları ona ulaşamaz. 39217 kullanımdaysa <b>Port</b> değerini değiştirin. Birkaç NotepadEX penceresi açıksa ilki yanıt verir.</p>
+
+<h2 id="claude-code">Claude Code</h2>
+<p><b>Copy Claude Code Command</b>'a tıklayıp komutu bir terminalde çalıştırın ya da kendiniz yazın:</p>
+<pre><code>claude mcp add --transport http notepadex http://127.0.0.1:39217/mcp</code></pre>
+<p>NotepadEX'in her projede bulunması için <code>--scope user</code> ekleyin. Claude Code'da <code>/mcp</code>, bağlı olup olmadığını gösterir.</p>
+
+<h2 id="claude-desktop">Claude Desktop</h2>
+<p>Claude Desktop yerel sunucularını program olarak başlatır ve <code>notepadex --mcp-stdio</code> o programdır: Claude'un iletilerini çalışan NotepadEX'e iletir, NotepadEX çalışmıyorsa da onu başlatır.</p>
+<ol class="steps" data-howto="Claude Desktop'ı NotepadEX'e bağlayın">
+<li><b>Copy Claude Desktop Config</b>'e tıklayın. Aşağıdaki girdiyi NotepadEX'inizin yoluyla birlikte kopyalar.</li>
+<li>Claude Desktop'ta <code>claude_desktop_config.json</code> dosyasını açmak için <b>Settings &gt; Developer &gt; Edit Config</b> seçeneğini seçin.</li>
+<li>Girdiyi <code>mcpServers</code> altına ekleyin, kaydedin ve Claude Desktop'ı yeniden başlatın.</li>
+</ol>
+<div class="os">
+<div data-os="windows" data-label="Windows">
+<pre><code>{
+  "mcpServers": {
+    "notepadex": {
+      "command": "C:\\Program Files\\NotepadEX\\notepadex.exe",
+      "args": ["--mcp-stdio"]
+    }
+  }
+}</code></pre>
+</div><!-- /panel -->
+<div data-os="mac" data-label="macOS">
+<pre><code>{
+  "mcpServers": {
+    "notepadex": {
+      "command": "/Applications/NotepadEX.app/Contents/MacOS/notepadex",
+      "args": ["--mcp-stdio"]
+    }
+  }
+}</code></pre>
+</div><!-- /panel -->
+<div data-os="linux" data-label="Linux">
+<pre><code>{
+  "mcpServers": {
+    "notepadex": {
+      "command": "/usr/bin/notepadex",
+      "args": ["--mcp-stdio"]
+    }
+  }
+}</code></pre>
+</div><!-- /panel -->
+<div data-os="web" data-label="Web uygulaması"><p>Web uygulaması sunucu çalıştıramaz; bu yüzden Claude'u masaüstü programına bağlayın.</p></div><!-- /panel -->
+</div><!-- /os -->
+
+<h2 id="tools">Claude neler yapabilir</h2>
+<p>Belgeler, <code>list_documents</code> çıktısındaki kimlikleriyle, tam yollarıyla ya da sekme adlarıyla belirtilir. Belirtilmezse araç etkin belge üzerinde çalışır.</p>
+<table>
+<thead><tr><th>Araç</th><th>Ne yapar</th><th>"Allow changes" gerekir</th></tr></thead>
+<tbody>
+<tr><td><code>list_documents</code></td><td>Açık sekmeler: kimlik, ad, yol, dil, kaydedilmemiş değişiklikler, hangisinin etkin olduğu</td><td></td></tr>
+<tr><td><code>read_document</code></td><td>Metin ya da bir satır aralığı, isteğe bağlı olarak numaralı</td><td></td></tr>
+<tr><td><code>get_selection</code></td><td>İmleç ve her seçimin metni</td><td></td></tr>
+<tr><td><code>search</code></td><td>Tüm açık belgelerde ya da birinde eşleşmeler: metin ya da regex, büyük/küçük harf eşleştirme, tam sözcük</td><td></td></tr>
+<tr><td><code>open_file</code></td><td>Bir dosyayı açar ya da ona geçer</td><td></td></tr>
+<tr><td><code>new_document</code></td><td>İsteğe bağlı olarak metin içeren yeni, adsız bir belge</td><td></td></tr>
+<tr><td><code>activate_document</code></td><td>Bir sekmeye geçer</td><td></td></tr>
+<tr><td><code>select_range</code></td><td>Size bir yeri göstermek için bir aralığı seçer ve oraya kaydırır</td><td></td></tr>
+<tr><td><code>close_document</code></td><td>Bir sekmeyi kapatır; kaydedilmemiş değişiklikler varsa NotepadEX size sorar</td><td></td></tr>
+<tr><td><code>list_commands</code></td><td>Başlıklarıyla birlikte menü komutları</td><td></td></tr>
+<tr><td><code>replace_text</code></td><td>Metnin tam bir parçasını bir kez ya da her yerde değiştirir</td><td>evet</td></tr>
+<tr><td><code>insert_text</code></td><td>İmlece ya da bir satır ve sütuna ekler</td><td>evet</td></tr>
+<tr><td><code>replace_selection</code></td><td>Seçili metni değiştirir</td><td>evet</td></tr>
+<tr><td><code>set_document_text</code></td><td>Metnin tamamını değiştirir</td><td>evet</td></tr>
+<tr><td><code>save_document</code></td><td>Kaydeder ya da bir yola farklı kaydeder</td><td>evet</td></tr>
+<tr><td><code>run_command</code></td><td>Etkin belgede bir menü komutu çalıştırır</td><td>evet</td></tr>
+</tbody>
+</table>
+<p>Claude'un yaptığı her düzenleme tek bir geri alma adımıdır: <kbd>Ctrl+Z</kbd> onu geri alır. Claude <code>save_document</code> çağırana ya da siz kaydedene kadar diske hiçbir şey yazılmaz.</p>
+
+<h2 id="troubleshooting">Bağlanmazsa</h2>
+<ul>
+<li>Sayfanın sunucunun açık olduğunu söylediğini denetleyin. <b>Cannot listen on port</b>, bağlantı noktasını başka bir programın ya da başka bir NotepadEX'in kullandığı anlamına gelir: başka bir bağlantı noktası seçin ve istemcinizdeki adresi güncelleyin.</li>
+<li>Claude Code, NotepadEX ile aynı bilgisayarda çalışmalıdır.</li>
+<li>Claude Desktop için yapılandırmadaki yolun NotepadEX'in kurulu olduğu yer olduğunu denetleyin ve düzenledikten sonra Claude Desktop'ı yeniden başlatın.</li>
+</ul>

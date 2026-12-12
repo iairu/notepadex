@@ -1,0 +1,39 @@
+<!--
+title: Trình cắm Notepad++ và Quản trị trình cắm
+nav: Trình cắm Notepad++
+seo: Dùng trình cắm Notepad++ trong NotepadEX
+description: Cài trình cắm Notepad++ trên Windows bằng Quản trị trình cắm, dùng MIME Tools, Converter và NppExport tích hợp sẵn ở mọi nơi, và tìm thiết đặt của trình cắm.
+-->
+<p>Menu <b>Trình cắm</b> hoạt động như trong Notepad++. Ba trình cắm đi kèm Notepad++ được tích hợp sẵn vào NotepadEX trên mọi hệ thống, và trên Windows, NotepadEX nạp các DLL trình cắm được viết cho Notepad++.</p>
+
+<h2 id="bundled">Trình cắm tích hợp sẵn</h2>
+<table>
+<thead><tr><th>Trình cắm</th><th>Lệnh</th></tr></thead>
+<tbody>
+<tr><td>MIME Tools</td><td>Mã hóa và giải mã Base64 (có đệm, theo dòng, nghiêm ngặt, an toàn cho URL), Quoted-printable, mã hóa và giải mã URL, giải mã SAML</td></tr>
+<tr><td>Converter</td><td>ASCII sang HEX, HEX sang ASCII, và Conversion Panel chuyển đổi giữa ASCII, thập phân, thập lục phân, bát phân và nhị phân</td></tr>
+<tr><td>NppExport</td><td>Xuất ra RTF hoặc HTML, hoặc chép RTF, HTML hoặc cả hai vào bảng tạm, kèm màu cú pháp</td></tr>
+</tbody>
+</table>
+<p>Chúng hoạt động trên vùng chọn, hoặc trên toàn bộ tài liệu khi không có gì được chọn, trong chương trình máy tính và ứng dụng web.</p>
+
+<h2 id="dll">DLL trình cắm Notepad++</h2>
+<div class="os">
+<div data-os="windows" data-label="Windows">
+<ol class="steps" data-howto="Cài một trình cắm Notepad++ trong NotepadEX">
+<li>Chọn <b>Trình cắm &gt; Quản trị trình cắm...</b>.</li>
+<li>Thẻ <b>Có sẵn</b> liệt kê các trình cắm trong danh sách trình cắm của Notepad++, cho bộ xử lý của bạn (x64 hoặc ARM64). Đánh dấu những trình cắm bạn muốn và nhấp <b>Cài đặt</b>.</li>
+<li>Khởi động lại NotepadEX. Các trình cắm xuất hiện trong menu <b>Trình cắm</b>, với lệnh và thiết đặt riêng của chúng.</li>
+</ol>
+<p>Thẻ <b>Cập nhật</b> đề xuất các phiên bản mới hơn, và <b>Đã được cài</b> liệt kê những gì bạn có, sẵn sàng để gỡ bỏ. Để thêm một DLL trình cắm bạn tự tải về, hãy đặt nó vào <code>plugins\&lt;Name&gt;\&lt;Name&gt;.dll</code> của thư mục dưới đây và khởi động lại.</p>
+<p>Trình cắm được nạp từ thư mục <code>plugins</code> bên cạnh <code>notepadex.exe</code>, như Notepad++, và từ <code>%APPDATA%\NotepadEX\plugins</code>, nơi Quản trị trình cắm cài chúng. Thiết đặt của chúng được lưu vào <code>%APPDATA%\NotepadEX\plugins\Config</code>.</p>
+<div class="callout"><p>NotepadEX tự đáp ứng API trình cắm của Notepad++ (các thông điệp <code>NPPM_*</code> và Scintilla <code>SCI_*</code>), mà không cần cửa sổ Scintilla. Phần lớn trình cắm hoạt động, nhưng một trình cắm vẽ vào chính các cửa sổ của Notepad++ có thể không hoạt động. Nếu một trình cắm gây lỗi, hãy khởi động một lần với <code>notepadex -noPlugin</code> và <a href="{{newissue}}">báo cho chúng tôi qua một issue</a>.</p></div>
+</div><!-- /panel -->
+<div data-os="mac,linux" data-label="macOS và Linux">
+<p>Trình cắm Notepad++ là DLL của Windows, nên chúng không thể chạy trên macOS hoặc Linux. Các trình cắm tích hợp sẵn ở trên vẫn có, và <a href="/docs/extensions/zed-extensions/">tiện ích Zed</a> làm được phần lớn những gì các trình cắm khác làm. Trên các hệ thống này, Quản trị trình cắm liệt kê và cài đặt tiện ích Zed.</p>
+</div><!-- /panel -->
+<div data-os="web" data-label="Ứng dụng web">
+<p>Ứng dụng web chỉ có các trình cắm tích hợp sẵn.</p>
+</div><!-- /panel -->
+</div><!-- /os -->
+<p>Trong Quản trị trình cắm, tiện ích Zed nằm cạnh các DLL: kho đăng ký tiện ích lấp đầy <b>Có sẵn</b> và <b>Cập nhật</b>, và những tiện ích không đọc được nằm trong <b>Không tương thích</b>. <b>Thiết đặt &gt; Nhập &gt; Nhập trình cắm...</b> cài một tiện ích từ thư mục có tệp <code>extension.toml</code>.</p>

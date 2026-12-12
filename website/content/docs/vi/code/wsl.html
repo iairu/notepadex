@@ -1,0 +1,26 @@
+<!--
+title: WSL (Windows Subsystem for Linux)
+nav: WSL
+seo: Sửa tệp WSL từ Windows bằng NotepadEX
+description: Dùng NotepadEX trên Windows với các tệp trong WSL: mở chúng từ shell Linux, dùng git, máy chủ ngôn ngữ và shell của bản phân phối, như trong VS Code.
+-->
+<p>Trên Windows, NotepadEX làm việc với tệp của các bản phân phối WSL (Windows Subsystem for Linux) theo cách của VS Code và Zed: trình soạn thảo chạy trên Windows, còn những chương trình cần Linux, như git, máy chủ ngôn ngữ và shell, chạy bên trong bản phân phối.</p>
+
+<h2>Mở tệp</h2>
+<ul>
+<li><b>Từ shell WSL:</b> gõ <code>notepadex file.txt</code>, hoặc <code>notepadex .</code> cho các tệp của một thư mục. Trình cài đặt thêm thư mục <code>bin</code> của NotepadEX vào <code>PATH</code> của Windows, và WSL thêm đường dẫn đó vào <code>PATH</code> của mọi bản phân phối; script <code>notepadex</code> ở đó chuyển đường dẫn Linux thành đường dẫn Windows và khởi động NotepadEX mà không chiếm giữ shell. Với bản .zip di động, hãy tự thêm thư mục <code>bin</code> của nó vào <code>PATH</code>.</li>
+<li><b>Từ Windows:</b> Tệp &gt; Mở, Thư mục như là không gian làm việc và dòng lệnh đều chấp nhận đường dẫn <code>\\wsl.localhost\&lt;distro&gt;\…</code> và <code>\\wsl$\&lt;distro&gt;\…</code>. Chúng nằm trên máy tính của bạn, nên không có Cảnh báo đường dẫn mạng nào được hiển thị cho chúng.</li>
+</ul>
+<p>Khi lưu, tệp được ghi tại chỗ, nên chủ sở hữu và quyền của nó, như bit thực thi của một script, vẫn được giữ nguyên, kiểu kết thúc dòng cũng vậy.</p>
+
+<h2>Git</h2>
+<p>Với một kho nằm trong bản phân phối, bảng Git, các dấu thay đổi ở lề và nhánh trên thanh trạng thái dùng <code>git</code> riêng của bản phân phối, không phải Git for Windows. Nó thấy chế độ tệp và kiểu kết thúc dòng của Linux, dùng thông tin xác thực và cấu hình của bản phân phối, và không phàn nàn về "dubious ownership".</p>
+
+<h2>Máy chủ ngôn ngữ</h2>
+<p>Một tệp nằm trong bản phân phối dùng các máy chủ ngôn ngữ được cài <i>trong bản phân phối đó</i>, khởi động ở đó với <code>PATH</code> của shell đăng nhập của bạn, nên <code>~/.cargo/bin</code>, <code>~/go/bin</code> và Node của nvm đều được tìm thấy. Đường dẫn tệp được chuyển đổi theo cả hai chiều. Khi thiếu máy chủ, thanh trạng thái cho biết cần cài gì trong bản phân phối; các bản tải về của chính NotepadEX là chương trình Windows nên không được dùng ở đó.</p>
+
+<h2>Terminal</h2>
+<ul>
+<li><b>Xem &gt; Terminal &gt; New WSL Terminal</b> mở shell của bản phân phối mặc định trong thư mục hiện tại; bảng lệnh có <b>New WSL Terminal (&lt;distro&gt;)</b> cho mỗi bản phân phối đã cài.</li>
+<li>Terminal được mở cho một thư mục nằm trong bản phân phối là shell của bản phân phối đó, trong chính thư mục đó.</li>
+</ul>

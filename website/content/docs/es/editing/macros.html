@@ -1,0 +1,33 @@
+<!--
+title: Macros
+seo: Graba, guarda y ejecuta macros en NotepadEX
+description: Graba pulsaciones de teclas y comandos como una macro en NotepadEX, reprodúcela, ejecútala muchas veces o hasta el final del archivo y guárdala con un atajo.
+-->
+<p>Una macro graba lo que haces en el editor (el texto que escribes, las teclas que pulsas, las acciones del portapapeles y los comandos de menú) y lo reproduce en el documento actual. Las macros son la forma más rápida de repetir una edición demasiado irregular para <a href="/docs/search/find-and-replace/">buscar y sustituir</a>.</p>
+
+<h2>Grabar y reproducir</h2>
+<ol class="steps" data-howto="Grabar y reproducir una macro en NotepadEX">
+<li>Coloca el cursor donde empieza la edición, por ejemplo al principio de una línea.</li>
+<li>Elige <b>Macro &gt; Inicio de grabación</b> o pulsa <kbd>Ctrl+Shift+R</kbd>. El botón de grabar de la barra de herramientas se vuelve rojo.</li>
+<li>Haz la edición una vez. Termina con el cursor donde debe empezar la siguiente repetición, como el principio de la línea siguiente (<kbd>Home</kbd>, <kbd>Down</kbd>).</li>
+<li>Elige <b>Macro &gt; Fin de grabación</b> o vuelve a pulsar <kbd>Ctrl+Shift+R</kbd>.</li>
+<li>Elige <b>Macro &gt; Reproducir</b>, o el botón de reproducir de la barra de herramientas, para ejecutarla una vez.</li>
+</ol>
+<div class="callout"><p><kbd>Ctrl+Shift+P</kbd>, la tecla de Reproducir en Notepad++, abre la paleta de comandos en NotepadEX. Usa el menú o el botón de la barra de herramientas, o desactiva la paleta en <b>Preferencias &gt; Title Bar</b> para devolver la tecla a Reproducir.</p></div>
+<figure><img src="/docs-img/macro-save.webp" alt="El menú Macro con Inicio de grabación, Fin de grabación, Reproducir, Guardar macro actualmente grabada y Ejecutar macro múltiples veces, sobre el cuadro de diálogo de atajo para llamar a una macro Bullet list con las casillas Ctrl, Alt y Shift"><figcaption>El menú Macro y el cuadro de diálogo que guarda una macro con un nombre y un atajo.</figcaption></figure>
+
+<h2>Ejecutar una macro muchas veces</h2>
+<p><b>Macro &gt; Ejecutar macro múltiples veces</b> elige una macro y la ejecuta un número de veces, o <b>hasta el final del archivo</b>, que es la forma habitual de aplicar una edición de línea a cada línea por debajo del cursor.</p>
+<figure><img src="/docs-img/macro-run.webp" alt="Una lista de frutas en la que una macro grabada ha añadido una viñeta a cada línea tras ejecutarse hasta el final del archivo"><figcaption>Una macro que añade una viñeta, ejecutada hasta el final del archivo.</figcaption></figure>
+
+<h2>Guardar una macro</h2>
+<p><b>Macro &gt; Guardar macro actualmente grabada</b> pide un nombre y, si quieres, un atajo. Las macros guardadas aparecen al final del menú Macro y en la <a href="/docs/customize/title-bar-and-palette/">paleta de comandos</a>, y se guardan en <code>shortcuts.xml</code> en la carpeta de configuración, con el mismo formato que en Notepad++, así que las macros copiadas de Notepad++ también funcionan.</p>
+<p>Para renombrar una macro, cambiar su atajo o borrarla, abre <b>Configuración &gt; Configurador de accesos directos</b> y su pestaña <b>Macros</b>, o elige <b>Modificar o borrar accesos directos de macros</b> al final del menú Macro.</p>
+
+<h2>Qué puede grabar una macro</h2>
+<ul>
+<li>Escribir, borrar, mover el cursor y seleccionar con el teclado.</li>
+<li>Cortar, copiar y pegar.</li>
+<li>Comandos de menú, como una operación con líneas o una conversión de mayúsculas.</li>
+</ul>
+<p>Los clics del ratón en el texto y las opciones escritas en cuadros de diálogo, como Buscar y Sustituir, no se graban: muévete con el teclado mientras grabas y usa <b>Buscar &gt; Buscar siguiente</b> (<kbd>F3</kbd>) para repetir una búsqueda que hayas preparado antes de grabar.</p>

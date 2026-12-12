@@ -1,0 +1,32 @@
+<!--
+title: Accessibilità e screen reader
+nav: Accessibilità
+seo: Accessibilità: screen reader e uso da tastiera
+description: NotepadEX funziona con gli screen reader (Narrator, NVDA, JAWS, VoiceOver, Orca) tramite l'API di accessibilità di ogni sistema, e interamente da tastiera.
+-->
+<p>NotepadEX descrive la propria finestra agli screen reader tramite l'interfaccia di accessibilità di ciascun sistema, e tutto ciò che fa si può raggiungere da tastiera.</p>
+
+<h2 id="screen-readers">Screen reader</h2>
+<div class="os">
+<div data-os="windows" data-label="Windows"><p>NotepadEX parla UI Automation, che Narrator, NVDA e JAWS leggono.</p></div><!-- /panel -->
+<div data-os="mac" data-label="macOS"><p>NotepadEX parla NSAccessibility, che VoiceOver legge.</p></div><!-- /panel -->
+<div data-os="linux" data-label="Linux"><p>NotepadEX parla AT-SPI, che Orca legge.</p></div><!-- /panel -->
+<div data-os="web" data-label="App web"><p>L'app web disegna su un canvas. Il suo supporto per gli screen reader è più limitato di quello del programma desktop; con uno screen reader usa il programma desktop.</p></div><!-- /panel -->
+</div><!-- /os -->
+<p>Pulsanti, caselle di controllo, campi di testo e menu si descrivono da soli. NotepadEX descrive anche ciò che disegna da sé: il testo e il cursore dell'editor, le schede, i pulsanti della finestra e i testi delle finestre di dialogo. La descrizione viene costruita solo quando uno screen reader la richiede, quindi non costa nulla se non ce n'è uno in esecuzione.</p>
+
+<h2 id="keyboard">Tastiera</h2>
+<ul>
+<li>Ogni comando dei menu, ogni impostazione delle Preferenze e ogni documento aperto si possono raggiungere dalla <a href="/docs/customize/title-bar-and-palette/">palette dei comandi</a> (<kbd>Ctrl+Shift+P</kbd>).</li>
+<li><kbd>Alt</kbd> o <kbd>F10</kbd> apre la barra dei menu, e le lettere sottolineate funzionano come in Notepad++.</li>
+<li>Qualsiasi scorciatoia si può cambiare in <a href="/docs/customize/keyboard-shortcuts/">Tasti di scelta rapida</a>.</li>
+</ul>
+
+<h2 id="seeing">Vedere il testo</h2>
+<ul>
+<li>Ingrandisci il testo con <kbd>Ctrl</kbd> e la rotellina del mouse, oppure con <b>Visualizza &gt; Ingrandimento</b>; <b>Ripristina l'ingrandimento predefinito</b> torna indietro.</li>
+<li>Imposta un carattere più grande in <b>Configurazione &gt; Configuratore di stili</b> (Global Styles, Global override), e un carattere più grande per le finestre di dialogo nella pagina <b>Generale</b> delle Preferenze.</li>
+<li>Rendi il cursore più largo e cambiane la velocità di lampeggio in <b>Preferenze &gt; Modifica 1</b>, ed evidenzia la riga corrente con uno sfondo o una cornice.</li>
+<li>Scegli la modalità chiara o scura, o colori tuoi ad alto contrasto, in <a href="/docs/customize/dark-mode-and-styles/">Modalità scura</a>.</li>
+</ul>
+<p>C'è qualcosa che non riesci a raggiungere o a sentire? <a href="{{newissue}}">Apri una segnalazione</a>: i problemi di accessibilità sono bug.</p>

@@ -1,0 +1,37 @@
+<!--
+title: El panel de resultados de búsqueda
+nav: Resultados de búsqueda
+seo: El panel de resultados de búsqueda de NotepadEX
+description: El panel de resultados de búsqueda de NotepadEX: salta entre coincidencias con F4, busca en los resultados, copia líneas o rutas y abre archivos.
+-->
+<p>Buscar todo, Buscar en archivos y Buscar en proyectos muestran sus coincidencias en el panel de resultados de búsqueda, acoplado bajo el editor. Cada búsqueda es un bloque con el texto buscado y el número de resultados y, después, cada archivo con sus líneas coincidentes.</p>
+<figure><img src="/docs-img/find-in-results.webp" alt="El panel de resultados de búsqueda con el cuadro de diálogo para buscar en los resultados abierto encima, que ofrece Buscar solo en las líneas encontradas, opciones de coincidencia y modos de búsqueda"><figcaption>Buscar dentro de los resultados.</figcaption></figure>
+
+<h2>Ir a las coincidencias</h2>
+<ul>
+<li>Haz doble clic en una línea para abrir el archivo en ese punto, con la coincidencia seleccionada.</li>
+<li><kbd>F4</kbd> va al resultado siguiente y <kbd>Shift+F4</kbd> al anterior, desde cualquier lugar (<b>Buscar &gt; Resultados de búsqueda siguiente / anterior</b>).</li>
+<li><kbd>F7</kbd> (<b>Buscar &gt; Ventana de resultados de búsqueda</b>) lleva el teclado al panel y lo devuelve.</li>
+</ul>
+
+<h2>El menú del panel</h2>
+<p>Haz clic derecho en el panel para obtener:</p>
+<table>
+<thead><tr><th>Entrada</th><th>Qué hace</th></tr></thead>
+<tbody>
+<tr><td>Buscar en estos resultados</td><td>Una nueva búsqueda dentro de los archivos o líneas encontrados; marca <b>Buscar solo en las líneas encontradas</b> para acotar</td></tr>
+<tr><td>Cerrar el buscador</td><td>Quita el bloque de esta búsqueda</td></tr>
+<tr><td>Contraer todo, Expandir todo</td><td>Pliega los bloques hasta sus títulos</td></tr>
+<tr><td>Copiar, Copiar línea(s) seleccionada(s), Copiar nombre(s) de ruta(s) seleccionada(s)</td><td>Copia el texto coincidente, las líneas enteras o las rutas de los archivos</td></tr>
+<tr><td>Seleccionar todo, Limpiar todo</td><td>Selecciona o quita todos los resultados</td></tr>
+<tr><td>Abrir ruta(s) seleccionada(s)</td><td>Abre los archivos de los resultados seleccionados</td></tr>
+<tr><td>Ajustar longitud del texto</td><td>Ajusta las líneas de resultado largas</td></tr>
+<tr><td>Depurar para cada búsqueda</td><td>Sustituye los resultados anteriores con cada nueva búsqueda en lugar de añadirlos</td></tr>
+</tbody>
+</table>
+
+<h2>Los servidores de lenguaje también lo usan</h2>
+<p>Comandos como <b>Find All References</b>, <b>Show Calls To</b> y <b>Show Problems</b> de los <a href="/docs/code/language-servers/">servidores de lenguaje</a> muestran sus resultados en el mismo panel, así que las mismas teclas y el mismo menú funcionan con ellos.</p>
+
+<h2>Ajustes y acoplamiento</h2>
+<p><b>Preferencias &gt; Buscar</b> permite mostrar una sola entrada por línea aunque una línea tenga varias coincidencias. Como los demás paneles, el de resultados de búsqueda se puede arrastrar a otro lado de la ventana o dejar flotando; consulta <a href="/docs/files/workspace-and-projects/">Espacio de trabajo y proyectos</a>.</p>

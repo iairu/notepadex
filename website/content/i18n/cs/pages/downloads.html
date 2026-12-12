@@ -1,0 +1,43 @@
+title: Ke stažení
+summary: Stáhněte si NotepadEX pro Windows, macOS a Linux: instalátor, přenosné balíčky a otisky SHA-256, nebo spusťte webovou aplikaci v prohlížeči.
+seotitle: Stáhnout NotepadEX pro Windows, macOS a Linux | NotepadEX
+updated: 2026-12-10
+---
+<h1 class="title">Ke stažení</h1>
+<div class="notice">
+  <p class="label">Aktuální verze: {{version}}</p>
+  <p class="actions">{{buttons}}</p>
+  <p class="small">Přenosné balíčky, balíček webové aplikace a otisky SHA-256 najdete na <a href="{{latest}}">stránce vydání v{{version}}</a>. První sestavení zatím není digitálně podepsané ani notarizované, takže se Windows a macOS před jeho otevřením jednou zeptají.</p>
+</div>
+
+<h2 class="heading">Všechna vydání</h2>
+{{releases}}
+
+<h2 class="heading">Co vydání obsahuje</h2>
+<p>Vydání sestavuje GitHub Actions ze značky verze a zveřejňuje je na <a href="{{repo}}/releases">stránce vydání na GitHubu</a>. Každé vydání tu má jednu stránku se svými soubory a seznamem změn.</p>
+<div class="table-wrap">
+<table>
+  <thead><tr><th>Soubor</th><th>Co to je</th></tr></thead>
+  <tbody>
+    <tr><td><code>NotepadEX-&lt;version&gt;-x64.msi</code></td><td>Instalátor pro 64bitová Windows 10 nebo novější. Nahradí starší verzi a umí nastavit otevírání souborů .md a .txt v NotepadEX.</td></tr>
+    <tr><td><code>NotepadEX-&lt;version&gt;-x64.zip</code></td><td>Přenosný balíček pro 64bitová Windows 10 nebo novější. Rozbalte ho kamkoli a spusťte program uvnitř.</td></tr>
+    <tr><td><code>NotepadEX-&lt;version&gt;-macos-universal.dmg</code>, <code>.zip</code></td><td>Aplikace pro macOS pro Macy s Apple silicon i Intel. Přetáhněte ji do složky Aplikace.</td></tr>
+    <tr><td><code>notepadex_&lt;version&gt;_amd64.deb</code></td><td>Balíček pro 64bitový Debian, Ubuntu a jejich odvozeniny.</td></tr>
+    <tr><td><code>NotepadEX-&lt;version&gt;-linux-x64.tar.gz</code></td><td>Přenosný balíček pro 64bitový Linux s GTK 3.</td></tr>
+    <tr><td><code>NotepadEX-&lt;version&gt;-web.zip</code></td><td>Webová aplikace jako statické soubory k hostování na vlastním serveru.</td></tr>
+    <tr><td><code>*.sha256</code></td><td>Otisk SHA-256 každého z výše uvedených souborů pro kontrolu stažení.</td></tr>
+    <tr><td>Zdrojový kód</td><td>Zdrojový kód označené verze jako zip a tar.gz z GitHubu.</td></tr>
+  </tbody>
+</table>
+</div>
+<p class="muted small">Sestavení pro 32bitové x86 a ARM64 zatím nejsou k dispozici.</p>
+
+<h2 class="heading" id="web-app">Webová aplikace</h2>
+<p><a href="/app/">Webová aplikace NotepadEX</a> spouští stejný program ve vašem prohlížeči, bez jakékoli instalace. Na telefonu nebo tabletu si ji přidejte na plochu a budete ji otevírat jako aplikaci.</p>
+
+<h2 class="heading" id="build-from-source">Sestavení ze zdrojového kódu</h2>
+<p>Potřebujete stabilní sadu nástrojů <a href="https://rustup.rs/">Rust</a>. Ve Windows také nástroje pro sestavení MSVC, jejichž instalaci nabídne <code>rustup</code>.</p>
+<pre><code>git clone https://github.com/iairu/notepadex
+cd notepadex
+cargo build --release</code></pre>
+<p>Program se zapíše do <code>target/release/</code>.</p>

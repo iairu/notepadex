@@ -1,0 +1,33 @@
+<!--
+title: コンテキストサーバー（NotepadEX 内の MCP サーバー）
+nav: Context Servers
+seo: NotepadEX 内で MCP コンテキストサーバーを実行する
+description: Zed 拡張機能の MCP サーバーや独自のサーバーを Extensions > Context Servers から起動し、そのツール、プロンプト、リソースを呼び出して結果を文書に取り込めます。
+-->
+<p><a href="/docs/integrations/claude-mcp/">MCP サーバー</a>は、アシスタントが NotepadEX を使えるようにするものです。コンテキストサーバーはその逆で、NotepadEX が自分で MCP サーバーを起動し、そのツール、プロンプト、リソースを直接使えるようにします。結果は文書に取り込まれます。サーバーは <a href="/docs/extensions/zed-extensions/">Zed 拡張機能</a>や自分の設定から提供されます。</p>
+<figure><img src="/docs-img/context-servers.webp" alt="実行中のサーバーがある Context Servers ウィンドウ。Tools、Prompts、Resources のタブ、JSON で書かれたツールの引数、Call Tool ボタンがある"><figcaption>Extensions &gt; Context Servers。</figcaption></figure>
+
+<h2 id="use">コンテキストサーバーを使う</h2>
+<ol class="steps" data-howto="NotepadEX で MCP コンテキストサーバーのツールを呼び出す">
+<li><b>Extensions &gt; Context Servers...</b> を選びます。有効な拡張機能と自分の設定にあるサーバーが一覧表示されます。</li>
+<li>サーバーの横の <b>Start</b> をクリックします。起動すると、その <b>Tools</b>、<b>Prompts</b>、<b>Resources</b> がそれぞれの数とともに表示されます。</li>
+<li>ツールを選び、<b>Arguments (JSON):</b> を入力して <b>Call Tool</b> をクリックします。プロンプトの場合は引数を入力して <b>Get Prompt</b> を、リソースの場合は <b>Read Resource</b> をクリックします。</li>
+<li>結果の扱いとして <b>Insert at Caret</b> または <b>Open in New Tab</b> を選びます。</li>
+</ol>
+<p><b>Stop</b> でサーバーを終了します。API キーなどの設定が必要なサーバーの場合、ウィンドウの <b>Setting it up</b> にその内容が表示されます。</p>
+
+<h2 id="settings">設定と独自のサーバー</h2>
+<p><b>Extensions &gt; Extension Settings</b> で、Zed の設定と同じ形式の <code>extension-settings.json</code> が開きます。その <code>context_servers</code> セクションには拡張機能のサーバーの設定を書きます。また、独自のサーバーを追加することもできます。プログラムとして実行できる MCP サーバーならどれでもかまいません。</p>
+<pre><code>{
+  "context_servers": {
+    // settings for an extension's server
+    "mcp-server-github": { "settings": { "github_personal_access_token": "..." } },
+    // a server of your own
+    "filesystem": {
+      "command": "npx",
+      "args": ["-y", "@modelcontextprotocol/server-filesystem", "/home/me/notes"]
+    }
+  }
+}</code></pre>
+<p>Zed と同じように、<code>command</code> は <code>path</code>、<code>args</code>、<code>env</code> を持つオブジェクトにすることもできます。</p>
+<div class="callout"><p>コンテキストサーバーはコンピューター上でプログラムを実行するため、デスクトップ版でのみ使えます。拡張機能は信頼できる提供元からのみインストールしてください。</p></div>

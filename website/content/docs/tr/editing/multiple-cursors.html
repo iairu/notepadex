@@ -1,0 +1,42 @@
+<!--
+title: Çoklu imleç ve sütun düzenleme
+nav: Çoklu imleç
+seo: NotepadEX'te çoklu imleç ve sütun düzenleme
+description: NotepadEX'te birçok yeri aynı anda düzenleyin: Ctrl+tıklama ile imleç ekleyin, bir sözcüğün tüm eşleşmelerini seçin, sütun seçimi yapın ve Sütun Düzenleyici'yi kullanın.
+-->
+<p>NotepadEX birçok yerde aynı anda yazabilir, silebilir ve yapıştırabilir. Birden çok imleç elde etmenin üç yolu vardır: tıklayarak eklemek, bir sözcüğün eşleşmelerini seçmek ya da dikdörtgen bir metin alanı seçmek.</p>
+
+<h2>Fareyle imleç ekleme</h2>
+<p>Bir imleç eklemek için <kbd>Ctrl</kbd> tuşunu basılı tutup tıklayın ya da başka bir seçim eklemek için <kbd>Ctrl</kbd> tuşunu basılı tutup sürükleyin. Yazdığınız, sildiğiniz ya da yapıştırdığınız her şey artık her imleçte gerçekleşir. Tek imlece dönmek için <kbd>Esc</kbd> tuşuna basın.</p>
+<p>Bunun için varsayılan olarak açık olan <b>Tercihler &gt; Düzenleme 2 &gt; Çoklu-Düzenleme &gt; Enable Multi-Editing</b> gerekir.</p>
+
+<h2>Bir sözcüğün her eşleşmesini seçme</h2>
+<p>İmleci bir sözcüğün üzerine koyun ya da bir metin seçin; ardından belgedeki her geçişi seçmek için <b>Düzen &gt; Çoklu-Seç TÜMÜ</b>, her seferinde bir sonrakini eklemek için <b>Düzen &gt; Çoklu-Seç Sonraki</b> komutunu kullanın. Her birinin dört türü vardır: büyük/küçük harfi ve tam sözcüğü yok say, yalnızca büyük/küçük harfi eşleştir, yalnızca tam sözcüğü eşleştir, büyük/küçük harfi ve tam sözcüğü eşleştir.</p>
+<ul>
+<li><b>Son Eklenmiş Çoklu-Seçmeyi Geri Al</b>, eklenen son eşleşmeyi geri alır.</li>
+<li><b>Skip Current Go to Next Multi-select</b>, istemediğiniz bir eşleşmeyi atlar.</li>
+</ul>
+<p>Bu komutların varsayılan tuşları yoktur. Onlara diğer düzenleyicilerden bildiğiniz tuşları, örneğin <kbd>Ctrl+D</kbd> ya da <kbd>Ctrl+Shift+L</kbd>, <a href="/docs/customize/keyboard-shortcuts/">Ayarlar &gt; Kısayol Eşleyici</a> içinden atayın.</p>
+<figure><img src="/docs-img/multi-select-all.webp" alt="Çoklu-Seç TÜMÜ sonrasında item sözcüğünün her geçişinin aynı anda seçili olduğu bir Rust dosyası"><figcaption>Çoklu-Seç TÜMÜ her <code>item</code> öğesini seçer; yazmak hepsini değiştirir.</figcaption></figure>
+
+<h2>Sütun (dikdörtgen) seçimi</h2>
+<ul>
+<li><kbd>Alt</kbd> tuşunu basılı tutup fareyle sürükleyin ya da <kbd>Alt+Shift</kbd> tuşlarını basılı tutup ok tuşlarını kullanın.</li>
+<li><b>Düzen &gt; Sütun Modunda Seçimi Başlat/Bitir</b> (<kbd>Alt+Shift+B</kbd>) bir köşeyi, imleci taşıdıktan sonra da diğer köşeyi işaretler.</li>
+<li>Bir sütun seçimine yazmak her satıra yazar; boş bir sütun seçimi bir imleç sütunu gibi çalışır.</li>
+</ul>
+<figure><img src="/docs-img/column-typing.webp" alt="Beş satırın başında bir imleç sütunu; iki eğik çizgi yazmak hepsini aynı anda yoruma alıyor"><figcaption>Bir sütun seçimine <code>//</code> yazmak beş satırı aynı anda yoruma alır.</figcaption></figure>
+
+<h2>Sütun Düzenleyici</h2>
+<p><b>Düzen &gt; Sütun Düzenleyici</b> (<kbd>Alt+C</kbd>), bir sütun seçimini ya da imleçten aşağıdaki her satırı metinle veya sayılarla doldurur:</p>
+<ul>
+<li><b>Metin Ekle</b>, her satıra aynı metni koyar.</li>
+<li><b>Sayı Ekle</b> sayarak artar: başlangıç sayısını, artış miktarını ve her sayının kaç kez tekrarlanacağını ondalık, onaltılık, sekizlik ya da ikilik olarak, baştaki sıfırlar veya boşluklarla ayarlayın.</li>
+</ul>
+<figure><img src="/docs-img/column-editor.webp" alt="Sayı Ekle seçili, biçimi ondalık olarak ayarlanmış ve başlangıç sayısı, artış, tekrar ve baştaki karakter alanları bulunan Sütun / Çoklu Seçim Düzenleyici iletişim kutusu"><figcaption>Sütun Düzenleyici.</figcaption></figure>
+
+<h2>İpuçları</h2>
+<ul>
+<li><kbd>Home</kbd> ve <kbd>End</kbd>, her imleci kendi satırının başına ya da sonuna taşır.</li>
+<li>Bir kalıpla eşleşen her satırdaki metni değiştirmek için <a href="/docs/search/regular-expressions/">düzenli ifadeyle</a> <a href="/docs/search/find-and-replace/">Değiştir</a> çoğu zaman daha hızlıdır.</li>
+</ul>

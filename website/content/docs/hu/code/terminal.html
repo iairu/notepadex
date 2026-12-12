@@ -1,0 +1,41 @@
+<!--
+title: Terminál
+seo: A beépített terminál a NotepadEX-ben
+description: Nyisson shellt a szerkesztő alatt: PowerShell, bash, zsh vagy egy WSL-disztribúció valódi terminálban, színekkel, teljes képernyős programokkal és fülekkel.
+-->
+<p>A <b>Nézet &gt; Terminal &gt; Show Terminal</b> a szerkesztő alatti panelen nyitja meg a shelljét, ahogy a Zedben és a VS Code-ban. Ez valódi terminál (Windowson ConPTY, macOS-en és Linuxon pszeudoterminál), így a színek, a promptok, a <code>vim</code>, a <code>htop</code> és más teljes képernyős programok is működnek, visszagörgetéssel.</p>
+<figure><img src="/docs-img/terminal.webp" alt="A szerkesztő alatti terminálpanel, amely egy projektmappában futtatja az ls parancsot színes kimenettel, a szerkesztő mellett a Git panellel és a Markdown-előnézettel"><figcaption>Az alulra dokkolt terminálpanel.</figcaption></figure>
+
+<h2>Terminál megnyitása</h2>
+<table>
+<thead><tr><th>Parancs (Nézet &gt; Terminal)</th><th>Mit nyit meg</th></tr></thead>
+<tbody>
+<tr><td>Show Terminal</td><td>Megjeleníti vagy elrejti a panelt, egy shellel a munkaterület mappájában</td></tr>
+<tr><td>New Terminal</td><td>Egy újabb shellt a panel egy fülén</td></tr>
+<tr><td>Terminal in Document's Folder</td><td>Egy shellt az aktuális fájl mappájában</td></tr>
+<tr><td>New WSL Terminal</td><td>Az alapértelmezett WSL-disztribúció shelljét (Windows); a paletta minden telepített disztribúcióhoz felsorol egyet</td></tr>
+<tr><td>Run Selection in Terminal</td><td>A kijelölt szöveget vagy az aktuális sort elküldi a shellnek</td></tr>
+</tbody>
+</table>
+<p>A Mappa munkaterületként panelen kattintson jobb gombbal egy mappára, és válassza az <b>Open Terminal Here</b> parancsot. Ezek egyikének sincs alapértelmezett billentyűje; adjon nekik egyet a <a href="/docs/customize/keyboard-shortcuts/">Beállítások &gt; Billentyűparancs-összerendelések</a> ablakban, vagy használja a parancspalettát (<code>terminal</code>).</p>
+
+<h2>Melyik shell</h2>
+<div class="os">
+<div data-os="windows">
+<p>PowerShell. Egy WSL-disztribúción belüli mappa, például <code>\\wsl.localhost\Ubuntu\home\you</code>, helyette annak a disztribúciónak a shelljét nyitja meg. Lásd: <a href="/docs/code/wsl/">WSL</a>.</p>
+</div><!-- /panel -->
+<div data-os="mac,linux" data-label="macOS és Linux">
+<p>A bejelentkezési shellje a <code>SHELL</code> környezeti változó alapján, például zsh vagy bash.</p>
+</div><!-- /panel -->
+<div data-os="web">
+<p>A webalkalmazásban nincs terminál: a böngésző nem tud shellt indítani.</p>
+</div><!-- /panel -->
+</div><!-- /os -->
+
+<h2>Használat</h2>
+<ul>
+<li>A panel fejlécében a <b>Copy</b> és a <b>New</b> gomb található; egérrel kijelölve másolhat szöveget.</li>
+<li>Amíg a terminálon van a fókusz, a billentyűk a shellhez kerülnek, így a <kbd>Ctrl+C</kbd> ott leállít egy programot. Kattintson a szerkesztőbe, hogy ismét a dokumentumba gépeljen.</li>
+<li>A panel a többi panelhez hasonlóan bármely oldalra dokkolható vagy lebegtethető: húzza a fejlécét, vagy használja a ▾ menüjét.</li>
+<li>A <a href="/docs/code/tasks/">feladatok</a> saját termináljaikban futnak, a shelljei mellett.</li>
+</ul>

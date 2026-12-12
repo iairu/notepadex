@@ -1,0 +1,39 @@
+<!--
+title: Modules d’extension Notepad++ et leur gestionnaire
+nav: Modules d’extension Notepad++
+seo: Utiliser les modules d’extension Notepad++
+description: Installez des modules Notepad++ sous Windows avec leur gestionnaire, utilisez partout MIME Tools, Converter et NppExport intégrés.
+-->
+<p>Le menu <b>Modules d’extension</b> fonctionne comme dans Notepad++. Les trois modules d’extension fournis avec Notepad++ sont intégrés à NotepadEX sur tous les systèmes, et sous Windows NotepadEX charge les DLL de modules d’extension écrites pour Notepad++.</p>
+
+<h2 id="bundled">Modules d’extension intégrés</h2>
+<table>
+<thead><tr><th>Module d’extension</th><th>Commandes</th></tr></thead>
+<tbody>
+<tr><td>MIME Tools</td><td>Encodage et décodage Base64 (avec remplissage, par ligne, strict, compatible URL), Quoted-printable, encodage et décodage d’URL, décodage SAML</td></tr>
+<tr><td>Converter</td><td>ASCII vers HEX, HEX vers ASCII, et le Conversion Panel entre ASCII, décimal, hexadécimal, octal et binaire</td></tr>
+<tr><td>NppExport</td><td>Export en RTF ou HTML, ou copie en RTF, en HTML ou les deux dans le presse-papiers, avec les couleurs de la coloration syntaxique</td></tr>
+</tbody>
+</table>
+<p>Ils agissent sur la sélection, ou sur tout le document quand rien n’est sélectionné, dans le programme de bureau comme dans l’application web.</p>
+
+<h2 id="dll">DLL de modules d’extension Notepad++</h2>
+<div class="os">
+<div data-os="windows" data-label="Windows">
+<ol class="steps" data-howto="Installer un module d’extension Notepad++ dans NotepadEX">
+<li>Choisissez <b>Modules d’extension &gt; Gestionnaire des modules d’extension...</b>.</li>
+<li>L’onglet <b>Disponibles</b> liste les modules de la liste officielle de Notepad++, pour votre processeur (x64 ou ARM64). Cochez ceux que vous voulez et cliquez sur <b>Installer</b>.</li>
+<li>Redémarrez NotepadEX. Les modules apparaissent dans le menu <b>Modules d’extension</b>, avec leurs propres commandes et réglages.</li>
+</ol>
+<p>L’onglet <b>Mises à jour</b> propose les versions plus récentes, et <b>Installés</b> liste ce que vous avez, prêt à être supprimé. Pour ajouter une DLL de module que vous avez téléchargée vous-même, placez-la dans <code>plugins\&lt;Name&gt;\&lt;Name&gt;.dll</code> du dossier ci-dessous et redémarrez.</p>
+<p>Les modules d’extension sont chargés depuis le dossier <code>plugins</code> à côté de <code>notepadex.exe</code>, comme le fait Notepad++, et depuis <code>%APPDATA%\NotepadEX\plugins</code>, où le gestionnaire les installe. Leurs réglages vont dans <code>%APPDATA%\NotepadEX\plugins\Config</code>.</p>
+<div class="callout"><p>NotepadEX répond lui-même à l’API des modules d’extension de Notepad++ (les messages <code>NPPM_*</code> et Scintilla <code>SCI_*</code>), sans fenêtre Scintilla. La plupart des modules fonctionnent, mais un module qui dessine dans les fenêtres propres à Notepad++ peut ne pas fonctionner. Si l’un d’eux se comporte mal, lancez une fois <code>notepadex -noPlugin</code> et <a href="{{newissue}}">signalez-le-nous dans un ticket</a>.</p></div>
+</div><!-- /panel -->
+<div data-os="mac,linux" data-label="macOS et Linux">
+<p>Les modules d’extension Notepad++ sont des DLL Windows : ils ne peuvent pas fonctionner sous macOS ou Linux. Les modules intégrés ci-dessus sont présents, et les <a href="/docs/extensions/zed-extensions/">extensions Zed</a> font l’essentiel de ce que font les autres modules. Sur ces systèmes, le Gestionnaire des modules d’extension liste et installe des extensions Zed.</p>
+</div><!-- /panel -->
+<div data-os="web" data-label="Application web">
+<p>L’application web n’a que les modules d’extension intégrés.</p>
+</div><!-- /panel -->
+</div><!-- /os -->
+<p>Dans le Gestionnaire des modules d’extension, les extensions Zed côtoient les DLL : le registre des extensions remplit <b>Disponibles</b> et <b>Mises à jour</b>, et les extensions illisibles sont sous <b>Incompatibilité</b>. <b>Paramètres &gt; Importer &gt; Importer un complément</b> installe une extension depuis un dossier contenant un <code>extension.toml</code>.</p>

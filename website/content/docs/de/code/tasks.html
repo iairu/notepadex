@@ -1,0 +1,42 @@
+<!--
+title: Tasks und ausführbare Stellen
+nav: Tasks
+seo: Tasks, Tests und Builds in NotepadEX ausführen
+description: Führen Sie Builds, Tests und Skripte als Tasks aus: tasks.json von Zed und VS Code, ▶-Schaltflächen neben Tests und main und das Menü Ausführen.
+-->
+<p>Ein Task ist ein Befehl mit einem Namen, etwa <code>cargo test</code> oder <code>npm run build</code>, der in einem eigenen Terminal unter dem Editor läuft. NotepadEX liest Tasks im Format von Zed, wandelt die von VS Code um und bringt fertige Tasks für gängige Sprachen mit.</p>
+<figure><img src="/docs-img/tasks-palette.webp" alt="Die Befehlspalette nach Eingabe eines Ausrufezeichens mit Tasks wie Run main, Check, Test und Clean samt ihren Befehlen"><figcaption><code>!</code> in der Palette listet die Tasks auf, die Sie ausführen können.</figcaption></figure>
+
+<h2>Einen Task ausführen</h2>
+<ul>
+<li><b>Ausführen &gt; Run Task</b> oder <code>!</code> in der Befehlspalette listet die Tasks auf, den zuletzt ausgeführten zuerst. Wählen Sie einen und drücken Sie <kbd>Enter</kbd>.</li>
+<li><b>Ausführen &gt; Rerun Last Task</b> führt den letzten erneut aus.</li>
+<li><b>Ausführen &gt; Stop Task</b> beendet den laufenden.</li>
+</ul>
+<p>Die Ausgabe des Tasks erscheint im Fenster <a href="/docs/code/terminal/">Terminal</a>, markiert mit ▶ während er läuft, mit ✓ bei Erfolg und mit ✗ bei einem Fehler.</p>
+
+<h2>Ausführbare Stellen: das ▶ im Rand</h2>
+<p>NotepadEX findet Tests, <code>main</code>-Funktionen und Skripte in <code>package.json</code> im Code und setzt daneben ein ▶ in den Rand. Klicken Sie darauf oder verwenden Sie <b>Ausführen &gt; Run Runnable at Caret</b>, um genau diesen Test oder dieses Programm auszuführen.</p>
+<figure><img src="/docs-img/tasks-runnable.webp" alt="Eine Rust-Datei mit Startmarkierungen im Rand neben main und zwei Tests sowie darunter das Terminal mit der Ausgabe von cargo test für einen Test"><figcaption>Einen einzelnen Rust-Test über das ▶ daneben ausführen.</figcaption></figure>
+
+<h2>Eingebaute Tasks</h2>
+<p>Jede Sprache bringt ihre eigenen mit: Rust hat Check, Run und Test mit cargo; Python führt die Datei aus; Go, JavaScript, Bash, C und andere haben ihre eigenen. Sie erscheinen, wenn die Datei und ihre Werkzeuge passen.</p>
+
+<h2>Eigene Tasks: tasks.json</h2>
+<p><b>Ausführen &gt; Edit Project Tasks</b> öffnet die <code>.zed/tasks.json</code> des Projekts; <b>Edit Global Tasks</b> öffnet die <code>tasks.json</code> im Einstellungsordner, die für alle Projekte gilt. Auch <code>.vscode/tasks.json</code> wird gelesen.</p>
+<pre><code>[
+  {
+    "label": "Serve the site",
+    "command": "python3 -m http.server -d dist",
+    "cwd": "$ZED_WORKTREE_ROOT/website"
+  },
+  {
+    "label": "Lint this file",
+    "command": "eslint",
+    "args": ["$ZED_FILE"]
+  }
+]</code></pre>
+<p>Befehle können die Variablen von Zed verwenden, etwa <code>$ZED_FILE</code> (Pfad der Datei), <code>$ZED_WORKTREE_ROOT</code> (Projektordner), <code>$ZED_ROW</code> (Zeile des Cursors) und <code>${ZED_SELECTED_TEXT:default}</code>. Ein Task, dessen Variablen keinen Wert haben, wird nicht angeboten. Ein Task mit <code>"tags": ["rust-test"]</code> wird zusätzlich über das ▶ von Rust-Tests angeboten.</p>
+
+<h2>Das klassische Menü Ausführen</h2>
+<p><b>Ausführen &gt; Externes Programm ausführen</b> (<kbd>F5</kbd>) stammt aus Notepad++: Geben Sie einen Befehl mit Variablen wie <code>$(FULL_CURRENT_PATH)</code> ein und führen Sie ihn aus, oder <b>Speichern</b> Sie ihn unter einem Namen und einem Tastenkürzel unten im Menü Ausführen. Diese Befehle starten ein Programm, zeigen aber seine Ausgabe nicht an; Tasks tun das.</p>

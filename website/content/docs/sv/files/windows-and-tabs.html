@@ -1,0 +1,44 @@
+<!--
+title: Fönster, paneler och att dra flikar
+nav: Fönster och paneler
+seo: Flera fönster, dra flikar och docka paneler
+description: Dra en flik ut ur NotepadEX för att öppna den i ett nytt fönster eller flytta den till ett annat, och docka panelerna vid valfri kant eller låt dem flyta.
+-->
+<p>NotepadEX kan köra flera fönster sida vid sida, och flikar flyttas mellan dem med dra och släpp, med osparade ändringar och allt. Panelerna runt redigeraren, från Mapp som arbetsyta till terminalen, kan sitta vid valfri sida av fönstret eller flyta ovanför det.</p>
+
+<h2 id="windows">Flera fönster</h2>
+<figure><img src="/docs-img/tab-drag-new-window.webp" alt="Tre NotepadEX-fönster på samma skärm, varav ett har skapats genom att en flik drogs ut ur ett annat fönster"><figcaption>En flik som dragits ut till ett eget fönster.</figcaption></figure>
+<div class="os">
+<div data-os="windows,mac,linux" data-label="Skrivbord">
+<ul>
+<li>Dra en flik ut ur flikfältet och släpp den utanför alla NotepadEX-fönster: den öppnas i ett nytt fönster där du släppte den.</li>
+<li>Släpp den i stället på ett annat NotepadEX-fönster, så flyttas den till det fönstret.</li>
+<li>Hur du än gör behåller dokumentet sina osparade ändringar: ingenting sparas eller går förlorat på vägen.</li>
+<li>Högerklicka på en flik och välj <b>Flytta dokument &gt; Flytta till ny instans</b> eller <b>Öppna i ny instans</b>, som i Notepad++.</li>
+<li>Kör <code>notepadex --new-window</code> (eller <code>-multiInst</code>) för att öppna ett nytt fönster från en terminal.</li>
+</ul>
+<p>Varje fönster har sina egna flikar och sin egen session, och fönster kan <a href="/docs/sync/synced-sessions/">synkas mellan dina enheter</a>.</p>
+</div><!-- /panel -->
+<div data-os="web" data-label="Webbapp">
+<p>Webbappen har bara ett fönster, så att dra en flik flyttar den bara till en annan plats i flikfältet. Öppna webbappen i en andra webbläsarflik för att få ett andra fönster.</p>
+</div><!-- /panel -->
+</div><!-- /os -->
+<p>För att visa två dokument i samma fönster använder du i stället den andra vyn: högerklicka på en flik och välj <b>Flytta dokument &gt; Flytta till annan vy</b> eller <b>Klona till annan vy</b>. Se <a href="/docs/editing/tabs-and-views/">Flikar och vyer</a>.</p>
+
+<h2 id="panels">Paneler</h2>
+<p>Panelerna i menyn Visa (Mapp som arbetsyta, Dokumentlista, Dokumentkarta, Funktionslista, projektpanelerna, Urklippshistorik, panelen för att infoga ASCII-koder) och de som NotepadEX lägger till (Git, Markdown Preview, terminalen, sökresultat) dockas alla på samma sätt.</p>
+<figure><img src="/docs-img/panels.webp" alt="NotepadEX med panelen Mapp som arbetsyta till vänster, två dokument i flikar, och dokumentkartan och funktionslistan till höger"><figcaption>Paneler dockade på båda sidor om redigeraren.</figcaption></figure>
+<h3>Flytta en panel</h3>
+<ol class="steps" data-howto="Docka en panel vid en annan sida av NotepadEX-fönstret">
+<li>Dra panelen i dess rubrik, fältet med dess namn.</li>
+<li>För den nära en kant av fönstret. Kanten lyser upp där panelen kommer att dockas.</li>
+<li>Släpp den. Släpps den någon annanstans flyter panelen där du släppte den.</li>
+</ol>
+<figure><img src="/docs-img/dock-drag.webp" alt="En panel som dras mot fönstrets högra kant, som är markerad i gult där den kommer att dockas"><figcaption>En panel dras: kanten där den dockas lyser upp.</figcaption></figure>
+<h3>Docka från en meny</h3>
+<p>Knappen ▾ i rubriken öppnar en meny med <b>Dock Left</b>, <b>Dock Right</b>, <b>Dock Top</b>, <b>Dock Bottom</b> och <b>Unpin (Float)</b>. Knappen × stänger panelen.</p>
+<figure><img src="/docs-img/dock-menu.webp" alt="Dockningsmenyn i en panels rubrik med Dock Left, Dock Right, Dock Top, Dock Bottom och Unpin (Float)"><figcaption>Dockningsmenyn.</figcaption></figure>
+<h3>Flytande paneler</h3>
+<p>En lösgjord panel flyter ovanför redigeraren i ett eget fönster som du kan flytta och ändra storlek på. Docka den igen från dess ▾-meny eller genom att dra den till en kant.</p>
+<figure><img src="/docs-img/panels-floating.webp" alt="Git-panelen och terminalen flytande ovanför redigeraren"><figcaption>Flytande paneler.</figcaption></figure>
+<p>Paneler som dockas vid samma sida delar på den, med en flik för var och en längst ner. Var varje panel satt kommer programmet ihåg till nästa start.</p>

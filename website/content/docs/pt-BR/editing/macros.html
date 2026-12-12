@@ -1,0 +1,33 @@
+<!--
+title: Macros
+seo: Grave, salve e execute macros no NotepadEX
+description: Grave teclas e comandos como uma macro no NotepadEX, reproduza-a, execute-a várias vezes ou até o fim do arquivo e salve-a com um atalho.
+-->
+<p>Uma macro grava o que você faz no editor, o texto que digita, as teclas que pressiona, as ações da área de transferência e os comandos de menu, e reproduz tudo no documento atual. Macros são o jeito mais rápido de repetir uma edição irregular demais para <a href="/docs/search/find-and-replace/">localizar e substituir</a>.</p>
+
+<h2>Gravar e reproduzir</h2>
+<ol class="steps" data-howto="Gravar e reproduzir uma macro no NotepadEX">
+<li>Coloque o cursor onde a edição começa, por exemplo no início de uma linha.</li>
+<li>Escolha <b>Macro &gt; Iniciar gravação</b>, ou pressione <kbd>Ctrl+Shift+R</kbd>. O botão de gravação da barra de ferramentas fica vermelho.</li>
+<li>Faça a edição uma vez. Termine com o cursor onde a próxima repetição deve começar, como o início da linha seguinte (<kbd>Home</kbd>, <kbd>Down</kbd>).</li>
+<li>Escolha <b>Macro &gt; Parar gravação</b>, ou pressione <kbd>Ctrl+Shift+R</kbd> de novo.</li>
+<li>Escolha <b>Macro &gt; Reproduzir</b>, ou o botão de reprodução da barra de ferramentas, para executá-la uma vez.</li>
+</ol>
+<div class="callout"><p><kbd>Ctrl+Shift+P</kbd>, a tecla de Reproduzir no Notepad++, abre a paleta de comandos no NotepadEX. Use o menu ou o botão da barra de ferramentas, ou desative a paleta em <b>Preferências &gt; Title Bar</b> para devolver a tecla a Reproduzir.</p></div>
+<figure><img src="/docs-img/macro-save.webp" alt="O menu Macro com Start Recording, Stop Recording, Playback, Save Current Recorded Macro e Run a Macro Multiple Times, acima da caixa de diálogo Atalho para dar a uma macro o nome Bullet list, com as caixas Ctrl, Alt e Shift"><figcaption>O menu Macro e a caixa de diálogo que salva uma macro com um nome e um atalho.</figcaption></figure>
+
+<h2>Executar uma macro várias vezes</h2>
+<p><b>Macro &gt; Executar macro múltiplas vezes</b> escolhe uma macro e a executa um certo número de vezes, ou <b>até o fim do arquivo</b>, que é o jeito comum de aplicar uma edição de linha a todas as linhas abaixo do cursor.</p>
+<figure><img src="/docs-img/macro-run.webp" alt="Uma lista de frutas em que uma macro gravada acrescentou um marcador de lista a cada linha depois de rodar até o fim do arquivo"><figcaption>Uma macro que acrescenta um marcador de lista, executada até o fim do arquivo.</figcaption></figure>
+
+<h2>Salvar uma macro</h2>
+<p><b>Macro &gt; Salvar macro atual</b> pede um nome e, se você quiser, um atalho. As macros salvas aparecem no fim do menu Macro e na <a href="/docs/customize/title-bar-and-palette/">paleta de comandos</a>, e ficam no <code>shortcuts.xml</code> da pasta de configurações, no mesmo formato do Notepad++, então macros copiadas do Notepad++ também funcionam.</p>
+<p>Para renomear uma macro, mudar o atalho dela ou excluí-la, abra <b>Configurações &gt; Mapa de atalhos</b> e a aba <b>Macros</b>, ou escolha <b>Modificar atalho/Excluir macro</b> no fim do menu Macro.</p>
+
+<h2>O que uma macro pode gravar</h2>
+<ul>
+<li>Digitar, apagar, mover o cursor e selecionar, com o teclado.</li>
+<li>Recortar, copiar e colar.</li>
+<li>Comandos de menu, como uma operação com linhas ou uma conversão de maiúsculas.</li>
+</ul>
+<p>Cliques do mouse no texto e as opções digitadas em caixas de diálogo, como Localizar e Substituir, não são gravados: mova-se com o teclado durante a gravação e use <b>Localizar &gt; Localizar próximo</b> (<kbd>F3</kbd>) para repetir uma pesquisa configurada antes de gravar.</p>

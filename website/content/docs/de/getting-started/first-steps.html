@@ -1,0 +1,61 @@
+<!--
+title: Erste Schritte
+seo: Erste Schritte: Fenster, Dateien und Tabs
+description: Ein Rundgang durch NotepadEX: Menüs, Symbolleiste, Tabs, Ränder und Statusleiste, Dateien öffnen und speichern, ungespeicherte Arbeit behalten.
+-->
+<p>Diese Seite ist ein kurzer Rundgang durch NotepadEX für alle, die es zum ersten Mal öffnen. Wenn Sie Notepad++ kennen, ist fast alles dort, wo Sie es erwarten; <a href="/docs/getting-started/coming-from-notepad-plus-plus/">Umstieg von Notepad++</a> listet die Unterschiede auf.</p>
+
+<h2>Das Fenster</h2>
+<figure><img src="/docs-img/panels.webp" alt="NotepadEX mit dem Fenster Ordner als Arbeitsbereich links, zwei Dokumenten in Tabs, der Miniaturansicht und der Funktionsliste rechts und der Statusleiste unten"><figcaption>Das NotepadEX-Fenster mit angedockten Fenstern auf beiden Seiten.</figcaption></figure>
+<table>
+<thead><tr><th>Teil</th><th>Was er tut</th></tr></thead>
+<tbody>
+<tr><td>Titelleiste</td><td>Dateiname und Pfad, die Fensterschaltflächen und in der Mitte das Suchfeld der <a href="/docs/customize/title-bar-and-palette/">Befehlspalette</a> (<kbd>Ctrl+Shift+P</kbd>).</td></tr>
+<tr><td>Menüleiste</td><td>Datei, Bearbeiten, Suchen, Ansicht, Codierung, Sprache, Einstellungen, Werkzeuge, Makros, Ausführen, Plugins, Extensions, Fenster und <b>?</b> (Hilfe). Mit <kbd>Alt</kbd> oder <kbd>F10</kbd> erreichen Sie sie über die Tastatur.</td></tr>
+<tr><td>Symbolleiste</td><td>Die gängigen Befehle als Symbole. Größe, Symbolsatz und Farbe stellen Sie unter <b>Optionen &gt; Symbolleiste</b> ein.</td></tr>
+<tr><td>Tableiste</td><td>Ein Tab pro geöffnetem Dokument. Ein rotes Diskettensymbol kennzeichnet ungespeicherte Änderungen. Klicken Sie mit der rechten Maustaste auf einen Tab, um sein <a href="/docs/files/windows-and-tabs/">Tab-Menü</a> zu öffnen.</td></tr>
+<tr><td>Editor</td><td>Der Text, mit Rändern für Zeilennummern, Lesezeichen, Git-Änderungen, Haltepunkte und Faltung.</td></tr>
+<tr><td>Fenster</td><td>Ordner als Arbeitsbereich, Dokumentenliste, Funktionsliste, Miniaturansicht, Git, Terminal, Suchergebnisse und mehr. Sie lassen sich an jeder Seite andocken oder frei schweben. Siehe <a href="/docs/files/workspace-and-projects/">Arbeitsbereich und Projekte</a>.</td></tr>
+<tr><td>Statusleiste</td><td>Sprache, Language Server, Länge und Zeilen, Cursorposition, Zeilenende, Codierung und INS/OVR.</td></tr>
+</tbody>
+</table>
+
+<h2>Öffnen, speichern und schließen</h2>
+<table>
+<thead><tr><th>Ziel</th><th>So geht's</th></tr></thead>
+<tbody>
+<tr><td>Neues Dokument beginnen</td><td><b>Datei &gt; Neu</b>, <kbd>Ctrl+N</kbd> oder Doppelklick auf den leeren Teil der Tableiste</td></tr>
+<tr><td>Dateien öffnen</td><td><b>Datei &gt; Öffnen</b>, <kbd>Ctrl+O</kbd> oder Dateien auf das Fenster ziehen</td></tr>
+<tr><td>Einen Ordner öffnen</td><td><b>Datei &gt; Verzeichnis als Arbeitsbereich öffnen</b> oder einen Ordner auf das Fenster ziehen</td></tr>
+<tr><td>Speichern</td><td><b>Datei &gt; Speichern</b>, <kbd>Ctrl+S</kbd>; <b>Speichern unter</b> <kbd>Ctrl+Alt+S</kbd>; <b>Alle Dateien speichern</b> <kbd>Ctrl+Shift+S</kbd></td></tr>
+<tr><td>Schließen</td><td><b>Datei &gt; Schließen</b>, <kbd>Ctrl+W</kbd> oder das × auf dem Tab; <b>Alle schließen</b> <kbd>Ctrl+Shift+W</kbd></td></tr>
+<tr><td>Zuletzt geschlossenen Tab wieder öffnen</td><td><kbd>Ctrl+Shift+T</kbd></td></tr>
+<tr><td>Von der Festplatte neu laden</td><td><b>Datei &gt; Neu laden</b>, <kbd>Ctrl+R</kbd></td></tr>
+<tr><td>Eine zuletzt verwendete Datei öffnen</td><td>Die Liste unten im Menü Datei (<b>Optionen &gt; Zuletzt geöffn. Dateien</b> legt fest, wie viele)</td></tr>
+</tbody>
+</table>
+<div class="os">
+<div data-os="windows,mac,linux" data-label="Desktop">
+<p>Dateien werden direkt von der Festplatte gelesen und dorthin gespeichert. Ändert ein anderes Programm eine geöffnete Datei, fragt NotepadEX, ob sie neu geladen werden soll (unter <b>Optionen &gt; Diverses</b> lässt sich das stille Neuladen einstellen).</p>
+</div><!-- /panel -->
+<div data-os="web">
+<p>Ein Browser kann nicht in Ihre Ordner speichern. <b>Datei &gt; Öffnen</b> zeigt die Dateiauswahl des Browsers und liest die Dateien in die App ein, und <b>Speichern</b> gibt die Datei als Download zurück. In einer App auf dem Home-Bildschirm von iPhone oder iPad öffnet Speichern das Teilen-Menü, wo <b>In Dateien sichern</b> sie in einem Ordner ablegt. Die geöffneten Dokumente selbst bleiben zwischen den Besuchen im Browser erhalten.</p>
+</div><!-- /panel -->
+</div><!-- /os -->
+
+<h2>Ihre Arbeit bleibt zwischen den Starts erhalten</h2>
+<p>Beim Beenden fragt NotepadEX nicht nach ungespeicherten Änderungen. Jedes geöffnete Dokument, gespeichert oder nicht, kommt beim nächsten Start mit Cursorposition und Codierung zurück, so wie bei der Sitzungssicherung von Notepad++. Ungespeicherter Text liegt bis zum Speichern in der Sitzung, nicht in Ihren Dateien. Wenn Sie stattdessen gefragt werden möchten, schalten Sie <b>Sitzungen zeitgesteuert speichern</b> unter <b>Optionen &gt; Sicherheitskopien</b> aus. Siehe <a href="/docs/files/sessions-and-backup/">Sitzungen und Sicherheitskopien</a>.</p>
+
+<h2>Alles finden mit der Befehlspalette</h2>
+<p>Drücken Sie <kbd>Ctrl+Shift+P</kbd> oder klicken Sie auf das Suchfeld in der Titelleiste. Tippen Sie einen Teil eines Befehls, etwa <code>upper</code> für <b>In GROSSBUCHSTABEN umwandeln</b>, oder einen Teil einer Einstellung, etwa <code>blink</code>, und drücken Sie <kbd>Enter</kbd>. Ohne <code>&gt;</code> wechselt die Palette zwischen geöffneten Dokumenten; <code>:</code> springt zu einer Zeile, <code>@</code> zu einem Symbol des Dokuments, und <code>?</code> listet alle Modi auf.</p>
+<figure><img src="/docs-img/command-palette.webp" alt="Die Befehlspalette in der Titelleiste filtert beim Tippen von conv up die Befehle, Edit: Convert Case to UPPERCASE ist ausgewählt"><figcaption>Die Palette führt jeden Menübefehl über seinen Namen aus und zeigt sein Tastenkürzel.</figcaption></figure>
+
+<h2>Tastenkürzel auf dem Mac</h2>
+<p>Die Menüs und die Tastenkombinationsverwaltung zeigen Tastenkürzel mit <kbd>Ctrl</kbd>, wie unter Windows und Linux. Auf dem Mac verwenden diese Kürzel die Control-Taste. Die Zwischenablage folgt dagegen der Mac-Gewohnheit: <kbd>⌘C</kbd>, <kbd>⌘X</kbd> und <kbd>⌘V</kbd> kopieren, schneiden aus und fügen ein. Jedes Tastenkürzel ändern Sie unter <a href="/docs/customize/keyboard-shortcuts/">Einstellungen &gt; Tastenkombinationen verwalten</a>.</p>
+
+<h2>Nächste Schritte</h2>
+<ul>
+<li>Wählen Sie ein Aussehen unter <a href="/docs/customize/dark-mode-and-styles/">Dunkler Modus und Stile</a>.</li>
+<li>Lernen Sie <a href="/docs/editing/multiple-cursors/">mehrere Cursor</a> und <a href="/docs/search/find-and-replace/">Suchen und Ersetzen</a> kennen.</li>
+<li>Öffnen Sie einen Projektordner und schalten Sie <a href="/docs/code/language-servers/">Language Server</a> ein.</li>
+</ul>

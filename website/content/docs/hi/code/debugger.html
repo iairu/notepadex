@@ -1,0 +1,28 @@
+<!--
+title: डीबगर
+seo: डीबग एडैप्टर से NotepadEX में प्रोग्राम डीबग करें
+description: Zed एक्सटेंशन के डीबग एडैप्टर से NotepadEX में प्रोग्राम डीबग करें: ब्रेकपॉइंट लगाएँ, कोड में कदम-दर-कदम चलें, कॉल स्टैक और वेरिएबल देखें।
+-->
+<p>NotepadEX Debug Adapter Protocol समझता है, वही जो VS Code और Zed इस्तेमाल करते हैं, और Zed एक्सटेंशन के साथ आने वाले डीबग एडैप्टर चलाता है, जैसे Python (debugpy), Go (Delve), Rust और C (CodeLLDB) या JavaScript के लिए। पहले <b>Extensions &gt; Extensions Manager</b> से अपनी भाषा का एक्सटेंशन इंस्टॉल करें।</p>
+<figure><img src="/docs-img/debugger.webp" alt="नीचे डॉक किया गया Debugger पैनल, जिसमें डीबग एडैप्टर चुनने का विकल्प, Continue, Pause, Step Over, Step Into, Step Out और Stop बटन, कॉल स्टैक, वेरिएबल, ब्रेकपॉइंट और आउटपुट हैं"><figcaption>एडिटर के नीचे डॉक किया गया Debugger पैनल।</figcaption></figure>
+
+<h2>प्रोग्राम डीबग करें</h2>
+<ol class="steps" data-howto="NotepadEX में प्रोग्राम डीबग करें">
+<li>फ़ाइल सेव करें: ब्रेकपॉइंट फ़ाइलों में लगते हैं।</li>
+<li>ब्रेकपॉइंट (लाल बिंदु) लगाने के लिए पंक्ति संख्या के बाईं ओर मार्जिन में क्लिक करें, या <b>Extensions &gt; Debug &gt; Toggle Breakpoint</b> इस्तेमाल करें।</li>
+<li><b>Extensions &gt; Debug &gt; Debugger</b> खोलें। <b>Debug adapter</b> चुनें।</li>
+<li><b>launch configuration</b> जाँचें, यानी JSON में एडैप्टर की अपनी सेटिंग। <b>Configuration for Current File</b> ऐसी सेटिंग भर देता है जो मौजूदा फ़ाइल को चलाती है।</li>
+<li><b>Start</b> पर क्लिक करें (बाद में <b>Continue</b>)। प्रोग्राम ब्रेकपॉइंट पर रुक जाता है और वह पंक्ति हाइलाइट हो जाती है।</li>
+<li><b>Step Over</b>, <b>Step Into</b> और <b>Step Out</b> से आगे बढ़ें; <b>Pause</b> और <b>Stop</b> से जहाँ चाहें वहाँ रोकें।</li>
+</ol>
+<figure><img src="/docs-img/debugger-extension.webp" alt="एक तैरती Debugger विंडो में ब्रेकपॉइंट पर रुकी Python फ़ाइल, जो कॉल स्टैक, लोकल वेरिएबल, ब्रेकपॉइंट की सूची और प्रोग्राम का आउटपुट दिखा रही है"><figcaption>ब्रेकपॉइंट पर रुका एक Python प्रोग्राम।</figcaption></figure>
+
+<h2>पैनल क्या दिखाता है</h2>
+<ul>
+<li><b>Call Stack</b>: वे फ़ंक्शन जिनसे होकर इस पंक्ति तक पहुँचे; किसी पर क्लिक करके वहाँ जाएँ।</li>
+<li><b>Variables</b>: लोकल वेरिएबल और उनके मान, जो फ़ील्ड और आइटम में खुलते हैं।</li>
+<li><b>Breakpoints</b>: हर ब्रेकपॉइंट, उस पर जाने या उसे हटाने के लिए।</li>
+<li><b>Output</b>: प्रोग्राम और एडैप्टर जो प्रिंट करते हैं, साथ में रुके हुए प्रोग्राम में कोई एक्सप्रेशन जाँचने का फ़ील्ड।</li>
+</ul>
+<p>ये कमांड पैलेट में <b>Debug: …</b> के रूप में भी हैं और Shortcut Mapper में इन्हें की दी जा सकती है, जैसे ब्रेकपॉइंट के लिए <kbd>F9</kbd> और कदम बढ़ाने के लिए <kbd>F10</kbd> और <kbd>F11</kbd>।</p>
+<div class="callout"><p>डीबगर नया है और बुनियादी चीज़ें संभालता है: पंक्तियों पर ब्रेकपॉइंट, कदम-दर-कदम चलना, कॉल स्टैक और वेरिएबल। शर्त वाले ब्रेकपॉइंट और watch एक्सप्रेशन अभी नहीं हैं। इसके लिए डेस्कटॉप प्रोग्राम चाहिए।</p></div>

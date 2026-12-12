@@ -1,0 +1,39 @@
+<!--
+title: Tlač a uloženie ako PDF
+nav: Tlač
+seo: Tlač dokumentu alebo uloženie ako PDF
+description: Vytlačte dokument z NotepadEX s farbami syntaxe, číslami riadkov, okrajmi, hlavičkou a pätou, alebo ho uložte ako PDF, na Windowse, macOS, Linuxe aj na webe.
+-->
+<p><b>Súbor &gt; Tlačiť...</b> (<kbd>Ctrl+P</kbd>) vytlačí aktívny dokument s farbami syntaxe a rozložením podľa nastavení v <b>Nastavenia &gt; Predvoľby &gt; Tlač</b>.</p>
+
+<h2>Tlač alebo uloženie ako PDF</h2>
+<p>NotepadEX premení dokument na stránku pripravenú na tlač a otvorí ju vo vašom webovom prehliadači spolu s jeho tlačovým dialógom. Ten ponúka každú tlačiareň vo vašom počítači a na každom systéme aj <b>Uložiť ako PDF</b>, takže tlač funguje všade rovnako.</p>
+<figure><img src="/docs-img/print-page.webp" alt="Vytlačená strana súboru v Ruste s číslami riadkov a farbami syntaxe, s cestou k súboru a dátumom v hlavičke a číslom strany v päte"><figcaption>Vytlačená strana s hlavičkou a pätou.</figcaption></figure>
+<div class="os">
+<div data-os="windows,mac,linux" data-label="Desktop"><p>Stránka sa otvorí vo vašom predvolenom prehliadači. Vyberte tlačiareň alebo <b>Uložiť ako PDF</b> (na Windowse funguje aj <b>Microsoft Print to PDF</b>) a tlačte.</p></div><!-- /panel -->
+<div data-os="web" data-label="Webová aplikácia"><p>Stránka sa otvorí na novej karte prehliadača. Ak sa nič neotvorí, povoľte pre stránku vyskakovacie okná a tlačte znova.</p></div><!-- /panel -->
+</div><!-- /os -->
+<p><b>Súbor &gt; Tlačiť okamžite</b> vytlačí tú istú stránku bez zastavenia pri predvoľbách; v praxi obe možnosti skončia v dialógu prehliadača.</p>
+
+<h2>Nastavenia tlače</h2>
+<p><b>Nastavenia &gt; Predvoľby &gt; Tlač</b> má rovnaké možnosti ako v Notepad++:</p>
+<figure><img src="/docs-img/prefs-print.webp" alt="Stránka Tlač v Predvoľbách s číslami riadkov, možnosťami farieb, okrajmi a časťami hlavičky a päty"><figcaption>Predvoľby &gt; Tlač.</figcaption></figure>
+<ul>
+<li><b>Tlačiť čísla riadkov</b>: čísla riadkov vľavo od každého riadka.</li>
+<li><b>Vytlačiť posun formulára ako koniec strany</b>: znak posunu formulára (<code>\f</code>) začne novú stranu.</li>
+<li><b>Možnosti farieb</b>: <b>WYSIWYG</b> (ako na obrazovke, vrátane pozadia), <b>Invertovať</b>, <b>Čiernobielo</b> alebo <b>Žiadna farba pozadia</b> (farby na bielom papieri).</li>
+<li><b>Nastavenie okraja</b> v milimetroch. 0 nechá okraj na tlačiareň.</li>
+<li><b>Hlavička a päta</b>: ľavá, stredná a pravá časť, každá podľa potreby tučne alebo kurzívou.</li>
+</ul>
+<h3>Premenné v hlavičke a päte</h3>
+<p>Vyberte premennú v poli <b>Premenná:</b> a kliknutím na <b>Pridať</b> ju vložte do časti. Opakujú sa na každej vytlačenej strane:</p>
+<table>
+<thead><tr><th>Premenná</th><th>Vytlačí sa ako</th></tr></thead>
+<tbody>
+<tr><td><code>$(FULL_CURRENT_PATH)</code></td><td>Úplná cesta k súboru</td></tr>
+<tr><td><code>$(FILE_NAME)</code></td><td>Názov súboru</td></tr>
+<tr><td><code>$(CURRENT_PRINTING_PAGE)</code></td><td>Číslo strany</td></tr>
+<tr><td><code>$(SHORT_DATE)</code>, <code>$(LONG_DATE)</code>, <code>$(TIME)</code></td><td>Dátum a čas tlače</td></tr>
+</tbody>
+</table>
+<p>Z terminálu príkaz <code>notepadex -quickPrint file.txt</code> súbor vytlačí a program sa znova zatvorí.</p>

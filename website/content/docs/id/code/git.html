@@ -1,0 +1,55 @@
+<!--
+title: Git
+seo: Git: perubahan, stage, commit, push, blame
+description: Pakai git di NotepadEX: baris yang berubah di margin, cabang di bilah status, panel Git untuk stage, commit, pull, dan push, serta diff dan blame.
+-->
+<p>Bila sebuah berkas berada di dalam repositori git, NotepadEX menunjukkan apa yang berubah dan membiarkan Anda meng-commit tanpa meninggalkan editor. NotepadEX menjalankan program <code>git</code> yang terpasang di komputer Anda di latar belakang, sehingga editor tidak pernah menunggunya.</p>
+<figure><img src="/docs-img/git-panel.webp" alt="Panel Git di kiri dengan cabang main, tombol Pull, Push, dan Fetch, kotak pesan commit, daftar berkas staged dan berubah, serta penanda perubahan di margin editor"><figcaption>Panel Git dan penanda perubahan di margin.</figcaption></figure>
+
+<h2>Di margin dan bilah status</h2>
+<ul>
+<li>Baris yang ditambahkan sejak commit terakhir ditandai hijau di margin, baris yang berubah biru, dan tanda merah menunjukkan tempat baris dihapus.</li>
+<li><b>Git &gt; Next Change</b> dan <b>Previous Change</b> melompat di antaranya.</li>
+<li>Bilah status menampilkan cabangnya.</li>
+<li>Di panel Folder sebagai Ruang Kerja, berkas diwarnai menurut status git-nya.</li>
+</ul>
+
+<h2>Panel Git</h2>
+<p><b>Tampilan &gt; Git &gt; Git Panel</b> membuka panelnya:</p>
+<ul>
+<li><b>Pull</b>, <b>Push</b>, dan <b>Fetch</b> di bagian atas, beserta nama cabang.</li>
+<li><b>Changes</b>: berkas yang berubah, ditandai M (diubah), A (ditambahkan), D (dihapus), atau R (diganti nama). <b>Stage</b> satu berkas, atau <b>Stage all</b>. Klik sebuah berkas untuk membukanya.</li>
+<li><b>Staged Changes</b>: isi commit berikutnya. <b>Unstage</b> satu berkas atau <b>Unstage all</b>.</li>
+<li>Ketik pesan lalu klik <b>Commit</b> untuk meng-commit perubahan yang sudah di-stage, atau <b>Commit All</b> untuk men-stage setiap perubahan, termasuk berkas baru, lalu meng-commit.</li>
+</ul>
+
+<h2>Riwayat satu berkas</h2>
+<p>Menu <b>Tampilan &gt; Git</b>, dan palet sebagai <b>Git: …</b>, juga berisi:</p>
+<table>
+<thead><tr><th>Perintah</th><th>Fungsinya</th></tr></thead>
+<tbody>
+<tr><td>Diff of Current File</td><td>Perubahan sejak commit terakhir, di tab baru</td></tr>
+<tr><td>Blame of Current File</td><td>Siapa yang terakhir mengubah setiap baris, dan kapan</td></tr>
+<tr><td>History of Current File</td><td>Commit-commit yang mengubah berkas</td></tr>
+<tr><td>Stage / Unstage Current File</td><td>Tanpa membuka panel</td></tr>
+<tr><td>Refresh</td><td>Membaca ulang repositori</td></tr>
+</tbody>
+</table>
+<p>Untuk melihat perubahan berdampingan, gunakan <b>Tampilan &gt; Compare &gt; Compare with Last Commit</b>; lihat <a href="/docs/code/compare/">Compare</a>.</p>
+
+<h2>Yang Anda perlukan</h2>
+<div class="os">
+<div data-os="windows">
+<p>Pasang <a href="https://git-scm.com/download/win">Git for Windows</a>. Untuk repositori di dalam distro WSL, NotepadEX memakai git milik distro itu sendiri; lihat <a href="/docs/code/wsl/">WSL</a>.</p>
+</div><!-- /panel -->
+<div data-os="mac">
+<p>git disertakan dalam command line tools Apple: jalankan <code>xcode-select --install</code> sekali, atau pasang dengan Homebrew.</p>
+</div><!-- /panel -->
+<div data-os="linux">
+<p>Pasang git dari distribusi Anda, misalnya <code>sudo apt install git</code>.</p>
+</div><!-- /panel -->
+<div data-os="web">
+<p>Aplikasi web tidak punya git.</p>
+</div><!-- /panel -->
+</div><!-- /os -->
+<p>Pull dan push memakai kredensial git sendiri, sama seperti di baris perintah. Cabang, merge, dan rebase belum ada di NotepadEX: gunakan <a href="/docs/code/terminal/">terminal</a> untuk itu.</p>

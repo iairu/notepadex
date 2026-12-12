@@ -1,0 +1,36 @@
+<!--
+title: File modificati fuori da NotepadEX e monitoraggio
+nav: File modificati e monitoraggio
+seo: Ricarica file modificati e segui log (tail -f)
+description: Come NotepadEX nota i file modificati da altri programmi, li ricarica con o senza chiedere, e segue un log che cresce come tail -f.
+-->
+<p>Quando un altro programma modifica o elimina un file che hai aperto, NotepadEX se ne accorge e propone di ricaricarlo. Per i file di log che continuano a crescere, <b>Visualizza &gt; Monitora (tail -f)</b> segue la fine del file mentre viene scritto.</p>
+
+<h2>Quando un file cambia su disco</h2>
+<p>Di default NotepadEX chiede prima di ricaricare un documento il cui file è cambiato:</p>
+<figure><img src="/docs-img/file-modified-prompt.webp" alt="Una finestra che dice che il file è stato modificato da un altro programma e chiede se ricaricarlo"><figcaption>La richiesta di ricaricamento.</figcaption></figure>
+<p>Se il file è stato eliminato, chiede invece se tenere il documento nell'editor. Se lo tieni, salvando il file viene scritto di nuovo.</p>
+<p>Il modo in cui NotepadEX controlla i file si imposta in <b>Rilevamento Stato File</b> in <b>Configurazione &gt; Preferenze &gt; Varie</b>:</p>
+<table>
+<thead><tr><th>Impostazione</th><th>Cosa fa</th></tr></thead>
+<tbody>
+<tr><td>Attiva</td><td>Controlla solo il documento che stai guardando</td></tr>
+<tr><td>Attiva per tutte le schede</td><td>Controlla ogni documento aperto, anche quelli nelle schede in background</td></tr>
+<tr><td>Disattiva</td><td>Non controlla mai</td></tr>
+<tr><td>Aggiorna senza notifica</td><td>Ricarica senza chiedere un documento che non ha modifiche non salvate</td></tr>
+<tr><td>Vai all'ultima riga dopo l'aggiornamento</td><td>Mostra la fine del file dopo un ricaricamento</td></tr>
+</tbody>
+</table>
+<figure><img src="/docs-img/prefs-misc.webp" alt="La pagina Varie delle Preferenze con Rilevamento Stato File e le sue opzioni tra le altre impostazioni"><figcaption>Preferenze &gt; Varie.</figcaption></figure>
+<p>Un documento con modifiche non salvate non viene mai ricaricato senza chiedere, perché il ricaricamento cancellerebbe le tue modifiche.</p>
+
+<h2>Seguire un file di log</h2>
+<figure><img src="/docs-img/monitoring.webp" alt="Un file di log in modalità monitoraggio, con l'icona di monitoraggio sulla scheda e le righe più recenti in fondo"><figcaption>Un file di log seguito con Visualizza &gt; Monitora.</figcaption></figure>
+<ol class="steps" data-howto="Seguire un file di log in NotepadEX">
+<li>Apri il file di log.</li>
+<li>Scegli <b>Visualizza &gt; Monitora (tail -f)</b>, oppure fai clic sul suo pulsante nella barra degli strumenti.</li>
+<li>Il documento diventa di sola lettura e si ricarica da solo ogni volta che il file cresce, restando sull'ultima riga.</li>
+<li>Scegli di nuovo il comando per fermarti.</li>
+</ol>
+<p>Il monitoraggio richiede un documento salvato in un file. Per partire con un file già monitorato, esegui <code>notepadex -monitor app.log</code>.</p>
+<div class="callout"><p>L'app web vede solo la copia del file che hai aperto, non il file su disco, quindi non si accorge delle modifiche né monitora i file.</p></div>

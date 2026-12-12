@@ -1,0 +1,63 @@
+<!--
+title: 正規表現
+seo: 検索と置換のための正規表現
+description: NotepadEX の検索、置換、複数ファイル内を検索で正規表現を使う方法: 構文、キャプチャグループ、大文字/小文字の変換、条件式を例とともに説明します。
+-->
+<p>パターンで検索するには、検索ダイアログの <b>検索モード</b> で <b>正規表現</b> を選びます。NotepadEX は先読み・後読みと後方参照に対応した Rust の正規表現エンジンを使い、置換文字列は Notepad++ と同じ形式で解釈します。</p>
+
+<h2>基本</h2>
+<table>
+<thead><tr><th>パターン</th><th>一致するもの</th></tr></thead>
+<tbody>
+<tr><td><code>.</code></td><td>改行以外の任意の文字（<b>.は改行と一致</b> をオンにすると改行も含む任意の文字）</td></tr>
+<tr><td><code>\d</code>、<code>\w</code>、<code>\s</code></td><td>数字、単語構成文字、スペース・タブ・改行</td></tr>
+<tr><td><code>\D</code>、<code>\W</code>、<code>\S</code></td><td>それら以外</td></tr>
+<tr><td><code>[abc]</code>、<code>[^abc]</code>、<code>[a-z]</code></td><td>いずれか 1 文字、いずれでもない 1 文字、範囲</td></tr>
+<tr><td><code>*</code>、<code>+</code>、<code>?</code>、<code>{2,5}</code></td><td>0 回以上、1 回以上、省略可能、2～5 回。<code>?</code> を付けると最短一致</td></tr>
+<tr><td><code>^</code>、<code>$</code></td><td>行頭と行末</td></tr>
+<tr><td><code>\b</code></td><td>単語の境界</td></tr>
+<tr><td><code>(…)</code>、<code>(?&lt;name&gt;…)</code>、<code>(?:…)</code></td><td>番号付きグループ、名前付きグループ、キャプチャしないグループ</td></tr>
+<tr><td><code>a|b</code></td><td>どちらか</td></tr>
+<tr><td><code>(?=…)</code>、<code>(?!…)</code>、<code>(?&lt;=…)</code>、<code>(?&lt;!…)</code></td><td>後ろに続く、後ろに続かない、前にある、前にない</td></tr>
+<tr><td><code>\1</code></td><td>グループ 1 と同じテキストの繰り返し</td></tr>
+<tr><td><code>(?i)</code></td><td>ここから先は大文字と小文字を区別しない</td></tr>
+<tr><td><code>\r</code>、<code>\n</code>、<code>\t</code>、<code>\x{263A}</code></td><td>復帰（CR）、改行（LF）、タブ、コードで指定した文字</td></tr>
+</tbody>
+</table>
+
+<h2>置換文字列</h2>
+<table>
+<thead><tr><th>置換文字列に書くもの</th><th>挿入されるもの</th></tr></thead>
+<tbody>
+<tr><td><code>$1</code>、<code>\1</code>、<code>${1}</code></td><td>グループ 1</td></tr>
+<tr><td><code>${name}</code>、<code>$+{name}</code></td><td>名前付きグループ</td></tr>
+<tr><td><code>$0</code>、<code>$&amp;</code></td><td>一致した全体</td></tr>
+<tr><td><code>$$</code></td><td>ドル記号</td></tr>
+<tr><td><code>\n</code>、<code>\r</code>、<code>\t</code></td><td>改行（LF）、復帰（CR）、タブ</td></tr>
+<tr><td><code>\U</code> … <code>\E</code>、<code>\L</code> … <code>\E</code></td><td><code>\E</code> まで大文字または小文字にする</td></tr>
+<tr><td><code>\u</code>、<code>\l</code></td><td>次の 1 文字を大文字または小文字にする</td></tr>
+<tr><td><code>(?1yes:no)</code></td><td>グループ 1 が一致すれば <code>yes</code>、そうでなければ <code>no</code></td></tr>
+</tbody>
+</table>
+
+<h2>例</h2>
+<table>
+<thead><tr><th>やりたいこと</th><th>検索文字列</th><th>置換文字列</th></tr></thead>
+<tbody>
+<tr><td>行末の空白を削除する</td><td><code>[ \t]+$</code></td><td>（空）</td></tr>
+<tr><td>空行を削除する</td><td><code>^\s*\r?\n</code></td><td>（空）</td></tr>
+<tr><td>「姓, 名」を「名 姓」に入れ替える</td><td><code>(\w+), (\w+)</code></td><td><code>$2 $1</code></td></tr>
+<tr><td>2026-12-31 を 31.12.2026 にする</td><td><code>(\d{4})-(\d{2})-(\d{2})</code></td><td><code>$3.$2.$1</code></td></tr>
+<tr><td>各行の最初の単語の先頭を大文字にする</td><td><code>^(\w)</code></td><td><code>\u$1</code></td></tr>
+<tr><td>HTML のタグ名を小文字にする</td><td><code>&lt;(/?)(\w+)</code></td><td><code>&lt;$1\L$2</code></td></tr>
+<tr><td>各行を引用符で囲み、カンマを付ける</td><td><code>^(.*)$</code></td><td><code>"$1",</code></td></tr>
+<tr><td>TODO を含まない行を探す</td><td><code>^(?!.*TODO).*$</code></td><td></td></tr>
+<tr><td>2 回続けて書かれた単語を探す</td><td><code>\b(\w+)\s+\1\b</code></td><td><code>$1</code></td></tr>
+</tbody>
+</table>
+
+<h2>Notepad++ との違い</h2>
+<p>Notepad++ は Boost のエンジンを使っています。NotepadEX は、大文字/小文字の変換や条件式も含めて同じ置換文字列の形式を解釈し、一般的な検索構文も同じです。<code>\Q…\E</code> による引用や、<code>a++</code> のような強欲な量指定子など、Boost にしかない構文の一部には対応していません。正規表現モードでは Notepad++ と同じく「単語単位」がグレーアウトされるので、代わりに <code>\b</code> を使ってください。</p>
+
+<h2>置換する前に試す</h2>
+<p>パターンが何に一致するかを確かめるには、まず <b>数える</b> または <b>現在の文書内で検索</b> をクリックしてください。すべて置換がうまくいかなかったときは、<kbd>Ctrl+Z</kbd> で 1 回で元に戻せます。また、<a href="/docs/files/local-history/">ローカル履歴</a>にはファイルの最近の保存バージョンが残っています。</p>

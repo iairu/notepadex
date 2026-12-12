@@ -1,0 +1,32 @@
+<!--
+title: Accesibilidad y lectores de pantalla
+nav: Accesibilidad
+seo: Accesibilidad: lectores de pantalla y teclado
+description: NotepadEX funciona con lectores de pantalla (Narrador, NVDA, JAWS, VoiceOver, Orca) mediante la API de accesibilidad de cada sistema, y con teclado.
+-->
+<p>NotepadEX describe su ventana a los lectores de pantalla mediante la propia interfaz de accesibilidad de cada sistema, y todo lo que hace se puede alcanzar desde el teclado.</p>
+
+<h2 id="screen-readers">Lectores de pantalla</h2>
+<div class="os">
+<div data-os="windows" data-label="Windows"><p>NotepadEX habla UI Automation, que leen Narrador, NVDA y JAWS.</p></div><!-- /panel -->
+<div data-os="mac" data-label="macOS"><p>NotepadEX habla NSAccessibility, que lee VoiceOver.</p></div><!-- /panel -->
+<div data-os="linux" data-label="Linux"><p>NotepadEX habla AT-SPI, que lee Orca.</p></div><!-- /panel -->
+<div data-os="web" data-label="Aplicación web"><p>La aplicación web dibuja en un lienzo. Su compatibilidad con lectores de pantalla es más limitada que la del programa de escritorio; usa el programa de escritorio con un lector de pantalla.</p></div><!-- /panel -->
+</div><!-- /os -->
+<p>Los botones, las casillas, los campos de edición y los menús se describen a sí mismos. NotepadEX también describe lo que dibuja por sí mismo: el texto y el cursor del editor, las pestañas, los botones de la ventana y los textos de los cuadros de diálogo. La descripción solo se construye cuando un lector de pantalla la pide, así que no cuesta nada cuando no hay ninguno en marcha.</p>
+
+<h2 id="keyboard">Teclado</h2>
+<ul>
+<li>Cada comando de menú, cada ajuste de Preferencias y cada documento abierto se pueden alcanzar desde la <a href="/docs/customize/title-bar-and-palette/">paleta de comandos</a> (<kbd>Ctrl+Shift+P</kbd>).</li>
+<li><kbd>Alt</kbd> o <kbd>F10</kbd> abren la barra de menús, y las letras subrayadas funcionan como en Notepad++.</li>
+<li>Cualquier atajo se puede cambiar en el <a href="/docs/customize/keyboard-shortcuts/">Configurador de accesos directos</a>.</li>
+</ul>
+
+<h2 id="seeing">Ver el texto</h2>
+<ul>
+<li>Amplía el texto con <kbd>Ctrl</kbd> y la rueda del ratón, o con <b>Vista &gt; Zoom</b>; <b>Restaurar zoom 100%</b> vuelve al tamaño normal.</li>
+<li>Define una fuente más grande en <b>Configuración &gt; Configurador de estilos</b> (Global Styles, Global override), y una fuente de cuadros de diálogo más grande en la página <b>Generales</b> de Preferencias.</li>
+<li>Haz el cursor más ancho y cambia su velocidad de parpadeo en <b>Preferencias &gt; Edición 1</b>, y resalta la línea actual con un fondo o un marco.</li>
+<li>Elige el modo claro u oscuro, o tus propios colores de alto contraste, en <a href="/docs/customize/dark-mode-and-styles/">Modo oscuro</a>.</li>
+</ul>
+<p>¿Hay algo que no puedes alcanzar u oír? <a href="{{newissue}}">Abre una incidencia</a>: los problemas de accesibilidad son errores.</p>

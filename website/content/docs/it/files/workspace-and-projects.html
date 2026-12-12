@@ -1,0 +1,48 @@
+<!--
+title: Cartella come Area di Lavoro e Pannelli Progetti
+nav: Aree di lavoro e progetti
+seo: Cartella come Area di Lavoro e Pannelli Progetti
+description: Apri una cartella come area di lavoro per sfogliare, creare, rinominare ed eliminare file, o raggruppa file da ogni posizione in un Pannello Progetti.
+-->
+<p>NotepadEX offre due modi per tenere a portata di mano i file di un progetto. <b>Cartella come Area di Lavoro</b> mostra le cartelle su disco come un albero. I tre <b>Pannelli Progetti</b> contengono aree di lavoro: elenchi di file che componi tu, ovunque si trovino i file.</p>
+<figure><img src="/docs-img/panel-workspace-map.webp" alt="Il pannello Cartella come Area di Lavoro che mostra cartelle e file di un progetto a sinistra dell'editor"><figcaption>Il pannello Cartella come Area di Lavoro.</figcaption></figure>
+
+<h2>Aprire una cartella come area di lavoro</h2>
+<div class="os">
+<div data-os="windows,mac,linux" data-label="Desktop">
+<ol class="steps" data-howto="Aprire una cartella come area di lavoro in NotepadEX">
+<li>Scegli <b>File &gt; Apri cartella come Area di Lavoro...</b>, oppure trascina una cartella sulla finestra.</li>
+<li>Scegli la cartella. Il pannello <b>Cartella come Area di Lavoro</b> si apre con il suo albero.</li>
+<li>Fai doppio clic su un file per aprirlo. Apri altre cartelle allo stesso modo: ognuna diventa un'altra radice dell'albero.</li>
+</ol>
+<p>Da un terminale, <code>notepadex -openFoldersAsWorkspace ~/src/app</code> fa la stessa cosa. Fai clic destro su una scheda e scegli <b>Apri in &gt; Apri la cartella come Area di Lavoro</b> per aggiungere la cartella di quel file.</p>
+</div><!-- /panel -->
+<div data-os="web" data-label="App web">
+<p>L'app web non può leggere le cartelle del computer, quindi lì Cartella come Area di Lavoro non è disponibile. Apri invece i singoli file con <b>File &gt; Apri...</b>.</p>
+</div><!-- /panel -->
+</div><!-- /os -->
+<p>Se una cartella trascinata sulla finestra si apre come area di lavoro o apre tutti i suoi file si imposta in <b>Configurazione &gt; Preferenze &gt; Cartella predefinita</b>.</p>
+
+<h2>Creare, rinominare ed eliminare file</h2>
+<p>Il pannello di Notepad++ permette solo di sfogliare. In NotepadEX, fai clic destro su una cartella o un file dell'albero per:</p>
+<ul>
+<li><b>New File...</b> e <b>New Folder...</b>, creati dentro la cartella su cui hai fatto clic;</li>
+<li><b>Rinomina...</b> ed <b>Elimina</b> (un file aperto in una scheda viene rinominato insieme a essa);</li>
+<li><b>Copia percorso</b> e <b>Copia nome file</b>;</li>
+<li><b>Open Terminal Here</b>, che apre il <a href="/docs/code/terminal/">terminale</a> in quella cartella;</li>
+<li><b>Reveal in File Manager</b>, che lo mostra in Esplora file, nel Finder o nel tuo file manager.</li>
+</ul>
+<p>In un repository git i nomi sono colorati in base al loro <a href="/docs/code/git/">stato git</a>, come in Zed e VS Code. I collegamenti simbolici vengono seguiti solo se <b>Preferenze &gt; Varie</b> lo consente.</p>
+
+<h2>Pannelli Progetti</h2>
+<p><b>Visualizza &gt; Progetto &gt; Pannello 1</b> (2 e 3 funzionano allo stesso modo) apre un pannello che contiene un file di area di lavoro nel formato di Notepad++, quindi le aree di lavoro create in Notepad++ si aprono così come sono.</p>
+<ul>
+<li>Il menu <b>Area di Lavoro</b> del pannello contiene <b>Nuova Area di Lavoro</b>, <b>Apri Area di Lavoro</b>, <b>Ricarica Area di Lavoro</b>, <b>Salva</b>, <b>Salva con nome...</b>, <b>Salva una copia con nome...</b> e <b>Aggiungi nuovo progetto</b>.</li>
+<li>Fai clic destro su un progetto o su una sua cartella per <b>Aggiungi cartella</b>, <b>Aggiungi file...</b>, <b>Aggiungi file da una cartella...</b>, <b>Add Current Document</b>, <b>Rinomina</b>, <b>Sposta su</b>, <b>Sposta giù</b> e <b>Rimuovi</b>.</li>
+<li>Le cartelle di un progetto sono solo gruppi: non devono corrispondere a cartelle su disco.</li>
+</ul>
+<div class="callout warn"><p>Su Windows, NotepadEX chiede conferma prima di aprire un file di area di lavoro su una condivisione di rete (<code>\\server\share</code>), perché aprirlo ti fa accedere a quel server. Vedi <a href="/docs/files/sessions-and-backup/#network-paths">Percorsi di rete</a>.</p></div>
+
+<h2>Gli altri pannelli</h2>
+<p>Cartella come Area di Lavoro e i Pannelli Progetti stanno accanto a <b>Elenco documenti</b>, <b>Mappa documento</b>, <b>Elenco funzioni</b>, <b>Cronologia appunti</b> e al <b>Pannello Inserimento ASCII</b>. Tutti si agganciano su qualsiasi lato della finestra o fluttuano; vedi <a href="/docs/files/windows-and-tabs/#panels">Pannelli</a>.</p>
+<figure><img src="/docs-img/panel-document-list.webp" alt="Il pannello Elenco documenti che elenca i documenti aperti con nomi ed estensioni"><figcaption>Il pannello Elenco documenti.</figcaption></figure>

@@ -1,0 +1,34 @@
+<!--
+title: 图片和 PDF 查看器
+seo: 在 NotepadEX 中查看图片和 PDF 文件
+description: NotepadEX 在标签页中直接显示图片和 PDF 文件，而不是一堆字节：可以缩放、适应窗口、搜索和复制 PDF 文本，也可以像 Notepad++ 那样以文本方式打开。
+-->
+<p>在 Notepad++ 中打开一张图片或一个 PDF，看到的是满屏的二进制字符。NotepadEX 则像 Zed 一样，按照它本来的样子显示出来；如果你确实需要，也仍然可以把字节作为文本打开。</p>
+
+<h2 id="images">图片</h2>
+<figure><img src="/docs-img/image-viewer.webp" alt="一张 PNG 图片显示在标签页中的棋盘格背景上，上方是图片尺寸、格式、文件大小和缩放按钮"><figcaption>图片查看器。</figcaption></figure>
+<p>PNG、JPEG、GIF、WebP、BMP、ICO、TIFF、TGA 和 SVG 文件会在图片查看器中打开，自动适应标签页大小，透明部分显示为棋盘格，上方显示图片的尺寸、格式和文件大小。</p>
+<ul>
+<li>按住 <kbd>Ctrl</kbd> 滚动鼠标滚轮，或按 <kbd>Ctrl+Plus</kbd> 和 <kbd>Ctrl+Minus</kbd>，或使用按钮进行缩放。<b>Fit</b> 让图片适应标签页，<b>100%</b> 以实际大小显示图片。</li>
+<li>图片比标签页大时，可以拖动图片来移动它。</li>
+<li><b>Open as Text</b> 或<b>视图 &gt; Show Image as Text</b> 会在编辑器中显示文件的字节。</li>
+</ul>
+<div class="os">
+<div data-os="windows,mac,linux" data-label="桌面版"><p>以上所有格式都在查看器中打开。</p></div><!-- /panel -->
+<div data-os="web" data-label="网页版"><p>网页版在查看器中显示 PNG、BMP 和 ICO 文件；其他图片以文本方式打开。</p></div><!-- /panel -->
+</div><!-- /os -->
+
+<h2 id="pdf">PDF 文件</h2>
+<figure><img src="/docs-img/pdf-viewer.webp" alt="标签页中的 PDF 文档，各页上下排列，顶部有页码、缩放和搜索框"><figcaption>PDF 查看器。</figcaption></figure>
+<p><code>.pdf</code> 文件的各页上下排列，可以滚动浏览。查看器内置于 NotepadEX 中，因此你的电脑上不需要安装任何 PDF 程序，在网页版中也可以使用。</p>
+<ul>
+<li><b>Page</b>：当前所在的页。输入页码即可跳转到该页。</li>
+<li><b>Zoom</b>：<b>Automatic</b>、<b>Fit Width</b> 或 <b>Fit Page</b>，或者使用 &minus; 和 + 按钮。按住 <kbd>Ctrl</kbd> 滚动鼠标滚轮，以及 <kbd>Ctrl+Plus</kbd>、<kbd>Ctrl+Minus</kbd> 和 <kbd>Ctrl+0</kbd> 也都可以。</li>
+<li><b>Search</b>：按 <kbd>Ctrl+F</kbd> 并输入文字，然后按 <kbd>Enter</kbd> 和 <kbd>Shift+Enter</kbd> 转到下一个和上一个匹配项。</li>
+<li>在文字上拖动即可选中。<kbd>Ctrl+C</kbd> 复制，<kbd>Ctrl+A</kbd> 全选。</li>
+</ul>
+<figure><img src="/docs-img/pdf-search.webp" alt="在 PDF 中找到的一个词，页面上的匹配项都被高亮显示"><figcaption>用 Ctrl+F 搜索 PDF。</figcaption></figure>
+<figure><img src="/docs-img/pdf-selection.webp" alt="用鼠标选中的一段 PDF 文字，可以复制"><figcaption>选中文字以便复制。</figcaption></figure>
+
+<h2 id="turn-off">关闭查看器</h2>
+<p>如果想像 Notepad++ 一样始终以文本方式打开图片或 PDF 文件，请取消勾选<b>视图 &gt; Image Viewer</b> 或<b>视图 &gt; PDF Viewer</b>。查看器顶部的 <b>Open as Text</b> 只对当前文件生效。</p>

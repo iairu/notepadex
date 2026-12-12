@@ -1,0 +1,47 @@
+<!--
+title: Markah, tanda, dan penyorotan
+nav: Markah dan penyorotan
+seo: Markah, tanda, dan penyorotan cerdas
+description: Markahi baris di NotepadEX, tandai setiap temuan, warnai kata dengan lima gaya token, lihat penyorotan cerdas dan riwayat perubahan, dan sembunyikan baris.
+-->
+<p>NotepadEX punya beberapa cara untuk menonjolkan tempat-tempat di dalam dokumen: markah pada baris, tanda berwarna pada teks, sorotan otomatis untuk kata di bawah kursor, dan riwayat perubahan di margin.</p>
+
+<h2>Markah</h2>
+<p>Markah adalah penanda biru di margin yang bisa Anda lompati.</p>
+<table>
+<thead><tr><th>Untuk</th><th>Gunakan</th></tr></thead>
+<tbody>
+<tr><td>Memasang atau melepas markah</td><td><kbd>Ctrl+F2</kbd>, atau klik margin markah</td></tr>
+<tr><td>Markah berikutnya / sebelumnya</td><td><kbd>F2</kbd> / <kbd>Shift+F2</kbd></td></tr>
+<tr><td>Memarkahi setiap baris yang cocok</td><td><b>Cari &gt; Tandai</b> dengan <b>Markahi baris</b> dicentang</td></tr>
+</tbody>
+</table>
+<p><b>Cari &gt; Markah Buku</b> juga bekerja pada semua baris bermarkah sekaligus: hapus semua markah, potong, salin, atau hapus baris bermarkah, tempel di atasnya, hapus setiap baris yang <i>tidak</i> bermarkah, atau balikkan markah. Bersama Tandai, ini cara cepat untuk mempertahankan atau menghapus setiap baris yang mengandung sesuatu.</p>
+<figure><img src="/docs-img/bookmarks-symbols.webp" alt="Berkas Rust pendek dengan markah di margin, simbol akhir baris ditampilkan, dan OVR di bilah status untuk mode timpa"><figcaption>Markah di margin.</figcaption></figure>
+
+<h2>Menandai setiap temuan</h2>
+<p><b>Cari &gt; Tandai</b> (<kbd>Ctrl+M</kbd>) membuka tab Tandai di dialog Temukan. Ketik apa yang dicari, dengan opsi yang sama seperti Temukan (cocokkan huruf besar/kecil, seluruh kata, ekspresi reguler), lalu klik <b>Tandai Semua</b>. Setiap temuan mendapat gaya Find Mark berwarna merah. Centang <b>Hapus untuk tiap pencarian</b> untuk menghapus tanda sebelumnya terlebih dahulu, dan <b>Markahi baris</b> untuk sekalian memarkahi barisnya. <b>Salin Teks Bertanda</b> menyalin setiap temuan.</p>
+
+<h2>Gaya token</h2>
+<p>Lima warna menandai kata selama Anda membutuhkannya, misalnya untuk mengikuti beberapa variabel di sepanjang berkas.</p>
+<ul>
+<li><b>Cari &gt; Gayakan Semua Temuan Token</b> mewarnai setiap kemunculan kata yang dipilih dengan gaya 1 sampai 5.</li>
+<li><b>Cari &gt; Gayakan Satu Token</b> hanya mewarnai pilihan.</li>
+<li><b>Cari &gt; Loncat Turun / Loncat Naik</b> berpindah ke teks berikutnya atau sebelumnya dalam suatu gaya: <kbd>Ctrl+1</kbd> sampai <kbd>Ctrl+5</kbd> dan <kbd>Ctrl+0</kbd> untuk gaya Find Mark, dengan <kbd>Shift</kbd> untuk naik.</li>
+<li><b>Cari &gt; Salin Teks Bergaya</b> menyalin teks dari satu gaya atau semuanya.</li>
+<li><b>Cari &gt; Hapus Gaya</b> menghapus satu gaya atau semuanya.</li>
+</ul>
+<p>Menu klik kanan editor punya perintah yang sama. Warnanya ada di <b>Pengaturan &gt; Konfigurator Gaya &gt; Global Styles</b>.</p>
+
+<h2>Penyorotan cerdas</h2>
+<p>Saat Anda memilih sebuah kata, atau mengklik ganda kata itu, setiap kemunculan lainnya di layar disorot hijau. <b>Preferensi &gt; Penyorotan</b> mengatur apakah fitur ini aktif, apakah mencocokkan huruf besar/kecil dan hanya seluruh kata, atau mengikuti opsi dialog Temukan, dan apakah juga menyorot di tampilan lain. Saat server bahasa berjalan, kemunculan simbol di bawah kursor disorot dengan cara yang sama.</p>
+<p>Halaman yang sama juga mengaktifkan sorotan untuk tag HTML atau XML pasangannya beserta atributnya.</p>
+
+<h2>Riwayat perubahan</h2>
+<p>Margin menunjukkan baris mana yang Anda ubah sejak berkas dibuka: oranye untuk perubahan yang belum disimpan, hijau untuk perubahan yang sudah disimpan. <b>Cari &gt; Change History</b> melompat ke perubahan berikutnya atau sebelumnya, atau menghapus riwayatnya. Jenis penandanya diatur di <b>Preferensi &gt; Margin/Bingkai/Tepi &gt; Change History</b>. Untuk perubahan terhadap git, lihat <a href="/docs/code/git/">Git</a>.</p>
+
+<h2>Menyembunyikan baris</h2>
+<p><b>Tampilan &gt; Sembunyikan Baris</b> (<kbd>Alt+H</kbd>) menyembunyikan baris yang dipilih. Dua panah di margin menandai tempatnya; klik untuk menampilkan baris itu lagi.</p>
+
+<h2>Mencari karakter dalam rentang</h2>
+<p><b>Cari &gt; Temukan karakter dalam rentang</b> mencari karakter berdasarkan kodenya: karakter non-ASCII (128 sampai 255), karakter ASCII (0 sampai 127), atau rentang apa pun yang Anda masukkan. Ini cara cepat untuk menemukan karakter non-ASCII nyasar di berkas yang seharusnya tidak memilikinya.</p>

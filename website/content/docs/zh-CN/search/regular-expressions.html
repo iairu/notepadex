@@ -1,0 +1,63 @@
+<!--
+title: 正则表达式
+seo: 用于搜索和替换的正则表达式
+description: 在 NotepadEX 的查找、替换和在文件中查找中使用正则表达式：语法、捕获组、大小写转换和条件表达式，附带示例。
+-->
+<p>在查找对话框的<b>查找模式</b>下选择<b>正则表达式</b>，即可用模式进行搜索。NotepadEX 使用支持环视和反向引用的 Rust 正则表达式引擎，替换文本的格式与 Notepad++ 相同。</p>
+
+<h2>基础</h2>
+<table>
+<thead><tr><th>模式</th><th>匹配</th></tr></thead>
+<tbody>
+<tr><td><code>.</code></td><td>除换行符外的任意字符（勾选 <b>. 号匹配换行符</b>后可匹配任何字符）</td></tr>
+<tr><td><code>\d</code>、<code>\w</code>、<code>\s</code></td><td>一个数字、一个单词字符、一个空格、制表符或换行符</td></tr>
+<tr><td><code>\D</code>、<code>\W</code>、<code>\S</code></td><td>以上之外的任意字符</td></tr>
+<tr><td><code>[abc]</code>、<code>[^abc]</code>、<code>[a-z]</code></td><td>其中一个字符、不是其中任何一个字符、一个范围</td></tr>
+<tr><td><code>*</code>、<code>+</code>、<code>?</code>、<code>{2,5}</code></td><td>零次或多次、一次或多次、可选、二到五次；加上 <code>?</code> 则尽可能少地匹配</td></tr>
+<tr><td><code>^</code>、<code>$</code></td><td>行首和行尾</td></tr>
+<tr><td><code>\b</code></td><td>单词边界</td></tr>
+<tr><td><code>(…)</code>、<code>(?&lt;name&gt;…)</code>、<code>(?:…)</code></td><td>编号组、命名组、非捕获组</td></tr>
+<tr><td><code>a|b</code></td><td>两者之一</td></tr>
+<tr><td><code>(?=…)</code>、<code>(?!…)</code>、<code>(?&lt;=…)</code>、<code>(?&lt;!…)</code></td><td>后面紧跟、后面不紧跟、前面紧邻、前面不紧邻</td></tr>
+<tr><td><code>\1</code></td><td>再次匹配与第 1 组相同的文本</td></tr>
+<tr><td><code>(?i)</code></td><td>从此处开始忽略大小写</td></tr>
+<tr><td><code>\r</code>、<code>\n</code>、<code>\t</code>、<code>\x{263A}</code></td><td>回车、换行、制表符、按编码表示的字符</td></tr>
+</tbody>
+</table>
+
+<h2>替换文本</h2>
+<table>
+<thead><tr><th>在“替换为”中</th><th>插入</th></tr></thead>
+<tbody>
+<tr><td><code>$1</code>、<code>\1</code>、<code>${1}</code></td><td>第 1 组</td></tr>
+<tr><td><code>${name}</code>、<code>$+{name}</code></td><td>命名组</td></tr>
+<tr><td><code>$0</code>、<code>$&amp;</code></td><td>整个匹配</td></tr>
+<tr><td><code>$$</code></td><td>美元符号</td></tr>
+<tr><td><code>\n</code>、<code>\r</code>、<code>\t</code></td><td>换行、回车、制表符</td></tr>
+<tr><td><code>\U</code> … <code>\E</code>、<code>\L</code> … <code>\E</code></td><td>直到 <code>\E</code> 为止转为大写或小写</td></tr>
+<tr><td><code>\u</code>、<code>\l</code></td><td>下一个字符转为大写或小写</td></tr>
+<tr><td><code>(?1yes:no)</code></td><td>如果第 1 组有匹配则为 <code>yes</code>，否则为 <code>no</code></td></tr>
+</tbody>
+</table>
+
+<h2>示例</h2>
+<table>
+<thead><tr><th>任务</th><th>查找目标</th><th>替换为</th></tr></thead>
+<tbody>
+<tr><td>删除行尾空格</td><td><code>[ \t]+$</code></td><td>（空）</td></tr>
+<tr><td>删除空行</td><td><code>^\s*\r?\n</code></td><td>（空）</td></tr>
+<tr><td>将“姓, 名”调换为“名 姓”</td><td><code>(\w+), (\w+)</code></td><td><code>$2 $1</code></td></tr>
+<tr><td>将 2026-12-31 转换为 31.12.2026</td><td><code>(\d{4})-(\d{2})-(\d{2})</code></td><td><code>$3.$2.$1</code></td></tr>
+<tr><td>将每行第一个单词的首字母大写</td><td><code>^(\w)</code></td><td><code>\u$1</code></td></tr>
+<tr><td>将 HTML 标签名转为小写</td><td><code>&lt;(/?)(\w+)</code></td><td><code>&lt;$1\L$2</code></td></tr>
+<tr><td>给每一行加上引号和逗号</td><td><code>^(.*)$</code></td><td><code>"$1",</code></td></tr>
+<tr><td>查找不包含 TODO 的行</td><td><code>^(?!.*TODO).*$</code></td><td></td></tr>
+<tr><td>查找连续写了两次的单词</td><td><code>\b(\w+)\s+\1\b</code></td><td><code>$1</code></td></tr>
+</tbody>
+</table>
+
+<h2>与 Notepad++ 的区别</h2>
+<p>Notepad++ 使用 Boost 引擎。NotepadEX 能读取相同的替换格式，包括大小写转换和条件表达式，常用的搜索语法也相同。少数 Boost 特有的语法不受支持，例如 <code>\Q…\E</code> 引用和 <code>a++</code> 之类的占有量词。与 Notepad++ 一样，在正则表达式模式下“只匹配全词”会显示为灰色；请改用 <code>\b</code>。</p>
+
+<h2>替换之前先测试</h2>
+<p>先点击<b>计数</b>或<b>在当前文件中查找</b>，看看模式会匹配到什么。如果全部替换出了问题，按 <kbd>Ctrl+Z</kbd> 可以一步撤消，而且<a href="/docs/files/local-history/">本地历史</a>会保留文件最近保存的几个版本。</p>

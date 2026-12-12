@@ -1,0 +1,35 @@
+<!--
+title: Pasek tytułu i paleta poleceń
+seo: Pasek tytułu i paleta poleceń
+description: Paleta poleceń (Ctrl+Shift+P) uruchamia dowolne polecenie, otwiera ustawienie, przechodzi do linii lub symbolu i przełącza dokumenty. Wybierz też pasek tytułu.
+-->
+<p>NotepadEX rysuje własny pasek tytułu, z logo po lewej, przyciskami okna po prawej i <b>paletą poleceń</b> pośrodku, tak jak w VS Code i Zed. Paleta daje dostęp z klawiatury do każdego polecenia menu, każdego ustawienia i każdego otwartego dokumentu.</p>
+<figure><img src="/docs-img/title-bar.webp" alt="Pasek tytułu NotepadEX z logo po lewej, polem wyszukiwania z nazwą pliku pośrodku i przyciskami okna po prawej"><figcaption>Pasek tytułu NotepadEX.</figcaption></figure>
+
+<h2 id="palette">Paleta poleceń</h2>
+<p>Naciśnij <kbd>Ctrl+Shift+P</kbd> (także w macOS, gdzie jest to klawisz Control) lub kliknij pole wyszukiwania na pasku tytułu. Pierwszy wpisany znak określa, co robi paleta:</p>
+<table>
+<thead><tr><th>Wpisz</th><th>Aby</th></tr></thead>
+<tbody>
+<tr><td>(tekst)</td><td>Przełączyć się na otwarty dokument po nazwie</td></tr>
+<tr><td><code>&gt;</code></td><td>Uruchomić polecenie: każdą pozycję menu, obu menu kontekstowych, menu zasobnika i każde ustawienie z okna ustawień</td></tr>
+<tr><td><code>:</code></td><td>Przejść do linii (<kbd>Ctrl+G</kbd>)</td></tr>
+<tr><td><code>@</code></td><td>Przejść do symbolu w dokumencie (<a href="/docs/code/outline-and-breadcrumbs/">konspekt</a>)</td></tr>
+<tr><td><code>#</code></td><td>Przejść do symbolu w projekcie (wymaga <a href="/docs/code/language-servers/">serwera języka</a>)</td></tr>
+<tr><td><code>/</code></td><td>Uruchomić <a href="/docs/extensions/slash-commands/">polecenie z ukośnikiem</a> z rozszerzenia</td></tr>
+<tr><td><code>!</code></td><td>Uruchomić <a href="/docs/code/tasks/">zadanie</a></td></tr>
+<tr><td><code>?</code></td><td>Wyświetlić te tryby</td></tr>
+</tbody>
+</table>
+<p><kbd>Ctrl+Shift+P</kbd> otwiera paletę z już wpisanym <code>&gt;</code>. Polecenia są wyświetlane ze ścieżką w menu, więc <code>&gt;view wrap</code> znajduje <b>View: Word wrap</b>.</p>
+<figure><img src="/docs-img/system-title-bar.webp" alt="Paleta poleceń z wpisanym syn, z listą Syntax Highlighting: Toggle, View: Synchronize Vertical Scrolling i innych pasujących poleceń"><figcaption>Polecenia pasujące do <code>syn</code>.</figcaption></figure>
+<figure><img src="/docs-img/help-about-palette.webp" alt="Paleta poleceń z wpisanym help: about, z listą About NotepadEX, About Notepad++ i About Zed"><figcaption>Jest tu każda pozycja menu, aż po okna O programie.</figcaption></figure>
+<p>Ustawienia są wyświetlane jako <b>Preferences: Page: setting</b>; wybranie jednego otwiera okno ustawień na tej opcji. Zobacz <a href="/docs/customize/preferences/#find">Znajdowanie ustawienia</a>.</p>
+
+<h2 id="title-bar-page">Ustawienia &gt; Title Bar</h2>
+<figure><img src="/docs-img/prefs-title-bar.webp" alt="Strona Title Bar w ustawieniach z opcją Use the system's title bar oraz Disable w sekcji Command Palette"><figcaption>Ustawienia &gt; Title Bar.</figcaption></figure>
+<ul>
+<li><b>Use the system's title bar</b>: tytuł, ramkę i przyciski rysuje Windows, macOS lub środowisko graficzne Linuksa zamiast NotepadEX. Paleta jest wtedy nadal dostępna pod <kbd>Ctrl+Shift+P</kbd>.</li>
+<li><b>Command Palette: Disable</b>: <kbd>Ctrl+Shift+P</kbd> i pole wyszukiwania na pasku tytułu przestają otwierać paletę, a <kbd>Ctrl+Shift+P</kbd> wraca do polecenia Notepad++ <b>Makra &gt; Odtwórz</b>. Przejście do symbolu i polecenia z ukośnikiem zachowują swoje listy, a każde polecenie pozostaje w menu.</li>
+</ul>
+<p>Przeciągnij pasek tytułu NotepadEX, aby przesunąć okno, i kliknij go dwukrotnie, aby je zmaksymalizować; krawędzie i narożniki okna zmieniają jego rozmiar. W aplikacji webowej miejsce paska tytułu zajmują karta i pasek adresu przeglądarki, a paleta działa tak samo.</p>

@@ -1,0 +1,29 @@
+<!--
+title: Buscar en archivos
+seo: Buscar y sustituir en archivos y carpetas
+description: Busca y sustituye en una carpeta y sus subcarpetas con Buscar en archivos: filtros, carpetas ocultas, Buscar en proyectos y archivos que no has abierto.
+-->
+<p>Buscar en archivos busca en todos los archivos de una carpeta sin abrirlos y muestra las coincidencias en el panel de <a href="/docs/search/search-results/">resultados de búsqueda</a>. Pulsa <kbd>Ctrl+Shift+F</kbd> o elige <b>Buscar &gt; Buscar en archivos</b>.</p>
+<figure><img src="/docs-img/search-results.webp" alt="El panel de resultados de búsqueda bajo el editor con las coincidencias de una palabra en varios archivos Rust, agrupadas por archivo con números de línea y la palabra encontrada resaltada"><figcaption>Resultados de Buscar en archivos, agrupados por archivo.</figcaption></figure>
+
+<h2>Buscar en una carpeta</h2>
+<ol class="steps" data-howto="Buscar en todos los archivos de una carpeta con NotepadEX">
+<li>Pulsa <kbd>Ctrl+Shift+F</kbd>.</li>
+<li>Escribe lo que quieres buscar en <b>Qué buscar</b>.</li>
+<li>En <b>Filtros</b>, indica los archivos en los que buscar, separados por espacios: <code>*.rs *.toml</code>, o <code>*.*</code> para todos los archivos. Empieza un filtro con <code>!</code> para excluir archivos: <code>*.* !*.min.js</code>. Un filtro como <code>!\target</code> excluye una carpeta.</li>
+<li>En <b>Carpeta</b>, elige la carpeta con el botón <b>…</b>, o haz clic en <b>&lt;&lt;</b> para usar la carpeta del documento actual.</li>
+<li>Marca <b>En todas las subcarpetas</b> para buscar también por debajo, y <b>En carpetas ocultas</b> para incluir carpetas como <code>.git</code>.</li>
+<li>Haz clic en <b>Buscar todo</b>.</li>
+</ol>
+<p>Coincidir mayúsculas y minúsculas, las palabras completas y el modo de búsqueda, incluidas las <a href="/docs/search/regular-expressions/">expresiones regulares</a>, funcionan como en un solo documento.</p>
+
+<h2>Sustituir en archivos</h2>
+<p>Rellena <b>Sustituir con</b> y haz clic en <b>Sustituir en archivos</b>. NotepadEX pide confirmación y, después, cambia y guarda cada archivo que coincide, incluidos los que no están abiertos.</p>
+<div class="callout warn"><p><b>Sustituir en archivos no se puede deshacer</b> en los archivos que no estaban abiertos, porque se guardan en el acto. Usa antes <b>Buscar todo</b> para revisar las coincidencias, y trabaja en una carpeta bajo git, donde <a href="/docs/code/git/">Git</a> muestra y revierte los cambios.</p></div>
+
+<h2>Buscar en proyectos</h2>
+<p>La pestaña <b>Buscar en proyectos</b> busca en los archivos de los <a href="/docs/files/workspace-and-projects/">Paneles de proyectos</a> en lugar de en una carpeta. Marca Panel de proyecto 1, 2 o 3 y, después, <b>Buscar todo</b> o <b>Sustituir en proyectos</b>.</p>
+
+<h2>Carpetas de red</h2>
+<p>Abrir archivos de una carpeta compartida en red (<code>\\server\share</code>) hace que Windows inicie sesión en ese servidor. Antes de que NotepadEX abra esas rutas por su cuenta, por ejemplo desde una sesión, muestra un aviso <b>Network Path Warning</b> en el que puedes permitir el servidor una vez o siempre.</p>
+<figure><img src="/docs-img/network-path-warning.webp" alt="El cuadro de diálogo Network Path Warning, que pregunta si cargar un archivo desde un servidor de red, con las opciones Omitir, Cargar siempre desde este servidor y Cargar siempre rutas de red"><figcaption>El aviso Network Path Warning.</figcaption></figure>

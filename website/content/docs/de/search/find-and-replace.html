@@ -1,0 +1,65 @@
+<!--
+title: Suchen und Ersetzen
+seo: Text in NotepadEX suchen und ersetzen
+description: Suchen und Ersetzen: der Suchdialog und seine Optionen, die Modi Normal und Erweitert, Ersetzen in Auswahl oder allen Dokumenten, Gehe zu Zeile.
+-->
+<p>Drücken Sie <kbd>Ctrl+F</kbd> zum Suchen und <kbd>Ctrl+H</kbd> zum Ersetzen. Beide öffnen den Suchdialog auf seinem Reiter Suchen oder Ersetzen, mit dem ausgewählten Text oder dem Wort am Cursor bereits in <b>Suchen nach</b>.</p>
+
+<h2>Suchen</h2>
+<ol class="steps" data-howto="Text in NotepadEX suchen">
+<li>Drücken Sie <kbd>Ctrl+F</kbd>.</li>
+<li>Tippen Sie den Suchtext in <b>Suchen nach</b>. Frühere Suchen stehen in seiner Liste.</li>
+<li>Klicken Sie auf <b>Weitersuchen</b> oder drücken Sie <kbd>Enter</kbd>. Jeder Druck springt zum nächsten Treffer.</li>
+<li>Schließen Sie den Dialog mit <kbd>Esc</kbd> und machen Sie dann mit <kbd>F3</kbd> (nächster) und <kbd>Shift+F3</kbd> (vorheriger) weiter.</li>
+</ol>
+<p>Weitere Schaltflächen im Reiter Suchen:</p>
+<ul>
+<li><b>Zählen</b> gibt an, wie viele Treffer es gibt.</li>
+<li><b>Alle in aktiver Datei suchen</b> und <b>In offenen Dateien suchen</b> listen jeden Treffer im Fenster <a href="/docs/search/search-results/">Suchergebnisse</a> auf.</li>
+</ul>
+
+<h2>Optionen</h2>
+<table>
+<thead><tr><th>Option</th><th>Was sie tut</th></tr></thead>
+<tbody>
+<tr><td>Rückwärts suchen</td><td>Sucht nach oben statt nach unten</td></tr>
+<tr><td>Nur ganze Wörter suchen</td><td>Überspringt Treffer innerhalb längerer Wörter: <code>cat</code> findet <code>concatenate</code> nicht</td></tr>
+<tr><td>Groß-/Kleinschreibung beachten</td><td>Unterscheidet Groß- von Kleinbuchstaben</td></tr>
+<tr><td>Am Ende von vorne beginnen</td><td>Sucht vom anderen Ende des Dokuments aus weiter</td></tr>
+<tr><td>In Auswahl</td><td>Sucht und ersetzt nur innerhalb der Auswahl</td></tr>
+<tr><td>Transparenz</td><td>Macht den Dialog durchscheinend, immer oder wenn er den Fokus verliert</td></tr>
+</tbody>
+</table>
+
+<h2>Suchmodi</h2>
+<ul>
+<li><b>Normal</b> findet den Text genau wie eingegeben.</li>
+<li><b>Erweitert</b> versteht Escape-Sequenzen: <code>\n</code> (Zeilenvorschub), <code>\r</code> (Wagenrücklauf), <code>\t</code> (Tabulator), <code>\0</code> (NUL), <code>\\</code> und Zeichen per Code als <code>\xFF</code>, <code>\d255</code>, <code>\o377</code>, <code>\b11111111</code> oder <code>￿</code>. Suchen Sie nach <code>\r\n</code>, um Windows-Zeilenumbrüche zu finden, oder ersetzen Sie <code>,</code> durch <code>\n</code>, um jedes Element in eine eigene Zeile zu setzen.</li>
+<li><b>Reguläre Ausdrücke</b> verwendet Muster wie <code>^\s+$</code> oder <code>(\d+)-(\d+)</code>; setzen Sie ein Häkchen bei <b>. findet \r und \n</b>, damit <code>.</code> über Zeilen hinweg passt. Siehe <a href="/docs/search/regular-expressions/">Reguläre Ausdrücke</a>.</li>
+</ul>
+
+<h2>Ersetzen</h2>
+<ol class="steps" data-howto="Text in NotepadEX ersetzen">
+<li>Drücken Sie <kbd>Ctrl+H</kbd>.</li>
+<li>Füllen Sie <b>Suchen nach</b> und <b>Ersetzen durch</b> aus.</li>
+<li>Klicken Sie auf <b>Ersetzen</b>, um den aktuellen Treffer zu ersetzen und zum nächsten zu springen, oder auf <b>Alle ersetzen</b>, um alle Treffer auf einmal zu ersetzen.</li>
+</ol>
+<p><b>Alle Funde in allen offenen Dateien ersetzen</b> tut dasselbe in jedem Tab. Jedes Alle ersetzen ist ein Rückgängig-Schritt: <kbd>Ctrl+Z</kbd> nimmt alles zurück.</p>
+<figure><img src="/docs-img/replace-dialog.webp" alt="Der Dialog Ersetzen, der Hello sucht und ersetzt, mit den Schaltflächen Ersetzen, Alle ersetzen und Alle Funde in allen offenen Dateien ersetzen" loading="lazy"><figcaption>Ersetzen, mit den Optionen und den Suchmodi unten.</figcaption></figure>
+
+<h2>Schnelle Suchen ohne den Dialog</h2>
+<table>
+<thead><tr><th>Befehl (Menü Suchen)</th><th>Tasten</th><th>Was er tut</th></tr></thead>
+<tbody>
+<tr><td>Auswahl oder Wort am Cursor suchen (vorwärts / rückwärts)</td><td><kbd>Ctrl+F3</kbd> / <kbd>Ctrl+Shift+F3</kbd></td><td>Findet den nächsten Treffer des ausgewählten Wortes</td></tr>
+<tr><td>Wort am Cursor suchen (ohne Verlauf, vorwärts / rückwärts)</td><td><kbd>Ctrl+Alt+F3</kbd> / <kbd>Ctrl+Alt+Shift+F3</kbd></td><td>Dasselbe, ohne zu ändern, wonach der Suchdialog sucht</td></tr>
+<tr><td>Inkrementelle Suche</td><td><kbd>Ctrl+Alt+I</kbd></td><td>Eine Suchleiste unter dem Editor, die beim Tippen sucht und alle Treffer hervorheben kann</td></tr>
+<tr><td>Gehe zu</td><td><kbd>Ctrl+G</kbd></td><td>Springt zu einer Zeilennummer oder einem Byte-Offset</td></tr>
+<tr><td>Zugehörige Klammer suchen</td><td><kbd>Ctrl+B</kbd></td><td>Springt zwischen <code>(</code> und <code>)</code>, <code>[</code> und <code>]</code>, <code>{</code> und <code>}</code></td></tr>
+<tr><td>Alles zwischen {}, [] oder () auswählen</td><td><kbd>Ctrl+Alt+B</kbd></td><td>Wählt aus, was innerhalb der Klammern um den Cursor steht</td></tr>
+</tbody>
+</table>
+<p>In der <a href="/docs/customize/title-bar-and-palette/">Befehlspalette</a> springt <code>:</code> gefolgt von einer Zahl ebenfalls zu dieser Zeile.</p>
+
+<h2>Sucheinstellungen</h2>
+<p><b>Optionen &gt; Suche</b> legt das Verhalten des Dialogs fest: ob er <b>Suchen nach</b> aus der Auswahl füllt und bis zu wie vielen Zeichen, ob eine große Auswahl von selbst ein Häkchen bei <b>In Auswahl</b> setzt, ob er nach Weitersuchen offen bleibt, ob Ersetzen nach dem letzten Treffer anhält und wie das Fenster Suchergebnisse die Treffer auflistet.</p>

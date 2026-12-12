@@ -1,0 +1,63 @@
+<!--
+title: Retour à la ligne, repliement et affichage
+nav: Retour à la ligne et symboles
+seo: Retour à la ligne, repliement et symboles
+description: Retour à la ligne, repliement des blocs, espaces, tabulations et fins de ligne visibles, zoom, plein écran, post-it et mode sans distraction.
+-->
+<p>Ces réglages changent la façon dont un document est affiché, pas son texte : couper les longues lignes, replier des blocs pour les cacher, afficher les caractères invisibles et adapter la fenêtre au travail.</p>
+
+<h2>Retour automatique à la ligne</h2>
+<p><b>Affichage &gt; Retour automatique à la ligne</b>, ou le bouton correspondant de la barre d’outils, coupe au bord de la fenêtre les lignes plus larges qu’elle. Le fichier n’est pas modifié : les numéros de ligne restent les mêmes, et une longue ligne occupe simplement plusieurs rangées à l’écran.</p>
+<ul>
+<li><b>Préférences &gt; Zones d’édition 1 &gt; Ligne pliée</b> règle où commencent les rangées coupées : au bord gauche (<b>Défaut</b>), sous le début du texte (<b>Alignée</b>), ou un niveau d’indentation plus loin (<b>Indentée</b>).</li>
+<li><b>Affichage &gt; Symboles spéciaux &gt; Afficher les marques de coupures de ligne</b> signale les rangées qui prolongent une ligne.</li>
+<li><b>Préférences &gt; Zones d’édition 1 &gt; Enable word wrap by default for each document</b> l’active pour chaque nouvel onglet.</li>
+</ul>
+<p>Pour couper les lignes dans le fichier lui-même, sélectionnez-les et utilisez <b>Édition &gt; Ligne &gt; Séparer en plusieurs lignes</b> (<kbd>Ctrl+I</kbd>).</p>
+<figure><img src="/docs-img/word-wrap.webp" alt="Un document dont le long paragraphe et le long appel de fonction sont coupés au bord de la fenêtre, avec les rangées coupées indentées"><figcaption>Retour automatique à la ligne avec le réglage Indentée.</figcaption></figure>
+
+<h2 id="show-symbol">Afficher les espaces, tabulations et fins de ligne</h2>
+<p><b>Affichage &gt; Symboles spéciaux</b> :</p>
+<ul>
+<li><b>Afficher les blancs et les tabulations</b> : des points pour les espaces et des flèches pour les tabulations.</li>
+<li><b>Afficher les symboles de fin de ligne</b> : CR et LF à la fin de chaque ligne.</li>
+<li><b>Afficher les caractères non-imprimables</b> et <b>Show Control Characters &amp; Unicode EOL</b> : les caractères invisibles comme l’espace sans chasse et les codes de contrôle, sous forme d’étiquettes.</li>
+<li><b>Afficher tous les caractères</b> : tout cela à la fois.</li>
+<li><b>Afficher le guide d’indentation</b> : de fines lignes verticales à chaque niveau d’indentation.</li>
+<li><b>Afficher les marques de coupures de ligne</b> : la marque à la fin des rangées coupées.</li>
+</ul>
+<p><b>Préférences &gt; Zones d’édition 2</b> règle l’apparence des espaces et quels caractères non imprimables sont affichés, sous forme d’étiquettes ou de leur code.</p>
+
+<h2>Repliement du code</h2>
+<p>La marge de repliement à gauche du texte a une case au début de chaque bloc : une fonction, une paire d’accolades, un élément HTML ou une section indentée. Cliquez dessus pour replier le bloc en une ligne, et à nouveau pour le déplier.</p>
+<table>
+<thead><tr><th>Commande (menu Affichage)</th><th>Touches</th></tr></thead>
+<tbody>
+<tr><td>Replier tout / Déplier tout</td><td><kbd>Alt+0</kbd> / <kbd>Alt+Shift+0</kbd></td></tr>
+<tr><td>Replier / Déplier le bloc de la ligne actuelle</td><td><kbd>Ctrl+Alt+F</kbd> / <kbd>Ctrl+Alt+Shift+F</kbd></td></tr>
+<tr><td>Replier le niveau 1 à 8</td><td><kbd>Alt+1</kbd> à <kbd>Alt+8</kbd></td></tr>
+<tr><td>Déplier le niveau 1 à 8</td><td><kbd>Alt+Shift+1</kbd> à <kbd>Alt+Shift+8</kbd></td></tr>
+</tbody>
+</table>
+<p>Les blocs repliables viennent des accolades dans les langages de type C, des balises en HTML et XML, des mots de repliement d’un <a href="/docs/code/user-defined-languages/">langage utilisateur</a>, de l’indentation en Python et YAML, et du serveur de langage quand il y en a un. <b>Préférences &gt; Marges et bordure &gt; Contrôle de repli de bloc</b> choisit l’apparence des cases : simple, flèche, arbre à cercles ou arbre à cases.</p>
+
+<h2>Zoom</h2>
+<p><kbd>Ctrl</kbd> avec la molette de la souris, <kbd>Ctrl+Plus</kbd> et <kbd>Ctrl+Minus</kbd> agrandissent et réduisent le texte ; <kbd>Ctrl+0</kbd> (<b>Affichage &gt; Zoom &gt; Restaurer zoom</b>) revient à la taille d’origine. <b>Synchroniser entre les vues</b> zoome les deux vues ensemble. La taille de base du texte est la taille de police du <b>Style par défaut</b> dans le <a href="/docs/customize/dark-mode-and-styles/">Configurateur de coloration syntaxique</a>.</p>
+
+<h2>Modes de fenêtre</h2>
+<table>
+<thead><tr><th>Mode</th><th>Touches</th><th>Ce qu’il fait</th></tr></thead>
+<tbody>
+<tr><td>Activer/désactiver le mode plein écran</td><td><kbd>F11</kbd></td><td>Occupe tout l’écran et masque la barre de titre</td></tr>
+<tr><td>Mode post-it</td><td><kbd>F12</kbd></td><td>Masque la barre de titre, le menu, la barre d’outils, la barre d’onglets et la barre d’état : il ne reste que le texte, comme sur un pense-bête</td></tr>
+<tr><td>Mode sans distraction</td><td></td><td>Plein écran avec le texte en colonne au milieu ; la largeur se règle dans <b>Préférences &gt; Marges et bordure &gt; Remplissage</b></td></tr>
+<tr><td>Toujours devant</td><td></td><td>Garde NotepadEX au-dessus des autres fenêtres</td></tr>
+</tbody>
+</table>
+<p>Appuyez sur la même touche, ou sur <kbd>Esc</kbd> en mode sans distraction, pour revenir.</p>
+
+<h2>Plan du document et Résumé</h2>
+<p><b>Affichage &gt; Plan du document</b> affiche tout le document en miniature à côté du texte, avec la partie visible encadrée ; cliquez ou faites glisser dedans pour défiler. <b>Affichage &gt; Résumé</b> compte les caractères, mots, lignes et octets du document et de la sélection.</p>
+
+<h2>Texte de droite à gauche</h2>
+<p><b>Affichage &gt; Texte de droite à gauche</b> (<kbd>Ctrl+Alt+R</kbd>) et <b>Texte de gauche à droite</b> (<kbd>Ctrl+Alt+L</kbd>) règlent le sens du document. Les lettres arabes et hébraïques s’affichent, mais leur mise en forme n’est pas encore complète.</p>

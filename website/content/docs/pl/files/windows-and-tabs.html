@@ -1,0 +1,44 @@
+<!--
+title: Okna, panele i przeciąganie kart
+nav: Okna i panele
+seo: Wiele okien, przeciąganie kart i dokowanie paneli
+description: Przeciągnij kartę poza NotepadEX, aby otworzyć ją w nowym oknie lub przenieść do innego, i dokuj panele przy dowolnej krawędzi okna lub zostaw je pływające.
+-->
+<p>NotepadEX może działać w kilku oknach obok siebie, a karty przenosi się między nimi metodą przeciągnij i upuść, razem z niezapisanymi zmianami. Panele wokół edytora, od Obszaru roboczego po terminal, mogą znajdować się z dowolnej strony okna lub unosić się nad nim.</p>
+
+<h2 id="windows">Wiele okien</h2>
+<figure><img src="/docs-img/tab-drag-new-window.webp" alt="Trzy okna NotepadEX na jednym ekranie, z których jedno powstało przez przeciągnięcie karty z innego okna"><figcaption>Karta przeciągnięta do własnego okna.</figcaption></figure>
+<div class="os">
+<div data-os="windows,mac,linux" data-label="Komputer">
+<ul>
+<li>Przeciągnij kartę z paska kart i upuść ją poza oknami NotepadEX: otworzy się w nowym oknie w miejscu upuszczenia.</li>
+<li>Upuść ją na inne okno NotepadEX, a zostanie do niego przeniesiona.</li>
+<li>W obu przypadkach dokument zachowuje niezapisane zmiany: po drodze nic nie jest zapisywane ani tracone.</li>
+<li>Kliknij kartę prawym przyciskiem i wybierz <b><b>Przenieś do nowego okna</b> lub <b>Otwórz w nowym oknie</b></b>, tak jak w Notepad++ (te same polecenia są w <b>Widok &gt; Bieżący dokument</b>).</li>
+<li>Uruchom <code>notepadex --new-window</code> (lub <code>-multiInst</code>), aby otworzyć nowe okno z terminala.</li>
+</ul>
+<p>Każde okno ma własne karty i własną sesję, a okna można <a href="/docs/sync/synced-sessions/">synchronizować między urządzeniami</a>.</p>
+</div><!-- /panel -->
+<div data-os="web" data-label="Aplikacja webowa">
+<p>Aplikacja webowa ma jedno okno, więc przeciągnięcie karty tylko przesuwa ją w inne miejsce paska kart. Aby mieć drugie okno, otwórz aplikację webową na drugiej karcie przeglądarki.</p>
+</div><!-- /panel -->
+</div><!-- /os -->
+<p>Aby pokazać dwa dokumenty w tym samym oknie, użyj zamiast tego drugiego widoku: kliknij kartę prawym przyciskiem i wybierz <b><b>Przenieś do drugiego widoku</b> lub <b>Klonuj do drugiego widoku</b></b> (te same polecenia są w <b>Widok &gt; Bieżący dokument</b>). Zobacz <a href="/docs/editing/tabs-and-views/">Karty i widoki</a>.</p>
+
+<h2 id="panels">Panele</h2>
+<p>Panele z menu Widok (Obszar roboczy, Lista dokumentów, Mapa dokumentu, Lista funkcji, panele projektów, Historia schowka, Tablica znaków ASCII) oraz te dodane przez NotepadEX (Git, Markdown Preview, terminal, wyniki wyszukiwania) dokują się w ten sam sposób.</p>
+<figure><img src="/docs-img/panels.webp" alt="NotepadEX z panelem Obszar roboczy po lewej, dwoma dokumentami na kartach oraz Mapą dokumentu i Listą funkcji po prawej"><figcaption>Panele zadokowane po obu stronach edytora.</figcaption></figure>
+<h3>Przenoszenie panelu</h3>
+<ol class="steps" data-howto="Dokowanie panelu po innej stronie okna NotepadEX">
+<li>Przeciągnij panel za jego nagłówek, czyli pasek z nazwą.</li>
+<li>Przesuń go w pobliże krawędzi okna. Krawędź, przy której panel zostanie zadokowany, podświetla się.</li>
+<li>Upuść go. Upuszczony w innym miejscu panel unosi się tam, gdzie go upuszczono.</li>
+</ol>
+<figure><img src="/docs-img/dock-drag.webp" alt="Panel przeciągany do prawej krawędzi okna, która jest podświetlona na żółto w miejscu, gdzie zostanie zadokowany"><figcaption>Przeciąganie panelu: krawędź, przy której zostanie zadokowany, podświetla się.</figcaption></figure>
+<h3>Dokowanie z menu</h3>
+<p>Przycisk ▾ w nagłówku otwiera menu z poleceniami <b>Dock Left</b>, <b>Dock Right</b>, <b>Dock Top</b>, <b>Dock Bottom</b> i <b>Unpin (Float)</b>. Przycisk × zamyka panel.</p>
+<figure><img src="/docs-img/dock-menu.webp" alt="Menu dokowania w nagłówku panelu z poleceniami Dock Left, Dock Right, Dock Top, Dock Bottom i Unpin (Float)"><figcaption>Menu dokowania.</figcaption></figure>
+<h3>Panele pływające</h3>
+<p>Odpięty panel unosi się nad edytorem we własnym oknie, które można przesuwać i którego rozmiar można zmieniać. Zadokuj go ponownie z jego menu ▾ lub przeciągając do krawędzi.</p>
+<figure><img src="/docs-img/panels-floating.webp" alt="Panel Git i terminal unoszące się nad edytorem"><figcaption>Panele pływające.</figcaption></figure>
+<p>Panele zadokowane po tej samej stronie dzielą ją, z kartą dla każdego z nich na dole. Położenie każdego panelu jest zapamiętywane do następnego uruchomienia.</p>

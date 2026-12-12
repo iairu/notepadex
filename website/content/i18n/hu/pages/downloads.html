@@ -1,0 +1,43 @@
+title: Letöltések
+summary: A NotepadEX letöltése Windowsra, macOS-re és Linuxra: telepítő, hordozható csomagok és SHA-256 kivonatok, vagy futtassa a webalkalmazást a böngészőben.
+seotitle: NotepadEX letöltése Windowsra, macOS-re és Linuxra | NotepadEX
+updated: 2026-12-10
+---
+<h1 class="title">Letöltések</h1>
+<div class="notice">
+  <p class="label">Jelenlegi verzió: {{version}}</p>
+  <p class="actions">{{buttons}}</p>
+  <p class="small">A hordozható csomagok, a webalkalmazás csomagja és a SHA-256 kivonatok a <a href="{{latest}}">v{{version}} kiadási oldalán</a> találhatók. Az első változat még nincs digitálisan aláírva vagy hitelesítve, ezért a Windows és a macOS megnyitás előtt egyszer rákérdez.</p>
+</div>
+
+<h2 class="heading">Minden kiadás</h2>
+{{releases}}
+
+<h2 class="heading">Mit tartalmaz egy kiadás</h2>
+<p>A kiadásokat a GitHub Actions készíti egy verziócímkéből, és a <a href="{{repo}}/releases">GitHub kiadási oldalán</a> jelennek meg. Minden kiadásnak van itt egy oldala a fájljaival és a változásainak listájával.</p>
+<div class="table-wrap">
+<table>
+  <thead><tr><th>Fájl</th><th>Mi ez</th></tr></thead>
+  <tbody>
+    <tr><td><code>NotepadEX-&lt;version&gt;-x64.msi</code></td><td>Telepítő 64 bites Windows 10-hez vagy újabbhoz. Lecseréli a régebbi verziót, és beállíthatja, hogy a .md és .txt fájlok a NotepadEX-szel nyíljanak meg.</td></tr>
+    <tr><td><code>NotepadEX-&lt;version&gt;-x64.zip</code></td><td>Hordozható csomag 64 bites Windows 10-hez vagy újabbhoz. Csomagolja ki bárhová, és futtassa a benne lévő programot.</td></tr>
+    <tr><td><code>NotepadEX-&lt;version&gt;-macos-universal.dmg</code>, <code>.zip</code></td><td>A macOS-alkalmazás Apple chipes és Intel-alapú Macekhez. Húzza az Alkalmazások mappába.</td></tr>
+    <tr><td><code>notepadex_&lt;version&gt;_amd64.deb</code></td><td>Csomag 64 bites Debianhoz, Ubuntuhoz és származékaikhoz.</td></tr>
+    <tr><td><code>NotepadEX-&lt;version&gt;-linux-x64.tar.gz</code></td><td>Hordozható csomag 64 bites, GTK 3-mal rendelkező Linuxhoz.</td></tr>
+    <tr><td><code>NotepadEX-&lt;version&gt;-web.zip</code></td><td>A webalkalmazás statikus fájlokként, saját szerveren való üzemeltetéshez.</td></tr>
+    <tr><td><code>*.sha256</code></td><td>A fenti fájlok SHA-256 kivonata a letöltés ellenőrzéséhez.</td></tr>
+    <tr><td>Forráskód</td><td>A címkézett forráskód zip és tar.gz formátumban a GitHubról.</td></tr>
+  </tbody>
+</table>
+</div>
+<p class="muted small">32 bites x86 és ARM64 változatok még nem érhetők el.</p>
+
+<h2 class="heading" id="web-app">Webalkalmazás</h2>
+<p>A <a href="/app/">NotepadEX webalkalmazás</a> ugyanazt a programot futtatja a böngészőjében, telepítés nélkül. Telefonon vagy táblagépen tegye ki a kezdőképernyőre, hogy alkalmazásként nyithassa meg.</p>
+
+<h2 class="heading" id="build-from-source">Fordítás forráskódból</h2>
+<p>A stabil <a href="https://rustup.rs/">Rust</a> eszközkészlet kell hozzá. Windowson az MSVC buildeszközök is, amelyek telepítését a <code>rustup</code> felajánlja.</p>
+<pre><code>git clone https://github.com/iairu/notepadex
+cd notepadex
+cargo build --release</code></pre>
+<p>A program a <code>target/release/</code> mappába kerül.</p>

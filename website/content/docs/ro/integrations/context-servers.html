@@ -1,0 +1,33 @@
+<!--
+title: Servere de context (servere MCP în NotepadEX)
+nav: Servere de context
+seo: Rulează servere de context MCP în NotepadEX
+description: Pornește serverele MCP ale extensiilor Zed sau pe ale tale din Extensions > Context Servers și adu-le instrumentele, prompturile și resursele într-un document.
+-->
+<p><a href="/docs/integrations/claude-mcp/">Serverul MCP</a> le permite asistenților să folosească NotepadEX. Serverele de context merg în sens invers: NotepadEX pornește el însuși servere MCP și te lasă să le folosești direct instrumentele, prompturile și resursele, cu rezultatul inserat în documentul tău. Ele vin din <a href="/docs/extensions/zed-extensions/">extensiile Zed</a> sau din propriile tale setări.</p>
+<figure><img src="/docs-img/context-servers.webp" alt="Fereastra Context Servers cu un server pornit, filele lui Tools, Prompts și Resources, argumentele unui instrument în JSON și un buton Call Tool"><figcaption>Extensions &gt; Context Servers.</figcaption></figure>
+
+<h2 id="use">Folosește un server de context</h2>
+<ol class="steps" data-howto="Apelează un instrument al unui server de context MCP în NotepadEX">
+<li>Alege <b>Extensions &gt; Context Servers...</b>. Fereastra listează serverele extensiilor activate și pe cele din setările tale.</li>
+<li>Dă clic pe <b>Start</b> lângă un server. După ce pornește, <b>Tools</b>, <b>Prompts</b> și <b>Resources</b> sunt listate, cu numărul fiecăruia.</li>
+<li>Alege un instrument, completează-i <b>Arguments (JSON):</b> și dă clic pe <b>Call Tool</b>. Pentru un prompt, completează-i argumentele și dă clic pe <b>Get Prompt</b>; pentru o resursă, dă clic pe <b>Read Resource</b>.</li>
+<li>Alege <b>Insert at Caret</b> sau <b>Open in New Tab</b> pentru rezultat.</li>
+</ol>
+<p><b>Stop</b> oprește serverul. Dacă un server are nevoie de setări, cum ar fi o cheie API, fereastra le afișează la <b>Setting it up</b>.</p>
+
+<h2 id="settings">Setările și propriile servere</h2>
+<p><b>Extensions &gt; Extension Settings</b> deschide <code>extension-settings.json</code>, în forma setărilor Zed. Secțiunea lui <code>context_servers</code> conține setările serverelor extensiilor și poate adăuga servere proprii: orice server MCP care rulează ca program.</p>
+<pre><code>{
+  "context_servers": {
+    // settings for an extension's server
+    "mcp-server-github": { "settings": { "github_personal_access_token": "..." } },
+    // a server of your own
+    "filesystem": {
+      "command": "npx",
+      "args": ["-y", "@modelcontextprotocol/server-filesystem", "/home/me/notes"]
+    }
+  }
+}</code></pre>
+<p><code>command</code> poate fi și un obiect cu <code>path</code>, <code>args</code> și <code>env</code>, ca în Zed.</p>
+<div class="callout"><p>Serverele de context rulează programe pe calculatorul tău, așa că există doar în programul desktop. Instalează extensii doar din surse în care ai încredere.</p></div>

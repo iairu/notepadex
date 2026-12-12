@@ -1,0 +1,36 @@
+<!--
+title: Pliki zmienione poza NotepadEX i monitorowanie
+nav: Zmienione pliki i monitorowanie
+seo: Ponowne wczytywanie plików i śledzenie logów
+description: Jak NotepadEX wykrywa pliki zmienione przez inne programy, wczytuje je ponownie z pytaniem lub bez i śledzi rosnący log jak tail -f (Widok > Monitorowanie).
+-->
+<p>Gdy inny program zmieni lub usunie otwarty plik, NotepadEX to zauważa i proponuje ponowne wczytanie. Dla plików logów, które ciągle rosną, <b>Widok &gt; Monitorowanie pliku (tail -f)</b> śledzi koniec pliku na bieżąco.</p>
+
+<h2>Gdy plik zmieni się na dysku</h2>
+<p>Domyślnie NotepadEX pyta, zanim ponownie wczyta dokument, którego plik się zmienił:</p>
+<figure><img src="/docs-img/file-modified-prompt.webp" alt="Okno z informacją, że plik został zmieniony przez inny program, i pytaniem, czy wczytać go ponownie"><figcaption>Pytanie o ponowne wczytanie.</figcaption></figure>
+<p>Jeśli plik został usunięty, NotepadEX pyta zamiast tego, czy zachować dokument w edytorze. Jeśli go zachowasz, zapis ponownie utworzy plik.</p>
+<p>Sposób obserwowania plików ustawisz w sekcji <b>Autowykrywanie stanu pliku</b> na stronie <b>Ustawienia &gt; Ustawienia &gt; Inne</b>:</p>
+<table>
+<thead><tr><th>Ustawienie</th><th>Co robi</th></tr></thead>
+<tbody>
+<tr><td>Włącz dla bieżących plików</td><td>Sprawdza tylko dokument, który oglądasz</td></tr>
+<tr><td>Włącz dla wszystkich otwartych plików</td><td>Sprawdza każdy otwarty dokument, także na kartach w tle</td></tr>
+<tr><td>Wyłącz</td><td>Nigdy nie sprawdza</td></tr>
+<tr><td>Uaktualniaj po cichu</td><td>Wczytuje ponownie dokument bez niezapisanych zmian bez pytania</td></tr>
+<tr><td>Przewiń na koniec po uaktualnieniu</td><td>Po ponownym wczytaniu pokazuje koniec pliku</td></tr>
+</tbody>
+</table>
+<figure><img src="/docs-img/prefs-misc.webp" alt="Strona Inne w ustawieniach z sekcją Autowykrywanie stanu pliku i jej opcjami wśród innych ustawień"><figcaption>Ustawienia &gt; Inne.</figcaption></figure>
+<p>Dokument z niezapisanymi zmianami nigdy nie jest wczytywany ponownie bez pytania, ponieważ ponowne wczytanie odrzuciłoby Twoje zmiany.</p>
+
+<h2>Śledzenie pliku logu</h2>
+<figure><img src="/docs-img/monitoring.webp" alt="Plik logu w trybie monitorowania, z ikoną monitorowania na karcie i najnowszymi liniami na dole"><figcaption>Plik logu śledzony dzięki Widok &gt; Monitorowanie.</figcaption></figure>
+<ol class="steps" data-howto="Śledzenie pliku logu w NotepadEX">
+<li>Otwórz plik logu.</li>
+<li>Wybierz <b>Widok &gt; Monitorowanie pliku (tail -f)</b> lub kliknij odpowiedni przycisk na pasku narzędzi.</li>
+<li>Dokument staje się tylko do odczytu i sam wczytuje się ponownie, gdy plik rośnie, pozostając na ostatniej linii.</li>
+<li>Wybierz polecenie ponownie, aby zakończyć.</li>
+</ol>
+<p>Monitorowanie wymaga dokumentu zapisanego w pliku. Aby zacząć od razu ze śledzonym plikiem, uruchom <code>notepadex -monitor app.log</code>.</p>
+<div class="callout"><p>Aplikacja webowa widzi tylko kopię otwartego pliku, a nie plik na dysku, więc ani nie wykrywa zmian, ani nie monitoruje plików.</p></div>

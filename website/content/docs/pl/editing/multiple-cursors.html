@@ -1,0 +1,42 @@
+<!--
+title: Wiele kursorów i edycja kolumnowa
+nav: Wiele kursorów
+seo: Wiele kursorów i edycja kolumnowa w NotepadEX
+description: Edytuj wiele miejsc naraz w NotepadEX: dodawaj kursory przez Ctrl+kliknięcie, zaznaczaj wystąpienia słowa, zaznaczaj kolumny i używaj Edytora kolumn.
+-->
+<p>NotepadEX potrafi pisać, usuwać i wklejać w wielu miejscach naraz. Są trzy sposoby na uzyskanie kilku kursorów: dodanie ich kliknięciami, zaznaczenie wystąpień słowa lub zaznaczenie prostokąta tekstu.</p>
+
+<h2>Dodawanie kursorów myszą</h2>
+<p>Przytrzymaj <kbd>Ctrl</kbd> i kliknij, aby dodać kursor, lub przytrzymaj <kbd>Ctrl</kbd> i przeciągnij, aby dodać kolejne zaznaczenie. Wszystko, co potem wpiszesz, usuniesz lub wkleisz, dzieje się przy każdym kursorze. Naciśnij <kbd>Esc</kbd>, aby wrócić do jednego kursora.</p>
+<p>Wymaga to opcji <b>Ustawienia &gt; Edycja 2 &gt; Multi Edycja &gt; Włącz multi edycję</b>, która jest domyślnie włączona.</p>
+
+<h2>Zaznaczanie każdego wystąpienia słowa</h2>
+<p>Umieść kursor na słowie lub zaznacz tekst, a potem użyj <b>Edycja &gt; Multi zaznacz wszystko</b>, aby zaznaczyć każde wystąpienie w dokumencie, lub <b>Edycja &gt; Multi zaznacz następne</b>, aby za każdym razem dodawać kolejne. Każde z nich ma cztery warianty: ignorowanie wielkości liter i całe słowa, tylko uwzględnianie wielkości liter, tylko całe słowa oraz uwzględnianie wielkości liter i całe słowa.</p>
+<ul>
+<li><b>Anuluj ostatnio dodane multi zaznaczenie</b> cofa ostatnio dodane wystąpienie.</li>
+<li><b>Anuluj bieżące i wykonaj następne multi zaznaczenie</b> pomija wystąpienie, którego nie chcesz.</li>
+</ul>
+<p>Te polecenia domyślnie nie mają klawiszy. Przypisz im klawisze znane z innych edytorów, na przykład <kbd>Ctrl+D</kbd> lub <kbd>Ctrl+Shift+L</kbd>, w <a href="/docs/customize/keyboard-shortcuts/">Ustawienia &gt; Skróty klawiszowe</a>.</p>
+<figure><img src="/docs-img/multi-select-all.webp" alt="Plik Rust, w którym po użyciu Multi zaznacz wszystko zaznaczone są naraz wszystkie wystąpienia słowa item"><figcaption>Multi zaznacz wszystko zaznacza każde <code>item</code>; wpisywanie zastępuje je wszystkie.</figcaption></figure>
+
+<h2>Zaznaczenie kolumnowe (prostokątne)</h2>
+<ul>
+<li>Przytrzymaj <kbd>Alt</kbd> i przeciągnij myszą lub przytrzymaj <kbd>Alt+Shift</kbd> i użyj klawiszy strzałek.</li>
+<li><b>Edycja &gt; Rozpocznij lub zakończ kolumnowe zaznaczanie</b> (<kbd>Alt+Shift+B</kbd>) zaznacza jeden róg, a po przesunięciu kursora drugi róg.</li>
+<li>Pisanie w zaznaczeniu kolumnowym wpisuje tekst w każdej linii; puste zaznaczenie kolumnowe działa jak kolumna kursorów.</li>
+</ul>
+<figure><img src="/docs-img/column-typing.webp" alt="Kolumna kursorów na początku pięciu linii, gdzie wpisanie dwóch ukośników zamienia je wszystkie naraz w komentarze"><figcaption>Wpisanie <code>//</code> w zaznaczenie kolumnowe zamienia pięć linii w komentarze naraz.</figcaption></figure>
+
+<h2>Edytor kolumn</h2>
+<p><b>Edycja &gt; Edycja kolumnowa</b> (<kbd>Alt+C</kbd>) wypełnia zaznaczenie kolumnowe lub każdą linię od kursora w dół tekstem albo liczbami:</p>
+<ul>
+<li><b>Wstaw tekst</b> wstawia ten sam tekst w każdej linii.</li>
+<li><b>Wstaw liczby</b> numeruje rosnąco: ustaw liczbę początkową, przyrost i liczbę powtórzeń każdej liczby, w systemie dziesiętnym, szesnastkowym, ósemkowym lub dwójkowym, z zerami lub spacjami wiodącymi.</li>
+</ul>
+<figure><img src="/docs-img/column-editor.webp" alt="Okno Edytor kolumn z wybraną opcją Wstaw liczby, formatem dziesiętnym i polami na liczbę początkową, przyrost, powtórzenia i znaki wiodące"><figcaption>Edytor kolumn.</figcaption></figure>
+
+<h2>Wskazówki</h2>
+<ul>
+<li><kbd>Home</kbd> i <kbd>End</kbd> przenoszą każdy kursor na początek lub koniec jego własnej linii.</li>
+<li>Aby zmienić tekst w każdej linii pasującej do wzorca, często szybsze jest <a href="/docs/search/find-and-replace/">zamienianie</a> z użyciem <a href="/docs/search/regular-expressions/">wyrażenia regularnego</a>.</li>
+</ul>

@@ -1,0 +1,30 @@
+<!--
+title: Autovervollständigung und Parameterhinweise
+nav: Autovervollständigung
+seo: Autovervollständigung und Parameterhinweise
+description: Wort- und Funktionsvervollständigung einschalten, Parameterhinweise sehen, Pfade vervollständigen, Klammern automatisch schließen, Language Server nutzen.
+-->
+<p>NotepadEX bietet zwei Arten der Vervollständigung. Die klassische vervollständigt Wörter des Dokuments und die Funktionen aus der API-Datei der Sprache, wie in Notepad++. Läuft ein <a href="/docs/code/language-servers/">Language Server</a> für die Datei, kommen seine Vorschläge mit Typen und Dokumentation zur Liste hinzu.</p>
+<figure><img src="/docs-img/lsp-completion.webp" alt="Eine Go-Datei mit geöffneter Vervollständigungsliste nach fmt.Pr mit Print, Printf, Println und weiteren samt Signaturen und darüber einer Unterstreichung für eine Diagnose"><figcaption>Vervollständigung durch den Go-Language-Server, mit der Signatur jeder Funktion.</figcaption></figure>
+
+<figure><img src="/docs-img/prefs-auto-completion.webp" alt="Die Seite Autovervollständigung der Optionen mit Autovervollständigung bei jeder Eingabe, Funktions- und Wortvervollständigung, dem Zeichen, ab dem sie startet, den Tasten zum Einfügen der Auswahl und den automatisch eingefügten Paaren"><figcaption>Optionen &gt; Autovervollständigung.</figcaption></figure>
+
+<h2>Beim Tippen vervollständigen</h2>
+<p>Setzen Sie unter <b>Optionen &gt; Autovervollständigung</b> ein Häkchen bei <b>Autovervollständigung aktivieren</b> und wählen Sie <b>Funktionsvervollständigung</b>, <b>Wortvervollständigung</b> oder <b>Wort- und Funktionsvervollständigung</b> sowie ab welchem Zeichen die Liste erscheint. <b>Zahlen ignorieren</b> hält Zahlen aus der Wortliste heraus.</p>
+<p>In der Liste fügt <kbd>Enter</kbd> oder <kbd>Tab</kbd> den gewählten Eintrag ein (welche Tasten das tun, legt die Seite fest), und <kbd>Esc</kbd> schließt sie.</p>
+
+<h2>Auf Anforderung vervollständigen</h2>
+<table>
+<thead><tr><th>Befehl (Bearbeiten &gt; Autovervollständigung)</th><th>Tasten</th></tr></thead>
+<tbody>
+<tr><td>Funktionsvervollständigung</td><td><kbd>Ctrl+Space</kbd></td></tr>
+<tr><td>Wortvervollständigung</td><td><kbd>Ctrl+Enter</kbd></td></tr>
+<tr><td>Funktionsparameter anzeigen</td><td><kbd>Ctrl+Shift+Space</kbd></td></tr>
+<tr><td>Vorheriger / nächster Parameterhinweis</td><td><kbd>Alt+Up</kbd> / <kbd>Alt+Down</kbd></td></tr>
+<tr><td>Dateipfad vervollständigen</td><td><kbd>Ctrl+Alt+Space</kbd></td></tr>
+</tbody>
+</table>
+<p>Mit einem Language Server zeigt <kbd>Ctrl+Space</kbd> die Vorschläge des Servers, und der Parameterhinweis öffnet sich von selbst, wenn Sie <code>(</code> oder <code>,</code> tippen, mit dem aktuellen Parameter in Fettschrift.</p>
+
+<h2>Paare und Tags</h2>
+<p>Unter <b>Klammern automatisch schließen</b> auf derselben Seite kann NotepadEX schließen, was Sie öffnen: <code>( )</code>, <code>[ ]</code>, <code>{ }</code>, <code>" "</code> und <code>' '</code>, bis zu drei eigene Paare und das schließende Tag in HTML und XML (<code>&lt;p&gt;</code> fügt <code>&lt;/p&gt;</code> hinzu).</p>

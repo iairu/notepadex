@@ -1,0 +1,80 @@
+<!--
+title: NotepadEX'i kurun
+nav: Kurulum
+seo: NotepadEX'i Windows, macOS, Linux'a kurun
+description: NotepadEX nasıl indirilir ve kurulur: Windows kurulum programı ya da taşınabilir zip, macOS disk görüntüsü, Linux .deb ya da .tar.gz ve web uygulaması.
+-->
+<p>NotepadEX, GPL-3.0 lisansı altında ücretsiz ve açık kaynaklıdır. Her sürümde Windows, macOS ve Linux için derlemeler ile web uygulaması bulunur. En yenisini <a href="/downloads/">indirme sayfasından</a> ya da <a href="{{repo}}/releases/latest">GitHub sürümlerinden</a> edinin. İndirmeyi doğrulamanız için her dosyanın yanında bir <code>.sha256</code> dosyası vardır.</p>
+
+<h2>Platformunuzu seçin</h2>
+<div class="os">
+<div data-os="windows">
+<p>x64 üzerinde Windows 10 ve Windows 11 desteklenir. İki derleme vardır:</p>
+<ul>
+<li><a href="/downloads/latest/windows-msi/"><b>Kurulum programı (.msi)</b></a>: <code>C:\Program Files\NotepadEX</code> konumuna kurar, Başlat menüsüne bir öğe ekler, <code>notepadex</code> komutunu <code>PATH</code> içine koyar ve Gezgin'in sağ tık menüsüne <b>Edit with NotepadEX</b> öğesini ekler.</li>
+<li><a href="/downloads/latest/windows-zip/"><b>Taşınabilir (.zip)</b></a>: herhangi bir yere, örneğin bir USB belleğe açın ve <code>notepadex.exe</code> dosyasını çalıştırın. Kayıt defterine hiçbir şey yazılmaz.</li>
+</ul>
+<ol class="steps" data-howto="NotepadEX'i Windows'a kurun">
+<li>İndirme sayfasından <b>NotepadEX-x64.msi</b> dosyasını indirin.</li>
+<li>Çalıştırın. Kurulum programı henüz kod imzalı olmadığından Microsoft Defender SmartScreen ilk seferde uyarı verebilir: <b>Ek bilgi</b>'yi, ardından <b>Yine de çalıştır</b>'ı seçin.</li>
+<li>Sihirbazı izleyin: karşılama, lisans, kurulum klasörü, kuruluma hazır.</li>
+<li>Son sayfada istediklerinizi işaretleyin: <b>Launch NotepadEX</b>, <b>.md</b> dosyalarını NotepadEX ile açma ve <b>.txt</b> dosyalarını NotepadEX ile açma. <b>Finish</b>'e tıklayın.</li>
+</ol>
+<figure><img src="/docs-img/installer-wizard.webp" alt="Windows için NotepadEX kurulum programının altı sayfası: karşılama, lisans, hedef klasör, kuruluma hazır, bir yükseltme bildirimi ve üç onay kutulu bitiş sayfası"><figcaption>Kurulum programının sayfaları. Var olan bir sürüm aynı adımda değiştirilir ve ayarlarınız korunur.</figcaption></figure>
+<p>Windows, daha önce seçtiğiniz varsayılan uygulamayı korur. .txt ya da .md dosyaları zaten başka bir programla açılıyorsa, kurulum programı <b>Ayarlar &gt; Varsayılan uygulamalar</b> sayfasını NotepadEX bölümünde açar; orada tek tıkla değişikliği onaylarsınız.</p>
+<p>NotepadEX'i kaldırmak için <b>Ayarlar &gt; Uygulamalar &gt; Yüklü uygulamalar</b>'ı kullanın. Ayarlarınız <code>%APPDATA%\NotepadEX</code> içinde kalır; tamamen temiz bir kaldırma için bu klasörü de silin.</p>
+</div><!-- /panel -->
+<div data-os="mac">
+<p>Tek bir evrensel derleme hem Apple silicon hem de Intel Mac'lerde çalışır.</p>
+<ol class="steps" data-howto="NotepadEX'i macOS'e kurun">
+<li><a href="/downloads/latest/macos-dmg/"><b>Disk görüntüsünü (.dmg)</b></a> ya da <a href="/downloads/latest/macos-zip/">.zip olarak uygulamayı</a> indirin.</li>
+<li>Açın ve <b>NotepadEX</b>'i <b>Uygulamalar</b> klasörüne sürükleyin.</li>
+<li>NotepadEX henüz Apple tarafından onaylanmış (notarized) değildir. İlk seferde Uygulamalar'da NotepadEX'e sağ tıklayın (ya da Control tuşuyla tıklayın) ve <b>Aç</b>'ı seçin, ardından uyarıda yeniden <b>Aç</b>'ı seçin. Bundan sonra normal şekilde açılır.</li>
+</ol>
+<p>macOS uygulamanın "hasarlı olduğunu ve açılamayacağını" söylerse sorun, indirmenin karantina işaretidir. Terminal'de <code>xattr -dr com.apple.quarantine /Applications/NotepadEX.app</code> komutuyla kaldırın.</p>
+<p>Ayarlarınız <code>~/Library/Application Support/NotepadEX</code> içinde tutulur.</p>
+</div><!-- /panel -->
+<div data-os="linux">
+<p>Linux derlemeleri x64 içindir ve her yaygın masaüstünde bulunan GTK 3'ü gerektirir.</p>
+<ul>
+<li>Debian, Ubuntu, Linux Mint, Pop!_OS ve diğer Debian tabanlı sistemler için <a href="/downloads/latest/linux-deb/"><b>Paket (.deb)</b></a>. NotepadEX'i uygulamalar menüsüne, <code>notepadex</code> komutunu da <code>PATH</code> içine ekler.</li>
+<li>Her dağıtım için <a href="/downloads/latest/linux-tar/"><b>Taşınabilir (.tar.gz)</b></a>.</li>
+</ul>
+<ol class="steps" data-howto="NotepadEX'i Linux'a kurun">
+<li>İndirme sayfasından .deb ya da .tar.gz dosyasını indirin.</li>
+<li>.deb için, indirdiğiniz klasörde <code>sudo apt install ./notepadex_*_amd64.deb</code> komutunu çalıştırın.</li>
+<li>.tar.gz için arşivi açın ve <code>./notepadex</code> komutunu çalıştırın. Programı simgesiyle uygulamalar menüsüne eklemek için, açılan klasörden <code>packaging/linux/install.sh</code> betiğini çalıştırın.</li>
+</ol>
+<p>Ayarlarınız <code>~/.config/notepadex</code> (ya da <code>$XDG_CONFIG_HOME/notepadex</code>) içinde tutulur.</p>
+</div><!-- /panel -->
+<div data-os="web">
+<p>Kurulacak bir şey yok: herhangi bir modern tarayıcıda <a href="/app/">notepadex.com/app</a> adresini açın. İlk ziyaretten sonra çevrimdışı da çalışır; bir bilgisayara, iPhone'a, iPad'e ya da Android telefona uygulama olarak kurabilirsiniz. Bkz. <a href="/docs/getting-started/web-app/">Web uygulaması</a>.</p>
+<p>Web uygulamasını kendiniz barındırmak için <a href="/downloads/latest/web-zip/"><b>Web uygulaması (.zip)</b></a> dosyasını indirin: herhangi bir web sunucusunun sunabileceği statik dosyalardır.</p>
+</div><!-- /panel -->
+</div><!-- /os -->
+
+<h2>NotepadEX ayarlarınızı nerede tutar</h2>
+<p>Tercihler, kısayollar, temalar, oturumlar, makrolar ve yerel geçmiş tek bir ayar klasöründe, Notepad++'takiyle aynı yapıdaki dosyalardır (<code>config.xml</code>, <code>shortcuts.xml</code>, <code>stylers.xml</code> vb.):</p>
+<table>
+<thead><tr><th>Platform</th><th>Ayar klasörü</th></tr></thead>
+<tbody>
+<tr><td>Windows</td><td><code>%APPDATA%\NotepadEX</code></td></tr>
+<tr><td>macOS</td><td><code>~/Library/Application Support/NotepadEX</code></td></tr>
+<tr><td>Linux</td><td><code>~/.config/notepadex</code></td></tr>
+<tr><td>Web uygulaması</td><td>Tarayıcının notepadex.com için ayırdığı depolama alanı</td></tr>
+</tbody>
+</table>
+<p>Başka bir klasör kullanmak için <code>NOTEPADEX_CONFIG_DIR</code> ortam değişkenini ayarlayın ya da NotepadEX'i <code>-settingsDir="path"</code> ile başlatın. <b>Tercihler &gt; Bulut &amp; Linki</b>, ayarları Dropbox ya da OneDrive gibi bir bulut klasöründe tutarak birden çok bilgisayarın bunları paylaşmasını sağlayabilir.</p>
+
+<h2>Kaynak koddan derleyin</h2>
+<p>NotepadEX Rust ile yazılmıştır. <a href="https://rustup.rs/">rustup.rs</a> adresinden alacağınız kararlı araç zinciriyle:</p>
+<pre><code>git clone https://github.com/iairu/notepadex
+cd notepadex
+cargo build --release</code></pre>
+<p>Program <code>target/release/</code> içine yazılır. Her platformun ayrıntıları <a href="{{repo}}#build-from-source">README</a> dosyasındadır.</p>
+
+<h2>Sık sorulanlar</h2>
+<details class="faq"><summary>NotepadEX ücretsiz mi?</summary><p>Evet. NotepadEX, GNU Genel Kamu Lisansı sürüm 3 altında özgür bir yazılımdır. Ücretli sürümü, hesabı ve telemetrisi yoktur.</p></details>
+<details class="faq"><summary>Windows kurulum programı için neden uyarı veriyor?</summary><p>Kurulum programı henüz kod imzalı değildir, bu yüzden SmartScreen onu tanımaz. Ek bilgi'yi, ardından Yine de çalıştır'ı seçin. İndirmeyi yanında yayımlanan .sha256 dosyasıyla doğrulayabilirsiniz.</p></details>
+<details class="faq"><summary>NotepadEX'i kurmadan çalıştırabilir miyim?</summary><p>Evet. Windows'ta taşınabilir .zip'i, Linux'ta .tar.gz'yi kullanın ya da web uygulamasını bir tarayıcıda açın.</p></details>
+<details class="faq"><summary>NotepadEX ve Notepad++ yan yana kurulabilir mi?</summary><p>Evet. Farklı klasörler ve ayarlar kullanırlar; NotepadEX, Notepad++'ın dosyalarını asla değiştirmez.</p></details>

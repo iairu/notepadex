@@ -1,0 +1,42 @@
+<!--
+title: Tugas dan runnable
+nav: Tugas
+seo: Menjalankan tugas, tes, dan build di NotepadEX
+description: Jalankan build, tes, dan skrip sebagai tugas di NotepadEX, dengan tasks.json Zed dan VS Code, tombol putar di samping tes dan main, serta menu Jalankan.
+-->
+<p>Tugas adalah perintah bernama, seperti <code>cargo test</code> atau <code>npm run build</code>, yang berjalan di terminalnya sendiri di bawah editor. NotepadEX membaca tugas dalam format Zed, mengonversi tugas VS Code, dan membawa tugas siap pakai untuk bahasa-bahasa umum.</p>
+<figure><img src="/docs-img/tasks-palette.webp" alt="Palet perintah setelah mengetik tanda seru, mencantumkan tugas seperti Run main, Check, Test, dan Clean beserta perintahnya"><figcaption><code>!</code> di palet mencantumkan tugas yang bisa Anda jalankan.</figcaption></figure>
+
+<h2>Menjalankan tugas</h2>
+<ul>
+<li><b>Jalankan &gt; Run Task</b>, atau <code>!</code> di palet perintah, mencantumkan tugas-tugas, dengan yang terakhir Anda jalankan di urutan pertama. Pilih salah satu lalu tekan <kbd>Enter</kbd>.</li>
+<li><b>Jalankan &gt; Rerun Last Task</b> menjalankan tugas terakhir sekali lagi.</li>
+<li><b>Jalankan &gt; Stop Task</b> menghentikan tugas yang sedang berjalan.</li>
+</ul>
+<p>Keluaran tugas muncul di panel <a href="/docs/code/terminal/">terminal</a>, ditandai ▶ selama berjalan, ✓ bila berhasil, dan ✗ bila gagal.</p>
+
+<h2>Runnable: ▶ di margin</h2>
+<p>NotepadEX menemukan tes, fungsi <code>main</code>, dan skrip <code>package.json</code> di dalam kode lalu menaruh ▶ di margin di sampingnya. Klik tanda itu, atau gunakan <b>Jalankan &gt; Run Runnable at Caret</b>, untuk menjalankan satu tes atau program tersebut.</p>
+<figure><img src="/docs-img/tasks-runnable.webp" alt="Berkas Rust dengan penanda putar di margin di samping main dan dua tes, serta terminal di bawah yang menampilkan keluaran cargo test untuk satu tes"><figcaption>Menjalankan satu tes Rust dari ▶ di sampingnya.</figcaption></figure>
+
+<h2>Tugas bawaan</h2>
+<p>Setiap bahasa membawa tugasnya sendiri: Rust punya Check, Run, dan Test dengan cargo; Python menjalankan berkas; Go, JavaScript, Bash, C, dan lainnya punya tugas masing-masing. Tugas-tugas itu muncul bila berkas dan alatnya sesuai.</p>
+
+<h2>Tugas Anda sendiri: tasks.json</h2>
+<p><b>Jalankan &gt; Edit Project Tasks</b> membuka <code>.zed/tasks.json</code> milik proyek; <b>Edit Global Tasks</b> membuka <code>tasks.json</code> di folder pengaturan, untuk setiap proyek. <code>.vscode/tasks.json</code> juga dibaca.</p>
+<pre><code>[
+  {
+    "label": "Serve the site",
+    "command": "python3 -m http.server -d dist",
+    "cwd": "$ZED_WORKTREE_ROOT/website"
+  },
+  {
+    "label": "Lint this file",
+    "command": "eslint",
+    "args": ["$ZED_FILE"]
+  }
+]</code></pre>
+<p>Perintah bisa memakai variabel Zed, seperti <code>$ZED_FILE</code> (jalur berkas), <code>$ZED_WORKTREE_ROOT</code> (folder proyek), <code>$ZED_ROW</code> (baris kursor), dan <code>${ZED_SELECTED_TEXT:default}</code>. Tugas yang variabelnya tidak punya nilai tidak ditawarkan. Tugas dengan <code>"tags": ["rust-test"]</code> juga ditawarkan oleh ▶ pada tes Rust.</p>
+
+<h2>Menu Jalankan klasik</h2>
+<p><b>Jalankan &gt; Jalankan</b> (<kbd>F5</kbd>) adalah milik Notepad++: ketik perintah dengan variabel seperti <code>$(FULL_CURRENT_PATH)</code> lalu jalankan, atau <b>Simpan</b> dengan nama dan pintasan di bagian bawah menu Jalankan. Perintah-perintah ini menjalankan program dan tidak menampilkan keluarannya; tugas menampilkannya.</p>

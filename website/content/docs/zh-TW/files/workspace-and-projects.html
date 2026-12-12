@@ -1,0 +1,48 @@
+<!--
+title: 資料夾工作區與專案面板
+nav: 工作區與專案
+seo: 資料夾工作區與專案面板
+description: 在 NotepadEX 中把資料夾當作工作區開啟，以瀏覽、建立、重新命名和刪除檔案，或在專案面板的工作區中集合來自任何位置的檔案。
+-->
+<p>NotepadEX 有兩種方式讓專案的檔案隨手可得。<b>資料夾工作區</b> 以樹狀結構顯示磁碟上的資料夾。三個 <b>專案面板</b> 則存放工作區：由你自己組合而成的檔案清單，不論檔案位於何處。</p>
+<figure><img src="/docs-img/panel-workspace-map.webp" alt="編輯器左側的資料夾工作區面板，顯示一個專案的資料夾和檔案"><figcaption>資料夾工作區面板。</figcaption></figure>
+
+<h2>把資料夾當作工作區開啟</h2>
+<div class="os">
+<div data-os="windows,mac,linux" data-label="桌面版">
+<ol class="steps" data-howto="在 NotepadEX 中把資料夾當作工作區開啟">
+<li>選擇 <b>檔案 &gt; 開啟資料夾工作區...</b>，或把資料夾拖放到視窗上。</li>
+<li>選擇資料夾。<b>資料夾工作區</b> 面板會開啟並顯示其樹狀結構。</li>
+<li>按兩下檔案即可開啟。用同樣的方式開啟更多資料夾：每個資料夾都會成為樹狀結構的另一個根節點。</li>
+</ol>
+<p>在終端機中，<code>notepadex -openFoldersAsWorkspace ~/src/app</code> 的效果相同。在頁籤上按右鍵並選擇 <b>開啟至 &gt; 在資料夾工作區內開啟檔案位置</b>，即可加入該檔案所在的資料夾。</p>
+</div><!-- /panel -->
+<div data-os="web" data-label="網頁版">
+<p>網頁版無法讀取你電腦上的資料夾，因此無法使用資料夾工作區。請改用 <b>檔案 &gt; 開啟檔案...</b> 開啟單一檔案。</p>
+</div><!-- /panel -->
+</div><!-- /os -->
+<p>拖放到視窗上的資料夾要以工作區開啟，還是開啟其中所有檔案，可以在 <b>設定 &gt; 偏好設定 &gt; 預設資料夾</b> 中設定。</p>
+
+<h2>建立、重新命名和刪除檔案</h2>
+<p>Notepad++ 的面板只能瀏覽。在 NotepadEX 中，於樹狀結構中的資料夾或檔案上按右鍵，可以使用：</p>
+<ul>
+<li><b>New File...</b> 和 <b>New Folder...</b>：在你按下的資料夾中建立；</li>
+<li><b>重新命名...</b> 和 <b>刪除</b>（在頁籤中開啟的檔案會一併重新命名）；</li>
+<li><b>複製文件路徑</b> 和 <b>複製檔名</b>；</li>
+<li><b>Open Terminal Here</b>：在該資料夾中開啟<a href="/docs/code/terminal/">終端機</a>；</li>
+<li><b>Reveal in File Manager</b>：在檔案總管、Finder 或你的檔案管理員中顯示它。</li>
+</ul>
+<p>在 git 儲存庫中，名稱會依其 <a href="/docs/code/git/">git 狀態</a>上色，就像 Zed 和 VS Code 一樣。只有在 <b>偏好設定 &gt; 其他</b> 允許時，才會跟隨符號連結。</p>
+
+<h2>專案面板</h2>
+<p><b>檢視 &gt; 專案 &gt; 專案面板 1</b>（2 和 3 的用法相同）會開啟一個面板，存放一個 Notepad++ 格式的工作區檔案，所以你在 Notepad++ 中建立的工作區可以原封不動地開啟。</p>
+<ul>
+<li>面板的 <b>工作區</b> 選單中有 <b>新工作區</b>、<b>開啟工作區...</b>、<b>重新載入工作區</b>、<b>儲存</b>、<b>另存新檔...</b>、<b>另存複本...</b> 和 <b>新增專案</b>。</li>
+<li>在其中的專案或資料夾上按右鍵，可以使用 <b>新增資料夾</b>、<b>加入檔案...</b>、<b>從資料夾加入檔案...</b>、<b>Add Current Document</b>、<b>重新命名</b>、<b>上移</b>、<b>下移</b> 和 <b>移除</b>。</li>
+<li>專案中的資料夾只是群組：不必對應磁碟上的資料夾。</li>
+</ul>
+<div class="callout warn"><p>在 Windows 上，NotepadEX 在開啟位於網路共用資料夾（<code>\\server\share</code>）上的工作區檔案之前會先詢問，因為開啟它會讓你登入該伺服器。請參閱<a href="/docs/files/sessions-and-backup/#network-paths">網路路徑</a>。</p></div>
+
+<h2>其他面板</h2>
+<p>資料夾工作區和專案面板與 <b>文件清單</b>、<b>文件導覽</b>、<b>函式清單</b>、<b>剪貼簿紀錄</b> 和 <b>字元面板</b> 並列。它們全都可以停駐在視窗的任何一邊或浮動；請參閱<a href="/docs/files/windows-and-tabs/#panels">面板</a>。</p>
+<figure><img src="/docs-img/panel-document-list.webp" alt="文件清單面板，列出開啟中文件的名稱和副檔名"><figcaption>文件清單面板。</figcaption></figure>

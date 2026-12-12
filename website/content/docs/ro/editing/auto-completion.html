@@ -1,0 +1,30 @@
+<!--
+title: Completare automată și indicii pentru parametri
+nav: Completare automată
+seo: Completare automată și indicii pentru parametri
+description: Activează completarea cuvintelor și funcțiilor în NotepadEX, vezi indiciile pentru parametri, completează căi, închide automat paranteze și ghilimele.
+-->
+<p>NotepadEX oferă două feluri de completare. Cea clasică completează cuvintele din document și funcțiile din fișierul API al limbajului, ca în Notepad++. Când pentru fișier rulează un <a href="/docs/code/language-servers/">server de limbaj</a>, completările lui, cu tipuri și documentație, se adaugă în listă.</p>
+<figure><img src="/docs-img/lsp-completion.webp" alt="Un fișier Go cu lista de completare deschisă după fmt.Pr, care listează Print, Printf, Println și altele cu semnăturile lor, și o subliniere de diagnostic deasupra"><figcaption>Completare de la serverul de limbaj Go, cu semnătura fiecărei funcții.</figcaption></figure>
+
+<figure><img src="/docs-img/prefs-auto-completion.webp" alt="Pagina Completare automată din Preferințe, cu completarea automată la fiecare tastare, completarea funcțiilor și a cuvintelor, caracterul de la care începe, tastele de inserare a selecției și perechile inserate automat"><figcaption>Preferințe &gt; Completare automată.</figcaption></figure>
+
+<h2>Completare în timp ce scrii</h2>
+<p>În <b>Preferințe &gt; Completare automată</b>, bifează <b>Activează autocompletarea la fiecare tastare</b> și alege <b>Completare a funcțiilor</b>, <b>Completare a cuvintelor</b> sau <b>Completare a funcțiilor și a cuvintelor</b>, precum și de la al câtelea caracter apare lista. <b>Ignoră numerele</b> ține numerele în afara listei de cuvinte.</p>
+<p>În listă, <kbd>Enter</kbd> sau <kbd>Tab</kbd> inserează elementul selectat (pagina stabilește care taste fac asta), iar <kbd>Esc</kbd> o închide.</p>
+
+<h2>Completare la cerere</h2>
+<table>
+<thead><tr><th>Comandă (Editare &gt; Completare automată)</th><th>Taste</th></tr></thead>
+<tbody>
+<tr><td>Completează funcțiile</td><td><kbd>Ctrl+Space</kbd></td></tr>
+<tr><td>Completează cuvintele</td><td><kbd>Ctrl+Enter</kbd></td></tr>
+<tr><td>Sugestii de parametri pentru funcții</td><td><kbd>Ctrl+Shift+Space</kbd></td></tr>
+<tr><td>Sugestia precedentă / următoare a parametrilor funcției</td><td><kbd>Alt+Up</kbd> / <kbd>Alt+Down</kbd></td></tr>
+<tr><td>Completează căile</td><td><kbd>Ctrl+Alt+Space</kbd></td></tr>
+</tbody>
+</table>
+<p>Cu un server de limbaj, <kbd>Ctrl+Space</kbd> afișează completările serverului, iar indiciul pentru parametri se deschide singur când tastezi <code>(</code> sau <code>,</code>, cu parametrul curent îngroșat.</p>
+
+<h2>Perechi și etichete</h2>
+<p>La <b>Inserare automată</b>, pe aceeași pagină, NotepadEX poate închide ce deschizi: <code>( )</code>, <code>[ ]</code>, <code>{ }</code>, <code>" "</code> și <code>' '</code>, până la trei perechi proprii și eticheta de închidere în HTML și XML (<code>&lt;p&gt;</code> adaugă <code>&lt;/p&gt;</code>).</p>

@@ -1,0 +1,47 @@
+<!--
+title: Yer imleri, işaretler ve vurgulama
+nav: Yer imleri ve vurgulama
+seo: Yer imleri, işaretler ve akıllı vurgulama
+description: NotepadEX'te satırlara yer imi koyun, bir aramanın tüm eşleşmelerini işaretleyin, sözcükleri beş stille renklendirin, akıllı vurgulamayı ve değişim geçmişini görün, satır gizleyin.
+-->
+<p>NotepadEX'te bir belgedeki yerleri öne çıkarmanın birkaç yolu vardır: satırlarda yer imleri, metinde renkli işaretler, imlecin altındaki sözcüğün otomatik vurgusu ve kenar boşluğundaki değişim geçmişi.</p>
+
+<h2>Yer imleri</h2>
+<p>Yer imi, kenar boşluğunda atlayabileceğiniz mavi bir işarettir.</p>
+<table>
+<thead><tr><th>Yapmak istediğiniz</th><th>Kullanın</th></tr></thead>
+<tbody>
+<tr><td>Yer imi koymak ya da kaldırmak</td><td><kbd>Ctrl+F2</kbd> ya da yer imi kenar boşluğuna tıklama</td></tr>
+<tr><td>Sonraki / önceki yer imi</td><td><kbd>F2</kbd> / <kbd>Shift+F2</kbd></td></tr>
+<tr><td>Eşleşen her satıra yer imi koymak</td><td><b>Satırı işaretle</b> işaretliyken <b>Ara &gt; İşaretle</b></td></tr>
+</tbody>
+</table>
+<p><b>Ara &gt; Yer İmleri</b>, yer imli satırların hepsi üzerinde birden de çalışır: tüm yer imlerini temizleyin, yer imli satırları kesin, kopyalayın ya da kaldırın, üzerlerine yapıştırın, yer imi <i>olmayan</i> her satırı kaldırın ya da yer imlerini tersine çevirin. İşaretle ile birlikte bu, bir şey içeren her satırı tutmanın ya da silmenin hızlı bir yoludur.</p>
+<figure><img src="/docs-img/bookmarks-symbols.webp" alt="Kenar boşluğunda yer imleri, görünür satır sonu simgeleri ve durum çubuğunda üzerine yazma kipi için OVR bulunan kısa bir Rust dosyası"><figcaption>Kenar boşluğunda yer imleri.</figcaption></figure>
+
+<h2>Her eşleşmeyi işaretleme</h2>
+<p><b>Ara &gt; İşaretle</b> (<kbd>Ctrl+M</kbd>), Bul iletişim kutusunun İşaretle sekmesini açar. Bul'daki seçeneklerle (büyük/küçük harf eşleştirme, tam sözcük, düzenli ifade) aranacak şeyi yazın ve <b>Tümünü İşaretle</b> düğmesine tıklayın. Her eşleşme kırmızı Find Mark stilini alır. Önce eski işaretleri temizlemek için <b>Her arama için temizle</b>, satırlara yer imi de koymak için <b>Satırı işaretle</b> kutusunu işaretleyin. <b>İşaretli Yazıyı Kopyala</b> tüm eşleşmeleri kopyalar.</p>
+
+<h2>Belirteç stilleri</h2>
+<p>Beş renk, sözcükleri ihtiyacınız olduğu sürece işaretler; örneğin birkaç değişkeni dosya boyunca izlemek için.</p>
+<ul>
+<li><b>Ara &gt; Eşleşen Tüm İşaretleri Stillendir</b>, seçili sözcüğün her geçtiği yeri 1'den 5'e kadar bir stille renklendirir.</li>
+<li><b>Ara &gt; Eşleşen İşareti Stillendir</b> yalnızca seçimi renklendirir.</li>
+<li><b>Ara &gt; Jump Down / Jump Up</b>, bir stildeki sonraki ya da önceki metne gider: <kbd>Ctrl+1</kbd> ile <kbd>Ctrl+5</kbd> arası ve Find Mark stili için <kbd>Ctrl+0</kbd>; yukarı gitmek için <kbd>Shift</kbd> ile.</li>
+<li><b>Ara &gt; Stilli Yazıyı Kopyala</b>, bir stilin ya da hepsinin metnini kopyalar.</li>
+<li><b>Ara &gt; Stili Temizle</b>, bir stili ya da hepsini kaldırır.</li>
+</ul>
+<p>Düzenleyicinin sağ tık menüsünde de aynı komutlar vardır. Renkler <b>Ayarlar &gt; Stil Yapılandırıcı &gt; Global Styles</b> içindedir.</p>
+
+<h2>Akıllı vurgulama</h2>
+<p>Bir sözcüğü seçtiğinizde ya da ona çift tıkladığınızda ekrandaki diğer tüm geçişleri yeşille vurgulanır. <b>Tercihler &gt; Vurgulama</b>, bunun açık olup olmadığını, büyük/küçük harfe ve yalnızca tam sözcüklere uyup uymadığını ya da Bul iletişim kutusunun seçeneklerini izleyip izlemediğini ve diğer görünümde de vurgulayıp vurgulamadığını ayarlar. Bir dil sunucusu çalıştığında imlecin altındaki simgenin geçtiği yerler de aynı şekilde vurgulanır.</p>
+<p>Aynı sayfa, eşleşen HTML ya da XML etiketinin ve özniteliklerinin vurgusunu da açar.</p>
+
+<h2>Değişim geçmişi</h2>
+<p>Kenar boşluğu, dosya açıldığından beri hangi satırları değiştirdiğinizi gösterir: henüz kaydedilmemiş değişiklikler için turuncu, kaydedilmiş değişiklikler için yeşil. <b>Ara &gt; Değişim Geçmişi</b>, sonraki ya da önceki değişikliğe atlar veya geçmişi temizler. İşaretin türü <b>Tercihler &gt; Boşluk/Sınır/Köşe &gt; Değişim Geçmişi</b> içinde ayarlanır. git'e göre değişiklikler için bkz. <a href="/docs/code/git/">Git</a>.</p>
+
+<h2>Satır gizleme</h2>
+<p><b>Görünüm &gt; Satırları Gizle</b> (<kbd>Alt+H</kbd>) seçili satırları gizler. Kenar boşluğundaki iki ok yeri işaretler; satırları yeniden göstermek için oklara tıklayın.</p>
+
+<h2>Bir aralıktaki karakterleri bulma</h2>
+<p><b>Ara &gt; Aralıktaki Karakterleri Bul</b>, karakterleri koduna göre bulur: ASCII olmayan karakterler (128-255), ASCII karakterler (0-127) ya da girdiğiniz herhangi bir aralık. Olmaması gereken bir dosyada kaybolmuş ASCII dışı bir karakteri bulmanın hızlı yoludur.</p>

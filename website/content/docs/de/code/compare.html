@@ -1,0 +1,35 @@
+<!--
+title: Dateien vergleichen
+nav: Vergleichen
+seo: Zwei Dateien nebeneinander vergleichen
+description: Vergleichen Sie ein Dokument nebeneinander und wortgenau mit der gespeicherten Datei, einem anderen Dokument, der Zwischenablage oder dem letzten Commit.
+-->
+<p><b>Ansicht &gt; Compare</b> zeigt ein Dokument neben einem anderen Text, mit ausgerichteten Zeilen und farbig markierten Unterschieden, so wie die Diff-Ansichten von Zed und VS Code. Ein Plugin ist dafür nicht nötig.</p>
+<figure><img src="/docs-img/compare.webp" alt="Zwei Rust-Dateien nebeneinander: entfernte Zeilen links in Rot, hinzugefügte Zeilen rechts in Grün, geänderte Wörter hervorgehoben und am rechten Rand ein Lineal mit den Änderungen"><figcaption>Ein Vergleich nebeneinander mit Änderungen auf Wortebene.</figcaption></figure>
+
+<h2>Womit Sie vergleichen können</h2>
+<table>
+<thead><tr><th>Befehl (Ansicht &gt; Compare)</th><th>Die andere Seite</th></tr></thead>
+<tbody>
+<tr><td>Compare with Document</td><td>Ein anderes geöffnetes Dokument, aus der Liste gewählt; beide bleiben beim Bearbeiten aktuell</td></tr>
+<tr><td>Compare with Saved File</td><td>Die Datei auf dem Datenträger: was Sie seit dem Speichern geändert haben</td></tr>
+<tr><td>Compare with Clipboard</td><td>Der Text in der Zwischenablage</td></tr>
+<tr><td>Compare Selection with Clipboard</td><td>Nur die Auswahl, verglichen mit der Zwischenablage</td></tr>
+<tr><td>Compare with File</td><td>Eine beliebige Datei, die Sie auswählen</td></tr>
+<tr><td>Compare with Last Commit</td><td>Die Datei im Stand des letzten Git-Commits (Desktop)</td></tr>
+</tbody>
+</table>
+<p>Im Terminal öffnet <code>notepadex --diff old.txt new.txt</code> sofort einen Vergleich. So können Sie NotepadEX auch als Diff-Werkzeug für Git verwenden.</p>
+
+<h2>Den Vergleich lesen und nutzen</h2>
+<ul>
+<li>Der andere Text steht links, Ihr Dokument rechts; <b>Swap Sides</b> tauscht die Seiten.</li>
+<li>Entfernte Zeilen sind rot, hinzugefügte grün, geänderte Zeilen stehen auf beiden Seiten mit hervorgehobenen geänderten Wörtern, und schraffierte Lücken zeigen, wo eine Seite keine Zeile hat.</li>
+<li><b>Next Change</b> (<kbd>Alt+Down</kbd>) und <b>Previous Change</b> (<kbd>Alt+Up</kbd>) springen von Änderung zu Änderung; das Lineal rechts zeigt alle auf einen Blick.</li>
+<li>Klicken Sie auf den Pfeil zwischen den Spalten, um eine Änderung von der anderen Seite in Ihr Dokument zu übernehmen.</li>
+<li><b>Ignore Whitespace</b> und <b>Ignore Case</b> legen fest, was als Änderung zählt.</li>
+<li>Doppelklicken Sie auf eine Zeile Ihres Dokuments oder drücken Sie <kbd>Esc</kbd>, um dort weiterzuarbeiten; <b>Close Compare</b> beendet den Vergleich.</li>
+</ul>
+
+<h2>Mit einer älteren Version vergleichen</h2>
+<p>Die <a href="/docs/files/local-history/">lokale Historie</a> bewahrt frühere Speicherstände jeder Datei auf. <b>Datei &gt; Local History &gt; Compare with Previous Version</b> vergleicht das Dokument mit dem vorletzten Speicherstand.</p>

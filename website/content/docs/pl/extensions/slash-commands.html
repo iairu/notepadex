@@ -1,0 +1,17 @@
+<!--
+title: Polecenia z ukośnikiem
+seo: Polecenia z ukośnikiem z rozszerzeń w NotepadEX
+description: Uruchamiaj polecenia z ukośnikiem z rozszerzeń Zed w palecie poleceń NotepadEX, z podpowiedziami argumentów, i wstawiaj ich wynik w miejscu kursora.
+-->
+<p>Niektóre rozszerzenia Zed dodają <b>polecenia z ukośnikiem</b> (slash commands): małe polecenia, takie jak <code>/docs</code> lub <code>/fetch</code>, które generują tekst. Zed uruchamia je dla swojego asystenta. NotepadEX uruchamia je bezpośrednio i wstawia ich wynik do dokumentu.</p>
+<figure><img src="/docs-img/slash-commands.webp" alt="Paleta poleceń z wpisanym /echo al i podpowiedzią alpha dla argumentu"><figcaption>Polecenie z ukośnikiem z podpowiedzią argumentu.</figcaption></figure>
+
+<h2>Uruchamianie polecenia z ukośnikiem</h2>
+<ol class="steps" data-howto="Uruchamianie polecenia z ukośnikiem z rozszerzenia w NotepadEX">
+<li>Naciśnij <kbd>Ctrl+Shift+P</kbd> i zastąp <code>&gt;</code> znakiem <code>/</code> lub wybierz <b>Extensions &gt; Slash Commands...</b>. Paleta wyświetla polecenia z ukośnikiem z włączonych rozszerzeń.</li>
+<li>Wybierz jedno lub wpisz jego nazwę, a potem wpisz argumenty. Jeśli rozszerzenie oferuje podpowiedzi dla argumentu, są one wyświetlane podczas pisania: wybierz jedną klawiszami strzałek i <kbd>Tab</kbd> lub <kbd>Enter</kbd>.</li>
+<li>Naciśnij <kbd>Enter</kbd>, aby je uruchomić. Wynik zostanie wstawiony w miejscu kursora, jako jeden krok, który można cofnąć.</li>
+</ol>
+<p>Polecenie z ukośnikiem działa w kodzie WebAssembly rozszerzenia, a niektóre pobierają dane z internetu. Wiersz stanu informuje, gdy polecenie jest wykonywane.</p>
+<p>Rozszerzenia z poleceniami z ukośnikiem znajdziesz w <a href="/docs/extensions/zed-extensions/">Extensions Manager</a>: wybierz <b>slash-commands</b> na liście rozwijanej obok pola wyszukiwania.</p>
+<div class="callout"><p>Polecenia z ukośnikiem wymagają programu na komputer. Pozostałe tryby palety opisuje strona <a href="/docs/customize/title-bar-and-palette/">Pasek tytułu i paleta poleceń</a>.</p></div>
