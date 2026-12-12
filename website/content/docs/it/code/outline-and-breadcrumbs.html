@@ -1,0 +1,26 @@
+<!--
+title: Elenco funzioni, struttura e breadcrumb
+nav: Struttura e breadcrumb
+seo: Elenco funzioni, struttura e breadcrumb
+description: Naviga nel codice con il pannello Elenco funzioni, i breadcrumb sopra l'editor, la struttura con @ e i simboli del progetto con # nella palette dei comandi.
+-->
+<p>NotepadEX mostra la struttura di un file, cioè funzioni, classi, titoli e sezioni, in tre posti che condividono un'unica struttura. Questa viene dall'albero sintattico per i linguaggi che hanno query di struttura, dal language server per gli altri, e come ultima risorsa dai parser dell'Elenco funzioni di Notepad++.</p>
+
+<h2>Elenco funzioni</h2>
+<p><b>Visualizza &gt; Elenco funzioni</b> apre un pannello con la struttura del documento corrente. Fai clic su un elemento per andarci. La casella in alto filtra l'elenco mentre scrivi, e i pulsanti passano dall'ordine del file all'ordine alfabetico.</p>
+<figure><img src="/docs-img/function-list-lsp.webp" alt="Il pannello Elenco funzioni a destra di un file Rust, che elenca la struct Point, i suoi campi e le funzioni add e main"><figcaption>L'Elenco funzioni di un file Rust.</figcaption></figure>
+
+<h2>Breadcrumb</h2>
+<p>La barra sopra ogni vista mostra dove si trova il cursore: il percorso del file, a partire dalla cartella dell'area di lavoro se ne fa parte, seguito dagli elementi intorno al cursore, come <code>impl Display for Point › fn fmt</code>. Fai clic su un elemento per andarci, oppure sul percorso per aprire la struttura del file nella palette dei comandi. <b>Visualizza &gt; Breadcrumbs</b> mostra o nasconde la barra.</p>
+<figure><img src="/docs-img/breadcrumbs.webp" alt="La barra dei breadcrumb sopra un file Rust che mostra il percorso del file, impl fmt::Display for Point e il metodo fmt, con un tooltip su un elemento"><figcaption>I breadcrumb sopra l'editor.</figcaption></figure>
+
+<h2>La struttura nella palette</h2>
+<p>Premi <kbd>Ctrl+Shift+P</kbd> e digita <code>@</code> per elencare i simboli del documento; continua a scrivere per filtrare, e premi <kbd>Enter</kbd> per andarci. Digita invece <code>#</code> per cercare tra i simboli dell'intero progetto, cosa che richiede un <a href="/docs/code/language-servers/">language server</a>.</p>
+<figure><img src="/docs-img/outline-palette.webp" alt="La palette dei comandi dopo aver digitato @, che elenca pub struct Point, i suoi campi, impl Display for Point, fn fmt, mod geometry e fn main con i numeri di riga"><figcaption><code>@</code> elenca la struttura con i numeri di riga.</figcaption></figure>
+
+<h2>Elenco documenti e Mappa documento</h2>
+<ul>
+<li><b>Visualizza &gt; Elenco documenti</b> elenca i documenti aperti in un pannello, con la loro estensione; fai clic su uno per passarci.</li>
+<li><b>Visualizza &gt; Mappa documento</b> mostra una miniatura dell'intero documento; fai clic o trascina al suo interno per scorrere.</li>
+</ul>
+<figure><img src="/docs-img/panel-document-list.webp" alt="Il pannello Elenco documenti a sinistra con tre file aperti, e la Mappa documento a destra con una miniatura del codice"><figcaption>Elenco documenti a sinistra, Mappa documento a destra.</figcaption></figure>

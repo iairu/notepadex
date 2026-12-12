@@ -1,0 +1,39 @@
+<!--
+title: Tisk a uložení do PDF
+nav: Tisk
+seo: Tisk dokumentu nebo jeho uložení do PDF
+description: Tiskněte dokumenty z NotepadEX i s barvami syntaxe, čísly řádků, okraji, záhlavím a zápatím, nebo je uložte jako PDF ve Windows, macOS, Linuxu i na webu.
+-->
+<p><b>Soubor &gt; Tisk...</b> (<kbd>Ctrl+P</kbd>) vytiskne aktivní dokument s barvami syntaxe a s rozvržením podle nastavení v <b>Nastavení &gt; Volby &gt; Tisk</b>.</p>
+
+<h2>Tisk nebo uložení do PDF</h2>
+<p>NotepadEX převede dokument na stránku připravenou k tisku a otevře ji ve vašem webovém prohlížeči spolu s jeho tiskovým dialogem. Ten nabízí všechny tiskárny ve vašem počítači a v každém systému i <b>Uložit jako PDF</b>, takže tisk funguje všude stejně.</p>
+<figure><img src="/docs-img/print-page.webp" alt="Vytištěná stránka souboru v Rustu s čísly řádků a barvami syntaxe, cestou k souboru a datem v záhlaví a číslem stránky v zápatí"><figcaption>Vytištěná stránka se záhlavím a zápatím.</figcaption></figure>
+<div class="os">
+<div data-os="windows,mac,linux" data-label="Desktop"><p>Stránka se otevře ve vašem výchozím prohlížeči. Vyberte tiskárnu, nebo <b>Uložit jako PDF</b> (ve Windows funguje i <b>Microsoft Print to PDF</b>), a tiskněte.</p></div><!-- /panel -->
+<div data-os="web" data-label="Webová aplikace"><p>Stránka se otevře v nové kartě prohlížeče. Pokud se nic neotevře, povolte pro web vyskakovací okna a tiskněte znovu.</p></div><!-- /panel -->
+</div><!-- /os -->
+<p><b>Soubor &gt; Tisknout teď</b> vytiskne stejnou stránku, aniž by se nejprve zastavil u voleb; v praxi oba příkazy skončí v dialogu prohlížeče.</p>
+
+<h2>Nastavení tisku</h2>
+<p><b>Nastavení &gt; Volby &gt; Tisk</b> má stejné volby jako v Notepad++:</p>
+<figure><img src="/docs-img/prefs-print.webp" alt="Stránka Tisk ve Volbách s čísly řádků, možnostmi barev, okraji a částmi záhlaví a zápatí"><figcaption>Volby &gt; Tisk.</figcaption></figure>
+<ul>
+<li><b>Tisknout čísla řádků</b>: čísla řádků vlevo od každého řádku.</li>
+<li><b>Znak 0x0C (formfeed) zalomí stránku</b>: znak posunu stránky (<code>\f</code>) začne novou stránku.</li>
+<li><b>Možnosti barev</b>: <b>WYSIWYG (tak jak to vidíte)</b> (jako na obrazovce, včetně pozadí), <b>Inverzně</b>, <b>Černobíle</b> nebo <b>Žádná barva na pozadí</b> (barvy na bílém papíře).</li>
+<li><b>Nastavení okrajů (v milimetrech)</b>. Hodnota 0 nechá okraj na tiskárně.</li>
+<li><b>Záhlaví a zápatí</b>: levá, prostřední a pravá část, každá podle potřeby tučně nebo kurzívou.</li>
+</ul>
+<h3>Proměnné v záhlaví a zápatí</h3>
+<p>Vyberte proměnnou v poli <b>Varianty:</b> a kliknutím na <b>Přidat</b> ji vložte do části. Opakují se na každé vytištěné stránce:</p>
+<table>
+<thead><tr><th>Proměnná</th><th>Vytiskne se jako</th></tr></thead>
+<tbody>
+<tr><td><code>$(FULL_CURRENT_PATH)</code></td><td>Úplná cesta k souboru</td></tr>
+<tr><td><code>$(FILE_NAME)</code></td><td>Název souboru</td></tr>
+<tr><td><code>$(CURRENT_PRINTING_PAGE)</code></td><td>Číslo stránky</td></tr>
+<tr><td><code>$(SHORT_DATE)</code>, <code>$(LONG_DATE)</code>, <code>$(TIME)</code></td><td>Datum a čas tisku</td></tr>
+</tbody>
+</table>
+<p>Z terminálu vytiskne <code>notepadex -quickPrint file.txt</code> soubor a zase se zavře.</p>

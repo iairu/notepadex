@@ -1,0 +1,39 @@
+<!--
+title: Plugin Notepad++ dan Admin Plugin
+nav: Plugin Notepad++
+seo: Memakai plugin Notepad++ di NotepadEX
+description: Pasang plugin Notepad++ di Windows dengan Admin Plugin, pakai MIME Tools, Converter, dan NppExport bawaan di mana saja, dan temukan pengaturan plugin.
+-->
+<p>Menu <b>Plugin</b> berfungsi seperti di Notepad++. Tiga plugin yang disertakan bersama Notepad++ sudah terpasang di NotepadEX di setiap sistem, dan di Windows NotepadEX memuat DLL plugin yang ditulis untuk Notepad++.</p>
+
+<h2 id="bundled">Plugin bawaan</h2>
+<table>
+<thead><tr><th>Plugin</th><th>Perintah</th></tr></thead>
+<tbody>
+<tr><td>MIME Tools</td><td>Encode dan decode Base64 (dengan padding, per baris, ketat, aman untuk URL), Quoted-printable, encode dan decode URL, decode SAML</td></tr>
+<tr><td>Converter</td><td>ASCII ke HEX, HEX ke ASCII, dan Conversion Panel antara ASCII, desimal, heksadesimal, oktal, dan biner</td></tr>
+<tr><td>NppExport</td><td>Ekspor ke RTF atau HTML, atau salin RTF, HTML, atau keduanya ke papan klip, dengan warna sintaksnya</td></tr>
+</tbody>
+</table>
+<p>Plugin-plugin ini bekerja pada pilihan, atau pada seluruh dokumen bila tidak ada yang dipilih, di program desktop maupun aplikasi web.</p>
+
+<h2 id="dll">DLL plugin Notepad++</h2>
+<div class="os">
+<div data-os="windows" data-label="Windows">
+<ol class="steps" data-howto="Memasang plugin Notepad++ di NotepadEX">
+<li>Pilih <b>Plugin &gt; Admin Plugin...</b>.</li>
+<li>Tab <b>Tersedia</b> mencantumkan plugin dari daftar plugin Notepad++ sendiri, untuk prosesor Anda (x64 atau ARM64). Centang yang Anda inginkan lalu klik <b>Pasang</b>.</li>
+<li>Jalankan ulang NotepadEX. Plugin-plugin itu muncul di menu <b>Plugin</b>, dengan perintah dan pengaturannya sendiri.</li>
+</ol>
+<p>Tab <b>Pembaruan</b> menawarkan versi yang lebih baru, dan <b>Terpasang</b> mencantumkan apa yang Anda miliki, siap untuk dihapus. Untuk menambahkan DLL plugin yang Anda unduh sendiri, taruh di <code>plugins\&lt;Name&gt;\&lt;Name&gt;.dll</code> pada folder di bawah ini lalu jalankan ulang.</p>
+<p>Plugin dimuat dari folder <code>plugins</code> di samping <code>notepadex.exe</code>, seperti yang dilakukan Notepad++, dan dari <code>%APPDATA%\NotepadEX\plugins</code>, tempat Admin Plugin memasangnya. Pengaturannya disimpan di <code>%APPDATA%\NotepadEX\plugins\Config</code>.</p>
+<div class="callout"><p>NotepadEX menjawab API plugin Notepad++ (pesan <code>NPPM_*</code> dan <code>SCI_*</code> Scintilla) sendiri, tanpa jendela Scintilla. Sebagian besar plugin berfungsi, tetapi plugin yang menggambar ke jendela milik Notepad++ sendiri mungkin tidak. Jika ada yang bermasalah, jalankan sekali dengan <code>notepadex -noPlugin</code> dan <a href="{{newissue}}">beri tahu kami lewat issue</a>.</p></div>
+</div><!-- /panel -->
+<div data-os="mac,linux" data-label="macOS dan Linux">
+<p>Plugin Notepad++ adalah DLL Windows, jadi tidak bisa berjalan di macOS atau Linux. Plugin bawaan di atas tetap ada, dan <a href="/docs/extensions/zed-extensions/">ekstensi Zed</a> melakukan sebagian besar hal yang dilakukan plugin lain. Di sistem-sistem ini, Admin Plugin mencantumkan dan memasang ekstensi Zed.</p>
+</div><!-- /panel -->
+<div data-os="web" data-label="Aplikasi web">
+<p>Aplikasi web hanya punya plugin bawaan.</p>
+</div><!-- /panel -->
+</div><!-- /os -->
+<p>Di Admin Plugin, ekstensi Zed berada di samping DLL: registri ekstensi mengisi <b>Tersedia</b> dan <b>Pembaruan</b>, dan ekstensi yang tidak bisa dibaca ada di <b>Tidak kompatibel</b>. <b>Pengaturan &gt; Impor &gt; Impor plugin...</b> memasang ekstensi dari folder yang berisi <code>extension.toml</code>.</p>

@@ -1,0 +1,55 @@
+<!--
+title: Git
+seo: Git: ändringar, stage, commit, push, blame
+description: Använd git i NotepadEX: ändrade rader i marginalen, grenen i statusfältet, Git-panelen för stage, commit, pull och push, samt diff och blame.
+-->
+<p>När en fil ligger i ett git-repo visar NotepadEX vad som har ändrats och låter dig göra en commit utan att lämna redigeraren. Den kör <code>git</code>-programmet som är installerat på datorn, i bakgrunden, så redigeraren behöver aldrig vänta på det.</p>
+<figure><img src="/docs-img/git-panel.webp" alt="Git-panelen till vänster med grenen main, knapparna Pull, Push och Fetch, en ruta för commit-meddelande och listor över stagade och ändrade filer, samt ändringsmarkeringar i redigerarens marginal"><figcaption>Git-panelen och ändringsmarkeringarna i marginalen.</figcaption></figure>
+
+<h2>I marginalen och statusfältet</h2>
+<ul>
+<li>Rader som lagts till sedan senaste commit markeras med grönt i marginalen, ändrade rader med blått, och en röd markering visar var rader har tagits bort.</li>
+<li><b>Git &gt; Next Change</b> och <b>Previous Change</b> hoppar mellan dem.</li>
+<li>Statusfältet visar grenen.</li>
+<li>I panelen Mapp som arbetsyta färgas filerna efter sin git-status.</li>
+</ul>
+
+<h2>Git-panelen</h2>
+<p><b>Visa &gt; Git &gt; Git Panel</b> öppnar panelen:</p>
+<ul>
+<li><b>Pull</b>, <b>Push</b> och <b>Fetch</b> högst upp, tillsammans med grenens namn.</li>
+<li><b>Changes</b>: de ändrade filerna, märkta M (ändrad), A (tillagd), D (borttagen) eller R (namnbytt). Välj <b>Stage</b> för en fil, eller <b>Stage all</b>. Klicka på en fil för att öppna den.</li>
+<li><b>Staged Changes</b>: det som nästa commit innehåller. <b>Unstage</b> för en fil eller <b>Unstage all</b>.</li>
+<li>Skriv ett meddelande och klicka på <b>Commit</b> för att göra en commit av de stagade ändringarna, eller på <b>Commit All</b> för att staga alla ändringar, även nya filer, och göra en commit.</li>
+</ul>
+
+<h2>En fils historik</h2>
+<p>Menyn <b>Visa &gt; Git</b>, och paletten som <b>Git: …</b>, har också:</p>
+<table>
+<thead><tr><th>Kommando</th><th>Vad det gör</th></tr></thead>
+<tbody>
+<tr><td>Diff of Current File</td><td>Ändringarna sedan senaste commit, i en ny flik</td></tr>
+<tr><td>Blame of Current File</td><td>Vem som senast ändrade varje rad, och när</td></tr>
+<tr><td>History of Current File</td><td>De commits som har ändrat filen</td></tr>
+<tr><td>Stage / Unstage Current File</td><td>Utan att öppna panelen</td></tr>
+<tr><td>Refresh</td><td>Läser in repot på nytt</td></tr>
+</tbody>
+</table>
+<p>För att se ändringarna sida vid sida använder du <b>Visa &gt; Compare &gt; Compare with Last Commit</b>; se <a href="/docs/code/compare/">Jämför</a>.</p>
+
+<h2>Vad du behöver</h2>
+<div class="os">
+<div data-os="windows">
+<p>Installera <a href="https://git-scm.com/download/win">Git for Windows</a>. För repon i en WSL-distribution använder NotepadEX distributionens egen git; se <a href="/docs/code/wsl/">WSL</a>.</p>
+</div><!-- /panel -->
+<div data-os="mac">
+<p>git följer med Apples kommandoradsverktyg: kör <code>xcode-select --install</code> en gång, eller installera det med Homebrew.</p>
+</div><!-- /panel -->
+<div data-os="linux">
+<p>Installera git från din distribution, till exempel <code>sudo apt install git</code>.</p>
+</div><!-- /panel -->
+<div data-os="web">
+<p>Webbappen har ingen git.</p>
+</div><!-- /panel -->
+</div><!-- /os -->
+<p>Pull och push använder gits egna inloggningsuppgifter, precis som på kommandoraden. Grenar, sammanslagningar och rebase finns inte i NotepadEX än: använd <a href="/docs/code/terminal/">terminalen</a> för dem.</p>

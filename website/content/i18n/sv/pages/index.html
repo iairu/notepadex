@@ -1,0 +1,113 @@
+title: NotepadEX
+url: /
+summary: NotepadEX är Anteckningar ombyggt i Rust: välkända menyer och kortkommandon, syntaxmarkering, radbrytning, kommandopalett och Zed-teman. Fritt, GPL-3.0.
+seotitle: NotepadEX: Anteckningar ombyggt i Rust, gratis och öppen källkod
+updated: 2026-12-10
+---
+<section class="hero">
+  <p class="label">Anteckningar, ombyggt i Rust</p>
+  <h1 class="display">Anteckningsblocket, utökat.</h1>
+  <p class="lead">Varje meny, dialogruta och kortkommando där du väntar dig dem. En enda inbyggd Rust-kodbas under ytan.</p>
+  <p class="actions"><a class="button primary" href="{{latest}}">Ladda ner v{{version}}</a><a class="button" href="/app/">Öppna webbappen</a><a class="button" href="{{repo}}">Källkod</a></p>
+</section>
+
+<figure class="shot">
+  <picture>
+    <source type="image/webp" srcset="/shots/hero-1100.webp 1100w, /shots/hero-2200.webp 2200w" sizes="(max-width: 860px) 100vw, 720px">
+    <img src="/shots/hero-1100.png" width="1100" height="700" alt="NotepadEX med temat Catppuccin Mocha: en CSS-fil med syntaxmarkering och radbrytning, menyraden, verktygsfältet och flikarna, och kommandopaletten öppen i namnlisten med sökningen ”word wrap”." fetchpriority="high" decoding="async">
+  </picture>
+  <figcaption class="small">Kommandopaletten i namnlisten hittar varje menykommando och varje inställning. Nedanför finns menyerna, verktygsfältet och flikarna, en stilmall färgad av tree-sitter med radbrytning påslagen, och temat Catppuccin Mocha från Zeds tilläggsregister.</figcaption>
+</figure>
+
+<h2 class="heading">Vad är NotepadEX</h2>
+<p>NotepadEX är en kostnadsfri källkodsredigerare och ersättare för Anteckningar: skriven i Rust, med alla klassiska redigeringsfunktioner. Den släpps under GNU General Public License, version 3. Den körs i Windows, macOS, Linux och i webbläsaren.</p>
+<p>Det första målet är en komplett klassisk redigerare. Sök i filer, Dokumentkarta, Funktionslista, Makro, Session, Inställningar: var och en behåller sitt namn, sin plats och sitt beteende. EX står för extended och extensible, utökad och utbyggbar. När det är klart byggs nya funktioner och nya plattformar ovanpå.</p>
+
+<div class="notice">
+  <p class="label">Status: tidig utveckling</p>
+  <p>Den första offentliga versionen, <a href="{{latest}}">v{{version}}</a>, finns för Windows, macOS och Linux. Du kan också köra NotepadEX i <a href="/app/">webbappen</a>, eller <a href="/downloads/#build-from-source">bygga det från källkod</a>. Porteringen skrivs just nu, och den här webbplatsen listar varje del när den blir klar. En funktion som inte har porterats än kallas ”inte porterad än”.</p>
+</div>
+
+<h2 class="heading" id="features">Det här fungerar i dag</h2>
+<div class="features">
+  <section>
+    <h3 class="heading sub">Den klassiska layouten</h3>
+    <p>Hela menyraden, verktygsfältet, flikarna och statusfältet, med varje etikett och kortkommando på plats. Alla 70 dialogrutor, och Inställningar med varje kontroll på sin plats.</p>
+  </section>
+  <section>
+    <h3 class="heading sub">Kommandopalett</h3>
+    <p>Mitten av namnlisten är en palett i VS Code-stil. <kbd>Ctrl+Shift+P</kbd> söker bland alla menykommandon, högerklicksmenyval och inställningar, byter mellan dokument, och <code>:</code> går till en rad.</p>
+  </section>
+  <section>
+    <h3 class="heading sub">Syntaxmarkering</h3>
+    <p>tree-sitter-grammatiker för 54 språk, med språk inuti språk: skript och stilar i HTML, kodblocken i Markdown. Färgerna kommer från Stilkonfigurering och dess 22 teman, eller från ett tilläggstema.</p>
+  </section>
+  <section>
+    <h3 class="heading sub">Radbrytning</h3>
+    <p>Visa &gt; Radbrytning bryter långa rader vid fönsterkanten efter ett blanksteg. Upp, Ned och Page-tangenterna flyttar per synlig rad, och radnumren står kvar på radens första rad.</p>
+  </section>
+  <section>
+    <h3 class="heading sub">Zed-teman och tillägg</h3>
+    <p>Menyn Extensions installerar teman, språk och kodsnuttar från Zeds tilläggsregister, till exempel Catppuccin. Ett tema färgar hela fönstret, även namnlisten. Insticksprogram är en separat sak och har inte porterats än.</p>
+  </section>
+  <section>
+    <h3 class="heading sub">Flera markörer och kolumnredigering</h3>
+    <p><kbd>Ctrl</kbd>+klick lägger till markörer, <kbd>Alt</kbd>+dra markerar en kolumn, och Multimarkera nästkommande markerar nästa träff. Kolumnredigeraren infogar text och talföljder.</p>
+  </section>
+  <section>
+    <h3 class="heading sub">Språkservrar</h3>
+    <p>Fel understrukna medan du skriver, hjälp vid hovring, komplettering och Ctrl+klick för att gå till en definition, från varje språks språkserver. NotepadEX erbjuder sig att installera en server som saknas.</p>
+  </section>
+  <section>
+    <h3 class="heading sub">Paneler</h3>
+    <p>Mapp som arbetsyta, Dokumentlista, Dokumentkarta och Funktionslista, dockade vid fönstrets sidor.</p>
+  </section>
+  <section>
+    <h3 class="heading sub">Sessioner och Dropbox-synk</h3>
+    <p>Varje fönster öppnas igen med sina dokument, även osparad text. Länka Dropbox så följer filerna du har öppna med till dina andra datorer och till webbappen. Stäng en fil så lämnar den molnet.</p>
+  </section>
+  <section>
+    <h3 class="heading sub">Flikar, fönster och makron</h3>
+    <p>Dra en flik till ett annat fönster eller ut till ett nytt. Spela in, spara och spela upp makron, och kör ett makro många gånger. Övervakning följer en loggfil medan den växer.</p>
+  </section>
+</div>
+
+<figure class="shot">
+  <picture>
+    <source type="image/webp" srcset="/shots/panels-1100.webp 1100w, /shots/panels-2200.webp 2200w" sizes="(max-width: 860px) 100vw, 720px">
+    <img src="/shots/panels-1100.png" width="1100" height="700" alt="NotepadEX med panelen Dokumentlista till vänster, panelen Funktionslista till höger och en JavaScript-fil mellan dem, radbruten och färgad, med språkservern namngiven i statusfältet." loading="lazy" decoding="async">
+  </picture>
+  <figcaption class="small">Dokumentlista och Funktionslista dockade bredvid redigeraren. Statusfältet visar språket och dess språkserver som körs.</figcaption>
+</figure>
+
+<h2 class="heading">Mål</h2>
+<ol>
+  <li><strong>En komplett klassisk redigerare.</strong> Varje funktion, varje dialogruta och varje menyval, ända ner till var varje kontroll sitter i fönstret Inställningar.</li>
+  <li><strong>Utökad.</strong> Därefter nya funktioner ovanpå. Insticksprogram, teman och porteringar är fullvärdiga.</li>
+  <li><strong>Överallt.</strong> Windows först. Andra plattformar följer.</li>
+</ol>
+
+<h2 class="heading" id="faq">Frågor och svar</h2>
+
+<h3 class="heading sub faq-q">Är NotepadEX gratis?</h3>
+<p>Ja. NotepadEX är fri programvara under GNU General Public License, version 3. Du får använda det hemma och på jobbet, även kommersiellt, och du får läsa och ändra dess källkod.</p>
+
+<h3 class="heading sub faq-q">Kan jag ladda ner NotepadEX i dag?</h3>
+<p>Ja. Version {{version}} har ett installationsprogram (.msi) och en portabel zip-fil för 64-bitars Windows 10 eller senare, en macOS-app för Apple silicon och Intel, och ett .deb-paket och ett portabelt arkiv för 64-bitars Linux, på <a href="/downloads/">nedladdningssidan</a>. Det är en tidig version och är inte kodsignerad än.</p>
+
+<h3 class="heading sub faq-q">Körs NotepadEX i en webbläsare?</h3>
+<p>Ja. <a href="/app/">Webbappen</a> är samma program kompilerat till WebAssembly. Den har de 30 mest använda grammatikerna i stället för 54, och den kan läggas till på hemskärmen på en telefon eller surfplatta. Språkservrar kräver skrivbordsprogrammet.</p>
+
+<h3 class="heading sub faq-q">Fungerar mina insticksprogram, teman och inställningar?</h3>
+<p>Teman gör det: 22 teman för Stilkonfigurering är inbyggda, och en temafil i inställningsmappen plockas upp. Insticksprogram, användardefinierade språk och översättningar har inte porterats än. <a href="/resources/">Resurssidan</a> visar läget för var och en.</p>
+
+<h3 class="heading sub faq-q">Körs NotepadEX i macOS eller Linux?</h3>
+<p>Ja. Windows är den första plattformen, och version {{version}} finns också som macOS-app och som Linux-paket. Webbappen körs i alla aktuella webbläsare.</p>
+
+<h3 class="heading sub faq-q">Vad betyder EX?</h3>
+<p>EX står för extended och extensible, utökad och utbyggbar. NotepadEX gör först den klassiska redigeraren komplett, funktion för funktion, och lägger sedan till nya funktioner och plattformar.</p>
+
+<h3 class="heading sub faq-q">Varför Rust?</h3>
+<p>Klassiska redigerare är ofta skrivna i C++ mot Win32-API:et, vilket binder dem till Windows. En enda inbyggd Rust-kodbas behåller samma gränssnitt och når ändå andra plattformar och kan växa med nya funktioner.</p>
+
+<p>Följ arbetet i <a href="/news/">nyheterna</a>, läs <a href="{{repo}}">källkoden</a>, eller se logotypen och färgerna i <a href="/brand/">varumärkesboken</a>.</p>

@@ -1,0 +1,47 @@
+<!--
+title: Rozšírenia pre Zed
+seo: Inštalácia rozšírení pre Zed v NotepadEX
+description: Prezerajte a inštalujte rozšírenia pre Zed v NotepadEX cez Extensions Manager: motívy, jazyky, gramatiky tree-sitter, jazykové servery a ďalšie.
+-->
+<p>NotepadEX inštaluje rozšírenia pre <a href="https://zed.dev/extensions" rel="noopener">Zed</a> z toho istého registra a v tom istom formáte. Väčšina toho, čo rozšírenie prináša, funguje v NotepadEX rovnako ako v Zede.</p>
+<figure><img src="/docs-img/extensions-manager.webp" alt="Karta Installed v Extensions Manager s Catppuccin, Dracula a Ruby a ich motívmi uvedenými pod každým"><figcaption>Extensions Manager.</figcaption></figure>
+
+<h2 id="install">Inštalácia rozšírenia</h2>
+<ol class="steps" data-howto="Nainštalujte rozšírenie pre Zed v NotepadEX">
+<li>Zvoľte <b>Extensions &gt; Extensions Manager...</b>.</li>
+<li>Otvorte kartu <b>Browse</b>, napíšte názov do poľa <b>Search extensions</b> a stlačte <kbd>Enter</kbd>. Rozbaľovací zoznam vedľa neho (<b>Everything</b>) zúži zoznam podľa toho, čo rozšírenie poskytuje, napríklad motívy alebo jazykové servery.</li>
+<li>Kliknite na <b>Install</b>. Stavový riadok oznámi, keď je nainštalované.</li>
+</ol>
+<p>Karta <b>Installed</b> uvádza vaše rozšírenia a čo každé prináša. <b>Update</b> sa objaví, keď vyjde novšia verzia, a <b>Disable</b>, <b>Enable</b> a <b>Uninstall</b> robia to, čo hovoria. Správa doplnkov v ponuke Doplnky spravuje tie isté rozšírenia v dialógu Notepad++.</p>
+
+<h2 id="provides">Čo môže rozšírenie priniesť</h2>
+<table>
+<thead><tr><th>Poskytuje</th><th>V NotepadEX</th></tr></thead>
+<tbody>
+<tr><td>Motívy</td><td>Zafarbia celé okno; vyberiete ich v <a href="/docs/extensions/themes-and-icon-themes/">Extensions &gt; Theme</a></td></tr>
+<tr><td>Motívy ikon</td><td>Ikony súborov a priečinkov v paneli kariet, Zozname dokumentov a Priečinku ako pracovnom priestore</td></tr>
+<tr><td>Jazyky</td><td>Prípony názvov súborov, značky komentárov a nastavenia tabulátorov, aby sa súbory rozpoznali</td></tr>
+<tr><td>Gramatiky</td><td>Gramatiky tree-sitter, ktoré <a href="/docs/code/syntax-highlighting/">zvýrazňujú</a> jazyky rozšírenia</td></tr>
+<tr><td>Jazykové servery</td><td>Rozšírenie ich nájde alebo stiahne a spustia sa ako <a href="/docs/code/language-servers/">jazykové servery</a></td></tr>
+<tr><td>Lomkové príkazy</td><td>Spúšťajú sa z palety príkazov; pozrite si <a href="/docs/extensions/slash-commands/">Lomkové príkazy</a></td></tr>
+<tr><td>Kontextové servery</td><td>MCP servery spúšťané z <a href="/docs/integrations/context-servers/">Extensions &gt; Context Servers</a></td></tr>
+<tr><td>Ladiace adaptéry</td><td>Používa ich <a href="/docs/code/debugger/">debugger</a></td></tr>
+<tr><td>Snippety</td><td>Načítajú sa a zobrazia v Extensions Manager, zatiaľ sa nepoužívajú</td></tr>
+</tbody>
+</table>
+
+<h2 id="menu">Ponuka Extensions</h2>
+<ul>
+<li><b>Extensions Manager...</b>: prezeranie, inštalácia a správa rozšírení.</li>
+<li><b>Install Dev Extension...</b>: inštalácia rozšírenia z priečinka so súborom <code>extension.toml</code>, ak si chcete vyskúšať to, ktoré píšete.</li>
+<li><b>Open Extensions Folder</b> a <b>Reload Extensions</b>.</li>
+<li><b>Extension Settings</b>: otvorí <code>extension-settings.json</code>, kde jazykové servery a kontextové servery rozšírení dostávajú nastavenia vo forme Zedu.</li>
+<li><b>Slash Commands...</b>, <b>Context Servers...</b>, <b>Theme</b>, <b>Icon Theme</b> a podponuka <b>Debug</b>.</li>
+</ul>
+<div class="os">
+<div data-os="windows" data-label="Windows"><p>Rozšírenia sa inštalujú do <code>%APPDATA%\NotepadEX\extensions</code>.</p></div><!-- /panel -->
+<div data-os="mac" data-label="macOS"><p>Rozšírenia sa inštalujú do <code>~/Library/Application Support/NotepadEX/extensions</code>.</p></div><!-- /panel -->
+<div data-os="linux" data-label="Linux"><p>Rozšírenia sa inštalujú do <code>~/.config/notepadex/extensions</code>.</p></div><!-- /panel -->
+<div data-os="web" data-label="Webová aplikácia"><p>Rozšírenia sú iba v desktopovom programe.</p></div><!-- /panel -->
+</div><!-- /os -->
+<div class="callout warn"><p>Kód rozšírenia beží v izolovanom prostredí WebAssembly, ale jazykové servery, kontextové servery a debuggery, ktoré spúšťa, sú bežné programy vo vašom počítači. Inštalujte rozšírenia od autorov, ktorým dôverujete, rovnako ako v Zede.</p></div>

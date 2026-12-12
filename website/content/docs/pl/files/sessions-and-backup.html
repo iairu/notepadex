@@ -1,0 +1,45 @@
+<!--
+title: Sesje, migawki i kopie zapasowe
+nav: Sesje i kopie zapasowe
+seo: Sesje, migawki sesji i kopie zapasowe
+description: Jak NotepadEX ponownie otwiera pliki i zachowuje niezapisane zmiany między uruchomieniami, zapisuje pliki sesji i tworzy kopie .bak przed nadpisaniem pliku.
+-->
+<p>Zamknij NotepadEX z tuzinem otwartych kart, z których część nigdy nie została zapisana, a następnym razem otworzy je wszystkie ponownie, z kursorem tam, gdzie go zostawiono. Ta strona opisuje ustawienia, które za tym stoją, na stronie <b>Ustawienia &gt; Ustawienia &gt; Kopia zapasowa</b>, oraz pliki sesji, które możesz sam zapisywać i wczytywać.</p>
+
+<figure><img src="/docs-img/prefs-backup.webp" alt="Strona Kopia zapasowa w ustawieniach z opcjami zapamiętywania bieżącej sesji, migawki sesji i cyklicznej kopii co 7 sekund, ścieżką kopii i kopią przy zapisywaniu"><figcaption>Ustawienia &gt; Kopia zapasowa.</figcaption></figure>
+
+<h2 id="remember">Zapamiętywanie sesji</h2>
+<p><b>Pamiętaj bieżącą sesję do następnego uruchomienia</b> (domyślnie włączone) ponownie otwiera pliki, które były otwarte w chwili zamknięcia NotepadEX, w tej samej kolejności, z ich kodowaniem, znakami końca linii i pozycją kursora.</p>
+<p><b>Zapamiętaj niedostępne pliki z poprzedniej sesji</b> zachowuje kartę pliku, którego brakuje przy uruchomieniu, na przykład na niepodłączonym dysku, zamiast ją porzucać.</p>
+<p>Aby jednorazowo uruchomić program bez ostatniej sesji, użyj <code>notepadex -nosession</code>.</p>
+
+<h2 id="snapshot">Migawka sesji i cykliczna kopia zapasowa</h2>
+<p>Gdy włączona jest opcja <b>Włącz zapamiętywanie sesji i cykliczne kopie zapasowe</b> (domyślnie), NotepadEX co kilka sekund (domyślnie co 7, ustawiane obok pola wyboru) zachowuje także niezapisane zmiany oraz dokumenty, które nigdy nie zostały zapisane. Zamknięcie programu nie wywołuje wtedy pytania o zapis: wszystko wraca takie, jakie było, nadal niezapisane, nawet po awarii lub zaniku zasilania.</p>
+<div class="os">
+<div data-os="windows" data-label="Windows"><p>Migawka jest przechowywana w <code>%APPDATA%\NotepadEX\sessions\</code>, wyświetlanym tylko do odczytu jako <b>Ścieżka kopii</b>.</p></div><!-- /panel -->
+<div data-os="mac" data-label="macOS"><p>Migawka jest przechowywana w <code>~/Library/Application Support/NotepadEX/sessions/</code>, wyświetlanym tylko do odczytu jako <b>Ścieżka kopii</b>.</p></div><!-- /panel -->
+<div data-os="linux" data-label="Linux"><p>Migawka jest przechowywana w <code>~/.config/notepadex/sessions/</code>, wyświetlanym tylko do odczytu jako <b>Ścieżka kopii</b>.</p></div><!-- /panel -->
+<div data-os="web" data-label="Aplikacja webowa"><p>Aplikacja webowa zawsze działa w ten sposób: karty i niezapisany tekst są przechowywane w pamięci przeglądarki dla tej witryny. Wyczyszczenie danych witryny w przeglądarce je usuwa.</p></div><!-- /panel -->
+</div><!-- /os -->
+<p>Po wyłączeniu migawki NotepadEX znów zachowuje się jak klasyczny edytor: przy zamykaniu pyta o każdy niezapisany dokument.</p>
+
+<h2 id="session-files">Zapisywanie i wczytywanie plików sesji</h2>
+<p>Plik sesji zawiera listę otwartych plików, dzięki czemu można przełączać się między całymi projektami. <b>Plik &gt; Zapisz sesję...</b> zapisuje otwarte karty do pliku, a <b>Plik &gt; Załaduj sesję...</b> otwiera pliki z sesji. Format jest taki jak w Notepad++, więc sesje z Notepad++ też się wczytują.</p>
+<p>Aby zacząć od pliku sesji, przekaż go z opcją <code>-openSession</code>: <code>notepadex -openSession work.session</code>. Aby przenieść otwarte karty na inny komputer, użyj <a href="/docs/sync/synced-sessions/">synchronizowanych sesji</a>.</p>
+
+<h2 id="backup-on-save">Kopia przy zapisywaniu</h2>
+<p><b>Kopia przy zapisywaniu</b> kopiuje plik tuż przed tym, jak polecenie Zapisz go nadpisze:</p>
+<table>
+<thead><tr><th>Wybór</th><th>Kopia</th></tr></thead>
+<tbody>
+<tr><td>Brak</td><td>Bez kopii (domyślnie)</td></tr>
+<tr><td>Prosta</td><td><code>name.bak</code> obok pliku, zastępowana przy każdym zapisie</td></tr>
+<tr><td>Drobiazgowa</td><td><code>nppBackup/name.YYYY-MM-DD_HHMMSS.bak</code> obok pliku, nowa przy każdym zapisie</td></tr>
+</tbody>
+</table>
+<p>Zaznacz <b>Własny folder kopii</b> i wybierz folder, aby przechowywać kopie w nim. Do historii zapisów, którą można przeglądać i porównywać, zwykle wygodniejsza jest <a href="/docs/files/local-history/">historia lokalna</a>.</p>
+
+<h2 id="network-paths">Ścieżki sieciowe</h2>
+<p>W Windows otwarcie pliku z udziału sieciowego (<code>\\server\share\...</code>) powoduje, że Windows loguje się do tego serwera Twoim kontem, co mogłoby ujawnić Twoje dane logowania serwerowi, któremu nie ufasz. Dlatego, podobnie jak Notepad++, NotepadEX pyta oknem <b>Network Path Warning</b>, zanim sam otworzy taki plik: z ostatniej sesji przy uruchomieniu, z <b>Plik &gt; Załaduj sesję</b>, z obszaru roboczego panelu projektu lub z odnośnika <code>file://</code>. Pliki otwierane samodzielnie przez <b>Plik &gt; Otwórz</b> lub z wiersza poleceń otwierają się bez pytania.</p>
+<figure><img src="/docs-img/network-path-warning.webp" alt="Okno Network Path Warning z pytaniem, czy wczytać plik z udziału sieciowego"><figcaption>Ostrzeżenie o ścieżce sieciowej.</figcaption></figure>
+<p>Twoje odpowiedzi, w tym serwery, na które zawsze zezwalasz, są przechowywane w pliku <code>serverWhiteList.xml</code> w folderze ustawień.</p>

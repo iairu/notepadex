@@ -1,0 +1,46 @@
+<!--
+title: NotepadEX 說明文件
+seo: NotepadEX 說明文件：所有功能一次看懂
+description: NotepadEX 是以 Rust 重新打造的免費原始碼編輯器。本說明文件教你安裝、編輯與搜尋、使用語言伺服器、git、終端機、同步和擴充功能。
+-->
+<p>NotepadEX 是以 Rust 撰寫的免費開放原始碼程式碼編輯器。它擁有經典 Windows 程式碼編輯器的選單、對話方塊和快速鍵，並加入了新一代編輯器的功能：命令選擇區、語言伺服器、終端機、git、偵錯工具、Dropbox 同步、供 AI 助理使用的 MCP 伺服器，以及 Zed 擴充功能。它可以在 Windows、macOS 和 Linux 上執行，也能以網頁版在瀏覽器中使用。</p>
+
+<figure><img src="/docs-img/hero.webp" alt="深色模式下的 NotepadEX，正在以醒目顯示編輯 CSS 檔案；命令選擇區已開啟並輸入 word wrap，列出 View: Word wrap 和兩項相符的設定" loading="eager" fetchpriority="high"><figcaption>NotepadEX 的命令選擇區同時找到一個命令和兩項設定。</figcaption></figure>
+
+<h2>從這裡開始</h2>
+<div class="cards big">
+<a class="card" href="/docs/getting-started/install/"><b>安裝 NotepadEX</b><span>適用於 Windows、macOS 和 Linux 的安裝程式、免安裝版與套件。</span></a>
+<a class="card" href="/docs/getting-started/first-steps/"><b>入門第一步</b><span>視窗介面、開啟與儲存檔案、頁籤，以及各項功能的位置。</span></a>
+<a class="card" href="/docs/getting-started/web-app/"><b>網頁版</b><span>在瀏覽器中使用 NotepadEX，可安裝到手機或電腦上，也能離線使用。</span></a>
+<a class="card" href="/docs/getting-started/coming-from-notepad-plus-plus/"><b>從 Notepad++ 轉換過來</b><span>哪些地方相同、NotepadEX 新增了什麼，以及有哪些不同之處。</span></a>
+</div>
+
+<h2>熱門指南</h2>
+<ul>
+<li><a href="/docs/search/find-and-replace/">尋找與取代</a>、<a href="/docs/search/regular-expressions/">正規表示式</a>和<a href="/docs/search/find-in-files/">在檔案中尋找</a></li>
+<li><a href="/docs/editing/multiple-cursors/">多重游標與縱向編輯</a></li>
+<li><a href="/docs/code/language-servers/">語言伺服器</a>：自動完成、跳至定義、重新命名與診斷</li>
+<li><a href="/docs/customize/title-bar-and-palette/">命令選擇區</a>，也能用來找到任何一項設定</li>
+<li><a href="/docs/sync/dropbox-sync/">用 Dropbox 同步開啟中的文件</a></li>
+<li>透過內建的 MCP 伺服器<a href="/docs/integrations/claude-mcp/">連接 Claude 和其他 AI 助理</a></li>
+<li><a href="/docs/editing/macros/">錄製與播放巨集</a></li>
+<li><a href="/docs/customize/keyboard-shortcuts/">變更鍵盤快速鍵</a></li>
+</ul>
+
+<h2>所有章節</h2>
+<p>頁首下方的頁籤可帶你前往各個章節。每一頁右側都有自己的目錄；若某項操作在 Windows、macOS、Linux 或網頁版上有所不同，頁面上會有平台切換按鈕，顯示適用於你的步驟。按下 <kbd>Ctrl</kbd> <kbd>K</kbd> 或 <kbd>/</kbd> 即可搜尋所有頁面。</p>
+<div class="cards">
+<a class="card" href="/docs/getting-started/"><b>開始使用</b><span>安裝、入門第一步、網頁版、命令列與更新。</span></a>
+<a class="card" href="/docs/editing/"><b>編輯</b><span>頁籤與檢視、多重游標、行操作、自動完成、巨集、書籤與編碼。</span></a>
+<a class="card" href="/docs/search/"><b>搜尋</b><span>尋找與取代、正規表示式、在檔案中尋找，以及搜尋結果面板。</span></a>
+<a class="card" href="/docs/code/"><b>程式碼</b><span>語法醒目提示、語言伺服器、大綱、格式化、工作、終端機、git、偵錯工具、比較與 WSL。</span></a>
+<a class="card" href="/docs/files/"><b>檔案與工作階段</b><span>工作區、工作階段、備份、本機歷程記錄、檢視器、Markdown 預覽與列印。</span></a>
+<a class="card" href="/docs/sync/"><b>同步</b><span>透過 Dropbox 在各裝置間同步開啟中的文件與工作階段。</span></a>
+<a class="card" href="/docs/integrations/"><b>整合</b><span>供 Claude 和其他 AI 助理使用的 MCP 伺服器，以及 NotepadEX 可連接的服務。</span></a>
+<a class="card" href="/docs/extensions/"><b>擴充功能</b><span>Notepad++ 外掛、Zed 擴充功能、主題與斜線命令。</span></a>
+<a class="card" href="/docs/customize/"><b>自訂</b><span>偏好設定、主題、標題列與命令選擇區、工具列、快速鍵、介面語言與無障礙功能。</span></a>
+<a class="card" href="/docs/help/"><b>說明</b><span>在 GitHub 上取得協助、疑難排解、常見問題與新功能。</span></a>
+</div>
+
+<h2>需要協助嗎？</h2>
+<p>有問題、要回報錯誤或有新點子，都請到 GitHub issues。請先搜尋<a href="{{issues}}">現有的 issue</a>，再<a href="{{newissue}}">提出新的 issue</a>，我們會盡快回覆你。在 NotepadEX 中，<b>? &gt; Submit Feedback...</b> 會幫你開啟一個新的 issue。請參閱<a href="/docs/help/get-help/">取得協助</a>。</p>

@@ -1,0 +1,50 @@
+<!--
+title: Geopende documenten synchroniseren met Dropbox
+nav: Dropbox-synchronisatie
+seo: Geopende documenten synchroniseren via Dropbox
+description: Koppel NotepadEX aan Dropbox om je geopende documenten op elk apparaat te hebben: wat er wordt geüpload, hoe conflicten gaan en hoe je ontkoppelt.
+-->
+<p>Met Dropbox-synchronisatie aan wordt elk document dat je in NotepadEX open hebt, bewaard in je Dropbox en geopend op elk apparaat dat aan hetzelfde account is gekoppeld. Typ op je desktop, ga verder op je telefoon in de web-app, en de tekst gaat mee.</p>
+<figure><img src="/docs-img/dropbox-sync.webp" alt="Het venster Dropbox Sync, gekoppeld, met de knoppen Sync now en Unlink"><figcaption>Het venster Dropbox Sync.</figcaption></figure>
+
+<h2 id="turn-on">Dropbox-synchronisatie aanzetten</h2>
+<ol class="steps" data-howto="Dropbox-synchronisatie aanzetten in NotepadEX">
+<li>Kies <b>Instellingen &gt; Dropbox Sync...</b> (of typ <code>Dropbox</code> in het <a href="/docs/customize/title-bar-and-palette/">opdrachtenpalet</a>).</li>
+<li>Klik op <b>Link Dropbox...</b>. Dropbox opent in je browser en vraagt je NotepadEX toegang te geven.</li>
+<li>Sta het toe. Het venster meldt dan hoeveel geopende documenten worden gesynchroniseerd.</li>
+<li>Doe hetzelfde op je andere apparaten, met hetzelfde Dropbox-account.</li>
+</ol>
+<div class="os">
+<div data-os="windows,mac,linux" data-label="Desktop"><p>De pagina van Dropbox opent in je standaardbrowser, en NotepadEX gaat vanzelf verder zodra je toegang geeft. Opent er geen pagina, klik dan op <b>Copy address</b> en plak het adres in je browser; toont Dropbox daarna een code, plak die dan in NotepadEX en klik op <b>Finish</b>. De koppeling wordt bewaard in <code>sync.json</code> in de instellingenmap, alleen leesbaar voor jou.</p></div><!-- /panel -->
+<div data-os="web" data-label="Web-app"><p>De web-app gaat naar de pagina van Dropbox en komt terug op <code>notepadex.com/app/</code> zodra je toegang geeft. De koppeling wordt bewaard in de opslag van de browser voor de site.</p></div><!-- /panel -->
+</div><!-- /os -->
+
+<h2 id="what-syncs">Wat er wordt gesynchroniseerd</h2>
+<ul>
+<li>Een document openen uploadt het. Bewerken uploadt de nieuwe tekst ongeveer een seconde na je laatste toetsaanslag.</li>
+<li><b>Een document sluiten verwijdert het uit Dropbox</b> en sluit het op de andere apparaten.</li>
+<li>NotepadEX afsluiten, de browser sluiten of de pagina opnieuw laden is geen sluiten: de documenten blijven in Dropbox en zijn de volgende keer weer open, hier of ergens anders.</li>
+<li>Alleen de geopende documenten worden geüpload. NotepadEX ziet alleen zijn eigen map, <code>Dropbox/Apps/NotepadEX</code>, en verder niets in je account.</li>
+<li>Een onaangeroerd, leeg <b>nieuw 1</b> wordt niet gesynchroniseerd. Een document dat groter is dan <b>Largest file to sync</b> (in hetzelfde venster, in MB) blijft op het apparaat waar het staat.</li>
+<li>Wijzigingen van andere apparaten worden om de paar seconden opgehaald. <b>Sync now</b> haalt ze meteen op.</li>
+</ul>
+
+<h2 id="conflicts">Bewerkingen op twee apparaten</h2>
+<table>
+<thead><tr><th>Wat er gebeurt</th><th>Resultaat</th></tr></thead>
+<tbody>
+<tr><td>Een ander apparaat opent, bewerkt of hernoemt een document</td><td>Er opent een tabblad, de tekst verandert (als één stap die je ongedaan kunt maken) of de naam verandert</td></tr>
+<tr><td>Een ander apparaat sluit een document</td><td>Het tabblad sluit. Heeft het wijzigingen die op dit apparaat niet in een bestand zijn opgeslagen, dan blijft het open en stopt de synchronisatie totdat je het bewerkt</td></tr>
+<tr><td>Hetzelfde document wordt op twee apparaten bewerkt voordat ze synchroniseren</td><td>Er gaat niets verloren: het apparaat dat als tweede synchroniseert, houdt zijn tekst en krijgt de andere als tabblad met de naam <b>name (conflicted copy)</b></td></tr>
+<tr><td>Een apparaat sluit een document waarin een ander apparaat nog niet-gesynchroniseerde bewerkingen heeft</td><td>De bewerkingen winnen en het document komt terug</td></tr>
+<tr><td>Je bent offline</td><td>Je werkt gewoon door; alles wordt verstuurd bij de volgende geslaagde synchronisatie</td></tr>
+<tr><td>Een document is een bestand op deze computer</td><td>Andere apparaten krijgen het als document zonder bestand. Hun bewerkingen komen hier binnen en worden naar het bestand geschreven als je opslaat</td></tr>
+</tbody>
+</table>
+<div class="callout"><p>Als twee apparaten op precies hetzelfde moment in hetzelfde document typen, eindigt dat in een conflicted copy: NotepadEX voegt de twee teksten niet samen. Vergelijk ze met <a href="/docs/code/compare/">Beeld &gt; Compare &gt; Compare with Document</a>.</p></div>
+
+<h2 id="unlink">Dropbox ontkoppelen</h2>
+<p>Kies <b>Instellingen &gt; Dropbox Sync...</b> en klik op <b>Unlink</b>. De documenten blijven open op dit apparaat en blijven in je Dropbox; ze worden alleen niet meer gesynchroniseerd. Om de toegang van NotepadEX helemaal in te trekken, verwijder je het onder <b>Connected apps</b> in de instellingen van je Dropbox-account.</p>
+
+<h2 id="sessions">Vensters en sessies</h2>
+<p>Met synchronisatie aan is elk NotepadEX-venster een sessie in Dropbox, zodat een ander apparaat dezelfde set tabbladen kan openen. Zie <a href="/docs/sync/synced-sessions/">Gesynchroniseerde sessies</a>. Kan de ingebouwde Dropbox-app ooit geen accounts meer koppelen, <a href="/docs/sync/own-dropbox-app/">gebruik dan een eigen Dropbox-app</a>.</p>

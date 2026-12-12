@@ -1,0 +1,26 @@
+<!--
+title: WSL (Windows Subsystem for Linux)
+nav: WSL
+seo: WSL-bestanden bewerken vanuit Windows
+description: Gebruik NotepadEX op Windows met bestanden in WSL: open ze vanuit een Linux-shell en gebruik de git, language servers en shell van de distributie.
+-->
+<p>Op Windows werkt NotepadEX met de bestanden van WSL-distributies (Windows Subsystem for Linux) zoals VS Code en Zed dat doen: de editor draait op Windows, en de programma's die Linux nodig hebben, git, language servers en de shell, draaien binnen de distributie.</p>
+
+<h2>Bestanden openen</h2>
+<ul>
+<li><b>Vanuit een WSL-shell:</b> typ <code>notepadex file.txt</code>, of <code>notepadex .</code> voor de bestanden van een map. Het installatieprogramma zet de map <code>bin</code> van NotepadEX op de Windows-<code>PATH</code>, die WSL aan de <code>PATH</code> van elke distributie toevoegt; het script <code>notepadex</code> daarin zet Linux-paden om in Windows-paden en start NotepadEX zonder de shell bezet te houden. Bij de draagbare .zip voeg je de map <code>bin</code> zelf aan <code>PATH</code> toe.</li>
+<li><b>Vanuit Windows:</b> Bestand &gt; Openen, Map als werkruimte en de opdrachtregel accepteren paden als <code>\\wsl.localhost\&lt;distro&gt;\…</code> en <code>\\wsl$\&lt;distro&gt;\…</code>. Die staan op je eigen computer, dus er verschijnt geen waarschuwing voor netwerkpaden.</li>
+</ul>
+<p>Opslaan schrijft het bestand ter plekke, zodat de eigenaar en de rechten, zoals het uitvoerbit van een script, blijven zoals ze waren, en de regeleinden ook.</p>
+
+<h2>Git</h2>
+<p>Voor een repository binnen een distributie gebruiken het Git-paneel, de wijzigingsmarkeringen in de marge en de branch in de statusbalk de eigen <code>git</code> van de distributie, niet Git for Windows. Die ziet de Linux-bestandsmodi en regeleinden, gebruikt de inloggegevens en configuratie van de distributie en klaagt niet over "dubious ownership".</p>
+
+<h2>Language servers</h2>
+<p>Een bestand binnen een distributie krijgt de language servers die <i>in die distributie</i> zijn geïnstalleerd, daar gestart met de <code>PATH</code> van je login-shell, zodat <code>~/.cargo/bin</code>, <code>~/go/bin</code> en de Node van nvm worden gevonden. Bestandspaden worden in beide richtingen omgezet. Ontbreekt een server, dan zegt de statusbalk wat je in de distributie moet installeren; de eigen downloads van NotepadEX zijn Windows-programma's en worden daar dus niet gebruikt.</p>
+
+<h2>Terminal</h2>
+<ul>
+<li><b>Beeld &gt; Terminal &gt; New WSL Terminal</b> opent de shell van de standaarddistributie in de huidige map; het opdrachtenpalet heeft <b>New WSL Terminal (&lt;distro&gt;)</b> voor elke geïnstalleerde distributie.</li>
+<li>Een terminal die voor een map binnen een distributie wordt geopend, is de shell van die distributie, in die map.</li>
+</ul>

@@ -1,0 +1,61 @@
+<!--
+title: Ustawienia
+seo: Ustawienia: znajdź i zmień dowolną opcję
+description: Okno ustawień NotepadEX: wszystkie strony Notepad++ oraz Title Bar, MCP Server i Integrations, wyszukiwanie ustawień i miejsce, w którym są przechowywane.
+-->
+<p><b>Ustawienia &gt; Ustawienia...</b> zawiera te same strony i opcje co w Notepad++, w tej samej kolejności, oraz strony dla tego, co dodaje NotepadEX. Pole wyszukiwania znajduje ustawienie po nazwie, a paleta poleceń może od razu do niego przejść.</p>
+<figure><img src="/docs-img/prefs-general.webp" alt="Okno ustawień: pole Search settings i lista stron po lewej, strona Ogólne z językiem interfejsu, paskiem stanu, menu i czcionką okien dialogowych po prawej"><figcaption>Okno ustawień.</figcaption></figure>
+
+<h2 id="find">Znajdowanie ustawienia</h2>
+<ul>
+<li>Pisz w polu <b>Search settings</b> w lewym górnym rogu. Na liście zostają tylko strony z ustawieniem, którego etykieta zawiera wpisany tekst.</li>
+<li>Albo naciśnij <kbd>Ctrl+Shift+P</kbd> i wpisz <code>&gt;pref</code> oraz słowo, na przykład <code>&gt;pref blink</code>. Każda opcja każdej strony jest dostępna w palecie poleceń jako <b>Preferences: Page: setting</b>.</li>
+</ul>
+<figure><img src="/docs-img/palette-settings.webp" alt="Paleta poleceń z listą ustawień pasujących do pref blink, takich jak Preferences: Editing 1: Caret Settings: Blink rate"><figcaption>Ustawienia w palecie poleceń.</figcaption></figure>
+<p>Wybierz tam ustawienie, a okno ustawień otworzy się na jego stronie z zaznaczoną opcją:</p>
+<figure><img src="/docs-img/palette-setting-jump.webp" alt="Strona Edycja 1 w ustawieniach z suwakiem częstotliwości mrugania obramowanym na czerwono"><figcaption>Wybrane ustawienie, obramowane.</figcaption></figure>
+
+<h2 id="pages">Strony</h2>
+<table>
+<thead><tr><th>Strona</th><th>Co ustawia</th></tr></thead>
+<tbody>
+<tr><td>Ogólne</td><td>Język interfejsu, pasek menu, pasek stanu i czcionkę okien dialogowych</td></tr>
+<tr><td>Pasek narzędzi</td><td>Ukrycie lub pokazanie, zestaw i rozmiar ikon, kolor</td></tr>
+<tr><td>Pasek kart</td><td>Karty pionowe lub wielowierszowe, przyciski zamykania i przypinania, zachowanie</td></tr>
+<tr><td>Title Bar</td><td>Własny pasek tytułu NotepadEX lub systemowy oraz paletę poleceń (NotepadEX)</td></tr>
+<tr><td>Edycja 1, Edycja 2</td><td>Bieżącą linię, kursor, zawijanie wierszy, multi edycję, przewijanie, znaki niedrukowane</td></tr>
+<tr><td>Tryb ciemny</td><td>Tryb jasny, ciemny lub zgodny z systemem oraz odcienie</td></tr>
+<tr><td>Marginesy i krawędzie</td><td>Numery linii, zakładki, styl zwijania, pionową krawędź, odstęp wewnętrzny</td></tr>
+<tr><td>Nowy dokument</td><td>Znaki końca linii, kodowanie i język nowych dokumentów</td></tr>
+<tr><td>Domyślna ścieżka</td><td>Gdzie zaczynają Otwórz i Zapisz oraz co robi upuszczony folder</td></tr>
+<tr><td>Historia ostatnich plików</td><td>Liczbę ostatnich plików i sposób ich wyświetlania</td></tr>
+<tr><td>Skojarzenia plików</td><td>Typy plików otwierane w NotepadEX (Windows)</td></tr>
+<tr><td>Języki</td><td>Menu Składnia, ustawienia tabulatorów dla każdego języka</td></tr>
+<tr><td>Wcięcia</td><td>Rozmiar tabulatora, tabulatory lub spacje, automatyczne wcięcia, dla każdego języka</td></tr>
+<tr><td>Podświetlanie</td><td>Inteligentne wyróżnianie i pasujące znaczniki</td></tr>
+<tr><td>Drukowanie</td><td>Numery linii, kolory, marginesy, nagłówek i stopkę (zobacz <a href="/docs/files/printing/">Drukowanie</a>)</td></tr>
+<tr><td>Wyszukiwanie</td><td>Zachowanie okna wyszukiwania i wyniki wyszukiwania</td></tr>
+<tr><td>Kopia zapasowa</td><td>Sesję, migawkę i kopie zapasowe (zobacz <a href="/docs/files/sessions-and-backup/">Sesje i kopie zapasowe</a>)</td></tr>
+<tr><td>Autouzupełnianie</td><td>Uzupełnianie słów i funkcji, automatyczne wstawianie nawiasów i cudzysłowów</td></tr>
+<tr><td>Wiele instancji i data</td><td>Jedno okno lub kilka oraz własny format daty</td></tr>
+<tr><td>Separator</td><td>Znaki słów i separatory przy zaznaczaniu</td></tr>
+<tr><td>Wydajność</td><td>Ograniczenia dla dużych plików</td></tr>
+<tr><td>Chmura i hiperłącza</td><td>Ustawienia w chmurze i klikalne odnośniki</td></tr>
+<tr><td>Wyszukiwarka WWW</td><td>Wyszukiwarkę używaną przez <b>Wyszukaj w Internecie</b></td></tr>
+<tr><td>MCP Server</td><td>Serwer dla Claude i innych asystentów AI (NotepadEX; zobacz <a href="/docs/integrations/claude-mcp/">Claude</a>)</td></tr>
+<tr><td>Integrations</td><td>Asystentów AI, GitHub Gist, webhooki czatu i Dropbox w jednym miejscu (NotepadEX; zobacz <a href="/docs/integrations/">Integracje</a>)</td></tr>
+<tr><td>Inne</td><td>Wykrywanie zmian plików, przełączanie dokumentów, Mapę dokumentu i inne</td></tr>
+</tbody>
+</table>
+<p>Większość ustawień działa od razu po zmianie.</p>
+<figure><img src="/docs-img/prefs-editing-1.webp" alt="Strona Edycja 1 w ustawieniach ze wskaźnikiem bieżącej linii, ustawieniami kursora, zawijaniem tekstu i opcjami edytora"><figcaption>Ustawienia &gt; Edycja 1.</figcaption></figure>
+
+<h2 id="settings-folder">Gdzie przechowywane są ustawienia</h2>
+<p>Ustawienia są przechowywane w plikach Notepad++ (<code>config.xml</code>, <code>shortcuts.xml</code>, <code>stylers.xml</code> i pozostałych) w folderze ustawień:</p>
+<div class="os">
+<div data-os="windows" data-label="Windows"><p><code>%APPDATA%\NotepadEX</code></p></div><!-- /panel -->
+<div data-os="mac" data-label="macOS"><p><code>~/Library/Application Support/NotepadEX</code></p></div><!-- /panel -->
+<div data-os="linux" data-label="Linux"><p><code>~/.config/notepadex</code></p></div><!-- /panel -->
+<div data-os="web" data-label="Aplikacja webowa"><p>W pamięci przeglądarki dla <code>notepadex.com</code>. Wyczyszczenie danych witryny przywraca ustawienia domyślne.</p></div><!-- /panel -->
+</div><!-- /os -->
+<p>Aby przechowywać ustawienia gdzie indziej, na przykład na pendrivie, uruchom NotepadEX z opcją <code>-settingsDir="path"</code> lub ustaw zmienną środowiskową <code>NOTEPADEX_CONFIG_DIR</code>.</p>

@@ -1,0 +1,17 @@
+<!--
+title: Perintah garis miring
+seo: Menjalankan perintah garis miring ekstensi
+description: Jalankan perintah garis miring dari ekstensi Zed lewat palet perintah NotepadEX, dengan pelengkapan untuk argumennya, dan sisipkan keluarannya di posisi kursor.
+-->
+<p>Sebagian ekstensi Zed membawa <b>perintah garis miring</b> (slash command): perintah kecil seperti <code>/docs</code> atau <code>/fetch</code> yang menghasilkan teks. Zed menjalankannya untuk asistennya. NotepadEX menjalankannya secara langsung dan menyisipkan keluarannya ke dokumen Anda.</p>
+<figure><img src="/docs-img/slash-commands.webp" alt="Palet perintah dengan /echo al diketik dan pelengkapan alpha ditawarkan untuk argumennya"><figcaption>Perintah garis miring dengan pelengkapan untuk argumennya.</figcaption></figure>
+
+<h2>Menjalankan perintah garis miring</h2>
+<ol class="steps" data-howto="Menjalankan perintah garis miring dari ekstensi di NotepadEX">
+<li>Tekan <kbd>Ctrl+Shift+P</kbd> lalu ganti <code>&gt;</code> dengan <code>/</code>, atau pilih <b>Extensions &gt; Slash Commands...</b>. Palet mencantumkan perintah garis miring dari ekstensi yang Anda aktifkan.</li>
+<li>Pilih salah satu, atau ketik namanya, lalu ketik argumennya. Jika ekstensi menawarkan pelengkapan untuk sebuah argumen, pelengkapan itu dicantumkan saat Anda mengetik: pilih dengan tombol panah dan <kbd>Tab</kbd> atau <kbd>Enter</kbd>.</li>
+<li>Tekan <kbd>Enter</kbd> untuk menjalankannya. Keluarannya disisipkan di posisi kursor, sebagai satu langkah yang bisa diurungkan.</li>
+</ol>
+<p>Perintah garis miring berjalan di dalam kode WebAssembly milik ekstensi, dan sebagian mengambil sesuatu dari internet. Baris status memberi tahu selama perintah sedang berjalan.</p>
+<p>Temukan ekstensi yang punya perintah garis miring di <a href="/docs/extensions/zed-extensions/">Extensions Manager</a>: pilih <b>slash-commands</b> di daftar tarik-turun di samping kolom pencarian.</p>
+<div class="callout"><p>Perintah garis miring memerlukan program desktop. Mode-mode lain dari palet dijelaskan di <a href="/docs/customize/title-bar-and-palette/">Bilah judul dan palet perintah</a>.</p></div>

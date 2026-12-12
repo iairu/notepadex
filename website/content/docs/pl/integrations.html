@@ -1,0 +1,19 @@
+<!--
+title: Integracje
+seo: Integracje: Claude, MCP, Gist, webhooki
+description: Połącz NotepadEX z Claude i innymi asystentami AI przez MCP, wysyłaj dokumenty jako gisty GitHub lub na webhooki Slacka i Discorda, synchronizuj z Dropboxem.
+-->
+<p>NotepadEX łączy się z usługami wokół edytora z jednego miejsca: <b>Ustawienia &gt; Ustawienia &gt; Integrations</b> lub <b>Narzędzia &gt; Integrations &gt; Integration Settings...</b>. Każda integracja jest wyłączona, dopóki jej nie skonfigurujesz, i żadna nie wymaga konta NotepadEX.</p>
+<figure><img src="/docs-img/prefs-integrations.webp" alt="Strona Integrations w ustawieniach z sekcjami dla asystentów AI przez MCP, GitHub Gist, Chat Webhook i Dropbox"><figcaption>Ustawienia &gt; Integrations.</figcaption></figure>
+<table>
+<thead><tr><th>Integracja</th><th>Co robi</th><th>Gdzie</th></tr></thead>
+<tbody>
+<tr><td><a href="/docs/integrations/claude-mcp/">Claude (serwer MCP)</a></td><td>Pozwala Claude Code i Claude Desktop czytać i edytować dokumenty otwarte w NotepadEX</td><td>Komputer</td></tr>
+<tr><td><a href="/docs/integrations/mcp-clients/">Inni asystenci AI</a></td><td>To samo dla Cursor, VS Code z GitHub Copilot, Windsurf, Zed, OpenAI Codex CLI i Gemini CLI</td><td>Komputer</td></tr>
+<tr><td><a href="/docs/integrations/gist-and-webhooks/">GitHub Gist</a></td><td>Udostępnia zaznaczenie lub dokument jako gist i kopiuje jego adres</td><td>Komputer</td></tr>
+<tr><td><a href="/docs/integrations/gist-and-webhooks/#webhooks">Webhooki czatu</a></td><td>Wysyła zaznaczenie lub dokument na Slacka, Discorda, Mattermost, Google Chat lub dowolny adres URL przyjmujący JSON</td><td>Komputer</td></tr>
+<tr><td><a href="/docs/sync/dropbox-sync/">Dropbox</a></td><td>Udostępnia otwarte dokumenty na każdym urządzeniu</td><td>Komputer i aplikacja webowa</td></tr>
+<tr><td><a href="/docs/integrations/context-servers/">Serwery kontekstu</a></td><td>Uruchamia serwery MCP z rozszerzeń lub własne i wstawia wyniki ich narzędzi do dokumentów</td><td>Komputer</td></tr>
+</tbody>
+</table>
+<div class="callout"><p>Aplikacja webowa nie ma serwera MCP, a przeglądarki nie pozwalają stronie internetowej wysyłać danych na webhooki ani przechowywać tokenu GitHub dla API, dlatego te opcje są tam wyszarzone. Synchronizacja z Dropboxem działa także w aplikacji webowej.</p></div>

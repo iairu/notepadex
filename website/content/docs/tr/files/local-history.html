@@ -1,0 +1,27 @@
+<!--
+title: Yerel geçmiş
+seo: Yerel geçmiş: bir dosyanın her kaydı saklanır
+new: 0.2.8
+description: NotepadEX, git'te olsun ya da olmasın, bir dosyanın her kaydının kopyasını tutar. Sürümlere göz atın, birini belgeyle karşılaştırın, geri yükleyin ya da özelliği kapatın.
+-->
+<p>Bir dosyayı her kaydettiğinizde NotepadEX, VS Code'un yerel geçmişi gibi onun bir kopyasını tutar. Git'te olsun ya da olmasın her dosya için çalışır; böylece hiç commit etmediğinizde bile önceki bir sürüm elinizin altındadır.</p>
+<figure><img src="/docs-img/local-history.webp" alt="Bir dosyanın Local History listesi: kaydedilmiş sürümleri en yenisi önce, birini karşılaştırmak, geri yüklemek ya da silmek için düğmeler"><figcaption>Dosya &gt; Local History &gt; Show Versions of This File.</figcaption></figure>
+
+<h2>Bir dosyanın sürümlerine göz atma</h2>
+<ol class="steps" data-howto="NotepadEX'te bir dosyanın önceki sürümünü geri yükleyin">
+<li>Dosyayı açın ve <b>Dosya &gt; Local History &gt; Show Versions of This File…</b> öğesini seçin.</li>
+<li>Liste, kaydedilmiş sürümlerini en yenisi önce olmak üzere, her birinin ne zaman kaydedildiğiyle gösterir.</li>
+<li>Birini seçin ve onu <a href="/docs/code/compare/">Karşılaştırma</a> içinde belgenin yanında görmek için <b>Compare with Document</b>, metnini belgeye geri koymak için <b>Restore</b>, kaldırmak için <b>Delete</b> seçin.</li>
+</ol>
+<p>Geri yükleme, <kbd>Ctrl+Z</kbd> ile geri alabileceğiniz tek bir adımdır ve siz kaydedene kadar belge kaydedilmez.</p>
+<p><b>Dosya &gt; Local History &gt; Compare with Previous Version</b>, doğrudan sondan bir önceki kayıtla karşılaştırmaya gider: son seferde neyi değiştirdiğinizi görmenin en hızlı yolu.</p>
+
+<h2>Neler tutulur</h2>
+<ul>
+<li>Her dosya en son 50 sürümünü tutar.</li>
+<li>Bir öncekinden sonraki 10 saniye içindeki kayıtlar onun yerine geçer; böylece art arda kaydetmek eski sürümleri dışarı itmez.</li>
+<li>1 MB'tan büyük dosyalar tutulmaz.</li>
+<li>Sürümler, ayarlar klasöründeki <code>history</code> klasöründe, her dosya için bir klasörde bulunur.</li>
+</ul>
+<p>Sürüm tutmayı durdurmak için <b>Dosya &gt; Local History &gt; Keep Local History</b> işaretini kaldırın. Komutlar <a href="/docs/customize/title-bar-and-palette/">komut paletinde</a> de vardır: <code>history</code> yazın.</p>
+<div class="callout"><p>Yerel geçmiş, bilgisayarınızdaki ayarlar klasörünü gerektirir; bu yüzden masaüstü programında vardır, web uygulamasında yoktur.</p></div>

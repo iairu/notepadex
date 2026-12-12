@@ -1,0 +1,31 @@
+<!--
+title: Formatera kod
+nav: Formatering
+seo: Formatera kod med Prettier och formaterare
+description: Formatera dokument i NotepadEX med Prettier, språkservern eller en formaterare som rustfmt, gofmt, black eller clang-format, även vid sparning.
+-->
+<p><b>Redigera &gt; Format &gt; Format Document</b> formaterar hela filen och <b>Format Selection</b> bara markeringen. <b>Format on Save</b> formaterar varje gång du sparar. NotepadEX hittar en formaterare åt dig, på samma sätt som Zed.</p>
+<figure><img src="/docs-img/format-prettier.webp" alt="En JavaScript-fil med ett objekt och en funktion på en rad, strax innan den formateras med Prettier"><figcaption>En JavaScript-fil innan Prettier formaterar den.</figcaption></figure>
+
+<h2>Vilken formaterare som körs</h2>
+<p>Som standard (<code>"formatter": "auto"</code>) provar NotepadEX i tur och ordning:</p>
+<ol>
+<li><b>Prettier</b> för de språk som den formaterar: JavaScript, TypeScript, JSON, CSS, SCSS, HTML, Markdown, YAML, GraphQL med flera. Den använder projektets egen Prettier (<code>node_modules/.bin/prettier</code>), den som finns i din <code>PATH</code>, eller installerar den med npm första gången. En Prettier-konfigurationsfil i projektet följs.</li>
+<li>Filens <b>språkserver</b>, om den kan formatera.</li>
+<li>Ett <b>formateringsprogram</b> som finns på datorn, till exempel rustfmt, gofmt, ruff eller black, clang-format, shfmt, stylua eller taplo.</li>
+</ol>
+
+<h2>Välj formaterare: settings.json</h2>
+<p>Formateringen använder Zeds <code>settings.json</code>-format, så ett projekt som är konfigurerat för Zed fungerar som det är. <b>Redigera &gt; Format &gt; Edit Project Settings</b> öppnar projektets <code>.zed/settings.json</code>, och <b>Edit Global Settings</b> öppnar <code>settings.json</code> i inställningsmappen. Projektets fil vinner.</p>
+<pre><code>{
+  "format_on_save": "on",
+  "formatter": "auto",
+  "languages": {
+    "Python": { "formatter": { "external": { "command": "black", "arguments": ["-q", "-"] } } },
+    "Rust": { "formatter": "language_server" },
+    "TypeScript": { "formatter": "prettier" }
+  }
+}</code></pre>
+<p><code>"formatter"</code> är <code>"auto"</code>, <code>"language_server"</code>, <code>"prettier"</code>, ett externt kommando (det får texten på sin standardinmatning, och <code>{buffer_path}</code> i dess argument är filens sökväg) eller en lista med sådana, som körs efter varandra.</p>
+<p>Formateringen är ett enda ångrasteg: <kbd>Ctrl+Z</kbd> tar tillbaka den.</p>
+<div class="callout"><p>Formatering kräver skrivbordsprogrammet; webbappen har inga formaterare.</p></div>

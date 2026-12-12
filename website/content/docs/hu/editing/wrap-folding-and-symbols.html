@@ -1,0 +1,63 @@
+<!--
+title: Sortördelés, összecsukás és megjelenítés
+nav: Tördelés, összecsukás, szimbólumok
+seo: Sortördelés, kód összecsukása, szimbólumok
+description: Hosszú sorok tördelése, kódblokkok összecsukása, szóközök, tabulátorok és sorvégek megjelenítése, nagyítás, teljes képernyős, cetli- és zavarmentes mód.
+-->
+<p>Ezek a beállítások azt változtatják meg, hogyan jelenik meg egy dokumentum, a szövegét nem: a hosszú sorok tördelését, a blokkok összecsukását, a láthatatlan karakterek megjelenítését és az ablak munkához igazítását.</p>
+
+<h2>Sortördelés</h2>
+<p>A <b>Nézet &gt; Sorok tördelése</b>, vagy az eszköztár tördelés gombja az ablaknál szélesebb sorokat az ablak szélénél megtöri. A fájl nem változik: a sorszámok ugyanazok maradnak, egy hosszú sor csak több képernyősort foglal el.</p>
+<ul>
+<li>A <b>Gépház &gt; Szerkesztés &gt; Sorok tördelése</b> beállítja, hol kezdődjenek a tördelt sorok: a bal szélen (<b>Alapértelmezett</b>), a szöveg kezdete alatt (<b>Igazított</b>), vagy egy behúzással beljebb (<b>Behúzott</b>).</li>
+<li>A <b>Nézet &gt; Szimbólumok megjelenítése &gt; Sortörésszimbólum megjelenítése</b> megjelöli a sort folytató képernyősorokat.</li>
+<li>A <b>Gépház &gt; Szerkesztés &gt; Enable word wrap by default for each document</b> minden új fülön bekapcsolja.</li>
+</ul>
+<p>Ha magában a fájlban szeretné megtörni a sorokat, jelölje ki őket, és használja a <b>Szerkesztés &gt; Sorműveletek &gt; Sorok szétvágása</b> (<kbd>Ctrl+I</kbd>) parancsot.</p>
+<figure><img src="/docs-img/word-wrap.webp" alt="Egy dokumentum, amelynek hosszú bekezdése és hosszú függvényhívása az ablak szélénél tördelődik, a tördelt sorok behúzva"><figcaption>Sortördelés a Behúzott beállítással.</figcaption></figure>
+
+<h2 id="show-symbol">Szóközök, tabulátorok és sorvégződések megjelenítése</h2>
+<p><b>Nézet &gt; Szimbólumok megjelenítése</b>:</p>
+<ul>
+<li><b>Szóközök és tabulátorok megjelenítése</b>: pontok a szóközöknél és nyilak a tabulátoroknál.</li>
+<li><b>Sorvégjelek megjelenítése</b>: CR és LF minden sor végén.</li>
+<li><b>Nem nyomtatható karakterek megjelenítése</b> és <b>Vezérlőkarakterek és Unicode-sorvégjelek megjelenítése</b>: láthatatlan karakterek, például a nulla szélességű szóköz és a vezérlőkódok, címkeként.</li>
+<li><b>Minden karakter megjelenítése</b>: mindez egyszerre.</li>
+<li><b>Behúzásvezetők megjelenítése</b>: vékony függőleges vonalak minden behúzási szinten.</li>
+<li><b>Sortörésszimbólum megjelenítése</b>: a jel a tördelt sorok végén.</li>
+</ul>
+<p>A <b>Gépház &gt; További szerkesztés</b> oldalon állíthatja be, hogyan nézzenek ki a szóközök, és mely nem nyomtatható karakterek jelenjenek meg, címkeként vagy kódjukkal.</p>
+
+<h2>Kód összecsukása</h2>
+<p>A szövegtől balra lévő összecsukási margón minden blokk elején van egy négyzet: egy függvénynél, egy zárójelpárnál, egy HTML-elemnél vagy egy behúzott szakasznál. Kattintson rá, hogy a blokkot egyetlen sorrá csukja össze, és még egyszer, hogy kibontsa.</p>
+<table>
+<thead><tr><th>Parancs (Nézet menü)</th><th>Billentyűk</th></tr></thead>
+<tbody>
+<tr><td>Minden blokk összecsukása / kibontása</td><td><kbd>Alt+0</kbd> / <kbd>Alt+Shift+0</kbd></td></tr>
+<tr><td>Az aktuális blokk összecsukása / kibontása</td><td><kbd>Ctrl+Alt+F</kbd> / <kbd>Ctrl+Alt+Shift+F</kbd></td></tr>
+<tr><td>Blokkok összecsukása ezen a szinten: 1–8</td><td><kbd>Alt+1</kbd>–<kbd>Alt+8</kbd></td></tr>
+<tr><td>Blokkok kibontása ezen a szinten: 1–8</td><td><kbd>Alt+Shift+1</kbd>–<kbd>Alt+Shift+8</kbd></td></tr>
+</tbody>
+</table>
+<p>Az összecsukható blokkok C-szerű nyelvekben a kapcsos zárójelekből, HTML-ben és XML-ben a címkékből, a <a href="/docs/code/user-defined-languages/">felhasználói nyelvek</a> összecsukási kulcsszavaiból, Pythonban és YAML-ban a behúzásból, valamint a nyelvi szerverből származnak, ha fut. A <b>Gépház &gt; Margók, keretek és élek &gt; Blokkösszecsukás stílusa</b> választja ki a négyzetek kinézetét: egyszerű, nyíl, körös fa vagy négyzetes fa.</p>
+
+<h2>Nagyítás</h2>
+<p>A <kbd>Ctrl</kbd> és az egérgörgő, a <kbd>Ctrl+Plus</kbd> és a <kbd>Ctrl+Minus</kbd> nagyítja és kicsinyíti a szöveget; a <kbd>Ctrl+0</kbd> (<b>Nézet &gt; Nagyítás &gt; Alapértelmezett nagyítás visszaállítása</b>) visszaállítja. A <b>Nézetek közötti szinkronizálás</b> a két nézetet együtt nagyítja. A szöveg alapmérete az <b>Alapértelmezett stílus</b> betűmérete a <a href="/docs/customize/dark-mode-and-styles/">Stílusbeállításokban</a>.</p>
+
+<h2>Ablakmódok</h2>
+<table>
+<thead><tr><th>Mód</th><th>Billentyűk</th><th>Mit csinál</th></tr></thead>
+<tbody>
+<tr><td>Teljes képernyős mód</td><td><kbd>F11</kbd></td><td>Kitölti a képernyőt, és elrejti a címsort</td></tr>
+<tr><td>Cetlimód</td><td><kbd>F12</kbd></td><td>Elrejti a címsort, a menüt, az eszköztárat, a fülsávot és az állapotsort: csak a szöveg marad, mint egy öntapadós cetlin</td></tr>
+<tr><td>Ne zavarjanak mód</td><td></td><td>Teljes képernyő, a szöveg egy középső oszlopban; a szélességet a <b>Gépház &gt; Margók, keretek és élek &gt; Belső margó</b> alatt állíthatja be</td></tr>
+<tr><td>Mindig felül</td><td></td><td>A NotepadEX-et a többi ablak felett tartja</td></tr>
+</tbody>
+</table>
+<p>A visszalépéshez nyomja meg ugyanazt a billentyűt, zavarmentes módban pedig az <kbd>Esc</kbd> billentyűt.</p>
+
+<h2>Dokumentumtérkép és összegzés</h2>
+<p>A <b>Nézet &gt; Dokumentumtérkép</b> a teljes dokumentumot kicsinyítve mutatja a szöveg mellett, a látható részt bekeretezve; kattintson vagy húzzon benne a görgetéshez. A <b>Nézet &gt; Összegzés</b> megszámolja a dokumentum és a kijelölés karaktereit, szavait, sorait és bájtjait.</p>
+
+<h2>Jobbról balra író szöveg</h2>
+<p>A <b>Nézet &gt; Szövegirány: jobbról balra</b> (<kbd>Ctrl+Alt+R</kbd>) és a <b>balról jobbra</b> (<kbd>Ctrl+Alt+L</kbd>) a dokumentum írásirányát állítja be. Az arab és héber betűk megjelennek, de a betűformálásuk még nem teljes.</p>

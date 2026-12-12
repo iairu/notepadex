@@ -1,0 +1,47 @@
+<!--
+title: Zed-extensies
+seo: Zed-extensies installeren in NotepadEX
+description: Installeer Zed-extensies in NotepadEX met de Extensions Manager: thema's, talen, tree-sitter-grammatica's, language servers, slash-opdrachten en meer.
+-->
+<p>NotepadEX installeert de extensies van <a href="https://zed.dev/extensions" rel="noopener">Zed</a>, uit hetzelfde register en in dezelfde indeling. Het meeste wat een extensie meebrengt, werkt in NotepadEX zoals in Zed.</p>
+<figure><img src="/docs-img/extensions-manager.webp" alt="Het tabblad Installed van de Extensions Manager met Catppuccin, Dracula en Ruby, met hun thema's onder elke extensie"><figcaption>De Extensions Manager.</figcaption></figure>
+
+<h2 id="install">Een extensie installeren</h2>
+<ol class="steps" data-howto="Een Zed-extensie installeren in NotepadEX">
+<li>Kies <b>Extensions &gt; Extensions Manager...</b>.</li>
+<li>Open het tabblad <b>Browse</b>, typ een naam in <b>Search extensions</b> en druk op <kbd>Enter</kbd>. De keuzelijst ernaast (<b>Everything</b>) beperkt de lijst tot wat een extensie levert, zoals thema's of language servers.</li>
+<li>Klik op <b>Install</b>. De statusregel meldt wanneer de extensie is geïnstalleerd.</li>
+</ol>
+<p>Het tabblad <b>Installed</b> toont je extensies, met wat elk meebrengt. <b>Update</b> verschijnt als er een nieuwere versie is, en <b>Disable</b>, <b>Enable</b> en <b>Uninstall</b> doen wat ze zeggen. Plugin-beheer in het menu Plugins beheert dezelfde extensies in het dialoogvenster van Notepad++.</p>
+
+<h2 id="provides">Wat een extensie kan meebrengen</h2>
+<table>
+<thead><tr><th>Levert</th><th>In NotepadEX</th></tr></thead>
+<tbody>
+<tr><td>Thema's</td><td>Kleuren het hele venster; kies er een in <a href="/docs/extensions/themes-and-icon-themes/">Extensions &gt; Theme</a></td></tr>
+<tr><td>Pictogramthema's</td><td>Bestands- en mappictogrammen in de tabblad-balk, de Documentenlijst en Map als werkruimte</td></tr>
+<tr><td>Talen</td><td>Bestandsextensies, commentaartekens en tabinstellingen, zodat bestanden worden herkend</td></tr>
+<tr><td>Grammatica's</td><td>Tree-sitter-grammatica's die de talen van de extensie <a href="/docs/code/syntax-highlighting/">markeren</a></td></tr>
+<tr><td>Language servers</td><td>Gevonden of gedownload door de extensie en gestart als <a href="/docs/code/language-servers/">language servers</a></td></tr>
+<tr><td>Slash-opdrachten</td><td>Uitgevoerd vanuit het opdrachtenpalet; zie <a href="/docs/extensions/slash-commands/">Slash-opdrachten</a></td></tr>
+<tr><td>Context servers</td><td>MCP-servers die worden gestart vanuit <a href="/docs/integrations/context-servers/">Extensions &gt; Context Servers</a></td></tr>
+<tr><td>Debug-adapters</td><td>Gebruikt door de <a href="/docs/code/debugger/">debugger</a></td></tr>
+<tr><td>Snippets</td><td>Gelezen en getoond in de Extensions Manager, nog niet gebruikt</td></tr>
+</tbody>
+</table>
+
+<h2 id="menu">Het menu Extensions</h2>
+<ul>
+<li><b>Extensions Manager...</b>: extensies zoeken, installeren en beheren.</li>
+<li><b>Install Dev Extension...</b>: een extensie installeren uit een map met een <code>extension.toml</code>, om er een uit te proberen die je zelf schrijft.</li>
+<li><b>Open Extensions Folder</b> en <b>Reload Extensions</b>.</li>
+<li><b>Extension Settings</b>: opent <code>extension-settings.json</code>, waar de language servers en context servers van extensies hun instellingen krijgen, in de vorm van Zed.</li>
+<li><b>Slash Commands...</b>, <b>Context Servers...</b>, <b>Theme</b>, <b>Icon Theme</b> en het submenu <b>Debug</b>.</li>
+</ul>
+<div class="os">
+<div data-os="windows" data-label="Windows"><p>Extensies worden geïnstalleerd in <code>%APPDATA%\NotepadEX\extensions</code>.</p></div><!-- /panel -->
+<div data-os="mac" data-label="macOS"><p>Extensies worden geïnstalleerd in <code>~/Library/Application Support/NotepadEX/extensions</code>.</p></div><!-- /panel -->
+<div data-os="linux" data-label="Linux"><p>Extensies worden geïnstalleerd in <code>~/.config/notepadex/extensions</code>.</p></div><!-- /panel -->
+<div data-os="web" data-label="Web-app"><p>Extensies zitten alleen in het desktopprogramma.</p></div><!-- /panel -->
+</div><!-- /os -->
+<div class="callout warn"><p>De code van een extensie draait in een WebAssembly-sandbox, maar de language servers, context servers en debuggers die ze start, zijn gewone programma's op je computer. Installeer extensies van makers die je vertrouwt, zoals je in Zed ook zou doen.</p></div>

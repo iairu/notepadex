@@ -1,0 +1,30 @@
+<!--
+title: स्वतः पूर्ति और पैरामीटर संकेत
+nav: स्वतः पूर्ति
+seo: NotepadEX में स्वतः पूर्ति और पैरामीटर संकेत
+description: NotepadEX में शब्द और फ़ंक्शन कम्प्लीशन चालू करें, पैरामीटर संकेत देखें, पाथ पूरे करें, ब्रैकेट और उद्धरण चिह्न अपने-आप बंद करें, और लैंग्वेज सर्वर इस्तेमाल करें।
+-->
+<p>NotepadEX दो तरह की कम्प्लीशन देता है। क्लासिक कम्प्लीशन दस्तावेज़ के शब्द और भाषा की API फ़ाइल के फ़ंक्शन पूरे करती है, Notepad++ की तरह। जब फ़ाइल के लिए कोई <a href="/docs/code/language-servers/">लैंग्वेज सर्वर</a> चलता है, तो टाइप और दस्तावेज़ के साथ उसकी कम्प्लीशन भी सूची में जुड़ जाती हैं।</p>
+<figure><img src="/docs-img/lsp-completion.webp" alt="एक Go फ़ाइल जिसमें fmt.Pr के बाद कम्प्लीशन सूची खुली है, Print, Printf, Println और दूसरे अपने सिग्नेचर के साथ, और ऊपर एक डायग्नोस्टिक रेखांकन"><figcaption>Go लैंग्वेज सर्वर से कम्प्लीशन, हर फ़ंक्शन के सिग्नेचर के साथ।</figcaption></figure>
+
+<figure><img src="/docs-img/prefs-auto-completion.webp" alt="Preferences का स्वतः पूर्ति पेज, जिसमें हर इनपुट पर स्वतः पूर्ति, फ़ंक्शन और शब्द कम्प्लीशन, किस कैरेक्टर से शुरू हो, Insert Selection की और Auto-Insert जोड़े हैं"><figcaption>Preferences &gt; स्वतः पूर्ति।</figcaption></figure>
+
+<h2>टाइप करते-करते पूरा करें</h2>
+<p><b>पसंदगी (Preferences) &gt; स्वतः पूर्ति</b> में <b>Enable auto-completion on each input</b> पर टिक करें और <b>फंक्शन समापन</b>, <b>शब्द समापन</b> या <b>Function and word completion</b> चुनें, और यह भी कि सूची कितने कैरेक्टर के बाद दिखे। <b>Ignore numbers</b> संख्याओं को शब्द सूची से बाहर रखता है।</p>
+<p>सूची में <kbd>Enter</kbd> या <kbd>Tab</kbd> चुना हुआ आइटम डालता है (कौन-सी की, यह पेज तय करता है), और <kbd>Esc</kbd> सूची बंद करता है।</p>
+
+<h2>माँगने पर पूरा करें</h2>
+<table>
+<thead><tr><th>कमांड (एडिट &gt; स्वतः पूर्ति)</th><th>की</th></tr></thead>
+<tbody>
+<tr><td>फंक्शन समापन</td><td><kbd>Ctrl+Space</kbd></td></tr>
+<tr><td>शब्द समापन</td><td><kbd>Ctrl+Enter</kbd></td></tr>
+<tr><td>फंक्शन पैरामीटर्स संकेत(हिंट)</td><td><kbd>Ctrl+Shift+Space</kbd></td></tr>
+<tr><td>पिछला / अगला पैरामीटर संकेत</td><td><kbd>Alt+Up</kbd> / <kbd>Alt+Down</kbd></td></tr>
+<tr><td>पाथ समापन</td><td><kbd>Ctrl+Alt+Space</kbd></td></tr>
+</tbody>
+</table>
+<p>लैंग्वेज सर्वर के साथ, <kbd>Ctrl+Space</kbd> सर्वर की कम्प्लीशन दिखाता है, और <code>(</code> या <code>,</code> टाइप करने पर पैरामीटर संकेत अपने-आप खुलता है, मौजूदा पैरामीटर बोल्ड में।</p>
+
+<h2>जोड़े और टैग</h2>
+<p>इसी पेज पर <b>Auto-Insert</b> के नीचे, NotepadEX जो आप खोलते हैं उसे बंद कर सकता है: <code>( )</code>, <code>[ ]</code>, <code>{ }</code>, <code>" "</code> और <code>' '</code>, आपके अपने तीन तक जोड़े, और HTML व XML में बंद करने वाला टैग (<code>&lt;p&gt;</code> के साथ <code>&lt;/p&gt;</code> जुड़ जाता है)।</p>

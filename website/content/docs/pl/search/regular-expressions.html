@@ -1,0 +1,63 @@
+<!--
+title: Wyrażenia regularne
+seo: Wyrażenia regularne w szukaniu i zamianie
+description: Używaj wyrażeń regularnych w Znajdź, Zamień i Szukaj w plikach w NotepadEX: składnia, grupy przechwytujące, zmiana wielkości liter i warunki, z przykładami.
+-->
+<p>Wybierz <b>Wyrażenie regularne</b> w sekcji <b>Tryb szukania</b> okna wyszukiwania, aby szukać za pomocą wzorców. NotepadEX korzysta z silnika wyrażeń regularnych napisanego w Rust, z asercjami wyprzedzającymi i wstecznymi oraz odwołaniami wstecznymi, i odczytuje tekst zamiany w tym samym formacie co Notepad++.</p>
+
+<h2>Podstawy</h2>
+<table>
+<thead><tr><th>Wzorzec</th><th>Dopasowuje</th></tr></thead>
+<tbody>
+<tr><td><code>.</code></td><td>Dowolny znak poza podziałem linii (z <b>. jako nowa linia</b> naprawdę dowolny)</td></tr>
+<tr><td><code>\d</code>, <code>\w</code>, <code>\s</code></td><td>Cyfrę, znak słowa, spację, tabulator lub podział linii</td></tr>
+<tr><td><code>\D</code>, <code>\W</code>, <code>\S</code></td><td>Wszystko poza powyższymi</td></tr>
+<tr><td><code>[abc]</code>, <code>[^abc]</code>, <code>[a-z]</code></td><td>Jeden z tych znaków, żaden z nich, zakres</td></tr>
+<tr><td><code>*</code>, <code>+</code>, <code>?</code>, <code>{2,5}</code></td><td>Zero lub więcej, jeden lub więcej, opcjonalnie, od dwóch do pięciu razy; dodaj <code>?</code>, aby dopasować jak najmniej</td></tr>
+<tr><td><code>^</code>, <code>$</code></td><td>Początek i koniec linii</td></tr>
+<tr><td><code>\b</code></td><td>Granicę słowa</td></tr>
+<tr><td><code>(…)</code>, <code>(?&lt;name&gt;…)</code>, <code>(?:…)</code></td><td>Grupę numerowaną, grupę nazwaną, grupę nieprzechwytującą</td></tr>
+<tr><td><code>a|b</code></td><td>Jedno albo drugie</td></tr>
+<tr><td><code>(?=…)</code>, <code>(?!…)</code>, <code>(?&lt;=…)</code>, <code>(?&lt;!…)</code></td><td>Po którym następuje, po którym nie następuje, przed którym stoi, przed którym nie stoi</td></tr>
+<tr><td><code>\1</code></td><td>Ponownie ten sam tekst co grupa 1</td></tr>
+<tr><td><code>(?i)</code></td><td>Ignorowanie wielkości liter od tego miejsca</td></tr>
+<tr><td><code>\r</code>, <code>\n</code>, <code>\t</code>, <code>\x{263A}</code></td><td>Powrót karetki, wysunięcie wiersza, tabulator, znak według kodu</td></tr>
+</tbody>
+</table>
+
+<h2>Tekst zamiany</h2>
+<table>
+<thead><tr><th>W polu Zamień na</th><th>Wstawia</th></tr></thead>
+<tbody>
+<tr><td><code>$1</code>, <code>\1</code>, <code>${1}</code></td><td>Grupę 1</td></tr>
+<tr><td><code>${name}</code>, <code>$+{name}</code></td><td>Grupę nazwaną</td></tr>
+<tr><td><code>$0</code>, <code>$&amp;</code></td><td>Całe dopasowanie</td></tr>
+<tr><td><code>$$</code></td><td>Znak dolara</td></tr>
+<tr><td><code>\n</code>, <code>\r</code>, <code>\t</code></td><td>Wysunięcie wiersza, powrót karetki, tabulator</td></tr>
+<tr><td><code>\U</code> … <code>\E</code>, <code>\L</code> … <code>\E</code></td><td>Wielkie lub małe litery aż do <code>\E</code></td></tr>
+<tr><td><code>\u</code>, <code>\l</code></td><td>Następny znak jako wielką lub małą literę</td></tr>
+<tr><td><code>(?1yes:no)</code></td><td><code>yes</code>, jeśli grupa 1 została dopasowana, w przeciwnym razie <code>no</code></td></tr>
+</tbody>
+</table>
+
+<h2>Przykłady</h2>
+<table>
+<thead><tr><th>Zadanie</th><th>Szukany tekst</th><th>Zamień na</th></tr></thead>
+<tbody>
+<tr><td>Usunięcie spacji na końcach linii</td><td><code>[ \t]+$</code></td><td>(puste)</td></tr>
+<tr><td>Usunięcie pustych linii</td><td><code>^\s*\r?\n</code></td><td>(puste)</td></tr>
+<tr><td>Zamiana „nazwisko, imię” na „imię nazwisko”</td><td><code>(\w+), (\w+)</code></td><td><code>$2 $1</code></td></tr>
+<tr><td>Zamiana 2026-12-31 na 31.12.2026</td><td><code>(\d{4})-(\d{2})-(\d{2})</code></td><td><code>$3.$2.$1</code></td></tr>
+<tr><td>Wielka litera w pierwszym słowie każdej linii</td><td><code>^(\w)</code></td><td><code>\u$1</code></td></tr>
+<tr><td>Małe litery w nazwach znaczników HTML</td><td><code>&lt;(/?)(\w+)</code></td><td><code>&lt;$1\L$2</code></td></tr>
+<tr><td>Ujęcie każdej linii w cudzysłów z przecinkiem</td><td><code>^(.*)$</code></td><td><code>"$1",</code></td></tr>
+<tr><td>Znalezienie linii, które nie zawierają TODO</td><td><code>^(?!.*TODO).*$</code></td><td></td></tr>
+<tr><td>Znalezienie słowa napisanego dwa razy</td><td><code>\b(\w+)\s+\1\b</code></td><td><code>$1</code></td></tr>
+</tbody>
+</table>
+
+<h2>Różnice względem Notepad++</h2>
+<p>Notepad++ używa silnika Boost. NotepadEX odczytuje ten sam format zamiany, w tym zmiany wielkości liter i warunki, a typowa składnia wyszukiwania jest taka sama. Kilka konstrukcji dostępnych tylko w Boost nie jest obsługiwanych, na przykład cytowanie <code>\Q…\E</code> i kwantyfikatory zaborcze, takie jak <code>a++</code>. Opcja „Znajdź tylko całe wyrazy” jest w trybie wyrażeń regularnych wyszarzona, tak jak w Notepad++; zamiast niej użyj <code>\b</code>.</p>
+
+<h2>Sprawdź przed zamianą</h2>
+<p>Najpierw kliknij <b>Policz wystąpienia</b> lub <b>Znajdź w bieżącym dokumencie</b>, aby zobaczyć, co dopasowuje wzorzec. Jeśli Zamień wszystko zadziała źle, <kbd>Ctrl+Z</kbd> cofnie je w jednym kroku, a <a href="/docs/files/local-history/">historia lokalna</a> przechowuje ostatnie zapisane wersje pliku.</p>

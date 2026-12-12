@@ -1,0 +1,39 @@
+title: 语法高亮、自动换行和 Zed 主题
+summary: NotepadEX 现在可以用 tree-sitter 高亮 54 种语言，自动折行显示长行，使用 Zed 扩展注册表中的主题，并且可以在浏览器中运行。
+---
+<figure class="shot">
+  <picture>
+    <source type="image/webp" srcset="/shots/hero-1100.webp 1100w, /shots/hero-2200.webp 2200w" sizes="(max-width: 860px) 100vw, 720px">
+    <img src="/shots/hero-1100.png" width="1100" height="700" alt="使用 Catppuccin Mocha 主题的 NotepadEX，一个已换行并高亮的 CSS 文件，以及在标题栏中打开的命令面板。" decoding="async">
+  </picture>
+  <figcaption class="small">使用 Catppuccin Mocha 主题并打开了命令面板的 NotepadEX。</figcaption>
+</figure>
+<p>NotepadEX 现在的外观和使用方式都更接近它所重现的那款编辑器了。以下是项目启动以来已经移植的内容。</p>
+<h2 class="heading">编辑</h2>
+<ul>
+  <li><strong>语法高亮。</strong>为 54 种语言提供 tree-sitter 语法，包括嵌套在其他语言中的语言，例如 HTML 文件中的脚本和样式。颜色来自语言样式配置器，内置 22 个主题。</li>
+  <li><strong>自动换行。</strong>视图 &gt; 自动换行，光标按显示行移动，并支持显示换行符号。</li>
+  <li><strong>多光标和列编辑。</strong>Ctrl+点击、Alt+拖动、多选下一个以及列编辑器。</li>
+  <li><strong>语言服务器。</strong>为每种语言提供错误提示、悬停帮助、补全和转到定义。</li>
+  <li><strong>宏。</strong>录制、保存、回放，以及多次运行宏。</li>
+  <li>书签、改写模式、显示空白字符、缩进参考线、括号匹配、监视文件（tail -f）和打印。</li>
+</ul>
+<h2 class="heading">窗口</h2>
+<ul>
+  <li><strong>命令面板。</strong>标题栏中有一个 VS Code 风格的命令面板：<kbd>Ctrl+Shift+P</kbd> 可以找到每条菜单命令、右键菜单项和首选项设置。</li>
+  <li><strong>面板。</strong>文件夹工作区、文档列表、文档结构图和函数列表。</li>
+  <li><strong>深色模式。</strong>七种深色色调为整个窗口着色，包括标题栏。</li>
+  <li><strong>Zed 扩展。</strong>新的 Extensions 菜单可以从 Zed 扩展注册表安装主题、语言和代码片段，与插件分开管理。上图使用的是 Catppuccin。</li>
+  <li><strong>标签页和窗口。</strong>把标签页拖到另一个窗口，或者拖出成为新窗口。</li>
+</ul>
+<h2 class="heading">会话和同步</h2>
+<ul>
+  <li>下次启动时，每个窗口都会连同其中的文档一起重新打开，包括未保存的文本。</li>
+  <li>关联 Dropbox 后，你打开的文件会保存在你的 Dropbox 中，并在你的其他设备上打开。关闭文件会将它从云端移除。</li>
+</ul>
+<h2 class="heading">在哪里运行</h2>
+<ul>
+  <li><a href="/app/">网页版</a>在浏览器中运行 NotepadEX，并且可以添加到手机的主屏幕上。</li>
+  <li>Windows 安装程序（.msi）会随每次修改构建和测试，并将随第一个版本一起发布。</li>
+</ul>
+<p>目前还没有 Windows 版本。关注<a href="/news/">新闻</a>或 <a href="/index.xml">RSS 订阅源</a>，第一时间获知发布消息。</p>

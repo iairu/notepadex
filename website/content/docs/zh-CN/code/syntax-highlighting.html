@@ -1,0 +1,35 @@
+<!--
+title: 语法高亮和语言
+nav: 语法高亮
+seo: 支持 90 多种语言的语法高亮
+description: NotepadEX 如何用 tree-sitter 为 Notepad++ 支持的所有语言以及扩展提供的语法进行高亮，如何设置文档语言，以及如何修改颜色。
+-->
+<p>NotepadEX 使用 tree-sitter 语法（与 Zed 使用的解析器相同）来高亮代码，几乎覆盖 Notepad++ 支持的所有语言，还可以通过 Zed 扩展支持更多语言。解析器能理解代码的结构，因此函数名、类型和关键字都有各自的颜色；嵌套在其他代码中的代码，例如 HTML 页面中的 JavaScript 和 CSS，或者 Markdown 中的代码块，也会按其自身的语言高亮显示。</p>
+<figure><img src="/docs-img/highlight-html-monokai.webp" alt="一个 HTML 页面，style 元素中有 CSS，script 元素中有 JavaScript，在 Monokai 主题下各自按自己的语言高亮显示"><figcaption>Monokai 主题下包含 CSS 和 JavaScript 的 HTML。</figcaption></figure>
+
+<h2>文档的语言</h2>
+<p>NotepadEX 根据文件扩展名，或者 <code>Makefile</code>、<code>CMakeLists.txt</code> 和 <code>Gemfile</code> 等常见文件名来选择语言。状态栏左侧会显示当前语言。</p>
+<ul>
+<li>要更改语言，请在<b>语言</b>菜单中选择，菜单按首字母排序。</li>
+<li>要让某种语言用于它不认识的扩展名，请在<b>设置 &gt; 语言样式配置器</b>中，将该扩展名添加到这种语言的<b>自定义扩展名</b>字段。</li>
+<li><b>首选项 &gt; 语言</b>可以从菜单中隐藏你从不使用的语言，可以把菜单变成一个平铺列表，还可以为每种语言设置制表符大小以及使用制表符还是空格。</li>
+<li>在命令行中，<code>-l&lt;language&gt;</code> 会以指定语言打开文件。</li>
+</ul>
+
+<h2>颜色</h2>
+<p>语法高亮的颜色来自以下两处之一：</p>
+<ul>
+<li><a href="/docs/customize/dark-mode-and-styles/">语言样式配置器</a>（<b>设置 &gt; 语言样式配置器</b>）中 Notepad++ 的主题，例如 Default、Obsidian、Monokai、Zenburn 和 Solarized。每种语言的样式，例如关键字、注释和字符串，都可以逐一修改。</li>
+<li>来自 <a href="/docs/extensions/themes-and-icon-themes/">Zed 扩展</a>的主题，例如 Catppuccin、Dracula 或 One Dark，在 <b>Extensions &gt; Theme</b> 中选择。这些主题像 Zed 一样，根据解析器给出的名称为代码着色。</li>
+</ul>
+<figure><img src="/docs-img/highlight-rust.webp" alt="深色模式下的 Rust 代码，宏、属性、生命周期、类型和字符串各有不同的颜色"><figcaption>深色模式下的 Rust。</figcaption></figure>
+
+<h2>通过扩展支持更多语言</h2>
+<p>从 <b>Extensions &gt; Extensions Manager</b> 安装提供某种语言的 Zed 扩展，例如 Kotlin、Zig、Elixir 或 Svelte。第一次打开该语言的文件时会编译它的语法，之后这种语言就会出现在语言菜单中。</p>
+<figure><img src="/docs-img/highlight-kotlin-extension.webp" alt="一个用 zedex kotlin 扩展的语法高亮显示的 Kotlin 文件"><figcaption>由扩展语法高亮显示的 Kotlin。</figcaption></figure>
+
+<h2>你自己的语言</h2>
+<p>对于没有任何语法覆盖的语言，例如你自己的配置格式，可以定义一个<a href="/docs/code/user-defined-languages/">用户自定义语言</a>，设置它的关键字、注释和运算符。</p>
+
+<h2>关闭语法高亮</h2>
+<p><b>视图 &gt; Syntax Highlighting</b> 可以为所有文档关闭或开启语法高亮。超过<b>首选项 &gt; 性能</b>中大文件大小的文件，打开时不会进行高亮，以保持流畅。</p>

@@ -1,0 +1,27 @@
+<!--
+title: Histórico local
+seo: Histórico local: cada salvamento guardado
+new: 0.2.8
+description: O NotepadEX guarda uma cópia de cada salvamento, com ou sem git. Navegue pelas versões, compare, restaure ou desative o histórico local.
+-->
+<p>Toda vez que você salva um arquivo, o NotepadEX guarda uma cópia dele, como faz o histórico local do VS Code. Funciona com qualquer arquivo, esteja ele no git ou não, então uma versão anterior está lá mesmo que você nunca tenha feito commit dela.</p>
+<figure><img src="/docs-img/local-history.webp" alt="A lista Local History de um arquivo, com as versões salvas da mais nova para a mais antiga e botões para comparar, restaurar ou excluir uma delas"><figcaption>Arquivo &gt; Local History &gt; Show Versions of This File.</figcaption></figure>
+
+<h2>Navegar pelas versões de um arquivo</h2>
+<ol class="steps" data-howto="Restaurar uma versão anterior de um arquivo no NotepadEX">
+<li>Abra o arquivo e escolha <b>Arquivo &gt; Local History &gt; Show Versions of This File…</b>.</li>
+<li>A lista mostra as versões salvas, da mais nova para a mais antiga, com o momento em que cada uma foi salva.</li>
+<li>Escolha uma e use <b>Compare with Document</b> para vê-la ao lado do documento em <a href="/docs/code/compare/">Comparar</a>, <b>Restore</b> para pôr o texto dela de volta no documento ou <b>Delete</b> para removê-la.</li>
+</ol>
+<p>Uma restauração é um único passo que você pode desfazer com <kbd>Ctrl+Z</kbd>, e o documento não é salvo até você salvá-lo.</p>
+<p><b>Arquivo &gt; Local History &gt; Compare with Previous Version</b> vai direto para uma comparação com o salvamento anterior ao último: o jeito mais rápido de ver o que você mudou da última vez.</p>
+
+<h2>O que é guardado</h2>
+<ul>
+<li>Cada arquivo guarda suas 50 versões mais recentes.</li>
+<li>Salvamentos feitos até 10 segundos depois do anterior o substituem, então salvar várias vezes seguidas não empurra as versões mais antigas para fora.</li>
+<li>Arquivos com mais de 1 MB não são guardados.</li>
+<li>As versões ficam na pasta <code>history</code> da pasta de configurações, uma pasta por arquivo.</li>
+</ul>
+<p>Para parar de guardar versões, desmarque <b>Arquivo &gt; Local History &gt; Keep Local History</b>. Os comandos também estão na <a href="/docs/customize/title-bar-and-palette/">paleta de comandos</a>: digite <code>history</code>.</p>
+<div class="callout"><p>O histórico local precisa da pasta de configurações no seu computador, então está no programa para desktop e não no aplicativo web.</p></div>

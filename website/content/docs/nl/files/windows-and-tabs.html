@@ -1,0 +1,44 @@
+<!--
+title: Vensters, panelen en tabbladen slepen
+nav: Vensters en panelen
+seo: Meerdere vensters, tabbladen slepen, panelen
+description: Sleep een tabblad uit NotepadEX naar een nieuw of ander venster, en koppel de zijpanelen aan elke rand van het venster of laat ze zweven.
+-->
+<p>NotepadEX kan meerdere vensters naast elkaar draaien, en tabbladen verplaats je ertussen door ze te slepen, niet-opgeslagen wijzigingen inbegrepen. De panelen rond de editor, van Map als werkruimte tot de terminal, kunnen aan elke kant van het venster staan of erboven zweven.</p>
+
+<h2 id="windows">Meerdere vensters</h2>
+<figure><img src="/docs-img/tab-drag-new-window.webp" alt="Drie NotepadEX-vensters op één scherm, waarvan er één is gemaakt door een tabblad uit een ander venster te slepen"><figcaption>Een tabblad dat naar een eigen venster is gesleept.</figcaption></figure>
+<div class="os">
+<div data-os="windows,mac,linux" data-label="Desktop">
+<ul>
+<li>Sleep een tabblad uit de tabblad-balk en zet het neer buiten elk NotepadEX-venster: het opent in een nieuw venster op de plek waar je het neerzette.</li>
+<li>Zet je het in plaats daarvan neer op een ander NotepadEX-venster, dan verhuist het naar dat venster.</li>
+<li>In beide gevallen houdt het document zijn niet-opgeslagen wijzigingen: onderweg wordt niets opgeslagen of raakt niets kwijt.</li>
+<li>Klik met de rechtermuisknop op een tabblad en kies <b>Document verplaatsen &gt; Naar een nieuw venster verplaatsen</b> of <b>In een nieuw venster openen</b>, zoals in Notepad++.</li>
+<li>Voer <code>notepadex --new-window</code> (of <code>-multiInst</code>) uit om vanuit een terminal een nieuw venster te openen.</li>
+</ul>
+<p>Elk venster houdt zijn eigen tabbladen en zijn eigen sessie, en vensters kunnen <a href="/docs/sync/synced-sessions/">tussen je apparaten worden gesynchroniseerd</a>.</p>
+</div><!-- /panel -->
+<div data-os="web" data-label="Web-app">
+<p>De web-app heeft één venster, dus een tabblad slepen verplaatst het alleen naar een andere plek in de tabblad-balk. Open de web-app in een tweede browsertabblad voor een tweede venster.</p>
+</div><!-- /panel -->
+</div><!-- /os -->
+<p>Om twee documenten in hetzelfde venster te tonen, gebruik je in plaats daarvan de tweede weergave: klik met de rechtermuisknop op een tabblad en kies <b>Document verplaatsen &gt; Naar deelvenster verplaatsen</b> of <b>Naar deelvenster kopiëren</b>. Zie <a href="/docs/editing/tabs-and-views/">Tabbladen en weergaven</a>.</p>
+
+<h2 id="panels">Panelen</h2>
+<p>De panelen van het menu Beeld (Map als werkruimte, Documentenlijst, Overzichtskaart van document, Functielijst, de projectpanelen, Klembordgeschiedenis, het paneel met ASCII-tekens) en de panelen die NotepadEX toevoegt (Git, Markdown Preview, de terminal, zoekresultaten) worden allemaal op dezelfde manier gekoppeld.</p>
+<figure><img src="/docs-img/panels.webp" alt="NotepadEX met het paneel Map als werkruimte links, twee documenten in tabbladen en de Overzichtskaart van document en de Functielijst rechts"><figcaption>Panelen aan beide kanten van de editor gekoppeld.</figcaption></figure>
+<h3>Een paneel verplaatsen</h3>
+<ol class="steps" data-howto="Een paneel aan een andere kant van het NotepadEX-venster koppelen">
+<li>Sleep het paneel aan de titel, de balk met de naam.</li>
+<li>Beweeg het naar een rand van het venster. De rand licht op waar het paneel gekoppeld wordt.</li>
+<li>Laat het los. Laat je het ergens anders los, dan zweeft het paneel op die plek.</li>
+</ol>
+<figure><img src="/docs-img/dock-drag.webp" alt="Een paneel dat naar de rechterrand van het venster wordt gesleept, die geel oplicht waar het gekoppeld wordt"><figcaption>Een paneel slepen: de rand waar het gekoppeld wordt, licht op.</figcaption></figure>
+<h3>Koppelen via een menu</h3>
+<p>De knop ▾ in de titel opent een menu met <b>Dock Left</b>, <b>Dock Right</b>, <b>Dock Top</b>, <b>Dock Bottom</b> en <b>Unpin (Float)</b>. De knop × sluit het paneel.</p>
+<figure><img src="/docs-img/dock-menu.webp" alt="Het koppelmenu in de titel van een paneel met Dock Left, Dock Right, Dock Top, Dock Bottom en Unpin (Float)"><figcaption>Het koppelmenu.</figcaption></figure>
+<h3>Zwevende panelen</h3>
+<p>Een losgemaakt paneel zweeft boven de editor in een eigen venster dat je kunt verplaatsen en waarvan je de grootte kunt wijzigen. Koppel het weer via het ▾-menu of door het naar een rand te slepen.</p>
+<figure><img src="/docs-img/panels-floating.webp" alt="Het Git-paneel en de terminal zwevend boven de editor"><figcaption>Zwevende panelen.</figcaption></figure>
+<p>Panelen die aan dezelfde kant zijn gekoppeld, delen die kant, met onderaan een tabblad voor elk. Waar elk paneel stond, wordt onthouden voor de volgende start.</p>

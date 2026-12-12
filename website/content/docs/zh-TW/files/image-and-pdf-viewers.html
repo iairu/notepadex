@@ -1,0 +1,34 @@
+<!--
+title: 圖片與 PDF 檢視器
+seo: 在 NotepadEX 中檢視圖片和 PDF 檔案
+description: NotepadEX 會在頁籤中直接顯示圖片和 PDF 檔案，而不是一堆位元組：可以縮放、符合大小、搜尋和複製 PDF 文字，或像 Notepad++ 一樣以文字開啟。
+-->
+<p>在 Notepad++ 中開啟圖片或 PDF，你只會看到滿畫面的二進位字元。NotepadEX 則和 Zed 一樣，以它們原本該有的樣子顯示，而當你真的需要時，仍然可以把位元組當作文字開啟。</p>
+
+<h2 id="images">圖片</h2>
+<figure><img src="/docs-img/image-viewer.webp" alt="一張 PNG 圖片顯示在頁籤中的棋盤格背景上，上方標示其尺寸、格式和檔案大小，以及縮放按鈕"><figcaption>圖片檢視器。</figcaption></figure>
+<p>PNG、JPEG、GIF、WebP、BMP、ICO、TIFF、TGA 和 SVG 檔案會在圖片檢視器中開啟，並縮放到符合頁籤大小；透明的部分以棋盤格顯示，上方則標示圖片的尺寸、格式和檔案大小。</p>
+<ul>
+<li>用 <kbd>Ctrl</kbd> 加滑鼠滾輪、<kbd>Ctrl+Plus</kbd> 和 <kbd>Ctrl+Minus</kbd>，或按鈕來縮放。<b>Fit</b> 會讓圖片符合頁籤大小，<b>100%</b> 則以實際大小顯示。</li>
+<li>圖片比頁籤大時，可以拖曳圖片來移動。</li>
+<li><b>Open as Text</b> 或 <b>檢視 &gt; Show Image as Text</b> 會在編輯器中顯示檔案的位元組。</li>
+</ul>
+<div class="os">
+<div data-os="windows,mac,linux" data-label="桌面版"><p>上述所有格式都會在檢視器中開啟。</p></div><!-- /panel -->
+<div data-os="web" data-label="網頁版"><p>網頁版會在檢視器中顯示 PNG、BMP 和 ICO 檔案；其他圖片則以文字開啟。</p></div><!-- /panel -->
+</div><!-- /os -->
+
+<h2 id="pdf">PDF 檔案</h2>
+<figure><img src="/docs-img/pdf-viewer.webp" alt="頁籤中的一份 PDF 文件，頁面上下排列，標頭中有頁碼、縮放和搜尋欄位"><figcaption>PDF 檢視器。</figcaption></figure>
+<p><code>.pdf</code> 檔案的頁面會上下排列，方便捲動瀏覽。檢視器內建在 NotepadEX 中，所以你的電腦不需要安裝任何 PDF 程式，網頁版也同樣可以使用。</p>
+<ul>
+<li><b>Page</b>：你所在的頁面。輸入數字即可跳到該頁。</li>
+<li><b>Zoom</b>：<b>Automatic</b>、<b>Fit Width</b> 或 <b>Fit Page</b>，或使用 &minus; 和 + 按鈕。<kbd>Ctrl</kbd> 加滑鼠滾輪、<kbd>Ctrl+Plus</kbd>、<kbd>Ctrl+Minus</kbd> 和 <kbd>Ctrl+0</kbd> 也都可以使用。</li>
+<li><b>Search</b>：按 <kbd>Ctrl+F</kbd> 並輸入文字，然後按 <kbd>Enter</kbd> 和 <kbd>Shift+Enter</kbd> 移到下一個和上一個相符項目。</li>
+<li>拖曳滑鼠經過文字即可選取。<kbd>Ctrl+C</kbd> 會複製，<kbd>Ctrl+A</kbd> 會全選。</li>
+</ul>
+<figure><img src="/docs-img/pdf-search.webp" alt="在 PDF 中找到的字詞，相符項目在頁面上醒目標示"><figcaption>用 Ctrl+F 搜尋 PDF。</figcaption></figure>
+<figure><img src="/docs-img/pdf-selection.webp" alt="用滑鼠選取的一段 PDF 文字，準備複製"><figcaption>選取要複製的文字。</figcaption></figure>
+
+<h2 id="turn-off">關閉檢視器</h2>
+<p>如果想像 Notepad++ 一樣每次都以文字開啟圖片或 PDF 檔案，請取消勾選 <b>檢視 &gt; Image Viewer</b> 或 <b>檢視 &gt; PDF Viewer</b>。檢視器標頭中的 <b>Open as Text</b> 則只對單一檔案這麼做。</p>

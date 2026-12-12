@@ -1,0 +1,35 @@
+<!--
+title: ファイルの比較
+nav: Compare
+seo: NotepadEX で 2 つのファイルを並べて比較する
+description: NotepadEX では、文書を保存済みのファイル、別の文書、クリップボード、任意のファイル、最後の git コミットと並べて比較し、単語単位の変更も確認できます。
+-->
+<p><b>表示 &gt; Compare</b> は、文書を別のテキストと並べて表示し、行をそろえて違いを色分けします。Zed や VS Code の差分表示と同じです。プラグインは必要ありません。</p>
+<figure><img src="/docs-img/compare.webp" alt="2 つの Rust ファイルを並べた比較。左に削除された行が赤、右に追加された行が緑で表示され、変更された単語が強調され、右端に変更箇所のルーラーがある"><figcaption>単語単位の変更を示す、左右に並べた比較。</figcaption></figure>
+
+<h2>比較する相手</h2>
+<table>
+<thead><tr><th>コマンド（表示 &gt; Compare）</th><th>比較相手</th></tr></thead>
+<tbody>
+<tr><td>Compare with Document</td><td>一覧から選んだ、開いている別の文書。編集しても両方とも最新の状態に保たれます</td></tr>
+<tr><td>Compare with Saved File</td><td>ディスク上のファイル。保存後に変更した内容がわかります</td></tr>
+<tr><td>Compare with Clipboard</td><td>クリップボードのテキスト</td></tr>
+<tr><td>Compare Selection with Clipboard</td><td>選択範囲だけをクリップボードと比較</td></tr>
+<tr><td>Compare with File</td><td>選んだ任意のファイル</td></tr>
+<tr><td>Compare with Last Commit</td><td>git で最後にコミットされたときのファイル（デスクトップ版）</td></tr>
+</tbody>
+</table>
+<p>ターミナルから <code>notepadex --diff old.txt new.txt</code> を実行するとすぐに比較が開きます。これを使えば、NotepadEX を git の差分ツールとして使うこともできます。</p>
+
+<h2>比較の見方と使い方</h2>
+<ul>
+<li>比較相手のテキストが左、自分の文書が右に表示されます。<b>Swap Sides</b> で左右を入れ替えます。</li>
+<li>削除された行は赤、追加された行は緑で表示されます。変更された行は両側に表示され、変更された単語が強調されます。一方に行がない箇所には斜線の空白が入ります。</li>
+<li><b>Next Change</b>（<kbd>Alt+Down</kbd>）と <b>Previous Change</b>（<kbd>Alt+Up</kbd>）で変更箇所を順に移動します。右のルーラーにはすべての変更箇所が表示されます。</li>
+<li>列の間にある矢印をクリックすると、相手側の変更を自分の文書にコピーできます。</li>
+<li><b>Ignore Whitespace</b> と <b>Ignore Case</b> で、何を変更とみなすかを変えられます。</li>
+<li>自分の文書の行をダブルクリックするか <kbd>Esc</kbd> を押すと、その位置で編集に戻ります。<b>Close Compare</b> で比較を終了します。</li>
+</ul>
+
+<h2>以前のバージョンと比較する</h2>
+<p><a href="/docs/files/local-history/">ローカル履歴</a>には、各ファイルの以前の保存内容が残っています。<b>ファイル &gt; Local History &gt; Compare with Previous Version</b> で、文書を最後の保存の 1 つ前の保存と比較します。</p>

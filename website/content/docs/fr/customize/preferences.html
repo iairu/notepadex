@@ -1,0 +1,61 @@
+<!--
+title: Préférences
+seo: Préférences : trouver et modifier un réglage
+description: La fenêtre Préférences : toutes les pages de Notepad++ plus Title Bar, MCP Server et Integrations, une recherche, et où vont les réglages.
+-->
+<p><b>Paramètres &gt; Préférences...</b> contient les mêmes pages et paramètres que Notepad++, dans le même ordre, plus des pages pour ce qu’ajoute NotepadEX. Un champ de recherche trouve un paramètre par son nom, et la palette de commandes peut y mener directement.</p>
+<figure><img src="/docs-img/prefs-general.webp" alt="La fenêtre Préférences : le champ Search settings et la liste des pages à gauche, la page Général avec Langue, Barre d’état, Menu et Police de boîte de dialogue à droite"><figcaption>La fenêtre Préférences.</figcaption></figure>
+
+<h2 id="find">Trouver un paramètre</h2>
+<ul>
+<li>Tapez dans <b>Search settings</b> en haut à gauche. La liste ne garde que les pages ayant un paramètre dont le libellé contient votre texte.</li>
+<li>Ou appuyez sur <kbd>Ctrl+Shift+P</kbd> et tapez <code>&gt;pref</code> suivi d’un mot, par exemple <code>&gt;pref blink</code>. Chaque contrôle de chaque page figure dans la palette de commandes sous la forme <b>Preferences: Page: setting</b>.</li>
+</ul>
+<figure><img src="/docs-img/palette-settings.webp" alt="La palette de commandes listant les paramètres correspondant à pref blink, comme Preferences: Editing 1: Caret Settings: Blink rate"><figcaption>Les paramètres dans la palette de commandes.</figcaption></figure>
+<p>Choisissez-y un paramètre et les Préférences s’ouvrent sur sa page, avec le contrôle signalé :</p>
+<figure><img src="/docs-img/palette-setting-jump.webp" alt="La page Zones d’édition 1 des Préférences avec le curseur de vitesse de clignotement entouré de rouge"><figcaption>Le paramètre choisi, entouré.</figcaption></figure>
+
+<h2 id="pages">Les pages</h2>
+<table>
+<thead><tr><th>Page</th><th>Ce qu’elle règle</th></tr></thead>
+<tbody>
+<tr><td>Général</td><td>Langue de l’interface, barre de menus, barre d’état et police des boîtes de dialogue</td></tr>
+<tr><td>Barre d’outils</td><td>Masquée ou affichée, jeu et taille des icônes, couleur</td></tr>
+<tr><td>Barre d’onglets</td><td>Onglets verticaux ou sur plusieurs lignes, boutons de fermeture et d’épinglage, comportement</td></tr>
+<tr><td>Title Bar</td><td>La barre de titre de NotepadEX ou celle du système, et la palette de commandes (NotepadEX)</td></tr>
+<tr><td>Zones d’édition 1, Zones d’édition 2</td><td>Ligne actuelle, curseur, retour à la ligne, multi-édition, défilement, caractères non imprimables</td></tr>
+<tr><td>Mode sombre</td><td>Clair, sombre ou comme le système, et les tons</td></tr>
+<tr><td>Marges et bordure</td><td>Numéros de ligne, signets, style de repliement, bordure verticale, marge intérieure</td></tr>
+<tr><td>Nouveau document</td><td>Fins de ligne, encodage et langage des nouveaux documents</td></tr>
+<tr><td>Dossier par défaut</td><td>Où commencent Ouvrir et Enregistrer, et ce que fait un dossier déposé</td></tr>
+<tr><td>Historique des fichiers récents</td><td>Combien de fichiers récents, et comment ils sont affichés</td></tr>
+<tr><td>Extensions de fichier</td><td>Quels types de fichier s’ouvrent avec NotepadEX (Windows)</td></tr>
+<tr><td>Langage</td><td>Menu Langage, réglages de tabulation par langage</td></tr>
+<tr><td>Indentation</td><td>Taille des tabulations, tabulations ou espaces, indentation automatique, par langage</td></tr>
+<tr><td>Coloration</td><td>Surlignage intelligent et balises correspondantes</td></tr>
+<tr><td>Impression</td><td>Numéros de ligne, couleurs, marges, en-tête et pied de page (voir <a href="/docs/files/printing/">Impression</a>)</td></tr>
+<tr><td>Recherche</td><td>Comportement de la boîte de dialogue Rechercher et des résultats de recherche</td></tr>
+<tr><td>Sauvegarde</td><td>Session, instantané et sauvegardes (voir <a href="/docs/files/sessions-and-backup/">Sessions et sauvegarde</a>)</td></tr>
+<tr><td>Autocomplétion</td><td>Complétion de mot et de fonction, insertion automatique des parenthèses et guillemets</td></tr>
+<tr><td>Instance multiple &amp; date</td><td>Une fenêtre ou plusieurs, et le format de date personnalisé</td></tr>
+<tr><td>Délimiteur</td><td>Caractères de mot et délimiteurs pour la sélection</td></tr>
+<tr><td>Performance</td><td>Restrictions pour les fichiers volumineux</td></tr>
+<tr><td>Cloud &amp; Lien</td><td>Paramètres dans le cloud, et liens cliquables</td></tr>
+<tr><td>Moteur de recherche</td><td>Le moteur qu’utilise <b>Rechercher sur Internet</b></td></tr>
+<tr><td>MCP Server</td><td>Le serveur pour Claude et les autres assistants IA (NotepadEX ; voir <a href="/docs/integrations/claude-mcp/">Claude</a>)</td></tr>
+<tr><td>Integrations</td><td>Assistants IA, GitHub Gist, webhooks de messagerie et Dropbox au même endroit (NotepadEX ; voir <a href="/docs/integrations/">Intégrations</a>)</td></tr>
+<tr><td>Divers</td><td>Détection des modifications de fichier, Commutateur de documents, Plan du document et plus encore</td></tr>
+</tbody>
+</table>
+<p>La plupart des paramètres prennent effet dès que vous les modifiez.</p>
+<figure><img src="/docs-img/prefs-editing-1.webp" alt="La page Zones d’édition 1 des Préférences avec l’indicateur de ligne actuelle, les réglages du curseur, le retour à la ligne et les options de l’éditeur"><figcaption>Préférences &gt; Zones d’édition 1.</figcaption></figure>
+
+<h2 id="settings-folder">Où sont conservés les paramètres</h2>
+<p>Les paramètres sont conservés dans les fichiers de Notepad++ (<code>config.xml</code>, <code>shortcuts.xml</code>, <code>stylers.xml</code> et les autres), dans le dossier des paramètres :</p>
+<div class="os">
+<div data-os="windows" data-label="Windows"><p><code>%APPDATA%\NotepadEX</code></p></div><!-- /panel -->
+<div data-os="mac" data-label="macOS"><p><code>~/Library/Application Support/NotepadEX</code></p></div><!-- /panel -->
+<div data-os="linux" data-label="Linux"><p><code>~/.config/notepadex</code></p></div><!-- /panel -->
+<div data-os="web" data-label="Application web"><p>Dans le stockage du navigateur pour <code>notepadex.com</code>. Effacer les données du site les réinitialise.</p></div><!-- /panel -->
+</div><!-- /os -->
+<p>Pour conserver les paramètres ailleurs, par exemple sur une clé USB, lancez NotepadEX avec <code>-settingsDir="path"</code> ou définissez la variable d’environnement <code>NOTEPADEX_CONFIG_DIR</code>.</p>

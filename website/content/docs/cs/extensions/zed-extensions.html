@@ -1,0 +1,47 @@
+<!--
+title: Rozšíření Zed
+seo: Instalace rozšíření Zed v NotepadEX
+description: Procházejte a instalujte rozšíření Zed v Extensions Manager: motivy, jazyky, gramatiky tree-sitter, jazykové servery, příkazy s lomítkem a další.
+-->
+<p>NotepadEX instaluje rozšíření editoru <a href="https://zed.dev/extensions" rel="noopener">Zed</a> ze stejného registru a ve stejném formátu. Většina toho, co rozšíření přináší, funguje v NotepadEX stejně jako v Zed.</p>
+<figure><img src="/docs-img/extensions-manager.webp" alt="Karta Installed v Extensions Manager s rozšířeními Catppuccin, Dracula a Ruby a seznamem jejich motivů pod každým"><figcaption>Extensions Manager.</figcaption></figure>
+
+<h2 id="install">Instalace rozšíření</h2>
+<ol class="steps" data-howto="Instalace rozšíření Zed v NotepadEX">
+<li>Zvolte <b>Extensions &gt; Extensions Manager...</b>.</li>
+<li>Otevřete kartu <b>Browse</b>, napište název do pole <b>Search extensions</b> a stiskněte <kbd>Enter</kbd>. Rozbalovací seznam vedle něj (<b>Everything</b>) zúží výpis podle toho, co rozšíření poskytuje, například motivy nebo jazykové servery.</li>
+<li>Klikněte na <b>Install</b>. Stavový řádek oznámí, až bude nainstalováno.</li>
+</ol>
+<p>Karta <b>Installed</b> vypisuje vaše rozšíření a co které přináší. Když vyjde novější verze, objeví se <b>Update</b>, a <b>Disable</b>, <b>Enable</b> a <b>Uninstall</b> dělají, co říkají. Správa pluginů v menu Pluginy spravuje tatáž rozšíření v dialogu Notepad++.</p>
+
+<h2 id="provides">Co může rozšíření přinést</h2>
+<table>
+<thead><tr><th>Poskytuje</th><th>V NotepadEX</th></tr></thead>
+<tbody>
+<tr><td>Motivy</td><td>Obarví celé okno; vyberte jeden v <a href="/docs/extensions/themes-and-icon-themes/">Extensions &gt; Theme</a></td></tr>
+<tr><td>Motivy ikon</td><td>Ikony souborů a složek v liště karet, Seznamu dokumentů a Složce jako Pracovní plocha</td></tr>
+<tr><td>Jazyky</td><td>Přípony názvů souborů, značky komentářů a nastavení tabulátorů, aby se soubory rozpoznaly</td></tr>
+<tr><td>Gramatiky</td><td>Gramatiky tree-sitter, které <a href="/docs/code/syntax-highlighting/">zvýrazňují</a> jazyky rozšíření</td></tr>
+<tr><td>Jazykové servery</td><td>Rozšíření je najde nebo stáhne a spustí se jako <a href="/docs/code/language-servers/">jazykové servery</a></td></tr>
+<tr><td>Příkazy s lomítkem</td><td>Spouštějí se z palety příkazů; viz <a href="/docs/extensions/slash-commands/">Příkazy s lomítkem</a></td></tr>
+<tr><td>Kontextové servery</td><td>Servery MCP spouštěné z <a href="/docs/integrations/context-servers/">Extensions &gt; Context Servers</a></td></tr>
+<tr><td>Debug adaptéry</td><td>Používá je <a href="/docs/code/debugger/">debugger</a></td></tr>
+<tr><td>Úryvky</td><td>Načtou se a zobrazí v Extensions Manager, zatím se nepoužívají</td></tr>
+</tbody>
+</table>
+
+<h2 id="menu">Menu Extensions</h2>
+<ul>
+<li><b>Extensions Manager...</b>: procházení, instalace a správa rozšíření.</li>
+<li><b>Install Dev Extension...</b>: nainstaluje rozšíření ze složky s <code>extension.toml</code>, abyste mohli vyzkoušet to, které píšete.</li>
+<li><b>Open Extensions Folder</b> a <b>Reload Extensions</b>.</li>
+<li><b>Extension Settings</b>: otevře <code>extension-settings.json</code>, kde jazykové servery a kontextové servery rozšíření dostávají svá nastavení, ve formě jako v Zed.</li>
+<li><b>Slash Commands...</b>, <b>Context Servers...</b>, <b>Theme</b>, <b>Icon Theme</b> a podmenu <b>Debug</b>.</li>
+</ul>
+<div class="os">
+<div data-os="windows" data-label="Windows"><p>Rozšíření se instalují do <code>%APPDATA%\NotepadEX\extensions</code>.</p></div><!-- /panel -->
+<div data-os="mac" data-label="macOS"><p>Rozšíření se instalují do <code>~/Library/Application Support/NotepadEX/extensions</code>.</p></div><!-- /panel -->
+<div data-os="linux" data-label="Linux"><p>Rozšíření se instalují do <code>~/.config/notepadex/extensions</code>.</p></div><!-- /panel -->
+<div data-os="web" data-label="Webová aplikace"><p>Rozšíření jsou jen v desktopovém programu.</p></div><!-- /panel -->
+</div><!-- /os -->
+<div class="callout warn"><p>Kód rozšíření běží v izolovaném prostředí WebAssembly, ale jazykové servery, kontextové servery a debuggery, které spouští, jsou běžné programy ve vašem počítači. Instalujte rozšíření od autorů, kterým důvěřujete, stejně jako v Zed.</p></div>

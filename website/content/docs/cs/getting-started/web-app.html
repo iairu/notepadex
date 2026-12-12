@@ -1,0 +1,50 @@
+<!--
+title: Webová aplikace
+seo: Webová aplikace NotepadEX: přímo v prohlížeči
+description: Používejte NotepadEX v prohlížeči na notepadex.com/app, nainstalujte si ho do počítače či telefonu, pracujte offline a zjistěte, čím se liší od desktopu.
+-->
+<p>Webová aplikace NotepadEX je desktopový program zkompilovaný do WebAssembly. Má stejná menu, dialogy, klávesové zkratky, zvýrazňování syntaxe, hledání, makra, motivy i paletu příkazů a běží celá ve vašem prohlížeči: váš text se neposílá na žádný server. Otevřete ji na <a href="/app/">notepadex.com/app</a>.</p>
+<figure><img src="/docs-img/web-app-desktop.webp" alt="Čtyři pohledy na webovou aplikaci NotepadEX v desktopovém prohlížeči: editor, menu Soubor, dialog Najít a okno Volby"><figcaption>Webová aplikace v desktopovém prohlížeči se stejnými dialogy jako desktopový program.</figcaption></figure>
+
+<h2>Instalace jako aplikace</h2>
+<p>Po instalaci má webová aplikace vlastní okno a ikonu a otevírá se bez adresního řádku prohlížeče. Po první návštěvě funguje i offline.</p>
+<div class="os">
+<div data-os="windows,linux" data-label="Windows a Linux">
+<p>V Chrome nebo Edge otevřete <a href="/app/">notepadex.com/app</a> a klikněte na ikonu instalace na pravém konci adresního řádku, nebo použijte menu prohlížeče: <b>Odeslat, uložit a sdílet &gt; Nainstalovat stránku jako aplikaci</b> v Chrome, <b>Aplikace &gt; Nainstalovat tento web jako aplikaci</b> v Edge.</p>
+<p>Nainstalovanou aplikaci pak můžete vybrat v nabídce <b>Otevřít v programu</b> pro textové soubory, jako jsou .txt, .md, .json a zdrojové kódy.</p>
+</div><!-- /panel -->
+<div data-os="mac">
+<p>V Safari otevřete <a href="/app/">notepadex.com/app</a> a zvolte <b>Soubor &gt; Přidat do Docku</b>. V Chrome použijte ikonu instalace v adresním řádku.</p>
+</div><!-- /panel -->
+<div data-os="web" data-label="iPhone, iPad a Android">
+<p><b>iPhone a iPad:</b> otevřete stránku v Safari, klepněte na tlačítko Sdílet a pak na <b>Přidat na plochu</b>.</p>
+<p><b>Android:</b> otevřete stránku v Chrome, klepněte na menu a pak na <b>Přidat na plochu</b> nebo <b>Nainstalovat aplikaci</b>.</p>
+<figure><img src="/docs-img/web-app-phone.webp" alt="Tři snímky webové aplikace NotepadEX na telefonu na šířku: dlouhý dokument, čísla řádků a menu Nastavení"><figcaption>Na telefonu se menu, panel nástrojů i editor přizpůsobí obrazovce.</figcaption></figure>
+</div><!-- /panel -->
+</div><!-- /os -->
+
+<h2>Otevírání a ukládání souborů</h2>
+<p>Webová stránka sama nemůže číst ani zapisovat do vašich složek. Ve webové aplikaci:</p>
+<ul>
+<li><b>Soubor &gt; Otevřít</b> zobrazí výběr souborů prohlížeče a načte vybrané soubory do aplikace. Soubory můžete také přetáhnout na stránku.</li>
+<li><b>Soubor &gt; Uložit</b> soubor stáhne. V aplikaci přidané na plochu iPhonu nebo iPadu otevře nabídku sdílení, kde ho <b>Uložit do Souborů</b> uloží do složky nebo na iCloud Drive.</li>
+<li>Otevřené dokumenty, uložené i neuložené, se uchovávají v úložišti prohlížeče a při příští návštěvě se vrátí.</li>
+</ul>
+<div class="callout warn"><p><b>Úložiště prohlížeče se může vymazat.</b> Smazání dat webu nebo anonymní okno odstraní dokumenty, které jsou v něm uložené. Ty, které potřebujete, si uložte, nebo zapněte <a href="/docs/sync/dropbox-sync/">synchronizaci přes Dropbox</a>, abyste je měli na všech zařízeních.</p></div>
+
+<h2>Co webová aplikace nemá</h2>
+<p>Některé funkce potřebují skutečný počítač, proto jsou jen v desktopovém programu:</p>
+<ul>
+<li>terminál, úlohy a debugger;</li>
+<li>jazykové servery, git, formátovače a místní historie;</li>
+<li>pluginy pro Notepad++ a rozšíření, která spouštějí kód;</li>
+<li>více oken, ikona v oznamovací oblasti a sledování souborů;</li>
+<li>MCP server pro AI asistenty.</li>
+</ul>
+<p>Prohlížeč obrázků otevírá v prohlížeči soubory PNG, BMP a ICO. Všechno ostatní, včetně prohlížeče PDF, náhledu Markdownu, porovnání (kromě porovnání s posledním commitem), maker, uživatelem definovaných syntaxí, dialogu Upravit styl, Asociace klávesových zkratek a synchronizace přes Dropbox, funguje stejně.</p>
+
+<h2>Aktualizace</h2>
+<p>Webová aplikace vždy nabízí nejnovější vydání. Novou verzi načtete obnovením stránky nebo zavřením a znovuotevřením nainstalované aplikace; kopie uchovávaná pro offline použití se zároveň nahradí.</p>
+
+<h2>Vlastní hosting</h2>
+<p>Každé vydání obsahuje na <a href="/downloads/">stránce ke stažení</a> balíček <b>Web app (.zip)</b>: statické soubory, které můžete umístit na libovolný webový server, třeba ve firemní síti. Poskytujte je přes HTTPS, aby fungovala offline kopie i instalace.</p>

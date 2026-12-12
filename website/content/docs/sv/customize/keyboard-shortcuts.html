@@ -1,0 +1,43 @@
+<!--
+title: Kortkommandon
+nav: Kortkommandon
+seo: Kortkommandon och hur du ändrar dem
+description: NotepadEX har Notepad++:s kortkommandon. Ändra vilket som helst i Inställningar > Kortkommandon, även för makron, Kör-kommandon och Scintilla-tangenter.
+-->
+<p>NotepadEX har Notepad++:s kortkommandon, så dina fingrar kan dem redan. Den enda skillnaden: <kbd>Ctrl+Shift+P</kbd> öppnar <a href="/docs/customize/title-bar-and-palette/">kommandopaletten</a> i stället för att spela upp ett makro, om du inte stänger av paletten. Alla kortkommandon kan ändras.</p>
+
+<h2 id="mac">I macOS</h2>
+<div class="os">
+<div data-os="mac" data-label="macOS"><p>Kortkommandona använder <kbd>Control</kbd>-tangenten, som det står i menyerna (<kbd>Ctrl+S</kbd> sparar), inte <kbd>Command</kbd>, så de är desamma som i Windows och Linux.</p></div><!-- /panel -->
+<div data-os="windows,linux,web" data-label="Windows, Linux och webb"><p>Kortkommandona är som i Notepad++. I webbappen behåller webbläsaren några tangenter för sig själv, till exempel <kbd>Ctrl+N</kbd>, <kbd>Ctrl+T</kbd> och <kbd>Ctrl+W</kbd> i vissa webbläsare; använd menyn eller kommandopaletten för dem.</p></div><!-- /panel -->
+</div><!-- /os -->
+
+<h2 id="common">Vanliga kortkommandon</h2>
+<table>
+<thead><tr><th>Tangenter</th><th>Kommando</th></tr></thead>
+<tbody>
+<tr><td><kbd>Ctrl+Shift+P</kbd></td><td>Kommandopalett</td></tr>
+<tr><td><kbd>Ctrl+N</kbd>, <kbd>Ctrl+O</kbd>, <kbd>Ctrl+S</kbd></td><td>Nytt, Öppna, Spara</td></tr>
+<tr><td><kbd>Ctrl+Tab</kbd></td><td>Nästa dokument</td></tr>
+<tr><td><kbd>Ctrl+F</kbd>, <kbd>Ctrl+H</kbd>, <kbd>Ctrl+Shift+F</kbd></td><td>Sök, Ersätt, Sök i filer</td></tr>
+<tr><td><kbd>F3</kbd>, <kbd>Shift+F3</kbd></td><td>Sök nästa, föregående</td></tr>
+<tr><td><kbd>Ctrl+G</kbd></td><td>Gå till rad</td></tr>
+<tr><td><kbd>Ctrl+D</kbd></td><td>Duplicera raden eller markeringen</td></tr>
+<tr><td><kbd>Ctrl+L</kbd>, <kbd>Ctrl+Shift+L</kbd></td><td>Klipp ut raden, ta bort raden</td></tr>
+<tr><td><kbd>Ctrl+Shift+Up</kbd>, <kbd>Ctrl+Shift+Down</kbd></td><td>Flytta raden uppåt, nedåt</td></tr>
+<tr><td><kbd>Ctrl+Q</kbd></td><td>Växla kommentar</td></tr>
+<tr><td><kbd>Ctrl+Space</kbd></td><td>Komplettera ordet eller funktionen</td></tr>
+<tr><td><kbd>Ctrl+F2</kbd>, <kbd>F2</kbd></td><td>Växla bokmärke, nästa bokmärke</td></tr>
+<tr><td><kbd>Alt</kbd>+dra</td><td>Kolumnmarkering</td></tr>
+<tr><td><kbd>F11</kbd>, <kbd>F12</kbd></td><td>Helskärm, kantlöst fönsterläge (Post-It)</td></tr>
+</tbody>
+</table>
+
+<h2 id="mapper">Ändra ett kortkommando</h2>
+<ol class="steps" data-howto="Ändra ett kortkommando i NotepadEX">
+<li>Välj <b>Inställningar &gt; Kortkommandon...</b>.</li>
+<li>Välj flik: <b>Huvudmeny</b>, <b>Makron</b>, <b>Körbara kommandon</b>, <b>Kommandon från insticksprogram</b> eller <b>Scintilla-kommandon</b> (redigerarens egna tangenter). Skriv i <b>Filter</b> för att hitta ett kommando.</li>
+<li>Dubbelklicka på det, eller markera det och klicka på <b>Ändra</b>. Kryssa i <b>Ctrl</b>, <b>Alt</b> och <b>Shift</b> efter behov, välj tangent och klicka på <b>OK</b>.</li>
+</ol>
+<p>Ett kortkommando som redan används av ett annat kommando rapporteras som en konflikt längst ner i fönstret. <b>Rensa</b> tar bort ett kortkommando, och <b>Radera</b> tar bort ett makro eller ett Kör-kommando.</p>
+<p>Kortkommandona sparas i <code>shortcuts.xml</code> i inställningsmappen, i Notepad++:s format, så du kan kopiera dina från Notepad++. <b>Kör &gt; Validera shortcuts.xml</b> kontrollerar filen när du har redigerat den för hand.</p>

@@ -1,0 +1,29 @@
+<!--
+title: GitHub Gist olarak paylaşın ve sohbet webhook'larına gönderin
+nav: GitHub Gist ve webhook'lar
+seo: Kodu GitHub Gist ya da Slack ile paylaşın
+new: 0.2.9
+description: Seçimi ya da belgeyi GitHub gist'i olarak paylaşın ya da Slack, Discord, Mattermost, Google Chat veya bir JSON webhook'una gönderin.
+-->
+<p>İki tümleştirme, metni tek adımda NotepadEX'in dışına gönderir: <b>Share as GitHub Gist</b> ve <b>Send to Chat Webhook</b>; ikisi de <b>Araçlar &gt; Integrations</b> içinde ve komut paletindedir. Her biri seçimi, hiçbir şey seçili değilse belgenin tamamını gönderir.</p>
+<figure><img src="/docs-img/prefs-integrations.webp" alt="Bir GitHub belirteci ve bir Slack webhook URL'si girilmiş Tercihler'in Integrations sayfası"><figcaption>Tercihler &gt; Integrations içindeki GitHub Gist ve Chat Webhook bölümleri.</figcaption></figure>
+
+<h2 id="gist">GitHub Gist olarak paylaşın</h2>
+<ol class="steps" data-howto="NotepadEX'ten bir belgeyi GitHub gist'i olarak paylaşın">
+<li><b>Ayarlar &gt; Tercihler &gt; Integrations</b> sayfasını açın.</li>
+<li><b>GitHub Gist</b> altında <b>Create Token...</b>'a tıklayın. GitHub, tarayıcınızda yalnızca gist oluşturabilen yeni bir belirteçle açılır. Belirteci oluşturun ve kopyalayın.</li>
+<li>Onu <b>Token:</b> alanına yapıştırın. Gist'lerinizin herkese açık olarak listelenmesi gerekiyorsa <b>Public gists</b> kutusunu işaretleyin; işaretlenmezse gizli olurlar (bağlantıya sahip olan herkes yine de açabilir).</li>
+<li>Bir metin seçin ya da belgenin tamamı için hiçbir şey seçmeyin ve <b>Araçlar &gt; Integrations &gt; Share as GitHub Gist</b> seçeneğini seçin.</li>
+</ol>
+<p>NotepadEX gist'i belgenin adıyla oluşturur; böylece GitHub onu doğru dilde vurgular. Ardından adresini panoya kopyalar. NotepadEX işlem bittiğinde ya da neden başarısız olduğunu size bildirir.</p>
+
+<h2 id="webhooks">Bir sohbet webhook'una gönderin</h2>
+<ol class="steps" data-howto="NotepadEX'ten bir sohbet webhook'una metin gönderin">
+<li>Sohbet hizmetinizde gelen bir webhook (incoming webhook) oluşturun ve URL'sini kopyalayın.</li>
+<li><b>Ayarlar &gt; Tercihler &gt; Integrations</b> içinde, <b>Chat Webhook</b> altında <b>Service:</b> seçin ve <b>URL:</b> alanına yapıştırın.</li>
+<li>Bir deneme iletisi göndermek için <b>Send Test</b>'e tıklayın.</li>
+<li>Bir metin seçin ya da belgenin tamamı için hiçbir şey seçmeyin ve <b>Araçlar &gt; Integrations &gt; Send to Chat Webhook</b> seçeneğini seçin.</li>
+</ol>
+<p>Slack, Discord, Mattermost ve Google Chat metni, belgenin adı altında bir kod bloğu olarak alır; metin tek bir iletinin alabileceği uzunlukta kesilir. <b>Other (JSON)</b>, kendi otomasyonunuz için herhangi bir URL'ye <code>{"source": "NotepadEX", "name": ..., "text": ...}</code> gönderir.</p>
+<div class="callout warn"><p>Belirteç ve webhook URL'si ayar klasörünüzde tutulur. Bunlara sahip olan herkes sizin adınıza gist oluşturabilir ya da kanalınıza ileti gönderebilir; bu yüzden onlara parola gibi davranın.</p></div>
+<div class="callout"><p>İkisi de yalnızca masaüstü programında bulunur: tarayıcılar bir web sayfasının webhook'lara gönderi yapmasına ya da API için bir GitHub belirteci saklamasına izin vermez.</p></div>

@@ -1,0 +1,35 @@
+<!--
+title: Başlık çubuğu ve komut paleti
+seo: Başlık çubuğu ve komut paleti
+description: Herhangi bir komutu çalıştırmak, bir ayarı açmak, bir satıra ya da simgeye gitmek veya belge değiştirmek için komut paletini (Ctrl+Shift+P) kullanın; başlık çubuğunu seçin.
+-->
+<p>NotepadEX, VS Code ve Zed'deki gibi kendi başlık çubuğunu çizer: solda logo, sağda pencere düğmeleri ve ortada <b>komut paleti</b>. Palet, her menü komutuna, her ayara ve her açık belgeye klavyeden ulaşır.</p>
+<figure><img src="/docs-img/title-bar.webp" alt="Solda logo, ortada dosya adını gösteren bir arama kutusu ve sağda pencere düğmeleri bulunan NotepadEX başlık çubuğu"><figcaption>NotepadEX'in başlık çubuğu.</figcaption></figure>
+
+<h2 id="palette">Komut paleti</h2>
+<p><kbd>Ctrl+Shift+P</kbd> tuşlarına basın (macOS'ta da; orada bu Control tuşudur) ya da başlık çubuğundaki arama kutusuna tıklayın. Yazdığınız ilk karakter paletin ne yapacağını seçer:</p>
+<table>
+<thead><tr><th>Yazın</th><th>Amaç</th></tr></thead>
+<tbody>
+<tr><td>(metin)</td><td>Adıyla açık bir belgeye geçmek</td></tr>
+<tr><td><code>&gt;</code></td><td>Bir komut çalıştırmak: her menü girdisi, iki bağlam menüsü, sistem tepsisi menüsü ve Tercihler'in her ayarı</td></tr>
+<tr><td><code>:</code></td><td>Bir satıra gitmek (<kbd>Ctrl+G</kbd>)</td></tr>
+<tr><td><code>@</code></td><td>Belgedeki bir simgeye gitmek (<a href="/docs/code/outline-and-breadcrumbs/">ana hatlar</a>)</td></tr>
+<tr><td><code>#</code></td><td>Projedeki bir simgeye gitmek (bir <a href="/docs/code/language-servers/">dil sunucusu</a> gerekir)</td></tr>
+<tr><td><code>/</code></td><td>Bir eklentinin <a href="/docs/extensions/slash-commands/">eğik çizgi komutunu</a> çalıştırmak</td></tr>
+<tr><td><code>!</code></td><td>Bir <a href="/docs/code/tasks/">görev</a> çalıştırmak</td></tr>
+<tr><td><code>?</code></td><td>Bu kipleri listelemek</td></tr>
+</tbody>
+</table>
+<p><kbd>Ctrl+Shift+P</kbd>, paleti <code>&gt;</code> zaten yazılmış olarak açar. Komutlar menü yollarıyla listelenir; bu yüzden <code>&gt;view wrap</code>, <b>View: Word wrap</b> komutunu bulur.</p>
+<figure><img src="/docs-img/system-title-bar.webp" alt="syn yazılmış komut paleti; Syntax Highlighting: Toggle, View: Synchronize Vertical Scrolling ve eşleşen diğer komutları listeliyor"><figcaption><code>syn</code> ile eşleşen komutlar.</figcaption></figure>
+<figure><img src="/docs-img/help-about-palette.webp" alt="help: about yazılmış komut paleti; About NotepadEX, About Notepad++ ve About Zed öğelerini listeliyor"><figcaption>Hakkında kutularına kadar her menü girdisi oradadır.</figcaption></figure>
+<p>Ayarlar <b>Preferences: Sayfa: ayar</b> olarak listelenir; birini seçmek Tercihler'i o denetimde açar. Bkz. <a href="/docs/customize/preferences/#find">Bir ayar bulma</a>.</p>
+
+<h2 id="title-bar-page">Tercihler &gt; Title Bar</h2>
+<figure><img src="/docs-img/prefs-title-bar.webp" alt="Tercihler'in Title Bar sayfası: Use the system's title bar ve Command Palette altında Disable"><figcaption>Tercihler &gt; Title Bar.</figcaption></figure>
+<ul>
+<li><b>Use the system's title bar</b>: başlığı, çerçeveyi ve düğmeleri NotepadEX yerine Windows, macOS ya da Linux masaüstünüz çizer. Palet yine <kbd>Ctrl+Shift+P</kbd> ile açılır.</li>
+<li><b>Command Palette: Disable</b>: <kbd>Ctrl+Shift+P</kbd> ve başlık çubuğunun arama kutusu artık paleti açmaz; <kbd>Ctrl+Shift+P</kbd> yeniden Notepad++'ın <b>Makrolar &gt; Oynat</b> komutuna döner. Go to Symbol ve Slash Commands listelerini korur ve tüm komutlar menülerde kalır.</li>
+</ul>
+<p>Pencereyi taşımak için NotepadEX'in başlık çubuğunu sürükleyin, büyütmek için ona çift tıklayın; pencerenin kenarları ve köşeleri onu yeniden boyutlandırır. Web uygulamasında başlık çubuğunun yerini tarayıcının sekmesi ve adres çubuğu alır; palet aynı şekilde çalışır.</p>

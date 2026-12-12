@@ -1,0 +1,19 @@
+<!--
+title: Integrácie
+seo: Integrácie: Claude, MCP, Gist, webhooky
+description: Pripojte NotepadEX ku Claude a ďalším AI asistentom cez MCP, zdieľajte dokumenty ako gisty či cez webhooky do Slacku a Discordu a synchronizujte.
+-->
+<p>NotepadEX sa pripája k službám okolo vášho editora z jedného miesta: <b>Nastavenia &gt; Predvoľby &gt; Integrations</b> alebo <b>Nástroje &gt; Integrations &gt; Integration Settings...</b>. Každá integrácia je vypnutá, kým ju nenastavíte, a žiadna z nich nepotrebuje účet NotepadEX.</p>
+<figure><img src="/docs-img/prefs-integrations.webp" alt="Stránka Integrations v Predvoľbách so sekciami pre AI asistentov cez MCP, GitHub Gist, Chat Webhook a Dropbox"><figcaption>Predvoľby &gt; Integrations.</figcaption></figure>
+<table>
+<thead><tr><th>Integrácia</th><th>Čo robí</th><th>Kde</th></tr></thead>
+<tbody>
+<tr><td><a href="/docs/integrations/claude-mcp/">Claude (MCP server)</a></td><td>Umožní Claude Code a Claude Desktop čítať a upravovať dokumenty otvorené v NotepadEX</td><td>Desktop</td></tr>
+<tr><td><a href="/docs/integrations/mcp-clients/">Ďalší AI asistenti</a></td><td>To isté pre Cursor, VS Code s GitHub Copilot, Windsurf, Zed, OpenAI Codex CLI a Gemini CLI</td><td>Desktop</td></tr>
+<tr><td><a href="/docs/integrations/gist-and-webhooks/">GitHub Gist</a></td><td>Zdieľa výber alebo dokument ako gist a skopíruje jeho adresu</td><td>Desktop</td></tr>
+<tr><td><a href="/docs/integrations/gist-and-webhooks/#webhooks">Chatové webhooky</a></td><td>Pošle výber alebo dokument do Slacku, Discordu, Mattermostu, Google Chatu alebo na akúkoľvek URL, ktorá prijíma JSON</td><td>Desktop</td></tr>
+<tr><td><a href="/docs/sync/dropbox-sync/">Dropbox</a></td><td>Uchováva vaše otvorené dokumenty na každom zariadení</td><td>Desktop a webová aplikácia</td></tr>
+<tr><td><a href="/docs/integrations/context-servers/">Kontextové servery</a></td><td>Spúšťa MCP servery z rozšírení alebo vaše vlastné a vkladá výstup ich nástrojov do vašich dokumentov</td><td>Desktop</td></tr>
+</tbody>
+</table>
+<div class="callout"><p>Webová aplikácia nemá MCP server a prehliadače nedovoľujú webovej stránke posielať údaje na webhooky ani uchovávať token GitHubu pre API, preto sú tam tieto ovládacie prvky sivé. Synchronizácia cez Dropbox funguje aj vo webovej aplikácii.</p></div>

@@ -1,0 +1,35 @@
+<!--
+title: 구문 강조와 언어
+nav: 구문 강조
+seo: 90개가 넘는 언어의 구문 강조
+description: NotepadEX가 tree-sitter로 모든 Notepad++ 언어와 확장 문법의 코드를 강조하는 방식, 언어를 지정하는 방법, 색상을 바꾸는 방법을 알아봅니다.
+-->
+<p>NotepadEX는 Zed가 쓰는 것과 같은 파서인 tree-sitter 문법으로 Notepad++가 아는 거의 모든 언어의 코드를 강조하며, Zed 확장을 통해 더 많은 언어도 강조합니다. 파서가 코드의 구조를 이해하므로 함수 이름, 타입, 키워드가 각각 다른 색을 받고, HTML 페이지 안의 JavaScript와 CSS나 Markdown의 코드 블록처럼 다른 코드 안에 든 코드도 해당 언어로 강조됩니다.</p>
+<figure><img src="/docs-img/highlight-html-monokai.webp" alt="style 요소 안에 CSS, script 요소 안에 JavaScript가 든 HTML 페이지. Monokai 테마에서 각각 해당 언어로 강조되어 있습니다"><figcaption>CSS와 JavaScript가 들어 있는 HTML, Monokai 테마.</figcaption></figure>
+
+<h2>문서의 언어</h2>
+<p>NotepadEX는 파일 이름의 확장자나 <code>Makefile</code>, <code>CMakeLists.txt</code>, <code>Gemfile</code> 같은 잘 알려진 이름으로 언어를 고릅니다. 상태 표시줄 왼쪽에 언어가 표시됩니다.</p>
+<ul>
+<li>언어를 바꾸려면 첫 글자별로 정렬된 <b>언어</b> 메뉴에서 고르세요.</li>
+<li>모르는 확장자에 어떤 언어를 쓰게 하려면 <b>설정 &gt; 스타일 설정</b>에서 그 언어의 <b>사용자 확장자</b> 칸에 확장자를 추가하세요.</li>
+<li><b>환경설정 &gt; 언어</b>에서는 쓰지 않는 언어를 메뉴에서 숨기고, 메뉴를 하나의 평평한 목록으로 만들고, 언어별로 탭 크기와 탭/공백 사용 여부를 정할 수 있습니다.</li>
+<li>명령줄에서 <code>-l&lt;language&gt;</code>를 쓰면 파일을 지정한 언어로 엽니다.</li>
+</ul>
+
+<h2>색상</h2>
+<p>강조 색상은 다음 두 곳 중 하나에서 옵니다.</p>
+<ul>
+<li>Default, Obsidian, Monokai, Zenburn, Solarized 같은 Notepad++ 테마를 쓰는 <a href="/docs/customize/dark-mode-and-styles/">스타일 설정</a>(<b>설정 &gt; 스타일 설정</b>). 언어마다 키워드, 주석, 문자열 같은 스타일을 하나하나 바꿀 수 있습니다.</li>
+<li><b>Extensions &gt; Theme</b>에서 고른 Catppuccin, Dracula, One Dark 같은 <a href="/docs/extensions/themes-and-icon-themes/">Zed 확장</a>의 테마. 이 테마들은 Zed처럼 파서가 붙인 이름에 따라 코드에 색을 입힙니다.</li>
+</ul>
+<figure><img src="/docs-img/highlight-rust.webp" alt="다크 모드의 Rust 코드. 매크로, 속성, 수명, 타입, 문자열이 각기 다른 색으로 표시되어 있습니다"><figcaption>다크 모드의 Rust.</figcaption></figure>
+
+<h2>확장으로 언어 추가하기</h2>
+<p><b>Extensions &gt; Extensions Manager</b>에서 Kotlin, Zig, Elixir, Svelte 같은 언어를 제공하는 Zed 확장을 설치하세요. 그 언어의 파일을 처음 열 때 문법이 컴파일되고, 언어 메뉴에 그 언어가 나타납니다.</p>
+<figure><img src="/docs-img/highlight-kotlin-extension.webp" alt="zedex kotlin 확장의 문법으로 강조된 Kotlin 파일"><figcaption>확장의 문법으로 강조된 Kotlin.</figcaption></figure>
+
+<h2>나만의 언어</h2>
+<p>직접 만든 설정 형식처럼 어떤 문법도 다루지 않는 언어라면, 키워드, 주석, 연산자를 지정해 <a href="/docs/code/user-defined-languages/">사용자 정의 언어</a>를 만드세요.</p>
+
+<h2>끄기</h2>
+<p><b>보기 &gt; Syntax Highlighting</b>은 모든 문서의 강조를 끄고 켭니다. <b>환경설정 &gt; 성능</b>에서 정한 대용량 파일 크기보다 큰 파일은 빠르게 동작하도록 강조 없이 열립니다.</p>

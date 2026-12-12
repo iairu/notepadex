@@ -1,0 +1,35 @@
+<!--
+title: Thanh tiêu đề và bảng lệnh
+seo: Thanh tiêu đề và bảng lệnh
+description: Dùng bảng lệnh (Ctrl+Shift+P) để chạy mọi lệnh, mở một thiết đặt, đi đến dòng hoặc ký hiệu, chuyển tài liệu, và chọn kiểu thanh tiêu đề.
+-->
+<p>NotepadEX tự vẽ thanh tiêu đề của mình, với logo ở bên trái, các nút cửa sổ ở bên phải và <b>bảng lệnh</b> ở giữa, giống như VS Code và Zed. Bảng lệnh cho phép truy cập mọi lệnh menu, mọi thiết đặt và mọi tài liệu đang mở bằng bàn phím.</p>
+<figure><img src="/docs-img/title-bar.webp" alt="Thanh tiêu đề NotepadEX với logo ở bên trái, ô tìm kiếm hiển thị tên tệp ở giữa và các nút cửa sổ ở bên phải"><figcaption>Thanh tiêu đề của NotepadEX.</figcaption></figure>
+
+<h2 id="palette">Bảng lệnh</h2>
+<p>Nhấn <kbd>Ctrl+Shift+P</kbd> (cả trên macOS, ở đó là phím Control), hoặc nhấp vào ô tìm kiếm trên thanh tiêu đề. Ký tự đầu tiên bạn gõ quyết định bảng lệnh sẽ làm gì:</p>
+<table>
+<thead><tr><th>Gõ</th><th>Để</th></tr></thead>
+<tbody>
+<tr><td>(văn bản)</td><td>Chuyển sang một tài liệu đang mở theo tên</td></tr>
+<tr><td><code>&gt;</code></td><td>Chạy một lệnh: mọi mục menu, cả hai menu ngữ cảnh, menu khay hệ thống, và mọi thiết đặt trong Sở thích</td></tr>
+<tr><td><code>:</code></td><td>Đi đến một dòng (<kbd>Ctrl+G</kbd>)</td></tr>
+<tr><td><code>@</code></td><td>Đi đến một ký hiệu trong tài liệu (<a href="/docs/code/outline-and-breadcrumbs/">dàn ý</a>)</td></tr>
+<tr><td><code>#</code></td><td>Đi đến một ký hiệu trong dự án (cần <a href="/docs/code/language-servers/">máy chủ ngôn ngữ</a>)</td></tr>
+<tr><td><code>/</code></td><td>Chạy một <a href="/docs/extensions/slash-commands/">lệnh gạch chéo</a> của tiện ích</td></tr>
+<tr><td><code>!</code></td><td>Chạy một <a href="/docs/code/tasks/">tác vụ</a></td></tr>
+<tr><td><code>?</code></td><td>Liệt kê các chế độ này</td></tr>
+</tbody>
+</table>
+<p><kbd>Ctrl+Shift+P</kbd> mở bảng lệnh với <code>&gt;</code> đã được gõ sẵn. Các lệnh được liệt kê kèm đường dẫn menu, nên <code>&gt;view wrap</code> sẽ tìm thấy <b>View: Word wrap</b>.</p>
+<figure><img src="/docs-img/system-title-bar.webp" alt="Bảng lệnh với chữ syn đã gõ, liệt kê Syntax Highlighting: Toggle, View: Synchronize Vertical Scrolling và các lệnh khớp khác"><figcaption>Các lệnh khớp với <code>syn</code>.</figcaption></figure>
+<figure><img src="/docs-img/help-about-palette.webp" alt="Bảng lệnh với help: about đã gõ, liệt kê About NotepadEX, About Notepad++ và About Zed"><figcaption>Mọi mục menu đều có ở đây, kể cả các hộp thoại giới thiệu.</figcaption></figure>
+<p>Thiết đặt được liệt kê dưới dạng <b>Preferences: Trang: thiết đặt</b>; chọn một thiết đặt sẽ mở Sở thích tại điều khiển đó. Xem <a href="/docs/customize/preferences/#find">Tìm một thiết đặt</a>.</p>
+
+<h2 id="title-bar-page">Sở thích &gt; Title Bar</h2>
+<figure><img src="/docs-img/prefs-title-bar.webp" alt="Trang Title Bar của Sở thích với Use the system's title bar và, trong Command Palette, Disable"><figcaption>Sở thích &gt; Title Bar.</figcaption></figure>
+<ul>
+<li><b>Use the system's title bar</b>: Windows, macOS hoặc môi trường desktop Linux của bạn sẽ vẽ tiêu đề, khung và các nút thay cho NotepadEX. Khi đó bảng lệnh vẫn mở bằng <kbd>Ctrl+Shift+P</kbd>.</li>
+<li><b>Command Palette: Disable</b>: <kbd>Ctrl+Shift+P</kbd> và ô tìm kiếm trên thanh tiêu đề không còn mở bảng lệnh nữa, và <kbd>Ctrl+Shift+P</kbd> trở lại thành <b>Vĩ lệnh &gt; Phát lại</b> của Notepad++. Go to Symbol và Slash Commands vẫn giữ danh sách của chúng, và mọi lệnh vẫn có trong menu.</li>
+</ul>
+<p>Kéo thanh tiêu đề của NotepadEX để di chuyển cửa sổ và nhấp đúp vào đó để phóng to; các cạnh và góc của cửa sổ dùng để thay đổi kích thước. Trong ứng dụng web, thẻ và thanh địa chỉ của trình duyệt thay thế thanh tiêu đề, còn bảng lệnh hoạt động như nhau.</p>

@@ -1,0 +1,35 @@
+<!--
+title: Comparer des fichiers
+nav: Comparer
+seo: Comparer deux fichiers côte à côte
+description: Comparez un document avec son fichier enregistré, un autre document, le presse-papiers, un fichier ou son dernier commit git, côte à côte, mot par mot.
+-->
+<p><b>Affichage &gt; Compare</b> affiche un document à côté d’un autre texte, avec les lignes alignées et les différences en couleur, comme le font les vues de différences de Zed et de VS Code. Aucun module d’extension n’est nécessaire.</p>
+<figure><img src="/docs-img/compare.webp" alt="Deux fichiers Rust côte à côte : lignes supprimées en rouge à gauche, lignes ajoutées en vert à droite, mots modifiés mis en évidence et règle des modifications sur le bord droit"><figcaption>Une comparaison côte à côte avec les modifications mot par mot.</figcaption></figure>
+
+<h2>Avec quoi comparer</h2>
+<table>
+<thead><tr><th>Commande (Affichage &gt; Compare)</th><th>L’autre côté</th></tr></thead>
+<tbody>
+<tr><td>Compare with Document</td><td>Un autre document ouvert, choisi dans la liste ; les deux restent à jour pendant que vous modifiez</td></tr>
+<tr><td>Compare with Saved File</td><td>Le fichier sur le disque : ce que vous avez changé depuis l’enregistrement</td></tr>
+<tr><td>Compare with Clipboard</td><td>Le texte du presse-papiers</td></tr>
+<tr><td>Compare Selection with Clipboard</td><td>Seulement la sélection, face au presse-papiers</td></tr>
+<tr><td>Compare with File</td><td>N’importe quel fichier de votre choix</td></tr>
+<tr><td>Compare with Last Commit</td><td>Le fichier tel que git l’a enregistré dans le dernier commit (bureau)</td></tr>
+</tbody>
+</table>
+<p>Depuis un terminal, <code>notepadex --diff old.txt new.txt</code> ouvre directement une comparaison, ce qui permet aussi d’utiliser NotepadEX comme outil de différences de git.</p>
+
+<h2>Lire et utiliser la comparaison</h2>
+<ul>
+<li>L’autre texte est à gauche et votre document à droite ; <b>Swap Sides</b> les inverse.</li>
+<li>Les lignes supprimées sont en rouge, les lignes ajoutées en vert, les lignes modifiées apparaissent des deux côtés avec les mots changés mis en évidence, et des zones hachurées marquent l’endroit où un côté n’a pas de ligne.</li>
+<li><b>Next Change</b> (<kbd>Alt+Down</kbd>) et <b>Previous Change</b> (<kbd>Alt+Up</kbd>) parcourent les modifications ; la règle à droite les montre toutes.</li>
+<li>Cliquez sur la flèche entre les colonnes pour copier une modification de l’autre côté dans votre document.</li>
+<li><b>Ignore Whitespace</b> et <b>Ignore Case</b> changent ce qui compte comme une modification.</li>
+<li>Double-cliquez sur une ligne de votre document, ou appuyez sur <kbd>Esc</kbd>, pour reprendre la modification à cet endroit ; <b>Close Compare</b> termine la comparaison.</li>
+</ul>
+
+<h2>Comparer avec une version antérieure</h2>
+<p>L’<a href="/docs/files/local-history/">historique local</a> conserve les enregistrements précédents de chaque fichier. <b>Fichier &gt; Local History &gt; Compare with Previous Version</b> compare le document avec l’avant-dernier enregistrement.</p>

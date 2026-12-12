@@ -494,7 +494,7 @@ pub fn handle(app: &mut App, ctx: &egui::Context, page: &str, ev: &DialogEvents)
             "Non-printing characters custom color"
         }
         (EDITING2, Some("IDC_BUTTON_NPC_NOTE")) => {
-            let url = "https://npp-user-manual.org/docs/views/#show-symbol";
+            let url = "https://www.notepadex.com/docs/editing/wrap-folding-and-symbols/#show-symbol";
             if let Err(e) = crate::platform::open_url(ctx, url) {
                 app.notify(ctx, format!("{url}: {e}"));
             }

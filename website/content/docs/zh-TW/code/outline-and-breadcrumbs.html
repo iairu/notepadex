@@ -1,0 +1,26 @@
+<!--
+title: 函式清單、大綱與導覽路徑
+nav: 大綱與導覽路徑
+seo: 函式清單、大綱與導覽路徑
+description: 使用函式清單面板、編輯器上方的導覽路徑，以及命令選擇區的 @ 大綱和 # 專案符號，在程式碼中快速移動。
+-->
+<p>NotepadEX 會在三個共用同一份大綱的地方，顯示檔案的結構，也就是它的函式、類別、標題和段落。對於有大綱查詢的語言，大綱來自語法樹；其他語言則來自語言伺服器；最後才使用 Notepad++ 的函式清單剖析器。</p>
+
+<h2>函式清單</h2>
+<p><b>檢視 &gt; 函式清單</b> 會開啟一個顯示目前文件大綱的面板。按一下項目即可跳至該處。頂端的方框會隨著你輸入篩選清單，按鈕則可在檔案順序和字母順序之間切換。</p>
+<figure><img src="/docs-img/function-list-lsp.webp" alt="Rust 檔案右側的函式清單面板，列出 struct Point、它的欄位，以及 add 和 main 函式"><figcaption>Rust 檔案的函式清單。</figcaption></figure>
+
+<h2>導覽路徑</h2>
+<p>每個檢視上方的列會顯示游標所在的位置：檔案的路徑（若檔案位於工作區資料夾中，則從該資料夾開始），接著是游標周圍的項目，例如 <code>impl Display for Point › fn fmt</code>。按一下項目即可跳至該處，按一下路徑則會在命令選擇區中開啟檔案的大綱。<b>檢視 &gt; Breadcrumbs</b> 可以顯示或隱藏這一列。</p>
+<figure><img src="/docs-img/breadcrumbs.webp" alt="Rust 檔案上方的導覽路徑列，顯示檔案路徑、impl fmt::Display for Point 和 fmt 方法，其中一個項目上顯示了工具提示"><figcaption>編輯器上方的導覽路徑。</figcaption></figure>
+
+<h2>命令選擇區中的大綱</h2>
+<p>按 <kbd>Ctrl+Shift+P</kbd> 並輸入 <code>@</code>，即可列出文件中的符號；繼續輸入可以篩選，按 <kbd>Enter</kbd> 即可跳至該處。若改為輸入 <code>#</code>，則會搜尋整個專案的符號，這需要<a href="/docs/code/language-servers/">語言伺服器</a>。</p>
+<figure><img src="/docs-img/outline-palette.webp" alt="輸入 @ 後的命令選擇區，列出 pub struct Point、它的欄位、impl Display for Point、fn fmt、mod geometry 和 fn main 及其行號"><figcaption><code>@</code> 會列出附有行號的大綱。</figcaption></figure>
+
+<h2>文件清單與文件導覽</h2>
+<ul>
+<li><b>檢視 &gt; 文件清單</b> 會在面板中列出開啟中的文件及其副檔名；按一下其中一份即可切換過去。</li>
+<li><b>檢視 &gt; 文件導覽</b> 會顯示整份文件的縮圖；在其中按一下或拖曳即可捲動。</li>
+</ul>
+<figure><img src="/docs-img/panel-document-list.webp" alt="左側的文件清單面板列出三個開啟中的檔案，右側的文件導覽顯示程式碼的縮圖"><figcaption>左側是文件清單，右側是文件導覽。</figcaption></figure>

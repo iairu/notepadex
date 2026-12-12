@@ -1,0 +1,83 @@
+<!--
+title: Riga di comando
+seo: Riga di comando: il comando notepadex
+description: Avvia NotepadEX da un terminale: apri file a una certa riga, confronta due file, scegli un linguaggio, apri cartelle e usa tutte le opzioni di Notepad++.
+-->
+<p>NotepadEX accetta le stesse opzioni da riga di comando di Notepad++, più alcune sue. <b>? &gt; Argomenti riga di comando</b> mostra l'elenco completo all'interno del programma.</p>
+<figure><img src="/docs-img/cmdline-switches.webp" alt="NotepadEX aperto dalla riga di comando su un file Rust a una riga precisa, con la barra del titolo che mostra il testo aggiunto da -titleAdd"><figcaption>Un file aperto alla riga 15 con <code>-n15</code>, e il testo di <code>-titleAdd</code> nella barra del titolo.</figcaption></figure>
+
+<h2>Il comando notepadex</h2>
+<div class="os">
+<div data-os="windows">
+<p>Il programma di installazione aggiunge <code>C:\Program Files\NotepadEX\bin</code> al <code>PATH</code> di sistema, quindi <code>notepadex</code> funziona nel Prompt dei comandi, in PowerShell e in Windows Terminal (apri un nuovo terminale dopo l'installazione). Funziona anche nelle shell WSL, dove i percorsi Linux vengono convertiti automaticamente in percorsi Windows; vedi <a href="/docs/code/wsl/">WSL</a>.</p>
+<p>Con lo .zip portable, aggiungi tu la sua cartella <code>bin</code> al <code>PATH</code>, oppure esegui <code>notepadex.exe</code> con il percorso completo.</p>
+</div><!-- /panel -->
+<div data-os="mac">
+<p>Le opzioni le accetta il programma contenuto nel pacchetto dell'app. Aggiungi un nome breve per richiamarlo nel profilo della tua shell:</p>
+<pre><code>alias notepadex='/Applications/NotepadEX.app/Contents/MacOS/notepadex'</code></pre>
+<p>Oppure apri i file con l'app come al solito: <code>open -a NotepadEX file.txt</code>.</p>
+</div><!-- /panel -->
+<div data-os="linux">
+<p>Il .deb installa <code>/usr/bin/notepadex</code>. Con il .tar.gz, esegui <code>./notepadex</code> dalla sua cartella, oppure crea un collegamento in una cartella del tuo <code>PATH</code>, per esempio <code>ln -s "$PWD/notepadex" ~/.local/bin/notepadex</code>.</p>
+</div><!-- /panel -->
+<div data-os="web">
+<p>L'app web non ha una riga di comando. Una volta installata, puoi aprire i file con l'app dal menu <b>Apri con</b> del tuo computer; vedi <a href="/docs/getting-started/web-app/">L'app web</a>.</p>
+</div><!-- /panel -->
+</div><!-- /os -->
+
+<h2>Esempi comuni</h2>
+<table>
+<thead><tr><th>Comando</th><th>Cosa fa</th></tr></thead>
+<tbody>
+<tr><td><code>notepadex notes.txt todo.md</code></td><td>Apre i file, nel NotepadEX già in esecuzione se ce n'è uno</td></tr>
+<tr><td><code>notepadex .</code></td><td>Apre tutti i file della cartella corrente</td></tr>
+<tr><td><code>notepadex -openFoldersAsWorkspace src</code></td><td>Apre la cartella nel pannello Cartella come Area di Lavoro</td></tr>
+<tr><td><code>notepadex -n120 -c5 main.rs</code></td><td>Apre <code>main.rs</code> alla riga 120, colonna 5</td></tr>
+<tr><td><code>notepadex --diff old.json new.json</code></td><td>Confronta i due file affiancati (anche <code>-compare</code>)</td></tr>
+<tr><td><code>notepadex -lpython script</code></td><td>Apre un file con l'evidenziazione di Python</td></tr>
+<tr><td><code>notepadex -ro -monitor app.log</code></td><td>Apre un log in sola lettura e lo segue mentre cresce</td></tr>
+<tr><td><code>notepadex -multiInst -nosession</code></td><td>Avvia un NotepadEX separato senza la sessione salvata</td></tr>
+<tr><td><code>notepadex --new-window</code></td><td>Apre una finestra vuota con una sessione tutta sua</td></tr>
+<tr><td><code>notepadex --mcp-stdio</code></td><td>Collega un assistente IA al server MCP di NotepadEX; vedi <a href="/docs/integrations/claude-mcp/">Claude e MCP</a></td></tr>
+</tbody>
+</table>
+
+<h2>Tutte le opzioni</h2>
+<table>
+<thead><tr><th>Opzione</th><th>Significato</th></tr></thead>
+<tbody>
+<tr><td><code>--help</code></td><td>Mostra l'elenco delle opzioni</td></tr>
+<tr><td><code>-multiInst</code></td><td>Avvia un altro NotepadEX invece di passare i file a quello in esecuzione</td></tr>
+<tr><td><code>-noPlugin</code></td><td>Avvia senza caricare i plugin</td></tr>
+<tr><td><code>-l&lt;language&gt;</code></td><td>Usa questo linguaggio per l'evidenziazione, per esempio <code>-lcpp</code> o <code>-lpython</code></td></tr>
+<tr><td><code>-udl="name"</code></td><td>Usa un linguaggio definito dall'utente</td></tr>
+<tr><td><code>-L&lt;code&gt;</code></td><td>Mostra l'interfaccia in questa lingua, per esempio <code>-Lfr</code></td></tr>
+<tr><td><code>-n&lt;line&gt;</code>, <code>-c&lt;column&gt;</code>, <code>-p&lt;position&gt;</code></td><td>Va a questa riga, colonna o posizione in byte</td></tr>
+<tr><td><code>-x&lt;left&gt;</code>, <code>-y&lt;top&gt;</code></td><td>Posiziona la finestra sullo schermo</td></tr>
+<tr><td><code>-monitor</code></td><td>Apre i file con il monitoraggio (tail -f) attivo</td></tr>
+<tr><td><code>-nosession</code></td><td>Non legge né scrive la sessione</td></tr>
+<tr><td><code>-notabbar</code></td><td>Nasconde la barra delle schede</td></tr>
+<tr><td><code>-ro</code></td><td>Apre i file in sola lettura</td></tr>
+<tr><td><code>-fullReadOnly</code>, <code>-fullReadOnlySavingForbidden</code></td><td>Apre tutti i file in sola lettura; la seconda vieta anche il salvataggio</td></tr>
+<tr><td><code>-systemtray</code></td><td>Avvia nell'area di notifica</td></tr>
+<tr><td><code>-loadingTime</code></td><td>Mostra quanto è durato l'avvio</td></tr>
+<tr><td><code>-alwaysOnTop</code></td><td>Mantiene la finestra sopra le altre</td></tr>
+<tr><td><code>-openSession</code></td><td>Tratta il file come file di sessione e ne apre i documenti</td></tr>
+<tr><td><code>-r</code></td><td>Applica i caratteri jolly come <code>*.txt</code> anche nelle sottocartelle</td></tr>
+<tr><td><code>-qn="name"</code>, <code>-qt="text"</code>, <code>-qf="file"</code>, <code>-qSpeed1|2|3</code></td><td>Digitazione fantasma: digita un easter egg, un testo o il contenuto di un file</td></tr>
+<tr><td><code>-quickPrint</code></td><td>Stampa il file ed esce</td></tr>
+<tr><td><code>-settingsDir="folder"</code></td><td>Conserva tutti i file di impostazioni di questa esecuzione in quella cartella</td></tr>
+<tr><td><code>-openFoldersAsWorkspace</code></td><td>Apre le cartelle nel pannello Cartella come Area di Lavoro</td></tr>
+<tr><td><code>-titleAdd="text"</code></td><td>Aggiunge testo alla barra del titolo</td></tr>
+<tr><td><code>-pluginMessage="text"</code></td><td>Passa il testo ai plugin</td></tr>
+<tr><td><code>-z</code></td><td>Ignora l'argomento successivo (per sostituire il Blocco note di Windows)</td></tr>
+<tr><td><code>-notepadStyleCmdline</code></td><td>Legge il resto della riga come un unico nome di file, come fa il Blocco note</td></tr>
+<tr><td><code>--diff old new</code>, <code>-compare old new</code></td><td>Apre <code>new</code> confrontato con <code>old</code> (NotepadEX)</td></tr>
+<tr><td><code>--session id</code></td><td>Apre la sessione memorizzata con questo id (NotepadEX)</td></tr>
+<tr><td><code>--new-window</code></td><td>Apre una finestra vuota con una sessione tutta sua (NotepadEX)</td></tr>
+<tr><td><code>--mcp-stdio</code></td><td>Funziona come ponte MCP per gli assistenti IA (NotepadEX)</td></tr>
+</tbody>
+</table>
+
+<h2>Un solo NotepadEX alla volta</h2>
+<p>Un secondo <code>notepadex</code> passa i suoi file alla finestra in esecuzione ed esce, così i file si aprono sempre come schede della finestra che hai già. Per avviare invece un NotepadEX separato, aggiungi <code>-multiInst</code>; per aprire un'altra finestra con una sessione tutta sua, usa <code>--new-window</code>.</p>

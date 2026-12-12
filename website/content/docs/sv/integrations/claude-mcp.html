@@ -1,0 +1,94 @@
+<!--
+title: Anslut Claude med MCP-servern
+nav: Claude (MCP-server)
+seo: Anslut Claude Code och Claude Desktop (MCP)
+description: Slå på NotepadEX:s inbyggda MCP-server så att Claude Code och Claude Desktop kan läsa, söka i och redigera öppna dokument, även osparade ändringar.
+-->
+<p>NotepadEX har en inbyggd <a href="https://modelcontextprotocol.io" rel="noopener">Model Context Protocol</a>-server (MCP). När den är på kan Claude arbeta med de dokument som är öppna i din redigerare: texten exakt som den ser ut på skärmen, även osparade ändringar. Be Claude läsa filen du tittar på, hitta något bland dina öppna flikar eller göra en ändring som du sedan granskar och sparar.</p>
+<figure><img src="/docs-img/prefs-mcp-server.webp" alt="Sidan MCP Server i Inställningar med kryssrutan för att slå på servern, dess port, alternativet Allow changes och kommandona för att ansluta Claude Code och Claude Desktop"><figcaption>Inställningar &gt; MCP Server.</figcaption></figure>
+
+<h2 id="turn-on">Slå på servern</h2>
+<ol class="steps" data-howto="Slå på MCP-servern i NotepadEX">
+<li>Välj <b>Inställningar &gt; Inställningar &gt; MCP Server</b>.</li>
+<li>Kryssa i <b>Enable the MCP server for Claude and other AI assistants</b>. Sidan visar adressen som servern lyssnar på, som standard <code>http://127.0.0.1:39217/mcp</code>.</li>
+<li>Avmarkera <b>Allow changes to documents (edit, save, run commands)</b> om assistenten bara ska läsa, söka i och öppna dokument.</li>
+</ol>
+<p>Servern är avstängd som standard, och ingenting lyssnar förrän du slår på den. Den lyssnar bara på din egen dator (127.0.0.1) och avvisar förfrågningar som inte kommer därifrån, så andra datorer och webbsidor kan inte nå den. Ändra <b>Port</b> om 39217 är upptagen. Med flera NotepadEX-fönster öppna är det det första som svarar.</p>
+
+<h2 id="claude-code">Claude Code</h2>
+<p>Klicka på <b>Copy Claude Code Command</b> och kör kommandot i en terminal, eller skriv det själv:</p>
+<pre><code>claude mcp add --transport http notepadex http://127.0.0.1:39217/mcp</code></pre>
+<p>Lägg till <code>--scope user</code> för att ha NotepadEX i alla projekt. I Claude Code visar <code>/mcp</code> om den är ansluten.</p>
+
+<h2 id="claude-desktop">Claude Desktop</h2>
+<p>Claude Desktop startar sina lokala servrar som program, och <code>notepadex --mcp-stdio</code> är det programmet: det skickar Claudes meddelanden vidare till det NotepadEX som körs, och startar NotepadEX om det inte körs.</p>
+<ol class="steps" data-howto="Anslut Claude Desktop till NotepadEX">
+<li>Klicka på <b>Copy Claude Desktop Config</b>. Den kopierar posten nedan med sökvägen till ditt NotepadEX.</li>
+<li>I Claude Desktop väljer du <b>Settings &gt; Developer &gt; Edit Config</b> för att öppna <code>claude_desktop_config.json</code>.</li>
+<li>Lägg till posten under <code>mcpServers</code>, spara och starta om Claude Desktop.</li>
+</ol>
+<div class="os">
+<div data-os="windows" data-label="Windows">
+<pre><code>{
+  "mcpServers": {
+    "notepadex": {
+      "command": "C:\\Program Files\\NotepadEX\\notepadex.exe",
+      "args": ["--mcp-stdio"]
+    }
+  }
+}</code></pre>
+</div><!-- /panel -->
+<div data-os="mac" data-label="macOS">
+<pre><code>{
+  "mcpServers": {
+    "notepadex": {
+      "command": "/Applications/NotepadEX.app/Contents/MacOS/notepadex",
+      "args": ["--mcp-stdio"]
+    }
+  }
+}</code></pre>
+</div><!-- /panel -->
+<div data-os="linux" data-label="Linux">
+<pre><code>{
+  "mcpServers": {
+    "notepadex": {
+      "command": "/usr/bin/notepadex",
+      "args": ["--mcp-stdio"]
+    }
+  }
+}</code></pre>
+</div><!-- /panel -->
+<div data-os="web" data-label="Webbapp"><p>Webbappen kan inte köra en server, så anslut Claude till skrivbordsprogrammet.</p></div><!-- /panel -->
+</div><!-- /os -->
+
+<h2 id="tools">Vad Claude kan göra</h2>
+<p>Dokument anges med id:t från <code>list_documents</code>, sin fullständiga sökväg eller sitt fliknamn. Utan något av dem arbetar ett verktyg med det aktiva dokumentet.</p>
+<table>
+<thead><tr><th>Verktyg</th><th>Vad det gör</th><th>Kräver ”Allow changes”</th></tr></thead>
+<tbody>
+<tr><td><code>list_documents</code></td><td>De öppna flikarna: id, namn, sökväg, språk, osparade ändringar, vilken som är aktiv</td><td></td></tr>
+<tr><td><code>read_document</code></td><td>Texten, eller ett intervall av rader, valfritt numrerade</td><td></td></tr>
+<tr><td><code>get_selection</code></td><td>Markören och texten i varje markering</td><td></td></tr>
+<tr><td><code>search</code></td><td>Träffar i alla öppna dokument eller i ett: text eller reguljärt uttryck, matcha skiftläge, hela ord</td><td></td></tr>
+<tr><td><code>open_file</code></td><td>Öppnar en fil, eller byter till den</td><td></td></tr>
+<tr><td><code>new_document</code></td><td>Ett nytt namnlöst dokument, valfritt med text</td><td></td></tr>
+<tr><td><code>activate_document</code></td><td>Byter till en flik</td><td></td></tr>
+<tr><td><code>select_range</code></td><td>Markerar ett intervall och rullar dit, för att visa dig ett ställe</td><td></td></tr>
+<tr><td><code>close_document</code></td><td>Stänger en flik; finns osparade ändringar frågar NotepadEX dig</td><td></td></tr>
+<tr><td><code>list_commands</code></td><td>Menykommandona, med sina titlar</td><td></td></tr>
+<tr><td><code>replace_text</code></td><td>Ersätter en exakt textbit, en gång eller överallt</td><td>ja</td></tr>
+<tr><td><code>insert_text</code></td><td>Infogar vid markören eller vid en rad och kolumn</td><td>ja</td></tr>
+<tr><td><code>replace_selection</code></td><td>Ersätter den markerade texten</td><td>ja</td></tr>
+<tr><td><code>set_document_text</code></td><td>Ersätter hela texten</td><td>ja</td></tr>
+<tr><td><code>save_document</code></td><td>Sparar, eller sparar som en sökväg</td><td>ja</td></tr>
+<tr><td><code>run_command</code></td><td>Kör ett menykommando på det aktiva dokumentet</td><td>ja</td></tr>
+</tbody>
+</table>
+<p>Varje ändring som Claude gör är ett ångrasteg: <kbd>Ctrl+Z</kbd> tar tillbaka den. Ingenting skrivs till disken förrän Claude anropar <code>save_document</code> eller du sparar.</p>
+
+<h2 id="troubleshooting">Om det inte ansluter</h2>
+<ul>
+<li>Kontrollera att sidan säger att servern är på. <b>Cannot listen on port</b> betyder att ett annat program, eller ett annat NotepadEX, använder porten: välj en annan och uppdatera adressen i din klient.</li>
+<li>Claude Code måste köras på samma dator som NotepadEX.</li>
+<li>För Claude Desktop kontrollerar du att sökvägen i konfigurationen är där NotepadEX är installerat, och startar om Claude Desktop när du har redigerat den.</li>
+</ul>

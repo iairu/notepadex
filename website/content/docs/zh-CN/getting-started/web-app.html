@@ -1,0 +1,50 @@
+<!--
+title: 网页版
+seo: NotepadEX 网页版：在浏览器中使用
+description: 在浏览器中通过 notepadex.com/app 使用 NotepadEX，把它安装到电脑或手机上离线使用，并了解它与桌面程序的不同之处。
+-->
+<p>NotepadEX 网页版是编译为 WebAssembly 的桌面程序。它拥有相同的菜单、对话框、快捷键、语法高亮、搜索、宏、主题和命令面板，并且完全在你的浏览器中运行：你的文本不会发送到任何服务器。在 <a href="/app/">notepadex.com/app</a> 打开它。</p>
+<figure><img src="/docs-img/web-app-desktop.webp" alt="桌面浏览器中 NotepadEX 网页版的四个画面：编辑器、文件菜单、查找对话框和首选项窗口"><figcaption>桌面浏览器中的网页版，对话框与桌面程序相同。</figcaption></figure>
+
+<h2>安装为应用</h2>
+<p>安装后，网页版会拥有自己的窗口和图标，打开时不显示浏览器的地址栏。首次访问之后，它还可以离线使用。</p>
+<div class="os">
+<div data-os="windows,linux" data-label="Windows 和 Linux">
+<p>在 Chrome 或 Edge 中打开 <a href="/app/">notepadex.com/app</a>，点击地址栏右端的安装图标，或者使用浏览器菜单：Chrome 中是<b>投放、保存和分享 &gt; 将页面作为应用安装</b>，Edge 中是<b>应用 &gt; 将此站点作为应用安装</b>。</p>
+<p>安装后的应用可以在 .txt、.md、.json 和源代码等文本文件的<b>打开方式</b>中选择。</p>
+</div><!-- /panel -->
+<div data-os="mac">
+<p>在 Safari 中打开 <a href="/app/">notepadex.com/app</a>，选择<b>文件 &gt; 添加到程序坞</b>。在 Chrome 中，使用地址栏中的安装图标。</p>
+</div><!-- /panel -->
+<div data-os="web" data-label="iPhone、iPad 和 Android">
+<p><b>iPhone 和 iPad：</b>在 Safari 中打开页面，轻点“共享”按钮，然后选择<b>添加到主屏幕</b>。</p>
+<p><b>Android：</b>在 Chrome 中打开页面，轻点菜单，然后选择<b>添加到主屏幕</b>或<b>安装应用</b>。</p>
+<figure><img src="/docs-img/web-app-phone.webp" alt="横屏手机上 NotepadEX 网页版的三张截图：一个长文档、行号和设置菜单"><figcaption>在手机上，菜单、工具栏和编辑器会根据屏幕大小缩放。</figcaption></figure>
+</div><!-- /panel -->
+</div><!-- /os -->
+
+<h2>打开和保存文件</h2>
+<p>网页本身无法读写你的文件夹。在网页版中：</p>
+<ul>
+<li><b>文件 &gt; 打开</b>会显示浏览器的文件选择器，并将选中的文件读入应用。你也可以把文件拖放到页面上。</li>
+<li><b>文件 &gt; 保存</b>会下载文件。在 iPhone 或 iPad 的主屏幕应用中，它会打开共享菜单，选择<b>存储到“文件”</b>即可存入某个文件夹或 iCloud 云盘。</li>
+<li>打开的文档，无论是否已保存，都保存在浏览器的存储空间中，下次访问时会恢复。</li>
+</ul>
+<div class="callout warn"><p><b>浏览器存储可能会被清除。</b>清除网站数据或使用无痕窗口时，保存在那里的文档会被删除。请保存你需要的文档，或者开启 <a href="/docs/sync/dropbox-sync/">Dropbox 同步</a>，让它们出现在每一台设备上。</p></div>
+
+<h2>网页版没有的功能</h2>
+<p>有些功能需要在真实的计算机上运行，因此只有桌面程序才有：</p>
+<ul>
+<li>终端、任务和调试器；</li>
+<li>语言服务器、git、格式化程序和本地历史；</li>
+<li>Notepad++ 插件和需要运行代码的扩展；</li>
+<li>多窗口、系统托盘图标和文件监视；</li>
+<li>供 AI 助手使用的 MCP 服务器。</li>
+</ul>
+<p>图片查看器可以在浏览器中打开 PNG、BMP 和 ICO 文件。其他功能，包括 PDF 查看器、Markdown 预览、文件比较（与上次提交比较除外）、宏、用户自定义语言、语言格式设置、快捷键管理器和 Dropbox 同步，用法都完全相同。</p>
+
+<h2>更新</h2>
+<p>网页版始终提供最新版本。重新加载页面，或者关闭后重新打开已安装的应用，即可加载新版本；用于离线使用的副本也会同时更新。</p>
+
+<h2>自行托管</h2>
+<p>每个版本都在<a href="/downloads/">下载页面</a>提供<b>网页版 (.zip)</b>：这是一组静态文件，可以放在任何 Web 服务器上，例如公司内网中。请通过 HTTPS 提供这些文件，这样离线副本和安装功能才能正常工作。</p>

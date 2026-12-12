@@ -1,0 +1,29 @@
+<!--
+title: Cerca nei file
+seo: Trova e sostituisci in file e cartelle
+description: Cerca e sostituisci in una cartella e nelle sue sottocartelle con Cerca nei file: filtri, cartelle nascoste, Cerca nei Progetti e file che non hai aperto.
+-->
+<p>Cerca nei file cerca in tutti i file di una cartella senza aprirli, ed elenca i risultati nel pannello dei <a href="/docs/search/search-results/">risultati di ricerca</a>. Premi <kbd>Ctrl+Shift+F</kbd> o scegli <b>Ricerca &gt; Cerca nei file</b>.</p>
+<figure><img src="/docs-img/search-results.webp" alt="Il pannello dei risultati di ricerca sotto l'editor che elenca i risultati per una parola in diversi file Rust, raggruppati per file con i numeri di riga e la parola trovata evidenziata"><figcaption>I risultati di Cerca nei file, raggruppati per file.</figcaption></figure>
+
+<h2>Cercare in una cartella</h2>
+<ol class="steps" data-howto="Cercare in tutti i file di una cartella con NotepadEX">
+<li>Premi <kbd>Ctrl+Shift+F</kbd>.</li>
+<li>Scrivi cosa cercare in <b>Trova</b>.</li>
+<li>In <b>Filtri</b>, elenca i file in cui cercare, separati da spazi: <code>*.rs *.toml</code>, oppure <code>*.*</code> per tutti i file. Inizia un filtro con <code>!</code> per escludere dei file: <code>*.* !*.min.js</code>. Un filtro come <code>!\target</code> esclude una cartella.</li>
+<li>In <b>Cartella</b>, scegli la cartella con il pulsante <b>…</b>, oppure fai clic su <b>&lt;&lt;</b> per usare la cartella del documento corrente.</li>
+<li>Spunta <b>Nelle sottocartelle</b> per cercare anche al suo interno, e <b>Nelle cartelle nascoste</b> per includere cartelle come <code>.git</code>.</li>
+<li>Fai clic su <b>Trova tutti</b>.</li>
+</ol>
+<p>Maiuscole/minuscole, parole intere e il tipo di ricerca, comprese le <a href="/docs/search/regular-expressions/">espressioni regolari</a>, funzionano come in un singolo documento.</p>
+
+<h2>Sostituire nei file</h2>
+<p>Compila <b>Sostituisci con</b> e fai clic su <b>Sostituisci nei file</b>. NotepadEX chiede conferma, poi modifica e salva ogni file corrispondente, compresi i file non aperti.</p>
+<div class="callout warn"><p><b>Sostituisci nei file non si può annullare</b> per i file che non erano aperti, perché vengono salvati subito. Usa prima <b>Trova tutti</b> per controllare i risultati, e lavora in una cartella sotto git, dove <a href="/docs/code/git/">Git</a> mostra e annulla le modifiche.</p></div>
+
+<h2>Cerca nei Progetti</h2>
+<p>La scheda <b>Cerca nei Progetti</b> cerca nei file dei <a href="/docs/files/workspace-and-projects/">Pannelli Progetti</a> invece che in una cartella. Spunta Pannello Progetto 1, 2 o 3, poi <b>Trova tutti</b> o <b>Sostituisci nei Progetti</b>.</p>
+
+<h2>Cartelle di rete</h2>
+<p>Aprire file su una condivisione di rete (<code>\\server\share</code>) fa sì che Windows acceda a quel server. Prima che NotepadEX apra da solo percorsi del genere, per esempio da una sessione, mostra un <b>Network Path Warning</b> in cui puoi consentire il server una volta o sempre.</p>
+<figure><img src="/docs-img/network-path-warning.webp" alt="La finestra Network Path Warning che chiede se caricare un file da un server di rete, con Skip, Always load from this server e Always load network paths"><figcaption>Il Network Path Warning.</figcaption></figure>

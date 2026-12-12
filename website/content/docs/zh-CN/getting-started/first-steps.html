@@ -1,0 +1,61 @@
+<!--
+title: 入门第一步
+seo: 入门第一步：窗口、文件和标签页
+description: NotepadEX 窗口导览：菜单、工具栏、标签页、编辑器边栏和状态栏，如何打开和保存文件，以及未保存的内容是如何保留的。
+-->
+<p>本页面向第一次打开 NotepadEX 的用户，简要介绍它的使用方法。如果你用过 Notepad++，几乎所有功能都在你熟悉的位置，<a href="/docs/getting-started/coming-from-notepad-plus-plus/">从 Notepad++ 迁移</a>列出了两者的不同之处。</p>
+
+<h2>窗口</h2>
+<figure><img src="/docs-img/panels.webp" alt="NotepadEX 左侧是文件夹工作区面板，中间的标签页中有两个文档，右侧是文档结构图和函数列表，底部是状态栏"><figcaption>两侧都停靠了面板的 NotepadEX 窗口。</figcaption></figure>
+<table>
+<thead><tr><th>部分</th><th>作用</th></tr></thead>
+<tbody>
+<tr><td>标题栏</td><td>显示文件名和路径、窗口按钮，中间是<a href="/docs/customize/title-bar-and-palette/">命令面板</a>的搜索框（<kbd>Ctrl+Shift+P</kbd>）。</td></tr>
+<tr><td>菜单栏</td><td>文件、编辑、搜索、视图、编码、语言、设置、工具、宏、运行、插件、Extensions、窗口和 <b>?</b>（帮助）。按 <kbd>Alt</kbd> 或 <kbd>F10</kbd> 可以用键盘访问菜单栏。</td></tr>
+<tr><td>工具栏</td><td>以图标形式显示的常用命令。它的大小、图标集和颜色在<b>首选项 &gt; 工具栏</b>中设置。</td></tr>
+<tr><td>标签栏</td><td>每个打开的文档对应一个标签。红色磁盘图标表示有未保存的更改。右键点击标签可以打开<a href="/docs/files/windows-and-tabs/">标签菜单</a>。</td></tr>
+<tr><td>编辑器</td><td>文本区域，边栏中显示行号、书签、git 更改、断点和折叠标记。</td></tr>
+<tr><td>面板</td><td>文件夹工作区、文档列表、函数列表、文档结构图、Git、终端、搜索结果等。它们可以停靠在任意一侧，也可以浮动。参见<a href="/docs/files/workspace-and-projects/">工作区和项目</a>。</td></tr>
+<tr><td>状态栏</td><td>显示语言、语言服务器、长度和行数、光标位置、换行符、编码以及 INS/OVR。</td></tr>
+</tbody>
+</table>
+
+<h2>打开、保存和关闭</h2>
+<table>
+<thead><tr><th>操作</th><th>方法</th></tr></thead>
+<tbody>
+<tr><td>新建文档</td><td><b>文件 &gt; 新建</b>、<kbd>Ctrl+N</kbd>，或双击标签栏的空白处</td></tr>
+<tr><td>打开文件</td><td><b>文件 &gt; 打开</b>、<kbd>Ctrl+O</kbd>，或将文件拖放到窗口上</td></tr>
+<tr><td>打开文件夹</td><td><b>文件 &gt; 打开文件夹作为工作区</b>，或将文件夹拖放到窗口上</td></tr>
+<tr><td>保存</td><td><b>文件 &gt; 保存</b>，<kbd>Ctrl+S</kbd>；<b>另存为</b> <kbd>Ctrl+Alt+S</kbd>；<b>全部保存</b> <kbd>Ctrl+Shift+S</kbd></td></tr>
+<tr><td>关闭</td><td><b>文件 &gt; 关闭</b>、<kbd>Ctrl+W</kbd>，或点击标签上的 ×；<b>全部关闭</b> <kbd>Ctrl+Shift+W</kbd></td></tr>
+<tr><td>重新打开最后关闭的标签</td><td><kbd>Ctrl+Shift+T</kbd></td></tr>
+<tr><td>从磁盘重新读取</td><td><b>文件 &gt; 重新读取文件</b>，<kbd>Ctrl+R</kbd></td></tr>
+<tr><td>打开最近使用的文件</td><td>文件菜单底部的列表（数量在<b>首选项 &gt; 最近文件记录</b>中设置）</td></tr>
+</tbody>
+</table>
+<div class="os">
+<div data-os="windows,mac,linux" data-label="桌面版">
+<p>文件直接从磁盘读取和保存到磁盘。当其他程序修改了已打开的文件时，NotepadEX 会询问是否重新加载（在<b>首选项 &gt; 其他</b>中可以设置为静默重新加载）。</p>
+</div><!-- /panel -->
+<div data-os="web">
+<p>浏览器无法直接保存到你的文件夹中。<b>文件 &gt; 打开</b>会显示浏览器的文件选择器，并将文件读入应用；<b>保存</b>则会以下载的形式交还文件。在 iPhone 或 iPad 的主屏幕应用中，保存会打开共享菜单，选择<b>存储到“文件”</b>即可将文件存入某个文件夹。打开的文档本身会在两次访问之间保存在浏览器中。</p>
+</div><!-- /panel -->
+</div><!-- /os -->
+
+<h2>你的工作会在两次启动之间保留</h2>
+<p>退出 NotepadEX 时不会询问是否保存更改。每个打开的文档，无论是否已保存，都会在下次启动时恢复，连同光标位置和编码，与 Notepad++ 的文件状态快照功能一样。未保存的文本在你保存之前存放在会话中，而不是你的文件里。如果希望退出时询问，请在<b>首选项 &gt; 备份</b>中关闭<b>启用文件状态快照和定期备份</b>。参见<a href="/docs/files/sessions-and-backup/">会话和备份</a>。</p>
+
+<h2>用命令面板找到一切</h2>
+<p>按 <kbd>Ctrl+Shift+P</kbd> 或点击标题栏中的搜索框。输入命令名称的一部分，例如输入 <code>upper</code> 找到 <b>Convert Case to UPPERCASE</b>，或者输入设置名称的一部分，例如 <code>blink</code>，然后按 <kbd>Enter</kbd>。不带 <code>&gt;</code> 时，命令面板用于在打开的文档之间切换；<code>:</code> 跳转到某一行，<code>@</code> 跳转到文档中的某个符号，<code>?</code> 列出所有模式。</p>
+<figure><img src="/docs-img/command-palette.webp" alt="标题栏中的命令面板，输入 conv up 时筛选命令，选中了 Edit: Convert Case to UPPERCASE"><figcaption>命令面板可以按名称运行任何菜单命令，并显示其快捷键。</figcaption></figure>
+
+<h2>Mac 上的快捷键</h2>
+<p>菜单和快捷键管理器中显示的快捷键使用 <kbd>Ctrl</kbd>，与 Windows 和 Linux 上一样。在 Mac 上，这些快捷键使用 Control 键。剪贴板操作则遵循 Mac 的习惯：<kbd>⌘C</kbd>、<kbd>⌘X</kbd> 和 <kbd>⌘V</kbd> 分别用于复制、剪切和粘贴。你可以在<a href="/docs/customize/keyboard-shortcuts/">设置 &gt; 管理快捷键</a>中修改任何快捷键。</p>
+
+<h2>下一步</h2>
+<ul>
+<li>在<a href="/docs/customize/dark-mode-and-styles/">深色模式和样式</a>中选择外观。</li>
+<li>学习<a href="/docs/editing/multiple-cursors/">多光标</a>和<a href="/docs/search/find-and-replace/">查找和替换</a>。</li>
+<li>打开一个项目文件夹并启用<a href="/docs/code/language-servers/">语言服务器</a>。</li>
+</ul>

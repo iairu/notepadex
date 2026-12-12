@@ -1,0 +1,39 @@
+<!--
+title: Notepad++-pluginek és a Bővítménykezelő
+nav: Notepad++-pluginek
+seo: Notepad++-pluginek használata a NotepadEX-ben
+description: Notepad++-pluginek telepítése Windowson a Bővítménykezelővel, a beépített MIME Tools, Converter és NppExport használata mindenhol, és a pluginbeállítások helye.
+-->
+<p>A <b>Bővítmények</b> menü ugyanúgy működik, mint a Notepad++-ban. A Notepad++-szal érkező három plugin minden rendszeren be van építve a NotepadEX-be, Windowson pedig a NotepadEX a Notepad++-hoz írt plugin-DLL-eket is betölti.</p>
+
+<h2 id="bundled">Beépített pluginek</h2>
+<table>
+<thead><tr><th>Plugin</th><th>Parancsok</th></tr></thead>
+<tbody>
+<tr><td>MIME Tools</td><td>Base64 kódolás és dekódolás (kitöltéssel, soronként, szigorúan, URL-biztosan), Quoted-printable, URL-kódolás és -dekódolás, SAML-dekódolás</td></tr>
+<tr><td>Converter</td><td>ASCII-ből HEX, HEX-ből ASCII, és a Conversion Panel az ASCII, a decimális, a hexadecimális, az oktális és a bináris alak között</td></tr>
+<tr><td>NppExport</td><td>Exportálás RTF-be vagy HTML-be, illetve RTF, HTML vagy mindkettő másolása a vágólapra, a szintaxisszínekkel</td></tr>
+</tbody>
+</table>
+<p>A kijelölésen dolgoznak, vagy ha nincs kijelölés, az egész dokumentumon, az asztali programban és a webalkalmazásban is.</p>
+
+<h2 id="dll">Notepad++ plugin-DLL-ek</h2>
+<div class="os">
+<div data-os="windows" data-label="Windows">
+<ol class="steps" data-howto="Notepad++-plugin telepítése a NotepadEX-ben">
+<li>Válassza a <b>Bővítmények &gt; Bővítménykezelő...</b> parancsot.</li>
+<li>Az <b>Elérhető bővítmények</b> fül a Notepad++ saját pluginlistájának a processzorához (x64 vagy ARM64) való pluginjeit sorolja fel. Jelölje be a kívántakat, és kattintson a <b>Telepítés</b> gombra.</li>
+<li>Indítsa újra a NotepadEX-et. A pluginek megjelennek a <b>Bővítmények</b> menüben, saját parancsaikkal és beállításaikkal.</li>
+</ol>
+<p>A <b>Frissíthetők</b> fül újabb verziókat kínál, a <b>Telepítettek</b> pedig a meglévőket sorolja fel, eltávolításra készen. Egy saját maga által letöltött plugin-DLL hozzáadásához tegye az alábbi mappa <code>plugins\&lt;Name&gt;\&lt;Name&gt;.dll</code> helyére, és indítsa újra a programot.</p>
+<p>A pluginek a <code>notepadex.exe</code> melletti <code>plugins</code> mappából töltődnek be, ahogy a Notepad++-ban, valamint a <code>%APPDATA%\NotepadEX\plugins</code> mappából, ahová a Bővítménykezelő telepíti őket. A beállításaik a <code>%APPDATA%\NotepadEX\plugins\Config</code> mappába kerülnek.</p>
+<div class="callout"><p>A NotepadEX maga válaszol a Notepad++ plugin-API-jára (az <code>NPPM_*</code> és a Scintilla <code>SCI_*</code> üzeneteire), Scintilla-ablak nélkül. A legtöbb plugin működik, de az, amelyik a Notepad++ saját ablakaiba rajzol, lehet, hogy nem. Ha valamelyik rendellenesen viselkedik, indítsa el egyszer a <code>notepadex -noPlugin</code> paranccsal, és <a href="{{newissue}}">jelezze nekünk egy issue-ban</a>.</p></div>
+</div><!-- /panel -->
+<div data-os="mac,linux" data-label="macOS és Linux">
+<p>A Notepad++-pluginek windowsos DLL-ek, ezért macOS-en és Linuxon nem futnak. A fenti beépített pluginek itt is megvannak, a többi plugin feladatainak nagy részét pedig a <a href="/docs/extensions/zed-extensions/">Zed-bővítmények</a> látják el. Ezeken a rendszereken a Bővítménykezelő Zed-bővítményeket listáz és telepít.</p>
+</div><!-- /panel -->
+<div data-os="web" data-label="Webalkalmazás">
+<p>A webalkalmazásban csak a beépített pluginek vannak.</p>
+</div><!-- /panel -->
+</div><!-- /os -->
+<p>A Bővítménykezelőben a Zed-bővítmények a DLL-ek mellett jelennek meg: a bővítményjegyzék tölti fel az <b>Elérhető bővítmények</b> és a <b>Frissíthetők</b> fület, a be nem olvasható bővítmények pedig a <b>Nem kompatibilisek</b> alatt vannak. A <b>Beállítások &gt; Importálás &gt; Bővítmények importálása...</b> egy <code>extension.toml</code> fájlt tartalmazó mappából telepít bővítményt.</p>

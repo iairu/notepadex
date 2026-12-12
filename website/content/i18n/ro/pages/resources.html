@@ -1,0 +1,35 @@
+title: Resurse
+summary: Resurse NotepadEX: licența GPL-3.0, codul sursă, verificarea versiunilor, ghidul de identitate vizuală și stadiul modulelor, traducerilor și fișierelor UDL.
+seotitle: Resurse NotepadEX: licență, cod sursă, module
+updated: 2026-12-08
+---
+<h1 class="title">Resurse</h1>
+
+<h2 class="heading sub">Permisiunea de a folosi NotepadEX</h2>
+<p>Nu ai nevoie de nicio permisiune ca să folosești NotepadEX. Instalează-l pe câte calculatoare vrei, acasă sau la serviciu, inclusiv în scop comercial. NotepadEX este software liber sub <a href="{{repo}}/blob/main/LICENSE">Licența Publică Generală GNU, versiunea 3</a>, aceeași licență ca Notepad++, din care derivă.</p>
+
+<h2 class="heading sub">Accesul la depozitul de cod sursă</h2>
+<p>Codul sursă este pe GitHub: <a href="{{repo}}">iairu/notepadex</a>. Pull request-urile sunt verificate automat: formatarea, Clippy cu avertismentele tratate ca erori, testele și o compilare de versiune pentru Windows. <a href="{{repo}}#contributing">README</a>-ul explică cum rulezi aceleași verificări înainte să trimiți o modificare.</p>
+
+<h2 class="heading sub">Versiuni vechi</h2>
+<p>Versiunea actuală este <a href="{{latest}}">{{version}}</a>. Fiecare versiune rămâne disponibilă pe <a href="{{repo}}/releases">pagina de versiuni GitHub</a> și în <a href="/downloads/">lista de descărcări</a>.</p>
+
+<h2 class="heading sub">Verificarea versiunilor</h2>
+<p>Fiecare fișier al unei versiuni, programul de instalare și zip-ul, are lângă el un fișier <code>.sha256</code>. După ce le descarci pe amândouă, compară amprenta în PowerShell:</p>
+<pre><code>Get-FileHash .\NotepadEX-&lt;version&gt;-x64.zip -Algorithm SHA256</code></pre>
+<p>Rezultatul trebuie să coincidă cu conținutul fișierului <code>.sha256</code>. Versiunile nu au încă semnătură de cod și nu există încă o cheie GPG pentru versiuni.</p>
+
+<h2 class="heading sub">Traduceri binare</h2>
+<p>Încă neportate. NotepadEX va citi formatul clasic al fișierelor de localizare, așa că o traducere existentă va funcționa în continuare.</p>
+
+<h2 class="heading sub">Module</h2>
+<p>Modulele nu sunt încă portate. Suportul pentru module face parte din portare. Separat, meniul Extensions instalează extensii din registrul de extensii Zed: teme, limbaje și fragmente de cod.</p>
+
+<h2 class="heading sub">Fișiere de limbaje definite de utilizator</h2>
+<p>Încă neportate. NotepadEX va citi ca atare fișierele existente de limbaje definite de utilizator. Vezi <a href="/online-help/">Ajutor online</a> pentru documentație.</p>
+
+<h2 class="heading sub">Înlocuirea Notepad</h2>
+<p>Încă indisponibilă. Programul de instalare poate face ca NotepadEX să deschidă fișierele .md și .txt. Înlocuirea Notepad-ului din Windows va fi documentată odată cu prima versiune.</p>
+
+<h2 class="heading sub">Ghidul de identitate vizuală și logo-ul</h2>
+<p>Logo-ul, paleta NotepadEX și regulile de folosire se află în <a href="/brand/">ghidul de identitate vizuală</a>. Descarcă logo-ul ca SVG, PNG și ICO de pe pagina <a href="/brand/downloads/">fișierelor logo</a>. Folosește ansamblul logo-nume oriunde apare proiectul cu numele său.</p>

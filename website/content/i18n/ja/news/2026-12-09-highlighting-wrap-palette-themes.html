@@ -1,0 +1,39 @@
+title: 構文の強調表示、折り返し、Zed のテーマ
+summary: NotepadEX は tree-sitter で 54 の言語を強調表示し、長い行を折り返し、Zed 拡張機能レジストリのテーマを使えるようになり、ブラウザーでも動作するようになりました。
+---
+<figure class="shot">
+  <picture>
+    <source type="image/webp" srcset="/shots/hero-1100.webp 1100w, /shots/hero-2200.webp 2200w" sizes="(max-width: 860px) 100vw, 720px">
+    <img src="/shots/hero-1100.png" width="1100" height="700" alt="Catppuccin Mocha テーマの NotepadEX。折り返されて強調表示された CSS ファイルがあり、タイトルバーでコマンドパレットが開いている。" decoding="async">
+  </picture>
+  <figcaption class="small">Catppuccin Mocha テーマで、コマンドパレットを開いた NotepadEX。</figcaption>
+</figure>
+<p>NotepadEX は、再現しようとしているエディターにずっと近い見た目と使い心地になりました。プロジェクト開始以来、移植されたものを紹介します。</p>
+<h2 class="heading">編集</h2>
+<ul>
+  <li><strong>構文の強調表示。</strong>54 の言語に対応した tree-sitter の文法で、HTML ファイルのスクリプトとスタイルのように、他の言語の中にある言語も強調表示します。色はスタイル設定から選び、22 のテーマが組み込まれています。</li>
+  <li><strong>折り返し。</strong>表示 &gt; 画面端で折り返す。キャレットは表示行単位で移動し、折り返し位置の表示にも対応しています。</li>
+  <li><strong>マルチカーソルと矩形編集。</strong>Ctrl+クリック、Alt+ドラッグ、「次の一致を 選択に追加」、矩形編集ダイアログ。</li>
+  <li><strong>言語サーバー。</strong>各言語のエラー表示、ホバーヘルプ、補完、定義への移動。</li>
+  <li><strong>マクロ。</strong>記録、保存、再生、そしてマクロを複数回実行。</li>
+  <li>ブックマーク、上書きモード、空白の表示、インデントガイド、括弧の対応付け、ファイル監視（tail -f）、印刷。</li>
+</ul>
+<h2 class="heading">ウィンドウ</h2>
+<ul>
+  <li><strong>コマンドパレット。</strong>タイトルバーに VS Code 風のパレットがあります。<kbd>Ctrl+Shift+P</kbd> で、すべてのメニューコマンド、コンテキストメニューの項目、環境設定の項目を見つけられます。</li>
+  <li><strong>パネル。</strong>ワークスペース フォルダー、文書一覧、文書マップ、関数リスト。</li>
+  <li><strong>ダークモード。</strong>7 つのダークな色調が、タイトルバーを含むウィンドウ全体に色を付けます。</li>
+  <li><strong>Zed 拡張機能。</strong>新しい Extensions メニューから、Zed 拡張機能レジストリのテーマ、言語、スニペットをインストールできます。プラグインとは別に管理されます。上の画像は Catppuccin を使っています。</li>
+  <li><strong>タブとウィンドウ。</strong>タブを別のウィンドウへ、またはウィンドウの外へドラッグして新しいウィンドウにできます。</li>
+</ul>
+<h2 class="heading">セッションと同期</h2>
+<ul>
+  <li>次回の起動時、すべてのウィンドウが未保存のテキストも含めて文書とともに再び開きます。</li>
+  <li>Dropbox と連携すると、開いているファイルが Dropbox に保存され、他のデバイスでも開かれます。ファイルを閉じると、クラウドからも削除されます。</li>
+</ul>
+<h2 class="heading">動かせる場所</h2>
+<ul>
+  <li><a href="/app/">Web アプリ</a>で NotepadEX をブラウザーで動かせ、スマートフォンのホーム画面に追加することもできます。</li>
+  <li>Windows インストーラー（.msi）は変更のたびにビルドとテストが行われ、最初のリリースで提供されます。</li>
+</ul>
+<p>Windows 版はまだリリースされていません。リリースの知らせは<a href="/news/">ニュース</a>または <a href="/index.xml">RSS フィード</a>でお確かめください。</p>

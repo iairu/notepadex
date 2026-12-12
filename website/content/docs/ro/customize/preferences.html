@@ -1,0 +1,61 @@
+<!--
+title: Preferințe
+seo: Preferințe: găsește și schimbă orice setare
+description: Fereastra Preferințe din NotepadEX: toate paginile din Notepad++ plus Title Bar, MCP Server și Integrations, căutarea setărilor și unde sunt păstrate.
+-->
+<p><b>Setări &gt; Preferințe...</b> conține aceleași pagini și setări ca în Notepad++, în aceeași ordine, plus pagini pentru ce adaugă NotepadEX. Un câmp de căutare găsește o setare după nume, iar paleta de comenzi te poate duce direct la una.</p>
+<figure><img src="/docs-img/prefs-general.webp" alt="Fereastra Preferințe: câmpul Search settings și lista de pagini în stânga, pagina General cu limba, bara de stare, meniul și fontul dialogurilor în dreapta"><figcaption>Fereastra Preferințe.</figcaption></figure>
+
+<h2 id="find">Găsește o setare</h2>
+<ul>
+<li>Scrie în <b>Search settings</b>, în stânga sus. Lista păstrează doar paginile care au o setare a cărei etichetă conține textul tău.</li>
+<li>Sau apasă <kbd>Ctrl+Shift+P</kbd> și tastează <code>&gt;pref</code> și un cuvânt, de exemplu <code>&gt;pref blink</code>. Fiecare control de pe fiecare pagină se află în paleta de comenzi ca <b>Preferences: Pagină: setare</b>.</li>
+</ul>
+<figure><img src="/docs-img/palette-settings.webp" alt="Paleta de comenzi care listează setările potrivite cu pref blink, de exemplu Preferences: Editing 1: Caret Settings: Blink rate"><figcaption>Setările în paleta de comenzi.</figcaption></figure>
+<p>Alege acolo o setare, iar Preferințele se deschid pe pagina ei, cu controlul marcat:</p>
+<figure><img src="/docs-img/palette-setting-jump.webp" alt="Pagina Editare 1 din Preferințe, cu glisorul vitezei de clipire încadrat cu roșu"><figcaption>Setarea aleasă, încadrată.</figcaption></figure>
+
+<h2 id="pages">Paginile</h2>
+<table>
+<thead><tr><th>Pagină</th><th>Ce setează</th></tr></thead>
+<tbody>
+<tr><td>General</td><td>Limba interfeței, bara de meniu, bara de stare și fontul dialogurilor</td></tr>
+<tr><td>Bara de unelte</td><td>Ascunsă sau afișată, setul și mărimea pictogramelor, culoarea</td></tr>
+<tr><td>Bara de file</td><td>File verticale sau pe mai multe rânduri, butoanele de închidere și fixare, comportamentul</td></tr>
+<tr><td>Title Bar</td><td>Bara de titlu proprie NotepadEX sau cea a sistemului, și paleta de comenzi (NotepadEX)</td></tr>
+<tr><td>Editare 1, Editare 2</td><td>Linia curentă, cursorul, încadrarea liniilor, editarea multiplă, derularea, caracterele neafișabile</td></tr>
+<tr><td>Modul întunecat</td><td>Luminos, întunecat sau după sistem, și tonurile</td></tr>
+<tr><td>Margini/Chenar/Vârf</td><td>Numerele liniilor, semnele de carte, stilul de restrângere, marginea verticală, spațierea</td></tr>
+<tr><td>Document nou</td><td>Sfârșitul de linie, codificarea și limbajul documentelor noi</td></tr>
+<tr><td>Folder implicit</td><td>De unde pornesc Deschidere și Salvare și ce se întâmplă când tragi un folder</td></tr>
+<tr><td>Istoricul fișierelor recente</td><td>Câte fișiere recente și cum sunt afișate</td></tr>
+<tr><td>Asociere a fișierelor</td><td>Ce tipuri de fișiere se deschid cu NotepadEX (Windows)</td></tr>
+<tr><td>Limbaje</td><td>Meniul Limbaj, setările de tabulare pentru fiecare limbaj</td></tr>
+<tr><td>Indentare</td><td>Mărimea tabulatorului, tabulatoare sau spații, indentarea automată, pentru fiecare limbaj</td></tr>
+<tr><td>Evidențiere</td><td>Evidențierea inteligentă și etichetele pereche</td></tr>
+<tr><td>Tipărire</td><td>Numerele liniilor, culorile, marginile, antetul și subsolul (vezi <a href="/docs/files/printing/">Tipărirea</a>)</td></tr>
+<tr><td>Căutare</td><td>Comportamentul dialogului Căutare și rezultatele căutării</td></tr>
+<tr><td>Copii de rezervă (Backup-uri)</td><td>Sesiunea, instantaneele și copiile de rezervă (vezi <a href="/docs/files/sessions-and-backup/">Sesiuni și copii de rezervă</a>)</td></tr>
+<tr><td>Completare automată</td><td>Completarea cuvintelor și funcțiilor, inserarea automată a parantezelor și ghilimelelor</td></tr>
+<tr><td>Instanțe multiple și dată</td><td>O fereastră sau mai multe și formatul personalizat al datei</td></tr>
+<tr><td>Delimitator</td><td>Caracterele de cuvânt și delimitatorii pentru selecție</td></tr>
+<tr><td>Performanță</td><td>Restricțiile pentru fișiere mari</td></tr>
+<tr><td>Cloud și legături</td><td>Setările în cloud și legăturile pe care se poate da clic</td></tr>
+<tr><td>Motor de căutare</td><td>Ce motor folosește <b>Căutare pe Internet</b></td></tr>
+<tr><td>MCP Server</td><td>Serverul pentru Claude și alți asistenți AI (NotepadEX; vezi <a href="/docs/integrations/claude-mcp/">Claude</a>)</td></tr>
+<tr><td>Integrations</td><td>Asistenți AI, GitHub Gist, webhook-uri de chat și Dropbox într-un singur loc (NotepadEX; vezi <a href="/docs/integrations/">Integrări</a>)</td></tr>
+<tr><td>DIVERSE</td><td>Detectarea modificărilor fișierelor, comutatorul de documente, Harta documentului și altele</td></tr>
+</tbody>
+</table>
+<p>Majoritatea setărilor se aplică imediat ce le schimbi.</p>
+<figure><img src="/docs-img/prefs-editing-1.webp" alt="Pagina Editare 1 din Preferințe, cu indicatorul de linie curentă, setările cursorului, încadrarea liniilor și opțiunile editorului"><figcaption>Preferințe &gt; Editare 1.</figcaption></figure>
+
+<h2 id="settings-folder">Unde sunt păstrate setările</h2>
+<p>Setările sunt păstrate în fișierele Notepad++ (<code>config.xml</code>, <code>shortcuts.xml</code>, <code>stylers.xml</code> și celelalte), în folderul de setări:</p>
+<div class="os">
+<div data-os="windows" data-label="Windows"><p><code>%APPDATA%\NotepadEX</code></p></div><!-- /panel -->
+<div data-os="mac" data-label="macOS"><p><code>~/Library/Application Support/NotepadEX</code></p></div><!-- /panel -->
+<div data-os="linux" data-label="Linux"><p><code>~/.config/notepadex</code></p></div><!-- /panel -->
+<div data-os="web" data-label="Aplicația web"><p>În spațiul de stocare al browserului pentru <code>notepadex.com</code>. Ștergerea datelor site-ului le resetează.</p></div><!-- /panel -->
+</div><!-- /os -->
+<p>Ca să păstrezi setările în altă parte, de exemplu pe un stick USB, pornește NotepadEX cu <code>-settingsDir="path"</code> sau setează variabila de mediu <code>NOTEPADEX_CONFIG_DIR</code>.</p>

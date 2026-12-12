@@ -1,0 +1,302 @@
+title: Perbandingan fitur
+summary: NotepadEX dibandingkan fitur demi fitur dengan Notepad++, VS Code, Zed, Sublime Text, Notepad Windows, Obsidian, OneNote, Typora, dan Logseq.
+seotitle: NotepadEX vs VS Code, Zed, Obsidian, dan OneNote
+updated: 2026-12-11
+wide: yes
+---
+<style>
+@font-face{font-family:"Hanken Grotesk";font-style:normal;font-weight:400;font-display:swap;src:url("/fonts/hanken-grotesk-latin-400-normal.woff2") format("woff2")}
+@font-face{font-family:"Hanken Grotesk";font-style:normal;font-weight:500;font-display:swap;src:url("/fonts/hanken-grotesk-latin-500-normal.woff2") format("woff2")}
+@font-face{font-family:"Hanken Grotesk";font-style:normal;font-weight:700;font-display:swap;src:url("/fonts/hanken-grotesk-latin-700-normal.woff2") format("woff2")}
+@font-face{font-family:"Hanken Grotesk";font-style:normal;font-weight:800;font-display:swap;src:url("/fonts/hanken-grotesk-latin-800-normal.woff2") format("woff2")}
+.cmp{color-scheme:light dark;--bg:light-dark(#fff,#1a1a19);--ink:light-dark(#111,#ecebe6);--dim:light-dark(#5b5b57,#a8a7a0);--con:light-dark(#d8d8d4,#34342f);--con2:light-dark(#efefec,#24241f);--line:light-dark(#111,#ecebe6);--y:#ffe600;--yb:light-dark(#fff8b8,#3a3510)}
+.cmp *{box-sizing:border-box;min-width:0}
+.cmp{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Hanken Grotesk",system-ui,sans-serif;overflow-x:clip}
+.cmp .band{padding-block:clamp(24px,4vw,56px);padding-inline:max(5vw,16px)}
+.cmp .wrap{max-width:1240px;margin:0 auto}
+.cmp h1{font-size:clamp(32px,4.4vw,50px);line-height:1.05;letter-spacing:-.02em;margin:0 0 14px;font-weight:800;text-wrap:balance;max-width:26ch}
+.cmp h2{font-size:26px;line-height:1.1;letter-spacing:-.01em;margin:0 0 8px;font-weight:800}
+.cmp h3{font-size:17px;margin:24px 0 8px;font-weight:700}
+.cmp p{margin:0 0 12px;max-width:72ch}
+.cmp a{color:inherit}
+.cmp .proj{display:inline-block;background:var(--y);color:#111;padding:6px 10px;font-size:15px;margin:0 0 14px}
+.cmp .lede{font-size:18px;max-width:80ch}
+.cmp .top{border-top:6px solid var(--line)}
+.cmp .figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(11em,1fr));border-top:1px solid var(--line);border-bottom:1px solid var(--line);margin-top:22px}
+.cmp .fg{padding:14px 16px 14px 0}
+.cmp .fg b{display:block;font-size:clamp(28px,3.4vw,40px);line-height:1;font-weight:800;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.cmp .fg span{display:block;margin-top:6px;font-size:14px;color:var(--dim)}
+.cmp .fg.hi b{background:var(--y);color:#111;display:inline-block;padding:2px 6px}
+.cmp .scroll{overflow-x:auto}
+.cmp .heat{border-collapse:collapse;margin-top:26px;width:100%;font-size:14px}
+.cmp .heat th{font-weight:700;font-size:13px;padding:6px 4px;text-align:center;vertical-align:bottom;line-height:1.2}
+.cmp .heat th.ar{text-align:left;font-weight:500;color:var(--dim);white-space:nowrap;padding-right:12px}
+.cmp .heat td{padding:2px;text-align:center}
+.cmp .heat button{all:unset;cursor:pointer;display:block;font-weight:700;text-align:left;white-space:nowrap;padding:6px 12px 6px 0}
+.cmp .heat button:hover,.cmp .heat button:focus-visible{text-decoration:underline}
+.cmp .heat button:focus-visible{outline:2px solid var(--ink)}
+.cmp .hc{display:block;min-width:52px;height:34px;line-height:34px;font-variant-numeric:tabular-nums;font-size:13px}
+.cmp .heat .ex{background:var(--yb)}
+.cmp .heat th.ex{background:var(--y);color:#111}
+.cmp .heat tr.all td,.cmp .heat tr.all th{border-top:2px solid var(--line);padding-top:6px}
+.cmp .key{display:flex;flex-wrap:wrap;gap:6px 20px;font-size:14px;color:var(--dim);margin-top:12px}
+.cmp .g{display:inline-block;width:14px;height:14px;vertical-align:-2px;flex:none}
+.cmp .g.y{background:var(--ink)}
+.cmp .g.p{background:repeating-linear-gradient(135deg,var(--ink) 0 2px,transparent 2px 6px);box-shadow:inset 0 0 0 1.5px var(--ink)}
+.cmp .g.x{box-shadow:inset 0 0 0 1.5px var(--ink);position:relative}
+.cmp .g.x::after{content:"+";position:absolute;inset:0;font:700 13px/14px system-ui;text-align:center}
+.cmp .g.n{width:10px;height:2px;background:var(--dim);vertical-align:4px;margin-inline:2px}
+.cmp .key .g{margin-right:6px}
+.cmp .ctl{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:8px 0 6px}
+.cmp .ctl button,.cmp .ctl input{font:inherit;font-size:16px;min-height:44px;padding:0 14px;border:1.5px solid var(--ink);background:var(--bg);color:var(--ink);cursor:pointer}
+.cmp .ctl button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.cmp .ctl input{cursor:text;flex:1 1 14em;max-width:22em}
+.cmp .ctl button:focus-visible,.cmp .ctl input:focus-visible{outline:3px solid var(--y);outline-offset:1px}
+.cmp .cnt{font-size:14px;color:var(--dim)}
+.cmp .sec{border-top:6px solid var(--line);margin-top:36px;padding-top:16px}
+.cmp .mx{border-collapse:separate;border-spacing:0;font-size:14px;width:100%}
+.cmp .mx th,.cmp .mx td{border-bottom:1px solid var(--con);padding:8px 8px;vertical-align:top;background:var(--bg)}
+.cmp .mx thead th{position:sticky;top:0;z-index:2;font-size:13px;text-align:left;border-bottom:1.5px solid var(--line);vertical-align:bottom;line-height:1.25}
+.cmp .mx thead th small{display:block;font-weight:400;color:var(--dim);font-size:12.5px}
+.cmp .mx th.f,.cmp .mx td.f{position:sticky;left:0;z-index:1;min-width:13em;max-width:16em;font-weight:700;border-right:1px solid var(--con)}
+.cmp .mx thead th.f{z-index:3}
+.cmp .mx td.c{min-width:8.4em;max-width:11em}
+.cmp .mx .ex{background:var(--yb)}
+.cmp .mx thead th.ex{background:var(--y);color:#111}
+.cmp .mx thead th.ex small{color:#333}
+.cmp .mx tr.cat th{background:var(--con2);text-align:left;font-size:15px;font-weight:800;padding:10px 8px;position:sticky;left:0}
+.cmp .c .g{margin-top:2px}
+.cmp .c em{display:block;font-style:normal;font-size:13px;color:var(--dim);line-height:1.35;margin-top:3px}
+.cmp .mx tbody tr:hover td{background:var(--con2)}
+.cmp .mx tbody tr:hover td.ex{background:var(--yb)}
+.cmp table.gp{border-collapse:collapse;width:100%;font-size:15px}
+.cmp .gp th{text-align:left;font-size:13px;color:var(--dim);font-weight:500;border-bottom:1px solid var(--line);padding:6px 10px 6px 0}
+.cmp .gp td{vertical-align:top;padding:9px 10px 9px 0;border-bottom:1px solid var(--con)}
+.cmp .gp td.f{font-weight:700;width:28%}
+.cmp .gp td.st{white-space:nowrap;width:7em}
+.cmp .gp td.e{width:3.5em;font-variant-numeric:tabular-nums}
+.cmp code{font-size:13px;overflow-wrap:anywhere;color:var(--dim)}
+.cmp .ev{display:block;margin-top:3px}
+.cmp .empty{padding:16px 0;color:var(--dim)}
+.cmp .cols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:28px}
+.cmp .closed{background:var(--con2);padding:16px 18px}
+.cmp .closed li{margin-bottom:6px}
+.cmp .foot{background:var(--con)}
+.cmp .foot p,.cmp .foot li{font-size:15px}
+.cmp .foot ul{padding-left:18px;max-width:82ch}
+@media(max-width:760px){.cmp .cols{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.cmp .mx th.f,.cmp .mx td.f{min-width:9.5em;max-width:10.5em}
+.cmp .mx td.c{min-width:7.2em}
+.cmp table.gp{font-size:14px}
+.cmp .stack thead{display:none}
+.cmp .stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--con)}
+.cmp .stack td{display:block;border:0;padding:2px 0;width:auto!important}}
+[data-theme=night] .cmp{color-scheme:dark}[data-theme=day] .cmp{color-scheme:light}
+.cmp{margin-top:calc(-1 * var(--space-6));margin-bottom:calc(-1 * var(--space-6))}
+.cmp th,.cmp td{font-family:inherit;letter-spacing:normal;text-transform:none;line-height:inherit}
+.cmp .heat th,.cmp .mx thead th{line-height:1.25}
+.cmp li::marker{color:var(--dim)}
+.cmp code{background:none;padding:0;font-family:var(--font-mono)}
+.cmp .band{padding-inline:clamp(16px,3vw,40px)}
+.cmp a:hover{color:var(--ink)}
+@media(max-width:860px){.cmp{margin-top:0;margin-inline:calc(-1 * var(--space-3))}}
+</style>
+<div class="cmp">
+<div class="band top"><div class="wrap">
+<h1 id="top-title">NotepadEX di urutan ketiga, tepat di belakang VS Code dan Zed, sampai dokumentasi, integrasi, dan asisten Ollama v0.2.9 hadir</h1>
+<p class="lede">Dibandingkan dengan Notepad++ dan Sublime Text, NotepadEX punya hampir semuanya, ditambah aplikasi web, palet perintah, server bahasa, dan sinkronisasi Dropbox. Sejak minggu ini NotepadEX juga punya terminal, git di margin dan panel Git, tampilan perbandingan berdampingan, breadcrumb, debugger untuk debug adapter dari ekstensi Zed, dukungan WSL, penampil gambar, pratinjau Markdown, tugas ala Zed dengan ▶ di samping tes dan <code>main</code>, Prettier dan perintah formatter, riwayat lokal setiap simpanan, setiap switch baris perintah Notepad++, dan server MCP bawaan agar Claude dan agen AI lain bisa bekerja di dokumen yang terbuka. Zed dan VS Code tetap unggul dalam obrolan dan pelengkapan AI, SSH dan container, serta debugger dan git yang lebih lengkap. Aplikasi catatan (Obsidian, OneNote, Logseq, Typora) adalah jenis alat yang berbeda: teks kaya, tautan antarcatatan, dan penyuntingan tabel adalah fitur yang sama sekali tidak dimiliki NotepadEX. Enam baris baru mencakup apa yang ditambahkan v0.2.9: dokumentasi daring dengan pencarian, dokumentasi dalam banyak bahasa, melaporkan masalah dari aplikasi, koneksi ke aplikasi dan layanan lain, model lokal lewat Ollama, dan AI yang membuat berkas baru. Baris-baris itu ditandai sesuai keadaannya di <code>develop</code> saat ini; bila semuanya sudah masuk, NotepadEX akan kembali berada di urutan pertama.</p>
+<div class="figs" id="figs"></div>
+<div class="scroll"><table class="heat" id="heat" aria-label="Porsi tiap area yang sudah terpasang, per produk"></table></div>
+<div class="key"><span>Setiap sel: porsi fitur area itu yang sudah terpasang (sebagian dihitung setengah; plugin tidak dihitung). Klik sebuah area untuk melompat ke sana.</span></div>
+</div></div>
+
+<div class="band" style="padding-top:0"><div class="wrap">
+<section class="sec" id="matrix">
+<h2>Matriks lengkap</h2>
+<div class="key"><span><i class="g y"></i>Terpasang</span><span><i class="g p"></i>Sebagian</span><span><i class="g x"></i>Lewat plugin atau ekstensi</span><span><i class="g n"></i>Tidak tersedia</span></div>
+<div class="ctl" role="group" aria-label="Filter">
+<button data-k="grp" data-v="" aria-pressed="true">Semua produk</button>
+<button data-k="grp" data-v="code" aria-pressed="false">Editor kode</button>
+<button data-k="grp" data-v="note" aria-pressed="false">Aplikasi catatan</button>
+<button data-k="lack" data-v="1" aria-pressed="false">Kekurangan NotepadEX</button>
+<input id="q" type="search" placeholder="Cari fitur…" aria-label="Cari fitur">
+</div>
+<div class="cnt" id="cnt"></div>
+<div class="scroll" id="mxw" style="max-height:80vh;overflow:auto"><table class="mx" id="mx"></table></div>
+</section>
+
+<section class="sec" id="register">
+<h2>Kekurangan NotepadEX yang masih terbuka</h2>
+<p>Setiap fitur yang masih belum ada atau baru sebagian dibuat di NotepadEX, dibandingkan dengan Notepad++ dan Zed, beserta status dan perkiraan usahanya: S hingga satu hari, M beberapa hari, L satu sampai tiga minggu, XL sebulan atau lebih.</p>
+<div class="cols">
+<div><div class="ctl" role="group" aria-label="Filter daftar">
+<button data-r="" aria-pressed="true">Keduanya</button><button data-r="np" aria-pressed="false">Notepad++</button><button data-r="zed" aria-pressed="false">Zed</button></div>
+<div class="cnt" id="rcnt"></div></div>
+</div>
+<div id="reg"></div>
+</section>
+</div></div>
+
+<div class="band foot"><div class="wrap">
+<h2>Mengapa produk-produk ini, dan cara pemeriksaannya</h2>
+<ul>
+<li><b>Notepad++ dan Zed</b> adalah dua produk yang di-porting oleh NotepadEX; kolom-kolomnya dan daftar kekurangan yang masih terbuka berasal dari kode sumber keduanya dan kode sumber NotepadEX.</li>
+<li><b>VS Code</b> adalah editor yang paling sering dijadikan pembanding NotepadEX; <b>Sublime Text</b> paling dekat semangatnya: native, cepat, dan berbayar. <b>Notepad Windows</b> kini punya tab, format Markdown, tabel, dan alat teks AI.</li>
+<li><b>Obsidian</b> dan <b>OneNote</b> adalah aplikasi catatan yang paling dikenal. <b>Typora</b> adalah acuan untuk menulis Markdown secara visual, dan <b>Logseq</b> adalah outliner open source dengan tautan dan graf.</li>
+<li>Tidak disertakan: Notion (basis data web, bukan editor berkas), Joplin (mirip Obsidian dalam hal ini), Cursor dan fork VS Code lainnya, IDE JetBrains, Vim, Helix, dan Kate.</li>
+<li>Kolom NotepadEX dibaca dari kode sumbernya pada 11 Desember 2026, di <code>develop</code> setelah PR 139. Baris untuk v0.2.9 (dokumentasi, integrasi, masukan, dan asisten Ollama) menunjukkan apa yang sudah di-merge, dan berubah seiring pekerjaan itu masuk. Kolom lain berasal dari catatan rilis dan dokumentasi para vendor per Desember 2026; tanda untuk pembaca layar dan beberapa fitur yang hanya lewat plugin adalah penilaian terbaik, bukan hasil pengujian.</li>
+<li>Versi: VS Code 1.150, Sublime Text build 4213, Zed 1.x, Notepad untuk Windows 11, Obsidian 1.14, OneNote untuk Microsoft 365, Typora 1.14, Logseq 0.10, dan beta basis data 2.0 bila ditandai.</li>
+<li>Sumber: <a href="https://zed.dev/blog/zed-1-0">Zed is 1.0</a>, <a href="https://zed.dev/docs/feedback-and-support">Zed feedback and support</a>, <a href="https://code.visualstudio.com/docs/agent-customization/model-providers">VS Code model providers and local models</a>, <a href="https://obsidian.md/help/translations">Obsidian Help translations</a>, <a href="https://code.visualstudio.com/updates/archive">VS Code release notes</a>, <a href="https://alternativeto.net/news/2026/9/sublime-text-build-4213-brings-python-3-14-support-and-syntax-highlighting-improvements/">Sublime Text build 4213</a>, <a href="https://blogs.windows.com/windows-insider/2026/01/21/notepad-and-paint-updates-begin-rolling-out-to-windows-insiders/">Notepad, January 2026</a>, <a href="https://www.windowslatest.com/2026/01/16/windows-11s-notepad-create-a-table-feature-is-now-available-along-with-ai-streaming-results">Notepad tables</a>, <a href="https://obsidian.md/changelog/2026-02-10-desktop-v1.12.0/">Obsidian 1.12</a>, <a href="https://obsidian.md/changelog/2026-09-29-desktop-v1.14.3/">Obsidian 1.14.3</a>, <a href="https://www.hubsite365.com/en-ww/crm-pages/7-new-features-in-microsoft-onenote-for-2026.htm">OneNote in 2026</a>, <a href="https://support.typora.io/What's-New-1.14/">Typora 1.14</a>, <a href="https://discuss.logseq.com/t/logseq-db-changelog/30013?page=2">Logseq DB changelog</a>.</li>
+</ul>
+</div></div>
+<noscript><p class="band">Tabel perbandingan memerlukan JavaScript.</p></noscript>
+</div>
+<script>
+{
+const P=[["ex","NotepadEX","11 Des 2026","code"],["np","Notepad++","8.9.9","code"],["zd","Zed","1.x","code"],["vs","VS Code","1.150","code"],["st","Sublime Text","build 4213","code"],["nt","Notepad","Windows 11","note"],["ob","Obsidian","1.14","note"],["on","OneNote","Microsoft 365","note"],["ty","Typora","1.14","note"],["lq","Logseq","0.10 / 2.0 beta","note"]];
+const K=P.map(p=>p[0]);
+// codes in product order: ex np zd vs st nt ob on ty lq ; y built in, p partial, x plugin, n none
+const M=[
+["Platform dan harga","Windows","yyyyyyyyyy",{}],
+["Platform dan harga","macOS","ynyyynyyyy",{np:"Hanya lewat Wine",nt:"Hanya Windows"}],
+["Platform dan harga","Linux","ynyyynynyy",{np:"Hanya lewat Wine",on:"Hanya OneNote versi web"}],
+["Platform dan harga","Berjalan di peramban","ynnynnnynp",{ex:"Aplikasi web di notepadex.com, bisa dipasang, berfungsi luring",vs:"vscode.dev dan github.dev",on:"OneNote versi web",lq:"Demo web; aplikasi desktop yang utama"}],
+["Platform dan harga","Ponsel dan tablet","pnnnnnyyny",{ex:"Aplikasi web bisa dipasang ke layar utama ponsel"}],
+["Platform dan harga","Open source","yyypnnnnny",{ex:"GPL-3.0",np:"GPL-3.0",zd:"GPL-3.0 dan AGPL",vs:"Code - OSS berlisensi MIT; build Microsoft tidak",lq:"AGPL-3.0"}],
+["Platform dan harga","Gratis dipakai","yyyypyyyny",{zd:"Paket AI berbayar",st:"Evaluasi tanpa batas; lisensi US$99",nt:"Alat AI memerlukan akun Microsoft",ob:"Sync dan Publish berbayar",on:"Copilot memerlukan Microsoft 365",ty:"US$14,99 setelah uji coba 15 hari"}],
+["Platform dan harga","Aplikasi native, bukan Electron","yyynyynynn",{ex:"Rust dan egui",zd:"Rust, UI digambar GPU",vs:"Electron",ob:"Electron",ty:"Electron",lq:"Electron"}],
+["Platform dan harga","Portabel, tanpa instalasi","yynyynnnnn",{vs:"Mode portabel dari zip"}],
+
+["Penyuntingan","Tab","yyyyyyyppx",{on:"Tab bagian; satu halaman dalam satu waktu",ty:"Tab jendela hanya di macOS",lq:"Plugin Tabs"}],
+["Penyuntingan","Tampilan terbagi","ppyyynynnp",{ex:"Dua tampilan, seperti di Notepad++",np:"Dua tampilan",lq:"Halaman terbuka di bilah samping kanan"}],
+["Penyuntingan","Penyorotan sintaks","yyyyynpnpp",{ex:"Semua 92 bahasa Notepad++, ditambah grammar dari ekstensi",ob:"Hanya blok kode",ty:"Hanya blok kode",lq:"Hanya blok kode"}],
+["Penyuntingan","Banyak kursor","yyyyynynnn",{ob:"Alt+klik"}],
+["Penyuntingan","Pilihan kolom (kotak)","yyyyynnnnn",{}],
+["Penyuntingan","Cari dan ganti dengan ekspresi reguler","yyyyynpnyn",{ex:"Format pengganti Boost: perubahan huruf \\U \\L \\E dan kondisional (?1yes:no)",nt:"Cari dan ganti biasa",ob:"Regex dalam pencarian, tanpa penggantian regex"}],
+["Penyuntingan","Cari di berkas atau di seluruh catatan","yyyyynyyyy",{}],
+["Penyuntingan","Pelipatan","pyyyynypny",{ex:"Dari kurung kurawal, tag, dan indentasi; tanpa pelipatan per bahasa",ob:"Judul dan daftar",on:"Menciutkan level kerangka",lq:"Menciutkan blok"}],
+["Penyuntingan","Perekaman makro","yynxynnnnn",{st:"Merekam dan menyimpan makro"}],
+["Penyuntingan","Tombol ala Vim","nnyxynynnn",{st:"Mode Vintage, bawaan",ob:"Mode Vim di pengaturan"}],
+["Penyuntingan","Pemeriksa ejaan","xxxxyyyyyy",{ex:"DSpellCheck dari Admin Plugin, hanya Windows; belum diuji",np:"Plugin DSpellCheck, ditawarkan oleh penginstal",zd:"Ekstensi server bahasa pemeriksa ejaan"}],
+["Penyuntingan","Pengodean dan akhir baris","yypyypnnpn",{ex:"Menu Pengodean lengkap; deteksi code page lama masih sebagian",nt:"ANSI, UTF-8, dan UTF-16",ob:"Hanya Markdown UTF-8"}],
+["Penyuntingan","Membandingkan dua berkas","yxyypnnnnn",{ex:"Tampilan > Compare: berdampingan dengan perubahan per kata, terhadap dokumen lain, berkas tersimpan, papan klip, atau commit terakhir",np:"Plugin ComparePlus",zd:"Tampilan diff",st:"Diff git di margin; diff lengkap di Sublime Merge"}],
+["Penyuntingan","Minimap atau peta dokumen","yyyyynnnnn",{}],
+["Penyuntingan","Palet perintah","ynyyynynny",{ex:"Juga menemukan setiap kontrol Preferensi"}],
+["Penyuntingan","Mengikuti berkas yang bertambah (tail -f)","yynnnnnnnn",{}],
+
+["Alat kode","Pelengkapan kata dan fungsi","yyyyynnnnn",{}],
+["Alat kode","Server bahasa: definisi, referensi, ganti nama, hover","yxyyxnnnnn",{ex:"70 server yang dikenal, dipasang seperti di Zed; hanya desktop",np:"Plugin LSP komunitas",st:"Paket LSP"}],
+["Alat kode","Diagnostik dan perbaikan cepat","yxyyxnnnnn",{ex:"Lewat server bahasa"}],
+["Alat kode","Kerangka atau daftar fungsi","yyyyynynyp",{ex:"Daftar Fungsi, breadcrumb, dan @ di palet, dari pohon sintaks atau server bahasa",ob:"Kerangka judul",ty:"Panel kerangka",lq:"Halamannya sendiri adalah kerangka"}],
+["Alat kode","Breadcrumb","ynyynnnnnn",{ex:"Jalur dan butir kerangka di sekitar kursor, di atas setiap tampilan"}],
+["Alat kode","Pemformatan","yxyyxnnnnn",{ex:"Prettier, perintah formatter dari settings.json, server bahasa, format saat menyimpan"}],
+["Alat kode","Menjalankan perintah dan tugas build","ypyyynnnnn",{ex:"tasks.json, ▶ di samping tes dan main, menu Jalankan",np:"Menu Jalankan",st:"Build system"}],
+["Alat kode","Debugger","pnyynnnnnn",{ex:"Debug adapter dari ekstensi Zed: breakpoint, melangkah, call stack, variabel"}],
+["Alat kode","Terminal terpadu","yxyyxnnnnn",{ex:"Tampilan > Terminal: shell Anda di pseudo-terminal (ConPTY di Windows), warna, dan program layar penuh; hanya desktop",np:"Konsol NppExec",st:"Paket Terminus"}],
+["Alat kode","Git","pnyypnxnnp",{ex:"Baris berubah di margin, cabang di bilah status, panel Git untuk stage, commit, pull, dan push, diff, blame, dan riwayat berkas; tanpa pemilih cabang atau alat merge",st:"Diff dan status di margin; Sublime Merge untuk sisanya",ob:"Plugin Obsidian Git",lq:"Auto-commit opsional"}],
+["Alat kode","Pengembangan jarak jauh (SSH, container)","pnyynnnnnn",{ex:"Hanya WSL: git, server bahasa, dan shell berjalan di dalam distro; tanpa SSH atau container"}],
+
+["AI","Pelengkapan saat mengetik","nnyynnxnnn",{zd:"Edit prediction",vs:"GitHub Copilot",ob:"Plugin komunitas"}],
+["AI","Obrolan dan agen","pnyynnxynx",{ex:"Tanpa obrolan sendiri; server MCP bawaan (mati sampai diaktifkan) memungkinkan Claude Code, Claude Desktop, dan agen lain membaca serta menyunting dokumen yang terbuka",zd:"Panel agen dan agen eksternal",vs:"Mode agen Copilot",on:"Copilot di OneNote"}],
+["AI","Menulis ulang dan meringkas teks","nnyynyxynx",{nt:"Write, Rewrite, dan Summarize",on:"Copilot"}],
+["AI","Model lokal (Ollama)","nxyyxpxnnx",{ex:"Belum; asisten Ollama sedang dibuat untuk v0.2.9",np:"Plugin AI pihak ketiga",zd:"Ollama dan LM Studio sebagai penyedia model",vs:"Ollama lewat Manage Models",st:"Paket pihak ketiga",nt:"Model di perangkat pada PC Copilot+; tanpa pilihan model",ob:"Plugin komunitas",lq:"Plugin"}],
+["AI","AI membuat berkas baru","pnyynnxnnn",{ex:"Agen yang terhubung lewat server MCP bisa membuka dokumen baru (new_document); belum ada asisten sendiri",zd:"Agen membuat dan menyunting berkas",vs:"Mode agen membuat dan menyunting berkas",ob:"Plugin komunitas"}],
+
+["Catatan dan dokumen","Teks kaya atau Markdown langsung","nnnnnpyyyy",{nt:"Format Markdown dengan bilah alat",ob:"Live Preview",ty:"Markdown WYSIWYG tanpa jeda"}],
+["Catatan dan dokumen","Pratinjau Markdown","yxyyxyynyy",{ex:"Panel pratinjau langsung, desktop dan aplikasi web; kotak tugas bisa dicentang; tanpa gambar atau matematika",np:"Plugin MarkdownViewer++",zd:"Tab pratinjau",vs:"Tab pratinjau"}],
+["Catatan dan dokumen","Tabel","nnnnnyyyyy",{nt:"Sisipkan tabel, sejak Januari 2026",ob:"Penyuntingan tabel di Live Preview",lq:"Tampilan tabel untuk blok bertag di 2.0"}],
+["Catatan dan dokumen","Gambar di dalam dokumen","pnpppnyyyy",{ex:"Tab penampil gambar dengan pembesaran, termasuk SVG",zd:"Tab penampil gambar",vs:"Tab penampil gambar",st:"Tab penampil gambar"}],
+["Catatan dan dokumen","Matematika dan diagram","nnppnnypyp",{zd:"Mermaid di pratinjau Markdown",vs:"Matematika di pratinjau; Mermaid lewat ekstensi",ob:"LaTeX dan Mermaid",on:"Editor persamaan dan matematika tinta",ty:"MathJax 4 dan Mermaid 11",lq:"LaTeX; diagram lewat plugin"}],
+["Catatan dan dokumen","Tautan antarcatatan dan backlink","nnnnnnypny",{on:"Tautan [[Page]], tanpa backlink"}],
+["Catatan dan dokumen","Tampilan graf","nnnnnnynny",{}],
+["Catatan dan dokumen","Tag, properti, dan kueri","nnnnnnypny",{ob:"Properti dan Bases (tampilan basis data)",on:"Tag catatan dan ringkasan tag",lq:"Tag, properti, dan kueri"}],
+["Catatan dan dokumen","Catatan harian dan templat","nnnnnnyyny",{on:"Templat halaman",lq:"Jurnal"}],
+["Catatan dan dokumen","Kanvas atau halaman bebas","nnnnnnyynp",{ob:"Canvas",on:"Setiap halaman berbentuk bebas",lq:"Whiteboard di versi berbasis berkas"}],
+["Catatan dan dokumen","Tinta, rekaman audio, dan OCR","nnnnnnxynn",{on:"Pena dan putar ulang tinta, audio, teks dari gambar"}],
+["Catatan dan dokumen","Web clipper","nnnnnnyynn",{}],
+["Catatan dan dokumen","Cetak atau ekspor ke PDF","pynxxyyyyy",{ex:"Halaman cetak di peramban; NppExport ke HTML dan RTF",np:"Cetak native dan NppExport",ty:"PDF, HTML, Word, dan lainnya"}],
+
+["Berkas, sinkronisasi, dan riwayat","Pohon folder atau proyek","yyyyynyyyp",{ex:"Folder sebagai Ruang Kerja dan Panel Proyek",on:"Buku catatan dan bagian",lq:"Daftar semua halaman"}],
+["Berkas, sinkronisasi, dan riwayat","Membuat, mengganti nama, dan menghapus di pohon","ynyyynyyyy",{ex:"Folder sebagai Ruang Kerja: berkas atau folder baru, ganti nama, hapus ke Tempat Sampah, warna git",np:"Folder sebagai Ruang Kerja hanya untuk menelusuri"}],
+["Berkas, sinkronisasi, dan riwayat","Menjaga pekerjaan belum disimpan antarpeluncuran","yyyyyyyypy",{ty:"Simpan otomatis adalah sebuah pengaturan"}],
+["Berkas, sinkronisasi, dan riwayat","Sinkronisasi dokumen antarperangkat","pnnnnnyynp",{ex:"Dropbox: dokumen yang terbuka, desktop dan web",vs:"Hanya Settings Sync",ob:"Obsidian Sync (berbayar) atau sinkronisasi folder apa pun",on:"OneDrive",lq:"Sinkronisasi di beta 2.0"}],
+["Berkas, sinkronisasi, dan riwayat","Kolaborasi waktu nyata","nnyxnnnynp",{zd:"Proyek dan kanal bersama",vs:"Ekstensi Live Share",on:"Buku catatan bersama",lq:"Di beta 2.0"}],
+["Berkas, sinkronisasi, dan riwayat","Riwayat versi","ynpynnyypp",{ex:"Riwayat lokal setiap simpanan (bandingkan, pulihkan), ditambah git: perubahan sejak commit terakhir, riwayat berkas, dan blame",zd:"Lewat git",vs:"Riwayat lokal Timeline",ob:"Pemulihan berkas; Sync menyimpan versi",on:"Versi halaman",ty:"Dari sistem operasi",lq:"Lewat git atau sinkronisasi"}],
+["Berkas, sinkronisasi, dan riwayat","Catatan terenkripsi","nxnnnnpynp",{np:"Plugin NppCrypt",ob:"Sync terenkripsi end-to-end",on:"Bagian yang dilindungi kata sandi",lq:"Sinkronisasi terenkripsi di 2.0"}],
+
+["Kustomisasi dan aksesibilitas","Tema","yyyyypypyy",{nt:"Terang dan gelap",on:"Terang dan gelap"}],
+["Kustomisasi dan aksesibilitas","Plugin atau ekstensi","yyyyynyppy",{ex:"Plugin DLL Notepad++ di Windows, dengan Admin Plugin; ekstensi Zed: tema, tema ikon, bahasa, snippet, server bahasa, perintah garis miring, context server MCP, dan debug adapter (kesembilan jenisnya)",on:"Add-in COM, hanya desktop Windows",ty:"Hanya tema dan CSS"}],
+["Kustomisasi dan aksesibilitas","Mengubah pintasan","yyyyynynpy",{ty:"Lewat berkas konfigurasi"}],
+["Kustomisasi dan aksesibilitas","Antarmuka terjemahan","yynynyyyyy",{ex:"Sekitar 90 bahasa, terjemahan Notepad++",zd:"Hanya bahasa Inggris",st:"Hanya bahasa Inggris"}],
+["Kustomisasi dan aksesibilitas","Pembaca layar","pypynypypp",{ex:"Editor menyediakan baris-baris yang ada di layar"}],
+["Kustomisasi dan aksesibilitas","Ikon baki sistem","yynnnnnnnn",{}],
+["Kustomisasi dan aksesibilitas","Opsi baris perintah","yyyyynynpn",{ex:"Setiap switch Notepad++, ditambah --diff",ob:"CLI sejak 1.12"}],
+
+["Bantuan dan integrasi","Dokumentasi daring dengan pencarian","yyyyppyyyy",{ex:"notepadex.com/docs: 70 halaman dengan pencarian, pemilih platform, dan tangkapan layar; bahasa Inggris dulu, terjemahan menyusul",np:"npp-user-manual.org",st:"Halaman referensi tanpa kotak pencarian",nt:"Artikel Microsoft Support"}],
+["Bantuan dan integrasi","Dokumentasi dalam banyak bahasa","nnnnnyyypn",{ex:"Belum; dokumentasi direncanakan dalam 22 bahasa",np:"Hanya bahasa Inggris",zd:"Hanya bahasa Inggris",vs:"Hanya bahasa Inggris; antarmukanya diterjemahkan",nt:"Microsoft Support dalam banyak bahasa",ob:"Bantuan diterjemahkan oleh komunitas",on:"Microsoft Support dalam banyak bahasa",ty:"Bahasa Inggris dan Tionghoa"}],
+["Bantuan dan integrasi","Melaporkan masalah dari aplikasi","ynyynynynn",{ex:"? > Submit Feedback... membuka issue GitHub baru dengan versi sudah terisi; issue GitHub adalah jalur dukungannya",np:"Info Awakutu untuk ditempel ke laporan",zd:"Help > File Bug Report",vs:"Help > Report Issue",nt:"Kirim masukan, lewat Feedback Hub",on:"Help > Feedback"}],
+["Bantuan dan integrasi","Koneksi ke aplikasi dan layanan lain","ynyynnxynx",{ex:"Preferensi > Integrations: Claude dan tujuh klien MCP lain, GitHub Gist, webhook Slack, Discord, Mattermost, dan Google Chat, Dropbox; context server dari ekstensi",zd:"Context server MCP, penyedia AI, dan host git",vs:"Server MCP dan ekstensi",ob:"Plugin komunitas",on:"Outlook, Teams, dan Power Automate",lq:"Plugin"}],
+];
+const R=M.map(([a,f,c,n],i)=>({i,a,f,c:[...c],n}));
+const cats=[...new Set(R.map(r=>r.a))];
+const W={y:1,p:.5,x:0,n:0},GL={y:"Terpasang",p:"Sebagian",x:"Plugin atau ekstensi",n:"Tidak tersedia"};
+const esc=t=>String(t).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const slug=s=>"c-"+s.toLowerCase().replace(/[^\p{L}\p{M}\p{N}]+/gu,"-");
+const score=(rs,j)=>rs.reduce((t,r)=>t+W[r.c[j]],0)/rs.length;
+// figures
+const tot=K.map((_,j)=>score(R,j));
+const rank=[...tot].sort((a,b)=>b-a).indexOf(tot[0])+1;
+const lacks=R.filter(r=>r.c[0]!=="y"&&r.c.some((v,j)=>j&&v==="y")).length;
+const nr=R.filter(r=>r.a==="Catatan dan dokumen"),notesOnly=nr.filter(r=>r.c[0]==="n").length;
+document.getElementById("figs").innerHTML=[
+ ["hi",`${Math.round(tot[0]*100)}%`,"dari semua fitur sudah terpasang di NotepadEX"],
+ ["",`${rank} dari 10`,"peringkatnya menurut ukuran itu"],
+ ["",R.length,"fitur dibandingkan, dalam "+cats.length+" area"],
+ ["",lacks,"yang dimiliki produk lain tetapi tidak dimiliki NotepadEX"],
+ ["",`${notesOnly} dari ${nr.length}`,"fitur catatan dan dokumen yang sama sekali tidak dimiliki NotepadEX"]
+].map(([c,b,s])=>`<div class="fg ${c}"><b>${b}</b><span>${s}</span></div>`).join("");
+// heat grid
+const shade=v=>`background:color-mix(in srgb,var(--ink) ${Math.round(v*78)}%,transparent);color:${v>.55?"var(--bg)":"var(--ink)"}`;
+const hrow=(lab,rs,cls,btn)=>`<tr class="${cls}"><th class="ar" scope="row">${btn?`<button data-cat="${esc(lab)}">${esc(lab)}</button>`:esc(lab)}</th>`+K.map((k,j)=>{const v=score(rs,j);return `<td class="${k==="ex"?"ex":""}"><span class="hc" style="${shade(v)}" title="${esc(P[j][1])}: ${Math.round(v*100)}%">${Math.round(v*100)}</span></td>`}).join("")+`</tr>`;
+document.getElementById("heat").innerHTML=`<thead><tr><th class="ar">Area</th>${P.map(p=>`<th class="${p[0]==="ex"?"ex":""}">${esc(p[1])}</th>`).join("")}</tr></thead><tbody>`+
+ cats.map(c=>hrow(c,R.filter(r=>r.a===c),"",1)).join("")+hrow("Semua fitur",R,"all",0)+`</tbody>`;
+// matrix
+const F={grp:"",lack:"",q:""};
+const mx=document.getElementById("mx"),cnt=document.getElementById("cnt");
+const render=()=>{
+ const cols=P.map((p,j)=>j).filter(j=>!F.grp||j===0||P[j][3]===F.grp);
+ const q=F.q.toLowerCase();
+ const vis=R.filter(r=>(!F.lack||(r.c[0]!=="y"&&r.c.some((v,j)=>j&&v==="y")))&&(!q||(r.a+" "+r.f+" "+Object.values(r.n).join(" ")).toLowerCase().includes(q)));
+ cnt.textContent=`${vis.length} dari ${R.length} fitur, ${cols.length} produk`;
+ let h=`<thead><tr><th class="f">Fitur</th>${cols.map(j=>`<th class="${K[j]==="ex"?"ex":""}">${esc(P[j][1])}<small>${esc(P[j][2])}</small></th>`).join("")}</tr></thead><tbody>`;
+ for(const c of cats){const rs=vis.filter(r=>r.a===c);if(!rs.length)continue;
+  h+=`<tr class="cat" id="${slug(c)}"><th colspan="${cols.length+1}">${esc(c)}</th></tr>`+rs.map(r=>`<tr><td class="f">${esc(r.f)}</td>${cols.map(j=>{const v=r.c[j],n=r.n[K[j]];return `<td class="c ${K[j]==="ex"?"ex":""}"><i class="g ${v}" role="img" aria-label="${GL[v]}" title="${GL[v]}"></i>${n?`<em>${esc(n)}</em>`:""}</td>`}).join("")}</tr>`).join("");}
+ mx.innerHTML=h+`</tbody>`+(vis.length?"":"");
+ if(!vis.length)mx.innerHTML=`<tbody><tr><td class="empty">Tidak ada yang cocok. Kosongkan pencarian atau filternya.</td></tr></tbody>`;
+};
+const btns=[...document.querySelectorAll("#matrix .ctl button")];
+const sync=()=>btns.forEach(b=>b.setAttribute("aria-pressed",String(F[b.dataset.k]===b.dataset.v)));
+btns.forEach(b=>b.addEventListener("click",()=>{const k=b.dataset.k;F[k]=(k==="lack"&&F.lack)?"":b.dataset.v;sync();render()}));
+document.getElementById("q").addEventListener("input",e=>{F.q=e.target.value;render()});
+document.querySelectorAll("#heat button").forEach(b=>b.addEventListener("click",()=>{F.grp="";F.lack="";F.q="";document.getElementById("q").value="";sync();render();
+ const t=document.getElementById(slug(b.dataset.cat)),w=document.getElementById("mxw");
+ document.getElementById("matrix").scrollIntoView({behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth"});
+ if(t)w.scrollTop=t.offsetTop-40}));
+sync();render();
+
+// gap register, carried over and updated for PRs 72 to 77
+const D=[["np", "Pengaturan dan persistensi", "Sesi hanya menyimpan teks, kursor, dan pengodean", "p", "M", "Sesi lengkap juga menyimpan markah, lipatan, bahasa, posisi gulir, pilihan, tampilan tempat sebuah tab berada, dan status hanya-baca. NotepadEX menyimpan nama, teks, pengodean, EOL, status berubah, dan kursor.", ""], ["np", "Halaman Preferensi", "Lain-lain: opsi yang tidak berpengaruh apa pun", "s", "S", "Disimpan tetapi tidak berpengaruh: teknologi rendering (GDI/DirectWrite), pembaruan otomatis saat keluar, dan Mute all sounds (NotepadEX tidak memutar suara apa pun). Aksi baki kini berfungsi.", ""], ["np", "Berkas", "Cetak", "p", "M", "Membuka halaman cetak di peramban, kini dengan mode warna, fon kepala/kaki halaman, dan nomor halaman. Tanpa dialog cetak native atau pilihan printer; Cetak Langsung sama dengan Cetak.", ""], ["np", "Berkas", "Permintaan simpan", "p", "S", "Hanya Yes / No / Cancel. Dialog Notepad++ (IDD_DOSAVEORNOTBOX) menambahkan Yes to All dan No to All saat menutup beberapa dokumen.", ""], ["np", "Edit dan editor", "Sisipkan Waktu Tanggal dalam waktu lokal", "p", "S", "Memakai UTC.", ""], ["np", "Edit dan editor", "Teks kanan-ke-kiri dan aksara kompleks", "p", "M", "RTL mencerminkan penggambaran seluruh baris, sehingga kata-kata Latin terbaca terbalik, dan terjemahan Arab serta Ibrani ditata dari kiri ke kanan. Teks Arab dan India tidak dibentuk, karena egui tidak melakukan pembentukan aksara kompleks.", ""], ["np", "Edit dan editor", "Karakter lebar (CJK) dan komposisi IME", "p", "M", "Karakter yang lebih lebar dari satu sel tidak sejajar, dan teks IME baru tampil setelah dikonfirmasi, tanpa garis bawah pra-sunting.", ""], ["np", "Edit dan editor", "Fon editor dari Konfigurator Gaya", "s", "S", "Nama fon disimpan di tema tetapi editor selalu menggambar dengan fon monospace bawaan.", ""], ["np", "Pencarian", "Ekspresi reguler seperti Boost", "p", "M", "fancy-regex alih-alih Boost. Ganti kini menerima format Boost (\\U \\L \\E \\u \\l, kondisional (?1yes:no)), tetapi sebagian sintaks pencarian khusus Boost berbeda, seperti \\Q...\\E dan kelas posesif.", ""], ["np", "Tampilan dan panel", "Pengelola penambatan", "p", "S", "Panel, terminal, dan Hasil pencarian kini bisa ditambatkan di sisi mana pun, mengambang di jendelanya sendiri, dan dipindahkan dengan menyeret judulnya (atau dari menu ▾-nya); panel yang ditambatkan di sisi yang sama berbagi tempat dengan tab. Panel plugin Notepad++ masih punya tambatannya sendiri, dan dua panel tidak bisa berdampingan dalam satu tambatan.", ""], ["np", "Tampilan dan panel", "Parser Daftar Fungsi", "p", "L", "Daftar Fungsi kini memakai kerangka tree-sitter (27 bahasa), lalu simbol dari server bahasa, lalu heuristik sederhana. Parser functionList/*.xml, pohon kelas, dan aturan per bahasa tidak dipakai.", ""], ["np", "Tampilan dan panel", "Folder sebagai Ruang Kerja", "p", "M", "Menu konteks kini punya Copy Path, Copy File Name, Open Terminal Here, dan Reveal in File Manager, ditambah baru, ganti nama, dan hapus. Belum ada Remove All, Temukan dalam Berkas di sini, temukan berkas saat ini, lipat/buka semua, dan pemantauan perubahan folder.", ""], ["np", "Tampilan dan panel", "Pelipatan per bahasa", "p", "L", "Lipatan berasal dari kurung kurawal, tag, kata kunci UDL, atau indentasi. Tanpa pelipatan lexer: komentar, #region, begin/end dan bahasa dengan kata kunci end, SQL, gaya pelipatan.", ""], ["np", "Tampilan dan panel", "Dialog sebagai jendela terpisah", "p", "L", "Semua dialog mengambang di dalam jendela utama alih-alih menjadi jendela OS sendiri.", ""], ["np", "Pengodean", "Deteksi pengodean", "p", "M", "BOM, UTF-8 yang valid, dan (dengan Autodetect aktif) UTF-16 tanpa BOM dikenali; selain itu dibuka sebagai ANSI yang dibaca sebagai Windows-1252. Tanpa deteksi charset untuk code page lain, dan ANSI bukan code page sistem.", ""], ["np", "Pengodean", "ISO 8859-10", "s", "S", "Entri menunya tidak punya penangan dan melaporkan \"not implemented yet\".", ""], ["np", "Bahasa", "Grammar aplikasi web", "p", "M", "Aplikasi web punya 31 grammar inti; Ada, C#, Swift, SQL, dan grammar lain yang khusus desktop tampil sebagai teks biasa di sana.", ""], ["np", "Plugin", "API plugin Notepad++", "p", "M", "DLL plugin dimuat di Windows: NppData, entri menu Plugin, pesan NPPM_ dan SCI_, SCN_MODIFIED dan SCN_CHARADDED, indikator dan penanda plugin, panel plugin yang ditambatkan, ikon bilah alat, dan nppPluginList di Admin Plugin. Sudah dicoba dengan plugin sungguhan: JSON Viewer, XML Tools, dan ComparePlus berfungsi; NppExec membuka konsolnya; HexEditor tidak menampilkan apa pun (plugin ini menggambar di atas jendela Scintilla yang tidak dimiliki NotepadEX). Belum: anotasi disimpan tetapi tidak digambar, gambar penanda digambar sebagai kotak, menu dan tooltip bisa tersembunyi di bawah panel yang ditambatkan, ukuran tambatan tidak diingat.", ""], ["np", "Plugin", "Papan klip kaya NppExport", "p", "S", "Copy RTF, Copy HTML, dan Copy all formats menaruh sumber RTF atau HTML di papan klip sebagai teks biasa, bukan sebagai teks kaya.", ""], ["zed", "Server bahasa", "Bahasa tanpa server bahasa", "m", "L", "40 bahasa Notepad++ masih belum punya server yang dikenal: Batch, Visual Basic, Tcl, NSIS, AutoIt, Inno Setup, PureBasic, SAS, berkas INI dan properties, serta format data seperti Intel HEX, NFO, dan Diff yang memang tidak punya server.", ""], ["zed", "Server bahasa", "Unduhan server belum diuji menyeluruh", "p", "S", "Server kini dipasang seperti zedex: unduhan rilis GitHub, Node.js LTS pribadi untuk server npm, dan instalasi lewat toolchain (53 tidak memerlukan toolchain). Unduhan rilis GitHub belum diuji di mesin sungguhan.", ""], ["zed", "Server bahasa", "Server bahasa di aplikasi web", "m", "L", "nex-lsp hanya untuk desktop, jadi aplikasi web tidak punya fitur server bahasa apa pun.", ""], ["zed", "Ekstensi", "Detail ekstensi di luar sembilan jenis", "p", "M", "Kesembilan jenis kontribusi ekstensi berfungsi, termasuk kode Wasm: tema, tema ikon, bahasa, grammar, server bahasa, snippet, perintah garis miring, context server MCP, dan debug adapter. Belum: label pelengkapan dan simbol dari Wasm ekstensi, skema dan locator debug adapter, dan ekstensi di aplikasi web.", ""], ["zed", "Penyuntingan", "Menambah kursor di atas atau di bawah", "m", "S", "Banyak kursor sudah ada (Ctrl+klik, Multi-select All/Next, mode kolom) tetapi belum ada perintah tambah kursor di atas/di bawah.", ""], ["zed", "Penyuntingan", "Pewarnaan kurung dan pasangan otomatis dari konfigurasi bahasa", "m", "S", "Tanpa kurung pelangi; tanpa aturan brackets/autoclose dari config.toml bahasa.", ""], ["zed", "Penyuntingan", "Soft wrap pada kolom tertentu dan panduan kemas", "p", "S", "Kemas kata hanya mengikuti tepi jendela.", ""], ["zed", "Penyuntingan", "EditorConfig", "m", "S", ".editorconfig tidak dibaca.", ""], ["zed", "Penyuntingan", "Mode Vim dan Helix", "m", "L", "Tanpa penyuntingan modal.", ""], ["zed", "Penyuntingan", "Keymap dasar dan editor keymap", "p", "M", "Peta Pintasan menyunting pintasan Notepad++; tanpa preset keymap VS Code, JetBrains, Sublime, atau Emacs, konteks tombol, atau which-key.", ""], ["zed", "Penyuntingan", "Edit prediction dan Copilot", "m", "XL", "Tanpa pelengkapan AI sebaris.", ""], ["zed", "Navigasi", "Pencari berkas (Ctrl+P)", "m", "M", "Mode teks biasa di palet hanya berpindah antardokumen yang terbuka, bukan berkas di proyek.", ""], ["zed", "Navigasi", "Navigasi mundur dan maju", "m", "S", "Tanpa riwayat lompatan untuk definisi, pencarian, dan klik.", ""], ["zed", "Navigasi", "Proyek terbaru", "m", "S", "Tanpa daftar folder atau ruang kerja yang baru dibuka.", ""], ["zed", "Proyek dan pencarian", "Operasi berkas di panel proyek", "p", "M", "Folder sebagai Ruang Kerja kini membuat, mengganti nama, dan menghapus berkas dan folder serta mewarnainya menurut status git. Belum bisa memindahkan dengan seret dan lepas atau memantau perubahan folder.", ""], ["zed", "Proyek dan pencarian", "Multibuffer dan pencarian proyek yang bisa disunting", "m", "XL", "Temukan dalam Berkas mencantumkan temuan di panel hanya-baca. Zed membukanya sebagai cuplikan yang bisa disunting dalam satu buffer, dan memakai multibuffer untuk referensi dan diagnostik.", ""], ["zed", "Proyek dan pencarian", "Panel terbagi bebas", "p", "L", "Dua tampilan berdampingan. Zed membagi panel mana pun berapa kali pun ke arah mana pun.", ""], ["zed", "Git", "Integrasi Git", "p", "L", "Selesai: baris berubah di margin, cabang di bilah status, dan panel Git untuk stage, unstage, commit, pull, push, dan fetch, dengan diff, blame, dan riwayat berkas di sebuah tab. Tampilan > Compare menampilkan berkas berdampingan dengan commit terakhirnya. Belum ada: blame sebaris, pemilih cabang, stage per hunk, penyelesaian konflik, dan permalink.", ""], ["zed", "Terminal, tugas, debugging", "Tugas dan runnable", "p", "S", "tasks.json (Zed dan VS Code), variabel ZED_, tugas bahasa, dan ▶ di samping tes dan main berjalan di terminalnya sendiri. Belum: tugas dari ekstensi, perintah sekali jalan di modal tugas, dan tugas di aplikasi web.", ""], ["zed", "Terminal, tugas, debugging", "Debugger (DAP)", "p", "M", "Extensions > Debug menjalankan debug adapter dari ekstensi: breakpoint dipasang dari menu dan digambar di margin, continue, pause, dan melangkah, call stack, variabel, dan kotak evaluasi. Belum bisa klik breakpoint di margin, breakpoint bersyarat, watch, skenario debug.json, atau beberapa sesi sekaligus.", ""], ["zed", "Terminal, tugas, debugging", "REPL dan kernel Jupyter", "m", "L", "Tanpa eksekusi kode sebaris.", ""], ["zed", "Terminal, tugas, debugging", "Pemilih toolchain", "m", "M", "Tanpa pemilih virtual environment Python atau toolchain untuk server bahasa.", ""], ["zed", "AI dan kolaborasi", "Panel agen dan asisten sebaris", "m", "XL", "Tanpa obrolan AI, utas agen, transformasi sebaris, atau agen eksternal (ACP). MCP bekerja dua arah: server MCP bawaan memungkinkan Claude dan agen lain membaca serta menyunting dokumen yang terbuka, dan context server dari ekstensi berjalan dari Extensions > Context Servers.", ""], ["zed", "AI dan kolaborasi", "Kolaborasi waktu nyata", "m", "XL", "Tanpa proyek bersama, kanal, panggilan, atau mengikuti kursor orang lain.", ""], ["zed", "Ruang kerja dan UI", "Pratinjau Markdown, SVG, gambar, dan CSV", "p", "M", "Tampilan > Markdown Preview merender Markdown secara langsung di samping editor, tetapi tanpa gambar, matematika, atau Mermaid. Gambar dan SVG terbuka di tab penampil gambar. Tanpa pratinjau tabel CSV.", ""], ["zed", "Ruang kerja dan UI", "Berkas pengaturan dan UI pengaturan", "p", "L", "Dialog Preferensi alih-alih settings.json dengan penimpaan per bahasa, profil, dan editor pengaturan yang bisa dicari.", ""], ["zed", "Ruang kerja dan UI", "Pengembangan jarak jauh", "p", "XL", "WSL berfungsi: git, server bahasa, dan terminal berjalan di dalam distro, dan notepadex bisa dibuka dari shell WSL. Tanpa proyek SSH atau dev container.", ""]];
+const SL={m:"Belum ada",p:"Sebagian",s:"Kerangka"};
+const rg=D.map(r=>({s:r[0],a:r[1],f:r[2],st:r[3],e:r[4],n:r[5],ev:r[6]}));
+let RF="";
+const rrender=()=>{const vs=rg.filter(r=>!RF||r.s===RF);
+ document.getElementById("rcnt").textContent=`${vs.length} butir terbuka: ${vs.filter(r=>r.st==="m").length} belum ada, ${vs.filter(r=>r.st==="p").length} sebagian, ${vs.filter(r=>r.st==="s").length} kerangka`;
+ let h="";for(const [s,t] of [["np","Dibandingkan dengan Notepad++"],["zed","Dibandingkan dengan Zed"]]){const x=vs.filter(r=>r.s===s);if(!x.length)continue;
+  h+=`<h3>${t}</h3><table class="gp stack"><thead><tr><th>Fitur</th><th>Status</th><th>Usaha</th><th>Apa yang kurang</th></tr></thead><tbody>`+
+  x.map(r=>`<tr><td class="f">${esc(r.f)}<span class="cnt" style="display:block;font-weight:400">${esc(r.a)}</span></td><td class="st"><i class="g ${r.st==="m"?"y":r.st==="p"?"p":"x"}" style="margin-right:6px"></i>${SL[r.st]}</td><td class="e">${r.e}</td><td>${esc(r.n)}${r.ev?`<code class="ev">${esc(r.ev)}</code>`:""}</td></tr>`).join("")+`</tbody></table>`;}
+ document.getElementById("reg").innerHTML=h;};
+const rb=[...document.querySelectorAll("#register .ctl button")];
+rb.forEach(b=>b.addEventListener("click",()=>{RF=b.dataset.r;rb.forEach(x=>x.setAttribute("aria-pressed",String(x===b)));rrender()}));
+rrender();
+}
+</script>

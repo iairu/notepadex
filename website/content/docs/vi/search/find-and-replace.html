@@ -1,0 +1,65 @@
+<!--
+title: Tìm và thay thế
+seo: Tìm và thay thế văn bản trong NotepadEX
+description: Tìm và thay thế trong NotepadEX: hộp thoại Tìm và các tùy chọn, chế độ Bình thường và Mở rộng, thay thế trong vùng chọn hoặc mọi tài liệu, và Đi tới dòng.
+-->
+<p>Nhấn <kbd>Ctrl+F</kbd> để tìm và <kbd>Ctrl+H</kbd> để thay thế. Cả hai đều mở hộp thoại Tìm, ở thẻ Tìm hoặc Thay thế, với văn bản đang chọn, hoặc từ tại con trỏ, đã có sẵn trong <b>Tìm gì</b>.</p>
+
+<h2>Tìm</h2>
+<ol class="steps" data-howto="Tìm văn bản trong NotepadEX">
+<li>Nhấn <kbd>Ctrl+F</kbd>.</li>
+<li>Gõ nội dung cần tìm vào <b>Tìm gì</b>. Các lần tìm trước có trong danh sách của nó.</li>
+<li>Nhấp <b>Tìm tiếp</b> hoặc nhấn <kbd>Enter</kbd>. Mỗi lần nhấn sẽ đi đến kết quả khớp tiếp theo.</li>
+<li>Đóng hộp thoại bằng <kbd>Esc</kbd>, rồi tiếp tục với <kbd>F3</kbd> (tiếp theo) và <kbd>Shift+F3</kbd> (trước đó).</li>
+</ol>
+<p>Các nút khác trên thẻ Tìm:</p>
+<ul>
+<li><b>Đếm</b> cho biết có bao nhiêu kết quả khớp.</li>
+<li><b>Tìm tất cả trong tài liệu hiện thời</b> và <b>Tìm tất cả trong tất cả tài liệu đang mở</b> liệt kê mọi kết quả khớp trong bảng <a href="/docs/search/search-results/">kết quả tìm kiếm</a>.</li>
+</ul>
+
+<h2>Tùy chọn</h2>
+<table>
+<thead><tr><th>Tùy chọn</th><th>Chức năng</th></tr></thead>
+<tbody>
+<tr><td>Hướng ngược lại</td><td>Tìm lên trên thay vì xuống dưới</td></tr>
+<tr><td>Chỉ khớp cả từ</td><td>Bỏ qua kết quả khớp nằm trong từ dài hơn: <code>cat</code> không tìm thấy <code>concatenate</code></td></tr>
+<tr><td>Phân biệt hoa thường</td><td>Phân biệt chữ hoa với chữ thường</td></tr>
+<tr><td>Tìm vòng lại</td><td>Tiếp tục từ đầu bên kia của tài liệu</td></tr>
+<tr><td>Trong phần được chọn</td><td>Chỉ tìm và thay thế bên trong vùng chọn</td></tr>
+<tr><td>Trong suốt</td><td>Làm hộp thoại trong suốt, luôn luôn hoặc khi nó mất tiêu điểm</td></tr>
+</tbody>
+</table>
+
+<h2>Chế độ tìm kiếm</h2>
+<ul>
+<li><b>Bình thường</b> tìm văn bản đúng như đã gõ.</li>
+<li><b>Mở rộng</b> hiểu các chuỗi thoát: <code>\n</code> (xuống dòng), <code>\r</code> (về đầu dòng), <code>\t</code> (tab), <code>\0</code> (NUL), <code>\\</code>, và ký tự theo mã như <code>\xFF</code>, <code>\d255</code>, <code>\o377</code>, <code>\b11111111</code> hoặc <code>￿</code>. Tìm <code>\r\n</code> để tìm ngắt dòng kiểu Windows, hoặc thay <code>,</code> bằng <code>\n</code> để đưa mỗi mục xuống một dòng riêng.</li>
+<li><b>Biểu thức chính quy</b> dùng các mẫu như <code>^\s+$</code> hoặc <code>(\d+)-(\d+)</code>; đánh dấu <b>. khớp cả dòng mới</b> để <code>.</code> có thể vượt qua dòng. Xem <a href="/docs/search/regular-expressions/">Biểu thức chính quy</a>.</li>
+</ul>
+
+<h2>Thay thế</h2>
+<ol class="steps" data-howto="Thay thế văn bản trong NotepadEX">
+<li>Nhấn <kbd>Ctrl+H</kbd>.</li>
+<li>Điền <b>Tìm gì</b> và <b>Thay bằng</b>.</li>
+<li>Nhấp <b>Thay thế</b> để thay kết quả khớp hiện tại và đi đến kết quả tiếp theo, hoặc <b>Thay thế tất cả</b> để thay mọi kết quả khớp cùng lúc.</li>
+</ol>
+<p><b>Thay thế tất cả trong tất cả tài liệu đang mở</b> làm điều tương tự trong mọi thẻ. Mỗi lần Thay thế tất cả là một bước hoàn tác: <kbd>Ctrl+Z</kbd> sẽ hủy toàn bộ.</p>
+<figure><img src="/docs-img/replace-dialog.webp" alt="Hộp thoại Thay thế tìm Hello và thay thế nó, với các nút Thay thế, Thay thế tất cả và Thay thế tất cả trong tất cả tài liệu đang mở" loading="lazy"><figcaption>Thay thế, với các tùy chọn và chế độ tìm kiếm ở phía dưới.</figcaption></figure>
+
+<h2>Tìm nhanh không cần hộp thoại</h2>
+<table>
+<thead><tr><th>Lệnh (menu Tìm)</th><th>Phím</th><th>Chức năng</th></tr></thead>
+<tbody>
+<tr><td>Chọn và tìm tiếp theo / trước đó</td><td><kbd>Ctrl+F3</kbd> / <kbd>Ctrl+Shift+F3</kbd></td><td>Tìm kết quả khớp tiếp theo của từ đang chọn</td></tr>
+<tr><td>Tìm (tạm thời) kế tiếp / trước đó</td><td><kbd>Ctrl+Alt+F3</kbd> / <kbd>Ctrl+Alt+Shift+F3</kbd></td><td>Tương tự, nhưng không thay đổi nội dung mà hộp thoại Tìm đang tìm</td></tr>
+<tr><td>Tìm kiếm tăng dần</td><td><kbd>Ctrl+Alt+I</kbd></td><td>Một thanh tìm kiếm bên dưới trình soạn thảo, tìm ngay khi bạn gõ và có thể tô sáng mọi kết quả khớp</td></tr>
+<tr><td>Đi tới</td><td><kbd>Ctrl+G</kbd></td><td>Đi đến một số dòng hoặc một vị trí byte</td></tr>
+<tr><td>Đi đến dấu ngoặc tương ứng</td><td><kbd>Ctrl+B</kbd></td><td>Nhảy giữa <code>(</code> và <code>)</code>, <code>[</code> và <code>]</code>, <code>{</code> và <code>}</code></td></tr>
+<tr><td>Chọn tất cả giữa cặp ngoặc khớp nhau</td><td><kbd>Ctrl+Alt+B</kbd></td><td>Chọn nội dung bên trong cặp ngoặc bao quanh con trỏ</td></tr>
+</tbody>
+</table>
+<p>Trong <a href="/docs/customize/title-bar-and-palette/">bảng lệnh</a>, <code>:</code> theo sau là một số cũng đi đến dòng đó.</p>
+
+<h2>Thiết đặt tìm kiếm</h2>
+<p><b>Sở thích &gt; Tìm kiếm</b> đặt cách hộp thoại hoạt động: có điền <b>Tìm gì</b> từ vùng chọn không và tối đa bao nhiêu ký tự, vùng chọn lớn có tự đánh dấu <b>Trong phần được chọn</b> không, hộp thoại có giữ mở sau khi Tìm tiếp không, Thay thế có dừng sau kết quả khớp cuối cùng không, và cửa sổ kết quả tìm kiếm liệt kê kết quả khớp như thế nào.</p>

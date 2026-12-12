@@ -1,0 +1,30 @@
+<!--
+title: Pelengkapan otomatis dan petunjuk parameter
+nav: Pelengkapan otomatis
+seo: Pelengkapan otomatis dan petunjuk parameter
+description: Aktifkan pelengkapan kata dan fungsi di NotepadEX, lihat petunjuk parameter, lengkapi jalur, tutup kurung dan tanda kutip otomatis, dan pakai server bahasa.
+-->
+<p>NotepadEX menawarkan dua jenis pelengkapan. Yang klasik melengkapi kata-kata di dokumen dan fungsi-fungsi dari berkas API bahasa, seperti di Notepad++. Bila sebuah <a href="/docs/code/language-servers/">server bahasa</a> berjalan untuk berkas itu, usulan pelengkapannya, lengkap dengan tipe dan dokumentasi, ikut masuk ke daftar.</p>
+<figure><img src="/docs-img/lsp-completion.webp" alt="Berkas Go dengan daftar pelengkapan terbuka setelah fmt.Pr, berisi Print, Printf, Println, dan lainnya beserta signature-nya, serta garis bawah diagnostik di atasnya"><figcaption>Pelengkapan dari server bahasa Go, dengan signature setiap fungsi.</figcaption></figure>
+
+<figure><img src="/docs-img/prefs-auto-completion.webp" alt="Halaman Pelengkapan Otomatis di Preferensi dengan pelengkapan otomatis pada tiap input, pelengkapan fungsi dan kata, karakter awal, tombol Sisipkan Pilihan, dan pasangan Sisipkan Otomatis"><figcaption>Preferensi &gt; Pelengkapan Otomatis.</figcaption></figure>
+
+<h2>Lengkapi sambil mengetik</h2>
+<p>Di <b>Preferensi &gt; Pelengkapan Otomatis</b>, centang <b>Aktifkan PO pada tiap input</b> lalu pilih <b>Pelengkapan fungsi</b>, <b>Pelengkapan kata</b>, atau <b>Pelengkapan kata dan fungsi</b>, serta mulai dari karakter keberapa daftarnya muncul. <b>Abaikan angka</b> menjauhkan angka dari daftar kata.</p>
+<p>Di dalam daftar, <kbd>Enter</kbd> atau <kbd>Tab</kbd> menyisipkan butir yang dipilih (halaman itu menentukan tombol mana yang berlaku), dan <kbd>Esc</kbd> menutupnya.</p>
+
+<h2>Lengkapi sesuai permintaan</h2>
+<table>
+<thead><tr><th>Perintah (Edit &gt; Pelengkapan Otomatis)</th><th>Tombol</th></tr></thead>
+<tbody>
+<tr><td>Pelengkapan Fungsi</td><td><kbd>Ctrl+Space</kbd></td></tr>
+<tr><td>Pelengkapan Kata</td><td><kbd>Ctrl+Enter</kbd></td></tr>
+<tr><td>Petunjuk Parameter Fungsi</td><td><kbd>Ctrl+Shift+Space</kbd></td></tr>
+<tr><td>Petunjuk Parameter Fungsi Sebelumnya / Selanjutnya</td><td><kbd>Alt+Up</kbd> / <kbd>Alt+Down</kbd></td></tr>
+<tr><td>Pelengkapan Jalur</td><td><kbd>Ctrl+Alt+Space</kbd></td></tr>
+</tbody>
+</table>
+<p>Dengan server bahasa, <kbd>Ctrl+Space</kbd> menampilkan usulan pelengkapan dari server, dan petunjuk parameter terbuka sendiri saat Anda mengetik <code>(</code> atau <code>,</code>, dengan parameter yang sedang diisi dicetak tebal.</p>
+
+<h2>Pasangan dan tag</h2>
+<p>Di bagian <b>Sisipkan Otomatis</b> pada halaman yang sama, NotepadEX bisa menutup apa yang Anda buka: <code>( )</code>, <code>[ ]</code>, <code>{ }</code>, <code>" "</code> dan <code>' '</code>, hingga tiga pasangan buatan Anda sendiri, serta tag penutup di HTML dan XML (<code>&lt;p&gt;</code> menambahkan <code>&lt;/p&gt;</code>).</p>

@@ -1,0 +1,35 @@
+<!--
+title: Строка заголовка и палитра команд
+seo: Строка заголовка и палитра команд
+description: Палитра команд (Ctrl+Shift+P) запускает любую команду, открывает настройку, переходит к строке или символу и переключает документы. И выбор строки заголовка.
+-->
+<p>NotepadEX рисует собственную строку заголовка: логотип слева, кнопки окна справа и <b>палитра команд</b> посередине, как в VS Code и Zed. Палитра даёт доступ с клавиатуры к любой команде меню, любой настройке и любому открытому документу.</p>
+<figure><img src="/docs-img/title-bar.webp" alt="Строка заголовка NotepadEX с логотипом слева, полем поиска с именем файла посередине и кнопками окна справа"><figcaption>Строка заголовка NotepadEX.</figcaption></figure>
+
+<h2 id="palette">Палитра команд</h2>
+<p>Нажмите <kbd>Ctrl+Shift+P</kbd> (и в macOS, где это клавиша Control) или щёлкните поле поиска в строке заголовка. Первый введённый символ определяет, что делает палитра:</p>
+<table>
+<thead><tr><th>Введите</th><th>Чтобы</th></tr></thead>
+<tbody>
+<tr><td>(текст)</td><td>Переключиться на открытый документ по имени</td></tr>
+<tr><td><code>&gt;</code></td><td>Выполнить команду: любой пункт меню, обоих контекстных меню, меню в трее и любую настройку</td></tr>
+<tr><td><code>:</code></td><td>Перейти к строке (<kbd>Ctrl+G</kbd>)</td></tr>
+<tr><td><code>@</code></td><td>Перейти к символу в документе (<a href="/docs/code/outline-and-breadcrumbs/">структура</a>)</td></tr>
+<tr><td><code>#</code></td><td>Перейти к символу в проекте (нужен <a href="/docs/code/language-servers/">языковой сервер</a>)</td></tr>
+<tr><td><code>/</code></td><td>Выполнить <a href="/docs/extensions/slash-commands/">слеш-команду</a> расширения</td></tr>
+<tr><td><code>!</code></td><td>Запустить <a href="/docs/code/tasks/">задачу</a></td></tr>
+<tr><td><code>?</code></td><td>Показать список этих режимов</td></tr>
+</tbody>
+</table>
+<p><kbd>Ctrl+Shift+P</kbd> открывает палитру с уже введённым <code>&gt;</code>. Команды показываются вместе с путём в меню, поэтому <code>&gt;view wrap</code> находит <b>View: Word wrap</b>.</p>
+<figure><img src="/docs-img/system-title-bar.webp" alt="Палитра команд с введённым syn и списком команд Syntax Highlighting: Toggle, View: Synchronize Vertical Scrolling и других подходящих"><figcaption>Команды, подходящие под <code>syn</code>.</figcaption></figure>
+<figure><img src="/docs-img/help-about-palette.webp" alt="Палитра команд с введённым help: about и списком About NotepadEX, About Notepad++ и About Zed"><figcaption>Здесь есть все пункты меню, вплоть до окон «О программе».</figcaption></figure>
+<p>Настройки показываются в виде <b>Preferences: Страница: настройка</b>; выбор настройки открывает окно настроек на этом элементе. См. <a href="/docs/customize/preferences/#find">Поиск настройки</a>.</p>
+
+<h2 id="title-bar-page">Настройки &gt; Title Bar</h2>
+<figure><img src="/docs-img/prefs-title-bar.webp" alt="Страница Title Bar в настройках с параметром Use the system's title bar и, в разделе Command Palette, Disable"><figcaption>Настройки &gt; Title Bar.</figcaption></figure>
+<ul>
+<li><b>Use the system's title bar</b>: заголовок, рамку и кнопки рисует Windows, macOS или ваш рабочий стол Linux, а не NotepadEX. Палитра при этом остаётся на <kbd>Ctrl+Shift+P</kbd>.</li>
+<li><b>Command Palette: Disable</b>: <kbd>Ctrl+Shift+P</kbd> и поле поиска в строке заголовка больше не открывают палитру, и <kbd>Ctrl+Shift+P</kbd> снова выполняет команду Notepad++ <b>Макросы &gt; Воспроизвести</b>. Переход к символу и слеш-команды сохраняют свои списки, а все команды остаются в меню.</li>
+</ul>
+<p>Перетаскивайте строку заголовка NotepadEX, чтобы перемещать окно, и щёлкните её дважды, чтобы развернуть; края и углы окна меняют его размер. В веб-приложении место строки заголовка занимают вкладка и адресная строка браузера, а палитра работает так же.</p>

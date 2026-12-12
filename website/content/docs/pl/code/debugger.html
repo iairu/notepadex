@@ -1,0 +1,28 @@
+<!--
+title: Debuger
+seo: Debugowanie programów z adapterami debugowania
+description: Debuguj programy w NotepadEX adapterami debugowania z rozszerzeń Zed: punkty przerwania, wykonywanie krokowe, stos wywołań i podgląd zmiennych.
+-->
+<p>NotepadEX obsługuje Debug Adapter Protocol, ten sam, którego używają VS Code i Zed, i uruchamia adaptery debugowania dostarczane przez rozszerzenia Zed, na przykład dla Pythona (debugpy), Go (Delve), Rust i C (CodeLLDB) lub JavaScript. Najpierw zainstaluj rozszerzenie dla swojego języka z <b>Extensions &gt; Extensions Manager</b>.</p>
+<figure><img src="/docs-img/debugger.webp" alt="Panel Debugger zadokowany na dole z wyborem adaptera debugowania, przyciskami Continue, Pause, Step Over, Step Into, Step Out i Stop, stosem wywołań, zmiennymi, punktami przerwania i wyjściem programu"><figcaption>Panel Debugger zadokowany pod edytorem.</figcaption></figure>
+
+<h2>Debugowanie programu</h2>
+<ol class="steps" data-howto="Debugowanie programu w NotepadEX">
+<li>Zapisz plik: punkty przerwania ustawia się w plikach.</li>
+<li>Kliknij margines na lewo od numeru linii lub użyj <b>Extensions &gt; Debug &gt; Toggle Breakpoint</b>, aby ustawić punkt przerwania (czerwona kropka).</li>
+<li>Otwórz <b>Extensions &gt; Debug &gt; Debugger</b>. Wybierz <b>Debug adapter</b>.</li>
+<li>Sprawdź <b>launch configuration</b>, czyli własne ustawienia adaptera w formacie JSON. <b>Configuration for Current File</b> wypełnia konfigurację, która uruchamia bieżący plik.</li>
+<li>Kliknij <b>Start</b> (później <b>Continue</b>). Program zatrzymuje się na punkcie przerwania, a linia jest wyróżniona.</li>
+<li>Wykonuj kod krokowo przyciskami <b>Step Over</b>, <b>Step Into</b> i <b>Step Out</b>; <b>Pause</b> i <b>Stop</b> zatrzymują tam, gdzie chcesz.</li>
+</ol>
+<figure><img src="/docs-img/debugger-extension.webp" alt="Plik Pythona zatrzymany na punkcie przerwania w pływającym oknie Debugger, które pokazuje stos wywołań, zmienne lokalne, listę punktów przerwania i wyjście programu"><figcaption>Program w Pythonie zatrzymany na punkcie przerwania.</figcaption></figure>
+
+<h2>Co pokazuje panel</h2>
+<ul>
+<li><b>Call Stack</b>: funkcje, które doprowadziły do tej linii; kliknij jedną, aby do niej przejść.</li>
+<li><b>Variables</b>: zmienne lokalne i ich wartości, rozwijane do pól i elementów.</li>
+<li><b>Breakpoints</b>: wszystkie punkty przerwania, do których można przejść lub które można usunąć.</li>
+<li><b>Output</b>: to, co wypisują program i adapter, z polem do obliczania wyrażeń w zatrzymanym programie.</li>
+</ul>
+<p>Polecenia są też dostępne w palecie jako <b>Debug: …</b> i można im przypisać klawisze w oknie skrótów klawiszowych, na przykład <kbd>F9</kbd> dla punktów przerwania oraz <kbd>F10</kbd> i <kbd>F11</kbd> dla wykonywania krokowego.</p>
+<div class="callout"><p>Debuger jest nowy i obejmuje podstawy: punkty przerwania w liniach, wykonywanie krokowe, stos wywołań i zmienne. Warunkowych punktów przerwania i obserwowanych wyrażeń jeszcze nie ma. Wymaga programu na komputer.</p></div>

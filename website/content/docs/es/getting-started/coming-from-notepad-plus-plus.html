@@ -1,0 +1,53 @@
+<!--
+title: Si vienes de Notepad++
+seo: Pasar de Notepad++ a NotepadEX
+description: Qué se mantiene al pasar de Notepad++ a NotepadEX, qué añade NotepadEX, cómo traer tus temas, macros y UDL, y en qué se diferencia.
+-->
+<p>NotepadEX nació como una adaptación de Notepad++ a Rust: cada entrada de menú, cada cuadro de diálogo y cada página de Preferencias se construye a partir de los propios archivos de recursos de Notepad++, así que los controles están donde los recuerdas. Si conoces Notepad++, ya conoces la mayor parte de NotepadEX.</p>
+
+<h2>Lo que no cambia</h2>
+<ul>
+<li><b>Menús y atajos.</b> Archivo, Editar, Buscar, Vista, Codificación, Lenguaje, Configuración, Herramientas, Macro, Ejecutar, Complementos y Pestañas tienen las mismas entradas y las mismas teclas predeterminadas.</li>
+<li><b>Cuadros de diálogo.</b> Buscar, Sustituir, Buscar en archivos, Marcar, el Editor de columna, Preferencias, el Configurador de estilos, el Configurador de accesos directos y el cuadro de diálogo de Lenguaje definido por el usuario.</li>
+<li><b>Archivos.</b> <code>config.xml</code>, <code>shortcuts.xml</code>, <code>stylers.xml</code> y los temas, <code>langs.xml</code>, <code>userDefineLangs</code> y los archivos de sesión tienen el formato de Notepad++.</li>
+<li><b>Lenguajes.</b> Todos los lenguajes de Notepad++ y sus traducciones de la interfaz (unas 90).</li>
+<li><b>La línea de comandos.</b> Todos los modificadores de Notepad++, como <code>-n</code>, <code>-l</code>, <code>-ro</code>, <code>-multiInst</code> y <code>-settingsDir</code>. Consulta <a href="/docs/getting-started/command-line/">Línea de comandos</a>.</li>
+<li><b>Complementos.</b> En Windows se cargan las DLL de complementos de Notepad++ y Administrar complementos las instala. Consulta <a href="/docs/extensions/notepad-plus-plus-plugins/">Complementos de Notepad++</a>.</li>
+</ul>
+
+<h2>Lo que añade NotepadEX</h2>
+<table>
+<thead><tr><th>Función</th><th>Dónde</th></tr></thead>
+<tbody>
+<tr><td>macOS, Linux y una aplicación web</td><td><a href="/docs/getting-started/install/">Instalación</a>, <a href="/docs/getting-started/web-app/">La aplicación web</a></td></tr>
+<tr><td>Paleta de comandos que también encuentra cualquier ajuste</td><td><kbd>Ctrl+Shift+P</kbd>, <a href="/docs/customize/title-bar-and-palette/">Barra de título y paleta</a></td></tr>
+<tr><td>Servidores de lenguaje: autocompletado, información al pasar el ratón, ir a la definición, renombrar, diagnósticos</td><td><a href="/docs/code/language-servers/">Servidores de lenguaje</a></td></tr>
+<tr><td>Resaltado de sintaxis y esquemas con Tree-sitter, Breadcrumbs</td><td><a href="/docs/code/syntax-highlighting/">Resaltado de sintaxis</a>, <a href="/docs/code/outline-and-breadcrumbs/">Esquema y Breadcrumbs</a></td></tr>
+<tr><td>Terminal, tareas y ejecutables, depurador</td><td><a href="/docs/code/terminal/">Terminal</a>, <a href="/docs/code/tasks/">Tareas</a>, <a href="/docs/code/debugger/">Depurador</a></td></tr>
+<tr><td>Git en el margen y un panel Git</td><td><a href="/docs/code/git/">Git</a></td></tr>
+<tr><td>Comparación en paralelo e historial local de cada guardado</td><td><a href="/docs/code/compare/">Compare</a>, <a href="/docs/files/local-history/">Local History</a></td></tr>
+<tr><td>Visor de imágenes, visor de PDF y vista previa de Markdown</td><td><a href="/docs/files/image-and-pdf-viewers/">Visores</a>, <a href="/docs/files/markdown-preview/">Vista previa de Markdown</a></td></tr>
+<tr><td>Sincronización con Dropbox de los documentos abiertos y las sesiones</td><td><a href="/docs/sync/dropbox-sync/">Dropbox Sync</a></td></tr>
+<tr><td>Servidor MCP para Claude y otros asistentes de IA</td><td><a href="/docs/integrations/claude-mcp/">Claude y MCP</a></td></tr>
+<tr><td>Extensiones de Zed: temas, temas de iconos, lenguajes, servidores de lenguaje, adaptadores de depuración</td><td><a href="/docs/extensions/zed-extensions/">Extensiones de Zed</a></td></tr>
+<tr><td>Compatibilidad con WSL, pestañas que se arrastran entre ventanas, paneles acoplables en cualquier lado</td><td><a href="/docs/code/wsl/">WSL</a>, <a href="/docs/files/windows-and-tabs/">Ventanas y pestañas</a></td></tr>
+</tbody>
+</table>
+
+<h2>Trae tu configuración de Notepad++</h2>
+<ol class="steps" data-howto="Trasladar tu configuración de Notepad++ a NotepadEX">
+<li><b>Temas:</b> <b>Configuración &gt; Importar &gt; Importar tema(s)</b> y elige el archivo .xml del tema; después selecciónalo en <b>Configuración &gt; Configurador de estilos</b>.</li>
+<li><b>Lenguajes definidos por el usuario:</b> en <b>Lenguaje &gt; Definido por el usuario &gt; Defina su lenguaje</b>, haz clic en <b>Importar</b>, o copia los archivos .xml a la carpeta <code>userDefineLangs</code> de la carpeta de configuración de NotepadEX (<b>Lenguaje &gt; Definido por el usuario &gt; Abrir carpeta de lenguaje definida por el usuario</b>).</li>
+<li><b>Macros y comandos de Ejecutar:</b> copia las partes <code>&lt;Macros&gt;</code> y <code>&lt;UserDefinedCommands&gt;</code> del <code>shortcuts.xml</code> de Notepad++ (en <code>%APPDATA%\Notepad++</code>) en el <code>shortcuts.xml</code> de NotepadEX, con NotepadEX cerrado.</li>
+<li><b>Complementos (Windows):</b> vuelve a instalarlos desde <b>Complementos &gt; Administrar complementos</b>, o con <b>Configuración &gt; Importar &gt; Importar complemento(s)</b>.</li>
+</ol>
+
+<h2>En qué se diferencia</h2>
+<p>NotepadEX es un programa nuevo, y algunas cosas funcionan de forma distinta que en Notepad++:</p>
+<ul>
+<li><b>Las expresiones regulares</b> usan un motor de Rust en lugar de Boost. Sustituir acepta el formato de Boost (<code>\U</code>, <code>\L</code>, <code>\E</code>, condicionales), pero algunas construcciones de búsqueda exclusivas de Boost son diferentes. Consulta <a href="/docs/search/regular-expressions/">Expresiones regulares</a>.</li>
+<li><b>La impresión</b> abre una página de impresión en tu navegador en lugar del cuadro de diálogo de impresión de Windows. Consulta <a href="/docs/files/printing/">Impresión</a>.</li>
+<li><b>Las sesiones</b> guardan el texto, el cursor, la codificación y el fin de línea de cada documento, pero todavía no los plegados, los marcadores ni la vista dividida.</li>
+<li><b>Los textos de derecha a izquierda y las escrituras complejas</b>, como el árabe o las escrituras índicas, todavía no se componen correctamente.</li>
+</ul>
+<p>La <a href="/compare/">comparativa de funciones</a> enumera todas las carencias pendientes frente a Notepad++ y Zed, con su estado.</p>

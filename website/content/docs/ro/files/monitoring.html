@@ -1,0 +1,36 @@
+<!--
+title: Fișiere modificate în afara NotepadEX și monitorizare
+nav: Fișiere modificate și monitorizare
+seo: Reîncarcă fișiere modificate, urmărește jurnale
+description: Cum observă NotepadEX fișierele modificate de alte programe, le reîncarcă cu sau fără întrebare și urmărește un jurnal care crește, ca tail -f.
+-->
+<p>Când alt program modifică sau șterge un fișier pe care îl ai deschis, NotepadEX observă și se oferă să-l reîncarce. Pentru fișierele jurnal care tot cresc, <b>Afișare &gt; Monitorizare (tail -f)</b> urmărește sfârșitul fișierului pe măsură ce se scrie.</p>
+
+<h2>Când un fișier se modifică pe disc</h2>
+<p>Implicit, NotepadEX întreabă înainte să reîncarce un document al cărui fișier s-a modificat:</p>
+<figure><img src="/docs-img/file-modified-prompt.webp" alt="Un dialog care spune că fișierul a fost modificat de alt program și întreabă dacă să fie reîncărcat"><figcaption>Întrebarea de reîncărcare.</figcaption></figure>
+<p>Dacă fișierul a fost șters, întreabă în schimb dacă să păstreze documentul în editor. Dacă îl păstrezi, salvarea scrie din nou fișierul.</p>
+<p>Felul în care NotepadEX urmărește fișierele se setează la <b>Detectează automat starea fișierului</b> în <b>Setări &gt; Preferințe &gt; DIVERSE</b>:</p>
+<table>
+<thead><tr><th>Setare</th><th>Ce face</th></tr></thead>
+<tbody>
+<tr><td>Enable for current file(s)</td><td>Verifică doar documentul la care te uiți</td></tr>
+<tr><td>Enable for all opened files</td><td>Verifică toate documentele deschise, și pe cele din filele din fundal</td></tr>
+<tr><td>Disable</td><td>Nu verifică niciodată</td></tr>
+<tr><td>Actualizare silențioasă</td><td>Reîncarcă fără să întrebe un document fără modificări nesalvate</td></tr>
+<tr><td>Derulează la ultima linie după actualizare</td><td>Afișează sfârșitul fișierului după o reîncărcare</td></tr>
+</tbody>
+</table>
+<figure><img src="/docs-img/prefs-misc.webp" alt="Pagina DIVERSE din Preferințe, cu Detectează automat starea fișierului și opțiunile ei printre alte setări"><figcaption>Preferințe &gt; DIVERSE.</figcaption></figure>
+<p>Un document cu modificări nesalvate nu este niciodată reîncărcat fără să fii întrebat, pentru că reîncărcarea ți-ar arunca modificările.</p>
+
+<h2>Urmărește un fișier jurnal</h2>
+<figure><img src="/docs-img/monitoring.webp" alt="Un fișier jurnal în modul monitorizare, cu fila care afișează pictograma de monitorizare și cele mai noi linii jos"><figcaption>Un fișier jurnal urmărit cu Afișare &gt; Monitorizare.</figcaption></figure>
+<ol class="steps" data-howto="Urmărește un fișier jurnal în NotepadEX">
+<li>Deschide fișierul jurnal.</li>
+<li>Alege <b>Afișare &gt; Monitorizare (tail -f)</b> sau dă clic pe butonul ei din bara de unelte.</li>
+<li>Documentul devine doar în citire și se reîncarcă singur ori de câte ori fișierul crește, rămânând la ultima linie.</li>
+<li>Alege din nou comanda ca să oprești.</li>
+</ol>
+<p>Monitorizarea are nevoie de un document salvat într-un fișier. Ca să pornești cu un fișier deja urmărit, rulează <code>notepadex -monitor app.log</code>.</p>
+<div class="callout"><p>Aplicația web vede doar copia unui fișier pe care l-ai deschis, nu fișierul de pe disc, așa că nici nu observă modificări, nici nu monitorizează fișiere.</p></div>

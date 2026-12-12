@@ -1,0 +1,63 @@
+<!--
+title: Terugloop, samenvouwen en weergave
+nav: Terugloop, samenvouwen en symbolen
+seo: Terugloop, samenvouwen en symbolen tonen
+description: Lange regels laten teruglopen, codeblokken samenvouwen, spaties, tabs en regeleinden tonen, zoomen, en volledig scherm, Post-It en afleidingsvrij werken.
+-->
+<p>Deze instellingen veranderen hoe een document wordt getoond, niet de tekst ervan: lange regels laten teruglopen, blokken wegvouwen, onzichtbare tekens tonen en het venster aanpassen aan het werk.</p>
+
+<h2>Automatische terugloop</h2>
+<p><b>Beeld &gt; Automatische terugloop</b>, of de terugloopknop op de werkbalk, breekt regels die breder zijn dan het venster af bij de rand van het venster. Het bestand verandert niet: de regelnummers blijven hetzelfde, en een lange regel neemt gewoon meerdere rijen op het scherm in.</p>
+<ul>
+<li><b>Voorkeuren &gt; Bewerken 1 &gt; Automatische terugloop</b> bepaalt waar teruggelopen rijen beginnen: aan de linkerrand (<b>Standaard</b>), onder het begin van de tekst (<b>Uitgelijnd</b>), of één inspringing verder (<b>Ingesprongen</b>).</li>
+<li><b>Beeld &gt; Niet-afdrukbare tekens &gt; Terugloopmarkering weergeven</b> markeert de rijen die een regel voortzetten.</li>
+<li><b>Voorkeuren &gt; Bewerken 1 &gt; Enable word wrap by default for each document</b> zet de terugloop aan voor elk nieuw tabblad.</li>
+</ul>
+<p>Om regels in het bestand zelf af te breken, selecteer je ze en gebruik je <b>Bewerken &gt; Regels bewerken &gt; Regels splitsen</b> (<kbd>Ctrl+I</kbd>).</p>
+<figure><img src="/docs-img/word-wrap.webp" alt="Een document waarvan de lange alinea en de lange functieaanroep bij de vensterrand teruglopen, met de teruggelopen rijen ingesprongen"><figcaption>Automatische terugloop met de instelling Ingesprongen.</figcaption></figure>
+
+<h2 id="show-symbol">Spaties, tabs en regeleinden tonen</h2>
+<p><b>Beeld &gt; Niet-afdrukbare tekens</b>:</p>
+<ul>
+<li><b>Spaties en tabs weergeven</b>: puntjes voor spaties en pijlen voor tabs.</li>
+<li><b>Regeleindemarkering weergeven</b>: CR en LF aan het einde van elke regel.</li>
+<li><b>Niet-afdrukbare tekens weergeven</b> en <b>Stuurtekens en unicode-regeleindes weergeven</b>: onzichtbare tekens zoals de spatie zonder breedte en stuurcodes, als labels.</li>
+<li><b>Alle tekens weergeven</b>: al deze tegelijk.</li>
+<li><b>Aanduiding voor inspringing weergeven</b>: dunne verticale lijnen bij elk inspringniveau.</li>
+<li><b>Terugloopmarkering weergeven</b>: het teken aan het einde van teruggelopen rijen.</li>
+</ul>
+<p><b>Voorkeuren &gt; Bewerken 2</b> bepaalt hoe spaties eruitzien en welke niet-afdrukbare tekens worden getoond, als labels of als hun code.</p>
+
+<h2>Code samenvouwen</h2>
+<p>De vouwmarge links van de tekst heeft een vakje aan het begin van elk blok: een functie, een paar accolades, een HTML-element of een ingesprongen gedeelte. Klik erop om het blok tot één regel samen te vouwen, en nogmaals om het uit te vouwen.</p>
+<table>
+<thead><tr><th>Opdracht (menu Beeld)</th><th>Toetsen</th></tr></thead>
+<tbody>
+<tr><td>Alles samenvouwen / Alles uitvouwen</td><td><kbd>Alt+0</kbd> / <kbd>Alt+Shift+0</kbd></td></tr>
+<tr><td>Huidig niveau samenvouwen / uitvouwen</td><td><kbd>Ctrl+Alt+F</kbd> / <kbd>Ctrl+Alt+Shift+F</kbd></td></tr>
+<tr><td>Niveau 1 tot 8 samenvouwen</td><td><kbd>Alt+1</kbd> tot <kbd>Alt+8</kbd></td></tr>
+<tr><td>Niveau 1 tot 8 uitvouwen</td><td><kbd>Alt+Shift+1</kbd> tot <kbd>Alt+Shift+8</kbd></td></tr>
+</tbody>
+</table>
+<p>Vouwblokken komen van accolades in C-achtige talen, van tags in HTML en XML, van de vouwtrefwoorden van een <a href="/docs/code/user-defined-languages/">aangepaste syntaxis</a>, van inspringing in Python en YAML, en van de language server als die draait. <b>Voorkeuren &gt; Marges/grens/rand &gt; Stijl vouwmarge</b> kiest het uiterlijk van de vakjes: eenvoudig, pijl, cirkelboom of vierkantboom.</p>
+
+<h2>Zoomen</h2>
+<p><kbd>Ctrl</kbd> met het muiswiel, <kbd>Ctrl+Plus</kbd> en <kbd>Ctrl+Minus</kbd> zoomen de tekst in en uit; <kbd>Ctrl+0</kbd> (<b>Beeld &gt; Zoomen &gt; Standaardzoom herstellen</b>) zet het terug. <b>Deelvensters synchroniseren</b> zoomt beide weergaven samen. De basisgrootte van de tekst is de lettergrootte van <b>Standaardstijl</b> in de <a href="/docs/customize/dark-mode-and-styles/">Stijlconfigurator</a>.</p>
+
+<h2>Vensterweergaven</h2>
+<table>
+<thead><tr><th>Modus</th><th>Toetsen</th><th>Wat het doet</th></tr></thead>
+<tbody>
+<tr><td>Volledig scherm</td><td><kbd>F11</kbd></td><td>Vult het scherm en verbergt de titelbalk</td></tr>
+<tr><td>Post-It</td><td><kbd>F12</kbd></td><td>Verbergt de titelbalk, het menu, de werkbalk, de tabblad-balk en de statusbalk: alleen de tekst blijft over, als een plakbriefje</td></tr>
+<tr><td>Afleidingsvrije modus</td><td></td><td>Volledig scherm met de tekst in een kolom in het midden; de breedte stel je in via <b>Voorkeuren &gt; Marges/grens/rand &gt; Vulling</b></td></tr>
+<tr><td>Altijd op voorgrond</td><td></td><td>Houdt NotepadEX boven andere vensters</td></tr>
+</tbody>
+</table>
+<p>Druk op dezelfde toets, of op <kbd>Esc</kbd> in de afleidingsvrije modus, om terug te gaan.</p>
+
+<h2>Overzichtskaart van document en Samenvatting</h2>
+<p><b>Beeld &gt; Overzichtskaart van document</b> toont het hele document in miniatuur naast de tekst, met het zichtbare deel omlijnd; klik of sleep erin om te scrollen. <b>Beeld &gt; Samenvatting</b> telt de tekens, woorden, regels en bytes van het document en van de selectie.</p>
+
+<h2>Tekst van rechts naar links</h2>
+<p><b>Beeld &gt; Tekstrichting rechts-links</b> (<kbd>Ctrl+Alt+R</kbd>) en <b>Tekstrichting links-rechts</b> (<kbd>Ctrl+Alt+L</kbd>) stellen de richting van het document in. Arabische en Hebreeuwse letters worden getoond, maar hun vormgeving is nog niet volledig.</p>

@@ -1,0 +1,26 @@
+<!--
+title: WSL (Windows Subsystem for Linux)
+nav: WSL
+seo: Modifica i file WSL da Windows con NotepadEX
+description: Usa NotepadEX su Windows con i file dentro WSL: aprili da una shell Linux e usa git, language server e shell della distro, come in VS Code.
+-->
+<p>Su Windows, NotepadEX lavora con i file delle distro WSL (Windows Subsystem for Linux) come fanno VS Code e Zed: l'editor gira su Windows, e i programmi che hanno bisogno di Linux, cioè git, i language server e la shell, girano dentro la distro.</p>
+
+<h2>Aprire i file</h2>
+<ul>
+<li><b>Da una shell WSL:</b> digita <code>notepadex file.txt</code>, oppure <code>notepadex .</code> per i file di una cartella. Il programma di installazione mette la cartella <code>bin</code> di NotepadEX nel <code>PATH</code> di Windows, che WSL aggiunge al <code>PATH</code> di ogni distro; lo script <code>notepadex</code> che si trova lì converte i percorsi Linux in percorsi Windows e avvia NotepadEX senza bloccare la shell. Con il .zip portable, aggiungi tu la sua cartella <code>bin</code> al <code>PATH</code>.</li>
+<li><b>Da Windows:</b> File &gt; Apri, Cartella come Area di Lavoro e la riga di comando accettano percorsi <code>\\wsl.localhost\&lt;distro&gt;\…</code> e <code>\\wsl$\&lt;distro&gt;\…</code>. Si trovano sul tuo computer, quindi per essi non viene mostrato alcun Network Path Warning.</li>
+</ul>
+<p>Il salvataggio scrive il file sul posto, quindi proprietario e permessi, come il bit di esecuzione di uno script, restano invariati, così come i caratteri di fine riga.</p>
+
+<h2>Git</h2>
+<p>Per un repository dentro una distro, il pannello Git, i segni di modifica nel margine e il branch nella barra di stato usano il <code>git</code> della distro, non Git for Windows. Vede i permessi dei file Linux e i caratteri di fine riga, usa credenziali e configurazione della distro, e non si lamenta di "dubious ownership".</p>
+
+<h2>Language server</h2>
+<p>Un file dentro una distro usa i language server installati <i>in quella distro</i>, avviati lì con il <code>PATH</code> della tua shell di login, quindi <code>~/.cargo/bin</code>, <code>~/go/bin</code> e il Node di nvm vengono trovati. I percorsi dei file vengono convertiti in entrambe le direzioni. Quando manca un server, la barra di stato dice cosa installare nella distro; i download di NotepadEX sono programmi Windows, quindi lì non vengono usati.</p>
+
+<h2>Terminale</h2>
+<ul>
+<li><b>Visualizza &gt; Terminal &gt; New WSL Terminal</b> apre la shell della distro predefinita nella cartella corrente; la palette dei comandi ha <b>New WSL Terminal (&lt;distro&gt;)</b> per ogni distro installata.</li>
+<li>Un terminale aperto per una cartella dentro una distro è la shell di quella distro, in quella cartella.</li>
+</ul>

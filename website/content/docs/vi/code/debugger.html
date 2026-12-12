@@ -1,0 +1,28 @@
+<!--
+title: Trình gỡ lỗi
+seo: Gỡ lỗi chương trình bằng debug adapter
+description: Gỡ lỗi chương trình trong NotepadEX bằng debug adapter của các tiện ích Zed: đặt điểm dừng, chạy từng bước, xem ngăn xếp lời gọi và các biến.
+-->
+<p>NotepadEX hỗ trợ Debug Adapter Protocol, cùng giao thức mà VS Code và Zed sử dụng, và chạy các debug adapter đi kèm tiện ích Zed, chẳng hạn cho Python (debugpy), Go (Delve), Rust và C (CodeLLDB) hoặc JavaScript. Trước tiên, hãy cài tiện ích cho ngôn ngữ của bạn từ <b>Extensions &gt; Extensions Manager</b>.</p>
+<figure><img src="/docs-img/debugger.webp" alt="Bảng Debugger neo ở dưới cùng với bộ chọn debug adapter, các nút Continue, Pause, Step Over, Step Into, Step Out và Stop, ngăn xếp lời gọi, biến và điểm dừng, cùng phần đầu ra"><figcaption>Bảng Debugger, neo bên dưới trình soạn thảo.</figcaption></figure>
+
+<h2>Gỡ lỗi một chương trình</h2>
+<ol class="steps" data-howto="Gỡ lỗi một chương trình trong NotepadEX">
+<li>Lưu tệp: điểm dừng được đặt trong tệp.</li>
+<li>Nhấp vào lề bên trái số dòng, hoặc dùng <b>Extensions &gt; Debug &gt; Toggle Breakpoint</b>, để đặt một điểm dừng (một chấm đỏ).</li>
+<li>Mở <b>Extensions &gt; Debug &gt; Debugger</b>. Chọn <b>Debug adapter</b>.</li>
+<li>Kiểm tra <b>launch configuration</b>, tức thiết đặt riêng của adapter ở dạng JSON. <b>Configuration for Current File</b> điền sẵn một cấu hình chạy tệp hiện tại.</li>
+<li>Nhấp <b>Start</b> (về sau là <b>Continue</b>). Chương trình dừng tại điểm dừng và dòng đó được tô sáng.</li>
+<li>Chạy từng bước bằng <b>Step Over</b>, <b>Step Into</b> và <b>Step Out</b>; <b>Pause</b> và <b>Stop</b> dừng lại khi bạn muốn.</li>
+</ol>
+<figure><img src="/docs-img/debugger-extension.webp" alt="Một tệp Python tạm dừng tại điểm dừng trong cửa sổ Debugger nổi, hiển thị ngăn xếp lời gọi, biến cục bộ, danh sách điểm dừng và đầu ra của chương trình"><figcaption>Một chương trình Python tạm dừng tại điểm dừng.</figcaption></figure>
+
+<h2>Bảng hiển thị những gì</h2>
+<ul>
+<li><b>Call Stack</b>: các hàm dẫn đến dòng này; nhấp vào một hàm để đi đến đó.</li>
+<li><b>Variables</b>: các biến cục bộ và giá trị của chúng, có thể mở rộng thành các trường và phần tử.</li>
+<li><b>Breakpoints</b>: mọi điểm dừng, để đi đến hoặc gỡ bỏ.</li>
+<li><b>Output</b>: những gì chương trình và adapter in ra, cùng một ô để tính giá trị một biểu thức trong chương trình đang tạm dừng.</li>
+</ul>
+<p>Các lệnh cũng có trong bảng lệnh dưới dạng <b>Debug: …</b> và có thể được gán phím trong Ánh xạ phím tắt, chẳng hạn <kbd>F9</kbd> cho điểm dừng, <kbd>F10</kbd> và <kbd>F11</kbd> để chạy từng bước.</p>
+<div class="callout"><p>Trình gỡ lỗi còn mới và chỉ bao gồm những phần cơ bản: điểm dừng trên dòng, chạy từng bước, ngăn xếp lời gọi và biến. Điểm dừng có điều kiện và biểu thức theo dõi chưa có. Tính năng này cần chương trình máy tính.</p></div>

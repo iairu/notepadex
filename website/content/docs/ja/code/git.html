@@ -1,0 +1,55 @@
+<!--
+title: Git
+seo: Git: 変更、ステージ、コミット、プッシュ、blame
+description: NotepadEX で git を使う: 余白部の変更行、ステータスバーのブランチ、ステージ・コミット・プル・プッシュを行う Git パネル、差分と blame。
+-->
+<p>ファイルが git リポジトリ内にあると、NotepadEX は何が変わったかを表示し、エディターを離れずにコミットできるようにします。コンピューターにインストールされた <code>git</code> プログラムをバックグラウンドで実行するので、エディターが待たされることはありません。</p>
+<figure><img src="/docs-img/git-panel.webp" alt="左側の Git パネル。ブランチ main、Pull、Push、Fetch のボタン、コミットメッセージの入力欄、ステージ済みと変更済みのファイルの一覧があり、エディターの余白部には変更マーカーがある"><figcaption>Git パネルと余白部の変更マーカー。</figcaption></figure>
+
+<h2>余白部とステータスバー</h2>
+<ul>
+<li>最後のコミット以降に追加された行は余白部に緑、変更された行は青でマークされ、行が削除された場所には赤いマークが表示されます。</li>
+<li><b>Git &gt; Next Change</b> と <b>Previous Change</b> で変更箇所の間を移動します。</li>
+<li>ステータスバーにはブランチが表示されます。</li>
+<li>フォルダーをワークスペースとして開くパネルでは、ファイルが git のステータスに応じて色分けされます。</li>
+</ul>
+
+<h2>Git パネル</h2>
+<p><b>表示 &gt; Git &gt; Git Panel</b> でパネルを開きます。</p>
+<ul>
+<li>上部には、ブランチ名とともに <b>Pull</b>、<b>Push</b>、<b>Fetch</b> があります。</li>
+<li><b>Changes</b>: 変更されたファイル。M（変更）、A（追加）、D（削除）、R（名前変更）のマークが付きます。1 つずつ <b>Stage</b> するか、<b>Stage all</b> ですべてステージします。ファイルをクリックすると開きます。</li>
+<li><b>Staged Changes</b>: 次のコミットに含まれる内容。1 つずつ <b>Unstage</b> するか、<b>Unstage all</b> ですべて取り消します。</li>
+<li>メッセージを入力して <b>Commit</b> をクリックするとステージ済みの変更をコミットします。<b>Commit All</b> は、新しいファイルも含めてすべての変更をステージしてからコミットします。</li>
+</ul>
+
+<h2>1 つのファイルの履歴</h2>
+<p><b>表示 &gt; Git</b> メニュー（パレットでは <b>Git: …</b>）には、次のコマンドもあります。</p>
+<table>
+<thead><tr><th>コマンド</th><th>動作</th></tr></thead>
+<tbody>
+<tr><td>Diff of Current File</td><td>最後のコミット以降の変更を新しいタブに表示します</td></tr>
+<tr><td>Blame of Current File</td><td>各行を最後に変更したのが誰か、いつかを表示します</td></tr>
+<tr><td>History of Current File</td><td>ファイルを変更したコミットを表示します</td></tr>
+<tr><td>Stage / Unstage Current File</td><td>パネルを開かずにステージ / ステージ解除します</td></tr>
+<tr><td>Refresh</td><td>リポジトリを読み込み直します</td></tr>
+</tbody>
+</table>
+<p>変更を左右に並べて見るには、<b>表示 &gt; Compare &gt; Compare with Last Commit</b> を使います。<a href="/docs/code/compare/">Compare</a> を参照してください。</p>
+
+<h2>必要なもの</h2>
+<div class="os">
+<div data-os="windows">
+<p><a href="https://git-scm.com/download/win">Git for Windows</a> をインストールしてください。WSL ディストリビューション内のリポジトリでは、NotepadEX はディストリビューション自身の git を使います。<a href="/docs/code/wsl/">WSL</a> を参照してください。</p>
+</div><!-- /panel -->
+<div data-os="mac">
+<p>git は Apple のコマンドラインツールに含まれています。<code>xcode-select --install</code> を一度実行するか、Homebrew でインストールしてください。</p>
+</div><!-- /panel -->
+<div data-os="linux">
+<p>ディストリビューションから git をインストールしてください。たとえば <code>sudo apt install git</code> です。</p>
+</div><!-- /panel -->
+<div data-os="web">
+<p>Web アプリには git はありません。</p>
+</div><!-- /panel -->
+</div><!-- /os -->
+<p>プルとプッシュには、コマンドラインと同じく git 自身の認証情報が使われます。ブランチ、マージ、リベースはまだ NotepadEX にはありません。これらには<a href="/docs/code/terminal/">ターミナル</a>を使ってください。</p>

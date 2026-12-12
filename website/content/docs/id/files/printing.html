@@ -1,0 +1,39 @@
+<!--
+title: Mencetak dan menyimpan sebagai PDF
+nav: Mencetak
+seo: Mencetak dokumen atau menyimpannya sebagai PDF
+description: Cetak dokumen dari NotepadEX dengan warna sintaks, nomor baris, margin, kepala, dan kaki halaman, atau simpan sebagai PDF, di Windows, macOS, Linux, dan web.
+-->
+<p><b>Berkas &gt; Cetak...</b> (<kbd>Ctrl+P</kbd>) mencetak dokumen aktif dengan warna sintaksnya, ditata menurut pengaturan di <b>Pengaturan &gt; Preferensi &gt; Cetak</b>.</p>
+
+<h2>Mencetak atau menyimpan sebagai PDF</h2>
+<p>NotepadEX mengubah dokumen menjadi halaman siap cetak dan membukanya di peramban web Anda bersama dialog cetak peramban. Dialog itu mencantumkan setiap printer di komputer Anda dan menawarkan <b>Save as PDF</b> di setiap sistem, sehingga pencetakan berjalan sama di mana pun.</p>
+<figure><img src="/docs-img/print-page.webp" alt="Halaman cetak sebuah berkas Rust dengan nomor baris dan warna sintaks, jalur berkas dan tanggal di kepala halaman, serta nomor halaman di kaki halaman"><figcaption>Halaman cetak, dengan kepala dan kaki halaman.</figcaption></figure>
+<div class="os">
+<div data-os="windows,mac,linux" data-label="Desktop"><p>Halaman terbuka di peramban bawaan Anda. Pilih printer, atau <b>Save as PDF</b> (<b>Microsoft Print to PDF</b> di Windows juga bisa), lalu cetak.</p></div><!-- /panel -->
+<div data-os="web" data-label="Aplikasi web"><p>Halaman terbuka di tab peramban baru. Jika tidak ada yang terbuka, izinkan pop-up untuk situs ini lalu cetak lagi.</p></div><!-- /panel -->
+</div><!-- /os -->
+<p><b>Berkas &gt; Cetak Langsung</b> mencetak halaman yang sama tanpa berhenti di preferensi terlebih dahulu; pada praktiknya keduanya berakhir di dialog peramban.</p>
+
+<h2>Pengaturan cetak</h2>
+<p><b>Pengaturan &gt; Preferensi &gt; Cetak</b> punya opsi yang sama seperti di Notepad++:</p>
+<figure><img src="/docs-img/prefs-print.webp" alt="Halaman Cetak di Preferensi dengan nomor baris, opsi warna, margin, serta bagian kepala dan kaki halaman"><figcaption>Preferensi &gt; Cetak.</figcaption></figure>
+<ul>
+<li><b>Cetak nomor baris</b>: nomor baris di sebelah kiri setiap baris.</li>
+<li><b>Print formfeed as page break</b>: karakter form feed (<code>\f</code>) memulai halaman baru.</li>
+<li><b>Opsi Warna</b>: <b>WYSIWYG</b> (seperti di layar, termasuk latar belakang), <b>Balik</b>, <b>Hitam di atas putih</b>, atau <b>Tanpa warna latar</b> (warna di atas kertas putih).</li>
+<li><b>Margin Setting</b>, dalam milimeter. 0 menyerahkan margin kepada printer.</li>
+<li><b>Kepala dan Kaki</b>: bagian kiri, tengah, dan kanan, masing-masing tebal atau miring jika Anda mau.</li>
+</ul>
+<h3>Variabel di kepala dan kaki halaman</h3>
+<p>Pilih variabel di <b>Variabel:</b> lalu klik <b>Tambah</b> untuk menaruhnya di sebuah bagian. Variabel ini diulang di setiap halaman yang dicetak:</p>
+<table>
+<thead><tr><th>Variabel</th><th>Dicetak sebagai</th></tr></thead>
+<tbody>
+<tr><td><code>$(FULL_CURRENT_PATH)</code></td><td>Jalur lengkap berkas</td></tr>
+<tr><td><code>$(FILE_NAME)</code></td><td>Nama berkas</td></tr>
+<tr><td><code>$(CURRENT_PRINTING_PAGE)</code></td><td>Nomor halaman</td></tr>
+<tr><td><code>$(SHORT_DATE)</code>, <code>$(LONG_DATE)</code>, <code>$(TIME)</code></td><td>Tanggal dan waktu pencetakan</td></tr>
+</tbody>
+</table>
+<p>Dari terminal, <code>notepadex -quickPrint file.txt</code> mencetak berkas lalu menutup kembali.</p>

@@ -1,0 +1,19 @@
+<!--
+title: Integrazioni
+seo: Integrazioni: Claude, MCP, Gist, webhook
+description: Collega NotepadEX a Claude e altri assistenti IA tramite MCP, condividi documenti come gist di GitHub o su webhook Slack e Discord, e sincronizza con Dropbox.
+-->
+<p>NotepadEX si collega ai servizi attorno al tuo editor da un unico punto: <b>Configurazione &gt; Preferenze &gt; Integrations</b>, oppure <b>Strumenti &gt; Integrations &gt; Integration Settings...</b>. Ogni integrazione è disattivata finché non la configuri, e nessuna richiede un account NotepadEX.</p>
+<figure><img src="/docs-img/prefs-integrations.webp" alt="La pagina Integrations delle Preferenze con le sezioni per gli assistenti IA tramite MCP, GitHub Gist, Chat Webhook e Dropbox"><figcaption>Preferenze &gt; Integrations.</figcaption></figure>
+<table>
+<thead><tr><th>Integrazione</th><th>Cosa fa</th><th>Dove</th></tr></thead>
+<tbody>
+<tr><td><a href="/docs/integrations/claude-mcp/">Claude (server MCP)</a></td><td>Permette a Claude Code e Claude Desktop di leggere e modificare i documenti aperti in NotepadEX</td><td>Desktop</td></tr>
+<tr><td><a href="/docs/integrations/mcp-clients/">Altri assistenti IA</a></td><td>Lo stesso per Cursor, VS Code con GitHub Copilot, Windsurf, Zed, OpenAI Codex CLI e Gemini CLI</td><td>Desktop</td></tr>
+<tr><td><a href="/docs/integrations/gist-and-webhooks/">GitHub Gist</a></td><td>Condivide la selezione o il documento come gist e ne copia l'indirizzo</td><td>Desktop</td></tr>
+<tr><td><a href="/docs/integrations/gist-and-webhooks/#webhooks">Webhook di chat</a></td><td>Pubblica la selezione o il documento su Slack, Discord, Mattermost, Google Chat o qualsiasi URL che accetti JSON</td><td>Desktop</td></tr>
+<tr><td><a href="/docs/sync/dropbox-sync/">Dropbox</a></td><td>Mantiene i documenti aperti su ogni dispositivo</td><td>Desktop e app web</td></tr>
+<tr><td><a href="/docs/integrations/context-servers/">Context server</a></td><td>Esegue i server MCP delle estensioni, o i tuoi, e inserisce l'output dei loro strumenti nei documenti</td><td>Desktop</td></tr>
+</tbody>
+</table>
+<div class="callout"><p>L'app web non ha un server MCP, e i browser non permettono a una pagina web di inviare dati ai webhook o di conservare un token GitHub per l'API, quindi lì questi controlli sono disattivati. La sincronizzazione con Dropbox funziona anche nell'app web.</p></div>

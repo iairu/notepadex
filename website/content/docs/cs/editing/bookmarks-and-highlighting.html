@@ -1,0 +1,47 @@
+<!--
+title: Záložky, označení a zvýrazňování
+nav: Záložky a zvýrazňování
+seo: Záložky, označení a chytré zvýrazňování
+description: Označujte řádky v NotepadEX záložkami, označte každou shodu hledání, obarvěte slova pěti styly, sledujte chytré zvýrazňování a historii změn a skrývejte řádky.
+-->
+<p>NotepadEX nabízí několik způsobů, jak zvýraznit místa v dokumentu: záložky na řádcích, barevné označení textu, automatické zvýraznění slova pod kurzorem a historii změn na okraji.</p>
+
+<h2>Záložky</h2>
+<p>Záložka je modrá značka na okraji, na kterou můžete skočit.</p>
+<table>
+<thead><tr><th>Chcete-li</th><th>Použijte</th></tr></thead>
+<tbody>
+<tr><td>Vložit nebo odebrat záložku</td><td><kbd>Ctrl+F2</kbd>, nebo klikněte na okraj se záložkami</td></tr>
+<tr><td>Další / předchozí záložka</td><td><kbd>F2</kbd> / <kbd>Shift+F2</kbd></td></tr>
+<tr><td>Označit záložkou každý odpovídající řádek</td><td><b>Najít &gt; Označit</b> se zaškrtnutou volbou <b>Označit příslušný řádek záložkou</b></td></tr>
+</tbody>
+</table>
+<p><b>Najít &gt; Záložky</b> pracuje se všemi řádky se záložkou najednou: smaže všechny záložky, vyjme, zkopíruje nebo odstraní řádky se záložkou, vloží text místo nich, odstraní každý řádek, který záložku <i>nemá</i>, nebo záložky invertuje. Spolu s označováním je to rychlý způsob, jak ponechat nebo smazat každý řádek, který něco obsahuje.</p>
+<figure><img src="/docs-img/bookmarks-symbols.webp" alt="Krátký soubor v Rustu se záložkami na okraji, zobrazenými symboly konce řádku a OVR ve stavovém řádku pro režim přepisování"><figcaption>Záložky na okraji.</figcaption></figure>
+
+<h2>Označení každé shody</h2>
+<p><b>Najít &gt; Označit</b> (<kbd>Ctrl+M</kbd>) otevře kartu Označit v dialogu Najít. Napište, co hledat, se stejnými volbami jako u hledání (rozlišovat velikost písmen, celá slova, regulární výraz), a klikněte na <b>Najít vše</b>. Každá shoda dostane červený styl Find Mark. Zaškrtněte <b>Zrušit stávající označ. při novém hledání</b>, chcete-li nejprve smazat dřívější označení, a <b>Označit příslušný řádek záložkou</b>, chcete-li řádky označit i záložkou. <b>Kopírovat označený text</b> zkopíruje všechny shody.</p>
+
+<h2>Styly tokenů</h2>
+<p>Pět barev označí slova, dokud je potřebujete, například když v souboru sledujete několik proměnných.</p>
+<ul>
+<li><b>Najít &gt; Označit všechny výskyty tokenu stylem</b> obarví každý výskyt vybraného slova stylem 1 až 5.</li>
+<li><b>Najít &gt; Označit token (jeden) stylem</b> obarví jen výběr.</li>
+<li><b>Najít &gt; Skočit dolů / Skočit nahoru</b> přejde na další nebo předchozí text v daném stylu: <kbd>Ctrl+1</kbd> až <kbd>Ctrl+5</kbd> a <kbd>Ctrl+0</kbd> pro styl Find Mark, s <kbd>Shift</kbd> směrem nahoru.</li>
+<li><b>Najít &gt; Kopírovat text označený stylem</b> zkopíruje text jednoho stylu nebo všech.</li>
+<li><b>Najít &gt; Odstranit označení stylem u všech tokenů</b> odstraní jeden styl nebo všechny.</li>
+</ul>
+<p>Kontextové menu editoru má stejné příkazy. Barvy najdete v <b>Nastavení &gt; Upravit styl &gt; Global Styles</b>.</p>
+
+<h2>Chytré zvýrazňování</h2>
+<p>Když vyberete slovo nebo na něj dvakrát kliknete, všechny jeho další výskyty na obrazovce se zvýrazní zeleně. <b>Volby &gt; Zvýrazňování</b> určuje, zda je zapnuté, zda rozlišuje velikost písmen a hledá jen celá slova, nebo se řídí volbami dialogu Najít, a zda zvýrazňuje i v druhém pohledu. Když běží jazykový server, zvýrazní se stejně i výskyty symbolu pod kurzorem.</p>
+<p>Na téže stránce zapnete zvýraznění odpovídajícího tagu HTML nebo XML a jeho atributů.</p>
+
+<h2>Historie změn</h2>
+<p>Okraj ukazuje, které řádky jste od otevření souboru změnili: oranžově změny, které ještě nejsou uložené, zeleně uložené změny. <b>Najít &gt; Historie změn</b> přejde na další nebo předchozí změnu, nebo historii smaže. Druh značky nastavíte ve <b>Volby &gt; Okraje/Lem/Hrana &gt; Historie změn</b>. Změny vůči gitu popisuje stránka <a href="/docs/code/git/">Git</a>.</p>
+
+<h2>Skrytí řádků</h2>
+<p><b>Zobrazit &gt; Skrýt řádky</b> (<kbd>Alt+H</kbd>) skryje vybrané řádky. Místo označí dvě šipky na okraji; kliknutím na ně řádky znovu zobrazíte.</p>
+
+<h2>Hledání znaků z rozsahu</h2>
+<p><b>Najít &gt; Najít znaky z rozsahu</b> hledá znaky podle kódu: znaky mimo ASCII (128 až 255), znaky ASCII (0 až 127), nebo libovolný rozsah, který zadáte. Je to rychlý způsob, jak najít zatoulaný znak mimo ASCII v souboru, který by žádný mít neměl.</p>

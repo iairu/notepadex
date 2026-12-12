@@ -1,0 +1,31 @@
+<!--
+title: Mettre en forme le code
+nav: Mise en forme
+seo: Mettre en forme le code avec Prettier et autres
+description: Mettez en forme avec Prettier, le serveur de langage ou rustfmt, gofmt, black, clang-format, à la demande ou à chaque enregistrement.
+-->
+<p><b>Édition &gt; Format &gt; Format Document</b> met en forme tout le fichier, et <b>Format Selection</b> seulement la sélection. <b>Format on Save</b> le fait à chaque enregistrement. NotepadEX trouve un outil de mise en forme pour vous, comme le fait Zed.</p>
+<figure><img src="/docs-img/format-prettier.webp" alt="Un fichier JavaScript avec un objet et une fonction sur une seule ligne, sur le point d’être mis en forme par Prettier"><figcaption>Un fichier JavaScript avant sa mise en forme par Prettier.</figcaption></figure>
+
+<h2>Quel outil est utilisé</h2>
+<p>Par défaut (<code>"formatter": "auto"</code>), NotepadEX essaie dans l’ordre :</p>
+<ol>
+<li><b>Prettier</b> pour les langages qu’il prend en charge : JavaScript, TypeScript, JSON, CSS, SCSS, HTML, Markdown, YAML, GraphQL et d’autres. Il utilise le Prettier du projet (<code>node_modules/.bin/prettier</code>), celui de votre <code>PATH</code>, ou l’installe avec npm la première fois. Un fichier de configuration Prettier présent dans le projet est respecté.</li>
+<li>Le <b>serveur de langage</b> du fichier, s’il sait mettre en forme.</li>
+<li>Un <b>programme de mise en forme</b> trouvé sur votre ordinateur, comme rustfmt, gofmt, ruff ou black, clang-format, shfmt, stylua ou taplo.</li>
+</ol>
+
+<h2>Choisir un outil : settings.json</h2>
+<p>La mise en forme utilise le format <code>settings.json</code> de Zed : un projet configuré pour Zed fonctionne tel quel. <b>Édition &gt; Format &gt; Edit Project Settings</b> ouvre le fichier <code>.zed/settings.json</code> du projet, et <b>Edit Global Settings</b> ouvre <code>settings.json</code> dans le dossier des paramètres. Le fichier du projet l’emporte.</p>
+<pre><code>{
+  "format_on_save": "on",
+  "formatter": "auto",
+  "languages": {
+    "Python": { "formatter": { "external": { "command": "black", "arguments": ["-q", "-"] } } },
+    "Rust": { "formatter": "language_server" },
+    "TypeScript": { "formatter": "prettier" }
+  }
+}</code></pre>
+<p><code>"formatter"</code> vaut <code>"auto"</code>, <code>"language_server"</code>, <code>"prettier"</code>, une commande externe (elle reçoit le texte sur son entrée standard, et <code>{buffer_path}</code> dans ses arguments est le chemin du fichier), ou une liste de ces valeurs, exécutées l’une après l’autre.</p>
+<p>Une mise en forme correspond à une seule étape d’annulation : <kbd>Ctrl+Z</kbd> la défait.</p>
+<div class="callout"><p>La mise en forme nécessite le programme de bureau ; l’application web n’a pas d’outils de mise en forme.</p></div>

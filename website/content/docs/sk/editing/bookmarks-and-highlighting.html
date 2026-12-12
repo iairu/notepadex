@@ -1,0 +1,47 @@
+<!--
+title: Záložky, označenia a zvýrazňovanie
+nav: Záložky a zvýrazňovanie
+seo: Záložky, označenia a inteligentné zvýraznenie
+description: Záložky na riadkoch v NotepadEX, označenie každej zhody, päť štýlov tokenov, inteligentné zvýrazňovanie, história zmien a skrývanie riadkov.
+-->
+<p>NotepadEX má niekoľko spôsobov, ako zvýrazniť miesta v dokumente: záložky na riadkoch, farebné označenia textu, automatické zvýraznenie slova pod kurzorom a históriu zmien na okraji.</p>
+
+<h2>Záložky</h2>
+<p>Záložka je modrá značka na okraji, na ktorú môžete skočiť.</p>
+<table>
+<thead><tr><th>Ak chcete</th><th>Použite</th></tr></thead>
+<tbody>
+<tr><td>Nastaviť alebo odstrániť záložku</td><td><kbd>Ctrl+F2</kbd> alebo kliknutie na okraj so záložkami</td></tr>
+<tr><td>Ďalšia / predchádzajúca záložka</td><td><kbd>F2</kbd> / <kbd>Shift+F2</kbd></td></tr>
+<tr><td>Označiť záložkou každý riadok so zhodou</td><td><b>Hľadať &gt; Označiť</b> so zaškrtnutým <b>Označiť riadok</b></td></tr>
+</tbody>
+</table>
+<p><b>Hľadať &gt; Záložka</b> pracuje aj so všetkými riadkami so záložkou naraz: vymaže všetky záložky, vystrihne, skopíruje alebo odstráni riadky so záložkou, prilepí text cez ne, odstráni každý riadok, ktorý záložku <i>nemá</i>, alebo záložky invertuje. Spolu s Označiť je to rýchly spôsob, ako ponechať alebo zmazať každý riadok, ktorý niečo obsahuje.</p>
+<figure><img src="/docs-img/bookmarks-symbols.webp" alt="Krátky súbor v Ruste so záložkami na okraji, zobrazenými symbolmi koncov riadkov a OVR v stavovom riadku pre režim prepisovania"><figcaption>Záložky na okraji.</figcaption></figure>
+
+<h2>Označenie každej zhody</h2>
+<p><b>Hľadať &gt; Označiť</b> (<kbd>Ctrl+M</kbd>) otvorí kartu Označiť v dialógu Hľadať. Napíšte, čo sa má nájsť, s rovnakými možnosťami ako pri hľadaní (rozlišovať veľkosť písmen, iba celé slová, regulárny výraz), a kliknite na <b>Označiť všetko</b>. Každá zhoda dostane červený štýl označenia hľadania. Zaškrtnite <b>Odstrániť pred každým vyhľadávaním</b>, ak chcete najprv vymazať staršie označenia, a <b>Označiť riadok</b>, ak chcete riadky aj označiť záložkou. <b>Kopírovať označený text</b> skopíruje každú zhodu.</p>
+
+<h2>Štýly tokenov</h2>
+<p>Päť farieb označí slová na taký dlhý čas, ako potrebujete, napríklad keď sledujete niekoľko premenných v súbore.</p>
+<ul>
+<li><b>Hľadať &gt; Použiť štýl na všetky výskyty tokenu</b> zafarbí každý výskyt vybraného slova štýlom 1 až 5.</li>
+<li><b>Hľadať &gt; Použiť štýl na jeden token</b> zafarbí iba výber.</li>
+<li><b>Hľadať &gt; Skok nadol / Skok nahor</b> prejde na ďalší alebo predchádzajúci text v danom štýle: <kbd>Ctrl+1</kbd> až <kbd>Ctrl+5</kbd> a <kbd>Ctrl+0</kbd> pre štýl označenia hľadania, s <kbd>Shift</kbd> smerom nahor.</li>
+<li><b>Hľadať &gt; Kopírovať štylizovaný text</b> skopíruje text jedného štýlu alebo všetkých.</li>
+<li><b>Hľadať &gt; Vymazať štýl</b> odstráni jeden štýl alebo všetky.</li>
+</ul>
+<p>Rovnaké príkazy má aj ponuka editora po kliknutí pravým tlačidlom. Farby nájdete v <b>Nastavenia &gt; Nastavenie štýlov &gt; Global Styles</b>.</p>
+
+<h2>Inteligentné zvýrazňovanie</h2>
+<p>Keď vyberiete slovo alebo naň dvakrát kliknete, každý jeho ďalší výskyt na obrazovke sa zvýrazní nazeleno. <b>Predvoľby &gt; Zvýrazňovanie</b> určuje, či je zapnuté, či rozlišuje veľkosť písmen a hľadá iba celé slová, alebo sa riadi možnosťami dialógu Hľadať, a či zvýrazňuje aj v druhom zobrazení. Keď beží jazykový server, výskyty symbolu pod kurzorom sa zvýraznia rovnako.</p>
+<p>Tá istá stránka zapína zvýraznenie zodpovedajúcej značky HTML alebo XML a jej atribútov.</p>
+
+<h2>História zmien</h2>
+<p>Okraj ukazuje, ktoré riadky ste zmenili od otvorenia súboru: oranžovou neuložené zmeny, zelenou uložené zmeny. <b>Hľadať &gt; História zmien</b> skočí na ďalšiu alebo predchádzajúcu zmenu, alebo históriu vymaže. Druh značky sa nastavuje v <b>Predvoľby &gt; Okraje a ohraničenia &gt; História zmien</b>. Zmeny oproti gitu nájdete v časti <a href="/docs/code/git/">Git</a>.</p>
+
+<h2>Skrytie riadkov</h2>
+<p><b>Zobraziť &gt; Skryť riadky</b> (<kbd>Alt+H</kbd>) skryje vybrané riadky. Miesto označia dve šípky na okraji; kliknutím na ne riadky znova zobrazíte.</p>
+
+<h2>Hľadanie znakov v rozsahu</h2>
+<p><b>Hľadať &gt; Hľadať znaky v rozsahu</b> hľadá znaky podľa kódu: znaky mimo ASCII (128 až 255), znaky ASCII (0 až 127) alebo ľubovoľný rozsah, ktorý zadáte. Je to rýchly spôsob, ako nájsť zatúlaný znak mimo ASCII v súbore, ktorý by ho nemal obsahovať.</p>

@@ -1,0 +1,33 @@
+<!--
+title: Makra
+seo: Nagrywanie, zapisywanie i odtwarzanie makr
+description: Nagrywaj naciśnięcia klawiszy i polecenia jako makro w NotepadEX, odtwarzaj je, uruchamiaj wielokrotnie lub do końca pliku i zapisuj ze skrótem klawiszowym.
+-->
+<p>Makro nagrywa to, co robisz w edytorze: wpisywany tekst, naciskane klawisze, działania na schowku i polecenia menu, a potem odtwarza to w bieżącym dokumencie. Makra to najszybszy sposób na powtórzenie edycji, która jest zbyt nieregularna dla <a href="/docs/search/find-and-replace/">szukania i zamiany</a>.</p>
+
+<h2>Nagrywanie i odtwarzanie</h2>
+<ol class="steps" data-howto="Nagrywanie i odtwarzanie makra w NotepadEX">
+<li>Umieść kursor tam, gdzie zaczyna się edycja, na przykład na początku linii.</li>
+<li>Wybierz <b>Makra &gt; Rozpocznij nagrywanie</b> lub naciśnij <kbd>Ctrl+Shift+R</kbd>. Przycisk nagrywania na pasku narzędzi zmienia kolor na czerwony.</li>
+<li>Wykonaj edycję jeden raz. Zakończ z kursorem tam, gdzie ma się zacząć następne powtórzenie, na przykład na początku następnej linii (<kbd>Home</kbd>, <kbd>Down</kbd>).</li>
+<li>Wybierz <b>Makra &gt; Zatrzymaj nagrywanie</b> lub ponownie naciśnij <kbd>Ctrl+Shift+R</kbd>.</li>
+<li>Wybierz <b>Makra &gt; Odtwórz</b> lub przycisk odtwarzania na pasku narzędzi, aby uruchomić makro raz.</li>
+</ol>
+<div class="callout"><p><kbd>Ctrl+Shift+P</kbd>, czyli klawisz odtwarzania w Notepad++, otwiera w NotepadEX paletę poleceń. Użyj menu lub przycisku na pasku narzędzi albo wyłącz paletę w <b>Ustawienia &gt; Title Bar</b>, aby przywrócić ten klawisz poleceniu Odtwórz.</p></div>
+<figure><img src="/docs-img/macro-save.webp" alt="Menu Makra z poleceniami Rozpocznij nagrywanie, Zatrzymaj nagrywanie, Odtwórz, Zapisz bieżące makro i Uruchom makro wielokrotnie, nad oknem skrótu, w którym makro otrzymuje nazwę Bullet list, z polami Ctrl, Alt i Shift"><figcaption>Menu Makra i okno zapisujące makro pod nazwą i skrótem.</figcaption></figure>
+
+<h2>Wielokrotne uruchamianie makra</h2>
+<p><b>Makra &gt; Uruchom makro wielokrotnie</b> wybiera makro i uruchamia je określoną liczbę razy lub <b>aż do końca pliku</b>, co jest typowym sposobem na zastosowanie edycji linii do każdej linii poniżej kursora.</p>
+<figure><img src="/docs-img/macro-run.webp" alt="Lista owoców, w której nagrane makro dodało punktor do każdej linii po uruchomieniu do końca pliku"><figcaption>Makro dodające punktor, uruchomione do końca pliku.</figcaption></figure>
+
+<h2>Zapisywanie makra</h2>
+<p><b>Makra &gt; Zapisz bieżące makro</b> pyta o nazwę i, jeśli chcesz, o skrót. Zapisane makra są wymienione na dole menu Makra i w <a href="/docs/customize/title-bar-and-palette/">palecie poleceń</a>, a przechowywane są w pliku <code>shortcuts.xml</code> w folderze ustawień, w tym samym formacie co w Notepad++, więc makra skopiowane z Notepad++ też działają.</p>
+<p>Aby zmienić nazwę makra, jego skrót lub je usunąć, otwórz <b>Ustawienia &gt; Skróty klawiszowe</b> i kartę <b>Makra</b> albo wybierz <b>Zmień skrót/Usuń makro</b> na dole menu Makra.</p>
+
+<h2>Co makro może nagrać</h2>
+<ul>
+<li>Pisanie, usuwanie, przesuwanie kursora i zaznaczanie za pomocą klawiatury.</li>
+<li>Wycinanie, kopiowanie i wklejanie.</li>
+<li>Polecenia menu, na przykład działanie na liniach lub zmianę wielkości liter.</li>
+</ul>
+<p>Kliknięcia myszą w tekście i opcje wpisywane w oknach dialogowych, takich jak Znajdź i Zamień, nie są nagrywane: podczas nagrywania poruszaj się klawiaturą, a do powtórzenia wyszukiwania przygotowanego przed nagraniem użyj <b>Szukaj &gt; Znajdź następny</b> (<kbd>F3</kbd>).</p>

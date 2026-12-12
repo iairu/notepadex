@@ -1,0 +1,35 @@
+title: Bronnen
+summary: Bronnen voor NotepadEX: de GPL-3.0-licentie, de broncode, releases controleren, het huisstijlboek, en de stand van plugins, vertalingen en UDL-bestanden.
+seotitle: NotepadEX-bronnen: licentie, broncode, plugins
+updated: 2026-12-08
+---
+<h1 class="title">Bronnen</h1>
+
+<h2 class="heading sub">Toestemming om NotepadEX te gebruiken</h2>
+<p>Je hebt geen toestemming nodig om NotepadEX te gebruiken. Installeer het op zoveel computers als je wilt, thuis of op het werk, ook voor commercieel gebruik. NotepadEX is vrije software onder de <a href="{{repo}}/blob/main/LICENSE">GNU General Public License, versie 3</a>, dezelfde licentie als Notepad++, waarvan het is afgeleid.</p>
+
+<h2 class="heading sub">Toegang tot de broncode</h2>
+<p>De broncode staat op GitHub: <a href="{{repo}}">iairu/notepadex</a>. Pull requests worden automatisch gecontroleerd: opmaak, Clippy met waarschuwingen als fouten, de tests en een Windows-releasebuild. De <a href="{{repo}}#contributing">README</a> legt uit hoe je dezelfde controles uitvoert voordat je een wijziging stuurt.</p>
+
+<h2 class="heading sub">Oude releases</h2>
+<p>De huidige versie is <a href="{{latest}}">{{version}}</a>. Elke release blijft beschikbaar op de <a href="{{repo}}/releases">GitHub-releasepagina</a> en in de <a href="/downloads/">lijst met downloads</a>.</p>
+
+<h2 class="heading sub">Releases controleren</h2>
+<p>Elk releasebestand, het installatieprogramma en de zip, heeft een <code>.sha256</code>-bestand ernaast. Download beide en vergelijk daarna de hash in PowerShell:</p>
+<pre><code>Get-FileHash .\NotepadEX-&lt;version&gt;-x64.zip -Algorithm SHA256</code></pre>
+<p>De uitvoer moet overeenkomen met de inhoud van het <code>.sha256</code>-bestand. Releases hebben nog geen codehandtekening, en er is nog geen GPG-releasesleutel.</p>
+
+<h2 class="heading sub">Binaire vertalingen</h2>
+<p>Nog niet overgezet. NotepadEX zal de klassieke indeling van vertaalbestanden lezen, zodat een bestaande vertaling blijft werken.</p>
+
+<h2 class="heading sub">Plugins</h2>
+<p>Plugins zijn nog niet overgezet. Ondersteuning voor plugins hoort bij de port. Los daarvan installeert het menu Extensions extensies uit het extensieregister van Zed: thema's, talen en snippets.</p>
+
+<h2 class="heading sub">Bestanden met aangepaste syntaxis</h2>
+<p>Nog niet overgezet. NotepadEX zal bestaande bestanden met aangepaste syntaxis (UDL) lezen zoals ze zijn. Zie <a href="/online-help/">Online hulp</a> voor de documentatie.</p>
+
+<h2 class="heading sub">Kladblok vervangen</h2>
+<p>Nog niet beschikbaar. Het installatieprogramma kan NotepadEX .md- en .txt-bestanden laten openen. Hoe je Kladblok van Windows zelf vervangt, wordt bij de eerste release beschreven.</p>
+
+<h2 class="heading sub">Huisstijlboek en logo</h2>
+<p>Het logo, het kleurenpalet van NotepadEX en de regels voor het gebruik ervan staan in het <a href="/brand/">huisstijlboek</a>. Download het logo als SVG, PNG en ICO via de pagina <a href="/brand/downloads/">logobestanden</a>. Gebruik het volledige logo overal waar het project bij naam verschijnt.</p>

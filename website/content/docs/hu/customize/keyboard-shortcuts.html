@@ -1,0 +1,43 @@
+<!--
+title: Billentyűparancsok és a Billentyűparancs-összerendelések
+nav: Billentyűparancsok
+seo: Billentyűparancsok és összerendelésük
+description: A NotepadEX a Notepad++ billentyűparancsait használja. Bármelyiket módosíthatja a Billentyűparancs-összerendelésekben, a makrókét is.
+-->
+<p>A NotepadEX a Notepad++ billentyűparancsait használja, így az ujjai már ismerik. Az egyetlen változás: a <kbd>Ctrl+Shift+P</kbd> makró lejátszása helyett a <a href="/docs/customize/title-bar-and-palette/">parancspalettát</a> nyitja meg, hacsak ki nem kapcsolja a palettát. Minden billentyűparancs módosítható.</p>
+
+<h2 id="mac">macOS-en</h2>
+<div class="os">
+<div data-os="mac" data-label="macOS"><p>A billentyűparancsok a <kbd>Control</kbd> billentyűt használják, ahogy a menükben is szerepel (a <kbd>Ctrl+S</kbd> ment), nem a <kbd>Command</kbd> billentyűt, így ugyanazok, mint Windowson és Linuxon.</p></div><!-- /panel -->
+<div data-os="windows,linux,web" data-label="Windows, Linux és web"><p>A billentyűparancsok ugyanazok, mint a Notepad++-ban. A webalkalmazásban a böngésző néhány billentyűt fenntart magának, egyes böngészőkben például a <kbd>Ctrl+N</kbd>, a <kbd>Ctrl+T</kbd> és a <kbd>Ctrl+W</kbd> kombinációt; ezekhez használja a menüt vagy a parancspalettát.</p></div><!-- /panel -->
+</div><!-- /os -->
+
+<h2 id="common">Gyakori billentyűparancsok</h2>
+<table>
+<thead><tr><th>Billentyűk</th><th>Parancs</th></tr></thead>
+<tbody>
+<tr><td><kbd>Ctrl+Shift+P</kbd></td><td>Parancspaletta</td></tr>
+<tr><td><kbd>Ctrl+N</kbd>, <kbd>Ctrl+O</kbd>, <kbd>Ctrl+S</kbd></td><td>Új, Megnyitás, Mentés</td></tr>
+<tr><td><kbd>Ctrl+Tab</kbd></td><td>Következő dokumentum</td></tr>
+<tr><td><kbd>Ctrl+F</kbd>, <kbd>Ctrl+H</kbd>, <kbd>Ctrl+Shift+F</kbd></td><td>Keresés, Csere, Keresés fájlokban</td></tr>
+<tr><td><kbd>F3</kbd>, <kbd>Shift+F3</kbd></td><td>Következő, előző keresése</td></tr>
+<tr><td><kbd>Ctrl+G</kbd></td><td>Ugrás sorra</td></tr>
+<tr><td><kbd>Ctrl+D</kbd></td><td>A sor vagy a kijelölés megkettőzése</td></tr>
+<tr><td><kbd>Ctrl+L</kbd>, <kbd>Ctrl+Shift+L</kbd></td><td>A sor kivágása, a sor törlése</td></tr>
+<tr><td><kbd>Ctrl+Shift+Up</kbd>, <kbd>Ctrl+Shift+Down</kbd></td><td>A sor mozgatása fel, le</td></tr>
+<tr><td><kbd>Ctrl+Q</kbd></td><td>Megjegyzés be/ki</td></tr>
+<tr><td><kbd>Ctrl+Space</kbd></td><td>A szó vagy a függvény kiegészítése</td></tr>
+<tr><td><kbd>Ctrl+F2</kbd>, <kbd>F2</kbd></td><td>Könyvjelző be/ki, következő könyvjelző</td></tr>
+<tr><td><kbd>Alt</kbd>+húzás</td><td>Oszlopkijelölés</td></tr>
+<tr><td><kbd>F11</kbd>, <kbd>F12</kbd></td><td>Teljes képernyő, Cetlimód</td></tr>
+</tbody>
+</table>
+
+<h2 id="mapper">Billentyűparancs módosítása</h2>
+<ol class="steps" data-howto="Billentyűparancs módosítása a NotepadEX-ben">
+<li>Válassza a <b>Beállítások &gt; Billentyűparancs-összerendelések...</b> parancsot.</li>
+<li>Válassza ki a fület: <b>Főmenü</b>, <b>Makrók</b>, <b>Parancsok futtatása</b>, <b>Bővítményparancsok</b> vagy <b>Scintilla-parancsok</b> (a szerkesztő saját billentyűi). A <b>Szűrő</b> mezőbe gépelve megkereshet egy parancsot.</li>
+<li>Kattintson rá duplán, vagy jelölje ki, és kattintson a <b>Módosítás</b> gombra. Jelölje be szükség szerint a <b>Ctrl</b>, az <b>Alt</b> és a <b>Shift</b> négyzetet, válassza ki a billentyűt, és kattintson az <b>OK</b> gombra.</li>
+</ol>
+<p>Ha egy billentyűparancsot már egy másik parancs használ, az ablak alján ütközésként jelenik meg. A <b>Szétválasztás</b> eltávolít egy billentyűparancsot, a <b>Törlés</b> pedig egy makrót vagy futtatási parancsot töröl.</p>
+<p>A billentyűparancsok a beállításmappa <code>shortcuts.xml</code> fájljában vannak, a Notepad++ formátumában, így a sajátjait átmásolhatja a Notepad++-ból. A <b>Futtatás &gt; A shortcuts.xml érvényesítése</b> ellenőrzi a fájlt, miután kézzel szerkesztette.</p>

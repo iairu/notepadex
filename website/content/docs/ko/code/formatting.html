@@ -1,0 +1,31 @@
+<!--
+title: 코드 서식 지정
+nav: 서식 지정
+seo: Prettier와 포매터로 코드 서식 지정하기
+description: NotepadEX에서 Prettier, 언어 서버, 또는 rustfmt, gofmt, black, clang-format 같은 포매터로 문서 서식을 필요할 때나 저장할 때마다 정리합니다.
+-->
+<p><b>편집 &gt; Format &gt; Format Document</b>는 파일 전체의 서식을, <b>Format Selection</b>은 선택 영역만 정리합니다. <b>Format on Save</b>를 켜면 저장할 때마다 서식을 정리합니다. NotepadEX는 Zed처럼 알맞은 포매터를 알아서 찾아 줍니다.</p>
+<figure><img src="/docs-img/format-prettier.webp" alt="객체와 함수가 한 줄에 몰려 있어 Prettier로 서식을 정리하려는 JavaScript 파일"><figcaption>Prettier로 서식을 정리하기 전의 JavaScript 파일.</figcaption></figure>
+
+<h2>어떤 포매터가 실행되나</h2>
+<p>기본값(<code>"formatter": "auto"</code>)에서는 NotepadEX가 다음 순서로 시도합니다.</p>
+<ol>
+<li>Prettier가 다루는 언어라면 <b>Prettier</b>: JavaScript, TypeScript, JSON, CSS, SCSS, HTML, Markdown, YAML, GraphQL 등. 프로젝트에 있는 Prettier(<code>node_modules/.bin/prettier</code>)나 <code>PATH</code>에 있는 Prettier를 쓰고, 없으면 처음 한 번 npm으로 설치합니다. 프로젝트에 Prettier 설정 파일이 있으면 그대로 따릅니다.</li>
+<li>파일의 <b>언어 서버</b>가 서식을 정리할 수 있다면 언어 서버.</li>
+<li>컴퓨터에서 찾은 <b>포매터 프로그램</b>: rustfmt, gofmt, ruff나 black, clang-format, shfmt, stylua, taplo 등.</li>
+</ol>
+
+<h2>포매터 고르기: settings.json</h2>
+<p>서식 지정은 Zed의 <code>settings.json</code> 형식을 쓰므로, Zed용으로 설정한 프로젝트는 그대로 동작합니다. <b>편집 &gt; Format &gt; Edit Project Settings</b>는 프로젝트의 <code>.zed/settings.json</code>을 열고, <b>Edit Global Settings</b>는 설정 폴더의 <code>settings.json</code>을 엽니다. 프로젝트 파일의 설정이 우선합니다.</p>
+<pre><code>{
+  "format_on_save": "on",
+  "formatter": "auto",
+  "languages": {
+    "Python": { "formatter": { "external": { "command": "black", "arguments": ["-q", "-"] } } },
+    "Rust": { "formatter": "language_server" },
+    "TypeScript": { "formatter": "prettier" }
+  }
+}</code></pre>
+<p><code>"formatter"</code>에는 <code>"auto"</code>, <code>"language_server"</code>, <code>"prettier"</code>, 외부 명령(표준 입력으로 텍스트를 받으며, 인수 안의 <code>{buffer_path}</code>는 파일 경로로 바뀝니다), 또는 이들을 차례로 실행하는 목록을 지정할 수 있습니다.</p>
+<p>서식 지정은 실행 취소 한 번으로 되돌릴 수 있습니다. <kbd>Ctrl+Z</kbd>를 누르면 됩니다.</p>
+<div class="callout"><p>서식 지정에는 데스크톱 프로그램이 필요합니다. 웹 앱에는 포매터가 없습니다.</p></div>

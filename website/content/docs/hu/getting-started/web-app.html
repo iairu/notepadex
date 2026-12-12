@@ -1,0 +1,50 @@
+<!--
+title: A webalkalmazás
+seo: A NotepadEX webalkalmazás a böngészőben
+description: A NotepadEX használata a böngészőben a notepadex.com/app címen, telepítése számítógépre vagy telefonra, offline munka, és az eltérések az asztali programtól.
+-->
+<p>A NotepadEX webalkalmazás az asztali program WebAssemblyre fordított változata. Ugyanazok a menük, párbeszédablakok, billentyűparancsok, szintaxiskiemelés, keresés, makrók, témák és parancspaletta vannak benne, és teljes egészében a böngészőjében fut: a szövege nem kerül el semmilyen szerverre. Nyissa meg a <a href="/app/">notepadex.com/app</a> címen.</p>
+<figure><img src="/docs-img/web-app-desktop.webp" alt="A NotepadEX webalkalmazás négy nézete asztali böngészőben: a szerkesztő, a Fájl menü, a Keresés párbeszédablak és a Gépház ablak"><figcaption>A webalkalmazás asztali böngészőben, ugyanazokkal a párbeszédablakokkal, mint az asztali program.</figcaption></figure>
+
+<h2>Telepítés alkalmazásként</h2>
+<p>Telepítve a webalkalmazás saját ablakot és ikont kap, és a böngésző címsora nélkül nyílik meg. Az első látogatás után offline is működik.</p>
+<div class="os">
+<div data-os="windows,linux" data-label="Windows és Linux">
+<p>Chrome-ban vagy Edge-ben nyissa meg a <a href="/app/">notepadex.com/app</a> címet, és kattintson a címsor jobb végén lévő telepítés ikonra, vagy használja a böngésző menüjét: Chrome-ban <b>Átküldés, mentés és megosztás &gt; Oldal telepítése alkalmazásként</b>, Edge-ben <b>Alkalmazások &gt; A webhely telepítése alkalmazásként</b>.</p>
+<p>A telepített alkalmazás kiválasztható a <b>Társítás</b> menüben olyan szövegfájlokhoz, mint a .txt, .md, .json és a forrásfájlok.</p>
+</div><!-- /panel -->
+<div data-os="mac">
+<p>Safariban nyissa meg a <a href="/app/">notepadex.com/app</a> címet, és válassza a <b>Fájl &gt; Hozzáadás a Dockhoz</b> parancsot. Chrome-ban használja a címsorban lévő telepítés ikont.</p>
+</div><!-- /panel -->
+<div data-os="web" data-label="iPhone, iPad és Android">
+<p><b>iPhone és iPad:</b> nyissa meg az oldalt Safariban, koppintson a Megosztás gombra, majd a <b>Főképernyőhöz adás</b> elemre.</p>
+<p><b>Android:</b> nyissa meg az oldalt Chrome-ban, koppintson a menüre, majd a <b>Hozzáadás a kezdőképernyőhöz</b> vagy az <b>Alkalmazás telepítése</b> elemre.</p>
+<figure><img src="/docs-img/web-app-phone.webp" alt="Három képernyőkép a NotepadEX webalkalmazásról fekvő helyzetű telefonon: egy hosszú dokumentum, a sorszámok és a Beállítások menü"><figcaption>Telefonon a menük, az eszköztár és a szerkesztő a képernyőhöz igazodik.</figcaption></figure>
+</div><!-- /panel -->
+</div><!-- /os -->
+
+<h2>Fájlok megnyitása és mentése</h2>
+<p>Egy weboldal magától nem tudja olvasni vagy írni a mappáit. A webalkalmazásban:</p>
+<ul>
+<li>A <b>Fájl &gt; Megnyitás</b> a böngésző fájlválasztóját jeleníti meg, és beolvassa a kiválasztott fájlokat az alkalmazásba. A fájlokat az oldalra is húzhatja.</li>
+<li>A <b>Fájl &gt; Mentés</b> letölti a fájlt. iPhone vagy iPad kezdőképernyőjére tett alkalmazásban a megosztási lapot nyitja meg, ahol a <b>Mentés a Fájlokba</b> egy mappába vagy az iCloud Drive-ra helyezi.</li>
+<li>A megnyitott dokumentumok, mentve vagy sem, a böngésző tárhelyén maradnak, és a következő látogatáskor visszatérnek.</li>
+</ul>
+<div class="callout warn"><p><b>A böngésző tárhelye törölhető.</b> A webhely adatainak törlése vagy egy privát ablak eltávolítja az ott tárolt dokumentumokat. Mentse el azokat, amelyekre szüksége van, vagy kapcsolja be a <a href="/docs/sync/dropbox-sync/">Dropbox-szinkronizálást</a>, hogy minden eszközén meglegyenek.</p></div>
+
+<h2>Ami a webalkalmazásból hiányzik</h2>
+<p>Egyes funkciókhoz valódi számítógép kell, ezért csak az asztali programban érhetők el:</p>
+<ul>
+<li>a terminál, a feladatok és a hibakereső;</li>
+<li>a nyelvi szerverek, a git, a formázók és a helyi előzmények;</li>
+<li>a Notepad++-pluginek és a kódot futtató bővítmények;</li>
+<li>több ablak, a tálcaikon és a fájlfelügyelet;</li>
+<li>az MCP-szerver az MI-asszisztensekhez.</li>
+</ul>
+<p>A képnézegető a böngészőben is megnyitja a PNG, BMP és ICO fájlokat. Minden más, köztük a PDF-nézegető, a Markdown-előnézet, az összehasonlítás (kivéve az utolsó commithoz képest), a makrók, a felhasználói nyelvek, a Stílusbeállítások, a Billentyűparancs-összerendelések és a Dropbox-szinkronizálás ugyanúgy működik.</p>
+
+<h2>Frissítések</h2>
+<p>A webalkalmazás mindig a legújabb kiadást szolgálja ki. Új verzió betöltéséhez töltse újra az oldalt, vagy zárja be és nyissa meg újra a telepített alkalmazást; az offline használatra tárolt másolat ezzel egy időben lecserélődik.</p>
+
+<h2>Saját üzemeltetés</h2>
+<p>Minden kiadás tartalmazza a <b>Webalkalmazás (.zip)</b> csomagot a <a href="/downloads/">letöltési oldalon</a>: statikus fájlokat, amelyeket bármely webszerverre feltehet, például egy céges hálózaton belül. HTTPS-en keresztül szolgálja ki őket, hogy az offline másolat és a telepítés működjön.</p>

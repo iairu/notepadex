@@ -1,0 +1,50 @@
+<!--
+title: Synchronizácia otvorených dokumentov cez Dropbox
+nav: Synchronizácia cez Dropbox
+seo: Synchronizácia dokumentov medzi zariadeniami
+description: Prepojte NotepadEX s Dropboxom a majte otvorené dokumenty na každom zariadení, desktope aj webe: čo sa nahráva, ako sa riešia konflikty a ako prepojenie zrušiť.
+-->
+<p>So zapnutou synchronizáciou cez Dropbox sa každý dokument, ktorý máte otvorený v NotepadEX, uchováva vo vašom Dropboxe a je otvorený na každom zariadení prepojenom s rovnakým účtom. Píšte na počítači, pokračujte na telefóne vo webovej aplikácii a text vás bude nasledovať.</p>
+<figure><img src="/docs-img/dropbox-sync.webp" alt="Prepojené okno Dropbox Sync s tlačidlami Sync now a Unlink"><figcaption>Okno Dropbox Sync.</figcaption></figure>
+
+<h2 id="turn-on">Zapnutie synchronizácie cez Dropbox</h2>
+<ol class="steps" data-howto="Zapnite synchronizáciu cez Dropbox v NotepadEX">
+<li>Zvoľte <b>Nastavenia &gt; Dropbox Sync...</b> (alebo napíšte <code>Dropbox</code> do <a href="/docs/customize/title-bar-and-palette/">palety príkazov</a>).</li>
+<li>Kliknite na <b>Link Dropbox...</b>. Dropbox sa otvorí vo vašom prehliadači a požiada vás o povolenie pre NotepadEX.</li>
+<li>Povoľte ho. Okno potom ukáže, koľko otvorených dokumentov sa synchronizuje.</li>
+<li>Urobte to isté na svojich ďalších zariadeniach s rovnakým účtom Dropbox.</li>
+</ol>
+<div class="os">
+<div data-os="windows,mac,linux" data-label="Desktop"><p>Stránka Dropboxu sa otvorí vo vašom predvolenom prehliadači a NotepadEX po povolení pokračuje sám. Ak sa žiadna stránka neotvorí, kliknite na <b>Copy address</b> a vložte adresu do prehliadača; ak potom Dropbox zobrazí kód, vložte ho do NotepadEX a kliknite na <b>Finish</b>. Prepojenie sa uchováva v <code>sync.json</code> v priečinku nastavení a môžete ho čítať iba vy.</p></div><!-- /panel -->
+<div data-os="web" data-label="Webová aplikácia"><p>Webová aplikácia prejde na stránku Dropboxu a po povolení sa vráti na <code>notepadex.com/app/</code>. Prepojenie sa uchováva v úložisku prehliadača pre túto stránku.</p></div><!-- /panel -->
+</div><!-- /os -->
+
+<h2 id="what-syncs">Čo sa synchronizuje</h2>
+<ul>
+<li>Otvorením dokumentu sa dokument nahrá. Pri úpravách sa nový text nahrá asi sekundu po poslednom stlačení klávesu.</li>
+<li><b>Zatvorením dokumentu sa dokument z Dropboxu zmaže</b> a zatvorí sa aj na ostatných zariadeniach.</li>
+<li>Ukončenie NotepadEX, zatvorenie prehliadača alebo obnovenie stránky nie je zatvorenie: dokumenty zostanú v Dropboxe a nabudúce budú znova otvorené, tu aj inde.</li>
+<li>Nahrávajú sa iba otvorené dokumenty. NotepadEX vidí iba vlastný priečinok, <code>Dropbox/Apps/NotepadEX</code>, a nič iné vo vašom účte.</li>
+<li>Nedotknutý prázdny <b>new 1</b> sa nesynchronizuje. Dokument väčší ako <b>Largest file to sync</b> (v tom istom okne, v MB) zostane na zariadení, ktoré ho má.</li>
+<li>Zmeny z ostatných zariadení sa načítavajú každých pár sekúnd. <b>Sync now</b> ich načíta hneď.</li>
+</ul>
+
+<h2 id="conflicts">Úpravy na dvoch zariadeniach</h2>
+<table>
+<thead><tr><th>Čo sa stane</th><th>Výsledok</th></tr></thead>
+<tbody>
+<tr><td>Iné zariadenie otvorí, upraví alebo premenuje dokument</td><td>Otvorí sa karta, zmení sa jej text (ako jeden krok, ktorý sa dá vrátiť) alebo jej názov</td></tr>
+<tr><td>Iné zariadenie zatvorí dokument</td><td>Karta sa zatvorí. Ak má zmeny, ktoré na tomto zariadení nie sú uložené do súboru, zostane otvorená a prestane sa synchronizovať, kým ju neupravíte</td></tr>
+<tr><td>Ten istý dokument sa upraví na dvoch zariadeniach skôr, ako sa zosynchronizujú</td><td>Nič sa nestratí: zariadenie, ktoré sa synchronizuje druhé, si ponechá svoj text a ten druhý dostane ako kartu s názvom <b>name (conflicted copy)</b></td></tr>
+<tr><td>Jedno zariadenie zatvorí dokument, v ktorom má iné nesynchronizované úpravy</td><td>Úpravy vyhrajú a dokument sa vráti</td></tr>
+<tr><td>Ste offline</td><td>Pracujete ďalej; všetko sa odošle pri ďalšej úspešnej synchronizácii</td></tr>
+<tr><td>Dokument je súbor v tomto počítači</td><td>Ostatné zariadenia ho dostanú ako dokument bez súboru. Ich úpravy sem prídu a do súboru sa zapíšu, keď ho uložíte</td></tr>
+</tbody>
+</table>
+<div class="callout"><p>Ak dve zariadenia píšu do toho istého dokumentu v úplne rovnakej chvíli, skončí to kópiou s konfliktom: NotepadEX dva texty nezlučuje. Porovnajte ich cez <a href="/docs/code/compare/">Zobraziť &gt; Compare &gt; Compare with Document</a>.</p></div>
+
+<h2 id="unlink">Zrušenie prepojenia s Dropboxom</h2>
+<p>Zvoľte <b>Nastavenia &gt; Dropbox Sync...</b> a kliknite na <b>Unlink</b>. Dokumenty zostanú otvorené na tomto zariadení a zostanú aj vo vašom Dropboxe; len sa prestanú synchronizovať. Ak chcete prístup NotepadEX úplne odobrať, odstráňte ho v časti <b>Connected apps</b> v nastaveniach svojho účtu Dropbox.</p>
+
+<h2 id="sessions">Okná a relácie</h2>
+<p>So zapnutou synchronizáciou je každé okno NotepadEX reláciou v Dropboxe, takže iné zariadenie môže otvoriť rovnakú sadu kariet. Pozrite si <a href="/docs/sync/synced-sessions/">Synchronizované relácie</a>. Ak by vstavaná aplikácia Dropbox niekedy nemohla prepojiť ďalšie účty, <a href="/docs/sync/own-dropbox-app/">použite vlastnú aplikáciu Dropbox</a>.</p>

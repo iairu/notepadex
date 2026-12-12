@@ -1,0 +1,83 @@
+<!--
+title: 명령줄
+seo: 명령줄: notepadex 명령
+description: 터미널에서 NotepadEX 실행하기: 특정 줄에서 파일 열기, 두 파일 비교, 언어 선택, 폴더 열기, 그리고 Notepad++의 모든 스위치 사용법.
+-->
+<p>NotepadEX는 Notepad++와 같은 명령줄 스위치를 받으며, 고유한 스위치도 몇 가지 더 있습니다. 프로그램 안에서는 <b>? &gt; 명령줄 옵션</b>에서 전체 목록을 볼 수 있습니다.</p>
+<figure><img src="/docs-img/cmdline-switches.webp" alt="명령줄에서 Rust 파일을 지정한 줄로 연 NotepadEX. 제목 표시줄에 -titleAdd로 추가한 텍스트가 보임"><figcaption><code>-n15</code>로 15번째 줄에서 연 파일과, 제목 표시줄의 <code>-titleAdd</code> 텍스트.</figcaption></figure>
+
+<h2>notepadex 명령</h2>
+<div class="os">
+<div data-os="windows">
+<p>설치 프로그램이 <code>C:\Program Files\NotepadEX\bin</code>을 시스템 <code>PATH</code>에 추가하므로, 명령 프롬프트, PowerShell, Windows 터미널에서 <code>notepadex</code>를 쓸 수 있습니다(설치한 뒤에는 터미널을 새로 여세요). WSL 셸 안에서도 동작하며, 이때 Linux 경로는 자동으로 Windows 경로로 바뀝니다. <a href="/docs/code/wsl/">WSL</a>을 참고하세요.</p>
+<p>포터블 .zip을 쓴다면 <code>bin</code> 폴더를 직접 <code>PATH</code>에 추가하거나, <code>notepadex.exe</code>를 전체 경로로 실행하세요.</p>
+</div><!-- /panel -->
+<div data-os="mac">
+<p>앱 번들 안의 프로그램이 스위치를 받습니다. 셸 프로필에 짧은 이름을 추가하세요.</p>
+<pre><code>alias notepadex='/Applications/NotepadEX.app/Contents/MacOS/notepadex'</code></pre>
+<p>또는 평소처럼 앱으로 파일을 열어도 됩니다: <code>open -a NotepadEX file.txt</code>.</p>
+</div><!-- /panel -->
+<div data-os="linux">
+<p>.deb는 <code>/usr/bin/notepadex</code>를 설치합니다. .tar.gz를 쓴다면 해당 폴더에서 <code>./notepadex</code>를 실행하거나, <code>PATH</code>에 있는 폴더에 링크를 만드세요. 예: <code>ln -s "$PWD/notepadex" ~/.local/bin/notepadex</code>.</p>
+</div><!-- /panel -->
+<div data-os="web">
+<p>웹 앱에는 명령줄이 없습니다. 설치한 뒤에는 컴퓨터의 <b>연결 프로그램</b> 메뉴에서 파일을 웹 앱으로 열 수 있습니다. <a href="/docs/getting-started/web-app/">웹 앱</a>을 참고하세요.</p>
+</div><!-- /panel -->
+</div><!-- /os -->
+
+<h2>자주 쓰는 예</h2>
+<table>
+<thead><tr><th>명령</th><th>하는 일</th></tr></thead>
+<tbody>
+<tr><td><code>notepadex notes.txt todo.md</code></td><td>파일을 엽니다. 실행 중인 NotepadEX가 있으면 그 창에서 엽니다</td></tr>
+<tr><td><code>notepadex .</code></td><td>현재 폴더의 모든 파일을 엽니다</td></tr>
+<tr><td><code>notepadex -openFoldersAsWorkspace src</code></td><td>폴더를 폴더를 작업 영역으로 패널에서 엽니다</td></tr>
+<tr><td><code>notepadex -n120 -c5 main.rs</code></td><td><code>main.rs</code>를 120번째 줄, 5번째 열에서 엽니다</td></tr>
+<tr><td><code>notepadex --diff old.json new.json</code></td><td>두 파일을 나란히 비교합니다(<code>-compare</code>도 가능)</td></tr>
+<tr><td><code>notepadex -lpython script</code></td><td>파일을 Python 구문 강조로 엽니다</td></tr>
+<tr><td><code>notepadex -ro -monitor app.log</code></td><td>로그를 읽기 전용으로 열고, 내용이 늘어나는 대로 따라갑니다</td></tr>
+<tr><td><code>notepadex -multiInst -nosession</code></td><td>저장된 세션 없이 별도의 NotepadEX를 실행합니다</td></tr>
+<tr><td><code>notepadex --new-window</code></td><td>자체 세션을 가진 빈 창을 엽니다</td></tr>
+<tr><td><code>notepadex --mcp-stdio</code></td><td>AI 도우미를 NotepadEX의 MCP 서버에 연결합니다. <a href="/docs/integrations/claude-mcp/">Claude와 MCP</a>를 참고하세요</td></tr>
+</tbody>
+</table>
+
+<h2>모든 스위치</h2>
+<table>
+<thead><tr><th>스위치</th><th>의미</th></tr></thead>
+<tbody>
+<tr><td><code>--help</code></td><td>스위치 목록을 보여 줍니다</td></tr>
+<tr><td><code>-multiInst</code></td><td>실행 중인 NotepadEX에 파일을 넘기지 않고 새 NotepadEX를 실행합니다</td></tr>
+<tr><td><code>-noPlugin</code></td><td>플러그인을 불러오지 않고 실행합니다</td></tr>
+<tr><td><code>-l&lt;language&gt;</code></td><td>구문 강조에 이 언어를 씁니다. 예: <code>-lcpp</code>, <code>-lpython</code></td></tr>
+<tr><td><code>-udl="name"</code></td><td>사용자 정의 언어를 씁니다</td></tr>
+<tr><td><code>-L&lt;code&gt;</code></td><td>인터페이스를 이 언어로 표시합니다. 예: <code>-Lfr</code></td></tr>
+<tr><td><code>-n&lt;line&gt;</code>, <code>-c&lt;column&gt;</code>, <code>-p&lt;position&gt;</code></td><td>이 줄, 열, 바이트 위치로 이동합니다</td></tr>
+<tr><td><code>-x&lt;left&gt;</code>, <code>-y&lt;top&gt;</code></td><td>화면에서 창의 위치를 정합니다</td></tr>
+<tr><td><code>-monitor</code></td><td>모니터링(tail -f)을 켠 상태로 파일을 엽니다</td></tr>
+<tr><td><code>-nosession</code></td><td>세션을 읽지도 쓰지도 않습니다</td></tr>
+<tr><td><code>-notabbar</code></td><td>탭 바를 숨깁니다</td></tr>
+<tr><td><code>-ro</code></td><td>파일을 읽기 전용으로 엽니다</td></tr>
+<tr><td><code>-fullReadOnly</code>, <code>-fullReadOnlySavingForbidden</code></td><td>모든 파일을 읽기 전용으로 엽니다. 두 번째 스위치는 저장도 금지합니다</td></tr>
+<tr><td><code>-systemtray</code></td><td>시스템 트레이에서 시작합니다</td></tr>
+<tr><td><code>-loadingTime</code></td><td>시작하는 데 걸린 시간을 보여 줍니다</td></tr>
+<tr><td><code>-alwaysOnTop</code></td><td>창을 다른 창보다 항상 위에 둡니다</td></tr>
+<tr><td><code>-openSession</code></td><td>파일을 세션 파일로 보고 그 안의 문서를 엽니다</td></tr>
+<tr><td><code>-r</code></td><td><code>*.txt</code> 같은 와일드카드를 하위 폴더에서도 찾습니다</td></tr>
+<tr><td><code>-qn="name"</code>, <code>-qt="text"</code>, <code>-qf="file"</code>, <code>-qSpeed1|2|3</code></td><td>고스트 타이핑: 이스터 에그, 텍스트, 파일 내용을 자동으로 입력합니다</td></tr>
+<tr><td><code>-quickPrint</code></td><td>파일을 인쇄하고 종료합니다</td></tr>
+<tr><td><code>-settingsDir="folder"</code></td><td>이번 실행의 모든 설정 파일을 그 폴더에 둡니다</td></tr>
+<tr><td><code>-openFoldersAsWorkspace</code></td><td>폴더를 폴더를 작업 영역으로 패널에서 엽니다</td></tr>
+<tr><td><code>-titleAdd="text"</code></td><td>제목 표시줄에 텍스트를 덧붙입니다</td></tr>
+<tr><td><code>-pluginMessage="text"</code></td><td>텍스트를 플러그인에 전달합니다</td></tr>
+<tr><td><code>-z</code></td><td>다음 인수를 무시합니다(Windows 메모장을 대체할 때 사용)</td></tr>
+<tr><td><code>-notepadStyleCmdline</code></td><td>메모장처럼 줄의 나머지를 하나의 파일 이름으로 읽습니다</td></tr>
+<tr><td><code>--diff old new</code>, <code>-compare old new</code></td><td><code>new</code>를 <code>old</code>와 비교하여 엽니다(NotepadEX)</td></tr>
+<tr><td><code>--session id</code></td><td>이 id로 저장된 세션을 엽니다(NotepadEX)</td></tr>
+<tr><td><code>--new-window</code></td><td>자체 세션을 가진 빈 창을 엽니다(NotepadEX)</td></tr>
+<tr><td><code>--mcp-stdio</code></td><td>AI 도우미를 위한 MCP 브리지로 실행됩니다(NotepadEX)</td></tr>
+</tbody>
+</table>
+
+<h2>NotepadEX는 한 번에 하나만</h2>
+<p>두 번째로 실행한 <code>notepadex</code>는 파일을 실행 중인 창에 넘기고 종료합니다. 그래서 파일은 항상 열려 있는 창의 탭으로 열립니다. 별도의 NotepadEX를 실행하려면 <code>-multiInst</code>를 덧붙이고, 자체 세션을 가진 다른 창을 열려면 <code>--new-window</code>를 쓰세요.</p>

@@ -1,0 +1,55 @@
+<!--
+title: Git
+seo: Git: zmiany, stage, commit, push, blame
+description: Git w NotepadEX: zmienione linie na marginesie, gałąź na pasku stanu, panel Git do dodawania do indeksu, commitowania, pull i push oraz diff i blame.
+-->
+<p>Gdy plik znajduje się w repozytorium git, NotepadEX pokazuje, co się zmieniło, i pozwala tworzyć commity bez wychodzenia z edytora. Uruchamia w tle program <code>git</code> zainstalowany na komputerze, więc edytor nigdy na niego nie czeka.</p>
+<figure><img src="/docs-img/git-panel.webp" alt="Panel Git po lewej z gałęzią main, przyciskami Pull, Push i Fetch, polem na opis commita oraz listami plików w indeksie i zmienionych, a także znacznikami zmian na marginesie edytora"><figcaption>Panel Git i znaczniki zmian na marginesie.</figcaption></figure>
+
+<h2>Na marginesie i pasku stanu</h2>
+<ul>
+<li>Linie dodane od ostatniego commita są oznaczone na marginesie na zielono, zmienione na niebiesko, a czerwony znacznik pokazuje, gdzie usunięto linie.</li>
+<li><b>Git &gt; Next Change</b> i <b>Previous Change</b> przeskakują między nimi.</li>
+<li>Pasek stanu pokazuje gałąź.</li>
+<li>W panelu Obszar roboczy pliki są kolorowane według stanu w gicie.</li>
+</ul>
+
+<h2>Panel Git</h2>
+<p><b>Widok &gt; Git &gt; Git Panel</b> otwiera panel:</p>
+<ul>
+<li><b>Pull</b>, <b>Push</b> i <b>Fetch</b> u góry, z nazwą gałęzi.</li>
+<li><b>Changes</b>: zmienione pliki, oznaczone M (zmodyfikowany), A (dodany), D (usunięty) lub R (o zmienionej nazwie). <b>Stage</b> dodaje jeden plik do indeksu, a <b>Stage all</b> wszystkie. Kliknij plik, aby go otworzyć.</li>
+<li><b>Staged Changes</b>: zawartość następnego commita. <b>Unstage</b> usuwa jeden plik z indeksu, a <b>Unstage all</b> wszystkie.</li>
+<li>Wpisz opis i kliknij <b>Commit</b>, aby zatwierdzić zmiany z indeksu, lub <b>Commit All</b>, aby dodać do indeksu wszystkie zmiany, także nowe pliki, i je zatwierdzić.</li>
+</ul>
+
+<h2>Historia jednego pliku</h2>
+<p>Menu <b>Widok &gt; Git</b> oraz paleta jako <b>Git: …</b> zawierają też:</p>
+<table>
+<thead><tr><th>Polecenie</th><th>Co robi</th></tr></thead>
+<tbody>
+<tr><td>Diff of Current File</td><td>Zmiany od ostatniego commita, na nowej karcie</td></tr>
+<tr><td>Blame of Current File</td><td>Kto i kiedy ostatnio zmienił każdą linię</td></tr>
+<tr><td>History of Current File</td><td>Commity, które zmieniały plik</td></tr>
+<tr><td>Stage / Unstage Current File</td><td>Bez otwierania panelu</td></tr>
+<tr><td>Refresh</td><td>Ponownie odczytuje repozytorium</td></tr>
+</tbody>
+</table>
+<p>Aby zobaczyć zmiany obok siebie, użyj <b>Widok &gt; Compare &gt; Compare with Last Commit</b>; zobacz <a href="/docs/code/compare/">Compare</a>.</p>
+
+<h2>Czego potrzebujesz</h2>
+<div class="os">
+<div data-os="windows">
+<p>Zainstaluj <a href="https://git-scm.com/download/win">Git for Windows</a>. Dla repozytoriów wewnątrz dystrybucji WSL NotepadEX używa gita tej dystrybucji; zobacz <a href="/docs/code/wsl/">WSL</a>.</p>
+</div><!-- /panel -->
+<div data-os="mac">
+<p>git jest dostarczany z narzędziami wiersza poleceń Apple: uruchom raz <code>xcode-select --install</code> lub zainstaluj go przez Homebrew.</p>
+</div><!-- /panel -->
+<div data-os="linux">
+<p>Zainstaluj git z repozytorium dystrybucji, na przykład <code>sudo apt install git</code>.</p>
+</div><!-- /panel -->
+<div data-os="web">
+<p>Aplikacja webowa nie ma gita.</p>
+</div><!-- /panel -->
+</div><!-- /os -->
+<p>Pull i push korzystają z danych logowania samego gita, tych samych co w wierszu poleceń. Gałęzi, scalania i rebase nie ma jeszcze w NotepadEX: używaj do nich <a href="/docs/code/terminal/">terminala</a>.</p>

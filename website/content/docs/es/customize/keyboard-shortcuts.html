@@ -1,0 +1,43 @@
+<!--
+title: Atajos de teclado y Configurador de accesos directos
+nav: Atajos de teclado
+seo: Atajos de teclado y accesos directos
+description: NotepadEX tiene los atajos de Notepad++. Cambia cualquiera en el Configurador de accesos directos, incluidos macros, comandos de Ejecutar y Scintilla.
+-->
+<p>NotepadEX tiene los atajos de teclado de Notepad++, así que tus dedos ya lo conocen. El único cambio: <kbd>Ctrl+Shift+P</kbd> abre la <a href="/docs/customize/title-bar-and-palette/">paleta de comandos</a> en lugar de reproducir una macro, salvo que desactives la paleta. Todos los atajos se pueden cambiar.</p>
+
+<h2 id="mac">En macOS</h2>
+<div class="os">
+<div data-os="mac" data-label="macOS"><p>Los atajos usan la tecla <kbd>Control</kbd>, como aparece en los menús (<kbd>Ctrl+S</kbd> guarda), no <kbd>Command</kbd>, así que son los mismos que en Windows y Linux.</p></div><!-- /panel -->
+<div data-os="windows,linux,web" data-label="Windows, Linux y web"><p>Los atajos son como en Notepad++. En la aplicación web, el navegador se reserva algunas teclas, como <kbd>Ctrl+N</kbd>, <kbd>Ctrl+T</kbd> y <kbd>Ctrl+W</kbd> en algunos navegadores; para esas, usa el menú o la paleta de comandos.</p></div><!-- /panel -->
+</div><!-- /os -->
+
+<h2 id="common">Atajos habituales</h2>
+<table>
+<thead><tr><th>Teclas</th><th>Comando</th></tr></thead>
+<tbody>
+<tr><td><kbd>Ctrl+Shift+P</kbd></td><td>Paleta de comandos</td></tr>
+<tr><td><kbd>Ctrl+N</kbd>, <kbd>Ctrl+O</kbd>, <kbd>Ctrl+S</kbd></td><td>Nuevo, Abrir, Guardar</td></tr>
+<tr><td><kbd>Ctrl+Tab</kbd></td><td>Documento siguiente</td></tr>
+<tr><td><kbd>Ctrl+F</kbd>, <kbd>Ctrl+H</kbd>, <kbd>Ctrl+Shift+F</kbd></td><td>Buscar, Sustituir, Buscar en archivos</td></tr>
+<tr><td><kbd>F3</kbd>, <kbd>Shift+F3</kbd></td><td>Buscar siguiente, anterior</td></tr>
+<tr><td><kbd>Ctrl+G</kbd></td><td>Ir a la línea</td></tr>
+<tr><td><kbd>Ctrl+D</kbd></td><td>Duplicar la línea o la selección</td></tr>
+<tr><td><kbd>Ctrl+L</kbd>, <kbd>Ctrl+Shift+L</kbd></td><td>Cortar la línea, borrar la línea</td></tr>
+<tr><td><kbd>Ctrl+Shift+Up</kbd>, <kbd>Ctrl+Shift+Down</kbd></td><td>Subir la línea, bajarla</td></tr>
+<tr><td><kbd>Ctrl+Q</kbd></td><td>Alternar comentario</td></tr>
+<tr><td><kbd>Ctrl+Space</kbd></td><td>Completar la palabra o la función</td></tr>
+<tr><td><kbd>Ctrl+F2</kbd>, <kbd>F2</kbd></td><td>Poner o quitar marcador, marcador siguiente</td></tr>
+<tr><td><kbd>Alt</kbd>+arrastrar</td><td>Selección en columna</td></tr>
+<tr><td><kbd>F11</kbd>, <kbd>F12</kbd></td><td>Pantalla completa, Post-It</td></tr>
+</tbody>
+</table>
+
+<h2 id="mapper">Cambiar un atajo</h2>
+<ol class="steps" data-howto="Cambiar un atajo de teclado en NotepadEX">
+<li>Elige <b>Configuración &gt; Configurador de accesos directos...</b>.</li>
+<li>Elige la pestaña: <b>Menú principal</b>, <b>Macros</b>, <b>Comandos de Ejecutar</b>, <b>Comandos de Complementos</b> o <b>Comandos Scintilla</b> (las teclas propias del editor). Escribe en <b>Filtro</b> para encontrar un comando.</li>
+<li>Haz doble clic en él, o selecciónalo y haz clic en <b>Modificar</b>. Marca <b>Ctrl</b>, <b>Alt</b> y <b>Shift</b> según haga falta, elige la tecla y haz clic en <b>Aceptar</b>.</li>
+</ol>
+<p>Un atajo que ya usa otro comando se indica como conflicto en la parte inferior de la ventana. <b>Limpiar</b> quita un atajo, y <b>Borrar</b> elimina una macro o un comando de Ejecutar.</p>
+<p>Los atajos se guardan en <code>shortcuts.xml</code>, en la carpeta de configuración, con el formato de Notepad++, así que puedes copiar los tuyos desde Notepad++. <b>Ejecutar &gt; Validar shortcuts.xml</b> comprueba el archivo después de editarlo a mano.</p>

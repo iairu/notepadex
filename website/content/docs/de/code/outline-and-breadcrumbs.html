@@ -1,0 +1,26 @@
+<!--
+title: Funktionsliste, Gliederung und Breadcrumbs
+nav: Gliederung und Breadcrumbs
+seo: Funktionsliste, Gliederung und Breadcrumbs
+description: Navigieren Sie durch Code mit dem Fenster Funktionsliste, den Breadcrumbs über dem Editor sowie der @-Gliederung und den #-Projektsymbolen der Befehlspalette.
+-->
+<p>NotepadEX zeigt die Struktur einer Datei, also ihre Funktionen, Klassen, Überschriften und Abschnitte, an drei Stellen, die sich eine Gliederung teilen. Die Gliederung stammt bei Sprachen mit Gliederungsabfragen aus dem Syntaxbaum, bei anderen vom Language Server und als letzte Möglichkeit von den Funktionslisten-Parsern von Notepad++.</p>
+
+<h2>Funktionsliste</h2>
+<p><b>Ansicht &gt; Funktionsliste</b> öffnet ein Fenster mit der Gliederung des aktuellen Dokuments. Klicken Sie auf einen Eintrag, um dorthin zu springen. Das Feld oben filtert die Liste beim Tippen, und die Schaltflächen wechseln zwischen der Reihenfolge in der Datei und alphabetischer Sortierung.</p>
+<figure><img src="/docs-img/function-list-lsp.webp" alt="Das Fenster Funktionsliste rechts neben einer Rust-Datei mit der Struktur Point, ihren Feldern und den Funktionen add und main"><figcaption>Die Funktionsliste einer Rust-Datei.</figcaption></figure>
+
+<h2>Breadcrumbs</h2>
+<p>Die Leiste über jeder Ansicht zeigt, wo der Cursor steht: den Pfad der Datei, ab ihrem Arbeitsbereichsordner, wenn sie in einem liegt, gefolgt von den Elementen um den Cursor herum, etwa <code>impl Display for Point › fn fmt</code>. Klicken Sie auf ein Element, um dorthin zu springen, oder auf den Pfad, um die Gliederung der Datei in der Befehlspalette zu öffnen. <b>Ansicht &gt; Breadcrumbs</b> blendet die Leiste ein oder aus.</p>
+<figure><img src="/docs-img/breadcrumbs.webp" alt="Die Breadcrumb-Leiste über einer Rust-Datei mit dem Dateipfad, impl fmt::Display for Point und der Methode fmt sowie einem Tooltip an einem Element"><figcaption>Breadcrumbs über dem Editor.</figcaption></figure>
+
+<h2>Gliederung in der Palette</h2>
+<p>Drücken Sie <kbd>Ctrl+Shift+P</kbd> und tippen Sie <code>@</code>, um die Symbole des Dokuments aufzulisten; tippen Sie weiter, um zu filtern, und drücken Sie <kbd>Enter</kbd>, um dorthin zu springen. Tippen Sie stattdessen <code>#</code>, um die Symbole des ganzen Projekts zu durchsuchen; dafür ist ein <a href="/docs/code/language-servers/">Language Server</a> nötig.</p>
+<figure><img src="/docs-img/outline-palette.webp" alt="Die Befehlspalette nach Eingabe von @ mit pub struct Point, seinen Feldern, impl Display for Point, fn fmt, mod geometry und fn main samt Zeilennummern"><figcaption><code>@</code> listet die Gliederung mit Zeilennummern auf.</figcaption></figure>
+
+<h2>Dokumentenliste und Miniaturansicht</h2>
+<ul>
+<li><b>Ansicht &gt; Dokumentenliste</b> listet die geöffneten Dokumente mit ihrer Endung in einem Fenster auf; klicken Sie auf eines, um dorthin zu wechseln.</li>
+<li><b>Ansicht &gt; Miniaturansicht</b> zeigt das ganze Dokument verkleinert; klicken oder ziehen Sie darin, um zu scrollen.</li>
+</ul>
+<figure><img src="/docs-img/panel-document-list.webp" alt="Das Fenster Dokumentenliste links mit drei geöffneten Dateien und rechts die Miniaturansicht mit dem verkleinerten Code"><figcaption>Links die Dokumentenliste, rechts die Miniaturansicht.</figcaption></figure>

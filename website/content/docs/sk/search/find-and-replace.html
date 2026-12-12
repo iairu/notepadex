@@ -1,0 +1,65 @@
+<!--
+title: Hľadanie a nahrádzanie
+seo: Hľadanie a nahrádzanie textu v NotepadEX
+description: Hľadanie a nahrádzanie v NotepadEX: dialóg Hľadať a jeho možnosti, režimy Normálny a Rozšírený, nahrádzanie vo výbere či vo všetkých dokumentoch a Ísť na.
+-->
+<p>Stlačte <kbd>Ctrl+F</kbd> na hľadanie a <kbd>Ctrl+H</kbd> na nahrádzanie. Obe klávesové skratky otvoria dialóg Hľadať na karte Hľadať alebo Nahradiť a vybraný text, alebo slovo pod kurzorom, už bude v poli <b>Hľadať</b>.</p>
+
+<h2>Hľadanie</h2>
+<ol class="steps" data-howto="Vyhľadajte text v NotepadEX">
+<li>Stlačte <kbd>Ctrl+F</kbd>.</li>
+<li>Do poľa <b>Hľadať</b> napíšte, čo sa má nájsť. Predchádzajúce hľadania sú v jeho zozname.</li>
+<li>Kliknite na <b>Hľadať ďalší</b> alebo stlačte <kbd>Enter</kbd>. Každé stlačenie prejde na ďalšiu zhodu.</li>
+<li>Zatvorte dialóg klávesom <kbd>Esc</kbd> a pokračujte klávesmi <kbd>F3</kbd> (ďalšia) a <kbd>Shift+F3</kbd> (predchádzajúca).</li>
+</ol>
+<p>Ďalšie tlačidlá na karte Hľadať:</p>
+<ul>
+<li><b>Spočítať</b> povie, koľko je zhôd.</li>
+<li><b>Hľadať všetko v aktuálnom dokumente</b> a <b>Hľadať všetko vo všetkých otvorených dok.</b> vypíšu každú zhodu v paneli <a href="/docs/search/search-results/">Výsledky hľadania</a>.</li>
+</ul>
+
+<h2>Možnosti</h2>
+<table>
+<thead><tr><th>Možnosť</th><th>Čo robí</th></tr></thead>
+<tbody>
+<tr><td>Smerom dozadu</td><td>Hľadá nahor namiesto nadol</td></tr>
+<tr><td>Hľadať iba celé slová</td><td>Preskočí zhody vnútri dlhších slov: <code>cat</code> nenájde <code>concatenate</code></td></tr>
+<tr><td>Rozlišovať malé/VEĽKÉ písmená</td><td>Rozlišuje veľké a malé písmená</td></tr>
+<tr><td>Cyklicky</td><td>Pokračuje od druhého konca dokumentu</td></tr>
+<tr><td>Vo výbere</td><td>Hľadá a nahrádza iba vnútri výberu</td></tr>
+<tr><td>Priehľadnosť</td><td>Spraví dialóg priehľadným, vždy alebo pri strate fokusu</td></tr>
+</tbody>
+</table>
+
+<h2>Režimy vyhľadávania</h2>
+<ul>
+<li><b>Normálny</b> nájde text presne tak, ako je napísaný.</li>
+<li><b>Rozšírený</b> rozumie escape sekvenciám: <code>\n</code> (posun riadka), <code>\r</code> (návrat vozíka), <code>\t</code> (tabulátor), <code>\0</code> (NUL), <code>\\</code> a znakom podľa kódu ako <code>\xFF</code>, <code>\d255</code>, <code>\o377</code>, <code>\b11111111</code> alebo <code>￿</code>. Hľadaním <code>\r\n</code> nájdete zalomenia riadkov Windowsu, nahradením <code>,</code> za <code>\n</code> dáte každú položku na vlastný riadok.</li>
+<li><b>Regulárny výraz</b> používa vzory ako <code>^\s+$</code> alebo <code>(\d+)-(\d+)</code>; zaškrtnite <b>. -&gt; nový riadok</b>, aby <code>.</code> mohla prechádzať cez riadky. Pozrite si <a href="/docs/search/regular-expressions/">Regulárne výrazy</a>.</li>
+</ul>
+
+<h2>Nahrádzanie</h2>
+<ol class="steps" data-howto="Nahraďte text v NotepadEX">
+<li>Stlačte <kbd>Ctrl+H</kbd>.</li>
+<li>Vyplňte <b>Hľadať</b> a <b>Nahradiť čím</b>.</li>
+<li>Kliknite na <b>Nahradiť</b>, ak chcete nahradiť aktuálnu zhodu a prejsť na ďalšiu, alebo na <b>Nahradiť všetko</b>, ak chcete nahradiť všetky zhody naraz.</li>
+</ol>
+<p><b>Nahradiť všetko vo všetkých otvorených dok.</b> urobí to isté v každej karte. Každé Nahradiť všetko je jeden krok späť: <kbd>Ctrl+Z</kbd> ho celé vráti.</p>
+<figure><img src="/docs-img/replace-dialog.webp" alt="Dialóg Nahradiť, ktorý hľadá a nahrádza Hello, s tlačidlami Nahradiť, Nahradiť všetko a Nahradiť všetko vo všetkých otvorených dokumentoch" loading="lazy"><figcaption>Nahradiť s možnosťami a režimami vyhľadávania v dolnej časti.</figcaption></figure>
+
+<h2>Rýchle hľadanie bez dialógu</h2>
+<table>
+<thead><tr><th>Príkaz (ponuka Hľadať)</th><th>Klávesy</th><th>Čo robí</th></tr></thead>
+<tbody>
+<tr><td>Vybrať a hľadať ďalší / predchádzajúci</td><td><kbd>Ctrl+F3</kbd> / <kbd>Ctrl+Shift+F3</kbd></td><td>Nájde ďalšiu zhodu vybraného slova</td></tr>
+<tr><td>Hľadať ďalší / predchádzajúci (Volatilne)</td><td><kbd>Ctrl+Alt+F3</kbd> / <kbd>Ctrl+Alt+Shift+F3</kbd></td><td>To isté bez zmeny toho, čo hľadá dialóg Hľadať</td></tr>
+<tr><td>Postupné vyhľadávanie</td><td><kbd>Ctrl+Alt+I</kbd></td><td>Vyhľadávací panel pod editorom, ktorý hľadá počas písania a dokáže zvýrazniť všetky zhody</td></tr>
+<tr><td>Ísť na</td><td><kbd>Ctrl+G</kbd></td><td>Prejde na číslo riadka alebo bajtový posun</td></tr>
+<tr><td>Prejsť na párovú zátvorku</td><td><kbd>Ctrl+B</kbd></td><td>Skáče medzi <code>(</code> a <code>)</code>, <code>[</code> a <code>]</code>, <code>{</code> a <code>}</code></td></tr>
+<tr><td>Vybrať všetko medzi párovými zátvorkami</td><td><kbd>Ctrl+Alt+B</kbd></td><td>Vyberie obsah zátvoriek okolo kurzora</td></tr>
+</tbody>
+</table>
+<p>V <a href="/docs/customize/title-bar-and-palette/">palete príkazov</a> prejde na riadok aj <code>:</code> nasledovaná číslom.</p>
+
+<h2>Nastavenia hľadania</h2>
+<p><b>Predvoľby &gt; Vyhľadávanie</b> určuje správanie dialógu: či vyplní <b>Hľadať</b> z výberu a do koľkých znakov, či veľký výber sám zaškrtne <b>Vo výbere</b>, či zostane otvorený po Hľadať ďalší, či sa nahrádzanie zastaví po poslednej zhode a ako okno s výsledkami hľadania vypisuje zhody.</p>

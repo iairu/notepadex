@@ -1,0 +1,41 @@
+<!--
+title: Terminal
+seo: El terminal integrado de NotepadEX
+description: Abre un shell bajo el editor de NotepadEX: PowerShell, bash, zsh o WSL en un terminal de verdad, con colores, programas a pantalla completa y pestañas.
+-->
+<p><b>Vista &gt; Terminal &gt; Show Terminal</b> abre tu shell en un panel bajo el editor, como en Zed y VS Code. Es un terminal de verdad (ConPTY en Windows, un pseudoterminal en macOS y Linux), así que los colores, los indicadores, <code>vim</code>, <code>htop</code> y otros programas a pantalla completa funcionan, con historial de desplazamiento.</p>
+<figure><img src="/docs-img/terminal.webp" alt="El panel del terminal bajo el editor ejecutando ls con salida en color en una carpeta de proyecto, con el panel Git y la vista previa de Markdown junto al editor"><figcaption>El panel del terminal, acoplado abajo.</figcaption></figure>
+
+<h2>Abrir un terminal</h2>
+<table>
+<thead><tr><th>Comando (Vista &gt; Terminal)</th><th>Qué abre</th></tr></thead>
+<tbody>
+<tr><td>Show Terminal</td><td>Muestra u oculta el panel, con un shell en la carpeta del espacio de trabajo</td></tr>
+<tr><td>New Terminal</td><td>Otro shell, en una pestaña del panel</td></tr>
+<tr><td>Terminal in Document's Folder</td><td>Un shell en la carpeta del archivo actual</td></tr>
+<tr><td>New WSL Terminal</td><td>El shell de la distribución de WSL predeterminada (Windows); la paleta ofrece uno por cada distribución instalada</td></tr>
+<tr><td>Run Selection in Terminal</td><td>Envía al shell el texto seleccionado o la línea actual</td></tr>
+</tbody>
+</table>
+<p>En el panel Carpeta como espacio de trabajo, haz clic derecho en una carpeta y elige <b>Open Terminal Here</b>. Ninguno de estos comandos tiene tecla asignada de forma predeterminada; asígnales una en <a href="/docs/customize/keyboard-shortcuts/">Configuración &gt; Configurador de accesos directos</a>, o usa la paleta de comandos (<code>terminal</code>).</p>
+
+<h2>Qué shell</h2>
+<div class="os">
+<div data-os="windows">
+<p>PowerShell. Una carpeta dentro de una distribución de WSL, como <code>\\wsl.localhost\Ubuntu\home\you</code>, abre en su lugar el shell de esa distribución. Consulta <a href="/docs/code/wsl/">WSL</a>.</p>
+</div><!-- /panel -->
+<div data-os="mac,linux" data-label="macOS y Linux">
+<p>Tu shell de inicio de sesión, según la variable de entorno <code>SHELL</code>, como zsh o bash.</p>
+</div><!-- /panel -->
+<div data-os="web">
+<p>La aplicación web no tiene terminal: un navegador no puede iniciar un shell.</p>
+</div><!-- /panel -->
+</div><!-- /os -->
+
+<h2>Uso</h2>
+<ul>
+<li>La cabecera del panel tiene <b>Copy</b> y <b>New</b>; selecciona texto con el ratón para copiarlo.</li>
+<li>Las teclas van al shell mientras el terminal tiene el foco, así que <kbd>Ctrl+C</kbd> detiene un programa allí. Haz clic en el editor para volver a escribir en el documento.</li>
+<li>El panel se puede acoplar en cualquier lado o dejar flotando, como los demás paneles: arrastra su título o usa su menú ▾.</li>
+<li>Las <a href="/docs/code/tasks/">tareas</a> se ejecutan en sus propios terminales, junto a tus shells.</li>
+</ul>

@@ -1,0 +1,43 @@
+<!--
+title: Klavye kısayolları ve Kısayol Eşleyici
+nav: Klavye kısayolları
+seo: Klavye kısayolları ve Kısayol Eşleyici
+description: NotepadEX, Notepad++'ın klavye kısayollarına sahiptir. Makrolar, Çalıştır komutları ve Scintilla tuşları dahil hepsini Ayarlar > Kısayol Eşleyici'de değiştirin.
+-->
+<p>NotepadEX, Notepad++'ın klavye kısayollarına sahiptir; parmaklarınız onu zaten tanır. Tek değişiklik: paleti kapatmadığınız sürece <kbd>Ctrl+Shift+P</kbd> bir makroyu oynatmak yerine <a href="/docs/customize/title-bar-and-palette/">komut paletini</a> açar. Her kısayol değiştirilebilir.</p>
+
+<h2 id="mac">macOS'ta</h2>
+<div class="os">
+<div data-os="mac" data-label="macOS"><p>Kısayollar menülerde yazdığı gibi <kbd>Command</kbd> değil <kbd>Control</kbd> tuşunu kullanır (<kbd>Ctrl+S</kbd> kaydeder); böylece Windows ve Linux'takiyle aynıdır.</p></div><!-- /panel -->
+<div data-os="windows,linux,web" data-label="Windows, Linux ve web"><p>Kısayollar Notepad++'taki gibidir. Web uygulamasında tarayıcı bazı tuşları kendine ayırır; örneğin bazı tarayıcılarda <kbd>Ctrl+N</kbd>, <kbd>Ctrl+T</kbd> ve <kbd>Ctrl+W</kbd>. Bunlar için menüyü ya da komut paletini kullanın.</p></div><!-- /panel -->
+</div><!-- /os -->
+
+<h2 id="common">Sık kullanılan kısayollar</h2>
+<table>
+<thead><tr><th>Tuşlar</th><th>Komut</th></tr></thead>
+<tbody>
+<tr><td><kbd>Ctrl+Shift+P</kbd></td><td>Komut paleti</td></tr>
+<tr><td><kbd>Ctrl+N</kbd>, <kbd>Ctrl+O</kbd>, <kbd>Ctrl+S</kbd></td><td>Yeni, Aç, Kaydet</td></tr>
+<tr><td><kbd>Ctrl+Tab</kbd></td><td>Sonraki belge</td></tr>
+<tr><td><kbd>Ctrl+F</kbd>, <kbd>Ctrl+H</kbd>, <kbd>Ctrl+Shift+F</kbd></td><td>Bul, Değiştir, Dosyalarda Bul</td></tr>
+<tr><td><kbd>F3</kbd>, <kbd>Shift+F3</kbd></td><td>Sonrakini, öncekini bul</td></tr>
+<tr><td><kbd>Ctrl+G</kbd></td><td>Satıra git</td></tr>
+<tr><td><kbd>Ctrl+D</kbd></td><td>Satırı ya da seçimi çoğalt</td></tr>
+<tr><td><kbd>Ctrl+L</kbd>, <kbd>Ctrl+Shift+L</kbd></td><td>Satırı kes, satırı sil</td></tr>
+<tr><td><kbd>Ctrl+Shift+Up</kbd>, <kbd>Ctrl+Shift+Down</kbd></td><td>Satırı yukarı, aşağı taşı</td></tr>
+<tr><td><kbd>Ctrl+Q</kbd></td><td>Yorumu aç/kapat</td></tr>
+<tr><td><kbd>Ctrl+Space</kbd></td><td>Sözcüğü ya da fonksiyonu tamamla</td></tr>
+<tr><td><kbd>Ctrl+F2</kbd>, <kbd>F2</kbd></td><td>Yer imini aç/kapat, sonraki yer imi</td></tr>
+<tr><td><kbd>Alt</kbd>+sürükleme</td><td>Sütun seçimi</td></tr>
+<tr><td><kbd>F11</kbd>, <kbd>F12</kbd></td><td>Tam ekran, Pencereyi Ekrana Tuttur</td></tr>
+</tbody>
+</table>
+
+<h2 id="mapper">Bir kısayolu değiştirme</h2>
+<ol class="steps" data-howto="NotepadEX'te bir klavye kısayolunu değiştirin">
+<li><b>Ayarlar &gt; Kısayol Eşleyici...</b> öğesini seçin.</li>
+<li>Sekmeyi seçin: <b>Main menu</b>, <b>Macros</b>, <b>Run commands</b>, <b>Plugin commands</b> ya da <b>Scintilla commands</b> (düzenleyicinin kendi tuşları). Bir komutu bulmak için <b>Filter</b> alanına yazın.</li>
+<li>Komuta çift tıklayın ya da seçip <b>Düzenle</b> düğmesine tıklayın. Gerektiği gibi <b>Ctrl</b>, <b>Alt</b> ve <b>Shift</b> kutularını işaretleyin, tuşu seçin ve <b>OK</b> düğmesine tıklayın.</li>
+</ol>
+<p>Başka bir komutun zaten kullandığı bir kısayol, pencerenin altında çakışma olarak bildirilir. <b>Temizle</b> bir kısayolu kaldırır, <b>Sil</b> ise bir makroyu ya da Çalıştır komutunu kaldırır.</p>
+<p>Kısayollar, ayarlar klasöründeki <code>shortcuts.xml</code> dosyasında Notepad++'ın biçiminde tutulur; böylece kendi kısayollarınızı Notepad++'tan kopyalayabilirsiniz. <b>Çalıştır &gt; shortcuts.xml Dosyasını Doğrula</b>, dosyayı elle düzenledikten sonra denetler.</p>

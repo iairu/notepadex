@@ -1,0 +1,43 @@
+<!--
+title: Tastenkürzel und Tastenkombinationen verwalten
+nav: Tastenkürzel
+seo: Tastenkürzel und Tastenkombinationen verwalten
+description: NotepadEX hat die Tastenkürzel von Notepad++. Ändern Sie jedes unter Einstellungen > Tastenkombinationen, auch für Makros und Scintilla.
+-->
+<p>NotepadEX hat die Tastenkürzel von Notepad++, Ihre Finger kennen es also schon. Die eine Änderung: <kbd>Ctrl+Shift+P</kbd> öffnet die <a href="/docs/customize/title-bar-and-palette/">Befehlspalette</a>, statt ein Makro abzuspielen, außer Sie schalten die Palette ab. Jedes Tastenkürzel lässt sich ändern.</p>
+
+<h2 id="mac">Unter macOS</h2>
+<div class="os">
+<div data-os="mac" data-label="macOS"><p>Tastenkürzel verwenden die Taste <kbd>Control</kbd>, wie in den Menüs angegeben (<kbd>Ctrl+S</kbd> speichert), nicht <kbd>Command</kbd>, und sind damit dieselben wie unter Windows und Linux.</p></div><!-- /panel -->
+<div data-os="windows,linux,web" data-label="Windows, Linux und Web"><p>Die Tastenkürzel sind wie in Notepad++. In der Web-App behält der Browser einige Tasten für sich, in manchen Browsern etwa <kbd>Ctrl+N</kbd>, <kbd>Ctrl+T</kbd> und <kbd>Ctrl+W</kbd>; verwenden Sie dafür das Menü oder die Befehlspalette.</p></div><!-- /panel -->
+</div><!-- /os -->
+
+<h2 id="common">Häufige Tastenkürzel</h2>
+<table>
+<thead><tr><th>Tasten</th><th>Befehl</th></tr></thead>
+<tbody>
+<tr><td><kbd>Ctrl+Shift+P</kbd></td><td>Befehlspalette</td></tr>
+<tr><td><kbd>Ctrl+N</kbd>, <kbd>Ctrl+O</kbd>, <kbd>Ctrl+S</kbd></td><td>Neu, Öffnen, Speichern</td></tr>
+<tr><td><kbd>Ctrl+Tab</kbd></td><td>Nächstes Dokument</td></tr>
+<tr><td><kbd>Ctrl+F</kbd>, <kbd>Ctrl+H</kbd>, <kbd>Ctrl+Shift+F</kbd></td><td>Suchen, Ersetzen, In Dateien suchen</td></tr>
+<tr><td><kbd>F3</kbd>, <kbd>Shift+F3</kbd></td><td>Weitersuchen, rückwärts suchen</td></tr>
+<tr><td><kbd>Ctrl+G</kbd></td><td>Gehe zu Zeile</td></tr>
+<tr><td><kbd>Ctrl+D</kbd></td><td>Zeile oder Auswahl duplizieren</td></tr>
+<tr><td><kbd>Ctrl+L</kbd>, <kbd>Ctrl+Shift+L</kbd></td><td>Zeile ausschneiden, Zeile löschen</td></tr>
+<tr><td><kbd>Ctrl+Shift+Up</kbd>, <kbd>Ctrl+Shift+Down</kbd></td><td>Zeile nach oben, nach unten verschieben</td></tr>
+<tr><td><kbd>Ctrl+Q</kbd></td><td>Kommentar umschalten</td></tr>
+<tr><td><kbd>Ctrl+Space</kbd></td><td>Wort oder Funktion vervollständigen</td></tr>
+<tr><td><kbd>Ctrl+F2</kbd>, <kbd>F2</kbd></td><td>Lesezeichen umschalten, nächstes Lesezeichen</td></tr>
+<tr><td><kbd>Alt</kbd>+Ziehen</td><td>Spaltenauswahl</td></tr>
+<tr><td><kbd>F11</kbd>, <kbd>F12</kbd></td><td>Vollbild, Post-it</td></tr>
+</tbody>
+</table>
+
+<h2 id="mapper">Ein Tastenkürzel ändern</h2>
+<ol class="steps" data-howto="Ein Tastenkürzel in NotepadEX ändern">
+<li>Wählen Sie <b>Einstellungen &gt; Tastenkombinationen verwalten …</b>.</li>
+<li>Wählen Sie den Reiter: <b>Hauptmenü</b>, <b>Makros</b>, <b>Ausführen</b>, <b>Plugin-Befehle</b> oder <b>Scintilla-Befehle</b> (die Tasten des Editors selbst). Tippen Sie in <b>Filter</b>, um einen Befehl zu finden.</li>
+<li>Doppelklicken Sie darauf oder wählen Sie ihn aus und klicken Sie auf <b>Ändern</b>. Setzen Sie Häkchen bei <b>Ctrl</b>, <b>Alt</b> und <b>Shift</b> nach Bedarf, wählen Sie die Taste und klicken Sie auf <b>OK</b>.</li>
+</ol>
+<p>Ein Tastenkürzel, das bereits ein anderer Befehl verwendet, wird unten im Fenster als Konflikt gemeldet. <b>Löschen</b> entfernt ein Tastenkürzel, und <b>Entfernen</b> löscht ein Makro oder einen Ausführen-Befehl.</p>
+<p>Tastenkürzel werden in <code>shortcuts.xml</code> im Einstellungsordner im Format von Notepad++ gespeichert, sodass Sie Ihre aus Notepad++ übernehmen können. <b>Ausführen &gt; Datei 'shortcuts.xml' prüfen</b> prüft die Datei, nachdem Sie sie von Hand bearbeitet haben.</p>

@@ -1,0 +1,23 @@
+<!--
+title: 独自の Dropbox アプリを使う
+nav: 独自の Dropbox アプリ
+seo: 独自の Dropbox アプリで同期する
+description: 無料の Dropbox アプリを自分で登録してそのキーを NotepadEX に設定すれば、組み込みのアプリがアカウント数の上限に達しても Dropbox 同期を使い続けられます。
+-->
+<p>NotepadEX は、プロジェクトが登録した Dropbox の「アプリ」を通じて Dropbox と連携します。このアプリが Dropbox の本番承認を待っている間、Dropbox が連携を許可するのは合計 500 アカウントまでです。この上限に左右されないよう、数分で無料の Dropbox アプリを自分で登録し、NotepadEX にそのアプリを通じて連携させることができます。</p>
+<figure><img src="/docs-img/dropbox-own-app.webp" alt="Your own Dropbox app を開いた Dropbox Sync ウィンドウ。4 つの手順、Copy ボタン付きの 2 つのリダイレクトアドレス、アプリキーの入力欄がある"><figcaption>設定 &gt; Dropbox Sync &gt; Your own Dropbox app。</figcaption></figure>
+
+<h2>アプリを登録する</h2>
+<ol class="steps" data-howto="NotepadEX の同期に独自の Dropbox アプリを使う">
+<li>NotepadEX で <b>設定 &gt; Dropbox Sync...</b> を選び、<b>Your own Dropbox app</b> を開きます。Dropbox と連携済みの場合は、先に <b>Unlink</b> してください。アプリは連携していない間しか変更できません。</li>
+<li><a href="https://www.dropbox.com/developers/apps/create" rel="noopener">Dropbox App Console</a> を開き、<b>Scoped access</b>、<b>App folder</b> を選んで、名前に「Dropbox」を含まないアプリを作成します。たとえば <code>NotepadEX sync Alex</code> です。</li>
+<li><b>Permissions</b> タブで <code>files.metadata.read</code>、<code>files.content.read</code>、<code>files.content.write</code> にチェックを入れ、<b>Submit</b> をクリックします。</li>
+<li><b>Settings</b> タブの <b>OAuth 2 &gt; Redirect URIs</b> に、NotepadEX に表示されているとおりの 2 つのアドレス <code>http://127.0.0.1:48735/</code> と <code>https://www.notepadex.com/app/</code> を追加します（<b>Copy</b> ボタンを使ってください）。<b>Allow public clients (Implicit Grant &amp; PKCE)</b> は許可したままにします。アプリシークレットは不要です。</li>
+<li>Settings タブの <b>App key</b> をコピーして NotepadEX に貼り付け、<b>Use this app</b> をクリックします。</li>
+<li>いつもどおり <b>Link Dropbox...</b> をクリックします。</li>
+</ol>
+<p>以後、文書は <code>Dropbox/Apps/&lt;your app's name&gt;</code> に保存されます。自分のアプリは開発ステータスのままですが、それでも最大 500 アカウントまで連携できるので、自分のデバイスには十分です。</p>
+
+<h2>すべてのデバイスで同じキーが必要</h2>
+<p>連携は、それを作成したアプリに属し、アプリごとに専用のフォルダーがあります。そのため、文書を共有するすべてのデバイス（Web アプリも含む）で自分のアプリキーが必要です。それぞれで最後の 2 つの手順を繰り返してください。キーは設定フォルダーの <code>dropbox-app-key.json</code>、Web アプリではブラウザーのストレージに保存されます。</p>
+<p><b>Use the built-in app</b> で NotepadEX のアプリに戻ります。上部の <b>In use:</b> の行に、使用中のアプリが表示されます。</p>

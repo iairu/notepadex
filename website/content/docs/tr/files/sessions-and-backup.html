@@ -1,0 +1,45 @@
+<!--
+title: Oturumlar, anlık görüntüler ve yedekler
+nav: Oturumlar ve yedekleme
+seo: Oturumlar, oturum anlık görüntüleri ve yedekler
+description: NotepadEX'in dosyalarınızı nasıl yeniden açtığı ve kaydedilmemiş değişiklikleri açılışlar arasında koruduğu, oturum dosyaları ve üzerine yazılmadan önce alınan .bak kopyaları.
+-->
+<p>NotepadEX'i bazıları hiç kaydedilmemiş bir düzine sekme açıkken kapatın; bir dahaki sefere hepsini, imleç bıraktığınız yerde olacak şekilde yeniden açar. Bu sayfa, bunun arkasındaki <b>Ayarlar &gt; Tercihler &gt; Yedekleme</b> ayarlarını ve kendiniz kaydedip yükleyebileceğiniz oturum dosyalarını açıklar.</p>
+
+<figure><img src="/docs-img/prefs-backup.webp" alt="Tercihler'in Yedekleme sayfası: geçerli oturumu hatırla, 7 saniyede bir anlık görüntü oturumu ve dönemsel yedekleme, yedekleme yolu ve Kayıtta Yedekle"><figcaption>Tercihler &gt; Yedekleme.</figcaption></figure>
+
+<h2 id="remember">Oturumu hatırlama</h2>
+<p><b>Geçerli oturumu sonraki açılışta hatırla</b> (varsayılan olarak açık), NotepadEX'i kapattığınızda açık olan dosyaları aynı sırayla, kodlamaları, satır sonları ve imleç konumlarıyla yeniden açar.</p>
+<p><b>Önceki oturumdan erişilemeyen dosyaları hatırla</b>, başlangıçta bulunamayan bir dosyanın, örneğin takılı olmayan bir sürücüdeki bir dosyanın sekmesini atmak yerine tutar.</p>
+<p>Bir kereliğine son oturum olmadan başlatmak için <code>notepadex -nosession</code> çalıştırın.</p>
+
+<h2 id="snapshot">Oturum anlık görüntüsü ve dönemsel yedekleme</h2>
+<p><b>Anlık görüntü oturumunu ve dönemsel yedeklemeyi etkinleştir</b> açıkken (varsayılan), NotepadEX kaydedilmemiş değişikliklerinizi ve hiç kaydedilmemiş belgeleri de birkaç saniyede bir (varsayılan olarak 7; onay kutusunun yanında ayarlanır) saklar. Bu durumda çıkarken kaydedip kaydetmeyeceğiniz sorulmaz: bir çökme ya da elektrik kesintisinden sonra bile her şey olduğu gibi, hâlâ kaydedilmemiş olarak geri gelir.</p>
+<div class="os">
+<div data-os="windows" data-label="Windows"><p>Anlık görüntü, <b>Yedekleme yolu</b> olarak salt okunur gösterilen <code>%APPDATA%\NotepadEX\sessions\</code> içinde tutulur.</p></div><!-- /panel -->
+<div data-os="mac" data-label="macOS"><p>Anlık görüntü, <b>Yedekleme yolu</b> olarak salt okunur gösterilen <code>~/Library/Application Support/NotepadEX/sessions/</code> içinde tutulur.</p></div><!-- /panel -->
+<div data-os="linux" data-label="Linux"><p>Anlık görüntü, <b>Yedekleme yolu</b> olarak salt okunur gösterilen <code>~/.config/notepadex/sessions/</code> içinde tutulur.</p></div><!-- /panel -->
+<div data-os="web" data-label="Web uygulaması"><p>Web uygulaması her zaman böyle çalışır: sekmeleriniz ve kaydedilmemiş metniniz tarayıcının bu site için depolama alanında tutulur. Tarayıcıda sitenin verilerini temizlemek bunları siler.</p></div><!-- /panel -->
+</div><!-- /os -->
+<p>Anlık görüntüyü kapatırsanız NotepadEX yeniden klasik bir düzenleyici gibi davranır: kapatırken kaydedilmemiş her belge için sorar.</p>
+
+<h2 id="session-files">Oturum dosyalarını kaydetme ve yükleme</h2>
+<p>Bir oturum dosyası bir dizi açık dosyayı listeler; böylece bütün projeler arasında geçiş yapabilirsiniz. <b>Dosya &gt; Oturumu Kaydet...</b> açık sekmeleri bir dosyaya yazar, <b>Dosya &gt; Oturum Yükle...</b> ise bir oturumun dosyalarını açar. Biçim Notepad++'ınkidir; bu yüzden Notepad++ oturumları da yüklenir.</p>
+<p>Bir oturum dosyasıyla başlatmak için onu <code>-openSession</code> ile verin: <code>notepadex -openSession work.session</code>. Açık sekmelerinizi başka bir bilgisayara taşımak için <a href="/docs/sync/synced-sessions/">eşitlenmiş oturumları</a> kullanın.</p>
+
+<h2 id="backup-on-save">Kayıtta yedekleme</h2>
+<p><b>Kayıtta Yedekle</b>, Kaydet bir dosyanın üzerine yazmadan hemen önce dosyanın kopyasını alır:</p>
+<table>
+<thead><tr><th>Seçenek</th><th>Kopya</th></tr></thead>
+<tbody>
+<tr><td>Hiçbiri</td><td>Kopya yok (varsayılan)</td></tr>
+<tr><td>Basit yedekleme</td><td>Dosyanın yanında, her kayıtta yenilenen <code>name.bak</code></td></tr>
+<tr><td>Ayrıntılı yedekleme</td><td>Dosyanın yanında, her kayıt için yeni bir <code>nppBackup/name.YYYY-MM-DD_HHMMSS.bak</code></td></tr>
+</tbody>
+</table>
+<p>Kopyaları başka bir yerde tutmak için <b>Özel yedekleme dizini</b> kutusunu işaretleyin ve bir klasör seçin. Göz atabileceğiniz ve karşılaştırabileceğiniz bir kayıt geçmişi için <a href="/docs/files/local-history/">yerel geçmiş</a> genellikle daha kullanışlıdır.</p>
+
+<h2 id="network-paths">Ağ yolları</h2>
+<p>Windows'ta bir ağ paylaşımındaki (<code>\\server\share\...</code>) bir dosyayı açmak, Windows'un o sunucuda hesabınızla oturum açmasına yol açar; bu da kimlik bilgilerinizi güvenmediğiniz bir sunucuya verebilir. Bu yüzden NotepadEX, Notepad++ gibi, böyle bir dosyayı kendiliğinden açmadan önce bir <b>Ağ Yolu Uyarısı</b> ile sorar: başlangıçta son oturumdan, <b>Dosya &gt; Oturum Yükle</b> ile, bir Proje Paneli çalışma alanından ya da bir <code>file://</code> bağlantısından. <b>Dosya &gt; Aç</b> ile ya da komut satırında kendiniz açtığınız dosyalar sormadan açılır.</p>
+<figure><img src="/docs-img/network-path-warning.webp" alt="Bir ağ paylaşımından dosya yüklenip yüklenmeyeceğini soran Ağ Yolu Uyarısı iletişim kutusu"><figcaption>Ağ Yolu Uyarısı.</figcaption></figure>
+<p>Yanıtlarınız, her zaman izin verdiğiniz sunucular dahil, ayarlar klasöründeki <code>serverWhiteList.xml</code> dosyasında tutulur.</p>

@@ -1,0 +1,27 @@
+<!--
+title: Historique local
+seo: Historique local : chaque enregistrement gardé
+new: 0.2.8
+description: NotepadEX garde une copie de chaque enregistrement d’un fichier. Parcourez les versions, comparez, restaurez, ou désactivez l’historique.
+-->
+<p>Chaque fois que vous enregistrez un fichier, NotepadEX en garde une copie, comme le fait l’historique local de VS Code. Cela fonctionne pour n’importe quel fichier, qu’il soit dans git ou non : une version antérieure est donc là même si vous ne l’avez jamais validée.</p>
+<figure><img src="/docs-img/local-history.webp" alt="La liste Local History d’un fichier, avec ses versions enregistrées de la plus récente à la plus ancienne et des boutons pour en comparer, restaurer ou supprimer une"><figcaption>Fichier &gt; Local History &gt; Show Versions of This File.</figcaption></figure>
+
+<h2>Parcourir les versions d’un fichier</h2>
+<ol class="steps" data-howto="Restaurer une version antérieure d’un fichier dans NotepadEX">
+<li>Ouvrez le fichier et choisissez <b>Fichier &gt; Local History &gt; Show Versions of This File…</b>.</li>
+<li>La liste affiche ses versions enregistrées, la plus récente en premier, avec la date de chaque enregistrement.</li>
+<li>Choisissez-en une, puis <b>Compare with Document</b> pour la voir à côté du document dans <a href="/docs/code/compare/">Comparer</a>, <b>Restore</b> pour remettre son texte dans le document, ou <b>Delete</b> pour la supprimer.</li>
+</ol>
+<p>Une restauration est une étape que vous pouvez annuler avec <kbd>Ctrl+Z</kbd>, et le document n’est pas enregistré tant que vous ne l’enregistrez pas.</p>
+<p><b>Fichier &gt; Local History &gt; Compare with Previous Version</b> ouvre directement une comparaison avec l’avant-dernier enregistrement : le moyen le plus rapide de voir ce que vous avez changé la dernière fois.</p>
+
+<h2>Ce qui est conservé</h2>
+<ul>
+<li>Chaque fichier garde ses 50 versions les plus récentes.</li>
+<li>Un enregistrement fait moins de 10 secondes après le précédent le remplace : enregistrer encore et encore ne chasse donc pas les versions plus anciennes.</li>
+<li>Les fichiers de plus de 1 Mo ne sont pas conservés.</li>
+<li>Les versions se trouvent dans le dossier <code>history</code> du dossier des paramètres, un dossier par fichier.</li>
+</ul>
+<p>Pour ne plus conserver de versions, décochez <b>Fichier &gt; Local History &gt; Keep Local History</b>. Les commandes sont aussi dans la <a href="/docs/customize/title-bar-and-palette/">palette de commandes</a> : tapez <code>history</code>.</p>
+<div class="callout"><p>L’historique local a besoin du dossier des paramètres sur votre ordinateur : il est donc dans le programme de bureau et pas dans l’application web.</p></div>

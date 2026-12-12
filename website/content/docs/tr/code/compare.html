@@ -1,0 +1,35 @@
+<!--
+title: Dosyaları karşılaştırma
+nav: Karşılaştırma
+seo: NotepadEX'te iki dosyayı yan yana karşılaştırın
+description: NotepadEX'te bir belgeyi kayıtlı dosyasıyla, başka bir belgeyle, panoyla, herhangi bir dosyayla ya da son git commit'iyle sözcük düzeyinde yan yana karşılaştırın.
+-->
+<p><b>Görünüm &gt; Compare</b>, bir belgeyi başka bir metnin yanında, satırları hizalanmış ve farkları renklendirilmiş olarak gösterir; tıpkı Zed'in ve VS Code'un fark görünümleri gibi. Eklenti gerekmez.</p>
+<figure><img src="/docs-img/compare.webp" alt="Yan yana iki Rust dosyası: solda kırmızıyla silinen satırlar, sağda yeşille eklenen satırlar, vurgulanmış değişen sözcükler ve sağ kenarda bir değişiklik cetveli"><figcaption>Sözcük düzeyinde değişikliklerle yan yana karşılaştırma.</figcaption></figure>
+
+<h2>Neyle karşılaştırılır</h2>
+<table>
+<thead><tr><th>Komut (Görünüm &gt; Compare)</th><th>Diğer taraf</th></tr></thead>
+<tbody>
+<tr><td>Compare with Document</td><td>Listeden seçilen başka bir açık belge; düzenlerken ikisi de canlı kalır</td></tr>
+<tr><td>Compare with Saved File</td><td>Diskteki dosya: kaydettikten sonra değiştirdikleriniz</td></tr>
+<tr><td>Compare with Clipboard</td><td>Panodaki metin</td></tr>
+<tr><td>Compare Selection with Clipboard</td><td>Yalnızca seçim, panoya karşı</td></tr>
+<tr><td>Compare with File</td><td>Seçtiğiniz herhangi bir dosya</td></tr>
+<tr><td>Compare with Last Commit</td><td>Dosyanın git'teki son commit edilmiş hâli (masaüstü)</td></tr>
+</tbody>
+</table>
+<p>Bir terminalden <code>notepadex --diff old.txt new.txt</code> komutu karşılaştırmayı hemen açar; bu sayede NotepadEX'i git'in fark aracı olarak da kullanabilirsiniz.</p>
+
+<h2>Karşılaştırmayı okumak ve kullanmak</h2>
+<ul>
+<li>Diğer metin solda, sizin belgeniz sağdadır; <b>Swap Sides</b> tarafları değiştirir.</li>
+<li>Silinen satırlar kırmızı, eklenen satırlar yeşildir; değişen satırlar değişen sözcükleri vurgulanmış olarak iki tarafta da görünür, bir tarafta satır olmayan yerlerde taralı boşluklar durur.</li>
+<li><b>Next Change</b> (<kbd>Alt+Down</kbd>) ve <b>Previous Change</b> (<kbd>Alt+Up</kbd>) değişiklikler arasında gezinir; sağdaki cetvel hepsini gösterir.</li>
+<li>Bir değişikliği diğer taraftan belgenize kopyalamak için sütunların arasındaki oka tıklayın.</li>
+<li><b>Ignore Whitespace</b> ve <b>B/k harfleri atla</b>, neyin değişiklik sayılacağını belirler.</li>
+<li>Orada düzenlemeye dönmek için belgenizin bir satırına çift tıklayın ya da <kbd>Esc</kbd> tuşuna basın; <b>Close Compare</b> karşılaştırmayı sonlandırır.</li>
+</ul>
+
+<h2>Eski bir sürümle karşılaştırma</h2>
+<p><a href="/docs/files/local-history/">Yerel geçmiş</a>, her dosyanın önceki kayıtlarını saklar. <b>Dosya &gt; Local History &gt; Compare with Previous Version</b>, belgeyi sondan bir önceki kayıtla karşılaştırır.</p>

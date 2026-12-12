@@ -1,0 +1,48 @@
+<!--
+title: Dossier en tant qu’espace de travail et Panneaux de projet
+nav: Espace de travail et projets
+seo: Espace de travail et Panneaux de projet
+description: Ouvrez un dossier en espace de travail pour parcourir, créer, renommer et supprimer des fichiers, ou regroupez-en dans un Panneau de projet.
+-->
+<p>NotepadEX a deux façons de garder les fichiers d’un projet à portée de main. <b>Dossier en tant qu’espace de travail</b> affiche des dossiers du disque sous forme d’arborescence. Les trois <b>Panneaux de projet</b> contiennent des espaces de travail : des listes de fichiers que vous composez vous-même, où que se trouvent les fichiers.</p>
+<figure><img src="/docs-img/panel-workspace-map.webp" alt="Le panneau Dossier en tant qu’espace de travail affichant les dossiers et fichiers d’un projet à gauche de l’éditeur"><figcaption>Le panneau Dossier en tant qu’espace de travail.</figcaption></figure>
+
+<h2>Ouvrir un dossier en tant qu’espace de travail</h2>
+<div class="os">
+<div data-os="windows,mac,linux" data-label="Bureau">
+<ol class="steps" data-howto="Ouvrir un dossier en tant qu’espace de travail dans NotepadEX">
+<li>Choisissez <b>Fichier &gt; Ouvrir le dossier en tant qu’espace de travail...</b>, ou déposez un dossier sur la fenêtre.</li>
+<li>Choisissez le dossier. Le panneau <b>Dossier en tant qu’espace de travail</b> s’ouvre avec son arborescence.</li>
+<li>Double-cliquez sur un fichier pour l’ouvrir. Ouvrez d’autres dossiers de la même façon : chacun devient une autre racine de l’arborescence.</li>
+</ol>
+<p>Depuis un terminal, <code>notepadex -openFoldersAsWorkspace ~/src/app</code> fait de même. Faites un clic droit sur un onglet et choisissez <b>Open into &gt; Ouvrir le répertoire du fichier dans Dossier en tant qu’espace de travail</b> pour ajouter le dossier de ce fichier.</p>
+</div><!-- /panel -->
+<div data-os="web" data-label="Application web">
+<p>L’application web ne peut pas lire les dossiers de votre ordinateur : Dossier en tant qu’espace de travail n’y est donc pas disponible. Ouvrez plutôt des fichiers un par un avec <b>Fichier &gt; Ouvrir...</b>.</p>
+</div><!-- /panel -->
+</div><!-- /os -->
+<p>Le fait qu’un dossier déposé sur la fenêtre s’ouvre comme espace de travail ou ouvre tous ses fichiers se règle dans <b>Paramètres &gt; Préférences &gt; Dossier par défaut</b>.</p>
+
+<h2>Créer, renommer et supprimer des fichiers</h2>
+<p>Le panneau de Notepad++ permet seulement de parcourir. Dans NotepadEX, faites un clic droit sur un dossier ou un fichier de l’arborescence pour :</p>
+<ul>
+<li><b>New File...</b> et <b>New Folder...</b>, créés dans le dossier sur lequel vous avez cliqué ;</li>
+<li><b>Rename...</b> et <b>Delete</b> (un fichier ouvert dans un onglet est renommé avec lui) ;</li>
+<li><b>Copy Path</b> et <b>Copy File Name</b> ;</li>
+<li><b>Open Terminal Here</b>, qui ouvre le <a href="/docs/code/terminal/">terminal</a> dans ce dossier ;</li>
+<li><b>Reveal in File Manager</b>, qui l’affiche dans l’Explorateur, le Finder ou votre gestionnaire de fichiers.</li>
+</ul>
+<p>Dans un dépôt git, les noms sont colorés selon leur <a href="/docs/code/git/">état git</a>, comme dans Zed et VS Code. Les liens symboliques ne sont suivis que si <b>Préférences &gt; Divers</b> l’autorise.</p>
+
+<h2>Panneaux de projet</h2>
+<p><b>Affichage &gt; Projet &gt; Panneau de projet #1</b> (les 2 et 3 fonctionnent de la même façon) ouvre un panneau qui contient un fichier d’espace de travail au format de Notepad++ : les espaces de travail créés dans Notepad++ s’ouvrent tels quels.</p>
+<ul>
+<li>Le menu <b>Espace de travail</b> du panneau propose <b>Nouvel espace de travail</b>, <b>Ouvrir espace de travail...</b>, <b>Recharger l’espace de travail</b>, <b>Enregistrer</b>, <b>Enregistrer sous...</b>, <b>Enregistrer une copie...</b> et <b>Ajouter un nouveau projet</b>.</li>
+<li>Faites un clic droit sur un projet ou sur l’un de ses dossiers pour <b>Nouveau dossier</b>, <b>Ajouter un (des) fichier(s)...</b>, <b>Ajouter les fichiers à partir d’un dossier...</b>, <b>Add Current Document</b>, <b>Renommer</b>, <b>Déplacer vers le haut</b>, <b>Déplacer vers le bas</b> et <b>Supprimer</b>.</li>
+<li>Les dossiers d’un projet ne sont que des groupes : ils n’ont pas à correspondre à des dossiers du disque.</li>
+</ul>
+<div class="callout warn"><p>Sous Windows, NotepadEX demande confirmation avant d’ouvrir un fichier d’espace de travail sur un partage réseau (<code>\\server\share</code>), car l’ouvrir vous connecte à ce serveur. Voir <a href="/docs/files/sessions-and-backup/#network-paths">Chemins réseau</a>.</p></div>
+
+<h2>Les autres panneaux</h2>
+<p>Dossier en tant qu’espace de travail et les Panneaux de projet côtoient le <b>Commutateur de documents</b>, le <b>Plan du document</b>, la <b>Liste des fonctions</b>, l’<b>Historique du presse-papiers</b> et le <b>Panneau des codes ASCII</b>. Tous s’ancrent sur n’importe quel côté de la fenêtre ou flottent ; voir <a href="/docs/files/windows-and-tabs/#panels">Panneaux</a>.</p>
+<figure><img src="/docs-img/panel-document-list.webp" alt="Le panneau Commutateur de documents listant les documents ouverts avec leurs noms et extensions"><figcaption>Le panneau Commutateur de documents.</figcaption></figure>

@@ -1,0 +1,47 @@
+<!--
+title: Zed eklentileri
+seo: NotepadEX'e Zed eklentileri kurun
+description: Extensions Manager ile NotepadEX'te Zed eklentilerine göz atın ve kurun: temalar, diller, tree-sitter gramerleri, dil sunucuları, eğik çizgi komutları ve daha fazlası.
+-->
+<p>NotepadEX, <a href="https://zed.dev/extensions" rel="noopener">Zed</a>'in eklentilerini aynı kayıt deposundan, aynı biçimde kurar. Bir eklentinin getirdiklerinin çoğu NotepadEX'te Zed'deki gibi çalışır.</p>
+<figure><img src="/docs-img/extensions-manager.webp" alt="Extensions Manager'ın Installed sekmesi: Catppuccin, Dracula ve Ruby, her birinin altında temaları listelenmiş"><figcaption>Extensions Manager.</figcaption></figure>
+
+<h2 id="install">Bir eklenti kurma</h2>
+<ol class="steps" data-howto="NotepadEX'e bir Zed eklentisi kurun">
+<li><b>Extensions &gt; Extensions Manager...</b> öğesini seçin.</li>
+<li><b>Browse</b> sekmesini açın, <b>Search extensions</b> alanına bir ad yazın ve <kbd>Enter</kbd> tuşuna basın. Yanındaki açılır liste (<b>Everything</b>), listeyi bir eklentinin sağladığı şeye, örneğin temalara ya da dil sunucularına göre daraltır.</li>
+<li><b>Install</b> düğmesine tıklayın. Kurulduğunda durum satırı bunu bildirir.</li>
+</ol>
+<p><b>Installed</b> sekmesi eklentilerinizi, her birinin getirdikleriyle birlikte listeler. Daha yeni bir sürüm çıktığında <b>Update</b> görünür; <b>Disable</b>, <b>Enable</b> ve <b>Uninstall</b> adlarının söylediğini yapar. Eklentiler menüsündeki Eklentiler Yöneticisi aynı eklentileri Notepad++'ın iletişim kutusunda yönetir.</p>
+
+<h2 id="provides">Bir eklenti neler getirebilir</h2>
+<table>
+<thead><tr><th>Sağladığı</th><th>NotepadEX'te</th></tr></thead>
+<tbody>
+<tr><td>Temalar</td><td>Tüm pencereyi renklendirir; <a href="/docs/extensions/themes-and-icon-themes/">Extensions &gt; Theme</a> içinden birini seçin</td></tr>
+<tr><td>Simge temaları</td><td>Sekme çubuğunda, Dosya Listesi'nde ve Çalışma Alanı Olarak Klasör'de dosya ve klasör simgeleri</td></tr>
+<tr><td>Diller</td><td>Dosyaların tanınması için dosya adı sonekleri, yorum işaretleri ve sekme ayarları</td></tr>
+<tr><td>Gramerler</td><td>Eklentinin dillerini <a href="/docs/code/syntax-highlighting/">vurgulayan</a> tree-sitter gramerleri</td></tr>
+<tr><td>Dil sunucuları</td><td>Eklenti tarafından bulunur ya da indirilir ve <a href="/docs/code/language-servers/">dil sunucusu</a> olarak başlatılır</td></tr>
+<tr><td>Eğik çizgi komutları</td><td>Komut paletinden çalıştırılır; bkz. <a href="/docs/extensions/slash-commands/">Eğik çizgi komutları</a></td></tr>
+<tr><td>Bağlam sunucuları</td><td><a href="/docs/integrations/context-servers/">Extensions &gt; Context Servers</a> içinden başlatılan MCP sunucuları</td></tr>
+<tr><td>Hata ayıklama bağdaştırıcıları</td><td><a href="/docs/code/debugger/">Hata ayıklayıcı</a> tarafından kullanılır</td></tr>
+<tr><td>Kod parçacıkları</td><td>Okunur ve Extensions Manager'da listelenir, henüz kullanılmaz</td></tr>
+</tbody>
+</table>
+
+<h2 id="menu">Extensions menüsü</h2>
+<ul>
+<li><b>Extensions Manager...</b>: eklentilere göz atın, kurun ve yönetin.</li>
+<li><b>Install Dev Extension...</b>: yazmakta olduğunuz bir eklentiyi denemek için <code>extension.toml</code> içeren bir klasörden eklenti kurun.</li>
+<li><b>Open Extensions Folder</b> ve <b>Reload Extensions</b>.</li>
+<li><b>Extension Settings</b>: eklentilerin dil sunucularının ve bağlam sunucularının ayarlarını Zed'in biçiminde aldığı <code>extension-settings.json</code> dosyasını açar.</li>
+<li><b>Slash Commands...</b>, <b>Context Servers...</b>, <b>Theme</b>, <b>Icon Theme</b> ve <b>Debug</b> alt menüsü.</li>
+</ul>
+<div class="os">
+<div data-os="windows" data-label="Windows"><p>Eklentiler <code>%APPDATA%\NotepadEX\extensions</code> içine kurulur.</p></div><!-- /panel -->
+<div data-os="mac" data-label="macOS"><p>Eklentiler <code>~/Library/Application Support/NotepadEX/extensions</code> içine kurulur.</p></div><!-- /panel -->
+<div data-os="linux" data-label="Linux"><p>Eklentiler <code>~/.config/notepadex/extensions</code> içine kurulur.</p></div><!-- /panel -->
+<div data-os="web" data-label="Web uygulaması"><p>Eklentiler yalnızca masaüstü programında bulunur.</p></div><!-- /panel -->
+</div><!-- /os -->
+<div class="callout warn"><p>Bir eklentinin kodu bir WebAssembly korumalı alanında çalışır, ancak başlattığı dil sunucuları, bağlam sunucuları ve hata ayıklayıcılar bilgisayarınızdaki sıradan programlardır. Zed'de yapacağınız gibi, eklentileri güvendiğiniz yazarlardan kurun.</p></div>

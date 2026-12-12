@@ -1,0 +1,48 @@
+<!--
+title: Folder as Workspace and Project Panels
+nav: Workspace and projects
+seo: Folder as Workspace and Project Panels
+description: Open a folder as a workspace in NotepadEX to browse, create, rename and delete files, or group files from anywhere in a Project Panel workspace.
+-->
+<p>NotepadEX has two ways to keep the files of a project at hand. <b>Folder as Workspace</b> shows folders on disk as a tree. The three <b>Project Panels</b> hold workspaces: lists of files that you put together yourself, wherever the files are.</p>
+<figure><img src="/docs-img/panel-workspace-map.webp" alt="The Folder as Workspace panel showing the folders and files of a project on the left of the editor"><figcaption>The Folder as Workspace panel.</figcaption></figure>
+
+<h2>Open a folder as a workspace</h2>
+<div class="os">
+<div data-os="windows,mac,linux" data-label="Desktop">
+<ol class="steps" data-howto="Open a folder as a workspace in NotepadEX">
+<li>Choose <b>File &gt; Open Folder as Workspace...</b>, or drop a folder onto the window.</li>
+<li>Pick the folder. The <b>Folder as Workspace</b> panel opens with its tree.</li>
+<li>Double-click a file to open it. Open more folders the same way: each becomes another root of the tree.</li>
+</ol>
+<p>From a terminal, <code>notepadex -openFoldersAsWorkspace ~/src/app</code> does the same. Right-click a tab and choose <b>Open into &gt; Open Containing Folder as Workspace</b> to add the folder of that file.</p>
+</div><!-- /panel -->
+<div data-os="web" data-label="Web app">
+<p>The web app cannot read folders on your computer, so Folder as Workspace is not available there. Open single files with <b>File &gt; Open...</b> instead.</p>
+</div><!-- /panel -->
+</div><!-- /os -->
+<p>Whether a folder dropped onto the window opens as a workspace or opens all its files is set in <b>Settings &gt; Preferences &gt; Default Directory</b>.</p>
+
+<h2>Make, rename and delete files</h2>
+<p>Notepad++'s panel only browses. In NotepadEX, right-click a folder or file in the tree for:</p>
+<ul>
+<li><b>New File...</b> and <b>New Folder...</b>, created inside the folder you clicked;</li>
+<li><b>Rename...</b> and <b>Delete</b> (a file open in a tab is renamed with it);</li>
+<li><b>Copy Path</b> and <b>Copy File Name</b>;</li>
+<li><b>Open Terminal Here</b>, which opens the <a href="/docs/code/terminal/">terminal</a> in that folder;</li>
+<li><b>Reveal in File Manager</b>, which shows it in Explorer, Finder or your file manager.</li>
+</ul>
+<p>In a git repository the names are coloured by their <a href="/docs/code/git/">git status</a>, as in Zed and VS Code. Symbolic links are followed only when <b>Preferences &gt; MISC.</b> allows it.</p>
+
+<h2>Project Panels</h2>
+<p><b>View &gt; Project &gt; Project Panel 1</b> (2 and 3 work the same way) opens a panel that holds one workspace file in Notepad++'s format, so workspaces you made in Notepad++ open as they are.</p>
+<ul>
+<li>The <b>Workspace</b> menu of the panel has <b>New Workspace</b>, <b>Open Workspace...</b>, <b>Reload Workspace</b>, <b>Save</b>, <b>Save As...</b>, <b>Save a Copy As...</b> and <b>Add New Project</b>.</li>
+<li>Right-click a project or a folder in it for <b>Add Folder</b>, <b>Add Files...</b>, <b>Add Files from Directory...</b>, <b>Add Current Document</b>, <b>Rename</b>, <b>Move Up</b>, <b>Move Down</b> and <b>Remove</b>.</li>
+<li>Folders in a project are only groups: they do not have to match folders on disk.</li>
+</ul>
+<div class="callout warn"><p>On Windows, NotepadEX asks before it opens a workspace file on a network share (<code>\\server\share</code>), because opening it signs you in to that server. See <a href="/docs/files/sessions-and-backup/#network-paths">Network paths</a>.</p></div>
+
+<h2>The other panels</h2>
+<p>Folder as Workspace and the Project Panels sit next to <b>Document List</b>, <b>Document Map</b>, <b>Function List</b>, <b>Clipboard History</b> and the <b>ASCII Codes Insertion Panel</b>. All of them dock on any side of the window or float; see <a href="/docs/files/windows-and-tabs/#panels">Panels</a>.</p>
+<figure><img src="/docs-img/panel-document-list.webp" alt="The Document List panel listing the open documents with their names and extensions"><figcaption>The Document List panel.</figcaption></figure>

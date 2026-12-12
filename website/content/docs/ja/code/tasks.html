@@ -1,0 +1,42 @@
+<!--
+title: タスクと実行可能項目
+nav: タスク
+seo: NotepadEX でタスク、テスト、ビルドを実行する
+description: NotepadEX では、ビルドコマンド、テスト、スクリプトをタスクとして実行できます。Zed と VS Code の tasks.json、テストや main の横の再生ボタン、実行メニューに対応しています。
+-->
+<p>タスクとは、<code>cargo test</code> や <code>npm run build</code> のような名前の付いたコマンドで、エディターの下にある専用のターミナルで実行されます。NotepadEX は Zed 形式のタスクを読み込み、VS Code のタスクを変換し、一般的な言語向けの既製のタスクも備えています。</p>
+<figure><img src="/docs-img/tasks-palette.webp" alt="感嘆符を入力した後のコマンドパレット。Run main、Check、Test、Clean などのタスクがコマンドとともに表示されている"><figcaption>パレットで <code>!</code> と入力すると、実行できるタスクが一覧表示されます。</figcaption></figure>
+
+<h2>タスクを実行する</h2>
+<ul>
+<li><b>実行 &gt; Run Task</b>、またはコマンドパレットで <code>!</code> と入力すると、タスクが一覧表示されます。最後に実行したものが先頭です。1 つを選んで <kbd>Enter</kbd> を押します。</li>
+<li><b>実行 &gt; Rerun Last Task</b> で、最後のタスクをもう一度実行します。</li>
+<li><b>実行 &gt; Stop Task</b> で、実行中のタスクを停止します。</li>
+</ul>
+<p>タスクの出力は<a href="/docs/code/terminal/">ターミナル</a>パネルに表示されます。実行中は ▶、成功すると ✓、失敗すると ✗ が付きます。</p>
+
+<h2>実行可能項目: 余白部の ▶</h2>
+<p>NotepadEX はコード内のテスト、<code>main</code> 関数、<code>package.json</code> のスクリプトを見つけ、その横の余白部に ▶ を表示します。クリックするか <b>実行 &gt; Run Runnable at Caret</b> を使うと、そのテストやプログラムだけを実行します。</p>
+<figure><img src="/docs-img/tasks-runnable.webp" alt="main と 2 つのテストの横の余白部に再生マーカーがある Rust ファイル。下のターミナルに 1 つのテストに対する cargo test の出力が表示されている"><figcaption>横の ▶ から Rust のテストを 1 つ実行する。</figcaption></figure>
+
+<h2>組み込みのタスク</h2>
+<p>各言語に専用のタスクがあります。Rust には cargo を使う Check、Run、Test があり、Python はファイルを実行し、Go、JavaScript、Bash、C などにもそれぞれのタスクがあります。ファイルとそのツールが合うときに表示されます。</p>
+
+<h2>独自のタスク: tasks.json</h2>
+<p><b>実行 &gt; Edit Project Tasks</b> でプロジェクトの <code>.zed/tasks.json</code> が開きます。<b>Edit Global Tasks</b> では、すべてのプロジェクトで使える設定フォルダーの <code>tasks.json</code> が開きます。<code>.vscode/tasks.json</code> も読み込まれます。</p>
+<pre><code>[
+  {
+    "label": "Serve the site",
+    "command": "python3 -m http.server -d dist",
+    "cwd": "$ZED_WORKTREE_ROOT/website"
+  },
+  {
+    "label": "Lint this file",
+    "command": "eslint",
+    "args": ["$ZED_FILE"]
+  }
+]</code></pre>
+<p>コマンドでは Zed の変数を使えます。<code>$ZED_FILE</code>（ファイルのパス）、<code>$ZED_WORKTREE_ROOT</code>（プロジェクトのフォルダー）、<code>$ZED_ROW</code>（キャレットのある行）、<code>${ZED_SELECTED_TEXT:default}</code> などです。値のない変数を使うタスクは表示されません。<code>"tags": ["rust-test"]</code> を持つタスクは、Rust のテストの ▶ からも選べます。</p>
+
+<h2>従来の実行メニュー</h2>
+<p><b>実行 &gt; ファイル名を指定して実行</b>（<kbd>F5</kbd>）は Notepad++ と同じものです。<code>$(FULL_CURRENT_PATH)</code> などの変数を含むコマンドを入力して実行するか、<b>保存</b> で名前とショートカットを付けて実行メニューの下部に登録します。これらのコマンドはプログラムを起動するだけで、出力は表示しません。出力を表示するのはタスクです。</p>

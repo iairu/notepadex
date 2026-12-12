@@ -1,0 +1,31 @@
+<!--
+title: コードの整形
+nav: 整形
+seo: Prettier や整形ツールでコードを整形する
+description: NotepadEX では、Prettier、言語サーバー、または rustfmt、gofmt、black、clang-format などの整形ツールで文書を整形できます。必要なときに実行するほか、保存のたびに実行することもできます。
+-->
+<p><b>編集 &gt; Format &gt; Format Document</b> はファイル全体を整形し、<b>Format Selection</b> は選択範囲だけを整形します。<b>Format on Save</b> をオンにすると、保存するたびに整形します。Zed と同じように、NotepadEX が整形ツールを自動で見つけます。</p>
+<figure><img src="/docs-img/format-prettier.webp" alt="オブジェクトと関数が 1 行に書かれた JavaScript ファイル。これから Prettier で整形するところ"><figcaption>Prettier で整形する前の JavaScript ファイル。</figcaption></figure>
+
+<h2>どの整形ツールが実行されるか</h2>
+<p>既定（<code>"formatter": "auto"</code>）では、NotepadEX は次の順に試します。</p>
+<ol>
+<li>Prettier が対応している言語には <b>Prettier</b>。JavaScript、TypeScript、JSON、CSS、SCSS、HTML、Markdown、YAML、GraphQL などです。プロジェクト自身の Prettier（<code>node_modules/.bin/prettier</code>）、<code>PATH</code> 上の Prettier の順に使い、見つからなければ初回に npm でインストールします。プロジェクト内の Prettier 設定ファイルにも従います。</li>
+<li>そのファイルの<b>言語サーバー</b>が整形に対応していれば、言語サーバー。</li>
+<li>コンピューター上で見つかった<b>整形プログラム</b>。rustfmt、gofmt、ruff または black、clang-format、shfmt、stylua、taplo などです。</li>
+</ol>
+
+<h2>整形ツールを選ぶ: settings.json</h2>
+<p>整形の設定には Zed の <code>settings.json</code> 形式を使うため、Zed 用に設定したプロジェクトはそのまま動作します。<b>編集 &gt; Format &gt; Edit Project Settings</b> でプロジェクトの <code>.zed/settings.json</code> が開き、<b>Edit Global Settings</b> で設定フォルダーの <code>settings.json</code> が開きます。プロジェクトのファイルが優先されます。</p>
+<pre><code>{
+  "format_on_save": "on",
+  "formatter": "auto",
+  "languages": {
+    "Python": { "formatter": { "external": { "command": "black", "arguments": ["-q", "-"] } } },
+    "Rust": { "formatter": "language_server" },
+    "TypeScript": { "formatter": "prettier" }
+  }
+}</code></pre>
+<p><code>"formatter"</code> には、<code>"auto"</code>、<code>"language_server"</code>、<code>"prettier"</code>、外部コマンド（テキストを標準入力で受け取り、引数中の <code>{buffer_path}</code> がファイルのパスになります）、またはこれらのリスト（順に実行されます）を指定します。</p>
+<p>整形は 1 回の元に戻す操作にまとまるので、<kbd>Ctrl+Z</kbd> で取り消せます。</p>
+<div class="callout"><p>整形にはデスクトップ版が必要です。Web アプリには整形ツールがありません。</p></div>

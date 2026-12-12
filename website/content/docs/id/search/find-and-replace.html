@@ -1,0 +1,65 @@
+<!--
+title: Cari dan ganti
+seo: Mencari dan mengganti teks di NotepadEX
+description: Cari dan ganti di NotepadEX: dialog Temukan dan opsinya, mode Normal dan Lanjut, mengganti dalam pilihan atau di semua dokumen, serta Pergi ke baris.
+-->
+<p>Tekan <kbd>Ctrl+F</kbd> untuk mencari dan <kbd>Ctrl+H</kbd> untuk mengganti. Keduanya membuka dialog Temukan, di tab Temukan atau Ganti, dengan teks yang dipilih, atau kata di posisi kursor, sudah terisi di <b>Temukan apa</b>.</p>
+
+<h2>Temukan</h2>
+<ol class="steps" data-howto="Mencari teks di NotepadEX">
+<li>Tekan <kbd>Ctrl+F</kbd>.</li>
+<li>Ketik apa yang dicari di <b>Temukan apa</b>. Pencarian sebelumnya ada di daftarnya.</li>
+<li>Klik <b>Temukan Selanjutnya</b> atau tekan <kbd>Enter</kbd>. Setiap tekanan menuju ke temuan berikutnya.</li>
+<li>Tutup dialog dengan <kbd>Esc</kbd>, lalu lanjutkan dengan <kbd>F3</kbd> (berikutnya) dan <kbd>Shift+F3</kbd> (sebelumnya).</li>
+</ol>
+<p>Tombol lain di tab Temukan:</p>
+<ul>
+<li><b>Hitung</b> memberi tahu berapa banyak temuan yang ada.</li>
+<li><b>Temukan Semua dalam Dokumen Ini</b> dan <b>Temukan Semua dalam Semua Dokumen Terbuka</b> mencantumkan setiap temuan di panel <a href="/docs/search/search-results/">Hasil pencarian</a>.</li>
+</ul>
+
+<h2>Opsi</h2>
+<table>
+<thead><tr><th>Opsi</th><th>Fungsinya</th></tr></thead>
+<tbody>
+<tr><td>Arah mundur</td><td>Mencari ke atas, bukan ke bawah</td></tr>
+<tr><td>Cocokkan seluruh kata saja</td><td>Melewati temuan di dalam kata yang lebih panjang: <code>cat</code> tidak menemukan <code>concatenate</code></td></tr>
+<tr><td>Cocokkan besar/kecil</td><td>Membedakan huruf kapital dari huruf kecil</td></tr>
+<tr><td>Cakup sekitarnya</td><td>Melanjutkan dari ujung dokumen yang lain</td></tr>
+<tr><td>Dalam pilihan</td><td>Mencari dan mengganti hanya di dalam pilihan</td></tr>
+<tr><td>Transparansi</td><td>Membuat dialog tembus pandang, selalu atau saat kehilangan fokus</td></tr>
+</tbody>
+</table>
+
+<h2>Mode pencarian</h2>
+<ul>
+<li><b>Normal</b> mencari teks persis seperti yang diketik.</li>
+<li><b>Lanjut</b> memahami escape: <code>\n</code> (line feed), <code>\r</code> (carriage return), <code>\t</code> (tab), <code>\0</code> (NUL), <code>\\</code>, serta karakter berdasarkan kode sebagai <code>\xFF</code>, <code>\d255</code>, <code>\o377</code>, <code>\b11111111</code>, atau <code>￿</code>. Cari <code>\r\n</code> untuk menemukan pemisah baris Windows, atau ganti <code>,</code> dengan <code>\n</code> untuk menaruh setiap butir di barisnya sendiri.</li>
+<li><b>Ekspresi reguler</b> memakai pola seperti <code>^\s+$</code> atau <code>(\d+)-(\d+)</code>; centang <b>. cocokkan baris baru</b> agar <code>.</code> bisa melintasi baris. Lihat <a href="/docs/search/regular-expressions/">Ekspresi reguler</a>.</li>
+</ul>
+
+<h2>Ganti</h2>
+<ol class="steps" data-howto="Mengganti teks di NotepadEX">
+<li>Tekan <kbd>Ctrl+H</kbd>.</li>
+<li>Isi <b>Temukan apa</b> dan <b>Ganti dengan</b>.</li>
+<li>Klik <b>Ganti</b> untuk mengganti temuan saat ini dan menuju ke temuan berikutnya, atau <b>Ganti Semua</b> untuk mengganti semua temuan sekaligus.</li>
+</ol>
+<p><b>Ganti Semua dalam Semua Dokumen Terbuka</b> melakukan hal yang sama di setiap tab. Setiap Ganti Semua adalah satu langkah urungkan: <kbd>Ctrl+Z</kbd> membatalkan semuanya.</p>
+<figure><img src="/docs-img/replace-dialog.webp" alt="Dialog Ganti yang mencari Hello dan menggantinya, dengan tombol Ganti, Ganti Semua, dan Ganti Semua dalam Semua Dokumen Terbuka" loading="lazy"><figcaption>Ganti, dengan opsi dan mode pencarian di bagian bawah.</figcaption></figure>
+
+<h2>Pencarian cepat tanpa dialog</h2>
+<table>
+<thead><tr><th>Perintah (menu Cari)</th><th>Tombol</th><th>Fungsinya</th></tr></thead>
+<tbody>
+<tr><td>Pilih dan Temukan Selanjutnya / Sebelumnya</td><td><kbd>Ctrl+F3</kbd> / <kbd>Ctrl+Shift+F3</kbd></td><td>Mencari kemunculan berikutnya dari kata yang dipilih</td></tr>
+<tr><td>Temukan (Volatil) Selanjutnya / Sebelumnya</td><td><kbd>Ctrl+Alt+F3</kbd> / <kbd>Ctrl+Alt+Shift+F3</kbd></td><td>Sama, tanpa mengubah apa yang dicari dialog Temukan</td></tr>
+<tr><td>Pencarian Inkremental</td><td><kbd>Ctrl+Alt+I</kbd></td><td>Bilah pencarian di bawah editor yang mencari sambil Anda mengetik dan bisa menyorot semua temuan</td></tr>
+<tr><td>Pergi ke</td><td><kbd>Ctrl+G</kbd></td><td>Menuju ke nomor baris atau offset byte</td></tr>
+<tr><td>Pergi ke Kurung Kurawal Cocokan</td><td><kbd>Ctrl+B</kbd></td><td>Melompat antara <code>(</code> dan <code>)</code>, <code>[</code> dan <code>]</code>, <code>{</code> dan <code>}</code></td></tr>
+<tr><td>Pilih Semua Dalam Kurung Kurawal Cocokan</td><td><kbd>Ctrl+Alt+B</kbd></td><td>Memilih isi kurung yang mengapit kursor</td></tr>
+</tbody>
+</table>
+<p>Di <a href="/docs/customize/title-bar-and-palette/">palet perintah</a>, <code>:</code> diikuti angka juga menuju ke baris itu.</p>
+
+<h2>Pengaturan pencarian</h2>
+<p><b>Preferensi &gt; Pencarian</b> mengatur perilaku dialog: apakah <b>Temukan apa</b> diisi dari pilihan dan sampai berapa karakter, apakah pilihan besar otomatis mencentang <b>Dalam pilihan</b>, apakah dialog tetap terbuka setelah Temukan Selanjutnya, apakah Ganti berhenti setelah temuan terakhir, dan bagaimana jendela Hasil pencarian mencantumkan temuan.</p>

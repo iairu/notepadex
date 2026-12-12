@@ -1,0 +1,52 @@
+<!--
+title: Sorun giderme
+seo: Yaygın NotepadEX sorunlarını giderme
+description: Yaygın NotepadEX sorunlarına çözümler: ilk başlatma, açılmayan pencere, ayarlar, eklentiler, dil sunucuları, MCP sunucusu ve Dropbox.
+-->
+<p>Çoğu sorunun hızlı bir çözümü vardır. Sizinki burada yoksa <a href="{{newissue}}">bir sorun kaydı açın</a>, size geri dönelim.</p>
+
+<h2 id="first-start">NotepadEX ilk seferde açılmıyor</h2>
+<div class="os">
+<div data-os="windows" data-label="Windows"><p>NotepadEX henüz kod imzalı değildir; bu yüzden kurucuyu çalıştırdığınızda Microsoft Defender SmartScreen uyarı verebilir. <b>Ek bilgi</b>'yi, ardından <b>Yine de çalıştır</b>'ı seçin. Bu yalnızca bir kez olur.</p></div><!-- /panel -->
+<div data-os="mac" data-label="macOS"><p>NotepadEX henüz noter onaylı değildir; bu yüzden macOS onu ilk seferde çift tıklamayla açmayı reddeder. Uygulamalar klasöründe NotepadEX'e sağ tıklayıp <b>Aç</b>'ı, ardından yeniden <b>Aç</b>'ı seçin. macOS bir Aç düğmesi sunmazsa <b>Sistem Ayarları &gt; Gizlilik ve Güvenlik</b>'e gidin ve <b>Yine de Aç</b>'a tıklayın.</p></div><!-- /panel -->
+<div data-os="linux" data-label="Linux"><p><code>.deb</code> paketini <code>sudo apt install ./NotepadEX-*.deb</code> ile kurun; böylece <code>apt</code>, gereken GTK 3'ü de kurar. <code>.tar.gz</code> arşivinden kurduysanız içindeki <code>notepadex</code> programını çalıştırın; GTK 3 kurulu olmalıdır.</p></div><!-- /panel -->
+<div data-os="web" data-label="Web uygulaması"><p>Web uygulaması WebAssembly ve WebGL destekleyen güncel bir tarayıcı gerektirir. Sayfa boş kalırsa tarayıcıyı güncelleyin ya da başka bir tarayıcı deneyin.</p></div><!-- /panel -->
+</div><!-- /os -->
+
+<h2 id="window">Pencere görünmüyor ya da yanlış görünüyor</h2>
+<ul>
+<li>NotepadEX, OpenGL ile çizer. Grafik sürücüleri düzgün çalışmayan bir bilgisayarda ya da sanal makinede önce sürücüleri güncelleyin.</li>
+<li>Monitör değiştirdikten sonra NotepadEX ekranın dışında açılıyorsa, onu sol üste yerleştirmek için <code>notepadex -x0 -y0</code> ile başlatın.</li>
+<li>Başlık çubuğu masaüstünüze uymuyorsa <a href="/docs/customize/title-bar-and-palette/">Tercihler &gt; Title Bar</a> içinde <b>Use the system's title bar</b> kutusunu işaretleyin.</li>
+</ul>
+
+<h2 id="reset">Temiz ayarlarla başlayın</h2>
+<p>Bir ayarın soruna yol açıp açmadığını anlamak için, kendi ayarlarınıza dokunmadan, bir kez boş bir ayar klasörüyle başlatın:</p>
+<pre><code>notepadex -settingsDir="/tmp/notepadex-clean"</code></pre>
+<p>Sorun ortadan kalktıysa nedeni bir ayardır. NotepadEX'i kalıcı olarak sıfırlamak için onu kapatın ve ayar klasörünü yeniden adlandırın: Windows'ta <code>%APPDATA%\NotepadEX</code>, macOS'ta <code>~/Library/Application Support/NotepadEX</code>, Linux'ta <code>~/.config/notepadex</code>.</p>
+
+<h2 id="plugins">Bir eklenti ya da uzantı düzgün çalışmıyor</h2>
+<ul>
+<li>Notepad++ eklentileri olmadan başlatmak için <code>notepadex -noPlugin</code> ile başlatın.</li>
+<li><b>Extensions &gt; Extensions Manager</b> içinde uzantıları birer birer devre dışı bırakın.</li>
+</ul>
+
+<h2 id="lsp">Tamamlama ya da hatalar görünmüyor</h2>
+<p>Dil için bir <a href="/docs/code/language-servers/">dil sunucusu</a> kurulu olmalıdır. Eksik olduğunda durum çubuğu bunu söyler: <b>Eklentiler &gt; Language Server &gt; Install for This Language</b> seçeneğini seçin (komut paletinde de vardır) ya da sunucuyu kendiniz kurup yolunu <code>lsp.json</code> dosyasında belirtin (<b>Eklentiler &gt; Language Server &gt; Settings (lsp.json)</b>).</p>
+
+<h2 id="unsaved">NotepadEX'i kapattım ve metnim kayboldu</h2>
+<ul>
+<li><a href="/docs/files/sessions-and-backup/#snapshot">Oturum anlık görüntüsü</a> açıkken (varsayılan), kaydedilmemiş belgeler bir sonraki başlatmada geri gelir. NotepadEX'i <code>-nosession</code> olmadan, normal şekilde başlatın.</li>
+<li>Kaydedilmiş bir dosya için <a href="/docs/files/local-history/">Dosya &gt; Local History</a> önceki kayıtlarını tutar.</li>
+<li>Web uygulamasında metin, tarayıcının o siteye ait depolama alanındadır: aynı tarayıcı ve profil kullanılmalı, sitenin verileri de temizlenmemiş olmalıdır.</li>
+</ul>
+
+<h2 id="mcp">Claude bağlanamıyor</h2>
+<p>Bkz. <a href="/docs/integrations/claude-mcp/#troubleshooting">Bağlanmazsa</a>.</p>
+
+<h2 id="sync">Dropbox eşitleme duruyor</h2>
+<ul>
+<li><b>Ayarlar &gt; Dropbox Sync...</b> penceresini açın: varsa hatayı gösterir. <b>Sync now</b> hemen yeniden dener.</li>
+<li>Dropbox bağlantı kurmanıza izin vermiyorsa <a href="/docs/sync/own-dropbox-app/">kendi Dropbox uygulamanızı kullanın</a>.</li>
+<li><b>(conflicted copy)</b> adlı bir sekme, bir belgenin aynı anda iki cihazda düzenlendiği anlamına gelir; bkz. <a href="/docs/sync/dropbox-sync/#conflicts">İki cihazda yapılan düzenlemeler</a>.</li>
+</ul>

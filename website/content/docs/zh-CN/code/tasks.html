@@ -1,0 +1,42 @@
+<!--
+title: 任务和可运行项
+nav: 任务
+seo: 在 NotepadEX 中运行任务、测试和构建
+description: 在 NotepadEX 中将构建命令、测试和脚本作为任务运行，支持 Zed 和 VS Code 的 tasks.json 文件、测试和 main 旁边的运行按钮，以及运行菜单。
+-->
+<p>任务是一个带名称的命令，例如 <code>cargo test</code> 或 <code>npm run build</code>，它在编辑器下方属于它自己的终端中运行。NotepadEX 可以读取 Zed 格式的任务，转换 VS Code 的任务，并为常用语言提供现成的任务。</p>
+<figure><img src="/docs-img/tasks-palette.webp" alt="输入感叹号后的命令面板，列出 Run main、Check、Test 和 Clean 等任务及其命令"><figcaption>在命令面板中输入 <code>!</code> 会列出你可以运行的任务。</figcaption></figure>
+
+<h2>运行任务</h2>
+<ul>
+<li><b>运行 &gt; Run Task</b> 或在命令面板中输入 <code>!</code>，会列出所有任务，最近运行过的排在最前。选择一个并按 <kbd>Enter</kbd>。</li>
+<li><b>运行 &gt; Rerun Last Task</b> 会再次运行上一个任务。</li>
+<li><b>运行 &gt; Stop Task</b> 会停止正在运行的任务。</li>
+</ul>
+<p>任务的输出显示在<a href="/docs/code/terminal/">终端</a>面板中，运行时标记为 ▶，成功时标记为 ✓，失败时标记为 ✗。</p>
+
+<h2>可运行项：边栏中的 ▶</h2>
+<p>NotepadEX 会在代码中找到测试、<code>main</code> 函数和 <code>package.json</code> 脚本，并在它们旁边的边栏中放一个 ▶。点击它或使用<b>运行 &gt; Run Runnable at Caret</b>，即可运行那一个测试或程序。</p>
+<figure><img src="/docs-img/tasks-runnable.webp" alt="一个 Rust 文件，main 和两个测试旁边的边栏中有运行标记，下方的终端显示了某个测试的 cargo test 输出"><figcaption>通过旁边的 ▶ 运行一个 Rust 测试。</figcaption></figure>
+
+<h2>内置任务</h2>
+<p>每种语言都有自己的内置任务：Rust 有使用 cargo 的 Check、Run 和 Test；Python 可以运行当前文件；Go、JavaScript、Bash、C 等语言也都有各自的任务。当文件及其工具符合条件时，这些任务就会出现。</p>
+
+<h2>你自己的任务：tasks.json</h2>
+<p><b>运行 &gt; Edit Project Tasks</b> 会打开项目的 <code>.zed/tasks.json</code>；<b>Edit Global Tasks</b> 会打开设置文件夹中适用于所有项目的 <code>tasks.json</code>。<code>.vscode/tasks.json</code> 也会被读取。</p>
+<pre><code>[
+  {
+    "label": "Serve the site",
+    "command": "python3 -m http.server -d dist",
+    "cwd": "$ZED_WORKTREE_ROOT/website"
+  },
+  {
+    "label": "Lint this file",
+    "command": "eslint",
+    "args": ["$ZED_FILE"]
+  }
+]</code></pre>
+<p>命令中可以使用 Zed 的变量，例如 <code>$ZED_FILE</code>（文件路径）、<code>$ZED_WORKTREE_ROOT</code>（项目文件夹）、<code>$ZED_ROW</code>（光标所在行）和 <code>${ZED_SELECTED_TEXT:default}</code>。如果任务中的变量没有值，该任务就不会出现在列表中。带有 <code>"tags": ["rust-test"]</code> 的任务也会出现在 Rust 测试的 ▶ 中。</p>
+
+<h2>经典的运行菜单</h2>
+<p><b>运行 &gt; 运行</b>（<kbd>F5</kbd>）是 Notepad++ 的功能：输入一个带有 <code>$(FULL_CURRENT_PATH)</code> 等变量的命令并运行，或者将它<b>保存</b>为带名称和快捷键的命令，显示在运行菜单底部。这些命令只启动程序，不显示其输出；任务则会显示输出。</p>

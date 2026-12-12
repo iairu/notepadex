@@ -1,0 +1,27 @@
+<!--
+title: Riwayat lokal
+seo: Riwayat lokal: setiap simpanan berkas, tersimpan
+new: 0.2.8
+description: NotepadEX menyimpan salinan setiap kali berkas disimpan, dengan git atau tidak. Telusuri versinya, bandingkan, pulihkan, atau matikan riwayat lokal.
+-->
+<p>Setiap kali Anda menyimpan berkas, NotepadEX menyimpan salinannya, seperti riwayat lokal di VS Code. Fitur ini berlaku untuk berkas apa pun, ada di git atau tidak, sehingga versi sebelumnya tetap ada meskipun Anda tidak pernah meng-commit-nya.</p>
+<figure><img src="/docs-img/local-history.webp" alt="Daftar Local History sebuah berkas, dengan versi tersimpannya dari yang terbaru serta tombol untuk membandingkan, memulihkan, atau menghapus salah satunya"><figcaption>Berkas &gt; Local History &gt; Show Versions of This File.</figcaption></figure>
+
+<h2>Menelusuri versi sebuah berkas</h2>
+<ol class="steps" data-howto="Memulihkan versi lama sebuah berkas di NotepadEX">
+<li>Buka berkasnya lalu pilih <b>Berkas &gt; Local History &gt; Show Versions of This File…</b>.</li>
+<li>Daftarnya menampilkan versi-versi yang tersimpan, dari yang terbaru, beserta waktu penyimpanannya.</li>
+<li>Pilih salah satu lalu pilih <b>Compare with Document</b> untuk melihatnya di samping dokumen dalam <a href="/docs/code/compare/">Compare</a>, <b>Restore</b> untuk mengembalikan teksnya ke dokumen, atau <b>Delete</b> untuk menghapusnya.</li>
+</ol>
+<p>Pemulihan adalah satu langkah yang bisa Anda urungkan dengan <kbd>Ctrl+Z</kbd>, dan dokumen tidak disimpan sampai Anda menyimpannya.</p>
+<p><b>Berkas &gt; Local History &gt; Compare with Previous Version</b> langsung membandingkan dengan simpanan sebelum yang terakhir: cara tercepat untuk melihat apa yang Anda ubah terakhir kali.</p>
+
+<h2>Apa yang disimpan</h2>
+<ul>
+<li>Setiap berkas menyimpan 50 versi terbarunya.</li>
+<li>Simpanan dalam 10 detik sejak simpanan sebelumnya akan menggantikannya, sehingga menyimpan berulang-ulang tidak menyingkirkan versi yang lebih lama.</li>
+<li>Berkas di atas 1 MB tidak disimpan.</li>
+<li>Versi-versinya ada di folder <code>history</code> di dalam folder pengaturan, satu folder per berkas.</li>
+</ul>
+<p>Untuk berhenti menyimpan versi, hapus centang <b>Berkas &gt; Local History &gt; Keep Local History</b>. Perintah-perintahnya juga ada di <a href="/docs/customize/title-bar-and-palette/">palet perintah</a>: ketik <code>history</code>.</p>
+<div class="callout"><p>Riwayat lokal memerlukan folder pengaturan di komputer Anda, jadi fitur ini ada di program desktop dan tidak di aplikasi web.</p></div>

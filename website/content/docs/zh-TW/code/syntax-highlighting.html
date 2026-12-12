@@ -1,0 +1,35 @@
+<!--
+title: 語法醒目提示與語言
+nav: 語法醒目提示
+seo: 支援 90 多種語言的語法醒目提示
+description: NotepadEX 如何以 tree-sitter 為所有 Notepad++ 語言及擴充功能提供的文法進行語法醒目提示、如何設定語言，以及如何變更顏色。
+-->
+<p>NotepadEX 使用 tree-sitter 文法（與 Zed 使用的剖析器相同）來醒目提示程式碼，支援幾乎所有 Notepad++ 認得的語言，還能透過 Zed 擴充功能支援更多語言。剖析器能理解程式碼的結構，因此函式名稱、型別和關鍵字各有自己的顏色；而嵌在其他程式碼中的程式碼，例如 HTML 頁面中的 JavaScript 和 CSS，或 Markdown 中的程式碼區塊，也會以各自的語言醒目提示。</p>
+<figure><img src="/docs-img/highlight-html-monokai.webp" alt="一個 HTML 頁面，style 元素中有 CSS，script 元素中有 JavaScript，各自以 Monokai 主題依其語言醒目提示"><figcaption>內含 CSS 和 JavaScript 的 HTML，使用 Monokai 主題。</figcaption></figure>
+
+<h2>文件的語言</h2>
+<p>NotepadEX 會依檔名的副檔名，或依 <code>Makefile</code>、<code>CMakeLists.txt</code> 和 <code>Gemfile</code> 等常見檔名來選擇語言。狀態列的左側會顯示目前的語言。</p>
+<ul>
+<li>若要變更語言，請在依首字母排序的 <b>語言</b> 選單中選擇。</li>
+<li>若要讓某種語言用於它不認得的副檔名，請在 <b>設定 &gt; 樣式設定</b> 中，把該副檔名加到該語言的 <b>其他副檔名</b> 欄位。</li>
+<li><b>偏好設定 &gt; 語言</b> 可以把你從不使用的語言從選單中隱藏、讓選單變成單一層清單，並為每種語言設定 Tab 大小以及使用 Tab 或空格。</li>
+<li>在命令列中，<code>-l&lt;language&gt;</code> 會以指定的語言開啟檔案。</li>
+</ul>
+
+<h2>顏色</h2>
+<p>醒目提示的顏色來自以下兩處之一：</p>
+<ul>
+<li><a href="/docs/customize/dark-mode-and-styles/">樣式設定</a>（<b>設定 &gt; 樣式設定</b>），使用 Notepad++ 的主題，例如 Default、Obsidian、Monokai、Zenburn 和 Solarized。每種語言的樣式，例如關鍵字、註解和字串，都可以逐一修改。</li>
+<li>來自 <a href="/docs/extensions/themes-and-icon-themes/">Zed 擴充功能</a>的主題，例如 Catppuccin、Dracula 或 One Dark，可在 <b>Extensions &gt; Theme</b> 中選擇。這些主題會像 Zed 一樣，依剖析器的名稱為程式碼上色。</li>
+</ul>
+<figure><img src="/docs-img/highlight-rust.webp" alt="深色模式下的 Rust 程式碼，巨集、屬性、生命週期、型別和字串都有不同的顏色"><figcaption>深色模式下的 Rust。</figcaption></figure>
+
+<h2>透過擴充功能支援更多語言</h2>
+<p>從 <b>Extensions &gt; Extensions Manager</b> 安裝提供語言支援的 Zed 擴充功能，例如 Kotlin、Zig、Elixir 或 Svelte。第一次開啟該語言的檔案時會編譯它的文法，之後該語言就會出現在語言選單中。</p>
+<figure><img src="/docs-img/highlight-kotlin-extension.webp" alt="一個由 zedex kotlin 擴充功能的文法進行醒目提示的 Kotlin 檔案"><figcaption>由擴充功能的文法醒目提示的 Kotlin。</figcaption></figure>
+
+<h2>你自己的語言</h2>
+<p>對於沒有任何文法涵蓋的語言，例如你自己的設定檔格式，可以定義一個包含關鍵字、註解和運算子的<a href="/docs/code/user-defined-languages/">自訂程式語言</a>。</p>
+
+<h2>關閉醒目提示</h2>
+<p><b>檢視 &gt; Syntax Highlighting</b> 可為所有文件關閉或開啟語法醒目提示。大小超過 <b>偏好設定 &gt; 效能</b> 中大型檔案門檻的檔案，開啟時不會進行醒目提示，以保持快速。</p>

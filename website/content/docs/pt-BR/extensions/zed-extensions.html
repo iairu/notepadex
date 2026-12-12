@@ -1,0 +1,47 @@
+<!--
+title: Extensões do Zed
+seo: Instale extensões do Zed no NotepadEX
+description: Instale extensões do Zed no NotepadEX com o Extensions Manager: temas, linguagens, gramáticas, servidores de linguagem, comandos de barra e mais.
+-->
+<p>O NotepadEX instala as extensões do <a href="https://zed.dev/extensions" rel="noopener">Zed</a>, do mesmo registro, no mesmo formato. A maior parte do que uma extensão traz funciona no NotepadEX como funciona no Zed.</p>
+<figure><img src="/docs-img/extensions-manager.webp" alt="A aba Installed do Extensions Manager com Catppuccin, Dracula e Ruby, e os temas de cada uma listados abaixo"><figcaption>O Extensions Manager.</figcaption></figure>
+
+<h2 id="install">Instalar uma extensão</h2>
+<ol class="steps" data-howto="Instalar uma extensão do Zed no NotepadEX">
+<li>Escolha <b>Extensions &gt; Extensions Manager...</b>.</li>
+<li>Abra a aba <b>Browse</b>, digite um nome em <b>Search extensions</b> e pressione <kbd>Enter</kbd>. A lista suspensa ao lado (<b>Everything</b>) restringe a lista ao que uma extensão oferece, como temas ou servidores de linguagem.</li>
+<li>Clique em <b>Install</b>. A linha de status avisa quando ela estiver instalada.</li>
+</ol>
+<p>A aba <b>Installed</b> lista as suas extensões, com o que cada uma traz. <b>Update</b> aparece quando sai uma versão mais nova, e <b>Disable</b>, <b>Enable</b> e <b>Uninstall</b> fazem o que dizem. O Gerenciador de plugins do menu Plugins gerencia as mesmas extensões na caixa de diálogo do Notepad++.</p>
+
+<h2 id="provides">O que uma extensão pode trazer</h2>
+<table>
+<thead><tr><th>Oferece</th><th>No NotepadEX</th></tr></thead>
+<tbody>
+<tr><td>Temas</td><td>Colorem a janela inteira; escolha um em <a href="/docs/extensions/themes-and-icon-themes/">Extensions &gt; Theme</a></td></tr>
+<tr><td>Temas de ícones</td><td>Ícones de arquivos e pastas na barra de abas, na Lista de documentos e em Pasta como espaço de trabalho</td></tr>
+<tr><td>Linguagens</td><td>Sufixos de nomes de arquivo, marcas de comentário e configurações de tabulação, para que os arquivos sejam reconhecidos</td></tr>
+<tr><td>Gramáticas</td><td>Gramáticas tree-sitter que <a href="/docs/code/syntax-highlighting/">realçam</a> as linguagens da extensão</td></tr>
+<tr><td>Servidores de linguagem</td><td>Encontrados ou baixados pela extensão e iniciados como <a href="/docs/code/language-servers/">servidores de linguagem</a></td></tr>
+<tr><td>Comandos de barra</td><td>Executados pela paleta de comandos; veja <a href="/docs/extensions/slash-commands/">Comandos de barra</a></td></tr>
+<tr><td>Servidores de contexto</td><td>Servidores MCP iniciados em <a href="/docs/integrations/context-servers/">Extensions &gt; Context Servers</a></td></tr>
+<tr><td>Adaptadores de depuração</td><td>Usados pelo <a href="/docs/code/debugger/">depurador</a></td></tr>
+<tr><td>Snippets</td><td>Lidos e listados no Extensions Manager, ainda não usados</td></tr>
+</tbody>
+</table>
+
+<h2 id="menu">O menu Extensions</h2>
+<ul>
+<li><b>Extensions Manager...</b>: navegar, instalar e gerenciar extensões.</li>
+<li><b>Install Dev Extension...</b>: instalar uma extensão a partir de uma pasta com um <code>extension.toml</code>, para testar uma que você está escrevendo.</li>
+<li><b>Open Extensions Folder</b> e <b>Reload Extensions</b>.</li>
+<li><b>Extension Settings</b>: abre o <code>extension-settings.json</code>, onde os servidores de linguagem e os servidores de contexto das extensões recebem suas configurações, no formato do Zed.</li>
+<li><b>Slash Commands...</b>, <b>Context Servers...</b>, <b>Theme</b>, <b>Icon Theme</b> e o submenu <b>Debug</b>.</li>
+</ul>
+<div class="os">
+<div data-os="windows" data-label="Windows"><p>As extensões são instaladas em <code>%APPDATA%\NotepadEX\extensions</code>.</p></div><!-- /panel -->
+<div data-os="mac" data-label="macOS"><p>As extensões são instaladas em <code>~/Library/Application Support/NotepadEX/extensions</code>.</p></div><!-- /panel -->
+<div data-os="linux" data-label="Linux"><p>As extensões são instaladas em <code>~/.config/notepadex/extensions</code>.</p></div><!-- /panel -->
+<div data-os="web" data-label="Aplicativo web"><p>As extensões existem apenas no programa para desktop.</p></div><!-- /panel -->
+</div><!-- /os -->
+<div class="callout warn"><p>O código de uma extensão roda em uma sandbox WebAssembly, mas os servidores de linguagem, os servidores de contexto e os depuradores que ela inicia são programas comuns no seu computador. Instale extensões de autores em quem você confia, como faria no Zed.</p></div>

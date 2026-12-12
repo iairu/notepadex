@@ -1,0 +1,53 @@
+<!--
+title: Áttérés a Notepad++-ról
+seo: Váltás a Notepad++-ról a NotepadEX-re
+description: Mi marad ugyanaz, ha a Notepad++-ról a NotepadEX-re vált, mit ad hozzá a NotepadEX, hogyan hozhatja át témáit, makróit és UDL-jeit, és miben tér el.
+-->
+<p>A NotepadEX a Notepad++ Rustra való átírásaként indult: minden menüpont, minden párbeszédablak és a Gépház minden oldala a Notepad++ saját erőforrásfájljaiból épül fel, így a vezérlők ott vannak, ahol megszokta őket. Ha ismeri a Notepad++-t, a NotepadEX nagy részét már ismeri.</p>
+
+<h2>Mi marad ugyanaz</h2>
+<ul>
+<li><b>Menük és billentyűparancsok.</b> A Fájl, Szerkesztés, Keresés, Nézet, Kódolás, Nyelv, Beállítások, Eszközök, Makró, Futtatás, Bővítmények és Ablak menüben ugyanazok a pontok és ugyanazok az alapértelmezett billentyűk vannak.</li>
+<li><b>Párbeszédablakok.</b> Keresés, Csere, Keresés fájlokban, Kiemelés, az Oszlopszerkesztő, a Gépház, a Stílusbeállítások, a Billentyűparancs-összerendelések és a Felhasználói nyelvek párbeszédablak.</li>
+<li><b>Fájlok.</b> A <code>config.xml</code>, a <code>shortcuts.xml</code>, a <code>stylers.xml</code> és a témák, a <code>langs.xml</code>, a <code>userDefineLangs</code> és a munkamenetfájlok Notepad++-formátumúak.</li>
+<li><b>Nyelvek.</b> A Notepad++ összes nyelve, és a felület fordításai (körülbelül 90).</li>
+<li><b>A parancssor.</b> A Notepad++ minden kapcsolója, például <code>-n</code>, <code>-l</code>, <code>-ro</code>, <code>-multiInst</code> és <code>-settingsDir</code>. Lásd: <a href="/docs/getting-started/command-line/">Parancssor</a>.</li>
+<li><b>Pluginek.</b> Windowson a Notepad++-pluginek DLL-jei betöltődnek, és a Bővítménykezelő telepíti őket. Lásd: <a href="/docs/extensions/notepad-plus-plus-plugins/">Notepad++-pluginek</a>.</li>
+</ul>
+
+<h2>Mit ad hozzá a NotepadEX</h2>
+<table>
+<thead><tr><th>Funkció</th><th>Hol</th></tr></thead>
+<tbody>
+<tr><td>macOS, Linux és webalkalmazás</td><td><a href="/docs/getting-started/install/">Telepítés</a>, <a href="/docs/getting-started/web-app/">A webalkalmazás</a></td></tr>
+<tr><td>Parancspaletta, amely minden beállítást is megtalál</td><td><kbd>Ctrl+Shift+P</kbd>, <a href="/docs/customize/title-bar-and-palette/">Címsor és paletta</a></td></tr>
+<tr><td>Nyelvi szerverek: kiegészítés, súgóbuborék, ugrás a definícióra, átnevezés, diagnosztika</td><td><a href="/docs/code/language-servers/">Nyelvi szerverek</a></td></tr>
+<tr><td>Tree-sitter alapú szintaxiskiemelés és vázlatok, morzsamenü</td><td><a href="/docs/code/syntax-highlighting/">Szintaxiskiemelés</a>, <a href="/docs/code/outline-and-breadcrumbs/">Vázlat és morzsamenü</a></td></tr>
+<tr><td>Terminál, feladatok és futtatható elemek, hibakereső</td><td><a href="/docs/code/terminal/">Terminál</a>, <a href="/docs/code/tasks/">Feladatok</a>, <a href="/docs/code/debugger/">Hibakereső</a></td></tr>
+<tr><td>Git a margón és egy Git panel</td><td><a href="/docs/code/git/">Git</a></td></tr>
+<tr><td>Egymás melletti összehasonlítás és minden mentés helyi előzménye</td><td><a href="/docs/code/compare/">Összehasonlítás</a>, <a href="/docs/files/local-history/">Helyi előzmények</a></td></tr>
+<tr><td>Képmegjelenítő, PDF-megjelenítő és Markdown-előnézet</td><td><a href="/docs/files/image-and-pdf-viewers/">Megjelenítők</a>, <a href="/docs/files/markdown-preview/">Markdown-előnézet</a></td></tr>
+<tr><td>A megnyitott dokumentumok és munkamenetek Dropbox-szinkronizálása</td><td><a href="/docs/sync/dropbox-sync/">Dropbox-szinkronizálás</a></td></tr>
+<tr><td>MCP-szerver a Claude-hoz és más MI-asszisztensekhez</td><td><a href="/docs/integrations/claude-mcp/">Claude és MCP</a></td></tr>
+<tr><td>Zed-bővítmények: témák, ikontémák, nyelvek, nyelvi szerverek, hibakereső-adapterek</td><td><a href="/docs/extensions/zed-extensions/">Zed-bővítmények</a></td></tr>
+<tr><td>WSL-támogatás, ablakok között áthúzható fülek, bárhová dokkolható panelek</td><td><a href="/docs/code/wsl/">WSL</a>, <a href="/docs/files/windows-and-tabs/">Ablakok és fülek</a></td></tr>
+</tbody>
+</table>
+
+<h2>Hozza át a Notepad++-beállításait</h2>
+<ol class="steps" data-howto="Notepad++-beállítások áthozása a NotepadEX-be">
+<li><b>Témák:</b> <b>Beállítások &gt; Importálás &gt; Stílustémák importálása</b>, és válassza ki a téma .xml-fájlját, majd jelölje ki a <b>Beállítások &gt; Stílusbeállítások</b> ablakban.</li>
+<li><b>Felhasználói nyelvek:</b> a <b>Nyelv &gt; Felhasználói nyelvek &gt; Felhasználói nyelvek beállítása</b> ablakban kattintson az <b>Importálás</b> gombra, vagy másolja az .xml-fájlokat a NotepadEX beállításmappájának <code>userDefineLangs</code> mappájába (<b>Nyelv &gt; Felhasználói nyelvek &gt; A felhasználói nyelvek mappája</b>).</li>
+<li><b>Makrók és futtatási parancsok:</b> másolja a Notepad++ <code>shortcuts.xml</code> fájljának (a <code>%APPDATA%\Notepad++</code> mappában) <code>&lt;Macros&gt;</code> és <code>&lt;UserDefinedCommands&gt;</code> részét a NotepadEX <code>shortcuts.xml</code> fájljába, miközben a NotepadEX be van zárva.</li>
+<li><b>Pluginek (Windows):</b> telepítse őket újra a <b>Bővítmények &gt; Bővítménykezelő</b> segítségével, vagy a <b>Beállítások &gt; Importálás &gt; Bővítmények importálása</b> menüponttal.</li>
+</ol>
+
+<h2>Miben tér el</h2>
+<p>A NotepadEX új program, és néhány dolog másként működik benne, mint a Notepad++-ban:</p>
+<ul>
+<li>A <b>reguláris kifejezések</b> a Boost helyett egy Rust-motort használnak. A csere elfogadja a Boost formátumát (<code>\U</code>, <code>\L</code>, <code>\E</code>, feltételes kifejezések), de néhány csak a Boostban létező keresési szerkezet eltér. Lásd: <a href="/docs/search/regular-expressions/">Reguláris kifejezések</a>.</li>
+<li>A <b>nyomtatás</b> a Windows nyomtatási párbeszédablaka helyett egy nyomtatási oldalt nyit meg a böngészőben. Lásd: <a href="/docs/files/printing/">Nyomtatás</a>.</li>
+<li>A <b>munkamenetek</b> megőrzik minden dokumentum szövegét, kurzorát, kódolását és sorvégződését, de az összecsukásokat, a könyvjelzőket és az osztott nézetet még nem.</li>
+<li>A <b>jobbról balra író és összetett írásrendszerek</b>, például az arab és az indiai írások, még nem jelennek meg helyesen formázva.</li>
+</ul>
+<p>A <a href="/compare/">funkció-összehasonlítás</a> minden nyitott hiányosságot felsorol a Notepad++-hoz és a Zedhez képest, az állapotukkal együtt.</p>

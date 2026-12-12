@@ -1,0 +1,66 @@
+<!--
+title: 行操作和文本工具
+nav: 行操作
+seo: 排序、复制、合并和转换行
+description: NotepadEX 编辑菜单中的文本工具：排序和去除重复行、移动和合并行、转换大小写、注释代码、修剪空白、插入日期以及计算哈希值。
+-->
+<p>编辑菜单中包含批量修改文本的工具。它们大多作用于选中的行；如果没有选中任何内容，则作用于整个文档。每次修改都可以通过一步<b>撤消</b>（<kbd>Ctrl+Z</kbd>）撤回。</p>
+
+<h2>行操作</h2>
+<p><b>编辑 &gt; 行操作</b>：</p>
+<table>
+<thead><tr><th>命令</th><th>按键</th><th>作用</th></tr></thead>
+<tbody>
+<tr><td>重复当前行</td><td><kbd>Ctrl+D</kbd></td><td>将当前行或选中内容复制到其下方</td></tr>
+<tr><td>上移当前行 / 下移当前行</td><td><kbd>Ctrl+Shift+Up</kbd> / <kbd>Down</kbd></td><td>移动当前行或选中的行</td></tr>
+<tr><td>分割行</td><td><kbd>Ctrl+I</kbd></td><td>在<b>首选项 &gt; 边距/边框/边缘</b>中设置的边界处拆分选中的行</td></tr>
+<tr><td>合并行</td><td><kbd>Ctrl+J</kbd></td><td>将选中的行合并为一行</td></tr>
+<tr><td>在当前行上方插入空行 / 在当前行下方插入空行</td><td><kbd>Ctrl+Alt+Enter</kbd> / <kbd>Ctrl+Alt+Shift+Enter</kbd></td><td>添加一个空行，不移动光标所在的文本</td></tr>
+<tr><td>删除重复行</td><td></td><td>对于多次出现的行，只保留第一次出现的那一行</td></tr>
+<tr><td>删除连续的重复行</td><td></td><td>删除紧挨着重复出现的行</td></tr>
+<tr><td>移除空行</td><td></td><td>还有一个变体，可以同时删除只包含空格和制表符的行</td></tr>
+<tr><td>逆序排列行、随机排列行</td><td></td><td>将各行倒序排列，或随机打乱顺序</td></tr>
+<tr><td>行排序</td><td></td><td>升序或降序：按字典顺序、忽略大小写、按区域设置顺序、按整数、按以逗号或句点为小数点的小数，或按长度排序</td></tr>
+</tbody>
+</table>
+<p>如果是列选择，排序命令会按列中的文本对各行进行排序。</p>
+
+<h2>大小写</h2>
+<p><b>编辑 &gt; 转换大小写</b>：转成大写（<kbd>Ctrl+Shift+U</kbd>）、转成小写（<kbd>Ctrl+U</kbd>）、每词首字母大写（<kbd>Alt+U</kbd>）、每句首字母大写（<kbd>Ctrl+Alt+U</kbd>）、大小写互换和随机大小写。<i>混合</i>变体只修改每个单词或句子的首字母，其他字母保持不变。</p>
+
+<h2>注释</h2>
+<p><b>编辑 &gt; 注释/取消注释</b>使用文档所用语言的注释符号：</p>
+<ul>
+<li><b>添加/删除单行注释</b>（<kbd>Ctrl+Q</kbd>）为选中的行添加或取消注释。</li>
+<li><b>设置行注释</b>（<kbd>Ctrl+K</kbd>）和<b>取消行注释</b>（<kbd>Ctrl+Shift+K</kbd>）。</li>
+<li><b>区块注释</b>（<kbd>Ctrl+Shift+Q</kbd>）用 <code>/* */</code> 之类的块注释包裹选中内容，<b>清除区块注释</b>则将其移除。</li>
+</ul>
+
+<h2>空白、缩进和换行符</h2>
+<ul>
+<li><b>编辑 &gt; 空白字符操作</b>：去除行尾空格、去除行首空格或两者都去除，将换行符转为空格，将制表符转为空格，以及将空格转为制表符（全部或仅行首）。</li>
+<li><b>编辑 &gt; 缩进</b>：增加（<kbd>Tab</kbd>）或减少（<kbd>Shift+Tab</kbd>）选中行的缩进。缩进大小以及使用制表符还是空格，可以在<b>首选项 &gt; 缩进</b>中按语言分别设置。</li>
+<li><b>编辑 &gt; 文档格式转换</b>：Windows (CR LF)、Unix (LF) 或 Macintosh (CR)。参见<a href="/docs/editing/encodings-and-line-endings/">编码和换行符</a>。</li>
+</ul>
+
+<h2>插入和复制</h2>
+<ul>
+<li><b>编辑 &gt; 插入 &gt; Date Time</b>：短格式、长格式，或你在<b>首选项 &gt; 多实例与日期</b>中设置的格式。</li>
+<li><b>编辑 &gt; 复制到剪贴板</b>：当前文件的完整路径、文件名或所在文件夹，或者所有打开文件的名称或路径。</li>
+<li><b>编辑 &gt; 选择性粘贴</b>：粘贴剪贴板中的 HTML 或 RTF 格式内容，以及复制、剪切或粘贴包含 NUL 字符的文本。</li>
+<li><b>编辑 &gt; 剪贴板历史</b>会打开一个面板，列出你复制过的文本；双击其中一项即可粘贴。</li>
+<li><b>编辑 &gt; 字符面板</b>会打开 ASCII 码表；双击某个字符即可插入。</li>
+</ul>
+
+<h2>对选中内容操作</h2>
+<p><b>编辑 &gt; 对选中内容操作</b>可以打开选中的文件名、打开其所在文件夹、在网上搜索选中的文本（网站在<b>首选项 &gt; 搜索引擎</b>中选择），或者用 █ 字符遮盖选中内容（按住 <kbd>Shift</kbd> 时用 ●）。</p>
+
+<h2>只读</h2>
+<p><b>编辑 &gt; Read-Only in NotepadEX</b> 可以禁止修改当前文档或所有文档。<b>设置 Windows 中的只读属性</b>会设置磁盘上文件的只读属性。</p>
+
+<h2>哈希和编码</h2>
+<ul>
+<li><b>工具 &gt; MD5</b>、<b>SHA-1</b>、<b>SHA-256</b> 和 <b>SHA-512</b> 可以计算你输入的文本、文件或选中内容的摘要（会复制到剪贴板）。</li>
+<li><b>插件 &gt; MIME Tools</b> 可以对 Base64、Quoted-printable 和 URL 进行编码和解码，还可以解码 SAML。</li>
+<li><b>插件 &gt; Converter</b> 可以将 ASCII 转换为十六进制以及反向转换，它的 Conversion Panel 会以十进制、十六进制、八进制、二进制和字符形式显示一个值。</li>
+</ul>

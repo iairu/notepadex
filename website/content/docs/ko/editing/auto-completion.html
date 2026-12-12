@@ -1,0 +1,30 @@
+<!--
+title: 자동 완성과 매개변수 힌트
+nav: 자동 완성
+seo: NotepadEX의 자동 완성과 매개변수 힌트
+description: NotepadEX에서 단어와 함수 자동 완성을 켜고, 매개변수 힌트를 보고, 경로를 완성하고, 괄호와 따옴표를 자동으로 닫고, 언어 서버를 활용합니다.
+-->
+<p>NotepadEX는 두 가지 자동 완성을 제공합니다. 고전적인 방식은 Notepad++처럼 문서 안의 단어와 언어 API 파일의 함수를 완성합니다. 파일에 <a href="/docs/code/language-servers/">언어 서버</a>가 실행 중이면, 타입과 문서가 붙은 언어 서버의 완성 항목이 목록에 더해집니다.</p>
+<figure><img src="/docs-img/lsp-completion.webp" alt="fmt.Pr 뒤에 자동 완성 목록이 열린 Go 파일. Print, Printf, Println 등이 시그니처와 함께 나열되고, 위쪽에는 진단 밑줄이 있습니다"><figcaption>Go 언어 서버의 자동 완성. 함수마다 시그니처가 표시됩니다.</figcaption></figure>
+
+<figure><img src="/docs-img/prefs-auto-completion.webp" alt="환경설정의 자동 완성 페이지. 각 입력에 자동 완성 사용, 함수 및 단어 완성, 시작 글자 수, 선택 항목 삽입 키, 자동 삽입 쌍이 있습니다"><figcaption>환경설정 &gt; 자동 완성.</figcaption></figure>
+
+<h2>입력하면서 완성하기</h2>
+<p><b>환경설정 &gt; 자동 완성</b>에서 <b>각 입력에 자동 완성 사용</b>을 체크하고 <b>함수 완성</b>, <b>단어 완성</b>, <b>함수 및 단어 완성</b> 중 하나를 고른 다음, 몇 번째 글자부터 목록이 나타날지 정합니다. <b>숫자 무시</b>는 숫자를 단어 목록에서 뺍니다.</p>
+<p>목록에서 <kbd>Enter</kbd>나 <kbd>Tab</kbd>을 누르면 선택한 항목이 삽입되고(어떤 키를 쓸지는 이 페이지에서 정합니다), <kbd>Esc</kbd>를 누르면 목록이 닫힙니다.</p>
+
+<h2>필요할 때 완성하기</h2>
+<table>
+<thead><tr><th>명령(편집 &gt; 자동 완성)</th><th>키</th></tr></thead>
+<tbody>
+<tr><td>함수 자동 완성</td><td><kbd>Ctrl+Space</kbd></td></tr>
+<tr><td>단어 자동 완성</td><td><kbd>Ctrl+Enter</kbd></td></tr>
+<tr><td>함수 인자 정보 보기</td><td><kbd>Ctrl+Shift+Space</kbd></td></tr>
+<tr><td>함수 인자 이전 / 다음 힌트</td><td><kbd>Alt+Up</kbd> / <kbd>Alt+Down</kbd></td></tr>
+<tr><td>경로 자동 완성</td><td><kbd>Ctrl+Alt+Space</kbd></td></tr>
+</tbody>
+</table>
+<p>언어 서버가 있으면 <kbd>Ctrl+Space</kbd>는 서버의 완성 항목을 보여 주고, <code>(</code>나 <code>,</code>를 입력하면 매개변수 힌트가 저절로 열리며 현재 매개변수가 굵게 표시됩니다.</p>
+
+<h2>쌍과 태그</h2>
+<p>같은 페이지의 <b>자동 삽입</b>에서 NotepadEX가 여는 기호를 자동으로 닫게 할 수 있습니다. <code>( )</code>, <code>[ ]</code>, <code>{ }</code>, <code>" "</code>, <code>' '</code>, 직접 정한 쌍 최대 세 개, 그리고 HTML과 XML의 닫는 태그(<code>&lt;p&gt;</code>를 입력하면 <code>&lt;/p&gt;</code>가 추가됨)입니다.</p>

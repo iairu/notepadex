@@ -1,0 +1,19 @@
+<!--
+title: Integrations
+seo: Integrations: Claude, MCP, Gist, webhooks
+description: Connect NotepadEX to Claude and other AI assistants over MCP, share documents as GitHub gists or to Slack and Discord webhooks, and sync with Dropbox.
+-->
+<p>NotepadEX connects to the services around your editor from one place: <b>Settings &gt; Preferences &gt; Integrations</b>, or <b>Tools &gt; Integrations &gt; Integration Settings...</b>. Each integration is off until you set it up, and none of them needs a NotepadEX account.</p>
+<figure><img src="/docs-img/prefs-integrations.webp" alt="The Integrations page of Preferences with sections for AI assistants over MCP, GitHub Gist, Chat Webhook and Dropbox"><figcaption>Preferences &gt; Integrations.</figcaption></figure>
+<table>
+<thead><tr><th>Integration</th><th>What it does</th><th>Where</th></tr></thead>
+<tbody>
+<tr><td><a href="/docs/integrations/claude-mcp/">Claude (MCP server)</a></td><td>Lets Claude Code and Claude Desktop read and edit the documents open in NotepadEX</td><td>Desktop</td></tr>
+<tr><td><a href="/docs/integrations/mcp-clients/">Other AI assistants</a></td><td>The same for Cursor, VS Code with GitHub Copilot, Windsurf, Zed, OpenAI Codex CLI and Gemini CLI</td><td>Desktop</td></tr>
+<tr><td><a href="/docs/integrations/gist-and-webhooks/">GitHub Gist</a></td><td>Shares the selection or the document as a gist and copies its address</td><td>Desktop</td></tr>
+<tr><td><a href="/docs/integrations/gist-and-webhooks/#webhooks">Chat webhooks</a></td><td>Posts the selection or the document to Slack, Discord, Mattermost, Google Chat or any URL that takes JSON</td><td>Desktop</td></tr>
+<tr><td><a href="/docs/sync/dropbox-sync/">Dropbox</a></td><td>Keeps your open documents on every device</td><td>Desktop and web app</td></tr>
+<tr><td><a href="/docs/integrations/context-servers/">Context servers</a></td><td>Runs MCP servers of extensions, or your own, and puts their tools' output into your documents</td><td>Desktop</td></tr>
+</tbody>
+</table>
+<div class="callout"><p>The web app has no MCP server, and browsers do not let a web page post to webhooks or keep a GitHub token for the API, so those controls are greyed out there. Dropbox sync works in the web app too.</p></div>

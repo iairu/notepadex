@@ -1,0 +1,33 @@
+<!--
+title: कॉन्टेक्स्ट सर्वर (NotepadEX में MCP सर्वर)
+nav: कॉन्टेक्स्ट सर्वर
+seo: NotepadEX के अंदर MCP कॉन्टेक्स्ट सर्वर चलाएँ
+description: Extensions > Context Servers से Zed एक्सटेंशन के या अपने ख़ुद के MCP सर्वर शुरू करें, और उनके टूल, प्रॉम्प्ट और रिसोर्स का नतीजा दस्तावेज़ में लाएँ।
+-->
+<p><a href="/docs/integrations/claude-mcp/">MCP सर्वर</a> असिस्टेंट को NotepadEX इस्तेमाल करने देता है। कॉन्टेक्स्ट सर्वर उल्टी दिशा में काम करते हैं: NotepadEX ख़ुद MCP सर्वर शुरू करता है और आपको उनके टूल, प्रॉम्प्ट और रिसोर्स सीधे इस्तेमाल करने देता है, और नतीजा आपके दस्तावेज़ में जाता है। ये <a href="/docs/extensions/zed-extensions/">Zed एक्सटेंशन</a> से आते हैं, या आपकी अपनी सेटिंग से।</p>
+<figure><img src="/docs-img/context-servers.webp" alt="Context Servers विंडो, जिसमें एक चल रहा सर्वर, उसके Tools, Prompts और Resources टैब, JSON में एक टूल के आर्ग्यूमेंट और Call Tool बटन है"><figcaption>Extensions &gt; Context Servers।</figcaption></figure>
+
+<h2 id="use">कॉन्टेक्स्ट सर्वर इस्तेमाल करें</h2>
+<ol class="steps" data-howto="NotepadEX में किसी MCP कॉन्टेक्स्ट सर्वर का टूल बुलाएँ">
+<li><b>Extensions &gt; Context Servers...</b> चुनें। यह आपके चालू एक्सटेंशन और आपकी सेटिंग के सर्वरों की सूची दिखाता है।</li>
+<li>किसी सर्वर के बगल में <b>Start</b> पर क्लिक करें। उसके चलते ही उसके <b>Tools</b>, <b>Prompts</b> और <b>Resources</b> सूची में आ जाते हैं, साथ में यह कि हर एक कितने हैं।</li>
+<li>कोई टूल चुनें, उसके <b>Arguments (JSON):</b> भरें और <b>Call Tool</b> पर क्लिक करें। प्रॉम्प्ट के लिए उसके आर्ग्यूमेंट भरें और <b>Get Prompt</b> पर क्लिक करें; रिसोर्स के लिए <b>Read Resource</b> पर क्लिक करें।</li>
+<li>नतीजे के लिए <b>Insert at Caret</b> या <b>Open in New Tab</b> चुनें।</li>
+</ol>
+<p><b>Stop</b> सर्वर बंद करता है। अगर किसी सर्वर को सेटिंग चाहिए, जैसे API key, तो विंडो उन्हें <b>Setting it up</b> के नीचे दिखाती है।</p>
+
+<h2 id="settings">सेटिंग और आपके अपने सर्वर</h2>
+<p><b>Extensions &gt; Extension Settings</b> <code>extension-settings.json</code> खोलता है, जो Zed की सेटिंग के रूप में है। इसका <code>context_servers</code> हिस्सा एक्सटेंशन के सर्वरों की सेटिंग रखता है, और इसमें आप अपने सर्वर भी जोड़ सकते हैं: कोई भी MCP सर्वर जो प्रोग्राम के रूप में चलता हो।</p>
+<pre><code>{
+  "context_servers": {
+    // settings for an extension's server
+    "mcp-server-github": { "settings": { "github_personal_access_token": "..." } },
+    // a server of your own
+    "filesystem": {
+      "command": "npx",
+      "args": ["-y", "@modelcontextprotocol/server-filesystem", "/home/me/notes"]
+    }
+  }
+}</code></pre>
+<p>Zed की तरह, <code>command</code> एक ऑब्जेक्ट भी हो सकता है जिसमें <code>path</code>, <code>args</code> और <code>env</code> हों।</p>
+<div class="callout"><p>कॉन्टेक्स्ट सर्वर आपके कंप्यूटर पर प्रोग्राम चलाते हैं, इसलिए ये केवल डेस्कटॉप प्रोग्राम में हैं। एक्सटेंशन केवल उन्हीं स्रोतों से इंस्टॉल करें जिन पर आप भरोसा करते हैं।</p></div>

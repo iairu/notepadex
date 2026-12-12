@@ -1,0 +1,44 @@
+<!--
+title: Finestre, pannelli e trascinamento delle schede
+nav: Finestre e pannelli
+seo: Più finestre, schede trascinabili e pannelli
+description: Trascina una scheda fuori da NotepadEX per aprirla in una nuova finestra o spostarla in un'altra, e aggancia i pannelli su ogni bordo o lasciali mobili.
+-->
+<p>NotepadEX può aprire più finestre affiancate, e le schede si spostano dall'una all'altra con il trascinamento, comprese le modifiche non salvate. I pannelli intorno all'editor, da Cartella come Area di Lavoro al terminale, possono stare su qualsiasi lato della finestra o fluttuare sopra di essa.</p>
+
+<h2 id="windows">Più finestre</h2>
+<figure><img src="/docs-img/tab-drag-new-window.webp" alt="Tre finestre di NotepadEX su uno schermo, una delle quali creata trascinando una scheda fuori da un'altra finestra"><figcaption>Una scheda trascinata fuori, in una finestra tutta sua.</figcaption></figure>
+<div class="os">
+<div data-os="windows,mac,linux" data-label="Desktop">
+<ul>
+<li>Trascina una scheda fuori dalla barra delle schede e rilasciala fuori da qualsiasi finestra di NotepadEX: si apre in una nuova finestra nel punto in cui l'hai rilasciata.</li>
+<li>Rilasciala invece su un'altra finestra di NotepadEX, e si sposta in quella finestra.</li>
+<li>In entrambi i casi il documento mantiene le modifiche non salvate: nulla viene salvato o perso lungo il percorso.</li>
+<li>Fai clic destro su una scheda e scegli <b>Sposta la Scheda &gt; Sposta in una nuova finestra</b> o <b>Copia in una nuova finestra</b>, come in Notepad++.</li>
+<li>Esegui <code>notepadex --new-window</code> (o <code>-multiInst</code>) per aprire una nuova finestra da un terminale.</li>
+</ul>
+<p>Ogni finestra ha le proprie schede e la propria sessione, e le finestre possono essere <a href="/docs/sync/synced-sessions/">sincronizzate tra i tuoi dispositivi</a>.</p>
+</div><!-- /panel -->
+<div data-os="web" data-label="App web">
+<p>L'app web ha una sola finestra, quindi trascinare una scheda la sposta soltanto in un altro punto della barra delle schede. Apri l'app web in una seconda scheda del browser per avere una seconda finestra.</p>
+</div><!-- /panel -->
+</div><!-- /os -->
+<p>Per mostrare due documenti nella stessa finestra, usa invece la seconda vista: fai clic destro su una scheda e scegli <b>Sposta la Scheda &gt; Sposta nell'altra vista</b> o <b>Copia nell'altra vista</b>. Vedi <a href="/docs/editing/tabs-and-views/">Schede e viste</a>.</p>
+
+<h2 id="panels">Pannelli</h2>
+<p>I pannelli del menu Visualizza (Cartella come Area di Lavoro, Elenco documenti, Mappa documento, Elenco funzioni, i Pannelli Progetti, Cronologia appunti, il Pannello Inserimento ASCII) e quelli aggiunti da NotepadEX (Git, Markdown Preview, il terminale, i risultati di ricerca) si agganciano tutti allo stesso modo.</p>
+<figure><img src="/docs-img/panels.webp" alt="NotepadEX con il pannello Cartella come Area di Lavoro a sinistra, due documenti in schede, e la Mappa documento e l'Elenco funzioni a destra"><figcaption>Pannelli agganciati su entrambi i lati dell'editor.</figcaption></figure>
+<h3>Spostare un pannello</h3>
+<ol class="steps" data-howto="Agganciare un pannello su un altro lato della finestra di NotepadEX">
+<li>Trascina il pannello per la sua barra del titolo, quella con il suo nome.</li>
+<li>Avvicinalo a un bordo della finestra. Il bordo si illumina dove il pannello verrà agganciato.</li>
+<li>Rilascialo. Rilasciato altrove, il pannello resta mobile dove lo hai lasciato.</li>
+</ol>
+<figure><img src="/docs-img/dock-drag.webp" alt="Un pannello trascinato verso il bordo destro della finestra, evidenziato in giallo dove verrà agganciato"><figcaption>Trascinamento di un pannello: si illumina il bordo dove verrà agganciato.</figcaption></figure>
+<h3>Agganciare da un menu</h3>
+<p>Il pulsante ▾ nella barra del titolo apre un menu con <b>Dock Left</b>, <b>Dock Right</b>, <b>Dock Top</b>, <b>Dock Bottom</b> e <b>Unpin (Float)</b>. Il pulsante × chiude il pannello.</p>
+<figure><img src="/docs-img/dock-menu.webp" alt="Il menu di aggancio della barra del titolo di un pannello con Dock Left, Dock Right, Dock Top, Dock Bottom e Unpin (Float)"><figcaption>Il menu di aggancio.</figcaption></figure>
+<h3>Pannelli mobili</h3>
+<p>Un pannello sganciato fluttua sopra l'editor in una finestra propria che puoi spostare e ridimensionare. Riaggancialo dal suo menu ▾ o trascinandolo su un bordo.</p>
+<figure><img src="/docs-img/panels-floating.webp" alt="Il pannello Git e il terminale mobili sopra l'editor"><figcaption>Pannelli mobili.</figcaption></figure>
+<p>I pannelli agganciati sullo stesso lato lo condividono, con una scheda per ciascuno in basso. La posizione di ogni pannello viene ricordata per l'avvio successivo.</p>

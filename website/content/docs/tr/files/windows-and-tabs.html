@@ -1,0 +1,44 @@
+<!--
+title: Pencereler, paneller ve sekme sürükleme
+nav: Pencereler ve paneller
+seo: Birden çok pencere, sekme sürükleme ve panel yerleştirme
+description: Bir sekmeyi yeni bir pencerede açmak ya da başka bir pencereye taşımak için NotepadEX'in dışına sürükleyin; yan panelleri pencerenin herhangi bir kenarına yerleştirin ya da yüzdürün.
+-->
+<p>NotepadEX birkaç pencereyi yan yana çalıştırabilir ve sekmeler, kaydedilmemiş değişiklikler dahil, sürükle bırak ile bu pencereler arasında taşınır. Çalışma Alanı Olarak Klasör'den terminale kadar düzenleyicinin çevresindeki paneller pencerenin herhangi bir kenarında durabilir ya da üzerinde yüzebilir.</p>
+
+<h2 id="windows">Birden çok pencere</h2>
+<figure><img src="/docs-img/tab-drag-new-window.webp" alt="Tek bir ekranda üç NotepadEX penceresi; biri başka bir pencereden bir sekme sürüklenerek oluşturulmuş"><figcaption>Kendi penceresine sürüklenmiş bir sekme.</figcaption></figure>
+<div class="os">
+<div data-os="windows,mac,linux" data-label="Masaüstü">
+<ul>
+<li>Bir sekmeyi sekme çubuğundan sürükleyip herhangi bir NotepadEX penceresinin dışına bırakın: bıraktığınız yerde yeni bir pencerede açılır.</li>
+<li>Bunun yerine başka bir NotepadEX penceresinin üzerine bırakırsanız o pencereye taşınır.</li>
+<li>Her iki durumda da belge kaydedilmemiş değişikliklerini korur: yolda hiçbir şey kaydedilmez ya da kaybolmaz.</li>
+<li>Notepad++'taki gibi bir sekmeye sağ tıklayıp <b>Yeni Uygulama Penceresine Taşı</b> ya da <b>Yeni Uygulama Penceresinde Aç</b> seçin.</li>
+<li>Bir terminalden yeni bir pencere açmak için <code>notepadex --new-window</code> (ya da <code>-multiInst</code>) çalıştırın.</li>
+</ul>
+<p>Her pencere kendi sekmelerini ve kendi oturumunu tutar; pencereler <a href="/docs/sync/synced-sessions/">cihazlarınız arasında eşitlenebilir</a>.</p>
+</div><!-- /panel -->
+<div data-os="web" data-label="Web uygulaması">
+<p>Web uygulamasının tek bir penceresi vardır; bu yüzden bir sekmeyi sürüklemek onu yalnızca sekme çubuğunda başka bir yere taşır. İkinci bir pencere için web uygulamasını ikinci bir tarayıcı sekmesinde açın.</p>
+</div><!-- /panel -->
+</div><!-- /os -->
+<p>İki belgeyi aynı pencerede göstermek için bunun yerine ikinci görünümü kullanın: bir sekmeye sağ tıklayıp <b>Diğer Görünüme Taşı</b> ya da <b>Diğer Görünüme Kopyala</b> seçin. Bkz. <a href="/docs/editing/tabs-and-views/">Sekmeler ve görünümler</a>.</p>
+
+<h2 id="panels">Paneller</h2>
+<p>Görünüm menüsünün panelleri (Çalışma Alanı Olarak Klasör, Dosya Listesi, Belge Haritası, Fonksiyon Listesi, Proje Panelleri, Pano Geçmişi, ASCII Kodları Ekleme Paneli) ve NotepadEX'in eklediği paneller (Git, Markdown Preview, terminal, Arama sonuçları) aynı şekilde yerleşir.</p>
+<figure><img src="/docs-img/panels.webp" alt="Solda Çalışma Alanı Olarak Klasör paneli, sekmelerde iki belge, sağda Belge Haritası ve Fonksiyon Listesi bulunan NotepadEX"><figcaption>Düzenleyicinin iki yanına yerleştirilmiş paneller.</figcaption></figure>
+<h3>Bir paneli taşıma</h3>
+<ol class="steps" data-howto="Bir paneli NotepadEX penceresinin başka bir kenarına yerleştirin">
+<li>Paneli başlığından, yani adının yazdığı çubuktan sürükleyin.</li>
+<li>Onu pencerenin bir kenarına yaklaştırın. Panelin yerleşeceği kenar yanar.</li>
+<li>Bırakın. Başka bir yere bırakılırsa panel bıraktığınız yerde yüzer.</li>
+</ol>
+<figure><img src="/docs-img/dock-drag.webp" alt="Pencerenin sağ kenarına sürüklenen bir panel; yerleşeceği yer sarıyla vurgulanmış"><figcaption>Bir paneli sürükleme: yerleşeceği kenar yanar.</figcaption></figure>
+<h3>Menüden yerleştirme</h3>
+<p>Başlıktaki ▾ düğmesi <b>Dock Left</b>, <b>Dock Right</b>, <b>Dock Top</b>, <b>Dock Bottom</b> ve <b>Unpin (Float)</b> içeren bir menü açar. × düğmesi paneli kapatır.</p>
+<figure><img src="/docs-img/dock-menu.webp" alt="Bir panel başlığının yerleştirme menüsü: Dock Left, Dock Right, Dock Top, Dock Bottom ve Unpin (Float)"><figcaption>Yerleştirme menüsü.</figcaption></figure>
+<h3>Yüzen paneller</h3>
+<p>Sabitlemesi kaldırılmış bir panel, düzenleyicinin üzerinde, taşıyıp yeniden boyutlandırabileceğiniz kendi penceresinde yüzer. Onu ▾ menüsünden ya da bir kenara sürükleyerek yeniden yerleştirin.</p>
+<figure><img src="/docs-img/panels-floating.webp" alt="Düzenleyicinin üzerinde yüzen Git paneli ve terminal"><figcaption>Yüzen paneller.</figcaption></figure>
+<p>Aynı kenara yerleştirilen paneller o kenarı paylaşır; altta her biri için bir sekme bulunur. Her panelin nerede olduğu bir sonraki açılış için hatırlanır.</p>

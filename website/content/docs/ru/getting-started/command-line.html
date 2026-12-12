@@ -1,0 +1,83 @@
+<!--
+title: Командная строка
+seo: Командная строка: команда notepadex
+description: Запуск NotepadEX из терминала: открытие файлов на нужной строке, сравнение двух файлов, выбор языка, открытие папок и все ключи Notepad++.
+-->
+<p>NotepadEX принимает те же ключи командной строки, что и Notepad++, плюс несколько собственных. <b>? &gt; Параметры командной строки</b> показывает полный список прямо в программе.</p>
+<figure><img src="/docs-img/cmdline-switches.webp" alt="NotepadEX, открытый из командной строки на файле Rust на заданной строке; в заголовке окна дополнительный текст, добавленный ключом -titleAdd"><figcaption>Файл открыт на строке 15 с помощью <code>-n15</code>, в заголовке окна — текст из <code>-titleAdd</code>.</figcaption></figure>
+
+<h2>Команда notepadex</h2>
+<div class="os">
+<div data-os="windows">
+<p>Установщик добавляет <code>C:\Program Files\NotepadEX\bin</code> в системную переменную <code>PATH</code>, поэтому <code>notepadex</code> работает в командной строке, PowerShell и Windows Terminal (после установки откройте новый терминал). Команда работает и в оболочках WSL, где пути Linux автоматически превращаются в пути Windows; см. <a href="/docs/code/wsl/">WSL</a>.</p>
+<p>Для портативного .zip добавьте его папку <code>bin</code> в <code>PATH</code> сами или запускайте <code>notepadex.exe</code> по полному пути.</p>
+</div><!-- /panel -->
+<div data-os="mac">
+<p>Ключи принимает программа внутри пакета приложения. Добавьте для неё короткое имя в профиль оболочки:</p>
+<pre><code>alias notepadex='/Applications/NotepadEX.app/Contents/MacOS/notepadex'</code></pre>
+<p>Или открывайте файлы в приложении как обычно: <code>open -a NotepadEX file.txt</code>.</p>
+</div><!-- /panel -->
+<div data-os="linux">
+<p>Пакет .deb устанавливает <code>/usr/bin/notepadex</code>. С .tar.gz запускайте <code>./notepadex</code> из его папки или создайте ссылку в папке из <code>PATH</code>, например <code>ln -s "$PWD/notepadex" ~/.local/bin/notepadex</code>.</p>
+</div><!-- /panel -->
+<div data-os="web">
+<p>У веб-приложения нет командной строки. После установки в нём можно открывать файлы через меню <b>Открыть с помощью</b> вашего компьютера; см. <a href="/docs/getting-started/web-app/">Веб-приложение</a>.</p>
+</div><!-- /panel -->
+</div><!-- /os -->
+
+<h2>Типичные примеры</h2>
+<table>
+<thead><tr><th>Команда</th><th>Что она делает</th></tr></thead>
+<tbody>
+<tr><td><code>notepadex notes.txt todo.md</code></td><td>Открывает файлы в уже запущенном NotepadEX, если он есть</td></tr>
+<tr><td><code>notepadex .</code></td><td>Открывает все файлы текущей папки</td></tr>
+<tr><td><code>notepadex -openFoldersAsWorkspace src</code></td><td>Открывает папку в панели «Папка как Проект»</td></tr>
+<tr><td><code>notepadex -n120 -c5 main.rs</code></td><td>Открывает <code>main.rs</code> на строке 120, в столбце 5</td></tr>
+<tr><td><code>notepadex --diff old.json new.json</code></td><td>Сравнивает два файла бок о бок (также <code>-compare</code>)</td></tr>
+<tr><td><code>notepadex -lpython script</code></td><td>Открывает файл с подсветкой Python</td></tr>
+<tr><td><code>notepadex -ro -monitor app.log</code></td><td>Открывает журнал только для чтения и следит за его ростом</td></tr>
+<tr><td><code>notepadex -multiInst -nosession</code></td><td>Запускает отдельный NotepadEX без сохранённой сессии</td></tr>
+<tr><td><code>notepadex --new-window</code></td><td>Открывает пустое окно со своей собственной сессией</td></tr>
+<tr><td><code>notepadex --mcp-stdio</code></td><td>Подключает ИИ-ассистента к MCP-серверу NotepadEX; см. <a href="/docs/integrations/claude-mcp/">Claude и MCP</a></td></tr>
+</tbody>
+</table>
+
+<h2>Все ключи</h2>
+<table>
+<thead><tr><th>Ключ</th><th>Значение</th></tr></thead>
+<tbody>
+<tr><td><code>--help</code></td><td>Показывает список ключей</td></tr>
+<tr><td><code>-multiInst</code></td><td>Запускает ещё один NotepadEX вместо передачи файлов уже запущенному</td></tr>
+<tr><td><code>-noPlugin</code></td><td>Запускает без загрузки плагинов</td></tr>
+<tr><td><code>-l&lt;language&gt;</code></td><td>Использует этот язык для подсветки, например <code>-lcpp</code> или <code>-lpython</code></td></tr>
+<tr><td><code>-udl="name"</code></td><td>Использует пользовательский синтаксис</td></tr>
+<tr><td><code>-L&lt;code&gt;</code></td><td>Показывает интерфейс на этом языке, например <code>-Lfr</code></td></tr>
+<tr><td><code>-n&lt;line&gt;</code>, <code>-c&lt;column&gt;</code>, <code>-p&lt;position&gt;</code></td><td>Переходит к этой строке, столбцу или позиции в байтах</td></tr>
+<tr><td><code>-x&lt;left&gt;</code>, <code>-y&lt;top&gt;</code></td><td>Задаёт положение окна на экране</td></tr>
+<tr><td><code>-monitor</code></td><td>Открывает файлы с включённым мониторингом (tail -f)</td></tr>
+<tr><td><code>-nosession</code></td><td>Не читает и не записывает сессию</td></tr>
+<tr><td><code>-notabbar</code></td><td>Скрывает панель вкладок</td></tr>
+<tr><td><code>-ro</code></td><td>Открывает файлы только для чтения</td></tr>
+<tr><td><code>-fullReadOnly</code>, <code>-fullReadOnlySavingForbidden</code></td><td>Открывает все файлы только для чтения; второй ключ также запрещает сохранение</td></tr>
+<tr><td><code>-systemtray</code></td><td>Запускает программу в системном трее</td></tr>
+<tr><td><code>-loadingTime</code></td><td>Показывает, сколько длился запуск</td></tr>
+<tr><td><code>-alwaysOnTop</code></td><td>Держит окно поверх остальных</td></tr>
+<tr><td><code>-openSession</code></td><td>Считает файл файлом сессии и открывает его документы</td></tr>
+<tr><td><code>-r</code></td><td>Применяет шаблоны вроде <code>*.txt</code> и к подпапкам</td></tr>
+<tr><td><code>-qn="name"</code>, <code>-qt="text"</code>, <code>-qf="file"</code>, <code>-qSpeed1|2|3</code></td><td>«Призрачный набор»: печатает пасхалку, текст или содержимое файла</td></tr>
+<tr><td><code>-quickPrint</code></td><td>Печатает файл и завершает работу</td></tr>
+<tr><td><code>-settingsDir="folder"</code></td><td>Хранит все файлы настроек этого запуска в указанной папке</td></tr>
+<tr><td><code>-openFoldersAsWorkspace</code></td><td>Открывает папки в панели «Папка как Проект»</td></tr>
+<tr><td><code>-titleAdd="text"</code></td><td>Добавляет текст в заголовок окна</td></tr>
+<tr><td><code>-pluginMessage="text"</code></td><td>Передаёт текст плагинам</td></tr>
+<tr><td><code>-z</code></td><td>Игнорирует следующий аргумент (для замены Блокнота Windows)</td></tr>
+<tr><td><code>-notepadStyleCmdline</code></td><td>Читает остаток строки как одно имя файла, как это делает Блокнот</td></tr>
+<tr><td><code>--diff old new</code>, <code>-compare old new</code></td><td>Открывает <code>new</code> в сравнении с <code>old</code> (NotepadEX)</td></tr>
+<tr><td><code>--session id</code></td><td>Открывает сохранённую сессию с этим id (NotepadEX)</td></tr>
+<tr><td><code>--new-window</code></td><td>Открывает пустое окно со своей собственной сессией (NotepadEX)</td></tr>
+<tr><td><code>--mcp-stdio</code></td><td>Работает как MCP-мост для ИИ-ассистентов (NotepadEX)</td></tr>
+</tbody>
+</table>
+
+<h2>Один NotepadEX за раз</h2>
+<p>Второй запуск <code>notepadex</code> передаёт свои файлы уже открытому окну и завершается, поэтому файлы всегда открываются вкладками в имеющемся окне. Чтобы запустить отдельный NotepadEX, добавьте <code>-multiInst</code>; чтобы открыть ещё одно окно со своей сессией, используйте <code>--new-window</code>.</p>

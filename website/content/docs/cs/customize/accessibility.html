@@ -1,0 +1,32 @@
+<!--
+title: Přístupnost a čtečky obrazovky
+nav: Přístupnost
+seo: Přístupnost: čtečky obrazovky a klávesnice
+description: NotepadEX funguje se čtečkami obrazovky (Narrator, NVDA, JAWS, VoiceOver, Orca) přes rozhraní přístupnosti každého systému a plně se ovládá z klávesnice.
+-->
+<p>NotepadEX popisuje své okno čtečkám obrazovky přes vlastní rozhraní přístupnosti každého systému a vše, co umí, je dostupné z klávesnice.</p>
+
+<h2 id="screen-readers">Čtečky obrazovky</h2>
+<div class="os">
+<div data-os="windows" data-label="Windows"><p>NotepadEX komunikuje přes UI Automation, které čtou Narrator, NVDA a JAWS.</p></div><!-- /panel -->
+<div data-os="mac" data-label="macOS"><p>NotepadEX komunikuje přes NSAccessibility, které čte VoiceOver.</p></div><!-- /panel -->
+<div data-os="linux" data-label="Linux"><p>NotepadEX komunikuje přes AT-SPI, které čte Orca.</p></div><!-- /panel -->
+<div data-os="web" data-label="Webová aplikace"><p>Webová aplikace kreslí na plátno (canvas). Její podpora čteček obrazovky je omezenější než u desktopového programu; se čtečkou obrazovky používejte desktopový program.</p></div><!-- /panel -->
+</div><!-- /os -->
+<p>Tlačítka, zaškrtávací políčka, editační pole a menu se popisují samy. NotepadEX popisuje i to, co si kreslí sám: text a kurzor editoru, karty, tlačítka okna a texty dialogů. Popis se sestaví až ve chvíli, kdy si o něj čtečka obrazovky řekne, takže když žádná neběží, nic nestojí.</p>
+
+<h2 id="keyboard">Klávesnice</h2>
+<ul>
+<li>Každý příkaz z menu, každé nastavení ve Volbách a každý otevřený dokument je dostupný z <a href="/docs/customize/title-bar-and-palette/">palety příkazů</a> (<kbd>Ctrl+Shift+P</kbd>).</li>
+<li><kbd>Alt</kbd> nebo <kbd>F10</kbd> otevře lištu menu a podtržená písmena fungují jako v Notepad++.</li>
+<li>Kteroukoli klávesovou zkratku můžete změnit v <a href="/docs/customize/keyboard-shortcuts/">Asociaci klávesových zkratek</a>.</li>
+</ul>
+
+<h2 id="seeing">Čitelnost textu</h2>
+<ul>
+<li>Text zvětšíte klávesou <kbd>Ctrl</kbd> s kolečkem myši nebo přes <b>Zobrazit &gt; Lupa</b>; <b>Obnovit původní měřítko</b> ho vrátí.</li>
+<li>Větší písmo nastavíte v <b>Nastavení &gt; Upravit styl</b> (Global Styles, Global override) a větší písmo dialogů na stránce <b>Obecné</b> ve Volbách.</li>
+<li>Ve <b>Volby &gt; Editace 1</b> rozšíříte kurzor, změníte rychlost jeho blikání a zvýrazníte aktuální řádek pozadím nebo rámečkem.</li>
+<li>Světlý nebo tmavý režim, nebo vlastní vysoce kontrastní barvy, zvolíte v nastavení <a href="/docs/customize/dark-mode-and-styles/">Tmavý režim</a>.</li>
+</ul>
+<p>Na něco se nedostanete nebo to neslyšíte? <a href="{{newissue}}">Založte issue</a>: problémy s přístupností jsou chyby.</p>

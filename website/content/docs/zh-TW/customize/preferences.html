@@ -1,0 +1,61 @@
+<!--
+title: 偏好設定
+seo: 偏好設定：尋找並變更任何設定
+description: NotepadEX 的偏好設定視窗：包含 Notepad++ 的所有頁面，加上 Title Bar、MCP Server 和 Integrations，還有設定搜尋與設定的存放位置。
+-->
+<p><b>設定 &gt; 偏好設定...</b> 包含和 Notepad++ 相同的頁面與設定，順序也相同，另外還有 NotepadEX 新增功能的頁面。搜尋欄位可以依名稱找到設定，命令選擇區也能直接跳到某一項設定。</p>
+<figure><img src="/docs-img/prefs-general.webp" alt="偏好設定視窗：左側是 Search settings 欄位和頁面清單，右側是一般頁面，包含語言、狀態列、選單和對話方塊字型"><figcaption>偏好設定視窗。</figcaption></figure>
+
+<h2 id="find">尋找設定</h2>
+<ul>
+<li>在左上角的 <b>Search settings</b> 中輸入文字。清單只會保留含有標籤符合該文字之設定的頁面。</li>
+<li>或按 <kbd>Ctrl+Shift+P</kbd>，輸入 <code>&gt;pref</code> 加上一個字詞，例如 <code>&gt;pref blink</code>。每個頁面的每一個控制項都以 <b>Preferences: 頁面: 設定</b> 的形式列在命令選擇區中。</li>
+</ul>
+<figure><img src="/docs-img/palette-settings.webp" alt="命令選擇區列出符合 pref blink 的設定，例如 Preferences: Editing 1: Caret Settings: Blink rate"><figcaption>命令選擇區中的設定。</figcaption></figure>
+<p>在那裡選擇一項設定，偏好設定就會開啟到它所在的頁面，並標示出該控制項：</p>
+<figure><img src="/docs-img/palette-setting-jump.webp" alt="偏好設定的編輯一頁面，閃爍頻率滑桿以紅框標示"><figcaption>你所選的設定會以外框標示。</figcaption></figure>
+
+<h2 id="pages">各個頁面</h2>
+<table>
+<thead><tr><th>頁面</th><th>設定內容</th></tr></thead>
+<tbody>
+<tr><td>一般</td><td>介面語言、選單列、狀態列和對話方塊字型</td></tr>
+<tr><td>工具列</td><td>隱藏或顯示、圖示組與大小、色彩</td></tr>
+<tr><td>頁籤列</td><td>直式或多行頁籤、關閉與固定按鈕、操作方式</td></tr>
+<tr><td>Title Bar</td><td>使用 NotepadEX 自己的標題列或系統的標題列，以及命令選擇區（NotepadEX）</td></tr>
+<tr><td>編輯一、編輯二</td><td>目前行、游標、自動換行、多重編輯、捲動、非列印字元</td></tr>
+<tr><td>深色模式</td><td>淺色、深色或跟隨系統，以及各種色調</td></tr>
+<tr><td>邊距／邊框／垂直參考線</td><td>行號、書籤、收折樣式、垂直參考線、內距</td></tr>
+<tr><td>新文件</td><td>新文件的換行字元、編碼和程式語言</td></tr>
+<tr><td>預設資料夾</td><td>開啟與儲存的起始位置，以及拖放資料夾時的動作</td></tr>
+<tr><td>最近使用的檔案</td><td>保留多少個最近使用的檔案，以及顯示方式</td></tr>
+<tr><td>副檔名連結設定</td><td>哪些檔案類型以 NotepadEX 開啟（Windows）</td></tr>
+<tr><td>程式語言</td><td>程式語言選單、各程式語言的定位點設定</td></tr>
+<tr><td>縮排</td><td>定位點大小、使用定位字元或空格、自動縮排，可依程式語言設定</td></tr>
+<tr><td>醒目提示</td><td>智慧醒目提示與對應標籤</td></tr>
+<tr><td>列印</td><td>行號、色彩、邊界、頁首與頁尾（請參閱<a href="/docs/files/printing/">列印</a>）</td></tr>
+<tr><td>尋找</td><td>尋找對話方塊的行為與搜尋結果</td></tr>
+<tr><td>備份</td><td>工作階段、快照與備份（請參閱<a href="/docs/files/sessions-and-backup/">工作階段與備份</a>）</td></tr>
+<tr><td>自動完成</td><td>字詞與函式自動完成，以及自動插入括號和引號</td></tr>
+<tr><td>多個執行個體與日期時間</td><td>單一視窗或多個視窗，以及自訂日期格式</td></tr>
+<tr><td>分隔字元</td><td>選取時使用的字詞字元與分隔字元</td></tr>
+<tr><td>效能</td><td>大型檔案的限制</td></tr>
+<tr><td>雲端與連結</td><td>雲端設定，以及可點選的連結</td></tr>
+<tr><td>搜尋引擎</td><td><b>網路搜尋</b> 使用哪一個搜尋引擎</td></tr>
+<tr><td>MCP Server</td><td>供 Claude 和其他 AI 助理使用的伺服器（NotepadEX；請參閱 <a href="/docs/integrations/claude-mcp/">Claude</a>）</td></tr>
+<tr><td>Integrations</td><td>AI 助理、GitHub Gist、聊天 webhook 和 Dropbox 集中在一處（NotepadEX；請參閱<a href="/docs/integrations/">整合</a>）</td></tr>
+<tr><td>其他</td><td>檔案變更偵測、文件切換器、文件導覽等</td></tr>
+</tbody>
+</table>
+<p>大多數設定在你變更後就會立即生效。</p>
+<figure><img src="/docs-img/prefs-editing-1.webp" alt="偏好設定的編輯一頁面，包含目前行標示、游標設定、自動換行設定和編輯器選項"><figcaption>偏好設定 &gt; 編輯一。</figcaption></figure>
+
+<h2 id="settings-folder">設定的存放位置</h2>
+<p>設定以 Notepad++ 的檔案格式（<code>config.xml</code>、<code>shortcuts.xml</code>、<code>stylers.xml</code> 等）存放在設定資料夾中：</p>
+<div class="os">
+<div data-os="windows" data-label="Windows"><p><code>%APPDATA%\NotepadEX</code></p></div><!-- /panel -->
+<div data-os="mac" data-label="macOS"><p><code>~/Library/Application Support/NotepadEX</code></p></div><!-- /panel -->
+<div data-os="linux" data-label="Linux"><p><code>~/.config/notepadex</code></p></div><!-- /panel -->
+<div data-os="web" data-label="網頁版"><p>存放在瀏覽器中 <code>notepadex.com</code> 的儲存空間。清除該網站的資料會重設這些設定。</p></div><!-- /panel -->
+</div><!-- /os -->
+<p>如果想把設定存放在其他地方，例如 USB 隨身碟，請以 <code>-settingsDir="path"</code> 啟動 NotepadEX，或設定環境變數 <code>NOTEPADEX_CONFIG_DIR</code>。</p>

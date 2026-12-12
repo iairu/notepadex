@@ -1,0 +1,36 @@
+<!--
+title: Bestanden die buiten NotepadEX veranderen, en monitoren
+nav: Gewijzigde bestanden en monitoren
+seo: Gewijzigde bestanden herladen en logs volgen
+description: Hoe NotepadEX merkt dat andere programma's bestanden wijzigen, ze opnieuw laadt, en een groeiend logbestand volgt zoals tail -f met Beeld > Monitoren.
+-->
+<p>Als een ander programma een bestand wijzigt of verwijdert dat je open hebt, merkt NotepadEX dat en biedt het aan het opnieuw te laden. Voor logbestanden die blijven groeien, volgt <b>Beeld &gt; Monitoren (tail -f)</b> het einde van het bestand terwijl het wordt geschreven.</p>
+
+<h2>Als een bestand op schijf verandert</h2>
+<p>Standaard vraagt NotepadEX het eerst voordat het een document opnieuw laadt waarvan het bestand is gewijzigd:</p>
+<figure><img src="/docs-img/file-modified-prompt.webp" alt="Een dialoogvenster dat meldt dat het bestand door een ander programma is gewijzigd en vraagt of het opnieuw geladen moet worden"><figcaption>De vraag om opnieuw te laden.</figcaption></figure>
+<p>Is het bestand verwijderd, dan vraagt het in plaats daarvan of het document in de editor moet blijven. Houd je het, dan schrijft opslaan het bestand opnieuw.</p>
+<p>Hoe NotepadEX bestanden in de gaten houdt, stel je in onder <b>Bestandswijziging detecteren</b> in <b>Instellingen &gt; Voorkeuren &gt; Overig</b>:</p>
+<table>
+<thead><tr><th>Instelling</th><th>Wat het doet</th></tr></thead>
+<tbody>
+<tr><td>Inschakelen voor huidig bestand</td><td>Controleert alleen het document waar je naar kijkt</td></tr>
+<tr><td>Inschakelen voor alle geopende documenten</td><td>Controleert elk geopend document, ook die in tabbladen op de achtergrond</td></tr>
+<tr><td>Uitschakelen</td><td>Controleert nooit</td></tr>
+<tr><td>In stilte bijwerken</td><td>Laadt een document zonder niet-opgeslagen wijzigingen opnieuw zonder te vragen</td></tr>
+<tr><td>Na bijwerken naar de laatste regel gaan</td><td>Toont het einde van het bestand na het opnieuw laden</td></tr>
+</tbody>
+</table>
+<figure><img src="/docs-img/prefs-misc.webp" alt="De pagina Overig van Voorkeuren met Bestandswijziging detecteren en de opties ervan tussen andere instellingen"><figcaption>Voorkeuren &gt; Overig.</figcaption></figure>
+<p>Een document met niet-opgeslagen wijzigingen wordt nooit zonder vraag opnieuw geladen, want dan zouden je wijzigingen verloren gaan.</p>
+
+<h2>Een logbestand volgen</h2>
+<figure><img src="/docs-img/monitoring.webp" alt="Een logbestand in de monitormodus, met het monitorpictogram op het tabblad en de nieuwste regels onderaan"><figcaption>Een logbestand gevolgd met Beeld &gt; Monitoren.</figcaption></figure>
+<ol class="steps" data-howto="Een logbestand volgen in NotepadEX">
+<li>Open het logbestand.</li>
+<li>Kies <b>Beeld &gt; Monitoren (tail -f)</b>, of klik op de bijbehorende knop op de werkbalk.</li>
+<li>Het document wordt alleen-lezen en laadt zichzelf opnieuw zodra het bestand groeit, terwijl het op de laatste regel blijft.</li>
+<li>Kies de opdracht nogmaals om te stoppen.</li>
+</ol>
+<p>Monitoren werkt alleen voor een document dat in een bestand is opgeslagen. Om te starten met een bestand dat al wordt gevolgd, voer je <code>notepadex -monitor app.log</code> uit.</p>
+<div class="callout"><p>De web-app ziet alleen de kopie van een bestand dat je hebt geopend, niet het bestand op schijf, dus hij merkt geen wijzigingen op en kan geen bestanden monitoren.</p></div>

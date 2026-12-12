@@ -1,0 +1,65 @@
+<!--
+title: Căutare și înlocuire
+seo: Caută și înlocuiește text în NotepadEX
+description: Căutare și înlocuire în NotepadEX: dialogul Căutare și opțiunile lui, modurile Normal și Extins, înlocuirea în selecție sau în toate documentele, Salt la.
+-->
+<p>Apasă <kbd>Ctrl+F</kbd> ca să cauți și <kbd>Ctrl+H</kbd> ca să înlocuiești. Ambele deschid dialogul Căutare, pe fila Căutare sau Înlocuire, cu textul selectat sau cuvântul de la cursor deja în <b>Căutare:</b>.</p>
+
+<h2>Căutare</h2>
+<ol class="steps" data-howto="Caută text în NotepadEX">
+<li>Apasă <kbd>Ctrl+F</kbd>.</li>
+<li>Scrie ce cauți în <b>Căutare:</b>. Căutările anterioare se află în lista câmpului.</li>
+<li>Dă clic pe <b>Caută următorul</b> sau apasă <kbd>Enter</kbd>. Fiecare apăsare te duce la potrivirea următoare.</li>
+<li>Închide dialogul cu <kbd>Esc</kbd>, apoi continuă cu <kbd>F3</kbd> (următoarea) și <kbd>Shift+F3</kbd> (anterioara).</li>
+</ol>
+<p>Alte butoane din fila Căutare:</p>
+<ul>
+<li><b>Numărare</b> îți spune câte potriviri există.</li>
+<li><b>Caută-le pe toate în documentul curent</b> și <b>Caută-le pe toate în toate documentele deschise</b> listează toate potrivirile în panoul cu <a href="/docs/search/search-results/">rezultatele căutării</a>.</li>
+</ul>
+
+<h2>Opțiuni</h2>
+<table>
+<thead><tr><th>Opțiune</th><th>Ce face</th></tr></thead>
+<tbody>
+<tr><td>Inversează direcția de căutare</td><td>Caută în sus în loc de în jos</td></tr>
+<tr><td>Potrivește doar cuvintele întregi</td><td>Sare peste potrivirile din cuvinte mai lungi: <code>cat</code> nu găsește <code>concatenate</code></td></tr>
+<tr><td>Potrivește literele</td><td>Face diferența între majuscule și minuscule</td></tr>
+<tr><td>În tot documentul</td><td>Continuă de la celălalt capăt al documentului</td></tr>
+<tr><td>În selecție</td><td>Caută și înlocuiește doar în interiorul selecției</td></tr>
+<tr><td>Transparență</td><td>Face dialogul transparent, mereu sau când pierde focalizarea</td></tr>
+</tbody>
+</table>
+
+<h2>Moduri de căutare</h2>
+<ul>
+<li><b>Normal</b> găsește textul exact cum l-ai scris.</li>
+<li><b>Extins</b> înțelege secvențele escape: <code>\n</code> (linie nouă), <code>\r</code> (retur de car), <code>\t</code> (tabulator), <code>\0</code> (NUL), <code>\\</code> și caractere după cod, ca <code>\xFF</code>, <code>\d255</code>, <code>\o377</code>, <code>\b11111111</code> sau <code>￿</code>. Caută <code>\r\n</code> ca să găsești sfârșiturile de linie Windows sau înlocuiește <code>,</code> cu <code>\n</code> ca să pui fiecare element pe linia lui.</li>
+<li><b>Expresie regulată</b> folosește tipare precum <code>^\s+$</code> sau <code>(\d+)-(\d+)</code>; bifează <b>. este \r sau \n</b> ca să-i permiți lui <code>.</code> să treacă peste linii. Vezi <a href="/docs/search/regular-expressions/">Expresii regulate</a>.</li>
+</ul>
+
+<h2>Înlocuire</h2>
+<ol class="steps" data-howto="Înlocuiește text în NotepadEX">
+<li>Apasă <kbd>Ctrl+H</kbd>.</li>
+<li>Completează <b>Căutare:</b> și <b>Înlocuire cu:</b>.</li>
+<li>Dă clic pe <b>Înlocuire</b> ca să înlocuiești potrivirea curentă și să treci la următoarea sau pe <b>Înlocuire totală</b> ca să înlocuiești toate potrivirile deodată.</li>
+</ol>
+<p><b>Înlocuire totală în toate documentele deschise</b> face același lucru în toate filele. Fiecare Înlocuire totală este un singur pas de anulare: <kbd>Ctrl+Z</kbd> o anulează în întregime.</p>
+<figure><img src="/docs-img/replace-dialog.webp" alt="Dialogul Înlocuire care caută Hello și îl înlocuiește, cu butoanele Înlocuire, Înlocuire totală și Înlocuire totală în toate documentele deschise" loading="lazy"><figcaption>Înlocuire, cu opțiunile și modurile de căutare jos.</figcaption></figure>
+
+<h2>Căutări rapide fără dialog</h2>
+<table>
+<thead><tr><th>Comandă (meniul Căutare)</th><th>Taste</th><th>Ce face</th></tr></thead>
+<tbody>
+<tr><td>Selectează și găsește următorul / anteriorul</td><td><kbd>Ctrl+F3</kbd> / <kbd>Ctrl+Shift+F3</kbd></td><td>Găsește următoarea potrivire a cuvântului selectat</td></tr>
+<tr><td>Găsește rezultatul volatil următor / anterior</td><td><kbd>Ctrl+Alt+F3</kbd> / <kbd>Ctrl+Alt+Shift+F3</kbd></td><td>La fel, fără să schimbe ce caută dialogul Căutare</td></tr>
+<tr><td>Căutare incrementală</td><td><kbd>Ctrl+Alt+I</kbd></td><td>O bară de căutare sub editor care găsește în timp ce scrii și poate evidenția toate potrivirile</td></tr>
+<tr><td>Salt la</td><td><kbd>Ctrl+G</kbd></td><td>Merge la un număr de linie sau la o poziție în octeți</td></tr>
+<tr><td>Salt la acolada pereche</td><td><kbd>Ctrl+B</kbd></td><td>Sare între <code>(</code> și <code>)</code>, <code>[</code> și <code>]</code>, <code>{</code> și <code>}</code></td></tr>
+<tr><td>Selectează toate caracterele aflate între {} [] sau ()</td><td><kbd>Ctrl+Alt+B</kbd></td><td>Selectează ce se află între parantezele din jurul cursorului</td></tr>
+</tbody>
+</table>
+<p>În <a href="/docs/customize/title-bar-and-palette/">paleta de comenzi</a>, <code>:</code> urmat de un număr te duce și el la acea linie.</p>
+
+<h2>Setările căutării</h2>
+<p><b>Preferințe &gt; Căutare</b> stabilește cum se comportă dialogul: dacă completează <b>Căutare:</b> din selecție și până la câte caractere, dacă o selecție mare bifează singură <b>În selecție</b>, dacă rămâne deschis după Caută următorul, dacă Înlocuire se oprește după ultima potrivire și cum listează potrivirile fereastra cu rezultatele căutării.</p>

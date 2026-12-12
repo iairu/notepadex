@@ -1,0 +1,35 @@
+<!--
+title: टाइटल बार और कमांड पैलेट
+seo: टाइटल बार और कमांड पैलेट
+description: कोई भी कमांड चलाने, सेटिंग खोलने, किसी पंक्ति या सिंबल पर जाने या दस्तावेज़ बदलने के लिए कमांड पैलेट (Ctrl+Shift+P) इस्तेमाल करें, और टाइटल बार चुनें।
+-->
+<p>NotepadEX अपना टाइटल बार खुद बनाता है: बाईं ओर लोगो, दाईं ओर विंडो के बटन और बीच में <b>कमांड पैलेट</b>, जैसे VS Code और Zed में। पैलेट कीबोर्ड से हर मेनू कमांड, हर सेटिंग और हर खुले दस्तावेज़ तक पहुँचाता है।</p>
+<figure><img src="/docs-img/title-bar.webp" alt="NotepadEX का टाइटल बार, जिसमें बाईं ओर लोगो, बीच में फ़ाइल का नाम दिखाता खोज बॉक्स और दाईं ओर विंडो के बटन हैं"><figcaption>NotepadEX का टाइटल बार।</figcaption></figure>
+
+<h2 id="palette">कमांड पैलेट</h2>
+<p><kbd>Ctrl+Shift+P</kbd> दबाएँ (macOS पर भी, जहाँ यह Control की है), या टाइटल बार के खोज बॉक्स पर क्लिक करें। आप जो पहला कैरेक्टर टाइप करते हैं, वह तय करता है कि पैलेट क्या करेगा:</p>
+<table>
+<thead><tr><th>टाइप करें</th><th>इसके लिए</th></tr></thead>
+<tbody>
+<tr><td>(टेक्स्ट)</td><td>नाम से किसी खुले दस्तावेज़ पर जाएँ</td></tr>
+<tr><td><code>&gt;</code></td><td>कोई कमांड चलाएँ: हर मेनू एंट्री, दोनों कॉन्टेक्स्ट मेनू, ट्रे मेनू, और Preferences की हर सेटिंग</td></tr>
+<tr><td><code>:</code></td><td>किसी पंक्ति पर जाएँ (<kbd>Ctrl+G</kbd>)</td></tr>
+<tr><td><code>@</code></td><td>दस्तावेज़ के किसी सिंबल पर जाएँ (<a href="/docs/code/outline-and-breadcrumbs/">रूपरेखा</a>)</td></tr>
+<tr><td><code>#</code></td><td>प्रोजेक्ट के किसी सिंबल पर जाएँ (<a href="/docs/code/language-servers/">लैंग्वेज सर्वर</a> चाहिए)</td></tr>
+<tr><td><code>/</code></td><td>किसी एक्सटेंशन का <a href="/docs/extensions/slash-commands/">स्लैश कमांड</a> चलाएँ</td></tr>
+<tr><td><code>!</code></td><td>कोई <a href="/docs/code/tasks/">टास्क</a> चलाएँ</td></tr>
+<tr><td><code>?</code></td><td>ये मोड दिखाएँ</td></tr>
+</tbody>
+</table>
+<p><kbd>Ctrl+Shift+P</kbd> इसे <code>&gt;</code> पहले से टाइप करके खोलता है। कमांड अपने मेनू पाथ के साथ दिखते हैं, इसलिए <code>&gt;view wrap</code> से <b>View: Word wrap</b> मिल जाता है।</p>
+<figure><img src="/docs-img/system-title-bar.webp" alt="syn टाइप किया कमांड पैलेट, जिसमें Syntax Highlighting: Toggle, View: Synchronize Vertical Scrolling और दूसरे मेल खाते कमांड दिख रहे हैं"><figcaption><code>syn</code> से मेल खाते कमांड।</figcaption></figure>
+<figure><img src="/docs-img/help-about-palette.webp" alt="help: about टाइप किया कमांड पैलेट, जिसमें About NotepadEX, About Notepad++ और About Zed दिख रहे हैं"><figcaption>हर मेनू एंट्री यहाँ है, About बॉक्स तक।</figcaption></figure>
+<p>सेटिंग <b>Preferences: Page: setting</b> के रूप में दिखती हैं; किसी को चुनने पर Preferences उसी कंट्रोल पर खुलता है। देखें <a href="/docs/customize/preferences/#find">सेटिंग ढूँढें</a>।</p>
+
+<h2 id="title-bar-page">Preferences &gt; Title Bar</h2>
+<figure><img src="/docs-img/prefs-title-bar.webp" alt="Preferences का Title Bar पेज, जिसमें Use the system's title bar और Command Palette के नीचे Disable है"><figcaption>Preferences &gt; Title Bar।</figcaption></figure>
+<ul>
+<li><b>Use the system's title bar</b>: NotepadEX की जगह Windows, macOS या आपका Linux डेस्कटॉप शीर्षक, फ़्रेम और बटन बनाता है। तब भी पैलेट <kbd>Ctrl+Shift+P</kbd> पर रहता है।</li>
+<li><b>Command Palette: Disable</b>: <kbd>Ctrl+Shift+P</kbd> और टाइटल बार का खोज बॉक्स अब पैलेट नहीं खोलते, और <kbd>Ctrl+Shift+P</kbd> वापस Notepad++ का <b>मेक्रो &gt; प्लेबैक</b> बन जाता है। Go to Symbol और Slash Commands अपनी सूचियाँ बनाए रखते हैं, और हर कमांड मेनू में रहता है।</li>
+</ul>
+<p>विंडो खिसकाने के लिए NotepadEX का टाइटल बार खींचें और मैक्सिमाइज़ करने के लिए उस पर डबल-क्लिक करें; विंडो के किनारे और कोने उसका आकार बदलते हैं। वेब ऐप में ब्राउज़र का टैब और एड्रेस बार टाइटल बार की जगह लेते हैं, और पैलेट वैसे ही काम करता है।</p>

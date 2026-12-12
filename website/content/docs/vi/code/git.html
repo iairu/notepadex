@@ -1,0 +1,55 @@
+<!--
+title: Git
+seo: Git: thay đổi, stage, commit, push, blame
+description: Dùng git trong NotepadEX: dòng thay đổi ở lề, nhánh trên thanh trạng thái, bảng Git để stage, commit, pull và push, cùng diff và blame.
+-->
+<p>Khi một tệp nằm trong kho git, NotepadEX hiển thị những gì đã thay đổi và cho phép bạn commit mà không cần rời trình soạn thảo. Nó chạy chương trình <code>git</code> được cài trên máy tính của bạn ở chế độ nền, nên trình soạn thảo không bao giờ phải chờ.</p>
+<figure><img src="/docs-img/git-panel.webp" alt="Bảng Git ở bên trái với nhánh main, các nút Pull, Push và Fetch, ô nhập thông điệp commit và danh sách các tệp đã stage và đã thay đổi, cùng các dấu thay đổi ở lề trình soạn thảo"><figcaption>Bảng Git và các dấu thay đổi ở lề.</figcaption></figure>
+
+<h2>Ở lề và thanh trạng thái</h2>
+<ul>
+<li>Các dòng được thêm kể từ commit gần nhất được đánh dấu màu xanh lá ở lề, dòng thay đổi màu xanh lam, và một dấu đỏ cho biết chỗ có dòng bị xóa.</li>
+<li><b>Git &gt; Next Change</b> và <b>Previous Change</b> nhảy giữa các thay đổi.</li>
+<li>Thanh trạng thái hiển thị nhánh hiện tại.</li>
+<li>Trong bảng Thư mục như là không gian làm việc, các tệp được tô màu theo trạng thái git của chúng.</li>
+</ul>
+
+<h2>Bảng Git</h2>
+<p><b>Xem &gt; Git &gt; Git Panel</b> mở bảng:</p>
+<ul>
+<li><b>Pull</b>, <b>Push</b> và <b>Fetch</b> ở trên cùng, cùng tên nhánh.</li>
+<li><b>Changes</b>: các tệp đã thay đổi, đánh dấu M (đã sửa), A (đã thêm), D (đã xóa) hoặc R (đã đổi tên). <b>Stage</b> từng tệp, hoặc <b>Stage all</b>. Nhấp vào một tệp để mở nó.</li>
+<li><b>Staged Changes</b>: những gì commit tiếp theo sẽ chứa. <b>Unstage</b> từng tệp hoặc <b>Unstage all</b>.</li>
+<li>Gõ thông điệp và nhấp <b>Commit</b> để commit các thay đổi đã stage, hoặc <b>Commit All</b> để stage mọi thay đổi, kể cả tệp mới, rồi commit.</li>
+</ul>
+
+<h2>Lịch sử của một tệp</h2>
+<p>Menu <b>Xem &gt; Git</b>, và bảng lệnh dưới dạng <b>Git: …</b>, còn có:</p>
+<table>
+<thead><tr><th>Lệnh</th><th>Chức năng</th></tr></thead>
+<tbody>
+<tr><td>Diff of Current File</td><td>Các thay đổi kể từ commit gần nhất, trong một thẻ mới</td></tr>
+<tr><td>Blame of Current File</td><td>Ai đã sửa mỗi dòng lần cuối, và khi nào</td></tr>
+<tr><td>History of Current File</td><td>Các commit đã thay đổi tệp</td></tr>
+<tr><td>Stage / Unstage Current File</td><td>Không cần mở bảng</td></tr>
+<tr><td>Refresh</td><td>Đọc lại kho</td></tr>
+</tbody>
+</table>
+<p>Để xem các thay đổi đặt cạnh nhau, hãy dùng <b>Xem &gt; Compare &gt; Compare with Last Commit</b>; xem <a href="/docs/code/compare/">So sánh</a>.</p>
+
+<h2>Bạn cần gì</h2>
+<div class="os">
+<div data-os="windows">
+<p>Cài <a href="https://git-scm.com/download/win">Git for Windows</a>. Với các kho nằm trong một bản phân phối WSL, NotepadEX dùng git riêng của bản phân phối đó; xem <a href="/docs/code/wsl/">WSL</a>.</p>
+</div><!-- /panel -->
+<div data-os="mac">
+<p>git đi kèm bộ công cụ dòng lệnh của Apple: chạy <code>xcode-select --install</code> một lần, hoặc cài bằng Homebrew.</p>
+</div><!-- /panel -->
+<div data-os="linux">
+<p>Cài git từ bản phân phối của bạn, ví dụ <code>sudo apt install git</code>.</p>
+</div><!-- /panel -->
+<div data-os="web">
+<p>Ứng dụng web không có git.</p>
+</div><!-- /panel -->
+</div><!-- /os -->
+<p>Pull và push dùng thông tin xác thực riêng của git, giống như trên dòng lệnh. Nhánh, merge và rebase chưa có trong NotepadEX: hãy dùng <a href="/docs/code/terminal/">terminal</a> cho những việc đó.</p>

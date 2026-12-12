@@ -1,0 +1,47 @@
+<!--
+title: Rozszerzenia Zed
+seo: Instalowanie rozszerzeń Zed w NotepadEX
+description: Przeglądaj i instaluj rozszerzenia Zed w NotepadEX w Extensions Manager: motywy, języki, gramatyki tree-sitter, serwery języków, polecenia z ukośnikiem i inne.
+-->
+<p>NotepadEX instaluje rozszerzenia <a href="https://zed.dev/extensions" rel="noopener">Zed</a> z tego samego rejestru i w tym samym formacie. Większość tego, co dodaje rozszerzenie, działa w NotepadEX tak samo jak w Zed.</p>
+<figure><img src="/docs-img/extensions-manager.webp" alt="Karta Installed w Extensions Manager z rozszerzeniami Catppuccin, Dracula i Ruby oraz motywami wymienionymi pod każdym z nich"><figcaption>Extensions Manager.</figcaption></figure>
+
+<h2 id="install">Instalowanie rozszerzenia</h2>
+<ol class="steps" data-howto="Instalowanie rozszerzenia Zed w NotepadEX">
+<li>Wybierz <b>Extensions &gt; Extensions Manager...</b>.</li>
+<li>Otwórz kartę <b>Browse</b>, wpisz nazwę w polu <b>Search extensions</b> i naciśnij <kbd>Enter</kbd>. Lista rozwijana obok (<b>Everything</b>) zawęża listę do tego, co rozszerzenie dostarcza, na przykład motywów lub serwerów języków.</li>
+<li>Kliknij <b>Install</b>. Wiersz stanu poinformuje o zakończeniu instalacji.</li>
+</ol>
+<p>Karta <b>Installed</b> wyświetla Twoje rozszerzenia wraz z tym, co każde dodaje. Przycisk <b>Update</b> pojawia się, gdy dostępna jest nowsza wersja, a <b>Disable</b>, <b>Enable</b> i <b>Uninstall</b> robią to, co mówią ich nazwy. Menedżer wtyczek z menu Wtyczki zarządza tymi samymi rozszerzeniami w oknie Notepad++.</p>
+
+<h2 id="provides">Co może dodać rozszerzenie</h2>
+<table>
+<thead><tr><th>Dostarcza</th><th>W NotepadEX</th></tr></thead>
+<tbody>
+<tr><td>Motywy</td><td>Kolorują całe okno; wybierz motyw w <a href="/docs/extensions/themes-and-icon-themes/">Extensions &gt; Theme</a></td></tr>
+<tr><td>Motywy ikon</td><td>Ikony plików i folderów na pasku kart, w Liście dokumentów i Obszarze roboczym</td></tr>
+<tr><td>Języki</td><td>Rozszerzenia nazw plików, znaczniki komentarzy i ustawienia tabulatorów, aby pliki były rozpoznawane</td></tr>
+<tr><td>Gramatyki</td><td>Gramatyki tree-sitter, które <a href="/docs/code/syntax-highlighting/">podświetlają</a> języki rozszerzenia</td></tr>
+<tr><td>Serwery języków</td><td>Znajdowane lub pobierane przez rozszerzenie i uruchamiane jako <a href="/docs/code/language-servers/">serwery języków</a></td></tr>
+<tr><td>Polecenia z ukośnikiem</td><td>Uruchamiane z palety poleceń; zobacz <a href="/docs/extensions/slash-commands/">Polecenia z ukośnikiem</a></td></tr>
+<tr><td>Serwery kontekstu</td><td>Serwery MCP uruchamiane z <a href="/docs/integrations/context-servers/">Extensions &gt; Context Servers</a></td></tr>
+<tr><td>Adaptery debugowania</td><td>Używane przez <a href="/docs/code/debugger/">debuger</a></td></tr>
+<tr><td>Fragmenty kodu (snippets)</td><td>Odczytywane i wyświetlane w Extensions Manager, jeszcze nieużywane</td></tr>
+</tbody>
+</table>
+
+<h2 id="menu">Menu Extensions</h2>
+<ul>
+<li><b>Extensions Manager...</b>: przeglądanie, instalowanie i zarządzanie rozszerzeniami.</li>
+<li><b>Install Dev Extension...</b>: instalacja rozszerzenia z folderu z plikiem <code>extension.toml</code>, aby wypróbować rozszerzenie, które piszesz.</li>
+<li><b>Open Extensions Folder</b> i <b>Reload Extensions</b>.</li>
+<li><b>Extension Settings</b>: otwiera <code>extension-settings.json</code>, gdzie serwery języków i serwery kontekstu z rozszerzeń dostają ustawienia, w formacie Zed.</li>
+<li><b>Slash Commands...</b>, <b>Context Servers...</b>, <b>Theme</b>, <b>Icon Theme</b> i podmenu <b>Debug</b>.</li>
+</ul>
+<div class="os">
+<div data-os="windows" data-label="Windows"><p>Rozszerzenia są instalowane w <code>%APPDATA%\NotepadEX\extensions</code>.</p></div><!-- /panel -->
+<div data-os="mac" data-label="macOS"><p>Rozszerzenia są instalowane w <code>~/Library/Application Support/NotepadEX/extensions</code>.</p></div><!-- /panel -->
+<div data-os="linux" data-label="Linux"><p>Rozszerzenia są instalowane w <code>~/.config/notepadex/extensions</code>.</p></div><!-- /panel -->
+<div data-os="web" data-label="Aplikacja webowa"><p>Rozszerzenia są dostępne tylko w programie na komputer.</p></div><!-- /panel -->
+</div><!-- /os -->
+<div class="callout warn"><p>Kod rozszerzenia działa w piaskownicy WebAssembly, ale uruchamiane przez nie serwery języków, serwery kontekstu i debugery to zwykłe programy na Twoim komputerze. Instaluj rozszerzenia od autorów, którym ufasz, tak jak w Zed.</p></div>

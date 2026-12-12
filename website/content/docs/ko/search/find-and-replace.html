@@ -1,0 +1,65 @@
+<!--
+title: 찾기와 바꾸기
+seo: NotepadEX에서 텍스트 찾기와 바꾸기
+description: NotepadEX의 찾기와 바꾸기: 찾기 대화 상자와 옵션, 일반 모드와 확장 모드, 선택 영역이나 모든 문서에서 바꾸기, 줄 찾아가기를 알아봅니다.
+-->
+<p>찾으려면 <kbd>Ctrl+F</kbd>, 바꾸려면 <kbd>Ctrl+H</kbd>를 누르세요. 둘 다 찾기 대화 상자를 찾기 탭이나 바꾸기 탭으로 열며, 선택한 텍스트나 캐럿 위치의 단어가 <b>찾을 내용</b>에 미리 들어가 있습니다.</p>
+
+<h2>찾기</h2>
+<ol class="steps" data-howto="NotepadEX에서 텍스트 찾기">
+<li><kbd>Ctrl+F</kbd>를 누릅니다.</li>
+<li><b>찾을 내용</b>에 찾을 것을 입력합니다. 이전 검색어는 목록에 있습니다.</li>
+<li><b>다음 찾기</b>를 클릭하거나 <kbd>Enter</kbd>를 누릅니다. 누를 때마다 다음 일치 항목으로 갑니다.</li>
+<li><kbd>Esc</kbd>로 대화 상자를 닫은 뒤에는 <kbd>F3</kbd>(다음)과 <kbd>Shift+F3</kbd>(이전)으로 계속 찾습니다.</li>
+</ol>
+<p>찾기 탭의 다른 단추:</p>
+<ul>
+<li><b>일치하는 개수</b>는 일치 항목이 몇 개인지 알려 줍니다.</li>
+<li><b>현재 문서에서 모두 찾기</b>와 <b>열린 파일에서 모두 찾기</b>는 모든 일치 항목을 <a href="/docs/search/search-results/">찾기 결과</a> 패널에 나열합니다.</li>
+</ul>
+
+<h2>옵션</h2>
+<table>
+<thead><tr><th>옵션</th><th>하는 일</th></tr></thead>
+<tbody>
+<tr><td>이전 방향</td><td>아래가 아니라 위로 찾습니다</td></tr>
+<tr><td>단어 전체 일치</td><td>더 긴 단어 안의 일치는 건너뜁니다. <code>cat</code>은 <code>concatenate</code>를 찾지 않습니다</td></tr>
+<tr><td>대소문자 구분</td><td>대문자와 소문자를 구별합니다</td></tr>
+<tr><td>되돌이 검색</td><td>문서 끝에 닿으면 반대쪽 끝에서 이어 찾습니다</td></tr>
+<tr><td>선택한 영역</td><td>선택 영역 안에서만 찾고 바꿉니다</td></tr>
+<tr><td>투명도</td><td>대화 상자를 항상, 또는 포커스를 잃었을 때 반투명하게 합니다</td></tr>
+</tbody>
+</table>
+
+<h2>찾기 모드</h2>
+<ul>
+<li><b>일반</b>은 입력한 텍스트를 그대로 찾습니다.</li>
+<li><b>확장</b>은 이스케이프를 이해합니다. <code>\n</code>(줄 바꿈), <code>\r</code>(캐리지 리턴), <code>\t</code>(탭), <code>\0</code>(NUL), <code>\\</code>, 그리고 <code>\xFF</code>, <code>\d255</code>, <code>\o377</code>, <code>\b11111111</code>, <code>￿</code>처럼 코드로 적은 문자입니다. Windows 줄 바꿈을 찾으려면 <code>\r\n</code>을 찾고, 항목을 한 줄에 하나씩 놓으려면 <code>,</code>를 <code>\n</code>으로 바꾸세요.</li>
+<li><b>정규 표현식</b>은 <code>^\s+$</code>나 <code>(\d+)-(\d+)</code> 같은 패턴을 씁니다. <code>.</code>이 줄을 넘어 일치하게 하려면 <b>새 줄과 일치(.)</b>를 체크하세요. <a href="/docs/search/regular-expressions/">정규 표현식</a>을 참고하세요.</li>
+</ul>
+
+<h2>바꾸기</h2>
+<ol class="steps" data-howto="NotepadEX에서 텍스트 바꾸기">
+<li><kbd>Ctrl+H</kbd>를 누릅니다.</li>
+<li><b>찾을 내용</b>과 <b>바꿀 내용</b>을 채웁니다.</li>
+<li><b>바꾸기</b>를 클릭하면 현재 일치 항목을 바꾸고 다음으로 가며, <b>모두 바꾸기</b>를 클릭하면 모든 일치 항목을 한 번에 바꿉니다.</li>
+</ol>
+<p><b>열린 파일에서 모두 바꾸기</b>는 모든 탭에서 같은 일을 합니다. 모두 바꾸기는 매번 실행 취소 한 단계이므로 <kbd>Ctrl+Z</kbd>로 전부 되돌릴 수 있습니다.</p>
+<figure><img src="/docs-img/replace-dialog.webp" alt="Hello를 찾아 바꾸는 바꾸기 대화 상자. 바꾸기, 모두 바꾸기, 열린 파일에서 모두 바꾸기 단추가 있습니다" loading="lazy"><figcaption>아래쪽에 옵션과 찾기 모드가 있는 바꾸기 탭.</figcaption></figure>
+
+<h2>대화 상자 없이 빠르게 찾기</h2>
+<table>
+<thead><tr><th>명령(찾기 메뉴)</th><th>키</th><th>하는 일</th></tr></thead>
+<tbody>
+<tr><td>다음 찾기 후 선택 / 이전 찾기 후 선택</td><td><kbd>Ctrl+F3</kbd> / <kbd>Ctrl+Shift+F3</kbd></td><td>선택한 단어의 다음 일치 항목을 찾습니다</td></tr>
+<tr><td>다음 찾기(일시적) / 이전 찾기(일시적)</td><td><kbd>Ctrl+Alt+F3</kbd> / <kbd>Ctrl+Alt+Shift+F3</kbd></td><td>같은 일을 하되, 찾기 대화 상자의 검색어는 바꾸지 않습니다</td></tr>
+<tr><td>증분 검색</td><td><kbd>Ctrl+Alt+I</kbd></td><td>편집기 아래에 검색 막대를 띄워, 입력하는 대로 찾고 모든 일치 항목을 강조 표시할 수 있습니다</td></tr>
+<tr><td>줄 찾아가기</td><td><kbd>Ctrl+G</kbd></td><td>줄 번호나 바이트 위치로 이동합니다</td></tr>
+<tr><td>일치하는 괄호 찾기</td><td><kbd>Ctrl+B</kbd></td><td><code>(</code>와 <code>)</code>, <code>[</code>와 <code>]</code>, <code>{</code>와 <code>}</code> 사이를 오갑니다</td></tr>
+<tr><td>{} [] () 사이의 문자 모두 선택</td><td><kbd>Ctrl+Alt+B</kbd></td><td>캐럿을 둘러싼 괄호 안의 내용을 선택합니다</td></tr>
+</tbody>
+</table>
+<p><a href="/docs/customize/title-bar-and-palette/">명령 팔레트</a>에서 <code>:</code> 뒤에 숫자를 입력해도 그 줄로 갑니다.</p>
+
+<h2>찾기 설정</h2>
+<p><b>환경설정 &gt; 찾기</b>에서 대화 상자의 동작을 정합니다. 선택 영역으로 <b>찾을 내용</b>을 채울지와 최대 몇 글자까지 채울지, 큰 선택 영역이면 <b>선택한 영역</b>을 자동으로 체크할지, 다음 찾기 후에도 대화 상자를 열어 둘지, 바꾸기가 마지막 일치 항목 뒤에서 멈출지, 찾기 결과 창에 일치 항목을 어떻게 나열할지 등입니다.</p>

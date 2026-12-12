@@ -1,0 +1,27 @@
+<!--
+title: Lokale Historie
+seo: Lokale Historie: jeder Speicherstand einer Datei
+new: 0.2.8
+description: NotepadEX bewahrt jeden Speicherstand einer Datei auf, mit oder ohne Git. Versionen ansehen, mit dem Dokument vergleichen, wiederherstellen oder abschalten.
+-->
+<p>Jedes Mal, wenn Sie eine Datei speichern, bewahrt NotepadEX eine Kopie davon auf, so wie die lokale Historie von VS Code. Das funktioniert für jede Datei, ob sie in Git liegt oder nicht, sodass eine frühere Version auch dann vorhanden ist, wenn Sie sie nie committet haben.</p>
+<figure><img src="/docs-img/local-history.webp" alt="Die Liste Local History einer Datei mit ihren gespeicherten Versionen, die neueste zuerst, und Schaltflächen zum Vergleichen, Wiederherstellen oder Löschen"><figcaption>Datei &gt; Local History &gt; Show Versions of This File.</figcaption></figure>
+
+<h2>Die Versionen einer Datei durchsehen</h2>
+<ol class="steps" data-howto="Eine frühere Version einer Datei in NotepadEX wiederherstellen">
+<li>Öffnen Sie die Datei und wählen Sie <b>Datei &gt; Local History &gt; Show Versions of This File…</b>.</li>
+<li>Die Liste zeigt ihre gespeicherten Versionen, die neueste zuerst, jeweils mit dem Zeitpunkt des Speicherns.</li>
+<li>Wählen Sie eine aus und dann <b>Compare with Document</b>, um sie in <a href="/docs/code/compare/">Compare</a> neben dem Dokument zu sehen, <b>Restore</b>, um ihren Text wieder ins Dokument zu übernehmen, oder <b>Delete</b>, um sie zu entfernen.</li>
+</ol>
+<p>Eine Wiederherstellung ist ein Schritt, den Sie mit <kbd>Ctrl+Z</kbd> rückgängig machen können, und das Dokument wird erst gespeichert, wenn Sie es speichern.</p>
+<p><b>Datei &gt; Local History &gt; Compare with Previous Version</b> führt direkt zu einem Vergleich mit dem vorletzten Speicherstand: der schnellste Weg zu sehen, was Sie zuletzt geändert haben.</p>
+
+<h2>Was aufbewahrt wird</h2>
+<ul>
+<li>Für jede Datei werden die 50 neuesten Versionen aufbewahrt.</li>
+<li>Speichervorgänge innerhalb von 10 Sekunden nach dem vorherigen ersetzen diesen, damit häufiges Speichern keine älteren Versionen verdrängt.</li>
+<li>Dateien über 1 MB werden nicht aufbewahrt.</li>
+<li>Die Versionen liegen im Ordner <code>history</code> des Einstellungsordners, ein Ordner pro Datei.</li>
+</ul>
+<p>Um keine Versionen mehr aufzubewahren, entfernen Sie das Häkchen bei <b>Datei &gt; Local History &gt; Keep Local History</b>. Die Befehle stehen auch in der <a href="/docs/customize/title-bar-and-palette/">Befehlspalette</a>: Tippen Sie <code>history</code>.</p>
+<div class="callout"><p>Die lokale Historie braucht den Einstellungsordner auf Ihrem Computer und ist daher im Desktop-Programm vorhanden, nicht in der Web-App.</p></div>

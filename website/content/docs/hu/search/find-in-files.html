@@ -1,0 +1,29 @@
+<!--
+title: Keresés fájlokban
+seo: Keresés és csere fájlokban és mappákban
+description: Keresés és csere egy mappában és almappáiban a Keresés fájlokban funkcióval: szűrők, rejtett mappák, keresés projektekben és meg nem nyitott fájlokban.
+-->
+<p>A Keresés fájlokban egy mappa összes fájljában keres megnyitásuk nélkül, és a találatokat a <a href="/docs/search/search-results/">Keresés eredményei</a> panelen sorolja fel. Nyomja meg a <kbd>Ctrl+Shift+F</kbd> billentyűket, vagy válassza a <b>Keresés &gt; Keresés fájlokban</b> parancsot.</p>
+<figure><img src="/docs-img/search-results.webp" alt="A Keresés eredményei panel a szerkesztő alatt, amely egy szó találatait sorolja fel több Rust-fájlban, fájlonként csoportosítva, sorszámokkal és a talált szó kiemelésével"><figcaption>A Keresés fájlokban eredményei fájlonként csoportosítva.</figcaption></figure>
+
+<h2>Keresés egy mappában</h2>
+<ol class="steps" data-howto="Keresés egy mappa összes fájljában a NotepadEX-szel">
+<li>Nyomja meg a <kbd>Ctrl+Shift+F</kbd> billentyűket.</li>
+<li>Írja be a keresett szöveget a <b>Keresendő</b> mezőbe.</li>
+<li>A <b>Fájlnévszűrő</b> mezőben sorolja fel szóközzel elválasztva a keresendő fájlokat: <code>*.rs *.toml</code>, vagy <code>*.*</code> az összes fájlhoz. Ha egy szűrőt <code>!</code> jellel kezd, kihagyja a fájlokat: <code>*.* !*.min.js</code>. Egy olyan szűrő, mint a <code>!\target</code>, egy mappát hagy ki.</li>
+<li>A <b>Mappa</b> mezőben válassza ki a mappát a <b>…</b> gombbal, vagy kattintson a <b>&lt;&lt;</b> gombra, hogy az aktuális dokumentum mappáját használja.</li>
+<li>Jelölje be az <b>Almappákban is</b> lehetőséget, hogy alatta is keressen, és a <b>Rejtett mappákban is</b> lehetőséget, hogy az olyan mappákat is bevonja, mint a <code>.git</code>.</li>
+<li>Kattintson <b>Az összes keresése</b> gombra.</li>
+</ol>
+<p>A kis- és nagybetűk megkülönböztetése, a teljes szavak és a keresési mód, beleértve a <a href="/docs/search/regular-expressions/">reguláris kifejezéseket</a>, ugyanúgy működik, mint egyetlen dokumentumban.</p>
+
+<h2>Csere fájlokban</h2>
+<p>Töltse ki a <b>Csere erre</b> mezőt, és kattintson a <b>Csere a fájlokban</b> gombra. A NotepadEX megerősítést kér, majd minden egyező fájlt módosít és ment, a meg nem nyitottakat is.</p>
+<div class="callout warn"><p><b>A Csere a fájlokban nem vonható vissza</b> a meg nem nyitott fájloknál, mert azok azonnal mentésre kerülnek. Előbb <b>Az összes keresése</b> gombbal ellenőrizze a találatokat, és dolgozzon gitben lévő mappában, ahol a <a href="/docs/code/git/">Git</a> megmutatja és visszaállítja a módosításokat.</p></div>
+
+<h2>Keresés projektekben</h2>
+<p>A <b>Keresés projektekben</b> fül egy mappa helyett a <a href="/docs/files/workspace-and-projects/">projektpanelek</a> fájljaiban keres. Jelölje be az 1., 2. vagy 3. projektpanelt, majd kattintson <b>Az összes keresése</b> vagy a <b>Csere a projektekben</b> gombra.</p>
+
+<h2>Hálózati mappák</h2>
+<p>Ha hálózati megosztáson (<code>\\server\share</code>) lévő fájlokat nyit meg, a Windows bejelentkezik arra a szerverre. Mielőtt a NotepadEX magától megnyitna ilyen útvonalakat, például egy munkamenetből, egy <b>Network Path Warning</b> ablakot jelenít meg, ahol a szervert egyszer vagy mindig engedélyezheti.</p>
+<figure><img src="/docs-img/network-path-warning.webp" alt="A Network Path Warning párbeszédablak, amely megkérdezi, hogy betöltsön-e egy fájlt egy hálózati szerverről, a Skip, Always load from this server és Always load network paths gombokkal"><figcaption>A Network Path Warning ablak.</figcaption></figure>

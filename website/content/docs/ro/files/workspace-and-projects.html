@@ -1,0 +1,48 @@
+<!--
+title: Folder ca spațiu de lucru și panourile de proiecte
+nav: Spațiu de lucru și proiecte
+seo: Folder ca spațiu de lucru și panouri de proiecte
+description: Deschide un folder ca spațiu de lucru ca să răsfoiești, creezi, redenumești și ștergi fișiere sau grupează fișiere de oriunde într-un panou de proiecte.
+-->
+<p>NotepadEX are două moduri de a ține la îndemână fișierele unui proiect. <b>Folder ca spațiu de lucru</b> afișează folderele de pe disc ca un arbore. Cele trei <b>panouri de proiecte</b> conțin spații de lucru: liste de fișiere pe care le alcătuiești singur, oriunde s-ar afla fișierele.</p>
+<figure><img src="/docs-img/panel-workspace-map.webp" alt="Panoul Folder ca spațiu de lucru, cu folderele și fișierele unui proiect, în stânga editorului"><figcaption>Panoul Folder ca spațiu de lucru.</figcaption></figure>
+
+<h2>Deschide un folder ca spațiu de lucru</h2>
+<div class="os">
+<div data-os="windows,mac,linux" data-label="Desktop">
+<ol class="steps" data-howto="Deschide un folder ca spațiu de lucru în NotepadEX">
+<li>Alege <b>Fișier &gt; Deschide un folder ca spațiu de lucru...</b> sau trage un folder pe fereastră.</li>
+<li>Alege folderul. Panoul <b>Folder ca spațiu de lucru</b> se deschide cu arborele lui.</li>
+<li>Dă dublu clic pe un fișier ca să-l deschizi. Deschide alte foldere la fel: fiecare devine o nouă rădăcină a arborelui.</li>
+</ol>
+<p>Dintr-un terminal, <code>notepadex -openFoldersAsWorkspace ~/src/app</code> face același lucru. Dă clic dreapta pe o filă și alege <b>Deschide în &gt; Deschide folderul gazdă ca spațiu de lucru</b> ca să adaugi folderul acelui fișier.</p>
+</div><!-- /panel -->
+<div data-os="web" data-label="Aplicația web">
+<p>Aplicația web nu poate citi folderele de pe calculatorul tău, așa că Folder ca spațiu de lucru nu este disponibil acolo. Deschide în schimb fișiere individuale cu <b>Fișier &gt; Deschidere...</b>.</p>
+</div><!-- /panel -->
+</div><!-- /os -->
+<p>Dacă un folder tras pe fereastră se deschide ca spațiu de lucru sau își deschide toate fișierele se setează în <b>Setări &gt; Preferințe &gt; Folder implicit</b>.</p>
+
+<h2>Creează, redenumește și șterge fișiere</h2>
+<p>Panoul din Notepad++ doar răsfoiește. În NotepadEX, dă clic dreapta pe un folder sau un fișier din arbore pentru:</p>
+<ul>
+<li><b>New File...</b> și <b>New Folder...</b>, create în folderul pe care ai dat clic;</li>
+<li><b>Rename...</b> și <b>Delete</b> (un fișier deschis într-o filă este redenumit odată cu ea);</li>
+<li><b>Copy Path</b> și <b>Copy File Name</b>;</li>
+<li><b>Open Terminal Here</b>, care deschide <a href="/docs/code/terminal/">terminalul</a> în acel folder;</li>
+<li><b>Reveal in File Manager</b>, care îl arată în Explorer, Finder sau managerul tău de fișiere.</li>
+</ul>
+<p>Într-un depozit git, numele sunt colorate după <a href="/docs/code/git/">starea lor în git</a>, ca în Zed și VS Code. Legăturile simbolice sunt urmate doar când <b>Preferințe &gt; DIVERSE</b> permite asta.</p>
+
+<h2>Panourile de proiecte</h2>
+<p><b>Afișare &gt; Proiect &gt; Panoul proiectului 1</b> (2 și 3 funcționează la fel) deschide un panou care conține un fișier de spațiu de lucru în formatul Notepad++, așa că spațiile de lucru create în Notepad++ se deschid ca atare.</p>
+<ul>
+<li>Meniul <b>Spațiu de lucru</b> al panoului are <b>Spațiu de lucru nou</b>, <b>Deschide spațiu de lucru...</b>, <b>Reîncarcă spațiu de lucru</b>, <b>Salvare</b>, <b>Salvare ca...</b>, <b>Salvare o copie ca...</b> și <b>Adaugă un proiect nou</b>.</li>
+<li>Dă clic dreapta pe un proiect sau pe un folder din el pentru <b>Adaugă un folder</b>, <b>Adaugă fișiere...</b>, <b>Adaugă fișiere din director (folder)...</b>, <b>Add Current Document</b>, <b>Redenumire</b>, <b>Mută în sus</b>, <b>Mută în jos</b> și <b>Eliminare</b>.</li>
+<li>Folderele dintr-un proiect sunt doar grupuri: nu trebuie să corespundă unor foldere de pe disc.</li>
+</ul>
+<div class="callout warn"><p>Pe Windows, NotepadEX întreabă înainte să deschidă un fișier de spațiu de lucru dintr-un folder partajat în rețea (<code>\\server\share</code>), pentru că deschiderea lui te autentifică la acel server. Vezi <a href="/docs/files/sessions-and-backup/#network-paths">Căi de rețea</a>.</p></div>
+
+<h2>Celelalte panouri</h2>
+<p>Folder ca spațiu de lucru și panourile de proiecte stau alături de <b>Lista documentelor</b>, <b>Harta documentului</b>, <b>Lista funcțiilor</b>, <b>Istoricul clipboard-ului</b> și <b>panoul de inserare a codurilor ASCII</b>. Toate se pot andoca pe orice latură a ferestrei sau pot fi flotante; vezi <a href="/docs/files/windows-and-tabs/#panels">Panouri</a>.</p>
+<figure><img src="/docs-img/panel-document-list.webp" alt="Panoul Lista documentelor, care listează documentele deschise cu numele și extensiile lor"><figcaption>Panoul Lista documentelor.</figcaption></figure>

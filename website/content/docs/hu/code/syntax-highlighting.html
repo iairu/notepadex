@@ -1,0 +1,35 @@
+<!--
+title: Szintaxiskiemelés és nyelvek
+nav: Szintaxiskiemelés
+seo: Szintaxiskiemelés több mint 90 nyelvhez
+description: Kódkiemelés tree-sitterrel a Notepad++ összes nyelvéhez és a bővítmények nyelvtanaihoz, a nyelv beállítása és a színek módosítása.
+-->
+<p>A NotepadEX tree-sitter nyelvtanokkal, a Zed által is használt elemzőkkel emeli ki a kódot, szinte minden nyelvhez, amelyet a Notepad++ ismer, és a Zed-bővítmények további nyelveihez. Az elemző érti a kód szerkezetét, így egy függvénynév, egy típus és egy kulcsszó mind saját színt kap, a más kódba ágyazott kód pedig, például egy HTML-oldal JavaScriptje és CSS-e vagy a Markdown kódblokkjai, a saját nyelvén kerül kiemelésre.</p>
+<figure><img src="/docs-img/highlight-html-monokai.webp" alt="Egy HTML-oldal style elemben lévő CSS-sel és script elemben lévő JavaScripttel, mindegyik a saját nyelve szerint kiemelve, Monokai témával"><figcaption>HTML benne CSS-sel és JavaScripttel, a Monokai témában.</figcaption></figure>
+
+<h2>A dokumentum nyelve</h2>
+<p>A NotepadEX a fájlnév kiterjesztése vagy olyan jól ismert nevek alapján választja ki a nyelvet, mint a <code>Makefile</code>, a <code>CMakeLists.txt</code> és a <code>Gemfile</code>. Az állapotsor bal oldalon mutatja.</p>
+<ul>
+<li>A módosításához válasszon egyet a <b>Nyelv</b> menüben, amely kezdőbetű szerint van rendezve.</li>
+<li>Ha egy nyelvet olyan kiterjesztéshez szeretne használni, amelyet nem ismer, adja hozzá a kiterjesztést a nyelv <b>Egyéni kiterjesztés</b> mezőjéhez a <b>Beállítások &gt; Stílusbeállítások</b> ablakban.</li>
+<li>A <b>Gépház &gt; Nyelv</b> oldalon elrejtheti a menüből a soha nem használt nyelveket, egyetlen lapos listává alakíthatja a menüt, és nyelvenként beállíthatja a tabulátorméretet, valamint a tabulátor vagy szóköz használatát.</li>
+<li>A parancssorban a <code>-l&lt;language&gt;</code> egy adott nyelven nyit meg egy fájlt.</li>
+</ul>
+
+<h2>Színek</h2>
+<p>A kiemelés színei két hely egyikéről származnak:</p>
+<ul>
+<li>A <a href="/docs/customize/dark-mode-and-styles/">Stílusbeállítások</a> (<b>Beállítások &gt; Stílusbeállítások</b>) a Notepad++ témáival, például Default, Obsidian, Monokai, Zenburn és Solarized. Az egyes nyelvek stílusai, például a kulcsszavak, a megjegyzések és a karakterláncok, egyenként módosíthatók.</li>
+<li>Egy <a href="/docs/extensions/themes-and-icon-themes/">Zed-bővítmény</a> témája, például Catppuccin, Dracula vagy One Dark, az <b>Extensions &gt; Theme</b> menüben kiválasztva. Ezek az elemző által adott nevek szerint színezik a kódot, ahogy a Zed.</li>
+</ul>
+<figure><img src="/docs-img/highlight-rust.webp" alt="Rust-kód sötét témában, a makrók, attribútumok, élettartamok, típusok és karakterláncok külön színekkel"><figcaption>Rust sötét témában.</figcaption></figure>
+
+<h2>További nyelvek bővítményekből</h2>
+<p>Telepítsen egy nyelvet hozó Zed-bővítményt, például Kotlin, Zig, Elixir vagy Svelte nyelvhez, az <b>Extensions &gt; Extensions Manager</b> ablakból. A nyelvtana az adott nyelvű fájl első megnyitásakor lefordul, és a nyelv megjelenik a Nyelv menüben.</p>
+<figure><img src="/docs-img/highlight-kotlin-extension.webp" alt="Egy Kotlin-fájl a zedex kotlin bővítmény nyelvtanával kiemelve"><figcaption>Kotlin, egy bővítmény nyelvtanával kiemelve.</figcaption></figure>
+
+<h2>Saját nyelv</h2>
+<p>Olyan nyelvhez, amelyet egyetlen nyelvtan sem fed le, például egy saját konfigurációs formátumhoz, határozzon meg egy <a href="/docs/code/user-defined-languages/">felhasználói nyelvet</a> a kulcsszavaival, megjegyzéseivel és operátoraival.</p>
+
+<h2>Kikapcsolás</h2>
+<p>A <b>Nézet &gt; Syntax Highlighting</b> minden dokumentumban ki- és bekapcsolja a kiemelést. A <b>Gépház &gt; Teljesítmény</b> oldalon megadott nagyfájl-méretnél nagyobb fájlok kiemelés nélkül nyílnak meg, hogy gyorsak maradjanak.</p>

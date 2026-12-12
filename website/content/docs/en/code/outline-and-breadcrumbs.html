@@ -1,0 +1,26 @@
+<!--
+title: Function List, outline and breadcrumbs
+nav: Outline and breadcrumbs
+seo: Function List, outline and breadcrumbs
+description: Navigate code with the Function List panel, the breadcrumbs above the editor, and the command palette's @ outline and # project symbols.
+-->
+<p>NotepadEX shows the structure of a file, its functions, classes, headings and sections, in three places that share one outline. The outline comes from the syntax tree for the languages that have outline queries, from the language server for others, and from Notepad++'s Function List parsers as a last resort.</p>
+
+<h2>Function List</h2>
+<p><b>View &gt; Function List</b> opens a panel with the outline of the current document. Click an item to go to it. The box at the top filters the list as you type, and the buttons switch between the order of the file and alphabetical order.</p>
+<figure><img src="/docs-img/function-list-lsp.webp" alt="The Function List panel on the right of a Rust file, listing the struct Point, its fields and the functions add and main"><figcaption>The Function List of a Rust file.</figcaption></figure>
+
+<h2>Breadcrumbs</h2>
+<p>The bar above each view shows where the caret is: the file's path, from its workspace folder when it is in one, followed by the items around the caret, such as <code>impl Display for Point › fn fmt</code>. Click an item to go to it, or click the path to open the file's outline in the command palette. <b>View &gt; Breadcrumbs</b> shows or hides the bar.</p>
+<figure><img src="/docs-img/breadcrumbs.webp" alt="The breadcrumbs bar above a Rust file showing the file path, impl fmt::Display for Point and the method fmt, with a tooltip on an item"><figcaption>Breadcrumbs above the editor.</figcaption></figure>
+
+<h2>Outline in the palette</h2>
+<p>Press <kbd>Ctrl+Shift+P</kbd> and type <code>@</code> to list the symbols of the document; keep typing to filter, and press <kbd>Enter</kbd> to go there. Type <code>#</code> instead to search the symbols of the whole project, which needs a <a href="/docs/code/language-servers/">language server</a>.</p>
+<figure><img src="/docs-img/outline-palette.webp" alt="The command palette after typing @, listing pub struct Point, its fields, impl Display for Point, fn fmt, mod geometry and fn main with their line numbers"><figcaption><code>@</code> lists the outline with line numbers.</figcaption></figure>
+
+<h2>Document List and Document Map</h2>
+<ul>
+<li><b>View &gt; Document List</b> lists the open documents in a panel, with their extension; click one to switch to it.</li>
+<li><b>View &gt; Document Map</b> shows a miniature of the whole document; click or drag in it to scroll.</li>
+</ul>
+<figure><img src="/docs-img/panel-document-list.webp" alt="The Document List panel on the left listing three open files, and the Document Map on the right showing a miniature of the code"><figcaption>Document List on the left, Document Map on the right.</figcaption></figure>

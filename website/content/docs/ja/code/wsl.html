@@ -1,0 +1,26 @@
+<!--
+title: WSL（Windows Subsystem for Linux）
+nav: WSL
+seo: NotepadEX で Windows から WSL のファイルを編集
+description: Windows 版 NotepadEX で WSL 内のファイルを扱えます。Linux シェルからファイルを開き、VS Code と同じようにディストリビューションの git、言語サーバー、シェルを使えます。
+-->
+<p>Windows では、NotepadEX は VS Code や Zed と同じ方法で WSL（Windows Subsystem for Linux）ディストリビューションのファイルを扱います。エディターは Windows 上で動作し、Linux を必要とするプログラム（git、言語サーバー、シェル）はディストリビューションの中で動作します。</p>
+
+<h2>ファイルを開く</h2>
+<ul>
+<li><b>WSL のシェルから:</b> <code>notepadex file.txt</code> と入力します。フォルダーのファイルを扱うなら <code>notepadex .</code> です。インストーラーは NotepadEX の <code>bin</code> フォルダーを Windows の <code>PATH</code> に追加し、WSL はそれを各ディストリビューションの <code>PATH</code> に追加します。そこにある <code>notepadex</code> スクリプトが Linux のパスを Windows のパスに変換し、シェルを占有せずに NotepadEX を起動します。ポータブル版の .zip を使う場合は、その <code>bin</code> フォルダーを自分で <code>PATH</code> に追加してください。</li>
+<li><b>Windows から:</b> ファイル &gt; 開く、フォルダーをワークスペースとして開く、コマンドラインのいずれでも、<code>\\wsl.localhost\&lt;distro&gt;\…</code> と <code>\\wsl$\&lt;distro&gt;\…</code> 形式のパスを使えます。これらはコンピューター上にあるため、ネットワークパスの警告は表示されません。</li>
+</ul>
+<p>保存するとファイルはその場で書き込まれるため、所有者やパーミッション（スクリプトの実行ビットなど）はそのまま保たれ、改行コードも変わりません。</p>
+
+<h2>Git</h2>
+<p>ディストリビューション内のリポジトリでは、Git パネル、余白部の変更マーク、ステータスバーのブランチ表示は、Git for Windows ではなくディストリビューション自身の <code>git</code> を実行します。Linux のファイルモードと改行コードを認識し、ディストリビューションの認証情報と設定を使い、「dubious ownership」の警告も出ません。</p>
+
+<h2>言語サーバー</h2>
+<p>ディストリビューション内のファイルには、<i>そのディストリビューションに</i>インストールされた言語サーバーが使われます。ログインシェルの <code>PATH</code> で起動されるので、<code>~/.cargo/bin</code>、<code>~/go/bin</code>、nvm の Node も見つかります。ファイルパスは双方向に変換されます。サーバーが見つからない場合は、ディストリビューションに何をインストールすればよいかがステータスバーに表示されます。NotepadEX が自分でダウンロードするものは Windows 用のプログラムなので、ここでは使われません。</p>
+
+<h2>ターミナル</h2>
+<ul>
+<li><b>表示 &gt; Terminal &gt; New WSL Terminal</b> で、既定のディストリビューションのシェルが現在のフォルダーで開きます。コマンドパレットには、インストール済みのディストリビューションごとに <b>New WSL Terminal (&lt;distro&gt;)</b> があります。</li>
+<li>ディストリビューション内のフォルダーに対して開いたターミナルは、そのディストリビューションのシェルで、そのフォルダーから始まります。</li>
+</ul>

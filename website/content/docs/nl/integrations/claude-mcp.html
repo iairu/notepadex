@@ -1,0 +1,94 @@
+<!--
+title: Claude koppelen met de MCP-server
+nav: Claude (MCP-server)
+seo: Claude Code en Claude Desktop koppelen (MCP)
+description: Zet de MCP-server van NotepadEX aan, zodat Claude Code en Claude Desktop je geopende documenten kunnen lezen, doorzoeken en bewerken, ook niet-opgeslagen.
+-->
+<p>NotepadEX heeft een ingebouwde <a href="https://modelcontextprotocol.io" rel="noopener">Model Context Protocol</a>-server (MCP). Staat die aan, dan kan Claude werken met de documenten die in je editor open zijn: de tekst precies zoals die op het scherm staat, niet-opgeslagen wijzigingen inbegrepen. Vraag Claude het bestand te lezen waar je naar kijkt, iets te zoeken in je geopende tabbladen, of een bewerking te maken die je daarna nakijkt en opslaat.</p>
+<figure><img src="/docs-img/prefs-mcp-server.webp" alt="De pagina MCP Server van Voorkeuren met het selectievakje om de server in te schakelen, de poort, de optie Allow changes en de opdrachten om Claude Code en Claude Desktop te koppelen"><figcaption>Voorkeuren &gt; MCP Server.</figcaption></figure>
+
+<h2 id="turn-on">De server aanzetten</h2>
+<ol class="steps" data-howto="De MCP-server van NotepadEX aanzetten">
+<li>Kies <b>Instellingen &gt; Voorkeuren &gt; MCP Server</b>.</li>
+<li>Vink <b>Enable the MCP server for Claude and other AI assistants</b> aan. De pagina toont het adres waarop de server luistert, standaard <code>http://127.0.0.1:39217/mcp</code>.</li>
+<li>Vink <b>Allow changes to documents (edit, save, run commands)</b> uit als de assistent documenten alleen mag lezen, doorzoeken en openen.</li>
+</ol>
+<p>De server staat standaard uit, en er luistert niets totdat je hem aanzet. Hij luistert alleen op je eigen computer (127.0.0.1) en weigert verzoeken die daar niet vandaan komen, dus andere computers en webpagina's kunnen hem niet bereiken. Wijzig <b>Port</b> als 39217 al in gebruik is. Met meerdere NotepadEX-vensters open, antwoordt het eerste.</p>
+
+<h2 id="claude-code">Claude Code</h2>
+<p>Klik op <b>Copy Claude Code Command</b> en voer de opdracht uit in een terminal, of typ hem zelf:</p>
+<pre><code>claude mcp add --transport http notepadex http://127.0.0.1:39217/mcp</code></pre>
+<p>Voeg <code>--scope user</code> toe om NotepadEX in elk project te hebben. In Claude Code toont <code>/mcp</code> of de verbinding er is.</p>
+
+<h2 id="claude-desktop">Claude Desktop</h2>
+<p>Claude Desktop start zijn lokale servers als programma's, en <code>notepadex --mcp-stdio</code> is dat programma: het geeft de berichten van Claude door aan de draaiende NotepadEX, en start NotepadEX als het niet draait.</p>
+<ol class="steps" data-howto="Claude Desktop koppelen aan NotepadEX">
+<li>Klik op <b>Copy Claude Desktop Config</b>. Dat kopieert het item hieronder met het pad van jouw NotepadEX.</li>
+<li>Kies in Claude Desktop <b>Settings &gt; Developer &gt; Edit Config</b> om <code>claude_desktop_config.json</code> te openen.</li>
+<li>Voeg het item toe onder <code>mcpServers</code>, sla op en start Claude Desktop opnieuw.</li>
+</ol>
+<div class="os">
+<div data-os="windows" data-label="Windows">
+<pre><code>{
+  "mcpServers": {
+    "notepadex": {
+      "command": "C:\\Program Files\\NotepadEX\\notepadex.exe",
+      "args": ["--mcp-stdio"]
+    }
+  }
+}</code></pre>
+</div><!-- /panel -->
+<div data-os="mac" data-label="macOS">
+<pre><code>{
+  "mcpServers": {
+    "notepadex": {
+      "command": "/Applications/NotepadEX.app/Contents/MacOS/notepadex",
+      "args": ["--mcp-stdio"]
+    }
+  }
+}</code></pre>
+</div><!-- /panel -->
+<div data-os="linux" data-label="Linux">
+<pre><code>{
+  "mcpServers": {
+    "notepadex": {
+      "command": "/usr/bin/notepadex",
+      "args": ["--mcp-stdio"]
+    }
+  }
+}</code></pre>
+</div><!-- /panel -->
+<div data-os="web" data-label="Web-app"><p>De web-app kan geen server draaien, dus koppel Claude aan het desktopprogramma.</p></div><!-- /panel -->
+</div><!-- /os -->
+
+<h2 id="tools">Wat Claude kan doen</h2>
+<p>Documenten worden aangeduid met de id uit <code>list_documents</code>, het volledige pad of de naam van het tabblad. Zonder aanduiding werkt een tool op het actieve document.</p>
+<table>
+<thead><tr><th>Tool</th><th>Wat het doet</th><th>Vereist "Allow changes"</th></tr></thead>
+<tbody>
+<tr><td><code>list_documents</code></td><td>De geopende tabbladen: id, naam, pad, taal, niet-opgeslagen wijzigingen, welk tabblad actief is</td><td></td></tr>
+<tr><td><code>read_document</code></td><td>De tekst, of een reeks regels, eventueel genummerd</td><td></td></tr>
+<tr><td><code>get_selection</code></td><td>De cursor en de tekst van elke selectie</td><td></td></tr>
+<tr><td><code>search</code></td><td>Overeenkomsten in alle geopende documenten of in één: tekst of regex, hoofdlettergevoelig, heel woord</td><td></td></tr>
+<tr><td><code>open_file</code></td><td>Opent een bestand, of wisselt ernaartoe</td><td></td></tr>
+<tr><td><code>new_document</code></td><td>Een nieuw naamloos document, eventueel met tekst</td><td></td></tr>
+<tr><td><code>activate_document</code></td><td>Wisselt naar een tabblad</td><td></td></tr>
+<tr><td><code>select_range</code></td><td>Selecteert een bereik en scrolt ernaartoe, om je een plek te laten zien</td><td></td></tr>
+<tr><td><code>close_document</code></td><td>Sluit een tabblad; bij niet-opgeslagen wijzigingen vraagt NotepadEX het aan jou</td><td></td></tr>
+<tr><td><code>list_commands</code></td><td>De menuopdrachten, met hun titels</td><td></td></tr>
+<tr><td><code>replace_text</code></td><td>Vervangt een exact stuk tekst, één keer of overal</td><td>ja</td></tr>
+<tr><td><code>insert_text</code></td><td>Voegt in bij de cursor of op een regel en kolom</td><td>ja</td></tr>
+<tr><td><code>replace_selection</code></td><td>Vervangt de geselecteerde tekst</td><td>ja</td></tr>
+<tr><td><code>set_document_text</code></td><td>Vervangt de hele tekst</td><td>ja</td></tr>
+<tr><td><code>save_document</code></td><td>Slaat op, of slaat op onder een pad</td><td>ja</td></tr>
+<tr><td><code>run_command</code></td><td>Voert een menuopdracht uit op het actieve document</td><td>ja</td></tr>
+</tbody>
+</table>
+<p>Elke bewerking die Claude maakt, is één ongedaan-maakstap: <kbd>Ctrl+Z</kbd> draait hem terug. Er wordt niets naar schijf geschreven totdat Claude <code>save_document</code> aanroept of jij opslaat.</p>
+
+<h2 id="troubleshooting">Als er geen verbinding komt</h2>
+<ul>
+<li>Controleer of de pagina zegt dat de server aan staat. <b>Cannot listen on port</b> betekent dat een ander programma, of een andere NotepadEX, de poort bezet: kies een andere en werk het adres in je client bij.</li>
+<li>Claude Code moet op dezelfde computer draaien als NotepadEX.</li>
+<li>Controleer bij Claude Desktop of het pad in de configuratie is waar NotepadEX is geïnstalleerd, en start Claude Desktop opnieuw nadat je de configuratie hebt bewerkt.</li>
+</ul>

@@ -1,0 +1,27 @@
+<!--
+title: Istoricul local
+seo: Istoricul local: fiecare salvare a unui fișier
+new: 0.2.8
+description: NotepadEX păstrează o copie a fiecărei salvări a unui fișier, cu sau fără git. Răsfoiește versiunile, compară, restaurează sau dezactivează istoricul.
+-->
+<p>De fiecare dată când salvezi un fișier, NotepadEX păstrează o copie a lui, așa cum face istoricul local din VS Code. Funcționează pentru orice fișier, fie că este în git sau nu, așa că o versiune anterioară există chiar dacă nu ai făcut niciodată commit cu ea.</p>
+<figure><img src="/docs-img/local-history.webp" alt="Lista Local History a unui fișier, cu versiunile salvate, cele mai noi primele, și butoane pentru a compara, restaura sau șterge una"><figcaption>Fișier &gt; Local History &gt; Show Versions of This File.</figcaption></figure>
+
+<h2>Răsfoiește versiunile unui fișier</h2>
+<ol class="steps" data-howto="Restaurează o versiune anterioară a unui fișier în NotepadEX">
+<li>Deschide fișierul și alege <b>Fișier &gt; Local History &gt; Show Versions of This File…</b>.</li>
+<li>Lista arată versiunile salvate, cele mai noi primele, cu momentul în care a fost salvată fiecare.</li>
+<li>Alege una și apoi <b>Compare with Document</b> ca s-o vezi lângă document în <a href="/docs/code/compare/">Compare</a>, <b>Restore</b> ca să-i pui textul înapoi în document sau <b>Delete</b> ca s-o elimini.</li>
+</ol>
+<p>O restaurare este un singur pas pe care îl poți anula cu <kbd>Ctrl+Z</kbd>, iar documentul nu este salvat până nu îl salvezi tu.</p>
+<p><b>Fișier &gt; Local History &gt; Compare with Previous Version</b> te duce direct la o comparație cu salvarea dinaintea ultimei: cea mai rapidă cale de a vedea ce ai modificat data trecută.</p>
+
+<h2>Ce se păstrează</h2>
+<ul>
+<li>Fiecare fișier își păstrează cele mai recente 50 de versiuni.</li>
+<li>Salvările făcute la mai puțin de 10 secunde după cea anterioară o înlocuiesc, așa că salvările repetate nu împing afară versiunile mai vechi.</li>
+<li>Fișierele mai mari de 1 MB nu sunt păstrate.</li>
+<li>Versiunile se află în folderul <code>history</code> din folderul de setări, câte un folder pentru fiecare fișier.</li>
+</ul>
+<p>Ca să nu mai păstrezi versiuni, debifează <b>Fișier &gt; Local History &gt; Keep Local History</b>. Comenzile se găsesc și în <a href="/docs/customize/title-bar-and-palette/">paleta de comenzi</a>: tastează <code>history</code>.</p>
+<div class="callout"><p>Istoricul local are nevoie de folderul de setări de pe calculatorul tău, așa că există în programul desktop, nu și în aplicația web.</p></div>

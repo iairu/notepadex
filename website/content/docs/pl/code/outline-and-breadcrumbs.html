@@ -1,0 +1,26 @@
+<!--
+title: Lista funkcji, konspekt i breadcrumbs
+nav: Konspekt i breadcrumbs
+seo: Lista funkcji, konspekt i breadcrumbs
+description: Poruszaj się po kodzie za pomocą panelu Lista funkcji, ścieżki nawigacji (breadcrumbs) nad edytorem oraz konspektu @ i symboli projektu # w palecie poleceń.
+-->
+<p>NotepadEX pokazuje strukturę pliku, czyli jego funkcje, klasy, nagłówki i sekcje, w trzech miejscach korzystających z jednego konspektu. Konspekt pochodzi z drzewa składni dla języków, które mają zapytania konspektu, z serwera języka dla pozostałych, a w ostateczności z parserów Listy funkcji Notepad++.</p>
+
+<h2>Lista funkcji</h2>
+<p><b>Widok &gt; Lista funkcji</b> otwiera panel z konspektem bieżącego dokumentu. Kliknij element, aby do niego przejść. Pole u góry filtruje listę podczas pisania, a przyciski przełączają między kolejnością w pliku a kolejnością alfabetyczną.</p>
+<figure><img src="/docs-img/function-list-lsp.webp" alt="Panel Lista funkcji po prawej stronie pliku Rust z listą struktury Point, jej pól oraz funkcji add i main"><figcaption>Lista funkcji pliku Rust.</figcaption></figure>
+
+<h2>Breadcrumbs</h2>
+<p>Pasek nad każdym widokiem pokazuje, gdzie jest kursor: ścieżkę pliku, liczoną od folderu obszaru roboczego, jeśli plik w nim jest, a po niej elementy otaczające kursor, na przykład <code>impl Display for Point › fn fmt</code>. Kliknij element, aby do niego przejść, lub kliknij ścieżkę, aby otworzyć konspekt pliku w palecie poleceń. <b>Widok &gt; Breadcrumbs</b> pokazuje lub ukrywa ten pasek.</p>
+<figure><img src="/docs-img/breadcrumbs.webp" alt="Pasek breadcrumbs nad plikiem Rust pokazujący ścieżkę pliku, impl fmt::Display for Point i metodę fmt, z dymkiem nad jednym z elementów"><figcaption>Breadcrumbs nad edytorem.</figcaption></figure>
+
+<h2>Konspekt w palecie</h2>
+<p>Naciśnij <kbd>Ctrl+Shift+P</kbd> i wpisz <code>@</code>, aby wyświetlić symbole dokumentu; pisz dalej, aby filtrować, i naciśnij <kbd>Enter</kbd>, aby przejść do symbolu. Zamiast tego wpisz <code>#</code>, aby przeszukać symbole całego projektu, co wymaga <a href="/docs/code/language-servers/">serwera języka</a>.</p>
+<figure><img src="/docs-img/outline-palette.webp" alt="Paleta poleceń po wpisaniu @ z listą pub struct Point, jej pól, impl Display for Point, fn fmt, mod geometry i fn main wraz z numerami linii"><figcaption><code>@</code> wyświetla konspekt z numerami linii.</figcaption></figure>
+
+<h2>Lista dokumentów i Mapa dokumentu</h2>
+<ul>
+<li><b>Widok &gt; Lista dokumentów</b> wyświetla otwarte dokumenty w panelu, wraz z rozszerzeniami; kliknij jeden, aby się na niego przełączyć.</li>
+<li><b>Widok &gt; Mapa dokumentu</b> pokazuje miniaturę całego dokumentu; kliknij lub przeciągnij w niej, aby przewinąć.</li>
+</ul>
+<figure><img src="/docs-img/panel-document-list.webp" alt="Panel Lista dokumentów po lewej z trzema otwartymi plikami i Mapa dokumentu po prawej z miniaturą kodu"><figcaption>Lista dokumentów po lewej, Mapa dokumentu po prawej.</figcaption></figure>

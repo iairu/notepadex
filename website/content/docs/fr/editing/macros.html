@@ -1,0 +1,33 @@
+<!--
+title: Macros
+seo: Enregistrer, sauvegarder et lancer des macros
+description: Enregistrez frappes et commandes en macro, rejouez-la, lancez-la en boucle ou jusqu’à la fin du fichier, et sauvegardez-la avec un raccourci.
+-->
+<p>Une macro enregistre ce que vous faites dans l’éditeur, le texte que vous tapez, les touches que vous pressez, les actions du presse-papiers et les commandes de menu, puis le rejoue sur le document actuel. Les macros sont le moyen le plus rapide de répéter une modification trop irrégulière pour <a href="/docs/search/find-and-replace/">rechercher et remplacer</a>.</p>
+
+<h2>Enregistrer et rejouer</h2>
+<ol class="steps" data-howto="Enregistrer et rejouer une macro dans NotepadEX">
+<li>Placez le curseur là où commence la modification, par exemple au début d’une ligne.</li>
+<li>Choisissez <b>Macro &gt; Démarrer l’enregistrement</b>, ou appuyez sur <kbd>Ctrl+Shift+R</kbd>. Le bouton d’enregistrement de la barre d’outils devient rouge.</li>
+<li>Faites la modification une fois. Terminez avec le curseur à l’endroit où doit commencer la répétition suivante, comme le début de la ligne suivante (<kbd>Home</kbd>, <kbd>Down</kbd>).</li>
+<li>Choisissez <b>Macro &gt; Arrêter l’enregistrement</b>, ou appuyez à nouveau sur <kbd>Ctrl+Shift+R</kbd>.</li>
+<li>Choisissez <b>Macro &gt; Rejouer la macro</b>, ou le bouton de lecture de la barre d’outils, pour la lancer une fois.</li>
+</ol>
+<div class="callout"><p><kbd>Ctrl+Shift+P</kbd>, la touche de Rejouer la macro dans Notepad++, ouvre la palette de commandes dans NotepadEX. Utilisez le menu ou le bouton de la barre d’outils, ou désactivez la palette dans <b>Préférences &gt; Title Bar</b> pour rendre la touche à Rejouer la macro.</p></div>
+<figure><img src="/docs-img/macro-save.webp" alt="Le menu Macro avec Démarrer l’enregistrement, Arrêter l’enregistrement, Rejouer la macro, Enregistrer la macro et Exécuter une macro en boucle, au-dessus de la boîte de dialogue Raccourci qui nomme une macro Bullet list avec les cases Ctrl, Alt et Shift"><figcaption>Le menu Macro, et la boîte de dialogue qui enregistre une macro sous un nom et un raccourci.</figcaption></figure>
+
+<h2>Lancer une macro plusieurs fois</h2>
+<p><b>Macro &gt; Exécuter une macro en boucle</b> choisit une macro et la lance un certain nombre de fois, ou <b>jusqu’à la fin du fichier</b>, ce qui est la façon habituelle d’appliquer une modification de ligne à chaque ligne sous le curseur.</p>
+<figure><img src="/docs-img/macro-run.webp" alt="Une liste de fruits où une macro enregistrée a ajouté une puce à chaque ligne après avoir été lancée jusqu’à la fin du fichier"><figcaption>Une macro qui ajoute une puce, lancée jusqu’à la fin du fichier.</figcaption></figure>
+
+<h2>Sauvegarder une macro</h2>
+<p><b>Macro &gt; Enregistrer la macro</b> demande un nom et, si vous le souhaitez, un raccourci. Les macros sauvegardées sont listées en bas du menu Macro et dans la <a href="/docs/customize/title-bar-and-palette/">palette de commandes</a>, et elles sont conservées dans <code>shortcuts.xml</code> dans le dossier des paramètres, au même format que celui de Notepad++ : les macros copiées depuis Notepad++ fonctionnent donc aussi.</p>
+<p>Pour renommer une macro, modifier son raccourci ou la supprimer, ouvrez <b>Paramètres &gt; Gestionnaire de raccourcis clavier</b> et son onglet <b>Macros</b>, ou choisissez <b>Modifier/supprimer une macro</b> en bas du menu Macro.</p>
+
+<h2>Ce qu’une macro peut enregistrer</h2>
+<ul>
+<li>La saisie, la suppression, les déplacements du curseur et la sélection, au clavier.</li>
+<li>Couper, copier et coller.</li>
+<li>Les commandes de menu, comme une opération sur les lignes ou un changement de casse.</li>
+</ul>
+<p>Les clics de souris dans le texte et les options saisies dans les boîtes de dialogue, comme Rechercher et Remplacer, ne sont pas enregistrés : déplacez-vous au clavier pendant l’enregistrement, et utilisez <b>Recherche &gt; Rechercher le suivant</b> (<kbd>F3</kbd>) pour répéter une recherche préparée avant l’enregistrement.</p>

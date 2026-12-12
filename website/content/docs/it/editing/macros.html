@@ -1,0 +1,33 @@
+<!--
+title: Macro
+seo: Registra, salva ed esegui macro in NotepadEX
+description: Registra tasti e comandi come macro in NotepadEX, riproducila, eseguila più volte o fino alla fine del file, e salvala con una scorciatoia.
+-->
+<p>Una macro registra ciò che fai nell'editor, il testo che scrivi, i tasti che premi, le azioni sugli appunti e i comandi dei menu, e lo riproduce sul documento corrente. Le macro sono il modo più rapido per ripetere una modifica troppo irregolare per <a href="/docs/search/find-and-replace/">trova e sostituisci</a>.</p>
+
+<h2>Registrare e riprodurre</h2>
+<ol class="steps" data-howto="Registrare e riprodurre una macro in NotepadEX">
+<li>Metti il cursore dove inizia la modifica, per esempio all'inizio di una riga.</li>
+<li>Scegli <b>Macro &gt; Inizia registrazione</b>, oppure premi <kbd>Ctrl+Shift+R</kbd>. Il pulsante di registrazione della barra degli strumenti diventa rosso.</li>
+<li>Fai la modifica una volta. Termina con il cursore dove deve iniziare la ripetizione successiva, come l'inizio della riga seguente (<kbd>Home</kbd>, <kbd>Down</kbd>).</li>
+<li>Scegli <b>Macro &gt; Ferma registrazione</b>, oppure premi di nuovo <kbd>Ctrl+Shift+R</kbd>.</li>
+<li>Scegli <b>Macro &gt; Esegui la macro</b>, oppure il pulsante play della barra degli strumenti, per eseguirla una volta.</li>
+</ol>
+<div class="callout"><p><kbd>Ctrl+Shift+P</kbd>, il tasto di Esegui la macro in Notepad++, in NotepadEX apre la palette dei comandi. Usa il menu o il pulsante della barra degli strumenti, oppure disattiva la palette in <b>Preferenze &gt; Title Bar</b> per restituire il tasto a Esegui la macro.</p></div>
+<figure><img src="/docs-img/macro-save.webp" alt="Il menu Macro con Start Recording, Stop Recording, Playback, Save Current Recorded Macro e Run a Macro Multiple Times, sopra la finestra Shortcut per dare a una macro il nome Bullet list, con le caselle Ctrl, Alt e Shift"><figcaption>Il menu Macro, e la finestra che salva una macro con un nome e una scorciatoia.</figcaption></figure>
+
+<h2>Eseguire una macro più volte</h2>
+<p><b>Macro &gt; Esegui una macro più volte</b> sceglie una macro e la esegue un certo numero di volte, oppure <b>fino alla fine del file</b>, che è il modo abituale per applicare una modifica di riga a tutte le righe sotto il cursore.</p>
+<figure><img src="/docs-img/macro-run.webp" alt="Un elenco di frutti in cui una macro registrata ha aggiunto un punto elenco a ogni riga dopo essere stata eseguita fino alla fine del file"><figcaption>Una macro che aggiunge un punto elenco, eseguita fino alla fine del file.</figcaption></figure>
+
+<h2>Salvare una macro</h2>
+<p><b>Macro &gt; Salva la macro registrata</b> chiede un nome e, se vuoi, una scorciatoia. Le macro salvate sono elencate in fondo al menu Macro e nella <a href="/docs/customize/title-bar-and-palette/">palette dei comandi</a>, e sono conservate in <code>shortcuts.xml</code> nella cartella delle impostazioni, nello stesso formato di Notepad++, quindi funzionano anche le macro copiate da Notepad++.</p>
+<p>Per rinominare una macro, cambiarne la scorciatoia o eliminarla, apri <b>Configurazione &gt; Tasti di scelta rapida</b> e la scheda <b>Macro</b>, oppure scegli <b>Modifica scorciatoie/Elimina macro</b> in fondo al menu Macro.</p>
+
+<h2>Cosa può registrare una macro</h2>
+<ul>
+<li>Scrittura, cancellazione, spostamento del cursore e selezione, da tastiera.</li>
+<li>Taglia, copia e incolla.</li>
+<li>Comandi dei menu, come un'operazione sulle righe o una conversione di maiuscole.</li>
+</ul>
+<p>I clic del mouse nel testo e le opzioni digitate nelle finestre di dialogo, come Trova e Sostituisci, non vengono registrati: durante la registrazione spostati con la tastiera, e usa <b>Ricerca &gt; Trova successivo</b> (<kbd>F3</kbd>) per ripetere una ricerca impostata prima di registrare.</p>

@@ -1,0 +1,30 @@
+<!--
+title: Auto-completion and parameter hints
+nav: Auto-completion
+seo: Auto-completion and parameter hints in NotepadEX
+description: Turn on word and function completion in NotepadEX, see parameter hints, complete paths, auto-close brackets and quotes, and use language servers.
+-->
+<p>NotepadEX offers two kinds of completion. The classic one completes words of the document and the functions of the language's API file, as in Notepad++. When a <a href="/docs/code/language-servers/">language server</a> runs for the file, its completions, with types and documentation, join the list.</p>
+<figure><img src="/docs-img/lsp-completion.webp" alt="A Go file with the completion list open after fmt.Pr, listing Print, Printf, Println and others with their signatures, and a diagnostic underline above"><figcaption>Completion from the Go language server, with each function's signature.</figcaption></figure>
+
+<figure><img src="/docs-img/prefs-auto-completion.webp" alt="The Auto-Completion page of Preferences with auto-completion on each input, function and word completion, the character to start from, Insert Selection keys and Auto-Insert pairs"><figcaption>Preferences &gt; Auto-Completion.</figcaption></figure>
+
+<h2>Complete as you type</h2>
+<p>In <b>Preferences &gt; Auto-Completion</b>, tick <b>Enable auto-completion on each input</b> and choose <b>Function completion</b>, <b>Word completion</b> or <b>Function and word completion</b>, and from which character the list appears. <b>Ignore numbers</b> keeps numbers out of the word list.</p>
+<p>In the list, <kbd>Enter</kbd> or <kbd>Tab</kbd> inserts the selected item (the page sets which keys do), and <kbd>Esc</kbd> closes it.</p>
+
+<h2>Complete on request</h2>
+<table>
+<thead><tr><th>Command (Edit &gt; Auto-Completion)</th><th>Keys</th></tr></thead>
+<tbody>
+<tr><td>Function Completion</td><td><kbd>Ctrl+Space</kbd></td></tr>
+<tr><td>Word Completion</td><td><kbd>Ctrl+Enter</kbd></td></tr>
+<tr><td>Function Parameters Hint</td><td><kbd>Ctrl+Shift+Space</kbd></td></tr>
+<tr><td>Previous / Next Parameters Hint</td><td><kbd>Alt+Up</kbd> / <kbd>Alt+Down</kbd></td></tr>
+<tr><td>Path Completion</td><td><kbd>Ctrl+Alt+Space</kbd></td></tr>
+</tbody>
+</table>
+<p>With a language server, <kbd>Ctrl+Space</kbd> shows the server's completions, and the parameter hint opens by itself when you type <code>(</code> or <code>,</code>, with the current parameter in bold.</p>
+
+<h2>Pairs and tags</h2>
+<p>Under <b>Auto-Insert</b> on the same page, NotepadEX can close what you open: <code>( )</code>, <code>[ ]</code>, <code>{ }</code>, <code>" "</code> and <code>' '</code>, up to three pairs of your own, and the closing tag in HTML and XML (<code>&lt;p&gt;</code> adds <code>&lt;/p&gt;</code>).</p>

@@ -1,0 +1,33 @@
+<!--
+title: Vĩ lệnh
+seo: Ghi, lưu và chạy vĩ lệnh trong NotepadEX
+description: Ghi lại phím bấm và lệnh thành vĩ lệnh trong NotepadEX, phát lại, chạy nhiều lần hoặc đến cuối tệp, và lưu nó kèm một phím tắt.
+-->
+<p>Vĩ lệnh (macro) ghi lại những gì bạn làm trong trình soạn thảo, gồm văn bản bạn gõ, phím bạn nhấn, thao tác với bảng tạm và lệnh menu, rồi phát lại trên tài liệu hiện tại. Vĩ lệnh là cách nhanh nhất để lặp lại một chỉnh sửa quá bất quy tắc đối với <a href="/docs/search/find-and-replace/">tìm và thay thế</a>.</p>
+
+<h2>Ghi và phát lại</h2>
+<ol class="steps" data-howto="Ghi và phát lại một vĩ lệnh trong NotepadEX">
+<li>Đặt con trỏ ở nơi bắt đầu chỉnh sửa, chẳng hạn ở đầu một dòng.</li>
+<li>Chọn <b>Vĩ lệnh &gt; Bắt đầu ghi</b>, hoặc nhấn <kbd>Ctrl+Shift+R</kbd>. Nút ghi trên thanh công cụ chuyển sang màu đỏ.</li>
+<li>Thực hiện chỉnh sửa một lần. Kết thúc với con trỏ ở vị trí lần lặp tiếp theo sẽ bắt đầu, chẳng hạn đầu dòng kế tiếp (<kbd>Home</kbd>, <kbd>Down</kbd>).</li>
+<li>Chọn <b>Vĩ lệnh &gt; Dừng ghi</b>, hoặc nhấn <kbd>Ctrl+Shift+R</kbd> lần nữa.</li>
+<li>Chọn <b>Vĩ lệnh &gt; Phát lại</b>, hoặc nút phát trên thanh công cụ, để chạy một lần.</li>
+</ol>
+<div class="callout"><p><kbd>Ctrl+Shift+P</kbd>, phím của Phát lại trong Notepad++, mở bảng lệnh trong NotepadEX. Hãy dùng menu hoặc nút trên thanh công cụ, hoặc tắt bảng lệnh trong <b>Sở thích &gt; Title Bar</b> để trả phím đó lại cho Phát lại.</p></div>
+<figure><img src="/docs-img/macro-save.webp" alt="Menu Vĩ lệnh với Bắt đầu ghi, Dừng ghi, Phát lại, Lưu vĩ lệnh hiện tại và Chạy một vĩ lệnh nhiều lần, phía trên hộp thoại Phím tắt để đặt tên vĩ lệnh là Bullet list với các ô Ctrl, Alt và Shift"><figcaption>Menu Vĩ lệnh, và hộp thoại lưu vĩ lệnh với một tên và phím tắt.</figcaption></figure>
+
+<h2>Chạy vĩ lệnh nhiều lần</h2>
+<p><b>Vĩ lệnh &gt; Chạy một vĩ lệnh nhiều lần</b> chọn một vĩ lệnh và chạy nó một số lần nhất định, hoặc <b>cho đến cuối tệp</b>, đây là cách thường dùng để áp dụng một chỉnh sửa dòng cho mọi dòng bên dưới con trỏ.</p>
+<figure><img src="/docs-img/macro-run.webp" alt="Một danh sách trái cây trong đó vĩ lệnh đã ghi thêm dấu đầu dòng vào mọi dòng sau khi chạy đến cuối tệp"><figcaption>Một vĩ lệnh thêm dấu đầu dòng, chạy đến cuối tệp.</figcaption></figure>
+
+<h2>Lưu vĩ lệnh</h2>
+<p><b>Vĩ lệnh &gt; Lưu vĩ lệnh hiện tại</b> hỏi tên và, nếu bạn muốn, một phím tắt. Các vĩ lệnh đã lưu được liệt kê ở cuối menu Vĩ lệnh và trong <a href="/docs/customize/title-bar-and-palette/">bảng lệnh</a>, và chúng được lưu trong <code>shortcuts.xml</code> trong thư mục thiết đặt, theo cùng định dạng với Notepad++, nên vĩ lệnh chép từ Notepad++ sang cũng hoạt động.</p>
+<p>Để đổi tên, đổi phím tắt hoặc xóa một vĩ lệnh, hãy mở <b>Thiết đặt &gt; Ánh xạ phím tắt</b> và thẻ <b>Vĩ lệnh</b> của nó, hoặc chọn <b>Sửa phím tắt / xoá vĩ lệnh</b> ở cuối menu Vĩ lệnh.</p>
+
+<h2>Vĩ lệnh có thể ghi lại những gì</h2>
+<ul>
+<li>Gõ, xóa, di chuyển con trỏ và chọn văn bản bằng bàn phím.</li>
+<li>Cắt, sao chép và dán.</li>
+<li>Lệnh menu, chẳng hạn một thao tác dòng hoặc chuyển đổi hoa thường.</li>
+</ul>
+<p>Các cú nhấp chuột trong văn bản và tùy chọn gõ vào hộp thoại, như Tìm và Thay thế, không được ghi lại: hãy di chuyển bằng bàn phím khi ghi, và dùng <b>Tìm &gt; Tìm tiếp</b> (<kbd>F3</kbd>) để lặp lại một lần tìm kiếm bạn đã thiết lập trước khi ghi.</p>

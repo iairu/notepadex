@@ -1,0 +1,65 @@
+<!--
+title: Szukanie i zamiana
+seo: Szukanie i zamiana tekstu w NotepadEX
+description: Szukanie i zamiana w NotepadEX: okno wyszukiwania i opcje, tryby Normalny i Rozszerzony, zamiana w zaznaczeniu lub wszystkich dokumentach, przejście do linii.
+-->
+<p>Naciśnij <kbd>Ctrl+F</kbd>, aby szukać, i <kbd>Ctrl+H</kbd>, aby zamieniać. Oba skróty otwierają okno wyszukiwania na karcie Znajdź lub Zamień, z zaznaczonym tekstem lub słowem pod kursorem już wpisanym w polu <b>Szukany tekst</b>.</p>
+
+<h2>Szukanie</h2>
+<ol class="steps" data-howto="Szukanie tekstu w NotepadEX">
+<li>Naciśnij <kbd>Ctrl+F</kbd>.</li>
+<li>Wpisz szukany tekst w polu <b>Szukany tekst</b>. Wcześniejsze wyszukiwania są na jego liście.</li>
+<li>Kliknij <b>Znajdź następny</b> lub naciśnij <kbd>Enter</kbd>. Każde naciśnięcie przechodzi do następnego wystąpienia.</li>
+<li>Zamknij okno klawiszem <kbd>Esc</kbd>, a potem kontynuuj klawiszami <kbd>F3</kbd> (następne) i <kbd>Shift+F3</kbd> (poprzednie).</li>
+</ol>
+<p>Inne przyciski na karcie Znajdź:</p>
+<ul>
+<li><b>Policz wystąpienia</b> podaje liczbę wystąpień.</li>
+<li><b>Znajdź w bieżącym dokumencie</b> i <b>Znajdź we wszystkich otwartych plikach</b> wyświetlają każde wystąpienie w panelu <a href="/docs/search/search-results/">wyników wyszukiwania</a>.</li>
+</ul>
+
+<h2>Opcje</h2>
+<table>
+<thead><tr><th>Opcja</th><th>Co robi</th></tr></thead>
+<tbody>
+<tr><td>W tekście wyżej</td><td>Szuka w górę zamiast w dół</td></tr>
+<tr><td>Znajdź tylko całe wyrazy</td><td>Pomija wystąpienia wewnątrz dłuższych słów: <code>cat</code> nie znajdzie <code>concatenate</code></td></tr>
+<tr><td>Uwzględnij wielkość liter</td><td>Odróżnia wielkie litery od małych</td></tr>
+<tr><td>Wracaj na początek pliku</td><td>Kontynuuje od drugiego końca dokumentu</td></tr>
+<tr><td>W zaznaczeniu</td><td>Szuka i zamienia tylko wewnątrz zaznaczenia</td></tr>
+<tr><td>Przezroczystość</td><td>Sprawia, że okno jest przezroczyste, zawsze lub gdy traci fokus</td></tr>
+</tbody>
+</table>
+
+<h2>Tryby szukania</h2>
+<ul>
+<li><b>Normalny</b> znajduje tekst dokładnie tak, jak go wpisano.</li>
+<li><b>Rozszerzony</b> rozumie sekwencje ucieczki: <code>\n</code> (wysunięcie wiersza), <code>\r</code> (powrót karetki), <code>\t</code> (tabulator), <code>\0</code> (NUL), <code>\\</code> oraz znaki według kodu jako <code>\xFF</code>, <code>\d255</code>, <code>\o377</code>, <code>\b11111111</code> lub <code>￿</code>. Szukaj <code>\r\n</code>, aby znaleźć podziały linii Windows, lub zamień <code>,</code> na <code>\n</code>, aby umieścić każdy element w osobnej linii.</li>
+<li><b>Wyrażenie regularne</b> używa wzorców, takich jak <code>^\s+$</code> lub <code>(\d+)-(\d+)</code>; zaznacz <b>. jako nowa linia</b>, aby <code>.</code> mogła przechodzić przez linie. Zobacz <a href="/docs/search/regular-expressions/">Wyrażenia regularne</a>.</li>
+</ul>
+
+<h2>Zamiana</h2>
+<ol class="steps" data-howto="Zamiana tekstu w NotepadEX">
+<li>Naciśnij <kbd>Ctrl+H</kbd>.</li>
+<li>Wypełnij pola <b>Szukany tekst</b> i <b>Zamień na</b>.</li>
+<li>Kliknij <b>Zamień</b>, aby zamienić bieżące wystąpienie i przejść do następnego, lub <b>Zamień wszystko</b>, aby zamienić wszystkie wystąpienia naraz.</li>
+</ol>
+<p><b>Zamień we wszystkich otwartych plikach</b> robi to samo na każdej karcie. Każde Zamień wszystko to jeden krok cofania: <kbd>Ctrl+Z</kbd> cofa całość.</p>
+<figure><img src="/docs-img/replace-dialog.webp" alt="Okno Zamień szukające Hello i zamieniające je, z przyciskami Zamień, Zamień wszystko i Zamień we wszystkich otwartych plikach" loading="lazy"><figcaption>Zamiana, z opcjami i trybami szukania na dole.</figcaption></figure>
+
+<h2>Szybkie wyszukiwanie bez okna</h2>
+<table>
+<thead><tr><th>Polecenie (menu Szukaj)</th><th>Klawisze</th><th>Co robi</th></tr></thead>
+<tbody>
+<tr><td>Wybierz i szukaj następnego / poprzedniego</td><td><kbd>Ctrl+F3</kbd> / <kbd>Ctrl+Shift+F3</kbd></td><td>Znajduje następne wystąpienie zaznaczonego słowa</td></tr>
+<tr><td>Szukaj zaznaczonego tekstu (w przód / wstecz)</td><td><kbd>Ctrl+Alt+F3</kbd> / <kbd>Ctrl+Alt+Shift+F3</kbd></td><td>To samo, ale bez zmiany tego, czego szuka okno wyszukiwania</td></tr>
+<tr><td>Wyszukiwanie przyrostowe</td><td><kbd>Ctrl+Alt+I</kbd></td><td>Pasek wyszukiwania pod edytorem, który szuka podczas pisania i może wyróżnić wszystkie wystąpienia</td></tr>
+<tr><td>Przejdź do</td><td><kbd>Ctrl+G</kbd></td><td>Przechodzi do numeru linii lub przesunięcia w bajtach</td></tr>
+<tr><td>Przejdź do odpowiadającego nawiasu</td><td><kbd>Ctrl+B</kbd></td><td>Przeskakuje między <code>(</code> i <code>)</code>, <code>[</code> i <code>]</code>, <code>{</code> i <code>}</code></td></tr>
+<tr><td>Zaznacz wszystko pomiędzy {}, [] lub ()</td><td><kbd>Ctrl+Alt+B</kbd></td><td>Zaznacza zawartość nawiasów wokół kursora</td></tr>
+</tbody>
+</table>
+<p>W <a href="/docs/customize/title-bar-and-palette/">palecie poleceń</a> <code>:</code> z numerem także przechodzi do tej linii.</p>
+
+<h2>Ustawienia wyszukiwania</h2>
+<p><b>Ustawienia &gt; Wyszukiwanie</b> określa zachowanie okna: czy wypełnia pole <b>Szukany tekst</b> zaznaczeniem i do ilu znaków, czy duże zaznaczenie samo zaznacza opcję <b>W zaznaczeniu</b>, czy okno pozostaje otwarte po Znajdź następny, czy zamiana zatrzymuje się po ostatnim wystąpieniu oraz jak okno wyników wyszukiwania wyświetla wystąpienia.</p>

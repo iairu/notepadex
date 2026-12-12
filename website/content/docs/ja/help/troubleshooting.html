@@ -1,0 +1,52 @@
+<!--
+title: トラブルシューティング
+seo: NotepadEX のよくある問題の解決方法
+description: NotepadEX のよくある問題の解決方法: 初回起動、ウィンドウが開かない、設定、プラグイン、言語サーバー、MCP サーバー、Dropbox について。
+-->
+<p>ほとんどの問題はすぐに解決できます。ここに載っていない場合は、<a href="{{newissue}}">Issue を作成していただければ</a>折り返しご連絡します。</p>
+
+<h2 id="first-start">初回に NotepadEX が開かない</h2>
+<div class="os">
+<div data-os="windows" data-label="Windows"><p>NotepadEX はまだコード署名されていないため、インストーラーを実行すると Microsoft Defender SmartScreen が警告することがあります。<b>詳細情報</b> を選び、<b>実行</b> をクリックしてください。これは一度だけです。</p></div><!-- /panel -->
+<div data-os="mac" data-label="macOS"><p>NotepadEX はまだ公証されていないため、初回はダブルクリックで開こうとすると macOS が拒否します。アプリケーションフォルダーで NotepadEX を右クリックして <b>開く</b> を選び、もう一度 <b>開く</b> を選んでください。macOS に「開く」ボタンが表示されない場合は、<b>システム設定 &gt; プライバシーとセキュリティ</b> を開き、<b>このまま開く</b> をクリックします。</p></div><!-- /panel -->
+<div data-os="linux" data-label="Linux"><p><code>.deb</code> パッケージは <code>sudo apt install ./NotepadEX-*.deb</code> でインストールしてください。そうすれば、必要な GTK 3 も <code>apt</code> がインストールします。<code>.tar.gz</code> の場合は、中にある <code>notepadex</code> プログラムを実行します。GTK 3 がインストールされている必要があります。</p></div><!-- /panel -->
+<div data-os="web" data-label="Web アプリ"><p>Web アプリには、WebAssembly と WebGL に対応した最新のブラウザーが必要です。ページが白いままの場合は、ブラウザーを更新するか、別のブラウザーを試してください。</p></div><!-- /panel -->
+</div><!-- /os -->
+
+<h2 id="window">ウィンドウが表示されない、または表示がおかしい</h2>
+<ul>
+<li>NotepadEX は OpenGL で描画します。グラフィックドライバーが正しく動作していないコンピューターや仮想マシンでは、まずドライバーを更新してください。</li>
+<li>モニターを変更した後に NotepadEX が画面外に開く場合は、<code>notepadex -x0 -y0</code> で起動すると左上に表示されます。</li>
+<li>タイトルバーがデスクトップに合わない場合は、<a href="/docs/customize/title-bar-and-palette/">環境設定 &gt; Title Bar</a> で <b>Use the system's title bar</b> にチェックを入れてください。</li>
+</ul>
+
+<h2 id="reset">設定をリセットした状態で起動する</h2>
+<p>ある設定が問題の原因かどうかを調べるには、自分の設定には手を付けずに、空の設定フォルダーで一度起動してみます。</p>
+<pre><code>notepadex -settingsDir="/tmp/notepadex-clean"</code></pre>
+<p>問題が消えれば、原因は設定です。NotepadEX を完全にリセットするには、NotepadEX を閉じて設定フォルダーの名前を変更します。Windows では <code>%APPDATA%\NotepadEX</code>、macOS では <code>~/Library/Application Support/NotepadEX</code>、Linux では <code>~/.config/notepadex</code> です。</p>
+
+<h2 id="plugins">プラグインや拡張機能の動作がおかしい</h2>
+<ul>
+<li><code>notepadex -noPlugin</code> で起動すると、Notepad++ プラグインなしで起動します。</li>
+<li><b>Extensions &gt; Extensions Manager</b> で拡張機能を 1 つずつ無効にしてみてください。</li>
+</ul>
+
+<h2 id="lsp">補完やエラーが表示されない</h2>
+<p>その言語の<a href="/docs/code/language-servers/">言語サーバー</a>がインストールされている必要があります。見つからない場合はステータスバーに表示されます。<b>プラグイン &gt; Language Server &gt; Install for This Language</b>（コマンドパレットにもあります）を選ぶか、自分でインストールして、そのパスを <code>lsp.json</code>（<b>プラグイン &gt; Language Server &gt; Settings (lsp.json)</b>）に指定してください。</p>
+
+<h2 id="unsaved">NotepadEX を閉じたらテキストが消えた</h2>
+<ul>
+<li><a href="/docs/files/sessions-and-backup/#snapshot">セッションスナップショット</a>がオン（既定）なら、未保存の文書は次回の起動時に復元されます。<code>-nosession</code> を付けずに、普通に NotepadEX を起動してください。</li>
+<li>保存済みのファイルなら、<a href="/docs/files/local-history/">ファイル &gt; Local History</a> に以前の保存内容が残っています。</li>
+<li>Web アプリでは、テキストはそのサイトのブラウザーのストレージにあります。同じブラウザーとプロファイルを使う必要があり、サイトのデータを消去していないことが前提です。</li>
+</ul>
+
+<h2 id="mcp">Claude が接続できない</h2>
+<p><a href="/docs/integrations/claude-mcp/#troubleshooting">接続できない場合</a>を参照してください。</p>
+
+<h2 id="sync">Dropbox 同期が止まる</h2>
+<ul>
+<li><b>設定 &gt; Dropbox Sync...</b> を開くと、エラーがあれば表示されます。<b>Sync now</b> ですぐに再試行します。</li>
+<li>Dropbox と連携できない場合は、<a href="/docs/sync/own-dropbox-app/">独自の Dropbox アプリを使ってください</a>。</li>
+<li><b>(conflicted copy)</b> という名前のタブは、文書が 2 つのデバイスで同時に編集されたことを示します。<a href="/docs/sync/dropbox-sync/#conflicts">2 つのデバイスでの編集</a>を参照してください。</li>
+</ul>

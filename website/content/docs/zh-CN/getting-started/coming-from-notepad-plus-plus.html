@@ -1,0 +1,53 @@
+<!--
+title: 从 Notepad++ 迁移
+seo: 从 Notepad++ 切换到 NotepadEX
+description: 从 Notepad++ 迁移到 NotepadEX 时哪些保持不变、NotepadEX 新增了什么、如何迁移主题、宏和自定义语言，以及有哪些不同之处。
+-->
+<p>NotepadEX 最初是 Notepad++ 的 Rust 移植版：每个菜单项、每个对话框和每个首选项页面都是根据 Notepad++ 自己的资源文件构建的，所以各个控件都在你记忆中的位置。如果你熟悉 Notepad++，那么你已经掌握了 NotepadEX 的大部分用法。</p>
+
+<h2>保持不变的部分</h2>
+<ul>
+<li><b>菜单和快捷键。</b>文件、编辑、搜索、视图、编码、语言、设置、工具、宏、运行、插件和窗口菜单的菜单项和默认快捷键都相同。</li>
+<li><b>对话框。</b>查找、替换、在文件中查找、标记、列编辑器、首选项、语言格式设置、快捷键管理器以及用户自定义语言对话框。</li>
+<li><b>文件。</b><code>config.xml</code>、<code>shortcuts.xml</code>、<code>stylers.xml</code> 和主题、<code>langs.xml</code>、<code>userDefineLangs</code> 以及会话文件都采用 Notepad++ 的格式。</li>
+<li><b>语言。</b>支持 Notepad++ 的所有编程语言，以及它的所有界面翻译（约 90 种）。</li>
+<li><b>命令行。</b>支持 Notepad++ 的所有开关，例如 <code>-n</code>、<code>-l</code>、<code>-ro</code>、<code>-multiInst</code> 和 <code>-settingsDir</code>。参见<a href="/docs/getting-started/command-line/">命令行</a>。</li>
+<li><b>插件。</b>在 Windows 上，可以加载 Notepad++ 插件 DLL，并通过插件管理安装插件。参见 <a href="/docs/extensions/notepad-plus-plus-plugins/">Notepad++ 插件</a>。</li>
+</ul>
+
+<h2>NotepadEX 新增的功能</h2>
+<table>
+<thead><tr><th>功能</th><th>位置</th></tr></thead>
+<tbody>
+<tr><td>macOS、Linux 和网页版</td><td><a href="/docs/getting-started/install/">安装</a>、<a href="/docs/getting-started/web-app/">网页版</a></td></tr>
+<tr><td>还能找到所有设置的命令面板</td><td><kbd>Ctrl+Shift+P</kbd>、<a href="/docs/customize/title-bar-and-palette/">标题栏和命令面板</a></td></tr>
+<tr><td>语言服务器：自动补全、悬停提示、转到定义、重命名、诊断</td><td><a href="/docs/code/language-servers/">语言服务器</a></td></tr>
+<tr><td>Tree-sitter 语法高亮和大纲、导航路径</td><td><a href="/docs/code/syntax-highlighting/">语法高亮</a>、<a href="/docs/code/outline-and-breadcrumbs/">大纲和导航路径</a></td></tr>
+<tr><td>终端、任务和可运行项、调试器</td><td><a href="/docs/code/terminal/">终端</a>、<a href="/docs/code/tasks/">任务</a>、<a href="/docs/code/debugger/">调试器</a></td></tr>
+<tr><td>边栏中的 Git 标记和 Git 面板</td><td><a href="/docs/code/git/">Git</a></td></tr>
+<tr><td>并排比较，以及每次保存的本地历史</td><td><a href="/docs/code/compare/">比较</a>、<a href="/docs/files/local-history/">本地历史</a></td></tr>
+<tr><td>图片查看器、PDF 查看器和 Markdown 预览</td><td><a href="/docs/files/image-and-pdf-viewers/">查看器</a>、<a href="/docs/files/markdown-preview/">Markdown 预览</a></td></tr>
+<tr><td>通过 Dropbox 同步打开的文档和会话</td><td><a href="/docs/sync/dropbox-sync/">Dropbox 同步</a></td></tr>
+<tr><td>供 Claude 和其他 AI 助手使用的 MCP 服务器</td><td><a href="/docs/integrations/claude-mcp/">Claude 和 MCP</a></td></tr>
+<tr><td>Zed 扩展：主题、图标主题、语言、语言服务器、调试适配器</td><td><a href="/docs/extensions/zed-extensions/">Zed 扩展</a></td></tr>
+<tr><td>WSL 支持、在窗口之间拖动标签页、面板可停靠在任意位置</td><td><a href="/docs/code/wsl/">WSL</a>、<a href="/docs/files/windows-and-tabs/">窗口和标签页</a></td></tr>
+</tbody>
+</table>
+
+<h2>迁移你的 Notepad++ 配置</h2>
+<ol class="steps" data-howto="将 Notepad++ 配置迁移到 NotepadEX">
+<li><b>主题：</b>使用<b>设置 &gt; 导入 &gt; 导入主题</b>，选择主题的 .xml 文件，然后在<b>设置 &gt; 语言格式设置</b>中选用它。</li>
+<li><b>用户自定义语言：</b>在<b>语言 &gt; 用户自定义语言 &gt; 自定义语言格式</b>中点击<b>导入</b>，或者将 .xml 文件复制到 NotepadEX 设置文件夹中的 <code>userDefineLangs</code> 文件夹（<b>语言 &gt; 用户自定义语言 &gt; 打开用户自定义语言文件夹</b>）。</li>
+<li><b>宏和运行命令：</b>在 NotepadEX 关闭的状态下，将 Notepad++ 的 <code>shortcuts.xml</code>（位于 <code>%APPDATA%\Notepad++</code>）中的 <code>&lt;Macros&gt;</code> 和 <code>&lt;UserDefinedCommands&gt;</code> 部分复制到 NotepadEX 的 <code>shortcuts.xml</code> 中。</li>
+<li><b>插件（Windows）：</b>通过<b>插件 &gt; 插件管理</b>重新安装，或使用<b>设置 &gt; 导入 &gt; 导入插件</b>。</li>
+</ol>
+
+<h2>不同之处</h2>
+<p>NotepadEX 是一个全新的程序，有几处与 Notepad++ 的工作方式不同：</p>
+<ul>
+<li><b>正则表达式</b>使用 Rust 引擎而不是 Boost。替换支持 Boost 的格式（<code>\U</code>、<code>\L</code>、<code>\E</code>、条件表达式），但少数 Boost 特有的搜索语法有所不同。参见<a href="/docs/search/regular-expressions/">正则表达式</a>。</li>
+<li><b>打印</b>会在浏览器中打开打印页面，而不是 Windows 的打印对话框。参见<a href="/docs/files/printing/">打印</a>。</li>
+<li><b>会话</b>会保存每个文档的文本、光标位置、编码和换行符，但暂不保存折叠状态、书签和拆分视图。</li>
+<li><b>从右到左书写和复杂文字</b>（例如阿拉伯文和印度系文字）暂时还不能正确塑形显示。</li>
+</ul>
+<p><a href="/compare/">功能对比</a>列出了与 Notepad++ 和 Zed 相比尚存的所有差距及其状态。</p>

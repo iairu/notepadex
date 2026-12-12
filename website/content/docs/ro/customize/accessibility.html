@@ -1,0 +1,32 @@
+<!--
+title: Accesibilitate și cititoare de ecran
+nav: Accesibilitate
+seo: Accesibilitate: cititoare de ecran și tastatură
+description: NotepadEX funcționează cu cititoare de ecran (Narrator, NVDA, JAWS, VoiceOver, Orca) prin interfața de accesibilitate a sistemului și complet de la tastatură.
+-->
+<p>NotepadEX își descrie fereastra pentru cititoarele de ecran prin interfața de accesibilitate proprie fiecărui sistem, iar tot ce face poate fi accesat de la tastatură.</p>
+
+<h2 id="screen-readers">Cititoare de ecran</h2>
+<div class="os">
+<div data-os="windows" data-label="Windows"><p>NotepadEX folosește UI Automation, pe care o citesc Narrator, NVDA și JAWS.</p></div><!-- /panel -->
+<div data-os="mac" data-label="macOS"><p>NotepadEX folosește NSAccessibility, pe care o citește VoiceOver.</p></div><!-- /panel -->
+<div data-os="linux" data-label="Linux"><p>NotepadEX folosește AT-SPI, pe care o citește Orca.</p></div><!-- /panel -->
+<div data-os="web" data-label="Aplicația web"><p>Aplicația web desenează pe un canvas. Suportul ei pentru cititoarele de ecran este mai limitat decât al programului desktop; cu un cititor de ecran, folosește programul desktop.</p></div><!-- /panel -->
+</div><!-- /os -->
+<p>Butoanele, casetele de bifare, câmpurile de editare și meniurile se descriu singure. NotepadEX descrie și ce desenează el însuși: textul și cursorul editorului, filele, butoanele ferestrei și textele dialogurilor. Descrierea este construită doar când o cere un cititor de ecran, așa că nu costă nimic când nu rulează niciunul.</p>
+
+<h2 id="keyboard">Tastatura</h2>
+<ul>
+<li>Orice comandă de meniu, orice setare din Preferințe și orice document deschis pot fi accesate din <a href="/docs/customize/title-bar-and-palette/">paleta de comenzi</a> (<kbd>Ctrl+Shift+P</kbd>).</li>
+<li><kbd>Alt</kbd> sau <kbd>F10</kbd> deschide bara de meniu, iar literele subliniate funcționează ca în Notepad++.</li>
+<li>Orice scurtătură poate fi schimbată în <a href="/docs/customize/keyboard-shortcuts/">Lista combinațiilor de taste</a>.</li>
+</ul>
+
+<h2 id="seeing">Vizibilitatea textului</h2>
+<ul>
+<li>Mărește textul cu <kbd>Ctrl</kbd> și rotița mouse-ului sau din <b>Afișare &gt; Dimensiune</b>; <b>Restabilește scalarea implicită</b> revine la normal.</li>
+<li>Setează un font mai mare în <b>Setări &gt; Configuratorul de stiluri</b> (Global Styles, Global override) și un font mai mare pentru dialoguri pe pagina <b>General</b> din Preferințe.</li>
+<li>Fă cursorul mai lat și schimbă-i viteza de clipire în <b>Preferințe &gt; Editare 1</b> și evidențiază linia curentă cu un fundal sau un cadru.</li>
+<li>Alege modul luminos sau întunecat ori propriile culori cu contrast ridicat în <a href="/docs/customize/dark-mode-and-styles/">Modul întunecat</a>.</li>
+</ul>
+<p>Ceva ce nu poți accesa sau auzi? <a href="{{newissue}}">Deschide un issue</a>: problemele de accesibilitate sunt bug-uri.</p>

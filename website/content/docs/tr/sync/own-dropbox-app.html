@@ -1,0 +1,23 @@
+<!--
+title: Kendi Dropbox uygulamanızı kullanın
+nav: Kendi Dropbox uygulamanız
+seo: Kendi Dropbox uygulamanızla eşitleyin
+description: Kendi ücretsiz Dropbox uygulamanızı kaydedip anahtarını NotepadEX'e verin; yerleşik uygulama hesap sınırına ulaşsa da eşitleme sürsün.
+-->
+<p>NotepadEX, Dropbox'a proje tarafından kaydedilmiş bir Dropbox "uygulaması" üzerinden bağlanır. Bu uygulama Dropbox'ın üretim onayını beklerken Dropbox, toplamda en fazla 500 hesap bağlamasına izin verir. Bu sınırın sizi hiçbir zaman durdurmaması için birkaç dakika içinde, ücretsiz olarak kendi Dropbox uygulamanızı kaydedebilir ve NotepadEX'in bunun yerine onun üzerinden bağlanmasını sağlayabilirsiniz.</p>
+<figure><img src="/docs-img/dropbox-own-app.webp" alt="Your own Dropbox app bölümü açık olan Dropbox Sync penceresi; dört adımı, Copy düğmeleriyle iki yönlendirme adresini ve uygulama anahtarı için bir alanı listeliyor"><figcaption>Ayarlar &gt; Dropbox Sync &gt; Your own Dropbox app.</figcaption></figure>
+
+<h2>Uygulamanızı kaydedin</h2>
+<ol class="steps" data-howto="NotepadEX eşitlemesi için kendi Dropbox uygulamanızı kullanın">
+<li>NotepadEX'te <b>Ayarlar &gt; Dropbox Sync...</b> seçeneğini seçin ve <b>Your own Dropbox app</b> bölümünü açın. Dropbox bağlıysa önce <b>Unlink</b>'e tıklayın: uygulama yalnızca bağlantı yokken değiştirilebilir.</li>
+<li><a href="https://www.dropbox.com/developers/apps/create" rel="noopener">Dropbox App Console</a>'u açın ve <b>Scoped access</b>, <b>App folder</b> seçenekleriyle, adında "Dropbox" geçmeyen bir uygulama oluşturun; örneğin <code>NotepadEX sync Alex</code>.</li>
+<li><b>Permissions</b> sekmesinde <code>files.metadata.read</code>, <code>files.content.read</code> ve <code>files.content.write</code> kutularını işaretleyin, ardından <b>Submit</b>'e tıklayın.</li>
+<li><b>Settings</b> sekmesinde, <b>OAuth 2 &gt; Redirect URIs</b> altına iki adresi de NotepadEX'in gösterdiği şekliyle ekleyin (<b>Copy</b> düğmelerini kullanın): <code>http://127.0.0.1:48735/</code> ve <code>https://www.notepadex.com/app/</code>. <b>Allow public clients (Implicit Grant &amp; PKCE)</b> seçeneğini izinli bırakın. Uygulama gizli anahtarı (app secret) gerekmez.</li>
+<li>Settings sekmesinden <b>App key</b> değerini kopyalayın, NotepadEX'e yapıştırın ve <b>Use this app</b>'e tıklayın.</li>
+<li>Her zamanki gibi <b>Link Dropbox...</b>'a tıklayın.</li>
+</ol>
+<p>Belgeleriniz bundan sonra <code>Dropbox/Apps/&lt;your app's name&gt;</code> klasörüne gider. Kendi uygulamanız geliştirme durumunda kalır ve bu durum 500'e kadar bağlı hesaba izin verir: kendi cihazlarınız için fazlasıyla yeterli.</p>
+
+<h2>Her cihaz aynı anahtara ihtiyaç duyar</h2>
+<p>Bir bağlantı, oluşturulduğu uygulamaya aittir ve her uygulamanın kendi klasörü vardır. Bu yüzden belge paylaşması gereken her cihazın, web uygulaması dahil, uygulama anahtarınıza ihtiyacı vardır: son iki adımı her birinde tekrarlayın. Anahtar, ayar klasöründeki <code>dropbox-app-key.json</code> dosyasında ya da web uygulamasında tarayıcının depolama alanında tutulur.</p>
+<p><b>Use the built-in app</b>, NotepadEX uygulamasına geri döner. Üstteki <b>In use:</b> satırı hangi uygulamanın kullanıldığını söyler.</p>

@@ -1,0 +1,45 @@
+<!--
+title: Sessões, capturas e backups
+nav: Sessões e backup
+seo: Sessões, captura da sessão e backups
+description: Como o NotepadEX reabre seus arquivos e guarda o trabalho não salvo entre execuções, salva sessões e faz cópias .bak antes de sobrescrever.
+-->
+<p>Feche o NotepadEX com uma dúzia de abas abertas, algumas nunca salvas, e ele abre todas de novo da próxima vez, com o cursor onde você o deixou. Esta página explica as configurações por trás disso, em <b>Configurações &gt; Preferências &gt; Backup</b>, e os arquivos de sessão que você mesmo pode salvar e carregar.</p>
+
+<figure><img src="/docs-img/prefs-backup.webp" alt="A página Backup das Preferências com Lembrar sessão atual, Habilitar captura da sessão e backup periódico a cada 7 segundos, o caminho do backup e Backup ao salvar"><figcaption>Preferências &gt; Backup.</figcaption></figure>
+
+<h2 id="remember">Lembrar a sessão</h2>
+<p><b>Lembrar sessão atual para a próxima inicialização</b> (ativado por padrão) reabre os arquivos que estavam abertos quando você fechou o NotepadEX, na mesma ordem, com a codificação, as quebras de linha e a posição do cursor.</p>
+<p><b>Lembrar de arquivos inacessíveis da última sessão</b> mantém uma aba para um arquivo que não está disponível na inicialização, por exemplo em uma unidade que não está conectada, em vez de descartá-la.</p>
+<p>Para iniciar uma vez sem a última sessão, execute <code>notepadex -nosession</code>.</p>
+
+<h2 id="snapshot">Captura da sessão e backup periódico</h2>
+<p>Com <b>Habilitar captura da sessão e backup periódico</b> ativado (o padrão), o NotepadEX também guarda suas alterações não salvas, e os documentos que nunca foram salvos, a cada poucos segundos (7 por padrão, definidos ao lado da caixa de seleção). Ao sair, então, ele não pergunta se deve salvar: tudo volta como estava, ainda sem salvar, mesmo depois de um travamento ou de uma queda de energia.</p>
+<div class="os">
+<div data-os="windows" data-label="Windows"><p>A captura fica em <code>%APPDATA%\NotepadEX\sessions\</code>, mostrada como somente leitura em <b>Caminho do backup</b>.</p></div><!-- /panel -->
+<div data-os="mac" data-label="macOS"><p>A captura fica em <code>~/Library/Application Support/NotepadEX/sessions/</code>, mostrada como somente leitura em <b>Caminho do backup</b>.</p></div><!-- /panel -->
+<div data-os="linux" data-label="Linux"><p>A captura fica em <code>~/.config/notepadex/sessions/</code>, mostrada como somente leitura em <b>Caminho do backup</b>.</p></div><!-- /panel -->
+<div data-os="web" data-label="Aplicativo web"><p>O aplicativo web sempre funciona assim: suas abas e o texto não salvo ficam no armazenamento do navegador para este site. Limpar os dados do site no navegador os remove.</p></div><!-- /panel -->
+</div><!-- /os -->
+<p>Desative a captura e o NotepadEX volta a se comportar como um editor clássico: ele pergunta sobre cada documento não salvo quando você o fecha.</p>
+
+<h2 id="session-files">Salvar e carregar arquivos de sessão</h2>
+<p>Um arquivo de sessão lista um conjunto de arquivos abertos, para você alternar entre projetos inteiros. <b>Arquivo &gt; Salvar sessão...</b> grava as abas abertas em um arquivo, e <b>Arquivo &gt; Carregar sessão...</b> abre os arquivos de uma sessão. O formato é o do Notepad++, então sessões do Notepad++ também carregam.</p>
+<p>Para iniciar com um arquivo de sessão, passe-o com <code>-openSession</code>: <code>notepadex -openSession work.session</code>. Para levar suas abas abertas para outro computador, use as <a href="/docs/sync/synced-sessions/">sessões sincronizadas</a>.</p>
+
+<h2 id="backup-on-save">Backup ao salvar</h2>
+<p><b>Backup ao salvar</b> copia um arquivo logo antes de Salvar sobrescrevê-lo:</p>
+<table>
+<thead><tr><th>Opção</th><th>A cópia</th></tr></thead>
+<tbody>
+<tr><td>Nenhum</td><td>Nenhuma cópia (o padrão)</td></tr>
+<tr><td>Backup simples</td><td><code>name.bak</code> ao lado do arquivo, substituído a cada salvamento</td></tr>
+<tr><td>Backup completo</td><td><code>nppBackup/name.YYYY-MM-DD_HHMMSS.bak</code> ao lado do arquivo, um novo a cada salvamento</td></tr>
+</tbody>
+</table>
+<p>Marque <b>Personalizar pasta de backup</b> e escolha uma pasta para guardar as cópias nela. Para um histórico de salvamentos que você pode navegar e comparar, o <a href="/docs/files/local-history/">histórico local</a> costuma ser mais prático.</p>
+
+<h2 id="network-paths">Caminhos de rede</h2>
+<p>No Windows, abrir um arquivo em um compartilhamento de rede (<code>\\server\share\...</code>) faz o Windows entrar nesse servidor com a sua conta, o que poderia entregar suas credenciais a um servidor em que você não confia. Por isso, como o Notepad++, o NotepadEX pergunta com um <b>Aviso de Caminho de Rede</b> antes de abrir sozinho um arquivo assim: da última sessão na inicialização, de <b>Arquivo &gt; Carregar sessão</b>, de um espaço de trabalho do Painel de Projeto ou de um link <code>file://</code>. Arquivos que você mesmo abre com <b>Arquivo &gt; Abrir</b> ou pela linha de comando abrem sem perguntar.</p>
+<figure><img src="/docs-img/network-path-warning.webp" alt="A caixa de diálogo Aviso de Caminho de Rede perguntando se deve carregar um arquivo de um compartilhamento de rede"><figcaption>O Aviso de Caminho de Rede.</figcaption></figure>
+<p>Suas respostas, inclusive os servidores que você sempre permite, ficam em <code>serverWhiteList.xml</code>, na pasta de configurações.</p>

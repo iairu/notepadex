@@ -1,0 +1,43 @@
+<!--
+title: Atalhos de teclado e o Mapa de atalhos
+nav: Atalhos de teclado
+seo: Atalhos de teclado e o Mapa de atalhos
+description: O NotepadEX tem os atalhos do Notepad++. Mude qualquer um em Configurações > Mapa de atalhos, inclusive macros e teclas do Scintilla.
+-->
+<p>O NotepadEX tem os atalhos de teclado do Notepad++, então seus dedos já o conhecem. A única mudança: <kbd>Ctrl+Shift+P</kbd> abre a <a href="/docs/customize/title-bar-and-palette/">paleta de comandos</a> em vez de reproduzir uma macro, a menos que você desative a paleta. Todos os atalhos podem ser alterados.</p>
+
+<h2 id="mac">No macOS</h2>
+<div class="os">
+<div data-os="mac" data-label="macOS"><p>Os atalhos usam a tecla <kbd>Control</kbd>, como está escrito nos menus (<kbd>Ctrl+S</kbd> salva), e não <kbd>Command</kbd>, então são os mesmos do Windows e do Linux.</p></div><!-- /panel -->
+<div data-os="windows,linux,web" data-label="Windows, Linux e web"><p>Os atalhos são os do Notepad++. No aplicativo web, o navegador reserva algumas teclas para si, como <kbd>Ctrl+N</kbd>, <kbd>Ctrl+T</kbd> e <kbd>Ctrl+W</kbd> em alguns navegadores; para elas, use o menu ou a paleta de comandos.</p></div><!-- /panel -->
+</div><!-- /os -->
+
+<h2 id="common">Atalhos comuns</h2>
+<table>
+<thead><tr><th>Teclas</th><th>Comando</th></tr></thead>
+<tbody>
+<tr><td><kbd>Ctrl+Shift+P</kbd></td><td>Paleta de comandos</td></tr>
+<tr><td><kbd>Ctrl+N</kbd>, <kbd>Ctrl+O</kbd>, <kbd>Ctrl+S</kbd></td><td>Novo, Abrir, Salvar</td></tr>
+<tr><td><kbd>Ctrl+Tab</kbd></td><td>Próximo documento</td></tr>
+<tr><td><kbd>Ctrl+F</kbd>, <kbd>Ctrl+H</kbd>, <kbd>Ctrl+Shift+F</kbd></td><td>Localizar, Substituir, Localizar em arquivos</td></tr>
+<tr><td><kbd>F3</kbd>, <kbd>Shift+F3</kbd></td><td>Localizar próximo, anterior</td></tr>
+<tr><td><kbd>Ctrl+G</kbd></td><td>Ir para a linha</td></tr>
+<tr><td><kbd>Ctrl+D</kbd></td><td>Duplicar a linha ou a seleção</td></tr>
+<tr><td><kbd>Ctrl+L</kbd>, <kbd>Ctrl+Shift+L</kbd></td><td>Recortar a linha, excluir a linha</td></tr>
+<tr><td><kbd>Ctrl+Shift+Up</kbd>, <kbd>Ctrl+Shift+Down</kbd></td><td>Mover a linha para cima, para baixo</td></tr>
+<tr><td><kbd>Ctrl+Q</kbd></td><td>Alternar comentário</td></tr>
+<tr><td><kbd>Ctrl+Space</kbd></td><td>Completar a palavra ou a função</td></tr>
+<tr><td><kbd>Ctrl+F2</kbd>, <kbd>F2</kbd></td><td>Alternar marcador, próximo marcador</td></tr>
+<tr><td><kbd>Alt</kbd>+arrastar</td><td>Seleção em coluna</td></tr>
+<tr><td><kbd>F11</kbd>, <kbd>F12</kbd></td><td>Tela inteira, Post-It</td></tr>
+</tbody>
+</table>
+
+<h2 id="mapper">Mudar um atalho</h2>
+<ol class="steps" data-howto="Mudar um atalho de teclado no NotepadEX">
+<li>Escolha <b>Configurações &gt; Mapa de atalhos...</b>.</li>
+<li>Escolha a aba: <b>Menu principal</b>, <b>Macros</b>, <b>Executar comandos</b>, <b>Comandos de plugin</b> ou <b>Comandos Scintilla</b> (as teclas do próprio editor). Digite em <b>Filtrar</b> para encontrar um comando.</li>
+<li>Clique duas vezes nele, ou selecione-o e clique em <b>Modificar</b>. Marque <b>Ctrl</b>, <b>Alt</b> e <b>Shift</b> conforme necessário, escolha a tecla e clique em <b>OK</b>.</li>
+</ol>
+<p>Um atalho já usado por outro comando é indicado como conflito na parte de baixo da janela. <b>Limpar</b> remove um atalho, e <b>Excluir</b> remove uma macro ou um comando Executar.</p>
+<p>Os atalhos ficam no <code>shortcuts.xml</code> da pasta de configurações, no formato do Notepad++, então você pode copiar os seus do Notepad++. <b>Executar &gt; Validar shortcuts.xml</b> verifica o arquivo depois que você o edita manualmente.</p>

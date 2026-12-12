@@ -1,0 +1,33 @@
+<!--
+title: Serwery kontekstu (serwery MCP w NotepadEX)
+nav: Serwery kontekstu
+seo: Serwery kontekstu MCP uruchamiane w NotepadEX
+description: Uruchamiaj serwery MCP z rozszerzeń Zed lub własne z poziomu Extensions > Context Servers i wstawiaj wyniki ich narzędzi, promptów i zasobów do dokumentu.
+-->
+<p><a href="/docs/integrations/claude-mcp/">Serwer MCP</a> pozwala asystentom korzystać z NotepadEX. Serwery kontekstu działają w drugą stronę: NotepadEX sam uruchamia serwery MCP i pozwala bezpośrednio używać ich narzędzi, promptów i zasobów, a wynik trafia do dokumentu. Pochodzą z <a href="/docs/extensions/zed-extensions/">rozszerzeń Zed</a> lub z Twoich ustawień.</p>
+<figure><img src="/docs-img/context-servers.webp" alt="Okno Context Servers z działającym serwerem, jego kartami Tools, Prompts i Resources, argumentami narzędzia w JSON i przyciskiem Call Tool"><figcaption>Extensions &gt; Context Servers.</figcaption></figure>
+
+<h2 id="use">Korzystanie z serwera kontekstu</h2>
+<ol class="steps" data-howto="Wywoływanie narzędzia serwera kontekstu MCP w NotepadEX">
+<li>Wybierz <b>Extensions &gt; Context Servers...</b>. Okno wyświetla serwery z włączonych rozszerzeń i z Twoich ustawień.</li>
+<li>Kliknij <b>Start</b> obok serwera. Gdy działa, jego <b>Tools</b>, <b>Prompts</b> i <b>Resources</b> są wyświetlane wraz z liczbą każdego z nich.</li>
+<li>Wybierz narzędzie, wypełnij jego <b>Arguments (JSON):</b> i kliknij <b>Call Tool</b>. W przypadku promptu wypełnij jego argumenty i kliknij <b>Get Prompt</b>; w przypadku zasobu kliknij <b>Read Resource</b>.</li>
+<li>Wybierz <b>Insert at Caret</b> lub <b>Open in New Tab</b> dla wyniku.</li>
+</ol>
+<p><b>Stop</b> zatrzymuje serwer. Jeśli serwer wymaga ustawień, na przykład klucza API, okno pokazuje je w sekcji <b>Setting it up</b>.</p>
+
+<h2 id="settings">Ustawienia i własne serwery</h2>
+<p><b>Extensions &gt; Extension Settings</b> otwiera plik <code>extension-settings.json</code> w formacie ustawień Zed. Jego sekcja <code>context_servers</code> zawiera ustawienia serwerów z rozszerzeń i może dodawać Twoje własne serwery: dowolny serwer MCP działający jako program.</p>
+<pre><code>{
+  "context_servers": {
+    // settings for an extension's server
+    "mcp-server-github": { "settings": { "github_personal_access_token": "..." } },
+    // a server of your own
+    "filesystem": {
+      "command": "npx",
+      "args": ["-y", "@modelcontextprotocol/server-filesystem", "/home/me/notes"]
+    }
+  }
+}</code></pre>
+<p><code>command</code> może też być obiektem z polami <code>path</code>, <code>args</code> i <code>env</code>, tak jak w Zed.</p>
+<div class="callout"><p>Serwery kontekstu uruchamiają programy na Twoim komputerze, dlatego są dostępne tylko w programie na komputer. Instaluj rozszerzenia wyłącznie z zaufanych źródeł.</p></div>

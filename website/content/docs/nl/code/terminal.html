@@ -1,0 +1,41 @@
+<!--
+title: Terminal
+seo: De ingebouwde terminal van NotepadEX
+description: Open een shell onder de editor in NotepadEX: PowerShell, bash, zsh of een WSL-distributie in een echte terminal, met kleuren en tabbladen.
+-->
+<p><b>Beeld &gt; Terminal &gt; Show Terminal</b> opent je shell in een paneel onder de editor, zoals in Zed en VS Code. Het is een echte terminal (ConPTY op Windows, een pseudoterminal op macOS en Linux), dus kleuren, prompts, <code>vim</code>, <code>htop</code> en andere schermvullende programma's werken, met terugscrollen.</p>
+<figure><img src="/docs-img/terminal.webp" alt="Het terminalpaneel onder de editor dat ls met gekleurde uitvoer in een projectmap uitvoert, met het Git-paneel en het Markdown-voorbeeld naast de editor"><figcaption>Het terminalpaneel, onderaan gekoppeld.</figcaption></figure>
+
+<h2>Een terminal openen</h2>
+<table>
+<thead><tr><th>Opdracht (Beeld &gt; Terminal)</th><th>Wat het opent</th></tr></thead>
+<tbody>
+<tr><td>Show Terminal</td><td>Toont of verbergt het paneel, met een shell in de werkruimtemap</td></tr>
+<tr><td>New Terminal</td><td>Nog een shell, in een tabblad van het paneel</td></tr>
+<tr><td>Terminal in Document's Folder</td><td>Een shell in de map van het huidige bestand</td></tr>
+<tr><td>New WSL Terminal</td><td>De shell van de standaard-WSL-distributie (Windows); het palet toont er een voor elke geïnstalleerde distributie</td></tr>
+<tr><td>Run Selection in Terminal</td><td>Stuurt de geselecteerde tekst, of de huidige regel, naar de shell</td></tr>
+</tbody>
+</table>
+<p>Klik in het paneel Map als werkruimte met de rechtermuisknop op een map en kies <b>Open Terminal Here</b>. Geen van deze opdrachten heeft standaard een toets; geef ze er een in <a href="/docs/customize/keyboard-shortcuts/">Instellingen &gt; Sneltoetsen-mapper</a>, of gebruik het opdrachtenpalet (<code>terminal</code>).</p>
+
+<h2>Welke shell</h2>
+<div class="os">
+<div data-os="windows">
+<p>PowerShell. Een map binnen een WSL-distributie, zoals <code>\\wsl.localhost\Ubuntu\home\you</code>, opent in plaats daarvan de shell van die distributie. Zie <a href="/docs/code/wsl/">WSL</a>.</p>
+</div><!-- /panel -->
+<div data-os="mac,linux" data-label="macOS en Linux">
+<p>Je login-shell, uit de omgevingsvariabele <code>SHELL</code>, zoals zsh of bash.</p>
+</div><!-- /panel -->
+<div data-os="web">
+<p>De web-app heeft geen terminal: een browser kan geen shell starten.</p>
+</div><!-- /panel -->
+</div><!-- /os -->
+
+<h2>Gebruik</h2>
+<ul>
+<li>De kop van het paneel heeft <b>Copy</b> en <b>New</b>; selecteer tekst met de muis om die te kopiëren.</li>
+<li>Toetsen gaan naar de shell zolang de terminal de focus heeft, dus <kbd>Ctrl+C</kbd> stopt daar een programma. Klik op de editor om weer in het document te typen.</li>
+<li>Het paneel kan aan elke kant gekoppeld worden of zwevend zijn, zoals andere panelen: sleep de titel, of gebruik het ▾-menu.</li>
+<li><a href="/docs/code/tasks/">Taken</a> draaien in hun eigen terminals, naast je shells.</li>
+</ul>

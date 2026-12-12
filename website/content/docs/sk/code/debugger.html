@@ -1,0 +1,28 @@
+<!--
+title: Debugger
+seo: Ladenie programov cez ladiace adaptéry
+description: Laďte programy v NotepadEX pomocou ladiacich adaptérov z rozšírení pre Zed: nastavte body prerušenia, krokujte kód a prezerajte zásobník volaní a premenné.
+-->
+<p>NotepadEX hovorí protokolom Debug Adapter Protocol, tým istým, ktorý používajú VS Code a Zed, a spúšťa ladiace adaptéry, ktoré prinášajú rozšírenia pre Zed, napríklad pre Python (debugpy), Go (Delve), Rust a C (CodeLLDB) alebo JavaScript. Najprv nainštalujte rozšírenie pre svoj jazyk cez <b>Extensions &gt; Extensions Manager</b>.</p>
+<figure><img src="/docs-img/debugger.webp" alt="Panel Debugger ukotvený dole s výberom ladiaceho adaptéra, tlačidlami Continue, Pause, Step Over, Step Into, Step Out a Stop, zásobníkom volaní, premennými, bodmi prerušenia a výstupom"><figcaption>Panel Debugger ukotvený pod editorom.</figcaption></figure>
+
+<h2>Ladenie programu</h2>
+<ol class="steps" data-howto="Odlaďte program v NotepadEX">
+<li>Uložte súbor: body prerušenia sa nastavujú v súboroch.</li>
+<li>Kliknite na okraj vľavo od čísla riadka alebo použite <b>Extensions &gt; Debug &gt; Toggle Breakpoint</b> a nastavíte bod prerušenia (červenú bodku).</li>
+<li>Otvorte <b>Extensions &gt; Debug &gt; Debugger</b>. Vyberte <b>Debug adapter</b>.</li>
+<li>Skontrolujte <b>launch configuration</b>, vlastné nastavenia adaptéra v JSON. <b>Configuration for Current File</b> vyplní takú, ktorá spustí aktuálny súbor.</li>
+<li>Kliknite na <b>Start</b> (neskôr <b>Continue</b>). Program sa zastaví na bode prerušenia a riadok sa zvýrazní.</li>
+<li>Krokujte cez <b>Step Over</b>, <b>Step Into</b> a <b>Step Out</b>; <b>Pause</b> a <b>Stop</b> ladenie ukončia, kde chcete.</li>
+</ol>
+<figure><img src="/docs-img/debugger-extension.webp" alt="Súbor v Pythone pozastavený na bode prerušenia v plávajúcom okne Debugger, ktoré ukazuje zásobník volaní, lokálne premenné, zoznam bodov prerušenia a výstup programu"><figcaption>Program v Pythone pozastavený na bode prerušenia.</figcaption></figure>
+
+<h2>Čo panel zobrazuje</h2>
+<ul>
+<li><b>Call Stack</b>: funkcie, ktoré viedli k tomuto riadku; kliknutím na jednu na ňu prejdete.</li>
+<li><b>Variables</b>: lokálne premenné a ich hodnoty, ktoré sa rozbaľujú na polia a položky.</li>
+<li><b>Breakpoints</b>: každý bod prerušenia, na ktorý môžete prejsť alebo ho odstrániť.</li>
+<li><b>Output</b>: čo vypisuje program a adaptér, s poľom na vyhodnotenie výrazu v pozastavenom programe.</li>
+</ul>
+<p>Príkazy sú aj v palete ako <b>Debug: …</b> a v Nastavení klávesových skratiek im môžete priradiť klávesy, napríklad <kbd>F9</kbd> pre body prerušenia a <kbd>F10</kbd> a <kbd>F11</kbd> na krokovanie.</p>
+<div class="callout"><p>Debugger je nový a pokrýva základy: body prerušenia na riadkoch, krokovanie, zásobník volaní a premenné. Podmienené body prerušenia a sledované výrazy zatiaľ chýbajú. Vyžaduje desktopový program.</p></div>

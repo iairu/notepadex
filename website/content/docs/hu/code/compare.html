@@ -1,0 +1,35 @@
+<!--
+title: Fájlok összehasonlítása
+nav: Összehasonlítás
+seo: Két fájl összehasonlítása egymás mellett
+description: Dokumentum összevetése a mentett fájljával, másik dokumentummal, a vágólappal, bármely fájllal vagy az utolsó committal, szószintű eltérésekkel.
+-->
+<p>A <b>Nézet &gt; Compare</b> egy dokumentumot egy másik szöveg mellett mutat, összeigazított sorokkal és színezett eltérésekkel, ahogy a Zed és a VS Code diffnézetei. Nincs szükség pluginre.</p>
+<figure><img src="/docs-img/compare.webp" alt="Két Rust-fájl egymás mellett: bal oldalon pirossal a törölt sorok, jobb oldalon zölddel a hozzáadott sorok, kiemelve a módosult szavak, a jobb szélen pedig a módosítások vonalzója"><figcaption>Egymás melletti összehasonlítás szószintű eltérésekkel.</figcaption></figure>
+
+<h2>Mivel lehet összehasonlítani</h2>
+<table>
+<thead><tr><th>Parancs (Nézet &gt; Compare)</th><th>A másik oldal</th></tr></thead>
+<tbody>
+<tr><td>Compare with Document</td><td>Egy másik megnyitott dokumentum a listából; szerkesztés közben mindkettő élő marad</td></tr>
+<tr><td>Compare with Saved File</td><td>A lemezen lévő fájl: amit a mentés óta módosított</td></tr>
+<tr><td>Compare with Clipboard</td><td>A vágólapon lévő szöveg</td></tr>
+<tr><td>Compare Selection with Clipboard</td><td>Csak a kijelölés, a vágólaphoz képest</td></tr>
+<tr><td>Compare with File</td><td>Bármely kiválasztott fájl</td></tr>
+<tr><td>Compare with Last Commit</td><td>A fájl, ahogy a git utoljára commitolta (asztali program)</td></tr>
+</tbody>
+</table>
+<p>Terminálból a <code>notepadex --diff old.txt new.txt</code> azonnal megnyit egy összehasonlítást, így a NotepadEX a git diffeszközeként is használható.</p>
+
+<h2>Az összehasonlítás olvasása és használata</h2>
+<ul>
+<li>A másik szöveg bal oldalon, az Ön dokumentuma jobb oldalon van; a <b>Swap Sides</b> felcseréli őket.</li>
+<li>A törölt sorok pirosak, a hozzáadottak zöldek, a módosult sorok mindkét oldalon megjelennek a módosult szavak kiemelésével, a sraffozott hézagok pedig ott állnak, ahol az egyik oldalon nincs sor.</li>
+<li>A <b>Next Change</b> (<kbd>Alt+Down</kbd>) és a <b>Previous Change</b> (<kbd>Alt+Up</kbd>) végiglépked a módosításokon; a jobb oldali vonalzó mindet mutatja.</li>
+<li>Kattintson az oszlopok közötti nyílra, hogy egy módosítást a másik oldalról átmásoljon a dokumentumába.</li>
+<li>Az <b>Ignore Whitespace</b> és az <b>Ignore Case</b> megváltoztatja, mi számít módosításnak.</li>
+<li>Kattintson duplán a dokumentuma egy sorára, vagy nyomja meg az <kbd>Esc</kbd> billentyűt, hogy ott folytassa a szerkesztést; a <b>Close Compare</b> befejezi az összehasonlítást.</li>
+</ul>
+
+<h2>Összehasonlítás egy régebbi verzióval</h2>
+<p>A <a href="/docs/files/local-history/">helyi előzmények</a> minden fájl korábbi mentéseit megőrzik. A <b>Fájl &gt; Local History &gt; Compare with Previous Version</b> a dokumentumot az utolsó előtti mentéssel hasonlítja össze.</p>

@@ -1,0 +1,42 @@
+<!--
+title: 多重游標與縱向編輯
+nav: 多重游標
+seo: NotepadEX 中的多重游標與縱向編輯
+description: 在 NotepadEX 中同時編輯多個位置：用 Ctrl+按一下加入游標、選取某個字的所有相符項目、進行矩形選取，以及使用縱向編輯器。
+-->
+<p>NotepadEX 可以同時在許多位置輸入、刪除和貼上。取得多個游標有三種方法：用滑鼠點出來、選取某個字的相符項目，或選取一塊矩形文字。</p>
+
+<h2>用滑鼠加入游標</h2>
+<p>按住 <kbd>Ctrl</kbd> 並按一下即可加入一個游標，按住 <kbd>Ctrl</kbd> 並拖曳則可加入另一個選取範圍。之後你輸入、刪除或貼上的所有內容，都會在每個游標處同時進行。按 <kbd>Esc</kbd> 可回到單一游標。</p>
+<p>這需要開啟 <b>偏好設定 &gt; 編輯二 &gt; 多處同時編輯 &gt; Enable Multi-Editing</b>，此選項預設為開啟。</p>
+
+<h2>選取某個字的所有相符項目</h2>
+<p>把游標放在某個字上或選取一些文字，然後使用 <b>編輯 &gt; 選取所有相符項目</b> 選取文件中所有出現的地方，或使用 <b>編輯 &gt; 選取下一個相符項目</b> 每次加入下一個。兩者都有四種變化：忽略大小寫並符合整個單字、僅符合大小寫、僅符合整個單字，以及符合大小寫和整個單字。</p>
+<ul>
+<li><b>取消最近新增的選取範圍</b> 會收回最後加入的相符項目。</li>
+<li><b>略過目前項目，選取下一個</b> 會跳過你不要的相符項目。</li>
+</ul>
+<p>這些命令預設沒有指定按鍵。你可以在<a href="/docs/customize/keyboard-shortcuts/">設定 &gt; 快速鍵對映表</a>中，為它們指定你在其他編輯器中熟悉的按鍵，例如 <kbd>Ctrl+D</kbd> 或 <kbd>Ctrl+Shift+L</kbd>。</p>
+<figure><img src="/docs-img/multi-select-all.webp" alt="一個 Rust 檔案，在選取所有相符項目後，item 這個字的每一處都被同時選取"><figcaption>選取所有相符項目會選取每一個 <code>item</code>；輸入文字就會把它們全部取代。</figcaption></figure>
+
+<h2>縱向（矩形）選取</h2>
+<ul>
+<li>按住 <kbd>Alt</kbd> 並用滑鼠拖曳，或按住 <kbd>Alt+Shift</kbd> 並使用方向鍵。</li>
+<li><b>編輯 &gt; 開始／結束矩形選取</b>（<kbd>Alt+Shift+B</kbd>）會標記一個角，移動游標後再標記另一個角。</li>
+<li>在矩形選取範圍中輸入，會在每一行都輸入；空的矩形選取範圍則相當於一整欄的游標。</li>
+</ul>
+<figure><img src="/docs-img/column-typing.webp" alt="五行開頭的一整欄游標，輸入兩個斜線就同時把它們全部註解掉"><figcaption>在矩形選取範圍中輸入 <code>//</code>，一次就能註解掉五行。</figcaption></figure>
+
+<h2>縱向編輯器</h2>
+<p><b>編輯 &gt; 縱向編輯器</b>（<kbd>Alt+C</kbd>）會用文字或數字填入矩形選取範圍，或從游標所在行往下的每一行：</p>
+<ul>
+<li><b>插入文字</b> 會在每一行放入相同的文字。</li>
+<li><b>插入數字</b> 會遞增計數：可設定起始值、增量以及每個數字重複幾次，使用十進位、十六進位、八進位或二進位，並可用前置零或空格補齊。</li>
+</ul>
+<figure><img src="/docs-img/column-editor.webp" alt="縱向／多重選取編輯器對話方塊，選擇了插入數字，格式設為十進位，並有起始值、增量、重複和前置補齊等欄位"><figcaption>縱向編輯器。</figcaption></figure>
+
+<h2>小技巧</h2>
+<ul>
+<li><kbd>Home</kbd> 和 <kbd>End</kbd> 會把每個游標移到它所在行的開頭或結尾。</li>
+<li>若要修改每一行中符合某個模式的文字，使用<a href="/docs/search/regular-expressions/">正規表示式</a>進行<a href="/docs/search/find-and-replace/">取代</a>通常更快。</li>
+</ul>

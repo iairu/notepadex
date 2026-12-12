@@ -1,0 +1,34 @@
+<!--
+title: Codificări și sfârșituri de linie
+seo: Codificări și sfârșituri de linie (UTF-8, CRLF)
+description: Cum citește și scrie NotepadEX UTF-8, UTF-8 cu BOM, UTF-16 și paginile de cod vechi și cum vezi și convertești sfârșiturile de linie Windows, Unix și Mac.
+-->
+<p>Bara de stare afișează codificarea și sfârșitul de linie al documentului curent, de exemplu <b>UTF-8</b> și <b>Windows (CR LF)</b>. NotepadEX le păstrează pe amândouă așa cum le avea fișierul, dacă nu le schimbi.</p>
+
+<h2>Codificări</h2>
+<p>Meniul <b>Codificare</b> are două tipuri de intrări, iar diferența contează:</p>
+<ul>
+<li><b>ANSI, UTF-8, UTF-8-BOM, UTF-16 BE BOM, UTF-16 LE BOM</b> și submeniul <b>Set de caractere</b> <i>citesc din nou fișierul</i> în acea codificare. Folosește-le când un fișier s-a deschis cu caractere greșite, cum ar fi <code>Ã©</code> în loc de <code>é</code>.</li>
+<li><b>Convertește în ANSI, Convertește în UTF-8</b> și celelalte intrări <b>Convertește în</b> <i>păstrează textul</i> și schimbă codificarea în care este salvat. Folosește-le ca să transformi un fișier în UTF-8.</li>
+</ul>
+<p>Submeniul <b>Set de caractere</b> listează paginile de cod vechi pe regiuni, cum ar fi Windows-1250 pentru Europa Centrală, Windows-1251 pentru chirilică, Shift-JIS pentru japoneză, GB2312 și Big5 pentru chineză și paginile de cod OEM din DOS.</p>
+<p>Documentele noi folosesc codificarea setată în <b>Preferințe &gt; Document nou</b>, implicit UTF-8. Pe aceeași pagină, <b>Se aplică la fișierele ANSI deschise</b> tratează ca UTF-8 fișierele fără caractere speciale.</p>
+<div class="callout"><p>NotepadEX recunoaște sigur UTF-8, UTF-16 și fișierele cu marcaj de ordine a octeților (BOM). E mai greu de ghicit ce pagină de cod veche folosește un fișier vechi; dacă caracterele arată greșit, alege-o pe cea corectă din <b>Codificare &gt; Set de caractere</b>.</p></div>
+
+<h2>Sfârșituri de linie</h2>
+<table>
+<thead><tr><th>Nume</th><th>Caractere</th><th>Folosit de</th></tr></thead>
+<tbody>
+<tr><td>Windows (CR LF)</td><td><code>\r\n</code></td><td>Fișierele Windows</td></tr>
+<tr><td>Unix (LF)</td><td><code>\n</code></td><td>Linux, macOS și majoritatea codului sursă</td></tr>
+<tr><td>Macintosh (CR)</td><td><code>\r</code></td><td>Mac OS clasic, dinainte de 2001</td></tr>
+</tbody>
+</table>
+<p>Ca să convertești un document, folosește <b>Editare &gt; Convertește sfârșitul de linie</b>. Documentele noi folosesc sfârșitul de linie setat în <b>Preferințe &gt; Document nou</b>.</p>
+<p>Ca să vezi sfârșiturile de linie, folosește <b>Afișare &gt; Arată simbolurile &gt; Afișează sfârșitul de linie</b>: CR și LF apar ca mici etichete la capătul fiecărei linii.</p>
+
+<h2>Fișiere cu sfârșituri de linie amestecate</h2>
+<p>Un fișier poate conține mai multe tipuri de sfârșit de linie, de exemplu după ce ai copiat text între sisteme. <b>Editare &gt; Convertește sfârșitul de linie</b> le face pe toate la fel. Caută <code>\r\n</code> sau <code>\n</code> în modul <b>Extins</b> ca să le găsești.</p>
+
+<h2>Fișiere mari</h2>
+<p><b>Preferințe &gt; Performanță</b> setează dimensiunea peste care un fișier este considerat mare: NotepadEX dezactivează atunci funcțiile care consumă timp la fișierele mari, cum ar fi evidențierea sintaxei, evidențierea inteligentă, potrivirea acoladelor și încadrarea cuvintelor, astfel încât un jurnal de sute de megaocteți se deschide și se derulează tot repede.</p>

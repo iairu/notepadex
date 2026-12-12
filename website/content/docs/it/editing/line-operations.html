@@ -1,0 +1,66 @@
+<!--
+title: Operazioni sulle righe e strumenti di testo
+nav: Operazioni sulle righe
+seo: Ordina, duplica, unisci e converti le righe
+description: Gli strumenti di testo di NotepadEX: ordina e deduplica righe, spostale e uniscile, cambia maiuscole, commenta, togli spazi, inserisci date e hash.
+-->
+<p>Il menu Modifica contiene gli strumenti che cambiano il testo in blocco. La maggior parte agisce sulle righe selezionate, o sull'intero documento quando non c'è alcuna selezione. Ogni modifica è un unico passo di <b>Annulla digitazione</b> (<kbd>Ctrl+Z</kbd>).</p>
+
+<h2>Operazioni sulle righe</h2>
+<p><b>Modifica &gt; Operazioni sulle righe</b>:</p>
+<table>
+<thead><tr><th>Comando</th><th>Tasti</th><th>Cosa fa</th></tr></thead>
+<tbody>
+<tr><td>Duplica la riga corrente</td><td><kbd>Ctrl+D</kbd></td><td>Copia la riga, o la selezione, sotto di sé</td></tr>
+<tr><td>Sposta su / Sposta giù la riga corrente</td><td><kbd>Ctrl+Shift+Up</kbd> / <kbd>Down</kbd></td><td>Sposta la riga o le righe selezionate</td></tr>
+<tr><td>Dividi le righe</td><td><kbd>Ctrl+I</kbd></td><td>Spezza le righe selezionate al bordo impostato in <b>Preferenze &gt; Margini e Bordi</b></td></tr>
+<tr><td>Unisci le righe</td><td><kbd>Ctrl+J</kbd></td><td>Unisce le righe selezionate in una sola</td></tr>
+<tr><td>Inserisci riga vuota sopra / sotto la corrente</td><td><kbd>Ctrl+Alt+Enter</kbd> / <kbd>Ctrl+Alt+Shift+Enter</kbd></td><td>Aggiunge una riga vuota senza spostare il testo</td></tr>
+<tr><td>Rimuovi le righe duplicate</td><td></td><td>Tiene la prima di ogni riga che compare più volte</td></tr>
+<tr><td>Rimuovi le righe duplicate consecutive</td><td></td><td>Rimuove le ripetizioni che si susseguono</td></tr>
+<tr><td>Rimuovi righe vuote</td><td></td><td>Esiste anche una variante per le righe che contengono solo spazi e tabulazioni</td></tr>
+<tr><td>Inverti l'ordine delle righe, Ordina le righe in modo casuale</td><td></td><td>Capovolge le righe, oppure le mescola</td></tr>
+<tr><td>Ordina le righe</td><td></td><td>In ordine crescente o decrescente: lessicografico, ignorando maiuscole e minuscole, secondo le impostazioni locali, come interi, come decimali con virgola o punto, oppure per lunghezza</td></tr>
+</tbody>
+</table>
+<p>Con una selezione a colonne, i comandi di ordinamento ordinano le righe in base al testo all'interno della colonna.</p>
+
+<h2>Maiuscole e minuscole</h2>
+<p><b>Modifica &gt; Converti MAIUSCOLO/minuscolo</b>: TUTTO MAIUSCOLE (<kbd>Ctrl+Shift+U</kbd>), tutto minuscole (<kbd>Ctrl+U</kbd>), Iniziali Maiuscole (<kbd>Alt+U</kbd>), Maiuscola a inizio frase (<kbd>Ctrl+Alt+U</kbd>), iNVERTI mAIUSCOLE e mAiUsCoLe CaSuAlI. Le varianti <i>blend</i> cambiano solo la prima lettera di ogni parola o frase e lasciano invariate le altre.</p>
+
+<h2>Commenti</h2>
+<p><b>Modifica &gt; Commenta/Rimuovi commenti</b> usa i segni di commento del linguaggio del documento:</p>
+<ul>
+<li><b>Commenta / Rimuovi Commento per singola riga</b> (<kbd>Ctrl+Q</kbd>) commenta o rimuove il commento dalle righe selezionate.</li>
+<li><b>Commenta singola riga</b> (<kbd>Ctrl+K</kbd>) e <b>Rimuovi commento per singola riga</b> (<kbd>Ctrl+Shift+K</kbd>).</li>
+<li><b>Commenta blocco</b> (<kbd>Ctrl+Shift+Q</kbd>) racchiude la selezione in un commento di blocco come <code>/* */</code>, e <b>Rimuovi commenti per il blocco</b> lo toglie.</li>
+</ul>
+
+<h2>Spazi, rientro e fine riga</h2>
+<ul>
+<li><b>Modifica &gt; Operazioni sugli spazi</b>: elimina gli spazi a fine riga, a inizio riga o entrambi, trasforma i fine riga in spazi, le tabulazioni in spazi, e gli spazi in tabulazioni (tutti, o solo quelli iniziali).</li>
+<li><b>Modifica &gt; Rientro</b>: aumenta (<kbd>Tab</kbd>) o riduci (<kbd>Shift+Tab</kbd>) il rientro delle righe selezionate. La dimensione del rientro e la scelta tra tabulazioni e spazi si impostano per linguaggio in <b>Preferenze &gt; Rientro</b>.</li>
+<li><b>Modifica &gt; Converti carattere di fine riga</b>: Windows (CR LF), Unix (LF) o Macintosh (CR). Vedi <a href="/docs/editing/encodings-and-line-endings/">Codifiche e caratteri di fine riga</a>.</li>
+</ul>
+
+<h2>Inserire e copiare</h2>
+<ul>
+<li><b>Modifica &gt; Inserisci &gt; Data e ora</b>: breve, lunga, o nel formato impostato in <b>Preferenze &gt; Istanze multiple e Date</b>.</li>
+<li><b>Modifica &gt; Copia negli appunti</b>: il percorso completo del file corrente, il suo nome o la sua cartella, oppure i nomi o i percorsi di tutti i file aperti.</li>
+<li><b>Modifica &gt; Incolla speciale</b>: incolla la forma HTML o RTF degli appunti, e copia, taglia o incolla testo che contiene caratteri NUL.</li>
+<li><b>Modifica &gt; Cronologia appunti</b> apre un pannello con i testi che hai copiato; fai doppio clic su uno per incollarlo.</li>
+<li><b>Modifica &gt; Pannello caratteri</b> apre la tabella dei codici ASCII; fai doppio clic su un carattere per inserirlo.</li>
+</ul>
+
+<h2>Sulla selezione</h2>
+<p><b>Modifica &gt; Testo selezionato</b> apre il file il cui nome è selezionato, ne apre la cartella, cerca sul web il testo selezionato (il sito si sceglie in <b>Preferenze &gt; Motore di ricerca</b>), oppure oscura la selezione con caratteri █ (● con <kbd>Shift</kbd>).</p>
+
+<h2>Sola lettura</h2>
+<p><b>Modifica &gt; Sola lettura in NotepadEX</b> impedisce le modifiche al documento corrente o a tutti. <b>Attributo di sola lettura in Windows</b> imposta l'attributo del file su disco.</p>
+
+<h2>Hash e codifiche</h2>
+<ul>
+<li><b>Strumenti &gt; MD5</b>, <b>SHA-1</b>, <b>SHA-256</b> e <b>SHA-512</b> calcolano l'impronta di un testo che digiti, di file, o della selezione (copiata negli appunti).</li>
+<li><b>Plugin &gt; MIME Tools</b> codifica e decodifica Base64, Quoted-printable e URL, e decodifica SAML.</li>
+<li><b>Plugin &gt; Converter</b> converte ASCII in esadecimale e viceversa, e il suo Conversion Panel mostra un valore in decimale, esadecimale, ottale, binario e come carattere.</li>
+</ul>

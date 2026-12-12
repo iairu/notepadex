@@ -1,0 +1,95 @@
+<!--
+title: लैंग्वेज सर्वर
+seo: लैंग्वेज सर्वर (LSP): कम्प्लीशन, rename
+description: NotepadEX कम्प्लीशन, hover, परिभाषा, रेफ़रेंस, rename, code action, inlay hint और डायग्नोस्टिक के लिए लैंग्वेज सर्वर चलाता और इंस्टॉल करता है।
+-->
+<p>लैंग्वेज सर्वर एक ऐसा प्रोग्राम है जो किसी एक भाषा को गहराई से समझता है: उसे पता होता है कि कोई फ़ंक्शन कहाँ परिभाषित है, किसी वेरिएबल का टाइप क्या है और किन पंक्तियों में गलतियाँ हैं। NotepadEX सक्रिय टैब की फ़ाइल के लिए सही लैंग्वेज सर्वर शुरू करता है, जैसे Zed और VS Code करते हैं, और पहली बार में उसे आपके लिए इंस्टॉल कर देता है। यह लगभग 70 सर्वर जानता है, rust-analyzer और clangd से लेकर Pyright, gopls और TypeScript सर्वर तक।</p>
+<figure><img src="/docs-img/lsp-completion.webp" alt="एक Go फ़ाइल जिसमें एक गलती रेखांकित है और उसका संदेश टूलटिप में है, और gopls की कम्प्लीशन सूची खुली है"><figcaption>Go फ़ाइल में gopls: एक डायग्नोस्टिक, उसका टूलटिप और कम्प्लीशन।</figcaption></figure>
+
+<h2>बिना कुछ किए क्या मिलता है</h2>
+<ul>
+<li><b>डायग्नोस्टिक:</b> गलतियाँ और चेतावनियाँ लहरदार रेखा से रेखांकित; पढ़ने के लिए माउस उस पर रखें। स्टेटस बार उनकी गिनती दिखाता है।</li>
+<li><b>Hover:</b> किसी नाम का टाइप और दस्तावेज़ देखने के लिए माउस उस पर रखें।</li>
+<li>टाइप करते समय या <kbd>Ctrl+Space</kbd> से <b>कम्प्लीशन</b>, और <code>(</code> व <code>,</code> के बाद <b>पैरामीटर संकेत</b>।</li>
+<li><b>परिभाषा पर जाएँ:</b> किसी नाम पर <kbd>Ctrl</kbd>+क्लिक करें।</li>
+<li>कैरेट के नीचे वाले सिंबल की बाकी जगहें हाइलाइट होती हैं।</li>
+<li><a href="/docs/code/outline-and-breadcrumbs/">फंक्शन लिस्ट, ब्रेडक्रम्ब</a> और फ़ोल्डिंग फ़ाइल को सर्वर की नज़र से देखते हैं।</li>
+</ul>
+
+<h2>कमांड</h2>
+<p>बाकी सब <b>प्लगिन्स &gt; Language Server</b> में है, जहाँ Notepad++ प्लगइन से जुड़ी चीज़ें रखता है, और कमांड पैलेट में <b>Language Server: …</b> के रूप में।</p>
+<table>
+<thead><tr><th>कमांड</th><th>यह क्या करता है</th></tr></thead>
+<tbody>
+<tr><td>Go to Definition, Declaration, Type Definition, Implementation</td><td>वहाँ ले जाता है; कई जगहें हों तो वे खोज परिणाम पैनल में दिखती हैं</td></tr>
+<tr><td>Find All References</td><td>हर इस्तेमाल को खोज परिणाम पैनल में फ़ाइल के हिसाब से समूह बनाकर दिखाता है</td></tr>
+<tr><td>Go to Symbol in Document / in Project</td><td><code>@</code> (इस फ़ाइल की रूपरेखा) या <code>#</code> (पूरे प्रोजेक्ट के सिंबल) के साथ पैलेट</td></tr>
+<tr><td>Show Calls To / From, Show Supertypes / Subtypes</td><td>कॉल और टाइप का पदानुक्रम</td></tr>
+<tr><td>Rename Symbol</td><td>पूरे प्रोजेक्ट में नाम बदलता है; जो फ़ाइलें खुली नहीं थीं वे बिना सेव किए खुलती हैं, ताकि आप बदलाव देख सकें और उसे undo कर सकें</td></tr>
+<tr><td>Code Actions</td><td>त्वरित सुधार, रीफ़ैक्टरिंग और पंक्ति के code lens</td></tr>
+<tr><td>Organize Imports, Format Document, Format Selection</td><td>एक ही undo स्टेप के रूप में लागू होते हैं</td></tr>
+<tr><td>Show Parameter Info</td><td>सिग्नेचर, मौजूदा पैरामीटर बोल्ड में</td></tr>
+<tr><td>Expand Selection, Shrink Selection</td><td>चयन को आसपास के एक्सप्रेशन, स्टेटमेंट, ब्लॉक… तक बढ़ाता है</td></tr>
+<tr><td>Open Link at Caret</td><td>सर्वर को दस्तावेज़ में मिला लिंक खोलता है</td></tr>
+<tr><td>Show Problems</td><td>प्रोजेक्ट की हर गलती और चेतावनी खोज परिणाम पैनल में</td></tr>
+<tr><td>Inlay Hints, Semantic Highlighting, Code Lenses, Format on Save</td><td>चालू/बंद स्विच; hint और lens अपनी पंक्ति के अंत के बाद दिखते हैं</td></tr>
+</tbody>
+</table>
+<figure><img src="/docs-img/lsp-symbols-inlay.webp" alt="Rust फ़ंक्शन कॉल के बाद पैरामीटर टाइप दिखाते inlay hint, और @ टाइप करने के बाद फ़ाइल के सिंबल की सूची दिखाता पैलेट"><figcaption>Inlay hint, और फ़ाइल के सिंबल के लिए पैलेट में <code>@</code>।</figcaption></figure>
+
+<h2>सर्वर कैसे इंस्टॉल होते हैं</h2>
+<p>जब आप ऐसी फ़ाइल खोलते हैं जिसका सर्वर आपके कंप्यूटर पर नहीं है, तो NotepadEX उसे एक बार बैकग्राउंड में इंस्टॉल करता है और तैयार होते ही शुरू कर देता है। स्टेटस बार प्रगति दिखाता है।</p>
+<table>
+<thead><tr><th>प्रकार</th><th>कैसे</th><th>उदाहरण</th></tr></thead>
+<tbody>
+<tr><td>डाउनलोड किए गए</td><td>सर्वर के GitHub releases से आपके सिस्टम के लिए सबसे नई रिलीज़</td><td>rust-analyzer, clangd, lua-language-server, texlab, Eclipse JDT LS</td></tr>
+<tr><td>npm</td><td>npm से इंस्टॉल। कंप्यूटर पर Node.js न हो, तो NotepadEX पहले Node.js LTS की अपनी कॉपी डाउनलोड करता है</td><td>Pyright, TypeScript, HTML, CSS और JSON सर्वर, bash-language-server, ESLint, Tailwind CSS</td></tr>
+<tr><td>go, cargo, pip, gem, dotnet</td><td>वह टूलचेन इसे इंस्टॉल करता है, अगर वह आपके कंप्यूटर पर है</td><td>gopls, ruby-lsp, cmake-language-server, OmniSharp</td></tr>
+<tr><td>हाथ से</td><td>स्टेटस बार बताता है कि क्या इंस्टॉल करना है</td><td>Haskell (ghcup), OCaml (opam), Swift (टूलचेन के साथ आता है)</td></tr>
+</tbody>
+</table>
+<p>सर्वर सेटिंग फ़ोल्डर के <code>lsp-servers</code> में रखे जाते हैं। आपके <code>PATH</code> पर पहले से मौजूद सर्वर को हमेशा डाउनलोड किए गए सर्वर पर प्राथमिकता मिलती है, इसलिए आपका खुद इंस्टॉल किया संस्करण इस्तेमाल होता है। इसके बजाय माँगने पर इंस्टॉल करने के लिए <code>"auto_install": false</code> सेट करें (नीचे देखें) और पैलेट में <b>Language Server: Install for This Language</b> इस्तेमाल करें।</p>
+<p>कुछ सर्वर मुख्य सर्वर के साथ-साथ चलते हैं: TypeScript सर्वर के साथ ESLint, Tailwind CSS और Biome, Pyright के साथ Ruff। ESLint, Tailwind CSS और Biome सिर्फ़ उन्हीं प्रोजेक्ट में शुरू होते हैं जिनमें उनकी कॉन्फ़िगरेशन फ़ाइल हो।</p>
+
+<h2>सेटिंग: lsp.json</h2>
+<p><b>प्लगिन्स &gt; Language Server &gt; Settings (lsp.json)</b>, या पैलेट में <b>Language Server: Settings</b>, सेटिंग फ़ोल्डर की <code>lsp.json</code> खोलता है। इससे सर्वर बंद किए जा सकते हैं, उनकी कमांड लाइन बदली जा सकती है, सेटिंग भेजी जा सकती हैं और दूसरी भाषाओं के लिए सर्वर जोड़े जा सकते हैं:</p>
+<pre><code>{
+  "format_on_save": true,
+  "inlay_hints": true,
+  "semantic_tokens": false,
+  "code_lens": false,
+  "auto_install": true,
+  "servers": {
+    "pyright": { "enabled": false },
+    "rust-analyzer": { "settings": { "rust-analyzer": { "checkOnSave": true } } },
+    "my-tcl": { "command": "/opt/tcl-ls", "args": ["--stdio"], "languages": ["tcl"] }
+  },
+  "languages": { "python": ["pylsp"] }
+}</code></pre>
+<ul>
+<li><code>servers.&lt;name&gt;.enabled</code> किसी सर्वर को बंद करता है।</li>
+<li><code>command</code> और <code>args</code> सर्वर को अपने तरीके से शुरू करते हैं, या ऐसा सर्वर जोड़ते हैं जिसे NotepadEX नहीं जानता।</li>
+<li><code>settings</code> सर्वर को भेजी जाती हैं, जैसे VS Code या Zed की सेटिंग में।</li>
+<li><code>languages</code> तय करता है कि कोई भाषा कौन-से सर्वर किस क्रम में इस्तेमाल करे।</li>
+</ul>
+<p>Zed एक्सटेंशन भी लैंग्वेज सर्वर ला सकते हैं; देखें <a href="/docs/extensions/zed-extensions/">Zed एक्सटेंशन</a>।</p>
+
+<h2>प्लेटफ़ॉर्म से जुड़ी बातें</h2>
+<div class="os">
+<div data-os="windows">
+<p>किसी WSL distro के अंदर की फ़ाइलों के लिए NotepadEX <i>उसी distro में</i> इंस्टॉल सर्वर, आपके लॉगिन शेल के <code>PATH</code> के साथ शुरू करता है। देखें <a href="/docs/code/wsl/">WSL</a>।</p>
+</div><!-- /panel -->
+<div data-os="mac,linux" data-label="macOS और Linux">
+<p>आपके <code>PATH</code> पर मौजूद सर्वर पहले इस्तेमाल होता है। Dock या ऐप्लिकेशन मेनू से शुरू किए गए ऐप्स को आपके टर्मिनल से छोटा <code>PATH</code> मिल सकता है; अगर <code>~/.cargo/bin</code>, <code>~/go/bin</code> में या nvm से इंस्टॉल किया गया सर्वर नहीं मिलता, तो <code>lsp.json</code> में <code>command</code> के रूप में उसका पूरा पाथ दें, या NotepadEX को टर्मिनल से शुरू करें।</p>
+</div><!-- /panel -->
+<div data-os="web">
+<p>वेब ऐप में लैंग्वेज सर्वर नहीं हैं: ब्राउज़र प्रोग्राम शुरू नहीं कर सकता। हाइलाइटिंग, सिंटैक्स ट्री से बनी फंक्शन लिस्ट और शब्द कम्प्लीशन फिर भी काम करते हैं।</p>
+</div><!-- /panel -->
+</div><!-- /os -->
+
+<h2>जब कुछ काम न करे</h2>
+<ul>
+<li>स्टेटस बार सर्वर का नाम और स्थिति दिखाता है। अगर वह कहे कि कोई सर्वर इंस्टॉल नहीं है, तो उसका संकेत मानें, या <b>Language Server: Install for This Language</b> चलाएँ।</li>
+<li>कई सर्वरों को ठीक से काम करने के लिए प्रोजेक्ट का रूट चाहिए: प्रोजेक्ट फ़ोल्डर को <b>फाईल &gt; फोल्डर को वर्कस्पेस की तरह खोलें</b> से खोलें, या फ़ाइल को उसकी git रिपॉज़िटरी के अंदर रखें।</li>
+<li>पैलेट में <b>Language Server: Restart</b> फ़ाइल के सर्वरों को फिर से शुरू करता है।</li>
+</ul>

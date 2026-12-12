@@ -1,0 +1,43 @@
+<!--
+title: 단축키와 단축키 설정
+nav: 단축키
+seo: 단축키와 단축키 설정
+description: NotepadEX에는 Notepad++의 단축키가 그대로 있습니다. 설정 > 단축키 설정에서 매크로, 실행 명령, Scintilla 키를 포함해 무엇이든 바꿀 수 있습니다.
+-->
+<p>NotepadEX에는 Notepad++의 단축키가 그대로 있어서 손가락이 이미 알고 있습니다. 달라진 점은 하나입니다. 팔레트를 끄지 않는 한 <kbd>Ctrl+Shift+P</kbd>는 매크로를 실행하는 대신 <a href="/docs/customize/title-bar-and-palette/">명령 팔레트</a>를 엽니다. 모든 단축키는 바꿀 수 있습니다.</p>
+
+<h2 id="mac">macOS에서</h2>
+<div class="os">
+<div data-os="mac" data-label="macOS"><p>단축키는 메뉴에 적힌 대로 <kbd>Command</kbd>가 아닌 <kbd>Control</kbd> 키를 씁니다(<kbd>Ctrl+S</kbd>로 저장). 그래서 Windows, Linux와 같습니다.</p></div><!-- /panel -->
+<div data-os="windows,linux,web" data-label="Windows, Linux, 웹"><p>단축키는 Notepad++와 같습니다. 웹 앱에서는 브라우저가 일부 키를 차지합니다. 예를 들어 어떤 브라우저에서는 <kbd>Ctrl+N</kbd>, <kbd>Ctrl+T</kbd>, <kbd>Ctrl+W</kbd>가 그렇습니다. 이런 명령은 메뉴나 명령 팔레트를 쓰세요.</p></div><!-- /panel -->
+</div><!-- /os -->
+
+<h2 id="common">자주 쓰는 단축키</h2>
+<table>
+<thead><tr><th>키</th><th>명령</th></tr></thead>
+<tbody>
+<tr><td><kbd>Ctrl+Shift+P</kbd></td><td>명령 팔레트</td></tr>
+<tr><td><kbd>Ctrl+N</kbd>, <kbd>Ctrl+O</kbd>, <kbd>Ctrl+S</kbd></td><td>새 파일, 열기, 저장</td></tr>
+<tr><td><kbd>Ctrl+Tab</kbd></td><td>다음 문서</td></tr>
+<tr><td><kbd>Ctrl+F</kbd>, <kbd>Ctrl+H</kbd>, <kbd>Ctrl+Shift+F</kbd></td><td>찾기, 바꾸기, 파일에서 찾기</td></tr>
+<tr><td><kbd>F3</kbd>, <kbd>Shift+F3</kbd></td><td>다음 찾기, 이전 찾기</td></tr>
+<tr><td><kbd>Ctrl+G</kbd></td><td>줄로 이동</td></tr>
+<tr><td><kbd>Ctrl+D</kbd></td><td>줄이나 선택 영역 복제</td></tr>
+<tr><td><kbd>Ctrl+L</kbd>, <kbd>Ctrl+Shift+L</kbd></td><td>줄 잘라내기, 줄 삭제</td></tr>
+<tr><td><kbd>Ctrl+Shift+Up</kbd>, <kbd>Ctrl+Shift+Down</kbd></td><td>줄을 위로, 아래로 이동</td></tr>
+<tr><td><kbd>Ctrl+Q</kbd></td><td>주석 달기/제거</td></tr>
+<tr><td><kbd>Ctrl+Space</kbd></td><td>단어나 함수 자동 완성</td></tr>
+<tr><td><kbd>Ctrl+F2</kbd>, <kbd>F2</kbd></td><td>책갈피 설정/해제, 다음 책갈피</td></tr>
+<tr><td><kbd>Alt</kbd>+끌기</td><td>열 선택</td></tr>
+<tr><td><kbd>F11</kbd>, <kbd>F12</kbd></td><td>전체 화면, 포스트 잇</td></tr>
+</tbody>
+</table>
+
+<h2 id="mapper">단축키 바꾸기</h2>
+<ol class="steps" data-howto="NotepadEX에서 단축키 바꾸기">
+<li><b>설정 &gt; 단축키 설정...</b>을 고릅니다.</li>
+<li>탭을 고릅니다. <b>주 메뉴</b>, <b>매크로</b>, <b>실행할 명령어</b>, <b>플러그인 명령어</b>, <b>Scintilla 명령어</b>(편집기 자체의 키) 중 하나입니다. <b>필터</b>에 입력하면 명령을 찾을 수 있습니다.</li>
+<li>명령을 더블 클릭하거나, 선택하고 <b>변경</b>을 클릭합니다. 필요한 만큼 <b>Ctrl</b>, <b>Alt</b>, <b>Shift</b>를 체크하고, 키를 고른 다음 <b>확인</b>을 클릭합니다.</li>
+</ol>
+<p>다른 명령이 이미 쓰는 단축키는 창 아래쪽에 충돌로 표시됩니다. <b>지우기</b>는 단축키를 없애고, <b>삭제</b>는 매크로나 실행 명령을 없앱니다.</p>
+<p>단축키는 설정 폴더의 <code>shortcuts.xml</code>에 Notepad++ 형식으로 저장되므로 Notepad++에서 쓰던 파일을 그대로 복사해 올 수 있습니다. 파일을 직접 편집한 뒤에는 <b>실행 &gt; shortcuts.xml을 검증</b>으로 파일을 확인하세요.</p>

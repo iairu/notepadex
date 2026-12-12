@@ -1,0 +1,31 @@
+<!--
+title: Formatting code
+nav: Formatting
+seo: Format code with Prettier and formatters
+description: Format documents in NotepadEX with Prettier, the language server or a formatter such as rustfmt, gofmt, black or clang-format, on demand or every time you save.
+-->
+<p><b>Edit &gt; Format &gt; Format Document</b> formats the whole file, and <b>Format Selection</b> only the selection. <b>Format on Save</b> formats every time you save. NotepadEX finds a formatter for you, the way Zed does.</p>
+<figure><img src="/docs-img/format-prettier.webp" alt="A JavaScript file with an object and a function on one line, about to be formatted with Prettier"><figcaption>A JavaScript file before Prettier formats it.</figcaption></figure>
+
+<h2>Which formatter runs</h2>
+<p>By default (<code>"formatter": "auto"</code>), NotepadEX tries in order:</p>
+<ol>
+<li><b>Prettier</b> for the languages it formats: JavaScript, TypeScript, JSON, CSS, SCSS, HTML, Markdown, YAML, GraphQL and more. It uses the project's own Prettier (<code>node_modules/.bin/prettier</code>), the one on your <code>PATH</code>, or installs it with npm the first time. A Prettier config file in the project is respected.</li>
+<li>The <b>language server</b> of the file, if it can format.</li>
+<li>A <b>formatter program</b> found on your computer, such as rustfmt, gofmt, ruff or black, clang-format, shfmt, stylua or taplo.</li>
+</ol>
+
+<h2>Choose a formatter: settings.json</h2>
+<p>Formatting uses Zed's <code>settings.json</code> format, so a project set up for Zed works as it is. <b>Edit &gt; Format &gt; Edit Project Settings</b> opens <code>.zed/settings.json</code> of the project, and <b>Edit Global Settings</b> opens <code>settings.json</code> in the settings folder. The project's file wins.</p>
+<pre><code>{
+  "format_on_save": "on",
+  "formatter": "auto",
+  "languages": {
+    "Python": { "formatter": { "external": { "command": "black", "arguments": ["-q", "-"] } } },
+    "Rust": { "formatter": "language_server" },
+    "TypeScript": { "formatter": "prettier" }
+  }
+}</code></pre>
+<p><code>"formatter"</code> is <code>"auto"</code>, <code>"language_server"</code>, <code>"prettier"</code>, an external command (it gets the text on its standard input and <code>{buffer_path}</code> in its arguments is the file's path), or a list of these, run one after another.</p>
+<p>Formatting is one undo step: <kbd>Ctrl+Z</kbd> takes it back.</p>
+<div class="callout"><p>Formatting needs the desktop program; the web app has no formatters.</p></div>

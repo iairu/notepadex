@@ -1,0 +1,29 @@
+<!--
+title: GitHub Gist로 공유하고 채팅 웹훅으로 보내기
+nav: GitHub Gist와 웹훅
+seo: 코드를 GitHub Gist나 Slack으로 공유하기
+new: 0.2.9
+description: NotepadEX에서 선택 영역이나 문서를 GitHub gist로 공유하거나, Slack, Discord, Mattermost, Google Chat 또는 아무 JSON 웹훅으로 보내세요.
+-->
+<p>두 가지 연동 기능이 텍스트를 NotepadEX 밖으로 한 번에 보냅니다. <b>Share as GitHub Gist</b>와 <b>Send to Chat Webhook</b>이며, 둘 다 <b>도구 &gt; Integrations</b>와 명령 팔레트에 있습니다. 각각 선택 영역을 보내고, 선택한 것이 없으면 문서 전체를 보냅니다.</p>
+<figure><img src="/docs-img/prefs-integrations.webp" alt="GitHub 토큰과 Slack 웹훅 URL이 입력된 환경설정의 Integrations 페이지"><figcaption>환경설정 &gt; Integrations의 GitHub Gist와 Chat Webhook 부분.</figcaption></figure>
+
+<h2 id="gist">GitHub Gist로 공유하기</h2>
+<ol class="steps" data-howto="NotepadEX에서 문서를 GitHub gist로 공유하기">
+<li><b>설정 &gt; 환경설정 &gt; Integrations</b>를 엽니다.</li>
+<li><b>GitHub Gist</b> 아래의 <b>Create Token...</b>을 클릭합니다. 브라우저에서 GitHub가 열리고, gist 만들기만 할 수 있는 새 토큰이 준비됩니다. 토큰을 생성하고 복사하세요.</li>
+<li><b>Token:</b>에 붙여 넣습니다. gist를 공개 목록에 올리려면 <b>Public gists</b>를 체크하세요. 체크하지 않으면 비밀 gist가 됩니다(링크가 있는 사람은 누구나 열 수 있습니다).</li>
+<li>텍스트를 선택하거나, 문서 전체라면 아무것도 선택하지 않은 채 <b>도구 &gt; Integrations &gt; Share as GitHub Gist</b>를 고릅니다.</li>
+</ol>
+<p>NotepadEX는 문서 이름으로 gist를 만들어 GitHub가 알맞은 언어로 강조 표시하게 하고, 그 주소를 클립보드에 복사합니다. 완료되면, 또는 실패했다면 그 이유를 NotepadEX가 알려 줍니다.</p>
+
+<h2 id="webhooks">채팅 웹훅으로 보내기</h2>
+<ol class="steps" data-howto="NotepadEX에서 채팅 웹훅으로 텍스트 보내기">
+<li>채팅 서비스에서 수신 웹훅을 만들고 URL을 복사합니다.</li>
+<li><b>설정 &gt; 환경설정 &gt; Integrations</b>의 <b>Chat Webhook</b> 아래에서 <b>Service:</b>를 고르고 <b>URL:</b>에 붙여 넣습니다.</li>
+<li><b>Send Test</b>를 클릭해 테스트 메시지를 보냅니다.</li>
+<li>텍스트를 선택하거나, 문서 전체라면 아무것도 선택하지 않은 채 <b>도구 &gt; Integrations &gt; Send to Chat Webhook</b>을 고릅니다.</li>
+</ol>
+<p>Slack, Discord, Mattermost, Google Chat에는 텍스트가 문서 이름 아래에 코드 블록으로 들어가며, 메시지 하나에 담을 수 있는 길이로 잘립니다. <b>Other (JSON)</b>은 직접 만든 자동화를 위해 <code>{"source": "NotepadEX", "name": ..., "text": ...}</code>를 아무 URL로나 보냅니다.</p>
+<div class="callout warn"><p>토큰과 웹훅 URL은 설정 폴더에 보관됩니다. 이것을 가진 사람은 누구나 내 이름으로 gist를 만들거나 내 채널에 글을 올릴 수 있으니 비밀번호처럼 다루세요.</p></div>
+<div class="callout"><p>둘 다 데스크톱 프로그램에만 있습니다. 브라우저는 웹 페이지가 웹훅으로 글을 보내거나 API용 GitHub 토큰을 보관하는 것을 허용하지 않습니다.</p></div>

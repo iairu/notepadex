@@ -1,0 +1,63 @@
+<!--
+title: Expresiones regulares
+seo: Expresiones regulares para buscar y sustituir
+description: Usa expresiones regulares en Buscar, Sustituir y Buscar en archivos de NotepadEX: sintaxis, grupos de captura, mayúsculas y condicionales, con ejemplos.
+-->
+<p>Elige <b>Expresión regular</b> en <b>Modo de búsqueda</b>, en el cuadro de diálogo Buscar, para buscar con patrones. NotepadEX usa un motor de expresiones regulares de Rust con aserciones de búsqueda hacia delante y hacia atrás y referencias inversas, y lee los textos de sustitución con el mismo formato que Notepad++.</p>
+
+<h2>Lo básico</h2>
+<table>
+<thead><tr><th>Patrón</th><th>Coincide con</th></tr></thead>
+<tbody>
+<tr><td><code>.</code></td><td>Cualquier carácter salvo un salto de línea (cualquiera sin excepción con <b>. para nueva línea</b>)</td></tr>
+<tr><td><code>\d</code>, <code>\w</code>, <code>\s</code></td><td>Un dígito, un carácter de palabra, un espacio, una tabulación o un salto de línea</td></tr>
+<tr><td><code>\D</code>, <code>\W</code>, <code>\S</code></td><td>Cualquier cosa salvo esos</td></tr>
+<tr><td><code>[abc]</code>, <code>[^abc]</code>, <code>[a-z]</code></td><td>Uno de los caracteres, ninguno de ellos, un intervalo</td></tr>
+<tr><td><code>*</code>, <code>+</code>, <code>?</code>, <code>{2,5}</code></td><td>Cero o más, uno o más, opcional, de dos a cinco veces; añade <code>?</code> para que coincida con el menor número posible</td></tr>
+<tr><td><code>^</code>, <code>$</code></td><td>El principio y el final de una línea</td></tr>
+<tr><td><code>\b</code></td><td>Un límite de palabra</td></tr>
+<tr><td><code>(…)</code>, <code>(?&lt;name&gt;…)</code>, <code>(?:…)</code></td><td>Un grupo numerado, un grupo con nombre, un grupo que no se captura</td></tr>
+<tr><td><code>a|b</code></td><td>Uno u otro</td></tr>
+<tr><td><code>(?=…)</code>, <code>(?!…)</code>, <code>(?&lt;=…)</code>, <code>(?&lt;!…)</code></td><td>Seguido de, no seguido de, precedido de, no precedido de</td></tr>
+<tr><td><code>\1</code></td><td>El mismo texto que el grupo 1, otra vez</td></tr>
+<tr><td><code>(?i)</code></td><td>No distinguir mayúsculas a partir de aquí</td></tr>
+<tr><td><code>\r</code>, <code>\n</code>, <code>\t</code>, <code>\x{263A}</code></td><td>Retorno de carro, salto de línea, tabulación, un carácter por su código</td></tr>
+</tbody>
+</table>
+
+<h2>Texto de sustitución</h2>
+<table>
+<thead><tr><th>En Sustituir con</th><th>Inserta</th></tr></thead>
+<tbody>
+<tr><td><code>$1</code>, <code>\1</code>, <code>${1}</code></td><td>El grupo 1</td></tr>
+<tr><td><code>${name}</code>, <code>$+{name}</code></td><td>Un grupo con nombre</td></tr>
+<tr><td><code>$0</code>, <code>$&amp;</code></td><td>Toda la coincidencia</td></tr>
+<tr><td><code>$$</code></td><td>Un signo de dólar</td></tr>
+<tr><td><code>\n</code>, <code>\r</code>, <code>\t</code></td><td>Salto de línea, retorno de carro, tabulación</td></tr>
+<tr><td><code>\U</code> … <code>\E</code>, <code>\L</code> … <code>\E</code></td><td>Mayúsculas o minúsculas hasta <code>\E</code></td></tr>
+<tr><td><code>\u</code>, <code>\l</code></td><td>El siguiente carácter en mayúscula o en minúscula</td></tr>
+<tr><td><code>(?1yes:no)</code></td><td><code>yes</code> si el grupo 1 ha coincidido y, si no, <code>no</code></td></tr>
+</tbody>
+</table>
+
+<h2>Ejemplos</h2>
+<table>
+<thead><tr><th>Tarea</th><th>Qué buscar</th><th>Sustituir con</th></tr></thead>
+<tbody>
+<tr><td>Borrar los espacios finales</td><td><code>[ \t]+$</code></td><td>(vacío)</td></tr>
+<tr><td>Borrar las líneas vacías</td><td><code>^\s*\r?\n</code></td><td>(vacío)</td></tr>
+<tr><td>Cambiar «apellido, nombre» por «nombre apellido»</td><td><code>(\w+), (\w+)</code></td><td><code>$2 $1</code></td></tr>
+<tr><td>Convertir 2026-12-31 en 31.12.2026</td><td><code>(\d{4})-(\d{2})-(\d{2})</code></td><td><code>$3.$2.$1</code></td></tr>
+<tr><td>Poner en mayúscula la primera palabra de cada línea</td><td><code>^(\w)</code></td><td><code>\u$1</code></td></tr>
+<tr><td>Poner en minúsculas los nombres de las etiquetas HTML</td><td><code>&lt;(/?)(\w+)</code></td><td><code>&lt;$1\L$2</code></td></tr>
+<tr><td>Envolver cada línea entre comillas y añadir una coma</td><td><code>^(.*)$</code></td><td><code>"$1",</code></td></tr>
+<tr><td>Encontrar las líneas que no contienen TODO</td><td><code>^(?!.*TODO).*$</code></td><td></td></tr>
+<tr><td>Encontrar una palabra escrita dos veces</td><td><code>\b(\w+)\s+\1\b</code></td><td><code>$1</code></td></tr>
+</tbody>
+</table>
+
+<h2>Diferencias con Notepad++</h2>
+<p>Notepad++ usa el motor Boost. NotepadEX lee el mismo formato de sustitución, incluidos los cambios de mayúsculas y los condicionales, y la sintaxis de búsqueda habitual es la misma. Algunas construcciones exclusivas de Boost no se admiten, como el entrecomillado <code>\Q…\E</code> y los cuantificadores posesivos como <code>a++</code>. «Solo palabras completas» aparece atenuado en el modo de expresión regular, como en Notepad++; usa <code>\b</code> en su lugar.</p>
+
+<h2>Prueba antes de sustituir</h2>
+<p>Haz clic primero en <b>Contar</b> o en <b>Buscar todo en el documento actual</b> para ver con qué coincide un patrón. Si un Sustituir todo sale mal, <kbd>Ctrl+Z</kbd> lo deshace en un solo paso, y el <a href="/docs/files/local-history/">historial local</a> conserva las últimas versiones guardadas del archivo.</p>

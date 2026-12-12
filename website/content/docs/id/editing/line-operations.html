@@ -1,0 +1,66 @@
+<!--
+title: Operasi baris dan alat teks
+nav: Operasi baris
+seo: Mengurutkan, menduplikat, dan menggabung baris
+description: Alat teks menu Edit NotepadEX: urutkan dan hapus duplikat baris, pindahkan dan gabung baris, ubah huruf, komentari kode, pangkas spasi, dan buat hash.
+-->
+<p>Menu Edit berisi alat-alat yang mengubah teks secara massal. Sebagian besar bekerja pada baris yang dipilih, atau pada seluruh dokumen bila tidak ada yang dipilih. Setiap perubahan adalah satu langkah <b>Urungkan</b> (<kbd>Ctrl+Z</kbd>).</p>
+
+<h2>Operasi baris</h2>
+<p><b>Edit &gt; Operasi Baris</b>:</p>
+<table>
+<thead><tr><th>Perintah</th><th>Tombol</th><th>Fungsinya</th></tr></thead>
+<tbody>
+<tr><td>Duplikatkan Baris Ini</td><td><kbd>Ctrl+D</kbd></td><td>Menyalin baris, atau pilihan, ke bawah dirinya</td></tr>
+<tr><td>Naikkan / Turunkan Baris Ini</td><td><kbd>Ctrl+Shift+Up</kbd> / <kbd>Down</kbd></td><td>Memindahkan baris atau baris-baris yang dipilih</td></tr>
+<tr><td>Pisahkan Baris</td><td><kbd>Ctrl+I</kbd></td><td>Memecah baris yang dipilih di tepi yang diatur di <b>Preferensi &gt; Margin/Bingkai/Tepi</b></td></tr>
+<tr><td>Gabungkan Baris</td><td><kbd>Ctrl+J</kbd></td><td>Menggabungkan baris yang dipilih menjadi satu</td></tr>
+<tr><td>Sisipkan Baris Kosong Di Atas / Di Bawah Baris Ini</td><td><kbd>Ctrl+Alt+Enter</kbd> / <kbd>Ctrl+Alt+Shift+Enter</kbd></td><td>Menambahkan baris kosong tanpa menggeser teks</td></tr>
+<tr><td>Hapus Baris Duplikat</td><td></td><td>Mempertahankan yang pertama dari setiap baris yang muncul beberapa kali</td></tr>
+<tr><td>Hapus Baris Duplikat Beruntun</td><td></td><td>Menghapus pengulangan yang berurutan</td></tr>
+<tr><td>Hapus Baris Kosong</td><td></td><td>Ada juga varian untuk baris yang hanya berisi spasi dan tab</td></tr>
+<tr><td>Balik Urutan Baris, Acak Urutan Baris</td><td></td><td>Membalik urutan baris, atau mengacaknya</td></tr>
+<tr><td>Urutkan Baris</td><td></td><td>Menanjak atau menurun: secara leksikografis, mengabaikan huruf besar/kecil, menurut urutan lokal, sebagai bilangan bulat, sebagai desimal dengan koma atau titik, atau menurut panjang</td></tr>
+</tbody>
+</table>
+<p>Dengan pilihan kolom, perintah pengurutan mengurutkan baris menurut teks di dalam kolom itu.</p>
+
+<h2>Huruf besar/kecil</h2>
+<p><b>Edit &gt; Ganti Besar/Kecil</b>: UPPERCASE (<kbd>Ctrl+Shift+U</kbd>), lowercase (<kbd>Ctrl+U</kbd>), Proper Case (<kbd>Alt+U</kbd>), Sentence case (<kbd>Ctrl+Alt+U</kbd>), iNVERT cASE, dan ranDOm CasE. Varian <i>blend</i> hanya mengubah huruf pertama setiap kata atau kalimat dan membiarkan huruf lainnya.</p>
+
+<h2>Komentar</h2>
+<p><b>Edit &gt; Komentari/Hapus Komentar</b> memakai tanda komentar dari bahasa dokumen:</p>
+<ul>
+<li><b>Sakelar Komentar Baris Tunggal</b> (<kbd>Ctrl+Q</kbd>) mengomentari atau membatalkan komentar baris yang dipilih.</li>
+<li><b>Komentar Baris Tunggal</b> (<kbd>Ctrl+K</kbd>) dan <b>Hapus Komentar Baris Tunggal</b> (<kbd>Ctrl+Shift+K</kbd>).</li>
+<li><b>Komentar Blok</b> (<kbd>Ctrl+Shift+Q</kbd>) membungkus pilihan dalam komentar blok seperti <code>/* */</code>, dan <b>Hapus Komentar Blok</b> menghapusnya.</li>
+</ul>
+
+<h2>Spasi, indentasi, dan akhir baris</h2>
+<ul>
+<li><b>Edit &gt; Operasi Kosong</b>: pangkas spasi di akhir, di awal, atau keduanya, ubah akhir baris menjadi spasi, ubah tab menjadi spasi, dan spasi menjadi tab (semuanya, atau hanya di awal).</li>
+<li><b>Edit &gt; Indentasi</b>: tambah (<kbd>Tab</kbd>) atau kurangi (<kbd>Shift+Tab</kbd>) indentasi baris yang dipilih. Ukuran indentasi serta pilihan tab atau spasi diatur per bahasa di <b>Preferensi &gt; Indentasi</b>.</li>
+<li><b>Edit &gt; Konversi EOL</b>: Windows (CR LF), Unix (LF), atau Macintosh (CR). Lihat <a href="/docs/editing/encodings-and-line-endings/">Pengodean dan akhir baris</a>.</li>
+</ul>
+
+<h2>Menyisipkan dan menyalin</h2>
+<ul>
+<li><b>Edit &gt; Sisipkan &gt; Waktu Tanggal</b>: pendek, panjang, atau dalam format yang Anda atur di <b>Preferensi &gt; Multijendela &amp; Tanggal</b>.</li>
+<li><b>Edit &gt; Salin ke Papan Klip</b>: jalur lengkap berkas saat ini, namanya, atau foldernya, atau nama maupun jalur setiap berkas yang terbuka.</li>
+<li><b>Edit &gt; Tempel Spesial</b>: tempel bentuk HTML atau RTF dari papan klip, serta salin, potong, atau tempel teks yang berisi karakter NUL.</li>
+<li><b>Edit &gt; Riwayat Papan Klip</b> membuka panel berisi teks-teks yang Anda salin; klik ganda salah satunya untuk menempelkannya.</li>
+<li><b>Edit &gt; Panel Karakter</b> membuka tabel kode ASCII; klik ganda sebuah karakter untuk menyisipkannya.</li>
+</ul>
+
+<h2>Pada pilihan</h2>
+<p><b>Edit &gt; Pada Pilihan</b> membuka nama berkas yang dipilih, membuka foldernya, mencari teks yang dipilih di web (<b>Preferensi &gt; Mesin Pencari</b> menentukan situsnya), atau menyamarkan pilihan dengan karakter █ (● dengan <kbd>Shift</kbd>).</p>
+
+<h2>Hanya-baca</h2>
+<p><b>Edit &gt; Read-Only in NotepadEX</b> mencegah perubahan pada dokumen saat ini atau pada semua dokumen. <b>Read-Only Attribute in Windows</b> mengatur atribut berkas di disk.</p>
+
+<h2>Hash dan pengodean</h2>
+<ul>
+<li><b>Alat &gt; MD5</b>, <b>SHA-1</b>, <b>SHA-256</b>, dan <b>SHA-512</b> membuat digest dari teks yang Anda ketik, dari berkas, atau dari pilihan (disalin ke papan klip).</li>
+<li><b>Plugin &gt; MIME Tools</b> mengodekan dan mendekodekan Base64, Quoted-printable, dan URL, serta mendekodekan SAML.</li>
+<li><b>Plugin &gt; Converter</b> mengubah ASCII menjadi heksadesimal dan sebaliknya, dan Conversion Panel-nya menampilkan sebuah nilai dalam desimal, heksadesimal, oktal, biner, dan sebagai karakter.</li>
+</ul>

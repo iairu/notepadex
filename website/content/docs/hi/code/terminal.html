@@ -1,0 +1,41 @@
+<!--
+title: टर्मिनल
+seo: NotepadEX का बिल्ट-इन टर्मिनल
+description: NotepadEX में एडिटर के नीचे शेल खोलें: असली टर्मिनल में PowerShell, bash, zsh या कोई WSL distro, रंगों, फ़ुल-स्क्रीन प्रोग्राम और टैब के साथ।
+-->
+<p><b>व्यू &gt; Terminal &gt; Show Terminal</b> आपका शेल एडिटर के नीचे एक पैनल में खोलता है, जैसे Zed और VS Code में। यह असली टर्मिनल है (Windows पर ConPTY, macOS और Linux पर pseudo-terminal), इसलिए रंग, प्रॉम्प्ट, <code>vim</code>, <code>htop</code> और दूसरे फ़ुल-स्क्रीन प्रोग्राम scrollback के साथ काम करते हैं।</p>
+<figure><img src="/docs-img/terminal.webp" alt="एडिटर के नीचे टर्मिनल पैनल, जिसमें एक प्रोजेक्ट फ़ोल्डर में ls रंगीन आउटपुट के साथ चल रहा है, और एडिटर के पास Git पैनल और Markdown प्रीव्यू"><figcaption>नीचे डॉक किया गया टर्मिनल पैनल।</figcaption></figure>
+
+<h2>टर्मिनल खोलें</h2>
+<table>
+<thead><tr><th>कमांड (व्यू &gt; Terminal)</th><th>यह क्या खोलता है</th></tr></thead>
+<tbody>
+<tr><td>Show Terminal</td><td>पैनल दिखाता या छिपाता है, वर्कस्पेस फ़ोल्डर में एक शेल के साथ</td></tr>
+<tr><td>New Terminal</td><td>एक और शेल, पैनल के एक टैब में</td></tr>
+<tr><td>Terminal in Document's Folder</td><td>मौजूदा फ़ाइल के फ़ोल्डर में एक शेल</td></tr>
+<tr><td>New WSL Terminal</td><td>डिफ़ॉल्ट WSL distro का शेल (Windows); पैलेट हर इंस्टॉल distro के लिए एक दिखाता है</td></tr>
+<tr><td>Run Selection in Terminal</td><td>चुना हुआ टेक्स्ट, या मौजूदा पंक्ति, शेल को भेजता है</td></tr>
+</tbody>
+</table>
+<p>फोल्डर वर्कस्पेस की तरह वाले पैनल में किसी फ़ोल्डर पर राइट-क्लिक करें और <b>Open Terminal Here</b> चुनें। डिफ़ॉल्ट रूप से इनमें से किसी की कोई की नहीं है; <a href="/docs/customize/keyboard-shortcuts/">सेटिंग &gt; शॉर्टकट मेपर</a> में उन्हें की दें, या कमांड पैलेट (<code>terminal</code>) इस्तेमाल करें।</p>
+
+<h2>कौन-सा शेल</h2>
+<div class="os">
+<div data-os="windows">
+<p>PowerShell। किसी WSL distro के अंदर का फ़ोल्डर, जैसे <code>\\wsl.localhost\Ubuntu\home\you</code>, उसकी जगह उस distro का शेल खोलता है। देखें <a href="/docs/code/wsl/">WSL</a>।</p>
+</div><!-- /panel -->
+<div data-os="mac,linux" data-label="macOS और Linux">
+<p>आपका लॉगिन शेल, <code>SHELL</code> एनवायरनमेंट वेरिएबल से, जैसे zsh या bash।</p>
+</div><!-- /panel -->
+<div data-os="web">
+<p>वेब ऐप में टर्मिनल नहीं है: ब्राउज़र शेल शुरू नहीं कर सकता।</p>
+</div><!-- /panel -->
+</div><!-- /os -->
+
+<h2>इसका इस्तेमाल</h2>
+<ul>
+<li>पैनल के हेडर में <b>Copy</b> और <b>New</b> हैं; कॉपी करने के लिए माउस से टेक्स्ट चुनें।</li>
+<li>जब टर्मिनल पर फ़ोकस हो, तो की शेल को जाती हैं, इसलिए <kbd>Ctrl+C</kbd> वहाँ चल रहे प्रोग्राम को रोकता है। दस्तावेज़ में फिर से टाइप करने के लिए एडिटर पर क्लिक करें।</li>
+<li>दूसरे पैनल की तरह, यह पैनल किसी भी तरफ़ डॉक हो सकता है या तैर सकता है: उसका शीर्षक खींचें, या उसका ▾ मेनू इस्तेमाल करें।</li>
+<li><a href="/docs/code/tasks/">टास्क</a> आपके शेल के बगल में अपने अलग टर्मिनल में चलते हैं।</li>
+</ul>

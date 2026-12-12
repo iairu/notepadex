@@ -1,0 +1,19 @@
+<!--
+title: इंटीग्रेशन
+seo: इंटीग्रेशन: Claude, MCP, Gist, वेबहुक
+description: MCP के ज़रिए NotepadEX को Claude और दूसरे AI असिस्टेंट से जोड़ें, दस्तावेज़ GitHub gist या Slack और Discord वेबहुक पर शेयर करें, और Dropbox से सिंक करें।
+-->
+<p>NotepadEX आपके एडिटर के आसपास की सेवाओं से एक ही जगह से जुड़ता है: <b>सेटिंग &gt; पसंदगी (Preferences) &gt; Integrations</b>, या <b>टूल्स &gt; Integrations &gt; Integration Settings...</b>। हर इंटीग्रेशन तब तक बंद रहता है जब तक आप उसे सेट अप नहीं करते, और किसी के लिए भी NotepadEX अकाउंट की ज़रूरत नहीं है।</p>
+<figure><img src="/docs-img/prefs-integrations.webp" alt="पसंदगी (Preferences) का Integrations पेज, जिसमें MCP पर AI असिस्टेंट, GitHub Gist, Chat Webhook और Dropbox के सेक्शन हैं"><figcaption>पसंदगी (Preferences) &gt; Integrations।</figcaption></figure>
+<table>
+<thead><tr><th>इंटीग्रेशन</th><th>यह क्या करता है</th><th>कहाँ</th></tr></thead>
+<tbody>
+<tr><td><a href="/docs/integrations/claude-mcp/">Claude (MCP सर्वर)</a></td><td>Claude Code और Claude Desktop को NotepadEX में खुले दस्तावेज़ पढ़ने और संपादित करने देता है</td><td>डेस्कटॉप</td></tr>
+<tr><td><a href="/docs/integrations/mcp-clients/">दूसरे AI असिस्टेंट</a></td><td>यही काम Cursor, GitHub Copilot वाले VS Code, Windsurf, Zed, OpenAI Codex CLI और Gemini CLI के लिए</td><td>डेस्कटॉप</td></tr>
+<tr><td><a href="/docs/integrations/gist-and-webhooks/">GitHub Gist</a></td><td>सिलेक्शन या दस्तावेज़ को gist के रूप में शेयर करता है और उसका पता कॉपी करता है</td><td>डेस्कटॉप</td></tr>
+<tr><td><a href="/docs/integrations/gist-and-webhooks/#webhooks">चैट वेबहुक</a></td><td>सिलेक्शन या दस्तावेज़ को Slack, Discord, Mattermost, Google Chat या JSON लेने वाले किसी भी URL पर पोस्ट करता है</td><td>डेस्कटॉप</td></tr>
+<tr><td><a href="/docs/sync/dropbox-sync/">Dropbox</a></td><td>आपके खुले दस्तावेज़ हर डिवाइस पर रखता है</td><td>डेस्कटॉप और वेब ऐप</td></tr>
+<tr><td><a href="/docs/integrations/context-servers/">कॉन्टेक्स्ट सर्वर</a></td><td>एक्सटेंशन के या आपके अपने MCP सर्वर चलाता है और उनके टूल का आउटपुट आपके दस्तावेज़ों में डालता है</td><td>डेस्कटॉप</td></tr>
+</tbody>
+</table>
+<div class="callout"><p>वेब ऐप में MCP सर्वर नहीं है, और ब्राउज़र किसी वेब पेज को वेबहुक पर पोस्ट करने या API के लिए GitHub टोकन रखने नहीं देते, इसलिए वहाँ ये कंट्रोल धूसर (बंद) दिखते हैं। Dropbox सिंक वेब ऐप में भी काम करता है।</p></div>

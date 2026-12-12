@@ -1,0 +1,36 @@
+<!--
+title: Außerhalb von NotepadEX geänderte Dateien und Überwachung
+nav: Geänderte Dateien und Überwachung
+seo: Geänderte Dateien neu laden, tail -f
+description: Wie NotepadEX von anderen Programmen geänderte Dateien bemerkt und neu lädt und mit Ansicht > Überwachen einer Logdatei wie tail -f folgt.
+-->
+<p>Wenn ein anderes Programm eine Datei ändert oder löscht, die Sie geöffnet haben, bemerkt NotepadEX das und bietet an, sie neu zu laden. Bei Logdateien, die ständig wachsen, folgt <b>Ansicht &gt; Überwachen (tail -f)</b> dem Ende der Datei, während sie geschrieben wird.</p>
+
+<h2>Wenn sich eine Datei auf dem Datenträger ändert</h2>
+<p>Standardmäßig fragt NotepadEX nach, bevor es ein Dokument neu lädt, dessen Datei sich geändert hat:</p>
+<figure><img src="/docs-img/file-modified-prompt.webp" alt="Ein Dialog, der meldet, dass die Datei von einem anderen Programm geändert wurde, und fragt, ob sie neu geladen werden soll"><figcaption>Die Rückfrage zum Neuladen.</figcaption></figure>
+<p>Wurde die Datei gelöscht, fragt es stattdessen, ob das Dokument im Editor bleiben soll. Behalten Sie es, schreibt das Speichern die Datei erneut.</p>
+<p>Wie NotepadEX Dateien überwacht, legen Sie unter <b>Automatische Änderungserkennung</b> in <b>Einstellungen &gt; Optionen &gt; Diverses</b> fest:</p>
+<table>
+<thead><tr><th>Einstellung</th><th>Was sie tut</th></tr></thead>
+<tbody>
+<tr><td>Für aktuelle Datei(en) aktivieren</td><td>Prüft nur das Dokument, das Sie gerade ansehen</td></tr>
+<tr><td>Für alle offenen Dateien aktivieren</td><td>Prüft jedes geöffnete Dokument, auch die in Hintergrund-Tabs</td></tr>
+<tr><td>Deaktivieren</td><td>Prüft nie</td></tr>
+<tr><td>Ohne Rückfrage aktualisieren</td><td>Lädt ein Dokument ohne ungespeicherte Änderungen ohne Nachfrage neu</td></tr>
+<tr><td>Nach Aktualisierung zum Ende scrollen</td><td>Zeigt nach dem Neuladen das Ende der Datei</td></tr>
+</tbody>
+</table>
+<figure><img src="/docs-img/prefs-misc.webp" alt="Die Seite Diverses der Optionen mit Automatische Änderungserkennung und ihren Optionen neben weiteren Einstellungen"><figcaption>Optionen &gt; Diverses.</figcaption></figure>
+<p>Ein Dokument mit ungespeicherten Änderungen wird nie ohne Nachfrage neu geladen, weil das Neuladen Ihre Änderungen verwerfen würde.</p>
+
+<h2>Einer Logdatei folgen</h2>
+<figure><img src="/docs-img/monitoring.webp" alt="Eine Logdatei im Überwachungsmodus, ihr Tab mit dem Überwachungssymbol und die neuesten Zeilen unten"><figcaption>Eine Logdatei, verfolgt mit Ansicht &gt; Überwachen.</figcaption></figure>
+<ol class="steps" data-howto="Einer Logdatei in NotepadEX folgen">
+<li>Öffnen Sie die Logdatei.</li>
+<li>Wählen Sie <b>Ansicht &gt; Überwachen (tail -f)</b> oder klicken Sie auf die zugehörige Schaltfläche in der Symbolleiste.</li>
+<li>Das Dokument wird schreibgeschützt und lädt sich selbst neu, sobald die Datei wächst, und bleibt dabei auf der letzten Zeile.</li>
+<li>Wählen Sie den Befehl erneut, um aufzuhören.</li>
+</ol>
+<p>Die Überwachung braucht ein Dokument, das in einer Datei gespeichert ist. Um gleich mit einer verfolgten Datei zu starten, führen Sie <code>notepadex -monitor app.log</code> aus.</p>
+<div class="callout"><p>Die Web-App sieht nur die Kopie einer geöffneten Datei, nicht die Datei auf dem Datenträger, und bemerkt daher weder Änderungen noch überwacht sie Dateien.</p></div>

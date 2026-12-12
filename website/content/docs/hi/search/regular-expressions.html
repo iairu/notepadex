@@ -1,0 +1,63 @@
+<!--
+title: रेग्युलर एक्स्प्रेशन
+seo: खोजने और बदलने के लिए रेग्युलर एक्स्प्रेशन
+description: NotepadEX के खोजें, बदलें और फ़ाईलों मे खोजें में रेग्युलर एक्स्प्रेशन इस्तेमाल करें: सिंटैक्स, कैप्चर ग्रुप, केस बदलना और शर्तें, उदाहरणों के साथ।
+-->
+<p>पैटर्न से खोजने के लिए खोज डायलॉग में <b>खोज मोड</b> के नीचे <b>रेग्युलर एक्स्प्रेशन</b> चुनें। NotepadEX look-around और back-reference वाला Rust का रेग्युलर एक्स्प्रेशन इंजन इस्तेमाल करता है, और replacement को उसी फ़ॉर्मैट में पढ़ता है जैसे Notepad++।</p>
+
+<h2>बुनियादी बातें</h2>
+<table>
+<thead><tr><th>पैटर्न</th><th>किससे मेल खाता है</th></tr></thead>
+<tbody>
+<tr><td><code>.</code></td><td>लाइन ब्रेक को छोड़कर कोई भी कैरेक्टर (<b>. न्यू लाइन मैच</b> के साथ बिल्कुल कोई भी)</td></tr>
+<tr><td><code>\d</code>, <code>\w</code>, <code>\s</code></td><td>एक अंक, एक शब्द कैरेक्टर, एक स्पेस या टैब या लाइन ब्रेक</td></tr>
+<tr><td><code>\D</code>, <code>\W</code>, <code>\S</code></td><td>इनके अलावा कुछ भी</td></tr>
+<tr><td><code>[abc]</code>, <code>[^abc]</code>, <code>[a-z]</code></td><td>इन कैरेक्टर में से एक, इनमें से कोई नहीं, एक रेंज</td></tr>
+<tr><td><code>*</code>, <code>+</code>, <code>?</code>, <code>{2,5}</code></td><td>शून्य या ज़्यादा, एक या ज़्यादा, वैकल्पिक, दो से पाँच बार; जितना हो सके कम मिलाने के लिए <code>?</code> जोड़ें</td></tr>
+<tr><td><code>^</code>, <code>$</code></td><td>लाइन की शुरुआत और अंत</td></tr>
+<tr><td><code>\b</code></td><td>शब्द की सीमा</td></tr>
+<tr><td><code>(…)</code>, <code>(?&lt;name&gt;…)</code>, <code>(?:…)</code></td><td>नंबर वाला ग्रुप, नाम वाला ग्रुप, ऐसा ग्रुप जो कैप्चर नहीं होता</td></tr>
+<tr><td><code>a|b</code></td><td>दोनों में से कोई एक</td></tr>
+<tr><td><code>(?=…)</code>, <code>(?!…)</code>, <code>(?&lt;=…)</code>, <code>(?&lt;!…)</code></td><td>जिसके बाद हो, जिसके बाद न हो, जिससे पहले हो, जिससे पहले न हो</td></tr>
+<tr><td><code>\1</code></td><td>ग्रुप 1 वाला वही टेक्स्ट दोबारा</td></tr>
+<tr><td><code>(?i)</code></td><td>यहाँ से आगे केस को अनदेखा करें</td></tr>
+<tr><td><code>\r</code>, <code>\n</code>, <code>\t</code>, <code>\x{263A}</code></td><td>कैरिज रिटर्न, लाइन फ़ीड, टैब, कोड से कोई कैरेक्टर</td></tr>
+</tbody>
+</table>
+
+<h2>बदलने वाला टेक्स्ट</h2>
+<table>
+<thead><tr><th>के साथ बदलें में</th><th>क्या डालता है</th></tr></thead>
+<tbody>
+<tr><td><code>$1</code>, <code>\1</code>, <code>${1}</code></td><td>ग्रुप 1</td></tr>
+<tr><td><code>${name}</code>, <code>$+{name}</code></td><td>नाम वाला ग्रुप</td></tr>
+<tr><td><code>$0</code>, <code>$&amp;</code></td><td>पूरा मिलान</td></tr>
+<tr><td><code>$$</code></td><td>डॉलर का चिह्न</td></tr>
+<tr><td><code>\n</code>, <code>\r</code>, <code>\t</code></td><td>लाइन फ़ीड, कैरिज रिटर्न, टैब</td></tr>
+<tr><td><code>\U</code> … <code>\E</code>, <code>\L</code> … <code>\E</code></td><td><code>\E</code> तक बड़े या छोटे अक्षर</td></tr>
+<tr><td><code>\u</code>, <code>\l</code></td><td>अगला कैरेक्टर बड़े या छोटे अक्षर में</td></tr>
+<tr><td><code>(?1yes:no)</code></td><td>ग्रुप 1 मिला हो तो <code>yes</code>, नहीं तो <code>no</code></td></tr>
+</tbody>
+</table>
+
+<h2>उदाहरण</h2>
+<table>
+<thead><tr><th>काम</th><th>क्या खोजें</th><th>के साथ बदलें</th></tr></thead>
+<tbody>
+<tr><td>लाइन के आख़िर की स्पेस हटाएँ</td><td><code>[ \t]+$</code></td><td>(खाली)</td></tr>
+<tr><td>खाली लाइनें हटाएँ</td><td><code>^\s*\r?\n</code></td><td>(खाली)</td></tr>
+<tr><td>"last, first" को "first last" में बदलें</td><td><code>(\w+), (\w+)</code></td><td><code>$2 $1</code></td></tr>
+<tr><td>2026-12-31 को 31.12.2026 में बदलें</td><td><code>(\d{4})-(\d{2})-(\d{2})</code></td><td><code>$3.$2.$1</code></td></tr>
+<tr><td>हर लाइन के पहले शब्द का पहला अक्षर बड़ा करें</td><td><code>^(\w)</code></td><td><code>\u$1</code></td></tr>
+<tr><td>HTML टैग के नाम छोटे अक्षरों में करें</td><td><code>&lt;(/?)(\w+)</code></td><td><code>&lt;$1\L$2</code></td></tr>
+<tr><td>हर लाइन को उद्धरण चिह्नों और कॉमा में लपेटें</td><td><code>^(.*)$</code></td><td><code>"$1",</code></td></tr>
+<tr><td>वे लाइनें खोजें जिनमें TODO नहीं है</td><td><code>^(?!.*TODO).*$</code></td><td></td></tr>
+<tr><td>दो बार लिखा गया शब्द खोजें</td><td><code>\b(\w+)\s+\1\b</code></td><td><code>$1</code></td></tr>
+</tbody>
+</table>
+
+<h2>Notepad++ से अंतर</h2>
+<p>Notepad++ Boost इंजन इस्तेमाल करता है। NotepadEX वही replacement फ़ॉर्मैट पढ़ता है, केस बदलने और शर्तों सहित, और आम खोज सिंटैक्स भी वही है। Boost के कुछ ख़ास कंस्ट्रक्ट समर्थित नहीं हैं, जैसे <code>\Q…\E</code> quoting और <code>a++</code> जैसे possessive quantifier। Notepad++ की तरह, रेग्युलर एक्स्प्रेशन मोड में "केवल संपूर्ण शब्द मिलाएं" धूसर रहता है; उसकी जगह <code>\b</code> इस्तेमाल करें।</p>
+
+<h2>बदलने से पहले जाँच लें</h2>
+<p>कोई पैटर्न किससे मेल खाता है, यह देखने के लिए पहले <b>Count</b> या <b>वर्तमान दस्तावेज़ में सब खोजें</b> पर क्लिक करें। अगर कोई सब बदलें गलत हो जाए, तो <kbd>Ctrl+Z</kbd> उसे एक स्टेप में undo कर देता है, और <a href="/docs/files/local-history/">लोकल हिस्ट्री</a> फ़ाइल के पिछले सेव किए संस्करण रखती है।</p>

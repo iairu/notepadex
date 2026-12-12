@@ -1,0 +1,63 @@
+<!--
+title: Reguláris kifejezések
+seo: Reguláris kifejezések kereséshez és cseréhez
+description: Reguláris kifejezések a NotepadEX keresésében, cseréjében és a Keresés fájlokban: szintaxis, csoportok, kis- és nagybetű-váltás és feltételek, példákkal.
+-->
+<p>Ha mintákkal szeretne keresni, válassza a Keresés párbeszédablak <b>Keresési mód</b> részében a <b>Reguláris kifejezés</b> lehetőséget. A NotepadEX Rustban írt reguláriskifejezés-motort használ előre- és hátratekintéssel, valamint visszahivatkozásokkal, a cseréket pedig a Notepad++-éval azonos formátumban értelmezi.</p>
+
+<h2>Az alapok</h2>
+<table>
+<thead><tr><th>Minta</th><th>Mire illeszkedik</th></tr></thead>
+<tbody>
+<tr><td><code>.</code></td><td>Bármely karakter, kivéve a sortörést (<b>A pont (.) „újsor”-t is jelent</b> beállítással bármely karakter)</td></tr>
+<tr><td><code>\d</code>, <code>\w</code>, <code>\s</code></td><td>Egy számjegy, egy szókarakter, egy szóköz, tabulátor vagy sortörés</td></tr>
+<tr><td><code>\D</code>, <code>\W</code>, <code>\S</code></td><td>Bármi, ami nem ezek közül való</td></tr>
+<tr><td><code>[abc]</code>, <code>[^abc]</code>, <code>[a-z]</code></td><td>A karakterek egyike, egyike sem, egy tartomány</td></tr>
+<tr><td><code>*</code>, <code>+</code>, <code>?</code>, <code>{2,5}</code></td><td>Nulla vagy több, egy vagy több, elhagyható, kettő-öt alkalommal; tegyen utána <code>?</code> jelet, hogy a lehető legkevesebbre illeszkedjen</td></tr>
+<tr><td><code>^</code>, <code>$</code></td><td>A sor eleje és vége</td></tr>
+<tr><td><code>\b</code></td><td>Szóhatár</td></tr>
+<tr><td><code>(…)</code>, <code>(?&lt;name&gt;…)</code>, <code>(?:…)</code></td><td>Számozott csoport, elnevezett csoport, nem rögzített csoport</td></tr>
+<tr><td><code>a|b</code></td><td>Az egyik vagy a másik</td></tr>
+<tr><td><code>(?=…)</code>, <code>(?!…)</code>, <code>(?&lt;=…)</code>, <code>(?&lt;!…)</code></td><td>Utána következik, nem következik utána, előtte áll, nem áll előtte</td></tr>
+<tr><td><code>\1</code></td><td>Ismét az 1. csoport szövege</td></tr>
+<tr><td><code>(?i)</code></td><td>Innentől nem tesz különbséget kis- és nagybetű között</td></tr>
+<tr><td><code>\r</code>, <code>\n</code>, <code>\t</code>, <code>\x{263A}</code></td><td>Kocsivissza, soremelés, tabulátor, kóddal megadott karakter</td></tr>
+</tbody>
+</table>
+
+<h2>A csereszöveg</h2>
+<table>
+<thead><tr><th>A Csere erre mezőben</th><th>Mit szúr be</th></tr></thead>
+<tbody>
+<tr><td><code>$1</code>, <code>\1</code>, <code>${1}</code></td><td>Az 1. csoport</td></tr>
+<tr><td><code>${name}</code>, <code>$+{name}</code></td><td>Egy elnevezett csoport</td></tr>
+<tr><td><code>$0</code>, <code>$&amp;</code></td><td>A teljes találat</td></tr>
+<tr><td><code>$$</code></td><td>Egy dollárjel</td></tr>
+<tr><td><code>\n</code>, <code>\r</code>, <code>\t</code></td><td>Soremelés, kocsivissza, tabulátor</td></tr>
+<tr><td><code>\U</code> … <code>\E</code>, <code>\L</code> … <code>\E</code></td><td>Nagybetűs vagy kisbetűs a <code>\E</code> jelig</td></tr>
+<tr><td><code>\u</code>, <code>\l</code></td><td>A következő karakter nagy- vagy kisbetűvel</td></tr>
+<tr><td><code>(?1yes:no)</code></td><td><code>yes</code>, ha az 1. csoport illeszkedett, egyébként <code>no</code></td></tr>
+</tbody>
+</table>
+
+<h2>Példák</h2>
+<table>
+<thead><tr><th>Feladat</th><th>Keresendő</th><th>Csere erre</th></tr></thead>
+<tbody>
+<tr><td>Sorvégi szóközök törlése</td><td><code>[ \t]+$</code></td><td>(üres)</td></tr>
+<tr><td>Üres sorok törlése</td><td><code>^\s*\r?\n</code></td><td>(üres)</td></tr>
+<tr><td>„vezetéknév, keresztnév” felcserélése „keresztnév vezetéknév” alakra</td><td><code>(\w+), (\w+)</code></td><td><code>$2 $1</code></td></tr>
+<tr><td>2026-12-31 átalakítása 31.12.2026 alakra</td><td><code>(\d{4})-(\d{2})-(\d{2})</code></td><td><code>$3.$2.$1</code></td></tr>
+<tr><td>Minden sor első szavának nagy kezdőbetűje</td><td><code>^(\w)</code></td><td><code>\u$1</code></td></tr>
+<tr><td>HTML-címkenevek kisbetűssé alakítása</td><td><code>&lt;(/?)(\w+)</code></td><td><code>&lt;$1\L$2</code></td></tr>
+<tr><td>Minden sor idézőjelek közé tétele vesszővel</td><td><code>^(.*)$</code></td><td><code>"$1",</code></td></tr>
+<tr><td>TODO-t nem tartalmazó sorok keresése</td><td><code>^(?!.*TODO).*$</code></td><td></td></tr>
+<tr><td>Kétszer leírt szó keresése</td><td><code>\b(\w+)\s+\1\b</code></td><td><code>$1</code></td></tr>
+</tbody>
+</table>
+
+<h2>Eltérések a Notepad++-tól</h2>
+<p>A Notepad++ a Boost motort használja. A NotepadEX ugyanazt a csereformátumot értelmezi, a kis- és nagybetű-váltással és a feltételekkel együtt, és a gyakori keresési szintaxis is azonos. Néhány csak Boostban létező szerkezet nem támogatott, például a <code>\Q…\E</code> idézés és a birtokló kvantorok, mint az <code>a++</code>. A „Teljes szóegyezés” reguláris kifejezés módban szürkén jelenik meg, ahogy a Notepad++-ban is; használja helyette a <code>\b</code> jelet.</p>
+
+<h2>Próbálja ki csere előtt</h2>
+<p>Előbb kattintson a <b>Számlálás</b> vagy <b>Az összes keresése ebben a dokumentumban</b> gombra, hogy lássa, mire illeszkedik egy minta. Ha egy összes cseréje rosszul sül el, a <kbd>Ctrl+Z</kbd> egy lépésben visszavonja, a <a href="/docs/files/local-history/">helyi előzmények</a> pedig megőrzik a fájl utolsó mentett verzióit.</p>

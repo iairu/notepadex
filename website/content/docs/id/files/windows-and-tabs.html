@@ -1,0 +1,44 @@
+<!--
+title: Jendela, panel, dan menyeret tab
+nav: Jendela dan panel
+seo: Beberapa jendela, seret tab, dan tambat panel
+description: Seret tab keluar dari NotepadEX untuk membukanya di jendela baru atau memindahkannya, dan tambatkan panel di tepi mana pun atau biarkan mengambang.
+-->
+<p>NotepadEX bisa menjalankan beberapa jendela berdampingan, dan tab berpindah antarjendela dengan seret dan lepas, termasuk perubahan yang belum disimpan. Panel di sekitar editor, dari Folder sebagai Ruang Kerja hingga terminal, bisa berada di sisi mana pun dari jendela atau mengambang di atasnya.</p>
+
+<h2 id="windows">Beberapa jendela</h2>
+<figure><img src="/docs-img/tab-drag-new-window.webp" alt="Tiga jendela NotepadEX di satu layar, salah satunya dibuat dengan menyeret tab keluar dari jendela lain"><figcaption>Tab yang diseret keluar menjadi jendelanya sendiri.</figcaption></figure>
+<div class="os">
+<div data-os="windows,mac,linux" data-label="Desktop">
+<ul>
+<li>Seret tab keluar dari bilah tab dan lepaskan di luar jendela NotepadEX mana pun: tab itu terbuka di jendela baru di tempat Anda melepaskannya.</li>
+<li>Lepaskan di jendela NotepadEX lain, dan tab itu pindah ke jendela tersebut.</li>
+<li>Dengan cara mana pun, dokumen mempertahankan perubahan yang belum disimpan: tidak ada yang disimpan atau hilang di tengah jalan.</li>
+<li>Klik kanan sebuah tab dan pilih <b>Pindahkan Dokumen &gt; Pindahkan ke Jendela Baru</b> atau <b>Buka di Jendela Baru</b>, seperti di Notepad++.</li>
+<li>Jalankan <code>notepadex --new-window</code> (atau <code>-multiInst</code>) untuk membuka jendela baru dari terminal.</li>
+</ul>
+<p>Setiap jendela menyimpan tab dan sesinya sendiri, dan jendela bisa <a href="/docs/sync/synced-sessions/">disinkronkan di semua perangkat Anda</a>.</p>
+</div><!-- /panel -->
+<div data-os="web" data-label="Aplikasi web">
+<p>Aplikasi web hanya punya satu jendela, jadi menyeret tab hanya memindahkannya ke tempat lain di bilah tab. Buka aplikasi web di tab peramban kedua untuk mendapatkan jendela kedua.</p>
+</div><!-- /panel -->
+</div><!-- /os -->
+<p>Untuk menampilkan dua dokumen di jendela yang sama, gunakan tampilan kedua: klik kanan sebuah tab dan pilih <b>Pindahkan Dokumen &gt; Pindahkan ke Tampilan Lain</b> atau <b>Gandakan ke Tampilan Lain</b>. Lihat <a href="/docs/editing/tabs-and-views/">Tab dan tampilan</a>.</p>
+
+<h2 id="panels">Panel</h2>
+<p>Panel-panel dari menu Tampilan (Folder sebagai Ruang Kerja, Daftar Dokumen, Peta Dokumen, Daftar Fungsi, Panel Proyek, Riwayat Papan Klip, Panel Penyisipan Kode ASCII) dan yang ditambahkan NotepadEX (Git, Markdown Preview, terminal, Hasil pencarian) semuanya ditambatkan dengan cara yang sama.</p>
+<figure><img src="/docs-img/panels.webp" alt="NotepadEX dengan panel Folder sebagai Ruang Kerja di kiri, dua dokumen dalam tab, serta Peta Dokumen dan Daftar Fungsi di kanan"><figcaption>Panel yang ditambatkan di kedua sisi editor.</figcaption></figure>
+<h3>Memindahkan panel</h3>
+<ol class="steps" data-howto="Menambatkan panel di sisi lain jendela NotepadEX">
+<li>Seret panel lewat judulnya, yaitu bilah yang memuat namanya.</li>
+<li>Dekatkan ke salah satu tepi jendela. Tepi itu menyala di tempat panel akan ditambatkan.</li>
+<li>Lepaskan. Bila dilepas di tempat lain, panel mengambang di tempat Anda melepaskannya.</li>
+</ol>
+<figure><img src="/docs-img/dock-drag.webp" alt="Panel yang sedang diseret ke tepi kanan jendela, yang disorot kuning di tempat panel akan ditambatkan"><figcaption>Menyeret panel: tepi tempat panel akan ditambatkan menyala.</figcaption></figure>
+<h3>Menambatkan dari menu</h3>
+<p>Tombol ▾ di judul panel membuka menu dengan <b>Dock Left</b>, <b>Dock Right</b>, <b>Dock Top</b>, <b>Dock Bottom</b>, dan <b>Unpin (Float)</b>. Tombol × menutup panel.</p>
+<figure><img src="/docs-img/dock-menu.webp" alt="Menu tambat di judul panel dengan Dock Left, Dock Right, Dock Top, Dock Bottom, dan Unpin (Float)"><figcaption>Menu tambat.</figcaption></figure>
+<h3>Panel mengambang</h3>
+<p>Panel yang dilepas tambatannya mengambang di atas editor dalam jendelanya sendiri yang bisa Anda pindahkan dan ubah ukurannya. Tambatkan lagi dari menu ▾-nya atau dengan menyeretnya ke sebuah tepi.</p>
+<figure><img src="/docs-img/panels-floating.webp" alt="Panel Git dan terminal yang mengambang di atas editor"><figcaption>Panel mengambang.</figcaption></figure>
+<p>Panel yang ditambatkan di sisi yang sama berbagi tempat, dengan satu tab untuk masing-masing di bagian bawah. Posisi setiap panel diingat untuk peluncuran berikutnya.</p>

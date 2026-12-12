@@ -1,0 +1,63 @@
+<!--
+title: Regular expressions
+seo: Regular expressions for search and replace
+description: Use regular expressions in Find, Replace and Find in Files of NotepadEX: the syntax, capture groups, case changes and conditionals, with examples.
+-->
+<p>Choose <b>Regular expression</b> under <b>Search Mode</b> in the Find dialog to search with patterns. NotepadEX uses a Rust regular expression engine with look-around and back-references, and reads replacements in the same format as Notepad++.</p>
+
+<h2>The basics</h2>
+<table>
+<thead><tr><th>Pattern</th><th>Matches</th></tr></thead>
+<tbody>
+<tr><td><code>.</code></td><td>Any character except a line break (any at all with <b>. matches newline</b>)</td></tr>
+<tr><td><code>\d</code>, <code>\w</code>, <code>\s</code></td><td>A digit, a word character, a space or tab or line break</td></tr>
+<tr><td><code>\D</code>, <code>\W</code>, <code>\S</code></td><td>Anything but those</td></tr>
+<tr><td><code>[abc]</code>, <code>[^abc]</code>, <code>[a-z]</code></td><td>One of the characters, none of them, a range</td></tr>
+<tr><td><code>*</code>, <code>+</code>, <code>?</code>, <code>{2,5}</code></td><td>Zero or more, one or more, optional, two to five times; add <code>?</code> to match as few as possible</td></tr>
+<tr><td><code>^</code>, <code>$</code></td><td>The start and end of a line</td></tr>
+<tr><td><code>\b</code></td><td>A word boundary</td></tr>
+<tr><td><code>(…)</code>, <code>(?&lt;name&gt;…)</code>, <code>(?:…)</code></td><td>A numbered group, a named group, a group that is not captured</td></tr>
+<tr><td><code>a|b</code></td><td>Either</td></tr>
+<tr><td><code>(?=…)</code>, <code>(?!…)</code>, <code>(?&lt;=…)</code>, <code>(?&lt;!…)</code></td><td>Followed by, not followed by, preceded by, not preceded by</td></tr>
+<tr><td><code>\1</code></td><td>The same text as group 1 again</td></tr>
+<tr><td><code>(?i)</code></td><td>Ignore case from here on</td></tr>
+<tr><td><code>\r</code>, <code>\n</code>, <code>\t</code>, <code>\x{263A}</code></td><td>Carriage return, line feed, tab, a character by code</td></tr>
+</tbody>
+</table>
+
+<h2>Replacement text</h2>
+<table>
+<thead><tr><th>In Replace with</th><th>Inserts</th></tr></thead>
+<tbody>
+<tr><td><code>$1</code>, <code>\1</code>, <code>${1}</code></td><td>Group 1</td></tr>
+<tr><td><code>${name}</code>, <code>$+{name}</code></td><td>A named group</td></tr>
+<tr><td><code>$0</code>, <code>$&amp;</code></td><td>The whole match</td></tr>
+<tr><td><code>$$</code></td><td>A dollar sign</td></tr>
+<tr><td><code>\n</code>, <code>\r</code>, <code>\t</code></td><td>Line feed, carriage return, tab</td></tr>
+<tr><td><code>\U</code> … <code>\E</code>, <code>\L</code> … <code>\E</code></td><td>Upper case or lower case until <code>\E</code></td></tr>
+<tr><td><code>\u</code>, <code>\l</code></td><td>The next character in upper or lower case</td></tr>
+<tr><td><code>(?1yes:no)</code></td><td><code>yes</code> if group 1 matched, otherwise <code>no</code></td></tr>
+</tbody>
+</table>
+
+<h2>Examples</h2>
+<table>
+<thead><tr><th>Task</th><th>Find what</th><th>Replace with</th></tr></thead>
+<tbody>
+<tr><td>Delete trailing spaces</td><td><code>[ \t]+$</code></td><td>(empty)</td></tr>
+<tr><td>Delete empty lines</td><td><code>^\s*\r?\n</code></td><td>(empty)</td></tr>
+<tr><td>Swap "last, first" to "first last"</td><td><code>(\w+), (\w+)</code></td><td><code>$2 $1</code></td></tr>
+<tr><td>Turn 2026-12-31 into 31.12.2026</td><td><code>(\d{4})-(\d{2})-(\d{2})</code></td><td><code>$3.$2.$1</code></td></tr>
+<tr><td>Capitalise the first word of each line</td><td><code>^(\w)</code></td><td><code>\u$1</code></td></tr>
+<tr><td>Make HTML tag names lower case</td><td><code>&lt;(/?)(\w+)</code></td><td><code>&lt;$1\L$2</code></td></tr>
+<tr><td>Wrap each line in quotes and a comma</td><td><code>^(.*)$</code></td><td><code>"$1",</code></td></tr>
+<tr><td>Find lines that do not contain TODO</td><td><code>^(?!.*TODO).*$</code></td><td></td></tr>
+<tr><td>Find a word written twice</td><td><code>\b(\w+)\s+\1\b</code></td><td><code>$1</code></td></tr>
+</tbody>
+</table>
+
+<h2>Differences from Notepad++</h2>
+<p>Notepad++ uses the Boost engine. NotepadEX reads the same replacement format, including case changes and conditionals, and the common search syntax is the same. A few Boost-only constructs are not supported, such as <code>\Q…\E</code> quoting and possessive quantifiers like <code>a++</code>. "Match whole word only" is greyed out in regular expression mode, as in Notepad++; use <code>\b</code> instead.</p>
+
+<h2>Test before you replace</h2>
+<p>Click <b>Count</b> or <b>Find All in Current Document</b> first to see what a pattern matches. If a Replace All goes wrong, <kbd>Ctrl+Z</kbd> undoes it in one step, and the <a href="/docs/files/local-history/">local history</a> keeps the last saved versions of the file.</p>

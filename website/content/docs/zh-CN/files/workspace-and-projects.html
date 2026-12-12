@@ -1,0 +1,48 @@
+<!--
+title: 文件夹工作区和项目面板
+nav: 工作区和项目
+seo: 文件夹工作区和项目面板
+description: 在 NotepadEX 中将文件夹作为工作区打开，浏览、新建、重命名和删除文件，或者在项目面板工作区中将来自任意位置的文件组织在一起。
+-->
+<p>NotepadEX 提供两种方式让项目文件触手可及。<b>文件夹工作区</b>以树形结构显示磁盘上的文件夹。三个<b>项目面板</b>则保存工作区：由你自己组合起来的文件列表，不论这些文件位于何处。</p>
+<figure><img src="/docs-img/panel-workspace-map.webp" alt="编辑器左侧的文件夹工作区面板，显示一个项目的文件夹和文件"><figcaption>文件夹工作区面板。</figcaption></figure>
+
+<h2>将文件夹作为工作区打开</h2>
+<div class="os">
+<div data-os="windows,mac,linux" data-label="桌面版">
+<ol class="steps" data-howto="在 NotepadEX 中将文件夹作为工作区打开">
+<li>选择<b>文件 &gt; 打开文件夹作为工作区...</b>，或者将文件夹拖放到窗口上。</li>
+<li>选择文件夹。<b>文件夹工作区</b>面板会打开并显示其目录树。</li>
+<li>双击某个文件即可打开它。用同样的方法可以打开更多文件夹：每个文件夹都会成为目录树的另一个根。</li>
+</ol>
+<p>在终端中运行 <code>notepadex -openFoldersAsWorkspace ~/src/app</code> 也能达到同样的效果。右键点击标签页并选择<b>打开至 &gt; 打开所在文件夹作为工作区</b>，即可添加该文件所在的文件夹。</p>
+</div><!-- /panel -->
+<div data-os="web" data-label="网页版">
+<p>网页版无法读取你电脑上的文件夹，因此文件夹工作区在网页版中不可用。请改用<b>文件 &gt; 打开...</b>打开单个文件。</p>
+</div><!-- /panel -->
+</div><!-- /os -->
+<p>拖放到窗口上的文件夹是作为工作区打开，还是打开其中的所有文件，在<b>设置 &gt; 首选项 &gt; 默认目录</b>中设置。</p>
+
+<h2>新建、重命名和删除文件</h2>
+<p>Notepad++ 的面板只能浏览。在 NotepadEX 中，右键点击目录树中的文件夹或文件，可以使用：</p>
+<ul>
+<li><b>New File...</b> 和 <b>New Folder...</b>，在你点击的文件夹中创建；</li>
+<li><b>重命名...</b>和<b>删除</b>（如果文件在标签页中打开，标签页也会一起重命名）；</li>
+<li><b>复制路径</b>和<b>复制文件名</b>；</li>
+<li><b>Open Terminal Here</b>，在该文件夹中打开<a href="/docs/code/terminal/">终端</a>；</li>
+<li><b>Reveal in File Manager</b>，在资源管理器、访达或你的文件管理器中显示它。</li>
+</ul>
+<p>在 git 仓库中，名称会像 Zed 和 VS Code 中一样按其 <a href="/docs/code/git/">git 状态</a>着色。只有在<b>首选项 &gt; 其他</b>中允许时，才会跟随符号链接。</p>
+
+<h2>项目面板</h2>
+<p><b>视图 &gt; 项目 &gt; 项目面板1</b>（2 和 3 的用法相同）会打开一个面板，其中保存一个 Notepad++ 格式的工作区文件，因此你在 Notepad++ 中创建的工作区可以直接打开。</p>
+<ul>
+<li>面板的<b>工作区</b>菜单包含<b>新工作区</b>、<b>打开工作区...</b>、<b>重载工作区</b>、<b>保存</b>、<b>另存为...</b>、<b>拷贝另存为...</b>和<b>增加新项目</b>。</li>
+<li>右键点击其中的项目或文件夹，可以使用<b>添加文件夹</b>、<b>添加文件...</b>、<b>从目录添加文件...</b>、<b>Add Current Document</b>、<b>重命名</b>、<b>上移</b>、<b>下移</b>和<b>移除</b>。</li>
+<li>项目中的文件夹只是分组：它们不必与磁盘上的文件夹对应。</li>
+</ul>
+<div class="callout warn"><p>在 Windows 上，NotepadEX 在打开网络共享（<code>\\server\share</code>）上的工作区文件之前会先询问你，因为打开它会让你登录到该服务器。参见<a href="/docs/files/sessions-and-backup/#network-paths">网络路径</a>。</p></div>
+
+<h2>其他面板</h2>
+<p>文件夹工作区和项目面板与<b>文档列表</b>、<b>文档结构图</b>、<b>函数列表</b>、<b>剪贴板历史</b>和 <b>ASCII 码输入面板</b>并列。它们都可以停靠在窗口的任意一侧，也可以浮动；参见<a href="/docs/files/windows-and-tabs/#panels">面板</a>。</p>
+<figure><img src="/docs-img/panel-document-list.webp" alt="文档列表面板，列出打开的文档及其名称和扩展名"><figcaption>文档列表面板。</figcaption></figure>

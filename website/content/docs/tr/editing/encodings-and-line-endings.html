@@ -1,0 +1,34 @@
+<!--
+title: Kodlamalar ve satır sonları
+seo: Kodlamalar ve satır sonları (UTF-8, CRLF)
+description: NotepadEX'in UTF-8, BOM'lu UTF-8, UTF-16 ve eski kod sayfalarını nasıl okuyup yazdığı ve Windows, Unix ve Mac satır sonlarının nasıl görülüp dönüştürüleceği.
+-->
+<p>Durum çubuğu geçerli belgenin kodlamasını ve satır sonunu gösterir, örneğin <b>UTF-8</b> ve <b>Windows (CR LF)</b>. Siz değiştirmedikçe NotepadEX ikisini de dosyada olduğu gibi korur.</p>
+
+<h2>Kodlamalar</h2>
+<p><b>Kodlama</b> menüsünde iki tür girdi vardır ve aradaki fark önemlidir:</p>
+<ul>
+<li><b>ANSI, UTF-8, UTF-8-BOM, UTF-16 BE BOM, UTF-16 LE BOM</b> ve <b>Karakter Setleri</b> alt menüsü dosyayı o kodlamayla <i>yeniden okur</i>. Bir dosya yanlış karakterlerle açıldığında kullanın; örneğin <code>é</code> yerine <code>Ã©</code> görünüyorsa.</li>
+<li><b>ANSI Biçimine Dönüştür, UTF-8 Biçimine Dönüştür</b> ve diğer <b>Dönüştür</b> girdileri <i>metni korur</i> ve kaydedileceği kodlamayı değiştirir. Bir dosyayı UTF-8'e çevirmek için bunları kullanın.</li>
+</ul>
+<p><b>Karakter Setleri</b> alt menüsü eski kod sayfalarını bölgeye göre listeler: Orta Avrupa için Windows-1250, Kiril için Windows-1251, Japonca için Shift-JIS, Çince için GB2312 ve Big5 ve DOS'un OEM kod sayfaları gibi.</p>
+<p>Yeni belgeler, <b>Tercihler &gt; Yeni Belge</b> içinde ayarlanan kodlamayı kullanır; varsayılan UTF-8'dir. Aynı sayfada <b>Açılmış ANSI dosyalarına uygula</b>, özel karakter içermeyen dosyaları UTF-8 olarak ele alır.</p>
+<div class="callout"><p>NotepadEX; UTF-8, UTF-16 ve bayt sırası işareti (BOM) olan dosyaları güvenilir şekilde tanır. Eski bir dosyanın hangi eski kod sayfasını kullandığını tahmin etmek daha zordur; karakterler yanlış görünüyorsa doğru olanı <b>Kodlama &gt; Karakter Setleri</b> içinden seçin.</p></div>
+
+<h2>Satır sonları</h2>
+<table>
+<thead><tr><th>Ad</th><th>Karakterler</th><th>Kullananlar</th></tr></thead>
+<tbody>
+<tr><td>Windows (CR LF)</td><td><code>\r\n</code></td><td>Windows dosyaları</td></tr>
+<tr><td>Unix (LF)</td><td><code>\n</code></td><td>Linux, macOS ve çoğu kaynak kodu</td></tr>
+<tr><td>Macintosh (CR)</td><td><code>\r</code></td><td>2001 öncesinin klasik Mac OS'u</td></tr>
+</tbody>
+</table>
+<p>Bir belgeyi dönüştürmek için <b>Düzen &gt; Satır Sonunu Dönüştür</b> komutunu kullanın. Yeni belgeler, <b>Tercihler &gt; Yeni Belge</b> içinde ayarlanan satır sonunu kullanır.</p>
+<p>Satır sonlarını görmek için <b>Görünüm &gt; Simge Göster &gt; Satır Sonlarını Göster</b> komutunu kullanın: CR ve LF her satırın sonunda küçük etiketler olarak görünür.</p>
+
+<h2>Karışık satır sonları olan dosyalar</h2>
+<p>Bir dosya birden çok türde satır sonu içerebilir; örneğin sistemler arasında metin kopyaladıktan sonra. <b>Düzen &gt; Satır Sonunu Dönüştür</b> hepsini aynı yapar. Bunları bulmak için <b>Extended</b> kipinde <code>\r\n</code> ya da <code>\n</code> arayın.</p>
+
+<h2>Büyük dosyalar</h2>
+<p><b>Tercihler &gt; Performans</b>, bir dosyanın büyük dosya sayılacağı boyutu ayarlar: NotepadEX bu durumda sözdizimi vurgulama, akıllı vurgulama, ayraç eşleştirme ve sözcük kaydırma gibi büyük dosyalarda zaman alan özellikleri kapatır; böylece yüzlerce megabaytlık bir günlük dosyası da hızla açılır ve kayar.</p>

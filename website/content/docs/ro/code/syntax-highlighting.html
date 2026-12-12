@@ -1,0 +1,35 @@
+<!--
+title: Evidențierea sintaxei și limbajele
+nav: Evidențierea sintaxei
+seo: Evidențierea sintaxei pentru peste 90 de limbaje
+description: Cum evidențiază NotepadEX codul cu tree-sitter pentru toate limbajele Notepad++ și gramaticile din extensii, cum setezi limbajul și cum schimbi culorile.
+-->
+<p>NotepadEX evidențiază codul cu gramatici tree-sitter, aceleași analizoare pe care le folosește Zed, pentru aproape toate limbajele pe care le cunoaște Notepad++, plus alte limbaje din extensiile Zed. Un analizor înțelege structura codului, așa că numele unei funcții, un tip și un cuvânt-cheie primesc fiecare culoarea lor, iar codul aflat în interiorul altui cod, cum ar fi JavaScript-ul și CSS-ul unei pagini HTML sau blocurile de cod din Markdown, este evidențiat în propriul limbaj.</p>
+<figure><img src="/docs-img/highlight-html-monokai.webp" alt="O pagină HTML cu CSS într-un element style și JavaScript într-un element script, fiecare evidențiat în propriul limbaj, cu tema Monokai"><figcaption>HTML cu CSS și JavaScript în interior, în tema Monokai.</figcaption></figure>
+
+<h2>Limbajul documentului</h2>
+<p>NotepadEX alege limbajul după extensia numelui fișierului sau după nume bine cunoscute, precum <code>Makefile</code>, <code>CMakeLists.txt</code> și <code>Gemfile</code>. Bara de stare îl afișează în stânga.</p>
+<ul>
+<li>Ca să-l schimbi, alege unul din meniul <b>Limbaj</b>, sortat după prima literă.</li>
+<li>Ca să folosești un limbaj pentru o extensie pe care nu o cunoaște, adaugă extensia în câmpul <b>Extensie dată de utilizator</b> al limbajului, în <b>Setări &gt; Configuratorul de stiluri</b>.</li>
+<li><b>Preferințe &gt; Limbaje</b> ascunde din meniu limbajele pe care nu le folosești niciodată, poate transforma meniul într-o singură listă și setează mărimea tabulatorului și tabulatoare sau spații pentru fiecare limbaj.</li>
+<li>În linia de comandă, <code>-l&lt;language&gt;</code> deschide un fișier într-un anumit limbaj.</li>
+</ul>
+
+<h2>Culori</h2>
+<p>Culorile evidențierii provin din unul dintre aceste două locuri:</p>
+<ul>
+<li><a href="/docs/customize/dark-mode-and-styles/">Configuratorul de stiluri</a> (<b>Setări &gt; Configuratorul de stiluri</b>), cu temele Notepad++, cum ar fi Default, Obsidian, Monokai, Zenburn și Solarized. Stilurile fiecărui limbaj, cum ar fi cuvintele-cheie, comentariile și șirurile, pot fi schimbate unul câte unul.</li>
+<li>O temă dintr-o <a href="/docs/extensions/themes-and-icon-themes/">extensie Zed</a>, cum ar fi Catppuccin, Dracula sau One Dark, aleasă din <b>Extensions &gt; Theme</b>. Acestea colorează codul după numele date de analizor, ca în Zed.</li>
+</ul>
+<figure><img src="/docs-img/highlight-rust.webp" alt="Cod Rust în modul întunecat, cu macrocomenzi, atribute, durate de viață, tipuri și șiruri în culori distincte"><figcaption>Rust în modul întunecat.</figcaption></figure>
+
+<h2>Mai multe limbaje din extensii</h2>
+<p>Instalează din <b>Extensions &gt; Extensions Manager</b> o extensie Zed care aduce un limbaj, cum ar fi Kotlin, Zig, Elixir sau Svelte. Gramatica ei este compilată prima dată când se deschide un fișier în acel limbaj, iar limbajul apare în meniul Limbaj.</p>
+<figure><img src="/docs-img/highlight-kotlin-extension.webp" alt="Un fișier Kotlin evidențiat de gramatica extensiei zedex kotlin"><figcaption>Kotlin, evidențiat de gramatica unei extensii.</figcaption></figure>
+
+<h2>Propriul tău limbaj</h2>
+<p>Pentru un limbaj pe care nu îl acoperă nicio gramatică, cum ar fi un format de configurare propriu, definește un <a href="/docs/code/user-defined-languages/">limbaj definit de utilizator</a>, cu cuvintele-cheie, comentariile și operatorii lui.</p>
+
+<h2>Dezactivarea</h2>
+<p><b>Afișare &gt; Syntax Highlighting</b> dezactivează și reactivează evidențierea pentru toate documentele. Fișierele mai mari decât dimensiunea pentru fișiere mari din <b>Preferințe &gt; Performanță</b> se deschid fără evidențiere, ca să rămână rapide.</p>

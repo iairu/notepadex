@@ -1,0 +1,52 @@
+<!--
+title: Felsökning
+seo: Lös vanliga problem i NotepadEX
+description: Lösningar på vanliga problem i NotepadEX: första starten, fönstret, inställningar, insticksprogram, språkservrar, MCP-servern och Dropbox.
+-->
+<p>De flesta problem har en snabb lösning. Om ditt inte finns här kan du <a href="{{newissue}}">öppna ett ärende</a>, så återkommer vi till dig.</p>
+
+<h2 id="first-start">NotepadEX öppnas inte första gången</h2>
+<div class="os">
+<div data-os="windows" data-label="Windows"><p>NotepadEX är inte kodsignerat än, så Microsoft Defender SmartScreen kan varna när du kör installationsprogrammet. Välj <b>Mer information</b> och sedan <b>Kör ändå</b>. Det händer bara en gång.</p></div><!-- /panel -->
+<div data-os="mac" data-label="macOS"><p>NotepadEX är inte notariserat än, så macOS vägrar öppna det med ett dubbelklick första gången. Högerklicka på NotepadEX i Program och välj <b>Öppna</b>, och sedan <b>Öppna</b> igen. Om macOS inte visar någon Öppna-knapp går du till <b>Systeminställningar &gt; Integritet och säkerhet</b> och klickar på <b>Öppna ändå</b>.</p></div><!-- /panel -->
+<div data-os="linux" data-label="Linux"><p>Installera <code>.deb</code>-paketet med <code>sudo apt install ./NotepadEX-*.deb</code>, så att <code>apt</code> även installerar GTK 3, som behövs. Från <code>.tar.gz</code>-filen kör du programmet <code>notepadex</code> som finns i den; GTK 3 måste vara installerat.</p></div><!-- /panel -->
+<div data-os="web" data-label="Webbapp"><p>Webbappen kräver en aktuell webbläsare med WebAssembly och WebGL. Om sidan förblir tom uppdaterar du webbläsaren eller provar en annan.</p></div><!-- /panel -->
+</div><!-- /os -->
+
+<h2 id="window">Fönstret visas inte eller ser fel ut</h2>
+<ul>
+<li>NotepadEX ritar med OpenGL. På en dator eller virtuell maskin utan fungerande grafikdrivrutiner uppdaterar du först drivrutinerna.</li>
+<li>Om NotepadEX öppnas utanför skärmen efter att du har bytt bildskärm startar du det med <code>notepadex -x0 -y0</code> för att placera det uppe till vänster.</li>
+<li>Om namnlisten inte passar din skrivbordsmiljö kryssar du i <b>Use the system's title bar</b> i <a href="/docs/customize/title-bar-and-palette/">Inställningar &gt; Title Bar</a>.</li>
+</ul>
+
+<h2 id="reset">Starta med rena inställningar</h2>
+<p>För att ta reda på om en inställning orsakar ett problem startar du en gång med en tom inställningsmapp, utan att röra dina egna:</p>
+<pre><code>notepadex -settingsDir="/tmp/notepadex-clean"</code></pre>
+<p>Om problemet försvinner beror det på en inställning. För att återställa NotepadEX för gott stänger du programmet och byter namn på dess inställningsmapp: <code>%APPDATA%\NotepadEX</code> i Windows, <code>~/Library/Application Support/NotepadEX</code> i macOS, <code>~/.config/notepadex</code> i Linux.</p>
+
+<h2 id="plugins">Ett insticksprogram eller tillägg krånglar</h2>
+<ul>
+<li>Starta med <code>notepadex -noPlugin</code> för att starta utan Notepad++-insticksprogram.</li>
+<li>Inaktivera tilläggen ett i taget i <b>Extensions &gt; Extensions Manager</b>.</li>
+</ul>
+
+<h2 id="lsp">Komplettering eller fel visas inte</h2>
+<p>En <a href="/docs/code/language-servers/">språkserver</a> måste vara installerad för språket. Statusfältet säger till när en saknas: välj <b>Insticksprogram &gt; Language Server &gt; Install for This Language</b> (finns även i kommandopaletten), eller installera den själv och ange dess sökväg i <code>lsp.json</code> (<b>Insticksprogram &gt; Language Server &gt; Settings (lsp.json)</b>).</p>
+
+<h2 id="unsaved">Jag stängde NotepadEX och min text är borta</h2>
+<ul>
+<li>Med <a href="/docs/files/sessions-and-backup/#snapshot">ögonblicksbild av sessionen</a> påslagen (standard) kommer osparade dokument tillbaka vid nästa start. Starta NotepadEX som vanligt, utan <code>-nosession</code>.</li>
+<li>För en sparad fil behåller <a href="/docs/files/local-history/">Arkiv &gt; Local History</a> dess tidigare sparningar.</li>
+<li>I webbappen finns texten i webbläsarens lagring för webbplatsen: samma webbläsare och profil måste användas, och webbplatsens data får inte rensas.</li>
+</ul>
+
+<h2 id="mcp">Claude kan inte ansluta</h2>
+<p>Se <a href="/docs/integrations/claude-mcp/#troubleshooting">Om det inte ansluter</a>.</p>
+
+<h2 id="sync">Dropbox-synken slutar fungera</h2>
+<ul>
+<li>Öppna <b>Inställningar &gt; Dropbox Sync...</b>: där visas eventuella fel. <b>Sync now</b> försöker igen direkt.</li>
+<li>Om Dropbox inte låter dig länka kan du <a href="/docs/sync/own-dropbox-app/">använda en egen Dropbox-app</a>.</li>
+<li>En flik som heter <b>(conflicted copy)</b> betyder att ett dokument redigerades på två enheter samtidigt; se <a href="/docs/sync/dropbox-sync/#conflicts">Redigeringar på två enheter</a>.</li>
+</ul>

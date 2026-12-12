@@ -1,0 +1,35 @@
+<!--
+title: Titulní lišta a paleta příkazů
+seo: Titulní lišta a paleta příkazů
+description: Paletou příkazů (Ctrl+Shift+P) spustíte libovolný příkaz, otevřete nastavení, přejdete na řádek či symbol nebo přepnete dokument; vyberte si i titulní lištu.
+-->
+<p>NotepadEX si kreslí vlastní titulní lištu s logem vlevo, tlačítky okna vpravo a <b>paletou příkazů</b> uprostřed, stejně jako VS Code a Zed. Paleta z klávesnice dosáhne na každý příkaz z menu, každé nastavení a každý otevřený dokument.</p>
+<figure><img src="/docs-img/title-bar.webp" alt="Titulní lišta NotepadEX s logem vlevo, vyhledávacím polem s názvem souboru uprostřed a tlačítky okna vpravo"><figcaption>Titulní lišta NotepadEX.</figcaption></figure>
+
+<h2 id="palette">Paleta příkazů</h2>
+<p>Stiskněte <kbd>Ctrl+Shift+P</kbd> (i v macOS, kde jde o klávesu Control), nebo klikněte na vyhledávací pole v titulní liště. První napsaný znak určuje, co paleta dělá:</p>
+<table>
+<thead><tr><th>Napište</th><th>Chcete-li</th></tr></thead>
+<tbody>
+<tr><td>(text)</td><td>Přepnout na otevřený dokument podle názvu</td></tr>
+<tr><td><code>&gt;</code></td><td>Spustit příkaz: každou položku menu, obou kontextových menu, menu v oznamovací oblasti a každé nastavení ve Volbách</td></tr>
+<tr><td><code>:</code></td><td>Přejít na řádek (<kbd>Ctrl+G</kbd>)</td></tr>
+<tr><td><code>@</code></td><td>Přejít na symbol v dokumentu (<a href="/docs/code/outline-and-breadcrumbs/">osnova</a>)</td></tr>
+<tr><td><code>#</code></td><td>Přejít na symbol v projektu (potřebuje <a href="/docs/code/language-servers/">jazykový server</a>)</td></tr>
+<tr><td><code>/</code></td><td>Spustit <a href="/docs/extensions/slash-commands/">příkaz s lomítkem</a> z rozšíření</td></tr>
+<tr><td><code>!</code></td><td>Spustit <a href="/docs/code/tasks/">úlohu</a></td></tr>
+<tr><td><code>?</code></td><td>Vypsat tyto režimy</td></tr>
+</tbody>
+</table>
+<p><kbd>Ctrl+Shift+P</kbd> ji otevře s již napsaným <code>&gt;</code>. Příkazy jsou uvedeny s cestou v menu, takže <code>&gt;view wrap</code> najde <b>View: Word wrap</b>.</p>
+<figure><img src="/docs-img/system-title-bar.webp" alt="Paleta příkazů s napsaným syn, která nabízí Syntax Highlighting: Toggle, View: Synchronize Vertical Scrolling a další odpovídající příkazy"><figcaption>Příkazy odpovídající <code>syn</code>.</figcaption></figure>
+<figure><img src="/docs-img/help-about-palette.webp" alt="Paleta příkazů s napsaným help: about, která nabízí About NotepadEX, About Notepad++ a About Zed"><figcaption>Je tam každá položka menu, až po okna O programu.</figcaption></figure>
+<p>Nastavení jsou uvedena jako <b>Preferences: Stránka: nastavení</b>; výběrem jednoho se otevřou Volby na daném ovládacím prvku. Viz <a href="/docs/customize/preferences/#find">Hledání nastavení</a>.</p>
+
+<h2 id="title-bar-page">Volby &gt; Title Bar</h2>
+<figure><img src="/docs-img/prefs-title-bar.webp" alt="Stránka Title Bar ve Volbách s volbou Use the system's title bar a pod Command Palette volbou Disable"><figcaption>Volby &gt; Title Bar.</figcaption></figure>
+<ul>
+<li><b>Use the system's title bar</b>: titulek, rámeček a tlačítka místo NotepadEX kreslí Windows, macOS nebo vaše linuxové prostředí. Paleta pak zůstává na <kbd>Ctrl+Shift+P</kbd>.</li>
+<li><b>Command Palette: Disable</b>: <kbd>Ctrl+Shift+P</kbd> ani vyhledávací pole v titulní liště už paletu neotevírají a <kbd>Ctrl+Shift+P</kbd> se vrátí k příkazu <b>Makro &gt; Přehrát</b> z Notepad++. Přechod na symbol a příkazy s lomítkem si ponechají své seznamy a všechny příkazy zůstanou v menu.</li>
+</ul>
+<p>Tažením titulní lišty NotepadEX okno přesunete a dvojklikem ho maximalizujete; okraje a rohy okna mění jeho velikost. Ve webové aplikaci nahrazuje titulní lištu karta a adresní řádek prohlížeče a paleta funguje stejně.</p>

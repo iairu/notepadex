@@ -1,0 +1,52 @@
+<!--
+title: Risoluzione dei problemi
+seo: Risolvere i problemi comuni di NotepadEX
+description: Soluzioni ai problemi comuni di NotepadEX: il primo avvio, una finestra che non si apre, impostazioni, plugin, language server, il server MCP e Dropbox.
+-->
+<p>La maggior parte dei problemi ha una soluzione rapida. Se il tuo non è qui, <a href="{{newissue}}">apri una segnalazione</a> e ti risponderemo.</p>
+
+<h2 id="first-start">NotepadEX non si apre la prima volta</h2>
+<div class="os">
+<div data-os="windows" data-label="Windows"><p>NotepadEX non ha ancora la firma del codice, quindi Microsoft Defender SmartScreen potrebbe mostrare un avviso quando esegui il programma di installazione. Scegli <b>Ulteriori informazioni</b>, poi <b>Esegui comunque</b>. Succede una sola volta.</p></div><!-- /panel -->
+<div data-os="mac" data-label="macOS"><p>NotepadEX non è ancora notarizzato, quindi la prima volta macOS si rifiuta di aprirlo con un doppio clic. Fai clic destro su NotepadEX in Applicazioni e scegli <b>Apri</b>, poi di nuovo <b>Apri</b>. Se macOS non offre il pulsante Apri, vai in <b>Impostazioni di Sistema &gt; Privacy e sicurezza</b> e fai clic su <b>Apri comunque</b>.</p></div><!-- /panel -->
+<div data-os="linux" data-label="Linux"><p>Installa il pacchetto <code>.deb</code> con <code>sudo apt install ./NotepadEX-*.deb</code>, così <code>apt</code> installa anche GTK 3, di cui ha bisogno. Dal <code>.tar.gz</code>, esegui il programma <code>notepadex</code> che contiene; GTK 3 deve essere installato.</p></div><!-- /panel -->
+<div data-os="web" data-label="App web"><p>L'app web richiede un browser aggiornato con WebAssembly e WebGL. Se la pagina resta vuota, aggiorna il browser o provane un altro.</p></div><!-- /panel -->
+</div><!-- /os -->
+
+<h2 id="window">La finestra non compare o ha un aspetto strano</h2>
+<ul>
+<li>NotepadEX disegna con OpenGL. Su un computer o una macchina virtuale senza driver grafici funzionanti, aggiorna prima i driver.</li>
+<li>Se NotepadEX si apre fuori dallo schermo dopo che hai cambiato monitor, avvialo con <code>notepadex -x0 -y0</code> per posizionarlo in alto a sinistra.</li>
+<li>Se la barra del titolo non si adatta al tuo desktop, spunta <b>Use the system's title bar</b> in <a href="/docs/customize/title-bar-and-palette/">Preferenze &gt; Title Bar</a>.</li>
+</ul>
+
+<h2 id="reset">Partire con impostazioni pulite</h2>
+<p>Per capire se un problema è causato da un'impostazione, avvia una volta con una cartella delle impostazioni vuota, senza toccare la tua:</p>
+<pre><code>notepadex -settingsDir="/tmp/notepadex-clean"</code></pre>
+<p>Se il problema sparisce, dipende da un'impostazione. Per reimpostare NotepadEX definitivamente, chiudilo e rinomina la sua cartella delle impostazioni: <code>%APPDATA%\NotepadEX</code> su Windows, <code>~/Library/Application Support/NotepadEX</code> su macOS, <code>~/.config/notepadex</code> su Linux.</p>
+
+<h2 id="plugins">Un plugin o un'estensione si comporta male</h2>
+<ul>
+<li>Avvia con <code>notepadex -noPlugin</code> per partire senza i plugin di Notepad++.</li>
+<li>Disattiva le estensioni una alla volta in <b>Extensions &gt; Extensions Manager</b>.</li>
+</ul>
+
+<h2 id="lsp">Completamento ed errori non compaiono</h2>
+<p>Per il linguaggio deve essere installato un <a href="/docs/code/language-servers/">language server</a>. La barra di stato indica quando ne manca uno: scegli <b>Plugin &gt; Language Server &gt; Install for This Language</b> (anche dalla palette dei comandi), oppure installalo tu e indica il suo percorso in <code>lsp.json</code> (<b>Plugin &gt; Language Server &gt; Settings (lsp.json)</b>).</p>
+
+<h2 id="unsaved">Ho chiuso NotepadEX e il mio testo è sparito</h2>
+<ul>
+<li>Con lo <a href="/docs/files/sessions-and-backup/#snapshot">snapshot di sessione</a> attivo (il default), i documenti non salvati tornano al successivo avvio. Avvia NotepadEX normalmente, senza <code>-nosession</code>.</li>
+<li>Per un file salvato, <a href="/docs/files/local-history/">File &gt; Local History</a> conserva i salvataggi precedenti.</li>
+<li>Nell'app web, il testo è nello spazio di archiviazione del browser per il sito: bisogna usare lo stesso browser e lo stesso profilo, e i dati del sito non devono essere stati cancellati.</li>
+</ul>
+
+<h2 id="mcp">Claude non riesce a connettersi</h2>
+<p>Vedi <a href="/docs/integrations/claude-mcp/#troubleshooting">Se non si connette</a>.</p>
+
+<h2 id="sync">La sincronizzazione con Dropbox si ferma</h2>
+<ul>
+<li>Apri <b>Configurazione &gt; Dropbox Sync...</b>: mostra eventuali errori. <b>Sync now</b> riprova subito.</li>
+<li>Se Dropbox non ti permette di collegarti, <a href="/docs/sync/own-dropbox-app/">usa una tua app Dropbox</a>.</li>
+<li>Una scheda chiamata <b>(conflicted copy)</b> significa che un documento è stato modificato su due dispositivi contemporaneamente; vedi <a href="/docs/sync/dropbox-sync/#conflicts">Modifiche su due dispositivi</a>.</li>
+</ul>

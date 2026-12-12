@@ -1,0 +1,29 @@
+<!--
+title: Zdieľanie ako GitHub Gist a odoslanie na chatové webhooky
+nav: GitHub Gist a webhooky
+seo: Zdieľanie kódu ako GitHub Gist alebo do Slacku
+new: 0.2.9
+description: Zdieľajte výber alebo dokument z NotepadEX ako GitHub gist, alebo ho pošlite do Slacku, Discordu, Mattermostu, Google Chatu či na akýkoľvek JSON webhook.
+-->
+<p>Dve integrácie posielajú text z NotepadEX jedným krokom: <b>Share as GitHub Gist</b> a <b>Send to Chat Webhook</b>, obe v <b>Nástroje &gt; Integrations</b> a v palete príkazov. Každá pošle výber, alebo celý dokument, keď nie je nič vybrané.</p>
+<figure><img src="/docs-img/prefs-integrations.webp" alt="Stránka Integrations v Predvoľbách so zadaným tokenom GitHubu a URL webhooku Slacku"><figcaption>Sekcie GitHub Gist a Chat Webhook v Predvoľby &gt; Integrations.</figcaption></figure>
+
+<h2 id="gist">Zdieľanie ako GitHub Gist</h2>
+<ol class="steps" data-howto="Zdieľajte dokument ako GitHub gist z NotepadEX">
+<li>Otvorte <b>Nastavenia &gt; Predvoľby &gt; Integrations</b>.</li>
+<li>V časti <b>GitHub Gist</b> kliknite na <b>Create Token...</b>. GitHub sa otvorí vo vašom prehliadači s novým tokenom, ktorý môže iba vytvárať gisty. Vygenerujte ho a skopírujte.</li>
+<li>Vložte ho do poľa <b>Token:</b>. Zaškrtnite <b>Public gists</b>, ak majú byť vaše gisty verejne uvedené; bez začiarknutia sú tajné (každý s odkazom ich však stále môže otvoriť).</li>
+<li>Vyberte nejaký text, alebo nič pre celý dokument, a zvoľte <b>Nástroje &gt; Integrations &gt; Share as GitHub Gist</b>.</li>
+</ol>
+<p>NotepadEX vytvorí gist s názvom dokumentu, takže ho GitHub zvýrazní v správnom jazyku, a skopíruje jeho adresu do schránky. NotepadEX vám oznámi, keď je hotovo, alebo prečo sa to nepodarilo.</p>
+
+<h2 id="webhooks">Odoslanie na chatový webhook</h2>
+<ol class="steps" data-howto="Pošlite text z NotepadEX na chatový webhook">
+<li>Vo svojej chatovej službe vytvorte prichádzajúci webhook a skopírujte jeho URL.</li>
+<li>V <b>Nastavenia &gt; Predvoľby &gt; Integrations</b> v časti <b>Chat Webhook</b> zvoľte <b>Service:</b> a vložte <b>URL:</b>.</li>
+<li>Kliknutím na <b>Send Test</b> odošlete testovaciu správu.</li>
+<li>Vyberte nejaký text, alebo nič pre celý dokument, a zvoľte <b>Nástroje &gt; Integrations &gt; Send to Chat Webhook</b>.</li>
+</ol>
+<p>Slack, Discord, Mattermost a Google Chat dostanú text ako blok kódu pod názvom dokumentu, skrátený na to, čo sa zmestí do jednej správy. <b>Other (JSON)</b> pošle <code>{"source": "NotepadEX", "name": ..., "text": ...}</code> na akúkoľvek URL pre vašu vlastnú automatizáciu.</p>
+<div class="callout warn"><p>Token a URL webhooku sa uchovávajú vo vašom priečinku nastavení. Ktokoľvek, kto ich má, môže vytvárať gisty vo vašom mene alebo posielať správy do vášho kanála, preto s nimi zaobchádzajte ako s heslami.</p></div>
+<div class="callout"><p>Obe integrácie sú iba v desktopovom programe: prehliadače nedovoľujú webovej stránke posielať údaje na webhooky ani uchovávať token GitHubu pre API.</p></div>

@@ -1,0 +1,61 @@
+<!--
+title: Preferensi
+seo: Preferensi: menemukan dan mengubah pengaturan
+description: Jendela Preferensi NotepadEX: setiap halaman Notepad++ ditambah Title Bar, MCP Server, dan Integrations, pencarian pengaturan, serta tempat pengaturan disimpan.
+-->
+<p><b>Pengaturan &gt; Preferensi...</b> berisi halaman dan pengaturan yang sama seperti di Notepad++, dalam urutan yang sama, ditambah halaman untuk apa yang ditambahkan NotepadEX. Kolom pencarian menemukan pengaturan berdasarkan nama, dan palet perintah bisa langsung melompat ke salah satunya.</p>
+<figure><img src="/docs-img/prefs-general.webp" alt="Jendela Preferensi: kolom Search settings dan daftar halaman di kiri, halaman Umum dengan Pelokalan, Bilah Status, Menu, dan Fon Dialog di kanan"><figcaption>Jendela Preferensi.</figcaption></figure>
+
+<h2 id="find">Menemukan pengaturan</h2>
+<ul>
+<li>Ketik di <b>Search settings</b> di kiri atas. Daftarnya hanya menyisakan halaman yang punya pengaturan dengan label yang memuat teks Anda.</li>
+<li>Atau tekan <kbd>Ctrl+Shift+P</kbd> lalu ketik <code>&gt;pref</code> dan sebuah kata, misalnya <code>&gt;pref blink</code>. Setiap kontrol di setiap halaman ada di palet perintah sebagai <b>Preferences: Page: setting</b>.</li>
+</ul>
+<figure><img src="/docs-img/palette-settings.webp" alt="Palet perintah yang mencantumkan pengaturan yang cocok dengan pref blink, seperti Preferences: Editing 1: Caret Settings: Blink rate"><figcaption>Pengaturan di palet perintah.</figcaption></figure>
+<p>Pilih sebuah pengaturan di sana dan Preferensi terbuka di halamannya, dengan kontrolnya ditandai:</p>
+<figure><img src="/docs-img/palette-setting-jump.webp" alt="Halaman Pengeditan di Preferensi dengan penggeser Blink rate yang diberi garis merah"><figcaption>Pengaturan yang Anda pilih, diberi garis tepi.</figcaption></figure>
+
+<h2 id="pages">Halaman-halamannya</h2>
+<table>
+<thead><tr><th>Halaman</th><th>Yang diatur</th></tr></thead>
+<tbody>
+<tr><td>Umum</td><td>Bahasa antarmuka, bilah menu, bilah status, dan fon dialog</td></tr>
+<tr><td>Toolbar</td><td>Disembunyikan atau ditampilkan, set dan ukuran ikon, warna</td></tr>
+<tr><td>Tab Bar</td><td>Tab vertikal atau multibaris, tombol tutup dan sematkan, perilaku</td></tr>
+<tr><td>Title Bar</td><td>Bilah judul milik NotepadEX atau milik sistem, dan palet perintah (NotepadEX)</td></tr>
+<tr><td>Pengeditan, Editing 2</td><td>Baris saat ini, kursor, penggalan baris, multi-editing, pengguliran, karakter noncetak</td></tr>
+<tr><td>Mode Gelap</td><td>Terang, gelap, atau mengikuti sistem, serta nada warnanya</td></tr>
+<tr><td>Margin/Bingkai/Tepi</td><td>Nomor baris, markah, gaya pelipatan, tepi vertikal, pengisi</td></tr>
+<tr><td>Dokumen Baru</td><td>Akhir baris, pengodean, dan bahasa dokumen baru</td></tr>
+<tr><td>Direktori Baku</td><td>Tempat Buka dan Simpan dimulai, dan apa yang terjadi pada folder yang dijatuhkan</td></tr>
+<tr><td>Riwayat Berkas Terbaru</td><td>Berapa banyak berkas terbaru, dan cara menampilkannya</td></tr>
+<tr><td>Asosiasi Berkas</td><td>Jenis berkas yang dibuka dengan NotepadEX (Windows)</td></tr>
+<tr><td>Bahasa</td><td>Menu Bahasa, pengaturan tab per bahasa</td></tr>
+<tr><td>Indentasi</td><td>Ukuran tab, tab atau spasi, indentasi otomatis, per bahasa</td></tr>
+<tr><td>Penyorotan</td><td>Penyorotan cerdas dan tag yang cocok</td></tr>
+<tr><td>Cetak</td><td>Nomor baris, warna, margin, kepala dan kaki halaman (lihat <a href="/docs/files/printing/">Mencetak</a>)</td></tr>
+<tr><td>Pencarian</td><td>Perilaku dialog Temukan dan Hasil pencarian</td></tr>
+<tr><td>Pencadangan</td><td>Sesi, jepretan, dan cadangan (lihat <a href="/docs/files/sessions-and-backup/">Sesi dan cadangan</a>)</td></tr>
+<tr><td>Pelengkapan Otomatis</td><td>Pelengkapan kata dan fungsi, penyisipan otomatis kurung dan tanda kutip</td></tr>
+<tr><td>Multijendela &amp; Tanggal</td><td>Satu jendela atau beberapa, dan format tanggal kustom</td></tr>
+<tr><td>Pembatas</td><td>Karakter kata dan pembatas untuk pemilihan</td></tr>
+<tr><td>Performa</td><td>Pembatasan untuk berkas besar</td></tr>
+<tr><td>Awan &amp; Tautan</td><td>Pengaturan di awan, dan tautan yang bisa diklik</td></tr>
+<tr><td>Mesin Pencari</td><td>Mesin mana yang dipakai <b>Cari di Internet</b></td></tr>
+<tr><td>MCP Server</td><td>Server untuk Claude dan asisten AI lainnya (NotepadEX; lihat <a href="/docs/integrations/claude-mcp/">Claude</a>)</td></tr>
+<tr><td>Integrations</td><td>Asisten AI, GitHub Gist, webhook obrolan, dan Dropbox di satu tempat (NotepadEX; lihat <a href="/docs/integrations/">Integrasi</a>)</td></tr>
+<tr><td>Lain-lain</td><td>Deteksi perubahan berkas, Penukar Dokumen, Peta Dokumen, dan lainnya</td></tr>
+</tbody>
+</table>
+<p>Sebagian besar pengaturan langsung berlaku begitu Anda mengubahnya.</p>
+<figure><img src="/docs-img/prefs-editing-1.webp" alt="Halaman Pengeditan di Preferensi dengan Indikator Baris Saat Ini, Pengaturan Kursor, Penggal Baris, dan opsi Editor"><figcaption>Preferensi &gt; Pengeditan.</figcaption></figure>
+
+<h2 id="settings-folder">Tempat pengaturan disimpan</h2>
+<p>Pengaturan disimpan di berkas-berkas Notepad++ (<code>config.xml</code>, <code>shortcuts.xml</code>, <code>stylers.xml</code>, dan lainnya) di folder pengaturan:</p>
+<div class="os">
+<div data-os="windows" data-label="Windows"><p><code>%APPDATA%\NotepadEX</code></p></div><!-- /panel -->
+<div data-os="mac" data-label="macOS"><p><code>~/Library/Application Support/NotepadEX</code></p></div><!-- /panel -->
+<div data-os="linux" data-label="Linux"><p><code>~/.config/notepadex</code></p></div><!-- /panel -->
+<div data-os="web" data-label="Aplikasi web"><p>Di penyimpanan peramban untuk <code>notepadex.com</code>. Menghapus data situs akan mengatur ulang pengaturannya.</p></div><!-- /panel -->
+</div><!-- /os -->
+<p>Untuk menyimpan pengaturan di tempat lain, misalnya di flashdisk USB, jalankan NotepadEX dengan <code>-settingsDir="path"</code> atau atur variabel lingkungan <code>NOTEPADEX_CONFIG_DIR</code>.</p>

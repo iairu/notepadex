@@ -1,0 +1,35 @@
+title: Zdroje
+summary: Zdroje k NotepadEX: licence GPL-3.0, zdrojový kód, ověření vydání, manuál značky a stav pluginů, překladů a souborů UDL.
+seotitle: Zdroje NotepadEX: licence, zdrojový kód, pluginy
+updated: 2026-12-08
+---
+<h1 class="title">Zdroje</h1>
+
+<h2 class="heading sub">Oprávnění k používání NotepadEX</h2>
+<p>K používání NotepadEX nepotřebujete žádné svolení. Nainstalujte ho na tolik počítačů, kolik chcete, doma i v práci, včetně komerčního použití. NotepadEX je svobodný software pod licencí <a href="{{repo}}/blob/main/LICENSE">GNU General Public License, verze 3</a>, stejnou licencí jako Notepad++, ze kterého vychází.</p>
+
+<h2 class="heading sub">Přístup k repozitáři se zdrojovým kódem</h2>
+<p>Zdrojový kód je na GitHubu: <a href="{{repo}}">iairu/notepadex</a>. Pull requesty se kontrolují automaticky: formátování, Clippy s varováními jako chybami, testy a sestavení vydání pro Windows. <a href="{{repo}}#contributing">README</a> popisuje, jak spustit stejné kontroly, než změnu pošlete.</p>
+
+<h2 class="heading sub">Starší vydání</h2>
+<p>Aktuální verze je <a href="{{latest}}">{{version}}</a>. Každé vydání zůstává dostupné na <a href="{{repo}}/releases">stránce vydání na GitHubu</a> a v <a href="/downloads/">seznamu ke stažení</a>.</p>
+
+<h2 class="heading sub">Ověření vydání</h2>
+<p>Každý soubor vydání, instalátor i zip, má vedle sebe soubor <code>.sha256</code>. Po stažení obou porovnejte otisk v PowerShellu:</p>
+<pre><code>Get-FileHash .\NotepadEX-&lt;version&gt;-x64.zip -Algorithm SHA256</code></pre>
+<p>Výstup musí odpovídat obsahu souboru <code>.sha256</code>. Vydání zatím nejsou digitálně podepsaná a zatím neexistuje ani klíč GPG pro vydání.</p>
+
+<h2 class="heading sub">Binární překlady</h2>
+<p>Zatím nepřevedeno. NotepadEX bude číst klasický formát lokalizačních souborů, takže existující překlad bude fungovat dál.</p>
+
+<h2 class="heading sub">Pluginy</h2>
+<p>Pluginy zatím nejsou převedené. Podpora pluginů je součástí portu. Nezávisle na tom instaluje menu Extensions rozšíření z registru rozšíření Zed: motivy, jazyky a úryvky.</p>
+
+<h2 class="heading sub">Soubory uživatelem definovaných syntaxí</h2>
+<p>Zatím nepřevedeno. NotepadEX bude číst existující soubory uživatelem definovaných syntaxí tak, jak jsou. Dokumentaci najdete v <a href="/online-help/">Nápovědě online</a>.</p>
+
+<h2 class="heading sub">Náhrada Poznámkového bloku</h2>
+<p>Zatím není k dispozici. Instalátor umí nastavit NotepadEX pro otevírání souborů .md a .txt. Nahrazení samotného Poznámkového bloku Windows bude popsáno s prvním vydáním.</p>
+
+<h2 class="heading sub">Manuál značky a logo</h2>
+<p>Logo, paleta NotepadEX a pravidla jejich použití jsou v <a href="/brand/">manuálu značky</a>. Logo ve formátech SVG, PNG a ICO si stáhněte ze stránky <a href="/brand/downloads/">souborů loga</a>. Kombinaci loga a názvu používejte všude, kde se projekt objevuje jménem.</p>

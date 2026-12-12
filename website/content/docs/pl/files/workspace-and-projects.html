@@ -1,0 +1,48 @@
+<!--
+title: Obszar roboczy i panele projektów
+nav: Obszar roboczy i projekty
+seo: Obszar roboczy i panele projektów
+description: Otwórz folder jako obszar roboczy w NotepadEX, aby przeglądać, tworzyć, zmieniać nazwy i usuwać pliki, lub grupuj pliki z dowolnych miejsc w panelu projektu.
+-->
+<p>NotepadEX ma dwa sposoby na trzymanie plików projektu pod ręką. <b>Obszar roboczy</b> pokazuje foldery na dysku jako drzewo. Trzy <b>panele projektów</b> przechowują obszary robocze: listy plików, które składasz samodzielnie, niezależnie od tego, gdzie leżą pliki.</p>
+<figure><img src="/docs-img/panel-workspace-map.webp" alt="Panel Obszar roboczy pokazujący foldery i pliki projektu po lewej stronie edytora"><figcaption>Panel Obszar roboczy.</figcaption></figure>
+
+<h2>Otwieranie folderu jako obszaru roboczego</h2>
+<div class="os">
+<div data-os="windows,mac,linux" data-label="Komputer">
+<ol class="steps" data-howto="Otwieranie folderu jako obszaru roboczego w NotepadEX">
+<li>Wybierz <b>Plik &gt; Dodaj folder do obszaru roboczego...</b> lub upuść folder na okno.</li>
+<li>Wybierz folder. Otwiera się panel <b>Obszar roboczy</b> z jego drzewem.</li>
+<li>Kliknij dwukrotnie plik, aby go otworzyć. W ten sam sposób otwieraj kolejne foldery: każdy staje się kolejnym korzeniem drzewa.</li>
+</ol>
+<p>Z terminala to samo robi <code>notepadex -openFoldersAsWorkspace ~/src/app</code>. Kliknij kartę prawym przyciskiem i wybierz <b>Otwórz w &gt; Otwórz folder zawierający w obszarze roboczym</b>, aby dodać folder tego pliku.</p>
+</div><!-- /panel -->
+<div data-os="web" data-label="Aplikacja webowa">
+<p>Aplikacja webowa nie może czytać folderów na komputerze, więc Obszar roboczy nie jest w niej dostępny. Zamiast tego otwieraj pojedyncze pliki poleceniem <b>Plik &gt; Otwórz...</b>.</p>
+</div><!-- /panel -->
+</div><!-- /os -->
+<p>To, czy folder upuszczony na okno otwiera się jako obszar roboczy, czy otwiera wszystkie swoje pliki, ustawisz w <b>Ustawienia &gt; Ustawienia &gt; Domyślna ścieżka</b>.</p>
+
+<h2>Tworzenie, zmiana nazw i usuwanie plików</h2>
+<p>Panel w Notepad++ służy tylko do przeglądania. W NotepadEX kliknij folder lub plik w drzewie prawym przyciskiem, aby skorzystać z poleceń:</p>
+<ul>
+<li><b>New File...</b> i <b>New Folder...</b>, tworzące element wewnątrz klikniętego folderu;</li>
+<li><b>Zmień nazwę...</b> i <b>Usuń</b> (plik otwarty na karcie zmienia nazwę razem z nią);</li>
+<li><b>Kopiuj ścieżkę</b> i <b>Kopiuj nazwę pliku</b>;</li>
+<li><b>Open Terminal Here</b>, które otwiera <a href="/docs/code/terminal/">terminal</a> w tym folderze;</li>
+<li><b>Reveal in File Manager</b>, które pokazuje element w Eksploratorze, Finderze lub menedżerze plików.</li>
+</ul>
+<p>W repozytorium git nazwy są kolorowane według <a href="/docs/code/git/">stanu w gicie</a>, tak jak w Zed i VS Code. Dowiązania symboliczne są śledzone tylko wtedy, gdy pozwala na to <b>Ustawienia &gt; Inne</b>.</p>
+
+<h2>Panele projektów</h2>
+<p><b>Widok &gt; Projekt &gt; Panel 1. projektu</b> (2. i 3. działają tak samo) otwiera panel z jednym plikiem obszaru roboczego w formacie Notepad++, więc obszary robocze utworzone w Notepad++ otwierają się bez zmian.</p>
+<ul>
+<li>Menu <b>Obszar roboczy</b> panelu zawiera <b>Nowy obszar roboczy</b>, <b>Otwórz obszar roboczy...</b>, <b>Przeładuj obszar roboczy</b>, <b>Zapisz</b>, <b>Zapisz jako...</b>, <b>Zapisz kopię jako...</b> i <b>Dodaj nowy projekt</b>.</li>
+<li>Kliknij projekt lub folder w nim prawym przyciskiem, aby użyć poleceń <b>Dodaj folder</b>, <b>Dodaj pliki...</b>, <b>Dodaj pliki z katalogu...</b>, <b>Dodaj bieżący dokument</b>, <b>Zmień nazwę</b>, <b>Przenieś w górę</b>, <b>Przenieś w dół</b> i <b>Usuń</b>.</li>
+<li>Foldery w projekcie to tylko grupy: nie muszą odpowiadać folderom na dysku.</li>
+</ul>
+<div class="callout warn"><p>W Windows NotepadEX pyta, zanim otworzy plik obszaru roboczego z udziału sieciowego (<code>\\server\share</code>), ponieważ jego otwarcie loguje Cię do tego serwera. Zobacz <a href="/docs/files/sessions-and-backup/#network-paths">Ścieżki sieciowe</a>.</p></div>
+
+<h2>Pozostałe panele</h2>
+<p>Obszar roboczy i panele projektów sąsiadują z panelami <b>Lista dokumentów</b>, <b>Mapa dokumentu</b>, <b>Lista funkcji</b>, <b>Historia schowka</b> i <b>Tablica znaków ASCII</b>. Wszystkie można zadokować z dowolnej strony okna lub zostawić jako pływające; zobacz <a href="/docs/files/windows-and-tabs/#panels">Panele</a>.</p>
+<figure><img src="/docs-img/panel-document-list.webp" alt="Panel Lista dokumentów z listą otwartych dokumentów, ich nazwami i rozszerzeniami"><figcaption>Panel Lista dokumentów.</figcaption></figure>

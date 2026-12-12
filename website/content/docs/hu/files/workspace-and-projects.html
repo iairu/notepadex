@@ -1,0 +1,48 @@
+<!--
+title: Mappa munkaterületként és projektpanelek
+nav: Munkaterület és projektek
+seo: Mappa munkaterületként és projektpanelek
+description: Mappa megnyitása munkaterületként fájlok böngészéséhez, létrehozásához, átnevezéséhez és törléséhez, vagy fájlok csoportosítása projektpanelen.
+-->
+<p>A NotepadEX kétféleképpen tartja kéznél egy projekt fájljait. A <b>Mappa munkaterületként</b> a lemezen lévő mappákat faként mutatja. A három <b>Projektpanel</b> munkaterületeket tartalmaz: fájllistákat, amelyeket Ön állít össze, bárhol is legyenek a fájlok.</p>
+<figure><img src="/docs-img/panel-workspace-map.webp" alt="A Mappa munkaterületként panel egy projekt mappáival és fájljaival a szerkesztő bal oldalán"><figcaption>A Mappa munkaterületként panel.</figcaption></figure>
+
+<h2>Mappa megnyitása munkaterületként</h2>
+<div class="os">
+<div data-os="windows,mac,linux" data-label="Asztali">
+<ol class="steps" data-howto="Mappa megnyitása munkaterületként a NotepadEX-ben">
+<li>Válassza a <b>Fájl &gt; Mappa megnyitása munkaterületként...</b> parancsot, vagy húzzon egy mappát az ablakra.</li>
+<li>Válassza ki a mappát. Megnyílik a <b>Mappa munkaterületként</b> panel a mappa fájával.</li>
+<li>Kattintson duplán egy fájlra a megnyitásához. További mappákat ugyanígy nyithat meg: mindegyik a fa egy újabb gyökere lesz.</li>
+</ol>
+<p>Terminálból a <code>notepadex -openFoldersAsWorkspace ~/src/app</code> ugyanezt teszi. Kattintson jobb gombbal egy fülre, és válassza a <b>Megnyitás máshol &gt; Tartalmazó mappa megnyitása munkaterületként</b> parancsot, hogy a fájl mappáját hozzáadja.</p>
+</div><!-- /panel -->
+<div data-os="web" data-label="Webalkalmazás">
+<p>A webalkalmazás nem tudja olvasni a számítógépe mappáit, ezért ott a Mappa munkaterületként nem érhető el. Egyes fájlokat a <b>Fájl &gt; Megnyitás...</b> paranccsal nyithat meg.</p>
+</div><!-- /panel -->
+</div><!-- /os -->
+<p>Azt, hogy az ablakra húzott mappa munkaterületként nyíljon-e meg, vagy az összes fájlja megnyíljon, a <b>Beállítások &gt; Gépház &gt; Alapértelmezett mappa</b> oldalon állíthatja be.</p>
+
+<h2>Fájlok létrehozása, átnevezése és törlése</h2>
+<p>A Notepad++ panelje csak böngészésre való. A NotepadEX-ben kattintson jobb gombbal egy mappára vagy fájlra a fában, és ezeket találja:</p>
+<ul>
+<li><b>New File...</b> és <b>New Folder...</b>: a kattintott mappán belül jön létre;</li>
+<li><b>Átnevezés...</b> és <b>Törlés</b> (a fülön megnyitott fájl vele együtt átnevezésre kerül);</li>
+<li><b>Teljes elérési út másolása</b> és <b>Fájlnév másolása</b>;</li>
+<li><b>Open Terminal Here</b>: abban a mappában nyitja meg a <a href="/docs/code/terminal/">terminált</a>;</li>
+<li><b>Reveal in File Manager</b>: megmutatja az Intézőben, a Finderben vagy a fájlkezelőjében.</li>
+</ul>
+<p>Git-tárolóban a nevek színe a <a href="/docs/code/git/">git-állapotukat</a> jelzi, ahogy a Zedben és a VS Code-ban. A szimbolikus linkeket csak akkor követi, ha a <b>Gépház &gt; Egyéb</b> oldalon ez engedélyezve van.</p>
+
+<h2>Projektpanelek</h2>
+<p>A <b>Nézet &gt; Projekt &gt; 1. projektpanel</b> (a 2. és a 3. ugyanígy működik) egy panelt nyit meg, amely egy munkaterület-fájlt tartalmaz a Notepad++ formátumában, így a Notepad++-ban készült munkaterületek változatlanul megnyílnak.</p>
+<ul>
+<li>A panel <b>Munkaterület</b> menüjében található az <b>Új munkaterület</b>, a <b>Munkaterület megnyitása...</b>, a <b>Munkaterület újratöltése</b>, a <b>Mentés</b>, a <b>Mentés másként...</b>, a <b>Másolat mentése...</b> és az <b>Új projekt hozzáadása</b>.</li>
+<li>Kattintson jobb gombbal egy projektre vagy egy benne lévő mappára a következőkért: <b>Mappa hozzáadása</b>, <b>Fájlok hozzáadása...</b>, <b>Mappa fájljainak hozzáadása...</b>, <b>Add Current Document</b>, <b>Átnevezés</b>, <b>Mozgatás feljebb</b>, <b>Mozgatás lejjebb</b> és <b>Eltávolítás</b>.</li>
+<li>A projekten belüli mappák csak csoportok: nem kell, hogy a lemezen lévő mappáknak feleljenek meg.</li>
+</ul>
+<div class="callout warn"><p>Windowson a NotepadEX rákérdez, mielőtt megnyitna egy hálózati megosztáson (<code>\\server\share</code>) lévő munkaterület-fájlt, mert a megnyitás bejelentkezteti Önt arra a szerverre. Lásd: <a href="/docs/files/sessions-and-backup/#network-paths">Hálózati útvonalak</a>.</p></div>
+
+<h2>A többi panel</h2>
+<p>A Mappa munkaterületként és a projektpanelek mellett ott van a <b>Dokumentumlista</b>, a <b>Dokumentumtérkép</b>, a <b>Függvénylista</b>, a <b>Vágólap-előzmények</b> és az <b>ASCII-karakterek beillesztése</b> panel. Mindegyik dokkolható az ablak bármely oldalára, vagy lebeghet; lásd: <a href="/docs/files/windows-and-tabs/#panels">Panelek</a>.</p>
+<figure><img src="/docs-img/panel-document-list.webp" alt="A Dokumentumlista panel a megnyitott dokumentumok listájával, a nevükkel és kiterjesztésükkel"><figcaption>A Dokumentumlista panel.</figcaption></figure>

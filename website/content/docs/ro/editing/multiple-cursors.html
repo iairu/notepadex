@@ -1,0 +1,42 @@
+<!--
+title: Cursoare multiple și editare pe coloane
+nav: Cursoare multiple
+seo: Cursoare multiple și editare pe coloane
+description: Editează mai multe locuri deodată: cursoare cu Ctrl+clic, toate aparițiile unui cuvânt, selecții pe coloană și Editorul de coloane.
+-->
+<p>NotepadEX poate scrie, șterge și lipi în mai multe locuri deodată. Există trei moduri de a obține mai multe cursoare: le adaugi cu clic, selectezi aparițiile unui cuvânt sau selectezi un dreptunghi de text.</p>
+
+<h2>Adaugă cursoare cu mouse-ul</h2>
+<p>Ține apăsat <kbd>Ctrl</kbd> și dă clic ca să adaugi un cursor sau ține apăsat <kbd>Ctrl</kbd> și trage ca să adaugi încă o selecție. Tot ce scrii, ștergi sau lipești se întâmplă apoi la fiecare cursor. Apasă <kbd>Esc</kbd> ca să revii la un singur cursor.</p>
+<p>Pentru asta este nevoie de <b>Preferințe &gt; Editare 2 &gt; Activează editarea multiplă</b>, care este activată implicit.</p>
+
+<h2>Selectează toate aparițiile unui cuvânt</h2>
+<p>Pune cursorul pe un cuvânt sau selectează un text, apoi folosește <b>Editare &gt; Selectare multiplă pentru TOT</b> ca să selectezi toate aparițiile din document sau <b>Editare &gt; Selectare multiplă pentru URMĂTORUL</b> ca să o adaugi pe următoarea de fiecare dată. Fiecare are patru variante: ignoră majusculele și cuvintele întregi, potrivește doar majusculele, potrivește numai cuvântul întreg și potrivește majusculele și cuvintele întregi.</p>
+<ul>
+<li><b>Anulează cea mai recentă selecție multiplă adăugată</b> retrage ultima potrivire adăugată.</li>
+<li><b>Omite selecția curentă și mergi la următoarea selecție multiplă</b> sare peste o potrivire pe care nu o vrei.</li>
+</ul>
+<p>Aceste comenzi nu au taste implicite. Dă-le tastele pe care le știi din alte editoare, cum ar fi <kbd>Ctrl+D</kbd> sau <kbd>Ctrl+Shift+L</kbd>, în <a href="/docs/customize/keyboard-shortcuts/">Setări &gt; Lista combinațiilor de taste</a>.</p>
+<figure><img src="/docs-img/multi-select-all.webp" alt="Un fișier Rust în care toate aparițiile cuvântului item sunt selectate deodată după Selectare multiplă pentru TOT"><figcaption>Selectare multiplă pentru TOT selectează fiecare <code>item</code>; ce scrii le înlocuiește pe toate.</figcaption></figure>
+
+<h2>Selecție pe coloană (dreptunghiulară)</h2>
+<ul>
+<li>Ține apăsat <kbd>Alt</kbd> și trage cu mouse-ul sau ține apăsat <kbd>Alt+Shift</kbd> și folosește tastele săgeți.</li>
+<li><b>Editare &gt; Începe/Termină selecția în modul coloană</b> (<kbd>Alt+Shift+B</kbd>) marchează un colț, apoi celălalt colț după ce muți cursorul.</li>
+<li>Când scrii într-o selecție pe coloană, textul apare pe fiecare linie; o selecție pe coloană goală funcționează ca o coloană de cursoare.</li>
+</ul>
+<figure><img src="/docs-img/column-typing.webp" alt="O coloană de cursoare la începutul a cinci linii, unde tastarea a două bare oblice le comentează pe toate deodată"><figcaption>Tastarea <code>//</code> într-o selecție pe coloană comentează cinci linii deodată.</figcaption></figure>
+
+<h2>Editorul de coloane</h2>
+<p><b>Editare &gt; Editor de coloane</b> (<kbd>Alt+C</kbd>) umple o selecție pe coloană sau fiecare linie de la cursor în jos cu text sau cu numere:</p>
+<ul>
+<li><b>Text de inserat</b> pune același text pe fiecare linie.</li>
+<li><b>Număr de inserat</b> numără crescător: setează numărul inițial, incrementul și de câte ori se repetă fiecare număr, în zecimal, hexazecimal, octal sau binar, cu zerouri sau spații în față.</li>
+</ul>
+<figure><img src="/docs-img/column-editor.webp" alt="Dialogul Column / Multi-Selection Editor cu Number to Insert ales, formatul setat la zecimal și câmpuri pentru numărul inițial, increment, repetare și completare în față"><figcaption>Editorul de coloane.</figcaption></figure>
+
+<h2>Sfaturi</h2>
+<ul>
+<li><kbd>Home</kbd> și <kbd>End</kbd> mută fiecare cursor la începutul sau sfârșitul propriei linii.</li>
+<li>Ca să modifici textul de pe fiecare linie care se potrivește cu un tipar, <a href="/docs/search/find-and-replace/">Înlocuirea</a> cu o <a href="/docs/search/regular-expressions/">expresie regulată</a> este adesea mai rapidă.</li>
+</ul>

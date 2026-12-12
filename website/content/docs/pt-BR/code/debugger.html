@@ -1,0 +1,28 @@
+<!--
+title: Depurador
+seo: Depure programas no NotepadEX com adaptadores
+description: Depure programas no NotepadEX com os adaptadores das extensões do Zed: pontos de interrupção, execução passo a passo, pilha e variáveis.
+-->
+<p>O NotepadEX fala o Debug Adapter Protocol, o mesmo que o VS Code e o Zed usam, e executa os adaptadores de depuração que as extensões do Zed trazem, como os de Python (debugpy), Go (Delve), Rust e C (CodeLLDB) ou JavaScript. Primeiro, instale a extensão da sua linguagem em <b>Extensions &gt; Extensions Manager</b>.</p>
+<figure><img src="/docs-img/debugger.webp" alt="O painel Debugger encaixado embaixo, com o seletor de adaptador de depuração, os botões Continue, Pause, Step Over, Step Into, Step Out e Stop, a pilha de chamadas, as variáveis, os pontos de interrupção e a saída"><figcaption>O painel Debugger, encaixado abaixo do editor.</figcaption></figure>
+
+<h2>Depurar um programa</h2>
+<ol class="steps" data-howto="Depurar um programa no NotepadEX">
+<li>Salve o arquivo: os pontos de interrupção são definidos em arquivos.</li>
+<li>Clique na margem à esquerda de um número de linha, ou use <b>Extensions &gt; Debug &gt; Toggle Breakpoint</b>, para definir um ponto de interrupção (um ponto vermelho).</li>
+<li>Abra <b>Extensions &gt; Debug &gt; Debugger</b>. Escolha o <b>Debug adapter</b>.</li>
+<li>Confira a <b>launch configuration</b>, as configurações do próprio adaptador em JSON. <b>Configuration for Current File</b> preenche uma que executa o arquivo atual.</li>
+<li>Clique em <b>Start</b> (depois, <b>Continue</b>). O programa para no ponto de interrupção e a linha é destacada.</li>
+<li>Avance com <b>Step Over</b>, <b>Step Into</b> e <b>Step Out</b>; <b>Pause</b> e <b>Stop</b> param onde você quiser.</li>
+</ol>
+<figure><img src="/docs-img/debugger-extension.webp" alt="Um arquivo Python pausado em um ponto de interrupção em uma janela flutuante do Debugger, que mostra a pilha de chamadas, as variáveis locais, a lista de pontos de interrupção e a saída do programa"><figcaption>Um programa Python pausado em um ponto de interrupção.</figcaption></figure>
+
+<h2>O que o painel mostra</h2>
+<ul>
+<li><b>Call Stack</b>: as funções que levaram a esta linha; clique em uma para ir até ela.</li>
+<li><b>Variables</b>: as variáveis locais e seus valores, que se expandem em campos e itens.</li>
+<li><b>Breakpoints</b>: todos os pontos de interrupção, para ir até eles ou removê-los.</li>
+<li><b>Output</b>: o que o programa e o adaptador imprimem, com um campo para avaliar uma expressão no programa pausado.</li>
+</ul>
+<p>Os comandos também estão na paleta como <b>Debug: …</b> e podem receber teclas no Mapa de atalhos, como <kbd>F9</kbd> para pontos de interrupção e <kbd>F10</kbd> e <kbd>F11</kbd> para avançar.</p>
+<div class="callout"><p>O depurador é novo e cobre o básico: pontos de interrupção em linhas, execução passo a passo, a pilha de chamadas e as variáveis. Pontos de interrupção condicionais e expressões de inspeção ainda não existem. Ele precisa do programa para desktop.</p></div>

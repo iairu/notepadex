@@ -1,0 +1,50 @@
+<!--
+title: Die Web-App
+seo: Die NotepadEX-Web-App: im Browser
+description: NotepadEX im Browser unter notepadex.com/app nutzen, auf Computer oder Smartphone installieren, offline arbeiten und die Unterschiede zum Desktop kennen.
+-->
+<p>Die NotepadEX-Web-App ist das Desktop-Programm, kompiliert zu WebAssembly. Sie hat dieselben Menüs, Dialoge, Tastenkürzel, dieselbe Syntaxhervorhebung, Suche, Makros, Themes und Befehlspalette und läuft vollständig in Ihrem Browser: Ihr Text wird an keinen Server gesendet. Öffnen Sie sie unter <a href="/app/">notepadex.com/app</a>.</p>
+<figure><img src="/docs-img/web-app-desktop.webp" alt="Vier Ansichten der NotepadEX-Web-App in einem Desktop-Browser: der Editor, das Menü Datei, der Suchdialog und das Fenster Optionen"><figcaption>Die Web-App in einem Desktop-Browser, mit denselben Dialogen wie das Desktop-Programm.</figcaption></figure>
+
+<h2>Als App installieren</h2>
+<p>Nach der Installation hat die Web-App ein eigenes Fenster und Symbol und öffnet sich ohne die Adressleiste des Browsers. Außerdem funktioniert sie nach dem ersten Besuch offline.</p>
+<div class="os">
+<div data-os="windows,linux" data-label="Windows und Linux">
+<p>Öffnen Sie in Chrome oder Edge <a href="/app/">notepadex.com/app</a> und klicken Sie auf das Installationssymbol am rechten Ende der Adressleiste, oder verwenden Sie das Browsermenü: <b>Streamen, speichern und teilen &gt; Seite als App installieren</b> in Chrome, <b>Apps &gt; Diese Website als App installieren</b> in Edge.</p>
+<p>Die installierte App lässt sich unter <b>Öffnen mit</b> für Textdateien wie .txt, .md, .json und Quelldateien auswählen.</p>
+</div><!-- /panel -->
+<div data-os="mac">
+<p>Öffnen Sie in Safari <a href="/app/">notepadex.com/app</a> und wählen Sie <b>Ablage &gt; Zum Dock hinzufügen</b>. In Chrome verwenden Sie das Installationssymbol in der Adressleiste.</p>
+</div><!-- /panel -->
+<div data-os="web" data-label="iPhone, iPad und Android">
+<p><b>iPhone und iPad:</b> Öffnen Sie die Seite in Safari, tippen Sie auf die Teilen-Schaltfläche und dann auf <b>Zum Home-Bildschirm</b>.</p>
+<p><b>Android:</b> Öffnen Sie die Seite in Chrome, tippen Sie auf das Menü und dann auf <b>Zum Startbildschirm hinzufügen</b> oder <b>App installieren</b>.</p>
+<figure><img src="/docs-img/web-app-phone.webp" alt="Drei Screenshots der NotepadEX-Web-App auf einem Smartphone im Querformat: ein langes Dokument, die Zeilennummern und das Menü Einstellungen"><figcaption>Auf dem Smartphone passen sich Menüs, Symbolleiste und Editor an den Bildschirm an.</figcaption></figure>
+</div><!-- /panel -->
+</div><!-- /os -->
+
+<h2>Dateien öffnen und speichern</h2>
+<p>Eine Webseite kann Ihre Ordner nicht von sich aus lesen oder beschreiben. In der Web-App gilt:</p>
+<ul>
+<li><b>Datei &gt; Öffnen</b> zeigt die Dateiauswahl des Browsers und liest die gewählten Dateien in die App ein. Sie können Dateien auch auf die Seite ziehen.</li>
+<li><b>Datei &gt; Speichern</b> lädt die Datei herunter. In einer App auf dem Home-Bildschirm von iPhone oder iPad öffnet es das Teilen-Menü, wo <b>In Dateien sichern</b> sie in einem Ordner oder in iCloud Drive ablegt.</li>
+<li>Die geöffneten Dokumente, gespeichert oder nicht, bleiben im Speicher des Browsers und sind beim nächsten Besuch wieder da.</li>
+</ul>
+<div class="callout warn"><p><b>Der Browserspeicher kann gelöscht werden.</b> Wenn Sie die Websitedaten löschen oder ein privates Fenster verwenden, sind die dort gehaltenen Dokumente weg. Speichern Sie die, die Sie brauchen, oder schalten Sie den <a href="/docs/sync/dropbox-sync/">Dropbox-Sync</a> ein, um sie auf jedem Gerät zu haben.</p></div>
+
+<h2>Was die Web-App nicht hat</h2>
+<p>Einige Funktionen brauchen einen echten Computer darunter und sind daher nur im Desktop-Programm verfügbar:</p>
+<ul>
+<li>Terminal, Tasks und Debugger;</li>
+<li>Language Server, Git, Formatierer und der lokale Verlauf;</li>
+<li>Notepad++-Plugins und Erweiterungen, die Code ausführen;</li>
+<li>mehrere Fenster, das Symbol im Infobereich und die Dateiüberwachung;</li>
+<li>der MCP-Server für KI-Assistenten.</li>
+</ul>
+<p>Der Bildbetrachter öffnet PNG-, BMP- und ICO-Dateien im Browser. Alles andere, darunter PDF-Betrachter, Markdown-Vorschau, Vergleich (außer mit dem letzten Commit), Makros, benutzerdefinierte Sprachen, Stile konfigurieren, Tastenkombinationen verwalten und Dropbox-Sync, funktioniert genauso.</p>
+
+<h2>Updates</h2>
+<p>Die Web-App liefert immer das neueste Release aus. Laden Sie die Seite neu oder schließen und öffnen Sie die installierte App, um eine neue Version zu laden; die Kopie für die Offline-Nutzung wird dabei gleich mit ersetzt.</p>
+
+<h2>Selbst hosten</h2>
+<p>Jedes Release enthält auf der <a href="/downloads/">Download-Seite</a> <b>Web-App (.zip)</b>: statische Dateien für einen beliebigen Webserver, zum Beispiel im Firmennetz. Liefern Sie sie über HTTPS aus, damit die Offline-Kopie und die Installation funktionieren.</p>

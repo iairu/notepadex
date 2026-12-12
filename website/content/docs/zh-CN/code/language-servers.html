@@ -1,0 +1,95 @@
+<!--
+title: 语言服务器
+seo: 语言服务器 (LSP)：自动补全、重命名
+description: NotepadEX 运行语言服务器，提供自动补全、悬停提示、定义、引用、重命名、代码操作、内联提示和诊断，并能自动安装它们。
+-->
+<p>语言服务器是深入理解某种语言的程序：它知道函数在哪里定义、变量是什么类型，以及哪些行有错误。NotepadEX 会像 Zed 和 VS Code 一样，为当前标签页中的文件启动合适的语言服务器，并在第一次使用时自动为你安装。它支持大约 70 种服务器，从 rust-analyzer 和 clangd 到 Pyright、gopls 和 TypeScript 服务器。</p>
+<figure><img src="/docs-img/lsp-completion.webp" alt="一个 Go 文件，某个错误带有下划线，工具提示中显示错误信息，并打开了 gopls 的补全列表"><figcaption>Go 文件中的 gopls：诊断、诊断的工具提示以及补全。</figcaption></figure>
+
+<h2>无需任何操作即可获得的功能</h2>
+<ul>
+<li><b>诊断：</b>错误和警告以波浪线标出；将鼠标停在上面即可查看。状态栏会统计它们的数量。</li>
+<li><b>悬停提示：</b>将鼠标停在某个名称上，可以查看其类型和文档。</li>
+<li>输入时或按 <kbd>Ctrl+Space</kbd> 时的<b>自动补全</b>，以及输入 <code>(</code> 和 <code>,</code> 之后的<b>参数提示</b>。</li>
+<li><b>转到定义：</b>按住 <kbd>Ctrl</kbd> 点击某个名称。</li>
+<li>光标所在符号的其他出现位置会被高亮显示。</li>
+<li><a href="/docs/code/outline-and-breadcrumbs/">函数列表、导航路径</a>和折叠都使用服务器对文件的分析结果。</li>
+</ul>
+
+<h2>命令</h2>
+<p>其余功能位于<b>插件 &gt; Language Server</b>（Notepad++ 存放插件所添加功能的地方），也可以在命令面板中通过 <b>Language Server: …</b> 使用。</p>
+<table>
+<thead><tr><th>命令</th><th>作用</th></tr></thead>
+<tbody>
+<tr><td>Go to Definition、Declaration、Type Definition、Implementation</td><td>跳转到相应位置；如果有多个位置，则在搜索结果面板中列出</td></tr>
+<tr><td>Find All References</td><td>在搜索结果面板中按文件分组列出所有使用位置</td></tr>
+<tr><td>Go to Symbol in Document / in Project</td><td>在命令面板中使用 <code>@</code>（本文件的大纲）或 <code>#</code>（整个项目的符号）</td></tr>
+<tr><td>Show Calls To / From、Show Supertypes / Subtypes</td><td>调用层次结构和类型层次结构</td></tr>
+<tr><td>Rename Symbol</td><td>在整个项目中重命名；未打开的文件会被打开但不保存，方便你检查修改并撤消</td></tr>
+<tr><td>Code Actions</td><td>快速修复、重构以及该行的 Code Lens</td></tr>
+<tr><td>Organize Imports、Format Document、Format Selection</td><td>作为一个撤消步骤应用</td></tr>
+<tr><td>Show Parameter Info</td><td>显示签名，当前参数以粗体显示</td></tr>
+<tr><td>Expand Selection、Shrink Selection</td><td>将选区扩大到外围的表达式、语句、代码块……</td></tr>
+<tr><td>Open Link at Caret</td><td>打开服务器在文档中找到的链接</td></tr>
+<tr><td>Show Problems</td><td>在搜索结果面板中列出项目中的所有错误和警告</td></tr>
+<tr><td>Inlay Hints、Semantic Highlighting、Code Lenses、Format on Save</td><td>开关选项；提示和 Code Lens 显示在所在行的末尾之后</td></tr>
+</tbody>
+</table>
+<figure><img src="/docs-img/lsp-symbols-inlay.webp" alt="Rust 函数调用之后显示参数类型的内联提示，以及输入 @ 后命令面板列出的文件符号"><figcaption>内联提示，以及在命令面板中用 <code>@</code> 查看文件的符号。</figcaption></figure>
+
+<h2>服务器是如何安装的</h2>
+<p>当你打开一个文件，而它的服务器不在你的电脑上时，NotepadEX 会在后台安装一次，准备好后再启动它。状态栏会显示进度。</p>
+<table>
+<thead><tr><th>类型</th><th>方式</th><th>示例</th></tr></thead>
+<tbody>
+<tr><td>直接下载</td><td>从服务器的 GitHub releases 下载适用于你的系统的最新版本</td><td>rust-analyzer、clangd、lua-language-server、texlab、Eclipse JDT LS</td></tr>
+<tr><td>npm</td><td>用 npm 安装。如果电脑上没有 Node.js，NotepadEX 会先下载一份自用的 Node.js LTS</td><td>Pyright，TypeScript、HTML、CSS 和 JSON 服务器，bash-language-server、ESLint、Tailwind CSS</td></tr>
+<tr><td>go、cargo、pip、gem、dotnet</td><td>如果你的电脑上有相应的工具链，就由它来安装</td><td>gopls、ruby-lsp、cmake-language-server、OmniSharp</td></tr>
+<tr><td>手动安装</td><td>状态栏会提示需要安装什么</td><td>Haskell (ghcup)、OCaml (opam)、Swift（随工具链附带）</td></tr>
+</tbody>
+</table>
+<p>服务器保存在设置文件夹的 <code>lsp-servers</code> 中。<code>PATH</code> 中已有的服务器始终优先于下载的服务器，因此会使用你自己安装的版本。如果想改为按需安装，请设置 <code>"auto_install": false</code>（见下文），然后在命令面板中使用 <b>Language Server: Install for This Language</b>。</p>
+<p>有些服务器会与主服务器同时运行：ESLint、Tailwind CSS 和 Biome 与 TypeScript 服务器一起运行，Ruff 与 Pyright 一起运行。ESLint、Tailwind CSS 和 Biome 只在包含其配置文件的项目中启动。</p>
+
+<h2>设置：lsp.json</h2>
+<p><b>插件 &gt; Language Server &gt; Settings (lsp.json)</b>，或命令面板中的 <b>Language Server: Settings</b>，会打开设置文件夹中的 <code>lsp.json</code>。你可以在其中关闭服务器、修改它们的命令行、传递设置，以及为其他语言添加服务器：</p>
+<pre><code>{
+  "format_on_save": true,
+  "inlay_hints": true,
+  "semantic_tokens": false,
+  "code_lens": false,
+  "auto_install": true,
+  "servers": {
+    "pyright": { "enabled": false },
+    "rust-analyzer": { "settings": { "rust-analyzer": { "checkOnSave": true } } },
+    "my-tcl": { "command": "/opt/tcl-ls", "args": ["--stdio"], "languages": ["tcl"] }
+  },
+  "languages": { "python": ["pylsp"] }
+}</code></pre>
+<ul>
+<li><code>servers.&lt;name&gt;.enabled</code> 用于关闭某个服务器。</li>
+<li><code>command</code> 和 <code>args</code> 用于以你自己的方式启动服务器，或者添加 NotepadEX 不认识的服务器。</li>
+<li><code>settings</code> 会传递给服务器，与 VS Code 或 Zed 的设置相同。</li>
+<li><code>languages</code> 按顺序指定某种语言使用哪些服务器。</li>
+</ul>
+<p>Zed 扩展也可以提供语言服务器；参见 <a href="/docs/extensions/zed-extensions/">Zed 扩展</a>。</p>
+
+<h2>平台说明</h2>
+<div class="os">
+<div data-os="windows">
+<p>对于 WSL 发行版中的文件，NotepadEX 会使用你的登录 shell 的 <code>PATH</code>，启动安装<i>在该发行版中</i>的服务器。参见 <a href="/docs/code/wsl/">WSL</a>。</p>
+</div><!-- /panel -->
+<div data-os="mac,linux" data-label="macOS 和 Linux">
+<p>优先使用 <code>PATH</code> 中的服务器。从程序坞或应用程序菜单启动的应用，得到的 <code>PATH</code> 可能比终端中的短；如果找不到你安装在 <code>~/.cargo/bin</code>、<code>~/go/bin</code> 中或用 nvm 安装的服务器，请在 <code>lsp.json</code> 中将其完整路径填写为 <code>command</code>，或者从终端启动 NotepadEX。</p>
+</div><!-- /panel -->
+<div data-os="web">
+<p>网页版没有语言服务器：浏览器无法启动程序。不过语法高亮、基于语法树的函数列表和单词补全仍然可用。</p>
+</div><!-- /panel -->
+</div><!-- /os -->
+
+<h2>遇到问题时</h2>
+<ul>
+<li>状态栏会显示服务器的名称和状态。如果提示某个服务器未安装，请按照提示操作，或者运行 <b>Language Server: Install for This Language</b>。</li>
+<li>许多服务器需要知道项目的根目录才能正常工作：请用<b>文件 &gt; 打开文件夹作为工作区</b>打开项目文件夹，或者将文件放在其 git 仓库中。</li>
+<li>命令面板中的 <b>Language Server: Restart</b> 会重启该文件的服务器。</li>
+</ul>

@@ -1,0 +1,53 @@
+<!--
+title: Overstappen van Notepad++
+seo: Overstappen van Notepad++ naar NotepadEX
+description: Wat hetzelfde blijft als je van Notepad++ naar NotepadEX overstapt, wat NotepadEX toevoegt, hoe je thema's, macro's en UDL's meeneemt en wat anders werkt.
+-->
+<p>NotepadEX begon als een port van Notepad++ naar Rust: elk menu-item, elk dialoogvenster en elke pagina van Voorkeuren is gebouwd uit de eigen resourcebestanden van Notepad++, zodat de knoppen en opties staan waar je ze kent. Ken je Notepad++, dan ken je het grootste deel van NotepadEX al.</p>
+
+<h2>Wat hetzelfde blijft</h2>
+<ul>
+<li><b>Menu's en sneltoetsen.</b> Bestand, Bewerken, Zoeken, Beeld, Tekenset, Syntaxis, Instellingen, Gereedschap, Macro, Uitvoeren, Plugins en Vensters hebben dezelfde items en dezelfde standaardtoetsen.</li>
+<li><b>Dialoogvensters.</b> Zoeken, Vervangen, Zoeken in bestanden, Markeren, de Kolombewerker, Voorkeuren, de Stijlconfigurator, de Sneltoetsen-mapper en het dialoogvenster Aangepaste syntaxis.</li>
+<li><b>Bestanden.</b> <code>config.xml</code>, <code>shortcuts.xml</code>, <code>stylers.xml</code> en thema's, <code>langs.xml</code>, <code>userDefineLangs</code> en sessiebestanden hebben de indeling van Notepad++.</li>
+<li><b>Talen.</b> Alle talen van Notepad++ en de vertalingen van de interface (ongeveer 90).</li>
+<li><b>De opdrachtregel.</b> Elke schakeloptie van Notepad++, zoals <code>-n</code>, <code>-l</code>, <code>-ro</code>, <code>-multiInst</code> en <code>-settingsDir</code>. Zie <a href="/docs/getting-started/command-line/">Opdrachtregel</a>.</li>
+<li><b>Plugins.</b> Op Windows worden plugin-DLL's van Notepad++ geladen en installeert Plugin-beheer ze. Zie <a href="/docs/extensions/notepad-plus-plus-plugins/">Notepad++-plugins</a>.</li>
+</ul>
+
+<h2>Wat NotepadEX toevoegt</h2>
+<table>
+<thead><tr><th>Functie</th><th>Waar</th></tr></thead>
+<tbody>
+<tr><td>macOS, Linux en een web-app</td><td><a href="/docs/getting-started/install/">Installeren</a>, <a href="/docs/getting-started/web-app/">De web-app</a></td></tr>
+<tr><td>Opdrachtenpalet dat ook elke instelling vindt</td><td><kbd>Ctrl+Shift+P</kbd>, <a href="/docs/customize/title-bar-and-palette/">Titelbalk en palet</a></td></tr>
+<tr><td>Language servers: aanvulling, hover-informatie, naar definitie gaan, hernoemen, diagnostiek</td><td><a href="/docs/code/language-servers/">Language servers</a></td></tr>
+<tr><td>Tree-sitter-syntaxismarkering en outlines, breadcrumbs</td><td><a href="/docs/code/syntax-highlighting/">Syntaxismarkering</a>, <a href="/docs/code/outline-and-breadcrumbs/">Outline en breadcrumbs</a></td></tr>
+<tr><td>Terminal, taken en runnables, debugger</td><td><a href="/docs/code/terminal/">Terminal</a>, <a href="/docs/code/tasks/">Taken</a>, <a href="/docs/code/debugger/">Debugger</a></td></tr>
+<tr><td>Git in de marge en een Git-paneel</td><td><a href="/docs/code/git/">Git</a></td></tr>
+<tr><td>Naast elkaar vergelijken en een lokale geschiedenis van elke opslag</td><td><a href="/docs/code/compare/">Vergelijken</a>, <a href="/docs/files/local-history/">Lokale geschiedenis</a></td></tr>
+<tr><td>Afbeeldingsviewer, pdf-viewer en Markdown-voorbeeld</td><td><a href="/docs/files/image-and-pdf-viewers/">Viewers</a>, <a href="/docs/files/markdown-preview/">Markdown-voorbeeld</a></td></tr>
+<tr><td>Dropbox-synchronisatie van geopende documenten en sessies</td><td><a href="/docs/sync/dropbox-sync/">Dropbox-synchronisatie</a></td></tr>
+<tr><td>MCP-server voor Claude en andere AI-assistenten</td><td><a href="/docs/integrations/claude-mcp/">Claude en MCP</a></td></tr>
+<tr><td>Zed-extensies: thema's, pictogramthema's, talen, language servers, debug-adapters</td><td><a href="/docs/extensions/zed-extensions/">Zed-extensies</a></td></tr>
+<tr><td>WSL-ondersteuning, tabbladen slepen tussen vensters, panelen overal koppelen</td><td><a href="/docs/code/wsl/">WSL</a>, <a href="/docs/files/windows-and-tabs/">Vensters en tabbladen</a></td></tr>
+</tbody>
+</table>
+
+<h2>Neem je Notepad++-instellingen mee</h2>
+<ol class="steps" data-howto="Je Notepad++-instellingen overzetten naar NotepadEX">
+<li><b>Thema's:</b> <b>Instellingen &gt; Importeren &gt; Stijlthema's importeren</b> en kies het .xml-bestand van het thema; selecteer het daarna in <b>Instellingen &gt; Stijlconfigurator</b>.</li>
+<li><b>Aangepaste syntaxissen:</b> klik in <b>Syntaxis &gt; Aangepaste syntaxis &gt; Aangepaste syntaxismarkering ontwerpen</b> op <b>Importeren</b>, of kopieer de .xml-bestanden naar de map <code>userDefineLangs</code> in de instellingenmap van NotepadEX (<b>Syntaxis &gt; Aangepaste syntaxis &gt; Map met aangepaste syntaxissen openen</b>).</li>
+<li><b>Macro's en Uitvoeren-opdrachten:</b> kopieer de delen <code>&lt;Macros&gt;</code> en <code>&lt;UserDefinedCommands&gt;</code> uit de <code>shortcuts.xml</code> van Notepad++ (in <code>%APPDATA%\Notepad++</code>) naar de <code>shortcuts.xml</code> van NotepadEX, terwijl NotepadEX gesloten is.</li>
+<li><b>Plugins (Windows):</b> installeer ze opnieuw via <b>Plugins &gt; Plugin-beheer</b>, of met <b>Instellingen &gt; Importeren &gt; Plugins importeren</b>.</li>
+</ol>
+
+<h2>Wat anders werkt</h2>
+<p>NotepadEX is een nieuw programma, en een paar dingen werken anders dan in Notepad++:</p>
+<ul>
+<li><b>Reguliere expressies</b> gebruiken een Rust-engine in plaats van Boost. Vervangen accepteert de notatie van Boost (<code>\U</code>, <code>\L</code>, <code>\E</code>, voorwaarden), maar een paar zoekconstructies die alleen Boost kent, werken anders. Zie <a href="/docs/search/regular-expressions/">Reguliere expressies</a>.</li>
+<li><b>Afdrukken</b> opent een afdrukpagina in je browser in plaats van het afdrukvenster van Windows. Zie <a href="/docs/files/printing/">Afdrukken</a>.</li>
+<li><b>Sessies</b> bewaren de tekst, de cursor, de tekenset en het regeleinde van elk document, maar nog niet de samengevouwen blokken, bladwijzers of de gesplitste weergave.</li>
+<li><b>Rechts-naar-links en complexe schriften</b>, zoals Arabische en Indiase tekst, worden nog niet goed gevormd weergegeven.</li>
+</ul>
+<p>De <a href="/compare/">functievergelijking</a> noemt elk openstaand verschil met Notepad++ en Zed, met de status ervan.</p>

@@ -1,0 +1,63 @@
+<!--
+title: Biểu thức chính quy
+seo: Biểu thức chính quy cho tìm và thay thế
+description: Dùng biểu thức chính quy trong Tìm, Thay thế và Tìm trong các tệp của NotepadEX: cú pháp, nhóm bắt, đổi hoa thường và điều kiện, kèm ví dụ.
+-->
+<p>Chọn <b>Biểu thức chính quy</b> trong <b>Chế độ tìm kiếm</b> của hộp thoại Tìm để tìm theo mẫu. NotepadEX dùng một bộ máy biểu thức chính quy viết bằng Rust, hỗ trợ look-around và tham chiếu ngược, và đọc văn bản thay thế theo cùng định dạng với Notepad++.</p>
+
+<h2>Cơ bản</h2>
+<table>
+<thead><tr><th>Mẫu</th><th>Khớp với</th></tr></thead>
+<tbody>
+<tr><td><code>.</code></td><td>Bất kỳ ký tự nào trừ ngắt dòng (khớp mọi ký tự khi bật <b>. khớp cả dòng mới</b>)</td></tr>
+<tr><td><code>\d</code>, <code>\w</code>, <code>\s</code></td><td>Một chữ số, một ký tự từ, một dấu cách, tab hoặc ngắt dòng</td></tr>
+<tr><td><code>\D</code>, <code>\W</code>, <code>\S</code></td><td>Bất cứ thứ gì ngoài các loại trên</td></tr>
+<tr><td><code>[abc]</code>, <code>[^abc]</code>, <code>[a-z]</code></td><td>Một trong các ký tự, không phải ký tự nào trong số đó, một khoảng</td></tr>
+<tr><td><code>*</code>, <code>+</code>, <code>?</code>, <code>{2,5}</code></td><td>Không hoặc nhiều lần, một hoặc nhiều lần, tùy chọn, từ hai đến năm lần; thêm <code>?</code> để khớp ít nhất có thể</td></tr>
+<tr><td><code>^</code>, <code>$</code></td><td>Đầu và cuối một dòng</td></tr>
+<tr><td><code>\b</code></td><td>Ranh giới từ</td></tr>
+<tr><td><code>(…)</code>, <code>(?&lt;name&gt;…)</code>, <code>(?:…)</code></td><td>Một nhóm đánh số, một nhóm có tên, một nhóm không bắt</td></tr>
+<tr><td><code>a|b</code></td><td>Một trong hai</td></tr>
+<tr><td><code>(?=…)</code>, <code>(?!…)</code>, <code>(?&lt;=…)</code>, <code>(?&lt;!…)</code></td><td>Theo sau là, không theo sau là, đứng trước là, không đứng trước là</td></tr>
+<tr><td><code>\1</code></td><td>Lặp lại đúng văn bản của nhóm 1</td></tr>
+<tr><td><code>(?i)</code></td><td>Bỏ qua hoa thường từ đây trở đi</td></tr>
+<tr><td><code>\r</code>, <code>\n</code>, <code>\t</code>, <code>\x{263A}</code></td><td>Về đầu dòng, xuống dòng, tab, một ký tự theo mã</td></tr>
+</tbody>
+</table>
+
+<h2>Văn bản thay thế</h2>
+<table>
+<thead><tr><th>Trong Thay bằng</th><th>Chèn vào</th></tr></thead>
+<tbody>
+<tr><td><code>$1</code>, <code>\1</code>, <code>${1}</code></td><td>Nhóm 1</td></tr>
+<tr><td><code>${name}</code>, <code>$+{name}</code></td><td>Một nhóm có tên</td></tr>
+<tr><td><code>$0</code>, <code>$&amp;</code></td><td>Toàn bộ kết quả khớp</td></tr>
+<tr><td><code>$$</code></td><td>Một dấu đô la</td></tr>
+<tr><td><code>\n</code>, <code>\r</code>, <code>\t</code></td><td>Xuống dòng, về đầu dòng, tab</td></tr>
+<tr><td><code>\U</code> … <code>\E</code>, <code>\L</code> … <code>\E</code></td><td>Chữ hoa hoặc chữ thường cho đến <code>\E</code></td></tr>
+<tr><td><code>\u</code>, <code>\l</code></td><td>Ký tự tiếp theo ở dạng chữ hoa hoặc chữ thường</td></tr>
+<tr><td><code>(?1yes:no)</code></td><td><code>yes</code> nếu nhóm 1 khớp, nếu không thì <code>no</code></td></tr>
+</tbody>
+</table>
+
+<h2>Ví dụ</h2>
+<table>
+<thead><tr><th>Việc cần làm</th><th>Tìm gì</th><th>Thay bằng</th></tr></thead>
+<tbody>
+<tr><td>Xóa khoảng trắng ở cuối dòng</td><td><code>[ \t]+$</code></td><td>(để trống)</td></tr>
+<tr><td>Xóa dòng trống</td><td><code>^\s*\r?\n</code></td><td>(để trống)</td></tr>
+<tr><td>Đổi "họ, tên" thành "tên họ"</td><td><code>(\w+), (\w+)</code></td><td><code>$2 $1</code></td></tr>
+<tr><td>Chuyển 2026-12-31 thành 31.12.2026</td><td><code>(\d{4})-(\d{2})-(\d{2})</code></td><td><code>$3.$2.$1</code></td></tr>
+<tr><td>Viết hoa từ đầu tiên của mỗi dòng</td><td><code>^(\w)</code></td><td><code>\u$1</code></td></tr>
+<tr><td>Chuyển tên thẻ HTML thành chữ thường</td><td><code>&lt;(/?)(\w+)</code></td><td><code>&lt;$1\L$2</code></td></tr>
+<tr><td>Bao mỗi dòng trong dấu nháy kèm dấu phẩy</td><td><code>^(.*)$</code></td><td><code>"$1",</code></td></tr>
+<tr><td>Tìm các dòng không chứa TODO</td><td><code>^(?!.*TODO).*$</code></td><td></td></tr>
+<tr><td>Tìm một từ bị viết lặp hai lần</td><td><code>\b(\w+)\s+\1\b</code></td><td><code>$1</code></td></tr>
+</tbody>
+</table>
+
+<h2>Khác biệt so với Notepad++</h2>
+<p>Notepad++ dùng bộ máy Boost. NotepadEX đọc cùng định dạng thay thế, kể cả đổi hoa thường và điều kiện, và cú pháp tìm kiếm thông dụng cũng giống nhau. Một vài cấu trúc chỉ có ở Boost không được hỗ trợ, như trích dẫn <code>\Q…\E</code> và các lượng từ sở hữu như <code>a++</code>. "Chỉ khớp cả từ" bị làm mờ ở chế độ biểu thức chính quy, giống như trong Notepad++; hãy dùng <code>\b</code> thay thế.</p>
+
+<h2>Thử trước khi thay thế</h2>
+<p>Hãy nhấp <b>Đếm</b> hoặc <b>Tìm tất cả trong tài liệu hiện thời</b> trước để xem một mẫu khớp với những gì. Nếu một lần Thay thế tất cả bị sai, <kbd>Ctrl+Z</kbd> hoàn tác nó trong một bước, và <a href="/docs/files/local-history/">lịch sử cục bộ</a> giữ các phiên bản đã lưu gần nhất của tệp.</p>

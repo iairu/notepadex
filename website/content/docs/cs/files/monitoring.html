@@ -1,0 +1,36 @@
+<!--
+title: Soubory změněné mimo NotepadEX a monitorování
+nav: Změněné soubory a monitorování
+seo: Změněné soubory a sledování logů (tail -f)
+description: Jak NotepadEX zjistí soubory změněné jinými programy, načte je znovu s dotazem či bez něj a sleduje rostoucí log jako tail -f pomocí Monitorování změn.
+-->
+<p>Když jiný program změní nebo smaže soubor, který máte otevřený, NotepadEX si toho všimne a nabídne jeho opětovné načtení. U logů, které neustále rostou, sleduje <b>Zobrazit &gt; Monitorování změn (tail -f)</b> konec souboru, jak se do něj zapisuje.</p>
+
+<h2>Když se soubor na disku změní</h2>
+<p>Ve výchozím stavu se NotepadEX zeptá, než znovu načte dokument, jehož soubor se změnil:</p>
+<figure><img src="/docs-img/file-modified-prompt.webp" alt="Dialog oznamující, že soubor byl změněn jiným programem, s dotazem, zda ho znovu načíst"><figcaption>Dotaz na opětovné načtení.</figcaption></figure>
+<p>Pokud byl soubor smazán, zeptá se místo toho, zda ponechat dokument v editoru. Když ho ponecháte, uložením se soubor znovu zapíše.</p>
+<p>Jak NotepadEX soubory sleduje, nastavíte v části <b>Automatická detekce stavu souboru</b> v <b>Nastavení &gt; Volby &gt; Různé</b>:</p>
+<table>
+<thead><tr><th>Nastavení</th><th>Co dělá</th></tr></thead>
+<tbody>
+<tr><td>Povolit pro aktuální soubor(y)</td><td>Kontroluje jen dokument, na který se díváte</td></tr>
+<tr><td>Povolit pro všechny otevřené soubory</td><td>Kontroluje každý otevřený dokument, i ty v kartách na pozadí</td></tr>
+<tr><td>Zakázat</td><td>Nekontroluje nikdy</td></tr>
+<tr><td>Aktualizovat skrytě</td><td>Dokument bez neuložených změn načte znovu bez ptaní</td></tr>
+<tr><td>Přejít na poslední řádek po aktualizaci</td><td>Po opětovném načtení zobrazí konec souboru</td></tr>
+</tbody>
+</table>
+<figure><img src="/docs-img/prefs-misc.webp" alt="Stránka Různé ve Volbách s Automatickou detekcí stavu souboru a jejími možnostmi mezi dalšími nastaveními"><figcaption>Volby &gt; Různé.</figcaption></figure>
+<p>Dokument s neuloženými změnami se nikdy nenačte znovu bez ptaní, protože by opětovné načtení vaše změny zahodilo.</p>
+
+<h2>Sledování logu</h2>
+<figure><img src="/docs-img/monitoring.webp" alt="Log v režimu monitorování, jeho karta s ikonou monitorování a nejnovější řádky dole"><figcaption>Log sledovaný pomocí Zobrazit &gt; Monitorování změn.</figcaption></figure>
+<ol class="steps" data-howto="Sledování logu v NotepadEX">
+<li>Otevřete log.</li>
+<li>Zvolte <b>Zobrazit &gt; Monitorování změn (tail -f)</b>, nebo klikněte na jeho tlačítko na panelu nástrojů.</li>
+<li>Dokument se přepne do režimu jen pro čtení a sám se znovu načte, kdykoli soubor naroste, a zůstává na posledním řádku.</li>
+<li>Dalším zvolením příkazu sledování ukončíte.</li>
+</ol>
+<p>Monitorování potřebuje dokument uložený v souboru. Chcete-li začít rovnou se sledovaným souborem, spusťte <code>notepadex -monitor app.log</code>.</p>
+<div class="callout"><p>Webová aplikace vidí jen kopii souboru, kterou jste otevřeli, ne soubor na disku, takže změny nezjišťuje ani soubory nemonitoruje.</p></div>

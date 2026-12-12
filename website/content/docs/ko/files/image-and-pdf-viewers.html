@@ -1,0 +1,34 @@
+<!--
+title: 이미지와 PDF 뷰어
+seo: NotepadEX에서 이미지와 PDF 파일 보기
+description: NotepadEX는 이미지와 PDF를 바이트가 아닌 원래 모습으로 탭에 보여 줍니다. 확대, 맞춤, PDF 텍스트 검색과 복사를 하거나, Notepad++처럼 텍스트로 열 수 있습니다.
+-->
+<p>Notepad++에서 그림이나 PDF를 열면 화면 가득 이진 문자가 보입니다. NotepadEX는 Zed처럼 원래 보여야 할 모습으로 보여 주며, 원할 때는 여전히 바이트를 텍스트로 열 수 있습니다.</p>
+
+<h2 id="images">이미지</h2>
+<figure><img src="/docs-img/image-viewer.webp" alt="바둑판 배경 위에 탭으로 표시된 PNG 이미지. 위쪽에 크기, 형식, 파일 크기, 확대 단추가 있습니다"><figcaption>이미지 뷰어.</figcaption></figure>
+<p>PNG, JPEG, GIF, WebP, BMP, ICO, TIFF, TGA, SVG 파일은 이미지 뷰어로 열립니다. 탭 크기에 맞춰지고, 투명한 부분은 바둑판 무늬 위에 표시되며, 위쪽에 그림의 크기, 형식, 파일 크기가 나옵니다.</p>
+<ul>
+<li><kbd>Ctrl</kbd>과 마우스 휠, <kbd>Ctrl+Plus</kbd>와 <kbd>Ctrl+Minus</kbd>, 또는 단추로 확대합니다. <b>Fit</b>은 그림을 탭에 맞추고, <b>100%</b>는 실제 크기로 보여 줍니다.</li>
+<li>그림이 탭보다 크면 끌어서 움직입니다.</li>
+<li><b>Open as Text</b> 또는 <b>보기 &gt; Show Image as Text</b>는 파일의 바이트를 편집기에 보여 줍니다.</li>
+</ul>
+<div class="os">
+<div data-os="windows,mac,linux" data-label="데스크톱"><p>위의 모든 형식이 뷰어로 열립니다.</p></div><!-- /panel -->
+<div data-os="web" data-label="웹 앱"><p>웹 앱은 PNG, BMP, ICO 파일을 뷰어로 보여 주며, 다른 이미지는 텍스트로 열립니다.</p></div><!-- /panel -->
+</div><!-- /os -->
+
+<h2 id="pdf">PDF 파일</h2>
+<figure><img src="/docs-img/pdf-viewer.webp" alt="탭에 표시된 PDF 문서. 페이지가 위아래로 이어지고, 머리글에 페이지 번호, 확대, 검색 칸이 있습니다"><figcaption>PDF 뷰어.</figcaption></figure>
+<p><code>.pdf</code> 파일은 페이지가 위아래로 이어져 스크롤하며 볼 수 있습니다. 뷰어가 NotepadEX에 내장되어 있어 컴퓨터에 PDF 프로그램이 없어도 되고, 웹 앱에서도 동작합니다.</p>
+<ul>
+<li><b>Page</b>: 현재 페이지입니다. 번호를 입력하면 그 페이지로 이동합니다.</li>
+<li><b>Zoom</b>: <b>Automatic</b>, <b>Fit Width</b>, <b>Fit Page</b>, 또는 &minus;와 + 단추. <kbd>Ctrl</kbd>과 마우스 휠, <kbd>Ctrl+Plus</kbd>, <kbd>Ctrl+Minus</kbd>, <kbd>Ctrl+0</kbd>도 됩니다.</li>
+<li><b>Search</b>: <kbd>Ctrl+F</kbd>를 누르고 입력한 다음, <kbd>Enter</kbd>와 <kbd>Shift+Enter</kbd>로 다음과 이전 일치 항목으로 이동합니다.</li>
+<li>텍스트 위를 끌어서 선택합니다. <kbd>Ctrl+C</kbd>로 복사하고 <kbd>Ctrl+A</kbd>로 전체를 선택합니다.</li>
+</ul>
+<figure><img src="/docs-img/pdf-search.webp" alt="PDF에서 찾은 단어. 페이지 위의 일치 항목이 강조되어 있습니다"><figcaption>Ctrl+F로 PDF 검색하기.</figcaption></figure>
+<figure><img src="/docs-img/pdf-selection.webp" alt="마우스로 선택해 복사할 준비가 된 PDF의 한 문단"><figcaption>복사할 텍스트 선택하기.</figcaption></figure>
+
+<h2 id="turn-off">뷰어 끄기</h2>
+<p>Notepad++처럼 이미지나 PDF 파일을 항상 텍스트로 열려면 <b>보기 &gt; Image Viewer</b>나 <b>보기 &gt; PDF Viewer</b>의 체크를 해제하세요. 뷰어 머리글의 <b>Open as Text</b>는 파일 하나에만 적용됩니다.</p>

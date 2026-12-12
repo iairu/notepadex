@@ -1,0 +1,26 @@
+<!--
+title: WSL (Windows Subsystem for Linux)
+nav: WSL
+seo: Edit WSL files from Windows with NotepadEX
+description: Use NotepadEX on Windows with files inside WSL: open them from a Linux shell, and use the distro's git, language servers and shell, as in VS Code.
+-->
+<p>On Windows, NotepadEX works with the files of WSL (Windows Subsystem for Linux) distros the way VS Code and Zed do: the editor runs on Windows, and the programs that need Linux, git, language servers and the shell, run inside the distro.</p>
+
+<h2>Open files</h2>
+<ul>
+<li><b>From a WSL shell:</b> type <code>notepadex file.txt</code>, or <code>notepadex .</code> for the files of a folder. The installer puts NotepadEX's <code>bin</code> folder on the Windows <code>PATH</code>, which WSL adds to every distro's <code>PATH</code>; the <code>notepadex</code> script there turns Linux paths into Windows ones and starts NotepadEX without holding the shell. With the portable .zip, add its <code>bin</code> folder to <code>PATH</code> yourself.</li>
+<li><b>From Windows:</b> File &gt; Open, Folder as Workspace and the command line accept <code>\\wsl.localhost\&lt;distro&gt;\…</code> and <code>\\wsl$\&lt;distro&gt;\…</code> paths. They are on your computer, so no Network Path Warning is shown for them.</li>
+</ul>
+<p>Saving writes the file in place, so its owner and permissions, such as a script's executable bit, stay as they were, and its line endings too.</p>
+
+<h2>Git</h2>
+<p>For a repository inside a distro, the Git panel, the change marks in the margin and the branch in the status bar run the distro's own <code>git</code>, not Git for Windows. It sees the Linux file modes and line endings, uses the distro's credentials and configuration, and does not complain about "dubious ownership".</p>
+
+<h2>Language servers</h2>
+<p>A file inside a distro gets the language servers installed <i>in that distro</i>, started there with the <code>PATH</code> of your login shell, so <code>~/.cargo/bin</code>, <code>~/go/bin</code> and nvm's Node are found. File paths are translated both ways. When a server is missing, the status bar says what to install in the distro; NotepadEX's own downloads are Windows programs, so they are not used there.</p>
+
+<h2>Terminal</h2>
+<ul>
+<li><b>View &gt; Terminal &gt; New WSL Terminal</b> opens the default distro's shell in the current folder; the command palette has <b>New WSL Terminal (&lt;distro&gt;)</b> for each installed distro.</li>
+<li>A terminal opened for a folder inside a distro is that distro's shell, in that folder.</li>
+</ul>

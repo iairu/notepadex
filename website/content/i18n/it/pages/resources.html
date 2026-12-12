@@ -1,0 +1,35 @@
+title: Risorse
+summary: Risorse di NotepadEX: la licenza GPL-3.0, il codice sorgente, la verifica delle versioni, il brand book, e lo stato di plugin, traduzioni e file UDL.
+seotitle: Risorse di NotepadEX: licenza, codice sorgente, plugin
+updated: 2026-12-08
+---
+<h1 class="title">Risorse</h1>
+
+<h2 class="heading sub">Autorizzazione all'uso di NotepadEX</h2>
+<p>Non ti serve alcun permesso per usare NotepadEX. Installalo su tutti i computer che vuoi, a casa o al lavoro, anche per uso commerciale. NotepadEX è software libero distribuito con la <a href="{{repo}}/blob/main/LICENSE">GNU General Public License, versione 3</a>, la stessa licenza di Notepad++, da cui deriva.</p>
+
+<h2 class="heading sub">Accesso al repository del codice sorgente</h2>
+<p>Il codice sorgente è su GitHub: <a href="{{repo}}">iairu/notepadex</a>. Le pull request vengono controllate automaticamente: formattazione, Clippy con gli avvisi trattati come errori, i test e una build di rilascio per Windows. Il <a href="{{repo}}#contributing">README</a> spiega come eseguire gli stessi controlli prima di inviare una modifica.</p>
+
+<h2 class="heading sub">Versioni precedenti</h2>
+<p>La versione attuale è la <a href="{{latest}}">{{version}}</a>. Ogni versione resta disponibile nella <a href="{{repo}}/releases">pagina delle release su GitHub</a> e nell'<a href="/downloads/">elenco dei download</a>.</p>
+
+<h2 class="heading sub">Verifica delle versioni</h2>
+<p>Ogni file di rilascio, il programma di installazione e lo zip, ha accanto un file <code>.sha256</code>. Dopo averli scaricati entrambi, confronta l'impronta in PowerShell:</p>
+<pre><code>Get-FileHash .\NotepadEX-&lt;version&gt;-x64.zip -Algorithm SHA256</code></pre>
+<p>Il risultato deve corrispondere al contenuto del file <code>.sha256</code>. Le versioni non hanno ancora la firma del codice, e non esiste ancora una chiave GPG per le release.</p>
+
+<h2 class="heading sub">Traduzioni binarie</h2>
+<p>Non ancora portate. NotepadEX leggerà il formato classico dei file di localizzazione, quindi una traduzione esistente continuerà a funzionare.</p>
+
+<h2 class="heading sub">Plugin</h2>
+<p>I plugin non sono ancora stati portati. Il supporto ai plugin fa parte del porting. Separatamente, il menu Extensions installa estensioni dal registro delle estensioni di Zed: temi, linguaggi e snippet.</p>
+
+<h2 class="heading sub">File dei linguaggi definiti dall'utente</h2>
+<p>Non ancora portati. NotepadEX leggerà così come sono i file esistenti dei linguaggi definiti dall'utente. Vedi la <a href="/online-help/">Guida online</a> per la documentazione.</p>
+
+<h2 class="heading sub">Sostituzione di Notepad</h2>
+<p>Non ancora disponibile. Il programma di installazione può far aprire a NotepadEX i file .md e .txt. La sostituzione del Blocco note di Windows sarà documentata con la prima versione.</p>
+
+<h2 class="heading sub">Brand book e logo</h2>
+<p>Il logo, la palette di NotepadEX e le regole per usarli sono nel <a href="/brand/">brand book</a>. Scarica il logo in SVG, PNG e ICO dalla pagina dei <a href="/brand/downloads/">file del logo</a>. Usa il lockup ovunque il progetto compaia per nome.</p>

@@ -1,0 +1,26 @@
+<!--
+title: WSL (Windows Subsystem for Linux)
+nav: WSL
+seo: Editează fișiere WSL din Windows cu NotepadEX
+description: Folosește NotepadEX pe Windows cu fișiere din WSL: deschide-le dintr-un shell Linux, cu git-ul, serverele de limbaj și shell-ul distribuției, ca în VS Code.
+-->
+<p>Pe Windows, NotepadEX lucrează cu fișierele distribuțiilor WSL (Windows Subsystem for Linux) așa cum fac VS Code și Zed: editorul rulează pe Windows, iar programele care au nevoie de Linux, adică git, serverele de limbaj și shell-ul, rulează în distribuție.</p>
+
+<h2>Deschide fișiere</h2>
+<ul>
+<li><b>Dintr-un shell WSL:</b> tastează <code>notepadex file.txt</code> sau <code>notepadex .</code> pentru fișierele unui folder. Programul de instalare pune folderul <code>bin</code> al NotepadEX în <code>PATH</code>-ul Windows, pe care WSL îl adaugă la <code>PATH</code>-ul fiecărei distribuții; scriptul <code>notepadex</code> de acolo transformă căile Linux în căi Windows și pornește NotepadEX fără să blocheze shell-ul. Cu .zip-ul portabil, adaugă singur folderul său <code>bin</code> în <code>PATH</code>.</li>
+<li><b>Din Windows:</b> Fișier &gt; Deschide, Folder ca spațiu de lucru și linia de comandă acceptă căi <code>\\wsl.localhost\&lt;distro&gt;\…</code> și <code>\\wsl$\&lt;distro&gt;\…</code>. Ele se află pe calculatorul tău, așa că pentru ele nu apare avertismentul Network Path Warning.</li>
+</ul>
+<p>Salvarea scrie fișierul pe loc, așa că proprietarul și permisiunile lui, cum ar fi bitul de executare al unui script, rămân cum erau, la fel și sfârșiturile de linie.</p>
+
+<h2>Git</h2>
+<p>Pentru un depozit aflat într-o distribuție, panoul Git, marcajele de modificare din margine și ramura din bara de stare folosesc <code>git</code>-ul distribuției, nu Git for Windows. Acesta vede modurile de fișier și sfârșiturile de linie Linux, folosește credențialele și configurarea distribuției și nu se plânge de „dubious ownership”.</p>
+
+<h2>Servere de limbaj</h2>
+<p>Un fișier dintr-o distribuție primește serverele de limbaj instalate <i>în acea distribuție</i>, pornite acolo cu <code>PATH</code>-ul shell-ului tău de autentificare, așa că <code>~/.cargo/bin</code>, <code>~/go/bin</code> și Node-ul din nvm sunt găsite. Căile fișierelor sunt traduse în ambele sensuri. Când lipsește un server, bara de stare îți spune ce să instalezi în distribuție; descărcările proprii ale NotepadEX sunt programe Windows, așa că nu sunt folosite acolo.</p>
+
+<h2>Terminal</h2>
+<ul>
+<li><b>Afișare &gt; Terminal &gt; New WSL Terminal</b> deschide shell-ul distribuției implicite în folderul curent; paleta de comenzi are <b>New WSL Terminal (&lt;distro&gt;)</b> pentru fiecare distribuție instalată.</li>
+<li>Un terminal deschis pentru un folder dintr-o distribuție este shell-ul acelei distribuții, în acel folder.</li>
+</ul>

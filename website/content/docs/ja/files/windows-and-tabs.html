@@ -1,0 +1,44 @@
+<!--
+title: ウィンドウ、パネル、タブのドラッグ
+nav: ウィンドウとパネル
+seo: 複数のウィンドウ、タブのドラッグ、パネルのドッキング
+description: NotepadEX のタブをウィンドウの外にドラッグして新しいウィンドウで開いたり別のウィンドウに移したりできます。サイドパネルはウィンドウのどの辺にもドッキングでき、フロートもできます。
+-->
+<p>NotepadEX では複数のウィンドウを並べて使え、タブは未保存の変更も含めてドラッグ＆ドロップでウィンドウ間を移動できます。ワークスペース フォルダーからターミナルまで、エディターの周りのパネルはウィンドウのどの辺にも置け、ウィンドウの上にフロートさせることもできます。</p>
+
+<h2 id="windows">複数のウィンドウ</h2>
+<figure><img src="/docs-img/tab-drag-new-window.webp" alt="1 つの画面に 3 つの NotepadEX ウィンドウ。そのうち 1 つは別のウィンドウからタブをドラッグして作られたもの"><figcaption>ドラッグして独立したウィンドウにしたタブ。</figcaption></figure>
+<div class="os">
+<div data-os="windows,mac,linux" data-label="デスクトップ">
+<ul>
+<li>タブをタブバーからドラッグし、どの NotepadEX ウィンドウでもない場所にドロップすると、ドロップした場所の新しいウィンドウで開きます。</li>
+<li>別の NotepadEX ウィンドウにドロップすると、そのウィンドウに移動します。</li>
+<li>どちらの場合も、文書の未保存の変更はそのまま保たれます。途中で保存されることも失われることもありません。</li>
+<li>Notepad++ と同様に、タブを右クリックして <b>文書を移動 &gt; 新しいウィンドウへ移動</b> または <b>新しいウィンドウで開く</b> を選ぶこともできます。</li>
+<li>ターミナルから新しいウィンドウを開くには、<code>notepadex --new-window</code>（または <code>-multiInst</code>）を実行します。</li>
+</ul>
+<p>各ウィンドウは独自のタブと独自のセッションを持ち、ウィンドウは<a href="/docs/sync/synced-sessions/">デバイス間で同期</a>できます。</p>
+</div><!-- /panel -->
+<div data-os="web" data-label="Web アプリ">
+<p>Web アプリにはウィンドウが 1 つしかないため、タブをドラッグしてもタブバー内で位置が変わるだけです。2 つ目のウィンドウが必要なら、ブラウザーの別のタブで Web アプリを開いてください。</p>
+</div><!-- /panel -->
+</div><!-- /os -->
+<p>同じウィンドウに 2 つの文書を表示するには、代わりに 2 つ目のビューを使います。タブを右クリックして <b>文書を移動 &gt; 別のビューへ移動</b> または <b>別のビューへ複製</b> を選びます。<a href="/docs/editing/tabs-and-views/">タブとビュー</a>を参照してください。</p>
+
+<h2 id="panels">パネル</h2>
+<p>表示メニューのパネル（ワークスペース フォルダー、文書一覧、文書マップ、関数リスト、プロジェクトパネル、クリップボード履歴、文字コード表）も、NotepadEX が追加したパネル（Git、Markdown Preview、ターミナル、検索結果）も、すべて同じ方法でドッキングできます。</p>
+<figure><img src="/docs-img/panels.webp" alt="左にワークスペース フォルダーパネル、タブに 2 つの文書、右に文書マップと関数リストがある NotepadEX"><figcaption>エディターの両側にドッキングしたパネル。</figcaption></figure>
+<h3>パネルを移動する</h3>
+<ol class="steps" data-howto="NotepadEX ウィンドウの別の辺にパネルをドッキングする">
+<li>パネルの見出し（名前が表示されたバー）をドラッグします。</li>
+<li>ウィンドウの辺に近づけます。パネルがドッキングされる辺が明るく表示されます。</li>
+<li>ドロップします。それ以外の場所にドロップすると、パネルはその場所にフロートします。</li>
+</ol>
+<figure><img src="/docs-img/dock-drag.webp" alt="ウィンドウの右端にドラッグされているパネル。ドッキングされる場所が黄色で強調されている"><figcaption>パネルのドラッグ: ドッキングされる辺が明るく表示されます。</figcaption></figure>
+<h3>メニューからドッキングする</h3>
+<p>見出しの ▾ ボタンで、<b>Dock Left</b>、<b>Dock Right</b>、<b>Dock Top</b>、<b>Dock Bottom</b>、<b>Unpin (Float)</b> のメニューが開きます。× ボタンでパネルを閉じます。</p>
+<figure><img src="/docs-img/dock-menu.webp" alt="パネルの見出しのドッキングメニュー。Dock Left、Dock Right、Dock Top、Dock Bottom、Unpin (Float) がある"><figcaption>ドッキングメニュー。</figcaption></figure>
+<h3>フロートするパネル</h3>
+<p>固定を外したパネルは、移動やサイズ変更ができる独立したウィンドウとしてエディターの上にフロートします。▾ メニューから、または辺にドラッグして、再びドッキングできます。</p>
+<figure><img src="/docs-img/panels-floating.webp" alt="エディターの上にフロートしている Git パネルとターミナル"><figcaption>フロートするパネル。</figcaption></figure>
+<p>同じ辺にドッキングしたパネルはその辺を共有し、下部にパネルごとのタブが表示されます。各パネルの位置は記憶され、次回の起動時にも使われます。</p>

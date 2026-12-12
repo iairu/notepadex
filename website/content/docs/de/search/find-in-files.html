@@ -1,0 +1,29 @@
+<!--
+title: In Dateien suchen
+seo: In Dateien und Ordnern suchen und ersetzen
+description: Suchen und ersetzen Sie über einen Ordner und seine Unterordner: Filter, versteckte Ordner, In Projekten suchen und nicht geöffnete Dateien.
+-->
+<p>In Dateien suchen durchsucht jede Datei eines Ordners, ohne sie zu öffnen, und listet die Treffer im Fenster <a href="/docs/search/search-results/">Suchergebnisse</a> auf. Drücken Sie <kbd>Ctrl+Shift+F</kbd> oder wählen Sie <b>Suchen &gt; In Dateien suchen</b>.</p>
+<figure><img src="/docs-img/search-results.webp" alt="Das Fenster Suchergebnisse unter dem Editor mit Treffern für ein Wort in mehreren Rust-Dateien, nach Datei gruppiert, mit Zeilennummern und hervorgehobenem Suchwort"><figcaption>Ergebnisse von In Dateien suchen, nach Datei gruppiert.</figcaption></figure>
+
+<h2>Einen Ordner durchsuchen</h2>
+<ol class="steps" data-howto="Alle Dateien eines Ordners mit NotepadEX durchsuchen">
+<li>Drücken Sie <kbd>Ctrl+Shift+F</kbd>.</li>
+<li>Tippen Sie den Suchtext in <b>Suchen nach</b>.</li>
+<li>Geben Sie unter <b>Filter</b> die zu durchsuchenden Dateien an, durch Leerzeichen getrennt: <code>*.rs *.toml</code> oder <code>*.*</code> für alle Dateien. Beginnen Sie einen Filter mit <code>!</code>, um Dateien auszuschließen: <code>*.* !*.min.js</code>. Ein Filter wie <code>!\target</code> schließt einen Ordner aus.</li>
+<li>Wählen Sie unter <b>Verzeichnis</b> den Ordner mit der Schaltfläche <b>…</b>, oder klicken Sie auf <b>&lt;&lt;</b>, um den Ordner des aktuellen Dokuments zu verwenden.</li>
+<li>Setzen Sie ein Häkchen bei <b>Unterverzeichnisse</b>, um auch darunter zu suchen, und bei <b>Versteckte Ordner</b>, um Ordner wie <code>.git</code> einzubeziehen.</li>
+<li>Klicken Sie auf <b>Alle suchen</b>.</li>
+</ol>
+<p>Groß-/Kleinschreibung, ganze Wörter und der Suchmodus, einschließlich <a href="/docs/search/regular-expressions/">regulärer Ausdrücke</a>, funktionieren wie in einem einzelnen Dokument.</p>
+
+<h2>In Dateien ersetzen</h2>
+<p>Füllen Sie <b>Ersetzen durch</b> aus und klicken Sie auf <b>Ersetzen in Dateien</b>. NotepadEX fragt nach einer Bestätigung und ändert und speichert dann jede passende Datei, auch Dateien, die nicht geöffnet sind.</p>
+<div class="callout warn"><p><b>Ersetzen in Dateien lässt sich nicht rückgängig machen</b> für Dateien, die nicht geöffnet waren, weil sie sofort gespeichert werden. Prüfen Sie die Treffer zuerst mit <b>Alle suchen</b>, und arbeiten Sie in einem Ordner unter Git, wo <a href="/docs/code/git/">Git</a> Änderungen anzeigt und zurücknimmt.</p></div>
+
+<h2>In Projekten suchen</h2>
+<p>Der Reiter <b>In Projekten suchen</b> durchsucht statt eines Ordners die Dateien der <a href="/docs/files/workspace-and-projects/">Projektfenster</a>. Setzen Sie ein Häkchen bei Projektfenster 1, 2 oder 3 und klicken Sie dann auf <b>Alle suchen</b> oder <b>Ersetzen in Projekten</b>.</p>
+
+<h2>Netzwerkordner</h2>
+<p>Beim Öffnen von Dateien auf einer Netzwerkfreigabe (<code>\\server\share</code>) meldet sich Windows an diesem Server an. Bevor NotepadEX solche Pfade von sich aus öffnet, etwa aus einer Sitzung, zeigt es eine <b>Netzwerkpfad-Warnung</b>, in der Sie den Server einmal oder immer zulassen können.</p>
+<figure><img src="/docs-img/network-path-warning.webp" alt="Der Dialog Netzwerkpfad-Warnung mit der Frage, ob eine Datei von einem Netzwerkserver geladen werden soll, und den Optionen Überspringen, Immer von diesem Server laden und Netzwerkpfade immer laden"><figcaption>Die Netzwerkpfad-Warnung.</figcaption></figure>

@@ -1,0 +1,33 @@
+<!--
+title: Serveurs de contexte (serveurs MCP dans NotepadEX)
+nav: Serveurs de contexte
+seo: Lancer des serveurs de contexte MCP
+description: Lancez les serveurs MCP des extensions Zed, ou les vôtres, depuis Extensions > Context Servers, et appelez leurs outils dans un document.
+-->
+<p>Le <a href="/docs/integrations/claude-mcp/">serveur MCP</a> permet aux assistants d’utiliser NotepadEX. Les serveurs de contexte vont dans l’autre sens : NotepadEX lance lui-même des serveurs MCP et vous permet d’utiliser directement leurs outils, prompts et ressources, le résultat allant dans votre document. Ils viennent des <a href="/docs/extensions/zed-extensions/">extensions Zed</a>, ou de vos propres paramètres.</p>
+<figure><img src="/docs-img/context-servers.webp" alt="La fenêtre Context Servers avec un serveur en cours d’exécution, ses onglets Tools, Prompts et Resources, les arguments d’un outil en JSON et un bouton Call Tool"><figcaption>Extensions &gt; Context Servers.</figcaption></figure>
+
+<h2 id="use">Utiliser un serveur de contexte</h2>
+<ol class="steps" data-howto="Appeler un outil d’un serveur de contexte MCP dans NotepadEX">
+<li>Choisissez <b>Extensions &gt; Context Servers...</b>. La fenêtre liste les serveurs de vos extensions activées et de vos paramètres.</li>
+<li>Cliquez sur <b>Start</b> à côté d’un serveur. Une fois qu’il tourne, ses <b>Tools</b>, <b>Prompts</b> et <b>Resources</b> sont listés avec leur nombre.</li>
+<li>Choisissez un outil, remplissez ses <b>Arguments (JSON):</b> et cliquez sur <b>Call Tool</b>. Pour un prompt, remplissez ses arguments et cliquez sur <b>Get Prompt</b> ; pour une ressource, cliquez sur <b>Read Resource</b>.</li>
+<li>Choisissez <b>Insert at Caret</b> ou <b>Open in New Tab</b> pour le résultat.</li>
+</ol>
+<p><b>Stop</b> arrête le serveur. Si un serveur a besoin de réglages, comme une clé d’API, la fenêtre les affiche sous <b>Setting it up</b>.</p>
+
+<h2 id="settings">Réglages et vos propres serveurs</h2>
+<p><b>Extensions &gt; Extension Settings</b> ouvre <code>extension-settings.json</code>, sous la forme des paramètres de Zed. Sa section <code>context_servers</code> contient les réglages des serveurs des extensions, et peut ajouter vos propres serveurs : n’importe quel serveur MCP qui s’exécute comme un programme.</p>
+<pre><code>{
+  "context_servers": {
+    // settings for an extension's server
+    "mcp-server-github": { "settings": { "github_personal_access_token": "..." } },
+    // a server of your own
+    "filesystem": {
+      "command": "npx",
+      "args": ["-y", "@modelcontextprotocol/server-filesystem", "/home/me/notes"]
+    }
+  }
+}</code></pre>
+<p><code>command</code> peut aussi être un objet avec <code>path</code>, <code>args</code> et <code>env</code>, comme dans Zed.</p>
+<div class="callout"><p>Les serveurs de contexte lancent des programmes sur votre ordinateur : ils ne sont donc disponibles que dans le programme de bureau. N’installez des extensions que depuis des sources de confiance.</p></div>

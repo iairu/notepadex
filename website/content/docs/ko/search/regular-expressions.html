@@ -1,0 +1,63 @@
+<!--
+title: 정규 표현식
+seo: 찾기와 바꾸기를 위한 정규 표현식
+description: NotepadEX의 찾기, 바꾸기, 파일에서 찾기에서 정규 표현식을 쓰는 방법: 문법, 캡처 그룹, 대소문자 변환, 조건식을 예제와 함께 알아봅니다.
+-->
+<p>패턴으로 찾으려면 찾기 대화 상자의 <b>찾기 모드</b>에서 <b>정규 표현식</b>을 고르세요. NotepadEX는 전후방 탐색(look-around)과 역참조를 지원하는 Rust 정규 표현식 엔진을 쓰며, 바꿀 내용은 Notepad++와 같은 형식으로 읽습니다.</p>
+
+<h2>기본</h2>
+<table>
+<thead><tr><th>패턴</th><th>일치하는 것</th></tr></thead>
+<tbody>
+<tr><td><code>.</code></td><td>줄 바꿈을 뺀 아무 문자(<b>새 줄과 일치(.)</b>를 켜면 모든 문자)</td></tr>
+<tr><td><code>\d</code>, <code>\w</code>, <code>\s</code></td><td>숫자, 단어 문자, 공백이나 탭이나 줄 바꿈</td></tr>
+<tr><td><code>\D</code>, <code>\W</code>, <code>\S</code></td><td>그것들을 뺀 모든 문자</td></tr>
+<tr><td><code>[abc]</code>, <code>[^abc]</code>, <code>[a-z]</code></td><td>문자 중 하나, 그 어느 것도 아닌 문자, 범위</td></tr>
+<tr><td><code>*</code>, <code>+</code>, <code>?</code>, <code>{2,5}</code></td><td>0번 이상, 1번 이상, 있어도 없어도 됨, 2번에서 5번. 뒤에 <code>?</code>를 붙이면 가능한 한 적게 일치</td></tr>
+<tr><td><code>^</code>, <code>$</code></td><td>줄의 시작과 끝</td></tr>
+<tr><td><code>\b</code></td><td>단어 경계</td></tr>
+<tr><td><code>(…)</code>, <code>(?&lt;name&gt;…)</code>, <code>(?:…)</code></td><td>번호 그룹, 이름 있는 그룹, 캡처하지 않는 그룹</td></tr>
+<tr><td><code>a|b</code></td><td>둘 중 하나</td></tr>
+<tr><td><code>(?=…)</code>, <code>(?!…)</code>, <code>(?&lt;=…)</code>, <code>(?&lt;!…)</code></td><td>뒤에 오는 것, 뒤에 오지 않는 것, 앞에 오는 것, 앞에 오지 않는 것</td></tr>
+<tr><td><code>\1</code></td><td>그룹 1과 같은 텍스트가 다시 나옴</td></tr>
+<tr><td><code>(?i)</code></td><td>여기부터 대소문자 무시</td></tr>
+<tr><td><code>\r</code>, <code>\n</code>, <code>\t</code>, <code>\x{263A}</code></td><td>캐리지 리턴, 줄 바꿈, 탭, 코드로 적은 문자</td></tr>
+</tbody>
+</table>
+
+<h2>바꿀 내용</h2>
+<table>
+<thead><tr><th>바꿀 내용에 쓰는 것</th><th>삽입되는 것</th></tr></thead>
+<tbody>
+<tr><td><code>$1</code>, <code>\1</code>, <code>${1}</code></td><td>그룹 1</td></tr>
+<tr><td><code>${name}</code>, <code>$+{name}</code></td><td>이름 있는 그룹</td></tr>
+<tr><td><code>$0</code>, <code>$&amp;</code></td><td>일치한 전체</td></tr>
+<tr><td><code>$$</code></td><td>달러 기호</td></tr>
+<tr><td><code>\n</code>, <code>\r</code>, <code>\t</code></td><td>줄 바꿈, 캐리지 리턴, 탭</td></tr>
+<tr><td><code>\U</code> … <code>\E</code>, <code>\L</code> … <code>\E</code></td><td><code>\E</code>까지 대문자 또는 소문자</td></tr>
+<tr><td><code>\u</code>, <code>\l</code></td><td>다음 한 글자를 대문자 또는 소문자로</td></tr>
+<tr><td><code>(?1yes:no)</code></td><td>그룹 1이 일치했으면 <code>yes</code>, 아니면 <code>no</code></td></tr>
+</tbody>
+</table>
+
+<h2>예제</h2>
+<table>
+<thead><tr><th>할 일</th><th>찾을 내용</th><th>바꿀 내용</th></tr></thead>
+<tbody>
+<tr><td>줄 끝 공백 지우기</td><td><code>[ \t]+$</code></td><td>(비움)</td></tr>
+<tr><td>빈 줄 지우기</td><td><code>^\s*\r?\n</code></td><td>(비움)</td></tr>
+<tr><td>"성, 이름"을 "이름 성"으로 바꾸기</td><td><code>(\w+), (\w+)</code></td><td><code>$2 $1</code></td></tr>
+<tr><td>2026-12-31을 31.12.2026으로 바꾸기</td><td><code>(\d{4})-(\d{2})-(\d{2})</code></td><td><code>$3.$2.$1</code></td></tr>
+<tr><td>각 줄 첫 단어의 첫 글자를 대문자로</td><td><code>^(\w)</code></td><td><code>\u$1</code></td></tr>
+<tr><td>HTML 태그 이름을 소문자로</td><td><code>&lt;(/?)(\w+)</code></td><td><code>&lt;$1\L$2</code></td></tr>
+<tr><td>각 줄을 따옴표로 감싸고 쉼표 붙이기</td><td><code>^(.*)$</code></td><td><code>"$1",</code></td></tr>
+<tr><td>TODO가 없는 줄 찾기</td><td><code>^(?!.*TODO).*$</code></td><td></td></tr>
+<tr><td>두 번 연달아 쓴 단어 찾기</td><td><code>\b(\w+)\s+\1\b</code></td><td><code>$1</code></td></tr>
+</tbody>
+</table>
+
+<h2>Notepad++와 다른 점</h2>
+<p>Notepad++는 Boost 엔진을 씁니다. NotepadEX는 대소문자 변환과 조건식을 포함해 같은 바꾸기 형식을 읽으며, 흔히 쓰는 검색 문법도 같습니다. 다만 <code>\Q…\E</code> 인용이나 <code>a++</code> 같은 소유 수량자처럼 Boost에만 있는 몇몇 구문은 지원하지 않습니다. Notepad++처럼 정규 표현식 모드에서는 "단어 전체 일치"가 비활성화되므로, 대신 <code>\b</code>를 쓰세요.</p>
+
+<h2>바꾸기 전에 시험해 보기</h2>
+<p>패턴이 무엇과 일치하는지 보려면 먼저 <b>일치하는 개수</b>나 <b>현재 문서에서 모두 찾기</b>를 클릭하세요. 모두 바꾸기가 잘못되었다면 <kbd>Ctrl+Z</kbd> 한 번으로 되돌릴 수 있고, <a href="/docs/files/local-history/">로컬 기록</a>에는 파일의 최근 저장 버전이 남아 있습니다.</p>

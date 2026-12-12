@@ -1,0 +1,42 @@
+<!--
+title: Viacero kurzorov a stĺpcové úpravy
+nav: Viacero kurzorov
+seo: Viacero kurzorov a stĺpcové úpravy
+description: Upravujte v NotepadEX veľa miest naraz: pridajte kurzory cez Ctrl+klik, vyberte každý výskyt slova, robte stĺpcové výbery a používajte Stĺpcový editor.
+-->
+<p>NotepadEX dokáže písať, mazať a prilepovať na mnohých miestach naraz. Viacero kurzorov získate tromi spôsobmi: naklikáte ich, vyberiete výskyty slova alebo vyberiete obdĺžnik textu.</p>
+
+<h2>Pridanie kurzorov myšou</h2>
+<p>Podržte <kbd>Ctrl</kbd> a kliknutím pridajte kurzor, alebo podržte <kbd>Ctrl</kbd> a ťahaním pridajte ďalší výber. Všetko, čo potom napíšete, zmažete alebo prilepíte, sa udeje pri každom kurzore. Stlačením <kbd>Esc</kbd> sa vrátite k jednému kurzoru.</p>
+<p>Vyžaduje to <b>Predvoľby &gt; Úprava 2 &gt; Viacnásobná úprava &gt; Povoliť viacnásobnú úpravu</b>, ktoré je predvolene zapnuté.</p>
+
+<h2>Výber každého výskytu slova</h2>
+<p>Umiestnite kurzor na slovo alebo vyberte nejaký text a potom použite <b>Úpravy &gt; Viacnásobný výber VŠETKO</b> na výber každého výskytu v dokumente, alebo <b>Úpravy &gt; Viacnásobný výber Ďalší</b>, ktorý zakaždým pridá ďalší. Každý má štyri varianty: bez ohľadu na veľkosť písmen a celé slová, iba rovnaká veľkosť písmen, iba celé slovo, a rovnaká veľkosť písmen a celé slovo.</p>
+<ul>
+<li><b>Vrátiť naposledy pridaný viacnásobný výber</b> vezme späť naposledy pridanú zhodu.</li>
+<li><b>Preskočiť aktuálny a prejsť na ďalší viacnásobný výber</b> preskočí zhodu, ktorú nechcete.</li>
+</ul>
+<p>Tieto príkazy predvolene nemajú klávesy. Priraďte im klávesy, ktoré poznáte z iných editorov, napríklad <kbd>Ctrl+D</kbd> alebo <kbd>Ctrl+Shift+L</kbd>, v <a href="/docs/customize/keyboard-shortcuts/">Nastavenia &gt; Nastavenie klávesových skratiek</a>.</p>
+<figure><img src="/docs-img/multi-select-all.webp" alt="Súbor v Ruste, v ktorom je po Viacnásobnom výbere VŠETKO naraz vybraný každý výskyt slova item"><figcaption>Viacnásobný výber VŠETKO vyberie každé <code>item</code>; písaním nahradíte všetky.</figcaption></figure>
+
+<h2>Stĺpcový (obdĺžnikový) výber</h2>
+<ul>
+<li>Podržte <kbd>Alt</kbd> a ťahajte myšou, alebo podržte <kbd>Alt+Shift</kbd> a použite šípky.</li>
+<li><b>Úpravy &gt; Začať/Ukončiť výber v stĺpcovom režime</b> (<kbd>Alt+Shift+B</kbd>) označí jeden roh a po presunutí kurzora druhý roh.</li>
+<li>Písanie do stĺpcového výberu píše na každom riadku; prázdny stĺpcový výber funguje ako stĺpec kurzorov.</li>
+</ul>
+<figure><img src="/docs-img/column-typing.webp" alt="Stĺpec kurzorov na začiatku piatich riadkov, kde napísanie dvoch lomiek zakomentuje všetky naraz"><figcaption>Napísanie <code>//</code> do stĺpcového výberu zakomentuje päť riadkov naraz.</figcaption></figure>
+
+<h2>Stĺpcový editor</h2>
+<p><b>Úpravy &gt; Stĺpcový editor</b> (<kbd>Alt+C</kbd>) vyplní stĺpcový výber, alebo každý riadok od kurzora nadol, textom alebo číslami:</p>
+<ul>
+<li><b>Vložiť text</b> vloží rovnaký text na každý riadok.</li>
+<li><b>Vložiť číslo</b> počíta nahor: nastavte počiatočné číslo, prírastok a koľkokrát sa každé číslo zopakuje, v desiatkovej, šestnástkovej, osmičkovej alebo dvojkovej sústave, s úvodnými nulami alebo medzerami.</li>
+</ul>
+<figure><img src="/docs-img/column-editor.webp" alt="Dialóg Stĺpcový editor / editor viacnásobného výberu so zvoleným Vložiť číslo, formátom nastaveným na desiatkovú sústavu a poľami pre počiatočné číslo, prírastok, opakovanie a úvodné znaky"><figcaption>Stĺpcový editor.</figcaption></figure>
+
+<h2>Tipy</h2>
+<ul>
+<li><kbd>Home</kbd> a <kbd>End</kbd> presunú každý kurzor na začiatok alebo koniec jeho riadka.</li>
+<li>Ak chcete zmeniť text v každom riadku, ktorý zodpovedá vzoru, často je rýchlejšie <a href="/docs/search/find-and-replace/">Nahradiť</a> s <a href="/docs/search/regular-expressions/">regulárnym výrazom</a>.</li>
+</ul>

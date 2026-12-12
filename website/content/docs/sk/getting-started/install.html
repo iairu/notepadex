@@ -1,0 +1,80 @@
+<!--
+title: Inštalácia NotepadEX
+nav: Inštalácia
+seo: Inštalácia NotepadEX na Windows, macOS, Linux
+description: Ako stiahnuť a nainštalovať NotepadEX: inštalátor alebo prenosný zip pre Windows, obraz disku pre macOS, .deb alebo .tar.gz pre Linux a webová aplikácia.
+-->
+<p>NotepadEX je bezplatný a s otvoreným kódom pod licenciou GPL-3.0. Každé vydanie má zostavenia pre Windows, macOS a Linux a k tomu webovú aplikáciu. Najnovšie získate na <a href="/downloads/">stránke na stiahnutie</a> alebo vo <a href="{{repo}}/releases/latest">vydaniach na GitHube</a>. Vedľa každého súboru je súbor <code>.sha256</code> na overenie stiahnutého súboru.</p>
+
+<h2>Vyberte si platformu</h2>
+<div class="os">
+<div data-os="windows">
+<p>Podporované sú Windows 10 a Windows 11 na x64. K dispozícii sú dve zostavenia:</p>
+<ul>
+<li><a href="/downloads/latest/windows-msi/"><b>Inštalátor (.msi)</b></a>: nainštaluje sa do <code>C:\Program Files\NotepadEX</code>, pridá položku do ponuky Štart, umiestni <code>notepadex</code> do <code>PATH</code> a pridá <b>Edit with NotepadEX</b> do kontextovej ponuky Prieskumníka.</li>
+<li><a href="/downloads/latest/windows-zip/"><b>Prenosná verzia (.zip)</b></a>: rozbaľte ju kamkoľvek, napríklad na USB kľúč, a spustite <code>notepadex.exe</code>. Do registra sa nič nezapisuje.</li>
+</ul>
+<ol class="steps" data-howto="Inštalácia NotepadEX na Windows">
+<li>Stiahnite si <b>NotepadEX-x64.msi</b> zo stránky na stiahnutie.</li>
+<li>Spustite ho. Inštalátor zatiaľ nie je podpísaný, preto vás Microsoft Defender SmartScreen môže pri prvom spustení varovať: zvoľte <b>Ďalšie informácie</b> a potom <b>Spustiť aj tak</b>.</li>
+<li>Prejdite sprievodcom: privítanie, licencia, cieľový priečinok, pripravené na inštaláciu.</li>
+<li>Na poslednej stránke zaškrtnite, čo chcete: <b>Launch NotepadEX</b>, otváranie súborov <b>.md</b> v NotepadEX a otváranie súborov <b>.txt</b> v NotepadEX. Kliknite na <b>Finish</b>.</li>
+</ol>
+<figure><img src="/docs-img/installer-wizard.webp" alt="Šesť stránok inštalátora NotepadEX pre Windows: privítanie, licencia, cieľový priečinok, pripravené na inštaláciu, upozornenie na aktualizáciu a záverečná stránka s tromi začiarkavacími políčkami"><figcaption>Stránky inštalátora. Existujúca verzia sa nahradí v tom istom kroku a vaše nastavenia zostanú zachované.</figcaption></figure>
+<p>Windows chráni predvolenú aplikáciu, ktorú ste si už vybrali. Ak sa súbory .txt alebo .md už otvárajú v inom programe, inštalátor otvorí <b>Nastavenia &gt; Predvolené aplikácie</b> na stránke NotepadEX, kde zmenu potvrdíte jedným kliknutím.</p>
+<p>NotepadEX odstránite cez <b>Nastavenia &gt; Aplikácie &gt; Nainštalované aplikácie</b>. Vaše nastavenia zostanú v <code>%APPDATA%\NotepadEX</code>; ak chcete čisté odstránenie, vymažte aj tento priečinok.</p>
+</div><!-- /panel -->
+<div data-os="mac">
+<p>Jedno univerzálne zostavenie beží na Macoch s Apple silicon aj Intel.</p>
+<ol class="steps" data-howto="Inštalácia NotepadEX na macOS">
+<li>Stiahnite si <a href="/downloads/latest/macos-dmg/"><b>obraz disku (.dmg)</b></a> alebo <a href="/downloads/latest/macos-zip/">aplikáciu ako .zip</a>.</li>
+<li>Otvorte ho a presuňte <b>NotepadEX</b> do priečinka <b>Aplikácie</b>.</li>
+<li>NotepadEX zatiaľ nie je notarizovaný spoločnosťou Apple. Pri prvom spustení kliknite na NotepadEX v Aplikáciách pravým tlačidlom (alebo so stlačeným Control) a zvoľte <b>Otvoriť</b>, potom vo varovaní znova <b>Otvoriť</b>. Odvtedy sa otvára normálne.</li>
+</ol>
+<p>Ak macOS hlási, že aplikácia „je poškodená a nedá sa otvoriť“, ide o karanténny príznak stiahnutého súboru. Odstránite ho v Termináli príkazom <code>xattr -dr com.apple.quarantine /Applications/NotepadEX.app</code>.</p>
+<p>Vaše nastavenia sa ukladajú do <code>~/Library/Application Support/NotepadEX</code>.</p>
+</div><!-- /panel -->
+<div data-os="linux">
+<p>Zostavenia pre Linux sú pre x64 a potrebujú GTK 3, ktoré má každé bežné desktopové prostredie.</p>
+<ul>
+<li><a href="/downloads/latest/linux-deb/"><b>Balík (.deb)</b></a> pre Debian, Ubuntu, Linux Mint, Pop!_OS a ďalšie systémy založené na Debiane. Pridá NotepadEX do ponuky aplikácií a <code>notepadex</code> do <code>PATH</code>.</li>
+<li><a href="/downloads/latest/linux-tar/"><b>Prenosná verzia (.tar.gz)</b></a> pre akúkoľvek distribúciu.</li>
+</ul>
+<ol class="steps" data-howto="Inštalácia NotepadEX na Linux">
+<li>Stiahnite si .deb alebo .tar.gz zo stránky na stiahnutie.</li>
+<li>V prípade .deb spustite <code>sudo apt install ./notepadex_*_amd64.deb</code> v priečinku, kam ste ho stiahli.</li>
+<li>V prípade .tar.gz ho rozbaľte a spustite <code>./notepadex</code>. Ak ho chcete pridať do ponuky aplikácií aj s ikonou, spustite z rozbaleného priečinka <code>packaging/linux/install.sh</code>.</li>
+</ol>
+<p>Vaše nastavenia sa ukladajú do <code>~/.config/notepadex</code> (alebo <code>$XDG_CONFIG_HOME/notepadex</code>).</p>
+</div><!-- /panel -->
+<div data-os="web">
+<p>Nie je čo inštalovať: otvorte <a href="/app/">notepadex.com/app</a> v akomkoľvek modernom prehliadači. Po prvej návšteve funguje offline a môžete si ju nainštalovať ako aplikáciu na počítač, iPhone, iPad alebo telefón s Androidom. Pozrite si <a href="/docs/getting-started/web-app/">Webová aplikácia</a>.</p>
+<p>Ak chcete webovú aplikáciu hostovať sami, stiahnite si <a href="/downloads/latest/web-zip/"><b>Webová aplikácia (.zip)</b></a>: statické súbory, ktoré dokáže poskytovať akýkoľvek webový server.</p>
+</div><!-- /panel -->
+</div><!-- /os -->
+
+<h2>Kde NotepadEX uchováva vaše nastavenia</h2>
+<p>Predvoľby, skratky, motívy, relácie, makrá a lokálna história sú súbory v jednom priečinku nastavení, v rovnakej podobe ako v Notepad++ (<code>config.xml</code>, <code>shortcuts.xml</code>, <code>stylers.xml</code> a tak ďalej):</p>
+<table>
+<thead><tr><th>Platforma</th><th>Priečinok nastavení</th></tr></thead>
+<tbody>
+<tr><td>Windows</td><td><code>%APPDATA%\NotepadEX</code></td></tr>
+<tr><td>macOS</td><td><code>~/Library/Application Support/NotepadEX</code></td></tr>
+<tr><td>Linux</td><td><code>~/.config/notepadex</code></td></tr>
+<tr><td>Webová aplikácia</td><td>Úložisko prehliadača pre notepadex.com</td></tr>
+</tbody>
+</table>
+<p>Ak chcete použiť iný priečinok, nastavte premennú prostredia <code>NOTEPADEX_CONFIG_DIR</code> alebo spustite NotepadEX s <code>-settingsDir="path"</code>. <b>Predvoľby &gt; Odkaz na cloud</b> dokáže uchovávať nastavenia v cloudovom priečinku, napríklad v Dropboxe alebo OneDrive, aby ich zdieľalo viacero počítačov.</p>
+
+<h2>Zostavenie zo zdrojového kódu</h2>
+<p>NotepadEX je napísaný v Ruste. So stabilnou sadou nástrojov z <a href="https://rustup.rs/">rustup.rs</a>:</p>
+<pre><code>git clone https://github.com/iairu/notepadex
+cd notepadex
+cargo build --release</code></pre>
+<p>Program sa zapíše do <code>target/release/</code>. Podrobnosti pre jednotlivé platformy nájdete v <a href="{{repo}}#build-from-source">README</a>.</p>
+
+<h2>Časté otázky</h2>
+<details class="faq"><summary>Je NotepadEX zadarmo?</summary><p>Áno. NotepadEX je slobodný softvér pod licenciou GNU General Public License, verzia 3. Neexistuje platená edícia, účet ani telemetria.</p></details>
+<details class="faq"><summary>Prečo Windows pred inštalátorom varuje?</summary><p>Inštalátor zatiaľ nie je podpísaný, takže ho SmartScreen nepozná. Zvoľte Ďalšie informácie a potom Spustiť aj tak. Stiahnutý súbor si môžete overiť podľa súboru .sha256 zverejneného vedľa neho.</p></details>
+<details class="faq"><summary>Môžem NotepadEX spustiť bez inštalácie?</summary><p>Áno. Použite prenosný .zip na Windowse, .tar.gz na Linuxe alebo otvorte webovú aplikáciu v prehliadači.</p></details>
+<details class="faq"><summary>Môžu byť NotepadEX a Notepad++ nainštalované vedľa seba?</summary><p>Áno. Používajú rôzne priečinky a nastavenia a NotepadEX nikdy nemení súbory Notepad++.</p></details>

@@ -1,0 +1,34 @@
+<!--
+title: Codierungen und Zeilenenden
+seo: Codierungen und Zeilenenden (UTF-8, CRLF)
+description: Wie NotepadEX UTF-8, UTF-8 mit BOM, UTF-16 und alte Codepages liest und schreibt und wie Sie Zeilenenden von Windows, Unix und Mac anzeigen und umwandeln.
+-->
+<p>Die Statusleiste zeigt die Codierung und das Zeilenende des aktuellen Dokuments, zum Beispiel <b>UTF-8</b> und <b>Windows (CR LF)</b>. NotepadEX behält beides so bei, wie es in der Datei war, außer Sie ändern es.</p>
+
+<h2>Codierungen</h2>
+<p>Das Menü <b>Codierung</b> hat zwei Arten von Einträgen, und der Unterschied ist wichtig:</p>
+<ul>
+<li><b>ANSI, UTF-8, UTF-8-BOM, UTF-16 BE BOM, UTF-16 LE BOM</b> und das Untermenü <b>Weitere Codepages</b> <i>lesen die Datei erneut</i> in dieser Codierung ein. Verwenden Sie sie, wenn eine Datei mit falschen Zeichen geöffnet wurde, etwa <code>Ã©</code> statt <code>é</code>.</li>
+<li><b>Konvertiere zu ANSI, Konvertiere zu UTF-8</b> und die anderen Einträge <b>Konvertiere zu</b> <i>behalten den Text</i> und ändern die Codierung, in der er gespeichert wird. Verwenden Sie sie, um eine Datei in UTF-8 umzuwandeln.</li>
+</ul>
+<p>Das Untermenü <b>Weitere Codepages</b> listet die alten Codepages nach Region auf, etwa Windows-1250 für Mitteleuropa, Windows-1251 für Kyrillisch, Shift-JIS für Japanisch, GB2312 und Big5 für Chinesisch sowie die OEM-Codepages von DOS.</p>
+<p>Neue Dokumente verwenden die Codierung aus <b>Optionen &gt; Neues Dokument</b>, standardmäßig UTF-8. Auf derselben Seite sorgt <b>Auch beim Öffnen von ANSI-Dateien</b> dafür, dass Dateien ohne Sonderzeichen als UTF-8 behandelt werden.</p>
+<div class="callout"><p>NotepadEX erkennt UTF-8, UTF-16 und Dateien mit Byte Order Mark zuverlässig. Zu erraten, welche alte Codepage eine alte Datei verwendet, ist schwieriger; sehen die Zeichen falsch aus, wählen Sie die richtige unter <b>Codierung &gt; Weitere Codepages</b>.</p></div>
+
+<h2>Zeilenenden</h2>
+<table>
+<thead><tr><th>Name</th><th>Zeichen</th><th>Verwendet von</th></tr></thead>
+<tbody>
+<tr><td>Windows (CR LF)</td><td><code>\r\n</code></td><td>Windows-Dateien</td></tr>
+<tr><td>Unix (LF)</td><td><code>\n</code></td><td>Linux, macOS und den meisten Quelltexten</td></tr>
+<tr><td>Macintosh (CR)</td><td><code>\r</code></td><td>Dem klassischen Mac OS, vor 2001</td></tr>
+</tbody>
+</table>
+<p>Um ein Dokument umzuwandeln, verwenden Sie <b>Bearbeiten &gt; Format Zeilenende</b>. Neue Dokumente verwenden das Zeilenende aus <b>Optionen &gt; Neues Dokument</b>.</p>
+<p>Um die Zeilenenden zu sehen, wählen Sie <b>Ansicht &gt; Symbole anzeigen &gt; Zeilenende anzeigen</b>: CR und LF erscheinen als kleine Beschriftungen am Ende jeder Zeile.</p>
+
+<h2>Dateien mit gemischten Zeilenenden</h2>
+<p>Eine Datei kann mehr als eine Art von Zeilenende enthalten, etwa nachdem Text zwischen Systemen kopiert wurde. <b>Bearbeiten &gt; Format Zeilenende</b> vereinheitlicht sie. Suchen Sie im Modus <b>Erweitert</b> nach <code>\r\n</code> oder <code>\n</code>, um sie zu finden.</p>
+
+<h2>Große Dateien</h2>
+<p><b>Optionen &gt; Leistung</b> legt eine Größe fest, ab der eine Datei als groß gilt: NotepadEX schaltet dann die Funktionen ab, die bei großen Dateien Zeit kosten, etwa Syntaxhervorhebung, automatische Hervorhebung, Klammerabgleich und Zeilenumbruch, sodass sich auch ein Log mit Hunderten Megabyte schnell öffnen und scrollen lässt.</p>

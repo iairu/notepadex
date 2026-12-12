@@ -1,0 +1,33 @@
+<!--
+title: Kontextusszerverek (MCP-szerverek a NotepadEX-ben)
+nav: Kontextusszerverek
+seo: MCP-kontextusszerverek futtatása a NotepadEX-ben
+description: Indítsa el a Zed-bővítmények vagy a saját MCP-szervereit az Extensions > Context Servers menüből, és hívja meg eszközeiket, promptjaikat és erőforrásaikat.
+-->
+<p>Az <a href="/docs/integrations/claude-mcp/">MCP-szerver</a> lehetővé teszi, hogy az asszisztensek használják a NotepadEX-et. A kontextusszerverek fordítva működnek: a NotepadEX maga indít MCP-szervereket, és közvetlenül használhatja az eszközeiket, promptjaikat és erőforrásaikat, az eredmény pedig a dokumentumába kerül. <a href="/docs/extensions/zed-extensions/">Zed-bővítményekből</a> vagy a saját beállításaiból származnak.</p>
+<figure><img src="/docs-img/context-servers.webp" alt="A Context Servers ablak egy futó szerverrel, a Tools, Prompts és Resources fülekkel, egy eszköz JSON-argumentumaival és egy Call Tool gombbal"><figcaption>Extensions &gt; Context Servers.</figcaption></figure>
+
+<h2 id="use">Kontextusszerver használata</h2>
+<ol class="steps" data-howto="MCP-kontextusszerver eszközének meghívása a NotepadEX-ben">
+<li>Válassza az <b>Extensions &gt; Context Servers...</b> parancsot. Felsorolja az engedélyezett bővítmények és a beállításai szervereit.</li>
+<li>Kattintson egy szerver melletti <b>Start</b> gombra. Amint fut, megjelennek a <b>Tools</b>, a <b>Prompts</b> és a <b>Resources</b> listái, mindegyiknél a darabszámmal.</li>
+<li>Válasszon egy eszközt, töltse ki az <b>Arguments (JSON):</b> mezőt, és kattintson a <b>Call Tool</b> gombra. Promptnál töltse ki az argumentumait, és kattintson a <b>Get Prompt</b> gombra; erőforrásnál kattintson a <b>Read Resource</b> gombra.</li>
+<li>Az eredményhez válassza az <b>Insert at Caret</b> vagy az <b>Open in New Tab</b> lehetőséget.</li>
+</ol>
+<p>A <b>Stop</b> leállítja a szervert. Ha egy szervernek beállítások kellenek, például egy API-kulcs, az ablak a <b>Setting it up</b> alatt mutatja őket.</p>
+
+<h2 id="settings">Beállítások és saját szerverek</h2>
+<p>Az <b>Extensions &gt; Extension Settings</b> megnyitja az <code>extension-settings.json</code> fájlt, a Zed beállításainak formájában. A <code>context_servers</code> szakasza tartalmazza a bővítmények szervereinek beállításait, és saját szervereket is felvehet bele: bármely MCP-szervert, amely programként fut.</p>
+<pre><code>{
+  "context_servers": {
+    // settings for an extension's server
+    "mcp-server-github": { "settings": { "github_personal_access_token": "..." } },
+    // a server of your own
+    "filesystem": {
+      "command": "npx",
+      "args": ["-y", "@modelcontextprotocol/server-filesystem", "/home/me/notes"]
+    }
+  }
+}</code></pre>
+<p>A <code>command</code> egy <code>path</code>, <code>args</code> és <code>env</code> mezőkkel rendelkező objektum is lehet, ahogy a Zedben.</p>
+<div class="callout"><p>A kontextusszerverek programokat futtatnak a számítógépén, ezért csak az asztali programban érhetők el. Csak megbízható forrásból telepítsen bővítményeket.</p></div>

@@ -1,0 +1,44 @@
+<!--
+title: 窗口、面板和拖动标签页
+nav: 窗口和面板
+seo: 多窗口、拖动标签页和停靠面板
+description: 把标签页拖出 NotepadEX，即可在新窗口中打开或移到另一个窗口；侧边面板可以停靠在窗口的任意一边，也可以浮动显示。
+-->
+<p>NotepadEX 可以同时运行多个窗口，标签页可以通过拖放在窗口之间移动，未保存的更改也会一起带过去。编辑器周围的面板，从文件夹工作区到终端，都可以放在窗口的任意一边，或者浮动在窗口上方。</p>
+
+<h2 id="windows">多个窗口</h2>
+<figure><img src="/docs-img/tab-drag-new-window.webp" alt="同一屏幕上的三个 NotepadEX 窗口，其中一个是从另一个窗口拖出标签页而产生的"><figcaption>拖出到单独窗口中的标签页。</figcaption></figure>
+<div class="os">
+<div data-os="windows,mac,linux" data-label="桌面版">
+<ul>
+<li>把标签页从标签栏中拖出，放到任何 NotepadEX 窗口之外：它会在你放下的位置以新窗口打开。</li>
+<li>如果放到另一个 NotepadEX 窗口上，它就会移到那个窗口中。</li>
+<li>无论哪种方式，文档都会保留未保存的更改：移动过程中不会保存，也不会丢失任何内容。</li>
+<li>与 Notepad++ 一样，右键点击标签页，选择<b>移动文档 &gt; 移动到新窗口</b>或<b>在新窗口中打开</b>。</li>
+<li>在终端中运行 <code>notepadex --new-window</code>（或 <code>-multiInst</code>）可以打开一个新窗口。</li>
+</ul>
+<p>每个窗口都有自己的标签页和会话，而且窗口可以<a href="/docs/sync/synced-sessions/">在你的各台设备之间同步</a>。</p>
+</div><!-- /panel -->
+<div data-os="web" data-label="网页版">
+<p>网页版只有一个窗口，所以拖动标签页只会把它移到标签栏中的其他位置。如果需要第二个窗口，请在第二个浏览器标签页中打开网页版。</p>
+</div><!-- /panel -->
+</div><!-- /os -->
+<p>如果想在同一个窗口中显示两个文档，请改用第二视图：右键点击标签页，选择<b>移动文档 &gt; 移动到另一视图</b>或<b>复制到另一视图</b>。参见<a href="/docs/editing/tabs-and-views/">标签页和视图</a>。</p>
+
+<h2 id="panels">面板</h2>
+<p>视图菜单中的面板（文件夹工作区、文档列表、文档结构图、函数列表、项目面板、剪贴板历史、ASCII 码输入面板）以及 NotepadEX 新增的面板（Git、Markdown Preview、终端、搜索结果）都以同样的方式停靠。</p>
+<figure><img src="/docs-img/panels.webp" alt="NotepadEX 左侧是文件夹工作区面板，中间是两个标签页中的文档，右侧是文档结构图和函数列表"><figcaption>停靠在编辑器两侧的面板。</figcaption></figure>
+<h3>移动面板</h3>
+<ol class="steps" data-howto="将面板停靠到 NotepadEX 窗口的另一边">
+<li>拖动面板的标题栏，也就是显示面板名称的那一栏。</li>
+<li>把它移到窗口边缘附近。面板将要停靠的位置会亮起。</li>
+<li>松开鼠标。如果放在其他任何位置，面板就会浮动在你放下的地方。</li>
+</ol>
+<figure><img src="/docs-img/dock-drag.webp" alt="正在把一个面板拖向窗口右边缘，将要停靠的位置以黄色高亮显示"><figcaption>拖动面板：将要停靠的边缘会亮起。</figcaption></figure>
+<h3>通过菜单停靠</h3>
+<p>标题栏中的 ▾ 按钮会打开一个菜单，包含 <b>Dock Left</b>、<b>Dock Right</b>、<b>Dock Top</b>、<b>Dock Bottom</b> 和 <b>Unpin (Float)</b>。× 按钮会关闭面板。</p>
+<figure><img src="/docs-img/dock-menu.webp" alt="面板标题栏中的停靠菜单，包含 Dock Left、Dock Right、Dock Top、Dock Bottom 和 Unpin (Float)"><figcaption>停靠菜单。</figcaption></figure>
+<h3>浮动面板</h3>
+<p>取消固定的面板会在单独的窗口中浮动在编辑器上方，你可以移动它并调整大小。通过它的 ▾ 菜单，或者把它拖到窗口边缘，即可重新停靠。</p>
+<figure><img src="/docs-img/panels-floating.webp" alt="浮动在编辑器上方的 Git 面板和终端"><figcaption>浮动面板。</figcaption></figure>
+<p>停靠在同一侧的面板共享这一侧，底部为每个面板显示一个标签。每个面板的位置都会被记住，下次启动时保持不变。</p>

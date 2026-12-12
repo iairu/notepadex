@@ -1,0 +1,66 @@
+<!--
+title: Thao tác dòng và công cụ văn bản
+nav: Thao tác dòng
+seo: Sắp xếp, nhân đôi, nối và chuyển đổi dòng
+description: Công cụ văn bản trong menu Sửa: sắp xếp và lọc trùng dòng, di chuyển và nối dòng, đổi hoa thường, chú thích mã, cắt khoảng trắng, chèn ngày, tạo mã băm.
+-->
+<p>Menu Sửa chứa các công cụ thay đổi văn bản hàng loạt. Phần lớn chúng hoạt động trên các dòng được chọn, hoặc trên toàn bộ tài liệu khi không có gì được chọn. Mỗi thay đổi là một bước <b>Hoàn tác</b> (<kbd>Ctrl+Z</kbd>).</p>
+
+<h2>Thao tác dòng</h2>
+<p><b>Sửa &gt; Thao tác dòng</b>:</p>
+<table>
+<thead><tr><th>Lệnh</th><th>Phím</th><th>Chức năng</th></tr></thead>
+<tbody>
+<tr><td>Nhân đôi dòng hiện tại</td><td><kbd>Ctrl+D</kbd></td><td>Sao chép dòng, hoặc vùng chọn, xuống ngay bên dưới</td></tr>
+<tr><td>Di chuyển dòng hiện tại lên / xuống</td><td><kbd>Ctrl+Shift+Up</kbd> / <kbd>Down</kbd></td><td>Di chuyển dòng hoặc các dòng được chọn</td></tr>
+<tr><td>Tách dòng</td><td><kbd>Ctrl+I</kbd></td><td>Ngắt các dòng được chọn tại đường biên đặt trong <b>Sở thích &gt; Mép/Viền/Cạnh</b></td></tr>
+<tr><td>Nối dòng</td><td><kbd>Ctrl+J</kbd></td><td>Nối các dòng được chọn thành một dòng</td></tr>
+<tr><td>Chèn dòng trống ở trên / ở dưới</td><td><kbd>Ctrl+Alt+Enter</kbd> / <kbd>Ctrl+Alt+Shift+Enter</kbd></td><td>Thêm một dòng trống mà không di chuyển văn bản</td></tr>
+<tr><td>Xoá các dòng trùng lặp</td><td></td><td>Giữ lại lần xuất hiện đầu tiên của mỗi dòng xuất hiện nhiều lần</td></tr>
+<tr><td>Xoá các dòng trùng lặp liên tiếp nhau</td><td></td><td>Xóa các dòng lặp lại nằm liền nhau</td></tr>
+<tr><td>Loại bỏ dòng trống</td><td></td><td>Còn có biến thể cho các dòng chỉ chứa dấu cách và tab</td></tr>
+<tr><td>Đảo ngược thứ tự dòng, Xáo ngẫu nhiên thứ tự dòng</td><td></td><td>Lật ngược thứ tự các dòng, hoặc xáo trộn chúng</td></tr>
+<tr><td>Sắp xếp dòng</td><td></td><td>Tăng dần hoặc giảm dần: theo thứ tự từ điển, bỏ qua hoa thường, theo thứ tự ngôn ngữ địa phương, như số nguyên, như số thập phân với dấu phẩy hoặc dấu chấm, hoặc theo độ dài</td></tr>
+</tbody>
+</table>
+<p>Với vùng chọn theo cột, các lệnh sắp xếp sẽ sắp các dòng theo văn bản nằm trong cột đó.</p>
+
+<h2>Chữ hoa, chữ thường</h2>
+<p><b>Sửa &gt; Chuyển hoa thường sang</b>: CHỮ HOA (<kbd>Ctrl+Shift+U</kbd>), chữ thường (<kbd>Ctrl+U</kbd>), Hoa Đầu Từ (<kbd>Alt+U</kbd>), Hoa đầu câu (<kbd>Ctrl+Alt+U</kbd>), đẢO hOA tHƯỜNG và hOa ThƯờNg NgẪu NhIêN. Các biến thể <i>blend</i> chỉ thay đổi chữ cái đầu tiên của mỗi từ hoặc mỗi câu và giữ nguyên các chữ cái khác.</p>
+
+<h2>Chú thích</h2>
+<p><b>Sửa &gt; Thêm/bỏ chú thích</b> dùng ký hiệu chú thích của ngôn ngữ của tài liệu:</p>
+<ul>
+<li><b>Bật tắt dòng chú thích đơn</b> (<kbd>Ctrl+Q</kbd>) thêm hoặc bỏ chú thích cho các dòng được chọn.</li>
+<li><b>Chú thích dòng đơn</b> (<kbd>Ctrl+K</kbd>) và <b>Bỏ chú thích dòng đơn</b> (<kbd>Ctrl+Shift+K</kbd>).</li>
+<li><b>Khối chú thích</b> (<kbd>Ctrl+Shift+Q</kbd>) bao vùng chọn trong một chú thích khối như <code>/* */</code>, và <b>Bỏ khối chú thích</b> gỡ nó ra.</li>
+</ul>
+
+<h2>Khoảng trắng, thụt lề và kết thúc dòng</h2>
+<ul>
+<li><b>Sửa &gt; Thao tác khoảng trống</b>: cắt khoảng trắng ở cuối, ở đầu hoặc cả hai, đổi ký tự kết thúc dòng thành dấu cách, đổi tab thành dấu cách, và dấu cách thành tab (tất cả, hoặc chỉ ở đầu dòng).</li>
+<li><b>Sửa &gt; Thụt lề</b>: tăng (<kbd>Tab</kbd>) hoặc giảm (<kbd>Shift+Tab</kbd>) thụt lề của các dòng được chọn. Kích thước thụt lề và việc dùng tab hay dấu cách được đặt cho từng ngôn ngữ trong <b>Sở thích &gt; Thụt lề</b>.</li>
+<li><b>Sửa &gt; Chuyển đổi EOL</b>: Windows (CR LF), Unix (LF) hoặc Macintosh (CR). Xem <a href="/docs/editing/encodings-and-line-endings/">Biên mã và kết thúc dòng</a>.</li>
+</ul>
+
+<h2>Chèn và sao chép</h2>
+<ul>
+<li><b>Sửa &gt; Chèn &gt; Ngày giờ</b>: dạng ngắn, dạng dài, hoặc theo định dạng bạn đặt trong <b>Sở thích &gt; Đa-hiện-thể &amp; Ngày giờ</b>.</li>
+<li><b>Sửa &gt; Chép vào bảng tạm</b>: đường dẫn đầy đủ của tệp hiện tại, tên tệp hoặc thư mục của nó, hoặc tên hay đường dẫn của mọi tệp đang mở.</li>
+<li><b>Sửa &gt; Dán đặc biệt</b>: dán dạng HTML hoặc RTF của bảng tạm, và sao chép, cắt hoặc dán văn bản có chứa ký tự NUL.</li>
+<li><b>Sửa &gt; Lịch sử bảng tạm</b> mở một bảng chứa các đoạn văn bản bạn đã sao chép; nhấp đúp vào một đoạn để dán.</li>
+<li><b>Sửa &gt; Bảng ký tự</b> mở bảng mã ASCII; nhấp đúp vào một ký tự để chèn nó.</li>
+</ul>
+
+<h2>Trên vùng chọn</h2>
+<p><b>Sửa &gt; Ở phần được chọn</b> mở tệp có tên đang được chọn, mở thư mục của nó, tìm văn bản đang chọn trên web (<b>Sở thích &gt; Máy tìm kiếm</b> chọn trang web), hoặc che vùng chọn bằng ký tự █ (● khi giữ <kbd>Shift</kbd>).</p>
+
+<h2>Chỉ đọc</h2>
+<p><b>Sửa &gt; Chỉ-đọc trong NotepadEX</b> ngăn thay đổi tài liệu hiện tại hoặc tất cả tài liệu. <b>Thuộc tính chỉ-đọc trong Windows</b> đặt thuộc tính của tệp trên đĩa.</p>
+
+<h2>Mã băm và mã hóa</h2>
+<ul>
+<li><b>Công cụ &gt; MD5</b>, <b>SHA-1</b>, <b>SHA-256</b> và <b>SHA-512</b> tạo mã băm cho văn bản bạn gõ, cho các tệp, hoặc cho vùng chọn (được chép vào bảng tạm).</li>
+<li><b>Trình cắm &gt; MIME Tools</b> mã hóa và giải mã Base64, Quoted-printable và URL, và giải mã SAML.</li>
+<li><b>Trình cắm &gt; Converter</b> chuyển ASCII thành thập lục phân và ngược lại, và Conversion Panel của nó hiển thị một giá trị ở dạng thập phân, thập lục phân, bát phân, nhị phân và dạng ký tự.</li>
+</ul>

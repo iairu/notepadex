@@ -1,0 +1,94 @@
+<!--
+title: 通过 MCP 服务器连接 Claude
+nav: Claude（MCP 服务器）
+seo: 连接 Claude Code 和 Claude Desktop（MCP）
+description: 开启 NotepadEX 内置的 MCP 服务器，让 Claude Code 和 Claude Desktop 可以读取、搜索和编辑编辑器中打开的文档，包括未保存的更改。
+-->
+<p>NotepadEX 内置了一个 <a href="https://modelcontextprotocol.io" rel="noopener">Model Context Protocol</a>（MCP）服务器。开启后，Claude 就可以处理你在编辑器中打开的文档：文本与屏幕上显示的完全一致，包括未保存的更改。你可以让 Claude 读取你正在查看的文件，在所有打开的标签页中查找内容，或者做出修改，然后由你检查并保存。</p>
+<figure><img src="/docs-img/prefs-mcp-server.webp" alt="首选项的 MCP Server 页面，包含启用服务器的复选框、端口、Allow changes 选项，以及连接 Claude Code 和 Claude Desktop 的命令"><figcaption>首选项 &gt; MCP Server。</figcaption></figure>
+
+<h2 id="turn-on">开启服务器</h2>
+<ol class="steps" data-howto="开启 NotepadEX 的 MCP 服务器">
+<li>选择<b>设置 &gt; 首选项 &gt; MCP Server</b>。</li>
+<li>勾选 <b>Enable the MCP server for Claude and other AI assistants</b>。页面上会显示它监听的地址，默认为 <code>http://127.0.0.1:39217/mcp</code>。</li>
+<li>如果助手只应读取、搜索和打开文档，请取消勾选 <b>Allow changes to documents (edit, save, run commands)</b>。</li>
+</ol>
+<p>服务器默认关闭，在你开启之前不会监听任何端口。它只在你自己的电脑上（127.0.0.1）监听，并拒绝不是来自本机的请求，因此其他机器和网页都无法访问它。如果 39217 已被占用，请修改 <b>Port</b>。打开多个 NotepadEX 窗口时，由第一个窗口响应。</p>
+
+<h2 id="claude-code">Claude Code</h2>
+<p>点击 <b>Copy Claude Code Command</b>，然后在终端中运行，或者自己输入：</p>
+<pre><code>claude mcp add --transport http notepadex http://127.0.0.1:39217/mcp</code></pre>
+<p>加上 <code>--scope user</code> 可以让每个项目都能使用 NotepadEX。在 Claude Code 中，<code>/mcp</code> 会显示它是否已连接。</p>
+
+<h2 id="claude-desktop">Claude Desktop</h2>
+<p>Claude Desktop 以程序的方式启动本地服务器，而 <code>notepadex --mcp-stdio</code> 就是这样一个程序：它把 Claude 的消息转发给正在运行的 NotepadEX，如果 NotepadEX 没有运行，则会启动它。</p>
+<ol class="steps" data-howto="将 Claude Desktop 连接到 NotepadEX">
+<li>点击 <b>Copy Claude Desktop Config</b>。它会复制下面的配置项，并填好你的 NotepadEX 路径。</li>
+<li>在 Claude Desktop 中，选择 <b>Settings &gt; Developer &gt; Edit Config</b>，打开 <code>claude_desktop_config.json</code>。</li>
+<li>把这一项添加到 <code>mcpServers</code> 下，保存，然后重启 Claude Desktop。</li>
+</ol>
+<div class="os">
+<div data-os="windows" data-label="Windows">
+<pre><code>{
+  "mcpServers": {
+    "notepadex": {
+      "command": "C:\\Program Files\\NotepadEX\\notepadex.exe",
+      "args": ["--mcp-stdio"]
+    }
+  }
+}</code></pre>
+</div><!-- /panel -->
+<div data-os="mac" data-label="macOS">
+<pre><code>{
+  "mcpServers": {
+    "notepadex": {
+      "command": "/Applications/NotepadEX.app/Contents/MacOS/notepadex",
+      "args": ["--mcp-stdio"]
+    }
+  }
+}</code></pre>
+</div><!-- /panel -->
+<div data-os="linux" data-label="Linux">
+<pre><code>{
+  "mcpServers": {
+    "notepadex": {
+      "command": "/usr/bin/notepadex",
+      "args": ["--mcp-stdio"]
+    }
+  }
+}</code></pre>
+</div><!-- /panel -->
+<div data-os="web" data-label="网页版"><p>网页版无法运行服务器，因此请将 Claude 连接到桌面程序。</p></div><!-- /panel -->
+</div><!-- /os -->
+
+<h2 id="tools">Claude 能做什么</h2>
+<p>文档可以通过 <code>list_documents</code> 返回的 id、完整路径或标签页名称来指定。如果不指定，工具会作用于当前活动的文档。</p>
+<table>
+<thead><tr><th>工具</th><th>作用</th><th>需要“Allow changes”</th></tr></thead>
+<tbody>
+<tr><td><code>list_documents</code></td><td>打开的标签页：id、名称、路径、语言、是否有未保存的更改、哪个是活动的</td><td></td></tr>
+<tr><td><code>read_document</code></td><td>文本或某个行范围，可以带行号</td><td></td></tr>
+<tr><td><code>get_selection</code></td><td>光标位置以及每个选区的文本</td><td></td></tr>
+<tr><td><code>search</code></td><td>在所有打开的文档或某一个文档中查找匹配项：文本或正则表达式、区分大小写、全词匹配</td><td></td></tr>
+<tr><td><code>open_file</code></td><td>打开文件，或切换到该文件</td><td></td></tr>
+<tr><td><code>new_document</code></td><td>新建一个未命名文档，可以带初始文本</td><td></td></tr>
+<tr><td><code>activate_document</code></td><td>切换到某个标签页</td><td></td></tr>
+<tr><td><code>select_range</code></td><td>选中某个范围并滚动到那里，用来给你指出某个位置</td><td></td></tr>
+<tr><td><code>close_document</code></td><td>关闭标签页；如果有未保存的更改，NotepadEX 会询问你</td><td></td></tr>
+<tr><td><code>list_commands</code></td><td>菜单命令及其标题</td><td></td></tr>
+<tr><td><code>replace_text</code></td><td>替换一段完全匹配的文本，替换一次或全部替换</td><td>是</td></tr>
+<tr><td><code>insert_text</code></td><td>在光标处或指定的行和列插入</td><td>是</td></tr>
+<tr><td><code>replace_selection</code></td><td>替换选中的文本</td><td>是</td></tr>
+<tr><td><code>set_document_text</code></td><td>替换全部文本</td><td>是</td></tr>
+<tr><td><code>save_document</code></td><td>保存，或另存为某个路径</td><td>是</td></tr>
+<tr><td><code>run_command</code></td><td>对当前活动文档运行菜单命令</td><td>是</td></tr>
+</tbody>
+</table>
+<p>Claude 做出的每次编辑都是一个撤销步骤：按 <kbd>Ctrl+Z</kbd> 即可撤回。在 Claude 调用 <code>save_document</code> 或你自己保存之前，不会向磁盘写入任何内容。</p>
+
+<h2 id="troubleshooting">如果无法连接</h2>
+<ul>
+<li>检查页面上是否显示服务器已开启。<b>Cannot listen on port</b> 表示另一个程序或另一个 NotepadEX 占用了该端口：请换一个端口，并在客户端中更新地址。</li>
+<li>Claude Code 必须与 NotepadEX 运行在同一台电脑上。</li>
+<li>对于 Claude Desktop，请检查配置中的路径是否就是 NotepadEX 的安装位置，并在编辑配置后重启 Claude Desktop。</li>
+</ul>

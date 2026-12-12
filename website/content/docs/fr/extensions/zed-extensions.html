@@ -1,0 +1,47 @@
+<!--
+title: Extensions Zed
+seo: Installer des extensions Zed dans NotepadEX
+description: Installez des extensions Zed avec l’Extensions Manager : thèmes, langages, grammaires tree-sitter, serveurs de langage, commandes slash.
+-->
+<p>NotepadEX installe les extensions de <a href="https://zed.dev/extensions" rel="noopener">Zed</a>, depuis le même registre, au même format. L’essentiel de ce qu’apporte une extension fonctionne dans NotepadEX comme dans Zed.</p>
+<figure><img src="/docs-img/extensions-manager.webp" alt="L’onglet Installed de l’Extensions Manager avec Catppuccin, Dracula et Ruby, leurs thèmes listés sous chacune"><figcaption>L’Extensions Manager.</figcaption></figure>
+
+<h2 id="install">Installer une extension</h2>
+<ol class="steps" data-howto="Installer une extension Zed dans NotepadEX">
+<li>Choisissez <b>Extensions &gt; Extensions Manager...</b>.</li>
+<li>Ouvrez l’onglet <b>Browse</b>, tapez un nom dans <b>Search extensions</b> et appuyez sur <kbd>Enter</kbd>. La liste déroulante à côté (<b>Everything</b>) restreint la liste selon ce que fournit une extension, comme des thèmes ou des serveurs de langage.</li>
+<li>Cliquez sur <b>Install</b>. La ligne d’état indique quand l’installation est terminée.</li>
+</ol>
+<p>L’onglet <b>Installed</b> liste vos extensions, avec ce qu’apporte chacune. <b>Update</b> apparaît quand une version plus récente est sortie, et <b>Disable</b>, <b>Enable</b> et <b>Uninstall</b> font ce qu’ils disent. Le Gestionnaire des modules d’extension du menu Modules d’extension gère les mêmes extensions dans la boîte de dialogue de Notepad++.</p>
+
+<h2 id="provides">Ce qu’une extension peut apporter</h2>
+<table>
+<thead><tr><th>Fournit</th><th>Dans NotepadEX</th></tr></thead>
+<tbody>
+<tr><td>Thèmes</td><td>Colorent toute la fenêtre ; choisissez-en un dans <a href="/docs/extensions/themes-and-icon-themes/">Extensions &gt; Theme</a></td></tr>
+<tr><td>Thèmes d’icônes</td><td>Icônes de fichiers et de dossiers dans la barre d’onglets, le Commutateur de documents et le Dossier en tant qu’espace de travail</td></tr>
+<tr><td>Langages</td><td>Suffixes de noms de fichiers, marques de commentaire et réglages de tabulation, pour que les fichiers soient reconnus</td></tr>
+<tr><td>Grammaires</td><td>Des grammaires tree-sitter qui <a href="/docs/code/syntax-highlighting/">colorent</a> les langages de l’extension</td></tr>
+<tr><td>Serveurs de langage</td><td>Trouvés ou téléchargés par l’extension et démarrés comme <a href="/docs/code/language-servers/">serveurs de langage</a></td></tr>
+<tr><td>Commandes slash</td><td>Lancées depuis la palette de commandes ; voir <a href="/docs/extensions/slash-commands/">Commandes slash</a></td></tr>
+<tr><td>Serveurs de contexte</td><td>Des serveurs MCP démarrés depuis <a href="/docs/integrations/context-servers/">Extensions &gt; Context Servers</a></td></tr>
+<tr><td>Adaptateurs de débogage</td><td>Utilisés par le <a href="/docs/code/debugger/">débogueur</a></td></tr>
+<tr><td>Extraits de code</td><td>Lus et listés dans l’Extensions Manager, pas encore utilisés</td></tr>
+</tbody>
+</table>
+
+<h2 id="menu">Le menu Extensions</h2>
+<ul>
+<li><b>Extensions Manager...</b> : parcourir, installer et gérer les extensions.</li>
+<li><b>Install Dev Extension...</b> : installer une extension depuis un dossier contenant un <code>extension.toml</code>, pour essayer celle que vous écrivez.</li>
+<li><b>Open Extensions Folder</b> et <b>Reload Extensions</b>.</li>
+<li><b>Extension Settings</b> : ouvre <code>extension-settings.json</code>, où les serveurs de langage et les serveurs de contexte des extensions reçoivent leurs réglages, sous la forme de Zed.</li>
+<li><b>Slash Commands...</b>, <b>Context Servers...</b>, <b>Theme</b>, <b>Icon Theme</b> et le sous-menu <b>Debug</b>.</li>
+</ul>
+<div class="os">
+<div data-os="windows" data-label="Windows"><p>Les extensions sont installées dans <code>%APPDATA%\NotepadEX\extensions</code>.</p></div><!-- /panel -->
+<div data-os="mac" data-label="macOS"><p>Les extensions sont installées dans <code>~/Library/Application Support/NotepadEX/extensions</code>.</p></div><!-- /panel -->
+<div data-os="linux" data-label="Linux"><p>Les extensions sont installées dans <code>~/.config/notepadex/extensions</code>.</p></div><!-- /panel -->
+<div data-os="web" data-label="Application web"><p>Les extensions ne sont disponibles que dans le programme de bureau.</p></div><!-- /panel -->
+</div><!-- /os -->
+<div class="callout warn"><p>Le code d’une extension s’exécute dans un bac à sable WebAssembly, mais les serveurs de langage, serveurs de contexte et débogueurs qu’elle lance sont des programmes ordinaires sur votre ordinateur. Installez des extensions d’auteurs en qui vous avez confiance, comme vous le feriez dans Zed.</p></div>

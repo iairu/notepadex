@@ -1,0 +1,29 @@
+<!--
+title: 파일에서 찾기
+seo: 파일과 폴더에서 찾기와 바꾸기
+description: 파일에서 찾기로 폴더와 하위 폴더 전체를 찾고 바꾸세요. 필터, 숨김 폴더, 프로젝트에서 찾기, 열지 않은 파일에서의 바꾸기를 다룹니다.
+-->
+<p>파일에서 찾기는 폴더의 모든 파일을 열지 않고 찾아, 일치 항목을 <a href="/docs/search/search-results/">찾기 결과</a> 패널에 나열합니다. <kbd>Ctrl+Shift+F</kbd>를 누르거나 <b>찾기 &gt; 파일에서 찾기</b>를 고르세요.</p>
+<figure><img src="/docs-img/search-results.webp" alt="편집기 아래의 찾기 결과 패널. 여러 Rust 파일에서 찾은 단어가 파일별로 묶여 줄 번호와 함께 강조 표시되어 있습니다"><figcaption>파일별로 묶인 파일에서 찾기 결과.</figcaption></figure>
+
+<h2>폴더에서 찾기</h2>
+<ol class="steps" data-howto="NotepadEX로 폴더의 모든 파일에서 찾기">
+<li><kbd>Ctrl+Shift+F</kbd>를 누릅니다.</li>
+<li><b>찾을 내용</b>에 찾을 것을 입력합니다.</li>
+<li><b>필터</b>에 찾을 파일을 공백으로 구분해 적습니다. <code>*.rs *.toml</code>처럼 쓰고, 모든 파일이라면 <code>*.*</code>를 씁니다. 파일을 빼려면 필터를 <code>!</code>로 시작하세요: <code>*.* !*.min.js</code>. <code>!\target</code> 같은 필터는 폴더를 뺍니다.</li>
+<li><b>디렉토리</b>에서 <b>…</b> 단추로 폴더를 고르거나, <b>&lt;&lt;</b>를 클릭해 현재 문서의 폴더를 씁니다.</li>
+<li>하위 폴더까지 찾으려면 <b>모든 하위 폴더 포함</b>을, <code>.git</code> 같은 폴더도 포함하려면 <b>숨김 폴더 포함</b>을 체크합니다.</li>
+<li><b>모두 찾기</b>를 클릭합니다.</li>
+</ol>
+<p>대소문자 구분, 단어 전체 일치, 그리고 <a href="/docs/search/regular-expressions/">정규 표현식</a>을 포함한 찾기 모드는 문서 하나에서와 똑같이 동작합니다.</p>
+
+<h2>파일에서 바꾸기</h2>
+<p><b>바꿀 내용</b>을 채우고 <b>파일에서 바꾸기</b>를 클릭하세요. NotepadEX가 확인을 받은 뒤, 열려 있지 않은 파일을 포함해 일치하는 모든 파일을 바꾸고 저장합니다.</p>
+<div class="callout warn"><p>열려 있지 않던 파일은 곧바로 저장되므로 <b>파일에서 바꾸기는 실행 취소할 수 없습니다</b>. 먼저 <b>모두 찾기</b>로 일치 항목을 확인하고, <a href="/docs/code/git/">Git</a>으로 변경을 보고 되돌릴 수 있는 git 관리 폴더에서 작업하세요.</p></div>
+
+<h2>프로젝트에서 찾기</h2>
+<p><b>프로젝트에서 찾기</b> 탭은 폴더 대신 <a href="/docs/files/workspace-and-projects/">프로젝트 영역</a>의 파일에서 찾습니다. 프로젝트 영역 1, 2, 3 중 원하는 것을 체크하고 <b>모두 찾기</b>나 <b>프로젝트에서 바꾸기</b>를 클릭하세요.</p>
+
+<h2>네트워크 폴더</h2>
+<p>네트워크 공유(<code>\\server\share</code>)의 파일을 열면 Windows가 그 서버에 로그인합니다. 세션처럼 NotepadEX가 스스로 그런 경로를 열기 전에는 <b>Network Path Warning</b>을 보여 주며, 그 서버를 한 번 또는 항상 허용할 수 있습니다.</p>
+<figure><img src="/docs-img/network-path-warning.webp" alt="네트워크 서버에서 파일을 불러올지 묻는 Network Path Warning 대화 상자. Skip, Always load from this server, Always load network paths 단추가 있습니다"><figcaption>Network Path Warning.</figcaption></figure>

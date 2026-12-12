@@ -1,0 +1,43 @@
+title: Descargas
+summary: Descarga NotepadEX para Windows, macOS y Linux: instalador, paquetes portables y resúmenes SHA-256, o usa la aplicación web en tu navegador.
+seotitle: Descarga NotepadEX para Windows, macOS y Linux | NotepadEX
+updated: 2026-12-10
+---
+<h1 class="title">Descargas</h1>
+<div class="notice">
+  <p class="label">Versión actual: {{version}}</p>
+  <p class="actions">{{buttons}}</p>
+  <p class="small">Los paquetes portables, el paquete de la aplicación web y los resúmenes SHA-256 están en la <a href="{{latest}}">página de la versión v{{version}}</a>. La primera versión aún no tiene firma de código ni está notarizada, así que Windows y macOS preguntan una vez antes de abrirla.</p>
+</div>
+
+<h2 class="heading">Todas las versiones</h2>
+{{releases}}
+
+<h2 class="heading">Qué contiene una versión</h2>
+<p>Las versiones las compila GitHub Actions a partir de una etiqueta de versión y se publican en la <a href="{{repo}}/releases">página de versiones de GitHub</a>. Cada versión tiene aquí una página con sus archivos y su lista de cambios.</p>
+<div class="table-wrap">
+<table>
+  <thead><tr><th>Archivo</th><th>Qué es</th></tr></thead>
+  <tbody>
+    <tr><td><code>NotepadEX-&lt;version&gt;-x64.msi</code></td><td>Instalador para Windows 10 o posterior de 64 bits. Sustituye a una versión anterior y puede abrir los archivos .md y .txt con NotepadEX.</td></tr>
+    <tr><td><code>NotepadEX-&lt;version&gt;-x64.zip</code></td><td>Paquete portable para Windows 10 o posterior de 64 bits. Descomprímelo en cualquier lugar y ejecuta el programa que contiene.</td></tr>
+    <tr><td><code>NotepadEX-&lt;version&gt;-macos-universal.dmg</code>, <code>.zip</code></td><td>La aplicación de macOS para Mac con Apple silicon e Intel. Arrástrala a Aplicaciones.</td></tr>
+    <tr><td><code>notepadex_&lt;version&gt;_amd64.deb</code></td><td>Paquete para Debian, Ubuntu y sus derivadas de 64 bits.</td></tr>
+    <tr><td><code>NotepadEX-&lt;version&gt;-linux-x64.tar.gz</code></td><td>Paquete portable para Linux de 64 bits con GTK 3.</td></tr>
+    <tr><td><code>NotepadEX-&lt;version&gt;-web.zip</code></td><td>La aplicación web como archivos estáticos, para alojarla en tu propio servidor.</td></tr>
+    <tr><td><code>*.sha256</code></td><td>El resumen SHA-256 de cada archivo anterior, para comprobar la descarga.</td></tr>
+    <tr><td>Código fuente</td><td>El código fuente etiquetado, en zip y tar.gz, desde GitHub.</td></tr>
+  </tbody>
+</table>
+</div>
+<p class="muted small">Aún no hay versiones para x86 de 32 bits ni para ARM64.</p>
+
+<h2 class="heading" id="web-app">Aplicación web</h2>
+<p>La <a href="/app/">aplicación web de NotepadEX</a> ejecuta el mismo programa en tu navegador, sin nada que instalar. En un móvil o una tableta, añádela a la pantalla de inicio para abrirla como una aplicación.</p>
+
+<h2 class="heading" id="build-from-source">Compilar desde el código fuente</h2>
+<p>Necesitas la cadena de herramientas estable de <a href="https://rustup.rs/">Rust</a>. En Windows, también las herramientas de compilación de MSVC que <code>rustup</code> ofrece instalar.</p>
+<pre><code>git clone https://github.com/iairu/notepadex
+cd notepadex
+cargo build --release</code></pre>
+<p>El programa se genera en <code>target/release/</code>.</p>

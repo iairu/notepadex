@@ -1,0 +1,35 @@
+<!--
+title: Namnlist och kommandopalett
+seo: Namnlisten och kommandopaletten
+description: Använd kommandopaletten (Ctrl+Shift+P) för att köra kommandon, öppna en inställning, gå till en rad eller symbol eller byta dokument, och välj namnlist.
+-->
+<p>NotepadEX ritar sin egen namnlist, med logotypen till vänster, fönsterknapparna till höger och <b>kommandopaletten</b> i mitten, som i VS Code och Zed. Paletten når varje menykommando, varje inställning och varje öppet dokument från tangentbordet.</p>
+<figure><img src="/docs-img/title-bar.webp" alt="NotepadEX:s namnlist med logotypen till vänster, en sökruta som visar filnamnet i mitten och fönsterknapparna till höger"><figcaption>NotepadEX:s namnlist.</figcaption></figure>
+
+<h2 id="palette">Kommandopaletten</h2>
+<p>Tryck på <kbd>Ctrl+Shift+P</kbd> (även i macOS, där det är Control-tangenten), eller klicka på sökrutan i namnlisten. Det första tecknet du skriver avgör vad paletten gör:</p>
+<table>
+<thead><tr><th>Skriv</th><th>För att</th></tr></thead>
+<tbody>
+<tr><td>(text)</td><td>Byta till ett öppet dokument efter namn</td></tr>
+<tr><td><code>&gt;</code></td><td>Köra ett kommando: varje menyval, båda högerklicksmenyerna, meddelandefältets meny och varje inställning i Inställningar</td></tr>
+<tr><td><code>:</code></td><td>Gå till en rad (<kbd>Ctrl+G</kbd>)</td></tr>
+<tr><td><code>@</code></td><td>Gå till en symbol i dokumentet (<a href="/docs/code/outline-and-breadcrumbs/">disposition</a>)</td></tr>
+<tr><td><code>#</code></td><td>Gå till en symbol i projektet (kräver en <a href="/docs/code/language-servers/">språkserver</a>)</td></tr>
+<tr><td><code>/</code></td><td>Köra ett <a href="/docs/extensions/slash-commands/">snedstreckskommando</a> från ett tillägg</td></tr>
+<tr><td><code>!</code></td><td>Köra en <a href="/docs/code/tasks/">uppgift</a></td></tr>
+<tr><td><code>?</code></td><td>Lista de här lägena</td></tr>
+</tbody>
+</table>
+<p><kbd>Ctrl+Shift+P</kbd> öppnar den med <code>&gt;</code> redan inskrivet. Kommandona listas med sin menysökväg, så <code>&gt;view wrap</code> hittar <b>View: Word wrap</b>.</p>
+<figure><img src="/docs-img/system-title-bar.webp" alt="Kommandopaletten med syn inskrivet, som listar Syntax Highlighting: Toggle, View: Synchronize Vertical Scrolling och andra matchande kommandon"><figcaption>Kommandon som matchar <code>syn</code>.</figcaption></figure>
+<figure><img src="/docs-img/help-about-palette.webp" alt="Kommandopaletten med help: about inskrivet, som listar About NotepadEX, About Notepad++ och About Zed"><figcaption>Varje menyval finns där, ända ner till Om-rutorna.</figcaption></figure>
+<p>Inställningar listas som <b>Preferences: Sida: inställning</b>; väljer du en öppnas Inställningar vid den kontrollen. Se <a href="/docs/customize/preferences/#find">Hitta en inställning</a>.</p>
+
+<h2 id="title-bar-page">Inställningar &gt; Title Bar</h2>
+<figure><img src="/docs-img/prefs-title-bar.webp" alt="Sidan Title Bar i Inställningar med Use the system's title bar och, under Command Palette, Disable"><figcaption>Inställningar &gt; Title Bar.</figcaption></figure>
+<ul>
+<li><b>Use the system's title bar</b>: Windows, macOS eller din Linux-skrivbordsmiljö ritar titeln, ramen och knapparna i stället för NotepadEX. Paletten finns då fortfarande på <kbd>Ctrl+Shift+P</kbd>.</li>
+<li><b>Command Palette: Disable</b>: <kbd>Ctrl+Shift+P</kbd> och namnlistens sökruta öppnar inte längre paletten, och <kbd>Ctrl+Shift+P</kbd> går tillbaka till Notepad++:s <b>Makro &gt; Spela upp</b>. Go to Symbol och Slash Commands behåller sina listor, och alla kommandon finns kvar i menyerna.</li>
+</ul>
+<p>Dra i NotepadEX:s namnlist för att flytta fönstret och dubbelklicka på den för att maximera; fönstrets kanter och hörn ändrar storleken. I webbappen tar webbläsarens flik och adressfält namnlistens plats, och paletten fungerar likadant.</p>

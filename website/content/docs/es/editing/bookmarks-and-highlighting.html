@@ -1,0 +1,47 @@
+<!--
+title: Marcadores, marcas y resaltado
+nav: Marcadores y resaltado
+seo: Marcadores, marcas y resaltado inteligente
+description: Marcadores de línea en NotepadEX, marcas en cada coincidencia, cinco colores para palabras, resaltado inteligente, historial de cambios y ocultar líneas.
+-->
+<p>NotepadEX tiene varias formas de destacar lugares de un documento: marcadores en las líneas, marcas de color en el texto, el resaltado automático de la palabra bajo el cursor y el historial de cambios en el margen.</p>
+
+<h2>Marcadores</h2>
+<p>Un marcador es un indicador azul en el margen al que puedes saltar.</p>
+<table>
+<thead><tr><th>Para</th><th>Usa</th></tr></thead>
+<tbody>
+<tr><td>Poner o quitar un marcador</td><td><kbd>Ctrl+F2</kbd>, o haz clic en el margen de marcadores</td></tr>
+<tr><td>Marcador siguiente / anterior</td><td><kbd>F2</kbd> / <kbd>Shift+F2</kbd></td></tr>
+<tr><td>Poner un marcador en cada línea que coincide</td><td><b>Buscar &gt; Marcar</b> con <b>Marcar línea</b> marcado</td></tr>
+</tbody>
+</table>
+<p><b>Buscar &gt; Marcadores</b> también actúa sobre todas las líneas con marcador a la vez: quitar todos los marcadores, cortar, copiar o eliminar las líneas con marcador, pegar encima de ellas, eliminar cada línea que <i>no</i> tiene marcador o invertir los marcadores. Junto con Marcar, es una forma rápida de conservar o borrar cada línea que contiene algo.</p>
+<figure><img src="/docs-img/bookmarks-symbols.webp" alt="Un archivo Rust corto con marcadores en el margen, los símbolos de fin de línea visibles y OVR en la barra de estado por el modo de sobrescritura"><figcaption>Marcadores en el margen.</figcaption></figure>
+
+<h2>Marcar cada coincidencia</h2>
+<p><b>Buscar &gt; Marcar</b> (<kbd>Ctrl+M</kbd>) abre la pestaña Marcar del cuadro de diálogo Buscar. Escribe lo que quieres buscar, con las mismas opciones que en Buscar (coincidir mayúsculas, palabra completa, expresión regular), y haz clic en <b>Marcar todo</b>. Cada coincidencia recibe el estilo rojo de marca de búsqueda. Marca <b>Depurar en cada búsqueda</b> para borrar antes las marcas anteriores, y <b>Marcar línea</b> para poner también un marcador en las líneas. <b>Copiar el texto marcado</b> copia todas las coincidencias.</p>
+
+<h2>Estilos de resaltado</h2>
+<p>Cinco colores marcan palabras durante el tiempo que los necesites, por ejemplo para seguir varias variables a lo largo de un archivo.</p>
+<ul>
+<li><b>Buscar &gt; Resaltar todas las coincidencias buscadas</b> colorea cada aparición de la palabra seleccionada con el estilo 1 a 5.</li>
+<li><b>Buscar &gt; Resaltar una coincidencia</b> colorea solo la selección.</li>
+<li><b>Buscar &gt; Bajar / Subir</b> va al texto siguiente o anterior de un estilo: <kbd>Ctrl+1</kbd> a <kbd>Ctrl+5</kbd> y <kbd>Ctrl+0</kbd> para el estilo de marca de búsqueda, con <kbd>Shift</kbd> para ir hacia arriba.</li>
+<li><b>Buscar &gt; Copiar texto con estilo</b> copia el texto de un estilo o de todos.</li>
+<li><b>Buscar &gt; Limpiar estilo</b> quita un estilo o todos.</li>
+</ul>
+<p>El menú contextual del editor tiene los mismos comandos. Los colores están en <b>Configuración &gt; Configurador de estilos &gt; Global Styles</b>.</p>
+
+<h2>Resaltado inteligente</h2>
+<p>Cuando seleccionas una palabra, o haces doble clic en ella, todas las demás apariciones en pantalla se resaltan en verde. <b>Preferencias &gt; Resaltado</b> define si está activado, si distingue mayúsculas y solo palabras completas o sigue las opciones del cuadro de diálogo Buscar, y si también resalta en la otra vista. Cuando hay un servidor de lenguaje en marcha, las apariciones del símbolo bajo el cursor se resaltan del mismo modo.</p>
+<p>La misma página activa el resaltado de la etiqueta HTML o XML correspondiente y de sus atributos.</p>
+
+<h2>Historial de cambios</h2>
+<p>El margen muestra qué líneas has cambiado desde que se abrió el archivo: naranja para los cambios aún sin guardar y verde para los guardados. <b>Buscar &gt; Historial de cambios</b> salta al cambio siguiente o anterior, o borra el historial. El tipo de indicador se define en <b>Preferencias &gt; Margen, borde y líneas &gt; Historial de cambios</b>. Para los cambios respecto a git, consulta <a href="/docs/code/git/">Git</a>.</p>
+
+<h2>Ocultar líneas</h2>
+<p><b>Vista &gt; Ocultar líneas</b> (<kbd>Alt+H</kbd>) oculta las líneas seleccionadas. Dos flechas en el margen señalan el lugar; haz clic en ellas para volver a mostrar las líneas.</p>
+
+<h2>Buscar caracteres en un intervalo</h2>
+<p><b>Buscar &gt; Buscar caracteres por tipo</b> encuentra caracteres por su código: caracteres no ASCII (128 a 255), caracteres ASCII (0 a 127) o cualquier intervalo que indiques. Es la forma rápida de encontrar un carácter no ASCII perdido en un archivo que no debería tenerlo.</p>

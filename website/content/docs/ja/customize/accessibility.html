@@ -1,0 +1,32 @@
+<!--
+title: アクセシビリティとスクリーンリーダー
+nav: アクセシビリティ
+seo: アクセシビリティ: スクリーンリーダーとキーボード操作
+description: NotepadEX は各システムのアクセシビリティ API を通じてスクリーンリーダー（ナレーター、NVDA、JAWS、VoiceOver、Orca）に対応し、キーボードだけですべて操作できます。
+-->
+<p>NotepadEX は、各システム独自のアクセシビリティインターフェイスを通じてウィンドウの内容をスクリーンリーダーに伝えます。また、すべての機能にキーボードからアクセスできます。</p>
+
+<h2 id="screen-readers">スクリーンリーダー</h2>
+<div class="os">
+<div data-os="windows" data-label="Windows"><p>NotepadEX は UI Automation に対応しており、ナレーター、NVDA、JAWS で読み上げられます。</p></div><!-- /panel -->
+<div data-os="mac" data-label="macOS"><p>NotepadEX は NSAccessibility に対応しており、VoiceOver で読み上げられます。</p></div><!-- /panel -->
+<div data-os="linux" data-label="Linux"><p>NotepadEX は AT-SPI に対応しており、Orca で読み上げられます。</p></div><!-- /panel -->
+<div data-os="web" data-label="Web アプリ"><p>Web アプリはキャンバスに描画します。スクリーンリーダーへの対応はデスクトップ版より限られているため、スクリーンリーダーを使う場合はデスクトップ版をお使いください。</p></div><!-- /panel -->
+</div><!-- /os -->
+<p>ボタン、チェックボックス、入力欄、メニューは自身の情報を伝えます。NotepadEX は、自分で描画するもの、つまりエディターのテキストとキャレット、タブ、ウィンドウのボタン、ダイアログのテキストについても情報を伝えます。この情報はスクリーンリーダーが要求したときに初めて作られるので、スクリーンリーダーを使っていなければ負荷はかかりません。</p>
+
+<h2 id="keyboard">キーボード</h2>
+<ul>
+<li>すべてのメニューコマンド、環境設定のすべての設定、開いているすべての文書に、<a href="/docs/customize/title-bar-and-palette/">コマンドパレット</a>（<kbd>Ctrl+Shift+P</kbd>）からアクセスできます。</li>
+<li><kbd>Alt</kbd> または <kbd>F10</kbd> でメニューバーが開き、下線付きの文字は Notepad++ と同じように使えます。</li>
+<li>どのショートカットも<a href="/docs/customize/keyboard-shortcuts/">ショートカット管理</a>で変更できます。</li>
+</ul>
+
+<h2 id="seeing">テキストを見やすくする</h2>
+<ul>
+<li><kbd>Ctrl</kbd> とマウスホイール、または <b>表示 &gt; ズーム</b> でテキストを拡大・縮小できます。<b>標準倍率に戻す</b> で元に戻ります。</li>
+<li><b>設定 &gt; スタイル設定</b>（Global Styles、Global override）で大きなフォントを、環境設定の <b>全般設定</b> ページで大きなダイアログフォントを設定できます。</li>
+<li><b>環境設定 &gt; 編集画面 1</b> で、キャレットを太くしたり点滅の速さを変えたり、現在の行を背景色や枠で強調したりできます。</li>
+<li><a href="/docs/customize/dark-mode-and-styles/">ダークモード</a>で、ライトモードかダークモード、または独自のハイコントラストの色を選べます。</li>
+</ul>
+<p>アクセスできない、または読み上げられないものがありますか？ <a href="{{newissue}}">Issue を作成してください</a>。アクセシビリティの問題はバグです。</p>

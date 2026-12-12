@@ -1,0 +1,39 @@
+title: 語法醒目提示、自動換行與 Zed 主題
+summary: NotepadEX 現在能以 tree-sitter 醒目提示 54 種語言、自動換行過長的行、採用 Zed 擴充功能登錄庫的主題，並可在瀏覽器中執行。
+---
+<figure class="shot">
+  <picture>
+    <source type="image/webp" srcset="/shots/hero-1100.webp 1100w, /shots/hero-2200.webp 2200w" sizes="(max-width: 860px) 100vw, 720px">
+    <img src="/shots/hero-1100.png" width="1100" height="700" alt="使用 Catppuccin Mocha 主題的 NotepadEX，一個已換行並醒目提示的 CSS 檔案，以及在標題列中開啟的命令選擇區。" decoding="async">
+  </picture>
+  <figcaption class="small">使用 Catppuccin Mocha 主題並開啟命令選擇區的 NotepadEX。</figcaption>
+</figure>
+<p>NotepadEX 現在的外觀和操作都更接近它所重現的編輯器了。以下是專案開始以來已移植的內容。</p>
+<h2 class="heading">編輯</h2>
+<ul>
+  <li><strong>語法醒目提示。</strong>支援 54 種語言的 tree-sitter 文法，包括內嵌在其他語言中的語言，例如 HTML 檔案中的指令碼和樣式。色彩來自樣式設定，內建 22 個主題。</li>
+  <li><strong>自動換行。</strong>檢視 &gt; 自動換行，游標依畫面上的列移動，並可顯示換行符號。</li>
+  <li><strong>多重游標與縱向編輯。</strong>Ctrl+按一下、Alt+拖曳、Multi-select Next 和縱向編輯器。</li>
+  <li><strong>語言伺服器。</strong>為每種語言提供錯誤標示、滑鼠停留說明、自動完成和跳至定義。</li>
+  <li><strong>巨集。</strong>錄製、儲存、播放，以及重複執行巨集。</li>
+  <li>書籤、覆寫模式、顯示空白字元、縮排參考線、括號配對、監控 (tail -f) 和列印。</li>
+</ul>
+<h2 class="heading">視窗</h2>
+<ul>
+  <li><strong>命令選擇區。</strong>標題列中有一個 VS Code 風格的命令選擇區：<kbd>Ctrl+Shift+P</kbd> 可以找到每一個選單命令、快顯選單項目和偏好設定。</li>
+  <li><strong>面板。</strong>資料夾工作區、文件清單、文件導覽和函式清單。</li>
+  <li><strong>深色模式。</strong>七種深色色調會為整個視窗上色，包括標題列。</li>
+  <li><strong>Zed 擴充功能。</strong>新的 Extensions 選單可以從 Zed 擴充功能登錄庫安裝主題、程式語言和程式碼片段，與外掛分開管理。上圖使用的是 Catppuccin。</li>
+  <li><strong>頁籤與視窗。</strong>把頁籤拖到另一個視窗，或拖出來成為新視窗。</li>
+</ul>
+<h2 class="heading">工作階段與同步</h2>
+<ul>
+  <li>下次啟動時，每個視窗都會連同它的文件一起重新開啟，包括未儲存的文字。</li>
+  <li>連結 Dropbox 後，你開啟的檔案會保存在你的 Dropbox 中，並在你的其他裝置上開啟。關閉檔案會將它從雲端移除。</li>
+</ul>
+<h2 class="heading">在哪裡執行</h2>
+<ul>
+  <li><a href="/app/">網頁版</a>可以在瀏覽器中執行 NotepadEX，也能加入手機的主畫面。</li>
+  <li>Windows 安裝程式（.msi）會隨每次變更建置並測試，並將隨第一個正式版本一起推出。</li>
+</ul>
+<p>目前還沒有 Windows 正式版本。請關注<a href="/news/">最新消息</a>或 <a href="/index.xml">RSS 摘要</a>，以便在推出時得知。</p>

@@ -1,0 +1,44 @@
+<!--
+title: Okná, panely a presúvanie kariet
+nav: Okná a panely
+seo: Viac okien, presúvanie kariet a ukotvenie panelov
+description: Vytiahnite kartu z NotepadEX a otvorí sa v novom okne alebo sa presunie do iného, a ukotvite bočné panely na ktorýkoľvek okraj okna alebo ich nechajte plávať.
+-->
+<p>NotepadEX môže mať otvorených niekoľko okien vedľa seba a karty sa medzi nimi presúvajú ťahaním, aj s neuloženými zmenami. Panely okolo editora, od Priečinka ako pracovného priestoru po terminál, môžu byť na ktorejkoľvek strane okna alebo plávať nad ním.</p>
+
+<h2 id="windows">Viac okien</h2>
+<figure><img src="/docs-img/tab-drag-new-window.webp" alt="Tri okná NotepadEX na jednej obrazovke, z ktorých jedno vzniklo vytiahnutím karty z iného okna"><figcaption>Karta vytiahnutá do vlastného okna.</figcaption></figure>
+<div class="os">
+<div data-os="windows,mac,linux" data-label="Desktop">
+<ul>
+<li>Vytiahnite kartu z panela kariet a pustite ju mimo akéhokoľvek okna NotepadEX: otvorí sa v novom okne tam, kde ste ju pustili.</li>
+<li>Ak ju namiesto toho pustíte na iné okno NotepadEX, presunie sa do neho.</li>
+<li>V oboch prípadoch si dokument ponechá neuložené zmeny: cestou sa nič neuloží ani nestratí.</li>
+<li>Kliknite pravým tlačidlom na kartu a zvoľte <b>Presunúť do novej inštancie</b> alebo <b>Otvoriť v novej inštancii</b>, ako v Notepad++.</li>
+<li>Spustite <code>notepadex --new-window</code> (alebo <code>-multiInst</code>) a otvoríte nové okno z terminálu.</li>
+</ul>
+<p>Každé okno má vlastné karty a vlastnú reláciu a okná sa dajú <a href="/docs/sync/synced-sessions/">synchronizovať medzi vašimi zariadeniami</a>.</p>
+</div><!-- /panel -->
+<div data-os="web" data-label="Webová aplikácia">
+<p>Webová aplikácia má jediné okno, takže ťahanie karty ju iba presunie na iné miesto v paneli kariet. Druhé okno získate otvorením webovej aplikácie na druhej karte prehliadača.</p>
+</div><!-- /panel -->
+</div><!-- /os -->
+<p>Ak chcete zobraziť dva dokumenty v tom istom okne, použite radšej druhé zobrazenie: kliknite pravým tlačidlom na kartu a zvoľte <b>Presunúť do druhého zobrazenia</b> alebo <b>Klonovať do druhého zobrazenia</b>. Pozrite si <a href="/docs/editing/tabs-and-views/">Karty a zobrazenia</a>.</p>
+
+<h2 id="panels">Panely</h2>
+<p>Panely z ponuky Zobraziť (Priečinok ako pracovný priestor, Zoznam dokumentov, Mapa dokumentu, Zoznam funkcií, Panely projektu, História schránky, Panel ASCII znakov) a tie, ktoré pridáva NotepadEX (Git, Markdown Preview, terminál, Výsledky hľadania), sa všetky ukotvujú rovnako.</p>
+<figure><img src="/docs-img/panels.webp" alt="NotepadEX s panelom Priečinok ako pracovný priestor vľavo, dvoma dokumentmi v kartách a Mapou dokumentu a Zoznamom funkcií vpravo"><figcaption>Panely ukotvené na oboch stranách editora.</figcaption></figure>
+<h3>Presunutie panela</h3>
+<ol class="steps" data-howto="Ukotvite panel na inú stranu okna NotepadEX">
+<li>Uchopte panel za jeho titulok, lištu s jeho názvom.</li>
+<li>Presuňte ho k okraju okna. Okraj sa rozsvieti tam, kde sa panel ukotví.</li>
+<li>Pustite ho. Ak ho pustíte kdekoľvek inde, panel bude plávať tam, kde ste ho pustili.</li>
+</ol>
+<figure><img src="/docs-img/dock-drag.webp" alt="Panel ťahaný k pravému okraju okna, ktorý je žlto zvýraznený tam, kde sa panel ukotví"><figcaption>Ťahanie panela: okraj, kde sa ukotví, sa rozsvieti.</figcaption></figure>
+<h3>Ukotvenie z ponuky</h3>
+<p>Tlačidlo ▾ v titulku otvorí ponuku s položkami <b>Dock Left</b>, <b>Dock Right</b>, <b>Dock Top</b>, <b>Dock Bottom</b> a <b>Unpin (Float)</b>. Tlačidlo × panel zatvorí.</p>
+<figure><img src="/docs-img/dock-menu.webp" alt="Ponuka ukotvenia v titulku panela s položkami Dock Left, Dock Right, Dock Top, Dock Bottom a Unpin (Float)"><figcaption>Ponuka ukotvenia.</figcaption></figure>
+<h3>Plávajúce panely</h3>
+<p>Uvoľnený panel pláva nad editorom vo vlastnom okne, ktoré môžete presúvať a meniť jeho veľkosť. Znova ho ukotvíte z jeho ponuky ▾ alebo pretiahnutím k okraju.</p>
+<figure><img src="/docs-img/panels-floating.webp" alt="Panel Git a terminál plávajúce nad editorom"><figcaption>Plávajúce panely.</figcaption></figure>
+<p>Panely ukotvené na tej istej strane sa o ňu delia a každý má dole svoju kartu. Kde bol ktorý panel, sa zapamätá pre ďalšie spustenie.</p>

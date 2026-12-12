@@ -1,0 +1,44 @@
+<!--
+title: Szinkronizált munkamenetek
+seo: Szinkronizált munkamenetek: ablakai bárhol
+description: Bekapcsolt Dropbox-szinkronizálással minden NotepadEX-ablak egy munkamenet a Dropboxában. Nyissa meg, egyesítse vagy törölje más eszközök munkameneteit.
+-->
+<p>Bekapcsolt <a href="/docs/sync/dropbox-sync/">Dropbox-szinkronizálással</a> minden NotepadEX-ablak egy <b>munkamenet</b>: a megnyitott dokumentumainak csoportja, amely a Dropboxában az ablak saját azonosítója alatt tárolódik. Egy másik eszköz megnyithatja ugyanazt a munkamenetet, egyesítheti a saját ablakainak egyikével, vagy békén hagyhatja.</p>
+<figure><img src="/docs-img/session-manager.webp" alt="A Synced Sessions ablak egy Mac, egy windowsos PC és egy iPhone munkameneteivel, mindegyik dokumentumaival, az egyik előnézetével, valamint az Open, a Merge into this window és a Delete gombbal"><figcaption>Beállítások &gt; Synced Sessions.</figcaption></figure>
+
+<h2 id="what-happens">Mi történik indításkor</h2>
+<div class="os">
+<div data-os="windows,mac,linux" data-label="Asztali">
+<ul>
+<li>Induláskor a NotepadEX megkeresi a Dropboxában azokat a munkameneteket, amelyek ezen a számítógépen még soha nem voltak meg.</li>
+<li>Ha egy ilyen van, saját ablakban nyílik meg. Ha több is, helyettük a <b>Synced Sessions</b> ablak nyílik meg, így Ön választhatja ki, mit nyit meg.</li>
+<li>A legutóbb nyitva lévő ablakai a szokásos módon visszatérnek.</li>
+</ul>
+</div><!-- /panel -->
+<div data-os="web" data-label="Webalkalmazás">
+<ul>
+<li>A webalkalmazásnak egy ablaka van, ahogy egy telefonon. Ha a Dropbox össze van kapcsolva, és munkameneteket tartalmaz, először a <b>Synced Sessions</b> jelenik meg: folytathat egy munkamenetet, megnyithat egy másikat, egyesíthet többet, újat kezdhet, vagy törölhet néhányat.</li>
+<li>Egy másik munkamenet kiválasztása lecseréli a füleket. Azok a fülek, amelyek szövege még nincs a Dropboxban, új dokumentumként jönnek át, így semmi sem vész el.</li>
+</ul>
+</div><!-- /panel -->
+</div><!-- /os -->
+
+<h2 id="manager">A Synced Sessions ablak</h2>
+<p>Bármikor megnyithatja a <b>Beállítások &gt; Synced Sessions...</b> paranccsal. Minden sor egy munkamenet, azzal az eszközzel, amelyen utoljára használták, hogy mennyi ideje, hány fület és mennyi szöveget tartalmaz, valamint a dokumentumaival. Kattintson egy dokumentumra, hogy lássa a szövege elejét. Címke jelöli a <b>This window</b> munkamenetét, a <b>Last used here</b> munkamenetet, a számítógép egy másik ablakában megnyitottat (<b>Open in another window</b>), az eszköz által korábban nem látott munkameneteket és a lezártakat (<b>Closed</b>).</p>
+<ul>
+<li>Az <b>Open</b> saját ablakban nyitja meg a munkamenetet (a webalkalmazásban az aktuális helyére).</li>
+<li>A <b>Merge into this window</b> a dokumentumait hozzáadja az aktuális ablakhoz, és lezárja a munkamenetet.</li>
+<li>A <b>Delete...</b> egy második, megerősítő kattintás után eltávolítja a munkamenetet és a dokumentumait a Dropboxból.</li>
+<li>Jelöljön be több munkamenetet, hogy egyszerre nyissa meg, egyesítse vagy törölje őket. A <b>Select all</b>, a <b>Select closed</b>, a <b>Select new</b> és a <b>Select none</b> bejelöli őket Önnek, a szűrőmező pedig eszköz vagy dokumentumnév szerint keres munkameneteket.</li>
+</ul>
+<figure><img src="/docs-img/session-manager-docked.webp" alt="A Synced Sessions lista panelként a szerkesztő jobb oldalára dokkolva"><figcaption>A Synced Sessions panelként dokkolva.</figcaption></figure>
+<p>A többi panelhez hasonlóan a lista is dokkolható a szerkesztő mellé, vagy lebeghet; lásd: <a href="/docs/files/windows-and-tabs/#panels">Panelek</a>.</p>
+
+<h2 id="closing">Ablakok és munkamenetek bezárása</h2>
+<ul>
+<li>Egy munkamenet utolsó dokumentumának bezárása a Dropboxban is lezárja a munkamenetet.</li>
+<li>Ha egy ablakot bezár, miközben mások nyitva maradnak, a munkamenete <b>Closed</b> jelölést kap. Lezárt munkamenetet egyetlen eszköz sem nyit meg újra magától, de a Synced Sessions ablakból továbbra is megnyithatja.</li>
+<li>A NotepadEX-ből való kilépés nem zárja le a munkameneteket: legközelebb visszatérnek.</li>
+<li>A csak üres dokumentumokat tartalmazó munkamenetek nem jelennek meg a listában, és törlődnek a Dropboxból.</li>
+</ul>
+<p>Két eszköz egyszerre is mutathatja ugyanazt a munkamenetet: amit bármelyik megnyit, az a másikon is megjelenik.</p>

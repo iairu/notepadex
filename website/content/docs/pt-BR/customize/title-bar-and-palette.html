@@ -1,0 +1,35 @@
+<!--
+title: Barra de título e paleta de comandos
+seo: A barra de título e a paleta de comandos
+description: Use a paleta de comandos (Ctrl+Shift+P) para executar comandos, abrir configurações, ir a uma linha ou símbolo e trocar de documento.
+-->
+<p>O NotepadEX desenha sua própria barra de título, com o logotipo à esquerda, os botões da janela à direita e a <b>paleta de comandos</b> no meio, como no VS Code e no Zed. A paleta alcança todos os comandos de menu, todas as configurações e todos os documentos abertos pelo teclado.</p>
+<figure><img src="/docs-img/title-bar.webp" alt="A barra de título do NotepadEX com o logotipo à esquerda, uma caixa de pesquisa mostrando o nome do arquivo no meio e os botões da janela à direita"><figcaption>A barra de título do NotepadEX.</figcaption></figure>
+
+<h2 id="palette">A paleta de comandos</h2>
+<p>Pressione <kbd>Ctrl+Shift+P</kbd> (também no macOS, onde é a tecla Control), ou clique na caixa de pesquisa da barra de título. O primeiro caractere que você digita escolhe o que a paleta faz:</p>
+<table>
+<thead><tr><th>Digite</th><th>Para</th></tr></thead>
+<tbody>
+<tr><td>(texto)</td><td>Mudar para um documento aberto pelo nome</td></tr>
+<tr><td><code>&gt;</code></td><td>Executar um comando: todas as entradas de menu, os dois menus de contexto, o menu da bandeja e todas as configurações das Preferências</td></tr>
+<tr><td><code>:</code></td><td>Ir para uma linha (<kbd>Ctrl+G</kbd>)</td></tr>
+<tr><td><code>@</code></td><td>Ir para um símbolo do documento (<a href="/docs/code/outline-and-breadcrumbs/">estrutura</a>)</td></tr>
+<tr><td><code>#</code></td><td>Ir para um símbolo do projeto (precisa de um <a href="/docs/code/language-servers/">servidor de linguagem</a>)</td></tr>
+<tr><td><code>/</code></td><td>Executar um <a href="/docs/extensions/slash-commands/">comando de barra</a> de uma extensão</td></tr>
+<tr><td><code>!</code></td><td>Executar uma <a href="/docs/code/tasks/">tarefa</a></td></tr>
+<tr><td><code>?</code></td><td>Listar estes modos</td></tr>
+</tbody>
+</table>
+<p><kbd>Ctrl+Shift+P</kbd> a abre com <code>&gt;</code> já digitado. Os comandos aparecem com o caminho no menu, então <code>&gt;view wrap</code> encontra <b>View: Word wrap</b>.</p>
+<figure><img src="/docs-img/system-title-bar.webp" alt="A paleta de comandos com syn digitado, listando Syntax Highlighting: Toggle, View: Synchronize Vertical Scrolling e outros comandos correspondentes"><figcaption>Comandos que correspondem a <code>syn</code>.</figcaption></figure>
+<figure><img src="/docs-img/help-about-palette.webp" alt="A paleta de comandos com help: about digitado, listando About NotepadEX, About Notepad++ e About Zed"><figcaption>Todas as entradas de menu estão lá, até as caixas Sobre.</figcaption></figure>
+<p>As configurações aparecem como <b>Preferências: Página: configuração</b>; escolher uma abre as Preferências naquele controle. Veja <a href="/docs/customize/preferences/#find">Encontrar uma configuração</a>.</p>
+
+<h2 id="title-bar-page">Preferências &gt; Title Bar</h2>
+<figure><img src="/docs-img/prefs-title-bar.webp" alt="A página Title Bar das Preferências com Use the system's title bar e, em Command Palette, Disable"><figcaption>Preferências &gt; Title Bar.</figcaption></figure>
+<ul>
+<li><b>Use the system's title bar</b>: o Windows, o macOS ou o seu ambiente de desktop Linux desenha o título, a moldura e os botões no lugar do NotepadEX. A paleta continua em <kbd>Ctrl+Shift+P</kbd>.</li>
+<li><b>Command Palette: Disable</b>: <kbd>Ctrl+Shift+P</kbd> e a caixa de pesquisa da barra de título deixam de abrir a paleta, e <kbd>Ctrl+Shift+P</kbd> volta a ser o <b>Macro &gt; Reproduzir</b> do Notepad++. Ir para símbolo e os comandos de barra mantêm suas listas, e todos os comandos continuam nos menus.</li>
+</ul>
+<p>Arraste a barra de título do NotepadEX para mover a janela e clique duas vezes nela para maximizar; as bordas e os cantos da janela a redimensionam. No aplicativo web, a aba e a barra de endereços do navegador ocupam o lugar da barra de título, e a paleta funciona igual.</p>

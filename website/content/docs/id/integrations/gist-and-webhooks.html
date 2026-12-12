@@ -1,0 +1,29 @@
+<!--
+title: Berbagi sebagai GitHub Gist dan mengirim ke webhook obrolan
+nav: GitHub Gist dan webhook
+seo: Berbagi kode sebagai GitHub Gist atau ke Slack
+new: 0.2.9
+description: Bagikan pilihan atau dokumen sebagai gist GitHub, atau kirim ke Slack, Discord, Mattermost, Google Chat, atau webhook JSON apa pun, langsung dari NotepadEX.
+-->
+<p>Dua integrasi mengirim teks keluar dari NotepadEX dalam satu langkah: <b>Share as GitHub Gist</b> dan <b>Send to Chat Webhook</b>, keduanya ada di <b>Alat &gt; Integrations</b> dan di palet perintah. Masing-masing mengirim pilihan, atau seluruh dokumen bila tidak ada yang dipilih.</p>
+<figure><img src="/docs-img/prefs-integrations.webp" alt="Halaman Integrations di Preferensi dengan token GitHub yang sudah diisi dan URL webhook Slack"><figcaption>Bagian GitHub Gist dan Chat Webhook di Preferensi &gt; Integrations.</figcaption></figure>
+
+<h2 id="gist">Berbagi sebagai GitHub Gist</h2>
+<ol class="steps" data-howto="Membagikan dokumen sebagai gist GitHub dari NotepadEX">
+<li>Buka <b>Pengaturan &gt; Preferensi &gt; Integrations</b>.</li>
+<li>Di bawah <b>GitHub Gist</b>, klik <b>Create Token...</b>. GitHub terbuka di peramban Anda dengan token baru yang hanya bisa membuat gist. Buat token itu lalu salin.</li>
+<li>Tempelkan ke <b>Token:</b>. Centang <b>Public gists</b> jika gist Anda sebaiknya tercantum secara publik; bila tidak dicentang, gist bersifat rahasia (siapa pun yang punya tautannya tetap bisa membukanya).</li>
+<li>Pilih sebagian teks, atau jangan pilih apa pun untuk seluruh dokumen, lalu pilih <b>Alat &gt; Integrations &gt; Share as GitHub Gist</b>.</li>
+</ol>
+<p>NotepadEX membuat gist dengan nama dokumen, sehingga GitHub menyorotnya dalam bahasa yang tepat, dan menyalin alamatnya ke papan klip. NotepadEX memberi tahu Anda saat selesai, atau mengapa gagal.</p>
+
+<h2 id="webhooks">Mengirim ke webhook obrolan</h2>
+<ol class="steps" data-howto="Mengirim teks dari NotepadEX ke webhook obrolan">
+<li>Buat incoming webhook di layanan obrolan Anda dan salin URL-nya.</li>
+<li>Di <b>Pengaturan &gt; Preferensi &gt; Integrations</b>, di bawah <b>Chat Webhook</b>, pilih <b>Service:</b> dan tempelkan <b>URL:</b>.</li>
+<li>Klik <b>Send Test</b> untuk mengirim pesan uji.</li>
+<li>Pilih sebagian teks, atau jangan pilih apa pun untuk seluruh dokumen, lalu pilih <b>Alat &gt; Integrations &gt; Send to Chat Webhook</b>.</li>
+</ol>
+<p>Slack, Discord, Mattermost, dan Google Chat menerima teks sebagai blok kode di bawah nama dokumen, dipotong sesuai batas satu pesan. <b>Other (JSON)</b> mengirim <code>{"source": "NotepadEX", "name": ..., "text": ...}</code> ke URL apa pun, untuk otomatisasi Anda sendiri.</p>
+<div class="callout warn"><p>Token dan URL webhook disimpan di folder pengaturan Anda. Siapa pun yang memilikinya bisa membuat gist atas nama Anda atau mengirim pesan ke kanal Anda, jadi perlakukan keduanya seperti kata sandi.</p></div>
+<div class="callout"><p>Keduanya hanya ada di program desktop: peramban tidak mengizinkan halaman web mengirim ke webhook, atau menyimpan token GitHub untuk API.</p></div>

@@ -1,0 +1,44 @@
+<!--
+title: 창, 패널, 탭 끌기
+nav: 창과 패널
+seo: 여러 창, 탭 끌기, 패널 도킹
+description: NotepadEX에서 탭을 끌어 새 창으로 열거나 다른 창으로 옮기고, 사이드 패널을 창의 어느 가장자리에든 도킹하거나 띄워 두는 방법을 알아봅니다.
+-->
+<p>NotepadEX는 여러 창을 나란히 띄울 수 있고, 탭은 끌어서 놓기로 창 사이를 오가며 저장하지 않은 변경도 함께 옮겨집니다. 폴더를 작업 영역으로부터 터미널까지, 편집기 주변의 패널은 창의 어느 쪽에든 붙이거나 창 위에 띄워 둘 수 있습니다.</p>
+
+<h2 id="windows">여러 창</h2>
+<figure><img src="/docs-img/tab-drag-new-window.webp" alt="한 화면에 있는 NotepadEX 창 세 개. 그중 하나는 다른 창에서 탭을 끌어내 만든 창입니다"><figcaption>끌어내어 독립된 창이 된 탭.</figcaption></figure>
+<div class="os">
+<div data-os="windows,mac,linux" data-label="데스크톱">
+<ul>
+<li>탭 바에서 탭을 끌어 NotepadEX 창 바깥에 놓으면, 놓은 자리에 새 창으로 열립니다.</li>
+<li>다른 NotepadEX 창 위에 놓으면 그 창으로 옮겨집니다.</li>
+<li>어느 쪽이든 문서의 저장하지 않은 변경은 그대로 남습니다. 옮기는 도중에 저장되거나 사라지는 것은 없습니다.</li>
+<li>Notepad++처럼 탭을 오른쪽 클릭하고 <b>문서 이동 &gt; 새 창으로 이동</b> 또는 <b>새 창에서 열기</b>를 고를 수도 있습니다.</li>
+<li>터미널에서 새 창을 열려면 <code>notepadex --new-window</code>(또는 <code>-multiInst</code>)를 실행하세요.</li>
+</ul>
+<p>창마다 자기 탭과 세션이 따로 있으며, 창을 <a href="/docs/sync/synced-sessions/">여러 기기에서 동기화</a>할 수 있습니다.</p>
+</div><!-- /panel -->
+<div data-os="web" data-label="웹 앱">
+<p>웹 앱은 창이 하나뿐이라, 탭을 끌면 탭 바 안에서 위치만 바뀝니다. 두 번째 창이 필요하면 웹 앱을 브라우저 탭 하나에 더 여세요.</p>
+</div><!-- /panel -->
+</div><!-- /os -->
+<p>한 창에 문서 두 개를 함께 보려면 두 번째 보기를 쓰세요. 탭을 오른쪽 클릭하고 <b>문서 이동 &gt; 분할 창으로 이동</b> 또는 <b>분할 창으로 복제</b>를 고르면 됩니다. <a href="/docs/editing/tabs-and-views/">탭과 보기</a>를 참고하세요.</p>
+
+<h2 id="panels">패널</h2>
+<p>보기 메뉴의 패널(폴더를 작업 영역으로, 문서 목록, 문서 구조, 함수 목록, 프로젝트 영역, 클립보드 히스토리, ASCII 코드 삽입 영역)과 NotepadEX가 더한 패널(Git, Markdown Preview, 터미널, 찾기 결과)은 모두 같은 방식으로 도킹됩니다.</p>
+<figure><img src="/docs-img/panels.webp" alt="왼쪽에 폴더를 작업 영역으로 패널, 탭에 문서 두 개, 오른쪽에 문서 구조와 함수 목록이 있는 NotepadEX"><figcaption>편집기 양쪽에 도킹된 패널.</figcaption></figure>
+<h3>패널 옮기기</h3>
+<ol class="steps" data-howto="NotepadEX 창의 다른 쪽에 패널 도킹하기">
+<li>패널의 이름이 있는 막대인 캡션을 잡고 끕니다.</li>
+<li>창의 가장자리 가까이로 가져갑니다. 패널이 도킹될 가장자리가 강조 표시됩니다.</li>
+<li>놓습니다. 다른 곳에 놓으면 패널은 놓은 자리에 떠 있게 됩니다.</li>
+</ol>
+<figure><img src="/docs-img/dock-drag.webp" alt="창의 오른쪽 가장자리로 끌고 있는 패널. 도킹될 자리가 노란색으로 강조되어 있습니다"><figcaption>패널 끌기: 도킹될 가장자리가 강조 표시됩니다.</figcaption></figure>
+<h3>메뉴로 도킹하기</h3>
+<p>캡션의 ▾ 단추를 누르면 <b>Dock Left</b>, <b>Dock Right</b>, <b>Dock Top</b>, <b>Dock Bottom</b>, <b>Unpin (Float)</b>이 있는 메뉴가 열립니다. × 단추는 패널을 닫습니다.</p>
+<figure><img src="/docs-img/dock-menu.webp" alt="Dock Left, Dock Right, Dock Top, Dock Bottom, Unpin (Float)이 있는 패널 캡션의 도킹 메뉴"><figcaption>도킹 메뉴.</figcaption></figure>
+<h3>떠 있는 패널</h3>
+<p>고정을 푼 패널은 편집기 위에 독립된 창으로 떠 있으며, 옮기거나 크기를 바꿀 수 있습니다. ▾ 메뉴에서 고르거나 가장자리로 끌면 다시 도킹됩니다.</p>
+<figure><img src="/docs-img/panels-floating.webp" alt="편집기 위에 떠 있는 Git 패널과 터미널"><figcaption>떠 있는 패널.</figcaption></figure>
+<p>같은 쪽에 도킹된 패널은 그 자리를 나눠 쓰며, 아래쪽에 패널마다 탭이 생깁니다. 각 패널의 위치는 다음 실행 때도 기억됩니다.</p>

@@ -1,0 +1,55 @@
+<!--
+title: Git
+seo: Git: 변경 사항, 스테이징, 커밋, 푸시, blame
+description: NotepadEX에서 git 사용하기: 여백의 변경된 줄, 상태 표시줄의 브랜치, 스테이징·커밋·풀·푸시를 위한 Git 패널, diff와 blame.
+-->
+<p>파일이 git 저장소 안에 있으면 NotepadEX는 무엇이 바뀌었는지 보여 주고, 편집기를 떠나지 않고도 커밋할 수 있게 해 줍니다. 컴퓨터에 설치된 <code>git</code> 프로그램을 백그라운드에서 실행하므로 편집기가 git을 기다리느라 멈추는 일은 없습니다.</p>
+<figure><img src="/docs-img/git-panel.webp" alt="왼쪽의 Git 패널. main 브랜치, Pull, Push, Fetch 단추, 커밋 메시지 칸, 스테이징된 파일과 변경된 파일 목록이 있고, 편집기 여백에는 변경 표시가 있습니다"><figcaption>Git 패널과 여백의 변경 표시.</figcaption></figure>
+
+<h2>여백과 상태 표시줄</h2>
+<ul>
+<li>마지막 커밋 이후 추가된 줄은 여백에 초록색, 바뀐 줄은 파란색으로 표시되고, 줄이 삭제된 곳에는 빨간 표시가 붙습니다.</li>
+<li><b>Git &gt; Next Change</b>와 <b>Previous Change</b>로 변경 사항 사이를 이동합니다.</li>
+<li>상태 표시줄에 브랜치가 표시됩니다.</li>
+<li>폴더를 작업 영역으로 패널에서는 파일이 git 상태에 따라 색으로 구분됩니다.</li>
+</ul>
+
+<h2>Git 패널</h2>
+<p><b>보기 &gt; Git &gt; Git Panel</b>로 패널을 엽니다.</p>
+<ul>
+<li>맨 위에 브랜치 이름과 함께 <b>Pull</b>, <b>Push</b>, <b>Fetch</b>가 있습니다.</li>
+<li><b>Changes</b>: 변경된 파일 목록. M(수정), A(추가), D(삭제), R(이름 바꿈)으로 표시됩니다. 하나씩 <b>Stage</b>하거나 <b>Stage all</b>로 모두 스테이징합니다. 파일을 클릭하면 열립니다.</li>
+<li><b>Staged Changes</b>: 다음 커밋에 들어갈 내용. 하나씩 <b>Unstage</b>하거나 <b>Unstage all</b>로 모두 해제합니다.</li>
+<li>메시지를 입력하고 <b>Commit</b>을 클릭하면 스테이징된 변경 사항을 커밋합니다. <b>Commit All</b>은 새 파일까지 포함한 모든 변경 사항을 스테이징하고 커밋합니다.</li>
+</ul>
+
+<h2>파일 하나의 기록</h2>
+<p><b>보기 &gt; Git</b> 메뉴와 팔레트의 <b>Git: …</b>에는 다음 명령도 있습니다.</p>
+<table>
+<thead><tr><th>명령</th><th>하는 일</th></tr></thead>
+<tbody>
+<tr><td>Diff of Current File</td><td>마지막 커밋 이후의 변경 사항을 새 탭에 보여 줍니다</td></tr>
+<tr><td>Blame of Current File</td><td>각 줄을 누가 언제 마지막으로 바꿨는지 보여 줍니다</td></tr>
+<tr><td>History of Current File</td><td>파일을 바꾼 커밋 목록</td></tr>
+<tr><td>Stage / Unstage Current File</td><td>패널을 열지 않고 스테이징하거나 해제합니다</td></tr>
+<tr><td>Refresh</td><td>저장소를 다시 읽습니다</td></tr>
+</tbody>
+</table>
+<p>변경 사항을 나란히 보려면 <b>보기 &gt; Compare &gt; Compare with Last Commit</b>을 쓰세요. <a href="/docs/code/compare/">비교</a>를 참고하세요.</p>
+
+<h2>필요한 것</h2>
+<div class="os">
+<div data-os="windows">
+<p><a href="https://git-scm.com/download/win">Git for Windows</a>를 설치하세요. WSL 배포판 안의 저장소에는 NotepadEX가 그 배포판의 git을 씁니다. <a href="/docs/code/wsl/">WSL</a>을 참고하세요.</p>
+</div><!-- /panel -->
+<div data-os="mac">
+<p>git은 Apple의 명령줄 도구에 들어 있습니다. <code>xcode-select --install</code>을 한 번 실행하거나 Homebrew로 설치하세요.</p>
+</div><!-- /panel -->
+<div data-os="linux">
+<p>배포판에서 git을 설치하세요. 예: <code>sudo apt install git</code>.</p>
+</div><!-- /panel -->
+<div data-os="web">
+<p>웹 앱에는 git이 없습니다.</p>
+</div><!-- /panel -->
+</div><!-- /os -->
+<p>풀과 푸시는 명령줄에서와 마찬가지로 git 자체의 자격 증명을 씁니다. 브랜치, 병합, 리베이스는 아직 NotepadEX에 없으니 <a href="/docs/code/terminal/">터미널</a>을 쓰세요.</p>

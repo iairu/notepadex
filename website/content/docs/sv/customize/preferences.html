@@ -1,0 +1,61 @@
+<!--
+title: Inställningar
+seo: Inställningar: hitta och ändra en inställning
+description: Fönstret Inställningar i NotepadEX: alla sidor från Notepad++ plus Title Bar, MCP Server och Integrations, en sökfunktion och var inställningarna sparas.
+-->
+<p><b>Inställningar &gt; Inställningar...</b> innehåller samma sidor och inställningar som i Notepad++, i samma ordning, plus sidor för det som NotepadEX lägger till. Ett sökfält hittar en inställning efter namn, och kommandopaletten kan hoppa direkt till en.</p>
+<figure><img src="/docs-img/prefs-general.webp" alt="Fönstret Inställningar: sökfältet Search settings och listan med sidor till vänster, sidan Allmänt med Gränssnittsspråk, Statusfält, Meny och teckensnitt för dialogrutor till höger"><figcaption>Fönstret Inställningar.</figcaption></figure>
+
+<h2 id="find">Hitta en inställning</h2>
+<ul>
+<li>Skriv i <b>Search settings</b> längst upp till vänster. Listan behåller bara de sidor som har en inställning vars etikett innehåller din text.</li>
+<li>Eller tryck på <kbd>Ctrl+Shift+P</kbd> och skriv <code>&gt;pref</code> och ett ord, till exempel <code>&gt;pref blink</code>. Varje kontroll på varje sida finns i kommandopaletten som <b>Preferences: Sida: inställning</b>.</li>
+</ul>
+<figure><img src="/docs-img/palette-settings.webp" alt="Kommandopaletten som listar inställningar som matchar pref blink, till exempel Preferences: Editing 1: Caret Settings: Blink rate"><figcaption>Inställningar i kommandopaletten.</figcaption></figure>
+<p>Välj en inställning där så öppnas Inställningar på rätt sida, med kontrollen markerad:</p>
+<figure><img src="/docs-img/palette-setting-jump.webp" alt="Sidan Redigering 1 i Inställningar med reglaget för blinkhastighet inramat i rött"><figcaption>Inställningen du valde, inramad.</figcaption></figure>
+
+<h2 id="pages">Sidorna</h2>
+<table>
+<thead><tr><th>Sida</th><th>Vad den ställer in</th></tr></thead>
+<tbody>
+<tr><td>Allmänt</td><td>Gränssnittsspråk, menyrad, statusfält och teckensnitt för dialogrutor</td></tr>
+<tr><td>Verktygsfält</td><td>Dolt eller synligt, ikonuppsättning och storlek, färg</td></tr>
+<tr><td>Flikfält</td><td>Vertikala flikar eller flikar på flera rader, stäng- och fästknappar, beteende</td></tr>
+<tr><td>Title Bar</td><td>NotepadEX:s egen namnlist eller systemets, och kommandopaletten (NotepadEX)</td></tr>
+<tr><td>Redigering 1, Redigering 2</td><td>Aktuell rad, markör, radbrytning, flerredigering, rullning, icke utskrivbara tecken</td></tr>
+<tr><td>Mörkt läge</td><td>Ljust, mörkt eller som systemet, samt tonerna</td></tr>
+<tr><td>Marginaler/kantlinjer</td><td>Radnummer, bokmärken, grupperingsstil, vertikal kantlinje, utfyllnad</td></tr>
+<tr><td>Nytt dokument</td><td>Radslut, teckenkodning och språk för nya dokument</td></tr>
+<tr><td>Standardmapp</td><td>Var Öppna och Spara börjar, och vad som händer med en mapp som släpps</td></tr>
+<tr><td>Senast öppnade filer</td><td>Hur många senaste filer som visas, och hur</td></tr>
+<tr><td>Filassociering</td><td>Vilka filtyper som öppnas med NotepadEX (Windows)</td></tr>
+<tr><td>Språk</td><td>Språkmenyn, tabbinställningar per språk</td></tr>
+<tr><td>Indrag</td><td>Tabbstorlek, tabbar eller blanksteg, automatiskt indrag, per språk</td></tr>
+<tr><td>Markering</td><td>Smart markering och matchande taggar</td></tr>
+<tr><td>Utskrift</td><td>Radnummer, färger, marginaler, sidhuvud och sidfot (se <a href="/docs/files/printing/">Utskrift</a>)</td></tr>
+<tr><td>Sökning</td><td>Sökdialogens beteende och sökresultat</td></tr>
+<tr><td>Säkerhetskopiering</td><td>Session, ögonblicksbild och säkerhetskopior (se <a href="/docs/files/sessions-and-backup/">Sessioner och säkerhetskopiering</a>)</td></tr>
+<tr><td>Automatisk komplettering</td><td>Ord- och funktionskomplettering, automatisk infogning av parenteser och citattecken</td></tr>
+<tr><td>Flera instanser och datum</td><td>Ett fönster eller flera, och det anpassade datumformatet</td></tr>
+<tr><td>Avgränsare</td><td>Ordtecken och avgränsare för markering</td></tr>
+<tr><td>Prestanda</td><td>Begränsningar för stora filer</td></tr>
+<tr><td>Moln och länkar</td><td>Inställningar i molnet, och klickbara länkar</td></tr>
+<tr><td>Sökmotor</td><td>Vilken sökmotor <b>Sök på internet</b> använder</td></tr>
+<tr><td>MCP Server</td><td>Servern för Claude och andra AI-assistenter (NotepadEX; se <a href="/docs/integrations/claude-mcp/">Claude</a>)</td></tr>
+<tr><td>Integrations</td><td>AI-assistenter, GitHub Gist, chattwebhooks och Dropbox på ett ställe (NotepadEX; se <a href="/docs/integrations/">Integrationer</a>)</td></tr>
+<tr><td>Övrigt</td><td>Upptäckt av filändringar, dokumentväxlaren, dokumentkartan med mera</td></tr>
+</tbody>
+</table>
+<p>De flesta inställningar börjar gälla så fort du ändrar dem.</p>
+<figure><img src="/docs-img/prefs-editing-1.webp" alt="Sidan Redigering 1 i Inställningar med indikator för aktuell rad, markörinställningar, radbrytning och redigerarens alternativ"><figcaption>Inställningar &gt; Redigering 1.</figcaption></figure>
+
+<h2 id="settings-folder">Var inställningarna sparas</h2>
+<p>Inställningarna sparas i Notepad++:s filer (<code>config.xml</code>, <code>shortcuts.xml</code>, <code>stylers.xml</code> och de övriga) i inställningsmappen:</p>
+<div class="os">
+<div data-os="windows" data-label="Windows"><p><code>%APPDATA%\NotepadEX</code></p></div><!-- /panel -->
+<div data-os="mac" data-label="macOS"><p><code>~/Library/Application Support/NotepadEX</code></p></div><!-- /panel -->
+<div data-os="linux" data-label="Linux"><p><code>~/.config/notepadex</code></p></div><!-- /panel -->
+<div data-os="web" data-label="Webbapp"><p>I webbläsarens lagring för <code>notepadex.com</code>. Om du rensar webbplatsens data återställs de.</p></div><!-- /panel -->
+</div><!-- /os -->
+<p>För att spara inställningarna någon annanstans, till exempel på ett USB-minne, startar du NotepadEX med <code>-settingsDir="path"</code> eller sätter miljövariabeln <code>NOTEPADEX_CONFIG_DIR</code>.</p>

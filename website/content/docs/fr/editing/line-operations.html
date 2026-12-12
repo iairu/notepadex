@@ -1,0 +1,66 @@
+<!--
+title: Opérations sur les lignes et outils de texte
+nav: Opérations sur les lignes
+seo: Trier, dupliquer, joindre, convertir des lignes
+description: Les outils du menu Édition : trier et dédoublonner, déplacer et joindre des lignes, casse, commentaires, blancs, dates et hachages.
+-->
+<p>Le menu Édition regroupe les outils qui modifient le texte en masse. La plupart agissent sur les lignes sélectionnées, ou sur tout le document quand rien n’est sélectionné. Chaque modification correspond à une étape d’<b>Annuler</b> (<kbd>Ctrl+Z</kbd>).</p>
+
+<h2>Opérations sur les lignes</h2>
+<p><b>Édition &gt; Ligne</b> :</p>
+<table>
+<thead><tr><th>Commande</th><th>Touches</th><th>Ce qu’elle fait</th></tr></thead>
+<tbody>
+<tr><td>Dupliquer la ligne actuelle</td><td><kbd>Ctrl+D</kbd></td><td>Copie la ligne, ou la sélection, juste en dessous</td></tr>
+<tr><td>Déplacer la ligne actuelle vers le haut / vers le bas</td><td><kbd>Ctrl+Shift+Up</kbd> / <kbd>Down</kbd></td><td>Déplace la ligne ou les lignes sélectionnées</td></tr>
+<tr><td>Séparer en plusieurs lignes</td><td><kbd>Ctrl+I</kbd></td><td>Coupe les lignes sélectionnées à la bordure définie dans <b>Préférences &gt; Marges et bordure</b></td></tr>
+<tr><td>Joindre plusieurs lignes</td><td><kbd>Ctrl+J</kbd></td><td>Réunit les lignes sélectionnées en une seule</td></tr>
+<tr><td>Insérer une ligne vide avant / après la ligne courante</td><td><kbd>Ctrl+Alt+Enter</kbd> / <kbd>Ctrl+Alt+Shift+Enter</kbd></td><td>Ajoute une ligne vide sans déplacer le texte</td></tr>
+<tr><td>Supprimer les lignes en double</td><td></td><td>Garde la première de chaque ligne qui apparaît plusieurs fois</td></tr>
+<tr><td>Supprimer les lignes en double consécutives</td><td></td><td>Supprime les répétitions qui se suivent</td></tr>
+<tr><td>Enlever les lignes vides</td><td></td><td>Existe aussi en variante pour les lignes ne contenant que des espaces et des tabulations</td></tr>
+<tr><td>Inverser l’ordre des lignes, Trier aléatoirement les lignes</td><td></td><td>Met les lignes dans l’ordre inverse, ou les mélange</td></tr>
+<tr><td>Trier les lignes</td><td></td><td>Croissant ou décroissant : ordre lexicographique, sans tenir compte de la casse, selon les paramètres régionaux, en entiers, en décimaux avec une virgule ou un point, ou par longueur</td></tr>
+</tbody>
+</table>
+<p>Avec une sélection en colonne, les commandes de tri trient les lignes selon le texte contenu dans la colonne.</p>
+
+<h2>Casse</h2>
+<p><b>Édition &gt; MAJUSCULE/minuscule</b> : EN MAJUSCULE (<kbd>Ctrl+Shift+U</kbd>), en minuscule (<kbd>Ctrl+U</kbd>), Majuscules Dans Les Titres (<kbd>Alt+U</kbd>), Majuscule en début de phrase (<kbd>Ctrl+Alt+U</kbd>), à L’ENVERS et aLÉATOirE. Les variantes <i>mixtes</i> ne changent que la première lettre de chaque mot ou de chaque phrase et laissent les autres lettres telles quelles.</p>
+
+<h2>Commentaires</h2>
+<p><b>Édition &gt; Commentaire</b> utilise les marques de commentaire du langage du document :</p>
+<ul>
+<li><b>Commenter/décommenter (mode ligne)</b> (<kbd>Ctrl+Q</kbd>) commente ou décommente les lignes sélectionnées.</li>
+<li><b>Commenter (mode ligne)</b> (<kbd>Ctrl+K</kbd>) et <b>Décommenter (mode ligne)</b> (<kbd>Ctrl+Shift+K</kbd>).</li>
+<li><b>Commenter le bloc sélectionné</b> (<kbd>Ctrl+Shift+Q</kbd>) entoure la sélection d’un commentaire de bloc comme <code>/* */</code>, et <b>Décommenter le bloc sélectionné</b> le retire.</li>
+</ul>
+
+<h2>Blancs, indentation et fins de ligne</h2>
+<ul>
+<li><b>Édition &gt; Traitement des espacements</b> : enlever les blancs en fin de ligne, en début de ligne ou les deux, transformer les fins de ligne en espaces, les tabulations en espaces, et les espaces en tabulations (tous, ou seulement en début de ligne).</li>
+<li><b>Édition &gt; Indentation</b> : augmenter (<kbd>Tab</kbd>) ou diminuer (<kbd>Shift+Tab</kbd>) l’indentation des lignes sélectionnées. La taille de l’indentation et le choix tabulations ou espaces se règlent par langage dans <b>Préférences &gt; Indentation</b>.</li>
+<li><b>Édition &gt; Convertir les sauts de ligne</b> : Windows (CR LF), Unix (LF) ou Macintosh (CR). Voir <a href="/docs/editing/encodings-and-line-endings/">Encodages et fins de ligne</a>.</li>
+</ul>
+
+<h2>Insérer et copier</h2>
+<ul>
+<li><b>Édition &gt; Insertion &gt; Date et heure</b> : format court, long, ou celui que vous avez défini dans <b>Préférences &gt; Instance multiple &amp; date</b>.</li>
+<li><b>Édition &gt; Copier dans le presse-papiers</b> : le chemin complet du fichier actuel, son nom ou son dossier, ou les noms ou chemins de tous les fichiers ouverts.</li>
+<li><b>Édition &gt; Collage spécial</b> : coller la forme HTML ou RTF du presse-papiers, et copier, couper ou coller du texte contenant des caractères NUL.</li>
+<li><b>Édition &gt; Historique du presse-papier</b> ouvre un panneau avec les textes que vous avez copiés ; double-cliquez sur l’un d’eux pour le coller.</li>
+<li><b>Édition &gt; Panneau des caractères ASCII</b> ouvre la table des codes ASCII ; double-cliquez sur un caractère pour l’insérer.</li>
+</ul>
+
+<h2>Sur la sélection</h2>
+<p><b>Édition &gt; Pour la sélection</b> ouvre le fichier dont le nom est sélectionné, ouvre son dossier, recherche le texte sélectionné sur le web (<b>Préférences &gt; Moteur de recherche</b> choisit le site), ou caviarde la sélection avec des caractères █ (● avec <kbd>Shift</kbd>).</p>
+
+<h2>Lecture seule</h2>
+<p><b>Édition &gt; Lecture seule dans NotepadEX</b> empêche les modifications du document actuel ou de tous les documents. <b>Attribut de lecture seule du fichier</b> définit l’attribut du fichier sur le disque.</p>
+
+<h2>Hachages et encodages</h2>
+<ul>
+<li><b>Outils &gt; MD5</b>, <b>SHA-1</b>, <b>SHA-256</b> et <b>SHA-512</b> calculent l’empreinte d’un texte saisi, de fichiers ou de la sélection (copiée dans le presse-papiers).</li>
+<li><b>Modules d’extension &gt; MIME Tools</b> encode et décode le Base64, le Quoted-printable et les URL, et décode le SAML.</li>
+<li><b>Modules d’extension &gt; Converter</b> convertit l’ASCII en hexadécimal et inversement, et son Conversion Panel affiche une valeur en décimal, hexadécimal, octal, binaire et sous forme de caractère.</li>
+</ul>

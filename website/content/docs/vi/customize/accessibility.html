@@ -1,0 +1,32 @@
+<!--
+title: Trợ năng và trình đọc màn hình
+nav: Trợ năng
+seo: Trợ năng: trình đọc màn hình và bàn phím
+description: NotepadEX hoạt động với trình đọc màn hình (Narrator, NVDA, JAWS, VoiceOver, Orca) qua API trợ năng của từng hệ thống, và dùng được hoàn toàn bằng bàn phím.
+-->
+<p>NotepadEX mô tả cửa sổ của mình cho trình đọc màn hình thông qua giao diện trợ năng riêng của từng hệ thống, và mọi chức năng của nó đều có thể truy cập bằng bàn phím.</p>
+
+<h2 id="screen-readers">Trình đọc màn hình</h2>
+<div class="os">
+<div data-os="windows" data-label="Windows"><p>NotepadEX dùng UI Automation, giao diện mà Narrator, NVDA và JAWS đọc được.</p></div><!-- /panel -->
+<div data-os="mac" data-label="macOS"><p>NotepadEX dùng NSAccessibility, giao diện mà VoiceOver đọc được.</p></div><!-- /panel -->
+<div data-os="linux" data-label="Linux"><p>NotepadEX dùng AT-SPI, giao diện mà Orca đọc được.</p></div><!-- /panel -->
+<div data-os="web" data-label="Ứng dụng web"><p>Ứng dụng web vẽ trên một canvas. Khả năng hỗ trợ trình đọc màn hình của nó hạn chế hơn so với chương trình máy tính; hãy dùng chương trình máy tính khi sử dụng trình đọc màn hình.</p></div><!-- /panel -->
+</div><!-- /os -->
+<p>Nút, hộp kiểm, ô nhập liệu và menu tự mô tả chính chúng. NotepadEX cũng mô tả những gì nó tự vẽ: văn bản và con trỏ của trình soạn thảo, các thẻ, các nút cửa sổ và nội dung của các hộp thoại. Phần mô tả chỉ được tạo khi có trình đọc màn hình yêu cầu, nên nó không tốn tài nguyên gì khi không có trình đọc nào đang chạy.</p>
+
+<h2 id="keyboard">Bàn phím</h2>
+<ul>
+<li>Mọi lệnh menu, mọi thiết đặt trong Sở thích và mọi tài liệu đang mở đều có thể truy cập từ <a href="/docs/customize/title-bar-and-palette/">bảng lệnh</a> (<kbd>Ctrl+Shift+P</kbd>).</li>
+<li><kbd>Alt</kbd> hoặc <kbd>F10</kbd> mở thanh menu, và các chữ cái gạch chân hoạt động như trong Notepad++.</li>
+<li>Mọi phím tắt đều có thể thay đổi trong <a href="/docs/customize/keyboard-shortcuts/">Ánh xạ phím tắt</a>.</li>
+</ul>
+
+<h2 id="seeing">Nhìn rõ văn bản</h2>
+<ul>
+<li>Phóng to văn bản bằng <kbd>Ctrl</kbd> và con lăn chuột, hoặc <b>Xem &gt; Thu phóng</b>; <b>Khôi phục mức thu phóng mặc định</b> để trở lại.</li>
+<li>Đặt phông chữ lớn hơn trong <b>Thiết đặt &gt; Cấu hình kiểu dáng</b> (Global Styles, Global override), và phông chữ hộp thoại lớn hơn ở trang <b>Tổng quát</b> của Sở thích.</li>
+<li>Làm con trỏ rộng hơn và đổi tốc độ nhấp nháy của nó trong <b>Sở thích &gt; Chỉnh sửa 1</b>, và tô sáng dòng hiện tại bằng màu nền hoặc khung viền.</li>
+<li>Chọn chế độ sáng hoặc tối, hoặc màu tương phản cao của riêng bạn, trong <a href="/docs/customize/dark-mode-and-styles/">Chế độ tối</a>.</li>
+</ul>
+<p>Có điều gì bạn không thể truy cập hoặc không nghe được? <a href="{{newissue}}">Hãy mở một issue</a>: vấn đề về trợ năng là lỗi phần mềm.</p>

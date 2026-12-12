@@ -1,0 +1,26 @@
+<!--
+title: WSL (Windows Subsystem for Linux)
+nav: WSL
+seo: NotepadEX ile WSL dosyalarını Windows'tan düzenleyin
+description: NotepadEX'i Windows'ta WSL içindeki dosyalarla kullanın: onları bir Linux kabuğundan açın, VS Code'daki gibi dağıtımın git'ini, dil sunucularını ve kabuğunu kullanın.
+-->
+<p>Windows'ta NotepadEX, WSL (Windows Subsystem for Linux) dağıtımlarının dosyalarıyla VS Code ve Zed'in yaptığı gibi çalışır: düzenleyici Windows'ta çalışır, Linux gerektiren programlar (git, dil sunucuları ve kabuk) ise dağıtımın içinde çalışır.</p>
+
+<h2>Dosya açma</h2>
+<ul>
+<li><b>Bir WSL kabuğundan:</b> <code>notepadex file.txt</code> ya da bir klasörün dosyaları için <code>notepadex .</code> yazın. Kurulum programı NotepadEX'in <code>bin</code> klasörünü Windows <code>PATH</code> değişkenine ekler; WSL de bunu her dağıtımın <code>PATH</code> değişkenine ekler. Oradaki <code>notepadex</code> betiği Linux yollarını Windows yollarına çevirir ve kabuğu bekletmeden NotepadEX'i başlatır. Taşınabilir .zip ile <code>bin</code> klasörünü <code>PATH</code> değişkenine kendiniz ekleyin.</li>
+<li><b>Windows'tan:</b> Dosya &gt; Aç, Çalışma Alanı Olarak Klasör ve komut satırı <code>\\wsl.localhost\&lt;distro&gt;\…</code> ve <code>\\wsl$\&lt;distro&gt;\…</code> yollarını kabul eder. Bunlar bilgisayarınızdadır; bu yüzden onlar için Ağ Yolu Uyarısı gösterilmez.</li>
+</ul>
+<p>Kaydetme dosyayı yerinde yazar; böylece sahibi ve izinleri (bir betiğin çalıştırılabilir biti gibi) ve satır sonları olduğu gibi kalır.</p>
+
+<h2>Git</h2>
+<p>Bir dağıtımın içindeki bir depo için Git paneli, kenar boşluğundaki değişiklik işaretleri ve durum çubuğundaki dal, Git for Windows'u değil, dağıtımın kendi <code>git</code>'ini çalıştırır. Bu git Linux dosya kiplerini ve satır sonlarını görür, dağıtımın kimlik bilgilerini ve yapılandırmasını kullanır ve "dubious ownership" (şüpheli sahiplik) uyarısı vermez.</p>
+
+<h2>Dil sunucuları</h2>
+<p>Bir dağıtımın içindeki dosya, <i>o dağıtımda</i> kurulu dil sunucularını alır; bunlar orada oturum açma kabuğunuzun <code>PATH</code> değeriyle başlatılır, böylece <code>~/.cargo/bin</code>, <code>~/go/bin</code> ve nvm'in Node'u bulunur. Dosya yolları iki yönde de çevrilir. Bir sunucu eksik olduğunda durum çubuğu dağıtıma neyi kurmanız gerektiğini söyler; NotepadEX'in kendi indirdikleri Windows programlarıdır, bu yüzden orada kullanılmaz.</p>
+
+<h2>Terminal</h2>
+<ul>
+<li><b>Görünüm &gt; Terminal &gt; New WSL Terminal</b>, varsayılan dağıtımın kabuğunu geçerli klasörde açar; komut paletinde kurulu her dağıtım için <b>New WSL Terminal (&lt;distro&gt;)</b> bulunur.</li>
+<li>Bir dağıtımın içindeki bir klasör için açılan terminal, o klasörde, o dağıtımın kabuğudur.</li>
+</ul>

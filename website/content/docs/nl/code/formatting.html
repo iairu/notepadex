@@ -1,0 +1,31 @@
+<!--
+title: Code opmaken
+nav: Opmaken
+seo: Code opmaken met Prettier en formatters
+description: Maak documenten in NotepadEX op met Prettier, de language server of een formatter zoals rustfmt, gofmt, black of clang-format, op verzoek of bij elke opslag.
+-->
+<p><b>Bewerken &gt; Format &gt; Format Document</b> maakt het hele bestand op, en <b>Format Selection</b> alleen de selectie. <b>Format on Save</b> maakt op bij elke keer dat je opslaat. NotepadEX zoekt een formatter voor je, zoals Zed dat doet.</p>
+<figure><img src="/docs-img/format-prettier.webp" alt="Een JavaScript-bestand met een object en een functie op één regel, op het punt om met Prettier opgemaakt te worden"><figcaption>Een JavaScript-bestand voordat Prettier het opmaakt.</figcaption></figure>
+
+<h2>Welke formatter draait</h2>
+<p>Standaard (<code>"formatter": "auto"</code>) probeert NotepadEX in deze volgorde:</p>
+<ol>
+<li><b>Prettier</b> voor de talen die het opmaakt: JavaScript, TypeScript, JSON, CSS, SCSS, HTML, Markdown, YAML, GraphQL en meer. Het gebruikt de eigen Prettier van het project (<code>node_modules/.bin/prettier</code>), die op je <code>PATH</code>, of installeert het de eerste keer met npm. Een Prettier-configuratiebestand in het project wordt gerespecteerd.</li>
+<li>De <b>language server</b> van het bestand, als die kan opmaken.</li>
+<li>Een <b>formatterprogramma</b> dat op je computer is gevonden, zoals rustfmt, gofmt, ruff of black, clang-format, shfmt, stylua of taplo.</li>
+</ol>
+
+<h2>Een formatter kiezen: settings.json</h2>
+<p>Opmaken gebruikt de <code>settings.json</code>-indeling van Zed, dus een project dat voor Zed is ingericht, werkt zoals het is. <b>Bewerken &gt; Format &gt; Edit Project Settings</b> opent <code>.zed/settings.json</code> van het project, en <b>Edit Global Settings</b> opent <code>settings.json</code> in de instellingenmap. Het bestand van het project gaat voor.</p>
+<pre><code>{
+  "format_on_save": "on",
+  "formatter": "auto",
+  "languages": {
+    "Python": { "formatter": { "external": { "command": "black", "arguments": ["-q", "-"] } } },
+    "Rust": { "formatter": "language_server" },
+    "TypeScript": { "formatter": "prettier" }
+  }
+}</code></pre>
+<p><code>"formatter"</code> is <code>"auto"</code>, <code>"language_server"</code>, <code>"prettier"</code>, een externe opdracht (die krijgt de tekst op zijn standaardinvoer, en <code>{buffer_path}</code> in de argumenten is het pad van het bestand), of een lijst hiervan, die na elkaar worden uitgevoerd.</p>
+<p>Opmaken is één ongedaan-maakstap: <kbd>Ctrl+Z</kbd> draait het terug.</p>
+<div class="callout"><p>Opmaken heeft het desktopprogramma nodig; de web-app heeft geen formatters.</p></div>

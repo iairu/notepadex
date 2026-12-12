@@ -1,0 +1,50 @@
+<!--
+title: The web app
+seo: The NotepadEX web app: in your browser
+description: Use NotepadEX in the browser at notepadex.com/app, install it on a computer or phone, work offline, and see what differs from the desktop program.
+-->
+<p>The NotepadEX web app is the desktop program compiled to WebAssembly. It has the same menus, dialogs, shortcuts, syntax highlighting, search, macros, themes and command palette, and it runs entirely in your browser: your text is not sent to a server. Open it at <a href="/app/">notepadex.com/app</a>.</p>
+<figure><img src="/docs-img/web-app-desktop.webp" alt="Four views of the NotepadEX web app in a desktop browser: the editor, the File menu, the Find dialog and the Preferences window"><figcaption>The web app in a desktop browser, with the same dialogs as the desktop program.</figcaption></figure>
+
+<h2>Install it as an app</h2>
+<p>Installing gives the web app its own window and icon, and opens it without the browser's address bar. It also works offline after the first visit.</p>
+<div class="os">
+<div data-os="windows,linux" data-label="Windows and Linux">
+<p>In Chrome or Edge, open <a href="/app/">notepadex.com/app</a> and click the install icon at the right end of the address bar, or use the browser menu: <b>Cast, save and share &gt; Install page as app</b> in Chrome, <b>Apps &gt; Install this site as an app</b> in Edge.</p>
+<p>The installed app can be chosen in <b>Open with</b> for text files such as .txt, .md, .json and source files.</p>
+</div><!-- /panel -->
+<div data-os="mac">
+<p>In Safari, open <a href="/app/">notepadex.com/app</a> and choose <b>File &gt; Add to Dock</b>. In Chrome, use the install icon in the address bar.</p>
+</div><!-- /panel -->
+<div data-os="web" data-label="iPhone, iPad and Android">
+<p><b>iPhone and iPad:</b> open the page in Safari, tap the Share button, then <b>Add to Home Screen</b>.</p>
+<p><b>Android:</b> open the page in Chrome, tap the menu, then <b>Add to Home screen</b> or <b>Install app</b>.</p>
+<figure><img src="/docs-img/web-app-phone.webp" alt="Three screenshots of the NotepadEX web app on a phone in landscape: a long document, the line numbers and the Settings menu"><figcaption>On a phone, the menus, toolbar and editor scale to the screen.</figcaption></figure>
+</div><!-- /panel -->
+</div><!-- /os -->
+
+<h2>Opening and saving files</h2>
+<p>A web page cannot read or write your folders by itself. In the web app:</p>
+<ul>
+<li><b>File &gt; Open</b> shows the browser's file picker and reads the chosen files into the app. You can also drop files on the page.</li>
+<li><b>File &gt; Save</b> downloads the file. In a home screen app on an iPhone or iPad, it opens the share sheet, where <b>Save to Files</b> puts it in a folder or iCloud Drive.</li>
+<li>The open documents, saved or not, are kept in the browser's storage and come back on your next visit.</li>
+</ul>
+<div class="callout warn"><p><b>Browser storage can be cleared.</b> Clearing the site's data, or a private window, removes the documents kept there. Save the ones you need, or turn on <a href="/docs/sync/dropbox-sync/">Dropbox sync</a> to have them on every device.</p></div>
+
+<h2>What the web app does not have</h2>
+<p>Some features need a real computer under them, so they are only in the desktop program:</p>
+<ul>
+<li>the terminal, tasks and the debugger;</li>
+<li>language servers, git, formatters and the local history;</li>
+<li>Notepad++ plugins and extensions that run code;</li>
+<li>several windows, the system tray icon, and file monitoring;</li>
+<li>the MCP server for AI assistants.</li>
+</ul>
+<p>The image viewer opens PNG, BMP and ICO files in the browser. Everything else, including the PDF viewer, Markdown preview, compare (except with the last commit), macros, User Defined Languages, the Style Configurator, the Shortcut Mapper and Dropbox sync, works the same.</p>
+
+<h2>Updates</h2>
+<p>The web app always serves the newest release. Reload the page, or close and reopen the installed app, to load a new version; the copy kept for offline use is replaced at the same time.</p>
+
+<h2>Host it yourself</h2>
+<p>Each release includes <b>Web app (.zip)</b> on the <a href="/downloads/">download page</a>: static files to put on any web server, for example inside a company network. Serve them over HTTPS so that the offline copy and installing work.</p>

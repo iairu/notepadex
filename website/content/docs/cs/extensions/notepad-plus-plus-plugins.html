@@ -1,0 +1,39 @@
+<!--
+title: Pluginy pro Notepad++ a Správa pluginů
+nav: Pluginy pro Notepad++
+seo: Používání pluginů pro Notepad++ v NotepadEX
+description: Instalujte pluginy pro Notepad++ ve Windows přes Správu pluginů, používejte vestavěné MIME Tools, Converter a NppExport všude a najděte nastavení pluginů.
+-->
+<p>Menu <b>Pluginy</b> funguje stejně jako v Notepad++. Tři pluginy, které jsou součástí Notepad++, má NotepadEX vestavěné v každém systému a ve Windows NotepadEX načítá DLL pluginů napsaných pro Notepad++.</p>
+
+<h2 id="bundled">Vestavěné pluginy</h2>
+<table>
+<thead><tr><th>Plugin</th><th>Příkazy</th></tr></thead>
+<tbody>
+<tr><td>MIME Tools</td><td>Kódování a dekódování Base64 (s doplňováním, po řádcích, striktní, bezpečné pro URL), Quoted-printable, kódování a dekódování URL, dekódování SAML</td></tr>
+<tr><td>Converter</td><td>ASCII na HEX, HEX na ASCII a Conversion Panel pro převod mezi ASCII, desítkovou, šestnáctkovou, osmičkovou a dvojkovou soustavou</td></tr>
+<tr><td>NppExport</td><td>Export do RTF nebo HTML, nebo kopírování RTF, HTML či obojího do schránky, i s barvami syntaxe</td></tr>
+</tbody>
+</table>
+<p>Pracují s výběrem, nebo s celým dokumentem, když není nic vybráno, v desktopovém programu i ve webové aplikaci.</p>
+
+<h2 id="dll">DLL pluginů pro Notepad++</h2>
+<div class="os">
+<div data-os="windows" data-label="Windows">
+<ol class="steps" data-howto="Instalace pluginu pro Notepad++ v NotepadEX">
+<li>Zvolte <b>Pluginy &gt; Správa pluginů...</b>.</li>
+<li>Karta <b>Available</b> obsahuje pluginy z vlastního seznamu pluginů Notepad++ pro váš procesor (x64 nebo ARM64). Zaškrtněte ty, které chcete, a klikněte na <b>Instalovat</b>.</li>
+<li>Restartujte NotepadEX. Pluginy se objeví v menu <b>Pluginy</b> s vlastními příkazy a nastavením.</li>
+</ol>
+<p>Karta <b>Updates</b> nabízí novější verze a <b>Installed</b> ukazuje, co máte, připravené k odebrání. Chcete-li přidat DLL pluginu, které jste si stáhli sami, umístěte ho do <code>plugins\&lt;Name&gt;\&lt;Name&gt;.dll</code> v jedné ze složek níže a restartujte.</p>
+<p>Pluginy se načítají ze složky <code>plugins</code> vedle <code>notepadex.exe</code>, stejně jako v Notepad++, a z <code>%APPDATA%\NotepadEX\plugins</code>, kam je instaluje Správa pluginů. Jejich nastavení se ukládá do <code>%APPDATA%\NotepadEX\plugins\Config</code>.</p>
+<div class="callout"><p>NotepadEX sám odpovídá na API pluginů Notepad++ (zprávy <code>NPPM_*</code> a Scintilla <code>SCI_*</code>), bez okna Scintilla. Většina pluginů funguje, ale plugin, který kreslí do vlastních oken Notepad++, fungovat nemusí. Pokud se některý chová špatně, spusťte jednou <code>notepadex -noPlugin</code> a <a href="{{newissue}}">dejte nám vědět v issue</a>.</p></div>
+</div><!-- /panel -->
+<div data-os="mac,linux" data-label="macOS a Linux">
+<p>Pluginy pro Notepad++ jsou DLL pro Windows, takže v macOS ani Linuxu běžet nemohou. Výše uvedené vestavěné pluginy tam jsou a <a href="/docs/extensions/zed-extensions/">rozšíření Zed</a> zvládnou většinu toho, co dělají ostatní pluginy. Správa pluginů v těchto systémech vypisuje a instaluje rozšíření Zed.</p>
+</div><!-- /panel -->
+<div data-os="web" data-label="Webová aplikace">
+<p>Webová aplikace má jen vestavěné pluginy.</p>
+</div><!-- /panel -->
+</div><!-- /os -->
+<p>Ve Správě pluginů stojí rozšíření Zed vedle DLL: registr rozšíření plní karty <b>Available</b> a <b>Updates</b> a rozšíření, která nelze načíst, jsou v <b>Incompatible</b>. <b>Nastavení &gt; Import &gt; Importovat plugin(y)</b> nainstaluje rozšíření ze složky obsahující <code>extension.toml</code>.</p>

@@ -1,0 +1,55 @@
+<!--
+title: Git
+seo: Git: wijzigingen, stagen, commit, push, blame
+description: Git in NotepadEX: gewijzigde regels in de marge, de branch in de statusbalk, het Git-paneel om te stagen, committen, pullen en pushen, en diff en blame.
+-->
+<p>Staat een bestand in een git-repository, dan toont NotepadEX wat er is gewijzigd en kun je committen zonder de editor te verlaten. Het gebruikt het <code>git</code>-programma dat op je computer is geïnstalleerd, op de achtergrond, zodat de editor er nooit op hoeft te wachten.</p>
+<figure><img src="/docs-img/git-panel.webp" alt="Het Git-paneel links met de branch main, de knoppen Pull, Push en Fetch, een vak voor het commitbericht en lijsten met gestagede en gewijzigde bestanden, en wijzigingsmarkeringen in de marge van de editor"><figcaption>Het Git-paneel en de wijzigingsmarkeringen in de marge.</figcaption></figure>
+
+<h2>In de marge en de statusbalk</h2>
+<ul>
+<li>Regels die sinds de laatste commit zijn toegevoegd, krijgen een groene markering in de marge, gewijzigde regels een blauwe, en een rode markering toont waar regels zijn verwijderd.</li>
+<li><b>Git &gt; Next Change</b> en <b>Previous Change</b> springen ertussen heen en weer.</li>
+<li>De statusbalk toont de branch.</li>
+<li>In het paneel Map als werkruimte krijgen bestanden een kleur naar hun git-status.</li>
+</ul>
+
+<h2>Het Git-paneel</h2>
+<p><b>Beeld &gt; Git &gt; Git Panel</b> opent het paneel:</p>
+<ul>
+<li><b>Pull</b>, <b>Push</b> en <b>Fetch</b> bovenaan, met de naam van de branch.</li>
+<li><b>Changes</b>: de gewijzigde bestanden, gemarkeerd met M (gewijzigd), A (toegevoegd), D (verwijderd) of R (hernoemd). <b>Stage</b> er een, of <b>Stage all</b>. Klik op een bestand om het te openen.</li>
+<li><b>Staged Changes</b>: wat de volgende commit bevat. <b>Unstage</b> er een of <b>Unstage all</b>.</li>
+<li>Typ een bericht en klik op <b>Commit</b> om de gestagede wijzigingen te committen, of op <b>Commit All</b> om elke wijziging te stagen, ook nieuwe bestanden, en te committen.</li>
+</ul>
+
+<h2>De geschiedenis van één bestand</h2>
+<p>Het menu <b>Beeld &gt; Git</b>, en het palet als <b>Git: …</b>, heeft ook:</p>
+<table>
+<thead><tr><th>Opdracht</th><th>Wat het doet</th></tr></thead>
+<tbody>
+<tr><td>Diff of Current File</td><td>De wijzigingen sinds de laatste commit, in een nieuw tabblad</td></tr>
+<tr><td>Blame of Current File</td><td>Wie elke regel het laatst heeft gewijzigd, en wanneer</td></tr>
+<tr><td>History of Current File</td><td>De commits die het bestand hebben gewijzigd</td></tr>
+<tr><td>Stage / Unstage Current File</td><td>Zonder het paneel te openen</td></tr>
+<tr><td>Refresh</td><td>Leest de repository opnieuw in</td></tr>
+</tbody>
+</table>
+<p>Voor een weergave van de wijzigingen naast elkaar gebruik je <b>Beeld &gt; Compare &gt; Compare with Last Commit</b>; zie <a href="/docs/code/compare/">Vergelijken</a>.</p>
+
+<h2>Wat je nodig hebt</h2>
+<div class="os">
+<div data-os="windows">
+<p>Installeer <a href="https://git-scm.com/download/win">Git for Windows</a>. Voor repository's binnen een WSL-distributie gebruikt NotepadEX de git van die distributie; zie <a href="/docs/code/wsl/">WSL</a>.</p>
+</div><!-- /panel -->
+<div data-os="mac">
+<p>git zit bij de opdrachtregeltools van Apple: voer eenmalig <code>xcode-select --install</code> uit, of installeer het met Homebrew.</p>
+</div><!-- /panel -->
+<div data-os="linux">
+<p>Installeer git uit je distributie, bijvoorbeeld met <code>sudo apt install git</code>.</p>
+</div><!-- /panel -->
+<div data-os="web">
+<p>De web-app heeft geen git.</p>
+</div><!-- /panel -->
+</div><!-- /os -->
+<p>Pull en push gebruiken de eigen inloggegevens van git, net als op de opdrachtregel. Branches, merges en rebases zitten nog niet in NotepadEX: gebruik daarvoor de <a href="/docs/code/terminal/">terminal</a>.</p>

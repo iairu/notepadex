@@ -1,0 +1,52 @@
+<!--
+title: समस्या निवारण
+seo: NotepadEX की आम समस्याओं का समाधान
+description: NotepadEX की आम समस्याओं के हल: पहली बार शुरू करना, न खुलने वाली विंडो, सेटिंग, प्लगइन, लैंग्वेज सर्वर, MCP सर्वर और Dropbox।
+-->
+<p>ज़्यादातर समस्याओं का हल जल्दी हो जाता है। अगर आपकी समस्या यहाँ नहीं है, तो <a href="{{newissue}}">एक issue खोलें</a> और हम आपको जवाब देंगे।</p>
+
+<h2 id="first-start">NotepadEX पहली बार नहीं खुलता</h2>
+<div class="os">
+<div data-os="windows" data-label="Windows"><p>NotepadEX पर अभी कोड-साइन नहीं है, इसलिए इंस्टॉलर चलाने पर Microsoft Defender SmartScreen चेतावनी दे सकता है। <b>More info</b> चुनें, फिर <b>Run anyway</b>। ऐसा केवल एक बार होता है।</p></div><!-- /panel -->
+<div data-os="mac" data-label="macOS"><p>NotepadEX अभी notarized नहीं है, इसलिए macOS पहली बार डबल-क्लिक से इसे खोलने से मना करता है। Applications में NotepadEX पर राइट-क्लिक करके <b>Open</b> चुनें, फिर दोबारा <b>Open</b>। अगर macOS कोई Open बटन नहीं देता, तो <b>System Settings &gt; Privacy &amp; Security</b> में जाकर <b>Open Anyway</b> पर क्लिक करें।</p></div><!-- /panel -->
+<div data-os="linux" data-label="Linux"><p><code>.deb</code> पैकेज को <code>sudo apt install ./NotepadEX-*.deb</code> से इंस्टॉल करें, ताकि <code>apt</code> उसके लिए ज़रूरी GTK 3 भी इंस्टॉल कर दे। <code>.tar.gz</code> से, उसके अंदर का <code>notepadex</code> प्रोग्राम चलाएँ; GTK 3 इंस्टॉल होना चाहिए।</p></div><!-- /panel -->
+<div data-os="web" data-label="वेब ऐप"><p>वेब ऐप को WebAssembly और WebGL वाला नया ब्राउज़र चाहिए। अगर पेज खाली रहता है, तो ब्राउज़र अपडेट करें, या कोई दूसरा आज़माएँ।</p></div><!-- /panel -->
+</div><!-- /os -->
+
+<h2 id="window">विंडो नहीं दिखती या गलत दिखती है</h2>
+<ul>
+<li>NotepadEX OpenGL से ड्रॉ करता है। अगर कंप्यूटर या वर्चुअल मशीन में काम करने वाले ग्राफ़िक्स ड्राइवर नहीं हैं, तो पहले ड्राइवर अपडेट करें।</li>
+<li>अगर मॉनिटर बदलने के बाद NotepadEX स्क्रीन के बाहर खुलता है, तो उसे ऊपर बाईं ओर रखने के लिए <code>notepadex -x0 -y0</code> से शुरू करें।</li>
+<li>अगर टाइटल बार आपके डेस्कटॉप के अनुकूल नहीं है, तो <a href="/docs/customize/title-bar-and-palette/">पसंदगी (Preferences) &gt; Title Bar</a> में <b>Use the system's title bar</b> पर टिक करें।</li>
+</ul>
+
+<h2 id="reset">साफ़ सेटिंग के साथ शुरू करें</h2>
+<p>यह पता करने के लिए कि कोई सेटिंग समस्या पैदा कर रही है या नहीं, अपनी सेटिंग को छुए बिना एक बार खाली सेटिंग फ़ोल्डर के साथ शुरू करें:</p>
+<pre><code>notepadex -settingsDir="/tmp/notepadex-clean"</code></pre>
+<p>अगर समस्या चली गई, तो वजह कोई सेटिंग है। NotepadEX को स्थायी रूप से रीसेट करने के लिए उसे बंद करें और उसके सेटिंग फ़ोल्डर का नाम बदल दें: Windows पर <code>%APPDATA%\NotepadEX</code>, macOS पर <code>~/Library/Application Support/NotepadEX</code>, Linux पर <code>~/.config/notepadex</code>।</p>
+
+<h2 id="plugins">कोई प्लगइन या एक्सटेंशन गड़बड़ करता है</h2>
+<ul>
+<li>Notepad++ प्लगइन के बिना शुरू करने के लिए <code>notepadex -noPlugin</code> से शुरू करें।</li>
+<li><b>Extensions &gt; Extensions Manager</b> में एक-एक करके एक्सटेंशन बंद करें।</li>
+</ul>
+
+<h2 id="lsp">कम्प्लीशन या एरर नहीं दिखते</h2>
+<p>उस भाषा के लिए एक <a href="/docs/code/language-servers/">लैंग्वेज सर्वर</a> इंस्टॉल होना चाहिए। जब वह नहीं होता तो स्टेटस बार बताता है: <b>प्लगिन्स &gt; Language Server &gt; Install for This Language</b> चुनें (कमांड पैलेट में भी है), या उसे ख़ुद इंस्टॉल करके उसका पाथ <code>lsp.json</code> में दें (<b>प्लगिन्स &gt; Language Server &gt; Settings (lsp.json)</b>)।</p>
+
+<h2 id="unsaved">मैंने NotepadEX बंद किया और मेरा टेक्स्ट चला गया</h2>
+<ul>
+<li><a href="/docs/files/sessions-and-backup/#snapshot">सत्र स्नैपशॉट</a> चालू होने पर (डिफ़ॉल्ट), बिना सेव किए दस्तावेज़ अगली बार शुरू करने पर लौट आते हैं। NotepadEX को सामान्य तरीके से, <code>-nosession</code> के बिना शुरू करें।</li>
+<li>सेव की गई फ़ाइल के लिए, <a href="/docs/files/local-history/">फाईल &gt; Local History</a> उसके पिछले सेव रखता है।</li>
+<li>वेब ऐप में, टेक्स्ट साइट के लिए ब्राउज़र के स्टोरेज में होता है: वही ब्राउज़र और प्रोफ़ाइल इस्तेमाल होनी चाहिए, और साइट का डेटा साफ़ नहीं होना चाहिए।</li>
+</ul>
+
+<h2 id="mcp">Claude कनेक्ट नहीं हो पाता</h2>
+<p><a href="/docs/integrations/claude-mcp/#troubleshooting">अगर यह कनेक्ट नहीं होता</a> देखें।</p>
+
+<h2 id="sync">Dropbox सिंक रुक जाता है</h2>
+<ul>
+<li><b>सेटिंग &gt; Dropbox Sync...</b> खोलें: वह कोई भी एरर दिखाता है। <b>Sync now</b> तुरंत फिर से कोशिश करता है।</li>
+<li>अगर Dropbox आपको लिंक नहीं करने देता, तो <a href="/docs/sync/own-dropbox-app/">अपना ख़ुद का Dropbox ऐप इस्तेमाल करें</a>।</li>
+<li><b>(conflicted copy)</b> नाम वाले टैब का मतलब है कि किसी दस्तावेज़ को एक साथ दो डिवाइस पर बदला गया; <a href="/docs/sync/dropbox-sync/#conflicts">दो डिवाइस पर बदलाव</a> देखें।</li>
+</ul>

@@ -1,0 +1,42 @@
+<!--
+title: Taken en runnables
+nav: Taken
+seo: Taken, tests en builds uitvoeren in NotepadEX
+description: Voer builds, tests en scripts uit als taken in NotepadEX, met tasks.json van Zed en VS Code, afspeelknoppen bij tests en main, en het menu Uitvoeren.
+-->
+<p>Een taak is een opdracht met een naam, zoals <code>cargo test</code> of <code>npm run build</code>, die in een eigen terminal onder de editor draait. NotepadEX leest taken in de indeling van Zed, zet die van VS Code om en brengt kant-en-klare taken mee voor veelgebruikte talen.</p>
+<figure><img src="/docs-img/tasks-palette.webp" alt="Het opdrachtenpalet na het typen van een uitroepteken, met taken zoals Run main, Check, Test en Clean en hun opdrachten"><figcaption><code>!</code> in het palet toont de taken die je kunt uitvoeren.</figcaption></figure>
+
+<h2>Een taak uitvoeren</h2>
+<ul>
+<li><b>Uitvoeren &gt; Run Task</b>, of <code>!</code> in het opdrachtenpalet, toont de taken, met de laatst uitgevoerde bovenaan. Kies er een en druk op <kbd>Enter</kbd>.</li>
+<li><b>Uitvoeren &gt; Rerun Last Task</b> voert de laatste opnieuw uit.</li>
+<li><b>Uitvoeren &gt; Stop Task</b> stopt de lopende taak.</li>
+</ul>
+<p>De uitvoer van de taak verschijnt in het paneel <a href="/docs/code/terminal/">Terminal</a>, gemarkeerd met ▶ terwijl hij loopt, ✓ als hij geslaagd is en ✗ als hij mislukt is.</p>
+
+<h2>Runnables: de ▶ in de marge</h2>
+<p>NotepadEX vindt tests, <code>main</code>-functies en <code>package.json</code>-scripts in de code en zet er een ▶ naast in de marge. Klik erop, of gebruik <b>Uitvoeren &gt; Run Runnable at Caret</b>, om die ene test of dat programma uit te voeren.</p>
+<figure><img src="/docs-img/tasks-runnable.webp" alt="Een Rust-bestand met afspeelmarkeringen in de marge naast main en twee tests, en de terminal eronder met de uitvoer van cargo test voor één test"><figcaption>Eén Rust-test uitvoeren met de ▶ ernaast.</figcaption></figure>
+
+<h2>Ingebouwde taken</h2>
+<p>Elke taal brengt zijn eigen taken mee: Rust heeft Check, Run en Test met cargo; Python voert het bestand uit; Go, JavaScript, Bash, C en andere hebben de hunne. Ze verschijnen als het bestand en de bijbehorende tools passen.</p>
+
+<h2>Je eigen taken: tasks.json</h2>
+<p><b>Uitvoeren &gt; Edit Project Tasks</b> opent <code>.zed/tasks.json</code> van het project; <b>Edit Global Tasks</b> opent <code>tasks.json</code> in de instellingenmap, voor elk project. <code>.vscode/tasks.json</code> wordt ook gelezen.</p>
+<pre><code>[
+  {
+    "label": "Serve the site",
+    "command": "python3 -m http.server -d dist",
+    "cwd": "$ZED_WORKTREE_ROOT/website"
+  },
+  {
+    "label": "Lint this file",
+    "command": "eslint",
+    "args": ["$ZED_FILE"]
+  }
+]</code></pre>
+<p>Opdrachten kunnen de variabelen van Zed gebruiken, zoals <code>$ZED_FILE</code> (het pad van het bestand), <code>$ZED_WORKTREE_ROOT</code> (de projectmap), <code>$ZED_ROW</code> (de regel van de cursor) en <code>${ZED_SELECTED_TEXT:default}</code>. Een taak waarvan de variabelen geen waarde hebben, wordt niet aangeboden. Een taak met <code>"tags": ["rust-test"]</code> wordt ook aangeboden door de ▶ van Rust-tests.</p>
+
+<h2>Het klassieke menu Uitvoeren</h2>
+<p><b>Uitvoeren &gt; Uitvoeren</b> (<kbd>F5</kbd>) is dat van Notepad++: typ een opdracht met variabelen zoals <code>$(FULL_CURRENT_PATH)</code> en voer die uit, of <b>Opslaan</b> hem onder een naam en sneltoets onderaan het menu Uitvoeren. Deze opdrachten starten een programma en tonen de uitvoer niet; taken doen dat wel.</p>

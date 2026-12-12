@@ -1,0 +1,28 @@
+<!--
+title: Felsökare
+seo: Felsök program i NotepadEX med debug-adaptrar
+description: Felsök program i NotepadEX med debug-adaptrarna från Zed-tillägg: sätt brytpunkter, stega genom koden och granska anropsstacken och variablerna.
+-->
+<p>NotepadEX talar Debug Adapter Protocol, samma protokoll som VS Code och Zed använder, och kör de debug-adaptrar som Zed-tillägg för med sig, till exempel för Python (debugpy), Go (Delve), Rust och C (CodeLLDB) eller JavaScript. Installera först tillägget för ditt språk från <b>Extensions &gt; Extensions Manager</b>.</p>
+<figure><img src="/docs-img/debugger.webp" alt="Panelen Debugger dockad längst ner med väljaren för debug-adapter, knapparna Continue, Pause, Step Over, Step Into, Step Out och Stop, anropsstacken, variablerna och brytpunkterna samt utdata"><figcaption>Panelen Debugger, dockad under redigeraren.</figcaption></figure>
+
+<h2>Felsök ett program</h2>
+<ol class="steps" data-howto="Felsök ett program i NotepadEX">
+<li>Spara filen: brytpunkter sätts i filer.</li>
+<li>Klicka i marginalen till vänster om ett radnummer, eller använd <b>Extensions &gt; Debug &gt; Toggle Breakpoint</b>, för att sätta en brytpunkt (en röd punkt).</li>
+<li>Öppna <b>Extensions &gt; Debug &gt; Debugger</b>. Välj <b>Debug adapter</b>.</li>
+<li>Kontrollera <b>startkonfigurationen</b>, adapterns egna inställningar i JSON. <b>Configuration for Current File</b> fyller i en som kör den aktuella filen.</li>
+<li>Klicka på <b>Start</b> (senare <b>Continue</b>). Programmet stannar vid brytpunkten och raden markeras.</li>
+<li>Stega med <b>Step Over</b>, <b>Step Into</b> och <b>Step Out</b>; med <b>Pause</b> och <b>Stop</b> avslutar du där du vill.</li>
+</ol>
+<figure><img src="/docs-img/debugger-extension.webp" alt="En Python-fil pausad vid en brytpunkt i ett flytande Debugger-fönster som visar anropsstacken, lokala variabler, listan med brytpunkter och programmets utdata"><figcaption>Ett Python-program pausat vid en brytpunkt.</figcaption></figure>
+
+<h2>Vad panelen visar</h2>
+<ul>
+<li><b>Call Stack</b>: funktionerna som ledde till den här raden; klicka på en för att gå dit.</li>
+<li><b>Variables</b>: de lokala variablerna och deras värden, som kan fällas ut till fält och element.</li>
+<li><b>Breakpoints</b>: alla brytpunkter, så att du kan gå till dem eller ta bort dem.</li>
+<li><b>Output</b>: det som programmet och adaptern skriver ut, med ett fält där du kan beräkna ett uttryck i det pausade programmet.</li>
+</ul>
+<p>Kommandona finns också i paletten som <b>Debug: …</b> och kan få kortkommandon i Kortkommandon, till exempel <kbd>F9</kbd> för brytpunkter och <kbd>F10</kbd> och <kbd>F11</kbd> för att stega.</p>
+<div class="callout"><p>Felsökaren är ny och täcker grunderna: brytpunkter på rader, stegning, anropsstacken och variabler. Villkorliga brytpunkter och bevakade uttryck finns inte än. Den kräver skrivbordsprogrammet.</p></div>

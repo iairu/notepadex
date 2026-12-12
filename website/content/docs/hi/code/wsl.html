@@ -1,0 +1,26 @@
+<!--
+title: WSL (Windows Subsystem for Linux)
+nav: WSL
+seo: NotepadEX से Windows पर WSL फ़ाइलें संपादित करें
+description: Windows पर WSL के अंदर की फ़ाइलों के साथ NotepadEX इस्तेमाल करें: उन्हें Linux शेल से खोलें, और distro का git, लैंग्वेज सर्वर और शेल इस्तेमाल करें, VS Code की तरह।
+-->
+<p>Windows पर NotepadEX, WSL (Windows Subsystem for Linux) distro की फ़ाइलों के साथ वैसे ही काम करता है जैसे VS Code और Zed: एडिटर Windows पर चलता है, और जिन प्रोग्राम को Linux चाहिए, यानी git, लैंग्वेज सर्वर और शेल, वे distro के अंदर चलते हैं।</p>
+
+<h2>फ़ाइलें खोलें</h2>
+<ul>
+<li><b>WSL शेल से:</b> <code>notepadex file.txt</code> टाइप करें, या किसी फ़ोल्डर की फ़ाइलों के लिए <code>notepadex .</code>। इंस्टॉलर NotepadEX का <code>bin</code> फ़ोल्डर Windows के <code>PATH</code> में डालता है, जिसे WSL हर distro के <code>PATH</code> में जोड़ देता है; वहाँ की <code>notepadex</code> स्क्रिप्ट Linux पाथ को Windows पाथ में बदलती है और शेल को रोके बिना NotepadEX शुरू करती है। पोर्टेबल .zip के साथ, उसका <code>bin</code> फ़ोल्डर खुद <code>PATH</code> में जोड़ें।</li>
+<li><b>Windows से:</b> फाईल &gt; खोलें, फोल्डर वर्कस्पेस की तरह और कमांड लाइन <code>\\wsl.localhost\&lt;distro&gt;\…</code> और <code>\\wsl$\&lt;distro&gt;\…</code> पाथ स्वीकार करते हैं। ये आपके कंप्यूटर पर ही हैं, इसलिए इनके लिए Network Path Warning नहीं दिखती।</li>
+</ul>
+<p>सेव करने पर फ़ाइल अपनी जगह पर ही लिखी जाती है, इसलिए उसका मालिक और अनुमतियाँ, जैसे किसी स्क्रिप्ट का executable bit, पहले जैसी रहती हैं, और उसके लाइन एंडिंग भी।</p>
+
+<h2>Git</h2>
+<p>किसी distro के अंदर की रिपॉज़िटरी के लिए Git पैनल, मार्जिन में बदलाव के निशान और स्टेटस बार में ब्रांच, Git for Windows नहीं बल्कि distro का अपना <code>git</code> चलाते हैं। यह Linux फ़ाइल मोड और लाइन एंडिंग देखता है, distro के क्रेडेंशियल और कॉन्फ़िगरेशन इस्तेमाल करता है, और "dubious ownership" की शिकायत नहीं करता।</p>
+
+<h2>लैंग्वेज सर्वर</h2>
+<p>किसी distro के अंदर की फ़ाइल को <i>उसी distro में</i> इंस्टॉल लैंग्वेज सर्वर मिलते हैं, जो वहीं आपके लॉगिन शेल के <code>PATH</code> के साथ शुरू होते हैं, इसलिए <code>~/.cargo/bin</code>, <code>~/go/bin</code> और nvm का Node मिल जाते हैं। फ़ाइल पाथ दोनों दिशाओं में बदले जाते हैं। जब कोई सर्वर नहीं होता, तो स्टेटस बार बताता है कि distro में क्या इंस्टॉल करना है; NotepadEX के अपने डाउनलोड Windows प्रोग्राम हैं, इसलिए वे वहाँ इस्तेमाल नहीं होते।</p>
+
+<h2>टर्मिनल</h2>
+<ul>
+<li><b>व्यू &gt; Terminal &gt; New WSL Terminal</b> मौजूदा फ़ोल्डर में डिफ़ॉल्ट distro का शेल खोलता है; कमांड पैलेट में हर इंस्टॉल distro के लिए <b>New WSL Terminal (&lt;distro&gt;)</b> है।</li>
+<li>किसी distro के अंदर के फ़ोल्डर के लिए खोला गया टर्मिनल उसी distro का शेल होता है, उसी फ़ोल्डर में।</li>
+</ul>

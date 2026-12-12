@@ -1,0 +1,36 @@
+<!--
+title: Filer som ändras utanför NotepadEX och övervakning
+nav: Ändrade filer och övervakning
+seo: Läs in ändrade filer och följ loggar (tail -f)
+description: Hur NotepadEX märker filer som ändrats av andra program, läser in dem igen med eller utan fråga och följer en växande loggfil som tail -f.
+-->
+<p>När ett annat program ändrar eller tar bort en fil som du har öppen märker NotepadEX det och erbjuder sig att läsa in den igen. För loggfiler som hela tiden växer följer <b>Visa &gt; Övervakning (tail -f)</b> filens slut medan den skrivs.</p>
+
+<h2>När en fil ändras på disken</h2>
+<p>Som standard frågar NotepadEX innan det läser in ett dokument vars fil har ändrats:</p>
+<figure><img src="/docs-img/file-modified-prompt.webp" alt="En dialogruta som säger att filen har ändrats av ett annat program och frågar om den ska läsas in igen"><figcaption>Frågan om att läsa in igen.</figcaption></figure>
+<p>Om filen har tagits bort frågar programmet i stället om dokumentet ska behållas i redigeraren. Behåller du det skrivs filen igen när du sparar.</p>
+<p>Hur NotepadEX bevakar filer ställs in under <b>Identifiera filstatus automatiskt</b> i <b>Inställningar &gt; Inställningar &gt; Övrigt</b>:</p>
+<table>
+<thead><tr><th>Inställning</th><th>Vad den gör</th></tr></thead>
+<tbody>
+<tr><td>Aktivera för aktuell(a) fil(er)</td><td>Kontrollerar bara dokumentet du tittar på</td></tr>
+<tr><td>Aktivera för alla öppnade filer</td><td>Kontrollerar varje öppet dokument, även de i flikar i bakgrunden</td></tr>
+<tr><td>Inaktivera</td><td>Kontrollerar aldrig</td></tr>
+<tr><td>Tyst uppdatering</td><td>Läser in ett dokument utan osparade ändringar igen utan att fråga</td></tr>
+<tr><td>Gå till sista raden efter uppdatering</td><td>Visar slutet av filen efter en ny inläsning</td></tr>
+</tbody>
+</table>
+<figure><img src="/docs-img/prefs-misc.webp" alt="Sidan Övrigt i Inställningar med Identifiera filstatus automatiskt och dess alternativ bland andra inställningar"><figcaption>Inställningar &gt; Övrigt.</figcaption></figure>
+<p>Ett dokument med osparade ändringar läses aldrig in igen utan att du tillfrågas, eftersom inläsningen skulle kasta bort dina ändringar.</p>
+
+<h2>Följ en loggfil</h2>
+<figure><img src="/docs-img/monitoring.webp" alt="En loggfil i övervakningsläge, där fliken visar övervakningsikonen och de nyaste raderna längst ner"><figcaption>En loggfil som följs med Visa &gt; Övervakning.</figcaption></figure>
+<ol class="steps" data-howto="Följ en loggfil i NotepadEX">
+<li>Öppna loggfilen.</li>
+<li>Välj <b>Visa &gt; Övervakning (tail -f)</b>, eller klicka på dess knapp i verktygsfältet.</li>
+<li>Dokumentet blir skrivskyddat och läses in igen av sig självt när filen växer, och stannar på sista raden.</li>
+<li>Välj kommandot igen för att sluta.</li>
+</ol>
+<p>Övervakning kräver ett dokument som är sparat i en fil. För att starta med en fil som redan följs kör du <code>notepadex -monitor app.log</code>.</p>
+<div class="callout"><p>Webbappen ser bara kopian av en fil som du har öppnat, inte filen på disken, så den varken märker ändringar eller övervakar filer.</p></div>

@@ -1,0 +1,63 @@
+<!--
+title: 正規表示式
+seo: 用於搜尋與取代的正規表示式
+description: 在 NotepadEX 的尋找、取代和在檔案中尋找中使用正規表示式：語法、擷取群組、大小寫轉換和條件式，並附有範例。
+-->
+<p>在尋找對話方塊的 <b>搜尋模式</b> 下選擇 <b>正規表示式</b>，即可用模式進行搜尋。NotepadEX 使用支援環視（look-around）和反向參照的 Rust 正規表示式引擎，並以與 Notepad++ 相同的格式解讀取代文字。</p>
+
+<h2>基本語法</h2>
+<table>
+<thead><tr><th>模式</th><th>相符內容</th></tr></thead>
+<tbody>
+<tr><td><code>.</code></td><td>除了換行以外的任何字元（勾選 <b>「.」符合換行字元</b> 時為任何字元）</td></tr>
+<tr><td><code>\d</code>, <code>\w</code>, <code>\s</code></td><td>一個數字、一個單字字元、一個空格或 Tab 或換行</td></tr>
+<tr><td><code>\D</code>, <code>\W</code>, <code>\S</code></td><td>上述以外的任何字元</td></tr>
+<tr><td><code>[abc]</code>, <code>[^abc]</code>, <code>[a-z]</code></td><td>其中一個字元、不是其中任何一個字元、一個範圍</td></tr>
+<tr><td><code>*</code>, <code>+</code>, <code>?</code>, <code>{2,5}</code></td><td>零次以上、一次以上、可有可無、二到五次；加上 <code>?</code> 則盡量少比對</td></tr>
+<tr><td><code>^</code>, <code>$</code></td><td>行的開頭和結尾</td></tr>
+<tr><td><code>\b</code></td><td>單字邊界</td></tr>
+<tr><td><code>(…)</code>, <code>(?&lt;name&gt;…)</code>, <code>(?:…)</code></td><td>編號群組、具名群組、不擷取的群組</td></tr>
+<tr><td><code>a|b</code></td><td>兩者之一</td></tr>
+<tr><td><code>(?=…)</code>, <code>(?!…)</code>, <code>(?&lt;=…)</code>, <code>(?&lt;!…)</code></td><td>後面接著、後面不接著、前面是、前面不是</td></tr>
+<tr><td><code>\1</code></td><td>再次出現與群組 1 相同的文字</td></tr>
+<tr><td><code>(?i)</code></td><td>從這裡開始不分大小寫</td></tr>
+<tr><td><code>\r</code>, <code>\n</code>, <code>\t</code>, <code>\x{263A}</code></td><td>歸位、換行、Tab、以字碼表示的字元</td></tr>
+</tbody>
+</table>
+
+<h2>取代文字</h2>
+<table>
+<thead><tr><th>在取代為中</th><th>插入</th></tr></thead>
+<tbody>
+<tr><td><code>$1</code>, <code>\1</code>, <code>${1}</code></td><td>群組 1</td></tr>
+<tr><td><code>${name}</code>, <code>$+{name}</code></td><td>具名群組</td></tr>
+<tr><td><code>$0</code>, <code>$&amp;</code></td><td>整個相符項目</td></tr>
+<tr><td><code>$$</code></td><td>一個錢字號</td></tr>
+<tr><td><code>\n</code>, <code>\r</code>, <code>\t</code></td><td>換行、歸位、Tab</td></tr>
+<tr><td><code>\U</code> … <code>\E</code>, <code>\L</code> … <code>\E</code></td><td>到 <code>\E</code> 為止轉成大寫或小寫</td></tr>
+<tr><td><code>\u</code>, <code>\l</code></td><td>下一個字元轉成大寫或小寫</td></tr>
+<tr><td><code>(?1yes:no)</code></td><td>群組 1 有相符時為 <code>yes</code>，否則為 <code>no</code></td></tr>
+</tbody>
+</table>
+
+<h2>範例</h2>
+<table>
+<thead><tr><th>工作</th><th>尋找內容</th><th>取代為</th></tr></thead>
+<tbody>
+<tr><td>刪除行尾空白</td><td><code>[ \t]+$</code></td><td>（空白）</td></tr>
+<tr><td>刪除空行</td><td><code>^\s*\r?\n</code></td><td>（空白）</td></tr>
+<tr><td>把「姓, 名」對調成「名 姓」</td><td><code>(\w+), (\w+)</code></td><td><code>$2 $1</code></td></tr>
+<tr><td>把 2026-12-31 轉成 31.12.2026</td><td><code>(\d{4})-(\d{2})-(\d{2})</code></td><td><code>$3.$2.$1</code></td></tr>
+<tr><td>把每行第一個字的首字母轉成大寫</td><td><code>^(\w)</code></td><td><code>\u$1</code></td></tr>
+<tr><td>把 HTML 標籤名稱轉成小寫</td><td><code>&lt;(/?)(\w+)</code></td><td><code>&lt;$1\L$2</code></td></tr>
+<tr><td>用引號包住每一行並加上逗號</td><td><code>^(.*)$</code></td><td><code>"$1",</code></td></tr>
+<tr><td>找出不含 TODO 的行</td><td><code>^(?!.*TODO).*$</code></td><td></td></tr>
+<tr><td>找出重複寫了兩次的字</td><td><code>\b(\w+)\s+\1\b</code></td><td><code>$1</code></td></tr>
+</tbody>
+</table>
+
+<h2>與 Notepad++ 的差異</h2>
+<p>Notepad++ 使用 Boost 引擎。NotepadEX 能解讀相同的取代格式，包括大小寫轉換和條件式，常見的搜尋語法也相同。但有少數 Boost 專有的語法不受支援，例如 <code>\Q…\E</code> 引用和 <code>a++</code> 這類佔有型量詞。和 Notepad++ 一樣，在正規表示式模式中「僅符合整個單字」會呈灰色無法使用；請改用 <code>\b</code>。</p>
+
+<h2>取代前先測試</h2>
+<p>先按一下 <b>計數</b> 或 <b>在目前文件中全部尋找</b>，看看模式會比對到哪些內容。如果全部取代出了差錯，<kbd>Ctrl+Z</kbd> 可以一步復原，而<a href="/docs/files/local-history/">本機歷程記錄</a>也會保存檔案最近幾次儲存的版本。</p>

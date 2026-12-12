@@ -1,0 +1,39 @@
+<!--
+title: Notepad++ プラグインとプラグイン管理
+nav: Notepad++ プラグイン
+seo: NotepadEX で Notepad++ プラグインを使う
+description: Windows ではプラグイン管理で Notepad++ プラグインをインストールでき、組み込みの MIME Tools、Converter、NppExport はどこでも使えます。プラグインの設定の場所も説明します。
+-->
+<p><b>プラグイン</b> メニューは Notepad++ と同じように使えます。Notepad++ に付属する 3 つのプラグインはどのシステムでも NotepadEX に組み込まれており、Windows では Notepad++ 用に書かれたプラグイン DLL も読み込みます。</p>
+
+<h2 id="bundled">組み込みのプラグイン</h2>
+<table>
+<thead><tr><th>プラグイン</th><th>コマンド</th></tr></thead>
+<tbody>
+<tr><td>MIME Tools</td><td>Base64 のエンコードとデコード（パディング付き、行ごと、厳格、URL セーフ）、Quoted-printable、URL エンコードとデコード、SAML デコード</td></tr>
+<tr><td>Converter</td><td>ASCII から HEX、HEX から ASCII、そして ASCII、10 進数、16 進数、8 進数、2 進数を相互に変換する Conversion Panel</td></tr>
+<tr><td>NppExport</td><td>構文の色を保ったまま、RTF や HTML へのエクスポート、または RTF、HTML、その両方をクリップボードにコピー</td></tr>
+</tbody>
+</table>
+<p>これらは選択範囲に対して動作し、何も選択していなければ文書全体に対して動作します。デスクトップ版でも Web アプリでも使えます。</p>
+
+<h2 id="dll">Notepad++ のプラグイン DLL</h2>
+<div class="os">
+<div data-os="windows" data-label="Windows">
+<ol class="steps" data-howto="NotepadEX に Notepad++ プラグインをインストールする">
+<li><b>プラグイン &gt; プラグイン管理...</b> を選びます。</li>
+<li><b>利用可能</b> タブに、Notepad++ 自身のプラグインリストにあるプラグインが、お使いのプロセッサー（x64 または ARM64）向けに表示されます。必要なものにチェックを入れ、<b>インストール</b> をクリックします。</li>
+<li>NotepadEX を再起動します。プラグインが独自のコマンドと設定とともに <b>プラグイン</b> メニューに表示されます。</li>
+</ol>
+<p><b>アップデート</b> タブには新しいバージョンが表示され、<b>インストール済み</b> タブには導入済みのものが表示され、削除もできます。自分でダウンロードしたプラグイン DLL を追加するには、下記のフォルダーの <code>plugins\&lt;Name&gt;\&lt;Name&gt;.dll</code> に置いて再起動します。</p>
+<p>プラグインは、Notepad++ と同じく <code>notepadex.exe</code> の隣の <code>plugins</code> フォルダーと、プラグイン管理がインストール先とする <code>%APPDATA%\NotepadEX\plugins</code> から読み込まれます。プラグインの設定は <code>%APPDATA%\NotepadEX\plugins\Config</code> に保存されます。</p>
+<div class="callout"><p>NotepadEX は、Scintilla のウィンドウを使わずに、Notepad++ のプラグイン API（<code>NPPM_*</code> と Scintilla の <code>SCI_*</code> メッセージ）に自身で応答します。ほとんどのプラグインは動作しますが、Notepad++ 自身のウィンドウに描画するプラグインは動作しないことがあります。動作がおかしいプラグインがあれば、一度 <code>notepadex -noPlugin</code> で起動してみて、<a href="{{newissue}}">Issue でお知らせください</a>。</p></div>
+</div><!-- /panel -->
+<div data-os="mac,linux" data-label="macOS と Linux">
+<p>Notepad++ のプラグインは Windows の DLL なので、macOS や Linux では動作しません。上記の組み込みプラグインは使えますし、他のプラグインが行うことの多くは <a href="/docs/extensions/zed-extensions/">Zed 拡張機能</a>でできます。これらのシステムでは、プラグイン管理に Zed 拡張機能が一覧表示され、インストールできます。</p>
+</div><!-- /panel -->
+<div data-os="web" data-label="Web アプリ">
+<p>Web アプリで使えるのは組み込みのプラグインだけです。</p>
+</div><!-- /panel -->
+</div><!-- /os -->
+<p>プラグイン管理では、Zed 拡張機能が DLL と並んで表示されます。拡張機能のレジストリが <b>利用可能</b> と <b>アップデート</b> に表示され、読み込めない拡張機能は <b>互換性がない</b> に表示されます。<b>設定 &gt; インポート &gt; プラグインをインポート</b> で、<code>extension.toml</code> を含むフォルダーから拡張機能をインストールできます。</p>

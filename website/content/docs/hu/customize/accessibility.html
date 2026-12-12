@@ -1,0 +1,32 @@
+<!--
+title: Akadálymentesség és képernyőolvasók
+nav: Akadálymentesség
+seo: Akadálymentesség: képernyőolvasók és billentyűzet
+description: A NotepadEX a rendszerek akadálymentességi felületén át működik a képernyőolvasókkal (Narrátor, NVDA, JAWS, VoiceOver, Orca), és billentyűzetről is.
+-->
+<p>A NotepadEX az egyes rendszerek saját akadálymentességi felületén keresztül írja le az ablakát a képernyőolvasóknak, és minden funkciója elérhető billentyűzetről.</p>
+
+<h2 id="screen-readers">Képernyőolvasók</h2>
+<div class="os">
+<div data-os="windows" data-label="Windows"><p>A NotepadEX a UI Automation felületet használja, amelyet a Narrátor, az NVDA és a JAWS olvas.</p></div><!-- /panel -->
+<div data-os="mac" data-label="macOS"><p>A NotepadEX az NSAccessibility felületet használja, amelyet a VoiceOver olvas.</p></div><!-- /panel -->
+<div data-os="linux" data-label="Linux"><p>A NotepadEX az AT-SPI felületet használja, amelyet az Orca olvas.</p></div><!-- /panel -->
+<div data-os="web" data-label="Webalkalmazás"><p>A webalkalmazás vászonra (canvas) rajzol. A képernyőolvasók támogatása korlátozottabb, mint az asztali programé; képernyőolvasóval az asztali programot használja.</p></div><!-- /panel -->
+</div><!-- /os -->
+<p>A gombok, jelölőnégyzetek, szerkesztőmezők és menük leírják magukat. A NotepadEX azt is leírja, amit saját maga rajzol: a szerkesztő szövegét és kurzorát, a füleket, az ablakgombokat és a párbeszédablakok szövegeit. A leírás csak akkor készül el, amikor egy képernyőolvasó kéri, így nem kerül semmibe, ha nem fut képernyőolvasó.</p>
+
+<h2 id="keyboard">Billentyűzet</h2>
+<ul>
+<li>Minden menüparancs, a Gépház minden beállítása és minden megnyitott dokumentum elérhető a <a href="/docs/customize/title-bar-and-palette/">parancspalettáról</a> (<kbd>Ctrl+Shift+P</kbd>).</li>
+<li>Az <kbd>Alt</kbd> vagy az <kbd>F10</kbd> megnyitja a menüsort, és az aláhúzott betűk ugyanúgy működnek, mint a Notepad++-ban.</li>
+<li>Bármely billentyűparancs módosítható a <a href="/docs/customize/keyboard-shortcuts/">Billentyűparancs-összerendelések</a> ablakban.</li>
+</ul>
+
+<h2 id="seeing">A szöveg láthatósága</h2>
+<ul>
+<li>Nagyítsa a szöveget a <kbd>Ctrl</kbd> billentyűvel és az egérgörgővel, vagy a <b>Nézet &gt; Nagyítás</b> menüvel; az <b>Alapértelmezett nagyítás visszaállítása</b> visszaállítja.</li>
+<li>Állítson be nagyobb betűméretet a <b>Beállítások &gt; Stílusbeállítások</b> ablakban (Global Styles, Global override), és nagyobb párbeszédablak-betűtípust a Gépház <b>Általános</b> oldalán.</li>
+<li>A <b>Gépház &gt; Szerkesztés</b> oldalon szélesebbé teheti a kurzort és módosíthatja a villogását, és háttérrel vagy kerettel kiemelheti az aktuális sort.</li>
+<li>Válasszon világos vagy sötét témát, vagy saját nagy kontrasztú színeket a <a href="/docs/customize/dark-mode-and-styles/">Sötét téma</a> oldalon.</li>
+</ul>
+<p>Valamit nem ér el vagy nem hall? <a href="{{newissue}}">Nyisson egy issue-t</a>: az akadálymentességi problémák hibák.</p>

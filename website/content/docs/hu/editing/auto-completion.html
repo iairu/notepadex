@@ -1,0 +1,30 @@
+<!--
+title: Automatikus kiegészítés és paraméter-javaslatok
+nav: Automatikus kiegészítés
+seo: Automatikus kiegészítés és paraméter-javaslatok
+description: Szó- és függvénykiegészítés, paraméter-javaslatok, elérési utak kiegészítése, zárójelek és idézőjelek automatikus lezárása, nyelvi szerverek.
+-->
+<p>A NotepadEX kétféle kiegészítést kínál. A klasszikus a dokumentum szavait és a nyelv API-fájljának függvényeit egészíti ki, ahogy a Notepad++. Ha a fájlhoz <a href="/docs/code/language-servers/">nyelvi szerver</a> fut, annak kiegészítései is bekerülnek a listába, típusokkal és dokumentációval.</p>
+<figure><img src="/docs-img/lsp-completion.webp" alt="Egy Go-fájl a fmt.Pr után megnyílt kiegészítési listával, amely a Print, Printf, Println és más függvényeket sorolja fel az aláírásukkal, felette egy diagnosztikai aláhúzással"><figcaption>Kiegészítés a Go nyelvi szervertől, minden függvény aláírásával.</figcaption></figure>
+
+<figure><img src="/docs-img/prefs-auto-completion.webp" alt="A Gépház Automatikus kiegészítés oldala a minden bevitelhez tartozó kiegészítéssel, a függvény- és szókiegészítéssel, a kezdő karakterrel, a kiválasztás beillesztésének billentyűivel és az automatikus beszúrás párjaival"><figcaption>Gépház &gt; Automatikus kiegészítés.</figcaption></figure>
+
+<h2>Kiegészítés gépelés közben</h2>
+<p>A <b>Gépház &gt; Automatikus kiegészítés</b> oldalon jelölje be az <b>Automatikus kiegészítés minden bevitelhez</b> lehetőséget, válassza a <b>Függvénykiegészítés</b>, a <b>Szókiegészítés</b> vagy a <b>Függvény- és szókiegészítés</b> lehetőséget, és adja meg, hányadik karaktertől jelenjen meg a lista. A <b>Számok: ne legyen kieg.</b> kihagyja a számokat a szólistából.</p>
+<p>A listában az <kbd>Enter</kbd> vagy a <kbd>Tab</kbd> beszúrja a kijelölt elemet (az oldalon állítható, melyik billentyű), az <kbd>Esc</kbd> pedig bezárja.</p>
+
+<h2>Kiegészítés kérésre</h2>
+<table>
+<thead><tr><th>Parancs (Szerkesztés &gt; Automatikus kiegészítés)</th><th>Billentyűk</th></tr></thead>
+<tbody>
+<tr><td>Függvénykiegészítés</td><td><kbd>Ctrl+Space</kbd></td></tr>
+<tr><td>Szókiegészítés</td><td><kbd>Ctrl+Enter</kbd></td></tr>
+<tr><td>Függvényparaméter-javaslatok</td><td><kbd>Ctrl+Shift+Space</kbd></td></tr>
+<tr><td>Előző / Következő függvényparaméter-javaslat</td><td><kbd>Alt+Up</kbd> / <kbd>Alt+Down</kbd></td></tr>
+<tr><td>Elérésiútvonal-kiegészítés</td><td><kbd>Ctrl+Alt+Space</kbd></td></tr>
+</tbody>
+</table>
+<p>Nyelvi szerverrel a <kbd>Ctrl+Space</kbd> a szerver kiegészítéseit mutatja, a paraméter-javaslat pedig magától megnyílik, amikor <code>(</code> vagy <code>,</code> karaktert gépel, az aktuális paramétert félkövéren kiemelve.</p>
+
+<h2>Párok és címkék</h2>
+<p>Ugyanezen az oldalon, az <b>Automatikus beszúrás</b> résznél a NotepadEX lezárhatja, amit megnyit: <code>( )</code>, <code>[ ]</code>, <code>{ }</code>, <code>" "</code> és <code>' '</code>, legfeljebb három saját pár, valamint HTML-ben és XML-ben a záró címke (a <code>&lt;p&gt;</code> után <code>&lt;/p&gt;</code> kerül).</p>

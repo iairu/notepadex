@@ -1,0 +1,41 @@
+<!--
+title: Terminal
+seo: Wbudowany terminal w NotepadEX
+description: Otwórz powłokę pod edytorem NotepadEX: PowerShell, bash, zsh lub dystrybucję WSL w prawdziwym terminalu, z kolorami, programami pełnoekranowymi i kartami.
+-->
+<p><b>Widok &gt; Terminal &gt; Show Terminal</b> otwiera Twoją powłokę w panelu pod edytorem, tak jak w Zed i VS Code. To prawdziwy terminal (ConPTY w Windows, pseudoterminal w macOS i Linuksie), więc kolory, znaki zachęty, <code>vim</code>, <code>htop</code> i inne programy pełnoekranowe działają, a historia przewijania jest dostępna.</p>
+<figure><img src="/docs-img/terminal.webp" alt="Panel terminala pod edytorem z poleceniem ls i kolorowym wynikiem w folderze projektu oraz panelem Git i podglądem Markdown obok edytora"><figcaption>Panel terminala zadokowany na dole.</figcaption></figure>
+
+<h2>Otwieranie terminala</h2>
+<table>
+<thead><tr><th>Polecenie (Widok &gt; Terminal)</th><th>Co otwiera</th></tr></thead>
+<tbody>
+<tr><td>Show Terminal</td><td>Pokazuje lub ukrywa panel, z powłoką w folderze obszaru roboczego</td></tr>
+<tr><td>New Terminal</td><td>Kolejną powłokę na karcie panelu</td></tr>
+<tr><td>Terminal in Document's Folder</td><td>Powłokę w folderze bieżącego pliku</td></tr>
+<tr><td>New WSL Terminal</td><td>Powłokę domyślnej dystrybucji WSL (Windows); paleta wyświetla po jednej pozycji dla każdej zainstalowanej dystrybucji</td></tr>
+<tr><td>Run Selection in Terminal</td><td>Wysyła zaznaczony tekst lub bieżącą linię do powłoki</td></tr>
+</tbody>
+</table>
+<p>W panelu Obszar roboczy kliknij folder prawym przyciskiem i wybierz <b>Open Terminal Here</b>. Żadne z tych poleceń domyślnie nie ma klawisza; przypisz go w <a href="/docs/customize/keyboard-shortcuts/">Ustawienia &gt; Skróty klawiszowe</a> lub użyj palety poleceń (<code>terminal</code>).</p>
+
+<h2>Która powłoka</h2>
+<div class="os">
+<div data-os="windows">
+<p>PowerShell. Folder wewnątrz dystrybucji WSL, na przykład <code>\\wsl.localhost\Ubuntu\home\you</code>, otwiera zamiast tego powłokę tej dystrybucji. Zobacz <a href="/docs/code/wsl/">WSL</a>.</p>
+</div><!-- /panel -->
+<div data-os="mac,linux" data-label="macOS i Linux">
+<p>Twoja powłoka logowania ze zmiennej środowiskowej <code>SHELL</code>, na przykład zsh lub bash.</p>
+</div><!-- /panel -->
+<div data-os="web">
+<p>Aplikacja webowa nie ma terminala: przeglądarka nie może uruchomić powłoki.</p>
+</div><!-- /panel -->
+</div><!-- /os -->
+
+<h2>Korzystanie z terminala</h2>
+<ul>
+<li>Nagłówek panelu ma przyciski <b>Copy</b> i <b>New</b>; zaznacz tekst myszą, aby go skopiować.</li>
+<li>Gdy terminal ma fokus, klawisze trafiają do powłoki, więc <kbd>Ctrl+C</kbd> zatrzymuje w nim program. Kliknij edytor, aby znów pisać w dokumencie.</li>
+<li>Panel można zadokować z dowolnej strony lub zostawić jako pływający, jak inne panele: przeciągnij jego nagłówek lub użyj jego menu ▾.</li>
+<li><a href="/docs/code/tasks/">Zadania</a> działają we własnych terminalach, obok Twoich powłok.</li>
+</ul>

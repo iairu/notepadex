@@ -1,0 +1,53 @@
+<!--
+title: Notepad++ から移行する
+seo: Notepad++ から NotepadEX への移行
+description: Notepad++ から NotepadEX に移るときに変わらないもの、NotepadEX が追加したもの、テーマ・マクロ・UDL の移行方法、そして異なる点を説明します。
+-->
+<p>NotepadEX は Notepad++ を Rust に移植するところから始まりました。すべてのメニュー項目、ダイアログ、環境設定のページは Notepad++ 自身のリソースファイルから作られているので、各項目は覚えているとおりの場所にあります。Notepad++ を知っていれば、NotepadEX のほとんどはもう知っていることになります。</p>
+
+<h2>変わらないもの</h2>
+<ul>
+<li><b>メニューとショートカット。</b>ファイル、編集、検索、表示、エンコード、言語、設定、ツール、マクロ、実行、プラグイン、ウィンドウ管理には、同じ項目と同じ既定のキーがあります。</li>
+<li><b>ダイアログ。</b>検索、置換、複数ファイル内を検索、マーク、矩形編集、環境設定、スタイル設定、ショートカット管理、ユーザー定義言語のダイアログ。</li>
+<li><b>ファイル。</b><code>config.xml</code>、<code>shortcuts.xml</code>、<code>stylers.xml</code> とテーマ、<code>langs.xml</code>、<code>userDefineLangs</code>、セッションファイルは Notepad++ の形式です。</li>
+<li><b>言語。</b>Notepad++ のすべての言語と、インターフェースの翻訳（約 90 言語）。</li>
+<li><b>コマンドライン。</b><code>-n</code>、<code>-l</code>、<code>-ro</code>、<code>-multiInst</code>、<code>-settingsDir</code> など、Notepad++ のすべてのスイッチ。<a href="/docs/getting-started/command-line/">コマンドライン</a>を参照してください。</li>
+<li><b>プラグイン。</b>Windows では Notepad++ のプラグイン DLL が読み込まれ、プラグイン管理でインストールできます。<a href="/docs/extensions/notepad-plus-plus-plugins/">Notepad++ プラグイン</a>を参照してください。</li>
+</ul>
+
+<h2>NotepadEX が追加したもの</h2>
+<table>
+<thead><tr><th>機能</th><th>参照先</th></tr></thead>
+<tbody>
+<tr><td>macOS、Linux、Web アプリ</td><td><a href="/docs/getting-started/install/">インストール</a>、<a href="/docs/getting-started/web-app/">Web アプリ</a></td></tr>
+<tr><td>すべての設定も見つけられるコマンドパレット</td><td><kbd>Ctrl+Shift+P</kbd>、<a href="/docs/customize/title-bar-and-palette/">タイトルバーとパレット</a></td></tr>
+<tr><td>言語サーバー: 補完、ホバー、定義へ移動、名前の変更、診断</td><td><a href="/docs/code/language-servers/">言語サーバー</a></td></tr>
+<tr><td>Tree-sitter による構文の強調表示とアウトライン、パンくずリスト</td><td><a href="/docs/code/syntax-highlighting/">構文の強調表示</a>、<a href="/docs/code/outline-and-breadcrumbs/">アウトラインとパンくずリスト</a></td></tr>
+<tr><td>ターミナル、タスクと実行可能項目、デバッガー</td><td><a href="/docs/code/terminal/">ターミナル</a>、<a href="/docs/code/tasks/">タスク</a>、<a href="/docs/code/debugger/">デバッガー</a></td></tr>
+<tr><td>余白部の Git 表示と Git パネル</td><td><a href="/docs/code/git/">Git</a></td></tr>
+<tr><td>左右並べての比較と、保存ごとのローカル履歴</td><td><a href="/docs/code/compare/">比較</a>、<a href="/docs/files/local-history/">ローカル履歴</a></td></tr>
+<tr><td>画像ビューアー、PDF ビューアー、Markdown プレビュー</td><td><a href="/docs/files/image-and-pdf-viewers/">ビューアー</a>、<a href="/docs/files/markdown-preview/">Markdown プレビュー</a></td></tr>
+<tr><td>開いている文書とセッションの Dropbox 同期</td><td><a href="/docs/sync/dropbox-sync/">Dropbox 同期</a></td></tr>
+<tr><td>Claude などの AI アシスタント向けの MCP サーバー</td><td><a href="/docs/integrations/claude-mcp/">Claude と MCP</a></td></tr>
+<tr><td>Zed 拡張機能: テーマ、アイコンテーマ、言語、言語サーバー、デバッグアダプター</td><td><a href="/docs/extensions/zed-extensions/">Zed 拡張機能</a></td></tr>
+<tr><td>WSL 対応、ウィンドウ間でのタブのドラッグ、どこにでもドッキングできるパネル</td><td><a href="/docs/code/wsl/">WSL</a>、<a href="/docs/files/windows-and-tabs/">ウィンドウとタブ</a></td></tr>
+</tbody>
+</table>
+
+<h2>Notepad++ の環境を持ってくる</h2>
+<ol class="steps" data-howto="Notepad++ の環境を NotepadEX に移す">
+<li><b>テーマ:</b> <b>設定 &gt; インポート &gt; テーマをインポート</b> でテーマの .xml ファイルを選び、<b>設定 &gt; スタイル設定</b> でそのテーマを選びます。</li>
+<li><b>ユーザー定義言語:</b> <b>言語 &gt; ユーザー定義 &gt; 言語を定義</b> で <b>インポート</b> をクリックするか、.xml ファイルを NotepadEX の設定フォルダー内の <code>userDefineLangs</code> フォルダー（<b>言語 &gt; ユーザー定義 &gt; 言語定義のフォルダーを開く</b>）にコピーします。</li>
+<li><b>マクロと実行コマンド:</b> NotepadEX を閉じた状態で、Notepad++ の <code>shortcuts.xml</code>（<code>%APPDATA%\Notepad++</code> にあります）の <code>&lt;Macros&gt;</code> と <code>&lt;UserDefinedCommands&gt;</code> の部分を NotepadEX の <code>shortcuts.xml</code> にコピーします。</li>
+<li><b>プラグイン（Windows）:</b> <b>プラグイン &gt; プラグイン管理</b> から、または <b>設定 &gt; インポート &gt; プラグインをインポート</b> で、もう一度インストールします。</li>
+</ol>
+
+<h2>異なる点</h2>
+<p>NotepadEX は新しいプログラムなので、Notepad++ と動作が異なる点がいくつかあります。</p>
+<ul>
+<li><b>正規表現</b>は Boost ではなく Rust のエンジンを使います。置換では Boost の書式（<code>\U</code>、<code>\L</code>、<code>\E</code>、条件式）を使えますが、Boost 固有の検索構文の一部は異なります。<a href="/docs/search/regular-expressions/">正規表現</a>を参照してください。</li>
+<li><b>印刷</b>は Windows の印刷ダイアログではなく、ブラウザーで印刷用のページを開きます。<a href="/docs/files/printing/">印刷</a>を参照してください。</li>
+<li><b>セッション</b>は各文書のテキスト、キャレット、エンコード、改行コードを保持しますが、折り畳み、ブックマーク、分割ビューはまだ保持しません。</li>
+<li>アラビア語やインド系文字などの<b>右から左に書く文字や複雑な文字</b>は、まだ字形処理されません。</li>
+</ul>
+<p><a href="/compare/">機能比較</a>には、Notepad++ と Zed に対して未対応のすべての項目が、その状況とともに載っています。</p>

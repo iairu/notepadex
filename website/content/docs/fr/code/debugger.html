@@ -1,0 +1,28 @@
+<!--
+title: Débogueur
+seo: Déboguer des programmes avec des adaptateurs
+description: Déboguez vos programmes dans NotepadEX avec les adaptateurs de débogage des extensions Zed : points d’arrêt, pas à pas, pile d’appels et variables.
+-->
+<p>NotepadEX parle le Debug Adapter Protocol, le même que VS Code et Zed, et exécute les adaptateurs de débogage fournis par les extensions Zed, comme ceux pour Python (debugpy), Go (Delve), Rust et C (CodeLLDB) ou JavaScript. Installez d’abord l’extension de votre langage depuis <b>Extensions &gt; Extensions Manager</b>.</p>
+<figure><img src="/docs-img/debugger.webp" alt="Le panneau Debugger ancré en bas avec le choix de l’adaptateur de débogage, les boutons Continue, Pause, Step Over, Step Into, Step Out et Stop, la pile d’appels, les variables, les points d’arrêt et la sortie"><figcaption>Le panneau Debugger, ancré sous l’éditeur.</figcaption></figure>
+
+<h2>Déboguer un programme</h2>
+<ol class="steps" data-howto="Déboguer un programme dans NotepadEX">
+<li>Enregistrez le fichier : les points d’arrêt se placent dans des fichiers.</li>
+<li>Cliquez dans la marge à gauche d’un numéro de ligne, ou utilisez <b>Extensions &gt; Debug &gt; Toggle Breakpoint</b>, pour placer un point d’arrêt (un point rouge).</li>
+<li>Ouvrez <b>Extensions &gt; Debug &gt; Debugger</b>. Choisissez le <b>Debug adapter</b>.</li>
+<li>Vérifiez la <b>launch configuration</b>, les paramètres propres à l’adaptateur, en JSON. <b>Configuration for Current File</b> en remplit une qui exécute le fichier actuel.</li>
+<li>Cliquez sur <b>Start</b> (puis <b>Continue</b>). Le programme s’arrête au point d’arrêt et la ligne est mise en surbrillance.</li>
+<li>Avancez avec <b>Step Over</b>, <b>Step Into</b> et <b>Step Out</b> ; <b>Pause</b> et <b>Stop</b> s’arrêtent où vous le souhaitez.</li>
+</ol>
+<figure><img src="/docs-img/debugger-extension.webp" alt="Un fichier Python en pause sur un point d’arrêt dans une fenêtre Debugger flottante qui affiche la pile d’appels, les variables locales, la liste des points d’arrêt et la sortie du programme"><figcaption>Un programme Python en pause sur un point d’arrêt.</figcaption></figure>
+
+<h2>Ce que montre le panneau</h2>
+<ul>
+<li><b>Call Stack</b> : les fonctions qui ont mené à cette ligne ; cliquez sur l’une d’elles pour vous y rendre.</li>
+<li><b>Variables</b> : les variables locales et leurs valeurs, dépliables en champs et en éléments.</li>
+<li><b>Breakpoints</b> : tous les points d’arrêt, pour s’y rendre ou les supprimer.</li>
+<li><b>Output</b> : ce qu’affichent le programme et l’adaptateur, avec un champ pour évaluer une expression dans le programme en pause.</li>
+</ul>
+<p>Les commandes figurent aussi dans la palette sous la forme <b>Debug: …</b> et peuvent recevoir des raccourcis dans le Gestionnaire de raccourcis clavier, comme <kbd>F9</kbd> pour les points d’arrêt et <kbd>F10</kbd> et <kbd>F11</kbd> pour le pas à pas.</p>
+<div class="callout"><p>Le débogueur est récent et couvre l’essentiel : points d’arrêt sur des lignes, pas à pas, pile d’appels et variables. Les points d’arrêt conditionnels et les expressions espionnes ne sont pas encore disponibles. Il nécessite le programme de bureau.</p></div>

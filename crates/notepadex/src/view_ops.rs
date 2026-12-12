@@ -12,7 +12,7 @@ use nex_core::Encoding;
 /// NotepadEX's own pages where Notepad++ links to its pages.
 pub const HOME_PAGE: &str = "https://www.notepadex.com/";
 pub const PROJECT_PAGE: &str = "https://github.com/iairu/notepadex";
-pub const USER_MANUAL: &str = "https://npp-user-manual.org/";
+pub const USER_MANUAL: &str = "https://www.notepadex.com/docs/";
 /// NotepadEX's support: its GitHub issues. Open a new issue and we will
 /// get back to you.
 pub const COMMUNITY: &str = "https://github.com/iairu/notepadex/issues";

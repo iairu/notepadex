@@ -1,0 +1,50 @@
+<!--
+title: Sincronizzare i documenti aperti con Dropbox
+nav: Sincronizzazione Dropbox
+seo: Sincronizza i documenti aperti con Dropbox
+description: Collega NotepadEX a Dropbox per avere i documenti aperti su ogni dispositivo, desktop o web: cosa si carica, i conflitti e come scollegarlo.
+-->
+<p>Con la sincronizzazione Dropbox attiva, ogni documento aperto in NotepadEX viene conservato nel tuo Dropbox e aperto su ogni dispositivo collegato allo stesso account. Scrivi sul desktop, continua sul telefono nell'app web, e il testo ti segue.</p>
+<figure><img src="/docs-img/dropbox-sync.webp" alt="La finestra Dropbox Sync, collegata, con i pulsanti Sync now e Unlink"><figcaption>La finestra Dropbox Sync.</figcaption></figure>
+
+<h2 id="turn-on">Attivare la sincronizzazione Dropbox</h2>
+<ol class="steps" data-howto="Attivare la sincronizzazione Dropbox in NotepadEX">
+<li>Scegli <b>Configurazione &gt; Dropbox Sync...</b> (oppure digita <code>Dropbox</code> nella <a href="/docs/customize/title-bar-and-palette/">palette dei comandi</a>).</li>
+<li>Fai clic su <b>Link Dropbox...</b>. Dropbox si apre nel browser e ti chiede di autorizzare NotepadEX.</li>
+<li>Autorizzalo. La finestra indica quindi quanti documenti aperti sono sincronizzati.</li>
+<li>Fai lo stesso sugli altri dispositivi, con lo stesso account Dropbox.</li>
+</ol>
+<div class="os">
+<div data-os="windows,mac,linux" data-label="Desktop"><p>La pagina di Dropbox si apre nel browser predefinito, e NotepadEX prosegue da solo dopo che hai dato l'autorizzazione. Se non si apre nessuna pagina, usa <b>Copy address</b> e incolla l'indirizzo nel browser; se poi Dropbox mostra un codice, incollalo in NotepadEX e fai clic su <b>Finish</b>. Il collegamento è conservato in <code>sync.json</code> nella cartella delle impostazioni, leggibile solo da te.</p></div><!-- /panel -->
+<div data-os="web" data-label="App web"><p>L'app web va alla pagina di Dropbox e torna su <code>notepadex.com/app/</code> dopo che hai dato l'autorizzazione. Il collegamento è conservato nello spazio di archiviazione del browser per il sito.</p></div><!-- /panel -->
+</div><!-- /os -->
+
+<h2 id="what-syncs">Cosa viene sincronizzato</h2>
+<ul>
+<li>Aprire un documento lo carica. Modificarlo carica il nuovo testo circa un secondo dopo l'ultimo tasto premuto.</li>
+<li><b>Chiudere un documento lo elimina da Dropbox</b> e lo chiude sugli altri dispositivi.</li>
+<li>Uscire da NotepadEX, chiudere il browser o ricaricare la pagina non equivale a chiudere: i documenti restano in Dropbox e si riaprono la volta successiva, qui o altrove.</li>
+<li>Vengono caricati solo i documenti aperti. NotepadEX vede solo la propria cartella, <code>Dropbox/Apps/NotepadEX</code>, e nient'altro del tuo account.</li>
+<li>Un <b>new 1</b> vuoto e mai toccato non viene sincronizzato. Un documento più grande di <b>Largest file to sync</b> (nella stessa finestra, in MB) resta sul dispositivo che lo contiene.</li>
+<li>Le modifiche degli altri dispositivi vengono recuperate ogni pochi secondi. <b>Sync now</b> le recupera subito.</li>
+</ul>
+
+<h2 id="conflicts">Modifiche su due dispositivi</h2>
+<table>
+<thead><tr><th>Cosa succede</th><th>Risultato</th></tr></thead>
+<tbody>
+<tr><td>Un altro dispositivo apre, modifica o rinomina un documento</td><td>Si apre una scheda, il suo testo cambia (come un unico passo annullabile) o cambia il suo nome</td></tr>
+<tr><td>Un altro dispositivo chiude un documento</td><td>La scheda si chiude. Se ha modifiche non salvate in un file su questo dispositivo, resta aperta e smette di sincronizzarsi finché non la modifichi</td></tr>
+<tr><td>Lo stesso documento viene modificato su due dispositivi prima che si sincronizzino</td><td>Non si perde nulla: il dispositivo che si sincronizza per secondo mantiene il suo testo e riceve l'altro come scheda chiamata <b>name (conflicted copy)</b></td></tr>
+<tr><td>Un dispositivo chiude un documento in cui un altro ha modifiche non sincronizzate</td><td>Vincono le modifiche e il documento ritorna</td></tr>
+<tr><td>Sei offline</td><td>Continui a lavorare; tutto viene inviato alla successiva sincronizzazione riuscita</td></tr>
+<tr><td>Un documento è un file su questo computer</td><td>Gli altri dispositivi lo ricevono come documento senza file. Le loro modifiche arrivano qui e vengono scritte nel file quando lo salvi</td></tr>
+</tbody>
+</table>
+<div class="callout"><p>Due dispositivi che scrivono nello stesso documento esattamente nello stesso momento finiscono con una copia in conflitto: NotepadEX non unisce i due testi. Confrontali con <a href="/docs/code/compare/">Visualizza &gt; Compare &gt; Compare with Document</a>.</p></div>
+
+<h2 id="unlink">Scollegare Dropbox</h2>
+<p>Scegli <b>Configurazione &gt; Dropbox Sync...</b> e fai clic su <b>Unlink</b>. I documenti restano aperti su questo dispositivo e restano nel tuo Dropbox; semplicemente smettono di sincronizzarsi. Per revocare del tutto l'accesso di NotepadEX, rimuovilo in <b>App collegate</b> nelle impostazioni del tuo account Dropbox.</p>
+
+<h2 id="sessions">Finestre e sessioni</h2>
+<p>Con la sincronizzazione attiva, ogni finestra di NotepadEX è una sessione in Dropbox, quindi un altro dispositivo può aprire lo stesso insieme di schede. Vedi <a href="/docs/sync/synced-sessions/">Sessioni sincronizzate</a>. Se un giorno l'app Dropbox integrata non potesse collegare altri account, <a href="/docs/sync/own-dropbox-app/">usa una tua app Dropbox</a>.</p>

@@ -1,0 +1,55 @@
+<!--
+title: Git
+seo: Git: modifiche, stage, commit, push, blame
+description: Usa git in NotepadEX: righe modificate nel margine, il branch nella barra di stato, il pannello Git per stage, commit, pull e push, più diff e blame.
+-->
+<p>Quando un file si trova in un repository git, NotepadEX mostra cosa è cambiato e ti permette di fare commit senza lasciare l'editor. Esegue il programma <code>git</code> installato sul computer, in background, così l'editor non resta mai in attesa.</p>
+<figure><img src="/docs-img/git-panel.webp" alt="Il pannello Git a sinistra con il branch main, i pulsanti Pull, Push e Fetch, una casella per il messaggio di commit, gli elenchi dei file in stage e modificati, e i segni di modifica nel margine dell'editor"><figcaption>Il pannello Git e i segni di modifica nel margine.</figcaption></figure>
+
+<h2>Nel margine e nella barra di stato</h2>
+<ul>
+<li>Le righe aggiunte dall'ultimo commit sono segnate in verde nel margine, quelle modificate in blu, e un segno rosso indica dove sono state eliminate delle righe.</li>
+<li><b>Git &gt; Next Change</b> e <b>Previous Change</b> saltano dall'una all'altra.</li>
+<li>La barra di stato mostra il branch.</li>
+<li>Nel pannello Cartella come Area di Lavoro, i file sono colorati in base al loro stato git.</li>
+</ul>
+
+<h2>Il pannello Git</h2>
+<p><b>Visualizza &gt; Git &gt; Git Panel</b> apre il pannello:</p>
+<ul>
+<li><b>Pull</b>, <b>Push</b> e <b>Fetch</b> in alto, con il nome del branch.</li>
+<li><b>Changes</b>: i file modificati, segnati con M (modificato), A (aggiunto), D (eliminato) o R (rinominato). <b>Stage</b> per uno, o <b>Stage all</b>. Fai clic su un file per aprirlo.</li>
+<li><b>Staged Changes</b>: ciò che conterrà il prossimo commit. <b>Unstage</b> per uno o <b>Unstage all</b>.</li>
+<li>Scrivi un messaggio e fai clic su <b>Commit</b> per fare il commit delle modifiche in stage, oppure su <b>Commit All</b> per mettere in stage ogni modifica, compresi i file nuovi, e fare il commit.</li>
+</ul>
+
+<h2>La cronologia di un file</h2>
+<p>Il menu <b>Visualizza &gt; Git</b>, e la palette come <b>Git: …</b>, offre anche:</p>
+<table>
+<thead><tr><th>Comando</th><th>Cosa fa</th></tr></thead>
+<tbody>
+<tr><td>Diff of Current File</td><td>Le modifiche dall'ultimo commit, in una nuova scheda</td></tr>
+<tr><td>Blame of Current File</td><td>Chi ha modificato per ultimo ogni riga, e quando</td></tr>
+<tr><td>History of Current File</td><td>I commit che hanno modificato il file</td></tr>
+<tr><td>Stage / Unstage Current File</td><td>Senza aprire il pannello</td></tr>
+<tr><td>Refresh</td><td>Rilegge il repository</td></tr>
+</tbody>
+</table>
+<p>Per vedere le modifiche affiancate, usa <b>Visualizza &gt; Compare &gt; Compare with Last Commit</b>; vedi <a href="/docs/code/compare/">Confronto</a>.</p>
+
+<h2>Cosa ti serve</h2>
+<div class="os">
+<div data-os="windows">
+<p>Installa <a href="https://git-scm.com/download/win">Git for Windows</a>. Per i repository dentro una distro WSL, NotepadEX usa il git della distro; vedi <a href="/docs/code/wsl/">WSL</a>.</p>
+</div><!-- /panel -->
+<div data-os="mac">
+<p>git è incluso negli strumenti da riga di comando di Apple: esegui una volta <code>xcode-select --install</code>, oppure installalo con Homebrew.</p>
+</div><!-- /panel -->
+<div data-os="linux">
+<p>Installa git dalla tua distribuzione, per esempio <code>sudo apt install git</code>.</p>
+</div><!-- /panel -->
+<div data-os="web">
+<p>L'app web non ha git.</p>
+</div><!-- /panel -->
+</div><!-- /os -->
+<p>Pull e push usano le credenziali di git, le stesse della riga di comando. Branch, merge e rebase non sono ancora in NotepadEX: per quelli usa il <a href="/docs/code/terminal/">terminale</a>.</p>

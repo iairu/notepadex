@@ -1,0 +1,47 @@
+<!--
+title: Расширения Zed
+seo: Установка расширений Zed в NotepadEX
+description: Просматривайте и устанавливайте расширения Zed в NotepadEX через Extensions Manager: темы, языки, грамматики tree-sitter, языковые серверы, слеш-команды и многое другое.
+-->
+<p>NotepadEX устанавливает расширения <a href="https://zed.dev/extensions" rel="noopener">Zed</a> из того же реестра и в том же формате. Большая часть того, что приносит расширение, работает в NotepadEX так же, как в Zed.</p>
+<figure><img src="/docs-img/extensions-manager.webp" alt="Вкладка Installed в Extensions Manager с Catppuccin, Dracula и Ruby и списком тем под каждым"><figcaption>Extensions Manager.</figcaption></figure>
+
+<h2 id="install">Установка расширения</h2>
+<ol class="steps" data-howto="Установка расширения Zed в NotepadEX">
+<li>Выберите <b>Extensions &gt; Extensions Manager...</b>.</li>
+<li>Откройте вкладку <b>Browse</b>, введите название в поле <b>Search extensions</b> и нажмите <kbd>Enter</kbd>. Раскрывающийся список рядом (<b>Everything</b>) сужает список до того, что предоставляет расширение, например темы или языковые серверы.</li>
+<li>Нажмите <b>Install</b>. Строка состояния сообщит, когда расширение установлено.</li>
+</ol>
+<p>Вкладка <b>Installed</b> показывает ваши расширения и то, что приносит каждое. Кнопка <b>Update</b> появляется, когда выходит новая версия, а <b>Disable</b>, <b>Enable</b> и <b>Uninstall</b> отключают, включают и удаляют расширение. «Управление Плагинами» в меню «Плагины» управляет теми же расширениями в диалоге Notepad++.</p>
+
+<h2 id="provides">Что может принести расширение</h2>
+<table>
+<thead><tr><th>Что предоставляет</th><th>В NotepadEX</th></tr></thead>
+<tbody>
+<tr><td>Темы</td><td>Раскрашивают всё окно; выбираются в <a href="/docs/extensions/themes-and-icon-themes/">Extensions &gt; Theme</a></td></tr>
+<tr><td>Темы значков</td><td>Значки файлов и папок на панели вкладок, в списке файлов и в панели «Папка как Проект»</td></tr>
+<tr><td>Языки</td><td>Расширения имён файлов, знаки комментариев и настройки табуляции, чтобы файлы распознавались</td></tr>
+<tr><td>Грамматики</td><td>Грамматики tree-sitter, которые <a href="/docs/code/syntax-highlighting/">подсвечивают</a> языки расширения</td></tr>
+<tr><td>Языковые серверы</td><td>Находятся или скачиваются расширением и запускаются как <a href="/docs/code/language-servers/">языковые серверы</a></td></tr>
+<tr><td>Слеш-команды</td><td>Запускаются из палитры команд; см. <a href="/docs/extensions/slash-commands/">Слеш-команды</a></td></tr>
+<tr><td>Контекстные серверы</td><td>MCP-серверы, запускаемые из <a href="/docs/integrations/context-servers/">Extensions &gt; Context Servers</a></td></tr>
+<tr><td>Адаптеры отладки</td><td>Используются <a href="/docs/code/debugger/">отладчиком</a></td></tr>
+<tr><td>Сниппеты</td><td>Читаются и показываются в Extensions Manager, но пока не используются</td></tr>
+</tbody>
+</table>
+
+<h2 id="menu">Меню Extensions</h2>
+<ul>
+<li><b>Extensions Manager...</b>: просмотр, установка и управление расширениями.</li>
+<li><b>Install Dev Extension...</b>: установка расширения из папки с <code>extension.toml</code>, чтобы опробовать то, которое вы пишете.</li>
+<li><b>Open Extensions Folder</b> и <b>Reload Extensions</b>.</li>
+<li><b>Extension Settings</b>: открывает <code>extension-settings.json</code>, где языковые и контекстные серверы расширений получают свои настройки в формате Zed.</li>
+<li><b>Slash Commands...</b>, <b>Context Servers...</b>, <b>Theme</b>, <b>Icon Theme</b> и подменю <b>Debug</b>.</li>
+</ul>
+<div class="os">
+<div data-os="windows" data-label="Windows"><p>Расширения устанавливаются в <code>%APPDATA%\NotepadEX\extensions</code>.</p></div><!-- /panel -->
+<div data-os="mac" data-label="macOS"><p>Расширения устанавливаются в <code>~/Library/Application Support/NotepadEX/extensions</code>.</p></div><!-- /panel -->
+<div data-os="linux" data-label="Linux"><p>Расширения устанавливаются в <code>~/.config/notepadex/extensions</code>.</p></div><!-- /panel -->
+<div data-os="web" data-label="Веб-приложение"><p>Расширения есть только в настольной программе.</p></div><!-- /panel -->
+</div><!-- /os -->
+<div class="callout warn"><p>Код расширения выполняется в песочнице WebAssembly, но языковые серверы, контекстные серверы и отладчики, которые оно запускает, — это обычные программы на вашем компьютере. Устанавливайте расширения от авторов, которым доверяете, как и в Zed.</p></div>

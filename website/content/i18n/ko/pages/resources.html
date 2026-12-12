@@ -1,0 +1,35 @@
+title: 자료
+summary: NotepadEX 자료: GPL-3.0 라이선스, 소스 코드, 릴리스 검증, 브랜드 북, 그리고 플러그인, 번역, UDL 파일의 지원 현황을 정리했습니다.
+seotitle: NotepadEX 자료: 라이선스, 소스 코드, 플러그인
+updated: 2026-12-08
+---
+<h1 class="title">자료</h1>
+
+<h2 class="heading sub">NotepadEX 사용 허가</h2>
+<p>NotepadEX를 쓰는 데에는 허가가 필요 없습니다. 집에서든 회사에서든, 상업적 용도를 포함해 원하는 만큼 많은 컴퓨터에 설치하세요. NotepadEX는 <a href="{{repo}}/blob/main/LICENSE">GNU General Public License 버전 3</a>에 따른 자유 소프트웨어로, 그 바탕이 된 Notepad++와 같은 라이선스입니다.</p>
+
+<h2 class="heading sub">소스 코드 저장소</h2>
+<p>소스 코드는 GitHub의 <a href="{{repo}}">iairu/notepadex</a>에 있습니다. 풀 리퀘스트는 자동으로 검사됩니다. 코드 서식, 경고를 오류로 다루는 Clippy, 테스트, Windows 릴리스 빌드가 그것입니다. 변경을 보내기 전에 같은 검사를 실행하는 방법은 <a href="{{repo}}#contributing">README</a>에 있습니다.</p>
+
+<h2 class="heading sub">이전 릴리스</h2>
+<p>현재 버전은 <a href="{{latest}}">{{version}}</a>입니다. 모든 릴리스는 <a href="{{repo}}/releases">GitHub 릴리스 페이지</a>와 <a href="/downloads/">다운로드 목록</a>에서 계속 받을 수 있습니다.</p>
+
+<h2 class="heading sub">릴리스 검증</h2>
+<p>설치 프로그램과 zip 등 각 릴리스 파일 옆에는 <code>.sha256</code> 파일이 있습니다. 둘 다 내려받은 뒤 PowerShell에서 다이제스트를 비교하세요.</p>
+<pre><code>Get-FileHash .\NotepadEX-&lt;version&gt;-x64.zip -Algorithm SHA256</code></pre>
+<p>출력이 <code>.sha256</code> 파일의 내용과 같아야 합니다. 릴리스는 아직 코드 서명이 되어 있지 않으며, GPG 릴리스 키도 아직 없습니다.</p>
+
+<h2 class="heading sub">바이너리 번역</h2>
+<p>아직 이식되지 않았습니다. NotepadEX는 기존 지역화 파일 형식을 읽게 될 예정이므로, 기존 번역은 그대로 쓸 수 있습니다.</p>
+
+<h2 class="heading sub">플러그인</h2>
+<p>플러그인은 아직 이식되지 않았습니다. 플러그인 지원은 이식 작업의 일부입니다. 이와 별개로, Extensions 메뉴에서는 Zed 확장 레지스트리의 확장(테마, 언어, 스니펫)을 설치할 수 있습니다.</p>
+
+<h2 class="heading sub">사용자 정의 언어 파일</h2>
+<p>아직 이식되지 않았습니다. NotepadEX는 기존 사용자 정의 언어 파일을 그대로 읽게 될 예정입니다. 문서는 <a href="/online-help/">온라인 도움말</a>을 참고하세요.</p>
+
+<h2 class="heading sub">메모장 대체</h2>
+<p>아직 지원하지 않습니다. 설치 프로그램은 NotepadEX가 .md와 .txt 파일을 열도록 설정할 수 있습니다. Windows 메모장 자체를 대체하는 방법은 첫 릴리스와 함께 문서로 안내합니다.</p>
+
+<h2 class="heading sub">브랜드 북과 로고</h2>
+<p>로고, NotepadEX 팔레트, 사용 규칙은 <a href="/brand/">브랜드 북</a>에 있습니다. 로고는 <a href="/brand/downloads/">로고 파일</a> 페이지에서 SVG, PNG, ICO로 내려받을 수 있습니다. 프로젝트 이름이 나오는 곳에는 로크업을 사용하세요.</p>

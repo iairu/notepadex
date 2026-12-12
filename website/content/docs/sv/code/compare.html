@@ -1,0 +1,35 @@
+<!--
+title: Jämför filer
+nav: Jämför
+seo: Jämför två filer sida vid sida i NotepadEX
+description: Jämför ett dokument med den sparade filen, ett annat dokument, urklipp, valfri fil eller senaste git-commit i NotepadEX, sida vid sida med ändringar per ord.
+-->
+<p><b>Visa &gt; Compare</b> visar ett dokument bredvid en annan text, med raderna i linje och skillnaderna färgade, precis som diffvyerna i Zed och VS Code. Inget insticksprogram behövs.</p>
+<figure><img src="/docs-img/compare.webp" alt="Två Rust-filer sida vid sida: borttagna rader i rött till vänster, tillagda rader i grönt till höger, ändrade ord framhävda och en linjal med ändringar längs högerkanten"><figcaption>En jämförelse sida vid sida med ändringar per ord.</figcaption></figure>
+
+<h2>Vad du kan jämföra med</h2>
+<table>
+<thead><tr><th>Kommando (Visa &gt; Compare)</th><th>Den andra sidan</th></tr></thead>
+<tbody>
+<tr><td>Compare with Document</td><td>Ett annat öppet dokument som du väljer i listan; båda förblir levande medan du redigerar</td></tr>
+<tr><td>Compare with Saved File</td><td>Filen på disken: det du har ändrat sedan du sparade</td></tr>
+<tr><td>Compare with Clipboard</td><td>Texten i urklipp</td></tr>
+<tr><td>Compare Selection with Clipboard</td><td>Bara markeringen, mot urklipp</td></tr>
+<tr><td>Compare with File</td><td>Valfri fil som du väljer</td></tr>
+<tr><td>Compare with Last Commit</td><td>Filen som den såg ut i senaste git-commit (skrivbordsprogrammet)</td></tr>
+</tbody>
+</table>
+<p>Från en terminal öppnar <code>notepadex --diff old.txt new.txt</code> en jämförelse direkt, vilket också gör att du kan använda NotepadEX som diffverktyg för git.</p>
+
+<h2>Läsa och använda jämförelsen</h2>
+<ul>
+<li>Den andra texten visas till vänster och ditt dokument till höger; <b>Swap Sides</b> byter plats på dem.</li>
+<li>Borttagna rader är röda, tillagda rader gröna, ändrade rader finns på båda sidor med de ändrade orden framhävda, och streckade luckor står där den ena sidan saknar en rad.</li>
+<li><b>Next Change</b> (<kbd>Alt+Down</kbd>) och <b>Previous Change</b> (<kbd>Alt+Up</kbd>) stegar genom ändringarna; linjalen till höger visar alla.</li>
+<li>Klicka på pilen mellan kolumnerna för att kopiera en ändring från den andra sidan till ditt dokument.</li>
+<li><b>Ignore Whitespace</b> och <b>Ignore Case</b> styr vad som räknas som en ändring.</li>
+<li>Dubbelklicka på en rad i ditt dokument, eller tryck på <kbd>Esc</kbd>, för att gå tillbaka och redigera den där; <b>Close Compare</b> avslutar jämförelsen.</li>
+</ul>
+
+<h2>Jämför med en äldre version</h2>
+<p>Den <a href="/docs/files/local-history/">lokala historiken</a> sparar tidigare versioner av varje fil. <b>Arkiv &gt; Local History &gt; Compare with Previous Version</b> jämför dokumentet med versionen före den senast sparade.</p>

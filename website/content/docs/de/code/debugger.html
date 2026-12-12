@@ -1,0 +1,28 @@
+<!--
+title: Debugger
+seo: Programme mit Debug-Adaptern debuggen
+description: Debuggen Sie Programme mit den Debug-Adaptern von Zed-Extensions: Haltepunkte setzen, schrittweise ausführen, Aufrufstapel und Variablen ansehen.
+-->
+<p>NotepadEX spricht das Debug Adapter Protocol, dasselbe wie VS Code und Zed, und führt die Debug-Adapter aus, die Zed-Extensions mitbringen, etwa für Python (debugpy), Go (Delve), Rust und C (CodeLLDB) oder JavaScript. Installieren Sie zuerst die Extension für Ihre Sprache über <b>Extensions &gt; Extensions Manager</b>.</p>
+<figure><img src="/docs-img/debugger.webp" alt="Das unten angedockte Debugger-Fenster mit der Auswahl des Debug-Adapters, den Schaltflächen Continue, Pause, Step Over, Step Into, Step Out und Stop, dem Aufrufstapel, Variablen und Haltepunkten sowie der Ausgabe"><figcaption>Das Debugger-Fenster, unter dem Editor angedockt.</figcaption></figure>
+
+<h2>Ein Programm debuggen</h2>
+<ol class="steps" data-howto="Ein Programm in NotepadEX debuggen">
+<li>Speichern Sie die Datei: Haltepunkte werden in Dateien gesetzt.</li>
+<li>Klicken Sie in den Rand links neben einer Zeilennummer oder wählen Sie <b>Extensions &gt; Debug &gt; Toggle Breakpoint</b>, um einen Haltepunkt (einen roten Punkt) zu setzen.</li>
+<li>Öffnen Sie <b>Extensions &gt; Debug &gt; Debugger</b>. Wählen Sie den <b>Debug adapter</b>.</li>
+<li>Prüfen Sie die <b>launch configuration</b>, die eigenen Einstellungen des Adapters in JSON. <b>Configuration for Current File</b> trägt eine ein, die die aktuelle Datei ausführt.</li>
+<li>Klicken Sie auf <b>Start</b> (später <b>Continue</b>). Das Programm hält am Haltepunkt an, und die Zeile wird hervorgehoben.</li>
+<li>Gehen Sie mit <b>Step Over</b>, <b>Step Into</b> und <b>Step Out</b> schrittweise vor; mit <b>Pause</b> und <b>Stop</b> halten Sie an, wo Sie möchten.</li>
+</ol>
+<figure><img src="/docs-img/debugger-extension.webp" alt="Eine Python-Datei, angehalten an einem Haltepunkt, in einem schwebenden Debugger-Fenster mit Aufrufstapel, lokalen Variablen, Haltepunktliste und Programmausgabe"><figcaption>Ein Python-Programm, an einem Haltepunkt angehalten.</figcaption></figure>
+
+<h2>Was das Fenster zeigt</h2>
+<ul>
+<li><b>Call Stack</b>: die Funktionen, die zu dieser Zeile geführt haben; klicken Sie auf eine, um dorthin zu springen.</li>
+<li><b>Variables</b>: die lokalen Variablen und ihre Werte, aufklappbar bis zu Feldern und Elementen.</li>
+<li><b>Breakpoints</b>: alle Haltepunkte, zum Anspringen oder Entfernen.</li>
+<li><b>Output</b>: was das Programm und der Adapter ausgeben, mit einem Feld, um einen Ausdruck im angehaltenen Programm auszuwerten.</li>
+</ul>
+<p>Die Befehle stehen auch in der Palette als <b>Debug: …</b> und lassen sich in den Tastenkombinationen mit Tasten belegen, etwa <kbd>F9</kbd> für Haltepunkte sowie <kbd>F10</kbd> und <kbd>F11</kbd> für Einzelschritte.</p>
+<div class="callout"><p>Der Debugger ist neu und deckt die Grundlagen ab: Haltepunkte auf Zeilen, Einzelschritte, Aufrufstapel und Variablen. Bedingte Haltepunkte und überwachte Ausdrücke gibt es noch nicht. Er benötigt das Desktop-Programm.</p></div>

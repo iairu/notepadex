@@ -1,0 +1,29 @@
+<!--
+title: Časté otázky
+nav: Časté otázky
+seo: Časté otázky o NotepadEX
+description: Odpovede na časté otázky o NotepadEX: vzťah k Notepad++, cena, podporované systémy, doplnky, súkromie, AI a ako získať pomoc.
+-->
+<p>Krátke odpovede na otázky, ktoré ľudia kladú najčastejšie. S čímkoľvek iným <a href="{{newissue}}">otvorte issue</a> a ozveme sa vám.</p>
+
+<h2 id="about">O NotepadEX</h2>
+<details class="faq"><summary>Čo je NotepadEX?</summary><p>Prepis Notepad++ do Rustu, vytvorený tak, aby sa dal rozširovať. Zachováva ponuky, dialógy, nastavenia a skratky Notepad++, beží na Windowse, macOS, Linuxe a v prehliadači a pridáva to, čo majú novšie editory: paletu príkazov, jazykové servery, git, terminál, rozšírenia pre Zed a MCP server pre AI asistentov.</p></details>
+<details class="faq"><summary>Vytvára NotepadEX tím Notepad++?</summary><p>Nie. NotepadEX je nezávislý projekt. Využíva prostriedky Notepad++ s otvoreným zdrojovým kódom, napríklad jeho preklady a motívy, podľa licencie GNU GPL a uvádza Notepad++ vo svojom okne O programe.</p></details>
+<details class="faq"><summary>Je NotepadEX zadarmo?</summary><p>Áno. NotepadEX je slobodný softvér pod licenciou GNU General Public License, verzia 3. Neexistuje žiadna platená edícia ani účet.</p></details>
+<details class="faq"><summary>Na ktorých systémoch beží?</summary><p>Windows (x64), macOS (Apple silicon a Intel), Linux a akýkoľvek moderný prehliadač cez webovú aplikáciu na notepadex.com/app. Pozrite si <a href="/docs/getting-started/install/">Inštalácia NotepadEX</a>.</p></details>
+<details class="faq"><summary>Môžem použiť svoje nastavenia z Notepad++?</summary><p>Áno. NotepadEX číta súbory Notepad++: config.xml, shortcuts.xml, stylers.xml, motívy, relácie a pracovné priestory. Pozrite si <a href="/docs/getting-started/coming-from-notepad-plus-plus/">Prechod z Notepad++</a>.</p></details>
+
+<h2 id="features">Funkcie</h2>
+<details class="faq"><summary>Fungujú doplnky Notepad++?</summary><p>Na Windowse NotepadEX načítava DLL doplnkov Notepad++ a Správa doplnkov ich inštaluje. Na macOS a Linuxe bežať nemôžu, ale sú tam vstavané MIME Tools, Converter a NppExport a rozšírenia pre Zed pokrývajú veľkú časť zvyšku. Pozrite si <a href="/docs/extensions/notepad-plus-plus-plugins/">Doplnky Notepad++</a>.</p></details>
+<details class="faq"><summary>Má NotepadEX AI?</summary><p>NotepadEX nemá vlastný chat. Jeho vstavaný MCP server, vypnutý, kým ho nezapnete, umožňuje Claude Code, Claude Desktop, Cursoru, Copilotu a ďalším asistentom čítať a upravovať vaše otvorené dokumenty. Pozrite si <a href="/docs/integrations/claude-mcp/">Pripojenie Claude</a>.</p></details>
+<details class="faq"><summary>Môžem otvárať veľmi veľké súbory?</summary><p>Áno. Predvoľby &gt; Výkon vypne náročné funkcie pre súbory nad veľkosťou, ktorú zvolíte, ako to robí Notepad++, takže aj veľké logy sa otvárajú a posúvajú rýchlo.</p></details>
+<details class="faq"><summary>Nahráva webová aplikácia moje súbory?</summary><p>Nie. Webová aplikácia beží celá vo vašom prehliadači. Súbory, ktoré otvoríte, zostávajú vo vašom zariadení a vaše karty sa uchovávajú v úložisku prehliadača. Dokumenty odosiela iba synchronizácia cez Dropbox, ak ju zapnete, a to iba do vášho vlastného Dropboxu.</p></details>
+
+<h2 id="privacy">Súkromie</h2>
+<details class="faq"><summary>Zbiera NotepadEX o mne údaje?</summary><p>Nie. Nemá žiadnu telemetriu ani účet. NotepadEX kontaktuje GitHub kvôli kontrole novej verzie a služby, ktoré si nastavíte sami, napríklad Dropbox, GitHub Gist, chatový webhook alebo sťahovanie jazykového servera.</p></details>
+<details class="faq"><summary>Kto sa dostane k MCP serveru?</summary><p>Iba programy vo vašom vlastnom počítači. Predvolene je vypnutý, počúva iba na 127.0.0.1 a odmieta požiadavky z webových stránok. Asistentom môžete tiež dovoliť dokumenty iba čítať, nie meniť.</p></details>
+
+<h2 id="support">Podpora</h2>
+<details class="faq"><summary>Ako získam pomoc?</summary><p>Otvorte nové issue na GitHube a ozveme sa vám. Issues na GitHube sú hlavným zdrojom podpory NotepadEX. Pozrite si <a href="/docs/help/get-help/">Získať pomoc</a>.</p></details>
+<details class="faq"><summary>Ako navrhnem funkciu alebo pošlem spätnú väzbu?</summary><p>V NotepadEX zvoľte ? &gt; Submit Feedback..., alebo otvorte žiadosť o funkciu na GitHube.</p></details>
+<details class="faq"><summary>Ako môžem pomôcť?</summary><p>Hláste chyby, navrhujte funkcie, prekladajte alebo pošlite pull request. Kód je na <a href="{{repo}}">GitHube</a>.</p></details>

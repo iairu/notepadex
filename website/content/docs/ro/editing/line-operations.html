@@ -1,0 +1,66 @@
+<!--
+title: Operații pe linii și unelte pentru text
+nav: Operații pe linii
+seo: Sortează, dublează, unește și convertește linii
+description: Uneltele de text din meniul Editare: sortează și deduplică linii, mută și unește linii, schimbă literele, comentează cod, elimină spații, inserează date.
+-->
+<p>Meniul Editare conține uneltele care modifică textul în bloc. Majoritatea lucrează pe liniile selectate sau pe tot documentul când nu este nimic selectat. Fiecare modificare este un singur pas de <b>Anulare</b> (<kbd>Ctrl+Z</kbd>).</p>
+
+<h2>Operații pentru linii</h2>
+<p><b>Editare &gt; Operații pentru linii</b>:</p>
+<table>
+<thead><tr><th>Comandă</th><th>Taste</th><th>Ce face</th></tr></thead>
+<tbody>
+<tr><td>Dublează linia curentă</td><td><kbd>Ctrl+D</kbd></td><td>Copiază linia sau selecția sub ea însăși</td></tr>
+<tr><td>Mută în sus / în jos linia curentă</td><td><kbd>Ctrl+Shift+Up</kbd> / <kbd>Down</kbd></td><td>Mută linia sau liniile selectate</td></tr>
+<tr><td>Întrerupe liniile</td><td><kbd>Ctrl+I</kbd></td><td>Rupe liniile selectate la marginea setată în <b>Preferințe &gt; Margini/Chenar/Vârf</b></td></tr>
+<tr><td>Unește liniile</td><td><kbd>Ctrl+J</kbd></td><td>Unește liniile selectate într-una singură</td></tr>
+<tr><td>Inserează o linie goală deasupra / dedesubtul actualei linii</td><td><kbd>Ctrl+Alt+Enter</kbd> / <kbd>Ctrl+Alt+Shift+Enter</kbd></td><td>Adaugă o linie goală fără să mute textul</td></tr>
+<tr><td>Șterge liniile dublate</td><td></td><td>Păstrează prima apariție a fiecărei linii care apare de mai multe ori</td></tr>
+<tr><td>Elimină liniile consecutive dublate</td><td></td><td>Elimină repetițiile care se succed</td></tr>
+<tr><td>Elimină liniile goale</td><td></td><td>Există și o variantă pentru liniile care conțin doar spații și tabulatoare</td></tr>
+<tr><td>Inversează ordinea liniilor, Pune la întâmplare ordinea liniilor</td><td></td><td>Întoarce liniile invers sau le amestecă</td></tr>
+<tr><td>Sortare</td><td></td><td>Crescător sau descrescător: lexicografic, ignorând majusculele, în ordinea limbii, ca numere întregi, ca zecimale cu virgulă sau cu punct ori după lungime</td></tr>
+</tbody>
+</table>
+<p>Cu o selecție pe coloană, comenzile de sortare sortează liniile după textul din coloană.</p>
+
+<h2>Literele</h2>
+<p><b>Editare &gt; Convertește literele în</b>: MAJUSCULE (<kbd>Ctrl+Shift+U</kbd>), minuscule (<kbd>Ctrl+U</kbd>), Prima literă din cuvânt mare (<kbd>Alt+U</kbd>), Prima literă din propoziție mare (<kbd>Ctrl+Alt+U</kbd>), iNVERSARE lITERELE și LiTerE AleaTOarE. Variantele <i>îmbinare</i> schimbă doar prima literă a fiecărui cuvânt sau a fiecărei propoziții și lasă celelalte litere neatinse.</p>
+
+<h2>Comentarii</h2>
+<p><b>Editare &gt; Crează/Anulează comentariul</b> folosește marcajele de comentariu ale limbajului documentului:</p>
+<ul>
+<li><b>Comută comentariul pe o singură linie</b> (<kbd>Ctrl+Q</kbd>) comentează sau decomentează liniile selectate.</li>
+<li><b>Comentează pe o singură linie</b> (<kbd>Ctrl+K</kbd>) și <b>Anulează comentariul pe o singură linie</b> (<kbd>Ctrl+Shift+K</kbd>).</li>
+<li><b>Comentariu multilinie (bloc)</b> (<kbd>Ctrl+Shift+Q</kbd>) încadrează selecția într-un comentariu bloc, cum ar fi <code>/* */</code>, iar <b>Anulează comentariul multilinie (bloc)</b> îl elimină.</li>
+</ul>
+
+<h2>Spații, indentare și sfârșituri de linie</h2>
+<ul>
+<li><b>Editare &gt; Operații pentru spațiile libere</b>: elimină spațiile de la sfârșit, de la început sau din ambele capete ale liniilor, transformă sfârșiturile de linie în spații, tabulatoarele în spații și spațiile în tabulatoare (toate sau doar cele de la început).</li>
+<li><b>Editare &gt; Indentare</b>: mărește (<kbd>Tab</kbd>) sau micșorează (<kbd>Shift+Tab</kbd>) indentarea liniilor selectate. Mărimea indentării și tabulatoarele sau spațiile se setează pentru fiecare limbaj în <b>Preferințe &gt; Indentare</b>.</li>
+<li><b>Editare &gt; Convertește sfârșitul de linie</b>: Windows (CR LF), Unix (LF) sau Macintosh (CR). Vezi <a href="/docs/editing/encodings-and-line-endings/">Codificări și sfârșituri de linie</a>.</li>
+</ul>
+
+<h2>Inserare și copiere</h2>
+<ul>
+<li><b>Editare &gt; Inserare &gt; Data și ora</b>: forma scurtă, forma lungă sau în formatul setat în <b>Preferințe &gt; Instanțe multiple și dată</b>.</li>
+<li><b>Editare &gt; Copiază în clipboard</b>: calea completă a fișierului curent, numele sau folderul lui ori numele sau căile tuturor fișierelor deschise.</li>
+<li><b>Editare &gt; Lipire specială</b>: lipește forma HTML sau RTF a clipboardului și copiază, decupează sau lipește text care conține caractere NUL.</li>
+<li><b>Editare &gt; Istoricul clipboard-ului</b> deschide un panou cu textele pe care le-ai copiat; dă dublu clic pe unul ca să-l lipești.</li>
+<li><b>Editare &gt; Panou de caractere</b> deschide tabelul codurilor ASCII; dă dublu clic pe un caracter ca să-l inserezi.</li>
+</ul>
+
+<h2>Pe selecție</h2>
+<p><b>Editare &gt; Pe selecție</b> deschide fișierul cu numele selectat, îi deschide folderul, caută pe web textul selectat (<b>Preferințe &gt; Motor de căutare</b> alege site-ul) sau acoperă selecția cu caractere █ (● cu <kbd>Shift</kbd>).</p>
+
+<h2>Doar în citire</h2>
+<p><b>Editare &gt; Doar în citire în NotepadEX</b> împiedică modificarea documentului curent sau a tuturor documentelor. <b>Atributul Doar în citire în Windows</b> setează atributul fișierului pe disc.</p>
+
+<h2>Hash-uri și codificări</h2>
+<ul>
+<li><b>Unelte &gt; MD5</b>, <b>SHA-1</b>, <b>SHA-256</b> și <b>SHA-512</b> calculează amprenta unui text pe care îl scrii, a unor fișiere sau a selecției (copiată în clipboard).</li>
+<li><b>Module (Plugin-uri) &gt; MIME Tools</b> codifică și decodifică Base64, Quoted-printable și URL-uri și decodifică SAML.</li>
+<li><b>Module (Plugin-uri) &gt; Converter</b> transformă ASCII în hexazecimal și invers, iar Conversion Panel afișează o valoare în zecimal, hexazecimal, octal, binar și ca un caracter.</li>
+</ul>

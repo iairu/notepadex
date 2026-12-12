@@ -1,0 +1,42 @@
+<!--
+title: 多光标和列编辑
+nav: 多光标
+seo: NotepadEX 中的多光标和列编辑
+description: 在 NotepadEX 中同时编辑多处：用 Ctrl+点击添加光标，选中某个单词的所有匹配项，进行列选择，以及使用列编辑器。
+-->
+<p>NotepadEX 可以同时在多个位置输入、删除和粘贴。有三种方法可以获得多个光标：用鼠标点击添加、选中某个单词的所有匹配项，或者选择一个矩形文本区域。</p>
+
+<h2>用鼠标添加光标</h2>
+<p>按住 <kbd>Ctrl</kbd> 并点击可以添加一个光标，按住 <kbd>Ctrl</kbd> 并拖动可以添加另一个选区。之后你输入、删除或粘贴的内容都会作用于每个光标。按 <kbd>Esc</kbd> 回到单个光标。</p>
+<p>此功能需要开启<b>首选项 &gt; 编辑2 &gt; 多重编辑 &gt; Enable Multi-Editing</b>，默认已开启。</p>
+
+<h2>选中某个单词的所有匹配项</h2>
+<p>将光标放在某个单词上或选中一段文本，然后使用<b>编辑 &gt; 多重选取（全部）</b>选中文档中的所有匹配项，或使用<b>编辑 &gt; 多重选取（下一处）</b>每次添加下一个匹配项。每个命令都有四种变体：忽略大小写并匹配整个单词、仅匹配大小写、仅匹配整个单词，以及匹配大小写和整个单词。</p>
+<ul>
+<li><b>撤销最近添加的多重选取</b>会撤回最后添加的匹配项。</li>
+<li><b>跳过当前并前往下一处多重选取</b>会跳过你不想要的匹配项。</li>
+</ul>
+<p>这些命令默认没有快捷键。你可以在<a href="/docs/customize/keyboard-shortcuts/">设置 &gt; 管理快捷键</a>中为它们分配你在其他编辑器中熟悉的按键，例如 <kbd>Ctrl+D</kbd> 或 <kbd>Ctrl+Shift+L</kbd>。</p>
+<figure><img src="/docs-img/multi-select-all.webp" alt="一个 Rust 文件，执行多重选取（全部）后单词 item 的所有出现位置都被同时选中"><figcaption>多重选取（全部）选中了每一个 <code>item</code>；输入内容会替换所有选中项。</figcaption></figure>
+
+<h2>列（矩形）选择</h2>
+<ul>
+<li>按住 <kbd>Alt</kbd> 并用鼠标拖动，或者按住 <kbd>Alt+Shift</kbd> 并使用方向键。</li>
+<li><b>编辑 &gt; 开始/结束 按列选取</b>（<kbd>Alt+Shift+B</kbd>）先标记一个角，移动光标后再标记另一个角。</li>
+<li>在列选区中输入会在每一行输入；空的列选区相当于一列光标。</li>
+</ul>
+<figure><img src="/docs-img/column-typing.webp" alt="五行开头的一列光标，输入两个斜杠后这五行同时被注释掉"><figcaption>在列选区中输入 <code>//</code>，一次注释掉五行。</figcaption></figure>
+
+<h2>列编辑器</h2>
+<p><b>编辑 &gt; 列编辑器</b>（<kbd>Alt+C</kbd>）可以用文本或数字填充列选区，或者从光标所在行往下的每一行：</p>
+<ul>
+<li><b>插入文本</b>会在每一行插入相同的文本。</li>
+<li><b>插入数字</b>会递增计数：设置初始数字、增量以及每个数字的重复次数，可选十进制、十六进制、八进制或二进制，并可用前导零或空格补齐。</li>
+</ul>
+<figure><img src="/docs-img/column-editor.webp" alt="列/多重选取编辑器对话框，选中了插入数字，格式设为十进制，并有初始数字、增量、重复和前导字段"><figcaption>列编辑器。</figcaption></figure>
+
+<h2>小贴士</h2>
+<ul>
+<li><kbd>Home</kbd> 和 <kbd>End</kbd> 会将每个光标移到各自所在行的开头或末尾。</li>
+<li>如果要修改所有匹配某个模式的行中的文本，使用<a href="/docs/search/regular-expressions/">正则表达式</a>进行<a href="/docs/search/find-and-replace/">替换</a>通常更快。</li>
+</ul>

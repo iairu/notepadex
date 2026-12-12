@@ -1,0 +1,35 @@
+<!--
+title: タイトルバーとコマンドパレット
+seo: タイトルバーとコマンドパレット
+description: コマンドパレット（Ctrl+Shift+P）で、あらゆるコマンドを実行し、設定を開き、行やシンボルに移動し、文書を切り替えられます。タイトルバーの種類も選べます。
+-->
+<p>NotepadEX は VS Code や Zed と同じように独自のタイトルバーを描画します。左にロゴ、右にウィンドウのボタン、中央に<b>コマンドパレット</b>があります。パレットからは、すべてのメニューコマンド、すべての設定、開いているすべての文書にキーボードでアクセスできます。</p>
+<figure><img src="/docs-img/title-bar.webp" alt="NotepadEX のタイトルバー。左にロゴ、中央にファイル名を表示する検索ボックス、右にウィンドウのボタンがある"><figcaption>NotepadEX のタイトルバー。</figcaption></figure>
+
+<h2 id="palette">コマンドパレット</h2>
+<p><kbd>Ctrl+Shift+P</kbd> を押すか（macOS でも同じで、Control キーです）、タイトルバーの検索ボックスをクリックします。最初に入力する文字で、パレットの動作が決まります。</p>
+<table>
+<thead><tr><th>入力</th><th>動作</th></tr></thead>
+<tbody>
+<tr><td>（テキスト）</td><td>名前で、開いている文書に切り替える</td></tr>
+<tr><td><code>&gt;</code></td><td>コマンドを実行する: すべてのメニュー項目、両方のコンテキストメニュー、トレイメニュー、環境設定のすべての設定</td></tr>
+<tr><td><code>:</code></td><td>行に移動する（<kbd>Ctrl+G</kbd>）</td></tr>
+<tr><td><code>@</code></td><td>文書内のシンボルに移動する（<a href="/docs/code/outline-and-breadcrumbs/">アウトライン</a>）</td></tr>
+<tr><td><code>#</code></td><td>プロジェクト内のシンボルに移動する（<a href="/docs/code/language-servers/">言語サーバー</a>が必要）</td></tr>
+<tr><td><code>/</code></td><td>拡張機能の<a href="/docs/extensions/slash-commands/">スラッシュコマンド</a>を実行する</td></tr>
+<tr><td><code>!</code></td><td><a href="/docs/code/tasks/">タスク</a>を実行する</td></tr>
+<tr><td><code>?</code></td><td>これらのモードを一覧表示する</td></tr>
+</tbody>
+</table>
+<p><kbd>Ctrl+Shift+P</kbd> で開くと、すでに <code>&gt;</code> が入力されています。コマンドはメニューのパス付きで一覧表示されるので、<code>&gt;view wrap</code> で <b>View: Word wrap</b> が見つかります。</p>
+<figure><img src="/docs-img/system-title-bar.webp" alt="syn と入力したコマンドパレット。Syntax Highlighting: Toggle、View: Synchronize Vertical Scrolling などの一致するコマンドが表示されている"><figcaption><code>syn</code> に一致するコマンド。</figcaption></figure>
+<figure><img src="/docs-img/help-about-palette.webp" alt="help: about と入力したコマンドパレット。About NotepadEX、About Notepad++、About Zed が表示されている"><figcaption>バージョン情報のダイアログに至るまで、すべてのメニュー項目があります。</figcaption></figure>
+<p>設定は <b>Preferences: ページ: 設定</b> の形で一覧表示されます。1 つを選ぶと、環境設定がその項目を表示した状態で開きます。<a href="/docs/customize/preferences/#find">設定を探す</a>を参照してください。</p>
+
+<h2 id="title-bar-page">環境設定 &gt; Title Bar</h2>
+<figure><img src="/docs-img/prefs-title-bar.webp" alt="環境設定の Title Bar ページ。Use the system's title bar と、Command Palette の下に Disable がある"><figcaption>環境設定 &gt; Title Bar。</figcaption></figure>
+<ul>
+<li><b>Use the system's title bar</b>: NotepadEX の代わりに、Windows、macOS、または Linux のデスクトップ環境がタイトル、枠、ボタンを描画します。その場合も、パレットは <kbd>Ctrl+Shift+P</kbd> で開けます。</li>
+<li><b>Command Palette: Disable</b>: <kbd>Ctrl+Shift+P</kbd> とタイトルバーの検索ボックスでパレットが開かなくなり、<kbd>Ctrl+Shift+P</kbd> は Notepad++ の <b>マクロ &gt; 再生</b> に戻ります。シンボルへの移動とスラッシュコマンドの一覧は引き続き使え、すべてのコマンドはメニューに残ります。</li>
+</ul>
+<p>NotepadEX のタイトルバーをドラッグするとウィンドウを移動でき、ダブルクリックすると最大化します。ウィンドウの辺や角をドラッグするとサイズを変更できます。Web アプリでは、ブラウザーのタブとアドレスバーがタイトルバーの代わりになり、パレットは同じように使えます。</p>

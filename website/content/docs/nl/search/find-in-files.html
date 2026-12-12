@@ -1,0 +1,29 @@
+<!--
+title: Zoeken in bestanden
+seo: Zoeken en vervangen in bestanden en mappen
+description: Zoek en vervang in een map en de submappen ervan met Zoeken in bestanden: filters, verborgen mappen, Zoeken in projecten en bestanden die je niet hebt geopend.
+-->
+<p>Zoeken in bestanden doorzoekt elk bestand van een map zonder ze te openen, en toont de overeenkomsten in het paneel <a href="/docs/search/search-results/">Zoekresultaten</a>. Druk op <kbd>Ctrl+Shift+F</kbd> of kies <b>Zoeken &gt; Zoeken in bestanden</b>.</p>
+<figure><img src="/docs-img/search-results.webp" alt="Het paneel Zoekresultaten onder de editor met overeenkomsten voor een woord in meerdere Rust-bestanden, gegroepeerd per bestand met regelnummers en het gevonden woord gemarkeerd"><figcaption>Resultaten van Zoeken in bestanden, gegroepeerd per bestand.</figcaption></figure>
+
+<h2>Een map doorzoeken</h2>
+<ol class="steps" data-howto="Alle bestanden in een map doorzoeken met NotepadEX">
+<li>Druk op <kbd>Ctrl+Shift+F</kbd>.</li>
+<li>Typ wat je zoekt in <b>Zoeken naar</b>.</li>
+<li>Zet in <b>Filters</b> de bestanden die je wilt doorzoeken, gescheiden door spaties: <code>*.rs *.toml</code>, of <code>*.*</code> voor alle bestanden. Begin een filter met <code>!</code> om bestanden uit te sluiten: <code>*.* !*.min.js</code>. Een filter zoals <code>!\target</code> sluit een map uit.</li>
+<li>Kies bij <b>Map</b> de map met de knop <b>…</b>, of klik op <b>&lt;&lt;</b> om de map van het huidige document te gebruiken.</li>
+<li>Vink <b>In submappen</b> aan om ook daaronder te zoeken, en <b>In verborgen mappen</b> om mappen zoals <code>.git</code> mee te nemen.</li>
+<li>Klik op <b>Alles zoeken</b>.</li>
+</ol>
+<p>Hoofdlettergevoelig, hele woorden en de zoekmodus, inclusief <a href="/docs/search/regular-expressions/">reguliere expressies</a>, werken zoals in één document.</p>
+
+<h2>Vervangen in bestanden</h2>
+<p>Vul <b>Vervangen door</b> in en klik op <b>Vervangen in bestanden</b>. NotepadEX vraagt om bevestiging en wijzigt en bewaart daarna elk overeenkomend bestand, ook bestanden die niet open zijn.</p>
+<div class="callout warn"><p><b>Vervangen in bestanden kan niet ongedaan worden gemaakt</b> voor bestanden die niet open waren, omdat ze meteen worden opgeslagen. Gebruik eerst <b>Alles zoeken</b> om de overeenkomsten te controleren, en werk in een map onder git, waar <a href="/docs/code/git/">Git</a> wijzigingen toont en terugdraait.</p></div>
+
+<h2>Zoeken in projecten</h2>
+<p>Het tabblad <b>Zoeken in projecten</b> doorzoekt de bestanden van de <a href="/docs/files/workspace-and-projects/">projectpanelen</a> in plaats van een map. Vink Projectpaneel 1, 2 of 3 aan en kies dan <b>Alles zoeken</b> of <b>Vervangen in projecten</b>.</p>
+
+<h2>Netwerkmappen</h2>
+<p>Bestanden openen op een netwerkshare (<code>\\server\share</code>) laat Windows bij die server inloggen. Voordat NotepadEX zulke paden uit zichzelf opent, bijvoorbeeld vanuit een sessie, toont het een <b>Waarschuwing voor netwerkpad</b> waarin je de server één keer of altijd kunt toestaan.</p>
+<figure><img src="/docs-img/network-path-warning.webp" alt="Het dialoogvenster Waarschuwing voor netwerkpad dat vraagt of een bestand van een netwerkserver geladen moet worden, met Overslaan, Altijd laden van deze server en Netwerkpad altijd laden"><figcaption>De waarschuwing voor netwerkpaden.</figcaption></figure>

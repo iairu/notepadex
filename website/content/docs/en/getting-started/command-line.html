@@ -1,0 +1,83 @@
+<!--
+title: Command line
+seo: Command line: the notepadex command
+description: Start NotepadEX from a terminal: open files at a line, compare two files, choose a language, open folders, and use every Notepad++ switch.
+-->
+<p>NotepadEX takes the same command-line switches as Notepad++, plus a few of its own. <b>? &gt; Command Line Arguments</b> shows the full list inside the program.</p>
+<figure><img src="/docs-img/cmdline-switches.webp" alt="NotepadEX opened from the command line on a Rust file at a given line, with the title bar showing extra text added by -titleAdd"><figcaption>A file opened at line 15 with <code>-n15</code>, and <code>-titleAdd</code> text in the title bar.</figcaption></figure>
+
+<h2>The notepadex command</h2>
+<div class="os">
+<div data-os="windows">
+<p>The installer adds <code>C:\Program Files\NotepadEX\bin</code> to the system <code>PATH</code>, so <code>notepadex</code> works in Command Prompt, PowerShell and Windows Terminal (open a new terminal after installing). It also works inside WSL shells, where Linux paths are turned into Windows paths for you; see <a href="/docs/code/wsl/">WSL</a>.</p>
+<p>With the portable .zip, add its <code>bin</code> folder to <code>PATH</code> yourself, or run <code>notepadex.exe</code> with its full path.</p>
+</div><!-- /panel -->
+<div data-os="mac">
+<p>The program inside the app bundle takes the switches. Add a short name for it to your shell profile:</p>
+<pre><code>alias notepadex='/Applications/NotepadEX.app/Contents/MacOS/notepadex'</code></pre>
+<p>Or open files with the app as usual: <code>open -a NotepadEX file.txt</code>.</p>
+</div><!-- /panel -->
+<div data-os="linux">
+<p>The .deb installs <code>/usr/bin/notepadex</code>. With the .tar.gz, run <code>./notepadex</code> from its folder, or link it into a folder on your <code>PATH</code>, for example <code>ln -s "$PWD/notepadex" ~/.local/bin/notepadex</code>.</p>
+</div><!-- /panel -->
+<div data-os="web">
+<p>The web app has no command line. You can open files in it from your computer's <b>Open with</b> menu once it is installed; see <a href="/docs/getting-started/web-app/">The web app</a>.</p>
+</div><!-- /panel -->
+</div><!-- /os -->
+
+<h2>Common examples</h2>
+<table>
+<thead><tr><th>Command</th><th>What it does</th></tr></thead>
+<tbody>
+<tr><td><code>notepadex notes.txt todo.md</code></td><td>Opens the files, in the running NotepadEX if there is one</td></tr>
+<tr><td><code>notepadex .</code></td><td>Opens every file of the current folder</td></tr>
+<tr><td><code>notepadex -openFoldersAsWorkspace src</code></td><td>Opens the folder in the Folder as Workspace panel</td></tr>
+<tr><td><code>notepadex -n120 -c5 main.rs</code></td><td>Opens <code>main.rs</code> at line 120, column 5</td></tr>
+<tr><td><code>notepadex --diff old.json new.json</code></td><td>Compares the two files side by side (also <code>-compare</code>)</td></tr>
+<tr><td><code>notepadex -lpython script</code></td><td>Opens a file with Python highlighting</td></tr>
+<tr><td><code>notepadex -ro -monitor app.log</code></td><td>Opens a log read-only and follows it as it grows</td></tr>
+<tr><td><code>notepadex -multiInst -nosession</code></td><td>Starts a separate NotepadEX without the saved session</td></tr>
+<tr><td><code>notepadex --new-window</code></td><td>Opens an empty window with a session of its own</td></tr>
+<tr><td><code>notepadex --mcp-stdio</code></td><td>Connects an AI assistant to NotepadEX's MCP server; see <a href="/docs/integrations/claude-mcp/">Claude and MCP</a></td></tr>
+</tbody>
+</table>
+
+<h2>All switches</h2>
+<table>
+<thead><tr><th>Switch</th><th>Meaning</th></tr></thead>
+<tbody>
+<tr><td><code>--help</code></td><td>Shows the list of switches</td></tr>
+<tr><td><code>-multiInst</code></td><td>Starts another NotepadEX instead of handing the files to the running one</td></tr>
+<tr><td><code>-noPlugin</code></td><td>Starts without loading plugins</td></tr>
+<tr><td><code>-l&lt;language&gt;</code></td><td>Uses this language for highlighting, for example <code>-lcpp</code> or <code>-lpython</code></td></tr>
+<tr><td><code>-udl="name"</code></td><td>Uses a User Defined Language</td></tr>
+<tr><td><code>-L&lt;code&gt;</code></td><td>Shows the interface in this language, for example <code>-Lfr</code></td></tr>
+<tr><td><code>-n&lt;line&gt;</code>, <code>-c&lt;column&gt;</code>, <code>-p&lt;position&gt;</code></td><td>Goes to this line, column or byte position</td></tr>
+<tr><td><code>-x&lt;left&gt;</code>, <code>-y&lt;top&gt;</code></td><td>Places the window on the screen</td></tr>
+<tr><td><code>-monitor</code></td><td>Opens the files with monitoring (tail -f) on</td></tr>
+<tr><td><code>-nosession</code></td><td>Neither reads nor writes the session</td></tr>
+<tr><td><code>-notabbar</code></td><td>Hides the tab bar</td></tr>
+<tr><td><code>-ro</code></td><td>Opens the files read-only</td></tr>
+<tr><td><code>-fullReadOnly</code>, <code>-fullReadOnlySavingForbidden</code></td><td>Opens every file read-only; the second also forbids saving</td></tr>
+<tr><td><code>-systemtray</code></td><td>Starts in the system tray</td></tr>
+<tr><td><code>-loadingTime</code></td><td>Shows how long the start took</td></tr>
+<tr><td><code>-alwaysOnTop</code></td><td>Keeps the window above the others</td></tr>
+<tr><td><code>-openSession</code></td><td>Treats the file as a session file and opens its documents</td></tr>
+<tr><td><code>-r</code></td><td>Matches wildcards such as <code>*.txt</code> in subfolders too</td></tr>
+<tr><td><code>-qn="name"</code>, <code>-qt="text"</code>, <code>-qf="file"</code>, <code>-qSpeed1|2|3</code></td><td>Ghost typing: types an easter egg, a text or a file's content</td></tr>
+<tr><td><code>-quickPrint</code></td><td>Prints the file and quits</td></tr>
+<tr><td><code>-settingsDir="folder"</code></td><td>Keeps every settings file of this run in that folder</td></tr>
+<tr><td><code>-openFoldersAsWorkspace</code></td><td>Opens folders in the Folder as Workspace panel</td></tr>
+<tr><td><code>-titleAdd="text"</code></td><td>Adds text to the title bar</td></tr>
+<tr><td><code>-pluginMessage="text"</code></td><td>Passes the text to plugins</td></tr>
+<tr><td><code>-z</code></td><td>Ignores the next argument (for replacing Windows Notepad)</td></tr>
+<tr><td><code>-notepadStyleCmdline</code></td><td>Reads the rest of the line as one file name, as Notepad does</td></tr>
+<tr><td><code>--diff old new</code>, <code>-compare old new</code></td><td>Opens <code>new</code> compared with <code>old</code> (NotepadEX)</td></tr>
+<tr><td><code>--session id</code></td><td>Opens the stored session with this id (NotepadEX)</td></tr>
+<tr><td><code>--new-window</code></td><td>Opens an empty window with a session of its own (NotepadEX)</td></tr>
+<tr><td><code>--mcp-stdio</code></td><td>Runs as the MCP bridge for AI assistants (NotepadEX)</td></tr>
+</tbody>
+</table>
+
+<h2>One NotepadEX at a time</h2>
+<p>A second <code>notepadex</code> hands its files to the running window and exits, so files always open as tabs of the window you have. To start a separate NotepadEX instead, add <code>-multiInst</code>; to open another window with a session of its own, use <code>--new-window</code>.</p>

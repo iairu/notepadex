@@ -1,0 +1,94 @@
+<!--
+title: Pripojenie Claude cez MCP server
+nav: Claude (MCP server)
+seo: Pripojenie Claude Code a Claude Desktop (MCP)
+description: Zapnite vstavaný MCP server NotepadEX, aby Claude Code a Claude Desktop mohli čítať, prehľadávať a upravovať otvorené dokumenty aj s neuloženými zmenami.
+-->
+<p>NotepadEX má vstavaný server <a href="https://modelcontextprotocol.io" rel="noopener">Model Context Protocol</a> (MCP). Keď je zapnutý, Claude môže pracovať s dokumentmi otvorenými vo vašom editore: s textom presne tak, ako je na obrazovke, vrátane neuložených zmien. Požiadajte Claude, aby si prečítal súbor, na ktorý sa pozeráte, našiel niečo vo vašich otvorených kartách alebo urobil úpravu, ktorú potom skontrolujete a uložíte.</p>
+<figure><img src="/docs-img/prefs-mcp-server.webp" alt="Stránka MCP Server v Predvoľbách so začiarkavacím políčkom na zapnutie servera, jeho portom, možnosťou povoliť zmeny a príkazmi na pripojenie Claude Code a Claude Desktop"><figcaption>Predvoľby &gt; MCP Server.</figcaption></figure>
+
+<h2 id="turn-on">Zapnutie servera</h2>
+<ol class="steps" data-howto="Zapnite MCP server NotepadEX">
+<li>Zvoľte <b>Nastavenia &gt; Predvoľby &gt; MCP Server</b>.</li>
+<li>Zaškrtnite <b>Enable the MCP server for Claude and other AI assistants</b>. Stránka ukáže adresu, na ktorej server počúva, predvolene <code>http://127.0.0.1:39217/mcp</code>.</li>
+<li>Zrušte začiarknutie <b>Allow changes to documents (edit, save, run commands)</b>, ak má asistent dokumenty iba čítať, prehľadávať a otvárať.</li>
+</ol>
+<p>Server je predvolene vypnutý a nič nepočúva, kým ho nezapnete. Počúva iba na vašom vlastnom počítači (127.0.0.1) a odmieta požiadavky, ktoré odtiaľ neprichádzajú, takže sa k nemu nedostanú iné počítače ani webové stránky. Ak je port 39217 obsadený, zmeňte <b>Port</b>. Ak máte otvorených viac okien NotepadEX, odpovedá prvé z nich.</p>
+
+<h2 id="claude-code">Claude Code</h2>
+<p>Kliknite na <b>Copy Claude Code Command</b> a spustite príkaz v termináli, alebo ho napíšte sami:</p>
+<pre><code>claude mcp add --transport http notepadex http://127.0.0.1:39217/mcp</code></pre>
+<p>Pridajte <code>--scope user</code>, ak chcete mať NotepadEX v každom projekte. V Claude Code ukáže <code>/mcp</code>, či je pripojený.</p>
+
+<h2 id="claude-desktop">Claude Desktop</h2>
+<p>Claude Desktop spúšťa svoje lokálne servery ako programy a <code>notepadex --mcp-stdio</code> je presne taký program: odovzdáva správy od Claude bežiacemu NotepadEX a spustí NotepadEX, ak nebeží.</p>
+<ol class="steps" data-howto="Pripojte Claude Desktop k NotepadEX">
+<li>Kliknite na <b>Copy Claude Desktop Config</b>. Skopíruje sa položka uvedená nižšie s cestou k vášmu NotepadEX.</li>
+<li>V Claude Desktop zvoľte <b>Settings &gt; Developer &gt; Edit Config</b> a otvorí sa <code>claude_desktop_config.json</code>.</li>
+<li>Pridajte položku do <code>mcpServers</code>, uložte a reštartujte Claude Desktop.</li>
+</ol>
+<div class="os">
+<div data-os="windows" data-label="Windows">
+<pre><code>{
+  "mcpServers": {
+    "notepadex": {
+      "command": "C:\\Program Files\\NotepadEX\\notepadex.exe",
+      "args": ["--mcp-stdio"]
+    }
+  }
+}</code></pre>
+</div><!-- /panel -->
+<div data-os="mac" data-label="macOS">
+<pre><code>{
+  "mcpServers": {
+    "notepadex": {
+      "command": "/Applications/NotepadEX.app/Contents/MacOS/notepadex",
+      "args": ["--mcp-stdio"]
+    }
+  }
+}</code></pre>
+</div><!-- /panel -->
+<div data-os="linux" data-label="Linux">
+<pre><code>{
+  "mcpServers": {
+    "notepadex": {
+      "command": "/usr/bin/notepadex",
+      "args": ["--mcp-stdio"]
+    }
+  }
+}</code></pre>
+</div><!-- /panel -->
+<div data-os="web" data-label="Webová aplikácia"><p>Webová aplikácia nemôže spustiť server, preto pripojte Claude k desktopovému programu.</p></div><!-- /panel -->
+</div><!-- /os -->
+
+<h2 id="tools">Čo Claude dokáže</h2>
+<p>Dokumenty sa označujú id z <code>list_documents</code>, úplnou cestou alebo názvom karty. Bez neho nástroj pracuje s aktívnym dokumentom.</p>
+<table>
+<thead><tr><th>Nástroj</th><th>Čo robí</th><th>Vyžaduje „Allow changes“</th></tr></thead>
+<tbody>
+<tr><td><code>list_documents</code></td><td>Otvorené karty: id, názov, cesta, jazyk, neuložené zmeny, ktorá je aktívna</td><td></td></tr>
+<tr><td><code>read_document</code></td><td>Text alebo rozsah riadkov, voliteľne s číslami</td><td></td></tr>
+<tr><td><code>get_selection</code></td><td>Kurzor a text každého výberu</td><td></td></tr>
+<tr><td><code>search</code></td><td>Zhody vo všetkých otvorených dokumentoch alebo v jednom: text alebo regex, rozlišovanie veľkosti písmen, celé slová</td><td></td></tr>
+<tr><td><code>open_file</code></td><td>Otvorí súbor alebo sa naň prepne</td><td></td></tr>
+<tr><td><code>new_document</code></td><td>Nový dokument bez názvu, voliteľne s textom</td><td></td></tr>
+<tr><td><code>activate_document</code></td><td>Prepne na kartu</td><td></td></tr>
+<tr><td><code>select_range</code></td><td>Vyberie rozsah a posunie sa k nemu, aby vám ukázal miesto</td><td></td></tr>
+<tr><td><code>close_document</code></td><td>Zatvorí kartu; pri neuložených zmenách sa NotepadEX opýta vás</td><td></td></tr>
+<tr><td><code>list_commands</code></td><td>Príkazy ponúk s ich názvami</td><td></td></tr>
+<tr><td><code>replace_text</code></td><td>Nahradí presný úsek textu raz alebo všade</td><td>áno</td></tr>
+<tr><td><code>insert_text</code></td><td>Vloží text na miesto kurzora alebo na riadok a stĺpec</td><td>áno</td></tr>
+<tr><td><code>replace_selection</code></td><td>Nahradí vybraný text</td><td>áno</td></tr>
+<tr><td><code>set_document_text</code></td><td>Nahradí celý text</td><td>áno</td></tr>
+<tr><td><code>save_document</code></td><td>Uloží, alebo uloží pod cestou</td><td>áno</td></tr>
+<tr><td><code>run_command</code></td><td>Spustí príkaz ponuky na aktívnom dokumente</td><td>áno</td></tr>
+</tbody>
+</table>
+<p>Každá úprava, ktorú Claude urobí, je jeden krok späť: <kbd>Ctrl+Z</kbd> ju vráti. Nič sa nezapíše na disk, kým Claude nezavolá <code>save_document</code> alebo kým neuložíte vy.</p>
+
+<h2 id="troubleshooting">Ak sa nepripojí</h2>
+<ul>
+<li>Skontrolujte, či stránka hlási, že server je zapnutý. <b>Cannot listen on port</b> znamená, že port má obsadený iný program alebo iný NotepadEX: vyberte iný a aktualizujte adresu vo svojom klientovi.</li>
+<li>Claude Code musí bežať na tom istom počítači ako NotepadEX.</li>
+<li>Pri Claude Desktop skontrolujte, či cesta v konfigurácii vedie tam, kde je NotepadEX nainštalovaný, a po jej úprave Claude Desktop reštartujte.</li>
+</ul>

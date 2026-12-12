@@ -1,0 +1,29 @@
+<!--
+title: Întrebări frecvente
+nav: Întrebări frecvente
+seo: Întrebări frecvente despre NotepadEX
+description: Răspunsuri la întrebările uzuale despre NotepadEX: legătura cu Notepad++, cât costă, pe ce sisteme rulează, module, confidențialitate, AI și ajutor.
+-->
+<p>Răspunsuri scurte la întrebările puse cel mai des. Pentru orice altceva, <a href="{{newissue}}">deschide un issue</a> și îți vom răspunde.</p>
+
+<h2 id="about">Despre NotepadEX</h2>
+<details class="faq"><summary>Ce este NotepadEX?</summary><p>O reconstrucție a Notepad++ în Rust, făcută ca să poată fi extinsă. Păstrează meniurile, dialogurile, setările și scurtăturile din Notepad++, rulează pe Windows, macOS, Linux și în browser și adaugă ce au editoarele mai noi: o paletă de comenzi, servere de limbaj, git, un terminal, extensii Zed și un server MCP pentru asistenții AI.</p></details>
+<details class="faq"><summary>Este NotepadEX făcut de echipa Notepad++?</summary><p>Nu. NotepadEX este un proiect independent. Refolosește resursele open-source ale Notepad++, cum ar fi traducerile și temele, sub licența GNU GPL, și menționează Notepad++ în caseta Despre.</p></details>
+<details class="faq"><summary>Este NotepadEX gratuit?</summary><p>Da. NotepadEX este software liber sub Licența Publică Generală GNU, versiunea 3. Nu există o ediție plătită și nici cont.</p></details>
+<details class="faq"><summary>Pe ce sisteme rulează?</summary><p>Windows (x64), macOS (Apple silicon și Intel), Linux și orice browser modern, prin aplicația web de la notepadex.com/app. Vezi <a href="/docs/getting-started/install/">Instalează NotepadEX</a>.</p></details>
+<details class="faq"><summary>Îmi pot folosi setările din Notepad++?</summary><p>Da. NotepadEX citește fișierele Notepad++: config.xml, shortcuts.xml, stylers.xml, teme, sesiuni și spații de lucru. Vezi <a href="/docs/getting-started/coming-from-notepad-plus-plus/">Vii de la Notepad++</a>.</p></details>
+
+<h2 id="features">Funcții</h2>
+<details class="faq"><summary>Funcționează modulele Notepad++?</summary><p>Pe Windows, NotepadEX încarcă DLL-urile de module Notepad++, iar administratorul de module le instalează. Pe macOS și Linux nu pot rula, dar MIME Tools, Converter și NppExport sunt incluse, iar extensiile Zed acoperă mare parte din rest. Vezi <a href="/docs/extensions/notepad-plus-plus-plugins/">Modulele Notepad++</a>.</p></details>
+<details class="faq"><summary>Are NotepadEX AI?</summary><p>NotepadEX nu are un chat propriu. Serverul MCP inclus, oprit până când îl pornești, le permite lui Claude Code, Claude Desktop, Cursor, Copilot și altor asistenți să citească și să editeze documentele tale deschise. Vezi <a href="/docs/integrations/claude-mcp/">Conectează Claude</a>.</p></details>
+<details class="faq"><summary>Pot deschide fișiere foarte mari?</summary><p>Da. Preferințe &gt; Performanță dezactivează funcțiile costisitoare pentru fișierele peste o dimensiune pe care o alegi, ca în Notepad++, așa că jurnalele mari se deschid și se derulează repede.</p></details>
+<details class="faq"><summary>Aplicația web îmi încarcă fișierele pe un server?</summary><p>Nu. Aplicația web rulează în întregime în browserul tău. Fișierele pe care le deschizi rămân pe dispozitivul tău, iar filele sunt păstrate în spațiul de stocare al browserului. Doar sincronizarea Dropbox, dacă o activezi, trimite documente, și numai în propriul tău Dropbox.</p></details>
+
+<h2 id="privacy">Confidențialitate</h2>
+<details class="faq"><summary>Colectează NotepadEX date despre mine?</summary><p>Nu. Nu există telemetrie și nici cont. NotepadEX contactează GitHub ca să verifice dacă există o versiune nouă, plus serviciile pe care le configurezi tu, cum ar fi Dropbox, GitHub Gist, un webhook de chat sau descărcarea unui server de limbaj.</p></details>
+<details class="faq"><summary>Cine poate accesa serverul MCP?</summary><p>Doar programele de pe propriul tău calculator. Este oprit implicit, ascultă doar pe 127.0.0.1 și refuză cererile venite de la pagini web. Poți, de asemenea, să le permiți asistenților doar să citească documentele, nu să le modifice.</p></details>
+
+<h2 id="support">Asistență</h2>
+<details class="faq"><summary>Cum obțin ajutor?</summary><p>Deschide un issue nou pe GitHub și îți vom răspunde. Issue-urile GitHub sunt principala sursă de asistență pentru NotepadEX. Vezi <a href="/docs/help/get-help/">Obține ajutor</a>.</p></details>
+<details class="faq"><summary>Cum propun o funcție sau trimit feedback?</summary><p>Alege ? &gt; Submit Feedback... în NotepadEX sau deschide o cerere de funcție pe GitHub.</p></details>
+<details class="faq"><summary>Cum pot ajuta?</summary><p>Raportează bug-uri, propune funcții, tradu sau trimite un pull request. Codul este pe <a href="{{repo}}">GitHub</a>.</p></details>

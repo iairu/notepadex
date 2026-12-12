@@ -1,0 +1,302 @@
+title: Confronto delle funzionalità
+summary: NotepadEX confrontato funzione per funzione con Notepad++, VS Code, Zed, Sublime Text, Blocco note di Windows, Obsidian, OneNote, Typora e Logseq.
+seotitle: NotepadEX a confronto con VS Code, Zed, Obsidian e OneNote
+updated: 2026-12-11
+wide: yes
+---
+<style>
+@font-face{font-family:"Hanken Grotesk";font-style:normal;font-weight:400;font-display:swap;src:url("/fonts/hanken-grotesk-latin-400-normal.woff2") format("woff2")}
+@font-face{font-family:"Hanken Grotesk";font-style:normal;font-weight:500;font-display:swap;src:url("/fonts/hanken-grotesk-latin-500-normal.woff2") format("woff2")}
+@font-face{font-family:"Hanken Grotesk";font-style:normal;font-weight:700;font-display:swap;src:url("/fonts/hanken-grotesk-latin-700-normal.woff2") format("woff2")}
+@font-face{font-family:"Hanken Grotesk";font-style:normal;font-weight:800;font-display:swap;src:url("/fonts/hanken-grotesk-latin-800-normal.woff2") format("woff2")}
+.cmp{color-scheme:light dark;--bg:light-dark(#fff,#1a1a19);--ink:light-dark(#111,#ecebe6);--dim:light-dark(#5b5b57,#a8a7a0);--con:light-dark(#d8d8d4,#34342f);--con2:light-dark(#efefec,#24241f);--line:light-dark(#111,#ecebe6);--y:#ffe600;--yb:light-dark(#fff8b8,#3a3510)}
+.cmp *{box-sizing:border-box;min-width:0}
+.cmp{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Hanken Grotesk",system-ui,sans-serif;overflow-x:clip}
+.cmp .band{padding-block:clamp(24px,4vw,56px);padding-inline:max(5vw,16px)}
+.cmp .wrap{max-width:1240px;margin:0 auto}
+.cmp h1{font-size:clamp(32px,4.4vw,50px);line-height:1.05;letter-spacing:-.02em;margin:0 0 14px;font-weight:800;text-wrap:balance;max-width:26ch}
+.cmp h2{font-size:26px;line-height:1.1;letter-spacing:-.01em;margin:0 0 8px;font-weight:800}
+.cmp h3{font-size:17px;margin:24px 0 8px;font-weight:700}
+.cmp p{margin:0 0 12px;max-width:72ch}
+.cmp a{color:inherit}
+.cmp .proj{display:inline-block;background:var(--y);color:#111;padding:6px 10px;font-size:15px;margin:0 0 14px}
+.cmp .lede{font-size:18px;max-width:80ch}
+.cmp .top{border-top:6px solid var(--line)}
+.cmp .figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(11em,1fr));border-top:1px solid var(--line);border-bottom:1px solid var(--line);margin-top:22px}
+.cmp .fg{padding:14px 16px 14px 0}
+.cmp .fg b{display:block;font-size:clamp(28px,3.4vw,40px);line-height:1;font-weight:800;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.cmp .fg span{display:block;margin-top:6px;font-size:14px;color:var(--dim)}
+.cmp .fg.hi b{background:var(--y);color:#111;display:inline-block;padding:2px 6px}
+.cmp .scroll{overflow-x:auto}
+.cmp .heat{border-collapse:collapse;margin-top:26px;width:100%;font-size:14px}
+.cmp .heat th{font-weight:700;font-size:13px;padding:6px 4px;text-align:center;vertical-align:bottom;line-height:1.2}
+.cmp .heat th.ar{text-align:left;font-weight:500;color:var(--dim);white-space:nowrap;padding-right:12px}
+.cmp .heat td{padding:2px;text-align:center}
+.cmp .heat button{all:unset;cursor:pointer;display:block;font-weight:700;text-align:left;white-space:nowrap;padding:6px 12px 6px 0}
+.cmp .heat button:hover,.cmp .heat button:focus-visible{text-decoration:underline}
+.cmp .heat button:focus-visible{outline:2px solid var(--ink)}
+.cmp .hc{display:block;min-width:52px;height:34px;line-height:34px;font-variant-numeric:tabular-nums;font-size:13px}
+.cmp .heat .ex{background:var(--yb)}
+.cmp .heat th.ex{background:var(--y);color:#111}
+.cmp .heat tr.all td,.cmp .heat tr.all th{border-top:2px solid var(--line);padding-top:6px}
+.cmp .key{display:flex;flex-wrap:wrap;gap:6px 20px;font-size:14px;color:var(--dim);margin-top:12px}
+.cmp .g{display:inline-block;width:14px;height:14px;vertical-align:-2px;flex:none}
+.cmp .g.y{background:var(--ink)}
+.cmp .g.p{background:repeating-linear-gradient(135deg,var(--ink) 0 2px,transparent 2px 6px);box-shadow:inset 0 0 0 1.5px var(--ink)}
+.cmp .g.x{box-shadow:inset 0 0 0 1.5px var(--ink);position:relative}
+.cmp .g.x::after{content:"+";position:absolute;inset:0;font:700 13px/14px system-ui;text-align:center}
+.cmp .g.n{width:10px;height:2px;background:var(--dim);vertical-align:4px;margin-inline:2px}
+.cmp .key .g{margin-right:6px}
+.cmp .ctl{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:8px 0 6px}
+.cmp .ctl button,.cmp .ctl input{font:inherit;font-size:16px;min-height:44px;padding:0 14px;border:1.5px solid var(--ink);background:var(--bg);color:var(--ink);cursor:pointer}
+.cmp .ctl button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.cmp .ctl input{cursor:text;flex:1 1 14em;max-width:22em}
+.cmp .ctl button:focus-visible,.cmp .ctl input:focus-visible{outline:3px solid var(--y);outline-offset:1px}
+.cmp .cnt{font-size:14px;color:var(--dim)}
+.cmp .sec{border-top:6px solid var(--line);margin-top:36px;padding-top:16px}
+.cmp .mx{border-collapse:separate;border-spacing:0;font-size:14px;width:100%}
+.cmp .mx th,.cmp .mx td{border-bottom:1px solid var(--con);padding:8px 8px;vertical-align:top;background:var(--bg)}
+.cmp .mx thead th{position:sticky;top:0;z-index:2;font-size:13px;text-align:left;border-bottom:1.5px solid var(--line);vertical-align:bottom;line-height:1.25}
+.cmp .mx thead th small{display:block;font-weight:400;color:var(--dim);font-size:12.5px}
+.cmp .mx th.f,.cmp .mx td.f{position:sticky;left:0;z-index:1;min-width:13em;max-width:16em;font-weight:700;border-right:1px solid var(--con)}
+.cmp .mx thead th.f{z-index:3}
+.cmp .mx td.c{min-width:8.4em;max-width:11em}
+.cmp .mx .ex{background:var(--yb)}
+.cmp .mx thead th.ex{background:var(--y);color:#111}
+.cmp .mx thead th.ex small{color:#333}
+.cmp .mx tr.cat th{background:var(--con2);text-align:left;font-size:15px;font-weight:800;padding:10px 8px;position:sticky;left:0}
+.cmp .c .g{margin-top:2px}
+.cmp .c em{display:block;font-style:normal;font-size:13px;color:var(--dim);line-height:1.35;margin-top:3px}
+.cmp .mx tbody tr:hover td{background:var(--con2)}
+.cmp .mx tbody tr:hover td.ex{background:var(--yb)}
+.cmp table.gp{border-collapse:collapse;width:100%;font-size:15px}
+.cmp .gp th{text-align:left;font-size:13px;color:var(--dim);font-weight:500;border-bottom:1px solid var(--line);padding:6px 10px 6px 0}
+.cmp .gp td{vertical-align:top;padding:9px 10px 9px 0;border-bottom:1px solid var(--con)}
+.cmp .gp td.f{font-weight:700;width:28%}
+.cmp .gp td.st{white-space:nowrap;width:7em}
+.cmp .gp td.e{width:3.5em;font-variant-numeric:tabular-nums}
+.cmp code{font-size:13px;overflow-wrap:anywhere;color:var(--dim)}
+.cmp .ev{display:block;margin-top:3px}
+.cmp .empty{padding:16px 0;color:var(--dim)}
+.cmp .cols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:28px}
+.cmp .closed{background:var(--con2);padding:16px 18px}
+.cmp .closed li{margin-bottom:6px}
+.cmp .foot{background:var(--con)}
+.cmp .foot p,.cmp .foot li{font-size:15px}
+.cmp .foot ul{padding-left:18px;max-width:82ch}
+@media(max-width:760px){.cmp .cols{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.cmp .mx th.f,.cmp .mx td.f{min-width:9.5em;max-width:10.5em}
+.cmp .mx td.c{min-width:7.2em}
+.cmp table.gp{font-size:14px}
+.cmp .stack thead{display:none}
+.cmp .stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--con)}
+.cmp .stack td{display:block;border:0;padding:2px 0;width:auto!important}}
+[data-theme=night] .cmp{color-scheme:dark}[data-theme=day] .cmp{color-scheme:light}
+.cmp{margin-top:calc(-1 * var(--space-6));margin-bottom:calc(-1 * var(--space-6))}
+.cmp th,.cmp td{font-family:inherit;letter-spacing:normal;text-transform:none;line-height:inherit}
+.cmp .heat th,.cmp .mx thead th{line-height:1.25}
+.cmp li::marker{color:var(--dim)}
+.cmp code{background:none;padding:0;font-family:var(--font-mono)}
+.cmp .band{padding-inline:clamp(16px,3vw,40px)}
+.cmp a:hover{color:var(--ink)}
+@media(max-width:860px){.cmp{margin-top:0;margin-inline:calc(-1 * var(--space-3))}}
+</style>
+<div class="cmp">
+<div class="band top"><div class="wrap">
+<h1 id="top-title">NotepadEX è terzo, subito dietro VS Code e Zed, finché non arrivano documentazione, integrazioni e assistente Ollama della v0.2.9</h1>
+<p class="lede">Rispetto a Notepad++ e Sublime Text, NotepadEX ha quasi tutto, più un'app web, una palette dei comandi, i language server e la sincronizzazione con Dropbox. Da questa settimana ha anche un terminale, git nel margine e un pannello Git, una vista di confronto affiancata, i breadcrumb, un debugger per i debug adapter delle estensioni Zed, il supporto a WSL, un visualizzatore di immagini, un'anteprima Markdown, i task di Zed con un ▶ accanto ai test e a <code>main</code>, Prettier e comandi di formattazione, una cronologia locale di ogni salvataggio, tutte le opzioni da riga di comando di Notepad++ e un server MCP integrato con cui Claude e altri agenti IA possono lavorare nei documenti aperti. Zed e VS Code restano avanti su chat e completamenti IA, SSH e container, e su debugger e git più completi. Le app per note (Obsidian, OneNote, Logseq, Typora) sono strumenti di un altro tipo: testo formattato, link tra note e modifica delle tabelle sono le funzioni che NotepadEX non ha affatto. Sei nuove righe coprono ciò che aggiunge la v0.2.9: documentazione online con ricerca, documentazione in molte lingue, segnalazione di un problema dall'app, collegamenti ad altre app e servizi, modelli locali tramite Ollama e IA che crea nuovi file. Sono segnate come si trovano oggi su <code>develop</code>; con tutte queste, NotepadEX tornerebbe primo.</p>
+<div class="figs" id="figs"></div>
+<div class="scroll"><table class="heat" id="heat" aria-label="Quota di ogni area integrata, per prodotto"></table></div>
+<div class="key"><span>Ogni cella: quota delle funzioni di quell'area integrate (parziale vale metà; i plugin non contano). Fai clic su un'area per andarci.</span></div>
+</div></div>
+
+<div class="band" style="padding-top:0"><div class="wrap">
+<section class="sec" id="matrix">
+<h2>La matrice completa</h2>
+<div class="key"><span><i class="g y"></i>Integrata</span><span><i class="g p"></i>Parziale</span><span><i class="g x"></i>Tramite un plugin o un'estensione</span><span><i class="g n"></i>Non disponibile</span></div>
+<div class="ctl" role="group" aria-label="Filtri">
+<button data-k="grp" data-v="" aria-pressed="true">Tutti i prodotti</button>
+<button data-k="grp" data-v="code" aria-pressed="false">Editor di codice</button>
+<button data-k="grp" data-v="note" aria-pressed="false">App per note</button>
+<button data-k="lack" data-v="1" aria-pressed="false">Dove NotepadEX è carente</button>
+<input id="q" type="search" placeholder="Cerca funzioni…" aria-label="Cerca funzioni">
+</div>
+<div class="cnt" id="cnt"></div>
+<div class="scroll" id="mxw" style="max-height:80vh;overflow:auto"><table class="mx" id="mx"></table></div>
+</section>
+
+<section class="sec" id="register">
+<h2>Le lacune aperte di NotepadEX</h2>
+<p>Ogni funzione che a NotepadEX manca ancora o che ha realizzato solo in parte, rispetto a Notepad++ e a Zed, con il suo stato e un impegno indicativo: S fino a un giorno, M qualche giorno, L da una a tre settimane, XL un mese o più.</p>
+<div class="cols">
+<div><div class="ctl" role="group" aria-label="Filtro dell'elenco">
+<button data-r="" aria-pressed="true">Entrambi</button><button data-r="np" aria-pressed="false">Notepad++</button><button data-r="zed" aria-pressed="false">Zed</button></div>
+<div class="cnt" id="rcnt"></div></div>
+</div>
+<div id="reg"></div>
+</section>
+</div></div>
+
+<div class="band foot"><div class="wrap">
+<h2>Perché questi prodotti, e come è stato verificato</h2>
+<ul>
+<li><b>Notepad++ e Zed</b> sono i due prodotti da cui NotepadEX effettua il porting; le loro colonne e l'elenco delle lacune aperte derivano dal loro codice sorgente e da quello di NotepadEX.</li>
+<li><b>VS Code</b> è l'editor con cui la maggior parte delle persone confronterebbe NotepadEX; <b>Sublime Text</b> è il più vicino nello spirito: nativo, veloce e a pagamento. Il <b>Blocco note di Windows</b> ora ha schede, formattazione Markdown, tabelle e strumenti di testo con IA.</li>
+<li><b>Obsidian</b> e <b>OneNote</b> sono le app per note più conosciute. <b>Typora</b> è il riferimento per scrivere Markdown in modo visuale, e <b>Logseq</b> è l'outliner open source con link e grafo.</li>
+<li>Esclusi: Notion (un database web, non un editor di file), Joplin (qui simile a Obsidian), Cursor e altri fork di VS Code, gli IDE JetBrains, Vim, Helix e Kate.</li>
+<li>La colonna di NotepadEX deriva dal suo codice sorgente all'11 dicembre 2026, su <code>develop</code> dopo la PR 139. Le righe della v0.2.9 (documentazione, integrazioni, feedback e assistente Ollama) mostrano ciò che è stato unito, e cambiano man mano che quel lavoro arriva. Le altre colonne derivano dalle note di rilascio e dalla documentazione dei produttori a dicembre 2026; i segni per gli screen reader e per alcune funzioni disponibili solo tramite plugin sono una valutazione ragionata, non un test.</li>
+<li>Versioni: VS Code 1.150, Sublime Text build 4213, Zed 1.x, Blocco note di Windows 11, Obsidian 1.14, OneNote per Microsoft 365, Typora 1.14, Logseq 0.10 e la beta database 2.0 dove indicato.</li>
+<li>Fonti: <a href="https://zed.dev/blog/zed-1-0">Zed è alla 1.0</a>, <a href="https://zed.dev/docs/feedback-and-support">Feedback e supporto di Zed</a>, <a href="https://code.visualstudio.com/docs/agent-customization/model-providers">Fornitori di modelli e modelli locali in VS Code</a>, <a href="https://obsidian.md/help/translations">Traduzioni della guida di Obsidian</a>, <a href="https://code.visualstudio.com/updates/archive">Note di rilascio di VS Code</a>, <a href="https://alternativeto.net/news/2026/9/sublime-text-build-4213-brings-python-3-14-support-and-syntax-highlighting-improvements/">Sublime Text build 4213</a>, <a href="https://blogs.windows.com/windows-insider/2026/01/21/notepad-and-paint-updates-begin-rolling-out-to-windows-insiders/">Blocco note, gennaio 2026</a>, <a href="https://www.windowslatest.com/2026/01/16/windows-11s-notepad-create-a-table-feature-is-now-available-along-with-ai-streaming-results">Tabelle nel Blocco note</a>, <a href="https://obsidian.md/changelog/2026-02-10-desktop-v1.12.0/">Obsidian 1.12</a>, <a href="https://obsidian.md/changelog/2026-09-29-desktop-v1.14.3/">Obsidian 1.14.3</a>, <a href="https://www.hubsite365.com/en-ww/crm-pages/7-new-features-in-microsoft-onenote-for-2026.htm">OneNote nel 2026</a>, <a href="https://support.typora.io/What's-New-1.14/">Typora 1.14</a>, <a href="https://discuss.logseq.com/t/logseq-db-changelog/30013?page=2">Changelog di Logseq DB</a>.</li>
+</ul>
+</div></div>
+<noscript><p class="band">Le tabelle di confronto richiedono JavaScript.</p></noscript>
+</div>
+<script>
+{
+const P=[["ex","NotepadEX","11 dic 2026","code"],["np","Notepad++","8.9.9","code"],["zd","Zed","1.x","code"],["vs","VS Code","1.150","code"],["st","Sublime Text","build 4213","code"],["nt","Notepad","Windows 11","note"],["ob","Obsidian","1.14","note"],["on","OneNote","Microsoft 365","note"],["ty","Typora","1.14","note"],["lq","Logseq","0.10 / 2.0 beta","note"]];
+const K=P.map(p=>p[0]);
+// codes in product order: ex np zd vs st nt ob on ty lq ; y built in, p partial, x plugin, n none
+const M=[
+["Piattaforma e prezzo","Windows","yyyyyyyyyy",{}],
+["Piattaforma e prezzo","macOS","ynyyynyyyy",{np:"Solo tramite Wine",nt:"Solo Windows"}],
+["Piattaforma e prezzo","Linux","ynyyynynyy",{np:"Solo tramite Wine",on:"Solo OneNote sul web"}],
+["Piattaforma e prezzo","Funziona in un browser","ynnynnnynp",{ex:"App web su notepadex.com, installabile, funziona offline",vs:"vscode.dev e github.dev",on:"OneNote sul web",lq:"Demo web; l'app desktop è quella principale"}],
+["Piattaforma e prezzo","Telefono e tablet","pnnnnnyyny",{ex:"L'app web si installa sulla schermata Home di un telefono"}],
+["Piattaforma e prezzo","Open source","yyypnnnnny",{ex:"GPL-3.0",np:"GPL-3.0",zd:"GPL-3.0 e AGPL",vs:"Code - OSS è MIT; la build di Microsoft no",lq:"AGPL-3.0"}],
+["Piattaforma e prezzo","Gratuito","yyyypyyyny",{zd:"I piani IA sono a pagamento",st:"Valutazione illimitata; licenza 99 USD",nt:"Gli strumenti IA richiedono un account Microsoft",ob:"Sync e Publish sono a pagamento",on:"Copilot richiede Microsoft 365",ty:"14,99 USD dopo una prova di 15 giorni"}],
+["Piattaforma e prezzo","App nativa, non Electron","yyynyynynn",{ex:"Rust ed egui",zd:"Rust, interfaccia disegnata dalla GPU",vs:"Electron",ob:"Electron",ty:"Electron",lq:"Electron"}],
+["Piattaforma e prezzo","Portable, senza installazione","yynyynnnnn",{vs:"Modalità portable dallo zip"}],
+
+["Modifica","Schede","yyyyyyyppx",{on:"Schede di sezione; una pagina alla volta",ty:"Schede delle finestre solo su macOS",lq:"Plugin Tabs"}],
+["Modifica","Viste divise","ppyyynynnp",{ex:"Due viste, come in Notepad++",np:"Due viste",lq:"Le pagine si aprono nella barra laterale destra"}],
+["Modifica","Evidenziazione della sintassi","yyyyynpnpp",{ex:"Tutti i 92 linguaggi di Notepad++, più le grammatiche delle estensioni",ob:"Solo blocchi di codice",ty:"Solo blocchi di codice",lq:"Solo blocchi di codice"}],
+["Modifica","Cursori multipli","yyyyynynnn",{ob:"Alt+clic"}],
+["Modifica","Selezione a colonne (rettangolare)","yyyyynnnnn",{}],
+["Modifica","Trova e sostituisci con espressioni regolari","yyyyynpnyn",{ex:"Formato di sostituzione di Boost: cambi di maiuscole \\U \\L \\E e condizionali (?1yes:no)",nt:"Trova e sostituisci semplice",ob:"Regex nella ricerca, niente sostituzione con regex"}],
+["Modifica","Cerca nei file o tra le note","yyyyynyyyy",{}],
+["Modifica","Raggruppamento","pyyyynypny",{ex:"Da graffe, tag e rientro; nessun raggruppamento specifico per linguaggio",ob:"Titoli ed elenchi",on:"Comprime i livelli della struttura",lq:"Comprime i blocchi"}],
+["Modifica","Registrazione di macro","yynxynnnnn",{st:"Registra e salva macro"}],
+["Modifica","Tasti in stile Vim","nnyxynynnn",{st:"Modalità Vintage, integrata",ob:"Modalità Vim nelle impostazioni"}],
+["Modifica","Controllo ortografico","xxxxyyyyyy",{ex:"DSpellCheck da Gestione plugin, solo Windows; non testato",np:"Plugin DSpellCheck, proposto dal programma di installazione",zd:"Estensioni con language server per il controllo ortografico"}],
+["Modifica","Codifiche e fine riga","yypyypnnpn",{ex:"Il menu Formato completo; il rilevamento delle vecchie code page è parziale",nt:"ANSI, UTF-8 e UTF-16",ob:"Solo Markdown UTF-8"}],
+["Modifica","Confronto tra due file","yxyypnnnnn",{ex:"Visualizza > Compare: affiancato con modifiche parola per parola, rispetto a un altro documento, al file salvato, agli appunti o all'ultimo commit",np:"Plugin ComparePlus",zd:"Vista diff",st:"Diff git nel margine; diff completo in Sublime Merge"}],
+["Modifica","Minimappa o mappa documento","yyyyynnnnn",{}],
+["Modifica","Palette dei comandi","ynyyynynny",{ex:"Trova anche ogni controllo delle Preferenze"}],
+["Modifica","Seguire un file mentre cresce (tail -f)","yynnnnnnnn",{}],
+
+["Strumenti per il codice","Completamento di parole e funzioni","yyyyynnnnn",{}],
+["Strumenti per il codice","Language server: definizione, riferimenti, rinomina, hover","yxyyxnnnnn",{ex:"70 server noti, installati come in Zed; solo desktop",np:"Plugin LSP della comunità",st:"Pacchetto LSP"}],
+["Strumenti per il codice","Diagnostica e correzioni rapide","yxyyxnnnnn",{ex:"Tramite i language server"}],
+["Strumenti per il codice","Struttura o elenco funzioni","yyyyynynyp",{ex:"Elenco funzioni, breadcrumb e @ nella palette, dall'albero sintattico o dai language server",ob:"Struttura dei titoli",ty:"Pannello della struttura",lq:"La pagina stessa è una struttura"}],
+["Strumenti per il codice","Breadcrumb","ynyynnnnnn",{ex:"Percorso ed elementi della struttura intorno al cursore, sopra ogni vista"}],
+["Strumenti per il codice","Formattazione","yxyyxnnnnn",{ex:"Prettier, comandi di formattazione da settings.json, language server, formattazione al salvataggio"}],
+["Strumenti per il codice","Eseguire comandi e task di build","ypyyynnnnn",{ex:"tasks.json, ▶ accanto a test e main, menu Esegui",np:"Menu Esegui",st:"Build system"}],
+["Strumenti per il codice","Debugger","pnyynnnnnn",{ex:"Debug adapter delle estensioni Zed: breakpoint, esecuzione passo passo, stack di chiamate, variabili"}],
+["Strumenti per il codice","Terminale integrato","yxyyxnnnnn",{ex:"Visualizza > Terminal: la tua shell in uno pseudo-terminale (ConPTY su Windows), colori e programmi a schermo intero; solo desktop",np:"Console NppExec",st:"Pacchetto Terminus"}],
+["Strumenti per il codice","Git","pnyypnxnnp",{ex:"Righe modificate nel margine, branch nella barra di stato, un pannello Git per stage, commit, pull e push, diff, blame e cronologia di un file; niente selettore di branch né strumento di merge",st:"Diff nel margine e stato; Sublime Merge per il resto",ob:"Plugin Obsidian Git",lq:"Commit automatico facoltativo"}],
+["Strumenti per il codice","Sviluppo remoto (SSH, container)","pnyynnnnnn",{ex:"Solo WSL: git, language server e shell girano dentro la distro; niente SSH né container"}],
+
+["IA","Completamenti mentre scrivi","nnyynnxnnn",{zd:"Edit predictions",vs:"GitHub Copilot",ob:"Plugin della comunità"}],
+["IA","Chat e agenti","pnyynnxynx",{ex:"Nessuna chat propria; un server MCP integrato (disattivato finché non lo attivi) permette a Claude Code, Claude Desktop e altri agenti di leggere e modificare i documenti aperti",zd:"Pannello agente e agenti esterni",vs:"Modalità agente di Copilot",on:"Copilot in OneNote"}],
+["IA","Riscrivere e riassumere testo","nnyynyxynx",{nt:"Scrivi, Riscrivi e Riassumi",on:"Copilot"}],
+["IA","Modelli locali (Ollama)","nxyyxpxnnx",{ex:"Non ancora; un assistente Ollama è in lavorazione per la v0.2.9",np:"Plugin IA di terze parti",zd:"Ollama e LM Studio come fornitori di modelli",vs:"Ollama tramite Manage Models",st:"Pacchetti di terze parti",nt:"Modelli sul dispositivo nei PC Copilot+; nessuna scelta del modello",ob:"Plugin della comunità",lq:"Plugin"}],
+["IA","L'IA crea nuovi file","pnyynnxnnn",{ex:"Gli agenti collegati tramite il server MCP possono aprire nuovi documenti (new_document); ancora nessun assistente proprio",zd:"L'agente crea e modifica file",vs:"La modalità agente crea e modifica file",ob:"Plugin della comunità"}],
+
+["Note e documenti","Testo formattato o Markdown dal vivo","nnnnnpyyyy",{nt:"Formattazione Markdown con una barra degli strumenti",ob:"Live Preview",ty:"Markdown WYSIWYG senza interruzioni"}],
+["Note e documenti","Anteprima Markdown","yxyyxyynyy",{ex:"Pannello di anteprima dal vivo, desktop e app web; le caselle delle attività si possono spuntare; niente immagini né formule",np:"Plugin MarkdownViewer++",zd:"Scheda di anteprima",vs:"Scheda di anteprima"}],
+["Note e documenti","Tabelle","nnnnnyyyyy",{nt:"Inserisci tabella, da gennaio 2026",ob:"Modifica delle tabelle in Live Preview",lq:"Viste a tabella dei blocchi con tag nella 2.0"}],
+["Note e documenti","Immagini nel documento","pnpppnyyyy",{ex:"Scheda visualizzatore di immagini con zoom, SVG compreso",zd:"Scheda visualizzatore di immagini",vs:"Scheda visualizzatore di immagini",st:"Scheda visualizzatore di immagini"}],
+["Note e documenti","Formule e diagrammi","nnppnnypyp",{zd:"Mermaid nell'anteprima Markdown",vs:"Formule nell'anteprima; Mermaid tramite estensione",ob:"LaTeX e Mermaid",on:"Editor di equazioni e formule a mano",ty:"MathJax 4 e Mermaid 11",lq:"LaTeX; diagrammi tramite plugin"}],
+["Note e documenti","Link tra note e backlink","nnnnnnypny",{on:"Link [[Pagina]], niente backlink"}],
+["Note e documenti","Vista a grafo","nnnnnnynny",{}],
+["Note e documenti","Tag, proprietà e query","nnnnnnypny",{ob:"Proprietà e Bases (viste database)",on:"Tag delle note e riepilogo dei tag",lq:"Tag, proprietà e query"}],
+["Note e documenti","Note giornaliere e modelli","nnnnnnyyny",{on:"Modelli di pagina",lq:"Diari"}],
+["Note e documenti","Canvas o pagina libera","nnnnnnyynp",{ob:"Canvas",on:"Ogni pagina è libera",lq:"Lavagne nella versione basata su file"}],
+["Note e documenti","Penna, registrazione audio e OCR","nnnnnnxynn",{on:"Penna e riproduzione dell'inchiostro, audio, testo dalle immagini"}],
+["Note e documenti","Web clipper","nnnnnnyynn",{}],
+["Note e documenti","Stampa o esportazione in PDF","pynxxyyyyy",{ex:"Pagina di stampa nel browser; NppExport in HTML e RTF",np:"Stampa nativa e NppExport",ty:"PDF, HTML, Word e altro"}],
+
+["File, sincronizzazione e cronologia","Albero di cartelle o progetto","yyyyynyyyp",{ex:"Cartella come Area di Lavoro e Pannelli Progetti",on:"Blocchi appunti e sezioni",lq:"Elenco di tutte le pagine"}],
+["File, sincronizzazione e cronologia","Creare, rinominare ed eliminare nell'albero","ynyyynyyyy",{ex:"Cartella come Area di Lavoro: nuovo file o cartella, rinomina, eliminazione nel Cestino, colori git",np:"Cartella come Area di Lavoro permette solo di sfogliare"}],
+["File, sincronizzazione e cronologia","Conserva il lavoro non salvato tra un avvio e l'altro","yyyyyyyypy",{ty:"Il salvataggio automatico è un'impostazione"}],
+["File, sincronizzazione e cronologia","Sincronizzazione dei documenti tra dispositivi","pnnnnnyynp",{ex:"Dropbox: i documenti aperti, desktop e web",vs:"Solo Settings Sync",ob:"Obsidian Sync (a pagamento) o qualsiasi sincronizzazione di cartelle",on:"OneDrive",lq:"Sincronizzazione nella beta 2.0"}],
+["File, sincronizzazione e cronologia","Collaborazione in tempo reale","nnyxnnnynp",{zd:"Progetti e canali condivisi",vs:"Estensione Live Share",on:"Blocchi appunti condivisi",lq:"Nella beta 2.0"}],
+["File, sincronizzazione e cronologia","Cronologia delle versioni","ynpynnyypp",{ex:"Cronologia locale di ogni salvataggio (confronto, ripristino), più git: modifiche dall'ultimo commit, cronologia e blame di un file",zd:"Tramite git",vs:"Cronologia locale in Timeline",ob:"Recupero file; Sync conserva le versioni",on:"Versioni delle pagine",ty:"Dal sistema operativo",lq:"Tramite git o sincronizzazione"}],
+["File, sincronizzazione e cronologia","Note cifrate","nxnnnnpynp",{np:"Plugin NppCrypt",ob:"Sync è cifrato end-to-end",on:"Sezioni protette da password",lq:"Sincronizzazione cifrata nella 2.0"}],
+
+["Personalizzazione e accessibilità","Temi","yyyyypypyy",{nt:"Chiaro e scuro",on:"Chiaro e scuro"}],
+["Personalizzazione e accessibilità","Plugin o estensioni","yyyyynyppy",{ex:"Plugin DLL di Notepad++ su Windows, con Gestione plugin; estensioni Zed: temi, temi di icone, linguaggi, snippet, language server, slash command, context server MCP e debug adapter (tutti i 9 tipi)",on:"Componenti aggiuntivi COM, solo Windows desktop",ty:"Solo temi e CSS"}],
+["Personalizzazione e accessibilità","Riassegnazione delle scorciatoie","yyyyynynpy",{ty:"Tramite il file di configurazione"}],
+["Personalizzazione e accessibilità","Interfaccia tradotta","yynynyyyyy",{ex:"Circa 90 lingue, le traduzioni di Notepad++",zd:"Solo inglese",st:"Solo inglese"}],
+["Personalizzazione e accessibilità","Screen reader","pypynypypp",{ex:"L'editor espone le righe visibili sullo schermo"}],
+["Personalizzazione e accessibilità","Icona nell'area di notifica","yynnnnnnnn",{}],
+["Personalizzazione e accessibilità","Opzioni da riga di comando","yyyyynynpn",{ex:"Tutte le opzioni di Notepad++, più --diff",ob:"CLI dalla 1.12"}],
+
+["Aiuto e integrazioni","Documentazione online con ricerca","yyyyppyyyy",{ex:"notepadex.com/docs: 70 pagine con ricerca, selettore della piattaforma e screenshot; prima in inglese, traduzioni in arrivo",np:"npp-user-manual.org",st:"Pagine di riferimento senza casella di ricerca",nt:"Articoli del supporto Microsoft"}],
+["Aiuto e integrazioni","Documentazione in molte lingue","nnnnnyyypn",{ex:"Non ancora; la documentazione è prevista in 22 lingue",np:"Solo inglese",zd:"Solo inglese",vs:"Solo inglese; l'interfaccia è tradotta",nt:"Supporto Microsoft in molte lingue",ob:"Guida tradotta dalla comunità",on:"Supporto Microsoft in molte lingue",ty:"Inglese e cinese"}],
+["Aiuto e integrazioni","Segnalare un problema dall'app","ynyynynynn",{ex:"? > Submit Feedback... apre una nuova segnalazione su GitHub con la versione già compilata; le segnalazioni su GitHub sono il supporto",np:"Informazioni di debug da incollare in una segnalazione",zd:"Help > File Bug Report",vs:"Help > Report Issue",nt:"Invia feedback, tramite Hub di Feedback",on:"Guida > Feedback"}],
+["Aiuto e integrazioni","Collegamenti ad altre app e servizi","ynyynnxynx",{ex:"Preferenze > Integrations: Claude e altri sette client MCP, GitHub Gist, webhook di Slack, Discord, Mattermost e Google Chat, Dropbox; context server delle estensioni",zd:"Context server MCP, fornitori di IA e host git",vs:"Server MCP ed estensioni",ob:"Plugin della comunità",on:"Outlook, Teams e Power Automate",lq:"Plugin"}],
+];
+const R=M.map(([a,f,c,n],i)=>({i,a,f,c:[...c],n}));
+const cats=[...new Set(R.map(r=>r.a))];
+const W={y:1,p:.5,x:0,n:0},GL={y:"Integrata",p:"Parziale",x:"Plugin o estensione",n:"Non disponibile"};
+const esc=t=>String(t).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const slug=s=>"c-"+s.toLowerCase().replace(/[^\p{L}\p{M}\p{N}]+/gu,"-");
+const score=(rs,j)=>rs.reduce((t,r)=>t+W[r.c[j]],0)/rs.length;
+// figures
+const tot=K.map((_,j)=>score(R,j));
+const rank=[...tot].sort((a,b)=>b-a).indexOf(tot[0])+1;
+const lacks=R.filter(r=>r.c[0]!=="y"&&r.c.some((v,j)=>j&&v==="y")).length;
+const nr=R.filter(r=>r.a==="Note e documenti"),notesOnly=nr.filter(r=>r.c[0]==="n").length;
+document.getElementById("figs").innerHTML=[
+ ["hi",`${Math.round(tot[0]*100)}%`,"delle funzioni che NotepadEX ha integrate"],
+ ["",`${rank} su 10`,"la sua posizione secondo questa misura"],
+ ["",R.length,"funzioni confrontate, in "+cats.length+" aree"],
+ ["",lacks,"in cui un altro prodotto ce l'ha e NotepadEX no"],
+ ["",`${notesOnly} su ${nr.length}`,"funzioni per note e documenti che NotepadEX non ha affatto"]
+].map(([c,b,s])=>`<div class="fg ${c}"><b>${b}</b><span>${s}</span></div>`).join("");
+// heat grid
+const shade=v=>`background:color-mix(in srgb,var(--ink) ${Math.round(v*78)}%,transparent);color:${v>.55?"var(--bg)":"var(--ink)"}`;
+const hrow=(lab,rs,cls,btn)=>`<tr class="${cls}"><th class="ar" scope="row">${btn?`<button data-cat="${esc(lab)}">${esc(lab)}</button>`:esc(lab)}</th>`+K.map((k,j)=>{const v=score(rs,j);return `<td class="${k==="ex"?"ex":""}"><span class="hc" style="${shade(v)}" title="${esc(P[j][1])}: ${Math.round(v*100)}%">${Math.round(v*100)}</span></td>`}).join("")+`</tr>`;
+document.getElementById("heat").innerHTML=`<thead><tr><th class="ar">Area</th>${P.map(p=>`<th class="${p[0]==="ex"?"ex":""}">${esc(p[1])}</th>`).join("")}</tr></thead><tbody>`+
+ cats.map(c=>hrow(c,R.filter(r=>r.a===c),"",1)).join("")+hrow("Tutte le funzioni",R,"all",0)+`</tbody>`;
+// matrix
+const F={grp:"",lack:"",q:""};
+const mx=document.getElementById("mx"),cnt=document.getElementById("cnt");
+const render=()=>{
+ const cols=P.map((p,j)=>j).filter(j=>!F.grp||j===0||P[j][3]===F.grp);
+ const q=F.q.toLowerCase();
+ const vis=R.filter(r=>(!F.lack||(r.c[0]!=="y"&&r.c.some((v,j)=>j&&v==="y")))&&(!q||(r.a+" "+r.f+" "+Object.values(r.n).join(" ")).toLowerCase().includes(q)));
+ cnt.textContent=`${vis.length} di ${R.length} funzioni, ${cols.length} prodotti`;
+ let h=`<thead><tr><th class="f">Funzione</th>${cols.map(j=>`<th class="${K[j]==="ex"?"ex":""}">${esc(P[j][1])}<small>${esc(P[j][2])}</small></th>`).join("")}</tr></thead><tbody>`;
+ for(const c of cats){const rs=vis.filter(r=>r.a===c);if(!rs.length)continue;
+  h+=`<tr class="cat" id="${slug(c)}"><th colspan="${cols.length+1}">${esc(c)}</th></tr>`+rs.map(r=>`<tr><td class="f">${esc(r.f)}</td>${cols.map(j=>{const v=r.c[j],n=r.n[K[j]];return `<td class="c ${K[j]==="ex"?"ex":""}"><i class="g ${v}" role="img" aria-label="${GL[v]}" title="${GL[v]}"></i>${n?`<em>${esc(n)}</em>`:""}</td>`}).join("")}</tr>`).join("");}
+ mx.innerHTML=h+`</tbody>`+(vis.length?"":"");
+ if(!vis.length)mx.innerHTML=`<tbody><tr><td class="empty">Nessun risultato. Cancella la ricerca o il filtro.</td></tr></tbody>`;
+};
+const btns=[...document.querySelectorAll("#matrix .ctl button")];
+const sync=()=>btns.forEach(b=>b.setAttribute("aria-pressed",String(F[b.dataset.k]===b.dataset.v)));
+btns.forEach(b=>b.addEventListener("click",()=>{const k=b.dataset.k;F[k]=(k==="lack"&&F.lack)?"":b.dataset.v;sync();render()}));
+document.getElementById("q").addEventListener("input",e=>{F.q=e.target.value;render()});
+document.querySelectorAll("#heat button").forEach(b=>b.addEventListener("click",()=>{F.grp="";F.lack="";F.q="";document.getElementById("q").value="";sync();render();
+ const t=document.getElementById(slug(b.dataset.cat)),w=document.getElementById("mxw");
+ document.getElementById("matrix").scrollIntoView({behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth"});
+ if(t)w.scrollTop=t.offsetTop-40}));
+sync();render();
+
+// gap register, carried over and updated for PRs 72 to 77
+const D=[["np", "Impostazioni e persistenza", "La sessione conserva solo testo, cursore e codifica", "p", "M", "Una sessione completa conserva anche segnalibri, raggruppamenti, linguaggio, posizione di scorrimento, selezioni, la vista in cui si trova una scheda e lo stato di sola lettura. NotepadEX conserva nome, testo, codifica, fine riga, stato modificato e cursore.", ""], ["np", "Pagine delle Preferenze", "Varie: opzioni senza effetto", "s", "S", "Salvate ma senza effetto: tecnologia di rendering (GDI/DirectWrite), aggiornamento automatico all'uscita e Disattiva tutti i suoni (NotepadEX non ne riproduce). L'azione dell'area di notifica ora funziona.", ""], ["np", "File", "Stampa", "p", "M", "Apre una pagina di stampa nel browser, ora con modalità di colore, caratteri di intestazione e piè di pagina e numeri di pagina. Niente finestra di stampa nativa né scelta della stampante; Stampa subito fa lo stesso di Stampa.", ""], ["np", "File", "Richiesta di salvataggio", "p", "S", "Solo Sì / No / Annulla. La finestra di Notepad++ (IDD_DOSAVEORNOTBOX) aggiunge Sì a tutti e No a tutti quando si chiudono più documenti.", ""], ["np", "Modifica ed editor", "Inserimento di data e ora locali", "p", "S", "Usa l'ora UTC.", ""], ["np", "Modifica ed editor", "Scritture da destra a sinistra e complesse", "p", "M", "RTL rispecchia il disegno dell'intera riga, quindi le parole latine si leggono al contrario, e le traduzioni arabe ed ebraiche sono disposte da sinistra a destra. Il testo arabo e indiano non viene composto, perché egui non gestisce la composizione complessa.", ""], ["np", "Modifica ed editor", "Caratteri larghi (CJK) e composizione IME", "p", "M", "I caratteri più larghi di una cella non sono allineati, e il testo IME compare solo una volta confermato, senza sottolineatura di pre-composizione.", ""], ["np", "Modifica ed editor", "Carattere dell'editor dal Configuratore di stili", "s", "S", "Il nome del carattere viene salvato nel tema, ma l'editor disegna sempre con il carattere monospaziato integrato.", ""], ["np", "Ricerca", "Espressioni regolari come Boost", "p", "M", "fancy-regex invece di Boost. La sostituzione ora accetta il formato di Boost (\\U \\L \\E \\u \\l, condizionali (?1yes:no)), ma alcune sintassi di ricerca proprie di Boost sono diverse, come \\Q...\\E e le classi possessive.", ""], ["np", "Visualizza e pannelli", "Gestione dell'aggancio", "p", "S", "Pannelli, terminale e risultati di ricerca ora si agganciano su qualsiasi lato, fluttuano in finestre proprie e si spostano trascinando la barra del titolo (o dal suo menu ▾); i pannelli agganciati sullo stesso lato lo condividono con delle schede. I pannelli dei plugin di Notepad++ mantengono ancora il proprio aggancio, e due pannelli non possono stare affiancati nello stesso aggancio.", ""], ["np", "Visualizza e pannelli", "Parser dell'Elenco funzioni", "p", "L", "L'Elenco funzioni ora usa le strutture di tree-sitter (27 linguaggi), poi i simboli del language server, poi una piccola euristica. I parser functionList/*.xml, gli alberi delle classi e le regole per linguaggio non vengono usati.", ""], ["np", "Visualizza e pannelli", "Cartella come Area di Lavoro", "p", "M", "I menu contestuali ora hanno Copia percorso, Copia nome file, Open Terminal Here e Reveal in File Manager, più nuovo, rinomina ed elimina. Mancano Rimuovi tutto, Cerca nei file qui, individua il file corrente, comprimi/espandi tutto e il controllo delle modifiche alla cartella.", ""], ["np", "Visualizza e pannelli", "Raggruppamento per linguaggio", "p", "L", "I raggruppamenti derivano da graffe, tag, parole chiave UDL o rientro. Nessun raggruppamento del lexer: commenti, #region, linguaggi con begin/end e parole chiave end, SQL, stili di raggruppamento.", ""], ["np", "Visualizza e pannelli", "Finestre di dialogo come finestre separate", "p", "L", "Tutte le finestre di dialogo fluttuano dentro la finestra principale invece di essere finestre del sistema operativo a sé.", ""], ["np", "Codifica", "Rilevamento della codifica", "p", "M", "Vengono riconosciuti BOM, UTF-8 valido e (con il rilevamento automatico attivo) UTF-16 senza BOM; tutto il resto si apre come ANSI letto come Windows-1252. Nessun rilevamento del set di caratteri per le altre code page, e ANSI non è la code page del sistema.", ""], ["np", "Codifica", "ISO 8859-10", "s", "S", "La voce di menu non ha un gestore e segnala \"not implemented yet\".", ""], ["np", "Linguaggi", "Grammatiche dell'app web", "p", "M", "L'app web ha 31 grammatiche principali; Ada, C#, Swift, SQL e le altre grammatiche solo desktop lì vengono mostrate come testo semplice.", ""], ["np", "Plugin", "API dei plugin di Notepad++", "p", "M", "Le DLL dei plugin si caricano su Windows: NppData, voci del menu Plugin, messaggi NPPM_ e SCI_, SCN_MODIFIED e SCN_CHARADDED, indicatori e marker dei plugin, pannelli dei plugin agganciati, icone della barra degli strumenti e nppPluginList in Gestione plugin. Provato con plugin reali: JSON Viewer, XML Tools e ComparePlus funzionano; NppExec apre la sua console; HexEditor non mostra nulla (disegna sopra una finestra Scintilla che NotepadEX non ha). Non ancora: le annotazioni vengono conservate ma non disegnate, le immagini dei marker sono disegnate come riquadri, menu e tooltip possono finire nascosti sotto un pannello agganciato, le dimensioni degli agganci non vengono ricordate.", ""], ["np", "Plugin", "Appunti formattati di NppExport", "p", "S", "Copy RTF, Copy HTML e Copy all formats mettono negli appunti il sorgente RTF o HTML come testo semplice, non come testo formattato.", ""], ["zed", "Language server", "Linguaggi senza language server", "m", "L", "40 dei linguaggi di Notepad++ non hanno ancora un server noto: Batch, Visual Basic, Tcl, NSIS, AutoIt, Inno Setup, PureBasic, SAS, file ini e properties, e formati di dati come Intel HEX, NFO e Diff per cui non esiste alcun server.", ""], ["zed", "Language server", "Download dei server non testati da capo a fondo", "p", "S", "I server ora si installano come in zedex: download dalle release GitHub, un Node.js LTS privato per i server npm e installazioni tramite toolchain (53 non richiedono toolchain). I download dalle release GitHub non sono ancora stati testati su una macchina reale.", ""], ["zed", "Language server", "Language server nell'app web", "m", "L", "nex-lsp è solo desktop, quindi l'app web non ha nessuna delle funzioni dei language server.", ""], ["zed", "Estensioni", "Dettagli delle estensioni oltre i nove tipi", "p", "M", "Funzionano tutti e nove i tipi di contributo delle estensioni, codice Wasm compreso: temi, temi di icone, linguaggi, grammatiche, language server, snippet, slash command, context server MCP e debug adapter. Non ancora: etichette di completamento e dei simboli dal Wasm delle estensioni, schemi e locator dei debug adapter, ed estensioni nell'app web.", ""], ["zed", "Modifica", "Aggiungere un cursore sopra o sotto", "m", "S", "I cursori multipli esistono (Ctrl+clic, selezione multipla di tutto/successiva, modalità colonna) ma non c'è un comando per aggiungere un cursore sopra o sotto.", ""], ["zed", "Modifica", "Colorazione delle parentesi e coppie automatiche dalla configurazione del linguaggio", "m", "S", "Niente parentesi arcobaleno; nessuna regola brackets/autoclose dal config.toml del linguaggio.", ""], ["zed", "Modifica", "A capo a una colonna e guide di a capo", "p", "S", "L'a capo automatico segue solo il bordo della finestra.", ""], ["zed", "Modifica", "EditorConfig", "m", "S", ".editorconfig non viene letto.", ""], ["zed", "Modifica", "Modalità Vim e Helix", "m", "L", "Nessuna modifica modale.", ""], ["zed", "Modifica", "Mappe di tasti di base ed editor delle mappe", "p", "M", "Tasti di scelta rapida modifica le scorciatoie di Notepad++; nessun preset di tasti di VS Code, JetBrains, Sublime o Emacs, contesti dei tasti o which-key.", ""], ["zed", "Modifica", "Edit predictions e Copilot", "m", "XL", "Nessun completamento IA inline.", ""], ["zed", "Navigazione", "Ricerca file (Ctrl+P)", "m", "M", "La modalità di testo semplice della palette passa solo tra i documenti aperti, non tra i file del progetto.", ""], ["zed", "Navigazione", "Navigare avanti e indietro", "m", "S", "Nessuna cronologia dei salti per definizioni, ricerche e clic.", ""], ["zed", "Navigazione", "Progetti recenti", "m", "S", "Nessun elenco delle cartelle o aree di lavoro aperte di recente.", ""], ["zed", "Progetto e ricerca", "Operazioni sui file nel pannello del progetto", "p", "M", "Cartella come Area di Lavoro ora crea, rinomina ed elimina file e cartelle e li colora in base allo stato git. Nessuno spostamento con trascinamento né controllo delle modifiche alla cartella.", ""], ["zed", "Progetto e ricerca", "Multibuffer e ricerca nel progetto modificabile", "m", "XL", "Cerca nei file elenca i risultati in un pannello di sola lettura. Zed li apre come estratti modificabili in un unico buffer, e usa i multibuffer per riferimenti e diagnostica.", ""], ["zed", "Progetto e ricerca", "Divisione libera dei riquadri", "p", "L", "Due viste affiancate. Zed divide qualsiasi riquadro un numero qualsiasi di volte in entrambe le direzioni.", ""], ["zed", "Git", "Integrazione con Git", "p", "L", "Fatto: righe modificate nel margine, il branch nella barra di stato e un pannello Git per stage, unstage, commit, pull, push e fetch, con diff, blame e cronologia di un file in una scheda. Visualizza > Compare mostra un file affiancato al suo ultimo commit. Mancano: blame inline, un selettore di branch, stage di singoli blocchi, risoluzione dei conflitti e permalink.", ""], ["zed", "Terminale, task, debug", "Task e runnable", "p", "S", "tasks.json (Zed e VS Code), variabili ZED_, task dei linguaggi e un ▶ accanto a test e main vengono eseguiti in terminali propri. Non ancora: task dalle estensioni, i comandi una tantum della finestra dei task, e task nell'app web.", ""], ["zed", "Terminale, task, debug", "Debugger (DAP)", "p", "M", "Extensions > Debug esegue i debug adapter delle estensioni: breakpoint attivati dal menu e disegnati nel margine, continua, pausa ed esecuzione passo passo, stack di chiamate, variabili e una casella di valutazione. Niente clic sul margine per i breakpoint, breakpoint condizionali, espressioni di controllo, scenari debug.json o più sessioni contemporanee.", ""], ["zed", "Terminale, task, debug", "REPL e kernel Jupyter", "m", "L", "Nessuna esecuzione di codice inline.", ""], ["zed", "Terminale, task, debug", "Selettore della toolchain", "m", "M", "Nessun selettore di ambiente virtuale Python o di toolchain per i language server.", ""], ["zed", "IA e collaborazione", "Pannello agente e assistente inline", "m", "XL", "Nessuna chat IA, thread di agenti, trasformazione inline o agenti esterni (ACP). MCP funziona in entrambe le direzioni: un server MCP integrato permette a Claude e ad altri agenti di leggere e modificare i documenti aperti, e i context server delle estensioni si eseguono da Extensions > Context Servers.", ""], ["zed", "IA e collaborazione", "Collaborazione in tempo reale", "m", "XL", "Niente progetti condivisi, canali, chiamate o possibilità di seguire il cursore di un'altra persona.", ""], ["zed", "Area di lavoro e interfaccia", "Anteprime di Markdown, SVG, immagini e CSV", "p", "M", "Visualizza > Markdown Preview mostra il Markdown dal vivo accanto all'editor, ma senza immagini, formule o Mermaid. Immagini e SVG si aprono in una scheda del visualizzatore di immagini. Nessuna anteprima a tabella dei CSV.", ""], ["zed", "Area di lavoro e interfaccia", "File e interfaccia delle impostazioni", "p", "L", "La finestra Preferenze invece di settings.json con override per linguaggio, profili e un editor delle impostazioni con ricerca.", ""], ["zed", "Area di lavoro e interfaccia", "Sviluppo remoto", "p", "XL", "WSL funziona: git, language server e terminali girano dentro la distro, e notepadex si apre dalle shell WSL. Niente progetti SSH né dev container.", ""]];
+const SL={m:"Mancante",p:"Parziale",s:"Abbozzo"};
+const rg=D.map(r=>({s:r[0],a:r[1],f:r[2],st:r[3],e:r[4],n:r[5],ev:r[6]}));
+let RF="";
+const rrender=()=>{const vs=rg.filter(r=>!RF||r.s===RF);
+ document.getElementById("rcnt").textContent=`${vs.length} voci aperte: ${vs.filter(r=>r.st==="m").length} mancanti, ${vs.filter(r=>r.st==="p").length} parziali, ${vs.filter(r=>r.st==="s").length} abbozzi`;
+ let h="";for(const [s,t] of [["np","Rispetto a Notepad++"],["zed","Rispetto a Zed"]]){const x=vs.filter(r=>r.s===s);if(!x.length)continue;
+  h+=`<h3>${t}</h3><table class="gp stack"><thead><tr><th>Funzione</th><th>Stato</th><th>Impegno</th><th>Cosa manca</th></tr></thead><tbody>`+
+  x.map(r=>`<tr><td class="f">${esc(r.f)}<span class="cnt" style="display:block;font-weight:400">${esc(r.a)}</span></td><td class="st"><i class="g ${r.st==="m"?"y":r.st==="p"?"p":"x"}" style="margin-right:6px"></i>${SL[r.st]}</td><td class="e">${r.e}</td><td>${esc(r.n)}${r.ev?`<code class="ev">${esc(r.ev)}</code>`:""}</td></tr>`).join("")+`</tbody></table>`;}
+ document.getElementById("reg").innerHTML=h;};
+const rb=[...document.querySelectorAll("#register .ctl button")];
+rb.forEach(b=>b.addEventListener("click",()=>{RF=b.dataset.r;rb.forEach(x=>x.setAttribute("aria-pressed",String(x===b)));rrender()}));
+rrender();
+}
+</script>

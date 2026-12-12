@@ -1,0 +1,42 @@
+<!--
+title: Görevler ve çalıştırılabilirler
+nav: Görevler
+seo: NotepadEX'te görev, test ve derleme çalıştırın
+description: NotepadEX'te derleme komutlarını, testleri ve betikleri görev olarak çalıştırın: Zed ve VS Code tasks.json dosyaları, test ve main yanındaki oynat düğmeleri ve Çalıştır menüsü.
+-->
+<p>Görev, <code>cargo test</code> ya da <code>npm run build</code> gibi, düzenleyicinin altında kendine ait bir terminalde çalışan, adı olan bir komuttur. NotepadEX görevleri Zed'in biçiminde okur, VS Code'unkileri dönüştürür ve yaygın diller için hazır görevler getirir.</p>
+<figure><img src="/docs-img/tasks-palette.webp" alt="Ünlem işareti yazıldıktan sonra Run main, Check, Test ve Clean gibi görevleri komutlarıyla listeleyen komut paleti"><figcaption>Palette <code>!</code>, çalıştırabileceğiniz görevleri listeler.</figcaption></figure>
+
+<h2>Bir görevi çalıştırma</h2>
+<ul>
+<li><b>Çalıştır &gt; Run Task</b> ya da komut paletinde <code>!</code>, görevleri en son çalıştırdığınız en başta olacak şekilde listeler. Birini seçip <kbd>Enter</kbd> tuşuna basın.</li>
+<li><b>Çalıştır &gt; Rerun Last Task</b>, sonuncuyu yeniden çalıştırır.</li>
+<li><b>Çalıştır &gt; Stop Task</b>, çalışanı durdurur.</li>
+</ul>
+<p>Görevin çıktısı <a href="/docs/code/terminal/">terminal</a> panelinde görünür; çalışırken ▶, başarılı olunca ✓, başarısız olunca ✗ ile işaretlenir.</p>
+
+<h2>Çalıştırılabilirler: kenar boşluğundaki ▶</h2>
+<p>NotepadEX koddaki testleri, <code>main</code> fonksiyonlarını ve <code>package.json</code> betiklerini bulur ve yanlarına, kenar boşluğuna bir ▶ koyar. O tek testi ya da programı çalıştırmak için ona tıklayın ya da <b>Çalıştır &gt; Run Runnable at Caret</b> komutunu kullanın.</p>
+<figure><img src="/docs-img/tasks-runnable.webp" alt="main ve iki testin yanında kenar boşluğunda oynat işaretleri olan bir Rust dosyası ve altta tek bir test için cargo test çıktısını gösteren terminal"><figcaption>Bir Rust testini yanındaki ▶ ile çalıştırma.</figcaption></figure>
+
+<h2>Yerleşik görevler</h2>
+<p>Her dil kendininkini getirir: Rust'ta cargo ile Check, Run ve Test vardır; Python dosyayı çalıştırır; Go, JavaScript, Bash, C ve diğerlerinin de kendi görevleri vardır. Dosya ve araçları uygun olduğunda görünürler.</p>
+
+<h2>Kendi görevleriniz: tasks.json</h2>
+<p><b>Çalıştır &gt; Edit Project Tasks</b> projenin <code>.zed/tasks.json</code> dosyasını açar; <b>Edit Global Tasks</b> ise tüm projeler için ayarlar klasöründeki <code>tasks.json</code> dosyasını açar. <code>.vscode/tasks.json</code> de okunur.</p>
+<pre><code>[
+  {
+    "label": "Serve the site",
+    "command": "python3 -m http.server -d dist",
+    "cwd": "$ZED_WORKTREE_ROOT/website"
+  },
+  {
+    "label": "Lint this file",
+    "command": "eslint",
+    "args": ["$ZED_FILE"]
+  }
+]</code></pre>
+<p>Komutlar Zed'in değişkenlerini kullanabilir: <code>$ZED_FILE</code> (dosyanın yolu), <code>$ZED_WORKTREE_ROOT</code> (proje klasörü), <code>$ZED_ROW</code> (imlecin satırı) ve <code>${ZED_SELECTED_TEXT:default}</code> gibi. Değişkenlerinin değeri olmayan bir görev sunulmaz. <code>"tags": ["rust-test"]</code> içeren bir görev, Rust testlerinin ▶ düğmesinde de sunulur.</p>
+
+<h2>Klasik Çalıştır menüsü</h2>
+<p><b>Çalıştır &gt; Çalıştır</b> (<kbd>F5</kbd>) Notepad++'ınkidir: <code>$(FULL_CURRENT_PATH)</code> gibi değişkenler içeren bir komut yazıp çalıştırın ya da onu Çalıştır menüsünün altında bir ad ve kısayolla <b>Kaydet</b>in. Bu komutlar bir program başlatır ve çıktısını göstermez; görevler gösterir.</p>

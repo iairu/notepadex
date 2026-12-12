@@ -1,0 +1,31 @@
+<!--
+title: 格式化程式碼
+nav: 格式化
+seo: 用 Prettier 和格式化工具整理程式碼
+description: 在 NotepadEX 中用 Prettier、語言伺服器或 rustfmt、gofmt、black、clang-format 等格式化工具整理文件，可隨時執行或在每次儲存時自動執行。
+-->
+<p><b>編輯 &gt; Format &gt; Format Document</b> 會格式化整個檔案，<b>Format Selection</b> 則只格式化選取範圍。<b>Format on Save</b> 會在每次儲存時進行格式化。NotepadEX 會像 Zed 一樣幫你找到格式化工具。</p>
+<figure><img src="/docs-img/format-prettier.webp" alt="一個 JavaScript 檔案，物件和函式都寫在同一行，即將以 Prettier 格式化"><figcaption>Prettier 格式化之前的 JavaScript 檔案。</figcaption></figure>
+
+<h2>會執行哪個格式化工具</h2>
+<p>預設情況下（<code>"formatter": "auto"</code>），NotepadEX 會依序嘗試：</p>
+<ol>
+<li><b>Prettier</b>，用於它能格式化的語言：JavaScript、TypeScript、JSON、CSS、SCSS、HTML、Markdown、YAML、GraphQL 等。它會使用專案自己的 Prettier（<code>node_modules/.bin/prettier</code>）、你 <code>PATH</code> 中的 Prettier，或在第一次使用時用 npm 安裝。專案中的 Prettier 設定檔會被遵循。</li>
+<li>檔案的<b>語言伺服器</b>，如果它能進行格式化的話。</li>
+<li>在你電腦上找到的<b>格式化程式</b>，例如 rustfmt、gofmt、ruff 或 black、clang-format、shfmt、stylua 或 taplo。</li>
+</ol>
+
+<h2>選擇格式化工具：settings.json</h2>
+<p>格式化使用 Zed 的 <code>settings.json</code> 格式，所以為 Zed 設定好的專案可以直接使用。<b>編輯 &gt; Format &gt; Edit Project Settings</b> 會開啟專案的 <code>.zed/settings.json</code>，<b>Edit Global Settings</b> 則會開啟設定資料夾中的 <code>settings.json</code>。專案的檔案優先。</p>
+<pre><code>{
+  "format_on_save": "on",
+  "formatter": "auto",
+  "languages": {
+    "Python": { "formatter": { "external": { "command": "black", "arguments": ["-q", "-"] } } },
+    "Rust": { "formatter": "language_server" },
+    "TypeScript": { "formatter": "prettier" }
+  }
+}</code></pre>
+<p><code>"formatter"</code> 可以是 <code>"auto"</code>、<code>"language_server"</code>、<code>"prettier"</code>、一個外部命令（它會從標準輸入取得文字，參數中的 <code>{buffer_path}</code> 代表檔案的路徑），或由上述項目組成、會依序執行的清單。</p>
+<p>格式化是一個還原步驟：<kbd>Ctrl+Z</kbd> 可以將它復原。</p>
+<div class="callout"><p>格式化需要桌面程式；網頁版沒有格式化工具。</p></div>

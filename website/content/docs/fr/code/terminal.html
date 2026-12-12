@@ -1,0 +1,41 @@
+<!--
+title: Terminal
+seo: Le terminal intégré de NotepadEX
+description: Ouvrez un shell sous l’éditeur : PowerShell, bash, zsh ou une distribution WSL dans un vrai terminal, avec couleurs, programmes plein écran et onglets.
+-->
+<p><b>Affichage &gt; Terminal &gt; Show Terminal</b> ouvre votre shell dans un panneau sous l’éditeur, comme dans Zed et VS Code. C’est un vrai terminal (ConPTY sous Windows, un pseudo-terminal sous macOS et Linux) : les couleurs, les invites, <code>vim</code>, <code>htop</code> et les autres programmes plein écran fonctionnent, avec l’historique de défilement.</p>
+<figure><img src="/docs-img/terminal.webp" alt="Le panneau du terminal sous l’éditeur exécutant ls avec une sortie en couleur dans un dossier de projet, avec le panneau Git et l’aperçu Markdown à côté de l’éditeur"><figcaption>Le panneau du terminal, ancré en bas.</figcaption></figure>
+
+<h2>Ouvrir un terminal</h2>
+<table>
+<thead><tr><th>Commande (Affichage &gt; Terminal)</th><th>Ce qu’elle ouvre</th></tr></thead>
+<tbody>
+<tr><td>Show Terminal</td><td>Affiche ou masque le panneau, avec un shell dans le dossier de l’espace de travail</td></tr>
+<tr><td>New Terminal</td><td>Un autre shell, dans un onglet du panneau</td></tr>
+<tr><td>Terminal in Document's Folder</td><td>Un shell dans le dossier du fichier actuel</td></tr>
+<tr><td>New WSL Terminal</td><td>Le shell de la distribution WSL par défaut (Windows) ; la palette en liste un pour chaque distribution installée</td></tr>
+<tr><td>Run Selection in Terminal</td><td>Envoie le texte sélectionné, ou la ligne actuelle, au shell</td></tr>
+</tbody>
+</table>
+<p>Dans le panneau Dossier en tant qu’espace de travail, faites un clic droit sur un dossier et choisissez <b>Open Terminal Here</b>. Aucune de ces commandes n’a de raccourci par défaut ; attribuez-leur-en un dans <a href="/docs/customize/keyboard-shortcuts/">Paramètres &gt; Gestionnaire de raccourcis clavier</a>, ou utilisez la palette de commandes (<code>terminal</code>).</p>
+
+<h2>Quel shell</h2>
+<div class="os">
+<div data-os="windows">
+<p>PowerShell. Un dossier situé dans une distribution WSL, comme <code>\\wsl.localhost\Ubuntu\home\you</code>, ouvre plutôt le shell de cette distribution. Voir <a href="/docs/code/wsl/">WSL</a>.</p>
+</div><!-- /panel -->
+<div data-os="mac,linux" data-label="macOS et Linux">
+<p>Votre shell de connexion, indiqué par la variable d’environnement <code>SHELL</code>, comme zsh ou bash.</p>
+</div><!-- /panel -->
+<div data-os="web">
+<p>L’application web n’a pas de terminal : un navigateur ne peut pas lancer de shell.</p>
+</div><!-- /panel -->
+</div><!-- /os -->
+
+<h2>L’utiliser</h2>
+<ul>
+<li>L’en-tête du panneau propose <b>Copy</b> et <b>New</b> ; sélectionnez du texte à la souris pour le copier.</li>
+<li>Les touches vont au shell tant que le terminal a le focus : <kbd>Ctrl+C</kbd> y arrête donc un programme. Cliquez dans l’éditeur pour taper à nouveau dans le document.</li>
+<li>Comme les autres panneaux, celui-ci peut être ancré sur n’importe quel côté ou rendu flottant : faites glisser sa barre de titre, ou utilisez son menu ▾.</li>
+<li>Les <a href="/docs/code/tasks/">tâches</a> s’exécutent dans leurs propres terminaux, à côté de vos shells.</li>
+</ul>

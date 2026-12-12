@@ -1,0 +1,31 @@
+<!--
+title: Memformat kode
+nav: Format
+seo: Memformat kode dengan Prettier dan formatter
+description: Format dokumen di NotepadEX dengan Prettier, server bahasa, atau formatter seperti rustfmt, gofmt, black, atau clang-format, kapan saja atau saat menyimpan.
+-->
+<p><b>Edit &gt; Format &gt; Format Document</b> memformat seluruh berkas, dan <b>Format Selection</b> hanya pilihan. <b>Format on Save</b> memformat setiap kali Anda menyimpan. NotepadEX mencarikan formatter untuk Anda, seperti yang dilakukan Zed.</p>
+<figure><img src="/docs-img/format-prettier.webp" alt="Berkas JavaScript dengan sebuah objek dan fungsi dalam satu baris, yang akan diformat dengan Prettier"><figcaption>Berkas JavaScript sebelum diformat Prettier.</figcaption></figure>
+
+<h2>Formatter mana yang berjalan</h2>
+<p>Secara bawaan (<code>"formatter": "auto"</code>), NotepadEX mencoba secara berurutan:</p>
+<ol>
+<li><b>Prettier</b> untuk bahasa yang bisa diformatnya: JavaScript, TypeScript, JSON, CSS, SCSS, HTML, Markdown, YAML, GraphQL, dan lainnya. NotepadEX memakai Prettier milik proyek (<code>node_modules/.bin/prettier</code>), yang ada di <code>PATH</code> Anda, atau memasangnya dengan npm pada kali pertama. Berkas konfigurasi Prettier di proyek tetap dihormati.</li>
+<li><b>Server bahasa</b> untuk berkas itu, jika bisa memformat.</li>
+<li><b>Program formatter</b> yang ditemukan di komputer Anda, seperti rustfmt, gofmt, ruff atau black, clang-format, shfmt, stylua, atau taplo.</li>
+</ol>
+
+<h2>Memilih formatter: settings.json</h2>
+<p>Pemformatan memakai format <code>settings.json</code> milik Zed, jadi proyek yang disiapkan untuk Zed berfungsi apa adanya. <b>Edit &gt; Format &gt; Edit Project Settings</b> membuka <code>.zed/settings.json</code> milik proyek, dan <b>Edit Global Settings</b> membuka <code>settings.json</code> di folder pengaturan. Berkas proyek yang menang.</p>
+<pre><code>{
+  "format_on_save": "on",
+  "formatter": "auto",
+  "languages": {
+    "Python": { "formatter": { "external": { "command": "black", "arguments": ["-q", "-"] } } },
+    "Rust": { "formatter": "language_server" },
+    "TypeScript": { "formatter": "prettier" }
+  }
+}</code></pre>
+<p><code>"formatter"</code> berisi <code>"auto"</code>, <code>"language_server"</code>, <code>"prettier"</code>, perintah eksternal (perintah ini menerima teks lewat standard input-nya dan <code>{buffer_path}</code> di argumennya adalah jalur berkas), atau daftar dari semua itu, yang dijalankan satu per satu.</p>
+<p>Pemformatan adalah satu langkah urungkan: <kbd>Ctrl+Z</kbd> membatalkannya.</p>
+<div class="callout"><p>Pemformatan memerlukan program desktop; aplikasi web tidak punya formatter.</p></div>

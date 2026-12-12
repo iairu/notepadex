@@ -1,0 +1,32 @@
+<!--
+title: Aksesibilitas dan pembaca layar
+nav: Aksesibilitas
+seo: Aksesibilitas: pembaca layar dan keyboard
+description: NotepadEX bekerja dengan pembaca layar (Narrator, NVDA, JAWS, VoiceOver, Orca) melalui API aksesibilitas tiap sistem, dan sepenuhnya bisa dipakai dari keyboard.
+-->
+<p>NotepadEX mendeskripsikan jendelanya kepada pembaca layar melalui antarmuka aksesibilitas milik masing-masing sistem, dan semua yang bisa dilakukannya dapat dijangkau dari keyboard.</p>
+
+<h2 id="screen-readers">Pembaca layar</h2>
+<div class="os">
+<div data-os="windows" data-label="Windows"><p>NotepadEX memakai UI Automation, yang dibaca oleh Narrator, NVDA, dan JAWS.</p></div><!-- /panel -->
+<div data-os="mac" data-label="macOS"><p>NotepadEX memakai NSAccessibility, yang dibaca oleh VoiceOver.</p></div><!-- /panel -->
+<div data-os="linux" data-label="Linux"><p>NotepadEX memakai AT-SPI, yang dibaca oleh Orca.</p></div><!-- /panel -->
+<div data-os="web" data-label="Aplikasi web"><p>Aplikasi web menggambar di atas kanvas. Dukungannya untuk pembaca layar lebih terbatas daripada program desktop; gunakan program desktop bersama pembaca layar.</p></div><!-- /panel -->
+</div><!-- /os -->
+<p>Tombol, kotak centang, kolom isian, dan menu mendeskripsikan dirinya sendiri. NotepadEX juga mendeskripsikan apa yang digambarnya sendiri: teks dan kursor editor, tab, tombol jendela, dan teks di dialog. Deskripsi itu baru dibuat saat pembaca layar memintanya, jadi tidak membebani apa pun bila tidak ada pembaca layar yang berjalan.</p>
+
+<h2 id="keyboard">Keyboard</h2>
+<ul>
+<li>Setiap perintah menu, setiap pengaturan Preferensi, dan setiap dokumen yang terbuka bisa dijangkau dari <a href="/docs/customize/title-bar-and-palette/">palet perintah</a> (<kbd>Ctrl+Shift+P</kbd>).</li>
+<li><kbd>Alt</kbd> atau <kbd>F10</kbd> membuka bilah menu, dan huruf yang bergaris bawah berfungsi seperti di Notepad++.</li>
+<li>Pintasan apa pun bisa diubah di <a href="/docs/customize/keyboard-shortcuts/">Peta Pintasan</a>.</li>
+</ul>
+
+<h2 id="seeing">Melihat teks</h2>
+<ul>
+<li>Perbesar teks dengan <kbd>Ctrl</kbd> dan roda mouse, atau <b>Tampilan &gt; Pembesaran</b>; <b>Pulihkan Pembesaran Baku</b> mengembalikannya.</li>
+<li>Atur fon yang lebih besar di <b>Pengaturan &gt; Konfigurator Gaya</b> (Global Styles, Global override), dan fon dialog yang lebih besar di halaman <b>Umum</b> pada Preferensi.</li>
+<li>Perlebar kursor dan ubah kecepatan kedipnya di <b>Preferensi &gt; Pengeditan</b>, dan sorot baris saat ini dengan latar atau bingkai.</li>
+<li>Pilih mode terang atau gelap, atau warna kontras tinggi buatan Anda sendiri, di <a href="/docs/customize/dark-mode-and-styles/">Mode Gelap</a>.</li>
+</ul>
+<p>Ada yang tidak bisa Anda jangkau atau dengar? <a href="{{newissue}}">Buka issue</a>: masalah aksesibilitas adalah bug.</p>

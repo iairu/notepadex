@@ -1,0 +1,113 @@
+title: NotepadEX
+url: /
+summary: NotepadEX là Notepad được viết lại bằng Rust: menu và phím tắt quen thuộc, tô sáng cú pháp, tự ngắt dòng, bảng lệnh và chủ đề Zed. Miễn phí, GPL-3.0.
+seotitle: NotepadEX: Notepad viết lại bằng Rust, miễn phí và mã nguồn mở
+updated: 2026-12-10
+---
+<section class="hero">
+  <p class="label">Notepad, viết lại bằng Rust</p>
+  <h1 class="display">Notepad, được mở rộng.</h1>
+  <p class="lead">Mọi menu, hộp thoại và phím tắt đều ở đúng chỗ bạn mong đợi. Bên dưới là một mã nguồn Rust gốc duy nhất.</p>
+  <p class="actions"><a class="button primary" href="{{latest}}">Tải về v{{version}}</a><a class="button" href="/app/">Mở ứng dụng web</a><a class="button" href="{{repo}}">Mã nguồn</a></p>
+</section>
+
+<figure class="shot">
+  <picture>
+    <source type="image/webp" srcset="/shots/hero-1100.webp 1100w, /shots/hero-2200.webp 2200w" sizes="(max-width: 860px) 100vw, 720px">
+    <img src="/shots/hero-1100.png" width="1100" height="700" alt="NotepadEX với chủ đề Catppuccin Mocha: một tệp CSS có tô sáng cú pháp và tự ngắt dòng, thanh menu, thanh công cụ và các thẻ, cùng bảng lệnh đang mở trên thanh tiêu đề với truy vấn “word wrap”." fetchpriority="high" decoding="async">
+  </picture>
+  <figcaption class="small">Bảng lệnh trên thanh tiêu đề tìm được mọi lệnh menu và mọi thiết đặt trong Sở thích. Bên dưới là menu, thanh công cụ và các thẻ, một tệp stylesheet được tree-sitter tô sáng với tự ngắt dòng đang bật, và chủ đề Catppuccin Mocha từ kho tiện ích Zed.</figcaption>
+</figure>
+
+<h2 class="heading">NotepadEX là gì</h2>
+<p>NotepadEX là một trình soạn thảo mã nguồn miễn phí và là sự thay thế cho Notepad: viết bằng Rust, với mọi tính năng của trình soạn thảo cổ điển. Nó được phát hành theo Giấy phép Công cộng GNU, phiên bản 3. Nó chạy trên Windows, macOS, Linux và trong trình duyệt.</p>
+<p>Mục tiêu đầu tiên là một trình soạn thảo cổ điển hoàn chỉnh. Tìm trong các tệp, Bản đồ tài liệu, Danh sách hàm, Vĩ lệnh, Phiên làm việc, Sở thích: mỗi thứ đều giữ nguyên tên gọi, vị trí và cách hoạt động. EX nghĩa là extended (mở rộng) và extensible (có thể mở rộng). Khi phần đó hoàn tất, các tính năng mới và nền tảng mới sẽ được xây dựng trên nền tảng ấy.</p>
+
+<div class="notice">
+  <p class="label">Trạng thái: giai đoạn đầu phát triển</p>
+  <p>Bản dựng công khai đầu tiên, <a href="{{latest}}">v{{version}}</a>, đã có cho Windows, macOS và Linux. Bạn cũng có thể chạy NotepadEX trong <a href="/app/">ứng dụng web</a>, hoặc <a href="/downloads/#build-from-source">tự dựng từ mã nguồn</a>. Bản chuyển đổi đang được viết, và trang web này liệt kê từng phần khi nó hoàn thành. Tính năng nào chưa được chuyển sẽ được ghi là "chưa được chuyển".</p>
+</div>
+
+<h2 class="heading" id="features">Những gì đã hoạt động</h2>
+<div class="features">
+  <section>
+    <h3 class="heading sub">Bố cục cổ điển</h3>
+    <p>Thanh menu, thanh công cụ, các thẻ và thanh trạng thái đầy đủ, với mọi nhãn và phím tắt ở đúng chỗ. Cả 70 hộp thoại, và Sở thích với từng điều khiển ở đúng vị trí.</p>
+  </section>
+  <section>
+    <h3 class="heading sub">Bảng lệnh</h3>
+    <p>Giữa thanh tiêu đề là một bảng lệnh theo phong cách VS Code. <kbd>Ctrl+Shift+P</kbd> tìm mọi lệnh menu, mục menu ngữ cảnh và thiết đặt trong Sở thích, chuyển giữa các tài liệu, và <code>:</code> để đi đến một dòng.</p>
+  </section>
+  <section>
+    <h3 class="heading sub">Tô sáng cú pháp</h3>
+    <p>Ngữ pháp tree-sitter cho 54 ngôn ngữ, với ngôn ngữ lồng trong ngôn ngữ: script và style của HTML, các khối mã của Markdown. Màu sắc lấy từ Cấu hình kiểu dáng với 22 chủ đề, hoặc từ chủ đề của một tiện ích.</p>
+  </section>
+  <section>
+    <h3 class="heading sub">Tự ngắt dòng</h3>
+    <p>Xem &gt; Tự ngắt chữ ngắt các dòng dài tại mép cửa sổ sau một dấu cách. Các phím Up, Down và Page di chuyển theo hàng hiển thị, và số dòng nằm ở hàng đầu tiên của mỗi dòng.</p>
+  </section>
+  <section>
+    <h3 class="heading sub">Chủ đề và tiện ích Zed</h3>
+    <p>Menu Extensions cài chủ đề, ngôn ngữ và snippet từ kho tiện ích Zed, chẳng hạn Catppuccin. Một chủ đề tô màu toàn bộ cửa sổ, kể cả thanh tiêu đề. Trình cắm là phần riêng và chưa được chuyển.</p>
+  </section>
+  <section>
+    <h3 class="heading sub">Nhiều con trỏ và sửa theo cột</h3>
+    <p><kbd>Ctrl</kbd>+nhấp thêm con trỏ, <kbd>Alt</kbd>+kéo chọn một cột, và Đa-vùng-chọn tiếp theo chọn kết quả khớp kế tiếp. Chỉnh sửa cột chèn văn bản và dãy số.</p>
+  </section>
+  <section>
+    <h3 class="heading sub">Máy chủ ngôn ngữ</h3>
+    <p>Lỗi được gạch chân ngay khi bạn gõ, trợ giúp khi di chuột, gợi ý hoàn thành và Ctrl+nhấp để đi đến định nghĩa, từ máy chủ ngôn ngữ của từng ngôn ngữ. NotepadEX đề nghị cài máy chủ còn thiếu.</p>
+  </section>
+  <section>
+    <h3 class="heading sub">Các bảng</h3>
+    <p>Thư mục như là không gian làm việc, Danh sách tài liệu, Bản đồ tài liệu và Danh sách hàm, neo ở hai bên cửa sổ.</p>
+  </section>
+  <section>
+    <h3 class="heading sub">Phiên làm việc và đồng bộ Dropbox</h3>
+    <p>Mỗi cửa sổ mở lại cùng các tài liệu của nó, kể cả văn bản chưa lưu. Liên kết Dropbox và các tệp đang mở sẽ theo bạn sang các máy tính khác và ứng dụng web. Đóng một tệp và nó rời khỏi đám mây.</p>
+  </section>
+  <section>
+    <h3 class="heading sub">Thẻ, cửa sổ và vĩ lệnh</h3>
+    <p>Kéo một thẻ sang cửa sổ khác hoặc ra ngoài thành cửa sổ mới. Ghi, lưu và phát lại vĩ lệnh, và chạy một vĩ lệnh nhiều lần. Giám sát theo dõi tệp nhật ký khi nó lớn dần.</p>
+  </section>
+</div>
+
+<figure class="shot">
+  <picture>
+    <source type="image/webp" srcset="/shots/panels-1100.webp 1100w, /shots/panels-2200.webp 2200w" sizes="(max-width: 860px) 100vw, 720px">
+    <img src="/shots/panels-1100.png" width="1100" height="700" alt="NotepadEX với bảng Danh sách tài liệu ở bên trái, bảng Danh sách hàm ở bên phải và một tệp JavaScript ở giữa, được ngắt dòng và tô sáng, với tên máy chủ ngôn ngữ trên thanh trạng thái." loading="lazy" decoding="async">
+  </picture>
+  <figcaption class="small">Danh sách tài liệu và Danh sách hàm neo bên cạnh trình soạn thảo. Thanh trạng thái hiển thị ngôn ngữ và máy chủ ngôn ngữ đang chạy của nó.</figcaption>
+</figure>
+
+<h2 class="heading">Mục tiêu</h2>
+<ol>
+  <li><strong>Một trình soạn thảo cổ điển hoàn chỉnh.</strong> Mọi tính năng, mọi hộp thoại và mọi mục menu, đến cả vị trí của từng điều khiển trong cửa sổ Sở thích.</li>
+  <li><strong>Mở rộng.</strong> Sau đó là các tính năng mới xây dựng bên trên. Trình cắm, chủ đề và các bản chuyển nền tảng đều được coi trọng hàng đầu.</li>
+  <li><strong>Ở mọi nơi.</strong> Windows trước. Các nền tảng khác theo sau.</li>
+</ol>
+
+<h2 class="heading" id="faq">Hỏi và đáp</h2>
+
+<h3 class="heading sub faq-q">NotepadEX có miễn phí không?</h3>
+<p>Có. NotepadEX là phần mềm tự do theo Giấy phép Công cộng GNU, phiên bản 3. Bạn có thể dùng nó ở nhà và ở nơi làm việc, kể cả cho mục đích thương mại, và bạn có thể đọc và thay đổi mã nguồn của nó.</p>
+
+<h3 class="heading sub faq-q">Tôi có thể tải NotepadEX ngay hôm nay không?</h3>
+<p>Có. Phiên bản {{version}} có trình cài đặt (.msi) và bản zip di động cho Windows 10 trở lên 64-bit, ứng dụng macOS cho Apple silicon và Intel, cùng gói .deb và bản lưu trữ di động cho Linux 64-bit, trên <a href="/downloads/">trang tải về</a>. Đây là bản dựng sớm và chưa được ký mã.</p>
+
+<h3 class="heading sub faq-q">NotepadEX có chạy trong trình duyệt không?</h3>
+<p>Có. <a href="/app/">Ứng dụng web</a> chính là chương trình đó được biên dịch sang WebAssembly. Nó có 30 ngữ pháp được dùng nhiều nhất thay vì 54, và có thể được thêm vào màn hình chính của điện thoại hoặc máy tính bảng. Máy chủ ngôn ngữ cần chương trình máy tính.</p>
+
+<h3 class="heading sub faq-q">Trình cắm, chủ đề và thiết đặt của tôi có hoạt động không?</h3>
+<p>Chủ đề thì có: 22 chủ đề của Cấu hình kiểu dáng được tích hợp sẵn, và một tệp chủ đề trong thư mục thiết đặt sẽ được nhận. Trình cắm, ngôn ngữ người dùng tự định nghĩa và bản dịch chưa được chuyển. <a href="/resources/">Trang tài nguyên</a> cho biết tình trạng của từng thứ.</p>
+
+<h3 class="heading sub faq-q">NotepadEX có chạy trên macOS hoặc Linux không?</h3>
+<p>Có. Windows là nền tảng đầu tiên, và phiên bản {{version}} cũng có dạng ứng dụng macOS và gói Linux. Ứng dụng web chạy trong mọi trình duyệt hiện đại.</p>
+
+<h3 class="heading sub faq-q">EX có nghĩa là gì?</h3>
+<p>EX nghĩa là extended (mở rộng) và extensible (có thể mở rộng). NotepadEX trước hết hoàn thiện trình soạn thảo cổ điển, từng tính năng một, sau đó bổ sung tính năng và nền tảng mới.</p>
+
+<h3 class="heading sub faq-q">Tại sao lại là Rust?</h3>
+<p>Các trình soạn thảo cổ điển thường được viết bằng C++ dựa trên Win32 API, điều này gắn chặt chúng với Windows. Một mã nguồn Rust gốc duy nhất giữ nguyên giao diện mà vẫn đến được các nền tảng khác và phát triển thêm tính năng mới.</p>
+
+<p>Theo dõi công việc trong mục <a href="/news/">tin tức</a>, đọc <a href="{{repo}}">mã nguồn</a>, hoặc xem logo và màu sắc trong <a href="/brand/">bộ nhận diện thương hiệu</a>.</p>

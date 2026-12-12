@@ -1,0 +1,28 @@
+<!--
+title: Debugger
+seo: Debug programs in NotepadEX with debug adapters
+description: Debug programs in NotepadEX with the debug adapters of Zed extensions: set breakpoints, step through code, and inspect the call stack and variables.
+-->
+<p>NotepadEX speaks the Debug Adapter Protocol, the same one VS Code and Zed use, and runs the debug adapters that Zed extensions bring, such as those for Python (debugpy), Go (Delve), Rust and C (CodeLLDB) or JavaScript. Install the extension for your language from <b>Extensions &gt; Extensions Manager</b> first.</p>
+<figure><img src="/docs-img/debugger.webp" alt="The Debugger panel docked at the bottom with the debug adapter picker, Continue, Pause, Step Over, Step Into, Step Out and Stop buttons, the call stack, variables and breakpoints, and the output"><figcaption>The Debugger panel, docked under the editor.</figcaption></figure>
+
+<h2>Debug a program</h2>
+<ol class="steps" data-howto="Debug a program in NotepadEX">
+<li>Save the file: breakpoints are set in files.</li>
+<li>Click in the margin left of a line number, or use <b>Extensions &gt; Debug &gt; Toggle Breakpoint</b>, to set a breakpoint (a red dot).</li>
+<li>Open <b>Extensions &gt; Debug &gt; Debugger</b>. Pick the <b>Debug adapter</b>.</li>
+<li>Check the <b>launch configuration</b>, the adapter's own settings in JSON. <b>Configuration for Current File</b> fills in one that runs the current file.</li>
+<li>Click <b>Start</b> (later <b>Continue</b>). The program stops at the breakpoint and the line is highlighted.</li>
+<li>Step with <b>Step Over</b>, <b>Step Into</b> and <b>Step Out</b>; <b>Pause</b> and <b>Stop</b> end where you want.</li>
+</ol>
+<figure><img src="/docs-img/debugger-extension.webp" alt="A Python file paused on a breakpoint in a floating Debugger window that shows the call stack, local variables, the breakpoint list and the program output"><figcaption>A Python program paused at a breakpoint.</figcaption></figure>
+
+<h2>What the panel shows</h2>
+<ul>
+<li><b>Call Stack</b>: the functions that led to this line; click one to go there.</li>
+<li><b>Variables</b>: the local variables and their values, unfolding into fields and items.</li>
+<li><b>Breakpoints</b>: every breakpoint, to go to or remove.</li>
+<li><b>Output</b>: what the program and the adapter print, with a field to evaluate an expression in the paused program.</li>
+</ul>
+<p>The commands are also in the palette as <b>Debug: …</b> and can get keys in the Shortcut Mapper, such as <kbd>F9</kbd> for breakpoints and <kbd>F10</kbd> and <kbd>F11</kbd> for stepping.</p>
+<div class="callout"><p>The debugger is new and covers the basics: breakpoints on lines, stepping, the call stack and variables. Conditional breakpoints and watch expressions are not there yet. It needs the desktop program.</p></div>

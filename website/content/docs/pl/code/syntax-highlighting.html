@@ -1,0 +1,35 @@
+<!--
+title: Podświetlanie składni i języki
+nav: Podświetlanie składni
+seo: Podświetlanie składni dla ponad 90 języków
+description: Jak NotepadEX podświetla kod za pomocą tree-sitter dla każdego języka Notepad++ i gramatyk z rozszerzeń, jak ustawić język dokumentu i jak zmienić kolory.
+-->
+<p>NotepadEX podświetla kod gramatykami tree-sitter, tymi samymi parserami, których używa Zed, dla niemal każdego języka znanego Notepad++, a także dla kolejnych języków z rozszerzeń Zed. Parser rozumie strukturę kodu, więc nazwa funkcji, typ i słowo kluczowe dostają własne kolory, a kod osadzony w innym kodzie, na przykład JavaScript i CSS strony HTML lub bloki kodu w Markdown, jest podświetlany we własnym języku.</p>
+<figure><img src="/docs-img/highlight-html-monokai.webp" alt="Strona HTML z CSS w elemencie style i JavaScript w elemencie script, każdy podświetlony we własnym języku w motywie Monokai"><figcaption>HTML z osadzonym CSS i JavaScript w motywie Monokai.</figcaption></figure>
+
+<h2>Język dokumentu</h2>
+<p>NotepadEX wybiera język na podstawie rozszerzenia nazwy pliku lub znanych nazw, takich jak <code>Makefile</code>, <code>CMakeLists.txt</code> i <code>Gemfile</code>. Pasek stanu pokazuje go po lewej stronie.</p>
+<ul>
+<li>Aby go zmienić, wybierz język w menu <b>Składnia</b>, posortowanym według pierwszej litery.</li>
+<li>Aby używać języka dla rozszerzenia, którego nie zna, dodaj rozszerzenie w polu <b>Roz. użyt.</b> danego języka w <b>Ustawienia &gt; Konfigurator stylów</b>.</li>
+<li><b>Ustawienia &gt; Języki</b> ukrywa w menu języki, których nigdy nie używasz, może zamienić menu w jedną płaską listę i ustawia rozmiar tabulatora oraz tabulatory lub spacje dla każdego języka.</li>
+<li>W wierszu poleceń <code>-l&lt;language&gt;</code> otwiera plik w podanym języku.</li>
+</ul>
+
+<h2>Kolory</h2>
+<p>Kolory podświetlania pochodzą z jednego z dwóch miejsc:</p>
+<ul>
+<li>Z <a href="/docs/customize/dark-mode-and-styles/">Konfiguratora stylów</a> (<b>Ustawienia &gt; Konfigurator stylów</b>) z motywami Notepad++, takimi jak Default, Obsidian, Monokai, Zenburn i Solarized. Style każdego języka, takie jak słowa kluczowe, komentarze i ciągi znaków, można zmieniać pojedynczo.</li>
+<li>Z motywu z <a href="/docs/extensions/themes-and-icon-themes/">rozszerzenia Zed</a>, takiego jak Catppuccin, Dracula lub One Dark, wybranego w <b>Extensions &gt; Theme</b>. Takie motywy kolorują kod według nazw z parsera, tak jak Zed.</li>
+</ul>
+<figure><img src="/docs-img/highlight-rust.webp" alt="Kod Rust w trybie ciemnym z makrami, atrybutami, czasami życia, typami i ciągami znaków w różnych kolorach"><figcaption>Rust w trybie ciemnym.</figcaption></figure>
+
+<h2>Więcej języków z rozszerzeń</h2>
+<p>Zainstaluj rozszerzenie Zed, które dodaje język, na przykład Kotlin, Zig, Elixir lub Svelte, z <b>Extensions &gt; Extensions Manager</b>. Jego gramatyka jest kompilowana przy pierwszym otwarciu pliku w tym języku, a język pojawia się w menu Składnia.</p>
+<figure><img src="/docs-img/highlight-kotlin-extension.webp" alt="Plik Kotlin podświetlony gramatyką rozszerzenia zedex kotlin"><figcaption>Kotlin podświetlony gramatyką z rozszerzenia.</figcaption></figure>
+
+<h2>Własny język</h2>
+<p>Dla języka, którego nie obejmuje żadna gramatyka, na przykład własnego formatu konfiguracji, zdefiniuj <a href="/docs/code/user-defined-languages/">język zdefiniowany przez użytkownika</a> z jego słowami kluczowymi, komentarzami i operatorami.</p>
+
+<h2>Wyłączanie</h2>
+<p><b>Widok &gt; Syntax Highlighting</b> wyłącza i włącza podświetlanie dla wszystkich dokumentów. Pliki większe niż rozmiar dużego pliku ustawiony w <b>Ustawienia &gt; Wydajność</b> otwierają się bez podświetlania, aby działały szybko.</p>

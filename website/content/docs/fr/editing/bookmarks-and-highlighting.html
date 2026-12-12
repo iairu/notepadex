@@ -1,0 +1,47 @@
+<!--
+title: Signets, marques et surlignage
+nav: Signets et surlignage
+seo: Signets, marques et surlignage intelligent
+description: Signets, marquage des résultats, cinq styles de couleur pour les mots, surlignage intelligent, historique des modifications, lignes masquées.
+-->
+<p>NotepadEX a plusieurs façons de faire ressortir des endroits d’un document : les signets sur les lignes, les marques de couleur sur le texte, le surlignage automatique du mot sous le curseur et l’historique des modifications dans la marge.</p>
+
+<h2>Signets</h2>
+<p>Un signet est un repère bleu dans la marge, vers lequel vous pouvez sauter.</p>
+<table>
+<thead><tr><th>Pour</th><th>Utilisez</th></tr></thead>
+<tbody>
+<tr><td>Poser ou retirer un signet</td><td><kbd>Ctrl+F2</kbd>, ou cliquez dans la marge des signets</td></tr>
+<tr><td>Signet suivant / précédent</td><td><kbd>F2</kbd> / <kbd>Shift+F2</kbd></td></tr>
+<tr><td>Poser un signet sur chaque ligne qui correspond</td><td><b>Recherche &gt; Marquer</b> avec <b>Ajouter un signet sur la ligne</b> coché</td></tr>
+</tbody>
+</table>
+<p><b>Recherche &gt; Signet</b> agit aussi sur toutes les lignes avec signet à la fois : supprimer tous les signets, couper, copier ou supprimer les lignes avec signet, coller par-dessus, supprimer toutes les lignes qui <i>n’ont pas</i> de signet, ou inverser les signets. Combiné à Marquer, c’est un moyen rapide de garder ou de supprimer toutes les lignes qui contiennent quelque chose.</p>
+<figure><img src="/docs-img/bookmarks-symbols.webp" alt="Un court fichier Rust avec des signets dans la marge, les symboles de fin de ligne affichés et OVR dans la barre d’état pour le mode refrappe"><figcaption>Des signets dans la marge.</figcaption></figure>
+
+<h2>Marquer chaque résultat</h2>
+<p><b>Recherche &gt; Marquer</b> (<kbd>Ctrl+M</kbd>) ouvre l’onglet Marquer de la boîte de dialogue Rechercher. Tapez ce qu’il faut trouver, avec les mêmes options que Rechercher (respecter la casse, mot entier, expression régulière), puis cliquez sur <b>Marquer tout</b>. Chaque résultat reçoit le style rouge Marque de recherche. Cochez <b>Purger à chaque fois</b> pour effacer d’abord les marques précédentes, et <b>Ajouter un signet sur la ligne</b> pour poser aussi un signet sur les lignes. <b>Copier le texte marqué</b> copie tous les résultats.</p>
+
+<h2>Styles d’occurrence</h2>
+<p>Cinq couleurs marquent des mots aussi longtemps que nécessaire, par exemple pour suivre plusieurs variables dans un fichier.</p>
+<ul>
+<li><b>Recherche &gt; Appliquer le style à toutes les occurrences</b> colore chaque occurrence du mot sélectionné avec le style 1 à 5.</li>
+<li><b>Recherche &gt; Appliquer le style à une seule occurrence</b> colore seulement la sélection.</li>
+<li><b>Recherche &gt; Descendre vers style ou marque / Monter vers style ou marque</b> passe au texte suivant ou précédent dans un style : <kbd>Ctrl+1</kbd> à <kbd>Ctrl+5</kbd> et <kbd>Ctrl+0</kbd> pour le style Marque de recherche, avec <kbd>Shift</kbd> pour remonter.</li>
+<li><b>Recherche &gt; Copier le texte stylé ou marqué</b> copie le texte d’un style ou de tous.</li>
+<li><b>Recherche &gt; Dégager le style</b> retire un style ou tous.</li>
+</ul>
+<p>Le menu contextuel de l’éditeur propose les mêmes commandes. Les couleurs se trouvent dans <b>Paramètres &gt; Configurateur de coloration syntaxique &gt; Global Styles</b>.</p>
+
+<h2>Surlignage intelligent</h2>
+<p>Quand vous sélectionnez un mot, ou double-cliquez dessus, toutes ses autres occurrences visibles sont surlignées en vert. <b>Préférences &gt; Coloration</b> règle s’il est actif, s’il respecte la casse et les mots entiers seulement ou suit les options de la boîte de dialogue Rechercher, et s’il surligne aussi dans l’autre vue. Quand un serveur de langage tourne, les occurrences du symbole sous le curseur sont surlignées de la même façon.</p>
+<p>La même page active le surlignage de la balise HTML ou XML correspondante et de ses attributs.</p>
+
+<h2>Historique de modification</h2>
+<p>La marge montre quelles lignes vous avez modifiées depuis l’ouverture du fichier : en orange les modifications pas encore enregistrées, en vert celles qui le sont. <b>Recherche &gt; Historique de modification</b> passe à la modification suivante ou précédente, ou efface l’historique. Le type de repère se règle dans <b>Préférences &gt; Marges et bordure &gt; Historique de modification</b>. Pour les modifications par rapport à git, voir <a href="/docs/code/git/">Git</a>.</p>
+
+<h2>Masquer des lignes</h2>
+<p><b>Affichage &gt; Masquer les lignes</b> (<kbd>Alt+H</kbd>) masque les lignes sélectionnées. Deux flèches dans la marge signalent l’endroit ; cliquez dessus pour réafficher les lignes.</p>
+
+<h2>Trouver des caractères dans une plage</h2>
+<p><b>Recherche &gt; Rechercher des caractères dans une plage</b> trouve des caractères par leur code : caractères non ASCII (128 à 255), caractères ASCII (0 à 127), ou toute plage que vous saisissez. C’est le moyen rapide de trouver un caractère non ASCII égaré dans un fichier qui ne devrait pas en contenir.</p>

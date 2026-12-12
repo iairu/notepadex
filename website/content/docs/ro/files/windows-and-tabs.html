@@ -1,0 +1,44 @@
+<!--
+title: Ferestre, panouri și tragerea filelor
+nav: Ferestre și panouri
+seo: Mai multe ferestre, file trase, panouri andocate
+description: Trage o filă în afara NotepadEX ca s-o deschizi într-o fereastră nouă sau s-o muți în alta și andochează panourile pe orice margine sau lasă-le flotante.
+-->
+<p>NotepadEX poate rula mai multe ferestre una lângă alta, iar filele se mută între ele prin tragere și plasare, inclusiv cu modificările nesalvate. Panourile din jurul editorului, de la Folder ca spațiu de lucru până la terminal, pot sta pe orice latură a ferestrei sau pot pluti deasupra ei.</p>
+
+<h2 id="windows">Mai multe ferestre</h2>
+<figure><img src="/docs-img/tab-drag-new-window.webp" alt="Trei ferestre NotepadEX pe același ecran, una dintre ele creată trăgând o filă afară din altă fereastră"><figcaption>O filă trasă afară într-o fereastră proprie.</figcaption></figure>
+<div class="os">
+<div data-os="windows,mac,linux" data-label="Desktop">
+<ul>
+<li>Trage o filă afară din bara de file și plaseaz-o în afara oricărei ferestre NotepadEX: se deschide într-o fereastră nouă, acolo unde ai plasat-o.</li>
+<li>Plaseaz-o în schimb pe altă fereastră NotepadEX și se mută în acea fereastră.</li>
+<li>În ambele cazuri, documentul își păstrează modificările nesalvate: nimic nu se salvează și nimic nu se pierde pe drum.</li>
+<li>Dă clic dreapta pe o filă și alege <b>Mută documentul &gt; Mută în instanță nouă</b> sau <b>Deschide în instanță nouă</b>, ca în Notepad++.</li>
+<li>Rulează <code>notepadex --new-window</code> (sau <code>-multiInst</code>) ca să deschizi o fereastră nouă dintr-un terminal.</li>
+</ul>
+<p>Fiecare fereastră își păstrează propriile file și propria sesiune, iar ferestrele pot fi <a href="/docs/sync/synced-sessions/">sincronizate între dispozitivele tale</a>.</p>
+</div><!-- /panel -->
+<div data-os="web" data-label="Aplicația web">
+<p>Aplicația web are o singură fereastră, așa că tragerea unei file doar o mută în alt loc din bara de file. Deschide aplicația web într-o a doua filă a browserului pentru o a doua fereastră.</p>
+</div><!-- /panel -->
+</div><!-- /os -->
+<p>Ca să afișezi două documente în aceeași fereastră, folosește în schimb a doua vizualizare: dă clic dreapta pe o filă și alege <b>Mută documentul &gt; Mută în alt panou</b> sau <b>Clonează în alt panou</b>. Vezi <a href="/docs/editing/tabs-and-views/">File și vizualizări</a>.</p>
+
+<h2 id="panels">Panouri</h2>
+<p>Panourile din meniul Afișare (Folder ca spațiu de lucru, Lista documentelor, Harta documentului, Lista funcțiilor, panourile de proiecte, Istoricul clipboard-ului, panoul de inserare a codurilor ASCII) și cele adăugate de NotepadEX (Git, Markdown Preview, terminalul, rezultatele căutării) se andochează toate la fel.</p>
+<figure><img src="/docs-img/panels.webp" alt="NotepadEX cu panoul Folder ca spațiu de lucru în stânga, două documente în file și Harta documentului și Lista funcțiilor în dreapta"><figcaption>Panouri andocate pe ambele laturi ale editorului.</figcaption></figure>
+<h3>Mută un panou</h3>
+<ol class="steps" data-howto="Andochează un panou pe altă latură a ferestrei NotepadEX">
+<li>Trage panoul de bara lui de titlu, bara cu numele său.</li>
+<li>Du-l lângă o margine a ferestrei. Marginea se luminează acolo unde se va andoca panoul.</li>
+<li>Plasează-l. Plasat în orice alt loc, panoul rămâne flotant acolo unde l-ai lăsat.</li>
+</ol>
+<figure><img src="/docs-img/dock-drag.webp" alt="Un panou tras spre marginea din dreapta a ferestrei, evidențiată cu galben acolo unde se va andoca"><figcaption>Tragerea unui panou: marginea unde se va andoca se luminează.</figcaption></figure>
+<h3>Andocare din meniu</h3>
+<p>Butonul ▾ din bara de titlu deschide un meniu cu <b>Dock Left</b>, <b>Dock Right</b>, <b>Dock Top</b>, <b>Dock Bottom</b> și <b>Unpin (Float)</b>. Butonul × închide panoul.</p>
+<figure><img src="/docs-img/dock-menu.webp" alt="Meniul de andocare din bara de titlu a unui panou, cu Dock Left, Dock Right, Dock Top, Dock Bottom și Unpin (Float)"><figcaption>Meniul de andocare.</figcaption></figure>
+<h3>Panouri flotante</h3>
+<p>Un panou desprins plutește deasupra editorului într-o fereastră proprie, pe care o poți muta și redimensiona. Andochează-l din nou din meniul său ▾ sau trăgându-l la o margine.</p>
+<figure><img src="/docs-img/panels-floating.webp" alt="Panoul Git și terminalul plutind deasupra editorului"><figcaption>Panouri flotante.</figcaption></figure>
+<p>Panourile andocate pe aceeași latură o împart, cu câte o filă pentru fiecare în partea de jos. Locul fiecărui panou este memorat pentru următoarea pornire.</p>

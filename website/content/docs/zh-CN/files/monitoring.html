@@ -1,0 +1,36 @@
+<!--
+title: 在 NotepadEX 外部修改的文件和文件监视
+nav: 文件变更和监视
+seo: 重新加载已修改的文件并跟踪日志（tail -f）
+description: NotepadEX 如何发现被其他程序修改的文件，询问或不询问就重新加载，以及如何用视图 > 监视文件像 tail -f 一样跟踪不断增长的日志文件。
+-->
+<p>当其他程序修改或删除了你打开的文件时，NotepadEX 会发现并提示你重新加载。对于不断增长的日志文件，<b>视图 &gt; 监视文件 (tail -f)</b> 会随着写入跟踪文件末尾。</p>
+
+<h2>文件在磁盘上被修改时</h2>
+<p>默认情况下，文档对应的文件被修改后，NotepadEX 会在重新加载前询问你：</p>
+<figure><img src="/docs-img/file-modified-prompt.webp" alt="一个对话框，提示文件已被其他程序修改，并询问是否重新加载"><figcaption>重新加载提示。</figcaption></figure>
+<p>如果文件已被删除，它会改为询问是否在编辑器中保留该文档。选择保留后，保存时会重新写入该文件。</p>
+<p>NotepadEX 如何监视文件，在<b>设置 &gt; 首选项 &gt; 其他</b>的<b>自动检测文件状态</b>中设置：</p>
+<table>
+<thead><tr><th>设置</th><th>作用</th></tr></thead>
+<tbody>
+<tr><td>对当前文件启用</td><td>只检查你正在查看的文档</td></tr>
+<tr><td>对所有已打开文件启用</td><td>检查每个打开的文档，包括后台标签页中的文档</td></tr>
+<tr><td>禁用</td><td>从不检查</td></tr>
+<tr><td>自动更新文件内容</td><td>没有未保存更改的文档会直接重新加载，不再询问</td></tr>
+<tr><td>更新后定位到末行</td><td>重新加载后显示文件末尾</td></tr>
+</tbody>
+</table>
+<figure><img src="/docs-img/prefs-misc.webp" alt="首选项的其他页面，其中包括自动检测文件状态及其选项等设置"><figcaption>首选项 &gt; 其他。</figcaption></figure>
+<p>有未保存更改的文档绝不会在不询问的情况下重新加载，因为重新加载会丢弃你的更改。</p>
+
+<h2>跟踪日志文件</h2>
+<figure><img src="/docs-img/monitoring.webp" alt="处于监视模式的日志文件，标签页上显示监视图标，最新的行在底部"><figcaption>用视图 &gt; 监视文件跟踪的日志文件。</figcaption></figure>
+<ol class="steps" data-howto="在 NotepadEX 中跟踪日志文件">
+<li>打开日志文件。</li>
+<li>选择<b>视图 &gt; 监视文件 (tail -f)</b>，或者点击工具栏上对应的按钮。</li>
+<li>文档变为只读，每当文件增长时都会自动重新加载，并停留在最后一行。</li>
+<li>再次选择该命令即可停止。</li>
+</ol>
+<p>监视功能需要文档已保存为文件。如果想在启动时就跟踪某个文件，请运行 <code>notepadex -monitor app.log</code>。</p>
+<div class="callout"><p>网页版只能看到你打开的文件副本，而不是磁盘上的文件，因此既不会发现文件变更，也不能监视文件。</p></div>

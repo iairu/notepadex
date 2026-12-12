@@ -1,0 +1,35 @@
+title: リソース
+summary: NotepadEX のリソース: GPL-3.0 ライセンス、ソースコード、リリースの検証、ブランドブック、そしてプラグイン、翻訳、UDL ファイルの対応状況。
+seotitle: NotepadEX のリソース: ライセンス、ソースコード、プラグイン
+updated: 2026-12-08
+---
+<h1 class="title">リソース</h1>
+
+<h2 class="heading sub">NotepadEX の使用許諾</h2>
+<p>NotepadEX を使うのに許可は必要ありません。商用利用も含め、家庭でも職場でも、好きなだけのコンピューターにインストールできます。NotepadEX は <a href="{{repo}}/blob/main/LICENSE">GNU General Public License バージョン 3</a> のフリーソフトウェアで、派生元である Notepad++ と同じライセンスです。</p>
+
+<h2 class="heading sub">ソースコードリポジトリへのアクセス</h2>
+<p>ソースコードは GitHub の <a href="{{repo}}">iairu/notepadex</a> にあります。プルリクエストは自動でチェックされます。フォーマット、警告をエラーとして扱う Clippy、テスト、Windows 向けリリースビルドです。変更を送る前に同じチェックを実行する方法は <a href="{{repo}}#contributing">README</a> に書かれています。</p>
+
+<h2 class="heading sub">過去のリリース</h2>
+<p>現在のバージョンは <a href="{{latest}}">{{version}}</a> です。すべてのリリースは、<a href="{{repo}}/releases">GitHub のリリースページ</a>と<a href="/downloads/">ダウンロードの一覧</a>から引き続き入手できます。</p>
+
+<h2 class="heading sub">リリースの検証</h2>
+<p>リリースの各ファイル（インストーラーと zip）の隣には <code>.sha256</code> ファイルがあります。両方をダウンロードしたら、PowerShell でダイジェストを比較してください。</p>
+<pre><code>Get-FileHash .\NotepadEX-&lt;version&gt;-x64.zip -Algorithm SHA256</code></pre>
+<p>出力が <code>.sha256</code> ファイルの内容と一致する必要があります。リリースはまだコード署名されておらず、GPG のリリース鍵もまだありません。</p>
+
+<h2 class="heading sub">バイナリの翻訳</h2>
+<p>まだ移植されていません。NotepadEX は従来の言語ファイルの形式を読み込むようになるため、既存の翻訳はそのまま使えます。</p>
+
+<h2 class="heading sub">プラグイン</h2>
+<p>プラグインはまだ移植されていません。プラグインへの対応は移植作業の一部です。それとは別に、Extensions メニューから Zed 拡張機能レジストリの拡張機能（テーマ、言語、スニペット）をインストールできます。</p>
+
+<h2 class="heading sub">ユーザー定義言語ファイル</h2>
+<p>まだ移植されていません。NotepadEX は既存のユーザー定義言語ファイルをそのまま読み込むようになります。ドキュメントについては<a href="/online-help/">オンラインヘルプ</a>を参照してください。</p>
+
+<h2 class="heading sub">メモ帳の置き換え</h2>
+<p>まだ利用できません。インストーラーで、.md と .txt ファイルを NotepadEX で開くように設定できます。Windows のメモ帳そのものを置き換える方法は、最初のリリースとともに説明します。</p>
+
+<h2 class="heading sub">ブランドブックとロゴ</h2>
+<p>ロゴ、NotepadEX のカラーパレット、その使い方のルールは<a href="/brand/">ブランドブック</a>にあります。ロゴは <a href="/brand/downloads/">ロゴファイル</a>のページから SVG、PNG、ICO でダウンロードできます。プロジェクトの名前を出す場所では、ロゴタイプ付きのロゴを使ってください。</p>

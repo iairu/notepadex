@@ -1,0 +1,39 @@
+<!--
+title: Notepad++ 外掛與外掛管理
+nav: Notepad++ 外掛
+seo: 在 NotepadEX 中使用 Notepad++ 外掛
+description: 在 Windows 上用外掛管理安裝 Notepad++ 外掛，在所有平台上使用內建的 MIME Tools、Converter 和 NppExport，並找到外掛的設定。
+-->
+<p><b>外掛</b> 選單的運作方式和 Notepad++ 相同。Notepad++ 隨附的三個外掛已內建在每個系統上的 NotepadEX 中；在 Windows 上，NotepadEX 還能載入為 Notepad++ 編寫的外掛 DLL。</p>
+
+<h2 id="bundled">內建外掛</h2>
+<table>
+<thead><tr><th>外掛</th><th>命令</th></tr></thead>
+<tbody>
+<tr><td>MIME Tools</td><td>Base64 編碼與解碼（含填補、逐行、嚴格、URL 安全等模式）、Quoted-printable、URL 編碼與解碼、SAML 解碼</td></tr>
+<tr><td>Converter</td><td>ASCII 轉 HEX、HEX 轉 ASCII，以及在 ASCII、十進位、十六進位、八進位和二進位之間轉換的 Conversion Panel</td></tr>
+<tr><td>NppExport</td><td>連同語法色彩匯出成 RTF 或 HTML，或將 RTF、HTML 或兩者複製到剪貼簿</td></tr>
+</tbody>
+</table>
+<p>它們會處理選取範圍，沒有選取任何內容時則處理整份文件，在桌面程式和網頁版中都可以使用。</p>
+
+<h2 id="dll">Notepad++ 外掛 DLL</h2>
+<div class="os">
+<div data-os="windows" data-label="Windows">
+<ol class="steps" data-howto="在 NotepadEX 中安裝 Notepad++ 外掛">
+<li>選擇 <b>外掛 &gt; 外掛管理...</b>。</li>
+<li><b>可安裝</b> 頁籤會列出 Notepad++ 官方外掛清單中適用於你的處理器（x64 或 ARM64）的外掛。勾選你要的外掛，然後按一下 <b>安裝</b>。</li>
+<li>重新啟動 NotepadEX。外掛會出現在 <b>外掛</b> 選單中，各自帶有自己的命令和設定。</li>
+</ol>
+<p><b>更新</b> 頁籤會提供較新的版本，<b>已安裝</b> 則列出你已安裝的外掛，方便移除。如果要加入你自行下載的外掛 DLL，請把它放到下列資料夾中的 <code>plugins\&lt;Name&gt;\&lt;Name&gt;.dll</code>，然後重新啟動。</p>
+<p>外掛會和 Notepad++ 一樣從 <code>notepadex.exe</code> 旁的 <code>plugins</code> 資料夾載入，也會從外掛管理的安裝位置 <code>%APPDATA%\NotepadEX\plugins</code> 載入。外掛的設定會存放在 <code>%APPDATA%\NotepadEX\plugins\Config</code>。</p>
+<div class="callout"><p>NotepadEX 自己回應 Notepad++ 的外掛 API（<code>NPPM_*</code> 和 Scintilla 的 <code>SCI_*</code> 訊息），不需要 Scintilla 視窗。大多數外掛都能正常運作，但會在 Notepad++ 自己的視窗中繪圖的外掛可能無法運作。如果某個外掛行為異常，請以 <code>notepadex -noPlugin</code> 啟動一次，並<a href="{{newissue}}">提出 issue 告訴我們</a>。</p></div>
+</div><!-- /panel -->
+<div data-os="mac,linux" data-label="macOS 與 Linux">
+<p>Notepad++ 外掛是 Windows DLL，因此無法在 macOS 或 Linux 上執行。上述內建外掛仍然可用，而 <a href="/docs/extensions/zed-extensions/">Zed 擴充功能</a>可以做到其他外掛大部分的功能。在這些系統上，外掛管理會列出並安裝 Zed 擴充功能。</p>
+</div><!-- /panel -->
+<div data-os="web" data-label="網頁版">
+<p>網頁版只有內建外掛。</p>
+</div><!-- /panel -->
+</div><!-- /os -->
+<p>在外掛管理中，Zed 擴充功能會和 DLL 並列：擴充功能登錄庫會填入 <b>可安裝</b> 和 <b>更新</b>，無法讀取的擴充功能則列在 <b>不相容</b> 下。<b>設定 &gt; 匯入 &gt; 匯入外掛...</b> 可以從含有 <code>extension.toml</code> 的資料夾安裝擴充功能。</p>

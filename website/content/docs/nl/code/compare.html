@@ -1,0 +1,35 @@
+<!--
+title: Bestanden vergelijken
+nav: Vergelijken
+seo: Twee bestanden naast elkaar vergelijken
+description: Vergelijk een document met het opgeslagen bestand, een ander document, het klembord, elk bestand of de laatste git-commit, naast elkaar en per woord.
+-->
+<p><b>Beeld &gt; Compare</b> toont een document naast een andere tekst, met de regels uitgelijnd en de verschillen gekleurd, zoals de diff-weergaven van Zed en VS Code. Je hebt er geen plugin voor nodig.</p>
+<figure><img src="/docs-img/compare.webp" alt="Twee Rust-bestanden naast elkaar: verwijderde regels in rood links, toegevoegde regels in groen rechts, gewijzigde woorden uitgelicht en een liniaal met wijzigingen aan de rechterrand"><figcaption>Een vergelijking naast elkaar met wijzigingen per woord.</figcaption></figure>
+
+<h2>Waarmee je vergelijkt</h2>
+<table>
+<thead><tr><th>Opdracht (Beeld &gt; Compare)</th><th>De andere kant</th></tr></thead>
+<tbody>
+<tr><td>Compare with Document</td><td>Een ander geopend document, gekozen uit de lijst; beide blijven live terwijl je bewerkt</td></tr>
+<tr><td>Compare with Saved File</td><td>Het bestand op schijf: wat je sinds het opslaan hebt gewijzigd</td></tr>
+<tr><td>Compare with Clipboard</td><td>De tekst op het klembord</td></tr>
+<tr><td>Compare Selection with Clipboard</td><td>Alleen de selectie, vergeleken met het klembord</td></tr>
+<tr><td>Compare with File</td><td>Elk bestand dat je kiest</td></tr>
+<tr><td>Compare with Last Commit</td><td>Het bestand zoals git het het laatst heeft vastgelegd (desktop)</td></tr>
+</tbody>
+</table>
+<p>Vanuit een terminal opent <code>notepadex --diff old.txt new.txt</code> meteen een vergelijking. Zo kun je NotepadEX ook als diff-tool van git gebruiken.</p>
+
+<h2>De vergelijking lezen en gebruiken</h2>
+<ul>
+<li>De andere tekst staat links en je document rechts; <b>Swap Sides</b> draait ze om.</li>
+<li>Verwijderde regels zijn rood, toegevoegde regels groen, gewijzigde regels staan aan beide kanten met de gewijzigde woorden uitgelicht, en gearceerde gaten staan waar de ene kant geen regel heeft.</li>
+<li><b>Next Change</b> (<kbd>Alt+Down</kbd>) en <b>Previous Change</b> (<kbd>Alt+Up</kbd>) lopen door de wijzigingen; de liniaal rechts toont ze allemaal.</li>
+<li>Klik op de pijl tussen de kolommen om een wijziging van de andere kant naar je document te kopiëren.</li>
+<li><b>Ignore Whitespace</b> en <b>Hoofdletters negeren</b> bepalen wat als wijziging telt.</li>
+<li>Dubbelklik op een regel van je document, of druk op <kbd>Esc</kbd>, om daar verder te bewerken; <b>Close Compare</b> beëindigt de vergelijking.</li>
+</ul>
+
+<h2>Vergelijken met een oudere versie</h2>
+<p>De <a href="/docs/files/local-history/">lokale geschiedenis</a> bewaart eerdere opslagen van elk bestand. <b>Bestand &gt; Local History &gt; Compare with Previous Version</b> vergelijkt het document met de opslag van vóór de laatste.</p>

@@ -1,0 +1,32 @@
+<!--
+title: Dostępność i czytniki ekranu
+nav: Dostępność
+seo: Dostępność: czytniki ekranu i obsługa klawiaturą
+description: NotepadEX współpracuje z czytnikami ekranu (Narrator, NVDA, JAWS, VoiceOver, Orca) przez systemowe interfejsy dostępności i w pełni obsługuje się go klawiaturą.
+-->
+<p>NotepadEX opisuje swoje okno czytnikom ekranu przez własny interfejs dostępności każdego systemu, a wszystkie jego funkcje są dostępne z klawiatury.</p>
+
+<h2 id="screen-readers">Czytniki ekranu</h2>
+<div class="os">
+<div data-os="windows" data-label="Windows"><p>NotepadEX obsługuje UI Automation, które odczytują Narrator, NVDA i JAWS.</p></div><!-- /panel -->
+<div data-os="mac" data-label="macOS"><p>NotepadEX obsługuje NSAccessibility, które odczytuje VoiceOver.</p></div><!-- /panel -->
+<div data-os="linux" data-label="Linux"><p>NotepadEX obsługuje AT-SPI, które odczytuje Orca.</p></div><!-- /panel -->
+<div data-os="web" data-label="Aplikacja webowa"><p>Aplikacja webowa rysuje na elemencie canvas. Jej obsługa czytników ekranu jest bardziej ograniczona niż w programie na komputer; z czytnikiem ekranu używaj programu na komputer.</p></div><!-- /panel -->
+</div><!-- /os -->
+<p>Przyciski, pola wyboru, pola edycji i menu opisują się same. NotepadEX opisuje też to, co rysuje sam: tekst edytora i kursor, karty, przyciski okna i teksty okien dialogowych. Opis jest tworzony dopiero wtedy, gdy poprosi o niego czytnik ekranu, więc nic nie kosztuje, gdy żaden nie działa.</p>
+
+<h2 id="keyboard">Klawiatura</h2>
+<ul>
+<li>Każde polecenie menu, każde ustawienie i każdy otwarty dokument są dostępne z <a href="/docs/customize/title-bar-and-palette/">palety poleceń</a> (<kbd>Ctrl+Shift+P</kbd>).</li>
+<li><kbd>Alt</kbd> lub <kbd>F10</kbd> otwiera pasek menu, a podkreślone litery działają jak w Notepad++.</li>
+<li>Każdy skrót można zmienić w oknie <a href="/docs/customize/keyboard-shortcuts/">Skróty klawiszowe</a>.</li>
+</ul>
+
+<h2 id="seeing">Lepsza widoczność tekstu</h2>
+<ul>
+<li>Powiększaj tekst klawiszem <kbd>Ctrl</kbd> z kółkiem myszy lub przez <b>Widok &gt; Powiększenie</b>; <b>Przywróć domyślne</b> przywraca rozmiar.</li>
+<li>Ustaw większą czcionkę w <b>Ustawienia &gt; Konfigurator stylów</b> (Global Styles, Global override) i większą czcionkę okien dialogowych na stronie <b>Ogólne</b> w ustawieniach.</li>
+<li>Poszerz kursor i zmień częstotliwość jego mrugania w <b>Ustawienia &gt; Edycja 1</b> oraz wyróżnij bieżącą linię tłem lub ramką.</li>
+<li>Wybierz tryb jasny lub ciemny albo własne kolory o wysokim kontraście na stronie <a href="/docs/customize/dark-mode-and-styles/">Tryb ciemny</a>.</li>
+</ul>
+<p>Czegoś nie da się osiągnąć lub usłyszeć? <a href="{{newissue}}">Utwórz zgłoszenie</a>: problemy z dostępnością to błędy.</p>

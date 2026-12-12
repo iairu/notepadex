@@ -400,3 +400,14 @@ a.file:hover code { color: var(--ink); }
    Paper has a contrast of 1.1:1. */
 [data-theme="day"] .version { outline: var(--border-rule) solid var(--ink); outline-offset: -2px; }
 [data-theme="day"] .version:focus-visible { outline-offset: 2px; }
+
+/* The language menu, under the current version */
+.lang { margin: 0 0 var(--space-3); font-size: 14px; }
+.lang summary { cursor: pointer; color: var(--muted); list-style: none; }
+.lang summary::-webkit-details-marker { display: none; }
+.lang summary span { color: var(--ink); font-weight: 700; }
+.lang summary::after { content: " ▾"; color: var(--muted); }
+.lang ul { list-style: none; margin: var(--space-2) 0 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 2px var(--space-2); }
+.lang a { color: var(--muted); text-decoration: none; }
+.lang a:hover, .lang a[aria-current] { color: var(--ink); }
+.lang a[aria-current] { font-weight: 700; }

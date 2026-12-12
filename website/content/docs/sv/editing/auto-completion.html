@@ -1,0 +1,30 @@
+<!--
+title: Automatisk komplettering och parametertips
+nav: Automatisk komplettering
+seo: Automatisk komplettering och parametertips
+description: Slå på ord- och funktionskomplettering i NotepadEX, se parametertips, komplettera sökvägar, stäng parenteser och citattecken och använd språkservrar.
+-->
+<p>NotepadEX erbjuder två sorters komplettering. Den klassiska kompletterar ord i dokumentet och funktioner från språkets API-fil, som i Notepad++. När en <a href="/docs/code/language-servers/">språkserver</a> körs för filen kommer dess kompletteringar, med typer och dokumentation, också med i listan.</p>
+<figure><img src="/docs-img/lsp-completion.webp" alt="En Go-fil med kompletteringslistan öppen efter fmt.Pr, som listar Print, Printf, Println med flera och deras signaturer, och en diagnostisk understrykning ovanför"><figcaption>Komplettering från språkservern för Go, med varje funktions signatur.</figcaption></figure>
+
+<figure><img src="/docs-img/prefs-auto-completion.webp" alt="Sidan Automatisk komplettering i Inställningar med komplettering vid varje inmatning, funktions- och ordkomplettering, från vilket tecken listan visas, tangenter för att infoga valet och par som infogas automatiskt"><figcaption>Inställningar &gt; Automatisk komplettering.</figcaption></figure>
+
+<h2>Komplettera medan du skriver</h2>
+<p>I <b>Inställningar &gt; Automatisk komplettering</b> kryssar du i <b>Aktivera vid varje inmatning</b> och väljer <b>Funktionskomplettering</b>, <b>Ordkomplettering</b> eller <b>Funktion- och ordkomplettering</b>, samt från vilket tecken listan visas. <b>Ignorera siffror</b> håller tal utanför ordlistan.</p>
+<p>I listan infogar <kbd>Enter</kbd> eller <kbd>Tab</kbd> det valda objektet (sidan bestämmer vilka tangenter som gör det), och <kbd>Esc</kbd> stänger den.</p>
+
+<h2>Komplettera på begäran</h2>
+<table>
+<thead><tr><th>Kommando (Redigera &gt; Automatisk komplettering)</th><th>Tangenter</th></tr></thead>
+<tbody>
+<tr><td>Funktionskomplettering</td><td><kbd>Ctrl+Space</kbd></td></tr>
+<tr><td>Ordkomplettering</td><td><kbd>Ctrl+Enter</kbd></td></tr>
+<tr><td>Funktionsparameterhjälp</td><td><kbd>Ctrl+Shift+Space</kbd></td></tr>
+<tr><td>Föregående / nästa parameterhjälp</td><td><kbd>Alt+Up</kbd> / <kbd>Alt+Down</kbd></td></tr>
+<tr><td>Sökvägskomplettering</td><td><kbd>Ctrl+Alt+Space</kbd></td></tr>
+</tbody>
+</table>
+<p>Med en språkserver visar <kbd>Ctrl+Space</kbd> serverns kompletteringar, och parametertipset öppnas av sig självt när du skriver <code>(</code> eller <code>,</code>, med den aktuella parametern i fetstil.</p>
+
+<h2>Par och taggar</h2>
+<p>Under <b>Infoga automatiskt</b> på samma sida kan NotepadEX stänga det du öppnar: <code>( )</code>, <code>[ ]</code>, <code>{ }</code>, <code>" "</code> och <code>' '</code>, upp till tre egna par, och sluttaggen i HTML och XML (<code>&lt;p&gt;</code> lägger till <code>&lt;/p&gt;</code>).</p>

@@ -1,0 +1,83 @@
+<!--
+title: Wiersz poleceń
+seo: Wiersz poleceń: polecenie notepadex
+description: Uruchamiaj NotepadEX z terminala: otwieraj pliki w danej linii, porównuj dwa pliki, wybieraj język, otwieraj foldery i używaj wszystkich opcji Notepad++.
+-->
+<p>NotepadEX przyjmuje te same opcje wiersza poleceń co Notepad++ oraz kilka własnych. <b>? &gt; Argumenty wiersza polecenia</b> pokazuje pełną listę w programie.</p>
+<figure><img src="/docs-img/cmdline-switches.webp" alt="NotepadEX otwarty z wiersza poleceń z plikiem Rust w podanej linii; pasek tytułu pokazuje dodatkowy tekst dodany opcją -titleAdd"><figcaption>Plik otwarty w linii 15 dzięki <code>-n15</code> i tekst z <code>-titleAdd</code> na pasku tytułu.</figcaption></figure>
+
+<h2>Polecenie notepadex</h2>
+<div class="os">
+<div data-os="windows">
+<p>Instalator dodaje <code>C:\Program Files\NotepadEX\bin</code> do systemowej zmiennej <code>PATH</code>, więc <code>notepadex</code> działa w wierszu polecenia, PowerShellu i Windows Terminal (po instalacji otwórz nowy terminal). Działa także w powłokach WSL, gdzie ścieżki linuksowe są automatycznie zamieniane na ścieżki Windows; zobacz <a href="/docs/code/wsl/">WSL</a>.</p>
+<p>W przypadku przenośnego archiwum .zip dodaj jego folder <code>bin</code> do zmiennej <code>PATH</code> samodzielnie lub uruchamiaj <code>notepadex.exe</code> z pełną ścieżką.</p>
+</div><!-- /panel -->
+<div data-os="mac">
+<p>Opcje przyjmuje program wewnątrz pakietu aplikacji. Dodaj dla niego krótką nazwę w profilu powłoki:</p>
+<pre><code>alias notepadex='/Applications/NotepadEX.app/Contents/MacOS/notepadex'</code></pre>
+<p>Możesz też otwierać pliki w aplikacji w zwykły sposób: <code>open -a NotepadEX file.txt</code>.</p>
+</div><!-- /panel -->
+<div data-os="linux">
+<p>Pakiet .deb instaluje <code>/usr/bin/notepadex</code>. W przypadku archiwum .tar.gz uruchom <code>./notepadex</code> z jego folderu lub utwórz do niego dowiązanie w folderze ze zmiennej <code>PATH</code>, na przykład <code>ln -s "$PWD/notepadex" ~/.local/bin/notepadex</code>.</p>
+</div><!-- /panel -->
+<div data-os="web">
+<p>Aplikacja webowa nie ma wiersza poleceń. Po jej zainstalowaniu możesz otwierać w niej pliki z menu <b>Otwórz za pomocą</b> na komputerze; zobacz <a href="/docs/getting-started/web-app/">Aplikacja webowa</a>.</p>
+</div><!-- /panel -->
+</div><!-- /os -->
+
+<h2>Typowe przykłady</h2>
+<table>
+<thead><tr><th>Polecenie</th><th>Co robi</th></tr></thead>
+<tbody>
+<tr><td><code>notepadex notes.txt todo.md</code></td><td>Otwiera pliki, w działającym NotepadEX, jeśli jest uruchomiony</td></tr>
+<tr><td><code>notepadex .</code></td><td>Otwiera wszystkie pliki bieżącego folderu</td></tr>
+<tr><td><code>notepadex -openFoldersAsWorkspace src</code></td><td>Otwiera folder w panelu Obszar roboczy</td></tr>
+<tr><td><code>notepadex -n120 -c5 main.rs</code></td><td>Otwiera <code>main.rs</code> w linii 120, kolumnie 5</td></tr>
+<tr><td><code>notepadex --diff old.json new.json</code></td><td>Porównuje dwa pliki obok siebie (także <code>-compare</code>)</td></tr>
+<tr><td><code>notepadex -lpython script</code></td><td>Otwiera plik z podświetlaniem Pythona</td></tr>
+<tr><td><code>notepadex -ro -monitor app.log</code></td><td>Otwiera log tylko do odczytu i śledzi go, gdy rośnie</td></tr>
+<tr><td><code>notepadex -multiInst -nosession</code></td><td>Uruchamia osobny NotepadEX bez zapisanej sesji</td></tr>
+<tr><td><code>notepadex --new-window</code></td><td>Otwiera puste okno z własną sesją</td></tr>
+<tr><td><code>notepadex --mcp-stdio</code></td><td>Łączy asystenta AI z serwerem MCP NotepadEX; zobacz <a href="/docs/integrations/claude-mcp/">Claude i MCP</a></td></tr>
+</tbody>
+</table>
+
+<h2>Wszystkie opcje</h2>
+<table>
+<thead><tr><th>Opcja</th><th>Znaczenie</th></tr></thead>
+<tbody>
+<tr><td><code>--help</code></td><td>Wyświetla listę opcji</td></tr>
+<tr><td><code>-multiInst</code></td><td>Uruchamia kolejny NotepadEX zamiast przekazywać pliki do działającego</td></tr>
+<tr><td><code>-noPlugin</code></td><td>Uruchamia program bez wczytywania wtyczek</td></tr>
+<tr><td><code>-l&lt;language&gt;</code></td><td>Używa tego języka do podświetlania, na przykład <code>-lcpp</code> lub <code>-lpython</code></td></tr>
+<tr><td><code>-udl="name"</code></td><td>Używa języka zdefiniowanego przez użytkownika</td></tr>
+<tr><td><code>-L&lt;code&gt;</code></td><td>Wyświetla interfejs w tym języku, na przykład <code>-Lfr</code></td></tr>
+<tr><td><code>-n&lt;line&gt;</code>, <code>-c&lt;column&gt;</code>, <code>-p&lt;position&gt;</code></td><td>Przechodzi do tej linii, kolumny lub pozycji w bajtach</td></tr>
+<tr><td><code>-x&lt;left&gt;</code>, <code>-y&lt;top&gt;</code></td><td>Umieszcza okno w danym miejscu ekranu</td></tr>
+<tr><td><code>-monitor</code></td><td>Otwiera pliki z włączonym monitorowaniem (tail -f)</td></tr>
+<tr><td><code>-nosession</code></td><td>Nie odczytuje ani nie zapisuje sesji</td></tr>
+<tr><td><code>-notabbar</code></td><td>Ukrywa pasek kart</td></tr>
+<tr><td><code>-ro</code></td><td>Otwiera pliki tylko do odczytu</td></tr>
+<tr><td><code>-fullReadOnly</code>, <code>-fullReadOnlySavingForbidden</code></td><td>Otwiera wszystkie pliki tylko do odczytu; druga opcja dodatkowo zabrania zapisywania</td></tr>
+<tr><td><code>-systemtray</code></td><td>Uruchamia program w zasobniku systemowym</td></tr>
+<tr><td><code>-loadingTime</code></td><td>Pokazuje, ile trwało uruchamianie</td></tr>
+<tr><td><code>-alwaysOnTop</code></td><td>Utrzymuje okno nad pozostałymi</td></tr>
+<tr><td><code>-openSession</code></td><td>Traktuje plik jako plik sesji i otwiera jego dokumenty</td></tr>
+<tr><td><code>-r</code></td><td>Dopasowuje symbole wieloznaczne, takie jak <code>*.txt</code>, także w podfolderach</td></tr>
+<tr><td><code>-qn="name"</code>, <code>-qt="text"</code>, <code>-qf="file"</code>, <code>-qSpeed1|2|3</code></td><td>Pisanie widmo: wpisuje niespodziankę (easter egg), tekst lub zawartość pliku</td></tr>
+<tr><td><code>-quickPrint</code></td><td>Drukuje plik i kończy działanie</td></tr>
+<tr><td><code>-settingsDir="folder"</code></td><td>Przechowuje wszystkie pliki ustawień tego uruchomienia w podanym folderze</td></tr>
+<tr><td><code>-openFoldersAsWorkspace</code></td><td>Otwiera foldery w panelu Obszar roboczy</td></tr>
+<tr><td><code>-titleAdd="text"</code></td><td>Dodaje tekst do paska tytułu</td></tr>
+<tr><td><code>-pluginMessage="text"</code></td><td>Przekazuje tekst wtyczkom</td></tr>
+<tr><td><code>-z</code></td><td>Pomija następny argument (przy zastępowaniu Notatnika Windows)</td></tr>
+<tr><td><code>-notepadStyleCmdline</code></td><td>Odczytuje resztę wiersza jako jedną nazwę pliku, tak jak Notatnik</td></tr>
+<tr><td><code>--diff old new</code>, <code>-compare old new</code></td><td>Otwiera <code>new</code> w porównaniu z <code>old</code> (NotepadEX)</td></tr>
+<tr><td><code>--session id</code></td><td>Otwiera zapisaną sesję o tym identyfikatorze (NotepadEX)</td></tr>
+<tr><td><code>--new-window</code></td><td>Otwiera puste okno z własną sesją (NotepadEX)</td></tr>
+<tr><td><code>--mcp-stdio</code></td><td>Działa jako most MCP dla asystentów AI (NotepadEX)</td></tr>
+</tbody>
+</table>
+
+<h2>Jeden NotepadEX naraz</h2>
+<p>Drugie polecenie <code>notepadex</code> przekazuje swoje pliki do działającego okna i kończy działanie, więc pliki zawsze otwierają się jako karty okna, które już masz. Aby zamiast tego uruchomić osobny NotepadEX, dodaj <code>-multiInst</code>; aby otworzyć kolejne okno z własną sesją, użyj <code>--new-window</code>.</p>

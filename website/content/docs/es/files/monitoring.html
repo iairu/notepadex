@@ -1,0 +1,36 @@
+<!--
+title: Archivos cambiados fuera de NotepadEX y monitorización
+nav: Archivos cambiados y monitorización
+seo: Recarga archivos y sigue registros (tail -f)
+description: Cómo detecta NotepadEX los archivos cambiados por otros programas, los recarga con o sin preguntar y sigue un registro que crece, como tail -f.
+-->
+<p>Cuando otro programa cambia o borra un archivo que tienes abierto, NotepadEX lo detecta y ofrece recargarlo. Para los archivos de registro que no dejan de crecer, <b>Vista &gt; Monitorizando (tail -f)</b> sigue el final del archivo a medida que se escribe.</p>
+
+<h2>Cuando un archivo cambia en el disco</h2>
+<p>De forma predeterminada, NotepadEX pregunta antes de recargar un documento cuyo archivo ha cambiado:</p>
+<figure><img src="/docs-img/file-modified-prompt.webp" alt="Un cuadro de diálogo que indica que otro programa ha modificado el archivo y pregunta si recargarlo"><figcaption>La pregunta de recarga.</figcaption></figure>
+<p>Si el archivo se ha borrado, pregunta en cambio si quieres conservar el documento en el editor. Si lo conservas, al guardar se vuelve a escribir el archivo.</p>
+<p>Cómo vigila NotepadEX los archivos se define en <b>Autodetectar estado del archivo</b>, en <b>Configuración &gt; Preferencias &gt; Varios</b>:</p>
+<table>
+<thead><tr><th>Ajuste</th><th>Qué hace</th></tr></thead>
+<tbody>
+<tr><td>Habilitar para el archivo actual</td><td>Comprueba solo el documento que estás viendo</td></tr>
+<tr><td>Habilitar para todos los archivos abiertos</td><td>Comprueba todos los documentos abiertos, también los de las pestañas en segundo plano</td></tr>
+<tr><td>Deshabilitar</td><td>No comprueba nunca</td></tr>
+<tr><td>Actualizar sin notificar</td><td>Recarga sin preguntar un documento que no tiene cambios sin guardar</td></tr>
+<tr><td>Ir a la última línea tras actualizar</td><td>Muestra el final del archivo después de una recarga</td></tr>
+</tbody>
+</table>
+<figure><img src="/docs-img/prefs-misc.webp" alt="La página Varios de Preferencias con Autodetectar estado del archivo y sus opciones entre otros ajustes"><figcaption>Preferencias &gt; Varios.</figcaption></figure>
+<p>Un documento con cambios sin guardar nunca se recarga sin preguntar, porque la recarga descartaría tus cambios.</p>
+
+<h2>Seguir un archivo de registro</h2>
+<figure><img src="/docs-img/monitoring.webp" alt="Un archivo de registro en modo de monitorización, con el icono de monitorización en su pestaña y las líneas más recientes abajo"><figcaption>Un archivo de registro seguido con Vista &gt; Monitorizando.</figcaption></figure>
+<ol class="steps" data-howto="Seguir un archivo de registro en NotepadEX">
+<li>Abre el archivo de registro.</li>
+<li>Elige <b>Vista &gt; Monitorizando (tail -f)</b>, o haz clic en su botón de la barra de herramientas.</li>
+<li>El documento pasa a ser de solo lectura y se recarga solo cada vez que el archivo crece, quedándose en la última línea.</li>
+<li>Vuelve a elegir el comando para detenerlo.</li>
+</ol>
+<p>La monitorización necesita un documento guardado en un archivo. Para empezar con un archivo ya seguido, ejecuta <code>notepadex -monitor app.log</code>.</p>
+<div class="callout"><p>La aplicación web solo ve la copia del archivo que abriste, no el archivo del disco, así que ni detecta cambios ni monitoriza archivos.</p></div>

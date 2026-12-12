@@ -1,0 +1,44 @@
+<!--
+title: Ventanas, paneles y arrastrar pestañas
+nav: Ventanas y paneles
+seo: Varias ventanas, arrastrar pestañas y paneles
+description: Arrastra una pestaña fuera de NotepadEX para abrirla en una ventana nueva o moverla a otra, y acopla los paneles en cualquier borde o déjalos flotando.
+-->
+<p>NotepadEX puede tener varias ventanas abiertas una al lado de otra, y las pestañas pasan de una a otra arrastrándolas y soltándolas, con sus cambios sin guardar incluidos. Los paneles que rodean al editor, desde Carpeta como espacio de trabajo hasta el terminal, pueden colocarse en cualquier lado de la ventana o flotar sobre ella.</p>
+
+<h2 id="windows">Varias ventanas</h2>
+<figure><img src="/docs-img/tab-drag-new-window.webp" alt="Tres ventanas de NotepadEX en una pantalla, una de ellas creada arrastrando una pestaña fuera de otra ventana"><figcaption>Una pestaña arrastrada fuera, a una ventana propia.</figcaption></figure>
+<div class="os">
+<div data-os="windows,mac,linux" data-label="Escritorio">
+<ul>
+<li>Arrastra una pestaña fuera de la barra de pestañas y suéltala fuera de cualquier ventana de NotepadEX: se abre en una ventana nueva donde la sueltes.</li>
+<li>Si la sueltas sobre otra ventana de NotepadEX, se mueve a esa ventana.</li>
+<li>En ambos casos, el documento conserva sus cambios sin guardar: nada se guarda ni se pierde por el camino.</li>
+<li>Haz clic derecho en una pestaña y elige <b>Mover documento &gt; Mover a una nueva instancia</b> o <b>Abrir en una nueva instancia</b>, como en Notepad++.</li>
+<li>Ejecuta <code>notepadex --new-window</code> (o <code>-multiInst</code>) para abrir una ventana nueva desde un terminal.</li>
+</ul>
+<p>Cada ventana conserva sus propias pestañas y su propia sesión, y las ventanas se pueden <a href="/docs/sync/synced-sessions/">sincronizar entre tus dispositivos</a>.</p>
+</div><!-- /panel -->
+<div data-os="web" data-label="Aplicación web">
+<p>La aplicación web tiene una sola ventana, así que arrastrar una pestaña solo la mueve a otro lugar de la barra de pestañas. Abre la aplicación web en una segunda pestaña del navegador para tener una segunda ventana.</p>
+</div><!-- /panel -->
+</div><!-- /os -->
+<p>Para mostrar dos documentos en la misma ventana, usa la segunda vista: haz clic derecho en una pestaña y elige <b>Mover documento &gt; Mover a otra vista</b> o <b>Clonar en otra vista</b>. Consulta <a href="/docs/editing/tabs-and-views/">Pestañas y vistas</a>.</p>
+
+<h2 id="panels">Paneles</h2>
+<p>Los paneles del menú Vista (Carpeta como espacio de trabajo, Lista de documentos, Mapa del documento, Lista de funciones, los Paneles de proyectos, Historial del Portapapeles, el Panel de caracteres ASCII) y los que añade NotepadEX (Git, Markdown Preview, el terminal, los resultados de búsqueda) se acoplan todos del mismo modo.</p>
+<figure><img src="/docs-img/panels.webp" alt="NotepadEX con el panel Carpeta como espacio de trabajo a la izquierda, dos documentos en pestañas y el Mapa del documento y la Lista de funciones a la derecha"><figcaption>Paneles acoplados a ambos lados del editor.</figcaption></figure>
+<h3>Mover un panel</h3>
+<ol class="steps" data-howto="Acoplar un panel en otro lado de la ventana de NotepadEX">
+<li>Arrastra el panel por su título, la barra con su nombre.</li>
+<li>Acércalo a un borde de la ventana. El borde se ilumina donde se acoplará el panel.</li>
+<li>Suéltalo. Si lo sueltas en cualquier otro sitio, el panel flota donde lo hayas soltado.</li>
+</ol>
+<figure><img src="/docs-img/dock-drag.webp" alt="Un panel arrastrado al borde derecho de la ventana, que se resalta en amarillo donde se acoplará"><figcaption>Arrastrar un panel: se ilumina el borde donde se acoplará.</figcaption></figure>
+<h3>Acoplar desde un menú</h3>
+<p>El botón ▾ del título abre un menú con <b>Dock Left</b>, <b>Dock Right</b>, <b>Dock Top</b>, <b>Dock Bottom</b> y <b>Unpin (Float)</b>. El botón × cierra el panel.</p>
+<figure><img src="/docs-img/dock-menu.webp" alt="El menú de acoplamiento del título de un panel con Dock Left, Dock Right, Dock Top, Dock Bottom y Unpin (Float)"><figcaption>El menú de acoplamiento.</figcaption></figure>
+<h3>Paneles flotantes</h3>
+<p>Un panel desacoplado flota sobre el editor en su propia ventana, que puedes mover y cambiar de tamaño. Vuelve a acoplarlo desde su menú ▾ o arrastrándolo a un borde.</p>
+<figure><img src="/docs-img/panels-floating.webp" alt="El panel Git y el terminal flotando sobre el editor"><figcaption>Paneles flotantes.</figcaption></figure>
+<p>Los paneles acoplados en el mismo lado lo comparten, con una pestaña para cada uno en la parte inferior. La posición de cada panel se recuerda para el siguiente inicio.</p>

@@ -1,0 +1,43 @@
+title: Tải về
+summary: Tải NotepadEX cho Windows, macOS và Linux: trình cài đặt, gói di động và mã băm SHA-256, hoặc chạy ứng dụng web ngay trong trình duyệt của bạn.
+seotitle: Tải NotepadEX cho Windows, macOS và Linux | NotepadEX
+updated: 2026-12-10
+---
+<h1 class="title">Tải về</h1>
+<div class="notice">
+  <p class="label">Phiên bản hiện tại: {{version}}</p>
+  <p class="actions">{{buttons}}</p>
+  <p class="small">Các gói di động, gói ứng dụng web và mã băm SHA-256 có trên <a href="{{latest}}">trang phát hành v{{version}}</a>. Bản dựng đầu tiên chưa được ký mã hoặc công chứng, nên Windows và macOS sẽ hỏi một lần trước khi mở.</p>
+</div>
+
+<h2 class="heading">Tất cả các bản phát hành</h2>
+{{releases}}
+
+<h2 class="heading">Một bản phát hành gồm những gì</h2>
+<p>Các bản phát hành được GitHub Actions dựng từ một thẻ phiên bản và được công bố trên <a href="{{repo}}/releases">trang phát hành GitHub</a>. Mỗi bản phát hành có một trang ở đây với các tệp và danh sách thay đổi của nó.</p>
+<div class="table-wrap">
+<table>
+  <thead><tr><th>Tệp</th><th>Là gì</th></tr></thead>
+  <tbody>
+    <tr><td><code>NotepadEX-&lt;version&gt;-x64.msi</code></td><td>Trình cài đặt cho Windows 10 trở lên 64-bit. Nó thay thế phiên bản cũ hơn, và có thể đặt NotepadEX mở các tệp .md và .txt.</td></tr>
+    <tr><td><code>NotepadEX-&lt;version&gt;-x64.zip</code></td><td>Gói di động cho Windows 10 trở lên 64-bit. Giải nén ở bất kỳ đâu và chạy chương trình bên trong.</td></tr>
+    <tr><td><code>NotepadEX-&lt;version&gt;-macos-universal.dmg</code>, <code>.zip</code></td><td>Ứng dụng macOS cho máy Mac Apple silicon và Intel. Kéo nó vào Applications.</td></tr>
+    <tr><td><code>notepadex_&lt;version&gt;_amd64.deb</code></td><td>Gói cho Debian, Ubuntu 64-bit và các bản phái sinh.</td></tr>
+    <tr><td><code>NotepadEX-&lt;version&gt;-linux-x64.tar.gz</code></td><td>Gói di động cho Linux 64-bit có GTK 3.</td></tr>
+    <tr><td><code>NotepadEX-&lt;version&gt;-web.zip</code></td><td>Ứng dụng web dưới dạng tệp tĩnh, để lưu trữ trên máy chủ của riêng bạn.</td></tr>
+    <tr><td><code>*.sha256</code></td><td>Mã băm SHA-256 của từng tệp ở trên, để kiểm tra tệp tải về.</td></tr>
+    <tr><td>Mã nguồn</td><td>Mã nguồn theo thẻ, dạng zip và tar.gz, từ GitHub.</td></tr>
+  </tbody>
+</table>
+</div>
+<p class="muted small">Bản dựng x86 32-bit và ARM64 chưa có.</p>
+
+<h2 class="heading" id="web-app">Ứng dụng web</h2>
+<p><a href="/app/">Ứng dụng web NotepadEX</a> chạy cùng chương trình đó trong trình duyệt của bạn, không cần cài đặt gì. Trên điện thoại hoặc máy tính bảng, hãy thêm nó vào màn hình chính để mở như một ứng dụng.</p>
+
+<h2 class="heading" id="build-from-source">Dựng từ mã nguồn</h2>
+<p>Bạn cần bộ công cụ <a href="https://rustup.rs/">Rust</a> bản ổn định. Trên Windows, cần thêm bộ công cụ dựng MSVC mà <code>rustup</code> đề nghị cài.</p>
+<pre><code>git clone https://github.com/iairu/notepadex
+cd notepadex
+cargo build --release</code></pre>
+<p>Chương trình được ghi vào <code>target/release/</code>.</p>

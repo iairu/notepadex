@@ -1,0 +1,45 @@
+<!--
+title: Sitzungen, Snapshots und Sicherheitskopien
+nav: Sitzungen und Sicherung
+seo: Sitzungen, Snapshots und Sicherheitskopien
+description: Wie NotepadEX Dateien und ungespeicherte Änderungen zwischen Starts behält, Sitzungsdateien speichert und .bak-Kopien vor dem Überschreiben anlegt.
+-->
+<p>Schließen Sie NotepadEX mit einem Dutzend offener Tabs, darunter einige nie gespeicherte, öffnet es beim nächsten Mal alle wieder, mit dem Cursor dort, wo Sie aufgehört haben. Diese Seite erklärt die zugehörigen Einstellungen unter <b>Einstellungen &gt; Optionen &gt; Sicherheitskopien</b> und die Sitzungsdateien, die Sie selbst speichern und laden können.</p>
+
+<figure><img src="/docs-img/prefs-backup.webp" alt="Die Seite Sicherheitskopien der Optionen mit Aktuelle Sitzung merken, zeitgesteuerter Sitzungssicherung alle 7 Sekunden, dem Sicherungspfad und Sicherheitskopie beim Speichern"><figcaption>Optionen &gt; Sicherheitskopien.</figcaption></figure>
+
+<h2 id="remember">Die Sitzung merken</h2>
+<p><b>Aktuelle Sitzung für den nächsten Start merken</b> (standardmäßig eingeschaltet) öffnet die Dateien wieder, die beim Schließen von NotepadEX geöffnet waren, in derselben Reihenfolge, mit Codierung, Zeilenenden und Cursorposition.</p>
+<p><b>Nicht zugängliche Dateien aus der letzten Sitzung merken</b> behält einen Tab für eine Datei, die beim Start fehlt, etwa auf einem nicht angeschlossenen Laufwerk, statt ihn zu verwerfen.</p>
+<p>Um einmalig ohne die letzte Sitzung zu starten, führen Sie <code>notepadex -nosession</code> aus.</p>
+
+<h2 id="snapshot">Sitzungs-Snapshot und regelmäßige Sicherung</h2>
+<p>Ist <b>Sitzungen zeitgesteuert speichern</b> eingeschaltet (Standard), sichert NotepadEX alle paar Sekunden (standardmäßig 7, einstellbar neben dem Kontrollkästchen) auch Ihre ungespeicherten Änderungen und Dokumente, die nie gespeichert wurden. Beim Beenden wird dann nicht gefragt, ob gespeichert werden soll: Alles kommt so zurück, wie es war, weiterhin ungespeichert, selbst nach einem Absturz oder Stromausfall.</p>
+<div class="os">
+<div data-os="windows" data-label="Windows"><p>Der Snapshot liegt in <code>%APPDATA%\NotepadEX\sessions\</code>, schreibgeschützt angezeigt als <b>Verzeichnis</b>.</p></div><!-- /panel -->
+<div data-os="mac" data-label="macOS"><p>Der Snapshot liegt in <code>~/Library/Application Support/NotepadEX/sessions/</code>, schreibgeschützt angezeigt als <b>Verzeichnis</b>.</p></div><!-- /panel -->
+<div data-os="linux" data-label="Linux"><p>Der Snapshot liegt in <code>~/.config/notepadex/sessions/</code>, schreibgeschützt angezeigt als <b>Verzeichnis</b>.</p></div><!-- /panel -->
+<div data-os="web" data-label="Web-App"><p>Die Web-App arbeitet immer so: Ihre Tabs und ungespeicherter Text werden im Speicher des Browsers für diese Website aufbewahrt. Wenn Sie die Daten der Website im Browser löschen, sind sie weg.</p></div><!-- /panel -->
+</div><!-- /os -->
+<p>Schalten Sie den Snapshot ab, verhält sich NotepadEX wieder wie ein klassischer Editor: Es fragt beim Schließen nach jedem ungespeicherten Dokument.</p>
+
+<h2 id="session-files">Sitzungsdateien speichern und laden</h2>
+<p>Eine Sitzungsdatei listet eine Reihe geöffneter Dateien auf, sodass Sie zwischen ganzen Projekten wechseln können. <b>Datei &gt; Sitzung speichern …</b> schreibt die geöffneten Tabs in eine Datei, und <b>Datei &gt; Sitzung öffnen …</b> öffnet deren Dateien. Das Format ist das von Notepad++, daher lassen sich auch Sitzungen aus Notepad++ laden.</p>
+<p>Um mit einer Sitzungsdatei zu starten, übergeben Sie sie mit <code>-openSession</code>: <code>notepadex -openSession work.session</code>. Um Ihre geöffneten Tabs auf einen anderen Computer mitzunehmen, verwenden Sie <a href="/docs/sync/synced-sessions/">synchronisierte Sitzungen</a>.</p>
+
+<h2 id="backup-on-save">Sicherheitskopie beim Speichern</h2>
+<p><b>Sicherheitskopie beim Speichern von Dateien</b> kopiert eine Datei, kurz bevor Speichern sie überschreibt:</p>
+<table>
+<thead><tr><th>Auswahl</th><th>Die Kopie</th></tr></thead>
+<tbody>
+<tr><td>Keine</td><td>Keine Kopie (Standard)</td></tr>
+<tr><td>Einfache</td><td><code>name.bak</code> neben der Datei, bei jedem Speichern ersetzt</td></tr>
+<tr><td>Erweiterte</td><td><code>nppBackup/name.YYYY-MM-DD_HHMMSS.bak</code> neben der Datei, bei jedem Speichern eine neue</td></tr>
+</tbody>
+</table>
+<p>Setzen Sie ein Häkchen bei <b>Verzeichnisangabe für die Sicherheitskopien</b> und wählen Sie einen Ordner, um die Kopien stattdessen dort abzulegen. Für eine Historie der Speicherstände, die Sie durchsehen und vergleichen können, ist die <a href="/docs/files/local-history/">lokale Historie</a> meist bequemer.</p>
+
+<h2 id="network-paths">Netzwerkpfade</h2>
+<p>Unter Windows meldet sich Windows beim Öffnen einer Datei auf einer Netzwerkfreigabe (<code>\\server\share\...</code>) mit Ihrem Konto an diesem Server an, was Ihre Zugangsdaten an einen Server weitergeben könnte, dem Sie nicht vertrauen. Deshalb fragt NotepadEX wie Notepad++ mit einer <b>Netzwerkpfad-Warnung</b> nach, bevor es eine solche Datei von sich aus öffnet: beim Start aus der letzten Sitzung, über <b>Datei &gt; Sitzung öffnen</b>, aus einem Arbeitsbereich eines Projektfensters oder über einen <code>file://</code>-Link. Dateien, die Sie selbst mit <b>Datei &gt; Öffnen</b> oder in der Befehlszeile öffnen, werden ohne Nachfrage geöffnet.</p>
+<figure><img src="/docs-img/network-path-warning.webp" alt="Der Dialog Netzwerkpfad-Warnung mit der Frage, ob eine Datei von einer Netzwerkfreigabe geladen werden soll"><figcaption>Die Netzwerkpfad-Warnung.</figcaption></figure>
+<p>Ihre Antworten, einschließlich der Server, die Sie immer zulassen, werden in <code>serverWhiteList.xml</code> im Einstellungsordner gespeichert.</p>

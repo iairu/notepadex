@@ -1,0 +1,26 @@
+<!--
+title: WSL (Windows Subsystem for Linux)
+nav: WSL
+seo: Menyunting berkas WSL dari Windows
+description: Pakai NotepadEX di Windows dengan berkas di dalam WSL: buka dari shell Linux, dan gunakan git, server bahasa, dan shell milik distro, seperti di VS Code.
+-->
+<p>Di Windows, NotepadEX bekerja dengan berkas di distro WSL (Windows Subsystem for Linux) seperti VS Code dan Zed: editornya berjalan di Windows, dan program yang memerlukan Linux, yaitu git, server bahasa, dan shell, berjalan di dalam distro.</p>
+
+<h2>Membuka berkas</h2>
+<ul>
+<li><b>Dari shell WSL:</b> ketik <code>notepadex file.txt</code>, atau <code>notepadex .</code> untuk berkas-berkas sebuah folder. Penginstal menaruh folder <code>bin</code> NotepadEX di <code>PATH</code> Windows, yang ditambahkan WSL ke <code>PATH</code> setiap distro; skrip <code>notepadex</code> di sana mengubah jalur Linux menjadi jalur Windows dan menjalankan NotepadEX tanpa menahan shell. Dengan .zip portabel, tambahkan sendiri folder <code>bin</code>-nya ke <code>PATH</code>.</li>
+<li><b>Dari Windows:</b> Berkas &gt; Buka, Folder sebagai Ruang Kerja, dan baris perintah menerima jalur <code>\\wsl.localhost\&lt;distro&gt;\…</code> dan <code>\\wsl$\&lt;distro&gt;\…</code>. Jalur itu ada di komputer Anda, jadi Network Path Warning tidak ditampilkan untuknya.</li>
+</ul>
+<p>Menyimpan menulis berkas di tempatnya, sehingga pemilik dan izinnya, seperti bit eksekusi sebuah skrip, tetap seperti semula, begitu pula akhir barisnya.</p>
+
+<h2>Git</h2>
+<p>Untuk repositori di dalam distro, panel Git, tanda perubahan di margin, dan cabang di bilah status menjalankan <code>git</code> milik distro itu sendiri, bukan Git for Windows. Git ini melihat mode berkas dan akhir baris Linux, memakai kredensial dan konfigurasi distro, dan tidak mengeluh soal "dubious ownership".</p>
+
+<h2>Server bahasa</h2>
+<p>Berkas di dalam distro mendapat server bahasa yang terpasang <i>di distro itu</i>, dijalankan di sana dengan <code>PATH</code> dari login shell Anda, sehingga <code>~/.cargo/bin</code>, <code>~/go/bin</code>, dan Node dari nvm ditemukan. Jalur berkas diterjemahkan ke dua arah. Bila sebuah server tidak ada, bilah status memberi tahu apa yang perlu dipasang di distro; unduhan NotepadEX sendiri adalah program Windows, jadi tidak dipakai di sana.</p>
+
+<h2>Terminal</h2>
+<ul>
+<li><b>Tampilan &gt; Terminal &gt; New WSL Terminal</b> membuka shell distro bawaan di folder saat ini; palet perintah punya <b>New WSL Terminal (&lt;distro&gt;)</b> untuk setiap distro yang terpasang.</li>
+<li>Terminal yang dibuka untuk folder di dalam distro adalah shell distro itu, di folder tersebut.</li>
+</ul>

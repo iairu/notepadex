@@ -1,0 +1,42 @@
+<!--
+title: Tasks and runnables
+nav: Tasks
+seo: Run tasks, tests and builds in NotepadEX
+description: Run build commands, tests and scripts as tasks in NotepadEX, with Zed and VS Code tasks.json files, the play buttons beside tests and main, and the Run menu.
+-->
+<p>A task is a command with a name, such as <code>cargo test</code> or <code>npm run build</code>, that runs in a terminal of its own under the editor. NotepadEX reads tasks in Zed's format, converts VS Code's, and brings ready-made tasks for common languages.</p>
+<figure><img src="/docs-img/tasks-palette.webp" alt="The command palette after typing an exclamation mark, listing tasks such as Run main, Check, Test and Clean with their commands"><figcaption><code>!</code> in the palette lists the tasks you can run.</figcaption></figure>
+
+<h2>Run a task</h2>
+<ul>
+<li><b>Run &gt; Run Task</b>, or <code>!</code> in the command palette, lists the tasks, the last one you ran first. Pick one and press <kbd>Enter</kbd>.</li>
+<li><b>Run &gt; Rerun Last Task</b> runs the last one again.</li>
+<li><b>Run &gt; Stop Task</b> stops the running one.</li>
+</ul>
+<p>The task's output appears in the <a href="/docs/code/terminal/">terminal</a> panel, marked ▶ while running, ✓ when it succeeded and ✗ when it failed.</p>
+
+<h2>Runnables: the ▶ in the margin</h2>
+<p>NotepadEX finds tests, <code>main</code> functions and <code>package.json</code> scripts in the code and puts a ▶ in the margin beside them. Click it, or use <b>Run &gt; Run Runnable at Caret</b>, to run that one test or program.</p>
+<figure><img src="/docs-img/tasks-runnable.webp" alt="A Rust file with play markers in the margin beside main and two tests, and the terminal below showing the output of cargo test for one test"><figcaption>Running one Rust test from the ▶ beside it.</figcaption></figure>
+
+<h2>Built-in tasks</h2>
+<p>Each language brings its own: Rust has Check, Run and Test with cargo; Python runs the file; Go, JavaScript, Bash, C and others have theirs. They appear when the file and its tools fit.</p>
+
+<h2>Your own tasks: tasks.json</h2>
+<p><b>Run &gt; Edit Project Tasks</b> opens <code>.zed/tasks.json</code> of the project; <b>Edit Global Tasks</b> opens <code>tasks.json</code> in the settings folder, for every project. <code>.vscode/tasks.json</code> is read too.</p>
+<pre><code>[
+  {
+    "label": "Serve the site",
+    "command": "python3 -m http.server -d dist",
+    "cwd": "$ZED_WORKTREE_ROOT/website"
+  },
+  {
+    "label": "Lint this file",
+    "command": "eslint",
+    "args": ["$ZED_FILE"]
+  }
+]</code></pre>
+<p>Commands can use Zed's variables, such as <code>$ZED_FILE</code> (the file's path), <code>$ZED_WORKTREE_ROOT</code> (the project folder), <code>$ZED_ROW</code> (the caret's line) and <code>${ZED_SELECTED_TEXT:default}</code>. A task whose variables have no value is not offered. A task with <code>"tags": ["rust-test"]</code> is also offered by the ▶ of Rust tests.</p>
+
+<h2>The classic Run menu</h2>
+<p><b>Run &gt; Run</b> (<kbd>F5</kbd>) is Notepad++'s: type a command with variables such as <code>$(FULL_CURRENT_PATH)</code> and run it, or <b>Save</b> it under a name and shortcut at the bottom of the Run menu. These commands start a program and do not show its output; tasks do.</p>

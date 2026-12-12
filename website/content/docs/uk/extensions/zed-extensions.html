@@ -1,0 +1,47 @@
+<!--
+title: Розширення Zed
+seo: Установлення розширень Zed у NotepadEX
+description: Переглядайте й установлюйте розширення Zed у NotepadEX через Extensions Manager: теми, мови, граматики tree-sitter, мовні сервери, slash-команди тощо.
+-->
+<p>NotepadEX установлює розширення <a href="https://zed.dev/extensions" rel="noopener">Zed</a> з того самого реєстру й у тому самому форматі. Більшість того, що постачає розширення, працює в NotepadEX так само, як у Zed.</p>
+<figure><img src="/docs-img/extensions-manager.webp" alt="Вкладка Installed в Extensions Manager із розширеннями Catppuccin, Dracula і Ruby та переліком тем під кожним"><figcaption>Extensions Manager.</figcaption></figure>
+
+<h2 id="install">Установлення розширення</h2>
+<ol class="steps" data-howto="Установлення розширення Zed у NotepadEX">
+<li>Виберіть <b>Extensions &gt; Extensions Manager...</b>.</li>
+<li>Відкрийте вкладку <b>Browse</b>, введіть назву в поле <b>Search extensions</b> і натисніть <kbd>Enter</kbd>. Список поруч (<b>Everything</b>) звужує перелік до того, що надає розширення, наприклад теми чи мовні сервери.</li>
+<li>Натисніть <b>Install</b>. Рядок стану повідомить, коли розширення буде встановлено.</li>
+</ol>
+<p>Вкладка <b>Installed</b> перелічує ваші розширення разом із тим, що кожне з них постачає. <b>Update</b> з'являється, коли виходить новіша версія, а <b>Disable</b>, <b>Enable</b> і <b>Uninstall</b> вимикають, вмикають і видаляють розширення. «Адміністрування плагінів» у меню «Плагіни» керує тими самими розширеннями в діалозі Notepad++.</p>
+
+<h2 id="provides">Що може постачати розширення</h2>
+<table>
+<thead><tr><th>Постачає</th><th>У NotepadEX</th></tr></thead>
+<tbody>
+<tr><td>Теми</td><td>Розфарбовують усе вікно; виберіть тему в <a href="/docs/extensions/themes-and-icon-themes/">Extensions &gt; Theme</a></td></tr>
+<tr><td>Теми піктограм</td><td>Піктограми файлів і тек на панелі вкладок, у списку документів і на панелі «Тека як робоча область»</td></tr>
+<tr><td>Мови</td><td>Суфікси імен файлів, позначки коментарів і параметри табуляції, щоб файли розпізнавалися</td></tr>
+<tr><td>Граматики</td><td>Граматики tree-sitter, що <a href="/docs/code/syntax-highlighting/">підсвічують</a> мови розширення</td></tr>
+<tr><td>Мовні сервери</td><td>Знаходяться або завантажуються розширенням і запускаються як <a href="/docs/code/language-servers/">мовні сервери</a></td></tr>
+<tr><td>Slash-команди</td><td>Запускаються з палітри команд; див. <a href="/docs/extensions/slash-commands/">Slash-команди</a></td></tr>
+<tr><td>Контекстні сервери</td><td>Сервери MCP, що запускаються з <a href="/docs/integrations/context-servers/">Extensions &gt; Context Servers</a></td></tr>
+<tr><td>Адаптери налагодження</td><td>Використовуються <a href="/docs/code/debugger/">налагоджувачем</a></td></tr>
+<tr><td>Фрагменти коду</td><td>Зчитуються й перелічуються в Extensions Manager, але поки не використовуються</td></tr>
+</tbody>
+</table>
+
+<h2 id="menu">Меню Extensions</h2>
+<ul>
+<li><b>Extensions Manager...</b>: перегляд, установлення та керування розширеннями.</li>
+<li><b>Install Dev Extension...</b>: установлення розширення з теки з <code>extension.toml</code>, щоб випробувати те, яке ви пишете.</li>
+<li><b>Open Extensions Folder</b> і <b>Reload Extensions</b>.</li>
+<li><b>Extension Settings</b>: відкриває <code>extension-settings.json</code>, де мовні та контекстні сервери розширень отримують свої налаштування у форматі Zed.</li>
+<li><b>Slash Commands...</b>, <b>Context Servers...</b>, <b>Theme</b>, <b>Icon Theme</b> і підменю <b>Debug</b>.</li>
+</ul>
+<div class="os">
+<div data-os="windows" data-label="Windows"><p>Розширення встановлюються в <code>%APPDATA%\NotepadEX\extensions</code>.</p></div><!-- /panel -->
+<div data-os="mac" data-label="macOS"><p>Розширення встановлюються в <code>~/Library/Application Support/NotepadEX/extensions</code>.</p></div><!-- /panel -->
+<div data-os="linux" data-label="Linux"><p>Розширення встановлюються в <code>~/.config/notepadex/extensions</code>.</p></div><!-- /panel -->
+<div data-os="web" data-label="Вебзастосунок"><p>Розширення доступні лише в настільній програмі.</p></div><!-- /panel -->
+</div><!-- /os -->
+<div class="callout warn"><p>Код розширення виконується в пісочниці WebAssembly, але мовні сервери, контекстні сервери й налагоджувачі, які воно запускає, — це звичайні програми на вашому комп'ютері. Установлюйте розширення від авторів, яким довіряєте, як і в Zed.</p></div>

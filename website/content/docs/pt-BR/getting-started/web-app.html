@@ -1,0 +1,50 @@
+<!--
+title: O aplicativo web
+seo: O aplicativo web do NotepadEX no navegador
+description: Use o NotepadEX no navegador em notepadex.com/app, instale-o no computador ou no celular, trabalhe offline e veja o que difere do programa para desktop.
+-->
+<p>O aplicativo web do NotepadEX é o programa para desktop compilado para WebAssembly. Ele tem os mesmos menus, caixas de diálogo, atalhos, realce de sintaxe, pesquisa, macros, temas e paleta de comandos, e roda inteiramente no seu navegador: seu texto não é enviado a nenhum servidor. Abra-o em <a href="/app/">notepadex.com/app</a>.</p>
+<figure><img src="/docs-img/web-app-desktop.webp" alt="Quatro vistas do aplicativo web do NotepadEX em um navegador de desktop: o editor, o menu Arquivo, a caixa de diálogo Localizar e a janela Preferências"><figcaption>O aplicativo web em um navegador de desktop, com as mesmas caixas de diálogo do programa para desktop.</figcaption></figure>
+
+<h2>Instale-o como app</h2>
+<p>A instalação dá ao aplicativo web uma janela e um ícone próprios e o abre sem a barra de endereços do navegador. Ele também funciona offline depois da primeira visita.</p>
+<div class="os">
+<div data-os="windows,linux" data-label="Windows e Linux">
+<p>No Chrome ou no Edge, abra <a href="/app/">notepadex.com/app</a> e clique no ícone de instalação na ponta direita da barra de endereços, ou use o menu do navegador: <b>Transmitir, salvar e compartilhar &gt; Instalar página como app</b> no Chrome, <b>Aplicativos &gt; Instalar este site como um aplicativo</b> no Edge.</p>
+<p>O app instalado pode ser escolhido em <b>Abrir com</b> para arquivos de texto como .txt, .md, .json e arquivos de código-fonte.</p>
+</div><!-- /panel -->
+<div data-os="mac">
+<p>No Safari, abra <a href="/app/">notepadex.com/app</a> e escolha <b>Arquivo &gt; Adicionar ao Dock</b>. No Chrome, use o ícone de instalação na barra de endereços.</p>
+</div><!-- /panel -->
+<div data-os="web" data-label="iPhone, iPad e Android">
+<p><b>iPhone e iPad:</b> abra a página no Safari, toque no botão Compartilhar e depois em <b>Adicionar à Tela de Início</b>.</p>
+<p><b>Android:</b> abra a página no Chrome, toque no menu e depois em <b>Adicionar à tela inicial</b> ou <b>Instalar app</b>.</p>
+<figure><img src="/docs-img/web-app-phone.webp" alt="Três capturas de tela do aplicativo web do NotepadEX em um celular na horizontal: um documento longo, os números de linha e o menu Configurações"><figcaption>No celular, os menus, a barra de ferramentas e o editor se ajustam à tela.</figcaption></figure>
+</div><!-- /panel -->
+</div><!-- /os -->
+
+<h2>Abrir e salvar arquivos</h2>
+<p>Uma página web não consegue ler nem gravar nas suas pastas sozinha. No aplicativo web:</p>
+<ul>
+<li><b>Arquivo &gt; Abrir</b> mostra o seletor de arquivos do navegador e lê os arquivos escolhidos para dentro do app. Você também pode soltar arquivos na página.</li>
+<li><b>Arquivo &gt; Salvar</b> baixa o arquivo. Em um app na tela de início do iPhone ou iPad, ele abre a planilha de compartilhamento, onde <b>Salvar em Arquivos</b> o coloca em uma pasta ou no iCloud Drive.</li>
+<li>Os documentos abertos, salvos ou não, ficam no armazenamento do navegador e voltam na sua próxima visita.</li>
+</ul>
+<div class="callout warn"><p><b>O armazenamento do navegador pode ser apagado.</b> Limpar os dados do site, ou usar uma janela anônima, remove os documentos guardados ali. Salve os que você precisa ou ative a <a href="/docs/sync/dropbox-sync/">sincronização com o Dropbox</a> para tê-los em todos os dispositivos.</p></div>
+
+<h2>O que o aplicativo web não tem</h2>
+<p>Alguns recursos precisam de um computador de verdade por baixo, por isso estão apenas no programa para desktop:</p>
+<ul>
+<li>o terminal, as tarefas e o depurador;</li>
+<li>servidores de linguagem, git, formatadores e o histórico local;</li>
+<li>plugins do Notepad++ e extensões que executam código;</li>
+<li>várias janelas, o ícone na bandeja do sistema e o monitoramento de arquivos;</li>
+<li>o servidor MCP para assistentes de IA.</li>
+</ul>
+<p>O visualizador de imagens abre arquivos PNG, BMP e ICO no navegador. Todo o resto, incluindo o visualizador de PDF, a prévia de Markdown, a comparação (exceto com o último commit), as macros, as Linguagens definidas pelo usuário, o Configurador de estilos, o Mapeador de atalhos e a sincronização com o Dropbox, funciona da mesma forma.</p>
+
+<h2>Atualizações</h2>
+<p>O aplicativo web sempre serve a versão mais recente. Recarregue a página, ou feche e reabra o app instalado, para carregar uma nova versão; a cópia guardada para uso offline é substituída ao mesmo tempo.</p>
+
+<h2>Hospede você mesmo</h2>
+<p>Cada versão inclui o <b>Aplicativo web (.zip)</b> na <a href="/downloads/">página de downloads</a>: arquivos estáticos para colocar em qualquer servidor web, por exemplo dentro da rede de uma empresa. Sirva-os por HTTPS para que a cópia offline e a instalação funcionem.</p>

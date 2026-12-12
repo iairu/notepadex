@@ -1,0 +1,63 @@
+<!--
+title: Kemas kata, pelipatan, dan tampilan
+nav: Kemas kata, lipatan, dan simbol
+seo: Kemas kata, lipatan kode, dan tampilkan simbol
+description: Kemas baris panjang di NotepadEX, lipat blok kode, tampilkan spasi, tab, dan akhir baris, perbesar teks, dan pakai mode layar penuh, Post-It, bebas distraksi.
+-->
+<p>Pengaturan ini mengubah cara dokumen ditampilkan, bukan teksnya: mengemas baris panjang, melipat blok agar tak terlihat, menampilkan karakter tak kasatmata, dan menyesuaikan jendela dengan pekerjaan.</p>
+
+<h2>Kemas kata</h2>
+<p><b>Tampilan &gt; Kemas kata</b>, atau tombol kemas di bilah alat, memecah baris yang lebih lebar dari jendela di tepi jendela. Berkasnya tidak berubah: nomor baris tetap sama, dan baris yang panjang hanya menempati beberapa baris di layar.</p>
+<ul>
+<li><b>Preferensi &gt; Pengeditan &gt; Penggal Baris</b> menentukan di mana baris lanjutan dimulai: di tepi kiri (<b>Baku</b>), di bawah awal teks (<b>Diratakan</b>), atau satu indentasi lebih jauh (<b>Indentasi</b>).</li>
+<li><b>Tampilan &gt; Tampilkan Simbol &gt; Tampilkan Simbol Kemas</b> menandai baris yang merupakan lanjutan sebuah baris.</li>
+<li><b>Preferensi &gt; Pengeditan &gt; Enable word wrap by default for each document</b> mengaktifkannya untuk setiap tab baru.</li>
+</ul>
+<p>Untuk memecah baris di dalam berkas itu sendiri, pilih barisnya lalu gunakan <b>Edit &gt; Operasi Baris &gt; Pisahkan Baris</b> (<kbd>Ctrl+I</kbd>).</p>
+<figure><img src="/docs-img/word-wrap.webp" alt="Dokumen yang paragraf panjang dan pemanggilan fungsi panjangnya dikemas di tepi jendela, dengan baris lanjutan menjorok"><figcaption>Kemas kata dengan pengaturan Indentasi.</figcaption></figure>
+
+<h2 id="show-symbol">Menampilkan spasi, tab, dan akhir baris</h2>
+<p><b>Tampilan &gt; Tampilkan Simbol</b>:</p>
+<ul>
+<li><b>Tampilkan Spasi dan Tab</b>: titik untuk spasi dan panah untuk tab.</li>
+<li><b>Tampilkan Akhir Baris</b>: CR dan LF di ujung setiap baris.</li>
+<li><b>Tampilkan Karakter Noncetak</b> dan <b>Show Control Characters &amp; Unicode EOL</b>: karakter tak kasatmata seperti spasi lebar-nol dan kode kontrol, sebagai label.</li>
+<li><b>Tampilkan Semua Karakter</b>: semua yang di atas sekaligus.</li>
+<li><b>Tampilkan Panduan Indentasi</b>: garis vertikal tipis di setiap level indentasi.</li>
+<li><b>Tampilkan Simbol Kemas</b>: tanda di ujung baris yang dikemas.</li>
+</ul>
+<p><b>Preferensi &gt; Editing 2</b> mengatur tampilan spasi dan karakter noncetak mana yang ditampilkan, sebagai label atau sebagai kodenya.</p>
+
+<h2>Pelipatan kode</h2>
+<p>Margin lipat di kiri teks punya kotak di awal setiap blok: fungsi, pasangan kurung kurawal, elemen HTML, atau bagian yang menjorok. Klik kotak itu untuk melipat blok menjadi satu baris, dan klik lagi untuk membukanya.</p>
+<table>
+<thead><tr><th>Perintah (menu Tampilan)</th><th>Tombol</th></tr></thead>
+<tbody>
+<tr><td>Lipat Semua / Buka Semua Lipatan</td><td><kbd>Alt+0</kbd> / <kbd>Alt+Shift+0</kbd></td></tr>
+<tr><td>Lipat Level Ini / Buka Level Ini</td><td><kbd>Ctrl+Alt+F</kbd> / <kbd>Ctrl+Alt+Shift+F</kbd></td></tr>
+<tr><td>Lipat Level 1 sampai 8</td><td><kbd>Alt+1</kbd> sampai <kbd>Alt+8</kbd></td></tr>
+<tr><td>Buka Level 1 sampai 8</td><td><kbd>Alt+Shift+1</kbd> sampai <kbd>Alt+Shift+8</kbd></td></tr>
+</tbody>
+</table>
+<p>Lipatan berasal dari kurung kurawal di bahasa mirip C, dari tag di HTML dan XML, dari kata kunci pelipatan sebuah <a href="/docs/code/user-defined-languages/">User Defined Language</a>, dari indentasi di Python dan YAML, dan dari server bahasa bila ada yang berjalan. <b>Preferensi &gt; Margin/Bingkai/Tepi &gt; Gaya Margin Lipat</b> memilih bentuk kotaknya: sederhana, panah, pohon lingkaran, atau pohon kotak.</p>
+
+<h2>Pembesaran</h2>
+<p><kbd>Ctrl</kbd> dengan roda mouse, <kbd>Ctrl+Plus</kbd>, dan <kbd>Ctrl+Minus</kbd> memperbesar dan memperkecil teks; <kbd>Ctrl+0</kbd> (<b>Tampilan &gt; Pembesaran &gt; Pulihkan Pembesaran Baku</b>) mengembalikannya. <b>Synchronize Across Views</b> memperbesar kedua tampilan bersamaan. Ukuran dasar teks adalah ukuran fon <b>Default Style</b> di <a href="/docs/customize/dark-mode-and-styles/">Konfigurator Gaya</a>.</p>
+
+<h2>Mode jendela</h2>
+<table>
+<thead><tr><th>Mode</th><th>Tombol</th><th>Fungsinya</th></tr></thead>
+<tbody>
+<tr><td>Sakelar Mode Layar Penuh</td><td><kbd>F11</kbd></td><td>Memenuhi layar dan menyembunyikan bilah judul</td></tr>
+<tr><td>Bersih</td><td><kbd>F12</kbd></td><td>Menyembunyikan bilah judul, menu, bilah alat, bilah tab, dan bilah status: hanya teks yang tersisa, seperti kertas catatan tempel</td></tr>
+<tr><td>Mode Bebas Distraksi</td><td></td><td>Layar penuh dengan teks dalam satu kolom di tengah; lebarnya diatur di <b>Preferensi &gt; Margin/Bingkai/Tepi &gt; Pengisi</b></td></tr>
+<tr><td>Selalu di Atas</td><td></td><td>Menjaga NotepadEX di atas jendela lain</td></tr>
+</tbody>
+</table>
+<p>Tekan tombol yang sama, atau <kbd>Esc</kbd> dalam mode bebas distraksi, untuk kembali.</p>
+
+<h2>Peta Dokumen dan Ringkasan</h2>
+<p><b>Tampilan &gt; Peta Dokumen</b> menampilkan seluruh dokumen dalam bentuk mini di samping teks, dengan bagian yang terlihat diberi bingkai; klik atau seret di dalamnya untuk menggulir. <b>Tampilan &gt; Ringkasan</b> menghitung karakter, kata, baris, dan byte dari dokumen dan dari pilihan.</p>
+
+<h2>Teks kanan-ke-kiri</h2>
+<p><b>Tampilan &gt; Arah Teks RTL</b> (<kbd>Ctrl+Alt+R</kbd>) dan <b>LTR</b> (<kbd>Ctrl+Alt+L</kbd>) mengatur arah dokumen. Huruf Arab dan Ibrani bisa tampil, tetapi pembentukan hurufnya belum sempurna.</p>

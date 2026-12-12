@@ -1,0 +1,50 @@
+<!--
+title: Açık belgeleri Dropbox ile eşitleyin
+nav: Dropbox eşitleme
+seo: Açık belgeleri Dropbox ile eşitleyin
+description: Açık belgelerinizi her cihazda tutmak için NotepadEX'i Dropbox'a bağlayın: neler yüklenir, çakışmalar nasıl çözülür, bağlantı nasıl kesilir.
+-->
+<p>Dropbox eşitleme açıkken NotepadEX'te açık olan her belge Dropbox'ınızda tutulur ve aynı hesaba bağlı her cihazda açık olur. Masaüstünüzde yazın, telefonunuzda web uygulamasında devam edin; metin sizi izler.</p>
+<figure><img src="/docs-img/dropbox-sync.webp" alt="Bağlı durumdaki Dropbox Sync penceresi; Sync now ve Unlink düğmeleriyle"><figcaption>Dropbox Sync penceresi.</figcaption></figure>
+
+<h2 id="turn-on">Dropbox eşitlemeyi açın</h2>
+<ol class="steps" data-howto="NotepadEX'te Dropbox eşitlemeyi açın">
+<li><b>Ayarlar &gt; Dropbox Sync...</b> seçeneğini seçin (ya da <a href="/docs/customize/title-bar-and-palette/">komut paletine</a> <code>Dropbox</code> yazın).</li>
+<li><b>Link Dropbox...</b> düğmesine tıklayın. Dropbox tarayıcınızda açılır ve NotepadEX'e izin vermenizi ister.</li>
+<li>İzin verin. Ardından pencere kaç açık belgenin eşitlendiğini söyler.</li>
+<li>Aynı Dropbox hesabıyla diğer cihazlarınızda da aynısını yapın.</li>
+</ol>
+<div class="os">
+<div data-os="windows,mac,linux" data-label="Masaüstü"><p>Dropbox'ın sayfası varsayılan tarayıcınızda açılır ve siz izin verdiğinizde NotepadEX kendiliğinden devam eder. Hiçbir sayfa açılmazsa <b>Copy address</b> ile adresi kopyalayıp tarayıcınıza yapıştırın; Dropbox ardından bir kod gösterirse onu NotepadEX'e yapıştırın ve <b>Finish</b>'e tıklayın. Bağlantı, ayar klasöründeki <code>sync.json</code> dosyasında, yalnızca sizin okuyabileceğiniz şekilde tutulur.</p></div><!-- /panel -->
+<div data-os="web" data-label="Web uygulaması"><p>Web uygulaması Dropbox'ın sayfasına gider ve siz izin verdiğinizde <code>notepadex.com/app/</code> adresine geri döner. Bağlantı, tarayıcının o siteye ait depolama alanında tutulur.</p></div><!-- /panel -->
+</div><!-- /os -->
+
+<h2 id="what-syncs">Neler eşitlenir</h2>
+<ul>
+<li>Bir belgeyi açmak onu yükler. Düzenlediğinizde yeni metin, son tuşa basışınızdan yaklaşık bir saniye sonra yüklenir.</li>
+<li><b>Bir belgeyi kapatmak onu Dropbox'tan siler</b> ve diğer cihazlarda da kapatır.</li>
+<li>NotepadEX'ten çıkmak, tarayıcıyı kapatmak ya da sayfayı yeniden yüklemek kapatmak sayılmaz: belgeler Dropbox'ta kalır ve bir dahaki sefere, burada ya da başka yerde, yeniden açık olur.</li>
+<li>Yalnızca açık belgeler yüklenir. NotepadEX yalnızca kendi klasörünü, <code>Dropbox/Apps/NotepadEX</code>'i görebilir; hesabınızdaki başka hiçbir şeyi göremez.</li>
+<li>Dokunulmamış, boş bir <b>new 1</b> eşitlenmez. <b>Largest file to sync</b> değerinden (aynı pencerede, MB cinsinden) büyük bir belge, onu barındıran cihazda kalır.</li>
+<li>Diğer cihazların değişiklikleri birkaç saniyede bir alınır. <b>Sync now</b> bunları hemen alır.</li>
+</ul>
+
+<h2 id="conflicts">İki cihazda yapılan düzenlemeler</h2>
+<table>
+<thead><tr><th>Ne olur</th><th>Sonuç</th></tr></thead>
+<tbody>
+<tr><td>Başka bir cihaz bir belgeyi açar, düzenler ya da yeniden adlandırır</td><td>Bir sekme açılır, metni değişir (geri alabileceğiniz tek bir adım olarak) ya da adı değişir</td></tr>
+<tr><td>Başka bir cihaz bir belgeyi kapatır</td><td>Sekme kapanır. Bu cihazda bir dosyaya kaydedilmemiş değişiklikleri varsa açık kalır ve siz düzenleyene kadar eşitlenmez</td></tr>
+<tr><td>Aynı belge, cihazlar eşitlenmeden önce iki cihazda düzenlenir</td><td>Hiçbir şey kaybolmaz: ikinci olarak eşitlenen cihaz kendi metnini korur ve diğerini <b>ad (conflicted copy)</b> adlı bir sekme olarak alır</td></tr>
+<tr><td>Bir cihaz, başka bir cihazda eşitlenmemiş düzenlemeleri olan bir belgeyi kapatır</td><td>Düzenlemeler üstün gelir ve belge geri gelir</td></tr>
+<tr><td>Çevrimdışısınız</td><td>Çalışmaya devam edersiniz; her şey bir sonraki başarılı eşitlemede gönderilir</td></tr>
+<tr><td>Bir belge bu bilgisayardaki bir dosyadır</td><td>Diğer cihazlar onu dosyası olmayan bir belge olarak alır. Onların düzenlemeleri buraya gelir ve siz kaydettiğinizde dosyaya yazılır</td></tr>
+</tbody>
+</table>
+<div class="callout"><p>İki cihazın aynı belgeye tam aynı anda yazması bir çakışan kopyayla sonuçlanır: NotepadEX iki metni birleştirmez. Onları <a href="/docs/code/compare/">Görünüm &gt; Compare &gt; Compare with Document</a> ile karşılaştırın.</p></div>
+
+<h2 id="unlink">Dropbox bağlantısını kesin</h2>
+<p><b>Ayarlar &gt; Dropbox Sync...</b> seçeneğini seçin ve <b>Unlink</b>'e tıklayın. Belgeler bu cihazda açık ve Dropbox'ınızda kalır; yalnızca eşitlenmeleri durur. NotepadEX'in erişimini tamamen kaldırmak için onu Dropbox hesap ayarlarınızda <b>Connected apps</b> altından kaldırın.</p>
+
+<h2 id="sessions">Pencereler ve oturumlar</h2>
+<p>Eşitleme açıkken her NotepadEX penceresi Dropbox'ta bir oturumdur; böylece başka bir cihaz aynı sekme kümesini açabilir. Bkz. <a href="/docs/sync/synced-sessions/">Eşitlenen oturumlar</a>. Yerleşik Dropbox uygulaması bir gün daha fazla hesap bağlayamazsa <a href="/docs/sync/own-dropbox-app/">kendi Dropbox uygulamanızı kullanın</a>.</p>

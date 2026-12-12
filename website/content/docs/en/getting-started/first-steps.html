@@ -1,0 +1,61 @@
+<!--
+title: First steps
+seo: First steps: the window, files and tabs
+description: A tour of the NotepadEX window: menus, toolbar, tabs, the editor margins and status bar, opening and saving files, and how unsaved work is kept.
+-->
+<p>This page is a short tour of NotepadEX for someone opening it for the first time. If you have used Notepad++, almost everything is where you expect it, and <a href="/docs/getting-started/coming-from-notepad-plus-plus/">Coming from Notepad++</a> lists the differences.</p>
+
+<h2>The window</h2>
+<figure><img src="/docs-img/panels.webp" alt="NotepadEX with the Folder as Workspace panel on the left, two documents in tabs, the Document Map and Function List on the right and the status bar at the bottom"><figcaption>The NotepadEX window with panels docked on both sides.</figcaption></figure>
+<table>
+<thead><tr><th>Part</th><th>What it does</th></tr></thead>
+<tbody>
+<tr><td>Title bar</td><td>The file name and path, the window buttons and, in the middle, the search box of the <a href="/docs/customize/title-bar-and-palette/">command palette</a> (<kbd>Ctrl+Shift+P</kbd>).</td></tr>
+<tr><td>Menu bar</td><td>File, Edit, Search, View, Encoding, Language, Settings, Tools, Macro, Run, Plugins, Extensions, Window and <b>?</b> (help). Press <kbd>Alt</kbd> or <kbd>F10</kbd> to reach it from the keyboard.</td></tr>
+<tr><td>Toolbar</td><td>The common commands as icons. Its size, icon set and colour are in <b>Preferences &gt; Toolbar</b>.</td></tr>
+<tr><td>Tab bar</td><td>One tab per open document. A red disk icon marks unsaved changes. Right-click a tab for its <a href="/docs/files/windows-and-tabs/">tab menu</a>.</td></tr>
+<tr><td>Editor</td><td>The text, with margins for line numbers, bookmarks, git changes, breakpoints and folding.</td></tr>
+<tr><td>Panels</td><td>Folder as Workspace, Document List, Function List, Document Map, Git, Terminal, Search results and more. They dock on any side or float. See <a href="/docs/files/workspace-and-projects/">Workspace and projects</a>.</td></tr>
+<tr><td>Status bar</td><td>The language, the language server, the length and lines, the caret position, the line ending, the encoding and INS/OVR.</td></tr>
+</tbody>
+</table>
+
+<h2>Open, save and close</h2>
+<table>
+<thead><tr><th>To</th><th>Use</th></tr></thead>
+<tbody>
+<tr><td>Start a new document</td><td><b>File &gt; New</b>, <kbd>Ctrl+N</kbd>, or double-click the empty part of the tab bar</td></tr>
+<tr><td>Open files</td><td><b>File &gt; Open</b>, <kbd>Ctrl+O</kbd>, or drop files on the window</td></tr>
+<tr><td>Open a folder</td><td><b>File &gt; Open Folder as Workspace</b>, or drop a folder on the window</td></tr>
+<tr><td>Save</td><td><b>File &gt; Save</b>, <kbd>Ctrl+S</kbd>; <b>Save As</b> <kbd>Ctrl+Alt+S</kbd>; <b>Save All</b> <kbd>Ctrl+Shift+S</kbd></td></tr>
+<tr><td>Close</td><td><b>File &gt; Close</b>, <kbd>Ctrl+W</kbd>, or the × on the tab; <b>Close All</b> <kbd>Ctrl+Shift+W</kbd></td></tr>
+<tr><td>Reopen the last closed tab</td><td><kbd>Ctrl+Shift+T</kbd></td></tr>
+<tr><td>Reload from disk</td><td><b>File &gt; Reload from Disk</b>, <kbd>Ctrl+R</kbd></td></tr>
+<tr><td>Open a recent file</td><td>The list at the bottom of the File menu (<b>Preferences &gt; Recent Files History</b> sets how many)</td></tr>
+</tbody>
+</table>
+<div class="os">
+<div data-os="windows,mac,linux" data-label="Desktop">
+<p>Files are read from and saved to disk directly. When another program changes an open file, NotepadEX asks whether to reload it (<b>Preferences &gt; MISC.</b> can make it reload silently).</p>
+</div><!-- /panel -->
+<div data-os="web">
+<p>A browser cannot save into your folders. <b>File &gt; Open</b> shows the browser's file picker and reads the files into the app, and <b>Save</b> hands the file back as a download. On an iPhone or iPad home screen app, Save opens the share sheet, where <b>Save to Files</b> puts it in a folder. The open documents themselves are kept in the browser between visits.</p>
+</div><!-- /panel -->
+</div><!-- /os -->
+
+<h2>Your work is kept between launches</h2>
+<p>Quitting NotepadEX does not ask about unsaved changes. Every open document, saved or not, comes back at the next start with its caret and encoding, the way Notepad++'s session snapshot works. Unsaved text lives in the session, not in your files, until you save. To be asked instead, turn off <b>Enable session snapshot and periodic backup</b> in <b>Preferences &gt; Backup</b>. See <a href="/docs/files/sessions-and-backup/">Sessions and backup</a>.</p>
+
+<h2>Find anything with the command palette</h2>
+<p>Press <kbd>Ctrl+Shift+P</kbd> or click the search box in the title bar. Type part of a command, such as <code>upper</code> for <b>Convert Case to UPPERCASE</b>, or part of a setting, such as <code>blink</code>, and press <kbd>Enter</kbd>. Without a <code>&gt;</code> the palette switches between open documents; <code>:</code> goes to a line, <code>@</code> to a symbol of the document and <code>?</code> lists every mode.</p>
+<figure><img src="/docs-img/command-palette.webp" alt="The command palette in the title bar, filtering commands as you type conv up, with Edit: Convert Case to UPPERCASE selected"><figcaption>The palette runs any menu command by name and shows its shortcut.</figcaption></figure>
+
+<h2>Shortcuts on a Mac</h2>
+<p>The menus and the Shortcut Mapper show shortcuts with <kbd>Ctrl</kbd>, as on Windows and Linux. On a Mac those shortcuts use the Control key. The clipboard also follows the Mac habit: <kbd>⌘C</kbd>, <kbd>⌘X</kbd> and <kbd>⌘V</kbd> copy, cut and paste. Change any shortcut in <a href="/docs/customize/keyboard-shortcuts/">Settings &gt; Shortcut Mapper</a>.</p>
+
+<h2>Next steps</h2>
+<ul>
+<li>Pick a look in <a href="/docs/customize/dark-mode-and-styles/">Dark mode and styles</a>.</li>
+<li>Learn <a href="/docs/editing/multiple-cursors/">multiple cursors</a> and <a href="/docs/search/find-and-replace/">find and replace</a>.</li>
+<li>Open a project folder and turn on <a href="/docs/code/language-servers/">language servers</a>.</li>
+</ul>

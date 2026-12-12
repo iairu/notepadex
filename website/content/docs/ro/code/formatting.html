@@ -1,0 +1,31 @@
+<!--
+title: Formatarea codului
+nav: Formatare
+seo: Formatează codul cu Prettier și alte formatoare
+description: Formatează documentele cu Prettier, serverul de limbaj sau un formator precum rustfmt, gofmt, black ori clang-format, la cerere sau la fiecare salvare.
+-->
+<p><b>Editare &gt; Format &gt; Format Document</b> formatează tot fișierul, iar <b>Format Selection</b> doar selecția. <b>Format on Save</b> formatează la fiecare salvare. NotepadEX îți găsește singur un formator, la fel ca Zed.</p>
+<figure><img src="/docs-img/format-prettier.webp" alt="Un fișier JavaScript cu un obiect și o funcție pe o singură linie, gata să fie formatat cu Prettier"><figcaption>Un fișier JavaScript înainte ca Prettier să-l formateze.</figcaption></figure>
+
+<h2>Ce formator rulează</h2>
+<p>Implicit (<code>"formatter": "auto"</code>), NotepadEX încearcă, în ordine:</p>
+<ol>
+<li><b>Prettier</b> pentru limbajele pe care le formatează: JavaScript, TypeScript, JSON, CSS, SCSS, HTML, Markdown, YAML, GraphQL și altele. Folosește Prettier-ul proiectului (<code>node_modules/.bin/prettier</code>), pe cel din <code>PATH</code> sau îl instalează cu npm prima dată. Un fișier de configurare Prettier din proiect este respectat.</li>
+<li><b>Serverul de limbaj</b> al fișierului, dacă știe să formateze.</li>
+<li>Un <b>program de formatare</b> găsit pe calculatorul tău, cum ar fi rustfmt, gofmt, ruff sau black, clang-format, shfmt, stylua ori taplo.</li>
+</ol>
+
+<h2>Alege un formator: settings.json</h2>
+<p>Formatarea folosește formatul <code>settings.json</code> din Zed, așa că un proiect configurat pentru Zed funcționează ca atare. <b>Editare &gt; Format &gt; Edit Project Settings</b> deschide <code>.zed/settings.json</code> al proiectului, iar <b>Edit Global Settings</b> deschide <code>settings.json</code> din folderul de setări. Fișierul proiectului are prioritate.</p>
+<pre><code>{
+  "format_on_save": "on",
+  "formatter": "auto",
+  "languages": {
+    "Python": { "formatter": { "external": { "command": "black", "arguments": ["-q", "-"] } } },
+    "Rust": { "formatter": "language_server" },
+    "TypeScript": { "formatter": "prettier" }
+  }
+}</code></pre>
+<p><code>"formatter"</code> este <code>"auto"</code>, <code>"language_server"</code>, <code>"prettier"</code>, o comandă externă (primește textul la intrarea standard, iar <code>{buffer_path}</code> din argumentele ei este calea fișierului) sau o listă dintre acestea, rulate una după alta.</p>
+<p>Formatarea este un singur pas de anulare: <kbd>Ctrl+Z</kbd> o anulează.</p>
+<div class="callout"><p>Formatarea are nevoie de programul desktop; aplicația web nu are formatoare.</p></div>

@@ -1,0 +1,31 @@
+<!--
+title: Actualizează NotepadEX
+nav: Actualizare
+seo: Actualizează NotepadEX la ultima versiune
+description: Cum afli de o versiune nouă de NotepadEX și cum o instalezi pe Windows, macOS, Linux și în aplicația web, inclusiv proxy-ul de actualizare.
+-->
+<p>O versiune nouă de NotepadEX este publicată ori de câte ori s-a strâns destulă muncă, adesea de mai multe ori pe săptămână. Fiecare are notele sale pe <a href="/downloads/">pagina de descărcare</a>, în <a href="/news/">noutăți</a> și în <a href="{{repo}}/releases">versiunile de pe GitHub</a>.</p>
+
+<h2>Cum afli</h2>
+<p>Când pornește, NotepadEX întreabă GitHub care este cea mai nouă versiune. Dacă este mai nouă decât a ta, bara de stare afișează <b>A new version of NotepadEX is available</b>. <b>? &gt; Update NotepadEX</b> verifică oricând și îți oferă descărcarea.</p>
+<p>Verificarea la pornire se setează în <b>Preferințe &gt; DIVERSE &gt; Actualizare automată</b>. Dacă ești în spatele unui proxy, introdu-l în <b>? &gt; Setează proxy-ul pentru actualizare</b>.</p>
+
+<h2>Instalează actualizarea</h2>
+<div class="os">
+<div data-os="windows">
+<p>Descarcă noul <b>.msi</b> și rulează-l. Înlocuiește versiunea instalată într-un singur pas și îți păstrează setările și sesiunea. Pentru build-ul portabil, dezarhivează noua versiune peste folderul vechi.</p>
+</div><!-- /panel -->
+<div data-os="mac">
+<p>Descarcă noul <b>.dmg</b>, trage NotepadEX în Applications și alege <b>Replace</b>. Închide mai întâi NotepadEX.</p>
+</div><!-- /panel -->
+<div data-os="linux">
+<p>Pentru .deb, descarcă noul pachet și rulează din nou <code>sudo apt install ./notepadex_*_amd64.deb</code>. Pentru .tar.gz, dezarhivează noua versiune peste folderul vechi.</p>
+</div><!-- /panel -->
+<div data-os="web">
+<p>Aplicația web se actualizează singură: reîncarcă pagina sau închide și redeschide aplicația instalată. Documentele deschise rămân.</p>
+</div><!-- /panel -->
+</div><!-- /os -->
+
+<h2>Ce versiune am?</h2>
+<p><b>? &gt; About NotepadEX</b> afișează versiunea. <b>? &gt; Informații de depanare</b> adaugă arhitectura (32/64 de biți), calea programului, linia de comandă și principalele setări, gata de lipit într-un <a href="{{newissue}}">issue pe GitHub</a>.</p>
+<figure><img src="/docs-img/about-notepadex.webp" alt="Dialogul About NotepadEX, care afișează numărul versiunii, legătura către pagina principală și textul Licenței Publice Generale GNU"><figcaption>Dialogul About.</figcaption></figure>

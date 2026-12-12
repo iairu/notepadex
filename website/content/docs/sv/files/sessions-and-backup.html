@@ -1,0 +1,45 @@
+<!--
+title: Sessioner, ögonblicksbilder och säkerhetskopior
+nav: Sessioner och säkerhetskopiering
+seo: Sessioner, ögonblicksbilder, säkerhetskopior
+description: Hur NotepadEX öppnar dina filer igen och behåller osparade ändringar mellan starter, sparar sessionsfiler och gör .bak-kopior före överskrivning.
+-->
+<p>Stäng NotepadEX med ett dussin flikar öppna, några aldrig sparade, så öppnas alla igen nästa gång, med markören där du lämnade den. Den här sidan förklarar inställningarna bakom det, i <b>Inställningar &gt; Inställningar &gt; Säkerhetskopiering</b>, och de sessionsfiler som du själv kan spara och läsa in.</p>
+
+<figure><img src="/docs-img/prefs-backup.webp" alt="Sidan Säkerhetskopiering i Inställningar med Kom ihåg aktuell session, ögonblicksbilder och säkerhetskopiering var 7:e sekund, sökvägen för säkerhetskopior och Säkerhetskopiera vid sparning"><figcaption>Inställningar &gt; Säkerhetskopiering.</figcaption></figure>
+
+<h2 id="remember">Kom ihåg sessionen</h2>
+<p><b>Kom ihåg aktuell session vid nästa uppstart</b> (på som standard) öppnar igen de filer som var öppna när du stängde NotepadEX, i samma ordning, med deras teckenkodning, radslut och markörposition.</p>
+<p><b>Kom ihåg otillgängliga filer från föregående session</b> behåller en flik för en fil som saknas vid start, till exempel på en enhet som inte är ansluten, i stället för att släppa den.</p>
+<p>För att starta en gång utan den senaste sessionen kör du <code>notepadex -nosession</code>.</p>
+
+<h2 id="snapshot">Ögonblicksbild av sessionen och regelbunden säkerhetskopiering</h2>
+<p>Med <b>Ta ögonblicksbilder av sessioner och säkerhetskopiera regelbundet</b> påslaget (standard) behåller NotepadEX också dina osparade ändringar, och dokument som aldrig har sparats alls, med några sekunders mellanrum (7 som standard, inställt bredvid kryssrutan). När du avslutar frågar programmet då inte om du vill spara: allt kommer tillbaka som det var, fortfarande osparat, även efter en krasch eller ett strömavbrott.</p>
+<div class="os">
+<div data-os="windows" data-label="Windows"><p>Ögonblicksbilden sparas i <code>%APPDATA%\NotepadEX\sessions\</code>, som visas skrivskyddat som <b>Sökväg</b>.</p></div><!-- /panel -->
+<div data-os="mac" data-label="macOS"><p>Ögonblicksbilden sparas i <code>~/Library/Application Support/NotepadEX/sessions/</code>, som visas skrivskyddat som <b>Sökväg</b>.</p></div><!-- /panel -->
+<div data-os="linux" data-label="Linux"><p>Ögonblicksbilden sparas i <code>~/.config/notepadex/sessions/</code>, som visas skrivskyddat som <b>Sökväg</b>.</p></div><!-- /panel -->
+<div data-os="web" data-label="Webbapp"><p>Webbappen fungerar alltid så här: dina flikar och din osparade text sparas i webbläsarens lagring för den här webbplatsen. Om du rensar webbplatsens data i webbläsaren försvinner de.</p></div><!-- /panel -->
+</div><!-- /os -->
+<p>Stänger du av ögonblicksbilden beter sig NotepadEX som en klassisk redigerare igen: den frågar om varje osparat dokument när du stänger det.</p>
+
+<h2 id="session-files">Spara och läs in sessionsfiler</h2>
+<p>En sessionsfil listar en uppsättning öppna filer, så att du kan växla mellan hela projekt. <b>Arkiv &gt; Spara session...</b> skriver de öppna flikarna till en fil, och <b>Arkiv &gt; Ladda session...</b> öppnar filerna i en. Formatet är Notepad++:s, så sessioner från Notepad++ kan också läsas in.</p>
+<p>För att starta med en sessionsfil anger du den med <code>-openSession</code>: <code>notepadex -openSession work.session</code>. För att ta med dina öppna flikar till en annan dator använder du <a href="/docs/sync/synced-sessions/">synkade sessioner</a>.</p>
+
+<h2 id="backup-on-save">Säkerhetskopiera vid sparning</h2>
+<p><b>Säkerhetskopiera vid sparning</b> kopierar en fil precis innan Spara skriver över den:</p>
+<table>
+<thead><tr><th>Val</th><th>Kopian</th></tr></thead>
+<tbody>
+<tr><td>Ingen</td><td>Ingen kopia (standard)</td></tr>
+<tr><td>Enkel säkerhetskopia</td><td><code>name.bak</code> bredvid filen, ersätts vid varje sparning</td></tr>
+<tr><td>Detaljerad säkerhetskopia</td><td><code>nppBackup/name.YYYY-MM-DD_HHMMSS.bak</code> bredvid filen, en ny för varje sparning</td></tr>
+</tbody>
+</table>
+<p>Kryssa i <b>Anpassad mapp för säkerhetskopior</b> och välj en mapp för att spara kopiorna där i stället. För en historik över sparningar som du kan bläddra i och jämföra är <a href="/docs/files/local-history/">lokal historik</a> oftast smidigare.</p>
+
+<h2 id="network-paths">Nätverkssökvägar</h2>
+<p>I Windows gör en fil som öppnas från en nätverksresurs (<code>\\server\share\...</code>) att Windows loggar in på den servern med ditt konto, vilket kan lämna ut dina inloggningsuppgifter till en server som du inte litar på. Därför frågar NotepadEX, precis som Notepad++, med en <b>Network Path Warning</b> innan det på egen hand öppnar en sådan fil: från den senaste sessionen vid start, från <b>Arkiv &gt; Ladda session</b>, från en arbetsyta i en projektpanel eller från en <code>file://</code>-länk. Filer som du själv öppnar med <b>Arkiv &gt; Öppna</b> eller på kommandoraden öppnas utan fråga.</p>
+<figure><img src="/docs-img/network-path-warning.webp" alt="Dialogrutan Network Path Warning som frågar om en fil ska läsas in från en nätverksresurs"><figcaption>Network Path Warning.</figcaption></figure>
+<p>Dina svar, även servrar som du alltid tillåter, sparas i <code>serverWhiteList.xml</code> i inställningsmappen.</p>

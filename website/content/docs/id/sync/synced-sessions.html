@@ -1,0 +1,44 @@
+<!--
+title: Sesi tersinkron
+seo: Sesi tersinkron: lanjutkan jendela di mana saja
+description: Dengan sinkronisasi Dropbox, setiap jendela NotepadEX adalah sesi di Dropbox Anda. Buka, gabungkan, atau hapus sesi dari perangkat lain di Synced Sessions.
+-->
+<p>Dengan <a href="/docs/sync/dropbox-sync/">sinkronisasi Dropbox</a> aktif, setiap jendela NotepadEX adalah sebuah <b>sesi</b>: kumpulan dokumen yang terbuka di jendela itu, disimpan di Dropbox Anda dengan id milik jendela tersebut. Perangkat lain bisa membuka sesi yang sama, menggabungkannya ke salah satu jendelanya, atau membiarkannya.</p>
+<figure><img src="/docs-img/session-manager.webp" alt="Jendela Synced Sessions yang mencantumkan sesi dari sebuah Mac, PC Windows, dan iPhone, dengan dokumen masing-masing, pratinjau salah satunya, dan tombol Open, Merge into this window, dan Delete"><figcaption>Pengaturan &gt; Synced Sessions.</figcaption></figure>
+
+<h2 id="what-happens">Yang terjadi saat program dimulai</h2>
+<div class="os">
+<div data-os="windows,mac,linux" data-label="Desktop">
+<ul>
+<li>Saat NotepadEX dimulai, ia mencari sesi di Dropbox Anda yang belum pernah ada di komputer ini.</li>
+<li>Jika ada satu, sesi itu terbuka di jendelanya sendiri. Jika ada beberapa, jendela <b>Synced Sessions</b> yang terbuka, agar Anda memilih apa yang akan dibuka.</li>
+<li>Jendela yang terbuka terakhir kali kembali seperti biasa.</li>
+</ul>
+</div><!-- /panel -->
+<div data-os="web" data-label="Aplikasi web">
+<ul>
+<li>Aplikasi web punya satu jendela, seperti di ponsel. Bila Dropbox tertaut dan berisi sesi, <b>Synced Sessions</b> muncul lebih dulu: lanjutkan sebuah sesi, buka sesi lain, gabungkan beberapa, mulai yang baru, atau hapus sebagian.</li>
+<li>Memilih sesi lain akan mengganti tab-tabnya. Tab yang teksnya belum ada di Dropbox ikut sebagai dokumen baru, jadi tidak ada yang hilang.</li>
+</ul>
+</div><!-- /panel -->
+</div><!-- /os -->
+
+<h2 id="manager">Jendela Synced Sessions</h2>
+<p>Buka kapan saja dengan <b>Pengaturan &gt; Synced Sessions...</b>. Setiap baris adalah satu sesi, dengan perangkat tempat sesi itu terakhir dipakai, berapa lama yang lalu, berapa banyak tab dan teks yang dikandungnya, serta dokumen-dokumennya. Klik sebuah dokumen untuk melihat awal teksnya. Sebuah label menandai sesi <b>This window</b>, sesi <b>Last used here</b>, sesi yang <b>Open in another window</b> di komputer ini, sesi yang belum pernah dilihat perangkat ini, dan sesi yang <b>Closed</b>.</p>
+<ul>
+<li><b>Open</b> membuka sesi di jendelanya sendiri (di aplikasi web, menggantikan sesi saat ini).</li>
+<li><b>Merge into this window</b> menambahkan dokumen-dokumennya ke jendela tempat Anda berada, dan mengakhiri sesi itu.</li>
+<li><b>Delete...</b> menghapus sesi beserta dokumennya dari Dropbox, setelah klik kedua untuk konfirmasi.</li>
+<li>Centang beberapa sesi untuk membuka, menggabungkan, atau menghapusnya sekaligus. <b>Select all</b>, <b>Select closed</b>, <b>Select new</b>, dan <b>Select none</b> mencentangnya untuk Anda, dan kotak filter menemukan sesi berdasarkan nama perangkat atau dokumen.</li>
+</ul>
+<figure><img src="/docs-img/session-manager-docked.webp" alt="Daftar Synced Sessions yang ditambatkan sebagai panel di sebelah kanan editor"><figcaption>Synced Sessions yang ditambatkan sebagai panel.</figcaption></figure>
+<p>Seperti panel lain, daftar ini bisa ditambatkan di samping editor atau dibuat mengambang; lihat <a href="/docs/files/windows-and-tabs/#panels">Panel</a>.</p>
+
+<h2 id="closing">Menutup jendela dan sesi</h2>
+<ul>
+<li>Menutup dokumen terakhir dalam sebuah sesi akan mengakhiri sesi itu di Dropbox.</li>
+<li>Menutup sebuah jendela sementara jendela lain tetap terbuka menandai sesinya sebagai <b>Closed</b>. Tidak ada perangkat yang membuka sesi tertutup dengan sendirinya lagi, tetapi Anda masih bisa membukanya dari Synced Sessions.</li>
+<li>Keluar dari NotepadEX tidak menutup sesi: sesi-sesi itu kembali lain kali.</li>
+<li>Sesi yang hanya berisi dokumen kosong tidak dicantumkan dan dihapus dari Dropbox.</li>
+</ul>
+<p>Dua perangkat bisa menampilkan sesi yang sama sekaligus: apa pun yang dibuka salah satunya muncul di yang lain.</p>

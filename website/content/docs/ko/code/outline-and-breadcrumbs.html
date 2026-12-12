@@ -1,0 +1,26 @@
+<!--
+title: 함수 목록, 개요, 이동 경로
+nav: 개요와 이동 경로
+seo: 함수 목록, 개요, 이동 경로
+description: 함수 목록 패널, 편집기 위의 이동 경로, 명령 팔레트의 @ 개요와 # 프로젝트 기호로 NotepadEX에서 코드를 탐색하는 방법을 알아봅니다.
+-->
+<p>NotepadEX는 파일의 구조, 즉 함수, 클래스, 제목, 섹션을 세 곳에서 보여 주며, 세 곳 모두 같은 개요를 공유합니다. 개요는 개요 쿼리가 있는 언어에서는 구문 트리에서, 나머지 언어에서는 언어 서버에서 가져오고, 마지막 수단으로 Notepad++의 함수 목록 파서를 씁니다.</p>
+
+<h2>함수 목록</h2>
+<p><b>보기 &gt; 함수 목록</b>은 현재 문서의 개요를 보여 주는 패널을 엽니다. 항목을 클릭하면 그곳으로 이동합니다. 위쪽 입력 칸에 입력하면 목록이 걸러지고, 단추로 파일 순서와 알파벳 순서를 전환합니다.</p>
+<figure><img src="/docs-img/function-list-lsp.webp" alt="Rust 파일 오른쪽의 함수 목록 패널. 구조체 Point, 그 필드, 함수 add와 main이 나열되어 있습니다"><figcaption>Rust 파일의 함수 목록.</figcaption></figure>
+
+<h2>이동 경로</h2>
+<p>각 보기 위의 막대는 캐럿이 어디에 있는지 보여 줍니다. 파일 경로(작업 영역 폴더 안에 있으면 그 폴더부터)와 그 뒤로 <code>impl Display for Point › fn fmt</code>처럼 캐럿을 둘러싼 항목들이 이어집니다. 항목을 클릭하면 그곳으로 이동하고, 경로를 클릭하면 명령 팔레트에서 파일의 개요가 열립니다. <b>보기 &gt; Breadcrumbs</b>로 막대를 보이거나 숨깁니다.</p>
+<figure><img src="/docs-img/breadcrumbs.webp" alt="Rust 파일 위의 이동 경로 막대. 파일 경로, impl fmt::Display for Point, 메서드 fmt가 보이고 한 항목에 도구 설명이 떠 있습니다"><figcaption>편집기 위의 이동 경로.</figcaption></figure>
+
+<h2>팔레트에서 개요 보기</h2>
+<p><kbd>Ctrl+Shift+P</kbd>를 누르고 <code>@</code>를 입력하면 문서의 기호가 나열됩니다. 계속 입력하면 걸러지고, <kbd>Enter</kbd>를 누르면 그곳으로 이동합니다. 대신 <code>#</code>를 입력하면 프로젝트 전체의 기호를 검색하는데, 이 기능에는 <a href="/docs/code/language-servers/">언어 서버</a>가 필요합니다.</p>
+<figure><img src="/docs-img/outline-palette.webp" alt="@를 입력한 뒤의 명령 팔레트. pub struct Point, 그 필드, impl Display for Point, fn fmt, mod geometry, fn main이 줄 번호와 함께 나열되어 있습니다"><figcaption><code>@</code>는 개요를 줄 번호와 함께 나열합니다.</figcaption></figure>
+
+<h2>문서 목록과 문서 구조</h2>
+<ul>
+<li><b>보기 &gt; 문서 목록</b>은 열린 문서를 확장자와 함께 패널에 나열합니다. 하나를 클릭하면 그 문서로 전환합니다.</li>
+<li><b>보기 &gt; 문서 구조</b>는 문서 전체의 축소판을 보여 줍니다. 그 안을 클릭하거나 끌어서 스크롤합니다.</li>
+</ul>
+<figure><img src="/docs-img/panel-document-list.webp" alt="왼쪽에는 열린 파일 세 개를 나열한 문서 목록 패널, 오른쪽에는 코드 축소판을 보여 주는 문서 구조"><figcaption>왼쪽은 문서 목록, 오른쪽은 문서 구조.</figcaption></figure>

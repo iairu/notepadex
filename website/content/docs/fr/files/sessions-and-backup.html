@@ -1,0 +1,45 @@
+<!--
+title: Sessions, instantanés et sauvegardes
+nav: Sessions et sauvegarde
+seo: Sessions, instantanés de session et sauvegardes
+description: Comment NotepadEX rouvre vos fichiers et garde les modifications non enregistrées, enregistre des sessions et fait des copies .bak.
+-->
+<p>Fermez NotepadEX avec une douzaine d’onglets ouverts, dont certains jamais enregistrés, et il les rouvre tous la fois suivante, avec le curseur là où vous l’aviez laissé. Cette page explique les réglages qui le permettent, dans <b>Paramètres &gt; Préférences &gt; Sauvegarde</b>, et les fichiers de session que vous pouvez enregistrer et charger vous-même.</p>
+
+<figure><img src="/docs-img/prefs-backup.webp" alt="La page Sauvegarde des Préférences avec Mémoriser la session actuelle, Activer instantané de la session et sauvegarde périodique toutes les 7 secondes, le chemin de sauvegarde et la sauvegarde à l’enregistrement"><figcaption>Préférences &gt; Sauvegarde.</figcaption></figure>
+
+<h2 id="remember">Mémoriser la session</h2>
+<p><b>Mémoriser la session actuelle</b> (activé par défaut) rouvre les fichiers qui étaient ouverts quand vous avez fermé NotepadEX, dans le même ordre, avec leur encodage, leurs fins de ligne et la position du curseur.</p>
+<p><b>Mémoriser les fichiers inaccessibles de la session précédente</b> garde un onglet pour un fichier introuvable au démarrage, par exemple sur un disque non branché, au lieu de l’abandonner.</p>
+<p>Pour démarrer une fois sans la dernière session, lancez <code>notepadex -nosession</code>.</p>
+
+<h2 id="snapshot">Instantané de session et sauvegarde périodique</h2>
+<p>Avec <b>Activer instantané de la session et sauvegarde périodique</b> (activé par défaut), NotepadEX conserve aussi vos modifications non enregistrées, et les documents jamais enregistrés, toutes les quelques secondes (7 par défaut, réglable à côté de la case à cocher). Quitter ne demande alors pas s’il faut enregistrer : tout revient comme avant, toujours non enregistré, même après un plantage ou une coupure de courant.</p>
+<div class="os">
+<div data-os="windows" data-label="Windows"><p>L’instantané est conservé dans <code>%APPDATA%\NotepadEX\sessions\</code>, affiché en lecture seule comme <b>Backup path</b>.</p></div><!-- /panel -->
+<div data-os="mac" data-label="macOS"><p>L’instantané est conservé dans <code>~/Library/Application Support/NotepadEX/sessions/</code>, affiché en lecture seule comme <b>Backup path</b>.</p></div><!-- /panel -->
+<div data-os="linux" data-label="Linux"><p>L’instantané est conservé dans <code>~/.config/notepadex/sessions/</code>, affiché en lecture seule comme <b>Backup path</b>.</p></div><!-- /panel -->
+<div data-os="web" data-label="Application web"><p>L’application web fonctionne toujours ainsi : vos onglets et votre texte non enregistré sont conservés dans le stockage du navigateur pour ce site. Effacer les données du site dans le navigateur les supprime.</p></div><!-- /panel -->
+</div><!-- /os -->
+<p>Désactivez l’instantané et NotepadEX se comporte à nouveau comme un éditeur classique : il pose la question pour chaque document non enregistré à la fermeture.</p>
+
+<h2 id="session-files">Enregistrer et charger des fichiers de session</h2>
+<p>Un fichier de session liste un ensemble de fichiers ouverts, pour passer d’un projet entier à un autre. <b>Fichier &gt; Enregistrer la session...</b> écrit les onglets ouverts dans un fichier, et <b>Fichier &gt; Charger une session...</b> ouvre les fichiers de l’un d’eux. Le format est celui de Notepad++ : les sessions de Notepad++ se chargent donc aussi.</p>
+<p>Pour démarrer avec un fichier de session, passez-le avec <code>-openSession</code> : <code>notepadex -openSession work.session</code>. Pour emporter vos onglets ouverts sur un autre ordinateur, utilisez les <a href="/docs/sync/synced-sessions/">sessions synchronisées</a>.</p>
+
+<h2 id="backup-on-save">Sauvegarde à l’enregistrement</h2>
+<p><b>Sauvegarde</b> à l’enregistrement copie un fichier juste avant qu’Enregistrer ne l’écrase :</p>
+<table>
+<thead><tr><th>Choix</th><th>La copie</th></tr></thead>
+<tbody>
+<tr><td>Aucune</td><td>Pas de copie (par défaut)</td></tr>
+<tr><td>Simple</td><td><code>name.bak</code> à côté du fichier, remplacé à chaque enregistrement</td></tr>
+<tr><td>Détaillée</td><td><code>nppBackup/name.YYYY-MM-DD_HHMMSS.bak</code> à côté du fichier, une nouvelle copie à chaque enregistrement</td></tr>
+</tbody>
+</table>
+<p>Cochez <b>Dossier spécifique</b> et choisissez un dossier pour y conserver plutôt les copies. Pour un historique des enregistrements que vous pouvez parcourir et comparer, l’<a href="/docs/files/local-history/">historique local</a> est généralement plus pratique.</p>
+
+<h2 id="network-paths">Chemins réseau</h2>
+<p>Sous Windows, ouvrir un fichier sur un partage réseau (<code>\\server\share\...</code>) fait que Windows se connecte à ce serveur avec votre compte, ce qui pourrait livrer vos identifiants à un serveur auquel vous ne faites pas confiance. Aussi, comme Notepad++, NotepadEX demande confirmation avec un <b>Network Path Warning</b> avant d’ouvrir de lui-même un tel fichier : depuis la dernière session au démarrage, depuis <b>Fichier &gt; Charger une session</b>, depuis un espace de travail d’un Panneau de projet ou depuis un lien <code>file://</code>. Les fichiers que vous ouvrez vous-même avec <b>Fichier &gt; Ouvrir</b> ou en ligne de commande s’ouvrent sans question.</p>
+<figure><img src="/docs-img/network-path-warning.webp" alt="La boîte de dialogue Network Path Warning demandant s’il faut charger un fichier depuis un partage réseau"><figcaption>L’avertissement de chemin réseau.</figcaption></figure>
+<p>Vos réponses, y compris les serveurs que vous autorisez toujours, sont conservées dans <code>serverWhiteList.xml</code> dans le dossier des paramètres.</p>

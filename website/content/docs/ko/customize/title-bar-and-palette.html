@@ -1,0 +1,35 @@
+<!--
+title: 제목 표시줄과 명령 팔레트
+seo: 제목 표시줄과 명령 팔레트
+description: 명령 팔레트(Ctrl+Shift+P)로 어떤 명령이든 실행하고, 설정을 열고, 줄이나 기호로 이동하고, 문서를 전환하며, 제목 표시줄 방식을 고릅니다.
+-->
+<p>NotepadEX는 VS Code와 Zed처럼 자체 제목 표시줄을 그립니다. 왼쪽에는 로고, 오른쪽에는 창 단추, 가운데에는 <b>명령 팔레트</b>가 있습니다. 팔레트로 모든 메뉴 명령, 모든 설정, 열린 모든 문서에 키보드만으로 접근할 수 있습니다.</p>
+<figure><img src="/docs-img/title-bar.webp" alt="왼쪽에 로고, 가운데에 파일 이름이 보이는 검색 칸, 오른쪽에 창 단추가 있는 NotepadEX 제목 표시줄"><figcaption>NotepadEX의 제목 표시줄.</figcaption></figure>
+
+<h2 id="palette">명령 팔레트</h2>
+<p><kbd>Ctrl+Shift+P</kbd>를 누르거나(macOS에서도 Control 키입니다) 제목 표시줄의 검색 칸을 클릭하세요. 처음 입력하는 문자로 팔레트가 할 일을 고릅니다.</p>
+<table>
+<thead><tr><th>입력</th><th>하는 일</th></tr></thead>
+<tbody>
+<tr><td>(텍스트)</td><td>이름으로 열린 문서로 전환</td></tr>
+<tr><td><code>&gt;</code></td><td>명령 실행: 모든 메뉴 항목, 두 컨텍스트 메뉴, 트레이 메뉴, 그리고 환경설정의 모든 설정</td></tr>
+<tr><td><code>:</code></td><td>줄로 이동(<kbd>Ctrl+G</kbd>)</td></tr>
+<tr><td><code>@</code></td><td>문서 안의 기호로 이동(<a href="/docs/code/outline-and-breadcrumbs/">개요</a>)</td></tr>
+<tr><td><code>#</code></td><td>프로젝트 안의 기호로 이동(<a href="/docs/code/language-servers/">언어 서버</a> 필요)</td></tr>
+<tr><td><code>/</code></td><td>확장의 <a href="/docs/extensions/slash-commands/">슬래시 명령</a> 실행</td></tr>
+<tr><td><code>!</code></td><td><a href="/docs/code/tasks/">작업</a> 실행</td></tr>
+<tr><td><code>?</code></td><td>이 모드들을 나열</td></tr>
+</tbody>
+</table>
+<p><kbd>Ctrl+Shift+P</kbd>로 열면 <code>&gt;</code>가 이미 입력되어 있습니다. 명령은 메뉴 경로와 함께 나열되므로 <code>&gt;view wrap</code>으로 <b>View: Word wrap</b>을 찾을 수 있습니다.</p>
+<figure><img src="/docs-img/system-title-bar.webp" alt="syn을 입력한 명령 팔레트. Syntax Highlighting: Toggle, View: Synchronize Vertical Scrolling 등 일치하는 명령이 나열되어 있습니다"><figcaption><code>syn</code>과 일치하는 명령.</figcaption></figure>
+<figure><img src="/docs-img/help-about-palette.webp" alt="help: about을 입력한 명령 팔레트. About NotepadEX, About Notepad++, About Zed가 나열되어 있습니다"><figcaption>정보 상자까지 모든 메뉴 항목이 들어 있습니다.</figcaption></figure>
+<p>설정은 <b>Preferences: 페이지: 설정</b> 형태로 나열되며, 하나를 고르면 환경설정이 그 컨트롤 위치로 열립니다. <a href="/docs/customize/preferences/#find">설정 찾기</a>를 참고하세요.</p>
+
+<h2 id="title-bar-page">환경설정 &gt; Title Bar</h2>
+<figure><img src="/docs-img/prefs-title-bar.webp" alt="환경설정의 Title Bar 페이지. Use the system's title bar와, Command Palette 아래의 Disable이 있습니다"><figcaption>환경설정 &gt; Title Bar.</figcaption></figure>
+<ul>
+<li><b>Use the system's title bar</b>: NotepadEX 대신 Windows, macOS, 또는 Linux 데스크톱이 제목, 테두리, 단추를 그립니다. 이때도 팔레트는 <kbd>Ctrl+Shift+P</kbd>로 열립니다.</li>
+<li><b>Command Palette: Disable</b>: <kbd>Ctrl+Shift+P</kbd>와 제목 표시줄의 검색 칸이 더 이상 팔레트를 열지 않고, <kbd>Ctrl+Shift+P</kbd>는 Notepad++의 <b>매크로 &gt; 실행</b>으로 돌아갑니다. 기호로 이동과 슬래시 명령은 목록을 그대로 쓰며, 모든 명령은 메뉴에 남아 있습니다.</li>
+</ul>
+<p>NotepadEX 제목 표시줄을 끌면 창이 이동하고, 더블 클릭하면 최대화됩니다. 창의 가장자리와 모서리로 크기를 조절합니다. 웹 앱에서는 브라우저의 탭과 주소 표시줄이 제목 표시줄을 대신하며, 팔레트는 똑같이 동작합니다.</p>

@@ -1,0 +1,26 @@
+<!--
+title: Functielijst, outline en breadcrumbs
+nav: Outline en breadcrumbs
+seo: Functielijst, outline en breadcrumbs
+description: Navigeer door code met het paneel Functielijst, de breadcrumbs boven de editor en de @-outline en #-projectsymbolen van het opdrachtenpalet.
+-->
+<p>NotepadEX toont de structuur van een bestand, de functies, klassen, kopjes en secties, op drie plekken die één outline delen. De outline komt uit de syntaxisboom voor talen die outline-query's hebben, van de language server voor andere talen, en als laatste redmiddel uit de Functielijst-parsers van Notepad++.</p>
+
+<h2>Functielijst</h2>
+<p><b>Beeld &gt; Functielijst</b> opent een paneel met de outline van het huidige document. Klik op een item om erheen te gaan. Het vak bovenaan filtert de lijst terwijl je typt, en de knoppen wisselen tussen de volgorde van het bestand en alfabetische volgorde.</p>
+<figure><img src="/docs-img/function-list-lsp.webp" alt="Het paneel Functielijst rechts van een Rust-bestand, met de struct Point, de velden ervan en de functies add en main"><figcaption>De Functielijst van een Rust-bestand.</figcaption></figure>
+
+<h2>Breadcrumbs</h2>
+<p>De balk boven elke weergave toont waar de cursor staat: het pad van het bestand, vanaf de werkruimtemap als het in een werkruimte staat, gevolgd door de items rond de cursor, zoals <code>impl Display for Point › fn fmt</code>. Klik op een item om erheen te gaan, of klik op het pad om de outline van het bestand in het opdrachtenpalet te openen. <b>Beeld &gt; Breadcrumbs</b> toont of verbergt de balk.</p>
+<figure><img src="/docs-img/breadcrumbs.webp" alt="De breadcrumbs-balk boven een Rust-bestand met het bestandspad, impl fmt::Display for Point en de methode fmt, met een tooltip bij een item"><figcaption>Breadcrumbs boven de editor.</figcaption></figure>
+
+<h2>Outline in het palet</h2>
+<p>Druk op <kbd>Ctrl+Shift+P</kbd> en typ <code>@</code> om de symbolen van het document te tonen; typ verder om te filteren en druk op <kbd>Enter</kbd> om erheen te gaan. Typ in plaats daarvan <code>#</code> om de symbolen van het hele project te doorzoeken; daarvoor is een <a href="/docs/code/language-servers/">language server</a> nodig.</p>
+<figure><img src="/docs-img/outline-palette.webp" alt="Het opdrachtenpalet na het typen van @, met pub struct Point, de velden ervan, impl Display for Point, fn fmt, mod geometry en fn main met hun regelnummers"><figcaption><code>@</code> toont de outline met regelnummers.</figcaption></figure>
+
+<h2>Documentenlijst en Overzichtskaart van document</h2>
+<ul>
+<li><b>Beeld &gt; Documentenlijst</b> toont de geopende documenten in een paneel, met hun extensie; klik op een ervan om erheen te wisselen.</li>
+<li><b>Beeld &gt; Overzichtskaart van document</b> toont een miniatuur van het hele document; klik of sleep erin om te scrollen.</li>
+</ul>
+<figure><img src="/docs-img/panel-document-list.webp" alt="Het paneel Documentenlijst links met drie geopende bestanden, en de Overzichtskaart van document rechts met een miniatuur van de code"><figcaption>Documentenlijst links, Overzichtskaart van document rechts.</figcaption></figure>

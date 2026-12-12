@@ -1,0 +1,50 @@
+<!--
+title: Webbappen
+seo: NotepadEX webbapp: i din webbläsare
+description: Använd NotepadEX i webbläsaren på notepadex.com/app, installera den på dator eller telefon, arbeta offline och se skillnaderna mot skrivbordet.
+-->
+<p>NotepadEX webbapp är skrivbordsprogrammet kompilerat till WebAssembly. Den har samma menyer, dialogrutor, kortkommandon, syntaxfärgning, sökning, makron, teman och kommandopalett, och den körs helt i din webbläsare: din text skickas inte till någon server. Öppna den på <a href="/app/">notepadex.com/app</a>.</p>
+<figure><img src="/docs-img/web-app-desktop.webp" alt="Fyra vyer av NotepadEX webbapp i en webbläsare på datorn: redigeraren, menyn Arkiv, sökdialogen och fönstret Inställningar"><figcaption>Webbappen i en webbläsare på datorn, med samma dialogrutor som skrivbordsprogrammet.</figcaption></figure>
+
+<h2>Installera den som app</h2>
+<p>När du installerar webbappen får den ett eget fönster och en egen ikon, och den öppnas utan webbläsarens adressfält. Den fungerar också offline efter första besöket.</p>
+<div class="os">
+<div data-os="windows,linux" data-label="Windows och Linux">
+<p>Öppna <a href="/app/">notepadex.com/app</a> i Chrome eller Edge och klicka på installationsikonen längst till höger i adressfältet, eller använd webbläsarens meny: <b>Casta, spara och dela &gt; Installera sidan som app</b> i Chrome, <b>Appar &gt; Installera den här webbplatsen som en app</b> i Edge.</p>
+<p>Den installerade appen kan väljas under <b>Öppna med</b> för textfiler som .txt, .md, .json och källkodsfiler.</p>
+</div><!-- /panel -->
+<div data-os="mac">
+<p>Öppna <a href="/app/">notepadex.com/app</a> i Safari och välj <b>Arkiv &gt; Lägg till i Dock</b>. I Chrome använder du installationsikonen i adressfältet.</p>
+</div><!-- /panel -->
+<div data-os="web" data-label="iPhone, iPad och Android">
+<p><b>iPhone och iPad:</b> öppna sidan i Safari, tryck på Dela-knappen och sedan på <b>Lägg till på hemskärmen</b>.</p>
+<p><b>Android:</b> öppna sidan i Chrome, tryck på menyn och sedan på <b>Lägg till på startskärmen</b> eller <b>Installera app</b>.</p>
+<figure><img src="/docs-img/web-app-phone.webp" alt="Tre skärmbilder av NotepadEX webbapp på en telefon i liggande läge: ett långt dokument, radnumren och menyn Inställningar"><figcaption>På en telefon anpassas menyer, verktygsfält och redigerare till skärmen.</figcaption></figure>
+</div><!-- /panel -->
+</div><!-- /os -->
+
+<h2>Öppna och spara filer</h2>
+<p>En webbsida kan inte läsa eller skriva i dina mappar på egen hand. I webbappen:</p>
+<ul>
+<li><b>Arkiv &gt; Öppna</b> visar webbläsarens filväljare och läser in de valda filerna i appen. Du kan också släppa filer på sidan.</li>
+<li><b>Arkiv &gt; Spara</b> laddar ner filen. I en hemskärmsapp på iPhone eller iPad öppnas delningsbladet, där <b>Spara i Filer</b> lägger filen i en mapp eller på iCloud Drive.</li>
+<li>De öppna dokumenten, sparade eller inte, sparas i webbläsarens lagring och kommer tillbaka vid nästa besök.</li>
+</ul>
+<div class="callout warn"><p><b>Webbläsarens lagring kan rensas.</b> Om du rensar webbplatsens data, eller använder ett privat fönster, försvinner dokumenten som sparats där. Spara de dokument du behöver, eller slå på <a href="/docs/sync/dropbox-sync/">Dropbox-synk</a> för att ha dem på alla enheter.</p></div>
+
+<h2>Det här saknas i webbappen</h2>
+<p>Vissa funktioner behöver en riktig dator under sig, så de finns bara i skrivbordsprogrammet:</p>
+<ul>
+<li>terminalen, uppgifter och felsökaren;</li>
+<li>språkservrar, git, formaterare och den lokala historiken;</li>
+<li>Notepad++-insticksprogram och tillägg som kör kod;</li>
+<li>flera fönster, ikonen i systemfältet och filövervakning;</li>
+<li>MCP-servern för AI-assistenter.</li>
+</ul>
+<p>Bildvisaren öppnar PNG-, BMP- och ICO-filer i webbläsaren. Allt annat, däribland PDF-visaren, Markdown-förhandsvisningen, jämförelse (utom med senaste commit), makron, användardefinierade språk, Stilkonfigurering, Kortkommandon och Dropbox-synk, fungerar likadant.</p>
+
+<h2>Uppdateringar</h2>
+<p>Webbappen levererar alltid den senaste versionen. Läs in sidan igen, eller stäng och öppna den installerade appen, för att få en ny version; kopian som sparats för offlinebruk ersätts samtidigt.</p>
+
+<h2>Driftsätt den själv</h2>
+<p>Varje version innehåller <b>Webbapp (.zip)</b> på <a href="/downloads/">nedladdningssidan</a>: statiska filer att lägga på valfri webbserver, till exempel i ett företagsnätverk. Leverera dem över HTTPS så att offlinekopian och installationen fungerar.</p>

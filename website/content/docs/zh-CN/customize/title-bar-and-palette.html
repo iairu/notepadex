@@ -1,0 +1,35 @@
+<!--
+title: 标题栏和命令面板
+seo: 标题栏和命令面板
+description: 使用命令面板（Ctrl+Shift+P）运行任意命令、打开某项设置、转到行或符号、切换文档，还可以选择使用哪种标题栏。
+-->
+<p>NotepadEX 自己绘制标题栏：左侧是图标，右侧是窗口按钮，中间是<b>命令面板</b>，与 VS Code 和 Zed 一样。通过命令面板，只用键盘就能找到每条菜单命令、每项设置和每个打开的文档。</p>
+<figure><img src="/docs-img/title-bar.webp" alt="NotepadEX 的标题栏，左侧是图标，中间是显示文件名的搜索框，右侧是窗口按钮"><figcaption>NotepadEX 的标题栏。</figcaption></figure>
+
+<h2 id="palette">命令面板</h2>
+<p>按 <kbd>Ctrl+Shift+P</kbd>（在 macOS 上也是如此，使用 Control 键），或者点击标题栏中的搜索框。你输入的第一个字符决定命令面板的用途：</p>
+<table>
+<thead><tr><th>输入</th><th>用途</th></tr></thead>
+<tbody>
+<tr><td>（文字）</td><td>按名称切换到某个打开的文档</td></tr>
+<tr><td><code>&gt;</code></td><td>运行命令：每个菜单项、两个右键菜单、托盘菜单，以及首选项中的每项设置</td></tr>
+<tr><td><code>:</code></td><td>转到行（<kbd>Ctrl+G</kbd>）</td></tr>
+<tr><td><code>@</code></td><td>转到文档中的符号（<a href="/docs/code/outline-and-breadcrumbs/">大纲</a>）</td></tr>
+<tr><td><code>#</code></td><td>转到项目中的符号（需要<a href="/docs/code/language-servers/">语言服务器</a>）</td></tr>
+<tr><td><code>/</code></td><td>运行扩展的<a href="/docs/extensions/slash-commands/">斜杠命令</a></td></tr>
+<tr><td><code>!</code></td><td>运行<a href="/docs/code/tasks/">任务</a></td></tr>
+<tr><td><code>?</code></td><td>列出以上这些模式</td></tr>
+</tbody>
+</table>
+<p>按 <kbd>Ctrl+Shift+P</kbd> 打开时已经输入了 <code>&gt;</code>。命令会连同其菜单路径一起列出，所以输入 <code>&gt;view wrap</code> 就能找到 <b>View: Word wrap</b>。</p>
+<figure><img src="/docs-img/system-title-bar.webp" alt="输入了 syn 的命令面板，列出 Syntax Highlighting: Toggle、View: Synchronize Vertical Scrolling 等匹配的命令"><figcaption>与 <code>syn</code> 匹配的命令。</figcaption></figure>
+<figure><img src="/docs-img/help-about-palette.webp" alt="输入了 help: about 的命令面板，列出 About NotepadEX、About Notepad++ 和 About Zed"><figcaption>每个菜单项都在这里，连“关于”对话框也不例外。</figcaption></figure>
+<p>设置以 <b>Preferences: 页面: 设置</b>的形式列出；选中后会打开首选项并定位到该控件。参见<a href="/docs/customize/preferences/#find">查找设置</a>。</p>
+
+<h2 id="title-bar-page">首选项 &gt; Title Bar</h2>
+<figure><img src="/docs-img/prefs-title-bar.webp" alt="首选项的 Title Bar 页面，包含 Use the system's title bar，以及 Command Palette 下的 Disable"><figcaption>首选项 &gt; Title Bar。</figcaption></figure>
+<ul>
+<li><b>Use the system's title bar</b>：由 Windows、macOS 或你的 Linux 桌面环境绘制标题、边框和按钮，而不是由 NotepadEX 绘制。此时仍然可以用 <kbd>Ctrl+Shift+P</kbd> 打开命令面板。</li>
+<li><b>Command Palette: Disable</b>：<kbd>Ctrl+Shift+P</kbd> 和标题栏中的搜索框不再打开命令面板，<kbd>Ctrl+Shift+P</kbd> 恢复为 Notepad++ 的<b>宏 &gt; 回放</b>。“转到符号”和斜杠命令仍保留各自的列表，所有命令也仍然在菜单中。</li>
+</ul>
+<p>拖动 NotepadEX 的标题栏可以移动窗口，双击可以最大化；拖动窗口的边缘和角可以调整大小。在网页版中，浏览器的标签页和地址栏取代了标题栏，命令面板的用法不变。</p>

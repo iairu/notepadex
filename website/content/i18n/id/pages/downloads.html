@@ -1,0 +1,43 @@
+title: Unduhan
+summary: Unduh NotepadEX untuk Windows, macOS, dan Linux: penginstal, paket portabel, dan digest SHA-256, atau jalankan aplikasi web di peramban Anda.
+seotitle: Unduh NotepadEX untuk Windows, macOS, dan Linux | NotepadEX
+updated: 2026-12-10
+---
+<h1 class="title">Unduhan</h1>
+<div class="notice">
+  <p class="label">Versi saat ini: {{version}}</p>
+  <p class="actions">{{buttons}}</p>
+  <p class="small">Paket portabel, paket aplikasi web, dan digest SHA-256 ada di <a href="{{latest}}">halaman rilis v{{version}}</a>. Build pertama ini belum ditandatangani secara digital atau dinotarisasi, jadi Windows dan macOS akan bertanya sekali sebelum membukanya.</p>
+</div>
+
+<h2 class="heading">Semua rilis</h2>
+{{releases}}
+
+<h2 class="heading">Isi sebuah rilis</h2>
+<p>Rilis dibangun oleh GitHub Actions dari tag versi dan diterbitkan di <a href="{{repo}}/releases">halaman rilis GitHub</a>. Setiap rilis punya satu halaman di sini berisi berkas-berkasnya dan daftar perubahannya.</p>
+<div class="table-wrap">
+<table>
+  <thead><tr><th>Berkas</th><th>Isinya</th></tr></thead>
+  <tbody>
+    <tr><td><code>NotepadEX-&lt;version&gt;-x64.msi</code></td><td>Penginstal untuk Windows 10 64-bit atau yang lebih baru. Menggantikan versi lama, dan bisa membuat berkas .md dan .txt terbuka dengan NotepadEX.</td></tr>
+    <tr><td><code>NotepadEX-&lt;version&gt;-x64.zip</code></td><td>Paket portabel untuk Windows 10 64-bit atau yang lebih baru. Ekstrak di mana saja lalu jalankan program di dalamnya.</td></tr>
+    <tr><td><code>NotepadEX-&lt;version&gt;-macos-universal.dmg</code>, <code>.zip</code></td><td>Aplikasi macOS untuk Mac Apple silicon dan Intel. Seret ke Applications.</td></tr>
+    <tr><td><code>notepadex_&lt;version&gt;_amd64.deb</code></td><td>Paket untuk Debian, Ubuntu, dan turunannya, 64-bit.</td></tr>
+    <tr><td><code>NotepadEX-&lt;version&gt;-linux-x64.tar.gz</code></td><td>Paket portabel untuk Linux 64-bit dengan GTK 3.</td></tr>
+    <tr><td><code>NotepadEX-&lt;version&gt;-web.zip</code></td><td>Aplikasi web sebagai berkas statis, untuk di-hosting di server Anda sendiri.</td></tr>
+    <tr><td><code>*.sha256</code></td><td>Digest SHA-256 dari setiap berkas di atas, untuk memeriksa unduhan.</td></tr>
+    <tr><td>Kode sumber</td><td>Sumber yang diberi tag, sebagai zip dan tar.gz, dari GitHub.</td></tr>
+  </tbody>
+</table>
+</div>
+<p class="muted small">Build x86 32-bit dan ARM64 belum tersedia.</p>
+
+<h2 class="heading" id="web-app">Aplikasi web</h2>
+<p><a href="/app/">Aplikasi web NotepadEX</a> menjalankan program yang sama di peramban Anda, tanpa perlu memasang apa pun. Di ponsel atau tablet, tambahkan ke layar utama agar bisa dibuka seperti aplikasi.</p>
+
+<h2 class="heading" id="build-from-source">Membangun dari kode sumber</h2>
+<p>Anda memerlukan toolchain <a href="https://rustup.rs/">Rust</a> stable. Di Windows, juga MSVC build tools yang ditawarkan <code>rustup</code> untuk dipasang.</p>
+<pre><code>git clone https://github.com/iairu/notepadex
+cd notepadex
+cargo build --release</code></pre>
+<p>Programnya ditulis ke <code>target/release/</code>.</p>

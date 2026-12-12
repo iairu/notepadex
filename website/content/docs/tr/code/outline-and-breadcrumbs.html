@@ -1,0 +1,26 @@
+<!--
+title: Fonksiyon Listesi, ana hatlar ve gezinti yolu
+nav: Ana hatlar ve gezinti yolu
+seo: Fonksiyon Listesi, ana hatlar ve gezinti yolu
+description: Kodda Fonksiyon Listesi paneli, düzenleyicinin üstündeki gezinti yolu ve komut paletindeki @ ana hatları ile # proje simgeleri sayesinde gezinin.
+-->
+<p>NotepadEX bir dosyanın yapısını, yani fonksiyonlarını, sınıflarını, başlıklarını ve bölümlerini, tek bir ana hattı paylaşan üç yerde gösterir. Ana hat, ana hat sorguları olan diller için sözdizimi ağacından, diğerleri için dil sunucusundan, son çare olarak da Notepad++'ın Fonksiyon Listesi ayrıştırıcılarından gelir.</p>
+
+<h2>Fonksiyon Listesi</h2>
+<p><b>Görünüm &gt; Fonksiyon Listesi</b>, geçerli belgenin ana hatlarını içeren bir panel açar. Bir öğeye gitmek için ona tıklayın. Üstteki kutu yazdıkça listeyi süzer; düğmeler dosyadaki sıra ile alfabetik sıra arasında geçiş yapar.</p>
+<figure><img src="/docs-img/function-list-lsp.webp" alt="Bir Rust dosyasının sağında, Point yapısını, alanlarını ve add ile main fonksiyonlarını listeleyen Fonksiyon Listesi paneli"><figcaption>Bir Rust dosyasının Fonksiyon Listesi.</figcaption></figure>
+
+<h2>Gezinti yolu</h2>
+<p>Her görünümün üstündeki çubuk imlecin nerede olduğunu gösterir: dosyanın yolu (bir çalışma alanı klasöründeyse o klasörden itibaren) ve ardından imlecin çevresindeki öğeler, örneğin <code>impl Display for Point › fn fmt</code>. Bir öğeye gitmek için ona tıklayın ya da dosyanın ana hatlarını komut paletinde açmak için yola tıklayın. <b>Görünüm &gt; Breadcrumbs</b> çubuğu gösterir ya da gizler.</p>
+<figure><img src="/docs-img/breadcrumbs.webp" alt="Bir Rust dosyasının üstünde dosya yolunu, impl fmt::Display for Point ve fmt yöntemini gösteren, bir öğesinde araç ipucu bulunan gezinti yolu çubuğu"><figcaption>Düzenleyicinin üstünde gezinti yolu.</figcaption></figure>
+
+<h2>Palette ana hatlar</h2>
+<p>Belgenin simgelerini listelemek için <kbd>Ctrl+Shift+P</kbd> tuşlarına basıp <code>@</code> yazın; süzmek için yazmaya devam edin ve oraya gitmek için <kbd>Enter</kbd> tuşuna basın. Bunun yerine <code>#</code> yazarsanız tüm projenin simgelerinde arama yaparsınız; bunun için bir <a href="/docs/code/language-servers/">dil sunucusu</a> gerekir.</p>
+<figure><img src="/docs-img/outline-palette.webp" alt="@ yazıldıktan sonra pub struct Point, alanları, impl Display for Point, fn fmt, mod geometry ve fn main öğelerini satır numaralarıyla listeleyen komut paleti"><figcaption><code>@</code>, ana hatları satır numaralarıyla listeler.</figcaption></figure>
+
+<h2>Dosya Listesi ve Belge Haritası</h2>
+<ul>
+<li><b>Görünüm &gt; Dosya Listesi</b>, açık belgeleri uzantılarıyla birlikte bir panelde listeler; birine geçmek için tıklayın.</li>
+<li><b>Görünüm &gt; Belge Haritası</b>, tüm belgenin küçük bir görüntüsünü gösterir; kaydırmak için içine tıklayın ya da sürükleyin.</li>
+</ul>
+<figure><img src="/docs-img/panel-document-list.webp" alt="Solda üç açık dosyayı listeleyen Dosya Listesi paneli, sağda kodun küçük bir görüntüsünü gösteren Belge Haritası"><figcaption>Solda Dosya Listesi, sağda Belge Haritası.</figcaption></figure>

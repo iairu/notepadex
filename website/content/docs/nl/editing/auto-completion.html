@@ -1,0 +1,30 @@
+<!--
+title: Automatisch aanvullen en parameterhints
+nav: Automatisch aanvullen
+seo: Automatisch aanvullen en parameterhints
+description: Zet woord- en functieaanvulling aan in NotepadEX, bekijk parameterhints, vul paden aan, sluit haakjes en aanhalingstekens vanzelf en gebruik language servers.
+-->
+<p>NotepadEX biedt twee soorten aanvulling. De klassieke vult woorden uit het document aan en de functies uit het API-bestand van de taal, zoals in Notepad++. Draait er een <a href="/docs/code/language-servers/">language server</a> voor het bestand, dan komen de aanvullingen daarvan, met typen en documentatie, in dezelfde lijst.</p>
+<figure><img src="/docs-img/lsp-completion.webp" alt="Een Go-bestand met de aanvullijst geopend na fmt.Pr, met Print, Printf, Println en andere met hun signaturen, en een onderstreepte diagnose erboven"><figcaption>Aanvulling van de Go-language server, met de signatuur van elke functie.</figcaption></figure>
+
+<figure><img src="/docs-img/prefs-auto-completion.webp" alt="De pagina Automatisch aanvullen van Voorkeuren met aanvullen bij elke invoer, functie- en woordaanvulling, het teken vanaf waar de lijst verschijnt, de toetsen voor Selectie invoegen en de paren voor Automatisch invoegen"><figcaption>Voorkeuren &gt; Automatisch aanvullen.</figcaption></figure>
+
+<h2>Aanvullen terwijl je typt</h2>
+<p>Vink in <b>Voorkeuren &gt; Automatisch aanvullen</b> het vakje <b>Inschakelen</b> (automatisch aanvullen bij elke invoer) aan en kies <b>Functies aanvullen</b>, <b>Woorden aanvullen</b> of <b>Functies en woorden aanvullen</b>, en vanaf welk teken de lijst verschijnt. <b>Nummers negeren</b> houdt getallen uit de woordenlijst.</p>
+<p>In de lijst voegt <kbd>Enter</kbd> of <kbd>Tab</kbd> het geselecteerde item in (de pagina bepaalt welke toetsen dat doen), en <kbd>Esc</kbd> sluit hem.</p>
+
+<h2>Aanvullen op verzoek</h2>
+<table>
+<thead><tr><th>Opdracht (Bewerken &gt; Automatisch aanvullen)</th><th>Toetsen</th></tr></thead>
+<tbody>
+<tr><td>Functies aanvullen</td><td><kbd>Ctrl+Space</kbd></td></tr>
+<tr><td>Woorden aanvullen</td><td><kbd>Ctrl+Enter</kbd></td></tr>
+<tr><td>Functie-argumenten tips</td><td><kbd>Ctrl+Shift+Space</kbd></td></tr>
+<tr><td>Vorige / volgende parameterhint</td><td><kbd>Alt+Up</kbd> / <kbd>Alt+Down</kbd></td></tr>
+<tr><td>Bestandspad aanvullen</td><td><kbd>Ctrl+Alt+Space</kbd></td></tr>
+</tbody>
+</table>
+<p>Met een language server toont <kbd>Ctrl+Space</kbd> de aanvullingen van de server, en de parameterhint opent vanzelf als je <code>(</code> of <code>,</code> typt, met de huidige parameter vetgedrukt.</p>
+
+<h2>Paren en tags</h2>
+<p>Onder <b>Automatisch invoegen</b> op dezelfde pagina kan NotepadEX sluiten wat je opent: <code>( )</code>, <code>[ ]</code>, <code>{ }</code>, <code>" "</code> en <code>' '</code>, maximaal drie eigen paren, en de sluittag in HTML en XML (<code>&lt;p&gt;</code> voegt <code>&lt;/p&gt;</code> toe).</p>

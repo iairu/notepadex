@@ -1,0 +1,23 @@
+<!--
+title: Använd en egen Dropbox-app
+nav: Din egen Dropbox-app
+seo: Synka med en egen Dropbox-app
+description: Registrera en egen kostnadsfri Dropbox-app och ge NotepadEX dess nyckel, så att synken fungerar även om den inbyggda appen når sin kontogräns.
+-->
+<p>NotepadEX länkar till Dropbox via en Dropbox-”app” som projektet har registrerat. Medan den appen väntar på Dropbox godkännande för produktion låter Dropbox den länka högst 500 konton totalt. För att den gränsen aldrig ska stoppa dig kan du på några minuter registrera en egen Dropbox-app, gratis, och låta NotepadEX länka via den i stället.</p>
+<figure><img src="/docs-img/dropbox-own-app.webp" alt="Fönstret Dropbox Sync med Your own Dropbox app öppet, som listar de fyra stegen, de två omdirigeringsadresserna med Copy-knappar och ett fält för appnyckeln"><figcaption>Inställningar &gt; Dropbox Sync &gt; Your own Dropbox app.</figcaption></figure>
+
+<h2>Registrera din app</h2>
+<ol class="steps" data-howto="Använd en egen Dropbox-app för synk i NotepadEX">
+<li>I NotepadEX väljer du <b>Inställningar &gt; Dropbox Sync...</b> och öppnar <b>Your own Dropbox app</b>. Om Dropbox är länkat väljer du först <b>Unlink</b>: appen kan bara bytas när den är avlänkad.</li>
+<li>Öppna <a href="https://www.dropbox.com/developers/apps/create" rel="noopener">Dropbox App Console</a> och skapa en app med <b>Scoped access</b>, <b>App folder</b> och ett namn som inte innehåller ”Dropbox”, till exempel <code>NotepadEX sync Alex</code>.</li>
+<li>På fliken <b>Permissions</b> kryssar du i <code>files.metadata.read</code>, <code>files.content.read</code> och <code>files.content.write</code> och klickar sedan på <b>Submit</b>.</li>
+<li>På fliken <b>Settings</b>, under <b>OAuth 2 &gt; Redirect URIs</b>, lägger du till båda adresserna exakt som NotepadEX visar dem (använd <b>Copy</b>-knapparna): <code>http://127.0.0.1:48735/</code> och <code>https://www.notepadex.com/app/</code>. Låt <b>Allow public clients (Implicit Grant &amp; PKCE)</b> vara tillåtet. Ingen apphemlighet behövs.</li>
+<li>Kopiera <b>App key</b> från fliken Settings, klistra in den i NotepadEX och klicka på <b>Use this app</b>.</li>
+<li>Klicka på <b>Link Dropbox...</b> som vanligt.</li>
+</ol>
+<p>Dina dokument hamnar då i <code>Dropbox/Apps/&lt;your app's name&gt;</code>. En egen app stannar i utvecklingsstatus, som tillåter upp till 500 länkade konton: gott om plats för dina egna enheter.</p>
+
+<h2>Alla enheter behöver samma nyckel</h2>
+<p>En länk hör till den app som den skapades med, och varje app har sin egen mapp. Därför behöver varje enhet som ska dela dokument, även webbappen, din appnyckel: upprepa de två sista stegen på var och en. Nyckeln sparas i <code>dropbox-app-key.json</code> i inställningsmappen, eller i webbläsarens lagring i webbappen.</p>
+<p><b>Use the built-in app</b> går tillbaka till NotepadEX-appen. Raden <b>In use:</b> högst upp visar vilken app som används.</p>

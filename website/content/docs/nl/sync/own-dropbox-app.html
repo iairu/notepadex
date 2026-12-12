@@ -1,0 +1,23 @@
+<!--
+title: Je eigen Dropbox-app gebruiken
+nav: Je eigen Dropbox-app
+seo: Synchroniseren met een eigen Dropbox-app
+description: Registreer een eigen gratis Dropbox-app en geef NotepadEX de sleutel, zodat Dropbox-synchronisatie blijft werken als de ingebouwde app vol zit.
+-->
+<p>NotepadEX koppelt aan Dropbox via een Dropbox-"app" die door het project is geregistreerd. Zolang die app wacht op de productiegoedkeuring van Dropbox, laat Dropbox hem in totaal maximaal 500 accounts koppelen. Zodat die limiet jou nooit tegenhoudt, kun je in een paar minuten gratis een eigen Dropbox-app registreren en NotepadEX daarlangs laten koppelen.</p>
+<figure><img src="/docs-img/dropbox-own-app.webp" alt="Het venster Dropbox Sync met Your own Dropbox app geopend, met de vier stappen, de twee redirect-adressen met knoppen Copy en een veld voor de app-sleutel"><figcaption>Instellingen &gt; Dropbox Sync &gt; Your own Dropbox app.</figcaption></figure>
+
+<h2>Je app registreren</h2>
+<ol class="steps" data-howto="Je eigen Dropbox-app gebruiken voor synchronisatie met NotepadEX">
+<li>Kies in NotepadEX <b>Instellingen &gt; Dropbox Sync...</b> en open <b>Your own Dropbox app</b>. Is Dropbox gekoppeld, klik dan eerst op <b>Unlink</b>: de app kan alleen worden gewijzigd als er niets gekoppeld is.</li>
+<li>Open de <a href="https://www.dropbox.com/developers/apps/create" rel="noopener">Dropbox App Console</a> en maak een app met <b>Scoped access</b>, <b>App folder</b> en een naam zonder "Dropbox", bijvoorbeeld <code>NotepadEX sync Alex</code>.</li>
+<li>Vink op het tabblad <b>Permissions</b> <code>files.metadata.read</code>, <code>files.content.read</code> en <code>files.content.write</code> aan en klik op <b>Submit</b>.</li>
+<li>Voeg op het tabblad <b>Settings</b>, onder <b>OAuth 2 &gt; Redirect URIs</b>, beide adressen toe precies zoals NotepadEX ze toont (gebruik de knoppen <b>Copy</b>): <code>http://127.0.0.1:48735/</code> en <code>https://www.notepadex.com/app/</code>. Laat <b>Allow public clients (Implicit Grant &amp; PKCE)</b> op toegestaan staan. Er is geen app secret nodig.</li>
+<li>Kopieer de <b>App key</b> van het tabblad Settings, plak hem in NotepadEX en klik op <b>Use this app</b>.</li>
+<li>Klik zoals gewoonlijk op <b>Link Dropbox...</b>.</li>
+</ol>
+<p>Je documenten komen dan in <code>Dropbox/Apps/&lt;your app's name&gt;</code>. Een eigen app blijft in de ontwikkelstatus, die tot 500 gekoppelde accounts toestaat: ruim genoeg voor je eigen apparaten.</p>
+
+<h2>Elk apparaat heeft dezelfde sleutel nodig</h2>
+<p>Een koppeling hoort bij de app waarmee hij is gemaakt, en elke app heeft een eigen map. Dus elk apparaat dat documenten moet delen, de web-app inbegrepen, heeft jouw app-sleutel nodig: herhaal de laatste twee stappen op elk apparaat. De sleutel wordt bewaard in <code>dropbox-app-key.json</code> in de instellingenmap, of in de opslag van de browser in de web-app.</p>
+<p><b>Use the built-in app</b> gaat terug naar de app van NotepadEX. De regel <b>In use:</b> bovenaan zegt welke app in gebruik is.</p>

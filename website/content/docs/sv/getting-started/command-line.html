@@ -1,0 +1,83 @@
+<!--
+title: Kommandoraden
+seo: Kommandoraden: kommandot notepadex
+description: Starta NotepadEX från en terminal: öppna filer på en viss rad, jämför två filer, välj språk, öppna mappar och använd alla växlar från Notepad++.
+-->
+<p>NotepadEX tar samma kommandoradsväxlar som Notepad++, plus några egna. <b>? &gt; Kommandoradsargument</b> visar hela listan inne i programmet.</p>
+<figure><img src="/docs-img/cmdline-switches.webp" alt="NotepadEX öppnat från kommandoraden med en Rust-fil på en angiven rad, där namnlisten visar extra text tillagd med -titleAdd"><figcaption>En fil öppnad på rad 15 med <code>-n15</code>, och text från <code>-titleAdd</code> i namnlisten.</figcaption></figure>
+
+<h2>Kommandot notepadex</h2>
+<div class="os">
+<div data-os="windows">
+<p>Installationsprogrammet lägger till <code>C:\Program Files\NotepadEX\bin</code> i systemets <code>PATH</code>, så <code>notepadex</code> fungerar i Kommandotolken, PowerShell och Windows Terminal (öppna en ny terminal efter installationen). Det fungerar också i WSL-skal, där Linux-sökvägar översätts till Windows-sökvägar åt dig; se <a href="/docs/code/wsl/">WSL</a>.</p>
+<p>Med den portabla .zip-filen lägger du själv till dess <code>bin</code>-mapp i <code>PATH</code>, eller kör <code>notepadex.exe</code> med fullständig sökväg.</p>
+</div><!-- /panel -->
+<div data-os="mac">
+<p>Det är programmet inuti app-paketet som tar emot växlarna. Lägg till ett kort namn för det i din skalprofil:</p>
+<pre><code>alias notepadex='/Applications/NotepadEX.app/Contents/MacOS/notepadex'</code></pre>
+<p>Eller öppna filer med appen som vanligt: <code>open -a NotepadEX file.txt</code>.</p>
+</div><!-- /panel -->
+<div data-os="linux">
+<p>.deb-paketet installerar <code>/usr/bin/notepadex</code>. Med .tar.gz kör du <code>./notepadex</code> från dess mapp, eller länkar in det i en mapp i din <code>PATH</code>, till exempel <code>ln -s "$PWD/notepadex" ~/.local/bin/notepadex</code>.</p>
+</div><!-- /panel -->
+<div data-os="web">
+<p>Webbappen har ingen kommandorad. Du kan öppna filer i den från datorns meny <b>Öppna med</b> när den är installerad; se <a href="/docs/getting-started/web-app/">Webbappen</a>.</p>
+</div><!-- /panel -->
+</div><!-- /os -->
+
+<h2>Vanliga exempel</h2>
+<table>
+<thead><tr><th>Kommando</th><th>Vad det gör</th></tr></thead>
+<tbody>
+<tr><td><code>notepadex notes.txt todo.md</code></td><td>Öppnar filerna, i det NotepadEX som redan körs om det finns ett</td></tr>
+<tr><td><code>notepadex .</code></td><td>Öppnar alla filer i den aktuella mappen</td></tr>
+<tr><td><code>notepadex -openFoldersAsWorkspace src</code></td><td>Öppnar mappen i panelen Mapp som arbetsyta</td></tr>
+<tr><td><code>notepadex -n120 -c5 main.rs</code></td><td>Öppnar <code>main.rs</code> på rad 120, kolumn 5</td></tr>
+<tr><td><code>notepadex --diff old.json new.json</code></td><td>Jämför de två filerna sida vid sida (även <code>-compare</code>)</td></tr>
+<tr><td><code>notepadex -lpython script</code></td><td>Öppnar en fil med Python-färgning</td></tr>
+<tr><td><code>notepadex -ro -monitor app.log</code></td><td>Öppnar en logg skrivskyddad och följer den medan den växer</td></tr>
+<tr><td><code>notepadex -multiInst -nosession</code></td><td>Startar ett separat NotepadEX utan den sparade sessionen</td></tr>
+<tr><td><code>notepadex --new-window</code></td><td>Öppnar ett tomt fönster med en egen session</td></tr>
+<tr><td><code>notepadex --mcp-stdio</code></td><td>Ansluter en AI-assistent till NotepadEX MCP-server; se <a href="/docs/integrations/claude-mcp/">Claude och MCP</a></td></tr>
+</tbody>
+</table>
+
+<h2>Alla växlar</h2>
+<table>
+<thead><tr><th>Växel</th><th>Betydelse</th></tr></thead>
+<tbody>
+<tr><td><code>--help</code></td><td>Visar listan med växlar</td></tr>
+<tr><td><code>-multiInst</code></td><td>Startar ett nytt NotepadEX i stället för att lämna filerna till det som redan körs</td></tr>
+<tr><td><code>-noPlugin</code></td><td>Startar utan att läsa in insticksprogram</td></tr>
+<tr><td><code>-l&lt;language&gt;</code></td><td>Använder det här språket för färgningen, till exempel <code>-lcpp</code> eller <code>-lpython</code></td></tr>
+<tr><td><code>-udl="name"</code></td><td>Använder ett användardefinierat språk</td></tr>
+<tr><td><code>-L&lt;code&gt;</code></td><td>Visar gränssnittet på det här språket, till exempel <code>-Lfr</code></td></tr>
+<tr><td><code>-n&lt;line&gt;</code>, <code>-c&lt;column&gt;</code>, <code>-p&lt;position&gt;</code></td><td>Går till den här raden, kolumnen eller byte-positionen</td></tr>
+<tr><td><code>-x&lt;left&gt;</code>, <code>-y&lt;top&gt;</code></td><td>Placerar fönstret på skärmen</td></tr>
+<tr><td><code>-monitor</code></td><td>Öppnar filerna med övervakning (tail -f) påslagen</td></tr>
+<tr><td><code>-nosession</code></td><td>Varken läser eller skriver sessionen</td></tr>
+<tr><td><code>-notabbar</code></td><td>Döljer flikfältet</td></tr>
+<tr><td><code>-ro</code></td><td>Öppnar filerna skrivskyddade</td></tr>
+<tr><td><code>-fullReadOnly</code>, <code>-fullReadOnlySavingForbidden</code></td><td>Öppnar alla filer skrivskyddade; den andra förbjuder också att spara</td></tr>
+<tr><td><code>-systemtray</code></td><td>Startar i systemfältet</td></tr>
+<tr><td><code>-loadingTime</code></td><td>Visar hur lång tid starten tog</td></tr>
+<tr><td><code>-alwaysOnTop</code></td><td>Håller fönstret ovanför de andra</td></tr>
+<tr><td><code>-openSession</code></td><td>Behandlar filen som en sessionsfil och öppnar dess dokument</td></tr>
+<tr><td><code>-r</code></td><td>Matchar jokertecken som <code>*.txt</code> även i undermappar</td></tr>
+<tr><td><code>-qn="name"</code>, <code>-qt="text"</code>, <code>-qf="file"</code>, <code>-qSpeed1|2|3</code></td><td>Spökskrivning: skriver ett påskägg, en text eller en fils innehåll</td></tr>
+<tr><td><code>-quickPrint</code></td><td>Skriver ut filen och avslutar</td></tr>
+<tr><td><code>-settingsDir="folder"</code></td><td>Sparar alla inställningsfiler för den här körningen i den mappen</td></tr>
+<tr><td><code>-openFoldersAsWorkspace</code></td><td>Öppnar mappar i panelen Mapp som arbetsyta</td></tr>
+<tr><td><code>-titleAdd="text"</code></td><td>Lägger till text i namnlisten</td></tr>
+<tr><td><code>-pluginMessage="text"</code></td><td>Skickar texten till insticksprogrammen</td></tr>
+<tr><td><code>-z</code></td><td>Ignorerar nästa argument (för att ersätta Anteckningar i Windows)</td></tr>
+<tr><td><code>-notepadStyleCmdline</code></td><td>Läser resten av raden som ett enda filnamn, som Anteckningar gör</td></tr>
+<tr><td><code>--diff old new</code>, <code>-compare old new</code></td><td>Öppnar <code>new</code> jämförd med <code>old</code> (NotepadEX)</td></tr>
+<tr><td><code>--session id</code></td><td>Öppnar den lagrade sessionen med detta id (NotepadEX)</td></tr>
+<tr><td><code>--new-window</code></td><td>Öppnar ett tomt fönster med en egen session (NotepadEX)</td></tr>
+<tr><td><code>--mcp-stdio</code></td><td>Körs som MCP-brygga för AI-assistenter (NotepadEX)</td></tr>
+</tbody>
+</table>
+
+<h2>Ett NotepadEX i taget</h2>
+<p>Ett andra <code>notepadex</code> lämnar sina filer till fönstret som redan körs och avslutas, så filer öppnas alltid som flikar i det fönster du har. Om du vill starta ett separat NotepadEX lägger du till <code>-multiInst</code>; för att öppna ett nytt fönster med en egen session använder du <code>--new-window</code>.</p>

@@ -1,0 +1,30 @@
+<!--
+title: 自动补全和参数提示
+nav: 自动补全
+seo: NotepadEX 中的自动补全和参数提示
+description: 在 NotepadEX 中开启单词和函数自动补全，查看参数提示，补全路径，自动闭合括号和引号，并配合语言服务器使用。
+-->
+<p>NotepadEX 提供两种自动补全。经典的补全方式与 Notepad++ 一样，补全文档中的单词和语言 API 文件中的函数。当某个文件有<a href="/docs/code/language-servers/">语言服务器</a>在运行时，语言服务器提供的补全项（带有类型和文档）也会加入列表。</p>
+<figure><img src="/docs-img/lsp-completion.webp" alt="一个 Go 文件，在 fmt.Pr 之后打开了补全列表，列出 Print、Printf、Println 等函数及其签名，上方有一条诊断下划线"><figcaption>Go 语言服务器提供的补全，显示每个函数的签名。</figcaption></figure>
+
+<figure><img src="/docs-img/prefs-auto-completion.webp" alt="首选项的自动补全页面，包含所有输入均启用自动补全、函数与单词补全、开始补全的字符数、插入所选项的按键以及自动插入成对符号"><figcaption>首选项 &gt; 自动补全。</figcaption></figure>
+
+<h2>输入时自动补全</h2>
+<p>在<b>首选项 &gt; 自动补全</b>中勾选<b>所有输入均启用自动补全</b>，然后选择<b>函数自动补全</b>、<b>单词自动补全</b>或<b>函数与单词</b>，并设置从第几个字符开始显示列表。<b>忽略数字</b>会让数字不出现在单词列表中。</p>
+<p>在列表中，<kbd>Enter</kbd> 或 <kbd>Tab</kbd> 插入选中的项（具体使用哪些键在该页面中设置），<kbd>Esc</kbd> 关闭列表。</p>
+
+<h2>手动触发补全</h2>
+<table>
+<thead><tr><th>命令（编辑 &gt; 自动补全）</th><th>按键</th></tr></thead>
+<tbody>
+<tr><td>函数自动补全</td><td><kbd>Ctrl+Space</kbd></td></tr>
+<tr><td>单词自动补全</td><td><kbd>Ctrl+Enter</kbd></td></tr>
+<tr><td>函数参数提示</td><td><kbd>Ctrl+Shift+Space</kbd></td></tr>
+<tr><td>上一个 / 下一个参数提示</td><td><kbd>Alt+Up</kbd> / <kbd>Alt+Down</kbd></td></tr>
+<tr><td>路径自动补全</td><td><kbd>Ctrl+Alt+Space</kbd></td></tr>
+</tbody>
+</table>
+<p>有语言服务器时，<kbd>Ctrl+Space</kbd> 会显示语言服务器提供的补全项；输入 <code>(</code> 或 <code>,</code> 时参数提示会自动打开，当前参数以粗体显示。</p>
+
+<h2>成对符号和标签</h2>
+<p>在同一页面的<b>自动插入成对符号</b>下，NotepadEX 可以自动闭合你输入的符号：<code>( )</code>、<code>[ ]</code>、<code>{ }</code>、<code>" "</code> 和 <code>' '</code>，最多三对自定义符号，以及 HTML 和 XML 中的闭合标签（输入 <code>&lt;p&gt;</code> 会自动添加 <code>&lt;/p&gt;</code>）。</p>

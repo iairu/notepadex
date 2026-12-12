@@ -1,0 +1,35 @@
+<!--
+title: 構文の強調表示と言語
+nav: 構文の強調表示
+seo: 90 以上の言語に対応した構文の強調表示
+description: NotepadEX が Notepad++ のすべての言語と拡張機能の文法を tree-sitter でどう強調表示するか、言語の設定方法、色の変更方法を説明します。
+-->
+<p>NotepadEX は、Zed と同じパーサーである tree-sitter の文法を使ってコードを強調表示します。Notepad++ が対応するほぼすべての言語に加え、Zed 拡張機能によってさらに多くの言語に対応します。パーサーはコードの構造を理解するので、関数名、型、キーワードにはそれぞれ別の色が付きます。また、HTML ページ内の JavaScript と CSS や Markdown のコードブロックのように、コードの中にあるコードは、それ自身の言語で強調表示されます。</p>
+<figure><img src="/docs-img/highlight-html-monokai.webp" alt="style 要素内の CSS と script 要素内の JavaScript を含む HTML ページ。それぞれが自身の言語として Monokai テーマで強調表示されている"><figcaption>CSS と JavaScript を含む HTML（Monokai テーマ）。</figcaption></figure>
+
+<h2>文書の言語</h2>
+<p>NotepadEX は、ファイル名の拡張子、または <code>Makefile</code>、<code>CMakeLists.txt</code>、<code>Gemfile</code> などのよく知られた名前から言語を選びます。言語はステータスバーの左側に表示されます。</p>
+<ul>
+<li>変更するには、頭文字順に並んだ <b>言語</b> メニューから選びます。</li>
+<li>認識されない拡張子に言語を割り当てるには、<b>設定 &gt; スタイル設定</b> で、その言語の <b>ユーザー設定拡張子</b> 欄に拡張子を追加します。</li>
+<li><b>環境設定 &gt; 言語メニュー</b> では、使わない言語をメニューから隠したり、メニューを 1 つの平らな一覧にしたり、言語ごとにタブ幅とタブかスペースかを設定したりできます。</li>
+<li>コマンドラインでは、<code>-l&lt;language&gt;</code> を付けると指定した言語でファイルを開きます。</li>
+</ul>
+
+<h2>色</h2>
+<p>強調表示の色は、次の 2 つのどちらかから決まります。</p>
+<ul>
+<li>Notepad++ のテーマ（Default、Obsidian、Monokai、Zenburn、Solarized など）を使う<a href="/docs/customize/dark-mode-and-styles/">スタイル設定</a>（<b>設定 &gt; スタイル設定</b>）。キーワード、コメント、文字列など、各言語のスタイルを 1 つずつ変更できます。</li>
+<li><b>Extensions &gt; Theme</b> で選ぶ、Catppuccin、Dracula、One Dark などの <a href="/docs/extensions/themes-and-icon-themes/">Zed 拡張機能</a>のテーマ。Zed と同じように、パーサーが付ける名前に従ってコードに色を付けます。</li>
+</ul>
+<figure><img src="/docs-img/highlight-rust.webp" alt="ダークモードの Rust コード。マクロ、属性、ライフタイム、型、文字列がそれぞれ異なる色で表示されている"><figcaption>ダークモードの Rust。</figcaption></figure>
+
+<h2>拡張機能でさらに多くの言語</h2>
+<p>Kotlin、Zig、Elixir、Svelte などの言語を提供する Zed 拡張機能を <b>Extensions &gt; Extensions Manager</b> からインストールします。その言語のファイルを初めて開いたときに文法がコンパイルされ、言語メニューにその言語が表示されます。</p>
+<figure><img src="/docs-img/highlight-kotlin-extension.webp" alt="zedex の kotlin 拡張機能の文法で強調表示された Kotlin ファイル"><figcaption>拡張機能の文法で強調表示された Kotlin。</figcaption></figure>
+
+<h2>独自の言語</h2>
+<p>独自の設定ファイル形式など、どの文法も対応していない言語には、キーワード、コメント、演算子を指定して<a href="/docs/code/user-defined-languages/">ユーザー定義言語</a>を定義してください。</p>
+
+<h2>オフにする</h2>
+<p><b>表示 &gt; Syntax Highlighting</b> で、すべての文書の強調表示をオフ / オンにします。<b>環境設定 &gt; パフォーマンス</b> で設定した大きなファイルのサイズを超えるファイルは、高速に保つために強調表示なしで開きます。</p>

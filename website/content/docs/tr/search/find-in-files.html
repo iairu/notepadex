@@ -1,0 +1,29 @@
+<!--
+title: Dosyalarda Bul
+seo: Dosyalarda ve klasörlerde bulun ve değiştirin
+description: Dosyalarda Bul ile bir klasör ve alt klasörlerinde arayın ve değiştirin: filtreler, gizli klasörler, Projelerde Bul ve açmadığınız dosyalar.
+-->
+<p>Dosyalarda Bul, bir klasördeki her dosyayı açmadan arar ve eşleşmeleri <a href="/docs/search/search-results/">Arama sonuçları</a> panelinde listeler. <kbd>Ctrl+Shift+F</kbd> tuşlarına basın ya da <b>Ara &gt; Dosyalarda Bul</b> seçeneğini seçin.</p>
+<figure><img src="/docs-img/search-results.webp" alt="Düzenleyicinin altındaki Arama sonuçları paneli; birkaç Rust dosyasındaki bir sözcüğün eşleşmelerini dosyaya göre gruplanmış, satır numaralarıyla ve eşleşen sözcük vurgulanmış olarak listeliyor"><figcaption>Dosyaya göre gruplanmış Dosyalarda Bul sonuçları.</figcaption></figure>
+
+<h2>Bir klasörde arayın</h2>
+<ol class="steps" data-howto="NotepadEX ile bir klasördeki tüm dosyalarda arayın">
+<li><kbd>Ctrl+Shift+F</kbd> tuşlarına basın.</li>
+<li>Aradığınız metni <b>Aranan</b> alanına yazın.</li>
+<li><b>Filtreler</b> alanında aranacak dosyaları boşluklarla ayırarak listeleyin: <code>*.rs *.toml</code> ya da tüm dosyalar için <code>*.*</code>. Dosyaları dışarıda bırakmak için filtreyi <code>!</code> ile başlatın: <code>*.* !*.min.js</code>. <code>!\target</code> gibi bir filtre bir klasörü dışarıda bırakır.</li>
+<li><b>Dizin</b> alanında klasörü <b>…</b> düğmesiyle seçin ya da geçerli belgenin klasörünü kullanmak için <b>&lt;&lt;</b> düğmesine tıklayın.</li>
+<li>Altındaki klasörlerde de aramak için <b>Tüm alt klasörlerde</b>, <code>.git</code> gibi klasörleri dahil etmek için <b>Gizli klasörlerde</b> kutusunu işaretleyin.</li>
+<li><b>Tümünü Bul</b>'a tıklayın.</li>
+</ol>
+<p>Büyük/küçük harf eşleştirme, tam sözcükler ve <a href="/docs/search/regular-expressions/">düzenli ifadeler</a> dahil arama modu, tek bir belgedeki gibi çalışır.</p>
+
+<h2>Dosyalarda değiştirin</h2>
+<p><b>Değiştir</b> alanını doldurun ve <b>Dosyalarda Değiştir</b>'e tıklayın. NotepadEX onay ister, ardından açık olmayanlar dahil eşleşen her dosyayı değiştirip kaydeder.</p>
+<div class="callout warn"><p>Açık olmayan dosyalar hemen kaydedildiği için bu dosyalarda <b>Dosyalarda Değiştir geri alınamaz</b>. Eşleşmeleri denetlemek için önce <b>Tümünü Bul</b>'u kullanın ve <a href="/docs/code/git/">Git</a>'in değişiklikleri gösterip geri alabildiği, git altındaki bir klasörde çalışın.</p></div>
+
+<h2>Projelerde Bul</h2>
+<p><b>Projelerde Bul</b> sekmesi bir klasör yerine <a href="/docs/files/workspace-and-projects/">Proje Panelleri</a>'nin dosyalarında arar. Proje Paneli 1, 2 ya da 3'ü işaretleyin, ardından <b>Tümünü Bul</b> ya da <b>Projelerde Değiştir</b>'e tıklayın.</p>
+
+<h2>Ağ klasörleri</h2>
+<p>Bir ağ paylaşımındaki (<code>\\server\share</code>) dosyaları açmak, Windows'un o sunucuda oturum açmasına yol açar. NotepadEX bu tür yolları kendiliğinden açmadan önce, örneğin bir oturumdan, sunucuya bir kez ya da her zaman izin verebileceğiniz bir <b>Network Path Warning</b> gösterir.</p>
+<figure><img src="/docs-img/network-path-warning.webp" alt="Bir ağ sunucusundan dosya yüklenip yüklenmeyeceğini soran Network Path Warning iletişim kutusu; Skip, Always load from this server ve Always load network paths seçenekleriyle"><figcaption>Network Path Warning.</figcaption></figure>

@@ -1,0 +1,43 @@
+<!--
+title: Scurtături de tastatură și Lista combinațiilor de taste
+nav: Scurtături de tastatură
+seo: Scurtături de tastatură și cum le schimbi
+description: NotepadEX are scurtăturile Notepad++. Schimbă-le în Setări > Lista combinațiilor de taste, inclusiv macrocomenzi, comenzi Executare și taste Scintilla.
+-->
+<p>NotepadEX are scurtăturile de tastatură din Notepad++, așa că degetele tale îl cunosc deja. Singura diferență: <kbd>Ctrl+Shift+P</kbd> deschide <a href="/docs/customize/title-bar-and-palette/">paleta de comenzi</a> în loc să redea o macrocomandă, dacă nu dezactivezi paleta. Orice scurtătură poate fi schimbată.</p>
+
+<h2 id="mac">Pe macOS</h2>
+<div class="os">
+<div data-os="mac" data-label="macOS"><p>Scurtăturile folosesc tasta <kbd>Control</kbd>, așa cum scrie în meniuri (<kbd>Ctrl+S</kbd> salvează), nu <kbd>Command</kbd>, așa că sunt aceleași ca pe Windows și Linux.</p></div><!-- /panel -->
+<div data-os="windows,linux,web" data-label="Windows, Linux și web"><p>Scurtăturile sunt ca în Notepad++. În aplicația web, browserul păstrează pentru sine câteva taste, cum ar fi <kbd>Ctrl+N</kbd>, <kbd>Ctrl+T</kbd> și <kbd>Ctrl+W</kbd> în unele browsere; pentru acestea folosește meniul sau paleta de comenzi.</p></div><!-- /panel -->
+</div><!-- /os -->
+
+<h2 id="common">Scurtături uzuale</h2>
+<table>
+<thead><tr><th>Taste</th><th>Comandă</th></tr></thead>
+<tbody>
+<tr><td><kbd>Ctrl+Shift+P</kbd></td><td>Paleta de comenzi</td></tr>
+<tr><td><kbd>Ctrl+N</kbd>, <kbd>Ctrl+O</kbd>, <kbd>Ctrl+S</kbd></td><td>Nou, Deschidere, Salvare</td></tr>
+<tr><td><kbd>Ctrl+Tab</kbd></td><td>Documentul următor</td></tr>
+<tr><td><kbd>Ctrl+F</kbd>, <kbd>Ctrl+H</kbd>, <kbd>Ctrl+Shift+F</kbd></td><td>Căutare, Înlocuire, Găsește în fișiere</td></tr>
+<tr><td><kbd>F3</kbd>, <kbd>Shift+F3</kbd></td><td>Caută următorul, anteriorul</td></tr>
+<tr><td><kbd>Ctrl+G</kbd></td><td>Salt la linie</td></tr>
+<tr><td><kbd>Ctrl+D</kbd></td><td>Dublează linia sau selecția</td></tr>
+<tr><td><kbd>Ctrl+L</kbd>, <kbd>Ctrl+Shift+L</kbd></td><td>Decupează linia, șterge linia</td></tr>
+<tr><td><kbd>Ctrl+Shift+Up</kbd>, <kbd>Ctrl+Shift+Down</kbd></td><td>Mută linia în sus, în jos</td></tr>
+<tr><td><kbd>Ctrl+Q</kbd></td><td>Comută comentariul</td></tr>
+<tr><td><kbd>Ctrl+Space</kbd></td><td>Completează cuvântul sau funcția</td></tr>
+<tr><td><kbd>Ctrl+F2</kbd>, <kbd>F2</kbd></td><td>Comută semnul de carte, semnul de carte următor</td></tr>
+<tr><td><kbd>Alt</kbd>+tragere</td><td>Selecție pe coloană</td></tr>
+<tr><td><kbd>F11</kbd>, <kbd>F12</kbd></td><td>Ecran complet, Post-It</td></tr>
+</tbody>
+</table>
+
+<h2 id="mapper">Schimbă o scurtătură</h2>
+<ol class="steps" data-howto="Schimbă o scurtătură de tastatură în NotepadEX">
+<li>Alege <b>Setări &gt; Lista combinațiilor de taste...</b>.</li>
+<li>Alege fila: <b>Meniul principal</b>, <b>Macrocomenzi</b>, <b>Comenzi de lansare</b>, <b>Comenzi pentru module (plugin-uri)</b> sau <b>Comenzi Scintilla</b> (tastele proprii ale editorului). Scrie în <b>Filtrează</b> ca să găsești o comandă.</li>
+<li>Dă dublu clic pe ea sau selecteaz-o și dă clic pe <b>Modifică</b>. Bifează <b>Ctrl</b>, <b>Alt</b> și <b>Shift</b> după nevoie, alege tasta și dă clic pe <b>OK</b>.</li>
+</ol>
+<p>O scurtătură folosită deja de altă comandă este semnalată ca un conflict în partea de jos a ferestrei. <b>Golește</b> elimină o scurtătură, iar <b>Șterge</b> elimină o macrocomandă sau o comandă Executare.</p>
+<p>Scurtăturile sunt păstrate în <code>shortcuts.xml</code> din folderul de setări, în formatul Notepad++, așa că le poți copia pe ale tale din Notepad++. <b>Executare &gt; Validate shortcuts.xml</b> verifică fișierul după ce l-ai editat manual.</p>
