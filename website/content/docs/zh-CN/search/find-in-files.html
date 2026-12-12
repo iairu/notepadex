@@ -1,0 +1,29 @@
+<!--
+title: 在文件中查找
+seo: 在文件和文件夹中查找和替换
+description: 用“在文件中查找”在文件夹及其子文件夹中搜索和替换：文件类型过滤、隐藏文件夹、在项目中查找，以及处理尚未打开的文件。
+-->
+<p>在文件中查找会搜索某个文件夹中的所有文件，无需打开它们，并在<a href="/docs/search/search-results/">搜索结果</a>面板中列出匹配项。按 <kbd>Ctrl+Shift+F</kbd> 或选择<b>搜索 &gt; 在文件中查找</b>。</p>
+<figure><img src="/docs-img/search-results.webp" alt="编辑器下方的搜索结果面板，列出了多个 Rust 文件中某个单词的匹配项，按文件分组，显示行号并高亮匹配的单词"><figcaption>在文件中查找的结果，按文件分组。</figcaption></figure>
+
+<h2>搜索文件夹</h2>
+<ol class="steps" data-howto="用 NotepadEX 搜索文件夹中的所有文件">
+<li>按 <kbd>Ctrl+Shift+F</kbd>。</li>
+<li>在<b>查找目标</b>中输入要查找的内容。</li>
+<li>在<b>文件类型</b>中列出要搜索的文件，用空格分隔：<code>*.rs *.toml</code>，或者用 <code>*.*</code> 搜索所有文件。在过滤条件前加上 <code>!</code> 可以排除文件：<code>*.* !*.min.js</code>。像 <code>!\target</code> 这样的过滤条件可以排除一个文件夹。</li>
+<li>在<b>目录</b>中，用 <b>…</b> 按钮选择文件夹，或者点击 <b>&lt;&lt;</b> 使用当前文档所在的文件夹。</li>
+<li>勾选<b>包含子目录</b>以搜索其下的子文件夹，勾选<b>包含隐藏目录</b>以包括 <code>.git</code> 之类的文件夹。</li>
+<li>点击<b>全部查找</b>。</li>
+</ol>
+<p>匹配大小写、全词匹配和查找模式（包括<a href="/docs/search/regular-expressions/">正则表达式</a>）的用法与在单个文档中相同。</p>
+
+<h2>在文件中替换</h2>
+<p>填写<b>替换为</b>，然后点击<b>在文件中替换</b>。NotepadEX 会要求你确认，然后修改并保存每个匹配的文件，包括没有打开的文件。</p>
+<div class="callout warn"><p>对于没有打开的文件，<b>在文件中替换无法撤消</b>，因为它们会被立即保存。请先用<b>全部查找</b>检查匹配项，并在受 git 管理的文件夹中操作，这样 <a href="/docs/code/git/">Git</a> 可以显示和还原修改。</p></div>
+
+<h2>在项目中查找</h2>
+<p><b>在项目中查找</b>标签页搜索的是<a href="/docs/files/workspace-and-projects/">项目面板</a>中的文件，而不是某个文件夹。勾选项目面板 1、2 或 3，然后点击<b>全部查找</b>或<b>在项目中替换</b>。</p>
+
+<h2>网络文件夹</h2>
+<p>打开网络共享（<code>\\server\share</code>）上的文件时，Windows 会登录到该服务器。在 NotepadEX 自动打开这类路径之前（例如从会话中恢复时），它会显示一个 <b>Network Path Warning</b>，你可以在其中允许该服务器一次或始终允许。</p>
+<figure><img src="/docs-img/network-path-warning.webp" alt="Network Path Warning 对话框，询问是否从网络服务器加载文件，提供跳过、始终从此服务器加载和始终加载网络路径三个选项"><figcaption>Network Path Warning 对话框。</figcaption></figure>

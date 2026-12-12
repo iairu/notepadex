@@ -1,0 +1,39 @@
+<!--
+title: Yazdırma ve PDF olarak kaydetme
+nav: Yazdırma
+seo: Bir belgeyi yazdırın ya da PDF olarak kaydedin
+description: NotepadEX'ten bir belgeyi sözdizimi renkleri, satır numaraları, kenar boşlukları, üst ve alt bilgiyle yazdırın ya da Windows, macOS, Linux ve web'de PDF olarak kaydedin.
+-->
+<p><b>Dosya &gt; Yazdır...</b> (<kbd>Ctrl+P</kbd>), etkin belgeyi sözdizimi renkleriyle, <b>Ayarlar &gt; Tercihler &gt; Yazdır</b> içindeki ayarlara göre düzenleyerek yazdırır.</p>
+
+<h2>Yazdırma ya da PDF olarak kaydetme</h2>
+<p>NotepadEX belgeyi yazdırmaya hazır bir sayfaya dönüştürür ve onu tarayıcının yazdırma iletişim kutusuyla birlikte web tarayıcınızda açar. Bu iletişim kutusu bilgisayarınızdaki tüm yazıcıları listeler ve her sistemde <b>PDF olarak kaydet</b> seçeneğini sunar; böylece yazdırma her yerde aynı şekilde çalışır.</p>
+<figure><img src="/docs-img/print-page.webp" alt="Satır numaraları ve sözdizimi renkleriyle bir Rust dosyasının yazdırılmış sayfası; üst bilgide dosya yolu ve tarih, alt bilgide sayfa numarası"><figcaption>Üst ve alt bilgili, yazdırılmış bir sayfa.</figcaption></figure>
+<div class="os">
+<div data-os="windows,mac,linux" data-label="Masaüstü"><p>Sayfa varsayılan tarayıcınızda açılır. Yazıcıyı ya da <b>PDF olarak kaydet</b> seçeneğini seçin (Windows'ta <b>Microsoft Print to PDF</b> da çalışır) ve yazdırın.</p></div><!-- /panel -->
+<div data-os="web" data-label="Web uygulaması"><p>Sayfa yeni bir tarayıcı sekmesinde açılır. Hiçbir şey açılmazsa site için açılır pencerelere izin verin ve yeniden yazdırın.</p></div><!-- /panel -->
+</div><!-- /os -->
+<p><b>Dosya &gt; Hemen Yazdır</b>, aynı sayfayı önce tercihlerde durmadan yazdırır; pratikte ikisi de tarayıcının iletişim kutusunda biter.</p>
+
+<h2>Yazdırma ayarları</h2>
+<p><b>Ayarlar &gt; Tercihler &gt; Yazdır</b>, Notepad++'takiyle aynı seçeneklere sahiptir:</p>
+<figure><img src="/docs-img/prefs-print.webp" alt="Satır numaraları, renk seçenekleri, kenar boşlukları ve üst ile alt bilgi bölümleri bulunan Tercihler'in Yazdır sayfası"><figcaption>Tercihler &gt; Yazdır.</figcaption></figure>
+<ul>
+<li><b>Satır Numaralarını Yazdır</b>: her satırın solunda satır numaraları.</li>
+<li><b>Form Belirlemeyi Sayfa Sonu Olarak Yazdır</b>: bir form besleme karakteri (<code>\f</code>) yeni bir sayfa başlatır.</li>
+<li><b>Renk Seçenekleri</b>: <b>Göründüğü Gibi (WYSIWYG)</b> (ekrandaki gibi, arka plan dahil), <b>Renkleri Ters Çevir</b>, <b>Siyah Üzerine Beyaz</b> ya da <b>Arka Plan Rengi Yok</b> (renkler beyaz kâğıt üzerinde).</li>
+<li><b>Kenar Boşluğu Ayarı</b>, milimetre cinsinden. 0, kenar boşluğunu yazıcıya bırakır.</li>
+<li><b>Üst ve Alt Bilgi</b>: sol, orta ve sağ bölümler; isterseniz her biri kalın ya da italik.</li>
+</ul>
+<h3>Üst ve alt bilgideki değişkenler</h3>
+<p><b>Değişken:</b> içinde bir değişken seçin ve bir bölüme koymak için <b>Ekle</b> düğmesine tıklayın. Değişkenler her yazdırılan sayfada tekrarlanır:</p>
+<table>
+<thead><tr><th>Değişken</th><th>Yazdırılan</th></tr></thead>
+<tbody>
+<tr><td><code>$(FULL_CURRENT_PATH)</code></td><td>Dosyanın tam yolu</td></tr>
+<tr><td><code>$(FILE_NAME)</code></td><td>Dosyanın adı</td></tr>
+<tr><td><code>$(CURRENT_PRINTING_PAGE)</code></td><td>Sayfa numarası</td></tr>
+<tr><td><code>$(SHORT_DATE)</code>, <code>$(LONG_DATE)</code>, <code>$(TIME)</code></td><td>Yazdırmanın tarihi ve saati</td></tr>
+</tbody>
+</table>
+<p>Bir terminalden <code>notepadex -quickPrint file.txt</code>, dosyayı yazdırır ve yeniden kapanır.</p>

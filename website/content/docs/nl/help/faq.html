@@ -1,0 +1,29 @@
+<!--
+title: Veelgestelde vragen
+nav: Veelgestelde vragen
+seo: Veelgestelde vragen over NotepadEX
+description: Antwoorden op veelgestelde vragen over NotepadEX: de band met Notepad++, de kosten, de systemen, plugins, privacy, AI en hoe je hulp krijgt.
+-->
+<p>Korte antwoorden op de vragen die het vaakst worden gesteld. Voor al het andere: <a href="{{newissue}}">open een issue</a> en we nemen contact met je op.</p>
+
+<h2 id="about">Over NotepadEX</h2>
+<details class="faq"><summary>Wat is NotepadEX?</summary><p>Een herbouw van Notepad++ in Rust, gemaakt om uitgebreid te worden. Het behoudt de menu's, dialoogvensters, instellingen en sneltoetsen van Notepad++, draait op Windows, macOS, Linux en in de browser, en voegt toe wat nieuwere editors hebben: een opdrachtenpalet, language servers, git, een terminal, Zed-extensies en een MCP-server voor AI-assistenten.</p></details>
+<details class="faq"><summary>Wordt NotepadEX gemaakt door het team van Notepad++?</summary><p>Nee. NotepadEX is een onafhankelijk project. Het hergebruikt de opensourcebronnen van Notepad++, zoals de vertalingen en thema's, onder de GNU GPL, en vermeldt Notepad++ in het venster Over.</p></details>
+<details class="faq"><summary>Is NotepadEX gratis?</summary><p>Ja. NotepadEX is vrije software onder de GNU General Public License, versie 3. Er is geen betaalde editie en geen account.</p></details>
+<details class="faq"><summary>Op welke systemen draait het?</summary><p>Windows (x64), macOS (Apple silicon en Intel), Linux, en elke moderne browser via de web-app op notepadex.com/app. Zie <a href="/docs/getting-started/install/">NotepadEX installeren</a>.</p></details>
+<details class="faq"><summary>Kan ik mijn Notepad++-instellingen gebruiken?</summary><p>Ja. NotepadEX leest de bestanden van Notepad++: config.xml, shortcuts.xml, stylers.xml, thema's, sessies en werkruimten. Zie <a href="/docs/getting-started/coming-from-notepad-plus-plus/">Overstappen van Notepad++</a>.</p></details>
+
+<h2 id="features">Functies</h2>
+<details class="faq"><summary>Werken Notepad++-plugins?</summary><p>Op Windows laadt NotepadEX plugin-DLL's van Notepad++ en installeert Plugin-beheer ze. Op macOS en Linux kunnen ze niet draaien, maar de ingebouwde MIME Tools, Converter en NppExport zijn er wel, en Zed-extensies dekken veel van de rest. Zie <a href="/docs/extensions/notepad-plus-plus-plugins/">Notepad++-plugins</a>.</p></details>
+<details class="faq"><summary>Heeft NotepadEX AI?</summary><p>NotepadEX heeft geen eigen chat. De ingebouwde MCP-server, die uit staat totdat je hem aanzet, laat Claude Code, Claude Desktop, Cursor, Copilot en andere assistenten je geopende documenten lezen en bewerken. Zie <a href="/docs/integrations/claude-mcp/">Claude koppelen</a>.</p></details>
+<details class="faq"><summary>Kan ik heel grote bestanden openen?</summary><p>Ja. Voorkeuren &gt; Prestaties zet de zware functies uit voor bestanden boven een grootte die je kiest, zoals Notepad++ doet, zodat grote logs snel blijven openen en scrollen.</p></details>
+<details class="faq"><summary>Uploadt de web-app mijn bestanden?</summary><p>Nee. De web-app draait volledig in je browser. Bestanden die je opent, blijven op je apparaat, en je tabbladen worden in de opslag van de browser bewaard. Alleen Dropbox-synchronisatie, als je die aanzet, verstuurt documenten, en dan alleen naar je eigen Dropbox.</p></details>
+
+<h2 id="privacy">Privacy</h2>
+<details class="faq"><summary>Verzamelt NotepadEX gegevens over mij?</summary><p>Nee. Er is geen telemetrie en geen account. NotepadEX neemt contact op met GitHub om te controleren of er een nieuwe versie is, en met de diensten die je zelf instelt, zoals Dropbox, GitHub Gist, een chatwebhook of het downloaden van een language server.</p></details>
+<details class="faq"><summary>Wie kan de MCP-server bereiken?</summary><p>Alleen programma's op je eigen computer. Hij staat standaard uit, luistert alleen op 127.0.0.1 en weigert verzoeken van webpagina's. Je kunt assistenten ook alleen laten lezen, zonder je documenten te wijzigen.</p></details>
+
+<h2 id="support">Ondersteuning</h2>
+<details class="faq"><summary>Hoe krijg ik hulp?</summary><p>Open een nieuw issue op GitHub en we nemen contact met je op. GitHub-issues zijn de belangrijkste vorm van ondersteuning voor NotepadEX. Zie <a href="/docs/help/get-help/">Hulp krijgen</a>.</p></details>
+<details class="faq"><summary>Hoe stel ik een functie voor of stuur ik feedback?</summary><p>Kies ? &gt; Submit Feedback... in NotepadEX, of open een functieverzoek op GitHub.</p></details>
+<details class="faq"><summary>Hoe kan ik helpen?</summary><p>Meld bugs, stel functies voor, vertaal, of stuur een pull request. De code staat op <a href="{{repo}}">GitHub</a>.</p></details>

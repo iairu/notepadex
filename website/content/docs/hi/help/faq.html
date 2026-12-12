@@ -1,0 +1,29 @@
+<!--
+title: अक्सर पूछे जाने वाले सवाल
+nav: FAQ
+seo: NotepadEX के अक्सर पूछे जाने वाले सवाल
+description: NotepadEX के बारे में आम सवालों के जवाब: Notepad++ से इसका रिश्ता, इसकी कीमत, यह किन सिस्टम पर चलता है, प्लगइन, प्राइवेसी, AI, और मदद कैसे पाएँ।
+-->
+<p>सबसे ज़्यादा पूछे जाने वाले सवालों के छोटे जवाब। किसी और बात के लिए <a href="{{newissue}}">एक issue खोलें</a> और हम आपको जवाब देंगे।</p>
+
+<h2 id="about">NotepadEX के बारे में</h2>
+<details class="faq"><summary>NotepadEX क्या है?</summary><p>Rust में दोबारा बनाया गया Notepad++, जिसे बढ़ाने के लिए बनाया गया है। यह Notepad++ के मेनू, डायलॉग, सेटिंग और शॉर्टकट बनाए रखता है, Windows, macOS, Linux और ब्राउज़र में चलता है, और वह जोड़ता है जो नए एडिटरों में होता है: कमांड पैलेट, लैंग्वेज सर्वर, git, टर्मिनल, Zed एक्सटेंशन और AI असिस्टेंट के लिए MCP सर्वर।</p></details>
+<details class="faq"><summary>क्या NotepadEX को Notepad++ की टीम ने बनाया है?</summary><p>नहीं। NotepadEX एक स्वतंत्र प्रोजेक्ट है। यह GNU GPL के तहत Notepad++ के ओपन-सोर्स संसाधन, जैसे उसके अनुवाद और थीम, दोबारा इस्तेमाल करता है, और अपने About बॉक्स में Notepad++ को श्रेय देता है।</p></details>
+<details class="faq"><summary>क्या NotepadEX मुफ़्त है?</summary><p>हाँ। NotepadEX GNU General Public License, संस्करण 3 के तहत फ़्री सॉफ़्टवेयर है। कोई पेड संस्करण नहीं है और कोई खाता नहीं चाहिए।</p></details>
+<details class="faq"><summary>यह किन सिस्टम पर चलता है?</summary><p>Windows (x64), macOS (Apple silicon और Intel), Linux, और notepadex.com/app पर वेब ऐप के ज़रिए किसी भी आधुनिक ब्राउज़र में। <a href="/docs/getting-started/install/">NotepadEX इंस्टॉल करें</a> देखें।</p></details>
+<details class="faq"><summary>क्या मैं अपनी Notepad++ सेटिंग इस्तेमाल कर सकता हूँ?</summary><p>हाँ। NotepadEX Notepad++ की फ़ाइलें पढ़ता है: config.xml, shortcuts.xml, stylers.xml, थीम, सत्र और वर्कस्पेस। <a href="/docs/getting-started/coming-from-notepad-plus-plus/">Notepad++ से आ रहे हैं?</a> देखें।</p></details>
+
+<h2 id="features">फ़ीचर</h2>
+<details class="faq"><summary>क्या Notepad++ प्लगइन काम करते हैं?</summary><p>Windows पर NotepadEX Notepad++ प्लगइन DLL लोड करता है और प्लगइन एडमिन उन्हें इंस्टॉल करता है। macOS और Linux पर वे नहीं चल सकते, लेकिन बिल्ट-इन MIME Tools, Converter और NppExport मौजूद हैं, और Zed एक्सटेंशन बाकी का बड़ा हिस्सा पूरा करते हैं। <a href="/docs/extensions/notepad-plus-plus-plugins/">Notepad++ प्लगइन</a> देखें।</p></details>
+<details class="faq"><summary>क्या NotepadEX में AI है?</summary><p>NotepadEX की अपनी कोई चैट नहीं है। इसका बिल्ट-इन MCP सर्वर, जो आपके चालू करने तक बंद रहता है, Claude Code, Claude Desktop, Cursor, Copilot और दूसरे असिस्टेंट को आपके खुले दस्तावेज़ पढ़ने और बदलने देता है। <a href="/docs/integrations/claude-mcp/">Claude कनेक्ट करें</a> देखें।</p></details>
+<details class="faq"><summary>क्या मैं बहुत बड़ी फ़ाइलें खोल सकता हूँ?</summary><p>हाँ। Notepad++ की तरह, पसंदगी (Preferences) &gt; Performance आपके चुने आकार से बड़ी फ़ाइलों के लिए भारी फ़ीचर बंद कर देता है, ताकि बड़े लॉग जल्दी खुलें और स्क्रॉल हों।</p></details>
+<details class="faq"><summary>क्या वेब ऐप मेरी फ़ाइलें अपलोड करता है?</summary><p>नहीं। वेब ऐप पूरी तरह आपके ब्राउज़र में चलता है। आपकी खोली फ़ाइलें आपके डिवाइस पर रहती हैं, और आपके टैब ब्राउज़र के स्टोरेज में रखे जाते हैं। केवल Dropbox सिंक, अगर आप उसे चालू करें, दस्तावेज़ भेजता है, और वह भी केवल आपके अपने Dropbox में।</p></details>
+
+<h2 id="privacy">प्राइवेसी</h2>
+<details class="faq"><summary>क्या NotepadEX मेरे बारे में डेटा इकट्ठा करता है?</summary><p>नहीं। कोई टेलीमेट्री नहीं है और कोई खाता नहीं। NotepadEX नए संस्करण की जाँच के लिए GitHub से संपर्क करता है, और उन सेवाओं से जो आप ख़ुद सेट करते हैं, जैसे Dropbox, GitHub Gist, कोई चैट वेबहुक या लैंग्वेज सर्वर डाउनलोड।</p></details>
+<details class="faq"><summary>MCP सर्वर तक कौन पहुँच सकता है?</summary><p>केवल आपके अपने कंप्यूटर के प्रोग्राम। यह डिफ़ॉल्ट रूप से बंद रहता है, केवल 127.0.0.1 पर सुनता है और वेब पेजों से आए अनुरोध ठुकरा देता है। आप असिस्टेंट को अपने दस्तावेज़ केवल पढ़ने भी दे सकते हैं, बदलने नहीं।</p></details>
+
+<h2 id="support">सहायता</h2>
+<details class="faq"><summary>मुझे मदद कैसे मिले?</summary><p>GitHub पर एक नया issue खोलें और हम आपको जवाब देंगे। GitHub issues NotepadEX की सहायता का मुख्य ज़रिया हैं। <a href="/docs/help/get-help/">मदद पाएँ</a> देखें।</p></details>
+<details class="faq"><summary>मैं कोई फ़ीचर कैसे सुझाऊँ या फ़ीडबैक कैसे भेजूँ?</summary><p>NotepadEX में ? &gt; Submit Feedback... चुनें, या GitHub पर फ़ीचर अनुरोध खोलें।</p></details>
+<details class="faq"><summary>मैं कैसे मदद कर सकता हूँ?</summary><p>बग रिपोर्ट करें, फ़ीचर सुझाएँ, अनुवाद करें, या पुल रिक्वेस्ट भेजें। कोड <a href="{{repo}}">GitHub</a> पर है।</p></details>

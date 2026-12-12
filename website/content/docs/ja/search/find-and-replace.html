@@ -1,0 +1,65 @@
+<!--
+title: 検索と置換
+seo: NotepadEX でテキストを検索・置換する
+description: NotepadEX の検索と置換: 検索ダイアログとそのオプション、標準モードと拡張モード、選択範囲内やすべての文書での置換、指定行へのジャンプについて説明します。
+-->
+<p>検索は <kbd>Ctrl+F</kbd>、置換は <kbd>Ctrl+H</kbd> を押します。どちらも検索ダイアログの検索タブまたは置換タブを開き、選択したテキスト、またはキャレット位置の単語が <b>検索文字列</b> にすでに入っています。</p>
+
+<h2>検索</h2>
+<ol class="steps" data-howto="NotepadEX でテキストを検索する">
+<li><kbd>Ctrl+F</kbd> を押します。</li>
+<li><b>検索文字列</b> に検索する内容を入力します。以前の検索はリストに残っています。</li>
+<li><b>次を検索</b> をクリックするか、<kbd>Enter</kbd> を押します。押すたびに次の一致箇所に移動します。</li>
+<li><kbd>Esc</kbd> でダイアログを閉じ、その後は <kbd>F3</kbd>（次）と <kbd>Shift+F3</kbd>（前）で検索を続けられます。</li>
+</ol>
+<p>検索タブのその他のボタン:</p>
+<ul>
+<li><b>数える</b> は、一致した数を表示します。</li>
+<li><b>現在の文書内で検索</b> と <b>すべての文書から検索</b> は、すべての一致箇所を<a href="/docs/search/search-results/">検索結果</a>パネルに一覧表示します。</li>
+</ul>
+
+<h2>オプション</h2>
+<table>
+<thead><tr><th>オプション</th><th>動作</th></tr></thead>
+<tbody>
+<tr><td>逆方向に検索する</td><td>下ではなく上に向かって検索します</td></tr>
+<tr><td>単語単位</td><td>より長い単語の中の一致を飛ばします。<code>cat</code> で <code>concatenate</code> は見つかりません</td></tr>
+<tr><td>大/小文字を区別</td><td>大文字と小文字を区別します</td></tr>
+<tr><td>先頭/末尾から再検索</td><td>文書の反対側の端から検索を続けます</td></tr>
+<tr><td>選択内のみ</td><td>選択範囲の中だけを検索・置換します</td></tr>
+<tr><td>透明化</td><td>ダイアログを常に、またはフォーカスを失ったときに半透明にします</td></tr>
+</tbody>
+</table>
+
+<h2>検索モード</h2>
+<ul>
+<li><b>標準</b> は、入力したとおりのテキストを検索します。</li>
+<li><b>拡張</b> はエスケープを解釈します。<code>\n</code>（改行）、<code>\r</code>（復帰）、<code>\t</code>（タブ）、<code>\0</code>（NUL）、<code>\\</code>、そして <code>\xFF</code>、<code>\d255</code>、<code>\o377</code>、<code>\b11111111</code>、<code>￿</code> のようにコードで指定した文字です。Windows の改行を探すには <code>\r\n</code> を検索し、各項目を 1 行ずつにするには <code>,</code> を <code>\n</code> に置換します。</li>
+<li><b>正規表現</b> は、<code>^\s+$</code> や <code>(\d+)-(\d+)</code> のようなパターンを使います。<b>.は改行と一致</b> にチェックを入れると、<code>.</code> が行をまたげるようになります。<a href="/docs/search/regular-expressions/">正規表現</a>を参照してください。</li>
+</ul>
+
+<h2>置換</h2>
+<ol class="steps" data-howto="NotepadEX でテキストを置換する">
+<li><kbd>Ctrl+H</kbd> を押します。</li>
+<li><b>検索文字列</b> と <b>置換文字列</b> を入力します。</li>
+<li><b>置換</b> をクリックすると現在の一致箇所を置換して次に移動し、<b>すべて置換</b> をクリックするとすべての一致箇所を一度に置換します。</li>
+</ol>
+<p><b>すべての文書で置換</b> は、同じことをすべてのタブで行います。すべて置換は 1 回の元に戻す操作にまとまるので、<kbd>Ctrl+Z</kbd> ですべて取り消せます。</p>
+<figure><img src="/docs-img/replace-dialog.webp" alt="Hello を検索して置換する置換ダイアログ。置換、すべて置換、すべての文書で置換のボタンがある" loading="lazy"><figcaption>置換。下部にオプションと検索モードがあります。</figcaption></figure>
+
+<h2>ダイアログを使わないすばやい検索</h2>
+<table>
+<thead><tr><th>コマンド（検索メニュー）</th><th>キー</th><th>動作</th></tr></thead>
+<tbody>
+<tr><td>次を検索(カーソル位置の単語) / 前を検索(カーソル位置の単語)</td><td><kbd>Ctrl+F3</kbd> / <kbd>Ctrl+Shift+F3</kbd></td><td>選択した単語の次の一致箇所を探します</td></tr>
+<tr><td>次を検索(カーソル位置の単語:記憶しない) / 前を検索(カーソル位置の単語:記憶しない)</td><td><kbd>Ctrl+Alt+F3</kbd> / <kbd>Ctrl+Alt+Shift+F3</kbd></td><td>同じですが、検索ダイアログの検索内容を変更しません</td></tr>
+<tr><td>インクリメンタルサーチ</td><td><kbd>Ctrl+Alt+I</kbd></td><td>エディターの下に検索バーを表示し、入力に合わせて検索します。すべての一致箇所を強調表示することもできます</td></tr>
+<tr><td>指定位置へジャンプ</td><td><kbd>Ctrl+G</kbd></td><td>行番号またはバイトオフセットに移動します</td></tr>
+<tr><td>対応する括弧へジャンプ</td><td><kbd>Ctrl+B</kbd></td><td><code>(</code> と <code>)</code>、<code>[</code> と <code>]</code>、<code>{</code> と <code>}</code> の間を移動します</td></tr>
+<tr><td>対応する {} [] () の中を選択</td><td><kbd>Ctrl+Alt+B</kbd></td><td>キャレットを囲む括弧の中を選択します</td></tr>
+</tbody>
+</table>
+<p><a href="/docs/customize/title-bar-and-palette/">コマンドパレット</a>で <code>:</code> に続けて数値を入力しても、その行に移動します。</p>
+
+<h2>検索の設定</h2>
+<p><b>環境設定 &gt; 検索</b> では、ダイアログの動作を設定します。選択範囲から <b>検索文字列</b> を入力するかどうかとその最大文字数、大きな選択範囲で自動的に <b>選択内のみ</b> にチェックを入れるかどうか、次を検索の後もダイアログを開いたままにするかどうか、置換が最後の一致で止まるかどうか、そして検索結果ウィンドウでの一致箇所の表示方法です。</p>

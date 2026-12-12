@@ -1,0 +1,32 @@
+<!--
+title: Acessibilidade e leitores de tela
+nav: Acessibilidade
+seo: Acessibilidade: leitores de tela e teclado
+description: O NotepadEX funciona com leitores de tela (Narrador, NVDA, JAWS, VoiceOver, Orca) pela API de acessibilidade de cada sistema, e inteiramente pelo teclado.
+-->
+<p>O NotepadEX descreve sua janela aos leitores de tela pela interface de acessibilidade de cada sistema, e tudo o que ele faz pode ser acessado pelo teclado.</p>
+
+<h2 id="screen-readers">Leitores de tela</h2>
+<div class="os">
+<div data-os="windows" data-label="Windows"><p>O NotepadEX fala UI Automation, que o Narrador, o NVDA e o JAWS leem.</p></div><!-- /panel -->
+<div data-os="mac" data-label="macOS"><p>O NotepadEX fala NSAccessibility, que o VoiceOver lê.</p></div><!-- /panel -->
+<div data-os="linux" data-label="Linux"><p>O NotepadEX fala AT-SPI, que o Orca lê.</p></div><!-- /panel -->
+<div data-os="web" data-label="Aplicativo web"><p>O aplicativo web desenha em um canvas. O suporte dele a leitores de tela é mais limitado que o do programa para desktop; use o programa para desktop com um leitor de tela.</p></div><!-- /panel -->
+</div><!-- /os -->
+<p>Botões, caixas de seleção, campos de edição e menus se descrevem sozinhos. O NotepadEX também descreve o que ele mesmo desenha: o texto e o cursor do editor, as abas, os botões da janela e os textos das caixas de diálogo. A descrição só é montada quando um leitor de tela a pede, então não custa nada quando nenhum está em execução.</p>
+
+<h2 id="keyboard">Teclado</h2>
+<ul>
+<li>Todos os comandos de menu, todas as configurações das Preferências e todos os documentos abertos podem ser acessados pela <a href="/docs/customize/title-bar-and-palette/">paleta de comandos</a> (<kbd>Ctrl+Shift+P</kbd>).</li>
+<li><kbd>Alt</kbd> ou <kbd>F10</kbd> abre a barra de menus, e as letras sublinhadas funcionam como no Notepad++.</li>
+<li>Qualquer atalho pode ser alterado no <a href="/docs/customize/keyboard-shortcuts/">Mapa de atalhos</a>.</li>
+</ul>
+
+<h2 id="seeing">Enxergar o texto</h2>
+<ul>
+<li>Aumente o zoom do texto com <kbd>Ctrl</kbd> e a roda do mouse, ou com <b>Visualizar &gt; Zoom</b>; <b>Restaurar o zoom padrão</b> volta ao normal.</li>
+<li>Defina uma fonte maior em <b>Configurações &gt; Configurador de estilos</b> (Global Styles, Global override), e uma fonte de diálogo maior na página <b>Geral</b> das Preferências.</li>
+<li>Deixe o cursor mais largo e mude a velocidade de piscada em <b>Preferências &gt; Edição 1</b>, e destaque a linha atual com um fundo ou uma moldura.</li>
+<li>Escolha o modo claro ou escuro, ou suas próprias cores de alto contraste, em <a href="/docs/customize/dark-mode-and-styles/">Modo Escuro</a>.</li>
+</ul>
+<p>Algo que você não consegue acessar ou ouvir? <a href="{{newissue}}">Abra uma issue</a>: problemas de acessibilidade são bugs.</p>

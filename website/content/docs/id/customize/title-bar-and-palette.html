@@ -1,0 +1,35 @@
+<!--
+title: Bilah judul dan palet perintah
+seo: Bilah judul dan palet perintah
+description: Pakai palet perintah (Ctrl+Shift+P) untuk menjalankan perintah apa pun, membuka pengaturan, menuju baris atau simbol, berpindah dokumen, dan pilih bilah judul.
+-->
+<p>NotepadEX menggambar bilah judulnya sendiri, dengan logo di kiri, tombol jendela di kanan, dan <b>palet perintah</b> di tengah, seperti di VS Code dan Zed. Palet menjangkau setiap perintah menu, setiap pengaturan, dan setiap dokumen yang terbuka dari keyboard.</p>
+<figure><img src="/docs-img/title-bar.webp" alt="Bilah judul NotepadEX dengan logo di kiri, kotak pencarian yang menampilkan nama berkas di tengah, dan tombol jendela di kanan"><figcaption>Bilah judul NotepadEX.</figcaption></figure>
+
+<h2 id="palette">Palet perintah</h2>
+<p>Tekan <kbd>Ctrl+Shift+P</kbd> (juga di macOS, dengan tombol Control), atau klik kotak pencarian di bilah judul. Karakter pertama yang Anda ketik menentukan apa yang dilakukan palet:</p>
+<table>
+<thead><tr><th>Ketik</th><th>Untuk</th></tr></thead>
+<tbody>
+<tr><td>(teks)</td><td>Beralih ke dokumen terbuka berdasarkan nama</td></tr>
+<tr><td><code>&gt;</code></td><td>Menjalankan perintah: setiap entri menu, kedua menu konteks, menu baki, dan setiap pengaturan Preferensi</td></tr>
+<tr><td><code>:</code></td><td>Menuju ke baris (<kbd>Ctrl+G</kbd>)</td></tr>
+<tr><td><code>@</code></td><td>Menuju ke simbol di dokumen (<a href="/docs/code/outline-and-breadcrumbs/">kerangka</a>)</td></tr>
+<tr><td><code>#</code></td><td>Menuju ke simbol di proyek (memerlukan <a href="/docs/code/language-servers/">server bahasa</a>)</td></tr>
+<tr><td><code>/</code></td><td>Menjalankan <a href="/docs/extensions/slash-commands/">perintah garis miring</a> dari ekstensi</td></tr>
+<tr><td><code>!</code></td><td>Menjalankan <a href="/docs/code/tasks/">tugas</a></td></tr>
+<tr><td><code>?</code></td><td>Menampilkan daftar mode-mode ini</td></tr>
+</tbody>
+</table>
+<p><kbd>Ctrl+Shift+P</kbd> membukanya dengan <code>&gt;</code> sudah terketik. Perintah dicantumkan beserta jalur menunya, jadi <code>&gt;view wrap</code> menemukan <b>View: Word wrap</b>.</p>
+<figure><img src="/docs-img/system-title-bar.webp" alt="Palet perintah dengan syn diketik, mencantumkan Syntax Highlighting: Toggle, View: Synchronize Vertical Scrolling, dan perintah lain yang cocok"><figcaption>Perintah yang cocok dengan <code>syn</code>.</figcaption></figure>
+<figure><img src="/docs-img/help-about-palette.webp" alt="Palet perintah dengan help: about diketik, mencantumkan About NotepadEX, About Notepad++, dan About Zed"><figcaption>Setiap entri menu ada di sana, hingga kotak Ihwal.</figcaption></figure>
+<p>Pengaturan dicantumkan sebagai <b>Preferences: Page: setting</b>; memilih salah satunya membuka Preferensi di kontrol tersebut. Lihat <a href="/docs/customize/preferences/#find">Menemukan pengaturan</a>.</p>
+
+<h2 id="title-bar-page">Preferensi &gt; Title Bar</h2>
+<figure><img src="/docs-img/prefs-title-bar.webp" alt="Halaman Title Bar di Preferensi dengan Use the system's title bar dan, di bawah Command Palette, Disable"><figcaption>Preferensi &gt; Title Bar.</figcaption></figure>
+<ul>
+<li><b>Use the system's title bar</b>: Windows, macOS, atau desktop Linux Anda yang menggambar judul, bingkai, dan tombol, bukan NotepadEX. Palet tetap ada di <kbd>Ctrl+Shift+P</kbd>.</li>
+<li><b>Command Palette: Disable</b>: <kbd>Ctrl+Shift+P</kbd> dan kotak pencarian bilah judul tidak lagi membuka palet, dan <kbd>Ctrl+Shift+P</kbd> kembali menjadi <b>Makro &gt; Putar</b> milik Notepad++. Go to Symbol dan Slash Commands tetap mempertahankan daftarnya, dan setiap perintah tetap ada di menu.</li>
+</ul>
+<p>Seret bilah judul NotepadEX untuk memindahkan jendela dan klik ganda untuk memaksimalkannya; tepi dan sudut jendela mengubah ukurannya. Di aplikasi web, tab dan bilah alamat peramban menggantikan bilah judul, dan palet berfungsi dengan cara yang sama.</p>

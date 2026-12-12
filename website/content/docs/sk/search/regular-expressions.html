@@ -1,0 +1,63 @@
+<!--
+title: Regulárne výrazy
+seo: Regulárne výrazy pri hľadaní a nahrádzaní
+description: Regulárne výrazy v dialógoch Hľadať, Nahradiť a Hľadať v súboroch v NotepadEX: syntax, zachytávacie skupiny, veľkosť písmen a podmienky, s príkladmi.
+-->
+<p>Ak chcete hľadať podľa vzorov, zvoľte v dialógu Hľadať <b>Regulárny výraz</b> v časti <b>Režim vyhľadávania</b>. NotepadEX používa engine regulárnych výrazov v Ruste s lookaround a spätnými odkazmi a nahrádzací text číta v rovnakom formáte ako Notepad++.</p>
+
+<h2>Základy</h2>
+<table>
+<thead><tr><th>Vzor</th><th>Zodpovedá</th></tr></thead>
+<tbody>
+<tr><td><code>.</code></td><td>Ľubovoľný znak okrem zalomenia riadka (s <b>. -&gt; nový riadok</b> úplne ľubovoľný)</td></tr>
+<tr><td><code>\d</code>, <code>\w</code>, <code>\s</code></td><td>Číslica, znak slova, medzera alebo tabulátor alebo zalomenie riadka</td></tr>
+<tr><td><code>\D</code>, <code>\W</code>, <code>\S</code></td><td>Čokoľvek okrem nich</td></tr>
+<tr><td><code>[abc]</code>, <code>[^abc]</code>, <code>[a-z]</code></td><td>Jeden z uvedených znakov, žiadny z nich, rozsah</td></tr>
+<tr><td><code>*</code>, <code>+</code>, <code>?</code>, <code>{2,5}</code></td><td>Nula alebo viac, jeden alebo viac, nepovinné, dva až päťkrát; pridajte <code>?</code>, ak má zhoda byť čo najkratšia</td></tr>
+<tr><td><code>^</code>, <code>$</code></td><td>Začiatok a koniec riadka</td></tr>
+<tr><td><code>\b</code></td><td>Hranica slova</td></tr>
+<tr><td><code>(…)</code>, <code>(?&lt;name&gt;…)</code>, <code>(?:…)</code></td><td>Číslovaná skupina, pomenovaná skupina, skupina, ktorá sa nezachytáva</td></tr>
+<tr><td><code>a|b</code></td><td>Jedno alebo druhé</td></tr>
+<tr><td><code>(?=…)</code>, <code>(?!…)</code>, <code>(?&lt;=…)</code>, <code>(?&lt;!…)</code></td><td>Nasleduje, nenasleduje, predchádza, nepredchádza</td></tr>
+<tr><td><code>\1</code></td><td>Znova rovnaký text ako skupina 1</td></tr>
+<tr><td><code>(?i)</code></td><td>Odtiaľto ignorovať veľkosť písmen</td></tr>
+<tr><td><code>\r</code>, <code>\n</code>, <code>\t</code>, <code>\x{263A}</code></td><td>Návrat vozíka, posun riadka, tabulátor, znak podľa kódu</td></tr>
+</tbody>
+</table>
+
+<h2>Nahrádzací text</h2>
+<table>
+<thead><tr><th>V poli Nahradiť čím</th><th>Vloží</th></tr></thead>
+<tbody>
+<tr><td><code>$1</code>, <code>\1</code>, <code>${1}</code></td><td>Skupinu 1</td></tr>
+<tr><td><code>${name}</code>, <code>$+{name}</code></td><td>Pomenovanú skupinu</td></tr>
+<tr><td><code>$0</code>, <code>$&amp;</code></td><td>Celú zhodu</td></tr>
+<tr><td><code>$$</code></td><td>Znak dolára</td></tr>
+<tr><td><code>\n</code>, <code>\r</code>, <code>\t</code></td><td>Posun riadka, návrat vozíka, tabulátor</td></tr>
+<tr><td><code>\U</code> … <code>\E</code>, <code>\L</code> … <code>\E</code></td><td>Veľké alebo malé písmená až po <code>\E</code></td></tr>
+<tr><td><code>\u</code>, <code>\l</code></td><td>Nasledujúci znak veľkým alebo malým písmenom</td></tr>
+<tr><td><code>(?1yes:no)</code></td><td><code>yes</code>, ak sa skupina 1 našla, inak <code>no</code></td></tr>
+</tbody>
+</table>
+
+<h2>Príklady</h2>
+<table>
+<thead><tr><th>Úloha</th><th>Hľadať</th><th>Nahradiť čím</th></tr></thead>
+<tbody>
+<tr><td>Zmazať koncové medzery</td><td><code>[ \t]+$</code></td><td>(prázdne)</td></tr>
+<tr><td>Zmazať prázdne riadky</td><td><code>^\s*\r?\n</code></td><td>(prázdne)</td></tr>
+<tr><td>Zameniť „priezvisko, meno“ na „meno priezvisko“</td><td><code>(\w+), (\w+)</code></td><td><code>$2 $1</code></td></tr>
+<tr><td>Zmeniť 2026-12-31 na 31.12.2026</td><td><code>(\d{4})-(\d{2})-(\d{2})</code></td><td><code>$3.$2.$1</code></td></tr>
+<tr><td>Prvé slovo každého riadka s veľkým začiatočným písmenom</td><td><code>^(\w)</code></td><td><code>\u$1</code></td></tr>
+<tr><td>Názvy značiek HTML malými písmenami</td><td><code>&lt;(/?)(\w+)</code></td><td><code>&lt;$1\L$2</code></td></tr>
+<tr><td>Obaliť každý riadok úvodzovkami a pridať čiarku</td><td><code>^(.*)$</code></td><td><code>"$1",</code></td></tr>
+<tr><td>Nájsť riadky, ktoré neobsahujú TODO</td><td><code>^(?!.*TODO).*$</code></td><td></td></tr>
+<tr><td>Nájsť slovo napísané dvakrát</td><td><code>\b(\w+)\s+\1\b</code></td><td><code>$1</code></td></tr>
+</tbody>
+</table>
+
+<h2>Rozdiely oproti Notepad++</h2>
+<p>Notepad++ používa engine Boost. NotepadEX číta rovnaký formát nahrádzania vrátane zmeny veľkosti písmen a podmienok a bežná syntax hľadania je rovnaká. Niekoľko konštrukcií, ktoré má iba Boost, podporované nie je, napríklad citovanie <code>\Q…\E</code> a posesívne kvantifikátory ako <code>a++</code>. „Hľadať iba celé slová“ je v režime regulárnych výrazov sivé, rovnako ako v Notepad++; namiesto toho použite <code>\b</code>.</p>
+
+<h2>Pred nahradením si to otestujte</h2>
+<p>Najprv kliknite na <b>Spočítať</b> alebo <b>Hľadať všetko v aktuálnom dokumente</b> a uvidíte, čomu vzor zodpovedá. Ak sa Nahradiť všetko pokazí, <kbd>Ctrl+Z</kbd> ho vráti jedným krokom a <a href="/docs/files/local-history/">lokálna história</a> uchováva posledné uložené verzie súboru.</p>

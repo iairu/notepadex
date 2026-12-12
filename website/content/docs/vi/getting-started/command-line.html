@@ -1,0 +1,83 @@
+<!--
+title: Dòng lệnh
+seo: Dòng lệnh: lệnh notepadex
+description: Khởi động NotepadEX từ terminal: mở tệp tại một dòng, so sánh hai tệp, chọn ngôn ngữ, mở thư mục và dùng mọi tham số dòng lệnh của Notepad++.
+-->
+<p>NotepadEX nhận cùng các tham số dòng lệnh như Notepad++, cộng thêm một vài tham số riêng. <b>? &gt; Các đối số dòng lệnh</b> hiển thị danh sách đầy đủ ngay trong chương trình.</p>
+<figure><img src="/docs-img/cmdline-switches.webp" alt="NotepadEX được mở từ dòng lệnh với một tệp Rust tại một dòng cho trước, thanh tiêu đề hiển thị thêm văn bản do -titleAdd thêm vào"><figcaption>Một tệp được mở tại dòng 15 bằng <code>-n15</code>, và văn bản <code>-titleAdd</code> trên thanh tiêu đề.</figcaption></figure>
+
+<h2>Lệnh notepadex</h2>
+<div class="os">
+<div data-os="windows">
+<p>Bộ cài thêm <code>C:\Program Files\NotepadEX\bin</code> vào <code>PATH</code> của hệ thống, nên <code>notepadex</code> dùng được trong Command Prompt, PowerShell và Windows Terminal (hãy mở một terminal mới sau khi cài). Lệnh này cũng chạy được trong shell WSL, nơi đường dẫn Linux được tự động chuyển thành đường dẫn Windows; xem <a href="/docs/code/wsl/">WSL</a>.</p>
+<p>Với bản .zip di động, hãy tự thêm thư mục <code>bin</code> của nó vào <code>PATH</code>, hoặc chạy <code>notepadex.exe</code> bằng đường dẫn đầy đủ.</p>
+</div><!-- /panel -->
+<div data-os="mac">
+<p>Chương trình nằm bên trong gói ứng dụng sẽ nhận các tham số. Hãy thêm một tên ngắn cho nó vào tệp cấu hình shell của bạn:</p>
+<pre><code>alias notepadex='/Applications/NotepadEX.app/Contents/MacOS/notepadex'</code></pre>
+<p>Hoặc mở tệp bằng ứng dụng như thường lệ: <code>open -a NotepadEX file.txt</code>.</p>
+</div><!-- /panel -->
+<div data-os="linux">
+<p>Gói .deb cài <code>/usr/bin/notepadex</code>. Với bản .tar.gz, chạy <code>./notepadex</code> từ thư mục của nó, hoặc tạo liên kết tới một thư mục nằm trong <code>PATH</code>, ví dụ <code>ln -s "$PWD/notepadex" ~/.local/bin/notepadex</code>.</p>
+</div><!-- /panel -->
+<div data-os="web">
+<p>Ứng dụng web không có dòng lệnh. Sau khi cài, bạn có thể mở tệp bằng ứng dụng này từ menu <b>Mở bằng</b> của máy tính; xem <a href="/docs/getting-started/web-app/">Ứng dụng web</a>.</p>
+</div><!-- /panel -->
+</div><!-- /os -->
+
+<h2>Các ví dụ thường gặp</h2>
+<table>
+<thead><tr><th>Lệnh</th><th>Tác dụng</th></tr></thead>
+<tbody>
+<tr><td><code>notepadex notes.txt todo.md</code></td><td>Mở các tệp, trong NotepadEX đang chạy nếu có</td></tr>
+<tr><td><code>notepadex .</code></td><td>Mở mọi tệp của thư mục hiện tại</td></tr>
+<tr><td><code>notepadex -openFoldersAsWorkspace src</code></td><td>Mở thư mục trong bảng Thư mục như là không gian làm việc</td></tr>
+<tr><td><code>notepadex -n120 -c5 main.rs</code></td><td>Mở <code>main.rs</code> tại dòng 120, cột 5</td></tr>
+<tr><td><code>notepadex --diff old.json new.json</code></td><td>So sánh hai tệp cạnh nhau (cũng có thể dùng <code>-compare</code>)</td></tr>
+<tr><td><code>notepadex -lpython script</code></td><td>Mở một tệp với tô sáng cú pháp Python</td></tr>
+<tr><td><code>notepadex -ro -monitor app.log</code></td><td>Mở một tệp nhật ký ở chế độ chỉ đọc và theo dõi khi tệp lớn dần</td></tr>
+<tr><td><code>notepadex -multiInst -nosession</code></td><td>Khởi động một NotepadEX riêng biệt mà không dùng phiên đã lưu</td></tr>
+<tr><td><code>notepadex --new-window</code></td><td>Mở một cửa sổ trống với phiên làm việc riêng</td></tr>
+<tr><td><code>notepadex --mcp-stdio</code></td><td>Kết nối một trợ lý AI với máy chủ MCP của NotepadEX; xem <a href="/docs/integrations/claude-mcp/">Claude và MCP</a></td></tr>
+</tbody>
+</table>
+
+<h2>Tất cả tham số</h2>
+<table>
+<thead><tr><th>Tham số</th><th>Ý nghĩa</th></tr></thead>
+<tbody>
+<tr><td><code>--help</code></td><td>Hiển thị danh sách tham số</td></tr>
+<tr><td><code>-multiInst</code></td><td>Khởi động thêm một NotepadEX thay vì chuyển tệp cho phiên bản đang chạy</td></tr>
+<tr><td><code>-noPlugin</code></td><td>Khởi động mà không nạp trình cắm</td></tr>
+<tr><td><code>-l&lt;language&gt;</code></td><td>Dùng ngôn ngữ này để tô sáng cú pháp, ví dụ <code>-lcpp</code> hoặc <code>-lpython</code></td></tr>
+<tr><td><code>-udl="name"</code></td><td>Dùng một Ngôn ngữ người dùng tự định nghĩa</td></tr>
+<tr><td><code>-L&lt;code&gt;</code></td><td>Hiển thị giao diện bằng ngôn ngữ này, ví dụ <code>-Lfr</code></td></tr>
+<tr><td><code>-n&lt;line&gt;</code>, <code>-c&lt;column&gt;</code>, <code>-p&lt;position&gt;</code></td><td>Đi tới dòng, cột hoặc vị trí byte này</td></tr>
+<tr><td><code>-x&lt;left&gt;</code>, <code>-y&lt;top&gt;</code></td><td>Đặt vị trí cửa sổ trên màn hình</td></tr>
+<tr><td><code>-monitor</code></td><td>Mở tệp với chế độ giám sát (tail -f) đang bật</td></tr>
+<tr><td><code>-nosession</code></td><td>Không đọc cũng không ghi phiên làm việc</td></tr>
+<tr><td><code>-notabbar</code></td><td>Ẩn thanh thẻ</td></tr>
+<tr><td><code>-ro</code></td><td>Mở tệp ở chế độ chỉ đọc</td></tr>
+<tr><td><code>-fullReadOnly</code>, <code>-fullReadOnlySavingForbidden</code></td><td>Mở mọi tệp ở chế độ chỉ đọc; tham số thứ hai còn cấm lưu</td></tr>
+<tr><td><code>-systemtray</code></td><td>Khởi động thu nhỏ vào khay hệ thống</td></tr>
+<tr><td><code>-loadingTime</code></td><td>Hiển thị thời gian khởi động</td></tr>
+<tr><td><code>-alwaysOnTop</code></td><td>Giữ cửa sổ luôn nằm trên các cửa sổ khác</td></tr>
+<tr><td><code>-openSession</code></td><td>Coi tệp là tệp phiên làm việc và mở các tài liệu trong đó</td></tr>
+<tr><td><code>-r</code></td><td>Khớp ký tự đại diện như <code>*.txt</code> cả trong các thư mục con</td></tr>
+<tr><td><code>-qn="name"</code>, <code>-qt="text"</code>, <code>-qf="file"</code>, <code>-qSpeed1|2|3</code></td><td>Gõ ma (ghost typing): tự gõ một "trứng phục sinh", một đoạn văn bản hoặc nội dung một tệp</td></tr>
+<tr><td><code>-quickPrint</code></td><td>In tệp rồi thoát</td></tr>
+<tr><td><code>-settingsDir="folder"</code></td><td>Lưu mọi tệp thiết đặt của lần chạy này trong thư mục đó</td></tr>
+<tr><td><code>-openFoldersAsWorkspace</code></td><td>Mở thư mục trong bảng Thư mục như là không gian làm việc</td></tr>
+<tr><td><code>-titleAdd="text"</code></td><td>Thêm văn bản vào thanh tiêu đề</td></tr>
+<tr><td><code>-pluginMessage="text"</code></td><td>Chuyển văn bản cho các trình cắm</td></tr>
+<tr><td><code>-z</code></td><td>Bỏ qua đối số tiếp theo (dùng khi thay thế Notepad của Windows)</td></tr>
+<tr><td><code>-notepadStyleCmdline</code></td><td>Đọc phần còn lại của dòng lệnh như một tên tệp duy nhất, giống Notepad</td></tr>
+<tr><td><code>--diff old new</code>, <code>-compare old new</code></td><td>Mở <code>new</code> và so sánh với <code>old</code> (NotepadEX)</td></tr>
+<tr><td><code>--session id</code></td><td>Mở phiên làm việc đã lưu có id này (NotepadEX)</td></tr>
+<tr><td><code>--new-window</code></td><td>Mở một cửa sổ trống với phiên làm việc riêng (NotepadEX)</td></tr>
+<tr><td><code>--mcp-stdio</code></td><td>Chạy như cầu nối MCP cho trợ lý AI (NotepadEX)</td></tr>
+</tbody>
+</table>
+
+<h2>Mỗi lúc một NotepadEX</h2>
+<p>Lệnh <code>notepadex</code> thứ hai sẽ chuyển các tệp của nó cho cửa sổ đang chạy rồi thoát, nên tệp luôn được mở thành thẻ trong cửa sổ bạn đang có. Để khởi động một NotepadEX riêng biệt, hãy thêm <code>-multiInst</code>; để mở một cửa sổ khác với phiên làm việc riêng, hãy dùng <code>--new-window</code>.</p>

@@ -1,0 +1,26 @@
+<!--
+title: Felhasználói nyelvek
+seo: Felhasználói nyelvek (UDL) a NotepadEX-ben
+description: Határozzon meg saját nyelvet kiemeléshez és összecsukáshoz a Felhasználói nyelvek párbeszédablakban, vagy importáljon meglévő Notepad++ UDL-fájlokat.
+-->
+<p>A felhasználói nyelv (User Defined Language, UDL) olyan nyelv, amelyet Ön ír le: a kulcsszavait, a megjegyzésjeleit, a számait, az operátorait, a határolójeleit és az összecsukási szavait, mindegyiket egy színnel. A NotepadEX ugyanazokat az UDL 2.1-es fájlokat olvassa és írja, mint a Notepad++, így a <a href="https://github.com/notepad-plus-plus/userDefinedLanguages">Notepad++ UDL-gyűjteményének</a> több száz nyelve változtatás nélkül működik.</p>
+
+<h2>Nyelv meghatározása</h2>
+<ol class="steps" data-howto="Felhasználói nyelv meghatározása a NotepadEX-ben">
+<li>Válassza a <b>Nyelv &gt; Felhasználói nyelvek &gt; Felhasználói nyelvek beállítása</b> parancsot.</li>
+<li>Kattintson az <b>Új létrehozása</b> gombra, és adjon nevet a nyelvnek.</li>
+<li>A <b>Kiterj.</b> mezőben sorolja fel szóközzel elválasztva a fájlkiterjesztéseket, amelyekhez tartozik, például <code>conf cfg</code>.</li>
+<li>Töltse ki a négy fület: <b>Blokkösszecsukások és alapértelmezések</b> (az alapértelmezett stílus, valamint az összecsukást nyitó és záró szavak), <b>Kulcsszólisták</b> (legfeljebb nyolc kulcsszócsoport), <b>Megjegyzések és számok</b> (sor- és blokkmegjegyzések, számformátumok) és <b>Operátorok és határolójelek</b> (operátorok és legfeljebb nyolcféle határolt szöveg, például karakterláncok).</li>
+<li>Kattintson az egyes listák melletti <b>Stílusbeáll.</b> gombra a betűtípus és a színek beállításához.</li>
+</ol>
+<p>A módosítások azonnal érvényesek az adott nyelvű megnyitott dokumentumokra. A nyelv a beállításmappa <code>userDefineLangs</code> mappájába kerül, és a Nyelv menü alján jelenik meg.</p>
+
+<h2>Importálás és exportálás</h2>
+<ul>
+<li>A párbeszédablak <b>Importálás</b> gombja beolvas egy UDL .xml fájlt. Az .xml fájlokat a <b>Nyelv &gt; Felhasználói nyelvek &gt; A felhasználói nyelvek mappája</b> paranccsal megnyitott mappába is bemásolhatja.</li>
+<li>Az <b>Exportálás</b> a kiválasztott nyelvet megosztható fájlként menti.</li>
+<li>Az <b>Átnevezés</b>, az <b>Eltávolítás</b> és a <b>Klónozás</b> a listát kezeli.</li>
+</ul>
+
+<h2>Sötét téma</h2>
+<p>Egy UDL-nek saját színei vannak, amelyek lehet, hogy csak világos vagy csak sötét háttérhez illenek. Jelölje be egy stílus hátterénél az <b>Alapért. háttérszín</b> lehetőséget, hogy a téma háttere átlátsszon.</p>

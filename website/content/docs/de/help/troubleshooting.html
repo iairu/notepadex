@@ -1,0 +1,52 @@
+<!--
+title: Fehlerbehebung
+seo: Häufige Probleme mit NotepadEX beheben
+description: Lösungen für häufige Probleme: erster Start, Fenster öffnet sich nicht, Einstellungen, Plugins, Language Server, MCP-Server und Dropbox.
+-->
+<p>Für die meisten Probleme gibt es eine schnelle Lösung. Steht Ihres nicht hier, <a href="{{newissue}}">eröffnen Sie ein Issue</a>, und wir melden uns bei Ihnen.</p>
+
+<h2 id="first-start">NotepadEX öffnet sich beim ersten Mal nicht</h2>
+<div class="os">
+<div data-os="windows" data-label="Windows"><p>NotepadEX ist noch nicht codesigniert, daher kann Microsoft Defender SmartScreen beim Ausführen des Installationsprogramms warnen. Wählen Sie <b>Weitere Informationen</b> und dann <b>Trotzdem ausführen</b>. Das passiert nur einmal.</p></div><!-- /panel -->
+<div data-os="mac" data-label="macOS"><p>NotepadEX ist noch nicht notarisiert, daher verweigert macOS beim ersten Mal das Öffnen per Doppelklick. Klicken Sie im Ordner Programme mit der rechten Maustaste auf NotepadEX, wählen Sie <b>Öffnen</b> und dann erneut <b>Öffnen</b>. Bietet macOS keine Schaltfläche Öffnen an, gehen Sie zu <b>Systemeinstellungen &gt; Datenschutz &amp; Sicherheit</b> und klicken Sie auf <b>Dennoch öffnen</b>.</p></div><!-- /panel -->
+<div data-os="linux" data-label="Linux"><p>Installieren Sie das <code>.deb</code>-Paket mit <code>sudo apt install ./NotepadEX-*.deb</code>, damit <code>apt</code> auch das benötigte GTK 3 installiert. Beim <code>.tar.gz</code> starten Sie das darin enthaltene Programm <code>notepadex</code>; GTK 3 muss installiert sein.</p></div><!-- /panel -->
+<div data-os="web" data-label="Web-App"><p>Die Web-App braucht einen aktuellen Browser mit WebAssembly und WebGL. Bleibt die Seite leer, aktualisieren Sie den Browser oder probieren Sie einen anderen.</p></div><!-- /panel -->
+</div><!-- /os -->
+
+<h2 id="window">Das Fenster erscheint nicht oder sieht falsch aus</h2>
+<ul>
+<li>NotepadEX zeichnet mit OpenGL. Auf einem Computer oder einer virtuellen Maschine ohne funktionierende Grafiktreiber aktualisieren Sie zuerst die Treiber.</li>
+<li>Öffnet sich NotepadEX nach einem Monitorwechsel außerhalb des Bildschirms, starten Sie es mit <code>notepadex -x0 -y0</code>, um es oben links zu platzieren.</li>
+<li>Passt die Titelleiste nicht zu Ihrem Desktop, setzen Sie ein Häkchen bei <b>Use the system's title bar</b> unter <a href="/docs/customize/title-bar-and-palette/">Optionen &gt; Title Bar</a>.</li>
+</ul>
+
+<h2 id="reset">Mit sauberen Einstellungen starten</h2>
+<p>Um herauszufinden, ob eine Einstellung ein Problem verursacht, starten Sie einmal mit einem leeren Einstellungsordner, ohne Ihren eigenen anzurühren:</p>
+<pre><code>notepadex -settingsDir="/tmp/notepadex-clean"</code></pre>
+<p>Ist das Problem dann weg, liegt es an einer Einstellung. Um NotepadEX endgültig zurückzusetzen, schließen Sie es und benennen Sie seinen Einstellungsordner um: <code>%APPDATA%\NotepadEX</code> unter Windows, <code>~/Library/Application Support/NotepadEX</code> unter macOS, <code>~/.config/notepadex</code> unter Linux.</p>
+
+<h2 id="plugins">Ein Plugin oder eine Extension verhält sich falsch</h2>
+<ul>
+<li>Starten Sie mit <code>notepadex -noPlugin</code>, um ohne Notepad++-Plugins zu starten.</li>
+<li>Deaktivieren Sie Extensions einzeln unter <b>Extensions &gt; Extensions Manager</b>.</li>
+</ul>
+
+<h2 id="lsp">Vervollständigung oder Fehler werden nicht angezeigt</h2>
+<p>Für die Sprache muss ein <a href="/docs/code/language-servers/">Language Server</a> installiert sein. Die Statusleiste meldet, wenn einer fehlt: Wählen Sie <b>Plugins &gt; Language Server &gt; Install for This Language</b> (auch in der Befehlspalette), oder installieren Sie ihn selbst und tragen Sie seinen Pfad in <code>lsp.json</code> ein (<b>Plugins &gt; Language Server &gt; Settings (lsp.json)</b>).</p>
+
+<h2 id="unsaved">Ich habe NotepadEX geschlossen, und mein Text ist weg</h2>
+<ul>
+<li>Ist der <a href="/docs/files/sessions-and-backup/#snapshot">Sitzungs-Snapshot</a> eingeschaltet (Standard), kommen ungespeicherte Dokumente beim nächsten Start zurück. Starten Sie NotepadEX normal, ohne <code>-nosession</code>.</li>
+<li>Für eine gespeicherte Datei bewahrt <a href="/docs/files/local-history/">Datei &gt; Local History</a> frühere Speicherstände auf.</li>
+<li>In der Web-App liegt der Text im Speicher des Browsers für die Website: Derselbe Browser und dasselbe Profil müssen verwendet werden, und die Daten der Website dürfen nicht gelöscht werden.</li>
+</ul>
+
+<h2 id="mcp">Claude kann keine Verbindung herstellen</h2>
+<p>Siehe <a href="/docs/integrations/claude-mcp/#troubleshooting">Wenn keine Verbindung zustande kommt</a>.</p>
+
+<h2 id="sync">Dropbox Sync hört auf</h2>
+<ul>
+<li>Öffnen Sie <b>Einstellungen &gt; Dropbox Sync...</b>: Dort wird jeder Fehler angezeigt. <b>Sync now</b> versucht es sofort erneut.</li>
+<li>Lässt Dropbox Sie nicht verknüpfen, <a href="/docs/sync/own-dropbox-app/">verwenden Sie eine eigene Dropbox-App</a>.</li>
+<li>Ein Tab namens <b>(conflicted copy)</b> bedeutet, dass ein Dokument auf zwei Geräten gleichzeitig bearbeitet wurde; siehe <a href="/docs/sync/dropbox-sync/#conflicts">Bearbeitungen auf zwei Geräten</a>.</li>
+</ul>

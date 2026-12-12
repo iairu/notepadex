@@ -1,0 +1,44 @@
+<!--
+title: 視窗、面板與拖曳頁籤
+nav: 視窗與面板
+seo: 多個視窗、拖曳頁籤與停駐面板
+description: 把頁籤拖出 NotepadEX 即可在新視窗中開啟或移到另一個視窗，並可將側邊面板停駐在視窗的任何一邊或讓它浮動。
+-->
+<p>NotepadEX 可以並排執行多個視窗，頁籤可以透過拖放在視窗之間移動，未儲存的變更也會一起帶過去。編輯器周圍的面板，從資料夾工作區到終端機，都可以放在視窗的任何一邊，或浮動在視窗上方。</p>
+
+<h2 id="windows">多個視窗</h2>
+<figure><img src="/docs-img/tab-drag-new-window.webp" alt="同一個螢幕上的三個 NotepadEX 視窗，其中一個是從另一個視窗拖出頁籤所建立的"><figcaption>拖出成為獨立視窗的頁籤。</figcaption></figure>
+<div class="os">
+<div data-os="windows,mac,linux" data-label="桌面版">
+<ul>
+<li>把頁籤從頁籤列拖出來，放到任何 NotepadEX 視窗以外的地方：它會在你放下的位置以新視窗開啟。</li>
+<li>如果改放到另一個 NotepadEX 視窗上，它就會移到那個視窗中。</li>
+<li>無論哪一種方式，文件都會保留未儲存的變更：過程中不會儲存，也不會遺失任何內容。</li>
+<li>也可以和 Notepad++ 一樣，在頁籤上按右鍵，選擇 <b>文件移至 &gt; 移到新執行個體</b> 或 <b>在新執行個體開啟</b>。</li>
+<li>執行 <code>notepadex --new-window</code>（或 <code>-multiInst</code>），即可從終端機開啟新視窗。</li>
+</ul>
+<p>每個視窗都有自己的頁籤和自己的工作階段，而且視窗可以<a href="/docs/sync/synced-sessions/">在你的各台裝置之間同步</a>。</p>
+</div><!-- /panel -->
+<div data-os="web" data-label="網頁版">
+<p>網頁版只有一個視窗，所以拖曳頁籤只會把它移到頁籤列中的其他位置。如果需要第二個視窗，請在另一個瀏覽器頁籤中開啟網頁版。</p>
+</div><!-- /panel -->
+</div><!-- /os -->
+<p>如果要在同一個視窗中顯示兩份文件，請改用第二個檢視：在頁籤上按右鍵，選擇 <b>文件移至 &gt; 移動至另一檢視</b> 或 <b>同步顯示於另一檢視</b>。請參閱<a href="/docs/editing/tabs-and-views/">頁籤與檢視</a>。</p>
+
+<h2 id="panels">面板</h2>
+<p>檢視選單中的面板（資料夾工作區、文件清單、文件導覽、函式清單、專案面板、剪貼簿紀錄、字元面板），以及 NotepadEX 新增的面板（Git、Markdown Preview、終端機、搜尋結果），停駐方式全都相同。</p>
+<figure><img src="/docs-img/panels.webp" alt="NotepadEX 左側是資料夾工作區面板，中間是兩份頁籤中的文件，右側是文件導覽和函式清單"><figcaption>停駐在編輯器兩側的面板。</figcaption></figure>
+<h3>移動面板</h3>
+<ol class="steps" data-howto="將面板停駐到 NotepadEX 視窗的另一側">
+<li>拖曳面板的標題列，也就是顯示其名稱的那一列。</li>
+<li>把它移到視窗的某個邊緣附近。面板將要停駐的邊緣會亮起來。</li>
+<li>放開滑鼠。如果放在其他任何地方，面板就會浮動在你放下的位置。</li>
+</ol>
+<figure><img src="/docs-img/dock-drag.webp" alt="一個面板正被拖曳到視窗右側邊緣，將要停駐的位置以黃色標示"><figcaption>拖曳面板時，將要停駐的邊緣會亮起來。</figcaption></figure>
+<h3>從選單停駐</h3>
+<p>標題列中的 ▾ 按鈕會開啟一個選單，其中有 <b>Dock Left</b>、<b>Dock Right</b>、<b>Dock Top</b>、<b>Dock Bottom</b> 和 <b>Unpin (Float)</b>。× 按鈕會關閉面板。</p>
+<figure><img src="/docs-img/dock-menu.webp" alt="面板標題列的停駐選單，包含 Dock Left、Dock Right、Dock Top、Dock Bottom 和 Unpin (Float)"><figcaption>停駐選單。</figcaption></figure>
+<h3>浮動面板</h3>
+<p>取消固定的面板會以獨立視窗浮動在編輯器上方，你可以移動它並調整大小。從它的 ▾ 選單，或把它拖曳到邊緣，就能再次停駐。</p>
+<figure><img src="/docs-img/panels-floating.webp" alt="浮動在編輯器上方的 Git 面板和終端機"><figcaption>浮動面板。</figcaption></figure>
+<p>停駐在同一側的面板會共用該側，並在底部為每個面板顯示一個頁籤。每個面板的位置都會被記住，下次啟動時沿用。</p>

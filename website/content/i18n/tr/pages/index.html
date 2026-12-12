@@ -1,0 +1,113 @@
+title: NotepadEX
+url: /
+summary: NotepadEX, Rust ile yeniden yazılan Notepad: tanıdık menüler ve kısayollar, sözdizimi vurgulaması, komut paleti ve Zed temaları. Ücretsiz, GPL-3.0.
+seotitle: NotepadEX: Rust ile yeniden yazılan Notepad, ücretsiz ve açık kaynak
+updated: 2026-12-10
+---
+<section class="hero">
+  <p class="label">Rust ile yeniden yazılan Notepad</p>
+  <h1 class="display">Not defteri, genişletildi.</h1>
+  <p class="lead">Her menü, iletişim kutusu ve kısayol beklediğiniz yerde. Altında tek bir yerel Rust kod tabanı.</p>
+  <p class="actions"><a class="button primary" href="{{latest}}">v{{version}} sürümünü indirin</a><a class="button" href="/app/">Web uygulamasını açın</a><a class="button" href="{{repo}}">Kaynak kodu</a></p>
+</section>
+
+<figure class="shot">
+  <picture>
+    <source type="image/webp" srcset="/shots/hero-1100.webp 1100w, /shots/hero-2200.webp 2200w" sizes="(max-width: 860px) 100vw, 720px">
+    <img src="/shots/hero-1100.png" width="1100" height="700" alt="Catppuccin Mocha temasıyla NotepadEX: sözdizimi vurgulaması ve sözcük kaydırma açık bir CSS dosyası, menü çubuğu, araç çubuğu ve sekmeler; başlık çubuğunda &quot;word wrap&quot; sorgusuyla açık komut paleti." fetchpriority="high" decoding="async">
+  </picture>
+  <figcaption class="small">Başlık çubuğundaki komut paleti her menü komutunu ve Tercihler ayarını bulur. Altında menüler, araç çubuğu ve sekmeler, tree-sitter ile vurgulanmış ve sözcük kaydırması açık bir stil sayfası ve Zed uzantı kayıt deposundan Catppuccin Mocha teması.</figcaption>
+</figure>
+
+<h2 class="heading">NotepadEX nedir</h2>
+<p>NotepadEX, ücretsiz bir kaynak kodu düzenleyicisi ve Not Defteri yerine kullanılabilecek bir programdır: Rust ile yazılmıştır ve klasik düzenleyicinin her özelliğine sahiptir. GNU Genel Kamu Lisansı sürüm 3 altında yayımlanır. Windows, macOS, Linux ve tarayıcıda çalışır.</p>
+<p>İlk hedef eksiksiz bir klasik düzenleyicidir. Dosyalarda Bul, Belge Haritası, Fonksiyon Listesi, Makro, Oturum, Tercihler: her biri adını, yerini ve davranışını korur. EX, genişletilmiş ve genişletilebilir (extended, extensible) anlamına gelir. Bu tamamlandığında yeni özellikler ve yeni platformlar onun üzerine inşa edilir.</p>
+
+<div class="notice">
+  <p class="label">Durum: erken geliştirme</p>
+  <p>İlk herkese açık derleme, <a href="{{latest}}">v{{version}}</a>, Windows, macOS ve Linux için yayımlandı. NotepadEX'i <a href="/app/">web uygulamasında</a> da çalıştırabilir ya da <a href="/downloads/#build-from-source">kaynaktan derleyebilirsiniz</a>. Aktarım şu anda yazılıyor ve bu site her parçayı tamamlandıkça listeliyor. Henüz aktarılmamış bir özellik "henüz aktarılmadı" olarak belirtilir.</p>
+</div>
+
+<h2 class="heading" id="features">Bugün neler çalışıyor</h2>
+<div class="features">
+  <section>
+    <h3 class="heading sub">Klasik düzen</h3>
+    <p>Her başlık ve kısayol yerinde olacak şekilde eksiksiz menü çubuğu, araç çubuğu, sekmeler ve durum çubuğu. 70 iletişim kutusunun tamamı ve her denetimi yerinde olan Tercihler.</p>
+  </section>
+  <section>
+    <h3 class="heading sub">Komut paleti</h3>
+    <p>Başlık çubuğunun ortası VS Code tarzında bir palettir. <kbd>Ctrl+Shift+P</kbd> her menü komutunu, bağlam menüsü girdisini ve Tercihler ayarını arar, belgeler arasında geçiş yapar; <code>:</code> ise bir satıra gider.</p>
+  </section>
+  <section>
+    <h3 class="heading sub">Sözdizimi vurgulaması</h3>
+    <p>Dillerin içindeki dillerle birlikte 54 dil için tree-sitter dilbilgileri: HTML'in betikleri ve stilleri, Markdown'ın kod blokları. Renkler, Stil Yapılandırıcı'dan ve onun 22 temasından ya da bir uzantı temasından gelir.</p>
+  </section>
+  <section>
+    <h3 class="heading sub">Sözcük kaydırma</h3>
+    <p>Görünüm &gt; Sözcük kaydır, uzun satırları pencere kenarında bir boşluktan sonra böler. Yukarı, Aşağı ve Sayfa tuşları görsel satıra göre hareket eder; satır numaraları da satırın ilk görsel satırında kalır.</p>
+  </section>
+  <section>
+    <h3 class="heading sub">Zed temaları ve uzantıları</h3>
+    <p>Extensions menüsü, Zed uzantı kayıt deposundan Catppuccin gibi temalar, diller ve kod parçacıkları kurar. Bir tema, başlık çubuğu dahil tüm pencereyi renklendirir. Eklentiler ayrıdır ve henüz aktarılmadı.</p>
+  </section>
+  <section>
+    <h3 class="heading sub">Çoklu imleç ve sütun düzenleme</h3>
+    <p><kbd>Ctrl</kbd>+tıklama imleç ekler, <kbd>Alt</kbd>+sürükleme bir sütun seçer ve Sonraki Çoklu Seçim bir sonraki eşleşmeyi seçer. Sütun Düzenleyici metin ve sayı dizileri ekler.</p>
+  </section>
+  <section>
+    <h3 class="heading sub">Dil sunucuları</h3>
+    <p>Her dilin dil sunucusundan; siz yazarken altı çizilen hatalar, üzerine gelince yardım, tamamlama ve bir tanıma gitmek için Ctrl+tıklama. Eksik bir sunucuyu NotepadEX kurmayı önerir.</p>
+  </section>
+  <section>
+    <h3 class="heading sub">Paneller</h3>
+    <p>Pencerenin kenarlarına yerleştirilmiş Çalışma Alanı Olarak Klasör, Belge Listesi, Belge Haritası ve Fonksiyon Listesi.</p>
+  </section>
+  <section>
+    <h3 class="heading sub">Oturumlar ve Dropbox eşitleme</h3>
+    <p>Her pencere, kaydedilmemiş metin dahil belgeleriyle yeniden açılır. Dropbox'ı bağlayın; açık dosyalarınız sizi diğer bilgisayarlarınıza ve web uygulamasına kadar izler. Bir dosyayı kapatın, buluttan çıksın.</p>
+  </section>
+  <section>
+    <h3 class="heading sub">Sekmeler, pencereler ve makrolar</h3>
+    <p>Bir sekmeyi başka bir pencereye ya da dışarı, yeni bir pencereye sürükleyin. Makroları kaydedin, saklayın ve yeniden oynatın; bir makroyu birçok kez çalıştırın. Monitörleme, büyüdükçe bir günlük dosyasını izler.</p>
+  </section>
+</div>
+
+<figure class="shot">
+  <picture>
+    <source type="image/webp" srcset="/shots/panels-1100.webp 1100w, /shots/panels-2200.webp 2200w" sizes="(max-width: 860px) 100vw, 720px">
+    <img src="/shots/panels-1100.png" width="1100" height="700" alt="Solda Belge Listesi paneli, sağda Fonksiyon Listesi paneli ve aralarında kaydırılmış ve vurgulanmış bir JavaScript dosyası bulunan NotepadEX; durum çubuğunda dil sunucusunun adı yazıyor." loading="lazy" decoding="async">
+  </picture>
+  <figcaption class="small">Düzenleyicinin yanına yerleştirilmiş Belge Listesi ve Fonksiyon Listesi. Durum çubuğu dili ve çalışan dil sunucusunu gösterir.</figcaption>
+</figure>
+
+<h2 class="heading">Hedefler</h2>
+<ol>
+  <li><strong>Eksiksiz bir klasik düzenleyici.</strong> Her özellik, her iletişim kutusu ve her menü girdisi; Tercihler penceresinde her denetimin durduğu yere kadar.</li>
+  <li><strong>Genişletilmiş.</strong> Ardından üzerine yeni özellikler. Eklentiler, temalar ve aktarımlar birinci sınıf vatandaştır.</li>
+  <li><strong>Her yerde.</strong> Önce Windows. Diğer platformlar ardından gelir.</li>
+</ol>
+
+<h2 class="heading" id="faq">Sorular ve yanıtlar</h2>
+
+<h3 class="heading sub faq-q">NotepadEX ücretsiz mi?</h3>
+<p>Evet. NotepadEX, GNU Genel Kamu Lisansı sürüm 3 altında özgür bir yazılımdır. Onu evde ve işte, ticari kullanım dahil, kullanabilir; kaynak kodunu okuyup değiştirebilirsiniz.</p>
+
+<h3 class="heading sub faq-q">NotepadEX'i bugün indirebilir miyim?</h3>
+<p>Evet. Sürüm {{version}}, <a href="/downloads/">indirmeler sayfasında</a> 64 bit Windows 10 ve sonrası için bir kurucu (.msi) ve taşınabilir bir zip, Apple silicon ve Intel için bir macOS uygulaması ve 64 bit Linux için bir .deb paketi ile taşınabilir bir arşiv içerir. Bu erken bir derlemedir ve henüz kod imzalı değildir.</p>
+
+<h3 class="heading sub faq-q">NotepadEX tarayıcıda çalışıyor mu?</h3>
+<p>Evet. <a href="/app/">Web uygulaması</a>, WebAssembly'ye derlenmiş aynı programdır. 54 yerine en çok kullanılan 30 dilbilgisini içerir ve bir telefonun ya da tabletin ana ekranına eklenebilir. Dil sunucuları masaüstü programını gerektirir.</p>
+
+<h3 class="heading sub faq-q">Eklentilerim, temalarım ve ayarlarım çalışacak mı?</h3>
+<p>Temalar çalışır: 22 Stil Yapılandırıcı teması yerleşiktir ve ayar klasöründeki bir tema dosyası da algılanır. Eklentiler, Kullanıcı Tanımlı Diller ve çeviriler henüz aktarılmadı. <a href="/resources/">Kaynaklar sayfası</a> her birinin durumunu gösterir.</p>
+
+<h3 class="heading sub faq-q">NotepadEX macOS ya da Linux'ta çalışıyor mu?</h3>
+<p>Evet. İlk platform Windows'tur; sürüm {{version}} ayrıca bir macOS uygulaması ve Linux paketleri olarak da sunulur. Web uygulaması her güncel tarayıcıda çalışır.</p>
+
+<h3 class="heading sub faq-q">EX ne anlama geliyor?</h3>
+<p>EX, genişletilmiş ve genişletilebilir (extended, extensible) anlamına gelir. NotepadEX önce klasik düzenleyiciyi özellik özellik tamamlar, ardından yeni özellikler ve platformlar ekler.</p>
+
+<h3 class="heading sub faq-q">Neden Rust?</h3>
+<p>Klasik düzenleyiciler çoğu zaman C++ ile Win32 API'sine göre yazılır ve bu onları Windows'a bağlar. Tek bir yerel Rust kod tabanı aynı arayüzü korurken diğer platformlara da ulaşır ve yeni özelliklerle büyür.</p>
+
+<p>Çalışmaları <a href="/news/">haberlerden</a> izleyin, <a href="{{repo}}">kaynak kodunu</a> okuyun ya da logoyu ve renkleri <a href="/brand/">marka kitabında</a> görün.</p>

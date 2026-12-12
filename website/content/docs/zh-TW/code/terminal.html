@@ -1,0 +1,41 @@
+<!--
+title: 終端機
+seo: NotepadEX 的內建終端機
+description: 在 NotepadEX 的編輯器下方開啟殼層：在真正的終端機中使用 PowerShell、bash、zsh 或 WSL 發行版，支援色彩、全螢幕程式和頁籤。
+-->
+<p><b>檢視 &gt; Terminal &gt; Show Terminal</b> 會在編輯器下方的面板中開啟你的殼層，就像 Zed 和 VS Code 一樣。它是真正的終端機（Windows 上使用 ConPTY，macOS 和 Linux 上使用虛擬終端機），所以色彩、提示字元、<code>vim</code>、<code>htop</code> 和其他全螢幕程式都能正常運作，也能往回捲動。</p>
+<figure><img src="/docs-img/terminal.webp" alt="編輯器下方的終端機面板，在專案資料夾中執行 ls 並顯示彩色輸出，編輯器旁有 Git 面板和 Markdown 預覽"><figcaption>停駐在底部的終端機面板。</figcaption></figure>
+
+<h2>開啟終端機</h2>
+<table>
+<thead><tr><th>命令（檢視 &gt; Terminal）</th><th>開啟的內容</th></tr></thead>
+<tbody>
+<tr><td>Show Terminal</td><td>顯示或隱藏面板，並在工作區資料夾中開啟殼層</td></tr>
+<tr><td>New Terminal</td><td>在面板的新頁籤中開啟另一個殼層</td></tr>
+<tr><td>Terminal in Document's Folder</td><td>在目前檔案所在的資料夾中開啟殼層</td></tr>
+<tr><td>New WSL Terminal</td><td>預設 WSL 發行版的殼層（Windows）；命令選擇區會為每個已安裝的發行版各列出一項</td></tr>
+<tr><td>Run Selection in Terminal</td><td>把選取的文字或目前這一行傳送到殼層</td></tr>
+</tbody>
+</table>
+<p>在資料夾工作區面板中，對資料夾按右鍵並選擇 <b>Open Terminal Here</b>。這些命令預設都沒有按鍵；你可以在<a href="/docs/customize/keyboard-shortcuts/">設定 &gt; 快速鍵對映表</a>中為它們指定按鍵，或使用命令選擇區（<code>terminal</code>）。</p>
+
+<h2>使用哪個殼層</h2>
+<div class="os">
+<div data-os="windows">
+<p>PowerShell。若資料夾位於 WSL 發行版中，例如 <code>\\wsl.localhost\Ubuntu\home\you</code>，則會改為開啟該發行版的殼層。請參閱 <a href="/docs/code/wsl/">WSL</a>。</p>
+</div><!-- /panel -->
+<div data-os="mac,linux" data-label="macOS 和 Linux">
+<p>你的登入殼層，取自 <code>SHELL</code> 環境變數，例如 zsh 或 bash。</p>
+</div><!-- /panel -->
+<div data-os="web">
+<p>網頁版沒有終端機：瀏覽器無法啟動殼層。</p>
+</div><!-- /panel -->
+</div><!-- /os -->
+
+<h2>使用方式</h2>
+<ul>
+<li>面板的標題列有 <b>Copy</b> 和 <b>New</b>；用滑鼠選取文字即可複製。</li>
+<li>終端機取得焦點時，按鍵會傳送到殼層，所以 <kbd>Ctrl+C</kbd> 會停止其中的程式。按一下編輯器即可再次在文件中輸入。</li>
+<li>和其他面板一樣，此面板可以停駐在任何一側或浮動顯示：拖曳它的標題，或使用它的 ▾ 選單。</li>
+<li><a href="/docs/code/tasks/">工作</a>會在各自的終端機中執行，與你的殼層並列。</li>
+</ul>

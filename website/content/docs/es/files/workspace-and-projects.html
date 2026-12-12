@@ -1,0 +1,48 @@
+<!--
+title: Carpeta como espacio de trabajo y Paneles de proyectos
+nav: Espacio de trabajo y proyectos
+seo: Carpeta como espacio de trabajo y proyectos
+description: Abre una carpeta como espacio de trabajo en NotepadEX para explorar, crear, renombrar y borrar archivos, o agrupa archivos en un Panel de proyecto.
+-->
+<p>NotepadEX tiene dos formas de tener a mano los archivos de un proyecto. <b>Carpeta como espacio de trabajo</b> muestra las carpetas del disco como un árbol. Los tres <b>Paneles de proyectos</b> contienen áreas de trabajo: listas de archivos que reúnes tú mismo, estén donde estén los archivos.</p>
+<figure><img src="/docs-img/panel-workspace-map.webp" alt="El panel Carpeta como espacio de trabajo con las carpetas y los archivos de un proyecto a la izquierda del editor"><figcaption>El panel Carpeta como espacio de trabajo.</figcaption></figure>
+
+<h2>Abrir una carpeta como espacio de trabajo</h2>
+<div class="os">
+<div data-os="windows,mac,linux" data-label="Escritorio">
+<ol class="steps" data-howto="Abrir una carpeta como espacio de trabajo en NotepadEX">
+<li>Elige <b>Archivo &gt; Abrir carpeta como espacio de trabajo...</b>, o suelta una carpeta en la ventana.</li>
+<li>Elige la carpeta. Se abre el panel <b>Carpeta como espacio de trabajo</b> con su árbol.</li>
+<li>Haz doble clic en un archivo para abrirlo. Abre más carpetas del mismo modo: cada una se convierte en otra raíz del árbol.</li>
+</ol>
+<p>Desde un terminal, <code>notepadex -openFoldersAsWorkspace ~/src/app</code> hace lo mismo. Haz clic derecho en una pestaña y elige <b>Abrir en &gt; Abrir carpeta contenedora como espacio de trabajo</b> para añadir la carpeta de ese archivo.</p>
+</div><!-- /panel -->
+<div data-os="web" data-label="Aplicación web">
+<p>La aplicación web no puede leer carpetas de tu ordenador, así que Carpeta como espacio de trabajo no está disponible allí. Abre archivos sueltos con <b>Archivo &gt; Abrir...</b>.</p>
+</div><!-- /panel -->
+</div><!-- /os -->
+<p>Si una carpeta soltada en la ventana se abre como espacio de trabajo o abre todos sus archivos se define en <b>Configuración &gt; Preferencias &gt; Carpeta predeterminada</b>.</p>
+
+<h2>Crear, renombrar y borrar archivos</h2>
+<p>El panel de Notepad++ solo sirve para explorar. En NotepadEX, haz clic derecho en una carpeta o un archivo del árbol para obtener:</p>
+<ul>
+<li><b>New File...</b> y <b>New Folder...</b>, que se crean dentro de la carpeta en la que has hecho clic;</li>
+<li><b>Renombrar...</b> y <b>Borrar</b> (un archivo abierto en una pestaña se renombra con ella);</li>
+<li><b>Copiar ruta</b> y <b>Copiar nombre de archivo</b>;</li>
+<li><b>Open Terminal Here</b>, que abre el <a href="/docs/code/terminal/">terminal</a> en esa carpeta;</li>
+<li><b>Reveal in File Manager</b>, que lo muestra en el Explorador, en Finder o en tu gestor de archivos.</li>
+</ul>
+<p>En un repositorio git, los nombres se colorean según su <a href="/docs/code/git/">estado en git</a>, como en Zed y VS Code. Los enlaces simbólicos solo se siguen cuando <b>Preferencias &gt; Varios</b> lo permite.</p>
+
+<h2>Paneles de proyectos</h2>
+<p><b>Vista &gt; Proyecto &gt; Panel de proyecto 1</b> (el 2 y el 3 funcionan igual) abre un panel que contiene un archivo de área de trabajo en el formato de Notepad++, así que las áreas de trabajo que creaste en Notepad++ se abren tal cual.</p>
+<ul>
+<li>El menú <b>Área de trabajo</b> del panel tiene <b>Nuevo área de trabajo</b>, <b>Abrir área de trabajo...</b>, <b>Recargar área de trabajo</b>, <b>Guardar</b>, <b>Guardar como...</b>, <b>Guardar una copia como...</b> y <b>Añadir nuevo proyecto</b>.</li>
+<li>Haz clic derecho en un proyecto o en una de sus carpetas para obtener <b>Añadir carpeta</b>, <b>Añadir archivos...</b>, <b>Añadir archivos de la carpeta...</b>, <b>Add Current Document</b>, <b>Renombrar</b>, <b>Subir</b>, <b>Bajar</b> y <b>Eliminar</b>.</li>
+<li>Las carpetas de un proyecto son solo grupos: no tienen por qué coincidir con carpetas del disco.</li>
+</ul>
+<div class="callout warn"><p>En Windows, NotepadEX pregunta antes de abrir un archivo de área de trabajo en una carpeta compartida en red (<code>\\server\share</code>), porque abrirlo inicia tu sesión en ese servidor. Consulta <a href="/docs/files/sessions-and-backup/#network-paths">Rutas de red</a>.</p></div>
+
+<h2>Los demás paneles</h2>
+<p>Carpeta como espacio de trabajo y los Paneles de proyectos conviven con <b>Lista de documentos</b>, <b>Mapa del documento</b>, <b>Lista de funciones</b>, <b>Historial del Portapapeles</b> y el <b>Panel de caracteres</b> ASCII. Todos se acoplan en cualquier lado de la ventana o flotan; consulta <a href="/docs/files/windows-and-tabs/#panels">Paneles</a>.</p>
+<figure><img src="/docs-img/panel-document-list.webp" alt="El panel Lista de documentos con los documentos abiertos, sus nombres y sus extensiones"><figcaption>El panel Lista de documentos.</figcaption></figure>

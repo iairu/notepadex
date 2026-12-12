@@ -1,0 +1,48 @@
+<!--
+title: Ordner als Arbeitsbereich und Projektfenster
+nav: Arbeitsbereich und Projekte
+seo: Ordner als Arbeitsbereich und Projektfenster
+description: Öffnen Sie einen Ordner als Arbeitsbereich, um Dateien anzulegen, umzubenennen und zu löschen, oder sammeln Sie Dateien in einem Projektfenster.
+-->
+<p>NotepadEX bietet zwei Wege, die Dateien eines Projekts griffbereit zu halten. <b>Ordner als Arbeitsbereich</b> zeigt Ordner auf dem Datenträger als Baum. Die drei <b>Projektfenster</b> enthalten Arbeitsbereiche: Listen von Dateien, die Sie selbst zusammenstellen, egal wo die Dateien liegen.</p>
+<figure><img src="/docs-img/panel-workspace-map.webp" alt="Das Fenster Ordner als Arbeitsbereich mit den Ordnern und Dateien eines Projekts links vom Editor"><figcaption>Das Fenster Ordner als Arbeitsbereich.</figcaption></figure>
+
+<h2>Einen Ordner als Arbeitsbereich öffnen</h2>
+<div class="os">
+<div data-os="windows,mac,linux" data-label="Desktop">
+<ol class="steps" data-howto="Einen Ordner in NotepadEX als Arbeitsbereich öffnen">
+<li>Wählen Sie <b>Datei &gt; Verzeichnis als Arbeitsbereich öffnen …</b> oder ziehen Sie einen Ordner auf das Fenster.</li>
+<li>Wählen Sie den Ordner. Das Fenster <b>Ordner als Arbeitsbereich</b> öffnet sich mit seinem Baum.</li>
+<li>Doppelklicken Sie auf eine Datei, um sie zu öffnen. Öffnen Sie weitere Ordner auf dieselbe Weise: Jeder wird zu einer weiteren Wurzel des Baums.</li>
+</ol>
+<p>Im Terminal tut <code>notepadex -openFoldersAsWorkspace ~/src/app</code> dasselbe. Klicken Sie mit der rechten Maustaste auf einen Tab und wählen Sie <b>Open into &gt; Aktuellen Ordner als Arbeitsbereich öffnen</b>, um den Ordner dieser Datei hinzuzufügen.</p>
+</div><!-- /panel -->
+<div data-os="web" data-label="Web-App">
+<p>Die Web-App kann keine Ordner auf Ihrem Computer lesen, daher gibt es dort Ordner als Arbeitsbereich nicht. Öffnen Sie stattdessen einzelne Dateien mit <b>Datei &gt; Öffnen …</b>.</p>
+</div><!-- /panel -->
+</div><!-- /os -->
+<p>Ob ein auf das Fenster gezogener Ordner als Arbeitsbereich geöffnet wird oder alle seine Dateien geöffnet werden, legen Sie unter <b>Einstellungen &gt; Optionen &gt; Standardverzeichnis</b> fest.</p>
+
+<h2>Dateien anlegen, umbenennen und löschen</h2>
+<p>Das Fenster von Notepad++ dient nur zum Durchsuchen. In NotepadEX klicken Sie mit der rechten Maustaste auf einen Ordner oder eine Datei im Baum für:</p>
+<ul>
+<li><b>New File...</b> und <b>New Folder...</b>, angelegt im angeklickten Ordner;</li>
+<li><b>Rename...</b> und <b>Delete</b> (eine in einem Tab geöffnete Datei wird mit umbenannt);</li>
+<li><b>Pfad kopieren</b> und <b>Dateinamen kopieren</b>;</li>
+<li><b>Open Terminal Here</b>, das das <a href="/docs/code/terminal/">Terminal</a> in diesem Ordner öffnet;</li>
+<li><b>Reveal in File Manager</b>, das ihn im Explorer, im Finder oder in Ihrem Dateimanager zeigt.</li>
+</ul>
+<p>In einem Git-Repository sind die Namen nach ihrem <a href="/docs/code/git/">Git-Status</a> eingefärbt, wie in Zed und VS Code. Symbolischen Links wird nur gefolgt, wenn <b>Optionen &gt; Diverses</b> es erlaubt.</p>
+
+<h2>Projektfenster</h2>
+<p><b>Ansicht &gt; Projektverwaltung &gt; Projektfenster 1</b> (2 und 3 funktionieren genauso) öffnet ein Fenster mit einer Arbeitsbereichsdatei im Format von Notepad++, sodass in Notepad++ erstellte Arbeitsbereiche unverändert geöffnet werden.</p>
+<ul>
+<li>Das Menü <b>Arbeitsbereich</b> des Fensters bietet <b>Neuer Arbeitsbereich</b>, <b>Arbeitsbereich öffnen …</b>, <b>Arbeitsbereich neu laden</b>, <b>Speichern</b>, <b>Speichern unter …</b>, <b>Kopie speichern unter …</b> und <b>Neues Projekt hinzufügen</b>.</li>
+<li>Klicken Sie mit der rechten Maustaste auf ein Projekt oder einen Ordner darin für <b>Projektordner hinzufügen</b>, <b>Dateien hinzufügen …</b>, <b>Dateien aus Verzeichnis hinzufügen …</b>, <b>Add Current Document</b>, <b>Umbenennen</b>, <b>Nach oben schieben</b>, <b>Nach unten schieben</b> und <b>Entfernen</b>.</li>
+<li>Ordner in einem Projekt sind nur Gruppen: Sie müssen keinen Ordnern auf dem Datenträger entsprechen.</li>
+</ul>
+<div class="callout warn"><p>Unter Windows fragt NotepadEX nach, bevor es eine Arbeitsbereichsdatei auf einer Netzwerkfreigabe (<code>\\server\share</code>) öffnet, weil das Öffnen Sie an diesem Server anmeldet. Siehe <a href="/docs/files/sessions-and-backup/#network-paths">Netzwerkpfade</a>.</p></div>
+
+<h2>Die anderen Fenster</h2>
+<p>Ordner als Arbeitsbereich und die Projektfenster stehen neben <b>Dokumentenliste</b>, <b>Miniaturansicht</b>, <b>Funktionsliste</b>, <b>Verlauf der Zwischenablage</b> und der <b>ASCII-Zeichentabelle</b>. Sie alle lassen sich an jeder Seite des Fensters andocken oder schweben lassen; siehe <a href="/docs/files/windows-and-tabs/#panels">Fenster</a>.</p>
+<figure><img src="/docs-img/panel-document-list.webp" alt="Das Fenster Dokumentenliste mit den geöffneten Dokumenten samt Namen und Endungen"><figcaption>Das Fenster Dokumentenliste.</figcaption></figure>

@@ -1,0 +1,35 @@
+<!--
+title: Bara de titlu și paleta de comenzi
+seo: Bara de titlu și paleta de comenzi
+description: Folosește paleta de comenzi (Ctrl+Shift+P) ca să rulezi orice comandă, să deschizi o setare, să sari la o linie sau un simbol ori să schimbi documentul.
+-->
+<p>NotepadEX își desenează propria bară de titlu, cu logo-ul în stânga, butoanele ferestrei în dreapta și <b>paleta de comenzi</b> la mijloc, ca în VS Code și Zed. Paleta ajunge de la tastatură la orice comandă de meniu, orice setare și orice document deschis.</p>
+<figure><img src="/docs-img/title-bar.webp" alt="Bara de titlu NotepadEX, cu logo-ul în stânga, o casetă de căutare cu numele fișierului la mijloc și butoanele ferestrei în dreapta"><figcaption>Bara de titlu a NotepadEX.</figcaption></figure>
+
+<h2 id="palette">Paleta de comenzi</h2>
+<p>Apasă <kbd>Ctrl+Shift+P</kbd> (și pe macOS, unde este tasta Control) sau dă clic pe caseta de căutare din bara de titlu. Primul caracter pe care îl tastezi alege ce face paleta:</p>
+<table>
+<thead><tr><th>Tastează</th><th>Ca să</th></tr></thead>
+<tbody>
+<tr><td>(text)</td><td>Treci la un document deschis, după nume</td></tr>
+<tr><td><code>&gt;</code></td><td>Rulezi o comandă: orice intrare de meniu, ambele meniuri contextuale, meniul din zona de notificare și orice setare din Preferințe</td></tr>
+<tr><td><code>:</code></td><td>Sari la o linie (<kbd>Ctrl+G</kbd>)</td></tr>
+<tr><td><code>@</code></td><td>Sari la un simbol din document (<a href="/docs/code/outline-and-breadcrumbs/">structura</a>)</td></tr>
+<tr><td><code>#</code></td><td>Sari la un simbol din proiect (are nevoie de un <a href="/docs/code/language-servers/">server de limbaj</a>)</td></tr>
+<tr><td><code>/</code></td><td>Rulezi o <a href="/docs/extensions/slash-commands/">comandă slash</a> a unei extensii</td></tr>
+<tr><td><code>!</code></td><td>Rulezi o <a href="/docs/code/tasks/">sarcină</a></td></tr>
+<tr><td><code>?</code></td><td>Listezi aceste moduri</td></tr>
+</tbody>
+</table>
+<p><kbd>Ctrl+Shift+P</kbd> o deschide cu <code>&gt;</code> deja tastat. Comenzile sunt listate cu calea lor din meniu, așa că <code>&gt;view wrap</code> găsește <b>View: Word wrap</b>.</p>
+<figure><img src="/docs-img/system-title-bar.webp" alt="Paleta de comenzi cu syn tastat, care listează Syntax Highlighting: Toggle, View: Synchronize Vertical Scrolling și alte comenzi potrivite"><figcaption>Comenzile care se potrivesc cu <code>syn</code>.</figcaption></figure>
+<figure><img src="/docs-img/help-about-palette.webp" alt="Paleta de comenzi cu help: about tastat, care listează About NotepadEX, About Notepad++ și About Zed"><figcaption>Toate intrările de meniu sunt acolo, până la casetele Despre.</figcaption></figure>
+<p>Setările sunt listate ca <b>Preferences: Pagină: setare</b>; dacă alegi una, Preferințele se deschid la acel control. Vezi <a href="/docs/customize/preferences/#find">Găsește o setare</a>.</p>
+
+<h2 id="title-bar-page">Preferințe &gt; Title Bar</h2>
+<figure><img src="/docs-img/prefs-title-bar.webp" alt="Pagina Title Bar din Preferințe, cu Use the system's title bar și, sub Command Palette, Disable"><figcaption>Preferințe &gt; Title Bar.</figcaption></figure>
+<ul>
+<li><b>Use the system's title bar</b>: Windows, macOS sau mediul tău desktop Linux desenează titlul, cadrul și butoanele în locul NotepadEX. Paleta rămâne și atunci pe <kbd>Ctrl+Shift+P</kbd>.</li>
+<li><b>Command Palette: Disable</b>: <kbd>Ctrl+Shift+P</kbd> și caseta de căutare din bara de titlu nu mai deschid paleta, iar <kbd>Ctrl+Shift+P</kbd> revine la <b>Macrocomenzi &gt; Redare</b> din Notepad++. Salt la simbol și comenzile slash își păstrează listele, iar toate comenzile rămân în meniuri.</li>
+</ul>
+<p>Trage bara de titlu a NotepadEX ca să muți fereastra și dă dublu clic pe ea ca s-o maximizezi; marginile și colțurile ferestrei o redimensionează. În aplicația web, fila și bara de adrese ale browserului țin locul barei de titlu, iar paleta funcționează la fel.</p>

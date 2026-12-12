@@ -1,0 +1,61 @@
+<!--
+title: Premiers pas
+seo: Premiers pas : fenêtre, fichiers, onglets
+description: Un tour de la fenêtre de NotepadEX : menus, barre d’outils, onglets, marges, barre d’état, ouvrir et enregistrer, travail non enregistré.
+-->
+<p>Cette page est une courte visite de NotepadEX pour qui l’ouvre pour la première fois. Si vous avez utilisé Notepad++, presque tout se trouve là où vous l’attendez, et <a href="/docs/getting-started/coming-from-notepad-plus-plus/">Venir de Notepad++</a> liste les différences.</p>
+
+<h2>La fenêtre</h2>
+<figure><img src="/docs-img/panels.webp" alt="NotepadEX avec le panneau Dossier en tant qu’espace de travail à gauche, deux documents dans des onglets, le Plan du document et la Liste des fonctions à droite et la barre d’état en bas"><figcaption>La fenêtre de NotepadEX avec des panneaux ancrés des deux côtés.</figcaption></figure>
+<table>
+<thead><tr><th>Élément</th><th>Rôle</th></tr></thead>
+<tbody>
+<tr><td>Barre de titre</td><td>Le nom et le chemin du fichier, les boutons de la fenêtre et, au milieu, le champ de recherche de la <a href="/docs/customize/title-bar-and-palette/">palette de commandes</a> (<kbd>Ctrl+Shift+P</kbd>).</td></tr>
+<tr><td>Barre de menus</td><td>Fichier, Édition, Recherche, Affichage, Encodage, Langage, Paramètres, Outils, Macro, Exécution, Modules d’extension, Extensions, Documents et <b>?</b> (aide). Appuyez sur <kbd>Alt</kbd> ou <kbd>F10</kbd> pour l’atteindre au clavier.</td></tr>
+<tr><td>Barre d’outils</td><td>Les commandes courantes sous forme d’icônes. Sa taille, son jeu d’icônes et sa couleur se règlent dans <b>Préférences &gt; Barre d’outils</b>.</td></tr>
+<tr><td>Barre d’onglets</td><td>Un onglet par document ouvert. Une icône de disque rouge signale des modifications non enregistrées. Faites un clic droit sur un onglet pour son <a href="/docs/files/windows-and-tabs/">menu d’onglet</a>.</td></tr>
+<tr><td>Éditeur</td><td>Le texte, avec des marges pour les numéros de ligne, les signets, les modifications git, les points d’arrêt et le repli.</td></tr>
+<tr><td>Panneaux</td><td>Dossier en tant qu’espace de travail, Commutateur de documents, Liste des fonctions, Plan du document, Git, Terminal, résultats de recherche et d’autres. Ils s’ancrent sur n’importe quel côté ou flottent. Voir <a href="/docs/files/workspace-and-projects/">Espace de travail et projets</a>.</td></tr>
+<tr><td>Barre d’état</td><td>Le langage, le serveur de langage, la longueur et le nombre de lignes, la position du curseur, le type de fin de ligne, l’encodage et INS/OVR.</td></tr>
+</tbody>
+</table>
+
+<h2>Ouvrir, enregistrer et fermer</h2>
+<table>
+<thead><tr><th>Pour</th><th>Utilisez</th></tr></thead>
+<tbody>
+<tr><td>Créer un nouveau document</td><td><b>Fichier &gt; Nouveau</b>, <kbd>Ctrl+N</kbd>, ou double-cliquez sur la partie vide de la barre d’onglets</td></tr>
+<tr><td>Ouvrir des fichiers</td><td><b>Fichier &gt; Ouvrir</b>, <kbd>Ctrl+O</kbd>, ou déposez des fichiers sur la fenêtre</td></tr>
+<tr><td>Ouvrir un dossier</td><td><b>Fichier &gt; Ouvrir le dossier en tant qu’espace de travail</b>, ou déposez un dossier sur la fenêtre</td></tr>
+<tr><td>Enregistrer</td><td><b>Fichier &gt; Enregistrer</b>, <kbd>Ctrl+S</kbd> ; <b>Enregistrer sous</b> <kbd>Ctrl+Alt+S</kbd> ; <b>Enregistrer tout</b> <kbd>Ctrl+Shift+S</kbd></td></tr>
+<tr><td>Fermer</td><td><b>Fichier &gt; Fermer</b>, <kbd>Ctrl+W</kbd>, ou le × de l’onglet ; <b>Fermer tout</b> <kbd>Ctrl+Shift+W</kbd></td></tr>
+<tr><td>Rouvrir le dernier onglet fermé</td><td><kbd>Ctrl+Shift+T</kbd></td></tr>
+<tr><td>Recharger depuis le disque</td><td><b>Fichier &gt; Recharger depuis le disque</b>, <kbd>Ctrl+R</kbd></td></tr>
+<tr><td>Ouvrir un fichier récent</td><td>La liste en bas du menu Fichier (<b>Préférences &gt; Historique des fichiers récents</b> fixe leur nombre)</td></tr>
+</tbody>
+</table>
+<div class="os">
+<div data-os="windows,mac,linux" data-label="Bureau">
+<p>Les fichiers sont lus et enregistrés directement sur le disque. Quand un autre programme modifie un fichier ouvert, NotepadEX demande s’il faut le recharger (<b>Préférences &gt; Divers</b> permet de le recharger sans rien demander).</p>
+</div><!-- /panel -->
+<div data-os="web">
+<p>Un navigateur ne peut pas enregistrer dans vos dossiers. <b>Fichier &gt; Ouvrir</b> affiche le sélecteur de fichiers du navigateur et charge les fichiers dans l’application, et <b>Enregistrer</b> vous rend le fichier sous forme de téléchargement. Dans une application de l’écran d’accueil sur iPhone ou iPad, Enregistrer ouvre la feuille de partage, où <b>Enregistrer dans Fichiers</b> le place dans un dossier. Les documents ouverts eux-mêmes sont conservés dans le navigateur d’une visite à l’autre.</p>
+</div><!-- /panel -->
+</div><!-- /os -->
+
+<h2>Votre travail est conservé d’un lancement à l’autre</h2>
+<p>Quitter NotepadEX ne pose aucune question sur les modifications non enregistrées. Chaque document ouvert, enregistré ou non, revient au démarrage suivant avec son curseur et son encodage, comme l’instantané de session de Notepad++. Le texte non enregistré vit dans la session, et non dans vos fichiers, jusqu’à ce que vous l’enregistriez. Pour que la question vous soit posée, désactivez <b>Activer instantané de la session et sauvegarde périodique</b> dans <b>Préférences &gt; Sauvegarde</b>. Voir <a href="/docs/files/sessions-and-backup/">Sessions et sauvegarde</a>.</p>
+
+<h2>Tout trouver avec la palette de commandes</h2>
+<p>Appuyez sur <kbd>Ctrl+Shift+P</kbd> ou cliquez dans le champ de recherche de la barre de titre. Tapez une partie d’une commande, comme <code>upper</code> pour <b>Convert Case to UPPERCASE</b>, ou une partie d’un paramètre, comme <code>blink</code>, puis appuyez sur <kbd>Enter</kbd>. Sans <code>&gt;</code>, la palette bascule entre les documents ouverts ; <code>:</code> va à une ligne, <code>@</code> à un symbole du document et <code>?</code> liste tous les modes.</p>
+<figure><img src="/docs-img/command-palette.webp" alt="La palette de commandes dans la barre de titre, qui filtre les commandes à mesure que l’on tape conv up, avec Edit: Convert Case to UPPERCASE sélectionné"><figcaption>La palette exécute n’importe quelle commande de menu par son nom et affiche son raccourci.</figcaption></figure>
+
+<h2>Les raccourcis sur Mac</h2>
+<p>Les menus et le Gestionnaire de raccourcis clavier affichent les raccourcis avec <kbd>Ctrl</kbd>, comme sous Windows et Linux. Sur Mac, ces raccourcis utilisent la touche Contrôle. Le presse-papiers suit aussi l’habitude du Mac : <kbd>⌘C</kbd>, <kbd>⌘X</kbd> et <kbd>⌘V</kbd> copient, coupent et collent. Modifiez n’importe quel raccourci dans <a href="/docs/customize/keyboard-shortcuts/">Paramètres &gt; Gestionnaire de raccourcis clavier</a>.</p>
+
+<h2>Et ensuite</h2>
+<ul>
+<li>Choisissez une apparence dans <a href="/docs/customize/dark-mode-and-styles/">Mode sombre et styles</a>.</li>
+<li>Découvrez les <a href="/docs/editing/multiple-cursors/">curseurs multiples</a> et la fonction <a href="/docs/search/find-and-replace/">rechercher et remplacer</a>.</li>
+<li>Ouvrez un dossier de projet et activez les <a href="/docs/code/language-servers/">serveurs de langage</a>.</li>
+</ul>

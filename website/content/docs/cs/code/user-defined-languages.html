@@ -1,0 +1,26 @@
+<!--
+title: Uživatelem definované syntaxe
+seo: Uživatelem definované syntaxe (UDL) v NotepadEX
+description: Definujte v NotepadEX vlastní jazyk pro zvýrazňování a sbalování v dialogu Uživatelsky definovaná syntaxe, nebo importujte existující soubory UDL z Notepad++.
+-->
+<p>Uživatelem definovaná syntaxe (UDL) je jazyk, který si popíšete sami: jeho klíčová slova, značky komentářů, čísla, operátory, oddělovače a slova pro sbalování, každé s vlastní barvou. NotepadEX čte a zapisuje stejné soubory UDL 2.1 jako Notepad++, takže stovky jazyků ze <a href="https://github.com/notepad-plus-plus/userDefinedLanguages">sbírky UDL pro Notepad++</a> fungují tak, jak jsou.</p>
+
+<h2>Definice jazyka</h2>
+<ol class="steps" data-howto="Definice uživatelské syntaxe v NotepadEX">
+<li>Zvolte <b>Syntaxe &gt; Uživatelem definovaná syntaxe &gt; Definovat vlastní syntaxi</b>.</li>
+<li>Klikněte na <b>Vytvořit novou</b> a pojmenujte jazyk.</li>
+<li>Do pole <b>Přípona</b> zapište přípony souborů, pro které je určen, oddělené mezerami, například <code>conf cfg</code>.</li>
+<li>Vyplňte čtyři karty: <b>Složka &amp; Výchozí</b> (výchozí styl a slova, která otevírají a zavírají sbalitelný blok), <b>Seznamy klíčových slov</b> (až osm skupin klíčových slov), <b>Komentáře &amp; Číslice</b> (řádkové a blokové komentáře, formáty čísel) a <b>Operátory &amp; Oddělovače</b> (operátory a až osm druhů ohraničeného textu, například řetězce).</li>
+<li>Kliknutím na <b>Návrhář</b> vedle každého seznamu nastavíte jeho písmo a barvy.</li>
+</ol>
+<p>Změny se okamžitě projeví v otevřených dokumentech v daném jazyce. Jazyk se uloží do složky <code>userDefineLangs</code> ve složce nastavení a objeví se dole v menu Syntaxe.</p>
+
+<h2>Import a export</h2>
+<ul>
+<li><b>Import</b> v dialogu načte soubor UDL .xml. Soubory .xml můžete také zkopírovat do složky, kterou otevře <b>Syntaxe &gt; Uživatelem definovaná syntaxe &gt; Otevřít složku s uživatelsky definovanými syntaxemi</b>.</li>
+<li><b>Export</b> uloží vybraný jazyk jako soubor ke sdílení.</li>
+<li><b>Přejmenovat</b>, <b>Odstranit</b> a <b>Uložit jako</b> spravují seznam.</li>
+</ul>
+
+<h2>Tmavý režim</h2>
+<p>UDL má vlastní barvy, které se mohou hodit jen ke světlému, nebo jen k tmavému pozadí. Zaškrtněte u pozadí stylu <b>Průhledné</b> a prosvítne pozadí motivu.</p>

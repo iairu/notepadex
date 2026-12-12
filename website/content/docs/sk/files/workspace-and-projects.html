@@ -1,0 +1,48 @@
+<!--
+title: Priečinok ako pracovný priestor a panely projektu
+nav: Pracovný priestor a projekty
+seo: Priečinok ako pracovný priestor a panely projektu
+description: Otvorte v NotepadEX priečinok ako pracovný priestor a prezerajte, vytvárajte, premenúvajte a mažte súbory, alebo zoskupte súbory odkiaľkoľvek v paneli projektu.
+-->
+<p>NotepadEX má dva spôsoby, ako mať súbory projektu poruke. <b>Priečinok ako pracovný priestor</b> zobrazuje priečinky na disku ako strom. Tri <b>Panely projektu</b> obsahujú pracovné priestory: zoznamy súborov, ktoré si zostavíte sami, nech sú súbory kdekoľvek.</p>
+<figure><img src="/docs-img/panel-workspace-map.webp" alt="Panel Priečinok ako pracovný priestor s priečinkami a súbormi projektu vľavo od editora"><figcaption>Panel Priečinok ako pracovný priestor.</figcaption></figure>
+
+<h2>Otvorenie priečinka ako pracovného priestoru</h2>
+<div class="os">
+<div data-os="windows,mac,linux" data-label="Desktop">
+<ol class="steps" data-howto="Otvorte priečinok ako pracovný priestor v NotepadEX">
+<li>Zvoľte <b>Súbor &gt; Otvoriť priečinok ako pracovný priestor...</b>, alebo pustite priečinok na okno.</li>
+<li>Vyberte priečinok. Otvorí sa panel <b>Priečinok ako pracovný priestor</b> s jeho stromom.</li>
+<li>Dvojitým kliknutím otvoríte súbor. Ďalšie priečinky otvoríte rovnako: každý sa stane ďalším koreňom stromu.</li>
+</ol>
+<p>Z terminálu urobí to isté <code>notepadex -openFoldersAsWorkspace ~/src/app</code>. Kliknite pravým tlačidlom na kartu a zvoľte <b>Otvoriť v &gt; Otvoriť priečinok súboru ako pracovný priestor</b>, ak chcete pridať priečinok daného súboru.</p>
+</div><!-- /panel -->
+<div data-os="web" data-label="Webová aplikácia">
+<p>Webová aplikácia nemôže čítať priečinky vo vašom počítači, preto tam Priečinok ako pracovný priestor nie je k dispozícii. Jednotlivé súbory namiesto toho otvárajte cez <b>Súbor &gt; Otvoriť...</b>.</p>
+</div><!-- /panel -->
+</div><!-- /os -->
+<p>Či sa priečinok pustený na okno otvorí ako pracovný priestor alebo sa otvoria všetky jeho súbory, nastavíte v <b>Nastavenia &gt; Predvoľby &gt; Predvolený priečinok</b>.</p>
+
+<h2>Vytváranie, premenovanie a mazanie súborov</h2>
+<p>Panel v Notepad++ slúži iba na prezeranie. V NotepadEX kliknite pravým tlačidlom na priečinok alebo súbor v strome a máte k dispozícii:</p>
+<ul>
+<li><b>New File...</b> a <b>New Folder...</b>, ktoré sa vytvoria v priečinku, na ktorý ste klikli;</li>
+<li><b>Rename...</b> a <b>Delete</b> (súbor otvorený v karte sa premenuje spolu s ňou);</li>
+<li><b>Copy Path</b> a <b>Copy File Name</b>;</li>
+<li><b>Open Terminal Here</b>, ktoré otvorí <a href="/docs/code/terminal/">terminál</a> v danom priečinku;</li>
+<li><b>Reveal in File Manager</b>, ktoré ho ukáže v Prieskumníkovi, Finderi alebo vo vašom správcovi súborov.</li>
+</ul>
+<p>V repozitári gitu sú názvy zafarbené podľa svojho <a href="/docs/code/git/">stavu v gite</a>, ako v Zede a VS Code. Symbolické odkazy sa sledujú, iba ak to povoľuje <b>Predvoľby &gt; Rôzne</b>.</p>
+
+<h2>Panely projektu</h2>
+<p><b>Zobraziť &gt; Projekt &gt; Panel projektu 1</b> (2 a 3 fungujú rovnako) otvorí panel, ktorý obsahuje jeden súbor pracovného priestoru vo formáte Notepad++, takže pracovné priestory vytvorené v Notepad++ sa otvoria bez zmien.</p>
+<ul>
+<li>Ponuka <b>Pracovný priestor</b> panela obsahuje <b>Nový pracovný priestor</b>, <b>Otvoriť pracovný priestor...</b>, <b>Obnoviť pracovný priestor</b>, <b>Uložiť</b>, <b>Uložiť ako...</b>, <b>Uložiť kópiu ako...</b> a <b>Pridať nový projekt</b>.</li>
+<li>Kliknite pravým tlačidlom na projekt alebo priečinok v ňom a máte k dispozícii <b>Pridať priečinok</b>, <b>Pridať súbory...</b>, <b>Pridať súbory z priečinka...</b>, <b>Add Current Document</b>, <b>Premenovať</b>, <b>Posunúť nahor</b>, <b>Posunúť nadol</b> a <b>Odstrániť</b>.</li>
+<li>Priečinky v projekte sú iba skupiny: nemusia zodpovedať priečinkom na disku.</li>
+</ul>
+<div class="callout warn"><p>Na Windowse sa NotepadEX opýta predtým, ako otvorí súbor pracovného priestoru na sieťovom zdieľanom priečinku (<code>\\server\share</code>), pretože jeho otvorenie vás na daný server prihlási. Pozrite si <a href="/docs/files/sessions-and-backup/#network-paths">Sieťové cesty</a>.</p></div>
+
+<h2>Ostatné panely</h2>
+<p>Priečinok ako pracovný priestor a Panely projektu stoja vedľa panelov <b>Zoznam dokumentov</b>, <b>Mapa dokumentu</b>, <b>Zoznam funkcií</b>, <b>História schránky</b> a <b>Panel ASCII znakov</b>. Všetky sa ukotvujú na ktorúkoľvek stranu okna alebo plávajú; pozrite si <a href="/docs/files/windows-and-tabs/#panels">Panely</a>.</p>
+<figure><img src="/docs-img/panel-document-list.webp" alt="Panel Zoznam dokumentov s otvorenými dokumentmi, ich názvami a príponami"><figcaption>Panel Zoznam dokumentov.</figcaption></figure>

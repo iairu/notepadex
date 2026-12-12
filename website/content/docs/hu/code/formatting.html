@@ -1,0 +1,31 @@
+<!--
+title: Kód formázása
+nav: Formázás
+seo: Kód formázása Prettierrel és formázókkal
+description: Dokumentumok formázása Prettierrel, a nyelvi szerverrel vagy egy formázóval, például rustfmt, gofmt, black vagy clang-format, kérésre vagy minden mentéskor.
+-->
+<p>A <b>Szerkesztés &gt; Format &gt; Format Document</b> az egész fájlt formázza, a <b>Format Selection</b> csak a kijelölést. A <b>Format on Save</b> minden mentéskor formáz. A NotepadEX megkeresi Önnek a formázót, ahogy a Zed is.</p>
+<figure><img src="/docs-img/format-prettier.webp" alt="Egy JavaScript-fájl egy sorba írt objektummal és függvénnyel, a Prettierrel való formázás előtt"><figcaption>Egy JavaScript-fájl, mielőtt a Prettier formázza.</figcaption></figure>
+
+<h2>Melyik formázó fut</h2>
+<p>Alapértelmezés szerint (<code>"formatter": "auto"</code>) a NotepadEX sorban ezeket próbálja:</p>
+<ol>
+<li>A <b>Prettiert</b> az általa formázott nyelvekhez: JavaScript, TypeScript, JSON, CSS, SCSS, HTML, Markdown, YAML, GraphQL és továbbiak. A projekt saját Prettierét (<code>node_modules/.bin/prettier</code>), a <code>PATH</code> változóban lévőt használja, vagy első alkalommal npm-mel telepíti. A projektben lévő Prettier-konfigurációs fájlt figyelembe veszi.</li>
+<li>A fájl <b>nyelvi szerverét</b>, ha az tud formázni.</li>
+<li>Egy a számítógépén talált <b>formázóprogramot</b>, például a rustfmt, gofmt, ruff vagy black, clang-format, shfmt, stylua vagy taplo programot.</li>
+</ol>
+
+<h2>Formázó kiválasztása: settings.json</h2>
+<p>A formázás a Zed <code>settings.json</code> formátumát használja, így egy Zedhez beállított projekt változtatás nélkül működik. A <b>Szerkesztés &gt; Format &gt; Edit Project Settings</b> a projekt <code>.zed/settings.json</code> fájlját nyitja meg, az <b>Edit Global Settings</b> pedig a beállításmappa <code>settings.json</code> fájlját. A projekt fájlja élvez elsőbbséget.</p>
+<pre><code>{
+  "format_on_save": "on",
+  "formatter": "auto",
+  "languages": {
+    "Python": { "formatter": { "external": { "command": "black", "arguments": ["-q", "-"] } } },
+    "Rust": { "formatter": "language_server" },
+    "TypeScript": { "formatter": "prettier" }
+  }
+}</code></pre>
+<p>A <code>"formatter"</code> értéke <code>"auto"</code>, <code>"language_server"</code>, <code>"prettier"</code>, egy külső parancs (a szöveget a szabványos bemenetén kapja, és az argumentumaiban a <code>{buffer_path}</code> a fájl elérési útja), vagy ezek listája, amelyeket egymás után futtat.</p>
+<p>A formázás egyetlen visszavonási lépés: a <kbd>Ctrl+Z</kbd> visszavonja.</p>
+<div class="callout"><p>A formázáshoz az asztali program kell; a webalkalmazásban nincsenek formázók.</p></div>

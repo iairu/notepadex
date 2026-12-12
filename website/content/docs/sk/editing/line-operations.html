@@ -1,0 +1,66 @@
+<!--
+title: Operácie s riadkami a textové nástroje
+nav: Operácie s riadkami
+seo: Triedenie, duplikovanie a spájanie riadkov
+description: Textové nástroje ponuky Úpravy v NotepadEX: triedenie a duplicitné riadky, presun a spájanie riadkov, veľkosť písmen, komentáre, medzery, dátumy a hashe.
+-->
+<p>Ponuka Úpravy obsahuje nástroje, ktoré menia text hromadne. Väčšina z nich pracuje s vybranými riadkami, alebo s celým dokumentom, keď nie je nič vybrané. Každá zmena je jeden krok funkcie <b>Späť</b> (<kbd>Ctrl+Z</kbd>).</p>
+
+<h2>Operácie s riadkami</h2>
+<p><b>Úpravy &gt; Operácie s riadkom</b>:</p>
+<table>
+<thead><tr><th>Príkaz</th><th>Klávesy</th><th>Čo robí</th></tr></thead>
+<tbody>
+<tr><td>Duplikovať aktuálny riadok</td><td><kbd>Ctrl+D</kbd></td><td>Skopíruje riadok alebo výber pod seba</td></tr>
+<tr><td>Posunúť aktuálny riadok nahor / nadol</td><td><kbd>Ctrl+Shift+Up</kbd> / <kbd>Down</kbd></td><td>Presunie riadok alebo vybrané riadky</td></tr>
+<tr><td>Rozdeliť riadky</td><td><kbd>Ctrl+I</kbd></td><td>Zalomí vybrané riadky na hranici nastavenej v <b>Predvoľby &gt; Okraje a ohraničenia</b></td></tr>
+<tr><td>Spojiť riadky</td><td><kbd>Ctrl+J</kbd></td><td>Spojí vybrané riadky do jedného</td></tr>
+<tr><td>Vložiť prázdny riadok nad / pod aktuálny</td><td><kbd>Ctrl+Alt+Enter</kbd> / <kbd>Ctrl+Alt+Shift+Enter</kbd></td><td>Pridá prázdny riadok bez posunutia textu</td></tr>
+<tr><td>Odstrániť duplicitné riadky</td><td></td><td>Z každého riadka, ktorý sa vyskytuje viackrát, ponechá prvý</td></tr>
+<tr><td>Odstrániť po sebe idúce duplicitné riadky</td><td></td><td>Odstráni opakovania, ktoré nasledujú hneď za sebou</td></tr>
+<tr><td>Odstrániť prázdne riadky</td><td></td><td>Aj variant pre riadky, ktoré obsahujú iba medzery a tabulátory</td></tr>
+<tr><td>Usporiadať riadky opačne, Náhodné poradie riadkov</td><td></td><td>Obráti poradie riadkov alebo ich zamieša</td></tr>
+<tr><td>Usporiadať riadky</td><td></td><td>Vzostupne alebo zostupne: lexikograficky, bez ohľadu na veľkosť písmen, podľa jazykového prostredia, ako celé čísla, ako desatinné čísla s čiarkou alebo bodkou, alebo podľa dĺžky</td></tr>
+</tbody>
+</table>
+<p>So stĺpcovým výberom príkazy na triedenie usporiadajú riadky podľa textu vnútri stĺpca.</p>
+
+<h2>Veľkosť písmen</h2>
+<p><b>Úpravy &gt; Konverzia znakov</b>: VEĽKÉ PÍSMENÁ (<kbd>Ctrl+Shift+U</kbd>), malé písmená (<kbd>Ctrl+U</kbd>), Prvý Znak Slova Veľký (<kbd>Alt+U</kbd>), Prvý znak vety veľký (<kbd>Ctrl+Alt+U</kbd>), iNVERZNÁ a NÁhoDná. Varianty <i>(Ostatné bez zmeny)</i> menia iba prvé písmeno každého slova alebo vety a ostatné písmená nechajú tak.</p>
+
+<h2>Komentáre</h2>
+<p><b>Úpravy &gt; Zakomentovať/Odkomentovať</b> používa značky komentárov jazyka dokumentu:</p>
+<ul>
+<li><b>Zakomentovať/Odkomentovať riadok</b> (<kbd>Ctrl+Q</kbd>) zakomentuje alebo odkomentuje vybrané riadky.</li>
+<li><b>Zakomentovať riadok</b> (<kbd>Ctrl+K</kbd>) a <b>Odkomentovať riadok</b> (<kbd>Ctrl+Shift+K</kbd>).</li>
+<li><b>Zakomentovať blok textu</b> (<kbd>Ctrl+Shift+Q</kbd>) obalí výber blokovým komentárom, napríklad <code>/* */</code>, a <b>Odkomentovať blok textu</b> ho odstráni.</li>
+</ul>
+
+<h2>Medzery, odsadenie a konce riadkov</h2>
+<ul>
+<li><b>Úpravy &gt; Operácie s prázdnym znakom</b>: odstránenie koncových medzier, úvodných medzier alebo oboch, nahradenie koncov riadkov medzerami, tabulátorov medzerami a medzier tabulátormi (všetkých alebo iba úvodných).</li>
+<li><b>Úpravy &gt; Odsadiť</b>: zväčší (<kbd>Tab</kbd>) alebo zmenší (<kbd>Shift+Tab</kbd>) odsadenie vybraných riadkov. Veľkosť odsadenia a voľbu tabulátorov či medzier nastavíte pre každý jazyk v <b>Predvoľby &gt; Odsadenie</b>.</li>
+<li><b>Úpravy &gt; EOL konverzia</b>: Windows (CR LF), Unix (LF) alebo Macintosh (CR). Pozrite si <a href="/docs/editing/encodings-and-line-endings/">Kódovania a konce riadkov</a>.</li>
+</ul>
+
+<h2>Vkladanie a kopírovanie</h2>
+<ul>
+<li><b>Úpravy &gt; Prilepiť &gt; Dátum čas</b>: krátky, dlhý alebo vo formáte, ktorý nastavíte v <b>Predvoľby &gt; Viac inštancií a dátum</b>.</li>
+<li><b>Úpravy &gt; Skopírovať do schránky</b>: úplná cesta aktuálneho súboru, jeho názov alebo priečinok, alebo názvy či cesty všetkých otvorených súborov.</li>
+<li><b>Úpravy &gt; Prilepiť špeciálne</b>: prilepí HTML alebo RTF podobu obsahu schránky a skopíruje, vystrihne alebo prilepí text so znakmi NUL.</li>
+<li><b>Úpravy &gt; História schránky</b> otvorí panel s textami, ktoré ste skopírovali; dvojitým kliknutím text prilepíte.</li>
+<li><b>Úpravy &gt; Panel ASCII znakov</b> otvorí tabuľku kódov ASCII; dvojitým kliknutím na znak ho vložíte.</li>
+</ul>
+
+<h2>S vybraným textom</h2>
+<p><b>Úpravy &gt; Vybraný text</b> otvorí vybraný názov súboru, otvorí jeho priečinok, vyhľadá vybraný text na webe (stránku určuje <b>Predvoľby &gt; Vyhľadávač</b>) alebo výber začierni znakmi █ (s <kbd>Shift</kbd> znakmi ●).</p>
+
+<h2>Iba na čítanie</h2>
+<p><b>Úpravy &gt; Read-Only in NotepadEX</b> zabráni zmenám v aktuálnom dokumente alebo vo všetkých. <b>Atribút 'Iba na čítanie' vo Windowse</b> nastaví atribút súboru na disku.</p>
+
+<h2>Hashe a kódovania</h2>
+<ul>
+<li><b>Nástroje &gt; MD5</b>, <b>SHA-1</b>, <b>SHA-256</b> a <b>SHA-512</b> vytvoria odtlačok textu, ktorý napíšete, súborov alebo výberu (skopíruje sa do schránky).</li>
+<li><b>Doplnky &gt; MIME Tools</b> kóduje a dekóduje Base64, Quoted-printable a URL a dekóduje SAML.</li>
+<li><b>Doplnky &gt; Converter</b> prevádza ASCII na šestnástkovú sústavu a späť a jeho Conversion Panel zobrazí hodnotu v desiatkovej, šestnástkovej, osmičkovej a dvojkovej sústave a ako znak.</li>
+</ul>

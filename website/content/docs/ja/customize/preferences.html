@@ -1,0 +1,61 @@
+<!--
+title: 環境設定
+seo: 環境設定: どんな設定も見つけて変更する
+description: NotepadEX の環境設定ウィンドウ: Notepad++ のすべてのページに加え、Title Bar、MCP Server、Integrations、設定の検索、設定の保存場所について説明します。
+-->
+<p><b>設定 &gt; 環境設定...</b> には、Notepad++ と同じページと設定が同じ順序で並び、さらに NotepadEX が追加した機能のページがあります。検索欄で設定を名前から探せ、コマンドパレットから特定の設定に直接移動することもできます。</p>
+<figure><img src="/docs-img/prefs-general.webp" alt="環境設定ウィンドウ。左に Search settings 欄とページの一覧、右に言語、ステータスバー、メニュー、ダイアログのフォントがある全般設定ページ"><figcaption>環境設定ウィンドウ。</figcaption></figure>
+
+<h2 id="find">設定を探す</h2>
+<ul>
+<li>左上の <b>Search settings</b> に入力します。ラベルに入力した文字列を含む設定があるページだけが一覧に残ります。</li>
+<li>または <kbd>Ctrl+Shift+P</kbd> を押して、<code>&gt;pref</code> と単語を入力します。たとえば <code>&gt;pref blink</code> です。すべてのページのすべての項目が、<b>Preferences: ページ: 設定</b> の形でコマンドパレットにあります。</li>
+</ul>
+<figure><img src="/docs-img/palette-settings.webp" alt="pref blink に一致する設定を一覧表示したコマンドパレット。Preferences: Editing 1: Caret Settings: Blink rate などがある"><figcaption>コマンドパレットの設定。</figcaption></figure>
+<p>そこで設定を選ぶと、環境設定がそのページで開き、項目に印が付きます。</p>
+<figure><img src="/docs-img/palette-setting-jump.webp" alt="環境設定の編集画面 1 ページ。点滅の速さのスライダーが赤枠で囲まれている"><figcaption>選んだ設定が枠で示されます。</figcaption></figure>
+
+<h2 id="pages">ページ</h2>
+<table>
+<thead><tr><th>ページ</th><th>設定する内容</th></tr></thead>
+<tbody>
+<tr><td>全般設定</td><td>表示言語、メニューバー、ステータスバー、ダイアログのフォント</td></tr>
+<tr><td>ツールバー</td><td>表示・非表示、アイコンセットとサイズ、色</td></tr>
+<tr><td>タブバー</td><td>縦表示や多段表示のタブ、閉じるボタンとピンボタン、挙動</td></tr>
+<tr><td>Title Bar</td><td>NotepadEX 独自のタイトルバーかシステムのタイトルバーか、そしてコマンドパレット（NotepadEX）</td></tr>
+<tr><td>編集画面 1、編集画面 2</td><td>現在行、キャレット、行折り返し、一括編集、スクロール、非表示文字</td></tr>
+<tr><td>ダークモード</td><td>ライト、ダーク、システム設定に従う、そして色調</td></tr>
+<tr><td>余白部/枠線/ガイド線</td><td>行番号、ブックマーク、折り畳みのスタイル、縦のガイド線、余白</td></tr>
+<tr><td>新規文書</td><td>新しい文書の改行コード、エンコード、言語</td></tr>
+<tr><td>既定のディレクトリ</td><td>開くと保存の開始フォルダー、ドロップしたフォルダーの扱い</td></tr>
+<tr><td>ファイル履歴</td><td>最近使ったファイルの件数と表示方法</td></tr>
+<tr><td>ファイルの関連付け</td><td>NotepadEX で開くファイルの種類（Windows）</td></tr>
+<tr><td>言語メニュー</td><td>言語メニュー、言語ごとのタブの設定</td></tr>
+<tr><td>インデント</td><td>タブ幅、タブかスペースか、自動インデント（言語ごと）</td></tr>
+<tr><td>強調表示</td><td>スマート強調表示と対応するタグ</td></tr>
+<tr><td>印刷</td><td>行番号、色、余白、ヘッダーとフッター（<a href="/docs/files/printing/">印刷</a>を参照）</td></tr>
+<tr><td>検索</td><td>検索ダイアログの動作と検索結果</td></tr>
+<tr><td>自動バックアップ</td><td>セッション、スナップショット、バックアップ（<a href="/docs/files/sessions-and-backup/">セッションとバックアップ</a>を参照）</td></tr>
+<tr><td>自動補完</td><td>単語と関数の補完、括弧と引用符の自動挿入</td></tr>
+<tr><td>複数起動、日時書式</td><td>ウィンドウを 1 つにするか複数にするか、カスタムの日付形式</td></tr>
+<tr><td>区切り記号</td><td>選択に使う単語構成文字と区切り記号</td></tr>
+<tr><td>パフォーマンス</td><td>大きなファイルでの機能制限</td></tr>
+<tr><td>クラウド、ハイパーリンク</td><td>クラウド上の設定と、クリックできるリンク</td></tr>
+<tr><td>検索エンジン</td><td><b>インターネットで検索する</b> で使うエンジン</td></tr>
+<tr><td>MCP Server</td><td>Claude やその他の AI アシスタント用のサーバー（NotepadEX。<a href="/docs/integrations/claude-mcp/">Claude</a> を参照）</td></tr>
+<tr><td>Integrations</td><td>AI アシスタント、GitHub Gist、チャットの Webhook、Dropbox を 1 か所に（NotepadEX。<a href="/docs/integrations/">Integrations</a> を参照）</td></tr>
+<tr><td>その他</td><td>ファイル変更の検出、ビューの切り替え、文書マップなど</td></tr>
+</tbody>
+</table>
+<p>ほとんどの設定は、変更するとすぐに反映されます。</p>
+<figure><img src="/docs-img/prefs-editing-1.webp" alt="環境設定の編集画面 1 ページ。現在行の表示、キャレットの設定、行折り返し、エディターのオプションがある"><figcaption>環境設定 &gt; 編集画面 1。</figcaption></figure>
+
+<h2 id="settings-folder">設定の保存場所</h2>
+<p>設定は、設定フォルダー内の Notepad++ のファイル（<code>config.xml</code>、<code>shortcuts.xml</code>、<code>stylers.xml</code> など）に保存されます。</p>
+<div class="os">
+<div data-os="windows" data-label="Windows"><p><code>%APPDATA%\NotepadEX</code></p></div><!-- /panel -->
+<div data-os="mac" data-label="macOS"><p><code>~/Library/Application Support/NotepadEX</code></p></div><!-- /panel -->
+<div data-os="linux" data-label="Linux"><p><code>~/.config/notepadex</code></p></div><!-- /panel -->
+<div data-os="web" data-label="Web アプリ"><p><code>notepadex.com</code> のブラウザーのストレージ。サイトのデータを消去すると設定はリセットされます。</p></div><!-- /panel -->
+</div><!-- /os -->
+<p>USB メモリなど別の場所に設定を保存するには、<code>-settingsDir="path"</code> を付けて NotepadEX を起動するか、環境変数 <code>NOTEPADEX_CONFIG_DIR</code> を設定します。</p>

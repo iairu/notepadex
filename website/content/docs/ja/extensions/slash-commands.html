@@ -1,0 +1,17 @@
+<!--
+title: スラッシュコマンド
+seo: 拡張機能のスラッシュコマンドを実行する
+description: Zed 拡張機能のスラッシュコマンドを NotepadEX のコマンドパレットから実行できます。引数の補完に対応し、出力はキャレット位置に挿入されます。
+-->
+<p>Zed 拡張機能の中には<b>スラッシュコマンド</b>を備えたものがあります。<code>/docs</code> や <code>/fetch</code> のような、テキストを生成する小さなコマンドです。Zed ではアシスタントのために実行されますが、NotepadEX では直接実行して、その出力を文書に挿入します。</p>
+<figure><img src="/docs-img/slash-commands.webp" alt="コマンドパレットに /echo al と入力され、引数の補完候補として alpha が表示されている"><figcaption>引数の補完が表示されたスラッシュコマンド。</figcaption></figure>
+
+<h2>スラッシュコマンドを実行する</h2>
+<ol class="steps" data-howto="NotepadEX で拡張機能のスラッシュコマンドを実行する">
+<li><kbd>Ctrl+Shift+P</kbd> を押して <code>&gt;</code> を <code>/</code> に置き換えるか、<b>Extensions &gt; Slash Commands...</b> を選びます。パレットに、有効な拡張機能のスラッシュコマンドが一覧表示されます。</li>
+<li>コマンドを選ぶか名前を入力し、続けて引数を入力します。拡張機能が引数の補完を提供している場合は、入力中に候補が表示されます。矢印キーで選び、<kbd>Tab</kbd> または <kbd>Enter</kbd> で確定します。</li>
+<li><kbd>Enter</kbd> を押すと実行されます。出力はキャレット位置に挿入され、1 回の操作として元に戻せます。</li>
+</ol>
+<p>スラッシュコマンドは拡張機能の WebAssembly コードの中で実行され、インターネットから情報を取得するものもあります。実行中はステータス行にその旨が表示されます。</p>
+<p>スラッシュコマンドを持つ拡張機能は <a href="/docs/extensions/zed-extensions/">Extensions Manager</a> で探せます。検索欄の横のドロップダウンで <b>slash-commands</b> を選んでください。</p>
+<div class="callout"><p>スラッシュコマンドを使うにはデスクトップ版が必要です。パレットのその他のモードについては、<a href="/docs/customize/title-bar-and-palette/">タイトルバーとコマンドパレット</a>で説明しています。</p></div>

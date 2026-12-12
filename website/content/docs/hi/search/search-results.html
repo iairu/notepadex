@@ -1,0 +1,37 @@
+<!--
+title: खोज परिणाम पैनल
+nav: खोज परिणाम
+seo: NotepadEX में खोज परिणाम पैनल के साथ काम करें
+description: NotepadEX का खोज परिणाम पैनल इस्तेमाल करें: F4 से मिलानों के बीच जाएँ, परिणामों में खोजें, लाइनें या पाथ कॉपी करें, फ़ाइलें खोलें, फ़ोल्ड करें और पिछली खोजें रखें।
+-->
+<p>सब खोजें, फ़ाईलों मे खोजें और Find in Projects अपने मिलान खोज परिणाम पैनल में सूचीबद्ध करते हैं, जो एडिटर के नीचे डॉक होता है। हर खोज एक ब्लॉक होती है जिसमें खोज का टेक्स्ट और मिलानों की संख्या होती है, फिर हर फ़ाइल अपनी मिलती लाइनों के साथ।</p>
+<figure><img src="/docs-img/find-in-results.webp" alt="खोज परिणाम पैनल, जिसके ऊपर Find in search results डायलॉग खुला है, जिसमें Search only in found lines, मिलान विकल्प और खोज मोड हैं"><figcaption>परिणामों के अंदर खोजना।</figcaption></figure>
+
+<h2>मिलानों पर जाएँ</h2>
+<ul>
+<li>किसी लाइन पर डबल-क्लिक करने से फ़ाइल वहीं खुलती है, मिलान चुना हुआ।</li>
+<li><kbd>F4</kbd> अगले परिणाम पर और <kbd>Shift+F4</kbd> पिछले पर ले जाता है, कहीं से भी (<b>सर्च &gt; Next / Previous Search Result</b>)।</li>
+<li><kbd>F7</kbd> (<b>सर्च &gt; Search Results Window</b>) कीबोर्ड को पैनल में और वापस ले जाता है।</li>
+</ul>
+
+<h2>पैनल का मेनू</h2>
+<p>पैनल पर राइट-क्लिक करने पर ये मिलते हैं:</p>
+<table>
+<thead><tr><th>एंट्री</th><th>यह क्या करती है</th></tr></thead>
+<tbody>
+<tr><td>Find in these search results</td><td>मिली फ़ाइलों या लाइनों के अंदर एक नई खोज; दायरा घटाने के लिए <b>Search only in found lines</b> पर टिक करें</td></tr>
+<tr><td>Close these search results</td><td>इस खोज का ब्लॉक हटाता है</td></tr>
+<tr><td>Fold all, Unfold all</td><td>ब्लॉक को उनके शीर्षकों तक फ़ोल्ड करता है</td></tr>
+<tr><td>Copy, Copy Selected Line(s), Copy Selected Pathname(s)</td><td>मिला हुआ टेक्स्ट, पूरी लाइनें, या फ़ाइल पाथ कॉपी करता है</td></tr>
+<tr><td>Select All, Clear all</td><td>हर परिणाम चुनता है या हटाता है</td></tr>
+<tr><td>Open Selected Pathname(s)</td><td>चुने गए परिणामों की फ़ाइलें खोलता है</td></tr>
+<tr><td>Word wrap long lines</td><td>लंबी परिणाम लाइनों को रैप करता है</td></tr>
+<tr><td>Purge for every search</td><td>हर नई खोज पर पुराने परिणामों में जोड़ने की बजाय उन्हें बदल देता है</td></tr>
+</tbody>
+</table>
+
+<h2>लैंग्वेज सर्वर भी इसे इस्तेमाल करते हैं</h2>
+<p><a href="/docs/code/language-servers/">लैंग्वेज सर्वर</a> की <b>Find All References</b>, <b>Show Calls To</b> और <b>Show Problems</b> जैसी कमांड अपने परिणाम इसी पैनल में दिखाती हैं, इसलिए वही कुंजियाँ और मेनू उनके लिए भी काम करते हैं।</p>
+
+<h2>सेटिंग और डॉक करना</h2>
+<p><b>पसंदगी (Preferences) &gt; Searching</b> हर लाइन की एक ही एंट्री दिखा सकता है, भले ही किसी लाइन में कई मिलान हों। दूसरे पैनल की तरह, खोज परिणाम पैनल को विंडो के दूसरी तरफ़ खींचा या तैराया जा सकता है; <a href="/docs/files/workspace-and-projects/">वर्कस्पेस और प्रोजेक्ट</a> देखें।</p>

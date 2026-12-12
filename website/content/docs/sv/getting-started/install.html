@@ -1,0 +1,80 @@
+<!--
+title: Installera NotepadEX
+nav: Installera
+seo: Installera NotepadEX på Windows, macOS, Linux
+description: Så laddar du ner och installerar NotepadEX: installationsprogram eller zip för Windows, .dmg för macOS, .deb eller .tar.gz för Linux och webbappen.
+-->
+<p>NotepadEX är fri programvara med öppen källkod under licensen GPL-3.0. Varje version har byggen för Windows, macOS och Linux, plus webbappen. Hämta den senaste från <a href="/downloads/">nedladdningssidan</a> eller från <a href="{{repo}}/releases/latest">GitHub releases</a>. Varje fil har en <code>.sha256</code>-fil bredvid sig så att du kan kontrollera nedladdningen.</p>
+
+<h2>Välj din plattform</h2>
+<div class="os">
+<div data-os="windows">
+<p>Windows 10 och Windows 11 på x64 stöds. Det finns två byggen:</p>
+<ul>
+<li><a href="/downloads/latest/windows-msi/"><b>Installationsprogram (.msi)</b></a>: installerar i <code>C:\Program Files\NotepadEX</code>, lägger till en post i Start-menyn, lägger <code>notepadex</code> i <code>PATH</code> och lägger till <b>Edit with NotepadEX</b> i högerklicksmenyn i Utforskaren.</li>
+<li><a href="/downloads/latest/windows-zip/"><b>Portabel (.zip)</b></a>: packa upp den var som helst, till exempel på ett USB-minne, och kör <code>notepadex.exe</code>. Ingenting skrivs till registret.</li>
+</ul>
+<ol class="steps" data-howto="Installera NotepadEX på Windows">
+<li>Ladda ner <b>NotepadEX-x64.msi</b> från nedladdningssidan.</li>
+<li>Kör den. Installationsprogrammet är inte kodsignerat än, så Microsoft Defender SmartScreen kan varna första gången: välj <b>Mer information</b> och sedan <b>Kör ändå</b>.</li>
+<li>Följ guiden: välkommen, licens, installationsmapp, klar att installera.</li>
+<li>På sista sidan kryssar du i det du vill ha: <b>Launch NotepadEX</b>, öppna <b>.md</b>-filer med NotepadEX och öppna <b>.txt</b>-filer med NotepadEX. Klicka på <b>Finish</b>.</li>
+</ol>
+<figure><img src="/docs-img/installer-wizard.webp" alt="De sex sidorna i NotepadEX installationsprogram för Windows: välkommen, licens, målmapp, klar att installera, ett meddelande om uppgradering och slutsidan med tre kryssrutor"><figcaption>Installationsprogrammets sidor. En befintlig version ersätts i samma steg, och dina inställningar behålls.</figcaption></figure>
+<p>Windows skyddar en standardapp som du redan har valt. Om .txt- eller .md-filer redan öppnas i ett annat program öppnar installationsprogrammet <b>Inställningar &gt; Standardappar</b> på NotepadEX-sidan, där ett klick bekräftar ändringen.</p>
+<p>Ta bort NotepadEX via <b>Inställningar &gt; Appar &gt; Installerade appar</b>. Dina inställningar ligger kvar i <code>%APPDATA%\NotepadEX</code>; ta bort den mappen också för en ren avinstallation.</p>
+</div><!-- /panel -->
+<div data-os="mac">
+<p>Ett universellt bygge körs på Mac-datorer med Apple silicon och Intel.</p>
+<ol class="steps" data-howto="Installera NotepadEX på macOS">
+<li>Ladda ner <a href="/downloads/latest/macos-dmg/"><b>diskavbildningen (.dmg)</b></a>, eller <a href="/downloads/latest/macos-zip/">appen som .zip</a>.</li>
+<li>Öppna den och dra <b>NotepadEX</b> till <b>Program</b>.</li>
+<li>NotepadEX är inte notariserat av Apple än. Första gången högerklickar du (eller Ctrl-klickar) på NotepadEX i Program och väljer <b>Öppna</b>, och sedan <b>Öppna</b> igen i varningen. Därefter öppnas det som vanligt.</li>
+</ol>
+<p>Om macOS säger att appen ”är skadad och kan inte öppnas” är det nedladdningens karantänflagga. Ta bort den i Terminal med <code>xattr -dr com.apple.quarantine /Applications/NotepadEX.app</code>.</p>
+<p>Dina inställningar sparas i <code>~/Library/Application Support/NotepadEX</code>.</p>
+</div><!-- /panel -->
+<div data-os="linux">
+<p>Linux-byggena är för x64 och kräver GTK 3, som alla vanliga skrivbordsmiljöer har.</p>
+<ul>
+<li><a href="/downloads/latest/linux-deb/"><b>Paket (.deb)</b></a> för Debian, Ubuntu, Linux Mint, Pop!_OS och andra Debian-baserade system. Det lägger till NotepadEX i programmenyn och <code>notepadex</code> i <code>PATH</code>.</li>
+<li><a href="/downloads/latest/linux-tar/"><b>Portabel (.tar.gz)</b></a> för alla distributioner.</li>
+</ul>
+<ol class="steps" data-howto="Installera NotepadEX på Linux">
+<li>Ladda ner .deb- eller .tar.gz-filen från nedladdningssidan.</li>
+<li>För .deb kör du <code>sudo apt install ./notepadex_*_amd64.deb</code> i mappen där du laddade ner den.</li>
+<li>För .tar.gz packar du upp den och kör <code>./notepadex</code>. Om du vill lägga till programmet i programmenyn med ikon kör du <code>packaging/linux/install.sh</code> från den uppackade mappen.</li>
+</ol>
+<p>Dina inställningar sparas i <code>~/.config/notepadex</code> (eller <code>$XDG_CONFIG_HOME/notepadex</code>).</p>
+</div><!-- /panel -->
+<div data-os="web">
+<p>Det finns inget att installera: öppna <a href="/app/">notepadex.com/app</a> i valfri modern webbläsare. Den fungerar offline efter första besöket, och du kan installera den som app på en dator, en iPhone, en iPad eller en Android-telefon. Se <a href="/docs/getting-started/web-app/">Webbappen</a>.</p>
+<p>Om du vill driftsätta webbappen själv laddar du ner <a href="/downloads/latest/web-zip/"><b>Webbapp (.zip)</b></a>: statiska filer som vilken webbserver som helst kan leverera.</p>
+</div><!-- /panel -->
+</div><!-- /os -->
+
+<h2>Var NotepadEX sparar dina inställningar</h2>
+<p>Inställningar, kortkommandon, teman, sessioner, makron och den lokala historiken är filer i en enda inställningsmapp, med samma struktur som i Notepad++ (<code>config.xml</code>, <code>shortcuts.xml</code>, <code>stylers.xml</code> och så vidare):</p>
+<table>
+<thead><tr><th>Plattform</th><th>Inställningsmapp</th></tr></thead>
+<tbody>
+<tr><td>Windows</td><td><code>%APPDATA%\NotepadEX</code></td></tr>
+<tr><td>macOS</td><td><code>~/Library/Application Support/NotepadEX</code></td></tr>
+<tr><td>Linux</td><td><code>~/.config/notepadex</code></td></tr>
+<tr><td>Webbapp</td><td>Webbläsarens lagring för notepadex.com</td></tr>
+</tbody>
+</table>
+<p>Sätt miljövariabeln <code>NOTEPADEX_CONFIG_DIR</code>, eller starta NotepadEX med <code>-settingsDir="path"</code>, för att använda en annan mapp. <b>Inställningar &gt; Moln och länkar</b> kan spara inställningarna i en molnmapp som Dropbox eller OneDrive, så att flera datorer delar dem.</p>
+
+<h2>Bygg från källkod</h2>
+<p>NotepadEX är skrivet i Rust. Med den stabila verktygskedjan från <a href="https://rustup.rs/">rustup.rs</a>:</p>
+<pre><code>git clone https://github.com/iairu/notepadex
+cd notepadex
+cargo build --release</code></pre>
+<p>Programmet hamnar i <code>target/release/</code>. <a href="{{repo}}#build-from-source">README</a> har detaljerna för varje plattform.</p>
+
+<h2>Vanliga frågor</h2>
+<details class="faq"><summary>Är NotepadEX gratis?</summary><p>Ja. NotepadEX är fri programvara under GNU General Public License, version 3. Det finns ingen betalversion, inget konto och ingen telemetri.</p></details>
+<details class="faq"><summary>Varför varnar Windows för installationsprogrammet?</summary><p>Installationsprogrammet är inte kodsignerat än, så SmartScreen känner inte igen det. Välj Mer information och sedan Kör ändå. Du kan kontrollera nedladdningen mot .sha256-filen som publiceras bredvid den.</p></details>
+<details class="faq"><summary>Kan jag köra NotepadEX utan att installera det?</summary><p>Ja. Använd den portabla .zip-filen på Windows, .tar.gz-filen på Linux, eller öppna webbappen i en webbläsare.</p></details>
+<details class="faq"><summary>Kan NotepadEX och Notepad++ installeras sida vid sida?</summary><p>Ja. De använder olika mappar och inställningar, och NotepadEX ändrar aldrig filerna för Notepad++.</p></details>

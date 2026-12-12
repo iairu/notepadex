@@ -1,0 +1,39 @@
+<!--
+title: Modulele Notepad++ și administratorul de module
+nav: Modulele Notepad++
+seo: Folosește modulele Notepad++ în NotepadEX
+description: Instalează module Notepad++ pe Windows cu administratorul de module, folosește peste tot MIME Tools, Converter și NppExport și găsește setările lor.
+-->
+<p>Meniul <b>Module (Plugin-uri)</b> funcționează ca în Notepad++. Cele trei module care vin cu Notepad++ sunt incluse în NotepadEX pe toate sistemele, iar pe Windows NotepadEX încarcă DLL-urile de module scrise pentru Notepad++.</p>
+
+<h2 id="bundled">Module incluse</h2>
+<table>
+<thead><tr><th>Modul</th><th>Comenzi</th></tr></thead>
+<tbody>
+<tr><td>MIME Tools</td><td>Codificare și decodificare Base64 (cu completare, pe linie, strictă, sigură pentru URL), Quoted-printable, codificare și decodificare URL, decodificare SAML</td></tr>
+<tr><td>Converter</td><td>ASCII în HEX, HEX în ASCII și Conversion Panel, între ASCII, zecimal, hexazecimal, octal și binar</td></tr>
+<tr><td>NppExport</td><td>Export în RTF sau HTML ori copiere în clipboard ca RTF, HTML sau ambele, cu culorile sintaxei</td></tr>
+</tbody>
+</table>
+<p>Lucrează pe selecție sau pe tot documentul când nu este nimic selectat, în programul desktop și în aplicația web.</p>
+
+<h2 id="dll">DLL-urile de module Notepad++</h2>
+<div class="os">
+<div data-os="windows" data-label="Windows">
+<ol class="steps" data-howto="Instalează un modul Notepad++ în NotepadEX">
+<li>Alege <b>Module (Plugin-uri) &gt; Administrează modulele (plugin-urile)...</b>.</li>
+<li>Fila <b>Disponibile</b> listează modulele din lista oficială a Notepad++, pentru procesorul tău (x64 sau ARM64). Bifează-le pe cele pe care le vrei și dă clic pe <b>Instalare</b>.</li>
+<li>Repornește NotepadEX. Modulele apar în meniul <b>Module (Plugin-uri)</b>, cu propriile comenzi și setări.</li>
+</ol>
+<p>Fila <b>Actualizări</b> oferă versiuni mai noi, iar <b>Instalate</b> listează ce ai, gata de eliminat. Ca să adaugi un DLL de modul descărcat de tine, pune-l în <code>plugins\&lt;Name&gt;\&lt;Name&gt;.dll</code> din folderul de mai jos și repornește.</p>
+<p>Modulele sunt încărcate din folderul <code>plugins</code> de lângă <code>notepadex.exe</code>, ca în Notepad++, și din <code>%APPDATA%\NotepadEX\plugins</code>, unde le instalează administratorul de module. Setările lor ajung în <code>%APPDATA%\NotepadEX\plugins\Config</code>.</p>
+<div class="callout"><p>NotepadEX răspunde singur la API-ul de module Notepad++ (mesajele <code>NPPM_*</code> și mesajele Scintilla <code>SCI_*</code>), fără o fereastră Scintilla. Majoritatea modulelor funcționează, dar un modul care desenează în ferestrele proprii ale Notepad++ s-ar putea să nu meargă. Dacă unul se comportă ciudat, pornește o dată cu <code>notepadex -noPlugin</code> și <a href="{{newissue}}">spune-ne într-un issue</a>.</p></div>
+</div><!-- /panel -->
+<div data-os="mac,linux" data-label="macOS și Linux">
+<p>Modulele Notepad++ sunt DLL-uri Windows, așa că nu pot rula pe macOS sau Linux. Modulele incluse de mai sus sunt disponibile, iar <a href="/docs/extensions/zed-extensions/">extensiile Zed</a> fac cea mai mare parte din ce fac alte module. Pe aceste sisteme, administratorul de module listează și instalează extensii Zed.</p>
+</div><!-- /panel -->
+<div data-os="web" data-label="Aplicația web">
+<p>Aplicația web are doar modulele incluse.</p>
+</div><!-- /panel -->
+</div><!-- /os -->
+<p>În administratorul de module, extensiile Zed stau lângă DLL-uri: registrul de extensii umple <b>Disponibile</b> și <b>Actualizări</b>, iar extensiile care nu pot fi citite apar la <b>Incompatible</b>. <b>Setări &gt; Importare &gt; Importă modulul/modulele (plugin-ul/plugin-urile)...</b> instalează o extensie dintr-un folder care are un <code>extension.toml</code>.</p>

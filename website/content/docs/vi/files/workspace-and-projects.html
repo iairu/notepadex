@@ -1,0 +1,48 @@
+<!--
+title: Thư mục như là không gian làm việc và Bảng Dự án
+nav: Không gian làm việc và dự án
+seo: Thư mục làm không gian làm việc và Bảng Dự án
+description: Mở thư mục làm không gian làm việc trong NotepadEX để duyệt, tạo, đổi tên và xóa tệp, hoặc gom tệp từ bất kỳ đâu vào không gian làm việc của Bảng Dự án.
+-->
+<p>NotepadEX có hai cách để giữ các tệp của một dự án trong tầm tay. <b>Thư mục như là không gian làm việc</b> hiển thị các thư mục trên đĩa dưới dạng cây. Ba <b>Bảng Dự án</b> chứa các không gian làm việc: danh sách tệp do chính bạn tập hợp, dù các tệp nằm ở đâu.</p>
+<figure><img src="/docs-img/panel-workspace-map.webp" alt="Bảng Thư mục như là không gian làm việc hiển thị các thư mục và tệp của một dự án ở bên trái trình soạn thảo"><figcaption>Bảng Thư mục như là không gian làm việc.</figcaption></figure>
+
+<h2>Mở một thư mục làm không gian làm việc</h2>
+<div class="os">
+<div data-os="windows,mac,linux" data-label="Máy tính">
+<ol class="steps" data-howto="Mở một thư mục làm không gian làm việc trong NotepadEX">
+<li>Chọn <b>Tệp &gt; Mở thư mục như là không gian làm việc...</b>, hoặc thả một thư mục vào cửa sổ.</li>
+<li>Chọn thư mục. Bảng <b>Thư mục như là không gian làm việc</b> mở ra cùng cây thư mục.</li>
+<li>Nhấp đúp vào một tệp để mở nó. Mở thêm thư mục theo cùng cách: mỗi thư mục trở thành một gốc khác của cây.</li>
+</ol>
+<p>Từ terminal, <code>notepadex -openFoldersAsWorkspace ~/src/app</code> làm điều tương tự. Nhấp chuột phải vào một thẻ và chọn <b>Mở vào &gt; Mở thư mục chứa như là không gian làm việc</b> để thêm thư mục của tệp đó.</p>
+</div><!-- /panel -->
+<div data-os="web" data-label="Ứng dụng web">
+<p>Ứng dụng web không thể đọc thư mục trên máy tính của bạn, nên Thư mục như là không gian làm việc không có ở đó. Thay vào đó, hãy mở từng tệp bằng <b>Tệp &gt; Mở...</b>.</p>
+</div><!-- /panel -->
+</div><!-- /os -->
+<p>Việc một thư mục được thả vào cửa sổ sẽ mở thành không gian làm việc hay mở tất cả các tệp của nó được đặt trong <b>Thiết đặt &gt; Sở thích &gt; Thư mục mặc định</b>.</p>
+
+<h2>Tạo, đổi tên và xóa tệp</h2>
+<p>Bảng của Notepad++ chỉ dùng để duyệt. Trong NotepadEX, nhấp chuột phải vào một thư mục hoặc tệp trong cây để có:</p>
+<ul>
+<li><b>New File...</b> và <b>New Folder...</b>, được tạo bên trong thư mục bạn đã nhấp;</li>
+<li><b>Đổi tên...</b> và <b>Xóa</b> (tệp đang mở trong một thẻ cũng được đổi tên theo);</li>
+<li><b>Sao chép đường dẫn</b> và <b>Sao chép tên tệp</b>;</li>
+<li><b>Open Terminal Here</b>, mở <a href="/docs/code/terminal/">terminal</a> trong thư mục đó;</li>
+<li><b>Reveal in File Manager</b>, hiển thị mục đó trong Explorer, Finder hoặc trình quản lý tệp của bạn.</li>
+</ul>
+<p>Trong một kho git, các tên được tô màu theo <a href="/docs/code/git/">trạng thái git</a>, như trong Zed và VS Code. Liên kết tượng trưng chỉ được đi theo khi <b>Sở thích &gt; KHÁC</b> cho phép.</p>
+
+<h2>Bảng Dự án</h2>
+<p><b>Xem &gt; Dự án &gt; Bảng điều khiển dự án 1</b> (2 và 3 hoạt động tương tự) mở một bảng chứa một tệp không gian làm việc theo định dạng của Notepad++, nên các không gian làm việc bạn tạo trong Notepad++ mở được nguyên vẹn.</p>
+<ul>
+<li>Menu <b>Không gian làm việc</b> của bảng có <b>Không gian làm việc mới</b>, <b>Mở không gian làm việc...</b>, <b>Tải lại không gian làm việc</b>, <b>Lưu</b>, <b>Lưu như...</b>, <b>Lưu một bản sao thành...</b> và <b>Thêm dự án mới</b>.</li>
+<li>Nhấp chuột phải vào một dự án hoặc một thư mục trong đó để có <b>Thêm thư mục</b>, <b>Thêm tệp...</b>, <b>Thêm tệp từ thư mục...</b>, <b>Add Current Document</b>, <b>Đổi tên</b>, <b>Chuyển lên</b>, <b>Chuyển xuống</b> và <b>Loại bỏ</b>.</li>
+<li>Thư mục trong một dự án chỉ là nhóm: chúng không nhất thiết phải khớp với thư mục trên đĩa.</li>
+</ul>
+<div class="callout warn"><p>Trên Windows, NotepadEX hỏi trước khi mở một tệp không gian làm việc trên thư mục chia sẻ mạng (<code>\\server\share</code>), vì việc mở nó sẽ đăng nhập bạn vào máy chủ đó. Xem <a href="/docs/files/sessions-and-backup/#network-paths">Đường dẫn mạng</a>.</p></div>
+
+<h2>Các bảng khác</h2>
+<p>Thư mục như là không gian làm việc và các Bảng Dự án nằm cạnh <b>Danh sách tài liệu</b>, <b>Bản đồ tài liệu</b>, <b>Danh sách hàm</b>, <b>Lịch sử bảng tạm</b> và <b>Bảng chèn ASCII</b>. Tất cả đều có thể neo ở bất kỳ cạnh nào của cửa sổ hoặc nổi; xem <a href="/docs/files/windows-and-tabs/#panels">Các bảng</a>.</p>
+<figure><img src="/docs-img/panel-document-list.webp" alt="Bảng Danh sách tài liệu liệt kê các tài liệu đang mở với tên và phần mở rộng"><figcaption>Bảng Danh sách tài liệu.</figcaption></figure>

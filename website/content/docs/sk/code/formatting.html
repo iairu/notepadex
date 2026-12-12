@@ -1,0 +1,31 @@
+<!--
+title: Formátovanie kódu
+nav: Formátovanie
+seo: Formátovanie kódu cez Prettier a formátovače
+description: Formátujte dokumenty v NotepadEX cez Prettier, jazykový server alebo formátovač ako rustfmt, gofmt, black či clang-format, na požiadanie či pri uložení.
+-->
+<p><b>Úpravy &gt; Format &gt; Format Document</b> naformátuje celý súbor a <b>Format Selection</b> iba výber. <b>Format on Save</b> formátuje pri každom uložení. NotepadEX nájde formátovač za vás, podobne ako Zed.</p>
+<figure><img src="/docs-img/format-prettier.webp" alt="Súbor v JavaScripte s objektom a funkciou na jednom riadku, pripravený na formátovanie cez Prettier"><figcaption>Súbor v JavaScripte predtým, ako ho Prettier naformátuje.</figcaption></figure>
+
+<h2>Ktorý formátovač sa spustí</h2>
+<p>Predvolene (<code>"formatter": "auto"</code>) NotepadEX skúša v tomto poradí:</p>
+<ol>
+<li><b>Prettier</b> pre jazyky, ktoré formátuje: JavaScript, TypeScript, JSON, CSS, SCSS, HTML, Markdown, YAML, GraphQL a ďalšie. Použije vlastný Prettier projektu (<code>node_modules/.bin/prettier</code>), ten vo vašej <code>PATH</code>, alebo ho pri prvom použití nainštaluje cez npm. Konfiguračný súbor Prettier v projekte sa rešpektuje.</li>
+<li><b>Jazykový server</b> súboru, ak vie formátovať.</li>
+<li><b>Formátovací program</b> nájdený vo vašom počítači, napríklad rustfmt, gofmt, ruff alebo black, clang-format, shfmt, stylua či taplo.</li>
+</ol>
+
+<h2>Výber formátovača: settings.json</h2>
+<p>Formátovanie používa formát <code>settings.json</code> zo Zedu, takže projekt nastavený pre Zed funguje bez zmien. <b>Úpravy &gt; Format &gt; Edit Project Settings</b> otvorí <code>.zed/settings.json</code> projektu a <b>Edit Global Settings</b> otvorí <code>settings.json</code> v priečinku nastavení. Súbor projektu má prednosť.</p>
+<pre><code>{
+  "format_on_save": "on",
+  "formatter": "auto",
+  "languages": {
+    "Python": { "formatter": { "external": { "command": "black", "arguments": ["-q", "-"] } } },
+    "Rust": { "formatter": "language_server" },
+    "TypeScript": { "formatter": "prettier" }
+  }
+}</code></pre>
+<p><code>"formatter"</code> je <code>"auto"</code>, <code>"language_server"</code>, <code>"prettier"</code>, externý príkaz (dostane text na štandardný vstup a <code>{buffer_path}</code> v jeho argumentoch je cesta k súboru), alebo zoznam týchto možností, ktoré sa spustia jedna po druhej.</p>
+<p>Formátovanie je jeden krok späť: <kbd>Ctrl+Z</kbd> ho vráti.</p>
+<div class="callout"><p>Formátovanie vyžaduje desktopový program; webová aplikácia formátovače nemá.</p></div>

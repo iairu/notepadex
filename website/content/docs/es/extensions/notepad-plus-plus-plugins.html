@@ -1,0 +1,39 @@
+<!--
+title: Complementos de Notepad++ y Administrar complementos
+nav: Complementos de Notepad++
+seo: Usa complementos de Notepad++ en NotepadEX
+description: Instala complementos de Notepad++ en Windows con Administrar complementos, usa MIME Tools, Converter y NppExport integrados y encuentra sus ajustes.
+-->
+<p>El menú <b>Complementos</b> funciona como en Notepad++. Los tres complementos que vienen con Notepad++ están integrados en NotepadEX en todos los sistemas y, en Windows, NotepadEX carga las DLL de complementos escritas para Notepad++.</p>
+
+<h2 id="bundled">Complementos integrados</h2>
+<table>
+<thead><tr><th>Complemento</th><th>Comandos</th></tr></thead>
+<tbody>
+<tr><td>MIME Tools</td><td>Codificar y descodificar Base64 (con relleno, por línea, estricto, seguro para URL), Quoted-printable, codificar y descodificar URL, descodificar SAML</td></tr>
+<tr><td>Converter</td><td>ASCII a HEX, HEX a ASCII y el Conversion Panel entre ASCII, decimal, hexadecimal, octal y binario</td></tr>
+<tr><td>NppExport</td><td>Exportar a RTF o HTML, o copiar RTF, HTML o ambos al portapapeles, con los colores de sintaxis</td></tr>
+</tbody>
+</table>
+<p>Funcionan sobre la selección, o sobre todo el documento si no hay nada seleccionado, en el programa de escritorio y en la aplicación web.</p>
+
+<h2 id="dll">DLL de complementos de Notepad++</h2>
+<div class="os">
+<div data-os="windows" data-label="Windows">
+<ol class="steps" data-howto="Instalar un complemento de Notepad++ en NotepadEX">
+<li>Elige <b>Complementos &gt; Administrar complementos...</b>.</li>
+<li>La pestaña <b>Disponibles</b> muestra los complementos de la propia lista de complementos de Notepad++, para tu procesador (x64 o ARM64). Marca los que quieras y haz clic en <b>Instalar</b>.</li>
+<li>Reinicia NotepadEX. Los complementos aparecen en el menú <b>Complementos</b>, con sus propios comandos y ajustes.</li>
+</ol>
+<p>La pestaña <b>Actualizar</b> ofrece versiones más recientes, e <b>Instalados</b> muestra lo que tienes, listo para quitarlo. Para añadir una DLL de complemento que hayas descargado tú, colócala en <code>plugins\&lt;Name&gt;\&lt;Name&gt;.dll</code> de la carpeta indicada más abajo y reinicia.</p>
+<p>Los complementos se cargan desde la carpeta <code>plugins</code> junto a <code>notepadex.exe</code>, como hace Notepad++, y desde <code>%APPDATA%\NotepadEX\plugins</code>, donde los instala Administrar complementos. Sus ajustes van a <code>%APPDATA%\NotepadEX\plugins\Config</code>.</p>
+<div class="callout"><p>NotepadEX responde por sí mismo a la API de complementos de Notepad++ (los mensajes <code>NPPM_*</code> y los <code>SCI_*</code> de Scintilla), sin una ventana de Scintilla. La mayoría de los complementos funcionan, pero uno que dibuje en las ventanas propias de Notepad++ puede que no. Si alguno se comporta mal, inicia una vez con <code>notepadex -noPlugin</code> y <a href="{{newissue}}">cuéntanoslo en una incidencia</a>.</p></div>
+</div><!-- /panel -->
+<div data-os="mac,linux" data-label="macOS y Linux">
+<p>Los complementos de Notepad++ son DLL de Windows, así que no pueden ejecutarse en macOS ni en Linux. Los complementos integrados de arriba sí están, y las <a href="/docs/extensions/zed-extensions/">extensiones de Zed</a> hacen casi todo lo que hacen otros complementos. En estos sistemas, Administrar complementos muestra e instala extensiones de Zed.</p>
+</div><!-- /panel -->
+<div data-os="web" data-label="Aplicación web">
+<p>La aplicación web solo tiene los complementos integrados.</p>
+</div><!-- /panel -->
+</div><!-- /os -->
+<p>En Administrar complementos, las extensiones de Zed conviven con las DLL: el registro de extensiones rellena <b>Disponibles</b> y <b>Actualizar</b>, y las extensiones que no se pueden leer están en <b>Incompatibles</b>. <b>Configuración &gt; Importar &gt; Importar complemento(s)...</b> instala una extensión desde una carpeta con un <code>extension.toml</code>.</p>

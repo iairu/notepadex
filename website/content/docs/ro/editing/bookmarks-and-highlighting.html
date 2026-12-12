@@ -1,0 +1,47 @@
+<!--
+title: Semne de carte, marcaje și evidențiere
+nav: Semne de carte și evidențiere
+seo: Semne de carte, marcaje și evidențiere
+description: Pune semne de carte pe linii, marchează rezultatele unei căutări, colorează cuvinte cu cinci stiluri, vezi evidențierea inteligentă și istoricul schimbărilor.
+-->
+<p>NotepadEX are mai multe moduri de a scoate în evidență locuri dintr-un document: semne de carte pe linii, marcaje colorate pe text, evidențierea automată a cuvântului de sub cursor și istoricul schimbărilor în margine.</p>
+
+<h2>Semne de carte</h2>
+<p>Un semn de carte este un marcaj albastru în margine, la care poți sări.</p>
+<table>
+<thead><tr><th>Ca să</th><th>Folosește</th></tr></thead>
+<tbody>
+<tr><td>Pui sau elimini un semn de carte</td><td><kbd>Ctrl+F2</kbd> sau clic în marginea semnelor de carte</td></tr>
+<tr><td>Mergi la semnul de carte următor / anterior</td><td><kbd>F2</kbd> / <kbd>Shift+F2</kbd></td></tr>
+<tr><td>Pui semn de carte pe fiecare linie care se potrivește</td><td><b>Căutare &gt; Marcare</b> cu <b>Pune semn de carte pe linie</b> bifat</td></tr>
+</tbody>
+</table>
+<p><b>Căutare &gt; Semn de carte</b> lucrează și cu toate liniile cu semne de carte deodată: golește toate semnele de carte, decupează, copiază sau elimină liniile cu semne de carte, lipește peste ele, elimină toate liniile <i>fără</i> semne de carte sau inversează semnele de carte. Împreună cu Marcare, este o cale rapidă de a păstra sau șterge toate liniile care conțin ceva.</p>
+<figure><img src="/docs-img/bookmarks-symbols.webp" alt="Un fișier Rust scurt cu semne de carte în margine, simbolurile de sfârșit de linie afișate și OVR în bara de stare pentru modul de suprascriere"><figcaption>Semne de carte în margine.</figcaption></figure>
+
+<h2>Marchează toate potrivirile</h2>
+<p><b>Căutare &gt; Marcare</b> (<kbd>Ctrl+M</kbd>) deschide fila Marcare a dialogului Căutare. Scrie ce cauți, cu aceleași opțiuni ca la Căutare (potrivirea literelor, cuvinte întregi, expresie regulată), și dă clic pe <b>Marcare totală</b>. Fiecare potrivire primește stilul roșu Find Mark. Bifează <b>Elimină marcajele înainte de fiecare căutare</b> ca să ștergi întâi marcajele anterioare și <b>Pune semn de carte pe linie</b> ca să pui și semne de carte pe linii. <b>Copiază textul marcat</b> copiază toate potrivirile.</p>
+
+<h2>Stiluri de marcare</h2>
+<p>Cinci culori marchează cuvinte cât timp ai nevoie de ele, de exemplu ca să urmărești mai multe variabile printr-un fișier.</p>
+<ul>
+<li><b>Căutare &gt; Marcare totală</b> colorează toate aparițiile cuvântului selectat cu stilul 1 până la 5.</li>
+<li><b>Căutare &gt; Marcare unică a selecției</b> colorează doar selecția.</li>
+<li><b>Căutare &gt; Sari în jos / Sari în sus</b> te duce la textul următor sau anterior marcat cu un stil: <kbd>Ctrl+1</kbd> până la <kbd>Ctrl+5</kbd> și <kbd>Ctrl+0</kbd> pentru stilul Find Mark, cu <kbd>Shift</kbd> ca să mergi în sus.</li>
+<li><b>Căutare &gt; Copiază textul stilat</b> copiază textul unui stil sau al tuturor.</li>
+<li><b>Căutare &gt; Demarcare totală</b> elimină un stil sau pe toate.</li>
+</ul>
+<p>Meniul de clic dreapta al editorului are aceleași comenzi. Culorile se află în <b>Setări &gt; Configuratorul de stiluri &gt; Global Styles</b>.</p>
+
+<h2>Evidențierea inteligentă</h2>
+<p>Când selectezi un cuvânt sau dai dublu clic pe el, toate celelalte apariții de pe ecran sunt evidențiate cu verde. <b>Preferințe &gt; Evidențiere</b> stabilește dacă este activă, dacă potrivește literele și doar cuvintele întregi sau urmează opțiunile dialogului Căutare și dacă evidențiază și în cealaltă vizualizare. Când rulează un server de limbaj, aparițiile simbolului de sub cursor sunt evidențiate la fel.</p>
+<p>Aceeași pagină activează evidențierea etichetei HTML sau XML pereche și a atributelor ei.</p>
+
+<h2>Istoricul schimbărilor</h2>
+<p>Marginea arată ce linii ai modificat de când a fost deschis fișierul: portocaliu pentru modificările încă nesalvate, verde pentru cele salvate. <b>Căutare &gt; Istoricul schimbărilor</b> sare la modificarea următoare sau anterioară ori golește istoricul. Tipul de marcaj se setează în <b>Preferințe &gt; Margini/Chenar/Vârf &gt; Istoricul schimbărilor</b>. Pentru modificările față de git, vezi <a href="/docs/code/git/">Git</a>.</p>
+
+<h2>Ascunderea liniilor</h2>
+<p><b>Afișare &gt; Ascunde liniile</b> (<kbd>Alt+H</kbd>) ascunde liniile selectate. Două săgeți în margine marchează locul; dă clic pe ele ca să afișezi din nou liniile.</p>
+
+<h2>Găsește caractere dintr-un interval</h2>
+<p><b>Căutare &gt; Găsește caracterele în intervalul</b> găsește caractere după cod: caractere non-ASCII (128 până la 255), caractere ASCII (0 până la 127) sau orice interval introduci. Este calea rapidă de a găsi un caracter non-ASCII rătăcit într-un fișier care nu ar trebui să aibă așa ceva.</p>

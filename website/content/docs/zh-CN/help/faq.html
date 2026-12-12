@@ -1,0 +1,29 @@
+<!--
+title: 常见问题
+nav: 常见问题
+seo: NotepadEX 常见问题
+description: 关于 NotepadEX 的常见问题解答：它与 Notepad++ 的关系、费用、支持哪些系统、插件、隐私、AI，以及如何获取帮助。
+-->
+<p>这里简要回答大家最常问的问题。其他问题请<a href="{{newissue}}">提交 issue</a>，我们会回复你。</p>
+
+<h2 id="about">关于 NotepadEX</h2>
+<details class="faq"><summary>NotepadEX 是什么？</summary><p>它是用 Rust 重新打造、为扩展而生的 Notepad++。它保留了 Notepad++ 的菜单、对话框、设置和快捷键，可以在 Windows、macOS、Linux 和浏览器中运行，并加入了新一代编辑器的功能：命令面板、语言服务器、git、终端、Zed 扩展，以及供 AI 助手使用的 MCP 服务器。</p></details>
+<details class="faq"><summary>NotepadEX 是 Notepad++ 团队开发的吗？</summary><p>不是。NotepadEX 是一个独立项目。它依据 GNU GPL 复用了 Notepad++ 的开源资源，例如翻译和主题，并在“关于”对话框中注明了 Notepad++。</p></details>
+<details class="faq"><summary>NotepadEX 免费吗？</summary><p>是的。NotepadEX 是基于 GNU 通用公共许可证第 3 版的自由软件。没有付费版，也不需要账号。</p></details>
+<details class="faq"><summary>它支持哪些系统？</summary><p>Windows（x64）、macOS（Apple 芯片和 Intel）、Linux，以及通过 notepadex.com/app 上的网页版支持任何现代浏览器。参见<a href="/docs/getting-started/install/">安装 NotepadEX</a>。</p></details>
+<details class="faq"><summary>可以使用我的 Notepad++ 设置吗？</summary><p>可以。NotepadEX 能读取 Notepad++ 的文件：config.xml、shortcuts.xml、stylers.xml、主题、会话和工作区。参见<a href="/docs/getting-started/coming-from-notepad-plus-plus/">从 Notepad++ 迁移</a>。</p></details>
+
+<h2 id="features">功能</h2>
+<details class="faq"><summary>Notepad++ 插件能用吗？</summary><p>在 Windows 上，NotepadEX 可以加载 Notepad++ 插件 DLL，并通过插件管理安装它们。在 macOS 和 Linux 上插件无法运行，但内置了 MIME Tools、Converter 和 NppExport，其余的大部分功能也可以由 Zed 扩展提供。参见 <a href="/docs/extensions/notepad-plus-plus-plugins/">Notepad++ 插件</a>。</p></details>
+<details class="faq"><summary>NotepadEX 有 AI 功能吗？</summary><p>NotepadEX 本身没有聊天功能。它内置的 MCP 服务器（在你开启之前处于关闭状态）可以让 Claude Code、Claude Desktop、Cursor、Copilot 和其他助手读取和编辑你打开的文档。参见<a href="/docs/integrations/claude-mcp/">连接 Claude</a>。</p></details>
+<details class="faq"><summary>能打开非常大的文件吗？</summary><p>能。与 Notepad++ 一样，首选项 &gt; 性能会对超过你所设大小的文件关闭开销较大的功能，因此大型日志文件仍然可以快速打开和滚动。</p></details>
+<details class="faq"><summary>网页版会上传我的文件吗？</summary><p>不会。网页版完全在你的浏览器中运行。你打开的文件留在你的设备上，标签页保存在浏览器的存储空间中。只有在你开启 Dropbox 同步时才会发送文档，而且只发送到你自己的 Dropbox。</p></details>
+
+<h2 id="privacy">隐私</h2>
+<details class="faq"><summary>NotepadEX 会收集我的数据吗？</summary><p>不会。没有遥测，也没有账号。NotepadEX 只会连接 GitHub 检查新版本，以及连接你自己设置的服务，例如 Dropbox、GitHub Gist、聊天 Webhook 或语言服务器下载。</p></details>
+<details class="faq"><summary>谁能访问 MCP 服务器？</summary><p>只有你自己电脑上的程序。它默认关闭，只监听 127.0.0.1，并且拒绝来自网页的请求。你还可以只允许助手读取文档，而不允许修改。</p></details>
+
+<h2 id="support">支持</h2>
+<details class="faq"><summary>如何获取帮助？</summary><p>在 GitHub 上提交新 issue，我们会回复你。GitHub issues 是 NotepadEX 获取支持的主要渠道。参见<a href="/docs/help/get-help/">获取帮助</a>。</p></details>
+<details class="faq"><summary>如何建议新功能或发送反馈？</summary><p>在 NotepadEX 中选择 ? &gt; Submit Feedback...，或者在 GitHub 上提交功能请求。</p></details>
+<details class="faq"><summary>我能帮上什么忙？</summary><p>报告 bug、建议新功能、参与翻译，或者提交 pull request。代码托管在 <a href="{{repo}}">GitHub</a> 上。</p></details>

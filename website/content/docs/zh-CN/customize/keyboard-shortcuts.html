@@ -1,0 +1,43 @@
+<!--
+title: 键盘快捷键和快捷键管理
+nav: 键盘快捷键
+seo: 键盘快捷键和快捷键管理
+description: NotepadEX 沿用 Notepad++ 的键盘快捷键。你可以在设置 > 管理快捷键中修改任何快捷键，包括宏、运行命令和 Scintilla 按键。
+-->
+<p>NotepadEX 沿用 Notepad++ 的键盘快捷键，所以你的手指早已熟悉它。唯一的变化是：<kbd>Ctrl+Shift+P</kbd> 会打开<a href="/docs/customize/title-bar-and-palette/">命令面板</a>，而不是回放宏，除非你关闭了命令面板。所有快捷键都可以修改。</p>
+
+<h2 id="mac">在 macOS 上</h2>
+<div class="os">
+<div data-os="mac" data-label="macOS"><p>快捷键使用 <kbd>Control</kbd> 键，与菜单中显示的一致（<kbd>Ctrl+S</kbd> 保存），而不是 <kbd>Command</kbd>，因此与 Windows 和 Linux 上相同。</p></div><!-- /panel -->
+<div data-os="windows,linux,web" data-label="Windows、Linux 和网页版"><p>快捷键与 Notepad++ 相同。在网页版中，浏览器会自己保留少数按键，例如某些浏览器中的 <kbd>Ctrl+N</kbd>、<kbd>Ctrl+T</kbd> 和 <kbd>Ctrl+W</kbd>；这些命令请通过菜单或命令面板使用。</p></div><!-- /panel -->
+</div><!-- /os -->
+
+<h2 id="common">常用快捷键</h2>
+<table>
+<thead><tr><th>按键</th><th>命令</th></tr></thead>
+<tbody>
+<tr><td><kbd>Ctrl+Shift+P</kbd></td><td>命令面板</td></tr>
+<tr><td><kbd>Ctrl+N</kbd>、<kbd>Ctrl+O</kbd>、<kbd>Ctrl+S</kbd></td><td>新建、打开、保存</td></tr>
+<tr><td><kbd>Ctrl+Tab</kbd></td><td>下一个文档</td></tr>
+<tr><td><kbd>Ctrl+F</kbd>、<kbd>Ctrl+H</kbd>、<kbd>Ctrl+Shift+F</kbd></td><td>查找、替换、在文件中查找</td></tr>
+<tr><td><kbd>F3</kbd>、<kbd>Shift+F3</kbd></td><td>查找下一个、上一个</td></tr>
+<tr><td><kbd>Ctrl+G</kbd></td><td>转到行</td></tr>
+<tr><td><kbd>Ctrl+D</kbd></td><td>复制当前行或选中内容</td></tr>
+<tr><td><kbd>Ctrl+L</kbd>、<kbd>Ctrl+Shift+L</kbd></td><td>剪切当前行、删除当前行</td></tr>
+<tr><td><kbd>Ctrl+Shift+Up</kbd>、<kbd>Ctrl+Shift+Down</kbd></td><td>上移、下移当前行</td></tr>
+<tr><td><kbd>Ctrl+Q</kbd></td><td>切换注释</td></tr>
+<tr><td><kbd>Ctrl+Space</kbd></td><td>补全单词或函数</td></tr>
+<tr><td><kbd>Ctrl+F2</kbd>、<kbd>F2</kbd></td><td>切换书签、下一个书签</td></tr>
+<tr><td><kbd>Alt</kbd>+拖动</td><td>列选择</td></tr>
+<tr><td><kbd>F11</kbd>、<kbd>F12</kbd></td><td>全屏、便签模式</td></tr>
+</tbody>
+</table>
+
+<h2 id="mapper">修改快捷键</h2>
+<ol class="steps" data-howto="在 NotepadEX 中修改键盘快捷键">
+<li>选择<b>设置 &gt; 管理快捷键...</b>。</li>
+<li>选择标签页：<b>主菜单</b>、<b>宏</b>、<b>运行命令</b>、<b>插件命令</b>或 <b>Scintilla 命令</b>（编辑器自身的按键）。在<b>过滤</b>中输入文字即可查找命令。</li>
+<li>双击该命令，或选中后点击<b>修改</b>。根据需要勾选 <b>Ctrl</b>、<b>Alt</b> 和 <b>Shift</b>，选择按键，然后点击<b>确定</b>。</li>
+</ol>
+<p>如果某个快捷键已被其他命令占用，窗口底部会提示冲突。<b>清空</b>会移除快捷键，<b>删除</b>会删除宏或运行命令。</p>
+<p>快捷键保存在设置文件夹的 <code>shortcuts.xml</code> 中，格式与 Notepad++ 相同，因此你可以直接从 Notepad++ 复制过来。手动编辑该文件后，可以用<b>运行 &gt; 验证shortcuts.xml文件</b>检查它。</p>

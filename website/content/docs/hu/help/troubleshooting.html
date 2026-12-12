@@ -1,0 +1,52 @@
+<!--
+title: Hibaelhárítás
+seo: Gyakori NotepadEX-problémák elhárítása
+description: Megoldások gyakori NotepadEX-problémákra: első indítás, meg nem nyíló ablak, beállítások, pluginek, nyelvi szerverek, az MCP-szerver és a Dropbox.
+-->
+<p>A legtöbb problémára van gyors megoldás. Ha az Öné nincs itt, <a href="{{newissue}}">nyisson egy issue-t</a>, és válaszolunk.</p>
+
+<h2 id="first-start">A NotepadEX első alkalommal nem nyílik meg</h2>
+<div class="os">
+<div data-os="windows" data-label="Windows"><p>A NotepadEX még nincs digitálisan aláírva, ezért a telepítő futtatásakor a Microsoft Defender SmartScreen figyelmeztethet. Válassza a <b>További információ</b>, majd a <b>Futtatás mindenképp</b> lehetőséget. Ez csak egyszer fordul elő.</p></div><!-- /panel -->
+<div data-os="mac" data-label="macOS"><p>A NotepadEX még nincs hitelesítve (notarization), ezért a macOS első alkalommal nem nyitja meg dupla kattintásra. Kattintson jobb gombbal a NotepadEX-re az Alkalmazások mappában, és válassza a <b>Megnyitás</b> parancsot, majd ismét a <b>Megnyitás</b> gombot. Ha a macOS nem kínál Megnyitás gombot, nyissa meg a <b>Rendszerbeállítások &gt; Adatvédelem és biztonság</b> oldalt, és kattintson a <b>Megnyitás mégis</b> gombra.</p></div><!-- /panel -->
+<div data-os="linux" data-label="Linux"><p>A <code>.deb</code> csomagot a <code>sudo apt install ./NotepadEX-*.deb</code> paranccsal telepítse, hogy az <code>apt</code> a szükséges GTK 3-at is telepítse. A <code>.tar.gz</code> esetén futtassa a benne lévő <code>notepadex</code> programot; ehhez telepített GTK 3 kell.</p></div><!-- /panel -->
+<div data-os="web" data-label="Webalkalmazás"><p>A webalkalmazáshoz WebAssemblyt és WebGL-t támogató, naprakész böngésző kell. Ha az oldal üres marad, frissítse a böngészőt, vagy próbáljon ki egy másikat.</p></div><!-- /panel -->
+</div><!-- /os -->
+
+<h2 id="window">Az ablak nem jelenik meg, vagy hibásan néz ki</h2>
+<ul>
+<li>A NotepadEX OpenGL-lel rajzol. Ha egy számítógépen vagy virtuális gépen nincsenek működő grafikus illesztőprogramok, előbb frissítse azokat.</li>
+<li>Ha a NotepadEX monitorcsere után a képernyőn kívül nyílik meg, indítsa a <code>notepadex -x0 -y0</code> paranccsal, hogy a bal felső sarokba kerüljön.</li>
+<li>Ha a címsor nem illik az asztali környezetéhez, jelölje be a <b>Use the system's title bar</b> lehetőséget a <a href="/docs/customize/title-bar-and-palette/">Gépház &gt; Title Bar</a> oldalon.</li>
+</ul>
+
+<h2 id="reset">Indítás tiszta beállításokkal</h2>
+<p>Ha ki szeretné deríteni, hogy egy beállítás okoz-e problémát, indítsa el egyszer egy üres beállításmappával, a sajátjához nem nyúlva:</p>
+<pre><code>notepadex -settingsDir="/tmp/notepadex-clean"</code></pre>
+<p>Ha a probléma megszűnt, egy beállítás okozza. A NotepadEX végleges visszaállításához zárja be, és nevezze át a beállításmappáját: Windowson <code>%APPDATA%\NotepadEX</code>, macOS-en <code>~/Library/Application Support/NotepadEX</code>, Linuxon <code>~/.config/notepadex</code>.</p>
+
+<h2 id="plugins">Egy plugin vagy bővítmény rendellenesen viselkedik</h2>
+<ul>
+<li>Indítsa a <code>notepadex -noPlugin</code> paranccsal, hogy Notepad++-pluginek nélkül induljon.</li>
+<li>Kapcsolja ki egyenként a bővítményeket az <b>Extensions &gt; Extensions Manager</b> ablakban.</li>
+</ul>
+
+<h2 id="lsp">Nem jelenik meg a kiegészítés vagy a hibák</h2>
+<p>Az adott nyelvhez <a href="/docs/code/language-servers/">nyelvi szervert</a> kell telepíteni. Az állapotsor jelzi, ha hiányzik: válassza a <b>Bővítmények &gt; Language Server &gt; Install for This Language</b> parancsot (a parancspalettán is megvan), vagy telepítse saját maga, és adja meg az elérési útját az <code>lsp.json</code> fájlban (<b>Bővítmények &gt; Language Server &gt; Settings (lsp.json)</b>).</p>
+
+<h2 id="unsaved">Bezártam a NotepadEX-et, és eltűnt a szövegem</h2>
+<ul>
+<li>Bekapcsolt <a href="/docs/files/sessions-and-backup/#snapshot">munkamenet-pillanatfelvétellel</a> (ez az alapértelmezés) a mentetlen dokumentumok a következő indításkor visszatérnek. Indítsa a NotepadEX-et a szokásos módon, a <code>-nosession</code> kapcsoló nélkül.</li>
+<li>Mentett fájlnál a <a href="/docs/files/local-history/">Fájl &gt; Local History</a> megőrzi a korábbi mentéseit.</li>
+<li>A webalkalmazásban a szöveg a böngésző tárhelyén van a webhelyhez: ugyanazt a böngészőt és profilt kell használni, és a webhely adatait nem szabad törölni.</li>
+</ul>
+
+<h2 id="mcp">A Claude nem tud csatlakozni</h2>
+<p>Lásd: <a href="/docs/integrations/claude-mcp/#troubleshooting">Ha nem csatlakozik</a>.</p>
+
+<h2 id="sync">Leáll a Dropbox-szinkronizálás</h2>
+<ul>
+<li>Nyissa meg a <b>Beállítások &gt; Dropbox Sync...</b> ablakot: megmutatja az esetleges hibát. A <b>Sync now</b> azonnal újrapróbálja.</li>
+<li>Ha a Dropbox nem engedi az összekapcsolást, <a href="/docs/sync/own-dropbox-app/">használjon saját Dropbox-alkalmazást</a>.</li>
+<li>Egy <b>(conflicted copy)</b> nevű fül azt jelenti, hogy egy dokumentumot egyszerre két eszközön szerkesztettek; lásd: <a href="/docs/sync/dropbox-sync/#conflicts">Szerkesztés két eszközön</a>.</li>
+</ul>

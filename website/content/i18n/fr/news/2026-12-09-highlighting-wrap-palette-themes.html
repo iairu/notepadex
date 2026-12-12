@@ -1,0 +1,39 @@
+title: Coloration syntaxique, retour à la ligne et thèmes Zed
+summary: NotepadEX colore désormais 54 langages avec tree-sitter, coupe les longues lignes, prend les thèmes Zed et tourne dans le navigateur.
+---
+<figure class="shot">
+  <picture>
+    <source type="image/webp" srcset="/shots/hero-1100.webp 1100w, /shots/hero-2200.webp 2200w" sizes="(max-width: 860px) 100vw, 720px">
+    <img src="/shots/hero-1100.png" width="1100" height="700" alt="NotepadEX avec le thème Catppuccin Mocha, un fichier CSS coupé et coloré, et la palette de commandes ouverte dans la barre de titre." decoding="async">
+  </picture>
+  <figcaption class="small">NotepadEX avec le thème Catppuccin Mocha et la palette de commandes ouverte.</figcaption>
+</figure>
+<p>NotepadEX ressemble désormais bien davantage à l’éditeur qu’il recrée, et fonctionne de plus en plus comme lui. Voici ce qui a été porté depuis le début du projet.</p>
+<h2 class="heading">Édition</h2>
+<ul>
+  <li><strong>Coloration syntaxique.</strong> Des grammaires tree-sitter pour 54 langages, y compris des langages imbriqués dans d’autres, comme les scripts et styles d’un fichier HTML. Les couleurs viennent du Configurateur de coloration syntaxique, avec 22 thèmes intégrés.</li>
+  <li><strong>Retour à la ligne.</strong> Affichage &gt; Retour automatique à la ligne, avec un curseur qui se déplace par rangée visuelle et l’affichage des marques de coupure de ligne.</li>
+  <li><strong>Curseurs multiples et édition en colonne.</strong> Ctrl+clic, Alt+glisser, Multi-sélection Suivant et l’Édition en colonnes.</li>
+  <li><strong>Serveurs de langage.</strong> Erreurs, aide au survol, complétion et accès à la définition pour chaque langage.</li>
+  <li><strong>Macros.</strong> Enregistrer, sauvegarder, rejouer, et exécuter une macro en boucle.</li>
+  <li>Signets, mode refrappe, espaces visibles, guides d’indentation, correspondance des accolades, surveillance (tail -f) et impression.</li>
+</ul>
+<h2 class="heading">Fenêtre</h2>
+<ul>
+  <li><strong>Palette de commandes.</strong> La barre de titre contient une palette dans le style de VS Code : <kbd>Ctrl+Shift+P</kbd> trouve chaque commande de menu, entrée de menu contextuel et réglage des Préférences.</li>
+  <li><strong>Panneaux.</strong> Dossier en tant qu’espace de travail, Commutateur de documents, Plan du document et Liste des fonctions.</li>
+  <li><strong>Mode sombre.</strong> Sept tons sombres colorent toute la fenêtre, barre de titre comprise.</li>
+  <li><strong>Extensions Zed.</strong> Le nouveau menu Extensions installe des thèmes, des langages et des extraits de code depuis le registre d’extensions de Zed, à l’écart des modules d’extension. L’image ci-dessus utilise Catppuccin.</li>
+  <li><strong>Onglets et fenêtres.</strong> Faites glisser un onglet vers une autre fenêtre ou hors de la fenêtre pour en créer une nouvelle.</li>
+</ul>
+<h2 class="heading">Sessions et synchronisation</h2>
+<ul>
+  <li>Chaque fenêtre se rouvre avec ses documents au lancement suivant, texte non enregistré compris.</li>
+  <li>Avec Dropbox lié, les fichiers que vous avez ouverts sont conservés dans votre Dropbox et ouverts sur vos autres appareils. Fermer un fichier le retire du cloud.</li>
+</ul>
+<h2 class="heading">Où le lancer</h2>
+<ul>
+  <li>L’<a href="/app/">application web</a> fait tourner NotepadEX dans le navigateur, et peut être ajoutée à l’écran d’accueil d’un téléphone.</li>
+  <li>Le programme d’installation Windows (.msi) est compilé et testé à chaque modification, et arrivera avec la première version.</li>
+</ul>
+<p>Il n’y a pas encore de version pour Windows. Suivez les <a href="/news/">actualités</a> ou le <a href="/index.xml">flux RSS</a> pour savoir quand elle sortira.</p>

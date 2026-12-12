@@ -1,0 +1,19 @@
+<!--
+title: Integrări
+seo: Integrări: Claude, MCP, Gist, webhook-uri
+description: Conectează NotepadEX la Claude și alți asistenți AI prin MCP, partajează documente ca gist-uri GitHub sau prin webhook-uri Slack și Discord.
+-->
+<p>NotepadEX se conectează la serviciile din jurul editorului tău dintr-un singur loc: <b>Setări &gt; Preferințe &gt; Integrations</b> sau <b>Unelte &gt; Integrations &gt; Integration Settings...</b>. Fiecare integrare este oprită până o configurezi și niciuna nu are nevoie de un cont NotepadEX.</p>
+<figure><img src="/docs-img/prefs-integrations.webp" alt="Pagina Integrations din Preferințe, cu secțiuni pentru asistenți AI prin MCP, GitHub Gist, Chat Webhook și Dropbox"><figcaption>Preferințe &gt; Integrations.</figcaption></figure>
+<table>
+<thead><tr><th>Integrare</th><th>Ce face</th><th>Unde</th></tr></thead>
+<tbody>
+<tr><td><a href="/docs/integrations/claude-mcp/">Claude (server MCP)</a></td><td>Permite lui Claude Code și Claude Desktop să citească și să editeze documentele deschise în NotepadEX</td><td>Desktop</td></tr>
+<tr><td><a href="/docs/integrations/mcp-clients/">Alți asistenți AI</a></td><td>La fel pentru Cursor, VS Code cu GitHub Copilot, Windsurf, Zed, OpenAI Codex CLI și Gemini CLI</td><td>Desktop</td></tr>
+<tr><td><a href="/docs/integrations/gist-and-webhooks/">GitHub Gist</a></td><td>Partajează selecția sau documentul ca gist și îi copiază adresa</td><td>Desktop</td></tr>
+<tr><td><a href="/docs/integrations/gist-and-webhooks/#webhooks">Webhook-uri de chat</a></td><td>Trimite selecția sau documentul în Slack, Discord, Mattermost, Google Chat sau la orice URL care acceptă JSON</td><td>Desktop</td></tr>
+<tr><td><a href="/docs/sync/dropbox-sync/">Dropbox</a></td><td>Păstrează documentele deschise pe fiecare dispozitiv</td><td>Desktop și aplicația web</td></tr>
+<tr><td><a href="/docs/integrations/context-servers/">Servere de context</a></td><td>Rulează serverele MCP ale extensiilor, sau pe ale tale, și pune rezultatele uneltelor lor în documentele tale</td><td>Desktop</td></tr>
+</tbody>
+</table>
+<div class="callout"><p>Aplicația web nu are server MCP, iar browserele nu permit unei pagini web să trimită la webhook-uri sau să păstreze un token GitHub pentru API, așa că acele controale sunt dezactivate acolo. Sincronizarea Dropbox funcționează și în aplicația web.</p></div>

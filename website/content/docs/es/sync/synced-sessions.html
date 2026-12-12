@@ -1,0 +1,44 @@
+<!--
+title: Sesiones sincronizadas
+seo: Sesiones sincronizadas: retoma tus ventanas
+description: Con la sincronización con Dropbox, cada ventana de NotepadEX es una sesión en tu Dropbox. Abre, fusiona o borra sesiones de otros dispositivos.
+-->
+<p>Con la <a href="/docs/sync/dropbox-sync/">sincronización con Dropbox</a> activada, cada ventana de NotepadEX es una <b>sesión</b>: su conjunto de documentos abiertos, guardado en tu Dropbox con el identificador propio de la ventana. Otro dispositivo puede abrir la misma sesión, fusionarla con una de sus ventanas o dejarla como está.</p>
+<figure><img src="/docs-img/session-manager.webp" alt="La ventana Synced Sessions con sesiones de un Mac, un PC con Windows y un iPhone, los documentos de cada una, la vista previa de uno y los botones Open, Merge into this window y Delete"><figcaption>Configuración &gt; Synced Sessions.</figcaption></figure>
+
+<h2 id="what-happens">Qué ocurre al iniciar</h2>
+<div class="os">
+<div data-os="windows,mac,linux" data-label="Escritorio">
+<ul>
+<li>Cuando NotepadEX se inicia, busca en tu Dropbox sesiones que este ordenador no haya tenido nunca.</li>
+<li>Si hay una, se abre en su propia ventana. Si hay varias, se abre en su lugar la ventana <b>Synced Sessions</b>, para que elijas qué abrir.</li>
+<li>Las ventanas que tenías abiertas la última vez vuelven como siempre.</li>
+</ul>
+</div><!-- /panel -->
+<div data-os="web" data-label="Aplicación web">
+<ul>
+<li>La aplicación web tiene una sola ventana, como en un móvil. Cuando Dropbox está vinculado y contiene sesiones, <b>Synced Sessions</b> aparece primero: continúa una sesión, abre otra, fusiona varias, empieza una nueva o borra algunas.</li>
+<li>Elegir otra sesión sustituye las pestañas. Las pestañas cuyo texto aún no está en Dropbox se conservan como documentos nuevos, así que no se pierde nada.</li>
+</ul>
+</div><!-- /panel -->
+</div><!-- /os -->
+
+<h2 id="manager">La ventana Synced Sessions</h2>
+<p>Ábrela en cualquier momento con <b>Configuración &gt; Synced Sessions...</b>. Cada fila es una sesión, con el dispositivo en el que se usó por última vez, hace cuánto, cuántas pestañas y cuánto texto contiene, y sus documentos. Haz clic en un documento para ver el principio de su texto. Una etiqueta marca la sesión de <b>This window</b>, la <b>Last used here</b>, una <b>Open in another window</b> de este ordenador, las sesiones que este dispositivo no ha visto antes y las <b>Closed</b>.</p>
+<ul>
+<li><b>Open</b> abre la sesión en su propia ventana (en la aplicación web, en lugar de la actual).</li>
+<li><b>Merge into this window</b> añade sus documentos a la ventana en la que estás y termina la sesión.</li>
+<li><b>Delete...</b> elimina la sesión y sus documentos de Dropbox, tras un segundo clic de confirmación.</li>
+<li>Marca varias sesiones para abrirlas, fusionarlas o borrarlas a la vez. <b>Select all</b>, <b>Select closed</b>, <b>Select new</b> y <b>Select none</b> las marcan por ti, y el cuadro de filtro encuentra sesiones por dispositivo o por nombre de documento.</li>
+</ul>
+<figure><img src="/docs-img/session-manager-docked.webp" alt="La lista Synced Sessions acoplada como panel a la derecha del editor"><figcaption>Synced Sessions acoplado como panel.</figcaption></figure>
+<p>Como los demás paneles, la lista se puede acoplar junto al editor o dejar flotando; consulta <a href="/docs/files/windows-and-tabs/#panels">Paneles</a>.</p>
+
+<h2 id="closing">Cerrar ventanas y sesiones</h2>
+<ul>
+<li>Cerrar el último documento de una sesión termina la sesión en Dropbox.</li>
+<li>Cerrar una ventana mientras otras siguen abiertas marca su sesión como <b>Closed</b>. Ningún dispositivo vuelve a abrir por su cuenta una sesión cerrada, pero puedes abrirla desde Synced Sessions.</li>
+<li>Salir de NotepadEX no cierra las sesiones: vuelven la próxima vez.</li>
+<li>Las sesiones que solo contienen documentos vacíos no se muestran y se eliminan de Dropbox.</li>
+</ul>
+<p>Dos dispositivos pueden mostrar la misma sesión a la vez: lo que abra cualquiera de ellos aparece en el otro.</p>

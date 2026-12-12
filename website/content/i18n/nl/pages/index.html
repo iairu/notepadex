@@ -1,0 +1,113 @@
+title: NotepadEX
+url: /
+summary: NotepadEX is Notepad herbouwd in Rust: vertrouwde menu's en sneltoetsen, met syntaxismarkering, terugloop, een opdrachtenpalet en Zed-thema's. Gratis, GPL-3.0.
+seotitle: NotepadEX: Notepad herbouwd in Rust, gratis en open source
+updated: 2026-12-10
+---
+<section class="hero">
+  <p class="label">Notepad, herbouwd in Rust</p>
+  <h1 class="display">Het kladblok, uitgebreid.</h1>
+  <p class="lead">Elk menu, elk dialoogvenster en elke sneltoets waar je ze verwacht. Eén native Rust-codebase eronder.</p>
+  <p class="actions"><a class="button primary" href="{{latest}}">Download v{{version}}</a><a class="button" href="/app/">Open de web-app</a><a class="button" href="{{repo}}">Broncode</a></p>
+</section>
+
+<figure class="shot">
+  <picture>
+    <source type="image/webp" srcset="/shots/hero-1100.webp 1100w, /shots/hero-2200.webp 2200w" sizes="(max-width: 860px) 100vw, 720px">
+    <img src="/shots/hero-1100.png" width="1100" height="700" alt="NotepadEX met het thema Catppuccin Mocha: een CSS-bestand met syntaxismarkering en automatische terugloop, de menubalk, werkbalk en tabbladen, en het opdrachtenpalet geopend in de titelbalk met de zoekopdracht 'word wrap'." fetchpriority="high" decoding="async">
+  </picture>
+  <figcaption class="small">Het opdrachtenpalet in de titelbalk vindt elke menuopdracht en elke instelling van Voorkeuren. Daaronder de menu's, de werkbalk en de tabbladen, een stylesheet gemarkeerd door tree-sitter met automatische terugloop aan, en het thema Catppuccin Mocha uit het extensieregister van Zed.</figcaption>
+</figure>
+
+<h2 class="heading">Wat is NotepadEX</h2>
+<p>NotepadEX is een gratis broncode-editor en vervanger van Kladblok: geschreven in Rust, met elke functie van een klassieke editor. Het wordt uitgebracht onder de GNU General Public License, versie 3. Het draait op Windows, macOS, Linux en in de browser.</p>
+<p>Het eerste doel is een complete klassieke editor. Zoeken in bestanden, Overzichtskaart van document, Functielijst, Macro, Sessie, Voorkeuren: elk onderdeel houdt zijn naam, zijn plek en zijn gedrag. EX staat voor extended en extensible: uitgebreid en uitbreidbaar. Als dat af is, worden er nieuwe functies en nieuwe platformen bovenop gebouwd.</p>
+
+<div class="notice">
+  <p class="label">Status: vroege ontwikkeling</p>
+  <p>De eerste openbare build, <a href="{{latest}}">v{{version}}</a>, is uit voor Windows, macOS en Linux. Je kunt NotepadEX ook in de <a href="/app/">web-app</a> gebruiken, of <a href="/downloads/#build-from-source">het zelf uit de broncode bouwen</a>. De port wordt nu geschreven, en deze site vermeldt elk onderdeel zodra het klaar is. Een functie die nog niet is overgezet, heet "nog niet overgezet".</p>
+</div>
+
+<h2 class="heading" id="features">Wat er nu werkt</h2>
+<div class="features">
+  <section>
+    <h3 class="heading sub">De klassieke indeling</h3>
+    <p>De volledige menubalk, werkbalk, tabbladen en statusbalk, met elk label en elke sneltoets op zijn plek. Alle 70 dialoogvensters, en Voorkeuren met elk bedieningselement op zijn plek.</p>
+  </section>
+  <section>
+    <h3 class="heading sub">Opdrachtenpalet</h3>
+    <p>Het midden van de titelbalk is een palet in de stijl van VS Code. <kbd>Ctrl+Shift+P</kbd> doorzoekt elke menuopdracht, elk item van een contextmenu en elke instelling van Voorkeuren, wisselt tussen documenten, en <code>:</code> gaat naar een regel.</p>
+  </section>
+  <section>
+    <h3 class="heading sub">Syntaxismarkering</h3>
+    <p>tree-sitter-grammatica's voor 54 talen, met talen binnen talen: de scripts en stijlen van HTML, de codeblokken van Markdown. De kleuren komen uit de Stijlconfigurator en zijn 22 thema's, of uit een extensiethema.</p>
+  </section>
+  <section>
+    <h3 class="heading sub">Automatische terugloop</h3>
+    <p>Beeld &gt; Automatische terugloop breekt lange regels af bij de vensterrand, na een spatie. Omhoog, Omlaag en de Page-toetsen bewegen per zichtbare rij, en regelnummers blijven op de eerste rij van een regel.</p>
+  </section>
+  <section>
+    <h3 class="heading sub">Zed-thema's en -extensies</h3>
+    <p>Het menu Extensions installeert thema's, talen en snippets uit het extensieregister van Zed, zoals Catppuccin. Een thema kleurt het hele venster, de titelbalk inbegrepen. Plugins zijn iets anders en nog niet overgezet.</p>
+  </section>
+  <section>
+    <h3 class="heading sub">Meerdere cursors en kolombewerking</h3>
+    <p><kbd>Ctrl</kbd>+klik voegt cursors toe, <kbd>Alt</kbd>+slepen selecteert een kolom, en Volgende multi-selecteren selecteert de volgende overeenkomst. De Kolombewerker voegt tekst en nummerreeksen in.</p>
+  </section>
+  <section>
+    <h3 class="heading sub">Language servers</h3>
+    <p>Fouten onderstreept terwijl je typt, hulp bij hover, aanvulling en Ctrl+klik om naar een definitie te gaan, van de language server van elke taal. NotepadEX biedt aan een ontbrekende server te installeren.</p>
+  </section>
+  <section>
+    <h3 class="heading sub">Panelen</h3>
+    <p>Map als werkruimte, Documentenlijst, Overzichtskaart van document en Functielijst, gekoppeld aan de zijkanten van het venster.</p>
+  </section>
+  <section>
+    <h3 class="heading sub">Sessies en Dropbox-synchronisatie</h3>
+    <p>Elk venster opent weer met zijn documenten, niet-opgeslagen tekst inbegrepen. Koppel Dropbox en de bestanden die je open hebt, volgen je naar je andere computers en de web-app. Sluit een bestand en het verdwijnt uit de cloud.</p>
+  </section>
+  <section>
+    <h3 class="heading sub">Tabbladen, vensters en macro's</h3>
+    <p>Sleep een tabblad naar een ander venster of naar buiten in een nieuw venster. Neem macro's op, sla ze op en speel ze af, en voer er een vele keren uit. Monitoren volgt een logbestand terwijl het groeit.</p>
+  </section>
+</div>
+
+<figure class="shot">
+  <picture>
+    <source type="image/webp" srcset="/shots/panels-1100.webp 1100w, /shots/panels-2200.webp 2200w" sizes="(max-width: 860px) 100vw, 720px">
+    <img src="/shots/panels-1100.png" width="1100" height="700" alt="NotepadEX met het paneel Documentenlijst links, het paneel Functielijst rechts en een JavaScript-bestand ertussen, met terugloop en markering, en de naam van de language server in de statusbalk." loading="lazy" decoding="async">
+  </picture>
+  <figcaption class="small">Documentenlijst en Functielijst gekoppeld naast de editor. De statusbalk noemt de taal en de language server die ervoor draait.</figcaption>
+</figure>
+
+<h2 class="heading">Doelen</h2>
+<ol>
+  <li><strong>Een complete klassieke editor.</strong> Elke functie, elk dialoogvenster en elk menu-item, tot en met de plek van elk bedieningselement in het venster Voorkeuren.</li>
+  <li><strong>Uitgebreid.</strong> Daarna nieuwe functies erbovenop. Plugins, thema's en ports zijn volwaardig.</li>
+  <li><strong>Overal.</strong> Eerst Windows. Andere platformen volgen.</li>
+</ol>
+
+<h2 class="heading" id="faq">Vragen en antwoorden</h2>
+
+<h3 class="heading sub faq-q">Is NotepadEX gratis?</h3>
+<p>Ja. NotepadEX is vrije software onder de GNU General Public License, versie 3. Je mag het thuis en op het werk gebruiken, ook commercieel, en je mag de broncode lezen en wijzigen.</p>
+
+<h3 class="heading sub faq-q">Kan ik NotepadEX nu al downloaden?</h3>
+<p>Ja. Versie {{version}} heeft een installatieprogramma (.msi) en een draagbare zip voor 64-bits Windows 10 of later, een macOS-app voor Apple silicon en Intel, en een .deb-pakket en een draagbaar archief voor 64-bits Linux, op de <a href="/downloads/">downloadpagina</a>. Het is een vroege build en heeft nog geen codehandtekening.</p>
+
+<h3 class="heading sub faq-q">Draait NotepadEX in een browser?</h3>
+<p>Ja. De <a href="/app/">web-app</a> is hetzelfde programma, gecompileerd naar WebAssembly. Hij heeft de 30 meestgebruikte grammatica's in plaats van 54, en je kunt hem toevoegen aan het beginscherm van een telefoon of tablet. Language servers hebben het desktopprogramma nodig.</p>
+
+<h3 class="heading sub faq-q">Werken mijn plugins, thema's en instellingen?</h3>
+<p>Thema's wel: 22 thema's van de Stijlconfigurator zijn ingebouwd, en een themabestand in de instellingenmap wordt opgepikt. Plugins, aangepaste syntaxissen en vertalingen zijn nog niet overgezet. De <a href="/resources/">bronnenpagina</a> toont de stand van elk onderdeel.</p>
+
+<h3 class="heading sub faq-q">Draait NotepadEX op macOS of Linux?</h3>
+<p>Ja. Windows is het eerste platform, en versie {{version}} komt ook als macOS-app en als Linux-pakketten. De web-app draait in elke actuele browser.</p>
+
+<h3 class="heading sub faq-q">Waar staat EX voor?</h3>
+<p>EX staat voor extended en extensible: uitgebreid en uitbreidbaar. NotepadEX maakt eerst de klassieke editor af, functie voor functie, en voegt daarna nieuwe functies en platformen toe.</p>
+
+<h3 class="heading sub faq-q">Waarom Rust?</h3>
+<p>Klassieke editors zijn vaak geschreven in C++ op de Win32-API, wat ze aan Windows vastbindt. Eén native Rust-codebase houdt dezelfde interface en bereikt toch andere platformen en kan nieuwe functies krijgen.</p>
+
+<p>Volg het werk in het <a href="/news/">nieuws</a>, lees de <a href="{{repo}}">broncode</a>, of bekijk het logo en de kleuren in het <a href="/brand/">huisstijlboek</a>.</p>

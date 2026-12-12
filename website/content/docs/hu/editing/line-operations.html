@@ -1,0 +1,66 @@
+<!--
+title: Sorműveletek és szövegeszközök
+nav: Sorműveletek
+seo: Sorok rendezése, megkettőzése és egyesítése
+description: A Szerkesztés menü eszközei: sorok rendezése, ismétlődések törlése, sorok mozgatása és egyesítése, kis- és nagybetűk, megjegyzések, dátum, hash.
+-->
+<p>A Szerkesztés menüben vannak a szöveget tömegesen módosító eszközök. A legtöbbjük a kijelölt sorokon dolgozik, vagy ha nincs kijelölés, az egész dokumentumon. Minden módosítás egyetlen <b>Visszavonás</b> (<kbd>Ctrl+Z</kbd>) lépés.</p>
+
+<h2>Sorműveletek</h2>
+<p><b>Szerkesztés &gt; Sorműveletek</b>:</p>
+<table>
+<thead><tr><th>Parancs</th><th>Billentyűk</th><th>Mit csinál</th></tr></thead>
+<tbody>
+<tr><td>Aktuális sor megkettőzése</td><td><kbd>Ctrl+D</kbd></td><td>A sort vagy a kijelölést önmaga alá másolja</td></tr>
+<tr><td>Aktuális sor mozgatása feljebb / lejjebb</td><td><kbd>Ctrl+Shift+Up</kbd> / <kbd>Down</kbd></td><td>A sort vagy a kijelölt sorokat mozgatja</td></tr>
+<tr><td>Sorok szétvágása</td><td><kbd>Ctrl+I</kbd></td><td>A kijelölt sorokat a <b>Gépház &gt; Margók, keretek és élek</b> oldalon beállított élnél tördeli</td></tr>
+<tr><td>Sorok egyesítése</td><td><kbd>Ctrl+J</kbd></td><td>A kijelölt sorokat egy sorrá vonja össze</td></tr>
+<tr><td>Üres sor beszúrása a jelenlegi fölé / alá</td><td><kbd>Ctrl+Alt+Enter</kbd> / <kbd>Ctrl+Alt+Shift+Enter</kbd></td><td>Üres sort szúr be a szöveg mozgatása nélkül</td></tr>
+<tr><td>Ismétlődő sorok törlése</td><td></td><td>A többször előforduló soroknak csak az elsőjét tartja meg</td></tr>
+<tr><td>Egymás után ismétlődő sorok törlése</td><td></td><td>Az egymást követő ismétléseket távolítja el</td></tr>
+<tr><td>Üres sorok eltávolítása</td><td></td><td>Van változata a csak szóközt és tabulátort tartalmazó sorokra is</td></tr>
+<tr><td>Sorok sorrendjének megfordítása, Sorok rendezése véletlenszerűen</td><td></td><td>Megfordítja vagy összekeveri a sorokat</td></tr>
+<tr><td>Sorok rendezése</td><td></td><td>Növekvő vagy csökkenő sorrendben: lexikografikusan, kis- és nagybetűk figyelmen kívül hagyásával, a területi beállítás szerinti sorrendben, egész számokként, vesszős vagy pontos tizedes számokként, vagy hossz szerint</td></tr>
+</tbody>
+</table>
+<p>Oszlopkijelölés esetén a rendezési parancsok az oszlopon belüli szöveg szerint rendezik a sorokat.</p>
+
+<h2>Kis- és nagybetűk</h2>
+<p><b>Szerkesztés &gt; Kis- és nagybetű</b>: NAGYBETŰSSÉ ALAKÍTÁS (<kbd>Ctrl+Shift+U</kbd>), kisbetűssé alakítás (<kbd>Ctrl+U</kbd>), Szókezdő Nagybetűssé Alakítás (<kbd>Alt+U</kbd>), Mondatkezdő. Nagybetűssé alakítás (<kbd>Ctrl+Alt+U</kbd>), mEGCSERÉLÉS és VÉleTlenszERŰ. A <i>blend</i> (vegyes) változatok csak a szavak vagy mondatok első betűjét módosítják, a többi betűt nem bántják.</p>
+
+<h2>Megjegyzések</h2>
+<p>A <b>Szerkesztés &gt; Megjegyzésműveletek</b> a dokumentum nyelvének megjegyzésjeleit használja:</p>
+<ul>
+<li>A <b>Sor megjegyzéssé alakítása vagy feloldása</b> (<kbd>Ctrl+Q</kbd>) megjegyzéssé alakítja a kijelölt sorokat, vagy feloldja a megjegyzést.</li>
+<li><b>Sor megjegyzéssé alakítása</b> (<kbd>Ctrl+K</kbd>) és <b>Sor megjegyzésének feloldása</b> (<kbd>Ctrl+Shift+K</kbd>).</li>
+<li>A <b>Megjegyzésblokk készítése</b> (<kbd>Ctrl+Shift+Q</kbd>) blokkmegjegyzésbe, például <code>/* */</code> jelek közé teszi a kijelölést, a <b>Megjegyzésblokk feloldása</b> pedig eltávolítja.</li>
+</ul>
+
+<h2>Üres karakterek, behúzás és sorvégződések</h2>
+<ul>
+<li><b>Szerkesztés &gt; Üreskarakter-műveletek</b>: a sorvégi, a sor eleji vagy mindkét oldali szóközök levágása, a sorvégek szóközzé alakítása, a tabulátorok szóközzé, a szóközök tabulátorrá alakítása (mindegyik, vagy csak a sor eleji).</li>
+<li><b>Szerkesztés &gt; Behúzás</b>: a kijelölt sorok behúzásának növelése (<kbd>Tab</kbd>) vagy csökkentése (<kbd>Shift+Tab</kbd>). A behúzás mérete, valamint a tabulátor vagy szóköz nyelvenként állítható a <b>Gépház &gt; Behúzások</b> oldalon.</li>
+<li><b>Szerkesztés &gt; Sorvégződés-átalakítás</b>: Windows (CR LF), Unix (LF) vagy Macintosh (CR). Lásd: <a href="/docs/editing/encodings-and-line-endings/">Kódolások és sorvégződések</a>.</li>
+</ul>
+
+<h2>Beszúrás és másolás</h2>
+<ul>
+<li><b>Szerkesztés &gt; Dátum beillesztése &gt; Dátum és idő</b>: rövid, hosszú, vagy a <b>Gépház &gt; Példányszámok és dátumok</b> oldalon beállított formátumban.</li>
+<li><b>Szerkesztés &gt; Másolás a vágólapra</b>: az aktuális fájl teljes elérési útja, neve vagy mappája, illetve az összes megnyitott fájl neve vagy elérési útja.</li>
+<li><b>Szerkesztés &gt; Speciális beillesztés</b>: a vágólap HTML- vagy RTF-formájának beillesztése, valamint NUL karaktereket tartalmazó szöveg másolása, kivágása vagy beillesztése.</li>
+<li>A <b>Szerkesztés &gt; Vágólap-előzmények</b> egy panelt nyit meg a kimásolt szövegekkel; kattintson duplán egyre a beillesztéséhez.</li>
+<li>A <b>Szerkesztés &gt; Karaktertábla</b> megnyitja az ASCII-kódtáblát; kattintson duplán egy karakterre a beszúrásához.</li>
+</ul>
+
+<h2>A kijelölés alapján</h2>
+<p>A <b>Szerkesztés &gt; A kijelölt szövegrész alapján</b> megnyitja a kijelölt fájlnevet vagy a mappáját, rákeres a kijelölt szövegre a weben (a webhelyet a <b>Gépház &gt; Keresőmotor</b> választja ki), vagy █ karakterekkel kitakarja a kijelölést (a <kbd>Shift</kbd> billentyűvel ● karakterekkel).</p>
+
+<h2>Írásvédelem</h2>
+<p>A <b>Szerkesztés &gt; Csak olvasható a NotepadEX-ben</b> megakadályozza az aktuális vagy az összes dokumentum módosítását. A <b>Csak olvasható attribútum a Windowsban</b> a fájl attribútumát állítja be a lemezen.</p>
+
+<h2>Hash-ek és kódolások</h2>
+<ul>
+<li>Az <b>Eszközök &gt; MD5</b>, <b>SHA-1</b>, <b>SHA-256</b> és <b>SHA-512</b> egy begépelt szöveg, fájlok vagy a kijelölés kivonatát készíti el (a vágólapra másolva).</li>
+<li>A <b>Bővítmények &gt; MIME Tools</b> Base64, Quoted-printable és URL kódolást végez és old fel, valamint SAML-t dekódol.</li>
+<li>A <b>Bővítmények &gt; Converter</b> az ASCII-t hexadecimálisra alakítja és vissza, a Conversion Panel pedig egy értéket decimálisan, hexadecimálisan, oktálisan, binárisan és karakterként mutat.</li>
+</ul>

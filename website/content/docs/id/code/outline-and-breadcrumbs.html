@@ -1,0 +1,26 @@
+<!--
+title: Daftar Fungsi, kerangka, dan breadcrumb
+nav: Kerangka dan breadcrumb
+seo: Daftar Fungsi, kerangka, dan breadcrumb
+description: Jelajahi kode dengan panel Daftar Fungsi, breadcrumb di atas editor, serta kerangka @ dan simbol proyek # di palet perintah.
+-->
+<p>NotepadEX menampilkan struktur sebuah berkas, yaitu fungsi, kelas, judul, dan bagiannya, di tiga tempat yang berbagi satu kerangka. Kerangka itu berasal dari pohon sintaks untuk bahasa yang punya kueri kerangka, dari server bahasa untuk bahasa lain, dan dari parser Daftar Fungsi Notepad++ sebagai pilihan terakhir.</p>
+
+<h2>Daftar Fungsi</h2>
+<p><b>Tampilan &gt; Daftar Fungsi</b> membuka panel berisi kerangka dokumen saat ini. Klik sebuah butir untuk menuju ke sana. Kotak di bagian atas menyaring daftar saat Anda mengetik, dan tombol-tombolnya beralih antara urutan berkas dan urutan abjad.</p>
+<figure><img src="/docs-img/function-list-lsp.webp" alt="Panel Daftar Fungsi di sebelah kanan berkas Rust, mencantumkan struct Point, field-nya, serta fungsi add dan main"><figcaption>Daftar Fungsi sebuah berkas Rust.</figcaption></figure>
+
+<h2>Breadcrumb</h2>
+<p>Bilah di atas setiap tampilan menunjukkan posisi kursor: jalur berkas, dimulai dari folder ruang kerjanya bila berkas berada di salah satunya, diikuti butir-butir di sekitar kursor, seperti <code>impl Display for Point › fn fmt</code>. Klik sebuah butir untuk menuju ke sana, atau klik jalurnya untuk membuka kerangka berkas di palet perintah. <b>Tampilan &gt; Breadcrumbs</b> menampilkan atau menyembunyikan bilah itu.</p>
+<figure><img src="/docs-img/breadcrumbs.webp" alt="Bilah breadcrumb di atas berkas Rust yang menampilkan jalur berkas, impl fmt::Display for Point, dan metode fmt, dengan tooltip pada salah satu butir"><figcaption>Breadcrumb di atas editor.</figcaption></figure>
+
+<h2>Kerangka di palet</h2>
+<p>Tekan <kbd>Ctrl+Shift+P</kbd> lalu ketik <code>@</code> untuk mencantumkan simbol-simbol dokumen; terus ketik untuk menyaring, lalu tekan <kbd>Enter</kbd> untuk menuju ke sana. Ketik <code>#</code> untuk mencari simbol di seluruh proyek, yang memerlukan <a href="/docs/code/language-servers/">server bahasa</a>.</p>
+<figure><img src="/docs-img/outline-palette.webp" alt="Palet perintah setelah mengetik @, mencantumkan pub struct Point, field-nya, impl Display for Point, fn fmt, mod geometry, dan fn main beserta nomor barisnya"><figcaption><code>@</code> mencantumkan kerangka beserta nomor baris.</figcaption></figure>
+
+<h2>Daftar Dokumen dan Peta Dokumen</h2>
+<ul>
+<li><b>Tampilan &gt; Daftar Dokumen</b> mencantumkan dokumen yang terbuka di sebuah panel, beserta ekstensinya; klik salah satunya untuk beralih ke sana.</li>
+<li><b>Tampilan &gt; Peta Dokumen</b> menampilkan miniatur seluruh dokumen; klik atau seret di dalamnya untuk menggulir.</li>
+</ul>
+<figure><img src="/docs-img/panel-document-list.webp" alt="Panel Daftar Dokumen di kiri yang mencantumkan tiga berkas terbuka, dan Peta Dokumen di kanan yang menampilkan miniatur kode"><figcaption>Daftar Dokumen di kiri, Peta Dokumen di kanan.</figcaption></figure>

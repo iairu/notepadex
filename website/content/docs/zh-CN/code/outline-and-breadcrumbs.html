@@ -1,0 +1,26 @@
+<!--
+title: 函数列表、大纲和导航路径
+nav: 大纲和导航路径
+seo: 函数列表、大纲和导航路径
+description: 用函数列表面板、编辑器上方的导航路径，以及命令面板中的 @ 大纲和 # 项目符号在代码中导航。
+-->
+<p>NotepadEX 会在三个共享同一份大纲的位置显示文件的结构，包括其中的函数、类、标题和章节。对于有大纲查询的语言，大纲来自语法树；对于其他语言，大纲来自语言服务器；最后才使用 Notepad++ 的函数列表解析器。</p>
+
+<h2>函数列表</h2>
+<p><b>视图 &gt; 函数列表</b>会打开一个面板，显示当前文档的大纲。点击某一项即可跳转过去。顶部的输入框会在你输入时筛选列表，按钮可以在文件顺序和字母顺序之间切换。</p>
+<figure><img src="/docs-img/function-list-lsp.webp" alt="Rust 文件右侧的函数列表面板，列出结构体 Point、它的字段以及函数 add 和 main"><figcaption>一个 Rust 文件的函数列表。</figcaption></figure>
+
+<h2>导航路径</h2>
+<p>每个视图上方的导航栏会显示光标所在的位置：文件的路径（如果文件位于工作区中，则从工作区文件夹开始），后面是光标周围的项目，例如 <code>impl Display for Point › fn fmt</code>。点击某一项即可跳转过去，点击路径则会在命令面板中打开该文件的大纲。<b>视图 &gt; Breadcrumbs</b> 用于显示或隐藏导航栏。</p>
+<figure><img src="/docs-img/breadcrumbs.webp" alt="Rust 文件上方的导航栏，显示文件路径、impl fmt::Display for Point 和方法 fmt，某一项上显示了工具提示"><figcaption>编辑器上方的导航路径。</figcaption></figure>
+
+<h2>命令面板中的大纲</h2>
+<p>按 <kbd>Ctrl+Shift+P</kbd> 并输入 <code>@</code>，即可列出文档中的符号；继续输入可以筛选，按 <kbd>Enter</kbd> 跳转过去。改为输入 <code>#</code> 则搜索整个项目的符号，这需要<a href="/docs/code/language-servers/">语言服务器</a>。</p>
+<figure><img src="/docs-img/outline-palette.webp" alt="输入 @ 后的命令面板，列出 pub struct Point、它的字段、impl Display for Point、fn fmt、mod geometry 和 fn main 及其行号"><figcaption><code>@</code> 会列出带行号的大纲。</figcaption></figure>
+
+<h2>文档列表和文档结构图</h2>
+<ul>
+<li><b>视图 &gt; 文档列表</b>会在面板中列出打开的文档及其扩展名；点击某个文档即可切换过去。</li>
+<li><b>视图 &gt; 文档结构图</b>会显示整个文档的缩略图；在其中点击或拖动即可滚动。</li>
+</ul>
+<figure><img src="/docs-img/panel-document-list.webp" alt="左侧的文档列表面板列出三个打开的文件，右侧的文档结构图显示代码的缩略图"><figcaption>左侧是文档列表，右侧是文档结构图。</figcaption></figure>

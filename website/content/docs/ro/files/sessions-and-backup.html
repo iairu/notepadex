@@ -1,0 +1,45 @@
+<!--
+title: Sesiuni, instantanee și copii de rezervă
+nav: Sesiuni și copii de rezervă
+seo: Sesiuni, instantanee și copii de rezervă
+description: Cum redeschide NotepadEX fișierele și păstrează modificările nesalvate între porniri, cum salvează sesiuni și face copii .bak înainte de suprascriere.
+-->
+<p>Închide NotepadEX cu o duzină de file deschise, unele nesalvate niciodată, și data viitoare le deschide pe toate din nou, cu cursorul acolo unde l-ai lăsat. Această pagină explică setările din spatele acestui lucru, din <b>Setări &gt; Preferințe &gt; Copii de rezervă (Backup-uri)</b>, și fișierele de sesiune pe care le poți salva și încărca singur.</p>
+
+<figure><img src="/docs-img/prefs-backup.webp" alt="Pagina Copii de rezervă din Preferințe, cu Memorează sesiunea curentă, Activează instantaneele sesiunii și copiile de rezervă periodice la fiecare 7 secunde, calea copiilor de rezervă și Copie de rezervă la salvare"><figcaption>Preferințe &gt; Copii de rezervă (Backup-uri).</figcaption></figure>
+
+<h2 id="remember">Memorează sesiunea</h2>
+<p><b>Memorează sesiunea curentă pentru următoarea lansare</b> (activată implicit) redeschide fișierele care erau deschise când ai închis NotepadEX, în aceeași ordine, cu codificarea, sfârșiturile de linie și poziția cursorului.</p>
+<p><b>Memorează fișierele inaccesibile din sesiunea anterioară</b> păstrează o filă pentru un fișier care lipsește la pornire, de exemplu pe o unitate care nu este conectată, în loc s-o elimine.</p>
+<p>Ca să pornești o dată fără ultima sesiune, rulează <code>notepadex -nosession</code>.</p>
+
+<h2 id="snapshot">Instantanee ale sesiunii și copii de rezervă periodice</h2>
+<p>Cu <b>Activează instantaneele sesiunii și copiile de rezervă (backup-urile) periodice</b> pornit (implicit), NotepadEX păstrează și modificările nesalvate, precum și documentele care n-au fost salvate niciodată, la fiecare câteva secunde (7 implicit, setabil lângă casetă). La ieșire nu te mai întreabă dacă vrei să salvezi: totul revine cum era, tot nesalvat, chiar și după o cădere a programului sau o pană de curent.</p>
+<div class="os">
+<div data-os="windows" data-label="Windows"><p>Instantaneul este păstrat în <code>%APPDATA%\NotepadEX\sessions\</code>, afișat doar în citire ca <b>Cale backup-uri</b>.</p></div><!-- /panel -->
+<div data-os="mac" data-label="macOS"><p>Instantaneul este păstrat în <code>~/Library/Application Support/NotepadEX/sessions/</code>, afișat doar în citire ca <b>Cale backup-uri</b>.</p></div><!-- /panel -->
+<div data-os="linux" data-label="Linux"><p>Instantaneul este păstrat în <code>~/.config/notepadex/sessions/</code>, afișat doar în citire ca <b>Cale backup-uri</b>.</p></div><!-- /panel -->
+<div data-os="web" data-label="Aplicația web"><p>Aplicația web funcționează mereu așa: filele și textul nesalvat sunt păstrate în spațiul de stocare al browserului pentru acest site. Ștergerea datelor site-ului din browser le elimină.</p></div><!-- /panel -->
+</div><!-- /os -->
+<p>Dezactivează instantaneul și NotepadEX se comportă din nou ca un editor clasic: te întreabă despre fiecare document nesalvat când îl închizi.</p>
+
+<h2 id="session-files">Salvează și încarcă fișiere de sesiune</h2>
+<p>Un fișier de sesiune listează un set de fișiere deschise, ca să poți comuta între proiecte întregi. <b>Fișier &gt; Salvează sesiunea...</b> scrie filele deschise într-un fișier, iar <b>Fișier &gt; Încarcă sesiunea...</b> deschide fișierele dintr-unul. Formatul este cel din Notepad++, așa că se încarcă și sesiunile din Notepad++.</p>
+<p>Ca să pornești cu un fișier de sesiune, dă-l cu <code>-openSession</code>: <code>notepadex -openSession work.session</code>. Ca să-ți duci filele deschise pe alt calculator, folosește <a href="/docs/sync/synced-sessions/">sesiunile sincronizate</a>.</p>
+
+<h2 id="backup-on-save">Copie de rezervă la salvare</h2>
+<p><b>Copie de rezervă (backup) la salvare</b> copiază un fișier chiar înainte ca Salvare să-l suprascrie:</p>
+<table>
+<thead><tr><th>Alegere</th><th>Copia</th></tr></thead>
+<tbody>
+<tr><td>Fără copii de rezervă</td><td>Nicio copie (implicit)</td></tr>
+<tr><td>Copie de rezervă simplă</td><td><code>name.bak</code> lângă fișier, înlocuită la fiecare salvare</td></tr>
+<tr><td>Copie de rezervă cu detalii</td><td><code>nppBackup/name.YYYY-MM-DD_HHMMSS.bak</code> lângă fișier, una nouă la fiecare salvare</td></tr>
+</tbody>
+</table>
+<p>Bifează <b>Folder personal pentru copiile de rezervă (backup-uri)</b> și alege un folder ca să păstrezi copiile acolo. Pentru un istoric al salvărilor pe care îl poți răsfoi și compara, <a href="/docs/files/local-history/">istoricul local</a> este de obicei mai comod.</p>
+
+<h2 id="network-paths">Căi de rețea</h2>
+<p>Pe Windows, deschiderea unui fișier dintr-un folder partajat în rețea (<code>\\server\share\...</code>) face ca Windows să se autentifice la acel server cu contul tău, ceea ce ți-ar putea dezvălui credențialele unui server în care nu ai încredere. De aceea, ca Notepad++, NotepadEX te întreabă printr-un <b>Network Path Warning</b> înainte să deschidă singur un astfel de fișier: din ultima sesiune la pornire, din <b>Fișier &gt; Încarcă sesiunea</b>, dintr-un spațiu de lucru din panoul de proiecte sau dintr-o legătură <code>file://</code>. Fișierele pe care le deschizi tu cu <b>Fișier &gt; Deschidere</b> sau din linia de comandă se deschid fără întrebare.</p>
+<figure><img src="/docs-img/network-path-warning.webp" alt="Dialogul Network Path Warning, care întreabă dacă să încarce un fișier dintr-un folder partajat în rețea"><figcaption>Avertismentul Network Path Warning.</figcaption></figure>
+<p>Răspunsurile tale, inclusiv serverele pe care le permiți mereu, sunt păstrate în <code>serverWhiteList.xml</code> din folderul de setări.</p>

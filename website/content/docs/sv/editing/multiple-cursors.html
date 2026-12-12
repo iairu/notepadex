@@ -1,0 +1,42 @@
+<!--
+title: Flera markörer och kolumnredigering
+nav: Flera markörer
+seo: Flera markörer och kolumnredigering i NotepadEX
+description: Redigera på många ställen samtidigt i NotepadEX: markörer med Ctrl+klick, markera alla förekomster av ett ord, kolumnmarkering och Kolumnredigeraren.
+-->
+<p>NotepadEX kan skriva, ta bort och klistra in på många ställen samtidigt. Det finns tre sätt att få flera markörer: klicka dit dem, markera förekomsterna av ett ord eller markera en rektangel av text.</p>
+
+<h2>Lägg till markörer med musen</h2>
+<p>Håll ner <kbd>Ctrl</kbd> och klicka för att lägga till en markör, eller håll ner <kbd>Ctrl</kbd> och dra för att lägga till ytterligare en markering. Allt du skriver, tar bort eller klistrar in sker då vid varje markör. Tryck på <kbd>Esc</kbd> för att gå tillbaka till en markör.</p>
+<p>Det kräver <b>Inställningar &gt; Redigering 2 &gt; Multiredigering &gt; Aktivera multiredigering</b>, som är på som standard.</p>
+
+<h2>Markera alla förekomster av ett ord</h2>
+<p>Placera markören på ett ord eller markera lite text och använd sedan <b>Redigera &gt; Multimarkera ALLA</b> för att markera varje förekomst i dokumentet, eller <b>Redigera &gt; Multimarkera nästkommande</b> för att lägga till nästa förekomst varje gång. Båda finns i fyra varianter: ignorera skiftläge och hela ord, matcha bara skiftläge, matcha bara hela ord, samt matcha skiftläge och hela ord.</p>
+<ul>
+<li><b>Ångra senast tillagda multimarkering</b> tar tillbaka den senast tillagda förekomsten.</li>
+<li><b>Hoppa över aktuell och gå till nästa multimarkering</b> hoppar över en förekomst som du inte vill ha.</li>
+</ul>
+<p>De här kommandona har inga kortkommandon som standard. Ge dem de tangenter du känner igen från andra redigerare, till exempel <kbd>Ctrl+D</kbd> eller <kbd>Ctrl+Shift+L</kbd>, i <a href="/docs/customize/keyboard-shortcuts/">Inställningar &gt; Kortkommandon</a>.</p>
+<figure><img src="/docs-img/multi-select-all.webp" alt="En Rust-fil där varje förekomst av ordet item är markerad på en gång efter Multimarkera ALLA"><figcaption>Multimarkera ALLA markerar varje <code>item</code>; när du skriver ersätts alla.</figcaption></figure>
+
+<h2>Kolumnmarkering (rektangulär markering)</h2>
+<ul>
+<li>Håll ner <kbd>Alt</kbd> och dra med musen, eller håll ner <kbd>Alt+Shift</kbd> och använd piltangenterna.</li>
+<li><b>Redigera &gt; Inled/avsluta markering i kolumnläge</b> (<kbd>Alt+Shift+B</kbd>) markerar ett hörn, och sedan det andra hörnet när du har flyttat markören.</li>
+<li>Skriver du i en kolumnmarkering skrivs texten på varje rad; en tom kolumnmarkering fungerar som en kolumn av markörer.</li>
+</ul>
+<figure><img src="/docs-img/column-typing.webp" alt="En kolumn av markörer i början av fem rader, där två snedstreck kommenterar bort alla på en gång"><figcaption>Att skriva <code>//</code> i en kolumnmarkering kommenterar bort fem rader på en gång.</figcaption></figure>
+
+<h2>Kolumnredigeraren</h2>
+<p><b>Redigera &gt; Kolumnredigerare</b> (<kbd>Alt+C</kbd>) fyller en kolumnmarkering, eller varje rad från markören och nedåt, med text eller med tal:</p>
+<ul>
+<li><b>Text att infoga</b> sätter samma text på varje rad.</li>
+<li><b>Siffra att infoga</b> räknar uppåt: ange startvärdet, ökningen och hur många gånger varje tal upprepas, decimalt, hexadecimalt, oktalt eller binärt, med inledande nollor eller blanksteg.</li>
+</ul>
+<figure><img src="/docs-img/column-editor.webp" alt="Dialogrutan för kolumn- och multimarkeringsredigering med Siffra att infoga vald, formatet inställt på decimalt och fält för startvärde, ökning, upprepning och inledande tecken"><figcaption>Kolumnredigeraren.</figcaption></figure>
+
+<h2>Tips</h2>
+<ul>
+<li><kbd>Home</kbd> och <kbd>End</kbd> flyttar varje markör till början eller slutet av sin egen rad.</li>
+<li>För att ändra text på varje rad som matchar ett mönster går det ofta snabbare med <a href="/docs/search/find-and-replace/">Ersätt</a> och ett <a href="/docs/search/regular-expressions/">reguljärt uttryck</a>.</li>
+</ul>

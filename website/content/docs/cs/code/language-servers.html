@@ -1,0 +1,95 @@
+<!--
+title: Jazykové servery
+seo: Jazykové servery (LSP): dokončování a další
+description: NotepadEX spouští jazykové servery pro dokončování, nápovědu, definice, odkazy, přejmenování, akce kódu, vložené nápovědy a diagnostiku a sám je instaluje.
+-->
+<p>Jazykový server je program, který do hloubky rozumí jednomu jazyku: ví, kde je funkce definovaná, jaký typ má proměnná a které řádky obsahují chyby. NotepadEX spustí správný jazykový server pro soubor v aktivní kartě, stejně jako Zed a VS Code, a napoprvé ho za vás nainstaluje. Zná zhruba 70 serverů, od rust-analyzer a clangd po Pyright, gopls a server pro TypeScript.</p>
+<figure><img src="/docs-img/lsp-completion.webp" alt="Soubor v Go s podtrženou chybou a její zprávou v bublině a otevřeným seznamem dokončování z gopls"><figcaption>gopls v souboru Go: diagnostika, její bublina a dokončování.</figcaption></figure>
+
+<h2>Co dostanete, aniž byste cokoli dělali</h2>
+<ul>
+<li><b>Diagnostika:</b> chyby a varování podtržené vlnovkou; najetím myší na ně si je přečtete. Stavový řádek je počítá.</li>
+<li><b>Nápověda při najetí:</b> najeďte myší na název a uvidíte jeho typ a dokumentaci.</li>
+<li><b>Dokončování</b> při psaní nebo pomocí <kbd>Ctrl+Space</kbd> a <b>nápověda k parametrům</b> po <code>(</code> a <code>,</code>.</li>
+<li><b>Přechod na definici:</b> <kbd>Ctrl</kbd>+kliknutí na název.</li>
+<li>Ostatní výskyty symbolu pod kurzorem se zvýrazní.</li>
+<li><a href="/docs/code/outline-and-breadcrumbs/">Seznam funkcí, drobečková navigace</a> a sbalování používají pohled serveru na soubor.</li>
+</ul>
+
+<h2>Příkazy</h2>
+<p>Zbytek je v <b>Pluginy &gt; Language Server</b>, kde Notepad++ drží to, co přidávají pluginy, a v paletě příkazů jako <b>Language Server: …</b>.</p>
+<table>
+<thead><tr><th>Příkaz</th><th>Co dělá</th></tr></thead>
+<tbody>
+<tr><td>Go to Definition, Declaration, Type Definition, Implementation</td><td>Přejde na dané místo; více míst se vypíše v panelu Výsledky vyhledávání</td></tr>
+<tr><td>Find All References</td><td>Vypíše každé použití v panelu Výsledky vyhledávání, seskupené podle souboru</td></tr>
+<tr><td>Go to Symbol in Document / in Project</td><td>Paleta s <code>@</code> (osnova tohoto souboru) nebo <code>#</code> (symboly celého projektu)</td></tr>
+<tr><td>Show Calls To / From, Show Supertypes / Subtypes</td><td>Hierarchie volání a typů</td></tr>
+<tr><td>Rename Symbol</td><td>Přejmenuje v celém projektu; soubory, které nebyly otevřené, se otevřou neuložené, takže můžete změnu zkontrolovat a vrátit</td></tr>
+<tr><td>Code Actions</td><td>Rychlé opravy, refaktorizace a code lenses daného řádku</td></tr>
+<tr><td>Organize Imports, Format Document, Format Selection</td><td>Provedou se jako jeden krok zpět</td></tr>
+<tr><td>Show Parameter Info</td><td>Signatura s aktuálním parametrem tučně</td></tr>
+<tr><td>Expand Selection, Shrink Selection</td><td>Rozšíří výběr na okolní výraz, příkaz, blok…</td></tr>
+<tr><td>Open Link at Caret</td><td>Otevře odkaz, který server v dokumentu našel</td></tr>
+<tr><td>Show Problems</td><td>Všechny chyby a varování projektu v panelu Výsledky vyhledávání</td></tr>
+<tr><td>Inlay Hints, Semantic Highlighting, Code Lenses, Format on Save</td><td>Přepínače; nápovědy a lenses se kreslí za koncem svého řádku</td></tr>
+</tbody>
+</table>
+<figure><img src="/docs-img/lsp-symbols-inlay.webp" alt="Vložené nápovědy za voláními funkcí v Rustu s typy parametrů a paleta se symboly souboru po napsání @"><figcaption>Vložené nápovědy a <code>@</code> v paletě pro symboly souboru.</figcaption></figure>
+
+<h2>Jak se servery instalují</h2>
+<p>Když otevřete soubor, jehož server ve vašem počítači není, NotepadEX ho jednou nainstaluje na pozadí a spustí, jakmile je připraven. Stavový řádek ukazuje průběh.</p>
+<table>
+<thead><tr><th>Druh</th><th>Jak</th><th>Příklady</th></tr></thead>
+<tbody>
+<tr><td>Stažené</td><td>Nejnovější vydání pro váš systém z vydání serveru na GitHubu</td><td>rust-analyzer, clangd, lua-language-server, texlab, Eclipse JDT LS</td></tr>
+<tr><td>npm</td><td>Instalované přes npm. Pokud v počítači není Node.js, NotepadEX si nejprve stáhne vlastní kopii Node.js LTS</td><td>Pyright, servery pro TypeScript, HTML, CSS a JSON, bash-language-server, ESLint, Tailwind CSS</td></tr>
+<tr><td>go, cargo, pip, gem, dotnet</td><td>Nainstaluje ho daná sada nástrojů, pokud ji máte v počítači</td><td>gopls, ruby-lsp, cmake-language-server, OmniSharp</td></tr>
+<tr><td>Ručně</td><td>Stavový řádek řekne, co nainstalovat</td><td>Haskell (ghcup), OCaml (opam), Swift (je součástí sady nástrojů)</td></tr>
+</tbody>
+</table>
+<p>Servery se ukládají do <code>lsp-servers</code> ve složce nastavení. Server, který už máte v <code>PATH</code>, má vždy přednost před staženým, takže se použije verze, kterou jste si nainstalovali sami. Chcete-li místo toho instalovat na vyžádání, nastavte <code>"auto_install": false</code> (viz níže) a použijte v paletě <b>Language Server: Install for This Language</b>.</p>
+<p>Některé servery běží vedle hlavního: ESLint, Tailwind CSS a Biome vedle serveru pro TypeScript, Ruff vedle Pyright. ESLint, Tailwind CSS a Biome se spouštějí jen v projektech, které mají jejich konfigurační soubor.</p>
+
+<h2>Nastavení: lsp.json</h2>
+<p><b>Pluginy &gt; Language Server &gt; Settings (lsp.json)</b>, nebo <b>Language Server: Settings</b> v paletě, otevře <code>lsp.json</code> ve složce nastavení. V něm servery vypnete, změníte jejich příkazový řádek, předáte jim nastavení a přidáte servery pro další jazyky:</p>
+<pre><code>{
+  "format_on_save": true,
+  "inlay_hints": true,
+  "semantic_tokens": false,
+  "code_lens": false,
+  "auto_install": true,
+  "servers": {
+    "pyright": { "enabled": false },
+    "rust-analyzer": { "settings": { "rust-analyzer": { "checkOnSave": true } } },
+    "my-tcl": { "command": "/opt/tcl-ls", "args": ["--stdio"], "languages": ["tcl"] }
+  },
+  "languages": { "python": ["pylsp"] }
+}</code></pre>
+<ul>
+<li><code>servers.&lt;name&gt;.enabled</code> server vypne.</li>
+<li><code>command</code> a <code>args</code> spustí server po vašem, nebo přidají server, který NotepadEX nezná.</li>
+<li><code>settings</code> se předají serveru, stejně jako v nastavení VS Code nebo Zed.</li>
+<li><code>languages</code> určuje, které servery jazyk používá a v jakém pořadí.</li>
+</ul>
+<p>Jazykové servery mohou přinést i rozšíření Zed; viz <a href="/docs/extensions/zed-extensions/">Rozšíření Zed</a>.</p>
+
+<h2>Poznámky k platformám</h2>
+<div class="os">
+<div data-os="windows">
+<p>Pro soubory uvnitř distribuce WSL spouští NotepadEX servery nainstalované <i>v dané distribuci</i>, s <code>PATH</code> vašeho přihlašovacího shellu. Viz <a href="/docs/code/wsl/">WSL</a>.</p>
+</div><!-- /panel -->
+<div data-os="mac,linux" data-label="macOS a Linux">
+<p>Nejprve se použije server z vaší <code>PATH</code>. Aplikace spuštěné z Docku nebo z menu aplikací mohou dostat kratší <code>PATH</code> než váš terminál; pokud se nenajde server, který jste nainstalovali do <code>~/.cargo/bin</code>, <code>~/go/bin</code> nebo přes nvm, zadejte jeho úplnou cestu jako <code>command</code> v <code>lsp.json</code>, nebo spusťte NotepadEX z terminálu.</p>
+</div><!-- /panel -->
+<div data-os="web">
+<p>Webová aplikace jazykové servery nemá: prohlížeč nemůže spouštět programy. Zvýrazňování, Seznam funkcí ze syntaktického stromu a dokončování slov ale fungují dál.</p>
+</div><!-- /panel -->
+</div><!-- /os -->
+
+<h2>Když něco nefunguje</h2>
+<ul>
+<li>Stavový řádek ukazuje název a stav serveru. Pokud hlásí, že server není nainstalovaný, řiďte se jeho nápovědou, nebo spusťte <b>Language Server: Install for This Language</b>.</li>
+<li>Mnoho serverů potřebuje ke správné funkci kořen projektu: otevřete složku projektu přes <b>Soubor &gt; Otevřít složku jako pracovní plochu</b>, nebo mějte soubor uvnitř jeho repozitáře gitu.</li>
+<li><b>Language Server: Restart</b> v paletě restartuje servery daného souboru.</li>
+</ul>

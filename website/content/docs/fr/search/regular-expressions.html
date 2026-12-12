@@ -1,0 +1,63 @@
+<!--
+title: Expressions régulières
+seo: Expressions régulières pour rechercher
+description: Les expressions régulières dans Rechercher, Remplacer et Rechercher dans les fichiers : syntaxe, groupes, casse, conditions, exemples.
+-->
+<p>Choisissez <b>Expression régulière</b> sous <b>Mode de recherche</b> dans la boîte de dialogue Rechercher pour chercher avec des motifs. NotepadEX utilise un moteur d’expressions régulières en Rust avec assertions avant et arrière et références arrière, et lit les remplacements au même format que Notepad++.</p>
+
+<h2>Les bases</h2>
+<table>
+<thead><tr><th>Motif</th><th>Correspond à</th></tr></thead>
+<tbody>
+<tr><td><code>.</code></td><td>N’importe quel caractère sauf un saut de ligne (vraiment n’importe lequel avec <b>. comprend EOL</b>)</td></tr>
+<tr><td><code>\d</code>, <code>\w</code>, <code>\s</code></td><td>Un chiffre, un caractère de mot, un espace, une tabulation ou un saut de ligne</td></tr>
+<tr><td><code>\D</code>, <code>\W</code>, <code>\S</code></td><td>Tout sauf ceux-là</td></tr>
+<tr><td><code>[abc]</code>, <code>[^abc]</code>, <code>[a-z]</code></td><td>L’un des caractères, aucun d’eux, une plage</td></tr>
+<tr><td><code>*</code>, <code>+</code>, <code>?</code>, <code>{2,5}</code></td><td>Zéro ou plus, un ou plus, facultatif, de deux à cinq fois ; ajoutez <code>?</code> pour en prendre le moins possible</td></tr>
+<tr><td><code>^</code>, <code>$</code></td><td>Le début et la fin d’une ligne</td></tr>
+<tr><td><code>\b</code></td><td>Une limite de mot</td></tr>
+<tr><td><code>(…)</code>, <code>(?&lt;name&gt;…)</code>, <code>(?:…)</code></td><td>Un groupe numéroté, un groupe nommé, un groupe non capturant</td></tr>
+<tr><td><code>a|b</code></td><td>L’un ou l’autre</td></tr>
+<tr><td><code>(?=…)</code>, <code>(?!…)</code>, <code>(?&lt;=…)</code>, <code>(?&lt;!…)</code></td><td>Suivi de, non suivi de, précédé de, non précédé de</td></tr>
+<tr><td><code>\1</code></td><td>Le même texte que le groupe 1, à nouveau</td></tr>
+<tr><td><code>(?i)</code></td><td>Ignorer la casse à partir d’ici</td></tr>
+<tr><td><code>\r</code>, <code>\n</code>, <code>\t</code>, <code>\x{263A}</code></td><td>Retour chariot, saut de ligne, tabulation, un caractère par son code</td></tr>
+</tbody>
+</table>
+
+<h2>Texte de remplacement</h2>
+<table>
+<thead><tr><th>Dans Remplacer par</th><th>Insère</th></tr></thead>
+<tbody>
+<tr><td><code>$1</code>, <code>\1</code>, <code>${1}</code></td><td>Le groupe 1</td></tr>
+<tr><td><code>${name}</code>, <code>$+{name}</code></td><td>Un groupe nommé</td></tr>
+<tr><td><code>$0</code>, <code>$&amp;</code></td><td>La correspondance entière</td></tr>
+<tr><td><code>$$</code></td><td>Un signe dollar</td></tr>
+<tr><td><code>\n</code>, <code>\r</code>, <code>\t</code></td><td>Saut de ligne, retour chariot, tabulation</td></tr>
+<tr><td><code>\U</code> … <code>\E</code>, <code>\L</code> … <code>\E</code></td><td>Majuscules ou minuscules jusqu’à <code>\E</code></td></tr>
+<tr><td><code>\u</code>, <code>\l</code></td><td>Le caractère suivant en majuscule ou en minuscule</td></tr>
+<tr><td><code>(?1yes:no)</code></td><td><code>yes</code> si le groupe 1 a trouvé une correspondance, sinon <code>no</code></td></tr>
+</tbody>
+</table>
+
+<h2>Exemples</h2>
+<table>
+<thead><tr><th>Tâche</th><th>Recherche</th><th>Remplacer par</th></tr></thead>
+<tbody>
+<tr><td>Supprimer les espaces en fin de ligne</td><td><code>[ \t]+$</code></td><td>(vide)</td></tr>
+<tr><td>Supprimer les lignes vides</td><td><code>^\s*\r?\n</code></td><td>(vide)</td></tr>
+<tr><td>Passer de « nom, prénom » à « prénom nom »</td><td><code>(\w+), (\w+)</code></td><td><code>$2 $1</code></td></tr>
+<tr><td>Transformer 2026-12-31 en 31.12.2026</td><td><code>(\d{4})-(\d{2})-(\d{2})</code></td><td><code>$3.$2.$1</code></td></tr>
+<tr><td>Mettre une majuscule au premier mot de chaque ligne</td><td><code>^(\w)</code></td><td><code>\u$1</code></td></tr>
+<tr><td>Mettre les noms de balises HTML en minuscules</td><td><code>&lt;(/?)(\w+)</code></td><td><code>&lt;$1\L$2</code></td></tr>
+<tr><td>Entourer chaque ligne de guillemets et ajouter une virgule</td><td><code>^(.*)$</code></td><td><code>"$1",</code></td></tr>
+<tr><td>Trouver les lignes qui ne contiennent pas TODO</td><td><code>^(?!.*TODO).*$</code></td><td></td></tr>
+<tr><td>Trouver un mot écrit deux fois</td><td><code>\b(\w+)\s+\1\b</code></td><td><code>$1</code></td></tr>
+</tbody>
+</table>
+
+<h2>Différences avec Notepad++</h2>
+<p>Notepad++ utilise le moteur Boost. NotepadEX lit le même format de remplacement, changements de casse et conditions compris, et la syntaxe de recherche courante est la même. Quelques constructions propres à Boost ne sont pas prises en charge, comme la citation <code>\Q…\E</code> et les quantificateurs possessifs comme <code>a++</code>. « Mot entier uniquement » est grisé en mode expression régulière, comme dans Notepad++ ; utilisez <code>\b</code> à la place.</p>
+
+<h2>Tester avant de remplacer</h2>
+<p>Cliquez d’abord sur <b>Compter</b> ou <b>Rechercher dans le document actuel</b> pour voir ce que trouve un motif. Si un Remplacer tout tourne mal, <kbd>Ctrl+Z</kbd> l’annule en une étape, et l’<a href="/docs/files/local-history/">historique local</a> conserve les dernières versions enregistrées du fichier.</p>

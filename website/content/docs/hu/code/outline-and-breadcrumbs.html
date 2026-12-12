@@ -1,0 +1,26 @@
+<!--
+title: Függvénylista, vázlat és útvonalsáv
+nav: Vázlat és útvonalsáv
+seo: Függvénylista, vázlat és útvonalsáv
+description: Navigálás a kódban a Függvénylista panellel, a szerkesztő feletti útvonalsávval, valamint a parancspaletta @ vázlatával és # projektszimbólumaival.
+-->
+<p>A NotepadEX egy fájl szerkezetét, a függvényeit, osztályait, címsorait és szakaszait három helyen mutatja, amelyek ugyanazon a vázlaton osztoznak. A vázlat a vázlatlekérdezéssel rendelkező nyelveknél a szintaxisfából, a többinél a nyelvi szervertől, végső esetben pedig a Notepad++ Függvénylista-elemzőiből származik.</p>
+
+<h2>Függvénylista</h2>
+<p>A <b>Nézet &gt; Függvénylista</b> egy panelt nyit meg az aktuális dokumentum vázlatával. Kattintson egy elemre, hogy odaugorjon. A felső mező gépelés közben szűri a listát, a gombok pedig a fájlbeli és az ábécésorrend között váltanak.</p>
+<figure><img src="/docs-img/function-list-lsp.webp" alt="A Függvénylista panel egy Rust-fájl jobb oldalán, amely a Point struktúrát, a mezőit, valamint az add és a main függvényt sorolja fel"><figcaption>Egy Rust-fájl Függvénylistája.</figcaption></figure>
+
+<h2>Útvonalsáv</h2>
+<p>Az egyes nézetek feletti sáv mutatja, hol áll a kurzor: a fájl elérési útját, a munkaterület mappájától, ha abban van, majd a kurzort körülvevő elemeket, például <code>impl Display for Point › fn fmt</code>. Kattintson egy elemre, hogy odaugorjon, vagy az elérési útra, hogy a fájl vázlatát megnyissa a parancspalettán. A <b>Nézet &gt; Breadcrumbs</b> megjeleníti vagy elrejti a sávot.</p>
+<figure><img src="/docs-img/breadcrumbs.webp" alt="Az útvonalsáv egy Rust-fájl felett a fájl elérési útjával, az impl fmt::Display for Point blokkal és az fmt metódussal, egy elemen eszköztippel"><figcaption>Útvonalsáv a szerkesztő felett.</figcaption></figure>
+
+<h2>Vázlat a palettán</h2>
+<p>Nyomja meg a <kbd>Ctrl+Shift+P</kbd> billentyűket, és írja be a <code>@</code> jelet a dokumentum szimbólumainak listázásához; gépeljen tovább a szűréshez, és az <kbd>Enter</kbd> billentyűvel ugorjon oda. Ha helyette <code>#</code> jelet ír, az egész projekt szimbólumai között kereshet, amihez <a href="/docs/code/language-servers/">nyelvi szerver</a> kell.</p>
+<figure><img src="/docs-img/outline-palette.webp" alt="A parancspaletta a @ begépelése után, a pub struct Point, a mezői, az impl Display for Point, az fn fmt, a mod geometry és az fn main elemekkel és sorszámaikkal"><figcaption>A <code>@</code> a vázlatot sorszámokkal listázza.</figcaption></figure>
+
+<h2>Dokumentumlista és Dokumentumtérkép</h2>
+<ul>
+<li>A <b>Nézet &gt; Dokumentumlista</b> egy panelen sorolja fel a megnyitott dokumentumokat a kiterjesztésükkel; kattintson egyre, hogy átváltson rá.</li>
+<li>A <b>Nézet &gt; Dokumentumtérkép</b> az egész dokumentum kicsinyített képét mutatja; kattintson vagy húzzon benne a görgetéshez.</li>
+</ul>
+<figure><img src="/docs-img/panel-document-list.webp" alt="Bal oldalon a Dokumentumlista panel három megnyitott fájllal, jobb oldalon a Dokumentumtérkép a kód kicsinyített képével"><figcaption>Bal oldalon a Dokumentumlista, jobb oldalon a Dokumentumtérkép.</figcaption></figure>

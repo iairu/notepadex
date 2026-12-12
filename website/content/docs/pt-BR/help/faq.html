@@ -1,0 +1,29 @@
+<!--
+title: Perguntas frequentes
+nav: Perguntas frequentes
+seo: Perguntas frequentes sobre o NotepadEX
+description: Respostas às perguntas mais comuns sobre o NotepadEX: relação com o Notepad++, custo, sistemas suportados, plugins, privacidade, IA e como obter ajuda.
+-->
+<p>Respostas curtas para as perguntas mais feitas. Para qualquer outra coisa, <a href="{{newissue}}">abra uma issue</a> e nós responderemos.</p>
+
+<h2 id="about">Sobre o NotepadEX</h2>
+<details class="faq"><summary>O que é o NotepadEX?</summary><p>Uma reconstrução do Notepad++ em Rust, feita para ser estendida. Ele mantém os menus, as caixas de diálogo, as configurações e os atalhos do Notepad++, roda no Windows, no macOS, no Linux e no navegador, e acrescenta o que os editores mais novos têm: uma paleta de comandos, servidores de linguagem, git, um terminal, extensões do Zed e um servidor MCP para assistentes de IA.</p></details>
+<details class="faq"><summary>O NotepadEX é feito pela equipe do Notepad++?</summary><p>Não. O NotepadEX é um projeto independente. Ele reutiliza recursos de código aberto do Notepad++, como as traduções e os temas, sob a GNU GPL, e dá o crédito ao Notepad++ na caixa Sobre.</p></details>
+<details class="faq"><summary>O NotepadEX é gratuito?</summary><p>Sim. O NotepadEX é software livre sob a Licença Pública Geral GNU, versão 3. Não há edição paga nem conta.</p></details>
+<details class="faq"><summary>Em quais sistemas ele roda?</summary><p>Windows (x64), macOS (Apple silicon e Intel), Linux e qualquer navegador moderno, pelo aplicativo web em notepadex.com/app. Veja <a href="/docs/getting-started/install/">Instalar o NotepadEX</a>.</p></details>
+<details class="faq"><summary>Posso usar minhas configurações do Notepad++?</summary><p>Sim. O NotepadEX lê os arquivos do Notepad++: config.xml, shortcuts.xml, stylers.xml, temas, sessões e espaços de trabalho. Veja <a href="/docs/getting-started/coming-from-notepad-plus-plus/">Vindo do Notepad++</a>.</p></details>
+
+<h2 id="features">Recursos</h2>
+<details class="faq"><summary>Os plugins do Notepad++ funcionam?</summary><p>No Windows, o NotepadEX carrega as DLLs de plugins do Notepad++, e o Gerenciador de plugins as instala. No macOS e no Linux elas não podem rodar, mas os MIME Tools, Converter e NppExport embutidos estão lá, e as extensões do Zed cobrem boa parte do resto. Veja <a href="/docs/extensions/notepad-plus-plus-plugins/">Plugins do Notepad++</a>.</p></details>
+<details class="faq"><summary>O NotepadEX tem IA?</summary><p>O NotepadEX não tem um chat próprio. O servidor MCP embutido, desativado até você ativá-lo, permite que o Claude Code, o Claude Desktop, o Cursor, o Copilot e outros assistentes leiam e editem seus documentos abertos. Veja <a href="/docs/integrations/claude-mcp/">Conectar o Claude</a>.</p></details>
+<details class="faq"><summary>Posso abrir arquivos muito grandes?</summary><p>Sim. Preferências &gt; Desempenho desativa os recursos custosos para arquivos acima de um tamanho que você escolhe, como faz o Notepad++, para que logs grandes continuem rápidos de abrir e rolar.</p></details>
+<details class="faq"><summary>O aplicativo web envia meus arquivos para algum lugar?</summary><p>Não. O aplicativo web roda inteiramente no seu navegador. Os arquivos que você abre ficam no seu dispositivo, e suas abas ficam no armazenamento do navegador. Só a sincronização com o Dropbox, se você a ativar, envia documentos, e apenas para o seu próprio Dropbox.</p></details>
+
+<h2 id="privacy">Privacidade</h2>
+<details class="faq"><summary>O NotepadEX coleta dados sobre mim?</summary><p>Não. Não há telemetria nem conta. O NotepadEX acessa o GitHub para verificar se há uma nova versão, e os serviços que você mesmo configura, como o Dropbox, o GitHub Gist, um webhook de chat ou o download de um servidor de linguagem.</p></details>
+<details class="faq"><summary>Quem pode acessar o servidor MCP?</summary><p>Só programas no seu próprio computador. Ele vem desativado, escuta apenas em 127.0.0.1 e recusa pedidos de páginas web. Você também pode deixar os assistentes apenas lerem seus documentos, sem alterá-los.</p></details>
+
+<h2 id="support">Suporte</h2>
+<details class="faq"><summary>Como obtenho ajuda?</summary><p>Abra uma nova issue no GitHub e nós responderemos. As issues do GitHub são a principal fonte de suporte do NotepadEX. Veja <a href="/docs/help/get-help/">Obter ajuda</a>.</p></details>
+<details class="faq"><summary>Como sugiro um recurso ou envio feedback?</summary><p>Escolha ? &gt; Submit Feedback... no NotepadEX, ou abra um pedido de recurso no GitHub.</p></details>
+<details class="faq"><summary>Como posso ajudar?</summary><p>Relate bugs, sugira recursos, traduza ou envie um pull request. O código está no <a href="{{repo}}">GitHub</a>.</p></details>

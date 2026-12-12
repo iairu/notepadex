@@ -1,0 +1,31 @@
+<!--
+title: Code formatieren
+nav: Formatieren
+seo: Code mit Prettier und Formatierern formatieren
+description: Formatieren Sie Dokumente mit Prettier, dem Language Server oder Werkzeugen wie rustfmt, gofmt, black und clang-format, auf Wunsch oder beim Speichern.
+-->
+<p><b>Bearbeiten &gt; Format &gt; Format Document</b> formatiert die ganze Datei, <b>Format Selection</b> nur die Auswahl. <b>Format on Save</b> formatiert bei jedem Speichern. NotepadEX sucht den passenden Formatierer selbst, so wie Zed.</p>
+<figure><img src="/docs-img/format-prettier.webp" alt="Eine JavaScript-Datei mit einem Objekt und einer Funktion in einer Zeile, kurz bevor Prettier sie formatiert"><figcaption>Eine JavaScript-Datei, bevor Prettier sie formatiert.</figcaption></figure>
+
+<h2>Welcher Formatierer läuft</h2>
+<p>Standardmäßig (<code>"formatter": "auto"</code>) probiert NotepadEX der Reihe nach:</p>
+<ol>
+<li><b>Prettier</b> für die Sprachen, die es formatiert: JavaScript, TypeScript, JSON, CSS, SCSS, HTML, Markdown, YAML, GraphQL und weitere. Verwendet wird das Prettier des Projekts (<code>node_modules/.bin/prettier</code>), das auf Ihrem <code>PATH</code>, oder es wird beim ersten Mal mit npm installiert. Eine Prettier-Konfigurationsdatei im Projekt wird berücksichtigt.</li>
+<li>Der <b>Language Server</b> der Datei, sofern er formatieren kann.</li>
+<li>Ein <b>Formatierprogramm</b> auf Ihrem Computer, etwa rustfmt, gofmt, ruff oder black, clang-format, shfmt, stylua oder taplo.</li>
+</ol>
+
+<h2>Einen Formatierer wählen: settings.json</h2>
+<p>Die Formatierung verwendet das <code>settings.json</code>-Format von Zed, ein für Zed eingerichtetes Projekt funktioniert also unverändert. <b>Bearbeiten &gt; Format &gt; Edit Project Settings</b> öffnet die <code>.zed/settings.json</code> des Projekts, <b>Edit Global Settings</b> die <code>settings.json</code> im Einstellungsordner. Die Datei des Projekts hat Vorrang.</p>
+<pre><code>{
+  "format_on_save": "on",
+  "formatter": "auto",
+  "languages": {
+    "Python": { "formatter": { "external": { "command": "black", "arguments": ["-q", "-"] } } },
+    "Rust": { "formatter": "language_server" },
+    "TypeScript": { "formatter": "prettier" }
+  }
+}</code></pre>
+<p><code>"formatter"</code> ist <code>"auto"</code>, <code>"language_server"</code>, <code>"prettier"</code>, ein externer Befehl (er erhält den Text über seine Standardeingabe, und <code>{buffer_path}</code> in seinen Argumenten ist der Pfad der Datei) oder eine Liste davon, die nacheinander ausgeführt wird.</p>
+<p>Das Formatieren ist ein einziger Rückgängig-Schritt: <kbd>Ctrl+Z</kbd> macht es rückgängig.</p>
+<div class="callout"><p>Das Formatieren benötigt das Desktop-Programm; die Web-App hat keine Formatierer.</p></div>

@@ -1,0 +1,35 @@
+<!--
+title: Barre de titre et palette de commandes
+seo: La barre de titre et la palette de commandes
+description: La palette de commandes (Ctrl+Shift+P) lance une commande, ouvre un paramètre, va à une ligne ou un symbole, change de document.
+-->
+<p>NotepadEX dessine sa propre barre de titre, avec le logo à gauche, les boutons de la fenêtre à droite et la <b>palette de commandes</b> au milieu, comme dans VS Code et Zed. La palette donne accès au clavier à chaque commande de menu, à chaque paramètre et à chaque document ouvert.</p>
+<figure><img src="/docs-img/title-bar.webp" alt="La barre de titre de NotepadEX avec le logo à gauche, une zone de recherche affichant le nom du fichier au milieu et les boutons de la fenêtre à droite"><figcaption>La barre de titre de NotepadEX.</figcaption></figure>
+
+<h2 id="palette">La palette de commandes</h2>
+<p>Appuyez sur <kbd>Ctrl+Shift+P</kbd> (aussi sous macOS, où il s’agit de la touche Control), ou cliquez sur la zone de recherche de la barre de titre. Le premier caractère saisi détermine ce que fait la palette :</p>
+<table>
+<thead><tr><th>Saisie</th><th>Pour</th></tr></thead>
+<tbody>
+<tr><td>(texte)</td><td>Passer à un document ouvert par son nom</td></tr>
+<tr><td><code>&gt;</code></td><td>Lancer une commande : chaque entrée de menu, les deux menus contextuels, le menu de la zone de notification, et chaque paramètre des Préférences</td></tr>
+<tr><td><code>:</code></td><td>Aller à une ligne (<kbd>Ctrl+G</kbd>)</td></tr>
+<tr><td><code>@</code></td><td>Aller à un symbole du document (<a href="/docs/code/outline-and-breadcrumbs/">plan</a>)</td></tr>
+<tr><td><code>#</code></td><td>Aller à un symbole du projet (nécessite un <a href="/docs/code/language-servers/">serveur de langage</a>)</td></tr>
+<tr><td><code>/</code></td><td>Lancer une <a href="/docs/extensions/slash-commands/">commande slash</a> d’une extension</td></tr>
+<tr><td><code>!</code></td><td>Lancer une <a href="/docs/code/tasks/">tâche</a></td></tr>
+<tr><td><code>?</code></td><td>Lister ces modes</td></tr>
+</tbody>
+</table>
+<p><kbd>Ctrl+Shift+P</kbd> l’ouvre avec <code>&gt;</code> déjà saisi. Les commandes sont listées avec leur chemin de menu : <code>&gt;view wrap</code> trouve donc <b>View: Word wrap</b>.</p>
+<figure><img src="/docs-img/system-title-bar.webp" alt="La palette de commandes avec syn saisi, listant Syntax Highlighting: Toggle, View: Synchronize Vertical Scrolling et d’autres commandes correspondantes"><figcaption>Les commandes qui correspondent à <code>syn</code>.</figcaption></figure>
+<figure><img src="/docs-img/help-about-palette.webp" alt="La palette de commandes avec help: about saisi, listant About NotepadEX, About Notepad++ et About Zed"><figcaption>Chaque entrée de menu s’y trouve, jusqu’aux boîtes À propos.</figcaption></figure>
+<p>Les paramètres sont listés sous la forme <b>Preferences: Page: setting</b> ; en choisir un ouvre les Préférences sur ce contrôle. Voir <a href="/docs/customize/preferences/#find">Trouver un paramètre</a>.</p>
+
+<h2 id="title-bar-page">Préférences &gt; Title Bar</h2>
+<figure><img src="/docs-img/prefs-title-bar.webp" alt="La page Title Bar des Préférences avec Use the system's title bar et, sous Command Palette, Disable"><figcaption>Préférences &gt; Title Bar.</figcaption></figure>
+<ul>
+<li><b>Use the system's title bar</b> : Windows, macOS ou votre bureau Linux dessine le titre, le cadre et les boutons à la place de NotepadEX. La palette reste alors accessible par <kbd>Ctrl+Shift+P</kbd>.</li>
+<li><b>Command Palette: Disable</b> : <kbd>Ctrl+Shift+P</kbd> et la zone de recherche de la barre de titre n’ouvrent plus la palette, et <kbd>Ctrl+Shift+P</kbd> retrouve sa fonction Notepad++ <b>Macro &gt; Rejouer la macro</b>. Aller au symbole et les commandes slash gardent leurs listes, et chaque commande reste dans les menus.</li>
+</ul>
+<p>Faites glisser la barre de titre de NotepadEX pour déplacer la fenêtre et double-cliquez dessus pour l’agrandir ; les bords et les coins de la fenêtre la redimensionnent. Dans l’application web, l’onglet et la barre d’adresse du navigateur remplacent la barre de titre, et la palette fonctionne de la même façon.</p>

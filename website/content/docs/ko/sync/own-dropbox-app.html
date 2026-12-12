@@ -1,0 +1,23 @@
+<!--
+title: 내 Dropbox 앱 사용하기
+nav: 내 Dropbox 앱
+seo: 내 Dropbox 앱으로 동기화하기
+description: 무료 Dropbox 앱을 직접 등록하고 그 키를 NotepadEX에 넣으면, 내장 앱이 계정 한도에 이르러도 Dropbox 동기화를 계속 쓸 수 있습니다.
+-->
+<p>NotepadEX는 프로젝트가 등록한 Dropbox "앱"을 통해 Dropbox에 연결합니다. 이 앱이 Dropbox의 프로덕션 승인을 기다리는 동안에는, Dropbox가 모두 합쳐 최대 500개 계정까지만 연결을 허용합니다. 이 한도에 막히지 않도록, 몇 분이면 무료로 내 Dropbox 앱을 등록해 NotepadEX가 그 앱으로 연결하게 할 수 있습니다.</p>
+<figure><img src="/docs-img/dropbox-own-app.webp" alt="Your own Dropbox app이 펼쳐진 Dropbox Sync 창. 네 단계, Copy 단추가 있는 리디렉션 주소 두 개, 앱 키 입력란이 있습니다"><figcaption>설정 &gt; Dropbox Sync &gt; Your own Dropbox app.</figcaption></figure>
+
+<h2>앱 등록하기</h2>
+<ol class="steps" data-howto="NotepadEX 동기화에 내 Dropbox 앱 사용하기">
+<li>NotepadEX에서 <b>설정 &gt; Dropbox Sync...</b>를 고르고 <b>Your own Dropbox app</b>을 엽니다. Dropbox가 연결되어 있다면 먼저 <b>Unlink</b>하세요. 앱은 연결이 해제된 상태에서만 바꿀 수 있습니다.</li>
+<li><a href="https://www.dropbox.com/developers/apps/create" rel="noopener">Dropbox App Console</a>을 열고, <b>Scoped access</b>, <b>App folder</b>로, 그리고 "Dropbox"가 들어가지 않은 이름(예: <code>NotepadEX sync Alex</code>)으로 앱을 만듭니다.</li>
+<li><b>Permissions</b> 탭에서 <code>files.metadata.read</code>, <code>files.content.read</code>, <code>files.content.write</code>를 체크하고 <b>Submit</b>을 클릭합니다.</li>
+<li><b>Settings</b> 탭의 <b>OAuth 2 &gt; Redirect URIs</b>에 NotepadEX가 보여 주는 두 주소를 정확히 그대로 추가합니다(<b>Copy</b> 단추를 쓰세요): <code>http://127.0.0.1:48735/</code>와 <code>https://www.notepadex.com/app/</code>. <b>Allow public clients (Implicit Grant &amp; PKCE)</b>는 허용 상태로 두세요. 앱 시크릿은 필요 없습니다.</li>
+<li>Settings 탭에서 <b>App key</b>를 복사해 NotepadEX에 붙여 넣고 <b>Use this app</b>을 클릭합니다.</li>
+<li>평소처럼 <b>Link Dropbox...</b>를 클릭합니다.</li>
+</ol>
+<p>이제 문서는 <code>Dropbox/Apps/&lt;your app's name&gt;</code>에 저장됩니다. 직접 만든 앱은 개발 상태로 남으며, 이 상태에서도 최대 500개 계정을 연결할 수 있으니 내 기기들에는 충분합니다.</p>
+
+<h2>모든 기기에 같은 키가 필요합니다</h2>
+<p>연결은 그 연결을 만든 앱에 속하고, 앱마다 폴더가 따로 있습니다. 그래서 문서를 함께 쓸 모든 기기, 웹 앱까지 내 앱 키가 필요합니다. 각 기기에서 마지막 두 단계를 반복하세요. 키는 설정 폴더의 <code>dropbox-app-key.json</code>에, 웹 앱에서는 브라우저 저장소에 보관됩니다.</p>
+<p><b>Use the built-in app</b>을 누르면 NotepadEX 앱으로 돌아갑니다. 위쪽의 <b>In use:</b> 줄에서 지금 쓰는 앱을 확인할 수 있습니다.</p>

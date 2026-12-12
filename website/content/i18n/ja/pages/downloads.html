@@ -1,0 +1,43 @@
+title: ダウンロード
+summary: Windows、macOS、Linux 向けの NotepadEX をダウンロードできます。インストーラー、ポータブル版パッケージ、SHA-256 ダイジェストがあり、ブラウザーで Web アプリを使うこともできます。
+seotitle: Windows、macOS、Linux 向け NotepadEX のダウンロード | NotepadEX
+updated: 2026-12-10
+---
+<h1 class="title">ダウンロード</h1>
+<div class="notice">
+  <p class="label">現在のバージョン: {{version}}</p>
+  <p class="actions">{{buttons}}</p>
+  <p class="small">ポータブル版パッケージ、Web アプリのパッケージ、SHA-256 ダイジェストは <a href="{{latest}}">v{{version}} のリリースページ</a>にあります。最初のビルドはまだコード署名も公証もされていないため、Windows と macOS では開く前に一度確認が表示されます。</p>
+</div>
+
+<h2 class="heading">すべてのリリース</h2>
+{{releases}}
+
+<h2 class="heading">リリースに含まれるもの</h2>
+<p>リリースはバージョンタグから GitHub Actions でビルドされ、<a href="{{repo}}/releases">GitHub のリリースページ</a>で公開されます。各リリースには、ファイルと変更点の一覧を載せたページがこのサイトにもあります。</p>
+<div class="table-wrap">
+<table>
+  <thead><tr><th>ファイル</th><th>内容</th></tr></thead>
+  <tbody>
+    <tr><td><code>NotepadEX-&lt;version&gt;-x64.msi</code></td><td>64 ビット版 Windows 10 以降向けのインストーラー。古いバージョンを置き換え、.md と .txt ファイルを NotepadEX で開くように設定できます。</td></tr>
+    <tr><td><code>NotepadEX-&lt;version&gt;-x64.zip</code></td><td>64 ビット版 Windows 10 以降向けのポータブル版パッケージ。好きな場所に展開して、中のプログラムを実行します。</td></tr>
+    <tr><td><code>NotepadEX-&lt;version&gt;-macos-universal.dmg</code>、<code>.zip</code></td><td>Apple シリコンと Intel の Mac に対応した macOS アプリ。アプリケーションフォルダーにドラッグします。</td></tr>
+    <tr><td><code>notepadex_&lt;version&gt;_amd64.deb</code></td><td>64 ビット版の Debian、Ubuntu とその派生ディストリビューション向けのパッケージ。</td></tr>
+    <tr><td><code>NotepadEX-&lt;version&gt;-linux-x64.tar.gz</code></td><td>GTK 3 を備えた 64 ビット版 Linux 向けのポータブル版パッケージ。</td></tr>
+    <tr><td><code>NotepadEX-&lt;version&gt;-web.zip</code></td><td>自分のサーバーでホストするための、静的ファイル一式の Web アプリ。</td></tr>
+    <tr><td><code>*.sha256</code></td><td>上記の各ファイルの SHA-256 ダイジェスト。ダウンロードの検証に使います。</td></tr>
+    <tr><td>ソースコード</td><td>タグ付けされたソースの zip と tar.gz（GitHub から）。</td></tr>
+  </tbody>
+</table>
+</div>
+<p class="muted small">32 ビット x86 版と ARM64 版のビルドはまだありません。</p>
+
+<h2 class="heading" id="web-app">Web アプリ</h2>
+<p><a href="/app/">NotepadEX Web アプリ</a>は、同じプログラムをブラウザーで実行するもので、インストールは不要です。スマートフォンやタブレットでは、ホーム画面に追加するとアプリのように開けます。</p>
+
+<h2 class="heading" id="build-from-source">ソースからビルドする</h2>
+<p>安定版の <a href="https://rustup.rs/">Rust</a> ツールチェーンが必要です。Windows では、<code>rustup</code> がインストールを提案する MSVC ビルドツールも必要です。</p>
+<pre><code>git clone https://github.com/iairu/notepadex
+cd notepadex
+cargo build --release</code></pre>
+<p>プログラムは <code>target/release/</code> に出力されます。</p>

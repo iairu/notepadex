@@ -1,0 +1,26 @@
+<!--
+title: WSL (Windows Subsystem for Linux)
+nav: WSL
+seo: WSL-fájlok szerkesztése Windowsról a NotepadEX-szel
+description: A NotepadEX használata Windowson WSL-en belüli fájlokkal: megnyitás linuxos shellből, a disztribúció gitje, nyelvi szerverei és shellje, ahogy a VS Code-ban.
+-->
+<p>Windowson a NotepadEX úgy dolgozik a WSL (Windows Subsystem for Linux) disztribúciók fájljaival, ahogy a VS Code és a Zed: a szerkesztő Windowson fut, a Linuxot igénylő programok, a git, a nyelvi szerverek és a shell pedig a disztribúción belül.</p>
+
+<h2>Fájlok megnyitása</h2>
+<ul>
+<li><b>WSL-shellből:</b> írja be: <code>notepadex file.txt</code>, vagy <code>notepadex .</code> egy mappa fájljaihoz. A telepítő a NotepadEX <code>bin</code> mappáját felveszi a windowsos <code>PATH</code> változóba, amelyet a WSL minden disztribúció <code>PATH</code> változójához hozzáad; az ottani <code>notepadex</code> szkript a linuxos útvonalakat windowsossá alakítja, és úgy indítja el a NotepadEX-et, hogy a shell szabad marad. A hordozható .zip esetén a <code>bin</code> mappáját saját magának kell hozzáadnia a <code>PATH</code> változóhoz.</li>
+<li><b>Windowsból:</b> a Fájl &gt; Megnyitás, a Mappa munkaterületként és a parancssor elfogadja a <code>\\wsl.localhost\&lt;distro&gt;\…</code> és a <code>\\wsl$\&lt;distro&gt;\…</code> útvonalakat. Ezek az Ön számítógépén vannak, ezért nem jelenik meg hozzájuk Network Path Warning.</li>
+</ul>
+<p>A mentés helyben írja a fájlt, így a tulajdonosa és a jogosultságai, például egy szkript futtathatósági bitje, változatlanok maradnak, ahogy a sorvégződései is.</p>
+
+<h2>Git</h2>
+<p>Egy disztribúción belüli tárolónál a Git panel, a margón lévő módosításjelek és az állapotsorban látható ág a disztribúció saját <code>git</code> programját futtatja, nem a Git for Windowst. Az látja a linuxos fájlmódokat és sorvégződéseket, a disztribúció hitelesítő adatait és konfigurációját használja, és nem panaszkodik „dubious ownership” miatt.</p>
+
+<h2>Nyelvi szerverek</h2>
+<p>Egy disztribúción belüli fájl <i>abban a disztribúcióban</i> telepített nyelvi szervereket kapja, amelyek ott indulnak a bejelentkezési shell <code>PATH</code> változójával, így a <code>~/.cargo/bin</code>, a <code>~/go/bin</code> és az nvm által telepített Node is megtalálható. A fájlútvonalak mindkét irányban átalakításra kerülnek. Ha egy szerver hiányzik, az állapotsor megmondja, mit kell telepíteni a disztribúcióban; a NotepadEX saját letöltései windowsos programok, ezért ott nem használhatók.</p>
+
+<h2>Terminál</h2>
+<ul>
+<li>A <b>Nézet &gt; Terminal &gt; New WSL Terminal</b> az alapértelmezett disztribúció shelljét nyitja meg az aktuális mappában; a parancspalettán minden telepített disztribúcióhoz van egy <b>New WSL Terminal (&lt;distro&gt;)</b> parancs.</li>
+<li>Egy disztribúción belüli mappához nyitott terminál annak a disztribúciónak a shellje, abban a mappában.</li>
+</ul>

@@ -1,0 +1,50 @@
+<!--
+title: 透過 Dropbox 同步開啟中的文件
+nav: Dropbox 同步
+seo: 透過 Dropbox 在各裝置間同步開啟中的文件
+description: 將 NotepadEX 連結到你的 Dropbox，讓開啟中的文件出現在每台裝置上（桌面版或網頁版）：會上傳什麼、如何處理衝突，以及如何取消連結。
+-->
+<p>開啟 Dropbox 同步後，你在 NotepadEX 中開啟的每一份文件都會保存在你的 Dropbox 中，並在連結到同一個帳號的每台裝置上開啟。在桌機上打字，再到手機上用網頁版繼續，文字都會跟著你走。</p>
+<figure><img src="/docs-img/dropbox-sync.webp" alt="已連結的 Dropbox Sync 視窗，包含 Sync now 和 Unlink 按鈕"><figcaption>Dropbox Sync 視窗。</figcaption></figure>
+
+<h2 id="turn-on">開啟 Dropbox 同步</h2>
+<ol class="steps" data-howto="在 NotepadEX 中開啟 Dropbox 同步">
+<li>選擇 <b>設定 &gt; Dropbox Sync...</b>（或在<a href="/docs/customize/title-bar-and-palette/">命令選擇區</a>中輸入 <code>Dropbox</code>）。</li>
+<li>按一下 <b>Link Dropbox...</b>。Dropbox 會在你的瀏覽器中開啟，並要求你允許 NotepadEX。</li>
+<li>允許它。接著視窗會顯示有多少份開啟中的文件已同步。</li>
+<li>在你的其他裝置上，以同一個 Dropbox 帳號進行相同的操作。</li>
+</ol>
+<div class="os">
+<div data-os="windows,mac,linux" data-label="桌面版"><p>Dropbox 的頁面會在你的預設瀏覽器中開啟，你允許之後，NotepadEX 會自行繼續。如果沒有開啟任何頁面，請按 <b>Copy address</b> 並貼到瀏覽器中；如果 Dropbox 接著顯示一組代碼，請把它貼到 NotepadEX 中並按一下 <b>Finish</b>。連結資訊保存在設定資料夾的 <code>sync.json</code> 中，只有你可以讀取。</p></div><!-- /panel -->
+<div data-os="web" data-label="網頁版"><p>網頁版會前往 Dropbox 的頁面，你允許之後再回到 <code>notepadex.com/app/</code>。連結資訊保存在瀏覽器中該網站的儲存空間。</p></div><!-- /panel -->
+</div><!-- /os -->
+
+<h2 id="what-syncs">同步的內容</h2>
+<ul>
+<li>開啟文件時會上傳它。編輯文件時，會在你最後一次按鍵約一秒後上傳新的文字。</li>
+<li><b>關閉文件會將它從 Dropbox 中刪除</b>，並在其他裝置上關閉它。</li>
+<li>結束 NotepadEX、關閉瀏覽器或重新載入頁面都不算關閉文件：文件會留在 Dropbox 中，下次不論在這台或其他裝置上都會再次開啟。</li>
+<li>只有開啟中的文件會上傳。NotepadEX 只能看到它自己的資料夾 <code>Dropbox/Apps/NotepadEX</code>，看不到你帳號中的其他任何內容。</li>
+<li>從未動過的空白 <b>new 1</b> 不會同步。大於 <b>Largest file to sync</b>（在同一個視窗中，單位為 MB）的文件只會留在擁有它的裝置上。</li>
+<li>其他裝置的變更每隔幾秒就會擷取一次。<b>Sync now</b> 會立即擷取。</li>
+</ul>
+
+<h2 id="conflicts">在兩台裝置上編輯</h2>
+<table>
+<thead><tr><th>發生的情況</th><th>結果</th></tr></thead>
+<tbody>
+<tr><td>另一台裝置開啟、編輯或重新命名文件</td><td>開啟新頁籤、文字改變（可以一步復原）或名稱改變</td></tr>
+<tr><td>另一台裝置關閉文件</td><td>頁籤會關閉。如果它有尚未在這台裝置上儲存到檔案的變更，則會保持開啟，並停止同步，直到你編輯它為止</td></tr>
+<tr><td>同一份文件在兩台裝置同步之前都被編輯了</td><td>不會遺失任何內容：較晚同步的裝置會保留它的文字，並把另一份內容放在名為 <b>name (conflicted copy)</b> 的頁籤中</td></tr>
+<tr><td>一台裝置關閉了另一台裝置中有未同步編輯的文件</td><td>以編輯為優先，文件會重新出現</td></tr>
+<tr><td>你處於離線狀態</td><td>你可以繼續工作；所有內容會在下次同步成功時送出</td></tr>
+<tr><td>文件是這台電腦上的檔案</td><td>其他裝置會以沒有檔案的文件形式取得它。它們的編輯會傳到這裡，並在你儲存時寫入檔案</td></tr>
+</tbody>
+</table>
+<div class="callout"><p>兩台裝置在同一時刻於同一份文件中輸入，會產生衝突副本：NotepadEX 不會合併兩份文字。你可以用 <a href="/docs/code/compare/">檢視 &gt; Compare &gt; Compare with Document</a> 比較它們。</p></div>
+
+<h2 id="unlink">取消連結 Dropbox</h2>
+<p>選擇 <b>設定 &gt; Dropbox Sync...</b>，然後按一下 <b>Unlink</b>。文件會繼續在這台裝置上開啟，也會留在你的 Dropbox 中；只是不再同步。如果要完全撤銷 NotepadEX 的存取權，請在 Dropbox 帳號設定的 <b>Connected apps</b> 下將它移除。</p>
+
+<h2 id="sessions">視窗與工作階段</h2>
+<p>開啟同步後，每個 NotepadEX 視窗都是 Dropbox 中的一個工作階段，所以其他裝置可以開啟同一組頁籤。請參閱<a href="/docs/sync/synced-sessions/">同步工作階段</a>。如果內建的 Dropbox 應用程式無法再連結更多帳號，請<a href="/docs/sync/own-dropbox-app/">使用你自己的 Dropbox 應用程式</a>。</p>

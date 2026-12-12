@@ -1,0 +1,95 @@
+<!--
+title: 언어 서버
+seo: 언어 서버(LSP): 자동 완성, 이름 바꾸기
+description: NotepadEX는 자동 완성, 호버, 정의, 참조, 이름 바꾸기, 코드 동작, 인레이 힌트, 진단을 위해 언어 서버를 실행하고 직접 설치해 줍니다.
+-->
+<p>언어 서버는 한 언어를 깊이 이해하는 프로그램입니다. 함수가 어디에 정의되어 있는지, 변수의 타입이 무엇인지, 어느 줄에 오류가 있는지 알고 있습니다. NotepadEX는 Zed와 VS Code처럼 현재 탭의 파일에 맞는 언어 서버를 시작하고, 처음 한 번은 직접 설치해 줍니다. rust-analyzer와 clangd부터 Pyright, gopls, TypeScript 서버까지 약 70개의 서버를 알고 있습니다.</p>
+<figure><img src="/docs-img/lsp-completion.webp" alt="오류에 밑줄이 그어지고 그 메시지가 도구 설명으로 표시된 Go 파일과, 열려 있는 gopls 자동 완성 목록"><figcaption>Go 파일의 gopls: 진단, 그 도구 설명, 자동 완성.</figcaption></figure>
+
+<h2>아무것도 하지 않아도 되는 기능</h2>
+<ul>
+<li><b>진단:</b> 오류와 경고에 물결 밑줄이 그어집니다. 마우스를 올리면 내용을 읽을 수 있습니다. 상태 표시줄에 개수가 표시됩니다.</li>
+<li><b>호버:</b> 이름 위에 마우스를 올리면 타입과 문서가 보입니다.</li>
+<li>입력하는 동안 또는 <kbd>Ctrl+Space</kbd>로 <b>자동 완성</b>, 그리고 <code>(</code>와 <code>,</code> 뒤에 <b>매개변수 힌트</b>.</li>
+<li><b>정의로 이동:</b> 이름을 <kbd>Ctrl</kbd>+클릭합니다.</li>
+<li>캐럿 아래에 있는 기호의 다른 위치가 강조됩니다.</li>
+<li><a href="/docs/code/outline-and-breadcrumbs/">함수 목록, 이동 경로</a>와 접기는 서버가 파악한 파일 구조를 씁니다.</li>
+</ul>
+
+<h2>명령</h2>
+<p>나머지 기능은 Notepad++가 플러그인 기능을 두는 <b>플러그인 &gt; Language Server</b>와 명령 팔레트의 <b>Language Server: …</b>에 있습니다.</p>
+<table>
+<thead><tr><th>명령</th><th>하는 일</th></tr></thead>
+<tbody>
+<tr><td>Go to Definition, Declaration, Type Definition, Implementation</td><td>그곳으로 이동합니다. 위치가 여러 곳이면 찾기 결과 패널에 나열됩니다</td></tr>
+<tr><td>Find All References</td><td>모든 사용 위치를 파일별로 묶어 찾기 결과 패널에 나열합니다</td></tr>
+<tr><td>Go to Symbol in Document / in Project</td><td><code>@</code>(이 파일의 개요) 또는 <code>#</code>(프로젝트 전체의 기호)를 입력한 팔레트</td></tr>
+<tr><td>Show Calls To / From, Show Supertypes / Subtypes</td><td>호출 계층과 타입 계층</td></tr>
+<tr><td>Rename Symbol</td><td>프로젝트 전체에서 이름을 바꿉니다. 열려 있지 않던 파일은 저장되지 않은 상태로 열리므로, 변경 내용을 검토하고 되돌릴 수 있습니다</td></tr>
+<tr><td>Code Actions</td><td>빠른 수정, 리팩터링, 해당 줄의 코드 렌즈</td></tr>
+<tr><td>Organize Imports, Format Document, Format Selection</td><td>실행 취소 한 번으로 되돌릴 수 있게 적용됩니다</td></tr>
+<tr><td>Show Parameter Info</td><td>시그니처를 보여 주며, 현재 매개변수는 굵게 표시됩니다</td></tr>
+<tr><td>Expand Selection, Shrink Selection</td><td>선택 영역을 둘러싼 식, 문, 블록… 으로 넓힙니다</td></tr>
+<tr><td>Open Link at Caret</td><td>서버가 문서에서 찾은 링크를 엽니다</td></tr>
+<tr><td>Show Problems</td><td>프로젝트의 모든 오류와 경고를 찾기 결과 패널에 보여 줍니다</td></tr>
+<tr><td>Inlay Hints, Semantic Highlighting, Code Lenses, Format on Save</td><td>켜고 끄는 스위치입니다. 힌트와 렌즈는 해당 줄 끝 뒤에 그려집니다</td></tr>
+</tbody>
+</table>
+<figure><img src="/docs-img/lsp-symbols-inlay.webp" alt="Rust 함수 호출 뒤에 매개변수 타입을 보여 주는 인레이 힌트와, @를 입력한 뒤 파일의 기호를 나열하는 팔레트"><figcaption>인레이 힌트, 그리고 팔레트에서 <code>@</code>로 본 파일의 기호.</figcaption></figure>
+
+<h2>서버 설치 방식</h2>
+<p>서버가 컴퓨터에 없는 파일을 열면, NotepadEX가 백그라운드에서 한 번 설치하고 준비되면 시작합니다. 진행 상황은 상태 표시줄에 표시됩니다.</p>
+<table>
+<thead><tr><th>종류</th><th>방법</th><th>예</th></tr></thead>
+<tbody>
+<tr><td>다운로드</td><td>서버의 GitHub 릴리스에서 내 시스템용 최신 릴리스를 받습니다</td><td>rust-analyzer, clangd, lua-language-server, texlab, Eclipse JDT LS</td></tr>
+<tr><td>npm</td><td>npm으로 설치합니다. 컴퓨터에 Node.js가 없으면 NotepadEX가 먼저 자체 Node.js LTS를 내려받습니다</td><td>Pyright, TypeScript·HTML·CSS·JSON 서버, bash-language-server, ESLint, Tailwind CSS</td></tr>
+<tr><td>go, cargo, pip, gem, dotnet</td><td>해당 도구 모음이 컴퓨터에 있으면 그것으로 설치합니다</td><td>gopls, ruby-lsp, cmake-language-server, OmniSharp</td></tr>
+<tr><td>직접 설치</td><td>무엇을 설치해야 하는지 상태 표시줄에 알려 줍니다</td><td>Haskell(ghcup), OCaml(opam), Swift(도구 모음에 포함)</td></tr>
+</tbody>
+</table>
+<p>서버는 설정 폴더의 <code>lsp-servers</code>에 보관됩니다. <code>PATH</code>에 이미 있는 서버가 항상 다운로드한 서버보다 우선하므로, 직접 설치한 버전이 쓰입니다. 요청할 때만 설치하려면 <code>"auto_install": false</code>(아래 참고)를 설정하고 팔레트에서 <b>Language Server: Install for This Language</b>를 쓰세요.</p>
+<p>일부 서버는 주 서버와 함께 실행됩니다. ESLint, Tailwind CSS, Biome은 TypeScript 서버와, Ruff는 Pyright와 함께 실행됩니다. ESLint, Tailwind CSS, Biome은 해당 설정 파일이 있는 프로젝트에서만 시작됩니다.</p>
+
+<h2>설정: lsp.json</h2>
+<p><b>플러그인 &gt; Language Server &gt; Settings (lsp.json)</b> 또는 팔레트의 <b>Language Server: Settings</b>는 설정 폴더의 <code>lsp.json</code>을 엽니다. 여기서 서버를 끄고, 명령줄을 바꾸고, 설정을 전달하고, 다른 언어용 서버를 추가합니다.</p>
+<pre><code>{
+  "format_on_save": true,
+  "inlay_hints": true,
+  "semantic_tokens": false,
+  "code_lens": false,
+  "auto_install": true,
+  "servers": {
+    "pyright": { "enabled": false },
+    "rust-analyzer": { "settings": { "rust-analyzer": { "checkOnSave": true } } },
+    "my-tcl": { "command": "/opt/tcl-ls", "args": ["--stdio"], "languages": ["tcl"] }
+  },
+  "languages": { "python": ["pylsp"] }
+}</code></pre>
+<ul>
+<li><code>servers.&lt;name&gt;.enabled</code>는 서버를 끕니다.</li>
+<li><code>command</code>와 <code>args</code>는 서버를 원하는 방식으로 시작하거나, NotepadEX가 모르는 서버를 추가합니다.</li>
+<li><code>settings</code>는 VS Code나 Zed의 설정처럼 서버에 전달됩니다.</li>
+<li><code>languages</code>는 한 언어가 쓸 서버를 순서대로 지정합니다.</li>
+</ul>
+<p>Zed 확장도 언어 서버를 제공할 수 있습니다. <a href="/docs/extensions/zed-extensions/">Zed 확장</a>을 참고하세요.</p>
+
+<h2>플랫폼별 참고 사항</h2>
+<div class="os">
+<div data-os="windows">
+<p>WSL 배포판 안의 파일에 대해서는 NotepadEX가 로그인 셸의 <code>PATH</code>를 사용해 <i>그 배포판에</i> 설치된 서버를 시작합니다. <a href="/docs/code/wsl/">WSL</a>을 참고하세요.</p>
+</div><!-- /panel -->
+<div data-os="mac,linux" data-label="macOS와 Linux">
+<p><code>PATH</code>에 있는 서버를 먼저 씁니다. Dock이나 응용 프로그램 메뉴에서 시작한 앱은 터미널보다 짧은 <code>PATH</code>를 받을 수 있습니다. <code>~/.cargo/bin</code>, <code>~/go/bin</code>에 설치했거나 nvm으로 설치한 서버를 찾지 못하면, <code>lsp.json</code>의 <code>command</code>에 전체 경로를 적거나 터미널에서 NotepadEX를 시작하세요.</p>
+</div><!-- /panel -->
+<div data-os="web">
+<p>웹 앱에는 언어 서버가 없습니다. 브라우저는 프로그램을 시작할 수 없기 때문입니다. 구문 강조, 구문 트리 기반 함수 목록, 단어 자동 완성은 그대로 동작합니다.</p>
+</div><!-- /panel -->
+</div><!-- /os -->
+
+<h2>제대로 동작하지 않을 때</h2>
+<ul>
+<li>상태 표시줄에 서버 이름과 상태가 표시됩니다. 서버가 설치되지 않았다고 나오면 안내를 따르거나 <b>Language Server: Install for This Language</b>를 실행하세요.</li>
+<li>많은 서버는 프로젝트 루트를 알아야 제대로 동작합니다. <b>파일 &gt; 작업 영역으로 폴더 열기</b>로 프로젝트 폴더를 열거나, 파일을 git 저장소 안에 두세요.</li>
+<li>팔레트의 <b>Language Server: Restart</b>는 해당 파일의 서버를 다시 시작합니다.</li>
+</ul>

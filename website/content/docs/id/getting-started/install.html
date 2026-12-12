@@ -1,0 +1,80 @@
+<!--
+title: Memasang NotepadEX
+nav: Pemasangan
+seo: Pasang NotepadEX di Windows, macOS, Linux
+description: Cara mengunduh dan memasang NotepadEX: penginstal atau zip portabel Windows, disk image macOS, .deb atau .tar.gz Linux, dan aplikasi web.
+-->
+<p>NotepadEX gratis dan bersumber terbuka di bawah lisensi GPL-3.0. Setiap rilis menyediakan versi untuk Windows, macOS, dan Linux, ditambah aplikasi web. Dapatkan yang terbaru dari <a href="/downloads/">halaman unduhan</a> atau dari <a href="{{repo}}/releases/latest">rilis GitHub</a>. Setiap berkas disertai berkas <code>.sha256</code> untuk memeriksa unduhannya.</p>
+
+<h2>Pilih platform Anda</h2>
+<div class="os">
+<div data-os="windows">
+<p>Windows 10 dan Windows 11 pada x64 didukung. Ada dua versi:</p>
+<ul>
+<li><a href="/downloads/latest/windows-msi/"><b>Penginstal (.msi)</b></a>: memasang ke <code>C:\Program Files\NotepadEX</code>, menambahkan entri di menu Start, menaruh <code>notepadex</code> di <code>PATH</code>, dan menambahkan <b>Edit with NotepadEX</b> ke menu klik kanan Explorer.</li>
+<li><a href="/downloads/latest/windows-zip/"><b>Portabel (.zip)</b></a>: ekstrak di mana saja, misalnya di flashdisk USB, lalu jalankan <code>notepadex.exe</code>. Tidak ada yang ditulis ke registri.</li>
+</ul>
+<ol class="steps" data-howto="Memasang NotepadEX di Windows">
+<li>Unduh <b>NotepadEX-x64.msi</b> dari halaman unduhan.</li>
+<li>Jalankan. Penginstalnya belum ditandatangani kode, jadi Microsoft Defender SmartScreen mungkin memberi peringatan saat pertama kali: pilih <b>Info selengkapnya</b>, lalu <b>Tetap jalankan</b>.</li>
+<li>Ikuti wizard-nya: sambutan, lisensi, folder pemasangan, siap memasang.</li>
+<li>Di halaman terakhir, centang yang Anda inginkan: <b>Launch NotepadEX</b>, buka berkas <b>.md</b> dengan NotepadEX, dan buka berkas <b>.txt</b> dengan NotepadEX. Klik <b>Finish</b>.</li>
+</ol>
+<figure><img src="/docs-img/installer-wizard.webp" alt="Enam halaman penginstal NotepadEX untuk Windows: sambutan, lisensi, folder tujuan, siap memasang, pemberitahuan pembaruan, dan halaman akhir dengan tiga kotak centang"><figcaption>Halaman-halaman penginstal. Versi yang sudah ada diganti dalam langkah yang sama, dan pengaturan Anda tetap tersimpan.</figcaption></figure>
+<p>Windows melindungi aplikasi default yang sudah Anda pilih. Jika berkas .txt atau .md sudah terbuka di program lain, penginstal akan membuka <b>Pengaturan &gt; Aplikasi default</b> di halaman NotepadEX, tempat satu klik mengonfirmasi perubahannya.</p>
+<p>Untuk menghapus NotepadEX, gunakan <b>Pengaturan &gt; Aplikasi &gt; Aplikasi terinstal</b>. Pengaturan Anda tetap ada di <code>%APPDATA%\NotepadEX</code>; hapus juga folder itu agar bersih sepenuhnya.</p>
+</div><!-- /panel -->
+<div data-os="mac">
+<p>Satu versi universal berjalan di Mac dengan Apple silicon maupun Intel.</p>
+<ol class="steps" data-howto="Memasang NotepadEX di macOS">
+<li>Unduh <a href="/downloads/latest/macos-dmg/"><b>disk image (.dmg)</b></a>, atau <a href="/downloads/latest/macos-zip/">aplikasinya sebagai .zip</a>.</li>
+<li>Buka, lalu seret <b>NotepadEX</b> ke <b>Aplikasi</b>.</li>
+<li>NotepadEX belum dinotarisasi oleh Apple. Pada kali pertama, klik kanan (atau Control-klik) NotepadEX di Aplikasi dan pilih <b>Buka</b>, lalu <b>Buka</b> lagi di peringatannya. Setelah itu, aplikasi terbuka seperti biasa.</li>
+</ol>
+<p>Jika macOS mengatakan aplikasi "rusak dan tidak dapat dibuka", penyebabnya adalah tanda karantina pada unduhan. Hapus tanda itu di Terminal dengan <code>xattr -dr com.apple.quarantine /Applications/NotepadEX.app</code>.</p>
+<p>Pengaturan Anda disimpan di <code>~/Library/Application Support/NotepadEX</code>.</p>
+</div><!-- /panel -->
+<div data-os="linux">
+<p>Versi Linux ditujukan untuk x64 dan membutuhkan GTK 3, yang dimiliki semua desktop umum.</p>
+<ul>
+<li><a href="/downloads/latest/linux-deb/"><b>Paket (.deb)</b></a> untuk Debian, Ubuntu, Linux Mint, Pop!_OS, dan sistem berbasis Debian lainnya. Paket ini menambahkan NotepadEX ke menu aplikasi dan <code>notepadex</code> ke <code>PATH</code>.</li>
+<li><a href="/downloads/latest/linux-tar/"><b>Portabel (.tar.gz)</b></a> untuk distribusi apa pun.</li>
+</ul>
+<ol class="steps" data-howto="Memasang NotepadEX di Linux">
+<li>Unduh .deb atau .tar.gz dari halaman unduhan.</li>
+<li>Untuk .deb, jalankan <code>sudo apt install ./notepadex_*_amd64.deb</code> di folder tempat Anda mengunduhnya.</li>
+<li>Untuk .tar.gz, ekstrak lalu jalankan <code>./notepadex</code>. Untuk menambahkannya ke menu aplikasi lengkap dengan ikonnya, jalankan <code>packaging/linux/install.sh</code> dari folder hasil ekstrak.</li>
+</ol>
+<p>Pengaturan Anda disimpan di <code>~/.config/notepadex</code> (atau <code>$XDG_CONFIG_HOME/notepadex</code>).</p>
+</div><!-- /panel -->
+<div data-os="web">
+<p>Tidak ada yang perlu dipasang: buka <a href="/app/">notepadex.com/app</a> di peramban modern mana pun. Aplikasi ini berfungsi luring setelah kunjungan pertama, dan Anda bisa memasangnya sebagai aplikasi di komputer, iPhone, iPad, atau ponsel Android. Lihat <a href="/docs/getting-started/web-app/">Aplikasi web</a>.</p>
+<p>Untuk meng-host aplikasi web sendiri, unduh <a href="/downloads/latest/web-zip/"><b>Aplikasi web (.zip)</b></a>: berkas statis yang bisa disajikan oleh server web apa pun.</p>
+</div><!-- /panel -->
+</div><!-- /os -->
+
+<h2>Tempat NotepadEX menyimpan pengaturan Anda</h2>
+<p>Preferensi, pintasan, tema, sesi, makro, dan riwayat lokal adalah berkas-berkas di satu folder pengaturan, dengan bentuk yang sama seperti milik Notepad++ (<code>config.xml</code>, <code>shortcuts.xml</code>, <code>stylers.xml</code>, dan seterusnya):</p>
+<table>
+<thead><tr><th>Platform</th><th>Folder pengaturan</th></tr></thead>
+<tbody>
+<tr><td>Windows</td><td><code>%APPDATA%\NotepadEX</code></td></tr>
+<tr><td>macOS</td><td><code>~/Library/Application Support/NotepadEX</code></td></tr>
+<tr><td>Linux</td><td><code>~/.config/notepadex</code></td></tr>
+<tr><td>Aplikasi web</td><td>Penyimpanan peramban untuk notepadex.com</td></tr>
+</tbody>
+</table>
+<p>Atur variabel lingkungan <code>NOTEPADEX_CONFIG_DIR</code>, atau jalankan NotepadEX dengan <code>-settingsDir="path"</code>, untuk memakai folder lain. <b>Preferensi &gt; Awan &amp; Tautan</b> dapat menyimpan pengaturan di folder awan seperti Dropbox atau OneDrive, sehingga beberapa komputer bisa memakainya bersama.</p>
+
+<h2>Membangun dari kode sumber</h2>
+<p>NotepadEX ditulis dengan Rust. Dengan toolchain stabil dari <a href="https://rustup.rs/">rustup.rs</a>:</p>
+<pre><code>git clone https://github.com/iairu/notepadex
+cd notepadex
+cargo build --release</code></pre>
+<p>Programnya ditulis ke <code>target/release/</code>. <a href="{{repo}}#build-from-source">README</a> berisi rinciannya untuk setiap platform.</p>
+
+<h2>Pertanyaan umum</h2>
+<details class="faq"><summary>Apakah NotepadEX gratis?</summary><p>Ya. NotepadEX adalah perangkat lunak bebas di bawah GNU General Public License, versi 3. Tidak ada edisi berbayar, tidak ada akun, dan tidak ada telemetri.</p></details>
+<details class="faq"><summary>Mengapa Windows memberi peringatan tentang penginstal?</summary><p>Penginstalnya belum ditandatangani kode, jadi SmartScreen belum mengenalnya. Pilih Info selengkapnya, lalu Tetap jalankan. Anda bisa memeriksa unduhan dengan berkas .sha256 yang diterbitkan di sampingnya.</p></details>
+<details class="faq"><summary>Bisakah saya menjalankan NotepadEX tanpa memasangnya?</summary><p>Bisa. Gunakan .zip portabel di Windows, .tar.gz di Linux, atau buka aplikasi web di peramban.</p></details>
+<details class="faq"><summary>Bisakah NotepadEX dan Notepad++ dipasang berdampingan?</summary><p>Bisa. Keduanya memakai folder dan pengaturan yang berbeda, dan NotepadEX tidak pernah mengubah berkas Notepad++.</p></details>

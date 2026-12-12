@@ -1,0 +1,39 @@
+<!--
+title: Notepad++ प्लगइन और प्लगइन एडमिन
+nav: Notepad++ प्लगइन
+seo: NotepadEX में Notepad++ प्लगइन इस्तेमाल करें
+description: Windows पर प्लगइन एडमिन से Notepad++ प्लगइन इंस्टॉल करें, बिल्ट-इन MIME Tools, Converter और NppExport हर जगह इस्तेमाल करें, और प्लगइन की सेटिंग ढूँढें।
+-->
+<p><b>प्लगिन्स</b> मेनू Notepad++ की तरह काम करता है। Notepad++ के साथ आने वाले तीनों प्लगइन हर सिस्टम पर NotepadEX में बिल्ट-इन हैं, और Windows पर NotepadEX, Notepad++ के लिए लिखी प्लगइन DLL लोड करता है।</p>
+
+<h2 id="bundled">बिल्ट-इन प्लगइन</h2>
+<table>
+<thead><tr><th>प्लगइन</th><th>कमांड</th></tr></thead>
+<tbody>
+<tr><td>MIME Tools</td><td>Base64 एन्कोड और डीकोड (padding के साथ, पंक्ति-दर-पंक्ति, strict, URL-safe), Quoted-printable, URL एन्कोडिंग और डीकोडिंग, SAML डीकोड</td></tr>
+<tr><td>Converter</td><td>ASCII से HEX, HEX से ASCII, और ASCII, दशमलव, हेक्साडेसिमल, ऑक्टल व बाइनरी के बीच Conversion Panel</td></tr>
+<tr><td>NppExport</td><td>सिंटैक्स रंगों के साथ RTF या HTML में एक्सपोर्ट करें, या RTF, HTML या दोनों क्लिपबोर्ड पर कॉपी करें</td></tr>
+</tbody>
+</table>
+<p>ये चयन पर, या कुछ न चुना हो तो पूरे दस्तावेज़ पर काम करते हैं, डेस्कटॉप प्रोग्राम और वेब ऐप दोनों में।</p>
+
+<h2 id="dll">Notepad++ प्लगइन DLL</h2>
+<div class="os">
+<div data-os="windows" data-label="Windows">
+<ol class="steps" data-howto="NotepadEX में Notepad++ प्लगइन इंस्टॉल करें">
+<li><b>प्लगिन्स &gt; प्लगइन एडमिन...</b> चुनें।</li>
+<li><b>Available</b> टैब Notepad++ की अपनी प्लगइन सूची के प्लगइन दिखाता है, आपके प्रोसेसर (x64 या ARM64) के लिए। जो चाहिए उन पर टिक करें और <b>इनस्टॉल</b> पर क्लिक करें।</li>
+<li>NotepadEX रीस्टार्ट करें। प्लगइन अपने कमांड और सेटिंग के साथ <b>प्लगिन्स</b> मेनू में दिखते हैं।</li>
+</ol>
+<p><b>Updates</b> टैब नए संस्करण देता है, और <b>Installed</b> आपके पास मौजूद प्लगइन दिखाता है, हटाने के लिए तैयार। खुद डाउनलोड की गई प्लगइन DLL जोड़ने के लिए, उसे नीचे दिए फ़ोल्डर के <code>plugins\&lt;Name&gt;\&lt;Name&gt;.dll</code> में रखें और रीस्टार्ट करें।</p>
+<p>प्लगइन <code>notepadex.exe</code> के बगल वाले <code>plugins</code> फ़ोल्डर से लोड होते हैं, जैसे Notepad++ करता है, और <code>%APPDATA%\NotepadEX\plugins</code> से, जहाँ प्लगइन एडमिन उन्हें इंस्टॉल करता है। उनकी सेटिंग <code>%APPDATA%\NotepadEX\plugins\Config</code> में जाती हैं।</p>
+<div class="callout"><p>NotepadEX, Notepad++ प्लगइन API (<code>NPPM_*</code> और Scintilla <code>SCI_*</code> संदेश) का जवाब खुद देता है, बिना किसी Scintilla विंडो के। ज़्यादातर प्लगइन काम करते हैं, लेकिन जो प्लगइन Notepad++ की अपनी विंडो में कुछ बनाता है, वह शायद काम न करे। अगर कोई प्लगइन ठीक से काम न करे, तो एक बार <code>notepadex -noPlugin</code> के साथ शुरू करें और <a href="{{newissue}}">issue में हमें बताएँ</a>।</p></div>
+</div><!-- /panel -->
+<div data-os="mac,linux" data-label="macOS और Linux">
+<p>Notepad++ प्लगइन Windows DLL हैं, इसलिए वे macOS या Linux पर नहीं चल सकते। ऊपर के बिल्ट-इन प्लगइन मौजूद हैं, और <a href="/docs/extensions/zed-extensions/">Zed एक्सटेंशन</a> वह ज़्यादातर काम करते हैं जो दूसरे प्लगइन करते हैं। इन सिस्टम पर प्लगइन एडमिन Zed एक्सटेंशन दिखाता और इंस्टॉल करता है।</p>
+</div><!-- /panel -->
+<div data-os="web" data-label="वेब ऐप">
+<p>वेब ऐप में सिर्फ़ बिल्ट-इन प्लगइन हैं।</p>
+</div><!-- /panel -->
+</div><!-- /os -->
+<p>प्लगइन एडमिन में Zed एक्सटेंशन DLL के बगल में होते हैं: एक्सटेंशन रजिस्ट्री <b>Available</b> और <b>Updates</b> भरती है, और जो एक्सटेंशन पढ़े नहीं जा सकते वे <b>Incompatible</b> में होते हैं। <b>सेटिंग &gt; आयात &gt; प्लग इन (Plugin) इम्पोर्ट करें...</b> किसी <code>extension.toml</code> वाले फ़ोल्डर से एक्सटेंशन इंस्टॉल करता है।</p>

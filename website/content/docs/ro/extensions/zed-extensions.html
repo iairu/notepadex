@@ -1,0 +1,47 @@
+<!--
+title: Extensii Zed
+seo: Instalează extensii Zed în NotepadEX
+description: Răsfoiește și instalează extensii Zed în NotepadEX cu Extensions Manager: teme, limbaje, gramatici tree-sitter, servere de limbaj, comenzi slash și altele.
+-->
+<p>NotepadEX instalează extensiile <a href="https://zed.dev/extensions" rel="noopener">Zed</a>, din același registru, în același format. Majoritatea lucrurilor pe care le aduce o extensie funcționează în NotepadEX la fel ca în Zed.</p>
+<figure><img src="/docs-img/extensions-manager.webp" alt="Fila Installed din Extensions Manager, cu Catppuccin, Dracula și Ruby și temele listate sub fiecare"><figcaption>Extensions Manager.</figcaption></figure>
+
+<h2 id="install">Instalează o extensie</h2>
+<ol class="steps" data-howto="Instalează o extensie Zed în NotepadEX">
+<li>Alege <b>Extensions &gt; Extensions Manager...</b>.</li>
+<li>Deschide fila <b>Browse</b>, scrie un nume în <b>Search extensions</b> și apasă <kbd>Enter</kbd>. Lista derulantă de alături (<b>Everything</b>) restrânge lista la ce oferă o extensie, cum ar fi teme sau servere de limbaj.</li>
+<li>Dă clic pe <b>Install</b>. Linia de stare îți spune când este instalată.</li>
+</ol>
+<p>Fila <b>Installed</b> listează extensiile tale și ce aduce fiecare. <b>Update</b> apare când există o versiune mai nouă, iar <b>Disable</b>, <b>Enable</b> și <b>Uninstall</b> fac ce spun. Administratorul de module din meniul Module (Plugin-uri) gestionează aceleași extensii în dialogul Notepad++.</p>
+
+<h2 id="provides">Ce poate aduce o extensie</h2>
+<table>
+<thead><tr><th>Oferă</th><th>În NotepadEX</th></tr></thead>
+<tbody>
+<tr><td>Teme</td><td>Colorează toată fereastra; alege una în <a href="/docs/extensions/themes-and-icon-themes/">Extensions &gt; Theme</a></td></tr>
+<tr><td>Teme de pictograme</td><td>Pictograme pentru fișiere și foldere în bara de file, Lista documentelor și Folder ca spațiu de lucru</td></tr>
+<tr><td>Limbaje</td><td>Sufixe de nume de fișier, marcaje de comentariu și setări de tabulare, ca fișierele să fie recunoscute</td></tr>
+<tr><td>Gramatici</td><td>Gramatici tree-sitter care <a href="/docs/code/syntax-highlighting/">evidențiază</a> limbajele extensiei</td></tr>
+<tr><td>Servere de limbaj</td><td>Găsite sau descărcate de extensie și pornite ca <a href="/docs/code/language-servers/">servere de limbaj</a></td></tr>
+<tr><td>Comenzi slash</td><td>Rulate din paleta de comenzi; vezi <a href="/docs/extensions/slash-commands/">Comenzi slash</a></td></tr>
+<tr><td>Servere de context</td><td>Servere MCP pornite din <a href="/docs/integrations/context-servers/">Extensions &gt; Context Servers</a></td></tr>
+<tr><td>Adaptoare de depanare</td><td>Folosite de <a href="/docs/code/debugger/">depanator</a></td></tr>
+<tr><td>Fragmente de cod (snippets)</td><td>Citite și listate în Extensions Manager, dar încă nefolosite</td></tr>
+</tbody>
+</table>
+
+<h2 id="menu">Meniul Extensions</h2>
+<ul>
+<li><b>Extensions Manager...</b>: răsfoiește, instalează și gestionează extensii.</li>
+<li><b>Install Dev Extension...</b>: instalează o extensie dintr-un folder cu un <code>extension.toml</code>, ca să încerci una pe care o scrii.</li>
+<li><b>Open Extensions Folder</b> și <b>Reload Extensions</b>.</li>
+<li><b>Extension Settings</b>: deschide <code>extension-settings.json</code>, unde serverele de limbaj și serverele de context ale extensiilor își primesc setările, în forma din Zed.</li>
+<li><b>Slash Commands...</b>, <b>Context Servers...</b>, <b>Theme</b>, <b>Icon Theme</b> și submeniul <b>Debug</b>.</li>
+</ul>
+<div class="os">
+<div data-os="windows" data-label="Windows"><p>Extensiile sunt instalate în <code>%APPDATA%\NotepadEX\extensions</code>.</p></div><!-- /panel -->
+<div data-os="mac" data-label="macOS"><p>Extensiile sunt instalate în <code>~/Library/Application Support/NotepadEX/extensions</code>.</p></div><!-- /panel -->
+<div data-os="linux" data-label="Linux"><p>Extensiile sunt instalate în <code>~/.config/notepadex/extensions</code>.</p></div><!-- /panel -->
+<div data-os="web" data-label="Aplicația web"><p>Extensiile există doar în programul desktop.</p></div><!-- /panel -->
+</div><!-- /os -->
+<div class="callout warn"><p>Codul unei extensii rulează într-un sandbox WebAssembly, dar serverele de limbaj, serverele de context și depanatoarele pe care le pornește sunt programe obișnuite pe calculatorul tău. Instalează extensii de la autori în care ai încredere, așa cum ai face în Zed.</p></div>

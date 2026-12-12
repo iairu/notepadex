@@ -1,0 +1,43 @@
+<!--
+title: Phím tắt và Ánh xạ phím tắt
+nav: Phím tắt
+seo: Phím tắt và Ánh xạ phím tắt
+description: NotepadEX có các phím tắt của Notepad++. Thay đổi bất kỳ phím nào trong Thiết đặt > Ánh xạ phím tắt, kể cả vĩ lệnh, lệnh Chạy và phím Scintilla.
+-->
+<p>NotepadEX có các phím tắt của Notepad++, nên ngón tay bạn đã quen sẵn. Điểm khác duy nhất: <kbd>Ctrl+Shift+P</kbd> mở <a href="/docs/customize/title-bar-and-palette/">bảng lệnh</a> thay vì phát lại vĩ lệnh, trừ khi bạn tắt bảng lệnh. Mọi phím tắt đều có thể thay đổi.</p>
+
+<h2 id="mac">Trên macOS</h2>
+<div class="os">
+<div data-os="mac" data-label="macOS"><p>Phím tắt dùng phím <kbd>Control</kbd>, như ghi trong menu (<kbd>Ctrl+S</kbd> để lưu), chứ không dùng <kbd>Command</kbd>, nên chúng giống hệt trên Windows và Linux.</p></div><!-- /panel -->
+<div data-os="windows,linux,web" data-label="Windows, Linux và web"><p>Phím tắt giống như trong Notepad++. Trong ứng dụng web, trình duyệt giữ lại một vài phím cho riêng nó, chẳng hạn <kbd>Ctrl+N</kbd>, <kbd>Ctrl+T</kbd> và <kbd>Ctrl+W</kbd> trong một số trình duyệt; hãy dùng menu hoặc bảng lệnh cho những lệnh đó.</p></div><!-- /panel -->
+</div><!-- /os -->
+
+<h2 id="common">Các phím tắt thông dụng</h2>
+<table>
+<thead><tr><th>Phím</th><th>Lệnh</th></tr></thead>
+<tbody>
+<tr><td><kbd>Ctrl+Shift+P</kbd></td><td>Bảng lệnh</td></tr>
+<tr><td><kbd>Ctrl+N</kbd>, <kbd>Ctrl+O</kbd>, <kbd>Ctrl+S</kbd></td><td>Mới, Mở, Lưu</td></tr>
+<tr><td><kbd>Ctrl+Tab</kbd></td><td>Tài liệu tiếp theo</td></tr>
+<tr><td><kbd>Ctrl+F</kbd>, <kbd>Ctrl+H</kbd>, <kbd>Ctrl+Shift+F</kbd></td><td>Tìm, Thay thế, Tìm trong các tệp</td></tr>
+<tr><td><kbd>F3</kbd>, <kbd>Shift+F3</kbd></td><td>Tìm tiếp, tìm ngược lại</td></tr>
+<tr><td><kbd>Ctrl+G</kbd></td><td>Đi đến dòng</td></tr>
+<tr><td><kbd>Ctrl+D</kbd></td><td>Nhân đôi dòng hoặc vùng chọn</td></tr>
+<tr><td><kbd>Ctrl+L</kbd>, <kbd>Ctrl+Shift+L</kbd></td><td>Cắt dòng, xóa dòng</td></tr>
+<tr><td><kbd>Ctrl+Shift+Up</kbd>, <kbd>Ctrl+Shift+Down</kbd></td><td>Di chuyển dòng lên, xuống</td></tr>
+<tr><td><kbd>Ctrl+Q</kbd></td><td>Bật/tắt chú thích</td></tr>
+<tr><td><kbd>Ctrl+Space</kbd></td><td>Hoàn thành từ hoặc hàm</td></tr>
+<tr><td><kbd>Ctrl+F2</kbd>, <kbd>F2</kbd></td><td>Bật/tắt dấu trang, dấu trang tiếp theo</td></tr>
+<tr><td><kbd>Alt</kbd>+kéo</td><td>Chọn theo cột</td></tr>
+<tr><td><kbd>F11</kbd>, <kbd>F12</kbd></td><td>Toàn màn hình, Post-It</td></tr>
+</tbody>
+</table>
+
+<h2 id="mapper">Thay đổi một phím tắt</h2>
+<ol class="steps" data-howto="Thay đổi một phím tắt trong NotepadEX">
+<li>Chọn <b>Thiết đặt &gt; Ánh xạ phím tắt...</b>.</li>
+<li>Chọn thẻ: <b>Bảng chọn chính</b>, <b>Vĩ lệnh</b>, <b>Lệnh chạy</b>, <b>Lệnh của trình cắm</b> hoặc <b>Lệnh Scintilla</b> (các phím riêng của trình soạn thảo). Gõ vào <b>Bộ lọc</b> để tìm một lệnh.</li>
+<li>Nhấp đúp vào lệnh, hoặc chọn nó rồi nhấp <b>Sửa</b>. Đánh dấu <b>Ctrl</b>, <b>Alt</b> và <b>Shift</b> khi cần, chọn phím và nhấp <b>OK</b>.</li>
+</ol>
+<p>Phím tắt đã được một lệnh khác dùng sẽ được báo là xung đột ở cuối cửa sổ. <b>Xoá sạch</b> gỡ bỏ một phím tắt, và <b>Xóa</b> gỡ bỏ một vĩ lệnh hoặc lệnh Chạy.</p>
+<p>Phím tắt được lưu trong <code>shortcuts.xml</code> của thư mục thiết đặt, theo định dạng của Notepad++, nên bạn có thể chép tệp của mình từ Notepad++ sang. <b>Chạy &gt; Validate shortcuts.xml</b> kiểm tra tệp sau khi bạn sửa nó bằng tay.</p>

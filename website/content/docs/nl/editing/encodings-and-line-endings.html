@@ -1,0 +1,34 @@
+<!--
+title: Tekensets en regeleinden
+seo: Tekensets en regeleinden (UTF-8, CRLF)
+description: Hoe NotepadEX UTF-8, UTF-8 met BOM, UTF-16 en oude codetabellen leest en schrijft, en hoe je regeleinden van Windows, Unix en Mac bekijkt en omzet.
+-->
+<p>De statusbalk toont de tekenset en het regeleinde van het huidige document, bijvoorbeeld <b>UTF-8</b> en <b>Windows (CR LF)</b>. NotepadEX houdt beide zoals het bestand ze had, tenzij je ze wijzigt.</p>
+
+<h2>Tekensets</h2>
+<p>Het menu <b>Tekenset</b> heeft twee soorten items, en het verschil is belangrijk:</p>
+<ul>
+<li><b>ANSI, UTF-8, UTF-8-BOM, UTF-16 BE BOM, UTF-16 LE BOM</b> en het submenu <b>Character sets</b> <i>lezen het bestand opnieuw in</i> met die tekenset. Gebruik ze als een bestand met de verkeerde tekens is geopend, zoals <code>Ã©</code> in plaats van <code>é</code>.</li>
+<li><b>Converteren naar ANSI, Converteren naar UTF-8</b> en de andere <b>Converteren naar</b>-items <i>behouden de tekst</i> en wijzigen de tekenset waarin hij wordt opgeslagen. Gebruik ze om een bestand naar UTF-8 om te zetten.</li>
+</ul>
+<p>Het submenu <b>Character sets</b> toont de oude codetabellen per regio, zoals Windows-1250 voor Centraal-Europees, Windows-1251 voor Cyrillisch, Shift-JIS voor Japans, GB2312 en Big5 voor Chinees, en de OEM-codetabellen van DOS.</p>
+<p>Nieuwe documenten gebruiken de tekenset uit <b>Voorkeuren &gt; Nieuw document</b>, standaard UTF-8. Op dezelfde pagina behandelt <b>Toepassen op geopende ANSI-bestanden</b> bestanden zonder speciale tekens als UTF-8.</p>
+<div class="callout"><p>NotepadEX herkent UTF-8, UTF-16 en bestanden met een byte order mark betrouwbaar. Raden welke oude codetabel een oud bestand gebruikt, is lastiger; zien de tekens er verkeerd uit, kies dan de juiste in <b>Tekenset &gt; Character sets</b>.</p></div>
+
+<h2>Regeleinden</h2>
+<table>
+<thead><tr><th>Naam</th><th>Tekens</th><th>Gebruikt door</th></tr></thead>
+<tbody>
+<tr><td>Windows (CR LF)</td><td><code>\r\n</code></td><td>Windows-bestanden</td></tr>
+<tr><td>Unix (LF)</td><td><code>\n</code></td><td>Linux, macOS en de meeste broncode</td></tr>
+<tr><td>Macintosh (CR)</td><td><code>\r</code></td><td>Klassiek Mac OS, van vóór 2001</td></tr>
+</tbody>
+</table>
+<p>Om een document om te zetten, gebruik je <b>Bewerken &gt; Regeleinde-conversie</b>. Nieuwe documenten gebruiken het regeleinde uit <b>Voorkeuren &gt; Nieuw document</b>.</p>
+<p>Om de regeleinden te zien, gebruik je <b>Beeld &gt; Niet-afdrukbare tekens &gt; Regeleindemarkering weergeven</b>: CR en LF verschijnen als kleine labels aan het einde van elke regel.</p>
+
+<h2>Bestanden met gemengde regeleinden</h2>
+<p>Een bestand kan meer dan één soort regeleinde bevatten, bijvoorbeeld nadat tekst tussen systemen is gekopieerd. <b>Bewerken &gt; Regeleinde-conversie</b> maakt ze allemaal gelijk. Zoek naar <code>\r\n</code> of <code>\n</code> in de modus <b>Uitgebreid</b> om ze te vinden.</p>
+
+<h2>Grote bestanden</h2>
+<p><b>Voorkeuren &gt; Prestaties</b> stelt de grootte in waarboven een bestand als groot bestand geldt: NotepadEX zet dan de functies uit die bij grote bestanden tijd kosten, zoals syntaxismarkering, slimme markering, het markeren van bijpassende haakjes en automatische terugloop, zodat een log van honderden megabytes nog steeds snel opent en scrolt.</p>

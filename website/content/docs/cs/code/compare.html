@@ -1,0 +1,35 @@
+<!--
+title: Porovnání souborů
+nav: Compare
+seo: Porovnání dvou souborů vedle sebe v NotepadEX
+description: Porovnejte v NotepadEX dokument s uloženým souborem, jiným dokumentem, schránkou, souborem nebo posledním commitem, vedle sebe se změnami po slovech.
+-->
+<p><b>Zobrazit &gt; Compare</b> zobrazí dokument vedle jiného textu se zarovnanými řádky a barevně odlišenými rozdíly, podobně jako zobrazení rozdílů v Zed a VS Code. Není potřeba žádný plugin.</p>
+<figure><img src="/docs-img/compare.webp" alt="Dva soubory v Rustu vedle sebe: odstraněné řádky červeně vlevo, přidané řádky zeleně vpravo, změněná slova zvýrazněná a pravítko změn u pravého okraje"><figcaption>Porovnání vedle sebe se změnami po slovech.</figcaption></figure>
+
+<h2>S čím porovnávat</h2>
+<table>
+<thead><tr><th>Příkaz (Zobrazit &gt; Compare)</th><th>Druhá strana</th></tr></thead>
+<tbody>
+<tr><td>Compare with Document</td><td>Jiný otevřený dokument vybraný ze seznamu; oba zůstávají živé, zatímco je upravujete</td></tr>
+<tr><td>Compare with Saved File</td><td>Soubor na disku: co jste od uložení změnili</td></tr>
+<tr><td>Compare with Clipboard</td><td>Text ve schránce</td></tr>
+<tr><td>Compare Selection with Clipboard</td><td>Jen výběr proti schránce</td></tr>
+<tr><td>Compare with File</td><td>Libovolný soubor, který vyberete</td></tr>
+<tr><td>Compare with Last Commit</td><td>Soubor tak, jak byl naposledy commitnut v gitu (desktop)</td></tr>
+</tbody>
+</table>
+<p>Z terminálu otevře <code>notepadex --diff old.txt new.txt</code> porovnání okamžitě, takže NotepadEX můžete použít i jako nástroj pro zobrazení rozdílů v gitu.</p>
+
+<h2>Čtení a používání porovnání</h2>
+<ul>
+<li>Druhý text je vlevo a váš dokument vpravo; <b>Swap Sides</b> strany prohodí.</li>
+<li>Odstraněné řádky jsou červené, přidané zelené, změněné řádky jsou na obou stranách se zvýrazněnými změněnými slovy a šrafované mezery stojí tam, kde jedna strana řádek nemá.</li>
+<li><b>Next Change</b> (<kbd>Alt+Down</kbd>) a <b>Previous Change</b> (<kbd>Alt+Up</kbd>) procházejí změnami; pravítko vpravo ukazuje všechny.</li>
+<li>Kliknutím na šipku mezi sloupci zkopírujete změnu z druhé strany do svého dokumentu.</li>
+<li><b>Ignore Whitespace</b> a <b>Ignore Case</b> mění, co se počítá jako změna.</li>
+<li>Dvojklikem na řádek svého dokumentu, nebo klávesou <kbd>Esc</kbd>, se vrátíte k jeho úpravám na daném místě; <b>Close Compare</b> porovnání ukončí.</li>
+</ul>
+
+<h2>Porovnání se starší verzí</h2>
+<p><a href="/docs/files/local-history/">Místní historie</a> uchovává dřívější uložení každého souboru. <b>Soubor &gt; Local History &gt; Compare with Previous Version</b> porovná dokument s předposledním uložením.</p>

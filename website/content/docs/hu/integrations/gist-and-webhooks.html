@@ -1,0 +1,29 @@
+<!--
+title: Megosztás GitHub Gistként és küldés csevegési webhookokra
+nav: GitHub Gist és webhookok
+seo: Kód megosztása GitHub Gistként vagy Slacken
+new: 0.2.9
+description: Ossza meg a kijelölést vagy a dokumentumot GitHub gistként, vagy küldje el Slackre, Discordra, Mattermostra, Google Chatre vagy bármely JSON-webhookra.
+-->
+<p>Két integráció egyetlen lépésben küld ki szöveget a NotepadEX-ből: a <b>Share as GitHub Gist</b> és a <b>Send to Chat Webhook</b>, mindkettő az <b>Eszközök &gt; Integrations</b> menüben és a parancspalettán. Mindkettő a kijelölést küldi el, vagy ha nincs kijelölés, az egész dokumentumot.</p>
+<figure><img src="/docs-img/prefs-integrations.webp" alt="A Gépház Integrations oldala megadott GitHub-tokennel és egy Slack-webhook URL-jével"><figcaption>A Gépház &gt; Integrations oldal GitHub Gist és Chat Webhook része.</figcaption></figure>
+
+<h2 id="gist">Megosztás GitHub Gistként</h2>
+<ol class="steps" data-howto="Dokumentum megosztása GitHub gistként a NotepadEX-ből">
+<li>Nyissa meg a <b>Beállítások &gt; Gépház &gt; Integrations</b> oldalt.</li>
+<li>A <b>GitHub Gist</b> résznél kattintson a <b>Create Token...</b> gombra. A böngészőjében megnyílik a GitHub egy új tokennel, amely csak gisteket hozhat létre. Generálja le, és másolja ki.</li>
+<li>Illessze be a <b>Token:</b> mezőbe. Jelölje be a <b>Public gists</b> lehetőséget, ha a gistjei nyilvánosan listázva legyenek; bejelölés nélkül titkosak (a hivatkozás birtokában bárki megnyithatja őket).</li>
+<li>Jelöljön ki egy szövegrészt, vagy semmit az egész dokumentumhoz, és válassza az <b>Eszközök &gt; Integrations &gt; Share as GitHub Gist</b> parancsot.</li>
+</ol>
+<p>A NotepadEX a dokumentum nevével hozza létre a gistet, így a GitHub a megfelelő nyelven emeli ki, és a címét a vágólapra másolja. A NotepadEX jelzi, ha elkészült, vagy hogy miért nem sikerült.</p>
+
+<h2 id="webhooks">Küldés csevegési webhookra</h2>
+<ol class="steps" data-howto="Szöveg küldése a NotepadEX-ből csevegési webhookra">
+<li>Hozzon létre egy bejövő webhookot a csevegőszolgáltatásában, és másolja ki az URL-jét.</li>
+<li>A <b>Beállítások &gt; Gépház &gt; Integrations</b> oldalon a <b>Chat Webhook</b> résznél válassza ki a <b>Service:</b> értékét, és illessze be az <b>URL:</b> mezőbe.</li>
+<li>Kattintson a <b>Send Test</b> gombra egy próbaüzenet küldéséhez.</li>
+<li>Jelöljön ki egy szövegrészt, vagy semmit az egész dokumentumhoz, és válassza az <b>Eszközök &gt; Integrations &gt; Send to Chat Webhook</b> parancsot.</li>
+</ol>
+<p>A Slack, a Discord, a Mattermost és a Google Chat a szöveget kódblokként kapja a dokumentum neve alatt, annyira levágva, amennyit egy üzenet elbír. Az <b>Other (JSON)</b> a <code>{"source": "NotepadEX", "name": ..., "text": ...}</code> adatot küldi el bármely URL-re, a saját automatizálásaihoz.</p>
+<div class="callout warn"><p>A token és a webhook URL-je a beállításmappájában tárolódik. Aki birtokában van, gisteket hozhat létre az Ön nevében, vagy üzenhet a csatornájára, ezért kezelje őket jelszóként.</p></div>
+<div class="callout"><p>Mindkettő csak az asztali programban érhető el: a böngészők nem engedik, hogy egy weboldal webhookokra küldjön, vagy GitHub-tokent tartson az API-hoz.</p></div>

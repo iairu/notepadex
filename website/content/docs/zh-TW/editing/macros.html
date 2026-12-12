@@ -1,0 +1,33 @@
+<!--
+title: 巨集
+seo: 在 NotepadEX 中錄製、儲存與執行巨集
+description: 在 NotepadEX 中把按鍵和命令錄製成巨集、播放巨集、重複執行多次或執行到檔案結尾，並以快速鍵儲存巨集。
+-->
+<p>巨集會錄下你在編輯器中的操作，包括你輸入的文字、按下的按鍵、剪貼簿動作和選單命令，然後在目前的文件上重新播放。對於不夠規律、無法用<a href="/docs/search/find-and-replace/">尋找與取代</a>處理的編輯工作，巨集是最快速的重複方法。</p>
+
+<h2>錄製與播放</h2>
+<ol class="steps" data-howto="在 NotepadEX 中錄製並播放巨集">
+<li>把游標放在編輯開始的位置，例如某一行的開頭。</li>
+<li>選擇 <b>巨集 &gt; 開始錄製巨集</b>，或按 <kbd>Ctrl+Shift+R</kbd>。工具列上的錄製按鈕會變成紅色。</li>
+<li>執行一次編輯。最後把游標停在下一次重複應該開始的位置，例如下一行的開頭（<kbd>Home</kbd>、<kbd>Down</kbd>）。</li>
+<li>選擇 <b>巨集 &gt; 停止錄製巨集</b>，或再按一次 <kbd>Ctrl+Shift+R</kbd>。</li>
+<li>選擇 <b>巨集 &gt; 播放巨集</b>，或按工具列上的播放按鈕，執行一次。</li>
+</ol>
+<div class="callout"><p><kbd>Ctrl+Shift+P</kbd> 在 Notepad++ 中是播放巨集的按鍵，在 NotepadEX 中則會開啟命令選擇區。請使用選單或工具列按鈕，或在 <b>偏好設定 &gt; Title Bar</b> 中關閉命令選擇區，把這個按鍵還給播放巨集。</p></div>
+<figure><img src="/docs-img/macro-save.webp" alt="巨集選單，包含開始錄製、停止錄製、播放、儲存目前錄製的巨集和重複執行巨集，下方是將巨集命名為 Bullet list 的快速鍵對話方塊，含 Ctrl、Alt 和 Shift 核取方塊"><figcaption>巨集選單，以及用名稱和快速鍵儲存巨集的對話方塊。</figcaption></figure>
+
+<h2>重複執行巨集</h2>
+<p><b>巨集 &gt; 重複執行巨集</b> 可以選擇一個巨集並執行指定的次數，或執行 <b>直到檔案結尾</b>；後者是把某種行編輯套用到游標下方每一行的常用方法。</p>
+<figure><img src="/docs-img/macro-run.webp" alt="一份水果清單，錄製的巨集執行到檔案結尾後，在每一行前面都加上了項目符號"><figcaption>一個加上項目符號的巨集，執行到檔案結尾。</figcaption></figure>
+
+<h2>儲存巨集</h2>
+<p><b>巨集 &gt; 儲存巨集</b> 會要求你輸入名稱，也可以視需要指定快速鍵。已儲存的巨集會列在巨集選單底部和<a href="/docs/customize/title-bar-and-palette/">命令選擇區</a>中，並保存在設定資料夾的 <code>shortcuts.xml</code> 內。它的格式和 Notepad++ 相同，所以從 Notepad++ 複製過來的巨集也能使用。</p>
+<p>若要重新命名巨集、變更其快速鍵或刪除巨集，請開啟 <b>設定 &gt; 快速鍵對映表</b> 中的 <b>巨集</b> 頁籤，或選擇巨集選單底部的 <b>修改快速鍵/刪除巨集</b>。</p>
+
+<h2>巨集可以錄製哪些操作</h2>
+<ul>
+<li>用鍵盤輸入、刪除、移動游標和選取。</li>
+<li>剪下、複製和貼上。</li>
+<li>選單命令，例如行操作或大小寫轉換。</li>
+</ul>
+<p>在文字中的滑鼠點按，以及在尋找與取代等對話方塊中輸入的選項，都不會被錄製：錄製時請用鍵盤移動，並使用 <b>搜尋 &gt; 尋找下一個</b>（<kbd>F3</kbd>）重複你在錄製前設定好的搜尋。</p>

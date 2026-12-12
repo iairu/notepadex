@@ -1,0 +1,95 @@
+<!--
+title: Language servers
+seo: Language servers (LSP): completion, rename
+description: NotepadEX runs language servers for completion, hover, definitions, references, rename, code actions, inlay hints and diagnostics, and installs them.
+-->
+<p>A language server is a program that understands one language deeply: it knows where a function is defined, what type a variable has and which lines have errors. NotepadEX starts the right language server for the file in the active tab, as Zed and VS Code do, and installs it for you the first time. It knows about 70 servers, from rust-analyzer and clangd to Pyright, gopls and the TypeScript server.</p>
+<figure><img src="/docs-img/lsp-completion.webp" alt="A Go file with an error underlined and its message in a tooltip, and the completion list of gopls open"><figcaption>gopls in a Go file: a diagnostic, its tooltip and completions.</figcaption></figure>
+
+<h2>What you get without doing anything</h2>
+<ul>
+<li><b>Diagnostics:</b> errors and warnings underlined with a wavy line; rest the mouse on one to read it. The status bar counts them.</li>
+<li><b>Hover:</b> rest the mouse on a name to see its type and documentation.</li>
+<li><b>Completion</b> as you type, or with <kbd>Ctrl+Space</kbd>, and <b>parameter hints</b> after <code>(</code> and <code>,</code>.</li>
+<li><b>Go to definition:</b> <kbd>Ctrl</kbd>+click a name.</li>
+<li>The other occurrences of the symbol under the caret are highlighted.</li>
+<li>The <a href="/docs/code/outline-and-breadcrumbs/">Function List, breadcrumbs</a> and folding use the server's view of the file.</li>
+</ul>
+
+<h2>Commands</h2>
+<p>The rest is in <b>Plugins &gt; Language Server</b>, where Notepad++ keeps what plugins add, and in the command palette as <b>Language Server: …</b>.</p>
+<table>
+<thead><tr><th>Command</th><th>What it does</th></tr></thead>
+<tbody>
+<tr><td>Go to Definition, Declaration, Type Definition, Implementation</td><td>Jumps there; several places are listed in the Search results panel</td></tr>
+<tr><td>Find All References</td><td>Lists every use in the Search results panel, grouped by file</td></tr>
+<tr><td>Go to Symbol in Document / in Project</td><td>The palette with <code>@</code> (this file's outline) or <code>#</code> (symbols of the whole project)</td></tr>
+<tr><td>Show Calls To / From, Show Supertypes / Subtypes</td><td>The call and type hierarchy</td></tr>
+<tr><td>Rename Symbol</td><td>Renames across the project; files that were not open are opened unsaved, so you can review the change and undo it</td></tr>
+<tr><td>Code Actions</td><td>Quick fixes, refactorings and the line's code lenses</td></tr>
+<tr><td>Organize Imports, Format Document, Format Selection</td><td>Applied as one undo step</td></tr>
+<tr><td>Show Parameter Info</td><td>The signature, with the current parameter in bold</td></tr>
+<tr><td>Expand Selection, Shrink Selection</td><td>Grows the selection to the surrounding expression, statement, block…</td></tr>
+<tr><td>Open Link at Caret</td><td>Opens a link the server found in the document</td></tr>
+<tr><td>Show Problems</td><td>Every error and warning of the project in the Search results panel</td></tr>
+<tr><td>Inlay Hints, Semantic Highlighting, Code Lenses, Format on Save</td><td>Switches; hints and lenses are drawn after the end of their line</td></tr>
+</tbody>
+</table>
+<figure><img src="/docs-img/lsp-symbols-inlay.webp" alt="Inlay hints after Rust function calls showing parameter types, and the palette listing the symbols of the file after typing @"><figcaption>Inlay hints, and <code>@</code> in the palette for the file's symbols.</figcaption></figure>
+
+<h2>How servers are installed</h2>
+<p>When you open a file whose server is not on your computer, NotepadEX installs it once, in the background, and starts it when it is ready. The status bar shows the progress.</p>
+<table>
+<thead><tr><th>Kind</th><th>How</th><th>Examples</th></tr></thead>
+<tbody>
+<tr><td>Downloaded</td><td>The latest release for your system, from the server's GitHub releases</td><td>rust-analyzer, clangd, lua-language-server, texlab, Eclipse JDT LS</td></tr>
+<tr><td>npm</td><td>Installed with npm. Without Node.js on the computer, NotepadEX downloads its own copy of the Node.js LTS first</td><td>Pyright, the TypeScript, HTML, CSS and JSON servers, bash-language-server, ESLint, Tailwind CSS</td></tr>
+<tr><td>go, cargo, pip, gem, dotnet</td><td>That toolchain installs it, if it is on your computer</td><td>gopls, ruby-lsp, cmake-language-server, OmniSharp</td></tr>
+<tr><td>By hand</td><td>The status bar says what to install</td><td>Haskell (ghcup), OCaml (opam), Swift (comes with the toolchain)</td></tr>
+</tbody>
+</table>
+<p>Servers are kept in <code>lsp-servers</code> in the settings folder. A server already on your <code>PATH</code> always wins over a downloaded one, so a version you installed yourself is used. To install on request instead, set <code>"auto_install": false</code> (below) and use <b>Language Server: Install for This Language</b> in the palette.</p>
+<p>Some servers run beside the main one: ESLint, Tailwind CSS and Biome beside the TypeScript server, Ruff beside Pyright. ESLint, Tailwind CSS and Biome only start in projects that have their configuration file.</p>
+
+<h2>Settings: lsp.json</h2>
+<p><b>Plugins &gt; Language Server &gt; Settings (lsp.json)</b>, or <b>Language Server: Settings</b> in the palette, opens <code>lsp.json</code> in the settings folder. It turns servers off, changes their command line, passes settings and adds servers for other languages:</p>
+<pre><code>{
+  "format_on_save": true,
+  "inlay_hints": true,
+  "semantic_tokens": false,
+  "code_lens": false,
+  "auto_install": true,
+  "servers": {
+    "pyright": { "enabled": false },
+    "rust-analyzer": { "settings": { "rust-analyzer": { "checkOnSave": true } } },
+    "my-tcl": { "command": "/opt/tcl-ls", "args": ["--stdio"], "languages": ["tcl"] }
+  },
+  "languages": { "python": ["pylsp"] }
+}</code></pre>
+<ul>
+<li><code>servers.&lt;name&gt;.enabled</code> turns a server off.</li>
+<li><code>command</code> and <code>args</code> start a server your own way, or add one NotepadEX does not know.</li>
+<li><code>settings</code> are passed to the server, as in VS Code's or Zed's settings.</li>
+<li><code>languages</code> picks which servers a language uses, in order.</li>
+</ul>
+<p>Zed extensions can bring language servers too; see <a href="/docs/extensions/zed-extensions/">Zed extensions</a>.</p>
+
+<h2>Platform notes</h2>
+<div class="os">
+<div data-os="windows">
+<p>For files inside a WSL distro, NotepadEX starts the servers installed <i>in that distro</i>, with the <code>PATH</code> of your login shell. See <a href="/docs/code/wsl/">WSL</a>.</p>
+</div><!-- /panel -->
+<div data-os="mac,linux" data-label="macOS and Linux">
+<p>A server on your <code>PATH</code> is used first. Apps started from the Dock or the applications menu may get a shorter <code>PATH</code> than your terminal; if a server you installed in <code>~/.cargo/bin</code>, <code>~/go/bin</code> or with nvm is not found, give its full path as <code>command</code> in <code>lsp.json</code>, or start NotepadEX from a terminal.</p>
+</div><!-- /panel -->
+<div data-os="web">
+<p>The web app has no language servers: a browser cannot start programs. Highlighting, the Function List from the syntax tree and word completion still work.</p>
+</div><!-- /panel -->
+</div><!-- /os -->
+
+<h2>When something does not work</h2>
+<ul>
+<li>The status bar shows the server's name and state. If it says a server is not installed, follow its hint, or run <b>Language Server: Install for This Language</b>.</li>
+<li>Many servers need the project's root to work well: open the project folder with <b>File &gt; Open Folder as Workspace</b>, or keep the file inside its git repository.</li>
+<li><b>Language Server: Restart</b> in the palette restarts the servers of the file.</li>
+</ul>

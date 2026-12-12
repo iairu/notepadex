@@ -1,0 +1,95 @@
+<!--
+title: Nyelvi szerverek
+seo: Nyelvi szerverek (LSP): kiegészítés, átnevezés
+description: A NotepadEX nyelvi szervereket futtat kiegészítéshez, definíciókhoz, hivatkozásokhoz, átnevezéshez, kódműveletekhez, diagnosztikához, és telepíti is őket.
+-->
+<p>A nyelvi szerver olyan program, amely mélyen érti az adott nyelvet: tudja, hol van definiálva egy függvény, milyen típusú egy változó, és mely sorokban van hiba. A NotepadEX az aktív fülön lévő fájlhoz a megfelelő nyelvi szervert indítja el, ahogy a Zed és a VS Code, és első alkalommal telepíti is Önnek. Körülbelül 70 szervert ismer, a rust-analyzertől és a clangd-től a Pyrightig, a goplsig és a TypeScript-szerverig.</p>
+<figure><img src="/docs-img/lsp-completion.webp" alt="Egy Go-fájl aláhúzott hibával és az üzenetével egy eszköztippben, valamint a gopls megnyitott kiegészítési listájával"><figcaption>A gopls egy Go-fájlban: diagnosztika, az eszköztippje és kiegészítések.</figcaption></figure>
+
+<h2>Amit külön teendő nélkül kap</h2>
+<ul>
+<li><b>Diagnosztika:</b> a hibák és figyelmeztetések hullámos vonallal aláhúzva; vigye föléjük az egeret az elolvasásukhoz. Az állapotsor megszámolja őket.</li>
+<li><b>Súgó az egér alatt:</b> vigye az egeret egy név fölé, hogy lássa a típusát és a dokumentációját.</li>
+<li><b>Kiegészítés</b> gépelés közben vagy a <kbd>Ctrl+Space</kbd> billentyűkkel, és <b>paraméter-javaslatok</b> a <code>(</code> és a <code>,</code> után.</li>
+<li><b>Ugrás a definícióra:</b> <kbd>Ctrl</kbd>+kattintás egy névre.</li>
+<li>A kurzor alatti szimbólum többi előfordulása kiemelődik.</li>
+<li>A <a href="/docs/code/outline-and-breadcrumbs/">Függvénylista, az útvonalsáv</a> és az összecsukás a fájl szerver szerinti szerkezetét használja.</li>
+</ul>
+
+<h2>Parancsok</h2>
+<p>A többi a <b>Bővítmények &gt; Language Server</b> menüben van, ahol a Notepad++ a pluginek által hozzáadottakat tartja, valamint a parancspalettán <b>Language Server: …</b> néven.</p>
+<table>
+<thead><tr><th>Parancs</th><th>Mit csinál</th></tr></thead>
+<tbody>
+<tr><td>Go to Definition, Declaration, Type Definition, Implementation</td><td>Odaugrik; ha több hely van, a Keresés eredményei panelen sorolja fel őket</td></tr>
+<tr><td>Find All References</td><td>Minden használatot felsorol a Keresés eredményei panelen, fájlonként csoportosítva</td></tr>
+<tr><td>Go to Symbol in Document / in Project</td><td>A paletta <code>@</code> jellel (a fájl vázlata) vagy <code>#</code> jellel (az egész projekt szimbólumai)</td></tr>
+<tr><td>Show Calls To / From, Show Supertypes / Subtypes</td><td>A hívási és a típushierarchia</td></tr>
+<tr><td>Rename Symbol</td><td>Az egész projektben átnevez; a meg nem nyitott fájlok mentetlenül nyílnak meg, így átnézheti és visszavonhatja a módosítást</td></tr>
+<tr><td>Code Actions</td><td>Gyorsjavítások, refaktorálások és a sor kódlencséi</td></tr>
+<tr><td>Organize Imports, Format Document, Format Selection</td><td>Egyetlen visszavonási lépésként alkalmazva</td></tr>
+<tr><td>Show Parameter Info</td><td>Az aláírás, az aktuális paraméter félkövéren</td></tr>
+<tr><td>Expand Selection, Shrink Selection</td><td>A kijelölést a körülvevő kifejezésre, utasításra, blokkra… bővíti</td></tr>
+<tr><td>Open Link at Caret</td><td>Megnyit egy hivatkozást, amelyet a szerver a dokumentumban talált</td></tr>
+<tr><td>Show Problems</td><td>A projekt összes hibája és figyelmeztetése a Keresés eredményei panelen</td></tr>
+<tr><td>Inlay Hints, Semantic Highlighting, Code Lenses, Format on Save</td><td>Kapcsolók; a tippek és a lencsék a soruk vége után jelennek meg</td></tr>
+</tbody>
+</table>
+<figure><img src="/docs-img/lsp-symbols-inlay.webp" alt="Beágyazott tippek Rust-függvényhívások után a paramétertípusokkal, és a paletta a fájl szimbólumaival a @ begépelése után"><figcaption>Beágyazott tippek, és a palettán a <code>@</code> a fájl szimbólumaihoz.</figcaption></figure>
+
+<h2>Hogyan települnek a szerverek</h2>
+<p>Ha olyan fájlt nyit meg, amelynek a szervere nincs a számítógépén, a NotepadEX egyszer, a háttérben telepíti, és amikor elkészült, elindítja. Az állapotsor mutatja a folyamatot.</p>
+<table>
+<thead><tr><th>Fajta</th><th>Hogyan</th><th>Példák</th></tr></thead>
+<tbody>
+<tr><td>Letöltött</td><td>A rendszeréhez tartozó legújabb kiadás a szerver GitHub-kiadásai közül</td><td>rust-analyzer, clangd, lua-language-server, texlab, Eclipse JDT LS</td></tr>
+<tr><td>npm</td><td>npm-mel telepítve. Ha nincs Node.js a számítógépen, a NotepadEX előbb letölti a Node.js LTS saját példányát</td><td>Pyright, a TypeScript-, HTML-, CSS- és JSON-szerverek, bash-language-server, ESLint, Tailwind CSS</td></tr>
+<tr><td>go, cargo, pip, gem, dotnet</td><td>Az adott eszközkészlet telepíti, ha megvan a számítógépén</td><td>gopls, ruby-lsp, cmake-language-server, OmniSharp</td></tr>
+<tr><td>Kézzel</td><td>Az állapotsor megmondja, mit kell telepíteni</td><td>Haskell (ghcup), OCaml (opam), Swift (az eszközkészlettel érkezik)</td></tr>
+</tbody>
+</table>
+<p>A szerverek a beállításmappa <code>lsp-servers</code> mappájában vannak. A <code>PATH</code> változóban már meglévő szerver mindig elsőbbséget élvez a letöltöttel szemben, így a saját maga által telepített verzió kerül használatra. Ha inkább kérésre szeretne telepíteni, állítsa be a <code>"auto_install": false</code> értéket (lásd lent), és használja a palettán a <b>Language Server: Install for This Language</b> parancsot.</p>
+<p>Egyes szerverek a fő szerver mellett futnak: az ESLint, a Tailwind CSS és a Biome a TypeScript-szerver mellett, a Ruff a Pyright mellett. Az ESLint, a Tailwind CSS és a Biome csak olyan projektekben indul el, amelyekben megvan a konfigurációs fájljuk.</p>
+
+<h2>Beállítások: lsp.json</h2>
+<p>A <b>Bővítmények &gt; Language Server &gt; Settings (lsp.json)</b>, vagy a palettán a <b>Language Server: Settings</b> megnyitja a beállításmappa <code>lsp.json</code> fájlját. Ebben kikapcsolhat szervereket, módosíthatja a parancssorukat, beállításokat adhat át nekik, és más nyelvekhez is felvehet szervereket:</p>
+<pre><code>{
+  "format_on_save": true,
+  "inlay_hints": true,
+  "semantic_tokens": false,
+  "code_lens": false,
+  "auto_install": true,
+  "servers": {
+    "pyright": { "enabled": false },
+    "rust-analyzer": { "settings": { "rust-analyzer": { "checkOnSave": true } } },
+    "my-tcl": { "command": "/opt/tcl-ls", "args": ["--stdio"], "languages": ["tcl"] }
+  },
+  "languages": { "python": ["pylsp"] }
+}</code></pre>
+<ul>
+<li>A <code>servers.&lt;name&gt;.enabled</code> kikapcsol egy szervert.</li>
+<li>A <code>command</code> és az <code>args</code> a saját módján indít egy szervert, vagy felvesz egy olyat, amelyet a NotepadEX nem ismer.</li>
+<li>A <code>settings</code> beállításokat ad át a szervernek, ahogy a VS Code vagy a Zed beállításaiban.</li>
+<li>A <code>languages</code> kiválasztja, mely szervereket használjon egy nyelv, sorrendben.</li>
+</ul>
+<p>A Zed-bővítmények is hozhatnak nyelvi szervereket; lásd: <a href="/docs/extensions/zed-extensions/">Zed-bővítmények</a>.</p>
+
+<h2>Platformonkénti megjegyzések</h2>
+<div class="os">
+<div data-os="windows">
+<p>WSL-disztribúción belüli fájlokhoz a NotepadEX az <i>abban a disztribúcióban</i> telepített szervereket indítja el, a bejelentkezési shell <code>PATH</code> változójával. Lásd: <a href="/docs/code/wsl/">WSL</a>.</p>
+</div><!-- /panel -->
+<div data-os="mac,linux" data-label="macOS és Linux">
+<p>Elsőként a <code>PATH</code> változóban lévő szervert használja. A Dockból vagy az alkalmazások menüjéből indított alkalmazások rövidebb <code>PATH</code> változót kaphatnak, mint a terminál; ha a <code>~/.cargo/bin</code>, a <code>~/go/bin</code> mappába vagy nvm-mel telepített szerver nem található, adja meg a teljes elérési útját <code>command</code> értékként az <code>lsp.json</code> fájlban, vagy indítsa a NotepadEX-et terminálból.</p>
+</div><!-- /panel -->
+<div data-os="web">
+<p>A webalkalmazásban nincsenek nyelvi szerverek: a böngésző nem tud programokat indítani. A kiemelés, a szintaxisfán alapuló Függvénylista és a szókiegészítés továbbra is működik.</p>
+</div><!-- /panel -->
+</div><!-- /os -->
+
+<h2>Ha valami nem működik</h2>
+<ul>
+<li>Az állapotsor mutatja a szerver nevét és állapotát. Ha azt írja, hogy egy szerver nincs telepítve, kövesse a tippjét, vagy futtassa a <b>Language Server: Install for This Language</b> parancsot.</li>
+<li>Sok szervernek a projekt gyökerére van szüksége a jó működéshez: nyissa meg a projektmappát a <b>Fájl &gt; Mappa megnyitása munkaterületként</b> paranccsal, vagy tartsa a fájlt a git-tárolóján belül.</li>
+<li>A palettán a <b>Language Server: Restart</b> újraindítja a fájl szervereit.</li>
+</ul>

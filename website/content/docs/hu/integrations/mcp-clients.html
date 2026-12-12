@@ -1,0 +1,67 @@
+<!--
+title: Más MI-asszisztensek csatlakoztatása MCP-n
+nav: Más MI-asszisztensek
+seo: Cursor, Copilot, Zed és mások csatlakoztatása (MCP)
+description: Csatlakoztassa a Cursort, a VS Code-ot Copilottal, a Windsurfot, a Zedet, a Codex CLI-t vagy a Gemini CLI-t a NotepadEX MCP-szerveréhez.
+-->
+<p>Az <a href="/docs/integrations/claude-mcp/">MCP-szerver</a> bármely olyan asszisztenssel működik, amely ismeri a Model Context Protocolt, nemcsak a Claude-dal. A <b>Gépház &gt; Integrations</b> oldalon mindegyik beállítása másolásra készen várja.</p>
+<figure><img src="/docs-img/prefs-integrations.webp" alt="Az Integrations oldal AI Assistants (MCP) része, a Connect alatt kiválasztott Cursorral és egy Copy Setup gombbal"><figcaption>Válasszon egy klienst a <b>Connect</b> alatt, és kattintson a <b>Copy Setup</b> gombra.</figcaption></figure>
+
+<h2 id="setup">Kliens beállítása</h2>
+<ol class="steps" data-howto="MI-asszisztens csatlakoztatása a NotepadEX-hez MCP-n keresztül">
+<li>Kapcsolja be a szervert a <b>Beállítások &gt; Gépház &gt; MCP Server</b> oldalon (az Integrations oldal <b>MCP Server...</b> gombja oda vezet).</li>
+<li>A <b>Gépház &gt; Integrations</b> oldalon válassza ki az asszisztensét a <b>Connect</b> alatt.</li>
+<li>Kattintson a <b>Copy Setup</b> gombra, és tegye oda, ahová az alatta lévő sor mondja, az alábbi táblázat szerint.</li>
+</ol>
+<p>A cím <code>http://127.0.0.1:39217/mcp</code>, hacsak nem módosította a portot.</p>
+
+<h2 id="clients">Hol tárolja az egyes kliens</h2>
+<table>
+<thead><tr><th>Kliens</th><th>Hová kerül a beállítás</th></tr></thead>
+<tbody>
+<tr><td>Claude Code</td><td>Futtassa a kimásolt <code>claude mcp add</code> parancsot egy terminálban</td></tr>
+<tr><td>Claude Desktop</td><td><b>Settings &gt; Developer &gt; Edit Config</b>, a <code>claude_desktop_config.json</code> fájlban</td></tr>
+<tr><td>Cursor</td><td><code>~/.cursor/mcp.json</code>, vagy egy projektben a <code>.cursor/mcp.json</code></td></tr>
+<tr><td>VS Code (GitHub Copilot)</td><td><code>.vscode/mcp.json</code>, vagy az <b>MCP: Open User Configuration</b> parancs</td></tr>
+<tr><td>Windsurf</td><td><code>~/.codeium/windsurf/mcp_config.json</code></td></tr>
+<tr><td>Zed</td><td>A Zed <code>settings.json</code> fájlja (<b>zed: open settings</b>)</td></tr>
+<tr><td>OpenAI Codex CLI</td><td>Futtassa a kimásolt <code>codex mcp add</code> parancsot egy terminálban</td></tr>
+<tr><td>Gemini CLI</td><td><code>~/.gemini/settings.json</code></td></tr>
+</tbody>
+</table>
+
+<h3>Mi kerül a vágólapra</h3>
+<h4>Cursor</h4>
+<pre><code>{
+  "mcpServers": {
+    "notepadex": { "url": "http://127.0.0.1:39217/mcp" }
+  }
+}</code></pre>
+<h4>VS Code</h4>
+<pre><code>{
+  "servers": {
+    "notepadex": { "type": "http", "url": "http://127.0.0.1:39217/mcp" }
+  }
+}</code></pre>
+<h4>Windsurf</h4>
+<pre><code>{
+  "mcpServers": {
+    "notepadex": { "serverUrl": "http://127.0.0.1:39217/mcp" }
+  }
+}</code></pre>
+<h4>Zed</h4>
+<pre><code>{
+  "context_servers": {
+    "notepadex": { "url": "http://127.0.0.1:39217/mcp" }
+  }
+}</code></pre>
+<h4>Codex CLI</h4>
+<pre><code>codex mcp add notepadex --url http://127.0.0.1:39217/mcp</code></pre>
+<h4>Gemini CLI</h4>
+<pre><code>{
+  "mcpServers": {
+    "notepadex": { "httpUrl": "http://127.0.0.1:39217/mcp" }
+  }
+}</code></pre>
+<p>Az a kliens, amely csak programként tud szervereket indítani, helyette a <code>notepadex --mcp-stdio</code> parancsot futtathatja, ahogy a Claude Desktop is.</p>
+<div class="callout"><p>Az asszisztensek ugyanazokat az eszközöket kapják, mint a Claude, ezek felsorolása <a href="/docs/integrations/claude-mcp/#tools">A Claude csatlakoztatása</a> oldalon található. Vegye ki a pipát az MCP Server oldalon az <b>Allow changes to documents</b> elől, ha csak olvasási jogot szeretne adni nekik.</p></div>

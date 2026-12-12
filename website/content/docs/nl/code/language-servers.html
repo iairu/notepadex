@@ -1,0 +1,95 @@
+<!--
+title: Language servers
+seo: Language servers (LSP): aanvullen, hernoemen
+description: NotepadEX draait language servers voor aanvullen, hover, definities, verwijzingen, hernoemen, code-acties, inlay hints en diagnostiek, en installeert ze.
+-->
+<p>Een language server is een programma dat één taal grondig begrijpt: het weet waar een functie is gedefinieerd, welk type een variabele heeft en op welke regels fouten staan. NotepadEX start de juiste language server voor het bestand in het actieve tabblad, zoals Zed en VS Code dat doen, en installeert hem de eerste keer voor je. Het kent ongeveer 70 servers, van rust-analyzer en clangd tot Pyright, gopls en de TypeScript-server.</p>
+<figure><img src="/docs-img/lsp-completion.webp" alt="Een Go-bestand met een onderstreepte fout en de melding ervan in een tooltip, en de aanvullijst van gopls geopend"><figcaption>gopls in een Go-bestand: een diagnose, de tooltip ervan en aanvullingen.</figcaption></figure>
+
+<h2>Wat je krijgt zonder iets te doen</h2>
+<ul>
+<li><b>Diagnostiek:</b> fouten en waarschuwingen met een golvende lijn onderstreept; laat de muis erop rusten om ze te lezen. De statusbalk telt ze.</li>
+<li><b>Hover:</b> laat de muis op een naam rusten om het type en de documentatie te zien.</li>
+<li><b>Aanvullen</b> terwijl je typt, of met <kbd>Ctrl+Space</kbd>, en <b>parameterhints</b> na <code>(</code> en <code>,</code>.</li>
+<li><b>Naar definitie gaan:</b> <kbd>Ctrl</kbd>+klik op een naam.</li>
+<li>De andere plekken waar het symbool onder de cursor voorkomt, worden gemarkeerd.</li>
+<li>De <a href="/docs/code/outline-and-breadcrumbs/">Functielijst, breadcrumbs</a> en het samenvouwen gebruiken hoe de server het bestand ziet.</li>
+</ul>
+
+<h2>Opdrachten</h2>
+<p>De rest staat in <b>Plugins &gt; Language Server</b>, waar Notepad++ bewaart wat plugins toevoegen, en in het opdrachtenpalet als <b>Language Server: …</b>.</p>
+<table>
+<thead><tr><th>Opdracht</th><th>Wat het doet</th></tr></thead>
+<tbody>
+<tr><td>Go to Definition, Declaration, Type Definition, Implementation</td><td>Springt erheen; meerdere plekken worden in het paneel met zoekresultaten getoond</td></tr>
+<tr><td>Find All References</td><td>Toont elk gebruik in het paneel met zoekresultaten, gegroepeerd per bestand</td></tr>
+<tr><td>Go to Symbol in Document / in Project</td><td>Het palet met <code>@</code> (de outline van dit bestand) of <code>#</code> (symbolen van het hele project)</td></tr>
+<tr><td>Show Calls To / From, Show Supertypes / Subtypes</td><td>De aanroep- en typehiërarchie</td></tr>
+<tr><td>Rename Symbol</td><td>Hernoemt in het hele project; bestanden die niet open waren, worden niet-opgeslagen geopend, zodat je de wijziging kunt nakijken en ongedaan maken</td></tr>
+<tr><td>Code Actions</td><td>Snelle oplossingen, refactorings en de code lenses van de regel</td></tr>
+<tr><td>Organize Imports, Format Document, Format Selection</td><td>Toegepast als één ongedaan-maakstap</td></tr>
+<tr><td>Show Parameter Info</td><td>De signatuur, met de huidige parameter vetgedrukt</td></tr>
+<tr><td>Expand Selection, Shrink Selection</td><td>Breidt de selectie uit naar de omringende expressie, opdracht, blok…</td></tr>
+<tr><td>Open Link at Caret</td><td>Opent een link die de server in het document heeft gevonden</td></tr>
+<tr><td>Show Problems</td><td>Elke fout en waarschuwing van het project in het paneel met zoekresultaten</td></tr>
+<tr><td>Inlay Hints, Semantic Highlighting, Code Lenses, Format on Save</td><td>Schakelaars; hints en lenses worden na het einde van hun regel getekend</td></tr>
+</tbody>
+</table>
+<figure><img src="/docs-img/lsp-symbols-inlay.webp" alt="Inlay hints na Rust-functieaanroepen die parametertypen tonen, en het palet met de symbolen van het bestand na het typen van @"><figcaption>Inlay hints, en <code>@</code> in het palet voor de symbolen van het bestand.</figcaption></figure>
+
+<h2>Hoe servers worden geïnstalleerd</h2>
+<p>Open je een bestand waarvan de server niet op je computer staat, dan installeert NotepadEX die eenmalig op de achtergrond en start hem zodra hij klaar is. De statusbalk toont de voortgang.</p>
+<table>
+<thead><tr><th>Soort</th><th>Hoe</th><th>Voorbeelden</th></tr></thead>
+<tbody>
+<tr><td>Gedownload</td><td>De nieuwste release voor je systeem, uit de GitHub-releases van de server</td><td>rust-analyzer, clangd, lua-language-server, texlab, Eclipse JDT LS</td></tr>
+<tr><td>npm</td><td>Geïnstalleerd met npm. Staat Node.js niet op de computer, dan downloadt NotepadEX eerst een eigen kopie van de Node.js LTS</td><td>Pyright, de TypeScript-, HTML-, CSS- en JSON-servers, bash-language-server, ESLint, Tailwind CSS</td></tr>
+<tr><td>go, cargo, pip, gem, dotnet</td><td>Die toolchain installeert hem, als hij op je computer staat</td><td>gopls, ruby-lsp, cmake-language-server, OmniSharp</td></tr>
+<tr><td>Met de hand</td><td>De statusbalk zegt wat je moet installeren</td><td>Haskell (ghcup), OCaml (opam), Swift (zit bij de toolchain)</td></tr>
+</tbody>
+</table>
+<p>Servers worden bewaard in <code>lsp-servers</code> in de instellingenmap. Een server die al op je <code>PATH</code> staat, gaat altijd voor een gedownloade, dus een versie die je zelf hebt geïnstalleerd, wordt gebruikt. Wil je alleen op verzoek installeren, zet dan <code>"auto_install": false</code> (zie hieronder) en gebruik <b>Language Server: Install for This Language</b> in het palet.</p>
+<p>Sommige servers draaien naast de hoofdserver: ESLint, Tailwind CSS en Biome naast de TypeScript-server, Ruff naast Pyright. ESLint, Tailwind CSS en Biome starten alleen in projecten die hun configuratiebestand hebben.</p>
+
+<h2>Instellingen: lsp.json</h2>
+<p><b>Plugins &gt; Language Server &gt; Settings (lsp.json)</b>, of <b>Language Server: Settings</b> in het palet, opent <code>lsp.json</code> in de instellingenmap. Daarmee zet je servers uit, wijzig je hun opdrachtregel, geef je instellingen door en voeg je servers voor andere talen toe:</p>
+<pre><code>{
+  "format_on_save": true,
+  "inlay_hints": true,
+  "semantic_tokens": false,
+  "code_lens": false,
+  "auto_install": true,
+  "servers": {
+    "pyright": { "enabled": false },
+    "rust-analyzer": { "settings": { "rust-analyzer": { "checkOnSave": true } } },
+    "my-tcl": { "command": "/opt/tcl-ls", "args": ["--stdio"], "languages": ["tcl"] }
+  },
+  "languages": { "python": ["pylsp"] }
+}</code></pre>
+<ul>
+<li><code>servers.&lt;name&gt;.enabled</code> zet een server uit.</li>
+<li><code>command</code> en <code>args</code> starten een server op jouw manier, of voegen er een toe die NotepadEX niet kent.</li>
+<li><code>settings</code> worden aan de server doorgegeven, zoals in de instellingen van VS Code of Zed.</li>
+<li><code>languages</code> kiest welke servers een taal gebruikt, in volgorde.</li>
+</ul>
+<p>Zed-extensies kunnen ook language servers meebrengen; zie <a href="/docs/extensions/zed-extensions/">Zed-extensies</a>.</p>
+
+<h2>Opmerkingen per platform</h2>
+<div class="os">
+<div data-os="windows">
+<p>Voor bestanden binnen een WSL-distributie start NotepadEX de servers die <i>in die distributie</i> zijn geïnstalleerd, met de <code>PATH</code> van je login-shell. Zie <a href="/docs/code/wsl/">WSL</a>.</p>
+</div><!-- /panel -->
+<div data-os="mac,linux" data-label="macOS en Linux">
+<p>Een server op je <code>PATH</code> wordt als eerste gebruikt. Apps die vanuit het Dock of het programmamenu worden gestart, krijgen soms een kortere <code>PATH</code> dan je terminal; wordt een server die je in <code>~/.cargo/bin</code>, <code>~/go/bin</code> of met nvm hebt geïnstalleerd niet gevonden, geef dan het volledige pad op als <code>command</code> in <code>lsp.json</code>, of start NotepadEX vanuit een terminal.</p>
+</div><!-- /panel -->
+<div data-os="web">
+<p>De web-app heeft geen language servers: een browser kan geen programma's starten. Markering, de Functielijst uit de syntaxisboom en woordaanvulling werken wel.</p>
+</div><!-- /panel -->
+</div><!-- /os -->
+
+<h2>Als iets niet werkt</h2>
+<ul>
+<li>De statusbalk toont de naam en de toestand van de server. Staat er dat een server niet is geïnstalleerd, volg dan de aanwijzing, of voer <b>Language Server: Install for This Language</b> uit.</li>
+<li>Veel servers hebben de hoofdmap van het project nodig om goed te werken: open de projectmap met <b>Bestand &gt; Map als werkruimte openen</b>, of houd het bestand binnen de git-repository.</li>
+<li><b>Language Server: Restart</b> in het palet start de servers van het bestand opnieuw.</li>
+</ul>

@@ -1,0 +1,19 @@
+<!--
+title: Integrationer
+seo: Integrationer: Claude, MCP, Gist, webhooks
+description: Anslut NotepadEX till Claude och andra AI-assistenter via MCP, dela dokument som GitHub-gists eller till webhooks i Slack och Discord, och synka med Dropbox.
+-->
+<p>NotepadEX ansluter till tjänsterna runt din redigerare från ett och samma ställe: <b>Inställningar &gt; Inställningar &gt; Integrations</b>, eller <b>Verktyg &gt; Integrations &gt; Integration Settings...</b>. Varje integration är avstängd tills du ställer in den, och ingen av dem kräver ett NotepadEX-konto.</p>
+<figure><img src="/docs-img/prefs-integrations.webp" alt="Sidan Integrations i Inställningar med avsnitt för AI-assistenter via MCP, GitHub Gist, Chat Webhook och Dropbox"><figcaption>Inställningar &gt; Integrations.</figcaption></figure>
+<table>
+<thead><tr><th>Integration</th><th>Vad den gör</th><th>Var</th></tr></thead>
+<tbody>
+<tr><td><a href="/docs/integrations/claude-mcp/">Claude (MCP-server)</a></td><td>Låter Claude Code och Claude Desktop läsa och redigera dokumenten som är öppna i NotepadEX</td><td>Skrivbord</td></tr>
+<tr><td><a href="/docs/integrations/mcp-clients/">Andra AI-assistenter</a></td><td>Samma sak för Cursor, VS Code med GitHub Copilot, Windsurf, Zed, OpenAI Codex CLI och Gemini CLI</td><td>Skrivbord</td></tr>
+<tr><td><a href="/docs/integrations/gist-and-webhooks/">GitHub Gist</a></td><td>Delar markeringen eller dokumentet som en gist och kopierar dess adress</td><td>Skrivbord</td></tr>
+<tr><td><a href="/docs/integrations/gist-and-webhooks/#webhooks">Chattwebhooks</a></td><td>Skickar markeringen eller dokumentet till Slack, Discord, Mattermost, Google Chat eller valfri URL som tar emot JSON</td><td>Skrivbord</td></tr>
+<tr><td><a href="/docs/sync/dropbox-sync/">Dropbox</a></td><td>Håller dina öppna dokument tillgängliga på alla enheter</td><td>Skrivbord och webbapp</td></tr>
+<tr><td><a href="/docs/integrations/context-servers/">Kontextservrar</a></td><td>Kör tilläggs MCP-servrar, eller dina egna, och lägger in utdata från deras verktyg i dina dokument</td><td>Skrivbord</td></tr>
+</tbody>
+</table>
+<div class="callout"><p>Webbappen har ingen MCP-server, och webbläsare låter inte en webbsida skicka till webhooks eller spara en GitHub-token för API:et, så de kontrollerna är nedtonade där. Dropbox-synk fungerar även i webbappen.</p></div>

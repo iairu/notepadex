@@ -1,0 +1,28 @@
+<!--
+title: Debugger
+seo: Men-debug program dengan debug adapter
+description: Debug program di NotepadEX dengan debug adapter dari ekstensi Zed: pasang breakpoint, jalankan kode langkah demi langkah, dan periksa call stack serta variabel.
+-->
+<p>NotepadEX memahami Debug Adapter Protocol, protokol yang sama dengan yang dipakai VS Code dan Zed, dan menjalankan debug adapter yang dibawa ekstensi Zed, seperti untuk Python (debugpy), Go (Delve), Rust dan C (CodeLLDB), atau JavaScript. Pasang dulu ekstensi untuk bahasa Anda dari <b>Extensions &gt; Extensions Manager</b>.</p>
+<figure><img src="/docs-img/debugger.webp" alt="Panel Debugger yang ditambatkan di bawah dengan pemilih debug adapter, tombol Continue, Pause, Step Over, Step Into, Step Out, dan Stop, call stack, variabel dan breakpoint, serta keluaran"><figcaption>Panel Debugger, ditambatkan di bawah editor.</figcaption></figure>
+
+<h2>Men-debug program</h2>
+<ol class="steps" data-howto="Men-debug program di NotepadEX">
+<li>Simpan berkasnya: breakpoint dipasang pada berkas.</li>
+<li>Klik di margin sebelah kiri nomor baris, atau gunakan <b>Extensions &gt; Debug &gt; Toggle Breakpoint</b>, untuk memasang breakpoint (titik merah).</li>
+<li>Buka <b>Extensions &gt; Debug &gt; Debugger</b>. Pilih <b>Debug adapter</b>.</li>
+<li>Periksa <b>launch configuration</b>, yaitu pengaturan adapter itu sendiri dalam JSON. <b>Configuration for Current File</b> mengisikan konfigurasi yang menjalankan berkas saat ini.</li>
+<li>Klik <b>Start</b> (kemudian <b>Continue</b>). Program berhenti di breakpoint dan barisnya disorot.</li>
+<li>Melangkahlah dengan <b>Step Over</b>, <b>Step Into</b>, dan <b>Step Out</b>; <b>Pause</b> dan <b>Stop</b> berhenti di tempat yang Anda mau.</li>
+</ol>
+<figure><img src="/docs-img/debugger-extension.webp" alt="Berkas Python yang terhenti di breakpoint dalam jendela Debugger mengambang yang menampilkan call stack, variabel lokal, daftar breakpoint, dan keluaran program"><figcaption>Program Python yang terhenti di breakpoint.</figcaption></figure>
+
+<h2>Apa yang ditampilkan panel</h2>
+<ul>
+<li><b>Call Stack</b>: fungsi-fungsi yang mengarah ke baris ini; klik salah satunya untuk menuju ke sana.</li>
+<li><b>Variables</b>: variabel lokal dan nilainya, yang bisa dibuka menjadi field dan butir.</li>
+<li><b>Breakpoints</b>: setiap breakpoint, untuk dituju atau dihapus.</li>
+<li><b>Output</b>: apa yang dicetak program dan adapter, dengan kolom untuk mengevaluasi ekspresi di program yang terhenti.</li>
+</ul>
+<p>Perintah-perintahnya juga ada di palet sebagai <b>Debug: …</b> dan bisa diberi tombol di Peta Pintasan, seperti <kbd>F9</kbd> untuk breakpoint serta <kbd>F10</kbd> dan <kbd>F11</kbd> untuk melangkah.</p>
+<div class="callout"><p>Debugger ini masih baru dan mencakup dasar-dasarnya: breakpoint pada baris, melangkah, call stack, dan variabel. Breakpoint bersyarat dan watch expression belum ada. Fitur ini memerlukan program desktop.</p></div>

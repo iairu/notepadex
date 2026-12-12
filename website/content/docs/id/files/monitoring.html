@@ -1,0 +1,36 @@
+<!--
+title: Berkas yang diubah di luar NotepadEX dan pemantauan
+nav: Berkas berubah dan pemantauan
+seo: Memuat ulang berkas berubah dan memantau log
+description: Cara NotepadEX menyadari berkas yang diubah program lain, memuatnya ulang dengan atau tanpa bertanya, dan mengikuti log yang bertambah seperti tail -f.
+-->
+<p>Saat program lain mengubah atau menghapus berkas yang sedang Anda buka, NotepadEX menyadarinya dan menawarkan untuk memuatnya ulang. Untuk berkas log yang terus bertambah, <b>Tampilan &gt; Pemantauan (ekor -f)</b> mengikuti akhir berkas saat berkas itu ditulis.</p>
+
+<h2>Saat berkas berubah di disk</h2>
+<p>Secara bawaan, NotepadEX bertanya sebelum memuat ulang dokumen yang berkasnya berubah:</p>
+<figure><img src="/docs-img/file-modified-prompt.webp" alt="Dialog yang menyatakan berkas telah diubah oleh program lain dan menanyakan apakah akan memuatnya ulang"><figcaption>Permintaan muat ulang.</figcaption></figure>
+<p>Jika berkasnya dihapus, NotepadEX justru menanyakan apakah dokumen tetap dipertahankan di editor. Pertahankan, dan menyimpan akan menulis berkas itu lagi.</p>
+<p>Cara NotepadEX mengawasi berkas diatur di <b>Deteksi Otomatis Status Berkas</b> pada <b>Pengaturan &gt; Preferensi &gt; Lain-lain</b>:</p>
+<table>
+<thead><tr><th>Pengaturan</th><th>Fungsinya</th></tr></thead>
+<tbody>
+<tr><td>Enable for current file(s)</td><td>Hanya memeriksa dokumen yang sedang Anda lihat</td></tr>
+<tr><td>Enable for all opened files</td><td>Memeriksa setiap dokumen yang terbuka, juga yang ada di tab latar belakang</td></tr>
+<tr><td>Nonaktifkan</td><td>Tidak pernah memeriksa</td></tr>
+<tr><td>Perbarui diam-diam</td><td>Memuat ulang dokumen tanpa perubahan yang belum disimpan tanpa bertanya</td></tr>
+<tr><td>Gulir ke baris terakhir setelah diperbarui</td><td>Menampilkan akhir berkas setelah dimuat ulang</td></tr>
+</tbody>
+</table>
+<figure><img src="/docs-img/prefs-misc.webp" alt="Halaman Lain-lain di Preferensi dengan Deteksi Otomatis Status Berkas dan opsinya di antara pengaturan lain"><figcaption>Preferensi &gt; Lain-lain.</figcaption></figure>
+<p>Dokumen dengan perubahan yang belum disimpan tidak pernah dimuat ulang tanpa bertanya, karena memuat ulang akan membuang perubahan Anda.</p>
+
+<h2>Mengikuti berkas log</h2>
+<figure><img src="/docs-img/monitoring.webp" alt="Berkas log dalam mode pemantauan, tabnya menampilkan ikon pemantauan dan baris terbaru di bagian bawah"><figcaption>Berkas log yang diikuti dengan Tampilan &gt; Pemantauan.</figcaption></figure>
+<ol class="steps" data-howto="Mengikuti berkas log di NotepadEX">
+<li>Buka berkas log.</li>
+<li>Pilih <b>Tampilan &gt; Pemantauan (ekor -f)</b>, atau klik tombolnya di bilah alat.</li>
+<li>Dokumen menjadi hanya-baca dan memuat ulang sendiri setiap kali berkas bertambah, tetap berada di baris terakhir.</li>
+<li>Pilih perintah itu lagi untuk berhenti.</li>
+</ol>
+<p>Pemantauan memerlukan dokumen yang tersimpan di sebuah berkas. Untuk memulai dengan berkas yang langsung diikuti, jalankan <code>notepadex -monitor app.log</code>.</p>
+<div class="callout"><p>Aplikasi web hanya melihat salinan berkas yang Anda buka, bukan berkas di disk, jadi aplikasi web tidak menyadari perubahan dan tidak memantau berkas.</p></div>

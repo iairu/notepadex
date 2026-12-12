@@ -1,0 +1,37 @@
+<!--
+title: Il pannello dei risultati di ricerca
+nav: Risultati di ricerca
+seo: Usa il pannello dei risultati di ricerca
+description: Il pannello dei risultati di ricerca: salta tra i risultati con F4, cerca nei risultati, copia righe o percorsi, apri file e conserva le ricerche.
+-->
+<p>Trova tutti, Cerca nei file e Cerca nei Progetti elencano i loro risultati nel pannello dei risultati di ricerca, agganciato sotto l'editor. Ogni ricerca è un blocco con il testo cercato e il numero di risultati, seguito da ogni file con le sue righe corrispondenti.</p>
+<figure><img src="/docs-img/find-in-results.webp" alt="Il pannello dei risultati di ricerca con sopra aperta la finestra Trova tra i risultati, che offre Cerca solo nelle righe trovate, opzioni di corrispondenza e tipi di ricerca"><figcaption>Ricerca all'interno dei risultati.</figcaption></figure>
+
+<h2>Andare ai risultati</h2>
+<ul>
+<li>Fai doppio clic su una riga per aprire il file in quel punto, con il risultato selezionato.</li>
+<li><kbd>F4</kbd> va al risultato successivo e <kbd>Shift+F4</kbd> al precedente, da qualsiasi punto (<b>Ricerca &gt; Risultato di ricerca successivo / precedente</b>).</li>
+<li><kbd>F7</kbd> (<b>Ricerca &gt; Finestra dei risultati di ricerca</b>) sposta la tastiera nel pannello e viceversa.</li>
+</ul>
+
+<h2>Il menu del pannello</h2>
+<p>Fai clic destro sul pannello per:</p>
+<table>
+<thead><tr><th>Voce</th><th>Cosa fa</th></tr></thead>
+<tbody>
+<tr><td>Trova in questi risultati</td><td>Una nuova ricerca nei file o nelle righe trovate; spunta <b>Cerca solo nelle righe trovate</b> per restringere</td></tr>
+<tr><td>Chiudi i risultati</td><td>Rimuove il blocco di questa ricerca</td></tr>
+<tr><td>Riduci tutto, Espandi tutto</td><td>Comprime i blocchi ai loro titoli</td></tr>
+<tr><td>Copia, Copia righe selezionate, Copia i Percorsi Selezionati</td><td>Copia il testo trovato, le righe intere o i percorsi dei file</td></tr>
+<tr><td>Seleziona tutto, Pulisci tutto</td><td>Seleziona o rimuove tutti i risultati</td></tr>
+<tr><td>Apri i Percorsi Selezionati</td><td>Apre i file dei risultati selezionati</td></tr>
+<tr><td>Attiva il Ritorno a capo automatico</td><td>Manda a capo le righe dei risultati troppo lunghe</td></tr>
+<tr><td>Pulisci ad ogni ricerca</td><td>Sostituisce i vecchi risultati a ogni nuova ricerca invece di aggiungerli</td></tr>
+</tbody>
+</table>
+
+<h2>Lo usano anche i language server</h2>
+<p>Comandi come <b>Find All References</b>, <b>Show Calls To</b> e <b>Show Problems</b> dei <a href="/docs/code/language-servers/">language server</a> elencano i loro risultati nello stesso pannello, quindi gli stessi tasti e lo stesso menu funzionano anche per loro.</p>
+
+<h2>Impostazioni e aggancio</h2>
+<p><b>Preferenze &gt; Ricerca</b> può mostrare una sola voce per riga anche quando una riga contiene più risultati. Come gli altri pannelli, il pannello dei risultati di ricerca si può trascinare su un altro lato della finestra o rendere mobile; vedi <a href="/docs/files/workspace-and-projects/">Aree di lavoro e progetti</a>.</p>

@@ -1,0 +1,39 @@
+<!--
+title: Notepad++ eklentileri ve Eklentiler Yöneticisi
+nav: Notepad++ eklentileri
+seo: NotepadEX'te Notepad++ eklentilerini kullanın
+description: Windows'ta Eklentiler Yöneticisi ile Notepad++ eklentileri kurun, yerleşik MIME Tools, Converter ve NppExport'u her yerde kullanın ve eklenti ayarlarını bulun.
+-->
+<p><b>Eklentiler</b> menüsü Notepad++'taki gibi çalışır. Notepad++ ile gelen üç eklenti her sistemde NotepadEX'e yerleşiktir; Windows'ta NotepadEX, Notepad++ için yazılmış eklenti DLL'lerini de yükler.</p>
+
+<h2 id="bundled">Yerleşik eklentiler</h2>
+<table>
+<thead><tr><th>Eklenti</th><th>Komutlar</th></tr></thead>
+<tbody>
+<tr><td>MIME Tools</td><td>Base64 kodlama ve çözme (dolgulu, satır satır, katı, URL için güvenli), Quoted-printable, URL kodlama ve çözme, SAML çözme</td></tr>
+<tr><td>Converter</td><td>ASCII'den HEX'e, HEX'ten ASCII'ye ve ASCII, ondalık, onaltılık, sekizlik ve ikilik arasında Conversion Panel</td></tr>
+<tr><td>NppExport</td><td>Sözdizimi renkleriyle RTF ya da HTML olarak dışa aktarma veya RTF, HTML ya da ikisini birden panoya kopyalama</td></tr>
+</tbody>
+</table>
+<p>Masaüstü programında ve web uygulamasında seçim üzerinde ya da hiçbir şey seçili değilse tüm belgede çalışırlar.</p>
+
+<h2 id="dll">Notepad++ eklenti DLL'leri</h2>
+<div class="os">
+<div data-os="windows" data-label="Windows">
+<ol class="steps" data-howto="NotepadEX'e bir Notepad++ eklentisi kurun">
+<li><b>Eklentiler &gt; Eklentiler Yöneticisi...</b> öğesini seçin.</li>
+<li><b>Available</b> sekmesi, Notepad++'ın kendi eklenti listesindeki eklentileri işlemciniz (x64 ya da ARM64) için listeler. İstediklerinizi işaretleyip <b>Yükle</b> düğmesine tıklayın.</li>
+<li>NotepadEX'i yeniden başlatın. Eklentiler kendi komutları ve ayarlarıyla <b>Eklentiler</b> menüsünde görünür.</li>
+</ol>
+<p><b>Updates</b> sekmesi daha yeni sürümleri sunar, <b>Installed</b> ise sahip olduklarınızı kaldırmaya hazır olarak listeler. Kendi indirdiğiniz bir eklenti DLL'ini eklemek için onu aşağıdaki klasörün <code>plugins\&lt;Name&gt;\&lt;Name&gt;.dll</code> konumuna koyun ve yeniden başlatın.</p>
+<p>Eklentiler, Notepad++'ın yaptığı gibi <code>notepadex.exe</code> yanındaki <code>plugins</code> klasöründen ve Eklentiler Yöneticisi'nin kurduğu <code>%APPDATA%\NotepadEX\plugins</code> klasöründen yüklenir. Ayarları <code>%APPDATA%\NotepadEX\plugins\Config</code> içine gider.</p>
+<div class="callout"><p>NotepadEX, Notepad++ eklenti API'sini (<code>NPPM_*</code> ve Scintilla <code>SCI_*</code> iletileri) bir Scintilla penceresi olmadan kendisi yanıtlar. Çoğu eklenti çalışır, ancak Notepad++'ın kendi pencerelerine çizim yapan bir eklenti çalışmayabilir. Biri düzgün davranmazsa bir kez <code>notepadex -noPlugin</code> ile başlatın ve <a href="{{newissue}}">bir sorun kaydıyla bize bildirin</a>.</p></div>
+</div><!-- /panel -->
+<div data-os="mac,linux" data-label="macOS ve Linux">
+<p>Notepad++ eklentileri Windows DLL'leridir; bu yüzden macOS ya da Linux'ta çalışamazlar. Yukarıdaki yerleşik eklentiler oradadır ve <a href="/docs/extensions/zed-extensions/">Zed eklentileri</a> diğer eklentilerin yaptıklarının çoğunu yapar. Bu sistemlerde Eklentiler Yöneticisi Zed eklentilerini listeler ve kurar.</p>
+</div><!-- /panel -->
+<div data-os="web" data-label="Web uygulaması">
+<p>Web uygulamasında yalnızca yerleşik eklentiler vardır.</p>
+</div><!-- /panel -->
+</div><!-- /os -->
+<p>Eklentiler Yöneticisi'nde Zed eklentileri DLL'lerin yanında durur: eklenti kayıt deposu <b>Available</b> ve <b>Updates</b> sekmelerini doldurur, okunamayan eklentiler <b>Incompatible</b> altındadır. <b>Ayarlar &gt; İçe Aktar &gt; Eklenti Al...</b>, <code>extension.toml</code> içeren bir klasörden bir eklenti kurar.</p>

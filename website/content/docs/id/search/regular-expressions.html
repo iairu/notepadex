@@ -1,0 +1,63 @@
+<!--
+title: Ekspresi reguler
+seo: Ekspresi reguler untuk cari dan ganti
+description: Pakai ekspresi reguler di Temukan, Ganti, dan Temukan dalam Berkas di NotepadEX: sintaks, grup tangkapan, perubahan huruf, dan kondisional, beserta contoh.
+-->
+<p>Pilih <b>Ekspresi reguler</b> di bawah <b>Mode Pencarian</b> pada dialog Temukan untuk mencari dengan pola. NotepadEX memakai mesin ekspresi reguler Rust dengan look-around dan back-reference, dan membaca teks pengganti dalam format yang sama dengan Notepad++.</p>
+
+<h2>Dasar-dasar</h2>
+<table>
+<thead><tr><th>Pola</th><th>Cocok dengan</th></tr></thead>
+<tbody>
+<tr><td><code>.</code></td><td>Karakter apa pun kecuali pemisah baris (benar-benar apa pun dengan <b>. cocokkan baris baru</b>)</td></tr>
+<tr><td><code>\d</code>, <code>\w</code>, <code>\s</code></td><td>Sebuah digit, karakter kata, spasi atau tab atau pemisah baris</td></tr>
+<tr><td><code>\D</code>, <code>\W</code>, <code>\S</code></td><td>Apa saja selain itu</td></tr>
+<tr><td><code>[abc]</code>, <code>[^abc]</code>, <code>[a-z]</code></td><td>Salah satu karakter, bukan salah satunya, sebuah rentang</td></tr>
+<tr><td><code>*</code>, <code>+</code>, <code>?</code>, <code>{2,5}</code></td><td>Nol kali atau lebih, satu kali atau lebih, opsional, dua sampai lima kali; tambahkan <code>?</code> untuk mencocokkan sesedikit mungkin</td></tr>
+<tr><td><code>^</code>, <code>$</code></td><td>Awal dan akhir baris</td></tr>
+<tr><td><code>\b</code></td><td>Batas kata</td></tr>
+<tr><td><code>(…)</code>, <code>(?&lt;name&gt;…)</code>, <code>(?:…)</code></td><td>Grup bernomor, grup bernama, grup yang tidak ditangkap</td></tr>
+<tr><td><code>a|b</code></td><td>Salah satunya</td></tr>
+<tr><td><code>(?=…)</code>, <code>(?!…)</code>, <code>(?&lt;=…)</code>, <code>(?&lt;!…)</code></td><td>Diikuti oleh, tidak diikuti oleh, didahului oleh, tidak didahului oleh</td></tr>
+<tr><td><code>\1</code></td><td>Teks yang sama dengan grup 1 sekali lagi</td></tr>
+<tr><td><code>(?i)</code></td><td>Abaikan huruf besar/kecil mulai dari sini</td></tr>
+<tr><td><code>\r</code>, <code>\n</code>, <code>\t</code>, <code>\x{263A}</code></td><td>Carriage return, line feed, tab, karakter berdasarkan kode</td></tr>
+</tbody>
+</table>
+
+<h2>Teks pengganti</h2>
+<table>
+<thead><tr><th>Di Ganti dengan</th><th>Menyisipkan</th></tr></thead>
+<tbody>
+<tr><td><code>$1</code>, <code>\1</code>, <code>${1}</code></td><td>Grup 1</td></tr>
+<tr><td><code>${name}</code>, <code>$+{name}</code></td><td>Grup bernama</td></tr>
+<tr><td><code>$0</code>, <code>$&amp;</code></td><td>Seluruh temuan</td></tr>
+<tr><td><code>$$</code></td><td>Tanda dolar</td></tr>
+<tr><td><code>\n</code>, <code>\r</code>, <code>\t</code></td><td>Line feed, carriage return, tab</td></tr>
+<tr><td><code>\U</code> … <code>\E</code>, <code>\L</code> … <code>\E</code></td><td>Huruf besar atau huruf kecil sampai <code>\E</code></td></tr>
+<tr><td><code>\u</code>, <code>\l</code></td><td>Karakter berikutnya dalam huruf besar atau kecil</td></tr>
+<tr><td><code>(?1yes:no)</code></td><td><code>yes</code> jika grup 1 cocok, jika tidak <code>no</code></td></tr>
+</tbody>
+</table>
+
+<h2>Contoh</h2>
+<table>
+<thead><tr><th>Tugas</th><th>Temukan apa</th><th>Ganti dengan</th></tr></thead>
+<tbody>
+<tr><td>Hapus spasi di akhir baris</td><td><code>[ \t]+$</code></td><td>(kosong)</td></tr>
+<tr><td>Hapus baris kosong</td><td><code>^\s*\r?\n</code></td><td>(kosong)</td></tr>
+<tr><td>Tukar "belakang, depan" menjadi "depan belakang"</td><td><code>(\w+), (\w+)</code></td><td><code>$2 $1</code></td></tr>
+<tr><td>Ubah 2026-12-31 menjadi 31.12.2026</td><td><code>(\d{4})-(\d{2})-(\d{2})</code></td><td><code>$3.$2.$1</code></td></tr>
+<tr><td>Kapitalkan kata pertama setiap baris</td><td><code>^(\w)</code></td><td><code>\u$1</code></td></tr>
+<tr><td>Jadikan nama tag HTML huruf kecil</td><td><code>&lt;(/?)(\w+)</code></td><td><code>&lt;$1\L$2</code></td></tr>
+<tr><td>Bungkus setiap baris dengan tanda kutip dan koma</td><td><code>^(.*)$</code></td><td><code>"$1",</code></td></tr>
+<tr><td>Cari baris yang tidak mengandung TODO</td><td><code>^(?!.*TODO).*$</code></td><td></td></tr>
+<tr><td>Cari kata yang ditulis dua kali</td><td><code>\b(\w+)\s+\1\b</code></td><td><code>$1</code></td></tr>
+</tbody>
+</table>
+
+<h2>Perbedaan dengan Notepad++</h2>
+<p>Notepad++ memakai mesin Boost. NotepadEX membaca format pengganti yang sama, termasuk perubahan huruf dan kondisional, dan sintaks pencarian yang umum pun sama. Beberapa konstruksi khusus Boost tidak didukung, seperti kutipan <code>\Q…\E</code> dan kuantifier posesif seperti <code>a++</code>. "Cocokkan seluruh kata saja" berwarna abu-abu dalam mode ekspresi reguler, seperti di Notepad++; gunakan <code>\b</code> sebagai gantinya.</p>
+
+<h2>Uji sebelum mengganti</h2>
+<p>Klik <b>Hitung</b> atau <b>Temukan Semua dalam Dokumen Ini</b> terlebih dahulu untuk melihat apa yang dicocokkan sebuah pola. Jika Ganti Semua keliru, <kbd>Ctrl+Z</kbd> membatalkannya dalam satu langkah, dan <a href="/docs/files/local-history/">riwayat lokal</a> menyimpan versi-versi terakhir berkas yang tersimpan.</p>

@@ -1,0 +1,47 @@
+<!--
+title: Zed 扩展
+seo: 在 NotepadEX 中安装 Zed 扩展
+description: 用 Extensions Manager 在 NotepadEX 中浏览和安装 Zed 扩展：主题、语言、tree-sitter 语法、语言服务器、斜杠命令等等。
+-->
+<p>NotepadEX 可以安装 <a href="https://zed.dev/extensions" rel="noopener">Zed</a> 的扩展，来自同一个注册表，格式也相同。扩展带来的大部分功能在 NotepadEX 中的表现与在 Zed 中一样。</p>
+<figure><img src="/docs-img/extensions-manager.webp" alt="Extensions Manager 的 Installed 标签页，列出 Catppuccin、Dracula 和 Ruby，每个扩展下方列出其主题"><figcaption>Extensions Manager。</figcaption></figure>
+
+<h2 id="install">安装扩展</h2>
+<ol class="steps" data-howto="在 NotepadEX 中安装 Zed 扩展">
+<li>选择 <b>Extensions &gt; Extensions Manager...</b>。</li>
+<li>打开 <b>Browse</b> 标签页，在 <b>Search extensions</b> 中输入名称，然后按 <kbd>Enter</kbd>。旁边的下拉列表（<b>Everything</b>）可以按扩展提供的内容缩小列表范围，例如主题或语言服务器。</li>
+<li>点击 <b>Install</b>。安装完成后状态栏会提示。</li>
+</ol>
+<p><b>Installed</b> 标签页列出你的扩展以及每个扩展带来的内容。有新版本时会出现 <b>Update</b>，<b>Disable</b>、<b>Enable</b> 和 <b>Uninstall</b> 分别用于禁用、启用和卸载。插件菜单中的插件管理也可以在 Notepad++ 的对话框中管理同样的扩展。</p>
+
+<h2 id="provides">扩展可以提供什么</h2>
+<table>
+<thead><tr><th>提供内容</th><th>在 NotepadEX 中</th></tr></thead>
+<tbody>
+<tr><td>主题</td><td>为整个窗口着色；在 <a href="/docs/extensions/themes-and-icon-themes/">Extensions &gt; Theme</a> 中选择</td></tr>
+<tr><td>图标主题</td><td>标签栏、文档列表和文件夹工作区中的文件和文件夹图标</td></tr>
+<tr><td>语言</td><td>文件扩展名、注释符号和制表符设置，用于识别文件</td></tr>
+<tr><td>语法</td><td>为扩展中的语言提供<a href="/docs/code/syntax-highlighting/">高亮</a>的 tree-sitter 语法</td></tr>
+<tr><td>语言服务器</td><td>由扩展查找或下载，并作为<a href="/docs/code/language-servers/">语言服务器</a>启动</td></tr>
+<tr><td>斜杠命令</td><td>从命令面板运行；参见<a href="/docs/extensions/slash-commands/">斜杠命令</a></td></tr>
+<tr><td>上下文服务器</td><td>从 <a href="/docs/integrations/context-servers/">Extensions &gt; Context Servers</a> 启动的 MCP 服务器</td></tr>
+<tr><td>调试适配器</td><td>供<a href="/docs/code/debugger/">调试器</a>使用</td></tr>
+<tr><td>代码片段</td><td>会被读取并在 Extensions Manager 中列出，但目前尚未使用</td></tr>
+</tbody>
+</table>
+
+<h2 id="menu">Extensions 菜单</h2>
+<ul>
+<li><b>Extensions Manager...</b>：浏览、安装和管理扩展。</li>
+<li><b>Install Dev Extension...</b>：从包含 <code>extension.toml</code> 的文件夹安装扩展，用来试用你正在编写的扩展。</li>
+<li><b>Open Extensions Folder</b> 和 <b>Reload Extensions</b>。</li>
+<li><b>Extension Settings</b>：打开 <code>extension-settings.json</code>，扩展的语言服务器和上下文服务器在这里以 Zed 的格式获取设置。</li>
+<li><b>Slash Commands...</b>、<b>Context Servers...</b>、<b>Theme</b>、<b>Icon Theme</b> 以及 <b>Debug</b> 子菜单。</li>
+</ul>
+<div class="os">
+<div data-os="windows" data-label="Windows"><p>扩展安装在 <code>%APPDATA%\NotepadEX\extensions</code> 中。</p></div><!-- /panel -->
+<div data-os="mac" data-label="macOS"><p>扩展安装在 <code>~/Library/Application Support/NotepadEX/extensions</code> 中。</p></div><!-- /panel -->
+<div data-os="linux" data-label="Linux"><p>扩展安装在 <code>~/.config/notepadex/extensions</code> 中。</p></div><!-- /panel -->
+<div data-os="web" data-label="网页版"><p>扩展只在桌面程序中提供。</p></div><!-- /panel -->
+</div><!-- /os -->
+<div class="callout warn"><p>扩展的代码在 WebAssembly 沙盒中运行，但它启动的语言服务器、上下文服务器和调试器都是你电脑上的普通程序。请像在 Zed 中一样，只安装你信任的作者提供的扩展。</p></div>

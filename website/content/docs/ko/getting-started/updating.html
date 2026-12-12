@@ -1,0 +1,31 @@
+<!--
+title: NotepadEX 업데이트
+nav: 업데이트
+seo: NotepadEX를 최신 버전으로 업데이트하기
+description: NotepadEX가 새 버전을 알려 주는 방식과 Windows, macOS, Linux, 웹 앱에서 업데이트하는 방법, 업데이트 프록시와 릴리스 노트를 알아봅니다.
+-->
+<p>NotepadEX의 새 릴리스는 작업이 충분히 쌓일 때마다, 흔히 일주일에 여러 번 나옵니다. 릴리스마다 <a href="/downloads/">다운로드 페이지</a>, <a href="/news/">소식</a>, <a href="{{repo}}/releases">GitHub 릴리스</a>에 릴리스 노트가 있습니다.</p>
+
+<h2>새 버전을 알게 되는 방법</h2>
+<p>NotepadEX는 시작할 때 GitHub에 최신 릴리스를 물어봅니다. 지금 버전보다 새것이면 상태 표시줄에 <b>A new version of NotepadEX is available</b>이 나타납니다. <b>? &gt; NotepadEX 업데이트 찾기</b>는 언제든 확인하고 다운로드를 제안합니다.</p>
+<p>시작할 때의 확인은 <b>환경설정 &gt; 기타 &gt; 자동 업데이트</b>에서 설정합니다. 프록시를 쓴다면 <b>? &gt; 업데이트 프록시 설정...</b>에 입력하세요.</p>
+
+<h2>업데이트 설치</h2>
+<div class="os">
+<div data-os="windows">
+<p>새 <b>.msi</b>를 내려받아 실행하세요. 설치된 버전을 한 번에 교체하며 설정과 세션은 그대로 남습니다. 포터블 빌드는 새 버전을 기존 폴더 위에 압축 해제하세요.</p>
+</div><!-- /panel -->
+<div data-os="mac">
+<p>새 <b>.dmg</b>를 내려받아 NotepadEX를 응용 프로그램 폴더로 끌고 <b>대치</b>를 고르세요. 먼저 NotepadEX를 종료하세요.</p>
+</div><!-- /panel -->
+<div data-os="linux">
+<p>.deb라면 새 패키지를 내려받아 <code>sudo apt install ./notepadex_*_amd64.deb</code>를 다시 실행하세요. .tar.gz라면 새 버전을 기존 폴더 위에 풀면 됩니다.</p>
+</div><!-- /panel -->
+<div data-os="web">
+<p>웹 앱은 스스로 업데이트됩니다. 페이지를 새로 고치거나, 설치한 앱을 닫았다가 다시 여세요. 열린 문서는 그대로 남습니다.</p>
+</div><!-- /panel -->
+</div><!-- /os -->
+
+<h2>내 버전 확인하기</h2>
+<p><b>? &gt; NotepadEX 정보</b>에서 버전을 볼 수 있습니다. <b>? &gt; 디버그 정보...</b>는 비트 수, 프로그램 경로, 명령줄, 주요 설정까지 보여 주며, 그대로 <a href="{{newissue}}">GitHub 이슈</a>에 붙여 넣을 수 있습니다.</p>
+<figure><img src="/docs-img/about-notepadex.webp" alt="버전 번호, 홈페이지 링크, GNU General Public License 텍스트가 있는 NotepadEX 정보 대화 상자"><figcaption>정보 대화 상자.</figcaption></figure>

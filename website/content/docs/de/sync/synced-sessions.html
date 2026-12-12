@@ -1,0 +1,44 @@
+<!--
+title: Synchronisierte Sitzungen
+seo: Synchronisierte Sitzungen überall fortsetzen
+description: Mit Dropbox Sync ist jedes Fenster eine Sitzung in Ihrer Dropbox. Öffnen, vereinen oder löschen Sie Sitzungen anderer Geräte unter Synced Sessions.
+-->
+<p>Ist <a href="/docs/sync/dropbox-sync/">Dropbox Sync</a> eingeschaltet, ist jedes NotepadEX-Fenster eine <b>Sitzung</b>: seine Gruppe geöffneter Dokumente, in Ihrer Dropbox unter der eigenen ID des Fensters aufbewahrt. Ein anderes Gerät kann dieselbe Sitzung öffnen, sie mit einem seiner Fenster zusammenführen oder sie in Ruhe lassen.</p>
+<figure><img src="/docs-img/session-manager.webp" alt="Das Fenster Synced Sessions mit Sitzungen von einem Mac, einem Windows-PC und einem iPhone, den Dokumenten jeder Sitzung, einer Vorschau und den Schaltflächen Open, Merge into this window und Delete"><figcaption>Einstellungen &gt; Synced Sessions.</figcaption></figure>
+
+<h2 id="what-happens">Was beim Start passiert</h2>
+<div class="os">
+<div data-os="windows,mac,linux" data-label="Desktop">
+<ul>
+<li>Beim Start sucht NotepadEX in Ihrer Dropbox nach Sitzungen, die dieser Computer noch nie hatte.</li>
+<li>Gibt es eine, öffnet sie sich in einem eigenen Fenster. Gibt es mehrere, öffnet sich stattdessen das Fenster <b>Synced Sessions</b>, damit Sie auswählen, was geöffnet wird.</li>
+<li>Die Fenster, die Sie zuletzt geöffnet hatten, kommen wie gewohnt zurück.</li>
+</ul>
+</div><!-- /panel -->
+<div data-os="web" data-label="Web-App">
+<ul>
+<li>Die Web-App hat wie auf einem Smartphone ein einziges Fenster. Ist Dropbox verknüpft und enthält Sitzungen, kommt <b>Synced Sessions</b> zuerst: eine Sitzung fortsetzen, eine andere öffnen, mehrere zusammenführen, eine neue beginnen oder einige löschen.</li>
+<li>Wählen Sie eine andere Sitzung, ersetzt sie die Tabs. Tabs, deren Text noch nicht in Dropbox ist, werden als neue Dokumente mitgenommen, sodass nichts verloren geht.</li>
+</ul>
+</div><!-- /panel -->
+</div><!-- /os -->
+
+<h2 id="manager">Das Fenster Synced Sessions</h2>
+<p>Öffnen Sie es jederzeit mit <b>Einstellungen &gt; Synced Sessions...</b>. Jede Zeile ist eine Sitzung, mit dem Gerät, auf dem sie zuletzt verwendet wurde, wie lange das her ist, wie viele Tabs und wie viel Text sie enthält, sowie ihren Dokumenten. Klicken Sie auf ein Dokument, um den Anfang seines Textes zu sehen. Eine Beschriftung kennzeichnet die Sitzung von <b>This window</b>, die <b>Last used here</b>, eine, die <b>Open in another window</b> dieses Computers ist, Sitzungen, die dieses Gerät noch nicht gesehen hat, und <b>Closed</b>-Sitzungen.</p>
+<ul>
+<li><b>Open</b> öffnet die Sitzung in einem eigenen Fenster (in der Web-App anstelle der aktuellen).</li>
+<li><b>Merge into this window</b> fügt ihre Dokumente dem Fenster hinzu, in dem Sie sind, und beendet die Sitzung.</li>
+<li><b>Delete...</b> entfernt die Sitzung und ihre Dokumente aus Dropbox, nach einem zweiten Klick zur Bestätigung.</li>
+<li>Setzen Sie Häkchen bei mehreren Sitzungen, um sie auf einmal zu öffnen, zusammenzuführen oder zu löschen. <b>Select all</b>, <b>Select closed</b>, <b>Select new</b> und <b>Select none</b> setzen die Häkchen für Sie, und das Filterfeld findet Sitzungen nach Gerät oder Dokumentname.</li>
+</ul>
+<figure><img src="/docs-img/session-manager-docked.webp" alt="Die Liste Synced Sessions als Fenster rechts neben dem Editor angedockt"><figcaption>Synced Sessions als angedocktes Fenster.</figcaption></figure>
+<p>Wie die anderen Fenster lässt sich die Liste neben dem Editor andocken oder schweben lassen; siehe <a href="/docs/files/windows-and-tabs/#panels">Fenster</a>.</p>
+
+<h2 id="closing">Fenster und Sitzungen schließen</h2>
+<ul>
+<li>Das Schließen des letzten Dokuments einer Sitzung beendet die Sitzung in Dropbox.</li>
+<li>Schließen Sie ein Fenster, während andere geöffnet bleiben, wird seine Sitzung als <b>Closed</b> markiert. Kein Gerät öffnet eine geschlossene Sitzung wieder von selbst, aber Sie können sie weiterhin über Synced Sessions öffnen.</li>
+<li>Das Beenden von NotepadEX schließt die Sitzungen nicht: Sie kommen beim nächsten Mal zurück.</li>
+<li>Sitzungen, die nur leere Dokumente enthalten, werden nicht aufgeführt und aus Dropbox entfernt.</li>
+</ul>
+<p>Zwei Geräte können dieselbe Sitzung gleichzeitig anzeigen: Was eines öffnet, erscheint auf dem anderen.</p>

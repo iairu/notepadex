@@ -1,0 +1,61 @@
+<!--
+title: Primi passi
+seo: Primi passi: la finestra, i file e le schede
+description: Un giro della finestra di NotepadEX: menu, barra degli strumenti, schede, margini e barra di stato, aprire e salvare file, e il lavoro non salvato.
+-->
+<p>Questa pagina è un breve giro di NotepadEX per chi lo apre per la prima volta. Se hai usato Notepad++, quasi tutto è dove te lo aspetti, e <a href="/docs/getting-started/coming-from-notepad-plus-plus/">Se arrivi da Notepad++</a> elenca le differenze.</p>
+
+<h2>La finestra</h2>
+<figure><img src="/docs-img/panels.webp" alt="NotepadEX con il pannello Cartella come Area di Lavoro a sinistra, due documenti in schede, la Mappa documento e l'Elenco funzioni a destra e la barra di stato in basso"><figcaption>La finestra di NotepadEX con pannelli agganciati su entrambi i lati.</figcaption></figure>
+<table>
+<thead><tr><th>Elemento</th><th>Cosa fa</th></tr></thead>
+<tbody>
+<tr><td>Barra del titolo</td><td>Il nome e il percorso del file, i pulsanti della finestra e, al centro, la casella di ricerca della <a href="/docs/customize/title-bar-and-palette/">palette dei comandi</a> (<kbd>Ctrl+Shift+P</kbd>).</td></tr>
+<tr><td>Barra dei menu</td><td>File, Modifica, Ricerca, Visualizza, Formato, Linguaggio, Configurazione, Strumenti, Macro, Esegui, Plugin, Extensions, Finestre e <b>?</b> (aiuto). Premi <kbd>Alt</kbd> o <kbd>F10</kbd> per raggiungerla dalla tastiera.</td></tr>
+<tr><td>Barra degli strumenti</td><td>I comandi più comuni sotto forma di icone. Dimensione, set di icone e colore si trovano in <b>Preferenze &gt; Toolbar</b>.</td></tr>
+<tr><td>Barra delle schede</td><td>Una scheda per ogni documento aperto. Un'icona a disco rossa indica modifiche non salvate. Fai clic con il tasto destro su una scheda per il suo <a href="/docs/files/windows-and-tabs/">menu della scheda</a>.</td></tr>
+<tr><td>Editor</td><td>Il testo, con margini per numeri di riga, segnalibri, modifiche git, punti di interruzione e raggruppamento.</td></tr>
+<tr><td>Pannelli</td><td>Cartella come Area di Lavoro, Elenco documenti, Elenco funzioni, Mappa documento, Git, Terminal, risultati di ricerca e altro. Si agganciano su qualsiasi lato o restano flottanti. Vedi <a href="/docs/files/workspace-and-projects/">Area di lavoro e progetti</a>.</td></tr>
+<tr><td>Barra di stato</td><td>Il linguaggio, il language server, la lunghezza e le righe, la posizione del cursore, il fine riga, la codifica e INS/OVR.</td></tr>
+</tbody>
+</table>
+
+<h2>Aprire, salvare e chiudere</h2>
+<table>
+<thead><tr><th>Per</th><th>Usa</th></tr></thead>
+<tbody>
+<tr><td>Creare un nuovo documento</td><td><b>File &gt; Nuovo</b>, <kbd>Ctrl+N</kbd>, oppure fai doppio clic sulla parte vuota della barra delle schede</td></tr>
+<tr><td>Aprire file</td><td><b>File &gt; Apri</b>, <kbd>Ctrl+O</kbd>, oppure trascina i file sulla finestra</td></tr>
+<tr><td>Aprire una cartella</td><td><b>File &gt; Apri cartella come Area di Lavoro</b>, oppure trascina una cartella sulla finestra</td></tr>
+<tr><td>Salvare</td><td><b>File &gt; Salva</b>, <kbd>Ctrl+S</kbd>; <b>Salva con nome</b> <kbd>Ctrl+Alt+S</kbd>; <b>Salva tutto</b> <kbd>Ctrl+Shift+S</kbd></td></tr>
+<tr><td>Chiudere</td><td><b>File &gt; Chiudi</b>, <kbd>Ctrl+W</kbd>, oppure la × sulla scheda; <b>Chiudi tutto</b> <kbd>Ctrl+Shift+W</kbd></td></tr>
+<tr><td>Riaprire l'ultima scheda chiusa</td><td><kbd>Ctrl+Shift+T</kbd></td></tr>
+<tr><td>Ricaricare dal disco</td><td><b>File &gt; Ricarica dal disco</b>, <kbd>Ctrl+R</kbd></td></tr>
+<tr><td>Aprire un file recente</td><td>L'elenco in fondo al menu File (<b>Preferenze &gt; Cronologia File Recenti</b> stabilisce quanti)</td></tr>
+</tbody>
+</table>
+<div class="os">
+<div data-os="windows,mac,linux" data-label="Desktop">
+<p>I file vengono letti e salvati direttamente su disco. Quando un altro programma modifica un file aperto, NotepadEX chiede se ricaricarlo (<b>Preferenze &gt; Varie</b> può farlo ricaricare senza chiedere).</p>
+</div><!-- /panel -->
+<div data-os="web">
+<p>Un browser non può salvare nelle tue cartelle. <b>File &gt; Apri</b> mostra il selettore di file del browser e carica i file nell'app, e <b>Salva</b> restituisce il file come download. In un'app sulla schermata Home di iPhone o iPad, Salva apre il menu di condivisione, dove <b>Salva su File</b> lo mette in una cartella. I documenti aperti vengono conservati nel browser tra una visita e l'altra.</p>
+</div><!-- /panel -->
+</div><!-- /os -->
+
+<h2>Il tuo lavoro viene conservato tra un avvio e l'altro</h2>
+<p>Uscendo da NotepadEX non ti viene chiesto nulla sulle modifiche non salvate. Ogni documento aperto, salvato o no, ritorna all'avvio successivo con la posizione del cursore e la codifica, come fa lo snapshot di sessione di Notepad++. Il testo non salvato vive nella sessione, non nei tuoi file, finché non salvi. Se preferisci che ti venga chiesto, disattiva <b>Abilita snapshot di sessione e backup periodici</b> in <b>Preferenze &gt; Backup</b>. Vedi <a href="/docs/files/sessions-and-backup/">Sessioni e backup</a>.</p>
+
+<h2>Trova qualsiasi cosa con la palette dei comandi</h2>
+<p>Premi <kbd>Ctrl+Shift+P</kbd> o fai clic sulla casella di ricerca nella barra del titolo. Digita parte di un comando, come <code>upper</code> per <b>Converti in MAIUSCOLO</b>, o parte di un'impostazione, come <code>blink</code>, e premi <kbd>Invio</kbd>. Senza <code>&gt;</code> la palette passa da un documento aperto all'altro; <code>:</code> va a una riga, <code>@</code> a un simbolo del documento e <code>?</code> elenca tutte le modalità.</p>
+<figure><img src="/docs-img/command-palette.webp" alt="La palette dei comandi nella barra del titolo che filtra i comandi mentre si digita conv up, con Edit: Convert Case to UPPERCASE selezionato"><figcaption>La palette esegue qualsiasi comando di menu per nome e ne mostra la scorciatoia.</figcaption></figure>
+
+<h2>Scorciatoie su Mac</h2>
+<p>I menu e i Tasti di scelta rapida mostrano le scorciatoie con <kbd>Ctrl</kbd>, come su Windows e Linux. Su Mac queste scorciatoie usano il tasto Control. Gli appunti seguono invece le abitudini del Mac: <kbd>⌘C</kbd>, <kbd>⌘X</kbd> e <kbd>⌘V</kbd> copiano, tagliano e incollano. Puoi cambiare qualsiasi scorciatoia in <a href="/docs/customize/keyboard-shortcuts/">Configurazione &gt; Tasti di scelta rapida</a>.</p>
+
+<h2>Prossimi passi</h2>
+<ul>
+<li>Scegli un aspetto in <a href="/docs/customize/dark-mode-and-styles/">Modalità scura e stili</a>.</li>
+<li>Impara a usare i <a href="/docs/editing/multiple-cursors/">cursori multipli</a> e <a href="/docs/search/find-and-replace/">trova e sostituisci</a>.</li>
+<li>Apri una cartella di progetto e attiva i <a href="/docs/code/language-servers/">language server</a>.</li>
+</ul>

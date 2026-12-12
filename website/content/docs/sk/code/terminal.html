@@ -1,0 +1,41 @@
+<!--
+title: Terminál
+seo: Vstavaný terminál v NotepadEX
+description: Otvorte v NotepadEX shell pod editorom: PowerShell, bash, zsh alebo distribúciu WSL v skutočnom termináli s farbami, programami na celú obrazovku a kartami.
+-->
+<p><b>Zobraziť &gt; Terminal &gt; Show Terminal</b> otvorí váš shell v paneli pod editorom, ako v Zede a VS Code. Je to skutočný terminál (ConPTY na Windowse, pseudoterminál na macOS a Linuxe), takže farby, výzvy, <code>vim</code>, <code>htop</code> a ďalšie programy na celú obrazovku fungujú, aj s históriou posúvania.</p>
+<figure><img src="/docs-img/terminal.webp" alt="Panel terminálu pod editorom so spusteným ls a farebným výstupom v priečinku projektu, s panelom Git a náhľadom Markdownu vedľa editora"><figcaption>Panel terminálu ukotvený dole.</figcaption></figure>
+
+<h2>Otvorenie terminálu</h2>
+<table>
+<thead><tr><th>Príkaz (Zobraziť &gt; Terminal)</th><th>Čo otvorí</th></tr></thead>
+<tbody>
+<tr><td>Show Terminal</td><td>Zobrazí alebo skryje panel so shellom v priečinku pracovného priestoru</td></tr>
+<tr><td>New Terminal</td><td>Ďalší shell v karte panela</td></tr>
+<tr><td>Terminal in Document's Folder</td><td>Shell v priečinku aktuálneho súboru</td></tr>
+<tr><td>New WSL Terminal</td><td>Shell predvolenej distribúcie WSL (Windows); paleta ponúka jeden pre každú nainštalovanú distribúciu</td></tr>
+<tr><td>Run Selection in Terminal</td><td>Pošle vybraný text, alebo aktuálny riadok, do shellu</td></tr>
+</tbody>
+</table>
+<p>V paneli Priečinok ako pracovný priestor kliknite pravým tlačidlom na priečinok a zvoľte <b>Open Terminal Here</b>. Žiadny z týchto príkazov predvolene nemá kláves; priraďte im ho v <a href="/docs/customize/keyboard-shortcuts/">Nastavenia &gt; Nastavenie klávesových skratiek</a>, alebo použite paletu príkazov (<code>terminal</code>).</p>
+
+<h2>Ktorý shell</h2>
+<div class="os">
+<div data-os="windows">
+<p>PowerShell. Priečinok vnútri distribúcie WSL, napríklad <code>\\wsl.localhost\Ubuntu\home\you</code>, namiesto neho otvorí shell danej distribúcie. Pozrite si <a href="/docs/code/wsl/">WSL</a>.</p>
+</div><!-- /panel -->
+<div data-os="mac,linux" data-label="macOS a Linux">
+<p>Váš prihlasovací shell z premennej prostredia <code>SHELL</code>, napríklad zsh alebo bash.</p>
+</div><!-- /panel -->
+<div data-os="web">
+<p>Webová aplikácia terminál nemá: prehliadač nemôže spustiť shell.</p>
+</div><!-- /panel -->
+</div><!-- /os -->
+
+<h2>Používanie</h2>
+<ul>
+<li>Hlavička panela má tlačidlá <b>Copy</b> a <b>New</b>; text skopírujete tak, že ho vyberiete myšou.</li>
+<li>Kým má terminál fokus, klávesy idú do shellu, takže <kbd>Ctrl+C</kbd> tam zastaví program. Kliknutím do editora budete znova písať do dokumentu.</li>
+<li>Panel môžete ukotviť na ktorúkoľvek stranu alebo nechať plávať, ako ostatné panely: potiahnite jeho titulok alebo použite jeho ponuku ▾.</li>
+<li><a href="/docs/code/tasks/">Úlohy</a> bežia vo vlastných termináloch vedľa vašich shellov.</li>
+</ul>

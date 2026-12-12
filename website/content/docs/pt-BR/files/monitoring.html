@@ -1,0 +1,36 @@
+<!--
+title: Arquivos alterados fora do NotepadEX e monitoramento
+nav: Arquivos alterados e monitoramento
+seo: Recarregue arquivos e siga logs (tail -f)
+description: Como o NotepadEX percebe arquivos alterados por outros programas, recarrega-os e acompanha um log que cresce, como tail -f.
+-->
+<p>Quando outro programa altera ou exclui um arquivo que você tem aberto, o NotepadEX percebe e oferece recarregá-lo. Para arquivos de log que não param de crescer, <b>Visualizar &gt; Monitorando (tail -f)</b> acompanha o fim do arquivo à medida que ele é escrito.</p>
+
+<h2>Quando um arquivo muda no disco</h2>
+<p>Por padrão, o NotepadEX pergunta antes de recarregar um documento cujo arquivo mudou:</p>
+<figure><img src="/docs-img/file-modified-prompt.webp" alt="Uma caixa de diálogo dizendo que o arquivo foi modificado por outro programa e perguntando se deve recarregá-lo"><figcaption>A pergunta de recarregamento.</figcaption></figure>
+<p>Se o arquivo foi excluído, ele pergunta se deve manter o documento no editor. Mantenha-o, e salvar grava o arquivo de novo.</p>
+<p>Como o NotepadEX observa os arquivos é definido em <b>Autodetectar estado de arquivos</b>, em <b>Configurações &gt; Preferências &gt; Diversos</b>:</p>
+<table>
+<thead><tr><th>Configuração</th><th>O que faz</th></tr></thead>
+<tbody>
+<tr><td>Habilitar para arquivo(s) atual(is)</td><td>Verifica só o documento que você está olhando</td></tr>
+<tr><td>Habilitar para todos os arquivos abertos</td><td>Verifica todos os documentos abertos, inclusive os das abas em segundo plano</td></tr>
+<tr><td>Desabilitar</td><td>Nunca verifica</td></tr>
+<tr><td>Atualizar silenciosamente</td><td>Recarrega sem perguntar um documento sem alterações não salvas</td></tr>
+<tr><td>Ir para a última linha depois de atualizar</td><td>Mostra o fim do arquivo depois de recarregar</td></tr>
+</tbody>
+</table>
+<figure><img src="/docs-img/prefs-misc.webp" alt="A página Diversos das Preferências com Autodetectar estado de arquivos e suas opções entre outras configurações"><figcaption>Preferências &gt; Diversos.</figcaption></figure>
+<p>Um documento com alterações não salvas nunca é recarregado sem perguntar, porque recarregar jogaria fora as suas alterações.</p>
+
+<h2>Acompanhar um arquivo de log</h2>
+<figure><img src="/docs-img/monitoring.webp" alt="Um arquivo de log no modo de monitoramento, com o ícone de monitoramento na aba e as linhas mais novas embaixo"><figcaption>Um arquivo de log acompanhado com Visualizar &gt; Monitorando.</figcaption></figure>
+<ol class="steps" data-howto="Acompanhar um arquivo de log no NotepadEX">
+<li>Abra o arquivo de log.</li>
+<li>Escolha <b>Visualizar &gt; Monitorando (tail -f)</b>, ou clique no botão correspondente da barra de ferramentas.</li>
+<li>O documento fica somente leitura e recarrega sozinho sempre que o arquivo cresce, ficando na última linha.</li>
+<li>Escolha o comando de novo para parar.</li>
+</ol>
+<p>O monitoramento precisa de um documento salvo em um arquivo. Para começar já acompanhando um arquivo, execute <code>notepadex -monitor app.log</code>.</p>
+<div class="callout"><p>O aplicativo web vê apenas a cópia do arquivo que você abriu, e não o arquivo no disco, então ele não percebe alterações nem monitora arquivos.</p></div>

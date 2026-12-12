@@ -1,0 +1,44 @@
+<!--
+title: Synchronizowane sesje
+seo: Synchronizowane sesje: okna dostępne wszędzie
+description: Gdy synchronizacja z Dropboxem jest włączona, każde okno NotepadEX jest sesją w Dropboxie. Otwieraj, scalaj i usuwaj sesje innych urządzeń w Synced Sessions.
+-->
+<p>Gdy <a href="/docs/sync/dropbox-sync/">synchronizacja z Dropboxem</a> jest włączona, każde okno NotepadEX jest <b>sesją</b>: zestawem otwartych dokumentów, przechowywanym w Twoim Dropboxie pod własnym identyfikatorem okna. Inne urządzenie może otworzyć tę samą sesję, scalić ją z jednym ze swoich okien lub zostawić ją w spokoju.</p>
+<figure><img src="/docs-img/session-manager.webp" alt="Okno Synced Sessions z listą sesji z Maca, komputera z Windows i iPhone'a, dokumentami każdej z nich, podglądem jednego dokumentu oraz przyciskami Open, Merge into this window i Delete"><figcaption>Ustawienia &gt; Synced Sessions.</figcaption></figure>
+
+<h2 id="what-happens">Co się dzieje przy uruchomieniu</h2>
+<div class="os">
+<div data-os="windows,mac,linux" data-label="Komputer">
+<ul>
+<li>Przy uruchomieniu NotepadEX szuka w Twoim Dropboxie sesji, których ten komputer nigdy nie miał.</li>
+<li>Jeśli jest jedna, otwiera się we własnym oknie. Jeśli jest ich kilka, otwiera się zamiast tego okno <b>Synced Sessions</b>, w którym wybierasz, co otworzyć.</li>
+<li>Okna otwarte ostatnim razem wracają jak zwykle.</li>
+</ul>
+</div><!-- /panel -->
+<div data-os="web" data-label="Aplikacja webowa">
+<ul>
+<li>Aplikacja webowa ma jedno okno, tak jak na telefonie. Gdy Dropbox jest połączony i zawiera sesje, najpierw pojawia się <b>Synced Sessions</b>: kontynuuj sesję, otwórz inną, scal kilka, zacznij nową lub usuń niektóre.</li>
+<li>Wybranie innej sesji zastępuje karty. Karty, których tekstu nie ma jeszcze w Dropboxie, przechodzą jako nowe dokumenty, więc nic nie ginie.</li>
+</ul>
+</div><!-- /panel -->
+</div><!-- /os -->
+
+<h2 id="manager">Okno Synced Sessions</h2>
+<p>Otwórz je w dowolnej chwili poleceniem <b>Ustawienia &gt; Synced Sessions...</b>. Każdy wiersz to sesja, z urządzeniem, na którym była ostatnio używana, czasem od tego użycia, liczbą kart i ilością tekstu oraz jej dokumentami. Kliknij dokument, aby zobaczyć początek jego tekstu. Etykieta oznacza sesję <b>This window</b>, sesję <b>Last used here</b>, sesję <b>Open in another window</b> na tym komputerze, sesje, których to urządzenie wcześniej nie widziało, oraz sesje <b>Closed</b>.</p>
+<ul>
+<li><b>Open</b> otwiera sesję we własnym oknie (w aplikacji webowej zamiast bieżącej).</li>
+<li><b>Merge into this window</b> dodaje jej dokumenty do okna, w którym jesteś, i kończy sesję.</li>
+<li><b>Delete...</b> usuwa sesję i jej dokumenty z Dropboxa, po drugim kliknięciu potwierdzającym.</li>
+<li>Zaznacz kilka sesji, aby otworzyć, scalić lub usunąć je naraz. <b>Select all</b>, <b>Select closed</b>, <b>Select new</b> i <b>Select none</b> zaznaczają je za Ciebie, a pole filtra znajduje sesje według nazwy urządzenia lub dokumentu.</li>
+</ul>
+<figure><img src="/docs-img/session-manager-docked.webp" alt="Lista Synced Sessions zadokowana jako panel po prawej stronie edytora"><figcaption>Synced Sessions zadokowane jako panel.</figcaption></figure>
+<p>Jak inne panele, listę można zadokować obok edytora lub zostawić jako pływającą; zobacz <a href="/docs/files/windows-and-tabs/#panels">Panele</a>.</p>
+
+<h2 id="closing">Zamykanie okien i sesji</h2>
+<ul>
+<li>Zamknięcie ostatniego dokumentu sesji kończy sesję w Dropboxie.</li>
+<li>Zamknięcie okna, gdy inne pozostają otwarte, oznacza jego sesję jako <b>Closed</b>. Żadne urządzenie nie otworzy już zamkniętej sesji samo, ale nadal możesz ją otworzyć z Synced Sessions.</li>
+<li>Zamknięcie NotepadEX nie zamyka sesji: wracają przy następnym uruchomieniu.</li>
+<li>Sesje zawierające tylko puste dokumenty nie są wyświetlane i są usuwane z Dropboxa.</li>
+</ul>
+<p>Dwa urządzenia mogą jednocześnie pokazywać tę samą sesję: to, co otworzy jedno, pojawia się na drugim.</p>

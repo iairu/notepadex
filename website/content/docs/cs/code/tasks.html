@@ -1,0 +1,42 @@
+<!--
+title: Úlohy a spustitelné položky
+nav: Úlohy
+seo: Spouštění úloh, testů a sestavení v NotepadEX
+description: Spouštějte v NotepadEX příkazy sestavení, testy a skripty jako úlohy, se soubory tasks.json ze Zed i VS Code, tlačítky ▶ u testů a main a menu Spustit.
+-->
+<p>Úloha je pojmenovaný příkaz, například <code>cargo test</code> nebo <code>npm run build</code>, který běží ve vlastním terminálu pod editorem. NotepadEX čte úlohy ve formátu Zed, převádí úlohy z VS Code a přináší hotové úlohy pro běžné jazyky.</p>
+<figure><img src="/docs-img/tasks-palette.webp" alt="Paleta příkazů po napsání vykřičníku s úlohami jako Run main, Check, Test a Clean a jejich příkazy"><figcaption><code>!</code> v paletě vypíše úlohy, které můžete spustit.</figcaption></figure>
+
+<h2>Spuštění úlohy</h2>
+<ul>
+<li><b>Spustit &gt; Run Task</b>, nebo <code>!</code> v paletě příkazů, vypíše úlohy, naposledy spuštěnou jako první. Vyberte jednu a stiskněte <kbd>Enter</kbd>.</li>
+<li><b>Spustit &gt; Rerun Last Task</b> znovu spustí poslední úlohu.</li>
+<li><b>Spustit &gt; Stop Task</b> zastaví běžící úlohu.</li>
+</ul>
+<p>Výstup úlohy se objeví v panelu <a href="/docs/code/terminal/">terminálu</a>, označený ▶ za běhu, ✓ po úspěchu a ✗ po selhání.</p>
+
+<h2>Spustitelné položky: ▶ na okraji</h2>
+<p>NotepadEX najde v kódu testy, funkce <code>main</code> a skripty z <code>package.json</code> a umístí vedle nich na okraj ▶. Klikněte na něj, nebo použijte <b>Spustit &gt; Run Runnable at Caret</b>, a spustíte právě ten jeden test nebo program.</p>
+<figure><img src="/docs-img/tasks-runnable.webp" alt="Soubor v Rustu se značkami přehrání na okraji vedle main a dvou testů a terminál dole s výstupem cargo test pro jeden test"><figcaption>Spuštění jednoho testu v Rustu z ▶ vedle něj.</figcaption></figure>
+
+<h2>Vestavěné úlohy</h2>
+<p>Každý jazyk přináší vlastní: Rust má Check, Run a Test s cargo; Python spustí soubor; Go, JavaScript, Bash, C a další mají své. Objeví se, když jim odpovídá soubor a jeho nástroje.</p>
+
+<h2>Vlastní úlohy: tasks.json</h2>
+<p><b>Spustit &gt; Edit Project Tasks</b> otevře <code>.zed/tasks.json</code> projektu; <b>Edit Global Tasks</b> otevře <code>tasks.json</code> ve složce nastavení, platný pro všechny projekty. Čte se i <code>.vscode/tasks.json</code>.</p>
+<pre><code>[
+  {
+    "label": "Serve the site",
+    "command": "python3 -m http.server -d dist",
+    "cwd": "$ZED_WORKTREE_ROOT/website"
+  },
+  {
+    "label": "Lint this file",
+    "command": "eslint",
+    "args": ["$ZED_FILE"]
+  }
+]</code></pre>
+<p>Příkazy mohou používat proměnné Zed, například <code>$ZED_FILE</code> (cesta k souboru), <code>$ZED_WORKTREE_ROOT</code> (složka projektu), <code>$ZED_ROW</code> (řádek kurzoru) a <code>${ZED_SELECTED_TEXT:default}</code>. Úloha, jejíž proměnné nemají hodnotu, se nenabízí. Úlohu s <code>"tags": ["rust-test"]</code> nabízí i ▶ u testů v Rustu.</p>
+
+<h2>Klasické menu Spustit</h2>
+<p><b>Spustit &gt; Spustit...</b> (<kbd>F5</kbd>) je převzaté z Notepad++: napište příkaz s proměnnými jako <code>$(FULL_CURRENT_PATH)</code> a spusťte ho, nebo ho pomocí <b>Uložit</b> uložte pod názvem a klávesovou zkratkou dole v menu Spustit. Tyto příkazy spustí program a nezobrazují jeho výstup; úlohy ano.</p>

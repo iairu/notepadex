@@ -1,0 +1,63 @@
+<!--
+title: Reguliere expressies
+seo: Reguliere expressies voor zoeken en vervangen
+description: Reguliere expressies in Zoeken, Vervangen en Zoeken in bestanden van NotepadEX: syntaxis, groepen, hoofdletterwijzigingen en voorwaarden, met voorbeelden.
+-->
+<p>Kies <b>Reguliere expressie</b> onder <b>Zoekmodus</b> in het zoekvenster om met patronen te zoeken. NotepadEX gebruikt een Rust-engine voor reguliere expressies met look-around en terugverwijzingen, en leest vervangingen in dezelfde notatie als Notepad++.</p>
+
+<h2>De basis</h2>
+<table>
+<thead><tr><th>Patroon</th><th>Komt overeen met</th></tr></thead>
+<tbody>
+<tr><td><code>.</code></td><td>Elk teken behalve een regeleinde (echt elk teken met <b>. vindt \n en \r</b>)</td></tr>
+<tr><td><code>\d</code>, <code>\w</code>, <code>\s</code></td><td>Een cijfer, een woordteken, een spatie, tab of regeleinde</td></tr>
+<tr><td><code>\D</code>, <code>\W</code>, <code>\S</code></td><td>Alles behalve die</td></tr>
+<tr><td><code>[abc]</code>, <code>[^abc]</code>, <code>[a-z]</code></td><td>Een van de tekens, geen van de tekens, een bereik</td></tr>
+<tr><td><code>*</code>, <code>+</code>, <code>?</code>, <code>{2,5}</code></td><td>Nul of meer, een of meer, optioneel, twee tot vijf keer; voeg <code>?</code> toe om zo weinig mogelijk te vinden</td></tr>
+<tr><td><code>^</code>, <code>$</code></td><td>Het begin en einde van een regel</td></tr>
+<tr><td><code>\b</code></td><td>Een woordgrens</td></tr>
+<tr><td><code>(…)</code>, <code>(?&lt;name&gt;…)</code>, <code>(?:…)</code></td><td>Een genummerde groep, een benoemde groep, een groep die niet wordt vastgelegd</td></tr>
+<tr><td><code>a|b</code></td><td>Een van beide</td></tr>
+<tr><td><code>(?=…)</code>, <code>(?!…)</code>, <code>(?&lt;=…)</code>, <code>(?&lt;!…)</code></td><td>Gevolgd door, niet gevolgd door, voorafgegaan door, niet voorafgegaan door</td></tr>
+<tr><td><code>\1</code></td><td>Opnieuw dezelfde tekst als groep 1</td></tr>
+<tr><td><code>(?i)</code></td><td>Vanaf hier hoofdletters negeren</td></tr>
+<tr><td><code>\r</code>, <code>\n</code>, <code>\t</code>, <code>\x{263A}</code></td><td>Regelterugloop, regelopschuiving, tab, een teken op code</td></tr>
+</tbody>
+</table>
+
+<h2>Vervangende tekst</h2>
+<table>
+<thead><tr><th>In Vervangen door</th><th>Voegt in</th></tr></thead>
+<tbody>
+<tr><td><code>$1</code>, <code>\1</code>, <code>${1}</code></td><td>Groep 1</td></tr>
+<tr><td><code>${name}</code>, <code>$+{name}</code></td><td>Een benoemde groep</td></tr>
+<tr><td><code>$0</code>, <code>$&amp;</code></td><td>De hele overeenkomst</td></tr>
+<tr><td><code>$$</code></td><td>Een dollarteken</td></tr>
+<tr><td><code>\n</code>, <code>\r</code>, <code>\t</code></td><td>Regelopschuiving, regelterugloop, tab</td></tr>
+<tr><td><code>\U</code> … <code>\E</code>, <code>\L</code> … <code>\E</code></td><td>Hoofdletters of kleine letters tot <code>\E</code></td></tr>
+<tr><td><code>\u</code>, <code>\l</code></td><td>Het volgende teken als hoofdletter of kleine letter</td></tr>
+<tr><td><code>(?1yes:no)</code></td><td><code>yes</code> als groep 1 overeenkwam, anders <code>no</code></td></tr>
+</tbody>
+</table>
+
+<h2>Voorbeelden</h2>
+<table>
+<thead><tr><th>Taak</th><th>Zoeken naar</th><th>Vervangen door</th></tr></thead>
+<tbody>
+<tr><td>Spaties aan het einde verwijderen</td><td><code>[ \t]+$</code></td><td>(leeg)</td></tr>
+<tr><td>Lege regels verwijderen</td><td><code>^\s*\r?\n</code></td><td>(leeg)</td></tr>
+<tr><td>"achternaam, voornaam" omdraaien naar "voornaam achternaam"</td><td><code>(\w+), (\w+)</code></td><td><code>$2 $1</code></td></tr>
+<tr><td>2026-12-31 omzetten in 31.12.2026</td><td><code>(\d{4})-(\d{2})-(\d{2})</code></td><td><code>$3.$2.$1</code></td></tr>
+<tr><td>Het eerste woord van elke regel met een hoofdletter laten beginnen</td><td><code>^(\w)</code></td><td><code>\u$1</code></td></tr>
+<tr><td>Namen van HTML-tags in kleine letters zetten</td><td><code>&lt;(/?)(\w+)</code></td><td><code>&lt;$1\L$2</code></td></tr>
+<tr><td>Elke regel tussen aanhalingstekens zetten met een komma erachter</td><td><code>^(.*)$</code></td><td><code>"$1",</code></td></tr>
+<tr><td>Regels vinden die geen TODO bevatten</td><td><code>^(?!.*TODO).*$</code></td><td></td></tr>
+<tr><td>Een woord vinden dat twee keer achter elkaar staat</td><td><code>\b(\w+)\s+\1\b</code></td><td><code>$1</code></td></tr>
+</tbody>
+</table>
+
+<h2>Verschillen met Notepad++</h2>
+<p>Notepad++ gebruikt de Boost-engine. NotepadEX leest dezelfde vervangnotatie, inclusief hoofdletterwijzigingen en voorwaarden, en de gangbare zoeksyntaxis is hetzelfde. Een paar constructies die alleen Boost kent, worden niet ondersteund, zoals citeren met <code>\Q…\E</code> en possessieve kwantoren zoals <code>a++</code>. "Alleen volledige woorden" is uitgeschakeld in de modus reguliere expressie, zoals in Notepad++; gebruik in plaats daarvan <code>\b</code>.</p>
+
+<h2>Test voordat je vervangt</h2>
+<p>Klik eerst op <b>Tellen</b> of <b>Alles in dit document zoeken</b> om te zien wat een patroon vindt. Gaat een Alles vervangen mis, dan maakt <kbd>Ctrl+Z</kbd> het in één stap ongedaan, en de <a href="/docs/files/local-history/">lokale geschiedenis</a> bewaart de laatst opgeslagen versies van het bestand.</p>

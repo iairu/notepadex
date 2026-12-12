@@ -1,0 +1,23 @@
+<!--
+title: Dùng ứng dụng Dropbox của riêng bạn
+nav: Ứng dụng Dropbox của bạn
+seo: Đồng bộ bằng ứng dụng Dropbox của riêng bạn
+description: Đăng ký ứng dụng Dropbox miễn phí của riêng bạn và đưa khóa cho NotepadEX, để đồng bộ vẫn hoạt động kể cả khi ứng dụng có sẵn đạt giới hạn tài khoản.
+-->
+<p>NotepadEX liên kết với Dropbox thông qua một "ứng dụng" Dropbox do dự án đăng ký. Trong khi ứng dụng đó đang chờ Dropbox phê duyệt cho môi trường production, Dropbox chỉ cho phép nó liên kết tối đa 500 tài khoản tổng cộng. Để giới hạn này không bao giờ cản trở bạn, bạn có thể đăng ký một ứng dụng Dropbox của riêng mình chỉ trong vài phút, miễn phí, và cho NotepadEX liên kết qua ứng dụng đó.</p>
+<figure><img src="/docs-img/dropbox-own-app.webp" alt="Cửa sổ Dropbox Sync với phần Your own Dropbox app đang mở, liệt kê bốn bước, hai địa chỉ chuyển hướng với các nút Copy và một ô nhập khóa ứng dụng"><figcaption>Thiết đặt &gt; Dropbox Sync &gt; Your own Dropbox app.</figcaption></figure>
+
+<h2>Đăng ký ứng dụng của bạn</h2>
+<ol class="steps" data-howto="Dùng ứng dụng Dropbox của riêng bạn để đồng bộ NotepadEX">
+<li>Trong NotepadEX, chọn <b>Thiết đặt &gt; Dropbox Sync...</b> và mở <b>Your own Dropbox app</b>. Nếu Dropbox đang được liên kết, hãy <b>Unlink</b> trước: chỉ có thể đổi ứng dụng khi chưa liên kết.</li>
+<li>Mở <a href="https://www.dropbox.com/developers/apps/create" rel="noopener">Dropbox App Console</a> và tạo một ứng dụng với <b>Scoped access</b>, <b>App folder</b>, và một tên không chứa "Dropbox", chẳng hạn <code>NotepadEX sync Alex</code>.</li>
+<li>Trên thẻ <b>Permissions</b>, đánh dấu <code>files.metadata.read</code>, <code>files.content.read</code> và <code>files.content.write</code>, rồi nhấp <b>Submit</b>.</li>
+<li>Trên thẻ <b>Settings</b>, trong <b>OAuth 2 &gt; Redirect URIs</b>, thêm cả hai địa chỉ đúng như NotepadEX hiển thị (dùng các nút <b>Copy</b>): <code>http://127.0.0.1:48735/</code> và <code>https://www.notepadex.com/app/</code>. Để nguyên <b>Allow public clients (Implicit Grant &amp; PKCE)</b> ở trạng thái cho phép. Không cần app secret.</li>
+<li>Sao chép <b>App key</b> từ thẻ Settings, dán vào NotepadEX và nhấp <b>Use this app</b>.</li>
+<li>Nhấp <b>Link Dropbox...</b> như bình thường.</li>
+</ol>
+<p>Khi đó tài liệu của bạn sẽ đi vào <code>Dropbox/Apps/&lt;your app's name&gt;</code>. Ứng dụng của riêng bạn ở trạng thái development, cho phép tối đa 500 tài khoản liên kết: quá đủ cho các thiết bị của bạn.</p>
+
+<h2>Mọi thiết bị cần cùng một khóa</h2>
+<p>Một liên kết thuộc về ứng dụng đã tạo ra nó, và mỗi ứng dụng có thư mục riêng. Vì vậy, mọi thiết bị cần chia sẻ tài liệu, kể cả ứng dụng web, đều cần khóa ứng dụng của bạn: hãy lặp lại hai bước cuối trên từng thiết bị. Khóa được lưu trong <code>dropbox-app-key.json</code> trong thư mục thiết đặt, hoặc trong bộ nhớ của trình duyệt đối với ứng dụng web.</p>
+<p><b>Use the built-in app</b> quay về ứng dụng của NotepadEX. Dòng <b>In use:</b> ở trên cùng cho biết ứng dụng nào đang được dùng.</p>

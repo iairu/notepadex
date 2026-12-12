@@ -1,0 +1,35 @@
+<!--
+title: Resaltado de sintaxis y lenguajes
+nav: Resaltado de sintaxis
+seo: Resaltado de sintaxis para más de 90 lenguajes
+description: Cómo resalta NotepadEX el código con tree-sitter para los lenguajes de Notepad++ y de extensiones, cómo elegir un lenguaje y cambiar los colores.
+-->
+<p>NotepadEX resalta el código con gramáticas de tree-sitter, los mismos analizadores que usa Zed, para casi todos los lenguajes que conoce Notepad++ y para más lenguajes procedentes de extensiones de Zed. Un analizador entiende la estructura del código, así que un nombre de función, un tipo y una palabra clave reciben cada uno su propio color, y el código dentro de otro código, como el JavaScript y el CSS de una página HTML o los bloques de código de Markdown, se resalta en su propio lenguaje.</p>
+<figure><img src="/docs-img/highlight-html-monokai.webp" alt="Una página HTML con CSS en un elemento style y JavaScript en un elemento script, cada uno resaltado en su propio lenguaje con el tema Monokai"><figcaption>HTML con CSS y JavaScript dentro, con el tema Monokai.</figcaption></figure>
+
+<h2>El lenguaje del documento</h2>
+<p>NotepadEX elige el lenguaje a partir de la extensión del nombre del archivo, o de nombres conocidos como <code>Makefile</code>, <code>CMakeLists.txt</code> y <code>Gemfile</code>. La barra de estado lo muestra a la izquierda.</p>
+<ul>
+<li>Para cambiarlo, elige uno en el menú <b>Lenguaje</b>, ordenado por la primera letra.</li>
+<li>Para usar un lenguaje con una extensión que no conoce, añade la extensión al campo <b>Ext. usuario</b> del lenguaje en <b>Configuración &gt; Configurador de estilos</b>.</li>
+<li><b>Preferencias &gt; Lenguajes</b> oculta del menú los lenguajes que nunca usas, puede convertir el menú en una lista plana y define el tamaño de tabulación y el uso de tabulaciones o espacios para cada lenguaje.</li>
+<li>En la línea de comandos, <code>-l&lt;language&gt;</code> abre un archivo en un lenguaje determinado.</li>
+</ul>
+
+<h2>Colores</h2>
+<p>Los colores del resaltado vienen de uno de estos dos sitios:</p>
+<ul>
+<li>El <a href="/docs/customize/dark-mode-and-styles/">Configurador de estilos</a> (<b>Configuración &gt; Configurador de estilos</b>) con los temas de Notepad++, como Default, Obsidian, Monokai, Zenburn y Solarized. Los estilos de cada lenguaje, como las palabras clave, los comentarios y las cadenas, se pueden cambiar uno a uno.</li>
+<li>Un tema de una <a href="/docs/extensions/themes-and-icon-themes/">extensión de Zed</a>, como Catppuccin, Dracula u One Dark, elegido en <b>Extensions &gt; Theme</b>. Estos colorean el código según los nombres del analizador, como hace Zed.</li>
+</ul>
+<figure><img src="/docs-img/highlight-rust.webp" alt="Código Rust en modo oscuro con macros, atributos, tiempos de vida, tipos y cadenas en colores distintos"><figcaption>Rust en modo oscuro.</figcaption></figure>
+
+<h2>Más lenguajes con extensiones</h2>
+<p>Instala una extensión de Zed que aporte un lenguaje, como Kotlin, Zig, Elixir o Svelte, desde <b>Extensions &gt; Extensions Manager</b>. Su gramática se compila la primera vez que se abre un archivo de ese lenguaje, y el lenguaje aparece en el menú Lenguaje.</p>
+<figure><img src="/docs-img/highlight-kotlin-extension.webp" alt="Un archivo Kotlin resaltado con la gramática de la extensión zedex kotlin"><figcaption>Kotlin, resaltado con la gramática de una extensión.</figcaption></figure>
+
+<h2>Tu propio lenguaje</h2>
+<p>Para un lenguaje que ninguna gramática cubre, como un formato de configuración propio, define un <a href="/docs/code/user-defined-languages/">lenguaje definido por el usuario</a> con sus palabras clave, comentarios y operadores.</p>
+
+<h2>Desactivarlo</h2>
+<p><b>Vista &gt; Syntax Highlighting</b> desactiva y activa el resaltado en todos los documentos. Los archivos que superan el tamaño de archivo grande de <b>Preferencias &gt; Rendimiento</b> se abren sin resaltado para que sigan siendo rápidos.</p>

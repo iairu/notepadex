@@ -1,0 +1,39 @@
+<!--
+title: Notepad++-insticksprogram och Hantera insticksprogram
+nav: Notepad++-insticksprogram
+seo: Använd Notepad++-insticksprogram i NotepadEX
+description: Installera Notepad++-insticksprogram i Windows med Hantera insticksprogram, använd inbyggda MIME Tools, Converter och NppExport överallt.
+-->
+<p>Menyn <b>Insticksprogram</b> fungerar som i Notepad++. De tre insticksprogram som följer med Notepad++ är inbyggda i NotepadEX på alla system, och i Windows läser NotepadEX in insticksprogrammens DLL-filer som är skrivna för Notepad++.</p>
+
+<h2 id="bundled">Inbyggda insticksprogram</h2>
+<table>
+<thead><tr><th>Insticksprogram</th><th>Kommandon</th></tr></thead>
+<tbody>
+<tr><td>MIME Tools</td><td>Base64-kodning och avkodning (med utfyllnad, per rad, strikt, URL-säker), Quoted-printable, URL-kodning och avkodning, SAML-avkodning</td></tr>
+<tr><td>Converter</td><td>ASCII till HEX, HEX till ASCII, och Conversion Panel mellan ASCII, decimalt, hexadecimalt, oktalt och binärt</td></tr>
+<tr><td>NppExport</td><td>Exportera till RTF eller HTML, eller kopiera RTF, HTML eller båda till urklipp, med syntaxfärgerna</td></tr>
+</tbody>
+</table>
+<p>De arbetar med markeringen, eller med hela dokumentet när inget är markerat, i skrivbordsprogrammet och i webbappen.</p>
+
+<h2 id="dll">DLL-filer för Notepad++-insticksprogram</h2>
+<div class="os">
+<div data-os="windows" data-label="Windows">
+<ol class="steps" data-howto="Installera ett Notepad++-insticksprogram i NotepadEX">
+<li>Välj <b>Insticksprogram &gt; Hantera insticksprogram...</b>.</li>
+<li>Fliken <b>Available</b> listar insticksprogrammen i Notepad++:s egen lista, för din processor (x64 eller ARM64). Kryssa i de du vill ha och klicka på <b>Installera</b>.</li>
+<li>Starta om NotepadEX. Insticksprogrammen visas i menyn <b>Insticksprogram</b>, med sina egna kommandon och inställningar.</li>
+</ol>
+<p>Fliken <b>Updates</b> erbjuder nyare versioner, och <b>Installed</b> listar det du har, redo att tas bort. För att lägga till en DLL-fil som du själv har laddat ner lägger du den i <code>plugins\&lt;Name&gt;\&lt;Name&gt;.dll</code> i mappen nedan och startar om.</p>
+<p>Insticksprogram läses in från mappen <code>plugins</code> bredvid <code>notepadex.exe</code>, som Notepad++ gör, och från <code>%APPDATA%\NotepadEX\plugins</code>, där Hantera insticksprogram installerar dem. Deras inställningar hamnar i <code>%APPDATA%\NotepadEX\plugins\Config</code>.</p>
+<div class="callout"><p>NotepadEX besvarar själv Notepad++:s API för insticksprogram (meddelandena <code>NPPM_*</code> och Scintillas <code>SCI_*</code>), utan något Scintilla-fönster. De flesta insticksprogram fungerar, men ett som ritar i Notepad++:s egna fönster kanske inte gör det. Om något beter sig konstigt startar du en gång med <code>notepadex -noPlugin</code> och <a href="{{newissue}}">berättar för oss i ett ärende</a>.</p></div>
+</div><!-- /panel -->
+<div data-os="mac,linux" data-label="macOS och Linux">
+<p>Notepad++-insticksprogram är Windows-DLL:er, så de kan inte köras i macOS eller Linux. De inbyggda insticksprogrammen ovan finns där, och <a href="/docs/extensions/zed-extensions/">Zed-tillägg</a> gör det mesta som andra insticksprogram gör. Hantera insticksprogram listar och installerar Zed-tillägg på de här systemen.</p>
+</div><!-- /panel -->
+<div data-os="web" data-label="Webbapp">
+<p>Webbappen har bara de inbyggda insticksprogrammen.</p>
+</div><!-- /panel -->
+</div><!-- /os -->
+<p>I Hantera insticksprogram står Zed-tilläggen bredvid DLL-filerna: tilläggsregistret fyller <b>Available</b> och <b>Updates</b>, och tillägg som inte kan läsas finns under <b>Incompatible</b>. <b>Inställningar &gt; Importera &gt; Importera insticksprogram...</b> installerar ett tillägg från en mapp med en <code>extension.toml</code>.</p>

@@ -1,0 +1,52 @@
+<!--
+title: Troubleshooting
+seo: Troubleshooting common NotepadEX problems
+description: Fixes for common NotepadEX problems: the first start, a window that does not open, settings, plugins, language servers, the MCP server and Dropbox.
+-->
+<p>Most problems have a quick fix. If yours is not here, <a href="{{newissue}}">open an issue</a> and we will get back to you.</p>
+
+<h2 id="first-start">NotepadEX will not open the first time</h2>
+<div class="os">
+<div data-os="windows" data-label="Windows"><p>NotepadEX is not code-signed yet, so Microsoft Defender SmartScreen may warn when you run the installer. Choose <b>More info</b>, then <b>Run anyway</b>. This happens once.</p></div><!-- /panel -->
+<div data-os="mac" data-label="macOS"><p>NotepadEX is not notarized yet, so macOS refuses to open it with a double-click the first time. Right-click NotepadEX in Applications and choose <b>Open</b>, then <b>Open</b> again. If macOS offers no Open button, go to <b>System Settings &gt; Privacy &amp; Security</b> and click <b>Open Anyway</b>.</p></div><!-- /panel -->
+<div data-os="linux" data-label="Linux"><p>Install the <code>.deb</code> package with <code>sudo apt install ./NotepadEX-*.deb</code>, so that <code>apt</code> also installs GTK 3, which it needs. From the <code>.tar.gz</code>, run the <code>notepadex</code> program inside it; GTK 3 must be installed.</p></div><!-- /panel -->
+<div data-os="web" data-label="Web app"><p>The web app needs a current browser with WebAssembly and WebGL. If the page stays blank, update the browser, or try another one.</p></div><!-- /panel -->
+</div><!-- /os -->
+
+<h2 id="window">The window does not appear or looks wrong</h2>
+<ul>
+<li>NotepadEX draws with OpenGL. On a computer or virtual machine without working graphics drivers, update the drivers first.</li>
+<li>If NotepadEX opens off-screen after you changed monitors, start it with <code>notepadex -x0 -y0</code> to place it at the top left.</li>
+<li>If the title bar does not suit your desktop, tick <b>Use the system's title bar</b> in <a href="/docs/customize/title-bar-and-palette/">Preferences &gt; Title Bar</a>.</li>
+</ul>
+
+<h2 id="reset">Start with clean settings</h2>
+<p>To find out whether a setting causes a problem, start once with an empty settings folder, without touching your own:</p>
+<pre><code>notepadex -settingsDir="/tmp/notepadex-clean"</code></pre>
+<p>If the problem is gone, it is a setting. To reset NotepadEX for good, close it and rename its settings folder: <code>%APPDATA%\NotepadEX</code> on Windows, <code>~/Library/Application Support/NotepadEX</code> on macOS, <code>~/.config/notepadex</code> on Linux.</p>
+
+<h2 id="plugins">A plugin or extension misbehaves</h2>
+<ul>
+<li>Start with <code>notepadex -noPlugin</code> to start without Notepad++ plugins.</li>
+<li>Disable extensions one at a time in <b>Extensions &gt; Extensions Manager</b>.</li>
+</ul>
+
+<h2 id="lsp">Completion or errors do not show</h2>
+<p>A <a href="/docs/code/language-servers/">language server</a> must be installed for the language. The status bar says when one is missing: choose <b>Plugins &gt; Language Server &gt; Install for This Language</b> (also in the command palette), or install it yourself and give its path in <code>lsp.json</code> (<b>Plugins &gt; Language Server &gt; Settings (lsp.json)</b>).</p>
+
+<h2 id="unsaved">I closed NotepadEX and my text is gone</h2>
+<ul>
+<li>With <a href="/docs/files/sessions-and-backup/#snapshot">session snapshot</a> on (the default), unsaved documents come back at the next start. Start NotepadEX normally, without <code>-nosession</code>.</li>
+<li>For a saved file, <a href="/docs/files/local-history/">File &gt; Local History</a> keeps its earlier saves.</li>
+<li>In the web app, the text is in the browser's storage for the site: the same browser and profile must be used, and the site's data must not be cleared.</li>
+</ul>
+
+<h2 id="mcp">Claude cannot connect</h2>
+<p>See <a href="/docs/integrations/claude-mcp/#troubleshooting">If it does not connect</a>.</p>
+
+<h2 id="sync">Dropbox sync stops</h2>
+<ul>
+<li>Open <b>Settings &gt; Dropbox Sync...</b>: it shows any error. <b>Sync now</b> tries again at once.</li>
+<li>If Dropbox does not let you link, <a href="/docs/sync/own-dropbox-app/">use a Dropbox app of your own</a>.</li>
+<li>A tab named <b>(conflicted copy)</b> means a document was edited on two devices at once; see <a href="/docs/sync/dropbox-sync/#conflicts">Edits on two devices</a>.</li>
+</ul>

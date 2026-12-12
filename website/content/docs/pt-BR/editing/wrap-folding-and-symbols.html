@@ -1,0 +1,63 @@
+<!--
+title: Quebra de linha, dobramento e exibição
+nav: Quebra, dobramento e símbolos
+seo: Quebra de linha, dobramento e símbolos visíveis
+description: Quebre linhas longas, dobre blocos de código, mostre espaços, tabulações e fins de linha, use zoom, tela inteira e o modo sem distração.
+-->
+<p>Estas configurações mudam como um documento é mostrado, e não o texto dele: quebrar linhas longas, dobrar blocos para tirá-los da vista, mostrar caracteres invisíveis e ajustar a janela ao trabalho.</p>
+
+<h2>Quebra de linha</h2>
+<p><b>Visualizar &gt; Quebrar linhas automaticamente</b>, ou o botão de quebra da barra de ferramentas, quebra as linhas mais largas que a janela na borda da janela. O arquivo não é alterado: os números de linha continuam os mesmos, e uma linha longa só ocupa várias fileiras na tela.</p>
+<ul>
+<li><b>Preferências &gt; Edição 1 &gt; Quebra de linha</b> define onde começam as fileiras quebradas: na borda esquerda (<b>Padrão</b>), sob o início do texto (<b>Alinhado</b>) ou um nível de indentação adiante (<b>Indentado</b>).</li>
+<li><b>Visualizar &gt; Mostrar Símbolo &gt; Mostrar símbolo de quebra de linha</b> marca as fileiras que continuam uma linha.</li>
+<li><b>Preferências &gt; Edição 1 &gt; Enable word wrap by default for each document</b> a ativa em cada nova aba.</li>
+</ul>
+<p>Para quebrar as linhas no próprio arquivo, selecione-as e use <b>Editar &gt; Operações com linhas &gt; Dividir linhas</b> (<kbd>Ctrl+I</kbd>).</p>
+<figure><img src="/docs-img/word-wrap.webp" alt="Um documento cujo parágrafo longo e cuja chamada de função longa são quebrados na borda da janela, com as fileiras quebradas indentadas"><figcaption>Quebra de linha com a configuração Indentado.</figcaption></figure>
+
+<h2 id="show-symbol">Mostrar espaços, tabulações e fins de linha</h2>
+<p><b>Visualizar &gt; Mostrar Símbolo</b>:</p>
+<ul>
+<li><b>Exibir espaços e tabulações</b>: pontos para espaços e setas para tabulações.</li>
+<li><b>Exibir final de linha</b>: CR e LF no fim de cada linha.</li>
+<li><b>Mostrar caracteres sem representação</b> e <b>Mostrar Caracteres de Controle &amp; EOL Unicode</b>: caracteres invisíveis, como o espaço de largura zero e os códigos de controle, como rótulos.</li>
+<li><b>Exibir todos os caracteres</b>: todos esses de uma vez.</li>
+<li><b>Exibir guia de indentação</b>: linhas verticais finas em cada nível de indentação.</li>
+<li><b>Mostrar símbolo de quebra de linha</b>: a marca no fim das fileiras quebradas.</li>
+</ul>
+<p><b>Preferências &gt; Edição 2</b> define a aparência dos espaços e quais caracteres não imprimíveis são mostrados, como rótulos ou pelo código.</p>
+
+<h2>Dobramento de código</h2>
+<p>A margem de dobramento, à esquerda do texto, tem uma caixa no início de cada bloco: uma função, um par de chaves, um elemento HTML ou uma seção indentada. Clique nela para dobrar o bloco em uma linha, e de novo para desdobrá-lo.</p>
+<table>
+<thead><tr><th>Comando (menu Visualizar)</th><th>Teclas</th></tr></thead>
+<tbody>
+<tr><td>Recolher todos níveis / Expandir todos níveis</td><td><kbd>Alt+0</kbd> / <kbd>Alt+Shift+0</kbd></td></tr>
+<tr><td>Recolher / Expandir nível atual</td><td><kbd>Ctrl+Alt+F</kbd> / <kbd>Ctrl+Alt+Shift+F</kbd></td></tr>
+<tr><td>Recolher nível 1 a 8</td><td><kbd>Alt+1</kbd> a <kbd>Alt+8</kbd></td></tr>
+<tr><td>Expandir nível 1 a 8</td><td><kbd>Alt+Shift+1</kbd> a <kbd>Alt+Shift+8</kbd></td></tr>
+</tbody>
+</table>
+<p>As dobras vêm das chaves em linguagens parecidas com C, das tags em HTML e XML, das palavras de dobramento de uma <a href="/docs/code/user-defined-languages/">Linguagem definida pelo usuário</a>, da indentação em Python e YAML e do servidor de linguagem quando há um rodando. <b>Preferências &gt; Margens e borda &gt; Estilo da margem para expansão</b> escolhe a aparência das caixas: simples, seta, árvore de círculos ou árvore de caixas.</p>
+
+<h2>Zoom</h2>
+<p><kbd>Ctrl</kbd> com a roda do mouse, <kbd>Ctrl+Plus</kbd> e <kbd>Ctrl+Minus</kbd> aumentam e diminuem o zoom do texto; <kbd>Ctrl+0</kbd> (<b>Visualizar &gt; Zoom &gt; Restaurar o zoom padrão</b>) volta ao normal. <b>Sincronizar entre Visualizações</b> aplica o zoom às duas visualizações juntas. O tamanho base do texto é o tamanho da fonte do <b>Estilo padrão</b> no <a href="/docs/customize/dark-mode-and-styles/">Configurador de estilos</a>.</p>
+
+<h2>Modos da janela</h2>
+<table>
+<thead><tr><th>Modo</th><th>Teclas</th><th>O que faz</th></tr></thead>
+<tbody>
+<tr><td>Modo Tela Inteira</td><td><kbd>F11</kbd></td><td>Ocupa a tela inteira e oculta a barra de título</td></tr>
+<tr><td>Post-It</td><td><kbd>F12</kbd></td><td>Oculta a barra de título, o menu, a barra de ferramentas, a barra de abas e a barra de status: sobra só o texto, como um bilhete adesivo</td></tr>
+<tr><td>Modo sem distração</td><td></td><td>Tela inteira com o texto em uma coluna no meio; a largura é definida em <b>Preferências &gt; Margens e borda &gt; Padding</b></td></tr>
+<tr><td>Manter sobre as outras janelas</td><td></td><td>Mantém o NotepadEX acima das outras janelas</td></tr>
+</tbody>
+</table>
+<p>Pressione a mesma tecla, ou <kbd>Esc</kbd> no modo sem distração, para voltar.</p>
+
+<h2>Mapa do documento e resumo</h2>
+<p><b>Visualizar &gt; Mapa do documento</b> mostra o documento inteiro em miniatura ao lado do texto, com a parte visível contornada; clique ou arraste nele para rolar. <b>Visualizar &gt; Informações sobre o arquivo</b> conta os caracteres, palavras, linhas e bytes do documento e da seleção.</p>
+
+<h2>Texto da direita para a esquerda</h2>
+<p><b>Visualizar &gt; Alinhar texto à direita</b> (<kbd>Ctrl+Alt+R</kbd>) e <b>Alinhar texto à esquerda</b> (<kbd>Ctrl+Alt+L</kbd>) definem a direção do documento. Letras árabes e hebraicas aparecem, mas a forma delas ainda não está completa.</p>

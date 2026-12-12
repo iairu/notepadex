@@ -1,0 +1,30 @@
+<!--
+title: Otomatik tamamlama ve parametre ipuçları
+nav: Otomatik tamamlama
+seo: NotepadEX'te otomatik tamamlama ve parametre ipuçları
+description: NotepadEX'te sözcük ve fonksiyon tamamlamayı açın, parametre ipuçlarını görün, yolları tamamlayın, ayraçları ve tırnakları otomatik kapatın ve dil sunucularını kullanın.
+-->
+<p>NotepadEX iki tür tamamlama sunar. Klasik olanı, Notepad++'taki gibi belgedeki sözcükleri ve dilin API dosyasındaki fonksiyonları tamamlar. Dosya için bir <a href="/docs/code/language-servers/">dil sunucusu</a> çalıştığında onun türler ve belgelerle gelen tamamlamaları da listeye katılır.</p>
+<figure><img src="/docs-img/lsp-completion.webp" alt="fmt.Pr sonrasında tamamlama listesi açık bir Go dosyası; Print, Printf, Println ve diğerleri imzalarıyla listeleniyor, üstte bir tanılama alt çizgisi"><figcaption>Her fonksiyonun imzasıyla birlikte Go dil sunucusundan tamamlama.</figcaption></figure>
+
+<figure><img src="/docs-img/prefs-auto-completion.webp" alt="Tercihler'in Otomatik Tamamlama sayfası: yazarken otomatik tamamlama, fonksiyon ve sözcük tamamlama, başlanacak karakter, Seçimi Ekle tuşları ve Otomatik Olarak Ekle çiftleri"><figcaption>Tercihler &gt; Otomatik Tamamlama.</figcaption></figure>
+
+<h2>Yazarken tamamlama</h2>
+<p><b>Tercihler &gt; Otomatik Tamamlama</b> içinde <b>Yazarken otomatik tamamlamayı etkinleştir</b> kutusunu işaretleyin ve <b>Fonksiyonu Tamamla</b>, <b>Sözcüğü Tamamla</b> ya da <b>Fonksiyonu ve sözcüğü tamamla</b> seçeneğini ve listenin kaçıncı karakterden itibaren görüneceğini seçin. <b>Sayıları atla</b>, sayıları sözcük listesinin dışında tutar.</p>
+<p>Listede <kbd>Enter</kbd> ya da <kbd>Tab</kbd> seçili öğeyi ekler (hangi tuşların ekleyeceğini sayfa belirler), <kbd>Esc</kbd> ise listeyi kapatır.</p>
+
+<h2>İstek üzerine tamamlama</h2>
+<table>
+<thead><tr><th>Komut (Düzen &gt; Otomatik Tamamla)</th><th>Tuşlar</th></tr></thead>
+<tbody>
+<tr><td>Fonksiyonu Tamamla</td><td><kbd>Ctrl+Space</kbd></td></tr>
+<tr><td>Sözcüğü Tamamla</td><td><kbd>Ctrl+Enter</kbd></td></tr>
+<tr><td>Fonksiyon Parametreleri İpucu</td><td><kbd>Ctrl+Shift+Space</kbd></td></tr>
+<tr><td>Önceki / Sonraki Parametre İpucu</td><td><kbd>Alt+Up</kbd> / <kbd>Alt+Down</kbd></td></tr>
+<tr><td>Yol Tamamlama</td><td><kbd>Ctrl+Alt+Space</kbd></td></tr>
+</tbody>
+</table>
+<p>Bir dil sunucusuyla <kbd>Ctrl+Space</kbd> sunucunun tamamlamalarını gösterir; parametre ipucu da <code>(</code> ya da <code>,</code> yazdığınızda kendiliğinden, geçerli parametre kalın olarak açılır.</p>
+
+<h2>Çiftler ve etiketler</h2>
+<p>Aynı sayfadaki <b>Otomatik Olarak Ekle</b> altında NotepadEX açtığınızı kapatabilir: <code>( )</code>, <code>[ ]</code>, <code>{ }</code>, <code>" "</code> ve <code>' '</code>, kendinize ait en çok üç çift ve HTML ile XML'de kapanış etiketi (<code>&lt;p&gt;</code>, <code>&lt;/p&gt;</code> ekler).</p>

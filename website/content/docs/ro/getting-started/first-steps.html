@@ -1,0 +1,61 @@
+<!--
+title: Primii pași
+seo: Primii pași: fereastra, fișierele și filele
+description: Un tur al ferestrei NotepadEX: meniuri, bara de unelte, file, margini și bara de stare, deschiderea și salvarea fișierelor, păstrarea lucrului nesalvat.
+-->
+<p>Această pagină este un scurt tur al NotepadEX pentru cine îl deschide prima dată. Dacă ai folosit Notepad++, aproape totul este unde te aștepți, iar <a href="/docs/getting-started/coming-from-notepad-plus-plus/">Vii de la Notepad++</a> listează diferențele.</p>
+
+<h2>Fereastra</h2>
+<figure><img src="/docs-img/panels.webp" alt="NotepadEX cu panoul Folder ca spațiu de lucru în stânga, două documente în file, Harta documentului și Lista funcțiilor în dreapta și bara de stare jos"><figcaption>Fereastra NotepadEX cu panouri andocate pe ambele părți.</figcaption></figure>
+<table>
+<thead><tr><th>Parte</th><th>Ce face</th></tr></thead>
+<tbody>
+<tr><td>Bara de titlu</td><td>Numele și calea fișierului, butoanele ferestrei și, la mijloc, caseta de căutare a <a href="/docs/customize/title-bar-and-palette/">paletei de comenzi</a> (<kbd>Ctrl+Shift+P</kbd>).</td></tr>
+<tr><td>Bara de meniuri</td><td>Fișier, Editare, Căutare, Afișare, Codificare, Limbaj, Setări, Unelte, Macrocomenzi, Executare, Module, Extensions, Ferestre și <b>?</b> (ajutor). Apasă <kbd>Alt</kbd> sau <kbd>F10</kbd> pentru a ajunge la ea de la tastatură.</td></tr>
+<tr><td>Bara de unelte</td><td>Comenzile uzuale sub formă de pictograme. Dimensiunea, setul de pictograme și culoarea se află în <b>Preferințe &gt; Bara de unelte</b>.</td></tr>
+<tr><td>Bara de file</td><td>O filă pentru fiecare document deschis. O pictogramă cu un disc roșu marchează modificările nesalvate. Fă clic dreapta pe o filă pentru <a href="/docs/files/windows-and-tabs/">meniul filei</a>.</td></tr>
+<tr><td>Editorul</td><td>Textul, cu margini pentru numerele liniilor, semnele de carte, modificările git, punctele de întrerupere și restrângere.</td></tr>
+<tr><td>Panourile</td><td>Folder ca spațiu de lucru, Lista documentelor, Lista funcțiilor, Harta documentului, Git, Terminal, rezultatele căutării și altele. Se andochează pe orice latură sau plutesc. Vezi <a href="/docs/files/workspace-and-projects/">Spațiul de lucru și proiectele</a>.</td></tr>
+<tr><td>Bara de stare</td><td>Limbajul, serverul de limbaj, lungimea și numărul de linii, poziția cursorului, sfârșitul de linie, codificarea și INS/OVR.</td></tr>
+</tbody>
+</table>
+
+<h2>Deschide, salvează și închide</h2>
+<table>
+<thead><tr><th>Pentru a</th><th>Folosește</th></tr></thead>
+<tbody>
+<tr><td>Începe un document nou</td><td><b>Fișier &gt; Nou</b>, <kbd>Ctrl+N</kbd> sau dublu clic pe partea goală a barei de file</td></tr>
+<tr><td>Deschide fișiere</td><td><b>Fișier &gt; Deschide</b>, <kbd>Ctrl+O</kbd> sau trage fișierele pe fereastră</td></tr>
+<tr><td>Deschide un folder</td><td><b>Fișier &gt; Deschide un folder ca spațiu de lucru</b> sau trage un folder pe fereastră</td></tr>
+<tr><td>Salvează</td><td><b>Fișier &gt; Salvare</b>, <kbd>Ctrl+S</kbd>; <b>Salvare ca</b> <kbd>Ctrl+Alt+S</kbd>; <b>Salvează-le pe toate</b> <kbd>Ctrl+Shift+S</kbd></td></tr>
+<tr><td>Închide</td><td><b>Fișier &gt; Închide</b>, <kbd>Ctrl+W</kbd> sau × de pe filă; <b>Închide-le pe toate</b> <kbd>Ctrl+Shift+W</kbd></td></tr>
+<tr><td>Redeschide ultima filă închisă</td><td><kbd>Ctrl+Shift+T</kbd></td></tr>
+<tr><td>Reîncarcă de pe disc</td><td><b>Fișier &gt; Reîncarcă-l de pe disc</b>, <kbd>Ctrl+R</kbd></td></tr>
+<tr><td>Deschide un fișier recent</td><td>Lista din partea de jos a meniului Fișier (<b>Preferințe &gt; Istoricul fișierelor recente</b> stabilește câte fișiere)</td></tr>
+</tbody>
+</table>
+<div class="os">
+<div data-os="windows,mac,linux" data-label="Desktop">
+<p>Fișierele sunt citite și salvate direct pe disc. Când alt program modifică un fișier deschis, NotepadEX te întreabă dacă să-l reîncarce (<b>Preferințe &gt; DIVERSE</b> îl poate face să reîncarce fără să întrebe).</p>
+</div><!-- /panel -->
+<div data-os="web">
+<p>Un browser nu poate salva în folderele tale. <b>Fișier &gt; Deschide</b> afișează selectorul de fișiere al browserului și citește fișierele în aplicație, iar <b>Salvare</b> îți dă fișierul înapoi ca descărcare. Într-o aplicație de pe ecranul principal al unui iPhone sau iPad, Salvare deschide foaia de partajare, unde <b>Salvează în Fișiere</b> îl pune într-un folder. Documentele deschise sunt păstrate în browser de la o vizită la alta.</p>
+</div><!-- /panel -->
+</div><!-- /os -->
+
+<h2>Lucrul tău se păstrează între porniri</h2>
+<p>Când închizi NotepadEX, nu ești întrebat despre modificările nesalvate. Fiecare document deschis, salvat sau nu, revine la următoarea pornire cu poziția cursorului și codificarea sa, la fel ca instantaneul de sesiune din Notepad++. Textul nesalvat stă în sesiune, nu în fișierele tale, până când salvezi. Dacă preferi să fii întrebat, dezactivează <b>Activează instantaneele sesiunii și copiile de rezervă (backup-urile) periodice</b> în <b>Preferințe &gt; Copii de rezervă (Backup-uri)</b>. Vezi <a href="/docs/files/sessions-and-backup/">Sesiuni și copii de rezervă</a>.</p>
+
+<h2>Găsește orice cu paleta de comenzi</h2>
+<p>Apasă <kbd>Ctrl+Shift+P</kbd> sau fă clic pe caseta de căutare din bara de titlu. Scrie o parte dintr-o comandă, de exemplu <code>upper</code> pentru <b>Convertește literele în MAJUSCULE</b>, sau o parte dintr-o setare, de exemplu <code>blink</code>, și apasă <kbd>Enter</kbd>. Fără <code>&gt;</code>, paleta comută între documentele deschise; <code>:</code> duce la o linie, <code>@</code> la un simbol al documentului, iar <code>?</code> listează toate modurile.</p>
+<figure><img src="/docs-img/command-palette.webp" alt="Paleta de comenzi din bara de titlu, care filtrează comenzile pe măsură ce scrii conv up, cu Edit: Convert Case to UPPERCASE selectată"><figcaption>Paleta rulează orice comandă din meniu după nume și îi afișează scurtătura.</figcaption></figure>
+
+<h2>Scurtăturile pe Mac</h2>
+<p>Meniurile și Lista combinațiilor de taste afișează scurtăturile cu <kbd>Ctrl</kbd>, ca pe Windows și Linux. Pe Mac, aceste scurtături folosesc tasta Control. Clipboard-ul urmează și el obiceiul de pe Mac: <kbd>⌘C</kbd>, <kbd>⌘X</kbd> și <kbd>⌘V</kbd> copiază, decupează și lipesc. Schimbă orice scurtătură în <a href="/docs/customize/keyboard-shortcuts/">Setări &gt; Lista combinațiilor de taste</a>.</p>
+
+<h2>Pașii următori</h2>
+<ul>
+<li>Alege un aspect în <a href="/docs/customize/dark-mode-and-styles/">Modul întunecat și stilurile</a>.</li>
+<li>Învață <a href="/docs/editing/multiple-cursors/">cursoarele multiple</a> și <a href="/docs/search/find-and-replace/">căutarea și înlocuirea</a>.</li>
+<li>Deschide un folder de proiect și activează <a href="/docs/code/language-servers/">serverele de limbaj</a>.</li>
+</ul>

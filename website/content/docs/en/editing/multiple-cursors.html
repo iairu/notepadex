@@ -1,0 +1,42 @@
+<!--
+title: Multiple cursors and column editing
+nav: Multiple cursors
+seo: Multiple cursors and column editing in NotepadEX
+description: Edit many places at once in NotepadEX: add cursors with Ctrl+click, select every match of a word, make column selections, and use the Column Editor.
+-->
+<p>NotepadEX can type, delete and paste in many places at once. There are three ways to get several cursors: click them in, select the matches of a word, or select a rectangle of text.</p>
+
+<h2>Add cursors with the mouse</h2>
+<p>Hold <kbd>Ctrl</kbd> and click to add a cursor, or hold <kbd>Ctrl</kbd> and drag to add another selection. Everything you type, delete or paste then happens at every cursor. Press <kbd>Esc</kbd> to go back to one cursor.</p>
+<p>This needs <b>Preferences &gt; Editing 2 &gt; Multi-Editing &gt; Enable Multi-Editing</b>, which is on by default.</p>
+
+<h2>Select every match of a word</h2>
+<p>Put the caret on a word or select some text, then use <b>Edit &gt; Multi-select All</b> to select every occurrence in the document, or <b>Edit &gt; Multi-select Next</b> to add the next one each time. Each has four variants: ignore case and whole word, match case only, match whole word only, and match case and whole word.</p>
+<ul>
+<li><b>Undo the Latest Added Multi-Select</b> takes back the last match added.</li>
+<li><b>Skip Current Go to Next Multi-select</b> skips a match you do not want.</li>
+</ul>
+<p>These commands have no keys by default. Give them the keys you know from other editors, such as <kbd>Ctrl+D</kbd> or <kbd>Ctrl+Shift+L</kbd>, in <a href="/docs/customize/keyboard-shortcuts/">Settings &gt; Shortcut Mapper</a>.</p>
+<figure><img src="/docs-img/multi-select-all.webp" alt="A Rust file where every occurrence of the word item is selected at once after Multi-select All"><figcaption>Multi-select All selects every <code>item</code>; typing replaces all of them.</figcaption></figure>
+
+<h2>Column (rectangular) selection</h2>
+<ul>
+<li>Hold <kbd>Alt</kbd> and drag with the mouse, or hold <kbd>Alt+Shift</kbd> and use the arrow keys.</li>
+<li><b>Edit &gt; Begin/End Select in Column Mode</b> (<kbd>Alt+Shift+B</kbd>) marks one corner, then the other corner after you move the caret.</li>
+<li>Typing in a column selection types on every line; an empty column selection works as a column of cursors.</li>
+</ul>
+<figure><img src="/docs-img/column-typing.webp" alt="A column of cursors at the start of five lines, where typing two slashes comments all of them out at once"><figcaption>Typing <code>//</code> into a column selection comments out five lines at once.</figcaption></figure>
+
+<h2>The Column Editor</h2>
+<p><b>Edit &gt; Column Editor</b> (<kbd>Alt+C</kbd>) fills a column selection, or every line from the caret down, with text or with numbers:</p>
+<ul>
+<li><b>Text to Insert</b> puts the same text on every line.</li>
+<li><b>Number to Insert</b> counts up: set the initial number, the increase and how many times each number repeats, in decimal, hexadecimal, octal or binary, with leading zeros or spaces.</li>
+</ul>
+<figure><img src="/docs-img/column-editor.webp" alt="The Column / Multi-Selection Editor dialog with Number to Insert chosen, the format set to decimal and fields for the initial number, increase, repeat and leading"><figcaption>The Column Editor.</figcaption></figure>
+
+<h2>Tips</h2>
+<ul>
+<li><kbd>Home</kbd> and <kbd>End</kbd> move every cursor to the start or end of its own line.</li>
+<li>To change text in every line that matches a pattern, <a href="/docs/search/find-and-replace/">Replace</a> with a <a href="/docs/search/regular-expressions/">regular expression</a> is often quicker.</li>
+</ul>

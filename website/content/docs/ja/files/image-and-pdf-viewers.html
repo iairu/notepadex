@@ -1,0 +1,34 @@
+<!--
+title: 画像ビューアーと PDF ビューアー
+seo: NotepadEX で画像と PDF ファイルを表示する
+description: NotepadEX は画像と PDF ファイルをバイト列ではなくタブ内に表示します。ズーム、フィット、PDF テキストの検索とコピーができ、Notepad++ のようにテキストとして開くこともできます。
+-->
+<p>Notepad++ で画像や PDF を開くと、画面いっぱいにバイナリ文字が表示されます。NotepadEX は Zed と同じように本来の見た目で表示し、それでもバイト列をテキストとして開きたいときはそうすることもできます。</p>
+
+<h2 id="images">画像</h2>
+<figure><img src="/docs-img/image-viewer.webp" alt="市松模様の背景の上にタブ内で表示された PNG 画像。上部にサイズ、形式、ファイルサイズとズームボタンがある"><figcaption>画像ビューアー。</figcaption></figure>
+<p>PNG、JPEG、GIF、WebP、BMP、ICO、TIFF、TGA、SVG ファイルは画像ビューアーで開きます。画像はタブに合わせて表示され、透明な部分には市松模様が表示され、上部に画像のサイズ、形式、ファイルサイズが表示されます。</p>
+<ul>
+<li><kbd>Ctrl</kbd> とマウスホイール、<kbd>Ctrl+Plus</kbd> と <kbd>Ctrl+Minus</kbd>、またはボタンでズームします。<b>Fit</b> で画像をタブに合わせ、<b>100%</b> で実際のサイズで表示します。</li>
+<li>画像がタブより大きいときは、ドラッグして移動できます。</li>
+<li><b>Open as Text</b> または <b>表示 &gt; Show Image as Text</b> で、ファイルのバイト列をエディターに表示します。</li>
+</ul>
+<div class="os">
+<div data-os="windows,mac,linux" data-label="デスクトップ"><p>上記のすべての形式がビューアーで開きます。</p></div><!-- /panel -->
+<div data-os="web" data-label="Web アプリ"><p>Web アプリでビューアーに表示されるのは PNG、BMP、ICO ファイルです。その他の画像はテキストとして開きます。</p></div><!-- /panel -->
+</div><!-- /os -->
+
+<h2 id="pdf">PDF ファイル</h2>
+<figure><img src="/docs-img/pdf-viewer.webp" alt="タブ内に表示された PDF 文書。ページが縦に並び、ヘッダーにページ番号、ズーム、検索欄がある"><figcaption>PDF ビューアー。</figcaption></figure>
+<p><code>.pdf</code> ファイルは、ページが縦に並んで表示され、スクロールして読めます。ビューアーは NotepadEX に組み込まれているため、コンピューターに PDF プログラムは必要なく、Web アプリでも使えます。</p>
+<ul>
+<li><b>Page</b>: 表示中のページです。番号を入力するとそのページに移動します。</li>
+<li><b>Zoom</b>: <b>Automatic</b>、<b>Fit Width</b>、<b>Fit Page</b>、または &minus; と + のボタン。<kbd>Ctrl</kbd> とマウスホイール、<kbd>Ctrl+Plus</kbd>、<kbd>Ctrl+Minus</kbd>、<kbd>Ctrl+0</kbd> も使えます。</li>
+<li><b>Search</b>: <kbd>Ctrl+F</kbd> を押して入力し、<kbd>Enter</kbd> と <kbd>Shift+Enter</kbd> で次と前の一致箇所に移動します。</li>
+<li>テキストの上をドラッグすると選択できます。<kbd>Ctrl+C</kbd> でコピーし、<kbd>Ctrl+A</kbd> ですべて選択します。</li>
+</ul>
+<figure><img src="/docs-img/pdf-search.webp" alt="PDF 内で見つかった単語。ページ上で一致箇所が強調されている"><figcaption>Ctrl+F で PDF を検索する。</figcaption></figure>
+<figure><img src="/docs-img/pdf-selection.webp" alt="マウスで選択され、コピーできる状態の PDF の段落"><figcaption>コピーするためにテキストを選択する。</figcaption></figure>
+
+<h2 id="turn-off">ビューアーをオフにする</h2>
+<p>Notepad++ のように画像や PDF ファイルを常にテキストとして開くには、<b>表示 &gt; Image Viewer</b> または <b>表示 &gt; PDF Viewer</b> のチェックを外します。1 つのファイルだけなら、ビューアーのヘッダーにある <b>Open as Text</b> を使います。</p>

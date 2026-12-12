@@ -1,0 +1,63 @@
+<!--
+title: Expresii regulate
+seo: Expresii regulate pentru căutare și înlocuire
+description: Folosește expresii regulate în Căutare, Înlocuire și Găsește în fișiere: sintaxa, grupurile de captură, schimbarea literelor și condițiile, cu exemple.
+-->
+<p>Alege <b>Expresie regulată</b> la <b>Modul de căutare</b> în dialogul Căutare ca să cauți după tipare. NotepadEX folosește un motor de expresii regulate scris în Rust, cu look-around și back-references, și citește textul de înlocuire în același format ca Notepad++.</p>
+
+<h2>Elementele de bază</h2>
+<table>
+<thead><tr><th>Tipar</th><th>Potrivește</th></tr></thead>
+<tbody>
+<tr><td><code>.</code></td><td>Orice caracter, cu excepția sfârșitului de linie (absolut orice cu <b>. este \r sau \n</b>)</td></tr>
+<tr><td><code>\d</code>, <code>\w</code>, <code>\s</code></td><td>O cifră, un caracter de cuvânt, un spațiu, un tabulator sau un sfârșit de linie</td></tr>
+<tr><td><code>\D</code>, <code>\W</code>, <code>\S</code></td><td>Orice în afară de acestea</td></tr>
+<tr><td><code>[abc]</code>, <code>[^abc]</code>, <code>[a-z]</code></td><td>Unul dintre caractere, niciunul dintre ele, un interval</td></tr>
+<tr><td><code>*</code>, <code>+</code>, <code>?</code>, <code>{2,5}</code></td><td>Zero sau mai multe, una sau mai multe, opțional, de două până la cinci ori; adaugă <code>?</code> ca să potrivești cât mai puțin</td></tr>
+<tr><td><code>^</code>, <code>$</code></td><td>Începutul și sfârșitul unei linii</td></tr>
+<tr><td><code>\b</code></td><td>O limită de cuvânt</td></tr>
+<tr><td><code>(…)</code>, <code>(?&lt;name&gt;…)</code>, <code>(?:…)</code></td><td>Un grup numerotat, un grup cu nume, un grup care nu este capturat</td></tr>
+<tr><td><code>a|b</code></td><td>Oricare dintre ele</td></tr>
+<tr><td><code>(?=…)</code>, <code>(?!…)</code>, <code>(?&lt;=…)</code>, <code>(?&lt;!…)</code></td><td>Urmat de, nu este urmat de, precedat de, nu este precedat de</td></tr>
+<tr><td><code>\1</code></td><td>Același text ca grupul 1, din nou</td></tr>
+<tr><td><code>(?i)</code></td><td>Ignoră majusculele de aici încolo</td></tr>
+<tr><td><code>\r</code>, <code>\n</code>, <code>\t</code>, <code>\x{263A}</code></td><td>Retur de car, linie nouă, tabulator, un caracter după cod</td></tr>
+</tbody>
+</table>
+
+<h2>Textul de înlocuire</h2>
+<table>
+<thead><tr><th>În Înlocuire cu</th><th>Inserează</th></tr></thead>
+<tbody>
+<tr><td><code>$1</code>, <code>\1</code>, <code>${1}</code></td><td>Grupul 1</td></tr>
+<tr><td><code>${name}</code>, <code>$+{name}</code></td><td>Un grup cu nume</td></tr>
+<tr><td><code>$0</code>, <code>$&amp;</code></td><td>Toată potrivirea</td></tr>
+<tr><td><code>$$</code></td><td>Un semn de dolar</td></tr>
+<tr><td><code>\n</code>, <code>\r</code>, <code>\t</code></td><td>Linie nouă, retur de car, tabulator</td></tr>
+<tr><td><code>\U</code> … <code>\E</code>, <code>\L</code> … <code>\E</code></td><td>Majuscule sau minuscule până la <code>\E</code></td></tr>
+<tr><td><code>\u</code>, <code>\l</code></td><td>Caracterul următor cu majusculă sau minusculă</td></tr>
+<tr><td><code>(?1yes:no)</code></td><td><code>yes</code> dacă grupul 1 s-a potrivit, altfel <code>no</code></td></tr>
+</tbody>
+</table>
+
+<h2>Exemple</h2>
+<table>
+<thead><tr><th>Sarcină</th><th>Căutare</th><th>Înlocuire cu</th></tr></thead>
+<tbody>
+<tr><td>Șterge spațiile de la sfârșitul liniilor</td><td><code>[ \t]+$</code></td><td>(gol)</td></tr>
+<tr><td>Șterge liniile goale</td><td><code>^\s*\r?\n</code></td><td>(gol)</td></tr>
+<tr><td>Schimbă „nume, prenume” în „prenume nume”</td><td><code>(\w+), (\w+)</code></td><td><code>$2 $1</code></td></tr>
+<tr><td>Transformă 2026-12-31 în 31.12.2026</td><td><code>(\d{4})-(\d{2})-(\d{2})</code></td><td><code>$3.$2.$1</code></td></tr>
+<tr><td>Scrie cu majusculă primul cuvânt al fiecărei linii</td><td><code>^(\w)</code></td><td><code>\u$1</code></td></tr>
+<tr><td>Scrie numele etichetelor HTML cu minuscule</td><td><code>&lt;(/?)(\w+)</code></td><td><code>&lt;$1\L$2</code></td></tr>
+<tr><td>Pune fiecare linie între ghilimele, urmată de virgulă</td><td><code>^(.*)$</code></td><td><code>"$1",</code></td></tr>
+<tr><td>Găsește liniile care nu conțin TODO</td><td><code>^(?!.*TODO).*$</code></td><td></td></tr>
+<tr><td>Găsește un cuvânt scris de două ori</td><td><code>\b(\w+)\s+\1\b</code></td><td><code>$1</code></td></tr>
+</tbody>
+</table>
+
+<h2>Diferențe față de Notepad++</h2>
+<p>Notepad++ folosește motorul Boost. NotepadEX citește același format de înlocuire, inclusiv schimbarea literelor și condițiile, iar sintaxa uzuală de căutare este aceeași. Câteva construcții specifice Boost nu sunt acceptate, cum ar fi citarea <code>\Q…\E</code> și cuantificatorii posesivi precum <code>a++</code>. „Potrivește doar cuvintele întregi” este dezactivat în modul expresie regulată, ca în Notepad++; folosește în schimb <code>\b</code>.</p>
+
+<h2>Testează înainte să înlocuiești</h2>
+<p>Dă clic întâi pe <b>Numărare</b> sau <b>Caută-le pe toate în documentul curent</b> ca să vezi ce potrivește un tipar. Dacă o Înlocuire totală iese prost, <kbd>Ctrl+Z</kbd> o anulează dintr-un singur pas, iar <a href="/docs/files/local-history/">istoricul local</a> păstrează ultimele versiuni salvate ale fișierului.</p>

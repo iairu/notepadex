@@ -1,0 +1,66 @@
+<!--
+title: Operações com linhas e ferramentas de texto
+nav: Operações com linhas
+seo: Classifique, duplique, una e converta linhas
+description: As ferramentas do menu Editar: classificar e remover linhas duplicadas, unir linhas, mudar maiúsculas, comentar, inserir datas e gerar hashes.
+-->
+<p>O menu Editar reúne as ferramentas que alteram texto em bloco. A maioria delas age sobre as linhas selecionadas, ou sobre o documento inteiro quando nada está selecionado. Cada alteração é um passo de <b>Desfazer</b> (<kbd>Ctrl+Z</kbd>).</p>
+
+<h2>Operações com linhas</h2>
+<p><b>Editar &gt; Operações com linhas</b>:</p>
+<table>
+<thead><tr><th>Comando</th><th>Teclas</th><th>O que faz</th></tr></thead>
+<tbody>
+<tr><td>Duplicar linha atual</td><td><kbd>Ctrl+D</kbd></td><td>Copia a linha, ou a seleção, logo abaixo</td></tr>
+<tr><td>Mover linha atual para cima / para baixo</td><td><kbd>Ctrl+Shift+Up</kbd> / <kbd>Down</kbd></td><td>Move a linha ou as linhas selecionadas</td></tr>
+<tr><td>Dividir linhas</td><td><kbd>Ctrl+I</kbd></td><td>Quebra as linhas selecionadas na borda definida em <b>Preferências &gt; Margens e borda</b></td></tr>
+<tr><td>Unir linhas</td><td><kbd>Ctrl+J</kbd></td><td>Junta as linhas selecionadas em uma só</td></tr>
+<tr><td>Inserir linha vazia acima / abaixo da linha atual</td><td><kbd>Ctrl+Alt+Enter</kbd> / <kbd>Ctrl+Alt+Shift+Enter</kbd></td><td>Acrescenta uma linha vazia sem mover o texto</td></tr>
+<tr><td>Remover linhas duplicadas</td><td></td><td>Mantém a primeira de cada linha que aparece várias vezes</td></tr>
+<tr><td>Remover linhas duplicadas consecutivas</td><td></td><td>Remove repetições que vêm uma depois da outra</td></tr>
+<tr><td>Remover linhas vazias</td><td></td><td>Há também uma variante para linhas que contêm só espaços e tabulações</td></tr>
+<tr><td>Inverter ordem de linha, Aleatorizar ordem de linha</td><td></td><td>Põe as linhas de cabeça para baixo, ou as embaralha</td></tr>
+<tr><td>Classificar linhas</td><td></td><td>Em ordem crescente ou decrescente: lexicográfica, ignorando maiúsculas, na ordem do idioma, como números inteiros, como decimais com vírgula ou ponto, ou por comprimento</td></tr>
+</tbody>
+</table>
+<p>Com uma seleção em coluna, os comandos de classificação ordenam as linhas pelo texto dentro da coluna.</p>
+
+<h2>Maiúsculas e minúsculas</h2>
+<p><b>Editar &gt; Converter letras para</b>: MAIÚSCULAS (<kbd>Ctrl+Shift+U</kbd>), minúsculas (<kbd>Ctrl+U</kbd>), Iniciais Maiúsculas (<kbd>Alt+U</kbd>), Primeira letra da frase (<kbd>Ctrl+Alt+U</kbd>), iNVERTER e aLeAtÓrIo. As variantes <i>blend</i> mudam só a primeira letra de cada palavra ou frase e deixam as outras letras como estão.</p>
+
+<h2>Comentários</h2>
+<p><b>Editar &gt; Inserir/Remover comentário</b> usa as marcas de comentário da linguagem do documento:</p>
+<ul>
+<li><b>Alternar comentário de linha única</b> (<kbd>Ctrl+Q</kbd>) comenta ou descomenta as linhas selecionadas.</li>
+<li><b>Comentar linha única</b> (<kbd>Ctrl+K</kbd>) e <b>Remover comentário de linha única</b> (<kbd>Ctrl+Shift+K</kbd>).</li>
+<li><b>Comentar bloco</b> (<kbd>Ctrl+Shift+Q</kbd>) envolve a seleção em um comentário de bloco como <code>/* */</code>, e <b>Remover comentários</b> o retira.</li>
+</ul>
+
+<h2>Espaços, indentação e quebras de linha</h2>
+<ul>
+<li><b>Editar &gt; Operações com espaços</b>: limpar espaços à direita, à esquerda ou dos dois lados, transformar fins de linha em espaços, tabulações em espaços e espaços em tabulações (todos, ou só os do início).</li>
+<li><b>Editar &gt; Indentar</b>: aumentar (<kbd>Tab</kbd>) ou diminuir (<kbd>Shift+Tab</kbd>) a indentação das linhas selecionadas. O tamanho da indentação e o uso de tabulações ou espaços são definidos por linguagem em <b>Preferências &gt; Indentação</b>.</li>
+<li><b>Editar &gt; Conversão final de linha</b>: Windows (CR LF), Unix (LF) ou Macintosh (CR). Veja <a href="/docs/editing/encodings-and-line-endings/">Codificações e quebras de linha</a>.</li>
+</ul>
+
+<h2>Inserir e copiar</h2>
+<ul>
+<li><b>Editar &gt; Inserir &gt; Data e Hora</b>: curta, longa ou no formato definido em <b>Preferências &gt; Múltiplas instâncias</b>.</li>
+<li><b>Editar &gt; Copiar para Área de Transferência</b>: o caminho completo do arquivo atual, o nome ou a pasta dele, ou os nomes ou caminhos de todos os arquivos abertos.</li>
+<li><b>Editar &gt; Colar especial</b>: colar a forma HTML ou RTF da área de transferência, e copiar, recortar ou colar texto que contém caracteres NUL.</li>
+<li><b>Editar &gt; Histórico da área de transferência</b> abre um painel com os textos que você copiou; clique duas vezes em um para colá-lo.</li>
+<li><b>Editar &gt; Painel de caracteres</b> abre a tabela de códigos ASCII; clique duas vezes em um caractere para inseri-lo.</li>
+</ul>
+
+<h2>Sobre a seleção</h2>
+<p><b>Editar &gt; Na seleção</b> abre o arquivo cujo nome está selecionado, abre a pasta dele, pesquisa o texto selecionado na web (<b>Preferências &gt; Motor de busca</b> escolhe o site) ou oculta a seleção com caracteres █ (● com <kbd>Shift</kbd>).</p>
+
+<h2>Somente leitura</h2>
+<p><b>Editar &gt; Read-Only in NotepadEX</b> impede alterações no documento atual ou em todos eles. <b>Atributo Apenas-Leitura no Windows</b> define o atributo do arquivo no disco.</p>
+
+<h2>Hashes e codificações</h2>
+<ul>
+<li><b>Ferramentas &gt; MD5</b>, <b>SHA-1</b>, <b>SHA-256</b> e <b>SHA-512</b> geram o resumo de um texto que você digita, de arquivos ou da seleção (copiado para a área de transferência).</li>
+<li><b>Plugins &gt; MIME Tools</b> codifica e decodifica Base64, Quoted-printable e URLs, e decodifica SAML.</li>
+<li><b>Plugins &gt; Converter</b> transforma ASCII em hexadecimal e vice-versa, e o seu Conversion Panel mostra um valor em decimal, hexadecimal, octal, binário e como caractere.</li>
+</ul>

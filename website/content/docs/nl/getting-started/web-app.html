@@ -1,0 +1,50 @@
+<!--
+title: De web-app
+seo: De NotepadEX-web-app: in je browser
+description: Gebruik NotepadEX in de browser op notepadex.com/app, installeer het op computer of telefoon, werk offline en zie wat er anders is dan op de desktop.
+-->
+<p>De NotepadEX-web-app is het desktopprogramma, gecompileerd naar WebAssembly. Hij heeft dezelfde menu's, dialoogvensters, sneltoetsen, syntaxiskleuring, zoekfuncties, macro's, thema's en hetzelfde opdrachtenpalet, en hij draait volledig in je browser: je tekst wordt niet naar een server gestuurd. Open hem op <a href="/app/">notepadex.com/app</a>.</p>
+<figure><img src="/docs-img/web-app-desktop.webp" alt="Vier weergaven van de NotepadEX-web-app in een desktopbrowser: de editor, het menu Bestand, het zoekvenster en het venster Voorkeuren"><figcaption>De web-app in een desktopbrowser, met dezelfde dialoogvensters als het desktopprogramma.</figcaption></figure>
+
+<h2>Als app installeren</h2>
+<p>Na installatie krijgt de web-app een eigen venster en pictogram, en opent hij zonder de adresbalk van de browser. Na het eerste bezoek werkt hij ook offline.</p>
+<div class="os">
+<div data-os="windows,linux" data-label="Windows en Linux">
+<p>Open in Chrome of Edge <a href="/app/">notepadex.com/app</a> en klik op het installatiepictogram rechts in de adresbalk, of gebruik het browsermenu: <b>Casten, opslaan en delen &gt; Pagina installeren als app</b> in Chrome, <b>Apps &gt; Deze site installeren als app</b> in Edge.</p>
+<p>De geïnstalleerde app kun je kiezen in <b>Openen met</b> voor tekstbestanden zoals .txt, .md, .json en bronbestanden.</p>
+</div><!-- /panel -->
+<div data-os="mac">
+<p>Open in Safari <a href="/app/">notepadex.com/app</a> en kies <b>Archief &gt; Voeg toe aan Dock</b>. Gebruik in Chrome het installatiepictogram in de adresbalk.</p>
+</div><!-- /panel -->
+<div data-os="web" data-label="iPhone, iPad en Android">
+<p><b>iPhone en iPad:</b> open de pagina in Safari, tik op de deelknop en daarna op <b>Zet op beginscherm</b>.</p>
+<p><b>Android:</b> open de pagina in Chrome, tik op het menu en daarna op <b>Toevoegen aan startscherm</b> of <b>App installeren</b>.</p>
+<figure><img src="/docs-img/web-app-phone.webp" alt="Drie schermafbeeldingen van de NotepadEX-web-app op een telefoon in liggende stand: een lang document, de regelnummers en het menu Instellingen"><figcaption>Op een telefoon passen de menu's, de werkbalk en de editor zich aan het scherm aan.</figcaption></figure>
+</div><!-- /panel -->
+</div><!-- /os -->
+
+<h2>Bestanden openen en opslaan</h2>
+<p>Een webpagina kan niet uit zichzelf je mappen lezen of erin schrijven. In de web-app:</p>
+<ul>
+<li>toont <b>Bestand &gt; Openen</b> de bestandskiezer van de browser en leest de gekozen bestanden in de app in. Je kunt bestanden ook op de pagina neerzetten.</li>
+<li>downloadt <b>Bestand &gt; Opslaan</b> het bestand. In een app op het beginscherm van een iPhone of iPad opent het het deelmenu, waar <b>Bewaar in Bestanden</b> het in een map of iCloud Drive zet.</li>
+<li>worden de geopende documenten, opgeslagen of niet, in de browseropslag bewaard en komen ze bij je volgende bezoek terug.</li>
+</ul>
+<div class="callout warn"><p><b>Browseropslag kan gewist worden.</b> Als je de gegevens van de site wist, of een privévenster gebruikt, verdwijnen de documenten die daar bewaard zijn. Sla op wat je nodig hebt, of zet <a href="/docs/sync/dropbox-sync/">Dropbox-synchronisatie</a> aan om ze op elk apparaat te hebben.</p></div>
+
+<h2>Wat de web-app niet heeft</h2>
+<p>Sommige functies hebben een echte computer nodig en zitten daarom alleen in het desktopprogramma:</p>
+<ul>
+<li>de terminal, taken en de debugger;</li>
+<li>language servers, git, formatters en de lokale geschiedenis;</li>
+<li>Notepad++-plugins en extensies die code uitvoeren;</li>
+<li>meerdere vensters, het pictogram in het systeemvak en bestandsbewaking;</li>
+<li>de MCP-server voor AI-assistenten.</li>
+</ul>
+<p>De afbeeldingsviewer opent PNG-, BMP- en ICO-bestanden in de browser. Al het andere, waaronder de PDF-viewer, het Markdown-voorbeeld, vergelijken (behalve met de laatste commit), macro's, aangepaste syntaxis (User Defined Languages), de Stijlconfigurator, de Sneltoetsen-mapper en Dropbox-synchronisatie, werkt hetzelfde.</p>
+
+<h2>Updates</h2>
+<p>De web-app levert altijd de nieuwste release. Laad de pagina opnieuw, of sluit en heropen de geïnstalleerde app, om een nieuwe versie te laden; de kopie voor offline gebruik wordt tegelijk vervangen.</p>
+
+<h2>Zelf hosten</h2>
+<p>Elke release bevat <b>Web-app (.zip)</b> op de <a href="/downloads/">downloadpagina</a>: statische bestanden die je op elke webserver kunt zetten, bijvoorbeeld binnen een bedrijfsnetwerk. Bied ze aan via HTTPS, zodat de offline kopie en het installeren werken.</p>

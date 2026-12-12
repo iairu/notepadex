@@ -1,0 +1,36 @@
+<!--
+title: Súbory zmenené mimo NotepadEX a sledovanie
+nav: Zmenené súbory a sledovanie
+seo: Opätovné načítanie súborov a sledovanie logov
+description: Ako NotepadEX zistí, že iný program zmenil súbor, ako ho znova načíta s otázkou či bez nej a ako sleduje rastúci log ako tail -f cez Sledovanie zmien.
+-->
+<p>Keď iný program zmení alebo zmaže súbor, ktorý máte otvorený, NotepadEX si to všimne a ponúkne jeho opätovné načítanie. Pri logoch, ktoré stále rastú, sleduje <b>Zobraziť &gt; Sledovanie zmien (tail -f)</b> koniec súboru tak, ako sa zapisuje.</p>
+
+<h2>Keď sa súbor na disku zmení</h2>
+<p>Predvolene sa NotepadEX pred opätovným načítaním dokumentu, ktorého súbor sa zmenil, opýta:</p>
+<figure><img src="/docs-img/file-modified-prompt.webp" alt="Dialóg s hlásením, že súbor zmenil iný program, a otázkou, či ho znova načítať"><figcaption>Otázka na opätovné načítanie.</figcaption></figure>
+<p>Ak bol súbor zmazaný, opýta sa namiesto toho, či má dokument v editore ponechať. Ak ho ponecháte, uložením sa súbor znova zapíše.</p>
+<p>Ako NotepadEX sleduje súbory, nastavíte v časti <b>Automatické zisťovanie stavu súboru</b> v <b>Nastavenia &gt; Predvoľby &gt; Rôzne</b>:</p>
+<table>
+<thead><tr><th>Nastavenie</th><th>Čo robí</th></tr></thead>
+<tbody>
+<tr><td>Povoliť pre aktuálne súbory</td><td>Kontroluje iba dokument, na ktorý sa práve pozeráte</td></tr>
+<tr><td>Povoliť pre všetky otvorené súbory</td><td>Kontroluje každý otvorený dokument, aj tie v kartách na pozadí</td></tr>
+<tr><td>Zakázať</td><td>Nikdy nekontroluje</td></tr>
+<tr><td>Tichá aktualizácia</td><td>Dokument bez neuložených zmien znova načíta bez opýtania</td></tr>
+<tr><td>Skočiť po aktualizácii na posledný riadok</td><td>Po opätovnom načítaní ukáže koniec súboru</td></tr>
+</tbody>
+</table>
+<figure><img src="/docs-img/prefs-misc.webp" alt="Stránka Rôzne v Predvoľbách s automatickým zisťovaním stavu súboru a jeho možnosťami medzi ďalšími nastaveniami"><figcaption>Predvoľby &gt; Rôzne.</figcaption></figure>
+<p>Dokument s neuloženými zmenami sa nikdy neobnoví bez opýtania, pretože opätovné načítanie by vaše zmeny zahodilo.</p>
+
+<h2>Sledovanie logu</h2>
+<figure><img src="/docs-img/monitoring.webp" alt="Log v režime sledovania, jeho karta s ikonou sledovania a najnovšie riadky dole"><figcaption>Log sledovaný cez Zobraziť &gt; Sledovanie zmien.</figcaption></figure>
+<ol class="steps" data-howto="Sledujte log v NotepadEX">
+<li>Otvorte log.</li>
+<li>Zvoľte <b>Zobraziť &gt; Sledovanie zmien (tail -f)</b> alebo kliknite na jeho tlačidlo na paneli nástrojov.</li>
+<li>Dokument sa prepne do režimu iba na čítanie a sám sa znova načíta vždy, keď súbor narastie, pričom zostáva na poslednom riadku.</li>
+<li>Sledovanie zastavíte tým istým príkazom.</li>
+</ol>
+<p>Sledovanie vyžaduje dokument uložený v súbore. Ak chcete začať s už sledovaným súborom, spustite <code>notepadex -monitor app.log</code>.</p>
+<div class="callout"><p>Webová aplikácia vidí iba kópiu súboru, ktorý ste otvorili, nie súbor na disku, preto si zmeny nevšíma a súbory nesleduje.</p></div>

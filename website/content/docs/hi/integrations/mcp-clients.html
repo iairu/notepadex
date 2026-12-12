@@ -1,0 +1,67 @@
+<!--
+title: MCP के ज़रिए दूसरे AI असिस्टेंट कनेक्ट करें
+nav: दूसरे AI असिस्टेंट
+seo: Cursor, Copilot, Zed और दूसरे कनेक्ट करें (MCP)
+description: अपने दस्तावेज़ पढ़ने और बदलने के लिए Cursor, Copilot वाला VS Code, Windsurf, Zed, OpenAI Codex CLI या Gemini CLI को NotepadEX के MCP सर्वर से कनेक्ट करें।
+-->
+<p><a href="/docs/integrations/claude-mcp/">MCP सर्वर</a> केवल Claude के साथ ही नहीं, बल्कि Model Context Protocol बोलने वाले किसी भी असिस्टेंट के साथ काम करता है। <b>पसंदगी (Preferences) &gt; Integrations</b> में हर एक का सेटअप कॉपी करने के लिए तैयार रहता है।</p>
+<figure><img src="/docs-img/prefs-integrations.webp" alt="Integrations पेज का AI Assistants (MCP) हिस्सा, जिसमें Connect के नीचे Cursor चुना है और Copy Setup बटन है"><figcaption><b>Connect</b> के नीचे कोई क्लाइंट चुनें और <b>Copy Setup</b> पर क्लिक करें।</figcaption></figure>
+
+<h2 id="setup">क्लाइंट सेट करें</h2>
+<ol class="steps" data-howto="MCP के ज़रिए किसी AI असिस्टेंट को NotepadEX से कनेक्ट करें">
+<li><b>सेटिंग &gt; पसंदगी (Preferences) &gt; MCP Server</b> में सर्वर चालू करें (Integrations पेज का <b>MCP Server...</b> बटन वहीं ले जाता है)।</li>
+<li><b>पसंदगी (Preferences) &gt; Integrations</b> पर, <b>Connect</b> के नीचे अपना असिस्टेंट चुनें।</li>
+<li><b>Copy Setup</b> पर क्लिक करें और उसे वहाँ रखें जहाँ उसके नीचे की लाइन बताती है, जैसा नीचे की तालिका में है।</li>
+</ol>
+<p>जब तक आपने पोर्ट नहीं बदला, पता <code>http://127.0.0.1:39217/mcp</code> है।</p>
+
+<h2 id="clients">हर क्लाइंट इसे कहाँ रखता है</h2>
+<table>
+<thead><tr><th>क्लाइंट</th><th>सेटअप कहाँ जाता है</th></tr></thead>
+<tbody>
+<tr><td>Claude Code</td><td>कॉपी की गई <code>claude mcp add</code> कमांड टर्मिनल में चलाएँ</td></tr>
+<tr><td>Claude Desktop</td><td><b>Settings &gt; Developer &gt; Edit Config</b>, <code>claude_desktop_config.json</code> में</td></tr>
+<tr><td>Cursor</td><td><code>~/.cursor/mcp.json</code>, या किसी प्रोजेक्ट में <code>.cursor/mcp.json</code></td></tr>
+<tr><td>VS Code (GitHub Copilot)</td><td><code>.vscode/mcp.json</code>, या कमांड <b>MCP: Open User Configuration</b></td></tr>
+<tr><td>Windsurf</td><td><code>~/.codeium/windsurf/mcp_config.json</code></td></tr>
+<tr><td>Zed</td><td>Zed की <code>settings.json</code> (<b>zed: open settings</b>)</td></tr>
+<tr><td>OpenAI Codex CLI</td><td>कॉपी की गई <code>codex mcp add</code> कमांड टर्मिनल में चलाएँ</td></tr>
+<tr><td>Gemini CLI</td><td><code>~/.gemini/settings.json</code></td></tr>
+</tbody>
+</table>
+
+<h3>क्या कॉपी होता है</h3>
+<h4>Cursor</h4>
+<pre><code>{
+  "mcpServers": {
+    "notepadex": { "url": "http://127.0.0.1:39217/mcp" }
+  }
+}</code></pre>
+<h4>VS Code</h4>
+<pre><code>{
+  "servers": {
+    "notepadex": { "type": "http", "url": "http://127.0.0.1:39217/mcp" }
+  }
+}</code></pre>
+<h4>Windsurf</h4>
+<pre><code>{
+  "mcpServers": {
+    "notepadex": { "serverUrl": "http://127.0.0.1:39217/mcp" }
+  }
+}</code></pre>
+<h4>Zed</h4>
+<pre><code>{
+  "context_servers": {
+    "notepadex": { "url": "http://127.0.0.1:39217/mcp" }
+  }
+}</code></pre>
+<h4>Codex CLI</h4>
+<pre><code>codex mcp add notepadex --url http://127.0.0.1:39217/mcp</code></pre>
+<h4>Gemini CLI</h4>
+<pre><code>{
+  "mcpServers": {
+    "notepadex": { "httpUrl": "http://127.0.0.1:39217/mcp" }
+  }
+}</code></pre>
+<p>जो क्लाइंट सर्वर केवल प्रोग्राम के रूप में शुरू कर सकता है, वह Claude Desktop की तरह <code>notepadex --mcp-stdio</code> चला सकता है।</p>
+<div class="callout"><p>असिस्टेंट को वही टूल मिलते हैं जो Claude को, जिनकी सूची <a href="/docs/integrations/claude-mcp/#tools">Claude कनेक्ट करें</a> पर है। उन्हें केवल पढ़ने देने के लिए MCP Server पेज पर <b>Allow changes to documents</b> से टिक हटाएँ।</p></div>

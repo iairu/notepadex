@@ -1,0 +1,44 @@
+<!--
+title: Eşitlenen oturumlar
+seo: Eşitlenen oturumlar: her yerden devam edin
+description: Dropbox eşitleme açıkken her NotepadEX penceresi bir oturumdur. Diğer cihazların oturumlarını açın, birleştirin ya da silin.
+-->
+<p><a href="/docs/sync/dropbox-sync/">Dropbox eşitleme</a> açıkken her NotepadEX penceresi bir <b>oturumdur</b>: pencerenin kendi kimliği altında Dropbox'ınızda tutulan açık belgeler kümesi. Başka bir cihaz aynı oturumu açabilir, onu kendi pencerelerinden birine birleştirebilir ya da olduğu gibi bırakabilir.</p>
+<figure><img src="/docs-img/session-manager.webp" alt="Bir Mac'ten, bir Windows bilgisayardan ve bir iPhone'dan gelen oturumları, her birinin belgelerini ve birinin önizlemesini listeleyen Synced Sessions penceresi; Open, Merge into this window ve Delete düğmeleriyle"><figcaption>Ayarlar &gt; Synced Sessions.</figcaption></figure>
+
+<h2 id="what-happens">Açılışta ne olur</h2>
+<div class="os">
+<div data-os="windows,mac,linux" data-label="Masaüstü">
+<ul>
+<li>NotepadEX başlarken Dropbox'ınızda bu bilgisayarda hiç bulunmamış oturumları arar.</li>
+<li>Bir tane varsa kendi penceresinde açılır. Birkaç tane varsa bunun yerine <b>Synced Sessions</b> penceresi açılır; böylece neyi açacağınızı siz seçersiniz.</li>
+<li>Geçen sefer açık olan pencereleriniz her zamanki gibi geri gelir.</li>
+</ul>
+</div><!-- /panel -->
+<div data-os="web" data-label="Web uygulaması">
+<ul>
+<li>Web uygulamasının, bir telefondaki gibi tek bir penceresi vardır. Dropbox bağlıysa ve oturumlar içeriyorsa önce <b>Synced Sessions</b> gelir: bir oturuma devam edin, başka birini açın, birkaçını birleştirin, yeni bir tane başlatın ya da bazılarını silin.</li>
+<li>Başka bir oturum seçmek sekmelerin yerini alır. Metni henüz Dropbox'ta olmayan sekmeler yeni belgeler olarak gelir; böylece hiçbir şey kaybolmaz.</li>
+</ul>
+</div><!-- /panel -->
+</div><!-- /os -->
+
+<h2 id="manager">Synced Sessions penceresi</h2>
+<p>Onu istediğiniz zaman <b>Ayarlar &gt; Synced Sessions...</b> ile açın. Her satır bir oturumdur: en son kullanıldığı cihaz, ne kadar önce kullanıldığı, kaç sekme ve ne kadar metin içerdiği ve belgeleri. Metninin başını görmek için bir belgeye tıklayın. Bir etiket şunları işaretler: <b>This window</b> oturumu, <b>Last used here</b> olanı, bu bilgisayarın başka bir penceresinde açık olanı (<b>Open in another window</b>), bu cihazın daha önce görmediği oturumlar ve <b>Closed</b> olanlar.</p>
+<ul>
+<li><b>Open</b>, oturumu kendi penceresinde açar (web uygulamasında geçerli oturumun yerine).</li>
+<li><b>Merge into this window</b>, belgelerini bulunduğunuz pencereye ekler ve oturumu sonlandırır.</li>
+<li><b>Delete...</b>, onaylamak için ikinci bir tıklamadan sonra oturumu ve belgelerini Dropbox'tan kaldırır.</li>
+<li>Birkaç oturumu bir kerede açmak, birleştirmek ya da silmek için onları işaretleyin. <b>Select all</b>, <b>Select closed</b>, <b>Select new</b> ve <b>Select none</b> bunları sizin için işaretler; filtre kutusu da oturumları cihaza ya da belge adına göre bulur.</li>
+</ul>
+<figure><img src="/docs-img/session-manager-docked.webp" alt="Düzenleyicinin sağına panel olarak yerleştirilmiş Synced Sessions listesi"><figcaption>Panel olarak yerleştirilmiş Synced Sessions.</figcaption></figure>
+<p>Diğer paneller gibi liste de düzenleyicinin yanına yerleştirilebilir ya da yüzebilir; bkz. <a href="/docs/files/windows-and-tabs/#panels">Paneller</a>.</p>
+
+<h2 id="closing">Pencereleri ve oturumları kapatma</h2>
+<ul>
+<li>Bir oturumun son belgesini kapatmak, oturumu Dropbox'ta sonlandırır.</li>
+<li>Diğerleri açık kalırken bir pencereyi kapatmak, oturumunu <b>Closed</b> olarak işaretler. Hiçbir cihaz kapalı bir oturumu kendiliğinden yeniden açmaz, ama onu Synced Sessions'tan yine de açabilirsiniz.</li>
+<li>NotepadEX'ten çıkmak oturumları kapatmaz: bir dahaki sefere geri gelirler.</li>
+<li>Boş belgelerden başka bir şey içermeyen oturumlar listelenmez ve Dropbox'tan kaldırılır.</li>
+</ul>
+<p>İki cihaz aynı oturumu aynı anda gösterebilir: birinin açtığı diğerinde de görünür.</p>

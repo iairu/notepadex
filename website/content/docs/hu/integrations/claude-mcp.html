@@ -1,0 +1,94 @@
+<!--
+title: A Claude csatlakoztatása az MCP-szerverrel
+nav: Claude (MCP-szerver)
+seo: Claude Code és Claude Desktop csatlakoztatása (MCP)
+description: Kapcsolja be a NotepadEX beépített MCP-szerverét, hogy a Claude Code és a Claude Desktop olvashassa, kereshesse és szerkeszthesse a megnyitott dokumentumokat.
+-->
+<p>A NotepadEX beépített <a href="https://modelcontextprotocol.io" rel="noopener">Model Context Protocol</a> (MCP) szerverrel rendelkezik. Bekapcsolva a Claude dolgozhat a szerkesztőben megnyitott dokumentumokkal: a szöveggel pontosan úgy, ahogy a képernyőn van, a mentetlen módosításokkal együtt. Kérje meg a Claude-ot, hogy olvassa el az éppen nézett fájlt, keressen valamit a megnyitott fülein, vagy végezzen el egy szerkesztést, amelyet aztán Ön átnéz és ment.</p>
+<figure><img src="/docs-img/prefs-mcp-server.webp" alt="A Gépház MCP Server oldala a szerver engedélyezésének jelölőnégyzetével, a portjával, az Allow changes beállítással, valamint a Claude Code és a Claude Desktop csatlakoztatásához szükséges parancsokkal"><figcaption>Gépház &gt; MCP Server.</figcaption></figure>
+
+<h2 id="turn-on">A szerver bekapcsolása</h2>
+<ol class="steps" data-howto="A NotepadEX MCP-szerverének bekapcsolása">
+<li>Válassza a <b>Beállítások &gt; Gépház &gt; MCP Server</b> oldalt.</li>
+<li>Jelölje be az <b>Enable the MCP server for Claude and other AI assistants</b> lehetőséget. Az oldal mutatja a címet, amelyen figyel, alapértelmezés szerint <code>http://127.0.0.1:39217/mcp</code>.</li>
+<li>Vegye ki a pipát az <b>Allow changes to documents (edit, save, run commands)</b> elől, ha az asszisztens csak olvashat, kereshet és megnyithat dokumentumokat.</li>
+</ol>
+<p>A szerver alapértelmezés szerint ki van kapcsolva, és amíg be nem kapcsolja, semmi sem figyel. Csak a saját számítógépén (127.0.0.1) figyel, és elutasítja a nem onnan érkező kéréseket, így más gépek és weboldalak nem érhetik el. Ha a 39217-es port foglalt, módosítsa a <b>Port</b> értékét. Ha több NotepadEX-ablak is nyitva van, az első válaszol.</p>
+
+<h2 id="claude-code">Claude Code</h2>
+<p>Kattintson a <b>Copy Claude Code Command</b> gombra, és futtassa egy terminálban, vagy gépelje be saját maga:</p>
+<pre><code>claude mcp add --transport http notepadex http://127.0.0.1:39217/mcp</code></pre>
+<p>Adja hozzá a <code>--scope user</code> kapcsolót, hogy a NotepadEX minden projektben elérhető legyen. A Claude Code-ban a <code>/mcp</code> mutatja, hogy csatlakozik-e.</p>
+
+<h2 id="claude-desktop">Claude Desktop</h2>
+<p>A Claude Desktop programként indítja a helyi szervereit, és a <code>notepadex --mcp-stdio</code> az a program: továbbítja a Claude üzeneteit a futó NotepadEX-nek, és elindítja a NotepadEX-et, ha nem fut.</p>
+<ol class="steps" data-howto="A Claude Desktop csatlakoztatása a NotepadEX-hez">
+<li>Kattintson a <b>Copy Claude Desktop Config</b> gombra. Kimásolja az alábbi bejegyzést a NotepadEX elérési útjával.</li>
+<li>A Claude Desktopban válassza a <b>Settings &gt; Developer &gt; Edit Config</b> parancsot a <code>claude_desktop_config.json</code> megnyitásához.</li>
+<li>Adja hozzá a bejegyzést az <code>mcpServers</code> alá, mentse, és indítsa újra a Claude Desktopot.</li>
+</ol>
+<div class="os">
+<div data-os="windows" data-label="Windows">
+<pre><code>{
+  "mcpServers": {
+    "notepadex": {
+      "command": "C:\\Program Files\\NotepadEX\\notepadex.exe",
+      "args": ["--mcp-stdio"]
+    }
+  }
+}</code></pre>
+</div><!-- /panel -->
+<div data-os="mac" data-label="macOS">
+<pre><code>{
+  "mcpServers": {
+    "notepadex": {
+      "command": "/Applications/NotepadEX.app/Contents/MacOS/notepadex",
+      "args": ["--mcp-stdio"]
+    }
+  }
+}</code></pre>
+</div><!-- /panel -->
+<div data-os="linux" data-label="Linux">
+<pre><code>{
+  "mcpServers": {
+    "notepadex": {
+      "command": "/usr/bin/notepadex",
+      "args": ["--mcp-stdio"]
+    }
+  }
+}</code></pre>
+</div><!-- /panel -->
+<div data-os="web" data-label="Webalkalmazás"><p>A webalkalmazás nem tud szervert futtatni, ezért a Claude-ot az asztali programhoz csatlakoztassa.</p></div><!-- /panel -->
+</div><!-- /os -->
+
+<h2 id="tools">Mire képes a Claude</h2>
+<p>A dokumentumokat a <code>list_documents</code> által adott azonosító, a teljes elérési útjuk vagy a fülük neve azonosítja. Ha nincs megadva, az eszköz az aktív dokumentumon dolgozik.</p>
+<table>
+<thead><tr><th>Eszköz</th><th>Mit csinál</th><th>Kell hozzá az „Allow changes”</th></tr></thead>
+<tbody>
+<tr><td><code>list_documents</code></td><td>A megnyitott fülek: azonosító, név, elérési út, nyelv, mentetlen módosítások, melyik az aktív</td><td></td></tr>
+<tr><td><code>read_document</code></td><td>A szöveg vagy sorok egy tartománya, igény szerint számozva</td><td></td></tr>
+<tr><td><code>get_selection</code></td><td>A kurzor és az összes kijelölés szövege</td><td></td></tr>
+<tr><td><code>search</code></td><td>Találatok az összes vagy egy megnyitott dokumentumban: szöveg vagy regex, kis- és nagybetűk, teljes szó</td><td></td></tr>
+<tr><td><code>open_file</code></td><td>Megnyit egy fájlt, vagy átvált rá</td><td></td></tr>
+<tr><td><code>new_document</code></td><td>Új, névtelen dokumentum, igény szerint szöveggel</td><td></td></tr>
+<tr><td><code>activate_document</code></td><td>Átvált egy fülre</td><td></td></tr>
+<tr><td><code>select_range</code></td><td>Kijelöl egy tartományt, és odagörget, hogy megmutasson Önnek egy helyet</td><td></td></tr>
+<tr><td><code>close_document</code></td><td>Bezár egy fület; mentetlen módosítások esetén a NotepadEX megkérdezi Önt</td><td></td></tr>
+<tr><td><code>list_commands</code></td><td>A menüparancsok a címükkel</td><td></td></tr>
+<tr><td><code>replace_text</code></td><td>Egy pontos szövegrészt cserél le, egyszer vagy mindenhol</td><td>igen</td></tr>
+<tr><td><code>insert_text</code></td><td>Beszúr a kurzornál vagy egy adott sornál és oszlopnál</td><td>igen</td></tr>
+<tr><td><code>replace_selection</code></td><td>Lecseréli a kijelölt szöveget</td><td>igen</td></tr>
+<tr><td><code>set_document_text</code></td><td>Lecseréli a teljes szöveget</td><td>igen</td></tr>
+<tr><td><code>save_document</code></td><td>Ment, vagy egy megadott útvonalra ment</td><td>igen</td></tr>
+<tr><td><code>run_command</code></td><td>Lefuttat egy menüparancsot az aktív dokumentumon</td><td>igen</td></tr>
+</tbody>
+</table>
+<p>A Claude minden szerkesztése egyetlen visszavonási lépés: a <kbd>Ctrl+Z</kbd> visszavonja. Semmi sem kerül a lemezre, amíg a Claude meg nem hívja a <code>save_document</code> eszközt, vagy Ön nem ment.</p>
+
+<h2 id="troubleshooting">Ha nem csatlakozik</h2>
+<ul>
+<li>Ellenőrizze, hogy az oldal szerint be van-e kapcsolva a szerver. A <b>Cannot listen on port</b> azt jelenti, hogy egy másik program vagy egy másik NotepadEX foglalja a portot: válasszon másikat, és frissítse a címet a kliensében.</li>
+<li>A Claude Code-nak ugyanazon a számítógépen kell futnia, mint a NotepadEX-nek.</li>
+<li>A Claude Desktopnál ellenőrizze, hogy a konfigurációban lévő elérési út oda mutat-e, ahová a NotepadEX telepítve van, és a szerkesztés után indítsa újra a Claude Desktopot.</li>
+</ul>

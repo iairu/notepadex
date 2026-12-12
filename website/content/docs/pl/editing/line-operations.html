@@ -1,0 +1,66 @@
+<!--
+title: Działania na liniach i narzędzia tekstowe
+nav: Działania na liniach
+seo: Sortowanie, powielanie, łączenie i konwersja linii
+description: Narzędzia menu Edycja w NotepadEX: sortowanie i usuwanie powtórzeń, przenoszenie i łączenie linii, wielkość liter, komentarze, białe znaki, daty i skróty.
+-->
+<p>Menu Edycja zawiera narzędzia, które zmieniają tekst hurtowo. Większość z nich działa na zaznaczonych liniach lub na całym dokumencie, gdy nic nie jest zaznaczone. Każda zmiana to jeden krok <b>Cofnij</b> (<kbd>Ctrl+Z</kbd>).</p>
+
+<h2>Działania na liniach</h2>
+<p><b>Edycja &gt; Działania na liniach</b>:</p>
+<table>
+<thead><tr><th>Polecenie</th><th>Klawisze</th><th>Co robi</th></tr></thead>
+<tbody>
+<tr><td>Powtórz bieżącą linię</td><td><kbd>Ctrl+D</kbd></td><td>Kopiuje linię lub zaznaczenie pod nią samą</td></tr>
+<tr><td>Przenieś bieżącą linię w górę / w dół</td><td><kbd>Ctrl+Shift+Up</kbd> / <kbd>Down</kbd></td><td>Przenosi linię lub zaznaczone linie</td></tr>
+<tr><td>Podziel linie</td><td><kbd>Ctrl+I</kbd></td><td>Łamie zaznaczone linie na krawędzi ustawionej w <b>Ustawienia &gt; Marginesy i krawędzie</b></td></tr>
+<tr><td>Połącz linie</td><td><kbd>Ctrl+J</kbd></td><td>Łączy zaznaczone linie w jedną</td></tr>
+<tr><td>Wstaw pustą linię nad bieżącą / pod bieżącą</td><td><kbd>Ctrl+Alt+Enter</kbd> / <kbd>Ctrl+Alt+Shift+Enter</kbd></td><td>Dodaje pustą linię bez przesuwania tekstu</td></tr>
+<tr><td>Usuń powtórzone linie</td><td></td><td>Zachowuje pierwsze wystąpienie każdej linii, która pojawia się kilka razy</td></tr>
+<tr><td>Usuń przyległe powtórzone linie</td><td></td><td>Usuwa powtórzenia następujące bezpośrednio po sobie</td></tr>
+<tr><td>Usuń puste linie</td><td></td><td>Jest też wariant dla linii zawierających tylko spacje i tabulatory</td></tr>
+<tr><td>Odwróć kolejność linii, Losowa kolejność linii</td><td></td><td>Odwraca kolejność linii lub je tasuje</td></tr>
+<tr><td>Sortuj linie</td><td></td><td>Rosnąco lub malejąco: leksykograficznie, bez uwzględniania wielkości liter, według ustawień regionalnych, jako liczby całkowite, jako liczby dziesiętne z przecinkiem lub kropką albo według długości</td></tr>
+</tbody>
+</table>
+<p>Przy zaznaczeniu kolumnowym polecenia sortowania sortują linie według tekstu wewnątrz kolumny.</p>
+
+<h2>Wielkość liter</h2>
+<p><b>Edycja &gt; Konwertuj wielkość liter na</b>: WIELKIE LITERY (<kbd>Ctrl+Shift+U</kbd>), małe litery (<kbd>Ctrl+U</kbd>), Jak Nazwy Własne (<kbd>Alt+U</kbd>), Jak w zdaniach (<kbd>Ctrl+Alt+U</kbd>), oDWRÓĆ wIELKOŚĆ lITER i loSoWA WIelKość liTEr. Warianty <i>mieszane</i> zmieniają tylko pierwszą literę każdego słowa lub zdania, a pozostałe litery zostawiają bez zmian.</p>
+
+<h2>Komentarze</h2>
+<p><b>Edycja &gt; Komentarze</b> używa znaczników komentarza języka dokumentu:</p>
+<ul>
+<li><b>Przełącz komentarz liniowy</b> (<kbd>Ctrl+Q</kbd>) dodaje lub usuwa komentarz w zaznaczonych liniach.</li>
+<li><b>Wstaw komentarz liniowy</b> (<kbd>Ctrl+K</kbd>) i <b>Usuń komentarz liniowy</b> (<kbd>Ctrl+Shift+K</kbd>).</li>
+<li><b>Wstaw komentarz blokowy</b> (<kbd>Ctrl+Shift+Q</kbd>) otacza zaznaczenie komentarzem blokowym, na przykład <code>/* */</code>, a <b>Usuń komentarz blokowy</b> go usuwa.</li>
+</ul>
+
+<h2>Białe znaki, wcięcia i znaki końca linii</h2>
+<ul>
+<li><b>Edycja &gt; Działania na białych znakach</b>: usuwanie spacji na końcach linii, na początkach linii lub w obu miejscach, zamiana końców linii na spacje, tabulatorów na spacje oraz spacji na tabulatory (wszystkich lub tylko wiodących).</li>
+<li><b>Edycja &gt; Wcięcie</b>: zwiększenie (<kbd>Tab</kbd>) lub zmniejszenie (<kbd>Shift+Tab</kbd>) wcięcia zaznaczonych linii. Rozmiar wcięcia oraz tabulatory lub spacje ustawia się dla każdego języka w <b>Ustawienia &gt; Wcięcia</b>.</li>
+<li><b>Edycja &gt; Konwersja znaku końca linii</b>: Windows (CR LF), Unix (LF) lub Macintosh (CR). Zobacz <a href="/docs/editing/encodings-and-line-endings/">Kodowania i znaki końca linii</a>.</li>
+</ul>
+
+<h2>Wstawianie i kopiowanie</h2>
+<ul>
+<li><b>Edycja &gt; Wstaw &gt; Data i godzina</b>: krótka, długa lub w formacie ustawionym w <b>Ustawienia &gt; Wiele instancji i data</b>.</li>
+<li><b>Edycja &gt; Kopiuj do schowka</b>: pełna ścieżka bieżącego pliku, jego nazwa lub folder albo nazwy lub ścieżki wszystkich otwartych plików.</li>
+<li><b>Edycja &gt; Wklej specjalnie</b>: wklejanie zawartości schowka w postaci HTML lub RTF oraz kopiowanie, wycinanie i wklejanie tekstu zawierającego znaki NUL.</li>
+<li><b>Edycja &gt; Historia schowka</b> otwiera panel ze skopiowanymi tekstami; kliknij dwukrotnie jeden z nich, aby go wkleić.</li>
+<li><b>Edycja &gt; Tablica znaków</b> otwiera tabelę kodów ASCII; kliknij dwukrotnie znak, aby go wstawić.</li>
+</ul>
+
+<h2>Działania na zaznaczeniu</h2>
+<p><b>Edycja &gt; Z zaznaczenia</b> otwiera plik o zaznaczonej nazwie, otwiera jego folder, wyszukuje zaznaczony tekst w internecie (witrynę wybierzesz w <b>Ustawienia &gt; Wyszukiwarka WWW</b>) lub zaczernia zaznaczenie znakami █ (● z klawiszem <kbd>Shift</kbd>).</p>
+
+<h2>Tylko do odczytu</h2>
+<p><b>Edycja &gt; Read-Only in NotepadEX</b> blokuje zmiany w bieżącym dokumencie lub we wszystkich dokumentach. <b>Atrybut tylko do odczytu w Windows</b> ustawia atrybut pliku na dysku.</p>
+
+<h2>Skróty i kodowania</h2>
+<ul>
+<li><b>Narzędzia &gt; MD5</b>, <b>SHA-1</b>, <b>SHA-256</b> i <b>SHA-512</b> obliczają skrót wpisanego tekstu, plików lub zaznaczenia (kopiowany do schowka).</li>
+<li><b>Wtyczki &gt; MIME Tools</b> koduje i dekoduje Base64, Quoted-printable i adresy URL oraz dekoduje SAML.</li>
+<li><b>Wtyczki &gt; Converter</b> zamienia ASCII na zapis szesnastkowy i z powrotem, a jego panel konwersji pokazuje wartość dziesiętnie, szesnastkowo, ósemkowo, dwójkowo i jako znak.</li>
+</ul>

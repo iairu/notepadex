@@ -1,0 +1,31 @@
+<!--
+title: कोड फ़ॉर्मैट करना
+nav: फ़ॉर्मैटिंग
+seo: Prettier और फ़ॉर्मैटर से कोड फ़ॉर्मैट करें
+description: NotepadEX में Prettier, लैंग्वेज सर्वर या rustfmt, gofmt, black, clang-format जैसे फ़ॉर्मैटर से दस्तावेज़ फ़ॉर्मैट करें, जब चाहें या हर सेव पर।
+-->
+<p><b>एडिट &gt; Format &gt; Format Document</b> पूरी फ़ाइल फ़ॉर्मैट करता है, और <b>Format Selection</b> सिर्फ़ चयन को। <b>Format on Save</b> हर बार सेव करने पर फ़ॉर्मैट करता है। NotepadEX आपके लिए फ़ॉर्मैटर ढूँढ लेता है, जैसे Zed करता है।</p>
+<figure><img src="/docs-img/format-prettier.webp" alt="एक JavaScript फ़ाइल जिसमें एक ऑब्जेक्ट और एक फ़ंक्शन एक ही पंक्ति में हैं, Prettier से फ़ॉर्मैट होने वाली"><figcaption>Prettier से फ़ॉर्मैट होने से पहले एक JavaScript फ़ाइल।</figcaption></figure>
+
+<h2>कौन-सा फ़ॉर्मैटर चलता है</h2>
+<p>डिफ़ॉल्ट रूप से (<code>"formatter": "auto"</code>), NotepadEX इस क्रम में कोशिश करता है:</p>
+<ol>
+<li>जिन भाषाओं को <b>Prettier</b> फ़ॉर्मैट करता है उनके लिए Prettier: JavaScript, TypeScript, JSON, CSS, SCSS, HTML, Markdown, YAML, GraphQL और भी। यह प्रोजेक्ट का अपना Prettier (<code>node_modules/.bin/prettier</code>) या आपके <code>PATH</code> पर मौजूद Prettier इस्तेमाल करता है, या पहली बार npm से इसे इंस्टॉल कर लेता है। प्रोजेक्ट में मौजूद Prettier कॉन्फ़िग फ़ाइल का पालन होता है।</li>
+<li>फ़ाइल का <b>लैंग्वेज सर्वर</b>, अगर वह फ़ॉर्मैट कर सकता है।</li>
+<li>आपके कंप्यूटर पर मिला कोई <b>फ़ॉर्मैटर प्रोग्राम</b>, जैसे rustfmt, gofmt, ruff या black, clang-format, shfmt, stylua या taplo।</li>
+</ol>
+
+<h2>फ़ॉर्मैटर चुनें: settings.json</h2>
+<p>फ़ॉर्मैटिंग Zed का <code>settings.json</code> फ़ॉर्मैट इस्तेमाल करती है, इसलिए Zed के लिए सेट किया गया प्रोजेक्ट जैसा है वैसा ही काम करता है। <b>एडिट &gt; Format &gt; Edit Project Settings</b> प्रोजेक्ट की <code>.zed/settings.json</code> खोलता है, और <b>Edit Global Settings</b> सेटिंग फ़ोल्डर की <code>settings.json</code>। प्रोजेक्ट की फ़ाइल को प्राथमिकता मिलती है।</p>
+<pre><code>{
+  "format_on_save": "on",
+  "formatter": "auto",
+  "languages": {
+    "Python": { "formatter": { "external": { "command": "black", "arguments": ["-q", "-"] } } },
+    "Rust": { "formatter": "language_server" },
+    "TypeScript": { "formatter": "prettier" }
+  }
+}</code></pre>
+<p><code>"formatter"</code> का मान <code>"auto"</code>, <code>"language_server"</code>, <code>"prettier"</code>, कोई बाहरी कमांड (उसे टेक्स्ट स्टैंडर्ड इनपुट पर मिलता है और उसके आर्ग्युमेंट में <code>{buffer_path}</code> फ़ाइल का पाथ होता है), या इनकी सूची हो सकता है, जो एक के बाद एक चलती है।</p>
+<p>फ़ॉर्मैटिंग एक ही undo स्टेप है: <kbd>Ctrl+Z</kbd> उसे वापस ले लेता है।</p>
+<div class="callout"><p>फ़ॉर्मैटिंग के लिए डेस्कटॉप प्रोग्राम चाहिए; वेब ऐप में कोई फ़ॉर्मैटर नहीं है।</p></div>

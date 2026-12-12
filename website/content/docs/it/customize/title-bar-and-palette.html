@@ -1,0 +1,35 @@
+<!--
+title: Barra del titolo e palette dei comandi
+seo: La barra del titolo e la palette dei comandi
+description: Usa la palette dei comandi (Ctrl+Shift+P) per eseguire comandi, aprire impostazioni, andare a righe o simboli e cambiare documento.
+-->
+<p>NotepadEX disegna la propria barra del titolo, con il logo a sinistra, i pulsanti della finestra a destra e la <b>palette dei comandi</b> al centro, come in VS Code e Zed. La palette raggiunge da tastiera ogni comando dei menu, ogni impostazione e ogni documento aperto.</p>
+<figure><img src="/docs-img/title-bar.webp" alt="La barra del titolo di NotepadEX con il logo a sinistra, una casella di ricerca con il nome del file al centro e i pulsanti della finestra a destra"><figcaption>La barra del titolo di NotepadEX.</figcaption></figure>
+
+<h2 id="palette">La palette dei comandi</h2>
+<p>Premi <kbd>Ctrl+Shift+P</kbd> (anche su macOS, dove è il tasto Control), oppure fai clic sulla casella di ricerca nella barra del titolo. Il primo carattere che digiti sceglie cosa fa la palette:</p>
+<table>
+<thead><tr><th>Digita</th><th>Per</th></tr></thead>
+<tbody>
+<tr><td>(testo)</td><td>Passare a un documento aperto per nome</td></tr>
+<tr><td><code>&gt;</code></td><td>Eseguire un comando: ogni voce di menu, entrambi i menu contestuali, il menu dell'area di notifica e ogni impostazione delle Preferenze</td></tr>
+<tr><td><code>:</code></td><td>Andare a una riga (<kbd>Ctrl+G</kbd>)</td></tr>
+<tr><td><code>@</code></td><td>Andare a un simbolo del documento (<a href="/docs/code/outline-and-breadcrumbs/">struttura</a>)</td></tr>
+<tr><td><code>#</code></td><td>Andare a un simbolo del progetto (richiede un <a href="/docs/code/language-servers/">language server</a>)</td></tr>
+<tr><td><code>/</code></td><td>Eseguire uno <a href="/docs/extensions/slash-commands/">slash command</a> di un'estensione</td></tr>
+<tr><td><code>!</code></td><td>Eseguire un <a href="/docs/code/tasks/">task</a></td></tr>
+<tr><td><code>?</code></td><td>Elencare queste modalità</td></tr>
+</tbody>
+</table>
+<p><kbd>Ctrl+Shift+P</kbd> la apre con <code>&gt;</code> già digitato. I comandi sono elencati con il loro percorso nei menu, quindi <code>&gt;view wrap</code> trova <b>View: Word wrap</b>.</p>
+<figure><img src="/docs-img/system-title-bar.webp" alt="La palette dei comandi con syn digitato, che elenca Syntax Highlighting: Toggle, View: Synchronize Vertical Scrolling e altri comandi corrispondenti"><figcaption>I comandi che corrispondono a <code>syn</code>.</figcaption></figure>
+<figure><img src="/docs-img/help-about-palette.webp" alt="La palette dei comandi con help: about digitato, che elenca About NotepadEX, About Notepad++ e About Zed"><figcaption>C'è ogni voce di menu, fino alle finestre Informazioni.</figcaption></figure>
+<p>Le impostazioni sono elencate come <b>Preferences: Pagina: impostazione</b>; sceglierne una apre le Preferenze su quel controllo. Vedi <a href="/docs/customize/preferences/#find">Trovare un'impostazione</a>.</p>
+
+<h2 id="title-bar-page">Preferenze &gt; Title Bar</h2>
+<figure><img src="/docs-img/prefs-title-bar.webp" alt="La pagina Title Bar delle Preferenze con Use the system's title bar e, sotto Command Palette, Disable"><figcaption>Preferenze &gt; Title Bar.</figcaption></figure>
+<ul>
+<li><b>Use the system's title bar</b>: Windows, macOS o il tuo desktop Linux disegnano titolo, cornice e pulsanti al posto di NotepadEX. La palette resta comunque su <kbd>Ctrl+Shift+P</kbd>.</li>
+<li><b>Command Palette: Disable</b>: <kbd>Ctrl+Shift+P</kbd> e la casella di ricerca della barra del titolo non aprono più la palette, e <kbd>Ctrl+Shift+P</kbd> torna a essere <b>Macro &gt; Esegui la macro</b> di Notepad++. Go to Symbol e Slash Commands mantengono i loro elenchi, e ogni comando resta nei menu.</li>
+</ul>
+<p>Trascina la barra del titolo di NotepadEX per spostare la finestra e fai doppio clic per ingrandirla; bordi e angoli della finestra servono a ridimensionarla. Nell'app web, la scheda e la barra degli indirizzi del browser prendono il posto della barra del titolo, e la palette funziona allo stesso modo.</p>

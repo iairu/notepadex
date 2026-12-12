@@ -1,0 +1,43 @@
+<!--
+title: Skróty klawiszowe i okno skrótów
+nav: Skróty klawiszowe
+seo: Skróty klawiszowe i okno Skróty klawiszowe
+description: NotepadEX ma skróty klawiszowe Notepad++. Zmień dowolny z nich w Ustawienia > Skróty klawiszowe, także dla makr, poleceń uruchamiania i klawiszy Scintilli.
+-->
+<p>NotepadEX ma skróty klawiszowe Notepad++, więc Twoje palce już go znają. Jedna zmiana: <kbd>Ctrl+Shift+P</kbd> otwiera <a href="/docs/customize/title-bar-and-palette/">paletę poleceń</a> zamiast odtwarzać makro, chyba że wyłączysz paletę. Każdy skrót można zmienić.</p>
+
+<h2 id="mac">W macOS</h2>
+<div class="os">
+<div data-os="mac" data-label="macOS"><p>Skróty używają klawisza <kbd>Control</kbd>, tak jak zapisano w menu (<kbd>Ctrl+S</kbd> zapisuje), a nie <kbd>Command</kbd>, więc są takie same jak w Windows i Linuksie.</p></div><!-- /panel -->
+<div data-os="windows,linux,web" data-label="Windows, Linux i przeglądarka"><p>Skróty są takie jak w Notepad++. W aplikacji webowej przeglądarka zachowuje kilka klawiszy dla siebie, na przykład w niektórych przeglądarkach <kbd>Ctrl+N</kbd>, <kbd>Ctrl+T</kbd> i <kbd>Ctrl+W</kbd>; do tych poleceń używaj menu lub palety poleceń.</p></div><!-- /panel -->
+</div><!-- /os -->
+
+<h2 id="common">Najczęstsze skróty</h2>
+<table>
+<thead><tr><th>Klawisze</th><th>Polecenie</th></tr></thead>
+<tbody>
+<tr><td><kbd>Ctrl+Shift+P</kbd></td><td>Paleta poleceń</td></tr>
+<tr><td><kbd>Ctrl+N</kbd>, <kbd>Ctrl+O</kbd>, <kbd>Ctrl+S</kbd></td><td>Nowy, Otwórz, Zapisz</td></tr>
+<tr><td><kbd>Ctrl+Tab</kbd></td><td>Następny dokument</td></tr>
+<tr><td><kbd>Ctrl+F</kbd>, <kbd>Ctrl+H</kbd>, <kbd>Ctrl+Shift+F</kbd></td><td>Szukaj, Zamień, Szukaj w plikach</td></tr>
+<tr><td><kbd>F3</kbd>, <kbd>Shift+F3</kbd></td><td>Następne, poprzednie wystąpienie</td></tr>
+<tr><td><kbd>Ctrl+G</kbd></td><td>Przejdź do linii</td></tr>
+<tr><td><kbd>Ctrl+D</kbd></td><td>Powtórz linię lub zaznaczenie</td></tr>
+<tr><td><kbd>Ctrl+L</kbd>, <kbd>Ctrl+Shift+L</kbd></td><td>Wytnij linię, usuń linię</td></tr>
+<tr><td><kbd>Ctrl+Shift+Up</kbd>, <kbd>Ctrl+Shift+Down</kbd></td><td>Przenieś linię w górę, w dół</td></tr>
+<tr><td><kbd>Ctrl+Q</kbd></td><td>Przełącz komentarz</td></tr>
+<tr><td><kbd>Ctrl+Space</kbd></td><td>Uzupełnij słowo lub funkcję</td></tr>
+<tr><td><kbd>Ctrl+F2</kbd>, <kbd>F2</kbd></td><td>Przełącz zakładkę, następna zakładka</td></tr>
+<tr><td><kbd>Alt</kbd>+przeciągnięcie</td><td>Zaznaczenie kolumnowe</td></tr>
+<tr><td><kbd>F11</kbd>, <kbd>F12</kbd></td><td>Pełny ekran, Post-It</td></tr>
+</tbody>
+</table>
+
+<h2 id="mapper">Zmiana skrótu</h2>
+<ol class="steps" data-howto="Zmiana skrótu klawiszowego w NotepadEX">
+<li>Wybierz <b>Ustawienia &gt; Skróty klawiszowe...</b>.</li>
+<li>Wybierz kartę: <b>Menu główne</b>, <b>Makra</b>, <b>Polecenia uruchamiania</b>, <b>Polecenia wtyczek</b> lub <b>Polecenia Scintilli</b> (własne klawisze edytora). Pisz w polu <b>Filtruj</b>, aby znaleźć polecenie.</li>
+<li>Kliknij je dwukrotnie lub zaznacz je i kliknij <b>Zmień</b>. Zaznacz w razie potrzeby <b>Ctrl</b>, <b>Alt</b> i <b>Shift</b>, wybierz klawisz i kliknij <b>OK</b>.</li>
+</ol>
+<p>Skrót używany już przez inne polecenie jest zgłaszany jako konflikt na dole okna. <b>Wyczyść</b> usuwa skrót, a <b>Usuń</b> usuwa makro lub polecenie uruchamiania.</p>
+<p>Skróty są przechowywane w pliku <code>shortcuts.xml</code> w folderze ustawień, w formacie Notepad++, więc możesz skopiować swoje z Notepad++. <b>Uruchom &gt; Validate shortcuts.xml</b> sprawdza plik po ręcznej edycji.</p>

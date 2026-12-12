@@ -1,0 +1,27 @@
+<!--
+title: Lokal historik
+seo: Lokal historik: varje sparning av en fil sparas
+new: 0.2.8
+description: NotepadEX sparar en kopia vid varje sparning, med eller utan git. Bläddra bland versionerna, jämför, återställ eller stäng av lokal historik.
+-->
+<p>Varje gång du sparar en fil behåller NotepadEX en kopia av den, som den lokala historiken i VS Code. Det fungerar för alla filer, oavsett om de finns i git eller inte, så en tidigare version finns kvar även om du aldrig gjorde någon commit.</p>
+<figure><img src="/docs-img/local-history.webp" alt="Listan Local History för en fil, med dess sparade versioner, den nyaste först, och knappar för att jämföra, återställa eller ta bort en"><figcaption>Arkiv &gt; Local History &gt; Show Versions of This File.</figcaption></figure>
+
+<h2>Bläddra bland en fils versioner</h2>
+<ol class="steps" data-howto="Återställ en tidigare version av en fil i NotepadEX">
+<li>Öppna filen och välj <b>Arkiv &gt; Local History &gt; Show Versions of This File…</b>.</li>
+<li>Listan visar de sparade versionerna, den nyaste först, med när var och en sparades.</li>
+<li>Välj en och välj <b>Compare with Document</b> för att se den bredvid dokumentet i <a href="/docs/code/compare/">Jämför</a>, <b>Restore</b> för att lägga tillbaka dess text i dokumentet eller <b>Delete</b> för att ta bort den.</li>
+</ol>
+<p>En återställning är ett steg som du kan ångra med <kbd>Ctrl+Z</kbd>, och dokumentet sparas inte förrän du sparar det.</p>
+<p><b>Arkiv &gt; Local History &gt; Compare with Previous Version</b> går direkt till en jämförelse med versionen före den senast sparade: det snabbaste sättet att se vad du ändrade förra gången.</p>
+
+<h2>Vad som sparas</h2>
+<ul>
+<li>Varje fil behåller sina 50 senaste versioner.</li>
+<li>En sparning inom 10 sekunder efter den föregående ersätter den, så att upprepade sparningar inte tränger ut äldre versioner.</li>
+<li>Filer över 1 MB sparas inte.</li>
+<li>Versionerna ligger i mappen <code>history</code> i inställningsmappen, en mapp per fil.</li>
+</ul>
+<p>För att sluta spara versioner avmarkerar du <b>Arkiv &gt; Local History &gt; Keep Local History</b>. Kommandona finns också i <a href="/docs/customize/title-bar-and-palette/">kommandopaletten</a>: skriv <code>history</code>.</p>
+<div class="callout"><p>Lokal historik kräver inställningsmappen på din dator, så den finns i skrivbordsprogrammet och inte i webbappen.</p></div>

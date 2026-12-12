@@ -1,0 +1,47 @@
+<!--
+title: Bokmärken, markeringar och framhävning
+nav: Bokmärken och framhävning
+seo: Bokmärken, markeringar och smart markering
+description: Bokmärk rader i NotepadEX, markera alla sökträffar, färga ord med fem stilar, se smart markering och förändringshistoriken, och dölj rader.
+-->
+<p>NotepadEX har flera sätt att få platser i ett dokument att sticka ut: bokmärken på rader, färgade markeringar på text, automatisk framhävning av ordet vid markören och förändringshistoriken i marginalen.</p>
+
+<h2>Bokmärken</h2>
+<p>Ett bokmärke är en blå markering i marginalen som du kan hoppa till.</p>
+<table>
+<thead><tr><th>För att</th><th>Använd</th></tr></thead>
+<tbody>
+<tr><td>Sätta eller ta bort ett bokmärke</td><td><kbd>Ctrl+F2</kbd>, eller klicka i bokmärkesmarginalen</td></tr>
+<tr><td>Nästa / föregående bokmärke</td><td><kbd>F2</kbd> / <kbd>Shift+F2</kbd></td></tr>
+<tr><td>Bokmärka varje rad som matchar</td><td><b>Sök &gt; Markera</b> med <b>Bokmärk rad</b> ikryssad</td></tr>
+</tbody>
+</table>
+<p><b>Sök &gt; Bokmärken</b> arbetar också med alla bokmärkta rader på en gång: rensa alla bokmärken, klipp ut, kopiera eller ta bort de bokmärkta raderna, klistra in över dem, ta bort varje rad som <i>inte</i> är bokmärkt, eller invertera bokmärkena. Tillsammans med Markera är det ett snabbt sätt att behålla eller ta bort varje rad som innehåller något visst.</p>
+<figure><img src="/docs-img/bookmarks-symbols.webp" alt="En kort Rust-fil med bokmärken i marginalen, radslutssymboler synliga och OVR i statusfältet för överskrivningsläge"><figcaption>Bokmärken i marginalen.</figcaption></figure>
+
+<h2>Markera alla träffar</h2>
+<p><b>Sök &gt; Markera</b> (<kbd>Ctrl+M</kbd>) öppnar fliken Markera i sökdialogen. Skriv vad du vill hitta, med samma alternativ som för Sök (matcha skiftläge, hela ord, reguljärt uttryck), och klicka på <b>Markera alla</b>. Varje träff får den röda stilen Find Mark. Kryssa i <b>Rensa vid varje sökning</b> för att först rensa tidigare markeringar, och <b>Bokmärk rad</b> för att även bokmärka raderna. <b>Kopiera markerad text</b> kopierar alla träffar.</p>
+
+<h2>Stilar för ord</h2>
+<p>Fem färger markerar ord så länge du behöver dem, till exempel för att följa flera variabler genom en fil.</p>
+<ul>
+<li><b>Sök &gt; Stilsätt alla förekomster</b> färgar varje förekomst av det markerade ordet med stil 1 till 5.</li>
+<li><b>Sök &gt; Stilsätt en förekomst</b> färgar bara markeringen.</li>
+<li><b>Sök &gt; Hoppa nedåt / Hoppa uppåt</b> går till nästa eller föregående text i en stil: <kbd>Ctrl+1</kbd> till <kbd>Ctrl+5</kbd> och <kbd>Ctrl+0</kbd> för stilen Find Mark, med <kbd>Shift</kbd> för att gå uppåt.</li>
+<li><b>Sök &gt; Kopiera stilsatt text</b> kopierar texten i en stil eller i alla.</li>
+<li><b>Sök &gt; Rensa stil</b> tar bort en stil eller alla.</li>
+</ul>
+<p>Redigerarens högerklicksmeny har samma kommandon. Färgerna finns i <b>Inställningar &gt; Stilkonfigurering &gt; Global Styles</b>.</p>
+
+<h2>Smart markering</h2>
+<p>När du markerar ett ord, eller dubbelklickar på det, framhävs alla andra förekomster på skärmen i grönt. <b>Inställningar &gt; Markering</b> bestämmer om funktionen är på, om den matchar skiftläge och bara hela ord eller följer sökdialogens alternativ, och om den även framhäver i den andra vyn. När en språkserver körs framhävs förekomsterna av symbolen vid markören på samma sätt.</p>
+<p>På samma sida slår du på framhävning av den matchande HTML- eller XML-taggen och dess attribut.</p>
+
+<h2>Förändringshistorik</h2>
+<p>Marginalen visar vilka rader du har ändrat sedan filen öppnades: orange för ändringar som inte sparats än, grönt för sparade ändringar. <b>Sök &gt; Förändringshistorik</b> hoppar till nästa eller föregående ändring, eller rensar historiken. Typ av markering ställs in i <b>Inställningar &gt; Marginaler/kantlinjer &gt; Förändringshistorik</b>. För ändringar jämfört med git, se <a href="/docs/code/git/">Git</a>.</p>
+
+<h2>Dölj rader</h2>
+<p><b>Visa &gt; Dölj rader</b> (<kbd>Alt+H</kbd>) döljer de markerade raderna. Två pilar i marginalen markerar platsen; klicka på dem för att visa raderna igen.</p>
+
+<h2>Hitta tecken i ett intervall</h2>
+<p><b>Sök &gt; Hitta tecken i ett intervall</b> hittar tecken efter kod: icke-ASCII-tecken (128 till 255), ASCII-tecken (0 till 127) eller valfritt intervall som du anger. Det är det snabba sättet att hitta ett vilsekommet icke-ASCII-tecken i en fil som inte borde ha något.</p>

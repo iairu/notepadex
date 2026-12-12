@@ -1,0 +1,50 @@
+<!--
+title: Menyinkronkan dokumen terbuka dengan Dropbox
+nav: Sinkronisasi Dropbox
+seo: Sinkronkan dokumen terbuka lewat Dropbox
+description: Tautkan NotepadEX ke Dropbox agar dokumen terbuka ada di setiap perangkat, desktop atau web: apa yang diunggah, cara konflik ditangani, dan cara memutus tautan.
+-->
+<p>Dengan sinkronisasi Dropbox aktif, setiap dokumen yang Anda buka di NotepadEX disimpan di Dropbox Anda dan terbuka di setiap perangkat yang ditautkan ke akun yang sama. Mengetik di desktop, lanjutkan di ponsel lewat aplikasi web, dan teksnya ikut menyusul.</p>
+<figure><img src="/docs-img/dropbox-sync.webp" alt="Jendela Dropbox Sync, sudah ditautkan, dengan tombol Sync now dan Unlink"><figcaption>Jendela Dropbox Sync.</figcaption></figure>
+
+<h2 id="turn-on">Mengaktifkan sinkronisasi Dropbox</h2>
+<ol class="steps" data-howto="Mengaktifkan sinkronisasi Dropbox di NotepadEX">
+<li>Pilih <b>Pengaturan &gt; Dropbox Sync...</b> (atau ketik <code>Dropbox</code> di <a href="/docs/customize/title-bar-and-palette/">palet perintah</a>).</li>
+<li>Klik <b>Link Dropbox...</b>. Dropbox terbuka di peramban Anda dan meminta Anda mengizinkan NotepadEX.</li>
+<li>Izinkan. Jendela itu kemudian menunjukkan berapa banyak dokumen terbuka yang disinkronkan.</li>
+<li>Lakukan hal yang sama di perangkat Anda yang lain, dengan akun Dropbox yang sama.</li>
+</ol>
+<div class="os">
+<div data-os="windows,mac,linux" data-label="Desktop"><p>Halaman Dropbox terbuka di peramban bawaan Anda, dan NotepadEX melanjutkan sendiri setelah Anda mengizinkannya. Jika tidak ada halaman yang terbuka, klik <b>Copy address</b> dan tempelkan ke peramban Anda; jika Dropbox kemudian menampilkan kode, tempelkan ke NotepadEX lalu klik <b>Finish</b>. Tautannya disimpan di <code>sync.json</code> di folder pengaturan, hanya bisa dibaca oleh Anda.</p></div><!-- /panel -->
+<div data-os="web" data-label="Aplikasi web"><p>Aplikasi web menuju ke halaman Dropbox dan kembali ke <code>notepadex.com/app/</code> setelah Anda mengizinkannya. Tautannya disimpan di penyimpanan peramban untuk situs ini.</p></div><!-- /panel -->
+</div><!-- /os -->
+
+<h2 id="what-syncs">Apa yang disinkronkan</h2>
+<ul>
+<li>Membuka dokumen akan mengunggahnya. Menyuntingnya mengunggah teks baru sekitar satu detik setelah tombol terakhir Anda.</li>
+<li><b>Menutup dokumen menghapusnya dari Dropbox</b> dan menutupnya di perangkat lain.</li>
+<li>Keluar dari NotepadEX, menutup peramban, atau memuat ulang halaman tidak sama dengan menutup: dokumen tetap ada di Dropbox dan terbuka lagi lain kali, di sini atau di tempat lain.</li>
+<li>Hanya dokumen yang terbuka yang diunggah. NotepadEX hanya bisa melihat foldernya sendiri, <code>Dropbox/Apps/NotepadEX</code>, dan tidak ada yang lain di akun Anda.</li>
+<li><b>new 1</b> yang kosong dan belum disentuh tidak disinkronkan. Dokumen yang lebih besar dari <b>Largest file to sync</b> (di jendela yang sama, dalam MB) tetap berada di perangkat yang memilikinya.</li>
+<li>Perubahan dari perangkat lain diambil setiap beberapa detik. <b>Sync now</b> mengambilnya saat itu juga.</li>
+</ul>
+
+<h2 id="conflicts">Suntingan di dua perangkat</h2>
+<table>
+<thead><tr><th>Yang terjadi</th><th>Hasilnya</th></tr></thead>
+<tbody>
+<tr><td>Perangkat lain membuka, menyunting, atau mengganti nama dokumen</td><td>Sebuah tab terbuka, teksnya berubah (sebagai satu langkah yang bisa diurungkan), atau namanya berubah</td></tr>
+<tr><td>Perangkat lain menutup dokumen</td><td>Tabnya tertutup. Jika dokumen punya perubahan yang belum disimpan ke berkas di perangkat ini, dokumen tetap terbuka dan berhenti disinkronkan sampai Anda menyuntingnya</td></tr>
+<tr><td>Dokumen yang sama disunting di dua perangkat sebelum keduanya tersinkron</td><td>Tidak ada yang hilang: perangkat yang tersinkron belakangan mempertahankan teksnya dan mendapat teks yang lain sebagai tab bernama <b>name (conflicted copy)</b></td></tr>
+<tr><td>Satu perangkat menutup dokumen yang di perangkat lain punya suntingan belum tersinkron</td><td>Suntingan yang menang dan dokumennya kembali</td></tr>
+<tr><td>Anda sedang luring</td><td>Anda tetap bisa bekerja; semuanya dikirim pada sinkronisasi berikutnya yang berhasil</td></tr>
+<tr><td>Dokumen adalah berkas di komputer ini</td><td>Perangkat lain menerimanya sebagai dokumen tanpa berkas. Suntingan mereka masuk ke sini dan ditulis ke berkas saat Anda menyimpannya</td></tr>
+</tbody>
+</table>
+<div class="callout"><p>Dua perangkat yang mengetik di dokumen yang sama pada saat yang benar-benar bersamaan berakhir dengan salinan konflik: NotepadEX tidak menggabungkan kedua teks. Bandingkan keduanya dengan <a href="/docs/code/compare/">Tampilan &gt; Compare &gt; Compare with Document</a>.</p></div>
+
+<h2 id="unlink">Memutus tautan Dropbox</h2>
+<p>Pilih <b>Pengaturan &gt; Dropbox Sync...</b> lalu klik <b>Unlink</b>. Dokumen tetap terbuka di perangkat ini dan tetap ada di Dropbox Anda; hanya saja tidak lagi disinkronkan. Untuk mencabut akses NotepadEX sepenuhnya, hapus di bawah <b>Connected apps</b> di pengaturan akun Dropbox Anda.</p>
+
+<h2 id="sessions">Jendela dan sesi</h2>
+<p>Dengan sinkronisasi aktif, setiap jendela NotepadEX adalah sebuah sesi di Dropbox, sehingga perangkat lain bisa membuka kumpulan tab yang sama. Lihat <a href="/docs/sync/synced-sessions/">Sesi tersinkron</a>. Jika aplikasi Dropbox bawaan suatu saat tidak bisa menautkan akun lagi, <a href="/docs/sync/own-dropbox-app/">pakai aplikasi Dropbox Anda sendiri</a>.</p>

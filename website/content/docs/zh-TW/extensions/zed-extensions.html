@@ -1,0 +1,47 @@
+<!--
+title: Zed 擴充功能
+seo: 在 NotepadEX 中安裝 Zed 擴充功能
+description: 在 NotepadEX 中用 Extensions Manager 瀏覽並安裝 Zed 擴充功能：主題、程式語言、tree-sitter 文法、語言伺服器、斜線命令等。
+-->
+<p>NotepadEX 可以安裝 <a href="https://zed.dev/extensions" rel="noopener">Zed</a> 的擴充功能，來源是相同的登錄庫，格式也相同。擴充功能提供的大部分功能，在 NotepadEX 中的運作方式都和在 Zed 中一樣。</p>
+<figure><img src="/docs-img/extensions-manager.webp" alt="Extensions Manager 的 Installed 頁籤，列出 Catppuccin、Dracula 和 Ruby，各自下方列出其主題"><figcaption>Extensions Manager。</figcaption></figure>
+
+<h2 id="install">安裝擴充功能</h2>
+<ol class="steps" data-howto="在 NotepadEX 中安裝 Zed 擴充功能">
+<li>選擇 <b>Extensions &gt; Extensions Manager...</b>。</li>
+<li>開啟 <b>Browse</b> 頁籤，在 <b>Search extensions</b> 中輸入名稱，然後按 <kbd>Enter</kbd>。旁邊的下拉式選單（<b>Everything</b>）可以依擴充功能提供的內容篩選清單，例如主題或語言伺服器。</li>
+<li>按一下 <b>Install</b>。安裝完成時，狀態列會顯示提示。</li>
+</ol>
+<p><b>Installed</b> 頁籤會列出你的擴充功能，以及每個擴充功能提供的內容。有新版本時會出現 <b>Update</b>，<b>Disable</b>、<b>Enable</b> 和 <b>Uninstall</b> 則分別用來停用、啟用和解除安裝。外掛選單中的外掛管理，也能在 Notepad++ 的對話方塊中管理同樣的擴充功能。</p>
+
+<h2 id="provides">擴充功能可以提供的內容</h2>
+<table>
+<thead><tr><th>提供的內容</th><th>在 NotepadEX 中</th></tr></thead>
+<tbody>
+<tr><td>主題</td><td>為整個視窗上色；在 <a href="/docs/extensions/themes-and-icon-themes/">Extensions &gt; Theme</a> 中挑選</td></tr>
+<tr><td>圖示主題</td><td>頁籤列、文件清單和資料夾工作區中的檔案與資料夾圖示</td></tr>
+<tr><td>程式語言</td><td>副檔名、註解符號和定位點設定，讓檔案能被正確辨識</td></tr>
+<tr><td>文法</td><td>為擴充功能的程式語言進行<a href="/docs/code/syntax-highlighting/">語法醒目提示</a>的 tree-sitter 文法</td></tr>
+<tr><td>語言伺服器</td><td>由擴充功能找到或下載，並以<a href="/docs/code/language-servers/">語言伺服器</a>的形式啟動</td></tr>
+<tr><td>斜線命令</td><td>從命令選擇區執行；請參閱<a href="/docs/extensions/slash-commands/">斜線命令</a></td></tr>
+<tr><td>情境伺服器</td><td>從 <a href="/docs/integrations/context-servers/">Extensions &gt; Context Servers</a> 啟動的 MCP 伺服器</td></tr>
+<tr><td>偵錯配接器</td><td>供<a href="/docs/code/debugger/">偵錯工具</a>使用</td></tr>
+<tr><td>程式碼片段</td><td>會被讀取並列在 Extensions Manager 中，但目前尚未使用</td></tr>
+</tbody>
+</table>
+
+<h2 id="menu">Extensions 選單</h2>
+<ul>
+<li><b>Extensions Manager...</b>：瀏覽、安裝和管理擴充功能。</li>
+<li><b>Install Dev Extension...</b>：從含有 <code>extension.toml</code> 的資料夾安裝擴充功能，方便試用你正在開發的擴充功能。</li>
+<li><b>Open Extensions Folder</b> 和 <b>Reload Extensions</b>。</li>
+<li><b>Extension Settings</b>：開啟 <code>extension-settings.json</code>，擴充功能的語言伺服器和情境伺服器會以 Zed 的格式從這裡取得設定。</li>
+<li><b>Slash Commands...</b>、<b>Context Servers...</b>、<b>Theme</b>、<b>Icon Theme</b> 和 <b>Debug</b> 子選單。</li>
+</ul>
+<div class="os">
+<div data-os="windows" data-label="Windows"><p>擴充功能安裝在 <code>%APPDATA%\NotepadEX\extensions</code>。</p></div><!-- /panel -->
+<div data-os="mac" data-label="macOS"><p>擴充功能安裝在 <code>~/Library/Application Support/NotepadEX/extensions</code>。</p></div><!-- /panel -->
+<div data-os="linux" data-label="Linux"><p>擴充功能安裝在 <code>~/.config/notepadex/extensions</code>。</p></div><!-- /panel -->
+<div data-os="web" data-label="網頁版"><p>擴充功能只在桌面程式中提供。</p></div><!-- /panel -->
+</div><!-- /os -->
+<div class="callout warn"><p>擴充功能的程式碼在 WebAssembly 沙箱中執行，但它所啟動的語言伺服器、情境伺服器和偵錯工具都是你電腦上的一般程式。請和在 Zed 中一樣，只安裝你信任的作者所提供的擴充功能。</p></div>

@@ -1,0 +1,43 @@
+title: Nedladdningar
+summary: Ladda ner NotepadEX för Windows, macOS och Linux: installationsprogram, portabla paket och SHA-256-kontrollsummor, eller kör webbappen i webbläsaren.
+seotitle: Ladda ner NotepadEX för Windows, macOS och Linux | NotepadEX
+updated: 2026-12-10
+---
+<h1 class="title">Nedladdningar</h1>
+<div class="notice">
+  <p class="label">Aktuell version: {{version}}</p>
+  <p class="actions">{{buttons}}</p>
+  <p class="small">Portabla paket, webbappens paket och SHA-256-kontrollsummorna finns på <a href="{{latest}}">versionssidan för v{{version}}</a>. Den första versionen är inte kodsignerad eller notariserad än, så Windows och macOS frågar en gång innan den öppnas.</p>
+</div>
+
+<h2 class="heading">Alla versioner</h2>
+{{releases}}
+
+<h2 class="heading">Vad en version innehåller</h2>
+<p>Versionerna byggs av GitHub Actions från en versionstagg och publiceras på <a href="{{repo}}/releases">GitHubs sida för releaser</a>. Varje version har en egen sida här med sina filer och sin ändringslista.</p>
+<div class="table-wrap">
+<table>
+  <thead><tr><th>Fil</th><th>Vad den är</th></tr></thead>
+  <tbody>
+    <tr><td><code>NotepadEX-&lt;version&gt;-x64.msi</code></td><td>Installationsprogram för 64-bitars Windows 10 eller senare. Det ersätter en äldre version och kan låta NotepadEX öppna .md- och .txt-filer.</td></tr>
+    <tr><td><code>NotepadEX-&lt;version&gt;-x64.zip</code></td><td>Portabelt paket för 64-bitars Windows 10 eller senare. Packa upp det var som helst och kör programmet som finns i det.</td></tr>
+    <tr><td><code>NotepadEX-&lt;version&gt;-macos-universal.dmg</code>, <code>.zip</code></td><td>macOS-appen för Mac med Apple silicon och Intel. Dra den till Program.</td></tr>
+    <tr><td><code>notepadex_&lt;version&gt;_amd64.deb</code></td><td>Paket för 64-bitars Debian, Ubuntu och deras derivat.</td></tr>
+    <tr><td><code>NotepadEX-&lt;version&gt;-linux-x64.tar.gz</code></td><td>Portabelt paket för 64-bitars Linux med GTK 3.</td></tr>
+    <tr><td><code>NotepadEX-&lt;version&gt;-web.zip</code></td><td>Webbappen som statiska filer, att lägga på din egen server.</td></tr>
+    <tr><td><code>*.sha256</code></td><td>SHA-256-kontrollsumman för varje fil ovan, för att kontrollera nedladdningen.</td></tr>
+    <tr><td>Källkod</td><td>Den taggade källkoden, som zip och tar.gz, från GitHub.</td></tr>
+  </tbody>
+</table>
+</div>
+<p class="muted small">Versioner för 32-bitars x86 och ARM64 finns inte än.</p>
+
+<h2 class="heading" id="web-app">Webbapp</h2>
+<p><a href="/app/">NotepadEX webbapp</a> kör samma program i webbläsaren, utan något att installera. På en telefon eller surfplatta lägger du till den på hemskärmen för att öppna den som en app.</p>
+
+<h2 class="heading" id="build-from-source">Bygg från källkod</h2>
+<p>Du behöver den stabila <a href="https://rustup.rs/">Rust</a>-verktygskedjan. I Windows behövs också MSVC-byggverktygen som <code>rustup</code> erbjuder sig att installera.</p>
+<pre><code>git clone https://github.com/iairu/notepadex
+cd notepadex
+cargo build --release</code></pre>
+<p>Programmet skrivs till <code>target/release/</code>.</p>

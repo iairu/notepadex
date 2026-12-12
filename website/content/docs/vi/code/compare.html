@@ -1,0 +1,35 @@
+<!--
+title: So sánh tệp
+nav: So sánh
+seo: So sánh hai tệp cạnh nhau trong NotepadEX
+description: So sánh tài liệu với tệp đã lưu, tài liệu khác, bảng tạm, một tệp bất kỳ hoặc commit git gần nhất trong NotepadEX, đặt cạnh nhau, tới từng từ thay đổi.
+-->
+<p><b>Xem &gt; Compare</b> hiển thị một tài liệu bên cạnh một văn bản khác, với các dòng được căn thẳng hàng và những chỗ khác nhau được tô màu, giống như chế độ xem diff của Zed và VS Code. Không cần trình cắm nào.</p>
+<figure><img src="/docs-img/compare.webp" alt="Hai tệp Rust đặt cạnh nhau: các dòng bị xóa màu đỏ ở bên trái, các dòng được thêm màu xanh lá ở bên phải, các từ thay đổi được làm nổi bật, và một thước thay đổi ở mép phải"><figcaption>So sánh cạnh nhau với các thay đổi ở mức từ.</figcaption></figure>
+
+<h2>So sánh với cái gì</h2>
+<table>
+<thead><tr><th>Lệnh (Xem &gt; Compare)</th><th>Phía bên kia</th></tr></thead>
+<tbody>
+<tr><td>Compare with Document</td><td>Một tài liệu đang mở khác, chọn từ danh sách; cả hai vẫn cập nhật trực tiếp khi bạn soạn thảo</td></tr>
+<tr><td>Compare with Saved File</td><td>Tệp trên đĩa: những gì bạn đã thay đổi kể từ lần lưu</td></tr>
+<tr><td>Compare with Clipboard</td><td>Văn bản trong bảng tạm</td></tr>
+<tr><td>Compare Selection with Clipboard</td><td>Chỉ phần được chọn, so với bảng tạm</td></tr>
+<tr><td>Compare with File</td><td>Bất kỳ tệp nào bạn chọn</td></tr>
+<tr><td>Compare with Last Commit</td><td>Tệp ở trạng thái của commit git gần nhất (bản máy tính)</td></tr>
+</tbody>
+</table>
+<p>Từ terminal, <code>notepadex --diff old.txt new.txt</code> mở ngay một phép so sánh, nhờ đó bạn cũng có thể dùng NotepadEX làm công cụ diff cho git.</p>
+
+<h2>Đọc và sử dụng kết quả so sánh</h2>
+<ul>
+<li>Văn bản kia nằm bên trái và tài liệu của bạn bên phải; <b>Swap Sides</b> đổi chỗ hai bên.</li>
+<li>Dòng bị xóa có màu đỏ, dòng được thêm màu xanh lá, dòng bị thay đổi xuất hiện ở cả hai bên với các từ thay đổi được làm nổi bật, và các khoảng gạch chéo đánh dấu chỗ một bên không có dòng tương ứng.</li>
+<li><b>Next Change</b> (<kbd>Alt+Down</kbd>) và <b>Previous Change</b> (<kbd>Alt+Up</kbd>) đi qua từng thay đổi; thước bên phải hiển thị tất cả các thay đổi.</li>
+<li>Nhấp vào mũi tên giữa hai cột để chép một thay đổi từ bên kia vào tài liệu của bạn.</li>
+<li><b>Ignore Whitespace</b> và <b>Bỏ qua hoa thường</b> thay đổi những gì được tính là thay đổi.</li>
+<li>Nhấp đúp vào một dòng trong tài liệu của bạn, hoặc nhấn <kbd>Esc</kbd>, để quay lại soạn thảo ngay tại đó; <b>Close Compare</b> kết thúc phép so sánh.</li>
+</ul>
+
+<h2>So sánh với một phiên bản cũ hơn</h2>
+<p><a href="/docs/files/local-history/">Lịch sử cục bộ</a> giữ lại các lần lưu trước đó của mỗi tệp. <b>Tệp &gt; Local History &gt; Compare with Previous Version</b> so sánh tài liệu với lần lưu ngay trước lần lưu gần nhất.</p>

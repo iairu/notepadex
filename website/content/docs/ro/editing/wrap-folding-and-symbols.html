@@ -1,0 +1,63 @@
+<!--
+title: Încadrarea cuvintelor, restrângerea și afișarea
+nav: Încadrare, restrângere și simboluri
+seo: Încadrarea cuvintelor, restrângere și simboluri
+description: Încadrează liniile lungi, restrânge blocuri de cod, afișează spațiile, tabulatoarele și sfârșiturile de linie, mărește textul și schimbă modul ferestrei.
+-->
+<p>Aceste setări schimbă felul în care este afișat un document, nu textul lui: încadrarea liniilor lungi, ascunderea blocurilor prin restrângere, afișarea caracterelor invizibile și potrivirea ferestrei cu lucrul pe care îl faci.</p>
+
+<h2>Încadrarea cuvintelor</h2>
+<p><b>Afișare &gt; Limitează lungimea liniilor (Încadrare cuvânt)</b> sau butonul de încadrare din bara de unelte rupe la marginea ferestrei liniile mai late decât ea. Fișierul nu se schimbă: numerele liniilor rămân aceleași, iar o linie lungă ocupă doar mai multe rânduri pe ecran.</p>
+<ul>
+<li><b>Preferințe &gt; Editare 1 &gt; Limitează linia</b> stabilește unde încep rândurile încadrate: la marginea din stânga (<b>Implicit</b>), sub începutul textului (<b>Aliniat</b>) sau cu o indentare în plus (<b>Indentare</b>).</li>
+<li><b>Afișare &gt; Arată simbolurile &gt; Afișează semnul de întrerupere de linie</b> marchează rândurile care continuă o linie.</li>
+<li><b>Preferințe &gt; Editare 1 &gt; Enable word wrap by default for each document</b> o activează pentru fiecare filă nouă.</li>
+</ul>
+<p>Ca să rupi liniile chiar în fișier, selectează-le și folosește <b>Editare &gt; Operații pentru linii &gt; Întrerupe liniile</b> (<kbd>Ctrl+I</kbd>).</p>
+<figure><img src="/docs-img/word-wrap.webp" alt="Un document al cărui paragraf lung și apel lung de funcție sunt încadrate la marginea ferestrei, cu rândurile încadrate indentate"><figcaption>Încadrarea cuvintelor cu setarea Indentare.</figcaption></figure>
+
+<h2 id="show-symbol">Afișează spațiile, tabulatoarele și sfârșiturile de linie</h2>
+<p><b>Afișare &gt; Arată simbolurile</b>:</p>
+<ul>
+<li><b>Afișează spațiile libere și Tab-urile</b>: puncte pentru spații și săgeți pentru tabulatoare.</li>
+<li><b>Afișează sfârșitul de linie</b>: CR și LF la capătul fiecărei linii.</li>
+<li><b>Afișează caracterele neafișabile</b> și <b>Afișează caracterele de control și sfârșitul de linie Unicode</b>: caractere invizibile, cum ar fi spațiul de lățime zero și codurile de control, ca etichete.</li>
+<li><b>Afișează toate caracterele</b>: toate acestea deodată.</li>
+<li><b>Afișează ghidul de indentare</b>: linii verticale subțiri la fiecare nivel de indentare.</li>
+<li><b>Afișează semnul de întrerupere de linie</b>: marcajul de la capătul rândurilor încadrate.</li>
+</ul>
+<p><b>Preferințe &gt; Editare 2</b> stabilește cum arată spațiile și ce caractere neafișabile sunt arătate, ca etichete sau prin codul lor.</p>
+
+<h2>Restrângerea codului</h2>
+<p>Marginea de restrângere din stânga textului are o casetă la începutul fiecărui bloc: o funcție, o pereche de acolade, un element HTML sau o secțiune indentată. Dă clic pe ea ca să restrângi blocul într-o singură linie și din nou ca să-l extinzi.</p>
+<table>
+<thead><tr><th>Comandă (meniul Afișare)</th><th>Taste</th></tr></thead>
+<tbody>
+<tr><td>Restrânge-le pe toate / Desfășoară-le pe toate</td><td><kbd>Alt+0</kbd> / <kbd>Alt+Shift+0</kbd></td></tr>
+<tr><td>Restrânge / Extinde nivelul curent</td><td><kbd>Ctrl+Alt+F</kbd> / <kbd>Ctrl+Alt+Shift+F</kbd></td></tr>
+<tr><td>Restrânge nivelul 1 până la 8</td><td><kbd>Alt+1</kbd> până la <kbd>Alt+8</kbd></td></tr>
+<tr><td>Extinde nivelul 1 până la 8</td><td><kbd>Alt+Shift+1</kbd> până la <kbd>Alt+Shift+8</kbd></td></tr>
+</tbody>
+</table>
+<p>Zonele de restrângere provin din acolade în limbajele de tip C, din etichete în HTML și XML, din cuvintele de restrângere ale unui <a href="/docs/code/user-defined-languages/">limbaj definit de utilizator</a>, din indentare în Python și YAML și de la serverul de limbaj, când rulează unul. <b>Preferințe &gt; Margini/Chenar/Vârf &gt; Stilul marginilor pliate</b> alege aspectul casetelor: simplu, săgeată, arbore cu cercuri sau arbore cu casete.</p>
+
+<h2>Mărirea</h2>
+<p><kbd>Ctrl</kbd> cu rotița mouse-ului, <kbd>Ctrl+Plus</kbd> și <kbd>Ctrl+Minus</kbd> măresc și micșorează textul; <kbd>Ctrl+0</kbd> (<b>Afișare &gt; Dimensiune &gt; Restabilește scalarea implicită</b>) revine la normal. <b>Synchronize Across Views</b> mărește ambele vizualizări împreună. Mărimea de bază a textului este mărimea fontului din <b>Stil implicit</b>, în <a href="/docs/customize/dark-mode-and-styles/">Configuratorul de stiluri</a>.</p>
+
+<h2>Modurile ferestrei</h2>
+<table>
+<thead><tr><th>Mod</th><th>Taste</th><th>Ce face</th></tr></thead>
+<tbody>
+<tr><td>Comută la modul ecran complet</td><td><kbd>F11</kbd></td><td>Umple ecranul și ascunde bara de titlu</td></tr>
+<tr><td>Post-It</td><td><kbd>F12</kbd></td><td>Ascunde bara de titlu, meniul, bara de unelte, bara de file și bara de stare: rămâne doar textul, ca pe o notiță adezivă</td></tr>
+<tr><td>Modul fără distracție</td><td></td><td>Ecran complet, cu textul într-o coloană la mijloc; lățimea se setează în <b>Preferințe &gt; Margini/Chenar/Vârf &gt; Umplutură</b></td></tr>
+<tr><td>Întotdeauna deasupra</td><td></td><td>Ține NotepadEX deasupra celorlalte ferestre</td></tr>
+</tbody>
+</table>
+<p>Apasă aceeași tastă sau <kbd>Esc</kbd> în modul fără distracție ca să revii.</p>
+
+<h2>Harta documentului și Rezumatul</h2>
+<p><b>Afișare &gt; Harta documentului</b> afișează întregul document în miniatură lângă text, cu partea vizibilă încadrată; dă clic sau trage în ea ca să derulezi. <b>Afișare &gt; Rezumat</b> numără caracterele, cuvintele, liniile și octeții documentului și ai selecției.</p>
+
+<h2>Text de la dreapta la stânga</h2>
+<p><b>Afișare &gt; Text de la dreapta la stânga (RTL)</b> (<kbd>Ctrl+Alt+R</kbd>) și <b>LTR</b> (<kbd>Ctrl+Alt+L</kbd>) setează direcția documentului. Literele arabe și ebraice se afișează, dar formarea lor nu este încă completă.</p>

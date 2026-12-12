@@ -1,0 +1,302 @@
+title: 기능 비교
+summary: NotepadEX를 Notepad++, VS Code, Zed, Sublime Text, Windows 메모장, Obsidian, OneNote, Typora, Logseq와 기능 하나하나 비교했습니다.
+seotitle: NotepadEX와 VS Code, Zed, Obsidian, OneNote 비교
+updated: 2026-12-11
+wide: yes
+---
+<style>
+@font-face{font-family:"Hanken Grotesk";font-style:normal;font-weight:400;font-display:swap;src:url("/fonts/hanken-grotesk-latin-400-normal.woff2") format("woff2")}
+@font-face{font-family:"Hanken Grotesk";font-style:normal;font-weight:500;font-display:swap;src:url("/fonts/hanken-grotesk-latin-500-normal.woff2") format("woff2")}
+@font-face{font-family:"Hanken Grotesk";font-style:normal;font-weight:700;font-display:swap;src:url("/fonts/hanken-grotesk-latin-700-normal.woff2") format("woff2")}
+@font-face{font-family:"Hanken Grotesk";font-style:normal;font-weight:800;font-display:swap;src:url("/fonts/hanken-grotesk-latin-800-normal.woff2") format("woff2")}
+.cmp{color-scheme:light dark;--bg:light-dark(#fff,#1a1a19);--ink:light-dark(#111,#ecebe6);--dim:light-dark(#5b5b57,#a8a7a0);--con:light-dark(#d8d8d4,#34342f);--con2:light-dark(#efefec,#24241f);--line:light-dark(#111,#ecebe6);--y:#ffe600;--yb:light-dark(#fff8b8,#3a3510)}
+.cmp *{box-sizing:border-box;min-width:0}
+.cmp{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Hanken Grotesk",system-ui,sans-serif;overflow-x:clip}
+.cmp .band{padding-block:clamp(24px,4vw,56px);padding-inline:max(5vw,16px)}
+.cmp .wrap{max-width:1240px;margin:0 auto}
+.cmp h1{font-size:clamp(32px,4.4vw,50px);line-height:1.05;letter-spacing:-.02em;margin:0 0 14px;font-weight:800;text-wrap:balance;max-width:26ch}
+.cmp h2{font-size:26px;line-height:1.1;letter-spacing:-.01em;margin:0 0 8px;font-weight:800}
+.cmp h3{font-size:17px;margin:24px 0 8px;font-weight:700}
+.cmp p{margin:0 0 12px;max-width:72ch}
+.cmp a{color:inherit}
+.cmp .proj{display:inline-block;background:var(--y);color:#111;padding:6px 10px;font-size:15px;margin:0 0 14px}
+.cmp .lede{font-size:18px;max-width:80ch}
+.cmp .top{border-top:6px solid var(--line)}
+.cmp .figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(11em,1fr));border-top:1px solid var(--line);border-bottom:1px solid var(--line);margin-top:22px}
+.cmp .fg{padding:14px 16px 14px 0}
+.cmp .fg b{display:block;font-size:clamp(28px,3.4vw,40px);line-height:1;font-weight:800;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.cmp .fg span{display:block;margin-top:6px;font-size:14px;color:var(--dim)}
+.cmp .fg.hi b{background:var(--y);color:#111;display:inline-block;padding:2px 6px}
+.cmp .scroll{overflow-x:auto}
+.cmp .heat{border-collapse:collapse;margin-top:26px;width:100%;font-size:14px}
+.cmp .heat th{font-weight:700;font-size:13px;padding:6px 4px;text-align:center;vertical-align:bottom;line-height:1.2}
+.cmp .heat th.ar{text-align:left;font-weight:500;color:var(--dim);white-space:nowrap;padding-right:12px}
+.cmp .heat td{padding:2px;text-align:center}
+.cmp .heat button{all:unset;cursor:pointer;display:block;font-weight:700;text-align:left;white-space:nowrap;padding:6px 12px 6px 0}
+.cmp .heat button:hover,.cmp .heat button:focus-visible{text-decoration:underline}
+.cmp .heat button:focus-visible{outline:2px solid var(--ink)}
+.cmp .hc{display:block;min-width:52px;height:34px;line-height:34px;font-variant-numeric:tabular-nums;font-size:13px}
+.cmp .heat .ex{background:var(--yb)}
+.cmp .heat th.ex{background:var(--y);color:#111}
+.cmp .heat tr.all td,.cmp .heat tr.all th{border-top:2px solid var(--line);padding-top:6px}
+.cmp .key{display:flex;flex-wrap:wrap;gap:6px 20px;font-size:14px;color:var(--dim);margin-top:12px}
+.cmp .g{display:inline-block;width:14px;height:14px;vertical-align:-2px;flex:none}
+.cmp .g.y{background:var(--ink)}
+.cmp .g.p{background:repeating-linear-gradient(135deg,var(--ink) 0 2px,transparent 2px 6px);box-shadow:inset 0 0 0 1.5px var(--ink)}
+.cmp .g.x{box-shadow:inset 0 0 0 1.5px var(--ink);position:relative}
+.cmp .g.x::after{content:"+";position:absolute;inset:0;font:700 13px/14px system-ui;text-align:center}
+.cmp .g.n{width:10px;height:2px;background:var(--dim);vertical-align:4px;margin-inline:2px}
+.cmp .key .g{margin-right:6px}
+.cmp .ctl{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:8px 0 6px}
+.cmp .ctl button,.cmp .ctl input{font:inherit;font-size:16px;min-height:44px;padding:0 14px;border:1.5px solid var(--ink);background:var(--bg);color:var(--ink);cursor:pointer}
+.cmp .ctl button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.cmp .ctl input{cursor:text;flex:1 1 14em;max-width:22em}
+.cmp .ctl button:focus-visible,.cmp .ctl input:focus-visible{outline:3px solid var(--y);outline-offset:1px}
+.cmp .cnt{font-size:14px;color:var(--dim)}
+.cmp .sec{border-top:6px solid var(--line);margin-top:36px;padding-top:16px}
+.cmp .mx{border-collapse:separate;border-spacing:0;font-size:14px;width:100%}
+.cmp .mx th,.cmp .mx td{border-bottom:1px solid var(--con);padding:8px 8px;vertical-align:top;background:var(--bg)}
+.cmp .mx thead th{position:sticky;top:0;z-index:2;font-size:13px;text-align:left;border-bottom:1.5px solid var(--line);vertical-align:bottom;line-height:1.25}
+.cmp .mx thead th small{display:block;font-weight:400;color:var(--dim);font-size:12.5px}
+.cmp .mx th.f,.cmp .mx td.f{position:sticky;left:0;z-index:1;min-width:13em;max-width:16em;font-weight:700;border-right:1px solid var(--con)}
+.cmp .mx thead th.f{z-index:3}
+.cmp .mx td.c{min-width:8.4em;max-width:11em}
+.cmp .mx .ex{background:var(--yb)}
+.cmp .mx thead th.ex{background:var(--y);color:#111}
+.cmp .mx thead th.ex small{color:#333}
+.cmp .mx tr.cat th{background:var(--con2);text-align:left;font-size:15px;font-weight:800;padding:10px 8px;position:sticky;left:0}
+.cmp .c .g{margin-top:2px}
+.cmp .c em{display:block;font-style:normal;font-size:13px;color:var(--dim);line-height:1.35;margin-top:3px}
+.cmp .mx tbody tr:hover td{background:var(--con2)}
+.cmp .mx tbody tr:hover td.ex{background:var(--yb)}
+.cmp table.gp{border-collapse:collapse;width:100%;font-size:15px}
+.cmp .gp th{text-align:left;font-size:13px;color:var(--dim);font-weight:500;border-bottom:1px solid var(--line);padding:6px 10px 6px 0}
+.cmp .gp td{vertical-align:top;padding:9px 10px 9px 0;border-bottom:1px solid var(--con)}
+.cmp .gp td.f{font-weight:700;width:28%}
+.cmp .gp td.st{white-space:nowrap;width:7em}
+.cmp .gp td.e{width:3.5em;font-variant-numeric:tabular-nums}
+.cmp code{font-size:13px;overflow-wrap:anywhere;color:var(--dim)}
+.cmp .ev{display:block;margin-top:3px}
+.cmp .empty{padding:16px 0;color:var(--dim)}
+.cmp .cols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:28px}
+.cmp .closed{background:var(--con2);padding:16px 18px}
+.cmp .closed li{margin-bottom:6px}
+.cmp .foot{background:var(--con)}
+.cmp .foot p,.cmp .foot li{font-size:15px}
+.cmp .foot ul{padding-left:18px;max-width:82ch}
+@media(max-width:760px){.cmp .cols{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.cmp .mx th.f,.cmp .mx td.f{min-width:9.5em;max-width:10.5em}
+.cmp .mx td.c{min-width:7.2em}
+.cmp table.gp{font-size:14px}
+.cmp .stack thead{display:none}
+.cmp .stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--con)}
+.cmp .stack td{display:block;border:0;padding:2px 0;width:auto!important}}
+[data-theme=night] .cmp{color-scheme:dark}[data-theme=day] .cmp{color-scheme:light}
+.cmp{margin-top:calc(-1 * var(--space-6));margin-bottom:calc(-1 * var(--space-6))}
+.cmp th,.cmp td{font-family:inherit;letter-spacing:normal;text-transform:none;line-height:inherit}
+.cmp .heat th,.cmp .mx thead th{line-height:1.25}
+.cmp li::marker{color:var(--dim)}
+.cmp code{background:none;padding:0;font-family:var(--font-mono)}
+.cmp .band{padding-inline:clamp(16px,3vw,40px)}
+.cmp a:hover{color:var(--ink)}
+@media(max-width:860px){.cmp{margin-top:0;margin-inline:calc(-1 * var(--space-3))}}
+</style>
+<div class="cmp">
+<div class="band top"><div class="wrap">
+<h1 id="top-title">NotepadEX가 VS Code와 Zed를 앞서 1위, 이제 Ollama 에이전트 패널, 연동 기능, 23개 언어 문서까지</h1>
+<p class="lede">Notepad++, Sublime Text와 비교하면 NotepadEX는 거의 모든 것을 갖췄고, 여기에 웹 앱, 명령 팔레트, 언어 서버, Dropbox 동기화까지 있습니다. 이번 주부터는 터미널, 여백의 git 표시와 Git 패널, 나란히 비교 보기, 이동 경로, Zed 확장의 디버그 어댑터를 위한 디버거, WSL 지원, 이미지 뷰어, Markdown 미리 보기, 테스트와 <code>main</code> 옆에 ▶가 붙는 Zed의 작업, Prettier와 포매터 명령, 모든 저장의 로컬 기록, Notepad++의 모든 명령줄 스위치, 그리고 Claude와 다른 AI 에이전트가 열린 문서에서 작업할 수 있는 내장 MCP 서버도 생겼습니다. Zed와 VS Code는 AI 채팅과 자동 완성, SSH와 컨테이너, 더 완전한 디버거와 git에서 여전히 앞서 있습니다. 노트 앱(Obsidian, OneNote, Logseq, Typora)은 종류가 다른 도구입니다. 서식 있는 텍스트, 노트 간 링크, 표 편집은 NotepadEX에 전혀 없는 기능입니다. 새로 추가된 여섯 행은 v0.2.9가 더하는 것을 다룹니다: 검색되는 온라인 문서, 여러 언어로 된 문서, 앱에서 문제 신고, 다른 앱과 서비스 연결, Ollama를 통한 로컬 모델, 새 파일을 만드는 AI. 이제 모두 NotepadEX에 들어 있습니다.</p>
+<div class="figs" id="figs"></div>
+<div class="scroll"><table class="heat" id="heat" aria-label="제품별로 각 영역에서 기본 제공되는 비율"></table></div>
+<div class="key"><span>각 칸: 그 영역의 기능 중 기본 제공되는 비율(일부 지원은 절반, 플러그인은 0으로 계산). 영역을 클릭하면 해당 위치로 이동합니다.</span></div>
+</div></div>
+
+<div class="band" style="padding-top:0"><div class="wrap">
+<section class="sec" id="matrix">
+<h2>전체 비교표</h2>
+<div class="key"><span><i class="g y"></i>기본 제공</span><span><i class="g p"></i>일부 지원</span><span><i class="g x"></i>플러그인 또는 확장으로</span><span><i class="g n"></i>없음</span></div>
+<div class="ctl" role="group" aria-label="필터">
+<button data-k="grp" data-v="" aria-pressed="true">모든 제품</button>
+<button data-k="grp" data-v="code" aria-pressed="false">코드 편집기</button>
+<button data-k="grp" data-v="note" aria-pressed="false">노트 앱</button>
+<button data-k="lack" data-v="1" aria-pressed="false">NotepadEX가 부족한 부분</button>
+<input id="q" type="search" placeholder="기능 검색…" aria-label="기능 검색">
+</div>
+<div class="cnt" id="cnt"></div>
+<div class="scroll" id="mxw" style="max-height:80vh;overflow:auto"><table class="mx" id="mx"></table></div>
+</section>
+
+<section class="sec" id="register">
+<h2>NotepadEX에 아직 부족한 점</h2>
+<p>Notepad++, Zed와 비교해 NotepadEX에 아직 없거나 일부만 만들어진 모든 기능을 상태와 대략적인 작업량과 함께 정리했습니다. S는 하루 이내, M은 며칠, L은 1~3주, XL은 한 달 이상입니다.</p>
+<div class="cols">
+<div><div class="ctl" role="group" aria-label="목록 필터">
+<button data-r="" aria-pressed="true">둘 다</button><button data-r="np" aria-pressed="false">Notepad++</button><button data-r="zed" aria-pressed="false">Zed</button></div>
+<div class="cnt" id="rcnt"></div></div>
+</div>
+<div id="reg"></div>
+</section>
+</div></div>
+
+<div class="band foot"><div class="wrap">
+<h2>왜 이 제품들인지, 어떻게 확인했는지</h2>
+<ul>
+<li><b>Notepad++와 Zed</b>는 NotepadEX가 이식해 오는 두 제품입니다. 이 두 열과 부족한 점 목록은 두 제품과 NotepadEX의 소스 코드를 바탕으로 합니다.</li>
+<li><b>VS Code</b>는 대부분의 사람이 NotepadEX와 견주어 볼 편집기이고, <b>Sublime Text</b>는 네이티브이고 빠르며 유료라는 점에서 성격이 가장 가깝습니다. <b>Windows 메모장</b>에는 이제 탭, Markdown 서식, 표, AI 텍스트 도구가 있습니다.</li>
+<li><b>Obsidian</b>과 <b>OneNote</b>는 가장 잘 알려진 노트 앱입니다. <b>Typora</b>는 Markdown을 시각적으로 쓰는 편집기의 기준이고, <b>Logseq</b>는 링크와 그래프가 있는 오픈 소스 아웃라이너입니다.</li>
+<li>제외한 제품: Notion(파일 편집기가 아닌 웹 데이터베이스), Joplin(여기서는 Obsidian과 비슷함), Cursor 등 VS Code 포크, JetBrains IDE, Vim, Helix, Kate.</li>
+<li>NotepadEX 열은 2026년 12월 11일, PR 146 이후의 <code>develop</code> 소스 코드를 읽고 작성했습니다. v0.2.9의 문서, 연동 기능, Submit Feedback, Ollama 에이전트 패널이 모두 들어갔습니다. 다른 열은 2026년 12월 기준 각 제조사의 릴리스 노트와 문서를 바탕으로 합니다. 화면 낭독기와 플러그인으로만 되는 일부 기능의 표시는 시험 결과가 아니라 최선의 판단입니다.</li>
+<li>버전: VS Code 1.150, Sublime Text build 4213, Zed 1.x, Windows 11용 메모장, Obsidian 1.14, Microsoft 365용 OneNote, Typora 1.14, Logseq 0.10, 그리고 표시된 곳은 2.0 데이터베이스 베타.</li>
+<li>출처: <a href="https://zed.dev/blog/zed-1-0">Zed is 1.0</a>, <a href="https://zed.dev/docs/feedback-and-support">Zed feedback and support</a>, <a href="https://code.visualstudio.com/docs/agent-customization/model-providers">VS Code model providers and local models</a>, <a href="https://obsidian.md/help/translations">Obsidian Help translations</a>, <a href="https://code.visualstudio.com/updates/archive">VS Code release notes</a>, <a href="https://alternativeto.net/news/2026/9/sublime-text-build-4213-brings-python-3-14-support-and-syntax-highlighting-improvements/">Sublime Text build 4213</a>, <a href="https://blogs.windows.com/windows-insider/2026/01/21/notepad-and-paint-updates-begin-rolling-out-to-windows-insiders/">Notepad, January 2026</a>, <a href="https://www.windowslatest.com/2026/01/16/windows-11s-notepad-create-a-table-feature-is-now-available-along-with-ai-streaming-results">Notepad tables</a>, <a href="https://obsidian.md/changelog/2026-02-10-desktop-v1.12.0/">Obsidian 1.12</a>, <a href="https://obsidian.md/changelog/2026-09-29-desktop-v1.14.3/">Obsidian 1.14.3</a>, <a href="https://www.hubsite365.com/en-ww/crm-pages/7-new-features-in-microsoft-onenote-for-2026.htm">OneNote in 2026</a>, <a href="https://support.typora.io/What's-New-1.14/">Typora 1.14</a>, <a href="https://discuss.logseq.com/t/logseq-db-changelog/30013?page=2">Logseq DB changelog</a>.</li>
+</ul>
+</div></div>
+<noscript><p class="band">비교표를 보려면 JavaScript가 필요합니다.</p></noscript>
+</div>
+<script>
+{
+const P=[["ex","NotepadEX","2026년 12월 11일","code"],["np","Notepad++","8.9.9","code"],["zd","Zed","1.x","code"],["vs","VS Code","1.150","code"],["st","Sublime Text","build 4213","code"],["nt","메모장","Windows 11","note"],["ob","Obsidian","1.14","note"],["on","OneNote","Microsoft 365","note"],["ty","Typora","1.14","note"],["lq","Logseq","0.10 / 2.0 beta","note"]];
+const K=P.map(p=>p[0]);
+// codes in product order: ex np zd vs st nt ob on ty lq ; y built in, p partial, x plugin, n none
+const M=[
+["플랫폼과 가격","Windows","yyyyyyyyyy",{}],
+["플랫폼과 가격","macOS","ynyyynyyyy",{np:"Wine을 통해서만",nt:"Windows 전용"}],
+["플랫폼과 가격","Linux","ynyyynynyy",{np:"Wine을 통해서만",on:"웹용 OneNote에서만"}],
+["플랫폼과 가격","브라우저에서 실행","ynnynnnynp",{ex:"notepadex.com의 웹 앱, 설치 가능, 오프라인 동작",vs:"vscode.dev와 github.dev",on:"웹용 OneNote",lq:"웹 데모, 주력은 데스크톱 앱"}],
+["플랫폼과 가격","휴대폰과 태블릿","pnnnnnyyny",{ex:"웹 앱을 휴대폰 홈 화면에 설치"}],
+["플랫폼과 가격","오픈 소스","yyypnnnnny",{ex:"GPL-3.0",np:"GPL-3.0",zd:"GPL-3.0과 AGPL",vs:"Code - OSS는 MIT, Microsoft 빌드는 아님",lq:"AGPL-3.0"}],
+["플랫폼과 가격","무료 사용","yyyypyyyny",{zd:"AI 요금제는 유료",st:"무제한 평가판, 라이선스 US$99",nt:"AI 도구에는 Microsoft 계정 필요",ob:"Sync와 Publish는 유료",on:"Copilot에는 Microsoft 365 필요",ty:"15일 체험 후 US$14.99"}],
+["플랫폼과 가격","Electron이 아닌 네이티브 앱","yyynyynynn",{ex:"Rust와 egui",zd:"Rust, GPU로 그리는 UI",vs:"Electron",ob:"Electron",ty:"Electron",lq:"Electron"}],
+["플랫폼과 가격","포터블, 설치 불필요","yynyynnnnn",{vs:"zip의 포터블 모드"}],
+
+["편집","탭","yyyyyyyppx",{on:"섹션 탭, 한 번에 한 페이지",ty:"창 탭은 macOS에서만",lq:"Tabs 플러그인"}],
+["편집","분할 보기","ppyyynynnp",{ex:"Notepad++처럼 보기 두 개",np:"보기 두 개",lq:"페이지가 오른쪽 사이드바에 열림"}],
+["편집","구문 강조","yyyyynpnpp",{ex:"Notepad++의 92개 언어 전부와 확장 문법",ob:"코드 블록만",ty:"코드 블록만",lq:"코드 블록만"}],
+["편집","다중 커서","yyyyynynnn",{ob:"Alt+클릭"}],
+["편집","열(사각형) 선택","yyyyynnnnn",{}],
+["편집","정규 표현식 찾기와 바꾸기","yyyyynpnyn",{ex:"Boost의 바꾸기 형식: \\U \\L \\E 대소문자 변환과 (?1yes:no) 조건식",nt:"단순 찾기와 바꾸기",ob:"검색에서 정규식 지원, 정규식 바꾸기는 없음"}],
+["편집","파일 또는 노트 전체에서 찾기","yyyyynyyyy",{}],
+["편집","접기","pyyyynypny",{ex:"중괄호, 태그, 들여쓰기 기반, 언어별 접기 없음",ob:"제목과 목록",on:"개요 수준 접기",lq:"블록 접기"}],
+["편집","매크로 기록","yynxynnnnn",{st:"매크로 기록과 저장"}],
+["편집","Vim 키 바인딩","nnyxynynnn",{st:"내장 Vintage 모드",ob:"설정의 Vim 모드"}],
+["편집","맞춤법 검사","xxxxyyyyyy",{ex:"플러그인 관리의 DSpellCheck, Windows 전용, 미검증",np:"DSpellCheck 플러그인, 설치 프로그램이 제안",zd:"맞춤법 검사 언어 서버 확장"}],
+["편집","인코딩과 줄 끝 문자","yypyypnnpn",{ex:"완전한 인코딩 메뉴, 레거시 코드 페이지 감지는 일부",nt:"ANSI, UTF-8, UTF-16",ob:"UTF-8 Markdown만"}],
+["편집","두 파일 비교","yxyypnnnnn",{ex:"보기 > Compare: 단어 단위 변경을 나란히 표시, 다른 문서, 저장된 파일, 클립보드, 마지막 커밋과 비교",np:"ComparePlus 플러그인",zd:"Diff 보기",st:"여백에 Git diff, 전체 diff는 Sublime Merge"}],
+["편집","미니맵 또는 문서 구조","yyyyynnnnn",{}],
+["편집","명령 팔레트","ynyyynynny",{ex:"환경설정의 모든 컨트롤도 찾음"}],
+["편집","커지는 파일 지켜보기(tail -f)","yynnnnnnnn",{}],
+
+["코드 도구","단어와 함수 자동 완성","yyyyynnnnn",{}],
+["코드 도구","언어 서버: 정의, 참조, 이름 바꾸기, 호버","yxyyxnnnnn",{ex:"알려진 서버 70개, Zed처럼 설치, 데스크톱 전용",np:"커뮤니티 LSP 플러그인",st:"LSP 패키지"}],
+["코드 도구","진단과 빠른 수정","yxyyxnnnnn",{ex:"언어 서버를 통해"}],
+["코드 도구","개요 또는 함수 목록","yyyyynynyp",{ex:"함수 목록, 이동 경로, 팔레트의 @, 구문 트리나 언어 서버 기반",ob:"제목 개요",ty:"개요 패널",lq:"페이지 자체가 개요"}],
+["코드 도구","이동 경로","ynyynnnnnn",{ex:"각 보기 위에 경로와 캐럿 주변의 개요 항목"}],
+["코드 도구","서식 지정","yxyyxnnnnn",{ex:"Prettier, settings.json의 포매터 명령, 언어 서버, 저장할 때 서식 지정"}],
+["코드 도구","명령 실행과 빌드 작업","ypyyynnnnn",{ex:"tasks.json, 테스트와 main 옆의 ▶, 실행 메뉴",np:"실행 메뉴",st:"빌드 시스템"}],
+["코드 도구","디버거","pnyynnnnnn",{ex:"Zed 확장의 디버그 어댑터: 중단점, 단계 실행, 호출 스택, 변수"}],
+["코드 도구","통합 터미널","yxyyxnnnnn",{ex:"보기 > Terminal: 의사 터미널(Windows에서는 ConPTY)에서 실행되는 내 셸, 색상과 전체 화면 프로그램 지원, 데스크톱 전용",np:"NppExec 콘솔",st:"Terminus 패키지"}],
+["코드 도구","Git","pnyypnxnnp",{ex:"여백의 변경 줄, 상태 표시줄의 브랜치, 스테이지, 커밋, 풀, 푸시를 하는 Git 패널, 파일의 diff, blame, 기록. 브랜치 선택기와 병합 도구는 없음",st:"여백 diff와 상태, 나머지는 Sublime Merge",ob:"Obsidian Git 플러그인",lq:"선택형 자동 커밋"}],
+["코드 도구","원격 개발(SSH, 컨테이너)","pnyynnnnnn",{ex:"WSL만: git, 언어 서버, 셸이 배포판 안에서 실행, SSH와 컨테이너는 없음"}],
+
+["AI","입력 중 자동 완성","nnyynnxnnn",{zd:"Edit predictions",vs:"GitHub Copilot",ob:"커뮤니티 플러그인"}],
+["AI","채팅과 에이전트","ynyynnxynx",{ex:"Zed에서 가져온 에이전트 패널이 로컬 Ollama 모델로 동작하며, 변경마다 허용하거나 거부합니다. MCP 서버로 Claude 등 다른 에이전트도 열린 문서에서 작업할 수 있습니다",zd:"에이전트 패널과 외부 에이전트",vs:"Copilot 에이전트 모드",on:"OneNote의 Copilot"}],
+["AI","텍스트 다시 쓰기와 요약","ynyynyxynx",{ex:"Edit > Inline Assist(Ctrl+Shift+I)가 선택 영역을 다시 쓰고 변경을 diff로 보여 줍니다",nt:"쓰기, 다시 쓰기, 요약",on:"Copilot"}],
+["AI","로컬 모델(Ollama)","yxyyxpxnnx",{ex:"에이전트 패널과 Inline Assist는 로컬 Ollama 모델로 동작합니다",np:"서드파티 AI 플러그인",zd:"모델 제공자로 Ollama와 LM Studio",vs:"Manage Models로 Ollama 사용",st:"서드파티 패키지",nt:"Copilot+ PC의 온디바이스 모델, 모델 선택 불가",ob:"커뮤니티 플러그인",lq:"플러그인"}],
+["AI","AI가 새 파일 만들기","ynyynnxnnn",{ex:"에이전트 패널은 허용하면 파일을 만들고 편집합니다. MCP 에이전트에는 create_file 도구가 있습니다",zd:"에이전트가 파일을 만들고 편집",vs:"에이전트 모드가 파일을 만들고 편집",ob:"커뮤니티 플러그인"}],
+
+["노트와 문서","서식 있는 텍스트 또는 실시간 Markdown","nnnnnpyyyy",{nt:"도구 모음이 있는 Markdown 서식",ob:"Live Preview",ty:"매끄러운 WYSIWYG Markdown"}],
+["노트와 문서","Markdown 미리 보기","yxyyxyynyy",{ex:"실시간 미리 보기 패널, 데스크톱과 웹 앱, 작업 체크 상자 체크 가능, 이미지와 수식은 없음",np:"MarkdownViewer++ 플러그인",zd:"미리 보기 탭",vs:"미리 보기 탭"}],
+["노트와 문서","표","nnnnnyyyyy",{nt:"2026년 1월부터 표 삽입",ob:"Live Preview에서 표 편집",lq:"2.0에서 태그된 블록의 표 보기"}],
+["노트와 문서","문서 안의 이미지","pnpppnyyyy",{ex:"확대/축소가 되는 이미지 뷰어 탭, SVG 포함",zd:"이미지 뷰어 탭",vs:"이미지 뷰어 탭",st:"이미지 뷰어 탭"}],
+["노트와 문서","수식과 다이어그램","nnppnnypyp",{zd:"Markdown 미리 보기에서 Mermaid",vs:"미리 보기에서 수식, Mermaid는 확장으로",ob:"LaTeX와 Mermaid",on:"수식 편집기와 잉크 수식",ty:"MathJax 4와 Mermaid 11",lq:"LaTeX, 다이어그램은 플러그인으로"}],
+["노트와 문서","노트 간 링크와 백링크","nnnnnnypny",{on:"[[Page]] 링크, 백링크 없음"}],
+["노트와 문서","그래프 보기","nnnnnnynny",{}],
+["노트와 문서","태그, 속성, 쿼리","nnnnnnypny",{ob:"속성과 Bases(데이터베이스 보기)",on:"노트 태그와 태그 요약",lq:"태그, 속성, 쿼리"}],
+["노트와 문서","데일리 노트와 템플릿","nnnnnnyyny",{on:"페이지 템플릿",lq:"저널"}],
+["노트와 문서","캔버스 또는 자유형 페이지","nnnnnnyynp",{ob:"Canvas",on:"모든 페이지가 자유형",lq:"파일 기반 버전의 화이트보드"}],
+["노트와 문서","잉크, 오디오 녹음, OCR","nnnnnnxynn",{on:"펜과 잉크 재생, 오디오, 그림 속 텍스트"}],
+["노트와 문서","웹 클리퍼","nnnnnnyynn",{}],
+["노트와 문서","인쇄 또는 PDF로 내보내기","pynxxyyyyy",{ex:"브라우저의 인쇄 페이지, NppExport로 HTML과 RTF",np:"네이티브 인쇄와 NppExport",ty:"PDF, HTML, Word 등"}],
+
+["파일, 동기화, 기록","폴더 또는 프로젝트 트리","yyyyynyyyp",{ex:"폴더를 작업 영역으로와 프로젝트 패널",on:"전자 필기장과 섹션",lq:"모든 페이지 목록"}],
+["파일, 동기화, 기록","트리에서 만들기, 이름 바꾸기, 삭제","ynyyynyyyy",{ex:"폴더를 작업 영역으로: 새 파일이나 폴더, 이름 바꾸기, 휴지통으로 삭제, git 색",np:"폴더를 작업 영역으로는 둘러보기만"}],
+["파일, 동기화, 기록","실행 사이에 저장하지 않은 작업 유지","yyyyyyyypy",{ty:"자동 저장은 설정 항목"}],
+["파일, 동기화, 기록","여러 기기에서 문서 동기화","pnnnnnyynp",{ex:"Dropbox: 열린 문서, 데스크톱과 웹",vs:"Settings Sync만",ob:"Obsidian Sync(유료) 또는 아무 폴더 동기화",on:"OneDrive",lq:"2.0 베타에서 동기화"}],
+["파일, 동기화, 기록","실시간 공동 작업","nnyxnnnynp",{zd:"공유 프로젝트와 채널",vs:"Live Share 확장",on:"공유 전자 필기장",lq:"2.0 베타에서"}],
+["파일, 동기화, 기록","버전 기록","ynpynnyypp",{ex:"모든 저장의 로컬 기록(비교, 복원), 그리고 git: 마지막 커밋 이후 변경, 파일 기록과 blame",zd:"git을 통해",vs:"타임라인 로컬 기록",ob:"파일 복구, Sync가 버전 보관",on:"페이지 버전",ty:"운영 체제 기능으로",lq:"git 또는 동기화를 통해"}],
+["파일, 동기화, 기록","암호화된 노트","nxnnnnpynp",{np:"NppCrypt 플러그인",ob:"Sync는 종단 간 암호화",on:"암호로 보호된 섹션",lq:"2.0에서 암호화된 동기화"}],
+
+["사용자 지정과 접근성","테마","yyyyypypyy",{nt:"밝은 테마와 어두운 테마",on:"밝은 테마와 어두운 테마"}],
+["사용자 지정과 접근성","플러그인 또는 확장","yyyyynyppy",{ex:"Windows에서 플러그인 관리와 함께 Notepad++ DLL 플러그인, Zed 확장: 테마, 아이콘 테마, 언어, 스니펫, 언어 서버, 슬래시 명령, MCP 컨텍스트 서버, 디버그 어댑터(9종 전부)",on:"COM 추가 기능, Windows 데스크톱 전용",ty:"테마와 CSS만"}],
+["사용자 지정과 접근성","단축키 변경","yyyyynynpy",{ty:"설정 파일을 통해"}],
+["사용자 지정과 접근성","번역된 인터페이스","yynynyyyyy",{ex:"약 90개 언어, Notepad++의 번역",zd:"영어만",st:"영어만"}],
+["사용자 지정과 접근성","화면 낭독기","pypynypypp",{ex:"편집기가 화면의 줄을 노출"}],
+["사용자 지정과 접근성","시스템 트레이 아이콘","yynnnnnnnn",{}],
+["사용자 지정과 접근성","명령줄 옵션","yyyyynynpn",{ex:"Notepad++의 모든 스위치와 --diff",ob:"1.12부터 CLI"}],
+
+["도움말과 연동","검색되는 온라인 문서","yyyyppyyyy",{ex:"notepadex.com/docs: 검색, 플랫폼 선택, 스크린샷을 갖춘 70페이지, 영어 먼저, 번역은 이어서",np:"npp-user-manual.org",st:"검색 상자 없는 참조 페이지",nt:"Microsoft 지원 문서"}],
+["도움말과 연동","여러 언어로 된 문서","ynnnnyyypn",{ex:"영어와 22개 번역",np:"영어만",zd:"영어만",vs:"영어만, 인터페이스는 번역됨",nt:"여러 언어로 된 Microsoft 지원",ob:"커뮤니티가 번역한 도움말",on:"여러 언어로 된 Microsoft 지원",ty:"영어와 중국어"}],
+["도움말과 연동","앱에서 문제 신고","ynyynynynn",{ex:"? > Submit Feedback...이 버전이 채워진 새 GitHub 이슈를 열고, GitHub 이슈가 지원 창구",np:"보고서에 붙여 넣는 디버그 정보",zd:"Help > File Bug Report",vs:"Help > Report Issue",nt:"Feedback Hub를 통해 피드백 보내기",on:"Help > Feedback"}],
+["도움말과 연동","다른 앱과 서비스 연결","ynyynnxynx",{ex:"환경설정 > Integrations: Claude와 다른 MCP 클라이언트 7개, GitHub Gist, Slack, Discord, Mattermost, Google Chat 웹훅, Dropbox, 확장 컨텍스트 서버",zd:"MCP 컨텍스트 서버, AI 제공자, git 호스트",vs:"MCP 서버와 확장",ob:"커뮤니티 플러그인",on:"Outlook, Teams, Power Automate",lq:"플러그인"}],
+];
+const R=M.map(([a,f,c,n],i)=>({i,a,f,c:[...c],n}));
+const cats=[...new Set(R.map(r=>r.a))];
+const W={y:1,p:.5,x:0,n:0},GL={y:"기본 제공",p:"일부 지원",x:"플러그인 또는 확장",n:"없음"};
+const esc=t=>String(t).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const slug=s=>"c-"+s.toLowerCase().replace(/[^\p{L}\p{M}\p{N}]+/gu,"-");
+const score=(rs,j)=>rs.reduce((t,r)=>t+W[r.c[j]],0)/rs.length;
+// figures
+const tot=K.map((_,j)=>score(R,j));
+const rank=[...tot].sort((a,b)=>b-a).indexOf(tot[0])+1;
+const lacks=R.filter(r=>r.c[0]!=="y"&&r.c.some((v,j)=>j&&v==="y")).length;
+const nr=R.filter(r=>r.a==="노트와 문서"),notesOnly=nr.filter(r=>r.c[0]==="n").length;
+document.getElementById("figs").innerHTML=[
+ ["hi",`${Math.round(tot[0]*100)}%`,"NotepadEX가 기본 제공하는 전체 기능의 비율"],
+ ["",`10개 중 ${rank}위`,"그 기준으로 본 순위"],
+ ["",R.length,cats.length+"개 영역에서 비교한 기능 수"],
+ ["",lacks,"다른 제품에는 있고 NotepadEX에는 없는 기능"],
+ ["",`${nr.length}개 중 ${notesOnly}개`,"NotepadEX에 전혀 없는 노트와 문서 기능"]
+].map(([c,b,s])=>`<div class="fg ${c}"><b>${b}</b><span>${s}</span></div>`).join("");
+// heat grid
+const shade=v=>`background:color-mix(in srgb,var(--ink) ${Math.round(v*78)}%,transparent);color:${v>.55?"var(--bg)":"var(--ink)"}`;
+const hrow=(lab,rs,cls,btn)=>`<tr class="${cls}"><th class="ar" scope="row">${btn?`<button data-cat="${esc(lab)}">${esc(lab)}</button>`:esc(lab)}</th>`+K.map((k,j)=>{const v=score(rs,j);return `<td class="${k==="ex"?"ex":""}"><span class="hc" style="${shade(v)}" title="${esc(P[j][1])}: ${Math.round(v*100)}%">${Math.round(v*100)}</span></td>`}).join("")+`</tr>`;
+document.getElementById("heat").innerHTML=`<thead><tr><th class="ar">영역</th>${P.map(p=>`<th class="${p[0]==="ex"?"ex":""}">${esc(p[1])}</th>`).join("")}</tr></thead><tbody>`+
+ cats.map(c=>hrow(c,R.filter(r=>r.a===c),"",1)).join("")+hrow("모든 기능",R,"all",0)+`</tbody>`;
+// matrix
+const F={grp:"",lack:"",q:""};
+const mx=document.getElementById("mx"),cnt=document.getElementById("cnt");
+const render=()=>{
+ const cols=P.map((p,j)=>j).filter(j=>!F.grp||j===0||P[j][3]===F.grp);
+ const q=F.q.toLowerCase();
+ const vis=R.filter(r=>(!F.lack||(r.c[0]!=="y"&&r.c.some((v,j)=>j&&v==="y")))&&(!q||(r.a+" "+r.f+" "+Object.values(r.n).join(" ")).toLowerCase().includes(q)));
+ cnt.textContent=`기능 ${R.length}개 중 ${vis.length}개, 제품 ${cols.length}개`;
+ let h=`<thead><tr><th class="f">기능</th>${cols.map(j=>`<th class="${K[j]==="ex"?"ex":""}">${esc(P[j][1])}<small>${esc(P[j][2])}</small></th>`).join("")}</tr></thead><tbody>`;
+ for(const c of cats){const rs=vis.filter(r=>r.a===c);if(!rs.length)continue;
+  h+=`<tr class="cat" id="${slug(c)}"><th colspan="${cols.length+1}">${esc(c)}</th></tr>`+rs.map(r=>`<tr><td class="f">${esc(r.f)}</td>${cols.map(j=>{const v=r.c[j],n=r.n[K[j]];return `<td class="c ${K[j]==="ex"?"ex":""}"><i class="g ${v}" role="img" aria-label="${GL[v]}" title="${GL[v]}"></i>${n?`<em>${esc(n)}</em>`:""}</td>`}).join("")}</tr>`).join("");}
+ mx.innerHTML=h+`</tbody>`+(vis.length?"":"");
+ if(!vis.length)mx.innerHTML=`<tbody><tr><td class="empty">일치하는 항목이 없습니다. 검색어나 필터를 지우세요.</td></tr></tbody>`;
+};
+const btns=[...document.querySelectorAll("#matrix .ctl button")];
+const sync=()=>btns.forEach(b=>b.setAttribute("aria-pressed",String(F[b.dataset.k]===b.dataset.v)));
+btns.forEach(b=>b.addEventListener("click",()=>{const k=b.dataset.k;F[k]=(k==="lack"&&F.lack)?"":b.dataset.v;sync();render()}));
+document.getElementById("q").addEventListener("input",e=>{F.q=e.target.value;render()});
+document.querySelectorAll("#heat button").forEach(b=>b.addEventListener("click",()=>{F.grp="";F.lack="";F.q="";document.getElementById("q").value="";sync();render();
+ const t=document.getElementById(slug(b.dataset.cat)),w=document.getElementById("mxw");
+ document.getElementById("matrix").scrollIntoView({behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth"});
+ if(t)w.scrollTop=t.offsetTop-40}));
+sync();render();
+
+// gap register, carried over and updated for PRs 72 to 77
+const D=[["np", "설정과 보존", "세션이 텍스트, 캐럿, 인코딩만 보관", "p", "M", "완전한 세션은 책갈피, 접기, 언어, 스크롤 위치, 선택 영역, 탭이 있는 보기, 읽기 전용 상태도 보관합니다. NotepadEX는 이름, 텍스트, 인코딩, 줄 끝 문자, 수정 여부, 캐럿을 보관합니다.", ""], ["np", "환경설정 페이지", "기타: 반영되지 않는 옵션", "s", "S", "저장은 되지만 효과가 없는 옵션: 렌더링 기술(GDI/DirectWrite), 종료할 때 자동 업데이트, 모든 소리 끄기(NotepadEX는 소리를 내지 않음). 트레이 동작은 이제 동작합니다.", ""], ["np", "파일", "인쇄", "p", "M", "브라우저에서 인쇄 페이지를 엽니다. 이제 색상 모드, 머리글/바닥글 글꼴, 페이지 번호를 지원합니다. 네이티브 인쇄 대화 상자나 프린터 선택은 없으며, 지금 인쇄는 인쇄와 똑같이 동작합니다.", ""], ["np", "파일", "저장 확인", "p", "S", "예 / 아니요 / 취소만 있습니다. Notepad++ 대화 상자(IDD_DOSAVEORNOTBOX)는 여러 문서를 닫을 때 모두 예와 모두 아니요를 더합니다.", ""], ["np", "편집과 편집기", "현지 시각으로 날짜와 시간 삽입", "p", "S", "UTC를 씁니다.", ""], ["np", "편집과 편집기", "오른쪽에서 왼쪽으로 쓰는 문자와 복합 문자", "p", "M", "RTL은 줄 전체의 그리기를 뒤집기 때문에 라틴 문자 단어가 거꾸로 읽히고, 아랍어와 히브리어 번역은 왼쪽에서 오른쪽으로 배치됩니다. egui가 복합 셰이핑을 하지 않으므로 아랍어와 인도계 문자는 셰이핑되지 않습니다.", ""], ["np", "편집과 편집기", "전각 문자(CJK)와 IME 조합", "p", "M", "한 칸보다 넓은 문자는 정렬되지 않으며, IME 텍스트는 확정된 뒤에만 표시되고 조합 중 밑줄도 없습니다.", ""], ["np", "편집과 편집기", "스타일 설정의 편집기 글꼴", "s", "S", "글꼴 이름은 테마에 저장되지만, 편집기는 항상 내장 고정폭 글꼴로 그립니다.", ""], ["np", "찾기", "Boost와 같은 정규 표현식", "p", "M", "Boost 대신 fancy-regex를 씁니다. 바꾸기는 이제 Boost의 형식(\\U \\L \\E \\u \\l, (?1yes:no) 조건식)을 받아들이지만, \\Q...\\E나 소유 클래스처럼 Boost에만 있는 일부 검색 문법은 다릅니다.", ""], ["np", "보기와 패널", "도킹 관리자", "p", "S", "패널, 터미널, 찾기 결과가 이제 어느 쪽에든 도킹되고, 독립된 창으로 떠 있으며, 캡션을 끌어서(또는 ▾ 메뉴로) 옮길 수 있습니다. 같은 쪽에 도킹된 패널은 탭으로 자리를 나눠 씁니다. Notepad++ 플러그인 패널은 여전히 자체 도킹을 쓰며, 한 도킹 영역에 패널 두 개를 나란히 둘 수는 없습니다.", ""], ["np", "보기와 패널", "함수 목록 파서", "p", "L", "함수 목록은 이제 tree-sitter 개요(27개 언어), 그다음 언어 서버 심볼, 그다음 간단한 휴리스틱을 씁니다. functionList/*.xml 파서, 클래스 트리, 언어별 규칙은 쓰지 않습니다.", ""], ["np", "보기와 패널", "폴더를 작업 영역으로", "p", "M", "이제 컨텍스트 메뉴에 경로 복사, 파일 이름 복사, Open Terminal Here, Reveal in File Manager와 새로 만들기, 이름 바꾸기, 삭제가 있습니다. 모두 제거, 여기서 파일에서 찾기, 현재 파일 찾기, 모두 접기/펼치기, 폴더 변경 감시는 없습니다.", ""], ["np", "보기와 패널", "언어별 접기", "p", "L", "접기는 중괄호, 태그, UDL 키워드, 들여쓰기로 정해집니다. 렉서 기반 접기(주석, #region, begin/end와 end 키워드 언어, SQL, 접기 스타일)는 없습니다.", ""], ["np", "보기와 패널", "독립된 창으로서의 대화 상자", "p", "L", "모든 대화 상자가 별도의 OS 창이 아니라 주 창 안에 떠 있습니다.", ""], ["np", "인코딩", "인코딩 감지", "p", "M", "BOM, 올바른 UTF-8, 그리고(자동 감지를 켜면) BOM 없는 UTF-16을 인식합니다. 그 밖의 것은 Windows-1252로 읽는 ANSI로 열립니다. 다른 코드 페이지의 문자 집합 감지는 없으며, ANSI가 시스템 코드 페이지를 따르지 않습니다.", ""], ["np", "인코딩", "ISO 8859-10", "s", "S", "메뉴 항목에 처리기가 없어 \"not implemented yet\"이라고 알립니다.", ""], ["np", "언어", "웹 앱의 문법", "p", "M", "웹 앱에는 핵심 문법 31개가 있습니다. Ada, C#, Swift, SQL 등 데스크톱 전용 문법은 웹 앱에서 일반 텍스트로 표시됩니다.", ""], ["np", "플러그인", "Notepad++ 플러그인 API", "p", "M", "Windows에서 플러그인 DLL이 로드됩니다: NppData, 플러그인 메뉴 항목, NPPM_과 SCI_ 메시지, SCN_MODIFIED와 SCN_CHARADDED, 플러그인 표시기와 마커, 도킹된 플러그인 패널, 도구 모음 아이콘, 플러그인 관리의 nppPluginList. 실제 플러그인으로 시험한 결과: JSON Viewer, XML Tools, ComparePlus는 동작하고, NppExec는 콘솔을 열며, HexEditor는 아무것도 보여 주지 않습니다(NotepadEX에 없는 Scintilla 창 위에 그리기 때문). 아직 안 되는 것: 주석은 보관되지만 그려지지 않고, 마커 이미지는 상자로 그려지며, 메뉴와 툴팁이 도킹된 패널 아래에 가려질 수 있고, 도킹 크기가 기억되지 않습니다.", ""], ["np", "플러그인", "NppExport 서식 있는 클립보드", "p", "S", "Copy RTF, Copy HTML, Copy all formats는 RTF나 HTML 소스를 서식 있는 텍스트가 아니라 일반 텍스트로 클립보드에 넣습니다.", ""], ["zed", "언어 서버", "언어 서버가 없는 언어", "m", "L", "Notepad++ 언어 중 40개는 아직 알려진 서버가 없습니다: Batch, Visual Basic, Tcl, NSIS, AutoIt, Inno Setup, PureBasic, SAS, ini와 properties 파일, 그리고 서버가 존재하지 않는 Intel HEX, NFO, Diff 같은 데이터 형식.", ""], ["zed", "언어 서버", "처음부터 끝까지 검증되지 않은 서버 다운로드", "p", "S", "이제 서버는 zedex처럼 설치됩니다: GitHub 릴리스 다운로드, npm 서버를 위한 전용 Node.js LTS, 툴체인 설치(53개는 툴체인 불필요). GitHub 릴리스 다운로드는 아직 실제 컴퓨터에서 시험하지 않았습니다.", ""], ["zed", "언어 서버", "웹 앱의 언어 서버", "m", "L", "nex-lsp는 데스크톱 전용이라 웹 앱에는 언어 서버 기능이 하나도 없습니다.", ""], ["zed", "확장", "9가지 종류 너머의 확장 세부 사항", "p", "M", "Wasm 코드를 포함해 9가지 종류의 확장 기여가 모두 동작합니다: 테마, 아이콘 테마, 언어, 문법, 언어 서버, 스니펫, 슬래시 명령, MCP 컨텍스트 서버, 디버그 어댑터. 아직 안 되는 것: 확장 Wasm의 자동 완성과 심볼 라벨, 디버그 어댑터 스키마와 로케이터, 웹 앱의 확장.", ""], ["zed", "편집", "위나 아래에 커서 추가", "m", "S", "다중 캐럿(Ctrl+클릭, 다중 선택 전체/다음, 열 모드)은 있지만 위/아래에 커서를 추가하는 명령은 없습니다.", ""], ["zed", "편집", "괄호 색 구분과 언어 설정의 자동 짝", "m", "S", "무지개 괄호가 없고, 언어 config.toml의 brackets/autoclose 규칙도 없습니다.", ""], ["zed", "편집", "열 위치에서의 소프트 줄바꿈과 줄바꿈 안내선", "p", "S", "자동 줄바꿈은 창 가장자리만 따릅니다.", ""], ["zed", "편집", "EditorConfig", "m", "S", ".editorconfig를 읽지 않습니다.", ""], ["zed", "편집", "Vim과 Helix 모드", "m", "L", "모달 편집이 없습니다.", ""], ["zed", "편집", "기본 키맵과 키맵 편집기", "p", "M", "단축키 설정에서 Notepad++ 단축키를 편집합니다. VS Code, JetBrains, Sublime, Emacs 키맵 프리셋, 키 컨텍스트, which-key는 없습니다.", ""], ["zed", "편집", "Edit predictions와 Copilot", "m", "XL", "인라인 AI 자동 완성이 없습니다.", ""], ["zed", "탐색", "파일 찾기(Ctrl+P)", "m", "M", "팔레트의 일반 텍스트 모드는 열린 문서 사이만 전환하며, 프로젝트의 파일은 찾지 않습니다.", ""], ["zed", "탐색", "뒤로 가기와 앞으로 가기", "m", "S", "정의, 검색, 클릭에 대한 이동 기록이 없습니다.", ""], ["zed", "탐색", "최근 프로젝트", "m", "S", "최근에 연 폴더나 작업 영역 목록이 없습니다.", ""], ["zed", "프로젝트와 찾기", "프로젝트 패널의 파일 작업", "p", "M", "폴더를 작업 영역으로에서 이제 파일과 폴더를 만들고, 이름을 바꾸고, 삭제하며, git 상태에 따라 색을 입힙니다. 끌어서 놓기로 옮기기나 폴더 변경 감시는 없습니다.", ""], ["zed", "프로젝트와 찾기", "멀티버퍼와 편집 가능한 프로젝트 검색", "m", "XL", "파일에서 찾기는 결과를 읽기 전용 패널에 나열합니다. Zed는 결과를 한 버퍼 안의 편집 가능한 발췌로 열고, 참조와 진단에도 멀티버퍼를 씁니다.", ""], ["zed", "프로젝트와 찾기", "자유로운 분할 창", "p", "L", "보기 두 개를 나란히 둘 수 있습니다. Zed는 어느 창이든 어느 방향으로든 원하는 만큼 분할합니다.", ""], ["zed", "Git", "Git 통합", "p", "L", "완료: 여백의 변경 줄, 상태 표시줄의 브랜치, 스테이지, 스테이지 해제, 커밋, 풀, 푸시, 페치를 하는 Git 패널, 탭에 표시되는 파일의 diff, blame, 기록. 보기 > Compare로 파일을 마지막 커밋과 나란히 비교합니다. 없는 것: 인라인 blame, 브랜치 선택기, 헝크 단위 스테이지, 충돌 해결, 영구 링크.", ""], ["zed", "터미널, 작업, 디버깅", "작업과 실행 가능 항목", "p", "S", "tasks.json(Zed와 VS Code), ZED_ 변수, 언어 작업, 테스트와 main 옆의 ▶가 각자의 터미널에서 실행됩니다. 아직 안 되는 것: 확장의 작업, 작업 모달의 일회성 명령, 웹 앱의 작업.", ""], ["zed", "터미널, 작업, 디버깅", "디버거(DAP)", "p", "M", "Extensions > Debug가 확장의 디버그 어댑터를 실행합니다: 메뉴로 켜고 끄며 여백에 그려지는 중단점, 계속, 일시 중지, 단계 실행, 호출 스택, 변수, 평가 상자. 여백 클릭으로 중단점 설정, 조건부 중단점, 조사식, debug.json 시나리오, 동시에 여러 세션은 없습니다.", ""], ["zed", "터미널, 작업, 디버깅", "REPL과 Jupyter 커널", "m", "L", "인라인 코드 실행이 없습니다.", ""], ["zed", "터미널, 작업, 디버깅", "툴체인 선택기", "m", "M", "언어 서버를 위한 Python 가상 환경이나 툴체인 선택기가 없습니다.", ""], ["zed", "AI와 공동 작업", "에이전트 패널과 인라인 도우미", "p", "L", "Zed의 에이전트 패널과 Inline Assist가 로컬 Ollama 모델로 동작하며 Zed의 파일 도구, 프로필, 도구 권한을 갖춥니다(데스크톱 전용). 호스팅 모델 제공자, 외부 에이전트(ACP), 규칙 파일, 체크포인트는 아직 없습니다.", ""], ["zed", "AI와 공동 작업", "실시간 공동 작업", "m", "XL", "공유 프로젝트, 채널, 통화, 다른 사람의 커서 따라가기가 없습니다.", ""], ["zed", "작업 공간과 UI", "Markdown, SVG, 이미지, CSV 미리 보기", "p", "M", "보기 > Markdown Preview가 편집기 옆에서 Markdown을 실시간으로 렌더링하지만 이미지, 수식, Mermaid는 없습니다. 그림과 SVG는 이미지 뷰어 탭에서 열립니다. CSV 표 미리 보기는 없습니다.", ""], ["zed", "작업 공간과 UI", "설정 파일과 설정 UI", "p", "L", "언어별 재정의, 프로필, 검색할 수 있는 설정 편집기가 있는 settings.json 대신 환경설정 대화 상자를 씁니다.", ""], ["zed", "작업 공간과 UI", "원격 개발", "p", "XL", "WSL은 동작합니다: git, 언어 서버, 터미널이 배포판 안에서 실행되고, WSL 셸에서 notepadex를 열 수 있습니다. SSH 프로젝트와 개발 컨테이너는 없습니다.", ""]];
+const SL={m:"없음",p:"일부",s:"껍데기만"};
+const rg=D.map(r=>({s:r[0],a:r[1],f:r[2],st:r[3],e:r[4],n:r[5],ev:r[6]}));
+let RF="";
+const rrender=()=>{const vs=rg.filter(r=>!RF||r.s===RF);
+ document.getElementById("rcnt").textContent=`남은 항목 ${vs.length}개: 없음 ${vs.filter(r=>r.st==="m").length}개, 일부 ${vs.filter(r=>r.st==="p").length}개, 껍데기만 ${vs.filter(r=>r.st==="s").length}개`;
+ let h="";for(const [s,t] of [["np","Notepad++와 비교"],["zed","Zed와 비교"]]){const x=vs.filter(r=>r.s===s);if(!x.length)continue;
+  h+=`<h3>${t}</h3><table class="gp stack"><thead><tr><th>기능</th><th>상태</th><th>작업량</th><th>부족한 점</th></tr></thead><tbody>`+
+  x.map(r=>`<tr><td class="f">${esc(r.f)}<span class="cnt" style="display:block;font-weight:400">${esc(r.a)}</span></td><td class="st"><i class="g ${r.st==="m"?"y":r.st==="p"?"p":"x"}" style="margin-right:6px"></i>${SL[r.st]}</td><td class="e">${r.e}</td><td>${esc(r.n)}${r.ev?`<code class="ev">${esc(r.ev)}</code>`:""}</td></tr>`).join("")+`</tbody></table>`;}
+ document.getElementById("reg").innerHTML=h;};
+const rb=[...document.querySelectorAll("#register .ctl button")];
+rb.forEach(b=>b.addEventListener("click",()=>{RF=b.dataset.r;rb.forEach(x=>x.setAttribute("aria-pressed",String(x===b)));rrender()}));
+rrender();
+}
+</script>

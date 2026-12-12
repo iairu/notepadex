@@ -1,0 +1,35 @@
+<!--
+title: Coloration syntaxique et langages
+nav: Coloration syntaxique
+seo: Coloration syntaxique pour plus de 90 langages
+description: Comment NotepadEX colore le code avec tree-sitter pour chaque langage de Notepad++ et des extensions, comment choisir un langage et changer les couleurs.
+-->
+<p>NotepadEX colore le code avec des grammaires tree-sitter, les mêmes analyseurs que ceux de Zed, pour presque tous les langages que connaît Notepad++, et pour d’autres langages grâce aux extensions Zed. Un analyseur comprend la structure du code : un nom de fonction, un type et un mot-clé ont chacun leur couleur, et le code imbriqué dans un autre, comme le JavaScript et le CSS d’une page HTML ou les blocs de code du Markdown, est coloré dans son propre langage.</p>
+<figure><img src="/docs-img/highlight-html-monokai.webp" alt="Une page HTML avec du CSS dans un élément style et du JavaScript dans un élément script, chacun coloré dans son propre langage avec le thème Monokai"><figcaption>Du HTML contenant du CSS et du JavaScript, avec le thème Monokai.</figcaption></figure>
+
+<h2>Le langage du document</h2>
+<p>NotepadEX choisit le langage d’après l’extension du nom de fichier, ou d’après des noms bien connus comme <code>Makefile</code>, <code>CMakeLists.txt</code> et <code>Gemfile</code>. La barre d’état l’affiche à gauche.</p>
+<ul>
+<li>Pour le changer, choisissez-en un dans le menu <b>Langage</b>, trié par première lettre.</li>
+<li>Pour utiliser un langage avec une extension qu’il ne connaît pas, ajoutez l’extension dans le champ <b>Ext. utilisateur :</b> du langage, dans <b>Paramètres &gt; Configurateur de coloration syntaxique</b>.</li>
+<li><b>Préférences &gt; Langage</b> masque du menu les langages que vous n’utilisez jamais, peut transformer le menu en une seule liste, et règle la taille des tabulations et le choix tabulations ou espaces pour chaque langage.</li>
+<li>En ligne de commande, <code>-l&lt;language&gt;</code> ouvre un fichier dans un langage donné.</li>
+</ul>
+
+<h2>Couleurs</h2>
+<p>Les couleurs de la coloration viennent de l’un de ces deux endroits :</p>
+<ul>
+<li>Le <a href="/docs/customize/dark-mode-and-styles/">Configurateur de coloration syntaxique</a> (<b>Paramètres &gt; Configurateur de coloration syntaxique</b>) avec les thèmes de Notepad++, comme Default, Obsidian, Monokai, Zenburn et Solarized. Les styles de chaque langage, comme les mots-clés, les commentaires et les chaînes, se modifient un par un.</li>
+<li>Un thème d’une <a href="/docs/extensions/themes-and-icon-themes/">extension Zed</a>, comme Catppuccin, Dracula ou One Dark, choisi dans <b>Extensions &gt; Theme</b>. Ces thèmes colorent le code d’après les noms de l’analyseur, comme le fait Zed.</li>
+</ul>
+<figure><img src="/docs-img/highlight-rust.webp" alt="Du code Rust en mode sombre avec les macros, attributs, durées de vie, types et chaînes dans des couleurs distinctes"><figcaption>Du Rust en mode sombre.</figcaption></figure>
+
+<h2>Plus de langages grâce aux extensions</h2>
+<p>Installez depuis <b>Extensions &gt; Extensions Manager</b> une extension Zed qui apporte un langage, comme Kotlin, Zig, Elixir ou Svelte. Sa grammaire est compilée la première fois qu’un fichier de ce langage s’ouvre, et le langage apparaît dans le menu Langage.</p>
+<figure><img src="/docs-img/highlight-kotlin-extension.webp" alt="Un fichier Kotlin coloré par la grammaire de l’extension kotlin de zedex"><figcaption>Du Kotlin, coloré par la grammaire d’une extension.</figcaption></figure>
+
+<h2>Votre propre langage</h2>
+<p>Pour un langage qu’aucune grammaire ne couvre, comme un format de configuration maison, définissez un <a href="/docs/code/user-defined-languages/">langage utilisateur</a> avec ses mots-clés, ses commentaires et ses opérateurs.</p>
+
+<h2>La désactiver</h2>
+<p><b>Affichage &gt; Syntax Highlighting</b> désactive et réactive la coloration pour tous les documents. Les fichiers qui dépassent la taille de fichier volumineux définie dans <b>Préférences &gt; Performance</b> s’ouvrent sans coloration, pour rester rapides.</p>

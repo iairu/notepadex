@@ -1,0 +1,41 @@
+<!--
+title: Terminal
+seo: Terminal bawaan di NotepadEX
+description: Buka shell di bawah editor NotepadEX: PowerShell, bash, zsh, atau distro WSL di terminal sungguhan, dengan warna, program layar penuh, dan tab.
+-->
+<p><b>Tampilan &gt; Terminal &gt; Show Terminal</b> membuka shell Anda di panel di bawah editor, seperti di Zed dan VS Code. Ini terminal sungguhan (ConPTY di Windows, pseudo-terminal di macOS dan Linux), jadi warna, prompt, <code>vim</code>, <code>htop</code>, dan program layar penuh lainnya berfungsi, lengkap dengan riwayat gulir.</p>
+<figure><img src="/docs-img/terminal.webp" alt="Panel terminal di bawah editor yang menjalankan ls dengan keluaran berwarna di folder proyek, dengan panel Git dan pratinjau Markdown di samping editor"><figcaption>Panel terminal, ditambatkan di bawah.</figcaption></figure>
+
+<h2>Membuka terminal</h2>
+<table>
+<thead><tr><th>Perintah (Tampilan &gt; Terminal)</th><th>Yang dibuka</th></tr></thead>
+<tbody>
+<tr><td>Show Terminal</td><td>Menampilkan atau menyembunyikan panel, dengan shell di folder ruang kerja</td></tr>
+<tr><td>New Terminal</td><td>Shell lain, di sebuah tab dalam panel</td></tr>
+<tr><td>Terminal in Document's Folder</td><td>Shell di folder berkas saat ini</td></tr>
+<tr><td>New WSL Terminal</td><td>Shell distro WSL bawaan (Windows); palet mencantumkan satu untuk setiap distro yang terpasang</td></tr>
+<tr><td>Run Selection in Terminal</td><td>Mengirim teks yang dipilih, atau baris saat ini, ke shell</td></tr>
+</tbody>
+</table>
+<p>Di panel Folder sebagai Ruang Kerja, klik kanan sebuah folder dan pilih <b>Open Terminal Here</b>. Tidak satu pun dari perintah ini punya tombol secara bawaan; berikan tombol di <a href="/docs/customize/keyboard-shortcuts/">Pengaturan &gt; Peta Pintasan</a>, atau gunakan palet perintah (<code>terminal</code>).</p>
+
+<h2>Shell yang dipakai</h2>
+<div class="os">
+<div data-os="windows">
+<p>PowerShell. Folder di dalam distro WSL, seperti <code>\\wsl.localhost\Ubuntu\home\you</code>, membuka shell distro itu. Lihat <a href="/docs/code/wsl/">WSL</a>.</p>
+</div><!-- /panel -->
+<div data-os="mac,linux" data-label="macOS dan Linux">
+<p>Login shell Anda, dari variabel lingkungan <code>SHELL</code>, seperti zsh atau bash.</p>
+</div><!-- /panel -->
+<div data-os="web">
+<p>Aplikasi web tidak punya terminal: peramban tidak bisa menjalankan shell.</p>
+</div><!-- /panel -->
+</div><!-- /os -->
+
+<h2>Memakainya</h2>
+<ul>
+<li>Kepala panel berisi <b>Salin</b> dan <b>Baru</b>; pilih teks dengan mouse untuk menyalinnya.</li>
+<li>Tombol diteruskan ke shell selama terminal punya fokus, jadi <kbd>Ctrl+C</kbd> menghentikan program di sana. Klik editor untuk kembali mengetik di dokumen.</li>
+<li>Panel bisa ditambatkan di sisi mana pun atau dibuat mengambang, seperti panel lain: seret judulnya, atau gunakan menu ▾-nya.</li>
+<li><a href="/docs/code/tasks/">Tugas</a> berjalan di terminalnya sendiri, di samping shell Anda.</li>
+</ul>

@@ -1,0 +1,26 @@
+<!--
+title: WSL (Windows Subsystem for Linux)
+nav: WSL
+seo: Redigera WSL-filer från Windows med NotepadEX
+description: Använd NotepadEX i Windows med filer i WSL: öppna dem från ett Linux-skal och använd distributionens git, språkservrar och skal, som i VS Code.
+-->
+<p>I Windows arbetar NotepadEX med filerna i WSL-distributioner (Windows Subsystem for Linux) på samma sätt som VS Code och Zed: redigeraren körs i Windows, och de program som behöver Linux, git, språkservrar och skalet, körs i distributionen.</p>
+
+<h2>Öppna filer</h2>
+<ul>
+<li><b>Från ett WSL-skal:</b> skriv <code>notepadex file.txt</code>, eller <code>notepadex .</code> för filerna i en mapp. Installationsprogrammet lägger NotepadEX:s <code>bin</code>-mapp i Windows <code>PATH</code>, som WSL lägger till i varje distributions <code>PATH</code>; skriptet <code>notepadex</code> där gör om Linux-sökvägar till Windows-sökvägar och startar NotepadEX utan att låsa skalet. Med den portabla .zip-filen lägger du själv till dess <code>bin</code>-mapp i <code>PATH</code>.</li>
+<li><b>Från Windows:</b> Arkiv &gt; Öppna, Mapp som arbetsyta och kommandoraden tar emot sökvägar som <code>\\wsl.localhost\&lt;distro&gt;\…</code> och <code>\\wsl$\&lt;distro&gt;\…</code>. De finns på din dator, så ingen Network Path Warning visas för dem.</li>
+</ul>
+<p>När du sparar skrivs filen på plats, så dess ägare och behörigheter, till exempel ett skripts körbarhetsbit, förblir som de var, och likaså radsluten.</p>
+
+<h2>Git</h2>
+<p>För ett repo i en distribution kör Git-panelen, ändringsmarkeringarna i marginalen och grenen i statusfältet distributionens egen <code>git</code>, inte Git for Windows. Den ser Linux-filrättigheterna och radsluten, använder distributionens inloggningsuppgifter och konfiguration och klagar inte på ”dubious ownership”.</p>
+
+<h2>Språkservrar</h2>
+<p>En fil i en distribution får de språkservrar som är installerade <i>i den distributionen</i>, startade där med <code>PATH</code> från ditt inloggningsskal, så <code>~/.cargo/bin</code>, <code>~/go/bin</code> och nvm:s Node hittas. Filsökvägar översätts åt båda hållen. När en server saknas talar statusfältet om vad du ska installera i distributionen; NotepadEX:s egna nedladdningar är Windows-program, så de används inte där.</p>
+
+<h2>Terminal</h2>
+<ul>
+<li><b>Visa &gt; Terminal &gt; New WSL Terminal</b> öppnar standarddistributionens skal i den aktuella mappen; kommandopaletten har <b>New WSL Terminal (&lt;distro&gt;)</b> för varje installerad distribution.</li>
+<li>En terminal som öppnas för en mapp i en distribution är distributionens skal, i den mappen.</li>
+</ul>

@@ -1,0 +1,83 @@
+<!--
+title: Komut satırı
+seo: Komut satırı: notepadex komutu
+description: NotepadEX'i bir terminalden başlatın: dosyaları belirli bir satırda açın, iki dosyayı karşılaştırın, dil seçin, klasör açın ve tüm Notepad++ seçeneklerini kullanın.
+-->
+<p>NotepadEX, Notepad++ ile aynı komut satırı seçeneklerini ve kendine ait birkaç seçeneği kabul eder. Tam listeyi program içinde <b>? &gt; Komut Satırı Değişkenleri</b> gösterir.</p>
+<figure><img src="/docs-img/cmdline-switches.webp" alt="Komut satırından bir Rust dosyasında belirli bir satırda açılmış NotepadEX; başlık çubuğunda -titleAdd ile eklenen ek metin görünüyor"><figcaption><code>-n15</code> ile 15. satırda açılmış bir dosya ve başlık çubuğunda <code>-titleAdd</code> metni.</figcaption></figure>
+
+<h2>notepadex komutu</h2>
+<div class="os">
+<div data-os="windows">
+<p>Kurulum programı <code>C:\Program Files\NotepadEX\bin</code> klasörünü sistem <code>PATH</code> değişkenine ekler; böylece <code>notepadex</code> Komut İstemi, PowerShell ve Windows Terminal'de çalışır (kurulumdan sonra yeni bir terminal açın). WSL kabuklarında da çalışır; orada Linux yolları sizin için Windows yollarına çevrilir. Bkz. <a href="/docs/code/wsl/">WSL</a>.</p>
+<p>Taşınabilir .zip ile <code>bin</code> klasörünü <code>PATH</code> değişkenine kendiniz ekleyin ya da <code>notepadex.exe</code> dosyasını tam yoluyla çalıştırın.</p>
+</div><!-- /panel -->
+<div data-os="mac">
+<p>Seçenekleri uygulama paketinin içindeki program alır. Kabuk profilinize onun için kısa bir ad ekleyin:</p>
+<pre><code>alias notepadex='/Applications/NotepadEX.app/Contents/MacOS/notepadex'</code></pre>
+<p>Ya da dosyaları her zamanki gibi uygulamayla açın: <code>open -a NotepadEX file.txt</code>.</p>
+</div><!-- /panel -->
+<div data-os="linux">
+<p>.deb paketi <code>/usr/bin/notepadex</code> dosyasını kurar. .tar.gz ile <code>./notepadex</code> komutunu kendi klasöründen çalıştırın ya da <code>PATH</code> içindeki bir klasöre bağlayın, örneğin <code>ln -s "$PWD/notepadex" ~/.local/bin/notepadex</code>.</p>
+</div><!-- /panel -->
+<div data-os="web">
+<p>Web uygulamasının komut satırı yoktur. Kurulduktan sonra bilgisayarınızın <b>Birlikte aç</b> menüsünden dosyaları onunla açabilirsiniz; bkz. <a href="/docs/getting-started/web-app/">Web uygulaması</a>.</p>
+</div><!-- /panel -->
+</div><!-- /os -->
+
+<h2>Sık kullanılan örnekler</h2>
+<table>
+<thead><tr><th>Komut</th><th>Ne yapar</th></tr></thead>
+<tbody>
+<tr><td><code>notepadex notes.txt todo.md</code></td><td>Dosyaları açar; çalışan bir NotepadEX varsa onda açar</td></tr>
+<tr><td><code>notepadex .</code></td><td>Geçerli klasördeki tüm dosyaları açar</td></tr>
+<tr><td><code>notepadex -openFoldersAsWorkspace src</code></td><td>Klasörü Çalışma Alanı Olarak Klasör panelinde açar</td></tr>
+<tr><td><code>notepadex -n120 -c5 main.rs</code></td><td><code>main.rs</code> dosyasını 120. satır, 5. sütunda açar</td></tr>
+<tr><td><code>notepadex --diff old.json new.json</code></td><td>İki dosyayı yan yana karşılaştırır (<code>-compare</code> da olur)</td></tr>
+<tr><td><code>notepadex -lpython script</code></td><td>Bir dosyayı Python vurgulamasıyla açar</td></tr>
+<tr><td><code>notepadex -ro -monitor app.log</code></td><td>Bir günlük dosyasını salt okunur açar ve büyüdükçe izler</td></tr>
+<tr><td><code>notepadex -multiInst -nosession</code></td><td>Kayıtlı oturum olmadan ayrı bir NotepadEX başlatır</td></tr>
+<tr><td><code>notepadex --new-window</code></td><td>Kendi oturumu olan boş bir pencere açar</td></tr>
+<tr><td><code>notepadex --mcp-stdio</code></td><td>Bir yapay zekâ asistanını NotepadEX'in MCP sunucusuna bağlar; bkz. <a href="/docs/integrations/claude-mcp/">Claude ve MCP</a></td></tr>
+</tbody>
+</table>
+
+<h2>Tüm seçenekler</h2>
+<table>
+<thead><tr><th>Seçenek</th><th>Anlamı</th></tr></thead>
+<tbody>
+<tr><td><code>--help</code></td><td>Seçeneklerin listesini gösterir</td></tr>
+<tr><td><code>-multiInst</code></td><td>Dosyaları çalışan programa vermek yerine başka bir NotepadEX başlatır</td></tr>
+<tr><td><code>-noPlugin</code></td><td>Eklentileri yüklemeden başlar</td></tr>
+<tr><td><code>-l&lt;language&gt;</code></td><td>Vurgulama için bu dili kullanır, örneğin <code>-lcpp</code> ya da <code>-lpython</code></td></tr>
+<tr><td><code>-udl="name"</code></td><td>Bir Kullanıcı Tanımlı Dil kullanır</td></tr>
+<tr><td><code>-L&lt;code&gt;</code></td><td>Arayüzü bu dilde gösterir, örneğin <code>-Lfr</code></td></tr>
+<tr><td><code>-n&lt;line&gt;</code>, <code>-c&lt;column&gt;</code>, <code>-p&lt;position&gt;</code></td><td>Bu satıra, sütuna ya da bayt konumuna gider</td></tr>
+<tr><td><code>-x&lt;left&gt;</code>, <code>-y&lt;top&gt;</code></td><td>Pencereyi ekranda konumlandırır</td></tr>
+<tr><td><code>-monitor</code></td><td>Dosyaları izleme (tail -f) açık olarak açar</td></tr>
+<tr><td><code>-nosession</code></td><td>Oturumu ne okur ne yazar</td></tr>
+<tr><td><code>-notabbar</code></td><td>Sekme çubuğunu gizler</td></tr>
+<tr><td><code>-ro</code></td><td>Dosyaları salt okunur açar</td></tr>
+<tr><td><code>-fullReadOnly</code>, <code>-fullReadOnlySavingForbidden</code></td><td>Her dosyayı salt okunur açar; ikincisi kaydetmeyi de yasaklar</td></tr>
+<tr><td><code>-systemtray</code></td><td>Sistem tepsisinde başlar</td></tr>
+<tr><td><code>-loadingTime</code></td><td>Başlatmanın ne kadar sürdüğünü gösterir</td></tr>
+<tr><td><code>-alwaysOnTop</code></td><td>Pencereyi diğerlerinin üstünde tutar</td></tr>
+<tr><td><code>-openSession</code></td><td>Dosyayı oturum dosyası olarak ele alır ve belgelerini açar</td></tr>
+<tr><td><code>-r</code></td><td><code>*.txt</code> gibi joker karakterleri alt klasörlerde de eşleştirir</td></tr>
+<tr><td><code>-qn="name"</code>, <code>-qt="text"</code>, <code>-qf="file"</code>, <code>-qSpeed1|2|3</code></td><td>Hayalet yazım: bir sürpriz yumurtayı, bir metni ya da bir dosyanın içeriğini yazar</td></tr>
+<tr><td><code>-quickPrint</code></td><td>Dosyayı yazdırır ve çıkar</td></tr>
+<tr><td><code>-settingsDir="folder"</code></td><td>Bu çalıştırmanın tüm ayar dosyalarını o klasörde tutar</td></tr>
+<tr><td><code>-openFoldersAsWorkspace</code></td><td>Klasörleri Çalışma Alanı Olarak Klasör panelinde açar</td></tr>
+<tr><td><code>-titleAdd="text"</code></td><td>Başlık çubuğuna metin ekler</td></tr>
+<tr><td><code>-pluginMessage="text"</code></td><td>Metni eklentilere iletir</td></tr>
+<tr><td><code>-z</code></td><td>Sonraki argümanı yok sayar (Windows Not Defteri'nin yerine geçmek için)</td></tr>
+<tr><td><code>-notepadStyleCmdline</code></td><td>Satırın geri kalanını, Not Defteri'nin yaptığı gibi tek bir dosya adı olarak okur</td></tr>
+<tr><td><code>--diff old new</code>, <code>-compare old new</code></td><td><code>new</code> dosyasını <code>old</code> ile karşılaştırılmış olarak açar (NotepadEX)</td></tr>
+<tr><td><code>--session id</code></td><td>Bu kimliğe sahip kayıtlı oturumu açar (NotepadEX)</td></tr>
+<tr><td><code>--new-window</code></td><td>Kendi oturumu olan boş bir pencere açar (NotepadEX)</td></tr>
+<tr><td><code>--mcp-stdio</code></td><td>Yapay zekâ asistanları için MCP köprüsü olarak çalışır (NotepadEX)</td></tr>
+</tbody>
+</table>
+
+<h2>Aynı anda tek bir NotepadEX</h2>
+<p>İkinci bir <code>notepadex</code>, dosyalarını çalışan pencereye verir ve çıkar; böylece dosyalar her zaman açık olan pencerenizde sekme olarak açılır. Bunun yerine ayrı bir NotepadEX başlatmak için <code>-multiInst</code> ekleyin; kendi oturumu olan başka bir pencere açmak için <code>--new-window</code> kullanın.</p>

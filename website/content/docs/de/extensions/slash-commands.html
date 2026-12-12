@@ -1,0 +1,17 @@
+<!--
+title: Slash-Befehle
+seo: Slash-Befehle von Extensions ausführen
+description: Führen Sie Slash-Befehle von Zed-Extensions aus der Befehlspalette aus, mit Vorschlägen für Argumente, und fügen Sie ihre Ausgabe am Cursor ein.
+-->
+<p>Manche Zed-Extensions bringen <b>Slash-Befehle</b> mit: kleine Befehle wie <code>/docs</code> oder <code>/fetch</code>, die Text erzeugen. Zed führt sie für seinen Assistenten aus. NotepadEX führt sie direkt aus und fügt ihre Ausgabe in Ihr Dokument ein.</p>
+<figure><img src="/docs-img/slash-commands.webp" alt="Die Befehlspalette mit der Eingabe /echo al und dem für das Argument angebotenen Vorschlag alpha"><figcaption>Ein Slash-Befehl mit einem Vorschlag für sein Argument.</figcaption></figure>
+
+<h2>Einen Slash-Befehl ausführen</h2>
+<ol class="steps" data-howto="Einen Slash-Befehl einer Extension in NotepadEX ausführen">
+<li>Drücken Sie <kbd>Ctrl+Shift+P</kbd> und ersetzen Sie das <code>&gt;</code> durch <code>/</code>, oder wählen Sie <b>Extensions &gt; Slash Commands...</b>. Die Palette listet die Slash-Befehle Ihrer aktivierten Extensions auf.</li>
+<li>Wählen Sie einen aus oder tippen Sie seinen Namen, und tippen Sie dann seine Argumente. Bietet die Extension Vorschläge für ein Argument an, werden sie beim Tippen aufgelistet: Wählen Sie einen mit den Pfeiltasten und <kbd>Tab</kbd> oder <kbd>Enter</kbd>.</li>
+<li>Drücken Sie <kbd>Enter</kbd>, um ihn auszuführen. Seine Ausgabe wird am Cursor eingefügt, als ein Schritt, den Sie rückgängig machen können.</li>
+</ol>
+<p>Ein Slash-Befehl läuft im WebAssembly-Code der Extension, und manche holen Daten aus dem Internet. Die Statuszeile zeigt an, solange einer läuft.</p>
+<p>Extensions mit Slash-Befehlen finden Sie im <a href="/docs/extensions/zed-extensions/">Extensions Manager</a>: Wählen Sie <b>slash-commands</b> in der Auswahlliste neben dem Suchfeld.</p>
+<div class="callout"><p>Slash-Befehle benötigen das Desktop-Programm. Die anderen Modi der Palette sind unter <a href="/docs/customize/title-bar-and-palette/">Titelleiste und Befehlspalette</a> beschrieben.</p></div>

@@ -1,0 +1,43 @@
+title: Descărcări
+summary: Descarcă NotepadEX pentru Windows, macOS și Linux: program de instalare, pachete portabile și amprente SHA-256, sau rulează aplicația web în browser.
+seotitle: Descarcă NotepadEX pentru Windows, macOS și Linux | NotepadEX
+updated: 2026-12-10
+---
+<h1 class="title">Descărcări</h1>
+<div class="notice">
+  <p class="label">Versiunea actuală: {{version}}</p>
+  <p class="actions">{{buttons}}</p>
+  <p class="small">Pachetele portabile, pachetul aplicației web și amprentele SHA-256 se află pe <a href="{{latest}}">pagina versiunii v{{version}}</a>. Prima versiune nu are încă semnătură de cod și nu este notarizată, așa că Windows și macOS te întreabă o dată înainte s-o deschidă.</p>
+</div>
+
+<h2 class="heading">Toate versiunile</h2>
+{{releases}}
+
+<h2 class="heading">Ce conține o versiune</h2>
+<p>Versiunile sunt compilate de GitHub Actions dintr-o etichetă de versiune și publicate pe <a href="{{repo}}/releases">pagina de versiuni GitHub</a>. Fiecare versiune are aici o pagină cu fișierele și lista ei de modificări.</p>
+<div class="table-wrap">
+<table>
+  <thead><tr><th>Fișier</th><th>Ce este</th></tr></thead>
+  <tbody>
+    <tr><td><code>NotepadEX-&lt;version&gt;-x64.msi</code></td><td>Program de instalare pentru Windows 10 sau mai nou pe 64 de biți. Înlocuiește o versiune mai veche și poate deschide fișierele .md și .txt cu NotepadEX.</td></tr>
+    <tr><td><code>NotepadEX-&lt;version&gt;-x64.zip</code></td><td>Pachet portabil pentru Windows 10 sau mai nou pe 64 de biți. Dezarhivează-l oriunde și rulează programul din interior.</td></tr>
+    <tr><td><code>NotepadEX-&lt;version&gt;-macos-universal.dmg</code>, <code>.zip</code></td><td>Aplicația macOS pentru Mac-uri cu Apple silicon și Intel. Trage-o în Applications.</td></tr>
+    <tr><td><code>notepadex_&lt;version&gt;_amd64.deb</code></td><td>Pachet pentru Debian, Ubuntu și derivatele lor pe 64 de biți.</td></tr>
+    <tr><td><code>NotepadEX-&lt;version&gt;-linux-x64.tar.gz</code></td><td>Pachet portabil pentru Linux pe 64 de biți cu GTK 3.</td></tr>
+    <tr><td><code>NotepadEX-&lt;version&gt;-web.zip</code></td><td>Aplicația web ca fișiere statice, de găzduit pe propriul server.</td></tr>
+    <tr><td><code>*.sha256</code></td><td>Amprenta SHA-256 a fiecărui fișier de mai sus, ca să verifici descărcarea.</td></tr>
+    <tr><td>Codul sursă</td><td>Sursa etichetată, ca zip și tar.gz, de pe GitHub.</td></tr>
+  </tbody>
+</table>
+</div>
+<p class="muted small">Versiunile pentru x86 pe 32 de biți și ARM64 nu sunt încă disponibile.</p>
+
+<h2 class="heading" id="web-app">Aplicația web</h2>
+<p><a href="/app/">Aplicația web NotepadEX</a> rulează același program în browserul tău, fără nimic de instalat. Pe un telefon sau o tabletă, adaug-o pe ecranul principal ca s-o deschizi ca pe o aplicație.</p>
+
+<h2 class="heading" id="build-from-source">Compilare din sursă</h2>
+<p>Ai nevoie de setul de instrumente <a href="https://rustup.rs/">Rust</a> stabil. Pe Windows, și de instrumentele de compilare MSVC pe care <code>rustup</code> se oferă să le instaleze.</p>
+<pre><code>git clone https://github.com/iairu/notepadex
+cd notepadex
+cargo build --release</code></pre>
+<p>Programul este scris în <code>target/release/</code>.</p>

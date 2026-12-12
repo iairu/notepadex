@@ -1,0 +1,17 @@
+<!--
+title: Snedstreckskommandon
+seo: Kör tilläggens snedstreckskommandon
+description: Kör snedstreckskommandon från Zed-tillägg i NotepadEX:s kommandopalett, med kompletteringar för deras argument, och få utdata infogad vid markören.
+-->
+<p>Vissa Zed-tillägg för med sig <b>snedstreckskommandon</b> (slash commands): små kommandon som <code>/docs</code> eller <code>/fetch</code> som producerar text. Zed kör dem åt sin assistent. NotepadEX kör dem direkt och infogar deras utdata i ditt dokument.</p>
+<figure><img src="/docs-img/slash-commands.webp" alt="Kommandopaletten med /echo al inskrivet och kompletteringen alpha föreslagen för argumentet"><figcaption>Ett snedstreckskommando med en komplettering för sitt argument.</figcaption></figure>
+
+<h2>Kör ett snedstreckskommando</h2>
+<ol class="steps" data-howto="Kör ett snedstreckskommando från ett tillägg i NotepadEX">
+<li>Tryck på <kbd>Ctrl+Shift+P</kbd> och ersätt <code>&gt;</code> med <code>/</code>, eller välj <b>Extensions &gt; Slash Commands...</b>. Paletten listar snedstreckskommandona från dina aktiverade tillägg.</li>
+<li>Välj ett, eller skriv dess namn, och skriv sedan dess argument. Om tillägget erbjuder kompletteringar för ett argument listas de medan du skriver: välj en med piltangenterna och <kbd>Tab</kbd> eller <kbd>Enter</kbd>.</li>
+<li>Tryck på <kbd>Enter</kbd> för att köra det. Utdata infogas vid markören, som ett steg som du kan ångra.</li>
+</ol>
+<p>Ett snedstreckskommando körs i tilläggets WebAssembly-kod, och en del hämtar saker från internet. Statusraden visar när ett körs.</p>
+<p>Hitta tillägg med snedstreckskommandon i <a href="/docs/extensions/zed-extensions/">Extensions Manager</a>: välj <b>slash-commands</b> i listrutan bredvid sökfältet.</p>
+<div class="callout"><p>Snedstreckskommandon kräver skrivbordsprogrammet. Palettens övriga lägen beskrivs i <a href="/docs/customize/title-bar-and-palette/">Namnlist och kommandopalett</a>.</p></div>

@@ -1,0 +1,302 @@
+title: Funkciók összehasonlítása
+summary: A NotepadEX funkcióról funkcióra összevetve a Notepad++, VS Code, Zed, Sublime Text, Jegyzettömb, Obsidian, OneNote, Typora és Logseq programmal.
+seotitle: NotepadEX kontra VS Code, Zed, Obsidian és OneNote
+updated: 2026-12-11
+wide: yes
+---
+<style>
+@font-face{font-family:"Hanken Grotesk";font-style:normal;font-weight:400;font-display:swap;src:url("/fonts/hanken-grotesk-latin-400-normal.woff2") format("woff2")}
+@font-face{font-family:"Hanken Grotesk";font-style:normal;font-weight:500;font-display:swap;src:url("/fonts/hanken-grotesk-latin-500-normal.woff2") format("woff2")}
+@font-face{font-family:"Hanken Grotesk";font-style:normal;font-weight:700;font-display:swap;src:url("/fonts/hanken-grotesk-latin-700-normal.woff2") format("woff2")}
+@font-face{font-family:"Hanken Grotesk";font-style:normal;font-weight:800;font-display:swap;src:url("/fonts/hanken-grotesk-latin-800-normal.woff2") format("woff2")}
+.cmp{color-scheme:light dark;--bg:light-dark(#fff,#1a1a19);--ink:light-dark(#111,#ecebe6);--dim:light-dark(#5b5b57,#a8a7a0);--con:light-dark(#d8d8d4,#34342f);--con2:light-dark(#efefec,#24241f);--line:light-dark(#111,#ecebe6);--y:#ffe600;--yb:light-dark(#fff8b8,#3a3510)}
+.cmp *{box-sizing:border-box;min-width:0}
+.cmp{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Hanken Grotesk",system-ui,sans-serif;overflow-x:clip}
+.cmp .band{padding-block:clamp(24px,4vw,56px);padding-inline:max(5vw,16px)}
+.cmp .wrap{max-width:1240px;margin:0 auto}
+.cmp h1{font-size:clamp(32px,4.4vw,50px);line-height:1.05;letter-spacing:-.02em;margin:0 0 14px;font-weight:800;text-wrap:balance;max-width:26ch}
+.cmp h2{font-size:26px;line-height:1.1;letter-spacing:-.01em;margin:0 0 8px;font-weight:800}
+.cmp h3{font-size:17px;margin:24px 0 8px;font-weight:700}
+.cmp p{margin:0 0 12px;max-width:72ch}
+.cmp a{color:inherit}
+.cmp .proj{display:inline-block;background:var(--y);color:#111;padding:6px 10px;font-size:15px;margin:0 0 14px}
+.cmp .lede{font-size:18px;max-width:80ch}
+.cmp .top{border-top:6px solid var(--line)}
+.cmp .figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(11em,1fr));border-top:1px solid var(--line);border-bottom:1px solid var(--line);margin-top:22px}
+.cmp .fg{padding:14px 16px 14px 0}
+.cmp .fg b{display:block;font-size:clamp(28px,3.4vw,40px);line-height:1;font-weight:800;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.cmp .fg span{display:block;margin-top:6px;font-size:14px;color:var(--dim)}
+.cmp .fg.hi b{background:var(--y);color:#111;display:inline-block;padding:2px 6px}
+.cmp .scroll{overflow-x:auto}
+.cmp .heat{border-collapse:collapse;margin-top:26px;width:100%;font-size:14px}
+.cmp .heat th{font-weight:700;font-size:13px;padding:6px 4px;text-align:center;vertical-align:bottom;line-height:1.2}
+.cmp .heat th.ar{text-align:left;font-weight:500;color:var(--dim);white-space:nowrap;padding-right:12px}
+.cmp .heat td{padding:2px;text-align:center}
+.cmp .heat button{all:unset;cursor:pointer;display:block;font-weight:700;text-align:left;white-space:nowrap;padding:6px 12px 6px 0}
+.cmp .heat button:hover,.cmp .heat button:focus-visible{text-decoration:underline}
+.cmp .heat button:focus-visible{outline:2px solid var(--ink)}
+.cmp .hc{display:block;min-width:52px;height:34px;line-height:34px;font-variant-numeric:tabular-nums;font-size:13px}
+.cmp .heat .ex{background:var(--yb)}
+.cmp .heat th.ex{background:var(--y);color:#111}
+.cmp .heat tr.all td,.cmp .heat tr.all th{border-top:2px solid var(--line);padding-top:6px}
+.cmp .key{display:flex;flex-wrap:wrap;gap:6px 20px;font-size:14px;color:var(--dim);margin-top:12px}
+.cmp .g{display:inline-block;width:14px;height:14px;vertical-align:-2px;flex:none}
+.cmp .g.y{background:var(--ink)}
+.cmp .g.p{background:repeating-linear-gradient(135deg,var(--ink) 0 2px,transparent 2px 6px);box-shadow:inset 0 0 0 1.5px var(--ink)}
+.cmp .g.x{box-shadow:inset 0 0 0 1.5px var(--ink);position:relative}
+.cmp .g.x::after{content:"+";position:absolute;inset:0;font:700 13px/14px system-ui;text-align:center}
+.cmp .g.n{width:10px;height:2px;background:var(--dim);vertical-align:4px;margin-inline:2px}
+.cmp .key .g{margin-right:6px}
+.cmp .ctl{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:8px 0 6px}
+.cmp .ctl button,.cmp .ctl input{font:inherit;font-size:16px;min-height:44px;padding:0 14px;border:1.5px solid var(--ink);background:var(--bg);color:var(--ink);cursor:pointer}
+.cmp .ctl button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.cmp .ctl input{cursor:text;flex:1 1 14em;max-width:22em}
+.cmp .ctl button:focus-visible,.cmp .ctl input:focus-visible{outline:3px solid var(--y);outline-offset:1px}
+.cmp .cnt{font-size:14px;color:var(--dim)}
+.cmp .sec{border-top:6px solid var(--line);margin-top:36px;padding-top:16px}
+.cmp .mx{border-collapse:separate;border-spacing:0;font-size:14px;width:100%}
+.cmp .mx th,.cmp .mx td{border-bottom:1px solid var(--con);padding:8px 8px;vertical-align:top;background:var(--bg)}
+.cmp .mx thead th{position:sticky;top:0;z-index:2;font-size:13px;text-align:left;border-bottom:1.5px solid var(--line);vertical-align:bottom;line-height:1.25}
+.cmp .mx thead th small{display:block;font-weight:400;color:var(--dim);font-size:12.5px}
+.cmp .mx th.f,.cmp .mx td.f{position:sticky;left:0;z-index:1;min-width:13em;max-width:16em;font-weight:700;border-right:1px solid var(--con)}
+.cmp .mx thead th.f{z-index:3}
+.cmp .mx td.c{min-width:8.4em;max-width:11em}
+.cmp .mx .ex{background:var(--yb)}
+.cmp .mx thead th.ex{background:var(--y);color:#111}
+.cmp .mx thead th.ex small{color:#333}
+.cmp .mx tr.cat th{background:var(--con2);text-align:left;font-size:15px;font-weight:800;padding:10px 8px;position:sticky;left:0}
+.cmp .c .g{margin-top:2px}
+.cmp .c em{display:block;font-style:normal;font-size:13px;color:var(--dim);line-height:1.35;margin-top:3px}
+.cmp .mx tbody tr:hover td{background:var(--con2)}
+.cmp .mx tbody tr:hover td.ex{background:var(--yb)}
+.cmp table.gp{border-collapse:collapse;width:100%;font-size:15px}
+.cmp .gp th{text-align:left;font-size:13px;color:var(--dim);font-weight:500;border-bottom:1px solid var(--line);padding:6px 10px 6px 0}
+.cmp .gp td{vertical-align:top;padding:9px 10px 9px 0;border-bottom:1px solid var(--con)}
+.cmp .gp td.f{font-weight:700;width:28%}
+.cmp .gp td.st{white-space:nowrap;width:7em}
+.cmp .gp td.e{width:3.5em;font-variant-numeric:tabular-nums}
+.cmp code{font-size:13px;overflow-wrap:anywhere;color:var(--dim)}
+.cmp .ev{display:block;margin-top:3px}
+.cmp .empty{padding:16px 0;color:var(--dim)}
+.cmp .cols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:28px}
+.cmp .closed{background:var(--con2);padding:16px 18px}
+.cmp .closed li{margin-bottom:6px}
+.cmp .foot{background:var(--con)}
+.cmp .foot p,.cmp .foot li{font-size:15px}
+.cmp .foot ul{padding-left:18px;max-width:82ch}
+@media(max-width:760px){.cmp .cols{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.cmp .mx th.f,.cmp .mx td.f{min-width:9.5em;max-width:10.5em}
+.cmp .mx td.c{min-width:7.2em}
+.cmp table.gp{font-size:14px}
+.cmp .stack thead{display:none}
+.cmp .stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--con)}
+.cmp .stack td{display:block;border:0;padding:2px 0;width:auto!important}}
+[data-theme=night] .cmp{color-scheme:dark}[data-theme=day] .cmp{color-scheme:light}
+.cmp{margin-top:calc(-1 * var(--space-6));margin-bottom:calc(-1 * var(--space-6))}
+.cmp th,.cmp td{font-family:inherit;letter-spacing:normal;text-transform:none;line-height:inherit}
+.cmp .heat th,.cmp .mx thead th{line-height:1.25}
+.cmp li::marker{color:var(--dim)}
+.cmp code{background:none;padding:0;font-family:var(--font-mono)}
+.cmp .band{padding-inline:clamp(16px,3vw,40px)}
+.cmp a:hover{color:var(--ink)}
+@media(max-width:860px){.cmp{margin-top:0;margin-inline:calc(-1 * var(--space-3))}}
+</style>
+<div class="cmp">
+<div class="band top"><div class="wrap">
+<h1 id="top-title">A NotepadEX az első, a VS Code és a Zed előtt, most már Ollama ügynökpanellel, integrációkkal és 23 nyelvű dokumentációval</h1>
+<p class="lede">A Notepad++-szal és a Sublime Texttel szemben a NotepadEX-ben szinte minden megvan, ráadásul webalkalmazás, parancspaletta, nyelvi szerverek és Dropbox-szinkronizálás is. E hét óta van benne terminál, git a margón és Git panel, egymás melletti összehasonlító nézet, útvonalsáv, hibakereső a Zed-bővítmények debug adaptereihez, WSL-támogatás, képnézegető, Markdown-előnézet, a Zed feladatai ▶ jellel a tesztek és a <code>main</code> mellett, Prettier és formázóparancsok, minden mentés helyi előzményei, a Notepad++ összes parancssori kapcsolója, valamint beépített MCP-szerver, hogy a Claude és más MI-ügynökök dolgozhassanak a megnyitott dokumentumokban. A Zed és a VS Code előrébb jár az MI-csevegésben és -kiegészítésben, az SSH-ban és a konténerekben, valamint a teljesebb hibakeresőben és gitben. A jegyzetalkalmazások (Obsidian, OneNote, Logseq, Typora) másfajta eszközök: a formázott szöveg, a jegyzetek közötti hivatkozások és a táblázatszerkesztés azok a funkciók, amelyek közül egy sincs meg a NotepadEX-ben. Hat új sor fedi le, amit a v0.2.9 hoz: online dokumentáció kereséssel, dokumentáció sok nyelven, hibabejelentés az alkalmazásból, kapcsolatok más alkalmazásokkal és szolgáltatásokkal, helyi modellek Ollamán keresztül, valamint új fájlokat létrehozó MI. Mind benne van már a NotepadEX-ben.</p>
+<div class="figs" id="figs"></div>
+<div class="scroll"><table class="heat" id="heat" aria-label="Az egyes területek beépített aránya termékenként"></table></div>
+<div class="key"><span>Minden cella: az adott terület funkcióinak beépített aránya (a részleges fél pontot ér, a pluginek semmit). Kattintson egy területre, hogy odaugorjon.</span></div>
+</div></div>
+
+<div class="band" style="padding-top:0"><div class="wrap">
+<section class="sec" id="matrix">
+<h2>A teljes táblázat</h2>
+<div class="key"><span><i class="g y"></i>Beépítve</span><span><i class="g p"></i>Részleges</span><span><i class="g x"></i>Plugin vagy bővítmény útján</span><span><i class="g n"></i>Nem érhető el</span></div>
+<div class="ctl" role="group" aria-label="Szűrők">
+<button data-k="grp" data-v="" aria-pressed="true">Minden termék</button>
+<button data-k="grp" data-v="code" aria-pressed="false">Kódszerkesztők</button>
+<button data-k="grp" data-v="note" aria-pressed="false">Jegyzetalkalmazások</button>
+<button data-k="lack" data-v="1" aria-pressed="false">Ahol a NotepadEX elmarad</button>
+<input id="q" type="search" placeholder="Funkciók keresése…" aria-label="Funkciók keresése">
+</div>
+<div class="cnt" id="cnt"></div>
+<div class="scroll" id="mxw" style="max-height:80vh;overflow:auto"><table class="mx" id="mx"></table></div>
+</section>
+
+<section class="sec" id="register">
+<h2>A NotepadEX nyitott hiányosságai</h2>
+<p>Minden funkció, amely a NotepadEX-ből még hiányzik vagy csak részben készült el, a Notepad++-hoz és a Zedhez képest, az állapotával és a becsült ráfordítással: S legfeljebb egy nap, M néhány nap, L egy-három hét, XL egy hónap vagy több.</p>
+<div class="cols">
+<div><div class="ctl" role="group" aria-label="A lista szűrője">
+<button data-r="" aria-pressed="true">Mindkettő</button><button data-r="np" aria-pressed="false">Notepad++</button><button data-r="zed" aria-pressed="false">Zed</button></div>
+<div class="cnt" id="rcnt"></div></div>
+</div>
+<div id="reg"></div>
+</section>
+</div></div>
+
+<div class="band foot"><div class="wrap">
+<h2>Miért ezek a termékek, és hogyan ellenőriztük</h2>
+<ul>
+<li>A <b>Notepad++ és a Zed</b> az a két termék, amelyből a NotepadEX átír; az oszlopaik és a nyitott hiányosságok listája az ő és a NotepadEX forráskódjából származik.</li>
+<li>A <b>VS Code</b> az a szerkesztő, amellyel a legtöbben összevetnék a NotepadEX-et; a <b>Sublime Text</b> áll hozzá szellemében a legközelebb: natív, gyors és fizetős. A <b>Windows Jegyzettömbben</b> ma már vannak fülek, Markdown-formázás, táblázatok és MI-alapú szövegeszközök.</li>
+<li>Az <b>Obsidian</b> és a <b>OneNote</b> a legismertebb jegyzetalkalmazások. A <b>Typora</b> a vizuális Markdown-írás mércéje, a <b>Logseq</b> pedig a hivatkozásokkal és gráffal dolgozó nyílt forrású vázlatkészítő.</li>
+<li>Kimaradt: a Notion (webes adatbázis, nem fájlszerkesztő), a Joplin (itt az Obsidianhoz közeli), a Cursor és a VS Code más leágazásai, a JetBrains IDE-k, a Vim, a Helix és a Kate.</li>
+<li>A NotepadEX oszlopa a forráskódja alapján készült 2026. december 11-én, a <code>develop</code> ágon, a PR 146 után. A v0.2.9 dokumentációja, integrációi, a Submit Feedback és az Ollama ügynökpanel mind elkészült. A többi oszlop a gyártók 2026. decemberi kiadási jegyzeteiből és dokumentációjából származik; a képernyőolvasók és néhány csak pluginnel elérhető funkció jelölése legjobb becslés, nem teszt.</li>
+<li>Verziók: VS Code 1.150, Sublime Text build 4213, Zed 1.x, Jegyzettömb Windows 11-hez, Obsidian 1.14, OneNote Microsoft 365-höz, Typora 1.14, Logseq 0.10, és ahol jelölve van, a 2.0-s adatbázis-béta.</li>
+<li>Források: <a href="https://zed.dev/blog/zed-1-0">Zed is 1.0</a>, <a href="https://zed.dev/docs/feedback-and-support">Zed feedback and support</a>, <a href="https://code.visualstudio.com/docs/agent-customization/model-providers">VS Code model providers and local models</a>, <a href="https://obsidian.md/help/translations">Obsidian Help translations</a>, <a href="https://code.visualstudio.com/updates/archive">VS Code release notes</a>, <a href="https://alternativeto.net/news/2026/9/sublime-text-build-4213-brings-python-3-14-support-and-syntax-highlighting-improvements/">Sublime Text build 4213</a>, <a href="https://blogs.windows.com/windows-insider/2026/01/21/notepad-and-paint-updates-begin-rolling-out-to-windows-insiders/">Notepad, January 2026</a>, <a href="https://www.windowslatest.com/2026/01/16/windows-11s-notepad-create-a-table-feature-is-now-available-along-with-ai-streaming-results">Notepad tables</a>, <a href="https://obsidian.md/changelog/2026-02-10-desktop-v1.12.0/">Obsidian 1.12</a>, <a href="https://obsidian.md/changelog/2026-09-29-desktop-v1.14.3/">Obsidian 1.14.3</a>, <a href="https://www.hubsite365.com/en-ww/crm-pages/7-new-features-in-microsoft-onenote-for-2026.htm">OneNote in 2026</a>, <a href="https://support.typora.io/What's-New-1.14/">Typora 1.14</a>, <a href="https://discuss.logseq.com/t/logseq-db-changelog/30013?page=2">Logseq DB changelog</a>.</li>
+</ul>
+</div></div>
+<noscript><p class="band">Az összehasonlító táblázatokhoz JavaScript kell.</p></noscript>
+</div>
+<script>
+{
+const P=[["ex","NotepadEX","2026. dec. 11.","code"],["np","Notepad++","8.9.9","code"],["zd","Zed","1.x","code"],["vs","VS Code","1.150","code"],["st","Sublime Text","build 4213","code"],["nt","Notepad","Windows 11","note"],["ob","Obsidian","1.14","note"],["on","OneNote","Microsoft 365","note"],["ty","Typora","1.14","note"],["lq","Logseq","0.10 / 2.0 béta","note"]];
+const K=P.map(p=>p[0]);
+// codes in product order: ex np zd vs st nt ob on ty lq ; y built in, p partial, x plugin, n none
+const M=[
+["Platform és ár","Windows","yyyyyyyyyy",{}],
+["Platform és ár","macOS","ynyyynyyyy",{np:"Csak Wine-on keresztül",nt:"Csak Windowson"}],
+["Platform és ár","Linux","ynyyynynyy",{np:"Csak Wine-on keresztül",on:"Csak a webes OneNote"}],
+["Platform és ár","Fut böngészőben","ynnynnnynp",{ex:"Webalkalmazás a notepadex.com-on, telepíthető, offline is működik",vs:"vscode.dev és github.dev",on:"Webes OneNote",lq:"Webes bemutató; az asztali alkalmazás a fő változat"}],
+["Platform és ár","Telefon és táblagép","pnnnnnyyny",{ex:"A webalkalmazás telepíthető a telefon kezdőképernyőjére"}],
+["Platform és ár","Nyílt forráskód","yyypnnnnny",{ex:"GPL-3.0",np:"GPL-3.0",zd:"GPL-3.0 és AGPL",vs:"A Code - OSS MIT-licencű; a Microsoft buildje nem",lq:"AGPL-3.0"}],
+["Platform és ár","Ingyenesen használható","yyyypyyyny",{zd:"Az MI-csomagok fizetősek",st:"Korlátlan kipróbálás; a licenc 99 USD",nt:"Az MI-eszközökhöz Microsoft-fiók kell",ob:"A Sync és a Publish fizetős",on:"A Copilothoz Microsoft 365 kell",ty:"14,99 USD a 15 napos próbaidő után"}],
+["Platform és ár","Natív alkalmazás, nem Electron","yyynyynynn",{ex:"Rust és egui",zd:"Rust, GPU-val rajzolt felület",vs:"Electron",ob:"Electron",ty:"Electron",lq:"Electron"}],
+["Platform és ár","Hordozható, telepítés nélkül","yynyynnnnn",{vs:"Hordozható mód a zip-fájlból"}],
+
+["Szerkesztés","Fülek","yyyyyyyppx",{on:"Szakaszfülek; egyszerre egy oldal",ty:"Ablakfülek csak macOS-en",lq:"Tabs plugin"}],
+["Szerkesztés","Osztott nézetek","ppyyynynnp",{ex:"Két nézet, mint a Notepad++-ban",np:"Két nézet",lq:"Az oldalak a jobb oldalsávban nyílnak meg"}],
+["Szerkesztés","Szintaxiskiemelés","yyyyynpnpp",{ex:"Mind a 92 Notepad++-nyelv, plusz a bővítmények nyelvtanai",ob:"Csak kódblokkokban",ty:"Csak kódblokkokban",lq:"Csak kódblokkokban"}],
+["Szerkesztés","Több kurzor","yyyyynynnn",{ob:"Alt+kattintás"}],
+["Szerkesztés","Oszlopos (téglalap) kijelölés","yyyyynnnnn",{}],
+["Szerkesztés","Keresés és csere reguláris kifejezéssel","yyyyynpnyn",{ex:"A Boost csereformátuma: \\U \\L \\E kis- és nagybetűváltás és (?1yes:no) feltételek",nt:"Egyszerű keresés és csere",ob:"Reguláris kifejezés a keresésben, a cserében nem"}],
+["Szerkesztés","Keresés fájlokban vagy jegyzetekben","yyyyynyyyy",{}],
+["Szerkesztés","Összecsukás","pyyyynypny",{ex:"Kapcsos zárójelek, címkék és behúzás alapján; nyelvenkénti összecsukás nincs",ob:"Címsorok és listák",on:"Vázlatszintek összecsukása",lq:"Blokkok összecsukása"}],
+["Szerkesztés","Makrórögzítés","yynxynnnnn",{st:"Makrók rögzítése és mentése"}],
+["Szerkesztés","Vim-billentyűkiosztás","nnyxynynnn",{st:"Vintage mód, beépítve",ob:"Vim mód a beállításokban"}],
+["Szerkesztés","Helyesírás-ellenőrzés","xxxxyyyyyy",{ex:"DSpellCheck a Bővítménykezelőből, csak Windowson; nem tesztelt",np:"DSpellCheck plugin, a telepítő felkínálja",zd:"Helyesírás-ellenőrző nyelvi szerver bővítmények"}],
+["Szerkesztés","Kódolások és sorvégződések","yypyypnnpn",{ex:"A teljes Kódolás menü; a régi kódlapok felismerése részleges",nt:"ANSI, UTF-8 és UTF-16",ob:"Csak UTF-8 Markdown"}],
+["Szerkesztés","Két fájl összehasonlítása","yxyypnnnnn",{ex:"Nézet > Compare: egymás mellett, szószintű változásokkal, egy másik dokumentummal, a mentett fájllal, a vágólappal vagy az utolsó commit-tal szemben",np:"ComparePlus plugin",zd:"Diff nézet",st:"Git-eltérések a margón; teljes diff a Sublime Merge-ben"}],
+["Szerkesztés","Minitérkép vagy dokumentumtérkép","yyyyynnnnn",{}],
+["Szerkesztés","Parancspaletta","ynyyynynny",{ex:"A Gépház minden vezérlőjét is megtalálja"}],
+["Szerkesztés","Növekvő fájl követése (tail -f)","yynnnnnnnn",{}],
+
+["Kódeszközök","Szó- és függvénykiegészítés","yyyyynnnnn",{}],
+["Kódeszközök","Nyelvi szerverek: definíció, hivatkozások, átnevezés, súgó","yxyyxnnnnn",{ex:"70 ismert szerver, a Zedhez hasonlóan telepítve; csak asztali változatban",np:"Közösségi LSP plugin",st:"LSP csomag"}],
+["Kódeszközök","Diagnosztika és gyorsjavítások","yxyyxnnnnn",{ex:"Nyelvi szervereken keresztül"}],
+["Kódeszközök","Vázlat vagy függvénylista","yyyyynynyp",{ex:"Függvénylista, Breadcrumbs és a paletta @ módja, a szintaxisfából vagy nyelvi szerverekből",ob:"Címsorok vázlata",ty:"Vázlat panel",lq:"Maga az oldal egy vázlat"}],
+["Kódeszközök","Útvonalsáv","ynyynnnnnn",{ex:"Az útvonal és a kurzor körüli vázlatelemek, minden nézet fölött"}],
+["Kódeszközök","Formázás","yxyyxnnnnn",{ex:"Prettier, formázóparancsok a settings.json-ból, nyelvi szerverek, formázás mentéskor"}],
+["Kódeszközök","Parancsok futtatása és buildfeladatok","ypyyynnnnn",{ex:"tasks.json, ▶ a tesztek és a main mellett, Futtatás menü",np:"Futtatás menü",st:"Build systems"}],
+["Kódeszközök","Hibakereső","pnyynnnnnn",{ex:"Zed-bővítmények debug adapterei: töréspontok, léptetés, hívási verem, változók"}],
+["Kódeszközök","Beépített terminál","yxyyxnnnnn",{ex:"Nézet > Terminal: az Ön parancsértelmezője pszeudoterminálban (Windowson ConPTY), színekkel és teljes képernyős programokkal; csak asztali változatban",np:"NppExec konzol",st:"Terminus csomag"}],
+["Kódeszközök","Git","pnyypnxnnp",{ex:"Módosított sorok a margón, ág az állapotsorban, Git panel a stage, commit, pull és push műveletekhez, egy fájl diffje, blame-je és előzményei; nincs ágválasztó vagy összefésülő eszköz",st:"Eltérések a margón és állapot; a többihez Sublime Merge",ob:"Obsidian Git plugin",lq:"Opcionális automatikus commit"}],
+["Kódeszközök","Távoli fejlesztés (SSH, konténerek)","pnyynnnnnn",{ex:"Csak WSL: a git, a nyelvi szerverek és a parancsértelmezők a disztribúción belül futnak; SSH és konténerek nincsenek"}],
+
+["MI","Kiegészítés gépelés közben","nnyynnxnnn",{zd:"Edit predictions",vs:"GitHub Copilot",ob:"Közösségi pluginek"}],
+["MI","Csevegés és ügynökök","ynyynnxynx",{ex:"A Zedből átvett ügynökpanel helyi Ollama-modellekkel fut; minden változtatást engedélyezni vagy elutasítani lehet. Az MCP-szerver emellett Claude-ot és más ügynököket is dolgozni enged a megnyitott dokumentumokban",zd:"Agent panel és külső ügynökök",vs:"Copilot agent mód",on:"Copilot a OneNote-ban"}],
+["MI","Szöveg átírása és összefoglalása","ynyynyxynx",{ex:"Az Edit > Inline Assist (Ctrl+Shift+I) átírja a kijelölést, és diffként mutatja a változást",nt:"Write, Rewrite és Summarize",on:"Copilot"}],
+["MI","Helyi modellek (Ollama)","yxyyxpxnnx",{ex:"Az ügynökpanel és az Inline Assist helyi Ollama-modellekkel fut",np:"Külső MI-pluginek",zd:"Ollama és LM Studio modellszolgáltatóként",vs:"Ollama a Manage Models segítségével",st:"Külső csomagok",nt:"Eszközön futó modellek Copilot+ PC-ken; modell nem választható",ob:"Közösségi pluginek",lq:"Pluginek"}],
+["MI","Az MI új fájlokat hoz létre","ynyynnxnnn",{ex:"Az ügynökpanel engedélyével fájlokat hoz létre és szerkeszt; az MCP-ügynököknek create_file eszközük van",zd:"Az ügynök fájlokat hoz létre és szerkeszt",vs:"Az agent mód fájlokat hoz létre és szerkeszt",ob:"Közösségi pluginek"}],
+
+["Jegyzetek és dokumentumok","Formázott szöveg vagy élő Markdown","nnnnnpyyyy",{nt:"Markdown-formázás eszköztárral",ob:"Live Preview",ty:"Zökkenőmentes WYSIWYG Markdown"}],
+["Jegyzetek és dokumentumok","Markdown-előnézet","yxyyxyynyy",{ex:"Élő előnézeti panel, asztali és webalkalmazásban; a feladatnégyzetek bejelölhetők; képek és képletek nincsenek",np:"MarkdownViewer++ plugin",zd:"Előnézeti fül",vs:"Előnézeti fül"}],
+["Jegyzetek és dokumentumok","Táblázatok","nnnnnyyyyy",{nt:"Táblázat beszúrása, 2026 januárja óta",ob:"Táblázatszerkesztés a Live Preview-ban",lq:"Címkézett blokkok táblázatnézete a 2.0-ban"}],
+["Jegyzetek és dokumentumok","Képek a dokumentumban","pnpppnyyyy",{ex:"Képnézegető fül nagyítással, SVG-vel együtt",zd:"Képnézegető fül",vs:"Képnézegető fül",st:"Képnézegető fül"}],
+["Jegyzetek és dokumentumok","Képletek és diagramok","nnppnnypyp",{zd:"Mermaid a Markdown-előnézetben",vs:"Képletek az előnézetben; Mermaid bővítménnyel",ob:"LaTeX és Mermaid",on:"Egyenletszerkesztő és kézzel írt képletek",ty:"MathJax 4 és Mermaid 11",lq:"LaTeX; diagramok pluginnel"}],
+["Jegyzetek és dokumentumok","Jegyzetek közötti hivatkozások és visszahivatkozások","nnnnnnypny",{on:"[[Oldal]] hivatkozások, visszahivatkozások nélkül"}],
+["Jegyzetek és dokumentumok","Gráfnézet","nnnnnnynny",{}],
+["Jegyzetek és dokumentumok","Címkék, tulajdonságok és lekérdezések","nnnnnnypny",{ob:"Properties és Bases (adatbázisnézetek)",on:"Jegyzetcímkék és címkeösszesítő",lq:"Címkék, tulajdonságok és lekérdezések"}],
+["Jegyzetek és dokumentumok","Napi jegyzetek és sablonok","nnnnnnyyny",{on:"Oldalsablonok",lq:"Journals"}],
+["Jegyzetek és dokumentumok","Vászon vagy szabad formájú oldal","nnnnnnyynp",{ob:"Canvas",on:"Minden oldal szabad formájú",lq:"Táblák a fájlalapú változatban"}],
+["Jegyzetek és dokumentumok","Kézírás, hangfelvétel és OCR","nnnnnnxynn",{on:"Toll és kézírás visszajátszása, hang, szöveg képekből"}],
+["Jegyzetek és dokumentumok","Webes kivágó","nnnnnnyynn",{}],
+["Jegyzetek és dokumentumok","Nyomtatás vagy exportálás PDF-be","pynxxyyyyy",{ex:"Nyomtatási oldal a böngészőben; NppExport HTML-be és RTF-be",np:"Natív nyomtatás és NppExport",ty:"PDF, HTML, Word és más"}],
+
+["Fájlok, szinkronizálás és előzmények","Mappa- vagy projektfa","yyyyynyyyp",{ex:"Mappa munkaterületként és Projektpanelek",on:"Jegyzetfüzetek és szakaszok",lq:"Az összes oldal listája"}],
+["Fájlok, szinkronizálás és előzmények","Létrehozás, átnevezés és törlés a fában","ynyyynyyyy",{ex:"Mappa munkaterületként: új fájl vagy mappa, átnevezés, törlés a Lomtárba, git-színek",np:"A Mappa munkaterületként csak böngészésre jó"}],
+["Fájlok, szinkronizálás és előzmények","Megőrzi a mentetlen munkát az indítások között","yyyyyyyypy",{ty:"Az automatikus mentés egy beállítás"}],
+["Fájlok, szinkronizálás és előzmények","Dokumentumok szinkronizálása eszközök között","pnnnnnyynp",{ex:"Dropbox: a megnyitott dokumentumok, asztali és webes változatban",vs:"Csak Settings Sync",ob:"Obsidian Sync (fizetős) vagy bármilyen mappaszinkronizálás",on:"OneDrive",lq:"Szinkronizálás a 2.0 bétában"}],
+["Fájlok, szinkronizálás és előzmények","Valós idejű együttműködés","nnyxnnnynp",{zd:"Megosztott projektek és csatornák",vs:"Live Share bővítmény",on:"Megosztott jegyzetfüzetek",lq:"A 2.0 bétában"}],
+["Fájlok, szinkronizálás és előzmények","Verzióelőzmények","ynpynnyypp",{ex:"Minden mentés helyi előzményei (összehasonlítás, visszaállítás), plusz git: az utolsó commit óta történt változások, egy fájl előzményei és blame-je",zd:"Giten keresztül",vs:"Timeline helyi előzmények",ob:"Fájl-helyreállítás; a Sync megőrzi a verziókat",on:"Oldalverziók",ty:"Az operációs rendszertől",lq:"Giten vagy szinkronizáláson keresztül"}],
+["Fájlok, szinkronizálás és előzmények","Titkosított jegyzetek","nxnnnnpynp",{np:"NppCrypt plugin",ob:"A Sync végponttól végpontig titkosított",on:"Jelszóval védett szakaszok",lq:"Titkosított szinkronizálás a 2.0-ban"}],
+
+["Testreszabás és hozzáférés","Témák","yyyyypypyy",{nt:"Világos és sötét",on:"Világos és sötét"}],
+["Testreszabás és hozzáférés","Pluginek vagy bővítmények","yyyyynyppy",{ex:"Notepad++ DLL-pluginek Windowson, Bővítménykezelővel; Zed-bővítmények: témák, ikontémák, nyelvek, kódrészletek, nyelvi szerverek, perjeles parancsok, MCP context serverek és debug adapterek (mind a 9 fajta)",on:"COM-bővítmények, csak asztali Windowson",ty:"Csak témák és CSS"}],
+["Testreszabás és hozzáférés","Billentyűparancsok átállítása","yyyyynynpy",{ty:"A konfigurációs fájlon keresztül"}],
+["Testreszabás és hozzáférés","Lefordított felület","yynynyyyyy",{ex:"Körülbelül 90 nyelv, a Notepad++ fordításai",zd:"Csak angolul",st:"Csak angolul"}],
+["Testreszabás és hozzáférés","Képernyőolvasók","pypynypypp",{ex:"A szerkesztő a képernyőn látható sorokat teszi elérhetővé"}],
+["Testreszabás és hozzáférés","Tálcaikon","yynnnnnnnn",{}],
+["Testreszabás és hozzáférés","Parancssori kapcsolók","yyyyynynpn",{ex:"A Notepad++ összes kapcsolója, plusz --diff",ob:"CLI az 1.12 óta"}],
+
+["Súgó és integrációk","Online dokumentáció kereséssel","yyyyppyyyy",{ex:"notepadex.com/docs: 70 oldal kereséssel, platformválasztóval és képernyőképekkel; először angolul, a fordítások ezután jönnek",np:"npp-user-manual.org",st:"Referenciaoldalak keresőmező nélkül",nt:"Microsoft Support cikkek"}],
+["Súgó és integrációk","Dokumentáció sok nyelven","ynnnnyyypn",{ex:"Angol és 22 fordítás",np:"Csak angolul",zd:"Csak angolul",vs:"Csak angolul; a felület le van fordítva",nt:"Microsoft Support sok nyelven",ob:"A közösség által fordított súgó",on:"Microsoft Support sok nyelven",ty:"Angolul és kínaiul"}],
+["Súgó és integrációk","Hibabejelentés az alkalmazásból","ynyynynynn",{ex:"A ? > Submit Feedback... új GitHub-issue-t nyit kitöltött verziószámmal; a támogatás a GitHub-issue-kon keresztül történik",np:"Hibakeresési adatok, amelyeket bemásolhat egy bejelentésbe",zd:"Help > File Bug Report",vs:"Help > Report Issue",nt:"Visszajelzés küldése a Feedback Hubon keresztül",on:"Help > Feedback"}],
+["Súgó és integrációk","Kapcsolatok más alkalmazásokkal és szolgáltatásokkal","ynyynnxynx",{ex:"Gépház > Integrations: Claude és hét másik MCP-kliens, GitHub Gist, Slack-, Discord-, Mattermost- és Google Chat-webhookok, Dropbox; bővítmények context serverei",zd:"MCP context serverek, MI-szolgáltatók és git-tárhelyek",vs:"MCP-szerverek és bővítmények",ob:"Közösségi pluginek",on:"Outlook, Teams és Power Automate",lq:"Pluginek"}],
+];
+const R=M.map(([a,f,c,n],i)=>({i,a,f,c:[...c],n}));
+const cats=[...new Set(R.map(r=>r.a))];
+const W={y:1,p:.5,x:0,n:0},GL={y:"Beépítve",p:"Részleges",x:"Plugin vagy bővítmény",n:"Nem érhető el"};
+const esc=t=>String(t).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const slug=s=>"c-"+s.toLowerCase().replace(/[^\p{L}\p{M}\p{N}]+/gu,"-");
+const score=(rs,j)=>rs.reduce((t,r)=>t+W[r.c[j]],0)/rs.length;
+// figures
+const tot=K.map((_,j)=>score(R,j));
+const rank=[...tot].sort((a,b)=>b-a).indexOf(tot[0])+1;
+const lacks=R.filter(r=>r.c[0]!=="y"&&r.c.some((v,j)=>j&&v==="y")).length;
+const nr=R.filter(r=>r.a==="Jegyzetek és dokumentumok"),notesOnly=nr.filter(r=>r.c[0]==="n").length;
+document.getElementById("figs").innerHTML=[
+ ["hi",`${Math.round(tot[0]*100)}%`,"az összes funkcióból ennyi beépített a NotepadEX-ben"],
+ ["",`${rank}. a 10-ből`,"a helyezése e mérce szerint"],
+ ["",R.length,"összehasonlított funkció, "+cats.length+" területen"],
+ ["",lacks,"funkció megvan egy másik termékben, a NotepadEX-ben nincs"],
+ ["",`${notesOnly} / ${nr.length}`,"jegyzet- és dokumentumfunkcióból egy sincs meg a NotepadEX-ben"]
+].map(([c,b,s])=>`<div class="fg ${c}"><b>${b}</b><span>${s}</span></div>`).join("");
+// heat grid
+const shade=v=>`background:color-mix(in srgb,var(--ink) ${Math.round(v*78)}%,transparent);color:${v>.55?"var(--bg)":"var(--ink)"}`;
+const hrow=(lab,rs,cls,btn)=>`<tr class="${cls}"><th class="ar" scope="row">${btn?`<button data-cat="${esc(lab)}">${esc(lab)}</button>`:esc(lab)}</th>`+K.map((k,j)=>{const v=score(rs,j);return `<td class="${k==="ex"?"ex":""}"><span class="hc" style="${shade(v)}" title="${esc(P[j][1])}: ${Math.round(v*100)}%">${Math.round(v*100)}</span></td>`}).join("")+`</tr>`;
+document.getElementById("heat").innerHTML=`<thead><tr><th class="ar">Terület</th>${P.map(p=>`<th class="${p[0]==="ex"?"ex":""}">${esc(p[1])}</th>`).join("")}</tr></thead><tbody>`+
+ cats.map(c=>hrow(c,R.filter(r=>r.a===c),"",1)).join("")+hrow("Minden funkció",R,"all",0)+`</tbody>`;
+// matrix
+const F={grp:"",lack:"",q:""};
+const mx=document.getElementById("mx"),cnt=document.getElementById("cnt");
+const render=()=>{
+ const cols=P.map((p,j)=>j).filter(j=>!F.grp||j===0||P[j][3]===F.grp);
+ const q=F.q.toLowerCase();
+ const vis=R.filter(r=>(!F.lack||(r.c[0]!=="y"&&r.c.some((v,j)=>j&&v==="y")))&&(!q||(r.a+" "+r.f+" "+Object.values(r.n).join(" ")).toLowerCase().includes(q)));
+ cnt.textContent=`${vis.length} / ${R.length} funkció, ${cols.length} termék`;
+ let h=`<thead><tr><th class="f">Funkció</th>${cols.map(j=>`<th class="${K[j]==="ex"?"ex":""}">${esc(P[j][1])}<small>${esc(P[j][2])}</small></th>`).join("")}</tr></thead><tbody>`;
+ for(const c of cats){const rs=vis.filter(r=>r.a===c);if(!rs.length)continue;
+  h+=`<tr class="cat" id="${slug(c)}"><th colspan="${cols.length+1}">${esc(c)}</th></tr>`+rs.map(r=>`<tr><td class="f">${esc(r.f)}</td>${cols.map(j=>{const v=r.c[j],n=r.n[K[j]];return `<td class="c ${K[j]==="ex"?"ex":""}"><i class="g ${v}" role="img" aria-label="${GL[v]}" title="${GL[v]}"></i>${n?`<em>${esc(n)}</em>`:""}</td>`}).join("")}</tr>`).join("");}
+ mx.innerHTML=h+`</tbody>`+(vis.length?"":"");
+ if(!vis.length)mx.innerHTML=`<tbody><tr><td class="empty">Nincs találat. Törölje a keresést vagy a szűrőt.</td></tr></tbody>`;
+};
+const btns=[...document.querySelectorAll("#matrix .ctl button")];
+const sync=()=>btns.forEach(b=>b.setAttribute("aria-pressed",String(F[b.dataset.k]===b.dataset.v)));
+btns.forEach(b=>b.addEventListener("click",()=>{const k=b.dataset.k;F[k]=(k==="lack"&&F.lack)?"":b.dataset.v;sync();render()}));
+document.getElementById("q").addEventListener("input",e=>{F.q=e.target.value;render()});
+document.querySelectorAll("#heat button").forEach(b=>b.addEventListener("click",()=>{F.grp="";F.lack="";F.q="";document.getElementById("q").value="";sync();render();
+ const t=document.getElementById(slug(b.dataset.cat)),w=document.getElementById("mxw");
+ document.getElementById("matrix").scrollIntoView({behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth"});
+ if(t)w.scrollTop=t.offsetTop-40}));
+sync();render();
+
+// gap register, carried over and updated for PRs 72 to 77
+const D=[["np", "Beállítások és megőrzés", "A munkamenet csak a szöveget, a kurzort és a kódolást őrzi meg", "p", "M", "Egy teljes munkamenet a könyvjelzőket, az összecsukásokat, a nyelvet, a görgetési pozíciót, a kijelöléseket, azt, hogy a fül melyik nézetben van, és az írásvédett állapotot is megőrzi. A NotepadEX a nevet, a szöveget, a kódolást, a sorvégződést, a módosítottsági állapotot és a kurzort őrzi meg.", ""], ["np", "Gépház oldalai", "Egyéb: hatás nélküli beállítások", "s", "S", "Elmentődnek, de nincs hatásuk: a megjelenítési technológia (GDI/DirectWrite), a kilépéskori automatikus frissítés és Az összes hang némítása (a NotepadEX nem ad ki hangot). A tálcaművelet már működik.", ""], ["np", "Fájl", "Nyomtatás", "p", "M", "Nyomtatási oldalt nyit a böngészőben, már színmódokkal, fejléc- és lábléc-betűtípusokkal és oldalszámokkal. Natív nyomtatási párbeszédablak és nyomtatóválasztás nincs; a Közvetlen nyomtatás ugyanazt teszi, mint a Nyomtatás.", ""], ["np", "Fájl", "Mentési kérdés", "p", "S", "Csak Igen / Nem / Mégse. A Notepad++ párbeszédablaka (IDD_DOSAVEORNOTBOX) több dokumentum bezárásakor Igen, mindre és Nem, mindre gombot is kínál.", ""], ["np", "Szerkesztés és szerkesztő", "Dátum és idő beszúrása helyi időben", "p", "S", "UTC-t használ.", ""], ["np", "Szerkesztés és szerkesztő", "Jobbról balra írás és összetett írásrendszerek", "p", "M", "Az RTL a teljes sor rajzolását tükrözi, így a latin betűs szavak visszafelé olvashatók, az arab és a héber fordítás pedig balról jobbra jelenik meg. Az arab és az indiai írások nincsenek formázva (shaping), mert az egui nem végez összetett szövegformázást.", ""], ["np", "Szerkesztés és szerkesztő", "Széles karakterek (CJK) és IME-bevitel", "p", "M", "Az egy cellánál szélesebb karakterek nincsenek igazítva, és az IME-szöveg csak véglegesítés után jelenik meg, előszerkesztési aláhúzás nélkül.", ""], ["np", "Szerkesztés és szerkesztő", "Szerkesztő betűtípusa a Stílusbeállításokból", "s", "S", "A betűtípus neve elmentődik a témába, de a szerkesztő mindig a beépített fix szélességű betűtípussal rajzol.", ""], ["np", "Keresés", "Reguláris kifejezések a Boosthoz hasonlóan", "p", "M", "Boost helyett fancy-regex. A csere már a Boost formátumát használja (\\U \\L \\E \\u \\l, (?1yes:no) feltételek), de néhány csak Boostban létező keresési szintaxis eltér, például a \\Q...\\E és a birtokos osztályok.", ""], ["np", "Nézet és panelek", "Dokkolókezelő", "p", "S", "A panelek, a terminál és a Keresési eredmények már bármelyik oldalra dokkolhatók, saját ablakban lebeghetnek, és a címsoruk húzásával (vagy annak ▾ menüjéből) mozgathatók; az azonos oldalra dokkolt panelek fülekkel osztoznak rajta. A Notepad++-pluginek panelei továbbra is saját dokkot használnak, és egy dokkban két panel nem lehet egymás mellett.", ""], ["np", "Nézet és panelek", "Függvénylista-elemzők", "p", "L", "A Függvénylista most tree-sitter vázlatokat (27 nyelv), majd nyelvi szerver szimbólumokat, végül egy egyszerű heurisztikát használ. A functionList/*.xml elemzők, az osztályfák és a nyelvenkénti szabályok nincsenek használatban.", ""], ["np", "Nézet és panelek", "Mappa munkaterületként", "p", "M", "A helyi menükben már van Copy Path, Copy File Name, Open Terminal Here és Reveal in File Manager, valamint létrehozás, átnevezés és törlés. Hiányzik: Az összes eltávolítása, keresés a fájlokban innen, az aktuális fájl megkeresése, az összes összecsukása/kibontása és a mappa változásainak figyelése.", ""], ["np", "Nézet és panelek", "Nyelvenkénti összecsukás", "p", "L", "Az összecsukás kapcsos zárójelekből, címkékből, UDL-kulcsszavakból vagy behúzásból származik. Lexer alapú összecsukás nincs: megjegyzések, #region, begin/end és end kulcsszavas nyelvek, SQL, összecsukási stílusok.", ""], ["np", "Nézet és panelek", "Párbeszédablakok külön ablakként", "p", "L", "Minden párbeszédablak a főablakon belül lebeg, nem saját operációs rendszerbeli ablakként.", ""], ["np", "Kódolás", "Kódolás felismerése", "p", "M", "A BOM, az érvényes UTF-8 és (bekapcsolt automatikus felismeréssel) a BOM nélküli UTF-16 felismerhető; minden más ANSI-ként, Windows-1252 szerint olvasva nyílik meg. Más kódlapokhoz nincs karakterkészlet-felismerés, és az ANSI nem a rendszer kódlapja.", ""], ["np", "Kódolás", "ISO 8859-10", "s", "S", "A menüpontnak nincs kezelője, és „not implemented yet” üzenetet ad.", ""], ["np", "Nyelvek", "A webalkalmazás nyelvtanai", "p", "M", "A webalkalmazásban 31 alapnyelvtan van; az Ada, a C#, a Swift, az SQL és a többi csak asztali nyelvtan ott egyszerű szövegként jelenik meg.", ""], ["np", "Bővítmények", "Notepad++ plugin API", "p", "M", "A plugin DLL-ek betöltődnek Windowson: NppData, a Bővítmények menü bejegyzései, NPPM_ és SCI_ üzenetek, SCN_MODIFIED és SCN_CHARADDED, plugin-indikátorok és -jelölők, dokkolt pluginpanelek, eszköztárikonok és nppPluginList a Bővítménykezelőben. Valódi pluginekkel kipróbálva: a JSON Viewer, az XML Tools és a ComparePlus működik; az NppExec megnyitja a konzolját; a HexEditor semmit sem mutat (egy Scintilla-ablakra rajzol, amely a NotepadEX-ben nincs). Még nincs: a megjegyzések (annotations) megmaradnak, de nem jelennek meg, a jelölőképek dobozként rajzolódnak, a menük és az elemleírások egy dokkolt panel alá kerülhetnek, a dokkméretek nem maradnak meg.", ""], ["np", "Bővítmények", "NppExport formázott vágólap", "p", "S", "A Copy RTF, a Copy HTML és a Copy all formats az RTF- vagy HTML-forrást egyszerű szövegként teszi a vágólapra, nem formázott szövegként.", ""], ["zed", "Nyelvi szerverek", "Nyelvek nyelvi szerver nélkül", "m", "L", "A Notepad++ nyelvei közül 40-hez még nincs ismert szerver: Batch, Visual Basic, Tcl, NSIS, AutoIt, Inno Setup, PureBasic, SAS, ini- és properties-fájlok, valamint olyan adatformátumok, mint az Intel HEX, az NFO és a Diff, amelyekhez nem létezik szerver.", ""], ["zed", "Nyelvi szerverek", "Szerverletöltések végponttól végpontig teszteletlenek", "p", "S", "A szerverek már a zedexhez hasonlóan települnek: GitHub-kiadások letöltése, saját Node.js LTS az npm-szerverekhez és eszközlánc-telepítések (53-hoz nem kell eszközlánc). A GitHub-kiadások letöltését még nem tesztelték valódi gépen.", ""], ["zed", "Nyelvi szerverek", "Nyelvi szerverek a webalkalmazásban", "m", "L", "Az nex-lsp csak asztali, így a webalkalmazásban egyik nyelvi szerver funkció sem érhető el.", ""], ["zed", "Extensions", "Bővítményrészletek a kilenc fajtán túl", "p", "M", "A bővítmények mind a kilenc hozzájárulásfajtája működik, a Wasm-kóddal együtt: témák, ikontémák, nyelvek, nyelvtanok, nyelvi szerverek, kódrészletek, perjeles parancsok, MCP context serverek és debug adapterek. Még nincs: kiegészítési és szimbólumcímkék a bővítmények Wasm-kódjából, debug adapter sémák és lokátorok, valamint bővítmények a webalkalmazásban.", ""], ["zed", "Szerkesztés", "Kurzor hozzáadása fölé vagy alá", "m", "S", "Több kurzor létezik (Ctrl+kattintás, Többszörös kijelölés az összes/a következő egyezővel, oszlopos mód), de kurzort fölé/alá hozzáadó parancs nincs.", ""], ["zed", "Szerkesztés", "Zárójelek színezése és automatikus párosítás a nyelvi konfigurációból", "m", "S", "Szivárványzárójelek nincsenek; a nyelvi config.toml brackets/autoclose szabályai nem érvényesülnek.", ""], ["zed", "Szerkesztés", "Tördelés adott oszlopnál és tördelési vezetővonalak", "p", "S", "A sortördelés csak az ablak szélét követi.", ""], ["zed", "Szerkesztés", "EditorConfig", "m", "S", "Az .editorconfig fájlt nem olvassa be.", ""], ["zed", "Szerkesztés", "Vim és Helix mód", "m", "L", "Modális szerkesztés nincs.", ""], ["zed", "Szerkesztés", "Alap billentyűkiosztások és billentyűkiosztás-szerkesztő", "p", "M", "A Billentyűparancs-összerendelések a Notepad++ billentyűparancsait szerkeszti; nincsenek VS Code, JetBrains, Sublime vagy Emacs kiosztássablonok, billentyűkörnyezetek vagy which-key.", ""], ["zed", "Szerkesztés", "Edit predictions és Copilot", "m", "XL", "Beágyazott MI-kiegészítés nincs.", ""], ["zed", "Navigáció", "Fájlkereső (Ctrl+P)", "m", "M", "A paletta egyszerű szöveges módja csak a megnyitott dokumentumok között vált, a projekt fájljai között nem.", ""], ["zed", "Navigáció", "Navigálás vissza és előre", "m", "S", "Nincs ugrási előzmény a definíciókhoz, keresésekhez és kattintásokhoz.", ""], ["zed", "Navigáció", "Legutóbbi projektek", "m", "S", "Nincs lista a legutóbb megnyitott mappákról vagy munkaterületekről.", ""], ["zed", "Projekt és keresés", "Fájlműveletek a projektpanelen", "p", "M", "A Mappa munkaterületként már létrehoz, átnevez és töröl fájlokat és mappákat, és git-állapot szerint színezi őket. Húzással való áthelyezés és a mappa változásainak figyelése nincs.", ""], ["zed", "Projekt és keresés", "Multibufferek és szerkeszthető projektkeresés", "m", "XL", "A Keresés fájlokban csak olvasható panelen listázza a találatokat. A Zed szerkeszthető részletekként nyitja meg őket egyetlen pufferben, és multibuffereket használ a hivatkozásokhoz és a diagnosztikához is.", ""], ["zed", "Projekt és keresés", "Tetszőleges panelfelosztás", "p", "L", "Két nézet egymás mellett. A Zed bármely panelt akárhányszor feloszthat bármelyik irányban.", ""], ["zed", "Git", "Git-integráció", "p", "L", "Kész: módosított sorok a margón, az ág az állapotsorban, és Git panel a stage, unstage, commit, pull, push és fetch műveletekhez, egy fájl diffjével, blame-jével és előzményeivel egy fülön. A Nézet > Compare egymás mellett mutatja a fájlt az utolsó commithoz képest. Hiányzik: beágyazott blame, ágválasztó, hunkok stage-elése, ütközésfeloldás és permalinkek.", ""], ["zed", "Terminál, feladatok, hibakeresés", "Feladatok és futtatható elemek", "p", "S", "A tasks.json (Zed és VS Code), a ZED_ változók, a nyelvi feladatok és a tesztek és a main melletti ▶ saját terminálban futnak. Még nincs: feladatok bővítményekből, a feladatablak egyszeri parancsai és feladatok a webalkalmazásban.", ""], ["zed", "Terminál, feladatok, hibakeresés", "Hibakereső (DAP)", "p", "M", "Az Extensions > Debug a bővítmények debug adaptereit futtatja: menüből kapcsolt és a margón megjelenő töréspontok, folytatás, szüneteltetés és léptetés, hívási verem, változók és kiértékelő mező. Nincs töréspont-kattintás a margón, feltételes töréspont, figyelt kifejezés, debug.json forgatókönyv, és nem futhat egyszerre több munkamenet.", ""], ["zed", "Terminál, feladatok, hibakeresés", "REPL és Jupyter-kernelek", "m", "L", "Beágyazott kódfuttatás nincs.", ""], ["zed", "Terminál, feladatok, hibakeresés", "Eszközlánc-választó", "m", "M", "Nincs Python virtuáliskörnyezet- vagy eszközlánc-választó a nyelvi szerverekhez.", ""], ["zed", "MI és együttműködés", "Agent panel és beágyazott asszisztens", "p", "L", "A Zed ügynökpanelje és Inline Assistje helyi Ollama-modellekkel fut, a Zed fájleszközeivel, profiljaival és engedélyeivel; csak asztali gépen. Hiányzik: hosztolt modellszolgáltatók, külső ügynökök (ACP), szabályfájlok és ellenőrzőpontok.", ""], ["zed", "MI és együttműködés", "Valós idejű együttműködés", "m", "XL", "Nincsenek megosztott projektek, csatornák, hívások, és nem lehet követni egy másik személy kurzorát.", ""], ["zed", "Munkaterület és felület", "Markdown-, SVG-, kép- és CSV-előnézet", "p", "M", "A Nézet > Markdown Preview élőben jeleníti meg a Markdownt a szerkesztő mellett, de képek, képletek és Mermaid nélkül. A képek és az SVG-k képnézegető fülön nyílnak meg. CSV-táblázatelőnézet nincs.", ""], ["zed", "Munkaterület és felület", "Beállításfájlok és beállítási felület", "p", "L", "A Gépház párbeszédablak a settings.json helyett, nyelvenkénti felülbírálások, profilok és kereshető beállításszerkesztő nélkül.", ""], ["zed", "Munkaterület és felület", "Távoli fejlesztés", "p", "XL", "A WSL működik: a git, a nyelvi szerverek és a terminálok a disztribúción belül futnak, és a notepadex megnyitható WSL-parancsértelmezőkből. SSH-projektek és fejlesztői konténerek nincsenek.", ""]];
+const SL={m:"Hiányzik",p:"Részleges",s:"Csonk"};
+const rg=D.map(r=>({s:r[0],a:r[1],f:r[2],st:r[3],e:r[4],n:r[5],ev:r[6]}));
+let RF="";
+const rrender=()=>{const vs=rg.filter(r=>!RF||r.s===RF);
+ document.getElementById("rcnt").textContent=`${vs.length} nyitott tétel: ${vs.filter(r=>r.st==="m").length} hiányzik, ${vs.filter(r=>r.st==="p").length} részleges, ${vs.filter(r=>r.st==="s").length} csonk`;
+ let h="";for(const [s,t] of [["np","A Notepad++-hoz képest"],["zed","A Zedhez képest"]]){const x=vs.filter(r=>r.s===s);if(!x.length)continue;
+  h+=`<h3>${t}</h3><table class="gp stack"><thead><tr><th>Funkció</th><th>Állapot</th><th>Ráfordítás</th><th>Mi hiányzik</th></tr></thead><tbody>`+
+  x.map(r=>`<tr><td class="f">${esc(r.f)}<span class="cnt" style="display:block;font-weight:400">${esc(r.a)}</span></td><td class="st"><i class="g ${r.st==="m"?"y":r.st==="p"?"p":"x"}" style="margin-right:6px"></i>${SL[r.st]}</td><td class="e">${r.e}</td><td>${esc(r.n)}${r.ev?`<code class="ev">${esc(r.ev)}</code>`:""}</td></tr>`).join("")+`</tbody></table>`;}
+ document.getElementById("reg").innerHTML=h;};
+const rb=[...document.querySelectorAll("#register .ctl button")];
+rb.forEach(b=>b.addEventListener("click",()=>{RF=b.dataset.r;rb.forEach(x=>x.setAttribute("aria-pressed",String(x===b)));rrender()}));
+rrender();
+}
+</script>

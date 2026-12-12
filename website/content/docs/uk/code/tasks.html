@@ -1,0 +1,42 @@
+<!--
+title: Завдання та runnables
+nav: Завдання
+seo: Запуск завдань, тестів і збирання в NotepadEX
+description: Запускайте збирання, тести та скрипти як завдання в NotepadEX — з tasks.json від Zed і VS Code, кнопками ▶ біля тестів і main та меню «Виконати».
+-->
+<p>Завдання — це команда з назвою, наприклад <code>cargo test</code> або <code>npm run build</code>, яка виконується у власному терміналі під редактором. NotepadEX читає завдання у форматі Zed, перетворює завдання VS Code і має готові завдання для поширених мов.</p>
+<figure><img src="/docs-img/tasks-palette.webp" alt="Палітра команд після введення знака оклику зі списком завдань, як-от Run main, Check, Test і Clean, та їхніми командами"><figcaption><code>!</code> у палітрі показує завдання, які можна запустити.</figcaption></figure>
+
+<h2>Запуск завдання</h2>
+<ul>
+<li><b>Виконати &gt; Run Task</b> або <code>!</code> у палітрі команд показує список завдань, першим — останнє запущене. Виберіть завдання й натисніть <kbd>Enter</kbd>.</li>
+<li><b>Виконати &gt; Rerun Last Task</b> знову запускає останнє завдання.</li>
+<li><b>Виконати &gt; Stop Task</b> зупиняє завдання, що виконується.</li>
+</ul>
+<p>Вивід завдання з'являється на панелі <a href="/docs/code/terminal/">термінала</a> з позначкою ▶ під час виконання, ✓ — у разі успіху і ✗ — у разі невдачі.</p>
+
+<h2>Runnables: ▶ на полі</h2>
+<p>NotepadEX знаходить у коді тести, функції <code>main</code> і скрипти <code>package.json</code> та ставить біля них на полі ▶. Клацніть її або скористайтеся <b>Виконати &gt; Run Runnable at Caret</b>, щоб запустити саме цей тест чи програму.</p>
+<figure><img src="/docs-img/tasks-runnable.webp" alt="Файл Rust з позначками запуску на полі біля main і двох тестів, а під ним термінал із виводом cargo test для одного тесту"><figcaption>Запуск одного тесту Rust кнопкою ▶ біля нього.</figcaption></figure>
+
+<h2>Вбудовані завдання</h2>
+<p>Кожна мова має власні: у Rust є Check, Run і Test через cargo; Python запускає файл; Go, JavaScript, Bash, C та інші мови мають свої. Вони з'являються, коли файл і його інструменти підходять.</p>
+
+<h2>Власні завдання: tasks.json</h2>
+<p><b>Виконати &gt; Edit Project Tasks</b> відкриває <code>.zed/tasks.json</code> проєкту; <b>Edit Global Tasks</b> відкриває <code>tasks.json</code> у теці налаштувань — для всіх проєктів. Файл <code>.vscode/tasks.json</code> також зчитується.</p>
+<pre><code>[
+  {
+    "label": "Serve the site",
+    "command": "python3 -m http.server -d dist",
+    "cwd": "$ZED_WORKTREE_ROOT/website"
+  },
+  {
+    "label": "Lint this file",
+    "command": "eslint",
+    "args": ["$ZED_FILE"]
+  }
+]</code></pre>
+<p>Команди можуть використовувати змінні Zed, як-от <code>$ZED_FILE</code> (шлях до файлу), <code>$ZED_WORKTREE_ROOT</code> (тека проєкту), <code>$ZED_ROW</code> (рядок курсора) і <code>${ZED_SELECTED_TEXT:default}</code>. Завдання, змінні якого не мають значення, не пропонується. Завдання з <code>"tags": ["rust-test"]</code> пропонується також кнопкою ▶ біля тестів Rust.</p>
+
+<h2>Класичне меню «Виконати»</h2>
+<p><b>Виконати &gt; Запустити</b> (<kbd>F5</kbd>) — це команда з Notepad++: введіть команду зі змінними, як-от <code>$(FULL_CURRENT_PATH)</code>, і запустіть її або <b>збережіть</b> під назвою та з комбінацією клавіш унизу меню «Виконати». Ці команди запускають програму, але не показують її виводу; завдання — показують.</p>

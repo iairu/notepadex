@@ -1,0 +1,43 @@
+title: Завантаження
+summary: Завантажте NotepadEX для Windows, macOS і Linux: інсталятор, портативні пакети й контрольні суми SHA-256, або запустіть вебзастосунок у браузері.
+seotitle: Завантажити NotepadEX для Windows, macOS і Linux | NotepadEX
+updated: 2026-12-10
+---
+<h1 class="title">Завантаження</h1>
+<div class="notice">
+  <p class="label">Поточна версія: {{version}}</p>
+  <p class="actions">{{buttons}}</p>
+  <p class="small">Портативні пакети, пакет вебзастосунку й контрольні суми SHA-256 є на <a href="{{latest}}">сторінці випуску v{{version}}</a>. Перша збірка поки не має цифрового підпису й не нотаризована, тому Windows і macOS один раз перепитають перед її відкриттям.</p>
+</div>
+
+<h2 class="heading">Усі випуски</h2>
+{{releases}}
+
+<h2 class="heading">Що містить випуск</h2>
+<p>Випуски збирає GitHub Actions із тегу версії й публікує на <a href="{{repo}}/releases">сторінці випусків GitHub</a>. Кожен випуск має тут окрему сторінку з файлами й переліком змін.</p>
+<div class="table-wrap">
+<table>
+  <thead><tr><th>Файл</th><th>Що це</th></tr></thead>
+  <tbody>
+    <tr><td><code>NotepadEX-&lt;version&gt;-x64.msi</code></td><td>Інсталятор для 64-розрядної Windows 10 або новішої. Він замінює старішу версію і може налаштувати відкриття файлів .md і .txt у NotepadEX.</td></tr>
+    <tr><td><code>NotepadEX-&lt;version&gt;-x64.zip</code></td><td>Портативний пакет для 64-розрядної Windows 10 або новішої. Розпакуйте його будь-куди й запустіть програму всередині.</td></tr>
+    <tr><td><code>NotepadEX-&lt;version&gt;-macos-universal.dmg</code>, <code>.zip</code></td><td>Програма для macOS для Mac на Apple silicon та Intel. Перетягніть її в «Програми».</td></tr>
+    <tr><td><code>notepadex_&lt;version&gt;_amd64.deb</code></td><td>Пакет для 64-розрядних Debian, Ubuntu та похідних від них.</td></tr>
+    <tr><td><code>NotepadEX-&lt;version&gt;-linux-x64.tar.gz</code></td><td>Портативний пакет для 64-розрядного Linux із GTK 3.</td></tr>
+    <tr><td><code>NotepadEX-&lt;version&gt;-web.zip</code></td><td>Вебзастосунок у вигляді статичних файлів для розміщення на власному сервері.</td></tr>
+    <tr><td><code>*.sha256</code></td><td>Контрольна сума SHA-256 кожного з наведених вище файлів для перевірки завантаження.</td></tr>
+    <tr><td>Вихідний код</td><td>Вихідний код із тегу у форматах zip і tar.gz, з GitHub.</td></tr>
+  </tbody>
+</table>
+</div>
+<p class="muted small">Збірок для 32-розрядних x86 і ARM64 поки немає.</p>
+
+<h2 class="heading" id="web-app">Вебзастосунок</h2>
+<p><a href="/app/">Вебзастосунок NotepadEX</a> запускає ту саму програму у вашому браузері, нічого не треба встановлювати. На телефоні чи планшеті додайте його на головний екран, щоб відкривати як застосунок.</p>
+
+<h2 class="heading" id="build-from-source">Збирання з вихідного коду</h2>
+<p>Вам потрібен стабільний набір інструментів <a href="https://rustup.rs/">Rust</a>. У Windows — також інструменти збирання MSVC, які пропонує встановити <code>rustup</code>.</p>
+<pre><code>git clone https://github.com/iairu/notepadex
+cd notepadex
+cargo build --release</code></pre>
+<p>Програма записується в <code>target/release/</code>.</p>

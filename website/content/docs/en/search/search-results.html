@@ -1,0 +1,37 @@
+<!--
+title: The Search results panel
+nav: Search results
+seo: Work with the Search results panel in NotepadEX
+description: Use NotepadEX's Search results panel: jump between matches with F4, search inside the results, copy lines or paths, open files, fold and keep earlier searches.
+-->
+<p>Find All, Find in Files and Find in Projects list their matches in the Search results panel, docked under the editor. Each search is a block with the search text and the number of hits, then each file with its matching lines.</p>
+<figure><img src="/docs-img/find-in-results.webp" alt="The Search results panel with the Find in search results dialog open above it, offering Search only in found lines, match options and search modes"><figcaption>Searching inside the results.</figcaption></figure>
+
+<h2>Go to the matches</h2>
+<ul>
+<li>Double-click a line to open the file there, with the match selected.</li>
+<li><kbd>F4</kbd> goes to the next result and <kbd>Shift+F4</kbd> to the previous one, from anywhere (<b>Search &gt; Next / Previous Search Result</b>).</li>
+<li><kbd>F7</kbd> (<b>Search &gt; Search Results Window</b>) moves the keyboard into the panel and back.</li>
+</ul>
+
+<h2>The panel's menu</h2>
+<p>Right-click the panel for:</p>
+<table>
+<thead><tr><th>Entry</th><th>What it does</th></tr></thead>
+<tbody>
+<tr><td>Find in these search results</td><td>A new search inside the files or lines found; tick <b>Search only in found lines</b> to narrow down</td></tr>
+<tr><td>Close these search results</td><td>Removes this search's block</td></tr>
+<tr><td>Fold all, Unfold all</td><td>Folds the blocks to their titles</td></tr>
+<tr><td>Copy, Copy Selected Line(s), Copy Selected Pathname(s)</td><td>Copies the matched text, the whole lines, or the file paths</td></tr>
+<tr><td>Select All, Clear all</td><td>Selects or removes every result</td></tr>
+<tr><td>Open Selected Pathname(s)</td><td>Opens the files of the selected results</td></tr>
+<tr><td>Word wrap long lines</td><td>Wraps long result lines</td></tr>
+<tr><td>Purge for every search</td><td>Replaces the old results with each new search instead of adding to them</td></tr>
+</tbody>
+</table>
+
+<h2>Language servers use it too</h2>
+<p>Commands such as <b>Find All References</b>, <b>Show Calls To</b> and <b>Show Problems</b> of the <a href="/docs/code/language-servers/">language servers</a> list their results in the same panel, so the same keys and menu work for them.</p>
+
+<h2>Settings and docking</h2>
+<p><b>Preferences &gt; Searching</b> can show one entry per line even when a line has several matches. Like other panels, the Search results panel can be dragged to another side of the window or floated; see <a href="/docs/files/workspace-and-projects/">Workspace and projects</a>.</p>

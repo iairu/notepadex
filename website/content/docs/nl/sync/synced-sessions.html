@@ -1,0 +1,44 @@
+<!--
+title: Gesynchroniseerde sessies
+seo: Gesynchroniseerde sessies: je vensters overal
+description: Met Dropbox-synchronisatie is elk NotepadEX-venster een sessie in je Dropbox. Open, voeg samen of verwijder sessies van andere apparaten.
+-->
+<p>Met <a href="/docs/sync/dropbox-sync/">Dropbox-synchronisatie</a> aan is elk NotepadEX-venster een <b>sessie</b>: de set geopende documenten, bewaard in je Dropbox onder de eigen id van het venster. Een ander apparaat kan dezelfde sessie openen, hem samenvoegen met een van zijn vensters, of hem met rust laten.</p>
+<figure><img src="/docs-img/session-manager.webp" alt="Het venster Synced Sessions met sessies van een Mac, een Windows-pc en een iPhone, de documenten van elke sessie, een voorbeeld van één document en de knoppen Open, Merge into this window en Delete"><figcaption>Instellingen &gt; Synced Sessions.</figcaption></figure>
+
+<h2 id="what-happens">Wat er gebeurt bij het starten</h2>
+<div class="os">
+<div data-os="windows,mac,linux" data-label="Desktop">
+<ul>
+<li>Als NotepadEX start, zoekt het in je Dropbox naar sessies die deze computer nog nooit heeft gehad.</li>
+<li>Is er één, dan opent die in een eigen venster. Zijn er meerdere, dan opent in plaats daarvan het venster <b>Synced Sessions</b>, zodat je kiest wat je opent.</li>
+<li>De vensters die je de vorige keer open had, komen gewoon terug.</li>
+</ul>
+</div><!-- /panel -->
+<div data-os="web" data-label="Web-app">
+<ul>
+<li>De web-app heeft één venster, zoals op een telefoon. Is Dropbox gekoppeld en staan er sessies in, dan komt <b>Synced Sessions</b> eerst: ga verder met een sessie, open een andere, voeg er meerdere samen, begin een nieuwe of verwijder er een paar.</li>
+<li>Een andere sessie kiezen vervangt de tabbladen. Tabbladen waarvan de tekst nog niet in Dropbox staat, gaan mee als nieuwe documenten, zodat er niets verloren gaat.</li>
+</ul>
+</div><!-- /panel -->
+</div><!-- /os -->
+
+<h2 id="manager">Het venster Synced Sessions</h2>
+<p>Open het op elk moment met <b>Instellingen &gt; Synced Sessions...</b>. Elke rij is een sessie, met het apparaat waarop hij het laatst is gebruikt, hoe lang geleden, hoeveel tabbladen en hoeveel tekst hij bevat, en de documenten ervan. Klik op een document om het begin van de tekst te zien. Een label markeert de sessie van <b>This window</b>, de sessie die <b>Last used here</b> is, een sessie die <b>Open in another window</b> van deze computer is, sessies die dit apparaat nog niet eerder zag, en <b>Closed</b> sessies.</p>
+<ul>
+<li><b>Open</b> opent de sessie in een eigen venster (in de web-app in plaats van de huidige).</li>
+<li><b>Merge into this window</b> voegt de documenten toe aan het venster waarin je bent, en beëindigt de sessie.</li>
+<li><b>Delete...</b> verwijdert de sessie en de documenten ervan uit Dropbox, na een tweede klik ter bevestiging.</li>
+<li>Vink meerdere sessies aan om ze tegelijk te openen, samen te voegen of te verwijderen. <b>Select all</b>, <b>Select closed</b>, <b>Select new</b> en <b>Select none</b> vinken ze voor je aan, en het filtervak vindt sessies op apparaat of documentnaam.</li>
+</ul>
+<figure><img src="/docs-img/session-manager-docked.webp" alt="De lijst Synced Sessions als paneel rechts van de editor gekoppeld"><figcaption>Synced Sessions gekoppeld als paneel.</figcaption></figure>
+<p>Net als de andere panelen kan de lijst naast de editor worden gekoppeld of zweven; zie <a href="/docs/files/windows-and-tabs/#panels">Panelen</a>.</p>
+
+<h2 id="closing">Vensters en sessies sluiten</h2>
+<ul>
+<li>Het laatste document van een sessie sluiten beëindigt de sessie in Dropbox.</li>
+<li>Een venster sluiten terwijl andere open blijven, markeert de sessie ervan als <b>Closed</b>. Geen enkel apparaat opent een gesloten sessie nog uit zichzelf, maar je kunt hem nog steeds openen vanuit Synced Sessions.</li>
+<li>NotepadEX afsluiten sluit de sessies niet: ze komen de volgende keer terug.</li>
+<li>Sessies met alleen lege documenten worden niet getoond en uit Dropbox verwijderd.</li>
+</ul>
+<p>Twee apparaten kunnen dezelfde sessie tegelijk tonen: wat de een opent, verschijnt op de ander.</p>

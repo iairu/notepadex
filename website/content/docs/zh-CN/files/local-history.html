@@ -1,0 +1,27 @@
+<!--
+title: 本地历史
+seo: 本地历史：保留文件的每一次保存
+new: 0.2.8
+description: 无论文件是否在 git 中，NotepadEX 都会保留每次保存的副本。你可以浏览各个版本，与文档比较，恢复某个版本，或者关闭本地历史。
+-->
+<p>每次保存文件时，NotepadEX 都会保留一份副本，就像 VS Code 的本地历史一样。它适用于任何文件，无论文件是否在 git 中，所以即使你从未提交过，也能找回早先的版本。</p>
+<figure><img src="/docs-img/local-history.webp" alt="某个文件的 Local History 列表，已保存的版本按从新到旧排列，并有比较、恢复和删除按钮"><figcaption>文件 &gt; Local History &gt; Show Versions of This File。</figcaption></figure>
+
+<h2>浏览文件的各个版本</h2>
+<ol class="steps" data-howto="在 NotepadEX 中恢复文件的早期版本">
+<li>打开文件，然后选择<b>文件 &gt; Local History &gt; Show Versions of This File…</b>。</li>
+<li>列表按从新到旧显示它已保存的版本，以及每个版本的保存时间。</li>
+<li>选中一个版本，然后选择 <b>Compare with Document</b> 在 <a href="/docs/code/compare/">Compare</a> 中与文档并排查看，选择 <b>Restore</b> 将其文本放回文档，或者选择 <b>Delete</b> 删除它。</li>
+</ol>
+<p>恢复操作可以用 <kbd>Ctrl+Z</kbd> 一步撤销，而且在你保存之前，文档不会被保存。</p>
+<p><b>文件 &gt; Local History &gt; Compare with Previous Version</b> 会直接与上一次之前的那次保存进行比较：这是查看你上次改了什么的最快方法。</p>
+
+<h2>保留哪些内容</h2>
+<ul>
+<li>每个文件保留最近的 50 个版本。</li>
+<li>距上次保存不到 10 秒的保存会替换上一个版本，因此反复保存不会把较早的版本挤掉。</li>
+<li>超过 1 MB 的文件不会保留。</li>
+<li>各个版本保存在设置文件夹的 <code>history</code> 文件夹中，每个文件一个文件夹。</li>
+</ul>
+<p>如果不想再保留版本，请取消勾选<b>文件 &gt; Local History &gt; Keep Local History</b>。这些命令也可以在<a href="/docs/customize/title-bar-and-palette/">命令面板</a>中找到：输入 <code>history</code>。</p>
+<div class="callout"><p>本地历史需要用到你电脑上的设置文件夹，因此只在桌面程序中提供，网页版中没有。</p></div>

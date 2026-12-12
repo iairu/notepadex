@@ -1,0 +1,23 @@
+<!--
+title: Saját Dropbox-alkalmazás használata
+nav: Saját Dropbox-alkalmazás
+seo: Szinkronizálás saját Dropbox-alkalmazással
+description: Regisztráljon ingyenes saját Dropbox-alkalmazást, hogy a szinkronizálás akkor is működjön, ha a beépített alkalmazás eléri a fiókkorlátot.
+-->
+<p>A NotepadEX a projekt által regisztrált Dropbox-„alkalmazáson” keresztül kapcsolódik a Dropboxhoz. Amíg ez az alkalmazás a Dropbox éles használatra vonatkozó jóváhagyására vár, a Dropbox összesen legfeljebb 500 fiók összekapcsolását engedi neki. Hogy ez a korlát soha ne akadályozza Önt, néhány perc alatt ingyen regisztrálhat egy saját Dropbox-alkalmazást, és a NotepadEX ezen keresztül kapcsolódhat.</p>
+<figure><img src="/docs-img/dropbox-own-app.webp" alt="A Dropbox Sync ablak megnyitott Your own Dropbox app résszel, a négy lépés listájával, a két átirányítási címmel és a Copy gombjaikkal, valamint egy mezővel az alkalmazáskulcshoz"><figcaption>Beállítások &gt; Dropbox Sync &gt; Your own Dropbox app.</figcaption></figure>
+
+<h2>Az alkalmazás regisztrálása</h2>
+<ol class="steps" data-howto="Saját Dropbox-alkalmazás használata a NotepadEX szinkronizálásához">
+<li>A NotepadEX-ben válassza a <b>Beállítások &gt; Dropbox Sync...</b> parancsot, és nyissa meg a <b>Your own Dropbox app</b> részt. Ha a Dropbox össze van kapcsolva, előbb kattintson az <b>Unlink</b> gombra: az alkalmazás csak leválasztott állapotban módosítható.</li>
+<li>Nyissa meg a <a href="https://www.dropbox.com/developers/apps/create" rel="noopener">Dropbox App Console</a> oldalt, és hozzon létre egy alkalmazást <b>Scoped access</b> és <b>App folder</b> beállítással, olyan névvel, amely nem tartalmazza a „Dropbox” szót, például <code>NotepadEX sync Alex</code>.</li>
+<li>A <b>Permissions</b> fülön jelölje be a <code>files.metadata.read</code>, a <code>files.content.read</code> és a <code>files.content.write</code> jogosultságot, majd kattintson a <b>Submit</b> gombra.</li>
+<li>A <b>Settings</b> fülön, az <b>OAuth 2 &gt; Redirect URIs</b> résznél adja hozzá mindkét címet pontosan úgy, ahogy a NotepadEX mutatja (használja a <b>Copy</b> gombokat): <code>http://127.0.0.1:48735/</code> és <code>https://www.notepadex.com/app/</code>. Az <b>Allow public clients (Implicit Grant &amp; PKCE)</b> maradjon engedélyezve. Alkalmazástitokra nincs szükség.</li>
+<li>Másolja ki az <b>App key</b> értékét a Settings fülről, illessze be a NotepadEX-be, és kattintson a <b>Use this app</b> gombra.</li>
+<li>Kattintson a szokásos módon a <b>Link Dropbox...</b> gombra.</li>
+</ol>
+<p>A dokumentumai ezután a <code>Dropbox/Apps/&lt;your app's name&gt;</code> mappába kerülnek. A saját alkalmazás fejlesztési állapotban marad, amely legfeljebb 500 összekapcsolt fiókot enged: ez bőven elég a saját eszközeihez.</p>
+
+<h2>Minden eszköznek ugyanaz a kulcs kell</h2>
+<p>Egy összekapcsolás ahhoz az alkalmazáshoz tartozik, amellyel létrejött, és minden alkalmazásnak saját mappája van. Ezért minden eszköznek, amelynek dokumentumokat kell megosztania, a webalkalmazást is beleértve, szüksége van az Ön alkalmazáskulcsára: ismételje meg az utolsó két lépést mindegyiken. A kulcs a beállításmappa <code>dropbox-app-key.json</code> fájljában tárolódik, a webalkalmazásban pedig a böngésző tárhelyén.</p>
+<p>A <b>Use the built-in app</b> visszatér a NotepadEX alkalmazásához. A felül lévő <b>In use:</b> sor mutatja, melyik alkalmazás van használatban.</p>

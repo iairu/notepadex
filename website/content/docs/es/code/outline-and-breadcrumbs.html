@@ -1,0 +1,26 @@
+<!--
+title: Lista de funciones, esquema y Breadcrumbs
+nav: Esquema y Breadcrumbs
+seo: Lista de funciones, esquema y Breadcrumbs
+description: Recorre el código con el panel Lista de funciones, la barra Breadcrumbs y, en la paleta de comandos, el esquema con @ y los símbolos del proyecto con #.
+-->
+<p>NotepadEX muestra la estructura de un archivo (sus funciones, clases, encabezados y secciones) en tres lugares que comparten un mismo esquema. El esquema sale del árbol sintáctico en los lenguajes que tienen consultas de esquema, del servidor de lenguaje en los demás y, como último recurso, de los analizadores de la Lista de funciones de Notepad++.</p>
+
+<h2>Lista de funciones</h2>
+<p><b>Vista &gt; Lista de funciones</b> abre un panel con el esquema del documento actual. Haz clic en un elemento para ir a él. El cuadro de la parte superior filtra la lista mientras escribes, y los botones cambian entre el orden del archivo y el orden alfabético.</p>
+<figure><img src="/docs-img/function-list-lsp.webp" alt="El panel Lista de funciones a la derecha de un archivo Rust, con la estructura Point, sus campos y las funciones add y main"><figcaption>La Lista de funciones de un archivo Rust.</figcaption></figure>
+
+<h2>Breadcrumbs</h2>
+<p>La barra que hay sobre cada vista muestra dónde está el cursor: la ruta del archivo, desde su carpeta del espacio de trabajo cuando está en una, seguida de los elementos que rodean el cursor, como <code>impl Display for Point › fn fmt</code>. Haz clic en un elemento para ir a él, o haz clic en la ruta para abrir el esquema del archivo en la paleta de comandos. <b>Vista &gt; Breadcrumbs</b> muestra u oculta la barra.</p>
+<figure><img src="/docs-img/breadcrumbs.webp" alt="La barra Breadcrumbs sobre un archivo Rust con la ruta del archivo, impl fmt::Display for Point y el método fmt, con una información emergente sobre un elemento"><figcaption>Breadcrumbs sobre el editor.</figcaption></figure>
+
+<h2>Esquema en la paleta</h2>
+<p>Pulsa <kbd>Ctrl+Shift+P</kbd> y escribe <code>@</code> para ver los símbolos del documento; sigue escribiendo para filtrar y pulsa <kbd>Enter</kbd> para ir allí. Escribe <code>#</code> en su lugar para buscar en los símbolos de todo el proyecto, lo que requiere un <a href="/docs/code/language-servers/">servidor de lenguaje</a>.</p>
+<figure><img src="/docs-img/outline-palette.webp" alt="La paleta de comandos tras escribir @, con pub struct Point, sus campos, impl Display for Point, fn fmt, mod geometry y fn main con sus números de línea"><figcaption><code>@</code> muestra el esquema con los números de línea.</figcaption></figure>
+
+<h2>Lista de documentos y Mapa del documento</h2>
+<ul>
+<li><b>Vista &gt; Lista de documentos</b> muestra los documentos abiertos en un panel, con su extensión; haz clic en uno para cambiar a él.</li>
+<li><b>Vista &gt; Mapa del documento</b> muestra una miniatura de todo el documento; haz clic o arrastra en ella para desplazarte.</li>
+</ul>
+<figure><img src="/docs-img/panel-document-list.webp" alt="El panel Lista de documentos a la izquierda con tres archivos abiertos, y el Mapa del documento a la derecha con una miniatura del código"><figcaption>Lista de documentos a la izquierda, Mapa del documento a la derecha.</figcaption></figure>

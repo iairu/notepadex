@@ -1,0 +1,33 @@
+<!--
+title: Context servers (MCP-servers in NotepadEX)
+nav: Context servers
+seo: MCP-context servers draaien in NotepadEX
+description: Start de MCP-servers van Zed-extensies, of je eigen servers, vanuit Extensions > Context Servers, en haal hun tools, prompts en resources in een document.
+-->
+<p>Met de <a href="/docs/integrations/claude-mcp/">MCP-server</a> kunnen assistenten NotepadEX gebruiken. Context servers werken andersom: NotepadEX start zelf MCP-servers en laat je hun tools, prompts en resources rechtstreeks gebruiken, waarbij het resultaat in je document komt. Ze komen uit <a href="/docs/extensions/zed-extensions/">Zed-extensies</a> of uit je eigen instellingen.</p>
+<figure><img src="/docs-img/context-servers.webp" alt="Het venster Context Servers met een draaiende server, de tabbladen Tools, Prompts en Resources, de argumenten van een tool in JSON en een knop Call Tool"><figcaption>Extensions &gt; Context Servers.</figcaption></figure>
+
+<h2 id="use">Een context server gebruiken</h2>
+<ol class="steps" data-howto="Een tool van een MCP-context server aanroepen in NotepadEX">
+<li>Kies <b>Extensions &gt; Context Servers...</b>. Het venster toont de servers van je ingeschakelde extensies en uit je instellingen.</li>
+<li>Klik op <b>Start</b> naast een server. Zodra die draait, worden de <b>Tools</b>, <b>Prompts</b> en <b>Resources</b> getoond, met hoeveel er van elk zijn.</li>
+<li>Kies een tool, vul de <b>Arguments (JSON):</b> in en klik op <b>Call Tool</b>. Vul voor een prompt de argumenten in en klik op <b>Get Prompt</b>; klik voor een resource op <b>Read Resource</b>.</li>
+<li>Kies <b>Insert at Caret</b> of <b>Open in New Tab</b> voor het resultaat.</li>
+</ol>
+<p><b>Stop</b> beëindigt de server. Heeft een server instellingen nodig, zoals een API-sleutel, dan toont het venster die onder <b>Setting it up</b>.</p>
+
+<h2 id="settings">Instellingen en je eigen servers</h2>
+<p><b>Extensions &gt; Extension Settings</b> opent <code>extension-settings.json</code>, in de vorm van de instellingen van Zed. Het onderdeel <code>context_servers</code> bevat de instellingen van de servers van extensies, en kan eigen servers toevoegen: elke MCP-server die als programma draait.</p>
+<pre><code>{
+  "context_servers": {
+    // settings for an extension's server
+    "mcp-server-github": { "settings": { "github_personal_access_token": "..." } },
+    // a server of your own
+    "filesystem": {
+      "command": "npx",
+      "args": ["-y", "@modelcontextprotocol/server-filesystem", "/home/me/notes"]
+    }
+  }
+}</code></pre>
+<p><code>command</code> kan ook een object zijn met <code>path</code>, <code>args</code> en <code>env</code>, zoals in Zed.</p>
+<div class="callout"><p>Context servers draaien programma's op je computer, dus ze zitten alleen in het desktopprogramma. Installeer extensies alleen uit bronnen die je vertrouwt.</p></div>

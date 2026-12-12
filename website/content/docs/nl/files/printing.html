@@ -1,0 +1,39 @@
+<!--
+title: Afdrukken en opslaan als pdf
+nav: Afdrukken
+seo: Een document afdrukken of als pdf opslaan
+description: Druk een document af vanuit NotepadEX met syntaxiskleuren, regelnummers, marges, kop- en voettekst, of sla het op als pdf, op elk systeem en in de web-app.
+-->
+<p><b>Bestand &gt; Afdrukken...</b> (<kbd>Ctrl+P</kbd>) drukt het actieve document af met de syntaxiskleuren, opgemaakt volgens de instellingen in <b>Instellingen &gt; Voorkeuren &gt; Afdrukken</b>.</p>
+
+<h2>Afdrukken of opslaan als pdf</h2>
+<p>NotepadEX maakt van het document een afdrukklare pagina en opent die in je webbrowser, samen met het afdrukvenster van de browser. Dat venster toont elke printer op je computer en biedt op elk systeem <b>Opslaan als pdf</b> aan, zodat afdrukken overal hetzelfde werkt.</p>
+<figure><img src="/docs-img/print-page.webp" alt="Een afgedrukte pagina van een Rust-bestand met regelnummers en syntaxiskleuren, het pad van het bestand en de datum in de koptekst en het paginanummer in de voettekst"><figcaption>Een afgedrukte pagina, met een kop- en een voettekst.</figcaption></figure>
+<div class="os">
+<div data-os="windows,mac,linux" data-label="Desktop"><p>De pagina opent in je standaardbrowser. Kies de printer, of <b>Opslaan als pdf</b> (<b>Microsoft Print to PDF</b> op Windows werkt ook), en druk af.</p></div><!-- /panel -->
+<div data-os="web" data-label="Web-app"><p>De pagina opent in een nieuw browsertabblad. Opent er niets, sta dan pop-ups toe voor de site en druk opnieuw af.</p></div><!-- /panel -->
+</div><!-- /os -->
+<p><b>Bestand &gt; Nu afdrukken</b> drukt dezelfde pagina af zonder eerst bij de voorkeuren te stoppen; in de praktijk eindigen beide in het venster van de browser.</p>
+
+<h2>Afdrukinstellingen</h2>
+<p><b>Instellingen &gt; Voorkeuren &gt; Afdrukken</b> heeft dezelfde opties als in Notepad++:</p>
+<figure><img src="/docs-img/prefs-print.webp" alt="De pagina Afdrukken van Voorkeuren met regelnummers, kleuropties, marges en de delen van kop- en voettekst"><figcaption>Voorkeuren &gt; Afdrukken.</figcaption></figure>
+<ul>
+<li><b>Regelnummers afdrukken</b>: de regelnummers links van elke regel.</li>
+<li><b>Formfeed als pagina-einde afdrukken</b>: een formfeed-teken (<code>\f</code>) begint een nieuwe pagina.</li>
+<li><b>Kleuropties</b>: <b>Zoals weergegeven op het scherm</b> (zoals op het scherm, met achtergrond), <b>Negatief</b>, <b>Zwart-wit</b> of <b>Geen achtergrondkleur</b> (de kleuren op wit papier).</li>
+<li><b>Marge</b>, in millimeters. Bij 0 bepaalt de printer de marge.</li>
+<li><b>Kop- en voettekst</b>: een linker, middelste en rechter deel, elk desgewenst vet of cursief.</li>
+</ul>
+<h3>Variabelen in de kop- en voettekst</h3>
+<p>Kies een variabele bij <b>Variabele:</b> en klik op <b>Toevoegen</b> om hem in een deel te zetten. Ze worden op elke afgedrukte pagina herhaald:</p>
+<table>
+<thead><tr><th>Variabele</th><th>Afgedrukt als</th></tr></thead>
+<tbody>
+<tr><td><code>$(FULL_CURRENT_PATH)</code></td><td>Het volledige pad van het bestand</td></tr>
+<tr><td><code>$(FILE_NAME)</code></td><td>De naam van het bestand</td></tr>
+<tr><td><code>$(CURRENT_PRINTING_PAGE)</code></td><td>Het paginanummer</td></tr>
+<tr><td><code>$(SHORT_DATE)</code>, <code>$(LONG_DATE)</code>, <code>$(TIME)</code></td><td>De datum en tijd van afdrukken</td></tr>
+</tbody>
+</table>
+<p>Vanuit een terminal drukt <code>notepadex -quickPrint file.txt</code> het bestand af en sluit daarna weer af.</p>

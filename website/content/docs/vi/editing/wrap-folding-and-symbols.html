@@ -1,0 +1,63 @@
+<!--
+title: Ngắt dòng, thu gọn và hiển thị
+nav: Ngắt dòng, thu gọn và ký hiệu
+seo: Tự ngắt dòng, thu gọn mã và hiện ký hiệu
+description: Ngắt dòng dài trong NotepadEX, thu gọn khối mã, hiện dấu cách, tab và kết thúc dòng, thu phóng, và dùng chế độ toàn màn hình, Post-It và không xao lãng.
+-->
+<p>Các thiết đặt này thay đổi cách hiển thị tài liệu chứ không thay đổi văn bản: ngắt dòng dài, thu gọn các khối cho khuất, hiển thị ký tự vô hình và làm cho cửa sổ phù hợp với công việc.</p>
+
+<h2>Tự ngắt chữ</h2>
+<p><b>Xem &gt; Tự ngắt chữ</b>, hoặc nút ngắt dòng trên thanh công cụ, ngắt những dòng rộng hơn cửa sổ tại mép cửa sổ. Tệp không bị thay đổi: số dòng giữ nguyên, và một dòng dài chỉ chiếm nhiều hàng trên màn hình.</p>
+<ul>
+<li><b>Sở thích &gt; Chỉnh sửa 1 &gt; Tự ngắt dòng</b> đặt nơi bắt đầu của các hàng được ngắt: ở mép trái (<b>Mặc định</b>), thẳng hàng với đầu văn bản (<b>Được căn chỉnh</b>), hoặc thụt thêm một mức (<b>Thụt lề</b>).</li>
+<li><b>Xem &gt; Hiển thị ký tự đặc biệt &gt; Hiện kí hiệu ngắt chữ</b> đánh dấu các hàng là phần tiếp theo của một dòng.</li>
+<li><b>Sở thích &gt; Chỉnh sửa 1 &gt; Enable word wrap by default for each document</b> bật tính năng này cho mọi thẻ mới.</li>
+</ul>
+<p>Để ngắt dòng ngay trong tệp, hãy chọn các dòng rồi dùng <b>Sửa &gt; Thao tác dòng &gt; Tách dòng</b> (<kbd>Ctrl+I</kbd>).</p>
+<figure><img src="/docs-img/word-wrap.webp" alt="Một tài liệu có đoạn văn dài và lời gọi hàm dài được ngắt tại mép cửa sổ, các hàng được ngắt thụt vào"><figcaption>Tự ngắt chữ với thiết đặt Thụt lề.</figcaption></figure>
+
+<h2 id="show-symbol">Hiện dấu cách, tab và kết thúc dòng</h2>
+<p><b>Xem &gt; Hiển thị ký tự đặc biệt</b>:</p>
+<ul>
+<li><b>Hiện khoảng trắng và TAB</b>: dấu chấm cho dấu cách và mũi tên cho tab.</li>
+<li><b>Hiện cuối dòng</b>: CR và LF ở cuối mỗi dòng.</li>
+<li><b>Hiển thị kí tự không in được</b> và <b>Hiển thị kí tự điều khiển &amp; kí tự cuối dòng Unicode</b>: các ký tự vô hình như dấu cách độ rộng bằng không và mã điều khiển, hiển thị dưới dạng nhãn.</li>
+<li><b>Hiện tất cả kí tự</b>: tất cả những thứ trên cùng lúc.</li>
+<li><b>Hiển thị hướng dẫn thụt lề</b>: các đường dọc mảnh ở mỗi mức thụt lề.</li>
+<li><b>Hiện kí hiệu ngắt chữ</b>: dấu ở cuối các hàng được ngắt.</li>
+</ul>
+<p><b>Sở thích &gt; Chỉnh sửa 2</b> đặt cách hiển thị dấu cách và những ký tự không in được nào được hiển thị, dưới dạng nhãn hay dạng mã.</p>
+
+<h2>Thu gọn mã</h2>
+<p>Lề thu gọn bên trái văn bản có một ô vuông ở đầu mỗi khối: một hàm, một cặp ngoặc nhọn, một phần tử HTML hoặc một đoạn thụt lề. Nhấp vào đó để thu khối thành một dòng, và nhấp lần nữa để mở ra.</p>
+<table>
+<thead><tr><th>Lệnh (menu Xem)</th><th>Phím</th></tr></thead>
+<tbody>
+<tr><td>Gập tất cả / Duỗi tất cả</td><td><kbd>Alt+0</kbd> / <kbd>Alt+Shift+0</kbd></td></tr>
+<tr><td>Gập / Duỗi cấp độ hiện tại</td><td><kbd>Ctrl+Alt+F</kbd> / <kbd>Ctrl+Alt+Shift+F</kbd></td></tr>
+<tr><td>Gập cấp độ 1 đến 8</td><td><kbd>Alt+1</kbd> đến <kbd>Alt+8</kbd></td></tr>
+<tr><td>Duỗi cấp độ 1 đến 8</td><td><kbd>Alt+Shift+1</kbd> đến <kbd>Alt+Shift+8</kbd></td></tr>
+</tbody>
+</table>
+<p>Các vùng thu gọn được xác định từ dấu ngoặc nhọn trong các ngôn ngữ giống C, từ thẻ trong HTML và XML, từ các từ khóa thu gọn của một <a href="/docs/code/user-defined-languages/">ngôn ngữ người dùng tự định nghĩa</a>, từ thụt lề trong Python và YAML, và từ máy chủ ngôn ngữ khi có máy chủ chạy. <b>Sở thích &gt; Mép/Viền/Cạnh &gt; Kiểu dáng mép thư mục</b> chọn hình dạng của các ô: đơn giản, mũi tên, cây tròn hoặc cây vuông.</p>
+
+<h2>Thu phóng</h2>
+<p><kbd>Ctrl</kbd> cùng con lăn chuột, <kbd>Ctrl+Plus</kbd> và <kbd>Ctrl+Minus</kbd> phóng to và thu nhỏ văn bản; <kbd>Ctrl+0</kbd> (<b>Xem &gt; Thu phóng &gt; Khôi phục mức thu phóng mặc định</b>) để trở lại. <b>Synchronize Across Views</b> thu phóng cả hai khung nhìn cùng nhau. Cỡ chữ cơ sở là cỡ phông chữ của <b>Kiểu dáng mặc định</b> trong <a href="/docs/customize/dark-mode-and-styles/">Cấu hình kiểu dáng</a>.</p>
+
+<h2>Chế độ cửa sổ</h2>
+<table>
+<thead><tr><th>Chế độ</th><th>Phím</th><th>Chức năng</th></tr></thead>
+<tbody>
+<tr><td>Bật tắt chế độ toàn màn hình</td><td><kbd>F11</kbd></td><td>Lấp đầy màn hình và ẩn thanh tiêu đề</td></tr>
+<tr><td>Post-It</td><td><kbd>F12</kbd></td><td>Ẩn thanh tiêu đề, menu, thanh công cụ, thanh thẻ và thanh trạng thái: chỉ còn lại văn bản, như một tờ giấy ghi chú</td></tr>
+<tr><td>Chế độ không gây xao lãng</td><td></td><td>Toàn màn hình với văn bản thành một cột ở giữa; độ rộng được đặt trong <b>Sở thích &gt; Mép/Viền/Cạnh &gt; Đệm</b></td></tr>
+<tr><td>Luôn nổi lên đầu</td><td></td><td>Giữ NotepadEX nằm trên các cửa sổ khác</td></tr>
+</tbody>
+</table>
+<p>Nhấn lại cùng phím đó, hoặc <kbd>Esc</kbd> trong chế độ không gây xao lãng, để trở lại.</p>
+
+<h2>Bản đồ tài liệu và Tóm tắt</h2>
+<p><b>Xem &gt; Bản đồ tài liệu</b> hiển thị toàn bộ tài liệu thu nhỏ bên cạnh văn bản, với phần đang hiển thị được viền lại; nhấp hoặc kéo trong đó để cuộn. <b>Xem &gt; Tóm tắt</b> đếm số ký tự, từ, dòng và byte của tài liệu và của vùng chọn.</p>
+
+<h2>Văn bản từ phải sang trái</h2>
+<p><b>Xem &gt; Hướng văn bản phải sang trái</b> (<kbd>Ctrl+Alt+R</kbd>) và <b>Hướng văn bản trái sang phải</b> (<kbd>Ctrl+Alt+L</kbd>) đặt hướng của tài liệu. Chữ Ả Rập và Do Thái được hiển thị, nhưng việc tạo hình chữ của chúng chưa hoàn chỉnh.</p>

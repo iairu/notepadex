@@ -1,0 +1,32 @@
+<!--
+title: Accessibility and screen readers
+nav: Accessibility
+seo: Accessibility: screen readers and keyboard use
+description: NotepadEX works with screen readers (Narrator, NVDA, JAWS, VoiceOver, Orca) through each system's accessibility API, and fully from the keyboard.
+-->
+<p>NotepadEX describes its window to screen readers through each system's own accessibility interface, and everything it does can be reached from the keyboard.</p>
+
+<h2 id="screen-readers">Screen readers</h2>
+<div class="os">
+<div data-os="windows" data-label="Windows"><p>NotepadEX speaks UI Automation, which Narrator, NVDA and JAWS read.</p></div><!-- /panel -->
+<div data-os="mac" data-label="macOS"><p>NotepadEX speaks NSAccessibility, which VoiceOver reads.</p></div><!-- /panel -->
+<div data-os="linux" data-label="Linux"><p>NotepadEX speaks AT-SPI, which Orca reads.</p></div><!-- /panel -->
+<div data-os="web" data-label="Web app"><p>The web app draws on a canvas. Its support for screen readers is more limited than the desktop program's; use the desktop program with a screen reader.</p></div><!-- /panel -->
+</div><!-- /os -->
+<p>Buttons, check boxes, edit fields and menus describe themselves. NotepadEX also describes what it paints itself: the editor's text and caret, the tabs, the window buttons and the texts of the dialogs. The description is only built once a screen reader asks for it, so it costs nothing when none is running.</p>
+
+<h2 id="keyboard">Keyboard</h2>
+<ul>
+<li>Every menu command, every setting of Preferences and every open document can be reached from the <a href="/docs/customize/title-bar-and-palette/">command palette</a> (<kbd>Ctrl+Shift+P</kbd>).</li>
+<li><kbd>Alt</kbd> or <kbd>F10</kbd> opens the menu bar, and the underlined letters work as in Notepad++.</li>
+<li>Any shortcut can be changed in the <a href="/docs/customize/keyboard-shortcuts/">Shortcut Mapper</a>.</li>
+</ul>
+
+<h2 id="seeing">Seeing the text</h2>
+<ul>
+<li>Zoom the text with <kbd>Ctrl</kbd> and the mouse wheel, or <b>View &gt; Zoom</b>; <b>Restore Default Zoom</b> goes back.</li>
+<li>Set a larger font in <b>Settings &gt; Style Configurator</b> (Global Styles, Global override), and a larger dialog font on the <b>General</b> page of Preferences.</li>
+<li>Make the caret wider and change its blink rate in <b>Preferences &gt; Editing 1</b>, and highlight the current line with a background or a frame.</li>
+<li>Choose light or dark mode, or your own high-contrast colours, in <a href="/docs/customize/dark-mode-and-styles/">Dark Mode</a>.</li>
+</ul>
+<p>Something you cannot reach or hear? <a href="{{newissue}}">Open an issue</a>: accessibility problems are bugs.</p>

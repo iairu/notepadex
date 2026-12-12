@@ -1,0 +1,31 @@
+<!--
+title: A NotepadEX frissítése
+nav: Frissítés
+seo: A NotepadEX frissítése a legújabb verzióra
+description: Hogyan értesít a NotepadEX az új verzióról, és hogyan frissítheti Windowson, macOS-en, Linuxon és a webalkalmazásban, a frissítési proxyval együtt.
+-->
+<p>Új NotepadEX-kiadás akkor jelenik meg, amikor elég munka gyűlt össze, gyakran hetente többször is. Mindegyik kiadási megjegyzései megtalálhatók a <a href="/downloads/">letöltési oldalon</a>, a <a href="/news/">hírek</a> között és a <a href="{{repo}}/releases">GitHub-kiadásoknál</a>.</p>
+
+<h2>Honnan tudja meg</h2>
+<p>Induláskor a NotepadEX lekérdezi a GitHubtól a legújabb kiadást. Ha az újabb, mint az Öné, az állapotsoron megjelenik: <b>A new version of NotepadEX is available</b>. A <b>? &gt; A NotepadEX frissítése</b> bármikor ellenőrzi, és felajánlja a letöltést.</p>
+<p>Az indításkori ellenőrzést a <b>Gépház &gt; Egyéb &gt; Automatikus frissítés</b> állítja be. Proxy mögött adja meg a proxyt a <b>? &gt; A frissítés proxybeállításai</b> menüpontban.</p>
+
+<h2>A frissítés telepítése</h2>
+<div class="os">
+<div data-os="windows">
+<p>Töltse le az új <b>.msi</b> fájlt, és futtassa. Egy lépésben lecseréli a telepített verziót, és megtartja a beállításait és a munkamenetét. A hordozható változatnál csomagolja ki az új verziót a régi mappára.</p>
+</div><!-- /panel -->
+<div data-os="mac">
+<p>Töltse le az új <b>.dmg</b> fájlt, húzza a NotepadEX-et az Alkalmazások mappába, és válassza a <b>Csere</b> lehetőséget. Előtte lépjen ki a NotepadEX-ből.</p>
+</div><!-- /panel -->
+<div data-os="linux">
+<p>A .deb esetén töltse le az új csomagot, és futtassa újra a <code>sudo apt install ./notepadex_*_amd64.deb</code> parancsot. A .tar.gz esetén csomagolja ki az új verziót a régi mappára.</p>
+</div><!-- /panel -->
+<div data-os="web">
+<p>A webalkalmazás magától frissül: töltse újra az oldalt, vagy zárja be és nyissa meg újra a telepített alkalmazást. A megnyitott dokumentumok megmaradnak.</p>
+</div><!-- /panel -->
+</div><!-- /os -->
+
+<h2>Melyik verzió van meg nekem?</h2>
+<p>A <b>? &gt; A NotepadEX névjegye</b> megmutatja a verziót. A <b>? &gt; Hibakeresési adatok</b> ehhez hozzáadja a bitességet, a program elérési útját, a parancssort és a fő beállításokat, készen arra, hogy beillessze egy <a href="{{newissue}}">GitHub-issue-ba</a>.</p>
+<figure><img src="/docs-img/about-notepadex.webp" alt="A NotepadEX névjegye párbeszédablak a verziószámmal, a kezdőlap hivatkozásával és a GNU General Public License szövegével"><figcaption>A Névjegy párbeszédablak.</figcaption></figure>

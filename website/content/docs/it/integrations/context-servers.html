@@ -1,0 +1,33 @@
+<!--
+title: Context server (server MCP in NotepadEX)
+nav: Context server
+seo: Esegui context server MCP dentro NotepadEX
+description: Avvia i server MCP delle estensioni Zed, o i tuoi, da Extensions > Context Servers, e porta in un documento il risultato dei loro strumenti, prompt e risorse.
+-->
+<p>Il <a href="/docs/integrations/claude-mcp/">server MCP</a> permette agli assistenti di usare NotepadEX. I context server vanno nella direzione opposta: NotepadEX avvia da sé dei server MCP e ti permette di usarne direttamente strumenti, prompt e risorse, con il risultato che finisce nel tuo documento. Provengono dalle <a href="/docs/extensions/zed-extensions/">estensioni Zed</a>, oppure dalle tue impostazioni.</p>
+<figure><img src="/docs-img/context-servers.webp" alt="La finestra Context Servers con un server in esecuzione, le schede Tools, Prompts e Resources, gli argomenti di uno strumento in JSON e un pulsante Call Tool"><figcaption>Extensions &gt; Context Servers.</figcaption></figure>
+
+<h2 id="use">Usare un context server</h2>
+<ol class="steps" data-howto="Chiamare uno strumento di un context server MCP in NotepadEX">
+<li>Scegli <b>Extensions &gt; Context Servers...</b>. Elenca i server delle estensioni attive e quelli delle tue impostazioni.</li>
+<li>Fai clic su <b>Start</b> accanto a un server. Quando è in esecuzione, i suoi <b>Tools</b>, <b>Prompts</b> e <b>Resources</b> vengono elencati con il numero di ciascuno.</li>
+<li>Scegli uno strumento, compila i suoi <b>Arguments (JSON):</b> e fai clic su <b>Call Tool</b>. Per un prompt, compila gli argomenti e fai clic su <b>Get Prompt</b>; per una risorsa, fai clic su <b>Read Resource</b>.</li>
+<li>Scegli <b>Insert at Caret</b> o <b>Open in New Tab</b> per il risultato.</li>
+</ol>
+<p><b>Stop</b> arresta il server. Se un server ha bisogno di impostazioni, come una chiave API, la finestra le mostra in <b>Setting it up</b>.</p>
+
+<h2 id="settings">Impostazioni e server tuoi</h2>
+<p><b>Extensions &gt; Extension Settings</b> apre <code>extension-settings.json</code>, nel formato delle impostazioni di Zed. La sua sezione <code>context_servers</code> contiene le impostazioni dei server delle estensioni, e può aggiungere server tuoi: qualsiasi server MCP che giri come programma.</p>
+<pre><code>{
+  "context_servers": {
+    // settings for an extension's server
+    "mcp-server-github": { "settings": { "github_personal_access_token": "..." } },
+    // a server of your own
+    "filesystem": {
+      "command": "npx",
+      "args": ["-y", "@modelcontextprotocol/server-filesystem", "/home/me/notes"]
+    }
+  }
+}</code></pre>
+<p><code>command</code> può anche essere un oggetto con <code>path</code>, <code>args</code> ed <code>env</code>, come in Zed.</p>
+<div class="callout"><p>I context server eseguono programmi sul tuo computer, quindi sono disponibili solo nel programma desktop. Installa estensioni solo da fonti di cui ti fidi.</p></div>

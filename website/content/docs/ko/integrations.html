@@ -1,0 +1,19 @@
+<!--
+title: 연동
+seo: 연동: Claude, MCP, Gist, 웹훅
+description: MCP로 NotepadEX를 Claude와 다른 AI 도우미에 연결하고, 문서를 GitHub Gist나 Slack, Discord 웹훅으로 공유하고, Dropbox와 동기화하세요.
+-->
+<p>NotepadEX는 편집기 주변의 서비스를 한곳에서 연결합니다. <b>설정 &gt; 환경설정 &gt; Integrations</b> 또는 <b>도구 &gt; Integrations &gt; Integration Settings...</b>에서 설정하세요. 각 연동 기능은 설정하기 전까지 꺼져 있으며, 어느 것도 NotepadEX 계정이 필요하지 않습니다.</p>
+<figure><img src="/docs-img/prefs-integrations.webp" alt="MCP를 통한 AI 도우미, GitHub Gist, Chat Webhook, Dropbox 섹션이 있는 환경설정의 Integrations 페이지"><figcaption>환경설정 &gt; Integrations.</figcaption></figure>
+<table>
+<thead><tr><th>연동</th><th>하는 일</th><th>사용 가능한 곳</th></tr></thead>
+<tbody>
+<tr><td><a href="/docs/integrations/claude-mcp/">Claude (MCP 서버)</a></td><td>Claude Code와 Claude Desktop이 NotepadEX에 열린 문서를 읽고 편집할 수 있게 합니다</td><td>데스크톱</td></tr>
+<tr><td><a href="/docs/integrations/mcp-clients/">다른 AI 도우미</a></td><td>Cursor, GitHub Copilot을 쓰는 VS Code, Windsurf, Zed, OpenAI Codex CLI, Gemini CLI에서도 같은 일을 합니다</td><td>데스크톱</td></tr>
+<tr><td><a href="/docs/integrations/gist-and-webhooks/">GitHub Gist</a></td><td>선택 영역이나 문서를 gist로 공유하고 그 주소를 복사합니다</td><td>데스크톱</td></tr>
+<tr><td><a href="/docs/integrations/gist-and-webhooks/#webhooks">채팅 웹훅</a></td><td>선택 영역이나 문서를 Slack, Discord, Mattermost, Google Chat 또는 JSON을 받는 아무 URL로 보냅니다</td><td>데스크톱</td></tr>
+<tr><td><a href="/docs/sync/dropbox-sync/">Dropbox</a></td><td>열린 문서를 모든 기기에서 이어서 쓸 수 있게 합니다</td><td>데스크톱과 웹 앱</td></tr>
+<tr><td><a href="/docs/integrations/context-servers/">컨텍스트 서버</a></td><td>확장 기능의 MCP 서버나 직접 만든 MCP 서버를 실행하고, 그 도구의 출력을 문서에 넣습니다</td><td>데스크톱</td></tr>
+</tbody>
+</table>
+<div class="callout"><p>웹 앱에는 MCP 서버가 없습니다. 또 브라우저는 웹 페이지가 웹훅으로 글을 보내거나 API용 GitHub 토큰을 보관하는 것을 허용하지 않으므로, 웹 앱에서는 해당 컨트롤이 회색으로 비활성화됩니다. Dropbox 동기화는 웹 앱에서도 동작합니다.</p></div>

@@ -1,0 +1,41 @@
+<!--
+title: 终端
+seo: NotepadEX 的内置终端
+description: 在 NotepadEX 编辑器下方打开 shell：在真正的终端中运行 PowerShell、bash、zsh 或 WSL 发行版，支持颜色、全屏程序和多个标签页。
+-->
+<p><b>视图 &gt; Terminal &gt; Show Terminal</b> 会像 Zed 和 VS Code 一样，在编辑器下方的面板中打开你的 shell。这是一个真正的终端（Windows 上使用 ConPTY，macOS 和 Linux 上使用伪终端），因此颜色、提示符、<code>vim</code>、<code>htop</code> 等全屏程序都能正常工作，还可以向上滚动查看历史输出。</p>
+<figure><img src="/docs-img/terminal.webp" alt="编辑器下方的终端面板在一个项目文件夹中运行 ls，输出带有颜色，编辑器旁边是 Git 面板和 Markdown 预览"><figcaption>停靠在底部的终端面板。</figcaption></figure>
+
+<h2>打开终端</h2>
+<table>
+<thead><tr><th>命令（视图 &gt; Terminal）</th><th>打开的内容</th></tr></thead>
+<tbody>
+<tr><td>Show Terminal</td><td>显示或隐藏面板，shell 位于工作区文件夹中</td></tr>
+<tr><td>New Terminal</td><td>在面板的新标签页中打开另一个 shell</td></tr>
+<tr><td>Terminal in Document's Folder</td><td>在当前文件所在的文件夹中打开 shell</td></tr>
+<tr><td>New WSL Terminal</td><td>默认 WSL 发行版的 shell（Windows）；命令面板会为每个已安装的发行版列出一项</td></tr>
+<tr><td>Run Selection in Terminal</td><td>将选中的文本或当前行发送到 shell</td></tr>
+</tbody>
+</table>
+<p>在文件夹工作区面板中，右键点击某个文件夹并选择 <b>Open Terminal Here</b>。这些命令默认都没有快捷键；你可以在<a href="/docs/customize/keyboard-shortcuts/">设置 &gt; 管理快捷键</a>中为它们分配快捷键，或者使用命令面板（输入 <code>terminal</code>）。</p>
+
+<h2>使用哪个 shell</h2>
+<div class="os">
+<div data-os="windows">
+<p>PowerShell。如果文件夹位于 WSL 发行版中，例如 <code>\\wsl.localhost\Ubuntu\home\you</code>，则会打开该发行版的 shell。参见 <a href="/docs/code/wsl/">WSL</a>。</p>
+</div><!-- /panel -->
+<div data-os="mac,linux" data-label="macOS 和 Linux">
+<p>你的登录 shell，由 <code>SHELL</code> 环境变量决定，例如 zsh 或 bash。</p>
+</div><!-- /panel -->
+<div data-os="web">
+<p>网页版没有终端：浏览器无法启动 shell。</p>
+</div><!-- /panel -->
+</div><!-- /os -->
+
+<h2>使用终端</h2>
+<ul>
+<li>面板的标题栏上有<b>复制</b>和<b>新建</b>按钮；用鼠标选中文本即可复制。</li>
+<li>终端获得焦点时，按键会发送到 shell，因此 <kbd>Ctrl+C</kbd> 会停止其中运行的程序。点击编辑器即可重新在文档中输入。</li>
+<li>和其他面板一样，终端面板可以停靠在任意一侧或浮动：拖动它的标题，或使用它的 ▾ 菜单。</li>
+<li><a href="/docs/code/tasks/">任务</a>在属于它们自己的终端中运行，与你的 shell 并列。</li>
+</ul>

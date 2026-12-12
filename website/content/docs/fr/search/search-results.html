@@ -1,0 +1,37 @@
+<!--
+title: Le panneau des résultats de recherche
+nav: Résultats de recherche
+seo: Utiliser le panneau des résultats de recherche
+description: Le panneau des résultats : F4 pour passer d’un résultat à l’autre, chercher dans les résultats, copier lignes ou chemins, replier.
+-->
+<p>Trouver tout, Rechercher dans les fichiers et Rechercher dans les projets listent leurs résultats dans le panneau des résultats de recherche, ancré sous l’éditeur. Chaque recherche forme un bloc avec le texte recherché et le nombre de résultats, puis chaque fichier avec ses lignes correspondantes.</p>
+<figure><img src="/docs-img/find-in-results.webp" alt="Le panneau des résultats de recherche avec la boîte de dialogue de recherche dans les résultats ouverte au-dessus, proposant de chercher seulement dans les lignes trouvées, les options de correspondance et les modes de recherche"><figcaption>Chercher dans les résultats.</figcaption></figure>
+
+<h2>Aller aux résultats</h2>
+<ul>
+<li>Double-cliquez sur une ligne pour ouvrir le fichier à cet endroit, avec la correspondance sélectionnée.</li>
+<li><kbd>F4</kbd> passe au résultat suivant et <kbd>Shift+F4</kbd> au précédent, depuis n’importe où (<b>Recherche &gt; Résultat de recherche suivant / précédent</b>).</li>
+<li><kbd>F7</kbd> (<b>Recherche &gt; Fenêtre des résultats de recherche</b>) fait passer le clavier dans le panneau et en revenir.</li>
+</ul>
+
+<h2>Le menu du panneau</h2>
+<p>Faites un clic droit sur le panneau pour :</p>
+<table>
+<thead><tr><th>Entrée</th><th>Ce qu’elle fait</th></tr></thead>
+<tbody>
+<tr><td>Rechercher dans les résultats</td><td>Une nouvelle recherche dans les fichiers ou les lignes trouvés ; cochez <b>Rechercher dans les lignes trouvées seulement</b> pour affiner</td></tr>
+<tr><td>Fermer le dialogue des résultats</td><td>Supprime le bloc de cette recherche</td></tr>
+<tr><td>Replier tout, Déplier tout</td><td>Replie les blocs sur leurs titres</td></tr>
+<tr><td>Copier, Copier la(les) ligne(s) sélectionnée(s), Copier le(s) chemin(s) sélectionné(s)</td><td>Copie le texte trouvé, les lignes entières ou les chemins des fichiers</td></tr>
+<tr><td>Sélectionner tout, Effacer tout</td><td>Sélectionne ou supprime tous les résultats</td></tr>
+<tr><td>Ouvrir le(s) chemin(s) sélectionné(s)</td><td>Ouvre les fichiers des résultats sélectionnés</td></tr>
+<tr><td>Retour à la ligne automatique</td><td>Coupe les longues lignes de résultats</td></tr>
+<tr><td>Purger chaque recherche</td><td>Remplace les anciens résultats à chaque nouvelle recherche au lieu de s’y ajouter</td></tr>
+</tbody>
+</table>
+
+<h2>Les serveurs de langage l’utilisent aussi</h2>
+<p>Des commandes comme <b>Find All References</b>, <b>Show Calls To</b> et <b>Show Problems</b> des <a href="/docs/code/language-servers/">serveurs de langage</a> listent leurs résultats dans le même panneau : les mêmes touches et le même menu fonctionnent donc pour elles.</p>
+
+<h2>Réglages et ancrage</h2>
+<p><b>Préférences &gt; Recherche</b> peut afficher une seule entrée par ligne même quand une ligne a plusieurs correspondances. Comme les autres panneaux, le panneau des résultats de recherche peut être déplacé sur un autre côté de la fenêtre ou rendu flottant ; voir <a href="/docs/files/workspace-and-projects/">Espace de travail et projets</a>.</p>

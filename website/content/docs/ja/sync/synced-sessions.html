@@ -1,0 +1,44 @@
+<!--
+title: 同期セッション
+seo: 同期セッション: どこでもウィンドウを再開
+description: Dropbox 同期をオンにすると、NotepadEX の各ウィンドウが Dropbox 内のセッションになります。他のデバイスのセッションを Synced Sessions で開き、統合し、削除できます。
+-->
+<p><a href="/docs/sync/dropbox-sync/">Dropbox 同期</a>をオンにすると、NotepadEX のすべてのウィンドウが<b>セッション</b>になります。セッションとは開いている文書のまとまりで、ウィンドウ固有の ID で Dropbox に保存されます。別のデバイスは同じセッションを開いたり、自分のウィンドウのどれかに統合したり、そのままにしておいたりできます。</p>
+<figure><img src="/docs-img/session-manager.webp" alt="Mac、Windows PC、iPhone のセッションをそれぞれの文書とともに一覧表示し、1 つのプレビューと、Open、Merge into this window、Delete のボタンがある Synced Sessions ウィンドウ"><figcaption>設定 &gt; Synced Sessions。</figcaption></figure>
+
+<h2 id="what-happens">起動時の動作</h2>
+<div class="os">
+<div data-os="windows,mac,linux" data-label="デスクトップ">
+<ul>
+<li>NotepadEX は起動すると、このコンピューターでまだ一度も開いたことのないセッションが Dropbox にないかを探します。</li>
+<li>1 つあれば、それを専用のウィンドウで開きます。複数あれば、代わりに <b>Synced Sessions</b> ウィンドウが開き、何を開くかを選べます。</li>
+<li>前回開いていたウィンドウは、いつもどおり復元されます。</li>
+</ul>
+</div><!-- /panel -->
+<div data-os="web" data-label="Web アプリ">
+<ul>
+<li>Web アプリには、スマートフォンと同じくウィンドウが 1 つしかありません。Dropbox と連携していてセッションがある場合は、まず <b>Synced Sessions</b> が表示されます。セッションを続ける、別のセッションを開く、複数を統合する、新しく始める、いくつかを削除する、のいずれかを選べます。</li>
+<li>別のセッションを選ぶとタブが置き換わります。テキストがまだ Dropbox にないタブは新しい文書として引き継がれるので、何も失われません。</li>
+</ul>
+</div><!-- /panel -->
+</div><!-- /os -->
+
+<h2 id="manager">Synced Sessions ウィンドウ</h2>
+<p><b>設定 &gt; Synced Sessions...</b> でいつでも開けます。各行が 1 つのセッションで、最後に使ったデバイス、どれくらい前か、タブの数とテキストの量、そして文書が表示されます。文書をクリックすると、テキストの冒頭が表示されます。ラベルで、<b>This window</b>（このウィンドウ）のセッション、<b>Last used here</b>（ここで最後に使ったもの）、このコンピューターの <b>Open in another window</b>（別のウィンドウで開いているもの）、このデバイスでまだ見たことのないセッション、<b>Closed</b>（閉じたもの）が示されます。</p>
+<ul>
+<li><b>Open</b> は、セッションを専用のウィンドウで開きます（Web アプリでは現在のセッションと入れ替えます）。</li>
+<li><b>Merge into this window</b> は、その文書を今いるウィンドウに追加し、セッションを終了します。</li>
+<li><b>Delete...</b> は、確認のためにもう一度クリックした後、セッションとその文書を Dropbox から削除します。</li>
+<li>複数のセッションにチェックを入れると、まとめて開く、統合する、削除することができます。<b>Select all</b>、<b>Select closed</b>、<b>Select new</b>、<b>Select none</b> でチェックをまとめて付け外しでき、フィルター欄でデバイス名や文書名からセッションを探せます。</li>
+</ul>
+<figure><img src="/docs-img/session-manager-docked.webp" alt="エディターの右側にパネルとしてドッキングされた Synced Sessions の一覧"><figcaption>パネルとしてドッキングした Synced Sessions。</figcaption></figure>
+<p>他のパネルと同じように、一覧はエディターの横にドッキングすることも、フロートさせることもできます。<a href="/docs/files/windows-and-tabs/#panels">パネル</a>を参照してください。</p>
+
+<h2 id="closing">ウィンドウとセッションを閉じる</h2>
+<ul>
+<li>セッションの最後の文書を閉じると、Dropbox 内のそのセッションは終了します。</li>
+<li>他のウィンドウを開いたままウィンドウを閉じると、そのセッションは <b>Closed</b> になります。閉じたセッションをデバイスが自動で開くことはもうありませんが、Synced Sessions から開くことはできます。</li>
+<li>NotepadEX を終了してもセッションは閉じられず、次回また復元されます。</li>
+<li>空の文書しかないセッションは一覧に表示されず、Dropbox から削除されます。</li>
+</ul>
+<p>2 つのデバイスで同じセッションを同時に表示することもできます。一方で開いたものはもう一方にも表示されます。</p>

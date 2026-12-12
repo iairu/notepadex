@@ -1,0 +1,31 @@
+<!--
+title: Aktualizacja NotepadEX
+nav: Aktualizacje
+seo: Aktualizacja NotepadEX do najnowszej wersji
+description: Jak NotepadEX informuje o nowej wersji i jak go zaktualizować w Windows, macOS, Linuksie i aplikacji webowej, w tym proxy aktualizacji i informacje o wydaniu.
+-->
+<p>Nowe wydanie NotepadEX ukazuje się, gdy zbierze się wystarczająco dużo zmian, często kilka razy w tygodniu. Informacje o każdym z nich znajdziesz na <a href="/downloads/">stronie pobierania</a>, w <a href="/news/">aktualnościach</a> i w <a href="{{repo}}/releases">wydaniach na GitHubie</a>.</p>
+
+<h2>Skąd się dowiesz</h2>
+<p>Przy uruchomieniu NotepadEX pyta GitHub o najnowsze wydanie. Jeśli jest nowsze niż Twoje, pasek stanu wyświetla komunikat <b>A new version of NotepadEX is available</b>. Polecenie <b>? &gt; Update NotepadEX</b> sprawdza to w dowolnej chwili i proponuje pobranie.</p>
+<p>Sprawdzanie przy uruchomieniu ustawisz w <b>Ustawienia &gt; Inne &gt; Auto aktualizacja</b>. Jeśli korzystasz z serwera proxy, wpisz go w <b>? &gt; Ustaw proxy do aktualizacji</b>.</p>
+
+<h2>Instalacja aktualizacji</h2>
+<div class="os">
+<div data-os="windows">
+<p>Pobierz nowy plik <b>.msi</b> i uruchom go. Zastępuje zainstalowaną wersję w jednym kroku i zachowuje ustawienia oraz sesję. W przypadku wersji przenośnej rozpakuj nową wersję do starego folderu, nadpisując pliki.</p>
+</div><!-- /panel -->
+<div data-os="mac">
+<p>Pobierz nowy plik <b>.dmg</b>, przeciągnij NotepadEX do folderu Aplikacje i wybierz <b>Zastąp</b>. Najpierw zamknij NotepadEX.</p>
+</div><!-- /panel -->
+<div data-os="linux">
+<p>W przypadku pakietu .deb pobierz nowy pakiet i ponownie uruchom <code>sudo apt install ./notepadex_*_amd64.deb</code>. W przypadku archiwum .tar.gz rozpakuj nową wersję do starego folderu, nadpisując pliki.</p>
+</div><!-- /panel -->
+<div data-os="web">
+<p>Aplikacja webowa aktualizuje się sama: odśwież stronę albo zamknij i ponownie otwórz zainstalowaną aplikację. Otwarte dokumenty zostają.</p>
+</div><!-- /panel -->
+</div><!-- /os -->
+
+<h2>Którą wersję mam?</h2>
+<p><b>? &gt; About NotepadEX</b> pokazuje wersję. <b>? &gt; Dane debugowania</b> dodaje architekturę, ścieżkę programu, wiersz poleceń i główne ustawienia, gotowe do wklejenia w <a href="{{newissue}}">zgłoszeniu na GitHubie</a>.</p>
+<figure><img src="/docs-img/about-notepadex.webp" alt="Okno About NotepadEX z numerem wersji, odnośnikiem do strony domowej i tekstem licencji GNU General Public License"><figcaption>Okno O programie.</figcaption></figure>

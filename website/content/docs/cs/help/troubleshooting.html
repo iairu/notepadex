@@ -1,0 +1,52 @@
+<!--
+title: Řešení problémů
+seo: Řešení běžných problémů s NotepadEX
+description: Řešení běžných problémů s NotepadEX: první spuštění, okno, které se neotevře, nastavení, pluginy, jazykové servery, MCP server a Dropbox.
+-->
+<p>Většina problémů má rychlé řešení. Pokud tu ten váš není, <a href="{{newissue}}">založte issue</a> a ozveme se vám.</p>
+
+<h2 id="first-start">NotepadEX se poprvé neotevře</h2>
+<div class="os">
+<div data-os="windows" data-label="Windows"><p>NotepadEX zatím není digitálně podepsaný, takže Microsoft Defender SmartScreen může při spuštění instalátoru varovat. Zvolte <b>Další informace</b> a pak <b>Přesto spustit</b>. Stane se to jen jednou.</p></div><!-- /panel -->
+<div data-os="mac" data-label="macOS"><p>NotepadEX zatím není notarizovaný, takže macOS ho napoprvé odmítne otevřít dvojklikem. Klikněte pravým tlačítkem na NotepadEX ve složce Aplikace, zvolte <b>Otevřít</b> a pak znovu <b>Otevřít</b>. Pokud macOS tlačítko Otevřít nenabídne, přejděte do <b>Nastavení systému &gt; Soukromí a zabezpečení</b> a klikněte na <b>Přesto otevřít</b>.</p></div><!-- /panel -->
+<div data-os="linux" data-label="Linux"><p>Balíček <code>.deb</code> nainstalujte příkazem <code>sudo apt install ./NotepadEX-*.deb</code>, aby <code>apt</code> nainstaloval i GTK 3, které potřebuje. Z archivu <code>.tar.gz</code> spusťte program <code>notepadex</code>, který je v něm; GTK 3 musí být nainstalované.</p></div><!-- /panel -->
+<div data-os="web" data-label="Webová aplikace"><p>Webová aplikace potřebuje aktuální prohlížeč s WebAssembly a WebGL. Pokud stránka zůstane prázdná, aktualizujte prohlížeč, nebo zkuste jiný.</p></div><!-- /panel -->
+</div><!-- /os -->
+
+<h2 id="window">Okno se nezobrazí nebo vypadá špatně</h2>
+<ul>
+<li>NotepadEX kreslí pomocí OpenGL. Na počítači nebo virtuálním stroji bez funkčních grafických ovladačů nejprve aktualizujte ovladače.</li>
+<li>Pokud se NotepadEX po změně monitorů otevírá mimo obrazovku, spusťte ho příkazem <code>notepadex -x0 -y0</code>, který ho umístí vlevo nahoru.</li>
+<li>Pokud titulní lišta nesedí k vašemu prostředí, zaškrtněte <b>Use the system's title bar</b> ve <a href="/docs/customize/title-bar-and-palette/">Volby &gt; Title Bar</a>.</li>
+</ul>
+
+<h2 id="reset">Spuštění s čistým nastavením</h2>
+<p>Chcete-li zjistit, zda problém způsobuje nějaké nastavení, spusťte program jednou s prázdnou složkou nastavení, aniž byste sáhli na své vlastní:</p>
+<pre><code>notepadex -settingsDir="/tmp/notepadex-clean"</code></pre>
+<p>Pokud problém zmizí, jde o nastavení. Chcete-li NotepadEX obnovit natrvalo, zavřete ho a přejmenujte jeho složku nastavení: <code>%APPDATA%\NotepadEX</code> ve Windows, <code>~/Library/Application Support/NotepadEX</code> v macOS, <code>~/.config/notepadex</code> v Linuxu.</p>
+
+<h2 id="plugins">Plugin nebo rozšíření se chová špatně</h2>
+<ul>
+<li>Spusťte <code>notepadex -noPlugin</code> a program se spustí bez pluginů pro Notepad++.</li>
+<li>Vypínejte rozšíření jedno po druhém v <b>Extensions &gt; Extensions Manager</b>.</li>
+</ul>
+
+<h2 id="lsp">Nezobrazuje se dokončování ani chyby</h2>
+<p>Pro daný jazyk musí být nainstalovaný <a href="/docs/code/language-servers/">jazykový server</a>. Stavový řádek ohlásí, když nějaký chybí: zvolte <b>Pluginy &gt; Language Server &gt; Install for This Language</b> (je i v paletě příkazů), nebo ho nainstalujte sami a zadejte jeho cestu v <code>lsp.json</code> (<b>Pluginy &gt; Language Server &gt; Settings (lsp.json)</b>).</p>
+
+<h2 id="unsaved">Zavřel jsem NotepadEX a můj text je pryč</h2>
+<ul>
+<li>Se zapnutými <a href="/docs/files/sessions-and-backup/#snapshot">body obnovení relace</a> (výchozí stav) se neuložené dokumenty vrátí při dalším spuštění. Spusťte NotepadEX normálně, bez <code>-nosession</code>.</li>
+<li>U uloženého souboru uchovává jeho dřívější uložení <a href="/docs/files/local-history/">Soubor &gt; Local History</a>.</li>
+<li>Ve webové aplikaci je text v úložišti prohlížeče pro daný web: musíte použít stejný prohlížeč a profil a data webu nesmí být smazána.</li>
+</ul>
+
+<h2 id="mcp">Claude se nemůže připojit</h2>
+<p>Viz <a href="/docs/integrations/claude-mcp/#troubleshooting">Když se nepřipojí</a>.</p>
+
+<h2 id="sync">Synchronizace přes Dropbox se zastaví</h2>
+<ul>
+<li>Otevřete <b>Nastavení &gt; Dropbox Sync...</b>: ukáže případnou chybu. <b>Sync now</b> to okamžitě zkusí znovu.</li>
+<li>Pokud vám Dropbox nedovolí propojení, <a href="/docs/sync/own-dropbox-app/">použijte vlastní aplikaci Dropbox</a>.</li>
+<li>Karta pojmenovaná <b>(conflicted copy)</b> znamená, že dokument byl upraven na dvou zařízeních najednou; viz <a href="/docs/sync/dropbox-sync/#conflicts">Úpravy na dvou zařízeních</a>.</li>
+</ul>

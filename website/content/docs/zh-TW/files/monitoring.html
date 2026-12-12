@@ -1,0 +1,36 @@
+<!--
+title: 在 NotepadEX 外部變更的檔案與監控
+nav: 變更的檔案與監控
+seo: 重新載入變更的檔案並追蹤記錄檔（tail -f）
+description: NotepadEX 如何察覺其他程式變更了檔案、詢問或不詢問就重新載入，以及如何用 檢視 > 監控 像 tail -f 一樣追蹤不斷增長的記錄檔。
+-->
+<p>當其他程式變更或刪除了你開啟中的檔案，NotepadEX 會察覺並提議重新載入。對於不斷增長的記錄檔，<b>檢視 &gt; 監控 (tail -f)</b> 會在檔案寫入時持續追蹤檔案的結尾。</p>
+
+<h2>檔案在磁碟上變更時</h2>
+<p>預設情況下，當文件的檔案有變更時，NotepadEX 會先詢問再重新載入：</p>
+<figure><img src="/docs-img/file-modified-prompt.webp" alt="一個對話方塊，說明檔案已被其他程式修改，並詢問是否要重新載入"><figcaption>重新載入提示。</figcaption></figure>
+<p>如果檔案已被刪除，它會改為詢問是否要將文件保留在編輯器中。選擇保留後，儲存時會重新寫入該檔案。</p>
+<p>NotepadEX 監看檔案的方式，可以在 <b>設定 &gt; 偏好設定 &gt; 其他</b> 的 <b>自動偵測檔案變更</b> 下設定：</p>
+<table>
+<thead><tr><th>設定</th><th>作用</th></tr></thead>
+<tbody>
+<tr><td>啟用於目前檔案</td><td>只檢查你正在檢視的文件</td></tr>
+<tr><td>啟用於所有開啟檔案</td><td>檢查每一份開啟中的文件，包括背景頁籤中的文件</td></tr>
+<tr><td>停用</td><td>從不檢查</td></tr>
+<tr><td>自動重新載入 (不詢問)</td><td>沒有未儲存變更的文件會直接重新載入，不先詢問</td></tr>
+<tr><td>更新後捲動至最後一行</td><td>重新載入後顯示檔案的結尾</td></tr>
+</tbody>
+</table>
+<figure><img src="/docs-img/prefs-misc.webp" alt="偏好設定的其他頁面，其中包含自動偵測檔案變更及其選項等設定"><figcaption>偏好設定 &gt; 其他。</figcaption></figure>
+<p>有未儲存變更的文件絕不會在未經詢問的情況下重新載入，因為重新載入會捨棄你的變更。</p>
+
+<h2>追蹤記錄檔</h2>
+<figure><img src="/docs-img/monitoring.webp" alt="處於監控模式的記錄檔，其頁籤顯示監控圖示，最新的幾行位於底部"><figcaption>以 檢視 &gt; 監控 追蹤的記錄檔。</figcaption></figure>
+<ol class="steps" data-howto="在 NotepadEX 中追蹤記錄檔">
+<li>開啟記錄檔。</li>
+<li>選擇 <b>檢視 &gt; 監控 (tail -f)</b>，或按一下工具列上的對應按鈕。</li>
+<li>文件會變成唯讀，並在檔案增長時自動重新載入，停留在最後一行。</li>
+<li>再次選擇該命令即可停止。</li>
+</ol>
+<p>監控需要文件已儲存為檔案。如果要在啟動時就追蹤某個檔案，請執行 <code>notepadex -monitor app.log</code>。</p>
+<div class="callout"><p>網頁版只能看到你所開啟檔案的副本，而不是磁碟上的檔案，因此既不會察覺變更，也無法監控檔案。</p></div>

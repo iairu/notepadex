@@ -1,0 +1,26 @@
+<!--
+title: Lista funcțiilor, structura și breadcrumbs
+nav: Structură și breadcrumbs
+seo: Lista funcțiilor, structura și breadcrumbs
+description: Navighează prin cod cu panoul Lista funcțiilor, cu breadcrumbs deasupra editorului și cu structura @ și simbolurile # din paleta de comenzi.
+-->
+<p>NotepadEX îți arată structura unui fișier, adică funcțiile, clasele, titlurile și secțiunile sale, în trei locuri care împart aceeași structură. Aceasta provine din arborele sintactic pentru limbajele care au interogări de structură, de la serverul de limbaj pentru celelalte și, în ultimă instanță, din analizoarele Listei funcțiilor din Notepad++.</p>
+
+<h2>Lista funcțiilor</h2>
+<p><b>Afișare &gt; Lista funcțiilor</b> deschide un panou cu structura documentului curent. Dă clic pe un element ca să ajungi la el. Caseta din partea de sus filtrează lista pe măsură ce scrii, iar butoanele comută între ordinea din fișier și ordinea alfabetică.</p>
+<figure><img src="/docs-img/function-list-lsp.webp" alt="Panoul Lista funcțiilor în dreapta unui fișier Rust, care listează structura Point, câmpurile ei și funcțiile add și main"><figcaption>Lista funcțiilor unui fișier Rust.</figcaption></figure>
+
+<h2>Breadcrumbs</h2>
+<p>Bara de deasupra fiecărei vizualizări arată unde se află cursorul: calea fișierului, pornind de la folderul spațiului de lucru dacă se află într-unul, urmată de elementele din jurul cursorului, de exemplu <code>impl Display for Point › fn fmt</code>. Dă clic pe un element ca să ajungi la el sau pe cale ca să deschizi structura fișierului în paleta de comenzi. <b>Afișare &gt; Breadcrumbs</b> afișează sau ascunde bara.</p>
+<figure><img src="/docs-img/breadcrumbs.webp" alt="Bara breadcrumbs deasupra unui fișier Rust, cu calea fișierului, impl fmt::Display for Point și metoda fmt, plus un balon de informații pe un element"><figcaption>Breadcrumbs deasupra editorului.</figcaption></figure>
+
+<h2>Structura în paletă</h2>
+<p>Apasă <kbd>Ctrl+Shift+P</kbd> și tastează <code>@</code> ca să listezi simbolurile documentului; continuă să scrii ca să filtrezi și apasă <kbd>Enter</kbd> ca să ajungi acolo. Tastează în schimb <code>#</code> ca să cauți în simbolurile întregului proiect; pentru asta ai nevoie de un <a href="/docs/code/language-servers/">server de limbaj</a>.</p>
+<figure><img src="/docs-img/outline-palette.webp" alt="Paleta de comenzi după tastarea @, care listează pub struct Point, câmpurile ei, impl Display for Point, fn fmt, mod geometry și fn main, cu numerele liniilor"><figcaption><code>@</code> listează structura cu numerele liniilor.</figcaption></figure>
+
+<h2>Lista documentelor și Harta documentului</h2>
+<ul>
+<li><b>Afișare &gt; Lista documentelor</b> listează documentele deschise într-un panou, cu extensia lor; dă clic pe unul ca să treci la el.</li>
+<li><b>Afișare &gt; Harta documentului</b> afișează o miniatură a întregului document; dă clic sau trage în ea ca să derulezi.</li>
+</ul>
+<figure><img src="/docs-img/panel-document-list.webp" alt="Panoul Lista documentelor în stânga, cu trei fișiere deschise, și Harta documentului în dreapta, cu o miniatură a codului"><figcaption>Lista documentelor în stânga, Harta documentului în dreapta.</figcaption></figure>

@@ -1,0 +1,42 @@
+<!--
+title: Uppgifter och körbara objekt
+nav: Uppgifter
+seo: Kör uppgifter, tester och byggen i NotepadEX
+description: Kör byggkommandon, tester och skript som uppgifter i NotepadEX, med tasks.json från Zed och VS Code, spelknapparna bredvid tester och main, och menyn Kör.
+-->
+<p>En uppgift är ett kommando med ett namn, till exempel <code>cargo test</code> eller <code>npm run build</code>, som körs i en egen terminal under redigeraren. NotepadEX läser uppgifter i Zeds format, konverterar VS Codes och har färdiga uppgifter för vanliga språk.</p>
+<figure><img src="/docs-img/tasks-palette.webp" alt="Kommandopaletten efter att ett utropstecken skrivits, med uppgifter som Run main, Check, Test och Clean och deras kommandon"><figcaption><code>!</code> i paletten listar de uppgifter du kan köra.</figcaption></figure>
+
+<h2>Kör en uppgift</h2>
+<ul>
+<li><b>Kör &gt; Run Task</b>, eller <code>!</code> i kommandopaletten, listar uppgifterna, med den senast körda först. Välj en och tryck på <kbd>Enter</kbd>.</li>
+<li><b>Kör &gt; Rerun Last Task</b> kör den senaste igen.</li>
+<li><b>Kör &gt; Stop Task</b> stoppar den som körs.</li>
+</ul>
+<p>Uppgiftens utdata visas i <a href="/docs/code/terminal/">terminalpanelen</a>, märkt med ▶ medan den körs, ✓ när den lyckades och ✗ när den misslyckades.</p>
+
+<h2>Körbara objekt: ▶ i marginalen</h2>
+<p>NotepadEX hittar tester, <code>main</code>-funktioner och <code>package.json</code>-skript i koden och sätter en ▶ i marginalen bredvid dem. Klicka på den, eller använd <b>Kör &gt; Run Runnable at Caret</b>, för att köra just det testet eller programmet.</p>
+<figure><img src="/docs-img/tasks-runnable.webp" alt="En Rust-fil med spelmarkeringar i marginalen bredvid main och två tester, och terminalen nedanför som visar utdata från cargo test för ett test"><figcaption>Ett enskilt Rust-test körs från ▶ bredvid det.</figcaption></figure>
+
+<h2>Inbyggda uppgifter</h2>
+<p>Varje språk har sina egna: Rust har Check, Run och Test med cargo; Python kör filen; Go, JavaScript, Bash, C och andra har sina. De visas när filen och dess verktyg passar.</p>
+
+<h2>Dina egna uppgifter: tasks.json</h2>
+<p><b>Kör &gt; Edit Project Tasks</b> öppnar projektets <code>.zed/tasks.json</code>; <b>Edit Global Tasks</b> öppnar <code>tasks.json</code> i inställningsmappen, för alla projekt. <code>.vscode/tasks.json</code> läses också.</p>
+<pre><code>[
+  {
+    "label": "Serve the site",
+    "command": "python3 -m http.server -d dist",
+    "cwd": "$ZED_WORKTREE_ROOT/website"
+  },
+  {
+    "label": "Lint this file",
+    "command": "eslint",
+    "args": ["$ZED_FILE"]
+  }
+]</code></pre>
+<p>Kommandon kan använda Zeds variabler, till exempel <code>$ZED_FILE</code> (filens sökväg), <code>$ZED_WORKTREE_ROOT</code> (projektmappen), <code>$ZED_ROW</code> (markörens rad) och <code>${ZED_SELECTED_TEXT:default}</code>. En uppgift vars variabler saknar värde erbjuds inte. En uppgift med <code>"tags": ["rust-test"]</code> erbjuds också av ▶ vid Rust-tester.</p>
+
+<h2>Den klassiska menyn Kör</h2>
+<p><b>Kör &gt; Kör</b> (<kbd>F5</kbd>) är Notepad++:s: skriv ett kommando med variabler som <code>$(FULL_CURRENT_PATH)</code> och kör det, eller <b>Spara</b> det med ett namn och ett kortkommando längst ner i menyn Kör. De här kommandona startar ett program och visar inte dess utdata; det gör uppgifter.</p>

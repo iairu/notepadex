@@ -1,0 +1,61 @@
+<!--
+title: Tercihler
+seo: Tercihler: herhangi bir ayarı bulun ve değiştirin
+description: NotepadEX'in Tercihler penceresi: tüm Notepad++ sayfaları ile Title Bar, MCP Server ve Integrations, bir ayar araması ve ayarların nerede tutulduğu.
+-->
+<p><b>Ayarlar &gt; Tercihler...</b>, Notepad++'takiyle aynı sayfaları ve ayarları aynı sırayla içerir; buna NotepadEX'in eklediği şeyler için sayfalar da eklenir. Bir arama alanı bir ayarı adıyla bulur ve komut paleti doğrudan bir ayara atlayabilir.</p>
+<figure><img src="/docs-img/prefs-general.webp" alt="Tercihler penceresi: solda Search settings alanı ve sayfa listesi, sağda Yerelleştirme, Durum Çubuğu, Menü ve İletişim Kutusu Yazı Tipi bulunan Genel sayfası"><figcaption>Tercihler penceresi.</figcaption></figure>
+
+<h2 id="find">Bir ayar bulma</h2>
+<ul>
+<li>Sol üstteki <b>Search settings</b> alanına yazın. Liste yalnızca etiketi yazdığınız metni içeren bir ayarı olan sayfaları tutar.</li>
+<li>Ya da <kbd>Ctrl+Shift+P</kbd> tuşlarına basıp <code>&gt;pref</code> ve bir sözcük yazın, örneğin <code>&gt;pref blink</code>. Her sayfanın her denetimi komut paletinde <b>Preferences: Sayfa: ayar</b> olarak bulunur.</li>
+</ul>
+<figure><img src="/docs-img/palette-settings.webp" alt="pref blink ile eşleşen ayarları, örneğin Preferences: Editing 1: Caret Settings: Blink rate, listeleyen komut paleti"><figcaption>Komut paletinde ayarlar.</figcaption></figure>
+<p>Oradan bir ayar seçtiğinizde Tercihler, denetimi işaretlenmiş olarak o ayarın sayfasında açılır:</p>
+<figure><img src="/docs-img/palette-setting-jump.webp" alt="Tercihler'in Düzenleme 1 sayfası; Blink rate kaydırıcısı kırmızıyla çerçevelenmiş"><figcaption>Seçtiğiniz ayar, çerçeve içinde.</figcaption></figure>
+
+<h2 id="pages">Sayfalar</h2>
+<table>
+<thead><tr><th>Sayfa</th><th>Neyi ayarlar</th></tr></thead>
+<tbody>
+<tr><td>Genel</td><td>Arayüz dili, menü çubuğu, durum çubuğu ve iletişim kutusu yazı tipi</td></tr>
+<tr><td>Toolbar</td><td>Gizli ya da görünür, simge takımı ve boyutu, renk</td></tr>
+<tr><td>Sekme Çubuğu</td><td>Dikey ya da çok satırlı sekmeler, kapatma ve sabitleme düğmeleri, davranış</td></tr>
+<tr><td>Title Bar</td><td>NotepadEX'in kendi başlık çubuğu ya da sistemin başlık çubuğu ve komut paleti (NotepadEX)</td></tr>
+<tr><td>Düzenleme 1, Düzenleme 2</td><td>Geçerli satır, imleç, satır kaydırma, çoklu düzenleme, kaydırma, yazdırılamayan karakterler</td></tr>
+<tr><td>Koyu Mod</td><td>Açık, koyu ya da sistemi izleme ve tonlar</td></tr>
+<tr><td>Boşluk/Sınır/Köşe</td><td>Satır numaraları, yer imleri, katlama stili, dikey kenar çizgisi, iç boşluk</td></tr>
+<tr><td>Yeni Belge</td><td>Yeni belgelerin satır sonları, kodlaması ve dili</td></tr>
+<tr><td>Varsayılan Dizin</td><td>Aç ve Kaydet'in nerede başladığı ve bırakılan bir klasörün ne yapacağı</td></tr>
+<tr><td>Son Kull. Dosya Geçmişi</td><td>Kaç son dosya tutulacağı ve nasıl gösterileceği</td></tr>
+<tr><td>Dosya İlişkilendirmeleri</td><td>Hangi dosya türlerinin NotepadEX ile açılacağı (Windows)</td></tr>
+<tr><td>Dil Menüsü</td><td>Diller menüsü, dile göre sekme ayarları</td></tr>
+<tr><td>Girinti</td><td>Dile göre sekme boyutu, sekme ya da boşluk, otomatik girinti</td></tr>
+<tr><td>Vurgulama</td><td>Akıllı vurgulama ve eşleşen etiketler</td></tr>
+<tr><td>Yazdır</td><td>Satır numaraları, renkler, kenar boşlukları, üst ve alt bilgi (bkz. <a href="/docs/files/printing/">Yazdırma</a>)</td></tr>
+<tr><td>Arama</td><td>Bul iletişim kutusunun davranışı ve Arama sonuçları</td></tr>
+<tr><td>Yedekleme</td><td>Oturum, anlık görüntü ve yedekler (bkz. <a href="/docs/files/sessions-and-backup/">Oturumlar ve yedekleme</a>)</td></tr>
+<tr><td>Otomatik Tamamlama</td><td>Sözcük ve fonksiyon tamamlama, ayraçların ve tırnakların otomatik eklenmesi</td></tr>
+<tr><td>Çoklu Örnek &amp; Tarih</td><td>Tek pencere ya da birden çok pencere ve özel tarih biçimi</td></tr>
+<tr><td>Sınırlayıcı</td><td>Seçim için sözcük karakterleri ve sınırlayıcılar</td></tr>
+<tr><td>Performans</td><td>Büyük dosya kısıtlamaları</td></tr>
+<tr><td>Bulut &amp; Linki</td><td>Buluttaki ayarlar ve tıklanabilir bağlantılar</td></tr>
+<tr><td>Arama Motoru</td><td><b>İnternette Ara</b> komutunun hangi motoru kullanacağı</td></tr>
+<tr><td>MCP Server</td><td>Claude ve diğer yapay zekâ asistanları için sunucu (NotepadEX; bkz. <a href="/docs/integrations/claude-mcp/">Claude</a>)</td></tr>
+<tr><td>Integrations</td><td>Yapay zekâ asistanları, GitHub Gist, sohbet webhook'ları ve Dropbox tek bir yerde (NotepadEX; bkz. <a href="/docs/integrations/">Entegrasyonlar</a>)</td></tr>
+<tr><td>Çeşitli</td><td>Dosya değişikliği algılama, Belge Değiştirici, Belge Haritası ve daha fazlası</td></tr>
+</tbody>
+</table>
+<p>Çoğu ayar, değiştirdiğiniz anda etkili olur.</p>
+<figure><img src="/docs-img/prefs-editing-1.webp" alt="Tercihler'in Düzenleme 1 sayfası: Geçerli Satır Göstergesi, İmleç Ayarları, Satır Kaydırma ve Düzenleyici seçenekleri"><figcaption>Tercihler &gt; Düzenleme 1.</figcaption></figure>
+
+<h2 id="settings-folder">Ayarlar nerede tutulur</h2>
+<p>Ayarlar, ayarlar klasöründeki Notepad++ dosyalarında (<code>config.xml</code>, <code>shortcuts.xml</code>, <code>stylers.xml</code> ve diğerleri) tutulur:</p>
+<div class="os">
+<div data-os="windows" data-label="Windows"><p><code>%APPDATA%\NotepadEX</code></p></div><!-- /panel -->
+<div data-os="mac" data-label="macOS"><p><code>~/Library/Application Support/NotepadEX</code></p></div><!-- /panel -->
+<div data-os="linux" data-label="Linux"><p><code>~/.config/notepadex</code></p></div><!-- /panel -->
+<div data-os="web" data-label="Web uygulaması"><p><code>notepadex.com</code> için tarayıcının depolama alanında. Sitenin verilerini temizlemek onları sıfırlar.</p></div><!-- /panel -->
+</div><!-- /os -->
+<p>Ayarları başka bir yerde, örneğin bir USB bellekte tutmak için NotepadEX'i <code>-settingsDir="path"</code> ile başlatın ya da <code>NOTEPADEX_CONFIG_DIR</code> ortam değişkenini ayarlayın.</p>

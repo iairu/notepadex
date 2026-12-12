@@ -1,0 +1,53 @@
+<!--
+title: Przesiadka z Notepad++
+seo: Przesiadka z Notepad++ na NotepadEX
+description: Co zostaje bez zmian po przejściu z Notepad++ na NotepadEX, co NotepadEX dodaje, jak przenieść motywy, makra i języki UDL oraz czym programy się różnią.
+-->
+<p>NotepadEX powstał jako port Notepad++ do Rust: każde polecenie menu, każde okno dialogowe i każda strona ustawień są zbudowane z plików zasobów samego Notepad++, więc opcje są tam, gdzie je pamiętasz. Jeśli znasz Notepad++, znasz już większość NotepadEX.</p>
+
+<h2>Co zostaje bez zmian</h2>
+<ul>
+<li><b>Menu i skróty.</b> Plik, Edycja, Szukaj, Widok, Format, Składnia, Ustawienia, Narzędzia, Makra, Uruchom, Wtyczki i Karty mają te same polecenia i te same domyślne klawisze.</li>
+<li><b>Okna dialogowe.</b> Znajdź, Zamień, Szukaj w plikach, Oznacz, Edytor kolumn, Ustawienia, Konfigurator stylów, Skróty klawiszowe i okno języka zdefiniowanego przez użytkownika.</li>
+<li><b>Pliki.</b> <code>config.xml</code>, <code>shortcuts.xml</code>, <code>stylers.xml</code> i motywy, <code>langs.xml</code>, <code>userDefineLangs</code> oraz pliki sesji mają format Notepad++.</li>
+<li><b>Języki.</b> Wszystkie języki Notepad++ i jego tłumaczenia interfejsu (około 90).</li>
+<li><b>Wiersz poleceń.</b> Każda opcja Notepad++, na przykład <code>-n</code>, <code>-l</code>, <code>-ro</code>, <code>-multiInst</code> i <code>-settingsDir</code>. Zobacz <a href="/docs/getting-started/command-line/">Wiersz poleceń</a>.</li>
+<li><b>Wtyczki.</b> W Windows wczytywane są biblioteki DLL wtyczek Notepad++, a menedżer wtyczek je instaluje. Zobacz <a href="/docs/extensions/notepad-plus-plus-plugins/">Wtyczki Notepad++</a>.</li>
+</ul>
+
+<h2>Co dodaje NotepadEX</h2>
+<table>
+<thead><tr><th>Funkcja</th><th>Gdzie</th></tr></thead>
+<tbody>
+<tr><td>macOS, Linux i aplikacja webowa</td><td><a href="/docs/getting-started/install/">Instalacja</a>, <a href="/docs/getting-started/web-app/">Aplikacja webowa</a></td></tr>
+<tr><td>Paleta poleceń, która znajduje też każde ustawienie</td><td><kbd>Ctrl+Shift+P</kbd>, <a href="/docs/customize/title-bar-and-palette/">Pasek tytułu i paleta</a></td></tr>
+<tr><td>Serwery języków: uzupełnianie, podpowiedzi po najechaniu, przejście do definicji, zmiana nazw, diagnostyka</td><td><a href="/docs/code/language-servers/">Serwery języków</a></td></tr>
+<tr><td>Podświetlanie składni i konspekty oparte na tree-sitter, ścieżka nawigacji (breadcrumbs)</td><td><a href="/docs/code/syntax-highlighting/">Podświetlanie składni</a>, <a href="/docs/code/outline-and-breadcrumbs/">Konspekt i breadcrumbs</a></td></tr>
+<tr><td>Terminal, zadania i elementy uruchamialne, debuger</td><td><a href="/docs/code/terminal/">Terminal</a>, <a href="/docs/code/tasks/">Zadania</a>, <a href="/docs/code/debugger/">Debuger</a></td></tr>
+<tr><td>Git na marginesie i panel Git</td><td><a href="/docs/code/git/">Git</a></td></tr>
+<tr><td>Porównywanie obok siebie i lokalna historia każdego zapisu</td><td><a href="/docs/code/compare/">Porównywanie</a>, <a href="/docs/files/local-history/">Historia lokalna</a></td></tr>
+<tr><td>Przeglądarka obrazów, przeglądarka PDF i podgląd Markdown</td><td><a href="/docs/files/image-and-pdf-viewers/">Przeglądarki</a>, <a href="/docs/files/markdown-preview/">Podgląd Markdown</a></td></tr>
+<tr><td>Synchronizacja otwartych dokumentów i sesji przez Dropbox</td><td><a href="/docs/sync/dropbox-sync/">Synchronizacja z Dropboxem</a></td></tr>
+<tr><td>Serwer MCP dla Claude i innych asystentów AI</td><td><a href="/docs/integrations/claude-mcp/">Claude i MCP</a></td></tr>
+<tr><td>Rozszerzenia Zed: motywy, motywy ikon, języki, serwery języków, adaptery debugowania</td><td><a href="/docs/extensions/zed-extensions/">Rozszerzenia Zed</a></td></tr>
+<tr><td>Obsługa WSL, przeciąganie kart między oknami, dokowanie paneli w dowolnym miejscu</td><td><a href="/docs/code/wsl/">WSL</a>, <a href="/docs/files/windows-and-tabs/">Okna i karty</a></td></tr>
+</tbody>
+</table>
+
+<h2>Przenieś swoją konfigurację Notepad++</h2>
+<ol class="steps" data-howto="Przeniesienie konfiguracji Notepad++ do NotepadEX">
+<li><b>Motywy:</b> <b>Ustawienia &gt; Importuj &gt; Importuj motywy</b> i wybierz plik .xml motywu, a potem wybierz go w <b>Ustawienia &gt; Konfigurator stylów</b>.</li>
+<li><b>Języki zdefiniowane przez użytkownika:</b> w <b>Składnia &gt; Język zdefiniowany przez użytkownika &gt; Zdefiniuj własny język</b> kliknij <b>Importuj</b> albo skopiuj pliki .xml do folderu <code>userDefineLangs</code> w folderze ustawień NotepadEX (<b>Składnia &gt; Język zdefiniowany przez użytkownika &gt; Otwórz folder ze zdefiniowanymi językami</b>).</li>
+<li><b>Makra i polecenia uruchamiania:</b> skopiuj sekcje <code>&lt;Macros&gt;</code> i <code>&lt;UserDefinedCommands&gt;</code> z pliku <code>shortcuts.xml</code> Notepad++ (w <code>%APPDATA%\Notepad++</code>) do pliku <code>shortcuts.xml</code> NotepadEX, gdy NotepadEX jest zamknięty.</li>
+<li><b>Wtyczki (Windows):</b> zainstaluj je ponownie z <b>Wtyczki &gt; Zarządzaj wtyczkami</b> lub za pomocą <b>Ustawienia &gt; Importuj &gt; Importuj wtyczki</b>.</li>
+</ol>
+
+<h2>Czym się różnią</h2>
+<p>NotepadEX to nowy program i kilka rzeczy działa w nim inaczej niż w Notepad++:</p>
+<ul>
+<li><b>Wyrażenia regularne</b> korzystają z silnika napisanego w Rust zamiast Boost. Zamiana przyjmuje format Boost (<code>\U</code>, <code>\L</code>, <code>\E</code>, wyrażenia warunkowe), ale kilka konstrukcji wyszukiwania dostępnych tylko w Boost działa inaczej. Zobacz <a href="/docs/search/regular-expressions/">Wyrażenia regularne</a>.</li>
+<li><b>Drukowanie</b> otwiera stronę wydruku w przeglądarce zamiast okna drukowania Windows. Zobacz <a href="/docs/files/printing/">Drukowanie</a>.</li>
+<li><b>Sesje</b> zachowują tekst, pozycję kursora, kodowanie i znak końca linii każdego dokumentu, ale jeszcze nie zwinięcia, zakładki ani podzielony widok.</li>
+<li><b>Pisma od prawej do lewej i pisma złożone</b>, takie jak arabskie i indyjskie, nie są jeszcze poprawnie kształtowane.</li>
+</ul>
+<p><a href="/compare/">Porównanie funkcji</a> wymienia wszystkie brakujące elementy względem Notepad++ i Zed wraz z ich stanem.</p>

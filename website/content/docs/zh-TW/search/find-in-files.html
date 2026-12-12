@@ -1,0 +1,29 @@
+<!--
+title: 在檔案中尋找
+seo: 在檔案和資料夾中尋找與取代
+description: 用在檔案中尋找功能在資料夾及其子資料夾中搜尋和取代：檔案篩選、隱藏的資料夾、在專案檔案中尋找，以及尚未開啟的檔案。
+-->
+<p>在檔案中尋找會搜尋某個資料夾中的每一個檔案而不必開啟它們，並在<a href="/docs/search/search-results/">搜尋結果</a>面板中列出相符項目。請按 <kbd>Ctrl+Shift+F</kbd> 或選擇 <b>搜尋 &gt; 在檔案中尋找</b>。</p>
+<figure><img src="/docs-img/search-results.webp" alt="編輯器下方的搜尋結果面板，列出某個字詞在多個 Rust 檔案中的相符項目，依檔案分組並顯示行號，相符的字詞以醒目提示顯示"><figcaption>在檔案中尋找的結果，依檔案分組。</figcaption></figure>
+
+<h2>搜尋資料夾</h2>
+<ol class="steps" data-howto="用 NotepadEX 搜尋資料夾中的所有檔案">
+<li>按 <kbd>Ctrl+Shift+F</kbd>。</li>
+<li>在 <b>尋找內容</b> 中輸入要尋找的內容。</li>
+<li>在 <b>檔案篩選</b> 中列出要搜尋的檔案，以空格分隔：<code>*.rs *.toml</code>，或用 <code>*.*</code> 表示所有檔案。篩選條件以 <code>!</code> 開頭可排除檔案：<code>*.* !*.min.js</code>。像 <code>!\target</code> 這樣的篩選條件則會排除某個資料夾。</li>
+<li>在 <b>資料夾</b> 中，用 <b>…</b> 按鈕選取資料夾，或按一下 <b>&lt;&lt;</b> 使用目前文件所在的資料夾。</li>
+<li>勾選 <b>包含子資料夾</b> 以搜尋其下的資料夾，勾選 <b>包含隱藏的資料夾</b> 則會包含 <code>.git</code> 之類的資料夾。</li>
+<li>按一下 <b>全部尋找</b>。</li>
+</ol>
+<p>區分大小寫、整個單字和搜尋模式（包括<a href="/docs/search/regular-expressions/">正規表示式</a>）的運作方式都和在單一文件中相同。</p>
+
+<h2>在多個檔案中取代</h2>
+<p>填入 <b>取代為</b> 並按一下 <b>在多個檔案中取代</b>。NotepadEX 會要求你確認，然後修改並儲存每一個相符的檔案，包括尚未開啟的檔案。</p>
+<div class="callout warn"><p>對於尚未開啟的檔案，<b>在多個檔案中取代無法還原</b>，因為它們會立即被儲存。請先用 <b>全部尋找</b> 檢查相符項目，並在受 git 管理的資料夾中操作，這樣 <a href="/docs/code/git/">Git</a> 就能顯示並還原變更。</p></div>
+
+<h2>在專案檔案中尋找</h2>
+<p><b>在專案檔案中尋找</b> 頁籤會搜尋<a href="/docs/files/workspace-and-projects/">專案面板</a>中的檔案，而不是某個資料夾。勾選專案管理員 1、2 或 3，然後按 <b>全部尋找</b> 或 <b>在專案檔案中取代</b>。</p>
+
+<h2>網路資料夾</h2>
+<p>開啟網路共用（<code>\\server\share</code>）上的檔案會讓 Windows 登入該伺服器。在 NotepadEX 自行開啟這類路徑之前（例如從工作階段開啟），它會顯示 <b>網路路徑警告</b>，讓你選擇允許該伺服器一次或一律允許。</p>
+<figure><img src="/docs-img/network-path-warning.webp" alt="網路路徑警告對話方塊，詢問是否要從網路伺服器載入檔案，有略過、一律從此伺服器載入和一律載入網路路徑等選項"><figcaption>網路路徑警告。</figcaption></figure>

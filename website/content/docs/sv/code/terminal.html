@@ -1,0 +1,41 @@
+<!--
+title: Terminal
+seo: Den inbyggda terminalen i NotepadEX
+description: Öppna ett skal under redigeraren i NotepadEX: PowerShell, bash, zsh eller en WSL-distribution i en riktig terminal, med färger, helskärmsprogram och flikar.
+-->
+<p><b>Visa &gt; Terminal &gt; Show Terminal</b> öppnar ditt skal i en panel under redigeraren, som i Zed och VS Code. Det är en riktig terminal (ConPTY i Windows, en pseudoterminal i macOS och Linux), så färger, prompter, <code>vim</code>, <code>htop</code> och andra helskärmsprogram fungerar, med rullningshistorik.</p>
+<figure><img src="/docs-img/terminal.webp" alt="Terminalpanelen under redigeraren som kör ls med färgad utdata i en projektmapp, med Git-panelen och Markdown-förhandsvisningen bredvid redigeraren"><figcaption>Terminalpanelen, dockad längst ner.</figcaption></figure>
+
+<h2>Öppna en terminal</h2>
+<table>
+<thead><tr><th>Kommando (Visa &gt; Terminal)</th><th>Vad det öppnar</th></tr></thead>
+<tbody>
+<tr><td>Show Terminal</td><td>Visar eller döljer panelen, med ett skal i arbetsytans mapp</td></tr>
+<tr><td>New Terminal</td><td>Ytterligare ett skal, i en flik i panelen</td></tr>
+<tr><td>Terminal in Document's Folder</td><td>Ett skal i den aktuella filens mapp</td></tr>
+<tr><td>New WSL Terminal</td><td>Skalet i standarddistributionen för WSL (Windows); paletten listar ett för varje installerad distribution</td></tr>
+<tr><td>Run Selection in Terminal</td><td>Skickar den markerade texten, eller den aktuella raden, till skalet</td></tr>
+</tbody>
+</table>
+<p>I panelen Mapp som arbetsyta högerklickar du på en mapp och väljer <b>Open Terminal Here</b>. Inget av dessa kommandon har något kortkommando som standard; ge dem ett i <a href="/docs/customize/keyboard-shortcuts/">Inställningar &gt; Kortkommandon</a>, eller använd kommandopaletten (<code>terminal</code>).</p>
+
+<h2>Vilket skal</h2>
+<div class="os">
+<div data-os="windows">
+<p>PowerShell. En mapp i en WSL-distribution, till exempel <code>\\wsl.localhost\Ubuntu\home\you</code>, öppnar i stället distributionens skal. Se <a href="/docs/code/wsl/">WSL</a>.</p>
+</div><!-- /panel -->
+<div data-os="mac,linux" data-label="macOS och Linux">
+<p>Ditt inloggningsskal, från miljövariabeln <code>SHELL</code>, till exempel zsh eller bash.</p>
+</div><!-- /panel -->
+<div data-os="web">
+<p>Webbappen har ingen terminal: en webbläsare kan inte starta ett skal.</p>
+</div><!-- /panel -->
+</div><!-- /os -->
+
+<h2>Använda den</h2>
+<ul>
+<li>Panelens rubrikrad har <b>Copy</b> och <b>New</b>; markera text med musen för att kopiera den.</li>
+<li>Tangenttryckningar går till skalet medan terminalen har fokus, så <kbd>Ctrl+C</kbd> stoppar ett program där. Klicka i redigeraren för att skriva i dokumentet igen.</li>
+<li>Panelen kan dockas vid valfri sida eller flyta fritt, som andra paneler: dra i dess rubrik, eller använd dess ▾-meny.</li>
+<li><a href="/docs/code/tasks/">Uppgifter</a> körs i egna terminaler, bredvid dina skal.</li>
+</ul>

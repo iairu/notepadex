@@ -1,0 +1,26 @@
+<!--
+title: WSL (Windows Subsystem for Linux)
+nav: WSL
+seo: Edycja plików WSL z Windows w NotepadEX
+description: Używaj NotepadEX w Windows z plikami w WSL: otwieraj je z powłoki Linuksa i korzystaj z gita, serwerów języków i powłoki dystrybucji, tak jak w VS Code.
+-->
+<p>W Windows NotepadEX pracuje z plikami dystrybucji WSL (Windows Subsystem for Linux) tak jak VS Code i Zed: edytor działa w Windows, a programy, które potrzebują Linuksa, czyli git, serwery języków i powłoka, działają wewnątrz dystrybucji.</p>
+
+<h2>Otwieranie plików</h2>
+<ul>
+<li><b>Z powłoki WSL:</b> wpisz <code>notepadex file.txt</code> lub <code>notepadex .</code> dla plików folderu. Instalator dodaje folder <code>bin</code> NotepadEX do zmiennej <code>PATH</code> Windows, którą WSL dołącza do zmiennej <code>PATH</code> każdej dystrybucji; znajdujący się tam skrypt <code>notepadex</code> zamienia ścieżki linuksowe na ścieżki Windows i uruchamia NotepadEX bez blokowania powłoki. W przypadku przenośnego archiwum .zip dodaj jego folder <code>bin</code> do zmiennej <code>PATH</code> samodzielnie.</li>
+<li><b>Z Windows:</b> Plik &gt; Otwórz, Obszar roboczy i wiersz poleceń przyjmują ścieżki <code>\\wsl.localhost\&lt;distro&gt;\…</code> i <code>\\wsl$\&lt;distro&gt;\…</code>. Znajdują się one na Twoim komputerze, więc nie jest dla nich wyświetlane ostrzeżenie o ścieżce sieciowej.</li>
+</ul>
+<p>Zapis nadpisuje plik w miejscu, więc jego właściciel i uprawnienia, na przykład bit wykonywania skryptu, pozostają bez zmian, podobnie jak znaki końca linii.</p>
+
+<h2>Git</h2>
+<p>Dla repozytorium wewnątrz dystrybucji panel Git, znaczniki zmian na marginesie i gałąź na pasku stanu korzystają z <code>git</code> tej dystrybucji, a nie z Git for Windows. Widzi on linuksowe tryby plików i znaki końca linii, używa danych logowania i konfiguracji dystrybucji i nie zgłasza błędu „dubious ownership”.</p>
+
+<h2>Serwery języków</h2>
+<p>Plik wewnątrz dystrybucji dostaje serwery języków zainstalowane <i>w tej dystrybucji</i>, uruchamiane tam ze zmienną <code>PATH</code> Twojej powłoki logowania, więc <code>~/.cargo/bin</code>, <code>~/go/bin</code> i Node z nvm zostaną znalezione. Ścieżki plików są tłumaczone w obie strony. Gdy brakuje serwera, pasek stanu informuje, co zainstalować w dystrybucji; pliki pobierane przez NotepadEX to programy dla Windows, więc nie są tam używane.</p>
+
+<h2>Terminal</h2>
+<ul>
+<li><b>Widok &gt; Terminal &gt; New WSL Terminal</b> otwiera powłokę domyślnej dystrybucji w bieżącym folderze; paleta poleceń ma <b>New WSL Terminal (&lt;distro&gt;)</b> dla każdej zainstalowanej dystrybucji.</li>
+<li>Terminal otwarty dla folderu wewnątrz dystrybucji to powłoka tej dystrybucji, w tym folderze.</li>
+</ul>

@@ -1,0 +1,22 @@
+<!--
+title: Integrasi
+seo: Integrasi: Claude, MCP, Gist, webhook
+description: Hubungkan NotepadEX ke Claude dan asisten AI lain lewat MCP, bagikan dokumen sebagai gist GitHub atau ke webhook Slack dan Discord, dan sinkron dengan Dropbox.
+-->
+<p>NotepadEX terhubung ke layanan-layanan di sekitar editor Anda dari satu tempat: <b>Pengaturan &gt; Preferensi &gt; Integrations</b>, atau <b>Alat &gt; Integrations &gt; Integration Settings...</b>. Setiap integrasi nonaktif sampai Anda menyiapkannya, dan tidak satu pun memerlukan akun NotepadEX.</p>
+
+<figure><img src="/docs-img/prefs-integrations.webp" alt="Halaman Integrations di Preferensi dengan bagian untuk asisten AI lewat MCP, GitHub Gist, Chat Webhook, dan Dropbox"><figcaption>Preferensi &gt; Integrations.</figcaption></figure>
+
+<table>
+<thead><tr><th>Integrasi</th><th>Fungsinya</th><th>Tempat</th></tr></thead>
+<tbody>
+<tr><td><a href="/docs/integrations/claude-mcp/">Claude (server MCP)</a></td><td>Memungkinkan Claude Code dan Claude Desktop membaca dan menyunting dokumen yang terbuka di NotepadEX</td><td>Desktop</td></tr>
+<tr><td><a href="/docs/integrations/mcp-clients/">Asisten AI lain</a></td><td>Hal yang sama untuk Cursor, VS Code dengan GitHub Copilot, Windsurf, Zed, OpenAI Codex CLI, dan Gemini CLI</td><td>Desktop</td></tr>
+<tr><td><a href="/docs/integrations/gist-and-webhooks/">GitHub Gist</a></td><td>Membagikan seleksi atau dokumen sebagai gist dan menyalin alamatnya</td><td>Desktop</td></tr>
+<tr><td><a href="/docs/integrations/gist-and-webhooks/#webhooks">Webhook obrolan</a></td><td>Mengirim seleksi atau dokumen ke Slack, Discord, Mattermost, Google Chat, atau URL apa pun yang menerima JSON</td><td>Desktop</td></tr>
+<tr><td><a href="/docs/sync/dropbox-sync/">Dropbox</a></td><td>Menjaga dokumen yang Anda buka tersedia di setiap perangkat</td><td>Desktop dan aplikasi web</td></tr>
+<tr><td><a href="/docs/integrations/context-servers/">Server konteks</a></td><td>Menjalankan server MCP dari ekstensi, atau milik Anda sendiri, dan memasukkan keluaran alat-alatnya ke dokumen Anda</td><td>Desktop</td></tr>
+</tbody>
+</table>
+
+<div class="callout"><p>Aplikasi web tidak punya server MCP, dan peramban tidak mengizinkan halaman web mengirim ke webhook atau menyimpan token GitHub untuk API, jadi kontrol-kontrol itu berwarna abu-abu di sana. Sinkronisasi Dropbox juga berfungsi di aplikasi web.</p></div>

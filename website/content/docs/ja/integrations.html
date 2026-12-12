@@ -1,0 +1,19 @@
+<!--
+title: 連携
+seo: 連携: Claude、MCP、Gist、Webhook
+description: NotepadEX を MCP で Claude などの AI アシスタントと接続し、文書を GitHub Gist や Slack・Discord の Webhook で共有し、Dropbox と同期します。
+-->
+<p>NotepadEX は、エディターの周りにあるサービスとの接続を 1 か所で設定します。<b>設定 &gt; 環境設定 &gt; Integrations</b>、または <b>ツール &gt; Integrations &gt; Integration Settings...</b> です。どの連携も設定するまではオフになっており、NotepadEX のアカウントは必要ありません。</p>
+<figure><img src="/docs-img/prefs-integrations.webp" alt="MCP 経由の AI アシスタント、GitHub Gist、Chat Webhook、Dropbox のセクションがある環境設定の Integrations ページ"><figcaption>環境設定 &gt; Integrations</figcaption></figure>
+<table>
+<thead><tr><th>連携</th><th>できること</th><th>対象</th></tr></thead>
+<tbody>
+<tr><td><a href="/docs/integrations/claude-mcp/">Claude（MCP サーバー）</a></td><td>Claude Code と Claude Desktop から、NotepadEX で開いている文書を読み書きできるようにします</td><td>デスクトップ</td></tr>
+<tr><td><a href="/docs/integrations/mcp-clients/">その他の AI アシスタント</a></td><td>Cursor、VS Code と GitHub Copilot、Windsurf、Zed、OpenAI Codex CLI、Gemini CLI でも同様です</td><td>デスクトップ</td></tr>
+<tr><td><a href="/docs/integrations/gist-and-webhooks/">GitHub Gist</a></td><td>選択範囲または文書を Gist として共有し、そのアドレスをコピーします</td><td>デスクトップ</td></tr>
+<tr><td><a href="/docs/integrations/gist-and-webhooks/#webhooks">チャットの Webhook</a></td><td>選択範囲または文書を Slack、Discord、Mattermost、Google Chat、または JSON を受け付ける任意の URL に投稿します</td><td>デスクトップ</td></tr>
+<tr><td><a href="/docs/sync/dropbox-sync/">Dropbox</a></td><td>開いている文書をすべてのデバイスで使えるようにします</td><td>デスクトップと Web アプリ</td></tr>
+<tr><td><a href="/docs/integrations/context-servers/">コンテキストサーバー</a></td><td>拡張機能の MCP サーバーや自作の MCP サーバーを実行し、そのツールの出力を文書に挿入します</td><td>デスクトップ</td></tr>
+</tbody>
+</table>
+<div class="callout"><p>Web アプリには MCP サーバーがありません。また、ブラウザーでは Web ページから Webhook に投稿したり、API 用の GitHub トークンを保持したりできないため、Web アプリではこれらの項目は灰色表示になります。Dropbox 同期は Web アプリでも使えます。</p></div>

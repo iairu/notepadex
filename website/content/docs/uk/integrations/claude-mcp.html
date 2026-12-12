@@ -1,0 +1,94 @@
+<!--
+title: Підключення Claude через MCP-сервер
+nav: Claude (MCP-сервер)
+seo: Підключення Claude Code і Claude Desktop (MCP)
+description: Увімкніть вбудований MCP-сервер NotepadEX, щоб Claude Code і Claude Desktop читали, шукали й редагували відкриті документи, разом із незбереженими змінами.
+-->
+<p>NotepadEX має вбудований сервер <a href="https://modelcontextprotocol.io" rel="noopener">Model Context Protocol</a> (MCP). Коли він увімкнений, Claude може працювати з документами, відкритими у вашому редакторі: з текстом саме таким, яким він є на екрані, разом із незбереженими змінами. Попросіть Claude прочитати файл, який ви переглядаєте, знайти щось у відкритих вкладках або внести правку, яку ви потім перевірите й збережете.</p>
+<figure><img src="/docs-img/prefs-mcp-server.webp" alt="Сторінка MCP Server у налаштуваннях із прапорцем увімкнення сервера, його портом, параметром Allow changes і командами для підключення Claude Code і Claude Desktop"><figcaption>Налаштування &gt; MCP Server.</figcaption></figure>
+
+<h2 id="turn-on">Увімкнення сервера</h2>
+<ol class="steps" data-howto="Увімкнення MCP-сервера NotepadEX">
+<li>Виберіть <b>Налаштування &gt; Налаштування &gt; MCP Server</b>.</li>
+<li>Позначте <b>Enable the MCP server for Claude and other AI assistants</b>. Сторінка показує адресу, на якій він слухає, типово <code>http://127.0.0.1:39217/mcp</code>.</li>
+<li>Зніміть позначку <b>Allow changes to documents (edit, save, run commands)</b>, якщо асистент має лише читати, шукати й відкривати документи.</li>
+</ol>
+<p>Сервер типово вимкнений, і нічого не слухає, доки ви його не ввімкнете. Він слухає лише на вашому комп'ютері (127.0.0.1) і відхиляє запити, що надходять не з нього, тож інші комп'ютери й вебсторінки не можуть до нього дістатися. Змініть <b>Port</b>, якщо порт 39217 зайнятий. Якщо відкрито кілька вікон NotepadEX, відповідає перше.</p>
+
+<h2 id="claude-code">Claude Code</h2>
+<p>Натисніть <b>Copy Claude Code Command</b> і виконайте команду в терміналі або введіть її самостійно:</p>
+<pre><code>claude mcp add --transport http notepadex http://127.0.0.1:39217/mcp</code></pre>
+<p>Додайте <code>--scope user</code>, щоб NotepadEX був доступний у кожному проєкті. У Claude Code команда <code>/mcp</code> показує, чи встановлено з'єднання.</p>
+
+<h2 id="claude-desktop">Claude Desktop</h2>
+<p>Claude Desktop запускає свої локальні сервери як програми, і <code>notepadex --mcp-stdio</code> — саме така програма: вона передає повідомлення Claude запущеному NotepadEX і запускає NotepadEX, якщо він не запущений.</p>
+<ol class="steps" data-howto="Підключення Claude Desktop до NotepadEX">
+<li>Натисніть <b>Copy Claude Desktop Config</b>. Буде скопійовано наведений нижче запис зі шляхом до вашого NotepadEX.</li>
+<li>У Claude Desktop виберіть <b>Settings &gt; Developer &gt; Edit Config</b>, щоб відкрити <code>claude_desktop_config.json</code>.</li>
+<li>Додайте запис у <code>mcpServers</code>, збережіть файл і перезапустіть Claude Desktop.</li>
+</ol>
+<div class="os">
+<div data-os="windows" data-label="Windows">
+<pre><code>{
+  "mcpServers": {
+    "notepadex": {
+      "command": "C:\\Program Files\\NotepadEX\\notepadex.exe",
+      "args": ["--mcp-stdio"]
+    }
+  }
+}</code></pre>
+</div><!-- /panel -->
+<div data-os="mac" data-label="macOS">
+<pre><code>{
+  "mcpServers": {
+    "notepadex": {
+      "command": "/Applications/NotepadEX.app/Contents/MacOS/notepadex",
+      "args": ["--mcp-stdio"]
+    }
+  }
+}</code></pre>
+</div><!-- /panel -->
+<div data-os="linux" data-label="Linux">
+<pre><code>{
+  "mcpServers": {
+    "notepadex": {
+      "command": "/usr/bin/notepadex",
+      "args": ["--mcp-stdio"]
+    }
+  }
+}</code></pre>
+</div><!-- /panel -->
+<div data-os="web" data-label="Вебзастосунок"><p>Вебзастосунок не може запускати сервер, тому підключайте Claude до настільної програми.</p></div><!-- /panel -->
+</div><!-- /os -->
+
+<h2 id="tools">Що може робити Claude</h2>
+<p>Документи вказуються за id з <code>list_documents</code>, повним шляхом або назвою вкладки. Якщо документ не вказано, інструмент працює з активним документом.</p>
+<table>
+<thead><tr><th>Інструмент</th><th>Що він робить</th><th>Потребує «Allow changes»</th></tr></thead>
+<tbody>
+<tr><td><code>list_documents</code></td><td>Відкриті вкладки: id, назва, шлях, мова, незбережені зміни, яка з них активна</td><td></td></tr>
+<tr><td><code>read_document</code></td><td>Текст або діапазон рядків, за бажанням із номерами</td><td></td></tr>
+<tr><td><code>get_selection</code></td><td>Позиція курсора й текст кожного виділення</td><td></td></tr>
+<tr><td><code>search</code></td><td>Збіги в усіх відкритих документах або в одному: текст чи регулярний вираз, з урахуванням регістру, ціле слово</td><td></td></tr>
+<tr><td><code>open_file</code></td><td>Відкриває файл або перемикається на нього</td><td></td></tr>
+<tr><td><code>new_document</code></td><td>Новий документ без назви, за бажанням із текстом</td><td></td></tr>
+<tr><td><code>activate_document</code></td><td>Перемикається на вкладку</td><td></td></tr>
+<tr><td><code>select_range</code></td><td>Виділяє діапазон і прокручує до нього, щоб показати вам місце</td><td></td></tr>
+<tr><td><code>close_document</code></td><td>Закриває вкладку; якщо є незбережені зміни, NotepadEX запитає вас</td><td></td></tr>
+<tr><td><code>list_commands</code></td><td>Команди меню з їхніми назвами</td><td></td></tr>
+<tr><td><code>replace_text</code></td><td>Замінює точний фрагмент тексту один раз або всюди</td><td>так</td></tr>
+<tr><td><code>insert_text</code></td><td>Вставляє в позиції курсора або в заданих рядку й стовпці</td><td>так</td></tr>
+<tr><td><code>replace_selection</code></td><td>Замінює виділений текст</td><td>так</td></tr>
+<tr><td><code>set_document_text</code></td><td>Замінює весь текст</td><td>так</td></tr>
+<tr><td><code>save_document</code></td><td>Зберігає або зберігає за вказаним шляхом</td><td>так</td></tr>
+<tr><td><code>run_command</code></td><td>Виконує команду меню для активного документа</td><td>так</td></tr>
+</tbody>
+</table>
+<p>Кожна правка Claude — це один крок скасування: <kbd>Ctrl+Z</kbd> повертає все назад. Нічого не записується на диск, доки Claude не викличе <code>save_document</code> або ви не збережете файл.</p>
+
+<h2 id="troubleshooting">Якщо під'єднання не вдається</h2>
+<ul>
+<li>Переконайтеся, що сторінка повідомляє про ввімкнений сервер. <b>Cannot listen on port</b> означає, що порт зайняла інша програма або інший NotepadEX: виберіть інший порт і оновіть адресу у своєму клієнті.</li>
+<li>Claude Code має працювати на тому самому комп'ютері, що й NotepadEX.</li>
+<li>Для Claude Desktop перевірте, що шлях у конфігурації вказує туди, де встановлено NotepadEX, і перезапустіть Claude Desktop після його редагування.</li>
+</ul>

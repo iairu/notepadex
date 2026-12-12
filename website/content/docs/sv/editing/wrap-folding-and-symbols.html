@@ -1,0 +1,63 @@
+<!--
+title: Radbrytning, kodgruppering och visning
+nav: Radbrytning, gruppering och symboler
+seo: Radbrytning, kodgruppering och dolda tecken
+description: Bryt långa rader i NotepadEX, gruppera kodblock, visa blanksteg, tabbar och radslut, zooma och använd helskärm, kantlöst och distraktionsfritt läge.
+-->
+<p>De här inställningarna ändrar hur ett dokument visas, inte dess text: radbrytning av långa rader, gruppering som fäller ihop block, visning av osynliga tecken och ett fönster som passar arbetet.</p>
+
+<h2>Radbrytning</h2>
+<p><b>Visa &gt; Radbrytning</b>, eller radbrytningsknappen i verktygsfältet, bryter rader som är bredare än fönstret vid fönstrets kant. Filen ändras inte: radnumren förblir desamma, och en lång rad tar bara upp flera rader på skärmen.</p>
+<ul>
+<li><b>Inställningar &gt; Redigering 1 &gt; Radbrytning</b> bestämmer var de brutna raderna börjar: vid vänsterkanten (<b>Standard</b>), under textens början (<b>Justerad</b>) eller ett indrag längre in (<b>Indrag</b>).</li>
+<li><b>Visa &gt; Visa symbol &gt; Visa radbrytningssymbol</b> markerar raderna som fortsätter en rad.</li>
+<li><b>Inställningar &gt; Redigering 1 &gt; Enable word wrap by default for each document</b> slår på den för varje ny flik.</li>
+</ul>
+<p>För att bryta raderna i själva filen markerar du dem och använder <b>Redigera &gt; Radoperationer &gt; Dela rader</b> (<kbd>Ctrl+I</kbd>).</p>
+<figure><img src="/docs-img/word-wrap.webp" alt="Ett dokument där ett långt stycke och ett långt funktionsanrop bryts vid fönsterkanten, med de brutna raderna indragna"><figcaption>Radbrytning med inställningen Indrag.</figcaption></figure>
+
+<h2 id="show-symbol">Visa blanksteg, tabbar och radslut</h2>
+<p><b>Visa &gt; Visa symbol</b>:</p>
+<ul>
+<li><b>Visa blanksteg och tabb</b>: punkter för blanksteg och pilar för tabbar.</li>
+<li><b>Visa radslut</b>: CR och LF i slutet av varje rad.</li>
+<li><b>Visa icke utskrivbara tecken</b> och <b>Visa styrtecken och Unicode-radslut</b>: osynliga tecken som nollbreddsblanksteg och styrkoder, som etiketter.</li>
+<li><b>Visa alla tecken</b>: alla dessa på en gång.</li>
+<li><b>Visa hjälplinjer för indrag</b>: tunna lodräta linjer vid varje indragsnivå.</li>
+<li><b>Visa radbrytningssymbol</b>: markeringen i slutet av brutna rader.</li>
+</ul>
+<p><b>Inställningar &gt; Redigering 2</b> bestämmer hur blanksteg ser ut och vilka icke utskrivbara tecken som visas, som etiketter eller som sin kod.</p>
+
+<h2>Kodgruppering</h2>
+<p>Grupperingsmarginalen till vänster om texten har en ruta i början av varje block: en funktion, ett par klammerparenteser, ett HTML-element eller ett indraget avsnitt. Klicka på den för att fälla ihop blocket till en rad, och igen för att fälla ut det.</p>
+<table>
+<thead><tr><th>Kommando (menyn Visa)</th><th>Tangenter</th></tr></thead>
+<tbody>
+<tr><td>Minimera alla / Expandera alla</td><td><kbd>Alt+0</kbd> / <kbd>Alt+Shift+0</kbd></td></tr>
+<tr><td>Minimera / Expandera aktuell nivå</td><td><kbd>Ctrl+Alt+F</kbd> / <kbd>Ctrl+Alt+Shift+F</kbd></td></tr>
+<tr><td>Minimera nivå 1 till 8</td><td><kbd>Alt+1</kbd> till <kbd>Alt+8</kbd></td></tr>
+<tr><td>Expandera nivå 1 till 8</td><td><kbd>Alt+Shift+1</kbd> till <kbd>Alt+Shift+8</kbd></td></tr>
+</tbody>
+</table>
+<p>Grupperna kommer från klammerparenteser i C-liknande språk, från taggar i HTML och XML, från grupperingsorden i ett <a href="/docs/code/user-defined-languages/">användardefinierat språk</a>, från indrag i Python och YAML, och från språkservern när en körs. <b>Inställningar &gt; Marginaler/kantlinjer &gt; Stil på gruppering</b> väljer hur rutorna ser ut: enkel, pilar, träd med cirklar eller träd med fyrkanter.</p>
+
+<h2>Zooma</h2>
+<p><kbd>Ctrl</kbd> med mushjulet, <kbd>Ctrl+Plus</kbd> och <kbd>Ctrl+Minus</kbd> zoomar in och ut i texten; <kbd>Ctrl+0</kbd> (<b>Visa &gt; Zooma &gt; Återställ zoom</b>) går tillbaka. <b>Synkronisera över vyer</b> zoomar båda vyerna tillsammans. Textens grundstorlek är teckenstorleken för <b>Standardformat</b> i <a href="/docs/customize/dark-mode-and-styles/">Stilkonfigurering</a>.</p>
+
+<h2>Fönsterlägen</h2>
+<table>
+<thead><tr><th>Läge</th><th>Tangenter</th><th>Vad det gör</th></tr></thead>
+<tbody>
+<tr><td>Helskärmsläge</td><td><kbd>F11</kbd></td><td>Fyller skärmen och döljer namnlisten</td></tr>
+<tr><td>Kantlöst fönsterläge (Post-It)</td><td><kbd>F12</kbd></td><td>Döljer namnlist, meny, verktygsfält, flikfält och statusfält: bara texten blir kvar, som en självhäftande lapp</td></tr>
+<tr><td>Distraktionsfritt läge</td><td></td><td>Helskärm med texten i en kolumn i mitten; bredden ställs in i <b>Inställningar &gt; Marginaler/kantlinjer &gt; Utfyllnad</b></td></tr>
+<tr><td>Alltid överst</td><td></td><td>Håller NotepadEX ovanför andra fönster</td></tr>
+</tbody>
+</table>
+<p>Tryck på samma tangent, eller på <kbd>Esc</kbd> i distraktionsfritt läge, för att gå tillbaka.</p>
+
+<h2>Dokumentkarta och sammanfattning</h2>
+<p><b>Visa &gt; Dokumentkarta</b> visar hela dokumentet i miniatyr bredvid texten, med den synliga delen inramad; klicka eller dra i den för att rulla. <b>Visa &gt; Sammanfattning</b> räknar tecken, ord, rader och byte i dokumentet och i markeringen.</p>
+
+<h2>Text från höger till vänster</h2>
+<p><b>Visa &gt; Textriktning, höger till vänster</b> (<kbd>Ctrl+Alt+R</kbd>) och <b>vänster till höger</b> (<kbd>Ctrl+Alt+L</kbd>) ställer in dokumentets riktning. Arabiska och hebreiska bokstäver visas, men deras formning är inte komplett än.</p>

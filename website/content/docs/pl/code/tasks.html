@@ -1,0 +1,42 @@
+<!--
+title: Zadania i elementy uruchamialne
+nav: Zadania
+seo: Zadania, testy i kompilacja w NotepadEX
+description: Uruchamiaj kompilację, testy i skrypty jako zadania w NotepadEX, z plikami tasks.json z Zed i VS Code, przyciskami ▶ przy testach i main oraz menu Uruchom.
+-->
+<p>Zadanie to polecenie z nazwą, na przykład <code>cargo test</code> lub <code>npm run build</code>, które działa we własnym terminalu pod edytorem. NotepadEX odczytuje zadania w formacie Zed, konwertuje zadania z VS Code i ma gotowe zadania dla popularnych języków.</p>
+<figure><img src="/docs-img/tasks-palette.webp" alt="Paleta poleceń po wpisaniu wykrzyknika z listą zadań, takich jak Run main, Check, Test i Clean, wraz z ich poleceniami"><figcaption><code>!</code> w palecie wyświetla zadania, które możesz uruchomić.</figcaption></figure>
+
+<h2>Uruchamianie zadania</h2>
+<ul>
+<li><b>Uruchom &gt; Run Task</b> lub <code>!</code> w palecie poleceń wyświetla zadania, z ostatnio uruchomionym na początku. Wybierz jedno i naciśnij <kbd>Enter</kbd>.</li>
+<li><b>Uruchom &gt; Rerun Last Task</b> ponownie uruchamia ostatnie zadanie.</li>
+<li><b>Uruchom &gt; Stop Task</b> zatrzymuje działające zadanie.</li>
+</ul>
+<p>Wynik zadania pojawia się w panelu <a href="/docs/code/terminal/">terminala</a>, oznaczony ▶ w trakcie działania, ✓ po powodzeniu i ✗ po niepowodzeniu.</p>
+
+<h2>Elementy uruchamialne: ▶ na marginesie</h2>
+<p>NotepadEX znajduje w kodzie testy, funkcje <code>main</code> i skrypty z <code>package.json</code> i umieszcza obok nich ▶ na marginesie. Kliknij go lub użyj <b>Uruchom &gt; Run Runnable at Caret</b>, aby uruchomić ten jeden test lub program.</p>
+<figure><img src="/docs-img/tasks-runnable.webp" alt="Plik Rust ze znacznikami odtwarzania na marginesie obok main i dwóch testów oraz terminal poniżej z wynikiem cargo test dla jednego testu"><figcaption>Uruchamianie jednego testu Rust przyciskiem ▶ obok niego.</figcaption></figure>
+
+<h2>Zadania wbudowane</h2>
+<p>Każdy język ma własne: Rust ma Check, Run i Test z cargo; Python uruchamia plik; Go, JavaScript, Bash, C i inne mają swoje. Pojawiają się, gdy pasują plik i jego narzędzia.</p>
+
+<h2>Własne zadania: tasks.json</h2>
+<p><b>Uruchom &gt; Edit Project Tasks</b> otwiera plik <code>.zed/tasks.json</code> projektu; <b>Edit Global Tasks</b> otwiera <code>tasks.json</code> w folderze ustawień, wspólny dla wszystkich projektów. Odczytywany jest także <code>.vscode/tasks.json</code>.</p>
+<pre><code>[
+  {
+    "label": "Serve the site",
+    "command": "python3 -m http.server -d dist",
+    "cwd": "$ZED_WORKTREE_ROOT/website"
+  },
+  {
+    "label": "Lint this file",
+    "command": "eslint",
+    "args": ["$ZED_FILE"]
+  }
+]</code></pre>
+<p>Polecenia mogą używać zmiennych Zed, takich jak <code>$ZED_FILE</code> (ścieżka pliku), <code>$ZED_WORKTREE_ROOT</code> (folder projektu), <code>$ZED_ROW</code> (linia kursora) i <code>${ZED_SELECTED_TEXT:default}</code>. Zadanie, którego zmienne nie mają wartości, nie jest proponowane. Zadanie z <code>"tags": ["rust-test"]</code> jest proponowane także przez ▶ przy testach Rust.</p>
+
+<h2>Klasyczne menu Uruchom</h2>
+<p><b>Uruchom &gt; Uruchom</b> (<kbd>F5</kbd>) pochodzi z Notepad++: wpisz polecenie ze zmiennymi, takimi jak <code>$(FULL_CURRENT_PATH)</code>, i uruchom je albo <b>Zapisz</b> je pod nazwą i skrótem na dole menu Uruchom. Te polecenia uruchamiają program, ale nie pokazują jego wyniku; zadania go pokazują.</p>

@@ -1,0 +1,29 @@
+<!--
+title: Temukan dalam Berkas
+seo: Mencari dan mengganti di berkas dan folder
+description: Cari dan ganti di seluruh folder dan subfoldernya dengan Temukan dalam Berkas: filter, folder tersembunyi, Temukan dalam Proyek, dan berkas yang belum dibuka.
+-->
+<p>Temukan dalam Berkas mencari di setiap berkas dalam sebuah folder tanpa membukanya, dan mencantumkan temuannya di panel <a href="/docs/search/search-results/">Hasil pencarian</a>. Tekan <kbd>Ctrl+Shift+F</kbd> atau pilih <b>Cari &gt; Temukan dalam Berkas</b>.</p>
+<figure><img src="/docs-img/search-results.webp" alt="Panel Hasil pencarian di bawah editor yang mencantumkan temuan sebuah kata di beberapa berkas Rust, dikelompokkan per berkas dengan nomor baris dan kata yang cocok disorot"><figcaption>Hasil Temukan dalam Berkas, dikelompokkan per berkas.</figcaption></figure>
+
+<h2>Mencari di sebuah folder</h2>
+<ol class="steps" data-howto="Mencari di semua berkas dalam folder dengan NotepadEX">
+<li>Tekan <kbd>Ctrl+Shift+F</kbd>.</li>
+<li>Ketik apa yang dicari di <b>Temukan apa</b>.</li>
+<li>Di <b>Filter</b>, cantumkan berkas yang akan dicari, dipisahkan spasi: <code>*.rs *.toml</code>, atau <code>*.*</code> untuk semua berkas. Awali filter dengan <code>!</code> untuk mengecualikan berkas: <code>*.* !*.min.js</code>. Filter seperti <code>!\target</code> mengecualikan sebuah folder.</li>
+<li>Di <b>Direktori</b>, pilih folder dengan tombol <b>…</b>, atau klik <b>&lt;&lt;</b> untuk memakai folder dokumen saat ini.</li>
+<li>Centang <b>Dalam semua subfolder</b> untuk mencari di bawahnya, dan <b>Dalam folder tersembunyi</b> untuk menyertakan folder seperti <code>.git</code>.</li>
+<li>Klik <b>Temukan Semua</b>.</li>
+</ol>
+<p>Cocokkan besar/kecil, seluruh kata, dan mode pencarian, termasuk <a href="/docs/search/regular-expressions/">ekspresi reguler</a>, bekerja seperti di satu dokumen.</p>
+
+<h2>Mengganti di berkas</h2>
+<p>Isi <b>Ganti dengan</b> lalu klik <b>Ganti dalam Berkas</b>. NotepadEX meminta konfirmasi, lalu mengubah dan menyimpan setiap berkas yang cocok, termasuk berkas yang tidak terbuka.</p>
+<div class="callout warn"><p><b>Ganti dalam Berkas tidak bisa diurungkan</b> untuk berkas yang tidak terbuka, karena berkas itu langsung disimpan. Gunakan <b>Temukan Semua</b> terlebih dahulu untuk memeriksa temuannya, dan bekerjalah di folder yang dikelola git, tempat <a href="/docs/code/git/">Git</a> menampilkan dan mengembalikan perubahan.</p></div>
+
+<h2>Temukan dalam Proyek</h2>
+<p>Tab <b>Temukan dalam Proyek</b> mencari di berkas-berkas <a href="/docs/files/workspace-and-projects/">Panel Proyek</a>, bukan di sebuah folder. Centang Panel Proyek 1, 2, atau 3, lalu <b>Temukan Semua</b> atau <b>Ganti dalam Proyek</b>.</p>
+
+<h2>Folder jaringan</h2>
+<p>Membuka berkas di share jaringan (<code>\\server\share</code>) membuat Windows masuk ke server tersebut. Sebelum NotepadEX membuka jalur seperti itu dengan sendirinya, misalnya dari sesi, ia menampilkan <b>Network Path Warning</b> tempat Anda bisa mengizinkan server itu sekali atau selalu.</p>
+<figure><img src="/docs-img/network-path-warning.webp" alt="Dialog Network Path Warning yang menanyakan apakah akan memuat berkas dari server jaringan, dengan Skip, Always load from this server, dan Always load network paths"><figcaption>Network Path Warning.</figcaption></figure>

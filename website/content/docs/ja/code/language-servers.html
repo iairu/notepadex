@@ -1,0 +1,95 @@
+<!--
+title: 言語サーバー
+seo: 言語サーバー（LSP）: 補完、名前変更
+description: NotepadEX は言語サーバーを実行し、補完、ホバー、定義、参照、名前変更、コードアクション、インレイヒント、診断を提供します。言語サーバーのインストールも行います。
+-->
+<p>言語サーバーとは、1 つの言語を深く理解するプログラムです。関数がどこで定義されているか、変数がどの型か、どの行にエラーがあるかを知っています。NotepadEX は Zed や VS Code と同じように、アクティブなタブのファイルに合った言語サーバーを起動し、初回にはインストールも行います。rust-analyzer や clangd から Pyright、gopls、TypeScript のサーバーまで、約 70 のサーバーに対応しています。</p>
+<figure><img src="/docs-img/lsp-completion.webp" alt="エラーに下線が引かれ、そのメッセージがツールチップに表示され、gopls の補完一覧が開いている Go ファイル"><figcaption>Go ファイルでの gopls: 診断、そのツールチップ、補完。</figcaption></figure>
+
+<h2>何もしなくても使える機能</h2>
+<ul>
+<li><b>診断:</b> エラーと警告に波線の下線が引かれます。マウスを重ねると内容を読めます。ステータスバーにその数が表示されます。</li>
+<li><b>ホバー:</b> 名前にマウスを重ねると、型とドキュメントが表示されます。</li>
+<li>入力中、または <kbd>Ctrl+Space</kbd> での<b>補完</b>と、<code>(</code> や <code>,</code> の後の<b>パラメーターのヒント</b>。</li>
+<li><b>定義へ移動:</b> 名前を <kbd>Ctrl</kbd>+クリックします。</li>
+<li>キャレット位置のシンボルの他の出現箇所が強調表示されます。</li>
+<li><a href="/docs/code/outline-and-breadcrumbs/">関数リスト、パンくずリスト</a>、折り畳みには、サーバーから見たファイルの構造が使われます。</li>
+</ul>
+
+<h2>コマンド</h2>
+<p>その他の機能は、Notepad++ でプラグインが追加するものを置く <b>プラグイン &gt; Language Server</b> と、コマンドパレットの <b>Language Server: …</b> にあります。</p>
+<table>
+<thead><tr><th>コマンド</th><th>動作</th></tr></thead>
+<tbody>
+<tr><td>Go to Definition、Declaration、Type Definition、Implementation</td><td>その場所に移動します。複数ある場合は検索結果パネルに一覧表示されます</td></tr>
+<tr><td>Find All References</td><td>すべての使用箇所を、ファイルごとにまとめて検索結果パネルに一覧表示します</td></tr>
+<tr><td>Go to Symbol in Document / in Project</td><td><code>@</code>（このファイルのアウトライン）または <code>#</code>（プロジェクト全体のシンボル）が入力されたパレット</td></tr>
+<tr><td>Show Calls To / From、Show Supertypes / Subtypes</td><td>呼び出し階層と型階層</td></tr>
+<tr><td>Rename Symbol</td><td>プロジェクト全体で名前を変更します。開いていなかったファイルは未保存の状態で開かれるので、変更を確認したり元に戻したりできます</td></tr>
+<tr><td>Code Actions</td><td>クイックフィックス、リファクタリング、その行のコードレンズ</td></tr>
+<tr><td>Organize Imports、Format Document、Format Selection</td><td>1 回の元に戻す操作として適用されます</td></tr>
+<tr><td>Show Parameter Info</td><td>シグネチャを表示し、現在のパラメーターを太字にします</td></tr>
+<tr><td>Expand Selection、Shrink Selection</td><td>選択範囲を、周囲の式、文、ブロック…へと広げます</td></tr>
+<tr><td>Open Link at Caret</td><td>サーバーが文書内で見つけたリンクを開きます</td></tr>
+<tr><td>Show Problems</td><td>プロジェクトのすべてのエラーと警告を検索結果パネルに表示します</td></tr>
+<tr><td>Inlay Hints、Semantic Highlighting、Code Lenses、Format on Save</td><td>オン / オフの切り替え。ヒントとレンズは行末の後ろに表示されます</td></tr>
+</tbody>
+</table>
+<figure><img src="/docs-img/lsp-symbols-inlay.webp" alt="Rust の関数呼び出しの後にパラメーターの型を示すインレイヒントがあり、@ を入力したパレットにファイルのシンボルが一覧表示されている"><figcaption>インレイヒントと、ファイルのシンボルを表示するパレットの <code>@</code>。</figcaption></figure>
+
+<h2>サーバーのインストール方法</h2>
+<p>サーバーがコンピューターにないファイルを開くと、NotepadEX はバックグラウンドで一度だけそのサーバーをインストールし、準備ができたら起動します。進行状況はステータスバーに表示されます。</p>
+<table>
+<thead><tr><th>種類</th><th>方法</th><th>例</th></tr></thead>
+<tbody>
+<tr><td>ダウンロード</td><td>サーバーの GitHub リリースから、お使いのシステム用の最新リリースを取得します</td><td>rust-analyzer、clangd、lua-language-server、texlab、Eclipse JDT LS</td></tr>
+<tr><td>npm</td><td>npm でインストールします。コンピューターに Node.js がない場合は、NotepadEX がまず専用の Node.js LTS をダウンロードします</td><td>Pyright、TypeScript・HTML・CSS・JSON のサーバー、bash-language-server、ESLint、Tailwind CSS</td></tr>
+<tr><td>go、cargo、pip、gem、dotnet</td><td>コンピューターにあれば、そのツールチェーンでインストールします</td><td>gopls、ruby-lsp、cmake-language-server、OmniSharp</td></tr>
+<tr><td>手動</td><td>何をインストールすればよいかがステータスバーに表示されます</td><td>Haskell（ghcup）、OCaml（opam）、Swift（ツールチェーンに付属）</td></tr>
+</tbody>
+</table>
+<p>サーバーは設定フォルダーの <code>lsp-servers</code> に保存されます。<code>PATH</code> 上にすでにあるサーバーは、ダウンロードしたものより常に優先されるので、自分でインストールしたバージョンが使われます。必要なときだけインストールするには、<code>"auto_install": false</code>（下記）を設定し、パレットで <b>Language Server: Install for This Language</b> を使います。</p>
+<p>メインのサーバーと並んで動くサーバーもあります。TypeScript のサーバーと並んで ESLint、Tailwind CSS、Biome が、Pyright と並んで Ruff が動きます。ESLint、Tailwind CSS、Biome は、それぞれの設定ファイルがあるプロジェクトでだけ起動します。</p>
+
+<h2>設定: lsp.json</h2>
+<p><b>プラグイン &gt; Language Server &gt; Settings (lsp.json)</b>、またはパレットの <b>Language Server: Settings</b> で、設定フォルダーの <code>lsp.json</code> が開きます。ここでサーバーをオフにしたり、コマンドラインを変更したり、設定を渡したり、他の言語用のサーバーを追加したりできます。</p>
+<pre><code>{
+  "format_on_save": true,
+  "inlay_hints": true,
+  "semantic_tokens": false,
+  "code_lens": false,
+  "auto_install": true,
+  "servers": {
+    "pyright": { "enabled": false },
+    "rust-analyzer": { "settings": { "rust-analyzer": { "checkOnSave": true } } },
+    "my-tcl": { "command": "/opt/tcl-ls", "args": ["--stdio"], "languages": ["tcl"] }
+  },
+  "languages": { "python": ["pylsp"] }
+}</code></pre>
+<ul>
+<li><code>servers.&lt;name&gt;.enabled</code> でサーバーをオフにします。</li>
+<li><code>command</code> と <code>args</code> で、サーバーを独自の方法で起動したり、NotepadEX が知らないサーバーを追加したりします。</li>
+<li><code>settings</code> は、VS Code や Zed の設定と同じようにサーバーに渡されます。</li>
+<li><code>languages</code> で、言語が使うサーバーを順番に指定します。</li>
+</ul>
+<p>Zed 拡張機能も言語サーバーを提供できます。<a href="/docs/extensions/zed-extensions/">Zed 拡張機能</a>を参照してください。</p>
+
+<h2>プラットフォームごとの注意</h2>
+<div class="os">
+<div data-os="windows">
+<p>WSL ディストリビューション内のファイルでは、NotepadEX は<i>そのディストリビューションに</i>インストールされたサーバーを、ログインシェルの <code>PATH</code> で起動します。<a href="/docs/code/wsl/">WSL</a> を参照してください。</p>
+</div><!-- /panel -->
+<div data-os="mac,linux" data-label="macOS と Linux">
+<p><code>PATH</code> 上のサーバーが優先して使われます。Dock やアプリケーションメニューから起動したアプリは、ターミナルより短い <code>PATH</code> しか持たないことがあります。<code>~/.cargo/bin</code>、<code>~/go/bin</code>、nvm でインストールしたサーバーが見つからない場合は、<code>lsp.json</code> の <code>command</code> にフルパスを指定するか、ターミナルから NotepadEX を起動してください。</p>
+</div><!-- /panel -->
+<div data-os="web">
+<p>Web アプリには言語サーバーはありません。ブラウザーはプログラムを起動できないためです。強調表示、構文木による関数リスト、単語補完は引き続き使えます。</p>
+</div><!-- /panel -->
+</div><!-- /os -->
+
+<h2>うまく動かないとき</h2>
+<ul>
+<li>ステータスバーにサーバーの名前と状態が表示されます。サーバーがインストールされていないと表示されたら、そのヒントに従うか、<b>Language Server: Install for This Language</b> を実行してください。</li>
+<li>多くのサーバーは、プロジェクトのルートがわかっていないとうまく動きません。<b>ファイル &gt; フォルダーをワークスペースとして開く</b> でプロジェクトのフォルダーを開くか、ファイルを git リポジトリ内に置いてください。</li>
+<li>パレットの <b>Language Server: Restart</b> で、そのファイルのサーバーを再起動します。</li>
+</ul>

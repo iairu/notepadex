@@ -50,6 +50,18 @@ summary: The first Windows release.
 
 The pages under `/brand/` are built from `docs/brand/README.md` by `brand.mjs`: one page per chapter, with the figures, the logo files and the tokens copied to `/brand/assets/`. To change the book, change `docs/brand`. The list of chapters, with the title and the description of each page, is `CHAPTERS` at the top of `brand.mjs`. The "Files", "Open questions" and "Where the values come from" parts of the book are notes for the repository and are not published.
 
+## The documentation
+
+The pages under `/docs/` are built by `docs.mjs` from `content/docs/`, in the layout of Dolisty's docs: a search field (Ctrl K), the sections as tabs under the header, a sidebar with every page of the section, a table of contents beside each page, and Previous / Next at the bottom.
+
+- `content/docs/nav.mjs` lists the sections and the order of their pages. Each page is `en/<section>/<page>.html`, and each section has its overview in `en/<section>.html`; `en/index.html` is the docs home.
+- A page starts with a comment holding `title`, `description` (70 to 160 characters), and optionally `nav` (a shorter name for the sidebar), `seo` (the title for search engines, at most 48 characters, as " | NotepadEX Docs" follows it) and `new: 0.2.9` (a "New" badge). The build fails when a title or description is too long or a link points to a missing page.
+- `<h2>` and `<h3>` get ids and go into the table of contents. Pictures are `/docs-img/<name>.webp` from `static/docs-img/` and need an `alt`; their sizes are filled in.
+- Where the steps differ by platform, `<div class="os"><div data-os="windows" data-label="Windows">...</div><!-- /panel --> ... </div><!-- /os -->` shows tabs that remember the reader's choice. `data-os` takes `windows`, `mac`, `linux` and `web`, several separated by commas.
+- `<ol class="steps" data-howto="...">` is also written as HowTo data, and `<details class="faq">` as FAQPage data. Each page also gets TechArticle and breadcrumb data, and the home a search box for search engines.
+- `{{repo}}`, `{{issues}}`, `{{newissue}}` and `{{version}}` are replaced as on the other pages.
+- The words of the frame (header, search, footer) are in `content/docs/i18n/<lang>.json`. A translation goes into `content/docs/<lang>/` with the same file names, and is published under `/<lang>/docs/` with `hreflang` links between the languages; `LANGS` in `docs.mjs` lists them.
+
 ## Search engines
 
 The build takes care of these for every page, so a new page needs only a `title` and a `summary`:
@@ -97,4 +109,4 @@ JetBrains Mono in `static/fonts/` is under the SIL Open Font License; see `stati
 
 ## Deployment
 
-Vercel builds the `website` folder with `node build.mjs && bash build-app.sh` and serves `dist/`. The first installs Rust on the build machine, which takes a few minutes. The settings are in `vercel.json`. Vercel deploys only `develop`, `main` and branches with an open pull request into one of them; `tools/vercel-ignore.mjs`, the project's Ignored Build Step, skips every other push. A branch pushed before its pull request is opened gets its first preview on the next push. The site is served at `https://www.notepadex.com`. The address used in links to the site itself comes from `SITE_URL` if it is set. The build reads `docs/brand`, so the Vercel project must include files outside its root directory, which is the default.
+Vercel builds the `website` folder with `node build.mjs && bash build-app.sh` and serves `dist/`. The first installs Rust on the build machine, which takes a few minutes. The settings are in `vercel.json`. Vercel makes a production deployment only from `main` (or `master`), including the release deploy hook, and a preview deployment only for branches with an open pull request into `develop`. Pushes to `develop`, pull requests into `main` and every other branch are not deployed: `git.deploymentEnabled` in `vercel.json` turns `develop` off, and `tools/vercel-ignore.mjs`, the project's Ignored Build Step, skips the rest. A branch pushed before its pull request is opened gets its first preview on the next push. The site is served at `https://www.notepadex.com`. The address used in links to the site itself comes from `SITE_URL` if it is set. The build reads `docs/brand`, so the Vercel project must include files outside its root directory, which is the default.

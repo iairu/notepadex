@@ -1,0 +1,61 @@
+<!--
+title: Első lépések
+seo: Első lépések: az ablak, a fájlok és a fülek
+description: Körbevezetés a NotepadEX ablakában: menük, eszköztár, fülek, margók és állapotsor, fájlok megnyitása és mentése, és a mentetlen munka megőrzése.
+-->
+<p>Ez az oldal rövid körbevezetés azoknak, akik most nyitják meg először a NotepadEX-et. Ha használta már a Notepad++-t, szinte minden ott van, ahol várja, az eltéréseket pedig az <a href="/docs/getting-started/coming-from-notepad-plus-plus/">Áttérés a Notepad++-ról</a> oldal sorolja fel.</p>
+
+<h2>Az ablak</h2>
+<figure><img src="/docs-img/panels.webp" alt="A NotepadEX bal oldalon a Mappa munkaterületként panellel, két dokumentummal füleken, jobb oldalon a Dokumentumtérképpel és a Függvénylistával, alul az állapotsorral"><figcaption>A NotepadEX ablaka mindkét oldalon dokkolt panelekkel.</figcaption></figure>
+<table>
+<thead><tr><th>Rész</th><th>Mit csinál</th></tr></thead>
+<tbody>
+<tr><td>Címsor</td><td>A fájl neve és elérési útja, az ablakgombok, középen pedig a <a href="/docs/customize/title-bar-and-palette/">parancspaletta</a> keresőmezője (<kbd>Ctrl+Shift+P</kbd>).</td></tr>
+<tr><td>Menüsor</td><td>Fájl, Szerkesztés, Keresés, Nézet, Kódolás, Nyelv, Beállítások, Eszközök, Makró, Futtatás, Bővítmények, Extensions, Ablak és <b>?</b> (súgó). Billentyűzetről az <kbd>Alt</kbd> vagy az <kbd>F10</kbd> billentyűvel érhető el.</td></tr>
+<tr><td>Eszköztár</td><td>A gyakori parancsok ikonként. A méretét, ikonkészletét és színét a <b>Gépház &gt; Eszköztár</b> oldalon állíthatja be.</td></tr>
+<tr><td>Fülsáv</td><td>Minden megnyitott dokumentumnak egy fül. A piros lemez ikon a mentetlen módosításokat jelzi. Kattintson jobb gombbal egy fülre a <a href="/docs/files/windows-and-tabs/">fül menüjéért</a>.</td></tr>
+<tr><td>Szerkesztő</td><td>A szöveg, margókkal a sorszámok, a könyvjelzők, a git-módosítások, a töréspontok és az összecsukás számára.</td></tr>
+<tr><td>Panelek</td><td>Mappa munkaterületként, Dokumentumlista, Függvénylista, Dokumentumtérkép, Git, Terminal, keresési eredmények és továbbiak. Bármelyik oldalra dokkolhatók, vagy lebeghetnek. Lásd: <a href="/docs/files/workspace-and-projects/">Munkaterület és projektek</a>.</td></tr>
+<tr><td>Állapotsor</td><td>A nyelv, a nyelvi szerver, a hossz és a sorok száma, a kurzor helye, a sorvégződés, a kódolás és az INS/OVR.</td></tr>
+</tbody>
+</table>
+
+<h2>Megnyitás, mentés és bezárás</h2>
+<table>
+<thead><tr><th>Feladat</th><th>Módja</th></tr></thead>
+<tbody>
+<tr><td>Új dokumentum kezdése</td><td><b>Fájl &gt; Új</b>, <kbd>Ctrl+N</kbd>, vagy kattintson duplán a fülsáv üres részére</td></tr>
+<tr><td>Fájlok megnyitása</td><td><b>Fájl &gt; Megnyitás</b>, <kbd>Ctrl+O</kbd>, vagy húzza a fájlokat az ablakra</td></tr>
+<tr><td>Mappa megnyitása</td><td><b>Fájl &gt; Mappa megnyitása munkaterületként</b>, vagy húzzon egy mappát az ablakra</td></tr>
+<tr><td>Mentés</td><td><b>Fájl &gt; Mentés</b>, <kbd>Ctrl+S</kbd>; <b>Mentés másként</b> <kbd>Ctrl+Alt+S</kbd>; <b>Az összes mentése</b> <kbd>Ctrl+Shift+S</kbd></td></tr>
+<tr><td>Bezárás</td><td><b>Fájl &gt; Bezárás</b>, <kbd>Ctrl+W</kbd>, vagy a fülön lévő ×; <b>Az összes bezárása</b> <kbd>Ctrl+Shift+W</kbd></td></tr>
+<tr><td>A legutóbb bezárt fül újranyitása</td><td><kbd>Ctrl+Shift+T</kbd></td></tr>
+<tr><td>Újratöltés a lemezről</td><td><b>Fájl &gt; Újratöltés a lemezről</b>, <kbd>Ctrl+R</kbd></td></tr>
+<tr><td>Legutóbbi fájl megnyitása</td><td>A Fájl menü alján lévő lista (a <b>Gépház &gt; Fájlelőzmények</b> adja meg, hány elem legyen benne)</td></tr>
+</tbody>
+</table>
+<div class="os">
+<div data-os="windows,mac,linux" data-label="Asztali">
+<p>A program közvetlenül a lemezről olvassa és oda menti a fájlokat. Ha egy másik program módosít egy megnyitott fájlt, a NotepadEX megkérdezi, hogy újratöltse-e (a <b>Gépház &gt; Egyéb</b> oldalon beállíthatja, hogy kérdés nélkül töltse újra).</p>
+</div><!-- /panel -->
+<div data-os="web">
+<p>A böngésző nem tud az Ön mappáiba menteni. A <b>Fájl &gt; Megnyitás</b> a böngésző fájlválasztóját jeleníti meg, és beolvassa a fájlokat az alkalmazásba, a <b>Mentés</b> pedig letöltésként adja vissza a fájlt. iPhone vagy iPad kezdőképernyőjére tett alkalmazásban a Mentés a megosztási lapot nyitja meg, ahol a <b>Mentés a Fájlokba</b> egy mappába helyezi. Maguk a megnyitott dokumentumok a látogatások között a böngészőben maradnak.</p>
+</div><!-- /panel -->
+</div><!-- /os -->
+
+<h2>A munkája megmarad az indítások között</h2>
+<p>A NotepadEX kilépéskor nem kérdez rá a mentetlen módosításokra. Minden megnyitott dokumentum, mentett vagy sem, a következő indításkor visszatér a kurzorával és a kódolásával együtt, ahogy a Notepad++ munkamenet-pillanatfelvétele is működik. A mentetlen szöveg a munkamenetben él, nem a fájljaiban, amíg el nem menti. Ha inkább kérdést szeretne, kapcsolja ki a <b>Munkamenet-pillanatfelvétel és biztonsági mentések készítésének engedélyezése</b> beállítást a <b>Gépház &gt; Biztonsági mentések</b> oldalon. Lásd: <a href="/docs/files/sessions-and-backup/">Munkamenetek és biztonsági mentés</a>.</p>
+
+<h2>Bármit megtalál a parancspalettával</h2>
+<p>Nyomja meg a <kbd>Ctrl+Shift+P</kbd> billentyűkombinációt, vagy kattintson a címsor keresőmezőjébe. Írja be egy parancs részletét, például <code>upper</code> a <b>NAGYBETŰSSÉ ALAKÍTÁS</b> parancshoz, vagy egy beállítás részletét, például <code>blink</code>, és nyomja meg az <kbd>Enter</kbd> billentyűt. <code>&gt;</code> nélkül a paletta a megnyitott dokumentumok között vált; a <code>:</code> egy sorra ugrik, a <code>@</code> a dokumentum egy szimbólumára, a <code>?</code> pedig az összes módot listázza.</p>
+<figure><img src="/docs-img/command-palette.webp" alt="A parancspaletta a címsorban, amely a begépelt conv up szövegre szűri a parancsokat, kijelölve az Edit: Convert Case to UPPERCASE parancsot"><figcaption>A paletta név szerint futtat bármely menüparancsot, és megmutatja a billentyűparancsát.</figcaption></figure>
+
+<h2>Billentyűparancsok Macen</h2>
+<p>A menük és a Billentyűparancs-összerendelések a <kbd>Ctrl</kbd> billentyűvel mutatják a billentyűparancsokat, ahogy Windowson és Linuxon. Macen ezek a billentyűparancsok a Control billentyűt használják. A vágólap a Mac szokásait követi: a <kbd>⌘C</kbd>, a <kbd>⌘X</kbd> és a <kbd>⌘V</kbd> másol, kivág és beilleszt. Bármelyik billentyűparancsot módosíthatja a <a href="/docs/customize/keyboard-shortcuts/">Beállítások &gt; Billentyűparancs-összerendelések</a> ablakban.</p>
+
+<h2>Következő lépések</h2>
+<ul>
+<li>Válasszon megjelenést a <a href="/docs/customize/dark-mode-and-styles/">Sötét mód és stílusok</a> oldalon.</li>
+<li>Ismerje meg a <a href="/docs/editing/multiple-cursors/">több kurzort</a> és a <a href="/docs/search/find-and-replace/">keresést és cserét</a>.</li>
+<li>Nyisson meg egy projektmappát, és kapcsolja be a <a href="/docs/code/language-servers/">nyelvi szervereket</a>.</li>
+</ul>

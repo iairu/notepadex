@@ -1,0 +1,27 @@
+<!--
+title: Lokale geschiedenis
+seo: Lokale geschiedenis: elke opslag bewaard
+new: 0.2.8
+description: NotepadEX bewaart een kopie van elke opslag van een bestand, in git of niet. Bekijk de versies, vergelijk er een met het document, zet hem terug of zet het uit.
+-->
+<p>Elke keer dat je een bestand opslaat, bewaart NotepadEX er een kopie van, zoals de lokale geschiedenis van VS Code. Dat werkt voor elk bestand, of het nu in git staat of niet, dus een eerdere versie is er ook als je die nooit hebt gecommit.</p>
+<figure><img src="/docs-img/local-history.webp" alt="De lijst Local History van een bestand, met de opgeslagen versies, nieuwste eerst, en knoppen om er een te vergelijken, terug te zetten of te verwijderen"><figcaption>Bestand &gt; Local History &gt; Show Versions of This File.</figcaption></figure>
+
+<h2>De versies van een bestand bekijken</h2>
+<ol class="steps" data-howto="Een eerdere versie van een bestand terugzetten in NotepadEX">
+<li>Open het bestand en kies <b>Bestand &gt; Local History &gt; Show Versions of This File…</b>.</li>
+<li>De lijst toont de opgeslagen versies, nieuwste eerst, met het tijdstip waarop elke versie is opgeslagen.</li>
+<li>Kies er een en kies <b>Compare with Document</b> om hem naast het document te zien in <a href="/docs/code/compare/">Vergelijken</a>, <b>Restore</b> om de tekst ervan terug te zetten in het document, of <b>Delete</b> om hem te verwijderen.</li>
+</ol>
+<p>Terugzetten is één stap die je met <kbd>Ctrl+Z</kbd> ongedaan kunt maken, en het document wordt pas opgeslagen als jij opslaat.</p>
+<p><b>Bestand &gt; Local History &gt; Compare with Previous Version</b> gaat direct naar een vergelijking met de opslag van vóór de laatste: de snelste manier om te zien wat je de vorige keer hebt gewijzigd.</p>
+
+<h2>Wat er wordt bewaard</h2>
+<ul>
+<li>Van elk bestand worden de 50 meest recente versies bewaard.</li>
+<li>Een opslag binnen 10 seconden na de vorige vervangt die, dus steeds opnieuw opslaan duwt oudere versies er niet uit.</li>
+<li>Bestanden boven 1 MB worden niet bewaard.</li>
+<li>De versies staan in de map <code>history</code> van de instellingenmap, één map per bestand.</li>
+</ul>
+<p>Om geen versies meer te bewaren, vink je <b>Bestand &gt; Local History &gt; Keep Local History</b> uit. De opdrachten staan ook in het <a href="/docs/customize/title-bar-and-palette/">opdrachtenpalet</a>: typ <code>history</code>.</p>
+<div class="callout"><p>Lokale geschiedenis heeft de instellingenmap op je computer nodig, dus het zit in het desktopprogramma en niet in de web-app.</p></div>

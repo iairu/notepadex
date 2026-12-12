@@ -1,0 +1,48 @@
+<!--
+title: Mapp som arbetsyta och projektpaneler
+nav: Arbetsyta och projekt
+seo: Mapp som arbetsyta och projektpaneler
+description: Öppna en mapp som arbetsyta i NotepadEX för att bläddra, skapa, byta namn på och ta bort filer, eller samla filer i en projektpanel.
+-->
+<p>NotepadEX har två sätt att hålla ett projekts filer nära till hands. <b>Mapp som arbetsyta</b> visar mappar på disken som ett träd. De tre <b>projektpanelerna</b> rymmer arbetsytor: listor med filer som du sätter ihop själv, var filerna än ligger.</p>
+<figure><img src="/docs-img/panel-workspace-map.webp" alt="Panelen Mapp som arbetsyta som visar ett projekts mappar och filer till vänster om redigeraren"><figcaption>Panelen Mapp som arbetsyta.</figcaption></figure>
+
+<h2>Öppna en mapp som arbetsyta</h2>
+<div class="os">
+<div data-os="windows,mac,linux" data-label="Skrivbord">
+<ol class="steps" data-howto="Öppna en mapp som arbetsyta i NotepadEX">
+<li>Välj <b>Arkiv &gt; Öppna mapp som arbetsyta...</b>, eller släpp en mapp på fönstret.</li>
+<li>Välj mappen. Panelen <b>Mapp som arbetsyta</b> öppnas med dess träd.</li>
+<li>Dubbelklicka på en fil för att öppna den. Öppna fler mappar på samma sätt: var och en blir ytterligare en rot i trädet.</li>
+</ol>
+<p>Från en terminal gör <code>notepadex -openFoldersAsWorkspace ~/src/app</code> samma sak. Högerklicka på en flik och välj <b>Öppna i &gt; Öppna objektets mapp som arbetsyta</b> för att lägga till den filens mapp.</p>
+</div><!-- /panel -->
+<div data-os="web" data-label="Webbapp">
+<p>Webbappen kan inte läsa mappar på din dator, så Mapp som arbetsyta finns inte där. Öppna enstaka filer med <b>Arkiv &gt; Öppna...</b> i stället.</p>
+</div><!-- /panel -->
+</div><!-- /os -->
+<p>Om en mapp som släpps på fönstret öppnas som arbetsyta eller öppnar alla sina filer ställs in i <b>Inställningar &gt; Inställningar &gt; Standardmapp</b>.</p>
+
+<h2>Skapa, byt namn på och ta bort filer</h2>
+<p>Notepad++:s panel kan bara bläddra. I NotepadEX högerklickar du på en mapp eller fil i trädet för att få:</p>
+<ul>
+<li><b>New File...</b> och <b>New Folder...</b>, som skapas i mappen du klickade på;</li>
+<li><b>Rename...</b> och <b>Delete</b> (en fil som är öppen i en flik får nytt namn samtidigt);</li>
+<li><b>Copy Path</b> och <b>Copy File Name</b>;</li>
+<li><b>Open Terminal Here</b>, som öppnar <a href="/docs/code/terminal/">terminalen</a> i den mappen;</li>
+<li><b>Reveal in File Manager</b>, som visar den i Utforskaren, Finder eller din filhanterare.</li>
+</ul>
+<p>I ett git-repo färgas namnen efter sin <a href="/docs/code/git/">git-status</a>, som i Zed och VS Code. Symboliska länkar följs bara när <b>Inställningar &gt; Övrigt</b> tillåter det.</p>
+
+<h2>Projektpaneler</h2>
+<p><b>Visa &gt; Projekt &gt; Projektpanel nr. 1</b> (2 och 3 fungerar likadant) öppnar en panel som rymmer en arbetsytefil i Notepad++:s format, så arbetsytor som du har skapat i Notepad++ öppnas som de är.</p>
+<ul>
+<li>Panelens meny <b>Arbetsyta</b> har <b>Ny arbetsyta</b>, <b>Öppna arbetsyta...</b>, <b>Ladda om arbetsyta</b>, <b>Spara</b>, <b>Spara som...</b>, <b>Spara en kopia som...</b> och <b>Lägg till nytt projekt</b>.</li>
+<li>Högerklicka på ett projekt eller en mapp i det för att få <b>Lägg till mapp</b>, <b>Lägg till filer...</b>, <b>Lägg till filer från mapp...</b>, <b>Lägg till aktuellt dokument</b>, <b>Byt namn</b>, <b>Flytta upp</b>, <b>Flytta ned</b> och <b>Ta bort</b>.</li>
+<li>Mappar i ett projekt är bara grupper: de behöver inte motsvara mappar på disken.</li>
+</ul>
+<div class="callout warn"><p>I Windows frågar NotepadEX innan det öppnar en arbetsytefil på en nätverksresurs (<code>\\server\share</code>), eftersom du då loggas in på den servern. Se <a href="/docs/files/sessions-and-backup/#network-paths">Nätverkssökvägar</a>.</p></div>
+
+<h2>De andra panelerna</h2>
+<p>Mapp som arbetsyta och projektpanelerna står bredvid <b>Dokumentlista</b>, <b>Dokumentkarta</b>, <b>Funktionslista</b>, <b>Urklippshistorik</b> och <b>panelen för att infoga ASCII-koder</b>. Alla kan dockas vid valfri sida av fönstret eller flyta; se <a href="/docs/files/windows-and-tabs/#panels">Paneler</a>.</p>
+<figure><img src="/docs-img/panel-document-list.webp" alt="Panelen Dokumentlista som listar de öppna dokumenten med namn och filändelser"><figcaption>Panelen Dokumentlista.</figcaption></figure>

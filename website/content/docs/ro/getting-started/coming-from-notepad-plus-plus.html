@@ -1,0 +1,53 @@
+<!--
+title: Vii de la Notepad++
+seo: Treci de la Notepad++ la NotepadEX
+description: Ce rămâne la fel când treci de la Notepad++ la NotepadEX, ce adaugă NotepadEX, cum îți aduci temele, macrocomenzile și UDL-urile și ce diferă.
+-->
+<p>NotepadEX a pornit ca o portare a Notepad++ în Rust: fiecare intrare de meniu, fiecare dialog și fiecare pagină din Preferințe sunt construite din fișierele de resurse ale Notepad++, așa că fiecare control stă unde îți amintești. Dacă știi Notepad++, știi deja cea mai mare parte din NotepadEX.</p>
+
+<h2>Ce rămâne la fel</h2>
+<ul>
+<li><b>Meniurile și scurtăturile.</b> Fișier, Editare, Căutare, Afișare, Codificare, Limbaj, Setări, Unelte, Macrocomenzi, Executare, Module și Ferestre au aceleași intrări și aceleași taste implicite.</li>
+<li><b>Dialogurile.</b> Găsire, Înlocuire, Găsire în fișiere, Marcare, Editorul de coloane, Preferințe, Configuratorul de stiluri, Lista combinațiilor de taste și dialogul Limbaj definit de utilizator.</li>
+<li><b>Fișierele.</b> <code>config.xml</code>, <code>shortcuts.xml</code>, <code>stylers.xml</code> și temele, <code>langs.xml</code>, <code>userDefineLangs</code> și fișierele de sesiune au formatul Notepad++.</li>
+<li><b>Limbajele.</b> Toate limbajele Notepad++ și traducerile interfeței sale (în jur de 90).</li>
+<li><b>Linia de comandă.</b> Fiecare opțiune din Notepad++, precum <code>-n</code>, <code>-l</code>, <code>-ro</code>, <code>-multiInst</code> și <code>-settingsDir</code>. Vezi <a href="/docs/getting-started/command-line/">Linia de comandă</a>.</li>
+<li><b>Modulele.</b> Pe Windows, DLL-urile modulelor Notepad++ se încarcă, iar Administrează modulele le instalează. Vezi <a href="/docs/extensions/notepad-plus-plus-plugins/">Module Notepad++</a>.</li>
+</ul>
+
+<h2>Ce adaugă NotepadEX</h2>
+<table>
+<thead><tr><th>Funcție</th><th>Unde</th></tr></thead>
+<tbody>
+<tr><td>macOS, Linux și o aplicație web</td><td><a href="/docs/getting-started/install/">Instalare</a>, <a href="/docs/getting-started/web-app/">Aplicația web</a></td></tr>
+<tr><td>Paletă de comenzi care găsește și orice setare</td><td><kbd>Ctrl+Shift+P</kbd>, <a href="/docs/customize/title-bar-and-palette/">Bara de titlu și paleta</a></td></tr>
+<tr><td>Servere de limbaj: completare, informații la trecerea cu mouse-ul, salt la definiție, redenumire, diagnosticări</td><td><a href="/docs/code/language-servers/">Servere de limbaj</a></td></tr>
+<tr><td>Evidențierea sintaxei cu Tree-sitter și structuri, căi de navigare (breadcrumbs)</td><td><a href="/docs/code/syntax-highlighting/">Evidențierea sintaxei</a>, <a href="/docs/code/outline-and-breadcrumbs/">Structura și căile de navigare</a></td></tr>
+<tr><td>Terminal, sarcini și elemente executabile, depanator</td><td><a href="/docs/code/terminal/">Terminal</a>, <a href="/docs/code/tasks/">Sarcini</a>, <a href="/docs/code/debugger/">Depanator</a></td></tr>
+<tr><td>Git în margine și un panou Git</td><td><a href="/docs/code/git/">Git</a></td></tr>
+<tr><td>Comparare alăturată și un istoric local al fiecărei salvări</td><td><a href="/docs/code/compare/">Comparare</a>, <a href="/docs/files/local-history/">Istoric local</a></td></tr>
+<tr><td>Vizualizator de imagini, vizualizator PDF și previzualizare Markdown</td><td><a href="/docs/files/image-and-pdf-viewers/">Vizualizatoare</a>, <a href="/docs/files/markdown-preview/">Previzualizare Markdown</a></td></tr>
+<tr><td>Sincronizarea prin Dropbox a documentelor deschise și a sesiunilor</td><td><a href="/docs/sync/dropbox-sync/">Sincronizare Dropbox</a></td></tr>
+<tr><td>Server MCP pentru Claude și alți asistenți AI</td><td><a href="/docs/integrations/claude-mcp/">Claude și MCP</a></td></tr>
+<tr><td>Extensii Zed: teme, teme de pictograme, limbaje, servere de limbaj, adaptoare de depanare</td><td><a href="/docs/extensions/zed-extensions/">Extensii Zed</a></td></tr>
+<tr><td>Suport pentru WSL, file trase între ferestre, panouri andocate oriunde</td><td><a href="/docs/code/wsl/">WSL</a>, <a href="/docs/files/windows-and-tabs/">Ferestre și file</a></td></tr>
+</tbody>
+</table>
+
+<h2>Adu-ți configurația din Notepad++</h2>
+<ol class="steps" data-howto="Mută configurația din Notepad++ în NotepadEX">
+<li><b>Teme:</b> <b>Setări &gt; Importare &gt; Importă tema (temele) de afișare</b> și alege fișierul .xml al temei, apoi selecteaz-o în <b>Setări &gt; Configuratorul de stiluri</b>.</li>
+<li><b>Limbaje definite de utilizator:</b> în <b>Limbaj &gt; Limbaj definit de utilizator &gt; Definește limbajul</b>, apasă <b>Import</b> sau copiază fișierele .xml în folderul <code>userDefineLangs</code> din folderul de setări NotepadEX (<b>Limbaj &gt; Limbaj definit de utilizator &gt; Deschide folderul de limbă definit de utilizator</b>).</li>
+<li><b>Macrocomenzi și comenzi Executare:</b> copiază părțile <code>&lt;Macros&gt;</code> și <code>&lt;UserDefinedCommands&gt;</code> din <code>shortcuts.xml</code> al Notepad++ (în <code>%APPDATA%\Notepad++</code>) în <code>shortcuts.xml</code> al NotepadEX, cu NotepadEX închis.</li>
+<li><b>Module (Windows):</b> instalează-le din nou din <b>Module (Plugin-uri) &gt; Administrează modulele (plugin-urile)</b> sau cu <b>Setări &gt; Importare &gt; Importă modulul/modulele (plugin-ul/plugin-urile)</b>.</li>
+</ol>
+
+<h2>Ce diferă</h2>
+<p>NotepadEX este un program nou, iar câteva lucruri funcționează altfel decât în Notepad++:</p>
+<ul>
+<li><b>Expresiile regulate</b> folosesc un motor Rust în loc de Boost. Înlocuirea acceptă formatul Boost (<code>\U</code>, <code>\L</code>, <code>\E</code>, condiționale), dar câteva construcții de căutare specifice doar lui Boost diferă. Vezi <a href="/docs/search/regular-expressions/">Expresii regulate</a>.</li>
+<li><b>Tipărirea</b> deschide o pagină de tipărire în browser în locul dialogului de tipărire din Windows. Vezi <a href="/docs/files/printing/">Tipărire</a>.</li>
+<li><b>Sesiunile</b> păstrează textul, poziția cursorului, codificarea și sfârșitul de linie ale fiecărui document, dar încă nu și restrângerile, semnele de carte sau vederea împărțită.</li>
+<li><b>Scrierile de la dreapta la stânga și cele complexe</b>, precum textul arab și cel indian, nu sunt încă redate corect (shaping).</li>
+</ul>
+<p><a href="/compare/">Comparația funcțiilor</a> listează fiecare lipsă rămasă față de Notepad++ și Zed, cu stadiul ei.</p>

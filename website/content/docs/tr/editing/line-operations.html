@@ -1,0 +1,66 @@
+<!--
+title: Satır işlemleri ve metin araçları
+nav: Satır işlemleri
+seo: Satırları sıralayın, çoğaltın, birleştirin, dönüştürün
+description: NotepadEX'te Düzen menüsünün metin araçları: satırları sıralayın ve yinelenenleri silin, taşıyın ve birleştirin, harfleri çevirin, yorum ekleyin, boşlukları kırpın, tarih ve özet ekleyin.
+-->
+<p>Düzen menüsü, metni toplu olarak değiştiren araçları içerir. Çoğu seçili satırlarda ya da hiçbir şey seçili değilse tüm belgede çalışır. Her değişiklik tek bir <b>Geri Al</b> (<kbd>Ctrl+Z</kbd>) adımıdır.</p>
+
+<h2>Satır işlemleri</h2>
+<p><b>Düzen &gt; Satır İşlemleri</b>:</p>
+<table>
+<thead><tr><th>Komut</th><th>Tuşlar</th><th>Ne yapar</th></tr></thead>
+<tbody>
+<tr><td>Geçerli Satırı Çoğalt</td><td><kbd>Ctrl+D</kbd></td><td>Satırı ya da seçimi kendi altına kopyalar</td></tr>
+<tr><td>Geçerli Satırı Yukarı / Aşağı Taşı</td><td><kbd>Ctrl+Shift+Up</kbd> / <kbd>Down</kbd></td><td>Satırı ya da seçili satırları taşır</td></tr>
+<tr><td>Satırları Böl</td><td><kbd>Ctrl+I</kbd></td><td>Seçili satırları <b>Tercihler &gt; Boşluk/Sınır/Köşe</b> içinde ayarlanan kenarda böler</td></tr>
+<tr><td>Satırları Birleştir</td><td><kbd>Ctrl+J</kbd></td><td>Seçili satırları tek satırda birleştirir</td></tr>
+<tr><td>Geçerli Satırın Üstüne / Altına Boş Satır Ekle</td><td><kbd>Ctrl+Alt+Enter</kbd> / <kbd>Ctrl+Alt+Shift+Enter</kbd></td><td>Metni kaydırmadan boş bir satır ekler</td></tr>
+<tr><td>Yinelenen Satırları Kaldır</td><td></td><td>Birden çok kez geçen her satırın ilkini tutar</td></tr>
+<tr><td>Ardışık Yinelenen Satırları Kaldır</td><td></td><td>Art arda gelen tekrarları kaldırır</td></tr>
+<tr><td>Boş Satırları Kaldır</td><td></td><td>Yalnızca boşluk ve sekme içeren satırlar için de bir türü vardır</td></tr>
+<tr><td>Satır Sırasını Ters Çevir, Satır Sırasını Karıştır</td><td></td><td>Satırları baş aşağı çevirir ya da karıştırır</td></tr>
+<tr><td>Satırları Sırala</td><td></td><td>Artan ya da azalan: sözlük sırasına göre, büyük/küçük harfi yok sayarak, yerel ayar sırasına göre, tamsayı olarak, virgüllü ya da noktalı ondalık sayı olarak veya uzunluğa göre</td></tr>
+</tbody>
+</table>
+<p>Bir sütun seçimiyle sıralama komutları satırları sütunun içindeki metne göre sıralar.</p>
+
+<h2>Büyük/küçük harf</h2>
+<p><b>Düzen &gt; Harfleri Çevir</b>: BÜYÜK HARF (<kbd>Ctrl+Shift+U</kbd>), küçük harf (<kbd>Ctrl+U</kbd>), Her Sözcüğün İlk Harfi Büyük (<kbd>Alt+U</kbd>), Cümle düzeni (<kbd>Ctrl+Alt+U</kbd>), hARFLERİ tERS çEVİR ve rAstGeLe HaRf. <i>Karışık</i> (blend) türler yalnızca her sözcüğün ya da cümlenin ilk harfini değiştirir, diğer harflere dokunmaz.</p>
+
+<h2>Yorumlar</h2>
+<p><b>Düzen &gt; Yorum Ekle/Kaldır</b>, belgenin dilinin yorum işaretlerini kullanır:</p>
+<ul>
+<li><b>Tek Satır Yorum Alanı Aç/Kapat</b> (<kbd>Ctrl+Q</kbd>) seçili satırları yoruma alır ya da yorumdan çıkarır.</li>
+<li><b>Tek Satır Yorum Alanı Aç</b> (<kbd>Ctrl+K</kbd>) ve <b>Tek Satır Yorum Alanını Kapat</b> (<kbd>Ctrl+Shift+K</kbd>).</li>
+<li><b>Çoklu Yorum Satırı Aç</b> (<kbd>Ctrl+Shift+Q</kbd>) seçimi <code>/* */</code> gibi bir blok yorumla sarar; <b>Çoklu Yorum Satırını Kapat</b> bunu kaldırır.</li>
+</ul>
+
+<h2>Boşluklar, girinti ve satır sonları</h2>
+<ul>
+<li><b>Düzen &gt; Boşluk İşlemleri</b>: sondaki boşlukları, baştaki boşlukları ya da ikisini kırpın, satır sonlarını boşluğa, sekmeleri boşluğa ve boşlukları sekmeye (tümünü ya da yalnızca baştakileri) çevirin.</li>
+<li><b>Düzen &gt; Satır Girintisi</b>: seçili satırların girintisini artırın (<kbd>Tab</kbd>) ya da azaltın (<kbd>Shift+Tab</kbd>). Girinti boyutu ve sekme ya da boşluk kullanımı her dil için <b>Tercihler &gt; Girinti</b> içinde ayarlanır.</li>
+<li><b>Düzen &gt; Satır Sonunu Dönüştür</b>: Windows (CR LF), Unix (LF) ya da Macintosh (CR). Bkz. <a href="/docs/editing/encodings-and-line-endings/">Kodlamalar ve satır sonları</a>.</li>
+</ul>
+
+<h2>Ekleme ve kopyalama</h2>
+<ul>
+<li><b>Düzen &gt; Yerleştir &gt; Tarih Saat</b>: kısa, uzun ya da <b>Tercihler &gt; Çoklu Örnek &amp; Tarih</b> içinde ayarladığınız biçimde.</li>
+<li><b>Düzen &gt; Panoya Kopyala</b>: geçerli dosyanın tam yolu, adı ya da klasörü veya tüm açık dosyaların adları ya da yolları.</li>
+<li><b>Düzen &gt; Özel Yapıştır</b>: panonun HTML ya da RTF biçimini yapıştırın ve NUL karakterleri içeren metni kopyalayın, kesin ya da yapıştırın.</li>
+<li><b>Düzen &gt; Pano Geçmişi</b>, kopyaladığınız metinlerin bulunduğu bir panel açar; yapıştırmak için birine çift tıklayın.</li>
+<li><b>Düzen &gt; Karakter Paneli</b>, ASCII kod tablosunu açar; eklemek için bir karaktere çift tıklayın.</li>
+</ul>
+
+<h2>Seçim üzerinde</h2>
+<p><b>Düzen &gt; Seçilen Üzerinde</b>, seçili dosya adını açar, klasörünü açar, seçili metni web'de arar (siteyi <b>Tercihler &gt; Arama Motoru</b> seçer) ya da seçimi █ karakterleriyle karartır (<kbd>Shift</kbd> ile ●).</p>
+
+<h2>Salt okunur</h2>
+<p><b>Düzen &gt; Read-Only in NotepadEX</b>, geçerli belgede ya da tüm belgelerde değişiklik yapılmasını engeller. <b>Windows Üzerinde Salt Okunur Özniteliği</b>, dosyanın diskteki özniteliğini ayarlar.</p>
+
+<h2>Özetler ve kodlamalar</h2>
+<ul>
+<li><b>Araçlar &gt; MD5</b>, <b>SHA-1</b>, <b>SHA-256</b> ve <b>SHA-512</b>; yazdığınız bir metnin, dosyaların ya da seçimin (panoya kopyalanır) özetini çıkarır.</li>
+<li><b>Eklentiler &gt; MIME Tools</b>; Base64, Quoted-printable ve URL kodlar ve çözer, SAML çözer.</li>
+<li><b>Eklentiler &gt; Converter</b>, ASCII'yi onaltılığa ve geri çevirir; Conversion Panel'i bir değeri ondalık, onaltılık, sekizlik, ikilik ve karakter olarak gösterir.</li>
+</ul>

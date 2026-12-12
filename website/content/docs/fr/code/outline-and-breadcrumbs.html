@@ -1,0 +1,26 @@
+<!--
+title: Liste des fonctions, plan et fil d’Ariane
+nav: Plan et fil d’Ariane
+seo: Liste des fonctions, plan et fil d’Ariane
+description: Parcourez le code avec le panneau Liste des fonctions, le fil d’Ariane au-dessus de l’éditeur, et le plan @ et les symboles # de la palette de commandes.
+-->
+<p>NotepadEX montre la structure d’un fichier, ses fonctions, classes, titres et sections, à trois endroits qui partagent un même plan. Ce plan vient de l’arbre syntaxique pour les langages qui ont des requêtes de plan, du serveur de langage pour les autres et, en dernier recours, des analyseurs de la Liste des fonctions de Notepad++.</p>
+
+<h2>Liste des fonctions</h2>
+<p><b>Affichage &gt; Liste des fonctions</b> ouvre un panneau avec le plan du document actuel. Cliquez sur un élément pour vous y rendre. La zone en haut filtre la liste pendant la saisie, et les boutons alternent entre l’ordre du fichier et l’ordre alphabétique.</p>
+<figure><img src="/docs-img/function-list-lsp.webp" alt="Le panneau Liste des fonctions à droite d’un fichier Rust, listant la struct Point, ses champs et les fonctions add et main"><figcaption>La Liste des fonctions d’un fichier Rust.</figcaption></figure>
+
+<h2>Fil d’Ariane</h2>
+<p>La barre au-dessus de chaque vue indique où se trouve le curseur : le chemin du fichier, à partir de son dossier d’espace de travail s’il est dans l’un d’eux, suivi des éléments qui entourent le curseur, comme <code>impl Display for Point › fn fmt</code>. Cliquez sur un élément pour vous y rendre, ou sur le chemin pour ouvrir le plan du fichier dans la palette de commandes. <b>Affichage &gt; Breadcrumbs</b> affiche ou masque la barre.</p>
+<figure><img src="/docs-img/breadcrumbs.webp" alt="La barre du fil d’Ariane au-dessus d’un fichier Rust montrant le chemin du fichier, impl fmt::Display for Point et la méthode fmt, avec une info-bulle sur un élément"><figcaption>Le fil d’Ariane au-dessus de l’éditeur.</figcaption></figure>
+
+<h2>Le plan dans la palette</h2>
+<p>Appuyez sur <kbd>Ctrl+Shift+P</kbd> et tapez <code>@</code> pour lister les symboles du document ; continuez à taper pour filtrer, puis appuyez sur <kbd>Enter</kbd> pour vous y rendre. Tapez plutôt <code>#</code> pour chercher parmi les symboles de tout le projet, ce qui nécessite un <a href="/docs/code/language-servers/">serveur de langage</a>.</p>
+<figure><img src="/docs-img/outline-palette.webp" alt="La palette de commandes après la saisie de @, listant pub struct Point, ses champs, impl Display for Point, fn fmt, mod geometry et fn main avec leurs numéros de ligne"><figcaption><code>@</code> liste le plan avec les numéros de ligne.</figcaption></figure>
+
+<h2>Commutateur de documents et Plan du document</h2>
+<ul>
+<li><b>Affichage &gt; Commutateur de documents</b> liste les documents ouverts dans un panneau, avec leur extension ; cliquez sur l’un d’eux pour y basculer.</li>
+<li><b>Affichage &gt; Plan du document</b> affiche une miniature de tout le document ; cliquez ou faites glisser dedans pour défiler.</li>
+</ul>
+<figure><img src="/docs-img/panel-document-list.webp" alt="Le panneau Commutateur de documents à gauche listant trois fichiers ouverts, et le Plan du document à droite montrant une miniature du code"><figcaption>Commutateur de documents à gauche, Plan du document à droite.</figcaption></figure>

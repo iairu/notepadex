@@ -1,0 +1,45 @@
+<!--
+title: Munkamenetek, pillanatfelvételek és biztonsági mentések
+nav: Munkamenetek és biztonsági mentés
+seo: Munkamenetek, pillanatfelvételek, biztonsági mentés
+description: Hogyan nyitja meg újra a NotepadEX a fájljait, őrzi meg a mentetlen módosításokat, menti a munkamenetfájlokat, és készít .bak másolatot felülírás előtt.
+-->
+<p>Zárja be a NotepadEX-et egy tucat megnyitott füllel, köztük soha nem mentettekkel, és legközelebb mindet újra megnyitja, a kurzorral ott, ahol hagyta. Ez az oldal a mögötte álló beállításokat ismerteti a <b>Beállítások &gt; Gépház &gt; Biztonsági mentések</b> oldalon, valamint a munkamenetfájlokat, amelyeket saját maga menthet és tölthet be.</p>
+
+<figure><img src="/docs-img/prefs-backup.webp" alt="A Gépház Biztonsági mentések oldala a jelenlegi munkamenet megjegyzésével, a 7 másodpercenkénti munkamenet-pillanatfelvétellel és biztonsági mentéssel, a mentési útvonallal és a fájlmentéskori biztonsági mentéssel"><figcaption>Gépház &gt; Biztonsági mentések.</figcaption></figure>
+
+<h2 id="remember">A munkamenet megjegyzése</h2>
+<p><b>A jelenlegi munkamenet megjegyzése a következő indításhoz</b> (alapértelmezés szerint bekapcsolva) újra megnyitja azokat a fájlokat, amelyek a NotepadEX bezárásakor nyitva voltak, ugyanabban a sorrendben, a kódolásukkal, sorvégződésükkel és kurzorpozíciójukkal együtt.</p>
+<p><b>A legutóbbi munkamenet elérhetetlen fájljainak megjegyzése</b> megtartja a fület egy olyan fájlhoz, amely indításkor hiányzik, például egy nem csatlakoztatott meghajtón, ahelyett hogy elhagyná.</p>
+<p>Ha egyszer a legutóbbi munkamenet nélkül szeretne indulni, futtassa a <code>notepadex -nosession</code> parancsot.</p>
+
+<h2 id="snapshot">Munkamenet-pillanatfelvétel és időszakos biztonsági mentés</h2>
+<p>Ha a <b>Munkamenet-pillanatfelvétel és biztonsági mentések készítésének engedélyezése</b> be van kapcsolva (ez az alapértelmezés), a NotepadEX néhány másodpercenként (alapértelmezés szerint 7, a jelölőnégyzet mellett állítható) a mentetlen módosításait és a soha nem mentett dokumentumokat is megőrzi. Kilépéskor így nem kérdez rá a mentésre: minden úgy tér vissza, ahogy volt, továbbra is mentetlenül, akár összeomlás vagy áramszünet után is.</p>
+<div class="os">
+<div data-os="windows" data-label="Windows"><p>A pillanatfelvétel a <code>%APPDATA%\NotepadEX\sessions\</code> mappában van, amelyet a <b>Backup path</b> mező írásvédetten mutat.</p></div><!-- /panel -->
+<div data-os="mac" data-label="macOS"><p>A pillanatfelvétel a <code>~/Library/Application Support/NotepadEX/sessions/</code> mappában van, amelyet a <b>Backup path</b> mező írásvédetten mutat.</p></div><!-- /panel -->
+<div data-os="linux" data-label="Linux"><p>A pillanatfelvétel a <code>~/.config/notepadex/sessions/</code> mappában van, amelyet a <b>Backup path</b> mező írásvédetten mutat.</p></div><!-- /panel -->
+<div data-os="web" data-label="Webalkalmazás"><p>A webalkalmazás mindig így működik: a fülei és a mentetlen szövegei a böngésző tárhelyén maradnak ennél a webhelynél. Ha a böngészőben törli a webhely adatait, ezek is törlődnek.</p></div><!-- /panel -->
+</div><!-- /os -->
+<p>Ha kikapcsolja a pillanatfelvételt, a NotepadEX ismét klasszikus szerkesztőként viselkedik: bezáráskor minden mentetlen dokumentumra rákérdez.</p>
+
+<h2 id="session-files">Munkamenetfájlok mentése és betöltése</h2>
+<p>A munkamenetfájl megnyitott fájlok egy csoportját sorolja fel, így egész projektek között válthat. A <b>Fájl &gt; Munkamenet mentése...</b> a megnyitott füleket egy fájlba írja, a <b>Fájl &gt; Munkamenet betöltése...</b> pedig megnyitja egy munkamenet fájljait. A formátum a Notepad++-é, így a Notepad++ munkamenetei is betölthetők.</p>
+<p>Ha munkamenetfájllal szeretne indulni, adja meg a <code>-openSession</code> kapcsolóval: <code>notepadex -openSession work.session</code>. A megnyitott füleit egy másik számítógépre a <a href="/docs/sync/synced-sessions/">szinkronizált munkamenetekkel</a> viheti át.</p>
+
+<h2 id="backup-on-save">Biztonsági mentés fájlmentéskor</h2>
+<p>A <b>Biztonsági mentés fájlmentéskor</b> lemásolja a fájlt közvetlenül azelőtt, hogy a Mentés felülírná:</p>
+<table>
+<thead><tr><th>Választás</th><th>A másolat</th></tr></thead>
+<tbody>
+<tr><td>Nincs</td><td>Nincs másolat (ez az alapértelmezés)</td></tr>
+<tr><td>Egyszerű biztonsági mentés</td><td><code>name.bak</code> a fájl mellett, minden mentéskor lecserélve</td></tr>
+<tr><td>Visszakövethető bizt. mentés</td><td><code>nppBackup/name.YYYY-MM-DD_HHMMSS.bak</code> a fájl mellett, minden mentéskor új</td></tr>
+</tbody>
+</table>
+<p>Jelölje be az <b>Egyéni mappa a biztonsági mentésekhez</b> lehetőséget, és válasszon egy mappát, ha a másolatokat inkább ott szeretné tartani. A mentések böngészhető és összehasonlítható előzményeihez általában kényelmesebbek a <a href="/docs/files/local-history/">helyi előzmények</a>.</p>
+
+<h2 id="network-paths">Hálózati útvonalak</h2>
+<p>Windowson egy hálózati megosztáson (<code>\\server\share\...</code>) lévő fájl megnyitásakor a Windows az Ön fiókjával bejelentkezik a szerverre, ami kiadhatja a hitelesítő adatait egy olyan szervernek, amelyben nem bízik meg. Ezért a NotepadEX a Notepad++-hoz hasonlóan egy <b>Network Path Warning</b> ablakban rákérdez, mielőtt magától megnyitna egy ilyen fájlt: indításkor a legutóbbi munkamenetből, a <b>Fájl &gt; Munkamenet betöltése</b> paranccsal, egy projektpanel munkaterületéről vagy egy <code>file://</code> hivatkozásból. A saját maga által a <b>Fájl &gt; Megnyitás</b> paranccsal vagy a parancssorból megnyitott fájlok kérdés nélkül nyílnak meg.</p>
+<figure><img src="/docs-img/network-path-warning.webp" alt="A Network Path Warning párbeszédablak, amely megkérdezi, hogy betöltsön-e egy fájlt egy hálózati megosztásról"><figcaption>A Network Path Warning ablak.</figcaption></figure>
+<p>A válaszai, köztük a mindig engedélyezett szerverek, a beállításmappa <code>serverWhiteList.xml</code> fájljában maradnak meg.</p>

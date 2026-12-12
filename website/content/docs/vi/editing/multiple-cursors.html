@@ -1,0 +1,42 @@
+<!--
+title: Nhiều con trỏ và sửa theo cột
+nav: Nhiều con trỏ
+seo: Nhiều con trỏ và sửa theo cột trong NotepadEX
+description: Sửa nhiều chỗ cùng lúc trong NotepadEX: thêm con trỏ bằng Ctrl+nhấp, chọn mọi chỗ khớp của một từ, chọn theo cột và dùng Chỉnh sửa cột.
+-->
+<p>NotepadEX có thể gõ, xóa và dán ở nhiều chỗ cùng lúc. Có ba cách để có nhiều con trỏ: nhấp chuột để thêm, chọn các chỗ khớp của một từ, hoặc chọn một vùng văn bản hình chữ nhật.</p>
+
+<h2>Thêm con trỏ bằng chuột</h2>
+<p>Giữ <kbd>Ctrl</kbd> và nhấp để thêm một con trỏ, hoặc giữ <kbd>Ctrl</kbd> và kéo để thêm một vùng chọn khác. Mọi thứ bạn gõ, xóa hoặc dán sau đó sẽ diễn ra tại mọi con trỏ. Nhấn <kbd>Esc</kbd> để trở về một con trỏ.</p>
+<p>Tính năng này cần <b>Sở thích &gt; Chỉnh sửa 2 &gt; Chỉnh sửa nhiều chỗ &gt; Kích hoạt Chỉnh sửa nhiều chỗ</b>, vốn được bật theo mặc định.</p>
+
+<h2>Chọn mọi chỗ khớp của một từ</h2>
+<p>Đặt con trỏ trên một từ hoặc chọn một đoạn văn bản, rồi dùng <b>Sửa &gt; Đa-vùng-chọn TẤT CẢ</b> để chọn mọi lần xuất hiện trong tài liệu, hoặc <b>Sửa &gt; Đa-vùng-chọn tiếp theo</b> để mỗi lần thêm lần xuất hiện kế tiếp. Mỗi lệnh có bốn biến thể: bỏ qua hoa thường và cả từ, chỉ phân biệt hoa thường, chỉ khớp cả từ, và phân biệt hoa thường cùng khớp cả từ.</p>
+<ul>
+<li><b>Hoàn tác đa-vùng-chọn vừa được thêm vào</b> bỏ chỗ khớp vừa được thêm.</li>
+<li><b>Bỏ qua hiện tại &amp; đi đến đa-vùng-chọn tiếp theo</b> bỏ qua một chỗ khớp bạn không muốn.</li>
+</ul>
+<p>Các lệnh này không có phím tắt mặc định. Hãy gán cho chúng những phím bạn quen từ các trình soạn thảo khác, như <kbd>Ctrl+D</kbd> hoặc <kbd>Ctrl+Shift+L</kbd>, trong <a href="/docs/customize/keyboard-shortcuts/">Thiết đặt &gt; Ánh xạ phím tắt</a>.</p>
+<figure><img src="/docs-img/multi-select-all.webp" alt="Một tệp Rust trong đó mọi lần xuất hiện của từ item được chọn cùng lúc sau khi dùng Đa-vùng-chọn TẤT CẢ"><figcaption>Đa-vùng-chọn TẤT CẢ chọn mọi <code>item</code>; gõ vào sẽ thay thế tất cả.</figcaption></figure>
+
+<h2>Chọn theo cột (hình chữ nhật)</h2>
+<ul>
+<li>Giữ <kbd>Alt</kbd> và kéo chuột, hoặc giữ <kbd>Alt+Shift</kbd> và dùng các phím mũi tên.</li>
+<li><b>Sửa &gt; Bắt đầu/kết thúc chọn trong chế độ cột</b> (<kbd>Alt+Shift+B</kbd>) đánh dấu một góc, rồi góc còn lại sau khi bạn di chuyển con trỏ.</li>
+<li>Gõ vào vùng chọn theo cột sẽ gõ trên mọi dòng; một vùng chọn cột rỗng hoạt động như một cột con trỏ.</li>
+</ul>
+<figure><img src="/docs-img/column-typing.webp" alt="Một cột con trỏ ở đầu năm dòng, nơi gõ hai dấu gạch chéo sẽ chú thích tất cả cùng lúc"><figcaption>Gõ <code>//</code> vào vùng chọn cột sẽ chú thích năm dòng cùng lúc.</figcaption></figure>
+
+<h2>Chỉnh sửa cột</h2>
+<p><b>Sửa &gt; Chỉnh sửa cột</b> (<kbd>Alt+C</kbd>) điền văn bản hoặc số vào vùng chọn cột, hoặc vào mọi dòng từ con trỏ trở xuống:</p>
+<ul>
+<li><b>Văn bản để chèn</b> đặt cùng một đoạn văn bản trên mọi dòng.</li>
+<li><b>Số để chèn</b> đếm tăng dần: đặt số ban đầu, bước tăng và số lần lặp lại mỗi số, ở dạng thập phân, thập lục phân, bát phân hoặc nhị phân, với số 0 hoặc dấu cách ở đầu.</li>
+</ul>
+<figure><img src="/docs-img/column-editor.webp" alt="Hộp thoại Chỉnh sửa cột / đa vùng chọn với Số để chèn được chọn, định dạng là thập phân và các ô số ban đầu, bước tăng, lặp lại và phần đệm đầu"><figcaption>Chỉnh sửa cột.</figcaption></figure>
+
+<h2>Mẹo</h2>
+<ul>
+<li><kbd>Home</kbd> và <kbd>End</kbd> di chuyển mọi con trỏ về đầu hoặc cuối dòng của chính nó.</li>
+<li>Để thay đổi văn bản trên mọi dòng khớp một mẫu, <a href="/docs/search/find-and-replace/">Thay thế</a> bằng <a href="/docs/search/regular-expressions/">biểu thức chính quy</a> thường nhanh hơn.</li>
+</ul>

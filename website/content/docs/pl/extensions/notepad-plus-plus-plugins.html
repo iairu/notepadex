@@ -1,0 +1,39 @@
+<!--
+title: Wtyczki Notepad++ i menedżer wtyczek
+nav: Wtyczki Notepad++
+seo: Wtyczki Notepad++ w NotepadEX
+description: Instaluj wtyczki Notepad++ w Windows przez menedżer wtyczek, korzystaj wszędzie z wbudowanych MIME Tools, Converter i NppExport i znajdź ustawienia wtyczek.
+-->
+<p>Menu <b>Wtyczki</b> działa jak w Notepad++. Trzy wtyczki dostarczane z Notepad++ są wbudowane w NotepadEX w każdym systemie, a w Windows NotepadEX wczytuje biblioteki DLL wtyczek napisanych dla Notepad++.</p>
+
+<h2 id="bundled">Wtyczki wbudowane</h2>
+<table>
+<thead><tr><th>Wtyczka</th><th>Polecenia</th></tr></thead>
+<tbody>
+<tr><td>MIME Tools</td><td>Kodowanie i dekodowanie Base64 (z dopełnieniem, liniami, ścisłe, bezpieczne dla URL), Quoted-printable, kodowanie i dekodowanie URL, dekodowanie SAML</td></tr>
+<tr><td>Converter</td><td>ASCII na HEX, HEX na ASCII oraz panel konwersji między ASCII, systemem dziesiętnym, szesnastkowym, ósemkowym i dwójkowym</td></tr>
+<tr><td>NppExport</td><td>Eksport do RTF lub HTML albo kopiowanie RTF, HTML lub obu do schowka, z kolorami składni</td></tr>
+</tbody>
+</table>
+<p>Działają na zaznaczeniu lub na całym dokumencie, gdy nic nie jest zaznaczone, w programie na komputer i w aplikacji webowej.</p>
+
+<h2 id="dll">Biblioteki DLL wtyczek Notepad++</h2>
+<div class="os">
+<div data-os="windows" data-label="Windows">
+<ol class="steps" data-howto="Instalowanie wtyczki Notepad++ w NotepadEX">
+<li>Wybierz <b>Wtyczki &gt; Zarządzaj wtyczkami...</b>.</li>
+<li>Karta <b>Dostępne</b> wyświetla wtyczki z listy wtyczek Notepad++ dla Twojego procesora (x64 lub ARM64). Zaznacz te, które chcesz, i kliknij <b>Instaluj</b>.</li>
+<li>Uruchom ponownie NotepadEX. Wtyczki pojawią się w menu <b>Wtyczki</b>, z własnymi poleceniami i ustawieniami.</li>
+</ol>
+<p>Karta <b>Aktualizacje</b> proponuje nowsze wersje, a <b>Zainstalowane</b> wyświetla to, co masz, z możliwością usunięcia. Aby dodać samodzielnie pobraną bibliotekę DLL wtyczki, umieść ją w <code>plugins\&lt;Name&gt;\&lt;Name&gt;.dll</code> w poniższym folderze i uruchom program ponownie.</p>
+<p>Wtyczki są wczytywane z folderu <code>plugins</code> obok <code>notepadex.exe</code>, tak jak w Notepad++, oraz z <code>%APPDATA%\NotepadEX\plugins</code>, gdzie instaluje je menedżer wtyczek. Ich ustawienia trafiają do <code>%APPDATA%\NotepadEX\plugins\Config</code>.</p>
+<div class="callout"><p>NotepadEX sam odpowiada na API wtyczek Notepad++ (komunikaty <code>NPPM_*</code> i komunikaty Scintilli <code>SCI_*</code>), bez okna Scintilli. Większość wtyczek działa, ale wtyczka, która rysuje we własnych oknach Notepad++, może nie działać. Jeśli któraś działa nieprawidłowo, uruchom program raz z <code>notepadex -noPlugin</code> i <a href="{{newissue}}">napisz nam o tym w zgłoszeniu</a>.</p></div>
+</div><!-- /panel -->
+<div data-os="mac,linux" data-label="macOS i Linux">
+<p>Wtyczki Notepad++ to biblioteki DLL dla Windows, więc nie mogą działać w macOS ani w Linuksie. Powyższe wtyczki wbudowane są dostępne, a <a href="/docs/extensions/zed-extensions/">rozszerzenia Zed</a> robią większość tego, co robią inne wtyczki. W tych systemach menedżer wtyczek wyświetla i instaluje rozszerzenia Zed.</p>
+</div><!-- /panel -->
+<div data-os="web" data-label="Aplikacja webowa">
+<p>Aplikacja webowa ma tylko wtyczki wbudowane.</p>
+</div><!-- /panel -->
+</div><!-- /os -->
+<p>W menedżerze wtyczek rozszerzenia Zed są wyświetlane obok bibliotek DLL: rejestr rozszerzeń wypełnia karty <b>Dostępne</b> i <b>Aktualizacje</b>, a rozszerzenia, których nie da się odczytać, trafiają do <b>Niekompatybilne</b>. <b>Ustawienia &gt; Importuj &gt; Importuj wtyczki...</b> instaluje rozszerzenie z folderu z plikiem <code>extension.toml</code>.</p>

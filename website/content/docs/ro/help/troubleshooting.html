@@ -1,0 +1,52 @@
+<!--
+title: Depanare
+seo: Rezolvarea problemelor uzuale din NotepadEX
+description: Soluții pentru problemele uzuale din NotepadEX: prima pornire, o fereastră care nu se deschide, setări, module, servere de limbaj, serverul MCP și Dropbox.
+-->
+<p>Majoritatea problemelor au o soluție rapidă. Dacă a ta nu este aici, <a href="{{newissue}}">deschide un issue</a> și îți vom răspunde.</p>
+
+<h2 id="first-start">NotepadEX nu se deschide prima dată</h2>
+<div class="os">
+<div data-os="windows" data-label="Windows"><p>NotepadEX nu are încă semnătură de cod, așa că Microsoft Defender SmartScreen poate afișa un avertisment când rulezi programul de instalare. Alege <b>More info</b>, apoi <b>Run anyway</b>. Se întâmplă o singură dată.</p></div><!-- /panel -->
+<div data-os="mac" data-label="macOS"><p>NotepadEX nu este încă notarizat, așa că macOS refuză să-l deschidă cu dublu clic prima dată. Dă clic dreapta pe NotepadEX în Applications și alege <b>Open</b>, apoi din nou <b>Open</b>. Dacă macOS nu oferă butonul Open, mergi la <b>System Settings &gt; Privacy &amp; Security</b> și dă clic pe <b>Open Anyway</b>.</p></div><!-- /panel -->
+<div data-os="linux" data-label="Linux"><p>Instalează pachetul <code>.deb</code> cu <code>sudo apt install ./NotepadEX-*.deb</code>, ca <code>apt</code> să instaleze și GTK 3, de care are nevoie. Din <code>.tar.gz</code>, rulează programul <code>notepadex</code> din interior; GTK 3 trebuie să fie instalat.</p></div><!-- /panel -->
+<div data-os="web" data-label="Aplicația web"><p>Aplicația web are nevoie de un browser actual, cu WebAssembly și WebGL. Dacă pagina rămâne goală, actualizează browserul sau încearcă altul.</p></div><!-- /panel -->
+</div><!-- /os -->
+
+<h2 id="window">Fereastra nu apare sau arată greșit</h2>
+<ul>
+<li>NotepadEX desenează cu OpenGL. Pe un calculator sau o mașină virtuală fără drivere grafice funcționale, actualizează întâi driverele.</li>
+<li>Dacă NotepadEX se deschide în afara ecranului după ce ai schimbat monitoarele, pornește-l cu <code>notepadex -x0 -y0</code> ca să-l așezi în stânga sus.</li>
+<li>Dacă bara de titlu nu se potrivește cu mediul tău desktop, bifează <b>Use the system's title bar</b> în <a href="/docs/customize/title-bar-and-palette/">Preferințe &gt; Title Bar</a>.</li>
+</ul>
+
+<h2 id="reset">Pornește cu setări curate</h2>
+<p>Ca să afli dacă o setare cauzează o problemă, pornește o dată cu un folder de setări gol, fără să le atingi pe ale tale:</p>
+<pre><code>notepadex -settingsDir="/tmp/notepadex-clean"</code></pre>
+<p>Dacă problema a dispărut, este de la o setare. Ca să resetezi definitiv NotepadEX, închide-l și redenumește-i folderul de setări: <code>%APPDATA%\NotepadEX</code> pe Windows, <code>~/Library/Application Support/NotepadEX</code> pe macOS, <code>~/.config/notepadex</code> pe Linux.</p>
+
+<h2 id="plugins">Un modul sau o extensie se comportă ciudat</h2>
+<ul>
+<li>Pornește cu <code>notepadex -noPlugin</code> ca să pornești fără modulele Notepad++.</li>
+<li>Dezactivează extensiile una câte una în <b>Extensions &gt; Extensions Manager</b>.</li>
+</ul>
+
+<h2 id="lsp">Completarea sau erorile nu apar</h2>
+<p>Pentru limbaj trebuie să fie instalat un <a href="/docs/code/language-servers/">server de limbaj</a>. Bara de stare îți spune când lipsește unul: alege <b>Module (Plugin-uri) &gt; Language Server &gt; Install for This Language</b> (și în paleta de comenzi) sau instalează-l singur și dă-i calea în <code>lsp.json</code> (<b>Module (Plugin-uri) &gt; Language Server &gt; Settings (lsp.json)</b>).</p>
+
+<h2 id="unsaved">Am închis NotepadEX și textul a dispărut</h2>
+<ul>
+<li>Cu <a href="/docs/files/sessions-and-backup/#snapshot">instantaneul sesiunii</a> activ (implicit), documentele nesalvate revin la următoarea pornire. Pornește NotepadEX normal, fără <code>-nosession</code>.</li>
+<li>Pentru un fișier salvat, <a href="/docs/files/local-history/">Fișier &gt; Local History</a> îi păstrează salvările anterioare.</li>
+<li>În aplicația web, textul se află în spațiul de stocare al browserului pentru site: trebuie folosite același browser și același profil, iar datele site-ului nu trebuie să fi fost șterse.</li>
+</ul>
+
+<h2 id="mcp">Claude nu se poate conecta</h2>
+<p>Vezi <a href="/docs/integrations/claude-mcp/#troubleshooting">Dacă nu se conectează</a>.</p>
+
+<h2 id="sync">Sincronizarea Dropbox se oprește</h2>
+<ul>
+<li>Deschide <b>Setări &gt; Dropbox Sync...</b>: afișează eventualele erori. <b>Sync now</b> încearcă din nou imediat.</li>
+<li>Dacă Dropbox nu te lasă să conectezi contul, <a href="/docs/sync/own-dropbox-app/">folosește propria aplicație Dropbox</a>.</li>
+<li>O filă numită <b>(conflicted copy)</b> înseamnă că un document a fost editat pe două dispozitive în același timp; vezi <a href="/docs/sync/dropbox-sync/#conflicts">Editări pe două dispozitive</a>.</li>
+</ul>

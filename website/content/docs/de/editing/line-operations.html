@@ -1,0 +1,66 @@
+<!--
+title: Zeilenoperationen und Textwerkzeuge
+nav: Zeilenoperationen
+seo: Zeilen sortieren, duplizieren und verbinden
+description: Die Textwerkzeuge im Menü Bearbeiten: Zeilen sortieren, entdoppeln, verschieben und verbinden, Schreibweise ändern, auskommentieren, Hashes bilden.
+-->
+<p>Das Menü Bearbeiten enthält die Werkzeuge, die Text in größerem Umfang ändern. Die meisten wirken auf die ausgewählten Zeilen oder, wenn nichts ausgewählt ist, auf das ganze Dokument. Jede Änderung ist ein Schritt von <b>Rückgängig</b> (<kbd>Ctrl+Z</kbd>).</p>
+
+<h2>Zeilenoperationen</h2>
+<p><b>Bearbeiten &gt; Zeilenoperationen</b>:</p>
+<table>
+<thead><tr><th>Befehl</th><th>Tasten</th><th>Was er tut</th></tr></thead>
+<tbody>
+<tr><td>Zeile bzw. Markierung duplizieren</td><td><kbd>Ctrl+D</kbd></td><td>Kopiert die Zeile oder die Auswahl unter sich selbst</td></tr>
+<tr><td>Zeile nach oben / nach unten verschieben</td><td><kbd>Ctrl+Shift+Up</kbd> / <kbd>Down</kbd></td><td>Verschiebt die Zeile oder die ausgewählten Zeilen</td></tr>
+<tr><td>Zeile am Fensterrand teilen</td><td><kbd>Ctrl+I</kbd></td><td>Bricht die ausgewählten Zeilen an der Randlinie um, die unter <b>Optionen &gt; Ränder/Rahmen/Umrandung</b> eingestellt ist</td></tr>
+<tr><td>Zeilen zusammenfassen</td><td><kbd>Ctrl+J</kbd></td><td>Verbindet die ausgewählten Zeilen zu einer</td></tr>
+<tr><td>Leerzeile oberhalb / unter aktueller Zeile einfügen</td><td><kbd>Ctrl+Alt+Enter</kbd> / <kbd>Ctrl+Alt+Shift+Enter</kbd></td><td>Fügt eine leere Zeile ein, ohne Text zu verschieben</td></tr>
+<tr><td>Doppelte Zeilen löschen</td><td></td><td>Behält von jeder mehrfach vorkommenden Zeile die erste</td></tr>
+<tr><td>Aufeinanderfolgende Zeilenduplikate entfernen</td><td></td><td>Entfernt Wiederholungen, die direkt aufeinander folgen</td></tr>
+<tr><td>Leerzeilen löschen</td><td></td><td>Auch als Variante für Zeilen, die nur Leerzeichen und Tabulatoren enthalten</td></tr>
+<tr><td>Reihenfolge der Zeilen umkehren, Zeilen zufällig anordnen</td><td></td><td>Stellt die Zeilen auf den Kopf oder mischt sie</td></tr>
+<tr><td>Zeilen sortieren</td><td></td><td>Aufsteigend oder absteigend: lexikografisch, ohne Beachtung der Groß-/Kleinschreibung, nach Gebietsschema, als Ganzzahlen, als Dezimalzahlen mit Komma oder Punkt oder nach Länge</td></tr>
+</tbody>
+</table>
+<p>Bei einer Spaltenauswahl sortieren die Sortierbefehle die Zeilen nach dem Text innerhalb der Spalte.</p>
+
+<h2>Groß- und Kleinschreibung</h2>
+<p><b>Bearbeiten &gt; Groß-/Kleinschreibung</b>: GROSSBUCHSTABEN (<kbd>Ctrl+Shift+U</kbd>), kleinbuchstaben (<kbd>Ctrl+U</kbd>), Jedes Wort Groß (<kbd>Alt+U</kbd>), Satzanfang groß (<kbd>Ctrl+Alt+U</kbd>), uMKEHREN und zUfÄlLiG. Die <i>Misch</i>-Varianten ändern nur den ersten Buchstaben jedes Wortes oder Satzes und lassen die übrigen Buchstaben unverändert.</p>
+
+<h2>Kommentare</h2>
+<p><b>Bearbeiten &gt; Kommentare</b> verwendet die Kommentarzeichen der Sprache des Dokuments:</p>
+<ul>
+<li><b>Zeilenweise Auskommentierung umschalten</b> (<kbd>Ctrl+Q</kbd>) kommentiert die ausgewählten Zeilen aus oder hebt die Auskommentierung auf.</li>
+<li><b>Zeilen auskommentieren</b> (<kbd>Ctrl+K</kbd>) und <b>Auskommentierung der Zeilen aufheben</b> (<kbd>Ctrl+Shift+K</kbd>).</li>
+<li><b>Auswahl auskommentieren</b> (<kbd>Ctrl+Shift+Q</kbd>) schließt die Auswahl in einen Blockkommentar wie <code>/* */</code> ein, und <b>Auskommentierung der Auswahl aufheben</b> entfernt ihn.</li>
+</ul>
+
+<h2>Leerraum, Einrückung und Zeilenenden</h2>
+<ul>
+<li><b>Bearbeiten &gt; Nicht druckbare Zeichen</b>: Leerraum am Zeilenende, am Zeilenanfang oder an beiden kürzen, Zeilenenden in Leerzeichen umwandeln, Tabulatoren in Leerzeichen und Leerzeichen in Tabulatoren umwandeln (alle oder nur führende).</li>
+<li><b>Bearbeiten &gt; Einrückung</b>: Einzug der ausgewählten Zeilen vergrößern (<kbd>Tab</kbd>) oder verkleinern (<kbd>Shift+Tab</kbd>). Einzugsgröße sowie Tabulatoren oder Leerzeichen werden je Sprache unter <b>Optionen &gt; Einrückungen</b> festgelegt.</li>
+<li><b>Bearbeiten &gt; Format Zeilenende</b>: Windows (CR LF), Unix (LF) oder Macintosh (CR). Siehe <a href="/docs/editing/encodings-and-line-endings/">Codierungen und Zeilenenden</a>.</li>
+</ul>
+
+<h2>Einfügen und kopieren</h2>
+<ul>
+<li><b>Bearbeiten &gt; Einfügen &gt; Datum und Uhrzeit</b>: kurz, lang oder in dem Format, das Sie unter <b>Optionen &gt; Instanzen &amp; Datum</b> festlegen.</li>
+<li><b>Bearbeiten &gt; Kopiere in Zwischenablage</b>: den vollständigen Pfad der aktuellen Datei, ihren Namen oder ihren Ordner oder die Namen oder Pfade aller geöffneten Dateien.</li>
+<li><b>Bearbeiten &gt; Einfügen speziell</b>: die HTML- oder RTF-Form der Zwischenablage einfügen sowie Text mit NUL-Zeichen kopieren, ausschneiden oder einfügen.</li>
+<li><b>Bearbeiten &gt; Verlauf der Zwischenablage</b> öffnet ein Fenster mit den Texten, die Sie kopiert haben; doppelklicken Sie auf einen, um ihn einzufügen.</li>
+<li><b>Bearbeiten &gt; Zeichentabelle</b> öffnet die ASCII-Zeichentabelle; doppelklicken Sie auf ein Zeichen, um es einzufügen.</li>
+</ul>
+
+<h2>Mit der Auswahl</h2>
+<p><b>Bearbeiten &gt; Mit Auswahl</b> öffnet den ausgewählten Dateinamen oder seinen Ordner, sucht den ausgewählten Text im Web (<b>Optionen &gt; Suchmaschine</b> wählt die Website) oder schwärzt die Auswahl mit █-Zeichen (● mit <kbd>Shift</kbd>).</p>
+
+<h2>Schreibschutz</h2>
+<p><b>Bearbeiten &gt; Schreibschutz in NotepadEX</b> verhindert Änderungen am aktuellen Dokument oder an allen. <b>Schreibschutz-Attribut in Windows</b> setzt das Attribut der Datei auf dem Datenträger.</p>
+
+<h2>Hashes und Kodierungen</h2>
+<ul>
+<li><b>Werkzeuge &gt; MD5</b>, <b>SHA-1</b>, <b>SHA-256</b> und <b>SHA-512</b> berechnen den Hashwert eines eingegebenen Textes, von Dateien oder der Auswahl (in die Zwischenablage kopiert).</li>
+<li><b>Plugins &gt; MIME Tools</b> kodiert und dekodiert Base64, Quoted-printable und URLs und dekodiert SAML.</li>
+<li><b>Plugins &gt; Converter</b> wandelt ASCII in Hexadezimal und zurück um, und sein Conversion Panel zeigt einen Wert dezimal, hexadezimal, oktal, binär und als Zeichen.</li>
+</ul>

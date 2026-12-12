@@ -1,0 +1,36 @@
+<!--
+title: A NotepadEX-en kívül módosított fájlok és a fájlfelügyelet
+nav: Módosult fájlok és fájlfelügyelet
+seo: Módosult fájlok újratöltése, naplók követése
+description: Hogyan veszi észre a NotepadEX a más programok által módosított fájlokat, hogyan tölti újra őket, és hogyan követ egy növekvő naplófájlt a tail -f módjára.
+-->
+<p>Ha egy másik program módosít vagy töröl egy megnyitott fájlt, a NotepadEX észreveszi, és felajánlja az újratöltését. A folyamatosan növekvő naplófájlokhoz a <b>Nézet &gt; Fájlfelügyelet (tail -f)</b> a fájl végét követi, ahogy az íródik.</p>
+
+<h2>Ha egy fájl megváltozik a lemezen</h2>
+<p>Alapértelmezés szerint a NotepadEX rákérdez, mielőtt újratölt egy dokumentumot, amelynek a fájlja megváltozott:</p>
+<figure><img src="/docs-img/file-modified-prompt.webp" alt="Párbeszédablak, amely közli, hogy egy másik program módosította a fájlt, és megkérdezi, hogy újratöltse-e"><figcaption>Az újratöltési kérdés.</figcaption></figure>
+<p>Ha a fájlt törölték, ehelyett azt kérdezi meg, hogy a dokumentum maradjon-e a szerkesztőben. Ha megtartja, a mentés újra létrehozza a fájlt.</p>
+<p>Azt, hogy a NotepadEX hogyan figyeli a fájlokat, a <b>Beállítások &gt; Gépház &gt; Egyéb</b> oldalon, az <b>Automatikus fájlállapot-felismerés</b> résznél állíthatja be:</p>
+<table>
+<thead><tr><th>Beállítás</th><th>Mit csinál</th></tr></thead>
+<tbody>
+<tr><td>Az aktuális fájl(ok) kapcsán</td><td>Csak az éppen nézett dokumentumot ellenőrzi</td></tr>
+<tr><td>Minden megnyitott fájllal kapcsolatban</td><td>Minden megnyitott dokumentumot ellenőriz, a háttérben lévő füleken is</td></tr>
+<tr><td>Kikapcsolás</td><td>Soha nem ellenőriz</td></tr>
+<tr><td>Figyelmeztetés nélküli fájlfrissítés</td><td>A mentetlen módosítások nélküli dokumentumot kérdés nélkül újratölti</td></tr>
+<tr><td>Frissítés után utolsó sorhoz görgetés</td><td>Újratöltés után a fájl végét mutatja</td></tr>
+</tbody>
+</table>
+<figure><img src="/docs-img/prefs-misc.webp" alt="A Gépház Egyéb oldala az Automatikus fájlállapot-felismerés beállításaival és más beállításokkal"><figcaption>Gépház &gt; Egyéb.</figcaption></figure>
+<p>A mentetlen módosításokat tartalmazó dokumentumot soha nem tölti újra kérdés nélkül, mert az újratöltés elvetné a módosításait.</p>
+
+<h2>Naplófájl követése</h2>
+<figure><img src="/docs-img/monitoring.webp" alt="Egy naplófájl felügyeleti módban: a fülén a felügyelet ikonja, alul a legújabb sorok"><figcaption>A Nézet &gt; Fájlfelügyelet paranccsal követett naplófájl.</figcaption></figure>
+<ol class="steps" data-howto="Naplófájl követése a NotepadEX-ben">
+<li>Nyissa meg a naplófájlt.</li>
+<li>Válassza a <b>Nézet &gt; Fájlfelügyelet (tail -f)</b> parancsot, vagy kattintson a gombjára az eszköztáron.</li>
+<li>A dokumentum írásvédetté válik, és magától újratöltődik, valahányszor a fájl nő, az utolsó soron maradva.</li>
+<li>A leállításhoz válassza ismét a parancsot.</li>
+</ol>
+<p>A fájlfelügyelethez fájlba mentett dokumentum kell. Ha eleve követett fájllal szeretne indulni, futtassa a <code>notepadex -monitor app.log</code> parancsot.</p>
+<div class="callout"><p>A webalkalmazás csak a megnyitott fájl másolatát látja, a lemezen lévő fájlt nem, ezért sem a változásokat nem veszi észre, sem fájlfelügyeletet nem végez.</p></div>

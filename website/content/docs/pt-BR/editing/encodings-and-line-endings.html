@@ -1,0 +1,34 @@
+<!--
+title: Codificações e quebras de linha
+seo: Codificações e quebras de linha (UTF-8, CRLF)
+description: Como o NotepadEX lê e grava UTF-8, UTF-8 com BOM, UTF-16 e páginas de código antigas, e como ver e converter quebras de linha do Windows, Unix e Mac.
+-->
+<p>A barra de status mostra a codificação e a quebra de linha do documento atual, por exemplo <b>UTF-8</b> e <b>Windows (CR LF)</b>. O NotepadEX mantém as duas como estavam no arquivo, a menos que você as mude.</p>
+
+<h2>Codificações</h2>
+<p>O menu <b>Codificação</b> tem dois tipos de entradas, e a diferença importa:</p>
+<ul>
+<li><b>ANSI, UTF-8, UTF-8-BOM, UTF-16 BE BOM, UTF-16 LE BOM</b> e o submenu <b>Conjunto de caracteres</b> <i>leem o arquivo de novo</i> naquela codificação. Use-os quando um arquivo abriu com os caracteres errados, como <code>Ã©</code> em vez de <code>é</code>.</li>
+<li><b>Converter para ANSI, Converter para UTF-8</b> e as outras entradas <b>Converter para</b> <i>mantêm o texto</i> e mudam a codificação em que ele é salvo. Use-as para transformar um arquivo em UTF-8.</li>
+</ul>
+<p>O submenu <b>Conjunto de caracteres</b> lista as páginas de código antigas por região, como Windows-1250 para a Europa Central, Windows-1251 para o cirílico, Shift-JIS para o japonês, GB2312 e Big5 para o chinês, e as páginas de código OEM do DOS.</p>
+<p>Novos documentos usam a codificação definida em <b>Preferências &gt; Novo documento</b>, UTF-8 por padrão. Na mesma página, <b>Aplicar ao abrir arquivos ANSI</b> trata arquivos sem caracteres especiais como UTF-8.</p>
+<div class="callout"><p>O NotepadEX reconhece com segurança UTF-8, UTF-16 e arquivos com marca de ordem de bytes (BOM). Adivinhar qual página de código antiga um arquivo velho usa é mais difícil; se os caracteres parecerem errados, escolha a certa em <b>Codificação &gt; Conjunto de caracteres</b>.</p></div>
+
+<h2>Quebras de linha</h2>
+<table>
+<thead><tr><th>Nome</th><th>Caracteres</th><th>Usada por</th></tr></thead>
+<tbody>
+<tr><td>Windows (CR LF)</td><td><code>\r\n</code></td><td>Arquivos do Windows</td></tr>
+<tr><td>Unix (LF)</td><td><code>\n</code></td><td>Linux, macOS e a maior parte do código-fonte</td></tr>
+<tr><td>Macintosh (CR)</td><td><code>\r</code></td><td>Mac OS clássico, antes de 2001</td></tr>
+</tbody>
+</table>
+<p>Para converter um documento, use <b>Editar &gt; Conversão final de linha</b>. Novos documentos usam a quebra de linha definida em <b>Preferências &gt; Novo documento</b>.</p>
+<p>Para ver as quebras de linha, use <b>Visualizar &gt; Mostrar Símbolo &gt; Exibir final de linha</b>: CR e LF aparecem como pequenos rótulos no fim de cada linha.</p>
+
+<h2>Arquivos com quebras de linha misturadas</h2>
+<p>Um arquivo pode conter mais de um tipo de quebra de linha, por exemplo depois de copiar texto entre sistemas. <b>Editar &gt; Conversão final de linha</b> deixa todas iguais. Pesquise <code>\r\n</code> ou <code>\n</code> no modo <b>Estendida</b> para encontrá-las.</p>
+
+<h2>Arquivos grandes</h2>
+<p><b>Preferências &gt; Desempenho</b> define um tamanho acima do qual um arquivo é considerado grande: o NotepadEX então desativa os recursos que custam tempo em arquivos grandes, como o realce de sintaxe, o destaque inteligente, a correspondência de chaves e a quebra automática de linhas, para que um log de centenas de megabytes ainda abra e role rápido.</p>

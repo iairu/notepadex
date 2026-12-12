@@ -1,0 +1,41 @@
+<!--
+title: Terminal
+seo: Terminal tích hợp trong NotepadEX
+description: Mở shell ngay dưới trình soạn thảo NotepadEX: PowerShell, bash, zsh hoặc bản phân phối WSL trong terminal thật, có màu, chương trình toàn màn hình và thẻ.
+-->
+<p><b>Xem &gt; Terminal &gt; Show Terminal</b> mở shell của bạn trong một bảng bên dưới trình soạn thảo, giống như trong Zed và VS Code. Đây là một terminal thật (ConPTY trên Windows, pseudo-terminal trên macOS và Linux), nên màu sắc, dấu nhắc, <code>vim</code>, <code>htop</code> và các chương trình toàn màn hình khác đều hoạt động, có cả lịch sử cuộn.</p>
+<figure><img src="/docs-img/terminal.webp" alt="Bảng terminal bên dưới trình soạn thảo đang chạy ls với đầu ra có màu trong một thư mục dự án, cùng bảng Git và bản xem trước Markdown bên cạnh trình soạn thảo"><figcaption>Bảng terminal, neo ở dưới cùng.</figcaption></figure>
+
+<h2>Mở một terminal</h2>
+<table>
+<thead><tr><th>Lệnh (Xem &gt; Terminal)</th><th>Mở ra gì</th></tr></thead>
+<tbody>
+<tr><td>Show Terminal</td><td>Hiện hoặc ẩn bảng, với một shell trong thư mục không gian làm việc</td></tr>
+<tr><td>New Terminal</td><td>Thêm một shell, trong một thẻ của bảng</td></tr>
+<tr><td>Terminal in Document's Folder</td><td>Một shell trong thư mục của tệp hiện tại</td></tr>
+<tr><td>New WSL Terminal</td><td>Shell của bản phân phối WSL mặc định (Windows); bảng lệnh liệt kê một mục cho mỗi bản phân phối đã cài</td></tr>
+<tr><td>Run Selection in Terminal</td><td>Gửi văn bản đang chọn, hoặc dòng hiện tại, tới shell</td></tr>
+</tbody>
+</table>
+<p>Trong bảng Thư mục như là không gian làm việc, nhấp chuột phải vào một thư mục và chọn <b>Open Terminal Here</b>. Theo mặc định, không lệnh nào trong số này có phím tắt; hãy gán phím cho chúng trong <a href="/docs/customize/keyboard-shortcuts/">Thiết đặt &gt; Ánh xạ phím tắt</a>, hoặc dùng bảng lệnh (<code>terminal</code>).</p>
+
+<h2>Shell nào</h2>
+<div class="os">
+<div data-os="windows">
+<p>PowerShell. Một thư mục nằm trong bản phân phối WSL, chẳng hạn <code>\\wsl.localhost\Ubuntu\home\you</code>, sẽ mở shell của bản phân phối đó. Xem <a href="/docs/code/wsl/">WSL</a>.</p>
+</div><!-- /panel -->
+<div data-os="mac,linux" data-label="macOS và Linux">
+<p>Shell đăng nhập của bạn, lấy từ biến môi trường <code>SHELL</code>, chẳng hạn zsh hoặc bash.</p>
+</div><!-- /panel -->
+<div data-os="web">
+<p>Ứng dụng web không có terminal: trình duyệt không thể khởi động shell.</p>
+</div><!-- /panel -->
+</div><!-- /os -->
+
+<h2>Sử dụng</h2>
+<ul>
+<li>Phần đầu của bảng có <b>Copy</b> và <b>New</b>; chọn văn bản bằng chuột để sao chép.</li>
+<li>Phím bấm được gửi tới shell khi terminal đang có tiêu điểm, nên <kbd>Ctrl+C</kbd> sẽ dừng chương trình ở đó. Nhấp vào trình soạn thảo để gõ lại vào tài liệu.</li>
+<li>Bảng có thể neo ở bất kỳ cạnh nào hoặc nổi tự do, như các bảng khác: kéo thanh tiêu đề của nó, hoặc dùng menu ▾ của nó.</li>
+<li><a href="/docs/code/tasks/">Tác vụ</a> chạy trong terminal riêng, bên cạnh các shell của bạn.</li>
+</ul>

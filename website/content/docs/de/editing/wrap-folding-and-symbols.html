@@ -1,0 +1,63 @@
+<!--
+title: Zeilenumbruch, Faltung und Anzeige
+nav: Umbruch, Faltung und Symbole
+seo: Zeilenumbruch, Code-Faltung und Symbole anzeigen
+description: Lange Zeilen umbrechen, Code falten, Leerzeichen, Tabs und Zeilenenden anzeigen, zoomen und Vollbild, Post-it oder ablenkungsfreien Modus nutzen.
+-->
+<p>Diese Einstellungen ändern, wie ein Dokument angezeigt wird, nicht seinen Text: lange Zeilen umbrechen, Blöcke wegfalten, unsichtbare Zeichen anzeigen und das Fenster an die Arbeit anpassen.</p>
+
+<h2>Zeilenumbruch</h2>
+<p><b>Ansicht &gt; Automatischer Zeilenumbruch</b> oder die Umbruch-Schaltfläche in der Symbolleiste bricht Zeilen, die breiter als das Fenster sind, am Fensterrand um. Die Datei wird nicht verändert: Die Zeilennummern bleiben gleich, und eine lange Zeile belegt auf dem Bildschirm einfach mehrere Reihen.</p>
+<ul>
+<li><b>Optionen &gt; Bearbeiten 1 &gt; Zeilenumbruch</b> legt fest, wo umgebrochene Reihen beginnen: am linken Rand (<b>Standard</b>), unter dem Textanfang (<b>Ausgerichtet</b>) oder eine Einrückung weiter (<b>Eingerückt</b>).</li>
+<li><b>Ansicht &gt; Symbole anzeigen &gt; Symbol bei automatischem Umbruch</b> markiert die Reihen, die eine Zeile fortsetzen.</li>
+<li><b>Optionen &gt; Bearbeiten 1 &gt; Enable word wrap by default for each document</b> schaltet ihn für jeden neuen Tab ein.</li>
+</ul>
+<p>Um Zeilen in der Datei selbst umzubrechen, wählen Sie sie aus und verwenden Sie <b>Bearbeiten &gt; Zeilenoperationen &gt; Zeile am Fensterrand teilen</b> (<kbd>Ctrl+I</kbd>).</p>
+<figure><img src="/docs-img/word-wrap.webp" alt="Ein Dokument, dessen langer Absatz und langer Funktionsaufruf am Fensterrand umgebrochen sind, mit eingerückten umgebrochenen Reihen"><figcaption>Zeilenumbruch mit der Einstellung Eingerückt.</figcaption></figure>
+
+<h2 id="show-symbol">Leerzeichen, Tabulatoren und Zeilenenden anzeigen</h2>
+<p><b>Ansicht &gt; Symbole anzeigen</b>:</p>
+<ul>
+<li><b>Leerzeichen und Tabulatoren anzeigen</b>: Punkte für Leerzeichen und Pfeile für Tabulatoren.</li>
+<li><b>Zeilenende anzeigen</b>: CR und LF am Ende jeder Zeile.</li>
+<li><b>Nicht druckbare Zeichen anzeigen</b> und <b>Steuerzeichen &amp; Unicode EOL anzeigen</b>: unsichtbare Zeichen wie das Leerzeichen ohne Breite und Steuercodes, als Beschriftungen.</li>
+<li><b>Alle Zeichen anzeigen</b>: all das auf einmal.</li>
+<li><b>Einrückung anzeigen</b>: dünne senkrechte Linien auf jeder Einrückungsebene.</li>
+<li><b>Symbol bei automatischem Umbruch</b>: die Markierung am Ende umgebrochener Reihen.</li>
+</ul>
+<p><b>Optionen &gt; Bearbeiten 2</b> legt fest, wie Leerzeichen aussehen und welche nicht druckbaren Zeichen angezeigt werden, als Beschriftung oder als Code.</p>
+
+<h2>Code-Faltung</h2>
+<p>Der Faltungsrand links vom Text hat am Anfang jedes Blocks ein Kästchen: eine Funktion, ein Klammerpaar, ein HTML-Element oder ein eingerückter Abschnitt. Klicken Sie darauf, um den Block zu einer Zeile zusammenzufalten, und erneut, um ihn aufzuklappen.</p>
+<table>
+<thead><tr><th>Befehl (Menü Ansicht)</th><th>Tasten</th></tr></thead>
+<tbody>
+<tr><td>Alles einklappen / Alles aufklappen</td><td><kbd>Alt+0</kbd> / <kbd>Alt+Shift+0</kbd></td></tr>
+<tr><td>Textblock schließen / Textblock öffnen</td><td><kbd>Ctrl+Alt+F</kbd> / <kbd>Ctrl+Alt+Shift+F</kbd></td></tr>
+<tr><td>Ebene 1 bis 8 einklappen</td><td><kbd>Alt+1</kbd> bis <kbd>Alt+8</kbd></td></tr>
+<tr><td>Ebene 1 bis 8 aufklappen</td><td><kbd>Alt+Shift+1</kbd> bis <kbd>Alt+Shift+8</kbd></td></tr>
+</tbody>
+</table>
+<p>Faltungen ergeben sich aus Klammern in C-ähnlichen Sprachen, aus Tags in HTML und XML, aus den Faltungswörtern einer <a href="/docs/code/user-defined-languages/">benutzerdefinierten Sprache</a>, aus der Einrückung in Python und YAML und, wenn einer läuft, aus dem Language Server. <b>Optionen &gt; Ränder/Rahmen/Umrandung &gt; Faltungsstil am Rand</b> wählt das Aussehen der Kästchen: einfach, Pfeil, Kreisbaum oder Kastenbaum.</p>
+
+<h2>Zoom</h2>
+<p><kbd>Ctrl</kbd> mit dem Mausrad, <kbd>Ctrl+Plus</kbd> und <kbd>Ctrl+Minus</kbd> vergrößern und verkleinern den Text; <kbd>Ctrl+0</kbd> (<b>Ansicht &gt; Zoom &gt; Standardgröße</b>) stellt ihn zurück. <b>Zwischen Ansichten synchronisieren</b> zoomt beide Ansichten gemeinsam. Die Grundgröße des Textes ist die Schriftgröße von <b>Standardschrift</b> im <a href="/docs/customize/dark-mode-and-styles/">Stil-Konfigurator</a>.</p>
+
+<h2>Fenstermodi</h2>
+<table>
+<thead><tr><th>Modus</th><th>Tasten</th><th>Was er tut</th></tr></thead>
+<tbody>
+<tr><td>Vollbild</td><td><kbd>F11</kbd></td><td>Füllt den Bildschirm und blendet die Titelleiste aus</td></tr>
+<tr><td>Post-it</td><td><kbd>F12</kbd></td><td>Blendet Titelleiste, Menü, Symbolleiste, Tableiste und Statusleiste aus: Nur der Text bleibt, wie auf einem Haftzettel</td></tr>
+<tr><td>Ablenkungsfreier Modus</td><td></td><td>Vollbild mit dem Text in einer Spalte in der Mitte; die Breite wird unter <b>Optionen &gt; Ränder/Rahmen/Umrandung &gt; Freiraum/Einrückung</b> festgelegt</td></tr>
+<tr><td>Immer im Vordergrund halten</td><td></td><td>Hält NotepadEX über anderen Fenstern</td></tr>
+</tbody>
+</table>
+<p>Drücken Sie dieselbe Taste oder im ablenkungsfreien Modus <kbd>Esc</kbd>, um zurückzukehren.</p>
+
+<h2>Miniaturansicht und Datei-Info</h2>
+<p><b>Ansicht &gt; Miniaturansicht</b> zeigt das ganze Dokument verkleinert neben dem Text, mit umrandetem sichtbaren Teil; klicken oder ziehen Sie darin, um zu scrollen. <b>Ansicht &gt; Datei-Info</b> zählt Zeichen, Wörter, Zeilen und Bytes des Dokuments und der Auswahl.</p>
+
+<h2>Text von rechts nach links</h2>
+<p><b>Ansicht &gt; Schreibrichtung von rechts nach links</b> (<kbd>Ctrl+Alt+R</kbd>) und <b>von links nach rechts</b> (<kbd>Ctrl+Alt+L</kbd>) legen die Schreibrichtung des Dokuments fest. Arabische und hebräische Buchstaben werden angezeigt, ihre Formung ist aber noch nicht vollständig.</p>

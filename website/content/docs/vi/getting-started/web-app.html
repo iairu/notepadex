@@ -1,0 +1,50 @@
+<!--
+title: Ứng dụng web
+seo: Ứng dụng web NotepadEX: ngay trong trình duyệt
+description: Dùng NotepadEX trong trình duyệt tại notepadex.com/app, cài lên máy tính hoặc điện thoại, làm việc ngoại tuyến, và xem những gì khác với bản máy tính.
+-->
+<p>Ứng dụng web NotepadEX chính là chương trình máy tính được biên dịch sang WebAssembly. Nó có cùng các menu, hộp thoại, phím tắt, tô sáng cú pháp, tìm kiếm, vĩ lệnh, chủ đề và bảng lệnh, và chạy hoàn toàn trong trình duyệt của bạn: văn bản của bạn không được gửi tới máy chủ nào. Hãy mở nó tại <a href="/app/">notepadex.com/app</a>.</p>
+<figure><img src="/docs-img/web-app-desktop.webp" alt="Bốn khung nhìn của ứng dụng web NotepadEX trong trình duyệt máy tính: trình soạn thảo, menu Tệp, hộp thoại Tìm và cửa sổ Sở thích"><figcaption>Ứng dụng web trong trình duyệt máy tính, với cùng các hộp thoại như chương trình máy tính.</figcaption></figure>
+
+<h2>Cài đặt như một ứng dụng</h2>
+<p>Khi cài đặt, ứng dụng web có cửa sổ và biểu tượng riêng, và mở ra mà không có thanh địa chỉ của trình duyệt. Ứng dụng cũng hoạt động ngoại tuyến sau lần truy cập đầu tiên.</p>
+<div class="os">
+<div data-os="windows,linux" data-label="Windows và Linux">
+<p>Trong Chrome hoặc Edge, mở <a href="/app/">notepadex.com/app</a> và nhấp vào biểu tượng cài đặt ở đầu bên phải thanh địa chỉ, hoặc dùng menu trình duyệt: <b>Truyền, lưu và chia sẻ &gt; Cài đặt trang dưới dạng ứng dụng</b> trong Chrome, <b>Ứng dụng &gt; Cài đặt trang web này dưới dạng ứng dụng</b> trong Edge.</p>
+<p>Ứng dụng đã cài có thể được chọn trong <b>Mở bằng</b> cho các tệp văn bản như .txt, .md, .json và tệp mã nguồn.</p>
+</div><!-- /panel -->
+<div data-os="mac">
+<p>Trong Safari, mở <a href="/app/">notepadex.com/app</a> và chọn <b>Tệp &gt; Thêm vào Dock</b>. Trong Chrome, dùng biểu tượng cài đặt trên thanh địa chỉ.</p>
+</div><!-- /panel -->
+<div data-os="web" data-label="iPhone, iPad và Android">
+<p><b>iPhone và iPad:</b> mở trang trong Safari, chạm vào nút Chia sẻ, rồi chọn <b>Thêm vào MH chính</b>.</p>
+<p><b>Android:</b> mở trang trong Chrome, chạm vào menu, rồi chọn <b>Thêm vào màn hình chính</b> hoặc <b>Cài đặt ứng dụng</b>.</p>
+<figure><img src="/docs-img/web-app-phone.webp" alt="Ba ảnh chụp màn hình ứng dụng web NotepadEX trên điện thoại ở chế độ ngang: một tài liệu dài, số dòng và menu Thiết đặt"><figcaption>Trên điện thoại, các menu, thanh công cụ và trình soạn thảo co giãn theo màn hình.</figcaption></figure>
+</div><!-- /panel -->
+</div><!-- /os -->
+
+<h2>Mở và lưu tệp</h2>
+<p>Một trang web không thể tự đọc hoặc ghi các thư mục của bạn. Trong ứng dụng web:</p>
+<ul>
+<li><b>Tệp &gt; Mở</b> hiển thị hộp chọn tệp của trình duyệt và đọc các tệp được chọn vào ứng dụng. Bạn cũng có thể thả tệp vào trang.</li>
+<li><b>Tệp &gt; Lưu</b> tải tệp xuống. Trong ứng dụng trên màn hình chính của iPhone hoặc iPad, lệnh này mở bảng chia sẻ, nơi <b>Lưu vào Tệp</b> đưa tệp vào một thư mục hoặc iCloud Drive.</li>
+<li>Các tài liệu đang mở, dù đã lưu hay chưa, được giữ trong bộ nhớ của trình duyệt và trở lại ở lần truy cập sau.</li>
+</ul>
+<div class="callout warn"><p><b>Bộ nhớ trình duyệt có thể bị xóa.</b> Xóa dữ liệu của trang web, hoặc dùng cửa sổ riêng tư, sẽ làm mất các tài liệu được giữ ở đó. Hãy lưu những tài liệu bạn cần, hoặc bật <a href="/docs/sync/dropbox-sync/">đồng bộ Dropbox</a> để có chúng trên mọi thiết bị.</p></div>
+
+<h2>Những gì ứng dụng web không có</h2>
+<p>Một số tính năng cần một máy tính thật bên dưới, nên chỉ có trong chương trình máy tính:</p>
+<ul>
+<li>terminal, tác vụ và trình gỡ lỗi;</li>
+<li>máy chủ ngôn ngữ, git, trình định dạng mã và lịch sử cục bộ;</li>
+<li>trình cắm Notepad++ và tiện ích mở rộng có chạy mã;</li>
+<li>nhiều cửa sổ, biểu tượng ở khay hệ thống và giám sát tệp;</li>
+<li>máy chủ MCP cho trợ lý AI.</li>
+</ul>
+<p>Trình xem ảnh mở được tệp PNG, BMP và ICO trong trình duyệt. Mọi thứ khác, bao gồm trình xem PDF, xem trước Markdown, so sánh (trừ so sánh với commit gần nhất), vĩ lệnh, Ngôn ngữ người dùng tự định nghĩa, Cấu hình kiểu dáng, Trình ánh xạ phím tắt và đồng bộ Dropbox, đều hoạt động như nhau.</p>
+
+<h2>Cập nhật</h2>
+<p>Ứng dụng web luôn phục vụ bản phát hành mới nhất. Hãy tải lại trang, hoặc đóng rồi mở lại ứng dụng đã cài, để nạp phiên bản mới; bản sao dùng khi ngoại tuyến cũng được thay thế cùng lúc.</p>
+
+<h2>Tự lưu trữ</h2>
+<p>Mỗi bản phát hành đều có <b>Ứng dụng web (.zip)</b> trên <a href="/downloads/">trang tải về</a>: các tệp tĩnh để đặt lên bất kỳ máy chủ web nào, chẳng hạn trong mạng nội bộ của công ty. Hãy phục vụ chúng qua HTTPS để bản sao ngoại tuyến và tính năng cài đặt hoạt động.</p>

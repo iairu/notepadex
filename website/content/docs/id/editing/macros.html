@@ -1,0 +1,33 @@
+<!--
+title: Makro
+seo: Merekam, menyimpan, dan menjalankan makro
+description: Rekam ketikan dan perintah sebagai makro di NotepadEX, putar ulang, jalankan berkali-kali atau hingga akhir berkas, dan simpan dengan pintasan.
+-->
+<p>Makro merekam apa yang Anda lakukan di editor, yaitu teks yang Anda ketik, tombol yang Anda tekan, aksi papan klip, dan perintah menu, lalu memutarnya ulang di dokumen saat ini. Makro adalah cara tercepat untuk mengulang suntingan yang terlalu tidak beraturan untuk <a href="/docs/search/find-and-replace/">cari dan ganti</a>.</p>
+
+<h2>Merekam dan memutar ulang</h2>
+<ol class="steps" data-howto="Merekam dan memutar makro di NotepadEX">
+<li>Letakkan kursor di tempat suntingan dimulai, misalnya di awal baris.</li>
+<li>Pilih <b>Makro &gt; Mulai Merekam</b>, atau tekan <kbd>Ctrl+Shift+R</kbd>. Tombol rekam di bilah alat berubah merah.</li>
+<li>Lakukan suntingannya sekali. Akhiri dengan kursor di tempat pengulangan berikutnya harus dimulai, misalnya di awal baris berikutnya (<kbd>Home</kbd>, <kbd>Down</kbd>).</li>
+<li>Pilih <b>Makro &gt; Berhenti Merekam</b>, atau tekan <kbd>Ctrl+Shift+R</kbd> lagi.</li>
+<li>Pilih <b>Makro &gt; Putar</b>, atau tombol putar di bilah alat, untuk menjalankannya sekali.</li>
+</ol>
+<div class="callout"><p><kbd>Ctrl+Shift+P</kbd>, tombol Putar di Notepad++, membuka palet perintah di NotepadEX. Gunakan menu atau tombol di bilah alat, atau matikan palet di <b>Preferensi &gt; Title Bar</b> agar tombol itu kembali ke Putar.</p></div>
+<figure><img src="/docs-img/macro-save.webp" alt="Menu Makro dengan Mulai Merekam, Berhenti Merekam, Putar, Simpan Rekaman Makro, dan Jalankan Makro Beberapa Kali, di atas dialog Pintasan untuk memberi makro nama Bullet list dengan kotak Ctrl, Alt, dan Shift"><figcaption>Menu Makro, dan dialog yang menyimpan makro dengan nama dan pintasan.</figcaption></figure>
+
+<h2>Menjalankan makro berkali-kali</h2>
+<p><b>Makro &gt; Jalankan Makro Beberapa Kali</b> memilih sebuah makro dan menjalankannya sejumlah kali, atau <b>hingga akhir berkas</b>, cara yang lazim untuk menerapkan suntingan baris ke setiap baris di bawah kursor.</p>
+<figure><img src="/docs-img/macro-run.webp" alt="Daftar buah yang setiap barisnya diberi butir oleh makro rekaman setelah dijalankan hingga akhir berkas"><figcaption>Makro yang menambahkan butir, dijalankan hingga akhir berkas.</figcaption></figure>
+
+<h2>Menyimpan makro</h2>
+<p><b>Makro &gt; Simpan Rekaman Makro</b> meminta nama dan, bila Anda mau, sebuah pintasan. Makro tersimpan tercantum di bagian bawah menu Makro dan di <a href="/docs/customize/title-bar-and-palette/">palet perintah</a>, dan disimpan di <code>shortcuts.xml</code> dalam folder pengaturan, dengan format yang sama seperti Notepad++, sehingga makro yang disalin dari Notepad++ juga berfungsi.</p>
+<p>Untuk mengganti nama makro, mengubah pintasannya, atau menghapusnya, buka <b>Pengaturan &gt; Peta Pintasan</b> dan tab <b>Makro</b>-nya, atau pilih <b>Ubah Pintasan/Hapus Makro</b> di bagian bawah menu Makro.</p>
+
+<h2>Apa yang bisa direkam makro</h2>
+<ul>
+<li>Mengetik, menghapus, memindahkan kursor, dan memilih, dengan keyboard.</li>
+<li>Potong, salin, dan tempel.</li>
+<li>Perintah menu, seperti operasi baris atau konversi huruf besar/kecil.</li>
+</ul>
+<p>Klik mouse di dalam teks dan opsi yang diketik di dialog, seperti Temukan dan Ganti, tidak direkam: bergeraklah dengan keyboard selama merekam, dan gunakan <b>Cari &gt; Temukan Selanjutnya</b> (<kbd>F3</kbd>) untuk mengulang pencarian yang sudah Anda siapkan sebelum merekam.</p>

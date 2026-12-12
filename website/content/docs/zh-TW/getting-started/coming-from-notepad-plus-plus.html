@@ -1,0 +1,53 @@
+<!--
+title: 從 Notepad++ 轉換過來
+seo: 從 Notepad++ 改用 NotepadEX
+description: 從 Notepad++ 換到 NotepadEX 時哪些地方不變、NotepadEX 新增了什麼、如何帶走你的主題、巨集和自訂程式語言，以及有哪些差異。
+-->
+<p>NotepadEX 最初是把 Notepad++ 移植到 Rust 的專案：每個選單項目、每個對話方塊、每一頁偏好設定，都是以 Notepad++ 自己的資源檔建構而成，因此各項控制項都在你記得的位置。如果你熟悉 Notepad++，那你已經懂得大部分的 NotepadEX 了。</p>
+
+<h2>哪些地方不變</h2>
+<ul>
+<li><b>選單與快速鍵。</b>檔案、編輯、搜尋、檢視、編碼、語言、設定、工具、巨集、執行、外掛和視窗等選單都有相同的項目和相同的預設按鍵。</li>
+<li><b>對話方塊。</b>尋找、取代、在檔案中尋找、標記、縱向編輯器、偏好設定、樣式設定、快速鍵對映表，以及自訂程式語言對話方塊。</li>
+<li><b>檔案。</b><code>config.xml</code>、<code>shortcuts.xml</code>、<code>stylers.xml</code> 與主題、<code>langs.xml</code>、<code>userDefineLangs</code> 以及工作階段檔案都採用 Notepad++ 的格式。</li>
+<li><b>語言。</b>Notepad++ 的所有程式語言，以及它的介面翻譯（約 90 種）。</li>
+<li><b>命令列。</b>Notepad++ 的每一個參數，例如 <code>-n</code>、<code>-l</code>、<code>-ro</code>、<code>-multiInst</code> 和 <code>-settingsDir</code>。請參閱<a href="/docs/getting-started/command-line/">命令列</a>。</li>
+<li><b>外掛。</b>在 Windows 上可以載入 Notepad++ 外掛 DLL，並用外掛管理來安裝。請參閱 <a href="/docs/extensions/notepad-plus-plus-plugins/">Notepad++ 外掛</a>。</li>
+</ul>
+
+<h2>NotepadEX 新增的功能</h2>
+<table>
+<thead><tr><th>功能</th><th>位置</th></tr></thead>
+<tbody>
+<tr><td>macOS、Linux 和網頁版</td><td><a href="/docs/getting-started/install/">安裝</a>、<a href="/docs/getting-started/web-app/">網頁版</a></td></tr>
+<tr><td>也能找到每一項設定的命令選擇區</td><td><kbd>Ctrl+Shift+P</kbd>、<a href="/docs/customize/title-bar-and-palette/">標題列與命令選擇區</a></td></tr>
+<tr><td>語言伺服器：自動完成、懸停資訊、跳至定義、重新命名、診斷</td><td><a href="/docs/code/language-servers/">語言伺服器</a></td></tr>
+<tr><td>Tree-sitter 語法醒目提示與大綱、導覽路徑</td><td><a href="/docs/code/syntax-highlighting/">語法醒目提示</a>、<a href="/docs/code/outline-and-breadcrumbs/">大綱與導覽路徑</a></td></tr>
+<tr><td>終端機、工作與可執行項目、偵錯工具</td><td><a href="/docs/code/terminal/">終端機</a>、<a href="/docs/code/tasks/">工作</a>、<a href="/docs/code/debugger/">偵錯工具</a></td></tr>
+<tr><td>邊界中的 Git 標記與 Git 面板</td><td><a href="/docs/code/git/">Git</a></td></tr>
+<tr><td>並排比較，以及每次儲存的本機歷程記錄</td><td><a href="/docs/code/compare/">比較</a>、<a href="/docs/files/local-history/">本機歷程記錄</a></td></tr>
+<tr><td>圖片檢視器、PDF 檢視器和 Markdown 預覽</td><td><a href="/docs/files/image-and-pdf-viewers/">檢視器</a>、<a href="/docs/files/markdown-preview/">Markdown 預覽</a></td></tr>
+<tr><td>透過 Dropbox 同步開啟中的文件與工作階段</td><td><a href="/docs/sync/dropbox-sync/">Dropbox 同步</a></td></tr>
+<tr><td>供 Claude 和其他 AI 助理使用的 MCP 伺服器</td><td><a href="/docs/integrations/claude-mcp/">Claude 與 MCP</a></td></tr>
+<tr><td>Zed 擴充功能：主題、圖示主題、語言、語言伺服器、偵錯配接器</td><td><a href="/docs/extensions/zed-extensions/">Zed 擴充功能</a></td></tr>
+<tr><td>WSL 支援、在視窗間拖曳頁籤、面板可停駐在任何位置</td><td><a href="/docs/code/wsl/">WSL</a>、<a href="/docs/files/windows-and-tabs/">視窗與頁籤</a></td></tr>
+</tbody>
+</table>
+
+<h2>帶走你的 Notepad++ 設定</h2>
+<ol class="steps" data-howto="將你的 Notepad++ 設定移到 NotepadEX">
+<li><b>主題：</b>使用 <b>設定 &gt; 匯入 &gt; 匯入樣式主題</b> 並選取主題的 .xml 檔案，然後在 <b>設定 &gt; 樣式設定</b> 中選用它。</li>
+<li><b>自訂程式語言：</b>在 <b>語言 &gt; 自訂程式語言 &gt; 定義自訂程式語言</b> 中按一下 <b>匯入</b>，或把 .xml 檔案複製到 NotepadEX 設定資料夾中的 <code>userDefineLangs</code> 資料夾（<b>語言 &gt; 自訂程式語言 &gt; 開啟自訂程式語言資料夾</b>）。</li>
+<li><b>巨集與自訂指令：</b>在 NotepadEX 關閉的狀態下，把 Notepad++ 的 <code>shortcuts.xml</code>（位於 <code>%APPDATA%\Notepad++</code>）中的 <code>&lt;Macros&gt;</code> 和 <code>&lt;UserDefinedCommands&gt;</code> 區段複製到 NotepadEX 的 <code>shortcuts.xml</code> 中。</li>
+<li><b>外掛（Windows）：</b>從 <b>外掛 &gt; 外掛管理</b> 重新安裝，或使用 <b>設定 &gt; 匯入 &gt; 匯入外掛</b>。</li>
+</ol>
+
+<h2>有哪些不同</h2>
+<p>NotepadEX 是一個全新的程式，有些地方的運作方式和 Notepad++ 不同：</p>
+<ul>
+<li><b>正規表示式</b>使用 Rust 引擎，而不是 Boost。取代時可使用 Boost 的格式（<code>\U</code>、<code>\L</code>、<code>\E</code>、條件式），但有少數 Boost 專有的搜尋語法有所不同。請參閱<a href="/docs/search/regular-expressions/">正規表示式</a>。</li>
+<li><b>列印</b>會在你的瀏覽器中開啟列印頁面，而不是使用 Windows 的列印對話方塊。請參閱<a href="/docs/files/printing/">列印</a>。</li>
+<li><b>工作階段</b>會保存每份文件的文字、游標位置、編碼和換行格式，但目前還不會保存摺疊狀態、書籤或分割檢視。</li>
+<li><b>由右至左書寫和複雜文字</b>，例如阿拉伯文和印度系文字，目前還不支援字形組合。</li>
+</ul>
+<p><a href="/compare/">功能比較</a>列出了與 Notepad++ 和 Zed 相比仍有的每一項差距及其狀態。</p>

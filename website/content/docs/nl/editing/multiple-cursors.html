@@ -1,0 +1,42 @@
+<!--
+title: Meerdere cursors en kolombewerking
+nav: Meerdere cursors
+seo: Meerdere cursors en kolombewerking
+description: Bewerk veel plekken tegelijk in NotepadEX: cursors toevoegen met Ctrl+klik, elk voorkomen van een woord selecteren, kolomselecties en de Kolombewerker.
+-->
+<p>NotepadEX kan op veel plekken tegelijk typen, verwijderen en plakken. Er zijn drie manieren om meerdere cursors te krijgen: ze erbij klikken, de overeenkomsten van een woord selecteren, of een rechthoek tekst selecteren.</p>
+
+<h2>Cursors toevoegen met de muis</h2>
+<p>Houd <kbd>Ctrl</kbd> ingedrukt en klik om een cursor toe te voegen, of houd <kbd>Ctrl</kbd> ingedrukt en sleep om nog een selectie toe te voegen. Alles wat je typt, verwijdert of plakt, gebeurt dan bij elke cursor. Druk op <kbd>Esc</kbd> om terug te gaan naar één cursor.</p>
+<p>Hiervoor moet <b>Voorkeuren &gt; Bewerken 2 &gt; Meervoudig bewerken &gt; Meervoudig bewerken inschakelen</b> aan staan; dat is standaard zo.</p>
+
+<h2>Elk voorkomen van een woord selecteren</h2>
+<p>Zet de cursor op een woord of selecteer wat tekst, en gebruik dan <b>Bewerken &gt; ALLES multi-selecteren</b> om elk voorkomen in het document te selecteren, of <b>Bewerken &gt; Volgende multi-selecteren</b> om er telkens het volgende aan toe te voegen. Elk heeft vier varianten: hoofdletters en hele woorden negeren, alleen hoofdlettergevoelig, alleen hele woorden, en hoofdlettergevoelig en hele woorden.</p>
+<ul>
+<li><b>Laatst toegevoegde multi-selectie ongedaan maken</b> neemt de laatst toegevoegde overeenkomst terug.</li>
+<li><b>Huidige overslaan en naar volgende multi-selectie gaan</b> slaat een overeenkomst over die je niet wilt.</li>
+</ul>
+<p>Deze opdrachten hebben standaard geen toetsen. Geef ze de toetsen die je uit andere editors kent, zoals <kbd>Ctrl+D</kbd> of <kbd>Ctrl+Shift+L</kbd>, in <a href="/docs/customize/keyboard-shortcuts/">Instellingen &gt; Sneltoetsen-mapper</a>.</p>
+<figure><img src="/docs-img/multi-select-all.webp" alt="Een Rust-bestand waarin elk voorkomen van het woord item tegelijk is geselecteerd na ALLES multi-selecteren"><figcaption>ALLES multi-selecteren selecteert elke <code>item</code>; typen vervangt ze allemaal.</figcaption></figure>
+
+<h2>Kolomselectie (rechthoekig)</h2>
+<ul>
+<li>Houd <kbd>Alt</kbd> ingedrukt en sleep met de muis, of houd <kbd>Alt+Shift</kbd> ingedrukt en gebruik de pijltoetsen.</li>
+<li><b>Bewerken &gt; Selectie in kolommodus starten/stoppen</b> (<kbd>Alt+Shift+B</kbd>) markeert één hoek, en daarna de andere hoek nadat je de cursor hebt verplaatst.</li>
+<li>Typen in een kolomselectie typt op elke regel; een lege kolomselectie werkt als een kolom cursors.</li>
+</ul>
+<figure><img src="/docs-img/column-typing.webp" alt="Een kolom cursors aan het begin van vijf regels, waarbij het typen van twee schuine strepen ze allemaal tegelijk als commentaar markeert"><figcaption>Door <code>//</code> in een kolomselectie te typen, worden vijf regels tegelijk commentaar.</figcaption></figure>
+
+<h2>De Kolombewerker</h2>
+<p><b>Bewerken &gt; Kolombewerker</b> (<kbd>Alt+C</kbd>) vult een kolomselectie, of elke regel vanaf de cursor naar beneden, met tekst of met getallen:</p>
+<ul>
+<li><b>Tekst invoegen</b> zet dezelfde tekst op elke regel.</li>
+<li><b>Nummer invoegen</b> telt op: stel het beginnummer in, de verhoging en hoe vaak elk getal wordt herhaald, decimaal, hexadecimaal, octaal of binair, met voorloopnullen of -spaties.</li>
+</ul>
+<figure><img src="/docs-img/column-editor.webp" alt="Het dialoogvenster Kolom-/multi-selectiebewerker met Nummer invoegen gekozen, de notatie op decimaal en velden voor beginnummer, verhoging, herhaling en voorloop"><figcaption>De Kolombewerker.</figcaption></figure>
+
+<h2>Tips</h2>
+<ul>
+<li><kbd>Home</kbd> en <kbd>End</kbd> verplaatsen elke cursor naar het begin of einde van zijn eigen regel.</li>
+<li>Om tekst te wijzigen in elke regel die aan een patroon voldoet, is <a href="/docs/search/find-and-replace/">Vervangen</a> met een <a href="/docs/search/regular-expressions/">reguliere expressie</a> vaak sneller.</li>
+</ul>

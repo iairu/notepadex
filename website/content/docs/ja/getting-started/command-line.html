@@ -1,0 +1,83 @@
+<!--
+title: コマンドライン
+seo: コマンドライン: notepadex コマンド
+description: ターミナルから NotepadEX を起動する: 指定した行でファイルを開く、2 つのファイルを比較する、言語を選ぶ、フォルダーを開く、Notepad++ のすべてのスイッチを使う。
+-->
+<p>NotepadEX は Notepad++ と同じコマンドラインスイッチに加えて、独自のスイッチもいくつか受け付けます。<b>? &gt; コマンドライン引数</b> で、プログラム内に完全な一覧が表示されます。</p>
+<figure><img src="/docs-img/cmdline-switches.webp" alt="コマンドラインから Rust ファイルを指定の行で開いた NotepadEX。タイトルバーに -titleAdd で追加したテキストが表示されている"><figcaption><code>-n15</code> で 15 行目を開いたファイルと、タイトルバーの <code>-titleAdd</code> のテキスト。</figcaption></figure>
+
+<h2>notepadex コマンド</h2>
+<div class="os">
+<div data-os="windows">
+<p>インストーラーは <code>C:\Program Files\NotepadEX\bin</code> をシステムの <code>PATH</code> に追加するので、コマンドプロンプト、PowerShell、Windows ターミナルで <code>notepadex</code> を使えます（インストール後に新しいターミナルを開いてください）。WSL のシェル内でも使え、Linux のパスは自動的に Windows のパスに変換されます。<a href="/docs/code/wsl/">WSL</a> を参照してください。</p>
+<p>ポータブル版の .zip では、その <code>bin</code> フォルダーを自分で <code>PATH</code> に追加するか、<code>notepadex.exe</code> をフルパスで実行します。</p>
+</div><!-- /panel -->
+<div data-os="mac">
+<p>スイッチを受け付けるのは、アプリバンドル内のプログラムです。シェルのプロファイルに短い名前を追加してください。</p>
+<pre><code>alias notepadex='/Applications/NotepadEX.app/Contents/MacOS/notepadex'</code></pre>
+<p>または、通常どおりアプリでファイルを開きます: <code>open -a NotepadEX file.txt</code></p>
+</div><!-- /panel -->
+<div data-os="linux">
+<p>.deb は <code>/usr/bin/notepadex</code> をインストールします。.tar.gz の場合は、そのフォルダーで <code>./notepadex</code> を実行するか、<code>PATH</code> 上のフォルダーにリンクします。例: <code>ln -s "$PWD/notepadex" ~/.local/bin/notepadex</code></p>
+</div><!-- /panel -->
+<div data-os="web">
+<p>Web アプリにはコマンドラインがありません。インストールすれば、コンピューターの <b>プログラムから開く</b> メニューからファイルを開けます。<a href="/docs/getting-started/web-app/">Web アプリ</a>を参照してください。</p>
+</div><!-- /panel -->
+</div><!-- /os -->
+
+<h2>よく使う例</h2>
+<table>
+<thead><tr><th>コマンド</th><th>動作</th></tr></thead>
+<tbody>
+<tr><td><code>notepadex notes.txt todo.md</code></td><td>ファイルを開きます。NotepadEX が起動中ならそこで開きます</td></tr>
+<tr><td><code>notepadex .</code></td><td>現在のフォルダーのすべてのファイルを開きます</td></tr>
+<tr><td><code>notepadex -openFoldersAsWorkspace src</code></td><td>フォルダーをワークスペース フォルダーパネルで開きます</td></tr>
+<tr><td><code>notepadex -n120 -c5 main.rs</code></td><td><code>main.rs</code> を 120 行目、5 桁目で開きます</td></tr>
+<tr><td><code>notepadex --diff old.json new.json</code></td><td>2 つのファイルを左右に並べて比較します（<code>-compare</code> も同じ）</td></tr>
+<tr><td><code>notepadex -lpython script</code></td><td>ファイルを Python の強調表示で開きます</td></tr>
+<tr><td><code>notepadex -ro -monitor app.log</code></td><td>ログを読み取り専用で開き、追記されるたびに追従します</td></tr>
+<tr><td><code>notepadex -multiInst -nosession</code></td><td>保存されたセッションを使わずに、別の NotepadEX を起動します</td></tr>
+<tr><td><code>notepadex --new-window</code></td><td>独自のセッションを持つ空のウィンドウを開きます</td></tr>
+<tr><td><code>notepadex --mcp-stdio</code></td><td>AI アシスタントを NotepadEX の MCP サーバーに接続します。<a href="/docs/integrations/claude-mcp/">Claude と MCP</a> を参照してください</td></tr>
+</tbody>
+</table>
+
+<h2>すべてのスイッチ</h2>
+<table>
+<thead><tr><th>スイッチ</th><th>意味</th></tr></thead>
+<tbody>
+<tr><td><code>--help</code></td><td>スイッチの一覧を表示します</td></tr>
+<tr><td><code>-multiInst</code></td><td>起動中の NotepadEX にファイルを渡さず、別の NotepadEX を起動します</td></tr>
+<tr><td><code>-noPlugin</code></td><td>プラグインを読み込まずに起動します</td></tr>
+<tr><td><code>-l&lt;language&gt;</code></td><td>強調表示にこの言語を使います。例: <code>-lcpp</code>、<code>-lpython</code></td></tr>
+<tr><td><code>-udl="name"</code></td><td>ユーザー定義言語を使います</td></tr>
+<tr><td><code>-L&lt;code&gt;</code></td><td>インターフェースをこの言語で表示します。例: <code>-Lfr</code></td></tr>
+<tr><td><code>-n&lt;line&gt;</code>、<code>-c&lt;column&gt;</code>、<code>-p&lt;position&gt;</code></td><td>この行、桁、バイト位置に移動します</td></tr>
+<tr><td><code>-x&lt;left&gt;</code>、<code>-y&lt;top&gt;</code></td><td>画面上のウィンドウの位置を指定します</td></tr>
+<tr><td><code>-monitor</code></td><td>ファイル監視（tail -f）をオンにしてファイルを開きます</td></tr>
+<tr><td><code>-nosession</code></td><td>セッションの読み込みも書き込みもしません</td></tr>
+<tr><td><code>-notabbar</code></td><td>タブバーを隠します</td></tr>
+<tr><td><code>-ro</code></td><td>ファイルを読み取り専用で開きます</td></tr>
+<tr><td><code>-fullReadOnly</code>、<code>-fullReadOnlySavingForbidden</code></td><td>すべてのファイルを読み取り専用で開きます。後者は保存も禁止します</td></tr>
+<tr><td><code>-systemtray</code></td><td>システムトレイで起動します</td></tr>
+<tr><td><code>-loadingTime</code></td><td>起動にかかった時間を表示します</td></tr>
+<tr><td><code>-alwaysOnTop</code></td><td>ウィンドウを常に最前面に表示します</td></tr>
+<tr><td><code>-openSession</code></td><td>ファイルをセッションファイルとして扱い、その文書を開きます</td></tr>
+<tr><td><code>-r</code></td><td><code>*.txt</code> などのワイルドカードをサブフォルダーでも照合します</td></tr>
+<tr><td><code>-qn="name"</code>、<code>-qt="text"</code>、<code>-qf="file"</code>、<code>-qSpeed1|2|3</code></td><td>ゴーストタイピング: イースターエッグ、テキスト、またはファイルの内容を自動入力します</td></tr>
+<tr><td><code>-quickPrint</code></td><td>ファイルを印刷して終了します</td></tr>
+<tr><td><code>-settingsDir="folder"</code></td><td>この実行でのすべての設定ファイルをそのフォルダーに保存します</td></tr>
+<tr><td><code>-openFoldersAsWorkspace</code></td><td>フォルダーをワークスペース フォルダーパネルで開きます</td></tr>
+<tr><td><code>-titleAdd="text"</code></td><td>タイトルバーにテキストを追加します</td></tr>
+<tr><td><code>-pluginMessage="text"</code></td><td>テキストをプラグインに渡します</td></tr>
+<tr><td><code>-z</code></td><td>次の引数を無視します（Windows のメモ帳を置き換える場合に使います）</td></tr>
+<tr><td><code>-notepadStyleCmdline</code></td><td>メモ帳と同じように、行の残りを 1 つのファイル名として読み取ります</td></tr>
+<tr><td><code>--diff old new</code>、<code>-compare old new</code></td><td><code>new</code> を <code>old</code> と比較して開きます（NotepadEX）</td></tr>
+<tr><td><code>--session id</code></td><td>この ID の保存済みセッションを開きます（NotepadEX）</td></tr>
+<tr><td><code>--new-window</code></td><td>独自のセッションを持つ空のウィンドウを開きます（NotepadEX）</td></tr>
+<tr><td><code>--mcp-stdio</code></td><td>AI アシスタント用の MCP ブリッジとして動作します（NotepadEX）</td></tr>
+</tbody>
+</table>
+
+<h2>NotepadEX は一度に 1 つ</h2>
+<p>2 つ目の <code>notepadex</code> は、ファイルを起動中のウィンドウに渡して終了します。そのため、ファイルは常に既存のウィンドウのタブとして開きます。代わりに別の NotepadEX を起動するには <code>-multiInst</code> を、独自のセッションを持つ別のウィンドウを開くには <code>--new-window</code> を付けてください。</p>

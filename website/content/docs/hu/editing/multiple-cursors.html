@@ -1,0 +1,42 @@
+<!--
+title: Több kurzor és oszlopszerkesztés
+nav: Több kurzor
+seo: Több kurzor és oszlopszerkesztés a NotepadEX-ben
+description: Szerkesszen egyszerre több helyen: kurzorok Ctrl+kattintással, egy szó összes találatának kijelölése, oszlopkijelölés és az Oszlopszerkesztő.
+-->
+<p>A NotepadEX egyszerre több helyen is tud gépelni, törölni és beilleszteni. Háromféleképpen kaphat több kurzort: kattintással, egy szó találatainak kijelölésével, vagy egy téglalap alakú szövegrész kijelölésével.</p>
+
+<h2>Kurzorok hozzáadása egérrel</h2>
+<p>Tartsa lenyomva a <kbd>Ctrl</kbd> billentyűt, és kattintson egy kurzor hozzáadásához, vagy tartsa lenyomva a <kbd>Ctrl</kbd> billentyűt, és húzza az egeret egy újabb kijelöléshez. Ezután minden, amit gépel, töröl vagy beilleszt, minden kurzornál megtörténik. Az <kbd>Esc</kbd> billentyűvel visszatérhet egyetlen kurzorhoz.</p>
+<p>Ehhez a <b>Gépház &gt; További szerkesztés &gt; Többszörös szerkesztés &gt; Többszörös szerkesztés engedélyezése</b> beállítás kell, amely alapértelmezés szerint be van kapcsolva.</p>
+
+<h2>Egy szó összes találatának kijelölése</h2>
+<p>Álljon a kurzorral egy szóra, vagy jelöljön ki egy szövegrészt, majd a <b>Szerkesztés &gt; Többszörös kijelölés az ÖSSZES egyezővel</b> paranccsal jelölje ki a dokumentumban lévő összes előfordulását, vagy a <b>Szerkesztés &gt; Többszörös kijelölés a következő egyezővel</b> paranccsal adja hozzá mindig a következőt. Mindkettőnek négy változata van: kis- és nagybetűk és teljes szó figyelmen kívül hagyásával, csak kis- és nagybetűk egyezésével, csak teljes szó egyezésével, valamint kis- és nagybetűk és teljes szó egyezésével.</p>
+<ul>
+<li><b>A legutóbbi többszörös kijelölés visszavonása</b> visszaveszi az utoljára hozzáadott találatot.</li>
+<li><b>A jelenlegi többszörös kijelölés elhagyása, és ugrás a következő egyezéshez</b> átugor egy nem kívánt találatot.</li>
+</ul>
+<p>Ezeknek a parancsoknak alapértelmezés szerint nincs billentyűparancsuk. Adja meg nekik a más szerkesztőkből ismert billentyűket, például a <kbd>Ctrl+D</kbd> vagy a <kbd>Ctrl+Shift+L</kbd> kombinációt, a <a href="/docs/customize/keyboard-shortcuts/">Beállítások &gt; Billentyűparancs-összerendelések</a> ablakban.</p>
+<figure><img src="/docs-img/multi-select-all.webp" alt="Egy Rust-fájl, amelyben a Többszörös kijelölés az ÖSSZES egyezővel után az item szó minden előfordulása egyszerre ki van jelölve"><figcaption>A Többszörös kijelölés az ÖSSZES egyezővel minden <code>item</code> szót kijelöl; gépeléskor mindegyik lecserélődik.</figcaption></figure>
+
+<h2>Oszlopos (téglalap alakú) kijelölés</h2>
+<ul>
+<li>Tartsa lenyomva az <kbd>Alt</kbd> billentyűt, és húzza az egeret, vagy tartsa lenyomva az <kbd>Alt+Shift</kbd> billentyűket, és használja a nyílbillentyűket.</li>
+<li>A <b>Szerkesztés &gt; Oszlopos kijelölés kezdőponttól/végpontig</b> (<kbd>Alt+Shift+B</kbd>) megjelöli az egyik sarkot, majd a kurzor mozgatása után a másikat.</li>
+<li>Oszlopkijelölésben gépelve minden sorba ír; az üres oszlopkijelölés kurzorok oszlopaként működik.</li>
+</ul>
+<figure><img src="/docs-img/column-typing.webp" alt="Kurzorok oszlopa öt sor elején, ahol két perjel begépelése mind az öt sort egyszerre megjegyzéssé alakítja"><figcaption>A <code>//</code> begépelése egy oszlopkijelölésbe öt sort alakít egyszerre megjegyzéssé.</figcaption></figure>
+
+<h2>Az Oszlopszerkesztő</h2>
+<p>A <b>Szerkesztés &gt; Oszlopszerkesztő</b> (<kbd>Alt+C</kbd>) szöveggel vagy számokkal tölt ki egy oszlopkijelölést, vagy a kurzortól lefelé minden sort:</p>
+<ul>
+<li>A <b>Beillesztendő szöveg</b> minden sorba ugyanazt a szöveget teszi.</li>
+<li>A <b>Beillesztendő számsor</b> felfelé számol: adja meg a kezdőszámot, a növekményt és azt, hogy egy szám hányszor ismétlődjön, decimális, hexadecimális, oktális vagy bináris formában, vezető nullákkal vagy szóközökkel.</li>
+</ul>
+<figure><img src="/docs-img/column-editor.webp" alt="Az Oszlopszerkesztő párbeszédablak a Beillesztendő számsor beállítással, decimális formátummal, valamint a kezdőszám, a növekmény, az ismétlés és a kitöltés mezőivel"><figcaption>Az Oszlopszerkesztő.</figcaption></figure>
+
+<h2>Tippek</h2>
+<ul>
+<li>A <kbd>Home</kbd> és az <kbd>End</kbd> minden kurzort a saját sora elejére vagy végére visz.</li>
+<li>Ha egy mintának megfelelő minden sorban módosítani szeretne szöveget, gyakran gyorsabb a <a href="/docs/search/find-and-replace/">Csere</a> egy <a href="/docs/search/regular-expressions/">reguláris kifejezéssel</a>.</li>
+</ul>

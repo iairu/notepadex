@@ -1,0 +1,50 @@
+<!--
+title: Đồng bộ tài liệu đang mở với Dropbox
+nav: Đồng bộ Dropbox
+seo: Đồng bộ tài liệu giữa các thiết bị với Dropbox
+description: Liên kết NotepadEX với Dropbox để giữ tài liệu đang mở trên mọi thiết bị, máy tính hay web: những gì được tải lên, cách xử lý xung đột, cách hủy liên kết.
+-->
+<p>Khi bật đồng bộ Dropbox, mọi tài liệu bạn đang mở trong NotepadEX được giữ trong Dropbox của bạn và được mở trên mọi thiết bị liên kết với cùng tài khoản. Gõ trên máy tính, tiếp tục trên điện thoại bằng ứng dụng web, và văn bản sẽ theo bạn.</p>
+<figure><img src="/docs-img/dropbox-sync.webp" alt="Cửa sổ Dropbox Sync đã liên kết, với các nút Sync now và Unlink"><figcaption>Cửa sổ Dropbox Sync.</figcaption></figure>
+
+<h2 id="turn-on">Bật đồng bộ Dropbox</h2>
+<ol class="steps" data-howto="Bật đồng bộ Dropbox trong NotepadEX">
+<li>Chọn <b>Thiết đặt &gt; Dropbox Sync...</b> (hoặc gõ <code>Dropbox</code> trong <a href="/docs/customize/title-bar-and-palette/">bảng lệnh</a>).</li>
+<li>Nhấp <b>Link Dropbox...</b>. Dropbox mở trong trình duyệt và yêu cầu bạn cho phép NotepadEX.</li>
+<li>Cho phép. Sau đó cửa sổ cho biết có bao nhiêu tài liệu đang mở được đồng bộ.</li>
+<li>Làm tương tự trên các thiết bị khác, với cùng tài khoản Dropbox.</li>
+</ol>
+<div class="os">
+<div data-os="windows,mac,linux" data-label="Máy tính"><p>Trang của Dropbox mở trong trình duyệt mặc định, và NotepadEX tự tiếp tục khi bạn cho phép. Nếu không có trang nào mở ra, hãy nhấp <b>Copy address</b> và dán vào trình duyệt; nếu sau đó Dropbox hiển thị một mã, hãy dán mã vào NotepadEX và nhấp <b>Finish</b>. Liên kết được lưu trong <code>sync.json</code> trong thư mục thiết đặt, chỉ bạn mới đọc được.</p></div><!-- /panel -->
+<div data-os="web" data-label="Ứng dụng web"><p>Ứng dụng web chuyển đến trang của Dropbox và quay lại <code>notepadex.com/app/</code> khi bạn cho phép. Liên kết được lưu trong bộ nhớ của trình duyệt dành cho trang web.</p></div><!-- /panel -->
+</div><!-- /os -->
+
+<h2 id="what-syncs">Những gì được đồng bộ</h2>
+<ul>
+<li>Mở một tài liệu sẽ tải nó lên. Sửa tài liệu sẽ tải văn bản mới lên khoảng một giây sau lần gõ phím cuối cùng.</li>
+<li><b>Đóng một tài liệu sẽ xóa nó khỏi Dropbox</b> và đóng nó trên các thiết bị khác.</li>
+<li>Thoát NotepadEX, đóng trình duyệt hoặc tải lại trang không phải là đóng tài liệu: các tài liệu vẫn ở trong Dropbox và được mở lại lần sau, ở đây hoặc ở nơi khác.</li>
+<li>Chỉ các tài liệu đang mở được tải lên. NotepadEX chỉ thấy thư mục riêng của nó, <code>Dropbox/Apps/NotepadEX</code>, và không thấy gì khác trong tài khoản của bạn.</li>
+<li>Một tài liệu <b>new 1</b> trống, chưa được động đến sẽ không được đồng bộ. Tài liệu lớn hơn <b>Largest file to sync</b> (trong cùng cửa sổ, tính bằng MB) chỉ ở lại trên thiết bị có nó.</li>
+<li>Thay đổi từ các thiết bị khác được lấy về sau mỗi vài giây. <b>Sync now</b> lấy chúng về ngay lập tức.</li>
+</ul>
+
+<h2 id="conflicts">Chỉnh sửa trên hai thiết bị</h2>
+<table>
+<thead><tr><th>Điều gì xảy ra</th><th>Kết quả</th></tr></thead>
+<tbody>
+<tr><td>Một thiết bị khác mở, sửa hoặc đổi tên một tài liệu</td><td>Một thẻ được mở, văn bản của nó thay đổi (thành một bước bạn có thể hoàn tác) hoặc tên của nó thay đổi</td></tr>
+<tr><td>Một thiết bị khác đóng một tài liệu</td><td>Thẻ được đóng. Nếu nó có thay đổi chưa được lưu vào tệp trên thiết bị này, nó vẫn mở và ngừng đồng bộ cho đến khi bạn sửa nó</td></tr>
+<tr><td>Cùng một tài liệu được sửa trên hai thiết bị trước khi chúng đồng bộ</td><td>Không mất gì: thiết bị đồng bộ sau giữ văn bản của nó và nhận văn bản kia dưới dạng một thẻ tên <b>name (conflicted copy)</b></td></tr>
+<tr><td>Một thiết bị đóng tài liệu mà thiết bị khác có chỉnh sửa chưa đồng bộ</td><td>Các chỉnh sửa được ưu tiên và tài liệu quay trở lại</td></tr>
+<tr><td>Bạn đang ngoại tuyến</td><td>Bạn vẫn tiếp tục làm việc; mọi thứ được gửi đi ở lần đồng bộ thành công tiếp theo</td></tr>
+<tr><td>Một tài liệu là tệp trên máy tính này</td><td>Các thiết bị khác nhận nó dưới dạng tài liệu không có tệp. Chỉnh sửa của chúng đến đây và được ghi vào tệp khi bạn lưu</td></tr>
+</tbody>
+</table>
+<div class="callout"><p>Hai thiết bị gõ trong cùng một tài liệu vào đúng cùng một thời điểm sẽ tạo ra một bản sao xung đột: NotepadEX không hợp nhất hai văn bản. Hãy so sánh chúng bằng <a href="/docs/code/compare/">Xem &gt; Compare &gt; Compare with Document</a>.</p></div>
+
+<h2 id="unlink">Hủy liên kết Dropbox</h2>
+<p>Chọn <b>Thiết đặt &gt; Dropbox Sync...</b> và nhấp <b>Unlink</b>. Các tài liệu vẫn mở trên thiết bị này và vẫn ở trong Dropbox của bạn; chúng chỉ ngừng đồng bộ. Để thu hồi hoàn toàn quyền truy cập của NotepadEX, hãy gỡ nó trong <b>Connected apps</b> ở phần thiết đặt tài khoản Dropbox.</p>
+
+<h2 id="sessions">Cửa sổ và phiên làm việc</h2>
+<p>Khi bật đồng bộ, mỗi cửa sổ NotepadEX là một phiên làm việc trong Dropbox, nên thiết bị khác có thể mở cùng một tập thẻ. Xem <a href="/docs/sync/synced-sessions/">Phiên làm việc đồng bộ</a>. Nếu một ngày nào đó ứng dụng Dropbox có sẵn không thể liên kết thêm tài khoản, hãy <a href="/docs/sync/own-dropbox-app/">dùng ứng dụng Dropbox của riêng bạn</a>.</p>

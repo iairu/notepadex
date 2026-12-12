@@ -1,0 +1,29 @@
+<!--
+title: Frequently asked questions
+nav: FAQ
+seo: NotepadEX FAQ
+description: Answers to common questions about NotepadEX: how it relates to Notepad++, what it costs, which systems it runs on, plugins, privacy, AI, and how to get help.
+-->
+<p>Short answers to the questions people ask most. For anything else, <a href="{{newissue}}">open an issue</a> and we will get back to you.</p>
+
+<h2 id="about">About NotepadEX</h2>
+<details class="faq"><summary>What is NotepadEX?</summary><p>A rebuild of Notepad++ in Rust, made to be extended. It keeps Notepad++'s menus, dialogs, settings and shortcuts, runs on Windows, macOS, Linux and in the browser, and adds what newer editors have: a command palette, language servers, git, a terminal, Zed extensions and an MCP server for AI assistants.</p></details>
+<details class="faq"><summary>Is NotepadEX made by the Notepad++ team?</summary><p>No. NotepadEX is an independent project. It reuses Notepad++'s open-source resources, such as its translations and themes, under the GNU GPL, and credits Notepad++ in its About box.</p></details>
+<details class="faq"><summary>Is NotepadEX free?</summary><p>Yes. NotepadEX is free software under the GNU General Public License, version 3. There is no paid edition and no account.</p></details>
+<details class="faq"><summary>Which systems does it run on?</summary><p>Windows (x64), macOS (Apple silicon and Intel), Linux, and any modern browser through the web app at notepadex.com/app. See <a href="/docs/getting-started/install/">Install NotepadEX</a>.</p></details>
+<details class="faq"><summary>Can I use my Notepad++ settings?</summary><p>Yes. NotepadEX reads Notepad++'s files: config.xml, shortcuts.xml, stylers.xml, themes, sessions and workspaces. See <a href="/docs/getting-started/coming-from-notepad-plus-plus/">Coming from Notepad++</a>.</p></details>
+
+<h2 id="features">Features</h2>
+<details class="faq"><summary>Do Notepad++ plugins work?</summary><p>On Windows, NotepadEX loads Notepad++ plugin DLLs and Plugins Admin installs them. On macOS and Linux they cannot run, but the built-in MIME Tools, Converter and NppExport are there, and Zed extensions cover much of the rest. See <a href="/docs/extensions/notepad-plus-plus-plugins/">Notepad++ plugins</a>.</p></details>
+<details class="faq"><summary>Does NotepadEX have AI?</summary><p>NotepadEX has no chat of its own. Its built-in MCP server, off until you turn it on, lets Claude Code, Claude Desktop, Cursor, Copilot and other assistants read and edit your open documents. See <a href="/docs/integrations/claude-mcp/">Connect Claude</a>.</p></details>
+<details class="faq"><summary>Can I open very large files?</summary><p>Yes. Preferences &gt; Performance turns off the costly features for files over a size you choose, as Notepad++ does, so large logs stay quick to open and scroll.</p></details>
+<details class="faq"><summary>Does the web app upload my files?</summary><p>No. The web app runs entirely in your browser. Files you open stay on your device, and your tabs are kept in the browser's storage. Only Dropbox sync, if you turn it on, sends documents, and only to your own Dropbox.</p></details>
+
+<h2 id="privacy">Privacy</h2>
+<details class="faq"><summary>Does NotepadEX collect data about me?</summary><p>No. There is no telemetry and no account. NotepadEX contacts GitHub to check for a new version, and the services you set up yourself, such as Dropbox, GitHub Gist, a chat webhook or a language server download.</p></details>
+<details class="faq"><summary>Who can reach the MCP server?</summary><p>Only programs on your own computer. It is off by default, listens on 127.0.0.1 only and refuses requests from web pages. You can also let assistants only read, not change, your documents.</p></details>
+
+<h2 id="support">Support</h2>
+<details class="faq"><summary>How do I get help?</summary><p>Open a new issue on GitHub and we will get back to you. GitHub issues are NotepadEX's main source of support. See <a href="/docs/help/get-help/">Get help</a>.</p></details>
+<details class="faq"><summary>How do I suggest a feature or send feedback?</summary><p>Choose ? &gt; Submit Feedback... in NotepadEX, or open a feature request on GitHub.</p></details>
+<details class="faq"><summary>How can I help?</summary><p>Report bugs, suggest features, translate, or send a pull request. The code is on <a href="{{repo}}">GitHub</a>.</p></details>

@@ -1,0 +1,83 @@
+<!--
+title: 命令行
+seo: 命令行：notepadex 命令
+description: 从终端启动 NotepadEX：在指定行打开文件、比较两个文件、指定语言、打开文件夹，以及使用 Notepad++ 的所有命令行开关。
+-->
+<p>NotepadEX 支持与 Notepad++ 相同的命令行开关，另外还有一些自己的开关。<b>? &gt; 命令行参数</b>会在程序中显示完整列表。</p>
+<figure><img src="/docs-img/cmdline-switches.webp" alt="从命令行在指定行打开一个 Rust 文件的 NotepadEX，标题栏显示了由 -titleAdd 添加的额外文字"><figcaption>用 <code>-n15</code> 在第 15 行打开的文件，标题栏中显示了 <code>-titleAdd</code> 添加的文字。</figcaption></figure>
+
+<h2>notepadex 命令</h2>
+<div class="os">
+<div data-os="windows">
+<p>安装程序会将 <code>C:\Program Files\NotepadEX\bin</code> 添加到系统 <code>PATH</code>，因此 <code>notepadex</code> 可以在命令提示符、PowerShell 和 Windows Terminal 中使用（安装后请打开新的终端）。它在 WSL shell 中也能使用，Linux 路径会自动转换为 Windows 路径；参见 <a href="/docs/code/wsl/">WSL</a>。</p>
+<p>如果使用便携版 .zip，请自行将其 <code>bin</code> 文件夹添加到 <code>PATH</code>，或者使用完整路径运行 <code>notepadex.exe</code>。</p>
+</div><!-- /panel -->
+<div data-os="mac">
+<p>命令行开关由应用包中的程序接收。在 shell 配置文件中为它添加一个简短的别名：</p>
+<pre><code>alias notepadex='/Applications/NotepadEX.app/Contents/MacOS/notepadex'</code></pre>
+<p>或者像平常一样用应用打开文件：<code>open -a NotepadEX file.txt</code>。</p>
+</div><!-- /panel -->
+<div data-os="linux">
+<p>.deb 会安装 <code>/usr/bin/notepadex</code>。如果使用 .tar.gz，请在其文件夹中运行 <code>./notepadex</code>，或者将它链接到 <code>PATH</code> 中的某个文件夹，例如 <code>ln -s "$PWD/notepadex" ~/.local/bin/notepadex</code>。</p>
+</div><!-- /panel -->
+<div data-os="web">
+<p>网页版没有命令行。安装之后，你可以通过电脑的<b>打开方式</b>菜单用它打开文件；参见<a href="/docs/getting-started/web-app/">网页版</a>。</p>
+</div><!-- /panel -->
+</div><!-- /os -->
+
+<h2>常用示例</h2>
+<table>
+<thead><tr><th>命令</th><th>作用</th></tr></thead>
+<tbody>
+<tr><td><code>notepadex notes.txt todo.md</code></td><td>打开这些文件；如果 NotepadEX 已在运行，则在其中打开</td></tr>
+<tr><td><code>notepadex .</code></td><td>打开当前文件夹中的所有文件</td></tr>
+<tr><td><code>notepadex -openFoldersAsWorkspace src</code></td><td>在文件夹工作区面板中打开该文件夹</td></tr>
+<tr><td><code>notepadex -n120 -c5 main.rs</code></td><td>在第 120 行第 5 列打开 <code>main.rs</code></td></tr>
+<tr><td><code>notepadex --diff old.json new.json</code></td><td>并排比较两个文件（也可以用 <code>-compare</code>）</td></tr>
+<tr><td><code>notepadex -lpython script</code></td><td>以 Python 语法高亮打开文件</td></tr>
+<tr><td><code>notepadex -ro -monitor app.log</code></td><td>以只读方式打开日志，并在其增长时持续跟踪</td></tr>
+<tr><td><code>notepadex -multiInst -nosession</code></td><td>启动一个不加载已保存会话的独立 NotepadEX</td></tr>
+<tr><td><code>notepadex --new-window</code></td><td>打开一个拥有独立会话的空窗口</td></tr>
+<tr><td><code>notepadex --mcp-stdio</code></td><td>将 AI 助手连接到 NotepadEX 的 MCP 服务器；参见 <a href="/docs/integrations/claude-mcp/">Claude 和 MCP</a></td></tr>
+</tbody>
+</table>
+
+<h2>所有开关</h2>
+<table>
+<thead><tr><th>开关</th><th>含义</th></tr></thead>
+<tbody>
+<tr><td><code>--help</code></td><td>显示开关列表</td></tr>
+<tr><td><code>-multiInst</code></td><td>启动另一个 NotepadEX，而不是把文件交给正在运行的实例</td></tr>
+<tr><td><code>-noPlugin</code></td><td>启动时不加载插件</td></tr>
+<tr><td><code>-l&lt;language&gt;</code></td><td>使用指定语言进行语法高亮，例如 <code>-lcpp</code> 或 <code>-lpython</code></td></tr>
+<tr><td><code>-udl="name"</code></td><td>使用用户自定义语言</td></tr>
+<tr><td><code>-L&lt;code&gt;</code></td><td>以指定语言显示界面，例如 <code>-Lfr</code></td></tr>
+<tr><td><code>-n&lt;line&gt;</code>、<code>-c&lt;column&gt;</code>、<code>-p&lt;position&gt;</code></td><td>跳转到指定的行、列或字节位置</td></tr>
+<tr><td><code>-x&lt;left&gt;</code>、<code>-y&lt;top&gt;</code></td><td>设置窗口在屏幕上的位置</td></tr>
+<tr><td><code>-monitor</code></td><td>打开文件并开启监视 (tail -f)</td></tr>
+<tr><td><code>-nosession</code></td><td>既不读取也不写入会话</td></tr>
+<tr><td><code>-notabbar</code></td><td>隐藏标签栏</td></tr>
+<tr><td><code>-ro</code></td><td>以只读方式打开文件</td></tr>
+<tr><td><code>-fullReadOnly</code>、<code>-fullReadOnlySavingForbidden</code></td><td>以只读方式打开所有文件；后者还禁止保存</td></tr>
+<tr><td><code>-systemtray</code></td><td>启动后最小化到系统托盘</td></tr>
+<tr><td><code>-loadingTime</code></td><td>显示启动所用的时间</td></tr>
+<tr><td><code>-alwaysOnTop</code></td><td>让窗口始终位于其他窗口之上</td></tr>
+<tr><td><code>-openSession</code></td><td>将文件视为会话文件并打开其中的文档</td></tr>
+<tr><td><code>-r</code></td><td>在子文件夹中也匹配 <code>*.txt</code> 之类的通配符</td></tr>
+<tr><td><code>-qn="name"</code>、<code>-qt="text"</code>、<code>-qf="file"</code>、<code>-qSpeed1|2|3</code></td><td>幽灵打字：自动输入一个彩蛋、一段文本或一个文件的内容</td></tr>
+<tr><td><code>-quickPrint</code></td><td>打印文件后退出</td></tr>
+<tr><td><code>-settingsDir="folder"</code></td><td>本次运行的所有设置文件都保存在该文件夹中</td></tr>
+<tr><td><code>-openFoldersAsWorkspace</code></td><td>在文件夹工作区面板中打开文件夹</td></tr>
+<tr><td><code>-titleAdd="text"</code></td><td>在标题栏中添加文字</td></tr>
+<tr><td><code>-pluginMessage="text"</code></td><td>将文本传递给插件</td></tr>
+<tr><td><code>-z</code></td><td>忽略下一个参数（用于替换 Windows 记事本）</td></tr>
+<tr><td><code>-notepadStyleCmdline</code></td><td>像记事本一样，将该行剩余部分作为一个文件名读取</td></tr>
+<tr><td><code>--diff old new</code>、<code>-compare old new</code></td><td>打开 <code>new</code> 并与 <code>old</code> 进行比较（NotepadEX）</td></tr>
+<tr><td><code>--session id</code></td><td>打开具有该 id 的已存储会话（NotepadEX）</td></tr>
+<tr><td><code>--new-window</code></td><td>打开一个拥有独立会话的空窗口（NotepadEX）</td></tr>
+<tr><td><code>--mcp-stdio</code></td><td>作为 AI 助手的 MCP 桥接程序运行（NotepadEX）</td></tr>
+</tbody>
+</table>
+
+<h2>同一时间只运行一个 NotepadEX</h2>
+<p>第二个 <code>notepadex</code> 会把它的文件交给正在运行的窗口，然后退出，因此文件总是以标签页的形式在现有窗口中打开。如果想启动一个独立的 NotepadEX，请加上 <code>-multiInst</code>；如果想打开另一个拥有独立会话的窗口，请使用 <code>--new-window</code>。</p>

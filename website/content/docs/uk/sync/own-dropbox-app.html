@@ -1,0 +1,23 @@
+<!--
+title: Власний застосунок Dropbox
+nav: Власний застосунок Dropbox
+seo: Синхронізація через власний застосунок Dropbox
+description: Зареєструйте власний безкоштовний застосунок Dropbox і дайте NotepadEX його ключ, щоб синхронізація працювала, навіть коли вбудований застосунок досягне ліміту.
+-->
+<p>NotepadEX під'єднується до Dropbox через «застосунок» Dropbox, зареєстрований проєктом. Поки цей застосунок чекає на схвалення Dropbox для робочого використання, Dropbox дозволяє йому під'єднати щонайбільше 500 облікових записів загалом. Щоб цей ліміт ніколи вас не зупинив, ви можете за кілька хвилин безкоштовно зареєструвати власний застосунок Dropbox і під'єднувати NotepadEX через нього.</p>
+<figure><img src="/docs-img/dropbox-own-app.webp" alt="Вікно Dropbox Sync із відкритим розділом Your own Dropbox app, де перелічено чотири кроки, дві адреси перенаправлення з кнопками Copy і поле для ключа застосунку"><figcaption>Налаштування &gt; Dropbox Sync &gt; Your own Dropbox app.</figcaption></figure>
+
+<h2>Реєстрація застосунку</h2>
+<ol class="steps" data-howto="Використання власного застосунку Dropbox для синхронізації NotepadEX">
+<li>У NotepadEX виберіть <b>Налаштування &gt; Dropbox Sync...</b> і відкрийте <b>Your own Dropbox app</b>. Якщо Dropbox під'єднано, спершу натисніть <b>Unlink</b>: застосунок можна змінити лише тоді, коли під'єднання немає.</li>
+<li>Відкрийте <a href="https://www.dropbox.com/developers/apps/create" rel="noopener">Dropbox App Console</a> і створіть застосунок із <b>Scoped access</b>, <b>App folder</b> і назвою без слова «Dropbox», наприклад <code>NotepadEX sync Alex</code>.</li>
+<li>На вкладці <b>Permissions</b> позначте <code>files.metadata.read</code>, <code>files.content.read</code> і <code>files.content.write</code>, а потім натисніть <b>Submit</b>.</li>
+<li>На вкладці <b>Settings</b> у розділі <b>OAuth 2 &gt; Redirect URIs</b> додайте обидві адреси точно так, як їх показує NotepadEX (скористайтеся кнопками <b>Copy</b>): <code>http://127.0.0.1:48735/</code> і <code>https://www.notepadex.com/app/</code>. Залиште <b>Allow public clients (Implicit Grant &amp; PKCE)</b> дозволеним. Секрет застосунку не потрібен.</li>
+<li>Скопіюйте <b>App key</b> з вкладки Settings, вставте його в NotepadEX і натисніть <b>Use this app</b>.</li>
+<li>Натисніть <b>Link Dropbox...</b>, як завжди.</li>
+</ol>
+<p>Після цього ваші документи потрапляють у <code>Dropbox/Apps/&lt;your app's name&gt;</code>. Власний застосунок залишається в статусі розробки, що дозволяє до 500 під'єднаних облікових записів: більш ніж досить для ваших власних пристроїв.</p>
+
+<h2>Кожному пристрою потрібен той самий ключ</h2>
+<p>Під'єднання належить застосунку, через який його створено, і кожен застосунок має власну теку. Тож кожному пристрою, що має спільно використовувати документи, зокрема й вебзастосунку, потрібен ваш ключ застосунку: повторіть останні два кроки на кожному з них. Ключ зберігається в <code>dropbox-app-key.json</code> у теці налаштувань або в сховищі браузера у вебзастосунку.</p>
+<p><b>Use the built-in app</b> повертає до застосунку NotepadEX. Рядок <b>In use:</b> угорі показує, який застосунок використовується.</p>

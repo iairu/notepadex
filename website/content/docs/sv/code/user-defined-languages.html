@@ -1,0 +1,26 @@
+<!--
+title: Användardefinierade språk
+seo: Användardefinierade språk (UDL) i NotepadEX
+description: Definiera ditt eget språk för syntaxmarkering och gruppering i NotepadEX, eller importera befintliga UDL-filer från Notepad++.
+-->
+<p>Ett användardefinierat språk (UDL) är ett språk som du beskriver själv: dess nyckelord, kommentarstecken, tal, operatorer, avgränsare och grupperingsord, vart och ett med en färg. NotepadEX läser och skriver samma UDL 2.1-filer som Notepad++, så de hundratals språken i <a href="https://github.com/notepad-plus-plus/userDefinedLanguages">Notepad++:s UDL-samling</a> fungerar som de är.</p>
+
+<h2>Definiera ett språk</h2>
+<ol class="steps" data-howto="Definiera ett användardefinierat språk i NotepadEX">
+<li>Välj <b>Språk &gt; Användardefinierat språk &gt; Definiera ditt språk</b>.</li>
+<li>Klicka på <b>Skapa nytt</b> och ge språket ett namn.</li>
+<li>I <b>Filändelse</b> anger du de filändelser det gäller, åtskilda med blanksteg, till exempel <code>conf cfg</code>.</li>
+<li>Fyll i de fyra flikarna: <b>Gruppering och standard</b> (standardstilen och orden som öppnar och stänger en grupp), <b>Nyckelordslista</b> (upp till åtta grupper av nyckelord), <b>Kommentarer och siffror</b> (rad- och blockkommentarer, talformat) och <b>Operatorer och avgränsare</b> (operatorer och upp till åtta sorters avgränsad text, till exempel strängar).</li>
+<li>Klicka på <b>Format</b> bredvid varje lista för att ställa in dess teckensnitt och färger.</li>
+</ol>
+<p>Ändringarna gäller direkt för öppna dokument i det språket. Språket sparas i mappen <code>userDefineLangs</code> i inställningsmappen och listas längst ner i menyn Språk.</p>
+
+<h2>Importera och exportera</h2>
+<ul>
+<li><b>Importera</b> i dialogrutan läser en UDL-fil i .xml-format. Du kan också kopiera .xml-filer till mappen som öppnas med <b>Språk &gt; Användardefinierat språk &gt; Öppna mapp för användardefinierade språk</b>.</li>
+<li><b>Exportera</b> sparar det valda språket som en fil att dela.</li>
+<li><b>Byt namn</b>, <b>Ta bort</b> och <b>Spara som</b> hanterar listan.</li>
+</ul>
+
+<h2>Mörkt läge</h2>
+<p>Ett UDL har egna färger, som kanske bara passar en ljus eller en mörk bakgrund. Kryssa i <b>Genomskinlig</b> för en stils bakgrund så att temats bakgrund syns igenom.</p>

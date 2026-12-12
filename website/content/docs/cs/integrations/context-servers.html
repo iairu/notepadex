@@ -1,0 +1,33 @@
+<!--
+title: Kontextové servery (MCP servery v NotepadEX)
+nav: Kontextové servery
+seo: Spouštění kontextových MCP serverů v NotepadEX
+description: Spouštějte MCP servery z rozšíření Zed, nebo vlastní, z Extensions > Context Servers a vkládejte výsledky jejich nástrojů, promptů a zdrojů do dokumentu.
+-->
+<p><a href="/docs/integrations/claude-mcp/">MCP server</a> umožňuje asistentům používat NotepadEX. Kontextové servery fungují opačně: NotepadEX sám spouští MCP servery a dovoluje vám přímo používat jejich nástroje, prompty a zdroje, přičemž výsledek míří do vašeho dokumentu. Pocházejí z <a href="/docs/extensions/zed-extensions/">rozšíření Zed</a>, nebo z vašeho vlastního nastavení.</p>
+<figure><img src="/docs-img/context-servers.webp" alt="Okno Context Servers s běžícím serverem, jeho kartami Tools, Prompts a Resources, argumenty nástroje v JSON a tlačítkem Call Tool"><figcaption>Extensions &gt; Context Servers.</figcaption></figure>
+
+<h2 id="use">Použití kontextového serveru</h2>
+<ol class="steps" data-howto="Volání nástroje kontextového MCP serveru v NotepadEX">
+<li>Zvolte <b>Extensions &gt; Context Servers...</b>. Zobrazí se servery vašich povolených rozšíření a z vašeho nastavení.</li>
+<li>Klikněte na <b>Start</b> vedle serveru. Jakmile běží, vypíšou se jeho <b>Tools</b>, <b>Prompts</b> a <b>Resources</b> i s počtem od každého druhu.</li>
+<li>Vyberte nástroj, vyplňte jeho <b>Arguments (JSON):</b> a klikněte na <b>Call Tool</b>. U promptu vyplňte jeho argumenty a klikněte na <b>Get Prompt</b>; u zdroje klikněte na <b>Read Resource</b>.</li>
+<li>Pro výsledek zvolte <b>Insert at Caret</b> nebo <b>Open in New Tab</b>.</li>
+</ol>
+<p><b>Stop</b> server ukončí. Pokud server potřebuje nastavení, například klíč API, okno ho ukáže v části <b>Setting it up</b>.</p>
+
+<h2 id="settings">Nastavení a vlastní servery</h2>
+<p><b>Extensions &gt; Extension Settings</b> otevře <code>extension-settings.json</code> ve formě nastavení Zed. Jeho sekce <code>context_servers</code> obsahuje nastavení serverů z rozšíření a může přidat vaše vlastní servery: jakýkoli MCP server, který běží jako program.</p>
+<pre><code>{
+  "context_servers": {
+    // settings for an extension's server
+    "mcp-server-github": { "settings": { "github_personal_access_token": "..." } },
+    // a server of your own
+    "filesystem": {
+      "command": "npx",
+      "args": ["-y", "@modelcontextprotocol/server-filesystem", "/home/me/notes"]
+    }
+  }
+}</code></pre>
+<p><code>command</code> může být také objekt s <code>path</code>, <code>args</code> a <code>env</code>, stejně jako v Zed.</p>
+<div class="callout"><p>Kontextové servery spouštějí programy ve vašem počítači, proto jsou jen v desktopovém programu. Instalujte rozšíření jen ze zdrojů, kterým důvěřujete.</p></div>

@@ -1,0 +1,31 @@
+<!--
+title: 更新 NotepadEX
+nav: 更新
+seo: 将 NotepadEX 更新到最新版本
+description: NotepadEX 如何提示你有新版本，以及如何在 Windows、macOS、Linux 和网页版上更新，包括更新代理服务器设置和版本说明。
+-->
+<p>只要积累了足够多的改进，NotepadEX 就会发布新版本，通常每周好几次。每个版本的说明都可以在<a href="/downloads/">下载页面</a>、<a href="/news/">新闻</a>和 <a href="{{repo}}/releases">GitHub releases</a> 中找到。</p>
+
+<h2>如何得知新版本</h2>
+<p>NotepadEX 启动时会向 GitHub 查询最新版本。如果比你的版本新，状态栏会显示 <b>A new version of NotepadEX is available</b>。你也可以随时用 <b>? &gt; Update NotepadEX</b> 检查更新并下载。</p>
+<p>启动时的检查在<b>首选项 &gt; 其他 &gt; 自动更新</b>中设置。如果你使用代理服务器，请在 <b>? &gt; 设置更新代理服务器</b>中填写。</p>
+
+<h2>安装更新</h2>
+<div class="os">
+<div data-os="windows">
+<p>下载新的 <b>.msi</b> 并运行。它会一步替换已安装的版本，并保留你的设置和会话。如果使用便携版，将新版本解压覆盖到旧文件夹即可。</p>
+</div><!-- /panel -->
+<div data-os="mac">
+<p>下载新的 <b>.dmg</b>，将 NotepadEX 拖到“应用程序”文件夹，然后选择<b>替换</b>。请先退出 NotepadEX。</p>
+</div><!-- /panel -->
+<div data-os="linux">
+<p>如果使用 .deb，下载新的软件包，然后再次运行 <code>sudo apt install ./notepadex_*_amd64.deb</code>。如果使用 .tar.gz，将新版本解压覆盖到旧文件夹即可。</p>
+</div><!-- /panel -->
+<div data-os="web">
+<p>网页版会自动更新：重新加载页面，或者关闭后重新打开已安装的应用即可。打开的文档会保留。</p>
+</div><!-- /panel -->
+</div><!-- /os -->
+
+<h2>我用的是哪个版本？</h2>
+<p><b>? &gt; About NotepadEX</b> 会显示版本号。<b>? &gt; 调试信息</b>还会显示位数、程序路径、命令行和主要设置，可以直接粘贴到 <a href="{{newissue}}">GitHub issue</a> 中。</p>
+<figure><img src="/docs-img/about-notepadex.webp" alt="About NotepadEX 对话框，显示版本号、主页链接和 GNU 通用公共许可证文本"><figcaption>“关于”对话框。</figcaption></figure>

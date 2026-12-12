@@ -1,0 +1,33 @@
+<!--
+title: 宏
+seo: 在 NotepadEX 中录制、保存和运行宏
+description: 在 NotepadEX 中将按键和命令录制为宏，回放宏，多次运行或运行到文件末尾，并将宏连同快捷键一起保存。
+-->
+<p>宏会记录你在编辑器中的操作，包括输入的文本、按下的键、剪贴板操作和菜单命令，然后在当前文档中回放。如果某项编辑不够规则、无法用<a href="/docs/search/find-and-replace/">查找和替换</a>完成，宏是重复执行它的最快方法。</p>
+
+<h2>录制和回放</h2>
+<ol class="steps" data-howto="在 NotepadEX 中录制和回放宏">
+<li>将光标放在编辑开始的位置，例如某一行的开头。</li>
+<li>选择<b>宏 &gt; 开始录制</b>，或按 <kbd>Ctrl+Shift+R</kbd>。工具栏上的录制按钮会变成红色。</li>
+<li>执行一次编辑。结束时把光标放在下一次重复应该开始的位置，例如下一行的开头（<kbd>Home</kbd>、<kbd>Down</kbd>）。</li>
+<li>选择<b>宏 &gt; 停止录制</b>，或再次按 <kbd>Ctrl+Shift+R</kbd>。</li>
+<li>选择<b>宏 &gt; 回放</b>，或点击工具栏上的播放按钮，运行一次宏。</li>
+</ol>
+<div class="callout"><p>在 Notepad++ 中，<kbd>Ctrl+Shift+P</kbd> 是回放的快捷键，而在 NotepadEX 中它会打开命令面板。请使用菜单或工具栏按钮，或者在<b>首选项 &gt; Title Bar</b>中关闭命令面板，把这个快捷键还给回放。</p></div>
+<figure><img src="/docs-img/macro-save.webp" alt="宏菜单，包含开始录制、停止录制、回放、保存录制宏和重复运行宏，下方是用于将宏命名为 Bullet list 的快捷键对话框，带有 Ctrl、Alt 和 Shift 复选框"><figcaption>宏菜单，以及用于为宏设置名称和快捷键并保存的对话框。</figcaption></figure>
+
+<h2>多次运行宏</h2>
+<p><b>宏 &gt; 重复运行宏</b>可以选择一个宏并运行指定的次数，或者<b>运行到文件尾</b>，这是将某个行编辑应用到光标下方每一行的常用方法。</p>
+<figure><img src="/docs-img/macro-run.webp" alt="一个水果列表，录制的宏运行到文件末尾后，每一行前都加上了项目符号"><figcaption>一个添加项目符号的宏，一直运行到文件末尾。</figcaption></figure>
+
+<h2>保存宏</h2>
+<p><b>宏 &gt; 保存录制宏</b>会要求你输入名称，还可以设置快捷键。已保存的宏会列在宏菜单底部和<a href="/docs/customize/title-bar-and-palette/">命令面板</a>中，并以与 Notepad++ 相同的格式保存在设置文件夹的 <code>shortcuts.xml</code> 中，因此从 Notepad++ 复制过来的宏也可以使用。</p>
+<p>要重命名宏、修改其快捷键或删除宏，请打开<b>设置 &gt; 管理快捷键</b>中的<b>宏</b>标签页，或者选择宏菜单底部的<b>管理快捷键</b>。</p>
+
+<h2>宏可以录制哪些操作</h2>
+<ul>
+<li>使用键盘进行的输入、删除、移动光标和选择。</li>
+<li>剪切、复制和粘贴。</li>
+<li>菜单命令，例如行操作或大小写转换。</li>
+</ul>
+<p>在文本中的鼠标点击，以及在查找和替换等对话框中输入的选项，都不会被录制：录制时请用键盘移动光标，并使用<b>搜索 &gt; 查找下一个</b>（<kbd>F3</kbd>）重复你在录制前设置好的搜索。</p>

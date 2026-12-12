@@ -1,0 +1,42 @@
+<!--
+title: Feladatok és futtatható elemek
+nav: Feladatok
+seo: Feladatok, tesztek és buildek futtatása
+description: Buildparancsok, tesztek és szkriptek futtatása feladatként, Zed és VS Code tasks.json fájlokkal, lejátszás gombokkal és a Futtatás menüvel.
+-->
+<p>A feladat egy névvel ellátott parancs, például <code>cargo test</code> vagy <code>npm run build</code>, amely saját terminálban fut a szerkesztő alatt. A NotepadEX a Zed formátumában olvassa a feladatokat, átalakítja a VS Code-éit, és kész feladatokat hoz a gyakori nyelvekhez.</p>
+<figure><img src="/docs-img/tasks-palette.webp" alt="A parancspaletta egy felkiáltójel begépelése után, olyan feladatokkal, mint a Run main, a Check, a Test és a Clean, a parancsaikkal együtt"><figcaption>A palettán a <code>!</code> a futtatható feladatokat sorolja fel.</figcaption></figure>
+
+<h2>Feladat futtatása</h2>
+<ul>
+<li>A <b>Futtatás &gt; Run Task</b>, vagy a parancspalettán a <code>!</code> felsorolja a feladatokat, elöl a legutóbb futtatottal. Válasszon egyet, és nyomja meg az <kbd>Enter</kbd> billentyűt.</li>
+<li>A <b>Futtatás &gt; Rerun Last Task</b> újra lefuttatja a legutóbbit.</li>
+<li>A <b>Futtatás &gt; Stop Task</b> leállítja a futót.</li>
+</ul>
+<p>A feladat kimenete a <a href="/docs/code/terminal/">terminál</a> panelen jelenik meg, futás közben ▶, sikeres befejezéskor ✓, hiba esetén ✗ jellel.</p>
+
+<h2>Futtatható elemek: a ▶ a margón</h2>
+<p>A NotepadEX megtalálja a kódban a teszteket, a <code>main</code> függvényeket és a <code>package.json</code> szkriptjeit, és ▶ jelet tesz melléjük a margóra. Kattintson rá, vagy használja a <b>Futtatás &gt; Run Runnable at Caret</b> parancsot, hogy azt az egy tesztet vagy programot futtassa.</p>
+<figure><img src="/docs-img/tasks-runnable.webp" alt="Egy Rust-fájl lejátszásjelekkel a margón a main és két teszt mellett, alatta a terminál egy teszt cargo test kimenetével"><figcaption>Egy Rust-teszt futtatása a mellette lévő ▶ jellel.</figcaption></figure>
+
+<h2>Beépített feladatok</h2>
+<p>Minden nyelv hozza a sajátjait: a Rustnak cargóval van Check, Run és Test feladata; a Python futtatja a fájlt; a Go, a JavaScript, a Bash, a C és a többi is rendelkezik a sajátjával. Akkor jelennek meg, ha a fájl és az eszközei megfelelők.</p>
+
+<h2>Saját feladatok: tasks.json</h2>
+<p>A <b>Futtatás &gt; Edit Project Tasks</b> a projekt <code>.zed/tasks.json</code> fájlját nyitja meg; az <b>Edit Global Tasks</b> a beállításmappa <code>tasks.json</code> fájlját, amely minden projektre érvényes. A <code>.vscode/tasks.json</code> fájlt is beolvassa.</p>
+<pre><code>[
+  {
+    "label": "Serve the site",
+    "command": "python3 -m http.server -d dist",
+    "cwd": "$ZED_WORKTREE_ROOT/website"
+  },
+  {
+    "label": "Lint this file",
+    "command": "eslint",
+    "args": ["$ZED_FILE"]
+  }
+]</code></pre>
+<p>A parancsok használhatják a Zed változóit, például a <code>$ZED_FILE</code> (a fájl elérési útja), a <code>$ZED_WORKTREE_ROOT</code> (a projektmappa), a <code>$ZED_ROW</code> (a kurzor sora) és a <code>${ZED_SELECTED_TEXT:default}</code> változót. Az a feladat, amelynek a változóinak nincs értéke, nem jelenik meg. A <code>"tags": ["rust-test"]</code> címkéjű feladatot a Rust-tesztek melletti ▶ is felkínálja.</p>
+
+<h2>A klasszikus Futtatás menü</h2>
+<p>A <b>Futtatás &gt; Futtatás</b> (<kbd>F5</kbd>) a Notepad++-é: írjon be egy parancsot változókkal, például <code>$(FULL_CURRENT_PATH)</code>, és futtassa, vagy a <b>Mentés</b> gombbal mentse el névvel és billentyűparanccsal a Futtatás menü aljára. Ezek a parancsok elindítanak egy programot, de nem mutatják a kimenetét; a feladatok igen.</p>

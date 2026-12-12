@@ -1,0 +1,39 @@
+<!--
+title: Imprimer et enregistrer en PDF
+nav: Impression
+seo: Imprimer un document ou l’enregistrer en PDF
+description: Imprimez avec couleurs, numéros de ligne, marges, en-tête et pied de page, ou enregistrez en PDF, sous Windows, macOS, Linux et sur le web.
+-->
+<p><b>Fichier &gt; Imprimer...</b> (<kbd>Ctrl+P</kbd>) imprime le document actif avec les couleurs de sa coloration syntaxique, mis en page selon les réglages de <b>Paramètres &gt; Préférences &gt; Impression</b>.</p>
+
+<h2>Imprimer ou enregistrer en PDF</h2>
+<p>NotepadEX transforme le document en une page prête à imprimer et l’ouvre dans votre navigateur web avec la boîte de dialogue d’impression du navigateur. Cette boîte de dialogue liste toutes les imprimantes de votre ordinateur et propose <b>Enregistrer au format PDF</b> sur tous les systèmes : l’impression fonctionne donc partout de la même façon.</p>
+<figure><img src="/docs-img/print-page.webp" alt="Une page imprimée d’un fichier Rust avec les numéros de ligne et les couleurs de la coloration syntaxique, le chemin du fichier et la date dans l’en-tête et le numéro de page dans le pied de page"><figcaption>Une page imprimée, avec un en-tête et un pied de page.</figcaption></figure>
+<div class="os">
+<div data-os="windows,mac,linux" data-label="Bureau"><p>La page s’ouvre dans votre navigateur par défaut. Choisissez l’imprimante, ou <b>Enregistrer au format PDF</b> (<b>Microsoft Print to PDF</b> sous Windows fonctionne aussi), et imprimez.</p></div><!-- /panel -->
+<div data-os="web" data-label="Application web"><p>La page s’ouvre dans un nouvel onglet du navigateur. Si rien ne s’ouvre, autorisez les fenêtres pop-up pour le site et imprimez à nouveau.</p></div><!-- /panel -->
+</div><!-- /os -->
+<p><b>Fichier &gt; Imprimer immédiatement</b> imprime la même page sans passer d’abord par les préférences ; en pratique, les deux aboutissent à la boîte de dialogue du navigateur.</p>
+
+<h2>Réglages d’impression</h2>
+<p><b>Paramètres &gt; Préférences &gt; Impression</b> a les mêmes options que dans Notepad++ :</p>
+<figure><img src="/docs-img/prefs-print.webp" alt="La page Impression des Préférences avec les numéros de ligne, les options de couleur, les marges et les parties de l’en-tête et du pied de page"><figcaption>Préférences &gt; Impression.</figcaption></figure>
+<ul>
+<li><b>Imprimer les numéros de lignes</b> : les numéros de ligne à gauche de chaque ligne.</li>
+<li><b>Imprimer les sauts de page</b> : un caractère de saut de page (<code>\f</code>) commence une nouvelle page.</li>
+<li><b>Couleur</b> : <b>Impression telle qu’à l’écran</b> (arrière-plan compris), <b>Inverser</b>, <b>Noir et blanc</b> ou <b>Sans couleur de fond</b> (les couleurs sur papier blanc).</li>
+<li><b>Marge (en mm)</b>, en millimètres. 0 laisse la marge à l’imprimante.</li>
+<li><b>Entête et pied de page</b> : parties gauche, centrale et droite, chacune en gras ou en italique si vous le souhaitez.</li>
+</ul>
+<h3>Variables de l’en-tête et du pied de page</h3>
+<p>Choisissez une variable dans <b>Variable :</b> et cliquez sur <b>Ajouter</b> pour la placer dans une partie. Elles se répètent sur chaque page imprimée :</p>
+<table>
+<thead><tr><th>Variable</th><th>Imprimée comme</th></tr></thead>
+<tbody>
+<tr><td><code>$(FULL_CURRENT_PATH)</code></td><td>Le chemin complet du fichier</td></tr>
+<tr><td><code>$(FILE_NAME)</code></td><td>Le nom du fichier</td></tr>
+<tr><td><code>$(CURRENT_PRINTING_PAGE)</code></td><td>Le numéro de page</td></tr>
+<tr><td><code>$(SHORT_DATE)</code>, <code>$(LONG_DATE)</code>, <code>$(TIME)</code></td><td>La date et l’heure de l’impression</td></tr>
+</tbody>
+</table>
+<p>Depuis un terminal, <code>notepadex -quickPrint file.txt</code> imprime le fichier puis se ferme.</p>

@@ -1,0 +1,43 @@
+title: 下载
+summary: 下载适用于 Windows、macOS 和 Linux 的 NotepadEX：安装程序、便携版软件包和 SHA-256 摘要，或者直接在浏览器中运行网页版。
+seotitle: 下载适用于 Windows、macOS 和 Linux 的 NotepadEX | NotepadEX
+updated: 2026-12-10
+---
+<h1 class="title">下载</h1>
+<div class="notice">
+  <p class="label">当前版本：{{version}}</p>
+  <p class="actions">{{buttons}}</p>
+  <p class="small">便携版软件包、网页版软件包和 SHA-256 摘要都在 <a href="{{latest}}">v{{version}} 发布页面</a>上。第一个版本还没有代码签名或公证，因此 Windows 和 macOS 在第一次打开前会询问一次。</p>
+</div>
+
+<h2 class="heading">所有版本</h2>
+{{releases}}
+
+<h2 class="heading">发布包含哪些内容</h2>
+<p>每个版本都由 GitHub Actions 根据版本标签构建，并发布在 <a href="{{repo}}/releases">GitHub 发布页面</a>上。每个版本在这里都有一个页面，列出它的文件和更新内容。</p>
+<div class="table-wrap">
+<table>
+  <thead><tr><th>文件</th><th>说明</th></tr></thead>
+  <tbody>
+    <tr><td><code>NotepadEX-&lt;version&gt;-x64.msi</code></td><td>适用于 64 位 Windows 10 或更高版本的安装程序。它会替换旧版本，并可以设置用 NotepadEX 打开 .md 和 .txt 文件。</td></tr>
+    <tr><td><code>NotepadEX-&lt;version&gt;-x64.zip</code></td><td>适用于 64 位 Windows 10 或更高版本的便携版软件包。解压到任意位置，然后运行其中的程序。</td></tr>
+    <tr><td><code>NotepadEX-&lt;version&gt;-macos-universal.dmg</code>、<code>.zip</code></td><td>适用于 Apple 芯片和 Intel Mac 的 macOS 应用。把它拖到“应用程序”文件夹中即可。</td></tr>
+    <tr><td><code>notepadex_&lt;version&gt;_amd64.deb</code></td><td>适用于 64 位 Debian、Ubuntu 及其衍生发行版的软件包。</td></tr>
+    <tr><td><code>NotepadEX-&lt;version&gt;-linux-x64.tar.gz</code></td><td>适用于带 GTK 3 的 64 位 Linux 的便携版软件包。</td></tr>
+    <tr><td><code>NotepadEX-&lt;version&gt;-web.zip</code></td><td>静态文件形式的网页版，可以托管在你自己的服务器上。</td></tr>
+    <tr><td><code>*.sha256</code></td><td>上述每个文件的 SHA-256 摘要，用于校验下载的文件。</td></tr>
+    <tr><td>源代码</td><td>来自 GitHub 的已打标签源代码，提供 zip 和 tar.gz 格式。</td></tr>
+  </tbody>
+</table>
+</div>
+<p class="muted small">目前还没有 32 位 x86 和 ARM64 版本。</p>
+
+<h2 class="heading" id="web-app">网页版</h2>
+<p><a href="/app/">NotepadEX 网页版</a>在你的浏览器中运行同一个程序，无需安装任何东西。在手机或平板电脑上，可以把它添加到主屏幕，像应用一样打开。</p>
+
+<h2 class="heading" id="build-from-source">从源代码构建</h2>
+<p>你需要稳定版的 <a href="https://rustup.rs/">Rust</a> 工具链。在 Windows 上，还需要 <code>rustup</code> 提示安装的 MSVC 构建工具。</p>
+<pre><code>git clone https://github.com/iairu/notepadex
+cd notepadex
+cargo build --release</code></pre>
+<p>程序会生成在 <code>target/release/</code> 中。</p>

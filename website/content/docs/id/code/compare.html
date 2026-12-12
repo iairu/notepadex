@@ -1,0 +1,35 @@
+<!--
+title: Membandingkan berkas
+nav: Compare
+seo: Membandingkan dua berkas berdampingan
+description: Bandingkan dokumen dengan berkas tersimpannya, dokumen lain, papan klip, berkas apa pun, atau commit git terakhir, berdampingan dengan perubahan per kata.
+-->
+<p><b>Tampilan &gt; Compare</b> menampilkan dokumen di samping teks lain, dengan baris-baris yang disejajarkan dan perbedaannya diwarnai, seperti tampilan diff di Zed dan VS Code. Tidak perlu plugin.</p>
+<figure><img src="/docs-img/compare.webp" alt="Dua berkas Rust berdampingan: baris yang dihapus berwarna merah di kiri, baris yang ditambahkan berwarna hijau di kanan, kata yang berubah ditandai, dan penggaris perubahan di tepi kanan"><figcaption>Perbandingan berdampingan dengan perubahan per kata.</figcaption></figure>
+
+<h2>Dibandingkan dengan apa</h2>
+<table>
+<thead><tr><th>Perintah (Tampilan &gt; Compare)</th><th>Sisi lainnya</th></tr></thead>
+<tbody>
+<tr><td>Compare with Document</td><td>Dokumen lain yang terbuka, dipilih dari daftar; keduanya tetap hidup saat Anda menyunting</td></tr>
+<tr><td>Compare with Saved File</td><td>Berkas di disk: apa yang Anda ubah sejak menyimpan</td></tr>
+<tr><td>Compare with Clipboard</td><td>Teks di papan klip</td></tr>
+<tr><td>Compare Selection with Clipboard</td><td>Hanya pilihan, dibandingkan dengan papan klip</td></tr>
+<tr><td>Compare with File</td><td>Berkas apa pun yang Anda pilih</td></tr>
+<tr><td>Compare with Last Commit</td><td>Berkas seperti yang terakhir di-commit git (desktop)</td></tr>
+</tbody>
+</table>
+<p>Dari terminal, <code>notepadex --diff old.txt new.txt</code> langsung membuka perbandingan, yang juga memungkinkan Anda memakai NotepadEX sebagai alat diff git.</p>
+
+<h2>Membaca dan memakai perbandingan</h2>
+<ul>
+<li>Teks lain ada di kiri dan dokumen Anda di kanan; <b>Swap Sides</b> menukar keduanya.</li>
+<li>Baris yang dihapus berwarna merah, baris yang ditambahkan hijau, baris yang berubah ada di kedua sisi dengan kata yang berubah ditandai, dan celah berarsir menandai tempat salah satu sisi tidak punya baris.</li>
+<li><b>Next Change</b> (<kbd>Alt+Down</kbd>) dan <b>Previous Change</b> (<kbd>Alt+Up</kbd>) berpindah dari satu perubahan ke perubahan lain; penggaris di kanan menampilkan semuanya.</li>
+<li>Klik panah di antara kolom untuk menyalin perubahan dari sisi lain ke dokumen Anda.</li>
+<li><b>Ignore Whitespace</b> dan <b>Ignore Case</b> mengubah apa yang dianggap sebagai perubahan.</li>
+<li>Klik ganda sebuah baris dokumen Anda, atau tekan <kbd>Esc</kbd>, untuk kembali menyunting di sana; <b>Close Compare</b> mengakhiri perbandingan.</li>
+</ul>
+
+<h2>Membandingkan dengan versi lama</h2>
+<p><a href="/docs/files/local-history/">Riwayat lokal</a> menyimpan simpanan sebelumnya dari setiap berkas. <b>Berkas &gt; Local History &gt; Compare with Previous Version</b> membandingkan dokumen dengan simpanan sebelum yang terakhir.</p>

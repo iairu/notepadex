@@ -1,0 +1,26 @@
+<!--
+title: Funktionslista, disposition och sökvägsrad
+nav: Disposition och sökvägsrad
+seo: Funktionslista, disposition och sökvägsrad
+description: Navigera i koden med panelen Funktionslista, sökvägsraden ovanför redigeraren och kommandopalettens @ för dispositionen och # för projektets symboler.
+-->
+<p>NotepadEX visar en fils struktur, dess funktioner, klasser, rubriker och avsnitt, på tre ställen som delar samma disposition. Dispositionen kommer från syntaxträdet för de språk som har dispositionsfrågor, från språkservern för övriga, och från Notepad++:s tolkar för funktionslistan som sista utväg.</p>
+
+<h2>Funktionslista</h2>
+<p><b>Visa &gt; Funktionslista</b> öppnar en panel med dispositionen för det aktuella dokumentet. Klicka på ett objekt för att gå dit. Rutan högst upp filtrerar listan medan du skriver, och knapparna växlar mellan filens ordning och bokstavsordning.</p>
+<figure><img src="/docs-img/function-list-lsp.webp" alt="Panelen Funktionslista till höger om en Rust-fil, som listar structen Point, dess fält och funktionerna add och main"><figcaption>Funktionslistan för en Rust-fil.</figcaption></figure>
+
+<h2>Sökvägsrad</h2>
+<p>Raden ovanför varje vy visar var markören står: filens sökväg, från arbetsytans mapp om filen ligger i en, följd av objekten runt markören, till exempel <code>impl Display for Point › fn fmt</code>. Klicka på ett objekt för att gå dit, eller klicka på sökvägen för att öppna filens disposition i kommandopaletten. <b>Visa &gt; Breadcrumbs</b> visar eller döljer raden.</p>
+<figure><img src="/docs-img/breadcrumbs.webp" alt="Sökvägsraden ovanför en Rust-fil som visar filens sökväg, impl fmt::Display for Point och metoden fmt, med ett verktygstips på ett objekt"><figcaption>Sökvägsraden ovanför redigeraren.</figcaption></figure>
+
+<h2>Disposition i paletten</h2>
+<p>Tryck på <kbd>Ctrl+Shift+P</kbd> och skriv <code>@</code> för att lista dokumentets symboler; fortsätt skriva för att filtrera och tryck på <kbd>Enter</kbd> för att gå dit. Skriv i stället <code>#</code> för att söka bland symbolerna i hela projektet, vilket kräver en <a href="/docs/code/language-servers/">språkserver</a>.</p>
+<figure><img src="/docs-img/outline-palette.webp" alt="Kommandopaletten efter att @ skrivits, med pub struct Point, dess fält, impl Display for Point, fn fmt, mod geometry och fn main samt deras radnummer"><figcaption><code>@</code> listar dispositionen med radnummer.</figcaption></figure>
+
+<h2>Dokumentlista och dokumentkarta</h2>
+<ul>
+<li><b>Visa &gt; Dokumentlista</b> listar de öppna dokumenten i en panel, med filändelse; klicka på ett för att byta till det.</li>
+<li><b>Visa &gt; Dokumentkarta</b> visar en miniatyr av hela dokumentet; klicka eller dra i den för att rulla.</li>
+</ul>
+<figure><img src="/docs-img/panel-document-list.webp" alt="Panelen Dokumentlista till vänster med tre öppna filer, och dokumentkartan till höger som visar en miniatyr av koden"><figcaption>Dokumentlistan till vänster, dokumentkartan till höger.</figcaption></figure>

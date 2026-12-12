@@ -1,0 +1,29 @@
+<!--
+title: Find in Files
+seo: Find and replace in files and folders
+description: Search and replace across a folder and its subfolders with Find in Files: filters, hidden folders, Find in Projects, and files you have not opened.
+-->
+<p>Find in Files searches every file of a folder without opening them, and lists the matches in the <a href="/docs/search/search-results/">Search results</a> panel. Press <kbd>Ctrl+Shift+F</kbd> or choose <b>Search &gt; Find in Files</b>.</p>
+<figure><img src="/docs-img/search-results.webp" alt="The Search results panel under the editor listing matches for a word in several Rust files, grouped by file with line numbers and the matched word highlighted"><figcaption>Find in Files results, grouped by file.</figcaption></figure>
+
+<h2>Search a folder</h2>
+<ol class="steps" data-howto="Search all files in a folder with NotepadEX">
+<li>Press <kbd>Ctrl+Shift+F</kbd>.</li>
+<li>Type what to find in <b>Find what</b>.</li>
+<li>In <b>Filters</b>, list the files to search, separated by spaces: <code>*.rs *.toml</code>, or <code>*.*</code> for all files. Start a filter with <code>!</code> to leave files out: <code>*.* !*.min.js</code>. A filter such as <code>!\target</code> leaves out a folder.</li>
+<li>In <b>Directory</b>, pick the folder with the <b>…</b> button, or click <b>&lt;&lt;</b> to use the folder of the current document.</li>
+<li>Tick <b>In all sub-folders</b> to search below it, and <b>In hidden folders</b> to include folders such as <code>.git</code>.</li>
+<li>Click <b>Find All</b>.</li>
+</ol>
+<p>Match case, whole words and the search mode, including <a href="/docs/search/regular-expressions/">regular expressions</a>, work as in a single document.</p>
+
+<h2>Replace in files</h2>
+<p>Fill <b>Replace with</b> and click <b>Replace in Files</b>. NotepadEX asks for confirmation, then changes and saves every matching file, including files that are not open.</p>
+<div class="callout warn"><p><b>Replace in Files cannot be undone</b> for files that were not open, because they are saved at once. Use <b>Find All</b> first to check the matches, and work in a folder under git, where <a href="/docs/code/git/">Git</a> shows and reverts changes.</p></div>
+
+<h2>Find in Projects</h2>
+<p>The <b>Find in Projects</b> tab searches the files of the <a href="/docs/files/workspace-and-projects/">Project Panels</a> instead of a folder. Tick Project Panel 1, 2 or 3, then <b>Find All</b> or <b>Replace in Projects</b>.</p>
+
+<h2>Network folders</h2>
+<p>Opening files on a network share (<code>\\server\share</code>) makes Windows sign in to that server. Before NotepadEX opens such paths on its own, for example from a session, it shows a <b>Network Path Warning</b> where you can allow the server once or always.</p>
+<figure><img src="/docs-img/network-path-warning.webp" alt="The Network Path Warning dialog asking whether to load a file from a network server, with Skip, Always load from this server and Always load network paths"><figcaption>The Network Path Warning.</figcaption></figure>

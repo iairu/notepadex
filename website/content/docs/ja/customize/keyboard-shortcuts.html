@@ -1,0 +1,43 @@
+<!--
+title: キーボードショートカットとショートカット管理
+nav: キーボードショートカット
+seo: キーボードショートカットとショートカット管理
+description: NotepadEX は Notepad++ と同じキーボードショートカットを備えています。マクロ、実行コマンド、Scintilla のキーも含め、設定 > ショートカット管理 でどれでも変更できます。
+-->
+<p>NotepadEX には Notepad++ のキーボードショートカットがあるので、指がもう操作を覚えています。変更点は 1 つだけで、<kbd>Ctrl+Shift+P</kbd> はマクロの再生ではなく<a href="/docs/customize/title-bar-and-palette/">コマンドパレット</a>を開きます（パレットをオフにしない限り）。どのショートカットも変更できます。</p>
+
+<h2 id="mac">macOS の場合</h2>
+<div class="os">
+<div data-os="mac" data-label="macOS"><p>ショートカットにはメニューに書かれているとおり <kbd>Command</kbd> ではなく <kbd>Control</kbd> キーを使います（<kbd>Ctrl+S</kbd> で保存）。そのため Windows や Linux と同じです。</p></div><!-- /panel -->
+<div data-os="windows,linux,web" data-label="Windows、Linux、Web"><p>ショートカットは Notepad++ と同じです。Web アプリでは、ブラウザーがいくつかのキーを自分用に確保しています。ブラウザーによっては <kbd>Ctrl+N</kbd>、<kbd>Ctrl+T</kbd>、<kbd>Ctrl+W</kbd> などです。これらはメニューかコマンドパレットを使ってください。</p></div><!-- /panel -->
+</div><!-- /os -->
+
+<h2 id="common">よく使うショートカット</h2>
+<table>
+<thead><tr><th>キー</th><th>コマンド</th></tr></thead>
+<tbody>
+<tr><td><kbd>Ctrl+Shift+P</kbd></td><td>コマンドパレット</td></tr>
+<tr><td><kbd>Ctrl+N</kbd>、<kbd>Ctrl+O</kbd>、<kbd>Ctrl+S</kbd></td><td>新規作成、開く、上書き保存</td></tr>
+<tr><td><kbd>Ctrl+Tab</kbd></td><td>次の文書</td></tr>
+<tr><td><kbd>Ctrl+F</kbd>、<kbd>Ctrl+H</kbd>、<kbd>Ctrl+Shift+F</kbd></td><td>検索、置換、複数ファイル内を検索</td></tr>
+<tr><td><kbd>F3</kbd>、<kbd>Shift+F3</kbd></td><td>次を検索、前を検索</td></tr>
+<tr><td><kbd>Ctrl+G</kbd></td><td>指定行へジャンプ</td></tr>
+<tr><td><kbd>Ctrl+D</kbd></td><td>行または選択範囲を複製</td></tr>
+<tr><td><kbd>Ctrl+L</kbd>、<kbd>Ctrl+Shift+L</kbd></td><td>行を切り取り、行を削除</td></tr>
+<tr><td><kbd>Ctrl+Shift+Up</kbd>、<kbd>Ctrl+Shift+Down</kbd></td><td>行を上へ移動、下へ移動</td></tr>
+<tr><td><kbd>Ctrl+Q</kbd></td><td>コメントの切り替え</td></tr>
+<tr><td><kbd>Ctrl+Space</kbd></td><td>単語または関数を補完</td></tr>
+<tr><td><kbd>Ctrl+F2</kbd>、<kbd>F2</kbd></td><td>ブックマークの切り替え、次のブックマーク</td></tr>
+<tr><td><kbd>Alt</kbd>+ドラッグ</td><td>矩形選択</td></tr>
+<tr><td><kbd>F11</kbd>、<kbd>F12</kbd></td><td>全画面表示、テキスト領域以外を非表示</td></tr>
+</tbody>
+</table>
+
+<h2 id="mapper">ショートカットを変更する</h2>
+<ol class="steps" data-howto="NotepadEX でキーボードショートカットを変更する">
+<li><b>設定 &gt; ショートカット管理...</b> を選びます。</li>
+<li>タブを選びます。<b>メインメニュー</b>、<b>マクロ</b>、<b>実行</b>、<b>プラグイン</b>、<b>エディター</b>（エディター自体のキー）です。<b>フィルタ</b> に入力するとコマンドを探せます。</li>
+<li>コマンドをダブルクリックするか、選んで <b>変更</b> をクリックします。必要に応じて <b>Ctrl</b>、<b>Alt</b>、<b>Shift</b> にチェックを入れ、キーを選んで <b>OK</b> をクリックします。</li>
+</ol>
+<p>すでに別のコマンドで使われているショートカットは、ウィンドウの下部に競合として表示されます。<b>解除</b> でショートカットを外し、<b>行を削除</b> でマクロや実行コマンドを削除します。</p>
+<p>ショートカットは設定フォルダーの <code>shortcuts.xml</code> に Notepad++ の形式で保存されるため、Notepad++ のものをコピーして使えます。手で編集した後は、<b>実行 &gt; shortcuts.xml を承認する</b> でファイルを確認します。</p>

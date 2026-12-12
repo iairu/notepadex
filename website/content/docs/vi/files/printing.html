@@ -1,0 +1,39 @@
+<!--
+title: In và lưu thành PDF
+nav: In ấn
+seo: In tài liệu hoặc lưu thành PDF
+description: In tài liệu từ NotepadEX với màu cú pháp, số dòng, lề, đầu trang và chân trang, hoặc lưu thành PDF, trên Windows, macOS, Linux và web.
+-->
+<p><b>Tệp &gt; In...</b> (<kbd>Ctrl+P</kbd>) in tài liệu đang hoạt động với màu cú pháp, được dàn trang theo các thiết đặt trong <b>Thiết đặt &gt; Sở thích &gt; In</b>.</p>
+
+<h2>In hoặc lưu thành PDF</h2>
+<p>NotepadEX chuyển tài liệu thành một trang sẵn sàng để in và mở nó trong trình duyệt web của bạn cùng với hộp thoại in của trình duyệt. Hộp thoại đó liệt kê mọi máy in trên máy tính và có tùy chọn <b>Lưu dưới dạng PDF</b> trên mọi hệ thống, nên việc in hoạt động như nhau ở mọi nơi.</p>
+<figure><img src="/docs-img/print-page.webp" alt="Một trang in của tệp Rust với số dòng và màu cú pháp, đường dẫn tệp và ngày ở đầu trang và số trang ở chân trang"><figcaption>Một trang in, có đầu trang và chân trang.</figcaption></figure>
+<div class="os">
+<div data-os="windows,mac,linux" data-label="Máy tính"><p>Trang được mở trong trình duyệt mặc định của bạn. Chọn máy in, hoặc <b>Lưu dưới dạng PDF</b> (<b>Microsoft Print to PDF</b> trên Windows cũng được), rồi in.</p></div><!-- /panel -->
+<div data-os="web" data-label="Ứng dụng web"><p>Trang được mở trong một thẻ trình duyệt mới. Nếu không có gì mở ra, hãy cho phép cửa sổ bật lên cho trang web và in lại.</p></div><!-- /panel -->
+</div><!-- /os -->
+<p><b>Tệp &gt; In ngay</b> in cùng trang đó mà không dừng lại ở phần thiết đặt trước; trên thực tế, cả hai đều kết thúc ở hộp thoại của trình duyệt.</p>
+
+<h2>Thiết đặt in</h2>
+<p><b>Thiết đặt &gt; Sở thích &gt; In</b> có các tùy chọn giống như trong Notepad++:</p>
+<figure><img src="/docs-img/prefs-print.webp" alt="Trang In của Sở thích với số dòng, tùy chọn màu, lề, và các phần đầu trang và chân trang"><figcaption>Sở thích &gt; In.</figcaption></figure>
+<ul>
+<li><b>In số của dòng</b>: số dòng ở bên trái mỗi dòng.</li>
+<li><b>Print formfeed as page break</b>: ký tự sang trang (<code>\f</code>) bắt đầu một trang mới.</li>
+<li><b>Tùy chọn màu</b>: <b>WYSIWYG</b> (như trên màn hình, kể cả nền), <b>Đảo ngược</b>, <b>Màu đen trên nền trắng</b> hoặc <b>Không có màu nền</b> (màu chữ trên giấy trắng).</li>
+<li><b>Thiết đặt mép</b>, tính bằng milimét. Giá trị 0 để máy in tự quyết định lề.</li>
+<li><b>Đầu và chân trang</b>: phần trái, giữa và phải, mỗi phần có thể in đậm hoặc nghiêng nếu bạn muốn.</li>
+</ul>
+<h3>Biến trong đầu trang và chân trang</h3>
+<p>Chọn một biến trong <b>Biến:</b> và nhấp <b>Thêm</b> để đưa nó vào một phần. Chúng được lặp lại trên mọi trang in:</p>
+<table>
+<thead><tr><th>Biến</th><th>Được in thành</th></tr></thead>
+<tbody>
+<tr><td><code>$(FULL_CURRENT_PATH)</code></td><td>Đường dẫn đầy đủ của tệp</td></tr>
+<tr><td><code>$(FILE_NAME)</code></td><td>Tên của tệp</td></tr>
+<tr><td><code>$(CURRENT_PRINTING_PAGE)</code></td><td>Số trang</td></tr>
+<tr><td><code>$(SHORT_DATE)</code>, <code>$(LONG_DATE)</code>, <code>$(TIME)</code></td><td>Ngày và giờ in</td></tr>
+</tbody>
+</table>
+<p>Từ terminal, <code>notepadex -quickPrint file.txt</code> in tệp rồi đóng lại.</p>

@@ -1,0 +1,65 @@
+<!--
+title: Find and replace
+seo: Find and replace text in NotepadEX
+description: Find and replace in NotepadEX: the Find dialog and its options, Normal and Extended modes, replace in a selection or all documents, and Go to line.
+-->
+<p>Press <kbd>Ctrl+F</kbd> to find and <kbd>Ctrl+H</kbd> to replace. Both open the Find dialog, on its Find or Replace tab, with the selected text, or the word at the caret, already in <b>Find what</b>.</p>
+
+<h2>Find</h2>
+<ol class="steps" data-howto="Find text in NotepadEX">
+<li>Press <kbd>Ctrl+F</kbd>.</li>
+<li>Type what to find in <b>Find what</b>. Earlier searches are in its list.</li>
+<li>Click <b>Find Next</b> or press <kbd>Enter</kbd>. Each press goes to the next match.</li>
+<li>Close the dialog with <kbd>Esc</kbd>, then keep going with <kbd>F3</kbd> (next) and <kbd>Shift+F3</kbd> (previous).</li>
+</ol>
+<p>Other buttons on the Find tab:</p>
+<ul>
+<li><b>Count</b> says how many matches there are.</li>
+<li><b>Find All in Current Document</b> and <b>Find All in All Opened Documents</b> list every match in the <a href="/docs/search/search-results/">Search results</a> panel.</li>
+</ul>
+
+<h2>Options</h2>
+<table>
+<thead><tr><th>Option</th><th>What it does</th></tr></thead>
+<tbody>
+<tr><td>Backward direction</td><td>Searches up instead of down</td></tr>
+<tr><td>Match whole word only</td><td>Skips matches inside longer words: <code>cat</code> does not find <code>concatenate</code></td></tr>
+<tr><td>Match case</td><td>Tells capitals from small letters</td></tr>
+<tr><td>Wrap around</td><td>Continues from the other end of the document</td></tr>
+<tr><td>In selection</td><td>Searches and replaces only inside the selection</td></tr>
+<tr><td>Transparency</td><td>Makes the dialog see-through, always or when it loses focus</td></tr>
+</tbody>
+</table>
+
+<h2>Search modes</h2>
+<ul>
+<li><b>Normal</b> finds the text exactly as typed.</li>
+<li><b>Extended</b> understands escapes: <code>\n</code> (line feed), <code>\r</code> (carriage return), <code>\t</code> (tab), <code>\0</code> (NUL), <code>\\</code>, and characters by code as <code>\xFF</code>, <code>\d255</code>, <code>\o377</code>, <code>\b11111111</code> or <code>￿</code>. Search for <code>\r\n</code> to find Windows line breaks, or replace <code>,</code> with <code>\n</code> to put each item on its own line.</li>
+<li><b>Regular expression</b> uses patterns such as <code>^\s+$</code> or <code>(\d+)-(\d+)</code>; tick <b>. matches newline</b> to let <code>.</code> cross lines. See <a href="/docs/search/regular-expressions/">Regular expressions</a>.</li>
+</ul>
+
+<h2>Replace</h2>
+<ol class="steps" data-howto="Replace text in NotepadEX">
+<li>Press <kbd>Ctrl+H</kbd>.</li>
+<li>Fill <b>Find what</b> and <b>Replace with</b>.</li>
+<li>Click <b>Replace</b> to replace the current match and go to the next one, or <b>Replace All</b> to replace every match at once.</li>
+</ol>
+<p><b>Replace All in All Opened Documents</b> does the same in every tab. Every Replace All is one undo step: <kbd>Ctrl+Z</kbd> takes it all back.</p>
+<figure><img src="/docs-img/replace-dialog.webp" alt="The Replace dialog finding Hello and replacing it, with Replace, Replace All and Replace All in All Opened Documents buttons" loading="lazy"><figcaption>Replace, with the options and the search modes at the bottom.</figcaption></figure>
+
+<h2>Quick searches without the dialog</h2>
+<table>
+<thead><tr><th>Command (Search menu)</th><th>Keys</th><th>What it does</th></tr></thead>
+<tbody>
+<tr><td>Select and Find Next / Previous</td><td><kbd>Ctrl+F3</kbd> / <kbd>Ctrl+Shift+F3</kbd></td><td>Finds the next match of the selected word</td></tr>
+<tr><td>Find (Volatile) Next / Previous</td><td><kbd>Ctrl+Alt+F3</kbd> / <kbd>Ctrl+Alt+Shift+F3</kbd></td><td>The same, without changing what the Find dialog searches for</td></tr>
+<tr><td>Incremental Search</td><td><kbd>Ctrl+Alt+I</kbd></td><td>A search bar under the editor that finds as you type and can highlight all matches</td></tr>
+<tr><td>Go to</td><td><kbd>Ctrl+G</kbd></td><td>Goes to a line number or a byte offset</td></tr>
+<tr><td>Go to Matching Brace</td><td><kbd>Ctrl+B</kbd></td><td>Jumps between <code>(</code> and <code>)</code>, <code>[</code> and <code>]</code>, <code>{</code> and <code>}</code></td></tr>
+<tr><td>Select All In-between {} [] or ()</td><td><kbd>Ctrl+Alt+B</kbd></td><td>Selects what is inside the brackets around the caret</td></tr>
+</tbody>
+</table>
+<p>In the <a href="/docs/customize/title-bar-and-palette/">command palette</a>, <code>:</code> followed by a number goes to that line too.</p>
+
+<h2>Search settings</h2>
+<p><b>Preferences &gt; Searching</b> sets how the dialog behaves: whether it fills <b>Find what</b> from the selection and up to how many characters, whether a large selection ticks <b>In selection</b> by itself, whether it stays open after Find Next, whether Replace stops after the last match, and how the Search results window lists matches.</p>

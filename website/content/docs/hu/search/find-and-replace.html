@@ -1,0 +1,65 @@
+<!--
+title: Keresés és csere
+seo: Szöveg keresése és cseréje a NotepadEX-ben
+description: Keresés és csere: a Keresés párbeszédablak és beállításai, hagyományos és kiterjesztett mód, csere kijelölésben vagy minden dokumentumban, ugrás sorra.
+-->
+<p>A kereséshez nyomja meg a <kbd>Ctrl+F</kbd>, a cseréhez a <kbd>Ctrl+H</kbd> billentyűket. Mindkettő a Keresés párbeszédablakot nyitja meg, a Keresés vagy a Csere fülön, és a kijelölt szöveg vagy a kurzor alatti szó már a <b>Keresendő</b> mezőben van.</p>
+
+<h2>Keresés</h2>
+<ol class="steps" data-howto="Szöveg keresése a NotepadEX-ben">
+<li>Nyomja meg a <kbd>Ctrl+F</kbd> billentyűket.</li>
+<li>Írja be a keresett szöveget a <b>Keresendő</b> mezőbe. A korábbi keresések a listájában vannak.</li>
+<li>Kattintson a <b>Következő keresése</b> gombra, vagy nyomja meg az <kbd>Enter</kbd> billentyűt. Minden lenyomás a következő találatra ugrik.</li>
+<li>Zárja be a párbeszédablakot az <kbd>Esc</kbd> billentyűvel, majd folytassa az <kbd>F3</kbd> (következő) és a <kbd>Shift+F3</kbd> (előző) billentyűkkel.</li>
+</ol>
+<p>A Keresés fül további gombjai:</p>
+<ul>
+<li>A <b>Számlálás</b> megmondja, hány találat van.</li>
+<li>Az <b>Az összes keresése ebben a dokumentumban</b> és a <b>Keresés a megnyitott dokumentumokban</b> minden találatot felsorol a <a href="/docs/search/search-results/">Keresés eredményei</a> panelen.</li>
+</ul>
+
+<h2>Beállítások</h2>
+<table>
+<thead><tr><th>Beállítás</th><th>Mit csinál</th></tr></thead>
+<tbody>
+<tr><td>Keresés visszafelé</td><td>Lefelé helyett felfelé keres</td></tr>
+<tr><td>Teljes szóegyezés</td><td>Kihagyja a hosszabb szavakon belüli találatokat: a <code>cat</code> nem találja meg a <code>concatenate</code> szót</td></tr>
+<tr><td>Kis- és nagybetűk megkülönböztetése</td><td>Különbséget tesz a nagy- és kisbetűk között</td></tr>
+<tr><td>Körkörös keresés</td><td>A dokumentum másik végéről folytatja</td></tr>
+<tr><td>A kijelölésben</td><td>Csak a kijelölésen belül keres és cserél</td></tr>
+<tr><td>Átlátszóság</td><td>Áttetszővé teszi a párbeszédablakot, mindig vagy amikor elveszti a fókuszt</td></tr>
+</tbody>
+</table>
+
+<h2>Keresési módok</h2>
+<ul>
+<li>A <b>Hagyományos</b> mód pontosan a begépelt szöveget keresi.</li>
+<li>A <b>Kiterjesztett</b> mód érti az escape-szekvenciákat: <code>\n</code> (soremelés), <code>\r</code> (kocsivissza), <code>\t</code> (tabulátor), <code>\0</code> (NUL), <code>\\</code>, valamint a kóddal megadott karaktereket: <code>\xFF</code>, <code>\d255</code>, <code>\o377</code>, <code>\b11111111</code> vagy <code>￿</code>. Keressen a <code>\r\n</code> kifejezésre a windowsos sortörések megtalálásához, vagy cserélje a <code>,</code> karaktert <code>\n</code> karakterre, hogy minden elem külön sorba kerüljön.</li>
+<li>A <b>Reguláris kifejezés</b> mód mintákat használ, például <code>^\s+$</code> vagy <code>(\d+)-(\d+)</code>; jelölje be <b>A pont (.) „újsor”-t is jelent</b> lehetőséget, hogy a <code>.</code> sorokon át is illeszkedhessen. Lásd: <a href="/docs/search/regular-expressions/">Reguláris kifejezések</a>.</li>
+</ul>
+
+<h2>Csere</h2>
+<ol class="steps" data-howto="Szöveg cseréje a NotepadEX-ben">
+<li>Nyomja meg a <kbd>Ctrl+H</kbd> billentyűket.</li>
+<li>Töltse ki a <b>Keresendő</b> és a <b>Csere erre</b> mezőt.</li>
+<li>Kattintson a <b>Csere</b> gombra az aktuális találat cseréjéhez és a következőre ugráshoz, vagy <b>Az összes cseréje</b> gombra, hogy minden találatot egyszerre lecseréljen.</li>
+</ol>
+<p>A <b>Csere a megnyitott dokumentumokban</b> ugyanezt minden fülön elvégzi. Minden összes cseréje egyetlen visszavonási lépés: a <kbd>Ctrl+Z</kbd> az egészet visszavonja.</p>
+<figure><img src="/docs-img/replace-dialog.webp" alt="A Csere párbeszédablak, amely a Hello szót keresi és cseréli, a Csere, Az összes cseréje és a Csere a megnyitott dokumentumokban gombokkal" loading="lazy"><figcaption>Csere, alul a beállításokkal és a keresési módokkal.</figcaption></figure>
+
+<h2>Gyors keresések párbeszédablak nélkül</h2>
+<table>
+<thead><tr><th>Parancs (Keresés menü)</th><th>Billentyűk</th><th>Mit csinál</th></tr></thead>
+<tbody>
+<tr><td>Kijelölés és következő / előző keresése</td><td><kbd>Ctrl+F3</kbd> / <kbd>Ctrl+Shift+F3</kbd></td><td>A kijelölt szó következő találatát keresi</td></tr>
+<tr><td>Következő / előző keresése (kurzor alatti szó)</td><td><kbd>Ctrl+Alt+F3</kbd> / <kbd>Ctrl+Alt+Shift+F3</kbd></td><td>Ugyanez, de nem változtatja meg, mit keres a Keresés párbeszédablak</td></tr>
+<tr><td>Böngészőstílusú (inkrementális) keresés</td><td><kbd>Ctrl+Alt+I</kbd></td><td>Keresősáv a szerkesztő alatt, amely gépelés közben keres, és minden találatot kiemelhet</td></tr>
+<tr><td>Ugrás adott helyre</td><td><kbd>Ctrl+G</kbd></td><td>Egy sorszámra vagy bájtpozícióra ugrik</td></tr>
+<tr><td>Ugrás a zárójel párjához</td><td><kbd>Ctrl+B</kbd></td><td>Ugrál a <code>(</code> és <code>)</code>, a <code>[</code> és <code>]</code>, valamint a <code>{</code> és <code>}</code> között</td></tr>
+<tr><td>A zárójelben lévő rész kijelölése – (), [], {}</td><td><kbd>Ctrl+Alt+B</kbd></td><td>Kijelöli a kurzort körülvevő zárójelek tartalmát</td></tr>
+</tbody>
+</table>
+<p>A <a href="/docs/customize/title-bar-and-palette/">parancspalettán</a> a <code>:</code> után írt szám szintén arra a sorra ugrik.</p>
+
+<h2>Keresési beállítások</h2>
+<p>A <b>Gépház &gt; Keresés</b> oldalon állíthatja be a párbeszédablak viselkedését: kitöltse-e a <b>Keresendő</b> mezőt a kijelölésből, és legfeljebb hány karakterig, egy nagy kijelölés magától bejelölje-e <b>A kijelölésben</b> beállítást, nyitva maradjon-e a Következő keresése után, megálljon-e a Csere az utolsó találatnál, és hogyan sorolja fel a találatokat a Keresés eredményei ablak.</p>

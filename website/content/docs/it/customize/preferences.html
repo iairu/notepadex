@@ -1,0 +1,61 @@
+<!--
+title: Preferenze
+seo: Preferenze: trova e cambia ogni impostazione
+description: La finestra Preferenze di NotepadEX: tutte le pagine di Notepad++ più Title Bar, MCP Server e Integrations, una ricerca nelle impostazioni e dove sono salvate.
+-->
+<p><b>Configurazione &gt; Preferenze...</b> contiene le stesse pagine e impostazioni di Notepad++, nello stesso ordine, più alcune pagine per ciò che aggiunge NotepadEX. Un campo di ricerca trova un'impostazione per nome, e la palette dei comandi può portarti direttamente a una di esse.</p>
+<figure><img src="/docs-img/prefs-general.webp" alt="La finestra Preferenze: il campo Search settings e l'elenco delle pagine a sinistra, la pagina Generale con Lingua, Barra di stato, Menu e carattere delle finestre di dialogo a destra"><figcaption>La finestra Preferenze.</figcaption></figure>
+
+<h2 id="find">Trovare un'impostazione</h2>
+<ul>
+<li>Scrivi in <b>Search settings</b> in alto a sinistra. L'elenco mantiene solo le pagine con un'impostazione la cui etichetta contiene il testo digitato.</li>
+<li>Oppure premi <kbd>Ctrl+Shift+P</kbd> e digita <code>&gt;pref</code> seguito da una parola, per esempio <code>&gt;pref blink</code>. Ogni controllo di ogni pagina è nella palette dei comandi come <b>Preferences: Pagina: impostazione</b>.</li>
+</ul>
+<figure><img src="/docs-img/palette-settings.webp" alt="La palette dei comandi che elenca le impostazioni corrispondenti a pref blink, come Preferences: Editing 1: Caret Settings: Blink rate"><figcaption>Le impostazioni nella palette dei comandi.</figcaption></figure>
+<p>Scegli lì un'impostazione e le Preferenze si aprono sulla sua pagina, con il controllo evidenziato:</p>
+<figure><img src="/docs-img/palette-setting-jump.webp" alt="La pagina Modifica 1 delle Preferenze con il cursore della velocità di lampeggio contornato in rosso"><figcaption>L'impostazione scelta, contornata.</figcaption></figure>
+
+<h2 id="pages">Le pagine</h2>
+<table>
+<thead><tr><th>Pagina</th><th>Cosa imposta</th></tr></thead>
+<tbody>
+<tr><td>Generale</td><td>Lingua dell'interfaccia, barra dei menu, barra di stato e carattere delle finestre di dialogo</td></tr>
+<tr><td>Toolbar</td><td>Nascosta o visibile, set e dimensione delle icone, colore</td></tr>
+<tr><td>Barra delle schede</td><td>Schede verticali o su più righe, pulsanti di chiusura e di fissaggio, comportamento</td></tr>
+<tr><td>Title Bar</td><td>La barra del titolo di NotepadEX o quella del sistema, e la palette dei comandi (NotepadEX)</td></tr>
+<tr><td>Modifica 1, Modifica 2</td><td>Riga corrente, cursore, ritorno a capo, modifica multipla, scorrimento, caratteri non stampabili</td></tr>
+<tr><td>Modalità scura</td><td>Chiara, scura o come il sistema, e i toni</td></tr>
+<tr><td>Margini e Bordi</td><td>Numeri di riga, segnalibri, stile di raggruppamento, bordo verticale, riempimento</td></tr>
+<tr><td>Nuovo documento</td><td>Caratteri di fine riga, codifica e linguaggio dei nuovi documenti</td></tr>
+<tr><td>Cartella predefinita</td><td>Da dove partono Apri e Salva, e cosa succede quando trascini una cartella</td></tr>
+<tr><td>Cronologia File Recenti</td><td>Quanti file recenti, e come vengono mostrati</td></tr>
+<tr><td>Associazione file</td><td>Quali tipi di file si aprono con NotepadEX (Windows)</td></tr>
+<tr><td>Linguaggi</td><td>Menu Linguaggio, impostazioni delle tabulazioni per linguaggio</td></tr>
+<tr><td>Rientro</td><td>Dimensione della tabulazione, tabulazioni o spazi, rientro automatico, per linguaggio</td></tr>
+<tr><td>Evidenziazione</td><td>Evidenziazione intelligente e tag corrispondenti</td></tr>
+<tr><td>Stampa</td><td>Numeri di riga, colori, margini, intestazione e piè di pagina (vedi <a href="/docs/files/printing/">Stampa</a>)</td></tr>
+<tr><td>Ricerca</td><td>Comportamento della finestra Trova e risultati di ricerca</td></tr>
+<tr><td>Backup</td><td>Sessione, snapshot e backup (vedi <a href="/docs/files/sessions-and-backup/">Sessioni e backup</a>)</td></tr>
+<tr><td>Auto-completamento</td><td>Completamento di parole e funzioni, inserimento automatico di parentesi e virgolette</td></tr>
+<tr><td>Istanze multiple e Date</td><td>Una finestra o più, e il formato data personalizzato</td></tr>
+<tr><td>Delimitatori</td><td>Caratteri di parola e delimitatori per la selezione</td></tr>
+<tr><td>Prestazioni</td><td>Restrizioni per i file di grandi dimensioni</td></tr>
+<tr><td>Cloud e link</td><td>Impostazioni nel cloud e link cliccabili</td></tr>
+<tr><td>Motore di ricerca</td><td>Quale motore usa <b>Cerca in Internet</b></td></tr>
+<tr><td>MCP Server</td><td>Il server per Claude e altri assistenti IA (NotepadEX; vedi <a href="/docs/integrations/claude-mcp/">Claude</a>)</td></tr>
+<tr><td>Integrations</td><td>Assistenti IA, GitHub Gist, webhook di chat e Dropbox in un unico posto (NotepadEX; vedi <a href="/docs/integrations/">Integrazioni</a>)</td></tr>
+<tr><td>Varie</td><td>Rilevamento delle modifiche ai file, Cambia Documento, Mappa documento e altro</td></tr>
+</tbody>
+</table>
+<p>La maggior parte delle impostazioni ha effetto non appena la cambi.</p>
+<figure><img src="/docs-img/prefs-editing-1.webp" alt="La pagina Modifica 1 delle Preferenze con indicatore della riga corrente, impostazioni del cursore, ritorno a capo e opzioni dell'editor"><figcaption>Preferenze &gt; Modifica 1.</figcaption></figure>
+
+<h2 id="settings-folder">Dove sono salvate le impostazioni</h2>
+<p>Le impostazioni sono salvate nei file di Notepad++ (<code>config.xml</code>, <code>shortcuts.xml</code>, <code>stylers.xml</code> e gli altri) nella cartella delle impostazioni:</p>
+<div class="os">
+<div data-os="windows" data-label="Windows"><p><code>%APPDATA%\NotepadEX</code></p></div><!-- /panel -->
+<div data-os="mac" data-label="macOS"><p><code>~/Library/Application Support/NotepadEX</code></p></div><!-- /panel -->
+<div data-os="linux" data-label="Linux"><p><code>~/.config/notepadex</code></p></div><!-- /panel -->
+<div data-os="web" data-label="App web"><p>Nello spazio di archiviazione del browser per <code>notepadex.com</code>. Cancellare i dati del sito le reimposta.</p></div><!-- /panel -->
+</div><!-- /os -->
+<p>Per tenere le impostazioni altrove, per esempio su una chiavetta USB, avvia NotepadEX con <code>-settingsDir="path"</code> oppure imposta la variabile d'ambiente <code>NOTEPADEX_CONFIG_DIR</code>.</p>

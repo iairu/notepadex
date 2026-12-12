@@ -1,0 +1,95 @@
+<!--
+title: Servere de limbaj
+seo: Servere de limbaj (LSP): completare, redenumire
+description: NotepadEX rulează și instalează servere de limbaj pentru completare, hover, definiții, referințe, redenumire, acțiuni de cod, indicii inline și diagnostice.
+-->
+<p>Un server de limbaj este un program care înțelege în profunzime un limbaj: știe unde este definită o funcție, ce tip are o variabilă și care linii au erori. NotepadEX pornește serverul de limbaj potrivit pentru fișierul din fila activă, așa cum fac Zed și VS Code, și îl instalează pentru tine prima dată. Cunoaște circa 70 de servere, de la rust-analyzer și clangd la Pyright, gopls și serverul TypeScript.</p>
+<figure><img src="/docs-img/lsp-completion.webp" alt="Un fișier Go cu o eroare subliniată și mesajul ei într-un balon de informații, plus lista de completare a gopls deschisă"><figcaption>gopls într-un fișier Go: un diagnostic, balonul lui și completările.</figcaption></figure>
+
+<h2>Ce primești fără să faci nimic</h2>
+<ul>
+<li><b>Diagnostice:</b> erorile și avertismentele sunt subliniate cu o linie ondulată; ține mouse-ul deasupra uneia ca s-o citești. Bara de stare le numără.</li>
+<li><b>Hover:</b> ține mouse-ul deasupra unui nume ca să-i vezi tipul și documentația.</li>
+<li><b>Completare</b> în timp ce scrii sau cu <kbd>Ctrl+Space</kbd>, plus <b>indicii pentru parametri</b> după <code>(</code> și <code>,</code>.</li>
+<li><b>Salt la definiție:</b> <kbd>Ctrl</kbd>+clic pe un nume.</li>
+<li>Celelalte apariții ale simbolului de sub cursor sunt evidențiate.</li>
+<li><a href="/docs/code/outline-and-breadcrumbs/">Lista funcțiilor, breadcrumbs</a> și restrângerea folosesc imaginea pe care o are serverul despre fișier.</li>
+</ul>
+
+<h2>Comenzi</h2>
+<p>Restul se află în <b>Module (Plugin-uri) &gt; Language Server</b>, unde Notepad++ păstrează ce adaugă modulele, și în paleta de comenzi, la <b>Language Server: …</b>.</p>
+<table>
+<thead><tr><th>Comandă</th><th>Ce face</th></tr></thead>
+<tbody>
+<tr><td>Go to Definition, Declaration, Type Definition, Implementation</td><td>Sare acolo; dacă sunt mai multe locuri, sunt listate în panoul cu rezultatele căutării</td></tr>
+<tr><td>Find All References</td><td>Listează fiecare utilizare în panoul cu rezultatele căutării, grupate pe fișiere</td></tr>
+<tr><td>Go to Symbol in Document / in Project</td><td>Paleta cu <code>@</code> (structura acestui fișier) sau <code>#</code> (simbolurile întregului proiect)</td></tr>
+<tr><td>Show Calls To / From, Show Supertypes / Subtypes</td><td>Ierarhia apelurilor și a tipurilor</td></tr>
+<tr><td>Rename Symbol</td><td>Redenumește în tot proiectul; fișierele care nu erau deschise sunt deschise nesalvate, ca să poți verifica modificarea și s-o anulezi</td></tr>
+<tr><td>Code Actions</td><td>Corecturi rapide, refactorizări și code lens-urile liniei</td></tr>
+<tr><td>Organize Imports, Format Document, Format Selection</td><td>Aplicate ca un singur pas de anulare</td></tr>
+<tr><td>Show Parameter Info</td><td>Semnătura, cu parametrul curent îngroșat</td></tr>
+<tr><td>Expand Selection, Shrink Selection</td><td>Extinde selecția la expresia, instrucțiunea, blocul… din jur</td></tr>
+<tr><td>Open Link at Caret</td><td>Deschide o legătură găsită de server în document</td></tr>
+<tr><td>Show Problems</td><td>Toate erorile și avertismentele proiectului în panoul cu rezultatele căutării</td></tr>
+<tr><td>Inlay Hints, Semantic Highlighting, Code Lenses, Format on Save</td><td>Comutatoare; indiciile și lens-urile sunt desenate după sfârșitul liniei lor</td></tr>
+</tbody>
+</table>
+<figure><img src="/docs-img/lsp-symbols-inlay.webp" alt="Indicii inline după apeluri de funcții Rust, cu tipurile parametrilor, și paleta care listează simbolurile fișierului după ce s-a tastat @"><figcaption>Indicii inline și <code>@</code> în paletă pentru simbolurile fișierului.</figcaption></figure>
+
+<h2>Cum se instalează serverele</h2>
+<p>Când deschizi un fișier al cărui server nu există pe calculatorul tău, NotepadEX îl instalează o dată, în fundal, și îl pornește când este gata. Bara de stare arată progresul.</p>
+<table>
+<thead><tr><th>Tip</th><th>Cum</th><th>Exemple</th></tr></thead>
+<tbody>
+<tr><td>Descărcat</td><td>Cea mai nouă versiune pentru sistemul tău, din versiunile serverului de pe GitHub</td><td>rust-analyzer, clangd, lua-language-server, texlab, Eclipse JDT LS</td></tr>
+<tr><td>npm</td><td>Instalat cu npm. Dacă nu ai Node.js pe calculator, NotepadEX descarcă mai întâi propria copie a versiunii LTS de Node.js</td><td>Pyright, serverele TypeScript, HTML, CSS și JSON, bash-language-server, ESLint, Tailwind CSS</td></tr>
+<tr><td>go, cargo, pip, gem, dotnet</td><td>Îl instalează acel set de instrumente, dacă există pe calculatorul tău</td><td>gopls, ruby-lsp, cmake-language-server, OmniSharp</td></tr>
+<tr><td>Manual</td><td>Bara de stare îți spune ce să instalezi</td><td>Haskell (ghcup), OCaml (opam), Swift (vine cu setul de instrumente)</td></tr>
+</tbody>
+</table>
+<p>Serverele sunt păstrate în <code>lsp-servers</code>, în folderul de setări. Un server aflat deja în <code>PATH</code> are întotdeauna prioritate față de unul descărcat, așa că se folosește versiunea pe care ai instalat-o tu. Ca să instalezi doar la cerere, setează <code>"auto_install": false</code> (mai jos) și folosește <b>Language Server: Install for This Language</b> din paletă.</p>
+<p>Unele servere rulează alături de cel principal: ESLint, Tailwind CSS și Biome alături de serverul TypeScript, Ruff alături de Pyright. ESLint, Tailwind CSS și Biome pornesc doar în proiectele care au fișierul lor de configurare.</p>
+
+<h2>Setări: lsp.json</h2>
+<p><b>Module (Plugin-uri) &gt; Language Server &gt; Settings (lsp.json)</b> sau <b>Language Server: Settings</b> din paletă deschide <code>lsp.json</code> din folderul de setări. Aici poți opri servere, le poți schimba linia de comandă, le poți transmite setări și poți adăuga servere pentru alte limbaje:</p>
+<pre><code>{
+  "format_on_save": true,
+  "inlay_hints": true,
+  "semantic_tokens": false,
+  "code_lens": false,
+  "auto_install": true,
+  "servers": {
+    "pyright": { "enabled": false },
+    "rust-analyzer": { "settings": { "rust-analyzer": { "checkOnSave": true } } },
+    "my-tcl": { "command": "/opt/tcl-ls", "args": ["--stdio"], "languages": ["tcl"] }
+  },
+  "languages": { "python": ["pylsp"] }
+}</code></pre>
+<ul>
+<li><code>servers.&lt;name&gt;.enabled</code> oprește un server.</li>
+<li><code>command</code> și <code>args</code> pornesc un server în felul tău sau adaugă unul pe care NotepadEX nu îl cunoaște.</li>
+<li><code>settings</code> sunt transmise serverului, ca în setările din VS Code sau Zed.</li>
+<li><code>languages</code> alege ce servere folosește un limbaj, în ordine.</li>
+</ul>
+<p>Și extensiile Zed pot aduce servere de limbaj; vezi <a href="/docs/extensions/zed-extensions/">Extensii Zed</a>.</p>
+
+<h2>Note pe platforme</h2>
+<div class="os">
+<div data-os="windows">
+<p>Pentru fișierele dintr-o distribuție WSL, NotepadEX pornește serverele instalate <i>în acea distribuție</i>, cu <code>PATH</code>-ul shell-ului tău de autentificare. Vezi <a href="/docs/code/wsl/">WSL</a>.</p>
+</div><!-- /panel -->
+<div data-os="mac,linux" data-label="macOS și Linux">
+<p>Un server din <code>PATH</code> este folosit primul. Aplicațiile pornite din Dock sau din meniul de aplicații pot primi un <code>PATH</code> mai scurt decât terminalul tău; dacă un server instalat în <code>~/.cargo/bin</code>, <code>~/go/bin</code> sau cu nvm nu este găsit, dă-i calea completă ca <code>command</code> în <code>lsp.json</code> sau pornește NotepadEX dintr-un terminal.</p>
+</div><!-- /panel -->
+<div data-os="web">
+<p>Aplicația web nu are servere de limbaj: un browser nu poate porni programe. Evidențierea sintaxei, Lista funcțiilor din arborele sintactic și completarea cuvintelor funcționează în continuare.</p>
+</div><!-- /panel -->
+</div><!-- /os -->
+
+<h2>Când ceva nu funcționează</h2>
+<ul>
+<li>Bara de stare afișează numele și starea serverului. Dacă scrie că un server nu este instalat, urmează indicația sau rulează <b>Language Server: Install for This Language</b>.</li>
+<li>Multe servere au nevoie de rădăcina proiectului ca să funcționeze bine: deschide folderul proiectului cu <b>Fișier &gt; Deschide un folder ca spațiu de lucru</b> sau păstrează fișierul în depozitul său git.</li>
+<li><b>Language Server: Restart</b> din paletă repornește serverele fișierului.</li>
+</ul>

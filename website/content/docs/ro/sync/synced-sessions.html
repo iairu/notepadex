@@ -1,0 +1,44 @@
+<!--
+title: Sesiuni sincronizate
+seo: Sesiuni sincronizate: ferestrele tale oriunde
+description: Cu sincronizarea Dropbox, fiecare fereastră NotepadEX este o sesiune în Dropbox. Deschide, combină sau șterge sesiunile altor dispozitive în Synced Sessions.
+-->
+<p>Cu <a href="/docs/sync/dropbox-sync/">sincronizarea Dropbox</a> pornită, fiecare fereastră NotepadEX este o <b>sesiune</b>: setul ei de documente deschise, păstrat în Dropbox sub id-ul propriu al ferestrei. Alt dispozitiv poate deschide aceeași sesiune, o poate combina cu una dintre ferestrele lui sau o poate lăsa în pace.</p>
+<figure><img src="/docs-img/session-manager.webp" alt="Fereastra Synced Sessions, care listează sesiuni de pe un Mac, un PC cu Windows și un iPhone, cu documentele fiecăreia, previzualizarea unuia și butoanele Open, Merge into this window și Delete"><figcaption>Setări &gt; Synced Sessions.</figcaption></figure>
+
+<h2 id="what-happens">Ce se întâmplă la pornire</h2>
+<div class="os">
+<div data-os="windows,mac,linux" data-label="Desktop">
+<ul>
+<li>Când pornește, NotepadEX caută în Dropbox sesiuni pe care acest calculator nu le-a avut niciodată.</li>
+<li>Dacă există una, se deschide într-o fereastră proprie. Dacă sunt mai multe, se deschide în schimb fereastra <b>Synced Sessions</b>, ca să alegi ce deschizi.</li>
+<li>Ferestrele pe care le aveai deschise data trecută revin ca de obicei.</li>
+</ul>
+</div><!-- /panel -->
+<div data-os="web" data-label="Aplicația web">
+<ul>
+<li>Aplicația web are o singură fereastră, ca pe un telefon. Când Dropbox este conectat și conține sesiuni, <b>Synced Sessions</b> apare primul: continui o sesiune, deschizi alta, combini mai multe, începi una nouă sau ștergi câteva.</li>
+<li>Alegerea altei sesiuni înlocuiește filele. Filele al căror text nu este încă în Dropbox vin cu ea ca documente noi, așa că nu se pierde nimic.</li>
+</ul>
+</div><!-- /panel -->
+</div><!-- /os -->
+
+<h2 id="manager">Fereastra Synced Sessions</h2>
+<p>Deschide-o oricând cu <b>Setări &gt; Synced Sessions...</b>. Fiecare rând este o sesiune, cu dispozitivul pe care a fost folosită ultima dată, acum cât timp, câte file și cât text conține, plus documentele ei. Dă clic pe un document ca să vezi începutul textului. O etichetă marchează sesiunea <b>This window</b>, pe cea <b>Last used here</b>, una <b>Open in another window</b> pe acest calculator, sesiunile pe care acest dispozitiv nu le-a mai văzut și pe cele <b>Closed</b>.</p>
+<ul>
+<li><b>Open</b> deschide sesiunea într-o fereastră proprie (în aplicația web, în locul celei curente).</li>
+<li><b>Merge into this window</b> adaugă documentele ei în fereastra în care te afli și încheie sesiunea.</li>
+<li><b>Delete...</b> elimină sesiunea și documentele ei din Dropbox, după un al doilea clic de confirmare.</li>
+<li>Bifează mai multe sesiuni ca să le deschizi, combini sau ștergi deodată. <b>Select all</b>, <b>Select closed</b>, <b>Select new</b> și <b>Select none</b> le bifează pentru tine, iar caseta de filtrare găsește sesiuni după dispozitiv sau după numele documentelor.</li>
+</ul>
+<figure><img src="/docs-img/session-manager-docked.webp" alt="Lista Synced Sessions andocată ca panou în dreapta editorului"><figcaption>Synced Sessions andocat ca panou.</figcaption></figure>
+<p>Ca celelalte panouri, lista poate fi andocată lângă editor sau poate fi flotantă; vezi <a href="/docs/files/windows-and-tabs/#panels">Panouri</a>.</p>
+
+<h2 id="closing">Închiderea ferestrelor și a sesiunilor</h2>
+<ul>
+<li>Închiderea ultimului document al unei sesiuni încheie sesiunea în Dropbox.</li>
+<li>Închiderea unei ferestre în timp ce altele rămân deschise îi marchează sesiunea ca <b>Closed</b>. Niciun dispozitiv nu mai deschide singur o sesiune închisă, dar o poți deschide în continuare din Synced Sessions.</li>
+<li>Ieșirea din NotepadEX nu închide sesiunile: ele revin data viitoare.</li>
+<li>Sesiunile care conțin doar documente goale nu sunt listate și sunt eliminate din Dropbox.</li>
+</ul>
+<p>Două dispozitive pot afișa aceeași sesiune în același timp: ce deschide unul apare și pe celălalt.</p>

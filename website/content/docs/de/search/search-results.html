@@ -1,0 +1,37 @@
+<!--
+title: Das Fenster Suchergebnisse
+nav: Suchergebnisse
+seo: Das Fenster Suchergebnisse nutzen
+description: Das Fenster Suchergebnisse: mit F4 zwischen Treffern springen, in Ergebnissen suchen, Zeilen oder Pfade kopieren, Dateien öffnen, falten.
+-->
+<p>Alle suchen, In Dateien suchen und In Projekten suchen listen ihre Treffer im Fenster Suchergebnisse auf, das unter dem Editor angedockt ist. Jede Suche ist ein Block mit dem Suchtext und der Anzahl der Treffer, darunter jede Datei mit ihren passenden Zeilen.</p>
+<figure><img src="/docs-img/find-in-results.webp" alt="Das Fenster Suchergebnisse mit darüber geöffnetem Dialog zum Suchen in den Suchergebnissen, mit Finde nur in gesuchten Zeilen, Suchoptionen und Suchmodi"><figcaption>In den Ergebnissen suchen.</figcaption></figure>
+
+<h2>Zu den Treffern springen</h2>
+<ul>
+<li>Doppelklicken Sie auf eine Zeile, um die Datei an dieser Stelle mit ausgewähltem Treffer zu öffnen.</li>
+<li><kbd>F4</kbd> springt von überall zum nächsten Ergebnis und <kbd>Shift+F4</kbd> zum vorherigen (<b>Suchen &gt; Zum nächsten / vorherigen Suchergebnis springen</b>).</li>
+<li><kbd>F7</kbd> (<b>Suchen &gt; Suchergebnis-Fenster</b>) bringt die Tastatur in das Fenster und zurück.</li>
+</ul>
+
+<h2>Das Menü des Fensters</h2>
+<p>Klicken Sie mit der rechten Maustaste in das Fenster für:</p>
+<table>
+<thead><tr><th>Eintrag</th><th>Was er tut</th></tr></thead>
+<tbody>
+<tr><td>In diesen Suchergebnissen finden</td><td>Eine neue Suche in den gefundenen Dateien oder Zeilen; setzen Sie ein Häkchen bei <b>Finde nur in gesuchten Zeilen</b>, um einzugrenzen</td></tr>
+<tr><td>Diese Suche schließen</td><td>Entfernt den Block dieser Suche</td></tr>
+<tr><td>Alles einklappen, Alles aufklappen</td><td>Faltet die Blöcke auf ihre Titel zusammen</td></tr>
+<tr><td>Kopieren, Kopiere ausgewählte Zeile(n), Gewählte(n) Pfadnamen kopieren</td><td>Kopiert den gefundenen Text, die ganzen Zeilen oder die Dateipfade</td></tr>
+<tr><td>Alles auswählen, Alles löschen</td><td>Wählt alle Ergebnisse aus oder entfernt sie</td></tr>
+<tr><td>Gewählte(n) Pfadnamen öffnen</td><td>Öffnet die Dateien der ausgewählten Ergebnisse</td></tr>
+<tr><td>Zeilenumbruch bei langen Zeilen</td><td>Bricht lange Ergebniszeilen um</td></tr>
+<tr><td>Vor jeder Suche leeren</td><td>Ersetzt die alten Ergebnisse bei jeder neuen Suche, statt sie zu ergänzen</td></tr>
+</tbody>
+</table>
+
+<h2>Auch Language Server nutzen es</h2>
+<p>Befehle wie <b>Find All References</b>, <b>Show Calls To</b> und <b>Show Problems</b> der <a href="/docs/code/language-servers/">Language Server</a> listen ihre Ergebnisse im selben Fenster auf, sodass dieselben Tasten und dasselbe Menü auch für sie funktionieren.</p>
+
+<h2>Einstellungen und Andocken</h2>
+<p><b>Optionen &gt; Suche</b> kann einen Eintrag pro Zeile anzeigen, auch wenn eine Zeile mehrere Treffer hat. Wie andere Fenster lässt sich das Fenster Suchergebnisse an eine andere Seite des Fensters ziehen oder schweben lassen; siehe <a href="/docs/files/workspace-and-projects/">Arbeitsbereich und Projekte</a>.</p>

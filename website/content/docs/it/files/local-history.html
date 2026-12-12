@@ -1,0 +1,27 @@
+<!--
+title: Cronologia locale
+seo: Cronologia locale: ogni salvataggio, conservato
+new: 0.2.8
+description: NotepadEX conserva una copia di ogni salvataggio, con o senza git. Sfoglia le versioni, confrontale, ripristinale o disattiva la cronologia locale.
+-->
+<p>Ogni volta che salvi un file, NotepadEX ne conserva una copia, come fa la cronologia locale di VS Code. Funziona con qualsiasi file, che sia in git o no, quindi una versione precedente c'è anche se non ne hai mai fatto il commit.</p>
+<figure><img src="/docs-img/local-history.webp" alt="L'elenco Local History di un file, con le versioni salvate dalla più recente e i pulsanti per confrontarne, ripristinarne o eliminarne una"><figcaption>File &gt; Local History &gt; Show Versions of This File.</figcaption></figure>
+
+<h2>Sfogliare le versioni di un file</h2>
+<ol class="steps" data-howto="Ripristinare una versione precedente di un file in NotepadEX">
+<li>Apri il file e scegli <b>File &gt; Local History &gt; Show Versions of This File…</b>.</li>
+<li>L'elenco mostra le versioni salvate, dalla più recente, con il momento in cui ognuna è stata salvata.</li>
+<li>Scegline una e seleziona <b>Compare with Document</b> per vederla accanto al documento in <a href="/docs/code/compare/">Confronto</a>, <b>Restore</b> per rimettere il suo testo nel documento, oppure <b>Delete</b> per rimuoverla.</li>
+</ol>
+<p>Un ripristino è un unico passo che puoi annullare con <kbd>Ctrl+Z</kbd>, e il documento non viene salvato finché non lo salvi tu.</p>
+<p><b>File &gt; Local History &gt; Compare with Previous Version</b> va direttamente a un confronto con il penultimo salvataggio: il modo più rapido per vedere cosa hai cambiato l'ultima volta.</p>
+
+<h2>Cosa viene conservato</h2>
+<ul>
+<li>Ogni file conserva le sue 50 versioni più recenti.</li>
+<li>I salvataggi entro 10 secondi dal precedente lo sostituiscono, quindi salvare di continuo non fa sparire le versioni più vecchie.</li>
+<li>I file oltre 1 MB non vengono conservati.</li>
+<li>Le versioni si trovano nella cartella <code>history</code> della cartella delle impostazioni, una cartella per file.</li>
+</ul>
+<p>Per smettere di conservare le versioni, togli la spunta a <b>File &gt; Local History &gt; Keep Local History</b>. I comandi sono anche nella <a href="/docs/customize/title-bar-and-palette/">palette dei comandi</a>: digita <code>history</code>.</p>
+<div class="callout"><p>La cronologia locale ha bisogno della cartella delle impostazioni sul computer, quindi c'è nel programma desktop e non nell'app web.</p></div>

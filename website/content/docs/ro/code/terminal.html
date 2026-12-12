@@ -1,0 +1,41 @@
+<!--
+title: Terminal
+seo: Terminalul integrat din NotepadEX
+description: Deschide un shell sub editor în NotepadEX: PowerShell, bash, zsh sau o distribuție WSL într-un terminal real, cu culori, programe pe tot ecranul și file.
+-->
+<p><b>Afișare &gt; Terminal &gt; Show Terminal</b> deschide shell-ul tău într-un panou sub editor, ca în Zed și VS Code. Este un terminal adevărat (ConPTY pe Windows, un pseudoterminal pe macOS și Linux), așa că funcționează culorile, prompturile, <code>vim</code>, <code>htop</code> și alte programe pe tot ecranul, cu istoric de derulare.</p>
+<figure><img src="/docs-img/terminal.webp" alt="Panoul terminal sub editor, rulând ls cu ieșire colorată într-un folder de proiect, cu panoul Git și previzualizarea Markdown lângă editor"><figcaption>Panoul terminal, andocat jos.</figcaption></figure>
+
+<h2>Deschide un terminal</h2>
+<table>
+<thead><tr><th>Comandă (Afișare &gt; Terminal)</th><th>Ce deschide</th></tr></thead>
+<tbody>
+<tr><td>Show Terminal</td><td>Afișează sau ascunde panoul, cu un shell în folderul spațiului de lucru</td></tr>
+<tr><td>New Terminal</td><td>Încă un shell, într-o filă a panoului</td></tr>
+<tr><td>Terminal in Document's Folder</td><td>Un shell în folderul fișierului curent</td></tr>
+<tr><td>New WSL Terminal</td><td>Shell-ul distribuției WSL implicite (Windows); paleta listează câte unul pentru fiecare distribuție instalată</td></tr>
+<tr><td>Run Selection in Terminal</td><td>Trimite textul selectat sau linia curentă către shell</td></tr>
+</tbody>
+</table>
+<p>În panoul Folder ca spațiu de lucru, dă clic dreapta pe un folder și alege <b>Open Terminal Here</b>. Niciuna dintre aceste comenzi nu are implicit o tastă; atribuie-le una în <a href="/docs/customize/keyboard-shortcuts/">Setări &gt; Lista combinațiilor de taste</a> sau folosește paleta de comenzi (<code>terminal</code>).</p>
+
+<h2>Ce shell</h2>
+<div class="os">
+<div data-os="windows">
+<p>PowerShell. Un folder dintr-o distribuție WSL, cum ar fi <code>\\wsl.localhost\Ubuntu\home\you</code>, deschide în schimb shell-ul acelei distribuții. Vezi <a href="/docs/code/wsl/">WSL</a>.</p>
+</div><!-- /panel -->
+<div data-os="mac,linux" data-label="macOS și Linux">
+<p>Shell-ul tău de autentificare, din variabila de mediu <code>SHELL</code>, de exemplu zsh sau bash.</p>
+</div><!-- /panel -->
+<div data-os="web">
+<p>Aplicația web nu are terminal: un browser nu poate porni un shell.</p>
+</div><!-- /panel -->
+</div><!-- /os -->
+
+<h2>Folosirea lui</h2>
+<ul>
+<li>Antetul panoului are <b>Copy</b> și <b>New</b>; selectează text cu mouse-ul ca să-l copiezi.</li>
+<li>Tastele ajung la shell cât timp terminalul are focalizarea, așa că <kbd>Ctrl+C</kbd> oprește un program acolo. Dă clic în editor ca să scrii din nou în document.</li>
+<li>Panoul poate fi andocat pe orice latură sau lăsat flotant, ca celelalte panouri: trage-i bara de titlu sau folosește meniul său ▾.</li>
+<li><a href="/docs/code/tasks/">Sarcinile</a> rulează în terminale proprii, lângă shell-urile tale.</li>
+</ul>

@@ -1,0 +1,28 @@
+<!--
+title: デバッガー
+seo: デバッグアダプターで NotepadEX からデバッグする
+description: Zed 拡張機能のデバッグアダプターを使って NotepadEX でプログラムをデバッグできます。ブレークポイントを設定し、コードをステップ実行し、コールスタックと変数を調べられます。
+-->
+<p>NotepadEX は、VS Code や Zed と同じ Debug Adapter Protocol に対応しており、Zed 拡張機能が提供するデバッグアダプターを実行します。Python（debugpy）、Go（Delve）、Rust と C（CodeLLDB）、JavaScript 用などがあります。まず <b>Extensions &gt; Extensions Manager</b> から、使う言語の拡張機能をインストールしてください。</p>
+<figure><img src="/docs-img/debugger.webp" alt="下部にドッキングされた Debugger パネル。デバッグアダプターの選択、Continue、Pause、Step Over、Step Into、Step Out、Stop の各ボタン、コールスタック、変数とブレークポイント、出力が表示されている"><figcaption>エディターの下にドッキングされた Debugger パネル。</figcaption></figure>
+
+<h2>プログラムをデバッグする</h2>
+<ol class="steps" data-howto="NotepadEX でプログラムをデバッグする">
+<li>ファイルを保存します。ブレークポイントはファイルに対して設定されます。</li>
+<li>行番号の左の余白部をクリックするか、<b>Extensions &gt; Debug &gt; Toggle Breakpoint</b> を使って、ブレークポイント（赤い点）を設定します。</li>
+<li><b>Extensions &gt; Debug &gt; Debugger</b> を開き、<b>Debug adapter</b> を選びます。</li>
+<li><b>launch configuration</b>（JSON で書かれたアダプター独自の設定）を確認します。<b>Configuration for Current File</b> を使うと、現在のファイルを実行する設定が入力されます。</li>
+<li><b>Start</b>（2 回目以降は <b>Continue</b>）をクリックします。プログラムはブレークポイントで停止し、その行が強調表示されます。</li>
+<li><b>Step Over</b>、<b>Step Into</b>、<b>Step Out</b> でステップ実行します。<b>Pause</b> と <b>Stop</b> で好きなところで止められます。</li>
+</ol>
+<figure><img src="/docs-img/debugger-extension.webp" alt="ブレークポイントで一時停止した Python ファイルと、フロートした Debugger ウィンドウ。コールスタック、ローカル変数、ブレークポイントの一覧、プログラムの出力が表示されている"><figcaption>ブレークポイントで一時停止した Python プログラム。</figcaption></figure>
+
+<h2>パネルに表示される内容</h2>
+<ul>
+<li><b>Call Stack</b>: この行に至るまでの関数。クリックするとその場所に移動します。</li>
+<li><b>Variables</b>: ローカル変数とその値。フィールドや要素に展開できます。</li>
+<li><b>Breakpoints</b>: すべてのブレークポイント。移動や削除ができます。</li>
+<li><b>Output</b>: プログラムとアダプターの出力。一時停止中のプログラムで式を評価する入力欄もあります。</li>
+</ul>
+<p>これらのコマンドはパレットにも <b>Debug: …</b> として登録されており、ショートカット管理でキーを割り当てられます。たとえばブレークポイントに <kbd>F9</kbd>、ステップ実行に <kbd>F10</kbd> と <kbd>F11</kbd> などです。</p>
+<div class="callout"><p>デバッガーは新しい機能で、基本的な機能に対応しています。行へのブレークポイント、ステップ実行、コールスタック、変数です。条件付きブレークポイントとウォッチ式にはまだ対応していません。デスクトップ版が必要です。</p></div>

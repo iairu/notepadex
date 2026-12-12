@@ -1,0 +1,53 @@
+<!--
+title: Från Notepad++
+seo: Byt från Notepad++ till NotepadEX
+description: Vad som är likadant när du byter från Notepad++ till NotepadEX, vad NotepadEX lägger till, hur du tar med teman, makron och UDL:er, och vad som skiljer.
+-->
+<p>NotepadEX började som en portering av Notepad++ till Rust: alla menyalternativ, alla dialogrutor och alla sidor i Inställningar byggs från Notepad++ egna resursfiler, så kontrollerna sitter där du minns dem. Om du kan Notepad++ kan du redan det mesta av NotepadEX.</p>
+
+<h2>Det som är likadant</h2>
+<ul>
+<li><b>Menyer och kortkommandon.</b> Arkiv, Redigera, Sök, Visa, Kodning, Språk, Inställningar, Verktyg, Makro, Kör, Insticksprogram och Fönster har samma alternativ och samma standardtangenter.</li>
+<li><b>Dialogrutor.</b> Sök, Ersätt, Sök i filer, Markera, Kolumnredigerare, Inställningar, Stilkonfigurering, Kortkommandon och dialogrutan för användardefinierade språk.</li>
+<li><b>Filer.</b> <code>config.xml</code>, <code>shortcuts.xml</code>, <code>stylers.xml</code> och teman, <code>langs.xml</code>, <code>userDefineLangs</code> och sessionsfiler har formatet från Notepad++.</li>
+<li><b>Språk.</b> Alla språk i Notepad++, och dess översättningar av gränssnittet (ungefär 90).</li>
+<li><b>Kommandoraden.</b> Alla växlar från Notepad++, som <code>-n</code>, <code>-l</code>, <code>-ro</code>, <code>-multiInst</code> och <code>-settingsDir</code>. Se <a href="/docs/getting-started/command-line/">Kommandoraden</a>.</li>
+<li><b>Insticksprogram.</b> På Windows läses DLL-filer för Notepad++-insticksprogram in, och Hantera insticksprogram installerar dem. Se <a href="/docs/extensions/notepad-plus-plus-plugins/">Notepad++-insticksprogram</a>.</li>
+</ul>
+
+<h2>Det NotepadEX lägger till</h2>
+<table>
+<thead><tr><th>Funktion</th><th>Var</th></tr></thead>
+<tbody>
+<tr><td>macOS, Linux och en webbapp</td><td><a href="/docs/getting-started/install/">Installera</a>, <a href="/docs/getting-started/web-app/">Webbappen</a></td></tr>
+<tr><td>Kommandopalett som också hittar alla inställningar</td><td><kbd>Ctrl+Shift+P</kbd>, <a href="/docs/customize/title-bar-and-palette/">Namnlist och palett</a></td></tr>
+<tr><td>Språkservrar: komplettering, hovringsinfo, gå till definition, byt namn, diagnostik</td><td><a href="/docs/code/language-servers/">Språkservrar</a></td></tr>
+<tr><td>Syntaxfärgning och dispositioner med Tree-sitter, sökvägslist (breadcrumbs)</td><td><a href="/docs/code/syntax-highlighting/">Syntaxfärgning</a>, <a href="/docs/code/outline-and-breadcrumbs/">Disposition och breadcrumbs</a></td></tr>
+<tr><td>Terminal, uppgifter och körbara mål, felsökare</td><td><a href="/docs/code/terminal/">Terminal</a>, <a href="/docs/code/tasks/">Uppgifter</a>, <a href="/docs/code/debugger/">Felsökare</a></td></tr>
+<tr><td>Git i marginalen och en Git-panel</td><td><a href="/docs/code/git/">Git</a></td></tr>
+<tr><td>Jämförelse sida vid sida och en lokal historik över varje sparning</td><td><a href="/docs/code/compare/">Jämförelse</a>, <a href="/docs/files/local-history/">Lokal historik</a></td></tr>
+<tr><td>Bildvisare, PDF-visare och Markdown-förhandsvisning</td><td><a href="/docs/files/image-and-pdf-viewers/">Visare</a>, <a href="/docs/files/markdown-preview/">Markdown-förhandsvisning</a></td></tr>
+<tr><td>Dropbox-synk av öppna dokument och sessioner</td><td><a href="/docs/sync/dropbox-sync/">Dropbox-synk</a></td></tr>
+<tr><td>MCP-server för Claude och andra AI-assistenter</td><td><a href="/docs/integrations/claude-mcp/">Claude och MCP</a></td></tr>
+<tr><td>Zed-tillägg: teman, ikonteman, språk, språkservrar, felsökningsadaptrar</td><td><a href="/docs/extensions/zed-extensions/">Zed-tillägg</a></td></tr>
+<tr><td>WSL-stöd, flikar som dras mellan fönster, paneler som dockas var som helst</td><td><a href="/docs/code/wsl/">WSL</a>, <a href="/docs/files/windows-and-tabs/">Fönster och flikar</a></td></tr>
+</tbody>
+</table>
+
+<h2>Ta med din Notepad++-miljö</h2>
+<ol class="steps" data-howto="Flytta din Notepad++-miljö till NotepadEX">
+<li><b>Teman:</b> <b>Inställningar &gt; Importera &gt; Importera teman</b> och välj temats .xml-fil, och välj det sedan i <b>Inställningar &gt; Stilkonfigurering</b>.</li>
+<li><b>Användardefinierade språk:</b> i <b>Språk &gt; Användardefinierat språk &gt; Definiera ditt språk</b> klickar du på <b>Importera</b>, eller kopierar .xml-filerna till mappen <code>userDefineLangs</code> i NotepadEX inställningsmapp (<b>Språk &gt; Användardefinierat språk &gt; Öppna mapp för användardefinierade språk</b>).</li>
+<li><b>Makron och Kör-kommandon:</b> kopiera delarna <code>&lt;Macros&gt;</code> och <code>&lt;UserDefinedCommands&gt;</code> från Notepad++ <code>shortcuts.xml</code> (i <code>%APPDATA%\Notepad++</code>) till NotepadEX <code>shortcuts.xml</code>, medan NotepadEX är stängt.</li>
+<li><b>Insticksprogram (Windows):</b> installera dem igen från <b>Insticksprogram &gt; Hantera insticksprogram</b>, eller med <b>Inställningar &gt; Importera &gt; Importera insticksprogram</b>.</li>
+</ol>
+
+<h2>Det som skiljer</h2>
+<p>NotepadEX är ett nytt program, och några saker fungerar annorlunda än i Notepad++:</p>
+<ul>
+<li><b>Reguljära uttryck</b> använder en Rust-motor i stället för Boost. Ersätt accepterar Boosts format (<code>\U</code>, <code>\L</code>, <code>\E</code>, villkor), men några sökkonstruktioner som bara finns i Boost skiljer sig. Se <a href="/docs/search/regular-expressions/">Reguljära uttryck</a>.</li>
+<li><b>Utskrift</b> öppnar en utskriftssida i din webbläsare i stället för utskriftsdialogen i Windows. Se <a href="/docs/files/printing/">Utskrift</a>.</li>
+<li><b>Sessioner</b> sparar text, markörposition, kodning och radslut för varje dokument, men ännu inte grupperingar, bokmärken eller den delade vyn.</li>
+<li><b>Höger-till-vänster och komplexa skriftsystem</b> som arabisk och indisk text formas inte än.</li>
+</ul>
+<p><a href="/compare/">Funktionsjämförelsen</a> listar alla öppna luckor jämfört med Notepad++ och Zed, med status.</p>

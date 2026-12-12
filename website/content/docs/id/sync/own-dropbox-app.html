@@ -1,0 +1,23 @@
+<!--
+title: Memakai aplikasi Dropbox Anda sendiri
+nav: Aplikasi Dropbox sendiri
+seo: Sinkronisasi dengan aplikasi Dropbox sendiri
+description: Daftarkan aplikasi Dropbox gratis milik Anda dan berikan kuncinya ke NotepadEX, agar sinkronisasi tetap berjalan meski aplikasi bawaan mencapai batas akun.
+-->
+<p>NotepadEX tertaut ke Dropbox melalui sebuah "aplikasi" Dropbox yang didaftarkan oleh proyek ini. Selama aplikasi itu menunggu persetujuan produksi dari Dropbox, Dropbox hanya mengizinkannya menautkan paling banyak 500 akun secara keseluruhan. Agar batas ini tidak pernah menghalangi Anda, Anda bisa mendaftarkan aplikasi Dropbox milik Anda sendiri dalam beberapa menit, gratis, dan membuat NotepadEX tertaut melaluinya.</p>
+<figure><img src="/docs-img/dropbox-own-app.webp" alt="Jendela Dropbox Sync dengan Your own Dropbox app terbuka, mencantumkan empat langkah, dua alamat pengalihan dengan tombol Copy, dan kolom untuk kunci aplikasi"><figcaption>Pengaturan &gt; Dropbox Sync &gt; Your own Dropbox app.</figcaption></figure>
+
+<h2>Mendaftarkan aplikasi Anda</h2>
+<ol class="steps" data-howto="Memakai aplikasi Dropbox Anda sendiri untuk sinkronisasi NotepadEX">
+<li>Di NotepadEX, pilih <b>Pengaturan &gt; Dropbox Sync...</b> lalu buka <b>Your own Dropbox app</b>. Jika Dropbox sudah tertaut, klik <b>Unlink</b> terlebih dahulu: aplikasinya hanya bisa diganti saat tidak tertaut.</li>
+<li>Buka <a href="https://www.dropbox.com/developers/apps/create" rel="noopener">Dropbox App Console</a> dan buat aplikasi dengan <b>Scoped access</b>, <b>App folder</b>, dan nama yang tidak mengandung "Dropbox", misalnya <code>NotepadEX sync Alex</code>.</li>
+<li>Di tab <b>Permissions</b>, centang <code>files.metadata.read</code>, <code>files.content.read</code>, dan <code>files.content.write</code>, lalu klik <b>Submit</b>.</li>
+<li>Di tab <b>Settings</b>, di bawah <b>OAuth 2 &gt; Redirect URIs</b>, tambahkan kedua alamat persis seperti yang ditampilkan NotepadEX (gunakan tombol <b>Copy</b>): <code>http://127.0.0.1:48735/</code> dan <code>https://www.notepadex.com/app/</code>. Biarkan <b>Allow public clients (Implicit Grant &amp; PKCE)</b> diizinkan. Tidak perlu app secret.</li>
+<li>Salin <b>App key</b> dari tab Settings, tempelkan ke NotepadEX, lalu klik <b>Use this app</b>.</li>
+<li>Klik <b>Link Dropbox...</b> seperti biasa.</li>
+</ol>
+<p>Dokumen Anda kemudian masuk ke <code>Dropbox/Apps/&lt;your app's name&gt;</code>. Aplikasi milik Anda sendiri tetap berstatus pengembangan, yang mengizinkan hingga 500 akun tertaut: lebih dari cukup untuk perangkat Anda sendiri.</p>
+
+<h2>Setiap perangkat memerlukan kunci yang sama</h2>
+<p>Sebuah tautan terikat pada aplikasi yang membuatnya, dan setiap aplikasi punya foldernya sendiri. Jadi setiap perangkat yang harus berbagi dokumen, termasuk aplikasi web, memerlukan kunci aplikasi Anda: ulangi dua langkah terakhir di masing-masing perangkat. Kuncinya disimpan di <code>dropbox-app-key.json</code> di folder pengaturan, atau di penyimpanan peramban pada aplikasi web.</p>
+<p><b>Use the built-in app</b> kembali ke aplikasi NotepadEX. Baris <b>In use:</b> di bagian atas menunjukkan aplikasi mana yang sedang dipakai.</p>

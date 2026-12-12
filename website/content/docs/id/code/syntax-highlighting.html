@@ -1,0 +1,35 @@
+<!--
+title: Penyorotan sintaks dan bahasa
+nav: Penyorotan sintaks
+seo: Penyorotan sintaks untuk 90+ bahasa
+description: Cara NotepadEX menyorot kode dengan tree-sitter untuk setiap bahasa Notepad++ ditambah grammar dari ekstensi, cara mengatur bahasa, dan cara mengubah warna.
+-->
+<p>NotepadEX menyorot kode dengan grammar tree-sitter, parser yang sama dengan yang dipakai Zed, untuk hampir semua bahasa yang dikenal Notepad++, dan untuk lebih banyak bahasa lagi dari ekstensi Zed. Parser memahami struktur kode, sehingga nama fungsi, tipe, dan kata kunci masing-masing mendapat warnanya sendiri, dan kode di dalam kode lain, seperti JavaScript dan CSS di halaman HTML atau blok kode di Markdown, disorot dalam bahasanya sendiri.</p>
+<figure><img src="/docs-img/highlight-html-monokai.webp" alt="Halaman HTML dengan CSS di elemen style dan JavaScript di elemen script, masing-masing disorot dalam bahasanya sendiri dengan tema Monokai"><figcaption>HTML dengan CSS dan JavaScript di dalamnya, dalam tema Monokai.</figcaption></figure>
+
+<h2>Bahasa dokumen</h2>
+<p>NotepadEX memilih bahasa dari ekstensi nama berkas, atau dari nama-nama terkenal seperti <code>Makefile</code>, <code>CMakeLists.txt</code>, dan <code>Gemfile</code>. Bilah status menampilkannya di sebelah kiri.</p>
+<ul>
+<li>Untuk mengubahnya, pilih salah satu di menu <b>Bahasa</b>, yang diurutkan menurut huruf pertama.</li>
+<li>Untuk memakai sebuah bahasa bagi ekstensi yang tidak dikenalnya, tambahkan ekstensi itu ke kolom <b>Ekst. pengguna</b> bahasa tersebut di <b>Pengaturan &gt; Konfigurator Gaya</b>.</li>
+<li><b>Preferensi &gt; Bahasa</b> menyembunyikan bahasa yang tidak pernah Anda pakai dari menu, bisa membuat menu menjadi satu daftar datar, dan mengatur ukuran tab serta pilihan tab atau spasi untuk setiap bahasa.</li>
+<li>Di baris perintah, <code>-l&lt;language&gt;</code> membuka berkas dalam bahasa tertentu.</li>
+</ul>
+
+<h2>Warna</h2>
+<p>Warna penyorotan berasal dari salah satu dari dua tempat:</p>
+<ul>
+<li><a href="/docs/customize/dark-mode-and-styles/">Konfigurator Gaya</a> (<b>Pengaturan &gt; Konfigurator Gaya</b>) dengan tema-tema Notepad++, seperti Default, Obsidian, Monokai, Zenburn, dan Solarized. Gaya setiap bahasa, seperti kata kunci, komentar, dan string, bisa diubah satu per satu.</li>
+<li>Tema dari <a href="/docs/extensions/themes-and-icon-themes/">ekstensi Zed</a>, seperti Catppuccin, Dracula, atau One Dark, yang dipilih di <b>Extensions &gt; Theme</b>. Tema ini mewarnai kode berdasarkan nama-nama dari parser, seperti yang dilakukan Zed.</li>
+</ul>
+<figure><img src="/docs-img/highlight-rust.webp" alt="Kode Rust dalam mode gelap dengan makro, atribut, lifetime, tipe, dan string dalam warna yang berbeda-beda"><figcaption>Rust dalam mode gelap.</figcaption></figure>
+
+<h2>Lebih banyak bahasa dari ekstensi</h2>
+<p>Pasang ekstensi Zed yang membawa sebuah bahasa, seperti Kotlin, Zig, Elixir, atau Svelte, dari <b>Extensions &gt; Extensions Manager</b>. Grammar-nya dikompilasi saat berkas bahasa itu pertama kali dibuka, dan bahasanya muncul di menu Bahasa.</p>
+<figure><img src="/docs-img/highlight-kotlin-extension.webp" alt="Berkas Kotlin yang disorot oleh grammar dari ekstensi zedex kotlin"><figcaption>Kotlin, disorot oleh grammar dari sebuah ekstensi.</figcaption></figure>
+
+<h2>Bahasa Anda sendiri</h2>
+<p>Untuk bahasa yang tidak dicakup grammar mana pun, seperti format konfigurasi buatan Anda sendiri, definisikan <a href="/docs/code/user-defined-languages/">User Defined Language</a> dengan kata kunci, komentar, dan operatornya.</p>
+
+<h2>Mematikannya</h2>
+<p><b>Tampilan &gt; Syntax Highlighting</b> mematikan dan menyalakan penyorotan untuk semua dokumen. Berkas yang melebihi ukuran berkas besar di <b>Preferensi &gt; Performa</b> dibuka tanpa penyorotan, agar tetap cepat.</p>

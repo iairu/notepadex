@@ -1,0 +1,53 @@
+<!--
+title: Se arrivi da Notepad++
+seo: Passare da Notepad++ a NotepadEX
+description: Cosa resta uguale passando da Notepad++ a NotepadEX, cosa aggiunge NotepadEX, come portare temi, macro e UDL, e cosa cambia.
+-->
+<p>NotepadEX è nato come port di Notepad++ in Rust: ogni voce di menu, ogni finestra di dialogo e ogni pagina delle Preferenze è costruita a partire dai file di risorse di Notepad++, quindi i controlli si trovano dove te li ricordi. Se conosci Notepad++, conosci già gran parte di NotepadEX.</p>
+
+<h2>Cosa resta uguale</h2>
+<ul>
+<li><b>Menu e scorciatoie.</b> File, Modifica, Ricerca, Visualizza, Formato, Linguaggio, Configurazione, Strumenti, Macro, Esegui, Plugin e Finestre hanno le stesse voci e gli stessi tasti predefiniti.</li>
+<li><b>Finestre di dialogo.</b> Trova, Sostituisci, Cerca nei file, Evidenzia, Modifica alle colonne, Preferenze, Configuratore di stili, Tasti di scelta rapida e la finestra Linguaggio definito dall'utente.</li>
+<li><b>File.</b> <code>config.xml</code>, <code>shortcuts.xml</code>, <code>stylers.xml</code> e i temi, <code>langs.xml</code>, <code>userDefineLangs</code> e i file di sessione usano il formato di Notepad++.</li>
+<li><b>Linguaggi.</b> Tutti i linguaggi di Notepad++ e le sue traduzioni dell'interfaccia (circa 90).</li>
+<li><b>La riga di comando.</b> Ogni opzione di Notepad++, come <code>-n</code>, <code>-l</code>, <code>-ro</code>, <code>-multiInst</code> e <code>-settingsDir</code>. Vedi <a href="/docs/getting-started/command-line/">Riga di comando</a>.</li>
+<li><b>Plugin.</b> Su Windows, le DLL dei plugin di Notepad++ vengono caricate e Gestione plugin le installa. Vedi <a href="/docs/extensions/notepad-plus-plus-plugins/">Plugin di Notepad++</a>.</li>
+</ul>
+
+<h2>Cosa aggiunge NotepadEX</h2>
+<table>
+<thead><tr><th>Funzione</th><th>Dove</th></tr></thead>
+<tbody>
+<tr><td>macOS, Linux e un'app web</td><td><a href="/docs/getting-started/install/">Installazione</a>, <a href="/docs/getting-started/web-app/">L'app web</a></td></tr>
+<tr><td>Palette dei comandi che trova anche ogni impostazione</td><td><kbd>Ctrl+Shift+P</kbd>, <a href="/docs/customize/title-bar-and-palette/">Barra del titolo e palette</a></td></tr>
+<tr><td>Language server: completamento, informazioni al passaggio del mouse, vai alla definizione, rinomina, diagnostica</td><td><a href="/docs/code/language-servers/">Language server</a></td></tr>
+<tr><td>Evidenziazione della sintassi e strutture con Tree-sitter, breadcrumb</td><td><a href="/docs/code/syntax-highlighting/">Evidenziazione della sintassi</a>, <a href="/docs/code/outline-and-breadcrumbs/">Struttura e breadcrumb</a></td></tr>
+<tr><td>Terminale, task ed eseguibili, debugger</td><td><a href="/docs/code/terminal/">Terminale</a>, <a href="/docs/code/tasks/">Task</a>, <a href="/docs/code/debugger/">Debugger</a></td></tr>
+<tr><td>Git nel margine e un pannello Git</td><td><a href="/docs/code/git/">Git</a></td></tr>
+<tr><td>Confronto affiancato e cronologia locale di ogni salvataggio</td><td><a href="/docs/code/compare/">Confronto</a>, <a href="/docs/files/local-history/">Cronologia locale</a></td></tr>
+<tr><td>Visualizzatore di immagini, visualizzatore PDF e anteprima Markdown</td><td><a href="/docs/files/image-and-pdf-viewers/">Visualizzatori</a>, <a href="/docs/files/markdown-preview/">Anteprima Markdown</a></td></tr>
+<tr><td>Sincronizzazione con Dropbox di documenti aperti e sessioni</td><td><a href="/docs/sync/dropbox-sync/">Sincronizzazione Dropbox</a></td></tr>
+<tr><td>Server MCP per Claude e altri assistenti IA</td><td><a href="/docs/integrations/claude-mcp/">Claude e MCP</a></td></tr>
+<tr><td>Estensioni di Zed: temi, temi di icone, linguaggi, language server, adattatori di debug</td><td><a href="/docs/extensions/zed-extensions/">Estensioni di Zed</a></td></tr>
+<tr><td>Supporto WSL, schede trascinabili tra finestre, pannelli agganciabili ovunque</td><td><a href="/docs/code/wsl/">WSL</a>, <a href="/docs/files/windows-and-tabs/">Finestre e schede</a></td></tr>
+</tbody>
+</table>
+
+<h2>Porta con te la configurazione di Notepad++</h2>
+<ol class="steps" data-howto="Trasferire la configurazione di Notepad++ in NotepadEX">
+<li><b>Temi:</b> <b>Configurazione &gt; Importa &gt; Importa tema</b> e scegli il file .xml del tema, poi selezionalo in <b>Configurazione &gt; Configuratore di stili</b>.</li>
+<li><b>Linguaggi definiti dall'utente:</b> in <b>Linguaggio &gt; Linguaggio definito dall'utente &gt; Definisci il tuo linguaggio</b>, fai clic su <b>Importa</b>, oppure copia i file .xml nella cartella <code>userDefineLangs</code> della cartella delle impostazioni di NotepadEX (<b>Linguaggio &gt; Linguaggio definito dall'utente &gt; Apri cartella linguaggi definiti dall'utente</b>).</li>
+<li><b>Macro e comandi Esegui:</b> copia le parti <code>&lt;Macros&gt;</code> e <code>&lt;UserDefinedCommands&gt;</code> dello <code>shortcuts.xml</code> di Notepad++ (in <code>%APPDATA%\Notepad++</code>) nello <code>shortcuts.xml</code> di NotepadEX, con NotepadEX chiuso.</li>
+<li><b>Plugin (Windows):</b> installali di nuovo da <b>Plugin &gt; Gestione plugin</b>, oppure con <b>Configurazione &gt; Importa &gt; Importa plugin</b>.</li>
+</ol>
+
+<h2>Cosa cambia</h2>
+<p>NotepadEX è un programma nuovo, e alcune cose funzionano in modo diverso rispetto a Notepad++:</p>
+<ul>
+<li><b>Le espressioni regolari</b> usano un motore in Rust invece di Boost. La sostituzione accetta il formato di Boost (<code>\U</code>, <code>\L</code>, <code>\E</code>, condizionali), ma alcuni costrutti di ricerca esclusivi di Boost sono diversi. Vedi <a href="/docs/search/regular-expressions/">Espressioni regolari</a>.</li>
+<li><b>La stampa</b> apre una pagina di stampa nel browser invece della finestra di stampa di Windows. Vedi <a href="/docs/files/printing/">Stampa</a>.</li>
+<li><b>Le sessioni</b> conservano testo, cursore, codifica e fine riga di ogni documento, ma non ancora i raggruppamenti, i segnalibri o la vista divisa.</li>
+<li><b>Le scritture da destra a sinistra e complesse</b>, come l'arabo e le scritture indiane, non vengono ancora composte correttamente.</li>
+</ul>
+<p>Il <a href="/compare/">confronto delle funzioni</a> elenca ogni lacuna ancora aperta rispetto a Notepad++ e Zed, con il relativo stato.</p>

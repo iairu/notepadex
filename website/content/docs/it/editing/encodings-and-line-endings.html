@@ -1,0 +1,34 @@
+<!--
+title: Codifiche e caratteri di fine riga
+seo: Codifiche e fine riga (UTF-8, CRLF)
+description: Come NotepadEX legge e scrive UTF-8, UTF-8 con BOM, UTF-16 e vecchie code page, e come vedere e convertire i fine riga di Windows, Unix e Mac.
+-->
+<p>La barra di stato mostra la codifica e il carattere di fine riga del documento corrente, per esempio <b>UTF-8</b> e <b>Windows (CR LF)</b>. NotepadEX li mantiene entrambi come erano nel file, a meno che tu non li cambi.</p>
+
+<h2>Codifiche</h2>
+<p>Il menu <b>Formato</b> ha due tipi di voci, e la differenza è importante:</p>
+<ul>
+<li><b>ANSI, UTF-8, UTF-8-BOM, UTF-16 BE BOM, UTF-16 LE BOM</b> e il sottomenu <b>Set caratteri</b> <i>rileggono il file</i> con quella codifica. Usali quando un file si è aperto con i caratteri sbagliati, come <code>Ã©</code> invece di <code>é</code>.</li>
+<li><b>Converti in ANSI, Converti in UTF-8</b> e le altre voci <b>Converti in</b> <i>mantengono il testo</i> e cambiano la codifica con cui viene salvato. Usale per trasformare un file in UTF-8.</li>
+</ul>
+<p>Il sottomenu <b>Set caratteri</b> elenca le vecchie code page per regione, come Windows-1250 per l'Europa centrale, Windows-1251 per il cirillico, Shift-JIS per il giapponese, GB2312 e Big5 per il cinese, e le code page OEM del DOS.</p>
+<p>I nuovi documenti usano la codifica impostata in <b>Preferenze &gt; Nuovo documento</b>, UTF-8 di default. Nella stessa pagina, <b>Applica all'apertura di file ANSI</b> tratta come UTF-8 i file senza caratteri speciali.</p>
+<div class="callout"><p>NotepadEX riconosce in modo affidabile UTF-8, UTF-16 e i file con byte order mark. Indovinare quale vecchia code page usa un file datato è più difficile; se i caratteri sembrano sbagliati, scegli quella giusta in <b>Formato &gt; Set caratteri</b>.</p></div>
+
+<h2>Caratteri di fine riga</h2>
+<table>
+<thead><tr><th>Nome</th><th>Caratteri</th><th>Usato da</th></tr></thead>
+<tbody>
+<tr><td>Windows (CR LF)</td><td><code>\r\n</code></td><td>File di Windows</td></tr>
+<tr><td>Unix (LF)</td><td><code>\n</code></td><td>Linux, macOS e la maggior parte del codice sorgente</td></tr>
+<tr><td>Macintosh (CR)</td><td><code>\r</code></td><td>Il classico Mac OS, prima del 2001</td></tr>
+</tbody>
+</table>
+<p>Per convertire un documento, usa <b>Modifica &gt; Converti carattere di fine riga</b>. I nuovi documenti usano il fine riga impostato in <b>Preferenze &gt; Nuovo documento</b>.</p>
+<p>Per vedere i caratteri di fine riga, usa <b>Visualizza &gt; Simboli &gt; Visualizza carattere di fine riga</b>: CR e LF compaiono come piccole etichette alla fine di ogni riga.</p>
+
+<h2>File con fine riga misti</h2>
+<p>Un file può contenere più di un tipo di fine riga, per esempio dopo aver copiato testo tra sistemi diversi. <b>Modifica &gt; Converti carattere di fine riga</b> li rende tutti uguali. Cerca <code>\r\n</code> o <code>\n</code> in modalità <b>Estesa</b> per trovarli.</p>
+
+<h2>File di grandi dimensioni</h2>
+<p><b>Preferenze &gt; Prestazioni</b> imposta una dimensione oltre la quale un file è considerato grande: NotepadEX disattiva allora le funzioni che costano tempo sui file grandi, come evidenziazione della sintassi, evidenziazione intelligente, corrispondenza delle parentesi e ritorno a capo automatico, così che anche un log di centinaia di megabyte si apra e scorra velocemente.</p>

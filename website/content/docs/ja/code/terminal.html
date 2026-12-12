@@ -1,0 +1,41 @@
+<!--
+title: ターミナル
+seo: NotepadEX の組み込みターミナル
+description: NotepadEX のエディターの下でシェルを開けます。PowerShell、bash、zsh、WSL ディストリビューションが本物のターミナルで動き、色、全画面プログラム、タブにも対応します。
+-->
+<p><b>表示 &gt; Terminal &gt; Show Terminal</b> で、Zed や VS Code と同じようにエディターの下のパネルでシェルが開きます。本物のターミナル（Windows では ConPTY、macOS と Linux では疑似端末）なので、色、プロンプト、<code>vim</code>、<code>htop</code> などの全画面プログラムが動作し、スクロールバックも使えます。</p>
+<figure><img src="/docs-img/terminal.webp" alt="エディターの下のターミナルパネルで、プロジェクトフォルダー内で ls を実行して色付きの出力が表示されている。エディターの横には Git パネルと Markdown プレビューがある"><figcaption>下部にドッキングされたターミナルパネル。</figcaption></figure>
+
+<h2>ターミナルを開く</h2>
+<table>
+<thead><tr><th>コマンド（表示 &gt; Terminal）</th><th>開くもの</th></tr></thead>
+<tbody>
+<tr><td>Show Terminal</td><td>パネルの表示・非表示を切り替えます。シェルはワークスペースのフォルダーで開きます</td></tr>
+<tr><td>New Terminal</td><td>別のシェルをパネルのタブで開きます</td></tr>
+<tr><td>Terminal in Document's Folder</td><td>現在のファイルのフォルダーでシェルを開きます</td></tr>
+<tr><td>New WSL Terminal</td><td>既定の WSL ディストリビューションのシェル（Windows）。パレットにはインストール済みのディストリビューションごとに項目があります</td></tr>
+<tr><td>Run Selection in Terminal</td><td>選択したテキスト、または現在の行をシェルに送ります</td></tr>
+</tbody>
+</table>
+<p>フォルダーをワークスペースとして開くパネルでフォルダーを右クリックし、<b>Open Terminal Here</b> を選ぶこともできます。これらのコマンドには既定ではキーが割り当てられていません。<a href="/docs/customize/keyboard-shortcuts/">設定 &gt; ショートカット管理</a>で割り当てるか、コマンドパレット（<code>terminal</code>）を使ってください。</p>
+
+<h2>使われるシェル</h2>
+<div class="os">
+<div data-os="windows">
+<p>PowerShell です。<code>\\wsl.localhost\Ubuntu\home\you</code> のような WSL ディストリビューション内のフォルダーでは、代わりにそのディストリビューションのシェルが開きます。<a href="/docs/code/wsl/">WSL</a> を参照してください。</p>
+</div><!-- /panel -->
+<div data-os="mac,linux" data-label="macOS と Linux">
+<p><code>SHELL</code> 環境変数で指定されたログインシェル（zsh や bash など）です。</p>
+</div><!-- /panel -->
+<div data-os="web">
+<p>Web アプリにはターミナルはありません。ブラウザーはシェルを起動できないためです。</p>
+</div><!-- /panel -->
+</div><!-- /os -->
+
+<h2>使い方</h2>
+<ul>
+<li>パネルのヘッダーには <b>Copy</b> と <b>New</b> があります。マウスでテキストを選択するとコピーできます。</li>
+<li>ターミナルにフォーカスがある間はキー入力がシェルに送られるので、<kbd>Ctrl+C</kbd> でそこで動いているプログラムを止められます。文書に再び入力するには、エディターをクリックします。</li>
+<li>他のパネルと同様に、どの辺にもドッキングでき、フロートさせることもできます。見出し部分をドラッグするか、▾ メニューを使ってください。</li>
+<li><a href="/docs/code/tasks/">タスク</a>は、シェルの隣の専用のターミナルで実行されます。</li>
+</ul>

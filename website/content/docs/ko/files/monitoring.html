@@ -1,0 +1,36 @@
+<!--
+title: NotepadEX 밖에서 바뀐 파일과 모니터링
+nav: 바뀐 파일과 모니터링
+seo: 바뀐 파일 다시 불러오기와 로그 따라가기(tail -f)
+description: NotepadEX가 다른 프로그램이 바꾼 파일을 알아차리고 묻거나 묻지 않고 다시 불러오는 방식과, 보기 > 모니터링으로 tail -f처럼 로그 파일을 따라가는 방법.
+-->
+<p>다른 프로그램이 열려 있는 파일을 바꾸거나 지우면 NotepadEX가 이를 알아차리고 다시 불러올지 묻습니다. 계속 커지는 로그 파일이라면 <b>보기 &gt; 모니터링 (tail -f)</b>이 파일에 기록되는 대로 끝부분을 따라갑니다.</p>
+
+<h2>디스크의 파일이 바뀌었을 때</h2>
+<p>기본적으로 NotepadEX는 파일이 바뀐 문서를 다시 불러오기 전에 묻습니다.</p>
+<figure><img src="/docs-img/file-modified-prompt.webp" alt="다른 프로그램이 파일을 수정했다며 다시 불러올지 묻는 대화 상자"><figcaption>다시 불러오기 확인 창.</figcaption></figure>
+<p>파일이 삭제되었다면 대신 문서를 편집기에 남겨 둘지 묻습니다. 남겨 두면, 저장할 때 파일이 다시 만들어집니다.</p>
+<p>NotepadEX가 파일을 감시하는 방식은 <b>설정 &gt; 환경설정 &gt; 기타</b>의 <b>파일 상태 자동 확인</b>에서 정합니다.</p>
+<table>
+<thead><tr><th>설정</th><th>하는 일</th></tr></thead>
+<tbody>
+<tr><td>현재 파일에 사용</td><td>지금 보고 있는 문서만 확인합니다</td></tr>
+<tr><td>모든 열린 파일에 사용</td><td>뒤쪽 탭에 있는 문서까지 열린 모든 문서를 확인합니다</td></tr>
+<tr><td>사용하지 않음</td><td>확인하지 않습니다</td></tr>
+<tr><td>경고 없이 업데이트</td><td>저장하지 않은 변경이 없는 문서는 묻지 않고 다시 불러옵니다</td></tr>
+<tr><td>업데이트 후 마지막 줄로 이동</td><td>다시 불러온 뒤 파일의 끝을 보여 줍니다</td></tr>
+</tbody>
+</table>
+<figure><img src="/docs-img/prefs-misc.webp" alt="여러 설정 가운데 파일 상태 자동 확인과 그 옵션이 있는 환경설정의 기타 페이지"><figcaption>환경설정 &gt; 기타.</figcaption></figure>
+<p>저장하지 않은 변경이 있는 문서는 다시 불러오면 변경 내용이 사라지므로 절대 묻지 않고 다시 불러오지 않습니다.</p>
+
+<h2>로그 파일 따라가기</h2>
+<figure><img src="/docs-img/monitoring.webp" alt="모니터링 모드의 로그 파일. 탭에 모니터링 아이콘이 있고 맨 아래에 최신 줄이 보입니다"><figcaption>보기 &gt; 모니터링으로 따라가는 로그 파일.</figcaption></figure>
+<ol class="steps" data-howto="NotepadEX에서 로그 파일 따라가기">
+<li>로그 파일을 엽니다.</li>
+<li><b>보기 &gt; 모니터링 (tail -f)</b>을 고르거나 도구 모음의 해당 단추를 클릭합니다.</li>
+<li>문서가 읽기 전용이 되고, 파일이 커질 때마다 저절로 다시 불러오며 마지막 줄에 머무릅니다.</li>
+<li>멈추려면 명령을 다시 고릅니다.</li>
+</ol>
+<p>모니터링하려면 문서가 파일로 저장되어 있어야 합니다. 처음부터 파일을 따라가며 시작하려면 <code>notepadex -monitor app.log</code>를 실행하세요.</p>
+<div class="callout"><p>웹 앱은 디스크의 파일이 아니라 열어 둔 파일의 사본만 보므로, 변경을 알아차리지도 파일을 모니터링하지도 않습니다.</p></div>

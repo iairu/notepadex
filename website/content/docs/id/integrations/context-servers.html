@@ -1,0 +1,33 @@
+<!--
+title: Context server (server MCP di NotepadEX)
+nav: Context server
+seo: Menjalankan context server MCP di NotepadEX
+description: Jalankan server MCP dari ekstensi Zed, atau milik Anda sendiri, lewat Extensions > Context Servers, dan panggil tool, prompt, dan resource-nya ke dokumen.
+-->
+<p><a href="/docs/integrations/claude-mcp/">Server MCP</a> memungkinkan asisten memakai NotepadEX. Context server bekerja ke arah sebaliknya: NotepadEX sendiri yang menjalankan server MCP dan memungkinkan Anda memakai tool, prompt, dan resource-nya secara langsung, dengan hasilnya masuk ke dokumen Anda. Server-server ini berasal dari <a href="/docs/extensions/zed-extensions/">ekstensi Zed</a>, atau dari pengaturan Anda sendiri.</p>
+<figure><img src="/docs-img/context-servers.webp" alt="Jendela Context Servers dengan server yang sedang berjalan, tab Tools, Prompts, dan Resources, argumen sebuah tool dalam JSON, dan tombol Call Tool"><figcaption>Extensions &gt; Context Servers.</figcaption></figure>
+
+<h2 id="use">Memakai context server</h2>
+<ol class="steps" data-howto="Memanggil tool dari context server MCP di NotepadEX">
+<li>Pilih <b>Extensions &gt; Context Servers...</b>. Jendela ini mencantumkan server dari ekstensi yang Anda aktifkan dan dari pengaturan Anda.</li>
+<li>Klik <b>Start</b> di samping sebuah server. Setelah berjalan, <b>Tools</b>, <b>Prompts</b>, dan <b>Resources</b>-nya dicantumkan beserta jumlah masing-masing.</li>
+<li>Pilih sebuah tool, isi <b>Arguments (JSON):</b>, lalu klik <b>Call Tool</b>. Untuk prompt, isi argumennya lalu klik <b>Get Prompt</b>; untuk resource, klik <b>Read Resource</b>.</li>
+<li>Pilih <b>Insert at Caret</b> atau <b>Open in New Tab</b> untuk hasilnya.</li>
+</ol>
+<p><b>Stop</b> menghentikan server. Jika sebuah server memerlukan pengaturan, seperti API key, jendela ini menampilkannya di bawah <b>Setting it up</b>.</p>
+
+<h2 id="settings">Pengaturan dan server Anda sendiri</h2>
+<p><b>Extensions &gt; Extension Settings</b> membuka <code>extension-settings.json</code>, dalam bentuk pengaturan Zed. Bagian <code>context_servers</code>-nya berisi pengaturan server dari ekstensi, dan bisa menambahkan server Anda sendiri: server MCP apa pun yang berjalan sebagai program.</p>
+<pre><code>{
+  "context_servers": {
+    // settings for an extension's server
+    "mcp-server-github": { "settings": { "github_personal_access_token": "..." } },
+    // a server of your own
+    "filesystem": {
+      "command": "npx",
+      "args": ["-y", "@modelcontextprotocol/server-filesystem", "/home/me/notes"]
+    }
+  }
+}</code></pre>
+<p><code>command</code> juga bisa berupa objek dengan <code>path</code>, <code>args</code>, dan <code>env</code>, seperti di Zed.</p>
+<div class="callout"><p>Context server menjalankan program di komputer Anda, jadi hanya ada di program desktop. Pasang ekstensi hanya dari sumber yang Anda percayai.</p></div>

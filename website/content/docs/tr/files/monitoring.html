@@ -1,0 +1,36 @@
+<!--
+title: NotepadEX dışında değişen dosyalar ve izleme
+nav: Değişen dosyalar ve izleme
+seo: Değişen dosyaları yeniden yükleyin, günlükleri izleyin
+description: NotepadEX'in başka programların değiştirdiği dosyaları nasıl fark ettiği, sorarak ya da sormadan yeniden yüklediği ve büyüyen bir günlüğü tail -f gibi nasıl izlediği.
+-->
+<p>Başka bir program açık olan bir dosyayı değiştirdiğinde ya da sildiğinde NotepadEX bunu fark eder ve yeniden yüklemeyi önerir. Sürekli büyüyen günlük dosyaları için <b>Görünüm &gt; Monitörleme (tail -f)</b>, dosya yazıldıkça sonunu izler.</p>
+
+<h2>Bir dosya diskte değiştiğinde</h2>
+<p>Varsayılan olarak NotepadEX, dosyası değişen bir belgeyi yeniden yüklemeden önce sorar:</p>
+<figure><img src="/docs-img/file-modified-prompt.webp" alt="Dosyanın başka bir program tarafından değiştirildiğini söyleyen ve yeniden yüklenip yüklenmeyeceğini soran bir iletişim kutusu"><figcaption>Yeniden yükleme sorusu.</figcaption></figure>
+<p>Dosya silindiyse bunun yerine belgenin düzenleyicide tutulup tutulmayacağını sorar. Tutarsanız kaydetmek dosyayı yeniden yazar.</p>
+<p>NotepadEX'in dosyaları nasıl izlediği <b>Ayarlar &gt; Tercihler &gt; Çeşitli</b> içinde <b>Dosya Durumunu Otomatik Algıla</b> altında ayarlanır:</p>
+<table>
+<thead><tr><th>Ayar</th><th>Ne yapar</th></tr></thead>
+<tbody>
+<tr><td>Geçerli dosya(lar) için etkinleştir</td><td>Yalnızca baktığınız belgeyi denetler</td></tr>
+<tr><td>Tüm açık dosyalar için etkinleştir</td><td>Arka plandaki sekmeler dahil her açık belgeyi denetler</td></tr>
+<tr><td>Devre dışı bırak</td><td>Hiç denetlemez</td></tr>
+<tr><td>Sessizce güncelle</td><td>Kaydedilmemiş değişikliği olmayan bir belgeyi sormadan yeniden yükler</td></tr>
+<tr><td>Güncellemeden sonra son satıra kaydır</td><td>Yeniden yüklemeden sonra dosyanın sonunu gösterir</td></tr>
+</tbody>
+</table>
+<figure><img src="/docs-img/prefs-misc.webp" alt="Diğer ayarlar arasında Dosya Durumunu Otomatik Algıla ve seçenekleri bulunan Tercihler'in Çeşitli sayfası"><figcaption>Tercihler &gt; Çeşitli.</figcaption></figure>
+<p>Kaydedilmemiş değişiklikleri olan bir belge asla sormadan yeniden yüklenmez; çünkü yeniden yükleme değişikliklerinizi silerdi.</p>
+
+<h2>Bir günlük dosyasını izleme</h2>
+<figure><img src="/docs-img/monitoring.webp" alt="İzleme kipinde bir günlük dosyası; sekmesinde izleme simgesi ve en yeni satırlar altta"><figcaption>Görünüm &gt; Monitörleme ile izlenen bir günlük dosyası.</figcaption></figure>
+<ol class="steps" data-howto="NotepadEX'te bir günlük dosyasını izleyin">
+<li>Günlük dosyasını açın.</li>
+<li><b>Görünüm &gt; Monitörleme (tail -f)</b> öğesini seçin ya da araç çubuğundaki düğmesine tıklayın.</li>
+<li>Belge salt okunur olur ve dosya her büyüdüğünde kendiliğinden yeniden yüklenerek son satırda kalır.</li>
+<li>Durdurmak için komutu yeniden seçin.</li>
+</ol>
+<p>İzleme, bir dosyaya kaydedilmiş bir belge gerektirir. Bir dosyayı baştan izlenir şekilde başlatmak için <code>notepadex -monitor app.log</code> çalıştırın.</p>
+<div class="callout"><p>Web uygulaması diskteki dosyayı değil yalnızca açtığınız kopyasını görür; bu yüzden ne değişiklikleri fark eder ne de dosyaları izler.</p></div>

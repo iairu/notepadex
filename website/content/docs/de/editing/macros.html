@@ -1,0 +1,33 @@
+<!--
+title: Makros
+seo: Makros aufzeichnen, speichern, ausführen
+description: Zeichnen Sie Tastendrücke und Befehle als Makro auf, spielen Sie es ab, führen Sie es bis zum Dateiende aus und speichern Sie es mit Tastenkürzel.
+-->
+<p>Ein Makro zeichnet auf, was Sie im Editor tun, also den Text, den Sie tippen, die Tasten, die Sie drücken, Aktionen mit der Zwischenablage und Menübefehle, und spielt es im aktuellen Dokument wieder ab. Makros sind der schnellste Weg, eine Bearbeitung zu wiederholen, die zu unregelmäßig für <a href="/docs/search/find-and-replace/">Suchen und Ersetzen</a> ist.</p>
+
+<h2>Aufzeichnen und abspielen</h2>
+<ol class="steps" data-howto="Ein Makro in NotepadEX aufzeichnen und abspielen">
+<li>Setzen Sie den Cursor dorthin, wo die Bearbeitung beginnt, zum Beispiel an den Anfang einer Zeile.</li>
+<li>Wählen Sie <b>Makros &gt; Aufzeichnung starten</b> oder drücken Sie <kbd>Ctrl+Shift+R</kbd>. Die Aufnahmeschaltfläche in der Symbolleiste wird rot.</li>
+<li>Führen Sie die Bearbeitung einmal aus. Lassen Sie den Cursor am Ende dort stehen, wo die nächste Wiederholung beginnen soll, etwa am Anfang der nächsten Zeile (<kbd>Home</kbd>, <kbd>Down</kbd>).</li>
+<li>Wählen Sie <b>Makros &gt; Aufzeichnung stoppen</b> oder drücken Sie erneut <kbd>Ctrl+Shift+R</kbd>.</li>
+<li>Wählen Sie <b>Makros &gt; Makro ausführen</b> oder die Wiedergabeschaltfläche in der Symbolleiste, um es einmal auszuführen.</li>
+</ol>
+<div class="callout"><p><kbd>Ctrl+Shift+P</kbd>, in Notepad++ die Taste für die Wiedergabe, öffnet in NotepadEX die Befehlspalette. Verwenden Sie das Menü oder die Schaltfläche in der Symbolleiste, oder schalten Sie die Palette unter <b>Optionen &gt; Title Bar</b> ab, um die Taste wieder der Wiedergabe zuzuweisen.</p></div>
+<figure><img src="/docs-img/macro-save.webp" alt="Das Menü Makros mit Aufzeichnung starten, Aufzeichnung stoppen, Makro ausführen, Makro speichern und Makro mehrfach ausführen, darüber der Dialog zum Benennen eines Makros als Bullet list mit den Kästchen Ctrl, Alt und Shift"><figcaption>Das Menü Makros und der Dialog, der ein Makro unter einem Namen und Tastenkürzel speichert.</figcaption></figure>
+
+<h2>Ein Makro mehrfach ausführen</h2>
+<p><b>Makros &gt; Makro mehrfach ausführen</b> wählt ein Makro und führt es eine bestimmte Anzahl von Malen aus oder <b>bis zum Ende der Datei</b>. So wendet man üblicherweise eine Zeilenbearbeitung auf jede Zeile unterhalb des Cursors an.</p>
+<figure><img src="/docs-img/macro-run.webp" alt="Eine Obstliste, in der ein aufgezeichnetes Makro nach Ausführung bis zum Dateiende jeder Zeile einen Aufzählungspunkt hinzugefügt hat"><figcaption>Ein Makro, das einen Aufzählungspunkt hinzufügt, bis zum Dateiende ausgeführt.</figcaption></figure>
+
+<h2>Ein Makro speichern</h2>
+<p><b>Makros &gt; Save Current Recorded Macro</b> fragt nach einem Namen und, wenn Sie möchten, nach einem Tastenkürzel. Gespeicherte Makros stehen unten im Menü Makros und in der <a href="/docs/customize/title-bar-and-palette/">Befehlspalette</a>. Sie werden in <code>shortcuts.xml</code> im Einstellungsordner im selben Format wie bei Notepad++ gespeichert, sodass auch aus Notepad++ kopierte Makros funktionieren.</p>
+<p>Um ein Makro umzubenennen, sein Tastenkürzel zu ändern oder es zu löschen, öffnen Sie <b>Einstellungen &gt; Tastenkombinationen</b> und dort den Reiter <b>Makros</b>, oder wählen Sie <b>Verknüpfung ändern/Makro löschen</b> unten im Menü Makros.</p>
+
+<h2>Was ein Makro aufzeichnen kann</h2>
+<ul>
+<li>Tippen, Löschen, Bewegen des Cursors und Auswählen mit der Tastatur.</li>
+<li>Ausschneiden, Kopieren und Einfügen.</li>
+<li>Menübefehle, etwa eine Zeilenoperation oder eine Änderung der Schreibweise.</li>
+</ul>
+<p>Mausklicks in den Text und Optionen, die in Dialogen wie Suchen und Ersetzen eingegeben werden, werden nicht aufgezeichnet: Bewegen Sie sich während der Aufzeichnung mit der Tastatur, und verwenden Sie <b>Suchen &gt; Weitersuchen</b> (<kbd>F3</kbd>), um eine Suche zu wiederholen, die Sie vor der Aufzeichnung eingerichtet haben.</p>

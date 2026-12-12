@@ -1,0 +1,32 @@
+<!--
+title: Accessibilité et lecteurs d’écran
+nav: Accessibilité
+seo: Accessibilité : lecteurs d’écran et clavier
+description: NotepadEX fonctionne avec les lecteurs d’écran (Narrateur, NVDA, JAWS, VoiceOver, Orca) via l’API de chaque système, et au clavier.
+-->
+<p>NotepadEX décrit sa fenêtre aux lecteurs d’écran grâce à l’interface d’accessibilité propre à chaque système, et tout ce qu’il fait est accessible au clavier.</p>
+
+<h2 id="screen-readers">Lecteurs d’écran</h2>
+<div class="os">
+<div data-os="windows" data-label="Windows"><p>NotepadEX parle UI Automation, que lisent le Narrateur, NVDA et JAWS.</p></div><!-- /panel -->
+<div data-os="mac" data-label="macOS"><p>NotepadEX parle NSAccessibility, que lit VoiceOver.</p></div><!-- /panel -->
+<div data-os="linux" data-label="Linux"><p>NotepadEX parle AT-SPI, que lit Orca.</p></div><!-- /panel -->
+<div data-os="web" data-label="Application web"><p>L’application web dessine dans un canevas. Sa prise en charge des lecteurs d’écran est plus limitée que celle du programme de bureau ; avec un lecteur d’écran, utilisez le programme de bureau.</p></div><!-- /panel -->
+</div><!-- /os -->
+<p>Les boutons, cases à cocher, champs de saisie et menus se décrivent eux-mêmes. NotepadEX décrit aussi ce qu’il dessine lui-même : le texte et le curseur de l’éditeur, les onglets, les boutons de la fenêtre et les textes des boîtes de dialogue. La description n’est construite que lorsqu’un lecteur d’écran la demande : elle ne coûte rien quand aucun n’est lancé.</p>
+
+<h2 id="keyboard">Clavier</h2>
+<ul>
+<li>Chaque commande de menu, chaque paramètre des Préférences et chaque document ouvert est accessible depuis la <a href="/docs/customize/title-bar-and-palette/">palette de commandes</a> (<kbd>Ctrl+Shift+P</kbd>).</li>
+<li><kbd>Alt</kbd> ou <kbd>F10</kbd> ouvre la barre de menus, et les lettres soulignées fonctionnent comme dans Notepad++.</li>
+<li>Tout raccourci peut être modifié dans le <a href="/docs/customize/keyboard-shortcuts/">Gestionnaire de raccourcis clavier</a>.</li>
+</ul>
+
+<h2 id="seeing">Bien voir le texte</h2>
+<ul>
+<li>Agrandissez le texte avec <kbd>Ctrl</kbd> et la molette de la souris, ou avec <b>Affichage &gt; Zoom</b> ; <b>Restaurer zoom</b> revient à la taille d’origine.</li>
+<li>Choisissez une police plus grande dans <b>Paramètres &gt; Configurateur de coloration syntaxique</b> (Global Styles, Global override), et une police de boîte de dialogue plus grande sur la page <b>Général</b> des Préférences.</li>
+<li>Élargissez le curseur et modifiez sa vitesse de clignotement dans <b>Préférences &gt; Zones d’édition 1</b>, et mettez en évidence la ligne actuelle avec un arrière-plan ou un cadre.</li>
+<li>Choisissez le mode clair ou sombre, ou vos propres couleurs à fort contraste, dans le <a href="/docs/customize/dark-mode-and-styles/">Mode sombre</a>.</li>
+</ul>
+<p>Quelque chose que vous ne pouvez pas atteindre ou entendre ? <a href="{{newissue}}">Ouvrez un ticket</a> : les problèmes d’accessibilité sont des bogues.</p>

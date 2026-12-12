@@ -1,0 +1,17 @@
+<!--
+title: Slash commands
+seo: Run extension slash commands in NotepadEX
+description: Run the slash commands of Zed extensions from the NotepadEX command palette, with completions for their arguments, and get their output inserted at the caret.
+-->
+<p>Some Zed extensions bring <b>slash commands</b>: small commands such as <code>/docs</code> or <code>/fetch</code> that produce text. Zed runs them for its assistant. NotepadEX runs them directly and inserts their output into your document.</p>
+<figure><img src="/docs-img/slash-commands.webp" alt="The command palette with /echo al typed and the completion alpha offered for the argument"><figcaption>A slash command with a completion for its argument.</figcaption></figure>
+
+<h2>Run a slash command</h2>
+<ol class="steps" data-howto="Run a slash command of an extension in NotepadEX">
+<li>Press <kbd>Ctrl+Shift+P</kbd> and replace the <code>&gt;</code> with <code>/</code>, or choose <b>Extensions &gt; Slash Commands...</b>. The palette lists the slash commands of your enabled extensions.</li>
+<li>Pick one, or type its name, then type its arguments. If the extension offers completions for an argument, they are listed as you type: pick one with the arrow keys and <kbd>Tab</kbd> or <kbd>Enter</kbd>.</li>
+<li>Press <kbd>Enter</kbd> to run it. Its output is inserted at the caret, as one step you can undo.</li>
+</ol>
+<p>A slash command runs inside the extension's WebAssembly code, and some fetch things from the internet. The status line says while one is running.</p>
+<p>Find extensions with slash commands in the <a href="/docs/extensions/zed-extensions/">Extensions Manager</a>: choose <b>slash-commands</b> in the drop-down next to the search field.</p>
+<div class="callout"><p>Slash commands need the desktop program. The palette's other modes are described in <a href="/docs/customize/title-bar-and-palette/">Title bar and command palette</a>.</p></div>

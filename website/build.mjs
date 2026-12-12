@@ -9,6 +9,7 @@
 //                           page made from its files and notes (releases.mjs).
 // static/                   copied to dist/ as it is
 // ../docs/brand/            the brand book, published under /brand/
+// content/docs/             the documentation, published under /docs/ (docs.mjs)
 //
 // Each content file starts with "key: value" lines, then a line with "---",
 // then the HTML of the page body. "wide: yes" in the header lets the page use
@@ -19,10 +20,14 @@ import { cp, mkdir, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { brandPages } from "./brand.mjs";
+import { buildDocs } from "./docs.mjs";
+import { LANGS } from "./langs.mjs";
+import { existsSync, readFileSync } from "node:fs";
 import { PACKAGES, downloadTable, fetchReleases, generatedPage, packagesOf } from "./releases.mjs";
 
 const root = path.dirname(fileURLToPath(import.meta.url));
-const out = path.join(root, "dist");
+// NOTEPADEX_OUT builds somewhere else than dist/, e.g. to check a translation.
+const out = process.env.NOTEPADEX_OUT ? path.resolve(process.env.NOTEPADEX_OUT) : path.join(root, "dist");
 
 const siteUrl = (process.env.SITE_URL || "https://www.notepadex.com").replace(/\/$/, "");
 
@@ -30,19 +35,49 @@ const REPO = "https://github.com/iairu/notepadex";
 const TAGLINE = "The notepad, extended.";
 const SOCIAL_IMAGE = { path: "/logo/social.png", width: 1200, height: 630, alt: "NotepadEX. The notepad, extended." };
 
+// [key of its label in content/i18n/<lang>.json, address]
 const NAV = [
-  ["Home", "/"],
-  ["Download", "/downloads/"],
-  ["Web App", "/app/"],
-  ["News", "/news/"],
-  ["Online Help", "/online-help/"],
-  ["Resources", "/resources/"],
-  ["Comparison", "/compare/"],
-  ["Brand", "/brand/"],
-  ["RSS", "/index.xml"],
-  ["Donate", "/donate/"],
-  ["Author", "/author/"],
+  ["nav_home", "/"],
+  ["nav_download", "/downloads/"],
+  ["nav_webapp", "/app/"],
+  ["nav_news", "/news/"],
+  ["nav_docs", "/docs/"],
+  ["nav_help", "/online-help/"],
+  ["nav_resources", "/resources/"],
+  ["nav_compare", "/compare/"],
+  ["nav_brand", "/brand/"],
+  ["nav_rss", "/index.xml"],
+  ["nav_donate", "/donate/"],
+  ["nav_author", "/author/"],
 ];
+
+// The languages: English and each one with a translation of the site's
+// frame (content/i18n/<code>.json). See langs.mjs.
+const I18N = path.join(root, "content", "i18n");
+const EN_T = JSON.parse(readFileSync(path.join(I18N, "en.json"), "utf8"));
+const SITE_LANGS = LANGS.filter((l) => l.code === "en" || existsSync(path.join(I18N, `${l.code}.json`))).map((l) => ({
+  ...l,
+  T: { ...EN_T, ...(l.code === "en" ? {} : JSON.parse(readFileSync(path.join(I18N, `${l.code}.json`), "utf8"))) },
+}));
+const EN = SITE_LANGS[0];
+const DOCS_LANGS = new Set(LANGS.filter((l) => existsSync(path.join(root, "content", "docs", l.code))).map((l) => l.code));
+const fillIn = (str, o) => str.replace(/\{(\w+)\}/g, (m, k) => (k in o ? o[k] : m));
+// Which addresses exist in which language: filled in before any page is
+// written, for the hreflang links and the language menu.
+const AVAILABLE = new Map();
+const available = (url, code) => {
+  if (!AVAILABLE.has(url)) AVAILABLE.set(url, new Set(["en"]));
+  AVAILABLE.get(url).add(code);
+};
+// Links of a translated text lead to the pages of its language that exist.
+const localizeLinks = (html, L) =>
+  L.code === "en"
+    ? html
+    : html.replace(/href="(\/[^"#?]*)([^"]*)"/g, (m, u, rest) => {
+        if (u === "/docs/" || u.startsWith("/docs/")) return DOCS_LANGS.has(L.code) ? `href="${L.prefix}${u}${rest}"` : m;
+        return AVAILABLE.get(u)?.has(L.code) ? `href="${L.prefix}${u}${rest}"` : m;
+      });
+const localUrl = (L, url) => (L.code === "en" || !AVAILABLE.get(url)?.has(L.code) ? url : `${L.prefix}${url}`);
 
 const esc = (s) =>
   String(s)
@@ -66,6 +101,7 @@ const text = (html) =>
 
 async function readContent(dir) {
   const full = path.join(root, "content", dir);
+  if (!existsSync(full)) return [];
   const names = (await readdir(full)).filter((n) => n.endsWith(".html")).sort();
   const items = [];
   for (const name of names) {
@@ -100,8 +136,8 @@ function compareVersions(a, b) {
   return 0;
 }
 
-const longDate = (iso) =>
-  new Date(`${iso}T00:00:00Z`).toLocaleDateString("en-GB", {
+const longDate = (iso, L = EN) =>
+  new Date(`${iso}T00:00:00Z`).toLocaleDateString(L.code === "en" ? "en-GB" : L.code, {
     day: "numeric",
     month: "long",
     year: "numeric",
@@ -142,27 +178,44 @@ function breadcrumbs(trail) {
 const problems = [];
 let cssHref = "";
 
-function layout({ title, seoTitle, description, url, body, current, latest, type = "website", published, modified, graph = [], trail, noindex = false, wide = false }) {
-  const pageTitle = seoTitle ?? `${title} | NotepadEX`;
-  if (!noindex) {
+function layout({ title, seoTitle, description, url, body, current, latest, type = "website", published, modified, graph = [], trail, noindex = false, wide = false, L = EN }) {
+  const T = L.T;
+  // `url` is the English address; this page is at `self`.
+  const self = L.code === "en" ? url : `${L.prefix}${url}`;
+  const pageTitle = seoTitle ?? `${title} | ${T.titleSuffix}`;
+  if (!noindex && L.code === "en") {
     if (pageTitle.length > 65) problems.push(`${url}: title is ${pageTitle.length} characters, keep it to 65`);
     if (description.length < 70 || description.length > 160) problems.push(`${url}: description is ${description.length} characters, keep it between 70 and 160`);
   }
-  const nav = NAV.map(([label, href]) => {
+  const nav = NAV.map(([key, href]) => {
     const active = href === current ? ' aria-current="page"' : "";
-    return `<li><a href="${href}"${active}>${label}</a></li>`;
+    const to = href === "/docs/" ? (L.code === "en" || !DOCS_LANGS.has(L.code) ? href : `${L.base}/`) : localUrl(L, href);
+    return `<li><a href="${to}"${active}>${esc(T[key])}</a></li>`;
   }).join("\n          ");
+  const langs = SITE_LANGS.filter((l) => AVAILABLE.get(url)?.has(l.code));
+  const alternates =
+    noindex || langs.length < 2
+      ? ""
+      : langs.map((l) => `\n<link rel="alternate" hreflang="${l.code}" href="${siteUrl}${l.code === "en" ? url : l.prefix + url}">`).join("") +
+        `\n<link rel="alternate" hreflang="x-default" href="${siteUrl}${url}">`;
+  const langMenu =
+    langs.length < 2
+      ? ""
+      : `<details class="lang"><summary>${esc(T.language)}: <span>${esc(L.name)}</span></summary><ul>${langs
+          .map((l) => `<li><a href="${l.code === "en" ? url : l.prefix + url}" hreflang="${l.code}" lang="${l.code}"${l === L ? ' aria-current="true"' : ""}>${esc(l.name)}</a></li>`)
+          .join("")}</ul></details>`;
   const version = latest
-    ? `<a class="version" href="/downloads/v${esc(latest.version)}/"><span class="label">Current version</span><span class="version-number">${esc(latest.version)}</span></a>`
-    : `<a class="version" href="/downloads/"><span class="label">Current version</span><span class="version-number">No release yet</span></a>`;
+    ? `<a class="version" href="/downloads/v${esc(latest.version)}/"><span class="label">${esc(T.currentVersion)}</span><span class="version-number">${esc(latest.version)}</span></a>`
+    : `<a class="version" href="${localUrl(L, "/downloads/")}"><span class="label">${esc(T.currentVersion)}</span><span class="version-number">${esc(T.noRelease)}</span></a>`;
 
   const page = {
     "@type": "WebPage",
-    "@id": `${siteUrl}${url}#page`,
-    url: `${siteUrl}${url}`,
+    "@id": `${siteUrl}${self}#page`,
+    url: `${siteUrl}${self}`,
     name: pageTitle,
     description,
-    inLanguage: "en",
+    inLanguage: L.code,
+    ...(L.code !== "en" ? { translationOfWork: { "@id": `${siteUrl}${url}#page` } } : {}),
     isPartOf: { "@id": `${siteUrl}/#website` },
     ...(published ? { datePublished: published } : {}),
     ...(modified ? { dateModified: modified } : {}),
@@ -170,11 +223,11 @@ function layout({ title, seoTitle, description, url, body, current, latest, type
   const data = { "@context": "https://schema.org", "@graph": [ORG, WEBSITE, page, ...(trail ? [breadcrumbs(trail)] : []), ...graph] };
 
   const robots = noindex ? "noindex, follow" : "index, follow, max-image-preview:large, max-snippet:-1";
-  const canonical = noindex ? "" : `\n<link rel="canonical" href="${siteUrl}${url}">`;
+  const canonical = noindex ? "" : `\n<link rel="canonical" href="${siteUrl}${self}">${alternates}`;
   const article = type === "article" && published ? `\n<meta property="article:published_time" content="${published}T12:00:00Z">` : "";
 
   return `<!doctype html>
-<html lang="en" data-theme="night">
+<html lang="${L.code}" data-theme="night">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -182,11 +235,11 @@ function layout({ title, seoTitle, description, url, body, current, latest, type
 <meta name="description" content="${esc(description)}">
 <meta name="robots" content="${robots}">${canonical}
 <meta property="og:site_name" content="NotepadEX">
-<meta property="og:locale" content="en_GB">
+<meta property="og:locale" content="${L.locale}">
 <meta property="og:type" content="${type}">
 <meta property="og:title" content="${esc(pageTitle)}">
 <meta property="og:description" content="${esc(description)}">
-<meta property="og:url" content="${siteUrl}${url}">
+<meta property="og:url" content="${siteUrl}${self}">
 <meta property="og:image" content="${siteUrl}${SOCIAL_IMAGE.path}">
 <meta property="og:image:type" content="image/png">
 <meta property="og:image:width" content="${SOCIAL_IMAGE.width}">
@@ -212,15 +265,16 @@ try { var t = localStorage.getItem("theme"); if (t === "day" || t === "night") d
 ${jsonLd(data)}
 </head>
 <body>
-<a class="skip" href="#main">Skip to content</a>
+<a class="skip" href="#main">${esc(T.skip)}</a>
 <div class="page${wide ? " wide" : ""}">
   <header class="side">
-    <a class="logo" href="/" aria-label="NotepadEX home">
+    <a class="logo" href="${localUrl(L, "/")}" aria-label="${esc(T.homeLabel)}">
       <img class="logo-night" src="/logo/lockup-on-dark.svg" alt="NotepadEX" width="182" height="40">
       <img class="logo-day" src="/logo/lockup-on-light.svg" alt="" width="182" height="40">
     </a>
     ${version}
-    <nav aria-label="Main navigation">
+    ${langMenu}
+    <nav aria-label="${esc(T.mainNav)}">
       <ul>
           ${nav}
       </ul>
@@ -230,10 +284,10 @@ ${jsonLd(data)}
 ${body}
   </main>
   <footer class="foot">
-    <p class="small">NotepadEX is free software under the <a href="${REPO}/blob/main/LICENSE">GNU General Public License, version 3</a>. Source code on <a href="${REPO}">GitHub</a>.</p>
-    <p class="small">Need help? <a href="${REPO}/issues/new/choose">Open a new issue on GitHub</a> and we will get back to you.</p>
-    <p class="theme"><span class="label" id="theme-label">Theme</span>
-      <button type="button" class="theme-button" data-set-theme="night" aria-describedby="theme-label">Night</button><button type="button" class="theme-button" data-set-theme="day" aria-describedby="theme-label">Day</button>
+    <p class="small">${fillIn(esc(T.license), { gpl: `<a href="${REPO}/blob/main/LICENSE">${esc(T.gpl)}</a>`, github: `<a href="${REPO}">GitHub</a>` })}</p>
+    <p class="small">${fillIn(esc(T.help), { issue: `<a href="${REPO}/issues/new/choose">${esc(T.openIssue)}</a>` })}</p>
+    <p class="theme"><span class="label" id="theme-label">${esc(T.theme)}</span>
+      <button type="button" class="theme-button" data-set-theme="night" aria-describedby="theme-label">${esc(T.night)}</button><button type="button" class="theme-button" data-set-theme="day" aria-describedby="theme-label">${esc(T.day)}</button>
     </p>
   </footer>
 </div>
@@ -302,9 +356,34 @@ const latestButtons = latest
       .join("")
   : "";
 
-const entry = (i) =>
-  `<article class="entry"><h2 class="heading"><a href="${i.url}">${esc(i.title)}</a></h2><p class="small"><time datetime="${i.date}">${longDate(i.date)}</time></p><p class="entry-summary">${esc(i.summary)}</p></article>`;
-const newsList = news.length ? news.map(entry).join("\n") : `<p>No news yet.</p>`;
+// The translations of the pages and news items, by language.
+const pageUrl = (p) => p.url ?? `/${p.name}/`;
+const TRANSLATED = new Map();
+for (const L of SITE_LANGS.slice(1)) {
+  const tPages = await readContent(`i18n/${L.code}/pages`);
+  const tNews = await readContent(`i18n/${L.code}/news`);
+  for (const t of tPages) {
+    if (!pages.some((p) => p.name === t.name)) problems.push(`i18n/${L.code}/pages/${t.name}.html: no English page of that name`);
+    else if (t.name !== "404") available(pageUrl(pages.find((p) => p.name === t.name)), L.code);
+  }
+  for (const t of tNews) {
+    const n = news.find((x) => x.name === t.name);
+    if (!n) problems.push(`i18n/${L.code}/news/${t.name}.html: no English news item of that name`);
+    else available(n.url, L.code);
+  }
+  TRANSLATED.set(L.code, { pages: tPages, news: tNews });
+}
+// A news item in language L: its translation where there is one.
+const newsIn = (L) =>
+  news.map((n) => {
+    const t = L.code === "en" ? null : TRANSLATED.get(L.code).news.find((x) => x.name === n.name);
+    return t ? { ...n, title: t.title, summary: t.summary, body: t.body, url: `${L.prefix}${n.url}`, lang: L } : { ...n, lang: L.code === "en" ? L : null };
+  });
+
+const entry = (i, L = EN) =>
+  `<article class="entry"${i.lang ? "" : ' lang="en"'}><h2 class="heading"><a href="${i.url}">${esc(i.title)}</a></h2><p class="small"><time datetime="${i.date}">${longDate(i.date, L)}</time></p><p class="entry-summary">${esc(i.summary)}</p></article>`;
+const newsListIn = (L) => (news.length ? newsIn(L).map((i) => entry(i, L)).join("\n") : `<p>${esc(L.T.noNews)}</p>`);
+const newsList = newsListIn(EN);
 const releaseList = releases.length
   ? releases.map(entry).join("\n")
   : `<div class="notice"><p class="label">No releases yet</p><p>NotepadEX is in early development and there is nothing to download today. The first Windows release will be listed here.</p></div>`;
@@ -325,10 +404,17 @@ await cp(path.join(root, "static"), out, { recursive: true });
 
 const sitemap = [];
 
-for (const p of pages) {
+const pageRuns = [
+  ...pages.map((p) => ({ p, L: EN })),
+  ...SITE_LANGS.slice(1).flatMap((L) =>
+    TRANSLATED.get(L.code).pages.filter((t) => t.name !== "404" && pages.some((e) => e.name === t.name)).map((t) => ({ p: { ...pages.find((e) => e.name === t.name), ...t, url: pages.find((e) => e.name === t.name).url }, L })),
+  ),
+];
+for (const { p, L } of pageRuns) {
   const url = p.url ?? `/${p.name}/`;
+  const self = L.code === "en" ? url : `${L.prefix}${url}`;
   const is404 = p.name === "404";
-  const body = p.body.replaceAll("{{news}}", newsList).replaceAll("{{releases}}", releaseList).replaceAll("{{repo}}", REPO)
+  const body = localizeLinks(p.body, L).replaceAll("{{news}}", newsListIn(L)).replaceAll("{{releases}}", releaseList).replaceAll("{{repo}}", REPO)
     .replaceAll("{{version}}", latest?.version ?? "")
     .replaceAll("{{buttons}}", latestButtons)
     .replaceAll("{{latest}}", latest?.url ?? "/downloads/");
@@ -380,20 +466,23 @@ for (const p of pages) {
     latest,
     modified: p.updated,
     graph,
-    trail: url === "/" || is404 ? undefined : [["Home", "/"], [p.title, url]],
+    trail: url === "/" || is404 ? undefined : [[L.T.nav_home, localUrl(L, "/")], [p.title, self]],
     noindex: is404,
     wide: p.wide === "yes",
+    L,
   });
-  await writePage(is404 ? "/404.html" : url, html);
-  if (!is404) sitemap.push({ url, lastmod: p.updated });
+  await writePage(is404 ? "/404.html" : self, html);
+  if (!is404) sitemap.push({ url: self, lastmod: p.updated });
 }
 
-for (const n of news) {
-  const body = `<p class="label crumb"><a href="/news/">News</a></p>
+for (const n of SITE_LANGS.flatMap((L) => newsIn(L).filter((x) => x.lang === L))) {
+  const L = n.lang;
+  const enUrl = news.find((x) => x.name === n.name).url;
+  const body = `<p class="label crumb"><a href="${localUrl(L, "/news/")}">${esc(L.T.news)}</a></p>
 <article>
 <h1 class="title">${esc(n.title)}</h1>
-<p class="small meta"><time datetime="${n.date}">${longDate(n.date)}</time></p>
-${n.body.replaceAll("{{repo}}", REPO)}
+<p class="small meta"><time datetime="${n.date}">${longDate(n.date, L)}</time></p>
+${localizeLinks(n.body, L).replaceAll("{{repo}}", REPO)}
 </article>`;
   const graph = [
     {
@@ -403,7 +492,7 @@ ${n.body.replaceAll("{{repo}}", REPO)}
       description: n.summary,
       datePublished: `${n.date}T12:00:00Z`,
       dateModified: `${n.updated ?? n.date}T12:00:00Z`,
-      inLanguage: "en",
+      inLanguage: L.code,
       image: `${siteUrl}${SOCIAL_IMAGE.path}`,
       mainEntityOfPage: { "@id": `${siteUrl}${n.url}#page` },
       author: { "@id": `${siteUrl}/#project` },
@@ -412,7 +501,7 @@ ${n.body.replaceAll("{{repo}}", REPO)}
   ];
   await writePage(
     n.url,
-    layout({ title: n.title, description: n.summary, url: n.url, body, current: "/news/", latest, type: "article", published: n.date, modified: n.updated ?? n.date, graph, trail: [["Home", "/"], ["News", "/news/"], [n.title, n.url]] }),
+    layout({ title: n.title, description: n.summary, url: enUrl, body, current: "/news/", latest, type: "article", published: n.date, modified: n.updated ?? n.date, graph, trail: [[L.T.nav_home, localUrl(L, "/")], [L.T.news, localUrl(L, "/news/")], [n.title, n.url]], L }),
   );
   sitemap.push({ url: n.url, lastmod: n.updated ?? n.date });
 }
@@ -471,6 +560,11 @@ ${pager}`;
     sitemap.push({ url: b.url, lastmod: brand.updated });
   }
 }
+
+// The documentation: content/docs/, built by docs.mjs.
+const docs = await buildDocs({ root, out, siteUrl, repo: REPO, latest, socialImage: SOCIAL_IMAGE });
+sitemap.push(...docs.sitemap);
+problems.push(...docs.problems);
 
 const feedItems = [
   ...news.map((n) => ({ title: n.title, url: n.url, date: n.date, summary: n.summary, category: "News" })),
@@ -535,6 +629,10 @@ ${pages
   .join("\n")}
 - [Brand book](${siteUrl}/brand/): The NotepadEX logo, colours, type and voice, with the logo files to download.
 
+## Documentation
+
+${docs.llms.map((d) => `- [${d.section ? `${d.section}: ` : ""}${d.title}](${siteUrl}${d.url}): ${d.summary}`).join("\n")}
+
 ## News
 
 ${news.map((n) => `- [${n.title}](${siteUrl}${n.url}) (${n.date}): ${n.summary}`).join("\n")}
@@ -551,4 +649,4 @@ if (problems.length) {
   console.error(problems.join("\n"));
   process.exit(1);
 }
-console.log(`Built ${sitemap.length} pages (${news.length} news items, ${releases.length} releases) into dist/ for ${siteUrl}`);
+console.log(`Built ${sitemap.length} pages (${news.length} news items, ${releases.length} releases, ${docs.llms.length} docs pages in ${docs.languages} language${docs.languages === 1 ? "" : "s"}, ${docs.images} docs pictures) into dist/ for ${siteUrl}`);

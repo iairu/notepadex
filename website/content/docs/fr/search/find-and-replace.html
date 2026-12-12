@@ -1,0 +1,65 @@
+<!--
+title: Rechercher et remplacer
+seo: Rechercher et remplacer du texte dans NotepadEX
+description: La boîte de dialogue Rechercher et ses options, les modes Normal et Étendu, remplacer dans une sélection ou partout, et Aller à.
+-->
+<p>Appuyez sur <kbd>Ctrl+F</kbd> pour rechercher et sur <kbd>Ctrl+H</kbd> pour remplacer. Les deux ouvrent la boîte de dialogue Rechercher, sur son onglet Rechercher ou Remplacer, avec le texte sélectionné, ou le mot sous le curseur, déjà dans <b>Recherche :</b>.</p>
+
+<h2>Rechercher</h2>
+<ol class="steps" data-howto="Rechercher du texte dans NotepadEX">
+<li>Appuyez sur <kbd>Ctrl+F</kbd>.</li>
+<li>Tapez ce que vous cherchez dans <b>Recherche :</b>. Les recherches précédentes sont dans sa liste.</li>
+<li>Cliquez sur <b>Suivant</b> ou appuyez sur <kbd>Enter</kbd>. Chaque appui passe au résultat suivant.</li>
+<li>Fermez la boîte de dialogue avec <kbd>Esc</kbd>, puis continuez avec <kbd>F3</kbd> (suivant) et <kbd>Shift+F3</kbd> (précédent).</li>
+</ol>
+<p>Autres boutons de l’onglet Rechercher :</p>
+<ul>
+<li><b>Compter</b> indique combien il y a de résultats.</li>
+<li><b>Rechercher dans le document actuel</b> et <b>Rechercher dans tous les documents ouverts</b> listent chaque résultat dans le panneau des <a href="/docs/search/search-results/">résultats de recherche</a>.</li>
+</ul>
+
+<h2>Options</h2>
+<table>
+<thead><tr><th>Option</th><th>Ce qu’elle fait</th></tr></thead>
+<tbody>
+<tr><td>Rechercher vers l’arrière</td><td>Cherche vers le haut plutôt que vers le bas</td></tr>
+<tr><td>Mot entier uniquement</td><td>Ignore les correspondances à l’intérieur de mots plus longs : <code>cat</code> ne trouve pas <code>concatenate</code></td></tr>
+<tr><td>Respecter la casse</td><td>Distingue les majuscules des minuscules</td></tr>
+<tr><td>Boucler</td><td>Reprend depuis l’autre extrémité du document</td></tr>
+<tr><td>Dans la sélection</td><td>Cherche et remplace uniquement dans la sélection</td></tr>
+<tr><td>Transparence</td><td>Rend la boîte de dialogue transparente, toujours ou quand elle perd le focus</td></tr>
+</tbody>
+</table>
+
+<h2>Modes de recherche</h2>
+<ul>
+<li><b>Normal</b> trouve le texte exactement tel qu’il est saisi.</li>
+<li><b>Étendu</b> comprend les séquences d’échappement : <code>\n</code> (saut de ligne), <code>\r</code> (retour chariot), <code>\t</code> (tabulation), <code>\0</code> (NUL), <code>\\</code>, et les caractères par leur code sous la forme <code>\xFF</code>, <code>\d255</code>, <code>\o377</code>, <code>\b11111111</code> ou <code>￿</code>. Recherchez <code>\r\n</code> pour trouver les sauts de ligne Windows, ou remplacez <code>,</code> par <code>\n</code> pour mettre chaque élément sur sa propre ligne.</li>
+<li><b>Expression régulière</b> utilise des motifs comme <code>^\s+$</code> ou <code>(\d+)-(\d+)</code> ; cochez <b>. comprend EOL</b> pour que <code>.</code> traverse les lignes. Voir <a href="/docs/search/regular-expressions/">Expressions régulières</a>.</li>
+</ul>
+
+<h2>Remplacer</h2>
+<ol class="steps" data-howto="Remplacer du texte dans NotepadEX">
+<li>Appuyez sur <kbd>Ctrl+H</kbd>.</li>
+<li>Remplissez <b>Recherche :</b> et <b>Remplacer par :</b>.</li>
+<li>Cliquez sur <b>Remplacer</b> pour remplacer le résultat actuel et passer au suivant, ou sur <b>Remplacer tout</b> pour remplacer tous les résultats d’un coup.</li>
+</ol>
+<p><b>Remplacer dans tous les documents ouverts</b> fait de même dans chaque onglet. Chaque Remplacer tout correspond à une seule étape d’annulation : <kbd>Ctrl+Z</kbd> défait tout.</p>
+<figure><img src="/docs-img/replace-dialog.webp" alt="La boîte de dialogue Remplacer cherchant Hello pour le remplacer, avec les boutons Remplacer, Remplacer tout et Remplacer dans tous les documents ouverts" loading="lazy"><figcaption>Remplacer, avec les options et les modes de recherche en bas.</figcaption></figure>
+
+<h2>Recherches rapides sans la boîte de dialogue</h2>
+<table>
+<thead><tr><th>Commande (menu Recherche)</th><th>Touches</th><th>Ce qu’elle fait</th></tr></thead>
+<tbody>
+<tr><td>Sélection et recherche suivante / précédente</td><td><kbd>Ctrl+F3</kbd> / <kbd>Ctrl+Shift+F3</kbd></td><td>Trouve l’occurrence suivante du mot sélectionné</td></tr>
+<tr><td>Recherche volatile suivante / précédente</td><td><kbd>Ctrl+Alt+F3</kbd> / <kbd>Ctrl+Alt+Shift+F3</kbd></td><td>Pareil, sans changer ce que cherche la boîte de dialogue Rechercher</td></tr>
+<tr><td>Recherche incrémentielle</td><td><kbd>Ctrl+Alt+I</kbd></td><td>Une barre de recherche sous l’éditeur qui trouve pendant la saisie et peut surligner toutes les occurrences</td></tr>
+<tr><td>Aller à</td><td><kbd>Ctrl+G</kbd></td><td>Va à un numéro de ligne ou à une position en octets</td></tr>
+<tr><td>Aller au délimiteur symétrique</td><td><kbd>Ctrl+B</kbd></td><td>Saute entre <code>(</code> et <code>)</code>, <code>[</code> et <code>]</code>, <code>{</code> et <code>}</code></td></tr>
+<tr><td>Sélectionner tout entre { } ou [ ] ou ( )</td><td><kbd>Ctrl+Alt+B</kbd></td><td>Sélectionne ce qui se trouve entre les délimiteurs autour du curseur</td></tr>
+</tbody>
+</table>
+<p>Dans la <a href="/docs/customize/title-bar-and-palette/">palette de commandes</a>, <code>:</code> suivi d’un nombre va aussi à cette ligne.</p>
+
+<h2>Réglages de la recherche</h2>
+<p><b>Préférences &gt; Recherche</b> règle le comportement de la boîte de dialogue : si elle remplit <b>Recherche :</b> avec la sélection et jusqu’à combien de caractères, si une grande sélection coche d’elle-même <b>Dans la sélection</b>, si elle reste ouverte après Suivant, si Remplacer s’arrête après le dernier résultat, et comment la fenêtre des résultats de recherche liste les correspondances.</p>

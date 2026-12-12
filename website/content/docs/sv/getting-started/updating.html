@@ -1,0 +1,31 @@
+<!--
+title: Uppdatera NotepadEX
+nav: Uppdatera
+seo: Uppdatera NotepadEX till senaste versionen
+description: Hur NotepadEX berättar om en ny version och hur du uppdaterar på Windows, macOS, Linux och i webbappen, inklusive uppdateringsproxyn och versionsinformation.
+-->
+<p>En ny version av NotepadEX publiceras när tillräckligt mycket arbete har samlats, ofta flera gånger i veckan. Varje version har sin versionsinformation på <a href="/downloads/">nedladdningssidan</a>, bland <a href="/news/">nyheterna</a> och på <a href="{{repo}}/releases">GitHub releases</a>.</p>
+
+<h2>Så får du veta det</h2>
+<p>När NotepadEX startar frågar det GitHub efter den senaste versionen. Om den är nyare än din visar statusfältet <b>A new version of NotepadEX is available</b>. <b>? &gt; Update NotepadEX</b> kontrollerar när som helst och erbjuder nedladdningen.</p>
+<p>Kontrollen vid start ställs in i <b>Inställningar &gt; Övrigt &gt; Uppdatera automatiskt</b>. Om du sitter bakom en proxy anger du den i <b>? &gt; Ange uppdateringsproxy</b>.</p>
+
+<h2>Installera uppdateringen</h2>
+<div class="os">
+<div data-os="windows">
+<p>Ladda ner den nya <b>.msi</b>-filen och kör den. Den ersätter den installerade versionen i ett steg och behåller dina inställningar och din session. För det portabla bygget packar du upp den nya versionen ovanpå den gamla mappen.</p>
+</div><!-- /panel -->
+<div data-os="mac">
+<p>Ladda ner den nya <b>.dmg</b>-filen, dra NotepadEX till Program och välj <b>Ersätt</b>. Avsluta NotepadEX först.</p>
+</div><!-- /panel -->
+<div data-os="linux">
+<p>För .deb laddar du ner det nya paketet och kör <code>sudo apt install ./notepadex_*_amd64.deb</code> igen. För .tar.gz packar du upp den nya versionen ovanpå den gamla mappen.</p>
+</div><!-- /panel -->
+<div data-os="web">
+<p>Webbappen uppdaterar sig själv: läs in sidan igen, eller stäng och öppna den installerade appen. De öppna dokumenten finns kvar.</p>
+</div><!-- /panel -->
+</div><!-- /os -->
+
+<h2>Vilken version har jag?</h2>
+<p><b>? &gt; About NotepadEX</b> visar versionen. <b>? &gt; Felsökningsinformation</b> lägger till bitversion, programmets sökväg, kommandoraden och de viktigaste inställningarna, redo att klistra in i ett <a href="{{newissue}}">GitHub-ärende</a>.</p>
+<figure><img src="/docs-img/about-notepadex.webp" alt="Dialogrutan About NotepadEX som visar versionsnumret, länken till hemsidan och texten för GNU General Public License"><figcaption>Dialogrutan Om.</figcaption></figure>

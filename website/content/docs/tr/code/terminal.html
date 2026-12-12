@@ -1,0 +1,41 @@
+<!--
+title: Terminal
+seo: NotepadEX'teki yerleşik terminal
+description: NotepadEX'te düzenleyicinin altında bir kabuk açın: renkleri, tam ekran programları ve sekmeleriyle gerçek bir terminalde PowerShell, bash, zsh ya da bir WSL dağıtımı.
+-->
+<p><b>Görünüm &gt; Terminal &gt; Show Terminal</b>, Zed ve VS Code'daki gibi kabuğunuzu düzenleyicinin altındaki bir panelde açar. Gerçek bir terminaldir (Windows'ta ConPTY, macOS ve Linux'ta sözde terminal); bu yüzden renkler, istemler, <code>vim</code>, <code>htop</code> ve diğer tam ekran programlar geri kaydırma ile birlikte çalışır.</p>
+<figure><img src="/docs-img/terminal.webp" alt="Düzenleyicinin altında, bir proje klasöründe renkli çıktıyla ls çalıştıran terminal paneli; düzenleyicinin yanında Git paneli ve Markdown önizlemesi"><figcaption>Alta yerleştirilmiş terminal paneli.</figcaption></figure>
+
+<h2>Terminal açma</h2>
+<table>
+<thead><tr><th>Komut (Görünüm &gt; Terminal)</th><th>Ne açar</th></tr></thead>
+<tbody>
+<tr><td>Show Terminal</td><td>Paneli, çalışma alanı klasöründe bir kabukla gösterir ya da gizler</td></tr>
+<tr><td>New Terminal</td><td>Panelin bir sekmesinde başka bir kabuk</td></tr>
+<tr><td>Terminal in Document's Folder</td><td>Geçerli dosyanın klasöründe bir kabuk</td></tr>
+<tr><td>New WSL Terminal</td><td>Varsayılan WSL dağıtımının kabuğu (Windows); palet, kurulu her dağıtım için birini listeler</td></tr>
+<tr><td>Run Selection in Terminal</td><td>Seçili metni ya da geçerli satırı kabuğa gönderir</td></tr>
+</tbody>
+</table>
+<p>Çalışma Alanı Olarak Klasör panelinde bir klasöre sağ tıklayıp <b>Open Terminal Here</b> seçin. Bunların hiçbirinin varsayılan bir tuşu yoktur; <a href="/docs/customize/keyboard-shortcuts/">Ayarlar &gt; Kısayol Eşleyici</a> içinden tuş atayın ya da komut paletini (<code>terminal</code>) kullanın.</p>
+
+<h2>Hangi kabuk</h2>
+<div class="os">
+<div data-os="windows">
+<p>PowerShell. <code>\\wsl.localhost\Ubuntu\home\you</code> gibi bir WSL dağıtımının içindeki bir klasör ise o dağıtımın kabuğunu açar. Bkz. <a href="/docs/code/wsl/">WSL</a>.</p>
+</div><!-- /panel -->
+<div data-os="mac,linux" data-label="macOS ve Linux">
+<p><code>SHELL</code> ortam değişkenindeki oturum açma kabuğunuz; zsh ya da bash gibi.</p>
+</div><!-- /panel -->
+<div data-os="web">
+<p>Web uygulamasında terminal yoktur: bir tarayıcı kabuk başlatamaz.</p>
+</div><!-- /panel -->
+</div><!-- /os -->
+
+<h2>Kullanım</h2>
+<ul>
+<li>Panelin başlığında <b>Copy</b> ve <b>New</b> vardır; kopyalamak için metni fareyle seçin.</li>
+<li>Terminal odaktayken tuşlar kabuğa gider; bu yüzden <kbd>Ctrl+C</kbd> oradaki bir programı durdurur. Belgeye yeniden yazmak için düzenleyiciye tıklayın.</li>
+<li>Panel, diğer paneller gibi herhangi bir kenara yerleştirilebilir ya da yüzdürülebilir: başlığını sürükleyin ya da ▾ menüsünü kullanın.</li>
+<li><a href="/docs/code/tasks/">Görevler</a>, kabuklarınızın yanında kendilerine ait terminallerde çalışır.</li>
+</ul>

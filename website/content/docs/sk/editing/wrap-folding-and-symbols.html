@@ -1,0 +1,63 @@
+<!--
+title: Zalamovanie, zbaľovanie a zobrazenie
+nav: Zalamovanie, zbaľovanie a symboly
+seo: Zalamovanie, zbaľovanie kódu a symboly
+description: Zalamujte dlhé riadky, zbaľujte bloky kódu, zobrazte medzery, tabulátory a konce riadkov, približujte a používajte celú obrazovku či režim bez vyrušovania.
+-->
+<p>Tieto nastavenia menia, ako sa dokument zobrazuje, nie jeho text: zalamovanie dlhých riadkov, zbalenie blokov z dohľadu, zobrazenie neviditeľných znakov a prispôsobenie okna práci.</p>
+
+<h2>Zalamovanie riadkov</h2>
+<p><b>Zobraziť &gt; Zalomiť riadky</b> alebo tlačidlo zalamovania na paneli nástrojov zalomí riadky širšie ako okno na okraji okna. Súbor sa nemení: čísla riadkov zostanú rovnaké a dlhý riadok len zaberie na obrazovke viac riadkov.</p>
+<ul>
+<li><b>Predvoľby &gt; Úprava 1 &gt; Zalomenie riadku</b> určuje, kde začínajú zalomené riadky: pri ľavom okraji (<b>Predvolené</b>), pod začiatkom textu (<b>Zarovnané</b>) alebo o jedno odsadenie ďalej (<b>Odsadené</b>).</li>
+<li><b>Zobraziť &gt; Zobraziť znak &gt; Zobraziť symboly zalomenia</b> označí riadky, ktoré pokračujú v riadku.</li>
+<li><b>Predvoľby &gt; Úprava 1 &gt; Enable word wrap by default for each document</b> ho zapne pre každú novú kartu.</li>
+</ul>
+<p>Ak chcete zalomiť riadky priamo v súbore, vyberte ich a použite <b>Úpravy &gt; Operácie s riadkom &gt; Rozdeliť riadky</b> (<kbd>Ctrl+I</kbd>).</p>
+<figure><img src="/docs-img/word-wrap.webp" alt="Dokument, ktorého dlhý odsek a dlhé volanie funkcie sú zalomené na okraji okna, so zalomenými riadkami odsadenými"><figcaption>Zalamovanie s nastavením Odsadené.</figcaption></figure>
+
+<h2 id="show-symbol">Zobrazenie medzier, tabulátorov a koncov riadkov</h2>
+<p><b>Zobraziť &gt; Zobraziť znak</b>:</p>
+<ul>
+<li><b>Zobraziť medzery a tabulátory</b>: bodky za medzery a šípky za tabulátory.</li>
+<li><b>Zobraziť konce riadkov</b>: CR a LF na konci každého riadka.</li>
+<li><b>Zobraziť netlačiteľné znaky</b> a <b>Show Control Characters &amp; Unicode EOL</b>: neviditeľné znaky, napríklad medzeru nulovej šírky a riadiace kódy, ako štítky.</li>
+<li><b>Zobraziť všetky znaky</b>: všetko uvedené naraz.</li>
+<li><b>Zobraziť pomocné čiary odsadenia</b>: tenké zvislé čiary na každej úrovni odsadenia.</li>
+<li><b>Zobraziť symboly zalomenia</b>: značka na konci zalomených riadkov.</li>
+</ul>
+<p><b>Predvoľby &gt; Úprava 2</b> nastavuje, ako vyzerajú medzery a ktoré netlačiteľné znaky sa zobrazujú, ako štítky alebo ako ich kód.</p>
+
+<h2>Zbaľovanie kódu</h2>
+<p>Okraj zbaľovania vľavo od textu má na začiatku každého bloku políčko: funkcia, dvojica zátvoriek, element HTML alebo odsadená časť. Kliknutím blok zbalíte do jedného riadka a ďalším kliknutím ho rozbalíte.</p>
+<table>
+<thead><tr><th>Príkaz (ponuka Zobraziť)</th><th>Klávesy</th></tr></thead>
+<tbody>
+<tr><td>Zbaliť všetko / Rozbaliť všetko</td><td><kbd>Alt+0</kbd> / <kbd>Alt+Shift+0</kbd></td></tr>
+<tr><td>Zbaliť / Rozbaliť aktuálnu úroveň</td><td><kbd>Ctrl+Alt+F</kbd> / <kbd>Ctrl+Alt+Shift+F</kbd></td></tr>
+<tr><td>Zbaliť úroveň 1 až 8</td><td><kbd>Alt+1</kbd> až <kbd>Alt+8</kbd></td></tr>
+<tr><td>Rozbaliť úroveň 1 až 8</td><td><kbd>Alt+Shift+1</kbd> až <kbd>Alt+Shift+8</kbd></td></tr>
+</tbody>
+</table>
+<p>Zbaliteľné bloky vychádzajú zo zátvoriek v jazykoch podobných C, zo značiek v HTML a XML, z kľúčových slov na zbaľovanie v <a href="/docs/code/user-defined-languages/">používateľom definovanom jazyku</a>, z odsadenia v Pythone a YAML a z jazykového servera, keď nejaký beží. <b>Predvoľby &gt; Okraje a ohraničenia &gt; Štýl rozbaľovania</b> vyberá vzhľad políčok: jednoduchý, šípky, strom s krúžkami alebo strom so štvorčekmi.</p>
+
+<h2>Priblíženie</h2>
+<p><kbd>Ctrl</kbd> s kolieskom myši, <kbd>Ctrl+Plus</kbd> a <kbd>Ctrl+Minus</kbd> text približujú a odďaľujú; <kbd>Ctrl+0</kbd> (<b>Zobraziť &gt; Lupa &gt; Obnoviť predvolené priblíženie</b>) ho vráti späť. <b>Synchronizovať medzi zobrazeniami</b> približuje obe zobrazenia spolu. Základná veľkosť textu je veľkosť písma <b>Default Style</b> v <a href="/docs/customize/dark-mode-and-styles/">Nastavení štýlov</a>.</p>
+
+<h2>Režimy okna</h2>
+<table>
+<thead><tr><th>Režim</th><th>Klávesy</th><th>Čo robí</th></tr></thead>
+<tbody>
+<tr><td>Prepnúť zobrazenie na celú obrazovku</td><td><kbd>F11</kbd></td><td>Vyplní obrazovku a skryje záhlavie</td></tr>
+<tr><td>Pripnúť (Post-It)</td><td><kbd>F12</kbd></td><td>Skryje záhlavie, ponuku, panel nástrojov, panel kariet a stavový riadok: zostane iba text ako na lepiacom papieriku</td></tr>
+<tr><td>Režim bez vyrušovania</td><td></td><td>Celá obrazovka s textom v stĺpci uprostred; šírku nastavíte v <b>Predvoľby &gt; Okraje a ohraničenia &gt; Odsadenie</b></td></tr>
+<tr><td>Vždy navrchu</td><td></td><td>Drží NotepadEX nad ostatnými oknami</td></tr>
+</tbody>
+</table>
+<p>Späť sa vrátite tým istým klávesom, v režime bez vyrušovania aj klávesom <kbd>Esc</kbd>.</p>
+
+<h2>Mapa dokumentu a súhrn</h2>
+<p><b>Zobraziť &gt; Mapa dokumentu</b> zobrazí celý dokument v zmenšenine vedľa textu s orámovanou viditeľnou časťou; kliknutím alebo ťahaním v nej posúvate. <b>Zobraziť &gt; Súhrnné informácie</b> spočíta znaky, slová, riadky a bajty dokumentu aj výberu.</p>
+
+<h2>Text sprava doľava</h2>
+<p><b>Zobraziť &gt; Smer textu sprava doľava</b> (<kbd>Ctrl+Alt+R</kbd>) a <b>Smer textu zľava doprava</b> (<kbd>Ctrl+Alt+L</kbd>) nastavujú smer dokumentu. Arabské a hebrejské písmená sa zobrazia, ale ich tvarovanie ešte nie je úplné.</p>

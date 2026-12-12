@@ -1,0 +1,42 @@
+<!--
+title: Varios cursores y edición en columna
+nav: Varios cursores
+seo: Varios cursores y edición en columna
+description: Edita muchos sitios a la vez en NotepadEX: cursores con Ctrl+clic, cada coincidencia de una palabra, selecciones en columna y el Editor de columna.
+-->
+<p>NotepadEX puede escribir, borrar y pegar en muchos sitios a la vez. Hay tres formas de tener varios cursores: añadirlos con clics, seleccionar las coincidencias de una palabra o seleccionar un rectángulo de texto.</p>
+
+<h2>Añadir cursores con el ratón</h2>
+<p>Mantén pulsada <kbd>Ctrl</kbd> y haz clic para añadir un cursor, o mantén pulsada <kbd>Ctrl</kbd> y arrastra para añadir otra selección. A partir de ahí, todo lo que escribas, borres o pegues ocurre en cada cursor. Pulsa <kbd>Esc</kbd> para volver a un solo cursor.</p>
+<p>Para ello hace falta <b>Preferencias &gt; Edición 2 &gt; Edición múltiple &gt; Activar la edición múltiple</b>, que está activado de forma predeterminada.</p>
+
+<h2>Seleccionar cada coincidencia de una palabra</h2>
+<p>Coloca el cursor en una palabra o selecciona un texto y, después, usa <b>Editar &gt; Multiselección total</b> para seleccionar todas las apariciones del documento, o <b>Editar &gt; Siguiente multiselección</b> para añadir la siguiente cada vez. Cada uno tiene cuatro variantes: sin distinguir mayúsculas ni palabra completa, solo distinguiendo mayúsculas, solo palabra completa, y distinguiendo mayúsculas y palabra completa.</p>
+<ul>
+<li><b>Deshacer la última selección múltiple añadida</b> quita la última coincidencia añadida.</li>
+<li><b>Skip Current Go to Next Multi-select</b> se salta una coincidencia que no quieres.</li>
+</ul>
+<p>Estos comandos no tienen teclas asignadas de forma predeterminada. Asígnales las que conoces de otros editores, como <kbd>Ctrl+D</kbd> o <kbd>Ctrl+Shift+L</kbd>, en <a href="/docs/customize/keyboard-shortcuts/">Configuración &gt; Configurador de accesos directos</a>.</p>
+<figure><img src="/docs-img/multi-select-all.webp" alt="Un archivo Rust en el que todas las apariciones de la palabra item están seleccionadas a la vez tras usar Multiselección total"><figcaption>Multiselección total selecciona cada <code>item</code>; al escribir, se sustituyen todos.</figcaption></figure>
+
+<h2>Selección en columna (rectangular)</h2>
+<ul>
+<li>Mantén pulsada <kbd>Alt</kbd> y arrastra con el ratón, o mantén pulsadas <kbd>Alt+Shift</kbd> y usa las flechas.</li>
+<li><b>Editar &gt; Selección de inicio/fin en modo columna</b> (<kbd>Alt+Shift+B</kbd>) marca una esquina y, después de mover el cursor, la otra.</li>
+<li>Al escribir en una selección en columna, se escribe en todas las líneas; una selección en columna vacía funciona como una columna de cursores.</li>
+</ul>
+<figure><img src="/docs-img/column-typing.webp" alt="Una columna de cursores al principio de cinco líneas, donde escribir dos barras las comenta todas a la vez"><figcaption>Escribir <code>//</code> en una selección en columna comenta cinco líneas a la vez.</figcaption></figure>
+
+<h2>El Editor de columna</h2>
+<p><b>Editar &gt; Editor de columna</b> (<kbd>Alt+C</kbd>) rellena una selección en columna, o cada línea desde el cursor hacia abajo, con texto o con números:</p>
+<ul>
+<li><b>Texto a insertar</b> pone el mismo texto en cada línea.</li>
+<li><b>Número a insertar</b> cuenta hacia arriba: define el número inicial, el incremento y cuántas veces se repite cada número, en decimal, hexadecimal, octal o binario, con ceros o espacios a la izquierda.</li>
+</ul>
+<figure><img src="/docs-img/column-editor.webp" alt="El cuadro de diálogo del editor de columna y multiselección con Número a insertar elegido, el formato en decimal y campos para el número inicial, el incremento, la repetición y el relleno inicial"><figcaption>El Editor de columna.</figcaption></figure>
+
+<h2>Consejos</h2>
+<ul>
+<li><kbd>Home</kbd> y <kbd>End</kbd> mueven cada cursor al principio o al final de su propia línea.</li>
+<li>Para cambiar el texto de cada línea que coincide con un patrón, <a href="/docs/search/find-and-replace/">Sustituir</a> con una <a href="/docs/search/regular-expressions/">expresión regular</a> suele ser más rápido.</li>
+</ul>

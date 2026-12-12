@@ -1,0 +1,95 @@
+<!--
+title: Dil sunucuları
+seo: Dil sunucuları (LSP): tamamlama, yeniden adlandırma
+description: NotepadEX; tamamlama, üzerine gelme, tanımlar, başvurular, yeniden adlandırma, kod eylemleri, satır içi ipuçları ve tanılamalar için dil sunucularını çalıştırır ve kurar.
+-->
+<p>Dil sunucusu, tek bir dili derinlemesine anlayan bir programdır: bir fonksiyonun nerede tanımlandığını, bir değişkenin türünü ve hangi satırlarda hata olduğunu bilir. NotepadEX, Zed ve VS Code gibi, etkin sekmedeki dosya için doğru dil sunucusunu başlatır ve ilk seferde sizin için kurar. rust-analyzer ve clangd'den Pyright, gopls ve TypeScript sunucusuna kadar yaklaşık 70 sunucuyu tanır.</p>
+<figure><img src="/docs-img/lsp-completion.webp" alt="Bir hatanın altı çizili ve mesajı bir araç ipucunda gösterilen, gopls tamamlama listesi açık bir Go dosyası"><figcaption>Bir Go dosyasında gopls: bir tanılama, araç ipucu ve tamamlamalar.</figcaption></figure>
+
+<h2>Hiçbir şey yapmadan elde ettikleriniz</h2>
+<ul>
+<li><b>Tanılamalar:</b> hatalar ve uyarılar dalgalı bir çizgiyle altı çizili gösterilir; okumak için fareyi birinin üzerinde bekletin. Durum çubuğu bunları sayar.</li>
+<li><b>Üzerine gelme:</b> türünü ve belgelerini görmek için fareyi bir adın üzerinde bekletin.</li>
+<li>Yazarken ya da <kbd>Ctrl+Space</kbd> ile <b>tamamlama</b>; <code>(</code> ve <code>,</code> sonrasında <b>parametre ipuçları</b>.</li>
+<li><b>Tanıma git:</b> bir ada <kbd>Ctrl</kbd> ile tıklayın.</li>
+<li>İmlecin altındaki simgenin diğer geçtiği yerler vurgulanır.</li>
+<li><a href="/docs/code/outline-and-breadcrumbs/">Fonksiyon Listesi, gezinti yolu</a> ve katlama, sunucunun dosyaya bakışını kullanır.</li>
+</ul>
+
+<h2>Komutlar</h2>
+<p>Gerisi, Notepad++'ın eklentilerin eklediklerini tuttuğu <b>Eklentiler &gt; Language Server</b> menüsünde ve komut paletinde <b>Language Server: …</b> olarak bulunur.</p>
+<table>
+<thead><tr><th>Komut</th><th>Ne yapar</th></tr></thead>
+<tbody>
+<tr><td>Go to Definition, Declaration, Type Definition, Implementation</td><td>Oraya atlar; birden çok yer varsa Arama sonuçları panelinde listelenir</td></tr>
+<tr><td>Find All References</td><td>Her kullanımı Arama sonuçları panelinde dosyaya göre gruplanmış olarak listeler</td></tr>
+<tr><td>Go to Symbol in Document / in Project</td><td><code>@</code> (bu dosyanın ana hatları) ya da <code>#</code> (tüm projenin simgeleri) ile palet</td></tr>
+<tr><td>Show Calls To / From, Show Supertypes / Subtypes</td><td>Çağrı ve tür hiyerarşisi</td></tr>
+<tr><td>Rename Symbol</td><td>Proje genelinde yeniden adlandırır; açık olmayan dosyalar kaydedilmemiş olarak açılır, böylece değişikliği gözden geçirip geri alabilirsiniz</td></tr>
+<tr><td>Code Actions</td><td>Hızlı düzeltmeler, yeniden düzenlemeler ve satırın kod merceği (code lens) öğeleri</td></tr>
+<tr><td>Organize Imports, Format Document, Format Selection</td><td>Tek bir geri alma adımı olarak uygulanır</td></tr>
+<tr><td>Show Parameter Info</td><td>İmza; geçerli parametre kalın yazılır</td></tr>
+<tr><td>Expand Selection, Shrink Selection</td><td>Seçimi çevreleyen ifadeye, deyime, bloğa… genişletir</td></tr>
+<tr><td>Open Link at Caret</td><td>Sunucunun belgede bulduğu bir bağlantıyı açar</td></tr>
+<tr><td>Show Problems</td><td>Projenin tüm hataları ve uyarıları, Arama sonuçları panelinde</td></tr>
+<tr><td>Inlay Hints, Semantic Highlighting, Code Lenses, Format on Save</td><td>Aç/kapat ayarları; ipuçları ve mercekler satırlarının sonundan sonra çizilir</td></tr>
+</tbody>
+</table>
+<figure><img src="/docs-img/lsp-symbols-inlay.webp" alt="Rust fonksiyon çağrılarından sonra parametre türlerini gösteren satır içi ipuçları ve @ yazdıktan sonra dosyanın simgelerini listeleyen palet"><figcaption>Satır içi ipuçları ve dosyanın simgeleri için palette <code>@</code>.</figcaption></figure>
+
+<h2>Sunucular nasıl kurulur</h2>
+<p>Sunucusu bilgisayarınızda olmayan bir dosya açtığınızda NotepadEX onu bir kez, arka planda kurar ve hazır olunca başlatır. Durum çubuğu ilerlemeyi gösterir.</p>
+<table>
+<thead><tr><th>Tür</th><th>Nasıl</th><th>Örnekler</th></tr></thead>
+<tbody>
+<tr><td>İndirilen</td><td>Sisteminiz için en son sürüm, sunucunun GitHub sürümlerinden</td><td>rust-analyzer, clangd, lua-language-server, texlab, Eclipse JDT LS</td></tr>
+<tr><td>npm</td><td>npm ile kurulur. Bilgisayarda Node.js yoksa NotepadEX önce Node.js LTS'nin kendi kopyasını indirir</td><td>Pyright, TypeScript, HTML, CSS ve JSON sunucuları, bash-language-server, ESLint, Tailwind CSS</td></tr>
+<tr><td>go, cargo, pip, gem, dotnet</td><td>Bilgisayarınızda varsa o araç zinciri kurar</td><td>gopls, ruby-lsp, cmake-language-server, OmniSharp</td></tr>
+<tr><td>Elle</td><td>Durum çubuğu neyi kurmanız gerektiğini söyler</td><td>Haskell (ghcup), OCaml (opam), Swift (araç zinciriyle gelir)</td></tr>
+</tbody>
+</table>
+<p>Sunucular ayarlar klasöründeki <code>lsp-servers</code> içinde tutulur. <code>PATH</code> üzerinde zaten bulunan bir sunucu her zaman indirilmiş olana tercih edilir; böylece kendiniz kurduğunuz sürüm kullanılır. Bunun yerine istek üzerine kurmak için <code>"auto_install": false</code> ayarlayın (aşağıya bakın) ve palette <b>Language Server: Install for This Language</b> komutunu kullanın.</p>
+<p>Bazı sunucular ana sunucunun yanında çalışır: TypeScript sunucusunun yanında ESLint, Tailwind CSS ve Biome, Pyright'ın yanında Ruff. ESLint, Tailwind CSS ve Biome yalnızca yapılandırma dosyaları olan projelerde başlar.</p>
+
+<h2>Ayarlar: lsp.json</h2>
+<p><b>Eklentiler &gt; Language Server &gt; Settings (lsp.json)</b> ya da palette <b>Language Server: Settings</b>, ayarlar klasöründeki <code>lsp.json</code> dosyasını açar. Bu dosya sunucuları kapatır, komut satırlarını değiştirir, ayar iletir ve başka diller için sunucu ekler:</p>
+<pre><code>{
+  "format_on_save": true,
+  "inlay_hints": true,
+  "semantic_tokens": false,
+  "code_lens": false,
+  "auto_install": true,
+  "servers": {
+    "pyright": { "enabled": false },
+    "rust-analyzer": { "settings": { "rust-analyzer": { "checkOnSave": true } } },
+    "my-tcl": { "command": "/opt/tcl-ls", "args": ["--stdio"], "languages": ["tcl"] }
+  },
+  "languages": { "python": ["pylsp"] }
+}</code></pre>
+<ul>
+<li><code>servers.&lt;name&gt;.enabled</code> bir sunucuyu kapatır.</li>
+<li><code>command</code> ve <code>args</code> bir sunucuyu kendi yönteminizle başlatır ya da NotepadEX'in tanımadığı bir sunucu ekler.</li>
+<li><code>settings</code>, VS Code'un ya da Zed'in ayarlarındaki gibi sunucuya iletilir.</li>
+<li><code>languages</code>, bir dilin hangi sunucuları hangi sırayla kullanacağını seçer.</li>
+</ul>
+<p>Zed eklentileri de dil sunucuları getirebilir; bkz. <a href="/docs/extensions/zed-extensions/">Zed eklentileri</a>.</p>
+
+<h2>Platform notları</h2>
+<div class="os">
+<div data-os="windows">
+<p>Bir WSL dağıtımının içindeki dosyalar için NotepadEX, oturum açma kabuğunuzun <code>PATH</code> değeriyle, <i>o dağıtımda</i> kurulu sunucuları başlatır. Bkz. <a href="/docs/code/wsl/">WSL</a>.</p>
+</div><!-- /panel -->
+<div data-os="mac,linux" data-label="macOS ve Linux">
+<p>Önce <code>PATH</code> üzerindeki sunucu kullanılır. Dock'tan ya da uygulamalar menüsünden başlatılan uygulamalar terminalinizden daha kısa bir <code>PATH</code> alabilir; <code>~/.cargo/bin</code>, <code>~/go/bin</code> içine ya da nvm ile kurduğunuz bir sunucu bulunamıyorsa tam yolunu <code>lsp.json</code> içinde <code>command</code> olarak verin ya da NotepadEX'i bir terminalden başlatın.</p>
+</div><!-- /panel -->
+<div data-os="web">
+<p>Web uygulamasında dil sunucusu yoktur: bir tarayıcı program başlatamaz. Vurgulama, sözdizimi ağacından gelen Fonksiyon Listesi ve sözcük tamamlama yine de çalışır.</p>
+</div><!-- /panel -->
+</div><!-- /os -->
+
+<h2>Bir şey çalışmadığında</h2>
+<ul>
+<li>Durum çubuğu sunucunun adını ve durumunu gösterir. Bir sunucunun kurulu olmadığını söylüyorsa ipucunu izleyin ya da <b>Language Server: Install for This Language</b> komutunu çalıştırın.</li>
+<li>Pek çok sunucunun iyi çalışması için projenin kök klasörünü bilmesi gerekir: proje klasörünü <b>Dosya &gt; Klasörü Çalışma Alanı Olarak Aç</b> ile açın ya da dosyayı git deposunun içinde tutun.</li>
+<li>Palette <b>Language Server: Restart</b>, dosyanın sunucularını yeniden başlatır.</li>
+</ul>

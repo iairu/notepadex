@@ -1,0 +1,52 @@
+<!--
+title: Problemen oplossen
+seo: Veelvoorkomende problemen met NotepadEX oplossen
+description: Oplossingen voor veelvoorkomende problemen met NotepadEX: de eerste start, het venster, instellingen, plugins, language servers, de MCP-server en Dropbox.
+-->
+<p>De meeste problemen zijn snel opgelost. Staat het jouwe er niet bij, <a href="{{newissue}}">open dan een issue</a> en we nemen contact met je op.</p>
+
+<h2 id="first-start">NotepadEX opent de eerste keer niet</h2>
+<div class="os">
+<div data-os="windows" data-label="Windows"><p>NotepadEX heeft nog geen codehandtekening, dus Microsoft Defender SmartScreen kan een waarschuwing geven als je het installatieprogramma uitvoert. Kies <b>Meer informatie</b> en daarna <b>Toch uitvoeren</b>. Dit gebeurt één keer.</p></div><!-- /panel -->
+<div data-os="mac" data-label="macOS"><p>NotepadEX is nog niet genotariseerd, dus macOS weigert het de eerste keer met een dubbelklik te openen. Klik in Apps met de rechtermuisknop op NotepadEX en kies <b>Open</b>, en daarna nogmaals <b>Open</b>. Biedt macOS geen knop Open, ga dan naar <b>Systeeminstellingen &gt; Privacy en beveiliging</b> en klik op <b>Open toch</b>.</p></div><!-- /panel -->
+<div data-os="linux" data-label="Linux"><p>Installeer het <code>.deb</code>-pakket met <code>sudo apt install ./NotepadEX-*.deb</code>, zodat <code>apt</code> ook GTK 3 installeert, dat het nodig heeft. Voer bij de <code>.tar.gz</code> het programma <code>notepadex</code> daarin uit; GTK 3 moet geïnstalleerd zijn.</p></div><!-- /panel -->
+<div data-os="web" data-label="Web-app"><p>De web-app heeft een actuele browser met WebAssembly en WebGL nodig. Blijft de pagina leeg, werk dan de browser bij of probeer een andere.</p></div><!-- /panel -->
+</div><!-- /os -->
+
+<h2 id="window">Het venster verschijnt niet of ziet er verkeerd uit</h2>
+<ul>
+<li>NotepadEX tekent met OpenGL. Werk op een computer of virtuele machine zonder werkende grafische stuurprogramma's eerst de stuurprogramma's bij.</li>
+<li>Opent NotepadEX buiten beeld nadat je van beeldscherm bent gewisseld, start het dan met <code>notepadex -x0 -y0</code> om het linksboven te plaatsen.</li>
+<li>Past de titelbalk niet bij je bureaublad, vink dan <b>Use the system's title bar</b> aan in <a href="/docs/customize/title-bar-and-palette/">Voorkeuren &gt; Title Bar</a>.</li>
+</ul>
+
+<h2 id="reset">Starten met schone instellingen</h2>
+<p>Om uit te zoeken of een instelling een probleem veroorzaakt, start je één keer met een lege instellingenmap, zonder aan je eigen instellingen te komen:</p>
+<pre><code>notepadex -settingsDir="/tmp/notepadex-clean"</code></pre>
+<p>Is het probleem weg, dan ligt het aan een instelling. Om NotepadEX definitief terug te zetten, sluit je het af en hernoem je de instellingenmap: <code>%APPDATA%\NotepadEX</code> op Windows, <code>~/Library/Application Support/NotepadEX</code> op macOS, <code>~/.config/notepadex</code> op Linux.</p>
+
+<h2 id="plugins">Een plugin of extensie doet vreemd</h2>
+<ul>
+<li>Start met <code>notepadex -noPlugin</code> om zonder Notepad++-plugins te starten.</li>
+<li>Schakel extensies een voor een uit in <b>Extensions &gt; Extensions Manager</b>.</li>
+</ul>
+
+<h2 id="lsp">Aanvullingen of fouten verschijnen niet</h2>
+<p>Er moet een <a href="/docs/code/language-servers/">language server</a> voor de taal geïnstalleerd zijn. De statusbalk meldt het als er een ontbreekt: kies <b>Plugins &gt; Language Server &gt; Install for This Language</b> (ook in het opdrachtenpalet), of installeer hem zelf en geef het pad op in <code>lsp.json</code> (<b>Plugins &gt; Language Server &gt; Settings (lsp.json)</b>).</p>
+
+<h2 id="unsaved">Ik heb NotepadEX gesloten en mijn tekst is weg</h2>
+<ul>
+<li>Met de <a href="/docs/files/sessions-and-backup/#snapshot">sessie-momentopname</a> aan (de standaard) komen niet-opgeslagen documenten bij de volgende start terug. Start NotepadEX normaal, zonder <code>-nosession</code>.</li>
+<li>Voor een opgeslagen bestand bewaart <a href="/docs/files/local-history/">Bestand &gt; Local History</a> de eerdere opslagen.</li>
+<li>In de web-app staat de tekst in de opslag van de browser voor de site: je moet dezelfde browser en hetzelfde profiel gebruiken, en de sitegegevens mogen niet gewist zijn.</li>
+</ul>
+
+<h2 id="mcp">Claude kan geen verbinding maken</h2>
+<p>Zie <a href="/docs/integrations/claude-mcp/#troubleshooting">Als er geen verbinding komt</a>.</p>
+
+<h2 id="sync">Dropbox-synchronisatie stopt</h2>
+<ul>
+<li>Open <b>Instellingen &gt; Dropbox Sync...</b>: daar staat een eventuele fout. <b>Sync now</b> probeert het meteen opnieuw.</li>
+<li>Laat Dropbox je niet koppelen, <a href="/docs/sync/own-dropbox-app/">gebruik dan een eigen Dropbox-app</a>.</li>
+<li>Een tabblad met de naam <b>(conflicted copy)</b> betekent dat een document op twee apparaten tegelijk is bewerkt; zie <a href="/docs/sync/dropbox-sync/#conflicts">Bewerkingen op twee apparaten</a>.</li>
+</ul>

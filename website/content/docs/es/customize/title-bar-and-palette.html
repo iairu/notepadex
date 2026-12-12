@@ -1,0 +1,35 @@
+<!--
+title: Barra de título y paleta de comandos
+seo: La barra de título y la paleta de comandos
+description: Usa la paleta de comandos (Ctrl+Shift+P) para ejecutar comandos, abrir un ajuste, ir a una línea o un símbolo o cambiar de documento, y elige barra de título.
+-->
+<p>NotepadEX dibuja su propia barra de título, con el logotipo a la izquierda, los botones de la ventana a la derecha y la <b>paleta de comandos</b> en el centro, como en VS Code y Zed. La paleta llega a cada comando de menú, cada ajuste y cada documento abierto desde el teclado.</p>
+<figure><img src="/docs-img/title-bar.webp" alt="La barra de título de NotepadEX con el logotipo a la izquierda, un cuadro de búsqueda con el nombre del archivo en el centro y los botones de la ventana a la derecha"><figcaption>La barra de título de NotepadEX.</figcaption></figure>
+
+<h2 id="palette">La paleta de comandos</h2>
+<p>Pulsa <kbd>Ctrl+Shift+P</kbd> (también en macOS, donde es la tecla Control) o haz clic en el cuadro de búsqueda de la barra de título. El primer carácter que escribes decide qué hace la paleta:</p>
+<table>
+<thead><tr><th>Escribe</th><th>Para</th></tr></thead>
+<tbody>
+<tr><td>(texto)</td><td>Cambiar a un documento abierto por su nombre</td></tr>
+<tr><td><code>&gt;</code></td><td>Ejecutar un comando: cada entrada de menú, ambos menús contextuales, el menú de la bandeja y cada ajuste de Preferencias</td></tr>
+<tr><td><code>:</code></td><td>Ir a una línea (<kbd>Ctrl+G</kbd>)</td></tr>
+<tr><td><code>@</code></td><td>Ir a un símbolo del documento (<a href="/docs/code/outline-and-breadcrumbs/">esquema</a>)</td></tr>
+<tr><td><code>#</code></td><td>Ir a un símbolo del proyecto (requiere un <a href="/docs/code/language-servers/">servidor de lenguaje</a>)</td></tr>
+<tr><td><code>/</code></td><td>Ejecutar un <a href="/docs/extensions/slash-commands/">comando de barra</a> de una extensión</td></tr>
+<tr><td><code>!</code></td><td>Ejecutar una <a href="/docs/code/tasks/">tarea</a></td></tr>
+<tr><td><code>?</code></td><td>Ver estos modos</td></tr>
+</tbody>
+</table>
+<p><kbd>Ctrl+Shift+P</kbd> la abre con <code>&gt;</code> ya escrito. Los comandos aparecen con su ruta de menú, así que <code>&gt;view wrap</code> encuentra <b>View: Word wrap</b>.</p>
+<figure><img src="/docs-img/system-title-bar.webp" alt="La paleta de comandos con syn escrito, que muestra Syntax Highlighting: Toggle, View: Synchronize Vertical Scrolling y otros comandos que coinciden"><figcaption>Comandos que coinciden con <code>syn</code>.</figcaption></figure>
+<figure><img src="/docs-img/help-about-palette.webp" alt="La paleta de comandos con help: about escrito, que muestra About NotepadEX, About Notepad++ y About Zed"><figcaption>Están todas las entradas de menú, hasta los cuadros Acerca de.</figcaption></figure>
+<p>Los ajustes aparecen como <b>Preferences: Página: ajuste</b>; al elegir uno, Preferencias se abre en ese control. Consulta <a href="/docs/customize/preferences/#find">Encontrar un ajuste</a>.</p>
+
+<h2 id="title-bar-page">Preferencias &gt; Title Bar</h2>
+<figure><img src="/docs-img/prefs-title-bar.webp" alt="La página Title Bar de Preferencias con Use the system's title bar y, en Command Palette, Disable"><figcaption>Preferencias &gt; Title Bar.</figcaption></figure>
+<ul>
+<li><b>Use the system's title bar</b>: Windows, macOS o tu escritorio de Linux dibujan el título, el marco y los botones en lugar de NotepadEX. La paleta sigue estando en <kbd>Ctrl+Shift+P</kbd>.</li>
+<li><b>Command Palette: Disable</b>: <kbd>Ctrl+Shift+P</kbd> y el cuadro de búsqueda de la barra de título dejan de abrir la paleta, y <kbd>Ctrl+Shift+P</kbd> vuelve a ser <b>Macro &gt; Reproducir</b>, como en Notepad++. Ir a un símbolo y los comandos de barra conservan sus listas, y todos los comandos siguen en los menús.</li>
+</ul>
+<p>Arrastra la barra de título de NotepadEX para mover la ventana y haz doble clic en ella para maximizarla; los bordes y las esquinas de la ventana la redimensionan. En la aplicación web, la pestaña y la barra de direcciones del navegador ocupan el lugar de la barra de título, y la paleta funciona igual.</p>

@@ -1,0 +1,53 @@
+<!--
+title: Notepad++'tan geçiş
+seo: Notepad++'tan NotepadEX'e geçin
+description: Notepad++'tan NotepadEX'e geçerken neler aynı kalır, neler eklenir, temaları, makroları ve UDL'leri nasıl taşırsınız, neler farklıdır.
+-->
+<p>NotepadEX, Notepad++'ın Rust'a aktarılmasıyla başladı: her menü girdisi, her iletişim kutusu ve her Tercihler sayfası Notepad++'ın kendi kaynak dosyalarından oluşturulur; bu yüzden denetimler hatırladığınız yerde durur. Notepad++'ı biliyorsanız NotepadEX'in büyük bölümünü zaten biliyorsunuz.</p>
+
+<h2>Neler aynı kalır</h2>
+<ul>
+<li><b>Menüler ve kısayollar.</b> Dosya, Düzen, Ara, Görünüm, Kodlama, Diller, Ayarlar, Araçlar, Makrolar, Çalıştır, Eklentiler ve Pencereler aynı girdilere ve aynı varsayılan tuşlara sahiptir.</li>
+<li><b>İletişim kutuları.</b> Bul, Değiştir, Dosyalarda Bul, İşaretle, Sütun Düzenleyici, Tercihler, Stil Yapılandırıcı, Kısayol Eşleyici ve Kullanıcı Tanımlı Dil iletişim kutusu.</li>
+<li><b>Dosyalar.</b> <code>config.xml</code>, <code>shortcuts.xml</code>, <code>stylers.xml</code> ve temalar, <code>langs.xml</code>, <code>userDefineLangs</code> ve oturum dosyaları Notepad++ biçimindedir.</li>
+<li><b>Diller.</b> Notepad++'ın tüm dilleri ve arayüz çevirileri (yaklaşık 90).</li>
+<li><b>Komut satırı.</b> <code>-n</code>, <code>-l</code>, <code>-ro</code>, <code>-multiInst</code> ve <code>-settingsDir</code> gibi tüm Notepad++ seçenekleri. Bkz. <a href="/docs/getting-started/command-line/">Komut satırı</a>.</li>
+<li><b>Eklentiler.</b> Windows'ta Notepad++ eklenti DLL'leri yüklenir ve Eklentiler Yöneticisi bunları kurar. Bkz. <a href="/docs/extensions/notepad-plus-plus-plugins/">Notepad++ eklentileri</a>.</li>
+</ul>
+
+<h2>NotepadEX neler ekler</h2>
+<table>
+<thead><tr><th>Özellik</th><th>Nerede</th></tr></thead>
+<tbody>
+<tr><td>macOS, Linux ve bir web uygulaması</td><td><a href="/docs/getting-started/install/">Kurulum</a>, <a href="/docs/getting-started/web-app/">Web uygulaması</a></td></tr>
+<tr><td>Her ayarı da bulan komut paleti</td><td><kbd>Ctrl+Shift+P</kbd>, <a href="/docs/customize/title-bar-and-palette/">Başlık çubuğu ve palet</a></td></tr>
+<tr><td>Dil sunucuları: tamamlama, üzerine gelince bilgi, tanıma git, yeniden adlandırma, tanılamalar</td><td><a href="/docs/code/language-servers/">Dil sunucuları</a></td></tr>
+<tr><td>Tree-sitter sözdizimi vurgulaması ve ana hatlar, içerik haritası (breadcrumbs)</td><td><a href="/docs/code/syntax-highlighting/">Sözdizimi vurgulaması</a>, <a href="/docs/code/outline-and-breadcrumbs/">Ana hat ve içerik haritası</a></td></tr>
+<tr><td>Terminal, görevler ve çalıştırılabilirler, hata ayıklayıcı</td><td><a href="/docs/code/terminal/">Terminal</a>, <a href="/docs/code/tasks/">Görevler</a>, <a href="/docs/code/debugger/">Hata ayıklayıcı</a></td></tr>
+<tr><td>Kenar boşluğunda Git ve bir Git paneli</td><td><a href="/docs/code/git/">Git</a></td></tr>
+<tr><td>Yan yana karşılaştırma ve her kaydın yerel geçmişi</td><td><a href="/docs/code/compare/">Karşılaştırma</a>, <a href="/docs/files/local-history/">Yerel geçmiş</a></td></tr>
+<tr><td>Resim görüntüleyici, PDF görüntüleyici ve Markdown önizlemesi</td><td><a href="/docs/files/image-and-pdf-viewers/">Görüntüleyiciler</a>, <a href="/docs/files/markdown-preview/">Markdown önizlemesi</a></td></tr>
+<tr><td>Açık belgelerin ve oturumların Dropbox ile eşitlenmesi</td><td><a href="/docs/sync/dropbox-sync/">Dropbox eşitleme</a></td></tr>
+<tr><td>Claude ve diğer yapay zekâ asistanları için MCP sunucusu</td><td><a href="/docs/integrations/claude-mcp/">Claude ve MCP</a></td></tr>
+<tr><td>Zed uzantıları: temalar, simge temaları, diller, dil sunucuları, hata ayıklama bağdaştırıcıları</td><td><a href="/docs/extensions/zed-extensions/">Zed uzantıları</a></td></tr>
+<tr><td>WSL desteği, pencereler arasında sürüklenen sekmeler, her yere yerleştirilebilen paneller</td><td><a href="/docs/code/wsl/">WSL</a>, <a href="/docs/files/windows-and-tabs/">Pencereler ve sekmeler</a></td></tr>
+</tbody>
+</table>
+
+<h2>Notepad++ düzeninizi taşıyın</h2>
+<ol class="steps" data-howto="Notepad++ düzeninizi NotepadEX'e taşıyın">
+<li><b>Temalar:</b> <b>Ayarlar &gt; İçe Aktar &gt; Tema Al…</b> ile temanın .xml dosyasını seçin, ardından onu <b>Ayarlar &gt; Stil Yapılandırıcı</b> içinden seçin.</li>
+<li><b>Kullanıcı Tanımlı Diller:</b> <b>Diller &gt; Kullanıcı Tanımlı Dil &gt; Dil Tanımla</b> içinde <b>İçe Aktar</b> düğmesine tıklayın ya da .xml dosyalarını NotepadEX ayar klasöründeki <code>userDefineLangs</code> klasörüne kopyalayın (<b>Diller &gt; Kullanıcı Tanımlı Dil &gt; Kullanıcı Tanımlı Dil Klasörünü Aç...</b>).</li>
+<li><b>Makrolar ve Çalıştır komutları:</b> NotepadEX kapalıyken, Notepad++'ın <code>shortcuts.xml</code> dosyasındaki (<code>%APPDATA%\Notepad++</code> içinde) <code>&lt;Macros&gt;</code> ve <code>&lt;UserDefinedCommands&gt;</code> bölümlerini NotepadEX'in <code>shortcuts.xml</code> dosyasına kopyalayın.</li>
+<li><b>Eklentiler (Windows):</b> onları <b>Eklentiler &gt; Eklentiler Yöneticisi...</b> üzerinden ya da <b>Ayarlar &gt; İçe Aktar &gt; Eklenti Al…</b> ile yeniden kurun.</li>
+</ol>
+
+<h2>Neler farklıdır</h2>
+<p>NotepadEX yeni bir programdır ve birkaç şey Notepad++'tan farklı çalışır:</p>
+<ul>
+<li><b>Düzenli ifadeler</b> Boost yerine bir Rust motoru kullanır. Değiştir, Boost'un biçimini (<code>\U</code>, <code>\L</code>, <code>\E</code>, koşullar) kabul eder, ancak yalnızca Boost'a özgü birkaç arama yapısı farklıdır. Bkz. <a href="/docs/search/regular-expressions/">Düzenli ifadeler</a>.</li>
+<li><b>Yazdırma</b>, Windows yazdırma iletişim kutusu yerine tarayıcınızda bir yazdırma sayfası açar. Bkz. <a href="/docs/files/printing/">Yazdırma</a>.</li>
+<li><b>Oturumlar</b> her belgenin metnini, imleç konumunu, kodlamasını ve satır sonunu tutar, ancak katlamaları, yer imlerini ve bölünmüş görünümü henüz tutmaz.</li>
+<li><b>Sağdan sola ve karmaşık yazı sistemleri</b>, örneğin Arapça ve Hint dillerindeki metinler, henüz biçimlendirilmez (shaping yapılmaz).</li>
+</ul>
+<p><a href="/compare/">Özellik karşılaştırması</a>, Notepad++ ve Zed'e göre açık kalan her eksiği durumuyla birlikte listeler.</p>

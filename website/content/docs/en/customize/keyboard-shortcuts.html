@@ -1,0 +1,43 @@
+<!--
+title: Keyboard shortcuts and the Shortcut Mapper
+nav: Keyboard shortcuts
+seo: Keyboard shortcuts and the Shortcut Mapper
+description: NotepadEX has the keyboard shortcuts of Notepad++. Change any of them in Settings > Shortcut Mapper, including macros, Run commands and Scintilla keys.
+-->
+<p>NotepadEX has Notepad++'s keyboard shortcuts, so your fingers already know it. The one change: <kbd>Ctrl+Shift+P</kbd> opens the <a href="/docs/customize/title-bar-and-palette/">command palette</a> instead of playing back a macro, unless you turn the palette off. Every shortcut can be changed.</p>
+
+<h2 id="mac">On macOS</h2>
+<div class="os">
+<div data-os="mac" data-label="macOS"><p>Shortcuts use the <kbd>Control</kbd> key, as written in the menus (<kbd>Ctrl+S</kbd> saves), not <kbd>Command</kbd>, so they are the same as on Windows and Linux.</p></div><!-- /panel -->
+<div data-os="windows,linux,web" data-label="Windows, Linux and web"><p>Shortcuts are as in Notepad++. In the web app the browser keeps a few keys for itself, such as <kbd>Ctrl+N</kbd>, <kbd>Ctrl+T</kbd> and <kbd>Ctrl+W</kbd> in some browsers; use the menu or the command palette for those.</p></div><!-- /panel -->
+</div><!-- /os -->
+
+<h2 id="common">Common shortcuts</h2>
+<table>
+<thead><tr><th>Keys</th><th>Command</th></tr></thead>
+<tbody>
+<tr><td><kbd>Ctrl+Shift+P</kbd></td><td>Command palette</td></tr>
+<tr><td><kbd>Ctrl+N</kbd>, <kbd>Ctrl+O</kbd>, <kbd>Ctrl+S</kbd></td><td>New, Open, Save</td></tr>
+<tr><td><kbd>Ctrl+Tab</kbd></td><td>Next document</td></tr>
+<tr><td><kbd>Ctrl+F</kbd>, <kbd>Ctrl+H</kbd>, <kbd>Ctrl+Shift+F</kbd></td><td>Find, Replace, Find in Files</td></tr>
+<tr><td><kbd>F3</kbd>, <kbd>Shift+F3</kbd></td><td>Find next, previous</td></tr>
+<tr><td><kbd>Ctrl+G</kbd></td><td>Go to line</td></tr>
+<tr><td><kbd>Ctrl+D</kbd></td><td>Duplicate the line or selection</td></tr>
+<tr><td><kbd>Ctrl+L</kbd>, <kbd>Ctrl+Shift+L</kbd></td><td>Cut the line, delete the line</td></tr>
+<tr><td><kbd>Ctrl+Shift+Up</kbd>, <kbd>Ctrl+Shift+Down</kbd></td><td>Move the line up, down</td></tr>
+<tr><td><kbd>Ctrl+Q</kbd></td><td>Toggle comment</td></tr>
+<tr><td><kbd>Ctrl+Space</kbd></td><td>Complete the word or function</td></tr>
+<tr><td><kbd>Ctrl+F2</kbd>, <kbd>F2</kbd></td><td>Toggle bookmark, next bookmark</td></tr>
+<tr><td><kbd>Alt</kbd>+drag</td><td>Column selection</td></tr>
+<tr><td><kbd>F11</kbd>, <kbd>F12</kbd></td><td>Full screen, Post-It</td></tr>
+</tbody>
+</table>
+
+<h2 id="mapper">Change a shortcut</h2>
+<ol class="steps" data-howto="Change a keyboard shortcut in NotepadEX">
+<li>Choose <b>Settings &gt; Shortcut Mapper...</b>.</li>
+<li>Pick the tab: <b>Main menu</b>, <b>Macros</b>, <b>Run commands</b>, <b>Plugin commands</b> or <b>Scintilla commands</b> (the editor's own keys). Type in <b>Filter</b> to find a command.</li>
+<li>Double-click it, or select it and click <b>Modify</b>. Tick <b>Ctrl</b>, <b>Alt</b> and <b>Shift</b> as needed, choose the key and click <b>OK</b>.</li>
+</ol>
+<p>A shortcut already used by another command is reported as a conflict at the bottom of the window. <b>Clear</b> removes a shortcut, and <b>Delete</b> removes a macro or Run command.</p>
+<p>Shortcuts are kept in <code>shortcuts.xml</code> of the settings folder, in Notepad++'s format, so you can copy yours from Notepad++. <b>Run &gt; Validate shortcuts.xml</b> checks the file after you edit it by hand.</p>

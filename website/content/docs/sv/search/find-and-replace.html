@@ -1,0 +1,65 @@
+<!--
+title: Sök och ersätt
+seo: Sök och ersätt text i NotepadEX
+description: Sök och ersätt i NotepadEX: sökdialogen och dess alternativ, lägena Normalt och Utökat, ersätt i en markering eller i alla dokument, och Gå till rad.
+-->
+<p>Tryck på <kbd>Ctrl+F</kbd> för att söka och <kbd>Ctrl+H</kbd> för att ersätta. Båda öppnar sökdialogen, på fliken Sök eller Ersätt, med den markerade texten, eller ordet vid markören, redan ifyllt i <b>Sök efter</b>.</p>
+
+<h2>Sök</h2>
+<ol class="steps" data-howto="Sök efter text i NotepadEX">
+<li>Tryck på <kbd>Ctrl+F</kbd>.</li>
+<li>Skriv det du vill hitta i <b>Sök efter</b>. Tidigare sökningar finns i dess lista.</li>
+<li>Klicka på <b>Sök nästa</b> eller tryck på <kbd>Enter</kbd>. Varje tryckning går till nästa träff.</li>
+<li>Stäng dialogrutan med <kbd>Esc</kbd> och fortsätt sedan med <kbd>F3</kbd> (nästa) och <kbd>Shift+F3</kbd> (föregående).</li>
+</ol>
+<p>Andra knappar på fliken Sök:</p>
+<ul>
+<li><b>Antal sökträffar</b> talar om hur många träffar det finns.</li>
+<li><b>Sök alla i det aktuella dokumentet</b> och <b>Sök alla i alla öppna dokument</b> listar varje träff i panelen <a href="/docs/search/search-results/">Sökresultat</a>.</li>
+</ul>
+
+<h2>Alternativ</h2>
+<table>
+<thead><tr><th>Alternativ</th><th>Vad det gör</th></tr></thead>
+<tbody>
+<tr><td>Sök föregående</td><td>Söker uppåt i stället för nedåt</td></tr>
+<tr><td>Matcha hela ord</td><td>Hoppar över träffar inuti längre ord: <code>cat</code> hittar inte <code>concatenate</code></td></tr>
+<tr><td>Matcha skiftläge</td><td>Skiljer på versaler och gemener</td></tr>
+<tr><td>Loopa</td><td>Fortsätter från dokumentets andra ände</td></tr>
+<tr><td>I markering</td><td>Söker och ersätter bara inuti markeringen</td></tr>
+<tr><td>Genomskinlighet</td><td>Gör dialogrutan genomskinlig, alltid eller när den tappar fokus</td></tr>
+</tbody>
+</table>
+
+<h2>Söklägen</h2>
+<ul>
+<li><b>Normalt</b> hittar texten exakt som den skrivs.</li>
+<li><b>Utökat</b> förstår escape-sekvenser: <code>\n</code> (radmatning), <code>\r</code> (vagnretur), <code>\t</code> (tabb), <code>\0</code> (NUL), <code>\\</code>, och tecken efter kod som <code>\xFF</code>, <code>\d255</code>, <code>\o377</code>, <code>\b11111111</code> eller <code>￿</code>. Sök efter <code>\r\n</code> för att hitta Windows-radbrytningar, eller ersätt <code>,</code> med <code>\n</code> för att lägga varje objekt på en egen rad.</li>
+<li><b>Reguljärt uttryck</b> använder mönster som <code>^\s+$</code> eller <code>(\d+)-(\d+)</code>; kryssa i <b>. matchar ny rad</b> för att låta <code>.</code> gå över radgränser. Se <a href="/docs/search/regular-expressions/">Reguljära uttryck</a>.</li>
+</ul>
+
+<h2>Ersätt</h2>
+<ol class="steps" data-howto="Ersätt text i NotepadEX">
+<li>Tryck på <kbd>Ctrl+H</kbd>.</li>
+<li>Fyll i <b>Sök efter</b> och <b>Ersätt med</b>.</li>
+<li>Klicka på <b>Ersätt</b> för att ersätta den aktuella träffen och gå till nästa, eller på <b>Ersätt alla</b> för att ersätta alla träffar på en gång.</li>
+</ol>
+<p><b>Ersätt alla i alla öppna dokument</b> gör samma sak i varje flik. Varje Ersätt alla är ett enda ångrasteg: <kbd>Ctrl+Z</kbd> tar tillbaka allt.</p>
+<figure><img src="/docs-img/replace-dialog.webp" alt="Dialogrutan Ersätt som söker efter Hello och ersätter det, med knapparna Ersätt, Ersätt alla och Ersätt alla i alla öppna dokument" loading="lazy"><figcaption>Ersätt, med alternativen och söklägena längst ner.</figcaption></figure>
+
+<h2>Snabbsökningar utan dialogrutan</h2>
+<table>
+<thead><tr><th>Kommando (menyn Sök)</th><th>Tangenter</th><th>Vad det gör</th></tr></thead>
+<tbody>
+<tr><td>Markera och sök nästa / föregående</td><td><kbd>Ctrl+F3</kbd> / <kbd>Ctrl+Shift+F3</kbd></td><td>Hittar nästa förekomst av det markerade ordet</td></tr>
+<tr><td>Sök nästa / föregående markörposition</td><td><kbd>Ctrl+Alt+F3</kbd> / <kbd>Ctrl+Alt+Shift+F3</kbd></td><td>Samma sak, utan att ändra det som sökdialogen söker efter</td></tr>
+<tr><td>Stegvis sökning</td><td><kbd>Ctrl+Alt+I</kbd></td><td>Ett sökfält under redigeraren som hittar medan du skriver och kan framhäva alla träffar</td></tr>
+<tr><td>Gå till rad</td><td><kbd>Ctrl+G</kbd></td><td>Går till ett radnummer eller en byteposition</td></tr>
+<tr><td>Gå till matchande klamrar</td><td><kbd>Ctrl+B</kbd></td><td>Hoppar mellan <code>(</code> och <code>)</code>, <code>[</code> och <code>]</code>, <code>{</code> och <code>}</code></td></tr>
+<tr><td>Markera alla mellan matchande {} [] eller ()</td><td><kbd>Ctrl+Alt+B</kbd></td><td>Markerar det som står inom parenteserna runt markören</td></tr>
+</tbody>
+</table>
+<p>I <a href="/docs/customize/title-bar-and-palette/">kommandopaletten</a> går <code>:</code> följt av ett nummer också till den raden.</p>
+
+<h2>Sökinställningar</h2>
+<p><b>Inställningar &gt; Sökning</b> bestämmer hur dialogrutan beter sig: om den fyller i <b>Sök efter</b> från markeringen och med upp till hur många tecken, om en stor markering kryssar i <b>I markering</b> av sig själv, om den förblir öppen efter Sök nästa, om Ersätt stannar efter sista träffen, och hur fönstret Sökresultat listar träffar.</p>

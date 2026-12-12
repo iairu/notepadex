@@ -1,0 +1,48 @@
+<!--
+title: Map als werkruimte en projectpanelen
+nav: Werkruimte en projecten
+seo: Map als werkruimte en projectpanelen
+description: Open een map als werkruimte om bestanden te bekijken, maken, hernoemen en verwijderen, of groepeer bestanden van overal in een projectpaneel.
+-->
+<p>NotepadEX heeft twee manieren om de bestanden van een project bij de hand te houden. <b>Map als werkruimte</b> toont mappen op schijf als een boom. De drie <b>projectpanelen</b> bevatten werkruimten: lijsten met bestanden die je zelf samenstelt, waar de bestanden ook staan.</p>
+<figure><img src="/docs-img/panel-workspace-map.webp" alt="Het paneel Map als werkruimte met de mappen en bestanden van een project links van de editor"><figcaption>Het paneel Map als werkruimte.</figcaption></figure>
+
+<h2>Een map als werkruimte openen</h2>
+<div class="os">
+<div data-os="windows,mac,linux" data-label="Desktop">
+<ol class="steps" data-howto="Een map als werkruimte openen in NotepadEX">
+<li>Kies <b>Bestand &gt; Map als werkruimte openen...</b>, of sleep een map naar het venster.</li>
+<li>Kies de map. Het paneel <b>Map als werkruimte</b> opent met de boom ervan.</li>
+<li>Dubbelklik op een bestand om het te openen. Open op dezelfde manier meer mappen: elke map wordt een extra hoofdmap in de boom.</li>
+</ol>
+<p>Vanuit een terminal doet <code>notepadex -openFoldersAsWorkspace ~/src/app</code> hetzelfde. Klik met de rechtermuisknop op een tabblad en kies <b>Openen in &gt; Bevattende map als werkruimte openen</b> om de map van dat bestand toe te voegen.</p>
+</div><!-- /panel -->
+<div data-os="web" data-label="Web-app">
+<p>De web-app kan geen mappen op je computer lezen, dus Map als werkruimte is daar niet beschikbaar. Open in plaats daarvan losse bestanden met <b>Bestand &gt; Openen...</b>.</p>
+</div><!-- /panel -->
+</div><!-- /os -->
+<p>Of een map die je naar het venster sleept als werkruimte opent of al zijn bestanden opent, stel je in via <b>Instellingen &gt; Voorkeuren &gt; Standaardmap</b>.</p>
+
+<h2>Bestanden maken, hernoemen en verwijderen</h2>
+<p>Het paneel van Notepad++ kan alleen bladeren. Klik in NotepadEX met de rechtermuisknop op een map of bestand in de boom voor:</p>
+<ul>
+<li><b>New File...</b> en <b>New Folder...</b>, aangemaakt in de map waarop je klikte;</li>
+<li><b>Naam wijzigen...</b> en <b>Verwijderen</b> (een bestand dat in een tabblad open is, wordt mee hernoemd);</li>
+<li><b>Pad kopiëren</b> en <b>Bestandsnaam kopiëren</b>;</li>
+<li><b>Open Terminal Here</b>, dat de <a href="/docs/code/terminal/">terminal</a> in die map opent;</li>
+<li><b>Reveal in File Manager</b>, dat het item toont in Verkenner, Finder of je bestandsbeheerder.</li>
+</ul>
+<p>In een git-repository krijgen de namen een kleur naar hun <a href="/docs/code/git/">git-status</a>, zoals in Zed en VS Code. Symbolische koppelingen worden alleen gevolgd als <b>Voorkeuren &gt; Overig</b> dat toestaat.</p>
+
+<h2>Projectpanelen</h2>
+<p><b>Beeld &gt; Project &gt; Projectpaneel 1</b> (2 en 3 werken hetzelfde) opent een paneel dat één werkruimtebestand bevat in de indeling van Notepad++, dus werkruimten die je in Notepad++ hebt gemaakt, openen zoals ze zijn.</p>
+<ul>
+<li>Het menu <b>Werkruimte</b> van het paneel heeft <b>Nieuwe werkruimte</b>, <b>Werkruimte openen...</b>, <b>Werkruimte opnieuw laden</b>, <b>Opslaan</b>, <b>Opslaan als...</b>, <b>Kopie opslaan als...</b> en <b>Nieuw project toevoegen</b>.</li>
+<li>Klik met de rechtermuisknop op een project of een map daarin voor <b>Map toevoegen</b>, <b>Bestanden toevoegen...</b>, <b>Bestanden uit map toevoegen...</b>, <b>Add Current Document</b>, <b>Naam wijzigen</b>, <b>Omhoog verplaatsen</b>, <b>Omlaag verplaatsen</b> en <b>Verwijderen</b>.</li>
+<li>Mappen in een project zijn alleen groepen: ze hoeven niet overeen te komen met mappen op schijf.</li>
+</ul>
+<div class="callout warn"><p>Op Windows vraagt NotepadEX het eerst voordat het een werkruimtebestand op een netwerkshare (<code>\\server\share</code>) opent, omdat je bij het openen bij die server wordt aangemeld. Zie <a href="/docs/files/sessions-and-backup/#network-paths">Netwerkpaden</a>.</p></div>
+
+<h2>De andere panelen</h2>
+<p>Map als werkruimte en de projectpanelen staan naast <b>Documentenlijst</b>, <b>Overzichtskaart van document</b>, <b>Functielijst</b>, <b>Klembordgeschiedenis</b> en het <b>paneel met ASCII-tekens</b>. Ze kunnen allemaal aan elke kant van het venster worden gekoppeld of zweven; zie <a href="/docs/files/windows-and-tabs/#panels">Panelen</a>.</p>
+<figure><img src="/docs-img/panel-document-list.webp" alt="Het paneel Documentenlijst met de geopende documenten, hun namen en extensies"><figcaption>Het paneel Documentenlijst.</figcaption></figure>

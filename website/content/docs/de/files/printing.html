@@ -1,0 +1,39 @@
+<!--
+title: Drucken und als PDF speichern
+nav: Drucken
+seo: Ein Dokument drucken oder als PDF speichern
+description: Drucken Sie ein Dokument mit Syntaxfarben, Zeilennummern, Rändern, Kopf- und Fußzeile oder speichern Sie es als PDF, auf jedem System und im Web.
+-->
+<p><b>Datei &gt; Drucken …</b> (<kbd>Ctrl+P</kbd>) druckt das aktive Dokument mit seinen Syntaxfarben, gestaltet nach den Einstellungen unter <b>Einstellungen &gt; Optionen &gt; Drucken</b>.</p>
+
+<h2>Drucken oder als PDF speichern</h2>
+<p>NotepadEX macht aus dem Dokument eine druckfertige Seite und öffnet sie in Ihrem Webbrowser zusammen mit dessen Druckdialog. Dieser Dialog listet alle Drucker auf Ihrem Computer auf und bietet auf jedem System <b>Als PDF speichern</b> an, sodass das Drucken überall gleich funktioniert.</p>
+<figure><img src="/docs-img/print-page.webp" alt="Eine gedruckte Seite einer Rust-Datei mit Zeilennummern und Syntaxfarben, Dateipfad und Datum in der Kopfzeile und Seitenzahl in der Fußzeile"><figcaption>Eine gedruckte Seite mit Kopf- und Fußzeile.</figcaption></figure>
+<div class="os">
+<div data-os="windows,mac,linux" data-label="Desktop"><p>Die Seite öffnet sich in Ihrem Standardbrowser. Wählen Sie den Drucker oder <b>Als PDF speichern</b> (unter Windows funktioniert auch <b>Microsoft Print to PDF</b>) und drucken Sie.</p></div><!-- /panel -->
+<div data-os="web" data-label="Web-App"><p>Die Seite öffnet sich in einem neuen Browser-Tab. Öffnet sich nichts, erlauben Sie Pop-ups für die Website und drucken Sie erneut.</p></div><!-- /panel -->
+</div><!-- /os -->
+<p><b>Datei &gt; Sofort drucken</b> druckt dieselbe Seite, ohne zuerst bei den Einstellungen anzuhalten; in der Praxis landen beide im Druckdialog des Browsers.</p>
+
+<h2>Druckeinstellungen</h2>
+<p><b>Einstellungen &gt; Optionen &gt; Drucken</b> bietet dieselben Optionen wie in Notepad++:</p>
+<figure><img src="/docs-img/prefs-print.webp" alt="Die Seite Drucken der Optionen mit Zeilennummern, Farboptionen, Seitenrändern sowie den Teilen von Kopf- und Fußzeile"><figcaption>Optionen &gt; Drucken.</figcaption></figure>
+<ul>
+<li><b>Zeilennummern drucken</b>: die Zeilennummern links neben jeder Zeile.</li>
+<li><b>Seitenvorschub als Seitenumbruch drucken</b>: Ein Seitenvorschubzeichen (<code>\f</code>) beginnt eine neue Seite.</li>
+<li><b>Farboptionen</b>: <b>Wie angezeigt (WYSIWYG)</b> (wie auf dem Bildschirm, mit Hintergrund), <b>Invertieren</b>, <b>Schwarz auf weiß</b> oder <b>Ohne Hintergrundfarbe</b> (die Farben auf weißem Papier).</li>
+<li><b>Seitenränder (mm)</b>, in Millimetern. 0 überlässt den Rand dem Drucker.</li>
+<li><b>Kopf- und Fußzeile</b>: linker, mittlerer und rechter Teil, jeweils auf Wunsch fett oder kursiv.</li>
+</ul>
+<h3>Variablen in Kopf- und Fußzeile</h3>
+<p>Wählen Sie eine Variable unter <b>Element</b> und klicken Sie auf <b>Hinzufügen</b>, um sie in einen Teil einzufügen. Sie wiederholen sich auf jeder gedruckten Seite:</p>
+<table>
+<thead><tr><th>Variable</th><th>Gedruckt als</th></tr></thead>
+<tbody>
+<tr><td><code>$(FULL_CURRENT_PATH)</code></td><td>Der vollständige Pfad der Datei</td></tr>
+<tr><td><code>$(FILE_NAME)</code></td><td>Der Name der Datei</td></tr>
+<tr><td><code>$(CURRENT_PRINTING_PAGE)</code></td><td>Die Seitenzahl</td></tr>
+<tr><td><code>$(SHORT_DATE)</code>, <code>$(LONG_DATE)</code>, <code>$(TIME)</code></td><td>Datum und Uhrzeit des Drucks</td></tr>
+</tbody>
+</table>
+<p>Im Terminal druckt <code>notepadex -quickPrint file.txt</code> die Datei und beendet sich wieder.</p>

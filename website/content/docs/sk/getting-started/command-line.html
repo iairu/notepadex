@@ -1,0 +1,83 @@
+<!--
+title: Príkazový riadok
+seo: Príkazový riadok: príkaz notepadex
+description: Spustite NotepadEX z terminálu: otvorte súbory na danom riadku, porovnajte dva súbory, zvoľte jazyk, otvorte priečinky a použite každý prepínač Notepad++.
+-->
+<p>NotepadEX prijíma rovnaké prepínače príkazového riadka ako Notepad++ a k tomu niekoľko vlastných. <b>? &gt; Parametre príkazového riadka</b> zobrazí úplný zoznam priamo v programe.</p>
+<figure><img src="/docs-img/cmdline-switches.webp" alt="NotepadEX otvorený z príkazového riadka so súborom Rust na zadanom riadku a záhlavím s doplneným textom z -titleAdd"><figcaption>Súbor otvorený na riadku 15 cez <code>-n15</code> a text z <code>-titleAdd</code> v záhlaví.</figcaption></figure>
+
+<h2>Príkaz notepadex</h2>
+<div class="os">
+<div data-os="windows">
+<p>Inštalátor pridá <code>C:\Program Files\NotepadEX\bin</code> do systémovej premennej <code>PATH</code>, takže <code>notepadex</code> funguje v príkazovom riadku, PowerShelli aj Windows Terminali (po inštalácii otvorte nový terminál). Funguje aj v shelloch WSL, kde sa cesty Linuxu prevedú na cesty Windowsu za vás; pozrite si <a href="/docs/code/wsl/">WSL</a>.</p>
+<p>Pri prenosnom .zip pridajte jeho priečinok <code>bin</code> do <code>PATH</code> sami, alebo spúšťajte <code>notepadex.exe</code> s úplnou cestou.</p>
+</div><!-- /panel -->
+<div data-os="mac">
+<p>Prepínače prijíma program vnútri balíka aplikácie. Pridajte si preň krátky názov do profilu shellu:</p>
+<pre><code>alias notepadex='/Applications/NotepadEX.app/Contents/MacOS/notepadex'</code></pre>
+<p>Alebo otvárajte súbory aplikáciou ako zvyčajne: <code>open -a NotepadEX file.txt</code>.</p>
+</div><!-- /panel -->
+<div data-os="linux">
+<p>Balík .deb nainštaluje <code>/usr/bin/notepadex</code>. Pri .tar.gz spustite <code>./notepadex</code> z jeho priečinka, alebo ho prepojte do priečinka vo vašej <code>PATH</code>, napríklad <code>ln -s "$PWD/notepadex" ~/.local/bin/notepadex</code>.</p>
+</div><!-- /panel -->
+<div data-os="web">
+<p>Webová aplikácia nemá príkazový riadok. Keď je nainštalovaná, môžete v nej otvárať súbory z ponuky <b>Otvoriť pomocou</b> vo vašom počítači; pozrite si <a href="/docs/getting-started/web-app/">Webová aplikácia</a>.</p>
+</div><!-- /panel -->
+</div><!-- /os -->
+
+<h2>Bežné príklady</h2>
+<table>
+<thead><tr><th>Príkaz</th><th>Čo robí</th></tr></thead>
+<tbody>
+<tr><td><code>notepadex notes.txt todo.md</code></td><td>Otvorí súbory, v bežiacom NotepadEX, ak nejaký beží</td></tr>
+<tr><td><code>notepadex .</code></td><td>Otvorí všetky súbory aktuálneho priečinka</td></tr>
+<tr><td><code>notepadex -openFoldersAsWorkspace src</code></td><td>Otvorí priečinok v paneli Priečinok ako pracovný priestor</td></tr>
+<tr><td><code>notepadex -n120 -c5 main.rs</code></td><td>Otvorí <code>main.rs</code> na riadku 120, stĺpci 5</td></tr>
+<tr><td><code>notepadex --diff old.json new.json</code></td><td>Porovná dva súbory vedľa seba (aj <code>-compare</code>)</td></tr>
+<tr><td><code>notepadex -lpython script</code></td><td>Otvorí súbor so zvýrazňovaním pre Python</td></tr>
+<tr><td><code>notepadex -ro -monitor app.log</code></td><td>Otvorí log iba na čítanie a sleduje ho, ako rastie</td></tr>
+<tr><td><code>notepadex -multiInst -nosession</code></td><td>Spustí samostatný NotepadEX bez uloženej relácie</td></tr>
+<tr><td><code>notepadex --new-window</code></td><td>Otvorí prázdne okno s vlastnou reláciou</td></tr>
+<tr><td><code>notepadex --mcp-stdio</code></td><td>Pripojí AI asistenta k MCP serveru NotepadEX; pozrite si <a href="/docs/integrations/claude-mcp/">Claude a MCP</a></td></tr>
+</tbody>
+</table>
+
+<h2>Všetky prepínače</h2>
+<table>
+<thead><tr><th>Prepínač</th><th>Význam</th></tr></thead>
+<tbody>
+<tr><td><code>--help</code></td><td>Zobrazí zoznam prepínačov</td></tr>
+<tr><td><code>-multiInst</code></td><td>Spustí ďalší NotepadEX namiesto odovzdania súborov bežiacemu</td></tr>
+<tr><td><code>-noPlugin</code></td><td>Spustí sa bez načítania doplnkov</td></tr>
+<tr><td><code>-l&lt;language&gt;</code></td><td>Použije tento jazyk na zvýrazňovanie, napríklad <code>-lcpp</code> alebo <code>-lpython</code></td></tr>
+<tr><td><code>-udl="name"</code></td><td>Použije používateľom definovaný jazyk</td></tr>
+<tr><td><code>-L&lt;code&gt;</code></td><td>Zobrazí rozhranie v tomto jazyku, napríklad <code>-Lfr</code></td></tr>
+<tr><td><code>-n&lt;line&gt;</code>, <code>-c&lt;column&gt;</code>, <code>-p&lt;position&gt;</code></td><td>Prejde na tento riadok, stĺpec alebo bajtovú pozíciu</td></tr>
+<tr><td><code>-x&lt;left&gt;</code>, <code>-y&lt;top&gt;</code></td><td>Umiestni okno na obrazovke</td></tr>
+<tr><td><code>-monitor</code></td><td>Otvorí súbory so zapnutým sledovaním zmien (tail -f)</td></tr>
+<tr><td><code>-nosession</code></td><td>Reláciu nečíta ani nezapisuje</td></tr>
+<tr><td><code>-notabbar</code></td><td>Skryje panel kariet</td></tr>
+<tr><td><code>-ro</code></td><td>Otvorí súbory iba na čítanie</td></tr>
+<tr><td><code>-fullReadOnly</code>, <code>-fullReadOnlySavingForbidden</code></td><td>Otvorí každý súbor iba na čítanie; druhý prepínač navyše zakáže ukladanie</td></tr>
+<tr><td><code>-systemtray</code></td><td>Spustí sa v systémovej lište</td></tr>
+<tr><td><code>-loadingTime</code></td><td>Zobrazí, ako dlho trvalo spustenie</td></tr>
+<tr><td><code>-alwaysOnTop</code></td><td>Ponechá okno nad ostatnými</td></tr>
+<tr><td><code>-openSession</code></td><td>Považuje súbor za súbor relácie a otvorí jeho dokumenty</td></tr>
+<tr><td><code>-r</code></td><td>Hľadá zhody so zástupnými znakmi, napríklad <code>*.txt</code>, aj v podpriečinkoch</td></tr>
+<tr><td><code>-qn="name"</code>, <code>-qt="text"</code>, <code>-qf="file"</code>, <code>-qSpeed1|2|3</code></td><td>Písanie duchom: napíše easter egg, text alebo obsah súboru</td></tr>
+<tr><td><code>-quickPrint</code></td><td>Vytlačí súbor a skončí</td></tr>
+<tr><td><code>-settingsDir="folder"</code></td><td>Uchová všetky súbory nastavení tohto spustenia v danom priečinku</td></tr>
+<tr><td><code>-openFoldersAsWorkspace</code></td><td>Otvorí priečinky v paneli Priečinok ako pracovný priestor</td></tr>
+<tr><td><code>-titleAdd="text"</code></td><td>Pridá text do záhlavia</td></tr>
+<tr><td><code>-pluginMessage="text"</code></td><td>Odovzdá text doplnkom</td></tr>
+<tr><td><code>-z</code></td><td>Ignoruje nasledujúci argument (pre nahradenie Poznámkového bloku vo Windowse)</td></tr>
+<tr><td><code>-notepadStyleCmdline</code></td><td>Číta zvyšok riadka ako jeden názov súboru, ako to robí Poznámkový blok</td></tr>
+<tr><td><code>--diff old new</code>, <code>-compare old new</code></td><td>Otvorí <code>new</code> v porovnaní s <code>old</code> (NotepadEX)</td></tr>
+<tr><td><code>--session id</code></td><td>Otvorí uloženú reláciu s týmto id (NotepadEX)</td></tr>
+<tr><td><code>--new-window</code></td><td>Otvorí prázdne okno s vlastnou reláciou (NotepadEX)</td></tr>
+<tr><td><code>--mcp-stdio</code></td><td>Beží ako MCP most pre AI asistentov (NotepadEX)</td></tr>
+</tbody>
+</table>
+
+<h2>Vždy jeden NotepadEX</h2>
+<p>Druhý <code>notepadex</code> odovzdá svoje súbory bežiacemu oknu a skončí, takže súbory sa vždy otvoria ako karty okna, ktoré máte. Ak chcete namiesto toho spustiť samostatný NotepadEX, pridajte <code>-multiInst</code>; na otvorenie ďalšieho okna s vlastnou reláciou použite <code>--new-window</code>.</p>

@@ -1,0 +1,63 @@
+<!--
+title: Düzenli ifadeler
+seo: Bul ve değiştir için düzenli ifadeler
+description: NotepadEX'in Bul, Değiştir ve Dosyalarda Bul özelliklerinde düzenli ifadeler: söz dizimi, yakalama grupları, harf değişimi ve koşullar, örneklerle.
+-->
+<p>Kalıplarla aramak için Bul iletişim kutusunda <b>Arama Modu</b> altında <b>Düzenli ifade</b>'yi seçin. NotepadEX, ileri/geri bakma (look-around) ve geri başvurular destekleyen bir Rust düzenli ifade motoru kullanır ve değiştirme metinlerini Notepad++ ile aynı biçimde okur.</p>
+
+<h2>Temel bilgiler</h2>
+<table>
+<thead><tr><th>Kalıp</th><th>Eşleşir</th></tr></thead>
+<tbody>
+<tr><td><code>.</code></td><td>Satır sonu dışında herhangi bir karakter (<b>. Yeni Satırı Eşle</b> ile kesinlikle herhangi biri)</td></tr>
+<tr><td><code>\d</code>, <code>\w</code>, <code>\s</code></td><td>Bir rakam, bir sözcük karakteri, bir boşluk, sekme ya da satır sonu</td></tr>
+<tr><td><code>\D</code>, <code>\W</code>, <code>\S</code></td><td>Bunlar dışındaki her şey</td></tr>
+<tr><td><code>[abc]</code>, <code>[^abc]</code>, <code>[a-z]</code></td><td>Karakterlerden biri, hiçbiri, bir aralık</td></tr>
+<tr><td><code>*</code>, <code>+</code>, <code>?</code>, <code>{2,5}</code></td><td>Sıfır ya da daha fazla, bir ya da daha fazla, isteğe bağlı, iki ila beş kez; mümkün olduğunca az eşleşmesi için <code>?</code> ekleyin</td></tr>
+<tr><td><code>^</code>, <code>$</code></td><td>Satırın başı ve sonu</td></tr>
+<tr><td><code>\b</code></td><td>Bir sözcük sınırı</td></tr>
+<tr><td><code>(…)</code>, <code>(?&lt;name&gt;…)</code>, <code>(?:…)</code></td><td>Numaralı bir grup, adlandırılmış bir grup, yakalanmayan bir grup</td></tr>
+<tr><td><code>a|b</code></td><td>İkisinden biri</td></tr>
+<tr><td><code>(?=…)</code>, <code>(?!…)</code>, <code>(?&lt;=…)</code>, <code>(?&lt;!…)</code></td><td>Ardından gelen, ardından gelmeyen, öncesinde olan, öncesinde olmayan</td></tr>
+<tr><td><code>\1</code></td><td>1. grupla aynı metin, yeniden</td></tr>
+<tr><td><code>(?i)</code></td><td>Buradan sonra büyük/küçük harfi yok say</td></tr>
+<tr><td><code>\r</code>, <code>\n</code>, <code>\t</code>, <code>\x{263A}</code></td><td>Satır başı, satır besleme, sekme, koduyla bir karakter</td></tr>
+</tbody>
+</table>
+
+<h2>Değiştirme metni</h2>
+<table>
+<thead><tr><th>Değiştir alanında</th><th>Ekler</th></tr></thead>
+<tbody>
+<tr><td><code>$1</code>, <code>\1</code>, <code>${1}</code></td><td>1. grup</td></tr>
+<tr><td><code>${name}</code>, <code>$+{name}</code></td><td>Adlandırılmış bir grup</td></tr>
+<tr><td><code>$0</code>, <code>$&amp;</code></td><td>Eşleşmenin tamamı</td></tr>
+<tr><td><code>$$</code></td><td>Bir dolar işareti</td></tr>
+<tr><td><code>\n</code>, <code>\r</code>, <code>\t</code></td><td>Satır besleme, satır başı, sekme</td></tr>
+<tr><td><code>\U</code> … <code>\E</code>, <code>\L</code> … <code>\E</code></td><td><code>\E</code>'ye kadar büyük ya da küçük harf</td></tr>
+<tr><td><code>\u</code>, <code>\l</code></td><td>Sonraki karakter büyük ya da küçük harfle</td></tr>
+<tr><td><code>(?1yes:no)</code></td><td>1. grup eşleştiyse <code>yes</code>, aksi hâlde <code>no</code></td></tr>
+</tbody>
+</table>
+
+<h2>Örnekler</h2>
+<table>
+<thead><tr><th>Görev</th><th>Aranan</th><th>Değiştir</th></tr></thead>
+<tbody>
+<tr><td>Satır sonundaki boşlukları sil</td><td><code>[ \t]+$</code></td><td>(boş)</td></tr>
+<tr><td>Boş satırları sil</td><td><code>^\s*\r?\n</code></td><td>(boş)</td></tr>
+<tr><td>"soyad, ad" sırasını "ad soyad" yap</td><td><code>(\w+), (\w+)</code></td><td><code>$2 $1</code></td></tr>
+<tr><td>2026-12-31'i 31.12.2026'ya çevir</td><td><code>(\d{4})-(\d{2})-(\d{2})</code></td><td><code>$3.$2.$1</code></td></tr>
+<tr><td>Her satırın ilk sözcüğünü büyük harfle başlat</td><td><code>^(\w)</code></td><td><code>\u$1</code></td></tr>
+<tr><td>HTML etiket adlarını küçük harfe çevir</td><td><code>&lt;(/?)(\w+)</code></td><td><code>&lt;$1\L$2</code></td></tr>
+<tr><td>Her satırı tırnak içine al ve virgül ekle</td><td><code>^(.*)$</code></td><td><code>"$1",</code></td></tr>
+<tr><td>TODO içermeyen satırları bul</td><td><code>^(?!.*TODO).*$</code></td><td></td></tr>
+<tr><td>İki kez yazılmış bir sözcüğü bul</td><td><code>\b(\w+)\s+\1\b</code></td><td><code>$1</code></td></tr>
+</tbody>
+</table>
+
+<h2>Notepad++'tan farklar</h2>
+<p>Notepad++, Boost motorunu kullanır. NotepadEX, harf değişimleri ve koşullar dahil aynı değiştirme biçimini okur ve yaygın arama söz dizimi aynıdır. <code>\Q…\E</code> tırnaklaması ve <code>a++</code> gibi sahiplenici niceleyiciler gibi yalnızca Boost'a özgü birkaç yapı desteklenmez. "Sadece tam sözcükleri eşleştir", Notepad++'ta olduğu gibi düzenli ifade modunda soluktur; bunun yerine <code>\b</code> kullanın.</p>
+
+<h2>Değiştirmeden önce deneyin</h2>
+<p>Bir kalıbın neyle eşleştiğini görmek için önce <b>Say</b> ya da <b>Geçerli Belgede Tümünü Bul</b>'a tıklayın. Bir Tümünü Değiştir işlemi ters giderse <kbd>Ctrl+Z</kbd> onu tek adımda geri alır; <a href="/docs/files/local-history/">yerel geçmiş</a> de dosyanın son kaydedilmiş sürümlerini tutar.</p>

@@ -1,0 +1,30 @@
+<!--
+title: Auto-completamento e suggerimenti sui parametri
+nav: Auto-completamento
+seo: Auto-completamento e parametri in NotepadEX
+description: Attiva il completamento di parole e funzioni in NotepadEX, i suggerimenti sui parametri, i percorsi, la chiusura di parentesi e i language server.
+-->
+<p>NotepadEX offre due tipi di completamento. Quello classico completa le parole del documento e le funzioni del file API del linguaggio, come in Notepad++. Quando per il file è attivo un <a href="/docs/code/language-servers/">language server</a>, i suoi completamenti, con tipi e documentazione, si aggiungono all'elenco.</p>
+<figure><img src="/docs-img/lsp-completion.webp" alt="Un file Go con l'elenco di completamento aperto dopo fmt.Pr, che elenca Print, Printf, Println e altri con le loro firme, e una sottolineatura di diagnostica sopra"><figcaption>Completamento dal language server di Go, con la firma di ogni funzione.</figcaption></figure>
+
+<figure><img src="/docs-img/prefs-auto-completion.webp" alt="La pagina Auto-completamento delle Preferenze con l'auto-completamento su ogni input, il completamento di funzioni e parole, il carattere da cui partire, i tasti per inserire la selezione e le coppie di Auto-Inserimento"><figcaption>Preferenze &gt; Auto-completamento.</figcaption></figure>
+
+<h2>Completare mentre scrivi</h2>
+<p>In <b>Preferenze &gt; Auto-completamento</b>, spunta <b>Attiva l'auto-completamento su ogni input</b> e scegli <b>Completamento funzioni</b>, <b>Completamento parole</b> o <b>Completamento funzioni e parole</b>, e da quale carattere compare l'elenco. <b>Ignora i numeri</b> esclude i numeri dall'elenco delle parole.</p>
+<p>Nell'elenco, <kbd>Enter</kbd> o <kbd>Tab</kbd> inserisce l'elemento selezionato (la pagina stabilisce quali tasti lo fanno), e <kbd>Esc</kbd> lo chiude.</p>
+
+<h2>Completare su richiesta</h2>
+<table>
+<thead><tr><th>Comando (Modifica &gt; Auto-completamento)</th><th>Tasti</th></tr></thead>
+<tbody>
+<tr><td>Completa funzione</td><td><kbd>Ctrl+Space</kbd></td></tr>
+<tr><td>Completa parola</td><td><kbd>Ctrl+Enter</kbd></td></tr>
+<tr><td>Parametri funzione</td><td><kbd>Ctrl+Shift+Space</kbd></td></tr>
+<tr><td>Suggerimento parametri precedente / successivo</td><td><kbd>Alt+Up</kbd> / <kbd>Alt+Down</kbd></td></tr>
+<tr><td>Completa percorso</td><td><kbd>Ctrl+Alt+Space</kbd></td></tr>
+</tbody>
+</table>
+<p>Con un language server, <kbd>Ctrl+Space</kbd> mostra i completamenti del server, e il suggerimento sui parametri si apre da solo quando digiti <code>(</code> o <code>,</code>, con il parametro corrente in grassetto.</p>
+
+<h2>Coppie e tag</h2>
+<p>In <b>Auto-Inserimento</b> nella stessa pagina, NotepadEX può chiudere ciò che apri: <code>( )</code>, <code>[ ]</code>, <code>{ }</code>, <code>" "</code> e <code>' '</code>, fino a tre coppie definite da te, e il tag di chiusura in HTML e XML (<code>&lt;p&gt;</code> aggiunge <code>&lt;/p&gt;</code>).</p>

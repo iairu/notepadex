@@ -1,0 +1,19 @@
+<!--
+title: Tích hợp
+seo: Tích hợp: Claude, MCP, Gist, webhook
+description: Kết nối NotepadEX với Claude và các trợ lý AI khác qua MCP, chia sẻ tài liệu thành GitHub gist hoặc tới webhook Slack và Discord, và đồng bộ với Dropbox.
+-->
+<p>NotepadEX kết nối với các dịch vụ xung quanh trình soạn thảo của bạn từ một nơi duy nhất: <b>Thiết đặt &gt; Sở thích &gt; Integrations</b>, hoặc <b>Công cụ &gt; Integrations &gt; Integration Settings...</b>. Mỗi tích hợp đều tắt cho đến khi bạn thiết lập nó, và không tích hợp nào cần tài khoản NotepadEX.</p>
+<figure><img src="/docs-img/prefs-integrations.webp" alt="Trang Integrations của Sở thích với các phần dành cho trợ lý AI qua MCP, GitHub Gist, Chat Webhook và Dropbox"><figcaption>Sở thích &gt; Integrations.</figcaption></figure>
+<table>
+<thead><tr><th>Tích hợp</th><th>Chức năng</th><th>Ở đâu</th></tr></thead>
+<tbody>
+<tr><td><a href="/docs/integrations/claude-mcp/">Claude (máy chủ MCP)</a></td><td>Cho phép Claude Code và Claude Desktop đọc và sửa các tài liệu đang mở trong NotepadEX</td><td>Máy tính</td></tr>
+<tr><td><a href="/docs/integrations/mcp-clients/">Các trợ lý AI khác</a></td><td>Tương tự cho Cursor, VS Code với GitHub Copilot, Windsurf, Zed, OpenAI Codex CLI và Gemini CLI</td><td>Máy tính</td></tr>
+<tr><td><a href="/docs/integrations/gist-and-webhooks/">GitHub Gist</a></td><td>Chia sẻ vùng chọn hoặc tài liệu thành một gist và sao chép địa chỉ của nó</td><td>Máy tính</td></tr>
+<tr><td><a href="/docs/integrations/gist-and-webhooks/#webhooks">Webhook trò chuyện</a></td><td>Gửi vùng chọn hoặc tài liệu tới Slack, Discord, Mattermost, Google Chat hoặc bất kỳ URL nào nhận JSON</td><td>Máy tính</td></tr>
+<tr><td><a href="/docs/sync/dropbox-sync/">Dropbox</a></td><td>Giữ các tài liệu đang mở của bạn trên mọi thiết bị</td><td>Máy tính và ứng dụng web</td></tr>
+<tr><td><a href="/docs/integrations/context-servers/">Máy chủ ngữ cảnh</a></td><td>Chạy máy chủ MCP của tiện ích, hoặc của riêng bạn, và đưa kết quả từ các công cụ của chúng vào tài liệu</td><td>Máy tính</td></tr>
+</tbody>
+</table>
+<div class="callout"><p>Ứng dụng web không có máy chủ MCP, và trình duyệt không cho phép một trang web gửi tới webhook hay giữ token GitHub cho API, nên các điều khiển đó bị làm mờ ở đây. Đồng bộ Dropbox cũng hoạt động trong ứng dụng web.</p></div>

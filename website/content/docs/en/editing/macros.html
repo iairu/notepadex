@@ -1,0 +1,33 @@
+<!--
+title: Macros
+seo: Record, save and run macros in NotepadEX
+description: Record keystrokes and commands as a macro in NotepadEX, play it back, run it many times or to the end of the file, and save it with a shortcut.
+-->
+<p>A macro records what you do in the editor, the text you type, the keys you press, clipboard actions and menu commands, and plays it back on the current document. Macros are the quickest way to repeat an edit that is too irregular for <a href="/docs/search/find-and-replace/">find and replace</a>.</p>
+
+<h2>Record and play back</h2>
+<ol class="steps" data-howto="Record and play a macro in NotepadEX">
+<li>Put the caret where the edit starts, for example at the start of a line.</li>
+<li>Choose <b>Macro &gt; Start Recording</b>, or press <kbd>Ctrl+Shift+R</kbd>. The toolbar's record button turns red.</li>
+<li>Make the edit once. End with the caret where the next repetition should begin, such as the start of the next line (<kbd>Home</kbd>, <kbd>Down</kbd>).</li>
+<li>Choose <b>Macro &gt; Stop Recording</b>, or press <kbd>Ctrl+Shift+R</kbd> again.</li>
+<li>Choose <b>Macro &gt; Playback</b>, or the play button on the toolbar, to run it once.</li>
+</ol>
+<div class="callout"><p><kbd>Ctrl+Shift+P</kbd>, Playback's key in Notepad++, opens the command palette in NotepadEX. Use the menu or the toolbar button, or turn the palette off in <b>Preferences &gt; Title Bar</b> to give the key back to Playback.</p></div>
+<figure><img src="/docs-img/macro-save.webp" alt="The Macro menu with Start Recording, Stop Recording, Playback, Save Current Recorded Macro and Run a Macro Multiple Times, above the Shortcut dialog for naming a macro Bullet list with Ctrl, Alt and Shift boxes"><figcaption>The Macro menu, and the dialog that saves a macro under a name and shortcut.</figcaption></figure>
+
+<h2>Run a macro many times</h2>
+<p><b>Macro &gt; Run a Macro Multiple Times</b> picks a macro and runs it a number of times, or <b>until the end of file</b>, which is the usual way to apply a line edit to every line below the caret.</p>
+<figure><img src="/docs-img/macro-run.webp" alt="A list of fruits where a recorded macro added a bullet to every line after running until the end of the file"><figcaption>A macro that adds a bullet, run to the end of the file.</figcaption></figure>
+
+<h2>Save a macro</h2>
+<p><b>Macro &gt; Save Current Recorded Macro</b> asks for a name and, if you want, a shortcut. Saved macros are listed at the bottom of the Macro menu and in the <a href="/docs/customize/title-bar-and-palette/">command palette</a>, and they are kept in <code>shortcuts.xml</code> in the settings folder, in the same format as Notepad++'s, so macros copied from Notepad++ work too.</p>
+<p>To rename a macro, change its shortcut or delete it, open <b>Settings &gt; Shortcut Mapper</b> and its <b>Macros</b> tab, or choose <b>Modify Shortcut/Delete Macro</b> at the bottom of the Macro menu.</p>
+
+<h2>What a macro can record</h2>
+<ul>
+<li>Typing, deleting, moving the caret and selecting, with the keyboard.</li>
+<li>Cut, copy and paste.</li>
+<li>Menu commands, such as a line operation or a case conversion.</li>
+</ul>
+<p>Mouse clicks in the text and the options typed into dialogs, such as Find and Replace, are not recorded: move with the keyboard while recording, and use <b>Search &gt; Find Next</b> (<kbd>F3</kbd>) to repeat a search you set up before recording.</p>

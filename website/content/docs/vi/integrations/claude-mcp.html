@@ -1,0 +1,94 @@
+<!--
+title: Kết nối Claude với máy chủ MCP
+nav: Claude (máy chủ MCP)
+seo: Kết nối Claude Code và Claude Desktop (MCP)
+description: Bật máy chủ MCP tích hợp của NotepadEX để Claude Code và Claude Desktop đọc, tìm và sửa các tài liệu đang mở trong trình soạn thảo, kể cả thay đổi chưa lưu.
+-->
+<p>NotepadEX có một máy chủ <a href="https://modelcontextprotocol.io" rel="noopener">Model Context Protocol</a> (MCP) tích hợp sẵn. Khi bật lên, Claude có thể làm việc với các tài liệu đang mở trong trình soạn thảo của bạn: văn bản đúng như trên màn hình, kể cả các thay đổi chưa lưu. Hãy nhờ Claude đọc tệp bạn đang xem, tìm thứ gì đó trong các thẻ đang mở, hoặc thực hiện một chỉnh sửa để bạn xem lại rồi lưu.</p>
+<figure><img src="/docs-img/prefs-mcp-server.webp" alt="Trang MCP Server của Sở thích với hộp kiểm bật máy chủ, cổng, tùy chọn Allow changes và các lệnh để kết nối Claude Code và Claude Desktop"><figcaption>Sở thích &gt; MCP Server.</figcaption></figure>
+
+<h2 id="turn-on">Bật máy chủ</h2>
+<ol class="steps" data-howto="Bật máy chủ MCP của NotepadEX">
+<li>Chọn <b>Thiết đặt &gt; Sở thích &gt; MCP Server</b>.</li>
+<li>Đánh dấu <b>Enable the MCP server for Claude and other AI assistants</b>. Trang hiển thị địa chỉ máy chủ lắng nghe, mặc định là <code>http://127.0.0.1:39217/mcp</code>.</li>
+<li>Bỏ chọn <b>Allow changes to documents (edit, save, run commands)</b> nếu trợ lý chỉ nên đọc, tìm kiếm và mở tài liệu.</li>
+</ol>
+<p>Máy chủ tắt theo mặc định, và không có gì lắng nghe cho đến khi bạn bật nó. Nó chỉ lắng nghe trên chính máy tính của bạn (127.0.0.1) và từ chối các yêu cầu không đến từ đó, nên các máy khác và các trang web không thể truy cập. Đổi <b>Port</b> nếu cổng 39217 đã bị dùng. Khi mở nhiều cửa sổ NotepadEX, cửa sổ đầu tiên sẽ trả lời.</p>
+
+<h2 id="claude-code">Claude Code</h2>
+<p>Nhấp <b>Copy Claude Code Command</b> và chạy lệnh đó trong terminal, hoặc tự gõ:</p>
+<pre><code>claude mcp add --transport http notepadex http://127.0.0.1:39217/mcp</code></pre>
+<p>Thêm <code>--scope user</code> để có NotepadEX trong mọi dự án. Trong Claude Code, <code>/mcp</code> cho biết đã kết nối hay chưa.</p>
+
+<h2 id="claude-desktop">Claude Desktop</h2>
+<p>Claude Desktop khởi động các máy chủ cục bộ của nó dưới dạng chương trình, và <code>notepadex --mcp-stdio</code> chính là chương trình đó: nó chuyển các thông điệp của Claude tới NotepadEX đang chạy, và khởi động NotepadEX khi nó chưa chạy.</p>
+<ol class="steps" data-howto="Kết nối Claude Desktop với NotepadEX">
+<li>Nhấp <b>Copy Claude Desktop Config</b>. Thao tác này sao chép mục cấu hình bên dưới kèm đường dẫn NotepadEX của bạn.</li>
+<li>Trong Claude Desktop, chọn <b>Settings &gt; Developer &gt; Edit Config</b> để mở <code>claude_desktop_config.json</code>.</li>
+<li>Thêm mục đó vào <code>mcpServers</code>, lưu lại và khởi động lại Claude Desktop.</li>
+</ol>
+<div class="os">
+<div data-os="windows" data-label="Windows">
+<pre><code>{
+  "mcpServers": {
+    "notepadex": {
+      "command": "C:\\Program Files\\NotepadEX\\notepadex.exe",
+      "args": ["--mcp-stdio"]
+    }
+  }
+}</code></pre>
+</div><!-- /panel -->
+<div data-os="mac" data-label="macOS">
+<pre><code>{
+  "mcpServers": {
+    "notepadex": {
+      "command": "/Applications/NotepadEX.app/Contents/MacOS/notepadex",
+      "args": ["--mcp-stdio"]
+    }
+  }
+}</code></pre>
+</div><!-- /panel -->
+<div data-os="linux" data-label="Linux">
+<pre><code>{
+  "mcpServers": {
+    "notepadex": {
+      "command": "/usr/bin/notepadex",
+      "args": ["--mcp-stdio"]
+    }
+  }
+}</code></pre>
+</div><!-- /panel -->
+<div data-os="web" data-label="Ứng dụng web"><p>Ứng dụng web không thể chạy máy chủ, vì vậy hãy kết nối Claude với chương trình máy tính.</p></div><!-- /panel -->
+</div><!-- /os -->
+
+<h2 id="tools">Claude có thể làm gì</h2>
+<p>Tài liệu được xác định bằng id lấy từ <code>list_documents</code>, đường dẫn đầy đủ hoặc tên thẻ. Nếu không chỉ định, công cụ làm việc trên tài liệu đang hoạt động.</p>
+<table>
+<thead><tr><th>Công cụ</th><th>Chức năng</th><th>Cần "Allow changes"</th></tr></thead>
+<tbody>
+<tr><td><code>list_documents</code></td><td>Các thẻ đang mở: id, tên, đường dẫn, ngôn ngữ, thay đổi chưa lưu, thẻ nào đang hoạt động</td><td></td></tr>
+<tr><td><code>read_document</code></td><td>Văn bản, hoặc một khoảng dòng, có thể kèm số dòng</td><td></td></tr>
+<tr><td><code>get_selection</code></td><td>Con trỏ và văn bản của mọi vùng chọn</td><td></td></tr>
+<tr><td><code>search</code></td><td>Kết quả khớp trong tất cả tài liệu đang mở hoặc một tài liệu: văn bản hoặc regex, phân biệt hoa thường, cả từ</td><td></td></tr>
+<tr><td><code>open_file</code></td><td>Mở một tệp, hoặc chuyển sang tệp đó</td><td></td></tr>
+<tr><td><code>new_document</code></td><td>Một tài liệu mới chưa đặt tên, có thể kèm văn bản</td><td></td></tr>
+<tr><td><code>activate_document</code></td><td>Chuyển sang một thẻ</td><td></td></tr>
+<tr><td><code>select_range</code></td><td>Chọn một khoảng và cuộn tới đó, để chỉ cho bạn một vị trí</td><td></td></tr>
+<tr><td><code>close_document</code></td><td>Đóng một thẻ; nếu có thay đổi chưa lưu, NotepadEX sẽ hỏi bạn</td><td></td></tr>
+<tr><td><code>list_commands</code></td><td>Các lệnh menu, kèm tiêu đề của chúng</td><td></td></tr>
+<tr><td><code>replace_text</code></td><td>Thay thế một đoạn văn bản chính xác, một lần hoặc ở mọi nơi</td><td>có</td></tr>
+<tr><td><code>insert_text</code></td><td>Chèn tại con trỏ hoặc tại một dòng và cột</td><td>có</td></tr>
+<tr><td><code>replace_selection</code></td><td>Thay thế văn bản đang chọn</td><td>có</td></tr>
+<tr><td><code>set_document_text</code></td><td>Thay thế toàn bộ văn bản</td><td>có</td></tr>
+<tr><td><code>save_document</code></td><td>Lưu, hoặc lưu thành một đường dẫn</td><td>có</td></tr>
+<tr><td><code>run_command</code></td><td>Chạy một lệnh menu trên tài liệu đang hoạt động</td><td>có</td></tr>
+</tbody>
+</table>
+<p>Mỗi chỉnh sửa Claude thực hiện là một bước hoàn tác: <kbd>Ctrl+Z</kbd> sẽ hủy nó. Không có gì được ghi xuống đĩa cho đến khi Claude gọi <code>save_document</code> hoặc bạn lưu.</p>
+
+<h2 id="troubleshooting">Nếu không kết nối được</h2>
+<ul>
+<li>Kiểm tra xem trang có báo máy chủ đang bật không. <b>Cannot listen on port</b> nghĩa là một chương trình khác, hoặc một NotepadEX khác, đang dùng cổng đó: hãy chọn cổng khác và cập nhật địa chỉ trong ứng dụng khách của bạn.</li>
+<li>Claude Code phải chạy trên cùng máy tính với NotepadEX.</li>
+<li>Với Claude Desktop, hãy kiểm tra đường dẫn trong cấu hình đúng là nơi cài NotepadEX, và khởi động lại Claude Desktop sau khi sửa.</li>
+</ul>

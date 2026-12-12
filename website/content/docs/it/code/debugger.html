@@ -1,0 +1,28 @@
+<!--
+title: Debugger
+seo: Debug dei programmi con i debug adapter
+description: Esegui il debug in NotepadEX con i debug adapter delle estensioni Zed: imposta breakpoint, procedi passo passo, esamina stack e variabili.
+-->
+<p>NotepadEX parla il Debug Adapter Protocol, lo stesso usato da VS Code e Zed, ed esegue i debug adapter forniti dalle estensioni Zed, come quelli per Python (debugpy), Go (Delve), Rust e C (CodeLLDB) o JavaScript. Prima installa l'estensione per il tuo linguaggio da <b>Extensions &gt; Extensions Manager</b>.</p>
+<figure><img src="/docs-img/debugger.webp" alt="Il pannello Debugger agganciato in basso con il selettore del debug adapter, i pulsanti Continue, Pause, Step Over, Step Into, Step Out e Stop, lo stack di chiamate, le variabili, i breakpoint e l'output"><figcaption>Il pannello Debugger, agganciato sotto l'editor.</figcaption></figure>
+
+<h2>Eseguire il debug di un programma</h2>
+<ol class="steps" data-howto="Eseguire il debug di un programma in NotepadEX">
+<li>Salva il file: i breakpoint si impostano nei file.</li>
+<li>Fai clic nel margine a sinistra del numero di riga, oppure usa <b>Extensions &gt; Debug &gt; Toggle Breakpoint</b>, per impostare un breakpoint (un punto rosso).</li>
+<li>Apri <b>Extensions &gt; Debug &gt; Debugger</b>. Scegli il <b>Debug adapter</b>.</li>
+<li>Controlla la <b>configurazione di avvio</b>, le impostazioni dell'adapter in JSON. <b>Configuration for Current File</b> ne compila una che esegue il file corrente.</li>
+<li>Fai clic su <b>Start</b> (poi su <b>Continue</b>). Il programma si ferma al breakpoint e la riga viene evidenziata.</li>
+<li>Procedi con <b>Step Over</b>, <b>Step Into</b> e <b>Step Out</b>; <b>Pause</b> e <b>Stop</b> si fermano dove vuoi tu.</li>
+</ol>
+<figure><img src="/docs-img/debugger-extension.webp" alt="Un file Python fermo su un breakpoint in una finestra Debugger mobile che mostra lo stack di chiamate, le variabili locali, l'elenco dei breakpoint e l'output del programma"><figcaption>Un programma Python fermo a un breakpoint.</figcaption></figure>
+
+<h2>Cosa mostra il pannello</h2>
+<ul>
+<li><b>Call Stack</b>: le funzioni che hanno portato a questa riga; fai clic su una per andarci.</li>
+<li><b>Variables</b>: le variabili locali e i loro valori, espandibili in campi ed elementi.</li>
+<li><b>Breakpoints</b>: tutti i breakpoint, per raggiungerli o rimuoverli.</li>
+<li><b>Output</b>: ciò che stampano il programma e l'adapter, con un campo per valutare un'espressione nel programma in pausa.</li>
+</ul>
+<p>I comandi sono anche nella palette come <b>Debug: …</b> e puoi assegnare loro dei tasti in Tasti di scelta rapida, come <kbd>F9</kbd> per i breakpoint e <kbd>F10</kbd> e <kbd>F11</kbd> per procedere passo passo.</p>
+<div class="callout"><p>Il debugger è nuovo e copre le basi: breakpoint sulle righe, esecuzione passo passo, stack di chiamate e variabili. Breakpoint condizionali ed espressioni di controllo non ci sono ancora. Serve il programma desktop.</p></div>

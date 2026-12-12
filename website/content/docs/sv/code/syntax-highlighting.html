@@ -1,0 +1,35 @@
+<!--
+title: Syntaxmarkering och språk
+nav: Syntaxmarkering
+seo: Syntaxmarkering för över 90 språk
+description: Hur NotepadEX färgar kod med tree-sitter för alla Notepad++:s språk plus grammatiker från tillägg, hur du väljer språk och hur du ändrar färgerna.
+-->
+<p>NotepadEX färgar kod med tree-sitter-grammatiker, samma tolkar som Zed använder, för nästan alla språk som Notepad++ känner till, och för fler språk via Zed-tillägg. En tolk förstår kodens struktur, så ett funktionsnamn, en typ och ett nyckelord får var sin färg, och kod inuti annan kod, till exempel JavaScript och CSS i en HTML-sida eller kodblocken i Markdown, färgas enligt sitt eget språk.</p>
+<figure><img src="/docs-img/highlight-html-monokai.webp" alt="En HTML-sida med CSS i ett style-element och JavaScript i ett script-element, var och en färgad enligt sitt eget språk med temat Monokai"><figcaption>HTML med CSS och JavaScript inuti, i temat Monokai.</figcaption></figure>
+
+<h2>Dokumentets språk</h2>
+<p>NotepadEX väljer språk utifrån filnamnets ändelse, eller utifrån välkända namn som <code>Makefile</code>, <code>CMakeLists.txt</code> och <code>Gemfile</code>. Statusfältet visar det till vänster.</p>
+<ul>
+<li>För att byta väljer du ett i menyn <b>Språk</b>, som är sorterad efter första bokstaven.</li>
+<li>För att använda ett språk för en ändelse som det inte känner till lägger du till ändelsen i språkets fält <b>Användarfiländelse</b> i <b>Inställningar &gt; Stilkonfigurering</b>.</li>
+<li><b>Inställningar &gt; Språk</b> döljer språk som du aldrig använder i menyn, kan göra menyn till en enda platt lista och ställer in tabbstorlek och tabbar eller blanksteg för varje språk.</li>
+<li>På kommandoraden öppnar <code>-l&lt;language&gt;</code> en fil i ett visst språk.</li>
+</ul>
+
+<h2>Färger</h2>
+<p>Färgerna för syntaxmarkeringen kommer från ett av två ställen:</p>
+<ul>
+<li><a href="/docs/customize/dark-mode-and-styles/">Stilkonfigurering</a> (<b>Inställningar &gt; Stilkonfigurering</b>) med Notepad++:s teman, till exempel Default, Obsidian, Monokai, Zenburn och Solarized. Varje språks stilar, som nyckelord, kommentarer och strängar, kan ändras en i taget.</li>
+<li>Ett tema från ett <a href="/docs/extensions/themes-and-icon-themes/">Zed-tillägg</a>, till exempel Catppuccin, Dracula eller One Dark, som du väljer i <b>Extensions &gt; Theme</b>. De färgar koden efter tolkens namn, precis som Zed.</li>
+</ul>
+<figure><img src="/docs-img/highlight-rust.webp" alt="Rust-kod i mörkt läge med makron, attribut, livstider, typer och strängar i olika färger"><figcaption>Rust i mörkt läge.</figcaption></figure>
+
+<h2>Fler språk från tillägg</h2>
+<p>Installera ett Zed-tillägg som för med sig ett språk, till exempel Kotlin, Zig, Elixir eller Svelte, från <b>Extensions &gt; Extensions Manager</b>. Dess grammatik kompileras första gången en fil i det språket öppnas, och språket dyker upp i menyn Språk.</p>
+<figure><img src="/docs-img/highlight-kotlin-extension.webp" alt="En Kotlin-fil färgad av grammatiken i tillägget zedex kotlin"><figcaption>Kotlin, färgat av ett tilläggs grammatik.</figcaption></figure>
+
+<h2>Ditt eget språk</h2>
+<p>För ett språk som ingen grammatik täcker, till exempel ett eget konfigurationsformat, definierar du ett <a href="/docs/code/user-defined-languages/">användardefinierat språk</a> med dess nyckelord, kommentarer och operatorer.</p>
+
+<h2>Stäng av den</h2>
+<p><b>Visa &gt; Syntax Highlighting</b> slår av och på syntaxmarkeringen för alla dokument. Filer som är större än gränsen för stora filer i <b>Inställningar &gt; Prestanda</b> öppnas utan syntaxmarkering, så att de förblir snabba.</p>

@@ -1,0 +1,80 @@
+<!--
+title: 安装 NotepadEX
+nav: 安装
+seo: 在 Windows、macOS 和 Linux 上安装 NotepadEX
+description: 如何下载和安装 NotepadEX：Windows 安装程序或便携版 zip、macOS 磁盘映像、Linux 的 .deb 或 .tar.gz 软件包，以及网页版。
+-->
+<p>NotepadEX 是基于 GPL-3.0 许可证的免费开源软件。每个版本都提供 Windows、macOS 和 Linux 的构建，以及网页版。你可以从<a href="/downloads/">下载页面</a>或 <a href="{{repo}}/releases/latest">GitHub releases</a> 获取最新版本。每个文件旁边都有一个 <code>.sha256</code> 文件，用于校验下载的文件。</p>
+
+<h2>选择你的平台</h2>
+<div class="os">
+<div data-os="windows">
+<p>支持 x64 架构的 Windows 10 和 Windows 11。有两种构建：</p>
+<ul>
+<li><a href="/downloads/latest/windows-msi/"><b>安装程序 (.msi)</b></a>：安装到 <code>C:\Program Files\NotepadEX</code>，添加开始菜单项，将 <code>notepadex</code> 加入 <code>PATH</code>，并在资源管理器的右键菜单中添加 <b>Edit with NotepadEX</b>。</li>
+<li><a href="/downloads/latest/windows-zip/"><b>便携版 (.zip)</b></a>：解压到任意位置（例如 U 盘），然后运行 <code>notepadex.exe</code>。不会向注册表写入任何内容。</li>
+</ul>
+<ol class="steps" data-howto="在 Windows 上安装 NotepadEX">
+<li>从下载页面下载 <b>NotepadEX-x64.msi</b>。</li>
+<li>运行它。安装程序目前还没有代码签名，因此首次运行时 Microsoft Defender SmartScreen 可能会发出警告：选择<b>更多信息</b>，然后选择<b>仍要运行</b>。</li>
+<li>按照向导操作：欢迎、许可协议、安装文件夹、准备安装。</li>
+<li>在最后一页勾选你需要的选项：<b>Launch NotepadEX</b>、用 NotepadEX 打开 <b>.md</b> 文件，以及用 NotepadEX 打开 <b>.txt</b> 文件。点击 <b>Finish</b>。</li>
+</ol>
+<figure><img src="/docs-img/installer-wizard.webp" alt="NotepadEX Windows 安装程序的六个页面：欢迎、许可协议、目标文件夹、准备安装、升级提示，以及带有三个复选框的完成页面"><figcaption>安装程序的各个页面。已有的版本会在同一步骤中被替换，你的设置会保留。</figcaption></figure>
+<p>Windows 会保护你已经选定的默认应用。如果 .txt 或 .md 文件已经由其他程序打开，安装程序会打开 <b>设置 &gt; 默认应用</b>中 NotepadEX 的页面，点击一下即可确认更改。</p>
+<p>要卸载 NotepadEX，请使用 <b>设置 &gt; 应用 &gt; 已安装的应用</b>。你的设置会保留在 <code>%APPDATA%\NotepadEX</code> 中；如需彻底删除，请同时删除该文件夹。</p>
+</div><!-- /panel -->
+<div data-os="mac">
+<p>同一个通用版本可以在 Apple 芯片和 Intel 芯片的 Mac 上运行。</p>
+<ol class="steps" data-howto="在 macOS 上安装 NotepadEX">
+<li>下载<a href="/downloads/latest/macos-dmg/"><b>磁盘映像 (.dmg)</b></a>，或者 <a href="/downloads/latest/macos-zip/">.zip 格式的应用</a>。</li>
+<li>打开它，将 <b>NotepadEX</b> 拖到<b>应用程序</b>文件夹。</li>
+<li>NotepadEX 目前还没有经过 Apple 公证。首次运行时，在“应用程序”中右键点按（或按住 Control 点按）NotepadEX 并选择<b>打开</b>，然后在警告中再次选择<b>打开</b>。之后就可以正常打开了。</li>
+</ol>
+<p>如果 macOS 提示该应用“已损坏，无法打开”，这是下载文件的隔离标记导致的。在终端中运行 <code>xattr -dr com.apple.quarantine /Applications/NotepadEX.app</code> 即可移除。</p>
+<p>你的设置保存在 <code>~/Library/Application Support/NotepadEX</code> 中。</p>
+</div><!-- /panel -->
+<div data-os="linux">
+<p>Linux 构建适用于 x64，需要 GTK 3，所有常见的桌面环境都已自带。</p>
+<ul>
+<li><a href="/downloads/latest/linux-deb/"><b>软件包 (.deb)</b></a>，适用于 Debian、Ubuntu、Linux Mint、Pop!_OS 和其他基于 Debian 的系统。它会将 NotepadEX 添加到应用程序菜单，并将 <code>notepadex</code> 加入 <code>PATH</code>。</li>
+<li><a href="/downloads/latest/linux-tar/"><b>便携版 (.tar.gz)</b></a>，适用于任何发行版。</li>
+</ul>
+<ol class="steps" data-howto="在 Linux 上安装 NotepadEX">
+<li>从下载页面下载 .deb 或 .tar.gz 文件。</li>
+<li>如果是 .deb，在下载所在的文件夹中运行 <code>sudo apt install ./notepadex_*_amd64.deb</code>。</li>
+<li>如果是 .tar.gz，解压后运行 <code>./notepadex</code>。要将它连同图标添加到应用程序菜单，请在解压后的文件夹中运行 <code>packaging/linux/install.sh</code>。</li>
+</ol>
+<p>你的设置保存在 <code>~/.config/notepadex</code>（或 <code>$XDG_CONFIG_HOME/notepadex</code>）中。</p>
+</div><!-- /panel -->
+<div data-os="web">
+<p>无需安装：在任何现代浏览器中打开 <a href="/app/">notepadex.com/app</a> 即可。首次访问后它就可以离线使用，你还可以把它作为应用安装到电脑、iPhone、iPad 或 Android 手机上。参见<a href="/docs/getting-started/web-app/">网页版</a>。</p>
+<p>如果想自己托管网页版，请下载 <a href="/downloads/latest/web-zip/"><b>网页版 (.zip)</b></a>：这是一组静态文件，任何 Web 服务器都可以提供服务。</p>
+</div><!-- /panel -->
+</div><!-- /os -->
+
+<h2>NotepadEX 的设置保存在哪里</h2>
+<p>首选项、快捷键、主题、会话、宏和本地历史都以文件形式保存在同一个设置文件夹中，结构与 Notepad++ 相同（<code>config.xml</code>、<code>shortcuts.xml</code>、<code>stylers.xml</code> 等）：</p>
+<table>
+<thead><tr><th>平台</th><th>设置文件夹</th></tr></thead>
+<tbody>
+<tr><td>Windows</td><td><code>%APPDATA%\NotepadEX</code></td></tr>
+<tr><td>macOS</td><td><code>~/Library/Application Support/NotepadEX</code></td></tr>
+<tr><td>Linux</td><td><code>~/.config/notepadex</code></td></tr>
+<tr><td>网页版</td><td>浏览器为 notepadex.com 提供的存储空间</td></tr>
+</tbody>
+</table>
+<p>设置 <code>NOTEPADEX_CONFIG_DIR</code> 环境变量，或者用 <code>-settingsDir="path"</code> 启动 NotepadEX，就可以使用其他文件夹。<b>首选项 &gt; 云同步与链接</b>可以把设置保存在 Dropbox 或 OneDrive 等云端文件夹中，让多台电脑共享同一套设置。</p>
+
+<h2>从源代码构建</h2>
+<p>NotepadEX 用 Rust 编写。使用 <a href="https://rustup.rs/">rustup.rs</a> 提供的稳定版工具链：</p>
+<pre><code>git clone https://github.com/iairu/notepadex
+cd notepadex
+cargo build --release</code></pre>
+<p>程序会输出到 <code>target/release/</code>。各平台的详细说明见 <a href="{{repo}}#build-from-source">README</a>。</p>
+
+<h2>常见问题</h2>
+<details class="faq"><summary>NotepadEX 是免费的吗？</summary><p>是的。NotepadEX 是基于 GNU 通用公共许可证第 3 版的自由软件。没有付费版，不需要账号，也不收集遥测数据。</p></details>
+<details class="faq"><summary>为什么 Windows 会对安装程序发出警告？</summary><p>安装程序目前还没有代码签名，所以 SmartScreen 不认识它。选择“更多信息”，然后选择“仍要运行”。你可以用旁边发布的 .sha256 文件来校验下载的文件。</p></details>
+<details class="faq"><summary>可以不安装直接运行 NotepadEX 吗？</summary><p>可以。在 Windows 上使用便携版 .zip，在 Linux 上使用 .tar.gz，或者在浏览器中打开网页版。</p></details>
+<details class="faq"><summary>NotepadEX 和 Notepad++ 可以同时安装吗？</summary><p>可以。它们使用不同的文件夹和设置，NotepadEX 不会修改 Notepad++ 的任何文件。</p></details>

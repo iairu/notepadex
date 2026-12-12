@@ -1,0 +1,47 @@
+<!--
+title: Bookmarks, marks and highlighting
+nav: Bookmarks and highlighting
+seo: Bookmarks, marks and smart highlighting
+description: Bookmark lines in NotepadEX, mark every match of a search, colour words with five token styles, see smart highlighting and the change history, and hide lines.
+-->
+<p>NotepadEX has several ways to make places in a document stand out: bookmarks on lines, coloured marks on text, the automatic highlight of the word under the caret, and the change history in the margin.</p>
+
+<h2>Bookmarks</h2>
+<p>A bookmark is a blue marker in the margin that you can jump to.</p>
+<table>
+<thead><tr><th>To</th><th>Use</th></tr></thead>
+<tbody>
+<tr><td>Set or remove a bookmark</td><td><kbd>Ctrl+F2</kbd>, or click the bookmark margin</td></tr>
+<tr><td>Next / previous bookmark</td><td><kbd>F2</kbd> / <kbd>Shift+F2</kbd></td></tr>
+<tr><td>Bookmark every line that matches</td><td><b>Search &gt; Mark</b> with <b>Bookmark line</b> ticked</td></tr>
+</tbody>
+</table>
+<p><b>Search &gt; Bookmark</b> also works on the bookmarked lines all at once: clear all bookmarks, cut, copy or remove the bookmarked lines, paste over them, remove every line that is <i>not</i> bookmarked, or invert the bookmarks. Together with Mark, this is a quick way to keep or delete every line that contains something.</p>
+<figure><img src="/docs-img/bookmarks-symbols.webp" alt="A short Rust file with bookmarks in the margin, end-of-line symbols shown, and OVR in the status bar for overtype mode"><figcaption>Bookmarks in the margin.</figcaption></figure>
+
+<h2>Mark every match</h2>
+<p><b>Search &gt; Mark</b> (<kbd>Ctrl+M</kbd>) opens the Mark tab of the Find dialog. Type what to find, with the same options as Find (match case, whole word, regular expression), and click <b>Mark All</b>. Every match gets the red Find Mark style. Tick <b>Purge for each search</b> to clear earlier marks first, and <b>Bookmark line</b> to bookmark the lines too. <b>Copy Marked Text</b> copies every match.</p>
+
+<h2>Token styles</h2>
+<p>Five colours mark words for as long as you need them, for example to follow several variables through a file.</p>
+<ul>
+<li><b>Search &gt; Style All Occurrences of Token</b> colours every occurrence of the selected word with style 1 to 5.</li>
+<li><b>Search &gt; Style One Token</b> colours only the selection.</li>
+<li><b>Search &gt; Jump Down / Jump Up</b> moves to the next or previous text in a style: <kbd>Ctrl+1</kbd> to <kbd>Ctrl+5</kbd> and <kbd>Ctrl+0</kbd> for the Find Mark style, with <kbd>Shift</kbd> to go up.</li>
+<li><b>Search &gt; Copy Styled Text</b> copies the text of one style or all of them.</li>
+<li><b>Search &gt; Clear Style</b> removes one style or all of them.</li>
+</ul>
+<p>The editor's right-click menu has the same commands. The colours are in <b>Settings &gt; Style Configurator &gt; Global Styles</b>.</p>
+
+<h2>Smart highlighting</h2>
+<p>When you select a word, or double-click it, every other occurrence on screen is highlighted in green. <b>Preferences &gt; Highlighting</b> sets whether it is on, whether it matches case and whole words only, or follows the Find dialog's options, and whether it also highlights in the other view. When a language server runs, the occurrences of the symbol under the caret are highlighted the same way.</p>
+<p>The same page turns on the highlight of the matching HTML or XML tag and its attributes.</p>
+
+<h2>Change history</h2>
+<p>The margin shows which lines you changed since the file was opened: orange for changes not saved yet, green for changes saved. <b>Search &gt; Change History</b> jumps to the next or previous change, or clears the history. The kind of marker is set in <b>Preferences &gt; Margins/Border/Edge &gt; Change History</b>. For changes against git, see <a href="/docs/code/git/">Git</a>.</p>
+
+<h2>Hide lines</h2>
+<p><b>View &gt; Hide Lines</b> (<kbd>Alt+H</kbd>) hides the selected lines. Two arrows in the margin mark the place; click them to show the lines again.</p>
+
+<h2>Find characters in a range</h2>
+<p><b>Search &gt; Find characters in range</b> finds characters by code: non-ASCII characters (128 to 255), ASCII characters (0 to 127), or any range you enter. It is the quick way to find a stray non-ASCII character in a file that should not have one.</p>

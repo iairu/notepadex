@@ -1,0 +1,35 @@
+<!--
+title: Címsor és parancspaletta
+seo: A címsor és a parancspaletta
+description: A parancspalettával (Ctrl+Shift+P) bármely parancsot futtathat, beállítást nyithat meg, sorra vagy szimbólumra ugorhat, dokumentumot válthat.
+-->
+<p>A NotepadEX saját címsort rajzol, bal oldalon a logóval, jobb oldalon az ablakgombokkal, középen pedig a <b>parancspalettával</b>, ahogy a VS Code és a Zed. A paletta billentyűzetről elér minden menüparancsot, minden beállítást és minden megnyitott dokumentumot.</p>
+<figure><img src="/docs-img/title-bar.webp" alt="A NotepadEX címsora bal oldalon a logóval, középen a fájlnevet mutató keresőmezővel, jobb oldalon az ablakgombokkal"><figcaption>A NotepadEX címsora.</figcaption></figure>
+
+<h2 id="palette">A parancspaletta</h2>
+<p>Nyomja meg a <kbd>Ctrl+Shift+P</kbd> billentyűket (macOS-en is, ahol ez a Control billentyű), vagy kattintson a címsor keresőmezőjébe. Az első begépelt karakter választja ki, mit csinál a paletta:</p>
+<table>
+<thead><tr><th>Begépelve</th><th>Mire való</th></tr></thead>
+<tbody>
+<tr><td>(szöveg)</td><td>Váltás egy megnyitott dokumentumra név szerint</td></tr>
+<tr><td><code>&gt;</code></td><td>Parancs futtatása: minden menüelem, mindkét helyi menü, a tálcamenü és a Gépház minden beállítása</td></tr>
+<tr><td><code>:</code></td><td>Ugrás sorra (<kbd>Ctrl+G</kbd>)</td></tr>
+<tr><td><code>@</code></td><td>Ugrás egy szimbólumra a dokumentumban (<a href="/docs/code/outline-and-breadcrumbs/">vázlat</a>)</td></tr>
+<tr><td><code>#</code></td><td>Ugrás egy szimbólumra a projektben (<a href="/docs/code/language-servers/">nyelvi szerver</a> kell hozzá)</td></tr>
+<tr><td><code>/</code></td><td>Egy bővítmény <a href="/docs/extensions/slash-commands/">perjeles parancsának</a> futtatása</td></tr>
+<tr><td><code>!</code></td><td>Egy <a href="/docs/code/tasks/">feladat</a> futtatása</td></tr>
+<tr><td><code>?</code></td><td>Ezeknek a módoknak a listája</td></tr>
+</tbody>
+</table>
+<p>A <kbd>Ctrl+Shift+P</kbd> már begépelt <code>&gt;</code> jellel nyitja meg. A parancsok a menüútvonalukkal együtt jelennek meg, így a <code>&gt;view wrap</code> megtalálja a <b>View: Word wrap</b> parancsot.</p>
+<figure><img src="/docs-img/system-title-bar.webp" alt="A parancspaletta begépelt syn szöveggel, a Syntax Highlighting: Toggle, a View: Synchronize Vertical Scrolling és más egyező parancsok listájával"><figcaption>A <code>syn</code> szövegnek megfelelő parancsok.</figcaption></figure>
+<figure><img src="/docs-img/help-about-palette.webp" alt="A parancspaletta begépelt help: about szöveggel, az About NotepadEX, About Notepad++ és About Zed elemekkel"><figcaption>Minden menüelem ott van, egészen a Névjegy ablakokig.</figcaption></figure>
+<p>A beállítások <b>Preferences: Page: setting</b> formában jelennek meg; ha kiválaszt egyet, a Gépház annál a vezérlőnél nyílik meg. Lásd: <a href="/docs/customize/preferences/#find">Beállítás megkeresése</a>.</p>
+
+<h2 id="title-bar-page">Gépház &gt; Title Bar</h2>
+<figure><img src="/docs-img/prefs-title-bar.webp" alt="A Gépház Title Bar oldala a Use the system's title bar beállítással, valamint a Command Palette alatt a Disable beállítással"><figcaption>Gépház &gt; Title Bar.</figcaption></figure>
+<ul>
+<li><b>Use the system's title bar</b>: a címet, a keretet és a gombokat a Windows, a macOS vagy a linuxos asztali környezete rajzolja a NotepadEX helyett. A paletta ekkor is elérhető a <kbd>Ctrl+Shift+P</kbd> billentyűkkel.</li>
+<li><b>Command Palette: Disable</b>: a <kbd>Ctrl+Shift+P</kbd> és a címsor keresőmezője többé nem nyitja meg a palettát, a <kbd>Ctrl+Shift+P</kbd> pedig visszakerül a Notepad++ <b>Makró &gt; Lejátszás</b> parancsához. A Go to Symbol és a Slash Commands megtartja a listáját, és minden parancs a menükben marad.</li>
+</ul>
+<p>A NotepadEX címsorát húzva mozgathatja az ablakot, dupla kattintással pedig teljes méretűre nagyíthatja; az ablak szélei és sarkai átméretezik. A webalkalmazásban a böngésző füle és címsora veszi át a címsor helyét, a paletta pedig ugyanúgy működik.</p>

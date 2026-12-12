@@ -1,0 +1,43 @@
+title: İndirmeler
+summary: NotepadEX'i Windows, macOS ve Linux için indirin: kurucu, taşınabilir paketler ve SHA-256 özetleri ya da tarayıcıda web uygulaması.
+seotitle: NotepadEX'i Windows, macOS ve Linux için indirin | NotepadEX
+updated: 2026-12-10
+---
+<h1 class="title">İndirmeler</h1>
+<div class="notice">
+  <p class="label">Güncel sürüm: {{version}}</p>
+  <p class="actions">{{buttons}}</p>
+  <p class="small">Taşınabilir paketler, web uygulaması paketi ve SHA-256 özetleri <a href="{{latest}}">v{{version}} sürüm sayfasındadır</a>. İlk derleme henüz kod imzalı ya da noter onaylı değildir; bu yüzden Windows ve macOS onu açmadan önce bir kez sorar.</p>
+</div>
+
+<h2 class="heading">Tüm sürümler</h2>
+{{releases}}
+
+<h2 class="heading">Bir sürüm neler içerir</h2>
+<p>Sürümler, bir sürüm etiketinden GitHub Actions ile derlenir ve <a href="{{repo}}/releases">GitHub sürümler sayfasında</a> yayımlanır. Her sürümün burada, dosyalarını ve değişiklik listesini içeren bir sayfası vardır.</p>
+<div class="table-wrap">
+<table>
+  <thead><tr><th>Dosya</th><th>Nedir</th></tr></thead>
+  <tbody>
+    <tr><td><code>NotepadEX-&lt;version&gt;-x64.msi</code></td><td>64 bit Windows 10 ve sonrası için kurucu. Eski bir sürümün yerini alır ve .md ile .txt dosyalarını NotepadEX ile açabilir.</td></tr>
+    <tr><td><code>NotepadEX-&lt;version&gt;-x64.zip</code></td><td>64 bit Windows 10 ve sonrası için taşınabilir paket. Herhangi bir yere açın ve içindeki programı çalıştırın.</td></tr>
+    <tr><td><code>NotepadEX-&lt;version&gt;-macos-universal.dmg</code>, <code>.zip</code></td><td>Apple silicon ve Intel Mac'ler için macOS uygulaması. Uygulamalar klasörüne sürükleyin.</td></tr>
+    <tr><td><code>notepadex_&lt;version&gt;_amd64.deb</code></td><td>64 bit Debian, Ubuntu ve bunlardan türeyen dağıtımlar için paket.</td></tr>
+    <tr><td><code>NotepadEX-&lt;version&gt;-linux-x64.tar.gz</code></td><td>GTK 3 içeren 64 bit Linux için taşınabilir paket.</td></tr>
+    <tr><td><code>NotepadEX-&lt;version&gt;-web.zip</code></td><td>Kendi sunucunuzda barındırmak için statik dosyalar hâlinde web uygulaması.</td></tr>
+    <tr><td><code>*.sha256</code></td><td>İndirmeyi denetlemek için yukarıdaki her dosyanın SHA-256 özeti.</td></tr>
+    <tr><td>Kaynak kodu</td><td>GitHub'dan zip ve tar.gz olarak etiketlenmiş kaynak.</td></tr>
+  </tbody>
+</table>
+</div>
+<p class="muted small">32 bit x86 ve ARM64 derlemeleri henüz mevcut değildir.</p>
+
+<h2 class="heading" id="web-app">Web uygulaması</h2>
+<p><a href="/app/">NotepadEX web uygulaması</a> aynı programı, hiçbir şey kurmadan tarayıcınızda çalıştırır. Telefon ya da tablette, bir uygulama gibi açmak için onu ana ekrana ekleyin.</p>
+
+<h2 class="heading" id="build-from-source">Kaynaktan derleyin</h2>
+<p>Kararlı <a href="https://rustup.rs/">Rust</a> araç zincirine ihtiyacınız var. Windows'ta ayrıca <code>rustup</code>'ın kurmayı önerdiği MSVC derleme araçları gerekir.</p>
+<pre><code>git clone https://github.com/iairu/notepadex
+cd notepadex
+cargo build --release</code></pre>
+<p>Program <code>target/release/</code> klasörüne yazılır.</p>

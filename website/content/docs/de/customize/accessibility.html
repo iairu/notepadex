@@ -1,0 +1,32 @@
+<!--
+title: Barrierefreiheit und Screenreader
+nav: Barrierefreiheit
+seo: Barrierefreiheit: Screenreader und Tastatur
+description: NotepadEX arbeitet über die Schnittstelle des Systems mit Screenreadern (Sprachausgabe, NVDA, JAWS, VoiceOver, Orca) und ganz per Tastatur.
+-->
+<p>NotepadEX beschreibt sein Fenster für Screenreader über die Barrierefreiheitsschnittstelle des jeweiligen Systems, und alles, was es kann, ist über die Tastatur erreichbar.</p>
+
+<h2 id="screen-readers">Screenreader</h2>
+<div class="os">
+<div data-os="windows" data-label="Windows"><p>NotepadEX spricht UI Automation, das die Sprachausgabe (Narrator), NVDA und JAWS lesen.</p></div><!-- /panel -->
+<div data-os="mac" data-label="macOS"><p>NotepadEX spricht NSAccessibility, das VoiceOver liest.</p></div><!-- /panel -->
+<div data-os="linux" data-label="Linux"><p>NotepadEX spricht AT-SPI, das Orca liest.</p></div><!-- /panel -->
+<div data-os="web" data-label="Web-App"><p>Die Web-App zeichnet auf eine Canvas. Ihre Unterstützung für Screenreader ist eingeschränkter als die des Desktop-Programms; verwenden Sie mit einem Screenreader das Desktop-Programm.</p></div><!-- /panel -->
+</div><!-- /os -->
+<p>Schaltflächen, Kontrollkästchen, Eingabefelder und Menüs beschreiben sich selbst. NotepadEX beschreibt außerdem, was es selbst zeichnet: Text und Cursor des Editors, die Tabs, die Fensterschaltflächen und die Texte der Dialoge. Die Beschreibung wird erst erstellt, wenn ein Screenreader danach fragt, sie kostet also nichts, solange keiner läuft.</p>
+
+<h2 id="keyboard">Tastatur</h2>
+<ul>
+<li>Jeder Menübefehl, jede Einstellung der Optionen und jedes geöffnete Dokument ist über die <a href="/docs/customize/title-bar-and-palette/">Befehlspalette</a> (<kbd>Ctrl+Shift+P</kbd>) erreichbar.</li>
+<li><kbd>Alt</kbd> oder <kbd>F10</kbd> öffnet die Menüleiste, und die unterstrichenen Buchstaben funktionieren wie in Notepad++.</li>
+<li>Jedes Tastenkürzel lässt sich unter <a href="/docs/customize/keyboard-shortcuts/">Tastenkombinationen</a> ändern.</li>
+</ul>
+
+<h2 id="seeing">Den Text sehen</h2>
+<ul>
+<li>Vergrößern Sie den Text mit <kbd>Ctrl</kbd> und dem Mausrad oder über <b>Ansicht &gt; Zoom</b>; <b>Standardgröße</b> stellt ihn zurück.</li>
+<li>Stellen Sie unter <b>Einstellungen &gt; Stil-Konfigurator</b> (Global Styles, Global override) eine größere Schrift ein und auf der Seite <b>Allgemein</b> der Optionen eine größere Dialogschrift.</li>
+<li>Machen Sie den Cursor unter <b>Optionen &gt; Bearbeiten 1</b> breiter, ändern Sie seine Blinkrate und heben Sie die aktuelle Zeile mit einem Hintergrund oder einem Rahmen hervor.</li>
+<li>Wählen Sie unter <a href="/docs/customize/dark-mode-and-styles/">Dunkler Modus</a> den hellen oder dunklen Modus oder eigene kontrastreiche Farben.</li>
+</ul>
+<p>Etwas ist nicht erreichbar oder wird nicht vorgelesen? <a href="{{newissue}}">Eröffnen Sie ein Issue</a>: Probleme mit der Barrierefreiheit sind Fehler.</p>

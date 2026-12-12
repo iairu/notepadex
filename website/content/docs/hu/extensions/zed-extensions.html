@@ -1,0 +1,47 @@
+<!--
+title: Zed-bővítmények
+seo: Zed-bővítmények telepítése a NotepadEX-ben
+description: Zed-bővítmények böngészése és telepítése az Extensions Managerrel: témák, nyelvek, tree-sitter nyelvtanok, nyelvi szerverek, perjeles parancsok és egyebek.
+-->
+<p>A NotepadEX a <a href="https://zed.dev/extensions" rel="noopener">Zed</a> bővítményeit telepíti, ugyanabból a jegyzékből, ugyanabban a formátumban. Amit egy bővítmény hoz, annak nagy része ugyanúgy működik a NotepadEX-ben, mint a Zedben.</p>
+<figure><img src="/docs-img/extensions-manager.webp" alt="Az Extensions Manager Installed füle a Catppuccin, a Dracula és a Ruby bővítménnyel, mindegyik alatt a témáik listájával"><figcaption>Az Extensions Manager.</figcaption></figure>
+
+<h2 id="install">Bővítmény telepítése</h2>
+<ol class="steps" data-howto="Zed-bővítmény telepítése a NotepadEX-ben">
+<li>Válassza az <b>Extensions &gt; Extensions Manager...</b> parancsot.</li>
+<li>Nyissa meg a <b>Browse</b> fület, írjon be egy nevet a <b>Search extensions</b> mezőbe, és nyomja meg az <kbd>Enter</kbd> billentyűt. A mellette lévő legördülő lista (<b>Everything</b>) arra szűkíti a listát, amit egy bővítmény nyújt, például témákra vagy nyelvi szerverekre.</li>
+<li>Kattintson az <b>Install</b> gombra. Az állapotsor jelzi, amikor telepítve van.</li>
+</ol>
+<p>Az <b>Installed</b> fül a bővítményeit sorolja fel, mindegyiknél azzal, amit hoz. Az <b>Update</b> akkor jelenik meg, ha újabb verzió érhető el, a <b>Disable</b>, az <b>Enable</b> és az <b>Uninstall</b> pedig azt teszi, amit a neve mond. A Bővítmények menü Bővítménykezelője ugyanezeket a bővítményeket kezeli a Notepad++ párbeszédablakában.</p>
+
+<h2 id="provides">Mit hozhat egy bővítmény</h2>
+<table>
+<thead><tr><th>Amit nyújt</th><th>A NotepadEX-ben</th></tr></thead>
+<tbody>
+<tr><td>Témák</td><td>Az egész ablakot színezik; válasszon egyet az <a href="/docs/extensions/themes-and-icon-themes/">Extensions &gt; Theme</a> menüben</td></tr>
+<tr><td>Ikontémák</td><td>Fájl- és mappaikonok a fülsávon, a Dokumentumlistában és a Mappa munkaterületként panelen</td></tr>
+<tr><td>Nyelvek</td><td>Fájlnév-végződések, megjegyzésjelek és tabulátorbeállítások, hogy a fájlok felismerhetők legyenek</td></tr>
+<tr><td>Nyelvtanok</td><td>Tree-sitter nyelvtanok, amelyek <a href="/docs/code/syntax-highlighting/">kiemelik</a> a bővítmény nyelveit</td></tr>
+<tr><td>Nyelvi szerverek</td><td>A bővítmény megkeresi vagy letölti őket, és <a href="/docs/code/language-servers/">nyelvi szerverként</a> indulnak</td></tr>
+<tr><td>Perjeles parancsok</td><td>A parancspalettáról futtathatók; lásd: <a href="/docs/extensions/slash-commands/">Perjeles parancsok</a></td></tr>
+<tr><td>Kontextusszerverek</td><td>MCP-szerverek, amelyeket az <a href="/docs/integrations/context-servers/">Extensions &gt; Context Servers</a> menüből indíthat</td></tr>
+<tr><td>Debug adapterek</td><td>A <a href="/docs/code/debugger/">hibakereső</a> használja őket</td></tr>
+<tr><td>Kódrészletek</td><td>Beolvasva és felsorolva az Extensions Managerben, de még nincsenek használatban</td></tr>
+</tbody>
+</table>
+
+<h2 id="menu">Az Extensions menü</h2>
+<ul>
+<li><b>Extensions Manager...</b>: bővítmények böngészése, telepítése és kezelése.</li>
+<li><b>Install Dev Extension...</b>: bővítmény telepítése egy <code>extension.toml</code> fájlt tartalmazó mappából, hogy kipróbálhassa az éppen írtat.</li>
+<li><b>Open Extensions Folder</b> és <b>Reload Extensions</b>.</li>
+<li><b>Extension Settings</b>: megnyitja az <code>extension-settings.json</code> fájlt, ahol a bővítmények nyelvi szerverei és kontextusszerverei a beállításaikat kapják, a Zed formájában.</li>
+<li><b>Slash Commands...</b>, <b>Context Servers...</b>, <b>Theme</b>, <b>Icon Theme</b> és a <b>Debug</b> almenü.</li>
+</ul>
+<div class="os">
+<div data-os="windows" data-label="Windows"><p>A bővítmények a <code>%APPDATA%\NotepadEX\extensions</code> mappába települnek.</p></div><!-- /panel -->
+<div data-os="mac" data-label="macOS"><p>A bővítmények a <code>~/Library/Application Support/NotepadEX/extensions</code> mappába települnek.</p></div><!-- /panel -->
+<div data-os="linux" data-label="Linux"><p>A bővítmények a <code>~/.config/notepadex/extensions</code> mappába települnek.</p></div><!-- /panel -->
+<div data-os="web" data-label="Webalkalmazás"><p>A bővítmények csak az asztali programban érhetők el.</p></div><!-- /panel -->
+</div><!-- /os -->
+<div class="callout warn"><p>Egy bővítmény kódja WebAssembly-homokozóban fut, de az általa indított nyelvi szerverek, kontextusszerverek és hibakeresők közönséges programok a számítógépén. Csak megbízható szerzőktől telepítsen bővítményeket, ahogy a Zedben is tenné.</p></div>

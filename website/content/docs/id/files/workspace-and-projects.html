@@ -1,0 +1,48 @@
+<!--
+title: Folder sebagai Ruang Kerja dan Panel Proyek
+nav: Ruang kerja dan proyek
+seo: Folder sebagai Ruang Kerja dan Panel Proyek
+description: Buka folder sebagai ruang kerja di NotepadEX untuk menelusuri, membuat, mengganti nama, dan menghapus berkas, atau kelompokkan berkas di Panel Proyek.
+-->
+<p>NotepadEX punya dua cara untuk menjaga berkas sebuah proyek tetap di dekat Anda. <b>Folder sebagai Ruang Kerja</b> menampilkan folder di disk sebagai pohon. Ketiga <b>Panel Proyek</b> menampung ruang kerja: daftar berkas yang Anda susun sendiri, di mana pun berkas itu berada.</p>
+<figure><img src="/docs-img/panel-workspace-map.webp" alt="Panel Folder sebagai Ruang Kerja yang menampilkan folder dan berkas sebuah proyek di sebelah kiri editor"><figcaption>Panel Folder sebagai Ruang Kerja.</figcaption></figure>
+
+<h2>Membuka folder sebagai ruang kerja</h2>
+<div class="os">
+<div data-os="windows,mac,linux" data-label="Desktop">
+<ol class="steps" data-howto="Membuka folder sebagai ruang kerja di NotepadEX">
+<li>Pilih <b>Berkas &gt; Buka Folder sebagai Ruang Kerja...</b>, atau jatuhkan folder ke jendela.</li>
+<li>Pilih foldernya. Panel <b>Folder sebagai Ruang Kerja</b> terbuka dengan pohonnya.</li>
+<li>Klik ganda sebuah berkas untuk membukanya. Buka folder lain dengan cara yang sama: masing-masing menjadi akar lain di pohon.</li>
+</ol>
+<p>Dari terminal, <code>notepadex -openFoldersAsWorkspace ~/src/app</code> melakukan hal yang sama. Klik kanan sebuah tab dan pilih <b>Buka di &gt; Buka Folder Terkait sebagai Ruang kerja</b> untuk menambahkan folder berkas itu.</p>
+</div><!-- /panel -->
+<div data-os="web" data-label="Aplikasi web">
+<p>Aplikasi web tidak bisa membaca folder di komputer Anda, jadi Folder sebagai Ruang Kerja tidak tersedia di sana. Buka berkas satu per satu dengan <b>Berkas &gt; Buka...</b>.</p>
+</div><!-- /panel -->
+</div><!-- /os -->
+<p>Apakah folder yang dijatuhkan ke jendela dibuka sebagai ruang kerja atau semua berkasnya dibuka diatur di <b>Pengaturan &gt; Preferensi &gt; Direktori Baku</b>.</p>
+
+<h2>Membuat, mengganti nama, dan menghapus berkas</h2>
+<p>Panel di Notepad++ hanya untuk menelusuri. Di NotepadEX, klik kanan folder atau berkas di pohon untuk:</p>
+<ul>
+<li><b>New File...</b> dan <b>New Folder...</b>, dibuat di dalam folder yang Anda klik;</li>
+<li><b>Ganti Nama...</b> dan <b>Hapus</b> (berkas yang terbuka di tab ikut berganti nama);</li>
+<li><b>Salin jalur</b> dan <b>Salin nama berkas</b>;</li>
+<li><b>Open Terminal Here</b>, yang membuka <a href="/docs/code/terminal/">terminal</a> di folder itu;</li>
+<li><b>Reveal in File Manager</b>, yang menampilkannya di Explorer, Finder, atau pengelola berkas Anda.</li>
+</ul>
+<p>Di repositori git, nama-nama diwarnai menurut <a href="/docs/code/git/">status git</a>-nya, seperti di Zed dan VS Code. Tautan simbolik hanya diikuti bila <b>Preferensi &gt; Lain-lain</b> mengizinkannya.</p>
+
+<h2>Panel Proyek</h2>
+<p><b>Tampilan &gt; Proyek &gt; Panel Proyek 1</b> (2 dan 3 bekerja dengan cara yang sama) membuka panel yang menampung satu berkas ruang kerja dalam format Notepad++, sehingga ruang kerja yang Anda buat di Notepad++ terbuka apa adanya.</p>
+<ul>
+<li>Menu <b>Ruang Kerja</b> di panel berisi <b>Ruang kerja Baru</b>, <b>Buka Ruang Kerja...</b>, <b>Muat ulang Ruang Kerja</b>, <b>Simpan</b>, <b>Simpan Sebagai...</b>, <b>Simpan Salinan Sebagai...</b>, dan <b>Tambahkan Proyek Baru</b>.</li>
+<li>Klik kanan sebuah proyek atau folder di dalamnya untuk <b>Tambah Folder</b>, <b>Tambah Berkas...</b>, <b>Tambah Berkas dari Direktori...</b>, <b>Add Current Document</b>, <b>Ganti Nama</b>, <b>Pindahkan ke Atas</b>, <b>Pindahkan ke Bawah</b>, dan <b>Hapus</b>.</li>
+<li>Folder di dalam proyek hanyalah kelompok: tidak harus sama dengan folder di disk.</li>
+</ul>
+<div class="callout warn"><p>Di Windows, NotepadEX bertanya sebelum membuka berkas ruang kerja di share jaringan (<code>\\server\share</code>), karena membukanya membuat Anda masuk ke server tersebut. Lihat <a href="/docs/files/sessions-and-backup/#network-paths">Jalur jaringan</a>.</p></div>
+
+<h2>Panel lainnya</h2>
+<p>Folder sebagai Ruang Kerja dan Panel Proyek berada di samping <b>Daftar Dokumen</b>, <b>Peta Dokumen</b>, <b>Daftar Fungsi</b>, <b>Riwayat Papan Klip</b>, dan <b>Panel Penyisipan Kode ASCII</b>. Semuanya bisa ditambatkan di sisi mana pun dari jendela atau mengambang; lihat <a href="/docs/files/windows-and-tabs/#panels">Panel</a>.</p>
+<figure><img src="/docs-img/panel-document-list.webp" alt="Panel Daftar Dokumen yang mencantumkan dokumen terbuka beserta nama dan ekstensinya"><figcaption>Panel Daftar Dokumen.</figcaption></figure>

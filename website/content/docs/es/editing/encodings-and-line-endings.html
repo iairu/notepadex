@@ -1,0 +1,34 @@
+<!--
+title: Codificaciones y finales de línea
+seo: Codificaciones y finales de línea (UTF-8, CRLF)
+description: Cómo lee y escribe NotepadEX UTF-8, UTF-8 con BOM, UTF-16 y páginas de códigos antiguas, y cómo ver y convertir los finales de línea de Windows, Unix y Mac.
+-->
+<p>La barra de estado muestra la codificación y el final de línea del documento actual, por ejemplo <b>UTF-8</b> y <b>Windows (CR LF)</b>. NotepadEX conserva ambos tal como los tenía el archivo, a menos que los cambies.</p>
+
+<h2>Codificaciones</h2>
+<p>El menú <b>Codificación</b> tiene dos tipos de entradas, y la diferencia importa:</p>
+<ul>
+<li><b>ANSI, UTF-8, UTF-8-BOM, UTF-16 BE BOM, UTF-16 LE BOM</b> y el submenú <b>Juego de caracteres</b> <i>vuelven a leer el archivo</i> con esa codificación. Úsalos cuando un archivo se abra con caracteres incorrectos, como <code>Ã©</code> en lugar de <code>é</code>.</li>
+<li><b>Convertir a ANSI, Convertir a UTF-8</b> y las demás entradas <b>Convertir a</b> <i>conservan el texto</i> y cambian la codificación con la que se guarda. Úsalas para convertir un archivo a UTF-8.</li>
+</ul>
+<p>El submenú <b>Juego de caracteres</b> enumera las páginas de códigos antiguas por región, como Windows-1250 para Europa central, Windows-1251 para el cirílico, Shift-JIS para el japonés, GB2312 y Big5 para el chino, y las páginas de códigos OEM de DOS.</p>
+<p>Los documentos nuevos usan la codificación definida en <b>Preferencias &gt; Nuevo documento</b>, UTF-8 de forma predeterminada. En la misma página, <b>Aplicar a los archivos ANSI abiertos</b> trata como UTF-8 los archivos sin caracteres especiales.</p>
+<div class="callout"><p>NotepadEX reconoce de forma fiable UTF-8, UTF-16 y los archivos con marca de orden de bytes. Adivinar qué página de códigos antigua usa un archivo viejo es más difícil; si los caracteres se ven mal, elige la correcta en <b>Codificación &gt; Juego de caracteres</b>.</p></div>
+
+<h2>Finales de línea</h2>
+<table>
+<thead><tr><th>Nombre</th><th>Caracteres</th><th>Lo usan</th></tr></thead>
+<tbody>
+<tr><td>Windows (CR LF)</td><td><code>\r\n</code></td><td>Los archivos de Windows</td></tr>
+<tr><td>Unix (LF)</td><td><code>\n</code></td><td>Linux, macOS y la mayor parte del código fuente</td></tr>
+<tr><td>Macintosh (CR)</td><td><code>\r</code></td><td>El Mac OS clásico, anterior a 2001</td></tr>
+</tbody>
+</table>
+<p>Para convertir un documento, usa <b>Editar &gt; Conversión fin de línea</b>. Los documentos nuevos usan el final de línea definido en <b>Preferencias &gt; Nuevo documento</b>.</p>
+<p>Para ver los finales de línea, usa <b>Vista &gt; Mostrar opciones de líneas &gt; Mostrar fin de línea</b>: CR y LF aparecen como pequeñas etiquetas al final de cada línea.</p>
+
+<h2>Archivos con finales de línea mezclados</h2>
+<p>Un archivo puede contener más de un tipo de final de línea, por ejemplo después de copiar texto entre sistemas. <b>Editar &gt; Conversión fin de línea</b> los iguala todos. Busca <code>\r\n</code> o <code>\n</code> en modo <b>Extendido</b> para encontrarlos.</p>
+
+<h2>Archivos grandes</h2>
+<p><b>Preferencias &gt; Rendimiento</b> define un tamaño a partir del cual un archivo se considera grande: NotepadEX desactiva entonces las funciones que cuestan tiempo en archivos grandes, como el resaltado de sintaxis, el resaltado inteligente, la búsqueda de llaves correspondientes y el ajuste de línea, para que un registro de cientos de megabytes se siga abriendo y desplazando con rapidez.</p>

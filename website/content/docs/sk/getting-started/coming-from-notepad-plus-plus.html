@@ -1,0 +1,53 @@
+<!--
+title: Prechod z Notepad++
+seo: Prechod z Notepad++ na NotepadEX
+description: Čo zostáva rovnaké pri prechode z Notepad++ na NotepadEX, čo NotepadEX pridáva, ako preniesť motívy, makrá a UDL a v čom sa líši.
+-->
+<p>NotepadEX vznikol ako port Notepad++ do Rustu: každá položka ponuky, každý dialóg a každá stránka Predvolieb je postavená z vlastných súborov prostriedkov Notepad++, takže ovládacie prvky nájdete tam, kde ich poznáte. Ak poznáte Notepad++, väčšinu NotepadEX už ovládate.</p>
+
+<h2>Čo zostáva rovnaké</h2>
+<ul>
+<li><b>Ponuky a skratky.</b> Súbor, Úpravy, Hľadať, Zobraziť, Kódovanie, Jazyk, Nastavenia, Nástroje, Makro, Spustiť, Doplnky a Okná majú rovnaké položky a rovnaké predvolené klávesy.</li>
+<li><b>Dialógy.</b> Hľadať, Nahradiť, Hľadať v súboroch, Označiť, Stĺpcový editor, Predvoľby, Nastavenie štýlov, Nastavenie klávesových skratiek a dialóg Používateľom definovaný jazyk.</li>
+<li><b>Súbory.</b> <code>config.xml</code>, <code>shortcuts.xml</code>, <code>stylers.xml</code> a motívy, <code>langs.xml</code>, <code>userDefineLangs</code> a súbory relácií majú formát Notepad++.</li>
+<li><b>Jazyky.</b> Všetky jazyky Notepad++ a jeho preklady rozhrania (asi 90).</li>
+<li><b>Príkazový riadok.</b> Každý prepínač Notepad++, napríklad <code>-n</code>, <code>-l</code>, <code>-ro</code>, <code>-multiInst</code> a <code>-settingsDir</code>. Pozrite si <a href="/docs/getting-started/command-line/">Príkazový riadok</a>.</li>
+<li><b>Doplnky.</b> Na Windowse sa načítavajú DLL doplnkov Notepad++ a Správa doplnkov ich inštaluje. Pozrite si <a href="/docs/extensions/notepad-plus-plus-plugins/">Doplnky Notepad++</a>.</li>
+</ul>
+
+<h2>Čo NotepadEX pridáva</h2>
+<table>
+<thead><tr><th>Funkcia</th><th>Kde</th></tr></thead>
+<tbody>
+<tr><td>macOS, Linux a webová aplikácia</td><td><a href="/docs/getting-started/install/">Inštalácia</a>, <a href="/docs/getting-started/web-app/">Webová aplikácia</a></td></tr>
+<tr><td>Paleta príkazov, ktorá nájde aj každé nastavenie</td><td><kbd>Ctrl+Shift+P</kbd>, <a href="/docs/customize/title-bar-and-palette/">Záhlavie a paleta</a></td></tr>
+<tr><td>Jazykové servery: dokončovanie, popis pri ukázaní myšou, prechod na definíciu, premenovanie, diagnostika</td><td><a href="/docs/code/language-servers/">Jazykové servery</a></td></tr>
+<tr><td>Zvýrazňovanie syntaxe a osnovy cez Tree-sitter, navigačná cesta</td><td><a href="/docs/code/syntax-highlighting/">Zvýrazňovanie syntaxe</a>, <a href="/docs/code/outline-and-breadcrumbs/">Osnova a navigačná cesta</a></td></tr>
+<tr><td>Terminál, úlohy a spustiteľné bloky, debugger</td><td><a href="/docs/code/terminal/">Terminál</a>, <a href="/docs/code/tasks/">Úlohy</a>, <a href="/docs/code/debugger/">Debugger</a></td></tr>
+<tr><td>Git na okraji a panel Git</td><td><a href="/docs/code/git/">Git</a></td></tr>
+<tr><td>Porovnanie vedľa seba a lokálna história každého uloženia</td><td><a href="/docs/code/compare/">Porovnanie</a>, <a href="/docs/files/local-history/">Lokálna história</a></td></tr>
+<tr><td>Prehliadač obrázkov, prehliadač PDF a náhľad Markdownu</td><td><a href="/docs/files/image-and-pdf-viewers/">Prehliadače</a>, <a href="/docs/files/markdown-preview/">Náhľad Markdownu</a></td></tr>
+<tr><td>Synchronizácia otvorených dokumentov a relácií cez Dropbox</td><td><a href="/docs/sync/dropbox-sync/">Synchronizácia cez Dropbox</a></td></tr>
+<tr><td>MCP server pre Claude a ďalších AI asistentov</td><td><a href="/docs/integrations/claude-mcp/">Claude a MCP</a></td></tr>
+<tr><td>Rozšírenia pre Zed: motívy, motívy ikon, jazyky, jazykové servery, ladiace adaptéry</td><td><a href="/docs/extensions/zed-extensions/">Rozšírenia pre Zed</a></td></tr>
+<tr><td>Podpora WSL, karty presúvané medzi oknami, panely ukotviteľné kdekoľvek</td><td><a href="/docs/code/wsl/">WSL</a>, <a href="/docs/files/windows-and-tabs/">Okná a karty</a></td></tr>
+</tbody>
+</table>
+
+<h2>Prenesenie nastavení z Notepad++</h2>
+<ol class="steps" data-howto="Presuňte svoje nastavenia z Notepad++ do NotepadEX">
+<li><b>Motívy:</b> <b>Nastavenia &gt; Import &gt; Importovať motívy</b> a vyberte súbor .xml motívu, potom ho zvoľte v <b>Nastavenia &gt; Nastavenie štýlov</b>.</li>
+<li><b>Používateľom definované jazyky:</b> v <b>Jazyk &gt; Používateľom definovaný jazyk &gt; Definovať vlastný jazyk</b> kliknite na <b>Import</b>, alebo skopírujte súbory .xml do priečinka <code>userDefineLangs</code> v priečinku nastavení NotepadEX (<b>Jazyk &gt; Používateľom definovaný jazyk &gt; Otvoriť priečinok Používateľom definovaný jazyk</b>).</li>
+<li><b>Makrá a príkazy Spustiť:</b> skopírujte časti <code>&lt;Macros&gt;</code> a <code>&lt;UserDefinedCommands&gt;</code> zo súboru <code>shortcuts.xml</code> Notepad++ (v <code>%APPDATA%\Notepad++</code>) do súboru <code>shortcuts.xml</code> NotepadEX, keď je NotepadEX zatvorený.</li>
+<li><b>Doplnky (Windows):</b> nainštalujte ich znova cez <b>Doplnky &gt; Správa doplnkov</b> alebo cez <b>Nastavenia &gt; Import &gt; Importovať doplnky</b>.</li>
+</ol>
+
+<h2>V čom sa líši</h2>
+<p>NotepadEX je nový program a niekoľko vecí funguje inak ako v Notepad++:</p>
+<ul>
+<li><b>Regulárne výrazy</b> používajú engine v Ruste namiesto Boostu. Nahrádzanie prijíma formát Boostu (<code>\U</code>, <code>\L</code>, <code>\E</code>, podmienky), no niekoľko vyhľadávacích konštrukcií, ktoré má len Boost, sa líši. Pozrite si <a href="/docs/search/regular-expressions/">Regulárne výrazy</a>.</li>
+<li><b>Tlač</b> otvorí tlačovú stránku vo vašom prehliadači namiesto tlačového dialógu Windowsu. Pozrite si <a href="/docs/files/printing/">Tlač</a>.</li>
+<li><b>Relácie</b> uchovávajú text, pozíciu kurzora, kódovanie a konce riadkov každého dokumentu, ale zatiaľ nie zbalené bloky, záložky ani rozdelené zobrazenie.</li>
+<li><b>Písma sprava doľava a zložité písma</b>, napríklad arabčina a indické písma, sa zatiaľ netvarujú.</li>
+</ul>
+<p><a href="/compare/">Porovnanie funkcií</a> uvádza každý otvorený rozdiel oproti Notepad++ a Zedu aj s jeho stavom.</p>

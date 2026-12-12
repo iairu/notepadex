@@ -1,0 +1,44 @@
+<!--
+title: Synced sessions
+seo: Synced sessions: pick up your windows anywhere
+description: With Dropbox sync on, each NotepadEX window is a session in your Dropbox. Open, merge or delete the sessions of other devices in Synced Sessions.
+-->
+<p>With <a href="/docs/sync/dropbox-sync/">Dropbox sync</a> on, every NotepadEX window is a <b>session</b>: its set of open documents, kept in your Dropbox under the window's own id. Another device can open the same session, merge it into one of its windows, or leave it alone.</p>
+<figure><img src="/docs-img/session-manager.webp" alt="The Synced Sessions window listing sessions from a Mac, a Windows PC and an iPhone, with the documents of each, a preview of one, and Open, Merge into this window and Delete buttons"><figcaption>Settings &gt; Synced Sessions.</figcaption></figure>
+
+<h2 id="what-happens">What happens at launch</h2>
+<div class="os">
+<div data-os="windows,mac,linux" data-label="Desktop">
+<ul>
+<li>When NotepadEX starts, it looks for sessions in your Dropbox that this computer has never had.</li>
+<li>If there is one, it opens in a window of its own. If there are several, the <b>Synced Sessions</b> window opens instead, so you pick what to open.</li>
+<li>The windows you had open last time come back as usual.</li>
+</ul>
+</div><!-- /panel -->
+<div data-os="web" data-label="Web app">
+<ul>
+<li>The web app has one window, as on a phone. When Dropbox is linked and holds sessions, <b>Synced Sessions</b> comes first: continue a session, open another one, merge several, start a new one, or delete some.</li>
+<li>Picking another session replaces the tabs. Tabs whose text is not in Dropbox yet come along as new documents, so nothing is lost.</li>
+</ul>
+</div><!-- /panel -->
+</div><!-- /os -->
+
+<h2 id="manager">The Synced Sessions window</h2>
+<p>Open it any time with <b>Settings &gt; Synced Sessions...</b>. Each row is a session, with the device it was last used on, how long ago, how many tabs and how much text it holds, and its documents. Click a document to see the beginning of its text. A label marks the session of <b>This window</b>, the one <b>Last used here</b>, one <b>Open in another window</b> of this computer, sessions this device has not seen before, and <b>Closed</b> ones.</p>
+<ul>
+<li><b>Open</b> opens the session in a window of its own (in the web app, in place of the current one).</li>
+<li><b>Merge into this window</b> adds its documents to the window you are in, and ends the session.</li>
+<li><b>Delete...</b> removes the session and its documents from Dropbox, after a second click to confirm.</li>
+<li>Tick several sessions to open, merge or delete them at once. <b>Select all</b>, <b>Select closed</b>, <b>Select new</b> and <b>Select none</b> tick them for you, and the filter box finds sessions by device or document name.</li>
+</ul>
+<figure><img src="/docs-img/session-manager-docked.webp" alt="The Synced Sessions list docked as a panel at the right of the editor"><figcaption>Synced Sessions docked as a panel.</figcaption></figure>
+<p>Like the other panels, the list can be docked beside the editor or float; see <a href="/docs/files/windows-and-tabs/#panels">Panels</a>.</p>
+
+<h2 id="closing">Closing windows and sessions</h2>
+<ul>
+<li>Closing the last document of a session ends the session in Dropbox.</li>
+<li>Closing a window while others stay open marks its session <b>Closed</b>. No device opens a closed session on its own again, but you can still open it from Synced Sessions.</li>
+<li>Quitting NotepadEX does not close the sessions: they come back next time.</li>
+<li>Sessions with nothing but empty documents are not listed and are removed from Dropbox.</li>
+</ul>
+<p>Two devices can show the same session at once: what either opens appears on the other.</p>

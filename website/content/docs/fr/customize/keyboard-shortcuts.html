@@ -1,0 +1,43 @@
+<!--
+title: Raccourcis clavier et Gestionnaire de raccourcis
+nav: Raccourcis clavier
+seo: Raccourcis clavier et Gestionnaire de raccourcis
+description: NotepadEX a les raccourcis de Notepad++. Modifiez-les dans le Gestionnaire de raccourcis clavier, macros et touches Scintilla comprises.
+-->
+<p>NotepadEX a les raccourcis clavier de Notepad++ : vos doigts le connaissent déjà. Une seule différence : <kbd>Ctrl+Shift+P</kbd> ouvre la <a href="/docs/customize/title-bar-and-palette/">palette de commandes</a> au lieu de rejouer une macro, sauf si vous désactivez la palette. Chaque raccourci peut être modifié.</p>
+
+<h2 id="mac">Sous macOS</h2>
+<div class="os">
+<div data-os="mac" data-label="macOS"><p>Les raccourcis utilisent la touche <kbd>Control</kbd>, comme l’indiquent les menus (<kbd>Ctrl+S</kbd> enregistre), et non <kbd>Command</kbd> : ce sont donc les mêmes que sous Windows et Linux.</p></div><!-- /panel -->
+<div data-os="windows,linux,web" data-label="Windows, Linux et web"><p>Les raccourcis sont ceux de Notepad++. Dans l’application web, le navigateur garde quelques touches pour lui, comme <kbd>Ctrl+N</kbd>, <kbd>Ctrl+T</kbd> et <kbd>Ctrl+W</kbd> dans certains navigateurs ; pour celles-ci, utilisez le menu ou la palette de commandes.</p></div><!-- /panel -->
+</div><!-- /os -->
+
+<h2 id="common">Raccourcis courants</h2>
+<table>
+<thead><tr><th>Touches</th><th>Commande</th></tr></thead>
+<tbody>
+<tr><td><kbd>Ctrl+Shift+P</kbd></td><td>Palette de commandes</td></tr>
+<tr><td><kbd>Ctrl+N</kbd>, <kbd>Ctrl+O</kbd>, <kbd>Ctrl+S</kbd></td><td>Nouveau, Ouvrir, Enregistrer</td></tr>
+<tr><td><kbd>Ctrl+Tab</kbd></td><td>Document suivant</td></tr>
+<tr><td><kbd>Ctrl+F</kbd>, <kbd>Ctrl+H</kbd>, <kbd>Ctrl+Shift+F</kbd></td><td>Rechercher, Remplacer, Rechercher dans les fichiers</td></tr>
+<tr><td><kbd>F3</kbd>, <kbd>Shift+F3</kbd></td><td>Rechercher le suivant, le précédent</td></tr>
+<tr><td><kbd>Ctrl+G</kbd></td><td>Aller à la ligne</td></tr>
+<tr><td><kbd>Ctrl+D</kbd></td><td>Dupliquer la ligne ou la sélection</td></tr>
+<tr><td><kbd>Ctrl+L</kbd>, <kbd>Ctrl+Shift+L</kbd></td><td>Couper la ligne, supprimer la ligne</td></tr>
+<tr><td><kbd>Ctrl+Shift+Up</kbd>, <kbd>Ctrl+Shift+Down</kbd></td><td>Monter, descendre la ligne</td></tr>
+<tr><td><kbd>Ctrl+Q</kbd></td><td>Commenter / décommenter</td></tr>
+<tr><td><kbd>Ctrl+Space</kbd></td><td>Compléter le mot ou la fonction</td></tr>
+<tr><td><kbd>Ctrl+F2</kbd>, <kbd>F2</kbd></td><td>Mettre/enlever un signet, signet suivant</td></tr>
+<tr><td><kbd>Alt</kbd>+glisser</td><td>Sélection en colonne</td></tr>
+<tr><td><kbd>F11</kbd>, <kbd>F12</kbd></td><td>Plein écran, Mode post-it</td></tr>
+</tbody>
+</table>
+
+<h2 id="mapper">Modifier un raccourci</h2>
+<ol class="steps" data-howto="Modifier un raccourci clavier dans NotepadEX">
+<li>Choisissez <b>Paramètres &gt; Gestionnaire de raccourcis clavier...</b>.</li>
+<li>Choisissez l’onglet : <b>Menu principal</b>, <b>Macros</b>, <b>Exécution</b>, <b>Modules d’extension</b> ou <b>Commandes de Scintilla</b> (les touches propres à l’éditeur). Tapez dans <b>Filter</b> pour trouver une commande.</li>
+<li>Double-cliquez dessus, ou sélectionnez-la et cliquez sur <b>Modifier</b>. Cochez <b>Ctrl</b>, <b>Alt</b> et <b>Shift</b> selon le besoin, choisissez la touche et cliquez sur <b>OK</b>.</li>
+</ol>
+<p>Un raccourci déjà utilisé par une autre commande est signalé comme conflit en bas de la fenêtre. <b>Effacer</b> retire un raccourci, et <b>Supprimer</b> supprime une macro ou une commande d’exécution.</p>
+<p>Les raccourcis sont conservés dans <code>shortcuts.xml</code> du dossier des paramètres, au format de Notepad++ : vous pouvez donc copier les vôtres depuis Notepad++. <b>Exécution &gt; Valider shortcuts.xml</b> vérifie le fichier après une modification à la main.</p>

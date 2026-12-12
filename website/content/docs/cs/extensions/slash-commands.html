@@ -1,0 +1,17 @@
+<!--
+title: Příkazy s lomítkem
+seo: Spouštění příkazů s lomítkem z rozšíření
+description: Spouštějte příkazy s lomítkem z rozšíření Zed v paletě příkazů NotepadEX, s dokončováním jejich argumentů, a nechte jejich výstup vložit na pozici kurzoru.
+-->
+<p>Některá rozšíření Zed přinášejí <b>příkazy s lomítkem</b>: malé příkazy jako <code>/docs</code> nebo <code>/fetch</code>, které vytvářejí text. Zed je spouští pro svého asistenta. NotepadEX je spouští přímo a jejich výstup vkládá do vašeho dokumentu.</p>
+<figure><img src="/docs-img/slash-commands.webp" alt="Paleta příkazů s napsaným /echo al a nabízeným dokončením alpha pro argument"><figcaption>Příkaz s lomítkem s dokončením argumentu.</figcaption></figure>
+
+<h2>Spuštění příkazu s lomítkem</h2>
+<ol class="steps" data-howto="Spuštění příkazu s lomítkem z rozšíření v NotepadEX">
+<li>Stiskněte <kbd>Ctrl+Shift+P</kbd> a nahraďte <code>&gt;</code> znakem <code>/</code>, nebo zvolte <b>Extensions &gt; Slash Commands...</b>. Paleta vypíše příkazy s lomítkem z vašich povolených rozšíření.</li>
+<li>Vyberte jeden, nebo napište jeho název, a pak napište jeho argumenty. Pokud rozšíření nabízí pro argument dokončování, zobrazí se při psaní: vyberte jedno šipkami a klávesou <kbd>Tab</kbd> nebo <kbd>Enter</kbd>.</li>
+<li>Stisknutím <kbd>Enter</kbd> příkaz spustíte. Jeho výstup se vloží na pozici kurzoru jako jeden krok, který lze vrátit.</li>
+</ol>
+<p>Příkaz s lomítkem běží uvnitř kódu WebAssembly daného rozšíření a některé načítají data z internetu. Stavový řádek ukazuje, když nějaký běží.</p>
+<p>Rozšíření s příkazy s lomítkem najdete v <a href="/docs/extensions/zed-extensions/">Extensions Manager</a>: v rozbalovacím seznamu vedle vyhledávacího pole zvolte <b>slash-commands</b>.</p>
+<div class="callout"><p>Příkazy s lomítkem potřebují desktopový program. Ostatní režimy palety popisuje stránka <a href="/docs/customize/title-bar-and-palette/">Titulní lišta a paleta příkazů</a>.</p></div>

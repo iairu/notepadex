@@ -1,0 +1,34 @@
+<!--
+title: Kodowania i znaki końca linii
+seo: Kodowania i znaki końca linii (UTF-8, CRLF)
+description: Jak NotepadEX odczytuje i zapisuje UTF-8, UTF-8 z BOM, UTF-16 i starsze strony kodowe oraz jak wyświetlać i konwertować końce linii Windows, Unix i Mac.
+-->
+<p>Pasek stanu pokazuje kodowanie i znak końca linii bieżącego dokumentu, na przykład <b>UTF-8</b> i <b>Windows (CR LF)</b>. NotepadEX zachowuje oba tak, jak były w pliku, chyba że je zmienisz.</p>
+
+<h2>Kodowania</h2>
+<p>Menu <b>Format</b> zawiera dwa rodzaje poleceń i różnica między nimi jest ważna:</p>
+<ul>
+<li><b>ANSI, UTF-8, UTF-8-BOM, UTF-16 BE BOM, UTF-16 LE BOM</b> i podmenu <b>Zestaw znaków</b> <i>wczytują plik ponownie</i> w danym kodowaniu. Używaj ich, gdy plik otworzył się z błędnymi znakami, na przykład <code>Ã©</code> zamiast <code>é</code>.</li>
+<li><b>Konwertuj na format ANSI, Konwertuj na format UTF-8</b> i inne polecenia <b>Konwertuj na</b> <i>zachowują tekst</i> i zmieniają kodowanie, w którym jest zapisywany. Używaj ich, aby zamienić plik na UTF-8.</li>
+</ul>
+<p>Podmenu <b>Zestaw znaków</b> wymienia starsze strony kodowe według regionów, na przykład Windows-1250 dla Europy Środkowej, Windows-1251 dla cyrylicy, Shift-JIS dla japońskiego, GB2312 i Big5 dla chińskiego oraz strony kodowe OEM z DOS.</p>
+<p>Nowe dokumenty używają kodowania ustawionego w <b>Ustawienia &gt; Nowy dokument</b>, domyślnie UTF-8. Na tej samej stronie opcja <b>Stosuj do otwartych plików ANSI</b> traktuje pliki bez znaków specjalnych jako UTF-8.</p>
+<div class="callout"><p>NotepadEX niezawodnie rozpoznaje UTF-8, UTF-16 i pliki ze znacznikiem kolejności bajtów (BOM). Odgadnięcie, której starszej strony kodowej używa stary plik, jest trudniejsze; jeśli znaki wyglądają źle, wybierz właściwą w <b>Format &gt; Zestaw znaków</b>.</p></div>
+
+<h2>Znaki końca linii</h2>
+<table>
+<thead><tr><th>Nazwa</th><th>Znaki</th><th>Gdzie używane</th></tr></thead>
+<tbody>
+<tr><td>Windows (CR LF)</td><td><code>\r\n</code></td><td>Pliki Windows</td></tr>
+<tr><td>Unix (LF)</td><td><code>\n</code></td><td>Linux, macOS i większość kodu źródłowego</td></tr>
+<tr><td>Macintosh (CR)</td><td><code>\r</code></td><td>Klasyczny Mac OS, sprzed 2001 roku</td></tr>
+</tbody>
+</table>
+<p>Aby przekonwertować dokument, użyj <b>Edycja &gt; Konwersja znaku końca linii</b>. Nowe dokumenty używają znaku końca linii ustawionego w <b>Ustawienia &gt; Nowy dokument</b>.</p>
+<p>Aby zobaczyć znaki końca linii, użyj <b>Widok &gt; Pokaż znaki i symbole &gt; Pokaż znaki końca linii</b>: CR i LF pojawiają się jako małe etykiety na końcu każdej linii.</p>
+
+<h2>Pliki z mieszanymi znakami końca linii</h2>
+<p>Plik może zawierać więcej niż jeden rodzaj znaku końca linii, na przykład po skopiowaniu tekstu między systemami. <b>Edycja &gt; Konwersja znaku końca linii</b> ujednolica je wszystkie. Aby je znaleźć, szukaj <code>\r\n</code> lub <code>\n</code> w trybie <b>Rozszerzony</b>.</p>
+
+<h2>Duże pliki</h2>
+<p><b>Ustawienia &gt; Wydajność</b> określa rozmiar, powyżej którego plik jest uznawany za duży: NotepadEX wyłącza wtedy funkcje, które na dużych plikach zabierają czas, takie jak podświetlanie składni, inteligentne wyróżnianie, dopasowywanie nawiasów i zawijanie wierszy, dzięki czemu nawet log o rozmiarze setek megabajtów otwiera się i przewija szybko.</p>

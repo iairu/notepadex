@@ -1,0 +1,31 @@
+<!--
+title: NotepadEX अपडेट करें
+nav: अपडेट करना
+seo: NotepadEX को नवीनतम संस्करण पर अपडेट करें
+description: NotepadEX नए संस्करण के बारे में कैसे बताता है और Windows, macOS, Linux और वेब ऐप पर इसे कैसे अपडेट करें, अपडेटर प्रॉक्सी और रिलीज़ नोट्स समेत।
+-->
+<p>NotepadEX की नई रिलीज़ तब प्रकाशित होती है जब पर्याप्त काम इकट्ठा हो जाता है, अक्सर हफ़्ते में कई बार। हर रिलीज़ के नोट्स <a href="/downloads/">डाउनलोड पेज</a> पर, <a href="/news/">समाचार</a> में और <a href="{{repo}}/releases">GitHub releases</a> पर होते हैं।</p>
+
+<h2>आपको कैसे पता चलता है</h2>
+<p>NotepadEX शुरू होते समय GitHub से सबसे नई रिलीज़ के बारे में पूछता है। अगर वह आपके संस्करण से नई है, तो स्टेटस बार में <b>A new version of NotepadEX is available</b> दिखता है। <b>? &gt; Update NotepadEX</b> कभी भी जाँच करता है और डाउनलोड का विकल्प देता है।</p>
+<p>शुरू होने पर होने वाली जाँच <b>पसंदगी (Preferences) &gt; विविध (MISC.) &gt; Auto-updater</b> में सेट होती है। अगर आप किसी प्रॉक्सी के पीछे हैं, तो उसे <b>? &gt; Set Updater Proxy</b> में डालें।</p>
+
+<h2>अपडेट इंस्टॉल करें</h2>
+<div class="os">
+<div data-os="windows">
+<p>नई <b>.msi</b> डाउनलोड करें और चलाएँ। यह इंस्टॉल किए गए संस्करण को एक ही स्टेप में बदल देती है और आपकी सेटिंग और सत्र बनाए रखती है। पोर्टेबल बिल्ड के लिए, नए संस्करण को पुराने फ़ोल्डर के ऊपर अनज़िप करें।</p>
+</div><!-- /panel -->
+<div data-os="mac">
+<p>नई <b>.dmg</b> डाउनलोड करें, NotepadEX को Applications में खींचें और <b>Replace</b> चुनें। पहले NotepadEX बंद कर दें।</p>
+</div><!-- /panel -->
+<div data-os="linux">
+<p>.deb के लिए, नया पैकेज डाउनलोड करें और <code>sudo apt install ./notepadex_*_amd64.deb</code> दोबारा चलाएँ। .tar.gz के लिए, नए संस्करण को पुराने फ़ोल्डर के ऊपर अनपैक करें।</p>
+</div><!-- /panel -->
+<div data-os="web">
+<p>वेब ऐप अपने-आप अपडेट होता है: पेज रीलोड करें, या इंस्टॉल किए गए ऐप को बंद करके फिर खोलें। खुले दस्तावेज़ बने रहते हैं।</p>
+</div><!-- /panel -->
+</div><!-- /os -->
+
+<h2>मेरे पास कौन-सा संस्करण है?</h2>
+<p><b>? &gt; About NotepadEX</b> संस्करण दिखाता है। <b>? &gt; डिबग इन्फो (Debug Info)</b> इसके साथ बिटनेस, प्रोग्राम का पाथ, कमांड लाइन और मुख्य सेटिंग भी जोड़ता है, जिन्हें सीधे किसी <a href="{{newissue}}">GitHub issue</a> में पेस्ट किया जा सकता है।</p>
+<figure><img src="/docs-img/about-notepadex.webp" alt="About NotepadEX डायलॉग, जिसमें संस्करण संख्या, होम पेज का लिंक और GNU General Public License का टेक्स्ट दिख रहा है"><figcaption>About डायलॉग।</figcaption></figure>

@@ -1,0 +1,83 @@
+<!--
+title: कमांड लाइन
+seo: कमांड लाइन: notepadex कमांड
+description: टर्मिनल से NotepadEX शुरू करें: फ़ाइलें किसी लाइन पर खोलें, दो फ़ाइलों की तुलना करें, भाषा चुनें, फ़ोल्डर खोलें, और Notepad++ का हर स्विच इस्तेमाल करें।
+-->
+<p>NotepadEX वही कमांड-लाइन स्विच लेता है जो Notepad++ लेता है, साथ में अपने कुछ स्विच भी। <b>? &gt; कमांड लाइन आर्ग्यूमेंट्स</b> प्रोग्राम के अंदर पूरी सूची दिखाता है।</p>
+<figure><img src="/docs-img/cmdline-switches.webp" alt="कमांड लाइन से एक Rust फ़ाइल पर किसी दी गई लाइन पर खोला गया NotepadEX, जिसके टाइटल बार में -titleAdd से जोड़ा गया अतिरिक्त टेक्स्ट दिख रहा है"><figcaption><code>-n15</code> से लाइन 15 पर खोली गई फ़ाइल, और टाइटल बार में <code>-titleAdd</code> का टेक्स्ट।</figcaption></figure>
+
+<h2>notepadex कमांड</h2>
+<div class="os">
+<div data-os="windows">
+<p>इंस्टॉलर <code>C:\Program Files\NotepadEX\bin</code> को सिस्टम के <code>PATH</code> में जोड़ता है, इसलिए <code>notepadex</code> Command Prompt, PowerShell और Windows Terminal में काम करता है (इंस्टॉल करने के बाद नया टर्मिनल खोलें)। यह WSL शेल के अंदर भी काम करता है, जहाँ Linux पाथ आपके लिए Windows पाथ में बदल दिए जाते हैं; देखें <a href="/docs/code/wsl/">WSL</a>।</p>
+<p>पोर्टेबल .zip के साथ, इसके <code>bin</code> फ़ोल्डर को ख़ुद <code>PATH</code> में जोड़ें, या <code>notepadex.exe</code> को उसके पूरे पाथ के साथ चलाएँ।</p>
+</div><!-- /panel -->
+<div data-os="mac">
+<p>ऐप बंडल के अंदर का प्रोग्राम स्विच लेता है। अपने शेल प्रोफ़ाइल में इसके लिए एक छोटा नाम जोड़ें:</p>
+<pre><code>alias notepadex='/Applications/NotepadEX.app/Contents/MacOS/notepadex'</code></pre>
+<p>या हमेशा की तरह ऐप से फ़ाइलें खोलें: <code>open -a NotepadEX file.txt</code>।</p>
+</div><!-- /panel -->
+<div data-os="linux">
+<p>.deb पैकेज <code>/usr/bin/notepadex</code> इंस्टॉल करता है। .tar.gz के साथ, उसके फ़ोल्डर से <code>./notepadex</code> चलाएँ, या उसे अपने <code>PATH</code> के किसी फ़ोल्डर में लिंक करें, जैसे <code>ln -s "$PWD/notepadex" ~/.local/bin/notepadex</code>।</p>
+</div><!-- /panel -->
+<div data-os="web">
+<p>वेब ऐप में कमांड लाइन नहीं है। इंस्टॉल करने के बाद आप अपने कंप्यूटर के <b>Open with</b> मेनू से इसमें फ़ाइलें खोल सकते हैं; देखें <a href="/docs/getting-started/web-app/">वेब ऐप</a>।</p>
+</div><!-- /panel -->
+</div><!-- /os -->
+
+<h2>आम उदाहरण</h2>
+<table>
+<thead><tr><th>कमांड</th><th>यह क्या करता है</th></tr></thead>
+<tbody>
+<tr><td><code>notepadex notes.txt todo.md</code></td><td>फ़ाइलें खोलता है, अगर NotepadEX पहले से चल रहा है तो उसी में</td></tr>
+<tr><td><code>notepadex .</code></td><td>मौजूदा फ़ोल्डर की हर फ़ाइल खोलता है</td></tr>
+<tr><td><code>notepadex -openFoldersAsWorkspace src</code></td><td>फ़ोल्डर को फोल्डर वर्कस्पेस की तरह पैनल में खोलता है</td></tr>
+<tr><td><code>notepadex -n120 -c5 main.rs</code></td><td><code>main.rs</code> को लाइन 120, कॉलम 5 पर खोलता है</td></tr>
+<tr><td><code>notepadex --diff old.json new.json</code></td><td>दोनों फ़ाइलों की आमने-सामने तुलना करता है (<code>-compare</code> भी)</td></tr>
+<tr><td><code>notepadex -lpython script</code></td><td>फ़ाइल को Python हाइलाइटिंग के साथ खोलता है</td></tr>
+<tr><td><code>notepadex -ro -monitor app.log</code></td><td>लॉग को केवल-पढ़ने (read-only) के लिए खोलता है और बढ़ने पर उसे फ़ॉलो करता है</td></tr>
+<tr><td><code>notepadex -multiInst -nosession</code></td><td>सेव किए गए सत्र के बिना एक अलग NotepadEX शुरू करता है</td></tr>
+<tr><td><code>notepadex --new-window</code></td><td>अपने अलग सत्र के साथ एक ख़ाली विंडो खोलता है</td></tr>
+<tr><td><code>notepadex --mcp-stdio</code></td><td>किसी AI असिस्टेंट को NotepadEX के MCP सर्वर से जोड़ता है; देखें <a href="/docs/integrations/claude-mcp/">Claude और MCP</a></td></tr>
+</tbody>
+</table>
+
+<h2>सभी स्विच</h2>
+<table>
+<thead><tr><th>स्विच</th><th>मतलब</th></tr></thead>
+<tbody>
+<tr><td><code>--help</code></td><td>स्विच की सूची दिखाता है</td></tr>
+<tr><td><code>-multiInst</code></td><td>फ़ाइलें चल रहे NotepadEX को देने के बजाय एक और NotepadEX शुरू करता है</td></tr>
+<tr><td><code>-noPlugin</code></td><td>प्लगइन लोड किए बिना शुरू करता है</td></tr>
+<tr><td><code>-l&lt;language&gt;</code></td><td>हाइलाइटिंग के लिए यह भाषा इस्तेमाल करता है, जैसे <code>-lcpp</code> या <code>-lpython</code></td></tr>
+<tr><td><code>-udl="name"</code></td><td>कोई User Defined Language इस्तेमाल करता है</td></tr>
+<tr><td><code>-L&lt;code&gt;</code></td><td>इंटरफ़ेस इस भाषा में दिखाता है, जैसे <code>-Lfr</code></td></tr>
+<tr><td><code>-n&lt;line&gt;</code>, <code>-c&lt;column&gt;</code>, <code>-p&lt;position&gt;</code></td><td>इस लाइन, कॉलम या बाइट पोज़िशन पर जाता है</td></tr>
+<tr><td><code>-x&lt;left&gt;</code>, <code>-y&lt;top&gt;</code></td><td>विंडो को स्क्रीन पर किसी जगह रखता है</td></tr>
+<tr><td><code>-monitor</code></td><td>फ़ाइलों को मॉनिटरिंग (tail -f) चालू करके खोलता है</td></tr>
+<tr><td><code>-nosession</code></td><td>सत्र को न पढ़ता है, न लिखता है</td></tr>
+<tr><td><code>-notabbar</code></td><td>टैब बार छिपाता है</td></tr>
+<tr><td><code>-ro</code></td><td>फ़ाइलों को केवल-पढ़ने के लिए खोलता है</td></tr>
+<tr><td><code>-fullReadOnly</code>, <code>-fullReadOnlySavingForbidden</code></td><td>हर फ़ाइल को केवल-पढ़ने के लिए खोलता है; दूसरा स्विच सेव करना भी रोकता है</td></tr>
+<tr><td><code>-systemtray</code></td><td>सिस्टम ट्रे में शुरू होता है</td></tr>
+<tr><td><code>-loadingTime</code></td><td>दिखाता है कि शुरू होने में कितना समय लगा</td></tr>
+<tr><td><code>-alwaysOnTop</code></td><td>विंडो को बाकी विंडो के ऊपर रखता है</td></tr>
+<tr><td><code>-openSession</code></td><td>फ़ाइल को सत्र फ़ाइल मानता है और उसके दस्तावेज़ खोलता है</td></tr>
+<tr><td><code>-r</code></td><td><code>*.txt</code> जैसे वाइल्डकार्ड को सबफ़ोल्डरों में भी मिलाता है</td></tr>
+<tr><td><code>-qn="name"</code>, <code>-qt="text"</code>, <code>-qf="file"</code>, <code>-qSpeed1|2|3</code></td><td>घोस्ट टाइपिंग: कोई ईस्टर एग, टेक्स्ट या फ़ाइल की सामग्री टाइप करता है</td></tr>
+<tr><td><code>-quickPrint</code></td><td>फ़ाइल प्रिंट करता है और बंद हो जाता है</td></tr>
+<tr><td><code>-settingsDir="folder"</code></td><td>इस रन की हर सेटिंग फ़ाइल उस फ़ोल्डर में रखता है</td></tr>
+<tr><td><code>-openFoldersAsWorkspace</code></td><td>फ़ोल्डरों को फोल्डर वर्कस्पेस की तरह पैनल में खोलता है</td></tr>
+<tr><td><code>-titleAdd="text"</code></td><td>टाइटल बार में टेक्स्ट जोड़ता है</td></tr>
+<tr><td><code>-pluginMessage="text"</code></td><td>टेक्स्ट को प्लगइन तक पहुँचाता है</td></tr>
+<tr><td><code>-z</code></td><td>अगले आर्ग्यूमेंट को अनदेखा करता है (Windows Notepad की जगह लेने के लिए)</td></tr>
+<tr><td><code>-notepadStyleCmdline</code></td><td>लाइन के बाकी हिस्से को एक फ़ाइल नाम के रूप में पढ़ता है, जैसे Notepad करता है</td></tr>
+<tr><td><code>--diff old new</code>, <code>-compare old new</code></td><td><code>new</code> को <code>old</code> से तुलना करके खोलता है (NotepadEX)</td></tr>
+<tr><td><code>--session id</code></td><td>इस id वाला सहेजा गया सत्र खोलता है (NotepadEX)</td></tr>
+<tr><td><code>--new-window</code></td><td>अपने अलग सत्र के साथ एक ख़ाली विंडो खोलता है (NotepadEX)</td></tr>
+<tr><td><code>--mcp-stdio</code></td><td>AI असिस्टेंट के लिए MCP ब्रिज के रूप में चलता है (NotepadEX)</td></tr>
+</tbody>
+</table>
+
+<h2>एक समय में एक NotepadEX</h2>
+<p>दूसरा <code>notepadex</code> अपनी फ़ाइलें चल रही विंडो को सौंपकर बंद हो जाता है, इसलिए फ़ाइलें हमेशा आपकी मौजूदा विंडो में टैब के रूप में खुलती हैं। इसके बजाय अलग NotepadEX शुरू करने के लिए <code>-multiInst</code> जोड़ें; अपने अलग सत्र के साथ दूसरी विंडो खोलने के लिए <code>--new-window</code> इस्तेमाल करें।</p>

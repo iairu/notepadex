@@ -1,0 +1,45 @@
+<!--
+title: Sesi, jepretan, dan cadangan
+nav: Sesi dan cadangan
+seo: Sesi, jepretan sesi, dan cadangan
+description: Cara NotepadEX membuka kembali berkas dan menjaga perubahan belum disimpan, menyimpan berkas sesi, dan membuat salinan .bak sebelum berkas ditimpa.
+-->
+<p>Tutup NotepadEX dengan selusin tab terbuka, sebagian tidak pernah disimpan, dan semuanya terbuka lagi lain kali, dengan kursor di tempat Anda meninggalkannya. Halaman ini menjelaskan pengaturan di baliknya, di <b>Pengaturan &gt; Preferensi &gt; Pencadangan</b>, dan berkas sesi yang bisa Anda simpan dan muat sendiri.</p>
+
+<figure><img src="/docs-img/prefs-backup.webp" alt="Halaman Pencadangan di Preferensi dengan Ingat sesi saat ini, Aktifkan jepret sesi dan pencadangan berkala setiap 7 detik, jalur cadangan, dan Cadangkan saat disimpan"><figcaption>Preferensi &gt; Pencadangan.</figcaption></figure>
+
+<h2 id="remember">Mengingat sesi</h2>
+<p><b>Ingat sesi saat ini untuk peluncuran berikutnya</b> (aktif secara bawaan) membuka kembali berkas yang terbuka saat Anda menutup NotepadEX, dalam urutan yang sama, dengan pengodean, akhir baris, dan posisi kursornya.</p>
+<p><b>Remember inaccessible files from past session</b> mempertahankan tab untuk berkas yang hilang saat program dimulai, misalnya di drive yang tidak tercolok, alih-alih membuangnya.</p>
+<p>Untuk sekali memulai tanpa sesi terakhir, jalankan <code>notepadex -nosession</code>.</p>
+
+<h2 id="snapshot">Jepretan sesi dan pencadangan berkala</h2>
+<p>Dengan <b>Aktifkan jepret sesi dan pencadangan berkala</b> menyala (bawaan), NotepadEX juga menyimpan perubahan yang belum disimpan, serta dokumen yang sama sekali belum pernah disimpan, setiap beberapa detik (7 secara bawaan, diatur di samping kotak centang). Keluar dari program pun tidak menanyakan apakah akan menyimpan: semuanya kembali seperti semula, tetap belum disimpan, bahkan setelah crash atau listrik padam.</p>
+<div class="os">
+<div data-os="windows" data-label="Windows"><p>Jepretan disimpan di <code>%APPDATA%\NotepadEX\sessions\</code>, ditampilkan sebagai hanya-baca di <b>Jalur cadangan</b>.</p></div><!-- /panel -->
+<div data-os="mac" data-label="macOS"><p>Jepretan disimpan di <code>~/Library/Application Support/NotepadEX/sessions/</code>, ditampilkan sebagai hanya-baca di <b>Jalur cadangan</b>.</p></div><!-- /panel -->
+<div data-os="linux" data-label="Linux"><p>Jepretan disimpan di <code>~/.config/notepadex/sessions/</code>, ditampilkan sebagai hanya-baca di <b>Jalur cadangan</b>.</p></div><!-- /panel -->
+<div data-os="web" data-label="Aplikasi web"><p>Aplikasi web selalu bekerja dengan cara ini: tab dan teks yang belum disimpan disimpan di penyimpanan peramban untuk situs ini. Menghapus data situs di peramban akan menghapusnya.</p></div><!-- /panel -->
+</div><!-- /os -->
+<p>Matikan jepretan dan NotepadEX kembali berperilaku seperti editor klasik: ia menanyakan setiap dokumen yang belum disimpan saat Anda menutupnya.</p>
+
+<h2 id="session-files">Menyimpan dan memuat berkas sesi</h2>
+<p>Berkas sesi mencantumkan sekumpulan berkas yang terbuka, sehingga Anda bisa berpindah antarproyek secara utuh. <b>Berkas &gt; Simpan Sesi...</b> menulis tab yang terbuka ke sebuah berkas, dan <b>Berkas &gt; Muat Sesi...</b> membuka berkas-berkas dari sebuah sesi. Formatnya sama dengan Notepad++, jadi sesi dari Notepad++ juga bisa dimuat.</p>
+<p>Untuk memulai dengan berkas sesi, berikan dengan <code>-openSession</code>: <code>notepadex -openSession work.session</code>. Untuk membawa tab yang terbuka ke komputer lain, gunakan <a href="/docs/sync/synced-sessions/">sesi tersinkron</a>.</p>
+
+<h2 id="backup-on-save">Cadangkan saat disimpan</h2>
+<p><b>Cadangkan saat disimpan</b> menyalin berkas tepat sebelum Simpan menimpanya:</p>
+<table>
+<thead><tr><th>Pilihan</th><th>Salinannya</th></tr></thead>
+<tbody>
+<tr><td>Tidak ada</td><td>Tidak ada salinan (bawaan)</td></tr>
+<tr><td>Cadangan sederhana</td><td><code>name.bak</code> di samping berkas, diganti setiap kali disimpan</td></tr>
+<tr><td>Cadangan terperinci</td><td><code>nppBackup/name.YYYY-MM-DD_HHMMSS.bak</code> di samping berkas, satu yang baru untuk setiap penyimpanan</td></tr>
+</tbody>
+</table>
+<p>Centang <b>Direktori Cadangan Kustom</b> dan pilih folder untuk menyimpan salinannya di sana. Untuk riwayat simpanan yang bisa Anda telusuri dan bandingkan, <a href="/docs/files/local-history/">riwayat lokal</a> biasanya lebih praktis.</p>
+
+<h2 id="network-paths">Jalur jaringan</h2>
+<p>Di Windows, membuka berkas di share jaringan (<code>\\server\share\...</code>) membuat Windows masuk ke server tersebut dengan akun Anda, yang bisa membocorkan kredensial Anda ke server yang tidak Anda percayai. Karena itu, seperti Notepad++, NotepadEX bertanya lewat <b>Network Path Warning</b> sebelum membuka berkas seperti itu dengan sendirinya: dari sesi terakhir saat program dimulai, dari <b>Berkas &gt; Muat Sesi</b>, dari ruang kerja Panel Proyek, atau dari tautan <code>file://</code>. Berkas yang Anda buka sendiri lewat <b>Berkas &gt; Buka</b> atau dari baris perintah terbuka tanpa bertanya.</p>
+<figure><img src="/docs-img/network-path-warning.webp" alt="Dialog Network Path Warning yang menanyakan apakah akan memuat berkas dari share jaringan"><figcaption>Network Path Warning.</figcaption></figure>
+<p>Jawaban Anda, termasuk server yang selalu Anda izinkan, disimpan di <code>serverWhiteList.xml</code> di folder pengaturan.</p>

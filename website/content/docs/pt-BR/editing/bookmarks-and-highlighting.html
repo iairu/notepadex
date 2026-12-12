@@ -1,0 +1,47 @@
+<!--
+title: Marcadores, marcas e destaque
+nav: Marcadores e destaque
+seo: Marcadores, marcas e destaque inteligente
+description: Marque linhas e ocorrências no NotepadEX, colora palavras com cinco estilos, veja o destaque inteligente e o histórico de alterações.
+-->
+<p>O NotepadEX tem várias maneiras de fazer lugares de um documento se destacarem: marcadores em linhas, marcas coloridas no texto, o destaque automático da palavra sob o cursor e o histórico de alterações na margem.</p>
+
+<h2>Marcadores</h2>
+<p>Um marcador é um sinal azul na margem para o qual você pode pular.</p>
+<table>
+<thead><tr><th>Para</th><th>Use</th></tr></thead>
+<tbody>
+<tr><td>Definir ou remover um marcador</td><td><kbd>Ctrl+F2</kbd>, ou clique na margem dos marcadores</td></tr>
+<tr><td>Marcador seguinte / anterior</td><td><kbd>F2</kbd> / <kbd>Shift+F2</kbd></td></tr>
+<tr><td>Marcar todas as linhas que correspondem</td><td><b>Localizar &gt; Marcar</b> com <b>Marcar linha</b> selecionado</td></tr>
+</tbody>
+</table>
+<p><b>Localizar &gt; Marcadores</b> também atua sobre todas as linhas marcadas de uma vez: limpar todos os marcadores, recortar, copiar ou apagar as linhas marcadas, colar sobre elas, apagar todas as linhas que <i>não</i> estão marcadas ou inverter os marcadores. Junto com Marcar, é um jeito rápido de manter ou excluir todas as linhas que contêm algo.</p>
+<figure><img src="/docs-img/bookmarks-symbols.webp" alt="Um arquivo Rust curto com marcadores na margem, símbolos de fim de linha visíveis e OVR na barra de status para o modo de sobrescrita"><figcaption>Marcadores na margem.</figcaption></figure>
+
+<h2>Marcar todas as ocorrências</h2>
+<p><b>Localizar &gt; Marcar</b> (<kbd>Ctrl+M</kbd>) abre a aba Marcar da caixa de diálogo Localizar. Digite o que procurar, com as mesmas opções de Localizar (diferenciar maiúsculas, palavra inteira, expressão regular), e clique em <b>Localizar todos</b>. Cada ocorrência recebe o estilo vermelho de marca da pesquisa. Marque <b>Limpar marcadores</b> para apagar as marcas anteriores antes, e <b>Marcar linha</b> para também pôr marcadores nas linhas. <b>Copiar texto marcado</b> copia todas as ocorrências.</p>
+
+<h2>Estilos de token</h2>
+<p>Cinco cores marcam palavras pelo tempo que você precisar, por exemplo para acompanhar várias variáveis ao longo de um arquivo.</p>
+<ul>
+<li><b>Localizar &gt; Marcar todos</b> colore todas as ocorrências da palavra selecionada com o estilo 1 a 5.</li>
+<li><b>Localizar &gt; Marcar um</b> colore só a seleção.</li>
+<li><b>Localizar &gt; Saltar abaixo / Saltar acima</b> vai para o texto seguinte ou anterior em um estilo: <kbd>Ctrl+1</kbd> a <kbd>Ctrl+5</kbd> e <kbd>Ctrl+0</kbd> para o estilo de marca da pesquisa, com <kbd>Shift</kbd> para subir.</li>
+<li><b>Localizar &gt; Copiar texto estilizado</b> copia o texto de um estilo ou de todos.</li>
+<li><b>Localizar &gt; Desmarcar todos</b> remove um estilo ou todos.</li>
+</ul>
+<p>O menu de contexto do editor tem os mesmos comandos. As cores ficam em <b>Configurações &gt; Configurador de estilos &gt; Global Styles</b>.</p>
+
+<h2>Destaque inteligente</h2>
+<p>Quando você seleciona uma palavra, ou clica duas vezes nela, todas as outras ocorrências na tela são destacadas em verde. <b>Preferências &gt; Destaque</b> define se ele está ativado, se diferencia maiúsculas e só considera palavras inteiras ou segue as opções da caixa de diálogo Localizar, e se também destaca na outra visualização. Quando um servidor de linguagem está rodando, as ocorrências do símbolo sob o cursor são destacadas do mesmo jeito.</p>
+<p>A mesma página ativa o destaque da tag HTML ou XML correspondente e de seus atributos.</p>
+
+<h2>Histórico de alterações</h2>
+<p>A margem mostra quais linhas você alterou desde que o arquivo foi aberto: laranja para alterações ainda não salvas, verde para alterações salvas. <b>Localizar &gt; Histórico de Alterações</b> pula para a alteração seguinte ou anterior, ou limpa o histórico. O tipo de marcador é definido em <b>Preferências &gt; Margens e borda &gt; Histórico de Alterações</b>. Para alterações em relação ao git, veja <a href="/docs/code/git/">Git</a>.</p>
+
+<h2>Ocultar linhas</h2>
+<p><b>Visualizar &gt; Ocultar linhas</b> (<kbd>Alt+H</kbd>) oculta as linhas selecionadas. Duas setas na margem marcam o lugar; clique nelas para mostrar as linhas de novo.</p>
+
+<h2>Localizar caracteres em um intervalo</h2>
+<p><b>Localizar &gt; Localizar caracteres em um intervalo</b> encontra caracteres pelo código: caracteres não ASCII (128 a 255), caracteres ASCII (0 a 127) ou qualquer intervalo que você informar. É o jeito rápido de achar um caractere não ASCII perdido em um arquivo que não deveria ter nenhum.</p>

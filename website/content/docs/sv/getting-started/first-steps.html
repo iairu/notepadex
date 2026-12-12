@@ -1,0 +1,61 @@
+<!--
+title: Första stegen
+seo: Första stegen: fönstret, filer och flikar
+description: En rundtur i NotepadEX-fönstret: menyer, verktygsfält, flikar, marginaler och statusfält, att öppna och spara filer, och hur osparat arbete behålls.
+-->
+<p>Den här sidan är en kort rundtur i NotepadEX för dig som öppnar programmet för första gången. Om du har använt Notepad++ finns nästan allt där du väntar dig, och <a href="/docs/getting-started/coming-from-notepad-plus-plus/">Från Notepad++</a> listar skillnaderna.</p>
+
+<h2>Fönstret</h2>
+<figure><img src="/docs-img/panels.webp" alt="NotepadEX med panelen Mapp som arbetsyta till vänster, två dokument i flikar, Dokumentvy och Funktionslista till höger och statusfältet längst ner"><figcaption>NotepadEX-fönstret med paneler dockade på båda sidor.</figcaption></figure>
+<table>
+<thead><tr><th>Del</th><th>Vad den gör</th></tr></thead>
+<tbody>
+<tr><td>Namnlist</td><td>Filnamnet och sökvägen, fönsterknapparna och, i mitten, sökrutan för <a href="/docs/customize/title-bar-and-palette/">kommandopaletten</a> (<kbd>Ctrl+Shift+P</kbd>).</td></tr>
+<tr><td>Menyrad</td><td>Arkiv, Redigera, Sök, Visa, Kodning, Språk, Inställningar, Verktyg, Makro, Kör, Insticksprogram, Extensions, Fönster och <b>?</b> (hjälp). Tryck på <kbd>Alt</kbd> eller <kbd>F10</kbd> för att nå den från tangentbordet.</td></tr>
+<tr><td>Verktygsfält</td><td>De vanligaste kommandona som ikoner. Storlek, ikonuppsättning och färg finns i <b>Inställningar &gt; Verktygsfält</b>.</td></tr>
+<tr><td>Flikfält</td><td>En flik per öppet dokument. En röd diskettikon markerar osparade ändringar. Högerklicka på en flik för att få fram dess <a href="/docs/files/windows-and-tabs/">flikmeny</a>.</td></tr>
+<tr><td>Redigerare</td><td>Texten, med marginaler för radnummer, bokmärken, git-ändringar, brytpunkter och gruppering.</td></tr>
+<tr><td>Paneler</td><td>Mapp som arbetsyta, Dokumentlista, Funktionslista, Dokumentvy, Git, Terminal, sökresultat med mera. De dockas på valfri sida eller flyter fritt. Se <a href="/docs/files/workspace-and-projects/">Arbetsyta och projekt</a>.</td></tr>
+<tr><td>Statusfält</td><td>Språket, språkservern, längd och antal rader, markörens position, radslutet, kodningen och INS/OVR.</td></tr>
+</tbody>
+</table>
+
+<h2>Öppna, spara och stäng</h2>
+<table>
+<thead><tr><th>För att</th><th>Använd</th></tr></thead>
+<tbody>
+<tr><td>Skapa ett nytt dokument</td><td><b>Arkiv &gt; Nytt</b>, <kbd>Ctrl+N</kbd>, eller dubbelklicka på den tomma delen av flikfältet</td></tr>
+<tr><td>Öppna filer</td><td><b>Arkiv &gt; Öppna</b>, <kbd>Ctrl+O</kbd>, eller släpp filer på fönstret</td></tr>
+<tr><td>Öppna en mapp</td><td><b>Arkiv &gt; Öppna mapp som arbetsyta</b>, eller släpp en mapp på fönstret</td></tr>
+<tr><td>Spara</td><td><b>Arkiv &gt; Spara</b>, <kbd>Ctrl+S</kbd>; <b>Spara som</b> <kbd>Ctrl+Alt+S</kbd>; <b>Spara alla</b> <kbd>Ctrl+Shift+S</kbd></td></tr>
+<tr><td>Stänga</td><td><b>Arkiv &gt; Stäng</b>, <kbd>Ctrl+W</kbd>, eller × på fliken; <b>Stäng alla</b> <kbd>Ctrl+Shift+W</kbd></td></tr>
+<tr><td>Öppna den senast stängda fliken igen</td><td><kbd>Ctrl+Shift+T</kbd></td></tr>
+<tr><td>Läsa in från disk igen</td><td><b>Arkiv &gt; Återställ från disk</b>, <kbd>Ctrl+R</kbd></td></tr>
+<tr><td>Öppna en nyligen använd fil</td><td>Listan längst ner i menyn Arkiv (<b>Inställningar &gt; Senast öppnade filer</b> anger hur många)</td></tr>
+</tbody>
+</table>
+<div class="os">
+<div data-os="windows,mac,linux" data-label="Skrivbord">
+<p>Filer läses från och sparas till disken direkt. När ett annat program ändrar en öppen fil frågar NotepadEX om den ska läsas in igen (<b>Inställningar &gt; Övrigt</b> kan låta den läsas in tyst).</p>
+</div><!-- /panel -->
+<div data-os="web">
+<p>En webbläsare kan inte spara i dina mappar. <b>Arkiv &gt; Öppna</b> visar webbläsarens filväljare och läser in filerna i appen, och <b>Spara</b> lämnar tillbaka filen som en nedladdning. I en hemskärmsapp på iPhone eller iPad öppnar Spara delningsbladet, där <b>Spara i Filer</b> lägger filen i en mapp. Själva de öppna dokumenten sparas i webbläsaren mellan besöken.</p>
+</div><!-- /panel -->
+</div><!-- /os -->
+
+<h2>Ditt arbete finns kvar mellan starterna</h2>
+<p>När du avslutar NotepadEX får du ingen fråga om osparade ändringar. Varje öppet dokument, sparat eller inte, kommer tillbaka vid nästa start med sin markörposition och kodning, på samma sätt som ögonblicksbilden av sessionen fungerar i Notepad++. Osparad text finns i sessionen, inte i dina filer, tills du sparar. Om du hellre vill få frågan stänger du av <b>Ta ögonblicksbilder av sessioner och säkerhetskopiera regelbundet</b> i <b>Inställningar &gt; Säkerhetskopiering</b>. Se <a href="/docs/files/sessions-and-backup/">Sessioner och säkerhetskopiering</a>.</p>
+
+<h2>Hitta allt med kommandopaletten</h2>
+<p>Tryck på <kbd>Ctrl+Shift+P</kbd> eller klicka på sökrutan i namnlisten. Skriv en del av ett kommando, som <code>upper</code> för <b>Ändra skiftläge till VERSALER</b>, eller en del av en inställning, som <code>blink</code>, och tryck på <kbd>Enter</kbd>. Utan <code>&gt;</code> växlar paletten mellan öppna dokument; <code>:</code> går till en rad, <code>@</code> till en symbol i dokumentet och <code>?</code> listar alla lägen.</p>
+<figure><img src="/docs-img/command-palette.webp" alt="Kommandopaletten i namnlisten som filtrerar kommandon medan du skriver conv up, med Edit: Convert Case to UPPERCASE markerat"><figcaption>Paletten kör vilket menykommando som helst efter namn och visar dess kortkommando.</figcaption></figure>
+
+<h2>Kortkommandon på en Mac</h2>
+<p>Menyerna och Kortkommandon visar kortkommandon med <kbd>Ctrl</kbd>, som på Windows och Linux. På en Mac använder de kortkommandona Control-tangenten. Urklipp följer också Mac-vanan: <kbd>⌘C</kbd>, <kbd>⌘X</kbd> och <kbd>⌘V</kbd> kopierar, klipper ut och klistrar in. Ändra valfritt kortkommando i <a href="/docs/customize/keyboard-shortcuts/">Inställningar &gt; Kortkommandon</a>.</p>
+
+<h2>Nästa steg</h2>
+<ul>
+<li>Välj ett utseende i <a href="/docs/customize/dark-mode-and-styles/">Mörkt läge och stilar</a>.</li>
+<li>Lär dig <a href="/docs/editing/multiple-cursors/">flera markörer</a> och <a href="/docs/search/find-and-replace/">sök och ersätt</a>.</li>
+<li>Öppna en projektmapp och slå på <a href="/docs/code/language-servers/">språkservrar</a>.</li>
+</ul>

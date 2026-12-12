@@ -1,0 +1,66 @@
+<!--
+title: Radoperationer och textverktyg
+nav: Radoperationer
+seo: Sortera, duplicera och sammanfoga rader
+description: Textverktygen i menyn Redigera: sortera rader och ta bort dubbletter, flytta och sammanfoga rader, ändra skiftläge, kommentera och skapa hashvärden.
+-->
+<p>Menyn Redigera innehåller verktygen som ändrar text i stora mängder. De flesta arbetar med de markerade raderna, eller med hela dokumentet när inget är markerat. Varje ändring är ett steg för <b>Ångra</b> (<kbd>Ctrl+Z</kbd>).</p>
+
+<h2>Radoperationer</h2>
+<p><b>Redigera &gt; Radoperationer</b>:</p>
+<table>
+<thead><tr><th>Kommando</th><th>Tangenter</th><th>Vad det gör</th></tr></thead>
+<tbody>
+<tr><td>Duplicera aktuell rad</td><td><kbd>Ctrl+D</kbd></td><td>Kopierar raden, eller markeringen, under sig själv</td></tr>
+<tr><td>Flytta aktuell rad uppåt / nedåt</td><td><kbd>Ctrl+Shift+Up</kbd> / <kbd>Down</kbd></td><td>Flyttar raden eller de markerade raderna</td></tr>
+<tr><td>Dela rader</td><td><kbd>Ctrl+I</kbd></td><td>Bryter de markerade raderna vid kantlinjen som är inställd i <b>Inställningar &gt; Marginaler/kantlinjer</b></td></tr>
+<tr><td>Sammanfoga rader</td><td><kbd>Ctrl+J</kbd></td><td>Slår ihop de markerade raderna till en</td></tr>
+<tr><td>Infoga tom rad ovanför / under aktuell</td><td><kbd>Ctrl+Alt+Enter</kbd> / <kbd>Ctrl+Alt+Shift+Enter</kbd></td><td>Lägger till en tom rad utan att flytta text</td></tr>
+<tr><td>Ta bort duplicerade rader</td><td></td><td>Behåller den första av varje rad som förekommer flera gånger</td></tr>
+<tr><td>Ta bort efterföljande dubbletter av rader</td><td></td><td>Tar bort upprepningar som följer direkt efter varandra</td></tr>
+<tr><td>Ta bort tomma rader</td><td></td><td>Finns också i en variant för rader som bara innehåller blanksteg och tabbar</td></tr>
+<tr><td>Omvänd radordning, Kasta om radordning slumpartat</td><td></td><td>Vänder raderna upp och ner, eller blandar dem</td></tr>
+<tr><td>Sortera rader</td><td></td><td>Stigande eller fallande: lexikografiskt, utan hänsyn till skiftläge, enligt nationella inställningar, som heltal, som decimaltal med komma eller punkt, eller efter längd</td></tr>
+</tbody>
+</table>
+<p>Med en kolumnmarkering sorterar sorteringskommandona raderna efter texten inuti kolumnen.</p>
+
+<h2>Skiftläge</h2>
+<p><b>Redigera &gt; Ändra skiftläge</b>: VERSALER (<kbd>Ctrl+Shift+U</kbd>), gemener (<kbd>Ctrl+U</kbd>), Inledande Versal (<kbd>Alt+U</kbd>), Meningsversal (<kbd>Ctrl+Alt+U</kbd>), iNVERTERAT sKIFTLÄGE och sLumPMäsSiGt SkiFtLÄge. <i>Blandade</i> varianter ändrar bara första bokstaven i varje ord eller mening och låter övriga bokstäver vara.</p>
+
+<h2>Kommentarer</h2>
+<p><b>Redigera &gt; Kommentera/avkommentera</b> använder kommentarstecknen för dokumentets språk:</p>
+<ul>
+<li><b>Lägg till/ta bort radkommentar</b> (<kbd>Ctrl+Q</kbd>) kommenterar eller avkommenterar de markerade raderna.</li>
+<li><b>Kommentera rad</b> (<kbd>Ctrl+K</kbd>) och <b>Avkommentera rad</b> (<kbd>Ctrl+Shift+K</kbd>).</li>
+<li><b>Lägg till blockkommentar</b> (<kbd>Ctrl+Shift+Q</kbd>) omsluter markeringen med en blockkommentar som <code>/* */</code>, och <b>Ta bort blockkommentar</b> tar bort den.</li>
+</ul>
+
+<h2>Blanksteg, indrag och radslut</h2>
+<ul>
+<li><b>Redigera &gt; Blanksteg</b>: ta bort avslutande blanksteg, inledande blanksteg eller båda, gör radslut till blanksteg, gör tabbar till blanksteg och blanksteg till tabbar (alla, eller bara inledande).</li>
+<li><b>Redigera &gt; Indrag</b>: öka (<kbd>Tab</kbd>) eller minska (<kbd>Shift+Tab</kbd>) indraget för de markerade raderna. Indragets storlek och tabbar eller blanksteg ställs in per språk i <b>Inställningar &gt; Indrag</b>.</li>
+<li><b>Redigera &gt; Konvertera radbrytningar</b>: Windows (CR LF), Unix (LF) eller Macintosh (CR). Se <a href="/docs/editing/encodings-and-line-endings/">Teckenkodning och radslut</a>.</li>
+</ul>
+
+<h2>Infoga och kopiera</h2>
+<ul>
+<li><b>Redigera &gt; Infoga &gt; Datum och tid</b>: kort, långt eller i det format du ställer in i <b>Inställningar &gt; Flera instanser och datum</b>.</li>
+<li><b>Redigera &gt; Kopiera till urklipp</b>: den aktuella filens fullständiga sökväg, dess namn eller dess mapp, eller namnen eller sökvägarna för alla öppna filer.</li>
+<li><b>Redigera &gt; Klistra in special</b>: klistra in urklippets HTML- eller RTF-form, och kopiera, klipp ut eller klistra in text som innehåller NUL-tecken.</li>
+<li><b>Redigera &gt; Urklippshistorik</b> öppnar en panel med texterna du har kopierat; dubbelklicka på en för att klistra in den.</li>
+<li><b>Redigera &gt; Teckenpanel</b> öppnar tabellen med ASCII-koder; dubbelklicka på ett tecken för att infoga det.</li>
+</ul>
+
+<h2>För markerad text</h2>
+<p><b>Redigera &gt; För markerad text</b> öppnar det markerade filnamnet, öppnar dess mapp, söker på webben efter den markerade texten (<b>Inställningar &gt; Sökmotor</b> väljer webbplats) eller maskerar markeringen med tecknen █ (● med <kbd>Shift</kbd>).</p>
+
+<h2>Skrivskydd</h2>
+<p><b>Redigera &gt; Skrivskydd i NotepadEX</b> förhindrar ändringar i det aktuella dokumentet eller i alla. <b>Skrivskyddsattribut i Windows</b> sätter filens attribut på disken.</p>
+
+<h2>Hashvärden och kodningar</h2>
+<ul>
+<li><b>Verktyg &gt; MD5</b>, <b>SHA-1</b>, <b>SHA-256</b> och <b>SHA-512</b> beräknar kontrollsumman för en text du skriver, för filer eller för markeringen (kopieras till urklipp).</li>
+<li><b>Insticksprogram &gt; MIME Tools</b> kodar och avkodar Base64, Quoted-printable och URL:er, och avkodar SAML.</li>
+<li><b>Insticksprogram &gt; Converter</b> gör om ASCII till hexadecimalt och tillbaka, och dess Conversion Panel visar ett värde decimalt, hexadecimalt, oktalt, binärt och som tecken.</li>
+</ul>

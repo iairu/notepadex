@@ -1,0 +1,35 @@
+<!--
+title: Porównywanie plików
+nav: Porównywanie
+seo: Porównywanie dwóch plików obok siebie
+description: Porównuj w NotepadEX dokument z zapisanym plikiem, innym dokumentem, schowkiem, plikiem lub ostatnim commitem, obok siebie, ze zmianami na poziomie słów.
+-->
+<p><b>Widok &gt; Compare</b> pokazuje dokument obok innego tekstu, z wyrównanymi liniami i pokolorowanymi różnicami, tak jak widoki różnic w Zed i VS Code. Nie potrzeba żadnej wtyczki.</p>
+<figure><img src="/docs-img/compare.webp" alt="Dwa pliki Rust obok siebie: usunięte linie na czerwono po lewej, dodane na zielono po prawej, wyróżnione zmienione słowa i linijka zmian przy prawej krawędzi"><figcaption>Porównanie obok siebie ze zmianami na poziomie słów.</figcaption></figure>
+
+<h2>Z czym porównywać</h2>
+<table>
+<thead><tr><th>Polecenie (Widok &gt; Compare)</th><th>Druga strona</th></tr></thead>
+<tbody>
+<tr><td>Compare with Document</td><td>Inny otwarty dokument wybrany z listy; oba pozostają aktualne podczas edycji</td></tr>
+<tr><td>Compare with Saved File</td><td>Plik na dysku: to, co zmieniono od zapisu</td></tr>
+<tr><td>Compare with Clipboard</td><td>Tekst ze schowka</td></tr>
+<tr><td>Compare Selection with Clipboard</td><td>Tylko zaznaczenie, w porównaniu ze schowkiem</td></tr>
+<tr><td>Compare with File</td><td>Dowolny wybrany plik</td></tr>
+<tr><td>Compare with Last Commit</td><td>Plik w postaci z ostatniego commita git (program na komputer)</td></tr>
+</tbody>
+</table>
+<p>Z terminala <code>notepadex --diff old.txt new.txt</code> od razu otwiera porównanie, co pozwala też używać NotepadEX jako narzędzia diff dla gita.</p>
+
+<h2>Czytanie porównania i praca z nim</h2>
+<ul>
+<li>Drugi tekst jest po lewej, a Twój dokument po prawej; <b>Swap Sides</b> zamienia je miejscami.</li>
+<li>Usunięte linie są czerwone, dodane zielone, zmienione są po obu stronach z wyróżnionymi zmienionymi słowami, a kreskowane przerwy stoją tam, gdzie jedna strona nie ma linii.</li>
+<li><b>Next Change</b> (<kbd>Alt+Down</kbd>) i <b>Previous Change</b> (<kbd>Alt+Up</kbd>) przechodzą przez zmiany; linijka po prawej pokazuje je wszystkie.</li>
+<li>Kliknij strzałkę między kolumnami, aby skopiować zmianę z drugiej strony do swojego dokumentu.</li>
+<li><b>Ignore Whitespace</b> i <b>Ignore Case</b> zmieniają to, co liczy się jako zmiana.</li>
+<li>Kliknij dwukrotnie linię swojego dokumentu lub naciśnij <kbd>Esc</kbd>, aby wrócić do jego edycji w tym miejscu; <b>Close Compare</b> kończy porównanie.</li>
+</ul>
+
+<h2>Porównanie ze starszą wersją</h2>
+<p><a href="/docs/files/local-history/">Historia lokalna</a> przechowuje wcześniejsze zapisy każdego pliku. <b>Plik &gt; Local History &gt; Compare with Previous Version</b> porównuje dokument z zapisem sprzed ostatniego.</p>

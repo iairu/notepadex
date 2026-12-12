@@ -1,0 +1,55 @@
+<!--
+title: Git
+seo: Git：更改、暂存、提交、推送、追溯
+description: 在 NotepadEX 中使用 git：边栏中标出更改的行，状态栏显示分支，用 Git 面板暂存、提交、拉取和推送，以及查看差异和逐行追溯。
+-->
+<p>当文件位于 git 仓库中时，NotepadEX 会显示有哪些更改，并让你无需离开编辑器即可提交。它在后台运行你电脑上安装的 <code>git</code> 程序，因此编辑器永远不需要等待它。</p>
+<figure><img src="/docs-img/git-panel.webp" alt="左侧的 Git 面板，显示分支 main、Pull、Push 和 Fetch 按钮、提交信息输入框以及已暂存和已更改文件的列表，编辑器边栏中有更改标记"><figcaption>Git 面板和边栏中的更改标记。</figcaption></figure>
+
+<h2>边栏和状态栏</h2>
+<ul>
+<li>自上次提交以来新增的行在边栏中标为绿色，修改的行标为蓝色，红色标记表示有行被删除的位置。</li>
+<li><b>Git &gt; Next Change</b> 和 <b>Previous Change</b> 可以在它们之间跳转。</li>
+<li>状态栏会显示当前分支。</li>
+<li>在文件夹工作区面板中，文件会按 git 状态着色。</li>
+</ul>
+
+<h2>Git 面板</h2>
+<p><b>视图 &gt; Git &gt; Git Panel</b> 会打开该面板：</p>
+<ul>
+<li>顶部是 <b>Pull</b>、<b>Push</b> 和 <b>Fetch</b> 按钮以及分支名称。</li>
+<li><b>Changes</b>：已更改的文件，标记为 M（已修改）、A（已添加）、D（已删除）或 R（已重命名）。可以 <b>Stage</b> 单个文件，或者 <b>Stage all</b>。点击文件即可打开它。</li>
+<li><b>Staged Changes</b>：下一次提交将包含的内容。可以 <b>Unstage</b> 单个文件，或者 <b>Unstage all</b>。</li>
+<li>输入提交信息，然后点击 <b>Commit</b> 提交已暂存的更改，或者点击 <b>Commit All</b> 暂存所有更改（包括新文件）并提交。</li>
+</ul>
+
+<h2>单个文件的历史</h2>
+<p><b>视图 &gt; Git</b> 菜单，以及命令面板中的 <b>Git: …</b>，还提供以下命令：</p>
+<table>
+<thead><tr><th>命令</th><th>作用</th></tr></thead>
+<tbody>
+<tr><td>Diff of Current File</td><td>在新标签页中显示自上次提交以来的更改</td></tr>
+<tr><td>Blame of Current File</td><td>显示每一行最后由谁、在何时修改</td></tr>
+<tr><td>History of Current File</td><td>显示修改过该文件的提交</td></tr>
+<tr><td>Stage / Unstage Current File</td><td>无需打开面板即可暂存或取消暂存</td></tr>
+<tr><td>Refresh</td><td>重新读取仓库</td></tr>
+</tbody>
+</table>
+<p>如果想并排查看更改，请使用<b>视图 &gt; Compare &gt; Compare with Last Commit</b>；参见<a href="/docs/code/compare/">比较</a>。</p>
+
+<h2>需要准备什么</h2>
+<div class="os">
+<div data-os="windows">
+<p>安装 <a href="https://git-scm.com/download/win">Git for Windows</a>。对于 WSL 发行版中的仓库，NotepadEX 会使用该发行版自己的 git；参见 <a href="/docs/code/wsl/">WSL</a>。</p>
+</div><!-- /panel -->
+<div data-os="mac">
+<p>git 随 Apple 的命令行工具一起提供：运行一次 <code>xcode-select --install</code>，或者用 Homebrew 安装。</p>
+</div><!-- /panel -->
+<div data-os="linux">
+<p>从你的发行版安装 git，例如 <code>sudo apt install git</code>。</p>
+</div><!-- /panel -->
+<div data-os="web">
+<p>网页版没有 git。</p>
+</div><!-- /panel -->
+</div><!-- /os -->
+<p>拉取和推送使用 git 自己的凭据，与在命令行中相同。NotepadEX 目前还不支持分支、合并和变基：请在<a href="/docs/code/terminal/">终端</a>中完成这些操作。</p>

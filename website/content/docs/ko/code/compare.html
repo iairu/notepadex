@@ -1,0 +1,35 @@
+<!--
+title: 파일 비교
+nav: 비교
+seo: NotepadEX에서 두 파일을 나란히 비교하기
+description: NotepadEX에서 문서를 저장된 파일, 다른 문서, 클립보드, 임의의 파일, 마지막 git 커밋과 나란히 놓고 단어 단위 변경까지 비교합니다.
+-->
+<p><b>보기 &gt; Compare</b>는 Zed와 VS Code의 diff 보기처럼, 문서를 다른 텍스트 옆에 놓고 줄을 맞춰 차이를 색으로 보여 줍니다. 플러그인은 필요 없습니다.</p>
+<figure><img src="/docs-img/compare.webp" alt="두 Rust 파일이 나란히 놓여 있습니다. 왼쪽에는 삭제된 줄이 빨간색으로, 오른쪽에는 추가된 줄이 초록색으로 표시되고, 바뀐 단어가 강조되며, 오른쪽 가장자리에 변경 사항 눈금자가 있습니다"><figcaption>단어 단위 변경까지 보여 주는 나란히 비교.</figcaption></figure>
+
+<h2>무엇과 비교할까</h2>
+<table>
+<thead><tr><th>명령(보기 &gt; Compare)</th><th>비교 대상</th></tr></thead>
+<tbody>
+<tr><td>Compare with Document</td><td>목록에서 고른 다른 열린 문서. 편집하는 동안 양쪽 모두 실시간으로 갱신됩니다</td></tr>
+<tr><td>Compare with Saved File</td><td>디스크의 파일: 저장한 뒤 바꾼 내용</td></tr>
+<tr><td>Compare with Clipboard</td><td>클립보드의 텍스트</td></tr>
+<tr><td>Compare Selection with Clipboard</td><td>선택 영역만 클립보드와 비교</td></tr>
+<tr><td>Compare with File</td><td>직접 고른 아무 파일</td></tr>
+<tr><td>Compare with Last Commit</td><td>git에 마지막으로 커밋된 상태의 파일(데스크톱)</td></tr>
+</tbody>
+</table>
+<p>터미널에서 <code>notepadex --diff old.txt new.txt</code>를 실행하면 바로 비교가 열립니다. 이 방법으로 NotepadEX를 git의 diff 도구로 쓸 수도 있습니다.</p>
+
+<h2>비교 결과 읽기와 활용</h2>
+<ul>
+<li>다른 텍스트는 왼쪽, 내 문서는 오른쪽에 있습니다. <b>Swap Sides</b>로 좌우를 바꿉니다.</li>
+<li>삭제된 줄은 빨간색, 추가된 줄은 초록색입니다. 바뀐 줄은 양쪽에 모두 표시되고 바뀐 단어가 강조되며, 한쪽에 줄이 없는 곳에는 빗금 친 빈칸이 들어갑니다.</li>
+<li><b>Next Change</b>(<kbd>Alt+Down</kbd>)와 <b>Previous Change</b>(<kbd>Alt+Up</kbd>)로 변경 사항을 차례로 이동합니다. 오른쪽 눈금자에 모든 변경 사항이 표시됩니다.</li>
+<li>두 열 사이의 화살표를 클릭하면 다른 쪽의 변경 사항을 내 문서로 복사합니다.</li>
+<li><b>Ignore Whitespace</b>와 <b>Ignore Case</b>로 무엇을 변경으로 볼지 정합니다.</li>
+<li>내 문서의 줄을 더블 클릭하거나 <kbd>Esc</kbd>를 누르면 그 자리에서 다시 편집할 수 있습니다. <b>Close Compare</b>로 비교를 끝냅니다.</li>
+</ul>
+
+<h2>이전 버전과 비교</h2>
+<p><a href="/docs/files/local-history/">로컬 기록</a>은 파일마다 이전에 저장한 내용을 보관합니다. <b>파일 &gt; Local History &gt; Compare with Previous Version</b>은 문서를 마지막 저장 직전의 저장본과 비교합니다.</p>

@@ -1,0 +1,41 @@
+<!--
+title: Terminal
+seo: The built-in terminal in NotepadEX
+description: Open a shell under the editor in NotepadEX: PowerShell, bash, zsh or a WSL distro in a real terminal, with colours, full-screen programs and tabs.
+-->
+<p><b>View &gt; Terminal &gt; Show Terminal</b> opens your shell in a panel under the editor, as in Zed and VS Code. It is a real terminal (ConPTY on Windows, a pseudo-terminal on macOS and Linux), so colours, prompts, <code>vim</code>, <code>htop</code> and other full-screen programs work, with scrollback.</p>
+<figure><img src="/docs-img/terminal.webp" alt="The terminal panel under the editor running ls with coloured output in a project folder, with the Git panel and Markdown preview beside the editor"><figcaption>The terminal panel, docked at the bottom.</figcaption></figure>
+
+<h2>Open a terminal</h2>
+<table>
+<thead><tr><th>Command (View &gt; Terminal)</th><th>What it opens</th></tr></thead>
+<tbody>
+<tr><td>Show Terminal</td><td>Shows or hides the panel, with a shell in the workspace folder</td></tr>
+<tr><td>New Terminal</td><td>Another shell, in a tab of the panel</td></tr>
+<tr><td>Terminal in Document's Folder</td><td>A shell in the folder of the current file</td></tr>
+<tr><td>New WSL Terminal</td><td>The default WSL distro's shell (Windows); the palette lists one for each installed distro</td></tr>
+<tr><td>Run Selection in Terminal</td><td>Sends the selected text, or the current line, to the shell</td></tr>
+</tbody>
+</table>
+<p>In the Folder as Workspace panel, right-click a folder and choose <b>Open Terminal Here</b>. None of these has a key by default; give them one in <a href="/docs/customize/keyboard-shortcuts/">Settings &gt; Shortcut Mapper</a>, or use the command palette (<code>terminal</code>).</p>
+
+<h2>Which shell</h2>
+<div class="os">
+<div data-os="windows">
+<p>PowerShell. A folder inside a WSL distro, such as <code>\\wsl.localhost\Ubuntu\home\you</code>, opens that distro's shell instead. See <a href="/docs/code/wsl/">WSL</a>.</p>
+</div><!-- /panel -->
+<div data-os="mac,linux" data-label="macOS and Linux">
+<p>Your login shell, from the <code>SHELL</code> environment variable, such as zsh or bash.</p>
+</div><!-- /panel -->
+<div data-os="web">
+<p>The web app has no terminal: a browser cannot start a shell.</p>
+</div><!-- /panel -->
+</div><!-- /os -->
+
+<h2>Using it</h2>
+<ul>
+<li>The panel's header has <b>Copy</b> and <b>New</b>; select text with the mouse to copy it.</li>
+<li>Keys go to the shell while the terminal has the focus, so <kbd>Ctrl+C</kbd> stops a program there. Click the editor to type in the document again.</li>
+<li>The panel can be docked on any side or floated, like other panels: drag its caption, or use its ▾ menu.</li>
+<li><a href="/docs/code/tasks/">Tasks</a> run in terminals of their own, next to your shells.</li>
+</ul>

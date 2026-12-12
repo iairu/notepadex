@@ -1,0 +1,50 @@
+<!--
+title: La aplicación web
+seo: La aplicación web de NotepadEX: en tu navegador
+description: Usa NotepadEX en el navegador en notepadex.com/app, instálalo en un ordenador o un móvil, trabaja sin conexión y mira en qué difiere del escritorio.
+-->
+<p>La aplicación web de NotepadEX es el programa de escritorio compilado a WebAssembly. Tiene los mismos menús, cuadros de diálogo, atajos, resaltado de sintaxis, búsqueda, macros, temas y paleta de comandos, y se ejecuta por completo en tu navegador: tu texto no se envía a ningún servidor. Ábrela en <a href="/app/">notepadex.com/app</a>.</p>
+<figure><img src="/docs-img/web-app-desktop.webp" alt="Cuatro vistas de la aplicación web de NotepadEX en un navegador de escritorio: el editor, el menú Archivo, el cuadro de diálogo Buscar y la ventana Preferencias"><figcaption>La aplicación web en un navegador de escritorio, con los mismos cuadros de diálogo que el programa de escritorio.</figcaption></figure>
+
+<h2>Instálala como aplicación</h2>
+<p>Al instalarla, la aplicación web tiene su propia ventana y su propio icono, y se abre sin la barra de direcciones del navegador. Además, funciona sin conexión después de la primera visita.</p>
+<div class="os">
+<div data-os="windows,linux" data-label="Windows y Linux">
+<p>En Chrome o Edge, abre <a href="/app/">notepadex.com/app</a> y haz clic en el icono de instalación del extremo derecho de la barra de direcciones, o usa el menú del navegador: <b>Enviar, guardar y compartir &gt; Instalar página como aplicación</b> en Chrome, <b>Aplicaciones &gt; Instalar este sitio como una aplicación</b> en Edge.</p>
+<p>La aplicación instalada se puede elegir en <b>Abrir con</b> para archivos de texto como .txt, .md, .json y archivos de código fuente.</p>
+</div><!-- /panel -->
+<div data-os="mac">
+<p>En Safari, abre <a href="/app/">notepadex.com/app</a> y elige <b>Archivo &gt; Añadir al Dock</b>. En Chrome, usa el icono de instalación de la barra de direcciones.</p>
+</div><!-- /panel -->
+<div data-os="web" data-label="iPhone, iPad y Android">
+<p><b>iPhone y iPad:</b> abre la página en Safari, toca el botón Compartir y, después, <b>Añadir a pantalla de inicio</b>.</p>
+<p><b>Android:</b> abre la página en Chrome, toca el menú y, después, <b>Añadir a pantalla de inicio</b> o <b>Instalar aplicación</b>.</p>
+<figure><img src="/docs-img/web-app-phone.webp" alt="Tres capturas de la aplicación web de NotepadEX en un móvil en horizontal: un documento largo, los números de línea y el menú Configuración"><figcaption>En un móvil, los menús, la barra de herramientas y el editor se adaptan a la pantalla.</figcaption></figure>
+</div><!-- /panel -->
+</div><!-- /os -->
+
+<h2>Abrir y guardar archivos</h2>
+<p>Una página web no puede leer ni escribir en tus carpetas por sí sola. En la aplicación web:</p>
+<ul>
+<li><b>Archivo &gt; Abrir</b> muestra el selector de archivos del navegador y carga en la aplicación los archivos elegidos. También puedes soltar archivos en la página.</li>
+<li><b>Archivo &gt; Guardar</b> descarga el archivo. En una aplicación de la pantalla de inicio de un iPhone o iPad, abre la hoja para compartir, donde <b>Guardar en Archivos</b> lo coloca en una carpeta o en iCloud Drive.</li>
+<li>Los documentos abiertos, guardados o no, se conservan en el almacenamiento del navegador y vuelven a aparecer en tu siguiente visita.</li>
+</ul>
+<div class="callout warn"><p><b>El almacenamiento del navegador se puede borrar.</b> Si borras los datos del sitio, o usas una ventana privada, se eliminan los documentos guardados allí. Guarda los que necesites o activa la <a href="/docs/sync/dropbox-sync/">sincronización con Dropbox</a> para tenerlos en todos tus dispositivos.</p></div>
+
+<h2>Lo que no tiene la aplicación web</h2>
+<p>Algunas funciones necesitan un ordenador de verdad por debajo, así que solo están en el programa de escritorio:</p>
+<ul>
+<li>el terminal, las tareas y el depurador;</li>
+<li>los servidores de lenguaje, git, los formateadores y el historial local;</li>
+<li>los complementos de Notepad++ y las extensiones que ejecutan código;</li>
+<li>varias ventanas, el icono de la bandeja del sistema y la monitorización de archivos;</li>
+<li>el servidor MCP para asistentes de IA.</li>
+</ul>
+<p>El visor de imágenes abre archivos PNG, BMP e ICO en el navegador. Todo lo demás, incluidos el visor de PDF, la vista previa de Markdown, Compare (salvo con el último commit), las macros, los lenguajes definidos por el usuario, el Configurador de estilos, el Configurador de accesos directos y la sincronización con Dropbox, funciona igual.</p>
+
+<h2>Actualizaciones</h2>
+<p>La aplicación web siempre sirve la versión más reciente. Recarga la página, o cierra y vuelve a abrir la aplicación instalada, para cargar una versión nueva; la copia guardada para usar sin conexión se sustituye a la vez.</p>
+
+<h2>Alójala tú mismo</h2>
+<p>Cada versión incluye <b>Web app (.zip)</b> en la <a href="/downloads/">página de descargas</a>: archivos estáticos para colocar en cualquier servidor web, por ejemplo dentro de la red de una empresa. Sírvelos por HTTPS para que funcionen la copia sin conexión y la instalación.</p>
