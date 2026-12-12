@@ -24,3 +24,9 @@ pub fn run(_app: &mut crate::app::App, _ctx: &egui::Context, _id: i32) {}
 pub fn frame(_app: &mut crate::app::App, _ctx: &egui::Context) {}
 
 pub fn ui(_app: &mut crate::app::App, _ui: &mut egui::Ui) {}
+
+pub fn default_key(_id: i32) -> Option<egui::KeyboardShortcut> {
+    None
+}
+
+pub fn menu(_app: &crate::app::App, _ui: &mut egui::Ui, _clicked: &mut Option<i32>) {}

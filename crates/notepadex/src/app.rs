@@ -896,16 +896,15 @@ impl App {
                 shortcuts.push((KeyboardShortcut::new(modifiers, key), id));
             }
         }
-        // Inline Assist gets Ctrl+Shift+I, where Notepad++ has nothing
-        // (Zed's Ctrl+Enter is Notepad++'s word completion).
-        if !crate::platform::IS_WEB {
-            let id = crate::agent::CMD_INLINE_ASSIST;
-            let k = KeyboardShortcut::new(Modifiers::CTRL | Modifiers::SHIFT, Key::I);
+        // The default keys of the commands beyond Notepad++ (Agents menu),
+        // where Notepad++ has nothing on them.
+        for (id, key, _, _) in crate::shortcuts::extra_commands() {
+            let Some(k) = key else { continue };
             if !shortcuts.iter().any(|(s, _)| *s == k) {
                 shortcuts.push((k, id));
                 shortcut_text
                     .entry(id)
-                    .or_insert("Ctrl+Shift+I".to_string());
+                    .or_insert(crate::shortcuts::label(&k));
             }
         }
         // Most specific shortcuts first, so Ctrl+Shift+S wins over Ctrl+S.
@@ -1888,6 +1887,7 @@ impl App {
                     // from) the plugins.
                     if is_plugins_menu(item) {
                         crate::extensions::menu(self, ui, &mut clicked);
+                        crate::agent::menu(self, ui, &mut clicked);
                     }
                 }
             }
