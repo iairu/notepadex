@@ -694,6 +694,37 @@ pub fn menu_commands() -> Vec<(i32, Option<KeyboardShortcut>, String)> {
             .unwrap_or_else(|| command.to_string());
         out.push((id, key, name));
     }
+    let known: std::collections::HashSet<i32> = out.iter().map(|c| c.0).collect();
+    for (id, key, name, _) in extra_commands() {
+        if !known.contains(&id) {
+            out.push((id, key, name));
+        }
+    }
+    out
+}
+
+/// The commands beyond Notepad++ (agent, Git, terminal, language servers,
+/// formatters...): id, default key, name, category, as the command palette
+/// names them ("Category: Name").
+pub fn extra_commands() -> Vec<(i32, Option<KeyboardShortcut>, String, String)> {
+    let mut seen = std::collections::HashSet::new();
+    let mut out = Vec::new();
+    for e in crate::app::palette_extras() {
+        let crate::palette::Action::Command(id) = e.action else {
+            continue;
+        };
+        // Notepad++'s own commands (also in the context menus) are in KEY_DEFS
+        if id < 900_000 || !seen.insert(id) {
+            continue;
+        }
+        let (category, name) = e.label.split_once(": ").unwrap_or(("", e.label.as_str()));
+        out.push((
+            id,
+            crate::agent::default_key(id),
+            name.to_string(),
+            category.to_string(),
+        ));
+    }
     out
 }
 
@@ -701,7 +732,12 @@ pub fn menu_commands() -> Vec<(i32, Option<KeyboardShortcut>, String)> {
 pub fn categories() -> std::collections::HashMap<i32, String> {
     let mut titles = std::collections::HashMap::new();
     collect(&resources::menu("IDR_M30_MENU").items, &mut titles, "");
-    titles.into_iter().map(|(id, (_, c))| (id, c)).collect()
+    let mut out: std::collections::HashMap<i32, String> =
+        titles.into_iter().map(|(id, (_, c))| (id, c)).collect();
+    for (id, _, _, category) in extra_commands() {
+        out.entry(id).or_insert(category);
+    }
+    out
 }
 
 fn collect(
@@ -1686,6 +1722,24 @@ mod tests {
         let problems = validate(bad);
         assert!(problems.iter().any(|p| p.contains("not a menu command")));
         assert!(problems.iter().any(|p| p.contains("also the shortcut")));
+    }
+
+    #[test]
+    fn agent_commands_in_mapper() {
+        let all = menu_commands();
+        for id in [
+            crate::agent::CMD_INLINE_ASSIST,
+            crate::agent::CMD_AGENT_PANEL,
+        ] {
+            let (_, key, _) = all.iter().find(|c| c.0 == id).expect("in the mapper");
+            assert!(key.is_some());
+        }
+        assert_eq!(
+            categories()
+                .get(&crate::agent::CMD_AGENT_SETTINGS)
+                .map(String::as_str),
+            Some("Agents")
+        );
     }
 
     #[test]

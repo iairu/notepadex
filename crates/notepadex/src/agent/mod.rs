@@ -27,6 +27,12 @@ use tools::Profile;
 pub const CMD_AGENT_PANEL: i32 = 902_000;
 pub const CMD_NEW_THREAD: i32 = 902_001;
 pub const CMD_INLINE_ASSIST: i32 = 902_002;
+/// Agents > Agent Settings: the panel's ⚙ Settings (server, model, context).
+pub const CMD_AGENT_SETTINGS: i32 = 902_003;
+pub const CMD_REFRESH_MODELS: i32 = 902_004;
+/// Agents > MCP Server... and Integrations...: their Preferences pages.
+pub const CMD_MCP_PREFS: i32 = 902_005;
+pub const CMD_INTEGRATIONS_PREFS: i32 = 902_006;
 pub const TITLE: &str = "Agent Panel";
 const DOCK_KEY: &str = "agent_panel";
 pub const DEFAULT_URL: &str = "http://127.0.0.1:11434";
@@ -39,16 +45,63 @@ const MAX_ROUNDS: usize = 25;
 const MAX_SHOWN: usize = 2000;
 
 pub fn handles(id: i32) -> bool {
-    (CMD_AGENT_PANEL..=CMD_INLINE_ASSIST).contains(&id)
+    (CMD_AGENT_PANEL..=CMD_INTEGRATIONS_PREFS).contains(&id)
+}
+
+/// The commands of the Agents menu: title, id (0: a separator).
+pub const MENU: &[(&str, i32)] = &[
+    (TITLE, CMD_AGENT_PANEL),
+    ("New Thread", CMD_NEW_THREAD),
+    ("Inline Assist...", CMD_INLINE_ASSIST),
+    ("", 0),
+    ("Agent Settings...", CMD_AGENT_SETTINGS),
+    ("Refresh Models", CMD_REFRESH_MODELS),
+    ("", 0),
+    ("MCP Server...", CMD_MCP_PREFS),
+    ("Integrations...", CMD_INTEGRATIONS_PREFS),
+];
+
+/// The default keys of the agent's commands (Ctrl+Shift+I and Ctrl+Shift+A
+/// are free in Notepad++; Zed's Ctrl+Enter is Notepad++'s word completion).
+pub fn default_key(id: i32) -> Option<egui::KeyboardShortcut> {
+    use egui::{Key, KeyboardShortcut, Modifiers};
+    let k = |m, key| Some(KeyboardShortcut::new(m, key));
+    match id {
+        CMD_AGENT_PANEL => k(Modifiers::CTRL | Modifiers::SHIFT, Key::A),
+        CMD_INLINE_ASSIST => k(Modifiers::CTRL | Modifiers::SHIFT, Key::I),
+        CMD_NEW_THREAD => k(Modifiers::CTRL | Modifiers::ALT, Key::N),
+        _ => None,
+    }
+}
+
+/// Agents menu (beyond Notepad++), after Plugins and Extensions.
+pub fn menu(app: &App, ui: &mut Ui, clicked: &mut Option<i32>) {
+    ui.menu_button("Agents", |ui| {
+        for (title, id) in MENU {
+            if *id == 0 {
+                ui.separator();
+                continue;
+            }
+            let text = if *id == CMD_AGENT_PANEL && app.agent.open {
+                format!("✔ {title}")
+            } else {
+                title.to_string()
+            };
+            let mut button = egui::Button::new(text);
+            if let Some(s) = app.shortcut_text.get(id) {
+                button = button.shortcut_text(s.as_str());
+            }
+            if ui.add(button).clicked() {
+                *clicked = Some(*id);
+            }
+        }
+    });
 }
 
 pub fn palette_entries() -> impl Iterator<Item = (String, i32)> {
-    [
-        (format!("View: {TITLE}"), CMD_AGENT_PANEL),
-        ("Agent: New Thread".to_string(), CMD_NEW_THREAD),
-        ("Agent: Inline Assist".to_string(), CMD_INLINE_ASSIST),
-    ]
-    .into_iter()
+    MENU.iter()
+        .filter(|(_, id)| *id != 0)
+        .map(|(t, id)| (format!("Agents: {}", t.trim_end_matches("...")), *id))
 }
 
 pub fn run(app: &mut App, ctx: &egui::Context, id: i32) {
@@ -71,6 +124,29 @@ pub fn run(app: &mut App, ctx: &egui::Context, id: i32) {
         CMD_INLINE_ASSIST => {
             app.agent.load(ctx);
             inline::start(app);
+        }
+        CMD_AGENT_SETTINGS => {
+            app.agent.open = true;
+            app.agent.show_settings = true;
+            app.agent.load(ctx);
+        }
+        CMD_REFRESH_MODELS => {
+            app.agent.load(ctx);
+            app.agent.refresh(ctx);
+        }
+        CMD_MCP_PREFS | CMD_INTEGRATIONS_PREFS => {
+            let title = if id == CMD_MCP_PREFS {
+                crate::mcp::PAGE
+            } else {
+                crate::integrations::PAGE
+            };
+            if let Some(page) = crate::dialogs::PREFERENCE_PAGES
+                .iter()
+                .position(|(t, _)| *t == title)
+            {
+                let now = ctx.input(|i| i.time);
+                app.dialogs.open_preference(page, None, now);
+            }
         }
         _ => {}
     }
@@ -1684,9 +1760,11 @@ mod tests {
 
     #[test]
     fn commands_are_known() {
-        for id in [CMD_AGENT_PANEL, CMD_NEW_THREAD, CMD_INLINE_ASSIST] {
-            assert!(handles(id));
+        for (_, id) in MENU.iter().filter(|(_, id)| *id != 0) {
+            assert!(handles(*id));
         }
-        assert!(!handles(CMD_INLINE_ASSIST + 1));
+        assert!(!handles(CMD_INTEGRATIONS_PREFS + 1));
+        assert!(default_key(CMD_INLINE_ASSIST).is_some());
+        assert!(default_key(CMD_AGENT_PANEL).is_some());
     }
 }
