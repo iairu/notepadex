@@ -63,7 +63,7 @@ NotepadEX compared with nine other editors and note apps, as the share of 72 fea
 
 | Product | All | Platform | Editing | Code tools | AI | Notes | Files and sync | Customizing | Help and integrations |
 |---|--:|--:|--:|--:|--:|--:|--:|--:|--:|
-| **NotepadEX** | **69%** | 94% | 81% | 86% | 80% | 15% | 64% | 93% | 50% |
+| **NotepadEX** | **72%** | 94% | 81% | 86% | 80% | 15% | 64% | 93% | 100% |
 | VS Code | 69% | 72% | 75% | 100% | 100% | 15% | 57% | 86% | 75% |
 | Zed | 67% | 67% | 78% | 100% | 100% | 15% | 64% | 64% | 75% |
 | Obsidian | 56% | 56% | 56% | 9% | 0% | 92% | 79% | 79% | 50% |
@@ -74,7 +74,7 @@ NotepadEX compared with nine other editors and note apps, as the share of 72 fea
 | Typora | 32% | 33% | 28% | 9% | 0% | 46% | 43% | 57% | 38% |
 | Notepad | 23% | 33% | 16% | 0% | 30% | 27% | 14% | 36% | 63% |
 
-NotepadEX covers nearly everything Notepad++ and Sublime Text do, and adds a web app, a command palette, language servers, a terminal, git, a compare view, breadcrumbs, a debugger, WSL support, an image viewer, a PDF viewer, a Markdown preview, Zed's tasks and runnables, Prettier and formatter commands, a local history of every save, Zed extensions and a built-in MCP server. New in v0.2.9: an agent panel and inline assist forked from Zed that run on local Ollama models and can create and edit files, an Integrations page (MCP clients, GitHub Gist, chat webhooks, Dropbox), and ? > Submit Feedback for opening a GitHub issue. That puts NotepadEX first again (50 of 72), just ahead of VS Code (49.5) and Zed (48.5); the documentation site, still in review, would add more. Zed and VS Code are still ahead on completions as you type, hosted AI models, SSH and containers, and the note apps on rich text, links between notes and tables. Checked on 11 December 2026.
+NotepadEX covers nearly everything Notepad++ and Sublime Text do, and adds a web app, a command palette, language servers, a terminal, git, a compare view, breadcrumbs, a debugger, WSL support, an image viewer, a PDF viewer, a Markdown preview, Zed's tasks and runnables, Prettier and formatter commands, a local history of every save, Zed extensions and a built-in MCP server. New in v0.2.9: an agent panel and inline assist forked from Zed that run on local Ollama models and can create and edit files, an Integrations page (MCP clients, GitHub Gist, chat webhooks, Dropbox), and ? > Submit Feedback for opening a GitHub issue. Documentation at [notepadex.com/docs](https://www.notepadex.com/docs/), with search and 22 translations, completes the set. That puts NotepadEX first (52 of 72), ahead of VS Code (49.5) and Zed (48.5). Zed and VS Code are still ahead on completions as you type, hosted AI models, SSH and containers, and the note apps on rich text, links between notes and tables. Checked on 11 December 2026.
 
 ## Goals
 
