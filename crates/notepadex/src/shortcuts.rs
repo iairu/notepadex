@@ -997,16 +997,33 @@ pub fn mapper_template() -> &'static nex_rc::Dialog {
     static T: std::sync::OnceLock<nex_rc::Dialog> = std::sync::OnceLock::new();
     T.get_or_init(|| {
         let mut d = resources::dialog(MAPPER).clone();
+        // from under the tabs (and the filter, when it is above) to the
+        // description
+        let info = d.control("IDC_BABYGRID_INFO").cloned();
+        let (x, y, w, h) = match info {
+            Some(info) => {
+                let top = d
+                    .controls
+                    .iter()
+                    .filter(|c| c.y < info.y && c.id_name != "IDC_BABYGRID_INFO")
+                    .map(|c| c.y + c.h)
+                    .max()
+                    .unwrap_or(0)
+                    + 4;
+                (info.x, top, info.w, info.y - 4 - top)
+            }
+            None => (4, 20, 442, 260),
+        };
         d.controls.push(nex_rc::Control {
             kind: nex_rc::ControlKind::Custom,
             class: "SysListView32".into(),
             text: String::new(),
             id_name: GRID.into(),
             id: 0,
-            x: 4,
-            y: 20,
-            w: 442,
-            h: 260,
+            x,
+            y,
+            w,
+            h,
             styles: vec!["LVS_REPORT".into(), "LVS_SINGLESEL".into()],
             not_styles: Vec::new(),
             ex_styles: Vec::new(),

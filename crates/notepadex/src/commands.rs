@@ -203,6 +203,10 @@ impl App {
             crate::terminal::run(self, ctx, id);
             return;
         }
+        if crate::agent::handles(id) {
+            crate::agent::run(self, ctx, id);
+            return;
+        }
         if crate::local_history::handles(id) {
             crate::local_history::run(self, ctx, id);
             return;

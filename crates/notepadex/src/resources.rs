@@ -395,7 +395,9 @@ mod tests {
         let ours = modern_dialogs();
         assert!(ours.len() >= 26);
         for name in &ours {
-            let Some(original) = original_dialog(name) else {
+            // the Find dialog has a layout for each tab: NAME__TAB
+            let base = name.split("__").next().unwrap_or(name);
+            let Some(original) = original_dialog(base) else {
                 continue;
             };
             let modern = dialog(name);
@@ -427,10 +429,38 @@ mod tests {
     /// In NotepadEX's layouts no two controls overlap (but for those drawn
     /// on purpose over another, and group boxes around theirs) and every
     /// control is inside its dialog.
+    /// Controls in one place that are never shown together.
+    fn share_place(dialog: &str, a: &str, b: &str) -> bool {
+        let pair =
+            |f: &dyn Fn(&str) -> bool, g: &dyn Fn(&str) -> bool| (f(a) && g(b)) || (f(b) && g(a));
+        match dialog {
+            // the global overrides in the place of a language's keywords
+            "IDD_STYLER_DLG" => pair(&|s| s.starts_with("IDC_GLOBAL_"), &|s| {
+                s.contains("KEYWORDS") || s == "IDC_PLUSSYMBOL_STATIC"
+            }),
+            // each tab has its buttons
+            "IDD_PLUGINSADMIN_DLG" => {
+                let right = [
+                    "IDC_PLUGINADM_INSTALL",
+                    "IDC_PLUGINADM_UPDATE",
+                    "IDC_PLUGINADM_REMOVE",
+                ];
+                let left = ["IDC_PLUGINADM_ACTIVATE", "IDC_PLUGINADM_DEACTIVATE"];
+                (right.contains(&a) && right.contains(&b))
+                    || (left.contains(&a) && left.contains(&b))
+            }
+            _ => false,
+        }
+    }
+
     #[test]
     fn modern_layouts_do_not_overlap() {
         use nex_rc::ControlKind;
         for name in modern_dialogs() {
+            if name.contains("__") {
+                // the Find dialog's: dialogs.rs tests them tab by tab
+                continue;
+            }
             let d = dialog(&name);
             let shown: Vec<_> = d
                 .controls
@@ -460,7 +490,7 @@ mod tests {
                     let (bx0, by0, bx1, by1) = rect(b);
                     let overlap = ax0 < bx1 && bx0 < ax1 && ay0 < by1 && by0 < ay1;
                     assert!(
-                        !overlap,
+                        !overlap || share_place(&name, &a.id_name, &b.id_name),
                         "{name}: {} {:?} overlaps {} {:?}",
                         a.id_name,
                         (a.x, a.y, a.w, a.h),
@@ -537,9 +567,10 @@ mod tests {
     #[test]
     fn resources_load() {
         let n = npp();
-        // Notepad++'s 70 and NotepadEX's own Preferences > MCP Server,
-        // Integrations and Title Bar
-        assert_eq!(n.resources.dialogs.len(), 73);
+        // Notepad++'s 70, NotepadEX's own Preferences > MCP Server,
+        // Integrations and Title Bar, and the layouts of the Find dialog's
+        // 5 tabs
+        assert_eq!(n.resources.dialogs.len(), 78);
         assert_eq!(cmd::IDM_FILE_NEW, 41001);
         assert_eq!(n.command_names[&41001], "IDM_FILE_NEW");
         assert!(dialog("IDD_PREFERENCE_BOX").w == 580);

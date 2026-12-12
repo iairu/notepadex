@@ -486,10 +486,13 @@ pub fn show_controls(
                                     egui::ScrollArea::vertical()
                                         .id_salt((dlg.name.as_str(), k.as_str()))
                                         .max_height(r.height() - 2.0)
+                                        // not 64 px at least: as tall as the box
+                                        .min_scrolled_height(0.0)
                                         .auto_shrink(false)
                                         .show(ui, |ui| {
                                             ui.add(
                                                 egui::TextEdit::multiline(text)
+                                                    .desired_rows(1)
                                                     .interactive(false)
                                                     .frame(egui::Frame::NONE)
                                                     .margin(egui::Margin::symmetric(3, 1))
@@ -501,7 +504,8 @@ pub fn show_controls(
                                 .inner;
                         }
                         let mut edit = if c.has_style("ES_MULTILINE") {
-                            egui::TextEdit::multiline(text)
+                            // as tall as its box, not four rows at least
+                            egui::TextEdit::multiline(text).desired_rows(1)
                         } else {
                             // one line: in the middle of the field, and
                             // centred or to the right as the template says
@@ -646,6 +650,8 @@ pub fn show_controls(
                 ui.scope_builder(UiBuilder::new().max_rect(r.shrink(1.0)), |ui| {
                     egui::ScrollArea::vertical()
                         .id_salt((dlg.name.as_str(), k.as_str()))
+                        .max_height(r.height() - 2.0)
+                        .min_scrolled_height(0.0)
                         .auto_shrink([false, false])
                         .show(ui, |ui| {
                             ui.spacing_mut().item_spacing.y = 0.0;

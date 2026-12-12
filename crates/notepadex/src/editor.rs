@@ -13,6 +13,11 @@ const BOOKMARK: Color32 = Color32::from_rgb(0x40, 0x60, 0xE0);
 /// Per-document view state.
 #[derive(Debug, Clone, Default)]
 pub struct ViewState {
+    /// Where the caret's line is on screen, when it is visible (set every
+    /// frame): Inline Assist opens under it.
+    pub caret_rect: Option<egui::Rect>,
+    /// The text area on screen (set every frame; None before the first).
+    pub text_rect: Option<egui::Rect>,
     /// Column the caret wants to be in while moving vertically.
     pub desired_col: Option<usize>,
     /// Scroll the caret into view on the next frame.
@@ -2355,6 +2360,12 @@ fn show_editor(
         let (caret_row, caret_col) = lay.locate(doc, caret, tab);
         let caret_x = origin.x + text_left + caret_col as f32 * char_w;
         let caret_y = origin.y + caret_row as f32 * row_h;
+        view.text_rect = Some(clip);
+        view.caret_rect = Some(Rect::from_min_max(
+            pos2(caret_x, caret_y),
+            pos2(caret_x + 1.0, caret_y + row_h),
+        ))
+        .filter(|r| clip.intersects(*r));
         if focused {
             // Tell the platform that text is being edited here and where
             // the caret is: input methods open next to it, and a phone

@@ -2,10 +2,12 @@
 // when this exits with 1 and skips the deployment when it exits with 0.
 //
 // Only these are built:
-//   - pushes to `develop` and `main` (the deploy hook used by releases builds
-//     `main`, so it is covered too);
-//   - branches with an open pull request into `develop` or `main`.
-// Every other branch push is skipped.
+//   - `main` (or `master`): the production deployment, including the deploy
+//     hook used by releases;
+//   - branches with an open pull request into `develop`: preview deployments.
+// Everything else is skipped: pushes to `develop` itself, pull requests into
+// `main` (their head is `develop`), and branches without such a pull request.
+// vercel.json also turns off Git deployments for `develop` outright.
 //
 // Vercel deploys per branch, not per pull request, so a push to a feature
 // branch looks up its pull request on GitHub to see which branch it targets.
@@ -15,7 +17,8 @@
 // A branch pushed before its pull request was opened is skipped; the next
 // push after the pull request is opened gets a preview.
 
-const TARGETS = new Set(["develop", "main"]);
+const PRODUCTION = new Set(["main", "master"]);
+const PREVIEW_BASE = "develop";
 
 const BUILD = 1;
 const SKIP = 0;
@@ -45,8 +48,9 @@ async function github(path) {
   return res.json();
 }
 
-if (TARGETS.has(ref)) done(BUILD, "it is a deployment branch.");
+if (PRODUCTION.has(ref)) done(BUILD, "it is the production branch.");
 if (!ref) done(BUILD, "no branch is known (a manual or CLI deployment).");
+if (ref === PREVIEW_BASE) done(SKIP, "pushes to develop are not deployed.");
 
 try {
   let pulls;
@@ -56,12 +60,11 @@ try {
     const head = encodeURIComponent(`${owner}:${ref}`);
     pulls = await github(`pulls?state=open&head=${head}&per_page=100`);
   }
-  const target = pulls.find((pr) => pr.state === "open" && TARGETS.has(pr.base?.ref));
-  if (target) done(BUILD, `pull request #${target.number} targets ${target.base.ref}.`);
-  done(SKIP, "it has no open pull request into develop or main.");
+  const target = pulls.find((pr) => pr.state === "open" && pr.base?.ref === PREVIEW_BASE);
+  if (target) done(BUILD, `pull request #${target.number} targets develop.`);
+  done(SKIP, "it has no open pull request into develop.");
 } catch (err) {
-  // A known pull request is most likely one into develop or main, so build
-  // when GitHub cannot be reached; a bare branch push is skipped.
-  if (prId) done(BUILD, `pull request #${prId} could not be checked (${err.message}).`);
+  // Fail closed: when GitHub cannot be reached, skip rather than spend a
+  // deployment from the daily limit.
   done(SKIP, `its pull requests could not be checked (${err.message}).`);
 }

@@ -231,15 +231,25 @@ pub fn template() -> &'static nex_rc::Dialog {
             not_styles: Vec::new(),
             ex_styles: Vec::new(),
         };
+        // the tabs above the search, the list from under it to the
+        // description
+        let search = d.control("IDC_PLUGINADM_SEARCH_EDIT").map(|c| c.y);
+        let edit = d.control("IDC_PLUGINADM_EDIT").map(|c| (c.x, c.y, c.w));
+        let (tabs_y, list, w) = match (search, edit) {
+            (Some(sy), Some((ex, ey, ew))) if sy > 16 => {
+                (sy - 20, (ex, sy + 18, ey - 6 - (sy + 18)), ew)
+            }
+            _ => (2, (8, 38, 124), 484),
+        };
         d.controls
-            .push(custom(TABS, "SysTabControl32", 8, 2, 484, 12, &[]));
+            .push(custom(TABS, "SysTabControl32", list.0, tabs_y, w, 14, &[]));
         d.controls.push(custom(
             LIST,
             "SysListView32",
-            8,
-            38,
-            484,
-            124,
+            list.0,
+            list.1,
+            w,
+            list.2,
             &["LVS_REPORT"],
         ));
         for c in &mut d.controls {
