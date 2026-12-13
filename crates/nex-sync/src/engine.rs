@@ -98,7 +98,6 @@ struct Doc {
     seen: Option<String>,
     /// Brought back by the host's session rather than opened by the user.
     restored: bool,
-    closing: bool,
     too_large: bool,
 }
 
@@ -153,6 +152,12 @@ struct Saved {
     tokens: Option<Tokens>,
     #[serde(default)]
     pending_auth: Option<PendingAuth>,
+    /// Documents closed here that may still be in the cloud: see
+    /// [`SyncEngine::close`]. Kept across restarts, so that a close that
+    /// had no chance to reach the cloud before the application quit still
+    /// does at the next start.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    closed: BTreeMap<DocId, Option<String>>,
 }
 
 pub struct SyncEngine {
@@ -167,6 +172,10 @@ pub struct SyncEngine {
     manifests: BTreeMap<SessionId, (String, Manifest)>,
     /// Sessions the user removed, to delete at the next round.
     removing: BTreeSet<SessionId>,
+    /// Documents the user closed, to delete from the cloud at the next
+    /// round, with the revision of the cloud this device last agreed on
+    /// (if it knew one): see [`close`](SyncEngine::close).
+    closed: BTreeMap<DocId, Option<String>>,
     /// Sessions the user merged, to fold together at the next round.
     merging: Vec<Merge>,
     tokens: Option<Tokens>,
@@ -219,6 +228,11 @@ impl SyncEngine {
             remote_sessions: BTreeMap::new(),
             manifests: BTreeMap::new(),
             removing: BTreeSet::new(),
+            closed: if saved.tokens.is_some() {
+                saved.closed
+            } else {
+                BTreeMap::new()
+            },
             merging: Vec::new(),
             tokens: saved.tokens,
             pending_auth: saved.pending_auth,
@@ -238,6 +252,7 @@ impl SyncEngine {
         serde_json::to_string(&Saved {
             tokens: self.tokens.clone(),
             pending_auth: self.pending_auth.clone(),
+            closed: self.closed.clone(),
         })
         .unwrap_or_default()
     }
@@ -252,9 +267,10 @@ impl SyncEngine {
             pending: self
                 .docs
                 .values()
-                .filter(|d| !d.too_large && (d.closing || d.pending.is_some() || d.base.is_none()))
-                .count(),
-            documents: self.docs.values().filter(|d| !d.closing).count(),
+                .filter(|d| !d.too_large && (d.pending.is_some() || d.base.is_none()))
+                .count()
+                + self.closed.len(),
+            documents: self.docs.len(),
             last_sync_ms: self.last_sync_ms,
             last_error: self.last_error.clone(),
         }
@@ -353,6 +369,7 @@ impl SyncEngine {
     fn unlinked(&mut self) {
         self.forget_cloud();
         self.docs.clear();
+        self.closed.clear();
     }
 
     /// Forgets what is known about the app folder; the local documents are
@@ -393,6 +410,8 @@ impl SyncEngine {
     pub fn open_with_id(&mut self, id: &str, name: &str, bytes: Vec<u8>, seen: Option<&str>) {
         let hash = content_hash(&bytes);
         let too_large = bytes.len() > self.max_doc_bytes;
+        // Opened again before the close reached the cloud.
+        self.closed.remove(&id.to_lowercase());
         self.docs.insert(
             id.to_lowercase(),
             Doc {
@@ -402,7 +421,6 @@ impl SyncEngine {
                 base: None,
                 seen: seen.map(str::to_owned),
                 restored: false,
-                closing: false,
                 too_large,
             },
         );
@@ -428,9 +446,6 @@ impl SyncEngine {
         let Some(doc) = self.docs.get_mut(id) else {
             return;
         };
-        if doc.closing {
-            return;
-        }
         let hash = content_hash(&bytes);
         if hash == doc.hash {
             return;
@@ -452,18 +467,27 @@ impl SyncEngine {
         }
     }
 
-    /// The user closed the document: it leaves the cloud at the next sync.
+    /// The user closed the document: it leaves the cloud at the next sync,
+    /// and no device opens it again. A document that another device
+    /// changed after this one last saw it stays in the cloud (the change
+    /// wins) and is opened again.
+    ///
+    /// The close is kept until it reached the cloud, across restarts too
+    /// ([`state_json`](Self::state_json)): a document closed right before
+    /// the application quit, or while offline, still leaves the cloud at
+    /// the next start instead of coming back. It holds for a document the
+    /// engine does not track as well, such as a tab the host's session
+    /// restored that was closed before it was reported. Without a link
+    /// nothing is deleted: what the user closes while unlinked stays in
+    /// the cloud.
     pub fn close(&mut self, id: &str) {
-        let Some(doc) = self.docs.get_mut(id) else {
+        let id = id.to_lowercase();
+        let doc = self.docs.remove(&id);
+        if !self.is_linked() {
             return;
-        };
-        if doc.base.is_none() && !self.remote.contains_key(id) {
-            // Never reached the cloud.
-            self.docs.remove(id);
-        } else {
-            doc.closing = true;
-            doc.pending = None;
         }
+        let rev = doc.and_then(|d| d.base).map(|b| b.rev);
+        self.closed.insert(id, rev);
     }
 
     /// The size limit of synced files, per file (at most [`MAX_DOC_BYTES`]).
@@ -478,7 +502,7 @@ impl SyncEngine {
     }
 
     pub fn is_tracked(&self, id: &str) -> bool {
-        self.docs.get(id).is_some_and(|d| !d.closing)
+        self.docs.contains_key(id)
     }
 
     /// The name the document has in the cloud, which differs from the one
@@ -493,7 +517,7 @@ impl SyncEngine {
     pub fn agreed(&self) -> Vec<(DocId, String)> {
         self.docs
             .iter()
-            .filter(|(_, d)| !d.closing && d.base.as_ref().is_some_and(|b| b.hash == d.hash))
+            .filter(|(_, d)| d.base.as_ref().is_some_and(|b| b.hash == d.hash))
             .map(|(id, d)| (id.clone(), d.hash.clone()))
             .collect()
     }
@@ -552,9 +576,16 @@ impl SyncEngine {
         let token = self.token(platform).await?;
         let result = async {
             self.pull(platform, &token).await?;
-            // Sessions first: they decide which documents are opened, and
+            // Closed documents leave the cloud before the session's manifest
+            // is written without them: a document in the cloud that no
+            // session lists counts as one of an older version, which every
+            // window opens.
+            let mut first = self.delete_closed(platform, &token).await?;
+            // Sessions next: they decide which documents are opened, and
             // a session lists a new document before the document exists.
-            let mut first = self.sync_sessions(platform, &token).await?;
+            if let Some(e) = self.sync_sessions(platform, &token).await? {
+                first.get_or_insert(e);
+            }
             let ids: BTreeSet<DocId> = self
                 .docs
                 .keys()
@@ -642,7 +673,10 @@ impl SyncEngine {
         let Some(doc) = self.docs.get(id) else {
             // Open on another device, not here yet.
             let Some(remote) = remote else { return Ok(()) };
-            if remote.size as usize > self.max_doc_bytes || !self.wanted(id) {
+            if remote.size as usize > self.max_doc_bytes
+                || !self.wanted(id)
+                || self.closed.contains_key(id)
+            {
                 return Ok(());
             }
             let (name, bytes) = self.fetch(platform, token, id, &remote).await?;
@@ -654,21 +688,6 @@ impl SyncEngine {
             return Ok(());
         };
 
-        if doc.closing {
-            // Closed here. If another device changed the document after
-            // this one last saw it, the change wins: the document stays in
-            // the cloud and the next round opens it again.
-            let seen = match (&doc.base, &remote) {
-                (Some(base), Some(remote)) => base.rev == remote.rev,
-                _ => true,
-            };
-            if seen && remote.is_some() {
-                dropbox::delete(platform, token, &format!("/{id}")).await?;
-                self.remote.remove(id);
-            }
-            self.docs.remove(id);
-            return Ok(());
-        }
         if doc.too_large {
             return Ok(());
         }
@@ -742,6 +761,37 @@ impl SyncEngine {
                 }
             }
         }
+    }
+
+    /// Deletes what was closed here from the cloud. A document another
+    /// device changed after this one last saw it stays: the change wins,
+    /// and it is opened again.
+    async fn delete_closed<P: Platform>(
+        &mut self,
+        platform: &P,
+        token: &str,
+    ) -> Result<Option<SyncError>, SyncError> {
+        let mut first = None;
+        for (id, rev) in self.closed.clone() {
+            let delete = self
+                .remote
+                .get(&id)
+                .is_some_and(|remote| rev.as_ref().is_none_or(|rev| *rev == remote.rev));
+            if delete {
+                match dropbox::delete(platform, token, &format!("/{id}")).await {
+                    Ok(()) => {
+                        self.remote.remove(&id);
+                    }
+                    Err(e) if e.is_local_to_document() => {
+                        first.get_or_insert(e);
+                        continue;
+                    }
+                    Err(e) => return Err(e),
+                }
+            }
+            self.closed.remove(&id);
+        }
+        Ok(first)
     }
 
     /// The cloud has the revision this device knows: send a new name and
@@ -830,7 +880,6 @@ impl SyncEngine {
                 base: Some(remote.base()),
                 seen: None,
                 restored: false,
-                closing: false,
                 too_large: false,
             },
         );

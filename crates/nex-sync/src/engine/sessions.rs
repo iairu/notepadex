@@ -395,7 +395,7 @@ impl SyncEngine {
             return Ok(None);
         };
         // The tabs here, then what other devices added and is not here yet.
-        let open = |d: &DocId| self.docs.get(d).is_some_and(|doc| !doc.closing);
+        let open = |d: &DocId| self.docs.contains_key(d);
         let mut docs: Vec<DocId> = Vec::new();
         for d in self.local_session.order.iter().chain(self.docs.keys()) {
             if open(d) && !docs.contains(d) {
@@ -404,6 +404,8 @@ impl SyncEngine {
         }
         if let Some((_, theirs)) = self.manifests.get(&sid) {
             for d in &theirs.docs {
+                // A document closed here whose delete failed stays listed
+                // until it is gone: unlisted, every window would open it.
                 if !docs.contains(d) && !self.docs.contains_key(d) && self.remote.contains_key(d) {
                     docs.push(d.clone());
                 }

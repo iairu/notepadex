@@ -259,6 +259,9 @@ pub struct Cloud {
     closing_session: bool,
     /// The size limit of synced files, in MB per file.
     max_mb: u32,
+    /// A close was sent that no sync has carried to the cloud yet.
+    #[cfg_attr(target_arch = "wasm32", allow(dead_code))]
+    unsynced_close: bool,
 }
 
 /// Where the size limit of synced files is kept.
@@ -348,10 +351,20 @@ impl Cloud {
         self.restored.insert(tab, doc.to_owned());
     }
 
-    fn send(&self, command: Command) {
+    fn send(&mut self, command: Command) {
+        if matches!(command, Command::Close { .. }) {
+            self.unsynced_close = true;
+        }
         if let Some(host) = &self.host {
             host.send(command);
         }
+    }
+
+    /// The user closed a tab that was a document of the cloud: it leaves
+    /// the cloud, and the links forget it so that nothing brings it back.
+    fn close_doc(&mut self, doc: DocId) {
+        self.links.retain(|l| l.doc != doc);
+        self.send(Command::Close { id: doc });
     }
 
     fn tab_of(&self, doc: &str) -> Option<u64> {
@@ -481,6 +494,25 @@ pub fn poll(app: &mut App, ctx: &egui::Context) {
         }
     }
 
+    if !app.is_exiting() {
+        // A tab the session brought back that was closed before it was
+        // reported (the first sync had not answered yet, or the user was
+        // picking a session): its document leaves the cloud as well. The
+        // engine deletes nothing while unlinked.
+        let gone: Vec<u64> = cloud
+            .restored
+            .keys()
+            .filter(|id| !cloud.tracked.contains_key(id) && !app.tabs.iter().any(|t| t.id == **id))
+            .copied()
+            .collect();
+        for tab in gone {
+            if let Some(doc) = cloud.restored.remove(&tab) {
+                if cloud.tab_of(&doc).is_none() {
+                    cloud.close_doc(doc);
+                }
+            }
+        }
+    }
     if cloud.status.linked && !app.is_exiting() {
         // Nothing is reported while the user picks a session.
         if cloud.session.is_some()
@@ -495,6 +527,7 @@ pub fn poll(app: &mut App, ctx: &egui::Context) {
         if !cloud.syncing && now >= cloud.next_sync {
             cloud.send(Command::Sync);
             cloud.syncing = true;
+            cloud.unsynced_close = false;
         }
         // Keep the clock running while nobody touches the window.
         let wait = if cloud.tracked.values().any(|t| t.changed.is_some()) {
@@ -572,8 +605,7 @@ fn report_tabs(app: &App, cloud: &mut Cloud, now: f64) -> bool {
                     // it again makes it a new document of the cloud.
                     let doc = tracked.doc.clone();
                     cloud.tracked.remove(&tab.id);
-                    cloud.links.retain(|l| l.doc != doc);
-                    cloud.send(Command::Close { id: doc });
+                    cloud.close_doc(doc);
                     cloud.detached.insert(tab.id, state);
                     dirty = true;
                 } else if now - since >= QUIET {
@@ -599,8 +631,7 @@ fn report_tabs(app: &App, cloud: &mut Cloud, now: f64) -> bool {
         .collect();
     for tab in closed {
         if let Some(tracked) = cloud.tracked.remove(&tab) {
-            cloud.links.retain(|l| l.doc != tracked.doc);
-            cloud.send(Command::Close { id: tracked.doc });
+            cloud.close_doc(tracked.doc);
             dirty = true;
         }
     }
@@ -759,12 +790,23 @@ fn apply_action(app: &mut App, cloud: &mut Cloud, ctx: &egui::Context, action: A
             let Some(tab_id) = cloud.tab_of(&id) else {
                 return;
             };
-            cloud.tracked.remove(&tab_id);
+            let tracked = cloud.tracked.remove(&tab_id);
             cloud.links.retain(|l| l.doc != id);
             let Some(tab) = app.tabs.iter().find(|t| t.id == tab_id) else {
                 return;
             };
-            if tab.doc.is_dirty() {
+            // An untitled tab lives in the cloud: when everything typed in
+            // it was sent, the cloud had all of it and the tab closes like
+            // on the device where the user closed it. Changes the engine
+            // has not been told about yet, or unsaved changes to a file of
+            // this device, keep the tab.
+            let unsent = tracked.is_none_or(|t| t.sent != key(&tab.doc));
+            let keep = if tab.doc.path.is_none() {
+                unsent
+            } else {
+                tab.doc.is_dirty()
+            };
+            if keep {
                 // The only copy of these changes may be this tab.
                 cloud.detached.insert(tab_id, key(&tab.doc));
                 let name = tab.name();
@@ -810,7 +852,7 @@ pub fn flush(app: &mut App) {
             }
         }
     }
-    if !changed && cloud.status.pending == 0 && !cloud.closing_session {
+    if !changed && cloud.status.pending == 0 && !cloud.closing_session && !cloud.unsynced_close {
         return;
     }
     host.send(Command::Sync);
