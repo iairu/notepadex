@@ -195,9 +195,84 @@ fn an_edit_beats_a_close() {
     b.update(&id, b"1 2 3".to_vec());
     sync(&mut b, &db);
     a.close(&id);
-    assert_eq!(sync(&mut a, &da), vec![]);
-    assert_eq!(cloud.borrow().files.len(), 1);
     assert_eq!(sync(&mut a, &da), vec![open(&id, "todo", b"1 2 3")]);
+    assert_eq!(cloud.borrow().files.len(), 1);
+    assert_eq!(sync(&mut a, &da), vec![]);
+}
+
+#[test]
+fn a_close_that_never_reached_the_cloud_is_sent_after_a_restart() {
+    let cloud = Cloud::new();
+    let (mut a, da) = linked(&cloud, 1);
+    let (mut b, db) = linked(&cloud, 2);
+    let id = a.open(&da, "gone.txt", b"bye".to_vec());
+    sync(&mut a, &da);
+    sync(&mut b, &db);
+
+    // Closed, and the application quits before the next sync.
+    a.close(&id);
+    assert!(a.has_pending());
+    let mut a = SyncEngine::new("app-key", Some(&a.state_json()));
+    assert!(a.has_pending());
+    // The next start deletes it instead of opening it again.
+    assert_eq!(sync(&mut a, &da), vec![]);
+    assert!(cloud.borrow().files.is_empty());
+    assert!(!a.has_pending());
+    assert_eq!(sync(&mut b, &db), vec![Action::Close { id: id.clone() }]);
+    let mut a = SyncEngine::new("app-key", Some(&a.state_json()));
+    assert_eq!(sync(&mut a, &da), vec![]);
+}
+
+#[test]
+fn a_close_while_offline_is_sent_later() {
+    let cloud = Cloud::new();
+    let (mut a, da) = linked(&cloud, 1);
+    let id = a.open(&da, "gone.txt", b"bye".to_vec());
+    sync(&mut a, &da);
+    cloud.borrow_mut().offline = true;
+    a.close(&id);
+    assert!(block_on(a.sync_once(&da)).error.is_some());
+    cloud.borrow_mut().offline = false;
+    assert_eq!(sync(&mut a, &da), vec![]);
+    assert!(cloud.borrow().files.is_empty());
+}
+
+#[test]
+fn closing_a_restored_tab_before_the_first_sync_deletes_it() {
+    let cloud = Cloud::new();
+    let (mut a, da) = linked(&cloud, 1);
+    let reported = a.open(&da, "reported", b"1".to_vec());
+    let untracked = a.open(&da, "untracked", b"2".to_vec());
+    sync(&mut a, &da);
+    let agreed = a.agreed();
+    let seen = |id: &str| {
+        agreed
+            .iter()
+            .find(|(i, _)| i == id)
+            .map(|(_, h)| h.as_str())
+    };
+
+    // After a restart, before the first sync: one restored tab was reported
+    // and closed, the other closed before it was even reported.
+    let mut a = SyncEngine::new("app-key", Some(&a.state_json()));
+    a.restore(&reported, "reported", b"1".to_vec(), seen(&reported));
+    a.close(&reported);
+    a.close(&untracked);
+    assert_eq!(sync(&mut a, &da), vec![]);
+    assert!(cloud.borrow().files.is_empty());
+    assert_eq!(sync(&mut a, &da), vec![]);
+}
+
+#[test]
+fn closing_while_unlinked_deletes_nothing() {
+    let cloud = Cloud::new();
+    let (mut a, da) = linked(&cloud, 1);
+    let id = a.open(&da, "keep", b"1".to_vec());
+    sync(&mut a, &da);
+    let mut b = SyncEngine::new("app-key", None);
+    b.close(&id);
+    assert!(!b.has_pending());
+    assert_eq!(cloud.borrow().files.len(), 1);
 }
 
 #[test]

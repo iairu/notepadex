@@ -132,6 +132,37 @@ fn closing_every_document_ends_the_session() {
 }
 
 #[test]
+fn a_closed_document_leaves_the_session_and_stays_closed() {
+    let cloud = Cloud::new();
+    let (mut a, da) = linked(&cloud, 1, Some("s1"));
+    let (mut b, db) = linked(&cloud, 2, Some("s1"));
+    let (mut other, dother) = linked(&cloud, 3, Some("s2"));
+    let mut tabs = Vec::new();
+    let keep = open_tab(&mut a, &da, &mut tabs, "keep");
+    let gone = open_tab(&mut a, &da, &mut tabs, "gone");
+    sync(&mut a, &da);
+    assert_eq!(opened(&sync(&mut b, &db)), vec!["gone", "keep"]);
+    assert_eq!(sync(&mut other, &dother), vec![]);
+
+    // A closes one and quits before the close reaches the cloud.
+    a.close(&gone);
+    tabs.retain(|t| *t != gone);
+    a.set_session(tabs.clone(), Some(keep.clone()), "Test");
+    let mut a = SyncEngine::new("app-key", Some(&a.state_json()));
+    a.attach(Some("s1"));
+    a.set_session(tabs.clone(), Some(keep.clone()), "Test");
+    // Next start: the document is gone, and nowhere opened again.
+    assert_eq!(opened(&sync(&mut a, &da)), vec!["keep"]);
+    assert_eq!(cloud.borrow().files.len(), 2);
+    assert_eq!(sync(&mut b, &db), vec![Action::Close { id: gone.clone() }]);
+    assert_eq!(sync(&mut other, &dother), vec![]);
+    let s1 = a.sessions();
+    assert_eq!(s1.len(), 1);
+    assert_eq!(s1[0].docs, vec![(keep.clone(), "keep".to_owned())]);
+    assert_eq!(sync(&mut a, &da), vec![]);
+}
+
+#[test]
 fn a_new_window_without_documents_writes_nothing() {
     let cloud = Cloud::new();
     let (mut a, da) = linked(&cloud, 1, Some("s1"));
