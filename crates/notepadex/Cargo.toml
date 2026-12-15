@@ -21,7 +21,7 @@ fancy-regex = "0.14"
 base64 = "0.22"
 miniz_oxide = "0.8"
 md-5 = "0.10"
-sha1 = "0.10"
+sha1 = "0.11"
 sha2 = "0.10"
 image = { version = "0.25", default-features = false, features = ["bmp", "ico", "png"] }
 # View > Markdown Preview (desktop and web app).
