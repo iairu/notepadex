@@ -913,14 +913,13 @@ pub fn show(app: &mut App, ctx: &egui::Context) {
     }
     let cloud = &mut app.cloud;
     let mut open = true;
-    egui::Window::new("Dropbox Sync")
-        .open(&mut open)
-        .collapsible(false)
-        .resizable(false)
-        .default_width(380.0)
-        .pivot(egui::Align2::CENTER_CENTER)
-        .default_pos(ctx.content_rect().center())
-        .show(ctx, |ui| {
+    crate::os_window::simple(
+        ctx,
+        "dropbox-sync",
+        "Dropbox Sync",
+        380.0,
+        &mut open,
+        |ui| {
             ui.set_width(380.0);
             ui.label(
                 "The documents that are open are kept in your Dropbox, in the folder \
@@ -1061,7 +1060,8 @@ pub fn show(app: &mut App, ctx: &egui::Context) {
             }
             ui.add_space(8.0);
             own_app(ui, ctx, cloud);
-        });
+        },
+    );
     cloud.window_open = open;
 }
 

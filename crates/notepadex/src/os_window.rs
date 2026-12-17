@@ -1,0 +1,542 @@
+//! Dialogs in windows of their own, as Notepad++ shows them: each dialog is
+//! a native window of the operating system (an egui viewport) that can be
+//! moved anywhere on the screen, out of the main window too.
+//!
+//! As in Notepad++, most dialogs are modeless (Find, Preferences, the Style
+//! Configurator...) and a few are modal (the Shortcut Mapper, the
+//! Windows dialog, Save All, message boxes): while a modal dialog is open,
+//! the main window and the other dialogs take no input, and a click on them
+//! brings the modal dialog to the front.
+//!
+//! On Windows a dialog is owned by the main window (it stays above it, has
+//! no taskbar button and minimizes with it) and the Find dialog's
+//! Transparency makes the whole window see-through, as Notepad++ does with
+//! `SetLayeredWindowAttributes`.
+//!
+//! Where there is one window only (the web app), a dialog is a window drawn
+//! inside the main one, as before.
+
+use egui::{Id, Pos2, Rect, Ui, Vec2, ViewportBuilder, ViewportClass, ViewportCommand, ViewportId};
+use std::cell::RefCell;
+use std::collections::HashMap;
+
+/// How a dialog is shown.
+pub struct Spec<'a> {
+    /// Names the dialog: its window is the same from frame to frame.
+    pub key: &'a str,
+    pub title: String,
+    /// Size of the dialog's client area, in points.
+    pub size: Vec2,
+    /// Blocks the main window and the other dialogs while open.
+    pub modal: bool,
+    /// The Find dialog's Transparency: 1.0 is opaque.
+    pub opacity: f32,
+    /// Drawn inside the main window even where windows of its own are
+    /// possible (the UDL dialog docked at the main window's edge).
+    pub embedded: bool,
+    /// The height follows the contents (`size.y` is the first guess).
+    pub auto_height: bool,
+    /// The user can resize the window (`size` is where it starts).
+    pub resizable: bool,
+}
+
+impl<'a> Spec<'a> {
+    pub fn new(key: &'a str, title: impl Into<String>, size: Vec2) -> Self {
+        Spec {
+            key,
+            title: title.into(),
+            size,
+            modal: false,
+            opacity: 1.0,
+            embedded: false,
+            auto_height: false,
+            resizable: false,
+        }
+    }
+
+    pub fn modal(mut self, modal: bool) -> Self {
+        self.modal = modal;
+        self
+    }
+}
+
+/// What happened in the dialog's window this frame.
+#[derive(Default, Clone, Copy, Debug)]
+pub struct Shown {
+    /// Escape was pressed while the dialog had the keyboard.
+    pub escape: bool,
+    /// The dialog's window has the keyboard focus (always `true` inside
+    /// the main window, where the pointer over it counts instead).
+    pub focused: bool,
+    /// Drawn in a window of its own.
+    pub native: bool,
+}
+
+/// The dialogs of Notepad++ that are modal (`DialogBoxParam`, the
+/// `myCreateDialogBoxIndirectParam` of `StaticDialog`), by template.
+pub fn is_modal(template: &str) -> bool {
+    matches!(
+        template,
+        "IDD_FINDINFINDER_DLG"
+            | "IDD_WINDOWS"
+            | "IDD_DOSAVEORNOTBOX"
+            | "IDD_DOSAVEALLBOX"
+            | "IDD_NETWORKPATHWARNINGBOX"
+            | "IDD_FILERELOCALIZER_DIALOG"
+            | "IDD_TASKLIST_DLG"
+            | "IDD_REGEXT_BOX"
+            | "IDD_STRING_DLG"
+            | "IDD_STYLER_POPUP_DLG"
+            | "IDD_SHORTCUTMAPPER_DLG"
+            | "IDD_SHORTCUT_DLG"
+            | "IDD_SHORTCUTSCINT_DLG"
+    )
+}
+
+#[derive(Default)]
+struct Registry {
+    /// The modal dialog shown last in the previous frame: the one that
+    /// takes the input now.
+    modal: Option<ViewportId>,
+    /// The modal dialog shown last in this frame so far.
+    modal_now: Option<ViewportId>,
+    /// Where each dialog's window was, so that it opens there again.
+    places: HashMap<ViewportId, Pos2>,
+    /// Where each open dialog's window was placed when it opened: the same
+    /// place is asked for while it stays open, so that moving it is not
+    /// undone.
+    opened_at: HashMap<ViewportId, Pos2>,
+    /// The height of the contents of auto-sized windows, last frame.
+    heights: HashMap<ViewportId, f32>,
+    /// The dialogs shown in the previous frame and in this one: a dialog
+    /// that was not open opens centred over the main window.
+    shown: Vec<ViewportId>,
+    shown_now: Vec<ViewportId>,
+    #[cfg(windows)]
+    win: win::State,
+}
+
+thread_local! {
+    static REGISTRY: RefCell<Registry> = RefCell::new(Registry::default());
+}
+
+fn with<R>(f: impl FnOnce(&mut Registry) -> R) -> R {
+    REGISTRY.with(|r| f(&mut r.borrow_mut()))
+}
+
+/// The id of a dialog's window.
+pub fn viewport_id(key: &str) -> ViewportId {
+    ViewportId::from_hash_of(("notepadex-dialog", key))
+}
+
+/// Whether dialogs get windows of their own here.
+pub fn native(ctx: &egui::Context) -> bool {
+    !ctx.embed_viewports()
+}
+
+/// Call at the start of the main window's frame: a modal dialog open in
+/// the last frame keeps the keys from the main window.
+pub fn begin_frame(ctx: &egui::Context, frame: &eframe::Frame) {
+    #[cfg(windows)]
+    with(|r| r.win.set_main(frame));
+    #[cfg(not(windows))]
+    let _ = frame;
+    let modal = with(|r| {
+        r.modal = r.modal_now.take();
+        r.shown = std::mem::take(&mut r.shown_now);
+        r.modal
+    });
+    if modal.is_some() && native(ctx) {
+        ctx.input_mut(swallow_keys);
+    }
+}
+
+/// Call at the end of the main window's frame: covers it while a modal
+/// dialog is open, and a click on it brings the dialog forward.
+pub fn end_frame(ctx: &egui::Context) {
+    // a dialog closed: the keyboard goes back to the main window
+    // a dialog closed: the keyboard goes back to the modal dialog under
+    // it, or to the main window
+    let closed = with(|r| {
+        r.shown
+            .iter()
+            .any(|id| !r.shown_now.contains(id))
+            .then(|| r.modal_now.unwrap_or(ViewportId::ROOT))
+    });
+    if let Some(to) = closed.filter(|_| native(ctx)) {
+        ctx.send_viewport_cmd_to(to, ViewportCommand::Focus);
+    }
+    if let Some(modal) = with(|r| r.modal) {
+        if native(ctx) {
+            block(ctx, ctx.content_rect(), modal);
+        }
+    }
+}
+
+/// Whether a modal dialog keeps the input from the main window.
+pub fn modal_open() -> bool {
+    with(|r| r.modal.is_some())
+}
+
+fn swallow_keys(i: &mut egui::InputState) {
+    i.events.retain(|e| {
+        !matches!(
+            e,
+            egui::Event::Key { .. }
+                | egui::Event::Text(_)
+                | egui::Event::Paste(_)
+                | egui::Event::Copy
+                | egui::Event::Cut
+                | egui::Event::Ime(_)
+        )
+    });
+}
+
+/// A layer over `rect` that takes the pointer, and brings `modal` to the
+/// front when clicked.
+fn block(ctx: &egui::Context, rect: Rect, modal: ViewportId) {
+    let clicked = egui::Area::new(Id::unique("notepadex-modal-block"))
+        .order(egui::Order::Foreground)
+        .fixed_pos(rect.min)
+        .interactable(true)
+        .show(ctx, |ui| {
+            ui.allocate_exact_size(rect.size(), egui::Sense::click_and_drag())
+                .1
+                .clicked()
+        })
+        .inner;
+    if clicked {
+        ctx.send_viewport_cmd_to(modal, ViewportCommand::Focus);
+    }
+}
+
+/// A window of NotepadEX's own (not a Notepad++ dialog template): as wide
+/// as `width`, as tall as its contents, framed as egui frames a window.
+pub fn simple<R>(
+    ctx: &egui::Context,
+    key: &str,
+    title: impl Into<String>,
+    width: f32,
+    open: &mut bool,
+    body: impl FnOnce(&mut Ui) -> R,
+) -> Option<R> {
+    let style = ctx.global_style();
+    let frame = if native(ctx) {
+        egui::Frame::central_panel(&style)
+            .fill(style.visuals.window_fill)
+            .inner_margin(10)
+    } else {
+        egui::Frame::window(&style)
+    };
+    let mut spec = Spec::new(key, title, egui::vec2(width, 200.0));
+    spec.auto_height = true;
+    show(ctx, spec, open, frame, |ui| {
+        ui.set_width(width);
+        body(ui)
+    })
+    .0
+}
+
+/// Shows a dialog: in a window of its own where possible, otherwise as a
+/// window inside the main one. `frame` is how the dialog's area is filled
+/// (`Frame::window` inside the main window). Keeps `open` up to date with
+/// the title bar's close button.
+pub fn show<R>(
+    ctx: &egui::Context,
+    spec: Spec<'_>,
+    open: &mut bool,
+    frame: egui::Frame,
+    body: impl FnOnce(&mut Ui) -> R,
+) -> (Option<R>, Shown) {
+    if !*open {
+        return (None, Shown::default());
+    }
+    if spec.embedded || !native(ctx) {
+        return embedded(ctx, spec, open, frame, body);
+    }
+    let id = viewport_id(spec.key);
+    let parent = ctx.input(|i| i.viewport().outer_rect);
+    // the window's client area: the contents and the frame's margins
+    let margin = frame.total_margin().sum();
+    let mut size = spec.size;
+    if spec.auto_height {
+        if let Some(h) = with(|r| r.heights.get(&id).copied()) {
+            // no taller than the screen
+            let screen = ctx.input(|i| i.viewport().monitor_size);
+            size.y = screen.map_or(h, |s| h.min(s.y - 80.0 - margin.y).max(60.0));
+        }
+    }
+    let size = (size + margin).round();
+    let (placed, pos, blocked_by) = with(|r| {
+        r.shown_now.push(id);
+        if spec.modal {
+            r.modal_now = Some(id);
+        }
+        let blocked = r.modal.filter(|m| *m != id);
+        let placed = r.shown.contains(&id);
+        if !placed {
+            // Where it opens: where it was last, or centred over the main
+            // window (a little above the middle, as Windows centres one).
+            let pos = r
+                .places
+                .get(&id)
+                .copied()
+                .or_else(|| parent.map(|p| p.center() - size / 2.0 - egui::vec2(0.0, 15.0)));
+            match pos {
+                Some(pos) => r.opened_at.insert(id, pos),
+                None => r.opened_at.remove(&id),
+            };
+        }
+        (placed, r.opened_at.get(&id).copied(), blocked)
+    });
+    let mut builder = ViewportBuilder::default()
+        .with_title(spec.title.clone())
+        .with_app_id("notepadex")
+        .with_inner_size(size)
+        .with_resizable(spec.resizable)
+        .with_minimize_button(false)
+        .with_maximize_button(false)
+        .with_taskbar(false)
+        .with_window_type(egui::X11WindowType::Dialog);
+    if let Some(pos) = pos {
+        builder = builder.with_position(pos);
+    }
+    if !placed {
+        // opened now: to the front, with the keyboard
+        builder = builder.with_active(true);
+    }
+    let opacity = spec.opacity;
+    let title = spec.title.clone();
+    // called once: the closure is FnMut for egui
+    let mut body = Some(body);
+    let (inner, shown, close) = ctx.show_viewport_immediate(id, builder, |ui, class| {
+        let Some(body) = body.take() else {
+            return (None, Shown::default(), false);
+        };
+        if class == ViewportClass::EmbeddedWindow {
+            // the backend could not open a window: drawn inside instead
+            let shown = Shown {
+                escape: ui.input(|i| i.key_pressed(egui::Key::Escape)),
+                focused: true,
+                native: false,
+            };
+            return (Some(body(ui)), shown, false);
+        }
+        let ctx = ui.ctx().clone();
+        let (close, escape, focused, outer) = ctx.input(|i| {
+            (
+                i.viewport().close_requested(),
+                i.key_pressed(egui::Key::Escape),
+                i.viewport().focused.unwrap_or(true),
+                i.viewport().outer_rect,
+            )
+        });
+        if let Some(outer) = outer {
+            with(|r| r.places.insert(id, outer.min));
+        }
+        #[cfg(windows)]
+        with(|r| r.win.dialog(id, &title, opacity));
+        #[cfg(not(windows))]
+        let _ = (&title, opacity);
+        if blocked_by.is_some() {
+            // a modal dialog over this one has the keys
+            ctx.input_mut(swallow_keys);
+        }
+        let auto_height = spec.auto_height;
+        let inner = egui::CentralPanel::default()
+            .frame(frame)
+            .show(ui, |ui| {
+                // a child Ui of its own: its size is the contents' alone
+                let r = ui.scope(body);
+                if auto_height {
+                    let h = r.response.rect.height().ceil();
+                    let old = with(|r| r.heights.insert(id, h));
+                    if old != Some(h) {
+                        // the window takes the new height next frame
+                        ui.ctx().request_repaint();
+                    }
+                }
+                r.inner
+            })
+            .inner;
+        if let Some(modal) = blocked_by {
+            // over the body: the pointer goes nowhere else
+            block(&ctx, ctx.content_rect(), modal);
+        }
+        let shown = Shown {
+            escape: escape && blocked_by.is_none(),
+            focused,
+            native: true,
+        };
+        (Some(inner), shown, close)
+    });
+    if close {
+        *open = false;
+    }
+    (inner, shown)
+}
+
+/// A dialog drawn inside the main window.
+fn embedded<R>(
+    ctx: &egui::Context,
+    spec: Spec<'_>,
+    open: &mut bool,
+    frame: egui::Frame,
+    body: impl FnOnce(&mut Ui) -> R,
+) -> (Option<R>, Shown) {
+    let screen = ctx.content_rect();
+    let mut window = egui::Window::new(spec.title)
+        .id(Id::unique(("dialog", spec.key)))
+        .open(open)
+        .collapsible(false)
+        .resizable(spec.resizable)
+        .frame(frame);
+    if spec.resizable {
+        window = window.default_size(spec.size);
+    }
+    window = if spec.embedded {
+        // docked: kept at the right edge, as Notepad++ docks the UDL panel
+        window.anchor(egui::Align2::RIGHT_TOP, egui::vec2(0.0, 60.0))
+    } else {
+        window
+            .pivot(egui::Align2::CENTER_CENTER)
+            .default_pos(screen.center())
+    };
+    let mut hovered = false;
+    let inner = window
+        .show(ctx, |ui| {
+            hovered = ui.ui_contains_pointer();
+            body(ui)
+        })
+        .and_then(|r| r.inner);
+    let escape = ctx.input(|i| i.key_pressed(egui::Key::Escape));
+    (
+        inner,
+        Shown {
+            escape,
+            focused: hovered,
+            native: false,
+        },
+    )
+}
+
+#[cfg(windows)]
+mod win {
+    //! The Win32 side: owner and transparency of a dialog's window.
+
+    use egui::ViewportId;
+    use std::collections::HashMap;
+    use windows_sys::Win32::Foundation::{HWND, LPARAM};
+    use windows_sys::Win32::System::Threading::GetCurrentThreadId;
+    use windows_sys::Win32::UI::WindowsAndMessaging::{
+        EnumThreadWindows, GetWindow, GetWindowTextW, IsWindow, SetLayeredWindowAttributes,
+        GWLP_HWNDPARENT, GWL_EXSTYLE, GW_OWNER, LWA_ALPHA, WS_EX_LAYERED,
+    };
+
+    #[cfg(target_pointer_width = "64")]
+    use windows_sys::Win32::UI::WindowsAndMessaging::{GetWindowLongPtrW, SetWindowLongPtrW};
+    #[cfg(target_pointer_width = "32")]
+    use windows_sys::Win32::UI::WindowsAndMessaging::{
+        GetWindowLongW as GetWindowLongPtrW, SetWindowLongW as SetWindowLongPtrW,
+    };
+
+    #[derive(Default)]
+    pub struct State {
+        main: Option<isize>,
+        /// Each dialog's window, and the alpha last given to it.
+        dialogs: HashMap<ViewportId, (isize, u8)>,
+    }
+
+    impl State {
+        pub fn set_main(&mut self, frame: &eframe::Frame) {
+            use raw_window_handle::{HasWindowHandle, RawWindowHandle};
+            if self.main.is_some() {
+                return;
+            }
+            if let Ok(h) = frame.window_handle() {
+                if let RawWindowHandle::Win32(h) = h.as_raw() {
+                    self.main = Some(h.hwnd.get());
+                }
+            }
+        }
+
+        /// Gives the dialog's window its owner (the main window) once it
+        /// exists, and its transparency.
+        pub fn dialog(&mut self, id: ViewportId, title: &str, opacity: f32) {
+            let Some(main) = self.main else {
+                return;
+            };
+            let known = self
+                .dialogs
+                .get(&id)
+                .copied()
+                .filter(|(h, _)| unsafe { IsWindow(*h as HWND) } != 0);
+            let (hwnd, alpha) = match known {
+                Some(k) => k,
+                None => {
+                    let Some(h) = find(title, main) else {
+                        return;
+                    };
+                    unsafe {
+                        SetWindowLongPtrW(h as HWND, GWLP_HWNDPARENT, main as _);
+                    }
+                    (h, 255)
+                }
+            };
+            let want = (opacity.clamp(0.0, 1.0) * 255.0).round() as u8;
+            if want != alpha || known.is_none() {
+                unsafe {
+                    let ex = GetWindowLongPtrW(hwnd as HWND, GWL_EXSTYLE);
+                    if want < 255 {
+                        SetWindowLongPtrW(hwnd as HWND, GWL_EXSTYLE, ex | WS_EX_LAYERED as isize);
+                        SetLayeredWindowAttributes(hwnd as HWND, 0, want, LWA_ALPHA);
+                    } else if ex & WS_EX_LAYERED as isize != 0 {
+                        SetWindowLongPtrW(
+                            hwnd as HWND,
+                            GWL_EXSTYLE,
+                            ex & !(WS_EX_LAYERED as isize),
+                        );
+                    }
+                }
+            }
+            self.dialogs.insert(id, (hwnd, want));
+        }
+    }
+
+    struct Search {
+        title: Vec<u16>,
+        main: isize,
+        found: Option<isize>,
+    }
+
+    /// The window of this thread with the dialog's title that no window
+    /// owns yet.
+    fn find(title: &str, main: isize) -> Option<isize> {
+        let mut search = Search {
+            title: title.encode_utf16().collect(),
+            main,
+            found: None,
+        };
+        unsafe extern "system" fn each(hwnd: HWND, lparam: LPARAM) -> i32 {
+            let search = unsafe { &mut *(lparam as *mut Search) };
+            if hwnd as isize == search.main || !unsafe { GetWindow(hwnd, GW_OWNER) }.is_null() {
+                return 1;
+            }
+            let mut buf = [0u16; 512];
+            let n = unsafe { GetWindowTextW(hwnd, buf.as_mut_ptr(), buf.len() as i32) };
+            if n >= 0 && buf[..n as usize] == search.title[..] {
+                search.found = Some(hwnd as isize);
+                return 0;
+            }
+            1
+        }
+        unsafe {
+            EnumThreadWindows(
+                GetCurrentThreadId(),
+                Some(each),
+                &mut search as *mut Search as LPARAM,
+            );
+        }
+        search.found
+    }
+}

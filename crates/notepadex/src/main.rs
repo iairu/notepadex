@@ -63,6 +63,7 @@ mod native_lang;
 mod navigation;
 mod netpath;
 mod npp;
+mod os_window;
 mod palette;
 mod panels;
 mod pdf_view;

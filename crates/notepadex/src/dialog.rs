@@ -163,6 +163,8 @@ pub struct DialogEvents {
     pub changed: Option<String>,
     /// Identifier of the edit field in which Enter was pressed.
     pub submitted: Option<String>,
+    /// Escape was pressed in the dialog (`show_window`).
+    pub escape: bool,
 }
 
 pub fn size_px(dlg: &Dialog) -> egui::Vec2 {
@@ -1005,7 +1007,7 @@ fn list_view(
     state.multi.insert(k.to_string(), chosen);
 }
 
-/// Shows a dialog template as a floating window. Returns the events and
+/// Shows a dialog template in a window of its own (see `os_window`). Returns the events and
 /// keeps `open` up to date with the title bar's close button.
 pub fn show_window(
     ctx: &egui::Context,
@@ -1036,28 +1038,27 @@ pub fn show_window(
     // a dialog taller than the window scrolls
     let max_height = (screen.height() - 40.0).max(100.0);
     let docked = state.text("#dock") == "1";
-    let mut window = egui::Window::new(crate::native_lang::title(title).into_owned())
-        .id(egui::Id::unique(("dialog", dlg.name.as_str())))
-        .open(open)
-        .collapsible(false)
-        .resizable(false)
-        .frame(
-            egui::Frame::window(&ctx.global_style())
-                .inner_margin(0.0)
-                .multiply_with_opacity(opacity),
-        );
-    window = if docked {
-        // docked: kept at the right edge, as Notepad++ docks the UDL panel
-        window.anchor(egui::Align2::RIGHT_TOP, egui::vec2(0.0, 60.0))
+    let native = crate::os_window::native(ctx) && !docked;
+    // in a window of its own the window is the dialog's frame
+    let frame = if native {
+        egui::Frame::NONE.fill(ctx.global_style().visuals.window_fill)
     } else {
-        window
-            .pivot(egui::Align2::CENTER_CENTER)
-            .default_pos(screen.center())
+        egui::Frame::window(&ctx.global_style())
+            .inner_margin(0.0)
+            .multiply_with_opacity(opacity)
     };
-    let mut hovered = false;
-    window.show(ctx, |ui| {
-        ui.multiply_opacity(opacity);
-        hovered = ui.ui_contains_pointer();
+    let mut spec = crate::os_window::Spec::new(
+        &dlg.name,
+        crate::native_lang::title(title).into_owned(),
+        vec2(size.x, size.y.min(max_height)),
+    )
+    .modal(crate::os_window::is_modal(&dlg.name));
+    spec.opacity = opacity;
+    spec.embedded = docked;
+    let (_, shown) = crate::os_window::show(ctx, spec, open, frame, |ui| {
+        if !native {
+            ui.multiply_opacity(opacity);
+        }
         apply_dialog_style(ui);
         let body = |ui: &mut Ui| {
             let (rect, _) = ui.allocate_exact_size(size, egui::Sense::hover());
@@ -1073,7 +1074,9 @@ pub fn show_window(
             body(ui);
         }
     });
-    state.set_checked("#hovered", hovered);
+    // the Find dialog's Transparency "on losing focus"
+    state.set_checked("#hovered", shown.focused);
+    events.escape = shown.escape;
     events
 }
 
