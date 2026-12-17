@@ -158,6 +158,9 @@ fn load_bitmap(path: &str) -> Option<egui::ColorImage> {
 
 pub struct App {
     pub tabs: Vec<Tab>,
+    /// Ctrl+mouse wheel over the editor: the part of a zoom step turned so
+    /// far (a touchpad scrolls in small amounts).
+    pub zoom_wheel: f32,
     pub active: usize,
     /// The MCP server (Preferences > MCP Server); the web app has none.
     #[cfg_attr(target_arch = "wasm32", allow(dead_code))]
@@ -784,6 +787,9 @@ fn collect_titles(items: &[MenuItem], out: &mut HashMap<i32, String>) {
 impl App {
     pub fn new(cc: &eframe::CreationContext<'_>, launch: crate::platform::Launch) -> Self {
         let ctx = &cc.egui_ctx;
+        // Ctrl+Plus/Minus zoom the editor's text (View > Zoom), not the
+        // whole window as egui would
+        ctx.options_mut(|o| o.zoom_with_keyboard = false);
         let mut dialogs = Dialogs::new();
         crate::startup::mark("dialogs");
         // config.xml: the Preferences as they were left
@@ -1057,6 +1063,7 @@ impl App {
             styler: Default::default(),
             user_commands: Vec::new(),
             scintilla_keys: Default::default(),
+            zoom_wheel: 0.0,
             file_prefs: Default::default(),
             config: Default::default(),
             npp: Default::default(),
@@ -2901,6 +2908,21 @@ impl App {
                     commands.push(*id);
                 }
             }
+            // View > Zoom from the keyboard, as Scintilla does: Ctrl+Num +,
+            // Ctrl+Num - and Ctrl+Num / (Restore Default Zoom), and the main
+            // keyboard's Ctrl+= / Ctrl+- / Ctrl+/ (egui can't tell them
+            // apart). Ctrl+0 stays Notepad++'s own. A key the Shortcut
+            // Mapper gives a menu command was taken above. The image and
+            // PDF viewers zoom themselves.
+            let viewer = !self.tabs.is_empty()
+                && (crate::pdf_view::active(self)
+                    || crate::image_view::shows(
+                        self,
+                        crate::views::document_index(self, self.active.min(self.tabs.len() - 1)),
+                    ));
+            if !viewer {
+                commands.extend(editor_zoom_keys(&ctx));
+            }
         }
 
         // Preferences > Dark Mode decides the theme of the whole window.
@@ -3404,6 +3426,34 @@ impl App {
             }
             runs
         };
+        // Ctrl+mouse wheel over the editor: View > Zoom In / Zoom Out
+        let editor_rect = ui.available_rect_before_wrap();
+        if ui.rect_contains_pointer(editor_rect) {
+            let steps = ui.input(|i| {
+                let mut turned = 0.0;
+                for e in &i.events {
+                    if let egui::Event::MouseWheel {
+                        unit,
+                        delta,
+                        modifiers,
+                        ..
+                    } = e
+                    {
+                        if modifiers.command || modifiers.ctrl {
+                            turned += match unit {
+                                egui::MouseWheelUnit::Point => delta.y / 50.0,
+                                // a notch is a line (a fine wheel turns
+                                // part of one)
+                                egui::MouseWheelUnit::Line => delta.y,
+                                egui::MouseWheelUnit::Page => delta.y.signum(),
+                            };
+                        }
+                    }
+                }
+                turned
+            });
+            self.zoom_wheel = wheel_zoom_steps(self.zoom_wheel + steps, commands);
+        }
         editor::show(ui, doc, view, &settings, id, &mut highlight, |ui| {
             let enabled = |id: i32| {
                 entries
@@ -3486,5 +3536,61 @@ impl App {
                 )));
             }
         }
+    }
+}
+
+/// The editor's zoom keys pressed this frame, as View > Zoom commands.
+fn editor_zoom_keys(ctx: &egui::Context) -> Vec<i32> {
+    use crate::resources::cmd::{IDM_VIEW_ZOOMIN, IDM_VIEW_ZOOMOUT, IDM_VIEW_ZOOMRESTORE};
+    let keys = [
+        (Key::Plus, IDM_VIEW_ZOOMIN),
+        (Key::Equals, IDM_VIEW_ZOOMIN),
+        (Key::Minus, IDM_VIEW_ZOOMOUT),
+        (Key::Slash, IDM_VIEW_ZOOMRESTORE),
+    ];
+    let mut out = Vec::new();
+    ctx.input_mut(|i| {
+        for (key, id) in keys {
+            while i.consume_key(Modifiers::COMMAND, key) {
+                out.push(id);
+            }
+        }
+    });
+    out
+}
+
+/// Turns whole steps of Ctrl+wheel (up is positive) into View > Zoom In /
+/// Zoom Out; returns the part of a step left over.
+fn wheel_zoom_steps(mut turned: f32, commands: &mut Vec<i32>) -> f32 {
+    use crate::resources::cmd::{IDM_VIEW_ZOOMIN, IDM_VIEW_ZOOMOUT};
+    while turned >= 1.0 {
+        commands.push(IDM_VIEW_ZOOMIN);
+        turned -= 1.0;
+    }
+    while turned <= -1.0 {
+        commands.push(IDM_VIEW_ZOOMOUT);
+        turned += 1.0;
+    }
+    turned
+}
+
+#[cfg(test)]
+mod zoom_tests {
+    use super::*;
+    use crate::resources::cmd::{IDM_VIEW_ZOOMIN, IDM_VIEW_ZOOMOUT};
+
+    #[test]
+    fn wheel_steps_whole_notches_and_keeps_the_rest() {
+        let mut c = Vec::new();
+        let left = wheel_zoom_steps(2.5, &mut c);
+        assert_eq!(c, vec![IDM_VIEW_ZOOMIN, IDM_VIEW_ZOOMIN]);
+        assert!((left - 0.5).abs() < 1e-6);
+        let mut c = Vec::new();
+        let left = wheel_zoom_steps(-1.0, &mut c);
+        assert_eq!(c, vec![IDM_VIEW_ZOOMOUT]);
+        assert_eq!(left, 0.0);
+        let mut c = Vec::new();
+        assert_eq!(wheel_zoom_steps(0.3, &mut c), 0.3);
+        assert!(c.is_empty());
     }
 }
