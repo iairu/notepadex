@@ -7,7 +7,23 @@ description: A NotepadEX legutóbbi változásai: a v0.2.9 ezt a dokumentációt
 <p>A NotepadEX gyorsan fejlődik: szinte minden nap jelenik meg új verzió. Az összes verzió teljes kiadási jegyzete a GitHub <a href="{{repo}}/releases">Releases oldalán</a> található, a nagyobb lépések pedig a <a href="/news/">Hírek oldalon</a>.</p>
 <p>A NotepadEX az állapotsoron jelzi, ha új verzió érhető el; lásd: <a href="/docs/getting-started/updating/">Frissítés</a>.</p>
 
-<h2 id="v0-2-9">0.2.9-es verzió (fejlesztés alatt)</h2>
+<h2 id="v0-4-0">0.4.0-s verzió</h2>
+<ul>
+<li>Tetszőleges alakú <a href="/docs/editing/tabs-and-views/">osztott nézetek</a>: húzzon egy lapot bármelyik nézet szélére, és ott osztja ketté, egymás mellett vagy egymás alatt.</li>
+<li>Minden párbeszédablak saját ablakban nyílik, modálisan vagy nem modálisan, ahogy a Notepad++-ban.</li>
+<li>A munkamenetek megőrzik a könyvjelzőket, összecsukásokat, a nyelvet, a kijelöléseket, a görgetést, a nézeteket és a klónokat, a Load Session / Save Session pedig olvassa és írja a Notepad++ <code>session.xml</code> fájlját.</li>
+<li>Go to File (<b>Ctrl+P</b>) a munkaterület fájljain, és a legutóbbi mappák.</li>
+<li><a href="/docs/code/git/">Git</a>: sorközi blame, ágválasztó, egyes hunkok stage-elése és összevonási ütközések feloldása.</li>
+<li>A munkaterület mappa követi más programok módosításait, a fájlok pedig húzással áthelyezhetők vagy másolhatók.</li>
+<li>A <code>.editorconfig</code> fájlok érvényesülnek az általuk lefedett fájlokra.</li>
+<li>A szerkesztő a Style Configurator betűtípusával rajzol, félkövéren és dőlten is, és <b>Ctrl+Plusz/Mínusz</b>, illetve <b>Ctrl+egérgörgő</b> nagyít.</li>
+<li>Zed-bővítmények témái a Style Configuratorban.</li>
+<li>Go Back és Go Forward (<b>Alt+Bal/Jobb</b>), valamint Add Cursor Above/Below (<b>Ctrl+Alt+Fel/Le</b>).</li>
+<li>A beviteli módok a kurzornál állítják össze a szöveget, a széles (CJK) karakterek pedig a rácson maradnak.</li>
+<li>Az Insert Date Time helyi időt használ, a mentési kérdésnél van Igen mindre és Nem mindre, és az ISO 8859-10 bekerült a Kódolás menübe.</li>
+</ul>
+
+<h2 id="v0-2-9">0.2.9-es verzió</h2>
 <ul>
 <li>Ez a dokumentáció kereséssel, platformválasztóval és minden képernyőképpel, a hamarosan érkező 22 nyelvű fordítással együtt.</li>
 <li><a href="/docs/integrations/">Integrations</a>: Gépház-oldal a Claude-hoz és más MCP-n keresztül csatlakozó MI-asszisztensekhez (Cursor, VS Code GitHub Copilottal, Windsurf, Zed, Codex CLI, Gemini CLI), <a href="/docs/integrations/gist-and-webhooks/">Share as GitHub Gist és Send to Chat Webhook</a>, valamint Dropbox, az <b>Eszközök &gt; Integrations</b> menüvel.</li>

@@ -11,6 +11,7 @@ description: A git a NotepadEX-ben: módosított sorok a margón, az ág az áll
 <li>Az utolsó commit óta hozzáadott sorokat zöld, a módosítottakat kék jel mutatja a margón, egy piros jel pedig ott látszik, ahol sorokat töröltek.</li>
 <li>A <b>Git &gt; Next Change</b> és a <b>Previous Change</b> ezek között ugrál.</li>
 <li>Az állapotsor az ágat mutatja.</li>
+<li><b>Sorközi blame</b>: a kurzor sorának vége után halvány színnel, ki módosította utoljára, mennyi ideje és a commit összefoglalója („Ada, 3 days ago • Fix the parser”). Rámutatva látszik a commit azonosítója, a szerző e-mail-címe és a dátum. A módosított, de még nem commitolt sorok mellett „You, uncommitted changes” áll. Kikapcsolás: <b>Nézet &gt; Git &gt; Inline Blame</b>.</li>
 <li>A Mappa munkaterületként panelen a fájlok színe a git-állapotukat jelzi.</li>
 </ul>
 
@@ -20,7 +21,20 @@ description: A git a NotepadEX-ben: módosított sorok a margón, az ág az áll
 <li>Felül a <b>Pull</b>, a <b>Push</b> és a <b>Fetch</b> gomb, az ág nevével.</li>
 <li><b>Changes</b>: a módosított fájlok, M (módosított), A (hozzáadott), D (törölt) vagy R (átnevezett) jelöléssel. <b>Stage</b> egy fájlra, vagy <b>Stage all</b>. Kattintson egy fájlra a megnyitásához.</li>
 <li><b>Staged Changes</b>: amit a következő commit tartalmaz. <b>Unstage</b> egy fájlra, vagy <b>Unstage all</b>.</li>
+<li>Egy fájl előtti nyílra kattintva egyenként látszanak a módosításai (hunkok). A <b>+ Stage</b> csak azt a módosítást stage-eli, a Staged Changes alatt a <b>− Unstage</b> pedig kiveszi, így egy commit egy fájl módosításainak csak egy részét is tartalmazhatja. Egy módosítás sorszámaira kattintva oda ugrik.</li>
 <li>Írjon be egy üzenetet, és kattintson a <b>Commit</b> gombra a stage-elt módosítások commitolásához, vagy a <b>Commit All</b> gombra, hogy minden módosítást, az új fájlokat is, stage-eljen és commitoljon.</li>
+</ul>
+
+<h2>Ágak</h2>
+<p>Kattintson az ág nevére a Git panel tetején, vagy használja a <b>Nézet &gt; Git &gt; Switch Branch…</b> parancsot az ágválasztó megnyitásához. Felsorolja a helyi ágakat, a legutóbb módosítottakat elöl, utánuk a távoliakat. Gépeléssel szűrhet, és egy ágra kattintva (vagy Enterrel) átválthat rá; a távoli ágból helyi ág lesz, amely követi. Új ághoz írja be a nevét, és kattintson a <b>Create branch</b> gombra: az aktuális commitból indul, és rá is vált. Ha a váltás felülírná a módosításait, a git elutasítja, és a panel megmutatja az okát.</p>
+
+<h2>Összevonási ütközések</h2>
+<p>Ha egy merge, rebase, cherry-pick vagy revert ütközések miatt megáll, a Git panel jelzi, a fájlokat a <b>Merge Conflicts</b> alatt sorolja fel, és felajánlja a <b>Continue</b> és <b>Abort</b> gombot. Nyisson meg egy fájlt a feloldáshoz:</p>
+<ul>
+<li>Minden ütközés színezett: az Ön aktuális módosítása zöld, a bejövő kék, a közös alap (diff3 ütközésstílusnál) szürke.</li>
+<li>A <code>&lt;&lt;&lt;&lt;&lt;&lt;&lt;</code> sor után kattintson az <b>Accept Current</b>, <b>Accept Incoming</b>, <b>Accept Both</b> vagy <b>Accept Neither</b> lehetőségre. A visszavonás visszahozza az ütközést.</li>
+<li>A <b>Nézet &gt; Git</b> menüben van <b>Next Conflict</b>, <b>Previous Conflict</b> és a kurzornál lévő ütközésre vonatkozó három Accept parancs is, amelyekhez billentyűparancsot rendelhet.</li>
+<li>Mentse a fájlt, és kattintson mellette a panelen a <b>✓</b> jelre (vagy a <b>Mark File as Resolved</b> parancsra) a stage-eléshez. Ha nem maradt ütközés, a <b>Continue</b> befejezi az összevonást.</li>
 </ul>
 
 <h2>Egy fájl előzményei</h2>
@@ -32,6 +46,7 @@ description: A git a NotepadEX-ben: módosított sorok a margón, az ág az áll
 <tr><td>Blame of Current File</td><td>Ki és mikor módosította utoljára az egyes sorokat</td></tr>
 <tr><td>History of Current File</td><td>A fájlt módosító commitok</td></tr>
 <tr><td>Stage / Unstage Current File</td><td>A panel megnyitása nélkül</td></tr>
+<tr><td>Stage / Unstage Change at Caret</td><td>Csak azt a módosítást, amelyben a kurzor áll (előbb mentse a fájlt)</td></tr>
 <tr><td>Refresh</td><td>Újraolvassa a tárolót</td></tr>
 </tbody>
 </table>
@@ -52,4 +67,4 @@ description: A git a NotepadEX-ben: módosított sorok a margón, az ág az áll
 <p>A webalkalmazásban nincs git.</p>
 </div><!-- /panel -->
 </div><!-- /os -->
-<p>A pull és a push a git saját hitelesítő adatait használja, ugyanúgy, mint a parancssorban. Az ágak, az egyesítések és a rebase még nincsenek a NotepadEX-ben: ezekhez használja a <a href="/docs/code/terminal/">terminált</a>.</p>
+<p>A pull és a push a git saját hitelesítő adatait használja, akárcsak a parancssorban. Merge-et vagy rebase-t a <a href="/docs/code/terminal/">terminálban</a> indíthat; a NotepadEX segít befejezni.</p>

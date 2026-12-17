@@ -11,6 +11,7 @@ description: Använd git i NotepadEX: ändrade rader i marginalen, grenen i stat
 <li>Rader som lagts till sedan senaste commit markeras med grönt i marginalen, ändrade rader med blått, och en röd markering visar var rader har tagits bort.</li>
 <li><b>Git &gt; Next Change</b> och <b>Previous Change</b> hoppar mellan dem.</li>
 <li>Statusfältet visar grenen.</li>
+<li><b>Inline-blame</b>: efter slutet av markörens rad, i svag färg, vem som senast ändrade den, hur länge sedan och commitens sammanfattning (”Ada, 3 days ago • Fix the parser”). Hovra för commitens id, författarens e-post och datum. Rader du ändrat och inte committat visar ”You, uncommitted changes”. Stäng av med <b>Visa &gt; Git &gt; Inline Blame</b>.</li>
 <li>I panelen Mapp som arbetsyta färgas filerna efter sin git-status.</li>
 </ul>
 
@@ -20,7 +21,20 @@ description: Använd git i NotepadEX: ändrade rader i marginalen, grenen i stat
 <li><b>Pull</b>, <b>Push</b> och <b>Fetch</b> högst upp, tillsammans med grenens namn.</li>
 <li><b>Changes</b>: de ändrade filerna, märkta M (ändrad), A (tillagd), D (borttagen) eller R (namnbytt). Välj <b>Stage</b> för en fil, eller <b>Stage all</b>. Klicka på en fil för att öppna den.</li>
 <li><b>Staged Changes</b>: det som nästa commit innehåller. <b>Unstage</b> för en fil eller <b>Unstage all</b>.</li>
+<li>Klicka på pilen före en fil för att se ändringarna en i taget (hunkar). <b>+ Stage</b> köar bara den ändringen, och i Staged Changes tar <b>− Unstage</b> bort en igen, så att en commit kan innehålla en del av en fils ändringar. Klicka på en ändrings radnummer för att gå dit.</li>
 <li>Skriv ett meddelande och klicka på <b>Commit</b> för att göra en commit av de stagade ändringarna, eller på <b>Commit All</b> för att staga alla ändringar, även nya filer, och göra en commit.</li>
+</ul>
+
+<h2>Grenar</h2>
+<p>Klicka på grenens namn överst i Git-panelen, eller använd <b>Visa &gt; Git &gt; Switch Branch…</b>, för att öppna grenväljaren. Den listar de lokala grenarna, de senast ändrade först, och sedan fjärrgrenarna. Skriv för att filtrera och klicka på en gren (eller tryck Retur) för att byta till den; en fjärrgren checkas ut som en lokal gren som följer den. Skapa en gren genom att skriva namnet och klicka på <b>Create branch</b>: den utgår från aktuell commit och checkas ut. Om bytet skulle skriva över dina ändringar vägrar git och panelen visar varför.</p>
+
+<h2>Sammanslagningskonflikter</h2>
+<p>När en merge, rebase, cherry-pick eller revert stannar på grund av konflikter säger Git-panelen det, listar filerna under <b>Merge Conflicts</b> och erbjuder <b>Continue</b> och <b>Abort</b>. Öppna en fil för att lösa den:</p>
+<ul>
+<li>Varje konflikt är färgad: din aktuella ändring grön, den inkommande blå och den gemensamma basen (med konfliktstilen diff3) grå.</li>
+<li>Efter raden <code>&lt;&lt;&lt;&lt;&lt;&lt;&lt;</code>, klicka på <b>Accept Current</b>, <b>Accept Incoming</b>, <b>Accept Both</b> eller <b>Accept Neither</b>. Ångra lägger tillbaka konflikten.</li>
+<li><b>Visa &gt; Git</b> har också <b>Next Conflict</b>, <b>Previous Conflict</b> och de tre Accept-kommandona för konflikten vid markören, som du kan ge kortkommandon.</li>
+<li>Spara filen och klicka på <b>✓</b> bredvid den i panelen (eller på <b>Mark File as Resolved</b>) för att köa den. När inga konflikter är kvar avslutar <b>Continue</b> sammanslagningen.</li>
 </ul>
 
 <h2>En fils historik</h2>
@@ -32,6 +46,7 @@ description: Använd git i NotepadEX: ändrade rader i marginalen, grenen i stat
 <tr><td>Blame of Current File</td><td>Vem som senast ändrade varje rad, och när</td></tr>
 <tr><td>History of Current File</td><td>De commits som har ändrat filen</td></tr>
 <tr><td>Stage / Unstage Current File</td><td>Utan att öppna panelen</td></tr>
+<tr><td>Stage / Unstage Change at Caret</td><td>Bara ändringen som markören står i (spara filen först)</td></tr>
 <tr><td>Refresh</td><td>Läser in repot på nytt</td></tr>
 </tbody>
 </table>
@@ -52,4 +67,4 @@ description: Använd git i NotepadEX: ändrade rader i marginalen, grenen i stat
 <p>Webbappen har ingen git.</p>
 </div><!-- /panel -->
 </div><!-- /os -->
-<p>Pull och push använder gits egna inloggningsuppgifter, precis som på kommandoraden. Grenar, sammanslagningar och rebase finns inte i NotepadEX än: använd <a href="/docs/code/terminal/">terminalen</a> för dem.</p>
+<p>Pull och push använder gits egna inloggningsuppgifter, precis som på kommandoraden. Starta en merge eller rebase i <a href="/docs/code/terminal/">terminalen</a>; NotepadEX hjälper dig att slutföra den.</p>

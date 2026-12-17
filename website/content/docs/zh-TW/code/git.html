@@ -11,6 +11,7 @@ description: 在 NotepadEX 中使用 git：邊界中的變更行、狀態列中�
 <li>自上次提交以來新增的行會在邊界中以綠色標示，修改的行以藍色標示，紅色標記則表示有行被刪除的位置。</li>
 <li><b>Git &gt; Next Change</b> 和 <b>Previous Change</b> 可在這些變更之間跳躍。</li>
 <li>狀態列會顯示分支。</li>
+<li><b>行內 blame</b>：在游標所在行的結尾之後，以淡色顯示最後修改該行的人、多久以前以及提交摘要（「Ada, 3 days ago • Fix the parser」）。懸停可看到提交 ID、作者電子郵件和日期。已修改但尚未提交的行會顯示「You, uncommitted changes」。可用 <b>檢視 &gt; Git &gt; Inline Blame</b> 關閉。</li>
 <li>在資料夾工作區面板中，檔案會依其 git 狀態上色。</li>
 </ul>
 
@@ -20,7 +21,20 @@ description: 在 NotepadEX 中使用 git：邊界中的變更行、狀態列中�
 <li>頂端有 <b>Pull</b>、<b>Push</b> 和 <b>Fetch</b>，以及分支名稱。</li>
 <li><b>Changes</b>：已變更的檔案，標示為 M（已修改）、A（已新增）、D（已刪除）或 R（已重新命名）。可以 <b>Stage</b> 單一檔案，或 <b>Stage all</b>。按一下檔案即可開啟它。</li>
 <li><b>Staged Changes</b>：下一次提交會包含的內容。可以 <b>Unstage</b> 單一檔案或 <b>Unstage all</b>。</li>
+<li>按一下檔案前的箭頭，可逐一查看其變更（區塊）。<b>+ Stage</b> 只暫存該變更，在 Staged Changes 中 <b>− Unstage</b> 可將其移出，因此一次提交可以只包含檔案的部分變更。按一下變更的行號即可跳到該處。</li>
 <li>輸入訊息後按一下 <b>Commit</b> 即可提交已暫存的變更，或按 <b>Commit All</b> 暫存所有變更（包括新檔案）並提交。</li>
+</ul>
+
+<h2>分支</h2>
+<p>按一下 Git 面板頂端的分支名稱，或使用 <b>檢視 &gt; Git &gt; Switch Branch…</b>，即可開啟分支選擇器。它先列出本機分支（最近修改的在前），再列出遠端分支。輸入文字可篩選清單，按一下分支（或按 Enter）即可切換；遠端分支會簽出為追蹤它的本機分支。要建立分支，輸入名稱並按一下 <b>Create branch</b>：它從目前的提交開始，並立即簽出。如果切換會覆寫你的變更，git 會拒絕，面板會顯示原因。</p>
+
+<h2>合併衝突</h2>
+<p>當 merge、rebase、cherry-pick 或 revert 因衝突而停止時，Git 面板會告知，把檔案列在 <b>Merge Conflicts</b> 下，並提供 <b>Continue</b> 和 <b>Abort</b>。開啟檔案來解決衝突：</p>
+<ul>
+<li>每個衝突都有顏色：你目前的變更為綠色，傳入的變更為藍色，共同基礎（使用 diff3 衝突樣式時）為灰色。</li>
+<li>在 <code>&lt;&lt;&lt;&lt;&lt;&lt;&lt;</code> 行之後，按一下 <b>Accept Current</b>、<b>Accept Incoming</b>、<b>Accept Both</b> 或 <b>Accept Neither</b>。復原會讓衝突回來。</li>
+<li><b>檢視 &gt; Git</b> 還有 <b>Next Conflict</b>、<b>Previous Conflict</b>，以及針對游標處衝突的三個 Accept 命令，可以為它們設定快速鍵。</li>
+<li>儲存檔案，然後在面板中按一下它旁邊的 <b>✓</b>（或 <b>Mark File as Resolved</b>）將其暫存。沒有剩餘衝突時，<b>Continue</b> 會完成合併。</li>
 </ul>
 
 <h2>單一檔案的歷程</h2>
@@ -32,6 +46,7 @@ description: 在 NotepadEX 中使用 git：邊界中的變更行、狀態列中�
 <tr><td>Blame of Current File</td><td>每一行最後是誰在何時修改的</td></tr>
 <tr><td>History of Current File</td><td>修改過此檔案的提交</td></tr>
 <tr><td>Stage / Unstage Current File</td><td>不必開啟面板即可暫存或取消暫存</td></tr>
+<tr><td>Stage / Unstage Change at Caret</td><td>只針對游標所在的變更（請先儲存檔案）</td></tr>
 <tr><td>Refresh</td><td>重新讀取存放庫</td></tr>
 </tbody>
 </table>
@@ -52,4 +67,4 @@ description: 在 NotepadEX 中使用 git：邊界中的變更行、狀態列中�
 <p>網頁版沒有 git。</p>
 </div><!-- /panel -->
 </div><!-- /os -->
-<p>拉取和推送會使用 git 本身的憑證，與在命令列中相同。分支、合併和重定基底目前還不在 NotepadEX 中：請使用<a href="/docs/code/terminal/">終端機</a>來進行這些操作。</p>
+<p>提取和推送使用 git 本身的認證資訊，與命令列相同。要開始 merge 或 rebase，請使用<a href="/docs/code/terminal/">終端機</a>；NotepadEX 會幫助你完成。</p>

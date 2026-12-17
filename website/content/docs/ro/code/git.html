@@ -11,6 +11,7 @@ description: Folosește git în NotepadEX: liniile modificate în margine, ramur
 <li>Liniile adăugate de la ultimul commit sunt marcate cu verde în margine, cele modificate cu albastru, iar un marcaj roșu arată unde s-au șters linii.</li>
 <li><b>Git &gt; Next Change</b> și <b>Previous Change</b> sar de la una la alta.</li>
 <li>Bara de stare afișează ramura.</li>
+<li><b>Blame în linie</b>: după sfârșitul liniei cursorului, într-o culoare palidă, cine a schimbat-o ultima dată, acum cât timp și rezumatul commitului („Ada, 3 days ago • Fix the parser”). La trecerea mouse-ului apar id-ul commitului, e-mailul autorului și data. Liniile schimbate și necomise spun „You, uncommitted changes”. Se dezactivează din <b>Afișare &gt; Git &gt; Inline Blame</b>.</li>
 <li>În panoul Folder ca spațiu de lucru, fișierele sunt colorate după starea lor în git.</li>
 </ul>
 
@@ -20,7 +21,20 @@ description: Folosește git în NotepadEX: liniile modificate în margine, ramur
 <li><b>Pull</b>, <b>Push</b> și <b>Fetch</b> sus, lângă numele ramurii.</li>
 <li><b>Changes</b>: fișierele modificate, marcate cu M (modificat), A (adăugat), D (șters) sau R (redenumit). Folosește <b>Stage</b> pentru unul sau <b>Stage all</b> pentru toate. Dă clic pe un fișier ca să-l deschizi.</li>
 <li><b>Staged Changes</b>: ce va conține următorul commit. <b>Unstage</b> scoate unul, <b>Unstage all</b> pe toate.</li>
+<li>Clic pe săgeata din fața unui fișier îi arată modificările una câte una (hunk-uri). <b>+ Stage</b> pune în stage doar acea modificare, iar în Staged Changes <b>− Unstage</b> o scoate, astfel încât un commit poate conține doar o parte din modificările unui fișier. Clic pe numerele de linie ale unei modificări duce la ea.</li>
 <li>Scrie un mesaj și dă clic pe <b>Commit</b> ca să faci commit cu modificările pregătite, sau pe <b>Commit All</b> ca să pregătești toate modificările, inclusiv fișierele noi, și să faci commit.</li>
+</ul>
+
+<h2>Ramuri</h2>
+<p>Faceți clic pe numele ramurii din partea de sus a panoului Git sau folosiți <b>Afișare &gt; Git &gt; Switch Branch…</b> pentru a deschide selectorul de ramuri. Listează ramurile locale, cele schimbate recent primele, apoi pe cele de la distanță. Tastați pentru a filtra și faceți clic pe o ramură (sau apăsați Enter) pentru a trece pe ea; o ramură de la distanță devine o ramură locală care o urmărește. Pentru o ramură nouă, tastați numele și faceți clic pe <b>Create branch</b>: pornește de la commitul curent și devine activă. Dacă schimbarea v-ar suprascrie modificările, git refuză și panoul arată motivul.</p>
+
+<h2>Conflicte de îmbinare</h2>
+<p>Când un merge, rebase, cherry-pick sau revert se oprește din cauza conflictelor, panoul Git o spune, listează fișierele sub <b>Merge Conflicts</b> și oferă <b>Continue</b> și <b>Abort</b>. Deschideți un fișier pentru a-l rezolva:</p>
+<ul>
+<li>Fiecare conflict e colorat: modificarea dvs. curentă cu verde, cea care vine cu albastru și baza comună (cu stilul de conflict diff3) cu gri.</li>
+<li>După linia <code>&lt;&lt;&lt;&lt;&lt;&lt;&lt;</code>, faceți clic pe <b>Accept Current</b>, <b>Accept Incoming</b>, <b>Accept Both</b> sau <b>Accept Neither</b>. Anularea readuce conflictul.</li>
+<li><b>Afișare &gt; Git</b> are și <b>Next Conflict</b>, <b>Previous Conflict</b> și cele trei comenzi Accept pentru conflictul de la cursor, cărora le puteți da scurtături.</li>
+<li>Salvați fișierul și faceți clic pe <b>✓</b> lângă el în panou (sau pe <b>Mark File as Resolved</b>) pentru a-l pune în stage. Când nu mai rămân conflicte, <b>Continue</b> încheie îmbinarea.</li>
 </ul>
 
 <h2>Istoricul unui fișier</h2>
@@ -32,6 +46,7 @@ description: Folosește git în NotepadEX: liniile modificate în margine, ramur
 <tr><td>Blame of Current File</td><td>Cine a modificat ultima dată fiecare linie și când</td></tr>
 <tr><td>History of Current File</td><td>Commiturile care au modificat fișierul</td></tr>
 <tr><td>Stage / Unstage Current File</td><td>Fără să deschizi panoul</td></tr>
+<tr><td>Stage / Unstage Change at Caret</td><td>Doar modificarea în care se află cursorul (salvați mai întâi fișierul)</td></tr>
 <tr><td>Refresh</td><td>Citește din nou depozitul</td></tr>
 </tbody>
 </table>
@@ -52,4 +67,4 @@ description: Folosește git în NotepadEX: liniile modificate în margine, ramur
 <p>Aplicația web nu are git.</p>
 </div><!-- /panel -->
 </div><!-- /os -->
-<p>Pull și push folosesc credențialele git, la fel ca în linia de comandă. Ramurile, merge și rebase nu există încă în NotepadEX: folosește <a href="/docs/code/terminal/">terminalul</a> pentru ele.</p>
+<p>Pull și push folosesc datele de autentificare ale git-ului însuși, ca în linia de comandă. Pentru a începe un merge sau un rebase folosiți <a href="/docs/code/terminal/">terminalul</a>; NotepadEX vă ajută să îl terminați.</p>

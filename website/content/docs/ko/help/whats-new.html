@@ -7,7 +7,23 @@ description: NotepadEX의 최근 변경 사항: v0.2.9에서는 이 문서, Inte
 <p>NotepadEX는 빠르게 발전합니다. 거의 매일 새 버전이 나옵니다. 모든 버전의 전체 노트는 GitHub의 <a href="{{repo}}/releases">릴리스 페이지</a>에, 큰 변화는 <a href="/news/">소식 페이지</a>에 있습니다.</p>
 <p>새 버전이 나오면 NotepadEX가 상태 표시줄에서 알려 줍니다. <a href="/docs/getting-started/updating/">업데이트</a>를 참고하세요.</p>
 
-<h2 id="v0-2-9">버전 0.2.9(진행 중)</h2>
+<h2 id="v0-4-0">버전 0.4.0</h2>
+<ul>
+<li>어떤 모양이든 가능한 <a href="/docs/editing/tabs-and-views/">분할 보기</a>: 탭을 아무 보기의 가장자리로 끌면 그 자리에서 좌우나 상하로 나뉩니다.</li>
+<li>모든 대화 상자가 별도 창으로 열리며, Notepad++처럼 모달 또는 모덜리스입니다.</li>
+<li>세션이 책갈피, 접기, 언어, 선택, 스크롤 위치, 보기, 복제를 유지하고, Load Session / Save Session이 Notepad++의 <code>session.xml</code>을 읽고 씁니다.</li>
+<li>작업 공간 파일을 대상으로 하는 Go to File(<b>Ctrl+P</b>)과 최근 폴더.</li>
+<li><a href="/docs/code/git/">Git</a>: 인라인 blame, 브랜치 선택, 헝크 단위 스테이징, 병합 충돌 해결.</li>
+<li>작업 공간 폴더가 다른 프로그램의 변경을 바로 반영하고, 파일은 끌어서 놓아 옮기거나 복사합니다.</li>
+<li><code>.editorconfig</code> 파일이 해당 파일에 적용됩니다.</li>
+<li>편집기가 Style Configurator의 글꼴로 굵게와 기울임까지 그리며, <b>Ctrl+더하기/빼기</b>와 <b>Ctrl+마우스 휠</b>로 확대합니다.</li>
+<li>Style Configurator의 Zed 확장 테마.</li>
+<li>Go Back과 Go Forward(<b>Alt+왼쪽/오른쪽</b>), Add Cursor Above/Below(<b>Ctrl+Alt+위/아래</b>).</li>
+<li>입력기 조합이 커서 위치에서 바로 이루어지고, 전각(CJK) 문자가 격자에 맞춰집니다.</li>
+<li>Insert Date Time이 현지 시간을 쓰고, 저장 확인에 모두 예와 모두 아니요가 생겼으며, 인코딩 메뉴에 ISO 8859-10이 추가되었습니다.</li>
+</ul>
+
+<h2 id="v0-2-9">버전 0.2.9</h2>
 <ul>
 <li>검색, 플랫폼 선택, 모든 스크린샷을 갖춘 이 문서. 22개 언어 번역도 이어서 나옵니다.</li>
 <li><a href="/docs/integrations/">Integrations</a>: MCP를 통한 Claude와 다른 AI 도우미(Cursor, GitHub Copilot을 쓰는 VS Code, Windsurf, Zed, Codex CLI, Gemini CLI)를 위한 환경설정 페이지, <a href="/docs/integrations/gist-and-webhooks/">Share as GitHub Gist와 Send to Chat Webhook</a>, Dropbox, 그리고 <b>도구 &gt; Integrations</b>.</li>
