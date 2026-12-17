@@ -1,5 +1,6 @@
 //! Settings > Style Configurator: the styles of a Notepad++ theme
-//! (stylers.xml or themes/*.xml), changed live and saved back; and
+//! (stylers.xml or themes/*.xml, and the themes of Zed extensions),
+//! changed live and saved back; and
 //! Settings > Import > Import style theme(s).
 
 use crate::app::App;
@@ -200,8 +201,20 @@ pub fn language_model(lang: &str) -> Option<(String, Vec<(String, String)>)> {
     table.get(lang).cloned()
 }
 
+/// The name, in the theme list, of the theme the app shows now: the
+/// extension theme's ("<name> (Zed)") when one is chosen.
+fn current_name(app: &App) -> Option<String> {
+    match app.extensions.store.theme() {
+        Some(def) => Some(crate::zed_theme::npp_name(&def.name)),
+        None => app.syntax.npp_theme.clone(),
+    }
+}
+
 /// The XML of the theme the app shows now.
 fn current_xml(app: &App) -> String {
+    if let Some(def) = app.extensions.store.theme() {
+        return crate::zed_theme::xml(def);
+    }
     let all = crate::syntax::themes();
     let name = app.syntax.npp_theme.clone();
     let theme = match &name {
@@ -230,11 +243,8 @@ pub fn open(app: &mut App) {
         .into_iter()
         .map(|t| t.name)
         .collect();
-    let current = app
-        .syntax
-        .npp_theme
-        .as_ref()
-        .and_then(|n| names.iter().position(|t| t == n))
+    let current = current_name(app)
+        .and_then(|n| names.iter().position(|t| *t == n))
         .unwrap_or(0);
     let s = app.dialogs.open_generic(DIALOG);
     *s = DialogState::default();
@@ -690,8 +700,12 @@ fn sync_back(app: &mut App, s: &mut DialogState, languages: bool) {
 }
 
 /// Where a theme's changes are kept: stylers.xml for the default theme,
-/// themes/<name>.xml for the others.
+/// themes/<name>.xml for the others ("<name> (Zed).xml" for a Zed
+/// theme).
 fn file_of(app: &App) -> String {
+    if let Some(def) = app.extensions.store.theme() {
+        return crate::zed_theme::file_name(&def.name);
+    }
     match &app.syntax.npp_theme {
         Some(name) => format!("themes/{name}.xml"),
         None if app.theme.is_dark() => "themes/DarkModeDefault.xml".into(),
