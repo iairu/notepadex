@@ -201,7 +201,7 @@ fn snapshot_tabs(app: &App) -> (Vec<(usize, TabState)>, usize) {
                 lang: chosen(app, i).map(lang_key),
                 marks: doc.bookmarks().collect(),
                 folds: doc.folded_lines().into_iter().collect(),
-                view: crate::views::view_of(t),
+                view: crate::views::view_of(app, i),
                 shown: crate::views::is_shown(app, i),
                 clone_of,
                 read_only: t.view.read_only && !t.view.monitoring,
@@ -493,7 +493,7 @@ fn open(app: &mut App, session: &Session, replace: bool) -> usize {
         let c = app.tabs.len() - 1;
         let id = app.tabs[c].id;
         app.tabs[c].split = crate::views::TabView {
-            sub: false,
+            view: crate::views::MAIN,
             twin: Some(twin),
             shadow: true,
             saved_sel: Some(Selection { anchor, caret }),
@@ -557,7 +557,7 @@ fn print(app: &App) -> Vec<Print> {
                     marks: d.bookmarks().collect(),
                     folds: d.folded_lines().into_iter().collect(),
                     view: (
-                        crate::views::view_of(t),
+                        crate::views::view_of(app, i),
                         crate::views::is_shown(app, i),
                         t.split.shadow,
                     ),

@@ -23,7 +23,7 @@ const FALSE: isize = 0;
 fn current_view(app: &App) -> usize {
     app.tabs
         .get(app.active.min(app.tabs.len().saturating_sub(1)))
-        .is_some_and(|t| t.split.sub) as usize
+        .is_some_and(|t| t.split.is_sub()) as usize
 }
 
 fn active(app: &App) -> usize {
@@ -39,7 +39,7 @@ fn tab_at(app: &App, view: usize, index: usize) -> Option<usize> {
 
 /// View and index of tab `i`.
 fn position_of(app: &App, i: usize) -> (usize, usize) {
-    let view = app.tabs[i].split.sub as usize;
+    let view = app.tabs[i].split.is_sub() as usize;
     (view, i - crate::views::tabs_of(app, view == 1).start)
 }
 
@@ -225,7 +225,7 @@ unsafe fn nppm_inner(app: &mut App, msg: u32, w: WPARAM, l: LPARAM) -> LRESULT {
                 .collect();
             let pick = found
                 .iter()
-                .find(|i| app.tabs[**i].split.sub as isize == l)
+                .find(|i| app.tabs[**i].split.is_sub() as isize == l)
                 .or(found.first());
             match pick {
                 Some(i) => {
