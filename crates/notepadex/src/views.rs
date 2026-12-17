@@ -128,6 +128,60 @@ pub fn normalize(app: &mut App) {
     }
 }
 
+/// The view tab `tab` is in: 0 for the main view, 1 for the second.
+pub fn view_of(tab: &crate::app::Tab) -> usize {
+    tab.split.sub as usize
+}
+
+/// Tab `i` is the one its view shows.
+pub fn is_shown(app: &App, i: usize) -> bool {
+    app.tabs
+        .get(i)
+        .is_some_and(|t| shown(app, t.split.sub) == Some(i))
+}
+
+/// Puts the tabs of a session back in their views: `placement` gives the
+/// view of each tab id (0 for the main view; any other for the second),
+/// `shown` the tabs the views show and `focus` the tab with the focus.
+/// Tabs it does not name stay where they are.
+pub fn restore(app: &mut App, placement: &[(u64, usize)], shown: &[u64], focus: u64) {
+    if app.tabs.is_empty() {
+        return;
+    }
+    for &(id, view) in placement {
+        if let Some(t) = app.tabs.iter_mut().find(|t| t.id == id) {
+            t.split.sub = view > 0;
+        }
+    }
+    // the tabs are placed: they are not new tabs of the focused view
+    app.views.seen = app.tabs.iter().map(|t| t.id).max().unwrap_or(0);
+    let focus = app
+        .tabs
+        .iter()
+        .position(|t| t.id == focus)
+        .unwrap_or(app.active.min(app.tabs.len() - 1));
+    let sub = app.tabs[focus].split.sub;
+    app.active = focus;
+    app.views.focused_sub = sub;
+    app.views.other = shown
+        .iter()
+        .copied()
+        .find(|id| app.tabs.iter().any(|t| t.id == *id && t.split.sub != sub));
+    normalize(app);
+    // the focused tab of a clone holds the document
+    let i = app.active;
+    if app.tabs[i].split.shadow {
+        if let Some(j) = app.tabs[i]
+            .split
+            .twin
+            .and_then(|w| app.tabs.iter().position(|t| t.id == w))
+        {
+            take_document(app, i, j);
+        }
+    }
+    app.activate_raw(i);
+}
+
 pub fn is_split(app: &App) -> bool {
     app.tabs.iter().any(|t| t.split.sub)
 }

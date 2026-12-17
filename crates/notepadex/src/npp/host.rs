@@ -715,6 +715,51 @@ unsafe fn nppm_inner(app: &mut App, msg: u32, w: WPARAM, l: LPARAM) -> LRESULT {
                 Err(_) => FALSE,
             }
         }
+        NPPM_SAVECURRENTSESSION => {
+            let path = from_wide(l as *const u16);
+            let xml = crate::session::to_npp_xml(app);
+            if !path.is_empty() && std::fs::write(&path, xml).is_ok() {
+                l
+            } else {
+                0
+            }
+        }
+        NPPM_SAVESESSION => {
+            // Notepad++'s sessionInfo
+            #[repr(C)]
+            struct SessionInfo {
+                path: *const u16,
+                nb_file: i32,
+                files: *const *const u16,
+            }
+            let Some(info) = (l as *const SessionInfo).as_ref() else {
+                return 0;
+            };
+            let path = from_wide(info.path);
+            let xml = if info.files.is_null() || info.nb_file <= 0 {
+                crate::session::to_npp_xml(app)
+            } else {
+                let tabs = (0..info.nb_file as usize)
+                    .map(|n| from_wide(*info.files.add(n)))
+                    .filter(|f| Path::new(f).exists())
+                    .map(|f| nex_session::TabState {
+                        lang: Some(nex_core::lang::detect(Path::new(&f)).short_name.to_owned()),
+                        name: Some(f),
+                        ..Default::default()
+                    })
+                    .collect();
+                let session = nex_session::Session {
+                    tabs,
+                    ..Default::default()
+                };
+                nex_session::npp::to_xml(&session, app.settings.word_wrap)
+            };
+            if !path.is_empty() && std::fs::write(&path, xml).is_ok() {
+                info.path as isize
+            } else {
+                0
+            }
+        }
         NPPM_GETNBSESSIONFILES | NPPM_GETSESSIONFILES => {
             let path = from_wide(l as *const u16);
             let files = session_files(&path);

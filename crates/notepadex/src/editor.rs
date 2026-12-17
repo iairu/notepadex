@@ -1597,7 +1597,10 @@ fn show_editor(
         }
 
         if let Some(row) = scroll_to {
-            let y = origin.y + row as f32 * row_h;
+            // egui leaves the item spacing above a rect it scrolls to the
+            // top: without it the line before would show its last pixels
+            // and count as the first line shown
+            let y = origin.y + row as f32 * row_h + ui.spacing().item_spacing.y;
             let target = Rect::from_min_size(pos2(origin.x, y), vec2(1.0, viewport.height()));
             ui.scroll_to_rect(target, Some(egui::Align::TOP));
         }

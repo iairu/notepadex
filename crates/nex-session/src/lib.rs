@@ -18,7 +18,10 @@
 //! { "version": 2, "id": "0123456789abcdef", "updated_ms": 1765230000000,
 //!   "open": true, "active": 0, "tabs": [
 //!   { "name": "C:\\notes.txt", "untitled": "", "text": null, "encoding": "utf8",
-//!     "eol": "crlf", "dirty": false, "caret": 12, "sync": "0123456789abcdef" } ] }
+//!     "eol": "crlf", "dirty": false, "caret": 12, "sync": "0123456789abcdef",
+//!     "anchor": 12, "first_line": 0, "lang": "cpp", "marks": [3], "folds": [10],
+//!     "view": 0, "shown": true, "clone_of": null, "read_only": false,
+//!     "pinned": false, "colour": null, "rtl": false } ] }
 //! ```
 //!
 //! `name` is null for a document that was never saved; `untitled` is then
@@ -27,15 +30,29 @@
 //! id in Dropbox sync. `open` tells that the window of the session was open
 //! when NotepadEX last quit, so it comes back at the next launch. Version 1
 //! (the first web app) had no `id`, `updated_ms` or `open`.
+//!
+//! Version 3 keeps the rest of what Notepad++'s `session.xml` keeps:
+//! `anchor` (the selection's other end), `first_line` (the first line
+//! shown), `lang` (a language picked in the Language menu, by its
+//! `langs.xml` name, or `udl:<name>` / `ext:<name>`), `marks` (bookmarked
+//! lines), `folds` (folded fold headers), `view` (0 for the main view, 1 for
+//! the second, and so on), `shown` (the tab its view shows), `clone_of`
+//! (the index of the tab whose document this one shows in another view),
+//! `read_only`, `pinned`, `colour` (0 to 4) and `rtl`. A version 2 session
+//! reads with all of them at their defaults.
+//!
+//! [`npp`] reads and writes the same session as Notepad++'s `session.xml`
+//! (File > Load Session / Save Session).
 
 use serde_json::{json, Value};
 
 #[cfg(not(target_arch = "wasm32"))]
 pub mod instance;
+pub mod npp;
 #[cfg(not(target_arch = "wasm32"))]
 pub mod store;
 
-pub const VERSION: u64 = 2;
+pub const VERSION: u64 = 3;
 
 /// One document of a session.
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -52,6 +69,35 @@ pub struct TabState {
     pub caret: usize,
     /// Document id in Dropbox sync.
     pub sync: Option<String>,
+    /// The other end of the selection; none when it is the caret.
+    pub anchor: Option<usize>,
+    /// The first line shown.
+    pub first_line: usize,
+    /// A language picked for the document (`langs.xml` name, `udl:<name>`
+    /// or `ext:<name>`); none for the one its file name gives. In a
+    /// `session.xml` ([`npp`]), the Language menu name, always given.
+    pub lang: Option<String>,
+    /// Bookmarked lines.
+    pub marks: Vec<usize>,
+    /// Folded fold headers.
+    pub folds: Vec<usize>,
+    /// The view it is in: 0 for the main view, 1 for the second, ...
+    pub view: usize,
+    /// The tab its view shows.
+    pub shown: bool,
+    /// Shows the document of tab `clone_of` (an index in the session) in
+    /// another view: View > Clone to Other View.
+    pub clone_of: Option<usize>,
+    /// Edit > Read-Only.
+    pub read_only: bool,
+    pub pinned: bool,
+    /// View > Tab > Apply Color 1 to 5 (0 to 4).
+    pub colour: Option<u8>,
+    /// Edit > Text Direction RTL.
+    pub rtl: bool,
+    /// Notepad++'s backup of the unsaved text (`backupFilePath`), read
+    /// from a `session.xml`; not part of the JSON.
+    pub backup: Option<String>,
 }
 
 /// The documents of one window.
@@ -64,6 +110,20 @@ pub struct Session {
     pub open: bool,
     pub active: usize,
     pub tabs: Vec<TabState>,
+    /// Caret and anchor are byte offsets in the UTF-8 text, as Scintilla
+    /// has them (a session read from a `session.xml`), not char indices.
+    pub byte_offsets: bool,
+}
+
+fn lines(v: &Value) -> Vec<usize> {
+    v.as_array()
+        .map(|a| {
+            a.iter()
+                .filter_map(|n| n.as_u64())
+                .map(|n| n as usize)
+                .collect()
+        })
+        .unwrap_or_default()
 }
 
 impl TabState {
@@ -77,6 +137,18 @@ impl TabState {
             "dirty": self.dirty,
             "caret": self.caret,
             "sync": self.sync,
+            "anchor": self.anchor,
+            "first_line": self.first_line,
+            "lang": self.lang,
+            "marks": self.marks,
+            "folds": self.folds,
+            "view": self.view,
+            "shown": self.shown,
+            "clone_of": self.clone_of,
+            "read_only": self.read_only,
+            "pinned": self.pinned,
+            "colour": self.colour,
+            "rtl": self.rtl,
         })
     }
 
@@ -91,6 +163,19 @@ impl TabState {
             dirty: v["dirty"].as_bool().unwrap_or(false),
             caret: v["caret"].as_u64().unwrap_or(0) as usize,
             sync: s("sync"),
+            anchor: v["anchor"].as_u64().map(|n| n as usize),
+            first_line: v["first_line"].as_u64().unwrap_or(0) as usize,
+            lang: s("lang"),
+            marks: lines(&v["marks"]),
+            folds: lines(&v["folds"]),
+            view: v["view"].as_u64().unwrap_or(0) as usize,
+            shown: v["shown"].as_bool().unwrap_or(false),
+            clone_of: v["clone_of"].as_u64().map(|n| n as usize),
+            read_only: v["read_only"].as_bool().unwrap_or(false),
+            pinned: v["pinned"].as_bool().unwrap_or(false),
+            colour: v["colour"].as_u64().filter(|c| *c < 5).map(|c| c as u8),
+            rtl: v["rtl"].as_bool().unwrap_or(false),
+            backup: None,
         }
     }
 
@@ -137,6 +222,7 @@ impl Session {
             open: root["open"].as_bool().unwrap_or(true),
             active: root["active"].as_u64().unwrap_or(0) as usize,
             tabs: tabs.iter().map(TabState::from_value).collect(),
+            byte_offsets: false,
         })
     }
 
@@ -236,8 +322,27 @@ mod tests {
                     sync: Some("aa".into()),
                     ..tab(None)
                 },
-                tab(Some("/tmp/a.txt")),
+                TabState {
+                    anchor: Some(1),
+                    first_line: 7,
+                    lang: Some("udl:Mine".into()),
+                    marks: vec![1, 4],
+                    folds: vec![2],
+                    view: 1,
+                    shown: true,
+                    read_only: true,
+                    pinned: true,
+                    colour: Some(3),
+                    rtl: true,
+                    ..tab(Some("/tmp/a.txt"))
+                },
+                TabState {
+                    view: 0,
+                    clone_of: Some(1),
+                    ..tab(Some("/tmp/a.txt"))
+                },
             ],
+            byte_offsets: false,
         };
         assert_eq!(
             Session::from_json(&s.to_json(), "ffffffffffffffff"),
