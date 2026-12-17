@@ -548,13 +548,13 @@ mod desktop {
         let mut insert: Option<String> = None;
         let mut new_tab: Option<String> = None;
         let mut edit_settings = false;
-        egui::Window::new("Context Servers")
-            .open(&mut open)
-            .collapsible(false)
-            .default_width(620.0)
-            .pivot(egui::Align2::CENTER_CENTER)
-            .default_pos(ctx.content_rect().center())
-            .show(ctx, |ui| {
+        crate::os_window::simple(
+            ctx,
+            "context-servers",
+            "Context Servers",
+            620.0,
+            &mut open,
+            |ui| {
                 let state = &mut app.ext_tools.state;
                 ui.label(
                     RichText::new(
@@ -572,7 +572,10 @@ mod desktop {
                 for s in &state.servers {
                     ui.horizontal(|ui| {
                         let selected = state.selected_server.as_deref() == Some(s.id.as_str());
-                        if ui.selectable_label(selected, RichText::new(&s.id).strong()).clicked() {
+                        if ui
+                            .selectable_label(selected, RichText::new(&s.id).strong())
+                            .clicked()
+                        {
                             state.selected_server = Some(s.id.clone());
                             state.item = None;
                         }
@@ -601,7 +604,10 @@ mod desktop {
                                 if ui.button("Retry").clicked() {
                                     start_id = Some(s.id.clone());
                                 }
-                                ui.colored_label(ui.visuals().warn_fg_color, RichText::new(e).small());
+                                ui.colored_label(
+                                    ui.visuals().warn_fg_color,
+                                    RichText::new(e).small(),
+                                );
                             }
                         }
                     });
@@ -629,7 +635,10 @@ mod desktop {
                         .show(ui, |ui| {
                             ui.label(&c.installation_instructions);
                             if !c.default_settings.trim().is_empty() {
-                                ui.label(RichText::new("Settings to add under \"context_servers\":").small());
+                                ui.label(
+                                    RichText::new("Settings to add under \"context_servers\":")
+                                        .small(),
+                                );
                                 let mut text = c.default_settings.clone();
                                 ui.add(
                                     egui::TextEdit::multiline(&mut text)
@@ -647,11 +656,22 @@ mod desktop {
                     return;
                 };
                 let client = running.client.clone();
-                let (tools, prompts, resources) =
-                    (running.tools.clone(), running.prompts.clone(), running.resources.clone());
+                let (tools, prompts, resources) = (
+                    running.tools.clone(),
+                    running.prompts.clone(),
+                    running.resources.clone(),
+                );
                 ui.horizontal(|ui| {
-                    ui.selectable_value(&mut state.kind, Kind::Tools, format!("Tools ({})", tools.len()));
-                    ui.selectable_value(&mut state.kind, Kind::Prompts, format!("Prompts ({})", prompts.len()));
+                    ui.selectable_value(
+                        &mut state.kind,
+                        Kind::Tools,
+                        format!("Tools ({})", tools.len()),
+                    );
+                    ui.selectable_value(
+                        &mut state.kind,
+                        Kind::Prompts,
+                        format!("Prompts ({})", prompts.len()),
+                    );
                     ui.selectable_value(
                         &mut state.kind,
                         Kind::Resources,
@@ -684,12 +704,18 @@ mod desktop {
                                     .as_array()
                                     .into_iter()
                                     .flatten()
-                                    .filter_map(|a| Some((a["name"].as_str()?.to_string(), String::new())))
+                                    .filter_map(|a| {
+                                        Some((a["name"].as_str()?.to_string(), String::new()))
+                                    })
                                     .collect();
                             }
                         }
                     });
-                let Some(item) = list.iter().find(|i| Some(&i.name) == state.item.as_ref()).cloned() else {
+                let Some(item) = list
+                    .iter()
+                    .find(|i| Some(&i.name) == state.item.as_ref())
+                    .cloned()
+                else {
                     return;
                 };
                 ui.separator();
@@ -719,7 +745,11 @@ mod desktop {
                             .clicked()
                     }
                     Kind::Resources => {
-                        ui.label(RichText::new(item.detail["uri"].as_str().unwrap_or("")).small().monospace());
+                        ui.label(
+                            RichText::new(item.detail["uri"].as_str().unwrap_or(""))
+                                .small()
+                                .monospace(),
+                        );
                         ui.add_enabled(state.busy.is_none(), egui::Button::new("Read Resource"))
                             .clicked()
                     }
@@ -791,7 +821,8 @@ mod desktop {
                         }
                     });
                 }
-            });
+            },
+        );
         app.ext_tools.state.window_open = open;
         if let Some(text) = insert {
             app.doc().insert(&text);

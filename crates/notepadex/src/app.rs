@@ -2965,6 +2965,8 @@ impl App {
     fn ui_frame(&mut self, ui: &mut Ui, frame: &mut eframe::Frame) {
         crate::startup::frame();
         let ctx = ui.ctx().clone();
+        // dialogs in windows of their own: a modal one keeps the keys
+        crate::os_window::begin_frame(&ctx, frame);
         // Notepad++ plugins: loaded on the first frame, told what changed
         crate::npp::frame(self, &ctx, frame);
 
@@ -3004,7 +3006,7 @@ impl App {
         crate::file_prefs::poll(self);
 
         let mut commands = std::mem::take(&mut self.pending_commands);
-        let modal_open = !self.close_queue.is_empty();
+        let modal_open = !self.close_queue.is_empty() || crate::os_window::modal_open();
         // Ctrl+Shift+P opens the command palette, as in VS Code (unless
         // Title Bar > Command Palette > Disable: the key is then free for
         // the Shortcut Mapper, Macro > Playback as in Notepad++).
@@ -3139,6 +3141,8 @@ impl App {
         self.after_frame(&ctx, commands, bar);
         // config.xml: Preferences and View toggles that changed
         crate::config::Config::autosave(self, &ctx, close_requested);
+        // a modal dialog's window covers the main window
+        crate::os_window::end_frame(&ctx);
     }
 }
 

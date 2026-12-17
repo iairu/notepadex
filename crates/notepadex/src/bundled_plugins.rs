@@ -549,11 +549,13 @@ pub fn show(app: &mut App, ctx: &egui::Context) {
     }
     let mut open = true;
     let mut insert: Option<String> = None;
-    egui::Window::new("Conversion Panel")
-        .id(egui::Id::unique("conversion_panel"))
-        .open(&mut open)
-        .resizable(false)
-        .show(ctx, |ui| {
+    crate::os_window::simple(
+        ctx,
+        "conversion-panel",
+        "Conversion Panel",
+        420.0,
+        &mut open,
+        |ui| {
             let v = &mut app.conversion_panel.value;
             let number = v.iter().fold(0u128, |n, b| n.wrapping_shl(8) | *b as u128);
             let mut fields = [
@@ -623,7 +625,8 @@ pub fn show(app: &mut App, ctx: &egui::Context) {
                         ui.end_row();
                     }
                 });
-        });
+        },
+    );
     if let Some(text) = insert {
         app.doc().insert(&text);
     }
