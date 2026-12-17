@@ -228,6 +228,11 @@ pub fn to_model(def: &ThemeDef) -> Model {
     };
     for st in &mut model.globals {
         let name = st.name().to_string();
+        // the editor keeps its built-in font until one is picked here
+        if matches!(name.as_str(), "Default Style" | "Global override") {
+            st.set("fontName", "");
+            st.set("fontSize", "");
+        }
         let (f, b): (Option<Rgba>, Option<Rgba>) = match name.as_str() {
             "Default Style" | "Global override" => (Some(fg), Some(ground)),
             "Indent guideline style" => (

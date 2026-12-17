@@ -513,6 +513,7 @@ fn style_paint(st: &UdlStyle) -> Option<Paint> {
     let v = u32::from_str_radix(st.fg.trim(), 16).ok()?;
     Some(Paint {
         color: Color32::from_rgb((v >> 16) as u8, (v >> 8) as u8, v as u8),
+        bold: st.font_style & 1 != 0,
         italic: st.font_style & 2 != 0,
         underline: st.font_style & 4 != 0,
     })

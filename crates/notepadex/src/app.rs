@@ -177,6 +177,13 @@ pub struct App {
     /// Ctrl+mouse wheel over the editor: the part of a zoom step turned so
     /// far (a touchpad scrolls in small amounts).
     pub zoom_wheel: f32,
+    /// View > Zoom: pixels added to the size of the theme's font, as
+    /// Notepad++ adds points to it (-10 to 20).
+    pub zoom: f32,
+    /// The Style Configurator's font (Default Style), once loaded.
+    pub editor_font: crate::editor_font::EditorFont,
+    /// The theme's font size in pixels, if it gives one.
+    pub editor_font_base: Option<f32>,
     pub active: usize,
     /// The MCP server (Preferences > MCP Server); the web app has none.
     #[cfg_attr(target_arch = "wasm32", allow(dead_code))]
@@ -1024,6 +1031,7 @@ impl App {
                 column_to_multi: true,
                 prefs: Default::default(),
                 colors: theme.editor,
+                font_style: Default::default(),
             },
             toolbar,
             toolbar_style,
@@ -1109,6 +1117,9 @@ impl App {
             user_commands: Vec::new(),
             scintilla_keys: Default::default(),
             zoom_wheel: 0.0,
+            zoom: 0.0,
+            editor_font: Default::default(),
+            editor_font_base: None,
             file_prefs: Default::default(),
             config: Default::default(),
             npp: Default::default(),
@@ -3061,8 +3072,16 @@ impl App {
         self.syntax
             .sync_theme(self.extensions.store.theme(), &self.theme);
         self.settings.colors = self.syntax.editor_colors(self.theme.editor);
+        let font = self.syntax.editor_font();
+        let rebuild = self.editor_font.sync(&font.name);
+        self.editor_font_base = font.points.map(crate::editor_font::pixels);
+        self.settings.font_size = self.editor_font_size();
+        self.settings.font_style = crate::editor_font::Style {
+            custom: self.editor_font.ready(),
+            ..font.style
+        };
 
-        self.sync_dialog_font(&ctx);
+        self.sync_dialog_font(&ctx, rebuild);
         let panel = egui::Frame::new().fill(self.theme.bg);
         // Post-It and Distraction Free: the text alone
         let bare = self.modes.bare();
@@ -3177,7 +3196,8 @@ impl App {
 
     /// General > Dialog Font: its size, and the font of the chosen name
     /// once it is loaded.
-    fn sync_dialog_font(&mut self, ctx: &egui::Context) {
+    /// `editor_rebuild`: the editor's font was loaded or dropped.
+    fn sync_dialog_font(&mut self, ctx: &egui::Context, editor_rebuild: bool) {
         let general = crate::window_prefs::General::read(
             self.dialogs.preference_page(crate::window_prefs::GENERAL),
         );
@@ -3191,7 +3211,7 @@ impl App {
                 crate::window_prefs::system_fonts::load(general.font_name);
             }
         }
-        let mut rebuild = false;
+        let mut rebuild = editor_rebuild;
         if let Some((name, bytes, index)) = crate::window_prefs::system_fonts::take() {
             if name == self.dialog_font {
                 let mut data = egui::FontData::from_owned(bytes);
@@ -3218,6 +3238,11 @@ impl App {
             ctx.request_repaint();
         } else if std::mem::take(&mut self.dialog_font_pending) {
             crate::dialog::set_font_family_ready(true);
+        }
+        self.editor_font.settle(rebuild);
+        if !rebuild && self.editor_font.ready() != self.settings.font_style.custom {
+            // drawn with from the next frame
+            ctx.request_repaint();
         }
     }
 
@@ -3248,7 +3273,24 @@ impl App {
                 family,
             );
         }
+        self.editor_font.add_to(&mut defs);
         defs
+    }
+
+    /// The editor's font size: the theme's (Default Style) or the default,
+    /// zoomed.
+    pub fn editor_font_size(&self) -> f32 {
+        (self.editor_font_base.unwrap_or(DEFAULT_FONT_SIZE) + self.zoom).clamp(5.0, 60.0)
+    }
+
+    /// View > Zoom by `steps` (0: restore).
+    pub fn zoom_by(&mut self, steps: f32) {
+        self.zoom = if steps == 0.0 {
+            0.0
+        } else {
+            (self.zoom + steps).clamp(-10.0, 20.0)
+        };
+        self.settings.font_size = self.editor_font_size();
     }
 
     /// The title bar, the menu bar, the toolbar and the status bar. Returns

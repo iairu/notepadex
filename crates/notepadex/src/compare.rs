@@ -715,7 +715,7 @@ pub fn show(app: &mut App, ui: &mut Ui, index: usize) {
     let di = crate::views::document_index(app, index);
     let t = app.theme;
     let colors = app.settings.colors;
-    let font = FontId::monospace(app.settings.font_size);
+    let font = app.settings.font_style.font(app.settings.font_size, false);
     let dark = t.is_dark();
     let red = if dark {
         Color32::from_rgba_unmultiplied(0xE0, 0x50, 0x50, 0x38)

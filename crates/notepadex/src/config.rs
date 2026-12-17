@@ -49,7 +49,7 @@
 //! window changed since its last save, over what is on disk then, so two
 //! windows do not undo each other's changes.
 
-use crate::app::{App, DEFAULT_FONT_SIZE};
+use crate::app::App;
 use crate::dialog::DialogState;
 use crate::dialogs::PREFERENCE_PAGES;
 use std::collections::BTreeMap;
@@ -170,16 +170,11 @@ pub const VIEW: &[Setting] = &[
     Setting {
         gui_config: "ScintillaPrimaryView",
         attribute: "zoom",
-        get: |a| {
-            format!(
-                "{}",
-                (a.settings.font_size - DEFAULT_FONT_SIZE).round() as i32
-            )
-        },
+        get: |a| format!("{}", a.zoom.round() as i32),
         set: |a, v| {
             if let Ok(z) = v.trim().parse::<i32>() {
-                a.settings.font_size =
-                    (DEFAULT_FONT_SIZE + z.clamp(-10, 20) as f32).clamp(5.0, 60.0);
+                a.zoom = z.clamp(-10, 20) as f32;
+                a.settings.font_size = a.editor_font_size();
             }
         },
     },

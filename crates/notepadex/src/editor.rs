@@ -382,6 +382,8 @@ pub struct EditorSettings {
     /// Preferences > Editing 1, Editing 2 and Margins/Border/Edge.
     pub prefs: crate::editing_prefs::EditPrefs,
     pub colors: crate::theme::EditorColors,
+    /// The Style Configurator's font: Default Style and Global override.
+    pub font_style: crate::editor_font::Style,
 }
 
 /// Columns from the caret to the input method's caret in the text it is
@@ -1311,7 +1313,7 @@ fn show_editor(
     use crate::editing_prefs::{CaretShape, FoldStyle, LineIndicator};
     let pf = s.prefs;
     let k = s.colors;
-    let font = FontId::monospace(s.font_size);
+    let font = s.font_style.font(s.font_size, false);
     let (char_w, row_h) = ui.fonts_mut(|f| (f.glyph_width(&font, 'm'), f.row_height(&font)));
     let row_h = row_h.ceil();
     let tab = s.tab_width.max(1);
@@ -2114,8 +2116,15 @@ fn show_editor(
                     .and_then(|i| colored.get(i))
                     .filter(|r| !r.is_empty());
                 if c1 > c0 {
-                    let mut cells =
-                        row_cells(&chars, runs.map_or(&[][..], |r| &r[..]), tab, c0, c1, k.fg);
+                    let mut cells = row_cells(
+                        &chars,
+                        runs.map_or(&[][..], |r| &r[..]),
+                        tab,
+                        c0,
+                        c1,
+                        k.fg,
+                        &s.font_style,
+                    );
                     for cell in &mut cells {
                         cell.col += shift(cell.col);
                     }
@@ -2658,7 +2667,7 @@ fn show_editor(
         if focused && !view.preedit.is_empty() && (first..last).contains(&caret_row) {
             let chars: Vec<char> = view.preedit.chars().collect();
             let cols = col_of(&view.preedit, chars.len(), tab);
-            let cells = row_cells(&chars, &[], tab, 0, cols, k.fg);
+            let cells = row_cells(&chars, &[], tab, 0, cols, k.fg, &s.font_style);
             let mut width = |c: char| {
                 if c.is_ascii() {
                     char_w
@@ -3114,7 +3123,8 @@ struct Cell {
 }
 
 /// The cells of columns `c0..c1` of a line (`chars`), in the colours of
-/// `runs` (char ranges of the line) and the rest in `fg`.
+/// `runs` (char ranges of the line) and the rest in `fg`, bold, italic
+/// and underlined as `font` has them.
 fn row_cells(
     chars: &[char],
     runs: &[crate::syntax::Run],
@@ -3122,12 +3132,9 @@ fn row_cells(
     c0: usize,
     c1: usize,
     fg: Color32,
+    font: &crate::editor_font::Style,
 ) -> Vec<Cell> {
-    let plain = crate::syntax::Paint {
-        color: fg,
-        italic: false,
-        underline: false,
-    };
+    let plain = font.plain(fg);
     let mut out = Vec::new();
     let mut ri = 0;
     let mut col = 0;
@@ -3141,7 +3148,7 @@ fn row_cells(
                 ri += 1;
             }
             let paint = match runs.get(ri) {
-                Some(r) if r.start <= i => r.paint,
+                Some(r) if r.start <= i => font.apply(r.paint),
                 _ => plain,
             };
             if c == '\t' {
@@ -3191,6 +3198,7 @@ fn grid_job(
     let mut job = LayoutJob::default();
     let mut text = String::new();
     let mut current: Option<Run> = None;
+    let bold = crate::editor_font::bold_of(font);
     let flush = |job: &mut LayoutJob, text: &mut String, cur: Option<Run>| {
         let Some((p, leading, scale)) = cur else {
             return;
@@ -3199,7 +3207,7 @@ fn grid_job(
             return;
         }
         let colour = colour.unwrap_or(p.color);
-        let mut font = font.clone();
+        let mut font = if p.bold { bold.clone() } else { font.clone() };
         font.size *= scale;
         let mut format = TextFormat::simple(font, colour);
         format.italics = p.italic;
@@ -3419,6 +3427,7 @@ mod tests {
             column_to_multi: true,
             prefs: Default::default(),
             colors: crate::theme::Theme::new(crate::theme::Mode::Light).editor,
+            font_style: Default::default(),
         }
     }
 
@@ -3693,7 +3702,7 @@ mod tests {
     #[test]
     fn wide_glyphs_sit_on_the_grid() {
         let chars: Vec<char> = "a日b".chars().collect();
-        let cells = row_cells(&chars, &[], 4, 0, 4, Color32::WHITE);
+        let cells = row_cells(&chars, &[], 4, 0, 4, Color32::WHITE, &Default::default());
         let cols: Vec<_> = cells.iter().map(|c| (c.col, c.cols, c.c)).collect();
         assert_eq!(cols, vec![(0, 1, 'a'), (1, 2, '日'), (3, 1, 'b')]);
         let font = FontId::monospace(10.0);
