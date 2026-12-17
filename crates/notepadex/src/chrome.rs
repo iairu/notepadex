@@ -516,6 +516,17 @@ impl App {
                     return;
                 }
                 Action::Document(index) => self.activate(index),
+                Action::File(path) => {
+                    self.palette.close();
+                    self.open_path(&path);
+                    self.tab().view.focus = true;
+                    return;
+                }
+                Action::Folder(dir) => {
+                    self.palette.close();
+                    crate::file_finder::open_recent(self, ctx, &dir);
+                    return;
+                }
                 Action::Symbol(i) => {
                     self.palette.close();
                     if !crate::breadcrumbs::go_to_palette_symbol(self, i) {
@@ -641,6 +652,17 @@ impl App {
     }
 
     /// Preferences > Title Bar > Command Palette > Disable.
+    /// Ctrl+P opens Go to File: the palette is on, and the Shortcut Mapper
+    /// gave the key to no command but Print.
+    pub fn go_to_file_key(&self) -> bool {
+        let key = egui::KeyboardShortcut::new(Modifiers::CTRL, Key::P);
+        !self.palette_disabled()
+            && !self
+                .shortcuts
+                .iter()
+                .any(|(s, id)| *s == key && *id != crate::resources::cmd::IDM_FILE_PRINT)
+    }
+
     pub fn palette_disabled(&self) -> bool {
         crate::window_prefs::palette_disabled(
             self.dialogs.preference_page(crate::window_prefs::TITLE_BAR),

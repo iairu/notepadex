@@ -239,6 +239,8 @@ pub struct App {
     pub formatters: crate::formatters::Formatters,
     /// Run > Run Task (crate::tasks).
     pub tasks: crate::tasks::Tasks,
+    /// Go to File's listing of the workspace (crate::file_finder).
+    pub finder: crate::file_finder::Finder,
     /// View > Breadcrumbs (crate::breadcrumbs).
     pub breadcrumbs: crate::breadcrumbs::Breadcrumbs,
     /// Go Back / Go Forward and Add Cursor Above / Below
@@ -707,6 +709,12 @@ pub fn palette_extras() -> Vec<crate::palette::Entry> {
             });
         }
     }
+    for (label, id) in crate::file_finder::palette_entries() {
+        out.push(Entry {
+            label,
+            action: Action::Command(id),
+        });
+    }
     for (label, id) in crate::compare::palette_entries() {
         out.push(Entry {
             label,
@@ -1039,6 +1047,7 @@ impl App {
             images: Default::default(),
             pdfs: Default::default(),
             tasks: Default::default(),
+            finder: Default::default(),
             formatters: Default::default(),
             cmdline: Default::default(),
             local_history: Default::default(),
@@ -1749,11 +1758,25 @@ impl App {
                         egui::Button::new(strip_mnemonic(&text))
                     };
                     if let Some(s) = self.shortcut_text.get(id) {
-                        button = button.shortcut_text(s.as_str());
+                        // Ctrl+P is Go to File while the palette is on
+                        if !(*id == cmd::IDM_FILE_PRINT && s == "Ctrl+P" && self.go_to_file_key()) {
+                            button = button.shortcut_text(s.as_str());
+                        }
                     }
                     let enabled = !grayed && self.command_enabled(*id);
                     if ui.add_enabled(enabled, button).clicked() {
                         *clicked = Some(*id);
+                    }
+                    if *id == cmd::IDM_FILE_OPENFOLDERASWORKSPACE {
+                        // beyond Notepad++: Go to File and the recent folders
+                        let mut button = egui::Button::new("Go to File...");
+                        if self.go_to_file_key() {
+                            button = button.shortcut_text("Ctrl+P");
+                        }
+                        if ui.add(button).clicked() {
+                            *clicked = Some(crate::file_finder::CMD_GO_TO_FILE);
+                        }
+                        crate::file_finder::recent_menu(self, ui, clicked);
                     }
                     if *id == cmd::IDM_LANG_USER {
                         // the languages of userDefineLangs, as Notepad++ lists them
@@ -2982,6 +3005,18 @@ impl App {
                 self.palette.show(">");
             }
         }
+        // Ctrl+P: Go to File, as in VS Code and Zed. Notepad++ prints with
+        // it; Print keeps it while the palette is disabled, and a key the
+        // Shortcut Mapper gives another command stays that command's.
+        let file_key = KeyboardShortcut::new(Modifiers::CTRL, Key::P);
+        if !modal_open
+            && self.go_to_file_key()
+            && ctx.input_mut(|i| {
+                !i.modifiers.shift && !i.modifiers.alt && i.consume_shortcut(&file_key)
+            })
+        {
+            crate::file_finder::go_to_file(self);
+        }
         // the Search results window's own keys, while it has the keyboard
         crate::find_ops::finder_keys(self, &ctx);
         // the terminal keeps the keys for its shell
@@ -3579,6 +3614,7 @@ impl App {
         crate::image_view::frame(self);
         crate::pdf_view::frame(self);
         crate::tasks::frame(self, &ctx);
+        crate::file_finder::frame(self, &ctx);
         crate::formatters::frame(self, &ctx);
         crate::cmdline::frame(self, &ctx);
         crate::local_history::show(self, &ctx);

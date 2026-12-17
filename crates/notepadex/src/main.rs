@@ -34,6 +34,7 @@ mod editorconfig;
 mod ext_host;
 mod ext_tools;
 mod extensions;
+mod file_finder;
 mod file_icons;
 mod file_ops;
 mod file_prefs;

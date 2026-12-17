@@ -82,6 +82,9 @@ pub const EXTENSION_GROUPS: &[(&str, &[&str])] = &[
 pub struct State {
     /// Recent files, the most recent first.
     pub recent: Vec<PathBuf>,
+    /// Recent Folder as Workspace folders, the most recent first
+    /// (crate::file_finder).
+    pub folders: Vec<PathBuf>,
     /// The folder the last Open or Save As dialog ended in.
     last_dir: Option<PathBuf>,
     /// Extensions registered with File Association.
@@ -445,7 +448,7 @@ pub fn open_dropped(app: &mut App, paths: Vec<PathBuf>) {
         );
     } else {
         for f in folders {
-            app.panels.add_folder(f);
+            crate::file_finder::add_folder(app, f);
         }
     }
 }
@@ -666,6 +669,9 @@ pub fn history_text(s: &State) -> String {
     for p in &s.recent {
         out += &format!("recent={}\n", p.display());
     }
+    for f in &s.folders {
+        out += &format!("folder={}\n", f.display());
+    }
     for e in &s.registered {
         out += &format!("assoc={e}\n");
     }
@@ -677,6 +683,7 @@ pub fn parse_history(text: &str, s: &mut State) {
         match line.split_once('=') {
             Some(("lastdir", v)) if !v.is_empty() => s.last_dir = Some(PathBuf::from(v)),
             Some(("recent", v)) if !v.is_empty() => s.recent.push(PathBuf::from(v)),
+            Some(("folder", v)) if !v.is_empty() => s.folders.push(PathBuf::from(v)),
             Some(("assoc", v)) if !v.is_empty() => s.registered.push(v.to_string()),
             _ => {}
         }
@@ -702,7 +709,7 @@ pub fn load(app: &mut App) {
     s.recent.truncate(max);
 }
 
-fn store(app: &App) {
+pub fn store(app: &App) {
     if let Some(file) = history_file() {
         if let Some(dir) = file.parent() {
             let _ = std::fs::create_dir_all(dir);
@@ -1171,12 +1178,14 @@ mod tests {
             last_dir: Some(PathBuf::from("/tmp")),
             recent: vec![PathBuf::from("/a.txt"), PathBuf::from("/b c.txt")],
             registered: vec![".txt".into()],
+            folders: vec![PathBuf::from("/src/project")],
             ..Default::default()
         };
         let mut back = State::default();
         parse_history(&history_text(&s), &mut back);
         assert_eq!(back.last_dir, s.last_dir);
         assert_eq!(back.recent, s.recent);
+        assert_eq!(back.folders, s.folders);
         assert_eq!(back.registered, s.registered);
     }
 

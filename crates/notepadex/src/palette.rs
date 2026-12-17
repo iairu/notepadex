@@ -2,10 +2,13 @@
 //!
 //! The input's first character picks the mode, as in VS Code:
 //! `>` runs a command, `:` goes to a line, `?` lists the modes, `/` runs a
-//! slash command of an extension, and plain text switches between the open
-//! documents.
+//! slash command of an extension, `~` opens a recent folder, and plain text
+//! switches between the open documents and finds the files of the
+//! Folder as Workspace folders (Ctrl+P, VS Code's Go to File).
 
 use nex_rc::{strip_mnemonic, MenuItem};
+use std::cell::RefCell;
+use std::path::PathBuf;
 
 /// One runnable command: a menu entry with its full menu path.
 #[derive(Debug, Clone, PartialEq)]
@@ -30,6 +33,8 @@ pub enum Mode {
     SlashCommands,
     /// `!`: the tasks that can run (tasks.json, the language's).
     Tasks,
+    /// `~`: the folders opened as workspace before.
+    RecentFolders,
 }
 
 /// What the palette asks the application to do.
@@ -57,6 +62,31 @@ pub enum Action {
         command: usize,
         args: Vec<String>,
     },
+    /// Open this file of the workspace.
+    File(PathBuf),
+    /// Open this recent folder as the workspace.
+    Folder(PathBuf),
+}
+
+/// A file of the workspace, for Go to File.
+#[derive(Debug, Clone, PartialEq)]
+pub struct FileEntry {
+    pub path: PathBuf,
+    /// Its path from the workspace folder ("src/main.rs"), the folder's
+    /// name first when the workspace has several.
+    pub rel: String,
+    /// The char index in `rel` where the file name starts.
+    pub name_at: usize,
+}
+
+impl FileEntry {
+    pub fn new(path: PathBuf, rel: String) -> Self {
+        let name_at = rel
+            .rfind('/')
+            .map(|i| rel[..=i].chars().count())
+            .unwrap_or(0);
+        FileEntry { path, rel, name_at }
+    }
 }
 
 /// A slash command of an extension, for `/` mode.
@@ -121,16 +151,32 @@ pub struct Palette {
     pub slash: Vec<SlashEntry>,
     /// Completions of the argument being typed, and the input they are for.
     pub slash_completions: Option<(String, Vec<SlashCompletion>)>,
+    /// Go to File: the files of the Folder as Workspace folders, kept up
+    /// to date by `crate::file_finder`; `None` without a workspace.
+    pub files: Option<Vec<FileEntry>>,
+    /// The files are being listed (for the first time).
+    pub scanning: bool,
+    /// Counts the changes of `files` (for the cache of matches).
+    pub files_generation: u64,
+    /// `~` mode: the recent workspace folders, the most recent first.
+    pub recent_folders: Vec<PathBuf>,
+    /// The file rows of the last query: matching thousands of paths each
+    /// frame would be slow. Keyed by query and `files_generation`.
+    file_rows: RefCell<Option<(String, u64, Vec<Row>)>>,
 }
 
+/// Go to File lists at most this many files.
+const MAX_FILE_ROWS: usize = 200;
+
 pub const HELP: &[(&str, &str, &str)] = &[
-    ("", "Go to Document", "open documents"),
+    ("", "Go to Document or File", "Ctrl+P"),
     (">", "Show and Run Commands", "Ctrl+Shift+P"),
     (":", "Go to Line", "Ctrl+G"),
     ("@", "Go to Symbol in Document", "outline"),
     ("#", "Go to Symbol in Project", "language server"),
     ("/", "Run Slash Command", "extensions"),
     ("!", "Run Task", "tasks.json"),
+    ("~", "Open Recent Folder", "workspace folders"),
     ("?", "Help", ""),
 ];
 
@@ -279,6 +325,7 @@ impl Palette {
             Some('#') => Mode::WorkspaceSymbols,
             Some('/') => Mode::SlashCommands,
             Some('!') => Mode::Tasks,
+            Some('~') => Mode::RecentFolders,
             _ => Mode::Documents,
         }
     }
@@ -381,8 +428,71 @@ impl Palette {
                 }
                 rows.sort_by(|a, b| b.0.cmp(&a.0).then(a.1.cmp(&b.1)));
                 let mut rows: Vec<Row> = rows.into_iter().map(|r| r.2).collect();
+                let open: Vec<&str> = documents.iter().map(|(_, p)| p.as_str()).collect();
+                let mut files = self.file_rows(q, &open);
+                if let Some(first) = files.first_mut() {
+                    first.separator = !rows.is_empty();
+                }
+                rows.extend(files);
+                if self.files.is_none() && self.scanning {
+                    let mut row = plain("Looking for files…".into(), String::new(), None);
+                    row.separator = !rows.is_empty();
+                    rows.push(row);
+                } else if self.files.is_none() && q.is_empty() && !self.recent_folders.is_empty() {
+                    let mut row = plain(
+                        "Open Recent Folder…".into(),
+                        "to find its files".into(),
+                        Some(Action::SetQuery("~")),
+                    );
+                    row.separator = !rows.is_empty();
+                    rows.push(row);
+                }
                 if rows.is_empty() {
-                    rows.push(plain("No matching documents".into(), String::new(), None));
+                    let text = if self.files.is_some() {
+                        "No matching documents or files"
+                    } else {
+                        "No matching documents"
+                    };
+                    rows.push(plain(text.into(), String::new(), None));
+                }
+                rows
+            }
+            Mode::RecentFolders => {
+                let q = self.query[1..].trim();
+                let mut rows: Vec<(i32, usize, Row)> = Vec::new();
+                for (i, dir) in self.recent_folders.iter().enumerate() {
+                    let name = dir
+                        .file_name()
+                        .map(|n| n.to_string_lossy().into_owned())
+                        .unwrap_or_else(|| dir.display().to_string());
+                    let full = dir.display().to_string();
+                    let found = fuzzy(q, &name)
+                        .map(|(s, m)| (s + 10, m))
+                        .or_else(|| fuzzy(q, &full).map(|(s, _)| (s, Vec::new())));
+                    if let Some((score, matched)) = found {
+                        let score = if q.is_empty() { 0 } else { score };
+                        rows.push((
+                            score,
+                            i,
+                            Row {
+                                label: name,
+                                matched,
+                                detail: full,
+                                action: Some(Action::Folder(dir.clone())),
+                                separator: false,
+                            },
+                        ));
+                    }
+                }
+                rows.sort_by(|a, b| b.0.cmp(&a.0).then(a.1.cmp(&b.1)));
+                let mut rows: Vec<Row> = rows.into_iter().map(|r| r.2).collect();
+                if rows.is_empty() {
+                    let text = if self.recent_folders.is_empty() {
+                        "No recent folders: File > Open Folder as Workspace... adds them"
+                    } else {
+                        "No matching folders"
+                    };
+                    rows.push(plain(text.into(), String::new(), None));
                 }
                 rows
             }
@@ -491,6 +601,70 @@ impl Palette {
                 })
                 .collect(),
         }
+    }
+
+    /// Go to File: the workspace's files matching `q` (a file name or a
+    /// path), best first, leaving out the open documents (`open`: their
+    /// full paths). Matches in the file name count most.
+    fn file_rows(&self, q: &str, open: &[&str]) -> Vec<Row> {
+        let Some(files) = &self.files else {
+            return Vec::new();
+        };
+        if let Some((query, generation, rows)) = &*self.file_rows.borrow() {
+            if query == q && *generation == self.files_generation {
+                return rows.clone();
+            }
+        }
+        let mut found: Vec<(i32, usize, Vec<usize>)> = Vec::new();
+        for (i, f) in files.iter().enumerate() {
+            let name: String = f.rel.chars().skip(f.name_at).collect();
+            let hit = fuzzy(q, &name).map(|(s, m)| (s + 10, m)).or_else(|| {
+                // matched over the path: mark what fell in the name
+                fuzzy(q, &f.rel).map(|(s, m)| {
+                    let m = m
+                        .into_iter()
+                        .filter(|&c| c >= f.name_at)
+                        .map(|c| c - f.name_at)
+                        .collect();
+                    (s, m)
+                })
+            });
+            if let Some((score, matched)) = hit {
+                let score = if q.is_empty() { 0 } else { score };
+                found.push((score, i, matched));
+            }
+        }
+        // best score, then the shorter path, then the path itself (with
+        // nothing typed: in the order of their paths)
+        if !q.is_empty() {
+            found.sort_by(|a, b| {
+                b.0.cmp(&a.0)
+                    .then(files[a.1].rel.len().cmp(&files[b.1].rel.len()))
+                    .then(files[a.1].rel.cmp(&files[b.1].rel))
+            });
+        }
+        let rows: Vec<Row> = found
+            .into_iter()
+            .filter(|(_, i, _)| {
+                let p = files[*i].path.display().to_string();
+                !open.contains(&p.as_str())
+            })
+            .take(MAX_FILE_ROWS)
+            .map(|(_, i, matched)| {
+                let f = &files[i];
+                let label: String = f.rel.chars().skip(f.name_at).collect();
+                let dir: String = f.rel.chars().take(f.name_at.saturating_sub(1)).collect();
+                Row {
+                    label,
+                    matched,
+                    detail: dir,
+                    action: Some(Action::File(f.path.clone())),
+                    separator: false,
+                }
+            })
+            .collect();
+        *self.file_rows.borrow_mut() = Some((q.to_string(), self.files_generation, rows.clone()));
+        rows
     }
 
     /// `/name args`: the commands matching `name`, or once a known command
@@ -616,7 +790,7 @@ impl Palette {
     }
 
     pub fn placeholder(&self) -> &'static str {
-        "Search documents by name (type ? for help, > for commands)"
+        "Search documents and files by name (type ? for help, > for commands)"
     }
 }
 
