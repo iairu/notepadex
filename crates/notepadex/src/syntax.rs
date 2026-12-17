@@ -97,6 +97,8 @@ pub struct NppTheme {
 
 enum ThemeSource {
     Builtin(&'static str),
+    /// A theme of a Zed extension.
+    Zed(Box<nex_ext::ThemeDef>),
     #[cfg(not(target_arch = "wasm32"))]
     File(std::path::PathBuf),
 }
@@ -107,6 +109,9 @@ pub const DEFAULT_NAME: &str = "Default (stylers.xml)";
 impl NppTheme {
     /// The theme's XML, with the changes saved by the Style Configurator.
     pub fn xml(&self) -> Result<String, String> {
+        if let ThemeSource::Zed(def) = &self.source {
+            return Ok(crate::zed_theme::xml(def));
+        }
         let custom = if self.name == DEFAULT_NAME {
             "stylers.xml".to_string()
         } else {
@@ -117,8 +122,17 @@ impl NppTheme {
         }
         match &self.source {
             ThemeSource::Builtin(xml) => Ok(xml.to_string()),
+            ThemeSource::Zed(def) => Ok(crate::zed_theme::to_xml(def)),
             #[cfg(not(target_arch = "wasm32"))]
             ThemeSource::File(p) => std::fs::read_to_string(p).map_err(|e| e.to_string()),
+        }
+    }
+
+    /// The Zed theme's name, for a theme of a Zed extension.
+    pub fn zed(&self) -> Option<&str> {
+        match &self.source {
+            ThemeSource::Zed(def) => Some(&def.name),
+            _ => None,
         }
     }
 
@@ -176,7 +190,8 @@ const BUNDLED: &[(&str, &str)] = bundled!(
 const BUNDLED: &[(&str, &str)] = bundled!("DarkModeDefault");
 
 /// Every Notepad++ theme that can be picked: "Default (stylers.xml)",
-/// the bundled ones and those in `<settings>/themes/`.
+/// the bundled ones, those in `<settings>/themes/` and the themes of the
+/// enabled Zed extensions ("<name> (Zed)").
 pub fn themes() -> Vec<NppTheme> {
     let mut out = vec![NppTheme {
         name: DEFAULT_NAME.into(),
@@ -209,6 +224,15 @@ pub fn themes() -> Vec<NppTheme> {
             });
         }
     }
+    for def in crate::zed_theme::installed() {
+        let name = crate::zed_theme::npp_name(&def.name);
+        // its saved changes are read through the Zed theme
+        out.retain(|t| t.name != name);
+        out.push(NppTheme {
+            name,
+            source: ThemeSource::Zed(Box::new(def)),
+        });
+    }
     out
 }
 
@@ -226,6 +250,10 @@ pub struct Syntax {
     sheet: Option<StyleSheet>,
     /// The theme as the Style Configurator is changing it.
     preview: Option<String>,
+    /// The extension theme's colours come from its Notepad++ theme
+    /// ("<name> (Zed)"): it was changed in the Style Configurator, or is
+    /// being changed.
+    zed_sheet: bool,
     /// The extensions whose languages are registered (ids).
     extensions_seen: Vec<String>,
     /// Preferences > Language > Treat backslash as escape character for
@@ -250,6 +278,7 @@ impl Syntax {
             npp_theme: load_choice(),
             sheet: None,
             preview: None,
+            zed_sheet: false,
             extensions_seen: Vec::new(),
             sql_backslash: false,
         }
@@ -266,6 +295,8 @@ impl Syntax {
             return;
         }
         self.extensions_seen = ids;
+        crate::zed_theme::set_installed(store);
+        self.palette_for = None;
         self.registry.clear_extensions();
         for ext in enabled() {
             for name in ext.manifest.grammars.keys() {
@@ -370,17 +401,24 @@ impl Syntax {
         }
         self.palette_for = Some(key);
         self.palette.clear();
-        self.sheet = if extension_theme.is_some() {
-            None
-        } else {
-            Some(self.style_sheet(theme.is_dark()))
+        self.zed_sheet = extension_theme
+            .is_some_and(|d| self.preview.is_some() || crate::zed_theme::customized(&d.name));
+        self.sheet = match extension_theme {
+            Some(_) if !self.zed_sheet => None,
+            _ => Some(self.style_sheet(theme.is_dark(), extension_theme)),
         };
     }
 
-    /// The Notepad++ theme in use when no extension theme is.
-    fn style_sheet(&self, dark: bool) -> StyleSheet {
+    /// The Notepad++ theme in use: the one being changed, the extension
+    /// theme's, or the one picked.
+    fn style_sheet(&self, dark: bool, extension_theme: Option<&nex_ext::ThemeDef>) -> StyleSheet {
         if let Some(Ok(sheet)) = self.preview.as_deref().map(StyleSheet::parse) {
             return sheet;
+        }
+        if let Some(def) = extension_theme {
+            if let Ok(sheet) = StyleSheet::parse(&crate::zed_theme::xml(def)) {
+                return sheet;
+            }
         }
         if let Some(name) = &self.npp_theme {
             if let Some(Ok(sheet)) = themes().iter().find(|t| &t.name == name).map(|t| t.load()) {
@@ -413,7 +451,7 @@ impl Syntax {
         let Some(sheet) = self
             .sheet
             .as_ref()
-            .filter(|_| self.npp_theme.is_some() || self.preview.is_some())
+            .filter(|_| self.npp_theme.is_some() || self.preview.is_some() || self.zed_sheet)
         else {
             return base;
         };
@@ -443,6 +481,7 @@ impl Syntax {
     fn resolve(&mut self, extension_theme: Option<&nex_ext::ThemeDef>) {
         while self.palette.len() < self.registry.key_count() {
             let id = self.palette.len() as u32;
+            let extension_theme = extension_theme.filter(|_| !self.zed_sheet);
             let paint = self.registry.key(id).and_then(|(lexer, capture)| {
                 if let Some(def) = extension_theme {
                     // a lexer's style: `capture|#id`
@@ -477,7 +516,7 @@ impl Syntax {
         if !self.enabled {
             return None;
         }
-        if let Some(def) = extension_theme {
+        if let Some(def) = extension_theme.filter(|_| !self.zed_sheet) {
             let c = def.syntax_color(capture)?;
             return Some(Paint {
                 color: Color32::from_rgba_unmultiplied(c.r, c.g, c.b, c.a.max(0x60)),
@@ -762,20 +801,28 @@ pub fn run_command(app: &mut crate::app::App, ctx: &egui::Context, id: i32) -> b
     let Some(theme) = all.get(i as usize) else {
         return false;
     };
-    // "Default (stylers.xml)": the theme that goes with the window's mode
-    let name = (i != 0).then(|| theme.name.clone());
     if let Err(e) = theme.load() {
         app.notify(ctx, format!("{}: {e}", theme.name));
         return true;
     }
+    // a Zed theme: the extension theme, window and all
+    if let Some(zed) = theme.zed() {
+        if let Err(e) = app.extensions.store.set_theme(Some(zed)) {
+            app.notify(ctx, format!("The theme was not saved: {e}"));
+        }
+        app.syntax.palette_for = None;
+        return true;
+    }
+    // "Default (stylers.xml)": the theme that goes with the window's mode
+    let name = (i != 0).then(|| theme.name.clone());
     save_choice(name.as_deref());
     app.syntax.npp_theme = name;
     app.syntax.palette_for = None;
+    // a Notepad++ theme takes the place of the extension theme
     if app.extensions.store.theme().is_some() {
-        app.notify(
-            ctx,
-            "An extension theme is chosen: its colours apply until it is switched off",
-        );
+        if let Err(e) = app.extensions.store.set_theme(None) {
+            app.notify(ctx, format!("The theme was not saved: {e}"));
+        }
     }
     true
 }
