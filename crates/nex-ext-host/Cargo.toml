@@ -19,7 +19,7 @@ zip = { version = "2", default-features = false, features = ["deflate"] }
 wasmparser = "0.254"
 # The same wasmtime as the grammars of extensions (tree-sitter's "wasm"
 # feature) and as zedex.
-wasmtime = { version = "48.0.7", default-features = false, features = [
+wasmtime = { version = "51.0.1", default-features = false, features = [
     "anyhow",
     "runtime",
     "cranelift",
