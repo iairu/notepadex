@@ -241,6 +241,9 @@ pub struct App {
     pub tasks: crate::tasks::Tasks,
     /// View > Breadcrumbs (crate::breadcrumbs).
     pub breadcrumbs: crate::breadcrumbs::Breadcrumbs,
+    /// Go Back / Go Forward and Add Cursor Above / Below
+    /// (crate::navigation).
+    pub nav: crate::navigation::History,
     pub macros: crate::macros::Macros,
     pub panels: crate::panels::Panels,
     /// View > Synchronize Vertical / Horizontal Scrolling.
@@ -708,6 +711,12 @@ pub fn palette_extras() -> Vec<crate::palette::Entry> {
             action: Action::Command(id),
         });
     }
+    for (label, id) in crate::navigation::palette_entries() {
+        out.push(Entry {
+            label,
+            action: Action::Command(id),
+        });
+    }
     out.push(Entry {
         label: format!("View: {}", crate::breadcrumbs::TITLE),
         action: Action::Command(crate::breadcrumbs::CMD_BREADCRUMBS),
@@ -1023,6 +1032,7 @@ impl App {
             dialogs,
             palette,
             breadcrumbs: Default::default(),
+            nav: Default::default(),
             compares: Default::default(),
             images: Default::default(),
             pdfs: Default::default(),
@@ -2275,6 +2285,8 @@ impl App {
                 false
             }
             cmd::IDM_EDIT_UNDO => tab.doc.can_undo(),
+            crate::navigation::CMD_GO_BACK => self.nav.can_go_back(),
+            crate::navigation::CMD_GO_FORWARD => self.nav.can_go_forward(),
             cmd::IDM_EDIT_REDO => tab.doc.can_redo(),
             // Preferences > Editing 1 > Enable Copy/Cut Line without selection
             cmd::IDM_EDIT_CUT => {
@@ -2971,7 +2983,7 @@ impl App {
             let keys = &self.scintilla_keys;
             commands.extend(ctx.input_mut(|i| keys.translate(&mut i.events)));
             for (shortcut, id) in &self.shortcuts {
-                if ctx.input_mut(|i| i.consume_shortcut(shortcut)) {
+                if ctx.input_mut(|i| consume_shortcut(i, shortcut)) {
                     commands.push(*id);
                 }
             }
@@ -3082,12 +3094,15 @@ impl App {
     /// that General > Menu > Hide hides (Escape hides it again).
     fn toggle_menu_keys(&mut self, ctx: &egui::Context) {
         let (alt, other, f10, escape) = ctx.input(|i| {
-            let other = i.events.iter().any(|e| {
-                matches!(
-                    e,
-                    egui::Event::Key { pressed: true, .. } | egui::Event::Text(_)
-                ) || matches!(e, egui::Event::PointerButton { pressed: true, .. })
-            });
+            // a key held down counts even when a shortcut took its event
+            // (Alt+Left is Go Back, not Alt and then Left)
+            let other = !i.keys_down.is_empty()
+                || i.events.iter().any(|e| {
+                    matches!(
+                        e,
+                        egui::Event::Key { pressed: true, .. } | egui::Event::Text(_)
+                    ) || matches!(e, egui::Event::PointerButton { pressed: true, .. })
+                });
             (
                 i.modifiers.alt,
                 other,
@@ -3569,6 +3584,7 @@ impl App {
         crate::extensions::show(self, &ctx);
         crate::ext_tools::frame(self, &ctx);
         crate::debugger::frame(self, &ctx);
+        crate::navigation::frame(self, &ctx);
         self.pump_close_queue(&ctx);
         self.palette_ui(&ctx, bar);
         if !self.sync_decorations(&ctx) {
@@ -3604,6 +3620,47 @@ impl App {
             }
         }
     }
+}
+
+/// Takes a shortcut's key press, as egui's `consume_shortcut` does, but a
+/// key that moves the caret (arrows, Page Up/Down, Home, End) matches only
+/// with exactly the shortcut's Alt and Shift: Alt+Shift+Up extends a column
+/// selection, it is not Alt+Up, and Alt+Shift+Left is not Go Back
+/// (Alt+Left).
+pub fn consume_shortcut(i: &mut egui::InputState, s: &KeyboardShortcut) -> bool {
+    let moves = matches!(
+        s.logical_key,
+        Key::ArrowLeft
+            | Key::ArrowRight
+            | Key::ArrowUp
+            | Key::ArrowDown
+            | Key::PageUp
+            | Key::PageDown
+            | Key::Home
+            | Key::End
+    );
+    if !moves {
+        return i.consume_shortcut(s);
+    }
+    let mut taken = false;
+    i.events.retain(|e| {
+        let egui::Event::Key {
+            key,
+            pressed: true,
+            modifiers: m,
+            ..
+        } = e
+        else {
+            return true;
+        };
+        let hit = *key == s.logical_key
+            && m.alt == s.modifiers.alt
+            && m.shift == s.modifiers.shift
+            && m.matches_logically(s.modifiers);
+        taken |= hit;
+        !hit
+    });
+    taken
 }
 
 /// The editor's zoom keys pressed this frame, as View > Zoom commands.
@@ -3659,5 +3716,51 @@ mod zoom_tests {
         let mut c = Vec::new();
         assert_eq!(wheel_zoom_steps(0.3, &mut c), 0.3);
         assert!(c.is_empty());
+    }
+}
+
+#[cfg(test)]
+mod shortcut_tests {
+    use super::*;
+
+    /// Whether `shortcut` takes a press of `key` with `modifiers`.
+    fn takes(shortcut: KeyboardShortcut, key: Key, modifiers: Modifiers) -> bool {
+        let ctx = egui::Context::default();
+        let input = egui::RawInput {
+            events: vec![egui::Event::Key {
+                key,
+                physical_key: None,
+                pressed: true,
+                repeat: false,
+                modifiers,
+            }],
+            ..Default::default()
+        };
+        let mut taken = false;
+        let mut out = ctx.run_ui(input, |ui| {
+            taken = ui.ctx().input_mut(|i| consume_shortcut(i, &shortcut));
+        });
+        out.textures_delta.clear();
+        taken
+    }
+
+    #[test]
+    fn caret_keys_need_exactly_alt_and_shift() {
+        let back = KeyboardShortcut::new(Modifiers::ALT, Key::ArrowLeft);
+        assert!(takes(back, Key::ArrowLeft, Modifiers::ALT));
+        // Alt+Shift+Left extends a column selection
+        assert!(!takes(
+            back,
+            Key::ArrowLeft,
+            Modifiers::ALT | Modifiers::SHIFT
+        ));
+        assert!(!takes(
+            back,
+            Key::ArrowLeft,
+            Modifiers::CTRL | Modifiers::ALT
+        ));
+        // other keys match as egui matches them
+        let save = KeyboardShortcut::new(Modifiers::CTRL, Key::S);
+        assert!(takes(save, Key::S, Modifiers::CTRL));
     }
 }

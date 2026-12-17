@@ -58,6 +58,7 @@ mod markdown;
 mod mcp;
 mod multiwindow;
 mod native_lang;
+mod navigation;
 mod netpath;
 mod npp;
 mod palette;
