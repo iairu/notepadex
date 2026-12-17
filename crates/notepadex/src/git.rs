@@ -334,6 +334,8 @@ pub struct Git {
     asked: std::collections::HashSet<String>,
     /// When each repository's status was last asked for.
     polled: HashMap<PathBuf, f64>,
+    /// When `poll_now` last cleared `polled`.
+    forced: f64,
     /// Commands running.
     pub busy: usize,
     /// The Git Panel's commit message.
@@ -372,6 +374,15 @@ impl Git {
     /// The repository `path` (a file) is in, once known.
     pub fn root_of(&self, path: &Path) -> Option<&Path> {
         self.roots.get(path.parent()?)?.as_deref()
+    }
+
+    /// Asks for the status again soon (files changed on disk), at most
+    /// once a second however often they change (a build writing files).
+    pub fn poll_now(&mut self, now: f64) {
+        if now - self.forced > 1.0 {
+            self.forced = now;
+            self.polled.clear();
+        }
     }
 }
 

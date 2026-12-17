@@ -44,6 +44,7 @@ mod find;
 mod find_ops;
 mod fold;
 mod folder_ops;
+mod folder_watch;
 mod formatters;
 mod git;
 mod hash;
