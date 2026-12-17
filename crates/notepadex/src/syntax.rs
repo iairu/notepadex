@@ -31,6 +31,7 @@ pub const CMD_THEME: i32 = 900_210;
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Paint {
     pub color: Color32,
+    pub bold: bool,
     pub italic: bool,
     pub underline: bool,
 }
@@ -478,6 +479,16 @@ impl Syntax {
         }
     }
 
+    /// The editor's font in the theme in use: Global Styles > Default
+    /// Style, and what Global override forces. A Zed theme not changed in
+    /// the Style Configurator has none (the built-in font).
+    pub fn editor_font(&self) -> crate::editor_font::Spec {
+        self.sheet
+            .as_ref()
+            .map(crate::editor_font::Spec::of)
+            .unwrap_or_default()
+    }
+
     fn resolve(&mut self, extension_theme: Option<&nex_ext::ThemeDef>) {
         while self.palette.len() < self.registry.key_count() {
             let id = self.palette.len() as u32;
@@ -489,6 +500,7 @@ impl Syntax {
                     let c = def.syntax_color(capture)?;
                     return Some(Paint {
                         color: Color32::from_rgba_unmultiplied(c.r, c.g, c.b, c.a.max(0x60)),
+                        bold: false,
                         italic: false,
                         underline: false,
                     });
@@ -497,6 +509,7 @@ impl Syntax {
                 let [r, g, b] = s.fg?;
                 Some(Paint {
                     color: Color32::from_rgb(r, g, b),
+                    bold: s.bold,
                     italic: s.italic,
                     underline: s.underline,
                 })
@@ -520,6 +533,7 @@ impl Syntax {
             let c = def.syntax_color(capture)?;
             return Some(Paint {
                 color: Color32::from_rgba_unmultiplied(c.r, c.g, c.b, c.a.max(0x60)),
+                bold: false,
                 italic: false,
                 underline: false,
             });
@@ -528,6 +542,7 @@ impl Syntax {
         let [r, g, b] = s.fg?;
         Some(Paint {
             color: Color32::from_rgb(r, g, b),
+            bold: s.bold,
             italic: s.italic,
             underline: s.underline,
         })

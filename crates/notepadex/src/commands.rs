@@ -1,6 +1,6 @@
 //! Menu command dispatch (the counterpart of Notepad++'s `NppCommands.cpp`).
 
-use crate::app::{App, CMD_ACTIVATE_TAB, DEFAULT_FONT_SIZE};
+use crate::app::{App, CMD_ACTIVATE_TAB};
 use crate::dialogs;
 use crate::editor;
 use crate::resources::cmd::*;
@@ -637,9 +637,9 @@ impl App {
                 self.tab().view.reveal_caret = true;
             }
             IDM_VIEW_WRAP_SYMBOL => self.settings.wrap_symbol = !self.settings.wrap_symbol,
-            IDM_VIEW_ZOOMIN => self.settings.font_size = (self.settings.font_size + 1.0).min(60.0),
-            IDM_VIEW_ZOOMOUT => self.settings.font_size = (self.settings.font_size - 1.0).max(5.0),
-            IDM_VIEW_ZOOMRESTORE => self.settings.font_size = DEFAULT_FONT_SIZE,
+            IDM_VIEW_ZOOMIN => self.zoom_by(1.0),
+            IDM_VIEW_ZOOMOUT => self.zoom_by(-1.0),
+            IDM_VIEW_ZOOMRESTORE => self.zoom_by(0.0),
             IDC_NEXT_DOC | IDC_PREV_DOC => crate::switcher::step(self, id == IDC_NEXT_DOC),
             IDM_VIEW_TAB_NEXT => {
                 let n = (active + 1) % self.tabs.len();
