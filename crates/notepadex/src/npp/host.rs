@@ -465,7 +465,7 @@ unsafe fn nppm_inner(app: &mut App, msg: u32, w: WPARAM, l: LPARAM) -> LRESULT {
             doc.line_of(doc.sel.caret) as isize
         }
         NPPM_GETCURRENTCOLUMN => {
-            let width = crate::lang_prefs::active_indent(app).size;
+            let width = crate::lang_prefs::active_tab_width(app);
             let doc = &app.tab().doc;
             let line = doc.line_of(doc.sel.caret);
             crate::editor::char_col_of(

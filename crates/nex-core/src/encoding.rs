@@ -304,6 +304,38 @@ pub fn decode(bytes: &[u8]) -> (String, Encoding) {
     }
 }
 
+/// Decodes file content that EditorConfig's `charset` says is in
+/// `charset`. A byte order mark still decides how the bytes are read; the
+/// result's encoding is `charset`, the one the file is saved in.
+pub fn decode_as(bytes: &[u8], charset: Encoding) -> (String, Encoding) {
+    let has_bom = bytes.starts_with(&[0xEF, 0xBB, 0xBF])
+        || bytes.starts_with(&[0xFF, 0xFE])
+        || bytes.starts_with(&[0xFE, 0xFF]);
+    let text = match charset {
+        _ if has_bom => decode(bytes).0,
+        Encoding::Ansi => encoding_rs::WINDOWS_1252
+            .decode_without_bom_handling(bytes)
+            .0
+            .into_owned(),
+        Encoding::Utf8 | Encoding::Utf8Bom => String::from_utf8_lossy(bytes).into_owned(),
+        // UTF-16 without a byte order mark only when the bytes look like
+        // it: a file still in UTF-8 is read as such, and saved as UTF-16
+        Encoding::Utf16LeBom | Encoding::Utf16BeBom => match utf16_without_bom(bytes) {
+            Some(false) => encoding_rs::UTF_16LE
+                .decode_without_bom_handling(bytes)
+                .0
+                .into_owned(),
+            Some(true) => encoding_rs::UTF_16BE
+                .decode_without_bom_handling(bytes)
+                .0
+                .into_owned(),
+            None => decode(bytes).0,
+        },
+        Encoding::CodePage(cp) => decode_code_page(bytes, cp),
+    };
+    (text, charset)
+}
+
 /// Encodes text for saving. Characters an ANSI file cannot hold become `?`.
 pub fn encode(text: &str, encoding: Encoding) -> Vec<u8> {
     match encoding {

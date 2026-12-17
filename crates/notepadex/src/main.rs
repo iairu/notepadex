@@ -29,6 +29,7 @@ mod dock;
 mod edit_ops;
 mod editing_prefs;
 mod editor;
+mod editorconfig;
 #[cfg(not(target_arch = "wasm32"))]
 mod ext_host;
 mod ext_tools;

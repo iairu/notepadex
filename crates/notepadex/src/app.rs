@@ -321,6 +321,8 @@ pub struct App {
     pub scintilla_keys: crate::shortcuts::ScintillaKeys,
     /// Preferences > MISC. > File Status Auto-Detection.
     pub watch: crate::file_watch::Watch,
+    /// The `.editorconfig` settings of the open files.
+    pub editorconfig: crate::editorconfig::Cache,
     /// Preferences > MISC.: Document Switcher and Peeker.
     pub switcher: crate::switcher::Switcher,
     /// Preferences > Performance and the other pages of crate::prefs.
@@ -622,7 +624,7 @@ impl App {
                 "IDC_CHECK_FBOLD",
                 "IDC_CHECK_FITALIC",
             ),
-            tab_width: crate::lang_prefs::active_indent(self).size,
+            tab_width: crate::lang_prefs::active_tab_width(self),
             colours,
             bg: self.settings.colors.bg,
             fg: self.settings.colors.fg,
@@ -1048,6 +1050,7 @@ impl App {
             tray: crate::tray::Tray::default(),
             monitor_next: 0.0,
             watch: Default::default(),
+            editorconfig: Default::default(),
             switcher: Default::default(),
             prefs_state: Default::default(),
             mcp: Default::default(),
@@ -1236,9 +1239,12 @@ impl App {
             }
             None => {}
         }
-        match Document::load(&path) {
+        match crate::editorconfig::load(self, &path) {
             Ok(mut doc) => {
-                crate::file_prefs::opened_encoding(self, &mut doc);
+                // EditorConfig's charset wins over Preferences > New Document
+                if self.editorconfig.get(&path).charset.is_none() {
+                    crate::file_prefs::opened_encoding(self, &mut doc);
+                }
                 crate::file_prefs::opened(self, &path);
                 self.push_opened(doc);
                 let index = self.active;
@@ -1691,6 +1697,7 @@ impl App {
                 self.watch.synced(id, path);
             }
             crate::local_history::saved(self, index);
+            crate::editorconfig::saved(self, index);
         }
         saved
     }
@@ -2726,7 +2733,7 @@ impl App {
             Some(branch) => format!("{}    {branch}", crate::lsp::status_text(self)),
             None => crate::lsp::status_text(self),
         };
-        let tab_width = crate::lang_prefs::active_indent(self).size;
+        let tab_width = crate::lang_prefs::active_tab_width(self);
         let overtype = self.tab().view.overtype;
         let column = self.tab().view.rect.is_some();
         let doc = &self.tab().doc;
@@ -3408,7 +3415,7 @@ impl App {
         let language = crate::lsp::language_of(self, doc_index);
         // Preferences > Indentation, Auto-Completion and Delimiter for the
         // document's language
-        crate::lang_prefs::editor_settings(self, language, &mut settings);
+        crate::lang_prefs::editor_settings(self, doc_index, language, &mut settings);
         // Smart Highlighting (also in the other view, when asked) and
         // Highlight Matching Tags
         let focused = index == self.active;

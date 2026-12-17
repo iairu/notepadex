@@ -84,6 +84,7 @@ pub fn save_tab(app: &mut App, index: usize, ask: bool) -> bool {
         match dlg.save_file() {
             Some(path) => {
                 crate::file_prefs::used_path(app, &path);
+                crate::editorconfig::before_save(app, index, &path);
                 app.tabs[index].doc.save_as(&path)
             }
             None => return false,
@@ -105,6 +106,7 @@ pub fn save_tab(app: &mut App, index: usize, ask: bool) -> bool {
                 return false;
             }
         }
+        crate::editorconfig::before_save(app, index, &path);
         app.tabs[index].doc.save()
     };
     match result {
