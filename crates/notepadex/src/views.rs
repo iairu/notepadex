@@ -11,6 +11,10 @@
 //! two tabs holds the document; the other (`shadow`) holds a stand-in, and
 //! they swap when the focus goes to the stand-in. Each keeps its own
 //! selection.
+//!
+//! The two views can sit side by side or one above the other, either one
+//! first: a tab dragged to an edge of the editor area opens there in a view
+//! of its own (`drop_target`, `drop_tab`).
 
 use crate::app::App;
 use crate::resources::cmd::*;
@@ -37,8 +41,21 @@ pub struct Views {
     seen: u64,
     /// The focused view, as of the last frame.
     focused_sub: bool,
-    /// Where the splitter is: the main view's share of the width.
+    /// Where the splitter is: the first view's share of the width (of the
+    /// height when `stacked`).
     pub ratio: f32,
+    /// One view above the other rather than side by side.
+    pub stacked: bool,
+    /// The second view comes first: on the left, or on top when `stacked`.
+    pub sub_first: bool,
+    /// The editor area, as of the last frame.
+    pub area: egui::Rect,
+    /// The main view and the second one, as of the last frame (nothing when
+    /// there is one view).
+    pub panes: [egui::Rect; 2],
+    /// The tab bars of the main view and of the second one, as of the last
+    /// frame (nothing when they are not drawn in the views).
+    pub bars: [egui::Rect; 2],
     /// The focused tab and its first line shown, as of the last frame
     /// (View > Synchronize Vertical Scrolling).
     pub last_top: Option<(u64, usize)>,
@@ -51,6 +68,11 @@ impl Default for Views {
             seen: 0,
             focused_sub: false,
             ratio: 0.5,
+            stacked: false,
+            sub_first: false,
+            area: egui::Rect::NOTHING,
+            panes: [egui::Rect::NOTHING; 2],
+            bars: [egui::Rect::NOTHING; 2],
             last_top: None,
         }
     }
@@ -275,4 +297,193 @@ pub fn run(app: &mut App, id: i32) -> bool {
         _ => return false,
     }
     true
+}
+
+/// An edge of the editor area.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Side {
+    Left,
+    Right,
+    Top,
+    Bottom,
+}
+
+impl Side {
+    /// Above or below rather than beside.
+    fn stacked(self) -> bool {
+        matches!(self, Side::Top | Side::Bottom)
+    }
+
+    /// On the left or on top: the first of the two views.
+    fn first(self) -> bool {
+        matches!(self, Side::Left | Side::Top)
+    }
+}
+
+/// Where a dragged tab goes when it is dropped over the editor area.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Drop {
+    /// Into a view of its own on that edge of the editor area.
+    Side(Side),
+    /// Into the main view (false) or the second one (true).
+    Into(bool),
+}
+
+/// The views' rectangles in `area`: the first view's (left or top), the
+/// splitter's and the second view's.
+pub fn split_rects(area: egui::Rect, stacked: bool, ratio: f32) -> [egui::Rect; 3] {
+    use egui::{pos2, Rect};
+    if stacked {
+        let y = area.top() + area.height() * ratio;
+        [
+            Rect::from_min_max(area.min, pos2(area.right(), y - 2.0)),
+            Rect::from_min_max(pos2(area.left(), y - 2.0), pos2(area.right(), y + 2.0)),
+            Rect::from_min_max(pos2(area.left(), y + 2.0), area.max),
+        ]
+    } else {
+        let x = area.left() + area.width() * ratio;
+        [
+            Rect::from_min_max(area.min, pos2(x - 2.0, area.bottom())),
+            Rect::from_min_max(pos2(x - 2.0, area.top()), pos2(x + 2.0, area.bottom())),
+            Rect::from_min_max(pos2(x + 2.0, area.top()), area.max),
+        ]
+    }
+}
+
+/// The half of `area` on `side`.
+fn half(area: egui::Rect, side: Side) -> egui::Rect {
+    let [first, _, second] = split_rects(area, side.stacked(), 0.5);
+    if side.first() {
+        first
+    } else {
+        second
+    }
+}
+
+/// The view tab `i` would be in after it goes into a view of its own on
+/// `side`: false for the main view, true for the second one. None when that
+/// changes nothing (its view is alone and on that side already) or cannot
+/// be done (the only tab of the only view).
+fn side_view(app: &App, i: usize, side: Side) -> Option<bool> {
+    let v = app.tabs[i].split.sub;
+    let alone = tabs_of(app, v).len() <= 1;
+    if !is_split(app) {
+        return (!alone).then_some(true);
+    }
+    if !alone {
+        return Some(!v);
+    }
+    // its view only moves to that side
+    let sub_first = side.first() == v;
+    let same = app.views.stacked == side.stacked() && app.views.sub_first == sub_first;
+    (!same).then_some(v)
+}
+
+/// Where tab `id`, dragged to `p`, would go if dropped there, and the part
+/// of the editor area it would then take (shown while it is dragged).
+pub fn drop_target(app: &App, id: u64, p: egui::Pos2) -> Option<(Drop, egui::Rect)> {
+    let area = app.views.area;
+    if !area.contains(p) || area.width() < 80.0 || area.height() < 80.0 {
+        return None;
+    }
+    let i = app.tabs.iter().position(|t| t.id == id)?;
+    let v = app.tabs[i].split.sub;
+    let split = is_split(app);
+    // over the other view's tab bar: into that view
+    if split && app.views.bars[!v as usize].contains(p) {
+        return Some((Drop::Into(!v), app.views.panes[!v as usize]));
+    }
+    // near an edge: a view of its own there
+    let bx = (area.width() * 0.25).min(120.0);
+    let by = (area.height() * 0.25).min(100.0);
+    let edges = [
+        ((p.x - area.left()) / bx, Side::Left),
+        ((area.right() - p.x) / bx, Side::Right),
+        ((p.y - area.top()) / by, Side::Top),
+        ((area.bottom() - p.y) / by, Side::Bottom),
+    ];
+    let (d, side) = edges
+        .into_iter()
+        .min_by(|a, b| a.0.total_cmp(&b.0))
+        .expect("four edges");
+    if d < 1.0 {
+        return side_view(app, i, side).map(|_| (Drop::Side(side), half(area, side)));
+    }
+    // over the other view: into it
+    if split && app.views.panes[!v as usize].contains(p) {
+        return Some((Drop::Into(!v), app.views.panes[!v as usize]));
+    }
+    None
+}
+
+/// Drops tab `id` where `drop_target` said: into the other view, or into a
+/// view of its own on an edge of the editor area, the other view taking the
+/// rest.
+pub fn drop_tab(app: &mut App, id: u64, drop: Drop) {
+    let Some(i) = app.tabs.iter().position(|t| t.id == id) else {
+        return;
+    };
+    let v = app.tabs[i].split.sub;
+    let was_split = is_split(app);
+    let side = match drop {
+        Drop::Into(w) => {
+            if w != v {
+                app.activate(i);
+                run(app, IDM_VIEW_GOTO_ANOTHER_VIEW);
+            }
+            return;
+        }
+        Drop::Side(side) => side,
+    };
+    let Some(w) = side_view(app, i, side) else {
+        return;
+    };
+    app.activate(i);
+    if w != v {
+        run(app, IDM_VIEW_GOTO_ANOTHER_VIEW);
+    }
+    if !is_split(app) {
+        return;
+    }
+    // the view that now shows it (a clone already there kept the document)
+    let w = app.tabs[app.active.min(app.tabs.len() - 1)].split.sub;
+    let stacked = side.stacked();
+    let sub_first = side.first() == w;
+    if !was_split || stacked != app.views.stacked || sub_first != app.views.sub_first {
+        app.views.ratio = 0.5;
+    }
+    app.views.stacked = stacked;
+    app.views.sub_first = sub_first;
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use egui::{pos2, Rect};
+
+    #[test]
+    fn split_rects_follow_the_orientation() {
+        let area = Rect::from_min_max(pos2(0.0, 0.0), pos2(400.0, 200.0));
+        let [a, h, b] = split_rects(area, false, 0.25);
+        assert_eq!(a.right(), 98.0);
+        assert_eq!(h.center().x, 100.0);
+        assert_eq!(b.left(), 102.0);
+        assert_eq!(b.height(), 200.0);
+        let [a, _, b] = split_rects(area, true, 0.5);
+        assert_eq!(a.bottom(), 98.0);
+        assert_eq!(b.top(), 102.0);
+        assert_eq!(b.width(), 400.0);
+    }
+
+    #[test]
+    fn halves_are_on_their_side() {
+        let area = Rect::from_min_max(pos2(0.0, 0.0), pos2(400.0, 200.0));
+        assert_eq!(half(area, Side::Left).left(), 0.0);
+        assert_eq!(half(area, Side::Right).right(), 400.0);
+        assert!(half(area, Side::Right).left() > 200.0);
+        assert_eq!(half(area, Side::Top).top(), 0.0);
+        assert!(half(area, Side::Bottom).top() > 100.0);
+        assert!(Side::Top.stacked() && Side::Top.first());
+        assert!(!Side::Right.stacked() && !Side::Right.first());
+    }
 }
