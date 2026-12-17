@@ -250,6 +250,13 @@ pub const VIEW: &[Setting] = &[
         get: |a| yes_no(a.breadcrumbs.show).into(),
         set: |a, v| a.breadcrumbs.show = is_true(v),
     },
+    // View > Git > Inline Blame (crate::git)
+    Setting {
+        gui_config: "NotepadEXView",
+        attribute: "gitInlineBlame",
+        get: |a| yes_no(!a.git.blame_off).into(),
+        set: |a, v| a.git.blame_off = !is_true(v),
+    },
     Setting {
         gui_config: "NotepadEXView",
         attribute: "syncScrollH",
