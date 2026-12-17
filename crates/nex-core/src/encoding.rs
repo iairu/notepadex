@@ -68,6 +68,9 @@ pub const CHARACTER_SETS: &[(&str, u16, &str)] = &[
     ("IDM_FORMAT_DOS_437", 437, "OEM-US : CP437"),
     ("IDM_FORMAT_WIN_1252", 1252, "Windows-1252"),
     ("IDM_FORMAT_WIN_1258", 1258, "Windows-1258"),
+    // Last, so that indexes saved for the list above keep their meaning.
+    // Notepad++ has this entry commented out (Windows cannot convert it).
+    ("IDM_FORMAT_ISO_8859_10", 28600, "ISO 8859-10"),
 ];
 
 /// encoding_rs's encoding for a code page, where it has one.
@@ -101,6 +104,7 @@ fn codec(cp: u16) -> Option<&'static encoding_rs::Encoding> {
         28599 | 1254 => WINDOWS_1254,
         28591 | 1252 => WINDOWS_1252,
         28605 => ISO_8859_15,
+        28600 => ISO_8859_10,
         1258 => WINDOWS_1258,
         _ => return None,
     })
@@ -300,6 +304,38 @@ pub fn decode(bytes: &[u8]) -> (String, Encoding) {
     }
 }
 
+/// Decodes file content that EditorConfig's `charset` says is in
+/// `charset`. A byte order mark still decides how the bytes are read; the
+/// result's encoding is `charset`, the one the file is saved in.
+pub fn decode_as(bytes: &[u8], charset: Encoding) -> (String, Encoding) {
+    let has_bom = bytes.starts_with(&[0xEF, 0xBB, 0xBF])
+        || bytes.starts_with(&[0xFF, 0xFE])
+        || bytes.starts_with(&[0xFE, 0xFF]);
+    let text = match charset {
+        _ if has_bom => decode(bytes).0,
+        Encoding::Ansi => encoding_rs::WINDOWS_1252
+            .decode_without_bom_handling(bytes)
+            .0
+            .into_owned(),
+        Encoding::Utf8 | Encoding::Utf8Bom => String::from_utf8_lossy(bytes).into_owned(),
+        // UTF-16 without a byte order mark only when the bytes look like
+        // it: a file still in UTF-8 is read as such, and saved as UTF-16
+        Encoding::Utf16LeBom | Encoding::Utf16BeBom => match utf16_without_bom(bytes) {
+            Some(false) => encoding_rs::UTF_16LE
+                .decode_without_bom_handling(bytes)
+                .0
+                .into_owned(),
+            Some(true) => encoding_rs::UTF_16BE
+                .decode_without_bom_handling(bytes)
+                .0
+                .into_owned(),
+            None => decode(bytes).0,
+        },
+        Encoding::CodePage(cp) => decode_code_page(bytes, cp),
+    };
+    (text, charset)
+}
+
 /// Encodes text for saving. Characters an ANSI file cannot hold become `?`.
 pub fn encode(text: &str, encoding: Encoding) -> Vec<u8> {
     match encoding {
@@ -340,6 +376,14 @@ pub fn detect_eol(text: &str) -> Option<Eol> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn iso_8859_10_is_nordic() {
+        // 0xA1 Ą, 0xBD ― (horizontal bar), 0xBF ŋ, 0xF0 ð
+        assert_eq!(decode_code_page(&[0xA1, 0xBD, 0xBF, 0xF0], 28600), "Ą―ŋð");
+        assert_eq!(encode_code_page("Ą―ŋð", 28600), [0xA1, 0xBD, 0xBF, 0xF0]);
+        assert_eq!(Encoding::CodePage(28600).display_name(), "ISO 8859-10");
+    }
 
     #[test]
     fn round_trips() {

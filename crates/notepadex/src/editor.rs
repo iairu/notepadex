@@ -70,6 +70,10 @@ pub struct ViewState {
     /// The text an input method is composing (Japanese, Chinese, Korean
     /// input), shown at the caret until it is committed.
     pub preedit: String,
+    /// The part of [`Self::preedit`] the input method works on (the
+    /// clause being converted), in chars; its end is where the input
+    /// method's caret stands. None: no caret in the composition.
+    pub preedit_range: Option<std::ops::Range<usize>>,
     /// Brackets and quotes Auto-Insert closed, to step over (Preferences
     /// > Auto-Completion).
     pub pairs: crate::typing::InsertedPairs,
@@ -97,6 +101,14 @@ pub struct ViewState {
     pub runnables: Option<std::sync::Arc<std::collections::BTreeSet<usize>>>,
     /// The ▶ of this line was clicked (crate::tasks runs it).
     pub runnable_clicked: Option<usize>,
+    /// Inline blame (crate::git): the line, the text after its end and
+    /// the tooltip of that text.
+    pub git_blame: Option<(usize, String, String)>,
+    /// The merge conflicts of the document (crate::git): their lines are
+    /// coloured, and actions follow each `<<<<<<<` line.
+    pub conflicts: Option<std::sync::Arc<Vec<crate::git::conflicts::Conflict>>>,
+    /// The action of a conflict that was clicked (crate::git applies it).
+    pub conflict_clicked: Option<(usize, crate::git::conflicts::Resolve)>,
 }
 
 /// Mark styles from this one up are a plugin's indicators (style
@@ -370,6 +382,17 @@ pub struct EditorSettings {
     /// Preferences > Editing 1, Editing 2 and Margins/Border/Edge.
     pub prefs: crate::editing_prefs::EditPrefs,
     pub colors: crate::theme::EditorColors,
+    /// The Style Configurator's font: Default Style and Global override.
+    pub font_style: crate::editor_font::Style,
+}
+
+/// Columns from the caret to the input method's caret in the text it is
+/// composing (`virtual_n`: the caret's columns in virtual space).
+fn ime_caret_cols(view: &ViewState, virtual_n: usize, tab: usize) -> usize {
+    match &view.preedit_range {
+        Some(r) if !view.preedit.is_empty() => virtual_n + col_of(&view.preedit, r.end, tab),
+        _ => 0,
+    }
 }
 
 /// Columns `c` takes on screen when it is not a tab: two for the wide
@@ -883,7 +906,8 @@ pub fn column_insert(doc: &mut Document, view: &mut ViewState, what: &ColumnInse
         });
         if let Some(r) = view.rect {
             let left = r.cols().0;
-            let width = what.pieces(1)[0].chars().count();
+            let piece = &what.pieces(1)[0];
+            let width = col_of(piece, piece.chars().count(), tab);
             view.rect = Some(RectSel {
                 anchor: (r.anchor.0, left),
                 caret: (r.caret.0, left + width),
@@ -1289,7 +1313,7 @@ fn show_editor(
     use crate::editing_prefs::{CaretShape, FoldStyle, LineIndicator};
     let pf = s.prefs;
     let k = s.colors;
-    let font = FontId::monospace(s.font_size);
+    let font = s.font_style.font(s.font_size, false);
     let (char_w, row_h) = ui.fonts_mut(|f| (f.glyph_width(&font, 'm'), f.row_height(&font)));
     let row_h = row_h.ceil();
     let tab = s.tab_width.max(1);
@@ -1323,6 +1347,7 @@ fn show_editor(
     };
     // Git: the lines changed since the last commit, beside Change History
     let git_marks = view.git.clone();
+    let conflicts = view.conflicts.clone().filter(|c| !c.is_empty());
     let git_w = if git_marks.is_some() { 4.0 } else { 0.0 };
     // Tasks: a ▶ beside the lines that can run (tests, main)
     let run_marks = view.runnables.clone();
@@ -1432,11 +1457,42 @@ fn show_editor(
                 // Text composed by an input method or an on-screen keyboard.
                 Event::Ime(egui::ImeEvent::Commit(t)) => {
                     view.preedit.clear();
-                    fill_virtual(doc, view);
-                    type_multi(doc, view, &t, tab)
+                    view.preedit_range = None;
+                    if !t.is_empty() {
+                        fill_virtual(doc, view);
+                        type_multi(doc, view, &t, tab);
+                        // as typed characters are (SCN_CHARADDED)
+                        after_typing(doc, view, &t, s);
+                        view.lsp.typed = t.chars().last();
+                    }
                 }
                 // an empty preedit: the input method was dismissed
-                Event::Ime(egui::ImeEvent::Preedit { text, .. }) => view.preedit = text,
+                Event::Ime(egui::ImeEvent::Preedit {
+                    text,
+                    active_range_chars,
+                }) => {
+                    let n = text.chars().count();
+                    view.preedit_range = active_range_chars
+                        .filter(|r| r.start <= r.end && r.end <= n)
+                        .or((!text.is_empty()).then_some(n..n));
+                    view.preedit = text;
+                }
+                // an on-screen keyboard's or an input method's own editing
+                Event::Ime(egui::ImeEvent::DeleteSurrounding {
+                    before_chars,
+                    after_chars,
+                }) => {
+                    if !doc.has_multiple() && view.rect.is_none() && doc.sel.is_empty() {
+                        let caret = doc.sel.caret;
+                        let line = doc.line_of(caret);
+                        let a = caret.saturating_sub(before_chars).max(doc.line_start(line));
+                        let b = (caret + after_chars).min(doc.line_end(line));
+                        if b > a {
+                            doc.replace_range(a, b, "");
+                            doc.set_caret(a, false);
+                        }
+                    }
+                }
                 Event::Paste(t) if view.paste_to_bookmarks => {
                     view.paste_to_bookmarks = false;
                     paste_to_bookmarked_lines(doc, &t);
@@ -1552,7 +1608,10 @@ fn show_editor(
         }
 
         if let Some(row) = scroll_to {
-            let y = origin.y + row as f32 * row_h;
+            // egui leaves the item spacing above a rect it scrolls to the
+            // top: without it the line before would show its last pixels
+            // and count as the first line shown
+            let y = origin.y + row as f32 * row_h + ui.spacing().item_spacing.y;
             let target = Rect::from_min_size(pos2(origin.x, y), vec2(1.0, viewport.height()));
             ui.scroll_to_rect(target, Some(egui::Align::TOP));
         }
@@ -1870,6 +1929,22 @@ fn show_editor(
         let mut row = first;
         // advances of the glyphs not in ASCII, asked of the font once a frame
         let mut glyph_w: std::collections::HashMap<char, f32> = Default::default();
+        if !focused {
+            view.preedit.clear();
+            view.preedit_range = None;
+        }
+        // Text an input method is composing stands in the line at the
+        // caret, as Scintilla shows it: the rest of the caret's row moves
+        // right to make room for it (row, caret column, columns it takes)
+        let ime_gap = (!view.preedit.is_empty() && !rtl && view.rect.is_none()).then(|| {
+            let (row, col) = lay.locate(doc, caret, tab);
+            let n = view.preedit.chars().count();
+            (
+                row,
+                col + virtual_cols(doc, view),
+                col_of(&view.preedit, n, tab),
+            )
+        });
         while row < last {
             let (line, first_seg) = lay.line_of_row(row);
             let line_row = lay.row_of_line(line);
@@ -1891,12 +1966,31 @@ fn show_editor(
                 let (c0, c1) = (col_of(&text, s0, tab), col_of(&text, s1, tab));
                 // rows after the first of a wrapped line may start further in
                 let ind = lay.indent(line, seg) as f32 * char_w;
-                let x_of = |col: usize| origin.x + text_left + ind + (col - c0) as f32 * char_w;
+                // the room made for an input method's composition
+                let gap = ime_gap.filter(|g| g.0 == r);
+                let shift = |col: usize| match gap {
+                    Some((_, at, n)) if col >= at => n,
+                    _ => 0,
+                };
+                let x_of = |col: usize| {
+                    origin.x + text_left + ind + (col - c0 + shift(col)) as f32 * char_w
+                };
                 let last_seg = seg + 1 == segs;
                 if seg == 0 {
                     numbered.push((y, line));
                 }
 
+                // merge conflicts: each side and the markers in a colour
+                if let Some(c) = conflicts
+                    .as_ref()
+                    .and_then(|c| crate::git::conflict_colour(c, line))
+                {
+                    painter.rect_filled(
+                        Rect::from_min_max(pos2(clip.left(), y), pos2(clip.right(), y + row_h)),
+                        0.0,
+                        c,
+                    );
+                }
                 if line == caret_line {
                     let band =
                         Rect::from_min_max(pos2(clip.left(), y), pos2(clip.right(), y + row_h));
@@ -2022,8 +2116,18 @@ fn show_editor(
                     .and_then(|i| colored.get(i))
                     .filter(|r| !r.is_empty());
                 if c1 > c0 {
-                    let cells =
-                        row_cells(&chars, runs.map_or(&[][..], |r| &r[..]), tab, c0, c1, k.fg);
+                    let mut cells = row_cells(
+                        &chars,
+                        runs.map_or(&[][..], |r| &r[..]),
+                        tab,
+                        c0,
+                        c1,
+                        k.fg,
+                        &s.font_style,
+                    );
+                    for cell in &mut cells {
+                        cell.col += shift(cell.col);
+                    }
                     let mut width = |c: char| {
                         *glyph_w
                             .entry(c)
@@ -2036,7 +2140,8 @@ fn show_editor(
                     let at = if rtl {
                         x_of(c1) - galley.size().x
                     } else {
-                        x_of(c0)
+                        // the cells carry the composition's room themselves
+                        origin.x + text_left + ind
                     };
                     painter.galley(pos2(at, y), galley, k.fg);
                     // Apply custom color to selected text foreground: the
@@ -2132,7 +2237,7 @@ fn show_editor(
                             painter.line_segment([pos2(x1 - 3.0, m + 3.0), pos2(x1, m)], ws);
                             col = next;
                         } else {
-                            col += 1;
+                            col = next_col(c, col, tab);
                         }
                     }
                 }
@@ -2177,11 +2282,7 @@ fn show_editor(
                                 k.bg,
                             );
                         }
-                        col = if c == '\t' {
-                            (col / tab + 1) * tab
-                        } else {
-                            col + 1
-                        };
+                        col = next_col(c, col, tab);
                     }
                 }
                 if s.show_eol && last_seg {
@@ -2295,6 +2396,82 @@ fn show_editor(
                 k.fg.gamma_multiply(0.45),
             );
         }
+        // ---- git: inline blame and the actions of merge conflicts ----------
+        if !view.rtl {
+            let small = FontId::new(font.size * 0.9, font.family.clone());
+            let weak = k.fg.gamma_multiply(0.45);
+            let end_of = |line: usize| {
+                let (row, col) = lay.locate(doc, doc.line_end(line), tab);
+                (
+                    row,
+                    origin.x + text_left + (col + 3) as f32 * char_w,
+                    origin.y + row as f32 * row_h,
+                )
+            };
+            if let Some((line, text, tip)) = view.git_blame.clone() {
+                if line < doc.len_lines() {
+                    let (row, mut x, y) = end_of(line);
+                    // after an inlay hint or code lens of the line
+                    if let Some((_, t)) = view.lsp.virtual_text.iter().find(|(l, _)| *l == line) {
+                        x += (t.chars().count() + 2) as f32 * char_w * 0.9;
+                    }
+                    if (first..last).contains(&row) {
+                        let r = painter.text(
+                            pos2(x, y + font.size * 0.05),
+                            Align2::LEFT_TOP,
+                            text,
+                            small.clone(),
+                            weak,
+                        );
+                        ui.interact(r, id.with("git_blame"), egui::Sense::hover())
+                            .on_hover_text(tip);
+                    }
+                }
+            }
+            if let Some(list) = &conflicts {
+                for (i, c) in list.iter().enumerate() {
+                    if c.start >= doc.len_lines() {
+                        continue;
+                    }
+                    let (row, mut x, y) = end_of(c.start);
+                    if !(first..last).contains(&row) {
+                        continue;
+                    }
+                    for (n, how) in crate::git::conflicts::Resolve::ALL.into_iter().enumerate() {
+                        if n > 0 {
+                            let r = painter.text(
+                                pos2(x, y),
+                                Align2::LEFT_TOP,
+                                "|",
+                                small.clone(),
+                                weak,
+                            );
+                            x = r.right() + char_w * 0.6;
+                        }
+                        let r = painter.text(
+                            pos2(x, y + font.size * 0.05),
+                            Align2::LEFT_TOP,
+                            how.label(),
+                            small.clone(),
+                            k.fg.gamma_multiply(0.7),
+                        );
+                        let resp = ui
+                            .interact(r, id.with(("conflict", i, n)), egui::Sense::click())
+                            .on_hover_cursor(egui::CursorIcon::PointingHand);
+                        if resp.hovered() {
+                            painter.line_segment(
+                                [r.left_bottom(), r.right_bottom()],
+                                Stroke::new(1.0, k.fg.gamma_multiply(0.7)),
+                            );
+                        }
+                        if resp.clicked() {
+                            view.conflict_clicked = Some((i, how));
+                        }
+                        x = r.right() + char_w * 0.6;
+                    }
+                }
+            }
+        }
         match hover.filter(|p| !in_margin(*p)) {
             Some(p) if ui.input(|i| i.pointer.time_since_last_movement()) > 0.5 => {
                 let pos = hit(p, doc);
@@ -2370,8 +2547,10 @@ fn show_editor(
             // Tell the platform that text is being edited here and where
             // the caret is: input methods open next to it, and a phone
             // shows its keyboard.
-            let cursor =
-                Rect::from_min_max(pos2(caret_x, caret_y), pos2(caret_x + 1.0, caret_y + row_h));
+            // while composing, the input method's own caret in the
+            // composition: its candidate list opens under the clause
+            let x = caret_x + ime_caret_cols(view, virtual_cols(doc, view), tab) as f32 * char_w;
+            let cursor = Rect::from_min_max(pos2(x, caret_y), pos2(x + 1.0, caret_y + row_h));
             ui.output_mut(|o| {
                 o.ime = Some(egui::output::IMEOutput {
                     purpose: egui::IMEPurpose::Normal,
@@ -2381,7 +2560,8 @@ fn show_editor(
                 });
             });
         }
-        if focused {
+        // while composing, the composition shows the input method's caret
+        if focused && view.preedit.is_empty() {
             // every caret, the main one included; in a column selection
             // they stand in its column, past short lines too
             // (row, column, and the character a block caret covers)
@@ -2481,33 +2661,48 @@ fn show_editor(
         }
 
         // ---- input method composition -----------------------------------
-        // What is being composed, on the grid at the caret, underlined, with
-        // a caret after it (the text after the caret stays underneath)
+        // What is being composed, in the room made for it at the caret:
+        // underlined, the clause being converted with a thick line, and the
+        // input method's caret
         if focused && !view.preedit.is_empty() && (first..last).contains(&caret_row) {
             let chars: Vec<char> = view.preedit.chars().collect();
             let cols = col_of(&view.preedit, chars.len(), tab);
-            let cells = row_cells(&chars, &[], tab, 0, cols, k.fg);
-            let mut width = |c: char| ui.fonts_mut(|f| f.glyph_width(&font, c));
+            let cells = row_cells(&chars, &[], tab, 0, cols, k.fg, &s.font_style);
+            let mut width = |c: char| {
+                if c.is_ascii() {
+                    char_w
+                } else {
+                    ui.fonts_mut(|f| f.glyph_width(&font, c))
+                }
+            };
             let job = grid_job(&cells, (0, cols), false, char_w, &mut width, &font, None);
             let galley = painter.layout_job(job);
-            let w = cols as f32 * char_w;
-            let r = Rect::from_min_size(pos2(caret_x, caret_y), vec2(w, row_h));
-            painter.rect_filled(r, 0.0, k.bg);
+            let left = caret_x + virtual_cols(doc, view) as f32 * char_w;
+            let x_at = |n: usize| left + col_of(&view.preedit, n, tab) as f32 * char_w;
+            let r = Rect::from_min_size(pos2(left, caret_y), vec2(cols as f32 * char_w, row_h));
+            if rtl || view.rect.is_some() {
+                // no room was made: over the text
+                painter.rect_filled(r, 0.0, k.bg);
+            }
             painter.galley(r.min, galley, k.fg);
+            let under = r.bottom() - 1.0;
             painter.line_segment(
-                [
-                    pos2(r.left(), r.bottom() - 1.0),
-                    pos2(r.right(), r.bottom() - 1.0),
-                ],
+                [pos2(r.left(), under), pos2(r.right(), under)],
                 Stroke::new(1.0, k.fg),
             );
-            painter.line_segment(
-                [
-                    pos2(r.right().round(), r.top()),
-                    pos2(r.right().round(), r.bottom()),
-                ],
-                Stroke::new(1.0, k.caret),
-            );
+            if let Some(range) = view.preedit_range.clone() {
+                if range.end > range.start {
+                    painter.line_segment(
+                        [pos2(x_at(range.start), under), pos2(x_at(range.end), under)],
+                        Stroke::new(2.5, k.fg),
+                    );
+                }
+                let x = x_at(range.end).round();
+                painter.line_segment(
+                    [pos2(x, r.top()), pos2(x, r.bottom())],
+                    Stroke::new(1.0, k.caret),
+                );
+            }
         }
 
         // ---- completion list (language server) ---------------------------
@@ -2928,7 +3123,8 @@ struct Cell {
 }
 
 /// The cells of columns `c0..c1` of a line (`chars`), in the colours of
-/// `runs` (char ranges of the line) and the rest in `fg`.
+/// `runs` (char ranges of the line) and the rest in `fg`, bold, italic
+/// and underlined as `font` has them.
 fn row_cells(
     chars: &[char],
     runs: &[crate::syntax::Run],
@@ -2936,12 +3132,9 @@ fn row_cells(
     c0: usize,
     c1: usize,
     fg: Color32,
+    font: &crate::editor_font::Style,
 ) -> Vec<Cell> {
-    let plain = crate::syntax::Paint {
-        color: fg,
-        italic: false,
-        underline: false,
-    };
+    let plain = font.plain(fg);
     let mut out = Vec::new();
     let mut ri = 0;
     let mut col = 0;
@@ -2955,7 +3148,7 @@ fn row_cells(
                 ri += 1;
             }
             let paint = match runs.get(ri) {
-                Some(r) if r.start <= i => r.paint,
+                Some(r) if r.start <= i => font.apply(r.paint),
                 _ => plain,
             };
             if c == '\t' {
@@ -2999,24 +3192,31 @@ fn grid_job(
     colour: Option<Color32>,
 ) -> egui::text::LayoutJob {
     use egui::text::{LayoutJob, TextFormat};
+    // a run of text: its paint, the space before it, and the scale of its
+    // font (below 1 for a glyph wider than its columns)
+    type Run = (crate::syntax::Paint, f32, f32);
     let mut job = LayoutJob::default();
     let mut text = String::new();
-    let mut current: Option<(crate::syntax::Paint, f32)> = None;
-    let flush =
-        |job: &mut LayoutJob, text: &mut String, cur: Option<(crate::syntax::Paint, f32)>| {
-            let Some((p, leading)) = cur else { return };
-            if text.is_empty() {
-                return;
-            }
-            let colour = colour.unwrap_or(p.color);
-            let mut format = TextFormat::simple(font.clone(), colour);
-            format.italics = p.italic;
-            if p.underline {
-                format.underline = Stroke::new(1.0, colour);
-            }
-            job.append(text, leading, format);
-            text.clear();
+    let mut current: Option<Run> = None;
+    let bold = crate::editor_font::bold_of(font);
+    let flush = |job: &mut LayoutJob, text: &mut String, cur: Option<Run>| {
+        let Some((p, leading, scale)) = cur else {
+            return;
         };
+        if text.is_empty() {
+            return;
+        }
+        let colour = colour.unwrap_or(p.color);
+        let mut font = if p.bold { bold.clone() } else { font.clone() };
+        font.size *= scale;
+        let mut format = TextFormat::simple(font, colour);
+        format.italics = p.italic;
+        if p.underline {
+            format.underline = Stroke::new(1.0, colour);
+        }
+        job.append(text, leading, format);
+        text.clear();
+    };
     // where the next glyph lands when nothing moves it
     let mut x = 0.0f32;
     let order: Box<dyn Iterator<Item = &Cell>> = if rtl {
@@ -3030,18 +3230,27 @@ fn grid_job(
         } else {
             cell.col.saturating_sub(c0)
         };
-        let glyph = if cell.c.is_ascii() {
+        let room = cell.cols as f32 * char_w;
+        let natural = if cell.c.is_ascii() {
             char_w
         } else {
             width(cell.c)
         };
-        let room = cell.cols as f32 * char_w;
+        // A glyph wider than its columns (a fallback font's symbol, an
+        // ambiguous-width character drawn wide) is drawn smaller to fit
+        // them, else it pushes every character after it off the grid.
+        let scale = if cell.cols > 0 && natural > room + 0.5 {
+            room / natural
+        } else {
+            1.0
+        };
+        let glyph = natural * scale;
         let want = first as f32 * char_w + (room - glyph) / 2.0;
         let gap = (want - x).max(0.0);
-        let same = matches!(current, Some((p, _)) if p == cell.paint);
-        if !same || gap > 0.01 {
+        let same = matches!(current, Some((p, _, sc)) if p == cell.paint && sc == scale);
+        if !same || gap > 0.01 || scale < 1.0 {
             flush(&mut job, &mut text, current);
-            current = Some((cell.paint, gap));
+            current = Some((cell.paint, gap, scale));
         }
         text.push(cell.c);
         x += gap + glyph;
@@ -3218,6 +3427,7 @@ mod tests {
             column_to_multi: true,
             prefs: Default::default(),
             colors: crate::theme::Theme::new(crate::theme::Mode::Light).editor,
+            font_style: Default::default(),
         }
     }
 
@@ -3492,7 +3702,7 @@ mod tests {
     #[test]
     fn wide_glyphs_sit_on_the_grid() {
         let chars: Vec<char> = "a日b".chars().collect();
-        let cells = row_cells(&chars, &[], 4, 0, 4, Color32::WHITE);
+        let cells = row_cells(&chars, &[], 4, 0, 4, Color32::WHITE, &Default::default());
         let cols: Vec<_> = cells.iter().map(|c| (c.col, c.cols, c.c)).collect();
         assert_eq!(cols, vec![(0, 1, 'a'), (1, 2, '日'), (3, 1, 'b')]);
         let font = FontId::monospace(10.0);
@@ -3508,9 +3718,18 @@ mod tests {
                 )
             })
             .collect();
-        // 日 is wider than its 12: it starts right after a and b follows
-        // it, as close to column 3 as it can get
-        assert_eq!(parts[0], ("a日b".to_string(), 0.0));
+        // 日 is wider than its 12: drawn smaller to fit them, so that b
+        // still lands on column 3
+        assert_eq!(
+            parts,
+            vec![
+                ("a".to_string(), 0.0),
+                ("日".to_string(), 0.0),
+                ("b".to_string(), 0.0)
+            ]
+        );
+        assert_eq!(job.sections[1].format.font_id.size, 10.0 * 12.0 / 16.0);
+        assert_eq!(job.sections[2].format.font_id.size, 10.0);
         // a narrower glyph (10) is centred in its two columns, and b lands
         // on column 3 (18)
         let job = grid_job(&cells, (0, 4), false, 6.0, |_| 10.0, &font, None);

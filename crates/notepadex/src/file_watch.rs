@@ -9,7 +9,6 @@
 //!   asking; "Scroll to the last line after update" shows its end.
 
 use crate::app::{file_stamp, App};
-use nex_core::Document;
 use std::collections::HashMap;
 use std::path::PathBuf;
 use std::time::SystemTime;
@@ -104,7 +103,7 @@ pub fn reload(app: &mut App, index: usize, go_to_end: bool) -> bool {
     let Some(path) = app.tabs[index].doc.path.clone() else {
         return false;
     };
-    let Ok(doc) = Document::load(&path) else {
+    let Ok(doc) = crate::editorconfig::load(app, &path) else {
         return false;
     };
     let tab = &mut app.tabs[index];

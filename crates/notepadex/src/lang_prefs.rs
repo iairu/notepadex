@@ -479,21 +479,33 @@ pub fn indent_for(app: &App, language: &Language) -> Indent {
         .unwrap_or_else(|| default_indent(page))
 }
 
-/// The tab settings of the active document.
+/// The tab settings of the active document, its EditorConfig included.
 pub fn active_indent(app: &App) -> Indent {
-    if app.tabs.is_empty() {
-        return default_indent(app.dialogs.preference_page("Indentation"));
-    }
-    let index = app.active.min(app.tabs.len() - 1);
-    indent_for(app, crate::lsp::language_of(app, index))
+    active_indent_and_tab(app).0
 }
 
-/// The settings of the pages that the editor of a document in `language`
-/// works by.
-pub fn editor_settings(app: &App, language: &Language, s: &mut EditorSettings) {
-    let indent = indent_for(app, language);
+/// The width of a tab character in the active document.
+pub fn active_tab_width(app: &App) -> usize {
+    active_indent_and_tab(app).1
+}
+
+fn active_indent_and_tab(app: &App) -> (Indent, usize) {
+    if app.tabs.is_empty() {
+        let i = default_indent(app.dialogs.preference_page("Indentation"));
+        return (i, i.size);
+    }
+    let index = app.active.min(app.tabs.len() - 1);
+    let index = crate::views::document_index(app, index);
+    let base = indent_for(app, crate::lsp::language_of(app, index));
+    crate::editorconfig::indent(app, index, base)
+}
+
+/// The settings of the pages that the editor of the document of tab
+/// `index`, in `language`, works by.
+pub fn editor_settings(app: &App, index: usize, language: &Language, s: &mut EditorSettings) {
+    let (indent, tab_width) = crate::editorconfig::indent(app, index, indent_for(app, language));
     s.indent = indent;
-    s.tab_width = indent.size;
+    s.tab_width = tab_width;
     let page = app.dialogs.preference_page("Indentation");
     s.auto_indent = match page.radio("IDC_RADIO_AUTOINDENT_NONE").as_str() {
         "IDC_RADIO_AUTOINDENT_NONE" => AutoIndent::None,

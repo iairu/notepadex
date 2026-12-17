@@ -23,7 +23,7 @@ const FALSE: isize = 0;
 fn current_view(app: &App) -> usize {
     app.tabs
         .get(app.active.min(app.tabs.len().saturating_sub(1)))
-        .is_some_and(|t| t.split.sub) as usize
+        .is_some_and(|t| t.split.is_sub()) as usize
 }
 
 fn active(app: &App) -> usize {
@@ -39,7 +39,7 @@ fn tab_at(app: &App, view: usize, index: usize) -> Option<usize> {
 
 /// View and index of tab `i`.
 fn position_of(app: &App, i: usize) -> (usize, usize) {
-    let view = app.tabs[i].split.sub as usize;
+    let view = app.tabs[i].split.is_sub() as usize;
     (view, i - crate::views::tabs_of(app, view == 1).start)
 }
 
@@ -225,7 +225,7 @@ unsafe fn nppm_inner(app: &mut App, msg: u32, w: WPARAM, l: LPARAM) -> LRESULT {
                 .collect();
             let pick = found
                 .iter()
-                .find(|i| app.tabs[**i].split.sub as isize == l)
+                .find(|i| app.tabs[**i].split.is_sub() as isize == l)
                 .or(found.first());
             match pick {
                 Some(i) => {
@@ -465,7 +465,7 @@ unsafe fn nppm_inner(app: &mut App, msg: u32, w: WPARAM, l: LPARAM) -> LRESULT {
             doc.line_of(doc.sel.caret) as isize
         }
         NPPM_GETCURRENTCOLUMN => {
-            let width = crate::lang_prefs::active_indent(app).size;
+            let width = crate::lang_prefs::active_tab_width(app);
             let doc = &app.tab().doc;
             let line = doc.line_of(doc.sel.caret);
             crate::editor::char_col_of(
@@ -713,6 +713,51 @@ unsafe fn nppm_inner(app: &mut App, msg: u32, w: WPARAM, l: LPARAM) -> LRESULT {
             match std::fs::read_to_string(&path) {
                 Ok(xml) => (crate::file_ops::open_session(app, &xml) > 0) as isize,
                 Err(_) => FALSE,
+            }
+        }
+        NPPM_SAVECURRENTSESSION => {
+            let path = from_wide(l as *const u16);
+            let xml = crate::session::to_npp_xml(app);
+            if !path.is_empty() && std::fs::write(&path, xml).is_ok() {
+                l
+            } else {
+                0
+            }
+        }
+        NPPM_SAVESESSION => {
+            // Notepad++'s sessionInfo
+            #[repr(C)]
+            struct SessionInfo {
+                path: *const u16,
+                nb_file: i32,
+                files: *const *const u16,
+            }
+            let Some(info) = (l as *const SessionInfo).as_ref() else {
+                return 0;
+            };
+            let path = from_wide(info.path);
+            let xml = if info.files.is_null() || info.nb_file <= 0 {
+                crate::session::to_npp_xml(app)
+            } else {
+                let tabs = (0..info.nb_file as usize)
+                    .map(|n| from_wide(*info.files.add(n)))
+                    .filter(|f| Path::new(f).exists())
+                    .map(|f| nex_session::TabState {
+                        lang: Some(nex_core::lang::detect(Path::new(&f)).short_name.to_owned()),
+                        name: Some(f),
+                        ..Default::default()
+                    })
+                    .collect();
+                let session = nex_session::Session {
+                    tabs,
+                    ..Default::default()
+                };
+                nex_session::npp::to_xml(&session, app.settings.word_wrap)
+            };
+            if !path.is_empty() && std::fs::write(&path, xml).is_ok() {
+                info.path as isize
+            } else {
+                0
             }
         }
         NPPM_GETNBSESSIONFILES | NPPM_GETSESSIONFILES => {

@@ -1,7 +1,7 @@
 <!--
 title: Git
-seo: Git: changes, stage, commit, push, blame
-description: Use git in NotepadEX: changed lines in the margin, the branch in the status bar, the Git panel to stage, commit, pull and push, and diff and blame.
+seo: Git: blame, hunks, branches and merge conflicts
+description: Git in NotepadEX: changes in the margin, inline blame, staging files or hunks, commit, pull and push, branches and merge conflicts.
 -->
 <p>When a file is inside a git repository, NotepadEX shows what changed and lets you commit without leaving the editor. It runs the <code>git</code> program installed on your computer, in the background, so the editor never waits for it.</p>
 <figure><img src="/docs-img/git-panel.webp" alt="The Git panel on the left with the branch main, Pull, Push and Fetch buttons, a commit message box and lists of staged and changed files, and change markers in the editor margin"><figcaption>The Git panel and the change markers in the margin.</figcaption></figure>
@@ -11,6 +11,7 @@ description: Use git in NotepadEX: changed lines in the margin, the branch in th
 <li>Lines added since the last commit are marked green in the margin, changed lines blue, and a red mark shows where lines were deleted.</li>
 <li><b>Git &gt; Next Change</b> and <b>Previous Change</b> jump between them.</li>
 <li>The status bar shows the branch.</li>
+<li><b>Inline blame</b>: after the end of the caret's line, in a faint colour, who last changed it, how long ago and the commit's summary ("Ada, 3 days ago • Fix the parser"). Hover it for the commit's id, the author's email and the date. Lines you changed and have not committed say "You, uncommitted changes". Turn it off with <b>View &gt; Git &gt; Inline Blame</b>.</li>
 <li>In the Folder as Workspace panel, files are coloured by their git status.</li>
 </ul>
 
@@ -20,7 +21,20 @@ description: Use git in NotepadEX: changed lines in the margin, the branch in th
 <li><b>Pull</b>, <b>Push</b> and <b>Fetch</b> at the top, with the branch name.</li>
 <li><b>Changes</b>: the changed files, marked M (modified), A (added), D (deleted) or R (renamed). <b>Stage</b> one, or <b>Stage all</b>. Click a file to open it.</li>
 <li><b>Staged Changes</b>: what the next commit holds. <b>Unstage</b> one or <b>Unstage all</b>.</li>
+<li>Click the arrow before a file to see its changes one by one (hunks). <b>+ Stage</b> stages that change alone, and in Staged Changes <b>− Unstage</b> takes one back out, so a commit can hold some of a file's changes and not others. Click a change's line numbers to go to it.</li>
 <li>Type a message and click <b>Commit</b> to commit the staged changes, or <b>Commit All</b> to stage every change, new files too, and commit.</li>
+</ul>
+
+<h2>Branches</h2>
+<p>Click the branch name at the top of the Git panel, or use <b>View &gt; Git &gt; Switch Branch…</b>, to open the branch picker. It lists the local branches, the most recently changed first, then the remote ones. Type to filter the list, and click a branch (or press Enter) to switch to it; a remote branch is checked out as a local branch that tracks it. To create a branch, type its name and click <b>Create branch</b>: it starts from the current commit and is checked out. If you have changes that the switch would overwrite, git refuses and the panel shows why.</p>
+
+<h2>Merge conflicts</h2>
+<p>When a merge, rebase, cherry-pick or revert stops because of conflicts, the Git panel says so, lists the files under <b>Merge Conflicts</b>, and offers <b>Continue</b> and <b>Abort</b>. Open a file to resolve it:</p>
+<ul>
+<li>Each conflict is coloured: your current change in green, the incoming change in blue, and the common base (with the diff3 conflict style) in grey.</li>
+<li>After the <code>&lt;&lt;&lt;&lt;&lt;&lt;&lt;</code> line, click <b>Accept Current</b>, <b>Accept Incoming</b>, <b>Accept Both</b> or <b>Accept Neither</b>. Undo puts the conflict back.</li>
+<li><b>View &gt; Git</b> also has <b>Next Conflict</b>, <b>Previous Conflict</b> and the three Accept commands for the conflict at the caret, which you can give shortcuts.</li>
+<li>Save the file and click <b>✓</b> beside it in the panel (or <b>Mark File as Resolved</b>) to stage it. When no conflicts are left, <b>Continue</b> finishes the merge.</li>
 </ul>
 
 <h2>One file's history</h2>
@@ -32,6 +46,7 @@ description: Use git in NotepadEX: changed lines in the margin, the branch in th
 <tr><td>Blame of Current File</td><td>Who last changed each line, and when</td></tr>
 <tr><td>History of Current File</td><td>The commits that changed the file</td></tr>
 <tr><td>Stage / Unstage Current File</td><td>Without opening the panel</td></tr>
+<tr><td>Stage / Unstage Change at Caret</td><td>Only the change the caret is in (save the file first)</td></tr>
 <tr><td>Refresh</td><td>Reads the repository again</td></tr>
 </tbody>
 </table>
@@ -52,4 +67,4 @@ description: Use git in NotepadEX: changed lines in the margin, the branch in th
 <p>The web app has no git.</p>
 </div><!-- /panel -->
 </div><!-- /os -->
-<p>Pull and push use git's own credentials, the same as on the command line. Branches, merges and rebases are not in NotepadEX yet: use the <a href="/docs/code/terminal/">terminal</a> for them.</p>
+<p>Pull and push use git's own credentials, the same as on the command line. To start a merge or a rebase, use the <a href="/docs/code/terminal/">terminal</a>; NotepadEX helps you finish it.</p>

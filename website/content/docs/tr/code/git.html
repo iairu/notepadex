@@ -11,6 +11,7 @@ description: NotepadEX'te git kullanın: kenar boşluğunda değişen satırlar,
 <li>Son commit'ten bu yana eklenen satırlar kenar boşluğunda yeşil, değişen satırlar mavi işaretlenir; kırmızı bir işaret satırların silindiği yeri gösterir.</li>
 <li><b>Git &gt; Next Change</b> ve <b>Previous Change</b> bunlar arasında atlar.</li>
 <li>Durum çubuğu dalı gösterir.</li>
+<li><b>Satır içi blame</b>: imlecin satırının sonundan sonra, soluk renkte, satırı en son kimin değiştirdiği, ne kadar önce ve commit özeti (“Ada, 3 days ago • Fix the parser”). Üzerine gelince commit kimliği, yazarın e-postası ve tarih görünür. Değiştirip henüz commit etmediğiniz satırlarda “You, uncommitted changes” yazar. <b>Görünüm &gt; Git &gt; Inline Blame</b> ile kapatın.</li>
 <li>Çalışma Alanı Olarak Klasör panelinde dosyalar git durumlarına göre renklendirilir.</li>
 </ul>
 
@@ -20,7 +21,20 @@ description: NotepadEX'te git kullanın: kenar boşluğunda değişen satırlar,
 <li>Üstte dal adıyla birlikte <b>Pull</b>, <b>Push</b> ve <b>Fetch</b>.</li>
 <li><b>Changes</b>: M (değiştirildi), A (eklendi), D (silindi) ya da R (yeniden adlandırıldı) ile işaretli değişen dosyalar. Birini <b>Stage</b> edin ya da <b>Stage all</b> kullanın. Açmak için bir dosyaya tıklayın.</li>
 <li><b>Staged Changes</b>: bir sonraki commit'in içerecekleri. Birini <b>Unstage</b> edin ya da <b>Unstage all</b> kullanın.</li>
+<li>Bir dosyanın önündeki oka tıklayınca değişiklikleri tek tek (hunk) görünür. <b>+ Stage</b> yalnızca o değişikliği hazırlar, Staged Changes içinde <b>− Unstage</b> ise geri çıkarır; böylece bir commit bir dosyanın değişikliklerinin yalnızca bir kısmını içerebilir. Bir değişikliğin satır numaralarına tıklayınca oraya gidilir.</li>
 <li>Bir mesaj yazın ve stage edilmiş değişiklikleri commit etmek için <b>Commit</b>, yeni dosyalar dahil tüm değişiklikleri stage edip commit etmek için <b>Commit All</b> düğmesine tıklayın.</li>
+</ul>
+
+<h2>Dallar</h2>
+<p>Dal seçiciyi açmak için Git panelinin üstündeki dal adına tıklayın ya da <b>Görünüm &gt; Git &gt; Switch Branch…</b> komutunu kullanın. Önce yerel dallar, en son değişenler başta olmak üzere, sonra uzak dallar listelenir. Listeyi süzmek için yazın ve geçmek için bir dala tıklayın (ya da Enter’a basın); uzak dal, onu izleyen yerel bir dal olarak alınır. Yeni dal için adını yazıp <b>Create branch</b>’e tıklayın: geçerli commit’ten başlar ve ona geçilir. Geçiş değişikliklerinizin üzerine yazacaksa git reddeder ve panel nedenini gösterir.</p>
+
+<h2>Birleştirme çakışmaları</h2>
+<p>Bir merge, rebase, cherry-pick ya da revert çakışmalar yüzünden durduğunda Git paneli bunu söyler, dosyaları <b>Merge Conflicts</b> altında listeler ve <b>Continue</b> ile <b>Abort</b> sunar. Çözmek için bir dosyayı açın:</p>
+<ul>
+<li>Her çakışma renklidir: geçerli değişikliğiniz yeşil, gelen değişiklik mavi ve ortak taban (diff3 çakışma stiliyle) gri.</li>
+<li><code>&lt;&lt;&lt;&lt;&lt;&lt;&lt;</code> satırından sonra <b>Accept Current</b>, <b>Accept Incoming</b>, <b>Accept Both</b> ya da <b>Accept Neither</b>’a tıklayın. Geri al çakışmayı geri getirir.</li>
+<li><b>Görünüm &gt; Git</b> menüsünde ayrıca <b>Next Conflict</b>, <b>Previous Conflict</b> ve imleçteki çakışma için üç Accept komutu vardır; bunlara kısayol atayabilirsiniz.</li>
+<li>Dosyayı kaydedip paneldeki yanındaki <b>✓</b>’ye (ya da <b>Mark File as Resolved</b>’a) tıklayarak hazırlayın. Çakışma kalmayınca <b>Continue</b> birleştirmeyi bitirir.</li>
 </ul>
 
 <h2>Tek bir dosyanın geçmişi</h2>
@@ -32,6 +46,7 @@ description: NotepadEX'te git kullanın: kenar boşluğunda değişen satırlar,
 <tr><td>Blame of Current File</td><td>Her satırı en son kimin ve ne zaman değiştirdiği</td></tr>
 <tr><td>History of Current File</td><td>Dosyayı değiştiren commit'ler</td></tr>
 <tr><td>Stage / Unstage Current File</td><td>Paneli açmadan</td></tr>
+<tr><td>Stage / Unstage Change at Caret</td><td>Yalnızca imlecin bulunduğu değişiklik (önce dosyayı kaydedin)</td></tr>
 <tr><td>Refresh</td><td>Depoyu yeniden okur</td></tr>
 </tbody>
 </table>
@@ -52,4 +67,4 @@ description: NotepadEX'te git kullanın: kenar boşluğunda değişen satırlar,
 <p>Web uygulamasında git yoktur.</p>
 </div><!-- /panel -->
 </div><!-- /os -->
-<p>Pull ve push, komut satırındakiyle aynı şekilde git'in kendi kimlik bilgilerini kullanır. Dallar, birleştirmeler (merge) ve rebase henüz NotepadEX'te yok: bunlar için <a href="/docs/code/terminal/">terminali</a> kullanın.</p>
+<p>Pull ve push, komut satırındaki gibi git’in kendi kimlik bilgilerini kullanır. Bir merge ya da rebase başlatmak için <a href="/docs/code/terminal/">terminali</a> kullanın; NotepadEX bitirmenize yardım eder.</p>

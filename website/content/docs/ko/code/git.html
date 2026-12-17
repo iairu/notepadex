@@ -11,6 +11,7 @@ description: NotepadEX에서 git 사용하기: 여백의 변경된 줄, 상태 �
 <li>마지막 커밋 이후 추가된 줄은 여백에 초록색, 바뀐 줄은 파란색으로 표시되고, 줄이 삭제된 곳에는 빨간 표시가 붙습니다.</li>
 <li><b>Git &gt; Next Change</b>와 <b>Previous Change</b>로 변경 사항 사이를 이동합니다.</li>
 <li>상태 표시줄에 브랜치가 표시됩니다.</li>
+<li><b>인라인 blame</b>: 커서가 있는 줄 끝 뒤에 흐린 색으로, 마지막으로 바꾼 사람, 얼마 전인지, 커밋 요약(“Ada, 3 days ago • Fix the parser”)을 보여 줍니다. 마우스를 올리면 커밋 id, 작성자 이메일, 날짜가 나옵니다. 바꾸고 아직 커밋하지 않은 줄에는 “You, uncommitted changes”라고 나옵니다. <b>보기 &gt; Git &gt; Inline Blame</b>으로 끌 수 있습니다.</li>
 <li>폴더를 작업 영역으로 패널에서는 파일이 git 상태에 따라 색으로 구분됩니다.</li>
 </ul>
 
@@ -20,7 +21,20 @@ description: NotepadEX에서 git 사용하기: 여백의 변경된 줄, 상태 �
 <li>맨 위에 브랜치 이름과 함께 <b>Pull</b>, <b>Push</b>, <b>Fetch</b>가 있습니다.</li>
 <li><b>Changes</b>: 변경된 파일 목록. M(수정), A(추가), D(삭제), R(이름 바꿈)으로 표시됩니다. 하나씩 <b>Stage</b>하거나 <b>Stage all</b>로 모두 스테이징합니다. 파일을 클릭하면 열립니다.</li>
 <li><b>Staged Changes</b>: 다음 커밋에 들어갈 내용. 하나씩 <b>Unstage</b>하거나 <b>Unstage all</b>로 모두 해제합니다.</li>
+<li>파일 앞의 화살표를 클릭하면 변경 사항이 하나씩(헝크) 보입니다. <b>+ Stage</b>는 그 변경만 스테이징하고, Staged Changes에서 <b>− Unstage</b>는 다시 빼므로, 커밋에 파일 변경의 일부만 담을 수 있습니다. 변경의 줄 번호를 클릭하면 그곳으로 이동합니다.</li>
 <li>메시지를 입력하고 <b>Commit</b>을 클릭하면 스테이징된 변경 사항을 커밋합니다. <b>Commit All</b>은 새 파일까지 포함한 모든 변경 사항을 스테이징하고 커밋합니다.</li>
+</ul>
+
+<h2>브랜치</h2>
+<p>Git 패널 위쪽의 브랜치 이름을 클릭하거나 <b>보기 &gt; Git &gt; Switch Branch…</b>를 사용하면 브랜치 선택이 열립니다. 로컬 브랜치가 최근에 바뀐 순서로, 그다음 원격 브랜치가 나옵니다. 입력해서 목록을 거르고, 브랜치를 클릭하면(또는 Enter) 그 브랜치로 전환됩니다. 원격 브랜치는 그것을 추적하는 로컬 브랜치로 체크아웃됩니다. 새 브랜치는 이름을 입력하고 <b>Create branch</b>를 클릭하면 현재 커밋에서 시작해 바로 체크아웃됩니다. 전환이 변경 사항을 덮어쓰게 되면 git이 거부하고 패널에 이유가 표시됩니다.</p>
+
+<h2>병합 충돌</h2>
+<p>merge, rebase, cherry-pick, revert가 충돌로 멈추면 Git 패널이 알려 주고, 파일을 <b>Merge Conflicts</b> 아래에 나열하며, <b>Continue</b>와 <b>Abort</b>를 제공합니다. 파일을 열어 해결하세요:</p>
+<ul>
+<li>각 충돌은 색으로 표시됩니다. 현재 변경은 초록, 들어오는 변경은 파랑, 공통 기준(diff3 충돌 스타일일 때)은 회색입니다.</li>
+<li><code>&lt;&lt;&lt;&lt;&lt;&lt;&lt;</code> 줄 뒤의 <b>Accept Current</b>, <b>Accept Incoming</b>, <b>Accept Both</b>, <b>Accept Neither</b>를 클릭하세요. 실행 취소하면 충돌이 돌아옵니다.</li>
+<li><b>보기 &gt; Git</b>에는 <b>Next Conflict</b>, <b>Previous Conflict</b>, 커서 위치 충돌에 대한 세 가지 Accept 명령도 있으며, 단축키를 지정할 수 있습니다.</li>
+<li>파일을 저장하고 패널에서 옆의 <b>✓</b>(또는 <b>Mark File as Resolved</b>)를 클릭해 스테이징하세요. 충돌이 남지 않으면 <b>Continue</b>가 병합을 마칩니다.</li>
 </ul>
 
 <h2>파일 하나의 기록</h2>
@@ -32,6 +46,7 @@ description: NotepadEX에서 git 사용하기: 여백의 변경된 줄, 상태 �
 <tr><td>Blame of Current File</td><td>각 줄을 누가 언제 마지막으로 바꿨는지 보여 줍니다</td></tr>
 <tr><td>History of Current File</td><td>파일을 바꾼 커밋 목록</td></tr>
 <tr><td>Stage / Unstage Current File</td><td>패널을 열지 않고 스테이징하거나 해제합니다</td></tr>
+<tr><td>Stage / Unstage Change at Caret</td><td>커서가 있는 변경만(먼저 파일을 저장하세요)</td></tr>
 <tr><td>Refresh</td><td>저장소를 다시 읽습니다</td></tr>
 </tbody>
 </table>
@@ -52,4 +67,4 @@ description: NotepadEX에서 git 사용하기: 여백의 변경된 줄, 상태 �
 <p>웹 앱에는 git이 없습니다.</p>
 </div><!-- /panel -->
 </div><!-- /os -->
-<p>풀과 푸시는 명령줄에서와 마찬가지로 git 자체의 자격 증명을 씁니다. 브랜치, 병합, 리베이스는 아직 NotepadEX에 없으니 <a href="/docs/code/terminal/">터미널</a>을 쓰세요.</p>
+<p>풀과 푸시는 명령줄과 마찬가지로 git 자체의 자격 증명을 사용합니다. merge나 rebase는 <a href="/docs/code/terminal/">터미널</a>에서 시작하세요. 마무리는 NotepadEX가 도와줍니다.</p>

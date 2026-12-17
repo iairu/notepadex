@@ -1266,8 +1266,8 @@ pub fn frame(app: &mut App, ctx: &egui::Context) {
     let ids: std::collections::HashSet<u64> = app.tabs.iter().map(|t| t.id).collect();
     app.tasks.runnables.retain(|id, _| ids.contains(id));
     // the ▶ of the tabs on screen
-    for sub in [false, true] {
-        let Some(index) = crate::views::shown(app, sub) else {
+    for v in crate::views::view_ids(app) {
+        let Some(index) = crate::views::shown_in(app, v) else {
             continue;
         };
         let lines: std::collections::BTreeSet<usize> = if crate::platform::IS_WEB {

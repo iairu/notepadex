@@ -203,7 +203,19 @@ impl Document {
     }
 
     pub fn from_bytes(bytes: &[u8]) -> Self {
-        let (text, encoding) = decode(bytes);
+        Document::from_decoded(decode(bytes))
+    }
+
+    /// A document over file content in `charset` (EditorConfig's
+    /// `charset`), or in the encoding detected when `None`.
+    pub fn from_bytes_as(bytes: &[u8], charset: Option<Encoding>) -> Self {
+        match charset {
+            Some(c) => Document::from_decoded(crate::encoding::decode_as(bytes, c)),
+            None => Document::from_bytes(bytes),
+        }
+    }
+
+    fn from_decoded((text, encoding): (String, Encoding)) -> Self {
         let cr_breaks = only_cr_breaks(&text);
         let mut doc = if cr_breaks {
             Document::with_text(&breaks_to_lf(&text), true)
@@ -1528,6 +1540,59 @@ impl Document {
         };
     }
 
+    /// EditorConfig's `trim_trailing_whitespace` (spaces and tabs at the
+    /// ends of lines) and `insert_final_newline = true` (a line break after
+    /// the last line), applied before saving as one undo step that keeps
+    /// the selections where they were. Returns whether the text changed.
+    pub fn tidy_for_save(&mut self, trim: bool, final_newline: bool) -> bool {
+        let mut cuts: Vec<(usize, usize)> = Vec::new();
+        if trim {
+            for line in 0..self.len_lines() {
+                let text = self.line_text(line);
+                let kept = text.trim_end_matches([' ', '\t']).chars().count();
+                let total = text.chars().count();
+                if kept < total {
+                    let start = self.line_start(line);
+                    cuts.push((start + kept, start + total));
+                }
+            }
+        }
+        let add_break = final_newline && {
+            let len = self.len_chars();
+            len > 0 && !matches!(self.slice(len - 1, len).as_str(), "\n" | "\r")
+        };
+        if cuts.is_empty() && !add_break {
+            return false;
+        }
+        // every selection, the main one last
+        let mut sels = self.selections();
+        self.begin_undo_group();
+        for &(start, end) in cuts.iter().rev() {
+            self.replace_range(start, end, "");
+            let gone = end - start;
+            let shift = |p: &mut usize| {
+                if *p >= end {
+                    *p -= gone;
+                } else if *p > start {
+                    *p = start;
+                }
+            };
+            for s in sels.iter_mut() {
+                shift(&mut s.anchor);
+                shift(&mut s.caret);
+            }
+        }
+        if add_break {
+            let len = self.len_chars();
+            let eol = self.eol.as_str();
+            self.replace_range(len, len, eol);
+        }
+        let main = sels.pop().unwrap_or_default();
+        self.set_selections(main, sels);
+        self.end_undo_group();
+        true
+    }
+
     /// File name for the tab: the path's file name or `fallback`.
     pub fn display_name(&self, fallback: &str) -> String {
         self.path
@@ -1872,5 +1937,23 @@ mod tests {
         assert_eq!(c.text(), "xa\nb");
         assert!(c.is_dirty() && !c.can_undo());
         assert_eq!(c.bookmarks().collect::<Vec<_>>(), [1]);
+    }
+
+    #[test]
+    fn tidy_for_save_trims_and_ends_with_a_break() {
+        let mut d = Document::from_bytes(b"a  \r\nbc\t \r\nd ");
+        d.select(7, 7); // after "bc\t", inside the trailing whitespace
+        assert!(d.tidy_for_save(true, true));
+        assert_eq!(d.text(), "a\r\nbc\r\nd\r\n");
+        assert_eq!(d.sel.caret, 5);
+        assert!(d.undo());
+        assert_eq!(d.text(), "a  \r\nbc\t \r\nd ");
+        let mut d = Document::from_bytes(b"ok\n");
+        assert!(!d.tidy_for_save(true, true));
+        let mut d = Document::new();
+        assert!(!d.tidy_for_save(true, true));
+        let mut d = Document::from_bytes(b"x\ry ");
+        assert!(d.tidy_for_save(false, true));
+        assert_eq!(d.text(), "x\ry \r");
     }
 }

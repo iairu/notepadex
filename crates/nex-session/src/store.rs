@@ -205,6 +205,7 @@ mod tests {
                 name: Some(format!("/{id}.txt")),
                 ..Default::default()
             }],
+            ..Default::default()
         }
     }
 

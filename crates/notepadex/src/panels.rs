@@ -114,6 +114,8 @@ pub struct Panels {
     sorted: bool,
     /// Folder as Workspace: the file operation asking its question.
     pub fs_edit: Option<crate::folder_ops::Edit>,
+    /// Folder as Workspace: the watcher of the folders and what it read.
+    pub watch: crate::folder_watch::FolderWatch,
 }
 
 impl Panels {
@@ -615,9 +617,15 @@ impl App {
             });
             return;
         }
+        let ctx = ui.ctx().clone();
+        if self.panels.watch.sync(&ctx, &self.panels.folders) {
+            // the git colours follow files changed by other programs too
+            self.git.poll_now(ctx.input(|i| i.time));
+        }
         let mut open = None;
         let mut remove = None;
         let mut action = None;
+        let mut dropped = None;
         let git = crate::folder_ops::git_colours(self);
         // Preferences > MISC. > "Allow loading symlinks in Folder as
         // Workspace panel"
@@ -638,6 +646,8 @@ impl App {
                     let mut tree = Tree {
                         open: &mut open,
                         action: &mut action,
+                        dropped: &mut dropped,
+                        watch: &mut self.panels.watch,
                         links,
                         git: &git,
                         icons,
@@ -647,6 +657,7 @@ impl App {
                         .default_open(true)
                         .show(ui, |ui| folder_tree(ui, root, &mut tree))
                         .header_response;
+                    drop_target(ui, &resp, root, &mut dropped);
                     resp.on_hover_text(root.display().to_string())
                         .context_menu(|ui| {
                             if ui.button("Remove").clicked() {
@@ -666,7 +677,9 @@ impl App {
         if let Some(path) = open {
             self.open_path(&path);
         }
-        let ctx = ui.ctx().clone();
+        if let Some(d) = dropped {
+            crate::folder_ops::drop(self, &ctx, d);
+        }
         if let Some(a) = action {
             crate::folder_ops::start(self, &ctx, a);
         }
@@ -858,34 +871,36 @@ impl App {
 struct Tree<'a> {
     open: &'a mut Option<PathBuf>,
     action: &'a mut Option<crate::folder_ops::Action>,
+    dropped: &'a mut Option<crate::folder_ops::Drop>,
+    watch: &'a mut crate::folder_watch::FolderWatch,
     links: bool,
     git: &'a std::collections::HashMap<PathBuf, char>,
     icons: Option<&'a nex_ext::IconTheme>,
 }
 
 /// One folder of Folder as Workspace: sub-folders first, then files, each
-/// by name; read when it is expanded.
+/// by name; read when it is expanded, and again when the disk changes.
 fn folder_tree(ui: &mut Ui, dir: &Path, tree: &mut Tree) {
     let links = tree.links;
     let icons = tree.icons;
-    let Ok(read) = std::fs::read_dir(dir) else {
-        ui.weak("(cannot be read)");
-        return;
+    let entries: Vec<crate::folder_watch::Entry> = match tree.watch.list(ui.ctx(), dir) {
+        Ok(entries) => entries
+            .iter()
+            .filter(|e| links || !e.link)
+            .cloned()
+            .collect(),
+        Err(_) => {
+            ui.weak("(cannot be read)");
+            return;
+        }
     };
-    let mut entries: Vec<(bool, String, PathBuf)> = read
-        .flatten()
-        .filter(|e| links || !e.file_type().is_ok_and(|t| t.is_symlink()))
-        .map(|e| {
-            let p = e.path();
-            (p.is_dir(), e.file_name().to_string_lossy().to_string(), p)
-        })
-        .filter(|(_, n, _)| !n.starts_with('.'))
-        .collect();
-    entries.sort_by(|a, b| {
-        b.0.cmp(&a.0)
-            .then(a.1.to_lowercase().cmp(&b.1.to_lowercase()))
-    });
-    for (is_dir, name, path) in entries {
+    for crate::folder_watch::Entry {
+        dir: is_dir,
+        name,
+        path,
+        ..
+    } in entries
+    {
         // git: changed files (and the folders holding them) in colour
         let colour = crate::folder_ops::colour_of(tree.git.get(&path));
         let text = |t: String| {
@@ -897,9 +912,13 @@ fn folder_tree(ui: &mut Ui, dir: &Path, tree: &mut Tree) {
         };
         let resp = if is_dir {
             let id = ui.make_persistent_id(("dir", &path));
-            let expanded = egui::collapsing_header::CollapsingState::load(ui.ctx(), id)
+            // the header's own id (it is made inside a child ui), as it was
+            // last frame: whether the folder is open, before it is drawn
+            let header_id = ui.ctx().data(|d| d.get_temp::<egui::Id>(id.with("header")));
+            let expanded = header_id
+                .and_then(|h| egui::collapsing_header::CollapsingState::load(ui.ctx(), h))
                 .is_some_and(|s| s.is_open());
-            let mut header = egui::CollapsingHeader::new(text(name))
+            let mut header = egui::CollapsingHeader::new(text(name.clone()))
                 .id_salt(("dir", &path))
                 .default_open(false);
             if let Some(tex) = crate::file_icons::folder(ui.ctx(), icons, &path, expanded) {
@@ -907,9 +926,53 @@ fn folder_tree(ui: &mut Ui, dir: &Path, tree: &mut Tree) {
                     crate::file_icons::paint(ui, &tex, resp.rect);
                 });
             }
-            header
+            // the drag is sensed under the header (where it was last
+            // frame), so the header keeps its clicks: egui gives a click to
+            // the widget on top only when that one senses clicks
+            let drag_id = id.with("dnd");
+            let drag = (!crate::platform::IS_WEB)
+                .then(|| ui.ctx().data(|d| d.get_temp::<egui::Rect>(drag_id)))
+                .flatten()
+                .map(|r| ui.interact(r, drag_id, Sense::drag()));
+            let resp = header
                 .show(ui, |ui| folder_tree(ui, &path, tree))
-                .header_response
+                .header_response;
+            ui.ctx().data_mut(|d| {
+                d.insert_temp(drag_id, resp.rect);
+                d.insert_temp(id.with("header"), resp.id);
+            });
+            if let Some(drag) = drag {
+                drag_source(ui, &drag, &path, &name);
+            }
+            // a folder held under a drag opens, to drop deeper
+            if !expanded
+                && resp
+                    .dnd_hover_payload::<crate::folder_ops::Dragged>()
+                    .is_some()
+            {
+                // (the time read first: the context is locked in data_mut)
+                let now = ui.input(|i| i.time);
+                let held = ui.ctx().data_mut(|d| {
+                    now - *d.get_temp_mut_or_insert_with(id.with("dnd_hold"), || now)
+                });
+                if held > 0.7 {
+                    let mut state =
+                        egui::collapsing_header::CollapsingState::load_with_default_open(
+                            ui.ctx(),
+                            resp.id,
+                            false,
+                        );
+                    state.set_open(true);
+                    state.store(ui.ctx());
+                    ui.ctx().request_repaint();
+                } else {
+                    ui.ctx()
+                        .request_repaint_after(std::time::Duration::from_millis(100));
+                }
+            } else {
+                ui.ctx().data_mut(|d| d.remove::<f64>(id.with("dnd_hold")));
+            }
+            resp
         } else {
             let resp = match crate::file_icons::file(ui.ctx(), icons, &path) {
                 Some(tex) => {
@@ -921,8 +984,9 @@ fn folder_tree(ui: &mut Ui, dir: &Path, tree: &mut Tree) {
                         );
                         crate::file_icons::paint(ui, &tex, r);
                         ui.add(
-                            egui::Label::new(text(name))
-                                .sense(Sense::click())
+                            egui::Label::new(text(name.clone()))
+                                .sense(Sense::click_and_drag())
+                                .selectable(false)
                                 .truncate(),
                         )
                     })
@@ -930,18 +994,89 @@ fn folder_tree(ui: &mut Ui, dir: &Path, tree: &mut Tree) {
                 }
                 None => ui.add(
                     egui::Label::new(text(format!("  {name}")))
-                        .sense(Sense::click())
+                        .sense(Sense::click_and_drag())
+                        .selectable(false)
                         .truncate(),
                 ),
             };
             if resp.double_clicked() {
                 *tree.open = Some(path.clone());
             }
+            if !crate::platform::IS_WEB {
+                drag_source(ui, &resp, &path, &name);
+            }
             resp
         };
         if !crate::platform::IS_WEB {
+            // on a file: into the folder holding it
+            let into = if is_dir {
+                path.clone()
+            } else {
+                path.parent().unwrap_or(&path).to_path_buf()
+            };
+            drop_target(ui, &resp, &into, tree.dropped);
             resp.context_menu(|ui| crate::folder_ops::context_menu(ui, &path, is_dir, tree.action));
         }
+    }
+}
+
+/// Lets a file or folder of the tree be dragged (onto a folder, to move it
+/// there), shown by its name under the pointer; `drag` senses the drag.
+fn drag_source(ui: &mut Ui, drag: &egui::Response, path: &Path, name: &str) {
+    let row = drag;
+    drag.dnd_set_drag_payload(crate::folder_ops::Dragged(path.to_path_buf()));
+    if drag.dragged() {
+        ui.ctx().set_cursor_icon(egui::CursorIcon::Grabbing);
+        if let Some(pos) = ui.ctx().pointer_interact_pos() {
+            let copy = ui.input(|i| i.modifiers.ctrl || i.modifiers.alt);
+            let label = if copy {
+                format!("+ {name}")
+            } else {
+                name.to_string()
+            };
+            egui::Area::new(row.id.with("dnd_label"))
+                .order(egui::Order::Tooltip)
+                .fixed_pos(pos + vec2(14.0, 6.0))
+                .interactable(false)
+                .show(ui.ctx(), |ui| {
+                    egui::Frame::popup(ui.style()).show(ui, |ui| {
+                        ui.label(label);
+                    });
+                });
+        }
+    }
+}
+
+/// Takes a drag of the tree dropped on `row`, into the folder `into`
+/// (Ctrl or Alt held: a copy), and outlines the row while one is over it.
+fn drop_target(
+    ui: &mut Ui,
+    row: &egui::Response,
+    into: &Path,
+    out: &mut Option<crate::folder_ops::Drop>,
+) {
+    let Some(dragged) = row.dnd_hover_payload::<crate::folder_ops::Dragged>() else {
+        return;
+    };
+    let from = &dragged.0;
+    // nowhere to go: onto itself, into itself, or where it already is
+    if into.starts_with(from) || from.parent() == Some(into) {
+        ui.ctx().set_cursor_icon(egui::CursorIcon::NoDrop);
+        return;
+    }
+    let colour = ui.visuals().selection.stroke.color;
+    ui.painter().rect_stroke(
+        row.rect.expand(1.0),
+        2.0,
+        egui::Stroke::new(1.5, colour),
+        egui::StrokeKind::Outside,
+    );
+    if let Some(dragged) = row.dnd_release_payload::<crate::folder_ops::Dragged>() {
+        *out = Some(crate::folder_ops::Drop {
+            from: dragged.0.clone(),
+            to_dir: into.to_path_buf(),
+            copy: ui.input(|i| i.modifiers.ctrl || i.modifiers.alt),
+        });
     }
 }
 

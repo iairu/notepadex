@@ -44,6 +44,9 @@ pub struct StyleSheet {
     /// Global Styles by name, upper case ("CURRENT LINE BACKGROUND
     /// COLOUR").
     globals: HashMap<String, Style>,
+    /// The attributes of each Global Style, by its upper case name: its
+    /// font name and size, and Global override's "force" flags.
+    global_attrs: HashMap<String, Vec<(String, String)>>,
 }
 
 fn color(s: Option<&str>) -> Option<[u8; 3]> {
@@ -97,9 +100,14 @@ impl StyleSheet {
                         sheet.default = Some(style(n));
                     }
                     if let Some(name) = n.attribute("name") {
-                        sheet
-                            .globals
-                            .insert(name.trim().to_ascii_uppercase(), style(n));
+                        let key = name.trim().to_ascii_uppercase();
+                        sheet.global_attrs.insert(
+                            key.clone(),
+                            n.attributes()
+                                .map(|a| (a.name().to_string(), a.value().to_string()))
+                                .collect(),
+                        );
+                        sheet.globals.insert(key, style(n));
                     }
                 }
                 _ => {}
@@ -124,6 +132,16 @@ impl StyleSheet {
     /// A Global Style by name ("Caret colour").
     pub fn global(&self, name: &str) -> Option<Style> {
         self.globals.get(&name.trim().to_ascii_uppercase()).copied()
+    }
+
+    /// An attribute of a Global Style as written ("Default Style",
+    /// "fontName").
+    pub fn global_attr(&self, name: &str, attr: &str) -> Option<&str> {
+        self.global_attrs
+            .get(&name.trim().to_ascii_uppercase())?
+            .iter()
+            .find(|(k, _)| k == attr)
+            .map(|(_, v)| v.as_str())
     }
 
     pub fn has_lexer(&self, lexer: &str) -> bool {

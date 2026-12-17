@@ -1147,6 +1147,7 @@ mod tests {
         use crate::syntax::{Paint, Run};
         let p = |n: u8| Paint {
             color: egui::Color32::from_gray(n),
+            bold: false,
             italic: false,
             underline: false,
         };

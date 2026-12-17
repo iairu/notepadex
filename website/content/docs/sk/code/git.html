@@ -11,6 +11,7 @@ description: Používajte git v NotepadEX: zmenené riadky na okraji, vetva v st
 <li>Riadky pridané od posledného commitu sú na okraji označené zelenou, zmenené riadky modrou a červená značka ukazuje, kde boli riadky zmazané.</li>
 <li><b>Git &gt; Next Change</b> a <b>Previous Change</b> medzi nimi preskakujú.</li>
 <li>Stavový riadok ukazuje vetvu.</li>
+<li><b>Inline blame</b>: za koncom riadka s kurzorom slabou farbou, kto ho naposledy zmenil, pred akým časom a zhrnutie commitu („Ada, 3 days ago • Fix the parser“). Po prejdení myšou sa ukáže ID commitu, e-mail autora a dátum. Riadky, ktoré ste zmenili a ešte necommitli, hovoria „You, uncommitted changes“. Vypína sa v <b>Zobraziť &gt; Git &gt; Inline Blame</b>.</li>
 <li>V paneli Priečinok ako pracovný priestor sú súbory zafarbené podľa svojho stavu v gite.</li>
 </ul>
 
@@ -20,7 +21,20 @@ description: Používajte git v NotepadEX: zmenené riadky na okraji, vetva v st
 <li><b>Pull</b>, <b>Push</b> a <b>Fetch</b> navrchu s názvom vetvy.</li>
 <li><b>Changes</b>: zmenené súbory označené M (upravený), A (pridaný), D (zmazaný) alebo R (premenovaný). <b>Stage</b> pripraví jeden, <b>Stage all</b> všetky. Kliknutím súbor otvoríte.</li>
 <li><b>Staged Changes</b>: čo bude obsahovať ďalší commit. <b>Unstage</b> vráti jeden alebo <b>Unstage all</b> všetky.</li>
+<li>Šípka pred súborom ukáže jeho zmeny jednu po druhej (hunky). <b>+ Stage</b> pridá len túto zmenu a v Staged Changes ju <b>− Unstage</b> zase vráti, takže commit môže obsahovať len časť zmien súboru. Kliknutím na čísla riadkov zmeny na ňu prejdete.</li>
 <li>Napíšte správu a kliknite na <b>Commit</b>, ak chcete uložiť pripravené zmeny, alebo na <b>Commit All</b>, ak chcete pripraviť každú zmenu vrátane nových súborov a urobiť commit.</li>
+</ul>
+
+<h2>Vetvy</h2>
+<p>Kliknite na názov vetvy hore v paneli Git alebo použite <b>Zobraziť &gt; Git &gt; Switch Branch…</b> a otvorí sa výber vetvy. Ukazuje miestne vetvy, naposledy zmenené prvé, a potom vzdialené. Písaním zoznam filtrujete, kliknutím na vetvu (alebo Enterom) na ňu prepnete; vzdialená vetva sa vytvorí ako miestna vetva, ktorá ju sleduje. Novú vetvu vytvoríte tak, že napíšete jej názov a kliknete na <b>Create branch</b>: začne od aktuálneho commitu a prepne sa na ňu. Ak by prepnutie prepísalo vaše zmeny, git ho odmietne a panel ukáže prečo.</p>
+
+<h2>Konflikty zlúčenia</h2>
+<p>Keď sa merge, rebase, cherry-pick alebo revert zastaví pre konflikty, panel Git to oznámi, vypíše súbory pod <b>Merge Conflicts</b> a ponúkne <b>Continue</b> a <b>Abort</b>. Konflikt vyriešite v otvorenom súbore:</p>
+<ul>
+<li>Každý konflikt je zafarbený: vaša aktuálna zmena nazeleno, prichádzajúca zmena namodro a spoločný základ (so štýlom konfliktov diff3) nasivo.</li>
+<li>Za riadkom <code>&lt;&lt;&lt;&lt;&lt;&lt;&lt;</code> kliknite na <b>Accept Current</b>, <b>Accept Incoming</b>, <b>Accept Both</b> alebo <b>Accept Neither</b>. Späť konflikt vráti.</li>
+<li><b>Zobraziť &gt; Git</b> má aj <b>Next Conflict</b>, <b>Previous Conflict</b> a tri príkazy Accept pre konflikt pri kurzore, ktorým môžete priradiť skratky.</li>
+<li>Uložte súbor a kliknite na <b>✓</b> vedľa neho v paneli (alebo na <b>Mark File as Resolved</b>), čím ho pridáte. Keď nezostanú žiadne konflikty, <b>Continue</b> zlúčenie dokončí.</li>
 </ul>
 
 <h2>História jedného súboru</h2>
@@ -32,6 +46,7 @@ description: Používajte git v NotepadEX: zmenené riadky na okraji, vetva v st
 <tr><td>Blame of Current File</td><td>Kto naposledy zmenil každý riadok a kedy</td></tr>
 <tr><td>History of Current File</td><td>Commity, ktoré súbor zmenili</td></tr>
 <tr><td>Stage / Unstage Current File</td><td>Bez otvorenia panela</td></tr>
+<tr><td>Stage / Unstage Change at Caret</td><td>Len zmenu, v ktorej je kurzor (najprv súbor uložte)</td></tr>
 <tr><td>Refresh</td><td>Znova načíta repozitár</td></tr>
 </tbody>
 </table>
@@ -52,4 +67,4 @@ description: Používajte git v NotepadEX: zmenené riadky na okraji, vetva v st
 <p>Webová aplikácia git nemá.</p>
 </div><!-- /panel -->
 </div><!-- /os -->
-<p>Pull a push používajú vlastné prihlasovacie údaje gitu, rovnako ako v príkazovom riadku. Vetvy, zlúčenia a rebase zatiaľ v NotepadEX nie sú: použite na ne <a href="/docs/code/terminal/">terminál</a>.</p>
+<p>Pull a push používajú prihlasovacie údaje samotného gitu, rovnako ako v príkazovom riadku. Merge alebo rebase spustite v <a href="/docs/code/terminal/">termináli</a>; NotepadEX vám ho pomôže dokončiť.</p>

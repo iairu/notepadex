@@ -11,6 +11,7 @@ description: Usa git en NotepadEX: líneas cambiadas en el margen, la rama en la
 <li>Las líneas añadidas desde el último commit se marcan en verde en el margen, las cambiadas en azul, y una marca roja indica dónde se borraron líneas.</li>
 <li><b>Git &gt; Next Change</b> y <b>Previous Change</b> saltan entre ellas.</li>
 <li>La barra de estado muestra la rama.</li>
+<li><b>Blame en línea</b>: tras el final de la línea del cursor, en un color tenue, quién la cambió por última vez, hace cuánto y el resumen del commit («Ada, 3 days ago • Fix the parser»). Al pasar el ratón se ven el id del commit, el correo del autor y la fecha. Las líneas que cambió y no ha confirmado dicen «You, uncommitted changes». Se desactiva con <b>Vista &gt; Git &gt; Inline Blame</b>.</li>
 <li>En el panel Carpeta como espacio de trabajo, los archivos se colorean según su estado en git.</li>
 </ul>
 
@@ -20,7 +21,20 @@ description: Usa git en NotepadEX: líneas cambiadas en el margen, la rama en la
 <li><b>Pull</b>, <b>Push</b> y <b>Fetch</b> en la parte superior, con el nombre de la rama.</li>
 <li><b>Changes</b>: los archivos cambiados, marcados con M (modificado), A (añadido), D (borrado) o R (renombrado). Prepara uno con <b>Stage</b>, o todos con <b>Stage all</b>. Haz clic en un archivo para abrirlo.</li>
 <li><b>Staged Changes</b>: lo que contendrá el próximo commit. Quita uno con <b>Unstage</b>, o todos con <b>Unstage all</b>.</li>
+<li>Haga clic en la flecha delante de un archivo para ver sus cambios uno a uno (hunks). <b>+ Stage</b> prepara solo ese cambio y, en Staged Changes, <b>− Unstage</b> lo saca de nuevo, así un commit puede llevar solo parte de los cambios de un archivo. Haga clic en los números de línea de un cambio para ir a él.</li>
 <li>Escribe un mensaje y haz clic en <b>Commit</b> para hacer commit de los cambios preparados, o en <b>Commit All</b> para preparar todos los cambios, incluidos los archivos nuevos, y hacer commit.</li>
+</ul>
+
+<h2>Ramas</h2>
+<p>Haga clic en el nombre de la rama arriba del panel Git, o use <b>Vista &gt; Git &gt; Switch Branch…</b>, para abrir el selector de ramas. Muestra las ramas locales, las cambiadas más recientemente primero, y luego las remotas. Escriba para filtrar la lista y haga clic en una rama (o pulse Intro) para cambiar a ella; una rama remota se crea como rama local que la sigue. Para crear una rama, escriba su nombre y haga clic en <b>Create branch</b>: parte del commit actual y queda activa. Si el cambio de rama sobrescribiría sus cambios, git se niega y el panel muestra por qué.</p>
+
+<h2>Conflictos de fusión</h2>
+<p>Cuando un merge, rebase, cherry-pick o revert se detiene por conflictos, el panel Git lo indica, muestra los archivos en <b>Merge Conflicts</b> y ofrece <b>Continue</b> y <b>Abort</b>. Abra un archivo para resolverlo:</p>
+<ul>
+<li>Cada conflicto lleva color: su cambio actual en verde, el entrante en azul y la base común (con el estilo de conflictos diff3) en gris.</li>
+<li>Tras la línea <code>&lt;&lt;&lt;&lt;&lt;&lt;&lt;</code>, haga clic en <b>Accept Current</b>, <b>Accept Incoming</b>, <b>Accept Both</b> o <b>Accept Neither</b>. Deshacer devuelve el conflicto.</li>
+<li><b>Vista &gt; Git</b> también tiene <b>Next Conflict</b>, <b>Previous Conflict</b> y los tres comandos Accept para el conflicto del cursor, a los que puede asignar atajos.</li>
+<li>Guarde el archivo y haga clic en <b>✓</b> junto a él en el panel (o en <b>Mark File as Resolved</b>) para prepararlo. Cuando no quedan conflictos, <b>Continue</b> termina la fusión.</li>
 </ul>
 
 <h2>El historial de un archivo</h2>
@@ -32,6 +46,7 @@ description: Usa git en NotepadEX: líneas cambiadas en el margen, la rama en la
 <tr><td>Blame of Current File</td><td>Quién cambió por última vez cada línea, y cuándo</td></tr>
 <tr><td>History of Current File</td><td>Los commits que cambiaron el archivo</td></tr>
 <tr><td>Stage / Unstage Current File</td><td>Sin abrir el panel</td></tr>
+<tr><td>Stage / Unstage Change at Caret</td><td>Solo el cambio donde está el cursor (guarde antes el archivo)</td></tr>
 <tr><td>Refresh</td><td>Vuelve a leer el repositorio</td></tr>
 </tbody>
 </table>
@@ -52,4 +67,4 @@ description: Usa git en NotepadEX: líneas cambiadas en el margen, la rama en la
 <p>La aplicación web no tiene git.</p>
 </div><!-- /panel -->
 </div><!-- /os -->
-<p>Pull y push usan las credenciales del propio git, igual que en la línea de comandos. Las ramas, las fusiones y los rebases aún no están en NotepadEX: usa el <a href="/docs/code/terminal/">terminal</a> para ellos.</p>
+<p>Pull y push usan las credenciales del propio git, igual que en la línea de comandos. Para empezar un merge o un rebase, use el <a href="/docs/code/terminal/">terminal</a>; NotepadEX le ayuda a terminarlo.</p>

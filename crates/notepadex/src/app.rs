@@ -18,6 +18,22 @@ use crate::theme::Theme;
 pub const APP_NAME: &str = "NotepadEX";
 pub const DEFAULT_FONT_SIZE: f32 = 13.0;
 
+/// The Save box Notepad++ shows when several unsaved documents close.
+pub const SAVE_OR_NOT: &str = "IDD_DOSAVEORNOTBOX";
+const IDC_DOSAVEORNOTTEXT: i32 = 1761;
+
+/// The answers to "Save file ... ?".
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum SaveOrNot {
+    Yes,
+    No,
+    Cancel,
+    /// "Yes to all" (`IDRETRY`): saves this and every other queued document.
+    YesToAll,
+    /// "No to all" (`IDIGNORE`): discards the changes of the rest as well.
+    NoToAll,
+}
+
 /// Pseudo command range used to activate the n-th open document.
 pub const CMD_ACTIVATE_TAB: i32 = 1_000_000;
 
@@ -59,6 +75,8 @@ struct TabDrag {
     pointer: egui::Pos2,
     /// Pulled out of the tab bar: dropping it moves it to another window.
     detached: bool,
+    /// The view whose tab bar it was dragged from.
+    view: crate::views::ViewId,
 }
 
 /// How far, in points, a tab is pulled away from the tab bar before it
@@ -156,6 +174,16 @@ fn load_bitmap(path: &str) -> Option<egui::ColorImage> {
 
 pub struct App {
     pub tabs: Vec<Tab>,
+    /// Ctrl+mouse wheel over the editor: the part of a zoom step turned so
+    /// far (a touchpad scrolls in small amounts).
+    pub zoom_wheel: f32,
+    /// View > Zoom: pixels added to the size of the theme's font, as
+    /// Notepad++ adds points to it (-10 to 20).
+    pub zoom: f32,
+    /// The Style Configurator's font (Default Style), once loaded.
+    pub editor_font: crate::editor_font::EditorFont,
+    /// The theme's font size in pixels, if it gives one.
+    pub editor_font_base: Option<f32>,
     pub active: usize,
     /// The MCP server (Preferences > MCP Server); the web app has none.
     #[cfg_attr(target_arch = "wasm32", allow(dead_code))]
@@ -218,8 +246,13 @@ pub struct App {
     pub formatters: crate::formatters::Formatters,
     /// Run > Run Task (crate::tasks).
     pub tasks: crate::tasks::Tasks,
+    /// Go to File's listing of the workspace (crate::file_finder).
+    pub finder: crate::file_finder::Finder,
     /// View > Breadcrumbs (crate::breadcrumbs).
     pub breadcrumbs: crate::breadcrumbs::Breadcrumbs,
+    /// Go Back / Go Forward and Add Cursor Above / Below
+    /// (crate::navigation).
+    pub nav: crate::navigation::History,
     pub macros: crate::macros::Macros,
     pub panels: crate::panels::Panels,
     /// View > Synchronize Vertical / Horizontal Scrolling.
@@ -235,6 +268,11 @@ pub struct App {
     pub status_message: Option<(String, f64)>,
     /// Documents waiting to be closed (each may ask to be saved first).
     pub close_queue: VecDeque<u64>,
+    /// The button picked in the Save box of several files (Yes, No,
+    /// Cancel, Yes to all, No to all), for [`App::pump_close_queue`].
+    pub save_or_not_answer: Option<SaveOrNot>,
+    /// "Yes to all" / "No to all" was picked for the documents still queued.
+    close_all_answer: Option<SaveOrNot>,
     pub exit_after_close: bool,
     allow_exit: bool,
     title: String,
@@ -295,6 +333,8 @@ pub struct App {
     pub scintilla_keys: crate::shortcuts::ScintillaKeys,
     /// Preferences > MISC. > File Status Auto-Detection.
     pub watch: crate::file_watch::Watch,
+    /// The `.editorconfig` settings of the open files.
+    pub editorconfig: crate::editorconfig::Cache,
     /// Preferences > MISC.: Document Switcher and Peeker.
     pub switcher: crate::switcher::Switcher,
     /// Preferences > Performance and the other pages of crate::prefs.
@@ -596,7 +636,7 @@ impl App {
                 "IDC_CHECK_FBOLD",
                 "IDC_CHECK_FITALIC",
             ),
-            tab_width: crate::lang_prefs::active_indent(self).size,
+            tab_width: crate::lang_prefs::active_tab_width(self),
             colours,
             bg: self.settings.colors.bg,
             fg: self.settings.colors.fg,
@@ -676,7 +716,19 @@ pub fn palette_extras() -> Vec<crate::palette::Entry> {
             });
         }
     }
+    for (label, id) in crate::file_finder::palette_entries() {
+        out.push(Entry {
+            label,
+            action: Action::Command(id),
+        });
+    }
     for (label, id) in crate::compare::palette_entries() {
+        out.push(Entry {
+            label,
+            action: Action::Command(id),
+        });
+    }
+    for (label, id) in crate::navigation::palette_entries() {
         out.push(Entry {
             label,
             action: Action::Command(id),
@@ -782,6 +834,9 @@ fn collect_titles(items: &[MenuItem], out: &mut HashMap<i32, String>) {
 impl App {
     pub fn new(cc: &eframe::CreationContext<'_>, launch: crate::platform::Launch) -> Self {
         let ctx = &cc.egui_ctx;
+        // Ctrl+Plus/Minus zoom the editor's text (View > Zoom), not the
+        // whole window as egui would
+        ctx.options_mut(|o| o.zoom_with_keyboard = false);
         let mut dialogs = Dialogs::new();
         crate::startup::mark("dialogs");
         // config.xml: the Preferences as they were left
@@ -976,6 +1031,7 @@ impl App {
                 column_to_multi: true,
                 prefs: Default::default(),
                 colors: theme.editor,
+                font_style: Default::default(),
             },
             toolbar,
             toolbar_style,
@@ -994,10 +1050,12 @@ impl App {
             dialogs,
             palette,
             breadcrumbs: Default::default(),
+            nav: Default::default(),
             compares: Default::default(),
             images: Default::default(),
             pdfs: Default::default(),
             tasks: Default::default(),
+            finder: Default::default(),
             formatters: Default::default(),
             cmdline: Default::default(),
             local_history: Default::default(),
@@ -1010,6 +1068,8 @@ impl App {
             theme,
             status_message: None,
             close_queue: VecDeque::new(),
+            save_or_not_answer: None,
+            close_all_answer: None,
             exit_after_close: false,
             allow_exit: false,
             title: String::new(),
@@ -1017,6 +1077,7 @@ impl App {
             tray: crate::tray::Tray::default(),
             monitor_next: 0.0,
             watch: Default::default(),
+            editorconfig: Default::default(),
             switcher: Default::default(),
             prefs_state: Default::default(),
             mcp: Default::default(),
@@ -1055,6 +1116,10 @@ impl App {
             styler: Default::default(),
             user_commands: Vec::new(),
             scintilla_keys: Default::default(),
+            zoom_wheel: 0.0,
+            zoom: 0.0,
+            editor_font: Default::default(),
+            editor_font_base: None,
             file_prefs: Default::default(),
             config: Default::default(),
             npp: Default::default(),
@@ -1126,6 +1191,11 @@ impl App {
         }
         if std::env::var("NOTEPADEX_DEMO_SESSIONS").is_ok() {
             crate::cloud::demo_sessions(&mut app);
+        }
+        // NOTEPADEX_SPLITS=right,bottom,left: tabs dragged to the edges of
+        // the views, one after the other
+        if let Ok(spec) = std::env::var("NOTEPADEX_SPLITS") {
+            crate::views::dev_splits(&mut app, &spec);
         }
         if let Ok(path) = std::env::var("NOTEPADEX_SCREENSHOT") {
             app.screenshot = Some((PathBuf::from(path), 0));
@@ -1204,9 +1274,12 @@ impl App {
             }
             None => {}
         }
-        match Document::load(&path) {
+        match crate::editorconfig::load(self, &path) {
             Ok(mut doc) => {
-                crate::file_prefs::opened_encoding(self, &mut doc);
+                // EditorConfig's charset wins over Preferences > New Document
+                if self.editorconfig.get(&path).charset.is_none() {
+                    crate::file_prefs::opened_encoding(self, &mut doc);
+                }
                 crate::file_prefs::opened(self, &path);
                 self.push_opened(doc);
                 let index = self.active;
@@ -1343,8 +1416,18 @@ impl App {
     }
 
     /// Follows a dragged tab: along the tab bar it changes places with its
-    /// neighbours; pulled away and dropped, it goes to another window.
-    fn drag_tab(&mut self, ui: &Ui, tb: &crate::window_prefs::TabBar) {
+    /// neighbours (the tab bar's first tab is tab `first`); dropped near an
+    /// edge of the editor area, or over the other view, it goes into a view
+    /// there; pulled out of the window and dropped, it goes to another
+    /// window.
+    fn drag_tab(
+        &mut self,
+        ui: &Ui,
+        tb: &crate::window_prefs::TabBar,
+        first: usize,
+        rects: &[Rect],
+        bar: Rect,
+    ) {
         let Some(mut drag) = self.tab_drag else {
             return;
         };
@@ -1356,12 +1439,11 @@ impl App {
         if let Some(p) = ctx.input(|i| i.pointer.latest_pos()) {
             drag.pointer = p;
         }
-        let bar = self.tab_bar_rect;
         let outside_window = !ctx.content_rect().contains(drag.pointer);
         // Pulled out: away from the tab bar, past the last tab (towards a
         // window that overlaps this one), or out of the window. Once out,
         // it comes back only over the tab bar.
-        let tabs_right = self.tab_rects.last().map_or(bar.left(), |r| r.right());
+        let tabs_right = rects.last().map_or(bar.left(), |r| r.right());
         let away = if tb.vertical {
             outside_window || !bar.expand(TAB_DETACH_DISTANCE).contains(drag.pointer)
         } else {
@@ -1373,15 +1455,49 @@ impl App {
         drag.detached = crate::multiwindow::MULTI_WINDOW
             && (away || (drag.detached && !bar.expand(4.0).contains(drag.pointer)));
         let released = ctx.input(|i| !i.pointer.primary_down());
-        if !drag.detached && index < self.tab_rects.len() {
+        // over the editor area, away from its own tab bar: a view there
+        let near_bar = if tb.vertical {
+            bar.expand(TAB_DETACH_DISTANCE).contains(drag.pointer)
+        } else {
+            bar.expand2(vec2(0.0, TAB_DETACH_DISTANCE))
+                .contains(drag.pointer)
+        };
+        let target = (!near_bar && !outside_window)
+            .then(|| crate::views::drop_target(self, drag.id, drag.pointer))
+            .flatten();
+        if let Some((_, preview)) = target.filter(|_| !released) {
+            // the part of the editor area it would take
+            let t = self.theme;
+            let painter = ctx.layer_painter(egui::LayerId::new(
+                egui::Order::Foreground,
+                egui::Id::unique("tab_drop_target"),
+            ));
+            painter.rect_filled(preview, 0.0, t.accent.gamma_multiply(0.25));
+            painter.rect_stroke(
+                preview,
+                0.0,
+                Stroke::new(2.0, t.accent),
+                egui::StrokeKind::Inside,
+            );
+            ctx.set_cursor_icon(egui::CursorIcon::Grabbing);
+            self.tab_drag = Some(drag);
+            ctx.request_repaint();
+            return;
+        }
+        if let (true, Some((drop, _))) = (released, target) {
+            self.tab_drag = None;
+            crate::views::drop_tab(self, drag.id, drop);
+            return;
+        }
+        let local = index.wrapping_sub(first);
+        if !drag.detached && index >= first && local < rects.len() {
             // the place among the other tabs
-            let to = self
-                .tab_rects
+            let to = rects
                 .iter()
                 .enumerate()
                 .filter(|(i, r)| {
                     let p = drag.pointer;
-                    *i != index
+                    *i != local
                         && if tb.vertical {
                             r.center().y < p.y
                         } else if tb.multi_line {
@@ -1393,7 +1509,7 @@ impl App {
                         }
                 })
                 .count();
-            self.move_tab(index, to);
+            self.move_tab(index, first + to);
         }
         if !released {
             if drag.detached {
@@ -1437,8 +1553,8 @@ impl App {
         let screen = origin.min + drag.pointer.to_vec2();
         // the new window puts the tab under the pointer, at the place the
         // first tab has in this window
-        let first = self.tab_rects.first().map_or(bar.min, |r| r.min);
-        let grab = first.to_vec2() + drag.grab;
+        let first_tab = rects.first().map_or(bar.min, |r| r.min);
+        let grab = first_tab.to_vec2() + drag.grab;
         crate::multiwindow::drop_outside(self, &ctx, drag.id, screen, grab, outside_window);
     }
 
@@ -1478,6 +1594,8 @@ impl App {
     }
 
     /// Closes queued documents, asking about unsaved changes one by one.
+    /// With several unsaved documents queued, the question is Notepad++'s
+    /// `IDD_DOSAVEORNOTBOX`, which adds "Yes to all" and "No to all".
     fn pump_close_queue(&mut self, ctx: &egui::Context) {
         while let Some(&id) = self.close_queue.front() {
             let Some(i) = self.tabs.iter().position(|t| t.id == id) else {
@@ -1493,38 +1611,65 @@ impl App {
             if self.active != i {
                 self.activate(i);
             }
-            let name = self.tabs[i].full_name();
-            let mut answer = None;
-            egui::Modal::new(egui::Id::unique("save_or_not")).show(ctx, |ui| {
-                ui.set_min_width(300.0);
-                ui.heading("Save");
-                ui.add_space(8.0);
-                ui.label(format!("Save file \"{name}\" ?"));
-                ui.add_space(12.0);
-                ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                    if ui
-                        .add_sized([75.0, 22.0], egui::Button::new("Cancel"))
-                        .clicked()
-                    {
-                        answer = Some(2);
+            let answer = match self.close_all_answer {
+                Some(all) => Some(all),
+                None if self.unsaved_in_close_queue() > 1 => match self.save_or_not_answer.take() {
+                    Some(a) => Some(a),
+                    None => {
+                        if self.dialogs.generic_state(SAVE_OR_NOT).is_none() {
+                            let name = self.tabs[i].full_name();
+                            let text = crate::native_lang::control(
+                                SAVE_OR_NOT,
+                                IDC_DOSAVEORNOTTEXT,
+                                "Save file \"$STR_REPLACE$\" ?",
+                            )
+                            .replace("$STR_REPLACE$", &name);
+                            let s = self.dialogs.open_generic(SAVE_OR_NOT);
+                            *s = crate::dialog::DialogState::default();
+                            s.set_text("IDC_DOSAVEORNOTTEXT", text);
+                        }
+                        return;
                     }
-                    if ui
-                        .add_sized([75.0, 22.0], egui::Button::new("No"))
-                        .clicked()
-                    {
-                        answer = Some(1);
-                    }
-                    if ui
-                        .add_sized([75.0, 22.0], egui::Button::new("Yes"))
-                        .clicked()
-                    {
-                        answer = Some(0);
-                    }
-                });
-            });
+                },
+                None => {
+                    let name = self.tabs[i].full_name();
+                    let mut answer = None;
+                    egui::Modal::new(egui::Id::unique("save_or_not")).show(ctx, |ui| {
+                        ui.set_min_width(300.0);
+                        ui.heading("Save");
+                        ui.add_space(8.0);
+                        ui.label(format!("Save file \"{name}\" ?"));
+                        ui.add_space(12.0);
+                        ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                            if ui
+                                .add_sized([75.0, 22.0], egui::Button::new("Cancel"))
+                                .clicked()
+                            {
+                                answer = Some(SaveOrNot::Cancel);
+                            }
+                            if ui
+                                .add_sized([75.0, 22.0], egui::Button::new("No"))
+                                .clicked()
+                            {
+                                answer = Some(SaveOrNot::No);
+                            }
+                            if ui
+                                .add_sized([75.0, 22.0], egui::Button::new("Yes"))
+                                .clicked()
+                            {
+                                answer = Some(SaveOrNot::Yes);
+                            }
+                        });
+                    });
+                    answer
+                }
+            };
             match answer {
-                Some(0) => {
+                Some(a @ (SaveOrNot::Yes | SaveOrNot::YesToAll)) => {
                     if self.save_tab(i, false) {
+                        if a == SaveOrNot::YesToAll {
+                            self.close_all_answer = Some(SaveOrNot::Yes);
+                        }
                         self.close_queue.pop_front();
                         self.close_tab(id);
                     } else {
@@ -1532,24 +1677,39 @@ impl App {
                         self.exit_after_close = false;
                     }
                 }
-                Some(1) => {
+                Some(a @ (SaveOrNot::No | SaveOrNot::NoToAll)) => {
+                    if a == SaveOrNot::NoToAll {
+                        self.close_all_answer = Some(SaveOrNot::No);
+                    }
                     self.close_queue.pop_front();
                     // discard: drop the tab even though it is dirty
                     let tab_id = self.tabs[i].id;
                     self.close_tab(tab_id);
                 }
-                Some(_) => {
+                Some(SaveOrNot::Cancel) => {
                     self.close_queue.clear();
                     self.exit_after_close = false;
                 }
                 None => return,
             }
         }
+        self.close_all_answer = None;
+        self.save_or_not_answer = None;
+        self.dialogs.close_generic(SAVE_OR_NOT);
         if self.exit_after_close {
             self.exit_after_close = false;
             self.allow_exit = true;
             ctx.send_viewport_cmd(ViewportCommand::Close);
         }
+    }
+
+    /// How many queued documents would ask to be saved.
+    fn unsaved_in_close_queue(&self) -> usize {
+        self.close_queue
+            .iter()
+            .filter_map(|id| self.tabs.iter().position(|t| t.id == *id))
+            .filter(|&i| self.tabs[i].doc.is_dirty() && !crate::views::has_twin(self, i))
+            .count()
     }
 
     /// Saves a document, asking for a file name when it has none or when
@@ -1572,6 +1732,7 @@ impl App {
                 self.watch.synced(id, path);
             }
             crate::local_history::saved(self, index);
+            crate::editorconfig::saved(self, index);
         }
         saved
     }
@@ -1613,11 +1774,25 @@ impl App {
                         egui::Button::new(strip_mnemonic(&text))
                     };
                     if let Some(s) = self.shortcut_text.get(id) {
-                        button = button.shortcut_text(s.as_str());
+                        // Ctrl+P is Go to File while the palette is on
+                        if !(*id == cmd::IDM_FILE_PRINT && s == "Ctrl+P" && self.go_to_file_key()) {
+                            button = button.shortcut_text(s.as_str());
+                        }
                     }
                     let enabled = !grayed && self.command_enabled(*id);
                     if ui.add_enabled(enabled, button).clicked() {
                         *clicked = Some(*id);
+                    }
+                    if *id == cmd::IDM_FILE_OPENFOLDERASWORKSPACE {
+                        // beyond Notepad++: Go to File and the recent folders
+                        let mut button = egui::Button::new("Go to File...");
+                        if self.go_to_file_key() {
+                            button = button.shortcut_text("Ctrl+P");
+                        }
+                        if ui.add(button).clicked() {
+                            *clicked = Some(crate::file_finder::CMD_GO_TO_FILE);
+                        }
+                        crate::file_finder::recent_menu(self, ui, clicked);
                     }
                     if *id == cmd::IDM_LANG_USER {
                         // the languages of userDefineLangs, as Notepad++ lists them
@@ -2087,6 +2262,7 @@ impl App {
             id if crate::formatters::handles(id) => crate::formatters::checked(self, id),
             id if crate::local_history::handles(id) => crate::local_history::checked(self, id),
             crate::git::CMD_GIT_PANEL => self.panels.is_open(crate::panels::Panel::Git),
+            crate::git::CMD_GIT_INLINE_BLAME => !self.git.blame_off,
             crate::syntax::CMD_TOGGLE => self.syntax.enabled,
             crate::terminal::CMD_TERMINAL => self.terminal.open,
             crate::agent::CMD_AGENT_PANEL => self.agent.open,
@@ -2156,6 +2332,8 @@ impl App {
                 false
             }
             cmd::IDM_EDIT_UNDO => tab.doc.can_undo(),
+            crate::navigation::CMD_GO_BACK => self.nav.can_go_back(),
+            crate::navigation::CMD_GO_FORWARD => self.nav.can_go_forward(),
             cmd::IDM_EDIT_REDO => tab.doc.can_redo(),
             // Preferences > Editing 1 > Enable Copy/Cut Line without selection
             cmd::IDM_EDIT_CUT => {
@@ -2243,10 +2421,9 @@ impl App {
         clicked
     }
 
-    /// The tab bar of the main view, as Preferences > Tab Bar sets it up.
-    /// The tab bar of the main view, or of the second one (`sub`): with
-    /// two views side by side each has its own above it, as in Notepad++.
-    fn tab_bar(&mut self, ui: &mut Ui, sub: bool) -> Option<i32> {
+    /// The tab bar of view `view`, as Preferences > Tab Bar sets it up:
+    /// with more than one view each has its own above it, as in Notepad++.
+    fn tab_bar(&mut self, ui: &mut Ui, view: crate::views::ViewId) -> Option<i32> {
         let t = self.theme;
         let tb = crate::window_prefs::TabBar::read(
             self.dialogs.preference_page(crate::window_prefs::TAB_BAR),
@@ -2261,8 +2438,8 @@ impl App {
         let mut rects = Vec::with_capacity(self.tabs.len());
         let mut drag_start = None;
         let dragged = self.tab_drag.filter(|d| !d.detached).map(|d| d.id);
-        let range = crate::views::tabs_of(self, sub);
-        let shown = crate::views::shown(self, sub);
+        let range = crate::views::tabs_in(self, view);
+        let shown = crate::views::shown_in(self, view);
         let peek = crate::switcher::options(self);
         let mut peeked = None;
         let dark = t.is_dark();
@@ -2300,13 +2477,14 @@ impl App {
                         pos2(rect.left() + a, rect.center().y + b)
                     }
                 };
-                if resp.drag_started() && !tb.lock && !sub {
+                if resp.drag_started() && !tb.lock {
                     if let Some(p) = resp.interact_pointer_pos() {
                         drag_start = Some(TabDrag {
                             id: tab.id,
                             grab: p - rect.min,
                             pointer: p,
                             detached: false,
+                            view,
                         });
                     }
                 }
@@ -2547,28 +2725,14 @@ impl App {
         if empty.width() > 0.0 && empty.height() > 0.0 {
             let resp = ui.interact(
                 empty,
-                ui.scope_id().with(("tab_bar_empty", sub)),
+                ui.scope_id().with(("tab_bar_empty", view)),
                 Sense::click(),
             );
             if resp.double_clicked() {
                 self.new_document();
             }
         }
-        if sub {
-            if let Some(i) = activate {
-                self.activate(i);
-            }
-            if let Some(i) = pin {
-                self.activate(i);
-                command = Some(cmd::IDM_PINTAB);
-            }
-            if let Some(id) = close {
-                self.request_close([id]);
-            }
-            return command;
-        }
-        self.tab_rects = rects;
-        self.tab_bar_rect = if tb.vertical {
+        let bar_rect = if tb.vertical {
             Rect::from_min_size(bar.min, vec2(height, bar.height()))
         } else {
             Rect::from_min_max(
@@ -2576,13 +2740,21 @@ impl App {
                 pos2(bar.right(), used.bottom().max(bar.top() + height)),
             )
         };
+        // the other views' bars are not where other windows drop their tabs
+        if view == crate::views::MAIN {
+            self.tab_rects = rects.clone();
+            self.tab_bar_rect = bar_rect;
+        }
         if let Some(drag) = drag_start {
             if let Some(i) = self.tabs.iter().position(|t| t.id == drag.id) {
                 self.activate(i);
             }
             self.tab_drag = Some(drag);
         }
-        self.drag_tab(ui, &tb);
+        // the drag follows the bar it started in
+        if self.tab_drag.is_some_and(|d| d.view == view) {
+            self.drag_tab(ui, &tb, range.start, &rects, bar_rect);
+        }
         if let Some(i) = activate {
             self.activate(i);
         }
@@ -2612,7 +2784,7 @@ impl App {
             Some(branch) => format!("{}    {branch}", crate::lsp::status_text(self)),
             None => crate::lsp::status_text(self),
         };
-        let tab_width = crate::lang_prefs::active_indent(self).size;
+        let tab_width = crate::lang_prefs::active_tab_width(self);
         let overtype = self.tab().view.overtype;
         let column = self.tab().view.rect.is_some();
         let doc = &self.tab().doc;
@@ -2793,6 +2965,8 @@ impl App {
     fn ui_frame(&mut self, ui: &mut Ui, frame: &mut eframe::Frame) {
         crate::startup::frame();
         let ctx = ui.ctx().clone();
+        // dialogs in windows of their own: a modal one keeps the keys
+        crate::os_window::begin_frame(&ctx, frame);
         // Notepad++ plugins: loaded on the first frame, told what changed
         crate::npp::frame(self, &ctx, frame);
 
@@ -2832,7 +3006,7 @@ impl App {
         crate::file_prefs::poll(self);
 
         let mut commands = std::mem::take(&mut self.pending_commands);
-        let modal_open = !self.close_queue.is_empty();
+        let modal_open = !self.close_queue.is_empty() || crate::os_window::modal_open();
         // Ctrl+Shift+P opens the command palette, as in VS Code (unless
         // Title Bar > Command Palette > Disable: the key is then free for
         // the Shortcut Mapper, Macro > Playback as in Notepad++).
@@ -2849,6 +3023,18 @@ impl App {
                 self.palette.show(">");
             }
         }
+        // Ctrl+P: Go to File, as in VS Code and Zed. Notepad++ prints with
+        // it; Print keeps it while the palette is disabled, and a key the
+        // Shortcut Mapper gives another command stays that command's.
+        let file_key = KeyboardShortcut::new(Modifiers::CTRL, Key::P);
+        if !modal_open
+            && self.go_to_file_key()
+            && ctx.input_mut(|i| {
+                !i.modifiers.shift && !i.modifiers.alt && i.consume_shortcut(&file_key)
+            })
+        {
+            crate::file_finder::go_to_file(self);
+        }
         // the Search results window's own keys, while it has the keyboard
         crate::find_ops::finder_keys(self, &ctx);
         // the terminal keeps the keys for its shell
@@ -2857,9 +3043,24 @@ impl App {
             let keys = &self.scintilla_keys;
             commands.extend(ctx.input_mut(|i| keys.translate(&mut i.events)));
             for (shortcut, id) in &self.shortcuts {
-                if ctx.input_mut(|i| i.consume_shortcut(shortcut)) {
+                if ctx.input_mut(|i| consume_shortcut(i, shortcut)) {
                     commands.push(*id);
                 }
+            }
+            // View > Zoom from the keyboard, as Scintilla does: Ctrl+Num +,
+            // Ctrl+Num - and Ctrl+Num / (Restore Default Zoom), and the main
+            // keyboard's Ctrl+= / Ctrl+- / Ctrl+/ (egui can't tell them
+            // apart). Ctrl+0 stays Notepad++'s own. A key the Shortcut
+            // Mapper gives a menu command was taken above. The image and
+            // PDF viewers zoom themselves.
+            let viewer = !self.tabs.is_empty()
+                && (crate::pdf_view::active(self)
+                    || crate::image_view::shows(
+                        self,
+                        crate::views::document_index(self, self.active.min(self.tabs.len() - 1)),
+                    ));
+            if !viewer {
+                commands.extend(editor_zoom_keys(&ctx));
             }
         }
 
@@ -2873,8 +3074,16 @@ impl App {
         self.syntax
             .sync_theme(self.extensions.store.theme(), &self.theme);
         self.settings.colors = self.syntax.editor_colors(self.theme.editor);
+        let font = self.syntax.editor_font();
+        let rebuild = self.editor_font.sync(&font.name);
+        self.editor_font_base = font.points.map(crate::editor_font::pixels);
+        self.settings.font_size = self.editor_font_size();
+        self.settings.font_style = crate::editor_font::Style {
+            custom: self.editor_font.ready(),
+            ..font.style
+        };
 
-        self.sync_dialog_font(&ctx);
+        self.sync_dialog_font(&ctx, rebuild);
         let panel = egui::Frame::new().fill(self.theme.bg);
         // Post-It and Distraction Free: the text alone
         let bare = self.modes.bare();
@@ -2905,7 +3114,7 @@ impl App {
                 .resizable(false)
                 .exact_size(tb.tab_height())
                 .show(ui, |ui| {
-                    commands.extend(self.tab_bar(ui, false));
+                    commands.extend(self.tab_bar(ui, crate::views::MAIN));
                 });
         } else if crate::views::is_split(self) {
             // each view draws its own bar (editor_area)
@@ -2913,7 +3122,7 @@ impl App {
             self.tab_bar_rect = Rect::NOTHING;
         } else {
             egui::Panel::top("tab_bar").frame(panel).show(ui, |ui| {
-                commands.extend(self.tab_bar(ui, false));
+                commands.extend(self.tab_bar(ui, crate::views::MAIN));
             });
         }
         self.poll_monitoring(&ctx);
@@ -2932,6 +3141,8 @@ impl App {
         self.after_frame(&ctx, commands, bar);
         // config.xml: Preferences and View toggles that changed
         crate::config::Config::autosave(self, &ctx, close_requested);
+        // a modal dialog's window covers the main window
+        crate::os_window::end_frame(&ctx);
     }
 }
 
@@ -2953,12 +3164,15 @@ impl App {
     /// that General > Menu > Hide hides (Escape hides it again).
     fn toggle_menu_keys(&mut self, ctx: &egui::Context) {
         let (alt, other, f10, escape) = ctx.input(|i| {
-            let other = i.events.iter().any(|e| {
-                matches!(
-                    e,
-                    egui::Event::Key { pressed: true, .. } | egui::Event::Text(_)
-                ) || matches!(e, egui::Event::PointerButton { pressed: true, .. })
-            });
+            // a key held down counts even when a shortcut took its event
+            // (Alt+Left is Go Back, not Alt and then Left)
+            let other = !i.keys_down.is_empty()
+                || i.events.iter().any(|e| {
+                    matches!(
+                        e,
+                        egui::Event::Key { pressed: true, .. } | egui::Event::Text(_)
+                    ) || matches!(e, egui::Event::PointerButton { pressed: true, .. })
+                });
             (
                 i.modifiers.alt,
                 other,
@@ -2986,7 +3200,8 @@ impl App {
 
     /// General > Dialog Font: its size, and the font of the chosen name
     /// once it is loaded.
-    fn sync_dialog_font(&mut self, ctx: &egui::Context) {
+    /// `editor_rebuild`: the editor's font was loaded or dropped.
+    fn sync_dialog_font(&mut self, ctx: &egui::Context, editor_rebuild: bool) {
         let general = crate::window_prefs::General::read(
             self.dialogs.preference_page(crate::window_prefs::GENERAL),
         );
@@ -3000,7 +3215,7 @@ impl App {
                 crate::window_prefs::system_fonts::load(general.font_name);
             }
         }
-        let mut rebuild = false;
+        let mut rebuild = editor_rebuild;
         if let Some((name, bytes, index)) = crate::window_prefs::system_fonts::take() {
             if name == self.dialog_font {
                 let mut data = egui::FontData::from_owned(bytes);
@@ -3027,6 +3242,11 @@ impl App {
             ctx.request_repaint();
         } else if std::mem::take(&mut self.dialog_font_pending) {
             crate::dialog::set_font_family_ready(true);
+        }
+        self.editor_font.settle(rebuild);
+        if !rebuild && self.editor_font.ready() != self.settings.font_style.custom {
+            // drawn with from the next frame
+            ctx.request_repaint();
         }
     }
 
@@ -3057,7 +3277,24 @@ impl App {
                 family,
             );
         }
+        self.editor_font.add_to(&mut defs);
         defs
+    }
+
+    /// The editor's font size: the theme's (Default Style) or the default,
+    /// zoomed.
+    pub fn editor_font_size(&self) -> f32 {
+        (self.editor_font_base.unwrap_or(DEFAULT_FONT_SIZE) + self.zoom).clamp(5.0, 60.0)
+    }
+
+    /// View > Zoom by `steps` (0: restore).
+    pub fn zoom_by(&mut self, steps: f32) {
+        self.zoom = if steps == 0.0 {
+            0.0
+        } else {
+            (self.zoom + steps).clamp(-10.0, 20.0)
+        };
+        self.settings.font_size = self.editor_font_size();
     }
 
     /// The title bar, the menu bar, the toolbar and the status bar. Returns
@@ -3143,53 +3380,77 @@ impl App {
         egui::CentralPanel::default()
             .frame(egui::Frame::new())
             .show(ui, |ui| {
+                let full = ui.max_rect();
+                self.views.area = full;
+                self.views.panes.clear();
                 if !crate::views::is_split(self) {
+                    self.views.panes.push(crate::views::Pane {
+                        view: crate::views::MAIN,
+                        rect: full,
+                        bar: Rect::NOTHING,
+                    });
                     let index = self.active.min(self.tabs.len() - 1);
                     self.editor_pane(ui, index, commands);
                     return;
                 }
-                // two views side by side, with a splitter between them
-                let full = ui.max_rect();
-                let x = full.left() + full.width() * self.views.ratio;
-                let left = Rect::from_min_max(full.min, pos2(x - 2.0, full.bottom()));
-                let handle =
-                    Rect::from_min_max(pos2(x - 2.0, full.top()), pos2(x + 2.0, full.bottom()));
-                let right = Rect::from_min_max(pos2(x + 2.0, full.top()), full.max);
-                let resp = ui.interact(handle, ui.scope_id().with("views_splitter"), Sense::drag());
-                if resp.hovered() || resp.dragged() {
-                    ui.ctx().set_cursor_icon(egui::CursorIcon::ResizeHorizontal);
+                // the views side by side and one above the other, with
+                // splitters between them
+                let (panes, splitters) = self.views.layout.place(full);
+                for s in &splitters {
+                    let resp = ui.interact(
+                        s.rect,
+                        ui.scope_id().with(("views_splitter", &s.path)),
+                        Sense::drag(),
+                    );
+                    if resp.hovered() || resp.dragged() {
+                        ui.ctx().set_cursor_icon(if s.stacked {
+                            egui::CursorIcon::ResizeVertical
+                        } else {
+                            egui::CursorIcon::ResizeHorizontal
+                        });
+                    }
+                    if let Some(p) = resp.interact_pointer_pos().filter(|_| resp.dragged()) {
+                        let share = if s.stacked {
+                            (p.y - s.area.top()) / s.area.height()
+                        } else {
+                            (p.x - s.area.left()) / s.area.width()
+                        };
+                        self.views.layout.set_ratio(&s.path, share);
+                    }
+                    ui.painter().rect_filled(s.rect, 0.0, self.theme.edge);
                 }
-                if let Some(p) = resp.interact_pointer_pos().filter(|_| resp.dragged()) {
-                    self.views.ratio = ((p.x - full.left()) / full.width()).clamp(0.1, 0.9);
-                }
-                ui.painter().rect_filled(handle, 0.0, self.theme.edge);
-                for (sub, rect) in [(false, left), (true, right)] {
+                for (view, rect) in panes {
                     let mut child = ui.new_child(egui::UiBuilder::new().max_rect(rect));
                     child.set_clip_rect(rect);
-                    let mut rect = rect;
+                    let mut inner = rect;
+                    let mut bar = Rect::NOTHING;
                     if own_bars {
                         // the view's tab bar, drawn as the single one
-                        let mut bar_ui = child.new_child(egui::UiBuilder::new().max_rect(rect));
-                        bar_ui.set_clip_rect(rect);
+                        let mut bar_ui = child.new_child(egui::UiBuilder::new().max_rect(inner));
+                        bar_ui.set_clip_rect(inner);
                         bar_ui.painter().rect_filled(
-                            Rect::from_min_size(rect.min, vec2(rect.width(), tb.tab_height())),
+                            Rect::from_min_size(inner.min, vec2(inner.width(), tb.tab_height())),
                             0.0,
                             self.theme.bg,
                         );
                         let before = bar_ui.cursor().top();
-                        commands.extend(self.tab_bar(&mut bar_ui, sub));
+                        commands.extend(self.tab_bar(&mut bar_ui, view));
                         let used = (bar_ui.min_rect().bottom() - before).max(tb.tab_height());
-                        rect.min.y += used;
-                        child = ui.new_child(egui::UiBuilder::new().max_rect(rect));
-                        child.set_clip_rect(rect);
+                        bar = Rect::from_min_size(inner.min, vec2(inner.width(), used));
+                        inner.min.y += used;
+                        child = ui.new_child(egui::UiBuilder::new().max_rect(inner));
+                        child.set_clip_rect(inner);
                     }
-                    let Some(mut index) = crate::views::shown(self, sub) else {
+                    self.views
+                        .panes
+                        .push(crate::views::Pane { view, rect, bar });
+                    let Some(mut index) = crate::views::shown_in(self, view) else {
                         continue;
                     };
-                    // a click in the other view gives it the focus
+                    // a click in another view gives it the focus
                     let pressed = child.input(|i| {
                         i.pointer.primary_pressed()
-                            && i.pointer.interact_pos().is_some_and(|p| rect.contains(p))
+                            && i.pointer.interact_pos().is_some_and(|p| inner.contains(p))
                     });
                     if pressed && index != self.active {
                         self.activate(index);
@@ -3197,16 +3458,21 @@ impl App {
                     }
                     self.editor_pane(&mut child, index, commands);
                 }
-                // View > Synchronize Vertical Scrolling: the other view
-                // follows by as many lines as the focused one scrolled
+                // View > Synchronize Vertical Scrolling: the other views
+                // follow by as many lines as the focused one scrolled
                 let focused = self.active.min(self.tabs.len() - 1);
                 let top = self.tabs[focused].view.visible_lines.0;
-                let other = crate::views::shown(self, !self.tabs[focused].split.sub);
-                if let (Some(o), Some((id, last))) = (other, self.views.last_top) {
+                if let Some((id, last)) = self.views.last_top {
                     if self.sync_scroll.0 && id == self.tabs[focused].id && last != top {
-                        let t = self.tabs[o].view.visible_lines.0 as isize;
-                        let to = (t + top as isize - last as isize).max(0) as usize;
-                        self.tabs[o].view.scroll_to_line = Some(to);
+                        let v = self.tabs[focused].split.view;
+                        for w in crate::views::view_ids(self) {
+                            let Some(o) = crate::views::shown_in(self, w).filter(|_| w != v) else {
+                                continue;
+                            };
+                            let t = self.tabs[o].view.visible_lines.0 as isize;
+                            let to = (t + top as isize - last as isize).max(0) as usize;
+                            self.tabs[o].view.scroll_to_line = Some(to);
+                        }
                     }
                 }
                 self.views.last_top = Some((self.tabs[focused].id, top));
@@ -3260,7 +3526,7 @@ impl App {
         let language = crate::lsp::language_of(self, doc_index);
         // Preferences > Indentation, Auto-Completion and Delimiter for the
         // document's language
-        crate::lang_prefs::editor_settings(self, language, &mut settings);
+        crate::lang_prefs::editor_settings(self, doc_index, language, &mut settings);
         // Smart Highlighting (also in the other view, when asked) and
         // Highlight Matching Tags
         let focused = index == self.active;
@@ -3345,6 +3611,34 @@ impl App {
             }
             runs
         };
+        // Ctrl+mouse wheel over the editor: View > Zoom In / Zoom Out
+        let editor_rect = ui.available_rect_before_wrap();
+        if ui.rect_contains_pointer(editor_rect) {
+            let steps = ui.input(|i| {
+                let mut turned = 0.0;
+                for e in &i.events {
+                    if let egui::Event::MouseWheel {
+                        unit,
+                        delta,
+                        modifiers,
+                        ..
+                    } = e
+                    {
+                        if modifiers.command || modifiers.ctrl {
+                            turned += match unit {
+                                egui::MouseWheelUnit::Point => delta.y / 50.0,
+                                // a notch is a line (a fine wheel turns
+                                // part of one)
+                                egui::MouseWheelUnit::Line => delta.y,
+                                egui::MouseWheelUnit::Page => delta.y.signum(),
+                            };
+                        }
+                    }
+                }
+                turned
+            });
+            self.zoom_wheel = wheel_zoom_steps(self.zoom_wheel + steps, commands);
+        }
         editor::show(ui, doc, view, &settings, id, &mut highlight, |ui| {
             let enabled = |id: i32| {
                 entries
@@ -3381,6 +3675,7 @@ impl App {
         crate::image_view::frame(self);
         crate::pdf_view::frame(self);
         crate::tasks::frame(self, &ctx);
+        crate::file_finder::frame(self, &ctx);
         crate::formatters::frame(self, &ctx);
         crate::cmdline::frame(self, &ctx);
         crate::local_history::show(self, &ctx);
@@ -3393,6 +3688,7 @@ impl App {
         crate::extensions::show(self, &ctx);
         crate::ext_tools::frame(self, &ctx);
         crate::debugger::frame(self, &ctx);
+        crate::navigation::frame(self, &ctx);
         self.pump_close_queue(&ctx);
         self.palette_ui(&ctx, bar);
         if !self.sync_decorations(&ctx) {
@@ -3427,5 +3723,148 @@ impl App {
                 )));
             }
         }
+    }
+}
+
+/// Takes a shortcut's key press, as egui's `consume_shortcut` does, but a
+/// key that moves the caret (arrows, Page Up/Down, Home, End) matches only
+/// with exactly the shortcut's Alt and Shift: Alt+Shift+Up extends a column
+/// selection, it is not Alt+Up, and Alt+Shift+Left is not Go Back
+/// (Alt+Left).
+pub fn consume_shortcut(i: &mut egui::InputState, s: &KeyboardShortcut) -> bool {
+    let moves = matches!(
+        s.logical_key,
+        Key::ArrowLeft
+            | Key::ArrowRight
+            | Key::ArrowUp
+            | Key::ArrowDown
+            | Key::PageUp
+            | Key::PageDown
+            | Key::Home
+            | Key::End
+    );
+    if !moves {
+        return i.consume_shortcut(s);
+    }
+    let mut taken = false;
+    i.events.retain(|e| {
+        let egui::Event::Key {
+            key,
+            pressed: true,
+            modifiers: m,
+            ..
+        } = e
+        else {
+            return true;
+        };
+        let hit = *key == s.logical_key
+            && m.alt == s.modifiers.alt
+            && m.shift == s.modifiers.shift
+            && m.matches_logically(s.modifiers);
+        taken |= hit;
+        !hit
+    });
+    taken
+}
+
+/// The editor's zoom keys pressed this frame, as View > Zoom commands.
+fn editor_zoom_keys(ctx: &egui::Context) -> Vec<i32> {
+    use crate::resources::cmd::{IDM_VIEW_ZOOMIN, IDM_VIEW_ZOOMOUT, IDM_VIEW_ZOOMRESTORE};
+    let keys = [
+        (Key::Plus, IDM_VIEW_ZOOMIN),
+        (Key::Equals, IDM_VIEW_ZOOMIN),
+        (Key::Minus, IDM_VIEW_ZOOMOUT),
+        (Key::Slash, IDM_VIEW_ZOOMRESTORE),
+    ];
+    let mut out = Vec::new();
+    ctx.input_mut(|i| {
+        for (key, id) in keys {
+            while i.consume_key(Modifiers::COMMAND, key) {
+                out.push(id);
+            }
+        }
+    });
+    out
+}
+
+/// Turns whole steps of Ctrl+wheel (up is positive) into View > Zoom In /
+/// Zoom Out; returns the part of a step left over.
+fn wheel_zoom_steps(mut turned: f32, commands: &mut Vec<i32>) -> f32 {
+    use crate::resources::cmd::{IDM_VIEW_ZOOMIN, IDM_VIEW_ZOOMOUT};
+    while turned >= 1.0 {
+        commands.push(IDM_VIEW_ZOOMIN);
+        turned -= 1.0;
+    }
+    while turned <= -1.0 {
+        commands.push(IDM_VIEW_ZOOMOUT);
+        turned += 1.0;
+    }
+    turned
+}
+
+#[cfg(test)]
+mod zoom_tests {
+    use super::*;
+    use crate::resources::cmd::{IDM_VIEW_ZOOMIN, IDM_VIEW_ZOOMOUT};
+
+    #[test]
+    fn wheel_steps_whole_notches_and_keeps_the_rest() {
+        let mut c = Vec::new();
+        let left = wheel_zoom_steps(2.5, &mut c);
+        assert_eq!(c, vec![IDM_VIEW_ZOOMIN, IDM_VIEW_ZOOMIN]);
+        assert!((left - 0.5).abs() < 1e-6);
+        let mut c = Vec::new();
+        let left = wheel_zoom_steps(-1.0, &mut c);
+        assert_eq!(c, vec![IDM_VIEW_ZOOMOUT]);
+        assert_eq!(left, 0.0);
+        let mut c = Vec::new();
+        assert_eq!(wheel_zoom_steps(0.3, &mut c), 0.3);
+        assert!(c.is_empty());
+    }
+}
+
+#[cfg(test)]
+mod shortcut_tests {
+    use super::*;
+
+    /// Whether `shortcut` takes a press of `key` with `modifiers`.
+    fn takes(shortcut: KeyboardShortcut, key: Key, modifiers: Modifiers) -> bool {
+        let ctx = egui::Context::default();
+        let input = egui::RawInput {
+            events: vec![egui::Event::Key {
+                key,
+                physical_key: None,
+                pressed: true,
+                repeat: false,
+                modifiers,
+            }],
+            ..Default::default()
+        };
+        let mut taken = false;
+        let mut out = ctx.run_ui(input, |ui| {
+            taken = ui.ctx().input_mut(|i| consume_shortcut(i, &shortcut));
+        });
+        out.textures_delta.clear();
+        taken
+    }
+
+    #[test]
+    fn caret_keys_need_exactly_alt_and_shift() {
+        let back = KeyboardShortcut::new(Modifiers::ALT, Key::ArrowLeft);
+        assert!(takes(back, Key::ArrowLeft, Modifiers::ALT));
+        // Alt+Shift+Left extends a column selection
+        assert!(!takes(
+            back,
+            Key::ArrowLeft,
+            Modifiers::ALT | Modifiers::SHIFT
+        ));
+        assert!(!takes(
+            back,
+            Key::ArrowLeft,
+            Modifiers::CTRL | Modifiers::ALT
+        ));
+        // other keys match as egui matches them
+        let save = KeyboardShortcut::new(Modifiers::CTRL, Key::S);
+        assert!(takes(save, Key::S, Modifiers::CTRL));
     }
 }

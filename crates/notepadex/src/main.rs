@@ -29,10 +29,13 @@ mod dock;
 mod edit_ops;
 mod editing_prefs;
 mod editor;
+mod editor_font;
+mod editorconfig;
 #[cfg(not(target_arch = "wasm32"))]
 mod ext_host;
 mod ext_tools;
 mod extensions;
+mod file_finder;
 mod file_icons;
 mod file_ops;
 mod file_prefs;
@@ -41,6 +44,7 @@ mod find;
 mod find_ops;
 mod fold;
 mod folder_ops;
+mod folder_watch;
 mod formatters;
 mod git;
 mod hash;
@@ -58,8 +62,10 @@ mod markdown;
 mod mcp;
 mod multiwindow;
 mod native_lang;
+mod navigation;
 mod netpath;
 mod npp;
+mod os_window;
 mod palette;
 mod panels;
 mod pdf_view;
@@ -90,6 +96,7 @@ mod view_ops;
 mod views;
 mod window_prefs;
 mod wrap;
+mod zed_theme;
 
 #[cfg(not(target_arch = "wasm32"))]
 fn main() -> eframe::Result {

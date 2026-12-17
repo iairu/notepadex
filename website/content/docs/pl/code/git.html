@@ -11,6 +11,7 @@ description: Git w NotepadEX: zmienione linie na marginesie, gałąź na pasku s
 <li>Linie dodane od ostatniego commita są oznaczone na marginesie na zielono, zmienione na niebiesko, a czerwony znacznik pokazuje, gdzie usunięto linie.</li>
 <li><b>Git &gt; Next Change</b> i <b>Previous Change</b> przeskakują między nimi.</li>
 <li>Pasek stanu pokazuje gałąź.</li>
+<li><b>Blame w wierszu</b>: za końcem wiersza z kursorem, bladym kolorem, kto ostatnio go zmienił, jak dawno i podsumowanie commita („Ada, 3 days ago • Fix the parser”). Po najechaniu widać id commita, e-mail autora i datę. Wiersze zmienione, a jeszcze niezacommitowane, pokazują „You, uncommitted changes”. Wyłącza się to w <b>Widok &gt; Git &gt; Inline Blame</b>.</li>
 <li>W panelu Obszar roboczy pliki są kolorowane według stanu w gicie.</li>
 </ul>
 
@@ -20,7 +21,20 @@ description: Git w NotepadEX: zmienione linie na marginesie, gałąź na pasku s
 <li><b>Pull</b>, <b>Push</b> i <b>Fetch</b> u góry, z nazwą gałęzi.</li>
 <li><b>Changes</b>: zmienione pliki, oznaczone M (zmodyfikowany), A (dodany), D (usunięty) lub R (o zmienionej nazwie). <b>Stage</b> dodaje jeden plik do indeksu, a <b>Stage all</b> wszystkie. Kliknij plik, aby go otworzyć.</li>
 <li><b>Staged Changes</b>: zawartość następnego commita. <b>Unstage</b> usuwa jeden plik z indeksu, a <b>Unstage all</b> wszystkie.</li>
+<li>Kliknij strzałkę przed plikiem, aby zobaczyć jego zmiany po kolei (fragmenty). <b>+ Stage</b> dodaje tylko ten fragment, a w Staged Changes <b>− Unstage</b> go wycofuje, więc commit może zawierać tylko część zmian pliku. Kliknięcie numerów wierszy fragmentu przenosi do niego.</li>
 <li>Wpisz opis i kliknij <b>Commit</b>, aby zatwierdzić zmiany z indeksu, lub <b>Commit All</b>, aby dodać do indeksu wszystkie zmiany, także nowe pliki, i je zatwierdzić.</li>
+</ul>
+
+<h2>Gałęzie</h2>
+<p>Kliknij nazwę gałęzi u góry panelu Git albo użyj <b>Widok &gt; Git &gt; Switch Branch…</b>, aby otworzyć wybór gałęzi. Pokazuje on gałęzie lokalne, ostatnio zmienione najpierw, a potem zdalne. Pisz, aby filtrować listę, i kliknij gałąź (lub naciśnij Enter), aby się na nią przełączyć; gałąź zdalna staje się gałęzią lokalną, która ją śledzi. Aby utworzyć gałąź, wpisz jej nazwę i kliknij <b>Create branch</b>: zaczyna się od bieżącego commita i od razu staje się aktywna. Jeśli przełączenie nadpisałoby Twoje zmiany, git odmawia, a panel pokazuje dlaczego.</p>
+
+<h2>Konflikty scalania</h2>
+<p>Gdy merge, rebase, cherry-pick lub revert zatrzyma się na konfliktach, panel Git o tym informuje, wypisuje pliki w <b>Merge Conflicts</b> i oferuje <b>Continue</b> oraz <b>Abort</b>. Otwórz plik, aby go rozwiązać:</p>
+<ul>
+<li>Każdy konflikt jest pokolorowany: Twoja bieżąca zmiana na zielono, przychodząca na niebiesko, a wspólna baza (przy stylu konfliktów diff3) na szaro.</li>
+<li>Za wierszem <code>&lt;&lt;&lt;&lt;&lt;&lt;&lt;</code> kliknij <b>Accept Current</b>, <b>Accept Incoming</b>, <b>Accept Both</b> lub <b>Accept Neither</b>. Cofnij przywraca konflikt.</li>
+<li><b>Widok &gt; Git</b> ma też <b>Next Conflict</b>, <b>Previous Conflict</b> i trzy polecenia Accept dla konfliktu przy kursorze, którym możesz przypisać skróty.</li>
+<li>Zapisz plik i kliknij <b>✓</b> obok niego w panelu (lub <b>Mark File as Resolved</b>), aby go dodać. Gdy nie zostanie żaden konflikt, <b>Continue</b> kończy scalanie.</li>
 </ul>
 
 <h2>Historia jednego pliku</h2>
@@ -32,6 +46,7 @@ description: Git w NotepadEX: zmienione linie na marginesie, gałąź na pasku s
 <tr><td>Blame of Current File</td><td>Kto i kiedy ostatnio zmienił każdą linię</td></tr>
 <tr><td>History of Current File</td><td>Commity, które zmieniały plik</td></tr>
 <tr><td>Stage / Unstage Current File</td><td>Bez otwierania panelu</td></tr>
+<tr><td>Stage / Unstage Change at Caret</td><td>Tylko zmianę, w której jest kursor (najpierw zapisz plik)</td></tr>
 <tr><td>Refresh</td><td>Ponownie odczytuje repozytorium</td></tr>
 </tbody>
 </table>
@@ -52,4 +67,4 @@ description: Git w NotepadEX: zmienione linie na marginesie, gałąź na pasku s
 <p>Aplikacja webowa nie ma gita.</p>
 </div><!-- /panel -->
 </div><!-- /os -->
-<p>Pull i push korzystają z danych logowania samego gita, tych samych co w wierszu poleceń. Gałęzi, scalania i rebase nie ma jeszcze w NotepadEX: używaj do nich <a href="/docs/code/terminal/">terminala</a>.</p>
+<p>Pull i push używają danych logowania samego gita, tak jak w wierszu poleceń. Merge lub rebase zacznij w <a href="/docs/code/terminal/">terminalu</a>; NotepadEX pomoże go dokończyć.</p>

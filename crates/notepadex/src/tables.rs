@@ -333,6 +333,7 @@ pub const KEY_DEFS: &[(&str, &str, bool, bool, bool, Option<&str>)] = &[
     ("VK_NULL", "IDM_FORMAT_WIN_1254", false, false, false, None),
     ("VK_NULL", "IDM_FORMAT_WIN_1252", false, false, false, None),
     ("VK_NULL", "IDM_FORMAT_ISO_8859_1", false, false, false, None),
+    ("VK_NULL", "IDM_FORMAT_ISO_8859_10", false, false, false, None),
     ("VK_NULL", "IDM_FORMAT_WIN_1258", false, false, false, None),
     ("VK_NULL", "IDM_FORMAT_CONV2_ANSI", false, false, false, None),
     ("VK_NULL", "IDM_FORMAT_CONV2_AS_UTF_8", false, false, false, None),

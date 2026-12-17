@@ -1,6 +1,6 @@
 //! Menu command dispatch (the counterpart of Notepad++'s `NppCommands.cpp`).
 
-use crate::app::{App, CMD_ACTIVATE_TAB, DEFAULT_FONT_SIZE};
+use crate::app::{App, CMD_ACTIVATE_TAB};
 use crate::dialogs;
 use crate::editor;
 use crate::resources::cmd::*;
@@ -134,7 +134,6 @@ fn civil_from_days(z: i64) -> (i64, u32, u32) {
     (yoe + era * 400 + i64::from(m <= 2), m, d)
 }
 
-/// Current date and time (UTC until local time zones are wired in).
 /// "16:24 10/26/1985" becomes "10/26/1985 16:24": the date first.
 pub fn reverse_date_time(text: &str) -> String {
     match text.split_once(' ') {
@@ -143,6 +142,8 @@ pub fn reverse_date_time(text: &str) -> String {
     }
 }
 
+/// Edit > Insert > Date Time (short / long): the local date and time, as
+/// Notepad++ takes it from `GetLocalTime`.
 pub fn date_time(long: bool) -> String {
     let secs = crate::platform::clock_secs();
     let days = secs.div_euclid(86_400);
@@ -219,6 +220,10 @@ impl App {
             crate::tasks::run(self, ctx, id);
             return;
         }
+        if crate::file_finder::handles(id) {
+            crate::file_finder::run(self, ctx, id);
+            return;
+        }
         if crate::pdf_view::handles(id) {
             crate::pdf_view::run(self, ctx, id);
             return;
@@ -234,6 +239,10 @@ impl App {
         }
         if crate::compare::handles(id) {
             crate::compare::run(self, ctx, id);
+            return;
+        }
+        if crate::navigation::handles(id) {
+            crate::navigation::run(self, ctx, id);
             return;
         }
         if crate::breadcrumbs::handles(id) {
@@ -275,7 +284,7 @@ impl App {
             self.run_macro(ctx, index, crate::macros::Times::Count(1));
             return;
         }
-        let tab_width = crate::lang_prefs::active_indent(self).size;
+        let tab_width = crate::lang_prefs::active_tab_width(self);
         let active = self.active;
         let mut edited = true;
         match id {
@@ -284,7 +293,7 @@ impl App {
             IDM_FILE_OPEN => crate::platform::open_dialog(self),
             IDM_FILE_RELOAD => {
                 if let Some(path) = self.tab().doc.path.clone() {
-                    match Document::load(&path) {
+                    match crate::editorconfig::load(self, &path) {
                         Ok(doc) => {
                             let tab = self.tab();
                             let caret = tab.doc.sel.caret;
@@ -628,9 +637,9 @@ impl App {
                 self.tab().view.reveal_caret = true;
             }
             IDM_VIEW_WRAP_SYMBOL => self.settings.wrap_symbol = !self.settings.wrap_symbol,
-            IDM_VIEW_ZOOMIN => self.settings.font_size = (self.settings.font_size + 1.0).min(60.0),
-            IDM_VIEW_ZOOMOUT => self.settings.font_size = (self.settings.font_size - 1.0).max(5.0),
-            IDM_VIEW_ZOOMRESTORE => self.settings.font_size = DEFAULT_FONT_SIZE,
+            IDM_VIEW_ZOOMIN => self.zoom_by(1.0),
+            IDM_VIEW_ZOOMOUT => self.zoom_by(-1.0),
+            IDM_VIEW_ZOOMRESTORE => self.zoom_by(0.0),
             IDC_NEXT_DOC | IDC_PREV_DOC => crate::switcher::step(self, id == IDC_NEXT_DOC),
             IDM_VIEW_TAB_NEXT => {
                 let n = (active + 1) % self.tabs.len();
@@ -750,7 +759,7 @@ impl App {
             }
             IDM_FILE_OPENFOLDERASWORKSPACE => {
                 if let Some(dir) = crate::platform::pick_folder() {
-                    self.panels.add_folder(dir);
+                    crate::file_finder::add_folder(self, dir);
                 }
                 edited = false;
             }
@@ -763,7 +772,7 @@ impl App {
                     .and_then(|p| p.parent())
                     .map(|p| p.to_path_buf());
                 if let Some(dir) = dir {
-                    self.panels.add_folder(dir);
+                    crate::file_finder::add_folder(self, dir);
                 }
                 edited = false;
             }

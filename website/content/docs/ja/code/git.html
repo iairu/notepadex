@@ -11,6 +11,7 @@ description: NotepadEX で git を使う: 余白部の変更行、ステータ�
 <li>最後のコミット以降に追加された行は余白部に緑、変更された行は青でマークされ、行が削除された場所には赤いマークが表示されます。</li>
 <li><b>Git &gt; Next Change</b> と <b>Previous Change</b> で変更箇所の間を移動します。</li>
 <li>ステータスバーにはブランチが表示されます。</li>
+<li><b>インラインの blame</b>: キャレットのある行の末尾の後ろに、薄い色で、最後に変更した人、どれくらい前か、コミットの要約（“Ada, 3 days ago • Fix the parser”）を表示します。ポイントするとコミット ID、作者のメールアドレス、日時が出ます。変更してまだコミットしていない行は “You, uncommitted changes” と表示されます。<b>表示 &gt; Git &gt; Inline Blame</b> でオフにできます。</li>
 <li>フォルダーをワークスペースとして開くパネルでは、ファイルが git のステータスに応じて色分けされます。</li>
 </ul>
 
@@ -20,7 +21,20 @@ description: NotepadEX で git を使う: 余白部の変更行、ステータ�
 <li>上部には、ブランチ名とともに <b>Pull</b>、<b>Push</b>、<b>Fetch</b> があります。</li>
 <li><b>Changes</b>: 変更されたファイル。M（変更）、A（追加）、D（削除）、R（名前変更）のマークが付きます。1 つずつ <b>Stage</b> するか、<b>Stage all</b> ですべてステージします。ファイルをクリックすると開きます。</li>
 <li><b>Staged Changes</b>: 次のコミットに含まれる内容。1 つずつ <b>Unstage</b> するか、<b>Unstage all</b> ですべて取り消します。</li>
+<li>ファイルの前の矢印をクリックすると、変更が 1 つずつ（ハンク）表示されます。<b>+ Stage</b> でその変更だけをステージし、Staged Changes では <b>− Unstage</b> で戻せるので、ファイルの変更の一部だけをコミットできます。変更の行番号をクリックするとそこへ移動します。</li>
 <li>メッセージを入力して <b>Commit</b> をクリックするとステージ済みの変更をコミットします。<b>Commit All</b> は、新しいファイルも含めてすべての変更をステージしてからコミットします。</li>
+</ul>
+
+<h2>ブランチ</h2>
+<p>Git パネル上部のブランチ名をクリックするか、<b>表示 &gt; Git &gt; Switch Branch…</b> を使うと、ブランチの選択が開きます。ローカルブランチが最近変更された順に、続いてリモートブランチが並びます。入力して絞り込み、ブランチをクリック（または Enter）すると切り替わります。リモートブランチは、それを追跡するローカルブランチとしてチェックアウトされます。ブランチを作るには名前を入力して <b>Create branch</b> をクリックします。現在のコミットから始まり、そのままチェックアウトされます。切り替えで変更が上書きされる場合、git は拒否し、パネルに理由が表示されます。</p>
+
+<h2>マージ競合</h2>
+<p>merge、rebase、cherry-pick、revert が競合で止まると、Git パネルがそれを示し、ファイルを <b>Merge Conflicts</b> に一覧し、<b>Continue</b> と <b>Abort</b> を表示します。ファイルを開いて解決します:</p>
+<ul>
+<li>競合は色分けされます。現在の変更は緑、取り込む変更は青、共通の基点（diff3 形式の場合）は灰色です。</li>
+<li><code>&lt;&lt;&lt;&lt;&lt;&lt;&lt;</code> の行の後ろにある <b>Accept Current</b>、<b>Accept Incoming</b>、<b>Accept Both</b>、<b>Accept Neither</b> をクリックします。元に戻すと競合が戻ります。</li>
+<li><b>表示 &gt; Git</b> には <b>Next Conflict</b>、<b>Previous Conflict</b> と、キャレット位置の競合に対する 3 つの Accept コマンドもあり、ショートカットを割り当てられます。</li>
+<li>ファイルを保存し、パネルでその横の <b>✓</b>（または <b>Mark File as Resolved</b>）をクリックしてステージします。競合がなくなったら <b>Continue</b> でマージを完了します。</li>
 </ul>
 
 <h2>1 つのファイルの履歴</h2>
@@ -32,6 +46,7 @@ description: NotepadEX で git を使う: 余白部の変更行、ステータ�
 <tr><td>Blame of Current File</td><td>各行を最後に変更したのが誰か、いつかを表示します</td></tr>
 <tr><td>History of Current File</td><td>ファイルを変更したコミットを表示します</td></tr>
 <tr><td>Stage / Unstage Current File</td><td>パネルを開かずにステージ / ステージ解除します</td></tr>
+<tr><td>Stage / Unstage Change at Caret</td><td>キャレットのある変更だけ（先にファイルを保存してください）</td></tr>
 <tr><td>Refresh</td><td>リポジトリを読み込み直します</td></tr>
 </tbody>
 </table>
@@ -52,4 +67,4 @@ description: NotepadEX で git を使う: 余白部の変更行、ステータ�
 <p>Web アプリには git はありません。</p>
 </div><!-- /panel -->
 </div><!-- /os -->
-<p>プルとプッシュには、コマンドラインと同じく git 自身の認証情報が使われます。ブランチ、マージ、リベースはまだ NotepadEX にはありません。これらには<a href="/docs/code/terminal/">ターミナル</a>を使ってください。</p>
+<p>プルとプッシュは、コマンドラインと同じく git 自身の資格情報を使います。merge や rebase は<a href="/docs/code/terminal/">ターミナル</a>で始めてください。完了までは NotepadEX が手伝います。</p>

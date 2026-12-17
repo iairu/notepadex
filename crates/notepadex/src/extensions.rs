@@ -686,14 +686,13 @@ pub fn show(app: &mut App, ctx: &egui::Context) {
     }
     let mut open = true;
     let mut command = None;
-    egui::Window::new("Extensions Manager")
-        .open(&mut open)
-        .collapsible(false)
-        .resizable(false)
-        .default_width(560.0)
-        .pivot(egui::Align2::CENTER_CENTER)
-        .default_pos(ctx.content_rect().center())
-        .show(ctx, |ui| {
+    crate::os_window::simple(
+        ctx,
+        "extensions-manager",
+        "Extensions Manager",
+        560.0,
+        &mut open,
+        |ui| {
             ui.set_width(560.0);
             ui.horizontal(|ui| {
                 let ext = &mut app.extensions;
@@ -780,7 +779,8 @@ pub fn show(app: &mut App, ctx: &egui::Context) {
                 .small()
                 .color(Color32::GRAY),
             );
-        });
+        },
+    );
     if !open {
         app.extensions.window_open = false;
     }

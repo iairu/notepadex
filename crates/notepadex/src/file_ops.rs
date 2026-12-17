@@ -148,187 +148,11 @@ fn rename(app: &mut App, ctx: &egui::Context) {
 
 // ----- sessions ----------------------------------------------------------
 
-fn xml_escape(s: &str) -> String {
-    s.replace('&', "&amp;")
-        .replace('"', "&quot;")
-        .replace('<', "&lt;")
-        .replace('>', "&gt;")
-}
-
-#[cfg_attr(target_arch = "wasm32", allow(dead_code))]
-fn xml_unescape(s: &str) -> String {
-    s.replace("&quot;", "\"")
-        .replace("&lt;", "<")
-        .replace("&gt;", ">")
-        .replace("&apos;", "'")
-        .replace("&amp;", "&")
-}
-
-/// Notepad++'s `session.xml` for the open documents that have files.
-pub fn session_xml(app: &App) -> String {
-    let mut out = String::from(
-        "<?xml version=\"1.0\" encoding=\"UTF-8\" ?>\n<NotepadPlus>\n    <Session activeView=\"0\">\n",
-    );
-    let files: Vec<&crate::app::Tab> = app.tabs.iter().filter(|t| t.doc.path.is_some()).collect();
-    let active = files
-        .iter()
-        .position(|t| std::ptr::eq(*t, &app.tabs[app.active.min(app.tabs.len() - 1)]))
-        .unwrap_or(0);
-    out.push_str(&format!("        <mainView activeIndex=\"{active}\">\n"));
-    for t in files {
-        let doc = &t.doc;
-        let lang =
-            crate::lsp::language_of(app, app.tabs.iter().position(|x| x.id == t.id).unwrap_or(0));
-        let encoding = match doc.encoding {
-            nex_core::Encoding::Utf8Bom => 4,
-            nex_core::Encoding::Utf16BeBom => 2,
-            nex_core::Encoding::Utf16LeBom => 3,
-            nex_core::Encoding::Utf8 => -1,
-            _ => -1,
-        };
-        let caret_line = doc.line_of(doc.sel.caret);
-        out.push_str(&format!(
-            "            <File firstVisibleLine=\"{}\" xOffset=\"0\" scrollWidth=\"1\" startPos=\"{}\" endPos=\"{}\" selMode=\"0\" offset=\"0\" wrapCount=\"1\" lang=\"{}\" encoding=\"{encoding}\" userReadOnly=\"{}\" filename=\"{}\" backupFilePath=\"\" originalFileLastModifTimestamp=\"0\" originalFileLastModifTimestampHigh=\"0\" tabColourId=\"{}\" tabPinned=\"{}\" mapFirstVisibleDisplayLine=\"-1\" mapFirstVisibleDocLine=\"-1\" mapLastVisibleDocLine=\"-1\" mapNbLine=\"-1\" mapHigherPos=\"-1\" mapWidth=\"-1\" mapHeight=\"-1\" mapKByteInDoc=\"512\" mapWrapIndentMode=\"-1\" mapIsWrap=\"no\">\n",
-            t.view.visible_lines.0.min(caret_line),
-            doc.sel.anchor,
-            doc.sel.caret,
-            xml_escape(lang.short_name),
-            if t.view.read_only { "yes" } else { "no" },
-            xml_escape(&doc.path.as_ref().unwrap().display().to_string()),
-            t.colour.map_or(-1, |c| c as i32),
-            if t.pinned { "yes" } else { "no" },
-        ));
-        for line in doc.bookmarks() {
-            out.push_str(&format!("                <Mark line=\"{line}\" />\n"));
-        }
-        out.push_str("            </File>\n");
-    }
-    out.push_str("        </mainView>\n        <subView activeIndex=\"0\" />\n    </Session>\n</NotepadPlus>\n");
-    out
-}
-
-/// One `<File>` of a `session.xml`.
-#[derive(Debug, Default, PartialEq)]
-#[cfg_attr(target_arch = "wasm32", allow(dead_code))]
-pub struct SessionFile {
-    pub path: String,
-    pub caret: Option<(usize, usize)>,
-    pub marks: Vec<usize>,
-    pub pinned: bool,
-    pub colour: Option<u8>,
-    pub read_only: bool,
-}
-
-#[cfg_attr(target_arch = "wasm32", allow(dead_code))]
-fn attr(tag: &str, name: &str) -> Option<String> {
-    let key = format!(" {name}=\"");
-    let i = tag.find(&key)? + key.len();
-    let j = tag[i..].find('"')? + i;
-    Some(xml_unescape(&tag[i..j]))
-}
-
-/// The files of a `session.xml` (main view, then sub view).
-#[cfg_attr(target_arch = "wasm32", allow(dead_code))]
-pub fn parse_session(xml: &str) -> Vec<SessionFile> {
-    let mut out = Vec::new();
-    let mut rest = xml;
-    while let Some(i) = rest.find("<File ") {
-        let after = &rest[i..];
-        let end = after.find('>').unwrap_or(after.len());
-        let tag = &after[..end];
-        let self_closing = tag.ends_with('/');
-        let body_end = if self_closing {
-            end
-        } else {
-            after.find("</File>").unwrap_or(end)
-        };
-        let body = &after[end.min(body_end)..body_end];
-        if let Some(path) = attr(tag, "filename") {
-            let num = |n: &str| attr(tag, n).and_then(|v| v.parse::<usize>().ok());
-            let mut marks = Vec::new();
-            let mut b = body;
-            while let Some(k) = b.find("<Mark ") {
-                let m = &b[k..];
-                let e = m.find('>').unwrap_or(m.len());
-                if let Some(l) = attr(&m[..e], "line").and_then(|v| v.parse().ok()) {
-                    marks.push(l);
-                }
-                b = &m[e..];
-            }
-            out.push(SessionFile {
-                path,
-                caret: num("startPos").zip(num("endPos")),
-                marks,
-                pinned: attr(tag, "tabPinned").as_deref() == Some("yes"),
-                colour: attr(tag, "tabColourId")
-                    .and_then(|v| v.parse::<i32>().ok())
-                    .filter(|v| (0..5).contains(v))
-                    .map(|v| v as u8),
-                read_only: attr(tag, "userReadOnly").as_deref() == Some("yes"),
-            });
-        }
-        rest = &after[body_end.max(1)..];
-    }
-    out
-}
-
-/// Opens the files of a session.
+/// Opens the files of a Notepad++ `session.xml` with their state (see
+/// [`crate::session::load_npp_xml`]): how many documents opened.
 #[cfg_attr(target_arch = "wasm32", allow(dead_code))]
 pub fn open_session(app: &mut App, xml: &str) -> usize {
-    let mut opened = 0;
-    for f in parse_session(xml) {
-        // a file on a network share asks first (Network Path Warning)
-        match crate::netpath::verdict(&f.path, false) {
-            crate::netpath::Verdict::Load => {}
-            crate::netpath::Verdict::Skip => continue,
-            crate::netpath::Verdict::Ask => {
-                let path = f.path.clone();
-                crate::netpath::ask(
-                    &path,
-                    crate::netpath::Origin::Session,
-                    move |app, _, load| {
-                        if load {
-                            open_session_file(app, f);
-                        }
-                    },
-                );
-                opened += 1;
-                continue;
-            }
-        }
-        if open_session_file(app, f) {
-            opened += 1;
-        }
-    }
-    opened
-}
-
-/// Opens one file of a session with its caret, bookmarks, colour,
-/// read-only state and pin.
-fn open_session_file(app: &mut App, f: SessionFile) -> bool {
-    let path = std::path::PathBuf::from(&f.path);
-    if !path.exists() {
-        return false;
-    }
-    app.open_path(&path);
-    let i = app.active;
-    let tab = &mut app.tabs[i];
-    if let Some((a, c)) = f.caret {
-        let len = tab.doc.len_chars();
-        tab.doc.select(a.min(len), c.min(len));
-        tab.view.reveal_caret = true;
-    }
-    for line in f.marks {
-        if !tab.doc.has_bookmark(line) {
-            tab.doc.toggle_bookmark(line);
-        }
-    }
-    tab.colour = f.colour;
-    tab.view.read_only |= f.read_only;
-    if f.pinned && !tab.pinned {
-        toggle_pin(app, i);
-    }
-    true
+    crate::session::load_npp_xml(app, xml).unwrap_or(0)
 }
 
 #[cfg(not(target_arch = "wasm32"))]
@@ -343,7 +167,7 @@ fn load_session(app: &mut App) {
     };
     match std::fs::read_to_string(&path) {
         Ok(xml) => {
-            if open_session(app, &xml) == 0 && parse_session(&xml).is_empty() {
+            if crate::session::load_npp_xml(app, &xml).is_none() {
                 app.dialogs.message(
                     "Could not load session",
                     format!(
@@ -366,7 +190,7 @@ fn load_session(app: &mut App) {
 }
 
 fn save_session(app: &mut App, ctx: &egui::Context) {
-    let xml = session_xml(app);
+    let xml = crate::session::to_npp_xml(app);
     #[cfg(not(target_arch = "wasm32"))]
     {
         let _ = ctx;
@@ -497,29 +321,5 @@ pub fn show(app: &mut App, ctx: &egui::Context) {
                 None => app.ask = Some(Ask::Delete { tab }),
             }
         }
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn reads_sessions() {
-        let xml = r#"<NotepadPlus><Session activeView="0"><mainView activeIndex="0">
-            <File firstVisibleLine="0" startPos="3" endPos="5" filename="C:\a &amp; b.txt" tabColourId="2" tabPinned="yes">
-                <Mark line="4" />
-            </File>
-            <File filename="/tmp/x.rs" userReadOnly="yes" />
-        </mainView><subView activeIndex="0" /></Session></NotepadPlus>"#;
-        let files = parse_session(xml);
-        assert_eq!(files.len(), 2);
-        assert_eq!(files[0].path, "C:\\a & b.txt");
-        assert_eq!(files[0].caret, Some((3, 5)));
-        assert_eq!(files[0].marks, vec![4]);
-        assert_eq!(files[0].colour, Some(2));
-        assert!(files[0].pinned);
-        assert!(files[1].read_only);
-        assert_eq!(files[1].path, "/tmp/x.rs");
     }
 }

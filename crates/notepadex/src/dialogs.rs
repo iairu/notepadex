@@ -791,7 +791,7 @@ fn show_find(app: &mut App, ctx: &egui::Context) {
         find_next(app, ctx, false);
         app.dialogs.find.focus = Some("IDFINDWHAT".to_string());
     }
-    if ctx.input(|i| i.key_pressed(egui::Key::Escape)) {
+    if events.escape {
         open = false;
     }
     match events.clicked.as_deref() {
@@ -870,9 +870,7 @@ fn show_goto(app: &mut App, ctx: &egui::Context) {
             open = false;
         }
     }
-    if events.clicked.as_deref() == Some("IDCANCEL")
-        || ctx.input(|i| i.key_pressed(egui::Key::Escape))
-    {
+    if events.clicked.as_deref() == Some("IDCANCEL") || events.escape {
         open = false;
     }
     if !open {
@@ -1142,8 +1140,12 @@ fn show_generic(app: &mut App, ctx: &egui::Context) {
                 dlg.caption.clone()
             }
         });
-        let events =
+        let mut events =
             dialog::show_window(ctx, dlg, &title, &mut open, &mut state, &visible, |_, _| {});
+        // Escape in the dialog's own window is Cancel, as in Notepad++
+        if events.escape && events.clicked.is_none() && crate::os_window::native(ctx) {
+            events.clicked = Some("IDCANCEL".to_string());
+        }
         let handled = crate::dialog_ops::handle(app, ctx, &name, &mut state, &events);
         if !handled
             && matches!(
@@ -1339,21 +1341,47 @@ fn show_message(app: &mut App, ctx: &egui::Context) {
         return;
     };
     let mut close = false;
-    egui::Modal::new(egui::Id::unique("message_box")).show(ctx, |ui| {
+    let native = crate::os_window::native(ctx);
+    let body = |ui: &mut egui::Ui, close: &mut bool| {
         ui.set_min_width(300.0);
-        ui.heading(title);
-        ui.add_space(8.0);
-        ui.label(text);
+        if !native {
+            ui.heading(&title);
+            ui.add_space(8.0);
+        }
+        ui.label(&text);
         ui.add_space(12.0);
         ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
             if ui
                 .add_sized([75.0, 22.0], egui::Button::new("OK"))
                 .clicked()
             {
+                *close = true;
+            }
+        });
+    };
+    if native {
+        // a message box: modal, in a window of its own with the title
+        let style = ctx.global_style();
+        let frame = egui::Frame::central_panel(&style)
+            .fill(style.visuals.window_fill)
+            .inner_margin(14);
+        let mut spec =
+            crate::os_window::Spec::new("message-box", title.clone(), egui::vec2(340.0, 90.0));
+        spec.modal = true;
+        spec.auto_height = true;
+        let mut open = true;
+        let (_, shown) = crate::os_window::show(ctx, spec, &mut open, frame, |ui| {
+            ui.set_width(340.0);
+            body(ui, &mut close);
+            // Enter is OK, as in a Windows message box
+            if ui.input(|i| i.key_pressed(egui::Key::Enter)) {
                 close = true;
             }
         });
-    });
+        close |= !open || shown.escape;
+    } else {
+        egui::Modal::new(egui::Id::unique("message_box")).show(ctx, |ui| body(ui, &mut close));
+    }
     if close {
         app.dialogs.message = None;
     }
@@ -1386,9 +1414,7 @@ fn show_run_macro(app: &mut App, ctx: &egui::Context) {
         open = false;
         app.run_macro(ctx, index, times);
     }
-    if events.clicked.as_deref() == Some("IDCANCEL")
-        || ctx.input(|i| i.key_pressed(egui::Key::Escape))
-    {
+    if events.clicked.as_deref() == Some("IDCANCEL") || events.escape {
         open = false;
     }
     if !open {
@@ -1446,9 +1472,7 @@ fn show_save_macro(app: &mut App, ctx: &egui::Context) {
             open = false;
         }
     }
-    if events.clicked.as_deref() == Some("IDCANCEL")
-        || ctx.input(|i| i.key_pressed(egui::Key::Escape))
-    {
+    if events.clicked.as_deref() == Some("IDCANCEL") || events.escape {
         open = false;
     }
     if !open {
@@ -1508,7 +1532,7 @@ fn show_column_editor(app: &mut App, ctx: &egui::Context) {
     if events.clicked.as_deref() == Some("IDOK") || events.submitted.is_some() {
         match column_insert(&app.dialogs.column_editor) {
             Ok(what) => {
-                let tab_width = crate::lang_prefs::active_indent(app).size.max(1);
+                let tab_width = crate::lang_prefs::active_tab_width(app).max(1);
                 let tab = app.tab();
                 if tab.view.read_only {
                     app.notify(ctx, "The document is read-only");
@@ -1527,9 +1551,7 @@ fn show_column_editor(app: &mut App, ctx: &egui::Context) {
             }
         }
     }
-    if events.clicked.as_deref() == Some("IDCANCEL")
-        || ctx.input(|i| i.key_pressed(egui::Key::Escape))
-    {
+    if events.clicked.as_deref() == Some("IDCANCEL") || events.escape {
         open = false;
     }
     if !open {

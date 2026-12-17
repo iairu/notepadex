@@ -623,19 +623,31 @@ pub fn split(lines: &[String], width: usize) -> Vec<String> {
     for line in lines {
         let mut rest: &str = line;
         loop {
-            if rest.chars().count() <= width {
+            // wide (CJK) characters take two columns, as on screen
+            let cols = |t: &str| t.chars().map(crate::editor::char_cols).sum::<usize>();
+            if cols(rest) <= width {
                 out.push(rest.to_string());
                 break;
             }
-            // the last space within the width
+            // the last space within the width, or the last place between
+            // two characters of a wide script (they are written without
+            // spaces, and Scintilla breaks between them)
             let mut cut = None;
-            for (n, (i, c)) in rest.char_indices().enumerate() {
-                if n > width {
+            let mut col = 0;
+            let mut prev: Option<char> = None;
+            for (i, c) in rest.char_indices() {
+                if col > width {
                     break;
                 }
-                if c == ' ' && n > 0 {
-                    cut = Some(i);
+                let w = crate::editor::char_cols(c);
+                let wide = |c: char| crate::editor::char_cols(c) > 1;
+                match prev {
+                    Some(_) if c == ' ' => cut = Some(i),
+                    Some(p) if p != ' ' && (wide(c) || wide(p)) => cut = Some(i),
+                    _ => {}
                 }
+                prev = Some(c);
+                col += w;
             }
             match cut {
                 Some(i) => {
@@ -994,6 +1006,9 @@ mod tests {
         assert_eq!(spaces_to_tabs("        x  y", 4, true), "\t\tx  y");
         assert_eq!(spaces_to_tabs("ab      x", 4, false), "ab\t\tx");
         assert_eq!(split(&v(&["aa bb cc"]), 5), v(&["aa bb", "cc"]));
+        // wide characters take two columns and break between them
+        assert_eq!(split(&v(&["日本語の文"]), 4), v(&["日本", "語の", "文"]));
+        assert_eq!(split(&v(&["日本 語"]), 5), v(&["日本", "語"]));
     }
 
     #[test]
