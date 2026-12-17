@@ -134,7 +134,6 @@ fn civil_from_days(z: i64) -> (i64, u32, u32) {
     (yoe + era * 400 + i64::from(m <= 2), m, d)
 }
 
-/// Current date and time (UTC until local time zones are wired in).
 /// "16:24 10/26/1985" becomes "10/26/1985 16:24": the date first.
 pub fn reverse_date_time(text: &str) -> String {
     match text.split_once(' ') {
@@ -143,6 +142,8 @@ pub fn reverse_date_time(text: &str) -> String {
     }
 }
 
+/// Edit > Insert > Date Time (short / long): the local date and time, as
+/// Notepad++ takes it from `GetLocalTime`.
 pub fn date_time(long: bool) -> String {
     let secs = crate::platform::clock_secs();
     let days = secs.div_euclid(86_400);

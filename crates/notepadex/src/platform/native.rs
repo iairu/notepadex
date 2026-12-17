@@ -546,38 +546,72 @@ pub fn move_to_trash(path: &std::path::Path) -> std::io::Result<()> {
     }
 }
 
-/// The local time zone's offset from UTC in seconds, as the system has it.
+/// The local time zone's offset from UTC in seconds, as the system has it
+/// now (daylight saving time included).
 pub fn utc_offset_secs() -> i64 {
-    static OFFSET: std::sync::OnceLock<i64> = std::sync::OnceLock::new();
-    *OFFSET.get_or_init(|| {
-        if cfg!(target_os = "windows") {
-            std::process::Command::new("powershell")
-                .args([
-                    "-NoProfile",
-                    "-Command",
-                    "[int][System.TimeZoneInfo]::Local.GetUtcOffset([DateTime]::Now).TotalSeconds",
-                ])
-                .output()
-                .ok()
-                .and_then(|o| String::from_utf8_lossy(&o.stdout).trim().parse().ok())
-                .unwrap_or(0)
-        } else {
-            // "+0100"
-            std::process::Command::new("date")
-                .arg("+%z")
-                .output()
-                .ok()
-                .and_then(|o| {
-                    let s = String::from_utf8_lossy(&o.stdout).trim().to_string();
-                    let sign = if s.starts_with('-') { -1 } else { 1 };
-                    let digits = s.trim_start_matches(['+', '-']);
-                    let h: i64 = digits.get(0..2)?.parse().ok()?;
-                    let m: i64 = digits.get(2..4)?.parse().ok()?;
-                    Some(sign * (h * 3600 + m * 60))
-                })
-                .unwrap_or(0)
+    #[cfg(windows)]
+    {
+        windows_utc_offset_secs()
+    }
+    #[cfg(not(windows))]
+    {
+        unix_utc_offset_secs()
+    }
+}
+
+/// `GetTimeZoneInformation`: the bias of the time zone, plus the daylight
+/// or standard bias in force. Asked each time, so that a change of daylight
+/// saving time or of the time zone shows at once, as `GetLocalTime` does
+/// for Notepad++.
+#[cfg(windows)]
+fn windows_utc_offset_secs() -> i64 {
+    use windows_sys::Win32::System::Time::{GetTimeZoneInformation, TIME_ZONE_INFORMATION};
+    const TIME_ZONE_ID_STANDARD: u32 = 1;
+    const TIME_ZONE_ID_DAYLIGHT: u32 = 2;
+    // SAFETY: a plain C struct that the call fills in.
+    let mut tzi: TIME_ZONE_INFORMATION = unsafe { std::mem::zeroed() };
+    let kind = unsafe { GetTimeZoneInformation(&mut tzi) };
+    let bias = match kind {
+        TIME_ZONE_ID_STANDARD => tzi.Bias + tzi.StandardBias,
+        TIME_ZONE_ID_DAYLIGHT => tzi.Bias + tzi.DaylightBias,
+        // TIME_ZONE_ID_UNKNOWN: no daylight saving time
+        0 => tzi.Bias,
+        _ => return 0,
+    };
+    // the bias is UTC minus local time, in minutes
+    -i64::from(bias) * 60
+}
+
+/// `date +%z` ("+0100"), asked again at most once a minute.
+#[cfg(not(windows))]
+fn unix_utc_offset_secs() -> i64 {
+    use std::sync::Mutex;
+    static CACHE: Mutex<Option<(std::time::Instant, i64)>> = Mutex::new(None);
+    let mut cache = CACHE.lock().unwrap_or_else(|e| e.into_inner());
+    if let Some((at, offset)) = *cache {
+        if at.elapsed() < std::time::Duration::from_secs(60) {
+            return offset;
         }
-    })
+    }
+    let offset = std::process::Command::new("date")
+        .arg("+%z")
+        .output()
+        .ok()
+        .and_then(|o| parse_utc_offset(&String::from_utf8_lossy(&o.stdout)))
+        .unwrap_or(0);
+    *cache = Some((std::time::Instant::now(), offset));
+    offset
+}
+
+/// "+0100" / "-0530" in seconds.
+#[cfg_attr(windows, allow(dead_code))]
+fn parse_utc_offset(s: &str) -> Option<i64> {
+    let s = s.trim();
+    let sign = if s.starts_with('-') { -1 } else { 1 };
+    let digits = s.trim_start_matches(['+', '-']);
+    let h: i64 = digits.get(0..2)?.parse().ok()?;
+    let m: i64 = digits.get(2..4)?.parse().ok()?;
+    Some(sign * (h * 3600 + m * 60))
 }
 
 thread_local! {
@@ -820,6 +854,14 @@ fn linux_associate(ext: &str, register: bool) -> Result<(), String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn utc_offsets_parse() {
+        assert_eq!(parse_utc_offset("+0100\n"), Some(3600));
+        assert_eq!(parse_utc_offset("-0530"), Some(-(5 * 3600 + 30 * 60)));
+        assert_eq!(parse_utc_offset("+0000"), Some(0));
+        assert_eq!(parse_utc_offset(""), None);
+    }
 
     #[test]
     fn diff_takes_two_files_and_keeps_the_window_its_own() {

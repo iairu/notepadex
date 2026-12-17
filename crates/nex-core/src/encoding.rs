@@ -68,6 +68,9 @@ pub const CHARACTER_SETS: &[(&str, u16, &str)] = &[
     ("IDM_FORMAT_DOS_437", 437, "OEM-US : CP437"),
     ("IDM_FORMAT_WIN_1252", 1252, "Windows-1252"),
     ("IDM_FORMAT_WIN_1258", 1258, "Windows-1258"),
+    // Last, so that indexes saved for the list above keep their meaning.
+    // Notepad++ has this entry commented out (Windows cannot convert it).
+    ("IDM_FORMAT_ISO_8859_10", 28600, "ISO 8859-10"),
 ];
 
 /// encoding_rs's encoding for a code page, where it has one.
@@ -101,6 +104,7 @@ fn codec(cp: u16) -> Option<&'static encoding_rs::Encoding> {
         28599 | 1254 => WINDOWS_1254,
         28591 | 1252 => WINDOWS_1252,
         28605 => ISO_8859_15,
+        28600 => ISO_8859_10,
         1258 => WINDOWS_1258,
         _ => return None,
     })
@@ -340,6 +344,14 @@ pub fn detect_eol(text: &str) -> Option<Eol> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn iso_8859_10_is_nordic() {
+        // 0xA1 Ą, 0xBD ― (horizontal bar), 0xBF ŋ, 0xF0 ð
+        assert_eq!(decode_code_page(&[0xA1, 0xBD, 0xBF, 0xF0], 28600), "Ą―ŋð");
+        assert_eq!(encode_code_page("Ą―ŋð", 28600), [0xA1, 0xBD, 0xBF, 0xF0]);
+        assert_eq!(Encoding::CodePage(28600).display_name(), "ISO 8859-10");
+    }
 
     #[test]
     fn round_trips() {

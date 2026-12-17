@@ -75,6 +75,28 @@ pub fn closed(app: &mut App, name: &str) {
     if name == crate::netpath::DIALOG {
         crate::netpath::closed();
     }
+    if name == crate::app::SAVE_OR_NOT && !app.close_queue.is_empty() {
+        // the title bar's close button: Cancel
+        app.save_or_not_answer
+            .get_or_insert(crate::app::SaveOrNot::Cancel);
+    }
+}
+
+/// The buttons of the Save box for several files: Yes, No, Cancel,
+/// Yes to all (`IDRETRY`) and No to all (`IDIGNORE`), as Notepad++ has them.
+fn save_or_not(app: &mut App, events: &DialogEvents) -> bool {
+    use crate::app::SaveOrNot;
+    let answer = match events.clicked.as_deref() {
+        Some("IDYES") => SaveOrNot::Yes,
+        Some("IDNO") => SaveOrNot::No,
+        Some("IDCANCEL") => SaveOrNot::Cancel,
+        Some("IDRETRY") => SaveOrNot::YesToAll,
+        Some("IDIGNORE") => SaveOrNot::NoToAll,
+        _ => return false,
+    };
+    app.save_or_not_answer = Some(answer);
+    app.dialogs.close_generic(crate::app::SAVE_OR_NOT);
+    true
 }
 
 /// Handles the events of a template dialog. True when the dialog took care
@@ -101,6 +123,7 @@ pub fn handle(
             crate::udl::handle(app, ctx, name, state, events)
         }
         crate::prefs::SAVE_ALL => crate::prefs::save_all_box(app, events),
+        crate::app::SAVE_OR_NOT => save_or_not(app, events),
         crate::netpath::DIALOG => crate::netpath::handle(app, events),
         crate::find_ops::FIND_IN => crate::find_ops::handle_find_in(app, ctx, state, events),
         DEBUG_INFO => {
