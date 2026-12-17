@@ -18,6 +18,22 @@ use crate::theme::Theme;
 pub const APP_NAME: &str = "NotepadEX";
 pub const DEFAULT_FONT_SIZE: f32 = 13.0;
 
+/// The Save box Notepad++ shows when several unsaved documents close.
+pub const SAVE_OR_NOT: &str = "IDD_DOSAVEORNOTBOX";
+const IDC_DOSAVEORNOTTEXT: i32 = 1761;
+
+/// The answers to "Save file ... ?".
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum SaveOrNot {
+    Yes,
+    No,
+    Cancel,
+    /// "Yes to all" (`IDRETRY`): saves this and every other queued document.
+    YesToAll,
+    /// "No to all" (`IDIGNORE`): discards the changes of the rest as well.
+    NoToAll,
+}
+
 /// Pseudo command range used to activate the n-th open document.
 pub const CMD_ACTIVATE_TAB: i32 = 1_000_000;
 
@@ -240,6 +256,11 @@ pub struct App {
     pub status_message: Option<(String, f64)>,
     /// Documents waiting to be closed (each may ask to be saved first).
     pub close_queue: VecDeque<u64>,
+    /// The button picked in the Save box of several files (Yes, No,
+    /// Cancel, Yes to all, No to all), for [`App::pump_close_queue`].
+    pub save_or_not_answer: Option<SaveOrNot>,
+    /// "Yes to all" / "No to all" was picked for the documents still queued.
+    close_all_answer: Option<SaveOrNot>,
     pub exit_after_close: bool,
     allow_exit: bool,
     title: String,
@@ -1018,6 +1039,8 @@ impl App {
             theme,
             status_message: None,
             close_queue: VecDeque::new(),
+            save_or_not_answer: None,
+            close_all_answer: None,
             exit_after_close: false,
             allow_exit: false,
             title: String::new(),
@@ -1530,6 +1553,8 @@ impl App {
     }
 
     /// Closes queued documents, asking about unsaved changes one by one.
+    /// With several unsaved documents queued, the question is Notepad++'s
+    /// `IDD_DOSAVEORNOTBOX`, which adds "Yes to all" and "No to all".
     fn pump_close_queue(&mut self, ctx: &egui::Context) {
         while let Some(&id) = self.close_queue.front() {
             let Some(i) = self.tabs.iter().position(|t| t.id == id) else {
@@ -1545,38 +1570,65 @@ impl App {
             if self.active != i {
                 self.activate(i);
             }
-            let name = self.tabs[i].full_name();
-            let mut answer = None;
-            egui::Modal::new(egui::Id::unique("save_or_not")).show(ctx, |ui| {
-                ui.set_min_width(300.0);
-                ui.heading("Save");
-                ui.add_space(8.0);
-                ui.label(format!("Save file \"{name}\" ?"));
-                ui.add_space(12.0);
-                ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                    if ui
-                        .add_sized([75.0, 22.0], egui::Button::new("Cancel"))
-                        .clicked()
-                    {
-                        answer = Some(2);
+            let answer = match self.close_all_answer {
+                Some(all) => Some(all),
+                None if self.unsaved_in_close_queue() > 1 => match self.save_or_not_answer.take() {
+                    Some(a) => Some(a),
+                    None => {
+                        if self.dialogs.generic_state(SAVE_OR_NOT).is_none() {
+                            let name = self.tabs[i].full_name();
+                            let text = crate::native_lang::control(
+                                SAVE_OR_NOT,
+                                IDC_DOSAVEORNOTTEXT,
+                                "Save file \"$STR_REPLACE$\" ?",
+                            )
+                            .replace("$STR_REPLACE$", &name);
+                            let s = self.dialogs.open_generic(SAVE_OR_NOT);
+                            *s = crate::dialog::DialogState::default();
+                            s.set_text("IDC_DOSAVEORNOTTEXT", text);
+                        }
+                        return;
                     }
-                    if ui
-                        .add_sized([75.0, 22.0], egui::Button::new("No"))
-                        .clicked()
-                    {
-                        answer = Some(1);
-                    }
-                    if ui
-                        .add_sized([75.0, 22.0], egui::Button::new("Yes"))
-                        .clicked()
-                    {
-                        answer = Some(0);
-                    }
-                });
-            });
+                },
+                None => {
+                    let name = self.tabs[i].full_name();
+                    let mut answer = None;
+                    egui::Modal::new(egui::Id::unique("save_or_not")).show(ctx, |ui| {
+                        ui.set_min_width(300.0);
+                        ui.heading("Save");
+                        ui.add_space(8.0);
+                        ui.label(format!("Save file \"{name}\" ?"));
+                        ui.add_space(12.0);
+                        ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                            if ui
+                                .add_sized([75.0, 22.0], egui::Button::new("Cancel"))
+                                .clicked()
+                            {
+                                answer = Some(SaveOrNot::Cancel);
+                            }
+                            if ui
+                                .add_sized([75.0, 22.0], egui::Button::new("No"))
+                                .clicked()
+                            {
+                                answer = Some(SaveOrNot::No);
+                            }
+                            if ui
+                                .add_sized([75.0, 22.0], egui::Button::new("Yes"))
+                                .clicked()
+                            {
+                                answer = Some(SaveOrNot::Yes);
+                            }
+                        });
+                    });
+                    answer
+                }
+            };
             match answer {
-                Some(0) => {
+                Some(a @ (SaveOrNot::Yes | SaveOrNot::YesToAll)) => {
                     if self.save_tab(i, false) {
+                        if a == SaveOrNot::YesToAll {
+                            self.close_all_answer = Some(SaveOrNot::Yes);
+                        }
                         self.close_queue.pop_front();
                         self.close_tab(id);
                     } else {
@@ -1584,24 +1636,39 @@ impl App {
                         self.exit_after_close = false;
                     }
                 }
-                Some(1) => {
+                Some(a @ (SaveOrNot::No | SaveOrNot::NoToAll)) => {
+                    if a == SaveOrNot::NoToAll {
+                        self.close_all_answer = Some(SaveOrNot::No);
+                    }
                     self.close_queue.pop_front();
                     // discard: drop the tab even though it is dirty
                     let tab_id = self.tabs[i].id;
                     self.close_tab(tab_id);
                 }
-                Some(_) => {
+                Some(SaveOrNot::Cancel) => {
                     self.close_queue.clear();
                     self.exit_after_close = false;
                 }
                 None => return,
             }
         }
+        self.close_all_answer = None;
+        self.save_or_not_answer = None;
+        self.dialogs.close_generic(SAVE_OR_NOT);
         if self.exit_after_close {
             self.exit_after_close = false;
             self.allow_exit = true;
             ctx.send_viewport_cmd(ViewportCommand::Close);
         }
+    }
+
+    /// How many queued documents would ask to be saved.
+    fn unsaved_in_close_queue(&self) -> usize {
+        self.close_queue
+            .iter()
+            .filter_map(|id| self.tabs.iter().position(|t| t.id == *id))
+            .filter(|&i| self.tabs[i].doc.is_dirty() && !crate::views::has_twin(self, i))
+            .count()
     }
 
     /// Saves a document, asking for a file name when it has none or when

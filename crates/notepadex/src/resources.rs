@@ -26,7 +26,12 @@ pub const IDM_SUBMIT_FEEDBACK: i32 = cmd::IDM_ABOUT + 52;
 pub const IDM_TOOL_INTEG_GIST: i32 = cmd::IDM_TOOL + 50;
 pub const IDM_TOOL_INTEG_WEBHOOK: i32 = cmd::IDM_TOOL + 51;
 pub const IDM_TOOL_INTEG_SETTINGS: i32 = cmd::IDM_TOOL + 52;
+/// Encoding > Character sets > Western European > ISO 8859-10 (Nordic).
+/// Notepad++ keeps this entry commented out, at `IDM_FORMAT_ENCODE + 18`,
+/// because Windows has no converter for it; NotepadEX decodes it itself.
+pub const IDM_FORMAT_ISO_8859_10: i32 = cmd::IDM_FORMAT_ENCODE + 18;
 const NOTEPADEX_IDS: &str = concat!(
+    "#define IDM_FORMAT_ISO_8859_10 (IDM_FORMAT_ENCODE + 18)\n",
     "#define IDM_ABOUT_NPP (IDM_ABOUT + 50)\n#define IDM_ABOUT_ZED (IDM_ABOUT + 51)\n",
     "#define IDM_SUBMIT_FEEDBACK (IDM_ABOUT + 52)\n",
     "#define IDM_TOOL_INTEG_GIST (IDM_TOOL + 50)\n",
@@ -310,6 +315,44 @@ fn rebrand(resources: &mut Resources) {
                 );
             }
         }
+        // Encoding > Character sets > Western European > ISO 8859-10, where
+        // Notepad++ has it commented out: after ISO 8859-1
+        let western = menu
+            .items
+            .iter_mut()
+            .find_map(|i| match i {
+                MenuItem::Popup { text, items } if text == "E&ncoding" => Some(items),
+                _ => None,
+            })
+            .and_then(|enc| {
+                enc.iter_mut().find_map(|i| match i {
+                    MenuItem::Popup { text, items } if text == "Character sets" => Some(items),
+                    _ => None,
+                })
+            })
+            .and_then(|sets| {
+                sets.iter_mut().find_map(|i| match i {
+                    MenuItem::Popup { text, items } if text == "Western European" => Some(items),
+                    _ => None,
+                })
+            });
+        if let Some(western) = western {
+            let at = western
+                .iter()
+                .position(
+                    |i| matches!(i, MenuItem::Item { id, .. } if *id == cmd::IDM_FORMAT_ISO_8859_1),
+                )
+                .map_or(0, |p| p + 1);
+            western.insert(
+                at,
+                MenuItem::Item {
+                    text: "ISO 8859-10".into(),
+                    id_name: "IDM_FORMAT_ISO_8859_10".into(),
+                    id: IDM_FORMAT_ISO_8859_10,
+                    flags: Vec::new(),
+                },
+            );
+        }
         // Tools > Integrations (see integrations.rs)
         let tools = menu.items.iter_mut().find_map(|i| match i {
             MenuItem::Popup { text, items } if text == "T&ools" => Some(items),
@@ -540,6 +583,12 @@ mod tests {
         // Submit Feedback follows Support in the ? menu
         let at = |id: i32| texts.iter().position(|(_, i)| *i == id).unwrap();
         assert_eq!(at(IDM_SUBMIT_FEEDBACK), at(cmd::IDM_FORUM) + 1);
+        // ISO 8859-10, commented out in Notepad++, follows ISO 8859-1
+        assert_eq!(find(IDM_FORMAT_ISO_8859_10), "ISO 8859-10");
+        assert_eq!(
+            at(IDM_FORMAT_ISO_8859_10),
+            at(cmd::IDM_FORMAT_ISO_8859_1) + 1
+        );
         // the new commands take no identifier of Notepad++
         assert_eq!(find(IDM_TOOL_INTEG_GIST), "Share as GitHub &Gist");
         for id in [

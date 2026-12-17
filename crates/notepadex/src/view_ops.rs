@@ -543,6 +543,10 @@ mod tests {
         assert_eq!(character_set(IDM_FORMAT_WIN_1251), Some(1251));
         assert_eq!(character_set(IDM_FORMAT_DOS_437), Some(437));
         assert_eq!(character_set(IDM_FILE_NEW), None);
+        assert_eq!(
+            character_set(crate::resources::IDM_FORMAT_ISO_8859_10),
+            Some(28600)
+        );
     }
 
     #[test]
