@@ -220,6 +220,10 @@ impl App {
             crate::tasks::run(self, ctx, id);
             return;
         }
+        if crate::file_finder::handles(id) {
+            crate::file_finder::run(self, ctx, id);
+            return;
+        }
         if crate::pdf_view::handles(id) {
             crate::pdf_view::run(self, ctx, id);
             return;
@@ -755,7 +759,7 @@ impl App {
             }
             IDM_FILE_OPENFOLDERASWORKSPACE => {
                 if let Some(dir) = crate::platform::pick_folder() {
-                    self.panels.add_folder(dir);
+                    crate::file_finder::add_folder(self, dir);
                 }
                 edited = false;
             }
@@ -768,7 +772,7 @@ impl App {
                     .and_then(|p| p.parent())
                     .map(|p| p.to_path_buf());
                 if let Some(dir) = dir {
-                    self.panels.add_folder(dir);
+                    crate::file_finder::add_folder(self, dir);
                 }
                 edited = false;
             }

@@ -64,6 +64,13 @@ Principles:
   tab context menus ("Editor Context Menu: ...", "Tab Context Menu: ..."), the tray icon
   menu, and every Preferences page and control ("Preferences: Page: Group: Setting").
   Picking a setting opens Preferences on its page with the control outlined.
+- Go to File, as in VS Code and Zed: `Ctrl+P` (or File > Go to File...) opens the palette
+  on documents and the files of the Folder as Workspace folders, matched by name or path
+  (`.git`, `node_modules`, `target` and hidden folders are left out). `Ctrl+P` therefore
+  no longer prints while the palette is on; Print keeps it when Title Bar > Command
+  Palette > Disable is checked or another command is given the key.
+- Recent folders: every folder opened as workspace is remembered (15 at most). File >
+  Recent Folders and the palette's `~` mode open one again in place of the workspace.
 - Right-click menus of the editor (default `contextMenu.xml`) and of the tabs.
 - Themes: the light mode and the dark mode tones of Notepad++ (Preferences > Dark Mode)
   colour the whole window, the custom title bar included. NotepadEX starts in dark mode

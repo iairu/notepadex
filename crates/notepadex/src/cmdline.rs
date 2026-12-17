@@ -310,7 +310,7 @@ pub fn startup(
     for f in &files {
         #[cfg(not(target_arch = "wasm32"))]
         if folders_as_workspace && f.is_dir() {
-            app.panels.add_folder(f.clone());
+            crate::file_finder::add_folder(app, f.clone());
             continue;
         }
         let _ = folders_as_workspace;
