@@ -101,6 +101,14 @@ pub struct ViewState {
     pub runnables: Option<std::sync::Arc<std::collections::BTreeSet<usize>>>,
     /// The ▶ of this line was clicked (crate::tasks runs it).
     pub runnable_clicked: Option<usize>,
+    /// Inline blame (crate::git): the line, the text after its end and
+    /// the tooltip of that text.
+    pub git_blame: Option<(usize, String, String)>,
+    /// The merge conflicts of the document (crate::git): their lines are
+    /// coloured, and actions follow each `<<<<<<<` line.
+    pub conflicts: Option<std::sync::Arc<Vec<crate::git::conflicts::Conflict>>>,
+    /// The action of a conflict that was clicked (crate::git applies it).
+    pub conflict_clicked: Option<(usize, crate::git::conflicts::Resolve)>,
 }
 
 /// Mark styles from this one up are a plugin's indicators (style
@@ -1337,6 +1345,7 @@ fn show_editor(
     };
     // Git: the lines changed since the last commit, beside Change History
     let git_marks = view.git.clone();
+    let conflicts = view.conflicts.clone().filter(|c| !c.is_empty());
     let git_w = if git_marks.is_some() { 4.0 } else { 0.0 };
     // Tasks: a ▶ beside the lines that can run (tests, main)
     let run_marks = view.runnables.clone();
@@ -1969,6 +1978,17 @@ fn show_editor(
                     numbered.push((y, line));
                 }
 
+                // merge conflicts: each side and the markers in a colour
+                if let Some(c) = conflicts
+                    .as_ref()
+                    .and_then(|c| crate::git::conflict_colour(c, line))
+                {
+                    painter.rect_filled(
+                        Rect::from_min_max(pos2(clip.left(), y), pos2(clip.right(), y + row_h)),
+                        0.0,
+                        c,
+                    );
+                }
                 if line == caret_line {
                     let band =
                         Rect::from_min_max(pos2(clip.left(), y), pos2(clip.right(), y + row_h));
@@ -2366,6 +2386,82 @@ fn show_editor(
                 &font,
                 k.fg.gamma_multiply(0.45),
             );
+        }
+        // ---- git: inline blame and the actions of merge conflicts ----------
+        if !view.rtl {
+            let small = FontId::new(font.size * 0.9, font.family.clone());
+            let weak = k.fg.gamma_multiply(0.45);
+            let end_of = |line: usize| {
+                let (row, col) = lay.locate(doc, doc.line_end(line), tab);
+                (
+                    row,
+                    origin.x + text_left + (col + 3) as f32 * char_w,
+                    origin.y + row as f32 * row_h,
+                )
+            };
+            if let Some((line, text, tip)) = view.git_blame.clone() {
+                if line < doc.len_lines() {
+                    let (row, mut x, y) = end_of(line);
+                    // after an inlay hint or code lens of the line
+                    if let Some((_, t)) = view.lsp.virtual_text.iter().find(|(l, _)| *l == line) {
+                        x += (t.chars().count() + 2) as f32 * char_w * 0.9;
+                    }
+                    if (first..last).contains(&row) {
+                        let r = painter.text(
+                            pos2(x, y + font.size * 0.05),
+                            Align2::LEFT_TOP,
+                            text,
+                            small.clone(),
+                            weak,
+                        );
+                        ui.interact(r, id.with("git_blame"), egui::Sense::hover())
+                            .on_hover_text(tip);
+                    }
+                }
+            }
+            if let Some(list) = &conflicts {
+                for (i, c) in list.iter().enumerate() {
+                    if c.start >= doc.len_lines() {
+                        continue;
+                    }
+                    let (row, mut x, y) = end_of(c.start);
+                    if !(first..last).contains(&row) {
+                        continue;
+                    }
+                    for (n, how) in crate::git::conflicts::Resolve::ALL.into_iter().enumerate() {
+                        if n > 0 {
+                            let r = painter.text(
+                                pos2(x, y),
+                                Align2::LEFT_TOP,
+                                "|",
+                                small.clone(),
+                                weak,
+                            );
+                            x = r.right() + char_w * 0.6;
+                        }
+                        let r = painter.text(
+                            pos2(x, y + font.size * 0.05),
+                            Align2::LEFT_TOP,
+                            how.label(),
+                            small.clone(),
+                            k.fg.gamma_multiply(0.7),
+                        );
+                        let resp = ui
+                            .interact(r, id.with(("conflict", i, n)), egui::Sense::click())
+                            .on_hover_cursor(egui::CursorIcon::PointingHand);
+                        if resp.hovered() {
+                            painter.line_segment(
+                                [r.left_bottom(), r.right_bottom()],
+                                Stroke::new(1.0, k.fg.gamma_multiply(0.7)),
+                            );
+                        }
+                        if resp.clicked() {
+                            view.conflict_clicked = Some((i, how));
+                        }
+                        x = r.right() + char_w * 0.6;
+                    }
+                }
+            }
         }
         match hover.filter(|p| !in_margin(*p)) {
             Some(p) if ui.input(|i| i.pointer.time_since_last_movement()) > 0.5 => {
