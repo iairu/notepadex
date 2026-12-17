@@ -242,20 +242,10 @@ pub fn dialog_ui(app: &mut App, ctx: &egui::Context) {
     }
     match apply(&edit.action, &edit.text) {
         Ok(open) => {
+            app.panels.watch.invalidate();
             // open documents follow their file
             if let Action::Rename(from) = &edit.action {
-                let to = from.with_file_name(edit.text.trim());
-                for tab in &mut app.tabs {
-                    if let Some(p) = &tab.doc.path {
-                        if let Ok(rest) = p.strip_prefix(from) {
-                            tab.doc.path = Some(if rest.as_os_str().is_empty() {
-                                to.clone()
-                            } else {
-                                to.join(rest)
-                            });
-                        }
-                    }
-                }
+                follow(app, from, &from.with_file_name(edit.text.trim()));
             }
             if let Some(p) = open {
                 app.open_path(&p);
@@ -265,6 +255,138 @@ pub fn dialog_ui(app: &mut App, ctx: &egui::Context) {
             edit.error = Some(e);
             app.panels.fs_edit = Some(edit);
         }
+    }
+}
+
+/// Open documents follow a file (or the files of a folder) moved from
+/// `from` to `to`.
+pub fn follow(app: &mut App, from: &Path, to: &Path) {
+    for tab in &mut app.tabs {
+        if let Some(p) = &tab.doc.path {
+            if let Ok(rest) = p.strip_prefix(from) {
+                tab.doc.path = Some(if rest.as_os_str().is_empty() {
+                    to.to_path_buf()
+                } else {
+                    to.join(rest)
+                });
+            }
+        }
+    }
+}
+
+/// Moves `from` into the folder `to_dir` (copies it, with `copy`), as a
+/// drag and drop in the tree does; returns where it went, or `None` when
+/// it is there already.
+pub fn move_into(from: &Path, to_dir: &Path, copy: bool) -> Result<Option<PathBuf>, String> {
+    let name = from
+        .file_name()
+        .ok_or_else(|| format!("\"{}\" cannot be moved.", from.display()))?;
+    let to = to_dir.join(name);
+    if to == from {
+        if !copy {
+            return Ok(None);
+        }
+    } else if to_dir.starts_with(from) {
+        return Err(format!(
+            "\"{}\" cannot be moved into itself.",
+            file_name(from)
+        ));
+    }
+    if to.exists() || to.symlink_metadata().is_ok() {
+        return Err(format!(
+            "\"{}\" already exists in {}.",
+            name.to_string_lossy(),
+            to_dir.display()
+        ));
+    }
+    if copy {
+        copy_all(from, &to).map_err(|e| e.to_string())?;
+        return Ok(Some(to));
+    }
+    match std::fs::rename(from, &to) {
+        Ok(()) => Ok(Some(to)),
+        // another drive: copied, then the original removed
+        Err(e) if e.kind() == std::io::ErrorKind::CrossesDevices => {
+            if let Err(e) = copy_all(from, &to) {
+                // leave the original whole, and no half copy
+                let _ = remove_all(&to);
+                return Err(e.to_string());
+            }
+            remove_all(from).map_err(|e| e.to_string())?;
+            Ok(Some(to))
+        }
+        Err(e) => Err(e.to_string()),
+    }
+}
+
+/// Copies a file, or a folder and everything in it (links to folders are
+/// made again as links, not followed).
+fn copy_all(from: &Path, to: &Path) -> std::io::Result<()> {
+    let meta = std::fs::symlink_metadata(from)?;
+    if meta.file_type().is_symlink() && from.is_dir() {
+        let target = std::fs::read_link(from)?;
+        #[cfg(unix)]
+        return std::os::unix::fs::symlink(target, to);
+        #[cfg(windows)]
+        return std::os::windows::fs::symlink_dir(target, to);
+        #[cfg(not(any(unix, windows)))]
+        return Err(std::io::Error::other(format!(
+            "{}: a link",
+            target.display()
+        )));
+    }
+    if meta.is_dir() {
+        std::fs::create_dir(to)?;
+        for e in std::fs::read_dir(from)? {
+            let e = e?;
+            copy_all(&e.path(), &to.join(e.file_name()))?;
+        }
+        Ok(())
+    } else {
+        std::fs::copy(from, to).map(|_| ())
+    }
+}
+
+fn remove_all(p: &Path) -> std::io::Result<()> {
+    if std::fs::symlink_metadata(p)?.is_dir() {
+        std::fs::remove_dir_all(p)
+    } else {
+        std::fs::remove_file(p)
+    }
+}
+
+/// What the tree's drag and drop carries: the file or folder dragged.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Dragged(pub PathBuf);
+
+/// A drop in the tree: what, into which folder, and whether to copy.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Drop {
+    pub from: PathBuf,
+    pub to_dir: PathBuf,
+    pub copy: bool,
+}
+
+/// Carries out a drop and says what it did.
+pub fn drop(app: &mut App, ctx: &egui::Context, d: Drop) {
+    match move_into(&d.from, &d.to_dir, d.copy) {
+        Ok(Some(to)) => {
+            if !d.copy {
+                follow(app, &d.from, &to);
+            }
+            app.panels.watch.invalidate();
+            let verb = if d.copy { "Copied" } else { "Moved" };
+            app.notify(
+                ctx,
+                format!(
+                    "{verb} \"{}\" to {}",
+                    file_name(&d.from),
+                    d.to_dir.display()
+                ),
+            );
+        }
+        Ok(None) => {}
+        Err(e) => app.notify(ctx, e),
     }
 }
 
@@ -328,6 +450,42 @@ mod tests {
         assert!(dir.join("empty").is_dir());
         apply(&Action::Rename(dir.join("sub/a.txt")), "b.txt").unwrap();
         assert!(dir.join("sub/b.txt").is_file());
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn moves() {
+        let dir = std::env::temp_dir().join(format!("nex_folder_move_{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(dir.join("src/inner")).unwrap();
+        std::fs::create_dir_all(dir.join("dest")).unwrap();
+        std::fs::write(dir.join("src/inner/a.txt"), "a").unwrap();
+        std::fs::write(dir.join("b.txt"), "b").unwrap();
+        // a file into a folder
+        let to = move_into(&dir.join("b.txt"), &dir.join("dest"), false).unwrap();
+        assert_eq!(to, Some(dir.join("dest/b.txt")));
+        assert!(!dir.join("b.txt").exists());
+        // where it is already: nothing
+        assert_eq!(
+            move_into(&dir.join("dest/b.txt"), &dir.join("dest"), false),
+            Ok(None)
+        );
+        // not into itself, nor over a file of the same name
+        assert!(move_into(&dir.join("src"), &dir.join("src/inner"), false).is_err());
+        std::fs::write(dir.join("src/b.txt"), "other").unwrap();
+        assert!(move_into(&dir.join("dest/b.txt"), &dir.join("src"), false).is_err());
+        // a copy of a folder, with what it holds
+        move_into(&dir.join("src"), &dir.join("dest"), true).unwrap();
+        assert_eq!(
+            std::fs::read_to_string(dir.join("dest/src/inner/a.txt")).unwrap(),
+            "a"
+        );
+        assert!(dir.join("src/inner/a.txt").is_file());
+        // a folder moved
+        std::fs::remove_dir_all(dir.join("dest/src")).unwrap();
+        move_into(&dir.join("src"), &dir.join("dest"), false).unwrap();
+        assert!(dir.join("dest/src/inner/a.txt").is_file());
+        assert!(!dir.join("src").exists());
         let _ = std::fs::remove_dir_all(&dir);
     }
 }
