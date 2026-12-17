@@ -7,7 +7,23 @@ description: NotepadEX 的最新變更：v0.2.9 帶來這份說明文件、Integ
 <p>NotepadEX 進展飛快：幾乎每天都有新版本推出。每個版本的完整說明都在 GitHub 上的 <a href="{{repo}}/releases">Releases 頁面</a>，較大的進展則在<a href="/news/">最新消息頁面</a>。</p>
 <p>有新版本推出時，NotepadEX 會在狀態列上通知你；請參閱<a href="/docs/getting-started/updating/">更新</a>。</p>
 
-<h2 id="v0-2-9">0.2.9 版（開發中）</h2>
+<h2 id="v0-4-0">版本 0.4.0</h2>
+<ul>
+<li>任意形狀的<a href="/docs/editing/tabs-and-views/">分割檢視</a>：把索引標籤拖到任一檢視的邊緣，即可在該處左右或上下分割。</li>
+<li>每個對話方塊都在獨立視窗中開啟，像 Notepad++ 一樣分為強制回應或非強制回應。</li>
+<li>工作階段會保留書籤、摺疊、語言、選取範圍、捲動位置、檢視和複製，Load Session / Save Session 可讀寫 Notepad++ 的 <code>session.xml</code>。</li>
+<li>針對工作區檔案的 Go to File（<b>Ctrl+P</b>），以及最近的資料夾。</li>
+<li><a href="/docs/code/git/">Git</a>：行內 blame、分支選擇器、逐區塊暫存和合併衝突解決工具。</li>
+<li>工作區資料夾會即時反映其他程式的變更，檔案可用拖放移動或複製。</li>
+<li><code>.editorconfig</code> 檔案會套用到它涵蓋的檔案。</li>
+<li>編輯器使用 Style Configurator 的字型繪製（包含粗體和斜體），並可用 <b>Ctrl+加號/減號</b> 和 <b>Ctrl+滑鼠滾輪</b> 縮放。</li>
+<li>Style Configurator 中的 Zed 擴充功能主題。</li>
+<li>Go Back 和 Go Forward（<b>Alt+左/右</b>），以及 Add Cursor Above/Below（<b>Ctrl+Alt+上/下</b>）。</li>
+<li>輸入法會在游標處直接組字，全形（CJK）字元保持在格線上。</li>
+<li>Insert Date Time 使用當地時間，儲存提示新增「全部是」和「全部否」，編碼功能表中加入了 ISO 8859-10。</li>
+</ul>
+
+<h2 id="v0-2-9">0.2.9 版</h2>
 <ul>
 <li>這份說明文件，包含搜尋、平台選擇器和所有螢幕擷圖，之後還會推出 22 種語言的翻譯。</li>
 <li><a href="/docs/integrations/">整合</a>：一個偏好設定頁面，用來透過 MCP 連接 Claude 和其他 AI 助理（Cursor、搭配 GitHub Copilot 的 VS Code、Windsurf、Zed、Codex CLI、Gemini CLI）、<a href="/docs/integrations/gist-and-webhooks/">Share as GitHub Gist 與 Send to Chat Webhook</a>，以及 Dropbox，並提供 <b>工具 &gt; Integrations</b>。</li>

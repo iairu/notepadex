@@ -11,6 +11,7 @@ description: Dùng git trong NotepadEX: dòng thay đổi ở lề, nhánh trên
 <li>Các dòng được thêm kể từ commit gần nhất được đánh dấu màu xanh lá ở lề, dòng thay đổi màu xanh lam, và một dấu đỏ cho biết chỗ có dòng bị xóa.</li>
 <li><b>Git &gt; Next Change</b> và <b>Previous Change</b> nhảy giữa các thay đổi.</li>
 <li>Thanh trạng thái hiển thị nhánh hiện tại.</li>
+<li><b>Blame ngay trên dòng</b>: sau cuối dòng có con trỏ, bằng màu nhạt, ai đã sửa dòng đó gần nhất, cách đây bao lâu và tóm tắt commit (“Ada, 3 days ago • Fix the parser”). Rê chuột lên để xem id commit, email tác giả và ngày. Dòng bạn đã sửa mà chưa commit ghi “You, uncommitted changes”. Tắt bằng <b>Xem &gt; Git &gt; Inline Blame</b>.</li>
 <li>Trong bảng Thư mục như là không gian làm việc, các tệp được tô màu theo trạng thái git của chúng.</li>
 </ul>
 
@@ -20,7 +21,20 @@ description: Dùng git trong NotepadEX: dòng thay đổi ở lề, nhánh trên
 <li><b>Pull</b>, <b>Push</b> và <b>Fetch</b> ở trên cùng, cùng tên nhánh.</li>
 <li><b>Changes</b>: các tệp đã thay đổi, đánh dấu M (đã sửa), A (đã thêm), D (đã xóa) hoặc R (đã đổi tên). <b>Stage</b> từng tệp, hoặc <b>Stage all</b>. Nhấp vào một tệp để mở nó.</li>
 <li><b>Staged Changes</b>: những gì commit tiếp theo sẽ chứa. <b>Unstage</b> từng tệp hoặc <b>Unstage all</b>.</li>
+<li>Bấm mũi tên trước một tệp để xem từng thay đổi (hunk). <b>+ Stage</b> chỉ stage thay đổi đó, và trong Staged Changes <b>− Unstage</b> rút nó ra, nên một commit có thể chỉ chứa một phần thay đổi của tệp. Bấm số dòng của thay đổi để đến đó.</li>
 <li>Gõ thông điệp và nhấp <b>Commit</b> để commit các thay đổi đã stage, hoặc <b>Commit All</b> để stage mọi thay đổi, kể cả tệp mới, rồi commit.</li>
+</ul>
+
+<h2>Nhánh</h2>
+<p>Bấm tên nhánh ở đầu bảng Git, hoặc dùng <b>Xem &gt; Git &gt; Switch Branch…</b>, để mở bộ chọn nhánh. Nó liệt kê các nhánh cục bộ, nhánh vừa thay đổi gần nhất trước, rồi đến các nhánh từ xa. Gõ để lọc danh sách và bấm một nhánh (hoặc nhấn Enter) để chuyển sang; nhánh từ xa được tạo thành nhánh cục bộ theo dõi nó. Để tạo nhánh, gõ tên và bấm <b>Create branch</b>: nhánh bắt đầu từ commit hiện tại và được chuyển sang ngay. Nếu việc chuyển sẽ ghi đè thay đổi của bạn, git từ chối và bảng cho biết lý do.</p>
+
+<h2>Xung đột merge</h2>
+<p>Khi merge, rebase, cherry-pick hoặc revert dừng vì xung đột, bảng Git báo điều đó, liệt kê các tệp dưới <b>Merge Conflicts</b> và có <b>Continue</b> cùng <b>Abort</b>. Mở tệp để giải quyết:</p>
+<ul>
+<li>Mỗi xung đột được tô màu: thay đổi hiện tại của bạn màu xanh lá, thay đổi đến màu xanh dương và phần gốc chung (với kiểu xung đột diff3) màu xám.</li>
+<li>Sau dòng <code>&lt;&lt;&lt;&lt;&lt;&lt;&lt;</code>, bấm <b>Accept Current</b>, <b>Accept Incoming</b>, <b>Accept Both</b> hoặc <b>Accept Neither</b>. Hoàn tác sẽ đưa xung đột trở lại.</li>
+<li><b>Xem &gt; Git</b> cũng có <b>Next Conflict</b>, <b>Previous Conflict</b> và ba lệnh Accept cho xung đột tại con trỏ, bạn có thể gán phím tắt cho chúng.</li>
+<li>Lưu tệp rồi bấm <b>✓</b> bên cạnh nó trong bảng (hoặc <b>Mark File as Resolved</b>) để stage. Khi không còn xung đột, <b>Continue</b> hoàn tất merge.</li>
 </ul>
 
 <h2>Lịch sử của một tệp</h2>
@@ -32,6 +46,7 @@ description: Dùng git trong NotepadEX: dòng thay đổi ở lề, nhánh trên
 <tr><td>Blame of Current File</td><td>Ai đã sửa mỗi dòng lần cuối, và khi nào</td></tr>
 <tr><td>History of Current File</td><td>Các commit đã thay đổi tệp</td></tr>
 <tr><td>Stage / Unstage Current File</td><td>Không cần mở bảng</td></tr>
+<tr><td>Stage / Unstage Change at Caret</td><td>Chỉ thay đổi đang chứa con trỏ (hãy lưu tệp trước)</td></tr>
 <tr><td>Refresh</td><td>Đọc lại kho</td></tr>
 </tbody>
 </table>
@@ -52,4 +67,4 @@ description: Dùng git trong NotepadEX: dòng thay đổi ở lề, nhánh trên
 <p>Ứng dụng web không có git.</p>
 </div><!-- /panel -->
 </div><!-- /os -->
-<p>Pull và push dùng thông tin xác thực riêng của git, giống như trên dòng lệnh. Nhánh, merge và rebase chưa có trong NotepadEX: hãy dùng <a href="/docs/code/terminal/">terminal</a> cho những việc đó.</p>
+<p>Pull và push dùng thông tin đăng nhập của chính git, giống như trên dòng lệnh. Để bắt đầu merge hoặc rebase, hãy dùng <a href="/docs/code/terminal/">terminal</a>; NotepadEX giúp bạn hoàn tất.</p>

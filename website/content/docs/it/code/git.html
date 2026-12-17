@@ -11,6 +11,7 @@ description: Usa git in NotepadEX: righe modificate nel margine, il branch nella
 <li>Le righe aggiunte dall'ultimo commit sono segnate in verde nel margine, quelle modificate in blu, e un segno rosso indica dove sono state eliminate delle righe.</li>
 <li><b>Git &gt; Next Change</b> e <b>Previous Change</b> saltano dall'una all'altra.</li>
 <li>La barra di stato mostra il branch.</li>
+<li><b>Blame in linea</b>: dopo la fine della riga del cursore, in un colore tenue, chi l’ha modificata per ultimo, quanto tempo fa e il riepilogo del commit («Ada, 3 days ago • Fix the parser»). Passandoci sopra si vedono l’id del commit, l’e-mail dell’autore e la data. Le righe modificate e non ancora committate dicono «You, uncommitted changes». Si disattiva con <b>Visualizza &gt; Git &gt; Inline Blame</b>.</li>
 <li>Nel pannello Cartella come Area di Lavoro, i file sono colorati in base al loro stato git.</li>
 </ul>
 
@@ -20,7 +21,20 @@ description: Usa git in NotepadEX: righe modificate nel margine, il branch nella
 <li><b>Pull</b>, <b>Push</b> e <b>Fetch</b> in alto, con il nome del branch.</li>
 <li><b>Changes</b>: i file modificati, segnati con M (modificato), A (aggiunto), D (eliminato) o R (rinominato). <b>Stage</b> per uno, o <b>Stage all</b>. Fai clic su un file per aprirlo.</li>
 <li><b>Staged Changes</b>: ciò che conterrà il prossimo commit. <b>Unstage</b> per uno o <b>Unstage all</b>.</li>
+<li>Fate clic sulla freccia davanti a un file per vederne le modifiche una per una (hunk). <b>+ Stage</b> mette in stage solo quella modifica e, in Staged Changes, <b>− Unstage</b> la toglie, così un commit può contenere solo una parte delle modifiche di un file. Fate clic sui numeri di riga di una modifica per andarci.</li>
 <li>Scrivi un messaggio e fai clic su <b>Commit</b> per fare il commit delle modifiche in stage, oppure su <b>Commit All</b> per mettere in stage ogni modifica, compresi i file nuovi, e fare il commit.</li>
+</ul>
+
+<h2>Rami</h2>
+<p>Fate clic sul nome del ramo in cima al pannello Git, o usate <b>Visualizza &gt; Git &gt; Switch Branch…</b>, per aprire il selettore di rami. Elenca i rami locali, i più recenti per primi, poi quelli remoti. Scrivete per filtrare l’elenco e fate clic su un ramo (o premete Invio) per passarci; un ramo remoto viene estratto come ramo locale che lo segue. Per creare un ramo, scrivetene il nome e fate clic su <b>Create branch</b>: parte dal commit attuale e viene estratto. Se il passaggio sovrascriverebbe le vostre modifiche, git rifiuta e il pannello spiega perché.</p>
+
+<h2>Conflitti di merge</h2>
+<p>Quando un merge, un rebase, un cherry-pick o un revert si ferma per conflitti, il pannello Git lo segnala, elenca i file sotto <b>Merge Conflicts</b> e offre <b>Continue</b> e <b>Abort</b>. Aprite un file per risolverlo:</p>
+<ul>
+<li>Ogni conflitto è colorato: la vostra modifica attuale in verde, quella in arrivo in blu e la base comune (con lo stile di conflitto diff3) in grigio.</li>
+<li>Dopo la riga <code>&lt;&lt;&lt;&lt;&lt;&lt;&lt;</code>, fate clic su <b>Accept Current</b>, <b>Accept Incoming</b>, <b>Accept Both</b> o <b>Accept Neither</b>. Annulla rimette il conflitto.</li>
+<li><b>Visualizza &gt; Git</b> ha anche <b>Next Conflict</b>, <b>Previous Conflict</b> e i tre comandi Accept per il conflitto al cursore, a cui potete dare delle scorciatoie.</li>
+<li>Salvate il file e fate clic su <b>✓</b> accanto a esso nel pannello (o su <b>Mark File as Resolved</b>) per metterlo in stage. Quando non restano conflitti, <b>Continue</b> conclude il merge.</li>
 </ul>
 
 <h2>La cronologia di un file</h2>
@@ -32,6 +46,7 @@ description: Usa git in NotepadEX: righe modificate nel margine, il branch nella
 <tr><td>Blame of Current File</td><td>Chi ha modificato per ultimo ogni riga, e quando</td></tr>
 <tr><td>History of Current File</td><td>I commit che hanno modificato il file</td></tr>
 <tr><td>Stage / Unstage Current File</td><td>Senza aprire il pannello</td></tr>
+<tr><td>Stage / Unstage Change at Caret</td><td>Solo la modifica in cui si trova il cursore (salvate prima il file)</td></tr>
 <tr><td>Refresh</td><td>Rilegge il repository</td></tr>
 </tbody>
 </table>
@@ -52,4 +67,4 @@ description: Usa git in NotepadEX: righe modificate nel margine, il branch nella
 <p>L'app web non ha git.</p>
 </div><!-- /panel -->
 </div><!-- /os -->
-<p>Pull e push usano le credenziali di git, le stesse della riga di comando. Branch, merge e rebase non sono ancora in NotepadEX: per quelli usa il <a href="/docs/code/terminal/">terminale</a>.</p>
+<p>Pull e push usano le credenziali di git stesso, come dalla riga di comando. Per avviare un merge o un rebase usate il <a href="/docs/code/terminal/">terminale</a>; NotepadEX vi aiuta a concluderlo.</p>

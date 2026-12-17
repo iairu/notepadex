@@ -7,7 +7,23 @@ description: NotepadEX の最新の変更点: v0.2.9 ではこのドキュメン
 <p>NotepadEX は開発のペースが速く、ほぼ毎日新しいバージョンが出ています。各バージョンの詳しいリリースノートは GitHub の<a href="{{repo}}/releases">リリースページ</a>に、大きな節目は<a href="/news/">ニュースページ</a>に掲載しています。</p>
 <p>新しいバージョンが出ると、NotepadEX がステータスバーでお知らせします。<a href="/docs/getting-started/updating/">アップデート</a>を参照してください。</p>
 
-<h2 id="v0-2-9">バージョン 0.2.9（開発中）</h2>
+<h2 id="v0-4-0">バージョン 0.4.0</h2>
+<ul>
+<li>どんな形にもできる<a href="/docs/editing/tabs-and-views/">分割ビュー</a>: タブを任意のビューの端までドラッグすると、そこで左右または上下に分割します。</li>
+<li>すべてのダイアログが独立したウィンドウで開き、Notepad++ と同じくモーダルまたはモードレスです。</li>
+<li>セッションはブックマーク、折りたたみ、言語、選択範囲、スクロール位置、ビュー、クローンを保持し、Load Session / Save Session は Notepad++ の <code>session.xml</code> を読み書きします。</li>
+<li>ワークスペースのファイルを対象にした Go to File（<b>Ctrl+P</b>）と、最近使ったフォルダー。</li>
+<li><a href="/docs/code/git/">Git</a>: インラインの blame、ブランチの選択、ハンク単位のステージ、マージ競合の解決。</li>
+<li>ワークスペース フォルダーはほかのプログラムによる変更に追従し、ファイルはドラッグ＆ドロップで移動・コピーできます。</li>
+<li><code>.editorconfig</code> が対象のファイルに適用されます。</li>
+<li>エディターは Style Configurator のフォントで描画され（太字と斜体も）、<b>Ctrl+プラス/マイナス</b>と <b>Ctrl+マウスホイール</b>でズームします。</li>
+<li>Style Configurator に Zed 拡張機能のテーマ。</li>
+<li>Go Back と Go Forward（<b>Alt+左/右</b>）、Add Cursor Above/Below（<b>Ctrl+Alt+上/下</b>）。</li>
+<li>IME の入力はキャレット位置でそのまま組み立てられ、全角（CJK）文字はグリッドに揃います。</li>
+<li>Insert Date Time は現地時刻を使い、保存の確認には「すべてはい」と「すべていいえ」があり、エンコードメニューに ISO 8859-10 が加わりました。</li>
+</ul>
+
+<h2 id="v0-2-9">バージョン 0.2.9</h2>
 <ul>
 <li>このドキュメント。検索、プラットフォームの切り替え、すべてのスクリーンショットを備え、22 の言語への翻訳も予定しています。</li>
 <li><a href="/docs/integrations/">Integrations</a>: MCP を通じて Claude やその他の AI アシスタント（Cursor、GitHub Copilot 付きの VS Code、Windsurf、Zed、Codex CLI、Gemini CLI）を使うための環境設定ページ、<a href="/docs/integrations/gist-and-webhooks/">Share as GitHub Gist と Send to Chat Webhook</a>、Dropbox。<b>ツール &gt; Integrations</b> から使えます。</li>

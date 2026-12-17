@@ -11,6 +11,7 @@ description: Pakai git di NotepadEX: baris yang berubah di margin, cabang di bil
 <li>Baris yang ditambahkan sejak commit terakhir ditandai hijau di margin, baris yang berubah biru, dan tanda merah menunjukkan tempat baris dihapus.</li>
 <li><b>Git &gt; Next Change</b> dan <b>Previous Change</b> melompat di antaranya.</li>
 <li>Bilah status menampilkan cabangnya.</li>
+<li><b>Blame sebaris</b>: setelah akhir baris kursor, dengan warna samar, siapa yang terakhir mengubahnya, berapa lama lalu, dan ringkasan commit (“Ada, 3 days ago • Fix the parser”). Arahkan penunjuk untuk melihat id commit, email penulis, dan tanggal. Baris yang Anda ubah dan belum di-commit bertuliskan “You, uncommitted changes”. Matikan lewat <b>Tampilan &gt; Git &gt; Inline Blame</b>.</li>
 <li>Di panel Folder sebagai Ruang Kerja, berkas diwarnai menurut status git-nya.</li>
 </ul>
 
@@ -20,7 +21,20 @@ description: Pakai git di NotepadEX: baris yang berubah di margin, cabang di bil
 <li><b>Pull</b>, <b>Push</b>, dan <b>Fetch</b> di bagian atas, beserta nama cabang.</li>
 <li><b>Changes</b>: berkas yang berubah, ditandai M (diubah), A (ditambahkan), D (dihapus), atau R (diganti nama). <b>Stage</b> satu berkas, atau <b>Stage all</b>. Klik sebuah berkas untuk membukanya.</li>
 <li><b>Staged Changes</b>: isi commit berikutnya. <b>Unstage</b> satu berkas atau <b>Unstage all</b>.</li>
+<li>Klik panah di depan file untuk melihat perubahannya satu per satu (hunk). <b>+ Stage</b> men-stage perubahan itu saja, dan di Staged Changes <b>− Unstage</b> mengeluarkannya lagi, sehingga sebuah commit bisa memuat sebagian perubahan file. Klik nomor baris suatu perubahan untuk melompat ke sana.</li>
 <li>Ketik pesan lalu klik <b>Commit</b> untuk meng-commit perubahan yang sudah di-stage, atau <b>Commit All</b> untuk men-stage setiap perubahan, termasuk berkas baru, lalu meng-commit.</li>
+</ul>
+
+<h2>Cabang</h2>
+<p>Klik nama cabang di bagian atas panel Git, atau gunakan <b>Tampilan &gt; Git &gt; Switch Branch…</b>, untuk membuka pemilih cabang. Daftarnya berisi cabang lokal, yang paling baru diubah lebih dulu, lalu cabang remote. Ketik untuk menyaring daftar, lalu klik cabang (atau tekan Enter) untuk pindah ke sana; cabang remote dibuat sebagai cabang lokal yang melacaknya. Untuk membuat cabang, ketik namanya dan klik <b>Create branch</b>: cabang dimulai dari commit saat ini dan langsung aktif. Jika perpindahan akan menimpa perubahan Anda, git menolak dan panel menunjukkan alasannya.</p>
+
+<h2>Konflik merge</h2>
+<p>Saat merge, rebase, cherry-pick, atau revert berhenti karena konflik, panel Git memberitahukannya, mendaftar file di bawah <b>Merge Conflicts</b>, dan menawarkan <b>Continue</b> serta <b>Abort</b>. Buka file untuk menyelesaikannya:</p>
+<ul>
+<li>Setiap konflik diberi warna: perubahan Anda saat ini hijau, perubahan yang masuk biru, dan basis bersama (dengan gaya konflik diff3) abu-abu.</li>
+<li>Setelah baris <code>&lt;&lt;&lt;&lt;&lt;&lt;&lt;</code>, klik <b>Accept Current</b>, <b>Accept Incoming</b>, <b>Accept Both</b>, atau <b>Accept Neither</b>. Undo mengembalikan konfliknya.</li>
+<li><b>Tampilan &gt; Git</b> juga punya <b>Next Conflict</b>, <b>Previous Conflict</b>, dan tiga perintah Accept untuk konflik di kursor, yang bisa Anda beri pintasan.</li>
+<li>Simpan file lalu klik <b>✓</b> di sampingnya pada panel (atau <b>Mark File as Resolved</b>) untuk men-stage-nya. Bila tidak ada konflik tersisa, <b>Continue</b> menyelesaikan merge.</li>
 </ul>
 
 <h2>Riwayat satu berkas</h2>
@@ -32,6 +46,7 @@ description: Pakai git di NotepadEX: baris yang berubah di margin, cabang di bil
 <tr><td>Blame of Current File</td><td>Siapa yang terakhir mengubah setiap baris, dan kapan</td></tr>
 <tr><td>History of Current File</td><td>Commit-commit yang mengubah berkas</td></tr>
 <tr><td>Stage / Unstage Current File</td><td>Tanpa membuka panel</td></tr>
+<tr><td>Stage / Unstage Change at Caret</td><td>Hanya perubahan tempat kursor berada (simpan file dulu)</td></tr>
 <tr><td>Refresh</td><td>Membaca ulang repositori</td></tr>
 </tbody>
 </table>
@@ -52,4 +67,4 @@ description: Pakai git di NotepadEX: baris yang berubah di margin, cabang di bil
 <p>Aplikasi web tidak punya git.</p>
 </div><!-- /panel -->
 </div><!-- /os -->
-<p>Pull dan push memakai kredensial git sendiri, sama seperti di baris perintah. Cabang, merge, dan rebase belum ada di NotepadEX: gunakan <a href="/docs/code/terminal/">terminal</a> untuk itu.</p>
+<p>Pull dan push memakai kredensial git sendiri, sama seperti di baris perintah. Untuk memulai merge atau rebase, gunakan <a href="/docs/code/terminal/">terminal</a>; NotepadEX membantu Anda menyelesaikannya.</p>
