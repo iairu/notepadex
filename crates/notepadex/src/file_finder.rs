@@ -316,8 +316,10 @@ mod tests {
     use super::*;
     use crate::palette::{Action, Palette};
 
-    fn tree() -> PathBuf {
-        let root = std::env::temp_dir().join(format!("nex-finder-{}", std::process::id()));
+    /// A small workspace in a temporary folder. Each test passes its own
+    /// `name`, because tests run in parallel and remove their folder.
+    fn tree(name: &str) -> PathBuf {
+        let root = std::env::temp_dir().join(format!("nex-finder-{name}-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&root);
         for f in [
             "src/main.rs",
@@ -337,7 +339,7 @@ mod tests {
 
     #[test]
     fn lists_the_workspace_files() {
-        let root = tree();
+        let root = tree("list");
         let files = list_files(std::slice::from_ref(&root));
         let rel: Vec<&str> = files.iter().map(|f| f.rel.as_str()).collect();
         assert_eq!(
@@ -361,14 +363,16 @@ mod tests {
 
     #[test]
     fn go_to_file_matches_names_first() {
-        let root = tree();
+        let root = tree("match");
         let mut p = Palette::default();
         p.files = Some(list_files(std::slice::from_ref(&root)));
         p.files_generation = 1;
         let none = |_: i32| None;
         let docs = vec![(
             "main.rs".to_string(),
-            root.join("src/main.rs").display().to_string(),
+            // joined part by part: on Windows the open document's path
+            // has backslashes only, like the listed file's
+            root.join("src").join("main.rs").display().to_string(),
         )];
         p.show("");
         // the open document first, then the other files
