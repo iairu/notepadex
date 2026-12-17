@@ -103,8 +103,10 @@ indent guides, wrap symbol), brace matching, word wrap, check marks on menu entr
 Multiple carets and Multi-Editing (Ctrl+click, Alt+Shift+arrows, multi-select all/next),
 column (rectangular) selection and the Column Editor, the Scintilla key table in the
 Shortcut Mapper, wide (CJK) characters on the grid with inline input method composition,
-local time for Insert Date Time, zoom with Ctrl+Plus/Minus and Ctrl+mouse wheel, and the
-large-file limits of Preferences > Performance.
+local time for Insert Date Time, zoom with Ctrl+Plus/Minus and Ctrl+mouse wheel, Add Cursor
+Above/Below (Ctrl+Alt+Up/Down), Go Back/Forward (Alt+Left/Right), the editor drawn in the
+Style Configurator's font (name, size, bold, italic), `.editorconfig` settings applied to
+the files they cover, and the large-file limits of Preferences > Performance.
 
 ### M3: syntax highlighting (done)
 
@@ -122,7 +124,9 @@ search, Find Characters in Range, Smart Highlighting, search history.
 
 `config.xml`, `shortcuts.xml` and `session.xml` compatible with Notepad++, every Preferences
 page wired, the Shortcut Mapper, recent files, the Backup page and File > Load Session /
-Save Session.
+Save Session, which read and write all of Notepad++'s `session.xml` (bookmarks, folds,
+language, selection, scroll position, views and clones, read-only, tab colours, unsaved
+backups). The save prompt has Yes to all and No to all when several documents are unsaved.
 
 Sessions (`nex-session`): every window has a session that comes back at the next launch,
 unsaved text included, so quitting the last window does not ask about unsaved documents. A
@@ -133,14 +137,17 @@ quit come back as windows of their own. Command line: the Notepad++ switches plu
 
 ### M6: panels and views (done)
 
-Docking manager (dock on any side, float, drag by the caption), second view (move/clone,
-or drag a tab to an edge of the editor to split it), Document Map, Document List, Function
-List, Folder as Workspace, Project Panels, Clipboard History, Character Panel.
+Docking manager (dock on any side, float, drag by the caption), split views (move/clone to
+the other view, or drag a tab to an edge of any view to split it there, side by side or
+stacked, as many times as wanted), Document Map, Document List, Function List, Folder as
+Workspace (a live tree that follows changes made by other programs, with drag and drop to
+move or copy files), Project Panels, Clipboard History, Character Panel. Every dialog opens
+in a window of its own, modal or modeless as in Notepad++.
 
 ### M7: remaining features (done)
 
 Macros (record, playback, save, run multiple times), Run menu, User Defined Languages,
-auto-completion and call tips, printing, hash tools, encodings and the character-set menu,
+auto-completion and call tips, printing, hash tools, encodings and the character-set menu (ISO 8859-10 included),
 file change monitoring, localization (`nativeLang.xml`, 23 languages for the docs and
 website), dark mode with the Customized tone, tray icon, command line arguments.
 
@@ -153,7 +160,8 @@ dialogs, Windows installer and the Explorer context menu entry.
 
 Language servers (completion, hover, diagnostics, symbols, inlay hints), Zed extensions
 (grammars, themes, icon themes, language servers, slash commands, debug adapters), a
-debugger, git with gutter marks, a terminal, Markdown preview, compare view, image and PDF
+debugger, git with gutter marks, inline blame, a branch picker, staging single hunks and a
+merge-conflict resolver, a terminal, Markdown preview, compare view, image and PDF
 viewers, breadcrumbs and outline, tasks and runnables, formatters and format on save, local
 history, WSL support, an MCP server (Preferences > MCP Server), the Integrations page, the
 Agent Panel and Inline Assist on Ollama, Dropbox sync with synced sessions.
@@ -166,4 +174,5 @@ Agent Panel and Inline Assist on Ollama, Dropbox sync with synced sessions.
 
 ## Known gaps
 
-- Dialogs float inside the main window instead of being separate OS windows.
+The open gaps against Notepad++ and Zed, each with its status and a rough effort, are listed
+on [notepadex.com/compare](https://www.notepadex.com/compare/#register).
