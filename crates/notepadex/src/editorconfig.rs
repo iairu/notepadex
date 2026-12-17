@@ -9,7 +9,9 @@ use std::path::{Path, PathBuf};
 use std::rc::Rc;
 
 use nex_core::editorconfig::{self, EditorConfig};
-use nex_core::{Document, Eol};
+use nex_core::Document;
+#[cfg(any(test, not(target_arch = "wasm32")))]
+use nex_core::Eol;
 
 use crate::app::App;
 use crate::typing::Indent;
@@ -91,6 +93,7 @@ pub fn load(app: &App, path: &Path) -> std::io::Result<Document> {
 /// `end_of_line`, trailing whitespace trimmed and the final line break
 /// added, as its EditorConfig asks. `path` is where it is going (a Save As
 /// target can be in another folder than the file).
+#[cfg(not(target_arch = "wasm32"))]
 pub fn before_save(app: &mut App, index: usize, path: &Path) {
     let config = app.editorconfig.get(path);
     if config.is_empty() {
@@ -138,6 +141,7 @@ pub fn saved(app: &mut App, index: usize) {
 }
 
 /// Whether `text` has a line break other than `eol`.
+#[cfg(any(test, not(target_arch = "wasm32")))]
 fn has_other_breaks(text: &str, eol: Eol) -> bool {
     let b = text.as_bytes();
     let mut i = 0;
