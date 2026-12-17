@@ -231,7 +231,8 @@ pub enum DragMode {
 }
 
 /// What a layout was made from: document revision, fold revision, fold
-/// levels revision, row width and tab width.
+/// levels revision, row width, tab width, wrap indent and how the
+/// invisible characters show (their boxes take columns).
 type LayoutKey = (
     u64,
     u64,
@@ -239,6 +240,7 @@ type LayoutKey = (
     Option<usize>,
     usize,
     crate::editing_prefs::WrapIndent,
+    u8,
 );
 
 impl ViewState {
@@ -252,6 +254,7 @@ impl ViewState {
             self.wrap_cols,
             tab,
             self.wrap_indent,
+            Representations::current().bits(),
         );
         match &self.layout {
             Some((k, lay)) if *k == key && lay.rows() >= doc.len_lines().min(1) => lay.clone(),
@@ -395,13 +398,121 @@ fn ime_caret_cols(view: &ViewState, virtual_n: usize, tab: usize) -> usize {
     }
 }
 
+/// How the invisible characters show, as View > Show Symbol and
+/// Preferences > Editing 2 have it: bits of [`Representations`]. Every
+/// view lays out its text with the same settings, so they live here,
+/// where [`char_cols`] can read them without threading them through
+/// every caller.
+static REPRESENTATIONS: std::sync::atomic::AtomicU8 =
+    std::sync::atomic::AtomicU8::new(Representations::default().bits());
+
+/// How the control characters (C0, C1, DEL, Unicode line breaks) and the
+/// non-printing characters show: in a box with their abbreviation or code
+/// point (Scintilla's representations), which takes as many columns as
+/// its text needs, or not at all.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Representations {
+    /// View > Show Symbol > Show Control Characters & Unicode EOL.
+    pub show_cc: bool,
+    /// View > Show Symbol > Show Non-Printing Characters.
+    pub show_npc: bool,
+    /// Preferences > Editing 2 > Non-Printing Characters > Apply to C0,
+    /// C1 & Unicode EOL.
+    pub include_cc: bool,
+    /// Preferences > Editing 2 > Non-Printing Characters > Codepoint.
+    pub codepoint: bool,
+}
+
+impl Representations {
+    pub const fn default() -> Self {
+        Representations {
+            show_cc: true,
+            show_npc: false,
+            include_cc: false,
+            codepoint: false,
+        }
+    }
+
+    pub const fn bits(self) -> u8 {
+        self.show_cc as u8
+            | (self.show_npc as u8) << 1
+            | (self.include_cc as u8) << 2
+            | (self.codepoint as u8) << 3
+    }
+
+    fn from_bits(b: u8) -> Self {
+        Representations {
+            show_cc: b & 1 != 0,
+            show_npc: b & 2 != 0,
+            include_cc: b & 4 != 0,
+            codepoint: b & 8 != 0,
+        }
+    }
+
+    /// The settings the views lay out their text with.
+    pub fn current() -> Self {
+        Self::from_bits(REPRESENTATIONS.load(std::sync::atomic::Ordering::Relaxed))
+    }
+
+    /// Lays out the text of every view with `self` from now on.
+    pub fn apply(self) {
+        REPRESENTATIONS.store(self.bits(), std::sync::atomic::Ordering::Relaxed);
+    }
+
+    /// The text in the box `c` shows as, and whether it follows the
+    /// non-printing characters' style (custom colour); `None` when `c`
+    /// shows as itself or not at all.
+    pub fn label(self, c: char) -> Option<(std::borrow::Cow<'static, str>, bool)> {
+        let cc = if self.show_cc { control_name(c) } else { None };
+        let npc = if self.show_npc && cc.is_none() {
+            npc_name(c)
+        } else {
+            None
+        };
+        let styled = npc.is_some() || (cc.is_some() && self.include_cc);
+        let name = cc.or(npc)?;
+        Some(if styled && self.codepoint {
+            (format!("U+{:04X}", c as u32).into(), styled)
+        } else {
+            (name.into(), styled)
+        })
+    }
+
+    /// Columns the box of `c` takes: its text and one more for the
+    /// padding around it, as Scintilla makes a representation's blob as
+    /// wide as its text. `None` when `c` has no box.
+    fn box_cols(self, c: char) -> Option<usize> {
+        let cc = self.show_cc && control_name(c).is_some();
+        let npc = !cc && self.show_npc && npc_name(c).is_some();
+        if !cc && !npc {
+            return None;
+        }
+        let len = if (npc || self.include_cc) && self.codepoint {
+            2 + format!("{:04X}", c as u32).len()
+        } else {
+            control_name(c).or_else(|| npc_name(c))?.chars().count()
+        };
+        Some(len + 1)
+    }
+}
+
 /// Columns `c` takes on screen when it is not a tab: two for the wide
 /// and fullwidth characters of East Asian scripts (as Scintilla lays out
 /// CJK text in a monospaced font), none for combining marks, one for the
-/// rest (control characters included: they show as one box).
+/// rest. A control or non-printing character shown in a box takes the
+/// columns of the box, so the text after it does not run into it; a
+/// control character hidden by View > Show Symbol takes none, as Notepad++
+/// shows it as a zero-width space.
 pub fn char_cols(c: char) -> usize {
-    if c.is_ascii() || c.is_control() {
+    if c.is_ascii() && !c.is_ascii_control() {
         return 1;
+    }
+    let repr = Representations::current();
+    if let Some(n) = repr.box_cols(c) {
+        return n;
+    }
+    if c.is_ascii() || c.is_control() {
+        return if control_name(c).is_some() { 0 } else { 1 };
     }
     unicode_width::UnicodeWidthChar::width(c).unwrap_or(1)
 }
@@ -1317,6 +1428,14 @@ fn show_editor(
     let (char_w, row_h) = ui.fonts_mut(|f| (f.glyph_width(&font, 'm'), f.row_height(&font)));
     let row_h = row_h.ceil();
     let tab = s.tab_width.max(1);
+    // the boxes of the control and non-printing characters take columns
+    let repr = Representations {
+        show_cc: s.show_cc,
+        show_npc: s.show_npc,
+        include_cc: pf.npc_include_cc,
+        codepoint: pf.npc_codepoint,
+    };
+    repr.apply();
     // Disable advanced scrolling feature: no smooth scrolling
     if pf.plain_scrolling {
         ui.style_mut().scroll_animation = egui::style::ScrollAnimation::none();
@@ -2248,41 +2367,47 @@ fn show_editor(
                         // Preferences > Editing 2 > Non-Printing Characters:
                         // abbreviation or code point, and the colour; the
                         // control characters follow them only when asked
-                        let cc = if s.show_cc { control_name(c) } else { None };
-                        let npc = if s.show_npc && cc.is_none() {
-                            npc_name(c)
-                        } else {
-                            None
-                        };
-                        let styled = npc.is_some() || (cc.is_some() && pf.npc_include_cc);
-                        let name = cc.or(npc).map(|n| {
-                            if styled && pf.npc_codepoint {
-                                format!("U+{:04X}", c as u32)
+                        let next = next_col(c, col, tab);
+                        if let Some((name, styled)) = repr.label(c) {
+                            let colour = if styled && pf.npc_custom_color {
+                                k.npc_custom
                             } else {
-                                n.to_string()
-                            }
-                        });
-                        let colour = if styled && pf.npc_custom_color {
-                            k.npc_custom
-                        } else {
-                            k.fg
-                        };
-                        if let Some(name) = name {
-                            let small = FontId::monospace((s.font_size * 0.55).max(6.0));
-                            let galley = painter.layout_no_wrap(name, small, k.bg);
-                            let w = galley.size().x.max(char_w - 2.0) + 2.0;
-                            let r = Rect::from_min_size(
-                                pos2(x_of(col) + 1.0, y + 2.0),
-                                vec2(w, row_h - 4.0),
+                                k.fg
+                            };
+                            // the box fills the columns laid out for it,
+                            // its text centred and small enough to fit
+                            let (x0, x1) = (x_of(col), x_of(next));
+                            let (left, right) = (x0.min(x1), x0.max(x1));
+                            let r = Rect::from_min_max(
+                                pos2(left + 1.0, y + 2.0),
+                                pos2(right - 1.0, y + row_h - 2.0),
                             );
+                            let mut size = (s.font_size * 0.8).max(6.0);
+                            let mut galley = painter.layout_no_wrap(
+                                name.to_string(),
+                                FontId::monospace(size),
+                                k.bg,
+                            );
+                            let room = (r.width() - 2.0).max(1.0);
+                            if galley.size().x > room {
+                                size = (size * room / galley.size().x).max(4.0);
+                                galley = painter.layout_no_wrap(
+                                    name.to_string(),
+                                    FontId::monospace(size),
+                                    k.bg,
+                                );
+                            }
                             painter.rect_filled(r, 2.0, colour);
                             painter.galley(
-                                pos2(r.left() + 1.0, r.center().y - galley.size().y / 2.0),
+                                pos2(
+                                    r.center().x - galley.size().x / 2.0,
+                                    r.center().y - galley.size().y / 2.0,
+                                ),
                                 galley,
                                 k.bg,
                             );
                         }
-                        col = next_col(c, col, tab);
+                        col = next;
                     }
                 }
                 if s.show_eol && last_seg {
@@ -3160,6 +3285,16 @@ fn row_cells(
                         paint,
                     });
                 }
+            } else if control_name(c).is_some() || Representations::current().label(c).is_some() {
+                // a box is drawn over its columns, or nothing when hidden
+                if next > col {
+                    out.push(Cell {
+                        col,
+                        cols: next - col,
+                        c: ' ',
+                        paint,
+                    });
+                }
             } else {
                 out.push(Cell {
                     col,
@@ -3670,6 +3805,37 @@ mod tests {
         assert_eq!(doc.selections().len(), 4);
         column_insert(&mut doc, &mut view, &ColumnInsert::Text("x".into()), 4);
         assert_eq!(doc.text(), "ax\nbxb\n x\ncx");
+    }
+
+    #[test]
+    fn control_character_boxes_take_their_width() {
+        // the defaults: control characters in boxes, NPCs as themselves
+        assert_eq!(char_cols('\u{3}'), 4); // ETX
+        assert_eq!(char_cols('\u{8}'), 3); // BS
+        assert_eq!(char_cols('\u{a0}'), 1); // NBSP shows as a space
+                                            // the text after a box starts after it, and a click on its right
+                                            // half lands after it
+        let line = "a\u{1b}b";
+        assert_eq!(col_of(line, 2, 4), 5);
+        assert_eq!(offset_at_col(line, 5, 4), 2);
+        assert_eq!(offset_at_col(line, 2, 4), 1);
+        assert_eq!(offset_at_col(line, 4, 4), 2);
+        let all = Representations {
+            show_cc: true,
+            show_npc: true,
+            include_cc: true,
+            codepoint: true,
+        };
+        assert_eq!(all.box_cols('\u{0}'), Some(7)); // U+0000
+        assert_eq!(all.box_cols('\u{a0}'), Some(7)); // U+00A0
+        assert_eq!(all.label('\u{1d}').unwrap().0, "U+001D");
+        let hidden = Representations {
+            show_cc: false,
+            ..Representations::default()
+        };
+        assert_eq!(hidden.box_cols('\u{0}'), None);
+        assert_eq!(hidden.label('\u{0}'), None);
+        assert_eq!(Representations::default().label('\u{14}').unwrap().0, "DC4");
     }
 
     #[test]
