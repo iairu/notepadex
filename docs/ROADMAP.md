@@ -10,9 +10,14 @@ Pure Rust and cross-platform from the start (Windows, Linux, macOS).
 | Crate | Role | Notepad++ counterpart |
 | --- | --- | --- |
 | `nex-rc` | Parser for Windows resource scripts: `#define` headers, `MENU`, `DIALOGEX` | the resource compiler |
-| `nex-core` | Document model: rope buffer, encodings, line endings, undo, search. No UI dependency | Scintilla document, `Buffer`, `Utf8_16` |
+| `nex-core` | Document model on the zedex editing core: text buffer, encodings, line endings, undo, search. No UI dependency | Scintilla document, `Buffer`, `Utf8_16` |
+| `nex-syntax` | Syntax highlighting with tree-sitter: zedex's grammars and queries, built-in grammars and lexers for the Notepad++ languages, grammars of extensions, Style Configurator colours | Lexilla, `ScintillaEditView` styling |
+| `nex-session` | Sessions of every window, kept between runs, and the hand-over of files to the running instance | `session.xml`, `-multiInst` |
 | `nex-sync` | Dropbox sync of the open documents: OAuth, API client, reconciliation; hosts for desktop and browser | none: beyond Notepad++ |
-| `notepadex` | The application: window, menus, toolbar, tabs, editor widget, dialogs, commands. Also built for the browser as the web app | `PowerEditor/src` |
+| `nex-lsp` | Language server client: one server per language and project, on a worker thread | none: beyond Notepad++ |
+| `nex-ext`, `nex-ext-host` | Zed (zedex) extensions: installing them, and running their WebAssembly code in wasmtime | none: beyond Notepad++ |
+| `nex-shell` | "Edit with NotepadEX" in the Windows 11 Explorer context menu | `NppShell` |
+| `notepadex` | The application: window, menus, toolbar, tabs, editor widget, dialogs, panels, commands, Notepad++ plugin host. Also built for the browser as the web app | `PowerEditor/src` |
 
 Principles:
 
@@ -26,6 +31,8 @@ Principles:
 - **Tables that live in C++ are generated**, not retyped: `tools/gen_tables.py` extracts the
   default shortcuts and the toolbar layout.
 - The GUI toolkit is egui/eframe. The editor is a custom widget on top of `nex-core`.
+- Since v0.2 every dialog and the Preferences window have a modern look, while keeping the
+  controls, captions and page order of Notepad++.
 
 ## Milestones
 
@@ -41,7 +48,8 @@ Principles:
   move and join lines, trim trailing space, EOL conversion, date/time, copy path/name),
   Search (find, replace, replace all, count, find next/previous, go to), View (zoom, next
   and previous tab), Encoding (encode in ...).
-- Every other menu command reports "not implemented yet" in the status bar.
+- Every other menu command reported "not implemented yet" in the status bar (all are wired
+  since M7).
 - Every dialog can be rendered from its template; Find/Replace, Go To, Preferences
   (navigation only) and About are wired.
 
@@ -60,7 +68,7 @@ Principles:
 - Themes: the light mode and the dark mode tones of Notepad++ (Preferences > Dark Mode)
   colour the whole window, the custom title bar included. NotepadEX starts in dark mode
   with the black tone. The title bar's logo is yellow on the black tone, white on the
-  other dark tones and black in light mode. To do: the "Customized" tone's colour pickers.
+  other dark tones and black in light mode. The "Customized" tone has its colour pickers.
 - Dropbox sync of the open documents (`Settings > Dropbox Sync...`): what is open is in
   the user's Dropbox app folder and open on all their devices, desktop and web; closing a
   document removes it from the cloud. See [SYNC.md](SYNC.md).
@@ -81,64 +89,74 @@ Principles:
 - On phones and tablets a finger scrolls the text, a tap places the caret, a long press
   selects a word, and the menu bar, toolbar and status bar scroll sideways.
 
-### M2: editor engine parity, part 1 (in progress)
+### M2: editor engine parity (done)
 
-Done: bookmarks with the bookmark margin (toggle, next, previous, clear, inverse, cut /
-copy / delete bookmarked lines, delete the others), overtype mode with the INS/OVR status
-field, Show Space and Tab / End of Line / All Characters, brace matching highlight, Go to
-Matching Brace and Select All In-between, indent guides (View > Show Symbol > Show Indent
-Guide), word wrap (View > Word wrap, breaking after spaces; Up and Down move by rows) with
-View > Show Symbol > Show Wrap Symbol, check marks on menu entries.
+Bookmarks and the bookmark margin, overtype mode, Show Symbol (spaces, tabs, end of line,
+indent guides, wrap symbol), brace matching, word wrap, check marks on menu entries.
+Multiple carets and Multi-Editing (Ctrl+click, Alt+Shift+arrows, multi-select all/next),
+column (rectangular) selection and the Column Editor, the Scintilla key table in the
+Shortcut Mapper, wide (CJK) characters on the grid with inline input method composition,
+local time for Insert Date Time, zoom with Ctrl+Plus/Minus and Ctrl+mouse wheel, and the
+large-file limits of Preferences > Performance.
 
-To do: multiple carets and column selection, the Scintilla key
-table (`scintKeyDefs`), Unicode column widths, proper local time, large-file handling.
+### M3: syntax highlighting (done)
 
-### M3: syntax highlighting
+Every entry of the Language menu, highlighted with tree-sitter grammars or ported lexers,
+`langs.model.xml` and `stylers.model.xml`, folding (fold margin and Fold/Unfold Level n),
+the Style Configurator with the Notepad++ themes and the themes of Zed extensions.
 
-`langs.model.xml` and `stylers.model.xml` loading, the lexer framework, ports of the
-Lexilla lexers (most used languages first, then the rest of the Language menu), folding,
-Style Configurator, themes.
+### M4: search (done)
 
-### M4: search
+Normal, Extended and regular-expression modes (Boost replace formats included), Find in
+Files / Projects, Mark with the five mark styles, the search results panel, incremental
+search, Find Characters in Range, Smart Highlighting, search history.
 
-Extended and regular-expression modes, Find in Files / Projects, Mark, the search results
-panel, incremental search, Find Characters in Range, Smart Highlighting, search history.
+### M5: settings and persistence (done)
 
-### M5: settings and persistence
+`config.xml`, `shortcuts.xml` and `session.xml` compatible with Notepad++, every Preferences
+page wired, the Shortcut Mapper, recent files, the Backup page and File > Load Session /
+Save Session.
 
-`config.xml`, `shortcuts.xml`, `session.xml` read and write compatible with Notepad++;
-every Preferences page wired control by control (including the controls Notepad++ shows,
-hides and moves at run time); Shortcut Mapper; recent files; session restore and backup
-snapshots.
-
-Done: sessions (`nex-session`). Every window has a session that comes back at the next launch,
+Sessions (`nex-session`): every window has a session that comes back at the next launch,
 unsaved text included, so quitting the last window does not ask about unsaved documents. A
 second launch hands its files to the running NotepadEX, which adds them to its session; when
 NotepadEX is not running they join the previous session. Windows that were open at the last
-quit come back as windows of their own. Command line: `-multiInst`, `-nosession`,
-`--session <id>`, `--new-window`. To do: File > Load Session / Save Session with Notepad++'s
-`session.xml`, the Backup page of Preferences.
+quit come back as windows of their own. Command line: the Notepad++ switches plus
+`--session <id>` and `--new-window`.
 
-### M6: panels and views
+### M6: panels and views (done)
 
-Docking manager, second view (move/clone to other view), Document Map, Document List,
-Function List, Folder as Workspace, Project Panels, Clipboard History, Character Panel.
+Docking manager (dock on any side, float, drag by the caption), second view (move/clone,
+or drag a tab to an edge of the editor to split it), Document Map, Document List, Function
+List, Folder as Workspace, Project Panels, Clipboard History, Character Panel.
 
-### M7: remaining features
+### M7: remaining features (done)
 
-Macros, Run menu, User Defined Languages, auto-completion and call tips, printing,
-Column Editor, hash tools, encoding conversion and the character-set menu, file change
-monitoring, localization (`nativeLang.xml`), dark mode, tray icon, command line arguments.
+Macros (record, playback, save, run multiple times), Run menu, User Defined Languages,
+auto-completion and call tips, printing, hash tools, encodings and the character-set menu,
+file change monitoring, localization (`nativeLang.xml`, 23 languages for the docs and
+website), dark mode with the Customized tone, tray icon, command line arguments.
 
-### M8: plugins and platform integration
+### M8: plugins and platform integration (done)
 
-Plugin API and Plugins Admin, native menus and file dialogs per platform, separate OS
-windows for dialogs, installers.
+The Notepad++ plugin API (plugins load and dock their panels) and Plugins Admin, native file
+dialogs, Windows installer and the Explorer context menu entry.
 
-## Known gaps in M1
+### Beyond Notepad++ (done since M1)
+
+Language servers (completion, hover, diagnostics, symbols, inlay hints), Zed extensions
+(grammars, themes, icon themes, language servers, slash commands, debug adapters), a
+debugger, git with gutter marks, a terminal, Markdown preview, compare view, image and PDF
+viewers, breadcrumbs and outline, tasks and runnables, formatters and format on save, local
+history, WSL support, an MCP server (Preferences > MCP Server), the Integrations page, the
+Agent Panel and Inline Assist on Ollama, Dropbox sync with synced sessions.
+
+## Next
+
+1. Close the remaining parity gaps below.
+2. New features (the "EX" in NotepadEX).
+3. Ports to more platforms: macOS packaging, Linux packages, and the web app.
+
+## Known gaps
 
 - Dialogs float inside the main window instead of being separate OS windows.
-- Dialogs that Notepad++ rearranges at run time (for example Style Configurator) show all
-  template controls until their logic is ported.
-- Characters wider than one cell (CJK) are not aligned yet.
-- "Insert Date Time" uses UTC.
