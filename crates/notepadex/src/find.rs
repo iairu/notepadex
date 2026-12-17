@@ -83,7 +83,7 @@ impl Query {
     }
 
     /// The replacement for a match of this query.
-    pub fn replacement(&self, with: &str, caps: &Captures) -> String {
+    pub fn replacement(&self, with: &str, caps: &Captures<'_, str>) -> String {
         match self.mode {
             Mode::Normal => with.to_string(),
             Mode::Extended => expand_escapes(with),
@@ -183,7 +183,7 @@ pub fn expand_escapes(s: &str) -> String {
 
 /// A replacement in regular expression mode: `$1`, `\1`, `${name}`,
 /// `$&`/`$0` and the escapes.
-fn regex_replacement(with: &str, caps: &Captures) -> String {
+fn regex_replacement(with: &str, caps: &Captures<'_, str>) -> String {
     let chars: Vec<char> = with.chars().collect();
     let mut out = Cased::default();
     format_into(&chars, caps, &mut out);
@@ -239,7 +239,7 @@ fn conditional_parts(chars: &[char]) -> Option<(Option<usize>, usize)> {
 /// Notepad++'s (Boost's) replacement format: `$1`, `\1`, `${name}`,
 /// `$+{name}`, `$&`, `$$`, the escapes, case changes and `(?1yes:no)`
 /// conditionals.
-fn format_into(chars: &[char], caps: &Captures, out: &mut Cased) {
+fn format_into(chars: &[char], caps: &Captures<'_, str>, out: &mut Cased) {
     let group = |n: usize| caps.get(n).map_or("", |m| m.as_str()).to_string();
     let named = |name: &str| match name.parse::<usize>() {
         Ok(n) => caps.get(n).map(|m| m.as_str().to_string()),

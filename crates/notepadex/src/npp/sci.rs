@@ -638,7 +638,7 @@ impl Sci<'_> {
         let mut found = None;
         let mut at = 0;
         while at <= hay.len() {
-            let Ok(Some(m)) = re.find_from_pos(&hay, at) else {
+            let Ok(Some(m)) = re.find_from_pos(&*hay, at) else {
                 break;
             };
             found = Some((m.start(), m.end()));
