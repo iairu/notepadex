@@ -1565,7 +1565,7 @@ fn changes(app: &mut App) {
         }
     }
     let active = super::buffer_id(app, app.active.min(app.tabs.len() - 1));
-    let view = app.tabs[app.active.min(app.tabs.len() - 1)].split.sub as usize;
+    let view = app.tabs[app.active.min(app.tabs.len() - 1)].split.is_sub() as usize;
     if active != app.npp.seen.active {
         app.npp.seen.active = active;
         notify_npp(app, NPPN_BUFFERACTIVATED, active);
@@ -1656,7 +1656,7 @@ fn modified(app: &mut App) {
             notify_sci(app, view, n);
         }
         // typed into the active view: the characters the edits brought
-        let active_view = app.tabs[app.active.min(app.tabs.len() - 1)].split.sub as usize;
+        let active_view = app.tabs[app.active.min(app.tabs.len() - 1)].split.is_sub() as usize;
         if view == active_view && !typed.is_empty() {
             let inserted = String::from_utf8_lossy(&inserted);
             for &c in &typed {

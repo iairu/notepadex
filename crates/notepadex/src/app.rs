@@ -75,8 +75,8 @@ struct TabDrag {
     pointer: egui::Pos2,
     /// Pulled out of the tab bar: dropping it moves it to another window.
     detached: bool,
-    /// Dragged from the second view's tab bar.
-    sub: bool,
+    /// The view whose tab bar it was dragged from.
+    view: crate::views::ViewId,
 }
 
 /// How far, in points, a tab is pulled away from the tab bar before it
@@ -1180,6 +1180,11 @@ impl App {
         }
         if std::env::var("NOTEPADEX_DEMO_SESSIONS").is_ok() {
             crate::cloud::demo_sessions(&mut app);
+        }
+        // NOTEPADEX_SPLITS=right,bottom,left: tabs dragged to the edges of
+        // the views, one after the other
+        if let Ok(spec) = std::env::var("NOTEPADEX_SPLITS") {
+            crate::views::dev_splits(&mut app, &spec);
         }
         if let Ok(path) = std::env::var("NOTEPADEX_SCREENSHOT") {
             app.screenshot = Some((PathBuf::from(path), 0));
@@ -2405,10 +2410,9 @@ impl App {
         clicked
     }
 
-    /// The tab bar of the main view, as Preferences > Tab Bar sets it up.
-    /// The tab bar of the main view, or of the second one (`sub`): with
-    /// two views side by side each has its own above it, as in Notepad++.
-    fn tab_bar(&mut self, ui: &mut Ui, sub: bool) -> Option<i32> {
+    /// The tab bar of view `view`, as Preferences > Tab Bar sets it up:
+    /// with more than one view each has its own above it, as in Notepad++.
+    fn tab_bar(&mut self, ui: &mut Ui, view: crate::views::ViewId) -> Option<i32> {
         let t = self.theme;
         let tb = crate::window_prefs::TabBar::read(
             self.dialogs.preference_page(crate::window_prefs::TAB_BAR),
@@ -2423,8 +2427,8 @@ impl App {
         let mut rects = Vec::with_capacity(self.tabs.len());
         let mut drag_start = None;
         let dragged = self.tab_drag.filter(|d| !d.detached).map(|d| d.id);
-        let range = crate::views::tabs_of(self, sub);
-        let shown = crate::views::shown(self, sub);
+        let range = crate::views::tabs_in(self, view);
+        let shown = crate::views::shown_in(self, view);
         let peek = crate::switcher::options(self);
         let mut peeked = None;
         let dark = t.is_dark();
@@ -2469,7 +2473,7 @@ impl App {
                             grab: p - rect.min,
                             pointer: p,
                             detached: false,
-                            sub,
+                            view,
                         });
                     }
                 }
@@ -2710,7 +2714,7 @@ impl App {
         if empty.width() > 0.0 && empty.height() > 0.0 {
             let resp = ui.interact(
                 empty,
-                ui.scope_id().with(("tab_bar_empty", sub)),
+                ui.scope_id().with(("tab_bar_empty", view)),
                 Sense::click(),
             );
             if resp.double_clicked() {
@@ -2725,8 +2729,8 @@ impl App {
                 pos2(bar.right(), used.bottom().max(bar.top() + height)),
             )
         };
-        // the second view's bar is not where other windows drop their tabs
-        if !sub {
+        // the other views' bars are not where other windows drop their tabs
+        if view == crate::views::MAIN {
             self.tab_rects = rects.clone();
             self.tab_bar_rect = bar_rect;
         }
@@ -2737,7 +2741,7 @@ impl App {
             self.tab_drag = Some(drag);
         }
         // the drag follows the bar it started in
-        if self.tab_drag.is_some_and(|d| d.sub == sub) {
+        if self.tab_drag.is_some_and(|d| d.view == view) {
             self.drag_tab(ui, &tb, range.start, &rects, bar_rect);
         }
         if let Some(i) = activate {
@@ -3089,7 +3093,7 @@ impl App {
                 .resizable(false)
                 .exact_size(tb.tab_height())
                 .show(ui, |ui| {
-                    commands.extend(self.tab_bar(ui, false));
+                    commands.extend(self.tab_bar(ui, crate::views::MAIN));
                 });
         } else if crate::views::is_split(self) {
             // each view draws its own bar (editor_area)
@@ -3097,7 +3101,7 @@ impl App {
             self.tab_bar_rect = Rect::NOTHING;
         } else {
             egui::Panel::top("tab_bar").frame(panel).show(ui, |ui| {
-                commands.extend(self.tab_bar(ui, false));
+                commands.extend(self.tab_bar(ui, crate::views::MAIN));
             });
         }
         self.poll_monitoring(&ctx);
@@ -3332,70 +3336,75 @@ impl App {
             .show(ui, |ui| {
                 let full = ui.max_rect();
                 self.views.area = full;
-                self.views.panes = [Rect::NOTHING; 2];
-                self.views.bars = [Rect::NOTHING; 2];
+                self.views.panes.clear();
                 if !crate::views::is_split(self) {
+                    self.views.panes.push(crate::views::Pane {
+                        view: crate::views::MAIN,
+                        rect: full,
+                        bar: Rect::NOTHING,
+                    });
                     let index = self.active.min(self.tabs.len() - 1);
                     self.editor_pane(ui, index, commands);
                     return;
                 }
-                // two views side by side (or one above the other), with a
-                // splitter between them
-                let stacked = self.views.stacked;
-                let [first, handle, second] =
-                    crate::views::split_rects(full, stacked, self.views.ratio);
-                let resp = ui.interact(handle, ui.scope_id().with("views_splitter"), Sense::drag());
-                if resp.hovered() || resp.dragged() {
-                    ui.ctx().set_cursor_icon(if stacked {
-                        egui::CursorIcon::ResizeVertical
-                    } else {
-                        egui::CursorIcon::ResizeHorizontal
-                    });
+                // the views side by side and one above the other, with
+                // splitters between them
+                let (panes, splitters) = self.views.layout.place(full);
+                for s in &splitters {
+                    let resp = ui.interact(
+                        s.rect,
+                        ui.scope_id().with(("views_splitter", &s.path)),
+                        Sense::drag(),
+                    );
+                    if resp.hovered() || resp.dragged() {
+                        ui.ctx().set_cursor_icon(if s.stacked {
+                            egui::CursorIcon::ResizeVertical
+                        } else {
+                            egui::CursorIcon::ResizeHorizontal
+                        });
+                    }
+                    if let Some(p) = resp.interact_pointer_pos().filter(|_| resp.dragged()) {
+                        let share = if s.stacked {
+                            (p.y - s.area.top()) / s.area.height()
+                        } else {
+                            (p.x - s.area.left()) / s.area.width()
+                        };
+                        self.views.layout.set_ratio(&s.path, share);
+                    }
+                    ui.painter().rect_filled(s.rect, 0.0, self.theme.edge);
                 }
-                if let Some(p) = resp.interact_pointer_pos().filter(|_| resp.dragged()) {
-                    let share = if stacked {
-                        (p.y - full.top()) / full.height()
-                    } else {
-                        (p.x - full.left()) / full.width()
-                    };
-                    self.views.ratio = share.clamp(0.1, 0.9);
-                }
-                ui.painter().rect_filled(handle, 0.0, self.theme.edge);
-                let (main, second_view) = if self.views.sub_first {
-                    (second, first)
-                } else {
-                    (first, second)
-                };
-                self.views.panes = [main, second_view];
-                for (sub, rect) in [(false, main), (true, second_view)] {
+                for (view, rect) in panes {
                     let mut child = ui.new_child(egui::UiBuilder::new().max_rect(rect));
                     child.set_clip_rect(rect);
-                    let mut rect = rect;
+                    let mut inner = rect;
+                    let mut bar = Rect::NOTHING;
                     if own_bars {
                         // the view's tab bar, drawn as the single one
-                        let mut bar_ui = child.new_child(egui::UiBuilder::new().max_rect(rect));
-                        bar_ui.set_clip_rect(rect);
+                        let mut bar_ui = child.new_child(egui::UiBuilder::new().max_rect(inner));
+                        bar_ui.set_clip_rect(inner);
                         bar_ui.painter().rect_filled(
-                            Rect::from_min_size(rect.min, vec2(rect.width(), tb.tab_height())),
+                            Rect::from_min_size(inner.min, vec2(inner.width(), tb.tab_height())),
                             0.0,
                             self.theme.bg,
                         );
                         let before = bar_ui.cursor().top();
-                        commands.extend(self.tab_bar(&mut bar_ui, sub));
+                        commands.extend(self.tab_bar(&mut bar_ui, view));
                         let used = (bar_ui.min_rect().bottom() - before).max(tb.tab_height());
-                        self.views.bars[sub as usize] =
-                            Rect::from_min_size(rect.min, vec2(rect.width(), used));
-                        rect.min.y += used;
-                        child = ui.new_child(egui::UiBuilder::new().max_rect(rect));
-                        child.set_clip_rect(rect);
+                        bar = Rect::from_min_size(inner.min, vec2(inner.width(), used));
+                        inner.min.y += used;
+                        child = ui.new_child(egui::UiBuilder::new().max_rect(inner));
+                        child.set_clip_rect(inner);
                     }
-                    let Some(mut index) = crate::views::shown(self, sub) else {
+                    self.views
+                        .panes
+                        .push(crate::views::Pane { view, rect, bar });
+                    let Some(mut index) = crate::views::shown_in(self, view) else {
                         continue;
                     };
-                    // a click in the other view gives it the focus
+                    // a click in another view gives it the focus
                     let pressed = child.input(|i| {
                         i.pointer.primary_pressed()
-                            && i.pointer.interact_pos().is_some_and(|p| rect.contains(p))
+                            && i.pointer.interact_pos().is_some_and(|p| inner.contains(p))
                     });
                     if pressed && index != self.active {
                         self.activate(index);
@@ -3403,16 +3412,21 @@ impl App {
                     }
                     self.editor_pane(&mut child, index, commands);
                 }
-                // View > Synchronize Vertical Scrolling: the other view
-                // follows by as many lines as the focused one scrolled
+                // View > Synchronize Vertical Scrolling: the other views
+                // follow by as many lines as the focused one scrolled
                 let focused = self.active.min(self.tabs.len() - 1);
                 let top = self.tabs[focused].view.visible_lines.0;
-                let other = crate::views::shown(self, !self.tabs[focused].split.sub);
-                if let (Some(o), Some((id, last))) = (other, self.views.last_top) {
+                if let Some((id, last)) = self.views.last_top {
                     if self.sync_scroll.0 && id == self.tabs[focused].id && last != top {
-                        let t = self.tabs[o].view.visible_lines.0 as isize;
-                        let to = (t + top as isize - last as isize).max(0) as usize;
-                        self.tabs[o].view.scroll_to_line = Some(to);
+                        let v = self.tabs[focused].split.view;
+                        for w in crate::views::view_ids(self) {
+                            let Some(o) = crate::views::shown_in(self, w).filter(|_| w != v) else {
+                                continue;
+                            };
+                            let t = self.tabs[o].view.visible_lines.0 as isize;
+                            let to = (t + top as isize - last as isize).max(0) as usize;
+                            self.tabs[o].view.scroll_to_line = Some(to);
+                        }
                     }
                 }
                 self.views.last_top = Some((self.tabs[focused].id, top));
