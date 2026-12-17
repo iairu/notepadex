@@ -59,6 +59,8 @@ struct TabDrag {
     pointer: egui::Pos2,
     /// Pulled out of the tab bar: dropping it moves it to another window.
     detached: bool,
+    /// Dragged from the second view's tab bar.
+    sub: bool,
 }
 
 /// How far, in points, a tab is pulled away from the tab bar before it
@@ -1343,8 +1345,18 @@ impl App {
     }
 
     /// Follows a dragged tab: along the tab bar it changes places with its
-    /// neighbours; pulled away and dropped, it goes to another window.
-    fn drag_tab(&mut self, ui: &Ui, tb: &crate::window_prefs::TabBar) {
+    /// neighbours (the tab bar's first tab is tab `first`); dropped near an
+    /// edge of the editor area, or over the other view, it goes into a view
+    /// there; pulled out of the window and dropped, it goes to another
+    /// window.
+    fn drag_tab(
+        &mut self,
+        ui: &Ui,
+        tb: &crate::window_prefs::TabBar,
+        first: usize,
+        rects: &[Rect],
+        bar: Rect,
+    ) {
         let Some(mut drag) = self.tab_drag else {
             return;
         };
@@ -1356,12 +1368,11 @@ impl App {
         if let Some(p) = ctx.input(|i| i.pointer.latest_pos()) {
             drag.pointer = p;
         }
-        let bar = self.tab_bar_rect;
         let outside_window = !ctx.content_rect().contains(drag.pointer);
         // Pulled out: away from the tab bar, past the last tab (towards a
         // window that overlaps this one), or out of the window. Once out,
         // it comes back only over the tab bar.
-        let tabs_right = self.tab_rects.last().map_or(bar.left(), |r| r.right());
+        let tabs_right = rects.last().map_or(bar.left(), |r| r.right());
         let away = if tb.vertical {
             outside_window || !bar.expand(TAB_DETACH_DISTANCE).contains(drag.pointer)
         } else {
@@ -1373,15 +1384,49 @@ impl App {
         drag.detached = crate::multiwindow::MULTI_WINDOW
             && (away || (drag.detached && !bar.expand(4.0).contains(drag.pointer)));
         let released = ctx.input(|i| !i.pointer.primary_down());
-        if !drag.detached && index < self.tab_rects.len() {
+        // over the editor area, away from its own tab bar: a view there
+        let near_bar = if tb.vertical {
+            bar.expand(TAB_DETACH_DISTANCE).contains(drag.pointer)
+        } else {
+            bar.expand2(vec2(0.0, TAB_DETACH_DISTANCE))
+                .contains(drag.pointer)
+        };
+        let target = (!near_bar && !outside_window)
+            .then(|| crate::views::drop_target(self, drag.id, drag.pointer))
+            .flatten();
+        if let Some((_, preview)) = target.filter(|_| !released) {
+            // the part of the editor area it would take
+            let t = self.theme;
+            let painter = ctx.layer_painter(egui::LayerId::new(
+                egui::Order::Foreground,
+                egui::Id::unique("tab_drop_target"),
+            ));
+            painter.rect_filled(preview, 0.0, t.accent.gamma_multiply(0.25));
+            painter.rect_stroke(
+                preview,
+                0.0,
+                Stroke::new(2.0, t.accent),
+                egui::StrokeKind::Inside,
+            );
+            ctx.set_cursor_icon(egui::CursorIcon::Grabbing);
+            self.tab_drag = Some(drag);
+            ctx.request_repaint();
+            return;
+        }
+        if let (true, Some((drop, _))) = (released, target) {
+            self.tab_drag = None;
+            crate::views::drop_tab(self, drag.id, drop);
+            return;
+        }
+        let local = index.wrapping_sub(first);
+        if !drag.detached && index >= first && local < rects.len() {
             // the place among the other tabs
-            let to = self
-                .tab_rects
+            let to = rects
                 .iter()
                 .enumerate()
                 .filter(|(i, r)| {
                     let p = drag.pointer;
-                    *i != index
+                    *i != local
                         && if tb.vertical {
                             r.center().y < p.y
                         } else if tb.multi_line {
@@ -1393,7 +1438,7 @@ impl App {
                         }
                 })
                 .count();
-            self.move_tab(index, to);
+            self.move_tab(index, first + to);
         }
         if !released {
             if drag.detached {
@@ -1437,8 +1482,8 @@ impl App {
         let screen = origin.min + drag.pointer.to_vec2();
         // the new window puts the tab under the pointer, at the place the
         // first tab has in this window
-        let first = self.tab_rects.first().map_or(bar.min, |r| r.min);
-        let grab = first.to_vec2() + drag.grab;
+        let first_tab = rects.first().map_or(bar.min, |r| r.min);
+        let grab = first_tab.to_vec2() + drag.grab;
         crate::multiwindow::drop_outside(self, &ctx, drag.id, screen, grab, outside_window);
     }
 
@@ -2300,13 +2345,14 @@ impl App {
                         pos2(rect.left() + a, rect.center().y + b)
                     }
                 };
-                if resp.drag_started() && !tb.lock && !sub {
+                if resp.drag_started() && !tb.lock {
                     if let Some(p) = resp.interact_pointer_pos() {
                         drag_start = Some(TabDrag {
                             id: tab.id,
                             grab: p - rect.min,
                             pointer: p,
                             detached: false,
+                            sub,
                         });
                     }
                 }
@@ -2554,21 +2600,7 @@ impl App {
                 self.new_document();
             }
         }
-        if sub {
-            if let Some(i) = activate {
-                self.activate(i);
-            }
-            if let Some(i) = pin {
-                self.activate(i);
-                command = Some(cmd::IDM_PINTAB);
-            }
-            if let Some(id) = close {
-                self.request_close([id]);
-            }
-            return command;
-        }
-        self.tab_rects = rects;
-        self.tab_bar_rect = if tb.vertical {
+        let bar_rect = if tb.vertical {
             Rect::from_min_size(bar.min, vec2(height, bar.height()))
         } else {
             Rect::from_min_max(
@@ -2576,13 +2608,21 @@ impl App {
                 pos2(bar.right(), used.bottom().max(bar.top() + height)),
             )
         };
+        // the second view's bar is not where other windows drop their tabs
+        if !sub {
+            self.tab_rects = rects.clone();
+            self.tab_bar_rect = bar_rect;
+        }
         if let Some(drag) = drag_start {
             if let Some(i) = self.tabs.iter().position(|t| t.id == drag.id) {
                 self.activate(i);
             }
             self.tab_drag = Some(drag);
         }
-        self.drag_tab(ui, &tb);
+        // the drag follows the bar it started in
+        if self.tab_drag.is_some_and(|d| d.sub == sub) {
+            self.drag_tab(ui, &tb, range.start, &rects, bar_rect);
+        }
         if let Some(i) = activate {
             self.activate(i);
         }
@@ -3143,27 +3183,44 @@ impl App {
         egui::CentralPanel::default()
             .frame(egui::Frame::new())
             .show(ui, |ui| {
+                let full = ui.max_rect();
+                self.views.area = full;
+                self.views.panes = [Rect::NOTHING; 2];
+                self.views.bars = [Rect::NOTHING; 2];
                 if !crate::views::is_split(self) {
                     let index = self.active.min(self.tabs.len() - 1);
                     self.editor_pane(ui, index, commands);
                     return;
                 }
-                // two views side by side, with a splitter between them
-                let full = ui.max_rect();
-                let x = full.left() + full.width() * self.views.ratio;
-                let left = Rect::from_min_max(full.min, pos2(x - 2.0, full.bottom()));
-                let handle =
-                    Rect::from_min_max(pos2(x - 2.0, full.top()), pos2(x + 2.0, full.bottom()));
-                let right = Rect::from_min_max(pos2(x + 2.0, full.top()), full.max);
+                // two views side by side (or one above the other), with a
+                // splitter between them
+                let stacked = self.views.stacked;
+                let [first, handle, second] =
+                    crate::views::split_rects(full, stacked, self.views.ratio);
                 let resp = ui.interact(handle, ui.scope_id().with("views_splitter"), Sense::drag());
                 if resp.hovered() || resp.dragged() {
-                    ui.ctx().set_cursor_icon(egui::CursorIcon::ResizeHorizontal);
+                    ui.ctx().set_cursor_icon(if stacked {
+                        egui::CursorIcon::ResizeVertical
+                    } else {
+                        egui::CursorIcon::ResizeHorizontal
+                    });
                 }
                 if let Some(p) = resp.interact_pointer_pos().filter(|_| resp.dragged()) {
-                    self.views.ratio = ((p.x - full.left()) / full.width()).clamp(0.1, 0.9);
+                    let share = if stacked {
+                        (p.y - full.top()) / full.height()
+                    } else {
+                        (p.x - full.left()) / full.width()
+                    };
+                    self.views.ratio = share.clamp(0.1, 0.9);
                 }
                 ui.painter().rect_filled(handle, 0.0, self.theme.edge);
-                for (sub, rect) in [(false, left), (true, right)] {
+                let (main, second_view) = if self.views.sub_first {
+                    (second, first)
+                } else {
+                    (first, second)
+                };
+                self.views.panes = [main, second_view];
+                for (sub, rect) in [(false, main), (true, second_view)] {
                     let mut child = ui.new_child(egui::UiBuilder::new().max_rect(rect));
                     child.set_clip_rect(rect);
                     let mut rect = rect;
@@ -3179,6 +3236,8 @@ impl App {
                         let before = bar_ui.cursor().top();
                         commands.extend(self.tab_bar(&mut bar_ui, sub));
                         let used = (bar_ui.min_rect().bottom() - before).max(tb.tab_height());
+                        self.views.bars[sub as usize] =
+                            Rect::from_min_size(rect.min, vec2(rect.width(), used));
                         rect.min.y += used;
                         child = ui.new_child(egui::UiBuilder::new().max_rect(rect));
                         child.set_clip_rect(rect);
