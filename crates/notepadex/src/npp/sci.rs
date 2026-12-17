@@ -514,6 +514,15 @@ impl Sci<'_> {
         col
     }
 
+    /// The column of a position on screen: as [`Self::column`], but a wide
+    /// (CJK) character takes two columns.
+    fn screen_column(&self, byte: isize) -> usize {
+        let pos = self.pos(byte);
+        let start = self.doc.line_start(self.doc.line_of(pos));
+        let text = self.doc.slice(start, pos);
+        crate::editor::col_of(&text, text.chars().count(), self.extra.tab_width.max(1))
+    }
+
     /// The position of a column on a line (`SCI_FINDCOLUMN`).
     fn find_column(&self, line: usize, column: usize) -> isize {
         let start = self.doc.line_start(line);
@@ -1335,7 +1344,9 @@ impl Sci<'_> {
             SCI_GETWRAPMODE => self.extra.wrap as isize,
             SCI_GETXOFFSET => 0,
             SCI_TEXTWIDTH => {
-                let n = c_str(l).len() as isize;
+                // wide characters take two columns, as on screen
+                let text = String::from_utf8_lossy(c_str(l)).into_owned();
+                let n = crate::editor::col_of(&text, text.chars().count(), 1) as isize;
                 n * self.extra.char_width as isize
             }
             SCI_TEXTHEIGHT => self.extra.line_height as isize,
@@ -1343,7 +1354,7 @@ impl Sci<'_> {
                 if l < 0 {
                     return 0;
                 }
-                self.column(l) as isize * self.extra.char_width as isize
+                self.screen_column(l) as isize * self.extra.char_width as isize
             }
             SCI_POINTYFROMPOSITION => {
                 if l < 0 {
@@ -1367,7 +1378,9 @@ impl Sci<'_> {
                     };
                 }
                 let col = (wi / self.extra.char_width.max(1) as isize).max(0) as usize;
-                self.find_column(line, col)
+                let tab = self.extra.tab_width.max(1);
+                let at = crate::editor::offset_at_col(&self.doc.line_text(line), col, tab);
+                self.byte(self.doc.line_start(line) + at)
             }
             SCI_SETMARGINWIDTHN | SCI_SETMARGINTYPEN => {
                 let m = self.extra.margins.entry(w as u32).or_default();
