@@ -11,7 +11,7 @@
 //! when the window closes.
 
 use crate::app::App;
-use nex_core::{Document, Encoding, Eol};
+use nex_core::{Document, Encoding, Eol, LangType, Language, Selection};
 use nex_session::{Session, TabState};
 use std::path::PathBuf;
 
@@ -22,18 +22,34 @@ pub const KEY: &str = "notepadex.session.v1";
 /// Seconds without a change before the session is written.
 const QUIET: f64 = 0.5;
 
-/// What tells a document's stored state from its current one: tab id,
-/// revision, dirty flag, name, encoding, line ending, caret and sync id.
-type Print = (
-    u64,
-    u64,
-    bool,
-    Option<PathBuf>,
-    Encoding,
-    u8,
-    usize,
-    Option<String>,
-);
+/// What tells a tab's stored state from its current one.
+#[derive(Clone, Debug, PartialEq)]
+struct Print {
+    id: u64,
+    revision: u64,
+    /// Caret, anchor and first line shown: they change often, and wait
+    /// like the text.
+    place: (usize, usize, usize),
+    /// The rest.
+    meta: Meta,
+}
+
+/// What else of a tab the session keeps.
+#[derive(Clone, Debug, PartialEq)]
+struct Meta {
+    dirty: bool,
+    path: Option<PathBuf>,
+    encoding: Encoding,
+    eol: u8,
+    sync: Option<String>,
+    lang: Option<&'static str>,
+    marks: Vec<usize>,
+    folds: Vec<usize>,
+    /// View, shown in it, clone stand-in.
+    view: (usize, bool, bool),
+    /// Read-only, pinned, colour, RTL.
+    flags: (bool, bool, Option<u8>, bool),
+}
 
 /// The session of this window and what was last written of it.
 pub struct Local {
@@ -105,37 +121,156 @@ fn eol_from(name: &str) -> Option<Eol> {
     }
 }
 
-/// The open documents as a session.
-pub fn snapshot(app: &App) -> Session {
+/// The key of a language picked for a document, in the JSON.
+fn lang_key(l: &Language) -> String {
+    match l.lang_type {
+        LangType::USER => format!("udl:{}", l.short_name),
+        LangType::EXTERNAL => format!("ext:{}", l.short_name),
+        _ => l.name.to_owned(),
+    }
+}
+
+fn lang_from_key(key: &str) -> Option<&'static Language> {
+    if let Some(name) = key.strip_prefix("udl:") {
+        return Some(crate::udl::language(name));
+    }
+    if let Some(name) = key.strip_prefix("ext:") {
+        return Some(crate::lsp::extension_language(name));
+    }
+    nex_core::lang::by_name(key)
+}
+
+/// A language by its Language menu name, as a `session.xml` has it.
+fn lang_from_menu(app: &mut App, name: &str) -> Option<&'static Language> {
+    if let Some(l) = nex_core::lang::LANGUAGES
+        .iter()
+        .find(|l| l.short_name.eq_ignore_ascii_case(name))
+    {
+        return Some(l);
+    }
+    app.udl.load();
+    if let Some(l) = app.udl.get(name) {
+        let name = l.name.clone();
+        return Some(crate::udl::language(&name));
+    }
+    nex_core::lang::by_name(name)
+}
+
+/// The language picked for tab `i`, if any.
+fn chosen(app: &App, i: usize) -> Option<&'static Language> {
+    app.lsp.chosen.get(&app.tabs[i].id).copied()
+}
+
+/// The open tabs as a session's, with the index in `app.tabs` of each, and
+/// the session index of the focused tab. Caret and anchor are char indices.
+fn snapshot_tabs(app: &App) -> (Vec<(usize, TabState)>, usize) {
     // Preferences > Backup: without the snapshot only the files are kept
     let snapshot = crate::file_prefs::snapshot_mode(app);
-    let tabs = app
-        .tabs
+    let kept: Vec<usize> = (0..app.tabs.len())
+        .filter(|&i| snapshot || app.tabs[i].doc.path.is_some())
+        .collect();
+    let index_of = |i: usize| kept.iter().position(|&k| k == i);
+    let tabs = kept
         .iter()
-        .filter(|t| snapshot || t.doc.path.is_some())
-        .map(|t| {
-            let dirty = t.doc.is_dirty() && snapshot;
+        .map(|&i| {
+            let t = &app.tabs[i];
+            // a clone's stand-in: its twin holds the document
+            let d = crate::views::document_index(app, i);
+            let clone_of = (d != i).then(|| index_of(d)).flatten();
+            let doc = &app.tabs[d].doc;
+            let sel = if d != i {
+                t.split.saved_sel.unwrap_or(t.doc.sel)
+            } else {
+                doc.sel
+            };
+            let dirty = doc.is_dirty() && snapshot && clone_of.is_none();
             // In the browser there is no file to read back.
-            let keep_text = crate::platform::IS_WEB || dirty || t.doc.path.is_none();
-            TabState {
+            let keep_text =
+                clone_of.is_none() && (crate::platform::IS_WEB || dirty || doc.path.is_none());
+            let state = TabState {
                 name: t.doc.path.as_ref().map(|p| p.display().to_string()),
                 untitled: t.untitled.clone(),
-                text: keep_text.then(|| t.doc.text()),
-                encoding: encoding_name(t.doc.encoding),
-                eol: eol_name(t.doc.eol).into(),
+                text: keep_text.then(|| doc.text()),
+                encoding: encoding_name(doc.encoding),
+                eol: eol_name(doc.eol).into(),
                 dirty,
-                caret: t.doc.sel.caret,
+                caret: sel.caret,
                 sync: app.cloud.doc_id(t.id).map(str::to_owned),
-            }
+                anchor: (sel.anchor != sel.caret).then_some(sel.anchor),
+                first_line: t.view.visible_lines.0,
+                lang: chosen(app, i).map(lang_key),
+                marks: doc.bookmarks().collect(),
+                folds: doc.folded_lines().into_iter().collect(),
+                view: crate::views::view_of(t),
+                shown: crate::views::is_shown(app, i),
+                clone_of,
+                read_only: t.view.read_only && !t.view.monitoring,
+                pinned: t.pinned,
+                colour: t.colour,
+                rtl: t.view.rtl,
+                backup: None,
+            };
+            (i, state)
         })
         .collect();
+    let active = index_of(app.active).unwrap_or(0);
+    (tabs, active)
+}
+
+/// The open documents as a session.
+pub fn snapshot(app: &App) -> Session {
+    let (tabs, active) = snapshot_tabs(app);
     Session {
         id: app.session.id.clone(),
         updated_ms: now_ms(),
         open: true,
-        active: app.active,
-        tabs,
+        active,
+        tabs: tabs.into_iter().map(|(_, t)| t).collect(),
+        byte_offsets: false,
     }
+}
+
+/// File > Save Session: the open files as Notepad++'s `session.xml`.
+/// Documents without a file are left out, as in Notepad++.
+pub fn to_npp_xml(app: &App) -> String {
+    let (tabs, active) = snapshot_tabs(app);
+    let focused = tabs.get(active).map(|(i, _)| *i);
+    let mut session = Session::default();
+    for (i, mut t) in tabs {
+        if t.name.is_none() {
+            continue;
+        }
+        if Some(i) == focused {
+            session.active = session.tabs.len();
+        }
+        let doc = &app.tabs[crate::views::document_index(app, i)].doc;
+        t.caret = doc.char_to_offset(t.caret.min(doc.len_chars()));
+        t.anchor = t.anchor.map(|a| doc.char_to_offset(a.min(doc.len_chars())));
+        t.lang = Some(crate::lsp::language_of(app, i).short_name.to_owned());
+        t.clone_of = None;
+        session.tabs.push(t);
+    }
+    nex_session::npp::to_xml(&session, app.settings.word_wrap)
+}
+
+/// File > Load Session (and `-openSession`): opens the files of a
+/// Notepad++ `session.xml` next to the open ones. None when `xml` is not a
+/// session; else how many of its documents are open.
+#[cfg_attr(target_arch = "wasm32", allow(dead_code))]
+pub fn load_npp_xml(app: &mut App, xml: &str) -> Option<usize> {
+    let session = nex_session::npp::from_xml(xml, read_backup)?;
+    Some(open(app, &session, false))
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+fn read_backup(path: &str) -> Option<String> {
+    let bytes = std::fs::read(path).ok()?;
+    Some(Document::from_bytes(&bytes).text())
+}
+
+#[cfg(target_arch = "wasm32")]
+fn read_backup(_path: &str) -> Option<String> {
+    None
 }
 
 /// The document of a session's tab; none for a file that can no longer
@@ -167,7 +302,6 @@ fn doc_of(app: &App, t: &TabState) -> Option<Document> {
     if let Some(eol) = eol_from(&t.eol) {
         doc.eol = eol;
     }
-    doc.set_caret(t.caret.min(doc.len_chars()), false);
     Some(doc)
 }
 
@@ -179,6 +313,62 @@ fn push(app: &mut App, doc: Document, untitled: String, sync: Option<String>) {
     }
 }
 
+/// A position of a session in tab `i`'s document, as a char index.
+fn position(app: &App, i: usize, pos: usize, bytes: bool) -> usize {
+    let doc = &app.tabs[i].doc;
+    if bytes {
+        doc.byte_to_pos(pos)
+    } else {
+        pos.min(doc.len_chars())
+    }
+}
+
+/// Gives tab `i` the state of a session's tab: selection, first line
+/// shown, language, bookmarks, folds, read-only, pin, colour and RTL.
+fn apply_state(app: &mut App, i: usize, t: &TabState, bytes: bool) {
+    let shadow = app.tabs[i].split.shadow;
+    if !shadow {
+        let caret = position(app, i, t.caret, bytes);
+        let anchor = t.anchor.map_or(caret, |a| position(app, i, a, bytes));
+        let doc = &mut app.tabs[i].doc;
+        doc.select(anchor, caret);
+        let lines = doc.len_lines();
+        for &line in t.marks.iter().filter(|&&l| l < lines) {
+            if !doc.has_bookmark(line) {
+                doc.toggle_bookmark(line);
+            }
+        }
+        for &line in &t.folds {
+            doc.set_folded(line, true);
+        }
+    }
+    // Preferences > Performance: a large file is not highlighted
+    let lang = match &t.lang {
+        Some(_) if crate::prefs::large_file(app, i).is_some() => None,
+        Some(name) if bytes => {
+            lang_from_menu(app, name).filter(|l| !std::ptr::eq(*l, crate::lsp::language_of(app, i)))
+        }
+        Some(key) => lang_from_key(key),
+        None => None,
+    };
+    if let Some(l) = lang {
+        let id = app.tabs[i].id;
+        app.lsp.chosen.insert(id, l);
+    }
+    let tab = &mut app.tabs[i];
+    if t.first_line > 0 {
+        tab.view.scroll_to_line = Some(t.first_line);
+        // until the tab is drawn, the session keeps its first line
+        tab.view.visible_lines = (t.first_line, t.first_line);
+    }
+    tab.view.read_only |= t.read_only;
+    tab.view.rtl = t.rtl;
+    if t.colour.is_some() {
+        tab.colour = t.colour;
+    }
+    tab.pinned |= t.pinned;
+}
+
 /// Replaces the open documents with those of `session`. A file that can no
 /// longer be read is left out, as in Notepad++. Returns false, and changes
 /// nothing, when no document of the session could be brought back.
@@ -186,9 +376,42 @@ fn push(app: &mut App, doc: Document, untitled: String, sync: Option<String>) {
 /// A file on a network share asks first (the Network Path Warning): it
 /// comes back after the others once the user agrees.
 pub fn apply(app: &mut App, session: &Session) -> bool {
-    let mut docs = Vec::new();
-    let mut active = 0;
-    for (i, t) in session.tabs.iter().enumerate() {
+    open(app, session, true) > 0
+}
+
+/// Opens the documents of `session` in their views, with their state.
+/// `replace`: in place of the open documents, if any of the session's can
+/// be opened. Otherwise next to them: a file already open keeps its tab
+/// and takes the session's state. Returns how many documents are open.
+fn open(app: &mut App, session: &Session, replace: bool) -> usize {
+    let bytes = session.byte_offsets;
+    // a tab that can show its twin's document waits for it
+    let is_clone = |t: &TabState| {
+        t.clone_of.is_some_and(|j| {
+            session
+                .tabs
+                .get(j)
+                .is_some_and(|twin| twin.clone_of.is_none())
+        })
+    };
+    let mut docs: Vec<(usize, Document)> = Vec::new();
+    // tabs open already (adding to the open ones): session index, tab id
+    let mut reused: Vec<(usize, u64)> = Vec::new();
+    let mut asked = 0;
+    for (k, t) in session.tabs.iter().enumerate() {
+        if is_clone(t) {
+            continue;
+        }
+        if !replace {
+            if let Some(name) = &t.name {
+                if let Some(tab) = app.tabs.iter().find(|x| {
+                    x.doc.path.as_deref() == Some(std::path::Path::new(name)) && !x.split.shadow
+                }) {
+                    reused.push((k, tab.id));
+                    continue;
+                }
+            }
+        }
         if let Some(name) = &t.name {
             match crate::netpath::verdict(name, false) {
                 crate::netpath::Verdict::Load => {}
@@ -201,47 +424,146 @@ pub fn apply(app: &mut App, session: &Session) -> bool {
                         move |app, _, load| {
                             if let Some(doc) = doc_of(app, &t).filter(|_| load) {
                                 push(app, doc, t.untitled.clone(), t.sync.clone());
+                                let i = app.tabs.len() - 1;
+                                apply_state(app, i, &t, bytes);
                             }
                         },
                     );
+                    asked += 1;
                     continue;
                 }
             }
         }
-        let Some(doc) = doc_of(app, t) else {
+        if let Some(doc) = doc_of(app, t) {
+            docs.push((k, doc));
+        }
+    }
+    // a clone whose twin did not open opens on its own
+    let opened: Vec<usize> = docs
+        .iter()
+        .map(|(k, _)| *k)
+        .chain(reused.iter().map(|(k, _)| *k))
+        .collect();
+    let mut clones = Vec::new();
+    for (k, t) in session.tabs.iter().enumerate().filter(|(_, t)| is_clone(t)) {
+        match t.clone_of.filter(|j| opened.contains(j)) {
+            Some(j) => clones.push((k, j)),
+            None => {
+                if let Some(doc) = doc_of(app, t) {
+                    docs.push((k, doc));
+                }
+            }
+        }
+    }
+    if docs.is_empty() && reused.is_empty() {
+        return asked;
+    }
+    // an untouched "new 1" alone gives way
+    let blank = app.tabs.len() == 1
+        && app.tabs[0].doc.path.is_none()
+        && !app.tabs[0].doc.is_dirty()
+        && app.tabs[0].doc.len_chars() == 0;
+    if replace || blank {
+        app.tabs.clear();
+    }
+    let start = app.tabs.len();
+    // session index of each tab
+    let mut ids: Vec<(usize, u64)> = reused.clone();
+    for (k, doc) in docs {
+        let t = &session.tabs[k];
+        push(app, doc, t.untitled.clone(), t.sync.clone());
+        let id = app.tabs[app.tabs.len() - 1].id;
+        ids.push((k, id));
+    }
+    for (k, j) in clones {
+        let Some(&(_, twin)) = ids.iter().find(|(x, _)| *x == j) else {
             continue;
         };
-        if i <= session.active {
-            active = docs.len();
+        let Some(r) = app.tabs.iter().position(|t| t.id == twin) else {
+            continue;
+        };
+        let t = &session.tabs[k];
+        let mut stand_in = Document::new();
+        stand_in.path = app.tabs[r].doc.path.clone();
+        stand_in.encoding = app.tabs[r].doc.encoding;
+        let untitled = app.tabs[r].untitled.clone();
+        let caret = position(app, r, t.caret, bytes);
+        let anchor = t.anchor.map_or(caret, |a| position(app, r, a, bytes));
+        app.push_tab(stand_in, untitled);
+        let c = app.tabs.len() - 1;
+        let id = app.tabs[c].id;
+        app.tabs[c].split = crate::views::TabView {
+            sub: false,
+            twin: Some(twin),
+            shadow: true,
+            saved_sel: Some(Selection { anchor, caret }),
+        };
+        app.tabs[r].split.twin = Some(id);
+        ids.push((k, id));
+    }
+    // the new tabs in the session's order
+    let order = |id: u64| {
+        ids.iter()
+            .find(|(_, x)| *x == id)
+            .map_or(usize::MAX, |(k, _)| *k)
+    };
+    app.tabs[start..].sort_by_key(|t| order(t.id));
+    for &(k, id) in &ids {
+        if let Some(i) = app.tabs.iter().position(|t| t.id == id) {
+            apply_state(app, i, &session.tabs[k], bytes);
         }
-        docs.push((doc, t.untitled.clone(), t.sync.clone()));
     }
-    if docs.is_empty() {
-        return false;
+    // pinned tabs first
+    app.tabs.sort_by_key(|t| !t.pinned);
+    let new: Vec<(u64, usize)> = ids
+        .iter()
+        .filter(|(_, id)| !reused.iter().any(|(_, r)| r == id))
+        .map(|&(k, id)| (id, session.tabs[k].view))
+        .collect();
+    let shown: Vec<u64> = ids
+        .iter()
+        .filter(|(k, _)| session.tabs[*k].shown)
+        .map(|(_, id)| *id)
+        .collect();
+    let focus = ids
+        .iter()
+        .find(|(k, _)| *k == session.active)
+        .or_else(|| ids.iter().find(|(k, _)| session.tabs[*k].shown))
+        .or(ids.first())
+        .map_or(0, |(_, id)| *id);
+    crate::views::restore(app, &new, &shown, focus);
+    if replace {
+        app.session.id = session.id.clone();
     }
-    app.tabs.clear();
-    for (doc, untitled, sync) in docs {
-        push(app, doc, untitled, sync);
-    }
-    app.activate(active.min(app.tabs.len() - 1));
-    app.session.id = session.id.clone();
-    true
+    ids.len() + asked
 }
 
 fn print(app: &App) -> Vec<Print> {
-    app.tabs
-        .iter()
-        .map(|t| {
-            (
-                t.id,
-                t.doc.revision(),
-                t.doc.is_dirty(),
-                t.doc.path.clone(),
-                t.doc.encoding,
-                t.doc.eol as u8,
-                t.doc.sel.caret,
-                app.cloud.doc_id(t.id).map(str::to_owned),
-            )
+    (0..app.tabs.len())
+        .map(|i| {
+            let t = &app.tabs[i];
+            let d = &t.doc;
+            Print {
+                id: t.id,
+                revision: d.revision(),
+                place: (d.sel.caret, d.sel.anchor, t.view.visible_lines.0),
+                meta: Meta {
+                    dirty: d.is_dirty(),
+                    path: d.path.clone(),
+                    encoding: d.encoding,
+                    eol: d.eol as u8,
+                    sync: app.cloud.doc_id(t.id).map(str::to_owned),
+                    lang: chosen(app, i).map(|l| l.name),
+                    marks: d.bookmarks().collect(),
+                    folds: d.folded_lines().into_iter().collect(),
+                    view: (
+                        crate::views::view_of(t),
+                        crate::views::is_shown(app, i),
+                        t.split.shadow,
+                    ),
+                    flags: (t.view.read_only, t.pinned, t.colour, t.view.rtl),
+                },
+            }
         })
         .collect()
 }
@@ -264,9 +586,10 @@ pub fn autosave(app: &mut App, ctx: &egui::Context) -> bool {
     let text_only = state.stored.as_ref().is_some_and(|(old, active)| {
         *active == app.active
             && old.len() == print.len()
-            && old.iter().zip(&print).all(|(a, b)| {
-                a.0 == b.0 && a.2 == b.2 && a.3 == b.3 && a.4 == b.4 && a.5 == b.5 && a.7 == b.7
-            })
+            && old
+                .iter()
+                .zip(&print)
+                .all(|(a, b)| a.id == b.id && a.meta == b.meta)
     });
     let wait = if text_only && !crate::platform::IS_WEB {
         crate::file_prefs::snapshot_seconds(app).max(QUIET)
