@@ -1508,7 +1508,7 @@ fn show_column_editor(app: &mut App, ctx: &egui::Context) {
     if events.clicked.as_deref() == Some("IDOK") || events.submitted.is_some() {
         match column_insert(&app.dialogs.column_editor) {
             Ok(what) => {
-                let tab_width = crate::lang_prefs::active_indent(app).size.max(1);
+                let tab_width = crate::lang_prefs::active_tab_width(app).max(1);
                 let tab = app.tab();
                 if tab.view.read_only {
                     app.notify(ctx, "The document is read-only");

@@ -374,7 +374,7 @@ pub unsafe fn sci_message(app: &mut App, view: usize, msg: u32, w: usize, l: isi
         return sci.message(msg, w, l, &mut effects);
     }
     let shown = crate::views::shown(app, view == 1);
-    let tab_width = crate::lang_prefs::active_indent(app).size;
+    let tab_width = crate::lang_prefs::active_tab_width(app);
     let wrap = app.settings.word_wrap;
     let (fore, back) = {
         let e = &app.theme.editor;

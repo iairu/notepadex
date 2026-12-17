@@ -280,7 +280,7 @@ impl App {
             self.run_macro(ctx, index, crate::macros::Times::Count(1));
             return;
         }
-        let tab_width = crate::lang_prefs::active_indent(self).size;
+        let tab_width = crate::lang_prefs::active_tab_width(self);
         let active = self.active;
         let mut edited = true;
         match id {
@@ -289,7 +289,7 @@ impl App {
             IDM_FILE_OPEN => crate::platform::open_dialog(self),
             IDM_FILE_RELOAD => {
                 if let Some(path) = self.tab().doc.path.clone() {
-                    match Document::load(&path) {
+                    match crate::editorconfig::load(self, &path) {
                         Ok(doc) => {
                             let tab = self.tab();
                             let caret = tab.doc.sel.caret;
