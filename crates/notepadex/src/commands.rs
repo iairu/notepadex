@@ -237,6 +237,10 @@ impl App {
             crate::compare::run(self, ctx, id);
             return;
         }
+        if crate::navigation::handles(id) {
+            crate::navigation::run(self, ctx, id);
+            return;
+        }
         if crate::breadcrumbs::handles(id) {
             self.breadcrumbs.show = !self.breadcrumbs.show;
             return;
