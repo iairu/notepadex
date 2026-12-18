@@ -95,6 +95,8 @@ mod script_fonts;
 mod search_ops;
 mod session;
 mod sftp;
+#[cfg(not(target_arch = "wasm32"))]
+mod shells;
 mod shortcuts;
 mod spell;
 mod startup;
