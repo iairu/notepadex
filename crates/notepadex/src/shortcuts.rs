@@ -720,7 +720,9 @@ pub fn extra_commands() -> Vec<(i32, Option<KeyboardShortcut>, String, String)> 
         let (category, name) = e.label.split_once(": ").unwrap_or(("", e.label.as_str()));
         out.push((
             id,
-            crate::agent::default_key(id).or_else(|| crate::navigation::default_key(id)),
+            crate::agent::default_key(id)
+                .or_else(|| crate::navigation::default_key(id))
+                .or_else(|| crate::notes::default_key(id)),
             name.to_string(),
             category.to_string(),
         ));
