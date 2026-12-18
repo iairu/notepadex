@@ -4782,6 +4782,11 @@ mod tests {
     /// caret after.
     fn run(text: &str, caret: usize, keys: &str) -> (String, usize, Vim) {
         let mut doc = Document::from_bytes(text.as_bytes());
+        // a text without line breaks takes the platform's line ending;
+        // the tests write "\n" wherever they run
+        if !text.contains('\r') {
+            doc.eol = nex_core::Eol::Unix;
+        }
         doc.set_caret(caret, false);
         let mut vim = Vim::new();
         let env = Env::default();

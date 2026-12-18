@@ -662,6 +662,8 @@ mod tests {
 
     fn doc(s: &str) -> Document {
         let mut d = Document::new();
+        // the tests write "\n" whatever the platform's line ending is
+        d.eol = nex_core::Eol::Unix;
         d.set_text(s);
         d
     }
