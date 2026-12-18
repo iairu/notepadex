@@ -86,6 +86,23 @@ pub struct Terminal {
     /// The task terminal shown, else the shell.
     #[cfg_attr(target_arch = "wasm32", allow(dead_code))]
     pub showing: Option<usize>,
+    /// The list of shells a new terminal offers, while it is shown.
+    #[cfg(not(target_arch = "wasm32"))]
+    picker: Option<Picker>,
+    /// The shell picked last: the list offers it first next time, and
+    /// Run Selection starts it.
+    #[cfg(not(target_arch = "wasm32"))]
+    last: Option<crate::shells::Shell>,
+}
+
+/// Choose a shell: the shells of the machine (crate::shells), one picked
+/// with the arrow keys and Enter, a digit or a click.
+#[cfg(not(target_arch = "wasm32"))]
+struct Picker {
+    shells: Vec<crate::shells::Shell>,
+    sel: usize,
+    /// The folder the shell starts in.
+    dir: Option<std::path::PathBuf>,
 }
 
 /// A task running, or run, in a terminal of its own.
@@ -261,8 +278,7 @@ pub fn run(app: &mut App, ctx: &egui::Context, id: i32) {
                 } else {
                     None
                 };
-                app.terminal.session = None;
-                start(app, ctx, dir);
+                open_picker(app, dir);
             }
             app.terminal.open = true;
             app.terminal.focus = true;
@@ -285,6 +301,7 @@ pub fn run(app: &mut App, ctx: &egui::Context, id: i32) {
                 };
                 let dir = start_dir(app);
                 app.terminal.session = None;
+                app.terminal.picker = None;
                 match native::Session::start(ctx, dir, 24, 80, Some(distro)) {
                     Ok(s) => app.terminal.session = Some(s),
                     Err(e) => app.notify(ctx, format!("The WSL terminal could not start: {e}")),
@@ -319,12 +336,12 @@ pub fn run(app: &mut App, ctx: &egui::Context, id: i32) {
     }
 }
 
-/// A new shell in folder `dir`, shown.
+/// A new shell in folder `dir`, shown: the list of shells first.
 pub fn open_in(app: &mut App, ctx: &egui::Context, dir: std::path::PathBuf) {
     #[cfg(not(target_arch = "wasm32"))]
     {
-        app.terminal.session = None;
-        start(app, ctx, Some(dir));
+        let _ = ctx;
+        open_picker(app, Some(dir));
     }
     #[cfg(target_arch = "wasm32")]
     let _ = (ctx, dir);
@@ -360,17 +377,292 @@ fn active_mut(t: &mut Terminal) -> (Option<&mut native::Session>, &mut usize) {
     (session, &mut t.scrolled)
 }
 
+/// Shows the list of shells; the one picked starts in `dir` (else
+/// [`start_dir`]). The distro of a folder inside WSL comes first, then
+/// the shell picked last, then the default one.
 #[cfg(not(target_arch = "wasm32"))]
-fn start(app: &mut App, ctx: &egui::Context, dir: Option<std::path::PathBuf>) {
+fn open_picker(app: &mut App, dir: Option<std::path::PathBuf>) {
+    use crate::shells::Kind;
+    let shells = crate::shells::detect();
     let dir = dir.or_else(|| start_dir(app));
-    // a folder inside WSL gets the distro's shell
-    let wsl = dir
+    let distro = dir
         .as_deref()
         .and_then(nex_core::wsl::locate)
-        .map(|(d, _)| Some(d.name));
-    match native::Session::start(ctx, dir, 24, 80, wsl) {
-        Ok(s) => app.terminal.session = Some(s),
-        Err(e) => app.notify(ctx, format!("The terminal could not start: {e}")),
+        .map(|(d, _)| d.name);
+    let sel = distro
+        .and_then(|d| {
+            shells
+                .iter()
+                .position(|s| matches!(&s.kind, Kind::Wsl(Some(x)) if x.eq_ignore_ascii_case(&d)))
+        })
+        .or_else(|| {
+            let last = app.terminal.last.as_ref()?;
+            shells
+                .iter()
+                .position(|s| s.name == last.name && s.kind == last.kind)
+        })
+        .or_else(|| shells.iter().position(|s| s.default))
+        .unwrap_or(0);
+    app.terminal.picker = Some(Picker { shells, sel, dir });
+    app.terminal.showing = None;
+    app.terminal.open = true;
+    app.terminal.focus = true;
+}
+
+/// A shell started without asking (Run Selection): the distro's in a
+/// folder inside WSL, else the one picked last, else the default one.
+#[cfg(not(target_arch = "wasm32"))]
+fn start(app: &mut App, ctx: &egui::Context, dir: Option<std::path::PathBuf>) {
+    use crate::shells::{Kind, Shell};
+    let dir = dir.or_else(|| start_dir(app));
+    let shell = match dir.as_deref().and_then(nex_core::wsl::locate) {
+        Some((d, _)) => Shell {
+            name: format!("WSL: {}", d.name),
+            kind: Kind::Wsl(Some(d.name)),
+            default: false,
+        },
+        None => app.terminal.last.clone().unwrap_or_else(|| {
+            let list = crate::shells::detect();
+            list.iter()
+                .find(|s| s.default && !matches!(s.kind, Kind::External(_)))
+                .or_else(|| list.iter().find(|s| !matches!(s.kind, Kind::External(_))))
+                .cloned()
+                .unwrap_or_else(|| list[0].clone())
+        }),
+    };
+    launch(app, ctx, dir, &shell);
+}
+
+/// Starts `shell` in `dir` as the terminal's shell; one that runs in
+/// Windows Terminal opens there.
+#[cfg(not(target_arch = "wasm32"))]
+fn launch(
+    app: &mut App,
+    ctx: &egui::Context,
+    dir: Option<std::path::PathBuf>,
+    shell: &crate::shells::Shell,
+) {
+    use crate::shells::Kind;
+    let result = match &shell.kind {
+        Kind::External(argv) => {
+            let Some((exe, args)) = argv.split_first() else {
+                return;
+            };
+            match std::process::Command::new(exe).args(args).spawn() {
+                Ok(_) => {
+                    app.terminal.last = Some(shell.clone());
+                    app.notify(ctx, format!("{} opened in Windows Terminal", shell.name));
+                }
+                Err(e) => app.notify(ctx, format!("{} could not start: {e}", shell.name)),
+            }
+            return;
+        }
+        Kind::Wsl(distro) => native::Session::start(ctx, dir, 24, 80, Some(distro.clone())),
+        Kind::Program(argv) => {
+            native::Session::start_program(ctx, dir, 24, 80, argv.clone(), Vec::new())
+        }
+    };
+    match result {
+        Ok(mut s) => {
+            s.set_name(&shell.name);
+            app.terminal.session = Some(s);
+            app.terminal.showing = None;
+            app.terminal.picker = None;
+            app.terminal.last = Some(shell.clone());
+        }
+        Err(e) => app.notify(ctx, format!("{} could not start: {e}", shell.name)),
+    }
+}
+
+/// The list of shells in the terminal's place: the arrow keys move,
+/// Enter (or a digit, or a click) starts one, Escape goes back.
+#[cfg(not(target_arch = "wasm32"))]
+fn picker_ui(app: &mut App, ui: &mut Ui, body: Rect) {
+    let t = app.theme;
+    let ctx = ui.ctx().clone();
+    let id = focus_id();
+    let resp = ui.interact(body, id, Sense::click());
+    if resp.clicked() || std::mem::take(&mut app.terminal.focus) {
+        ui.memory_mut(|m| m.request_focus(id));
+    }
+    let focused = ui.memory(|m| m.has_focus(id));
+    if focused {
+        ui.memory_mut(|m| {
+            m.set_focus_lock_filter(
+                id,
+                egui::EventFilter {
+                    tab: true,
+                    horizontal_arrows: true,
+                    vertical_arrows: true,
+                    escape: true,
+                },
+            )
+        });
+    }
+    let Some(p) = app.terminal.picker.as_mut() else {
+        return;
+    };
+    let n = p.shells.len();
+    if n == 0 {
+        app.terminal.picker = None;
+        return;
+    }
+    let row_h = 22.0;
+    let pad = 8.0;
+    let head_h = 26.0;
+    let visible = (((body.height() - head_h - pad) / row_h).floor() as usize).max(1);
+    let mut chosen = None;
+    let mut cancel = false;
+    if focused {
+        let events = ui.input(|i| i.events.clone());
+        for ev in events {
+            match ev {
+                egui::Event::Key {
+                    key,
+                    pressed: true,
+                    modifiers,
+                    ..
+                } if !modifiers.ctrl && !modifiers.alt && !modifiers.command => match key {
+                    egui::Key::ArrowUp => p.sel = (p.sel + n - 1) % n,
+                    egui::Key::ArrowDown => p.sel = (p.sel + 1) % n,
+                    egui::Key::Tab if modifiers.shift => p.sel = (p.sel + n - 1) % n,
+                    egui::Key::Tab => p.sel = (p.sel + 1) % n,
+                    egui::Key::Home => p.sel = 0,
+                    egui::Key::End => p.sel = n - 1,
+                    egui::Key::PageUp => p.sel = p.sel.saturating_sub(visible),
+                    egui::Key::PageDown => p.sel = (p.sel + visible).min(n - 1),
+                    egui::Key::Enter | egui::Key::Space => chosen = Some(p.sel),
+                    egui::Key::Escape => cancel = true,
+                    _ => {}
+                },
+                egui::Event::Text(text) => {
+                    let Some(c) = text.chars().next() else {
+                        continue;
+                    };
+                    if let Some(d) = c.to_digit(10).filter(|&d| d >= 1) {
+                        if (d as usize) <= n {
+                            chosen = Some(d as usize - 1);
+                        }
+                    } else if !c.is_whitespace() {
+                        // a letter: the next shell of that letter
+                        let c = c.to_lowercase().to_string();
+                        if let Some(i) = (1..=n)
+                            .map(|k| (p.sel + k) % n)
+                            .find(|&i| p.shells[i].name.to_lowercase().starts_with(&c))
+                        {
+                            p.sel = i;
+                        }
+                    }
+                }
+                _ => {}
+            }
+        }
+    }
+    let painter = ui.painter_at(body);
+    painter.rect_filled(body, 0.0, t.ctrl_bg);
+    painter.text(
+        pos2(body.left() + pad, body.top() + pad),
+        Align2::LEFT_TOP,
+        "Choose a shell",
+        FontId::proportional(13.0),
+        t.text,
+    );
+    painter.text(
+        pos2(body.right() - pad, body.top() + pad),
+        Align2::RIGHT_TOP,
+        "↑↓ move   Enter open   1-9 pick   Esc cancel",
+        FontId::proportional(12.0),
+        t.dim_text,
+    );
+    let first = if p.sel >= visible {
+        p.sel + 1 - visible
+    } else {
+        0
+    };
+    let name_w = p
+        .shells
+        .iter()
+        .map(|s| {
+            ui.fonts_mut(|f| {
+                f.layout_no_wrap(s.name.clone(), FontId::proportional(13.0), t.text)
+                    .size()
+                    .x
+            })
+        })
+        .fold(0.0f32, f32::max);
+    for (i, s) in p.shells.iter().enumerate().skip(first).take(visible) {
+        let top = body.top() + head_h + pad + (i - first) as f32 * row_h;
+        let r = Rect::from_min_max(
+            pos2(body.left() + pad, top),
+            pos2(body.right() - pad, top + row_h),
+        );
+        let row = ui.interact(r, id.with(("shell", i)), Sense::click());
+        let selected = i == p.sel;
+        crate::a11y::item(&row, &s.name, selected);
+        if row.clicked() {
+            chosen = Some(i);
+        }
+        if selected {
+            painter.rect_filled(r, 2.0, t.selection);
+            if focused {
+                painter.rect_stroke(r, 2.0, Stroke::new(1.0, t.accent), egui::StrokeKind::Inside);
+            }
+        } else if row.hovered() {
+            painter.rect_filled(r, 2.0, t.hot_bg);
+        }
+        let y = r.center().y;
+        let x = r.left() + 6.0;
+        if i < 9 {
+            painter.text(
+                pos2(x, y),
+                Align2::LEFT_CENTER,
+                format!("{}", i + 1),
+                FontId::monospace(12.0),
+                t.dim_text,
+            );
+        }
+        painter.text(
+            pos2(x + 22.0, y),
+            Align2::LEFT_CENTER,
+            &s.name,
+            FontId::proportional(13.0),
+            t.text,
+        );
+        let mut detail = s.detail();
+        if s.default {
+            detail = format!("default · {detail}");
+        }
+        painter.text(
+            pos2(x + 22.0 + name_w + 24.0, y),
+            Align2::LEFT_CENTER,
+            detail,
+            FontId::proportional(12.0),
+            t.dim_text,
+        );
+    }
+    if let Some(i) = chosen {
+        let shell = p.shells[i].clone();
+        let dir = p.dir.clone();
+        app.terminal.picker = None;
+        launch(app, &ctx, dir, &shell);
+        if app.terminal.session.is_none() && matches!(shell.kind, crate::shells::Kind::External(_))
+        {
+            // it opened in Windows Terminal: nothing to show here
+            app.terminal.open = false;
+            app.tab().view.focus = true;
+        } else {
+            app.terminal.focus = true;
+        }
+        ctx.request_repaint();
+    } else if cancel {
+        app.terminal.picker = None;
+        if app.terminal.session.is_none() {
+            app.terminal.open = false;
+            app.tab().view.focus = true;
+        } else {
+            app.terminal.focus = true;
+        }
+        ctx.request_repaint();
     }
 }
 
@@ -486,9 +778,6 @@ pub fn ui(app: &mut App, ui: &mut Ui) {
         return;
     }
     let t = app.theme;
-    let ctx = ui.ctx().clone();
-    #[cfg(target_arch = "wasm32")]
-    let _ = &ctx;
     #[cfg(not(target_arch = "wasm32"))]
     if app
         .terminal
@@ -498,18 +787,18 @@ pub fn ui(app: &mut App, ui: &mut Ui) {
         app.terminal.showing = None;
     }
     #[cfg(not(target_arch = "wasm32"))]
-    if app.terminal.session.is_none() && app.terminal.showing.is_none() {
-        start(app, &ctx, None);
-        if app.terminal.session.is_none() {
-            app.terminal.open = false;
-            return;
-        }
+    if app.terminal.session.is_none()
+        && app.terminal.showing.is_none()
+        && app.terminal.picker.is_none()
+    {
+        open_picker(app, None);
     }
     let mut close = false;
     let mut restart = false;
     #[cfg(not(target_arch = "wasm32"))]
     let title = match app.terminal.showing.and_then(|i| app.terminal.tasks.get(i)) {
         Some(k) => format!("Task: {}", k.label),
+        None if app.terminal.picker.is_some() => "Choose a shell".to_string(),
         None => app
             .terminal
             .session
@@ -550,7 +839,7 @@ pub fn ui(app: &mut App, ui: &mut Ui) {
             );
             resp.on_hover_text(tip).clicked()
         };
-        if button(ui, "New", "Restart the shell") {
+        if button(ui, "New", "Start another shell: choose one from the list") {
             restart = true;
         }
         if button(ui, "Copy", "Copy the text on screen") {
@@ -604,6 +893,9 @@ pub fn ui(app: &mut App, ui: &mut Ui) {
                 app.terminal.showing = None;
             } else if let Some(p) = pick {
                 app.terminal.showing = p;
+                if p.is_some() {
+                    app.terminal.picker = None;
+                }
                 app.terminal.focus = true;
             }
         }
@@ -611,7 +903,11 @@ pub fn ui(app: &mut App, ui: &mut Ui) {
         // the panel keeps its size
         ui.allocate_rect(body, Sense::hover());
         #[cfg(not(target_arch = "wasm32"))]
-        screen_ui(app, ui, body);
+        if app.terminal.picker.is_some() && app.terminal.showing.is_none() {
+            picker_ui(app, ui, body);
+        } else {
+            screen_ui(app, ui, body);
+        }
         #[cfg(target_arch = "wasm32")]
         let _ = body;
     });
@@ -623,9 +919,7 @@ pub fn ui(app: &mut App, ui: &mut Ui) {
     if restart {
         #[cfg(not(target_arch = "wasm32"))]
         {
-            app.terminal.session = None;
-            app.terminal.showing = None;
-            start(app, &ctx, None);
+            open_picker(app, None);
         }
         app.terminal.focus = true;
     }
@@ -1105,6 +1399,11 @@ mod native {
 
         pub fn with_screen_mut<R>(&self, f: impl FnOnce(&mut vt100::Screen) -> R) -> R {
             f(self.parser.lock().expect("terminal").screen_mut())
+        }
+
+        /// The name the caption shows until the shell sets a title.
+        pub fn set_name(&mut self, name: &str) {
+            self.shell = name.to_string();
         }
 
         pub fn contents(&self) -> String {

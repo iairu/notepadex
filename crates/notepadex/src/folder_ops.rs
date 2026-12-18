@@ -3,7 +3,7 @@
 //! git status. Notepad++'s panel only browses.
 
 use crate::app::App;
-use egui::{Align, Color32, Layout, Ui};
+use egui::{Align, Color32, Layout};
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 
@@ -27,32 +27,6 @@ pub struct Edit {
     text: String,
     error: Option<String>,
     focus: bool,
-}
-
-/// The context menu of a file or folder (`dir`) of the tree.
-pub fn context_menu(ui: &mut Ui, path: &Path, dir: bool, out: &mut Option<Action>) {
-    let mut pick = |ui: &mut Ui, label: &str, a: Action| {
-        if ui.button(label).clicked() {
-            *out = Some(a);
-            ui.close();
-        }
-    };
-    let folder = if dir {
-        path.to_path_buf()
-    } else {
-        path.parent().unwrap_or(path).to_path_buf()
-    };
-    pick(ui, "New File...", Action::NewFile(folder.clone()));
-    pick(ui, "New Folder...", Action::NewFolder(folder.clone()));
-    ui.separator();
-    pick(ui, "Rename...", Action::Rename(path.to_path_buf()));
-    pick(ui, "Delete", Action::Delete(path.to_path_buf()));
-    ui.separator();
-    pick(ui, "Copy Path", Action::CopyPath(path.to_path_buf()));
-    pick(ui, "Copy File Name", Action::CopyName(path.to_path_buf()));
-    ui.separator();
-    pick(ui, "Open Terminal Here", Action::Terminal(folder.clone()));
-    pick(ui, "Reveal in File Manager", Action::Reveal(folder));
 }
 
 /// Starts what a context menu asked for.
@@ -321,7 +295,7 @@ pub fn move_into(from: &Path, to_dir: &Path, copy: bool) -> Result<Option<PathBu
 
 /// Copies a file, or a folder and everything in it (links to folders are
 /// made again as links, not followed).
-fn copy_all(from: &Path, to: &Path) -> std::io::Result<()> {
+pub fn copy_all(from: &Path, to: &Path) -> std::io::Result<()> {
     let meta = std::fs::symlink_metadata(from)?;
     if meta.file_type().is_symlink() && from.is_dir() {
         let target = std::fs::read_link(from)?;

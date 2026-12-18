@@ -205,6 +205,35 @@ pub const VIEW: &[Setting] = &[
         get: crate::prefs::panels_value,
         set: crate::prefs::panels_restore,
     },
+    // the Explorer's sections (crate::explorer)
+    Setting {
+        gui_config: "NotepadEXView",
+        attribute: "explorer",
+        get: |a| a.panels.explorer.value(),
+        set: |a, v| a.panels.explorer.restore(v),
+    },
+    // the Explorer's folders, as Notepad++ keeps Folder as Workspace's
+    // roots in its session
+    Setting {
+        gui_config: "NotepadEXView",
+        attribute: "explorerFolders",
+        get: |a| {
+            a.panels
+                .folders
+                .iter()
+                .map(|p| p.display().to_string())
+                .collect::<Vec<_>>()
+                .join("|")
+        },
+        set: |a, v| {
+            a.panels.folders = v
+                .split('|')
+                .filter(|p| !p.is_empty())
+                .map(std::path::PathBuf::from)
+                .filter(|p| p.is_dir())
+                .collect();
+        },
+    },
     // where the panels are docked, or float (crate::dock)
     Setting {
         gui_config: "NotepadEXView",

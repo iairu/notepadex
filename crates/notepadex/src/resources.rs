@@ -340,6 +340,10 @@ fn rebrand(resources: &mut Resources) {
     fn items(list: &mut [MenuItem]) {
         for item in list.iter_mut() {
             match item {
+                // Folder as Workspace is the Explorer (crate::explorer)
+                MenuItem::Item { text, id, .. } if *id == cmd::IDM_VIEW_FILEBROWSER => {
+                    *text = "Explorer (Folder as Wor&kspace)".into()
+                }
                 MenuItem::Item { text, .. } => *text = rebrand_text(text),
                 MenuItem::Popup { text, items: sub } => {
                     *text = rebrand_text(text);
