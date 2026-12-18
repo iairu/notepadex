@@ -10,6 +10,7 @@ mod agent;
 #[cfg(target_arch = "wasm32")]
 #[path = "agent/web.rs"]
 mod agent;
+mod ai_complete;
 mod app;
 mod autocomplete;
 mod breadcrumbs;

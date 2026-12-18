@@ -204,6 +204,10 @@ impl App {
             crate::terminal::run(self, ctx, id);
             return;
         }
+        if crate::ai_complete::handles(id) {
+            crate::ai_complete::run(self, ctx, id);
+            return;
+        }
         if crate::agent::handles(id) {
             crate::agent::run(self, ctx, id);
             return;
