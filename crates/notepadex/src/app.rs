@@ -199,6 +199,8 @@ pub struct App {
     pub agent: crate::agent::Agent,
     /// View > Markdown Preview (crate::markdown).
     pub markdown: crate::markdown::Preview,
+    /// `[[links]]` between notes and View > Backlinks (crate::wiki).
+    pub wiki: crate::wiki::Wiki,
     next_tab_id: u64,
     pub settings: EditorSettings,
     toolbar: Vec<ToolItem>,
@@ -684,6 +686,12 @@ pub fn palette_extras() -> Vec<crate::palette::Entry> {
         label: format!("View: {}", crate::markdown::TITLE),
         action: Action::Command(crate::markdown::CMD_MARKDOWN_PREVIEW),
     });
+    for (label, id) in crate::wiki::palette_entries() {
+        out.push(Entry {
+            label,
+            action: Action::Command(id),
+        });
+    }
     for (label, id) in crate::image_view::palette_entries() {
         out.push(Entry {
             label,
@@ -1086,6 +1094,7 @@ impl App {
             terminal: Default::default(),
             agent: Default::default(),
             markdown: Default::default(),
+            wiki: Default::default(),
             screenshot: None,
             cloud,
             extensions,
@@ -2135,6 +2144,13 @@ impl App {
         {
             *clicked = Some(md);
         }
+        let bl = crate::wiki::CMD_BACKLINKS;
+        if ui
+            .button(check(self.command_checked(bl), crate::wiki::TITLE))
+            .clicked()
+        {
+            *clicked = Some(bl);
+        }
         let bc = crate::breadcrumbs::CMD_BREADCRUMBS;
         if ui
             .button(check(self.command_checked(bc), crate::breadcrumbs::TITLE))
@@ -2255,6 +2271,7 @@ impl App {
             crate::markdown::CMD_MARKDOWN_PREVIEW => {
                 self.panels.is_open(crate::panels::Panel::MarkdownPreview)
             }
+            crate::wiki::CMD_BACKLINKS => self.panels.is_open(crate::panels::Panel::Backlinks),
             crate::breadcrumbs::CMD_BREADCRUMBS => self.breadcrumbs.show,
             id if crate::compare::handles(id) => crate::compare::checked(self, id),
             id if crate::image_view::handles(id) => crate::image_view::checked(self, id),
@@ -3679,6 +3696,7 @@ impl App {
         crate::formatters::frame(self, &ctx);
         crate::cmdline::frame(self, &ctx);
         crate::local_history::show(self, &ctx);
+        crate::wiki::frame(self, &ctx);
         crate::lsp::frame(self, &ctx);
         crate::edit_ops::frame(self, &ctx);
         crate::file_ops::show(self, &ctx);

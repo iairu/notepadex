@@ -25,6 +25,8 @@ pub enum Panel {
     Git,
     /// Beyond Notepad++: View > Markdown Preview.
     MarkdownPreview,
+    /// Beyond Notepad++: View > Backlinks (crate::wiki).
+    Backlinks,
 }
 
 impl Panel {
@@ -41,6 +43,7 @@ impl Panel {
             Panel::ClipboardHistory => "Clipboard History",
             Panel::Git => "Git",
             Panel::MarkdownPreview => crate::markdown::TITLE,
+            Panel::Backlinks => crate::wiki::TITLE,
         }
     }
 
@@ -55,6 +58,7 @@ impl Panel {
             Panel::ClipboardHistory => cmd::IDM_EDIT_CLIPBOARDHISTORY_PANEL,
             Panel::Git => crate::git::CMD_GIT_PANEL,
             Panel::MarkdownPreview => crate::markdown::CMD_MARKDOWN_PREVIEW,
+            Panel::Backlinks => crate::wiki::CMD_BACKLINKS,
         }
     }
 
@@ -71,6 +75,7 @@ impl Panel {
             Panel::ClipboardHistory,
             Panel::Git,
             Panel::MarkdownPreview,
+            Panel::Backlinks,
         ]
         .into_iter()
         .find(|p| p.command() == id)
@@ -471,6 +476,7 @@ impl App {
                         .show(ui, |ui| crate::git::panel_ui(self, ui));
                 }
                 Panel::MarkdownPreview => crate::markdown::panel_ui(self, ui),
+                Panel::Backlinks => crate::wiki::panel_ui(self, ui),
             }
         });
         if place == Place::Float {

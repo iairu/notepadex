@@ -109,6 +109,11 @@ pub struct ViewState {
     pub conflicts: Option<std::sync::Arc<Vec<crate::git::conflicts::Conflict>>>,
     /// The action of a conflict that was clicked (crate::git applies it).
     pub conflict_clicked: Option<(usize, crate::git::conflicts::Resolve)>,
+    /// The document is a note: its `[[links]]` are underlined and followed
+    /// on a double-click (crate::wiki, set before each frame).
+    pub wiki_links: bool,
+    /// A `[[link]]` was double-clicked here (crate::wiki follows it).
+    pub wiki_clicked: Option<usize>,
 }
 
 /// Mark styles from this one up are a plugin's indicators (style
@@ -1466,6 +1471,7 @@ fn show_editor(
     };
     // Git: the lines changed since the last commit, beside Change History
     let git_marks = view.git.clone();
+    let wiki_links = view.wiki_links;
     let conflicts = view.conflicts.clone().filter(|c| !c.is_empty());
     let git_w = if git_marks.is_some() { 4.0 } else { 0.0 };
     // Tasks: a ▶ beside the lines that can run (tests, main)
@@ -1835,6 +1841,13 @@ fn show_editor(
             {
                 // Ctrl+double click: between the delimiters of Preferences
                 // > Delimiter
+            } else if resp.double_clicked()
+                && !multi
+                && view.wiki_links
+                && crate::wiki::link_at(doc, hit(p, doc)).is_some()
+            {
+                // a double-click on a [[link]] opens the note
+                view.wiki_clicked = Some(hit(p, doc));
             } else if resp.double_clicked()
                 && !multi
                 && link_at(doc, hit(p, doc), pf.links).is_some()
@@ -2332,6 +2345,33 @@ fn show_editor(
                                 Stroke::new(if hovered { 1.5 } else { 1.0 }, link),
                             );
                         }
+                    }
+                }
+
+                // [[links]] between notes (crate::wiki): underlined
+                if wiki_links && c1 > c0 && chars.len() > 3 {
+                    let pointer = ui.input(|i| i.pointer.hover_pos());
+                    let link = ui.visuals().hyperlink_color;
+                    for l in crate::wiki::parse_line(&chars) {
+                        let (a, b) = (l.start.max(s0), l.end.min(s1));
+                        if a >= b {
+                            continue;
+                        }
+                        let r = Rect::from_min_max(
+                            pos2(x_of(col_of(&text, a, tab)), y),
+                            pos2(x_of(col_of(&text, b, tab)), y + row_h),
+                        );
+                        let hovered = pointer.is_some_and(|p| r.contains(p) && clip.contains(p));
+                        if hovered {
+                            ui.ctx().set_cursor_icon(egui::CursorIcon::PointingHand);
+                        }
+                        painter.line_segment(
+                            [
+                                pos2(r.left(), r.bottom() - 1.5),
+                                pos2(r.right(), r.bottom() - 1.5),
+                            ],
+                            Stroke::new(if hovered { 1.5 } else { 1.0 }, link),
+                        );
                     }
                 }
 
