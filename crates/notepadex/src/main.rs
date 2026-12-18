@@ -10,8 +10,11 @@ mod agent;
 #[cfg(target_arch = "wasm32")]
 #[path = "agent/web.rs"]
 mod agent;
+mod ai_complete;
 mod app;
 mod autocomplete;
+mod bidi;
+mod brackets;
 mod breadcrumbs;
 mod bundled_plugins;
 mod chrome;
@@ -21,6 +24,7 @@ mod commands;
 mod compare;
 mod config;
 mod context_menu;
+mod csv_view;
 mod debugger;
 mod dialog;
 mod dialog_ops;
@@ -31,6 +35,7 @@ mod editing_prefs;
 mod editor;
 mod editor_font;
 mod editorconfig;
+mod encryption;
 #[cfg(not(target_arch = "wasm32"))]
 mod ext_host;
 mod ext_tools;
@@ -50,8 +55,10 @@ mod git;
 mod hash;
 mod image_view;
 mod integrations;
+mod keymap;
 mod lang_prefs;
 mod links;
+mod live_markdown;
 mod local_history;
 mod lsp;
 #[cfg(not(target_arch = "wasm32"))]
@@ -60,10 +67,15 @@ mod lsp_ui;
 mod macros;
 mod markdown;
 mod mcp;
+mod md_images;
+mod md_math;
+mod md_mermaid;
+mod md_table;
 mod multiwindow;
 mod native_lang;
 mod navigation;
 mod netpath;
+mod notes;
 mod npp;
 mod os_window;
 mod palette;
@@ -74,10 +86,17 @@ mod plugins_admin;
 mod prefs;
 mod prefs_window;
 mod print;
+mod print_pdf;
+mod print_ui;
+#[cfg(windows)]
+mod print_win;
 mod resources;
+mod script_fonts;
 mod search_ops;
 mod session;
+mod sftp;
 mod shortcuts;
+mod spell;
 mod startup;
 mod styler;
 mod switcher;
@@ -94,8 +113,11 @@ mod udl;
 mod update;
 mod view_ops;
 mod views;
+mod vim;
+mod wiki;
 mod window_prefs;
 mod wrap;
+mod wrap_column;
 mod zed_theme;
 
 #[cfg(not(target_arch = "wasm32"))]
@@ -107,6 +129,10 @@ fn main() -> eframe::Result {
         .is_some_and(|a| a == "--mcp-stdio")
     {
         std::process::exit(mcp::bridge::run());
+    }
+    // NotepadEX started by ssh as its SSH_ASKPASS (File > Open from Server)
+    if let Some(code) = sftp::askpass() {
+        std::process::exit(code);
     }
     startup::begin();
     let args: Vec<std::ffi::OsString> = std::env::args_os().skip(1).collect();

@@ -145,6 +145,10 @@ def load_sources():
     rs = open(os.path.join(ROOT, "crates", "notepadex", "src", "resources.rs"), encoding="utf-8").read()
     m = re.search(r'const NOTEPADEX_RC: &str = r#"(.*?)"#;', rs, re.S)
     dialogs.update(parse_rc(m.group(1)))
+    # NotepadEX's own controls on Notepad++'s pages
+    m = re.search(r'const NOTEPADEX_CONTROLS_RC: &str = r#"(.*?)"#;', rs, re.S)
+    for name, (_, ctls) in parse_rc(m.group(1)).items():
+        dialogs[name][1].extend(ctls)
     return dialogs
 
 
@@ -705,7 +709,8 @@ page("IDD_PREFERENCE_SUB_HIGHLIGHTING",
                    chk("IDC_CHECK_SMARTHILITECASESENSITIVE"),
                    chk("IDC_CHECK_SMARTHILITEWHOLEWORDONLY"),
                    chk("IDC_CHECK_SMARTHILITEUSEFINDSETTINGS")),
-              gap=8, align="top")))
+              gap=8, align="top")),
+     Card("IDC_RAINBOW_GB_STATIC", chk("IDC_CHECK_RAINBOWBRACKETS")))
 
 
 def part(label, edit):
@@ -792,6 +797,7 @@ page("IDD_PREFERENCE_SUB_AUTOCOMPLETION",
                     Row(lbl("IDC_MACHEDPAIR_STATIC3", 64), fld("IDC_MACHEDPAIROPEN_EDIT3", 22),
                         fld("IDC_MACHEDPAIRCLOSE_EDIT3", 22), Gap()),
                     gap=2),
+              Stack(chk("IDC_CHECK_AUTOC_LANGPAIRS"), w=116),
               gap=10, align="top")))
 
 page("IDD_PREFERENCE_SUB_MULTIINSTANCE",

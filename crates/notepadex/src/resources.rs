@@ -61,6 +61,21 @@ const NOTEPADEX_IDS: &str = concat!(
     "#define IDC_INTEG_DROPBOX_STATUS 27220\n",
     "#define IDC_INTEG_DROPBOX_BUTTON 27221\n",
     "#define IDC_INTEG_STATUS 27222\n",
+    // Preferences > Keymap (see keymap.rs and vim.rs)
+    "#define IDD_PREFERENCE_SUB_KEYMAP 27900\n",
+    "#define IDC_VIM_GB_STATIC 27901\n",
+    "#define IDC_CHECK_VIM_ENABLE 27902\n",
+    "#define IDC_CHECK_VIM_CTRLKEYS 27903\n",
+    "#define IDC_CHECK_VIM_CLIPBOARD 27904\n",
+    "#define IDC_CHECK_VIM_SMARTCASE 27905\n",
+    "#define IDC_VIM_HINT_STATIC 27906\n",
+    "#define IDC_KEYMAP_GB_STATIC 27907\n",
+    "#define IDC_KEYMAP_STATIC 27908\n",
+    "#define IDC_KEYMAP_COMBO 27909\n",
+    "#define IDC_KEYMAP_APPLY_BUTTON 27910\n",
+    "#define IDC_KEYMAP_INFO_STATIC 27911\n",
+    "#define IDC_KEYMAP_MAPPER_BUTTON 27912\n",
+    "#define IDC_KEYMAP_STATUS_STATIC 27913\n",
     // Preferences > MCP Server (see mcp/mod.rs)
     "#define IDD_PREFERENCE_SUB_MCP 27000\n",
     "#define IDC_MCP_GB_STATIC 27001\n",
@@ -83,6 +98,11 @@ const NOTEPADEX_IDS: &str = concat!(
     "#define IDC_PALETTE_GB_STATIC 27104\n",
     "#define IDC_CHECK_DISABLEPALETTE 27105\n",
     "#define IDC_DISABLEPALETTE_STATIC 27106\n",
+    // Highlighting > Rainbow Brackets, Auto-Completion > Language's own
+    // pairs (see brackets.rs)
+    "#define IDC_RAINBOW_GB_STATIC 27300\n",
+    "#define IDC_CHECK_RAINBOWBRACKETS 27301\n",
+    "#define IDC_CHECK_AUTOC_LANGPAIRS 27302\n",
 );
 
 /// NotepadEX's own dialog templates, in the Notepad++ resource script
@@ -141,6 +161,26 @@ BEGIN
     LTEXT           "",IDC_INTEG_STATUS,74,184,297,18
 END
 
+IDD_PREFERENCE_SUB_KEYMAP DIALOGEX 115, 10, 460, 205
+STYLE DS_SETFONT | DS_FIXEDSYS | DS_CONTROL | WS_CHILD
+FONT 8, "MS Shell Dlg", 0, 0, 0x1
+BEGIN
+    GROUPBOX        "Vim Mode",IDC_VIM_GB_STATIC,74,2,297,90,BS_CENTER
+    CONTROL         "&Enable Vim mode (Normal, Insert, Visual and : commands)",IDC_CHECK_VIM_ENABLE,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,90,15,270,10
+    CONTROL         "Let Vim use &Ctrl keys (Ctrl+R, Ctrl+D, Ctrl+U, Ctrl+F, Ctrl+B, Ctrl+Q)",IDC_CHECK_VIM_CTRLKEYS,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,90,28,270,10
+    CONTROL         "Yank and put use the system clip&board",IDC_CHECK_VIM_CLIPBOARD,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,90,41,270,10
+    CONTROL         "&Search ignores case unless the pattern has capitals",IDC_CHECK_VIM_SMARTCASE,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,90,54,270,10
+    LTEXT           "Esc or Ctrl+[ goes back to Normal mode, Ctrl+Q starts a block selection and the status bar shows the mode.",IDC_VIM_HINT_STATIC,90,68,270,18
+
+    GROUPBOX        "Keymap Preset",IDC_KEYMAP_GB_STATIC,74,97,297,104,BS_CENTER
+    LTEXT           "Keymap:",IDC_KEYMAP_STATIC,90,112,40,8
+    COMBOBOX        IDC_KEYMAP_COMBO,135,110,145,80,CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
+    PUSHBUTTON      "&Apply",IDC_KEYMAP_APPLY_BUTTON,285,109,75,14
+    LTEXT           "",IDC_KEYMAP_INFO_STATIC,90,128,270,48
+    PUSHBUTTON      "Shortcut &Mapper...",IDC_KEYMAP_MAPPER_BUTTON,90,180,90,14
+    LTEXT           "",IDC_KEYMAP_STATUS_STATIC,185,180,175,18
+END
+
 IDD_PREFERENCE_SUB_TITLEBAR DIALOGEX 115, 10, 460, 205
 STYLE DS_SETFONT | DS_FIXEDSYS | DS_CONTROL | WS_CHILD
 FONT 8, "MS Shell Dlg", 0, 0, 0x1
@@ -154,6 +194,39 @@ BEGIN
     LTEXT           "Ctrl+Shift+P and the title bar's search box no longer open it. Go to Symbol and Slash Commands keep their lists, and every command stays in the menus.",IDC_DISABLEPALETTE_STATIC,140,88,174,34
 END
 "#;
+
+/// NotepadEX's own controls on Notepad++'s pages, placed in the free room
+/// of their templates: they join the controls of the dialog of the same
+/// name.
+const NOTEPADEX_CONTROLS_RC: &str = r#"
+IDD_PREFERENCE_SUB_HIGHLIGHTING DIALOGEX 115, 10, 460, 205
+STYLE DS_SETFONT | DS_FIXEDSYS | DS_CONTROL | WS_CHILD
+FONT 8, "MS Shell Dlg", 0, 0, 0x1
+BEGIN
+    GROUPBOX        "Rainbow Brackets",IDC_RAINBOW_GB_STATIC,61,145,337,30,BS_CENTER
+    CONTROL         "Colour nested brackets by depth",IDC_CHECK_RAINBOWBRACKETS,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,67,158,325,10
+END
+
+IDD_PREFERENCE_SUB_AUTOCOMPLETION DIALOGEX 115, 10, 460, 205
+STYLE DS_SETFONT | DS_FIXEDSYS | DS_CONTROL | WS_CHILD
+FONT 8, "MS Shell Dlg", 0, 0, 0x1
+BEGIN
+    CONTROL         " Language's own pairs",IDC_CHECK_AUTOC_LANGPAIRS,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,238,192,130,10
+END
+"#;
+
+/// Adds [`NOTEPADEX_CONTROLS_RC`] to the dialogs of `resources`.
+fn add_notepadex_controls(resources: &mut Resources, defines: &Defines) {
+    let extra = match nex_rc::parse(NOTEPADEX_CONTROLS_RC, defines) {
+        Ok(r) => r,
+        Err(e) => panic!("NotepadEX controls: {e}"),
+    };
+    for d in extra.dialogs {
+        if let Some(o) = resources.dialogs.iter_mut().find(|o| o.name == d.name) {
+            o.controls.extend(d.controls);
+        }
+    }
+}
 
 /// NotepadEX's layouts of the Notepad++ dialogs: the same controls on one
 /// grid, grouped in cards (generated by tools/gen_modern_dialogs.py).
@@ -169,6 +242,7 @@ pub fn original_dialog(name: &str) -> Option<Dialog> {
         all.extend(nex_rc::parse(text, &npp.defines).ok()?);
     }
     all.extend(nex_rc::parse(NOTEPADEX_RC, &npp.defines).ok()?);
+    add_notepadex_controls(&mut all, &npp.defines);
     all.dialog(name).cloned()
 }
 
@@ -211,6 +285,7 @@ pub fn npp() -> &'static Npp {
             Ok(r) => resources.extend(r),
             Err(e) => panic!("NotepadEX dialogs: {e}"),
         }
+        add_notepadex_controls(&mut resources, &defines);
         // NotepadEX's layouts take the place of the Notepad++ ones
         match nex_rc::parse(MODERN_RC, &defines) {
             Ok(r) => {
@@ -617,9 +692,9 @@ mod tests {
     fn resources_load() {
         let n = npp();
         // Notepad++'s 70, NotepadEX's own Preferences > MCP Server,
-        // Integrations and Title Bar, and the layouts of the Find dialog's
-        // 5 tabs
-        assert_eq!(n.resources.dialogs.len(), 78);
+        // Integrations, Title Bar and Keymap, and the layouts of the Find
+        // dialog's 5 tabs
+        assert_eq!(n.resources.dialogs.len(), 79);
         assert_eq!(cmd::IDM_FILE_NEW, 41001);
         assert_eq!(n.command_names[&41001], "IDM_FILE_NEW");
         assert!(dialog("IDD_PREFERENCE_BOX").w == 580);

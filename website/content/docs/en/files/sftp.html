@@ -1,0 +1,38 @@
+<!--
+title: Files on a server (SFTP/SSH)
+nav: SFTP / SSH
+seo: Edit server files over SFTP and SSH
+description: Browse a server over SSH, open its files and save them back in place, with your ssh keys, agent and ~/.ssh/config.
+-->
+<p>NotepadEX opens and saves files on any server you can reach with SSH, as NppFTP does for Notepad++. It works on Windows, macOS and Linux.</p>
+
+<h2>Open a file</h2>
+<ol>
+<li>Choose <b>File &gt; Open from Server (SFTP)...</b> (or <b>File: Open from Server</b> in the command palette).</li>
+<li>Type the server: <code>user@host</code>, <code>user@host:port</code>, or the name of a <code>Host</code> in your <code>~/.ssh/config</code>. Click <b>Connect</b>.</li>
+<li>Browse the folders (double-click to enter one, ⬆ to go up, or type a path) and double-click a file to open it.</li>
+</ol>
+<p>The command line takes URLs too: <code>notepadex sftp://me@example.com/etc/nginx/nginx.conf</code>. <code>sftp://host/~/notes.txt</code> is a file in your home folder.</p>
+<p>The tab's title bar shows the file's <code>sftp://</code> address. The servers you used, and the last folder of each, are listed under <b>Recent</b>.</p>
+
+<h2>Save</h2>
+<ul>
+<li><b>Save</b> (Ctrl+S) writes the file back to the server. The file keeps its owner and permissions.</li>
+<li>When someone changed the file on the server since you opened it, NotepadEX asks before it overwrites their version.</li>
+<li>When the server cannot be reached, you get a message and the document stays modified: save again to retry.</li>
+<li><b>File &gt; Save to Server (SFTP)...</b> saves the current document (a new one too) into a folder of a server.</li>
+</ul>
+
+<h2>Signing in</h2>
+<p>NotepadEX uses your system's <code>ssh</code> program (OpenSSH, which comes with Windows 10 and later, macOS and Linux), so your keys, the SSH agent, <code>~/.ssh/config</code> (host aliases, users, ports, jump hosts) and <code>known_hosts</code> all work as they do in a terminal.</p>
+<ul>
+<li><b>Keys and the agent</b> are tried first. If you need a password, or the passphrase of a key that is not in the agent, type it in the <b>Password</b> box and connect again. It is kept in memory until NotepadEX quits, never on disk. Passwords need OpenSSH 8.4 or later (Windows 11, current macOS and Linux); with an older one, use a key.</li>
+<li>The first connection to a new server trusts its host key and adds it to <code>known_hosts</code>. If a server's key changes later, NotepadEX refuses to connect, as <code>ssh</code> does.</li>
+<li>On Windows, if no <code>ssh</code> is found, install it in Settings &gt; System &gt; Optional features &gt; OpenSSH Client.</li>
+</ul>
+
+<h2>How it works</h2>
+<p>An opened file is a copy on your computer, in NotepadEX's cache folder (<code>%LOCALAPPDATA%\NotepadEX\sftp</code> on Windows, <code>~/Library/Caches/NotepadEX/sftp</code> on macOS, <code>~/.cache/notepadex/sftp</code> on Linux). Everything that works on files works on it: sessions, recent files, local history, syntax highlighting. Saving writes the copy, then sends it to the server. If the cache was cleared, a file of your last session is fetched from the server again. Files up to 256 MB can be opened.</p>
+
+<h2>In the web app</h2>
+<p>A browser cannot open SSH connections, so the web app shows these commands but cannot reach servers: use the desktop app for files on a server.</p>

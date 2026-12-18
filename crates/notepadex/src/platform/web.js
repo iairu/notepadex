@@ -110,14 +110,42 @@ export function guardUnload(dirty) {
   });
 }
 
-// File > Print: shows the print page in a new tab, which prints itself.
-export function printHtml(html) {
-  const w = window.open("", "_blank");
-  if (!w) return false;
-  w.document.open();
-  w.document.write(html);
-  w.document.close();
+// File > Print: the PDF of the printed pages in the browser's print dialog,
+// from a hidden frame. Safari (and the iPhone and iPad) print a PDF only
+// from a tab of its own, so there it opens in a new tab with its Print
+// button. Returns false when the new tab was blocked.
+export function printPdf(bytes) {
+  const blob = new Blob([bytes], { type: "application/pdf" });
+  const url = URL.createObjectURL(blob);
+  const ua = navigator.userAgent;
+  const safari = /^((?!chrome|chromium|android|crios|fxios).)*safari/i.test(ua) || /iPad|iPhone|iPod/.test(ua);
+  const later = () => setTimeout(() => URL.revokeObjectURL(url), 10 * 60 * 1000);
+  if (safari) {
+    later();
+    return window.open(url, "_blank") !== null;
+  }
+  const frame = document.createElement("iframe");
+  frame.style.cssText = "position:fixed;right:0;bottom:0;width:0;height:0;border:0;visibility:hidden";
+  frame.src = url;
+  frame.addEventListener("load", () => {
+    try {
+      frame.contentWindow.focus();
+      frame.contentWindow.print();
+    } catch (e) {
+      window.open(url, "_blank");
+    }
+    setTimeout(() => {
+      frame.remove();
+      URL.revokeObjectURL(url);
+    }, 10 * 60 * 1000);
+  });
+  document.body.appendChild(frame);
   return true;
+}
+
+// The browser's language, such as "en-US": the paper of its region.
+export function browserLanguage() {
+  return navigator.language || "";
 }
 
 // Opens a URL in a new browser tab. Returns false when it was blocked.
@@ -146,4 +174,29 @@ export function readClipboardType(mime, deliver) {
       deliver(null);
     })
     .catch(() => deliver(null));
+}
+
+// Fetches a font of the web app (fonts/). Calls `deliver(bytes)` with its
+// bytes, or with null when it cannot be fetched (offline on a first visit).
+export function fetchFont(url, deliver) {
+  fetch(url)
+    .then((r) => (r.ok ? r.arrayBuffer() : null))
+    .then((b) => deliver(b ? new Uint8Array(b) : null))
+    .catch(() => deliver(null));
+}
+
+// Downloads two files; `deliver(first, second)` gets their bytes, or two
+// nulls when either failed (Plugins > DSpellCheck: a dictionary).
+export function fetchPair(first, second, deliver) {
+  const get = (url) =>
+    fetch(url).then((r) => {
+      if (!r.ok) throw new Error(`${r.status} ${url}`);
+      return r.arrayBuffer();
+    });
+  Promise.all([get(first), get(second)])
+    .then(([a, b]) => deliver(new Uint8Array(a), new Uint8Array(b)))
+    .catch((err) => {
+      console.error("NotepadEX: download failed", err);
+      deliver(null, null);
+    });
 }
