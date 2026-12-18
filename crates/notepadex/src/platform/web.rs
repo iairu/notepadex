@@ -122,6 +122,21 @@ fn clean_name(name: &str) -> String {
 /// then hands the file to the browser. Returns false when cancelled.
 pub fn save_tab(app: &mut App, index: usize, ask: bool) -> bool {
     let tab = &mut app.tabs[index];
+    // daily notes, templates and the scratchpad live in the browser's storage
+    if let Some(path) = tab
+        .doc
+        .path
+        .clone()
+        .filter(|p| !ask && crate::notes::stored_in_browser(p))
+    {
+        return match crate::notes::store_text(&path, &tab.doc.text()) {
+            Ok(()) => {
+                tab.doc.mark_saved_as(&path);
+                true
+            }
+            Err(_) => false,
+        };
+    }
     let name = if tab.doc.path.is_none() || ask {
         let suggestion = if tab.doc.path.is_none() {
             format!("{}.txt", tab.name())

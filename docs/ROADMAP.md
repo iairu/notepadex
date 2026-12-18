@@ -71,6 +71,17 @@ Principles:
   Palette > Disable is checked or another command is given the key.
 - Recent folders: every folder opened as workspace is remembered (15 at most). File >
   Recent Folders and the palette's `~` mode open one again in place of the workspace.
+- Daily notes, as in Obsidian and Logseq: File > Daily Notes > Today's Daily Note
+  (`Ctrl+Alt+D`) opens the note named after today's date (`yyyy-MM-dd.md` in
+  `Documents/NotepadEX/Daily notes`), made from the daily note template the first time;
+  yesterday's and tomorrow's notes too. Daily Notes Settings chooses the folder, the name
+  (a date picture, where `/` makes folders) and the template.
+- File > Scratchpad: one document that saves itself a moment after every change.
+- File > New from Template: a new document from a file of the templates folder (three
+  examples to start with); Save as Template keeps the current document as one. Templates
+  fill in `{{date}}`, `{{time}}`, `{{datetime}}`, `{{date:dddd d MMMM yyyy}}`,
+  `{{yesterday}}`, `{{tomorrow}}`, `{{title}}`, `{{filename}}` and put the caret at
+  `{{cursor}}`. The web app keeps notes, templates and the scratchpad in the browser.
 - Right-click menus of the editor (default `contextMenu.xml`) and of the tabs.
 - Themes: the light mode and the dark mode tones of Notepad++ (Preferences > Dark Mode)
   colour the whole window, the custom title bar included. NotepadEX starts in dark mode

@@ -73,6 +73,7 @@ mod multiwindow;
 mod native_lang;
 mod navigation;
 mod netpath;
+mod notes;
 mod npp;
 mod os_window;
 mod palette;

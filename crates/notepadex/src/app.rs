@@ -259,6 +259,8 @@ pub struct App {
     pub tasks: crate::tasks::Tasks,
     /// Go to File's listing of the workspace (crate::file_finder).
     pub finder: crate::file_finder::Finder,
+    /// Daily notes, the scratchpad and templates (crate::notes).
+    pub notes: crate::notes::Notes,
     /// File > Print's dialog on macOS and Linux (crate::print_ui).
     pub print_ui: crate::print_ui::PrintUi,
     /// View > Breadcrumbs (crate::breadcrumbs).
@@ -649,6 +651,12 @@ pub fn palette_extras() -> Vec<crate::palette::Entry> {
             });
         }
     }
+    for (label, id) in crate::notes::palette_entries() {
+        out.push(Entry {
+            label,
+            action: Action::Command(id),
+        });
+    }
     for (label, id) in crate::wrap_column::palette_entries() {
         out.push(Entry {
             label,
@@ -1023,6 +1031,7 @@ impl App {
             pdfs: Default::default(),
             tasks: Default::default(),
             finder: Default::default(),
+            notes: Default::default(),
             formatters: Default::default(),
             cmdline: Default::default(),
             local_history: Default::default(),
@@ -1764,6 +1773,12 @@ impl App {
                     let enabled = !grayed && self.command_enabled(*id);
                     if ui.add_enabled(enabled, button).clicked() {
                         *clicked = Some(*id);
+                    }
+                    if *id == cmd::IDM_FILE_NEW {
+                        // beyond Notepad++: templates, daily notes, scratchpad
+                        crate::notes::file_menu(self, ui, clicked, &|id| {
+                            self.shortcut_text.get(&id).cloned()
+                        });
                     }
                     if *id == cmd::IDM_VIEW_WRAP {
                         // beyond Notepad++: the column to wrap at
@@ -3777,6 +3792,7 @@ impl App {
         crate::pdf_view::frame(self);
         crate::tasks::frame(self, &ctx);
         crate::file_finder::frame(self, &ctx);
+        crate::notes::frame(self, &ctx);
         crate::wrap_column::frame(self, &ctx);
         crate::print_ui::frame(self, &ctx);
         crate::formatters::frame(self, &ctx);
