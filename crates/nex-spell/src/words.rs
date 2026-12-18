@@ -183,8 +183,5 @@ fn keep(word: &str, opts: &Options) -> bool {
         return false;
     }
     let inner_upper = letters.iter().skip(1).any(|c| c.is_uppercase());
-    if opts.ignore_mixed_case && inner_upper && lower > 0 {
-        return false;
-    }
-    true
+    !(opts.ignore_mixed_case && inner_upper && lower > 0)
 }
