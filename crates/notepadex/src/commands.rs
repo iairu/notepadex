@@ -261,6 +261,10 @@ impl App {
             self.breadcrumbs.show = !self.breadcrumbs.show;
             return;
         }
+        if crate::wiki::handles(id) {
+            crate::wiki::run(self, ctx, id);
+            return;
+        }
         if crate::live_markdown::handles(id) {
             crate::live_markdown::run(self);
             return;

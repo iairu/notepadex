@@ -201,6 +201,8 @@ pub struct App {
     pub ai_complete: crate::ai_complete::AiComplete,
     /// View > Markdown Preview (crate::markdown).
     pub markdown: crate::markdown::Preview,
+    /// `[[links]]` between notes and View > Backlinks (crate::wiki).
+    pub wiki: crate::wiki::Wiki,
     /// View > Live Markdown Editing (crate::live_markdown).
     pub live_markdown: crate::live_markdown::Live,
     /// View > CSV Table View (crate::csv_view).
@@ -586,6 +588,12 @@ pub fn palette_extras() -> Vec<crate::palette::Entry> {
         label: format!("View: {}", crate::markdown::TITLE),
         action: Action::Command(crate::markdown::CMD_MARKDOWN_PREVIEW),
     });
+    for (label, id) in crate::wiki::palette_entries() {
+        out.push(Entry {
+            label,
+            action: Action::Command(id),
+        });
+    }
     out.push(Entry {
         label: format!("View: {}", crate::live_markdown::TITLE),
         action: Action::Command(crate::live_markdown::CMD_LIVE_MARKDOWN),
@@ -1029,6 +1037,7 @@ impl App {
             agent: Default::default(),
             ai_complete: Default::default(),
             markdown: Default::default(),
+            wiki: Default::default(),
             live_markdown: Default::default(),
             table_view: Default::default(),
             screenshot: None,
@@ -2144,6 +2153,13 @@ impl App {
         {
             *clicked = Some(md);
         }
+        let bl = crate::wiki::CMD_BACKLINKS;
+        if ui
+            .button(check(self.command_checked(bl), crate::wiki::TITLE))
+            .clicked()
+        {
+            *clicked = Some(bl);
+        }
         let live = crate::live_markdown::CMD_LIVE_MARKDOWN;
         let mut button = egui::Button::new(check(
             self.command_checked(live),
@@ -2284,6 +2300,7 @@ impl App {
             crate::markdown::CMD_MARKDOWN_PREVIEW => {
                 self.panels.is_open(crate::panels::Panel::MarkdownPreview)
             }
+            crate::wiki::CMD_BACKLINKS => self.panels.is_open(crate::panels::Panel::Backlinks),
             crate::csv_view::CMD_TABLE_VIEW => self.panels.is_open(crate::panels::Panel::TableView),
             crate::breadcrumbs::CMD_BREADCRUMBS => self.breadcrumbs.show,
             crate::live_markdown::CMD_LIVE_MARKDOWN => crate::live_markdown::checked(self),
@@ -3732,6 +3749,7 @@ impl App {
         crate::formatters::frame(self, &ctx);
         crate::cmdline::frame(self, &ctx);
         crate::local_history::show(self, &ctx);
+        crate::wiki::frame(self, &ctx);
         crate::encryption::show(self, &ctx);
         crate::lsp::frame(self, &ctx);
         crate::edit_ops::frame(self, &ctx);

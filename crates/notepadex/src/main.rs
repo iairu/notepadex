@@ -107,6 +107,7 @@ mod udl;
 mod update;
 mod view_ops;
 mod views;
+mod wiki;
 mod window_prefs;
 mod wrap;
 mod zed_theme;
