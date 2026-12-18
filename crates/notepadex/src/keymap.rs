@@ -18,13 +18,13 @@ const INFO: &str = "IDC_KEYMAP_INFO_STATIC";
 const STATUS: &str = "IDC_KEYMAP_STATUS_STATIC";
 
 /// Command palette and Shortcut Mapper commands.
-pub const CMD_VIM_TOGGLE: i32 = 904_700;
-pub const CMD_KEYMAP_NPP: i32 = 904_701;
-pub const CMD_KEYMAP_VSCODE: i32 = 904_702;
-pub const CMD_KEYMAP_SUBLIME: i32 = 904_703;
+pub const CMD_VIM_TOGGLE: i32 = 907_300;
+pub const CMD_KEYMAP_NPP: i32 = 907_301;
+pub const CMD_KEYMAP_VSCODE: i32 = 907_302;
+pub const CMD_KEYMAP_SUBLIME: i32 = 907_303;
 /// Delete Line and Select Line, as VS Code and Sublime Text have them.
-pub const CMD_DELETE_LINE: i32 = 904_704;
-pub const CMD_SELECT_LINE: i32 = 904_705;
+pub const CMD_DELETE_LINE: i32 = 907_304;
+pub const CMD_SELECT_LINE: i32 = 907_305;
 
 pub fn handles(id: i32) -> bool {
     (CMD_VIM_TOGGLE..=CMD_SELECT_LINE).contains(&id)

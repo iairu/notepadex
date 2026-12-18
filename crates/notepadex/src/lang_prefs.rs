@@ -513,6 +513,7 @@ pub fn editor_settings(app: &App, index: usize, language: &Language, s: &mut Edi
         _ => AutoIndent::Advanced,
     };
     s.indent_kind = IndentKind::of(language.lang_type);
+    s.markdown_tables = crate::markdown::is_markdown(app, index);
     let a = app.dialogs.preference_page("Auto-Completion");
     let char_of = |id: &str| {
         a.text(id)
