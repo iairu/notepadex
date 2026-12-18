@@ -212,6 +212,10 @@ impl App {
             crate::agent::run(self, ctx, id);
             return;
         }
+        if crate::encryption::handles(id) {
+            crate::encryption::run(self, ctx, id);
+            return;
+        }
         if crate::local_history::handles(id) {
             crate::local_history::run(self, ctx, id);
             return;
@@ -255,6 +259,15 @@ impl App {
         }
         if crate::markdown::handles(id) {
             self.panels.toggle(crate::panels::Panel::MarkdownPreview);
+            return;
+        }
+        if crate::csv_view::handles(id) {
+            self.panels.toggle(crate::panels::Panel::TableView);
+            return;
+        }
+        if crate::md_table::handles(id) {
+            self.macros.record_command(id);
+            crate::md_table::run(self, ctx, id);
             return;
         }
         let guard = {
