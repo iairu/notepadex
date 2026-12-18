@@ -69,6 +69,12 @@ pub struct AutoPairs {
     pub close_tag: Option<bool>,
     /// The three "Matched pair" fields: open and close characters.
     pub custom: [Option<(char, char)>; 3],
+    /// "Language's own pairs": the pairs of the document's language
+    /// (crate::brackets). The five checkboxes above still turn theirs
+    /// off; a language closes none of them it has no pair for, and
+    /// closes its own others (JavaScript's backtick). `None` when off:
+    /// the checkboxes alone, as in Notepad++.
+    pub language: Option<&'static [(char, char)]>,
 }
 
 impl AutoPairs {
@@ -80,7 +86,30 @@ impl AutoPairs {
             || self.quotes
             || self.close_tag.is_some()
             || self.custom.iter().any(Option::is_some)
+            || self
+                .language
+                .is_some_and(|l| l.iter().any(|p| !builtin_pair(p.0)))
     }
+
+    /// The language lets `open` be closed (always, without its pairs).
+    fn language_allows(&self, open: char) -> bool {
+        self.language
+            .is_none_or(|l| l.iter().any(|(o, _)| *o == open))
+    }
+
+    /// A pair of the language that none of the checkboxes stands for.
+    fn language_extra(&self, ch: char, by_close: bool) -> Option<(char, char)> {
+        self.language?
+            .iter()
+            .copied()
+            .filter(|(o, _)| !builtin_pair(*o))
+            .find(|(o, c)| if by_close { *c == ch } else { *o == ch })
+    }
+}
+
+/// One of the pairs of Auto-Insert's checkboxes.
+fn builtin_pair(open: char) -> bool {
+    matches!(open, '(' | '[' | '{' | '"' | '\'')
 }
 
 /// The indentation settings of a document's language.
@@ -527,6 +556,9 @@ pub fn auto_insert(doc: &mut Document, pairs: &mut InsertedPairs, ch: char, conf
         }
     }
     let mut close: Option<String> = None;
+    // a quote of the language's own (`) acts as " and ' do
+    let extra = conf.language_extra(ch, false);
+    let extra_close = conf.language_extra(ch, true).filter(|(o, c)| o != c);
     match ch {
         '(' | '[' | '{' => {
             let (on, closing) = match ch {
@@ -534,16 +566,16 @@ pub fn auto_insert(doc: &mut Document, pairs: &mut InsertedPairs, ch: char, conf
                 '[' => (conf.brackets, ']'),
                 _ => (conf.curly, '}'),
             };
-            if on && (next_blank || next_close) {
+            if on && conf.language_allows(ch) && (next_blank || next_close) {
                 close = Some(closing.to_string());
                 pairs.add(doc, ch, caret - 1);
             }
         }
-        '"' | '\'' => {
-            let on = if ch == '"' {
-                conf.double_quotes
-            } else {
-                conf.quotes
+        _ if matches!(ch, '"' | '\'') || extra.is_some_and(|(o, c)| o == c) => {
+            let on = match ch {
+                '"' => conf.double_quotes && conf.language_allows(ch),
+                '\'' => conf.quotes && conf.language_allows(ch),
+                _ => true,
             };
             if on {
                 if let Some(at) = pairs.search(doc, ch, ch, caret) {
@@ -565,6 +597,14 @@ pub fn auto_insert(doc: &mut Document, pairs: &mut InsertedPairs, ch: char, conf
                 }
             }
         }
+        _ if extra_close.is_some() => {
+            let (open, _) = extra_close.unwrap_or_default();
+            if let Some(at) = pairs.search(doc, open, ch, caret) {
+                doc.replace_range(at, at + 1, "");
+                doc.set_caret(at, false);
+            }
+            return;
+        }
         '>' => {
             if let Some(html) = conf.close_tag {
                 close = close_tag(doc, caret, html);
@@ -583,6 +623,14 @@ pub fn auto_insert(doc: &mut Document, pairs: &mut InsertedPairs, ch: char, conf
                 }
             }
             return;
+        }
+        // a bracket of the language's own (`<` of a language that pairs it)
+        _ if extra.is_some() => {
+            let (open, closing) = extra.unwrap_or_default();
+            if next_blank || next_close {
+                close = Some(closing.to_string());
+                pairs.add(doc, open, caret - 1);
+            }
         }
         _ => pairs.remove_invalid(doc, ch, caret - 1),
     }
@@ -853,6 +901,7 @@ mod tests {
             quotes: true,
             close_tag: None,
             custom: [Some(('<', '>')), None, None],
+            language: None,
         };
         assert_eq!(typed("", 0, "(", &all), ("()".into(), 1));
         // typing the close steps over the inserted one
@@ -864,6 +913,52 @@ mod tests {
         assert_eq!(typed("", 0, "<", &all), ("<>".into(), 1));
         let none = AutoPairs::default();
         assert_eq!(typed("", 0, "(", &none), ("(".into(), 1));
+    }
+
+    #[test]
+    fn language_pairs() {
+        let lang = |name: &str| {
+            crate::brackets::of(nex_core::lang::by_name(name).unwrap(), None, false).pairs
+        };
+        let base = AutoPairs {
+            parentheses: true,
+            brackets: true,
+            curly: true,
+            double_quotes: true,
+            quotes: true,
+            ..Default::default()
+        };
+        // Rust: a ' starts a lifetime, not a string
+        let rust = AutoPairs {
+            language: Some(lang("rust")),
+            ..base
+        };
+        assert_eq!(typed("", 0, "'", &rust).0, "'");
+        assert_eq!(typed("", 0, "(", &rust).0, "()");
+        assert_eq!(typed("", 0, "'", &base).0, "''");
+        // JavaScript: template strings close and are stepped over
+        let js = AutoPairs {
+            language: Some(lang("javascript.js")),
+            ..base
+        };
+        assert!(js.any());
+        assert_eq!(typed("", 0, "`", &js), ("``".into(), 1));
+        assert_eq!(typed("", 0, "`a`", &js), ("`a`".into(), 3));
+        assert_eq!(typed("", 0, "`", &base).0, "`");
+        // the checkboxes still turn a pair off
+        let no_paren = AutoPairs {
+            parentheses: false,
+            ..js
+        };
+        assert_eq!(typed("", 0, "(", &no_paren).0, "(");
+        // an extension's own bracket pair
+        let angle: &'static [(char, char)] = &[('<', '>'), ('(', ')')];
+        let ext = AutoPairs {
+            language: Some(angle),
+            ..base
+        };
+        assert_eq!(typed("", 0, "<a>", &ext), ("<a>".into(), 3));
+        assert_eq!(typed("", 0, "\"", &ext).0, "\"");
     }
 
     #[test]

@@ -109,6 +109,8 @@ pub struct ViewState {
     pub conflicts: Option<std::sync::Arc<Vec<crate::git::conflicts::Conflict>>>,
     /// The action of a conflict that was clicked (crate::git applies it).
     pub conflict_clicked: Option<(usize, crate::git::conflicts::Resolve)>,
+    /// Rainbow brackets: the bracket depth each line starts at.
+    pub rainbow: crate::brackets::Rainbow,
 }
 
 /// Mark styles from this one up are a plugin's indicators (style
@@ -358,6 +360,10 @@ pub struct EditorSettings {
     pub indent_kind: crate::typing::IndentKind,
     /// Preferences > Auto-Completion > Auto-Insert.
     pub pairs: crate::typing::AutoPairs,
+    /// The pairs, strings and comments of the document's language.
+    pub lang_pairs: crate::brackets::LangPairs,
+    /// Preferences > Highlighting > Rainbow Brackets (off in a large file).
+    pub rainbow: bool,
     /// Preferences > Delimiter: open and close characters of Ctrl+double
     /// click, and whether the selection may span lines.
     pub delimiters: (char, char, bool),
@@ -1746,8 +1752,18 @@ fn show_editor(
             lay.line_of_row(last.saturating_sub(1)).0 + 1,
         );
         // syntax highlighting of the lines on screen
-        let colored = highlight(doc, view.visible_lines.0, view.visible_lines.1);
+        let mut colored = highlight(doc, view.visible_lines.0, view.visible_lines.1);
         let first_line = view.visible_lines.0;
+        // rainbow brackets: each bracket in the colour of its depth
+        if s.rainbow && doc.len_chars() <= crate::brackets::MAX_CHARS {
+            let (a, b) = view.visible_lines;
+            let lines = view.rainbow.lines(doc, &s.lang_pairs, a, b);
+            colored.resize(lines.len().max(colored.len()), Vec::new());
+            let colours = crate::brackets::palette(k.bg);
+            for (runs, brackets) in colored.iter_mut().zip(&lines) {
+                crate::brackets::paint(runs, brackets, &colours, k.bad_brace);
+            }
+        }
         let row_at = |p: egui::Pos2| ((p.y - origin.y) / row_h).floor().max(0.0) as usize;
         // line and visual column under the pointer, past the line's end
         // too (where a column selection may reach)
@@ -3554,6 +3570,8 @@ mod tests {
             auto_indent: Default::default(),
             indent_kind: Default::default(),
             pairs: Default::default(),
+            lang_pairs: Default::default(),
+            rainbow: false,
             delimiters: ('(', ')', false),
             show_whitespace: false,
             show_npc: false,

@@ -12,6 +12,7 @@ mod agent;
 mod agent;
 mod app;
 mod autocomplete;
+mod brackets;
 mod breadcrumbs;
 mod bundled_plugins;
 mod chrome;

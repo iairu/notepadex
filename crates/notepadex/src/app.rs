@@ -1031,6 +1031,8 @@ impl App {
                 auto_indent: Default::default(),
                 indent_kind: Default::default(),
                 pairs: Default::default(),
+                lang_pairs: Default::default(),
+                rainbow: false,
                 delimiters: ('(', ')', false),
                 show_whitespace: false,
                 show_eol: false,
@@ -3569,6 +3571,8 @@ impl App {
         // Preferences > Indentation, Auto-Completion and Delimiter for the
         // document's language
         crate::lang_prefs::editor_settings(self, doc_index, language, &mut settings);
+        // Preferences > Performance: no rainbow brackets in a large file
+        settings.rainbow &= large.is_none();
         // Smart Highlighting (also in the other view, when asked) and
         // Highlight Matching Tags
         let focused = index == self.active;

@@ -4,6 +4,17 @@
 use std::path::{Path, PathBuf};
 use toml::Value;
 
+/// One entry of a language's `brackets` list.
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct BracketPair {
+    pub start: String,
+    pub end: String,
+    /// Typing `start` inserts `end` after the caret.
+    pub close: bool,
+    /// Scopes where it is not closed (`["string", "comment"]`).
+    pub not_in: Vec<String>,
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct LanguageConfig {
     pub name: String,
@@ -21,6 +32,9 @@ pub struct LanguageConfig {
     pub block_comment: Option<(String, String)>,
     pub tab_size: Option<u32>,
     pub hard_tabs: Option<bool>,
+    /// `brackets = [{ start = "{", end = "}", close = true }, ...]`: the
+    /// pairs of the language, and whether typing the start inserts the end.
+    pub brackets: Vec<BracketPair>,
     /// The language's directory, with its tree-sitter queries.
     pub dir: PathBuf,
 }
@@ -56,8 +70,36 @@ impl LanguageConfig {
             },
             _ => None,
         };
+        let brackets = v
+            .get("brackets")
+            .and_then(Value::as_array)
+            .map(|list| {
+                list.iter()
+                    .filter_map(|b| {
+                        let t = b.as_table()?;
+                        let text = |k: &str| t.get(k).and_then(Value::as_str).map(str::to_string);
+                        Some(BracketPair {
+                            start: text("start")?,
+                            end: text("end")?,
+                            close: t.get("close").and_then(Value::as_bool).unwrap_or(false),
+                            not_in: t
+                                .get("not_in")
+                                .and_then(Value::as_array)
+                                .map(|a| {
+                                    a.iter()
+                                        .filter_map(Value::as_str)
+                                        .map(str::to_string)
+                                        .collect()
+                                })
+                                .unwrap_or_default(),
+                        })
+                    })
+                    .collect()
+            })
+            .unwrap_or_default();
         Ok(LanguageConfig {
             name,
+            brackets,
             grammar: s("grammar"),
             path_suffixes: list("path_suffixes"),
             first_line_pattern: s("first_line_pattern"),
@@ -138,6 +180,28 @@ tab_size = 2
         assert_eq!(l.match_len("gemfile"), Some(7));
         assert_eq!(l.match_len("rb"), Some(2));
         assert_eq!(l.match_len("crab"), None);
+        assert!(l.brackets.is_empty());
+    }
+
+    #[test]
+    fn reads_brackets() {
+        let l = lang(
+            r##"
+name = "Elixir"
+brackets = [
+    { start = "{", end = "}", close = true, newline = true },
+    { start = "\"", end = "\"", close = true, not_in = ["string", "comment"] },
+    { start = "<", end = ">", close = false },
+    { start = "do", end = "end" },
+]
+"##,
+        );
+        assert_eq!(l.brackets.len(), 4);
+        assert_eq!(l.brackets[0].start, "{");
+        assert!(l.brackets[0].close);
+        assert_eq!(l.brackets[1].not_in, vec!["string", "comment"]);
+        assert!(!l.brackets[2].close);
+        assert!(!l.brackets[3].close);
     }
 
     #[test]

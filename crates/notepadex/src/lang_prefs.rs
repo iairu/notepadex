@@ -45,6 +45,12 @@ pub fn hidden(d: &DialogState) -> Vec<String> {
 /// No item selected in a list box.
 const NONE: usize = usize::MAX;
 
+/// Highlighting > Rainbow Brackets: colour nested brackets by depth
+/// (NotepadEX's own).
+pub const RAINBOW_BRACKETS: &str = "IDC_CHECK_RAINBOWBRACKETS";
+/// Auto-Completion > Auto-Insert > Language's own pairs (NotepadEX's own).
+pub const LANGUAGE_PAIRS: &str = "IDC_CHECK_AUTOC_LANGPAIRS";
+
 /// Notepad++'s defaults for the pages of this module, put into `d`.
 pub fn defaults(title: &str, d: &mut DialogState) {
     match title {
@@ -72,7 +78,9 @@ pub fn defaults(title: &str, d: &mut DialogState) {
         "Highlighting" => {
             d.set_checked("IDC_CHECK_ENABLTAGSMATCHHILITE", true);
             d.set_checked("IDC_CHECK_ENABLTAGATTRHILITE", true);
+            d.set_checked(RAINBOW_BRACKETS, true);
         }
+        "Auto-Completion" => d.set_checked(LANGUAGE_PAIRS, true),
         "Delimiter" => {
             d.set_text("IDC_EDIT_OPENDELIMITER", "(");
             d.set_text("IDC_EDIT_CLOSEDELIMITER", ")");
@@ -514,6 +522,20 @@ pub fn editor_settings(app: &App, index: usize, language: &Language, s: &mut Edi
     };
     s.indent_kind = IndentKind::of(language.lang_type);
     s.markdown_tables = crate::markdown::is_markdown(app, index);
+    // the pairs, strings and comments of the language (crate::brackets)
+    let ext = (language.lang_type == LangType::EXTERNAL)
+        .then(|| {
+            app.extensions
+                .store
+                .languages()
+                .find(|l| l.name.eq_ignore_ascii_case(language.short_name))
+        })
+        .flatten();
+    s.lang_pairs = crate::brackets::of(language, ext, s.markdown_tables);
+    s.rainbow = app
+        .dialogs
+        .preference_page("Highlighting")
+        .checked(RAINBOW_BRACKETS);
     let a = app.dialogs.preference_page("Auto-Completion");
     let char_of = |id: &str| {
         a.text(id)
@@ -540,6 +562,7 @@ pub fn editor_settings(app: &App, index: usize, language: &Language, s: &mut Edi
             _ => None,
         },
         custom,
+        language: a.checked(LANGUAGE_PAIRS).then_some(s.lang_pairs.pairs),
     };
     let d = app.dialogs.preference_page("Delimiter");
     let delim = |id: &str, default: char| d.text(id).chars().next().unwrap_or(default);
