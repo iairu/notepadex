@@ -10,6 +10,7 @@ mod agent;
 #[cfg(target_arch = "wasm32")]
 #[path = "agent/web.rs"]
 mod agent;
+mod ai_complete;
 mod app;
 mod autocomplete;
 mod brackets;
@@ -33,6 +34,7 @@ mod editing_prefs;
 mod editor;
 mod editor_font;
 mod editorconfig;
+mod encryption;
 #[cfg(not(target_arch = "wasm32"))]
 mod ext_host;
 mod ext_tools;
@@ -52,8 +54,10 @@ mod git;
 mod hash;
 mod image_view;
 mod integrations;
+mod keymap;
 mod lang_prefs;
 mod links;
+mod live_markdown;
 mod local_history;
 mod lsp;
 #[cfg(not(target_arch = "wasm32"))]
@@ -62,11 +66,15 @@ mod lsp_ui;
 mod macros;
 mod markdown;
 mod mcp;
+mod md_images;
+mod md_math;
+mod md_mermaid;
 mod md_table;
 mod multiwindow;
 mod native_lang;
 mod navigation;
 mod netpath;
+mod notes;
 mod npp;
 mod os_window;
 mod palette;
@@ -77,10 +85,15 @@ mod plugins_admin;
 mod prefs;
 mod prefs_window;
 mod print;
+mod print_pdf;
+mod print_ui;
+#[cfg(windows)]
+mod print_win;
 mod resources;
 mod search_ops;
 mod session;
 mod shortcuts;
+mod spell;
 mod startup;
 mod styler;
 mod switcher;
@@ -97,8 +110,11 @@ mod udl;
 mod update;
 mod view_ops;
 mod views;
+mod vim;
+mod wiki;
 mod window_prefs;
 mod wrap;
+mod wrap_column;
 mod zed_theme;
 
 #[cfg(not(target_arch = "wasm32"))]

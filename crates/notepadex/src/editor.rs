@@ -80,6 +80,9 @@ pub struct ViewState {
     /// Highlights set before each frame: Smart Highlighting and matching
     /// tags (style and char range, see [`mark_colour`]).
     pub extra_marks: Vec<(u8, usize, usize)>,
+    /// Plugins > DSpellCheck: the misspelt words on screen (set before
+    /// each frame by crate::spell) and the one right-clicked.
+    pub spell: crate::spell::SpellView,
     /// Preferences > Editing 1 > Line Wrap (set every frame).
     pub wrap_indent: crate::editing_prefs::WrapIndent,
     /// Preferences > Editing 1 > Enable virtual space: the caret stands
@@ -111,6 +114,88 @@ pub struct ViewState {
     pub conflict_clicked: Option<(usize, crate::git::conflicts::Resolve)>,
     /// Rainbow brackets: the bracket depth each line starts at.
     pub rainbow: crate::brackets::Rainbow,
+    /// The document is a note: its `[[links]]` are underlined and followed
+    /// on a double-click (crate::wiki, set before each frame).
+    pub wiki_links: bool,
+    /// A `[[link]]` was double-clicked here (crate::wiki follows it).
+    pub wiki_clicked: Option<usize>,
+    /// View > Live Markdown Editing: the document's blocks and the lines
+    /// drawn rendered (crate::live_markdown, set before each frame).
+    pub live_md: Option<crate::live_markdown::LiveView>,
+    /// An AI completion offered at the caret (crate::ai_complete), shown
+    /// in grey: Tab takes it, Ctrl+Right takes its next word, Esc drops it.
+    pub ghost: Option<Ghost>,
+    /// Vim mode's Normal and Visual modes: a block caret on the
+    /// character (crate::vim, set every frame).
+    pub vim_block: bool,
+}
+
+/// Text offered at the caret, not yet in the document.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Ghost {
+    /// Where it goes, in characters.
+    pub at: usize,
+    /// The document revision it was made for: any other edit drops it.
+    pub revision: u64,
+    pub text: String,
+}
+
+impl Ghost {
+    /// Still offered: the document and the caret are where they were.
+    pub fn live(&self, doc: &Document, view: &ViewState) -> bool {
+        self.revision == doc.revision()
+            && doc.sel.is_empty()
+            && doc.sel.caret == self.at
+            && !doc.has_multiple()
+            && view.rect.is_none()
+            && view.preedit.is_empty()
+            && view.lsp.completion.is_none()
+            && !self.text.is_empty()
+    }
+
+    /// How many characters Ctrl+Right takes: the spaces before the next
+    /// word and the word, or one other character.
+    pub fn next_word_len(&self) -> usize {
+        let chars: Vec<char> = self.text.chars().collect();
+        let mut n = 0;
+        while n < chars.len() && (chars[n] == ' ' || chars[n] == '\t') {
+            n += 1;
+        }
+        if n < chars.len() && chars[n] == '\n' {
+            return n + 1;
+        }
+        let word = |c: char| c.is_alphanumeric() || c == '_';
+        if n < chars.len() && word(chars[n]) {
+            while n < chars.len() && word(chars[n]) {
+                n += 1;
+            }
+        } else if n < chars.len() {
+            n += 1;
+        }
+        n.max(1).min(chars.len())
+    }
+}
+
+/// Puts the first `n` characters of the ghost text into the document as
+/// one undo step; the rest stays offered.
+pub fn take_ghost(doc: &mut Document, view: &mut ViewState, n: usize) {
+    let Some(g) = view.ghost.take() else {
+        return;
+    };
+    let part: String = g.text.chars().take(n).collect();
+    let rest: String = g.text.chars().skip(n).collect();
+    doc.begin_undo_group();
+    doc.insert(&part);
+    doc.end_undo_group();
+    view.desired_col = None;
+    view.reveal_caret = true;
+    if !rest.is_empty() {
+        view.ghost = Some(Ghost {
+            at: doc.sel.caret,
+            revision: doc.revision(),
+            text: rest,
+        });
+    }
 }
 
 /// Mark styles from this one up are a plugin's indicators (style
@@ -378,6 +463,9 @@ pub struct EditorSettings {
     pub indent_guides: bool,
     /// View > Word wrap: long lines continue on the next row.
     pub word_wrap: bool,
+    /// View > Word Wrap Column (and the file's `.editorconfig`
+    /// `max_line_length`): where wrapped lines break, and a ruler there.
+    pub wrap: crate::wrap_column::WrapColumn,
     /// View > Show Symbol > Show Wrap Symbol: a mark at the end of each
     /// row that continues on the next one.
     pub wrap_symbol: bool,
@@ -537,6 +625,32 @@ pub(crate) fn next_col(c: char, col: usize, tab: usize) -> usize {
 
 /// Visual column of char offset `offset` in `line`, expanding tabs and
 /// counting wide characters as two columns.
+/// The columns `text` takes when typed after `doc`'s text up to `caret`.
+fn ghost_cols(doc: &Document, caret: usize, text: &str, tab: usize) -> usize {
+    let line = doc.line_of(caret);
+    let mut before = doc.slice(doc.line_start(line), caret);
+    let base = col_of(&before, before.chars().count(), tab);
+    before.push_str(text);
+    col_of(&before, before.chars().count(), tab) - base
+}
+
+/// `text` as it shows after `before` on a line: its tabs as spaces.
+fn expand_tabs(before: &str, text: &str, tab: usize) -> String {
+    let mut col = col_of(before, before.chars().count(), tab);
+    let mut out = String::new();
+    for c in text.chars() {
+        if c == '\t' {
+            let n = tab.max(1) - col % tab.max(1);
+            out.extend(std::iter::repeat_n(' ', n));
+            col += n;
+        } else {
+            out.push(c);
+            col += char_cols(c);
+        }
+    }
+    out
+}
+
 pub fn col_of(line: &str, offset: usize, tab: usize) -> usize {
     let mut col = 0;
     for c in line.chars().take(offset) {
@@ -1395,7 +1509,7 @@ pub fn show(
     s: &EditorSettings,
     id: egui::Id,
     highlight: &mut crate::syntax::Highlighter,
-    context_menu: impl FnOnce(&mut Ui),
+    context_menu: impl FnOnce(&mut Ui, Option<&crate::spell::ContextWord>),
 ) {
     let p = s.prefs;
     view.screen_rect = Some(ui.available_rect_before_wrap());
@@ -1429,7 +1543,7 @@ fn show_editor(
     s: &EditorSettings,
     id: egui::Id,
     highlight: &mut crate::syntax::Highlighter,
-    context_menu: impl FnOnce(&mut Ui),
+    context_menu: impl FnOnce(&mut Ui, Option<&crate::spell::ContextWord>),
 ) {
     use crate::editing_prefs::{CaretShape, FoldStyle, LineIndicator};
     let pf = s.prefs;
@@ -1476,6 +1590,7 @@ fn show_editor(
     };
     // Git: the lines changed since the last commit, beside Change History
     let git_marks = view.git.clone();
+    let wiki_links = view.wiki_links;
     let conflicts = view.conflicts.clone().filter(|c| !c.is_empty());
     let git_w = if git_marks.is_some() { 4.0 } else { 0.0 };
     // Tasks: a ▶ beside the lines that can run (tests, main)
@@ -1501,7 +1616,8 @@ fn show_editor(
     // vertical scroll bar.
     let room = outer.width() - text_left - pad_right - ui.spacing().scroll.allocated_width() - 4.0;
     view.text_cols = ((room / char_w).floor() as usize).max(8);
-    view.wrap_cols = s.word_wrap.then_some(view.text_cols);
+    // View > Word Wrap Column: at a set column, bounded by the window
+    view.wrap_cols = s.word_wrap.then(|| s.wrap.wrap_cols(view.text_cols));
     view.wrap_indent = pf.wrap_indent;
 
     check_rect(doc, view);
@@ -1639,6 +1755,27 @@ fn show_editor(
                     ..
                 } => {
                     let plain = !(modifiers.ctrl || modifiers.command || modifiers.alt);
+                    let ghost = view.ghost.as_ref().filter(|g| g.live(doc, view));
+                    if let Some(g) = ghost {
+                        // an AI completion at the caret
+                        let word = (modifiers.ctrl || modifiers.command)
+                            && !modifiers.alt
+                            && !modifiers.shift
+                            && key == Key::ArrowRight;
+                        if key == Key::Tab && plain && !modifiers.shift {
+                            let n = g.text.chars().count();
+                            take_ghost(doc, view, n);
+                            continue;
+                        } else if word {
+                            let n = g.next_word_len();
+                            take_ghost(doc, view, n);
+                            continue;
+                        } else if key == Key::Escape && view.lsp.calltip.is_none() {
+                            view.ghost = None;
+                            dismissed = true;
+                            continue;
+                        }
+                    }
                     if key == Key::Escape
                         && (view.lsp.completion.is_some() || view.lsp.calltip.is_some())
                     {
@@ -1788,8 +1925,15 @@ fn show_editor(
             Sense::click_and_drag()
         };
         let resp = ui.interact(clip, id, sense);
-        resp.context_menu(context_menu);
+        // View > Live Markdown Editing: the lines drawn rendered last frame
+        let live_hits = view.live_md.as_ref().map(|l| l.hits.clone());
         let hit = |p: egui::Pos2, doc: &Document| -> usize {
+            if let Some(pos) = live_hits
+                .as_ref()
+                .and_then(|h| crate::live_markdown::pos_at(h, doc, p - origin.to_vec2()))
+            {
+                return pos;
+            }
             let col = ((p.x - origin.x - text_left) / char_w + 0.5)
                 .floor()
                 .max(0.0) as usize;
@@ -1798,13 +1942,46 @@ fn show_editor(
         let in_margin = |p: egui::Pos2| p.x < clip.left() + gutter_w;
         let hover = resp.hover_pos().map(flip);
         if hover.is_some_and(|p| !in_margin(p)) {
-            ui.ctx().set_cursor_icon(egui::CursorIcon::Text);
+            let ctrl = ui.input(|i| i.modifiers.command || i.modifiers.ctrl);
+            let clickable = live_hits.as_ref().zip(hover).is_some_and(|(h, p)| {
+                crate::live_markdown::hover_clickable(h, doc, p - origin.to_vec2(), ctrl)
+            });
+            ui.ctx().set_cursor_icon(if clickable {
+                egui::CursorIcon::PointingHand
+            } else {
+                egui::CursorIcon::Text
+            });
         }
+        // a task box ticks, and Ctrl+click opens a link, on a rendered line
+        // (the press leaves the caret where it is, so the line stays
+        // rendered until the click)
+        let live_click = resp
+            .interact_pointer_pos()
+            .map(flip)
+            .filter(|p| !in_margin(*p))
+            .zip(live_hits.as_ref())
+            .and_then(|(p, h)| {
+                let ctrl = ui.input(|i| i.modifiers.command || i.modifiers.ctrl);
+                crate::live_markdown::click_at(h, doc, p - origin.to_vec2(), ctrl)
+            });
         let margin_click = resp
             .interact_pointer_pos()
             .map(flip)
             .filter(|p| in_margin(*p));
-        if let Some(p) = margin_click {
+        if let Some(click) = live_click.as_ref().filter(|_| resp.clicked()) {
+            match *click {
+                crate::live_markdown::Click::Link(ref url) => {
+                    crate::netpath::open_link(ui.ctx(), url);
+                }
+                crate::live_markdown::Click::Task(pos, ticked) => {
+                    if !view.read_only {
+                        crate::live_markdown::toggle_task(doc, pos, ticked);
+                    }
+                }
+            }
+        } else if live_click.is_some() {
+            // pressed on a task box or link: wait for the click
+        } else if let Some(p) = margin_click {
             let line = lay.line_of_row(row_at(p).min(rows - 1)).0;
             if resp.clicked() && fold_w > 0.0 && p.x >= clip.left() + fold_left {
                 // the fold margin: a click on a header folds or unfolds it,
@@ -1855,6 +2032,13 @@ fn show_editor(
             {
                 // Ctrl+double click: between the delimiters of Preferences
                 // > Delimiter
+            } else if resp.double_clicked()
+                && !multi
+                && view.wiki_links
+                && crate::wiki::link_at(doc, hit(p, doc)).is_some()
+            {
+                // a double-click on a [[link]] opens the note
+                view.wiki_clicked = Some(hit(p, doc));
             } else if resp.double_clicked()
                 && !multi
                 && link_at(doc, hit(p, doc), pf.links).is_some()
@@ -2007,6 +2191,16 @@ fn show_editor(
                 }
             }
         }
+        // the misspelt word right-clicked: its suggestions head the menu
+        if resp.secondary_clicked() || resp.long_touched() {
+            view.spell.context = resp
+                .interact_pointer_pos()
+                .map(flip)
+                .filter(|p| !in_margin(*p))
+                .and_then(|p| view.spell.word_at(doc, hit(p, doc)));
+        }
+        let word = view.spell.context.clone();
+        resp.context_menu(|ui| context_menu(ui, word.as_ref()));
         if resp.clicked() || resp.drag_started() || resp.long_touched() {
             ui.memory_mut(|m| m.request_focus(id));
         }
@@ -2084,6 +2278,36 @@ fn show_editor(
                 col_of(&view.preedit, n, tab),
             )
         });
+        // View > Live Markdown Editing: the lines no caret or selection is
+        // on are drawn rendered
+        let live_blocks = view.live_md.as_ref().map(|l| l.blocks.clone());
+        let mut live_drawn: Vec<crate::live_markdown::Hit> = Vec::new();
+        let live_raw: Vec<(usize, usize)> = if live_blocks.is_some() {
+            let mut v: Vec<(usize, usize)> = doc
+                .selections()
+                .iter()
+                .map(|s| (doc.line_of(s.start()), doc.line_of(s.end())))
+                .collect();
+            if let Some((lines, _)) = &rect {
+                v.push((*lines.start(), *lines.end()));
+            }
+            v
+        } else {
+            Vec::new()
+        };
+        let live_wrap = lay.is_wrapped().then_some(view.text_cols as f32 * char_w);
+        // An AI completion's first line stands at the caret the same way;
+        // its other lines are drawn over the lines below (see "ghost")
+        let ghost = view
+            .ghost
+            .clone()
+            .filter(|g| focused && !rtl && view.virtual_space.is_none() && g.live(doc, view));
+        let ime_gap = ime_gap.or_else(|| {
+            let g = ghost.as_ref()?;
+            let (row, col) = lay.locate(doc, caret, tab);
+            let first_line = g.text.split('\n').next().unwrap_or_default();
+            Some((row, col, ghost_cols(doc, caret, first_line, tab)))
+        });
         while row < last {
             let (line, first_seg) = lay.line_of_row(row);
             let line_row = lay.row_of_line(line);
@@ -2094,6 +2318,18 @@ fn show_editor(
             let cols = col_of(&text, len, tab);
             view.max_cols = view.max_cols.max(cols);
             let chars: Vec<char> = text.chars().collect();
+            let live = live_blocks.as_ref().map(|b| {
+                use crate::live_markdown::{render, Kind, Render};
+                let kind = b.kind(line);
+                let raw = live_raw.iter().any(|&(a, b)| a <= line && line <= b);
+                match kind {
+                    _ if !raw => render(kind, &text),
+                    Kind::Code | Kind::FrontMatter | Kind::FenceOpen | Kind::FenceClose => {
+                        Render::CodeBand
+                    }
+                    _ => Render::Source,
+                }
+            });
 
             for seg in first_seg..segs {
                 let r = line_row + seg;
@@ -2117,6 +2353,45 @@ fn show_editor(
                 let last_seg = seg + 1 == segs;
                 if seg == 0 {
                     numbered.push((y, line));
+                }
+                if let Some(live) = &live {
+                    use crate::live_markdown::{Look, Render};
+                    let line_marks: Vec<(usize, usize, Color32)> = match live {
+                        Render::Line(_) if seg == first_seg => marks
+                            .iter()
+                            .filter(|m| m.0 < PLUGIN_STYLE && m.2 > start && m.1 < start + len)
+                            .map(|m| (m.1.saturating_sub(start), m.2 - start, mark_colour(m.0)))
+                            .collect(),
+                        _ => Vec::new(),
+                    };
+                    let look = Look {
+                        painter: &painter,
+                        origin,
+                        x: origin.x + text_left,
+                        y: origin.y + line_row as f32 * row_h,
+                        rows: segs,
+                        row_h,
+                        char_w,
+                        font: &font,
+                        fg: k.fg,
+                        bg: k.bg,
+                        wrap: live_wrap,
+                        right: clip.right(),
+                        marks: &line_marks,
+                    };
+                    match live {
+                        Render::Line(l) => {
+                            if seg == first_seg {
+                                live_drawn
+                                    .push(crate::live_markdown::paint(&look, l, doc, start, len));
+                            }
+                            continue;
+                        }
+                        Render::CodeBand if seg == first_seg => {
+                            crate::live_markdown::paint_band(&look, segs);
+                        }
+                        _ => {}
+                    }
                 }
 
                 // merge conflicts: each side and the markers in a colour
@@ -2355,6 +2630,33 @@ fn show_editor(
                     }
                 }
 
+                // [[links]] between notes (crate::wiki): underlined
+                if wiki_links && c1 > c0 && chars.len() > 3 {
+                    let pointer = ui.input(|i| i.pointer.hover_pos());
+                    let link = ui.visuals().hyperlink_color;
+                    for l in crate::wiki::parse_line(&chars) {
+                        let (a, b) = (l.start.max(s0), l.end.min(s1));
+                        if a >= b {
+                            continue;
+                        }
+                        let r = Rect::from_min_max(
+                            pos2(x_of(col_of(&text, a, tab)), y),
+                            pos2(x_of(col_of(&text, b, tab)), y + row_h),
+                        );
+                        let hovered = pointer.is_some_and(|p| r.contains(p) && clip.contains(p));
+                        if hovered {
+                            ui.ctx().set_cursor_icon(egui::CursorIcon::PointingHand);
+                        }
+                        painter.line_segment(
+                            [
+                                pos2(r.left(), r.bottom() - 1.5),
+                                pos2(r.right(), r.bottom() - 1.5),
+                            ],
+                            Stroke::new(if hovered { 1.5 } else { 1.0 }, link),
+                        );
+                    }
+                }
+
                 // whitespace and line endings (View > Show Symbol)
                 if s.show_whitespace {
                     let mut col = c0;
@@ -2487,6 +2789,9 @@ fn show_editor(
             }
             row = line_row + segs;
         }
+        if let Some(l) = view.live_md.as_mut() {
+            l.hits = std::sync::Arc::new(live_drawn);
+        }
 
         if !guides.is_empty() {
             painter.add(guides);
@@ -2503,7 +2808,9 @@ fn show_editor(
         }
         // Vertical Edge Settings: a line at each column
         if edge_bg.is_none() {
-            for &col in pf.edges() {
+            // and the ruler of View > Word Wrap Column, unless an edge is there
+            let ruler = s.wrap.ruler_column().filter(|c| !pf.edges().contains(c));
+            for &col in pf.edges().iter().chain(ruler.as_ref()) {
                 let x = (origin.x + text_left + col as f32 * char_w).round() + 0.5;
                 if x > clip.left() + gutter_w && x < clip.right() {
                     painter.line_segment(
@@ -2521,6 +2828,19 @@ fn show_editor(
                 doc,
                 &lay,
                 &view.lsp,
+                tab,
+                first..last,
+                |col| origin.x + text_left + col as f32 * char_w,
+                |row| origin.y + (row + 1) as f32 * row_h,
+            );
+        }
+        if !view.spell.misses.is_empty() {
+            crate::lsp_ui::paint_waves(
+                &painter,
+                doc,
+                &lay,
+                view.spell.misses.iter().copied(),
+                crate::spell::SQUIGGLE,
                 tab,
                 first..last,
                 |col| origin.x + text_left + col as f32 * char_w,
@@ -2710,7 +3030,8 @@ fn show_editor(
             // every caret, the main one included; in a column selection
             // they stand in its column, past short lines too
             // (row, column, and the character a block caret covers)
-            let block = matches!(pf.caret, CaretShape::Block | CaretShape::BlockAfter);
+            let block =
+                view.vim_block || matches!(pf.caret, CaretShape::Block | CaretShape::BlockAfter);
             let virtual_n = virtual_cols(doc, view);
             let carets: Vec<(usize, usize, Option<usize>)> = match view.rect {
                 Some(r) => r
@@ -2730,8 +3051,9 @@ fn show_editor(
                         // "Block" covers the last selected character when
                         // the selection ends at the caret, "Block After"
                         // the one after it
-                        let inside =
-                            pf.caret == CaretShape::Block && !s.is_empty() && s.caret > s.anchor;
+                        let inside = (view.vim_block || pf.caret == CaretShape::Block)
+                            && !s.is_empty()
+                            && s.caret > s.anchor;
                         let pos = if inside { s.caret - 1 } else { s.caret };
                         let (row, col) = lay.locate(doc, pos, tab);
                         // the main caret may stand in virtual space
@@ -2847,6 +3169,54 @@ fn show_editor(
                     [pos2(x, r.top()), pos2(x, r.bottom())],
                     Stroke::new(1.0, k.caret),
                 );
+            }
+        }
+
+        // ---- AI completion (crate::ai_complete) ---------------------------
+        // grey text at the caret, in the room made for its first line; the
+        // lines after it over the text below, on the editor's background
+        if let Some(g) = &ghost {
+            if (first..last).contains(&caret_row) {
+                let grey = k.fg.gamma_multiply(0.5);
+                let line = doc.line_of(caret);
+                let before = doc.slice(doc.line_start(line), caret);
+                let mut lines = g.text.split('\n');
+                let first_line = lines.next().unwrap_or_default();
+                let shown = expand_tabs(&before, first_line, tab);
+                if !shown.is_empty() {
+                    painter.text(
+                        pos2(caret_x, caret_y),
+                        Align2::LEFT_TOP,
+                        shown,
+                        font.clone(),
+                        grey,
+                    );
+                }
+                let rest: Vec<String> = lines.map(|l| expand_tabs("", l, tab)).collect();
+                if !rest.is_empty() {
+                    let left = origin.x + text_left;
+                    let top = caret_y + row_h;
+                    let cols = rest.iter().map(|l| l.chars().count()).max().unwrap_or(0);
+                    let r = Rect::from_min_size(
+                        pos2(left - 2.0, top),
+                        vec2((cols + 2) as f32 * char_w + 4.0, rest.len() as f32 * row_h),
+                    )
+                    .intersect(clip);
+                    painter.rect_filled(r, 2.0, k.bg);
+                    painter.line_segment(
+                        [pos2(r.left(), r.top()), pos2(r.left(), r.bottom())],
+                        Stroke::new(2.0, grey),
+                    );
+                    for (n, l) in rest.iter().enumerate() {
+                        painter.text(
+                            pos2(left, top + n as f32 * row_h),
+                            Align2::LEFT_TOP,
+                            l,
+                            font.clone(),
+                            grey,
+                        );
+                    }
+                }
             }
         }
 
@@ -3579,6 +3949,7 @@ mod tests {
             show_eol: false,
             indent_guides: false,
             word_wrap: false,
+            wrap: Default::default(),
             wrap_symbol: false,
             multi_editing: true,
             column_to_multi: true,
@@ -3587,6 +3958,40 @@ mod tests {
             font_style: Default::default(),
             markdown_tables: false,
         }
+    }
+
+    #[test]
+    fn ghost_text_is_taken_in_parts() {
+        let mut doc = Document::from_bytes(b"let x = ");
+        doc.set_caret(8, false);
+        let mut view = ViewState {
+            ghost: Some(Ghost {
+                at: 8,
+                revision: doc.revision(),
+                text: "foo_bar(1);\nnext".into(),
+            }),
+            ..Default::default()
+        };
+        assert!(view.ghost.as_ref().unwrap().live(&doc, &view));
+        // Ctrl+Right: the next word
+        let n = view.ghost.as_ref().unwrap().next_word_len();
+        take_ghost(&mut doc, &mut view, n);
+        assert_eq!(doc.text(), "let x = foo_bar");
+        let g = view.ghost.clone().unwrap();
+        assert!(g.live(&doc, &view) && g.text == "(1);\nnext");
+        // Tab: the rest, one undo step
+        take_ghost(&mut doc, &mut view, g.text.chars().count());
+        assert_eq!(doc.text(), "let x = foo_bar(1);\nnext");
+        assert!(view.ghost.is_none());
+        doc.undo();
+        assert_eq!(doc.text(), "let x = foo_bar");
+        // a moved caret: no longer offered
+        let g = Ghost {
+            at: 3,
+            revision: doc.revision(),
+            text: "x".into(),
+        };
+        assert!(!g.live(&doc, &view));
     }
 
     #[test]
@@ -4017,7 +4422,7 @@ mod tests {
             let mut leaked = false;
             let mut out = ctx.run_ui(input, |ui| {
                 let mut highlight = |_: &Document, _: usize, _: usize| Vec::new();
-                show(ui, doc, view, &s, id, &mut highlight, |_| {});
+                show(ui, doc, view, &s, id, &mut highlight, |_, _| {});
                 leaked = ui.input(|i| i.key_pressed(Key::Escape));
             });
             out.textures_delta.clear();

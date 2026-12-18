@@ -61,6 +61,21 @@ const NOTEPADEX_IDS: &str = concat!(
     "#define IDC_INTEG_DROPBOX_STATUS 27220\n",
     "#define IDC_INTEG_DROPBOX_BUTTON 27221\n",
     "#define IDC_INTEG_STATUS 27222\n",
+    // Preferences > Keymap (see keymap.rs and vim.rs)
+    "#define IDD_PREFERENCE_SUB_KEYMAP 27900\n",
+    "#define IDC_VIM_GB_STATIC 27901\n",
+    "#define IDC_CHECK_VIM_ENABLE 27902\n",
+    "#define IDC_CHECK_VIM_CTRLKEYS 27903\n",
+    "#define IDC_CHECK_VIM_CLIPBOARD 27904\n",
+    "#define IDC_CHECK_VIM_SMARTCASE 27905\n",
+    "#define IDC_VIM_HINT_STATIC 27906\n",
+    "#define IDC_KEYMAP_GB_STATIC 27907\n",
+    "#define IDC_KEYMAP_STATIC 27908\n",
+    "#define IDC_KEYMAP_COMBO 27909\n",
+    "#define IDC_KEYMAP_APPLY_BUTTON 27910\n",
+    "#define IDC_KEYMAP_INFO_STATIC 27911\n",
+    "#define IDC_KEYMAP_MAPPER_BUTTON 27912\n",
+    "#define IDC_KEYMAP_STATUS_STATIC 27913\n",
     // Preferences > MCP Server (see mcp/mod.rs)
     "#define IDD_PREFERENCE_SUB_MCP 27000\n",
     "#define IDC_MCP_GB_STATIC 27001\n",
@@ -144,6 +159,26 @@ BEGIN
     PUSHBUTTON      "Dropbox Sync...",IDC_INTEG_DROPBOX_BUTTON,285,160,75,14
 
     LTEXT           "",IDC_INTEG_STATUS,74,184,297,18
+END
+
+IDD_PREFERENCE_SUB_KEYMAP DIALOGEX 115, 10, 460, 205
+STYLE DS_SETFONT | DS_FIXEDSYS | DS_CONTROL | WS_CHILD
+FONT 8, "MS Shell Dlg", 0, 0, 0x1
+BEGIN
+    GROUPBOX        "Vim Mode",IDC_VIM_GB_STATIC,74,2,297,90,BS_CENTER
+    CONTROL         "&Enable Vim mode (Normal, Insert, Visual and : commands)",IDC_CHECK_VIM_ENABLE,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,90,15,270,10
+    CONTROL         "Let Vim use &Ctrl keys (Ctrl+R, Ctrl+D, Ctrl+U, Ctrl+F, Ctrl+B, Ctrl+Q)",IDC_CHECK_VIM_CTRLKEYS,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,90,28,270,10
+    CONTROL         "Yank and put use the system clip&board",IDC_CHECK_VIM_CLIPBOARD,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,90,41,270,10
+    CONTROL         "&Search ignores case unless the pattern has capitals",IDC_CHECK_VIM_SMARTCASE,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,90,54,270,10
+    LTEXT           "Esc or Ctrl+[ goes back to Normal mode, Ctrl+Q starts a block selection and the status bar shows the mode.",IDC_VIM_HINT_STATIC,90,68,270,18
+
+    GROUPBOX        "Keymap Preset",IDC_KEYMAP_GB_STATIC,74,97,297,104,BS_CENTER
+    LTEXT           "Keymap:",IDC_KEYMAP_STATIC,90,112,40,8
+    COMBOBOX        IDC_KEYMAP_COMBO,135,110,145,80,CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
+    PUSHBUTTON      "&Apply",IDC_KEYMAP_APPLY_BUTTON,285,109,75,14
+    LTEXT           "",IDC_KEYMAP_INFO_STATIC,90,128,270,48
+    PUSHBUTTON      "Shortcut &Mapper...",IDC_KEYMAP_MAPPER_BUTTON,90,180,90,14
+    LTEXT           "",IDC_KEYMAP_STATUS_STATIC,185,180,175,18
 END
 
 IDD_PREFERENCE_SUB_TITLEBAR DIALOGEX 115, 10, 460, 205
@@ -657,9 +692,9 @@ mod tests {
     fn resources_load() {
         let n = npp();
         // Notepad++'s 70, NotepadEX's own Preferences > MCP Server,
-        // Integrations and Title Bar, and the layouts of the Find dialog's
-        // 5 tabs
-        assert_eq!(n.resources.dialogs.len(), 78);
+        // Integrations, Title Bar and Keymap, and the layouts of the Find
+        // dialog's 5 tabs
+        assert_eq!(n.resources.dialogs.len(), 79);
         assert_eq!(cmd::IDM_FILE_NEW, 41001);
         assert_eq!(n.command_names[&41001], "IDM_FILE_NEW");
         assert!(dialog("IDD_PREFERENCE_BOX").w == 580);

@@ -134,34 +134,87 @@ pub fn paint_squiggles(
     x_at: impl Fn(usize) -> f32,
     row_bottom: impl Fn(usize) -> f32,
 ) {
-    let len = doc.len_chars();
     // the worst diagnostic is drawn last, on top
     let mut order: Vec<&Squiggle> = view.squiggles.iter().collect();
     order.sort_by_key(|s| std::cmp::Reverse(s.severity));
     for s in order {
-        let start = s.start.min(len);
-        let mut end = s.end.min(len);
-        if end <= start {
-            // an empty range marks the character after it
-            end = (start + 1).min(doc.line_end(doc.line_of(start)).max(start));
-        }
-        let (r0, c0) = lay.locate(doc, start, tab);
-        let (r1, c1) = lay.locate(doc, end, tab);
-        if r1 < rows.start || r0 >= rows.end {
-            continue;
-        }
-        let color = severity_color(s.severity);
-        for r in r0.max(rows.start)..=r1.min(rows.end.saturating_sub(1)) {
-            let from = if r == r0 { c0 } else { 0 };
-            let to = if r == r1 {
-                c1.max(from + 1)
-            } else {
-                // to the end of the row
-                let row_end = lay.pos_at(doc, r, usize::MAX / 4, tab);
-                lay.locate(doc, row_end, tab).1.max(from + 1)
-            };
-            wave(painter, x_at(from), x_at(to), row_bottom(r) - 1.5, color);
-        }
+        wave_range(
+            painter,
+            doc,
+            lay,
+            (s.start, s.end),
+            severity_color(s.severity),
+            tab,
+            rows.clone(),
+            &x_at,
+            &row_bottom,
+        );
+    }
+}
+
+/// Wavy underlines of one colour under char ranges `ranges` (the spell
+/// checker's misspelt words).
+#[allow(clippy::too_many_arguments)]
+pub fn paint_waves(
+    painter: &Painter,
+    doc: &Document,
+    lay: &Layout,
+    ranges: impl Iterator<Item = (usize, usize)>,
+    color: Color32,
+    tab: usize,
+    rows: std::ops::Range<usize>,
+    x_at: impl Fn(usize) -> f32,
+    row_bottom: impl Fn(usize) -> f32,
+) {
+    for range in ranges {
+        wave_range(
+            painter,
+            doc,
+            lay,
+            range,
+            color,
+            tab,
+            rows.clone(),
+            &x_at,
+            &row_bottom,
+        );
+    }
+}
+
+#[allow(clippy::too_many_arguments)]
+fn wave_range(
+    painter: &Painter,
+    doc: &Document,
+    lay: &Layout,
+    (start, end): (usize, usize),
+    color: Color32,
+    tab: usize,
+    rows: std::ops::Range<usize>,
+    x_at: &impl Fn(usize) -> f32,
+    row_bottom: &impl Fn(usize) -> f32,
+) {
+    let len = doc.len_chars();
+    let start = start.min(len);
+    let mut end = end.min(len);
+    if end <= start {
+        // an empty range marks the character after it
+        end = (start + 1).min(doc.line_end(doc.line_of(start)).max(start));
+    }
+    let (r0, c0) = lay.locate(doc, start, tab);
+    let (r1, c1) = lay.locate(doc, end, tab);
+    if r1 < rows.start || r0 >= rows.end {
+        return;
+    }
+    for r in r0.max(rows.start)..=r1.min(rows.end.saturating_sub(1)) {
+        let from = if r == r0 { c0 } else { 0 };
+        let to = if r == r1 {
+            c1.max(from + 1)
+        } else {
+            // to the end of the row
+            let row_end = lay.pos_at(doc, r, usize::MAX / 4, tab);
+            lay.locate(doc, row_end, tab).1.max(from + 1)
+        };
+        wave(painter, x_at(from), x_at(to), row_bottom(r) - 1.5, color);
     }
 }
 

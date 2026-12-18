@@ -1,0 +1,1108 @@
+//! Beyond Notepad++: `[[wiki links]]` between notes and their backlinks,
+//! as in Obsidian, Logseq and Foam.
+//!
+//! In a Markdown or text document, `[[Name]]` links to the note `Name.md`
+//! (or any file named `Name` with a note extension, or a file named exactly
+//! `Name` when it has an extension of its own, such as `[[diagram.png]]`)
+//! anywhere in the Folder as Workspace folders or among the open documents.
+//! `[[folder/Name]]` picks one of several notes of the same name,
+//! `[[Name#Heading]]` goes to a heading and `[[Name|text]]` shows other
+//! text. When several files match, the one in the linking note's folder
+//! wins, then the one with the shortest path.
+//!
+//! A double-click on a link (or a Ctrl+click when multi-editing is off, or
+//! Notes: Follow Link at Caret) opens the note, and creates it next to the
+//! linking note when there is none yet. View > Backlinks lists the notes
+//! that link to the current document, with the line of each link, and the
+//! links going out of it.
+//!
+//! The desktop app reads the notes of the workspace folders in the
+//! background; the open documents are read as they are typed, so a link
+//! shows up in the backlinks before it is saved. The web app, which has no
+//! folders, links between its open documents.
+
+use crate::app::App;
+use egui::{vec2, Sense, Ui};
+use std::collections::HashMap;
+use std::path::{Path, PathBuf};
+use std::sync::Arc;
+
+pub const CMD_BACKLINKS: i32 = 904_600;
+pub const CMD_FOLLOW_LINK: i32 = 904_601;
+
+pub const TITLE: &str = "Backlinks";
+
+/// The extensions of notes: the files whose links are read, and the
+/// extension a link may leave out.
+const NOTE_EXTS: &[&str] = &[
+    "md", "markdown", "mdown", "mkd", "mkdn", "mdx", "txt", "org", "wiki",
+];
+/// Notes larger than this are not read for links.
+#[cfg_attr(target_arch = "wasm32", allow(dead_code))]
+const MAX_NOTE_BYTES: u64 = 2 * 1024 * 1024;
+/// The workspace's notes are read again after this long while the panel
+/// is open.
+#[cfg(not(target_arch = "wasm32"))]
+const RESCAN_SECONDS: f64 = 10.0;
+/// The most characters of a line shown in the panel.
+const SNIPPET_CHARS: usize = 120;
+
+pub fn handles(id: i32) -> bool {
+    id == CMD_BACKLINKS || id == CMD_FOLLOW_LINK
+}
+
+pub fn palette_entries() -> Vec<(String, i32)> {
+    vec![
+        (format!("View: {TITLE}"), CMD_BACKLINKS),
+        ("Notes: Follow Link at Caret".to_string(), CMD_FOLLOW_LINK),
+    ]
+}
+
+pub fn run(app: &mut App, ctx: &egui::Context, id: i32) {
+    match id {
+        CMD_BACKLINKS => app.panels.toggle(crate::panels::Panel::Backlinks),
+        CMD_FOLLOW_LINK => {
+            let tab = app.tab();
+            let pos = tab.doc.sel.caret;
+            if link_at(&tab.doc, pos).is_some() {
+                follow_at(app, ctx, pos);
+            } else {
+                app.notify(ctx, "There is no [[link]] at the caret");
+            }
+        }
+        _ => {}
+    }
+}
+
+// ----- parsing ---------------------------------------------------------------
+
+/// A `[[link]]` in a line.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct WikiLink {
+    /// Where `[[` starts and `]]` ends, in chars of the line.
+    pub start: usize,
+    pub end: usize,
+    /// The note: `Name` of `[[Name#Heading|text]]`.
+    pub target: String,
+    /// `Heading` of `[[Name#Heading]]`.
+    pub heading: Option<String>,
+}
+
+/// The `[[links]]` of a line. A link stays on its line, and `[[]]` or a
+/// link to only a heading of the same note (`[[#Heading]]`) is no link.
+pub fn parse_line(chars: &[char]) -> Vec<WikiLink> {
+    let mut out = Vec::new();
+    let mut i = 0;
+    while i + 1 < chars.len() {
+        if chars[i] == '[' && chars[i + 1] == '[' {
+            // `[[[x]]`: the link starts at the last `[[`
+            let mut s = i;
+            while s + 2 < chars.len() && chars[s + 2] == '[' {
+                s += 1;
+            }
+            let inner = s + 2;
+            let mut j = inner;
+            let mut close = None;
+            while j + 1 < chars.len() {
+                if chars[j] == ']' && chars[j + 1] == ']' {
+                    close = Some(j);
+                    break;
+                }
+                if chars[j] == '[' && chars[j + 1] == '[' {
+                    break;
+                }
+                j += 1;
+            }
+            if let Some(c) = close {
+                let body: String = chars[inner..c].iter().collect();
+                let link = body.split('|').next().unwrap_or("");
+                let (name, heading) = match link.split_once('#') {
+                    Some((n, h)) => (n, Some(h.trim().to_string()).filter(|h| !h.is_empty())),
+                    None => (link, None),
+                };
+                let name = name.trim();
+                if !name.is_empty() {
+                    out.push(WikiLink {
+                        start: s,
+                        end: c + 2,
+                        target: name.to_string(),
+                        heading,
+                    });
+                }
+                i = c + 2;
+                continue;
+            }
+            i = j.max(i + 1);
+            continue;
+        }
+        i += 1;
+    }
+    out
+}
+
+/// The link at char `pos` of `doc`.
+pub fn link_at(doc: &nex_core::Document, pos: usize) -> Option<WikiLink> {
+    let line = doc.line_of(pos);
+    let col = pos - doc.line_start(line);
+    let chars: Vec<char> = doc.line_text(line).chars().collect();
+    parse_line(&chars)
+        .into_iter()
+        .find(|l| l.start <= col && col < l.end)
+}
+
+/// A link of a note: where it is and the line it is on.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Ref {
+    pub line: usize,
+    /// The char column of `[[`.
+    pub col: usize,
+    pub target: String,
+    pub heading: Option<String>,
+    /// The line, trimmed and cut short.
+    pub snippet: String,
+}
+
+/// The links of a note's text.
+pub fn refs(text: &str) -> Vec<Ref> {
+    let mut out = Vec::new();
+    for (line, raw) in text.lines().enumerate() {
+        if !raw.contains("[[") {
+            continue;
+        }
+        let chars: Vec<char> = raw.chars().collect();
+        for l in parse_line(&chars) {
+            out.push(Ref {
+                line,
+                col: l.start,
+                target: l.target,
+                heading: l.heading,
+                snippet: snippet(raw),
+            });
+        }
+    }
+    out
+}
+
+fn snippet(line: &str) -> String {
+    let t = line.trim();
+    if t.chars().count() > SNIPPET_CHARS {
+        let cut: String = t.chars().take(SNIPPET_CHARS).collect();
+        format!("{cut}…")
+    } else {
+        t.to_string()
+    }
+}
+
+// ----- resolving -------------------------------------------------------------
+
+fn ext_of(name: &str) -> Option<String> {
+    let file = name.rsplit('/').next().unwrap_or(name);
+    file.rsplit_once('.')
+        .filter(|(stem, ext)| !stem.is_empty() && !ext.is_empty() && !ext.contains(' '))
+        .map(|(_, e)| e.to_ascii_lowercase())
+}
+
+/// Whether `path` is a note: its links are read.
+pub fn is_note_path(path: &Path) -> bool {
+    path.extension()
+        .map(|e| e.to_string_lossy().to_ascii_lowercase())
+        .is_some_and(|e| NOTE_EXTS.contains(&e.as_str()))
+}
+
+/// A link's name as the keys of [`Resolver`] spell it: lower case, `/`
+/// between folders, no `./` in front.
+fn normalize(name: &str) -> String {
+    let n = name.trim().replace('\\', "/").to_lowercase();
+    let n = n.trim_start_matches("./").trim_start_matches('/');
+    n.to_string()
+}
+
+/// The keys a file answers to: its path from the workspace and every
+/// tail of it ("notes/a/b.md", "a/b.md", "b.md"), and the same without the
+/// extension for notes.
+fn keys(rel: &str) -> Vec<String> {
+    let rel = normalize(rel);
+    let mut out = Vec::new();
+    let mut tail = rel.as_str();
+    loop {
+        out.push(tail.to_string());
+        if let Some(e) = ext_of(tail).filter(|e| NOTE_EXTS.contains(&e.as_str())) {
+            out.push(tail[..tail.len() - e.len() - 1].to_string());
+        }
+        match tail.find('/') {
+            Some(i) => tail = &tail[i + 1..],
+            None => break,
+        }
+    }
+    out
+}
+
+/// A file a link can go to.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Target {
+    pub path: PathBuf,
+    /// Its path from the workspace folder ("notes/a.md"), or its name.
+    pub rel: String,
+}
+
+/// Finds the file of a link among the workspace's files and the open
+/// documents.
+#[derive(Debug, Default)]
+pub struct Resolver {
+    pub targets: Vec<Target>,
+    by_key: HashMap<String, Vec<usize>>,
+}
+
+impl Resolver {
+    pub fn new(targets: Vec<Target>) -> Self {
+        let mut r = Resolver {
+            targets: Vec::new(),
+            by_key: HashMap::new(),
+        };
+        for t in targets {
+            r.add(t);
+        }
+        r
+    }
+
+    pub fn add(&mut self, t: Target) {
+        if self.targets.iter().any(|o| o.path == t.path) {
+            return;
+        }
+        let i = self.targets.len();
+        for k in keys(&t.rel) {
+            let list = self.by_key.entry(k).or_default();
+            if !list.contains(&i) {
+                list.push(i);
+            }
+        }
+        self.targets.push(t);
+    }
+
+    /// The file `name` links to from the note at `from`.
+    pub fn resolve(&self, name: &str, from: Option<&Path>) -> Option<&Target> {
+        let list = self.by_key.get(&normalize(name))?;
+        let dir = from.and_then(Path::parent);
+        list.iter().map(|&i| &self.targets[i]).min_by(|a, b| {
+            let near = |t: &Target| dir.is_some_and(|d| t.path.parent() == Some(d));
+            near(b)
+                .cmp(&near(a))
+                .then(a.rel.len().cmp(&b.rel.len()))
+                .then(a.rel.cmp(&b.rel))
+        })
+    }
+}
+
+// ----- the index ---------------------------------------------------------------
+
+/// A note and its links.
+#[derive(Debug, Clone)]
+pub struct Note {
+    pub path: PathBuf,
+    pub rel: String,
+    pub refs: Vec<Ref>,
+}
+
+/// The workspace's files, and the links of its notes, as on disk.
+#[cfg_attr(target_arch = "wasm32", allow(dead_code))]
+#[derive(Debug, Default)]
+pub struct Index {
+    pub roots: Vec<PathBuf>,
+    pub files: Vec<Target>,
+    pub notes: Vec<Note>,
+}
+
+/// Reads the files of `roots` and the links of their notes.
+#[cfg_attr(target_arch = "wasm32", allow(dead_code))]
+pub fn scan(roots: &[PathBuf]) -> Index {
+    let files = crate::file_finder::list_files(roots);
+    let mut notes = Vec::new();
+    for f in &files {
+        if !is_note_path(&f.path) {
+            continue;
+        }
+        let small = std::fs::metadata(&f.path).is_ok_and(|m| m.len() <= MAX_NOTE_BYTES);
+        if !small {
+            continue;
+        }
+        let Ok(bytes) = std::fs::read(&f.path) else {
+            continue;
+        };
+        let text = String::from_utf8_lossy(&bytes);
+        let r = if text.contains("[[") {
+            refs(&text)
+        } else {
+            Vec::new()
+        };
+        notes.push(Note {
+            path: f.path.clone(),
+            rel: f.rel.clone(),
+            refs: r,
+        });
+    }
+    Index {
+        roots: roots.to_vec(),
+        files: files
+            .into_iter()
+            .map(|f| Target {
+                path: f.path,
+                rel: f.rel,
+            })
+            .collect(),
+        notes,
+    }
+}
+
+/// A link to the current document, for the panel.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Backlink {
+    pub path: PathBuf,
+    pub rel: String,
+    pub refs: Vec<Ref>,
+}
+
+/// A link going out of the current document, for the panel.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Outgoing {
+    pub r: Ref,
+    /// The file it goes to; none yet when it would be created.
+    pub to: Option<Target>,
+}
+
+/// What the panel shows, made again when a document or the index changes.
+#[derive(Debug, Clone, Default)]
+pub struct Shown {
+    pub name: String,
+    pub backlinks: Vec<Backlink>,
+    pub outgoing: Vec<Outgoing>,
+}
+
+/// The active tab, the open notes' (tab, revision) and the index
+/// generation the panel was made from.
+type ShownFor = (u64, Vec<(u64, u64)>, usize);
+
+#[derive(Default)]
+pub struct Wiki {
+    index: Arc<Index>,
+    asked_at: Option<f64>,
+    #[cfg(not(target_arch = "wasm32"))]
+    pending: Option<(Vec<PathBuf>, std::sync::mpsc::Receiver<Index>)>,
+    /// The links of the open documents: tab id -> (revision, links).
+    tab_refs: HashMap<u64, (u64, Arc<Vec<Ref>>)>,
+    /// What [`Shown`] was made from.
+    shown_for: Option<ShownFor>,
+    index_generation: usize,
+    pub shown: Shown,
+}
+
+/// The name a document goes by in a link: its file name without a note
+/// extension.
+fn note_name(path: &Path) -> String {
+    let name = path
+        .file_name()
+        .map(|n| n.to_string_lossy().into_owned())
+        .unwrap_or_default();
+    if is_note_path(path) {
+        path.file_stem()
+            .map(|n| n.to_string_lossy().into_owned())
+            .unwrap_or(name)
+    } else {
+        name
+    }
+}
+
+/// Whether tab `i` shows its `[[links]]`: Markdown and text notes.
+fn tab_is_note(app: &App, i: usize) -> bool {
+    let tab = &app.tabs[i];
+    match tab.doc.path.as_deref() {
+        Some(p) => is_note_path(p) || crate::markdown::is_markdown(app, i),
+        None => crate::markdown::is_markdown(app, i),
+    }
+}
+
+/// The open documents' rel: from the workspace folder when inside it,
+/// else the file name.
+fn rel_of(app: &App, path: &Path) -> String {
+    let roots = &app.panels.folders;
+    for root in roots {
+        if let Ok(r) = path.strip_prefix(root) {
+            let r = r.to_string_lossy().replace('\\', "/");
+            if roots.len() > 1 {
+                let name = root
+                    .file_name()
+                    .map(|n| n.to_string_lossy().into_owned())
+                    .unwrap_or_default();
+                return format!("{name}/{r}");
+            }
+            return r;
+        }
+    }
+    path.file_name()
+        .map(|n| n.to_string_lossy().into_owned())
+        .unwrap_or_else(|| path.display().to_string())
+}
+
+/// The resolver over the index and the open documents.
+fn resolver(app: &App) -> Resolver {
+    let mut r = Resolver::new(app.wiki.index.files.clone());
+    for t in &app.tabs {
+        if let Some(p) = &t.doc.path {
+            r.add(Target {
+                path: p.clone(),
+                rel: rel_of(app, p),
+            });
+        }
+    }
+    r
+}
+
+/// Once a frame: marks the notes' links in the editor, follows a link
+/// that was clicked, and keeps the index and the panel up to date.
+pub fn frame(app: &mut App, ctx: &egui::Context) {
+    if app.tabs.is_empty() {
+        return;
+    }
+    for i in 0..app.tabs.len() {
+        let on = tab_is_note(app, i);
+        app.tabs[i].view.wiki_links = on;
+    }
+    let index = app.active.min(app.tabs.len() - 1);
+    // a link double-clicked, or Ctrl+clicked (Go to Definition)
+    let clicked = app.tabs[index].view.wiki_clicked.take();
+    let defn =
+        app.tabs[index].view.lsp.definition_at.filter(|&p| {
+            app.tabs[index].view.wiki_links && link_at(&app.tabs[index].doc, p).is_some()
+        });
+    if defn.is_some() {
+        app.tabs[index].view.lsp.definition_at = None;
+    }
+    if let Some(pos) = clicked.or(defn) {
+        follow_at(app, ctx, pos);
+    }
+    if app.panels.is_open(crate::panels::Panel::Backlinks) {
+        refresh_index(app, ctx);
+        refresh_shown(app);
+    }
+}
+
+fn refresh_index(app: &mut App, ctx: &egui::Context) {
+    let roots = app.panels.folders.clone();
+    #[cfg(not(target_arch = "wasm32"))]
+    {
+        let now = ctx.input(|i| i.time);
+        if let Some((for_roots, rx)) = &app.wiki.pending {
+            match rx.try_recv() {
+                Ok(index) => {
+                    let ok = *for_roots == roots;
+                    app.wiki.pending = None;
+                    if ok {
+                        set_index(app, index);
+                    }
+                }
+                Err(std::sync::mpsc::TryRecvError::Empty) => {
+                    if *for_roots == roots {
+                        return;
+                    }
+                    app.wiki.pending = None;
+                }
+                Err(std::sync::mpsc::TryRecvError::Disconnected) => app.wiki.pending = None,
+            }
+        }
+        if roots.is_empty() {
+            if !app.wiki.index.roots.is_empty() {
+                set_index(app, Index::default());
+            }
+            return;
+        }
+        let stale = app.wiki.index.roots != roots
+            || app
+                .wiki
+                .asked_at
+                .is_none_or(|t| now - t > RESCAN_SECONDS || now < t);
+        if !stale {
+            return;
+        }
+        app.wiki.asked_at = Some(now);
+        let (tx, rx) = std::sync::mpsc::channel();
+        let ctx = ctx.clone();
+        let list = roots.clone();
+        std::thread::spawn(move || {
+            let _ = tx.send(scan(&list));
+            ctx.request_repaint();
+        });
+        app.wiki.pending = Some((roots, rx));
+    }
+    #[cfg(target_arch = "wasm32")]
+    {
+        // the web app has no folders: the open documents are the notes
+        let _ = (ctx, roots);
+    }
+}
+
+#[cfg_attr(target_arch = "wasm32", allow(dead_code))]
+fn set_index(app: &mut App, index: Index) {
+    app.wiki.index = Arc::new(index);
+    app.wiki.index_generation += 1;
+}
+
+/// Asks for the workspace to be read again (a note was created).
+fn rescan_soon(app: &mut App) {
+    app.wiki.asked_at = None;
+}
+
+/// The links of open tab `i`, read again when it changed.
+fn tab_refs(app: &mut App, i: usize) -> Arc<Vec<Ref>> {
+    let (id, rev) = (app.tabs[i].id, app.tabs[i].doc.revision());
+    if let Some((r, refs)) = app.wiki.tab_refs.get(&id) {
+        if *r == rev {
+            return refs.clone();
+        }
+    }
+    let text = app.tabs[i].doc.text();
+    let refs = Arc::new(if text.contains("[[") {
+        refs(&text)
+    } else {
+        Vec::new()
+    });
+    app.wiki.tab_refs.insert(id, (rev, refs.clone()));
+    refs
+}
+
+fn refresh_shown(app: &mut App) {
+    let index = app.active.min(app.tabs.len() - 1);
+    // the open notes and their revisions: a change makes the panel again
+    let open: Vec<(u64, u64)> = (0..app.tabs.len())
+        .filter(|&i| app.tabs[i].doc.path.is_some() && app.tabs[i].view.wiki_links)
+        .map(|i| (app.tabs[i].id, app.tabs[i].doc.revision()))
+        .collect();
+    let key = (app.tabs[index].id, open, app.wiki.index_generation);
+    if app.wiki.shown_for.as_ref() == Some(&key) {
+        return;
+    }
+    let ids: Vec<u64> = app.tabs.iter().map(|t| t.id).collect();
+    app.wiki.tab_refs.retain(|id, _| ids.contains(id));
+    let resolver = resolver(app);
+    let current = app.tabs[index].doc.path.clone();
+    // the notes: the open ones as typed, the others as on disk
+    let mut sources: Vec<(PathBuf, String, Arc<Vec<Ref>>)> = Vec::new();
+    for i in 0..app.tabs.len() {
+        if !app.tabs[i].view.wiki_links {
+            continue;
+        }
+        if let Some(p) = app.tabs[i].doc.path.clone() {
+            let r = tab_refs(app, i);
+            let rel = rel_of(app, &p);
+            sources.push((p, rel, r));
+        }
+    }
+    let index_arc = app.wiki.index.clone();
+    for n in &index_arc.notes {
+        if !sources.iter().any(|(p, _, _)| *p == n.path) {
+            sources.push((n.path.clone(), n.rel.clone(), Arc::new(n.refs.clone())));
+        }
+    }
+    let mut backlinks = Vec::new();
+    if let Some(cur) = &current {
+        for (path, rel, r) in &sources {
+            if path == cur {
+                continue;
+            }
+            let hits: Vec<Ref> = r
+                .iter()
+                .filter(|x| {
+                    resolver
+                        .resolve(&x.target, Some(path))
+                        .is_some_and(|t| t.path == *cur)
+                })
+                .cloned()
+                .collect();
+            if !hits.is_empty() {
+                backlinks.push(Backlink {
+                    path: path.clone(),
+                    rel: rel.clone(),
+                    refs: hits,
+                });
+            }
+        }
+    }
+    backlinks.sort_by_key(|b| b.rel.to_lowercase());
+    let outgoing = if app.tabs[index].view.wiki_links {
+        tab_refs(app, index)
+            .iter()
+            .map(|r| Outgoing {
+                r: r.clone(),
+                to: resolver.resolve(&r.target, current.as_deref()).cloned(),
+            })
+            .collect()
+    } else {
+        Vec::new()
+    };
+    app.wiki.shown = Shown {
+        name: app.tabs[index].name(),
+        backlinks,
+        outgoing,
+    };
+    app.wiki.shown_for = Some(key);
+}
+
+// ----- following -------------------------------------------------------------
+
+/// Follows the link at `pos` of the active document.
+pub fn follow_at(app: &mut App, ctx: &egui::Context, pos: usize) {
+    let Some(link) = link_at(&app.tab().doc, pos) else {
+        return;
+    };
+    follow(app, ctx, &link.target, link.heading.as_deref());
+}
+
+/// Opens the note `name` links to from the active document, at `heading`;
+/// creates it when there is none.
+pub fn follow(app: &mut App, ctx: &egui::Context, name: &str, heading: Option<&str>) {
+    let from = app.tab().doc.path.clone();
+    // the workspace is read now when it never was
+    #[cfg(not(target_arch = "wasm32"))]
+    if app.wiki.index.roots != app.panels.folders && !app.panels.folders.is_empty() {
+        let index = scan(&app.panels.folders);
+        set_index(app, index);
+    }
+    let found = resolver(app)
+        .resolve(name, from.as_deref())
+        .map(|t| t.path.clone());
+    let path = match found {
+        Some(p) => p,
+        None => match create(app, ctx, name, from.as_deref()) {
+            Some(p) => p,
+            None => return,
+        },
+    };
+    if !open(app, &path) {
+        return;
+    }
+    if let Some(h) = heading {
+        go_to_heading(app, h);
+    }
+}
+
+/// Activates the tab of `path`, or opens it. False when it could not be.
+fn open(app: &mut App, path: &Path) -> bool {
+    if let Some(i) = app
+        .tabs
+        .iter()
+        .position(|t| t.doc.path.as_deref() == Some(path))
+    {
+        app.activate(i);
+        return true;
+    }
+    if crate::platform::IS_WEB {
+        return false;
+    }
+    let before = app.tabs.len();
+    app.open_path(path);
+    app.tabs.len() != before || app.tabs.iter().any(|t| t.doc.path.as_deref() == Some(path))
+}
+
+/// The file a new note `name` goes to: next to the note linking to it,
+/// else in the first workspace folder. A name without an extension gets
+/// `.md`.
+fn new_note_path(name: &str, from: Option<&Path>, roots: &[PathBuf]) -> Option<PathBuf> {
+    let name = name.trim().replace('\\', "/");
+    let name = name.trim_start_matches("./").trim_start_matches('/');
+    if name.is_empty() || name.split('/').any(|p| p == "..") {
+        return None;
+    }
+    let file = if ext_of(name).is_some() {
+        name.to_string()
+    } else {
+        format!("{name}.md")
+    };
+    let clean: String = file
+        .chars()
+        .map(|c| {
+            if ":*?\"<>|".contains(c) || c.is_control() {
+                '_'
+            } else {
+                c
+            }
+        })
+        .collect();
+    let dir = from
+        .and_then(Path::parent)
+        .filter(|d| !d.as_os_str().is_empty())
+        .map(Path::to_path_buf)
+        .or_else(|| roots.first().cloned())?;
+    Some(dir.join(clean))
+}
+
+/// Creates the note `name` links to. None when it can't be.
+fn create(app: &mut App, ctx: &egui::Context, name: &str, from: Option<&Path>) -> Option<PathBuf> {
+    let title = name.rsplit('/').next().unwrap_or(name).trim().to_string();
+    if crate::platform::IS_WEB {
+        // no folders: a new document of that name
+        let file = if ext_of(&title).is_some() {
+            title.clone()
+        } else {
+            format!("{title}.md")
+        };
+        app.open_bytes(&file, format!("# {title}\n\n").as_bytes());
+        let tab = app.tab();
+        tab.doc.set_caret(tab.doc.len_chars(), false);
+        tab.view.reveal_caret = true;
+        app.notify(ctx, format!("New note \"{file}\""));
+        return None;
+    }
+    let Some(path) = new_note_path(name, from, &app.panels.folders) else {
+        app.notify(
+            ctx,
+            "Save this document or open a folder as workspace to create the notes it links to",
+        );
+        return None;
+    };
+    if path.exists() {
+        return Some(path);
+    }
+    let made = path
+        .parent()
+        .map_or(Ok(()), std::fs::create_dir_all)
+        .and_then(|_| {
+            let text = if is_note_path(&path) {
+                format!("# {title}\n\n")
+            } else {
+                String::new()
+            };
+            std::fs::write(&path, text)
+        });
+    match made {
+        Ok(()) => {
+            rescan_soon(app);
+            app.notify(ctx, format!("Created \"{}\"", path.display()));
+            Some(path)
+        }
+        Err(e) => {
+            app.dialogs.message(
+                "Create note failed",
+                format!("Cannot create \"{}\".\n{e}", path.display()),
+            );
+            None
+        }
+    }
+}
+
+/// Puts the caret on the heading `heading` of the active document (a
+/// Markdown `#` heading, or any line that is the heading's text).
+fn go_to_heading(app: &mut App, heading: &str) {
+    let want = heading.trim().to_lowercase();
+    let doc = &app.tab().doc;
+    let line = (0..doc.len_lines()).find(|&l| {
+        let t = doc.line_text(l);
+        let t = t.trim();
+        let h = t.trim_start_matches('#');
+        h.len() < t.len() && h.trim().to_lowercase() == want
+    });
+    if let Some(line) = line {
+        go_to_line(app, line, 0);
+    }
+}
+
+fn go_to_line(app: &mut App, line: usize, col: usize) {
+    let tab = app.tab();
+    let line = line.min(tab.doc.len_lines().saturating_sub(1));
+    let start = tab.doc.line_start(line);
+    let len = tab.doc.line_text(line).chars().count();
+    tab.doc.set_caret(start + col.min(len), false);
+    tab.view.reveal_caret = true;
+    tab.view.focus = true;
+}
+
+// ----- the panel ---------------------------------------------------------------
+
+/// View > Backlinks: the notes linking to the current document, and the
+/// links going out of it.
+pub fn panel_ui(app: &mut App, ui: &mut Ui) {
+    let t = app.theme;
+    let shown = app.wiki.shown.clone();
+    let mut go: Option<(PathBuf, usize, usize)> = None;
+    let mut follow_link: Option<(String, Option<String>)> = None;
+    let small = egui::FontId::proportional(11.5);
+    egui::Frame::new()
+        .inner_margin(egui::Margin::symmetric(6, 4))
+        .show(ui, |ui| {
+            egui::ScrollArea::vertical()
+                .auto_shrink([false, false])
+                .show(ui, |ui| {
+                    ui.spacing_mut().item_spacing = vec2(4.0, 2.0);
+                    let has_path = app.tab().doc.path.is_some();
+                    ui.label(
+                        egui::RichText::new(format!(
+                            "Linked mentions ({})",
+                            shown.backlinks.iter().map(|b| b.refs.len()).sum::<usize>()
+                        ))
+                        .strong(),
+                    );
+                    if !has_path {
+                        ui.label(
+                            egui::RichText::new("Save this document to see the notes linking to it.")
+                                .color(t.dim_text)
+                                .font(small.clone()),
+                        );
+                    } else if shown.backlinks.is_empty() {
+                        ui.label(
+                            egui::RichText::new(format!(
+                                "No notes link to [[{}]].",
+                                note_name(Path::new(&shown.name))
+                            ))
+                            .color(t.dim_text)
+                            .font(small.clone()),
+                        );
+                    }
+                    for b in &shown.backlinks {
+                        let head = ui
+                            .add(
+                                egui::Label::new(egui::RichText::new(&b.rel).color(t.text))
+                                    .sense(Sense::click())
+                                    .truncate(),
+                            )
+                            .on_hover_text(b.path.display().to_string());
+                        if head.clicked() {
+                            let r = &b.refs[0];
+                            go = Some((b.path.clone(), r.line, r.col));
+                        }
+                        for r in &b.refs {
+                            let resp = ui
+                                .add(
+                                    egui::Label::new(
+                                        egui::RichText::new(format!("  {}: {}", r.line + 1, r.snippet))
+                                            .color(t.dim_text)
+                                            .font(small.clone()),
+                                    )
+                                    .sense(Sense::click())
+                                    .truncate(),
+                                )
+                                .on_hover_text(&r.snippet);
+                            if resp.hovered() {
+                                ui.ctx().set_cursor_icon(egui::CursorIcon::PointingHand);
+                            }
+                            if resp.clicked() {
+                                go = Some((b.path.clone(), r.line, r.col));
+                            }
+                        }
+                    }
+                    ui.add_space(8.0);
+                    ui.separator();
+                    ui.label(
+                        egui::RichText::new(format!("Outgoing links ({})", shown.outgoing.len()))
+                            .strong(),
+                    );
+                    if shown.outgoing.is_empty() {
+                        ui.label(
+                            egui::RichText::new("Type [[Note name]] to link to another note.")
+                                .color(t.dim_text)
+                                .font(small.clone()),
+                        );
+                    }
+                    for o in &shown.outgoing {
+                        let (text, tip) = match &o.to {
+                            Some(to) => (format!("{}{} → {}", o.r.target, hash(&o.r.heading), to.rel), to.path.display().to_string()),
+                            None => (
+                                format!("{}{} (new)", o.r.target, hash(&o.r.heading)),
+                                "No such note yet: click to create it".to_string(),
+                            ),
+                        };
+                        let colour = if o.to.is_some() {
+                            ui.visuals().hyperlink_color
+                        } else {
+                            t.dim_text
+                        };
+                        let resp = ui
+                            .add(
+                                egui::Label::new(
+                                    egui::RichText::new(text).color(colour).font(small.clone()),
+                                )
+                                .sense(Sense::click())
+                                .truncate(),
+                            )
+                            .on_hover_text(tip);
+                        if resp.hovered() {
+                            ui.ctx().set_cursor_icon(egui::CursorIcon::PointingHand);
+                        }
+                        if resp.clicked() {
+                            follow_link = Some((o.r.target.clone(), o.r.heading.clone()));
+                        }
+                    }
+                    if !crate::platform::IS_WEB && app.panels.folders.is_empty() {
+                        ui.add_space(8.0);
+                        ui.label(
+                            egui::RichText::new(
+                                "Only the open documents are searched. Open a folder as workspace to find links in all its notes.",
+                            )
+                            .color(t.dim_text)
+                            .font(small.clone()),
+                        );
+                    }
+                });
+        });
+    let ctx = ui.ctx().clone();
+    if let Some((path, line, col)) = go {
+        if open(app, &path) {
+            go_to_line(app, line, col);
+        }
+    }
+    if let Some((name, heading)) = follow_link {
+        follow(app, &ctx, &name, heading.as_deref());
+    }
+}
+
+/// `#Heading` of a link, for the panel.
+fn hash(heading: &Option<String>) -> String {
+    heading
+        .as_ref()
+        .map(|h| format!("#{h}"))
+        .unwrap_or_default()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn parse(s: &str) -> Vec<(String, Option<String>)> {
+        let chars: Vec<char> = s.chars().collect();
+        parse_line(&chars)
+            .into_iter()
+            .map(|l| (l.target, l.heading))
+            .collect()
+    }
+
+    #[test]
+    fn parses_links() {
+        assert_eq!(parse("see [[Note]] now"), vec![("Note".into(), None)]);
+        assert_eq!(
+            parse("[[a/b#Head|shown]] and [[ c ]]"),
+            vec![("a/b".into(), Some("Head".into())), ("c".into(), None)]
+        );
+        assert!(parse("[[]] [[#only heading]] [[ unclosed").is_empty());
+        assert_eq!(parse("[[[x]]]"), vec![("x".into(), None)]);
+        assert_eq!(parse("[[a [[b]]"), vec![("b".into(), None)]);
+        let chars: Vec<char> = "ab [[Cé]] z".chars().collect();
+        let l = &parse_line(&chars)[0];
+        assert_eq!((l.start, l.end), (3, 9));
+    }
+
+    #[test]
+    fn refs_have_lines() {
+        let r = refs("# T\n\nsee [[One]]\nand [[Two#H]] too\n");
+        assert_eq!(r.len(), 2);
+        assert_eq!((r[0].line, r[0].col, r[0].target.as_str()), (2, 4, "One"));
+        assert_eq!((r[1].line, r[1].heading.as_deref()), (3, Some("H")));
+        assert_eq!(r[1].snippet, "and [[Two#H]] too");
+    }
+
+    fn t(path: &str) -> Target {
+        Target {
+            path: PathBuf::from(format!("/w/{path}")),
+            rel: path.to_string(),
+        }
+    }
+
+    #[test]
+    fn resolves_names() {
+        let r = Resolver::new(vec![
+            t("Ideas.md"),
+            t("journal/Ideas.md"),
+            t("journal/2026-12-18.md"),
+            t("img/diagram.png"),
+            t("src/main.rs"),
+            t("todo.txt"),
+        ]);
+        let res = |n: &str, from: &str| {
+            r.resolve(n, Some(Path::new(&format!("/w/{from}"))))
+                .map(|t| t.rel.clone())
+        };
+        // the shortest path, unless one is next to the linking note
+        assert_eq!(res("ideas", "x.md").as_deref(), Some("Ideas.md"));
+        assert_eq!(
+            res("Ideas", "journal/x.md").as_deref(),
+            Some("journal/Ideas.md")
+        );
+        assert_eq!(
+            res("journal/ideas", "x.md").as_deref(),
+            Some("journal/Ideas.md")
+        );
+        assert_eq!(res("Ideas.md", "x.md").as_deref(), Some("Ideas.md"));
+        assert_eq!(
+            res("2026-12-18", "x.md").as_deref(),
+            Some("journal/2026-12-18.md")
+        );
+        assert_eq!(
+            res("diagram.png", "x.md").as_deref(),
+            Some("img/diagram.png")
+        );
+        assert_eq!(res("todo", "x.md").as_deref(), Some("todo.txt"));
+        // a file that is not a note needs its extension
+        assert_eq!(res("diagram", "x.md"), None);
+        assert_eq!(res("main", "x.md"), None);
+        assert_eq!(res("Missing", "x.md"), None);
+        assert_eq!(
+            res(".\\journal\\Ideas", "x.md").as_deref(),
+            Some("journal/Ideas.md")
+        );
+    }
+
+    #[test]
+    fn new_notes_go_next_to_the_linking_note() {
+        let roots = vec![PathBuf::from("/w")];
+        let from = Path::new("/w/journal/today.md");
+        assert_eq!(
+            new_note_path("Idea", Some(from), &roots),
+            Some(PathBuf::from("/w/journal/Idea.md"))
+        );
+        assert_eq!(
+            new_note_path("sub/Idea.txt", None, &roots),
+            Some(PathBuf::from("/w/sub/Idea.txt"))
+        );
+        assert_eq!(new_note_path("../escape", Some(from), &roots), None);
+        assert_eq!(new_note_path("x", None, &[]), None);
+        assert_eq!(
+            new_note_path("What? Now", Some(from), &roots),
+            Some(PathBuf::from("/w/journal/What_ Now.md"))
+        );
+    }
+
+    #[test]
+    fn scans_a_workspace() {
+        let dir = std::env::temp_dir().join(format!("nex_wiki_{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(dir.join("notes")).unwrap();
+        std::fs::write(
+            dir.join("Home.md"),
+            "Start at [[Plan]] and [[notes/Log#Today]]\n",
+        )
+        .unwrap();
+        std::fs::write(dir.join("notes/Plan.md"), "Back to [[home]]\n").unwrap();
+        std::fs::write(dir.join("notes/Log.md"), "# Today\nnothing\n").unwrap();
+        std::fs::write(dir.join("code.rs"), "// [[Home]] is not read here\n").unwrap();
+        let index = scan(std::slice::from_ref(&dir));
+        assert_eq!(index.files.len(), 4);
+        assert_eq!(index.notes.len(), 3);
+        let r = Resolver::new(index.files.clone());
+        let home = index.notes.iter().find(|n| n.rel == "Home.md").unwrap();
+        let to: Vec<String> = home
+            .refs
+            .iter()
+            .map(|x| r.resolve(&x.target, Some(&home.path)).unwrap().rel.clone())
+            .collect();
+        assert_eq!(to, vec!["notes/Plan.md", "notes/Log.md"]);
+        // the backlinks of Home.md: Plan.md only (code.rs is no note)
+        let back: Vec<&str> = index
+            .notes
+            .iter()
+            .filter(|n| {
+                n.refs.iter().any(|x| {
+                    r.resolve(&x.target, Some(&n.path))
+                        .is_some_and(|t| t.path == home.path)
+                })
+            })
+            .map(|n| n.rel.as_str())
+            .collect();
+        assert_eq!(back, vec!["notes/Plan.md"]);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+}

@@ -926,6 +926,10 @@ fn read_text(path: &Path) -> Option<String> {
     if bytes.len() > 100 * 1024 * 1024 || bytes.iter().take(8000).any(|b| *b == 0) {
         return None;
     }
+    // password-protected files: nothing to search without the password
+    if nex_core::age::is_encrypted(&bytes) {
+        return None;
+    }
     Some(nex_core::decode(&bytes).0)
 }
 
@@ -1022,7 +1026,7 @@ fn replace_in_files(app: &mut App, ctx: &egui::Context, files: &[PathBuf]) {
             let Ok(bytes) = std::fs::read(path) else {
                 continue;
             };
-            if bytes.iter().take(8000).any(|b| *b == 0) {
+            if bytes.iter().take(8000).any(|b| *b == 0) || nex_core::age::is_encrypted(&bytes) {
                 continue;
             }
             let (text, encoding) = nex_core::decode(&bytes);

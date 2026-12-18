@@ -32,14 +32,18 @@ extern "C" {
     pub fn set_title(title: &str);
     #[wasm_bindgen(js_name = isTouchDevice)]
     pub fn is_touch_device() -> bool;
-    #[wasm_bindgen(js_name = printHtml)]
-    fn print_html(html: &str) -> bool;
+    #[wasm_bindgen(js_name = printPdf)]
+    fn print_pdf_js(bytes: &[u8]) -> bool;
+    #[wasm_bindgen(js_name = browserLanguage)]
+    pub fn language() -> String;
     #[wasm_bindgen(js_name = openUrl)]
     fn open_url_js(url: &str) -> bool;
     #[wasm_bindgen(js_name = readClipboardType)]
     fn read_clipboard_type(mime: &str, deliver: &JsValue);
     #[wasm_bindgen(js_name = guardUnload)]
     fn guard_unload(dirty: &JsValue);
+    #[wasm_bindgen(js_name = fetchPair)]
+    fn fetch_pair_js(first: &str, second: &str, deliver: &JsValue);
 }
 
 thread_local! {
@@ -53,10 +57,10 @@ thread_local! {
 
 /// File > Open: shows the browser's file picker. The files arrive in
 /// [`poll`] once they are read.
-/// File > Print: the print page opens in a new browser tab, which shows
-/// the print dialog.
-pub fn print_page(_name: &str, html: &str) -> std::io::Result<()> {
-    if print_html(html) {
+/// File > Print: the PDF of the pages opens in the browser's print dialog,
+/// which lists the device's printers.
+pub fn print_pdf(_name: &str, bytes: &[u8]) -> std::io::Result<()> {
+    if print_pdf_js(bytes) {
         Ok(())
     } else {
         Err(std::io::Error::other("the browser blocked the new tab"))
@@ -118,6 +122,21 @@ fn clean_name(name: &str) -> String {
 /// then hands the file to the browser. Returns false when cancelled.
 pub fn save_tab(app: &mut App, index: usize, ask: bool) -> bool {
     let tab = &mut app.tabs[index];
+    // daily notes, templates and the scratchpad live in the browser's storage
+    if let Some(path) = tab
+        .doc
+        .path
+        .clone()
+        .filter(|p| !ask && crate::notes::stored_in_browser(p))
+    {
+        return match crate::notes::store_text(&path, &tab.doc.text()) {
+            Ok(()) => {
+                tab.doc.mark_saved_as(&path);
+                true
+            }
+            Err(_) => false,
+        };
+    }
     let name = if tab.doc.path.is_none() || ask {
         let suggestion = if tab.doc.path.is_none() {
             format!("{}.txt", tab.name())
@@ -131,8 +150,16 @@ pub fn save_tab(app: &mut App, index: usize, ask: bool) -> bool {
     } else {
         tab.name()
     };
-    save_file(&name, &tab.doc.to_bytes());
-    tab.doc.mark_saved_as(&PathBuf::from(name));
+    // encrypted when the document has a password (crate::encryption)
+    match tab.doc.file_bytes() {
+        Ok(bytes) => save_file(&name, &bytes),
+        Err(e) => {
+            app.dialogs
+                .message("Save failed", format!("Cannot save file \"{name}\".\n{e}"));
+            return false;
+        }
+    }
+    app.tabs[index].doc.mark_saved_as(&PathBuf::from(name));
     true
 }
 
@@ -142,7 +169,9 @@ pub fn save_copy(app: &mut App) {
     if let Some(name) = ask_name("Save a Copy As\n\nFile name:", &tab.name()) {
         let name = clean_name(&name);
         if !name.is_empty() {
-            save_file(&name, &tab.doc.to_bytes());
+            if let Ok(bytes) = tab.doc.file_bytes() {
+                save_file(&name, &bytes);
+            }
         }
     }
 }
@@ -196,8 +225,12 @@ pub fn poll(app: &mut App, ctx: &egui::Context) {
         app.open_bytes(&name, &bytes);
     }
     let stored = session::autosave(app, ctx);
-    let dirty = app.tabs.iter().any(|t| t.doc.is_dirty());
-    AT_RISK.with(|r| r.set(dirty && !stored));
+    // the session never keeps the text of a password-protected document
+    let at_risk = app
+        .tabs
+        .iter()
+        .any(|t| t.doc.is_dirty() && (!stored || t.doc.is_encrypted()));
+    AT_RISK.with(|r| r.set(at_risk));
 }
 
 /// Opens `url` in a new browser tab.
@@ -261,4 +294,18 @@ pub fn take_special_paste() -> Option<Option<String>> {
 /// Preferences > File Association: the browser has no file types.
 pub fn associate(_ext: &str, _register: bool) -> Result<(), String> {
     Err("File types cannot be associated in the browser.".into())
+}
+
+/// Downloads two files (a dictionary's `.aff` and `.dic`); `done` gets
+/// both, or `None` when either failed.
+pub fn fetch_pair(
+    first: &str,
+    second: &str,
+    done: impl FnOnce(Option<(Vec<u8>, Vec<u8>)>) + 'static,
+) {
+    let deliver = Closure::once_into_js(move |a: JsValue, b: JsValue| {
+        let bytes = |v: JsValue| v.dyn_into::<js_sys::Uint8Array>().ok().map(|a| a.to_vec());
+        done(bytes(a).zip(bytes(b)));
+    });
+    fetch_pair_js(first, second, &deliver);
 }
