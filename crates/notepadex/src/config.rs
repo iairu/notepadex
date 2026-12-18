@@ -238,6 +238,13 @@ pub const VIEW: &[Setting] = &[
         get: |a| yes_no(a.pdfs.enabled).into(),
         set: |a, v| a.pdfs.enabled = is_true(v),
     },
+    // View > Live Markdown Editing (crate::live_markdown)
+    Setting {
+        gui_config: "NotepadEXView",
+        attribute: "liveMarkdown",
+        get: |a| yes_no(a.live_markdown.on).into(),
+        set: |a, v| a.live_markdown.on = is_true(v),
+    },
     // View > Breadcrumbs (crate::breadcrumbs)
     Setting {
         gui_config: "NotepadEXView",
