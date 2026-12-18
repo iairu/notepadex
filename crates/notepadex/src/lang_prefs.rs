@@ -506,6 +506,7 @@ pub fn editor_settings(app: &App, index: usize, language: &Language, s: &mut Edi
     let (indent, tab_width) = crate::editorconfig::indent(app, index, indent_for(app, language));
     s.indent = indent;
     s.tab_width = tab_width;
+    s.wrap.editorconfig = crate::editorconfig::max_line_length(app, index);
     let page = app.dialogs.preference_page("Indentation");
     s.auto_indent = match page.radio("IDC_RADIO_AUTOINDENT_NONE").as_str() {
         "IDC_RADIO_AUTOINDENT_NONE" => AutoIndent::None,

@@ -46,9 +46,43 @@ impl Cache {
 /// The settings of the document of tab `index`; empty for a new document.
 pub fn of_tab(app: &App, index: usize) -> Rc<EditorConfig> {
     match app.tabs.get(index).and_then(|t| t.doc.path.as_deref()) {
+        Some(path) if crate::platform::IS_WEB => Rc::new(in_browser(app, path)),
         Some(path) => app.editorconfig.get(path),
         None => Rc::default(),
     }
+}
+
+/// In the browser, files have no folder: an `.editorconfig` opened in a
+/// tab applies to the other open documents, as one in their folder would.
+fn in_browser(app: &App, path: &Path) -> EditorConfig {
+    let open = |p: &Path| {
+        app.tabs
+            .iter()
+            .find(|t| t.doc.path.as_deref() == Some(p))
+            .map(|t| t.doc.text())
+    };
+    let name = Path::new(editorconfig::FILE_NAME);
+    if open(name).is_none() {
+        return EditorConfig::default();
+    }
+    // every document is in the one folder of the open tabs
+    let file = match path.file_name() {
+        Some(f) => Path::new(f),
+        None => return EditorConfig::default(),
+    };
+    editorconfig::resolve(file, |p| {
+        (p.file_name().map(Path::new) == Some(name))
+            .then(|| open(name))
+            .flatten()
+    })
+}
+
+/// The column the tab's EditorConfig `max_line_length` wraps at and draws
+/// a ruler at (View > Word Wrap Column).
+pub fn max_line_length(app: &App, index: usize) -> Option<u16> {
+    of_tab(app, index)
+        .max_line_length
+        .map(|n| n.min(crate::wrap_column::MAX_COLUMN as usize) as u16)
 }
 
 /// `base` (Preferences > Indentation for the document's language) with

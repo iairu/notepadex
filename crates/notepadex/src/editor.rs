@@ -372,6 +372,9 @@ pub struct EditorSettings {
     pub indent_guides: bool,
     /// View > Word wrap: long lines continue on the next row.
     pub word_wrap: bool,
+    /// View > Word Wrap Column (and the file's `.editorconfig`
+    /// `max_line_length`): where wrapped lines break, and a ruler there.
+    pub wrap: crate::wrap_column::WrapColumn,
     /// View > Show Symbol > Show Wrap Symbol: a mark at the end of each
     /// row that continues on the next one.
     pub wrap_symbol: bool,
@@ -1491,7 +1494,8 @@ fn show_editor(
     // vertical scroll bar.
     let room = outer.width() - text_left - pad_right - ui.spacing().scroll.allocated_width() - 4.0;
     view.text_cols = ((room / char_w).floor() as usize).max(8);
-    view.wrap_cols = s.word_wrap.then_some(view.text_cols);
+    // View > Word Wrap Column: at a set column, bounded by the window
+    view.wrap_cols = s.word_wrap.then(|| s.wrap.wrap_cols(view.text_cols));
     view.wrap_indent = pf.wrap_indent;
 
     check_rect(doc, view);
@@ -2483,7 +2487,9 @@ fn show_editor(
         }
         // Vertical Edge Settings: a line at each column
         if edge_bg.is_none() {
-            for &col in pf.edges() {
+            // and the ruler of View > Word Wrap Column, unless an edge is there
+            let ruler = s.wrap.ruler_column().filter(|c| !pf.edges().contains(c));
+            for &col in pf.edges().iter().chain(ruler.as_ref()) {
                 let x = (origin.x + text_left + col as f32 * char_w).round() + 0.5;
                 if x > clip.left() + gutter_w && x < clip.right() {
                     painter.line_segment(
@@ -3557,6 +3563,7 @@ mod tests {
             show_eol: false,
             indent_guides: false,
             word_wrap: false,
+            wrap: Default::default(),
             wrap_symbol: false,
             multi_editing: true,
             column_to_multi: true,

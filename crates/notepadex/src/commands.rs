@@ -220,6 +220,10 @@ impl App {
             crate::tasks::run(self, ctx, id);
             return;
         }
+        if crate::wrap_column::handles(id) {
+            crate::wrap_column::run(self, id);
+            return;
+        }
         if crate::file_finder::handles(id) {
             crate::file_finder::run(self, ctx, id);
             return;
