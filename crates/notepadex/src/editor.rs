@@ -80,6 +80,9 @@ pub struct ViewState {
     /// Highlights set before each frame: Smart Highlighting and matching
     /// tags (style and char range, see [`mark_colour`]).
     pub extra_marks: Vec<(u8, usize, usize)>,
+    /// Plugins > DSpellCheck: the misspelt words on screen (set before
+    /// each frame by crate::spell) and the one right-clicked.
+    pub spell: crate::spell::SpellView,
     /// Preferences > Editing 1 > Line Wrap (set every frame).
     pub wrap_indent: crate::editing_prefs::WrapIndent,
     /// Preferences > Editing 1 > Enable virtual space: the caret stands
@@ -114,6 +117,77 @@ pub struct ViewState {
     pub wiki_links: bool,
     /// A `[[link]]` was double-clicked here (crate::wiki follows it).
     pub wiki_clicked: Option<usize>,
+    /// An AI completion offered at the caret (crate::ai_complete), shown
+    /// in grey: Tab takes it, Ctrl+Right takes its next word, Esc drops it.
+    pub ghost: Option<Ghost>,
+}
+
+/// Text offered at the caret, not yet in the document.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Ghost {
+    /// Where it goes, in characters.
+    pub at: usize,
+    /// The document revision it was made for: any other edit drops it.
+    pub revision: u64,
+    pub text: String,
+}
+
+impl Ghost {
+    /// Still offered: the document and the caret are where they were.
+    pub fn live(&self, doc: &Document, view: &ViewState) -> bool {
+        self.revision == doc.revision()
+            && doc.sel.is_empty()
+            && doc.sel.caret == self.at
+            && !doc.has_multiple()
+            && view.rect.is_none()
+            && view.preedit.is_empty()
+            && view.lsp.completion.is_none()
+            && !self.text.is_empty()
+    }
+
+    /// How many characters Ctrl+Right takes: the spaces before the next
+    /// word and the word, or one other character.
+    pub fn next_word_len(&self) -> usize {
+        let chars: Vec<char> = self.text.chars().collect();
+        let mut n = 0;
+        while n < chars.len() && (chars[n] == ' ' || chars[n] == '\t') {
+            n += 1;
+        }
+        if n < chars.len() && chars[n] == '\n' {
+            return n + 1;
+        }
+        let word = |c: char| c.is_alphanumeric() || c == '_';
+        if n < chars.len() && word(chars[n]) {
+            while n < chars.len() && word(chars[n]) {
+                n += 1;
+            }
+        } else if n < chars.len() {
+            n += 1;
+        }
+        n.max(1).min(chars.len())
+    }
+}
+
+/// Puts the first `n` characters of the ghost text into the document as
+/// one undo step; the rest stays offered.
+pub fn take_ghost(doc: &mut Document, view: &mut ViewState, n: usize) {
+    let Some(g) = view.ghost.take() else {
+        return;
+    };
+    let part: String = g.text.chars().take(n).collect();
+    let rest: String = g.text.chars().skip(n).collect();
+    doc.begin_undo_group();
+    doc.insert(&part);
+    doc.end_undo_group();
+    view.desired_col = None;
+    view.reveal_caret = true;
+    if !rest.is_empty() {
+        view.ghost = Some(Ghost {
+            at: doc.sel.caret,
+            revision: doc.revision(),
+            text: rest,
+        });
+    }
 }
 
 /// Mark styles from this one up are a plugin's indicators (style
@@ -536,6 +610,32 @@ pub(crate) fn next_col(c: char, col: usize, tab: usize) -> usize {
 
 /// Visual column of char offset `offset` in `line`, expanding tabs and
 /// counting wide characters as two columns.
+/// The columns `text` takes when typed after `doc`'s text up to `caret`.
+fn ghost_cols(doc: &Document, caret: usize, text: &str, tab: usize) -> usize {
+    let line = doc.line_of(caret);
+    let mut before = doc.slice(doc.line_start(line), caret);
+    let base = col_of(&before, before.chars().count(), tab);
+    before.push_str(text);
+    col_of(&before, before.chars().count(), tab) - base
+}
+
+/// `text` as it shows after `before` on a line: its tabs as spaces.
+fn expand_tabs(before: &str, text: &str, tab: usize) -> String {
+    let mut col = col_of(before, before.chars().count(), tab);
+    let mut out = String::new();
+    for c in text.chars() {
+        if c == '\t' {
+            let n = tab.max(1) - col % tab.max(1);
+            out.extend(std::iter::repeat_n(' ', n));
+            col += n;
+        } else {
+            out.push(c);
+            col += char_cols(c);
+        }
+    }
+    out
+}
+
 pub fn col_of(line: &str, offset: usize, tab: usize) -> usize {
     let mut col = 0;
     for c in line.chars().take(offset) {
@@ -1394,7 +1494,7 @@ pub fn show(
     s: &EditorSettings,
     id: egui::Id,
     highlight: &mut crate::syntax::Highlighter,
-    context_menu: impl FnOnce(&mut Ui),
+    context_menu: impl FnOnce(&mut Ui, Option<&crate::spell::ContextWord>),
 ) {
     let p = s.prefs;
     view.screen_rect = Some(ui.available_rect_before_wrap());
@@ -1428,7 +1528,7 @@ fn show_editor(
     s: &EditorSettings,
     id: egui::Id,
     highlight: &mut crate::syntax::Highlighter,
-    context_menu: impl FnOnce(&mut Ui),
+    context_menu: impl FnOnce(&mut Ui, Option<&crate::spell::ContextWord>),
 ) {
     use crate::editing_prefs::{CaretShape, FoldStyle, LineIndicator};
     let pf = s.prefs;
@@ -1639,6 +1739,27 @@ fn show_editor(
                     ..
                 } => {
                     let plain = !(modifiers.ctrl || modifiers.command || modifiers.alt);
+                    let ghost = view.ghost.as_ref().filter(|g| g.live(doc, view));
+                    if let Some(g) = ghost {
+                        // an AI completion at the caret
+                        let word = (modifiers.ctrl || modifiers.command)
+                            && !modifiers.alt
+                            && !modifiers.shift
+                            && key == Key::ArrowRight;
+                        if key == Key::Tab && plain && !modifiers.shift {
+                            let n = g.text.chars().count();
+                            take_ghost(doc, view, n);
+                            continue;
+                        } else if word {
+                            let n = g.next_word_len();
+                            take_ghost(doc, view, n);
+                            continue;
+                        } else if key == Key::Escape && view.lsp.calltip.is_none() {
+                            view.ghost = None;
+                            dismissed = true;
+                            continue;
+                        }
+                    }
                     if key == Key::Escape
                         && (view.lsp.completion.is_some() || view.lsp.calltip.is_some())
                     {
@@ -1778,7 +1899,6 @@ fn show_editor(
             Sense::click_and_drag()
         };
         let resp = ui.interact(clip, id, sense);
-        resp.context_menu(context_menu);
         let hit = |p: egui::Pos2, doc: &Document| -> usize {
             let col = ((p.x - origin.x - text_left) / char_w + 0.5)
                 .floor()
@@ -2004,6 +2124,16 @@ fn show_editor(
                 }
             }
         }
+        // the misspelt word right-clicked: its suggestions head the menu
+        if resp.secondary_clicked() || resp.long_touched() {
+            view.spell.context = resp
+                .interact_pointer_pos()
+                .map(flip)
+                .filter(|p| !in_margin(*p))
+                .and_then(|p| view.spell.word_at(doc, hit(p, doc)));
+        }
+        let word = view.spell.context.clone();
+        resp.context_menu(|ui| context_menu(ui, word.as_ref()));
         if resp.clicked() || resp.drag_started() || resp.long_touched() {
             ui.memory_mut(|m| m.request_focus(id));
         }
@@ -2080,6 +2210,18 @@ fn show_editor(
                 col + virtual_cols(doc, view),
                 col_of(&view.preedit, n, tab),
             )
+        });
+        // An AI completion's first line stands at the caret the same way;
+        // its other lines are drawn over the lines below (see "ghost")
+        let ghost = view
+            .ghost
+            .clone()
+            .filter(|g| focused && !rtl && view.virtual_space.is_none() && g.live(doc, view));
+        let ime_gap = ime_gap.or_else(|| {
+            let g = ghost.as_ref()?;
+            let (row, col) = lay.locate(doc, caret, tab);
+            let first_line = g.text.split('\n').next().unwrap_or_default();
+            Some((row, col, ghost_cols(doc, caret, first_line, tab)))
         });
         while row < last {
             let (line, first_seg) = lay.line_of_row(row);
@@ -2551,6 +2693,19 @@ fn show_editor(
                 |row| origin.y + (row + 1) as f32 * row_h,
             );
         }
+        if !view.spell.misses.is_empty() {
+            crate::lsp_ui::paint_waves(
+                &painter,
+                doc,
+                &lay,
+                view.spell.misses.iter().copied(),
+                crate::spell::SQUIGGLE,
+                tab,
+                first..last,
+                |col| origin.x + text_left + col as f32 * char_w,
+                |row| origin.y + (row + 1) as f32 * row_h,
+            );
+        }
         if !view.lsp.virtual_text.is_empty() {
             crate::lsp_ui::paint_virtual_text(
                 &painter,
@@ -2871,6 +3026,54 @@ fn show_editor(
                     [pos2(x, r.top()), pos2(x, r.bottom())],
                     Stroke::new(1.0, k.caret),
                 );
+            }
+        }
+
+        // ---- AI completion (crate::ai_complete) ---------------------------
+        // grey text at the caret, in the room made for its first line; the
+        // lines after it over the text below, on the editor's background
+        if let Some(g) = &ghost {
+            if (first..last).contains(&caret_row) {
+                let grey = k.fg.gamma_multiply(0.5);
+                let line = doc.line_of(caret);
+                let before = doc.slice(doc.line_start(line), caret);
+                let mut lines = g.text.split('\n');
+                let first_line = lines.next().unwrap_or_default();
+                let shown = expand_tabs(&before, first_line, tab);
+                if !shown.is_empty() {
+                    painter.text(
+                        pos2(caret_x, caret_y),
+                        Align2::LEFT_TOP,
+                        shown,
+                        font.clone(),
+                        grey,
+                    );
+                }
+                let rest: Vec<String> = lines.map(|l| expand_tabs("", l, tab)).collect();
+                if !rest.is_empty() {
+                    let left = origin.x + text_left;
+                    let top = caret_y + row_h;
+                    let cols = rest.iter().map(|l| l.chars().count()).max().unwrap_or(0);
+                    let r = Rect::from_min_size(
+                        pos2(left - 2.0, top),
+                        vec2((cols + 2) as f32 * char_w + 4.0, rest.len() as f32 * row_h),
+                    )
+                    .intersect(clip);
+                    painter.rect_filled(r, 2.0, k.bg);
+                    painter.line_segment(
+                        [pos2(r.left(), r.top()), pos2(r.left(), r.bottom())],
+                        Stroke::new(2.0, grey),
+                    );
+                    for (n, l) in rest.iter().enumerate() {
+                        painter.text(
+                            pos2(left, top + n as f32 * row_h),
+                            Align2::LEFT_TOP,
+                            l,
+                            font.clone(),
+                            grey,
+                        );
+                    }
+                }
             }
         }
 
@@ -3612,6 +3815,40 @@ mod tests {
     }
 
     #[test]
+    fn ghost_text_is_taken_in_parts() {
+        let mut doc = Document::from_bytes(b"let x = ");
+        doc.set_caret(8, false);
+        let mut view = ViewState {
+            ghost: Some(Ghost {
+                at: 8,
+                revision: doc.revision(),
+                text: "foo_bar(1);\nnext".into(),
+            }),
+            ..Default::default()
+        };
+        assert!(view.ghost.as_ref().unwrap().live(&doc, &view));
+        // Ctrl+Right: the next word
+        let n = view.ghost.as_ref().unwrap().next_word_len();
+        take_ghost(&mut doc, &mut view, n);
+        assert_eq!(doc.text(), "let x = foo_bar");
+        let g = view.ghost.clone().unwrap();
+        assert!(g.live(&doc, &view) && g.text == "(1);\nnext");
+        // Tab: the rest, one undo step
+        take_ghost(&mut doc, &mut view, g.text.chars().count());
+        assert_eq!(doc.text(), "let x = foo_bar(1);\nnext");
+        assert!(view.ghost.is_none());
+        doc.undo();
+        assert_eq!(doc.text(), "let x = foo_bar");
+        // a moved caret: no longer offered
+        let g = Ghost {
+            at: 3,
+            revision: doc.revision(),
+            text: "x".into(),
+        };
+        assert!(!g.live(&doc, &view));
+    }
+
+    #[test]
     fn copy_and_cut_line_without_selection() {
         let mut doc = Document::from_bytes(b"one\ntwo\nthree");
         doc.set_caret(5, false); // in "two"
@@ -4039,7 +4276,7 @@ mod tests {
             let mut leaked = false;
             let mut out = ctx.run_ui(input, |ui| {
                 let mut highlight = |_: &Document, _: usize, _: usize| Vec::new();
-                show(ui, doc, view, &s, id, &mut highlight, |_| {});
+                show(ui, doc, view, &s, id, &mut highlight, |_, _| {});
                 leaked = ui.input(|i| i.key_pressed(Key::Escape));
             });
             out.textures_delta.clear();

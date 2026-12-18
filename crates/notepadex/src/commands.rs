@@ -204,6 +204,10 @@ impl App {
             crate::terminal::run(self, ctx, id);
             return;
         }
+        if crate::ai_complete::handles(id) {
+            crate::ai_complete::run(self, ctx, id);
+            return;
+        }
         if crate::agent::handles(id) {
             crate::agent::run(self, ctx, id);
             return;
@@ -222,6 +226,10 @@ impl App {
         }
         if crate::tasks::handles(id) {
             crate::tasks::run(self, ctx, id);
+            return;
+        }
+        if crate::print_ui::handles(id) {
+            crate::print_ui::export_pdf(self, ctx);
             return;
         }
         if crate::file_finder::handles(id) {
@@ -746,8 +754,12 @@ impl App {
             }
 
             // ----- printing and synchronized scrolling ----------------------
-            IDM_FILE_PRINT | IDM_FILE_PRINTNOW => {
-                self.print(ctx);
+            IDM_FILE_PRINT => {
+                crate::print_ui::print(self, ctx);
+                edited = false;
+            }
+            IDM_FILE_PRINTNOW => {
+                crate::print_ui::print_now(self, ctx);
                 edited = false;
             }
             IDM_VIEW_SYNSCROLLV => {
