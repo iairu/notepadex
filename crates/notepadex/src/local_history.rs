@@ -217,6 +217,10 @@ pub fn saved(app: &mut App, index: usize) {
     let Some(path) = app.tabs.get(index).and_then(|t| t.doc.path.clone()) else {
         return;
     };
+    // password-protected files have no readable versions to keep
+    if app.tabs[index].doc.is_encrypted() {
+        return;
+    }
     // what is on disk, in its encoding
     if let Ok(bytes) = std::fs::read(&path) {
         let _ = record(&root(), &path, &bytes, now_ms(), "save");

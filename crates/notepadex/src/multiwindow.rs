@@ -648,6 +648,9 @@ mod native {
         let Some(index) = app.tabs.iter().position(|t| t.id == id) else {
             return;
         };
+        if stays(app, ctx, index) {
+            return;
+        }
         let payload = TabPayload::from_tab(&app.tabs[index]);
         // onto another NotepadEX window?
         let others = others(&app.windows.dir);
@@ -678,12 +681,27 @@ mod native {
         }
     }
 
+    /// A password-protected document stays in its window: the tab would
+    /// travel to the other one as plain text (crate::encryption).
+    fn stays(app: &mut App, ctx: &egui::Context, index: usize) -> bool {
+        let d = crate::views::document_index(app, index);
+        if !app.tabs[d].doc.is_encrypted() {
+            return false;
+        }
+        app.notify(
+            ctx,
+            "A password-protected document cannot move to another window",
+        );
+        true
+    }
+
     /// Tab menu "Move to New Instance" (`keep` false) and "Open in New
     /// Instance" (`keep` true).
     pub fn to_new_window(app: &mut App, ctx: &egui::Context, index: usize, keep: bool) {
-        let Some(tab) = app.tabs.get(index) else {
+        if index >= app.tabs.len() || stays(app, ctx, index) {
             return;
-        };
+        }
+        let tab = &app.tabs[index];
         let id = tab.id;
         let mut payload = TabPayload::from_tab(tab);
         if keep {

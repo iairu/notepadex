@@ -240,6 +240,9 @@ pub struct App {
     pub pdfs: crate::pdf_view::Pdfs,
     /// File > Local History (crate::local_history).
     pub local_history: crate::local_history::LocalHistory,
+    /// File > Password Protection and the password of encrypted files
+    /// being opened (crate::encryption).
+    pub encryption: crate::encryption::State,
     /// What the command line's switches leave for the run (crate::cmdline).
     pub cmdline: crate::cmdline::State,
     /// Edit > Format Document (crate::formatters).
@@ -696,6 +699,12 @@ pub fn palette_extras() -> Vec<crate::palette::Entry> {
             action: Action::Command(id),
         });
     }
+    for (label, id) in crate::encryption::palette_entries() {
+        out.push(Entry {
+            label,
+            action: Action::Command(id),
+        });
+    }
     if !crate::platform::IS_WEB {
         for (label, id) in crate::local_history::palette_entries() {
             out.push(Entry {
@@ -1059,6 +1068,7 @@ impl App {
             formatters: Default::default(),
             cmdline: Default::default(),
             local_history: Default::default(),
+            encryption: Default::default(),
             macros: Default::default(),
             panels: Default::default(),
             sync_scroll: (false, false),
@@ -1274,6 +1284,11 @@ impl App {
             }
             None => {}
         }
+        // a password-protected file asks for its password first
+        #[cfg(not(target_arch = "wasm32"))]
+        if crate::encryption::intercept_path(self, &path) {
+            return;
+        }
         match crate::editorconfig::load(self, &path) {
             Ok(mut doc) => {
                 // EditorConfig's charset wins over Preferences > New Document
@@ -1297,12 +1312,15 @@ impl App {
     /// is the file name; there is no directory.
     #[cfg_attr(not(target_arch = "wasm32"), allow(dead_code))]
     pub fn open_bytes(&mut self, name: &str, bytes: &[u8]) {
+        if crate::encryption::intercept_bytes(self, name, bytes) {
+            return;
+        }
         let mut doc = Document::from_bytes(bytes);
         doc.path = Some(PathBuf::from(name));
         self.push_opened(doc);
     }
 
-    fn push_opened(&mut self, doc: Document) {
+    pub(crate) fn push_opened(&mut self, doc: Document) {
         // An untouched "new 1" is replaced by the first opened file.
         if self.tabs.len() == 1
             && self.tabs[0].doc.path.is_none()
@@ -1863,6 +1881,23 @@ impl App {
                                 *clicked = Some(crate::cloud::CMD_CLOUD_SESSIONS);
                             }
                         }
+                        if file_menu {
+                            // Beyond Notepad++: password-protected files
+                            ui.separator();
+                            ui.menu_button(crate::encryption::MENU_TITLE, |ui| {
+                                for (title, id) in crate::encryption::menu_items() {
+                                    let title = if self.command_checked(id) {
+                                        format!("✔ {title}")
+                                    } else {
+                                        title.to_string()
+                                    };
+                                    let on = crate::encryption::enabled(self, id);
+                                    if ui.add_enabled(on, egui::Button::new(title)).clicked() {
+                                        *clicked = Some(id);
+                                    }
+                                }
+                            });
+                        }
                         if file_menu && !crate::platform::IS_WEB {
                             // Beyond Notepad++: VS Code's local history
                             ui.separator();
@@ -2261,6 +2296,7 @@ impl App {
             id if crate::pdf_view::handles(id) => crate::pdf_view::checked(self, id),
             id if crate::formatters::handles(id) => crate::formatters::checked(self, id),
             id if crate::local_history::handles(id) => crate::local_history::checked(self, id),
+            id if crate::encryption::handles(id) => crate::encryption::checked(self, id),
             crate::git::CMD_GIT_PANEL => self.panels.is_open(crate::panels::Panel::Git),
             crate::git::CMD_GIT_INLINE_BLAME => !self.git.blame_off,
             crate::syntax::CMD_TOGGLE => self.syntax.enabled,
@@ -3679,6 +3715,7 @@ impl App {
         crate::formatters::frame(self, &ctx);
         crate::cmdline::frame(self, &ctx);
         crate::local_history::show(self, &ctx);
+        crate::encryption::show(self, &ctx);
         crate::lsp::frame(self, &ctx);
         crate::edit_ops::frame(self, &ctx);
         crate::file_ops::show(self, &ctx);
