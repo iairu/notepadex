@@ -201,6 +201,8 @@ pub struct App {
     pub ai_complete: crate::ai_complete::AiComplete,
     /// View > Markdown Preview (crate::markdown).
     pub markdown: crate::markdown::Preview,
+    /// `[[links]]` between notes and View > Backlinks (crate::wiki).
+    pub wiki: crate::wiki::Wiki,
     /// View > Live Markdown Editing (crate::live_markdown).
     pub live_markdown: crate::live_markdown::Live,
     /// View > CSV Table View (crate::csv_view).
@@ -588,6 +590,12 @@ pub fn palette_extras() -> Vec<crate::palette::Entry> {
         label: format!("View: {}", crate::markdown::TITLE),
         action: Action::Command(crate::markdown::CMD_MARKDOWN_PREVIEW),
     });
+    for (label, id) in crate::wiki::palette_entries() {
+        out.push(Entry {
+            label,
+            action: Action::Command(id),
+        });
+    }
     out.push(Entry {
         label: format!("View: {}", crate::live_markdown::TITLE),
         action: Action::Command(crate::live_markdown::CMD_LIVE_MARKDOWN),
@@ -641,6 +649,12 @@ pub fn palette_extras() -> Vec<crate::palette::Entry> {
         }
     }
     for (label, id) in crate::notes::palette_entries() {
+        out.push(Entry {
+            label,
+            action: Action::Command(id),
+        });
+    }
+    for (label, id) in crate::wrap_column::palette_entries() {
         out.push(Entry {
             label,
             action: Action::Command(id),
@@ -974,6 +988,7 @@ impl App {
                 show_cc: true,
                 indent_guides: true, // on by default in Notepad++
                 word_wrap: false,
+                wrap: Default::default(),
                 wrap_symbol: false,
                 multi_editing: true,
                 column_to_multi: true,
@@ -1038,6 +1053,7 @@ impl App {
             agent: Default::default(),
             ai_complete: Default::default(),
             markdown: Default::default(),
+            wiki: Default::default(),
             live_markdown: Default::default(),
             table_view: Default::default(),
             screenshot: None,
@@ -1753,6 +1769,10 @@ impl App {
                             self.shortcut_text.get(&id).cloned()
                         });
                     }
+                    if *id == cmd::IDM_VIEW_WRAP {
+                        // beyond Notepad++: the column to wrap at
+                        crate::wrap_column::menu(self, ui, clicked);
+                    }
                     if *id == cmd::IDM_FILE_PRINTNOW {
                         // beyond Notepad++: the document as a PDF file
                         let pdf = crate::print_ui::CMD_EXPORT_PDF;
@@ -2159,6 +2179,13 @@ impl App {
         {
             *clicked = Some(md);
         }
+        let bl = crate::wiki::CMD_BACKLINKS;
+        if ui
+            .button(check(self.command_checked(bl), crate::wiki::TITLE))
+            .clicked()
+        {
+            *clicked = Some(bl);
+        }
         let live = crate::live_markdown::CMD_LIVE_MARKDOWN;
         let mut button = egui::Button::new(check(
             self.command_checked(live),
@@ -2299,6 +2326,7 @@ impl App {
             crate::markdown::CMD_MARKDOWN_PREVIEW => {
                 self.panels.is_open(crate::panels::Panel::MarkdownPreview)
             }
+            crate::wiki::CMD_BACKLINKS => self.panels.is_open(crate::panels::Panel::Backlinks),
             crate::csv_view::CMD_TABLE_VIEW => self.panels.is_open(crate::panels::Panel::TableView),
             crate::breadcrumbs::CMD_BREADCRUMBS => self.breadcrumbs.show,
             crate::live_markdown::CMD_LIVE_MARKDOWN => crate::live_markdown::checked(self),
@@ -2307,6 +2335,7 @@ impl App {
             id if crate::pdf_view::handles(id) => crate::pdf_view::checked(self, id),
             id if crate::formatters::handles(id) => crate::formatters::checked(self, id),
             id if crate::local_history::handles(id) => crate::local_history::checked(self, id),
+            id if crate::wrap_column::handles(id) => crate::wrap_column::checked(self, id),
             id if crate::encryption::handles(id) => crate::encryption::checked(self, id),
             crate::git::CMD_GIT_PANEL => self.panels.is_open(crate::panels::Panel::Git),
             crate::git::CMD_GIT_INLINE_BLAME => !self.git.blame_off,
@@ -3744,10 +3773,12 @@ impl App {
         crate::tasks::frame(self, &ctx);
         crate::file_finder::frame(self, &ctx);
         crate::notes::frame(self, &ctx);
+        crate::wrap_column::frame(self, &ctx);
         crate::print_ui::frame(self, &ctx);
         crate::formatters::frame(self, &ctx);
         crate::cmdline::frame(self, &ctx);
         crate::local_history::show(self, &ctx);
+        crate::wiki::frame(self, &ctx);
         crate::encryption::show(self, &ctx);
         crate::lsp::frame(self, &ctx);
         crate::edit_ops::frame(self, &ctx);

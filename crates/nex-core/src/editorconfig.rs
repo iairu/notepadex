@@ -3,8 +3,8 @@
 //! apply to that file.
 //!
 //! Supported properties: `indent_style`, `indent_size`, `tab_width`,
-//! `end_of_line`, `charset`, `trim_trailing_whitespace` and
-//! `insert_final_newline`, with the glob syntax of the EditorConfig
+//! `end_of_line`, `charset`, `trim_trailing_whitespace`,
+//! `insert_final_newline` and `max_line_length`, with the glob syntax of the EditorConfig
 //! specification (`*`, `**`, `?`, `[seq]`, `[!seq]`, `{a,b}`, `{1..9}`).
 
 use std::path::{Path, PathBuf};
@@ -33,6 +33,9 @@ pub struct EditorConfig {
     pub charset: Option<Encoding>,
     pub trim_trailing_whitespace: Option<bool>,
     pub insert_final_newline: Option<bool>,
+    /// `max_line_length`: the column to wrap at and draw a ruler at
+    /// (`off` leaves it unset).
+    pub max_line_length: Option<usize>,
     /// The `.editorconfig` files that were read, the closest first.
     pub sources: Vec<PathBuf>,
 }
@@ -52,6 +55,7 @@ impl EditorConfig {
             && self.charset.is_none()
             && self.trim_trailing_whitespace.is_none()
             && self.insert_final_newline.is_none()
+            && self.max_line_length.is_none()
     }
 
     /// Columns of one level of indentation, when set (`indent_size`, or
@@ -149,6 +153,12 @@ pub fn resolve(path: &Path, read: impl Fn(&Path) -> Option<String>) -> EditorCon
             }
             "trim_trailing_whitespace" => config.trim_trailing_whitespace = boolean(value),
             "insert_final_newline" => config.insert_final_newline = boolean(value),
+            "max_line_length" => {
+                config.max_line_length = value
+                    .parse::<usize>()
+                    .ok()
+                    .filter(|n| (1..=10_000).contains(n))
+            }
             _ => {}
         }
     }
@@ -232,6 +242,7 @@ pub fn parse(text: &str) -> File {
             "charset",
             "trim_trailing_whitespace",
             "insert_final_newline",
+            "max_line_length",
             "root",
         ];
         if known.contains(&key.as_str()) {
@@ -495,6 +506,21 @@ mod tests {
             .map(|(p, t)| (PathBuf::from(p), t.to_string()))
             .collect();
         move |p: &Path| map.get(p).cloned()
+    }
+
+    #[test]
+    fn max_line_length_is_a_column_or_off() {
+        let read = fs(&[(
+            "/r/.editorconfig",
+            "root = true\n[*]\nmax_line_length = 100\n[*.md]\nmax_line_length = OFF\n[*.txt]\nmax_line_length = x\n",
+        )]);
+        assert_eq!(
+            resolve(Path::new("/r/a.rs"), &read).max_line_length,
+            Some(100)
+        );
+        assert_eq!(resolve(Path::new("/r/a.md"), &read).max_line_length, None);
+        assert_eq!(resolve(Path::new("/r/a.txt"), &read).max_line_length, None);
+        assert!(!resolve(Path::new("/r/a.rs"), &read).is_empty());
     }
 
     #[test]

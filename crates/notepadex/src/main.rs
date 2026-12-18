@@ -64,6 +64,9 @@ mod lsp_ui;
 mod macros;
 mod markdown;
 mod mcp;
+mod md_images;
+mod md_math;
+mod md_mermaid;
 mod md_table;
 mod multiwindow;
 mod native_lang;
@@ -105,8 +108,10 @@ mod udl;
 mod update;
 mod view_ops;
 mod views;
+mod wiki;
 mod window_prefs;
 mod wrap;
+mod wrap_column;
 mod zed_theme;
 
 #[cfg(not(target_arch = "wasm32"))]
