@@ -253,6 +253,15 @@ impl App {
             self.panels.toggle(crate::panels::Panel::MarkdownPreview);
             return;
         }
+        if crate::csv_view::handles(id) {
+            self.panels.toggle(crate::panels::Panel::TableView);
+            return;
+        }
+        if crate::md_table::handles(id) {
+            self.macros.record_command(id);
+            crate::md_table::run(self, ctx, id);
+            return;
+        }
         let guard = {
             let tab = self.tab();
             (tab.view.read_only && id != IDM_FILE_RELOAD)
