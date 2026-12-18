@@ -255,6 +255,8 @@ pub struct App {
     pub tasks: crate::tasks::Tasks,
     /// Go to File's listing of the workspace (crate::file_finder).
     pub finder: crate::file_finder::Finder,
+    /// File > Print's dialog on macOS and Linux (crate::print_ui).
+    pub print_ui: crate::print_ui::PrintUi,
     /// View > Breadcrumbs (crate::breadcrumbs).
     pub breadcrumbs: crate::breadcrumbs::Breadcrumbs,
     /// Go Back / Go Forward and Add Cursor Above / Below
@@ -327,6 +329,8 @@ pub struct App {
     pub udl: crate::udl::Udls,
     pub views: crate::views::Views,
     pub conversion_panel: crate::bundled_plugins::ConversionPanel,
+    /// Plugins > DSpellCheck.
+    pub spell: crate::spell::State,
     pub find_results: crate::find_ops::Results,
     pub autocomplete: crate::autocomplete::AutoComplete,
     pub clipboard_history: crate::tool_panels::ClipboardHistory,
@@ -549,117 +553,6 @@ impl App {
             }
         }
     }
-
-    /// File > Print: opens the document as a print page in the browser.
-    pub fn print(&mut self, ctx: &egui::Context) {
-        use crate::print::{ColourMode, Font};
-        let p = self.dialogs.preference_page("Print").clone();
-        // 0 (Notepad++'s default) leaves the margin to the printer
-        let num = |id: &str, default: f32| {
-            p.text(id)
-                .trim()
-                .parse::<f32>()
-                .ok()
-                .filter(|n| *n > 0.0)
-                .unwrap_or(default)
-        };
-        let colours = match p.radio("IDC_RADIO_WYSIWYG").as_str() {
-            "IDC_RADIO_INVERT" => ColourMode::Invert,
-            "IDC_RADIO_BW" => ColourMode::BlackOnWhite,
-            "IDC_RADIO_NOBG" => ColourMode::NoBackground,
-            _ => ColourMode::Wysiwyg,
-        };
-        let lines = if colours == ColourMode::BlackOnWhite {
-            let fg = self.settings.colors.fg;
-            crate::print::plain_lines(&self.tab().doc.text(), fg)
-        } else {
-            crate::bundled_plugins::coloured_lines(self)
-        };
-        let tab = &self.tabs[self.active.min(self.tabs.len() - 1)];
-        let (full, name) = (tab.full_name(), tab.name());
-        let dir = tab
-            .doc
-            .path
-            .as_ref()
-            .and_then(|p| p.parent())
-            .map(|d| d.display().to_string())
-            .unwrap_or_default();
-        let short = crate::commands::date_time(false);
-        let long = crate::commands::date_time(true);
-        let (time, short_date) = short.split_once(' ').unwrap_or((&short, ""));
-        let long_date = long.split_once(' ').map_or("", |(_, d)| d);
-        let vars = crate::print::Vars {
-            full_path: &full,
-            name: &name,
-            dir: &dir,
-            short_date,
-            long_date,
-            time,
-        };
-        let part = |id: &str| crate::print::expand(p.text(id).trim(), &vars);
-        let font = |name: &str, size: &str, bold: &str, italic: &str| Font {
-            name: p
-                .items
-                .get(name)
-                .and_then(|i| i.get(crate::prefs::choice(&p, name)))
-                .cloned()
-                .unwrap_or_default(),
-            size: p
-                .items
-                .get(size)
-                .and_then(|i| i.get(crate::prefs::choice(&p, size)))
-                .and_then(|s| s.parse().ok())
-                .unwrap_or(0.0),
-            bold: p.checked(bold),
-            italic: p.checked(italic),
-        };
-        let options = crate::print::Options {
-            line_numbers: p.checked("IDC_CHECK_PRINTLINENUM"),
-            margins_mm: [
-                num("IDC_EDIT_MT", 15.0),
-                num("IDC_EDIT_ML", 15.0),
-                num("IDC_EDIT_MR", 15.0),
-                num("IDC_EDIT_MB", 15.0),
-            ],
-            header: [
-                part("IDC_EDIT_HLEFT"),
-                part("IDC_EDIT_HMIDDLE"),
-                part("IDC_EDIT_HRIGHT"),
-            ],
-            footer: [
-                part("IDC_EDIT_FLEFT"),
-                part("IDC_EDIT_FMIDDLE"),
-                part("IDC_EDIT_FRIGHT"),
-            ],
-            header_font: font(
-                "IDC_COMBO_HFONTNAME",
-                "IDC_COMBO_HFONTSIZE",
-                "IDC_CHECK_HBOLD",
-                "IDC_CHECK_HITALIC",
-            ),
-            footer_font: font(
-                "IDC_COMBO_FFONTNAME",
-                "IDC_COMBO_FFONTSIZE",
-                "IDC_CHECK_FBOLD",
-                "IDC_CHECK_FITALIC",
-            ),
-            tab_width: crate::lang_prefs::active_tab_width(self),
-            colours,
-            bg: self.settings.colors.bg,
-            fg: self.settings.colors.fg,
-            formfeed_breaks: p.checked("IDC_CHECK_PRINTFORMFEED"),
-        };
-        let page = crate::print::page(&name, &lines, &options);
-        if let Err(e) = crate::platform::print_page(&name, &page) {
-            self.dialogs
-                .message("Print", format!("The print page could not be opened: {e}"));
-        } else {
-            self.notify(
-                ctx,
-                "Print: the page opens in your browser with its print dialog",
-            );
-        }
-    }
 }
 
 /// Palette entries beyond the main menu: both context menus, the tray
@@ -740,6 +633,12 @@ pub fn palette_extras() -> Vec<crate::palette::Entry> {
         }
     }
     for (label, id) in crate::file_finder::palette_entries() {
+        out.push(Entry {
+            label,
+            action: Action::Command(id),
+        });
+    }
+    for (label, id) in crate::print_ui::palette_entries() {
         out.push(Entry {
             label,
             action: Action::Command(id),
@@ -1011,6 +910,10 @@ impl App {
             crate::cloud::CLOUD_SYNC_TITLE.to_string(),
         );
         command_titles.insert(
+            crate::print_ui::CMD_EXPORT_PDF,
+            crate::print_ui::EXPORT_PDF_TITLE.to_string(),
+        );
+        command_titles.insert(
             crate::cloud::CMD_CLOUD_SESSIONS,
             crate::cloud::CLOUD_SESSIONS_TITLE.to_string(),
         );
@@ -1143,6 +1046,7 @@ impl App {
             udl: Default::default(),
             views: Default::default(),
             conversion_panel: Default::default(),
+            spell: Default::default(),
             find_results: Default::default(),
             autocomplete: Default::default(),
             clipboard_history: Default::default(),
@@ -1155,6 +1059,7 @@ impl App {
             zoom: 0.0,
             editor_font: Default::default(),
             editor_font_base: None,
+            print_ui: Default::default(),
             file_prefs: Default::default(),
             config: Default::default(),
             npp: Default::default(),
@@ -1826,6 +1731,20 @@ impl App {
                     if ui.add_enabled(enabled, button).clicked() {
                         *clicked = Some(*id);
                     }
+                    if *id == cmd::IDM_FILE_PRINTNOW {
+                        // beyond Notepad++: the document as a PDF file
+                        let pdf = crate::print_ui::CMD_EXPORT_PDF;
+                        let mut button = egui::Button::new(crate::print_ui::EXPORT_PDF_TITLE);
+                        if let Some(s) = self.shortcut_text.get(&pdf) {
+                            button = button.shortcut_text(s.as_str());
+                        }
+                        if ui
+                            .add_enabled(self.command_enabled(cmd::IDM_FILE_PRINTNOW), button)
+                            .clicked()
+                        {
+                            *clicked = Some(pdf);
+                        }
+                    }
                     if *id == cmd::IDM_FILE_OPENFOLDERASWORKSPACE {
                         // beyond Notepad++: Go to File and the recent folders
                         let mut button = egui::Button::new("Go to File...");
@@ -1883,7 +1802,8 @@ impl App {
                             // the plugins first, then Plugins Admin and the
                             // menu's own entries (PluginsManager::initMenu):
                             // the plugins Notepad++ ships with
-                            crate::bundled_plugins::menu(ui, clicked);
+                            let shortcut = |id: i32| self.shortcut_text.get(&id).cloned();
+                            crate::bundled_plugins::menu(ui, &self.spell, &shortcut, clicked);
                             // language servers, as a plugin would add them
                             if !crate::platform::IS_WEB {
                                 crate::lsp::plugin_menu(ui, clicked);
@@ -2342,6 +2262,7 @@ impl App {
     fn command_checked(&self, id: i32) -> bool {
         let s = &self.settings;
         match id {
+            crate::spell::ID_AUTO => self.spell.auto,
             crate::markdown::CMD_MARKDOWN_PREVIEW => {
                 self.panels.is_open(crate::panels::Panel::MarkdownPreview)
             }
@@ -3612,6 +3533,12 @@ impl App {
         let touch = self.touch;
         // enabled state of the context menu's commands, taken
         // before the document is borrowed for editing
+        // Plugins > DSpellCheck: the misspelt words around the screen
+        {
+            let doc_index = crate::views::document_index(self, index);
+            let language = crate::lsp::language_of(self, doc_index);
+            crate::spell::prepare(self, index, doc_index, language, large.is_some());
+        }
         let entries = &self.editor_menu;
         let enabled: Vec<bool> = entries.iter().map(|e| self.command_enabled(e.id)).collect();
         // a clone shown in the unfocused view draws its twin's document
@@ -3732,7 +3659,13 @@ impl App {
             });
             self.zoom_wheel = wheel_zoom_steps(self.zoom_wheel + steps, commands);
         }
-        editor::show(ui, doc, view, &settings, id, &mut highlight, |ui| {
+        let spell = &mut self.spell;
+        let mut spell_action = None;
+        editor::show(ui, doc, view, &settings, id, &mut highlight, |ui, word| {
+            // over a misspelt word: its corrections first
+            if let Some(word) = word.filter(|_| spell.active()) {
+                spell_action = crate::spell::context_items(spell, ui, word);
+            }
             let enabled = |id: i32| {
                 entries
                     .iter()
@@ -3741,6 +3674,9 @@ impl App {
             };
             commands.extend(crate::context_menu::show(ui, entries, &enabled));
         });
+        if let Some(action) = spell_action {
+            crate::spell::apply(spell, doc, action);
+        }
         if doc_index != index {
             let sel = doc.sel;
             doc.sel = live_sel;
@@ -3764,12 +3700,14 @@ impl App {
         crate::find_ops::frame(self, &ctx);
         crate::netpath::frame(self, &ctx);
         crate::bundled_plugins::show(self, &ctx);
+        crate::spell::frame(self, &ctx);
         crate::breadcrumbs::frame(self);
         crate::compare::frame(self);
         crate::image_view::frame(self);
         crate::pdf_view::frame(self);
         crate::tasks::frame(self, &ctx);
         crate::file_finder::frame(self, &ctx);
+        crate::print_ui::frame(self, &ctx);
         crate::formatters::frame(self, &ctx);
         crate::cmdline::frame(self, &ctx);
         crate::local_history::show(self, &ctx);

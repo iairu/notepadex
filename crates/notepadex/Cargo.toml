@@ -11,6 +11,8 @@ nex-rc = { path = "../nex-rc" }
 nex-sync = { path = "../nex-sync", features = ["host"] }
 nex-session = { path = "../nex-session" }
 nex-ext = { path = "../nex-ext" }
+# Plugins > DSpellCheck: Hunspell dictionaries (desktop and web app).
+nex-spell = { path = "../nex-spell" }
 # Syntax highlighting. The web app has the smaller set of grammars.
 nex-syntax = { path = "../nex-syntax", default-features = false }
 eframe = { version = "0.38", default-features = false, features = ["default_fonts", "system_fonts", "glow", "x11", "wayland", "clipboard", "links", "accesskit"] }
@@ -45,6 +47,12 @@ egui_extras = { version = "0.38", default-features = false }
 # The PDF viewer: hayro draws PDF pages in pure Rust (no native library
 # to ship), on the desktop and in the web app.
 hayro = "0.10"
+# File > Print and Export to PDF: the PDF that is printed or saved, with
+# the fonts it uses embedded (subset) and text shaped (desktop and web).
+krilla = { version = "0.8", default-features = false, features = ["simple-text"] }
+# The script of a character (the system font that prints it) and font
+# metrics; the same version krilla shapes text with.
+rustybuzz = "0.20"
 # Git gutter: the lines changed since the last commit.
 similar = { version = "2", default-features = false, features = ["text"] }
 # Display width of characters: East Asian wide text takes two columns.
@@ -90,10 +98,14 @@ image = { version = "0.25", default-features = false, features = ["bmp", "ico", 
 [target.'cfg(windows)'.dependencies]
 windows-sys = { version = "0.61", features = [
     "Win32_Foundation",
+    "Win32_Globalization",
     "Win32_Graphics_Gdi",
+    "Win32_Storage_Xps",
+    "Win32_System_Memory",
     "Win32_System_LibraryLoader",
     "Win32_System_Threading",
     "Win32_System_Time",
+    "Win32_UI_Controls_Dialogs",
     "Win32_UI_Input_KeyboardAndMouse",
     "Win32_UI_WindowsAndMessaging",
 ] }

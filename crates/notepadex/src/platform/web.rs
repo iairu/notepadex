@@ -32,14 +32,18 @@ extern "C" {
     pub fn set_title(title: &str);
     #[wasm_bindgen(js_name = isTouchDevice)]
     pub fn is_touch_device() -> bool;
-    #[wasm_bindgen(js_name = printHtml)]
-    fn print_html(html: &str) -> bool;
+    #[wasm_bindgen(js_name = printPdf)]
+    fn print_pdf_js(bytes: &[u8]) -> bool;
+    #[wasm_bindgen(js_name = browserLanguage)]
+    pub fn language() -> String;
     #[wasm_bindgen(js_name = openUrl)]
     fn open_url_js(url: &str) -> bool;
     #[wasm_bindgen(js_name = readClipboardType)]
     fn read_clipboard_type(mime: &str, deliver: &JsValue);
     #[wasm_bindgen(js_name = guardUnload)]
     fn guard_unload(dirty: &JsValue);
+    #[wasm_bindgen(js_name = fetchPair)]
+    fn fetch_pair_js(first: &str, second: &str, deliver: &JsValue);
 }
 
 thread_local! {
@@ -53,10 +57,10 @@ thread_local! {
 
 /// File > Open: shows the browser's file picker. The files arrive in
 /// [`poll`] once they are read.
-/// File > Print: the print page opens in a new browser tab, which shows
-/// the print dialog.
-pub fn print_page(_name: &str, html: &str) -> std::io::Result<()> {
-    if print_html(html) {
+/// File > Print: the PDF of the pages opens in the browser's print dialog,
+/// which lists the device's printers.
+pub fn print_pdf(_name: &str, bytes: &[u8]) -> std::io::Result<()> {
+    if print_pdf_js(bytes) {
         Ok(())
     } else {
         Err(std::io::Error::other("the browser blocked the new tab"))
@@ -275,4 +279,18 @@ pub fn take_special_paste() -> Option<Option<String>> {
 /// Preferences > File Association: the browser has no file types.
 pub fn associate(_ext: &str, _register: bool) -> Result<(), String> {
     Err("File types cannot be associated in the browser.".into())
+}
+
+/// Downloads two files (a dictionary's `.aff` and `.dic`); `done` gets
+/// both, or `None` when either failed.
+pub fn fetch_pair(
+    first: &str,
+    second: &str,
+    done: impl FnOnce(Option<(Vec<u8>, Vec<u8>)>) + 'static,
+) {
+    let deliver = Closure::once_into_js(move |a: JsValue, b: JsValue| {
+        let bytes = |v: JsValue| v.dyn_into::<js_sys::Uint8Array>().ok().map(|a| a.to_vec());
+        done(bytes(a).zip(bytes(b)));
+    });
+    fetch_pair_js(first, second, &deliver);
 }
