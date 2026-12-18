@@ -80,6 +80,9 @@ pub struct ViewState {
     /// Highlights set before each frame: Smart Highlighting and matching
     /// tags (style and char range, see [`mark_colour`]).
     pub extra_marks: Vec<(u8, usize, usize)>,
+    /// Plugins > DSpellCheck: the misspelt words on screen (set before
+    /// each frame by crate::spell) and the one right-clicked.
+    pub spell: crate::spell::SpellView,
     /// Preferences > Editing 1 > Line Wrap (set every frame).
     pub wrap_indent: crate::editing_prefs::WrapIndent,
     /// Preferences > Editing 1 > Enable virtual space: the caret stands
@@ -1489,7 +1492,7 @@ pub fn show(
     s: &EditorSettings,
     id: egui::Id,
     highlight: &mut crate::syntax::Highlighter,
-    context_menu: impl FnOnce(&mut Ui),
+    context_menu: impl FnOnce(&mut Ui, Option<&crate::spell::ContextWord>),
 ) {
     let p = s.prefs;
     view.screen_rect = Some(ui.available_rect_before_wrap());
@@ -1523,7 +1526,7 @@ fn show_editor(
     s: &EditorSettings,
     id: egui::Id,
     highlight: &mut crate::syntax::Highlighter,
-    context_menu: impl FnOnce(&mut Ui),
+    context_menu: impl FnOnce(&mut Ui, Option<&crate::spell::ContextWord>),
 ) {
     use crate::editing_prefs::{CaretShape, FoldStyle, LineIndicator};
     let pf = s.prefs;
@@ -1893,7 +1896,6 @@ fn show_editor(
             Sense::click_and_drag()
         };
         let resp = ui.interact(clip, id, sense);
-        resp.context_menu(context_menu);
         // View > Live Markdown Editing: the lines drawn rendered last frame
         let live_hits = view.live_md.as_ref().map(|l| l.hits.clone());
         let hit = |p: egui::Pos2, doc: &Document| -> usize {
@@ -2153,6 +2155,16 @@ fn show_editor(
                 }
             }
         }
+        // the misspelt word right-clicked: its suggestions head the menu
+        if resp.secondary_clicked() || resp.long_touched() {
+            view.spell.context = resp
+                .interact_pointer_pos()
+                .map(flip)
+                .filter(|p| !in_margin(*p))
+                .and_then(|p| view.spell.word_at(doc, hit(p, doc)));
+        }
+        let word = view.spell.context.clone();
+        resp.context_menu(|ui| context_menu(ui, word.as_ref()));
         if resp.clicked() || resp.drag_started() || resp.long_touched() {
             ui.memory_mut(|m| m.request_focus(id));
         }
@@ -2751,6 +2763,19 @@ fn show_editor(
                 doc,
                 &lay,
                 &view.lsp,
+                tab,
+                first..last,
+                |col| origin.x + text_left + col as f32 * char_w,
+                |row| origin.y + (row + 1) as f32 * row_h,
+            );
+        }
+        if !view.spell.misses.is_empty() {
+            crate::lsp_ui::paint_waves(
+                &painter,
+                doc,
+                &lay,
+                view.spell.misses.iter().copied(),
+                crate::spell::SQUIGGLE,
                 tab,
                 first..last,
                 |col| origin.x + text_left + col as f32 * char_w,
@@ -4327,7 +4352,7 @@ mod tests {
             let mut leaked = false;
             let mut out = ctx.run_ui(input, |ui| {
                 let mut highlight = |_: &Document, _: usize, _: usize| Vec::new();
-                show(ui, doc, view, &s, id, &mut highlight, |_| {});
+                show(ui, doc, view, &s, id, &mut highlight, |_, _| {});
                 leaked = ui.input(|i| i.key_pressed(Key::Escape));
             });
             out.textures_delta.clear();
