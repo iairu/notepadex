@@ -3245,6 +3245,7 @@ dependencies = [
  "eframe",
  "egui",
  "egui_commonmark",
+ "egui_extras",
  "embed-resource",
  "fancy-regex",
  "fontique 0.14.0",
