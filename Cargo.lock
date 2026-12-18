@@ -3876,6 +3876,7 @@ dependencies = [
  "nex-syntax",
  "notify",
  "portable-pty",
+ "pulldown-cmark",
  "raw-window-handle",
  "resvg",
  "rfd",
