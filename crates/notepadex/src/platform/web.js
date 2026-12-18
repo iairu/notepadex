@@ -147,3 +147,19 @@ export function readClipboardType(mime, deliver) {
     })
     .catch(() => deliver(null));
 }
+
+// Downloads two files; `deliver(first, second)` gets their bytes, or two
+// nulls when either failed (Plugins > DSpellCheck: a dictionary).
+export function fetchPair(first, second, deliver) {
+  const get = (url) =>
+    fetch(url).then((r) => {
+      if (!r.ok) throw new Error(`${r.status} ${url}`);
+      return r.arrayBuffer();
+    });
+  Promise.all([get(first), get(second)])
+    .then(([a, b]) => deliver(new Uint8Array(a), new Uint8Array(b)))
+    .catch((err) => {
+      console.error("NotepadEX: download failed", err);
+      deliver(null, null);
+    });
+}

@@ -327,6 +327,8 @@ pub struct App {
     pub udl: crate::udl::Udls,
     pub views: crate::views::Views,
     pub conversion_panel: crate::bundled_plugins::ConversionPanel,
+    /// Plugins > DSpellCheck.
+    pub spell: crate::spell::State,
     pub find_results: crate::find_ops::Results,
     pub autocomplete: crate::autocomplete::AutoComplete,
     pub clipboard_history: crate::tool_panels::ClipboardHistory,
@@ -1143,6 +1145,7 @@ impl App {
             udl: Default::default(),
             views: Default::default(),
             conversion_panel: Default::default(),
+            spell: Default::default(),
             find_results: Default::default(),
             autocomplete: Default::default(),
             clipboard_history: Default::default(),
@@ -1883,7 +1886,8 @@ impl App {
                             // the plugins first, then Plugins Admin and the
                             // menu's own entries (PluginsManager::initMenu):
                             // the plugins Notepad++ ships with
-                            crate::bundled_plugins::menu(ui, clicked);
+                            let shortcut = |id: i32| self.shortcut_text.get(&id).cloned();
+                            crate::bundled_plugins::menu(ui, &self.spell, &shortcut, clicked);
                             // language servers, as a plugin would add them
                             if !crate::platform::IS_WEB {
                                 crate::lsp::plugin_menu(ui, clicked);
@@ -2342,6 +2346,7 @@ impl App {
     fn command_checked(&self, id: i32) -> bool {
         let s = &self.settings;
         match id {
+            crate::spell::ID_AUTO => self.spell.auto,
             crate::markdown::CMD_MARKDOWN_PREVIEW => {
                 self.panels.is_open(crate::panels::Panel::MarkdownPreview)
             }
@@ -3612,6 +3617,12 @@ impl App {
         let touch = self.touch;
         // enabled state of the context menu's commands, taken
         // before the document is borrowed for editing
+        // Plugins > DSpellCheck: the misspelt words around the screen
+        {
+            let doc_index = crate::views::document_index(self, index);
+            let language = crate::lsp::language_of(self, doc_index);
+            crate::spell::prepare(self, index, doc_index, language, large.is_some());
+        }
         let entries = &self.editor_menu;
         let enabled: Vec<bool> = entries.iter().map(|e| self.command_enabled(e.id)).collect();
         // a clone shown in the unfocused view draws its twin's document
@@ -3732,7 +3743,13 @@ impl App {
             });
             self.zoom_wheel = wheel_zoom_steps(self.zoom_wheel + steps, commands);
         }
-        editor::show(ui, doc, view, &settings, id, &mut highlight, |ui| {
+        let spell = &mut self.spell;
+        let mut spell_action = None;
+        editor::show(ui, doc, view, &settings, id, &mut highlight, |ui, word| {
+            // over a misspelt word: its corrections first
+            if let Some(word) = word.filter(|_| spell.active()) {
+                spell_action = crate::spell::context_items(spell, ui, word);
+            }
             let enabled = |id: i32| {
                 entries
                     .iter()
@@ -3741,6 +3758,9 @@ impl App {
             };
             commands.extend(crate::context_menu::show(ui, entries, &enabled));
         });
+        if let Some(action) = spell_action {
+            crate::spell::apply(spell, doc, action);
+        }
         if doc_index != index {
             let sel = doc.sel;
             doc.sel = live_sel;
@@ -3764,6 +3784,7 @@ impl App {
         crate::find_ops::frame(self, &ctx);
         crate::netpath::frame(self, &ctx);
         crate::bundled_plugins::show(self, &ctx);
+        crate::spell::frame(self, &ctx);
         crate::breadcrumbs::frame(self);
         crate::compare::frame(self);
         crate::image_view::frame(self);
