@@ -123,6 +123,9 @@ pub struct ViewState {
     /// An AI completion offered at the caret (crate::ai_complete), shown
     /// in grey: Tab takes it, Ctrl+Right takes its next word, Esc drops it.
     pub ghost: Option<Ghost>,
+    /// Vim mode's Normal and Visual modes: a block caret on the
+    /// character (crate::vim, set every frame).
+    pub vim_block: bool,
 }
 
 /// Text offered at the caret, not yet in the document.
@@ -3011,7 +3014,8 @@ fn show_editor(
             // every caret, the main one included; in a column selection
             // they stand in its column, past short lines too
             // (row, column, and the character a block caret covers)
-            let block = matches!(pf.caret, CaretShape::Block | CaretShape::BlockAfter);
+            let block =
+                view.vim_block || matches!(pf.caret, CaretShape::Block | CaretShape::BlockAfter);
             let virtual_n = virtual_cols(doc, view);
             let carets: Vec<(usize, usize, Option<usize>)> = match view.rect {
                 Some(r) => r
@@ -3031,8 +3035,9 @@ fn show_editor(
                         // "Block" covers the last selected character when
                         // the selection ends at the caret, "Block After"
                         // the one after it
-                        let inside =
-                            pf.caret == CaretShape::Block && !s.is_empty() && s.caret > s.anchor;
+                        let inside = (view.vim_block || pf.caret == CaretShape::Block)
+                            && !s.is_empty()
+                            && s.caret > s.anchor;
                         let pos = if inside { s.caret - 1 } else { s.caret };
                         let (row, col) = lay.locate(doc, pos, tab);
                         // the main caret may stand in virtual space
