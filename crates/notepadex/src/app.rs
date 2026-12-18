@@ -197,6 +197,8 @@ pub struct App {
     pub terminal: crate::terminal::Terminal,
     /// View > Agent Panel and Edit > Inline Assist (crate::agent).
     pub agent: crate::agent::Agent,
+    /// Edit > AI Completion: Ollama completions as you type.
+    pub ai_complete: crate::ai_complete::AiComplete,
     /// View > Markdown Preview (crate::markdown).
     pub markdown: crate::markdown::Preview,
     /// View > CSV Table View (crate::csv_view).
@@ -759,6 +761,12 @@ pub fn palette_extras() -> Vec<crate::palette::Entry> {
         label: format!("View: {}", crate::breadcrumbs::TITLE),
         action: Action::Command(crate::breadcrumbs::CMD_BREADCRUMBS),
     });
+    for (label, id) in crate::ai_complete::palette_entries() {
+        out.push(Entry {
+            label,
+            action: Action::Command(id),
+        });
+    }
     if !crate::platform::IS_WEB {
         for (label, id) in crate::git::palette_entries()
             .chain(crate::terminal::palette_entries())
@@ -993,7 +1001,9 @@ impl App {
         crate::startup::mark("shortcuts");
         let mut command_titles = HashMap::new();
         collect_titles(&resources::menu("IDR_M30_MENU").items, &mut command_titles);
-        for (title, id) in crate::agent::palette_entries() {
+        for (title, id) in
+            crate::agent::palette_entries().chain(crate::ai_complete::palette_entries())
+        {
             command_titles.insert(id, title);
         }
         command_titles.insert(
@@ -1108,6 +1118,7 @@ impl App {
             git: Default::default(),
             terminal: Default::default(),
             agent: Default::default(),
+            ai_complete: Default::default(),
             markdown: Default::default(),
             table_view: Default::default(),
             screenshot: None,
@@ -1956,6 +1967,9 @@ impl App {
                                     }
                                 }
                             });
+                            // Beyond Notepad++: Ollama completions as you type
+                            ui.separator();
+                            crate::ai_complete::edit_menu(self, ui, clicked);
                         }
                         if edit_menu && !crate::platform::IS_WEB {
                             // Beyond Notepad++: Zed's inline assistant and
@@ -2344,6 +2358,7 @@ impl App {
             crate::syntax::CMD_TOGGLE => self.syntax.enabled,
             crate::terminal::CMD_TERMINAL => self.terminal.open,
             crate::agent::CMD_AGENT_PANEL => self.agent.open,
+            id if crate::ai_complete::handles(id) => crate::ai_complete::checked(self, id),
             cmd::IDM_VIEW_TAB_SPACE => s.show_whitespace && !s.show_eol,
             cmd::IDM_VIEW_EOL => s.show_eol && !s.show_whitespace,
             cmd::IDM_VIEW_ALL_CHARACTERS => s.show_whitespace && s.show_eol && s.show_npc,
@@ -3744,6 +3759,7 @@ impl App {
         crate::editing_prefs::frame(self, &ctx);
         crate::tool_panels::watch_clipboard(self, &ctx);
         crate::autocomplete::frame(self);
+        crate::ai_complete::frame(self, &ctx);
         crate::lang_prefs::frame(self);
         crate::find_ops::frame(self, &ctx);
         crate::netpath::frame(self, &ctx);
