@@ -42,6 +42,8 @@ mermaid-rs-renderer = { version = "0.3.1", default-features = false }
 tiny-skia = "0.12"
 ttf-parser = "0.25"
 resvg = { version = "0.51", default-features = false, features = ["text", "fontdb"] }
+# View > Live Markdown Editing: the inline Markdown of each line.
+pulldown-cmark = { version = "0.13", default-features = false }
 # View > CSV Table View: the grid of a CSV or TSV file.
 egui_extras = { version = "0.38", default-features = false }
 # The PDF viewer: hayro draws PDF pages in pure Rust (no native library

@@ -3963,6 +3963,7 @@ dependencies = [
  "nex-syntax",
  "notify",
  "portable-pty",
+ "pulldown-cmark",
  "ratex-font",
  "ratex-katex-fonts",
  "ratex-layout",

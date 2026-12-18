@@ -261,6 +261,10 @@ impl App {
             self.breadcrumbs.show = !self.breadcrumbs.show;
             return;
         }
+        if crate::live_markdown::handles(id) {
+            crate::live_markdown::run(self);
+            return;
+        }
         if crate::markdown::handles(id) {
             self.panels.toggle(crate::panels::Panel::MarkdownPreview);
             return;

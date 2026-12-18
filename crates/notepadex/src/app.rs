@@ -201,6 +201,8 @@ pub struct App {
     pub ai_complete: crate::ai_complete::AiComplete,
     /// View > Markdown Preview (crate::markdown).
     pub markdown: crate::markdown::Preview,
+    /// View > Live Markdown Editing (crate::live_markdown).
+    pub live_markdown: crate::live_markdown::Live,
     /// View > CSV Table View (crate::csv_view).
     pub table_view: crate::csv_view::TableView,
     next_tab_id: u64,
@@ -583,6 +585,10 @@ pub fn palette_extras() -> Vec<crate::palette::Entry> {
     out.push(Entry {
         label: format!("View: {}", crate::markdown::TITLE),
         action: Action::Command(crate::markdown::CMD_MARKDOWN_PREVIEW),
+    });
+    out.push(Entry {
+        label: format!("View: {}", crate::live_markdown::TITLE),
+        action: Action::Command(crate::live_markdown::CMD_LIVE_MARKDOWN),
     });
     out.push(Entry {
         label: format!("View: {}", crate::csv_view::TITLE),
@@ -1023,6 +1029,7 @@ impl App {
             agent: Default::default(),
             ai_complete: Default::default(),
             markdown: Default::default(),
+            live_markdown: Default::default(),
             table_view: Default::default(),
             screenshot: None,
             cloud,
@@ -2137,6 +2144,17 @@ impl App {
         {
             *clicked = Some(md);
         }
+        let live = crate::live_markdown::CMD_LIVE_MARKDOWN;
+        let mut button = egui::Button::new(check(
+            self.command_checked(live),
+            crate::live_markdown::TITLE,
+        ));
+        if let Some(s) = self.shortcut_text(live) {
+            button = button.shortcut_text(s);
+        }
+        if ui.add(button).clicked() {
+            *clicked = Some(live);
+        }
         let tv = crate::csv_view::CMD_TABLE_VIEW;
         if ui
             .button(check(self.command_checked(tv), crate::csv_view::TITLE))
@@ -2268,6 +2286,7 @@ impl App {
             }
             crate::csv_view::CMD_TABLE_VIEW => self.panels.is_open(crate::panels::Panel::TableView),
             crate::breadcrumbs::CMD_BREADCRUMBS => self.breadcrumbs.show,
+            crate::live_markdown::CMD_LIVE_MARKDOWN => crate::live_markdown::checked(self),
             id if crate::compare::handles(id) => crate::compare::checked(self, id),
             id if crate::image_view::handles(id) => crate::image_view::checked(self, id),
             id if crate::pdf_view::handles(id) => crate::pdf_view::checked(self, id),
@@ -3531,6 +3550,8 @@ impl App {
         settings.prefs.links = crate::prefs::link_style(self, large);
         settings.prefs.no_brace_match = large.is_some_and(|l| !l.brace_match);
         let touch = self.touch;
+        // View > Live Markdown Editing
+        crate::live_markdown::prepare(self, index, doc_tab);
         // enabled state of the context menu's commands, taken
         // before the document is borrowed for editing
         // Plugins > DSpellCheck: the misspelt words around the screen
