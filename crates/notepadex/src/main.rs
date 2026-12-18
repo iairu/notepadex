@@ -55,6 +55,7 @@ mod image_view;
 mod integrations;
 mod lang_prefs;
 mod links;
+mod live_markdown;
 mod local_history;
 mod lsp;
 #[cfg(not(target_arch = "wasm32"))]
