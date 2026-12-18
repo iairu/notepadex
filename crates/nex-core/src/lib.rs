@@ -6,6 +6,7 @@
 //! and `sum_tree` crates of iairu/zedex, the Zed fork), re-exported here as
 //! [`text`] for code that wants its anchors, versions or rope directly.
 
+pub mod age;
 mod document;
 pub mod editorconfig;
 mod encoding;
@@ -15,7 +16,7 @@ mod search;
 mod words;
 pub mod wsl;
 
-pub use document::{Document, Edit, Selection};
+pub use document::{Document, Edit, Encryption, Selection};
 pub use encoding::{
     decode, decode_as, decode_code_page, detect_charset, detect_eol, encode, encode_code_page,
     set_detect_encoding, Encoding, Eol, CHARACTER_SETS,

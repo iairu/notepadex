@@ -208,6 +208,10 @@ impl App {
             crate::agent::run(self, ctx, id);
             return;
         }
+        if crate::encryption::handles(id) {
+            crate::encryption::run(self, ctx, id);
+            return;
+        }
         if crate::local_history::handles(id) {
             crate::local_history::run(self, ctx, id);
             return;

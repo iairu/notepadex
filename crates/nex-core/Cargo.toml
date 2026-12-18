@@ -15,3 +15,21 @@ chardetng = "0.1"
 # The zedex editing core (iairu/zedex, the Zed fork): the SumTree rope and the
 # CRDT text buffer with anchors, transactions and undo history.
 text = { git = "https://github.com/iairu/zedex", rev = "3645a51c55f9d05816bddd4285fdc48415d85659" }
+
+# Password-protected files: the age format (age-encryption.org/v1) with a
+# passphrase (scrypt), written in nex-core so that the web app gets it too
+# and no plain text reaches the disk.
+chacha20poly1305 = { version = "0.11", default-features = false, features = ["alloc"] }
+scrypt = { version = "0.12", default-features = false }
+hkdf = "0.13"
+hmac = "0.13"
+sha2 = "0.11"
+base64 = "0.22"
+getrandom = "0.3"
+
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+getrandom = { version = "0.3", features = ["wasm_js"] }
+
+[dev-dependencies]
+# Checks that files written here open in age / rage and the other way round.
+age = { version = "0.13", default-features = false, features = ["armor"] }
