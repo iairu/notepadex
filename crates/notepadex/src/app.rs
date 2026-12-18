@@ -58,7 +58,8 @@ impl Tab {
 
     pub fn full_name(&self) -> String {
         match &self.doc.path {
-            Some(p) => p.display().to_string(),
+            // the copy of a file on a server: sftp://...
+            Some(p) => crate::sftp::url_of(p).unwrap_or_else(|| p.display().to_string()),
             None => self.untitled.clone(),
         }
     }
@@ -263,6 +264,9 @@ pub struct App {
     pub notes: crate::notes::Notes,
     /// File > Print's dialog on macOS and Linux (crate::print_ui).
     pub print_ui: crate::print_ui::PrintUi,
+    /// File > Open from Server (SFTP) (crate::sftp; desktop only).
+    #[cfg_attr(target_arch = "wasm32", allow(dead_code))]
+    pub sftp: crate::sftp::Sftp,
     /// View > Breadcrumbs (crate::breadcrumbs).
     pub breadcrumbs: crate::breadcrumbs::Breadcrumbs,
     /// Go Back / Go Forward and Add Cursor Above / Below
@@ -663,6 +667,12 @@ pub fn palette_extras() -> Vec<crate::palette::Entry> {
             action: Action::Command(id),
         });
     }
+    for (label, id) in crate::sftp::palette_entries() {
+        out.push(Entry {
+            label,
+            action: Action::Command(id),
+        });
+    }
     for (label, id) in crate::file_finder::palette_entries() {
         out.push(Entry {
             label,
@@ -1034,6 +1044,7 @@ impl App {
             tasks: Default::default(),
             finder: Default::default(),
             notes: Default::default(),
+            sftp: Default::default(),
             formatters: Default::default(),
             cmdline: Default::default(),
             local_history: Default::default(),
@@ -1174,6 +1185,11 @@ impl App {
         if std::env::var_os("NOTEPADEX_DROPBOX_SYNC").is_some() {
             app.cloud.window_open = true;
         }
+        // NOTEPADEX_SFTP=user@host:port: the server browser, connected
+        #[cfg(not(target_arch = "wasm32"))]
+        if let Ok(server) = std::env::var("NOTEPADEX_SFTP") {
+            crate::sftp::dev_open(&mut app, &server);
+        }
         if std::env::var("NOTEPADEX_DEMO_SESSIONS").is_ok() {
             crate::cloud::demo_sessions(&mut app);
         }
@@ -1229,6 +1245,10 @@ impl App {
     }
 
     pub fn open_path(&mut self, path: &std::path::Path) {
+        // sftp://... and copies of remote files that are gone
+        if crate::sftp::intercept_open(self, path) {
+            return;
+        }
         let path = std::fs::canonicalize(path).unwrap_or_else(|_| path.to_path_buf());
         // a file inside WSL: \\wsl.localhost\..., not \\?\UNC\wsl.localhost\...
         let path = nex_core::wsl::normalize(&path);
@@ -1726,6 +1746,8 @@ impl App {
             }
             crate::local_history::saved(self, index);
             crate::editorconfig::saved(self, index);
+            // a copy of a remote file goes to its server
+            crate::sftp::saved(self, index);
         }
         saved
     }
@@ -1810,6 +1832,13 @@ impl App {
                             *clicked = Some(crate::file_finder::CMD_GO_TO_FILE);
                         }
                         crate::file_finder::recent_menu(self, ui, clicked);
+                        // beyond Notepad++: files on a server, over SSH
+                        if ui.button(crate::sftp::OPEN_TITLE).clicked() {
+                            *clicked = Some(crate::sftp::CMD_OPEN);
+                        }
+                        if ui.button(crate::sftp::SAVE_TITLE).clicked() {
+                            *clicked = Some(crate::sftp::CMD_SAVE);
+                        }
                     }
                     if *id == cmd::IDM_LANG_USER {
                         // the languages of userDefineLangs, as Notepad++ lists them
@@ -3799,6 +3828,7 @@ impl App {
         crate::notes::frame(self, &ctx);
         crate::wrap_column::frame(self, &ctx);
         crate::print_ui::frame(self, &ctx);
+        crate::sftp::frame(self, &ctx);
         crate::formatters::frame(self, &ctx);
         crate::cmdline::frame(self, &ctx);
         crate::local_history::show(self, &ctx);

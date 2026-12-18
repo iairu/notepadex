@@ -240,6 +240,10 @@ impl App {
             crate::print_ui::export_pdf(self, ctx);
             return;
         }
+        if crate::sftp::handles(id) {
+            crate::sftp::run(self, ctx, id);
+            return;
+        }
         if crate::file_finder::handles(id) {
             crate::file_finder::run(self, ctx, id);
             return;

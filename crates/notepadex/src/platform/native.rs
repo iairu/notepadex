@@ -199,6 +199,10 @@ impl Launch {
                     let mut next = || args.next().map(|n| n.to_string_lossy().into_owned());
                     launch.cmdline.take(&a, &mut next);
                 }
+                // a file on a server (crate::sftp), as it is
+                Some(a) if a.len() > 7 && a[..7].eq_ignore_ascii_case("sftp://") => {
+                    launch.files.push(std::path::PathBuf::from(a))
+                }
                 _ => launch
                     .files
                     .push(nex_core::wsl::normalize(&nex_session::instance::absolute(
