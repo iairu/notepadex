@@ -199,6 +199,8 @@ pub struct App {
     pub agent: crate::agent::Agent,
     /// View > Markdown Preview (crate::markdown).
     pub markdown: crate::markdown::Preview,
+    /// View > Live Markdown Editing (crate::live_markdown).
+    pub live_markdown: crate::live_markdown::Live,
     next_tab_id: u64,
     pub settings: EditorSettings,
     toolbar: Vec<ToolItem>,
@@ -684,6 +686,10 @@ pub fn palette_extras() -> Vec<crate::palette::Entry> {
         label: format!("View: {}", crate::markdown::TITLE),
         action: Action::Command(crate::markdown::CMD_MARKDOWN_PREVIEW),
     });
+    out.push(Entry {
+        label: format!("View: {}", crate::live_markdown::TITLE),
+        action: Action::Command(crate::live_markdown::CMD_LIVE_MARKDOWN),
+    });
     for (label, id) in crate::image_view::palette_entries() {
         out.push(Entry {
             label,
@@ -1086,6 +1092,7 @@ impl App {
             terminal: Default::default(),
             agent: Default::default(),
             markdown: Default::default(),
+            live_markdown: Default::default(),
             screenshot: None,
             cloud,
             extensions,
@@ -2135,6 +2142,17 @@ impl App {
         {
             *clicked = Some(md);
         }
+        let live = crate::live_markdown::CMD_LIVE_MARKDOWN;
+        let mut button = egui::Button::new(check(
+            self.command_checked(live),
+            crate::live_markdown::TITLE,
+        ));
+        if let Some(s) = self.shortcut_text(live) {
+            button = button.shortcut_text(s);
+        }
+        if ui.add(button).clicked() {
+            *clicked = Some(live);
+        }
         let bc = crate::breadcrumbs::CMD_BREADCRUMBS;
         if ui
             .button(check(self.command_checked(bc), crate::breadcrumbs::TITLE))
@@ -2256,6 +2274,7 @@ impl App {
                 self.panels.is_open(crate::panels::Panel::MarkdownPreview)
             }
             crate::breadcrumbs::CMD_BREADCRUMBS => self.breadcrumbs.show,
+            crate::live_markdown::CMD_LIVE_MARKDOWN => crate::live_markdown::checked(self),
             id if crate::compare::handles(id) => crate::compare::checked(self, id),
             id if crate::image_view::handles(id) => crate::image_view::checked(self, id),
             id if crate::pdf_view::handles(id) => crate::pdf_view::checked(self, id),
@@ -3517,6 +3536,8 @@ impl App {
         settings.prefs.links = crate::prefs::link_style(self, large);
         settings.prefs.no_brace_match = large.is_some_and(|l| !l.brace_match);
         let touch = self.touch;
+        // View > Live Markdown Editing
+        crate::live_markdown::prepare(self, index, doc_tab);
         // enabled state of the context menu's commands, taken
         // before the document is borrowed for editing
         let entries = &self.editor_menu;
