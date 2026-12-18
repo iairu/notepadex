@@ -390,6 +390,9 @@ pub struct EditorSettings {
     pub colors: crate::theme::EditorColors,
     /// The Style Configurator's font: Default Style and Global override.
     pub font_style: crate::editor_font::Style,
+    /// A Markdown document: Tab and Shift+Tab move between the cells of
+    /// its tables (crate::md_table).
+    pub markdown_tables: bool,
 }
 
 /// Columns from the caret to the input method's caret in the text it is
@@ -1301,6 +1304,7 @@ pub fn handle_key(
             view.pairs.clear();
             crate::typing::new_line(doc, s.auto_indent, s.indent_kind, indent);
         }
+        Key::Tab if !ctrl && s.markdown_tables && crate::md_table::tab_key(doc, shift) => {}
         Key::Tab if !ctrl => {
             let multi = doc.line_of(doc.sel.start()) != doc.line_of(doc.sel.end());
             if multi || shift {
@@ -3679,6 +3683,7 @@ mod tests {
             prefs: Default::default(),
             colors: crate::theme::Theme::new(crate::theme::Mode::Light).editor,
             font_style: Default::default(),
+            markdown_tables: false,
         }
     }
 
