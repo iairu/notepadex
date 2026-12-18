@@ -124,6 +124,19 @@ pub const VIEW: &[Setting] = &[
         get: |a| yes_no(a.settings.word_wrap).into(),
         set: |a, v| a.settings.word_wrap = is_true(v),
     },
+    // beyond Notepad++: View > Word Wrap Column
+    Setting {
+        gui_config: "ScintillaPrimaryView",
+        attribute: "wrapColumn",
+        get: |a| a.settings.wrap.column.to_string(),
+        set: |a, v| a.settings.wrap.column = crate::wrap_column::parse_column(v).unwrap_or(0),
+    },
+    Setting {
+        gui_config: "ScintillaPrimaryView",
+        attribute: "wrapColumnRuler",
+        get: |a| yes_no(a.settings.wrap.ruler).into(),
+        set: |a, v| a.settings.wrap.ruler = is_true(v),
+    },
     Setting {
         gui_config: "ScintillaPrimaryView",
         attribute: "whiteSpaceShow",

@@ -646,6 +646,12 @@ pub fn palette_extras() -> Vec<crate::palette::Entry> {
             });
         }
     }
+    for (label, id) in crate::wrap_column::palette_entries() {
+        out.push(Entry {
+            label,
+            action: Action::Command(id),
+        });
+    }
     for (label, id) in crate::file_finder::palette_entries() {
         out.push(Entry {
             label,
@@ -974,6 +980,7 @@ impl App {
                 show_cc: true,
                 indent_guides: true, // on by default in Notepad++
                 word_wrap: false,
+                wrap: Default::default(),
                 wrap_symbol: false,
                 multi_editing: true,
                 column_to_multi: true,
@@ -1747,6 +1754,10 @@ impl App {
                     if ui.add_enabled(enabled, button).clicked() {
                         *clicked = Some(*id);
                     }
+                    if *id == cmd::IDM_VIEW_WRAP {
+                        // beyond Notepad++: the column to wrap at
+                        crate::wrap_column::menu(self, ui, clicked);
+                    }
                     if *id == cmd::IDM_FILE_PRINTNOW {
                         // beyond Notepad++: the document as a PDF file
                         let pdf = crate::print_ui::CMD_EXPORT_PDF;
@@ -2309,6 +2320,7 @@ impl App {
             id if crate::pdf_view::handles(id) => crate::pdf_view::checked(self, id),
             id if crate::formatters::handles(id) => crate::formatters::checked(self, id),
             id if crate::local_history::handles(id) => crate::local_history::checked(self, id),
+            id if crate::wrap_column::handles(id) => crate::wrap_column::checked(self, id),
             id if crate::encryption::handles(id) => crate::encryption::checked(self, id),
             crate::git::CMD_GIT_PANEL => self.panels.is_open(crate::panels::Panel::Git),
             crate::git::CMD_GIT_INLINE_BLAME => !self.git.blame_off,
@@ -3745,6 +3757,7 @@ impl App {
         crate::pdf_view::frame(self);
         crate::tasks::frame(self, &ctx);
         crate::file_finder::frame(self, &ctx);
+        crate::wrap_column::frame(self, &ctx);
         crate::print_ui::frame(self, &ctx);
         crate::formatters::frame(self, &ctx);
         crate::cmdline::frame(self, &ctx);

@@ -110,6 +110,7 @@ mod views;
 mod wiki;
 mod window_prefs;
 mod wrap;
+mod wrap_column;
 mod zed_theme;
 
 #[cfg(not(target_arch = "wasm32"))]
