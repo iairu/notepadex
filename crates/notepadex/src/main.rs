@@ -91,6 +91,7 @@ mod print_win;
 mod resources;
 mod search_ops;
 mod session;
+mod sftp;
 mod shortcuts;
 mod spell;
 mod startup;
@@ -125,6 +126,10 @@ fn main() -> eframe::Result {
         .is_some_and(|a| a == "--mcp-stdio")
     {
         std::process::exit(mcp::bridge::run());
+    }
+    // NotepadEX started by ssh as its SSH_ASKPASS (File > Open from Server)
+    if let Some(code) = sftp::askpass() {
+        std::process::exit(code);
     }
     startup::begin();
     let args: Vec<std::ffi::OsString> = std::env::args_os().skip(1).collect();
