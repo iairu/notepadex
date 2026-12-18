@@ -96,8 +96,10 @@ pub trait Fallback {
     fn font_for(&mut self, c: char) -> Option<FontFile>;
 }
 
-/// No more fonts than those given.
+/// No more fonts than those given (the web app has no system fonts).
+#[cfg(any(test, target_arch = "wasm32"))]
 pub struct NoFallback;
+#[cfg(any(test, target_arch = "wasm32"))]
 impl Fallback for NoFallback {
     fn font_for(&mut self, _: char) -> Option<FontFile> {
         None
