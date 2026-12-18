@@ -25,9 +25,23 @@ miniz_oxide = "0.8"
 md-5 = "0.11"
 sha1 = "0.11"
 sha2 = "0.11"
-image = { version = "0.25", default-features = false, features = ["bmp", "ico", "png"] }
+# JPEG, GIF and WebP too: the pictures of Markdown documents (Markdown
+# Preview), in the web app as well.
+image = { version = "0.25", default-features = false, features = ["bmp", "ico", "png", "jpeg", "gif", "webp"] }
 # View > Markdown Preview (desktop and web app).
 egui_commonmark = { version = "0.27", default-features = false, features = ["pulldown_cmark"] }
+# Markdown Preview: $math$ typeset as KaTeX does, in pure Rust (RaTeX).
+ratex-parser = "0.1.16"
+ratex-layout = "0.1.16"
+ratex-types = "0.1.16"
+ratex-font = "0.1.16"
+ratex-katex-fonts = "0.1.16"
+# Markdown Preview: ```mermaid diagrams, to SVG in pure Rust.
+mermaid-rs-renderer = { version = "0.3.1", default-features = false }
+# Draws the math and the diagrams (SVG, with their text) into textures.
+tiny-skia = "0.12"
+ttf-parser = "0.25"
+resvg = { version = "0.51", default-features = false, features = ["text", "fontdb"] }
 # View > Live Markdown Editing: the inline Markdown of each line.
 pulldown-cmark = { version = "0.13", default-features = false }
 # View > CSV Table View: the grid of a CSV or TSV file.
@@ -66,7 +80,7 @@ tray-icon = { version = "0.28", default-features = false, features = ["ksni"] }
 # Opens links in the default browser (ShellExecute on Windows).
 webbrowser = "1"
 # Icon themes of extensions: their SVG icons.
-resvg = { version = "0.51", default-features = false }
+resvg = { version = "0.51", default-features = false, features = ["text", "fontdb", "system-fonts"] }
 # Preferences > General > Dialog Font: the installed fonts.
 fontique = { version = "0.14", default-features = false, features = ["system", "fontconfig-dlopen"] }
 # View > Terminal: a shell in a pseudo-terminal (ConPTY on Windows) and the
@@ -78,8 +92,8 @@ trash = "5"
 # Folder as Workspace follows files made, renamed and deleted by other
 # programs.
 notify = "8"
-# The image viewer: the formats the desktop build opens besides PNG, BMP
-# and ICO (the web app keeps to those, to stay small).
+# The image viewer: TIFF and TGA, on the desktop only (the web app keeps
+# to the common formats, to stay small).
 image = { version = "0.25", default-features = false, features = ["bmp", "ico", "png", "jpeg", "gif", "webp", "tiff", "tga"] }
 
 # Notepad++ plugins: the plugin DLLs and the window messages they send.
@@ -106,6 +120,7 @@ wasm-bindgen-futures = "0.4"
 js-sys = "0.3"
 web-sys = { version = "0.3", features = [
     "Document", "Element", "Event", "EventTarget", "HtmlCanvasElement", "Navigator", "Window",
+    "Response",
 ] }
 
 [features]
