@@ -245,6 +245,10 @@ impl App {
             crate::navigation::run(self, ctx, id);
             return;
         }
+        if crate::keymap::handles(id) {
+            crate::keymap::run(self, ctx, id);
+            return;
+        }
         if crate::breadcrumbs::handles(id) {
             self.breadcrumbs.show = !self.breadcrumbs.show;
             return;

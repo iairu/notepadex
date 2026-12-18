@@ -109,6 +109,9 @@ pub struct ViewState {
     pub conflicts: Option<std::sync::Arc<Vec<crate::git::conflicts::Conflict>>>,
     /// The action of a conflict that was clicked (crate::git applies it).
     pub conflict_clicked: Option<(usize, crate::git::conflicts::Resolve)>,
+    /// Vim mode's Normal and Visual modes: a block caret on the
+    /// character (crate::vim, set every frame).
+    pub vim_block: bool,
 }
 
 /// Mark styles from this one up are a plugin's indicators (style
@@ -2690,7 +2693,8 @@ fn show_editor(
             // every caret, the main one included; in a column selection
             // they stand in its column, past short lines too
             // (row, column, and the character a block caret covers)
-            let block = matches!(pf.caret, CaretShape::Block | CaretShape::BlockAfter);
+            let block =
+                view.vim_block || matches!(pf.caret, CaretShape::Block | CaretShape::BlockAfter);
             let virtual_n = virtual_cols(doc, view);
             let carets: Vec<(usize, usize, Option<usize>)> = match view.rect {
                 Some(r) => r
@@ -2710,8 +2714,9 @@ fn show_editor(
                         // "Block" covers the last selected character when
                         // the selection ends at the caret, "Block After"
                         // the one after it
-                        let inside =
-                            pf.caret == CaretShape::Block && !s.is_empty() && s.caret > s.anchor;
+                        let inside = (view.vim_block || pf.caret == CaretShape::Block)
+                            && !s.is_empty()
+                            && s.caret > s.anchor;
                         let pos = if inside { s.caret - 1 } else { s.caret };
                         let (row, col) = lay.locate(doc, pos, tab);
                         // the main caret may stand in virtual space

@@ -489,7 +489,7 @@ pub fn active_tab_width(app: &App) -> usize {
     active_indent_and_tab(app).1
 }
 
-fn active_indent_and_tab(app: &App) -> (Indent, usize) {
+pub fn active_indent_and_tab(app: &App) -> (Indent, usize) {
     if app.tabs.is_empty() {
         let i = default_indent(app.dialogs.preference_page("Indentation"));
         return (i, i.size);

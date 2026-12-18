@@ -253,6 +253,9 @@ pub struct App {
     /// Go Back / Go Forward and Add Cursor Above / Below
     /// (crate::navigation).
     pub nav: crate::navigation::History,
+    /// Vim mode (Preferences > Keymap): the engine and the tab it is on.
+    pub vim: crate::vim::Vim,
+    pub vim_tab: Option<u64>,
     pub macros: crate::macros::Macros,
     pub panels: crate::panels::Panels,
     /// View > Synchronize Vertical / Horizontal Scrolling.
@@ -728,6 +731,12 @@ pub fn palette_extras() -> Vec<crate::palette::Entry> {
             action: Action::Command(id),
         });
     }
+    for (label, id) in crate::keymap::palette_entries() {
+        out.push(Entry {
+            label,
+            action: Action::Command(id),
+        });
+    }
     for (label, id) in crate::navigation::palette_entries() {
         out.push(Entry {
             label,
@@ -1051,6 +1060,8 @@ impl App {
             palette,
             breadcrumbs: Default::default(),
             nav: Default::default(),
+            vim: crate::vim::Vim::new(),
+            vim_tab: None,
             compares: Default::default(),
             images: Default::default(),
             pdfs: Default::default(),
@@ -2785,6 +2796,7 @@ impl App {
             None => crate::lsp::status_text(self),
         };
         let tab_width = crate::lang_prefs::active_tab_width(self);
+        let vim_status = crate::vim::status_text(self);
         let overtype = self.tab().view.overtype;
         let column = self.tab().view.rect.is_some();
         let doc = &self.tab().doc;
@@ -2830,6 +2842,11 @@ impl App {
                 sel_lines
             );
         }
+        // Vim mode: its mode or command line before the language
+        let language = match vim_status {
+            Some(v) => format!("{v}    {language}"),
+            None => language,
+        };
         let mut fields = [
             (if overtype { "OVR" } else { "INS" }.to_string(), 30.0),
             (doc.encoding.display_name().to_string(), 120.0),
@@ -3039,9 +3056,12 @@ impl App {
         crate::find_ops::finder_keys(self, &ctx);
         // the terminal keeps the keys for its shell
         if !modal_open && !self.palette.open && !crate::terminal::has_focus(&ctx) {
+            // Vim mode takes the keys it uses before the shortcuts do
+            crate::vim::frame(self, &ctx, &mut commands);
             // keys given to Scintilla commands in the Shortcut Mapper
             let keys = &self.scintilla_keys;
-            commands.extend(ctx.input_mut(|i| keys.translate(&mut i.events)));
+            let taken = &self.shortcuts;
+            commands.extend(ctx.input_mut(|i| keys.translate(&mut i.events, taken)));
             for (shortcut, id) in &self.shortcuts {
                 if ctx.input_mut(|i| consume_shortcut(i, shortcut)) {
                     commands.push(*id);

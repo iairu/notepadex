@@ -359,8 +359,13 @@ impl ScintillaKeys {
 
     /// Rewrites the key presses of this frame: a key given to a Scintilla
     /// command becomes the command's default key, which the editor knows;
-    /// a default key taken away from its command does nothing.
-    pub fn translate(&self, events: &mut Vec<egui::Event>) -> Vec<i32> {
+    /// a default key taken away from its command does nothing, unless a
+    /// menu command has it now (`taken`: the menu shortcuts).
+    pub fn translate(
+        &self,
+        events: &mut Vec<egui::Event>,
+        taken: &[(KeyboardShortcut, i32)],
+    ) -> Vec<i32> {
         let mut commands = Vec::new();
         if self.changed.is_empty() {
             return commands;
@@ -369,7 +374,7 @@ impl ScintillaKeys {
         for (&i, keys) in &self.changed {
             let defaults = scintilla_defaults(i);
             for d in &defaults {
-                if !keys.contains(d) {
+                if !keys.contains(d) && !taken.iter().any(|(s, _)| s == d) {
                     map.push((*d, Target::Nothing));
                 }
             }
