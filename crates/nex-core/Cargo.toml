@@ -7,6 +7,10 @@ license.workspace = true
 
 [dependencies]
 encoding_rs = "0.8"
+# Guesses the legacy character set of files that are not UTF-8 or UTF-16
+# (Cyrillic, Central European, Shift-JIS, GBK...). Pure Rust, so it works
+# the same on every desktop platform and in the web build.
+chardetng = "0.1"
 
 # The zedex editing core (iairu/zedex, the Zed fork): the SumTree rope and the
 # CRDT text buffer with anchors, transactions and undo history.

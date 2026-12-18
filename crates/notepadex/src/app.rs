@@ -199,6 +199,8 @@ pub struct App {
     pub agent: crate::agent::Agent,
     /// View > Markdown Preview (crate::markdown).
     pub markdown: crate::markdown::Preview,
+    /// View > CSV Table View (crate::csv_view).
+    pub table_view: crate::csv_view::TableView,
     next_tab_id: u64,
     pub settings: EditorSettings,
     toolbar: Vec<ToolItem>,
@@ -687,6 +689,16 @@ pub fn palette_extras() -> Vec<crate::palette::Entry> {
         label: format!("View: {}", crate::markdown::TITLE),
         action: Action::Command(crate::markdown::CMD_MARKDOWN_PREVIEW),
     });
+    out.push(Entry {
+        label: format!("View: {}", crate::csv_view::TITLE),
+        action: Action::Command(crate::csv_view::CMD_TABLE_VIEW),
+    });
+    for (label, id) in crate::md_table::palette_entries() {
+        out.push(Entry {
+            label,
+            action: Action::Command(id),
+        });
+    }
     for (label, id) in crate::image_view::palette_entries() {
         out.push(Entry {
             label,
@@ -1041,6 +1053,7 @@ impl App {
                 prefs: Default::default(),
                 colors: theme.editor,
                 font_style: Default::default(),
+                markdown_tables: false,
             },
             toolbar,
             toolbar_style,
@@ -1096,6 +1109,7 @@ impl App {
             terminal: Default::default(),
             agent: Default::default(),
             markdown: Default::default(),
+            table_view: Default::default(),
             screenshot: None,
             cloud,
             extensions,
@@ -1924,6 +1938,25 @@ impl App {
                                 }
                             });
                         }
+                        if edit_menu {
+                            // Beyond Notepad++: Markdown table tools
+                            ui.separator();
+                            ui.menu_button(crate::md_table::SUBMENU, |ui| {
+                                for (title, id) in crate::md_table::MENU {
+                                    if *id == 0 {
+                                        ui.separator();
+                                        continue;
+                                    }
+                                    let mut button = egui::Button::new(*title);
+                                    if let Some(s) = self.shortcut_text.get(id) {
+                                        button = button.shortcut_text(s.as_str());
+                                    }
+                                    if ui.add(button).clicked() {
+                                        *clicked = Some(*id);
+                                    }
+                                }
+                            });
+                        }
                         if edit_menu && !crate::platform::IS_WEB {
                             // Beyond Notepad++: Zed's inline assistant and
                             // formatters
@@ -2170,6 +2203,14 @@ impl App {
         {
             *clicked = Some(md);
         }
+        let tv = crate::csv_view::CMD_TABLE_VIEW;
+        if ui
+            .button(check(self.command_checked(tv), crate::csv_view::TITLE))
+            .on_hover_text("Show a CSV or TSV file as a table with sortable columns")
+            .clicked()
+        {
+            *clicked = Some(tv);
+        }
         let bc = crate::breadcrumbs::CMD_BREADCRUMBS;
         if ui
             .button(check(self.command_checked(bc), crate::breadcrumbs::TITLE))
@@ -2290,6 +2331,7 @@ impl App {
             crate::markdown::CMD_MARKDOWN_PREVIEW => {
                 self.panels.is_open(crate::panels::Panel::MarkdownPreview)
             }
+            crate::csv_view::CMD_TABLE_VIEW => self.panels.is_open(crate::panels::Panel::TableView),
             crate::breadcrumbs::CMD_BREADCRUMBS => self.breadcrumbs.show,
             id if crate::compare::handles(id) => crate::compare::checked(self, id),
             id if crate::image_view::handles(id) => crate::image_view::checked(self, id),

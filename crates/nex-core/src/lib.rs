@@ -18,8 +18,8 @@ pub mod wsl;
 
 pub use document::{Document, Edit, Encryption, Selection};
 pub use encoding::{
-    decode, decode_as, decode_code_page, detect_eol, encode, encode_code_page, set_detect_encoding,
-    Encoding, Eol, CHARACTER_SETS,
+    decode, decode_as, decode_code_page, detect_charset, detect_eol, encode, encode_code_page,
+    set_detect_encoding, Encoding, Eol, CHARACTER_SETS,
 };
 pub use lang::{LangType, Language};
 pub use search::{find, SearchOptions};
