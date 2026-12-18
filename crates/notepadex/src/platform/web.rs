@@ -40,6 +40,8 @@ extern "C" {
     fn read_clipboard_type(mime: &str, deliver: &JsValue);
     #[wasm_bindgen(js_name = guardUnload)]
     fn guard_unload(dirty: &JsValue);
+    #[wasm_bindgen(js_name = fetchFont)]
+    fn fetch_font(url: &str, deliver: &JsValue);
 }
 
 thread_local! {
@@ -49,6 +51,42 @@ thread_local! {
     static CALLBACKS: RefCell<Vec<JsValue>> = const { RefCell::new(Vec::new()) };
     /// Unsaved work that is not in the browser's storage (yet).
     static AT_RISK: Cell<bool> = const { Cell::new(false) };
+    /// The script fonts asked for (crate::script_fonts), and those that
+    /// have arrived, waiting to be added on the next frame.
+    static FONTS_ASKED: RefCell<Vec<&'static str>> = const { RefCell::new(Vec::new()) };
+    static FONTS_READY: RefCell<Vec<(&'static str, Vec<u8>)>> = const { RefCell::new(Vec::new()) };
+    static REPAINT: RefCell<Option<egui::Context>> = const { RefCell::new(None) };
+}
+
+/// Fetches the font of the script of `c` the first time a character of it
+/// is drawn that no font has: it arrives in [`poll`].
+fn ask_script_font(c: char) {
+    let Some(file) = crate::script_fonts::file_for(c) else {
+        return;
+    };
+    let asked = FONTS_ASKED.with(|a| {
+        let mut a = a.borrow_mut();
+        let new = !a.contains(&file);
+        if new {
+            a.push(file);
+        }
+        new
+    });
+    if !asked {
+        return;
+    }
+    let deliver = Closure::once_into_js(move |bytes: Option<Vec<u8>>| {
+        let Some(bytes) = bytes else {
+            return;
+        };
+        FONTS_READY.with(|r| r.borrow_mut().push((file, bytes)));
+        REPAINT.with(|c| {
+            if let Some(ctx) = c.borrow().as_ref() {
+                ctx.request_repaint();
+            }
+        });
+    });
+    fetch_font(&format!("fonts/{file}"), &deliver);
 }
 
 /// File > Open: shows the browser's file picker. The files arrive in
@@ -185,12 +223,27 @@ pub fn startup(app: &mut App, ctx: &egui::Context, _launch: &Launch) {
         ];
     });
     app.touch = is_touch_device();
+    // Arabic, Hebrew and the Indic scripts: the browser draws a glyph at a
+    // time and never joins them, so their fonts come from the site
+    REPAINT.with(|c| *c.borrow_mut() = Some(ctx.clone()));
+    ctx.add_font_provider(std::sync::Arc::new(
+        |request: &egui::FallbackRequest<'_>| {
+            if let Some(c) = request.cluster.chars().next() {
+                ask_script_font(c);
+            }
+            None
+        },
+    ));
     session::restore(app);
 }
 
 /// Called once per frame: opens the files the picker has read and stores the
 /// session when it changed.
 pub fn poll(app: &mut App, ctx: &egui::Context) {
+    let fonts = FONTS_READY.with(|r| std::mem::take(&mut *r.borrow_mut()));
+    for (file, bytes) in fonts {
+        crate::script_fonts::loaded(ctx, file, bytes);
+    }
     let opened = OPENED.with(|o| std::mem::take(&mut *o.borrow_mut()));
     for (name, bytes) in opened {
         app.open_bytes(&name, &bytes);

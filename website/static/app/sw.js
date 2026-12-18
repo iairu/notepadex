@@ -45,6 +45,23 @@ self.addEventListener("fetch", (event) => {
     );
     return;
   }
+  // The fonts of Arabic, Hebrew and the Indic scripts are fetched when a
+  // document needs them, and kept from then on.
+  if (url.pathname.includes("/fonts/")) {
+    event.respondWith(
+      caches.open(CACHE).then((cache) =>
+        cache.match(request).then(
+          (hit) =>
+            hit ||
+            fetch(request).then((response) => {
+              if (response.ok) cache.put(request, response.clone());
+              return response;
+            }),
+        ),
+      ),
+    );
+    return;
+  }
   // Everything else is stamped with its build, so a stored copy is right.
   event.respondWith(
     caches.match(request, { cacheName: CACHE }).then((hit) => hit || fetch(request)),

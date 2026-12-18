@@ -3278,6 +3278,8 @@ impl App {
             );
         }
         self.editor_font.add_to(&mut defs);
+        // the web app's fonts of Arabic, Hebrew and the Indic scripts
+        crate::script_fonts::add_to(&mut defs);
         defs
     }
 

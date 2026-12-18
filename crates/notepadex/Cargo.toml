@@ -33,6 +33,9 @@ hayro = "0.10"
 similar = { version = "2", default-features = false, features = ["text"] }
 # Display width of characters: East Asian wide text takes two columns.
 unicode-width = "0.2"
+# Edit > Text Direction and mixed Arabic, Hebrew and Latin lines: the
+# Unicode Bidirectional Algorithm (UAX #9) orders each row for display.
+unicode-bidi = "0.3"
 
 # The desktop build: native file dialogs.
 [target.'cfg(not(target_arch = "wasm32"))'.dependencies]
