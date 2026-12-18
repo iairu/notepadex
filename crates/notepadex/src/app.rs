@@ -197,8 +197,12 @@ pub struct App {
     pub terminal: crate::terminal::Terminal,
     /// View > Agent Panel and Edit > Inline Assist (crate::agent).
     pub agent: crate::agent::Agent,
+    /// Edit > AI Completion: Ollama completions as you type.
+    pub ai_complete: crate::ai_complete::AiComplete,
     /// View > Markdown Preview (crate::markdown).
     pub markdown: crate::markdown::Preview,
+    /// View > CSV Table View (crate::csv_view).
+    pub table_view: crate::csv_view::TableView,
     next_tab_id: u64,
     pub settings: EditorSettings,
     toolbar: Vec<ToolItem>,
@@ -240,6 +244,9 @@ pub struct App {
     pub pdfs: crate::pdf_view::Pdfs,
     /// File > Local History (crate::local_history).
     pub local_history: crate::local_history::LocalHistory,
+    /// File > Password Protection and the password of encrypted files
+    /// being opened (crate::encryption).
+    pub encryption: crate::encryption::State,
     /// What the command line's switches leave for the run (crate::cmdline).
     pub cmdline: crate::cmdline::State,
     /// Edit > Format Document (crate::formatters).
@@ -684,6 +691,16 @@ pub fn palette_extras() -> Vec<crate::palette::Entry> {
         label: format!("View: {}", crate::markdown::TITLE),
         action: Action::Command(crate::markdown::CMD_MARKDOWN_PREVIEW),
     });
+    out.push(Entry {
+        label: format!("View: {}", crate::csv_view::TITLE),
+        action: Action::Command(crate::csv_view::CMD_TABLE_VIEW),
+    });
+    for (label, id) in crate::md_table::palette_entries() {
+        out.push(Entry {
+            label,
+            action: Action::Command(id),
+        });
+    }
     for (label, id) in crate::image_view::palette_entries() {
         out.push(Entry {
             label,
@@ -691,6 +708,12 @@ pub fn palette_extras() -> Vec<crate::palette::Entry> {
         });
     }
     for (label, id) in crate::pdf_view::palette_entries() {
+        out.push(Entry {
+            label,
+            action: Action::Command(id),
+        });
+    }
+    for (label, id) in crate::encryption::palette_entries() {
         out.push(Entry {
             label,
             action: Action::Command(id),
@@ -738,6 +761,12 @@ pub fn palette_extras() -> Vec<crate::palette::Entry> {
         label: format!("View: {}", crate::breadcrumbs::TITLE),
         action: Action::Command(crate::breadcrumbs::CMD_BREADCRUMBS),
     });
+    for (label, id) in crate::ai_complete::palette_entries() {
+        out.push(Entry {
+            label,
+            action: Action::Command(id),
+        });
+    }
     if !crate::platform::IS_WEB {
         for (label, id) in crate::git::palette_entries()
             .chain(crate::terminal::palette_entries())
@@ -972,7 +1001,9 @@ impl App {
         crate::startup::mark("shortcuts");
         let mut command_titles = HashMap::new();
         collect_titles(&resources::menu("IDR_M30_MENU").items, &mut command_titles);
-        for (title, id) in crate::agent::palette_entries() {
+        for (title, id) in
+            crate::agent::palette_entries().chain(crate::ai_complete::palette_entries())
+        {
             command_titles.insert(id, title);
         }
         command_titles.insert(
@@ -1032,6 +1063,7 @@ impl App {
                 prefs: Default::default(),
                 colors: theme.editor,
                 font_style: Default::default(),
+                markdown_tables: false,
             },
             toolbar,
             toolbar_style,
@@ -1059,6 +1091,7 @@ impl App {
             formatters: Default::default(),
             cmdline: Default::default(),
             local_history: Default::default(),
+            encryption: Default::default(),
             macros: Default::default(),
             panels: Default::default(),
             sync_scroll: (false, false),
@@ -1085,7 +1118,9 @@ impl App {
             git: Default::default(),
             terminal: Default::default(),
             agent: Default::default(),
+            ai_complete: Default::default(),
             markdown: Default::default(),
+            table_view: Default::default(),
             screenshot: None,
             cloud,
             extensions,
@@ -1274,6 +1309,11 @@ impl App {
             }
             None => {}
         }
+        // a password-protected file asks for its password first
+        #[cfg(not(target_arch = "wasm32"))]
+        if crate::encryption::intercept_path(self, &path) {
+            return;
+        }
         match crate::editorconfig::load(self, &path) {
             Ok(mut doc) => {
                 // EditorConfig's charset wins over Preferences > New Document
@@ -1297,12 +1337,15 @@ impl App {
     /// is the file name; there is no directory.
     #[cfg_attr(not(target_arch = "wasm32"), allow(dead_code))]
     pub fn open_bytes(&mut self, name: &str, bytes: &[u8]) {
+        if crate::encryption::intercept_bytes(self, name, bytes) {
+            return;
+        }
         let mut doc = Document::from_bytes(bytes);
         doc.path = Some(PathBuf::from(name));
         self.push_opened(doc);
     }
 
-    fn push_opened(&mut self, doc: Document) {
+    pub(crate) fn push_opened(&mut self, doc: Document) {
         // An untouched "new 1" is replaced by the first opened file.
         if self.tabs.len() == 1
             && self.tabs[0].doc.path.is_none()
@@ -1863,6 +1906,23 @@ impl App {
                                 *clicked = Some(crate::cloud::CMD_CLOUD_SESSIONS);
                             }
                         }
+                        if file_menu {
+                            // Beyond Notepad++: password-protected files
+                            ui.separator();
+                            ui.menu_button(crate::encryption::MENU_TITLE, |ui| {
+                                for (title, id) in crate::encryption::menu_items() {
+                                    let title = if self.command_checked(id) {
+                                        format!("✔ {title}")
+                                    } else {
+                                        title.to_string()
+                                    };
+                                    let on = crate::encryption::enabled(self, id);
+                                    if ui.add_enabled(on, egui::Button::new(title)).clicked() {
+                                        *clicked = Some(id);
+                                    }
+                                }
+                            });
+                        }
                         if file_menu && !crate::platform::IS_WEB {
                             // Beyond Notepad++: VS Code's local history
                             ui.separator();
@@ -1888,6 +1948,28 @@ impl App {
                                     }
                                 }
                             });
+                        }
+                        if edit_menu {
+                            // Beyond Notepad++: Markdown table tools
+                            ui.separator();
+                            ui.menu_button(crate::md_table::SUBMENU, |ui| {
+                                for (title, id) in crate::md_table::MENU {
+                                    if *id == 0 {
+                                        ui.separator();
+                                        continue;
+                                    }
+                                    let mut button = egui::Button::new(*title);
+                                    if let Some(s) = self.shortcut_text.get(id) {
+                                        button = button.shortcut_text(s.as_str());
+                                    }
+                                    if ui.add(button).clicked() {
+                                        *clicked = Some(*id);
+                                    }
+                                }
+                            });
+                            // Beyond Notepad++: Ollama completions as you type
+                            ui.separator();
+                            crate::ai_complete::edit_menu(self, ui, clicked);
                         }
                         if edit_menu && !crate::platform::IS_WEB {
                             // Beyond Notepad++: Zed's inline assistant and
@@ -2135,6 +2217,14 @@ impl App {
         {
             *clicked = Some(md);
         }
+        let tv = crate::csv_view::CMD_TABLE_VIEW;
+        if ui
+            .button(check(self.command_checked(tv), crate::csv_view::TITLE))
+            .on_hover_text("Show a CSV or TSV file as a table with sortable columns")
+            .clicked()
+        {
+            *clicked = Some(tv);
+        }
         let bc = crate::breadcrumbs::CMD_BREADCRUMBS;
         if ui
             .button(check(self.command_checked(bc), crate::breadcrumbs::TITLE))
@@ -2255,17 +2345,20 @@ impl App {
             crate::markdown::CMD_MARKDOWN_PREVIEW => {
                 self.panels.is_open(crate::panels::Panel::MarkdownPreview)
             }
+            crate::csv_view::CMD_TABLE_VIEW => self.panels.is_open(crate::panels::Panel::TableView),
             crate::breadcrumbs::CMD_BREADCRUMBS => self.breadcrumbs.show,
             id if crate::compare::handles(id) => crate::compare::checked(self, id),
             id if crate::image_view::handles(id) => crate::image_view::checked(self, id),
             id if crate::pdf_view::handles(id) => crate::pdf_view::checked(self, id),
             id if crate::formatters::handles(id) => crate::formatters::checked(self, id),
             id if crate::local_history::handles(id) => crate::local_history::checked(self, id),
+            id if crate::encryption::handles(id) => crate::encryption::checked(self, id),
             crate::git::CMD_GIT_PANEL => self.panels.is_open(crate::panels::Panel::Git),
             crate::git::CMD_GIT_INLINE_BLAME => !self.git.blame_off,
             crate::syntax::CMD_TOGGLE => self.syntax.enabled,
             crate::terminal::CMD_TERMINAL => self.terminal.open,
             crate::agent::CMD_AGENT_PANEL => self.agent.open,
+            id if crate::ai_complete::handles(id) => crate::ai_complete::checked(self, id),
             cmd::IDM_VIEW_TAB_SPACE => s.show_whitespace && !s.show_eol,
             cmd::IDM_VIEW_EOL => s.show_eol && !s.show_whitespace,
             cmd::IDM_VIEW_ALL_CHARACTERS => s.show_whitespace && s.show_eol && s.show_npc,
@@ -3666,6 +3759,7 @@ impl App {
         crate::editing_prefs::frame(self, &ctx);
         crate::tool_panels::watch_clipboard(self, &ctx);
         crate::autocomplete::frame(self);
+        crate::ai_complete::frame(self, &ctx);
         crate::lang_prefs::frame(self);
         crate::find_ops::frame(self, &ctx);
         crate::netpath::frame(self, &ctx);
@@ -3679,6 +3773,7 @@ impl App {
         crate::formatters::frame(self, &ctx);
         crate::cmdline::frame(self, &ctx);
         crate::local_history::show(self, &ctx);
+        crate::encryption::show(self, &ctx);
         crate::lsp::frame(self, &ctx);
         crate::edit_ops::frame(self, &ctx);
         crate::file_ops::show(self, &ctx);

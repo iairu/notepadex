@@ -545,6 +545,15 @@ pub fn poll(app: &mut App, ctx: &egui::Context) {
 fn report_tabs(app: &App, cloud: &mut Cloud, now: f64) -> bool {
     let mut dirty = false;
     for tab in &app.tabs {
+        // Password-protected documents stay off the cloud: their text
+        // would leave this device unencrypted (crate::encryption).
+        if tab.doc.is_encrypted() {
+            if let Some(tracked) = cloud.tracked.remove(&tab.id) {
+                cloud.close_doc(tracked.doc);
+                dirty = true;
+            }
+            continue;
+        }
         let state = key(&tab.doc);
         let Some(tracked) = cloud.tracked.get_mut(&tab.id) else {
             if blank(tab) || cloud.detached.get(&tab.id) == Some(&state) {
@@ -841,6 +850,9 @@ pub fn flush(app: &mut App) {
     let Some(host) = &cloud.host else { return };
     let mut changed = false;
     for tab in &app.tabs {
+        if tab.doc.is_encrypted() {
+            continue;
+        }
         if let Some(tracked) = cloud.tracked.get_mut(&tab.id) {
             if key(&tab.doc) != tracked.sent {
                 tracked.sent = key(&tab.doc);

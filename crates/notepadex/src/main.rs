@@ -10,6 +10,7 @@ mod agent;
 #[cfg(target_arch = "wasm32")]
 #[path = "agent/web.rs"]
 mod agent;
+mod ai_complete;
 mod app;
 mod autocomplete;
 mod breadcrumbs;
@@ -21,6 +22,7 @@ mod commands;
 mod compare;
 mod config;
 mod context_menu;
+mod csv_view;
 mod debugger;
 mod dialog;
 mod dialog_ops;
@@ -31,6 +33,7 @@ mod editing_prefs;
 mod editor;
 mod editor_font;
 mod editorconfig;
+mod encryption;
 #[cfg(not(target_arch = "wasm32"))]
 mod ext_host;
 mod ext_tools;
@@ -63,6 +66,7 @@ mod mcp;
 mod md_images;
 mod md_math;
 mod md_mermaid;
+mod md_table;
 mod multiwindow;
 mod native_lang;
 mod navigation;

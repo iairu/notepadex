@@ -57,8 +57,51 @@ struct StepSel {
     after: Selection,
 }
 
+/// The password of a password-protected document (an age file), see
+/// [`Document::set_password`]. The text is encrypted with it whenever the
+/// document is written, so its plain text never reaches the disk.
+#[derive(Clone, PartialEq, Eq)]
+pub struct Encryption {
+    password: String,
+    /// Written ASCII-armored (`age -a`), as the file was when opened.
+    pub armor: bool,
+}
+
+impl Encryption {
+    pub fn new(password: impl Into<String>, armor: bool) -> Self {
+        Encryption {
+            password: password.into(),
+            armor,
+        }
+    }
+
+    pub fn password(&self) -> &str {
+        &self.password
+    }
+}
+
+impl Drop for Encryption {
+    /// Overwrites the password, so it does not linger in freed memory.
+    fn drop(&mut self) {
+        // SAFETY: zero bytes are valid UTF-8
+        for b in unsafe { self.password.as_bytes_mut() } {
+            unsafe { std::ptr::write_volatile(b, 0) };
+        }
+    }
+}
+
+impl std::fmt::Debug for Encryption {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("Encryption")
+            .field("armor", &self.armor)
+            .finish_non_exhaustive()
+    }
+}
+
 pub struct Document {
     buffer: Buffer,
+    /// Set for a password-protected document: see [`Encryption`].
+    encryption: Option<Encryption>,
     /// The file's line breaks are lone CRs, held as LFs in the buffer.
     cr_breaks: bool,
     pub path: Option<PathBuf>,
@@ -113,6 +156,7 @@ impl Clone for Document {
         doc.eol = self.eol;
         doc.sel = self.sel;
         doc.revision = self.revision;
+        doc.encryption = self.encryption.clone();
         if self.is_dirty() {
             doc.saved_top = None;
         }
@@ -193,6 +237,7 @@ impl Document {
             open_groups: 0,
             group: None,
             revision: 0,
+            encryption: None,
             bookmarks: Vec::new(),
             marks: Vec::new(),
             changes: Vec::new(),
@@ -227,8 +272,17 @@ impl Document {
         doc
     }
 
+    /// Opens a file. An encrypted file (see [`crate::age`]) needs its
+    /// password: this fails with [`io::ErrorKind::PermissionDenied`], and
+    /// [`Document::from_encrypted`] opens it.
     pub fn load(path: &Path) -> io::Result<Self> {
         let bytes = std::fs::read(path)?;
+        if crate::age::is_encrypted(&bytes) {
+            return Err(io::Error::new(
+                io::ErrorKind::PermissionDenied,
+                "the file is protected with a password",
+            ));
+        }
         let mut doc = Document::from_bytes(&bytes);
         doc.path = Some(path.to_path_buf());
         Ok(doc)
@@ -254,12 +308,52 @@ impl Document {
 
     /// Writes a copy without changing the document's path or dirty state.
     pub fn write_to(&self, path: &Path) -> io::Result<()> {
-        std::fs::write(path, self.to_bytes())
+        std::fs::write(path, self.file_bytes()?)
     }
 
-    /// The document as the bytes of its file, in its encoding.
+    /// The text as bytes in the document's encoding, never encrypted: for
+    /// work in memory (hashes, comparisons). Write files with
+    /// [`Document::file_bytes`].
     pub fn to_bytes(&self) -> Vec<u8> {
         encode(&self.text(), self.encoding)
+    }
+
+    /// What goes into the document's file: [`Document::to_bytes`], or for a
+    /// password-protected document those bytes encrypted as an age file.
+    pub fn file_bytes(&self) -> io::Result<Vec<u8>> {
+        let plain = self.to_bytes();
+        match &self.encryption {
+            Some(e) => Ok(crate::age::encrypt(&plain, &e.password, e.armor)?),
+            None => Ok(plain),
+        }
+    }
+
+    /// A document from the decrypted content of an age file, protected with
+    /// the password it was opened with.
+    pub fn from_encrypted(file: &[u8], password: &str) -> Result<Self, crate::age::Error> {
+        let plain = crate::age::decrypt(file, password)?;
+        let mut doc = Document::from_bytes(&plain);
+        doc.encryption = Some(Encryption::new(password, crate::age::is_armored(file)));
+        Ok(doc)
+    }
+
+    /// The password protection, if any.
+    pub fn encryption(&self) -> Option<&Encryption> {
+        self.encryption.as_ref()
+    }
+
+    pub fn is_encrypted(&self) -> bool {
+        self.encryption.is_some()
+    }
+
+    /// Protects the document with a password (or removes the protection
+    /// with `None`). The file changes at the next save, so the document is
+    /// marked as modified.
+    pub fn set_encryption(&mut self, encryption: Option<Encryption>) {
+        if self.encryption != encryption {
+            self.encryption = encryption;
+            self.mark_dirty();
+        }
     }
 
     /// Records that the content was stored as `path` by the caller. For
@@ -1606,6 +1700,39 @@ impl Document {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn password_protected_files_are_never_plain_on_disk() {
+        let dir = std::env::temp_dir().join(format!("nex-age-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let path = dir.join("notes.txt");
+        let mut d = Document::from_bytes("top secret ünïcode\n".as_bytes());
+        assert!(!d.is_dirty());
+        d.set_encryption(Some(Encryption::new("pw", false)));
+        assert!(d.is_dirty() && d.is_encrypted());
+        d.save_as(&path).unwrap();
+        let on_disk = std::fs::read(&path).unwrap();
+        assert!(crate::age::is_encrypted(&on_disk));
+        assert!(!on_disk.windows(6).any(|w| w == b"secret"));
+        // in memory the bytes stay plain
+        assert_eq!(d.to_bytes(), "top secret ünïcode\n".as_bytes());
+        // it needs its password to open
+        let err = Document::load(&path).unwrap_err();
+        assert_eq!(err.kind(), io::ErrorKind::PermissionDenied);
+        assert!(Document::from_encrypted(&on_disk, "nope").is_err());
+        let back = Document::from_encrypted(&on_disk, "pw").unwrap();
+        assert_eq!(back.text(), "top secret ünïcode\n");
+        assert!(back.is_encrypted() && !back.encryption().unwrap().armor);
+        // removing the password writes plain text again
+        let mut back = back;
+        back.set_encryption(None);
+        back.save_as(&path).unwrap();
+        assert_eq!(
+            std::fs::read(&path).unwrap(),
+            "top secret ünïcode\n".as_bytes()
+        );
+        let _ = std::fs::remove_dir_all(&dir);
+    }
     use crate::SearchOptions;
 
     #[test]

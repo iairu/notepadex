@@ -389,7 +389,13 @@ pub fn closing(app: &mut App, asked: bool) -> bool {
         // without the snapshot (Preferences > Backup) unsaved documents are
         // asked about
         let stored = crate::session::write(app, true);
-        return stored && crate::file_prefs::snapshot_mode(app);
+        // the session never keeps the text of a password-protected
+        // document, so its unsaved changes are asked about
+        let protected = app
+            .tabs
+            .iter()
+            .any(|t| t.doc.is_encrypted() && t.doc.is_dirty());
+        return stored && crate::file_prefs::snapshot_mode(app) && !protected;
     }
     if !asked && app.tabs.iter().any(|t| t.doc.is_dirty()) {
         return false;
