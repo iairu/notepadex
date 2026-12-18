@@ -3162,6 +3162,8 @@ impl App {
         }
         // the Search results window's own keys, while it has the keyboard
         crate::find_ops::finder_keys(self, &ctx);
+        // the Explorer's tree's own keys, while it has the keyboard
+        crate::explorer::take_keys(self, &ctx);
         // the terminal keeps the keys for its shell
         if !modal_open && !self.palette.open && !crate::terminal::has_focus(&ctx) {
             // Vim mode takes the keys it uses before the shortcuts do

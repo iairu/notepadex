@@ -257,7 +257,7 @@ fn restore(app: &mut App, ctx: &egui::Context, index: usize, file: &Path, e: &En
     );
 }
 
-fn compare(app: &mut App, file: &Path, e: &Entry) {
+pub fn compare(app: &mut App, file: &Path, e: &Entry) {
     let name = file
         .file_name()
         .map(|n| n.to_string_lossy().into_owned())
