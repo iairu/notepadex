@@ -112,6 +112,9 @@ pub struct ViewState {
     pub conflicts: Option<std::sync::Arc<Vec<crate::git::conflicts::Conflict>>>,
     /// The action of a conflict that was clicked (crate::git applies it).
     pub conflict_clicked: Option<(usize, crate::git::conflicts::Resolve)>,
+    /// View > Live Markdown Editing: the document's blocks and the lines
+    /// drawn rendered (crate::live_markdown, set before each frame).
+    pub live_md: Option<crate::live_markdown::LiveView>,
     /// An AI completion offered at the caret (crate::ai_complete), shown
     /// in grey: Tab takes it, Ctrl+Right takes its next word, Esc drops it.
     pub ghost: Option<Ghost>,
@@ -1897,7 +1900,15 @@ fn show_editor(
             Sense::click_and_drag()
         };
         let resp = ui.interact(clip, id, sense);
+        // View > Live Markdown Editing: the lines drawn rendered last frame
+        let live_hits = view.live_md.as_ref().map(|l| l.hits.clone());
         let hit = |p: egui::Pos2, doc: &Document| -> usize {
+            if let Some(pos) = live_hits
+                .as_ref()
+                .and_then(|h| crate::live_markdown::pos_at(h, doc, p - origin.to_vec2()))
+            {
+                return pos;
+            }
             let col = ((p.x - origin.x - text_left) / char_w + 0.5)
                 .floor()
                 .max(0.0) as usize;
@@ -1906,13 +1917,46 @@ fn show_editor(
         let in_margin = |p: egui::Pos2| p.x < clip.left() + gutter_w;
         let hover = resp.hover_pos().map(flip);
         if hover.is_some_and(|p| !in_margin(p)) {
-            ui.ctx().set_cursor_icon(egui::CursorIcon::Text);
+            let ctrl = ui.input(|i| i.modifiers.command || i.modifiers.ctrl);
+            let clickable = live_hits.as_ref().zip(hover).is_some_and(|(h, p)| {
+                crate::live_markdown::hover_clickable(h, doc, p - origin.to_vec2(), ctrl)
+            });
+            ui.ctx().set_cursor_icon(if clickable {
+                egui::CursorIcon::PointingHand
+            } else {
+                egui::CursorIcon::Text
+            });
         }
+        // a task box ticks, and Ctrl+click opens a link, on a rendered line
+        // (the press leaves the caret where it is, so the line stays
+        // rendered until the click)
+        let live_click = resp
+            .interact_pointer_pos()
+            .map(flip)
+            .filter(|p| !in_margin(*p))
+            .zip(live_hits.as_ref())
+            .and_then(|(p, h)| {
+                let ctrl = ui.input(|i| i.modifiers.command || i.modifiers.ctrl);
+                crate::live_markdown::click_at(h, doc, p - origin.to_vec2(), ctrl)
+            });
         let margin_click = resp
             .interact_pointer_pos()
             .map(flip)
             .filter(|p| in_margin(*p));
-        if let Some(p) = margin_click {
+        if let Some(click) = live_click.as_ref().filter(|_| resp.clicked()) {
+            match *click {
+                crate::live_markdown::Click::Link(ref url) => {
+                    crate::netpath::open_link(ui.ctx(), url);
+                }
+                crate::live_markdown::Click::Task(pos, ticked) => {
+                    if !view.read_only {
+                        crate::live_markdown::toggle_task(doc, pos, ticked);
+                    }
+                }
+            }
+        } else if live_click.is_some() {
+            // pressed on a task box or link: wait for the click
+        } else if let Some(p) = margin_click {
             let line = lay.line_of_row(row_at(p).min(rows - 1)).0;
             if resp.clicked() && fold_w > 0.0 && p.x >= clip.left() + fold_left {
                 // the fold margin: a click on a header folds or unfolds it,
@@ -2202,6 +2246,24 @@ fn show_editor(
                 col_of(&view.preedit, n, tab),
             )
         });
+        // View > Live Markdown Editing: the lines no caret or selection is
+        // on are drawn rendered
+        let live_blocks = view.live_md.as_ref().map(|l| l.blocks.clone());
+        let mut live_drawn: Vec<crate::live_markdown::Hit> = Vec::new();
+        let live_raw: Vec<(usize, usize)> = if live_blocks.is_some() {
+            let mut v: Vec<(usize, usize)> = doc
+                .selections()
+                .iter()
+                .map(|s| (doc.line_of(s.start()), doc.line_of(s.end())))
+                .collect();
+            if let Some((lines, _)) = &rect {
+                v.push((*lines.start(), *lines.end()));
+            }
+            v
+        } else {
+            Vec::new()
+        };
+        let live_wrap = lay.is_wrapped().then_some(view.text_cols as f32 * char_w);
         // An AI completion's first line stands at the caret the same way;
         // its other lines are drawn over the lines below (see "ghost")
         let ghost = view
@@ -2224,6 +2286,18 @@ fn show_editor(
             let cols = col_of(&text, len, tab);
             view.max_cols = view.max_cols.max(cols);
             let chars: Vec<char> = text.chars().collect();
+            let live = live_blocks.as_ref().map(|b| {
+                use crate::live_markdown::{render, Kind, Render};
+                let kind = b.kind(line);
+                let raw = live_raw.iter().any(|&(a, b)| a <= line && line <= b);
+                match kind {
+                    _ if !raw => render(kind, &text),
+                    Kind::Code | Kind::FrontMatter | Kind::FenceOpen | Kind::FenceClose => {
+                        Render::CodeBand
+                    }
+                    _ => Render::Source,
+                }
+            });
 
             for seg in first_seg..segs {
                 let r = line_row + seg;
@@ -2247,6 +2321,45 @@ fn show_editor(
                 let last_seg = seg + 1 == segs;
                 if seg == 0 {
                     numbered.push((y, line));
+                }
+                if let Some(live) = &live {
+                    use crate::live_markdown::{Look, Render};
+                    let line_marks: Vec<(usize, usize, Color32)> = match live {
+                        Render::Line(_) if seg == first_seg => marks
+                            .iter()
+                            .filter(|m| m.0 < PLUGIN_STYLE && m.2 > start && m.1 < start + len)
+                            .map(|m| (m.1.saturating_sub(start), m.2 - start, mark_colour(m.0)))
+                            .collect(),
+                        _ => Vec::new(),
+                    };
+                    let look = Look {
+                        painter: &painter,
+                        origin,
+                        x: origin.x + text_left,
+                        y: origin.y + line_row as f32 * row_h,
+                        rows: segs,
+                        row_h,
+                        char_w,
+                        font: &font,
+                        fg: k.fg,
+                        bg: k.bg,
+                        wrap: live_wrap,
+                        right: clip.right(),
+                        marks: &line_marks,
+                    };
+                    match live {
+                        Render::Line(l) => {
+                            if seg == first_seg {
+                                live_drawn
+                                    .push(crate::live_markdown::paint(&look, l, doc, start, len));
+                            }
+                            continue;
+                        }
+                        Render::CodeBand if seg == first_seg => {
+                            crate::live_markdown::paint_band(&look, segs);
+                        }
+                        _ => {}
+                    }
                 }
 
                 // merge conflicts: each side and the markers in a colour
@@ -2616,6 +2729,9 @@ fn show_editor(
                 }
             }
             row = line_row + segs;
+        }
+        if let Some(l) = view.live_md.as_mut() {
+            l.hits = std::sync::Arc::new(live_drawn);
         }
 
         if !guides.is_empty() {

@@ -1,0 +1,585 @@
+//! Markdown Preview: pictures. `![alt](src)` and `<img src>` show the
+//! picture: a path relative to the document (or an absolute one), a
+//! `file://` URL, a web address (`https://`) or a `data:` URL. PNG, JPEG,
+//! GIF, WebP, BMP, ICO and SVG. The web app has no folders to read from,
+//! so it shows web addresses and `data:` URLs.
+//!
+//! Also draws SVG (with its text) for the Mermaid diagrams.
+
+use std::collections::HashMap;
+use std::path::{Path, PathBuf};
+use std::sync::{Arc, Mutex, OnceLock};
+
+use egui::load::{ImageLoadResult, ImageLoader, ImagePoll, LoadError, SizeHint};
+use egui::{ColorImage, Context, Vec2};
+use resvg::{tiny_skia, usvg};
+
+/// The scheme of the pictures the document names by a path:
+/// `nexmd-local://<the document's folder>|<the path as written>`.
+pub const LOCAL: &str = "nexmd-local://";
+/// The largest picture read or downloaded.
+#[cfg(not(target_arch = "wasm32"))]
+const MAX_BYTES: u64 = 64 * 1024 * 1024;
+/// The largest texture side a picture is shown at (larger ones are scaled
+/// down).
+const MAX_SIDE: u32 = 4096;
+
+/// What the Markdown viewer puts before a path with no scheme: the folder
+/// of the document at `path` (none for a new document).
+pub fn base_uri(path: Option<&Path>) -> String {
+    let dir = path
+        .and_then(|p| p.parent())
+        .map(|d| d.to_string_lossy().into_owned())
+        .unwrap_or_default();
+    format!("{LOCAL}{dir}|")
+}
+
+/// `%20` and the like, decoded.
+fn percent_decode(s: &str) -> String {
+    let b = s.as_bytes();
+    let mut out = Vec::with_capacity(b.len());
+    let mut i = 0;
+    while i < b.len() {
+        if b[i] == b'%' && i + 2 < b.len() {
+            let hex = |c: u8| (c as char).to_digit(16);
+            if let (Some(h), Some(l)) = (hex(b[i + 1]), hex(b[i + 2])) {
+                out.push((h * 16 + l) as u8);
+                i += 3;
+                continue;
+            }
+        }
+        out.push(b[i]);
+        i += 1;
+    }
+    String::from_utf8_lossy(&out).into_owned()
+}
+
+/// `C:\x`, `C:/x`, `\\server\x` or `/x`.
+fn is_absolute(p: &str) -> bool {
+    let b = p.as_bytes();
+    p.starts_with('/')
+        || p.starts_with('\\')
+        || (b.len() >= 3
+            && b[0].is_ascii_alphabetic()
+            && b[1] == b':'
+            && (b[2] == b'\\' || b[2] == b'/'))
+}
+
+/// The file a local picture's URI names.
+pub fn local_path(uri: &str) -> Option<PathBuf> {
+    if let Some(rest) = uri.strip_prefix(LOCAL) {
+        let (dir, rel) = rest.split_once('|')?;
+        // the query and the fragment are not part of the file's name
+        let rel = rel.split(['?', '#']).next().unwrap_or(rel);
+        let rel = percent_decode(rel);
+        if rel.is_empty() {
+            return None;
+        }
+        if is_absolute(&rel) {
+            return Some(PathBuf::from(rel));
+        }
+        if dir.is_empty() {
+            return None;
+        }
+        return Some(Path::new(dir).join(rel.trim_start_matches("./")));
+    }
+    let rest = uri.strip_prefix("file://")?;
+    let rest = rest.strip_prefix("localhost").unwrap_or(rest);
+    let mut path = percent_decode(rest.split(['?', '#']).next().unwrap_or(rest));
+    // file:///C:/x
+    let b = path.as_bytes();
+    if b.len() >= 3 && b[0] == b'/' && b[1].is_ascii_alphabetic() && b[2] == b':' {
+        path.remove(0);
+    }
+    Some(PathBuf::from(path))
+}
+
+/// Whether `bytes` (or the name `uri`) is an SVG picture.
+fn is_svg(uri: &str, bytes: &[u8]) -> bool {
+    let name = uri
+        .split(['?', '#'])
+        .next()
+        .unwrap_or(uri)
+        .to_ascii_lowercase();
+    if name.ends_with(".svg") || name.starts_with("data:image/svg") {
+        return true;
+    }
+    let head = String::from_utf8_lossy(&bytes[..bytes.len().min(1024)]).to_ascii_lowercase();
+    let head = head.trim_start_matches('\u{feff}').trim_start();
+    head.starts_with("<svg")
+        || (head.starts_with("<?xml") && head.contains("<svg"))
+        || (head.starts_with("<!doctype svg"))
+}
+
+/// The fonts SVG text is drawn with: the system's on the desktop, and
+/// NotepadEX's own everywhere (the only ones in the web app).
+fn font_resolver() -> &'static usvg::FontdbResolver {
+    static FONTS: OnceLock<usvg::FontdbResolver> = OnceLock::new();
+    FONTS.get_or_init(|| {
+        usvg::FontdbResolver::new(|| {
+            let mut db = usvg::fontdb::Database::new();
+            #[cfg(not(target_arch = "wasm32"))]
+            db.load_system_fonts();
+            let system = !db.is_empty();
+            let egui_fonts = egui::FontDefinitions::default();
+            for data in egui_fonts.font_data.values() {
+                db.load_font_data((*data.font).as_ref().to_vec());
+            }
+            for file in [
+                "KaTeX_SansSerif-Regular.ttf",
+                "KaTeX_SansSerif-Bold.ttf",
+                "KaTeX_SansSerif-Italic.ttf",
+                "KaTeX_Main-Regular.ttf",
+                "KaTeX_Main-Bold.ttf",
+                "KaTeX_Typewriter-Regular.ttf",
+            ] {
+                if let Some(bytes) = ratex_katex_fonts::ttf_bytes(file) {
+                    db.load_font_data(bytes.into_owned());
+                }
+            }
+            if !system {
+                db.set_sans_serif_family("KaTeX_SansSerif");
+                db.set_serif_family("KaTeX_Main");
+                db.set_monospace_family("Hack");
+                db.set_cursive_family("KaTeX_SansSerif");
+                db.set_fantasy_family("KaTeX_SansSerif");
+            }
+            db
+        })
+    })
+}
+
+/// Parses SVG, with its text laid out in [`font_resolver`]'s fonts.
+pub fn parse_svg(bytes: &[u8]) -> Result<usvg::Tree, String> {
+    let options = usvg::Options::default();
+    let resolvers = usvg::Resolvers {
+        font: font_resolver(),
+        ..Default::default()
+    };
+    usvg::Tree::from_data(bytes, &options, &resolvers).map_err(|e| e.to_string())
+}
+
+/// Draws `tree` `scale` times its size. The image's source size is the
+/// SVG's own (in points).
+pub fn rasterize_svg(tree: &usvg::Tree, scale: f32) -> Result<ColorImage, String> {
+    let size = tree.size();
+    let mut scale = scale.max(0.01);
+    let longest = size.width().max(size.height()) * scale;
+    if longest > MAX_SIDE as f32 {
+        scale *= MAX_SIDE as f32 / longest;
+    }
+    let w = (size.width() * scale).round().max(1.0) as u32;
+    let h = (size.height() * scale).round().max(1.0) as u32;
+    let mut pixmap =
+        tiny_skia::Pixmap::new(w, h).ok_or_else(|| "the picture is too large".to_string())?;
+    resvg::render(
+        tree,
+        tiny_skia::Transform::from_scale(scale, scale),
+        &mut pixmap.as_mut(),
+    );
+    Ok(
+        ColorImage::from_rgba_premultiplied([w as usize, h as usize], pixmap.data())
+            .with_source_size(Vec2::new(size.width(), size.height())),
+    )
+}
+
+fn decode_svg(bytes: &[u8], hint: SizeHint) -> Result<ColorImage, String> {
+    let tree = parse_svg(bytes)?;
+    let size = tree.size();
+    let (w, h) = (size.width().max(1.0), size.height().max(1.0));
+    let scale = match hint {
+        SizeHint::Scale(s) => s.into_inner(),
+        SizeHint::Width(px) => px as f32 / w,
+        SizeHint::Height(px) => px as f32 / h,
+        SizeHint::Size { width, height, .. } => (width as f32 / w).min(height as f32 / h),
+    };
+    rasterize_svg(&tree, scale)
+}
+
+fn decode_raster(bytes: &[u8]) -> Result<ColorImage, String> {
+    let mut image = image::load_from_memory(bytes).map_err(|e| e.to_string())?;
+    if image.width() > MAX_SIDE || image.height() > MAX_SIDE {
+        image = image.thumbnail(MAX_SIDE, MAX_SIDE);
+    }
+    let rgba = image.to_rgba8();
+    let size = [rgba.width() as usize, rgba.height() as usize];
+    Ok(ColorImage::from_rgba_unmultiplied(size, rgba.as_raw()))
+}
+
+/// The bytes of a `data:` URL.
+fn data_url(uri: &str) -> Result<Vec<u8>, String> {
+    let rest = uri.strip_prefix("data:").ok_or("not a data URL")?;
+    let (meta, data) = rest.split_once(',').ok_or("a data URL with no data")?;
+    if meta.ends_with(";base64") {
+        use base64::Engine;
+        let clean: String = data.chars().filter(|c| !c.is_whitespace()).collect();
+        base64::engine::general_purpose::STANDARD
+            .decode(clean.trim_end_matches('='))
+            .or_else(|_| {
+                base64::engine::general_purpose::STANDARD_NO_PAD.decode(clean.trim_end_matches('='))
+            })
+            .map_err(|e| e.to_string())
+    } else {
+        Ok(percent_decode(data).into_bytes())
+    }
+}
+
+/// A decoded picture, or why it can't be.
+type Decoded = Result<Arc<ColorImage>, String>;
+
+#[derive(Clone)]
+enum Bytes {
+    Pending,
+    Ready(Arc<[u8]>),
+    Failed(String),
+}
+
+/// Loads the preview's pictures (the [`LOCAL`], `file:`, `http(s):` and
+/// `data:` URIs) and decodes them.
+#[derive(Default)]
+pub struct Loader {
+    bytes: Arc<Mutex<HashMap<String, Bytes>>>,
+    images: Mutex<HashMap<(String, SizeHint), Decoded>>,
+}
+
+impl Loader {
+    pub const ID: &'static str = concat!(module_path!(), "::Loader");
+
+    fn handles(uri: &str) -> bool {
+        uri.starts_with(LOCAL)
+            || uri.starts_with("file://")
+            || uri.starts_with("http://")
+            || uri.starts_with("https://")
+            || uri.starts_with("data:")
+    }
+
+    /// The bytes behind `uri`: read now, or downloading.
+    fn fetch(&self, ctx: &Context, uri: &str) -> Bytes {
+        if let Some(b) = self.bytes.lock().unwrap().get(uri) {
+            return b.clone();
+        }
+        let now = if uri.starts_with("data:") {
+            Some(data_url(uri))
+        } else if uri.starts_with("http://") || uri.starts_with("https://") {
+            self.bytes
+                .lock()
+                .unwrap()
+                .insert(uri.to_string(), Bytes::Pending);
+            download(ctx.clone(), uri.to_string(), self.bytes.clone());
+            None
+        } else {
+            Some(read_local(uri))
+        };
+        match now {
+            Some(result) => {
+                let b = match result {
+                    Ok(v) => Bytes::Ready(v.into()),
+                    Err(e) => Bytes::Failed(e),
+                };
+                self.bytes
+                    .lock()
+                    .unwrap()
+                    .insert(uri.to_string(), b.clone());
+                b
+            }
+            None => Bytes::Pending,
+        }
+    }
+}
+
+fn read_local(uri: &str) -> Result<Vec<u8>, String> {
+    let path = local_path(uri)
+        .ok_or_else(|| "Save the document to show pictures by a relative path".to_string())?;
+    #[cfg(target_arch = "wasm32")]
+    {
+        let _ = path;
+        Err("The web app can't read pictures from folders: use a web address".into())
+    }
+    #[cfg(not(target_arch = "wasm32"))]
+    {
+        let meta = std::fs::metadata(&path).map_err(|e| format!("{}: {e}", path.display()))?;
+        if meta.len() > MAX_BYTES {
+            return Err(format!("{}: too large", path.display()));
+        }
+        std::fs::read(&path).map_err(|e| format!("{}: {e}", path.display()))
+    }
+}
+
+type Shared = Arc<Mutex<HashMap<String, Bytes>>>;
+
+#[cfg(not(target_arch = "wasm32"))]
+fn download(ctx: Context, url: String, into: Shared) {
+    std::thread::spawn(move || {
+        let result = (|| {
+            let resp = ureq::AgentBuilder::new()
+                .timeout(std::time::Duration::from_secs(30))
+                .build()
+                .get(&url)
+                .set("User-Agent", "NotepadEX")
+                .call()
+                .map_err(|e| e.to_string())?;
+            let mut body = Vec::new();
+            use std::io::Read;
+            resp.into_reader()
+                .take(MAX_BYTES)
+                .read_to_end(&mut body)
+                .map_err(|e| e.to_string())?;
+            Ok::<_, String>(body)
+        })();
+        let b = match result {
+            Ok(v) => Bytes::Ready(v.into()),
+            Err(e) => Bytes::Failed(e),
+        };
+        into.lock().unwrap().insert(url, b);
+        ctx.request_repaint();
+    });
+}
+
+#[cfg(target_arch = "wasm32")]
+fn download(ctx: Context, url: String, into: Shared) {
+    use wasm_bindgen::JsCast;
+    wasm_bindgen_futures::spawn_local(async move {
+        let result = async {
+            let window = web_sys::window().ok_or("no window")?;
+            let resp = wasm_bindgen_futures::JsFuture::from(window.fetch_with_str(&url))
+                .await
+                .map_err(|_| {
+                    "the picture could not be downloaded (blocked by the site?)".to_string()
+                })?;
+            let resp: web_sys::Response = resp.dyn_into().map_err(|_| "no response".to_string())?;
+            if !resp.ok() {
+                return Err(format!("HTTP {}", resp.status()));
+            }
+            let buf = resp.array_buffer().map_err(|_| "no body".to_string())?;
+            let buf = wasm_bindgen_futures::JsFuture::from(buf)
+                .await
+                .map_err(|_| "the download failed".to_string())?;
+            Ok::<_, String>(js_sys::Uint8Array::new(&buf).to_vec())
+        }
+        .await;
+        let b = match result {
+            Ok(v) => Bytes::Ready(v.into()),
+            Err(e) => Bytes::Failed(e),
+        };
+        into.lock().unwrap().insert(url, b);
+        ctx.request_repaint();
+    });
+}
+
+impl ImageLoader for Loader {
+    fn id(&self) -> &str {
+        Self::ID
+    }
+
+    fn load(&self, ctx: &Context, uri: &str, size_hint: SizeHint) -> ImageLoadResult {
+        if !Self::handles(uri) {
+            return Err(LoadError::NotSupported);
+        }
+        let bytes = match self.fetch(ctx, uri) {
+            Bytes::Pending => return Ok(ImagePoll::Pending { size: None }),
+            Bytes::Failed(e) => return Err(LoadError::Loading(e)),
+            Bytes::Ready(b) => b,
+        };
+        let svg = is_svg(uri, &bytes);
+        // a raster picture is the same at every size
+        let key = (
+            uri.to_string(),
+            if svg { size_hint } else { SizeHint::default() },
+        );
+        let mut images = self.images.lock().unwrap();
+        let image = images.entry(key).or_insert_with(|| {
+            if svg {
+                decode_svg(&bytes, size_hint)
+            } else {
+                decode_raster(&bytes)
+            }
+            .map(Arc::new)
+        });
+        match image {
+            Ok(image) => Ok(ImagePoll::Ready {
+                image: image.clone(),
+            }),
+            Err(e) => Err(LoadError::Loading(e.clone())),
+        }
+    }
+
+    fn forget(&self, uri: &str) {
+        self.bytes.lock().unwrap().remove(uri);
+        self.images.lock().unwrap().retain(|(u, _), _| u != uri);
+    }
+
+    fn forget_all(&self) {
+        self.bytes.lock().unwrap().clear();
+        self.images.lock().unwrap().clear();
+    }
+
+    fn byte_size(&self) -> usize {
+        let bytes: usize = self
+            .bytes
+            .lock()
+            .unwrap()
+            .values()
+            .map(|b| match b {
+                Bytes::Ready(b) => b.len(),
+                _ => 0,
+            })
+            .sum();
+        let images: usize = self
+            .images
+            .lock()
+            .unwrap()
+            .values()
+            .map(|i| i.as_ref().map_or(0, |i| i.pixels().len() * 4))
+            .sum();
+        bytes + images
+    }
+
+    fn has_pending(&self) -> bool {
+        self.bytes
+            .lock()
+            .unwrap()
+            .values()
+            .any(|b| matches!(b, Bytes::Pending))
+    }
+}
+
+/// Puts the loader in `ctx`, once.
+pub fn install(ctx: &Context) {
+    if !ctx.is_loader_installed(Loader::ID) {
+        ctx.add_image_loader(Arc::new(Loader::default()));
+    }
+}
+
+/// The pictures of an HTML block: each `<img>`'s `src`, `width` and `alt`.
+pub fn html_images(html: &str) -> Vec<(String, Option<f32>, String)> {
+    static IMG: OnceLock<fancy_regex::Regex> = OnceLock::new();
+    static ATTR: OnceLock<fancy_regex::Regex> = OnceLock::new();
+    let img = IMG.get_or_init(|| fancy_regex::Regex::new(r"(?is)<img\b([^>]*)>").unwrap());
+    let attr = ATTR.get_or_init(|| {
+        fancy_regex::Regex::new(r#"(?is)\b([a-z-]+)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))"#)
+            .unwrap()
+    });
+    let mut out = Vec::new();
+    for cap in img.captures_iter(html).flatten() {
+        let attrs = cap.get(1).map_or("", |m| m.as_str());
+        let (mut src, mut width, mut alt) = (None, None, String::new());
+        for a in attr.captures_iter(attrs).flatten() {
+            let name = a.get(1).map_or("", |m| m.as_str()).to_ascii_lowercase();
+            let value = a
+                .get(2)
+                .or(a.get(3))
+                .or(a.get(4))
+                .map_or("", |m| m.as_str())
+                .to_string();
+            match name.as_str() {
+                "src" => src = Some(value),
+                "width" => width = value.trim_end_matches("px").trim().parse::<f32>().ok(),
+                "alt" => alt = value,
+                _ => {}
+            }
+        }
+        if let Some(src) = src {
+            out.push((src, width, alt));
+        }
+    }
+    out
+}
+
+/// The URI the viewer would give `src`, with `base` before a bare path.
+pub fn resolve(src: &str, base: &str) -> String {
+    if src.contains("://") || src.starts_with("data:") {
+        src.to_string()
+    } else {
+        format!("{base}{src}")
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn local_paths() {
+        let base = format!("{LOCAL}/home/me/notes|");
+        assert_eq!(
+            local_path(&format!("{base}img/a%20b.png?raw=1")),
+            Some(PathBuf::from("/home/me/notes/img/a b.png"))
+        );
+        assert_eq!(
+            local_path(&format!("{base}./a.png")),
+            Some(PathBuf::from("/home/me/notes/a.png"))
+        );
+        assert_eq!(
+            local_path(&format!("{base}/abs/a.png")),
+            Some(PathBuf::from("/abs/a.png"))
+        );
+        assert_eq!(
+            local_path(&format!("{LOCAL}C:\\Docs|C:\\Pics\\a.png")),
+            Some(PathBuf::from("C:\\Pics\\a.png"))
+        );
+        assert_eq!(local_path(&format!("{LOCAL}|a.png")), None);
+        assert_eq!(
+            local_path("file:///C:/Pics/a.png"),
+            Some(PathBuf::from("C:/Pics/a.png"))
+        );
+        assert_eq!(
+            local_path("file:///tmp/a.png"),
+            Some(PathBuf::from("/tmp/a.png"))
+        );
+    }
+
+    #[test]
+    fn data_urls() {
+        assert_eq!(data_url("data:text/plain;base64,aGk=").unwrap(), b"hi");
+        assert_eq!(data_url("data:image/svg+xml,%3Csvg%3E").unwrap(), b"<svg>");
+    }
+
+    #[test]
+    fn html_img_tags() {
+        let imgs = html_images(
+            r#"<p align="center"><img src="logo.png" width="120" alt='Logo'><IMG SRC=x.svg></p>"#,
+        );
+        assert_eq!(
+            imgs,
+            vec![
+                ("logo.png".to_string(), Some(120.0), "Logo".to_string()),
+                ("x.svg".to_string(), None, String::new()),
+            ]
+        );
+    }
+
+    #[test]
+    fn decodes_png_and_svg() {
+        let mut png = Vec::new();
+        image::RgbaImage::from_pixel(3, 2, image::Rgba([255, 0, 0, 255]))
+            .write_to(&mut std::io::Cursor::new(&mut png), image::ImageFormat::Png)
+            .unwrap();
+        let img = decode_raster(&png).unwrap();
+        assert_eq!(img.resolution(), [3, 2]);
+
+        let svg = br#"<svg xmlns="http://www.w3.org/2000/svg" width="20" height="10"><rect width="20" height="10" fill="red"/><text x="1" y="9" font-size="8">Hi</text></svg>"#;
+        assert!(is_svg("x", svg));
+        let img = decode_svg(svg, SizeHint::Scale(2.0.into())).unwrap();
+        assert_eq!(img.resolution(), [40, 20]);
+        assert_eq!(img.source_size(), Vec2::new(20.0, 10.0));
+    }
+
+    #[test]
+    fn loads_a_local_file() {
+        let dir = std::env::temp_dir().join(format!("nexmd-img-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let mut png = Vec::new();
+        image::RgbaImage::from_pixel(4, 4, image::Rgba([0, 0, 255, 255]))
+            .write_to(&mut std::io::Cursor::new(&mut png), image::ImageFormat::Png)
+            .unwrap();
+        std::fs::write(dir.join("pic.png"), &png).unwrap();
+        let ctx = Context::default();
+        let loader = Loader::default();
+        let uri = format!("{}pic.png", base_uri(Some(&dir.join("doc.md"))));
+        match loader.load(&ctx, &uri, SizeHint::default()) {
+            Ok(ImagePoll::Ready { image }) => assert_eq!(image.resolution(), [4, 4]),
+            other => panic!("{:?}", other.err()),
+        }
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+}

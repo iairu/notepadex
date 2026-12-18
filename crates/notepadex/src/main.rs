@@ -55,6 +55,7 @@ mod image_view;
 mod integrations;
 mod lang_prefs;
 mod links;
+mod live_markdown;
 mod local_history;
 mod lsp;
 #[cfg(not(target_arch = "wasm32"))]
@@ -63,6 +64,9 @@ mod lsp_ui;
 mod macros;
 mod markdown;
 mod mcp;
+mod md_images;
+mod md_math;
+mod md_mermaid;
 mod md_table;
 mod multiwindow;
 mod native_lang;
