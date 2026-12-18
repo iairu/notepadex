@@ -1,18 +1,25 @@
-//! File > Print: the document becomes a print-ready page that opens in the
-//! system's browser with its print dialog, which offers every printer and
-//! "Save as PDF" on each platform NotepadEX runs on.
+//! File > Print, Print Now and Export to PDF: the printed pages.
 //!
-//! The page follows Preferences > Print: line numbers, the colour option
-//! (WYSIWYG, Invert, Black on white, No background colour), the margins,
+//! The pages are laid out once, here, the way Notepad++'s `Printer::doPrint`
+//! lays them out for Scintilla (`SCI_FORMATRANGEFULL`), and then drawn by a
+//! backend: the PDF writer (`print_pdf`, for Export to PDF, the printers of
+//! macOS and Linux and the web app) or the printer's own device context on
+//! Windows (`print_win`).
+//!
+//! What the page follows is Preferences > Print: line numbers, the colour
+//! option (WYSIWYG, Invert, Black on white, No background colour), the
+//! margins (never inside the part of the paper the printer cannot print),
 //! formfeed characters as page breaks, and the header and footer with their
-//! fonts and variables ($(FULL_CURRENT_PATH), $(FILE_NAME),
-//! $(CURRENT_PRINTING_PAGE), $(SHORT_DATE), ...). The header and footer are
-//! page margin boxes, so they repeat on every printed page.
+//! fonts (Arial 9 when none is chosen) and variables ($(FULL_CURRENT_PATH),
+//! $(FILE_NAME), $(CURRENT_PRINTING_PAGE), $(SHORT_DATE), ...), each with a
+//! line between it and the text. Long lines wrap at word boundaries, as
+//! Scintilla's print wrap mode does by default.
+
+// The Print dialog of macOS and Linux uses the paper sizes and page
+// ranges; Windows and the web app leave them to the system's dialog.
+#![cfg_attr(not(all(unix, not(target_arch = "wasm32"))), allow(dead_code))]
 
 use egui::Color32;
-
-/// A piece of a line: text, colour, italic, underline.
-pub type Piece = (String, Color32, bool, bool);
 
 /// Print > Color Options (Scintilla's print colour modes).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
@@ -28,8 +35,8 @@ pub enum ColourMode {
     NoBackground,
 }
 
-/// The font of the header or of the footer.
-#[derive(Debug, Clone, Default)]
+/// A font of the printed page.
+#[derive(Debug, Clone, Default, PartialEq)]
 pub struct Font {
     /// Empty for the default.
     pub name: String,
@@ -39,38 +46,101 @@ pub struct Font {
     pub italic: bool,
 }
 
-/// What goes on the printed page.
+/// A piece of a line of the document, as the editor colours it.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Run {
+    pub text: String,
+    pub colour: Color32,
+    pub bold: bool,
+    pub italic: bool,
+    pub underline: bool,
+}
+
+impl Run {
+    #[cfg(test)]
+    pub fn plain(text: impl Into<String>, colour: Color32) -> Run {
+        Run {
+            text: text.into(),
+            colour,
+            bold: false,
+            italic: false,
+            underline: false,
+        }
+    }
+}
+
+/// A line of the document: its number (from 1) and its pieces.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Line {
+    pub number: usize,
+    pub runs: Vec<Run>,
+}
+
+/// Lines of plain text, numbered from `first`.
+#[cfg(test)]
+pub fn plain_lines(text: &str, fg: Color32, first: usize) -> Vec<Line> {
+    text.split('\n')
+        .enumerate()
+        .map(|(i, l)| Line {
+            number: first + i,
+            runs: vec![Run::plain(l.strip_suffix('\r').unwrap_or(l), fg)],
+        })
+        .collect()
+}
+
+/// What Preferences > Print and the editor ask of the printed page.
 #[derive(Debug, Clone, Default)]
 pub struct Options {
     pub line_numbers: bool,
-    /// Top, left, right and bottom margin in millimetres.
+    /// Top, left, right and bottom margin in millimetres; all 0: none
+    /// (the printer's own margins only).
     pub margins_mm: [f32; 4],
-    /// Left, middle and right part of the header and of the footer.
+    /// Left, middle and right part of the header and of the footer, the
+    /// variables replaced but $(CURRENT_PRINTING_PAGE).
     pub header: [String; 3],
     pub footer: [String; 3],
     pub header_font: Font,
     pub footer_font: Font,
+    /// The editor's font (Style Configurator > Default Style).
+    pub body_font: Font,
     pub tab_width: usize,
     pub colours: ColourMode,
-    /// The editor's background and default text colour.
+    /// The editor's background (WYSIWYG and Invert print it).
     pub bg: Color32,
-    pub fg: Color32,
     /// A formfeed character (U+000C) starts a new page.
     pub formfeed_breaks: bool,
 }
 
-fn escape(s: &str) -> String {
-    let mut out = String::with_capacity(s.len());
-    for c in s.chars() {
-        match c {
-            '&' => out.push_str("&amp;"),
-            '<' => out.push_str("&lt;"),
-            '>' => out.push_str("&gt;"),
-            '"' => out.push_str("&quot;"),
-            _ => out.push(c),
-        }
+impl Options {
+    /// The header's font with Notepad++'s defaults filled in.
+    pub fn header_font(&self) -> Font {
+        with_defaults(&self.header_font)
     }
-    out
+
+    pub fn footer_font(&self) -> Font {
+        with_defaults(&self.footer_font)
+    }
+
+    pub fn body_font(&self) -> Font {
+        let mut f = self.body_font.clone();
+        if f.size <= 0.0 {
+            f.size = 10.0;
+        }
+        f
+    }
+}
+
+fn with_defaults(f: &Font) -> Font {
+    Font {
+        name: if f.name.trim().is_empty() {
+            "Arial".into()
+        } else {
+            f.name.clone()
+        },
+        size: if f.size > 0.0 { f.size } else { 9.0 },
+        bold: f.bold,
+        italic: f.italic,
+    }
 }
 
 /// The values of the print variables.
@@ -98,53 +168,186 @@ pub fn expand(part: &str, v: &Vars) -> String {
         .replace("$(TIME)", v.time)
 }
 
-/// A header or footer part as a CSS `content` value, the page number
-/// where $(CURRENT_PRINTING_PAGE) stands.
-fn css_content(part: &str) -> String {
-    let quote = |s: &str| {
-        let mut q = String::from("\"");
-        for c in s.chars() {
-            match c {
-                '"' => q.push_str("\\\""),
-                '\\' => q.push_str("\\\\"),
-                '\n' | '\r' => q.push(' '),
-                '<' => q.push_str("\\3C "),
-                _ => q.push(c),
-            }
-        }
-        q.push('"');
-        q
-    };
-    part.split(PAGE)
-        .map(quote)
-        .collect::<Vec<_>>()
-        .join(" counter(page) ")
+/// Paper sizes offered by the Print dialog and Export to PDF.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum Paper {
+    #[default]
+    A4,
+    Letter,
+    Legal,
+    A3,
+    A5,
+    Tabloid,
 }
 
-fn css_font(f: &Font) -> String {
-    let mut css = String::new();
-    if !f.name.is_empty() {
-        css.push_str(&format!("font-family: \"{}\"; ", f.name.replace('"', "")));
+impl Paper {
+    pub const ALL: [Paper; 6] = [
+        Paper::A4,
+        Paper::Letter,
+        Paper::Legal,
+        Paper::A3,
+        Paper::A5,
+        Paper::Tabloid,
+    ];
+
+    pub fn name(self) -> &'static str {
+        match self {
+            Paper::A4 => "A4",
+            Paper::Letter => "Letter",
+            Paper::Legal => "Legal",
+            Paper::A3 => "A3",
+            Paper::A5 => "A5",
+            Paper::Tabloid => "Tabloid",
+        }
     }
-    css.push_str(&format!(
-        "font-size: {}pt; ",
-        if f.size > 0.0 { f.size } else { 8.0 }
-    ));
-    css.push_str(if f.bold {
-        "font-weight: bold; "
-    } else {
-        "font-weight: normal; "
-    });
-    css.push_str(if f.italic {
-        "font-style: italic; "
-    } else {
-        "font-style: normal; "
-    });
-    css
+
+    /// The size in points, portrait.
+    pub fn points(self) -> (f32, f32) {
+        let mm = |w: f32, h: f32| (w * MM, h * MM);
+        match self {
+            Paper::A4 => mm(210.0, 297.0),
+            Paper::A3 => mm(297.0, 420.0),
+            Paper::A5 => mm(148.0, 210.0),
+            Paper::Letter => (612.0, 792.0),
+            Paper::Legal => (612.0, 1008.0),
+            Paper::Tabloid => (792.0, 1224.0),
+        }
+    }
+
+    /// The paper of the user's region: Letter in the United States,
+    /// Canada and the countries that follow them, A4 elsewhere.
+    pub fn of_locale(locale: &str) -> Paper {
+        let region = locale
+            .split(['.', '@'])
+            .next()
+            .unwrap_or("")
+            .rsplit(['_', '-'])
+            .next()
+            .unwrap_or("")
+            .to_ascii_uppercase();
+        match region.as_str() {
+            "US" | "CA" | "MX" | "PH" | "CL" | "CO" | "VE" | "PR" | "GT" | "CR" | "PA" | "SV"
+            | "DO" | "NI" => Paper::Letter,
+            _ => Paper::A4,
+        }
+    }
+}
+
+/// Points in a millimetre.
+pub const MM: f32 = 72.0 / 25.4;
+
+/// The sheet the pages are laid out on.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Sheet {
+    /// Width and height in points.
+    pub size: (f32, f32),
+    /// The part the printer cannot print: top, left, right, bottom, in
+    /// points.
+    pub unprintable: [f32; 4],
+}
+
+impl Sheet {
+    /// A sheet of `paper` as a PDF has it: what a typical printer cannot
+    /// print (5 mm) left free, as a printer would.
+    pub fn pdf(paper: Paper, landscape: bool) -> Sheet {
+        let (w, h) = paper.points();
+        Sheet {
+            size: if landscape { (h, w) } else { (w, h) },
+            unprintable: [5.0 * MM; 4],
+        }
+    }
+}
+
+/// Which of the backend's fonts draws a piece of text.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum Face {
+    Body { bold: bool, italic: bool },
+    Header,
+    Footer,
+}
+
+/// How wide a backend draws text, in points.
+pub trait Measure {
+    fn width(&mut self, face: Face, text: &str) -> f32;
+    /// Height of a line of the face (the cell height and external leading,
+    /// as GetTextMetrics gives them).
+    fn line_height(&mut self, face: Face) -> f32;
+    /// From the top of a line to its baseline.
+    fn ascent(&mut self, face: Face) -> f32;
+}
+
+/// A piece of text placed on a page.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Text {
+    /// Left end of the baseline, in points from the top left of the sheet.
+    pub x: f32,
+    pub y: f32,
+    pub text: String,
+    pub colour: Color32,
+    pub face: Face,
+    pub underline: bool,
+}
+
+/// A printed page.
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct Page {
+    /// Its number, as $(CURRENT_PRINTING_PAGE) gives it.
+    pub number: usize,
+    /// Rectangles to fill first: (x, y, width, height, colour).
+    pub fills: Vec<(f32, f32, f32, f32, Color32)>,
+    /// Lines of 1 device unit (or ½ point): (x1, y, x2).
+    pub rules: Vec<(f32, f32, f32)>,
+    pub texts: Vec<Text>,
+}
+
+/// Pages to print: inclusive ranges of page numbers; empty for all.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct PageRanges(pub Vec<(usize, usize)>);
+
+impl PageRanges {
+    /// Parses "1-3, 5, 8-" (an open end runs to the last page). None when
+    /// it is not such a list.
+    pub fn parse(s: &str) -> Option<PageRanges> {
+        let mut out = Vec::new();
+        for part in s.split([',', ';']) {
+            let part = part.trim();
+            if part.is_empty() {
+                continue;
+            }
+            let (a, b) = match part.split_once('-') {
+                Some((a, b)) => (a.trim(), b.trim()),
+                None => (part, part),
+            };
+            let a: usize = if a.is_empty() { 1 } else { a.parse().ok()? };
+            let b: usize = if b.is_empty() {
+                usize::MAX
+            } else {
+                b.parse().ok()?
+            };
+            if a == 0 || b < a {
+                return None;
+            }
+            out.push((a, b));
+        }
+        (!out.is_empty()).then_some(PageRanges(out))
+    }
+
+    pub fn contains(&self, page: usize) -> bool {
+        self.0.is_empty() || self.0.iter().any(|(a, b)| (*a..=*b).contains(&page))
+    }
+
+    /// The last page asked for; None for no end.
+    fn last(&self) -> Option<usize> {
+        if self.0.is_empty() {
+            return None;
+        }
+        let max = self.0.iter().map(|r| r.1).max().unwrap_or(usize::MAX);
+        (max != usize::MAX).then_some(max)
+    }
 }
 
 /// HSL lightness turned around, hue and saturation kept.
-fn invert_light(c: Color32) -> Color32 {
+pub fn invert_light(c: Color32) -> Color32 {
     let [r, g, b] = [c.r(), c.g(), c.b()].map(|v| f32::from(v) / 255.0);
     let max = r.max(g).max(b);
     let min = r.min(g).min(b);
@@ -194,183 +397,482 @@ fn invert_light(c: Color32) -> Color32 {
     Color32::from_rgb(hue(h + 1.0 / 3.0), hue(h), hue(h - 1.0 / 3.0))
 }
 
-fn hex(c: Color32) -> String {
-    format!("#{:02X}{:02X}{:02X}", c.r(), c.g(), c.b())
+/// One character of a line with how it is drawn.
+#[derive(Clone, Copy)]
+struct Cell {
+    c: char,
+    run: usize,
 }
 
-/// Lines of plain text, each one piece in `fg`.
-pub fn plain_lines(text: &str, fg: Color32) -> Vec<Vec<Piece>> {
-    text.split('\n')
-        .map(|l| {
-            let l = l.strip_suffix('\r').unwrap_or(l);
-            vec![(l.to_string(), fg, false, false)]
-        })
-        .collect()
+/// Tabs turned into spaces up to the next tab stop, and the line split at
+/// formfeeds when they break pages (else a formfeed shows as "FF", as
+/// Scintilla names control characters).
+fn cells(line: &Line, tab: usize, breaks: bool) -> Vec<Vec<Cell>> {
+    let tab = tab.max(1);
+    let mut parts = vec![Vec::new()];
+    let mut col = 0;
+    for (r, run) in line.runs.iter().enumerate() {
+        for c in run.text.chars() {
+            match c {
+                '\t' => {
+                    let n = tab - col % tab;
+                    for _ in 0..n {
+                        parts.last_mut().unwrap().push(Cell { c: ' ', run: r });
+                    }
+                    col += n;
+                }
+                '\u{c}' if breaks => parts.push(Vec::new()),
+                '\u{c}' => {
+                    for c in ['F', 'F'] {
+                        parts.last_mut().unwrap().push(Cell { c, run: r });
+                    }
+                    col += 2;
+                }
+                '\r' | '\n' => {}
+                c => {
+                    parts.last_mut().unwrap().push(Cell { c, run: r });
+                    col += 1;
+                }
+            }
+        }
+    }
+    parts
 }
 
-/// The print page for `lines` titled `title`.
-pub fn page(title: &str, lines: &[Vec<Piece>], o: &Options) -> String {
-    let [top, left, right, bottom] = o.margins_mm;
+/// Breaks `cells` into rows no wider than `width`: at the last space when
+/// there is one in the row, else between characters.
+fn wrap(cells: &[Cell], widths: &[f32], width: f32) -> Vec<(usize, usize)> {
+    let mut rows = Vec::new();
+    let mut start = 0;
+    while start < cells.len() {
+        let mut x = 0.0;
+        let mut end = start;
+        let mut last_space = None;
+        while end < cells.len() {
+            let cw = widths[end];
+            if x + cw > width && end > start {
+                break;
+            }
+            x += cw;
+            if cells[end].c == ' ' {
+                last_space = Some(end);
+            }
+            end += 1;
+        }
+        if end < cells.len() {
+            if let Some(s) = last_space.filter(|s| *s > start) {
+                end = s + 1;
+            }
+        }
+        rows.push((start, end));
+        start = end;
+    }
+    if rows.is_empty() {
+        rows.push((0, 0));
+    }
+    rows
+}
+
+/// Lays `lines` out on pages of `sheet`. Only the pages `ranges` asks for
+/// are returned, numbered as in the whole document.
+pub fn layout(
+    lines: &[Line],
+    o: &Options,
+    sheet: &Sheet,
+    ranges: &PageRanges,
+    m: &mut dyn Measure,
+) -> Vec<Page> {
+    let (page_w, page_h) = sheet.size;
+    let [ut, ul, ur, ub] = sheet.unprintable;
+    let user = o.margins_mm.map(|v| v.max(0.0) * MM);
+    let has_user = o.margins_mm.iter().any(|v| *v > 0.0);
+    let pick = |phys: f32, user: f32| if has_user { phys.max(user) } else { phys };
+    let (mut top, mut left, mut right, mut bottom) = (
+        pick(ut, user[0]),
+        pick(ul, user[1]),
+        page_w - pick(ur, user[2]),
+        page_h - pick(ub, user[3]),
+    );
+    let header_h = m.line_height(Face::Header);
+    let footer_h = m.line_height(Face::Footer);
+    // Notepad++'s printMarge: a line and a half of the footer's font
+    let marge = footer_h * 1.5;
+    top += marge;
+    bottom -= marge;
+    left += marge;
+    right -= marge;
+    let has_header = o.header.iter().any(|p| !p.is_empty());
+    let has_footer = o.footer.iter().any(|p| !p.is_empty());
+    if has_header {
+        top += header_h * 1.5;
+    }
+    if has_footer {
+        bottom -= footer_h * 1.5;
+    }
+    if right - left < 36.0 {
+        right = left + 36.0;
+    }
+    if bottom - top < 36.0 {
+        bottom = top + 36.0;
+    }
+
     let colour = |c: Color32| match o.colours {
         ColourMode::Wysiwyg | ColourMode::NoBackground => c,
         ColourMode::Invert => invert_light(c),
         ColourMode::BlackOnWhite => Color32::BLACK,
     };
     let bg = match o.colours {
-        ColourMode::Wysiwyg => o.bg,
-        ColourMode::Invert => invert_light(o.bg),
-        _ => Color32::WHITE,
+        ColourMode::Wysiwyg => Some(o.bg),
+        ColourMode::Invert => Some(invert_light(o.bg)),
+        _ => None,
     };
     let number_colour = match o.colours {
         ColourMode::BlackOnWhite => Color32::BLACK,
+        ColourMode::Invert => invert_light(Color32::from_rgb(0x80, 0x80, 0x80)),
         _ => Color32::from_rgb(0x80, 0x80, 0x80),
     };
-    let boxes = |parts: &[String; 3], edge: &str, font: &Font| -> String {
-        let mut css = String::new();
-        for (part, side) in parts.iter().zip(["left", "center", "right"]) {
-            if part.is_empty() {
-                continue;
-            }
-            css.push_str(&format!(
-                "  @{edge}-{side} {{ content: {}; {}color: #404040; }}\n",
-                css_content(part),
-                css_font(font)
-            ));
-        }
-        css
+    let plain = Face::Body {
+        bold: false,
+        italic: false,
     };
-    let digits = lines.len().max(1).to_string().len();
-    let mut body = String::from("<pre>");
-    for (i, line) in lines.iter().enumerate() {
-        if o.line_numbers {
-            body.push_str(&format!("<span class=\"n\">{:>digits$}</span>", i + 1));
+    let row_h = m.line_height(plain).max(1.0);
+    let ascent = m.ascent(plain);
+    let digits = lines
+        .iter()
+        .map(|l| l.number)
+        .max()
+        .unwrap_or(1)
+        .to_string()
+        .len()
+        .max(1);
+    let number_w = if o.line_numbers {
+        m.width(plain, &"9".repeat(digits + 1))
+    } else {
+        0.0
+    };
+    let text_left = left + number_w;
+    let text_w = (right - text_left).max(m.width(plain, "W"));
+
+    let mut pages: Vec<Page> = Vec::new();
+    let mut number = 1;
+    let mut y = top;
+    let mut page = Page {
+        number,
+        ..Default::default()
+    };
+    let last = ranges.last();
+    let finish = |page: Page, pages: &mut Vec<Page>| {
+        if ranges.contains(page.number) {
+            pages.push(page);
         }
-        for (text, c, italic, underline) in line {
-            let mut style = format!("color:{}", hex(colour(*c)));
-            if *italic {
-                style.push_str(";font-style:italic");
+    };
+    let new_page = |page: &mut Page, y: &mut f32, number: &mut usize, pages: &mut Vec<Page>| {
+        *number += 1;
+        let done = std::mem::replace(
+            page,
+            Page {
+                number: *number,
+                ..Default::default()
+            },
+        );
+        finish(done, pages);
+        *y = top;
+    };
+    let mut cache: std::collections::HashMap<(char, bool, bool), f32> = Default::default();
+    let mut char_w = |m: &mut dyn Measure, c: char, run: &Run| -> f32 {
+        *cache.entry((c, run.bold, run.italic)).or_insert_with(|| {
+            let face = Face::Body {
+                bold: run.bold,
+                italic: run.italic,
+            };
+            m.width(face, c.encode_utf8(&mut [0; 4]))
+        })
+    };
+    'lines: for line in lines {
+        let parts = cells(line, o.tab_width, o.formfeed_breaks);
+        for (pi, part) in parts.iter().enumerate() {
+            if pi > 0 {
+                new_page(&mut page, &mut y, &mut number, &mut pages);
             }
-            if *underline {
-                style.push_str(";text-decoration:underline");
-            }
-            let mut pieces = text.split('\u{c}').peekable();
-            while let Some(p) = pieces.next() {
-                if !p.is_empty() {
-                    body.push_str(&format!("<span style=\"{style}\">{}</span>", escape(p)));
+            let widths: Vec<f32> = part
+                .iter()
+                .map(|cell| char_w(m, cell.c, &line.runs[cell.run]))
+                .collect();
+            for (ri, (a, b)) in wrap(part, &widths, text_w).into_iter().enumerate() {
+                if y + row_h > bottom + 0.01 && y > top {
+                    new_page(&mut page, &mut y, &mut number, &mut pages);
                 }
-                if pieces.peek().is_some() {
-                    if o.formfeed_breaks {
-                        body.push_str("</pre><pre class=\"ff\">");
-                    } else {
-                        body.push_str(&format!("<span style=\"{style}\">FF</span>"));
+                if last.is_some_and(|l| number > l) {
+                    break 'lines;
+                }
+                let baseline = y + ascent;
+                if let Some(bg) = bg {
+                    page.fills.push((left, y, right - left, row_h, bg));
+                }
+                if o.line_numbers && ri == 0 && pi == 0 {
+                    let n = line.number.to_string();
+                    let nw = m.width(plain, &format!("{n}9"));
+                    page.texts.push(Text {
+                        x: text_left - nw,
+                        y: baseline,
+                        text: n,
+                        colour: number_colour,
+                        face: plain,
+                        underline: false,
+                    });
+                }
+                let mut x = text_left;
+                let mut i = a;
+                while i < b {
+                    let run = part[i].run;
+                    let mut j = i;
+                    let mut text = String::new();
+                    let mut w = 0.0;
+                    while j < b && part[j].run == run {
+                        text.push(part[j].c);
+                        w += widths[j];
+                        j += 1;
                     }
+                    let r = &line.runs[run];
+                    if !text.trim().is_empty() || r.underline {
+                        page.texts.push(Text {
+                            x,
+                            y: baseline,
+                            text,
+                            colour: colour(r.colour),
+                            face: Face::Body {
+                                bold: r.bold,
+                                italic: r.italic,
+                            },
+                            underline: r.underline,
+                        });
+                    }
+                    x += w;
+                    i = j;
                 }
+                y += row_h;
             }
         }
-        body.push('\n');
     }
-    body.push_str("</pre>");
-    format!(
-        r#"<!DOCTYPE html>
-<html><head><meta charset="utf-8"><title>{title}</title>
-<style>
-@page {{
-  margin: {top}mm {right}mm {bottom}mm {left}mm;
-{header}{footer}}}
-html, body {{ background: {bg}; }}
-body {{ margin: 0; font: 9pt Consolas, "DejaVu Sans Mono", Menlo, monospace; color: {fg}; -webkit-print-color-adjust: exact; print-color-adjust: exact; }}
-pre {{ margin: 0; white-space: pre-wrap; word-wrap: break-word; tab-size: {tab}; font: inherit; }}
-pre.ff {{ break-before: page; }}
-.n {{ color: {num}; margin-right: 1.5ch; }}
-</style></head>
-<body onload="window.print()">
-{body}
-</body></html>
-"#,
-        title = escape(title),
-        tab = o.tab_width.max(1),
-        header = boxes(&o.header, "top", &o.header_font),
-        footer = boxes(&o.footer, "bottom", &o.footer_font),
-        bg = hex(bg),
-        fg = hex(colour(o.fg)),
-        num = hex(number_colour),
-    )
+    finish(page, &mut pages);
+
+    // headers, footers and their lines on every page
+    let header_descent = header_h - m.ascent(Face::Header);
+    let footer_ascent = m.ascent(Face::Footer);
+    for page in &mut pages {
+        let n = page.number.to_string();
+        let mut parts = |parts: &[String; 3], face: Face, baseline: f32| {
+            for (k, part) in parts.iter().enumerate() {
+                if part.is_empty() {
+                    continue;
+                }
+                let text = part.replace(PAGE, &n);
+                let w = m.width(face, &text);
+                let x = match k {
+                    0 => left + 1.0,
+                    1 => left + (right - left) / 2.0 - w / 2.0,
+                    _ => right - w,
+                };
+                page.texts.push(Text {
+                    x,
+                    y: baseline,
+                    text,
+                    colour: Color32::BLACK,
+                    face,
+                    underline: false,
+                });
+            }
+        };
+        if has_header {
+            // the text ends half a line above the text area
+            let bottom_of_text = top - header_h / 2.0;
+            parts(&o.header, Face::Header, bottom_of_text - header_descent);
+            page.rules.push((left, top - header_h / 4.0, right));
+        }
+        if has_footer {
+            let top_of_text = bottom + footer_h / 2.0;
+            parts(&o.footer, Face::Footer, top_of_text + footer_ascent);
+            page.rules.push((left, bottom + footer_h / 4.0, right));
+        }
+    }
+    pages
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
 
-    #[test]
-    fn page_escapes_and_numbers_lines() {
-        let o = Options {
-            line_numbers: true,
-            margins_mm: [10.0, 15.0, 15.0, 10.0],
-            header: ["$(FILE_NAME)".into(), String::new(), String::new()],
-            tab_width: 4,
-            ..Default::default()
-        };
-        let p = page("a<b>.txt", &plain_lines("x < y\r\nz", Color32::BLACK), &o);
-        assert!(p.contains("<title>a&lt;b&gt;.txt</title>"));
-        assert!(
-            p.contains("<span class=\"n\">1</span><span style=\"color:#000000\">x &lt; y</span>\n")
-        );
-        assert!(p.contains("<span class=\"n\">2</span>"));
-        assert!(p.contains("margin: 10mm 15mm 10mm 15mm"));
-        assert!(p.contains("@top-left { content: \"$(FILE_NAME)\";"));
-        let v = Vars {
-            name: "a.txt",
-            short_date: "1/2/2026",
-            ..Default::default()
-        };
-        assert_eq!(
-            expand("$(FILE_NAME) - $(SHORT_DATE)", &v),
-            "a.txt - 1/2/2026"
-        );
-        let plain = page("t", &plain_lines("a", Color32::BLACK), &Options::default());
-        assert!(!plain.contains("class=\"n\""));
-        assert!(!plain.contains("@top-"));
+    /// Every character 6 points wide, lines 12 high.
+    struct Mono;
+    impl Measure for Mono {
+        fn width(&mut self, _: Face, text: &str) -> f32 {
+            text.chars().count() as f32 * 6.0
+        }
+        fn line_height(&mut self, _: Face) -> f32 {
+            12.0
+        }
+        fn ascent(&mut self, _: Face) -> f32 {
+            9.0
+        }
+    }
+
+    fn sheet() -> Sheet {
+        // 300 x 200 points, nothing unprintable
+        Sheet {
+            size: (300.0, 200.0),
+            unprintable: [0.0; 4],
+        }
+    }
+
+    fn texts(p: &Page) -> Vec<&str> {
+        p.texts.iter().map(|t| t.text.as_str()).collect()
     }
 
     #[test]
-    fn page_numbers_fonts_and_formfeeds() {
+    fn lines_fill_pages_and_number() {
         let o = Options {
+            line_numbers: true,
+            ..Default::default()
+        };
+        let text: Vec<String> = (1..=30).map(|i| format!("line {i}")).collect();
+        let lines = plain_lines(&text.join("\n"), Color32::BLACK, 1);
+        let pages = layout(&lines, &o, &sheet(), &PageRanges::default(), &mut Mono);
+        // 200 - 2 * 18 of margins: 13 rows of 12 points a page
+        assert_eq!(pages.len(), 3);
+        assert_eq!(pages[0].number, 1);
+        assert_eq!(texts(&pages[0])[..2], ["1", "line 1"]);
+        let first = &pages[0].texts[1];
+        // margin 18, numbers "999" wide
+        assert_eq!((first.x, first.y), (18.0 + 18.0, 18.0 + 9.0));
+        assert_eq!(texts(&pages[2]).last(), Some(&"line 30"));
+    }
+
+    #[test]
+    fn long_lines_wrap_at_spaces() {
+        let o = Options::default();
+        // 300 - 36: 44 characters a row
+        let words = "word ".repeat(20);
+        let lines = plain_lines(words.trim_end(), Color32::BLACK, 1);
+        let pages = layout(&lines, &o, &sheet(), &PageRanges::default(), &mut Mono);
+        let rows = texts(&pages[0]);
+        assert_eq!(rows.len(), 3);
+        assert_eq!(rows[0], "word ".repeat(8));
+        // no space: between characters
+        let lines = plain_lines(&"x".repeat(100), Color32::BLACK, 1);
+        let pages = layout(&lines, &o, &sheet(), &PageRanges::default(), &mut Mono);
+        assert_eq!(texts(&pages[0])[0].len(), 44);
+    }
+
+    #[test]
+    fn header_footer_and_page_numbers() {
+        let o = Options {
+            header: ["a.txt".into(), String::new(), String::new()],
             footer: [String::new(), format!("Page {PAGE}"), String::new()],
-            footer_font: Font {
-                name: "Arial".into(),
-                size: 10.0,
-                bold: true,
-                italic: false,
-            },
+            ..Default::default()
+        };
+        let lines = plain_lines(&"x\n".repeat(20), Color32::BLACK, 1);
+        let pages = layout(&lines, &o, &sheet(), &PageRanges::default(), &mut Mono);
+        assert!(pages.len() > 1);
+        let p2 = &pages[1];
+        assert!(texts(p2).contains(&"Page 2"));
+        assert!(texts(p2).contains(&"a.txt"));
+        assert_eq!(p2.rules.len(), 2);
+        let page = p2.texts.iter().find(|t| t.text == "Page 2").unwrap();
+        // centred
+        assert_eq!(page.x, 150.0 - 18.0);
+    }
+
+    #[test]
+    fn ranges_and_formfeeds() {
+        assert_eq!(
+            PageRanges::parse("1-3, 5,8-"),
+            Some(PageRanges(vec![(1, 3), (5, 5), (8, usize::MAX)]))
+        );
+        assert_eq!(PageRanges::parse("3-1"), None);
+        assert_eq!(PageRanges::parse("x"), None);
+        let o = Options {
             formfeed_breaks: true,
             ..Default::default()
         };
-        let p = page("t", &plain_lines("a\u{c}b", Color32::BLACK), &o);
-        assert!(p.contains("@bottom-center { content: \"Page \" counter(page) \"\"; font-family: \"Arial\"; font-size: 10pt; font-weight: bold;"));
-        assert!(p.contains("a</span></pre><pre class=\"ff\"><span"));
+        let lines = plain_lines("a\u{c}b\u{c}c", Color32::BLACK, 1);
+        let all = layout(&lines, &o, &sheet(), &PageRanges::default(), &mut Mono);
+        assert_eq!(all.len(), 3);
+        let two = layout(
+            &lines,
+            &o,
+            &sheet(),
+            &PageRanges::parse("2").unwrap(),
+            &mut Mono,
+        );
+        assert_eq!(two.len(), 1);
+        assert_eq!((two[0].number, texts(&two[0])), (2, vec!["b"]));
+    }
+
+    #[test]
+    fn margins_never_inside_the_unprintable_part() {
+        let mut s = sheet();
+        s.unprintable = [10.0; 4];
+        let o = Options {
+            margins_mm: [1.0, 1.0, 1.0, 1.0],
+            ..Default::default()
+        };
+        let pages = layout(
+            &plain_lines("x", Color32::BLACK, 1),
+            &o,
+            &s,
+            &Default::default(),
+            &mut Mono,
+        );
+        assert_eq!(pages[0].texts[0].x, 10.0 + 18.0);
+        let o = Options {
+            margins_mm: [20.0, 20.0, 20.0, 20.0],
+            ..Default::default()
+        };
+        let pages = layout(
+            &plain_lines("x", Color32::BLACK, 1),
+            &o,
+            &s,
+            &Default::default(),
+            &mut Mono,
+        );
+        assert!((pages[0].texts[0].x - (20.0 * MM + 18.0)).abs() < 0.01);
     }
 
     #[test]
     fn colour_modes() {
         let red = Color32::from_rgb(0xFF, 0, 0);
-        let lines = vec![vec![("x".to_string(), red, false, false)]];
+        let lines = vec![Line {
+            number: 1,
+            runs: vec![Run::plain("x", red)],
+        }];
         let bw = Options {
             colours: ColourMode::BlackOnWhite,
             ..Default::default()
         };
-        assert!(page("t", &lines, &bw).contains("color:#000000\">x"));
+        let p = layout(&lines, &bw, &sheet(), &Default::default(), &mut Mono);
+        assert_eq!(p[0].texts[0].colour, Color32::BLACK);
+        assert!(p[0].fills.is_empty());
         let wys = Options {
             colours: ColourMode::Wysiwyg,
             bg: Color32::from_rgb(0x10, 0x20, 0x30),
             ..Default::default()
         };
-        let p = page("t", &lines, &wys);
-        assert!(p.contains("background: #102030") && p.contains("color:#FF0000"));
+        let p = layout(&lines, &wys, &sheet(), &Default::default(), &mut Mono);
+        assert_eq!(p[0].texts[0].colour, red);
+        assert_eq!(p[0].fills[0].4, Color32::from_rgb(0x10, 0x20, 0x30));
         assert_eq!(invert_light(Color32::WHITE), Color32::BLACK);
         assert_eq!(invert_light(red), red, "pure red keeps lightness 0.5");
         assert_eq!(
             invert_light(Color32::from_rgb(0, 0, 0x80)),
             Color32::from_rgb(0x7F, 0x7F, 0xFF)
         );
+    }
+
+    #[test]
+    fn paper_of_the_region() {
+        assert_eq!(Paper::of_locale("en_US.UTF-8"), Paper::Letter);
+        assert_eq!(Paper::of_locale("fr-CA"), Paper::Letter);
+        assert_eq!(Paper::of_locale("sk_SK.UTF-8"), Paper::A4);
+        assert_eq!(Paper::of_locale("C"), Paper::A4);
     }
 }

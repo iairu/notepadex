@@ -204,8 +204,16 @@ impl App {
             crate::terminal::run(self, ctx, id);
             return;
         }
+        if crate::ai_complete::handles(id) {
+            crate::ai_complete::run(self, ctx, id);
+            return;
+        }
         if crate::agent::handles(id) {
             crate::agent::run(self, ctx, id);
+            return;
+        }
+        if crate::encryption::handles(id) {
+            crate::encryption::run(self, ctx, id);
             return;
         }
         if crate::local_history::handles(id) {
@@ -218,6 +226,22 @@ impl App {
         }
         if crate::tasks::handles(id) {
             crate::tasks::run(self, ctx, id);
+            return;
+        }
+        if crate::notes::handles(id) {
+            crate::notes::run(self, ctx, id);
+            return;
+        }
+        if crate::wrap_column::handles(id) {
+            crate::wrap_column::run(self, id);
+            return;
+        }
+        if crate::print_ui::handles(id) {
+            crate::print_ui::export_pdf(self, ctx);
+            return;
+        }
+        if crate::sftp::handles(id) {
+            crate::sftp::run(self, ctx, id);
             return;
         }
         if crate::file_finder::handles(id) {
@@ -245,12 +269,33 @@ impl App {
             crate::navigation::run(self, ctx, id);
             return;
         }
+        if crate::keymap::handles(id) {
+            crate::keymap::run(self, ctx, id);
+            return;
+        }
         if crate::breadcrumbs::handles(id) {
             self.breadcrumbs.show = !self.breadcrumbs.show;
             return;
         }
+        if crate::wiki::handles(id) {
+            crate::wiki::run(self, ctx, id);
+            return;
+        }
+        if crate::live_markdown::handles(id) {
+            crate::live_markdown::run(self);
+            return;
+        }
         if crate::markdown::handles(id) {
             self.panels.toggle(crate::panels::Panel::MarkdownPreview);
+            return;
+        }
+        if crate::csv_view::handles(id) {
+            self.panels.toggle(crate::panels::Panel::TableView);
+            return;
+        }
+        if crate::md_table::handles(id) {
+            self.macros.record_command(id);
+            crate::md_table::run(self, ctx, id);
             return;
         }
         let guard = {
@@ -729,8 +774,12 @@ impl App {
             }
 
             // ----- printing and synchronized scrolling ----------------------
-            IDM_FILE_PRINT | IDM_FILE_PRINTNOW => {
-                self.print(ctx);
+            IDM_FILE_PRINT => {
+                crate::print_ui::print(self, ctx);
+                edited = false;
+            }
+            IDM_FILE_PRINTNOW => {
+                crate::print_ui::print_now(self, ctx);
                 edited = false;
             }
             IDM_VIEW_SYNSCROLLV => {

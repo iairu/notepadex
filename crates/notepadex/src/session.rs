@@ -166,8 +166,16 @@ fn chosen(app: &App, i: usize) -> Option<&'static Language> {
 fn snapshot_tabs(app: &App) -> (Vec<(usize, TabState)>, usize) {
     // Preferences > Backup: without the snapshot only the files are kept
     let snapshot = crate::file_prefs::snapshot_mode(app);
+    // a password-protected document is kept as its file only, never as
+    // text (crate::encryption); the web app has no file to keep
+    let protected = |i: usize| {
+        app.tabs[crate::views::document_index(app, i)]
+            .doc
+            .is_encrypted()
+    };
     let kept: Vec<usize> = (0..app.tabs.len())
         .filter(|&i| snapshot || app.tabs[i].doc.path.is_some())
+        .filter(|&i| !(protected(i) && (crate::platform::IS_WEB || app.tabs[i].doc.path.is_none())))
         .collect();
     let index_of = |i: usize| kept.iter().position(|&k| k == i);
     let tabs = kept
@@ -183,10 +191,11 @@ fn snapshot_tabs(app: &App) -> (Vec<(usize, TabState)>, usize) {
             } else {
                 doc.sel
             };
-            let dirty = doc.is_dirty() && snapshot && clone_of.is_none();
+            let dirty = doc.is_dirty() && snapshot && clone_of.is_none() && !doc.is_encrypted();
             // In the browser there is no file to read back.
-            let keep_text =
-                clone_of.is_none() && (crate::platform::IS_WEB || dirty || doc.path.is_none());
+            let keep_text = clone_of.is_none()
+                && !doc.is_encrypted()
+                && (crate::platform::IS_WEB || dirty || doc.path.is_none());
             let state = TabState {
                 name: t.doc.path.as_ref().map(|p| p.display().to_string()),
                 untitled: t.untitled.clone(),
@@ -290,7 +299,12 @@ fn doc_of(app: &App, t: &TabState) -> Option<Document> {
             Ok(doc) => doc,
             // Preferences > Backup: "Remember inaccessible files from
             // past session"
-            Err(_) if crate::file_prefs::keep_absent_files(app) => {
+            // (never for a password-protected file: an empty document
+            // would be saved over it)
+            Err(e)
+                if e.kind() != std::io::ErrorKind::PermissionDenied
+                    && crate::file_prefs::keep_absent_files(app) =>
+            {
                 let mut doc = Document::new();
                 doc.path = Some(PathBuf::from(name));
                 doc
@@ -432,6 +446,12 @@ fn open(app: &mut App, session: &Session, replace: bool) -> usize {
                     asked += 1;
                     continue;
                 }
+            }
+        }
+        // a password-protected file asks for its password
+        if let (Some(name), None) = (&t.name, &t.text) {
+            if crate::encryption::intercept_session(app, name) {
+                continue;
             }
         }
         if let Some(doc) = doc_of(app, t) {

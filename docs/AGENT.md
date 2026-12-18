@@ -35,3 +35,36 @@ Settings also has the **context window**, the most context asked of a model (`nu
 Select text, or put the caret where new text should go, then press **Ctrl+Shift+I** (or **Edit > Inline Assist...**). Type what you want and press Enter. The model gets the document around the selection with Zed's prompt, and its rewrite shows as a diff. **Accept** (Ctrl+Enter) replaces the selection as one undo step, **Reject** (Esc) leaves it, and **Regenerate** asks again. The Shortcut Mapper can give Inline Assist another key; Zed's Ctrl+Enter is Notepad++'s word completion.
 
 The settings are kept in `agent.json` in the NotepadEX settings folder.
+
+## Completions as you type
+
+Edit > AI Completion > Completions as You Type shows the model's guess for
+what comes next in grey at the caret, a short pause after you stop typing.
+It works on Windows, macOS, Linux and in the web app.
+
+- **Tab** takes the whole completion, **Ctrl+Right** takes its next word,
+  **Esc** drops it. Typing what it shows keeps the rest offered.
+- **Alt+\\** (Suggest Completion) asks at once, also with the setting off.
+- Completions are offered where the rest of the line is blank or only
+  closing brackets and quotes.
+
+Edit > AI Completion > AI Completion Settings chooses the server, the model
+(empty: the Agent Panel's), the pause before asking and the most lines one
+completion offers. The settings are kept in `aiCompletion.json`.
+
+Models that fill in the middle (Ollama's `insert` capability, for example
+`qwen2.5-coder`, `codestral`, `starcoder2` or `deepseek-coder-v2`) get the
+text before and after the caret and work best:
+
+```
+ollama pull qwen2.5-coder:1.5b
+```
+
+Other models get the document with the caret marked and are asked for the
+missing text alone; they are slower.
+
+**Web app.** The page talks to Ollama from your browser, so Ollama has to
+allow the page's origin. Start it with
+`OLLAMA_ORIGINS=https://www.notepadex.com ollama serve` (the settings
+window shows the exact origin). Safari blocks pages on https from reaching
+`http://127.0.0.1`; use Chrome, Edge or Firefox.

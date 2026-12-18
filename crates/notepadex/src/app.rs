@@ -58,7 +58,8 @@ impl Tab {
 
     pub fn full_name(&self) -> String {
         match &self.doc.path {
-            Some(p) => p.display().to_string(),
+            // the copy of a file on a server: sftp://...
+            Some(p) => crate::sftp::url_of(p).unwrap_or_else(|| p.display().to_string()),
             None => self.untitled.clone(),
         }
     }
@@ -197,8 +198,16 @@ pub struct App {
     pub terminal: crate::terminal::Terminal,
     /// View > Agent Panel and Edit > Inline Assist (crate::agent).
     pub agent: crate::agent::Agent,
+    /// Edit > AI Completion: Ollama completions as you type.
+    pub ai_complete: crate::ai_complete::AiComplete,
     /// View > Markdown Preview (crate::markdown).
     pub markdown: crate::markdown::Preview,
+    /// `[[links]]` between notes and View > Backlinks (crate::wiki).
+    pub wiki: crate::wiki::Wiki,
+    /// View > Live Markdown Editing (crate::live_markdown).
+    pub live_markdown: crate::live_markdown::Live,
+    /// View > CSV Table View (crate::csv_view).
+    pub table_view: crate::csv_view::TableView,
     next_tab_id: u64,
     pub settings: EditorSettings,
     toolbar: Vec<ToolItem>,
@@ -240,6 +249,9 @@ pub struct App {
     pub pdfs: crate::pdf_view::Pdfs,
     /// File > Local History (crate::local_history).
     pub local_history: crate::local_history::LocalHistory,
+    /// File > Password Protection and the password of encrypted files
+    /// being opened (crate::encryption).
+    pub encryption: crate::encryption::State,
     /// What the command line's switches leave for the run (crate::cmdline).
     pub cmdline: crate::cmdline::State,
     /// Edit > Format Document (crate::formatters).
@@ -248,11 +260,21 @@ pub struct App {
     pub tasks: crate::tasks::Tasks,
     /// Go to File's listing of the workspace (crate::file_finder).
     pub finder: crate::file_finder::Finder,
+    /// Daily notes, the scratchpad and templates (crate::notes).
+    pub notes: crate::notes::Notes,
+    /// File > Print's dialog on macOS and Linux (crate::print_ui).
+    pub print_ui: crate::print_ui::PrintUi,
+    /// File > Open from Server (SFTP) (crate::sftp; desktop only).
+    #[cfg_attr(target_arch = "wasm32", allow(dead_code))]
+    pub sftp: crate::sftp::Sftp,
     /// View > Breadcrumbs (crate::breadcrumbs).
     pub breadcrumbs: crate::breadcrumbs::Breadcrumbs,
     /// Go Back / Go Forward and Add Cursor Above / Below
     /// (crate::navigation).
     pub nav: crate::navigation::History,
+    /// Vim mode (Preferences > Keymap): the engine and the tab it is on.
+    pub vim: crate::vim::Vim,
+    pub vim_tab: Option<u64>,
     pub macros: crate::macros::Macros,
     pub panels: crate::panels::Panels,
     /// View > Synchronize Vertical / Horizontal Scrolling.
@@ -320,6 +342,8 @@ pub struct App {
     pub udl: crate::udl::Udls,
     pub views: crate::views::Views,
     pub conversion_panel: crate::bundled_plugins::ConversionPanel,
+    /// Plugins > DSpellCheck.
+    pub spell: crate::spell::State,
     pub find_results: crate::find_ops::Results,
     pub autocomplete: crate::autocomplete::AutoComplete,
     pub clipboard_history: crate::tool_panels::ClipboardHistory,
@@ -542,117 +566,6 @@ impl App {
             }
         }
     }
-
-    /// File > Print: opens the document as a print page in the browser.
-    pub fn print(&mut self, ctx: &egui::Context) {
-        use crate::print::{ColourMode, Font};
-        let p = self.dialogs.preference_page("Print").clone();
-        // 0 (Notepad++'s default) leaves the margin to the printer
-        let num = |id: &str, default: f32| {
-            p.text(id)
-                .trim()
-                .parse::<f32>()
-                .ok()
-                .filter(|n| *n > 0.0)
-                .unwrap_or(default)
-        };
-        let colours = match p.radio("IDC_RADIO_WYSIWYG").as_str() {
-            "IDC_RADIO_INVERT" => ColourMode::Invert,
-            "IDC_RADIO_BW" => ColourMode::BlackOnWhite,
-            "IDC_RADIO_NOBG" => ColourMode::NoBackground,
-            _ => ColourMode::Wysiwyg,
-        };
-        let lines = if colours == ColourMode::BlackOnWhite {
-            let fg = self.settings.colors.fg;
-            crate::print::plain_lines(&self.tab().doc.text(), fg)
-        } else {
-            crate::bundled_plugins::coloured_lines(self)
-        };
-        let tab = &self.tabs[self.active.min(self.tabs.len() - 1)];
-        let (full, name) = (tab.full_name(), tab.name());
-        let dir = tab
-            .doc
-            .path
-            .as_ref()
-            .and_then(|p| p.parent())
-            .map(|d| d.display().to_string())
-            .unwrap_or_default();
-        let short = crate::commands::date_time(false);
-        let long = crate::commands::date_time(true);
-        let (time, short_date) = short.split_once(' ').unwrap_or((&short, ""));
-        let long_date = long.split_once(' ').map_or("", |(_, d)| d);
-        let vars = crate::print::Vars {
-            full_path: &full,
-            name: &name,
-            dir: &dir,
-            short_date,
-            long_date,
-            time,
-        };
-        let part = |id: &str| crate::print::expand(p.text(id).trim(), &vars);
-        let font = |name: &str, size: &str, bold: &str, italic: &str| Font {
-            name: p
-                .items
-                .get(name)
-                .and_then(|i| i.get(crate::prefs::choice(&p, name)))
-                .cloned()
-                .unwrap_or_default(),
-            size: p
-                .items
-                .get(size)
-                .and_then(|i| i.get(crate::prefs::choice(&p, size)))
-                .and_then(|s| s.parse().ok())
-                .unwrap_or(0.0),
-            bold: p.checked(bold),
-            italic: p.checked(italic),
-        };
-        let options = crate::print::Options {
-            line_numbers: p.checked("IDC_CHECK_PRINTLINENUM"),
-            margins_mm: [
-                num("IDC_EDIT_MT", 15.0),
-                num("IDC_EDIT_ML", 15.0),
-                num("IDC_EDIT_MR", 15.0),
-                num("IDC_EDIT_MB", 15.0),
-            ],
-            header: [
-                part("IDC_EDIT_HLEFT"),
-                part("IDC_EDIT_HMIDDLE"),
-                part("IDC_EDIT_HRIGHT"),
-            ],
-            footer: [
-                part("IDC_EDIT_FLEFT"),
-                part("IDC_EDIT_FMIDDLE"),
-                part("IDC_EDIT_FRIGHT"),
-            ],
-            header_font: font(
-                "IDC_COMBO_HFONTNAME",
-                "IDC_COMBO_HFONTSIZE",
-                "IDC_CHECK_HBOLD",
-                "IDC_CHECK_HITALIC",
-            ),
-            footer_font: font(
-                "IDC_COMBO_FFONTNAME",
-                "IDC_COMBO_FFONTSIZE",
-                "IDC_CHECK_FBOLD",
-                "IDC_CHECK_FITALIC",
-            ),
-            tab_width: crate::lang_prefs::active_tab_width(self),
-            colours,
-            bg: self.settings.colors.bg,
-            fg: self.settings.colors.fg,
-            formfeed_breaks: p.checked("IDC_CHECK_PRINTFORMFEED"),
-        };
-        let page = crate::print::page(&name, &lines, &options);
-        if let Err(e) = crate::platform::print_page(&name, &page) {
-            self.dialogs
-                .message("Print", format!("The print page could not be opened: {e}"));
-        } else {
-            self.notify(
-                ctx,
-                "Print: the page opens in your browser with its print dialog",
-            );
-        }
-    }
 }
 
 /// Palette entries beyond the main menu: both context menus, the tray
@@ -684,6 +597,26 @@ pub fn palette_extras() -> Vec<crate::palette::Entry> {
         label: format!("View: {}", crate::markdown::TITLE),
         action: Action::Command(crate::markdown::CMD_MARKDOWN_PREVIEW),
     });
+    for (label, id) in crate::wiki::palette_entries() {
+        out.push(Entry {
+            label,
+            action: Action::Command(id),
+        });
+    }
+    out.push(Entry {
+        label: format!("View: {}", crate::live_markdown::TITLE),
+        action: Action::Command(crate::live_markdown::CMD_LIVE_MARKDOWN),
+    });
+    out.push(Entry {
+        label: format!("View: {}", crate::csv_view::TITLE),
+        action: Action::Command(crate::csv_view::CMD_TABLE_VIEW),
+    });
+    for (label, id) in crate::md_table::palette_entries() {
+        out.push(Entry {
+            label,
+            action: Action::Command(id),
+        });
+    }
     for (label, id) in crate::image_view::palette_entries() {
         out.push(Entry {
             label,
@@ -691,6 +624,12 @@ pub fn palette_extras() -> Vec<crate::palette::Entry> {
         });
     }
     for (label, id) in crate::pdf_view::palette_entries() {
+        out.push(Entry {
+            label,
+            action: Action::Command(id),
+        });
+    }
+    for (label, id) in crate::encryption::palette_entries() {
         out.push(Entry {
             label,
             action: Action::Command(id),
@@ -716,13 +655,43 @@ pub fn palette_extras() -> Vec<crate::palette::Entry> {
             });
         }
     }
+    for (label, id) in crate::notes::palette_entries() {
+        out.push(Entry {
+            label,
+            action: Action::Command(id),
+        });
+    }
+    for (label, id) in crate::wrap_column::palette_entries() {
+        out.push(Entry {
+            label,
+            action: Action::Command(id),
+        });
+    }
+    for (label, id) in crate::sftp::palette_entries() {
+        out.push(Entry {
+            label,
+            action: Action::Command(id),
+        });
+    }
     for (label, id) in crate::file_finder::palette_entries() {
         out.push(Entry {
             label,
             action: Action::Command(id),
         });
     }
+    for (label, id) in crate::print_ui::palette_entries() {
+        out.push(Entry {
+            label,
+            action: Action::Command(id),
+        });
+    }
     for (label, id) in crate::compare::palette_entries() {
+        out.push(Entry {
+            label,
+            action: Action::Command(id),
+        });
+    }
+    for (label, id) in crate::keymap::palette_entries() {
         out.push(Entry {
             label,
             action: Action::Command(id),
@@ -738,6 +707,12 @@ pub fn palette_extras() -> Vec<crate::palette::Entry> {
         label: format!("View: {}", crate::breadcrumbs::TITLE),
         action: Action::Command(crate::breadcrumbs::CMD_BREADCRUMBS),
     });
+    for (label, id) in crate::ai_complete::palette_entries() {
+        out.push(Entry {
+            label,
+            action: Action::Command(id),
+        });
+    }
     if !crate::platform::IS_WEB {
         for (label, id) in crate::git::palette_entries()
             .chain(crate::terminal::palette_entries())
@@ -972,12 +947,18 @@ impl App {
         crate::startup::mark("shortcuts");
         let mut command_titles = HashMap::new();
         collect_titles(&resources::menu("IDR_M30_MENU").items, &mut command_titles);
-        for (title, id) in crate::agent::palette_entries() {
+        for (title, id) in
+            crate::agent::palette_entries().chain(crate::ai_complete::palette_entries())
+        {
             command_titles.insert(id, title);
         }
         command_titles.insert(
             crate::cloud::CMD_CLOUD_SYNC,
             crate::cloud::CLOUD_SYNC_TITLE.to_string(),
+        );
+        command_titles.insert(
+            crate::print_ui::CMD_EXPORT_PDF,
+            crate::print_ui::EXPORT_PDF_TITLE.to_string(),
         );
         command_titles.insert(
             crate::cloud::CMD_CLOUD_SESSIONS,
@@ -1019,6 +1000,8 @@ impl App {
                 auto_indent: Default::default(),
                 indent_kind: Default::default(),
                 pairs: Default::default(),
+                lang_pairs: Default::default(),
+                rainbow: false,
                 delimiters: ('(', ')', false),
                 show_whitespace: false,
                 show_eol: false,
@@ -1026,12 +1009,14 @@ impl App {
                 show_cc: true,
                 indent_guides: true, // on by default in Notepad++
                 word_wrap: false,
+                wrap: Default::default(),
                 wrap_symbol: false,
                 multi_editing: true,
                 column_to_multi: true,
                 prefs: Default::default(),
                 colors: theme.editor,
                 font_style: Default::default(),
+                markdown_tables: false,
             },
             toolbar,
             toolbar_style,
@@ -1051,14 +1036,19 @@ impl App {
             palette,
             breadcrumbs: Default::default(),
             nav: Default::default(),
+            vim: crate::vim::Vim::new(),
+            vim_tab: None,
             compares: Default::default(),
             images: Default::default(),
             pdfs: Default::default(),
             tasks: Default::default(),
             finder: Default::default(),
+            notes: Default::default(),
+            sftp: Default::default(),
             formatters: Default::default(),
             cmdline: Default::default(),
             local_history: Default::default(),
+            encryption: Default::default(),
             macros: Default::default(),
             panels: Default::default(),
             sync_scroll: (false, false),
@@ -1085,7 +1075,11 @@ impl App {
             git: Default::default(),
             terminal: Default::default(),
             agent: Default::default(),
+            ai_complete: Default::default(),
             markdown: Default::default(),
+            wiki: Default::default(),
+            live_markdown: Default::default(),
+            table_view: Default::default(),
             screenshot: None,
             cloud,
             extensions,
@@ -1108,6 +1102,7 @@ impl App {
             udl: Default::default(),
             views: Default::default(),
             conversion_panel: Default::default(),
+            spell: Default::default(),
             find_results: Default::default(),
             autocomplete: Default::default(),
             clipboard_history: Default::default(),
@@ -1120,6 +1115,7 @@ impl App {
             zoom: 0.0,
             editor_font: Default::default(),
             editor_font_base: None,
+            print_ui: Default::default(),
             file_prefs: Default::default(),
             config: Default::default(),
             npp: Default::default(),
@@ -1189,6 +1185,11 @@ impl App {
         if std::env::var_os("NOTEPADEX_DROPBOX_SYNC").is_some() {
             app.cloud.window_open = true;
         }
+        // NOTEPADEX_SFTP=user@host:port: the server browser, connected
+        #[cfg(not(target_arch = "wasm32"))]
+        if let Ok(server) = std::env::var("NOTEPADEX_SFTP") {
+            crate::sftp::dev_open(&mut app, &server);
+        }
         if std::env::var("NOTEPADEX_DEMO_SESSIONS").is_ok() {
             crate::cloud::demo_sessions(&mut app);
         }
@@ -1244,6 +1245,10 @@ impl App {
     }
 
     pub fn open_path(&mut self, path: &std::path::Path) {
+        // sftp://... and copies of remote files that are gone
+        if crate::sftp::intercept_open(self, path) {
+            return;
+        }
         let path = std::fs::canonicalize(path).unwrap_or_else(|_| path.to_path_buf());
         // a file inside WSL: \\wsl.localhost\..., not \\?\UNC\wsl.localhost\...
         let path = nex_core::wsl::normalize(&path);
@@ -1274,6 +1279,11 @@ impl App {
             }
             None => {}
         }
+        // a password-protected file asks for its password first
+        #[cfg(not(target_arch = "wasm32"))]
+        if crate::encryption::intercept_path(self, &path) {
+            return;
+        }
         match crate::editorconfig::load(self, &path) {
             Ok(mut doc) => {
                 // EditorConfig's charset wins over Preferences > New Document
@@ -1297,12 +1307,15 @@ impl App {
     /// is the file name; there is no directory.
     #[cfg_attr(not(target_arch = "wasm32"), allow(dead_code))]
     pub fn open_bytes(&mut self, name: &str, bytes: &[u8]) {
+        if crate::encryption::intercept_bytes(self, name, bytes) {
+            return;
+        }
         let mut doc = Document::from_bytes(bytes);
         doc.path = Some(PathBuf::from(name));
         self.push_opened(doc);
     }
 
-    fn push_opened(&mut self, doc: Document) {
+    pub(crate) fn push_opened(&mut self, doc: Document) {
         // An untouched "new 1" is replaced by the first opened file.
         if self.tabs.len() == 1
             && self.tabs[0].doc.path.is_none()
@@ -1733,6 +1746,8 @@ impl App {
             }
             crate::local_history::saved(self, index);
             crate::editorconfig::saved(self, index);
+            // a copy of a remote file goes to its server
+            crate::sftp::saved(self, index);
         }
         saved
     }
@@ -1783,6 +1798,30 @@ impl App {
                     if ui.add_enabled(enabled, button).clicked() {
                         *clicked = Some(*id);
                     }
+                    if *id == cmd::IDM_FILE_NEW {
+                        // beyond Notepad++: templates, daily notes, scratchpad
+                        crate::notes::file_menu(self, ui, clicked, &|id| {
+                            self.shortcut_text.get(&id).cloned()
+                        });
+                    }
+                    if *id == cmd::IDM_VIEW_WRAP {
+                        // beyond Notepad++: the column to wrap at
+                        crate::wrap_column::menu(self, ui, clicked);
+                    }
+                    if *id == cmd::IDM_FILE_PRINTNOW {
+                        // beyond Notepad++: the document as a PDF file
+                        let pdf = crate::print_ui::CMD_EXPORT_PDF;
+                        let mut button = egui::Button::new(crate::print_ui::EXPORT_PDF_TITLE);
+                        if let Some(s) = self.shortcut_text.get(&pdf) {
+                            button = button.shortcut_text(s.as_str());
+                        }
+                        if ui
+                            .add_enabled(self.command_enabled(cmd::IDM_FILE_PRINTNOW), button)
+                            .clicked()
+                        {
+                            *clicked = Some(pdf);
+                        }
+                    }
                     if *id == cmd::IDM_FILE_OPENFOLDERASWORKSPACE {
                         // beyond Notepad++: Go to File and the recent folders
                         let mut button = egui::Button::new("Go to File...");
@@ -1793,6 +1832,13 @@ impl App {
                             *clicked = Some(crate::file_finder::CMD_GO_TO_FILE);
                         }
                         crate::file_finder::recent_menu(self, ui, clicked);
+                        // beyond Notepad++: files on a server, over SSH
+                        if ui.button(crate::sftp::OPEN_TITLE).clicked() {
+                            *clicked = Some(crate::sftp::CMD_OPEN);
+                        }
+                        if ui.button(crate::sftp::SAVE_TITLE).clicked() {
+                            *clicked = Some(crate::sftp::CMD_SAVE);
+                        }
                     }
                     if *id == cmd::IDM_LANG_USER {
                         // the languages of userDefineLangs, as Notepad++ lists them
@@ -1840,7 +1886,8 @@ impl App {
                             // the plugins first, then Plugins Admin and the
                             // menu's own entries (PluginsManager::initMenu):
                             // the plugins Notepad++ ships with
-                            crate::bundled_plugins::menu(ui, clicked);
+                            let shortcut = |id: i32| self.shortcut_text.get(&id).cloned();
+                            crate::bundled_plugins::menu(ui, &self.spell, &shortcut, clicked);
                             // language servers, as a plugin would add them
                             if !crate::platform::IS_WEB {
                                 crate::lsp::plugin_menu(ui, clicked);
@@ -1862,6 +1909,23 @@ impl App {
                             if ui.button(crate::cloud::CLOUD_SESSIONS_TITLE).clicked() {
                                 *clicked = Some(crate::cloud::CMD_CLOUD_SESSIONS);
                             }
+                        }
+                        if file_menu {
+                            // Beyond Notepad++: password-protected files
+                            ui.separator();
+                            ui.menu_button(crate::encryption::MENU_TITLE, |ui| {
+                                for (title, id) in crate::encryption::menu_items() {
+                                    let title = if self.command_checked(id) {
+                                        format!("✔ {title}")
+                                    } else {
+                                        title.to_string()
+                                    };
+                                    let on = crate::encryption::enabled(self, id);
+                                    if ui.add_enabled(on, egui::Button::new(title)).clicked() {
+                                        *clicked = Some(id);
+                                    }
+                                }
+                            });
                         }
                         if file_menu && !crate::platform::IS_WEB {
                             // Beyond Notepad++: VS Code's local history
@@ -1888,6 +1952,28 @@ impl App {
                                     }
                                 }
                             });
+                        }
+                        if edit_menu {
+                            // Beyond Notepad++: Markdown table tools
+                            ui.separator();
+                            ui.menu_button(crate::md_table::SUBMENU, |ui| {
+                                for (title, id) in crate::md_table::MENU {
+                                    if *id == 0 {
+                                        ui.separator();
+                                        continue;
+                                    }
+                                    let mut button = egui::Button::new(*title);
+                                    if let Some(s) = self.shortcut_text.get(id) {
+                                        button = button.shortcut_text(s.as_str());
+                                    }
+                                    if ui.add(button).clicked() {
+                                        *clicked = Some(*id);
+                                    }
+                                }
+                            });
+                            // Beyond Notepad++: Ollama completions as you type
+                            ui.separator();
+                            crate::ai_complete::edit_menu(self, ui, clicked);
                         }
                         if edit_menu && !crate::platform::IS_WEB {
                             // Beyond Notepad++: Zed's inline assistant and
@@ -2135,6 +2221,32 @@ impl App {
         {
             *clicked = Some(md);
         }
+        let bl = crate::wiki::CMD_BACKLINKS;
+        if ui
+            .button(check(self.command_checked(bl), crate::wiki::TITLE))
+            .clicked()
+        {
+            *clicked = Some(bl);
+        }
+        let live = crate::live_markdown::CMD_LIVE_MARKDOWN;
+        let mut button = egui::Button::new(check(
+            self.command_checked(live),
+            crate::live_markdown::TITLE,
+        ));
+        if let Some(s) = self.shortcut_text(live) {
+            button = button.shortcut_text(s);
+        }
+        if ui.add(button).clicked() {
+            *clicked = Some(live);
+        }
+        let tv = crate::csv_view::CMD_TABLE_VIEW;
+        if ui
+            .button(check(self.command_checked(tv), crate::csv_view::TITLE))
+            .on_hover_text("Show a CSV or TSV file as a table with sortable columns")
+            .clicked()
+        {
+            *clicked = Some(tv);
+        }
         let bc = crate::breadcrumbs::CMD_BREADCRUMBS;
         if ui
             .button(check(self.command_checked(bc), crate::breadcrumbs::TITLE))
@@ -2252,20 +2364,27 @@ impl App {
     fn command_checked(&self, id: i32) -> bool {
         let s = &self.settings;
         match id {
+            crate::spell::ID_AUTO => self.spell.auto,
             crate::markdown::CMD_MARKDOWN_PREVIEW => {
                 self.panels.is_open(crate::panels::Panel::MarkdownPreview)
             }
+            crate::wiki::CMD_BACKLINKS => self.panels.is_open(crate::panels::Panel::Backlinks),
+            crate::csv_view::CMD_TABLE_VIEW => self.panels.is_open(crate::panels::Panel::TableView),
             crate::breadcrumbs::CMD_BREADCRUMBS => self.breadcrumbs.show,
+            crate::live_markdown::CMD_LIVE_MARKDOWN => crate::live_markdown::checked(self),
             id if crate::compare::handles(id) => crate::compare::checked(self, id),
             id if crate::image_view::handles(id) => crate::image_view::checked(self, id),
             id if crate::pdf_view::handles(id) => crate::pdf_view::checked(self, id),
             id if crate::formatters::handles(id) => crate::formatters::checked(self, id),
             id if crate::local_history::handles(id) => crate::local_history::checked(self, id),
+            id if crate::wrap_column::handles(id) => crate::wrap_column::checked(self, id),
+            id if crate::encryption::handles(id) => crate::encryption::checked(self, id),
             crate::git::CMD_GIT_PANEL => self.panels.is_open(crate::panels::Panel::Git),
             crate::git::CMD_GIT_INLINE_BLAME => !self.git.blame_off,
             crate::syntax::CMD_TOGGLE => self.syntax.enabled,
             crate::terminal::CMD_TERMINAL => self.terminal.open,
             crate::agent::CMD_AGENT_PANEL => self.agent.open,
+            id if crate::ai_complete::handles(id) => crate::ai_complete::checked(self, id),
             cmd::IDM_VIEW_TAB_SPACE => s.show_whitespace && !s.show_eol,
             cmd::IDM_VIEW_EOL => s.show_eol && !s.show_whitespace,
             cmd::IDM_VIEW_ALL_CHARACTERS => s.show_whitespace && s.show_eol && s.show_npc,
@@ -2785,6 +2904,7 @@ impl App {
             None => crate::lsp::status_text(self),
         };
         let tab_width = crate::lang_prefs::active_tab_width(self);
+        let vim_status = crate::vim::status_text(self);
         let overtype = self.tab().view.overtype;
         let column = self.tab().view.rect.is_some();
         let doc = &self.tab().doc;
@@ -2830,6 +2950,11 @@ impl App {
                 sel_lines
             );
         }
+        // Vim mode: its mode or command line before the language
+        let language = match vim_status {
+            Some(v) => format!("{v}    {language}"),
+            None => language,
+        };
         let mut fields = [
             (if overtype { "OVR" } else { "INS" }.to_string(), 30.0),
             (doc.encoding.display_name().to_string(), 120.0),
@@ -3039,9 +3164,12 @@ impl App {
         crate::find_ops::finder_keys(self, &ctx);
         // the terminal keeps the keys for its shell
         if !modal_open && !self.palette.open && !crate::terminal::has_focus(&ctx) {
+            // Vim mode takes the keys it uses before the shortcuts do
+            crate::vim::frame(self, &ctx, &mut commands);
             // keys given to Scintilla commands in the Shortcut Mapper
             let keys = &self.scintilla_keys;
-            commands.extend(ctx.input_mut(|i| keys.translate(&mut i.events)));
+            let taken = &self.shortcuts;
+            commands.extend(ctx.input_mut(|i| keys.translate(&mut i.events, taken)));
             for (shortcut, id) in &self.shortcuts {
                 if ctx.input_mut(|i| consume_shortcut(i, shortcut)) {
                     commands.push(*id);
@@ -3519,8 +3647,16 @@ impl App {
         settings.prefs.links = crate::prefs::link_style(self, large);
         settings.prefs.no_brace_match = large.is_some_and(|l| !l.brace_match);
         let touch = self.touch;
+        // View > Live Markdown Editing
+        crate::live_markdown::prepare(self, index, doc_tab);
         // enabled state of the context menu's commands, taken
         // before the document is borrowed for editing
+        // Plugins > DSpellCheck: the misspelt words around the screen
+        {
+            let doc_index = crate::views::document_index(self, index);
+            let language = crate::lsp::language_of(self, doc_index);
+            crate::spell::prepare(self, index, doc_index, language, large.is_some());
+        }
         let entries = &self.editor_menu;
         let enabled: Vec<bool> = entries.iter().map(|e| self.command_enabled(e.id)).collect();
         // a clone shown in the unfocused view draws its twin's document
@@ -3529,6 +3665,8 @@ impl App {
         // Preferences > Indentation, Auto-Completion and Delimiter for the
         // document's language
         crate::lang_prefs::editor_settings(self, doc_index, language, &mut settings);
+        // Preferences > Performance: no rainbow brackets in a large file
+        settings.rainbow &= large.is_none();
         // Smart Highlighting (also in the other view, when asked) and
         // Highlight Matching Tags
         let focused = index == self.active;
@@ -3641,7 +3779,13 @@ impl App {
             });
             self.zoom_wheel = wheel_zoom_steps(self.zoom_wheel + steps, commands);
         }
-        editor::show(ui, doc, view, &settings, id, &mut highlight, |ui| {
+        let spell = &mut self.spell;
+        let mut spell_action = None;
+        editor::show(ui, doc, view, &settings, id, &mut highlight, |ui, word| {
+            // over a misspelt word: its corrections first
+            if let Some(word) = word.filter(|_| spell.active()) {
+                spell_action = crate::spell::context_items(spell, ui, word);
+            }
             let enabled = |id: i32| {
                 entries
                     .iter()
@@ -3650,6 +3794,9 @@ impl App {
             };
             commands.extend(crate::context_menu::show(ui, entries, &enabled));
         });
+        if let Some(action) = spell_action {
+            crate::spell::apply(spell, doc, action);
+        }
         if doc_index != index {
             let sel = doc.sel;
             doc.sel = live_sel;
@@ -3668,19 +3815,27 @@ impl App {
         crate::editing_prefs::frame(self, &ctx);
         crate::tool_panels::watch_clipboard(self, &ctx);
         crate::autocomplete::frame(self);
+        crate::ai_complete::frame(self, &ctx);
         crate::lang_prefs::frame(self);
         crate::find_ops::frame(self, &ctx);
         crate::netpath::frame(self, &ctx);
         crate::bundled_plugins::show(self, &ctx);
+        crate::spell::frame(self, &ctx);
         crate::breadcrumbs::frame(self);
         crate::compare::frame(self);
         crate::image_view::frame(self);
         crate::pdf_view::frame(self);
         crate::tasks::frame(self, &ctx);
         crate::file_finder::frame(self, &ctx);
+        crate::notes::frame(self, &ctx);
+        crate::wrap_column::frame(self, &ctx);
+        crate::print_ui::frame(self, &ctx);
+        crate::sftp::frame(self, &ctx);
         crate::formatters::frame(self, &ctx);
         crate::cmdline::frame(self, &ctx);
         crate::local_history::show(self, &ctx);
+        crate::wiki::frame(self, &ctx);
+        crate::encryption::show(self, &ctx);
         crate::lsp::frame(self, &ctx);
         crate::edit_ops::frame(self, &ctx);
         crate::file_ops::show(self, &ctx);

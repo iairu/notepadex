@@ -25,6 +25,10 @@ pub enum Panel {
     Git,
     /// Beyond Notepad++: View > Markdown Preview.
     MarkdownPreview,
+    /// Beyond Notepad++: View > Backlinks (crate::wiki).
+    Backlinks,
+    /// Beyond Notepad++: View > CSV Table View.
+    TableView,
 }
 
 impl Panel {
@@ -41,6 +45,8 @@ impl Panel {
             Panel::ClipboardHistory => "Clipboard History",
             Panel::Git => "Git",
             Panel::MarkdownPreview => crate::markdown::TITLE,
+            Panel::Backlinks => crate::wiki::TITLE,
+            Panel::TableView => crate::csv_view::TITLE,
         }
     }
 
@@ -55,6 +61,8 @@ impl Panel {
             Panel::ClipboardHistory => cmd::IDM_EDIT_CLIPBOARDHISTORY_PANEL,
             Panel::Git => crate::git::CMD_GIT_PANEL,
             Panel::MarkdownPreview => crate::markdown::CMD_MARKDOWN_PREVIEW,
+            Panel::Backlinks => crate::wiki::CMD_BACKLINKS,
+            Panel::TableView => crate::csv_view::CMD_TABLE_VIEW,
         }
     }
 
@@ -71,6 +79,8 @@ impl Panel {
             Panel::ClipboardHistory,
             Panel::Git,
             Panel::MarkdownPreview,
+            Panel::Backlinks,
+            Panel::TableView,
         ]
         .into_iter()
         .find(|p| p.command() == id)
@@ -84,6 +94,9 @@ impl Panel {
             Panel::FolderAsWorkspace | Panel::DocumentList | Panel::Project(_) | Panel::Git
         ) {
             Place::Left
+        } else if self == Panel::TableView {
+            // wide rather than tall
+            Place::Bottom
         } else {
             Place::Right
         }
@@ -401,6 +414,8 @@ impl App {
                 .filter(|p| self.panels.place(*p) == side)
                 .collect();
             let size = match (side, shown) {
+                (Place::Top | Place::Bottom, Panel::TableView) => 280.0,
+                (_, Panel::TableView) => 420.0,
                 (Place::Top | Place::Bottom, _) => 200.0,
                 (_, Panel::DocumentMap) => 140.0,
                 (_, Panel::Characters) => 300.0,
@@ -471,6 +486,8 @@ impl App {
                         .show(ui, |ui| crate::git::panel_ui(self, ui));
                 }
                 Panel::MarkdownPreview => crate::markdown::panel_ui(self, ui),
+                Panel::Backlinks => crate::wiki::panel_ui(self, ui),
+                Panel::TableView => crate::csv_view::panel_ui(self, ui),
             }
         });
         if place == Place::Float {

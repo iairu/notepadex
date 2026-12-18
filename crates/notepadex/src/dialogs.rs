@@ -47,6 +47,8 @@ pub const PREFERENCE_PAGES: &[(&str, &str)] = &[
     (crate::mcp::PAGE, "IDD_PREFERENCE_SUB_MCP"),
     // NotepadEX's own page (not in Notepad++): see integrations.rs
     (crate::integrations::PAGE, "IDD_PREFERENCE_SUB_INTEGRATIONS"),
+    // NotepadEX's own page (not in Notepad++): see keymap.rs
+    (crate::keymap::PAGE, "IDD_PREFERENCE_SUB_KEYMAP"),
     ("MISC.", "IDD_PREFERENCE_SUB_MISC"),
 ];
 

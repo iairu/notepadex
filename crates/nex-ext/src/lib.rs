@@ -46,7 +46,7 @@ pub mod store;
 pub mod theme;
 
 pub use icon_theme::{IconTheme, IconThemeFamily};
-pub use language::LanguageConfig;
+pub use language::{BracketPair, LanguageConfig};
 pub use manifest::{Manifest, Provides, SlashCommandInfo};
 pub use snippets::Snippet;
 pub use store::{Extension, Store};

@@ -24,33 +24,6 @@ pub fn open_dialog(app: &mut App) {
     }
 }
 
-/// File > Print: writes the print page to a temporary file and opens it
-/// in the default browser, which shows its print dialog.
-pub fn print_page(name: &str, html: &str) -> std::io::Result<()> {
-    let safe: String = name
-        .chars()
-        .map(|c| {
-            if c.is_alphanumeric() || c == '.' || c == '-' {
-                c
-            } else {
-                '_'
-            }
-        })
-        .collect();
-    let path = std::env::temp_dir().join(format!("notepadex-print-{safe}.html"));
-    std::fs::write(&path, html)?;
-    let mut command = if cfg!(target_os = "windows") {
-        let mut c = std::process::Command::new("cmd");
-        c.args(["/C", "start", ""]);
-        c
-    } else if cfg!(target_os = "macos") {
-        std::process::Command::new("open")
-    } else {
-        std::process::Command::new("xdg-open")
-    };
-    command.arg(&path).spawn().map(|_| ())
-}
-
 /// File > Open Folder as Workspace: asks for a folder.
 pub fn pick_folder() -> Option<PathBuf> {
     rfd::FileDialog::new()
@@ -226,6 +199,10 @@ impl Launch {
                     let mut next = || args.next().map(|n| n.to_string_lossy().into_owned());
                     launch.cmdline.take(&a, &mut next);
                 }
+                // a file on a server (crate::sftp), as it is
+                Some(a) if a.len() > 7 && a[..7].eq_ignore_ascii_case("sftp://") => {
+                    launch.files.push(std::path::PathBuf::from(a))
+                }
                 _ => launch
                     .files
                     .push(nex_core::wsl::normalize(&nex_session::instance::absolute(
@@ -389,7 +366,13 @@ pub fn closing(app: &mut App, asked: bool) -> bool {
         // without the snapshot (Preferences > Backup) unsaved documents are
         // asked about
         let stored = crate::session::write(app, true);
-        return stored && crate::file_prefs::snapshot_mode(app);
+        // the session never keeps the text of a password-protected
+        // document, so its unsaved changes are asked about
+        let protected = app
+            .tabs
+            .iter()
+            .any(|t| t.doc.is_encrypted() && t.doc.is_dirty());
+        return stored && crate::file_prefs::snapshot_mode(app) && !protected;
     }
     if !asked && app.tabs.iter().any(|t| t.doc.is_dirty()) {
         return false;
