@@ -13,6 +13,7 @@ mod agent;
 mod ai_complete;
 mod app;
 mod autocomplete;
+mod bidi;
 mod brackets;
 mod breadcrumbs;
 mod bundled_plugins;
@@ -90,6 +91,7 @@ mod print_ui;
 #[cfg(windows)]
 mod print_win;
 mod resources;
+mod script_fonts;
 mod search_ops;
 mod session;
 mod sftp;

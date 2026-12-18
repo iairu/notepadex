@@ -3982,6 +3982,7 @@ dependencies = [
  "trash",
  "tray-icon",
  "ttf-parser",
+ "unicode-bidi",
  "unicode-width",
  "ureq",
  "vt100",

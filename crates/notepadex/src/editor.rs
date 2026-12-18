@@ -611,7 +611,15 @@ pub fn char_cols(c: char) -> usize {
     if c.is_ascii() || c.is_control() {
         return if control_name(c).is_some() { 0 } else { 1 };
     }
-    unicode_width::UnicodeWidthChar::width(c).unwrap_or(1)
+    if crate::bidi::is_spacing_mark(c) {
+        return 1;
+    }
+    match unicode_width::UnicodeWidthChar::width(c).unwrap_or(1) {
+        // the letters of Tamil, Malayalam and the other scripts whose
+        // glyphs are as wide as two columns of a monospaced font
+        1 if crate::bidi::is_wide_script(c) => 2,
+        n => n,
+    }
 }
 
 /// Column after `c` when it starts at column `col`.
@@ -657,6 +665,58 @@ pub fn col_of(line: &str, offset: usize, tab: usize) -> usize {
         col = next_col(c, col, tab);
     }
     col
+}
+
+/// [`Layout::locate`] as drawn: the row of `pos` and the column the caret
+/// there stands on, which a row holding Arabic or Hebrew moves
+/// ([`crate::bidi::RowMap`]). With `cell` the column of the character at
+/// `pos` instead (a brace's box).
+fn screen_locate(
+    lay: &Layout,
+    doc: &Document,
+    pos: usize,
+    tab: usize,
+    rtl: bool,
+    cell: bool,
+) -> (usize, usize) {
+    let (row, col) = lay.locate(doc, pos, tab);
+    let (line, seg) = lay.line_of_row(row);
+    let chars: Vec<char> = doc.line_text(line).chars().collect();
+    let (s0, s1) = lay.segment(line, seg, chars.len());
+    match crate::bidi::RowMap::new(&chars, s0, s1, tab, rtl) {
+        Some(m) => {
+            let off = pos - doc.line_start(line);
+            let vc = if cell { m.vcol(off) } else { m.caret_col(off) };
+            (row, vc - m.c0() + lay.indent(line, seg))
+        }
+        None => (row, col),
+    }
+}
+
+/// [`Layout::pos_at`] as drawn: the position whose caret stands nearest to
+/// column `col` of `row`, in a row that holds Arabic or Hebrew too.
+fn screen_pos_at(
+    lay: &Layout,
+    doc: &Document,
+    row: usize,
+    col: usize,
+    tab: usize,
+    rtl: bool,
+) -> usize {
+    let (line, seg) = lay.line_of_row(row);
+    let chars: Vec<char> = doc.line_text(line).chars().collect();
+    let (s0, s1) = lay.segment(line, seg, chars.len());
+    let Some(m) = crate::bidi::RowMap::new(&chars, s0, s1, tab, rtl) else {
+        return lay.pos_at(doc, row, col, tab);
+    };
+    let off = m.offset_at(col.saturating_sub(lay.indent(line, seg)) + m.c0());
+    // a row that continues on the next one ends before its break
+    let last = if seg + 1 < lay.row_count(line) {
+        s1.saturating_sub(1).max(s0)
+    } else {
+        s1
+    };
+    doc.line_start(line) + off.clamp(s0, last)
 }
 
 /// Column of char offset `offset` in `line` as Notepad++ reports it (the
@@ -1828,7 +1888,14 @@ fn show_editor(
     };
     let content_h = rows as f32 * row_h + beyond;
     let reveal = if view.reveal_caret {
-        Some(lay.locate(doc, doc.sel.caret, tab))
+        Some(screen_locate(
+            &lay,
+            doc,
+            doc.sel.caret,
+            tab,
+            view.rtl,
+            false,
+        ))
     } else {
         None
     };
@@ -1937,7 +2004,7 @@ fn show_editor(
             let col = ((p.x - origin.x - text_left) / char_w + 0.5)
                 .floor()
                 .max(0.0) as usize;
-            lay.pos_at(doc, row_at(p), col, tab)
+            screen_pos_at(&lay, doc, row_at(p), col, tab, rtl)
         };
         let in_margin = |p: egui::Pos2| p.x < clip.left() + gutter_w;
         let hover = resp.hover_pos().map(flip);
@@ -2262,6 +2329,9 @@ fn show_editor(
         let mut row = first;
         // advances of the glyphs not in ASCII, asked of the font once a frame
         let mut glyph_w: std::collections::HashMap<char, f32> = Default::default();
+        // widths of the words the font shapes (Arabic, Indic), a frame long
+        let mut word_w: std::collections::HashMap<(String, u32, egui::FontFamily), f32> =
+            Default::default();
         if !focused {
             view.preedit.clear();
             view.preedit_range = None;
@@ -2349,6 +2419,21 @@ fn show_editor(
                 };
                 let x_of = |col: usize| {
                     origin.x + text_left + ind + (col - c0 + shift(col)) as f32 * char_w
+                };
+                // Arabic and Hebrew: the row in the order it is read
+                // (crate::bidi), and the text of char offsets a..b on
+                // screen, a piece for each run
+                let order = crate::bidi::RowMap::new(&chars, s0, s1, tab, rtl);
+                let vcol = |off: usize, col: usize| order.as_ref().map_or(col, |m| m.vcol(off));
+                let spans = |a: usize, b: usize| -> Vec<(f32, f32)> {
+                    match &order {
+                        Some(m) => m
+                            .spans(a, b)
+                            .into_iter()
+                            .map(|(x0, x1)| (x_of(x0), x_of(x1)))
+                            .collect(),
+                        None => vec![(x_of(col_of(&text, a, tab)), x_of(col_of(&text, b, tab)))],
+                    }
                 };
                 let last_seg = seg + 1 == segs;
                 if seg == 0 {
@@ -2453,10 +2538,10 @@ fn show_editor(
                     .iter()
                     .filter(|m| m.2 > start + s0 && m.1 < start + s1)
                 {
-                    let a = col_of(&text, m_a.saturating_sub(start).clamp(s0, s1), tab);
-                    let b = col_of(&text, (m_b - start).clamp(s0, s1), tab);
-                    if b > a {
-                        let r = Rect::from_min_max(pos2(x_of(a), y), pos2(x_of(b), y + row_h));
+                    let a = m_a.saturating_sub(start).clamp(s0, s1);
+                    let b = (m_b - start).clamp(s0, s1);
+                    for (x0, x1) in spans(a, b).into_iter().filter(|(x0, x1)| x1 > x0) {
+                        let r = Rect::from_min_max(pos2(x0, y), pos2(x1, y + row_h));
                         if style >= PLUGIN_STYLE {
                             let look = view
                                 .plugin
@@ -2493,15 +2578,19 @@ fn show_editor(
                         for &(sel_a, sel_b) in
                             ranges[from..].iter().take_while(|r| r.0 <= start + s1)
                         {
-                            let a = col_of(&text, sel_a.saturating_sub(start).clamp(s0, s1), tab);
-                            let mut b = col_of(&text, (sel_b - start).clamp(s0, s1), tab) as f32;
+                            let a = sel_a.saturating_sub(start).clamp(s0, s1);
+                            let b = (sel_b - start).clamp(s0, s1);
+                            let mut pieces = spans(a, b);
                             if last_seg && sel_b > start + len {
-                                b += 1.0; // the line ending is selected too
+                                // the line ending is selected too
+                                let x = x_of(c1);
+                                pieces.push((x, x + char_w));
                             }
-                            let x1 = origin.x + text_left + ind + (b - c0 as f32) * char_w;
-                            let r = Rect::from_min_max(pos2(x_of(a), y), pos2(x1, y + row_h));
-                            painter.rect_filled(r, 0.0, k.selection);
-                            selected.push(r);
+                            for (x0, x1) in pieces {
+                                let r = Rect::from_min_max(pos2(x0, y), pos2(x1, y + row_h));
+                                painter.rect_filled(r, 0.0, k.selection);
+                                selected.push(r);
+                            }
                         }
                     }
                 }
@@ -2539,6 +2628,20 @@ fn show_editor(
                         k.fg,
                         &s.font_style,
                     );
+                    if let Some(m) = &order {
+                        // in the order they are read; a bracket of
+                        // right-to-left text drawn mirrored
+                        for cell in &mut cells {
+                            if let Some(p) = m.place(cell.at) {
+                                cell.col = p.vcol + cell.col - p.lcol;
+                                cell.rtl = p.rtl;
+                                if p.rtl {
+                                    cell.c = crate::bidi::mirrored(cell.c);
+                                }
+                            }
+                        }
+                        cells.sort_by_key(|c| c.col);
+                    }
                     for cell in &mut cells {
                         cell.col += shift(cell.col);
                     }
@@ -2547,7 +2650,25 @@ fn show_editor(
                             .entry(c)
                             .or_insert_with(|| ui.fonts_mut(|f| f.glyph_width(&font, c)))
                     };
-                    let job = grid_job(&cells, (c0, c1), rtl, char_w, &mut width, &font, None);
+                    let mut shape = |s: &str, f: &FontId| {
+                        *word_w
+                            .entry((s.to_string(), f.size.to_bits(), f.family.clone()))
+                            .or_insert_with(|| {
+                                ui.fonts_mut(|x| x.layout_no_wrap(s.to_string(), f.clone(), k.fg))
+                                    .size()
+                                    .x
+                            })
+                    };
+                    let job = grid_job(
+                        &cells,
+                        (c0, c1),
+                        rtl,
+                        char_w,
+                        &mut width,
+                        &mut shape,
+                        &font,
+                        None,
+                    );
                     let galley = painter.layout_job(job);
                     // mirrored as a whole below: placed so that its right
                     // edge lands on the left of the row's columns
@@ -2567,6 +2688,7 @@ fn show_editor(
                             rtl,
                             char_w,
                             &mut width,
+                            &mut shape,
                             &font,
                             Some(k.selected_fg),
                         );
@@ -2603,10 +2725,11 @@ fn show_editor(
                         if a >= b {
                             continue;
                         }
-                        let r = Rect::from_min_max(
-                            pos2(x_of(col_of(&text, a, tab)), y),
-                            pos2(x_of(col_of(&text, b, tab)), y + row_h),
-                        );
+                        let (x0, x1) = spans(a, b)
+                            .into_iter()
+                            .reduce(|p, q| (p.0.min(q.0), p.1.max(q.1)))
+                            .unwrap_or_default();
+                        let r = Rect::from_min_max(pos2(x0, y), pos2(x1, y + row_h));
                         let hovered = pointer.is_some_and(|p| r.contains(p) && clip.contains(p));
                         if hovered {
                             ui.ctx().set_cursor_icon(egui::CursorIcon::PointingHand);
@@ -2660,8 +2783,9 @@ fn show_editor(
                 // whitespace and line endings (View > Show Symbol)
                 if s.show_whitespace {
                     let mut col = c0;
-                    for &c in &chars[s0..s1] {
-                        let x = x_of(col);
+                    for (i, &c) in chars[s0..s1].iter().enumerate() {
+                        let vc = vcol(s0 + i, col);
+                        let x = x_of(vc);
                         if c == ' ' {
                             painter.circle_filled(
                                 pos2(x + char_w / 2.0, y + row_h / 2.0),
@@ -2671,7 +2795,7 @@ fn show_editor(
                             col += 1;
                         } else if c == '\t' {
                             let next = (col / tab + 1) * tab;
-                            let x1 = x_of(next) - 2.0;
+                            let x1 = x_of(vc + next - col) - 2.0;
                             let m = y + row_h / 2.0;
                             painter.line_segment([pos2(x + 2.0, m), pos2(x1, m)], ws);
                             painter.line_segment([pos2(x1 - 3.0, m - 3.0), pos2(x1, m)], ws);
@@ -2685,7 +2809,7 @@ fn show_editor(
                 // the abbreviations of invisible characters, in boxes
                 if s.show_npc || s.show_cc {
                     let mut col = c0;
-                    for &c in &chars[s0..s1] {
+                    for (i, &c) in chars[s0..s1].iter().enumerate() {
                         // Preferences > Editing 2 > Non-Printing Characters:
                         // abbreviation or code point, and the colour; the
                         // control characters follow them only when asked
@@ -2698,7 +2822,8 @@ fn show_editor(
                             };
                             // the box fills the columns laid out for it,
                             // its text centred and small enough to fit
-                            let (x0, x1) = (x_of(col), x_of(next));
+                            let vc = vcol(s0 + i, col);
+                            let (x0, x1) = (x_of(vc), x_of(vc + next - col));
                             let (left, right) = (x0.min(x1), x0.max(x1));
                             let r = Rect::from_min_max(
                                 pos2(left + 1.0, y + 2.0),
@@ -2970,7 +3095,7 @@ fn show_editor(
                 k.bad_brace
             };
             for pos in [Some(brace), other].into_iter().flatten() {
-                let (r, col) = lay.locate(doc, pos, tab);
+                let (r, col) = screen_locate(&lay, doc, pos, tab, rtl, true);
                 if !(first..last).contains(&r) {
                     continue;
                 }
@@ -2999,7 +3124,7 @@ fn show_editor(
         }
 
         // ---- caret -------------------------------------------------------
-        let (caret_row, caret_col) = lay.locate(doc, caret, tab);
+        let (caret_row, caret_col) = screen_locate(&lay, doc, caret, tab, rtl, false);
         let caret_x = origin.x + text_left + caret_col as f32 * char_w;
         let caret_y = origin.y + caret_row as f32 * row_h;
         view.text_rect = Some(clip);
@@ -3038,7 +3163,7 @@ fn show_editor(
                     .lines()
                     .map(|line| {
                         let pos = pos_at_col(doc, line, r.caret.1, tab);
-                        let (row, col) = lay.locate(doc, pos, tab);
+                        let (row, col) = screen_locate(&lay, doc, pos, tab, rtl, false);
                         let (_, at) = line_col(doc, pos, tab);
                         (row, col + r.caret.1.saturating_sub(at), None)
                     })
@@ -3055,7 +3180,7 @@ fn show_editor(
                             && !s.is_empty()
                             && s.caret > s.anchor;
                         let pos = if inside { s.caret - 1 } else { s.caret };
-                        let (row, col) = lay.locate(doc, pos, tab);
+                        let (row, col) = screen_locate(&lay, doc, pos, tab, rtl, block);
                         // the main caret may stand in virtual space
                         let extra = if i == 0 { virtual_n } else { 0 };
                         (row, col + extra, (extra == 0).then_some(pos))
@@ -3117,7 +3242,7 @@ fn show_editor(
             }
             // where dragged text would go
             if let (Some(DragMode::Move), Some(to)) = (view.drag, view.drop_at) {
-                let (row, col) = lay.locate(doc, to, tab);
+                let (row, col) = screen_locate(&lay, doc, to, tab, rtl, false);
                 if (first..last).contains(&row) {
                     let x = (origin.x + text_left + col as f32 * char_w).round();
                     let y = origin.y + row as f32 * row_h;
@@ -3142,7 +3267,21 @@ fn show_editor(
                     ui.fonts_mut(|f| f.glyph_width(&font, c))
                 }
             };
-            let job = grid_job(&cells, (0, cols), false, char_w, &mut width, &font, None);
+            let mut shape = |s: &str, f: &FontId| {
+                ui.fonts_mut(|x| x.layout_no_wrap(s.to_string(), f.clone(), k.fg))
+                    .size()
+                    .x
+            };
+            let job = grid_job(
+                &cells,
+                (0, cols),
+                false,
+                char_w,
+                &mut width,
+                &mut shape,
+                &font,
+                None,
+            );
             let galley = painter.layout_job(job);
             let left = caret_x + virtual_cols(doc, view) as f32 * char_w;
             let x_at = |n: usize| left + col_of(&view.preedit, n, tab) as f32 * char_w;
@@ -3222,7 +3361,7 @@ fn show_editor(
 
         // ---- completion list (language server) ---------------------------
         if let Some(list) = view.lsp.completion.as_ref() {
-            let (row, col) = lay.locate(doc, list.word_start.min(caret), tab);
+            let (row, col) = screen_locate(&lay, doc, list.word_start.min(caret), tab, rtl, false);
             let x = origin.x + text_left + col as f32 * char_w - 22.0;
             let y = origin.y + (row + 1) as f32 * row_h;
             if (first..last).contains(&row) {
@@ -3235,7 +3374,8 @@ fn show_editor(
 
         // ---- function parameters hint -------------------------------------
         if let Some(tip) = view.lsp.calltip.as_ref() {
-            let (row, col) = lay.locate(doc, tip.open.min(doc.len_chars()), tab);
+            let (row, col) =
+                screen_locate(&lay, doc, tip.open.min(doc.len_chars()), tab, rtl, false);
             if (first..last).contains(&row) {
                 let x = (origin.x + text_left + col as f32 * char_w).max(clip.left() + gutter_w);
                 let y = origin.y + (row + 1) as f32 * row_h + 2.0;
@@ -3635,6 +3775,11 @@ struct Cell {
     cols: usize,
     c: char,
     paint: crate::syntax::Paint,
+    /// the char offset in the line it shows
+    at: usize,
+    /// drawn right to left (Arabic, Hebrew): a word of it is shaped as
+    /// one, the font placing its glyphs from the right
+    rtl: bool,
 }
 
 /// The cells of columns `c0..c1` of a line (`chars`), in the colours of
@@ -3654,10 +3799,11 @@ fn row_cells(
     let mut ri = 0;
     let mut col = 0;
     for (i, &c) in chars.iter().enumerate() {
-        if col >= c1 {
+        let next = next_col(c, col, tab);
+        // a combining mark at the end of the row still goes with its letter
+        if col > c1 || (col == c1 && next > col) {
             break;
         }
-        let next = next_col(c, col, tab);
         if next > c0 || (next == col && col >= c0) {
             while ri < runs.len() && runs[ri].end <= i {
                 ri += 1;
@@ -3673,6 +3819,8 @@ fn row_cells(
                         cols: 1,
                         c: ' ',
                         paint,
+                        at: i,
+                        rtl: false,
                     });
                 }
             } else if control_name(c).is_some() || Representations::current().label(c).is_some() {
@@ -3683,6 +3831,8 @@ fn row_cells(
                         cols: next - col,
                         c: ' ',
                         paint,
+                        at: i,
+                        rtl: false,
                     });
                 }
             } else {
@@ -3691,6 +3841,8 @@ fn row_cells(
                     cols: next - col,
                     c,
                     paint,
+                    at: i,
+                    rtl: false,
                 });
             }
         }
@@ -3707,12 +3859,14 @@ fn row_cells(
 /// them. With `rtl` the characters go in reverse order, the first on the
 /// right; the job is then mirrored as a whole. `width` gives the advance
 /// of a glyph; `colour` draws every cell in one colour.
+#[allow(clippy::too_many_arguments)]
 fn grid_job(
     cells: &[Cell],
     (c0, c1): (usize, usize),
     rtl: bool,
     char_w: f32,
     mut width: impl FnMut(char) -> f32,
+    mut shape: impl FnMut(&str, &FontId) -> f32,
     font: &FontId,
     colour: Option<Color32>,
 ) -> egui::text::LayoutJob {
@@ -3744,12 +3898,54 @@ fn grid_job(
     };
     // where the next glyph lands when nothing moves it
     let mut x = 0.0f32;
-    let order: Box<dyn Iterator<Item = &Cell>> = if rtl {
-        Box::new(cells.iter().rev())
+    let order: Vec<&Cell> = if rtl {
+        cells.iter().rev().collect()
     } else {
-        Box::new(cells.iter())
+        cells.iter().collect()
     };
-    for cell in order {
+    let mut k = 0;
+    while k < order.len() {
+        // A word of Arabic, Hebrew or an Indic script: shaped by the font
+        // as one, in the order of the text, and fitted to its columns
+        if let Some(word) = shaped_word(&order[k..]) {
+            let n = word.len();
+            // the columns of its letters (a mark sits on one of them)
+            let spaced = || word.iter().filter(|c| c.cols > 0);
+            let lo = spaced().map(|c| c.col).min().unwrap_or(word[0].col);
+            let hi = spaced().map(|c| c.col + c.cols).max().unwrap_or(lo);
+            let mut letters = word;
+            letters.sort_by_key(|c| c.at);
+            let s: String = letters.iter().map(|c| c.c).collect();
+            let paint = letters
+                .iter()
+                .find(|c| c.cols > 0)
+                .unwrap_or(&letters[0])
+                .paint;
+            let first = if rtl {
+                c1.saturating_sub(hi)
+            } else {
+                lo.saturating_sub(c0)
+            };
+            let room = (hi - lo) as f32 * char_w;
+            let natural = shape(&s, if paint.bold { &bold } else { font });
+            let scale = if natural > room + 0.5 {
+                room / natural
+            } else {
+                1.0
+            };
+            let glyphs = natural * scale;
+            let want = first as f32 * char_w + (room - glyphs) / 2.0;
+            let gap = (want - x).max(0.0);
+            flush(&mut job, &mut text, current);
+            text.push_str(&s);
+            flush(&mut job, &mut text, Some((paint, gap, scale)));
+            current = None;
+            x += gap + glyphs;
+            k += n;
+            continue;
+        }
+        let cell = order[k];
+        k += 1;
         let first = if rtl {
             c1.saturating_sub(cell.col + cell.cols)
         } else {
@@ -3782,6 +3978,47 @@ fn grid_job(
     }
     flush(&mut job, &mut text, current);
     job
+}
+
+/// The cells at the start of `cells` (in the order they are drawn) that
+/// make one word for the font to shape: letters of one script that joins
+/// or combines ([`crate::bidi::shaping_script`]), with their marks and
+/// joiners, side by side on screen and running the same way. `None` when
+/// the first cell starts no such word.
+fn shaped_word<'a>(cells: &[&'a Cell]) -> Option<Vec<&'a Cell>> {
+    let first = cells.first()?;
+    crate::bidi::shaping_script(first.c)?;
+    let (mut lo, mut hi) = (first.col, first.col + first.cols);
+    let mut script = crate::bidi::shaping_script(first.c).filter(|&s| s != 0);
+    let mut n = 1;
+    for c in &cells[1..] {
+        let Some(s) = crate::bidi::shaping_script(c.c) else {
+            break;
+        };
+        if c.rtl != first.rtl || (s != 0 && script.is_some_and(|w| w != s)) {
+            break;
+        }
+        let beside = if c.cols == 0 {
+            // a mark is drawn on its letter, which may come next (right
+            // to left, the letter after its marks)
+            c.col + 2 >= lo && c.col <= hi
+        } else {
+            c.col == hi || c.col + c.cols == lo
+        };
+        if !beside {
+            break;
+        }
+        if c.cols > 0 {
+            lo = lo.min(c.col);
+            hi = hi.max(c.col + c.cols);
+        }
+        if s != 0 {
+            script = Some(s);
+        }
+        n += 1;
+    }
+    script?;
+    Some(cells[..n].to_vec())
 }
 
 /// Styles of [`ViewState::extra_marks`].
@@ -4301,7 +4538,16 @@ mod tests {
         assert_eq!(cols, vec![(0, 1, 'a'), (1, 2, '日'), (3, 1, 'b')]);
         let font = FontId::monospace(10.0);
         // a fallback font draws 日 16 wide on a grid of 6
-        let job = grid_job(&cells, (0, 4), false, 6.0, |_| 16.0, &font, None);
+        let job = grid_job(
+            &cells,
+            (0, 4),
+            false,
+            6.0,
+            |_| 16.0,
+            |_: &str, _: &FontId| 0.0,
+            &font,
+            None,
+        );
         let parts: Vec<(String, f32)> = job
             .sections
             .iter()
@@ -4326,7 +4572,16 @@ mod tests {
         assert_eq!(job.sections[2].format.font_id.size, 10.0);
         // a narrower glyph (10) is centred in its two columns, and b lands
         // on column 3 (18)
-        let job = grid_job(&cells, (0, 4), false, 6.0, |_| 10.0, &font, None);
+        let job = grid_job(
+            &cells,
+            (0, 4),
+            false,
+            6.0,
+            |_| 10.0,
+            |_: &str, _: &FontId| 0.0,
+            &font,
+            None,
+        );
         let parts: Vec<(String, f32)> = job
             .sections
             .iter()
@@ -4346,7 +4601,16 @@ mod tests {
             ]
         );
         // right to left: the last character first, from column 4 back
-        let job = grid_job(&cells, (0, 4), true, 6.0, |_| 10.0, &font, None);
+        let job = grid_job(
+            &cells,
+            (0, 4),
+            true,
+            6.0,
+            |_| 10.0,
+            |_: &str, _: &FontId| 0.0,
+            &font,
+            None,
+        );
         let parts: Vec<(String, f32)> = job
             .sections
             .iter()
@@ -4365,6 +4629,96 @@ mod tests {
                 ("a".to_string(), 1.0)
             ]
         );
+    }
+
+    /// The sections of a layout job: text and the room before it.
+    fn job_parts(job: &egui::text::LayoutJob) -> Vec<(String, f32)> {
+        job.sections
+            .iter()
+            .map(|s| {
+                (
+                    job.text[s.byte_range.start.0..s.byte_range.end.0].to_string(),
+                    s.leading_space,
+                )
+            })
+            .collect()
+    }
+
+    #[test]
+    fn words_that_join_are_shaped_as_one() {
+        let font = FontId::monospace(10.0);
+        // Devanagari: a conjunct (ksha) and a vowel sign go to the font
+        // together, in the order of the text, centred in their columns
+        let chars: Vec<char> = "a क्षि b".chars().collect();
+        let cells = row_cells(&chars, &[], 4, 0, 8, Color32::WHITE, &Default::default());
+        let job = grid_job(
+            &cells,
+            (0, 8),
+            false,
+            6.0,
+            |_| 6.0,
+            |s: &str, _: &FontId| s.chars().count() as f32 * 3.0,
+            &font,
+            None,
+        );
+        let parts = job_parts(&job);
+        assert_eq!(parts[1].0, "क्षि");
+        // "a " ends at 12; the word, 4 * 3 = 12 wide, is centred in the
+        // columns its letters take
+        let cols: usize = cells[2..cells.len() - 2].iter().map(|c| c.cols).sum();
+        assert_eq!(parts[1].1, (cols as f32 * 6.0 - 12.0) / 2.0);
+        assert_eq!(parts[2].0, " b");
+
+        // Arabic in a left-to-right line: the word reads right to left,
+        // so the screen order of its cells is reversed, but the font gets
+        // it in the order of the text to join its letters
+        let line: Vec<char> = "x سلام".chars().collect();
+        let map = crate::bidi::RowMap::new(&line, 0, line.len(), 4, false).unwrap();
+        let mut cells = row_cells(&line, &[], 4, 0, 6, Color32::WHITE, &Default::default());
+        for cell in &mut cells {
+            let p = map.place(cell.at).unwrap();
+            cell.col = p.vcol;
+            cell.rtl = p.rtl;
+        }
+        cells.sort_by_key(|c| c.col);
+        let job = grid_job(
+            &cells,
+            (0, 6),
+            false,
+            6.0,
+            |_| 6.0,
+            |_: &str, _: &FontId| 12.0,
+            &font,
+            None,
+        );
+        let parts = job_parts(&job);
+        assert_eq!(parts.last().unwrap().0, "سلام");
+        // four columns (24) and 12 wide: centred, 6 to each side
+        assert_eq!(parts.last().unwrap().1, 6.0);
+
+        // Devanagari under Text Direction RTL: drawn from the right, the
+        // viramas still go to the font with their consonants, one word
+        let line: Vec<char> = "क्षत्रिय".chars().collect();
+        let map = crate::bidi::RowMap::new(&line, 0, line.len(), 4, true).unwrap();
+        let mut cells = row_cells(&line, &[], 4, 0, 8, Color32::WHITE, &Default::default());
+        for cell in &mut cells {
+            let p = map.place(cell.at).unwrap();
+            cell.col = p.vcol + cell.col - p.lcol;
+            cell.rtl = p.rtl;
+        }
+        cells.sort_by_key(|c| c.col);
+        let job = grid_job(
+            &cells,
+            (0, 6),
+            true,
+            6.0,
+            |_| 6.0,
+            |_: &str, _: &FontId| 30.0,
+            &font,
+            None,
+        );
+        let parts = job_parts(&job);
+        assert_eq!(parts, vec![("क्षत्रिय".to_string(), 3.0)]);
     }
 
     #[test]

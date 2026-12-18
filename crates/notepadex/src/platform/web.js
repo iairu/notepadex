@@ -176,6 +176,15 @@ export function readClipboardType(mime, deliver) {
     .catch(() => deliver(null));
 }
 
+// Fetches a font of the web app (fonts/). Calls `deliver(bytes)` with its
+// bytes, or with null when it cannot be fetched (offline on a first visit).
+export function fetchFont(url, deliver) {
+  fetch(url)
+    .then((r) => (r.ok ? r.arrayBuffer() : null))
+    .then((b) => deliver(b ? new Uint8Array(b) : null))
+    .catch(() => deliver(null));
+}
+
 // Downloads two files; `deliver(first, second)` gets their bytes, or two
 // nulls when either failed (Plugins > DSpellCheck: a dictionary).
 export function fetchPair(first, second, deliver) {
