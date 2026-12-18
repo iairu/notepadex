@@ -25,8 +25,9 @@ name: Release
 # GitHub reads this file from the default branch (develop) for the automatic
 # runs, so changes to it take effect once they are merged into develop.
 #
-# If the release for the tag already exists (made by hand with gh), the
-# publish step leaves it alone.
+# If the release for the tag already exists (made by hand with gh, or by an
+# earlier run whose macOS package was cancelled), the publish step adds the
+# package files it is missing and changes nothing else.
 
 on:
   workflow_run:
@@ -342,7 +343,20 @@ jobs:
           SHA: ${{ needs.plan.outputs.sha }}
         run: |
           if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
-            echo "The release $TAG already exists; leaving it as it is."
+            # A re-run after a package job failed or was cancelled (often the
+            # macOS one) adds the packages the release is missing and leaves
+            # the ones it has, and the notes, as they are.
+            have=$(gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name')
+            missing=()
+            for f in packages/*; do
+              grep -qxF "$(basename "$f")" <<<"$have" || missing+=("$f")
+            done
+            if [ ${#missing[@]} -eq 0 ]; then
+              echo "The release $TAG already exists with every package; leaving it as it is."
+            else
+              echo "The release $TAG already exists; adding ${#missing[@]} missing package file(s)."
+              gh release upload "$TAG" "${missing[@]}" --repo "$GITHUB_REPOSITORY"
+            fi
             exit 0
           fi
           prerelease=
