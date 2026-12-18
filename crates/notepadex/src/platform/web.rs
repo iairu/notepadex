@@ -40,6 +40,8 @@ extern "C" {
     fn read_clipboard_type(mime: &str, deliver: &JsValue);
     #[wasm_bindgen(js_name = guardUnload)]
     fn guard_unload(dirty: &JsValue);
+    #[wasm_bindgen(js_name = fetchPair)]
+    fn fetch_pair_js(first: &str, second: &str, deliver: &JsValue);
 }
 
 thread_local! {
@@ -261,4 +263,18 @@ pub fn take_special_paste() -> Option<Option<String>> {
 /// Preferences > File Association: the browser has no file types.
 pub fn associate(_ext: &str, _register: bool) -> Result<(), String> {
     Err("File types cannot be associated in the browser.".into())
+}
+
+/// Downloads two files (a dictionary's `.aff` and `.dic`); `done` gets
+/// both, or `None` when either failed.
+pub fn fetch_pair(
+    first: &str,
+    second: &str,
+    done: impl FnOnce(Option<(Vec<u8>, Vec<u8>)>) + 'static,
+) {
+    let deliver = Closure::once_into_js(move |a: JsValue, b: JsValue| {
+        let bytes = |v: JsValue| v.dyn_into::<js_sys::Uint8Array>().ok().map(|a| a.to_vec());
+        done(bytes(a).zip(bytes(b)));
+    });
+    fetch_pair_js(first, second, &deliver);
 }

@@ -78,6 +78,7 @@ mod resources;
 mod search_ops;
 mod session;
 mod shortcuts;
+mod spell;
 mod startup;
 mod styler;
 mod switcher;

@@ -562,30 +562,8 @@ impl Syntax {
         if !self.enabled || doc.len_bytes() > MAX_BYTES || first >= last {
             return Vec::new();
         }
-        if let Some(lexer) = lexer_for(lang, doc) {
-            if !matches!(self.tabs.get(&tab_id), Some(Tab { parser: Parser::Lexer(d), .. }) if std::ptr::eq(d.lexer(), lexer))
-            {
-                self.tabs.insert(
-                    tab_id,
-                    Tab {
-                        parser: Parser::Lexer(LexDoc::new(lexer)),
-                        revision: None,
-                        outline: None,
-                        runnables: None,
-                    },
-                );
-            }
-        } else {
-            let config = match self.config_for(lang, doc) {
-                Loading::Ready(Some(config)) => config,
-                Loading::Ready(None) => {
-                    self.tabs.remove(&tab_id);
-                    return Vec::new();
-                }
-                // drawn without colours until the grammar is ready
-                Loading::Pending => return Vec::new(),
-            };
-            self.tree_tab(tab_id, config);
+        if !self.prepare_tab(tab_id, lang, doc) {
+            return Vec::new();
         }
         self.resolve(extension_theme);
         self.bring_up_to_date(tab_id, lang, doc);
@@ -639,6 +617,98 @@ impl Syntax {
 }
 
 impl Syntax {
+    /// Makes sure tab `tab_id` has the parser of its language. False while
+    /// its grammar loads, or when it has none.
+    fn prepare_tab(&mut self, tab_id: u64, lang: &Language, doc: &Document) -> bool {
+        if let Some(lexer) = lexer_for(lang, doc) {
+            if !matches!(self.tabs.get(&tab_id), Some(Tab { parser: Parser::Lexer(d), .. }) if std::ptr::eq(d.lexer(), lexer))
+            {
+                self.tabs.insert(
+                    tab_id,
+                    Tab {
+                        parser: Parser::Lexer(LexDoc::new(lexer)),
+                        revision: None,
+                        outline: None,
+                        runnables: None,
+                    },
+                );
+            }
+        } else {
+            let config = match self.config_for(lang, doc) {
+                Loading::Ready(Some(config)) => config,
+                Loading::Ready(None) => {
+                    self.tabs.remove(&tab_id);
+                    return false;
+                }
+                // drawn without colours until the grammar is ready
+                Loading::Pending => return false,
+            };
+            self.tree_tab(tab_id, config);
+        }
+        true
+    }
+
+    /// The char ranges of lines `first..last` that a highlight name
+    /// matching `wanted` covers ("comment", "string"...), one list a line,
+    /// for the spell checker. `None` without highlighting (switched off,
+    /// a document too large, or the grammar still loading).
+    pub fn capture_ranges(
+        &mut self,
+        tab_id: u64,
+        lang: &Language,
+        doc: &Document,
+        first: usize,
+        last: usize,
+        wanted: impl Fn(&str) -> bool,
+    ) -> Option<Vec<Vec<(usize, usize)>>> {
+        if !self.enabled || doc.len_bytes() > MAX_BYTES || first >= last {
+            return None;
+        }
+        if !self.prepare_tab(tab_id, lang, doc) {
+            return None;
+        }
+        self.bring_up_to_date(tab_id, lang, doc);
+        let tab = self.tabs.get_mut(&tab_id)?;
+        let last = last.min(doc.len_lines());
+        if first >= last {
+            return Some(Vec::new());
+        }
+        let start = doc.char_to_offset(doc.line_start(first));
+        let end = doc.char_to_offset(doc.line_full_end(last - 1));
+        let spans = tab
+            .parser
+            .highlights(&mut self.registry, start..end, &|_| true);
+        let mut out = Vec::with_capacity(last - first);
+        let mut si = 0;
+        for line in first..last {
+            let line_start = doc.char_to_offset(doc.line_start(line));
+            let line_end = doc.char_to_offset(doc.line_end(line));
+            let mut ranges = Vec::new();
+            while si < spans.len() && spans[si].end <= line_start {
+                si += 1;
+            }
+            let mut text = None;
+            let mut j = si;
+            while j < spans.len() && spans[j].start < line_end {
+                let s = spans[j];
+                j += 1;
+                let hit = self
+                    .registry
+                    .key(s.key)
+                    .is_some_and(|(_, capture)| wanted(capture));
+                let a = s.start.max(line_start) - line_start;
+                let b = s.end.min(line_end) - line_start;
+                if !hit || a >= b {
+                    continue;
+                }
+                let text: &String = text.get_or_insert_with(|| doc.line_text(line));
+                ranges.push((char_index(text, a), char_index(text, b)));
+            }
+            out.push(ranges);
+        }
+        Some(out)
+    }
+
     /// Makes sure tab `tab_id` is parsed with the grammar of `config`.
     fn tree_tab(&mut self, tab_id: u64, config: Arc<HighlightConfig>) {
         if !matches!(self.tabs.get(&tab_id), Some(Tab { parser: Parser::Tree { config: c, .. }, .. }) if Arc::ptr_eq(c, &config))

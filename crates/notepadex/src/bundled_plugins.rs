@@ -1,6 +1,7 @@
 //! The plugins Notepad++ ships with, as entries of the Plugins menu:
 //! MIME Tools (Base64, Quoted-printable, URL encoding, SAML), Converter
-//! (ASCII ⇄ HEX and the Conversion Panel) and NppExport (RTF and HTML).
+//! (ASCII ⇄ HEX and the Conversion Panel), NppExport (RTF and HTML) and
+//! DSpellCheck (crate::spell).
 
 use crate::app::App;
 use base64::Engine;
@@ -19,6 +20,22 @@ pub const MENUS: &[(&str, &[(i32, &str)])] = &[
             (22003, "Edit Configuration File"),
             (0, "-"),
             (22004, "About"),
+        ],
+    ),
+    (
+        "DSpellCheck",
+        &[
+            (22040, "Spell Check Document Automatically"),
+            (22041, "Next Misspelling"),
+            (22042, "Previous Misspelling"),
+            (22043, "Find All Misspellings and Select"),
+            (22044, "Copy All Misspellings"),
+            (0, "-"),
+            (22045, "Manage Dictionaries..."),
+            (22046, "Settings..."),
+            (22047, "Reload Dictionaries"),
+            (0, "-"),
+            (22048, "About"),
         ],
     ),
     (
@@ -70,8 +87,17 @@ pub fn title(id: i32) -> Option<&'static str> {
 }
 
 /// The submenus, at the end of the Plugins menu.
-pub fn menu(ui: &mut egui::Ui, clicked: &mut Option<i32>) {
+pub fn menu(
+    ui: &mut egui::Ui,
+    spell: &crate::spell::State,
+    shortcut: &dyn Fn(i32) -> Option<String>,
+    clicked: &mut Option<i32>,
+) {
     for (name, entries) in MENUS {
+        if *name == "DSpellCheck" {
+            crate::spell::menu(spell, ui, entries, shortcut, clicked);
+            continue;
+        }
         ui.menu_button(*name, |ui| {
             for (id, t) in *entries {
                 if *t == "-" {
@@ -481,6 +507,9 @@ fn by_line(text: &str, f: impl Fn(&str) -> Option<String>) -> Option<String> {
 pub fn run(app: &mut App, ctx: &egui::Context, id: i32) -> bool {
     if !(ID_FIRST..=ID_LAST).contains(&id) {
         return false;
+    }
+    if crate::spell::run(app, ctx, id) {
+        return true;
     }
     let lossy = |v: Vec<u8>| String::from_utf8_lossy(&v).to_string();
     match id {

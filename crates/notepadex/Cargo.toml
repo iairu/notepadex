@@ -11,6 +11,8 @@ nex-rc = { path = "../nex-rc" }
 nex-sync = { path = "../nex-sync", features = ["host"] }
 nex-session = { path = "../nex-session" }
 nex-ext = { path = "../nex-ext" }
+# Plugins > DSpellCheck: Hunspell dictionaries (desktop and web app).
+nex-spell = { path = "../nex-spell" }
 # Syntax highlighting. The web app has the smaller set of grammars.
 nex-syntax = { path = "../nex-syntax", default-features = false }
 eframe = { version = "0.38", default-features = false, features = ["default_fonts", "system_fonts", "glow", "x11", "wayland", "clipboard", "links", "accesskit"] }
