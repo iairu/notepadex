@@ -239,7 +239,7 @@ jobs:
     name: Package (macOS universal)
     needs: plan
     runs-on: macos-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
     continue-on-error: true
     steps:
       - uses: actions/checkout@v7
