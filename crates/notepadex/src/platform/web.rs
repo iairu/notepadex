@@ -133,8 +133,16 @@ pub fn save_tab(app: &mut App, index: usize, ask: bool) -> bool {
     } else {
         tab.name()
     };
-    save_file(&name, &tab.doc.to_bytes());
-    tab.doc.mark_saved_as(&PathBuf::from(name));
+    // encrypted when the document has a password (crate::encryption)
+    match tab.doc.file_bytes() {
+        Ok(bytes) => save_file(&name, &bytes),
+        Err(e) => {
+            app.dialogs
+                .message("Save failed", format!("Cannot save file \"{name}\".\n{e}"));
+            return false;
+        }
+    }
+    app.tabs[index].doc.mark_saved_as(&PathBuf::from(name));
     true
 }
 
@@ -144,7 +152,9 @@ pub fn save_copy(app: &mut App) {
     if let Some(name) = ask_name("Save a Copy As\n\nFile name:", &tab.name()) {
         let name = clean_name(&name);
         if !name.is_empty() {
-            save_file(&name, &tab.doc.to_bytes());
+            if let Ok(bytes) = tab.doc.file_bytes() {
+                save_file(&name, &bytes);
+            }
         }
     }
 }
@@ -198,8 +208,12 @@ pub fn poll(app: &mut App, ctx: &egui::Context) {
         app.open_bytes(&name, &bytes);
     }
     let stored = session::autosave(app, ctx);
-    let dirty = app.tabs.iter().any(|t| t.doc.is_dirty());
-    AT_RISK.with(|r| r.set(dirty && !stored));
+    // the session never keeps the text of a password-protected document
+    let at_risk = app
+        .tabs
+        .iter()
+        .any(|t| t.doc.is_dirty() && (!stored || t.doc.is_encrypted()));
+    AT_RISK.with(|r| r.set(at_risk));
 }
 
 /// Opens `url` in a new browser tab.

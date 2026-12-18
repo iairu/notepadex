@@ -106,6 +106,9 @@ fn codec(cp: u16) -> Option<&'static encoding_rs::Encoding> {
         28605 => ISO_8859_15,
         28600 => ISO_8859_10,
         1258 => WINDOWS_1258,
+        // Detected only: Notepad++ has no menu entry for these
+        51932 => EUC_JP,
+        50220 => ISO_2022_JP,
         _ => return None,
     })
 }
@@ -190,7 +193,9 @@ impl Encoding {
             Encoding::CodePage(cp) => CHARACTER_SETS
                 .iter()
                 .find(|c| c.1 == cp)
-                .map_or("ANSI", |c| c.2),
+                .map(|c| c.2)
+                .or_else(|| DETECTED_ONLY.iter().find(|c| c.0 == cp).map(|c| c.1))
+                .unwrap_or("ANSI"),
         }
     }
 }
@@ -234,7 +239,8 @@ impl Eol {
 
 /// Notepad++'s "Autodetect character encoding" (Preferences > MISC.):
 /// besides byte order marks and UTF-8, recognise UTF-16 text that has no
-/// byte order mark.
+/// byte order mark, and guess the character set of other non-UTF-8 files
+/// (Windows-1251, Shift-JIS, GBK...) instead of reading them as ANSI.
 static DETECT_ENCODING: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(true);
 
 pub fn set_detect_encoding(on: bool) {
@@ -268,6 +274,14 @@ fn utf16_without_bom(bytes: &[u8]) -> Option<bool> {
 
 /// Detects the encoding of raw file content and decodes it.
 pub fn decode(bytes: &[u8]) -> (String, Encoding) {
+    decode_detecting(
+        bytes,
+        DETECT_ENCODING.load(std::sync::atomic::Ordering::Relaxed),
+    )
+}
+
+/// [`decode`], with "Autodetect character encoding" given as `detect`.
+fn decode_detecting(bytes: &[u8], detect: bool) -> (String, Encoding) {
     if let Some(rest) = bytes.strip_prefix(&[0xEF, 0xBB, 0xBF]) {
         return (
             String::from_utf8_lossy(rest).into_owned(),
@@ -282,7 +296,7 @@ pub fn decode(bytes: &[u8]) -> (String, Encoding) {
         let (s, _) = encoding_rs::UTF_16BE.decode_without_bom_handling(rest);
         return (s.into_owned(), Encoding::Utf16BeBom);
     }
-    if DETECT_ENCODING.load(std::sync::atomic::Ordering::Relaxed) {
+    if detect {
         match utf16_without_bom(bytes) {
             Some(false) => {
                 let (s, _) = encoding_rs::UTF_16LE.decode_without_bom_handling(bytes);
@@ -298,10 +312,73 @@ pub fn decode(bytes: &[u8]) -> (String, Encoding) {
     match std::str::from_utf8(bytes) {
         Ok(s) => (s.to_owned(), Encoding::Utf8),
         Err(_) => {
+            if detect {
+                if let Some(cp) = detect_charset(bytes) {
+                    return (decode_code_page(bytes, cp), Encoding::CodePage(cp));
+                }
+            }
             let (s, _) = encoding_rs::WINDOWS_1252.decode_without_bom_handling(bytes);
             (s.into_owned(), Encoding::Ansi)
         }
     }
+}
+
+/// Code pages that detection can pick but that the Encoding menu has no
+/// entry for, with the name the status bar shows.
+const DETECTED_ONLY: &[(u16, &str)] = &[(51932, "EUC-JP"), (50220, "ISO-2022-JP")];
+
+/// How much of a file charset detection looks at. Enough text for a
+/// confident guess, without slowing down the opening of very large files.
+const DETECT_SAMPLE: usize = 256 * 1024;
+
+/// Guesses the legacy character set of `bytes`, which are not valid UTF-8,
+/// with chardetng (the detector Firefox uses). Returns the code page of
+/// the guess, or `None` when it is Windows-1252, the "ANSI" default.
+pub fn detect_charset(bytes: &[u8]) -> Option<u16> {
+    let mut det = chardetng::EncodingDetector::new();
+    let sample = &bytes[..bytes.len().min(DETECT_SAMPLE)];
+    det.feed(sample, sample.len() == bytes.len());
+    // UTF-8 is not allowed: the bytes failed to decode as UTF-8, and
+    // reading them as such would lose the invalid bytes on save
+    let guess = det.guess(None, false);
+    code_page_of(guess)
+}
+
+/// The code page NotepadEX uses for an encoding_rs encoding that
+/// detection returns, or `None` for Windows-1252 and anything unknown.
+fn code_page_of(enc: &'static encoding_rs::Encoding) -> Option<u16> {
+    use encoding_rs::*;
+    let table: &[(&'static encoding_rs::Encoding, u16)] = &[
+        (WINDOWS_1250, 1250),
+        (WINDOWS_1251, 1251),
+        (WINDOWS_1253, 1253),
+        (WINDOWS_1254, 1254),
+        (WINDOWS_1255, 1255),
+        (WINDOWS_1256, 1256),
+        (WINDOWS_1257, 1257),
+        (WINDOWS_1258, 1258),
+        (WINDOWS_874, 874),
+        (ISO_8859_2, 28592),
+        (ISO_8859_4, 28594),
+        (ISO_8859_5, 28595),
+        (ISO_8859_6, 28596),
+        (ISO_8859_7, 28597),
+        (ISO_8859_8, 28598),
+        (ISO_8859_8_I, 28598),
+        (ISO_8859_13, 28603),
+        (KOI8_U, 21866),
+        (KOI8_R, 20866),
+        (IBM866, 866),
+        (X_MAC_CYRILLIC, 10007),
+        (SHIFT_JIS, 932),
+        (EUC_JP, 51932),
+        (ISO_2022_JP, 50220),
+        (EUC_KR, 949),
+        (GBK, 936),
+        (GB18030, 936),
+        (BIG5, 950),
+    ];
+    table.iter().find(|(e, _)| *e == enc).map(|(_, cp)| *cp)
 }
 
 /// Decodes file content that EditorConfig's `charset` says is in
@@ -446,5 +523,57 @@ mod detect_tests {
             decode(&le),
             ("hello world".to_string(), Encoding::Utf16LeBom)
         );
+    }
+
+    /// Text in a legacy character set opens in that set, not as ANSI.
+    fn detected(text: &str, enc: &'static encoding_rs::Encoding) -> Encoding {
+        let (bytes, _, bad) = enc.encode(text);
+        assert!(!bad, "{} cannot hold the sample", enc.name());
+        let (decoded, e) = decode(&bytes);
+        assert_eq!(decoded, text, "{} sample read back wrong", enc.name());
+        e
+    }
+
+    #[test]
+    fn legacy_charsets_are_detected() {
+        let ru = "Съешь же ещё этих мягких французских булок, да выпей чаю. \
+                  Широкая электрификация южных губерний даст мощный толчок подъёму сельского хозяйства.";
+        assert_eq!(
+            detected(ru, encoding_rs::WINDOWS_1251),
+            Encoding::CodePage(1251)
+        );
+        assert_eq!(detected(ru, encoding_rs::KOI8_U), Encoding::CodePage(21866));
+        assert_eq!(detected(ru, encoding_rs::IBM866), Encoding::CodePage(866));
+        let cs = "Příliš žluťoučký kůň úpěl ďábelské ódy. Dobrý den, jak se máte? \
+                  Zítra půjdeme do města koupit čerstvé ovoce a zeleninu.";
+        assert_eq!(
+            detected(cs, encoding_rs::WINDOWS_1250),
+            Encoding::CodePage(1250)
+        );
+        let ja = "いろはにほへと ちりぬるを わかよたれそ つねならむ。日本語のテキストファイルです。今日は良い天気ですね。";
+        assert_eq!(
+            detected(ja, encoding_rs::SHIFT_JIS),
+            Encoding::CodePage(932)
+        );
+        assert_eq!(detected(ja, encoding_rs::EUC_JP), Encoding::CodePage(51932));
+        let zh = "我能吞下玻璃而不伤身体。这是一个简体中文的文本文件，用来测试编码检测是否正确。";
+        assert_eq!(detected(zh, encoding_rs::GBK), Encoding::CodePage(936));
+        let el = "Ξεσκεπάζω την ψυχοφθόρα βδελυγμία. Καλημέρα, τι κάνετε σήμερα;";
+        assert_eq!(
+            detected(el, encoding_rs::WINDOWS_1253),
+            Encoding::CodePage(1253)
+        );
+        // Western European text stays ANSI
+        let fr =
+            "Voix ambiguë d'un cœur qui, au zéphyr, préfère les jattes de kiwis. Où est la gare?";
+        assert_eq!(detected(fr, encoding_rs::WINDOWS_1252), Encoding::Ansi);
+        assert_eq!(Encoding::CodePage(51932).display_name(), "EUC-JP");
+    }
+
+    #[test]
+    fn detection_can_be_turned_off() {
+        let (bytes, _, _) =
+            encoding_rs::WINDOWS_1251.encode("Привет, как дела? Всё хорошо, спасибо.");
+        assert_eq!(decode_detecting(&bytes, false).1, Encoding::Ansi);
     }
 }
