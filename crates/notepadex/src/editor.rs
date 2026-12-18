@@ -112,6 +112,11 @@ pub struct ViewState {
     pub conflicts: Option<std::sync::Arc<Vec<crate::git::conflicts::Conflict>>>,
     /// The action of a conflict that was clicked (crate::git applies it).
     pub conflict_clicked: Option<(usize, crate::git::conflicts::Resolve)>,
+    /// The document is a note: its `[[links]]` are underlined and followed
+    /// on a double-click (crate::wiki, set before each frame).
+    pub wiki_links: bool,
+    /// A `[[link]]` was double-clicked here (crate::wiki follows it).
+    pub wiki_clicked: Option<usize>,
     /// View > Live Markdown Editing: the document's blocks and the lines
     /// drawn rendered (crate::live_markdown, set before each frame).
     pub live_md: Option<crate::live_markdown::LiveView>,
@@ -452,6 +457,9 @@ pub struct EditorSettings {
     pub indent_guides: bool,
     /// View > Word wrap: long lines continue on the next row.
     pub word_wrap: bool,
+    /// View > Word Wrap Column (and the file's `.editorconfig`
+    /// `max_line_length`): where wrapped lines break, and a ruler there.
+    pub wrap: crate::wrap_column::WrapColumn,
     /// View > Show Symbol > Show Wrap Symbol: a mark at the end of each
     /// row that continues on the next one.
     pub wrap_symbol: bool,
@@ -1576,6 +1584,7 @@ fn show_editor(
     };
     // Git: the lines changed since the last commit, beside Change History
     let git_marks = view.git.clone();
+    let wiki_links = view.wiki_links;
     let conflicts = view.conflicts.clone().filter(|c| !c.is_empty());
     let git_w = if git_marks.is_some() { 4.0 } else { 0.0 };
     // Tasks: a ▶ beside the lines that can run (tests, main)
@@ -1601,7 +1610,8 @@ fn show_editor(
     // vertical scroll bar.
     let room = outer.width() - text_left - pad_right - ui.spacing().scroll.allocated_width() - 4.0;
     view.text_cols = ((room / char_w).floor() as usize).max(8);
-    view.wrap_cols = s.word_wrap.then_some(view.text_cols);
+    // View > Word Wrap Column: at a set column, bounded by the window
+    view.wrap_cols = s.word_wrap.then(|| s.wrap.wrap_cols(view.text_cols));
     view.wrap_indent = pf.wrap_indent;
 
     check_rect(doc, view);
@@ -2006,6 +2016,13 @@ fn show_editor(
             {
                 // Ctrl+double click: between the delimiters of Preferences
                 // > Delimiter
+            } else if resp.double_clicked()
+                && !multi
+                && view.wiki_links
+                && crate::wiki::link_at(doc, hit(p, doc)).is_some()
+            {
+                // a double-click on a [[link]] opens the note
+                view.wiki_clicked = Some(hit(p, doc));
             } else if resp.double_clicked()
                 && !multi
                 && link_at(doc, hit(p, doc), pf.links).is_some()
@@ -2597,6 +2614,33 @@ fn show_editor(
                     }
                 }
 
+                // [[links]] between notes (crate::wiki): underlined
+                if wiki_links && c1 > c0 && chars.len() > 3 {
+                    let pointer = ui.input(|i| i.pointer.hover_pos());
+                    let link = ui.visuals().hyperlink_color;
+                    for l in crate::wiki::parse_line(&chars) {
+                        let (a, b) = (l.start.max(s0), l.end.min(s1));
+                        if a >= b {
+                            continue;
+                        }
+                        let r = Rect::from_min_max(
+                            pos2(x_of(col_of(&text, a, tab)), y),
+                            pos2(x_of(col_of(&text, b, tab)), y + row_h),
+                        );
+                        let hovered = pointer.is_some_and(|p| r.contains(p) && clip.contains(p));
+                        if hovered {
+                            ui.ctx().set_cursor_icon(egui::CursorIcon::PointingHand);
+                        }
+                        painter.line_segment(
+                            [
+                                pos2(r.left(), r.bottom() - 1.5),
+                                pos2(r.right(), r.bottom() - 1.5),
+                            ],
+                            Stroke::new(if hovered { 1.5 } else { 1.0 }, link),
+                        );
+                    }
+                }
+
                 // whitespace and line endings (View > Show Symbol)
                 if s.show_whitespace {
                     let mut col = c0;
@@ -2748,7 +2792,9 @@ fn show_editor(
         }
         // Vertical Edge Settings: a line at each column
         if edge_bg.is_none() {
-            for &col in pf.edges() {
+            // and the ruler of View > Word Wrap Column, unless an edge is there
+            let ruler = s.wrap.ruler_column().filter(|c| !pf.edges().contains(c));
+            for &col in pf.edges().iter().chain(ruler.as_ref()) {
                 let x = (origin.x + text_left + col as f32 * char_w).round() + 0.5;
                 if x > clip.left() + gutter_w && x < clip.right() {
                     painter.line_segment(
@@ -3885,6 +3931,7 @@ mod tests {
             show_eol: false,
             indent_guides: false,
             word_wrap: false,
+            wrap: Default::default(),
             wrap_symbol: false,
             multi_editing: true,
             column_to_multi: true,
