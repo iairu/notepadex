@@ -36,6 +36,7 @@ mod editor;
 mod editor_font;
 mod editorconfig;
 mod encryption;
+mod explorer;
 #[cfg(not(target_arch = "wasm32"))]
 mod ext_host;
 mod ext_tools;
