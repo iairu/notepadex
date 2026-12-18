@@ -78,6 +78,10 @@ mod plugins_admin;
 mod prefs;
 mod prefs_window;
 mod print;
+mod print_pdf;
+mod print_ui;
+#[cfg(windows)]
+mod print_win;
 mod resources;
 mod search_ops;
 mod session;

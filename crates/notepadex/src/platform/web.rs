@@ -32,8 +32,10 @@ extern "C" {
     pub fn set_title(title: &str);
     #[wasm_bindgen(js_name = isTouchDevice)]
     pub fn is_touch_device() -> bool;
-    #[wasm_bindgen(js_name = printHtml)]
-    fn print_html(html: &str) -> bool;
+    #[wasm_bindgen(js_name = printPdf)]
+    fn print_pdf_js(bytes: &[u8]) -> bool;
+    #[wasm_bindgen(js_name = browserLanguage)]
+    pub fn language() -> String;
     #[wasm_bindgen(js_name = openUrl)]
     fn open_url_js(url: &str) -> bool;
     #[wasm_bindgen(js_name = readClipboardType)]
@@ -55,10 +57,10 @@ thread_local! {
 
 /// File > Open: shows the browser's file picker. The files arrive in
 /// [`poll`] once they are read.
-/// File > Print: the print page opens in a new browser tab, which shows
-/// the print dialog.
-pub fn print_page(_name: &str, html: &str) -> std::io::Result<()> {
-    if print_html(html) {
+/// File > Print: the PDF of the pages opens in the browser's print dialog,
+/// which lists the device's printers.
+pub fn print_pdf(_name: &str, bytes: &[u8]) -> std::io::Result<()> {
+    if print_pdf_js(bytes) {
         Ok(())
     } else {
         Err(std::io::Error::other("the browser blocked the new tab"))
