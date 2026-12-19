@@ -76,16 +76,17 @@ pub fn default_key(id: i32) -> Option<egui::KeyboardShortcut> {
 
 /// Agents menu (beyond Notepad++), after Plugins and Extensions.
 pub fn menu(app: &App, ui: &mut Ui, clicked: &mut Option<i32>) {
-    ui.menu_button("Agents", |ui| {
+    ui.menu_button(crate::native_lang::ui("Agents").as_ref(), |ui| {
         for (title, id) in MENU {
             if *id == 0 {
                 ui.separator();
                 continue;
             }
+            let label = crate::native_lang::ui(title);
             let text = if *id == CMD_AGENT_PANEL && app.agent.open {
-                format!("✔ {title}")
+                format!("✔ {label}")
             } else {
-                title.to_string()
+                label.into_owned()
             };
             let mut button = egui::Button::new(text);
             if let Some(s) = app.shortcut_text.get(id) {

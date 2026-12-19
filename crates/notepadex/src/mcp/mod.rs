@@ -121,9 +121,11 @@ pub fn sync_page(d: &mut DialogState) {
         crate::prefs::grey(d, id, web);
     }
     let status = if web {
-        "The MCP server is part of the desktop app; the web app has none.".to_string()
+        crate::native_lang::ui("The MCP server is part of the desktop app; the web app has none.")
+            .into_owned()
     } else if !s.enabled {
-        "Off. Nothing listens; AI assistants cannot reach NotepadEX.".to_string()
+        crate::native_lang::ui("Off. Nothing listens; AI assistants cannot reach NotepadEX.")
+            .into_owned()
     } else {
         state()
     };

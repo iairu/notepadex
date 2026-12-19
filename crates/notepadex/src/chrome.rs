@@ -342,7 +342,7 @@ impl App {
                 child.visuals_mut().selection.stroke = Stroke::new(1.0, t.text);
                 child.visuals_mut().text_cursor.stroke = Stroke::new(1.5, t.accent);
                 let edit_id = Id::unique("command-palette-input");
-                let placeholder = self.palette.placeholder();
+                let placeholder = crate::native_lang::ui(self.palette.placeholder());
                 let output = egui::TextEdit::singleline(&mut self.palette.query)
                     .id(edit_id)
                     .frame(egui::Frame::NONE)

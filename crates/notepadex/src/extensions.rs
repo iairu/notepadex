@@ -135,10 +135,14 @@ pub fn sync_theme(app: &mut App, ctx: &egui::Context, mode: Mode) {
 
 /// The Extensions menu, after Plugins in the menu bar.
 pub fn menu(app: &App, ui: &mut Ui, clicked: &mut Option<i32>) {
-    ui.menu_button("Extensions", |ui| {
+    ui.menu_button(crate::native_lang::ui("Extensions").as_ref(), |ui| {
         let ext = &app.extensions;
         let mut item = |ui: &mut Ui, id: i32, text: &str, enabled: bool| {
-            if ui.add_enabled(enabled, egui::Button::new(text)).clicked() {
+            let label = crate::native_lang::ui(text);
+            if ui
+                .add_enabled(enabled, egui::Button::new(label.as_ref()))
+                .clicked()
+            {
                 *clicked = Some(id);
             }
         };
@@ -154,7 +158,7 @@ pub fn menu(app: &App, ui: &mut Ui, clicked: &mut Option<i32>) {
         item(ui, CMD_EXT_CONTEXT_SERVERS, "Context Servers...", desktop);
         crate::debugger::menu(app, ui, clicked);
         ui.separator();
-        ui.menu_button("Theme", |ui| {
+        ui.menu_button(crate::native_lang::ui("Theme").as_ref(), |ui| {
             let current = ext.store.theme().map(|t| t.name.as_str());
             let mark = |on: bool, text: &str| {
                 if on {
@@ -166,7 +170,7 @@ pub fn menu(app: &App, ui: &mut Ui, clicked: &mut Option<i32>) {
             if ui
                 .button(mark(
                     current.is_none(),
-                    "NotepadEX (Preferences > Dark Mode)",
+                    crate::native_lang::ui("NotepadEX (Preferences > Dark Mode)").as_ref(),
                 ))
                 .clicked()
             {
@@ -185,10 +189,15 @@ pub fn menu(app: &App, ui: &mut Ui, clicked: &mut Option<i32>) {
                 }
             }
             if themes.is_empty() {
-                ui.add_enabled(false, egui::Button::new("No extension themes installed"));
+                ui.add_enabled(
+                    false,
+                    egui::Button::new(
+                        crate::native_lang::ui("No extension themes installed").as_ref(),
+                    ),
+                );
             }
         });
-        ui.menu_button("Icon Theme", |ui| {
+        ui.menu_button(crate::native_lang::ui("Icon Theme").as_ref(), |ui| {
             let current = ext.store.icon_theme().map(|t| t.name.as_str());
             let mark = |on: bool, text: &str| {
                 if on {
@@ -198,7 +207,10 @@ pub fn menu(app: &App, ui: &mut Ui, clicked: &mut Option<i32>) {
                 }
             };
             if ui
-                .button(mark(current.is_none(), "None (document state icons)"))
+                .button(mark(
+                    current.is_none(),
+                    crate::native_lang::ui("None (document state icons)").as_ref(),
+                ))
                 .clicked()
             {
                 *clicked = Some(CMD_EXT_ICON_THEME_NONE);
@@ -218,7 +230,9 @@ pub fn menu(app: &App, ui: &mut Ui, clicked: &mut Option<i32>) {
             if themes.is_empty() {
                 ui.add_enabled(
                     false,
-                    egui::Button::new("No extension icon themes installed"),
+                    egui::Button::new(
+                        crate::native_lang::ui("No extension icon themes installed").as_ref(),
+                    ),
                 );
             }
         });
@@ -226,7 +240,7 @@ pub fn menu(app: &App, ui: &mut Ui, clicked: &mut Option<i32>) {
         ui.separator();
         ui.add_enabled(
             false,
-            egui::Button::new(format!("{installed} extension(s) installed")),
+            egui::Button::new(crate::native_lang::ui_extensions_installed(installed)),
         );
     });
 }
