@@ -96,12 +96,21 @@ enum ToolItem {
     },
 }
 
+/// The physical pixel size of a logical `size`-point icon at the current DPI.
+fn icon_pixel_size(ctx: &egui::Context, logical: u32) -> u32 {
+    (logical as f32 * ctx.pixels_per_point().max(1.0))
+        .round()
+        .max(1.0) as u32
+}
+
 /// The icons of a toolbar button in the icon set and colours of
 /// Preferences > Toolbar: enabled and disabled, light and dark.
+/// `px` is the physical pixel size matching the current DPI scale.
 fn toolbar_icons(
     ctx: &egui::Context,
     (name, icon, disabled): (&str, &str, &str),
     style: &crate::window_prefs::Toolbar,
+    px: u32,
 ) -> [TextureHandle; 4] {
     use crate::window_prefs::{recolour_icon, secondary, IconSet};
     let load = |image: egui::ColorImage, key: String| {
@@ -124,7 +133,6 @@ fn toolbar_icons(
         let off = load(grey, format!("{name}#standard-disabled"));
         return [enabled.clone(), off.clone(), enabled, off];
     }
-    let size = style.set.size();
     let path = |p: &str, dark: bool| {
         let mut p = p.to_string();
         if style.set.filled() {
@@ -136,13 +144,13 @@ fn toolbar_icons(
         p
     };
     let one = |p: String, dark: bool, normal: bool| {
-        let mut image = load_icon_sized(&p, size)
-            .unwrap_or_else(|| egui::ColorImage::filled([16, 16], Color32::TRANSPARENT));
+        let mut image = load_icon_sized(&p, px)
+            .unwrap_or_else(|| egui::ColorImage::filled([px as usize, px as usize], Color32::TRANSPARENT));
         // only the normal icons take the colour (IconList::addIcon)
         if let Some((every, to)) = style.recolour(dark).filter(|_| normal) {
             recolour_icon(&mut image, every, secondary(dark), to);
         }
-        load(image, format!("{p}#{size}#{:?}", style.recolour(dark)))
+        load(image, format!("{p}#{px}#{:?}", style.recolour(dark)))
     };
     [
         one(path(icon, false), false, true),
@@ -213,8 +221,12 @@ pub struct App {
     toolbar: Vec<ToolItem>,
     /// Preferences > Toolbar as the toolbar icons were last made.
     toolbar_style: crate::window_prefs::Toolbar,
+    /// Physical pixel size at which the toolbar icons were last rasterized.
+    toolbar_icon_px: u32,
     /// The document state icons of the tab bar, by path.
     tab_icons: HashMap<&'static str, TextureHandle>,
+    /// Physical pixel size at which `tab_icons` were last rasterized.
+    tab_icon_px: u32,
     /// General > Menu > Hide: the menu bar shown by Alt or F10.
     menu_peek: bool,
     /// Whether the system draws the window's frame, as last told to the
@@ -438,6 +450,34 @@ pub fn load_icon(bytes: &[u8], size: u32) -> Option<image::RgbaImage> {
         img.resize_exact(size, size, image::imageops::FilterType::Lanczos3)
             .to_rgba8()
     })
+}
+
+/// Loads the document state icons of the tab bar at `px` physical pixels.
+fn load_tab_icons(ctx: &egui::Context, px: u32) -> HashMap<&'static str, TextureHandle> {
+    let mut tab_icons = HashMap::new();
+    for alt in [false, true] {
+        for dark in [false, true] {
+            for (dirty, ro, mon) in [
+                (false, false, false),
+                (true, false, false),
+                (false, true, false),
+                (false, false, true),
+            ] {
+                let path = crate::window_prefs::tab_icon(alt, dark, dirty, ro, mon);
+                if let Some(image) = load_icon_sized(path, px) {
+                    tab_icons.insert(
+                        path,
+                        ctx.load_texture(
+                            format!("{path}#{px}"),
+                            image,
+                            egui::TextureOptions::LINEAR,
+                        ),
+                    );
+                }
+            }
+        }
+    }
+    tab_icons
 }
 
 /// Picks the entry of a multi-size `.ico` closest to `size`.
@@ -846,6 +886,7 @@ impl App {
         let toolbar_style = crate::window_prefs::Toolbar::read(
             dialogs.preference_page(crate::window_prefs::TOOLBAR),
         );
+        let toolbar_icon_px = icon_pixel_size(ctx, toolbar_style.set.size());
         for (command, icon, disabled) in tables::TOOLBAR {
             if command.is_empty() {
                 toolbar.push(ToolItem::Separator);
@@ -857,29 +898,12 @@ impl App {
                 command: resources::command_id(command).unwrap_or(0),
                 source,
                 tip: String::new(),
-                icons: toolbar_icons(ctx, source, &toolbar_style),
+                icons: toolbar_icons(ctx, source, &toolbar_style, toolbar_icon_px),
             });
         }
         // the document state icons of the tabs
-        let mut tab_icons = HashMap::new();
-        for alt in [false, true] {
-            for dark in [false, true] {
-                for (dirty, ro, mon) in [
-                    (false, false, false),
-                    (true, false, false),
-                    (false, true, false),
-                    (false, false, true),
-                ] {
-                    let path = crate::window_prefs::tab_icon(alt, dark, dirty, ro, mon);
-                    if let Some(image) = load_icon_sized(path, 16) {
-                        tab_icons.insert(
-                            path,
-                            ctx.load_texture(path, image, egui::TextureOptions::LINEAR),
-                        );
-                    }
-                }
-            }
-        }
+        let tab_icon_px = icon_pixel_size(ctx, 16);
+        let tab_icons = load_tab_icons(ctx, tab_icon_px);
 
         crate::startup::mark("toolbar icons");
         let mut shortcuts = Vec::new();
@@ -1020,7 +1044,9 @@ impl App {
             },
             toolbar,
             toolbar_style,
+            toolbar_icon_px,
             tab_icons,
+            tab_icon_px,
             menu_peek: false,
             decorations: None,
             alt_alone: false,
@@ -3277,16 +3303,23 @@ impl App {
 }
 
 impl App {
-    /// Remakes the toolbar icons when Preferences > Toolbar changed.
+    /// Remakes the toolbar and tab icons when Preferences > Toolbar or the
+    /// display DPI scale changed.
     fn sync_toolbar_icons(&mut self, ctx: &egui::Context, style: crate::window_prefs::Toolbar) {
-        if style == self.toolbar_style {
-            return;
-        }
-        self.toolbar_style = style;
-        for item in &mut self.toolbar {
-            if let ToolItem::Button { source, icons, .. } = item {
-                *icons = toolbar_icons(ctx, *source, &style);
+        let px = icon_pixel_size(ctx, style.set.size());
+        if style != self.toolbar_style || px != self.toolbar_icon_px {
+            self.toolbar_style = style;
+            self.toolbar_icon_px = px;
+            for item in &mut self.toolbar {
+                if let ToolItem::Button { source, icons, .. } = item {
+                    *icons = toolbar_icons(ctx, *source, &style, px);
+                }
             }
+        }
+        let tab_px = icon_pixel_size(ctx, 16);
+        if tab_px != self.tab_icon_px {
+            self.tab_icon_px = tab_px;
+            self.tab_icons = load_tab_icons(ctx, tab_px);
         }
     }
 
