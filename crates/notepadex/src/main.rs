@@ -49,6 +49,7 @@ mod file_watch;
 mod find;
 mod find_ops;
 mod fold;
+mod fold_margin;
 mod folder_ops;
 mod folder_watch;
 mod formatters;

@@ -61,6 +61,12 @@ pub struct EditorColors {
     pub margin_bg: Color32,
     pub margin_fg: Color32,
     pub fold_margin: Color32,
+    /// The fold markers: their lines and signs, and the inside of their
+    /// boxes and circles (Global Styles > Fold), and the markers of the
+    /// fold that holds the caret (Fold active).
+    pub fold_fg: Color32,
+    pub fold_fill: Color32,
+    pub fold_active: Color32,
     pub whitespace: Color32,
     pub indent_guide: Color32,
     pub brace: Color32,
@@ -178,6 +184,9 @@ impl Theme {
                     margin_bg: rgb(0xE4E4E4),
                     margin_fg: rgb(0x808080),
                     fold_margin: rgb(0xF2F2F2),
+                    fold_fg: rgb(0x808080),
+                    fold_fill: rgb(0xF3F3F3),
+                    fold_active: rgb(0xFF0000),
                     whitespace: rgb(0xFFB56A),
                     indent_guide: rgb(0xC0C0C0),
                     brace: rgb(0xFF0000),
@@ -239,6 +248,9 @@ impl Theme {
                         margin_bg: rgb(0x0C0C0C),
                         margin_fg: rgb(0x8A8A8A),
                         fold_margin: rgb(0x101010),
+                        fold_fg: rgb(0x707070),
+                        fold_fill: rgb(0x101010),
+                        fold_active: rgb(0x7F9F7F),
                         whitespace: rgb(0x5F5F5F),
                         indent_guide: rgb(0x4F5F5F),
                         brace: rgb(0xF0F9F9),
@@ -333,6 +345,9 @@ impl Theme {
                 margin_bg: pick(&["editor.gutter.background"], editor_bg),
                 margin_fg: pick(&["editor.line_number"], base.editor.margin_fg),
                 fold_margin: pick(&["editor.gutter.background"], editor_bg),
+                fold_fg: pick(&["editor.line_number"], base.editor.fold_fg),
+                fold_fill: pick(&["editor.gutter.background"], editor_bg),
+                fold_active: pick(&["editor.active_line_number"], accent),
                 whitespace: pick(&["editor.invisible"], base.editor.whitespace),
                 indent_guide: pick(
                     &["editor.indent_guide", "editor.wrap_guide"],
