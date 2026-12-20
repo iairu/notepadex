@@ -129,9 +129,12 @@ pub fn viewport_id(key: &str) -> ViewportId {
     ViewportId::from_hash_of(("notepadex-dialog", key))
 }
 
-/// Whether dialogs get windows of their own here.
+/// Whether dialogs get windows of their own here. Not while a screen
+/// reader reads the window: eframe gives AccessKit to the main window
+/// only, so a dialog in a window of its own would be blank to it. The
+/// dialogs are drawn inside the main window then, where it reads them.
 pub fn native(ctx: &egui::Context) -> bool {
-    !ctx.embed_viewports()
+    !ctx.embed_viewports() && !crate::a11y::enabled(ctx)
 }
 
 /// Call at the start of the main window's frame: a modal dialog open in
@@ -152,8 +155,10 @@ pub fn begin_frame(ctx: &egui::Context, frame: &eframe::Frame) {
 }
 
 /// Call at the end of the main window's frame: covers it while a modal
-/// dialog is open, and a click on it brings the dialog forward.
-pub fn end_frame(ctx: &egui::Context) {
+/// dialog is open, and a click on it brings the dialog forward. Returns
+/// whether a dialog drawn inside the main window closed with the keyboard
+/// in it (it goes back to the editor then).
+pub fn end_frame(ctx: &egui::Context) -> bool {
     // a dialog closed: the keyboard goes back to the main window
     // a dialog closed: the keyboard goes back to the modal dialog under
     // it, or to the main window
@@ -166,11 +171,13 @@ pub fn end_frame(ctx: &egui::Context) {
     if let Some(to) = closed.filter(|_| native(ctx)) {
         ctx.send_viewport_cmd_to(to, ViewportCommand::Focus);
     }
+    let refocus = closed.is_some() && !native(ctx) && ctx.memory(|m| m.focused().is_none());
     if let Some(modal) = with(|r| r.modal) {
         if native(ctx) {
             block(ctx, ctx.content_rect(), modal);
         }
     }
+    refocus
 }
 
 /// Whether a modal dialog keeps the input from the main window.
@@ -306,6 +313,7 @@ pub fn show<R>(
         builder = builder.with_active(true);
     }
     let opacity = spec.opacity;
+    let modal = spec.modal;
     let title = spec.title.clone();
     // called once: the closure is FnMut for egui
     let mut body = Some(body);
@@ -363,6 +371,14 @@ pub fn show<R>(
             // over the body: the pointer goes nowhere else
             block(&ctx, ctx.content_rect(), modal);
         }
+        // screen readers: "Find, dialog", its announcements, and a control
+        // with the keyboard as it opens (the first, unless the dialog
+        // chose one)
+        crate::a11y::window(&ctx, &title, true, modal);
+        crate::a11y::live_region(&ctx);
+        if !placed && ctx.memory(|m| m.focused().is_none()) {
+            ctx.memory_mut(|m| m.move_focus(egui::FocusDirection::Next));
+        }
         let shown = Shown {
             escape: escape && blocked_by.is_none(),
             focused,
@@ -385,6 +401,7 @@ fn embedded<R>(
     body: impl FnOnce(&mut Ui) -> R,
 ) -> (Option<R>, Shown) {
     let screen = ctx.content_rect();
+    let title = spec.title.clone();
     let mut window = egui::Window::new(spec.title)
         .id(Id::unique(("dialog", spec.key)))
         .open(open)
@@ -403,10 +420,27 @@ fn embedded<R>(
             .default_pos(screen.center())
     };
     let mut hovered = false;
+    // frames shown since it opened: the first ones only measure it
+    let frames_id = Id::unique(("dialog-frames", spec.key));
+    let opened = !with(|r| r.shown.contains(&viewport_id(spec.key)));
+    with(|r| r.shown_now.push(viewport_id(spec.key)));
+    let frames = ctx.data_mut(|d| {
+        let n = d.get_temp_mut_or_default::<u32>(frames_id);
+        *n = if opened { 1 } else { n.saturating_add(1) };
+        *n
+    });
     let inner = window
         .show(ctx, |ui| {
             hovered = ui.ui_contains_pointer();
-            body(ui)
+            // screen readers: "Find, dialog", and a control with the
+            // keyboard as it opens
+            crate::a11y::dialog(ui, &title, spec.modal);
+            let r = body(ui);
+            if frames <= 3 && !ui.is_sizing_pass() && ui.ctx().memory(|m| m.focused().is_none()) {
+                ui.ctx()
+                    .memory_mut(|m| m.move_focus(egui::FocusDirection::Next));
+            }
+            r
         })
         .and_then(|r| r.inner);
     let escape = ctx.input(|i| i.key_pressed(egui::Key::Escape));

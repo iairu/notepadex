@@ -1242,6 +1242,7 @@ impl App {
                     let x =
                         Rect::from_center_size(r.left_center() + vec2(12.0, 0.0), vec2(16.0, 16.0));
                     let xr = ui.interact(x, Id::unique(("explorer_close", tab.id)), Sense::click());
+                    crate::a11y::button(&xr, &format!("Close {}", tab.name()));
                     if xr.hovered() {
                         ui.painter().rect_filled(x, 3.0, t.hot_bg);
                     }
@@ -1585,6 +1586,7 @@ impl App {
                         ui.allocate_exact_size(vec2(ui.available_width(), ROW_H), Sense::click());
                     let here = !marked && Some(s.line) == current;
                     marked |= here;
+                    crate::a11y::item(&resp, &format!("{name}, line {}", s.line + 1), here);
                     if here {
                         ui.painter().rect_filled(r, 0.0, t.selection);
                     } else if resp.hovered() {
@@ -1671,6 +1673,11 @@ impl App {
                         "restore" => "Before Restore",
                         _ => "File Saved",
                     };
+                    crate::a11y::item(
+                        &resp,
+                        &format!("{label}, {}", crate::local_history::when(e.timestamp)),
+                        false,
+                    );
                     let mut job = LayoutJob::default();
                     job.append(
                         label,

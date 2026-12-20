@@ -293,6 +293,7 @@ pub fn bar(app: &mut App, ui: &mut Ui, index: usize) {
         ui.scope_id().with(("crumb_path", index)),
         Sense::click(),
     );
+    crate::a11y::button(&resp, &label);
     if resp.hovered() {
         painter.rect_filled(path_rect, 2.0, t.hot_bg);
     }
@@ -345,6 +346,7 @@ pub fn bar(app: &mut App, ui: &mut Ui, index: usize) {
             egui::vec2(g.size().x + 4.0, rect.height() - 4.0),
         );
         let resp = ui.interact(r, ui.scope_id().with(("crumb", index, i)), Sense::click());
+        crate::a11y::button(&resp, &e.text);
         if resp.hovered() {
             painter.rect_filled(r, 2.0, t.hot_bg);
         }
