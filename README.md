@@ -51,7 +51,11 @@ NotepadEX is a source code editor written from the ground up in Rust. The EX sta
 
 ## Project status
 
-**NotepadEX is in early development.** The [latest build](https://github.com/iairu/notepadex/releases/latest) is out for Windows, macOS, Linux and the web. Most of the menus, dialogs and shortcuts are in place, and work continues.
+**NotepadEX is in early development.** The [latest release](https://github.com/iairu/notepadex/releases/latest), v0.6.0, is out for Windows, macOS, Linux and the web. Most of the menus, dialogs and shortcuts are in place, and work continues.
+
+**Coming to winget:** `winget install notepadex` (package `iairu.notepadex`) is in review in the Windows Package Manager catalog. Until it is accepted, use the [installer or portable zip](#download).
+
+In numbers, on `develop` today: about 150,000 lines of Rust in 11 crates, 638 tests, 222 merged pull requests and 13 releases since the project started on 8 December 2026, an interface in 96 languages from Notepad++'s translations, and [documentation](https://www.notepadex.com/docs/) in English and 22 translations.
 
 Claude and other AI assistants can work with the open documents through NotepadEX's built-in MCP server, which is off until you turn it on in Preferences > MCP Server. See [docs/MCP.md](docs/MCP.md).
 
@@ -59,11 +63,11 @@ NotepadEX also has Zed's agent panel and inline assistant, running on the models
 
 ## How it compares
 
-NotepadEX compared with nine other editors and note apps, as the share of 72 features in 8 areas that each one has built in (partial counts half; plugins and extensions count nothing). The full matrix, with notes on every cell and the list of NotepadEX's open gaps, is on [notepadex.com/compare](https://www.notepadex.com/compare/).
+NotepadEX compared with nine other editors and note apps, as the share of 72 features in 8 areas that each one has built in (partial counts half; plugins and extensions count nothing), checked on 20 December 2026 with everything in v0.6.0. The full matrix, with notes on every cell and the list of NotepadEX's open gaps, is on [notepadex.com/compare](https://www.notepadex.com/compare/).
 
 | Product | All | Platform | Editing | Code tools | AI | Notes | Files and sync | Customizing | Help and integrations |
 |---|--:|--:|--:|--:|--:|--:|--:|--:|--:|
-| **NotepadEX** | **74%** | 94% | 84% | 91% | 80% | 15% | 64% | 93% | 100% |
+| **NotepadEX** | **87%** | 94% | 97% | 91% | 100% | 58% | 79% | 93% | 100% |
 | VS Code | 69% | 72% | 75% | 100% | 100% | 15% | 57% | 86% | 75% |
 | Zed | 67% | 67% | 78% | 100% | 100% | 15% | 64% | 64% | 75% |
 | Obsidian | 56% | 56% | 56% | 9% | 0% | 92% | 79% | 79% | 50% |
@@ -74,7 +78,17 @@ NotepadEX compared with nine other editors and note apps, as the share of 72 fea
 | Typora | 32% | 33% | 28% | 9% | 0% | 46% | 43% | 57% | 38% |
 | Notepad | 23% | 33% | 16% | 0% | 30% | 27% | 14% | 36% | 63% |
 
-NotepadEX covers nearly everything Notepad++ and Sublime Text do, and adds a web app, a command palette, language servers, a terminal, git, a compare view, breadcrumbs, a debugger, WSL support, an image viewer, a PDF viewer, a Markdown preview, Zed's tasks and runnables, Prettier and formatter commands, a local history of every save, Zed extensions and a built-in MCP server. New in v0.2.9: an agent panel and inline assist forked from Zed that run on local Ollama models and can create and edit files, an Integrations page (MCP clients, GitHub Gist, chat webhooks, Dropbox), and ? > Submit Feedback for opening a GitHub issue. Documentation at [notepadex.com/docs](https://www.notepadex.com/docs/), with search and 22 translations, completes the set. New in v0.4.0: the editor splits into any number of views, every dialog opens in a window of its own, sessions keep bookmarks, folds and views and read and write Notepad++'s `session.xml`, Ctrl+P goes to any file in the workspace, `.editorconfig` files apply, and the Git panel adds inline blame, a branch picker, staging single hunks and a merge-conflict resolver. New in v0.5.0: AI completions as you type with Ollama, opening and saving files over SFTP/SSH, built-in spell check, Vim mode and VS Code / Sublime Text keymaps, `[[wiki links]]` with backlinks, daily notes and templates, Live Markdown Editing, a CSV table view and Markdown table tools, password-protected files, a native print dialog and Export to PDF, rainbow brackets, and shaped right-to-left and Indic text. New in v0.6.0: Folder as Workspace becomes a VS Code-style Explorer side bar with Open Editors, and the terminal asks which shell to open. The scores above were checked on 17 December 2026, before v0.5.0: NotepadEX first (53 of 72), ahead of VS Code (49.5) and Zed (48.5), with Zed and VS Code then ahead on completions as you type, hosted AI models, SSH and containers, and the note apps on rich text, links between notes and tables. v0.5.0 closes several of those gaps.
+NotepadEX has 62.5 of the 72 features, up from 53 (74%) on 17 December, before v0.5.0. VS Code has 49.5 and Zed 48.5. Zed and VS Code are still ahead on hosted AI models, SSH projects and containers, real-time collaboration and a fuller debugger, and the note apps on a graph view, tags and queries, canvases and images inside the document.
+
+NotepadEX covers nearly everything Notepad++ and Sublime Text do, and adds:
+
+- **Everywhere:** a web app, WSL support, and opening and saving files over SFTP/SSH.
+- **Code tools:** a command palette, language servers, a terminal, git with inline blame, a branch picker, hunk staging and a merge-conflict resolver, a compare view, breadcrumbs, a debugger, Zed's tasks and runnables, Prettier and formatter commands, and a local history of every save.
+- **Editing:** split views in any shape, Vim mode and VS Code / Sublime Text keymaps, built-in spell check, rainbow brackets, `.editorconfig`, Ctrl+P to any file, and shaped right-to-left and Indic text.
+- **AI:** completions as you type, an agent panel and inline assist forked from Zed, all on local Ollama models, and a built-in MCP server for Claude and other agents.
+- **Notes:** Live Markdown Editing, a Markdown preview with pictures, math and Mermaid, `[[wiki links]]` with backlinks, daily notes and templates, a CSV table view and Markdown table tools.
+- **Files:** a VS Code-style Explorer with Open Editors, Outline and Timeline, sessions that read and write Notepad++'s `session.xml`, password-protected files, a native print dialog and Export to PDF, an image viewer and a PDF viewer.
+- **Extending:** Zed extensions of all nine kinds, Notepad++ plugin DLLs on Windows, and an Integrations page (MCP clients, GitHub Gist, chat webhooks, Dropbox).
 
 ## Goals
 
@@ -84,11 +98,17 @@ NotepadEX covers nearly everything Notepad++ and Sublime Text do, and adds a web
 
 ## Download
 
+On Windows 10 and 11, once the package is accepted into the Windows Package Manager catalog (it is in review now):
+
+```sh
+winget install notepadex
+```
+
 Every push to `main` that passes CI is published as a new release, and the links below always lead to the newest one. All releases are on the [releases page](https://github.com/iairu/notepadex/releases) and the [website](https://www.notepadex.com/downloads/). Each file has a `.sha256` beside it to check the download.
 
 | Platform | File | How |
 | --- | --- | --- |
-| Windows | [Installer (`.msi`)](https://www.notepadex.com/downloads/latest/windows-msi/) | Not code-signed yet, so SmartScreen asks once: More info, Run anyway. |
+| Windows | [Installer (`.msi`)](https://www.notepadex.com/downloads/latest/windows-msi/) | Not code-signed yet, so SmartScreen asks once: More info, Run anyway. Or `winget install notepadex` once it is in the catalog. |
 | Windows, portable | [Portable (`.zip`)](https://www.notepadex.com/downloads/latest/windows-zip/) | Unzip anywhere and run `notepadex.exe`. |
 | macOS (Apple silicon and Intel) | [Disk image (`.dmg`)](https://www.notepadex.com/downloads/latest/macos-dmg/) or [app (`.zip`)](https://www.notepadex.com/downloads/latest/macos-zip/) | Drag NotepadEX to Applications. It is not notarized, so open it the first time with right-click, Open. |
 | Linux (Debian, Ubuntu) | [Package (`.deb`)](https://www.notepadex.com/downloads/latest/linux-deb/) | `sudo apt install ./notepadex_*_amd64.deb` |
@@ -121,6 +141,8 @@ cargo test --workspace --all-targets
 
 - [ ] Complete the editor: menus, dialogs, Preferences, syntax highlighting, search, macros, plugins, localisation
 - [x] First public release (v0.2.1: Windows, macOS, Linux, web)
+- [x] Ahead of VS Code and Zed in the [feature comparison](https://www.notepadex.com/compare/) (v0.6.0: 87%)
+- [ ] In the Windows Package Manager catalog (`winget install notepadex`, in review)
 - [ ] New features beyond the classic editor
 - [ ] Ports to other platforms
 
@@ -149,6 +171,8 @@ Every push to `main` is released automatically by the [release workflow](.github
 The version is the newest release's with the patch number raised by one (0.2.6, then 0.2.7, and so on). For a new minor or major version, set it in `Cargo.toml` (for example `0.3.0`) and merge that through `develop` to `main`; the next release uses it.
 
 The website follows on its own: [`website/build.mjs`](website/build.mjs) reads the published releases from GitHub, makes a download page for any release that has no hand-written one in `website/content/downloads/`, and points every download button and the `notepadex.com/downloads/latest/...` links at the newest release. After publishing, the release workflow rebuilds the site through a Vercel deploy hook (the `VERCEL_DEPLOY_HOOK` secret).
+
+After each release, the [winget workflow](.github/workflows/winget.yml) submits the new version's .msi to [microsoft/winget-pkgs](https://github.com/microsoft/winget-pkgs) as `iairu.notepadex` (it needs the `WINGET_TOKEN` secret); see [packaging/winget/README.md](packaging/winget/README.md).
 
 A release can also be made by hand by pushing a tag that matches `Cargo.toml`: `git tag v0.3.0 && git push origin v0.3.0`. A tag with a hyphen, such as `v0.3.0-beta.1`, is published as a pre-release.
 
