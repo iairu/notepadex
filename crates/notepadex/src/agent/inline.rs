@@ -362,7 +362,7 @@ fn inline_ui(ui: &mut Ui, il: &mut Inline, agent: &mut super::Agent) -> Option<I
         if entered && !il.prompt.trim().is_empty() && il.state != State::Generating {
             action = Some(InlineAction::Generate);
         }
-        super::model_picker(ui, agent, "inline_model", 150.0);
+        super::model_picker(ui, agent, "inline_model", 150.0, false);
         if ui.small_button("✕").on_hover_text("Close (Esc)").clicked() {
             action = Some(InlineAction::Close);
         }

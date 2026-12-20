@@ -420,7 +420,7 @@ fn number(args: &Value, key: &str) -> Option<usize> {
 }
 
 /// The tab a tool works on.
-fn document(app: &App, args: &Value) -> Result<usize, String> {
+pub(crate) fn document(app: &App, args: &Value) -> Result<usize, String> {
     find_document(&app.tabs, app.active, args)
 }
 

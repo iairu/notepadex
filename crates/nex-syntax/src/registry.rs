@@ -143,7 +143,9 @@ impl Registry {
         {
             self.wake = Some(Arc::new(wake));
         }
-        #[cfg(target_arch = "wasm32")]
+        #[cfg(all(target_arch = "wasm32", not(feature = "full")))]
+        crate::ondemand::set_wake(Arc::new(wake));
+        #[cfg(all(target_arch = "wasm32", feature = "full"))]
         let _ = wake;
     }
 
@@ -161,6 +163,16 @@ impl Registry {
         }
         #[cfg(target_arch = "wasm32")]
         {
+            // a grammar that is fetched when first needed: wait for it
+            #[cfg(not(feature = "full"))]
+            if grammars::on_demand(grammar.name)
+                && matches!(
+                    crate::ondemand::get(grammar.name),
+                    crate::ondemand::Status::Loading
+                )
+            {
+                return Loading::Pending;
+            }
             Loading::Ready(self.builtin(name))
         }
         #[cfg(not(target_arch = "wasm32"))]
@@ -249,6 +261,17 @@ impl Registry {
             }
             self.pending.remove(grammar.name);
         }
+        // fetched when first needed: not there yet (and not to be
+        // remembered as missing)
+        #[cfg(all(target_arch = "wasm32", not(feature = "full")))]
+        if grammars::on_demand(grammar.name)
+            && matches!(
+                crate::ondemand::get(grammar.name),
+                crate::ondemand::Status::Loading
+            )
+        {
+            return None;
+        }
         self.load(grammar.name.to_string(), |reg| reg.compile_builtin(grammar))
     }
 
@@ -300,8 +323,39 @@ impl Registry {
     }
 
     fn compile_builtin(&mut self, g: &Grammar) -> Option<HighlightConfig> {
+        #[cfg(all(target_arch = "wasm32", not(feature = "full")))]
+        if grammars::on_demand(g.name) {
+            return match crate::ondemand::get(g.name) {
+                crate::ondemand::Status::Ready(l) => self.compile(
+                    g.name,
+                    l.language.clone(),
+                    &l.highlights,
+                    &l.injections,
+                    g.lexer,
+                    false,
+                ),
+                crate::ondemand::Status::Failed(e) => {
+                    self.errors.push(format!("{}: {e}", g.name));
+                    None
+                }
+                crate::ondemand::Status::Loading => None,
+            };
+        }
         let language = (g.language)();
         self.compile(g.name, language, g.highlights, g.injections, g.lexer, false)
+    }
+
+    /// The language of a built-in grammar, unless it is fetched when first
+    /// needed and is not there yet.
+    fn builtin_language(g: &Grammar) -> Option<Language> {
+        #[cfg(all(target_arch = "wasm32", not(feature = "full")))]
+        if grammars::on_demand(g.name) {
+            return match crate::ondemand::get(g.name) {
+                crate::ondemand::Status::Ready(l) => Some(l.language.clone()),
+                _ => None,
+            };
+        }
+        Some((g.language)())
     }
 
     fn compile_extension(&mut self, lang: &ExtensionLanguage) -> Option<HighlightConfig> {
@@ -338,7 +392,7 @@ impl Registry {
         let outline = read("outline.scm");
         let config = self.compile(
             &lang.name,
-            (builtin.language)(),
+            Registry::builtin_language(builtin)?,
             &highlights,
             &injections,
             lexer,

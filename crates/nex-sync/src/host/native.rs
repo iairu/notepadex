@@ -1,7 +1,7 @@
 //! Desktop host: a worker thread, blocking HTTP, a file for the link.
 
 use super::{handle, parse_redirect, Command, Event, DESKTOP_REDIRECT_PORT, DESKTOP_REDIRECT_URI};
-use crate::{HttpRequest, HttpResponse, Platform, SyncEngine};
+use crate::{Client, HttpRequest, HttpResponse, Platform, SyncEngine};
 use std::io::{BufRead, BufReader, Read, Write};
 use std::net::TcpListener;
 use std::path::PathBuf;
@@ -102,11 +102,16 @@ pub struct Host {
 impl Host {
     /// `wake` is called, from the worker thread, when events are waiting.
     pub fn new(app_key: &str, wake: impl Fn() + Send + 'static) -> Host {
+        Self::with_client(Client::dropbox(app_key), wake)
+    }
+
+    /// A host for any service; `wake` as in [`new`](Self::new).
+    pub fn with_client(client: Client, wake: impl Fn() + Send + 'static) -> Host {
         let (commands, inbox) = channel::<Command>();
         let (outbox, events) = channel();
-        let mut engine = SyncEngine::new(app_key, Self::load("sync").as_deref());
+        let mut engine = SyncEngine::with_client(client, Self::load("sync").as_deref());
         std::thread::Builder::new()
-            .name("dropbox-sync".into())
+            .name("cloud-sync".into())
             .spawn(move || {
                 let platform = Native {
                     agent: ureq::AgentBuilder::new()
@@ -149,9 +154,10 @@ impl Host {
         self.events.recv_timeout(timeout).into_iter().collect()
     }
 
-    /// Starts linking. Dropbox sends the browser back to a listener on
+    /// Starts linking. The service sends the browser back to a listener on
     /// this machine; when the port is taken, Dropbox shows the code
-    /// instead and the user pastes it ([`Command::FinishLink`]).
+    /// instead and the user pastes it ([`Command::FinishLink`]). (The other
+    /// services cannot: the link fails with [`Event::LinkFailed`].)
     ///
     /// Returns whether the browser comes back by itself (true) or the user
     /// has to paste the code (false).
@@ -160,7 +166,7 @@ impl Host {
             Ok(listener) => {
                 let commands = self.commands.clone();
                 let _ = std::thread::Builder::new()
-                    .name("dropbox-link".into())
+                    .name("cloud-link".into())
                     .spawn(move || listen(listener, commands));
                 Some(DESKTOP_REDIRECT_URI.to_owned())
             }
@@ -242,9 +248,9 @@ fn listen(listener: TcpListener, commands: Sender<Command>) {
         };
         let result = (path == "/").then(|| parse_redirect(query)).flatten();
         let text = if result.is_some() {
-            "NotepadEX is linked to Dropbox. You can close this page."
+            "NotepadEX got your approval. You can close this page."
         } else {
-            "NotepadEX was not linked to Dropbox. You can close this page and try again."
+            "NotepadEX was not linked. You can close this page and try again."
         };
         let body = format!(
             "<!doctype html><meta charset=utf-8><title>NotepadEX</title>\

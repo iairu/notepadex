@@ -99,6 +99,8 @@
 
 <script type="module">
   const BUILD = "__BUILD__";
+  // the grammars fetched when a document needs one carry the stamp too
+  globalThis.NOTEPADEX_BUILD = BUILD;
   const loading = document.getElementById("loading");
   const note = document.getElementById("note");
   const bar = document.querySelector("#bar i");

@@ -676,6 +676,8 @@ impl App {
                 .shortcuts
                 .iter()
                 .any(|(s, id)| *s == key && *id != crate::resources::cmd::IDM_FILE_PRINT)
+            // the Emacs keymap's Ctrl+P (Line Up)
+            && !self.scintilla_keys.changed.values().any(|k| k.contains(&key))
     }
 
     pub fn palette_disabled(&self) -> bool {

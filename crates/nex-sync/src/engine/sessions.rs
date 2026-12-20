@@ -13,8 +13,8 @@
 //! session that sees them.
 
 use super::{DocId, Remote, SyncEngine};
-use crate::dropbox::{self, FileMeta, WriteMode};
 use crate::platform::{Platform, SyncError};
+use crate::store::{FileMeta, WriteMode};
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 
@@ -321,7 +321,7 @@ impl SyncEngine {
             if remote.size as usize > self.max_doc_bytes {
                 continue;
             }
-            if let Ok((_, bytes)) = dropbox::download(platform, &token, &remote.path).await {
+            if let Ok((_, bytes)) = self.store.download(platform, &token, &remote.path).await {
                 let mut text = String::from_utf8_lossy(&bytes[..bytes.len().min(max)]).into_owned();
                 if bytes.len() > max {
                     // A character cut in two shows as one replacement mark.
@@ -349,11 +349,15 @@ impl SyncEngine {
                 .unwrap_or_default();
             for doc in docs {
                 if !self.docs.contains_key(&doc) && self.remote.contains_key(&doc) {
-                    dropbox::delete(platform, token, &format!("/{doc}")).await?;
+                    self.store
+                        .delete(platform, token, &format!("/{doc}"))
+                        .await?;
                     self.remote.remove(&doc);
                 }
             }
-            dropbox::delete(platform, token, &session_folder(&sid)).await?;
+            self.store
+                .delete(platform, token, &session_folder(&sid))
+                .await?;
             self.remote_sessions.remove(&sid);
             self.manifests.remove(&sid);
         }
@@ -369,7 +373,7 @@ impl SyncEngine {
             .map(|(sid, r)| (sid.clone(), r.clone()))
             .collect();
         for (sid, remote) in changed {
-            match dropbox::download(platform, token, &remote.path).await {
+            match self.store.download(platform, token, &remote.path).await {
                 Ok((meta, bytes)) => {
                     let manifest = serde_json::from_slice(&bytes).unwrap_or_default();
                     self.manifests.insert(sid, (meta.rev, manifest));
@@ -414,7 +418,11 @@ impl SyncEngine {
         if docs.is_empty() {
             // Every document is closed: the session ends.
             if self.remote_sessions.contains_key(&sid) {
-                match dropbox::delete(platform, token, &session_folder(&sid)).await {
+                match self
+                    .store
+                    .delete(platform, token, &session_folder(&sid))
+                    .await
+                {
                     Ok(()) => {
                         self.remote_sessions.remove(&sid);
                         self.manifests.remove(&sid);
@@ -452,7 +460,11 @@ impl SyncEngine {
             None => WriteMode::Overwrite,
         };
         let bytes = serde_json::to_vec_pretty(&desired).unwrap_or_default();
-        match dropbox::upload(platform, token, &manifest_path(&sid), mode, &bytes).await {
+        match self
+            .store
+            .upload(platform, token, &manifest_path(&sid), mode, &bytes)
+            .await
+        {
             Ok(meta) => {
                 if let Some((sid, remote)) = manifest_meta(&meta) {
                     self.manifests
@@ -535,7 +547,10 @@ impl SyncEngine {
                     None => WriteMode::Overwrite,
                 };
                 let bytes = serde_json::to_vec_pretty(&manifest).unwrap_or_default();
-                match dropbox::upload(platform, token, &manifest_path(&target), mode, &bytes).await
+                match self
+                    .store
+                    .upload(platform, token, &manifest_path(&target), mode, &bytes)
+                    .await
                 {
                     Ok(meta) => {
                         if let Some((sid, remote)) = manifest_meta(&meta) {
@@ -553,7 +568,9 @@ impl SyncEngine {
                 }
             }
             for f in from {
-                dropbox::delete(platform, token, &session_folder(&f)).await?;
+                self.store
+                    .delete(platform, token, &session_folder(&f))
+                    .await?;
                 self.remote_sessions.remove(&f);
                 self.manifests.remove(&f);
             }
@@ -597,11 +614,15 @@ impl SyncEngine {
                     .any(|(other, (_, m))| *other != sid && m.docs.contains(&doc));
                 let blank = self.remote.get(&doc).is_some_and(|r| r.size == 0);
                 if blank && !elsewhere && !self.docs.contains_key(&doc) {
-                    dropbox::delete(platform, token, &format!("/{doc}")).await?;
+                    self.store
+                        .delete(platform, token, &format!("/{doc}"))
+                        .await?;
                     self.remote.remove(&doc);
                 }
             }
-            dropbox::delete(platform, token, &session_folder(&sid)).await?;
+            self.store
+                .delete(platform, token, &session_folder(&sid))
+                .await?;
             self.remote_sessions.remove(&sid);
             self.manifests.remove(&sid);
         }

@@ -290,12 +290,15 @@ fn doc_of(app: &App, t: &TabState) -> Option<Document> {
             let mut doc = Document::from_bytes(text.as_bytes());
             doc.encoding = encoding_from(&t.encoding);
             doc.path = t.name.as_ref().map(PathBuf::from);
+            crate::repl::restored(&mut doc);
             if t.dirty {
                 doc.mark_dirty();
             }
             doc
         }
-        (None, Some(name)) => match Document::load(std::path::Path::new(name)) {
+        (None, Some(name)) => match crate::repl::load_notebook(std::path::Path::new(name))
+            .unwrap_or_else(|| Document::load(std::path::Path::new(name)))
+        {
             Ok(doc) => doc,
             // Preferences > Backup: "Remember inaccessible files from
             // past session"

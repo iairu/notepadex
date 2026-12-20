@@ -45,9 +45,10 @@ self.addEventListener("fetch", (event) => {
     );
     return;
   }
-  // The fonts of Arabic, Hebrew and the Indic scripts are fetched when a
+  // The fonts of Arabic, Hebrew and the Indic scripts, and the grammars of
+  // C#, Swift, SQL and the other less common languages, are fetched when a
   // document needs them, and kept from then on.
-  if (url.pathname.includes("/fonts/")) {
+  if (url.pathname.includes("/fonts/") || url.pathname.includes("/grammars/")) {
     event.respondWith(
       caches.open(CACHE).then((cache) =>
         cache.match(request).then(

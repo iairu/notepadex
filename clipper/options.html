@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>NotepadEX Web Clipper options</title>
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body class="options">
+    <h1>NotepadEX Web Clipper</h1>
+    <p class="hint">
+      In NotepadEX, open Tools &gt; Integrations &gt; Web Clipper, turn on
+      <em>Receive clips from the browser extension</em>, then copy the pairing key here.
+    </p>
+    <label for="key">Pairing key</label>
+    <input id="key" type="password" autocomplete="off" spellcheck="false" />
+    <label for="port">Port</label>
+    <input id="port" type="number" min="1024" max="65535" />
+    <label for="tags">Default tags</label>
+    <input id="tags" type="text" placeholder="reading, web" autocomplete="off" />
+    <div class="row">
+      <button id="save" type="button" class="primary">Save</button>
+      <button id="test" type="button">Test Connection</button>
+    </div>
+    <p id="status" role="status" aria-live="polite"></p>
+    <script src="options.js"></script>
+  </body>
+</html>

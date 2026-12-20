@@ -2,9 +2,10 @@
 //! brings both to the same state.
 
 use crate::auth::{self, PendingAuth, Tokens};
-use crate::dropbox::{self, Entry, FileMeta, WriteMode};
-use crate::hash::{content_hash, hex};
+use crate::hash::hex;
 use crate::platform::{Platform, SyncError};
+use crate::provider::{Client, Provider};
+use crate::store::{Entry, FileMeta, Store, WriteMode};
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -148,6 +149,9 @@ impl Remote {
 
 #[derive(Serialize, Deserialize, Default)]
 struct Saved {
+    /// The service the link is with; older versions knew only Dropbox.
+    #[serde(default)]
+    provider: Provider,
     #[serde(default)]
     tokens: Option<Tokens>,
     #[serde(default)]
@@ -161,7 +165,9 @@ struct Saved {
 }
 
 pub struct SyncEngine {
-    app_key: String,
+    client: Client,
+    /// The cloud folder, in the service of `client`.
+    store: Store,
     /// Which documents of the cloud this device opens.
     scope: Scope,
     /// What the host said about the window's session.
@@ -215,14 +221,24 @@ fn path_of(id: &str, name: &str) -> String {
 }
 
 impl SyncEngine {
-    /// `saved` is what [`state_json`](Self::state_json) returned in the
-    /// previous run; anything unreadable counts as "never linked".
+    /// A Dropbox engine: see [`with_client`](Self::with_client).
     pub fn new(app_key: impl Into<String>, saved: Option<&str>) -> Self {
-        let saved: Saved = saved
+        Self::with_client(Client::dropbox(app_key), saved)
+    }
+
+    /// `saved` is what [`state_json`](Self::state_json) returned in the
+    /// previous run; anything unreadable, or a link with another service,
+    /// counts as "never linked".
+    pub fn with_client(client: Client, saved: Option<&str>) -> Self {
+        let mut saved: Saved = saved
             .and_then(|s| serde_json::from_str(s).ok())
             .unwrap_or_default();
+        if saved.provider != client.provider {
+            saved = Saved::default();
+        }
         SyncEngine {
-            app_key: app_key.into(),
+            store: Store::new(client.provider),
+            client,
             scope: Scope::All,
             local_session: LocalSession::default(),
             remote_sessions: BTreeMap::new(),
@@ -250,6 +266,7 @@ impl SyncEngine {
     /// removed.
     pub fn state_json(&self) -> String {
         serde_json::to_string(&Saved {
+            provider: self.client.provider,
             tokens: self.tokens.clone(),
             pending_auth: self.pending_auth.clone(),
             closed: self.closed.clone(),
@@ -286,7 +303,7 @@ impl SyncEngine {
         platform: &P,
         redirect_uri: Option<&str>,
     ) -> String {
-        let (url, pending) = auth::begin(platform, &self.app_key, redirect_uri);
+        let (url, pending) = auth::begin(platform, &self.client, redirect_uri);
         self.pending_auth = Some(pending);
         url
     }
@@ -320,7 +337,7 @@ impl SyncEngine {
         if state.is_none() && pending.redirect_uri.is_some() {
             return Err(SyncError::Auth("the redirect carried no state".into()));
         }
-        let result = auth::finish(platform, &self.app_key, &pending, code).await;
+        let result = auth::finish(platform, &self.client, &pending, code).await;
         // A code is good for one attempt only, whatever the outcome; but a
         // request that never reached Dropbox may be repeated.
         if !matches!(result, Err(SyncError::Network(_))) {
@@ -332,23 +349,54 @@ impl SyncEngine {
         Ok(())
     }
 
-    /// The Dropbox app this engine links with.
+    /// The Dropbox app this engine links with (or the client id of the
+    /// other services).
     pub fn app_key(&self) -> &str {
-        &self.app_key
+        &self.client.id
     }
 
-    /// Switches to another Dropbox app. A link belongs to the app it was
-    /// made with (its tokens refresh only with that key, and each app has
-    /// its own app folder), so an existing link is removed first and an
-    /// authorization in progress is dropped.
+    /// The service and application this engine links with.
+    pub fn client(&self) -> &Client {
+        &self.client
+    }
+
+    pub fn provider(&self) -> Provider {
+        self.client.provider
+    }
+
+    /// The hash of a document's content as the service reports it, which
+    /// [`agreed`](Self::agreed) gives and [`open_with_id`](Self::open_with_id)
+    /// takes: [`Provider::content_hash`].
+    pub fn content_hash(&self, bytes: &[u8]) -> String {
+        self.client.provider.content_hash(bytes)
+    }
+
+    /// Switches to another Dropbox app: [`set_client`](Self::set_client).
     pub async fn set_app_key<P: Platform>(&mut self, platform: &P, app_key: &str) {
-        if app_key == self.app_key {
+        let client = Client {
+            id: app_key.to_owned(),
+            ..self.client.clone()
+        };
+        self.set_client(platform, client).await;
+    }
+
+    /// Switches to another service or application. A link belongs to the
+    /// application it was made with (its tokens refresh only with that
+    /// client, and each has its own folder), so an existing link is
+    /// removed first and an authorization in progress is dropped.
+    pub async fn set_client<P: Platform>(&mut self, platform: &P, client: Client) {
+        if client == self.client {
             return;
         }
         if self.is_linked() || self.is_authorizing() {
             self.unlink(platform).await;
         }
-        self.app_key = app_key.to_owned();
+        if client.provider != self.client.provider {
+            self.store = Store::new(client.provider);
+            // Hashes of one service mean nothing to another.
+            self.docs.clear();
+        }
+        self.client = client;
         self.last_error = None;
     }
 
@@ -357,7 +405,7 @@ impl SyncEngine {
     /// forgets them.
     pub async fn unlink<P: Platform>(&mut self, platform: &P) {
         if let Some(tokens) = self.tokens.take() {
-            auth::revoke(platform, &tokens).await;
+            auth::revoke(platform, self.client.provider, &tokens).await;
         }
         self.pending_auth = None;
         self.unlinked();
@@ -375,6 +423,7 @@ impl SyncEngine {
     /// Forgets what is known about the app folder; the local documents are
     /// then compared with it from scratch.
     fn forget_cloud(&mut self) {
+        self.store = Store::new(self.client.provider);
         self.cursor = None;
         self.remote.clear();
         self.remote_sessions.clear();
@@ -408,7 +457,7 @@ impl SyncEngine {
     /// changed, it is sent; if both did, or `seen` is unknown, both are
     /// kept ([`Action::Conflict`]).
     pub fn open_with_id(&mut self, id: &str, name: &str, bytes: Vec<u8>, seen: Option<&str>) {
-        let hash = content_hash(&bytes);
+        let hash = self.content_hash(&bytes);
         let too_large = bytes.len() > self.max_doc_bytes;
         // Opened again before the close reached the cloud.
         self.closed.remove(&id.to_lowercase());
@@ -446,7 +495,7 @@ impl SyncEngine {
         let Some(doc) = self.docs.get_mut(id) else {
             return;
         };
-        let hash = content_hash(&bytes);
+        let hash = self.client.provider.content_hash(&bytes);
         if hash == doc.hash {
             return;
         }
@@ -538,7 +587,7 @@ impl SyncEngine {
                 self.last_error = None;
             }
             Ok(Some(e)) | Err(e) => {
-                self.last_error = Some(e.to_string());
+                self.last_error = Some(e.message(self.client.provider));
                 report.error = Some(e);
             }
         }
@@ -550,7 +599,7 @@ impl SyncEngine {
             return Err(SyncError::NotLinked);
         };
         if tokens.expires_at_ms < platform.now_ms() + 60_000 {
-            if let Err(e) = auth::refresh(platform, &self.app_key, tokens).await {
+            if let Err(e) = auth::refresh(platform, &self.client, tokens).await {
                 if matches!(e, SyncError::Auth(_)) {
                     // The user removed the app in Dropbox.
                     self.tokens = None;
@@ -619,7 +668,11 @@ impl SyncEngine {
                 self.remote.clear();
                 self.remote_sessions.clear();
             }
-            let page = match dropbox::list(platform, token, self.cursor.as_deref()).await {
+            let page = match self
+                .store
+                .list(platform, token, self.cursor.as_deref())
+                .await
+            {
                 Err(e) if self.cursor.is_some() && e.is_conflict("reset") => {
                     // Dropbox dropped the cursor: list everything again.
                     self.cursor = None;
@@ -778,7 +831,7 @@ impl SyncEngine {
                 .get(&id)
                 .is_some_and(|remote| rev.as_ref().is_none_or(|rev| *rev == remote.rev));
             if delete {
-                match dropbox::delete(platform, token, &format!("/{id}")).await {
+                match self.store.delete(platform, token, &format!("/{id}")).await {
                     Ok(()) => {
                         self.remote.remove(&id);
                     }
@@ -808,7 +861,7 @@ impl SyncEngine {
         };
         if doc.name != base.name {
             let to = path_of(id, &doc.name);
-            let meta = dropbox::rename(platform, token, &base.path, &to).await?;
+            let meta = self.store.rename(platform, token, &base.path, &to).await?;
             let hash = base.hash.clone();
             self.adopt_meta(id, &meta);
             if let Some(base) = self.docs.get_mut(id).and_then(|d| d.base.as_mut()) {
@@ -858,7 +911,7 @@ impl SyncEngine {
         id: &str,
         remote: &Remote,
     ) -> Result<(String, Vec<u8>), SyncError> {
-        let (meta, bytes) = match dropbox::download(platform, token, &remote.path).await {
+        let (meta, bytes) = match self.store.download(platform, token, &remote.path).await {
             Err(e) if e.is_conflict("not_found") => {
                 // Closed elsewhere a moment ago; the next round sees it.
                 self.remote.remove(id);
@@ -876,7 +929,7 @@ impl SyncEngine {
                 pending: None,
                 // The hash of the bytes the host receives, whatever the
                 // metadata says.
-                hash: content_hash(&bytes),
+                hash: self.client.provider.content_hash(&bytes),
                 base: Some(remote.base()),
                 seen: None,
                 restored: false,
@@ -916,7 +969,7 @@ impl SyncEngine {
         remote: &Remote,
         actions: &mut Vec<Action>,
     ) -> Result<(), SyncError> {
-        let (meta, bytes) = dropbox::download(platform, token, &remote.path).await?;
+        let (meta, bytes) = self.store.download(platform, token, &remote.path).await?;
         let theirs = Remote::from_meta(&meta)
             .map(|(_, r)| r)
             .unwrap_or_else(|| remote.clone());
@@ -934,7 +987,10 @@ impl SyncEngine {
         self.remote.insert(id.to_owned(), theirs.clone());
         if theirs.name != self.docs[id].name {
             let to = path_of(id, &self.docs[id].name);
-            let meta = dropbox::rename(platform, token, &theirs.path, &to).await?;
+            let meta = self
+                .store
+                .rename(platform, token, &theirs.path, &to)
+                .await?;
             let hash = String::new();
             self.adopt_meta(id, &meta);
             if let Some(base) = self.docs.get_mut(id).and_then(|d| d.base.as_mut()) {
@@ -975,7 +1031,10 @@ impl SyncEngine {
             None => WriteMode::Overwrite,
         };
         let sent = doc.hash.clone();
-        let meta = dropbox::upload(platform, token, &path, mode, bytes).await?;
+        let meta = self
+            .store
+            .upload(platform, token, &path, mode, bytes)
+            .await?;
         self.adopt_meta(id, &meta);
         if let Some(doc) = self.docs.get_mut(id) {
             if let Some(base) = &mut doc.base {

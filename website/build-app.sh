@@ -59,8 +59,9 @@ fi
 # ----- clang ------------------------------------------------------------------
 # The tree-sitter grammars are C, and cc-rs compiles C for wasm32 only with
 # clang (gcc has no wasm target). Vercel's build image (Amazon Linux 2023)
-# has no clang, so install it there with the package manager.
-if ! command -v clang >/dev/null 2>&1; then
+# has no clang, so install it there with the package manager. The grammars
+# that the app fetches on demand are linked with wasm-ld (lld).
+if ! command -v clang >/dev/null 2>&1 || ! command -v wasm-ld >/dev/null 2>&1; then
   sudo=""
   if [ "$(id -u)" != 0 ] && command -v sudo >/dev/null 2>&1; then sudo=sudo; fi
   echo "build-app.sh: installing clang"
@@ -113,6 +114,13 @@ export CFLAGS_wasm32_unknown_unknown="-I$repo/crates/nex-syntax/wasm/include"
 cargo build --locked --profile web --target "$target" -p notepadex
 "$bindgen" --target web --no-typescript --out-dir "$out" --out-name notepadex \
   "$repo/target/$target/web/notepadex.wasm"
+
+# ----- grammars fetched on demand ---------------------------------------------
+# C#, Swift, SQL, Ada and the other grammars that only the desktop program
+# links in: the web app fetches each from grammars/ when a document first
+# needs it (crates/nex-syntax/wasm/README.md). About a minute.
+rm -rf "$out/grammars"
+node "$repo/crates/nex-syntax/wasm/build-grammars.mjs" "$out/grammars"
 
 # Smaller still when Binaryen is installed (optional).
 if command -v wasm-opt >/dev/null 2>&1; then
