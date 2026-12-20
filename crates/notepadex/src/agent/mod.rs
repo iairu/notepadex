@@ -16,6 +16,7 @@ pub mod ollama;
 pub mod tools;
 
 use crate::app::App;
+use crate::scroll_menu::UiExt as _;
 use egui::{Color32, RichText, Ui};
 use ollama::{Event, Model};
 use serde_json::{json, Value};
@@ -76,7 +77,7 @@ pub fn default_key(id: i32) -> Option<egui::KeyboardShortcut> {
 
 /// Agents menu (beyond Notepad++), after Plugins and Extensions.
 pub fn menu(app: &App, ui: &mut Ui, clicked: &mut Option<i32>) {
-    ui.menu_button(crate::native_lang::ui("Agents").as_ref(), |ui| {
+    ui.scroll_menu_button(crate::native_lang::ui("Agents").as_ref(), |ui| {
         for (title, id) in MENU {
             if *id == 0 {
                 ui.separator();

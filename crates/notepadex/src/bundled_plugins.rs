@@ -4,6 +4,7 @@
 //! DSpellCheck (crate::spell).
 
 use crate::app::App;
+use crate::scroll_menu::UiExt as _;
 use base64::Engine;
 
 pub const ID_FIRST: i32 = 22000;
@@ -98,7 +99,7 @@ pub fn menu(
             crate::spell::menu(spell, ui, entries, shortcut, clicked);
             continue;
         }
-        ui.menu_button(*name, |ui| {
+        ui.scroll_menu_button(*name, |ui| {
             for (id, t) in *entries {
                 if *t == "-" {
                     ui.separator();

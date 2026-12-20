@@ -14,6 +14,7 @@
 //! Markdown, LaTeX and HTML everything but code, links and tags is.
 
 use crate::app::App;
+use crate::scroll_menu::UiExt as _;
 use nex_core::lang::Language;
 use nex_core::Document;
 use nex_spell::{Options, Speller};
@@ -962,14 +963,14 @@ pub fn menu(
     shortcut: &dyn Fn(i32) -> Option<String>,
     clicked: &mut Option<i32>,
 ) {
-    ui.menu_button("DSpellCheck", |ui| {
+    ui.scroll_menu_button("DSpellCheck", |ui| {
         for (id, title) in entries {
             if *title == "-" {
                 ui.separator();
                 continue;
             }
             if *id == ID_MANAGE {
-                ui.menu_button("Change Current Language", |ui| {
+                ui.scroll_menu_button("Change Current Language", |ui| {
                     for (i, inst) in state.installed.iter().enumerate().take(40) {
                         let id = ID_LANG_FIRST + i as i32;
                         let name = nex_spell::display_name(&inst.code);

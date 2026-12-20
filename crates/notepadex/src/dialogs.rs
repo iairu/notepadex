@@ -3,6 +3,7 @@
 use crate::app::App;
 use crate::dialog::{self, DialogState, DLU_X, DLU_Y};
 use crate::resources;
+use crate::scroll_menu::UiExt as _;
 use crate::theme::{Mode, Tone};
 use egui::{pos2, vec2, Align, Layout, Rect};
 use nex_rc::{Control, ControlKind, Dialog};
@@ -1085,7 +1086,7 @@ fn reset_menu(
     ui.scope_builder(egui::UiBuilder::new().max_rect(arrow), |ui| {
         ui.add_enabled_ui(enabled, |ui| {
             ui.spacing_mut().button_padding = vec2(2.0, 0.0);
-            ui.menu_button("⏷", |ui| {
+            ui.scroll_menu_button("⏷", |ui| {
                 for (label, tone) in [
                     ("Black", Tone::Black),
                     ("Red", Tone::Red),

@@ -3,6 +3,7 @@
 use crate::dialogs::Dialogs;
 use crate::editor::{self, EditorSettings, ViewState};
 use crate::resources::{self, cmd};
+use crate::scroll_menu::{ResponseExt as _, UiExt as _};
 use crate::tables;
 use egui::{
     pos2, vec2, Align, Align2, Color32, FontId, Key, KeyboardShortcut, Layout, Modifiers, Rect,
@@ -144,8 +145,9 @@ fn toolbar_icons(
         p
     };
     let one = |p: String, dark: bool, normal: bool| {
-        let mut image = load_icon_sized(&p, px)
-            .unwrap_or_else(|| egui::ColorImage::filled([px as usize, px as usize], Color32::TRANSPARENT));
+        let mut image = load_icon_sized(&p, px).unwrap_or_else(|| {
+            egui::ColorImage::filled([px as usize, px as usize], Color32::TRANSPARENT)
+        });
         // only the normal icons take the colour (IconList::addIcon)
         if let Some((every, to)) = style.recolour(dark).filter(|_| normal) {
             recolour_icon(&mut image, every, secondary(dark), to);
@@ -1907,7 +1909,7 @@ impl App {
                     let edit_menu = text == "&Edit";
                     let file_menu = text == "&File";
                     let label = strip_mnemonic(&crate::native_lang::popup(text));
-                    ui.menu_button(label, |ui| {
+                    ui.scroll_menu_button(label, |ui| {
                         if plugins_menu {
                             // the plugins first, then Plugins Admin and the
                             // menu's own entries (PluginsManager::initMenu):
@@ -1939,7 +1941,7 @@ impl App {
                         if file_menu {
                             // Beyond Notepad++: password-protected files
                             ui.separator();
-                            ui.menu_button(crate::encryption::MENU_TITLE, |ui| {
+                            ui.scroll_menu_button(crate::encryption::MENU_TITLE, |ui| {
                                 for (title, id) in crate::encryption::menu_items() {
                                     let title = if self.command_checked(id) {
                                         format!("✔ {title}")
@@ -1956,7 +1958,7 @@ impl App {
                         if file_menu && !crate::platform::IS_WEB {
                             // Beyond Notepad++: VS Code's local history
                             ui.separator();
-                            ui.menu_button("Local History", |ui| {
+                            ui.scroll_menu_button("Local History", |ui| {
                                 for (title, id) in [
                                     (
                                         "Show Versions of This File…",
@@ -1982,7 +1984,7 @@ impl App {
                         if edit_menu {
                             // Beyond Notepad++: Markdown table tools
                             ui.separator();
-                            ui.menu_button(crate::md_table::SUBMENU, |ui| {
+                            ui.scroll_menu_button(crate::md_table::SUBMENU, |ui| {
                                 for (title, id) in crate::md_table::MENU {
                                     if *id == 0 {
                                         ui.separator();
@@ -2017,7 +2019,7 @@ impl App {
                             {
                                 *clicked = Some(ia);
                             }
-                            ui.menu_button("Format", |ui| {
+                            ui.scroll_menu_button("Format", |ui| {
                                 for (title, id) in crate::formatters::MENU {
                                     let title = if self.command_checked(*id) {
                                         format!("✔ {title}")
@@ -2185,7 +2187,9 @@ impl App {
                         MenuItem::Popup { text, .. } => {
                             let _ = text; // "▼"
                             let resp = ui
-                                .menu_button("    ", |ui| self.document_list(ui, &mut clicked))
+                                .scroll_menu_button("    ", |ui| {
+                                    self.document_list(ui, &mut clicked)
+                                })
                                 .response;
                             let c = resp.rect.center();
                             ui.painter().add(egui::Shape::convex_polygon(
@@ -2305,9 +2309,9 @@ impl App {
         {
             *clicked = Some(pv);
         }
-        ui.menu_button("Compare", |ui| {
+        ui.scroll_menu_button("Compare", |ui| {
             // the other open documents
-            ui.menu_button("Compare with Document", |ui| {
+            ui.scroll_menu_button("Compare with Document", |ui| {
                 let active = self.active.min(self.tabs.len() - 1);
                 let mut any = false;
                 for (i, t) in self.tabs.iter().enumerate() {
@@ -2368,7 +2372,7 @@ impl App {
             ("Git", crate::git::MENU),
             ("Terminal", crate::terminal::MENU),
         ] {
-            ui.menu_button(name, |ui| {
+            ui.scroll_menu_button(name, |ui| {
                 for (title, id) in menu {
                     if *id == 0 {
                         ui.separator();
@@ -2835,7 +2839,7 @@ impl App {
                 if resp.secondary_clicked() {
                     activate = Some(i);
                 }
-                resp.context_menu(|ui| {
+                resp.scroll_context_menu(|ui| {
                     let enabled = |id: i32| self.command_enabled(id);
                     if let Some(id) = crate::context_menu::show(ui, &self.tab_menu, &enabled) {
                         command = Some(id);

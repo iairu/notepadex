@@ -22,6 +22,7 @@
 use crate::app::App;
 use crate::folder_ops::Action;
 use crate::resources::cmd;
+use crate::scroll_menu::ResponseExt as _;
 use egui::text::LayoutJob;
 use egui::{pos2, vec2, Align2, Color32, FontId, Id, Key, Painter, Rect, Sense, Stroke, Ui};
 use std::collections::{HashMap, HashSet};
@@ -957,30 +958,32 @@ pub fn caption_menu(app: &mut App, ui: &mut Ui, bar: Rect) {
     let resp = resp.on_hover_text("Views and More Actions...");
     let mut acts = Vec::new();
     egui::Popup::menu(&resp).show(|ui| {
-        sections_menu(ui, &mut app.panels.explorer);
-        ui.separator();
-        ui.checkbox(
-            &mut app.panels.explorer.auto_reveal,
-            "Auto Reveal Active File",
-        );
-        ui.separator();
-        if !crate::platform::IS_WEB && ui.button("Open Folder...").clicked() {
-            acts.push(Act::Command(cmd::IDM_FILE_OPENFOLDERASWORKSPACE));
-            ui.close();
-        }
-        if ui.button("Refresh Explorer").clicked() {
-            acts.push(Act::Refresh);
-            ui.close();
-        }
-        if ui.button("Collapse Folders in Explorer").clicked() {
-            acts.push(Act::CollapseAll);
-            ui.close();
-        }
-        ui.separator();
-        if ui.button("Close Explorer").clicked() {
-            acts.push(Act::Command(cmd::IDM_VIEW_FILEBROWSER));
-            ui.close();
-        }
+        crate::scroll_menu::fit_below(ui, |ui| {
+            sections_menu(ui, &mut app.panels.explorer);
+            ui.separator();
+            ui.checkbox(
+                &mut app.panels.explorer.auto_reveal,
+                "Auto Reveal Active File",
+            );
+            ui.separator();
+            if !crate::platform::IS_WEB && ui.button("Open Folder...").clicked() {
+                acts.push(Act::Command(cmd::IDM_FILE_OPENFOLDERASWORKSPACE));
+                ui.close();
+            }
+            if ui.button("Refresh Explorer").clicked() {
+                acts.push(Act::Refresh);
+                ui.close();
+            }
+            if ui.button("Collapse Folders in Explorer").clicked() {
+                acts.push(Act::CollapseAll);
+                ui.close();
+            }
+            ui.separator();
+            if ui.button("Close Explorer").clicked() {
+                acts.push(Act::Command(cmd::IDM_VIEW_FILEBROWSER));
+                ui.close();
+            }
+        })
     });
     let ctx = ui.ctx().clone();
     for a in acts {
@@ -1197,7 +1200,7 @@ impl App {
             let c = &mut self.panels.explorer.collapsed[s.index()];
             *c = !*c;
         }
-        resp.context_menu(|ui| sections_menu(ui, &mut self.panels.explorer));
+        resp.scroll_context_menu(|ui| sections_menu(ui, &mut self.panels.explorer));
         if collapsed {
             return;
         }
@@ -1304,7 +1307,7 @@ impl App {
                     }
                     let path = tab.doc.path.clone();
                     let id = tab.id;
-                    resp.context_menu(|ui| {
+                    resp.scroll_context_menu(|ui| {
                         if ui.button("Close").clicked() {
                             acts.push(Act::Close(vec![id]));
                             ui.close();
@@ -1484,7 +1487,7 @@ impl App {
                     acts.push(Act::Dropped(d));
                 }
             }
-            background.context_menu(|ui| {
+            background.scroll_context_menu(|ui| {
                 if let Some(root) = roots.first() {
                     row_menu(ui, root, true, roots.len() == 1, ex.clip.is_some(), acts);
                 }
@@ -1901,7 +1904,7 @@ fn row_ui(ui: &mut Ui, row: &Row, ex: &mut Explorer, tree: &TreeCtx, acts: &mut 
     }
     let single_root = tree.roots.len() == 1;
     let has_clip = ex.clip.is_some();
-    resp.context_menu(|ui| {
+    resp.scroll_context_menu(|ui| {
         row_menu(
             ui,
             &row.path,

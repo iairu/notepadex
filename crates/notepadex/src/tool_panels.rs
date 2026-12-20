@@ -2,6 +2,7 @@
 //! Edit > Clipboard History and View > Project Panel 1 to 3.
 
 use crate::app::App;
+use crate::scroll_menu::{ResponseExt as _, UiExt as _};
 use egui::{vec2, Align2, FontId, Sense, Stroke, Ui};
 use nex_core::Document;
 use std::path::{Path, PathBuf};
@@ -513,7 +514,7 @@ impl App {
         let mut action = None;
         // the two menus of Notepad++'s panel
         ui.horizontal(|ui| {
-            ui.menu_button("Workspace", |ui| {
+            ui.scroll_menu_button("Workspace", |ui| {
                 for (label, a) in [
                     ("New Workspace", Action::NewWorkspace),
                     ("Open Workspace...", Action::OpenWorkspace),
@@ -534,7 +535,7 @@ impl App {
                 .filter(|s| !s.is_empty())
                 .and_then(|s| self.project_panels[n].node_mut(s).cloned());
             ui.add_enabled_ui(node.is_some(), |ui| {
-                ui.menu_button("Edit", |ui| {
+                ui.scroll_menu_button("Edit", |ui| {
                     let is_file = matches!(node, Some(Node::File { .. }));
                     let mut items = vec![
                         ("Move Up", Action::MoveUp),
@@ -592,7 +593,7 @@ impl App {
                 if resp.clicked() {
                     p.selected = Some(Vec::new());
                 }
-                resp.context_menu(|ui| {
+                resp.scroll_context_menu(|ui| {
                     if ui.button("Add New Project").clicked() {
                         action = Some(Action::AddProject);
                     }
@@ -844,7 +845,7 @@ fn tree(
             *action = Some(Action::Open(path.clone()));
         }
         let resp = resp.on_hover_text(path.display().to_string());
-        resp.context_menu(|ui| {
+        resp.scroll_context_menu(|ui| {
             for (label, a) in [
                 ("Open", Action::Open(path.clone())),
                 ("Move Up", Action::MoveUp),
@@ -861,7 +862,7 @@ fn tree(
     if resp.double_clicked() {
         *action = Some(Action::Rename);
     }
-    resp.context_menu(|ui| {
+    resp.scroll_context_menu(|ui| {
         let items = [
             ("Rename", Action::Rename),
             ("Add Folder", Action::AddFolder),
