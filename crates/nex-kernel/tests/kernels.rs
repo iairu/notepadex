@@ -46,7 +46,9 @@ fn text(outs: &[Output]) -> String {
         .join("\n")
 }
 
-fn check_python(spec: &KernelSpec) {
+/// `interruptible`: the built-in REPL is interrupted with SIGINT, which
+/// Windows does not have; there it says so instead.
+fn check_python(spec: &KernelSpec, interruptible: bool) {
     let mut k = Kernel::start(spec, None, Arc::new(|| {}));
     let a = k.execute("x = 20\nprint('hello')\nx + 22");
     let (outs, ok) = wait_done(&k, a);
@@ -63,6 +65,15 @@ fn check_python(spec: &KernelSpec) {
     let (outs, ok) = wait_done(&k, c);
     assert!(ok);
     assert_eq!(text(&outs), "err\n40");
+    if !interruptible {
+        let d = k.execute("import time\ntime.sleep(0.5)\n1");
+        std::thread::sleep(Duration::from_millis(100));
+        k.interrupt();
+        let (outs, ok) = wait_done(&k, d);
+        assert!(ok);
+        assert!(text(&outs).contains("cannot be interrupted"), "{outs:?}");
+        return;
+    }
     // a long run is interrupted
     let d = k.execute("import time\nwhile True: time.sleep(0.05)");
     std::thread::sleep(Duration::from_millis(1500));
@@ -80,7 +91,7 @@ fn builtin_python() {
     else {
         return;
     };
-    check_python(&spec);
+    check_python(&spec, cfg!(unix));
 }
 
 #[test]
@@ -127,7 +138,7 @@ fn jupyter_ipykernel() {
         },
         dir: None,
     };
-    check_python(&spec);
+    check_python(&spec, true);
     // rich output: a display_data with a picture
     let mut k = Kernel::start(&spec, None, Arc::new(|| {}));
     let png = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==";
