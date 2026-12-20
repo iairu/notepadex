@@ -48,6 +48,8 @@ extern "C" {
     fn fetch_font(url: &str, deliver: &JsValue);
     #[wasm_bindgen(js_name = fetchPair)]
     fn fetch_pair_js(first: &str, second: &str, deliver: &JsValue);
+    #[wasm_bindgen(js_name = beep)]
+    fn beep_js();
     #[wasm_bindgen(js_name = runScript)]
     fn run_script_js(code: &str, name: &str, echo: bool, deliver: &JsValue) -> JsValue;
     #[wasm_bindgen(js_name = stopScript)]
@@ -303,6 +305,11 @@ pub fn poll(app: &mut App, ctx: &egui::Context) {
         .iter()
         .any(|t| t.doc.is_dirty() && (!stored || t.doc.is_encrypted()));
     AT_RISK.with(|r| r.set(at_risk));
+}
+
+/// The alert sound: a short tone through Web Audio.
+pub fn beep() {
+    beep_js();
 }
 
 /// Opens `url` in a new browser tab.

@@ -270,3 +270,26 @@ export function runScript(code, name, echo, deliver) {
 export function stopScript(worker) {
   worker.terminate();
 }
+
+// A short alert tone (Preferences > MISC. > "Mute all sounds" unchecked),
+// as the system's beep on the desktop. One audio context for the page.
+let beepContext = null;
+export function beep() {
+  try {
+    const Ctx = window.AudioContext || window.webkitAudioContext;
+    if (!Ctx) return;
+    beepContext = beepContext || new Ctx();
+    const ctx = beepContext;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = "sine";
+    osc.frequency.value = 880;
+    gain.gain.setValueAtTime(0.15, ctx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.15);
+    osc.connect(gain).connect(ctx.destination);
+    osc.start();
+    osc.stop(ctx.currentTime + 0.15);
+  } catch (_) {
+    // no sound in this browser
+  }
+}

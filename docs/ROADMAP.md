@@ -137,7 +137,7 @@ the Style Configurator with the Notepad++ themes and the themes of Zed extension
 
 ### M4: search (done)
 
-Normal, Extended and regular-expression modes (Boost replace formats included), Find in
+Normal, Extended and regular-expression modes (Boost pattern syntax and replace formats), Find in
 Files / Projects, Mark with the five mark styles, the search results panel, incremental
 search, Find Characters in Range, Smart Highlighting, search history.
 

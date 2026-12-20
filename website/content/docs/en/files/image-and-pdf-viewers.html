@@ -1,7 +1,7 @@
 <!--
 title: Image and PDF viewers
 seo: View images and PDF files in NotepadEX
-description: NotepadEX shows images and PDF files in their tab instead of as bytes: zoom, fit, search and copy PDF text, or open either one as text the way Notepad++ does.
+description: NotepadEX shows images and PDFs in their tab instead of as bytes: zoom, fit, copy the text of pictures and PDFs, or open them as text as Notepad++ does.
 -->
 <p>Open a picture or a PDF in Notepad++ and you get a screen of binary characters. NotepadEX shows it as it is meant to be seen, as Zed does, and still lets you open the bytes as text when that is what you want.</p>
 
@@ -12,10 +12,12 @@ description: NotepadEX shows images and PDF files in their tab instead of as byt
 <li>Zoom with <kbd>Ctrl</kbd> and the mouse wheel, <kbd>Ctrl+Plus</kbd> and <kbd>Ctrl+Minus</kbd>, or the buttons. <b>Fit</b> fits the picture to the tab and <b>100%</b> shows it at its real size.</li>
 <li>Drag the picture to move it when it is larger than the tab.</li>
 <li><b>Open as Text</b>, or <b>View &gt; Show Image as Text</b>, shows the file's bytes in the editor.</li>
+<li><b>Copy Text</b> reads the text in the picture and copies it to the clipboard. Right-click it for <b>Open Text from Picture in New Tab</b>.</li>
 </ul>
+<p>Pictures of text become text in documents too. Paste a screenshot with <kbd>Ctrl+V</kbd> into a document and its text is pasted at the caret, or use <b>Edit &gt; Paste Text from Picture (OCR)</b>. The text is read on your computer by a built-in OCR engine that reads the Latin alphabet. Its models (12 MB) are downloaded the first time you use it.</p>
 <div class="os">
-<div data-os="windows,mac,linux" data-label="Desktop"><p>All the formats above open in the viewer.</p></div><!-- /panel -->
-<div data-os="web" data-label="Web app"><p>The web app shows PNG, BMP and ICO files in the viewer; other images open as text.</p></div><!-- /panel -->
+<div data-os="windows,mac,linux" data-label="Desktop"><p>All the formats above open in the viewer, and the text of pictures can be copied.</p></div><!-- /panel -->
+<div data-os="web" data-label="Web app"><p>The web app shows PNG, BMP and ICO files in the viewer; other images open as text. Reading the text of pictures is in the desktop app only.</p></div><!-- /panel -->
 </div><!-- /os -->
 
 <h2 id="pdf">PDF files</h2>

@@ -364,11 +364,9 @@ pub struct Drop {
 
 /// Carries out a drop and says what it did.
 pub fn drop(app: &mut App, ctx: &egui::Context, d: Drop) {
-    if let Some(why) = crate::remote::refuses(&[&d.from, &d.to_dir]) {
-        app.notify(ctx, why);
-        return;
-    }
-    match move_into(&d.from, &d.to_dir, d.copy) {
+    let result = crate::remote::transfer(&d.from, &d.to_dir, d.copy, false)
+        .unwrap_or_else(|| move_into(&d.from, &d.to_dir, d.copy));
+    match result {
         Ok(Some(to)) => {
             if !d.copy {
                 follow(app, &d.from, &to);
@@ -380,7 +378,7 @@ pub fn drop(app: &mut App, ctx: &egui::Context, d: Drop) {
                 format!(
                     "{verb} \"{}\" to {}",
                     file_name(&d.from),
-                    d.to_dir.display()
+                    crate::remote::shown(&d.to_dir)
                 ),
             );
         }

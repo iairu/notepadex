@@ -774,22 +774,26 @@ fn target_dir(ex: &Explorer, roots: &[PathBuf]) -> Option<PathBuf> {
 
 /// A free name for a copy of `name` in `dir`: "a copy.txt", "a copy 2.txt"...
 pub fn copy_name(dir: &Path, name: &str) -> PathBuf {
-    let (stem, ext) = match name.rsplit_once('.') {
-        Some((s, e)) if !s.is_empty() => (s.to_string(), format!(".{e}")),
-        _ => (name.to_string(), String::new()),
-    };
     let mut n = 1;
     loop {
-        let candidate = if n == 1 {
-            format!("{stem} copy{ext}")
-        } else {
-            format!("{stem} copy {n}{ext}")
-        };
-        let p = dir.join(candidate);
+        let p = dir.join(copy_candidate(name, n));
         if p.symlink_metadata().is_err() {
             return p;
         }
         n += 1;
+    }
+}
+
+/// The `n`th name tried for a copy of `name`: "a copy.txt", "a copy 2.txt".
+pub fn copy_candidate(name: &str, n: usize) -> String {
+    let (stem, ext) = match name.rsplit_once('.') {
+        Some((s, e)) if !s.is_empty() => (s.to_string(), format!(".{e}")),
+        _ => (name.to_string(), String::new()),
+    };
+    if n == 1 {
+        format!("{stem} copy{ext}")
+    } else {
+        format!("{stem} copy {n}{ext}")
     }
 }
 
@@ -845,11 +849,11 @@ fn apply(app: &mut App, ctx: &egui::Context, act: Act) {
             let Some((from, cut)) = app.panels.explorer.clip.clone() else {
                 return;
             };
-            if let Some(why) = crate::remote::refuses(&[&from, &dir]) {
-                app.notify(ctx, why);
-                return;
-            }
-            let result = if !cut && from.parent() == Some(dir.as_path()) {
+            let beside = !cut && from.parent() == Some(dir.as_path());
+            let result = if let Some(r) = crate::remote::transfer(&from, &dir, !cut, beside) {
+                // a remote folder on either side: done over SSH
+                r
+            } else if beside {
                 // a copy beside the original: "name copy.ext"
                 let to = copy_name(&dir, &file_name(&from));
                 crate::folder_ops::copy_all(&from, &to)
