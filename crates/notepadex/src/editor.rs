@@ -387,11 +387,17 @@ impl ViewState {
     /// The visual rows of `doc`, made again only when it changed.
     pub fn layout(&mut self, doc: &Document, tab: usize) -> std::sync::Arc<Layout> {
         let levels_rev = self.folds.as_ref().map_or(u64::MAX, |f| f.0);
-        let notes = self
+        let mut notes = self
             .plugin
             .as_ref()
             .map(|p| p.annotation_rows())
             .unwrap_or_default();
+        // Live Markdown Editing: the rows of the pictures under their lines
+        if let Some(l) = &self.live_md {
+            for (&line, &rows) in &l.image_rows {
+                *notes.entry(line).or_default() += rows;
+            }
+        }
         let notes_key = {
             use std::hash::{Hash, Hasher};
             let mut h = std::collections::hash_map::DefaultHasher::new();
@@ -1747,6 +1753,10 @@ fn show_editor(
     // View > Word Wrap Column: at a set column, bounded by the window
     view.wrap_cols = s.word_wrap.then(|| s.wrap.wrap_cols(view.text_cols));
     view.wrap_indent = pf.wrap_indent;
+    // Live Markdown Editing: the pictures, sized to the text's width
+    if let Some(l) = view.live_md.as_mut() {
+        crate::live_images::size(ui.ctx(), l, row_h, room);
+    }
 
     check_rect(doc, view);
 
@@ -1864,6 +1874,13 @@ fn show_editor(
                             doc.replace_range(a, b, "");
                             doc.set_caret(a, false);
                         }
+                    }
+                }
+                // a picture pasted into a note rendered live: saved next
+                // to it and linked (crate::live_images)
+                Event::PasteImage(image) if !view.read_only => {
+                    if let Some(l) = view.live_md.as_mut() {
+                        l.pasted.push(image);
                     }
                 }
                 Event::Paste(t) if view.paste_to_bookmarks => {
@@ -3116,6 +3133,25 @@ fn show_editor(
                         egui::StrokeKind::Inside,
                     );
                 }
+            }
+        }
+        // ---- Live Markdown Editing: pictures under their lines ----
+        if let Some(pics) = view.live_md.as_ref().map(|l| l.pics.clone()) {
+            let lo = lay.line_of_row(first).0;
+            let hi = lay.line_of_row(last.saturating_sub(1).max(first)).0;
+            let font = FontId::proportional(font.size);
+            for (&line, p) in pics.range(lo..=hi) {
+                let notes = lay.note_rows(line);
+                if p.rows == 0 || notes < p.rows {
+                    continue;
+                }
+                // after a plugin's annotation, when the line has one
+                let top = lay.row_of_line(line) + lay.row_count(line) + notes - p.rows;
+                if top + p.rows < first || top >= last {
+                    continue;
+                }
+                let at = pos2(origin.x + text_left, origin.y + top as f32 * row_h);
+                crate::live_images::paint(&painter, at, p, &font, k.fg);
             }
         }
         if let Some(l) = view.live_md.as_mut() {

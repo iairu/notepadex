@@ -63,6 +63,7 @@ mod integrations;
 mod keymap;
 mod lang_prefs;
 mod links;
+mod live_images;
 mod live_markdown;
 mod local_history;
 mod lsp;

@@ -3971,6 +3971,7 @@ impl App {
         crate::cmdline::frame(self, &ctx);
         crate::local_history::show(self, &ctx);
         crate::wiki::frame(self, &ctx);
+        crate::live_images::frame(self, &ctx);
         crate::encryption::show(self, &ctx);
         #[cfg(not(target_arch = "wasm32"))]
         crate::python_env::frame(self, &ctx);
