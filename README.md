@@ -171,4 +171,11 @@ If NotepadEX is useful to you, a ⭐ helps other people find it.
 
 ## License
 
-NotepadEX is free software under the [GNU General Public License, version 3](LICENSE), the same license as Notepad++, which it derives from.
+NotepadEX is free software under the [GNU General Public License, version 3 or later](LICENSE).
+
+It derives from, and uses code from, two projects, and [LICENSE](LICENSE) carries the terms of both:
+
+- **Notepad++**, Copyright (C) Don HO and contributors, under the GNU GPL version 3 (with the clarifications of its COPYING file).
+- **Zed**, through the [zedex](https://github.com/iairu/zedex) fork, Copyright Zed Industries, Inc., under GPL-3.0-or-later, with some library crates (such as `sum_tree`, `collections` and `gpui`) under the Apache License 2.0.
+
+The Apache License 2.0 is compatible with GPL version 3, so NotepadEX as a whole is distributed under the GPL; the Apache-licensed parts keep their own notices, and the full text of both licenses is in [LICENSE](LICENSE).
