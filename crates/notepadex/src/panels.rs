@@ -125,8 +125,9 @@ impl Panel {
 pub struct Panels {
     /// Open panels in the order they were opened.
     pub open: Vec<Panel>,
-    /// The panel shown in each dock (left, right, top, bottom).
-    shown: [Option<Panel>; 4],
+    /// The panel shown in each dock (left, right, top, bottom), in its
+    /// first and second half.
+    shown: [[Option<Panel>; 2]; 4],
     /// Where every pane is docked, or floats.
     pub dock: crate::dock::Docking,
     /// Root folders of Folder as Workspace.
@@ -159,7 +160,13 @@ impl Panels {
     /// (floating panels always are).
     fn visible(&self, p: Panel) -> bool {
         let place = self.place(p);
-        self.is_open(p) && (place == Place::Float || self.shown[place.index()] == Some(p))
+        self.is_open(p)
+            && (place == Place::Float || self.shown_on(place, self.second(p)) == Some(p))
+    }
+
+    /// Whether the panel is in the second half of its dock.
+    fn second(&self, p: Panel) -> bool {
+        self.dock.is_second(&p.key())
     }
 
     /// Shows a panel, or hides it when it is the one shown in its dock.
@@ -172,27 +179,36 @@ impl Panels {
             }
             let place = self.place(p);
             if place != Place::Float {
-                self.shown[place.index()] = Some(p);
+                self.shown[place.index()][self.second(p) as usize] = Some(p);
             }
         }
     }
 
     pub fn close(&mut self, p: Panel) {
         self.open.retain(|o| *o != p);
-        for shown in &mut self.shown {
+        for shown in self.shown.iter_mut().flatten() {
             if *shown == Some(p) {
                 *shown = None;
             }
         }
     }
 
-    /// The panel shown on `side`: the one picked there, else the first
-    /// open panel docked there.
-    fn shown_on(&self, side: Place) -> Option<Panel> {
-        let here = |p: Panel| self.place(p) == side;
-        self.shown[side.index()]
+    /// The panel shown in half `second` of `side`: the one picked there,
+    /// else the first open panel docked there.
+    fn shown_on(&self, side: Place, second: bool) -> Option<Panel> {
+        let here = |p: Panel| self.place(p) == side && self.second(p) == second;
+        self.shown[side.index()][second as usize]
             .filter(|p| self.is_open(*p) && here(*p))
             .or_else(|| self.open.iter().copied().find(|p| here(*p)))
+    }
+
+    /// The open panels in half `second` of `side`, in the order opened.
+    fn docked_in(&self, side: Place, second: bool) -> Vec<Panel> {
+        self.open
+            .iter()
+            .copied()
+            .filter(|p| self.place(*p) == side && self.second(*p) == second)
+            .collect()
     }
 
     /// Adds a root folder to Folder as Workspace and shows it.
@@ -438,22 +454,24 @@ impl App {
         if let Some((key, place)) = self.panels.dock.docked.take() {
             let p = self.panels.open.iter().copied().find(|p| p.key() == key);
             if let (Some(p), true) = (p, place != Place::Float) {
-                self.panels.shown[place.index()] = Some(p);
+                let second = self.panels.second(p) as usize;
+                self.panels.shown[place.index()][second] = Some(p);
             }
         }
-        // the docks of the sides: the panel shown, and tabs at the bottom
-        // for the others docked there
+        // the docks of the sides: in each half the panel shown, and tabs
+        // at the bottom for the others docked there
         for side in Place::SIDES {
-            let Some(shown) = self.panels.shown_on(side) else {
+            let halves = [
+                self.panels.shown_on(side, false),
+                self.panels.shown_on(side, true),
+            ];
+            let Some(shown) = halves[0].or(halves[1]) else {
                 continue;
             };
-            let here: Vec<Panel> = self
-                .panels
-                .open
-                .iter()
-                .copied()
-                .filter(|p| self.panels.place(*p) == side)
-                .collect();
+            let here = [
+                self.panels.docked_in(side, false),
+                self.panels.docked_in(side, true),
+            ];
             let size = match (side, shown) {
                 (Place::Top | Place::Bottom, Panel::TableView) => 280.0,
                 (_, Panel::TableView) => 420.0,
@@ -468,7 +486,64 @@ impl App {
             let fill = self.theme.bg;
             let mut dock = std::mem::take(&mut self.panels.dock);
             dock.show(ui, side.name(), side, size, fill, |ui, dock| {
-                self.panel_body(ui, dock, shown, side, &here);
+                let body = ui.max_rect();
+                dock.bodies[side.index()] = Some(body);
+                let [Some(a), Some(b)] = halves else {
+                    let second = halves[0].is_none();
+                    self.panel_body(ui, dock, shown, side, second, &here[second as usize]);
+                    return;
+                };
+                // side by side: the two halves and the bar between them
+                let (ra, rb) = crate::dock::split_rect(body, side, dock.ratio(side));
+                let tall = matches!(side, Place::Left | Place::Right);
+                let gap = if tall { vec2(0.0, 2.0) } else { vec2(2.0, 0.0) };
+                let ra = Rect::from_min_max(ra.min, ra.max - gap);
+                let rb = Rect::from_min_max(rb.min + gap, rb.max);
+                for (r, p, second) in [(ra, a, false), (rb, b, true)] {
+                    ui.scope_builder(egui::UiBuilder::new().max_rect(r), |ui| {
+                        ui.set_clip_rect(r.intersect(ui.clip_rect()));
+                        self.panel_body(ui, dock, p, side, second, &here[second as usize]);
+                    });
+                }
+                let bar = Rect::from_min_max(
+                    ra.max
+                        - if tall {
+                            vec2(ra.width(), 0.0)
+                        } else {
+                            vec2(0.0, ra.height())
+                        },
+                    rb.min
+                        + if tall {
+                            vec2(rb.width(), 0.0)
+                        } else {
+                            vec2(0.0, rb.height())
+                        },
+                );
+                let resp = ui.interact(
+                    bar.expand(2.0),
+                    ui.scope_id().with(("dock_split", side.name())),
+                    Sense::drag(),
+                );
+                let t = self.theme;
+                let line = if resp.hovered() || resp.dragged() {
+                    ui.ctx().set_cursor_icon(if tall {
+                        egui::CursorIcon::ResizeVertical
+                    } else {
+                        egui::CursorIcon::ResizeHorizontal
+                    });
+                    t.accent
+                } else {
+                    t.line
+                };
+                ui.painter().rect_filled(bar, 0.0, line);
+                if let Some(p) = resp.interact_pointer_pos().filter(|_| resp.dragged()) {
+                    let ratio = if tall {
+                        (p.y - body.top()) / body.height().max(1.0)
+                    } else {
+                        (p.x - body.left()) / body.width().max(1.0)
+                    };
+                    dock.set_ratio(side, ratio);
+                }
             });
             dock.moved |= std::mem::take(&mut self.panels.dock.moved);
             self.panels.dock = dock;
@@ -485,7 +560,7 @@ impl App {
             let fill = self.theme.bg;
             let mut dock = std::mem::take(&mut self.panels.dock);
             dock.show(ui, &p.key(), Place::Float, 320.0, fill, |ui, dock| {
-                self.panel_body(ui, dock, p, Place::Float, &[p]);
+                self.panel_body(ui, dock, p, Place::Float, false, &[p]);
             });
             self.panels.dock = dock;
         }
@@ -499,10 +574,12 @@ impl App {
         dock: &mut crate::dock::Docking,
         shown: Panel,
         place: Place,
+        second: bool,
         here: &[Panel],
     ) {
         let t = self.theme;
-        let caption = dock.caption(ui, &shown.key(), shown.title(), place, &t);
+        let half = (place != Place::Float).then_some(second);
+        let caption = dock.caption_in(ui, &shown.key(), shown.title(), place, half, &t);
         if caption.close {
             self.panels.close(shown);
             return;
@@ -572,7 +649,7 @@ impl App {
                 ui.painter().rect_filled(r, 0.0, fill);
                 ui.painter().galley(r.min + vec2(6.0, 4.0), g, t.text);
                 if resp.clicked() {
-                    self.panels.shown[place.index()] = Some(p);
+                    self.panels.shown[place.index()][second as usize] = Some(p);
                 }
                 x = r.right() + 1.0;
             }
@@ -880,22 +957,37 @@ mod tests {
         let mut p = Panels::default();
         p.toggle(Panel::DocumentList);
         p.toggle(Panel::FolderAsWorkspace);
-        assert_eq!(p.shown[0], Some(Panel::FolderAsWorkspace));
+        assert_eq!(p.shown[0][0], Some(Panel::FolderAsWorkspace));
         // the shown panel's command hides it; the other one shows again
         p.toggle(Panel::FolderAsWorkspace);
-        assert_eq!(p.shown_on(Place::Left), Some(Panel::DocumentList));
+        assert_eq!(p.shown_on(Place::Left, false), Some(Panel::DocumentList));
         assert!(!p.is_open(Panel::FolderAsWorkspace));
         p.toggle(Panel::DocumentMap);
-        assert_eq!(p.shown_on(Place::Right), Some(Panel::DocumentMap));
+        assert_eq!(p.shown_on(Place::Right, false), Some(Panel::DocumentMap));
         // moved to the bottom, it leaves the right dock
         p.dock.set_place(&Panel::DocumentMap.key(), Place::Bottom);
-        assert_eq!(p.shown_on(Place::Right), None);
-        assert_eq!(p.shown_on(Place::Bottom), Some(Panel::DocumentMap));
+        assert_eq!(p.shown_on(Place::Right, false), None);
+        assert_eq!(p.shown_on(Place::Bottom, false), Some(Panel::DocumentMap));
         // floating, it is shown on its own and its command hides it
         p.dock.set_place(&Panel::DocumentList.key(), Place::Float);
         assert!(p.visible(Panel::DocumentList));
         p.toggle(Panel::DocumentList);
         assert!(!p.is_open(Panel::DocumentList));
+        // side by side: both panels of the left dock are seen at once
+        p.toggle(Panel::FolderAsWorkspace);
+        p.toggle(Panel::Git);
+        p.dock.set_half(&Panel::Git.key(), Place::Left, true);
+        assert_eq!(p.shown_on(Place::Left, true), Some(Panel::Git));
+        assert_eq!(
+            p.shown_on(Place::Left, false),
+            Some(Panel::FolderAsWorkspace)
+        );
+        assert!(p.visible(Panel::Git) && p.visible(Panel::FolderAsWorkspace));
+        assert_eq!(p.docked_in(Place::Left, true), [Panel::Git]);
+        // its command hides it; the other half stays
+        p.toggle(Panel::Git);
+        assert!(!p.is_open(Panel::Git));
+        assert!(p.visible(Panel::FolderAsWorkspace));
         assert_eq!(
             Panel::from_command(cmd::IDM_VIEW_FUNC_LIST),
             Some(Panel::FunctionList)
