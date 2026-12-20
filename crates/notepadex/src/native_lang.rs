@@ -1557,8 +1557,10 @@ mod tests {
         assert_eq!(ui("Agents"), "Agenci");
         assert_eq!(ui("Debug"), "Debugowanie");
         assert_eq!(ui_extensions_installed(0), "Zainstalowane rozszerzenia: 0");
-        assert!(ui("Search documents and files by name (type ? for help, > for commands)")
-            .starts_with("Szukaj"));
+        assert!(
+            ui("Search documents and files by name (type ? for help, > for commands)")
+                .starts_with("Szukaj")
+        );
         set(Some("german.xml"));
         assert_eq!(ui("Extensions"), "Erweiterungen");
         assert_eq!(ui("Agents"), "Agenten");
