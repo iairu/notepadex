@@ -176,6 +176,20 @@ export function readClipboardType(mime, deliver) {
     .catch(() => deliver(null));
 }
 
+// Puts HTML and its text on the clipboard (NppExport's Copy HTML). False
+// when the browser has no ClipboardItem.
+export function writeClipboardHtml(text, html) {
+  if (!navigator.clipboard || !navigator.clipboard.write || typeof ClipboardItem === "undefined") {
+    return false;
+  }
+  const item = new ClipboardItem({
+    "text/plain": new Blob([text], { type: "text/plain" }),
+    "text/html": new Blob([html], { type: "text/html" }),
+  });
+  navigator.clipboard.write([item]).catch(() => navigator.clipboard.writeText(text).catch(() => {}));
+  return true;
+}
+
 // Fetches a font of the web app (fonts/). Calls `deliver(bytes)` with its
 // bytes, or with null when it cannot be fetched (offline on a first visit).
 export function fetchFont(url, deliver) {
