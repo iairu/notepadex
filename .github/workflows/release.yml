@@ -57,6 +57,13 @@ env:
   CARGO_INCREMENTAL: 0
   CARGO_NET_RETRY: 5
   RUST_BACKTRACE: 1
+  # The Google Drive and OneDrive apps that Cloud Sync links with, built
+  # into every binary (crates/notepadex/src/cloud.rs reads them with
+  # option_env!). Empty when the secrets are missing: then users register
+  # their own app in Settings > Cloud Sync.
+  NOTEPADEX_GOOGLE_CLIENT_ID: ${{ secrets.NOTEPADEX_GOOGLE_CLIENT_ID }}
+  NOTEPADEX_GOOGLE_CLIENT_SECRET: ${{ secrets.NOTEPADEX_GOOGLE_CLIENT_SECRET }}
+  NOTEPADEX_ONEDRIVE_CLIENT_ID: ${{ secrets.NOTEPADEX_ONEDRIVE_CLIENT_ID }}
 
 jobs:
   # Decides what to build: which commit, under which version, and whether to
