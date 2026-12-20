@@ -744,6 +744,8 @@ fn ui_text(file: &str, text: &str) -> Option<&'static str> {
         "polish.xml" => match text {
             // Command palette
             "Search documents and files by name (type ? for help, > for commands)" => Some("Szukaj dokumentów i plików po nazwie (wpisz ? po pomoc, > po polecenia)"),
+            "Search documents and commands (Ctrl+Shift+P)" => Some("Szukaj dokumentów i poleceń (Ctrl+Shift+P)"),
+            "Search documents and commands" => Some("Szukaj dokumentów i poleceń"),
             // Extensions menu
             "Extensions" => Some("Rozszerzenia"),
             "Extensions Manager..." => Some("Menedżer rozszerzeń..."),
@@ -841,6 +843,8 @@ fn ui_text(file: &str, text: &str) -> Option<&'static str> {
         },
         "german.xml" => match text {
             "Search documents and files by name (type ? for help, > for commands)" => Some("Dokumente und Dateien nach Namen suchen (? für Hilfe, > für Befehle)"),
+            "Search documents and commands (Ctrl+Shift+P)" => Some("Dokumente und Befehle suchen (Ctrl+Shift+P)"),
+            "Search documents and commands" => Some("Dokumente und Befehle suchen"),
             "Extensions" => Some("Erweiterungen"),
             "Extensions Manager..." => Some("Erweiterungsverwaltung..."),
             "Install Dev Extension..." => Some("Entwicklererweiterung installieren..."),
@@ -877,6 +881,8 @@ fn ui_text(file: &str, text: &str) -> Option<&'static str> {
         },
         "french.xml" => match text {
             "Search documents and files by name (type ? for help, > for commands)" => Some("Rechercher des documents et fichiers par nom (? pour l'aide, > pour les commandes)"),
+            "Search documents and commands (Ctrl+Shift+P)" => Some("Rechercher des documents et commandes (Ctrl+Shift+P)"),
+            "Search documents and commands" => Some("Rechercher des documents et commandes"),
             "Extensions" => Some("Extensions"),
             "Extensions Manager..." => Some("Gestionnaire d'extensions..."),
             "Install Dev Extension..." => Some("Installer une extension de dev..."),
@@ -913,6 +919,8 @@ fn ui_text(file: &str, text: &str) -> Option<&'static str> {
         },
         "spanish.xml" | "spanish_ar.xml" => match text {
             "Search documents and files by name (type ? for help, > for commands)" => Some("Buscar documentos y archivos por nombre (? para ayuda, > para comandos)"),
+            "Search documents and commands (Ctrl+Shift+P)" => Some("Buscar documentos y comandos (Ctrl+Shift+P)"),
+            "Search documents and commands" => Some("Buscar documentos y comandos"),
             "Extensions" => Some("Extensiones"),
             "Extensions Manager..." => Some("Administrador de extensiones..."),
             "Install Dev Extension..." => Some("Instalar extensión de desarrollo..."),
@@ -949,6 +957,8 @@ fn ui_text(file: &str, text: &str) -> Option<&'static str> {
         },
         "italian.xml" => match text {
             "Search documents and files by name (type ? for help, > for commands)" => Some("Cerca documenti e file per nome (? per aiuto, > per i comandi)"),
+            "Search documents and commands (Ctrl+Shift+P)" => Some("Cerca documenti e comandi (Ctrl+Shift+P)"),
+            "Search documents and commands" => Some("Cerca documenti e comandi"),
             "Extensions" => Some("Estensioni"),
             "Extensions Manager..." => Some("Gestore estensioni..."),
             "Install Dev Extension..." => Some("Installa estensione di sviluppo..."),
@@ -985,6 +995,8 @@ fn ui_text(file: &str, text: &str) -> Option<&'static str> {
         },
         "portuguese.xml" | "brazilian_portuguese.xml" => match text {
             "Search documents and files by name (type ? for help, > for commands)" => Some("Pesquisar documentos e arquivos por nome (? para ajuda, > para comandos)"),
+            "Search documents and commands (Ctrl+Shift+P)" => Some("Pesquisar documentos e comandos (Ctrl+Shift+P)"),
+            "Search documents and commands" => Some("Pesquisar documentos e comandos"),
             "Extensions" => Some("Extensões"),
             "Extensions Manager..." => Some("Gerenciador de extensões..."),
             "Install Dev Extension..." => Some("Instalar extensão de dev..."),
@@ -1021,6 +1033,8 @@ fn ui_text(file: &str, text: &str) -> Option<&'static str> {
         },
         "dutch.xml" => match text {
             "Search documents and files by name (type ? for help, > for commands)" => Some("Zoek documenten en bestanden op naam (? voor help, > voor opdrachten)"),
+            "Search documents and commands (Ctrl+Shift+P)" => Some("Zoek documenten en opdrachten (Ctrl+Shift+P)"),
+            "Search documents and commands" => Some("Zoek documenten en opdrachten"),
             "Extensions" => Some("Extensies"),
             "Extensions Manager..." => Some("Extensiebeheer..."),
             "Install Dev Extension..." => Some("Ontwikkelextensie installeren..."),
@@ -1057,6 +1071,8 @@ fn ui_text(file: &str, text: &str) -> Option<&'static str> {
         },
         "russian.xml" => match text {
             "Search documents and files by name (type ? for help, > for commands)" => Some("Поиск документов и файлов по имени (? — справка, > — команды)"),
+            "Search documents and commands (Ctrl+Shift+P)" => Some("Поиск документов и команд (Ctrl+Shift+P)"),
+            "Search documents and commands" => Some("Поиск документов и команд"),
             "Extensions" => Some("Расширения"),
             "Extensions Manager..." => Some("Менеджер расширений..."),
             "Install Dev Extension..." => Some("Установить расширение разработчика..."),
@@ -1093,6 +1109,8 @@ fn ui_text(file: &str, text: &str) -> Option<&'static str> {
         },
         "ukrainian.xml" => match text {
             "Search documents and files by name (type ? for help, > for commands)" => Some("Пошук документів і файлів за назвою (? — довідка, > — команди)"),
+            "Search documents and commands (Ctrl+Shift+P)" => Some("Пошук документів і команд (Ctrl+Shift+P)"),
+            "Search documents and commands" => Some("Пошук документів і команд"),
             "Extensions" => Some("Розширення"),
             "Extensions Manager..." => Some("Менеджер розширень..."),
             "Install Dev Extension..." => Some("Встановити розширення розробника..."),
@@ -1129,6 +1147,8 @@ fn ui_text(file: &str, text: &str) -> Option<&'static str> {
         },
         "czech.xml" => match text {
             "Search documents and files by name (type ? for help, > for commands)" => Some("Hledat dokumenty a soubory podle názvu (? pro nápovědu, > pro příkazy)"),
+            "Search documents and commands (Ctrl+Shift+P)" => Some("Hledat dokumenty a příkazy (Ctrl+Shift+P)"),
+            "Search documents and commands" => Some("Hledat dokumenty a příkazy"),
             "Extensions" => Some("Rozšíření"),
             "Extensions Manager..." => Some("Správce rozšíření..."),
             "Install Dev Extension..." => Some("Nainstalovat vývojářské rozšíření..."),
@@ -1165,6 +1185,8 @@ fn ui_text(file: &str, text: &str) -> Option<&'static str> {
         },
         "chineseSimplified.xml" => match text {
             "Search documents and files by name (type ? for help, > for commands)" => Some("按名称搜索文档和文件（输入 ? 获取帮助，> 执行命令）"),
+            "Search documents and commands (Ctrl+Shift+P)" => Some("搜索文档和命令 (Ctrl+Shift+P)"),
+            "Search documents and commands" => Some("搜索文档和命令"),
             "Extensions" => Some("扩展"),
             "Extensions Manager..." => Some("扩展管理器..."),
             "Install Dev Extension..." => Some("安装开发扩展..."),
@@ -1201,6 +1223,8 @@ fn ui_text(file: &str, text: &str) -> Option<&'static str> {
         },
         "japanese.xml" => match text {
             "Search documents and files by name (type ? for help, > for commands)" => Some("名前でドキュメントとファイルを検索（? でヘルプ、> でコマンド）"),
+            "Search documents and commands (Ctrl+Shift+P)" => Some("ドキュメントとコマンドを検索 (Ctrl+Shift+P)"),
+            "Search documents and commands" => Some("ドキュメントとコマンドを検索"),
             "Extensions" => Some("拡張機能"),
             "Extensions Manager..." => Some("拡張機能マネージャー..."),
             "Install Dev Extension..." => Some("開発用拡張機能をインストール..."),
@@ -1237,6 +1261,8 @@ fn ui_text(file: &str, text: &str) -> Option<&'static str> {
         },
         "korean.xml" => match text {
             "Search documents and files by name (type ? for help, > for commands)" => Some("이름으로 문서 및 파일 검색 (? 도움말, > 명령)"),
+            "Search documents and commands (Ctrl+Shift+P)" => Some("문서 및 명령 검색 (Ctrl+Shift+P)"),
+            "Search documents and commands" => Some("문서 및 명령 검색"),
             "Extensions" => Some("확장 기능"),
             "Extensions Manager..." => Some("확장 기능 관리자..."),
             "Install Dev Extension..." => Some("개발 확장 기능 설치..."),

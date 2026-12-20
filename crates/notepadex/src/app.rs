@@ -2191,7 +2191,8 @@ impl App {
                                 p.line_segment([c + vec2(-4.0, 4.0), c + vec2(4.0, -4.0)], stroke);
                             }
                             let tip = self.command_titles.get(id).cloned().unwrap_or_default();
-                            crate::a11y::button(&resp, &strip_mnemonic(&tip));
+                            let tip = strip_mnemonic(&crate::native_lang::command(*id, &tip));
+                            crate::a11y::button(&resp, &tip);
                             if resp.on_hover_text(tip).clicked() {
                                 clicked = Some(*id);
                             }
@@ -2524,7 +2525,17 @@ impl App {
                                 ui.add(button)
                             })
                             .inner;
-                        if resp.on_hover_text(tip.as_str()).clicked() {
+                        let title = self
+                            .command_titles
+                            .get(command)
+                            .map(String::as_str)
+                            .unwrap_or(tip.as_str());
+                        let label = strip_mnemonic(&crate::native_lang::command(*command, title));
+                        let tip_text = match self.shortcut_text.get(command) {
+                            Some(s) => format!("{label} ({s})"),
+                            None => label,
+                        };
+                        if resp.on_hover_text(tip_text).clicked() {
                             clicked = Some(*command);
                         }
                     }
