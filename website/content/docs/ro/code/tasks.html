@@ -15,6 +15,14 @@ description: Rulează build-uri, teste și scripturi ca sarcini, cu fișiere tas
 </ul>
 <p>Ieșirea sarcinii apare în panoul <a href="/docs/code/terminal/">terminal</a>, marcată cu ▶ cât timp rulează, cu ✓ când a reușit și cu ✗ când a eșuat.</p>
 
+<h2>Rularea unei comenzi o singură dată</h2>
+<p>Lista de sarcini funcționează ca fereastra de sarcini din Zed: tastați orice comandă și apăsați <kbd>Alt</kbd>+<kbd>Enter</kbd> (sau <kbd>Enter</kbd> când nicio sarcină nu se potrivește) pentru a o rula ca sarcină unică. Ea rămâne printre sarcinile recente, marcată cu ↻, ca să o puteți rula din nou mai târziu.</p>
+<ul>
+<li><kbd>Ctrl</kbd>+<kbd>Enter</kbd> rulează o sarcină fără a o păstra printre cele recente.</li>
+<li><kbd>Tab</kbd> copiază comanda sarcinii selectate în câmpul de introducere, ca să o puteți modifica înainte de rulare.</li>
+<li><kbd>Shift</kbd>+<kbd>Delete</kbd> elimină o sarcină recentă din listă.</li>
+</ul>
+
 <h2>Elemente rulabile: ▶ din margine</h2>
 <p>NotepadEX găsește în cod teste, funcții <code>main</code> și scripturi din <code>package.json</code> și pune lângă ele un ▶ în margine. Dă clic pe el sau folosește <b>Executare &gt; Run Runnable at Caret</b> ca să rulezi acel test sau program.</p>
 <figure><img src="/docs-img/tasks-runnable.webp" alt="Un fișier Rust cu marcaje de rulare în margine lângă main și două teste, iar dedesubt terminalul cu ieșirea cargo test pentru un test"><figcaption>Rularea unui test Rust de la ▶-ul de lângă el.</figcaption></figure>
@@ -37,6 +45,12 @@ description: Rulează build-uri, teste și scripturi ca sarcini, cu fișiere tas
   }
 ]</code></pre>
 <p>Comenzile pot folosi variabilele Zed, cum ar fi <code>$ZED_FILE</code> (calea fișierului), <code>$ZED_WORKTREE_ROOT</code> (folderul proiectului), <code>$ZED_ROW</code> (linia cursorului) și <code>${ZED_SELECTED_TEXT:default}</code>. O sarcină ale cărei variabile nu au valoare nu este oferită. O sarcină cu <code>"tags": ["rust-test"]</code> este oferită și de ▶-ul testelor Rust.</p>
+
+<h2>Sarcini din extensii</h2>
+<p>O extensie care adaugă un limbaj poate aduce sarcini pentru el în <code>languages/&lt;name&gt;/tasks.json</code>, în formatul Zed. Ele sunt afișate pentru documentele în acel limbaj cât timp extensia este activată.</p>
+
+<h2>Sarcini în aplicația web</h2>
+<p>Aplicația web rulează JavaScript în browser, într-un worker în fundal. O comandă unică rulează ca JavaScript, iar o sarcină care rulează <code>node</code>, <code>deno</code>, <code>bun</code> pe un document deschis rulează acel document. Rezultatul apare într-o filă separată, iar <b>Executare &gt; Stop Task</b> îl oprește. Browserul nu are dosare de proiect, așa că sarcinile vin din documentele deschise numite <code>tasks.json</code>; <b>Executare &gt; Edit Project Tasks</b> creează unul.</p>
 
 <h2>Meniul clasic Executare</h2>
 <p><b>Executare &gt; Executare</b> (<kbd>F5</kbd>) este cel din Notepad++: scrie o comandă cu variabile precum <code>$(FULL_CURRENT_PATH)</code> și rulează-o sau folosește <b>Salvare</b> ca s-o păstrezi cu un nume și o scurtătură în partea de jos a meniului Executare. Aceste comenzi pornesc un program și nu îi afișează ieșirea; sarcinile o afișează.</p>

@@ -15,6 +15,14 @@ description: Uruchamiaj kompilację, testy i skrypty jako zadania w NotepadEX, z
 </ul>
 <p>Wynik zadania pojawia się w panelu <a href="/docs/code/terminal/">terminala</a>, oznaczony ▶ w trakcie działania, ✓ po powodzeniu i ✗ po niepowodzeniu.</p>
 
+<h2>Uruchamianie jednorazowego polecenia</h2>
+<p>Lista zadań działa jak okno zadań w Zed: wpisz dowolne polecenie i naciśnij <kbd>Alt</kbd>+<kbd>Enter</kbd> (lub <kbd>Enter</kbd>, gdy żadne zadanie nie pasuje), aby uruchomić je jako zadanie jednorazowe. Zostaje ono wśród ostatnich zadań, oznaczone ↻, więc możesz uruchomić je ponownie później.</p>
+<ul>
+<li><kbd>Ctrl</kbd>+<kbd>Enter</kbd> uruchamia zadanie bez zapisywania go wśród ostatnich.</li>
+<li><kbd>Tab</kbd> kopiuje polecenie zaznaczonego zadania do pola wprowadzania, aby można je było zmienić przed uruchomieniem.</li>
+<li><kbd>Shift</kbd>+<kbd>Delete</kbd> usuwa ostatnie zadanie z listy.</li>
+</ul>
+
 <h2>Elementy uruchamialne: ▶ na marginesie</h2>
 <p>NotepadEX znajduje w kodzie testy, funkcje <code>main</code> i skrypty z <code>package.json</code> i umieszcza obok nich ▶ na marginesie. Kliknij go lub użyj <b>Uruchom &gt; Run Runnable at Caret</b>, aby uruchomić ten jeden test lub program.</p>
 <figure><img src="/docs-img/tasks-runnable.webp" alt="Plik Rust ze znacznikami odtwarzania na marginesie obok main i dwóch testów oraz terminal poniżej z wynikiem cargo test dla jednego testu"><figcaption>Uruchamianie jednego testu Rust przyciskiem ▶ obok niego.</figcaption></figure>
@@ -37,6 +45,12 @@ description: Uruchamiaj kompilację, testy i skrypty jako zadania w NotepadEX, z
   }
 ]</code></pre>
 <p>Polecenia mogą używać zmiennych Zed, takich jak <code>$ZED_FILE</code> (ścieżka pliku), <code>$ZED_WORKTREE_ROOT</code> (folder projektu), <code>$ZED_ROW</code> (linia kursora) i <code>${ZED_SELECTED_TEXT:default}</code>. Zadanie, którego zmienne nie mają wartości, nie jest proponowane. Zadanie z <code>"tags": ["rust-test"]</code> jest proponowane także przez ▶ przy testach Rust.</p>
+
+<h2>Zadania z rozszerzeń</h2>
+<p>Rozszerzenie dodające język może dostarczać zadania dla tego języka w <code>languages/&lt;name&gt;/tasks.json</code>, w formacie Zed. Są one wyświetlane dla dokumentów w tym języku, dopóki rozszerzenie jest włączone.</p>
+
+<h2>Zadania w aplikacji internetowej</h2>
+<p>Aplikacja internetowa uruchamia JavaScript w przeglądarce, w workerze działającym w tle. Jednorazowe polecenie jest wykonywane jako JavaScript, a zadanie uruchamiające <code>node</code>, <code>deno</code>, <code>bun</code> na otwartym dokumencie uruchamia ten dokument. Wynik pojawia się na osobnej karcie, a <b>Uruchom &gt; Stop Task</b> go zatrzymuje. Przeglądarka nie ma folderów projektu, więc zadania pochodzą z otwartych dokumentów o nazwie <code>tasks.json</code>; <b>Uruchom &gt; Edit Project Tasks</b> tworzy taki dokument.</p>
 
 <h2>Klasyczne menu Uruchom</h2>
 <p><b>Uruchom &gt; Uruchom</b> (<kbd>F5</kbd>) pochodzi z Notepad++: wpisz polecenie ze zmiennymi, takimi jak <code>$(FULL_CURRENT_PATH)</code>, i uruchom je albo <b>Zapisz</b> je pod nazwą i skrótem na dole menu Uruchom. Te polecenia uruchamiają program, ale nie pokazują jego wyniku; zadania go pokazują.</p>

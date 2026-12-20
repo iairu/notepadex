@@ -15,6 +15,14 @@ description: Ejecuta compilaciones, pruebas y scripts como tareas en NotepadEX, 
 </ul>
 <p>La salida de la tarea aparece en el panel del <a href="/docs/code/terminal/">terminal</a>, marcada con ▶ mientras se ejecuta, ✓ si ha terminado bien y ✗ si ha fallado.</p>
 
+<h2>Ejecutar un comando puntual</h2>
+<p>La lista de tareas funciona como la ventana de tareas de Zed: escriba cualquier comando y pulse <kbd>Alt</kbd>+<kbd>Enter</kbd> (o <kbd>Enter</kbd> si ninguna tarea coincide) para ejecutarlo como tarea puntual. Se guarda con las tareas recientes, marcado con ↻, para que pueda volver a ejecutarlo más tarde.</p>
+<ul>
+<li><kbd>Ctrl</kbd>+<kbd>Enter</kbd> ejecuta una tarea sin guardarla entre las recientes.</li>
+<li><kbd>Tab</kbd> copia el comando de la tarea seleccionada en el campo de entrada, para cambiarlo antes de ejecutarlo.</li>
+<li><kbd>Shift</kbd>+<kbd>Delete</kbd> quita una tarea reciente de la lista.</li>
+</ul>
+
 <h2>Ejecutables: el ▶ del margen</h2>
 <p>NotepadEX encuentra en el código las pruebas, las funciones <code>main</code> y los scripts de <code>package.json</code>, y pone un ▶ en el margen junto a ellos. Haz clic en él, o usa <b>Ejecutar &gt; Run Runnable at Caret</b>, para ejecutar esa prueba o ese programa concretos.</p>
 <figure><img src="/docs-img/tasks-runnable.webp" alt="Un archivo Rust con marcas de reproducción en el margen junto a main y dos pruebas, y el terminal debajo con la salida de cargo test para una prueba"><figcaption>Ejecutar una prueba de Rust desde el ▶ que tiene al lado.</figcaption></figure>
@@ -37,6 +45,12 @@ description: Ejecuta compilaciones, pruebas y scripts como tareas en NotepadEX, 
   }
 ]</code></pre>
 <p>Los comandos pueden usar las variables de Zed, como <code>$ZED_FILE</code> (la ruta del archivo), <code>$ZED_WORKTREE_ROOT</code> (la carpeta del proyecto), <code>$ZED_ROW</code> (la línea del cursor) y <code>${ZED_SELECTED_TEXT:default}</code>. No se ofrece una tarea cuyas variables no tengan valor. Una tarea con <code>"tags": ["rust-test"]</code> también la ofrece el ▶ de las pruebas de Rust.</p>
+
+<h2>Tareas de las extensiones</h2>
+<p>Una extensión que añade un lenguaje puede incluir tareas para él en <code>languages/&lt;name&gt;/tasks.json</code>, en el formato de Zed. Se muestran para los documentos en ese lenguaje mientras la extensión está activada.</p>
+
+<h2>Tareas en la aplicación web</h2>
+<p>La aplicación web ejecuta JavaScript en el navegador, en un worker en segundo plano. Un comando puntual se ejecuta como JavaScript, y una tarea que ejecuta <code>node</code>, <code>deno</code>, <code>bun</code> con un documento abierto ejecuta ese documento. La salida aparece en una pestaña propia y <b>Ejecutar &gt; Stop Task</b> la detiene. El navegador no tiene carpetas de proyecto, así que las tareas salen de los documentos abiertos llamados <code>tasks.json</code>; <b>Ejecutar &gt; Edit Project Tasks</b> crea uno.</p>
 
 <h2>El menú Ejecutar clásico</h2>
 <p><b>Ejecutar &gt; Ejecutar</b> (<kbd>F5</kbd>) es el de Notepad++: escribe un comando con variables como <code>$(FULL_CURRENT_PATH)</code> y ejecútalo, o <b>Guárdalo</b> con un nombre y un atajo al final del menú Ejecutar. Estos comandos inician un programa y no muestran su salida; las tareas sí.</p>

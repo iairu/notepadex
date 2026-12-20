@@ -15,6 +15,14 @@ description: Buildparancsok, tesztek és szkriptek futtatása feladatként, Zed 
 </ul>
 <p>A feladat kimenete a <a href="/docs/code/terminal/">terminál</a> panelen jelenik meg, futás közben ▶, sikeres befejezéskor ✓, hiba esetén ✗ jellel.</p>
 
+<h2>Egyszeri parancs futtatása</h2>
+<p>A feladatlista úgy működik, mint a Zed feladatablaka: írjon be bármilyen parancsot, és nyomja meg a <kbd>Alt</kbd>+<kbd>Enter</kbd> billentyűt (vagy az <kbd>Enter</kbd> billentyűt, ha egyik feladat sem egyezik), hogy egyszeri feladatként fusson. A legutóbbi feladatok között marad ↻ jellel, így később újra futtathatja.</p>
+<ul>
+<li><kbd>Ctrl</kbd>+<kbd>Enter</kbd> úgy futtat egy feladatot, hogy nem kerül a legutóbbiak közé.</li>
+<li><kbd>Tab</kbd> a kijelölt feladat parancsát a beviteli mezőbe másolja, hogy futtatás előtt módosíthassa.</li>
+<li><kbd>Shift</kbd>+<kbd>Delete</kbd> eltávolít egy legutóbbi feladatot a listából.</li>
+</ul>
+
 <h2>Futtatható elemek: a ▶ a margón</h2>
 <p>A NotepadEX megtalálja a kódban a teszteket, a <code>main</code> függvényeket és a <code>package.json</code> szkriptjeit, és ▶ jelet tesz melléjük a margóra. Kattintson rá, vagy használja a <b>Futtatás &gt; Run Runnable at Caret</b> parancsot, hogy azt az egy tesztet vagy programot futtassa.</p>
 <figure><img src="/docs-img/tasks-runnable.webp" alt="Egy Rust-fájl lejátszásjelekkel a margón a main és két teszt mellett, alatta a terminál egy teszt cargo test kimenetével"><figcaption>Egy Rust-teszt futtatása a mellette lévő ▶ jellel.</figcaption></figure>
@@ -37,6 +45,12 @@ description: Buildparancsok, tesztek és szkriptek futtatása feladatként, Zed 
   }
 ]</code></pre>
 <p>A parancsok használhatják a Zed változóit, például a <code>$ZED_FILE</code> (a fájl elérési útja), a <code>$ZED_WORKTREE_ROOT</code> (a projektmappa), a <code>$ZED_ROW</code> (a kurzor sora) és a <code>${ZED_SELECTED_TEXT:default}</code> változót. Az a feladat, amelynek a változóinak nincs értéke, nem jelenik meg. A <code>"tags": ["rust-test"]</code> címkéjű feladatot a Rust-tesztek melletti ▶ is felkínálja.</p>
+
+<h2>Bővítmények feladatai</h2>
+<p>Egy nyelvet hozzáadó bővítmény feladatokat is hozhat hozzá a <code>languages/&lt;name&gt;/tasks.json</code> fájlban, a Zed formátumában. Ezek az adott nyelvű dokumentumoknál jelennek meg, amíg a bővítmény be van kapcsolva.</p>
+
+<h2>Feladatok a webalkalmazásban</h2>
+<p>A webalkalmazás a böngészőben, egy háttérben futó workerben futtat JavaScriptet. Az egyszeri parancs JavaScriptként fut, a megnyitott dokumentumon <code>node</code>, <code>deno</code>, <code>bun</code> programot futtató feladat pedig azt a dokumentumot futtatja. A kimenet saját lapon jelenik meg, és a <b>Futtatás &gt; Stop Task</b> leállítja. A böngészőben nincsenek projektmappák, ezért a feladatok a <code>tasks.json</code> nevű megnyitott dokumentumokból jönnek; az <b>Futtatás &gt; Edit Project Tasks</b> létrehoz egyet.</p>
 
 <h2>A klasszikus Futtatás menü</h2>
 <p>A <b>Futtatás &gt; Futtatás</b> (<kbd>F5</kbd>) a Notepad++-é: írjon be egy parancsot változókkal, például <code>$(FULL_CURRENT_PATH)</code>, és futtassa, vagy a <b>Mentés</b> gombbal mentse el névvel és billentyűparanccsal a Futtatás menü aljára. Ezek a parancsok elindítanak egy programot, de nem mutatják a kimenetét; a feladatok igen.</p>

@@ -641,6 +641,13 @@ pub fn palette_extras() -> Vec<crate::palette::Entry> {
         label: format!("Settings: {}", crate::cloud::CLOUD_SESSIONS_TITLE),
         action: Action::Command(crate::cloud::CMD_CLOUD_SESSIONS),
     });
+    // Zed's tasks: in the web app too
+    for (label, id) in crate::tasks::palette_entries() {
+        out.push(Entry {
+            label,
+            action: Action::Command(id),
+        });
+    }
     for (label, id) in crate::syntax::palette_entries() {
         out.push(Entry {
             label,
@@ -715,12 +722,6 @@ pub fn palette_extras() -> Vec<crate::palette::Entry> {
             });
         }
         for (label, id) in crate::formatters::palette_entries() {
-            out.push(Entry {
-                label,
-                action: Action::Command(id),
-            });
-        }
-        for (label, id) in crate::tasks::palette_entries() {
             out.push(Entry {
                 label,
                 action: Action::Command(id),
@@ -2157,8 +2158,9 @@ impl App {
                                 }
                             });
                         }
-                        if run_menu && !crate::platform::IS_WEB {
-                            // Beyond Notepad++: Zed's tasks
+                        if run_menu {
+                            // Beyond Notepad++: Zed's tasks (in the web app
+                            // too: JavaScript runs in the browser)
                             ui.separator();
                             for (title, id) in crate::tasks::MENU {
                                 if *id == 0 {
@@ -2169,15 +2171,13 @@ impl App {
                                 if let Some(s) = self.shortcut_text.get(id) {
                                     button = button.shortcut_text(s.as_str());
                                 }
-                                #[cfg(not(target_arch = "wasm32"))]
-                                let enabled = *id != crate::tasks::CMD_TASK_STOP
-                                    || !crate::terminal::running_tasks(self).is_empty();
-                                #[cfg(target_arch = "wasm32")]
-                                let enabled = true;
+                                let enabled = crate::tasks::enabled(self, *id);
                                 if ui.add_enabled(enabled, button).clicked() {
                                     *clicked = Some(*id);
                                 }
                             }
+                        }
+                        if run_menu && !crate::platform::IS_WEB {
                             // Beyond Notepad++: Zed's REPL and Jupyter kernels
                             ui.separator();
                             for (title, id) in crate::repl::MENU {

@@ -15,6 +15,14 @@ description: NotepadEX'te derleme komutlarını, testleri ve betikleri görev ol
 </ul>
 <p>Görevin çıktısı <a href="/docs/code/terminal/">terminal</a> panelinde görünür; çalışırken ▶, başarılı olunca ✓, başarısız olunca ✗ ile işaretlenir.</p>
 
+<h2>Tek seferlik bir komut çalıştırma</h2>
+<p>Görev listesi Zed'in görev penceresi gibi çalışır: herhangi bir komut yazın ve tek seferlik görev olarak çalıştırmak için <kbd>Alt</kbd>+<kbd>Enter</kbd> tuşlarına basın (hiçbir görev eşleşmiyorsa <kbd>Enter</kbd>). Komut, son görevlerle birlikte ↻ işaretiyle saklanır; böylece daha sonra yeniden çalıştırabilirsiniz.</p>
+<ul>
+<li><kbd>Ctrl</kbd>+<kbd>Enter</kbd> bir görevi son görevlere eklemeden çalıştırır.</li>
+<li><kbd>Tab</kbd> seçili görevin komutunu giriş alanına kopyalar; çalıştırmadan önce değiştirebilirsiniz.</li>
+<li><kbd>Shift</kbd>+<kbd>Delete</kbd> son görevlerden birini listeden kaldırır.</li>
+</ul>
+
 <h2>Çalıştırılabilirler: kenar boşluğundaki ▶</h2>
 <p>NotepadEX koddaki testleri, <code>main</code> fonksiyonlarını ve <code>package.json</code> betiklerini bulur ve yanlarına, kenar boşluğuna bir ▶ koyar. O tek testi ya da programı çalıştırmak için ona tıklayın ya da <b>Çalıştır &gt; Run Runnable at Caret</b> komutunu kullanın.</p>
 <figure><img src="/docs-img/tasks-runnable.webp" alt="main ve iki testin yanında kenar boşluğunda oynat işaretleri olan bir Rust dosyası ve altta tek bir test için cargo test çıktısını gösteren terminal"><figcaption>Bir Rust testini yanındaki ▶ ile çalıştırma.</figcaption></figure>
@@ -37,6 +45,12 @@ description: NotepadEX'te derleme komutlarını, testleri ve betikleri görev ol
   }
 ]</code></pre>
 <p>Komutlar Zed'in değişkenlerini kullanabilir: <code>$ZED_FILE</code> (dosyanın yolu), <code>$ZED_WORKTREE_ROOT</code> (proje klasörü), <code>$ZED_ROW</code> (imlecin satırı) ve <code>${ZED_SELECTED_TEXT:default}</code> gibi. Değişkenlerinin değeri olmayan bir görev sunulmaz. <code>"tags": ["rust-test"]</code> içeren bir görev, Rust testlerinin ▶ düğmesinde de sunulur.</p>
+
+<h2>Uzantılardan gelen görevler</h2>
+<p>Dil ekleyen bir uzantı, o dil için görevleri Zed biçiminde <code>languages/&lt;name&gt;/tasks.json</code> içinde getirebilir. Uzantı etkin olduğu sürece bu görevler o dildeki belgeler için listelenir.</p>
+
+<h2>Web uygulamasında görevler</h2>
+<p>Web uygulaması JavaScript'i tarayıcıda, arka planda çalışan bir worker içinde çalıştırır. Tek seferlik bir komut JavaScript olarak çalışır; açık bir belge üzerinde <code>node</code>, <code>deno</code>, <code>bun</code> çalıştıran bir görev ise o belgeyi çalıştırır. Çıktı kendi sekmesinde görünür ve <b>Çalıştır &gt; Stop Task</b> onu durdurur. Tarayıcıda proje klasörleri olmadığından görevler <code>tasks.json</code> adlı açık belgelerden gelir; <b>Çalıştır &gt; Edit Project Tasks</b> bir tane oluşturur.</p>
 
 <h2>Klasik Çalıştır menüsü</h2>
 <p><b>Çalıştır &gt; Çalıştır</b> (<kbd>F5</kbd>) Notepad++'ınkidir: <code>$(FULL_CURRENT_PATH)</code> gibi değişkenler içeren bir komut yazıp çalıştırın ya da onu Çalıştır menüsünün altında bir ad ve kısayolla <b>Kaydet</b>in. Bu komutlar bir program başlatır ve çıktısını göstermez; görevler gösterir.</p>

@@ -15,6 +15,14 @@ description: Run build commands, tests and scripts as tasks in NotepadEX, with Z
 </ul>
 <p>The task's output appears in the <a href="/docs/code/terminal/">terminal</a> panel, marked ▶ while running, ✓ when it succeeded and ✗ when it failed.</p>
 
+<h2>Run a one-off command</h2>
+<p>The task list works like Zed's task modal: type any command and press <kbd>Alt</kbd>+<kbd>Enter</kbd> (or <kbd>Enter</kbd> when no task matches) to run it as a one-off task. It is kept with the recent tasks, marked ↻, so you can run it again later.</p>
+<ul>
+<li><kbd>Ctrl</kbd>+<kbd>Enter</kbd> runs a task without keeping it in the recent tasks.</li>
+<li><kbd>Tab</kbd> copies the selected task's command into the input, so you can change it before running it.</li>
+<li><kbd>Shift</kbd>+<kbd>Delete</kbd> removes a recent task from the list.</li>
+</ul>
+
 <h2>Runnables: the ▶ in the margin</h2>
 <p>NotepadEX finds tests, <code>main</code> functions and <code>package.json</code> scripts in the code and puts a ▶ in the margin beside them. Click it, or use <b>Run &gt; Run Runnable at Caret</b>, to run that one test or program.</p>
 <figure><img src="/docs-img/tasks-runnable.webp" alt="A Rust file with play markers in the margin beside main and two tests, and the terminal below showing the output of cargo test for one test"><figcaption>Running one Rust test from the ▶ beside it.</figcaption></figure>
@@ -37,6 +45,12 @@ description: Run build commands, tests and scripts as tasks in NotepadEX, with Z
   }
 ]</code></pre>
 <p>Commands can use Zed's variables, such as <code>$ZED_FILE</code> (the file's path), <code>$ZED_WORKTREE_ROOT</code> (the project folder), <code>$ZED_ROW</code> (the caret's line) and <code>${ZED_SELECTED_TEXT:default}</code>. A task whose variables have no value is not offered. A task with <code>"tags": ["rust-test"]</code> is also offered by the ▶ of Rust tests.</p>
+
+<h2>Tasks from extensions</h2>
+<p>An extension that adds a language can bring tasks for it in <code>languages/&lt;name&gt;/tasks.json</code>, in Zed's format. They are listed for documents in that language while the extension is enabled.</p>
+
+<h2>Tasks in the web app</h2>
+<p>The web app runs JavaScript in the browser, in a background worker. A one-off command runs as JavaScript, and a task that runs <code>node</code>, <code>deno</code>, <code>bun</code> on an open document runs that document. The output appears in a tab of its own, and <b>Run &gt; Stop Task</b> stops it. The browser has no project folders, so tasks come from open documents named <code>tasks.json</code>; <b>Run &gt; Edit Project Tasks</b> creates one.</p>
 
 <h2>The classic Run menu</h2>
 <p><b>Run &gt; Run</b> (<kbd>F5</kbd>) is Notepad++'s: type a command with variables such as <code>$(FULL_CURRENT_PATH)</code> and run it, or <b>Save</b> it under a name and shortcut at the bottom of the Run menu. These commands start a program and do not show its output; tasks do.</p>

@@ -12,8 +12,21 @@
 //!   functions and `package.json` scripts; a ▶ in the margin runs the
 //!   task for them, and Run > Run Runnable at Caret too. A task of
 //!   `tasks.json` with `"tags": ["rust-test"]` is offered there as well.
-//! * Run > Run Task… (or `!` in the command palette) lists them, the last
-//!   run first; Run > Rerun Last Task runs the last one again.
+//! * Extensions bring tasks too: `languages/<name>/tasks.json` of an
+//!   enabled zedex extension, for documents in that language (as Zed's
+//!   extensions do).
+//! * Run > Run Task… (or `!` in the command palette) is Zed's task modal:
+//!   the tasks run lately first (↻), then the others. What is typed runs
+//!   as a one-off command (Alt+Enter, or Enter when no task matches),
+//!   kept with the recent tasks; Ctrl+Enter runs without keeping it; Tab
+//!   puts the selected task's command in the input to change it;
+//!   Shift+Delete forgets a recent one. Run > Rerun Last Task runs the
+//!   last one again.
+//! * The web app runs tasks too, as JavaScript in a worker of the
+//!   browser (the `web` module): a one-off command is JavaScript, and a task
+//!   running `node` (or `deno`, `bun`) on an open file runs that file's
+//!   text. Its output goes to a tab of its own. Open `tasks.json` files
+//!   (tabs of that name) hold its tasks.
 //!
 //! Commands and arguments can use Zed's variables (`$ZED_FILE`,
 //! `${ZED_ROW}`, `${ZED_SELECTED_TEXT:default}`, see [`Context`]); a task
@@ -85,7 +98,7 @@ pub struct TaskDef {
     /// Run through this shell program instead of the system's.
     pub shell: Option<Vec<String>>,
     pub tags: Vec<String>,
-    /// Where it comes from: a file, or the language.
+    /// Where it comes from: a file, an extension, or the language.
     pub source: String,
 }
 
@@ -102,6 +115,8 @@ pub struct Resolved {
     pub reveal: Reveal,
     pub hide: Hide,
     pub shell: Option<Vec<String>>,
+    /// The command as typed, for a one-off task (Zed's oneshot).
+    pub one_off: Option<String>,
 }
 
 // ---- tasks.json -----------------------------------------------------------
@@ -412,7 +427,19 @@ pub fn resolve(def: &TaskDef, vars: &Context) -> Option<Resolved> {
         reveal: def.reveal,
         hide: def.hide,
         shell: def.shell.clone(),
+        one_off: None,
     })
+}
+
+/// A command typed in the task modal, as a task: its label is the
+/// command (Zed's oneshot task).
+pub fn one_off_def(command: &str) -> TaskDef {
+    TaskDef {
+        label: command.to_string(),
+        command: command.to_string(),
+        source: "one-off".into(),
+        ..Default::default()
+    }
 }
 
 /// An argument as a POSIX shell reads it back.
@@ -574,6 +601,12 @@ pub fn context(app: &mut App, index: usize) -> Context {
         language_context(path, &mut v);
     } else if let Some(r) = root {
         v.insert("ZED_WORKTREE_ROOT".into(), r.display().to_string());
+    } else if crate::platform::IS_WEB {
+        // the web app runs a new document by its name ("new 1")
+        let name = tab.untitled.clone();
+        v.insert("ZED_FILE".into(), name.clone());
+        v.insert("ZED_FILENAME".into(), name.clone());
+        v.insert("ZED_STEM".into(), name);
     }
     // the Python environment picked for the project (Zed's name)
     #[cfg(not(target_arch = "wasm32"))]
@@ -994,10 +1027,28 @@ pub fn global_tasks_file() -> PathBuf {
 }
 
 /// Every task of the project's files, and the errors of those that do
-/// not read.
+/// not read. In the web app, which has no folders: the open documents
+/// named `tasks.json`.
 pub fn file_tasks(app: &App, root: Option<&Path>) -> (Vec<TaskDef>, Vec<String>) {
     let mut tasks = Vec::new();
     let mut errors = Vec::new();
+    if crate::platform::IS_WEB {
+        for tab in &app.tabs {
+            if tab.name() != "tasks.json" {
+                continue;
+            }
+            let text = tab.doc.text();
+            let source = tab.full_name();
+            // Zed's list, else VS Code's object
+            let parsed = parse_tasks_json(&text, &source)
+                .or_else(|e| parse_vscode_tasks(&text, &source).map_err(|_| e));
+            match parsed {
+                Ok(t) => tasks.extend(t),
+                Err(e) => errors.push(format!("{source}: {e}")),
+            }
+        }
+        return (tasks, errors);
+    }
     for (path, vscode) in task_files(app, root) {
         let Ok(text) = std::fs::read_to_string(&path) else {
             continue;
@@ -1011,6 +1062,47 @@ pub fn file_tasks(app: &App, root: Option<&Path>) -> (Vec<TaskDef>, Vec<String>)
         match parsed {
             Ok(t) => tasks.extend(t),
             Err(e) => errors.push(format!("{source}: {e}")),
+        }
+    }
+    (tasks, errors)
+}
+
+/// The tasks extensions bring for tab `index`: `languages/<name>/tasks.json`
+/// of the enabled extensions whose language the document is in (by its
+/// file name, or the language's name), as Zed loads them. Also the errors
+/// of those that do not read.
+pub fn extension_tasks(app: &App, index: usize) -> (Vec<TaskDef>, Vec<String>) {
+    let di = crate::views::document_index(app, index);
+    let file = app.tabs[di]
+        .doc
+        .path
+        .as_deref()
+        .and_then(|p| p.file_name())
+        .map(|n| n.to_string_lossy().into_owned());
+    let lang = crate::lsp::language_of(app, di);
+    let zed = grammar_of(app, index).map(crate::formatters::zed_language);
+    let names = [Some(lang.short_name), Some(lang.name), zed];
+    let mut tasks = Vec::new();
+    let mut errors = Vec::new();
+    for e in app.extensions.store.extensions.iter().filter(|e| e.enabled) {
+        for l in &e.languages {
+            let by_file = file.as_deref().is_some_and(|f| l.match_len(f).is_some());
+            let by_name = names
+                .iter()
+                .flatten()
+                .any(|n| !n.is_empty() && n.eq_ignore_ascii_case(&l.name));
+            if !by_file && !by_name {
+                continue;
+            }
+            let path = l.dir.join("tasks.json");
+            let Ok(text) = std::fs::read_to_string(&path) else {
+                continue;
+            };
+            let source = format!("{} (extension)", e.manifest.name);
+            match parse_tasks_json(&text, &source) {
+                Ok(t) => tasks.extend(t),
+                Err(err) => errors.push(format!("{}: {err}", path.display())),
+            }
         }
     }
     (tasks, errors)
@@ -1033,6 +1125,205 @@ fn grammar_of(app: &App, index: usize) -> Option<&'static str> {
     })
 }
 
+// ---- the web app ---------------------------------------------------------------
+
+/// The programs that run JavaScript files; the web app runs their file
+/// in the browser instead.
+const JS_RUNTIMES: &[&str] = &["node", "deno", "bun"];
+
+/// What the web app runs for a task: (the JavaScript, its name, whether
+/// to show its value). A task that runs `node` (`deno`, `bun`) on an open
+/// document runs that document's text; any other one-off command is
+/// JavaScript itself, its value shown as a browser console shows it.
+/// `None`: the browser cannot run it.
+pub fn web_script(app: &App, task: &Resolved) -> Option<(String, String, bool)> {
+    script_of(task, |file| {
+        let name = file.rsplit(['/', '\\']).next().unwrap_or(file);
+        let tab = app
+            .tabs
+            .iter()
+            .find(|t| t.full_name() == file)
+            .or_else(|| app.tabs.iter().find(|t| t.name() == name))?;
+        Some((tab.doc.text(), tab.name()))
+    })
+}
+
+/// [`web_script`], with `open` giving the text and name of the open
+/// document a path or name stands for.
+fn script_of(
+    task: &Resolved,
+    open: impl Fn(&str) -> Option<(String, String)>,
+) -> Option<(String, String, bool)> {
+    let words: Vec<String> = task
+        .command
+        .split_whitespace()
+        .map(str::to_string)
+        .chain(task.args.iter().cloned())
+        .collect();
+    let unquote = |w: &str| w.trim_matches(|c| c == '"' || c == '\'').to_string();
+    let program = words.first().map(|w| {
+        let w = unquote(w);
+        let name = w.rsplit(['/', '\\']).next().unwrap_or(&w).to_string();
+        name.trim_end_matches(".exe").to_ascii_lowercase()
+    });
+    if program.as_deref().is_some_and(|p| JS_RUNTIMES.contains(&p)) {
+        // the first word that is not an option or deno's "run"
+        let file = words[1..]
+            .iter()
+            .map(|w| unquote(w))
+            .find(|w| !w.starts_with('-') && w != "run")?;
+        let (text, name) = open(&file)?;
+        return Some((text, name, false));
+    }
+    let command = task.one_off.as_ref()?;
+    Some((command.clone(), "one-off".into(), true))
+}
+
+/// Whether the web app can run a task.
+fn web_runnable(app: &App, task: &Resolved) -> bool {
+    web_script(app, task).is_some()
+}
+
+/// Tasks in the web app: JavaScript in a worker of the browser, its
+/// console's lines in a tab of its own ("Task: <label>"), one task at a
+/// time.
+#[cfg(target_arch = "wasm32")]
+mod web {
+    use super::{Resolved, Reveal};
+    use crate::app::App;
+    use std::cell::RefCell;
+
+    /// What the worker said: (run, kind, text); kind 0 is a line of
+    /// output, 1 the end, 2 an error.
+    type Event = (u32, u32, String);
+
+    struct Run {
+        id: u32,
+        /// The tab the output goes to.
+        tab: u64,
+        label: String,
+        worker: wasm_bindgen::JsValue,
+        finished: bool,
+        /// Kept alive while the worker may call it.
+        _deliver: wasm_bindgen::closure::Closure<dyn FnMut(u32, String)>,
+    }
+
+    thread_local! {
+        static RUN: RefCell<Option<Run>> = const { RefCell::new(None) };
+        static EVENTS: RefCell<Vec<Event>> = const { RefCell::new(Vec::new()) };
+        static NEXT: std::cell::Cell<u32> = const { std::cell::Cell::new(1) };
+    }
+
+    pub fn running() -> bool {
+        RUN.with(|r| r.borrow().as_ref().is_some_and(|r| !r.finished))
+    }
+
+    /// Stops the worker. Whether a task was running.
+    pub fn stop() -> bool {
+        RUN.with(|r| {
+            let mut r = r.borrow_mut();
+            let was = r.as_ref().is_some_and(|r| !r.finished);
+            if let Some(run) = r.as_mut() {
+                crate::platform::stop_script(&run.worker);
+                if !run.finished {
+                    run.finished = true;
+                    EVENTS.with(|e| e.borrow_mut().push((run.id, 2, "Stopped".into())));
+                }
+            }
+            was
+        })
+    }
+
+    pub fn run(app: &mut App, ctx: &egui::Context, task: &Resolved) -> Result<(), String> {
+        let (code, name, echo) = super::web_script(app, task).ok_or(
+            "the web app runs JavaScript only: a one-off command, or node with an open document",
+        )?;
+        // one at a time: the last one ends
+        stop();
+        RUN.with(|r| r.borrow_mut().take());
+        let title = format!("Task: {}", task.label);
+        let i = match app
+            .tabs
+            .iter()
+            .position(|t| t.doc.path.is_none() && t.untitled == title)
+        {
+            Some(i) => i,
+            None => {
+                app.push_tab(nex_core::Document::new(), title);
+                app.tabs.len() - 1
+            }
+        };
+        let doc = &mut app.tabs[i].doc;
+        doc.set_text(&format!("▶ {}\n", super::command_line(task, false)));
+        doc.mark_clean();
+        let tab = app.tabs[i].id;
+        let id = NEXT.with(|n| {
+            let id = n.get();
+            n.set(id + 1);
+            id
+        });
+        let repaint = ctx.clone();
+        let deliver = wasm_bindgen::closure::Closure::<dyn FnMut(u32, String)>::new(
+            move |kind: u32, text: String| {
+                EVENTS.with(|e| e.borrow_mut().push((id, kind, text)));
+                repaint.request_repaint();
+            },
+        );
+        let worker = crate::platform::run_script(&code, &name, echo, deliver.as_ref());
+        RUN.with(|r| {
+            *r.borrow_mut() = Some(Run {
+                id,
+                tab,
+                label: task.label.clone(),
+                worker,
+                finished: false,
+                _deliver: deliver,
+            })
+        });
+        if task.reveal != Reveal::Never {
+            let active = app.active;
+            app.activate(i);
+            if task.reveal == Reveal::NoFocus && active < app.tabs.len() {
+                app.activate(active);
+            }
+        }
+        Ok(())
+    }
+
+    /// Once a frame: the worker's output into its tab.
+    pub fn poll(app: &mut App, ctx: &egui::Context) {
+        let events = EVENTS.with(|e| std::mem::take(&mut *e.borrow_mut()));
+        for (id, kind, text) in events {
+            let Some((tab, label)) = RUN.with(|r| {
+                let mut r = r.borrow_mut();
+                let run = r.as_mut().filter(|r| r.id == id)?;
+                if kind != 0 {
+                    run.finished = true;
+                }
+                Some((run.tab, run.label.clone()))
+            }) else {
+                continue;
+            };
+            let line = match kind {
+                0 => format!("{text}\n"),
+                1 => "✓ Finished\n".to_string(),
+                _ => format!("{text}\n✗ Failed\n"),
+            };
+            if let Some(t) = app.tabs.iter_mut().find(|t| t.id == tab) {
+                let end = t.doc.len_chars();
+                t.doc.replace_range(end, end, &line);
+                t.doc.mark_clean();
+                t.view.reveal_caret = true;
+            }
+            match kind {
+                1 => app.notify(ctx, format!("Task \"{label}\" finished")),
+                2 => app.notify(ctx, format!("Task \"{label}\" failed")),
+                _ => {}
+            }
+        }
+    }
+}
+
 // ---- the session's tasks ------------------------------------------------------
 
 /// The tasks offered and the last one run.
@@ -1042,6 +1333,9 @@ pub struct Tasks {
     pub last: Option<Resolved>,
     /// Labels run, the latest first (they come first in the list).
     pub recent: Vec<String>,
+    /// The one-off commands run, the latest first: offered again with
+    /// the recent tasks, as Zed does.
+    pub one_offs: Vec<String>,
     /// The palette's `!` list, and what each row runs.
     pub offered: Vec<Resolved>,
     offered_for: Option<(u64, u64, usize)>,
@@ -1084,30 +1378,52 @@ fn tasks_for_runnable(app: &mut App, index: usize, r: &nex_syntax::Runnable) -> 
     runnable_context(r, &mut vars);
     let root = vars.get("ZED_WORKTREE_ROOT").map(PathBuf::from);
     let (files, _) = file_tasks(app, root.as_deref());
+    let (extensions, _) = extension_tasks(app, index);
     let lang = grammar_of(app, index).unwrap_or("");
     files
         .into_iter()
+        .chain(extensions)
         .chain(language_tasks(lang))
         .filter(|d| d.tags.iter().any(|t| r.tags.contains(t)))
         .filter_map(|d| resolve(&d, &vars))
         .collect()
 }
 
-/// Every task that can run for tab `index` now: recent ones first, then
-/// the project's files, then the language's (without tags).
-pub fn offered(app: &mut App, index: usize) -> (Vec<Resolved>, Vec<String>) {
+/// Every task that can run for tab `index` now: recent ones first (the
+/// one-off commands among them), then the project's files, the
+/// extensions', then the language's (without tags). Also how many are
+/// recent, and the errors of the files that do not read. The web app
+/// offers only what it can run.
+pub fn offered(app: &mut App, index: usize) -> (Vec<Resolved>, usize, Vec<String>) {
     let vars = context(app, index);
     let root = vars.get("ZED_WORKTREE_ROOT").map(PathBuf::from);
-    let (files, errors) = file_tasks(app, root.as_deref());
+    let (files, mut errors) = file_tasks(app, root.as_deref());
+    let (extensions, ext_errors) = extension_tasks(app, index);
+    errors.extend(ext_errors);
     let lang = grammar_of(app, index).unwrap_or("");
-    let mut list: Vec<Resolved> = files
+    let one_offs: Vec<Resolved> = app
+        .tasks
+        .one_offs
+        .iter()
+        .filter_map(|c| {
+            let mut r = resolve(&one_off_def(c), &vars)?;
+            r.one_off = Some(c.clone());
+            Some(r)
+        })
+        .collect();
+    let mut list: Vec<Resolved> = one_offs
         .into_iter()
         .chain(
-            language_tasks(lang)
+            files
                 .into_iter()
-                .filter(|d| d.tags.is_empty()),
+                .chain(extensions)
+                .chain(
+                    language_tasks(lang)
+                        .into_iter()
+                        .filter(|d| d.tags.is_empty()),
+                )
+                .filter_map(|d| resolve(&d, &vars)),
         )
-        .filter_map(|d| resolve(&d, &vars))
         .collect();
     // the runnable at the caret, too
     let line = {
@@ -1123,20 +1439,38 @@ pub fn offered(app: &mut App, index: usize) -> (Vec<Resolved>, Vec<String>) {
             list.insert(0, t);
         }
     }
+    if crate::platform::IS_WEB {
+        list.retain(|t| web_runnable(app, t));
+    }
     let mut seen = std::collections::HashSet::new();
     list.retain(|t| seen.insert(t.label.clone()));
     let recent = &app.tasks.recent;
-    list.sort_by_key(|t| {
-        recent
-            .iter()
-            .position(|l| *l == t.label)
-            .unwrap_or(usize::MAX)
-    });
-    (list, errors)
+    let position = |t: &Resolved| recent.iter().position(|l| *l == t.label);
+    list.sort_by_key(|t| position(t).unwrap_or(usize::MAX));
+    let recent_count = list.iter().take_while(|t| position(t).is_some()).count();
+    (list, recent_count, errors)
 }
 
-/// Runs a resolved task in a terminal of its own.
-pub fn run_task(app: &mut App, ctx: &egui::Context, task: Resolved) {
+/// Keeps a task run as the last one, and with the recent ones when
+/// `history` (Zed's tasks run "without history" are not).
+fn remember(app: &mut App, task: &Resolved, history: bool) {
+    if history {
+        app.tasks.recent.retain(|l| *l != task.label);
+        app.tasks.recent.insert(0, task.label.clone());
+        app.tasks.recent.truncate(20);
+        if let Some(c) = &task.one_off {
+            app.tasks.one_offs.retain(|o| o != c);
+            app.tasks.one_offs.insert(0, c.clone());
+            app.tasks.one_offs.truncate(20);
+        }
+    }
+    app.tasks.last = Some(task.clone());
+    app.tasks.offered_for = None;
+}
+
+/// Runs a resolved task in a terminal of its own (in the web app, in a
+/// worker of the browser), kept with the recent ones when `history`.
+pub fn run_task_with(app: &mut App, ctx: &egui::Context, task: Resolved, history: bool) {
     #[cfg(not(target_arch = "wasm32"))]
     {
         let windows = cfg!(windows);
@@ -1165,19 +1499,74 @@ pub fn run_task(app: &mut App, ctx: &egui::Context, task: Resolved) {
             task.allow_concurrent_runs,
         );
         match result {
-            Ok(()) => {
-                app.tasks.recent.retain(|l| *l != task.label);
-                app.tasks.recent.insert(0, task.label.clone());
-                app.tasks.recent.truncate(20);
-                app.tasks.last = Some(task);
-            }
+            Ok(()) => remember(app, &task, history),
             Err(e) => app.notify(ctx, format!("The task could not start: {e}")),
         }
     }
     #[cfg(target_arch = "wasm32")]
-    {
-        let _ = task;
-        app.notify(ctx, "Tasks do not run in the web app");
+    match web::run(app, ctx, &task) {
+        Ok(()) => remember(app, &task, history),
+        Err(e) => app.notify(ctx, format!("The task could not start: {e}")),
+    }
+}
+
+/// Runs a resolved task, kept with the recent ones.
+pub fn run_task(app: &mut App, ctx: &egui::Context, task: Resolved) {
+    run_task_with(app, ctx, task, true);
+}
+
+/// Runs `command`, typed in the task modal, as a one-off task with the
+/// active document's variables.
+pub fn run_one_off(app: &mut App, ctx: &egui::Context, command: &str, history: bool) {
+    if app.tabs.is_empty() {
+        return;
+    }
+    let index = app.active.min(app.tabs.len() - 1);
+    let vars = context(app, index);
+    match resolve(&one_off_def(command), &vars) {
+        Some(mut task) => {
+            task.one_off = Some(command.to_string());
+            run_task_with(app, ctx, task, history);
+        }
+        None => app.notify(ctx, "The command uses a variable that has no value here"),
+    }
+}
+
+/// The command line of the task modal's row `i` (Zed's Tab).
+pub fn offered_command(app: &App, i: usize) -> Option<String> {
+    let t = app.tasks.offered.get(i)?;
+    Some(match &t.one_off {
+        Some(c) => c.clone(),
+        None => command_line(t, cfg!(windows)),
+    })
+}
+
+/// Forgets recent task `i` of the task modal (and the one-off command
+/// it is).
+pub fn forget_recent(app: &mut App, i: usize) {
+    let Some(t) = app.tasks.offered.get(i).cloned() else {
+        return;
+    };
+    app.tasks.recent.retain(|l| *l != t.label);
+    if let Some(c) = &t.one_off {
+        app.tasks.one_offs.retain(|o| o != c);
+    }
+    app.tasks.offered_for = None;
+}
+
+/// Whether a command of [`MENU`] can be used now.
+pub fn enabled(app: &App, id: i32) -> bool {
+    match id {
+        #[cfg(not(target_arch = "wasm32"))]
+        CMD_TASK_STOP => !crate::terminal::running_tasks(app).is_empty(),
+        #[cfg(target_arch = "wasm32")]
+        CMD_TASK_STOP => web::running(),
+        // the web app has no runnables (it runs no tests)
+        CMD_TASK_RUNNABLE => !crate::platform::IS_WEB,
+        _ => {
+            let _ = app;
+            true
+        }
     }
 }
 
@@ -1218,8 +1607,14 @@ fn edit(app: &mut App, ctx: &egui::Context, path: PathBuf) {
 }
 
 pub fn run(app: &mut App, ctx: &egui::Context, id: i32) {
-    if crate::platform::IS_WEB {
-        app.notify(ctx, "Tasks do not run in the web app");
+    if app.tabs.is_empty() {
+        return;
+    }
+    if crate::platform::IS_WEB && !enabled(app, id) && id != CMD_TASK_STOP {
+        app.notify(
+            ctx,
+            "The web app runs no tests or programs, only JavaScript",
+        );
         return;
     }
     let index = app.active.min(app.tabs.len() - 1);
@@ -1242,11 +1637,25 @@ pub fn run(app: &mut App, ctx: &egui::Context, id: i32) {
                 None => app.notify(ctx, "No test or main function above the caret"),
             }
         }
-        CMD_TASK_STOP =>
-        {
+        CMD_TASK_STOP => {
             #[cfg(not(target_arch = "wasm32"))]
-            if !crate::terminal::stop_task(app) {
+            let stopped = crate::terminal::stop_task(app);
+            #[cfg(target_arch = "wasm32")]
+            let stopped = web::stop();
+            if !stopped {
                 app.notify(ctx, "No task is running");
+            }
+        }
+        CMD_TASK_EDIT | CMD_TASK_EDIT_GLOBAL if crate::platform::IS_WEB => {
+            // no folders: a document named tasks.json holds them
+            match app.tabs.iter().position(|t| t.name() == "tasks.json") {
+                Some(i) => app.activate(i),
+                None => {
+                    app.push_tab(nex_core::Document::new(), "tasks.json".into());
+                    let i = app.tabs.len() - 1;
+                    app.tabs[i].doc.insert(WEB_EXAMPLE);
+                    app.activate(i);
+                }
             }
         }
         CMD_TASK_EDIT => {
@@ -1266,12 +1675,20 @@ pub fn run(app: &mut App, ctx: &egui::Context, id: i32) {
     }
 }
 
+/// The `tasks.json` the web app starts: tasks it can run.
+const WEB_EXAMPLE: &str = "// Tasks of the web app, in Zed's format: Run > Run Task… lists them.\n\
+// The browser runs JavaScript only: `node` (or `deno`, `bun`) runs an open\n\
+// .js document, by its name.\n\
+[\n  {\n    \"label\": \"Run $ZED_FILENAME\",\n    \"command\": \"node\",\n    \"args\": [\"$ZED_FILE\"]\n  }\n]\n";
+
 /// Once a frame: the palette's `!` list, the runnables of the visible
 /// tabs for their ▶, and the tasks that ended.
 pub fn frame(app: &mut App, ctx: &egui::Context) {
     if app.tabs.is_empty() {
         return;
     }
+    #[cfg(target_arch = "wasm32")]
+    web::poll(app, ctx);
     #[cfg(not(target_arch = "wasm32"))]
     for (label, code) in crate::terminal::poll_tasks(app) {
         if code == 0 {
@@ -1317,7 +1734,7 @@ pub fn frame(app: &mut App, ctx: &egui::Context) {
             app.tabs[di].doc.sel.caret,
         );
         if app.tasks.offered_for != Some(key) {
-            let (list, errors) = offered(app, index);
+            let (list, recent, errors) = offered(app, index);
             app.palette.tasks = Some(
                 list.iter()
                     .map(|t| crate::palette::SymbolEntry {
@@ -1330,6 +1747,7 @@ pub fn frame(app: &mut App, ctx: &egui::Context) {
                     }))
                     .collect(),
             );
+            app.palette.tasks_recent = recent;
             app.tasks.offered = list;
             app.tasks.offered_for = Some(key);
         }
@@ -1339,9 +1757,9 @@ pub fn frame(app: &mut App, ctx: &egui::Context) {
 }
 
 /// The palette's `!` row `i` was chosen.
-pub fn run_offered(app: &mut App, ctx: &egui::Context, i: usize) {
+pub fn run_offered(app: &mut App, ctx: &egui::Context, i: usize, history: bool) {
     if let Some(t) = app.tasks.offered.get(i).cloned() {
-        run_task(app, ctx, t);
+        run_task_with(app, ctx, t, history);
     }
 }
 
@@ -1447,6 +1865,44 @@ mod tests {
         assert_eq!(argv(&with_shell, true)[1], "-Command");
         with_shell.shell = Some(vec!["bash".into(), "-lc".into()]);
         assert_eq!(argv(&with_shell, false)[..2], ["bash", "-lc"]);
+    }
+
+    #[test]
+    fn one_off_tasks_and_the_web_app() {
+        let v = vars(&[("ZED_FILE", "/p/a.js"), ("ZED_FILENAME", "a.js")]);
+        let mut r = resolve(&one_off_def("echo $ZED_FILENAME"), &v).unwrap();
+        assert_eq!(r.label, "echo a.js");
+        assert_eq!(r.command, "echo a.js");
+        r.one_off = Some("echo $ZED_FILENAME".into());
+        // the web app: a one-off command is JavaScript, shown with its value
+        let none = |_: &str| None;
+        let (code, _, echo) = script_of(&r, none).unwrap();
+        assert_eq!(code, "echo $ZED_FILENAME");
+        assert!(echo);
+        // node on an open document runs its text
+        let open = |f: &str| (f == "/p/a.js").then(|| ("1 + 1".to_string(), "a.js".to_string()));
+        let node = resolve(
+            &TaskDef {
+                label: "Run".into(),
+                command: "node".into(),
+                args: vec!["--trace-warnings".into(), "$ZED_FILE".into()],
+                ..Default::default()
+            },
+            &v,
+        )
+        .unwrap();
+        assert_eq!(
+            script_of(&node, open),
+            Some(("1 + 1".into(), "a.js".into(), false))
+        );
+        let mut deno = node.clone();
+        deno.command = "/usr/bin/deno run".into();
+        assert!(script_of(&deno, open).is_some());
+        // other programs do not run in the browser, nor files not open
+        let mut cargo = node.clone();
+        cargo.command = "cargo".into();
+        assert!(script_of(&cargo, open).is_none());
+        assert!(script_of(&node, none).is_none());
     }
 
     #[test]

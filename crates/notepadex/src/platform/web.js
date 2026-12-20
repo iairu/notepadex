@@ -215,6 +215,62 @@ export function fetchPair(first, second, deliver) {
     });
 }
 
+// Tasks (crate::tasks): JavaScript run in a worker of its own, so that a
+// long loop does not stop the editor and Stop Task can end it. The
+// worker's console lines go to `deliver(0, line)`; the end of the code
+// (and of the promise it returns) to `deliver(1, "")`, an error to
+// `deliver(2, message)`. Callbacks the code leaves (timers) still print
+// until the next task or Stop Task.
+const TASK_WORKER = `
+const send = (kind, text) => postMessage([kind, text]);
+const show = (v) => {
+  if (typeof v === "string") return v;
+  if (v instanceof Error) return v.stack || String(v);
+  try {
+    const s = JSON.stringify(v, null, 2);
+    return s === undefined ? String(v) : s;
+  } catch {
+    return String(v);
+  }
+};
+for (const level of ["log", "info", "warn", "error", "debug", "trace"]) {
+  console[level] = (...args) => send(0, args.map(show).join(" "));
+}
+self.onerror = (message, source, line, column, error) => {
+  send(2, error && error.stack ? error.stack : String(message));
+  return true;
+};
+self.onunhandledrejection = (e) => send(2, show(e.reason));
+onmessage = async (e) => {
+  const [code, name, echo] = e.data;
+  try {
+    let value = (0, eval)(code + "\\n//# sourceURL=" + name);
+    if (value instanceof Promise) value = await value;
+    if (echo && value !== undefined) send(0, show(value));
+    send(1, "");
+  } catch (err) {
+    send(2, err && err.stack ? String(err.stack) : show(err));
+  }
+};
+`;
+
+export function runScript(code, name, echo, deliver) {
+  const url = URL.createObjectURL(new Blob([TASK_WORKER], { type: "text/javascript" }));
+  const worker = new Worker(url);
+  setTimeout(() => URL.revokeObjectURL(url), 10000);
+  worker.onmessage = (e) => deliver(e.data[0], String(e.data[1]));
+  worker.onerror = (e) => {
+    e.preventDefault();
+    deliver(2, e.message || "The task's code could not run");
+  };
+  worker.postMessage([code, name, echo]);
+  return worker;
+}
+
+export function stopScript(worker) {
+  worker.terminate();
+}
+
 // A short alert tone (Preferences > MISC. > "Mute all sounds" unchecked),
 // as the system's beep on the desktop. One audio context for the page.
 let beepContext = null;

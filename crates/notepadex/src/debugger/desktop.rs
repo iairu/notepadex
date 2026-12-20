@@ -496,7 +496,7 @@ fn locate_scenarios(app: &mut App, ctx: &egui::Context) {
     if locators.is_empty() || app.tabs.is_empty() {
         return;
     }
-    let (tasks, _) = crate::tasks::offered(app, app.active);
+    let (tasks, _, _) = crate::tasks::offered(app, app.active);
     let tasks: Vec<_> = tasks.iter().take(30).map(dap_ext::template).collect();
     if tasks.is_empty() {
         return;
@@ -686,7 +686,7 @@ fn start(app: &mut App, ctx: &egui::Context) {
     let build = match build {
         None => None,
         Some(Build::Task(label)) => {
-            let (tasks, _) = crate::tasks::offered(app, app.active);
+            let (tasks, _, _) = crate::tasks::offered(app, app.active);
             match tasks.into_iter().find(|t| t.label == label) {
                 Some(t) => Some((t, None)),
                 None => {
