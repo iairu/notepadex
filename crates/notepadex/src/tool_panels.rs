@@ -64,12 +64,12 @@ const LATIN1: [&str; 96] = [
     "&eth;", "&ntilde;", "&ograve;", "&oacute;", "&ocirc;", "&otilde;", "&ouml;", "&divide;", "&oslash;", "&ugrave;", "&uacute;", "&ucirc;", "&uuml;", "&yacute;", "&thorn;", "&yuml;",
 ];
 
-/// The character of value `v` in the document's code page (Windows-1252
-/// for Unicode documents, as Notepad++ takes the system's ANSI page).
+/// The character of value `v` in the document's code page (the system's
+/// ANSI code page for ANSI and Unicode documents, as in Notepad++).
 pub fn char_of(doc: &Document, v: u8) -> Option<char> {
     let cp = match doc.encoding {
         nex_core::Encoding::CodePage(cp) => cp,
-        _ => 1252,
+        _ => nex_core::ansi_code_page(),
     };
     if v < 0x80 {
         return Some(v as char);

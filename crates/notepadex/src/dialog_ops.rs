@@ -852,9 +852,10 @@ pub fn debug_info(app: &App, ctx: &egui::Context) -> String {
         (ppp * 100.0).round()
     );
     s += &format!(
-        "OS Name: {}\nOS Architecture: {}\n",
+        "OS Name: {}\nOS Architecture: {}\nCurrent ANSI codepage: {}\n",
         std::env::consts::OS,
-        std::env::consts::ARCH
+        std::env::consts::ARCH,
+        nex_core::ansi_code_page()
     );
     s += "Extensions: ";
     let installed: Vec<String> = app
