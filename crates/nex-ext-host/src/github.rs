@@ -36,11 +36,46 @@ fn release(v: &Value) -> GithubRelease {
     }
 }
 
+/// `repo` as an extension gives it, checked to be `owner/name` and
+/// nothing more: the request may carry the user's GITHUB_TOKEN, so an
+/// extension must not steer it to another API path (`../`, `?`, `#`).
+fn checked_repo(repo: &str) -> Result<&str> {
+    let part_ok = |p: &str| {
+        !p.is_empty()
+            && p != "."
+            && p != ".."
+            && p.bytes()
+                .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'-' | b'_' | b'.'))
+    };
+    match repo.split_once('/') {
+        Some((owner, name)) if part_ok(owner) && part_ok(name) => Ok(repo),
+        _ => Err(anyhow!("not a GitHub repository (owner/name): {repo:?}")),
+    }
+}
+
+/// A tag as one URL path segment.
+fn encoded_tag(tag: &str) -> Result<String> {
+    anyhow::ensure!(
+        !tag.is_empty() && tag != "." && tag != "..",
+        "bad tag {tag:?}"
+    );
+    let mut out = String::new();
+    for b in tag.bytes() {
+        if b.is_ascii_alphanumeric() || matches!(b, b'-' | b'_' | b'.' | b'~' | b'+') {
+            out.push(b as char);
+        } else {
+            out.push_str(&format!("%{b:02X}"));
+        }
+    }
+    Ok(out)
+}
+
 pub fn latest_release(
     repo: &str,
     require_assets: bool,
     pre_release: bool,
 ) -> Result<GithubRelease> {
+    let repo = checked_repo(repo)?;
     let url = format!("https://api.github.com/repos/{repo}/releases");
     let body = crate::http::get(&url, &headers())?;
     let list: Vec<Value> =
@@ -54,8 +89,41 @@ pub fn latest_release(
 }
 
 pub fn release_by_tag(repo: &str, tag: &str) -> Result<GithubRelease> {
+    let repo = checked_repo(repo)?;
+    let tag = encoded_tag(tag)?;
     let url = format!("https://api.github.com/repos/{repo}/releases/tags/{tag}");
     let body = crate::http::get(&url, &headers())?;
     let v: Value = serde_json::from_slice(&body)?;
     Ok(release(&v))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn repos_are_owner_and_name_only() {
+        assert_eq!(
+            checked_repo("zed-industries/zed").unwrap(),
+            "zed-industries/zed"
+        );
+        assert!(checked_repo("rust-lang/rust-analyzer").is_ok());
+        assert!(checked_repo("a.b/c_d").is_ok());
+        for bad in [
+            "", "zed", "/zed", "zed/", "a/b/c", "../user", "a/..", "a/b?x=1", "a/b#x", "a/b%2F..",
+            "a b/c", "a/b\\c",
+        ] {
+            assert!(checked_repo(bad).is_err(), "{bad}");
+        }
+    }
+
+    #[test]
+    fn tags_stay_one_path_segment() {
+        assert_eq!(encoded_tag("v1.2.3").unwrap(), "v1.2.3");
+        assert_eq!(encoded_tag("2024-01-01+build").unwrap(), "2024-01-01+build");
+        assert_eq!(encoded_tag("a/../b").unwrap(), "a%2F..%2Fb");
+        assert_eq!(encoded_tag("x?y#z").unwrap(), "x%3Fy%23z");
+        assert!(encoded_tag("").is_err());
+        assert!(encoded_tag("..").is_err());
+    }
 }

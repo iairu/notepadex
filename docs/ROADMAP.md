@@ -64,6 +64,16 @@ Principles:
   tab context menus ("Editor Context Menu: ...", "Tab Context Menu: ..."), the tray icon
   menu, and every Preferences page and control ("Preferences: Page: Group: Setting").
   Picking a setting opens Preferences on its page with the control outlined.
+- Searchable Preferences: the search field lists, under each page, the settings on it that
+  match (every word, with a few synonyms such as "color"/"colour"), and the
+  `settings.json` keys that match. Clicking a setting opens its page, scrolls to it and
+  flashes it; the page shown marks every matching setting.
+- `settings.json` with per-language overrides, as in Zed: `tab_size`, `hard_tabs`,
+  `auto_indent`, `soft_wrap`, `preferred_line_length`, `show_whitespaces`,
+  `remove_trailing_whitespace_on_save`, `ensure_final_newline_on_save`, `use_autoclose`
+  and `gutter.line_numbers`, at the top level and in `"languages": { "Python": {...} }`,
+  on top of Preferences, in NotepadEX's settings folder and in a project's
+  `.zed/settings.json`. See [SETTINGS.md](SETTINGS.md).
 - Go to File, as in VS Code and Zed: `Ctrl+P` (or File > Go to File...) opens the palette
   on documents and the files of the Folder as Workspace folders, matched by name or path
   (`.git`, `node_modules`, `target` and hidden folders are left out). `Ctrl+P` therefore

@@ -130,7 +130,22 @@ pub fn load(app: &App, path: &Path) -> std::io::Result<Document> {
 #[cfg(not(target_arch = "wasm32"))]
 pub fn before_save(app: &mut App, index: usize, path: &Path) {
     let config = app.editorconfig.get(path);
+    // settings.json's remove_trailing_whitespace_on_save and
+    // ensure_final_newline_on_save, where the EditorConfig says nothing
+    let language = crate::lsp::language_of(app, index);
+    let json = crate::settings_json::for_tab(app, index, language);
+    let trim = config
+        .trim_trailing_whitespace
+        .or(json.remove_trailing_whitespace_on_save)
+        == Some(true);
+    let final_newline = config
+        .insert_final_newline
+        .or(json.ensure_final_newline_on_save)
+        == Some(true);
     if config.is_empty() {
+        if trim || final_newline {
+            app.tabs[index].doc.tidy_for_save(trim, final_newline);
+        }
         return;
     }
     let doc = &mut app.tabs[index].doc;
@@ -154,15 +169,15 @@ pub fn before_save(app: &mut App, index: usize, path: &Path) {
             doc.eol = eol;
         }
     }
-    doc.tidy_for_save(
-        config.trim_trailing_whitespace == Some(true),
-        config.insert_final_newline == Some(true),
-    );
+    doc.tidy_for_save(trim, final_newline);
 }
 
 /// After a file was saved: an `.editorconfig` written from the editor
 /// takes effect at once.
 pub fn saved(app: &mut App, index: usize) {
+    if let Some(path) = app.tabs[index].doc.path.clone() {
+        crate::settings_json::saved(app, &path);
+    }
     let is_config = app.tabs[index]
         .doc
         .path

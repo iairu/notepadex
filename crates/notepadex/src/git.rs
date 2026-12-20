@@ -9,7 +9,10 @@
 pub mod blame;
 pub mod branches;
 pub mod conflicts;
+pub mod graph;
 pub mod hunks;
+pub mod permalink;
+pub mod stash;
 
 use crate::app::App;
 use std::collections::{BTreeMap, HashMap, HashSet};
@@ -37,12 +40,20 @@ pub const CMD_GIT_ACCEPT_CURRENT: i32 = 900_317;
 pub const CMD_GIT_ACCEPT_INCOMING: i32 = 900_318;
 pub const CMD_GIT_ACCEPT_BOTH: i32 = 900_319;
 pub const CMD_GIT_MARK_RESOLVED: i32 = 900_320;
+pub const CMD_GIT_COPY_PERMALINK: i32 = 900_321;
+pub const CMD_GIT_OPEN_ON_REMOTE: i32 = 900_322;
+pub const CMD_GIT_HISTORY: i32 = 900_323;
+pub const CMD_GIT_STASHES: i32 = 900_324;
+pub const CMD_GIT_STASH: i32 = 900_325;
+pub const CMD_GIT_STASH_POP: i32 = 900_326;
 pub const CMD_GIT_FIRST: i32 = CMD_GIT_PANEL;
-pub const CMD_GIT_LAST: i32 = CMD_GIT_MARK_RESOLVED;
+pub const CMD_GIT_LAST: i32 = CMD_GIT_STASH_POP;
 
 /// View > Git: its entries (a separator is "-").
 pub const MENU: &[(&str, i32)] = &[
     ("Git Panel", CMD_GIT_PANEL),
+    ("Commit Graph", CMD_GIT_HISTORY),
+    ("Stashes", CMD_GIT_STASHES),
     ("Switch Branch...", CMD_GIT_SWITCH_BRANCH),
     ("Inline Blame", CMD_GIT_INLINE_BLAME),
     ("-", 0),
@@ -54,6 +65,8 @@ pub const MENU: &[(&str, i32)] = &[
     ("Diff of Current File", CMD_GIT_DIFF_FILE),
     ("Blame of Current File", CMD_GIT_BLAME_FILE),
     ("History of Current File", CMD_GIT_LOG_FILE),
+    ("Copy Permalink to Line", CMD_GIT_COPY_PERMALINK),
+    ("Open Line on Remote", CMD_GIT_OPEN_ON_REMOTE),
     ("-", 0),
     ("Next Conflict", CMD_GIT_NEXT_CONFLICT),
     ("Previous Conflict", CMD_GIT_PREV_CONFLICT),
@@ -64,6 +77,8 @@ pub const MENU: &[(&str, i32)] = &[
     ("-", 0),
     ("Stage Current File", CMD_GIT_STAGE_FILE),
     ("Unstage Current File", CMD_GIT_UNSTAGE_FILE),
+    ("Stash Changes", CMD_GIT_STASH),
+    ("Pop Latest Stash", CMD_GIT_STASH_POP),
     ("Pull", CMD_GIT_PULL),
     ("Push", CMD_GIT_PUSH),
     ("Refresh", CMD_GIT_REFRESH),
@@ -292,6 +307,13 @@ enum Reply {
     Branches(PathBuf, Vec<branches::Branch>),
     /// The diff of a file (repository, path, staged).
     Diff(PathBuf, String, bool, hunks::FileDiff),
+    /// The commits of a repository, laid out as a graph.
+    Log(PathBuf, Arc<History>),
+    /// The stashes of a repository.
+    Stashes(PathBuf, Vec<stash::Stash>),
+    /// A permalink was made: the address and a warning, or why not; to
+    /// open in the browser (true) or copy.
+    Link(Result<(String, Option<String>), String>, bool),
     /// A command finished: its repository, title and output.
     Done {
         root: PathBuf,
@@ -320,8 +342,46 @@ enum Show {
     Tab(String, Option<&'static str>),
 }
 
+/// What the Git Panel shows.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum PanelView {
+    #[default]
+    Changes,
+    History,
+    Stashes,
+}
+
+/// The commits of the History and how their graph is drawn.
+#[derive(Debug, Default)]
+pub struct History {
+    pub commits: Vec<graph::Commit>,
+    pub rows: Vec<graph::Row>,
+    /// The widest row, in lanes.
+    pub width: usize,
+}
+
+/// How many commits the History shows.
+const LOG_LIMIT: usize = 1000;
+
 #[derive(Default)]
 pub struct Git {
+    /// What the Git Panel shows: the changes, the commit graph or the
+    /// stashes.
+    pub view: PanelView,
+    /// The commit graph of each repository.
+    logs: HashMap<PathBuf, Arc<History>>,
+    /// The History shows the current branch alone, not every branch.
+    pub log_current_only: bool,
+    /// The commit picked in the History.
+    pub picked: Option<String>,
+    /// The stashes of each repository.
+    stashes: HashMap<PathBuf, Vec<stash::Stash>>,
+    /// The message of the next stash.
+    pub stash_message: String,
+    /// Stash the changed tracked files alone, not new files.
+    pub stash_tracked_only: bool,
+    /// The stash whose Drop was clicked once, to be clicked again.
+    drop_armed: Option<String>,
     /// The repository of each folder asked about.
     roots: HashMap<PathBuf, Option<PathBuf>>,
     /// The committed text of each file.
@@ -521,6 +581,73 @@ fn diff_args(path: &str, staged: bool) -> Vec<&str> {
     args
 }
 
+/// The web address of a file's lines, or of a commit (`rel` empty), at
+/// the remote the branch tracks, with a warning when the link may not
+/// show what the editor does.
+#[cfg(not(target_arch = "wasm32"))]
+fn make_link(
+    root: &Path,
+    rel: &str,
+    oid: &str,
+    (first, last): (usize, usize),
+) -> Result<(String, Option<String>), String> {
+    let remotes: Vec<String> = git(root, &["remote"])?
+        .lines()
+        .map(|l| l.trim().to_string())
+        .filter(|l| !l.is_empty())
+        .collect();
+    let upstream = git(
+        root,
+        &[
+            "rev-parse",
+            "--abbrev-ref",
+            "--symbolic-full-name",
+            "@{upstream}",
+        ],
+    )
+    .ok()
+    .map(|u| u.trim().to_string());
+    let name = permalink::pick_remote(upstream.as_deref(), &remotes)
+        .ok_or_else(|| "The repository has no remote".to_string())?;
+    let url = git(root, &["remote", "get-url", name])?;
+    let remote = permalink::parse_remote(&url).ok_or_else(|| {
+        format!(
+            "The remote \"{name}\" ({}) is not on GitHub, GitLab or Bitbucket",
+            url.trim()
+        )
+    })?;
+    let oid = git(
+        root,
+        &[
+            "rev-parse",
+            "--verify",
+            if oid.is_empty() { "HEAD" } else { oid },
+        ],
+    )
+    .map_err(|_| "The repository has no commits yet".to_string())?
+    .trim()
+    .to_string();
+    let mut warn = None;
+    // a commit no remote branch has: the link shows nothing until pushed
+    let pushed = git(root, &["branch", "-r", "--contains", &oid])
+        .map(|o| !o.trim().is_empty())
+        .unwrap_or(true);
+    if !pushed {
+        warn = Some("the commit is not pushed yet".to_string());
+    }
+    if rel.is_empty() {
+        return Ok((permalink::commit_url(&remote, &oid), warn));
+    }
+    if git(root, &["cat-file", "-e", &format!("{oid}:{rel}")]).is_err() {
+        return Err("The file is not in the last commit".into());
+    }
+    if warn.is_none() && git(root, &["diff", "--quiet", "--no-ext-diff", &oid, "--", rel]).is_err()
+    {
+        warn = Some("the file has uncommitted changes, so the lines may differ".into());
+    }
+    Ok((permalink::file_url(&remote, &oid, rel, first, last), warn))
+}
+
 /// What is under way in repository `root` (stopped for conflicts).
 #[cfg(not(target_arch = "wasm32"))]
 fn operation(root: &Path) -> Option<&'static str> {
@@ -654,6 +781,73 @@ impl Git {
                 Reply::Diff(root, path, staged, diff)
             },
         );
+    }
+
+    /// The commit graph of `root`: every branch's commits, or with
+    /// `current_only` the checked-out branch's.
+    fn ask_log(&mut self, ctx: &egui::Context, root: &Path, current_only: bool) {
+        let root = root.to_path_buf();
+        self.spawn(ctx, format!("log {}", root.display()), move || {
+            let limit = format!("-n{LOG_LIMIT}");
+            let mut args = vec![
+                "-c",
+                "log.showSignature=false",
+                "log",
+                "--topo-order",
+                "--no-color",
+                "--date=format:%Y-%m-%d %H:%M",
+                "--decorate=short",
+                graph::FORMAT,
+                &limit,
+            ];
+            // every branch and tag, not the stash's commits as --all has
+            if !current_only {
+                args.extend(["--branches", "--remotes", "--tags"]);
+            }
+            args.push("HEAD");
+            let commits = git(&root, &args)
+                .map(|o| graph::parse(&o))
+                .unwrap_or_default();
+            let rows = graph::layout(&commits);
+            let width = rows.iter().map(|r| r.width).max().unwrap_or(1);
+            Reply::Log(
+                root,
+                Arc::new(History {
+                    commits,
+                    rows,
+                    width,
+                }),
+            )
+        });
+    }
+
+    fn ask_stashes(&mut self, ctx: &egui::Context, root: &Path) {
+        let root = root.to_path_buf();
+        self.spawn(ctx, format!("stashes {}", root.display()), move || {
+            let list = git(&root, &["stash", "list", stash::FORMAT])
+                .map(|o| stash::parse(&o))
+                .unwrap_or_default();
+            Reply::Stashes(root, list)
+        });
+    }
+
+    /// Makes the permalink of lines `first..=last` (from 1) of file `rel`,
+    /// or with `rel` empty of commit `oid` (empty: HEAD), and copies or
+    /// opens it.
+    fn ask_link(
+        &mut self,
+        ctx: &egui::Context,
+        root: &Path,
+        rel: String,
+        oid: String,
+        lines: (usize, usize),
+        open: bool,
+    ) {
+        let root = root.to_path_buf();
+        let key = format!("link {} {rel} {oid} {lines:?} {open}", root.display());
+        self.spawn(ctx, key, move || {
+            Reply::Link(make_link(&root, &rel, &oid, lines), open)
+        });
     }
 
     /// Blames the text of tab `tab` at `revision`: `bytes`, the document
@@ -993,6 +1187,14 @@ fn take_reply(app: &mut App, ctx: &egui::Context, reply: Reply) {
                     if old.is_some_and(|o| o != s.oid) {
                         forget_bases(app, &root);
                     }
+                    if app
+                        .git
+                        .repos
+                        .get(&root)
+                        .is_some_and(|o| o.oid != s.oid || o.branch != s.branch)
+                    {
+                        app.git.logs.remove(&root);
+                    }
                     // the changes shown in the Git Panel are read again
                     if app.git.repos.get(&root) != Some(&s) {
                         app.git.diffs.retain(|(r, _, _), _| r != &root);
@@ -1021,6 +1223,35 @@ fn take_reply(app: &mut App, ctx: &egui::Context, reply: Reply) {
                 .asked
                 .remove(&format!("branches {}", root.display()));
             app.git.branches.insert(root, list);
+        }
+        Reply::Log(root, history) => {
+            app.git.asked.remove(&format!("log {}", root.display()));
+            app.git.logs.insert(root, history);
+        }
+        Reply::Stashes(root, list) => {
+            app.git.asked.remove(&format!("stashes {}", root.display()));
+            app.git.stashes.insert(root, list);
+        }
+        Reply::Link(result, open) => {
+            app.git.asked.retain(|k| !k.starts_with("link "));
+            match result {
+                Ok((url, warn)) => {
+                    let mut text = if open {
+                        match crate::platform::open_url(ctx, &url) {
+                            Ok(()) => "Git: opened on the remote".to_string(),
+                            Err(e) => format!("{url}: {e}"),
+                        }
+                    } else {
+                        ctx.copy_text(url.clone());
+                        format!("Git: permalink copied: {url}")
+                    };
+                    if let Some(w) = warn {
+                        text.push_str(&format!(" (note: {w})"));
+                    }
+                    app.notify(ctx, text);
+                }
+                Err(e) => app.notify(ctx, format!("Git: {e}")),
+            }
         }
         Reply::Diff(root, path, staged, diff) => {
             app.git
@@ -1076,6 +1307,8 @@ fn forget_bases(app: &mut App, root: &Path) {
     app.git.diffs.retain(|(r, _, _), _| r != root);
     app.git.blames.clear();
     app.git.branches.remove(root);
+    app.git.logs.remove(root);
+    app.git.stashes.remove(root);
 }
 
 /// Opens `text` in a new read-only tab.
@@ -1097,6 +1330,16 @@ fn open_text(app: &mut App, name: &str, text: &str, lang: Option<&str>) {
 pub fn run(app: &mut App, ctx: &egui::Context, id: i32) {
     match id {
         CMD_GIT_PANEL => app.panels.toggle(crate::panels::Panel::Git),
+        CMD_GIT_HISTORY | CMD_GIT_STASHES => {
+            if !app.panels.is_open(crate::panels::Panel::Git) {
+                app.panels.toggle(crate::panels::Panel::Git);
+            }
+            app.git.view = if id == CMD_GIT_HISTORY {
+                PanelView::History
+            } else {
+                PanelView::Stashes
+            };
+        }
         CMD_GIT_NEXT_CHANGE | CMD_GIT_PREV_CHANGE => {
             let tab = app.tab();
             let Some(marks) = tab.view.git.clone() else {
@@ -1207,6 +1450,15 @@ fn run_repo_command(app: &mut App, ctx: &egui::Context, id: i32) {
         app.git.made.clear();
         return;
     }
+    if matches!(id, CMD_GIT_STASH | CMD_GIT_STASH_POP) {
+        let (title, args) = if id == CMD_GIT_STASH {
+            ("Stash", stash::push_args("", true, false))
+        } else {
+            ("Pop stash", vec!["stash".into(), "pop".into()])
+        };
+        app.git.command(ctx, &root, title, args, Show::Notify);
+        return;
+    }
     if matches!(id, CMD_GIT_PULL | CMD_GIT_PUSH) {
         let (title, arg) = if id == CMD_GIT_PULL {
             ("Pull", "pull")
@@ -1239,6 +1491,28 @@ fn run_repo_command(app: &mut App, ctx: &egui::Context, id: i32) {
             doc.line_of(doc.sel.caret)
         };
         stage_at_line(app, ctx, &root, rel, line, id == CMD_GIT_UNSTAGE_HUNK);
+        return;
+    }
+    if matches!(id, CMD_GIT_COPY_PERMALINK | CMD_GIT_OPEN_ON_REMOTE) {
+        let lines = {
+            let doc = &app.tab().doc;
+            let (start, end) = (doc.sel.start(), doc.sel.end());
+            let first = doc.line_of(start);
+            let mut last = doc.line_of(end);
+            // a selection that ends at the start of a line leaves it out
+            if last > first && doc.line_start(last) == end {
+                last -= 1;
+            }
+            (first + 1, last + 1)
+        };
+        app.git.ask_link(
+            ctx,
+            &root,
+            rel,
+            String::new(),
+            lines,
+            id == CMD_GIT_OPEN_ON_REMOTE,
+        );
         return;
     }
     if id == CMD_GIT_MARK_RESOLVED {
@@ -1411,6 +1685,8 @@ pub fn panel_ui(app: &mut App, ui: &mut egui::Ui) {
         if ui.button("⟳").on_hover_text("Refresh").clicked() {
             app.git.polled.remove(&root);
             app.git.diffs.retain(|(r, _, _), _| r != &root);
+            app.git.logs.remove(&root);
+            app.git.stashes.remove(&root);
         }
         if ui.button("Pull").clicked() {
             act.run = Some(("Pull", vec!["pull".into()]));
@@ -1423,9 +1699,64 @@ pub fn panel_ui(app: &mut App, ui: &mut egui::Ui) {
         }
     });
     let files = status.as_ref().map(|s| s.files.clone()).unwrap_or_default();
+    ui.horizontal(|ui| {
+        let stashes = app.git.stashes.get(&root).map_or(0, Vec::len);
+        let changes = files.len();
+        for (view, label) in [
+            (
+                PanelView::Changes,
+                if changes > 0 {
+                    format!("Changes ({changes})")
+                } else {
+                    "Changes".to_string()
+                },
+            ),
+            (PanelView::History, "History".to_string()),
+            (
+                PanelView::Stashes,
+                if stashes > 0 {
+                    format!("Stashes ({stashes})")
+                } else {
+                    "Stashes".to_string()
+                },
+            ),
+        ] {
+            if ui.selectable_label(app.git.view == view, label).clicked() {
+                app.git.view = view;
+            }
+        }
+    });
+    // the stash count of the tab above is known before the tab is opened
+    #[cfg(not(target_arch = "wasm32"))]
+    if !app.git.stashes.contains_key(&root) {
+        app.git.ask_stashes(&ctx, &root);
+    }
+    match app.git.view {
+        PanelView::History => history_ui(app, ui, &root, &mut act),
+        PanelView::Stashes => stashes_ui(app, ui, &root, !files.is_empty(), &mut act),
+        PanelView::Changes => changes_ui(app, ui, &root, status.as_ref(), &files, &mut act),
+    }
+    if app.git.picker {
+        let fresh = picker_toggled || std::mem::take(&mut app.git.picker_new);
+        branch_picker(app, &ctx, &root, picker_at, fresh, &mut act);
+    }
+    panel_acts(app, &ctx, &root, &files, act);
+}
+
+/// The Git Panel's Changes: a commit message, the conflicted, staged and
+/// changed files.
+fn changes_ui(
+    app: &mut App,
+    ui: &mut egui::Ui,
+    root: &Path,
+    status: Option<&Status>,
+    files: &[FileStatus],
+    act: &mut PanelActs,
+) {
+    let root = root.to_path_buf();
     let conflicted: Vec<&FileStatus> = files.iter().filter(|f| f.conflicted()).collect();
     // a merge, rebase, cherry-pick or revert stopped for conflicts
-    if let Some(op) = status.as_ref().and_then(|s| s.operation) {
+    if let Some(op) = status.and_then(|s| s.operation) {
         ui.add_space(2.0);
         egui::Frame::group(ui.style())
             .fill(egui::Color32::from_rgb(0xE0, 0x90, 0x10).gamma_multiply(0.15))
@@ -1572,15 +1903,29 @@ pub fn panel_ui(app: &mut App, ui: &mut egui::Ui) {
                 }
                 ui.add_space(6.0);
             }
-            file_section(app, ui, &root, "Staged Changes", &staged, true, &mut act);
-            file_section(app, ui, &root, "Changes", &changed, false, &mut act);
+            file_section(app, ui, &root, "Staged Changes", &staged, true, act);
+            file_section(app, ui, &root, "Changes", &changed, false, act);
             if status.is_none() {
                 ui.spinner();
             }
         });
-    if app.git.picker {
-        let fresh = picker_toggled || std::mem::take(&mut app.git.picker_new);
-        branch_picker(app, &ctx, &root, picker_at, fresh, &mut act);
+}
+
+/// Does what the Git Panel's clicks asked for.
+fn panel_acts(
+    app: &mut App,
+    ctx: &egui::Context,
+    root: &Path,
+    files: &[FileStatus],
+    act: PanelActs,
+) {
+    let (ctx, root) = (ctx.clone(), root.to_path_buf());
+    // the web app runs no git commands
+    #[cfg(target_arch = "wasm32")]
+    let _ = &root;
+    if let Some(text) = act.copy {
+        ctx.copy_text(text);
+        app.notify(&ctx, "Git: copied");
     }
     if let Some((p, line)) = act.open {
         app.open_path(&p);
@@ -1660,8 +2005,404 @@ pub fn panel_ui(app: &mut App, ui: &mut egui::Ui) {
             }
         }
     }
+    #[cfg(not(target_arch = "wasm32"))]
+    {
+        if let Some((title, args, name)) = act.show {
+            app.git
+                .command(&ctx, &root, title, args, Show::Tab(name, Some("diff")));
+        }
+        if let Some(oid) = act.link {
+            app.git
+                .ask_link(&ctx, &root, String::new(), oid, (1, 1), false);
+        }
+    }
     #[cfg(target_arch = "wasm32")]
-    let _ = (ctx, act.diff, act.run, act.apply);
+    let _ = (ctx, files, act.diff, act.run, act.apply, act.show, act.link);
+}
+
+/// The colour of lane `lane` of the commit graph.
+fn lane_colour(lane: usize) -> egui::Color32 {
+    const COLOURS: [egui::Color32; 8] = [
+        egui::Color32::from_rgb(0x3B, 0x82, 0xD6),
+        egui::Color32::from_rgb(0x2E, 0xA0, 0x43),
+        egui::Color32::from_rgb(0xD0, 0x7A, 0x10),
+        egui::Color32::from_rgb(0xA0, 0x4C, 0xD0),
+        egui::Color32::from_rgb(0xD0, 0x40, 0x60),
+        egui::Color32::from_rgb(0x10, 0xA0, 0xA8),
+        egui::Color32::from_rgb(0x90, 0x90, 0x20),
+        egui::Color32::from_rgb(0x70, 0x70, 0xE0),
+    ];
+    COLOURS[lane % COLOURS.len()]
+}
+
+/// The Git Panel's History: the commits of every branch (or the current
+/// one) with their graph. Click a commit to see it, right-click for more.
+fn history_ui(app: &mut App, ui: &mut egui::Ui, root: &Path, act: &mut PanelActs) {
+    let mut current_only = app.git.log_current_only;
+    ui.horizontal(|ui| {
+        ui.checkbox(&mut current_only, "Current branch only")
+            .on_hover_text("Show the checked-out branch's commits, not every branch's");
+    });
+    if current_only != app.git.log_current_only {
+        app.git.log_current_only = current_only;
+        app.git.logs.remove(root);
+    }
+    let Some(history) = app.git.logs.get(root).cloned() else {
+        #[cfg(not(target_arch = "wasm32"))]
+        app.git.ask_log(&ui.ctx().clone(), root, current_only);
+        ui.spinner();
+        return;
+    };
+    if history.commits.is_empty() {
+        ui.label("No commits yet.");
+        return;
+    }
+    if history.commits.len() >= LOG_LIMIT {
+        ui.label(
+            egui::RichText::new(format!("The newest {LOG_LIMIT} commits"))
+                .small()
+                .weak(),
+        );
+    }
+    let head = app.git.repos.get(root).map(|s| s.oid.clone());
+    let row_h = (ui.text_style_height(&egui::TextStyle::Body) + 6.0).max(20.0);
+    let lane_w = 12.0;
+    let graph_w = lane_w * history.width.clamp(1, 12) as f32 + 4.0;
+    let text = app.theme.text;
+    egui::ScrollArea::vertical()
+        .id_salt("git_history")
+        .auto_shrink([false, false])
+        .show_rows(ui, row_h, history.commits.len(), |ui, range| {
+            ui.spacing_mut().item_spacing.y = 0.0;
+            for i in range {
+                let c = &history.commits[i];
+                let row = &history.rows[i];
+                let (rect, resp) = ui.allocate_exact_size(
+                    egui::vec2(ui.available_width(), row_h),
+                    egui::Sense::click(),
+                );
+                let picked = app.git.picked.as_deref() == Some(c.oid.as_str());
+                let painter = ui.painter_at(rect);
+                if picked {
+                    painter.rect_filled(rect, 2.0, ui.visuals().selection.bg_fill);
+                } else if resp.hovered() {
+                    painter.rect_filled(rect, 2.0, ui.visuals().widgets.hovered.weak_bg_fill);
+                }
+                // the graph
+                let gp = ui.painter_at(egui::Rect::from_min_size(
+                    rect.min,
+                    egui::vec2(graph_w, row_h),
+                ));
+                let x = |lane: usize| rect.left() + 2.0 + lane_w * (lane as f32 + 0.5);
+                let (top, mid, bottom) = (rect.top(), rect.center().y, rect.bottom());
+                for &(a, b) in &row.top {
+                    gp.line_segment(
+                        [egui::pos2(x(a), top), egui::pos2(x(b), mid)],
+                        egui::Stroke::new(1.6, lane_colour(if a == b { a } else { b.max(a) })),
+                    );
+                }
+                for &(a, b) in &row.bottom {
+                    gp.line_segment(
+                        [egui::pos2(x(a), mid), egui::pos2(x(b), bottom)],
+                        egui::Stroke::new(1.6, lane_colour(if a == b { a } else { b.max(a) })),
+                    );
+                }
+                let dot = egui::pos2(x(row.lane), mid);
+                let colour = lane_colour(row.lane);
+                if head.as_deref() == Some(c.oid.as_str()) {
+                    gp.circle_filled(dot, 5.0, ui.visuals().panel_fill);
+                    gp.circle_stroke(dot, 5.0, egui::Stroke::new(2.0, colour));
+                    gp.circle_filled(dot, 2.5, colour);
+                } else if c.parents.len() > 1 {
+                    gp.circle_filled(dot, 4.0, ui.visuals().panel_fill);
+                    gp.circle_stroke(dot, 4.0, egui::Stroke::new(1.6, colour));
+                } else {
+                    gp.circle_filled(dot, 4.0, colour);
+                }
+                // the branches and tags, then the subject
+                let font = egui::TextStyle::Body.resolve(ui.style());
+                let small = egui::TextStyle::Small.resolve(ui.style());
+                let mut left = rect.left() + graph_w + 4.0;
+                let right_text = format!("{} · {}", c.author, c.when);
+                let right = painter.layout_no_wrap(
+                    right_text,
+                    small.clone(),
+                    ui.visuals().weak_text_color(),
+                );
+                // the author and age when the row is wide enough for them
+                let show_right = rect.width() - graph_w > right.size().x + 200.0;
+                let right_x = if show_right {
+                    rect.right() - right.size().x - 4.0
+                } else {
+                    rect.right()
+                };
+                for r in &c.refs {
+                    let (label, fill) = if let Some(t) = r.strip_prefix("tag: ") {
+                        (format!("🏷 {t}"), egui::Color32::from_rgb(0xD0, 0x90, 0x10))
+                    } else if let Some(b) = r.strip_prefix("HEAD -> ") {
+                        (b.to_string(), egui::Color32::from_rgb(0x2E, 0xA0, 0x43))
+                    } else if r == "HEAD" {
+                        (
+                            "HEAD".to_string(),
+                            egui::Color32::from_rgb(0x2E, 0xA0, 0x43),
+                        )
+                    } else if r.contains('/') {
+                        (r.clone(), egui::Color32::from_rgb(0x80, 0x80, 0x80))
+                    } else {
+                        (r.clone(), colour)
+                    };
+                    let g = painter.layout_no_wrap(label, small.clone(), text);
+                    let w = g.size().x + 8.0;
+                    if left + w > right_x - 60.0 {
+                        break;
+                    }
+                    let badge = egui::Rect::from_min_size(
+                        egui::pos2(left, mid - g.size().y / 2.0 - 1.0),
+                        egui::vec2(w, g.size().y + 2.0),
+                    );
+                    painter.rect_filled(badge, 3.0, fill.gamma_multiply(0.30));
+                    painter.rect_stroke(
+                        badge,
+                        3.0,
+                        egui::Stroke::new(1.0, fill.gamma_multiply(0.8)),
+                        egui::StrokeKind::Inside,
+                    );
+                    painter.galley(egui::pos2(left + 4.0, mid - g.size().y / 2.0), g, text);
+                    left += w + 4.0;
+                }
+                let room = (right_x - left - 8.0).max(0.0);
+                let mut job =
+                    egui::text::LayoutJob::simple_singleline(c.subject.clone(), font, text);
+                job.wrap = egui::text::TextWrapping::truncate_at_width(room);
+                let g = painter.layout_job(job);
+                painter.galley(egui::pos2(left, mid - g.size().y / 2.0), g, text);
+                if show_right {
+                    painter.galley(egui::pos2(right_x, mid - right.size().y / 2.0), right, text);
+                }
+                let resp = resp.on_hover_text(format!(
+                    "{}\n{} <{}>\n{}\n\n{}\n\nClick to show the commit, right-click for more",
+                    c.oid, c.author, c.email, c.date, c.subject
+                ));
+                if resp.clicked() {
+                    app.git.picked = Some(c.oid.clone());
+                    act.show = Some(show_commit(c));
+                }
+                resp.context_menu(|ui| {
+                    app.git.picked = Some(c.oid.clone());
+                    if ui.button("Show Commit").clicked() {
+                        act.show = Some(show_commit(c));
+                        ui.close();
+                    }
+                    if ui.button("Copy Commit Hash").clicked() {
+                        act.copy = Some(c.oid.clone());
+                        ui.close();
+                    }
+                    if ui.button("Copy Commit Permalink").clicked() {
+                        act.link = Some(c.oid.clone());
+                        ui.close();
+                    }
+                    ui.separator();
+                    if ui
+                        .button("Check Out (Detached)")
+                        .on_hover_text("Check out this commit, with no branch")
+                        .clicked()
+                    {
+                        act.run = Some((
+                            "Check out",
+                            vec!["switch".into(), "--detach".into(), c.oid.clone()],
+                        ));
+                        ui.close();
+                    }
+                    if ui
+                        .button("Cherry-Pick")
+                        .on_hover_text("Apply this commit's changes on the current branch")
+                        .clicked()
+                    {
+                        act.run = Some(("Cherry-pick", vec!["cherry-pick".into(), c.oid.clone()]));
+                        ui.close();
+                    }
+                    if ui
+                        .button("Revert")
+                        .on_hover_text("Commit the opposite of this commit's changes")
+                        .clicked()
+                    {
+                        let mut args = vec!["revert".into(), "--no-edit".into()];
+                        if c.parents.len() > 1 {
+                            args.extend(["-m".into(), "1".into()]);
+                        }
+                        args.push(c.oid.clone());
+                        act.run = Some(("Revert", args));
+                        ui.close();
+                    }
+                });
+            }
+        });
+}
+
+/// `git show` of commit `c`, for a tab.
+fn show_commit(c: &graph::Commit) -> (&'static str, Vec<String>, String) {
+    (
+        "Show commit",
+        vec![
+            "show".into(),
+            "--no-color".into(),
+            "--no-ext-diff".into(),
+            "--stat".into(),
+            "--patch".into(),
+            c.oid.clone(),
+        ],
+        format!("{}.diff", c.short()),
+    )
+}
+
+/// The Git Panel's Stashes: stash the changes (with a message), and the
+/// stashes to apply, pop, look at or drop.
+fn stashes_ui(
+    app: &mut App,
+    ui: &mut egui::Ui,
+    root: &Path,
+    has_changes: bool,
+    act: &mut PanelActs,
+) {
+    ui.add_space(2.0);
+    ui.add(
+        egui::TextEdit::singleline(&mut app.git.stash_message)
+            .hint_text("Stash message (optional)")
+            .desired_width(f32::INFINITY),
+    );
+    let mut untracked = !app.git.stash_tracked_only;
+    ui.horizontal(|ui| {
+        let stash = ui
+            .add_enabled(has_changes, egui::Button::new("Stash"))
+            .on_hover_text("Put the changes aside and go back to the last commit");
+        if stash.clicked() {
+            act.run = Some((
+                "Stash",
+                stash::push_args(&app.git.stash_message, untracked, false),
+            ));
+            app.git.stash_message.clear();
+        }
+        let staged = app
+            .git
+            .repos
+            .get(root)
+            .is_some_and(|s| s.files.iter().any(|f| f.staged()));
+        let only = ui
+            .add_enabled(staged, egui::Button::new("Stash Staged"))
+            .on_hover_text("Put the staged changes aside, keep the others");
+        if only.clicked() {
+            act.run = Some((
+                "Stash",
+                stash::push_args(&app.git.stash_message, false, true),
+            ));
+            app.git.stash_message.clear();
+        }
+        ui.checkbox(&mut untracked, "New files too")
+            .on_hover_text("Also stash files git does not track yet");
+    });
+    app.git.stash_tracked_only = !untracked;
+    ui.separator();
+    let Some(list) = app.git.stashes.get(root).cloned() else {
+        ui.spinner();
+        return;
+    };
+    if list.is_empty() {
+        ui.label("No stashes.");
+        return;
+    }
+    egui::ScrollArea::vertical()
+        .id_salt("git_stashes")
+        .auto_shrink([false, false])
+        .show(ui, |ui| {
+            for s in &list {
+                let resp = ui
+                    .add(
+                        egui::Label::new(egui::RichText::new(s.short_message()).strong())
+                            .sense(egui::Sense::click())
+                            .truncate(),
+                    )
+                    .on_hover_text(format!(
+                        "{}\n{}\n{}\nClick to see its changes",
+                        s.name, s.message, s.when
+                    ));
+                if resp.clicked() {
+                    act.show = Some((
+                        "Show stash",
+                        vec![
+                            "stash".into(),
+                            "show".into(),
+                            "--no-color".into(),
+                            "--no-ext-diff".into(),
+                            "--stat".into(),
+                            "--patch".into(),
+                            s.name.clone(),
+                        ],
+                        format!("{}.diff", s.name),
+                    ));
+                }
+                ui.horizontal(|ui| {
+                    let mut meta = s.when.clone();
+                    if let Some(b) = s.branch() {
+                        meta = format!("{b} · {meta}");
+                    }
+                    ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                        stash_buttons(app, ui, s, act);
+                        ui.with_layout(egui::Layout::left_to_right(egui::Align::Center), |ui| {
+                            ui.add(
+                                egui::Label::new(egui::RichText::new(meta).small().weak())
+                                    .truncate(),
+                            );
+                        });
+                    });
+                });
+                ui.add_space(4.0);
+            }
+        });
+}
+
+/// A stash's buttons, right to left: drop, pop, apply.
+fn stash_buttons(app: &mut App, ui: &mut egui::Ui, s: &stash::Stash, act: &mut PanelActs) {
+    let armed = app.git.drop_armed.as_deref() == Some(s.name.as_str());
+    let drop = if armed {
+        ui.small_button(
+            egui::RichText::new("Drop?").color(egui::Color32::from_rgb(0xD0, 0x30, 0x30)),
+        )
+        .on_hover_text("Click again to delete the stash for good")
+    } else {
+        ui.small_button("🗑")
+            .on_hover_text("Drop (delete) the stash")
+    };
+    if drop.clicked() {
+        if armed {
+            act.run = Some((
+                "Drop stash",
+                vec!["stash".into(), "drop".into(), s.name.clone()],
+            ));
+            app.git.drop_armed = None;
+        } else {
+            app.git.drop_armed = Some(s.name.clone());
+        }
+    }
+    if ui
+        .small_button("Pop")
+        .on_hover_text("Apply the changes and drop the stash")
+        .clicked()
+    {
+        act.run = Some((
+            "Pop stash",
+            vec!["stash".into(), "pop".into(), s.name.clone()],
+        ));
+    }
+    if ui
+        .small_button("Apply")
+        .on_hover_text("Apply the changes and keep the stash")
+        .clicked()
+    {
+        act.run = Some((
+            "Apply stash",
+            vec!["stash".into(), "apply".into(), s.name.clone()],
+        ));
+    }
 }
 
 /// What the Git Panel's clicks ask for, done once it is drawn.
@@ -1677,6 +2418,13 @@ struct PanelActs {
     apply: Option<(String, bool)>,
     /// A file whose changes to show or hide (path, staged).
     toggle: Option<(String, bool)>,
+    /// A git command whose output opens in a tab: its title, arguments
+    /// and the tab's name.
+    show: Option<(&'static str, Vec<String>, String)>,
+    /// A commit whose permalink to copy.
+    link: Option<String>,
+    /// Text to copy.
+    copy: Option<String>,
 }
 
 /// A list of the Git Panel: the staged or the unstaged files, each with
@@ -2126,6 +2874,84 @@ mod tests {
         )
         .unwrap();
         assert!(git(&dir, &["diff", "--cached"]).unwrap().is_empty());
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[cfg(not(target_arch = "wasm32"))]
+    #[test]
+    fn permalink_of_lines() {
+        let Some(dir) = repo("link", "one\ntwo\nthree\n") else {
+            return;
+        };
+        assert!(make_link(&dir, "a.txt", "", (1, 1)).is_err()); // no remote
+        git(
+            &dir,
+            &["remote", "add", "origin", "git@github.com:ada/thing.git"],
+        )
+        .unwrap();
+        let head = git(&dir, &["rev-parse", "HEAD"])
+            .unwrap()
+            .trim()
+            .to_string();
+        let (url, warn) = make_link(&dir, "a.txt", "", (2, 3)).unwrap();
+        assert_eq!(
+            url,
+            format!("https://github.com/ada/thing/blob/{head}/a.txt#L2-L3")
+        );
+        // nothing pushed to the remote
+        assert!(warn.unwrap().contains("not pushed"));
+        let (url, _) = make_link(&dir, "", "", (1, 1)).unwrap();
+        assert_eq!(url, format!("https://github.com/ada/thing/commit/{head}"));
+        assert!(make_link(&dir, "new.txt", "", (1, 1)).is_err());
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[cfg(not(target_arch = "wasm32"))]
+    #[test]
+    fn graph_and_stashes_of_a_repository() {
+        let Some(dir) = repo("graph", "one\n") else {
+            return;
+        };
+        git(&dir, &["switch", "-q", "-c", "side"]).unwrap();
+        std::fs::write(dir.join("b.txt"), "b\n").unwrap();
+        git(&dir, &["add", "b.txt"]).unwrap();
+        git(&dir, &["commit", "-q", "-m", "Side"]).unwrap();
+        git(&dir, &["switch", "-q", "main"]).unwrap();
+        std::fs::write(dir.join("c.txt"), "c\n").unwrap();
+        git(&dir, &["add", "c.txt"]).unwrap();
+        git(&dir, &["commit", "-q", "-m", "Main"]).unwrap();
+        git(&dir, &["merge", "-q", "--no-edit", "side"]).unwrap();
+        let out = git(
+            &dir,
+            &[
+                "log",
+                "--topo-order",
+                "--all",
+                "--decorate=short",
+                "--date=format:%Y-%m-%d %H:%M",
+                graph::FORMAT,
+            ],
+        )
+        .unwrap();
+        let commits = graph::parse(&out);
+        assert_eq!(commits.len(), 4);
+        assert_eq!(commits[0].parents.len(), 2);
+        assert!(commits[0].refs.iter().any(|r| r == "HEAD -> main"));
+        let rows = graph::layout(&commits);
+        assert_eq!(rows.iter().map(|r| r.width).max(), Some(2));
+        // stash a change and a new file, then pop it
+        std::fs::write(dir.join("a.txt"), "changed\n").unwrap();
+        std::fs::write(dir.join("new.txt"), "new\n").unwrap();
+        let args = stash::push_args("try it", true, false);
+        let args: Vec<&str> = args.iter().map(String::as_str).collect();
+        git(&dir, &args).unwrap();
+        assert!(!dir.join("new.txt").exists());
+        let list = stash::parse(&git(&dir, &["stash", "list", stash::FORMAT]).unwrap());
+        assert_eq!(list.len(), 1);
+        assert_eq!(list[0].short_message(), "try it");
+        assert_eq!(list[0].branch(), Some("main"));
+        git(&dir, &["stash", "pop", &list[0].name]).unwrap();
+        assert!(dir.join("new.txt").exists());
         let _ = std::fs::remove_dir_all(&dir);
     }
 
