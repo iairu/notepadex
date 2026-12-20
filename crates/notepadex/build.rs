@@ -28,6 +28,13 @@ fn main() {
     let root = manifest.join("../../resources/npp");
     println!("cargo:rerun-if-changed={}", root.display());
 
+    // The web app links the grammars it fetches on demand into its function
+    // table (crates/nex-syntax/src/ondemand.js), so the table must be able
+    // to grow.
+    if std::env::var("CARGO_CFG_TARGET_ARCH").as_deref() == Ok("wasm32") {
+        println!("cargo:rustc-link-arg=--growable-table");
+    }
+
     let mut files = Vec::new();
     collect(&root, &mut files);
     let rel = |p: &Path| {

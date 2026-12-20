@@ -80,42 +80,79 @@ static CORE: &[Grammar] = &[
     Grammar { name: "yaml", aliases: &["yml"], language: lang!(tree_sitter_yaml::LANGUAGE), highlights: zed!("yaml", highlights), injections: zed!("yaml", injections), lexer: "yaml", suffixes: &[] },
 ];
 
-/// The grammars of the desktop build (feature `full`): the web app leaves
-/// them out to stay small to download.
-#[cfg(feature = "full")]
+/// The grammars that only the desktop build links in (feature `full`).
+/// The web app knows them too, but fetches each one when a document first
+/// needs it ([`crate::ondemand`]): together they would make the app several
+/// times bigger to download. `wasm/build-grammars.mjs` builds them for it,
+/// from a list that must match this one (a test checks it).
+macro_rules! full_grammars {
+    ($($name:literal, $aliases:expr, $language:expr, $highlights:expr, $lexer:literal, $suffixes:expr;)*) => {
+        #[cfg(feature = "full")]
+        #[rustfmt::skip]
+        static FULL: &[Grammar] = &[$(
+            Grammar { name: $name, aliases: $aliases, language: $language, highlights: $highlights, injections: "", lexer: $lexer, suffixes: $suffixes },
+        )*];
+        // In the web app the language and its queries come with the
+        // grammar's module, once it is loaded.
+        #[cfg(all(not(feature = "full"), target_arch = "wasm32"))]
+        #[rustfmt::skip]
+        static FULL: &[Grammar] = &[$(
+            Grammar { name: $name, aliases: $aliases, language: crate::ondemand::not_loaded, highlights: "", injections: "", lexer: $lexer, suffixes: $suffixes },
+        )*];
+        /// The names of the grammars of `FULL`.
+        #[cfg(test)]
+        pub(crate) const FULL_NAMES: &[&str] = &[$($name),*];
+    };
+}
+
 #[rustfmt::skip]
-static FULL: &[Grammar] = &[
-    Grammar { name: "ada", aliases: &[], language: lang!(tree_sitter_ada::LANGUAGE), highlights: tree_sitter_ada::HIGHLIGHTS_QUERY, injections: "", lexer: "ada", suffixes: &[] },
-    Grammar { name: "asm", aliases: &["assembly", "nasm"], language: lang!(tree_sitter_asm::LANGUAGE), highlights: tree_sitter_asm::HIGHLIGHTS_QUERY, injections: "", lexer: "asm", suffixes: &["s"] },
-    Grammar { name: "csharp", aliases: &["c#", "cs", "c-sharp", "c_sharp"], language: lang!(tree_sitter_c_sharp::LANGUAGE), highlights: tree_sitter_c_sharp::HIGHLIGHTS_QUERY, injections: "", lexer: "cs", suffixes: &[] },
-    Grammar { name: "commonlisp", aliases: &["lisp", "common lisp", "elisp"], language: lang!(tree_sitter_commonlisp::LANGUAGE_COMMONLISP), highlights: zed!("commonlisp", highlights), injections: "", lexer: "lisp", suffixes: &[] },
-    Grammar { name: "d", aliases: &["dlang"], language: lang!(tree_sitter_d::LANGUAGE), highlights: zed!("d", highlights), injections: "", lexer: "d", suffixes: &[] },
-    Grammar { name: "dart", aliases: &[], language: lang!(tree_sitter_dart::LANGUAGE), highlights: tree_sitter_dart::HIGHLIGHTS_QUERY, injections: "", lexer: "java", suffixes: &["dart"] },
-    Grammar { name: "elixir", aliases: &["ex"], language: lang!(tree_sitter_elixir::LANGUAGE), highlights: tree_sitter_elixir::HIGHLIGHTS_QUERY, injections: "", lexer: "ruby", suffixes: &["ex", "exs"] },
-    Grammar { name: "erlang", aliases: &["erl"], language: lang!(tree_sitter_erlang::LANGUAGE), highlights: tree_sitter_erlang::HIGHLIGHTS_QUERY, injections: "", lexer: "erlang", suffixes: &[] },
-    Grammar { name: "fortran", aliases: &[], language: lang!(tree_sitter_fortran::LANGUAGE), highlights: tree_sitter_fortran::HIGHLIGHTS_QUERY, injections: "", lexer: "fortran", suffixes: &[] },
-    Grammar { name: "gdscript", aliases: &["gd"], language: lang!(tree_sitter_gdscript::LANGUAGE), highlights: zed!("gdscript", highlights), injections: "", lexer: "gdscript", suffixes: &[] },
-    Grammar { name: "haskell", aliases: &["hs"], language: lang!(tree_sitter_haskell::LANGUAGE), highlights: tree_sitter_haskell::HIGHLIGHTS_QUERY, injections: "", lexer: "haskell", suffixes: &[] },
-    Grammar { name: "matlab", aliases: &["octave"], language: lang!(tree_sitter_matlab::LANGUAGE), highlights: zed!("matlab", highlights), injections: "", lexer: "matlab", suffixes: &[] },
-    Grammar { name: "objc", aliases: &["objective-c", "objectivec", "objective-cpp"], language: lang!(tree_sitter_objc::LANGUAGE), highlights: tree_sitter_objc::HIGHLIGHTS_QUERY, injections: "", lexer: "objc", suffixes: &[] },
-    Grammar { name: "ocaml", aliases: &["caml", "ml"], language: lang!(tree_sitter_ocaml::LANGUAGE_OCAML), highlights: tree_sitter_ocaml::HIGHLIGHTS_QUERY, injections: "", lexer: "caml", suffixes: &[] },
-    Grammar { name: "pascal", aliases: &["delphi"], language: lang!(tree_sitter_pascal::LANGUAGE), highlights: zed!("pascal", highlights), injections: "", lexer: "pascal", suffixes: &[] },
-    Grammar { name: "powershell", aliases: &["ps1", "pwsh", "posh"], language: lang!(tree_sitter_powershell::LANGUAGE), highlights: tree_sitter_powershell::HIGHLIGHTS_QUERY, injections: "", lexer: "powershell", suffixes: &[] },
-    Grammar { name: "r", aliases: &["rlang"], language: lang!(tree_sitter_r::LANGUAGE), highlights: tree_sitter_r::HIGHLIGHTS_QUERY, injections: "", lexer: "r", suffixes: &[] },
-    Grammar { name: "sas", aliases: &[], language: lang!(tree_sitter_sas::LANGUAGE), highlights: tree_sitter_sas::HIGHLIGHTS_QUERY, injections: "", lexer: "sas", suffixes: &[] },
-    Grammar { name: "scala", aliases: &[], language: lang!(tree_sitter_scala::LANGUAGE), highlights: tree_sitter_scala::HIGHLIGHTS_QUERY, injections: "", lexer: "java", suffixes: &["scala", "sc", "sbt"] },
-    Grammar { name: "scheme", aliases: &["racket"], language: lang!(tree_sitter_scheme::LANGUAGE), highlights: tree_sitter_scheme::HIGHLIGHTS_QUERY, injections: "", lexer: "scheme", suffixes: &[] },
-    Grammar { name: "sql", aliases: &["mssql", "tsql", "mysql", "postgresql", "sqlite"], language: lang!(tree_sitter_sequel::LANGUAGE), highlights: tree_sitter_sequel::HIGHLIGHTS_QUERY, injections: "", lexer: "sql", suffixes: &[] },
-    Grammar { name: "swift", aliases: &[], language: lang!(tree_sitter_swift::LANGUAGE), highlights: tree_sitter_swift::HIGHLIGHTS_QUERY, injections: "", lexer: "swift", suffixes: &[] },
-    Grammar { name: "vhdl", aliases: &[], language: lang!(tree_sitter_vhdl::LANGUAGE), highlights: tree_sitter_vhdl::HIGHLIGHTS_QUERY, injections: "", lexer: "vhdl", suffixes: &[] },
-    Grammar { name: "zig", aliases: &[], language: lang!(tree_sitter_zig::LANGUAGE), highlights: tree_sitter_zig::HIGHLIGHTS_QUERY, injections: "", lexer: "rust", suffixes: &["zig", "zon"] },
-];
+full_grammars! {
+    "ada", &[], lang!(tree_sitter_ada::LANGUAGE), tree_sitter_ada::HIGHLIGHTS_QUERY, "ada", &[];
+    "asm", &["assembly", "nasm"], lang!(tree_sitter_asm::LANGUAGE), tree_sitter_asm::HIGHLIGHTS_QUERY, "asm", &["s"];
+    "csharp", &["c#", "cs", "c-sharp", "c_sharp"], lang!(tree_sitter_c_sharp::LANGUAGE), tree_sitter_c_sharp::HIGHLIGHTS_QUERY, "cs", &[];
+    "commonlisp", &["lisp", "common lisp", "elisp"], lang!(tree_sitter_commonlisp::LANGUAGE_COMMONLISP), zed!("commonlisp", highlights), "lisp", &[];
+    "d", &["dlang"], lang!(tree_sitter_d::LANGUAGE), zed!("d", highlights), "d", &[];
+    "dart", &[], lang!(tree_sitter_dart::LANGUAGE), tree_sitter_dart::HIGHLIGHTS_QUERY, "java", &["dart"];
+    "elixir", &["ex"], lang!(tree_sitter_elixir::LANGUAGE), tree_sitter_elixir::HIGHLIGHTS_QUERY, "ruby", &["ex", "exs"];
+    "erlang", &["erl"], lang!(tree_sitter_erlang::LANGUAGE), tree_sitter_erlang::HIGHLIGHTS_QUERY, "erlang", &[];
+    "fortran", &[], lang!(tree_sitter_fortran::LANGUAGE), tree_sitter_fortran::HIGHLIGHTS_QUERY, "fortran", &[];
+    "gdscript", &["gd"], lang!(tree_sitter_gdscript::LANGUAGE), zed!("gdscript", highlights), "gdscript", &[];
+    "haskell", &["hs"], lang!(tree_sitter_haskell::LANGUAGE), tree_sitter_haskell::HIGHLIGHTS_QUERY, "haskell", &[];
+    "matlab", &["octave"], lang!(tree_sitter_matlab::LANGUAGE), zed!("matlab", highlights), "matlab", &[];
+    "objc", &["objective-c", "objectivec", "objective-cpp"], lang!(tree_sitter_objc::LANGUAGE), tree_sitter_objc::HIGHLIGHTS_QUERY, "objc", &[];
+    "ocaml", &["caml", "ml"], lang!(tree_sitter_ocaml::LANGUAGE_OCAML), tree_sitter_ocaml::HIGHLIGHTS_QUERY, "caml", &[];
+    "pascal", &["delphi"], lang!(tree_sitter_pascal::LANGUAGE), zed!("pascal", highlights), "pascal", &[];
+    "powershell", &["ps1", "pwsh", "posh"], lang!(tree_sitter_powershell::LANGUAGE), tree_sitter_powershell::HIGHLIGHTS_QUERY, "powershell", &[];
+    "r", &["rlang"], lang!(tree_sitter_r::LANGUAGE), tree_sitter_r::HIGHLIGHTS_QUERY, "r", &[];
+    "sas", &[], lang!(tree_sitter_sas::LANGUAGE), tree_sitter_sas::HIGHLIGHTS_QUERY, "sas", &[];
+    "scala", &[], lang!(tree_sitter_scala::LANGUAGE), tree_sitter_scala::HIGHLIGHTS_QUERY, "java", &["scala", "sc", "sbt"];
+    "scheme", &["racket"], lang!(tree_sitter_scheme::LANGUAGE), tree_sitter_scheme::HIGHLIGHTS_QUERY, "scheme", &[];
+    "sql", &["mssql", "tsql", "mysql", "postgresql", "sqlite"], lang!(tree_sitter_sequel::LANGUAGE), tree_sitter_sequel::HIGHLIGHTS_QUERY, "sql", &[];
+    "swift", &[], lang!(tree_sitter_swift::LANGUAGE), tree_sitter_swift::HIGHLIGHTS_QUERY, "swift", &[];
+    "vhdl", &[], lang!(tree_sitter_vhdl::LANGUAGE), tree_sitter_vhdl::HIGHLIGHTS_QUERY, "vhdl", &[];
+    "zig", &[], lang!(tree_sitter_zig::LANGUAGE), tree_sitter_zig::HIGHLIGHTS_QUERY, "rust", &["zig", "zon"];
+}
+
+/// Whether the grammar called `name` (its own name, not an alias) is
+/// fetched when a document first needs it rather than built in: in the
+/// web app, the grammars that only the desktop build links in.
+pub fn on_demand(name: &str) -> bool {
+    #[cfg(all(not(feature = "full"), target_arch = "wasm32"))]
+    {
+        FULL.iter().any(|g| g.name == name)
+    }
+    #[cfg(not(all(not(feature = "full"), target_arch = "wasm32")))]
+    {
+        let _ = name;
+        false
+    }
+}
 
 /// Every built-in grammar of this build.
 pub fn all() -> impl Iterator<Item = &'static Grammar> {
-    #[cfg(feature = "full")]
+    #[cfg(any(feature = "full", target_arch = "wasm32"))]
     let full = FULL.iter();
-    #[cfg(not(feature = "full"))]
+    #[cfg(not(any(feature = "full", target_arch = "wasm32")))]
     let full = [].iter();
     CORE.iter().chain(full)
 }
