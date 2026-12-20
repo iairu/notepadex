@@ -25,6 +25,9 @@ description: A git a NotepadEX-ben: módosított sorok a margón, az ág az áll
 <li>Írjon be egy üzenetet, és kattintson a <b>Commit</b> gombra a stage-elt módosítások commitolásához, vagy a <b>Commit All</b> gombra, hogy minden módosítást, az új fájlokat is, stage-eljen és commitoljon.</li>
 </ul>
 
+<h2>Előzmények, félretett változások és állandó hivatkozások</h2>
+<p>A Git panel <b>History</b> lapja (<b>Nézet &gt; Git &gt; Commit Graph</b>) minden ág commitjait gráfként mutatja, ág- és címkenevekkel; kattintásra megnyílik a commit, jobb kattintással másolható a hash vagy a hivatkozás, kicsekkolható, cherry-pickelhető vagy visszavonható. A <b>Stashes</b> üzenettel félreteszi a változásokat (új fájlokkal együtt, vagy csak a stage-elteket), és <b>Apply</b>, <b>Pop</b> és törlés gombot ad. A <b>Copy Permalink to Line</b> hivatkozást másol a kurzor sorára vagy a kijelölt sorokra a GitHubon, GitLabon vagy Bitbucketen, az aktuális commitnál; az <b>Open Line on Remote</b> böngészőben nyitja meg.</p>
+
 <h2>Ágak</h2>
 <p>Kattintson az ág nevére a Git panel tetején, vagy használja a <b>Nézet &gt; Git &gt; Switch Branch…</b> parancsot az ágválasztó megnyitásához. Felsorolja a helyi ágakat, a legutóbb módosítottakat elöl, utánuk a távoliakat. Gépeléssel szűrhet, és egy ágra kattintva (vagy Enterrel) átválthat rá; a távoli ágból helyi ág lesz, amely követi. Új ághoz írja be a nevét, és kattintson a <b>Create branch</b> gombra: az aktuális commitból indul, és rá is vált. Ha a váltás felülírná a módosításait, a git elutasítja, és a panel megmutatja az okát.</p>
 

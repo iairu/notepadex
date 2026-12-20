@@ -25,6 +25,9 @@ description: Git dans NotepadEX : lignes modifiées dans la marge, branche dans 
 <li>Saisissez un message et cliquez sur <b>Commit</b> pour valider les modifications indexées, ou sur <b>Commit All</b> pour indexer toutes les modifications, nouveaux fichiers compris, et valider.</li>
 </ul>
 
+<h2>Historique, remises et permaliens</h2>
+<p><b>History</b> dans le panneau Git (<b>Affichage &gt; Git &gt; Commit Graph</b>) montre les commits de toutes les branches sous forme de graphe, avec les noms des branches et des tags ; cliquez sur un commit pour l’ouvrir, ou faites un clic droit pour copier son hash ou son lien, l’extraire, le cherry-pick ou le revert. <b>Stashes</b> met les modifications de côté avec un message (nouveaux fichiers compris, ou seulement l’index) et propose <b>Apply</b>, <b>Pop</b> et la suppression. <b>Copy Permalink to Line</b> copie un lien vers la ligne du curseur ou les lignes sélectionnées sur GitHub, GitLab ou Bitbucket au commit actuel ; <b>Open Line on Remote</b> l’ouvre dans le navigateur.</p>
+
 <h2>Branches</h2>
 <p>Cliquez sur le nom de la branche en haut du panneau Git, ou utilisez <b>Affichage &gt; Git &gt; Switch Branch…</b>, pour ouvrir le sélecteur de branche. Il liste les branches locales, les plus récemment modifiées d’abord, puis les distantes. Tapez pour filtrer et cliquez sur une branche (ou appuyez sur Entrée) pour y passer ; une branche distante est extraite comme branche locale qui la suit. Pour créer une branche, tapez son nom et cliquez sur <b>Create branch</b> : elle part du commit actuel et est extraite. Si le changement écraserait vos modifications, git refuse et le panneau dit pourquoi.</p>
 
