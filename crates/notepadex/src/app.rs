@@ -1229,6 +1229,11 @@ impl App {
         if let Ok(path) = std::env::var("NOTEPADEX_SCREENSHOT") {
             app.screenshot = Some((PathBuf::from(path), 0));
         }
+        // NOTEPADEX_EMBED_DIALOGS: dialogs drawn inside the main window
+        // (as in the web app), so that a screenshot shows them
+        if std::env::var_os("NOTEPADEX_EMBED_DIALOGS").is_some() {
+            ctx.set_embed_viewports(true);
+        }
         app
     }
 

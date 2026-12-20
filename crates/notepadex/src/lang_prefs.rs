@@ -504,14 +504,30 @@ pub fn active_indent_and_tab(app: &App) -> (Indent, usize) {
     }
     let index = app.active.min(app.tabs.len() - 1);
     let index = crate::views::document_index(app, index);
-    let base = indent_for(app, crate::lsp::language_of(app, index));
+    let language = crate::lsp::language_of(app, index);
+    let base = indent_with_settings_json(app, index, language);
     crate::editorconfig::indent(app, index, base)
+}
+
+/// The tab settings of `language` with what `settings.json` sets for the
+/// document of tab `index` (its `"languages"` block included), before the
+/// file's `.editorconfig`.
+fn indent_with_settings_json(app: &App, index: usize, language: &'static Language) -> Indent {
+    let o = crate::settings_json::for_tab(app, index, language);
+    crate::settings_json::indent(&o, indent_for(app, language))
 }
 
 /// The settings of the pages that the editor of the document of tab
 /// `index`, in `language`, works by.
-pub fn editor_settings(app: &App, index: usize, language: &Language, s: &mut EditorSettings) {
-    let (indent, tab_width) = crate::editorconfig::indent(app, index, indent_for(app, language));
+pub fn editor_settings(
+    app: &App,
+    index: usize,
+    language: &'static Language,
+    s: &mut EditorSettings,
+) {
+    let json = crate::settings_json::for_tab(app, index, language);
+    let base = crate::settings_json::indent(&json, indent_for(app, language));
+    let (indent, tab_width) = crate::editorconfig::indent(app, index, base);
     s.indent = indent;
     s.tab_width = tab_width;
     s.wrap.editorconfig = crate::editorconfig::max_line_length(app, index);
@@ -572,6 +588,8 @@ pub fn editor_settings(app: &App, index: usize, language: &Language, s: &mut Edi
         delim("IDC_EDIT_CLOSEDELIMITER", ')'),
         d.checked("IDD_SEVERALLINEMODEON_CHECK"),
     );
+    // settings.json: word wrap, whitespace, auto-close, line numbers
+    crate::settings_json::apply_editor(&json, s);
 }
 
 /// Once a frame: settings that are the whole program's.

@@ -98,6 +98,7 @@ mod script_fonts;
 mod scroll_menu;
 mod search_ops;
 mod session;
+mod settings_json;
 mod sftp;
 #[cfg(not(target_arch = "wasm32"))]
 mod shells;
