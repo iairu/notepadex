@@ -1,0 +1,24 @@
+title: NotepadEX on winget, and first in the comparison at 87%
+summary: winget install notepadex is in review in the Windows Package Manager catalog, and after v0.5.0 and v0.6.0 NotepadEX has 87% of the 72 compared features built in, ahead of VS Code and Zed.
+---
+<p>Two pieces of news this week: NotepadEX is on its way into the Windows Package Manager, and the <a href="/compare/">feature comparison</a> has been checked again after v0.5.0 and v0.6.0.</p>
+<h2 class="heading">winget install notepadex</h2>
+<p>NotepadEX has been submitted to the Windows Package Manager catalog as <code>iairu.notepadex</code>, and the submission is in review by Microsoft's validation pipeline and moderators. Once it is accepted, this is all it takes on Windows 10 and 11:</p>
+<pre><code>winget install notepadex
+winget upgrade notepadex</code></pre>
+<p>Every new release is then submitted on its own, so <code>winget upgrade</code> keeps up with the <a href="/downloads/">downloads page</a>. Until then, the .msi installer and the portable .zip are on the downloads page as before.</p>
+<h2 class="heading">87% in the comparison</h2>
+<p>The comparison scores ten editors and note apps on 72 features in 8 areas, counting only what is built in. On 17 December NotepadEX had 53 of them (74%). With v0.5.0 and v0.6.0 it has 62.5 (87%), ahead of VS Code (69%) and Zed (67%). The features that moved:</p>
+<ul>
+  <li><strong>Editing.</strong> Vim mode and VS Code / Sublime Text keymaps, and built-in spell check with Hunspell dictionaries in 70 languages.</li>
+  <li><strong>AI.</strong> Completions as you type from a local Ollama model.</li>
+  <li><strong>Notes.</strong> Live Markdown Editing, CSV and Markdown tables, <code>[[wiki links]]</code> with a Backlinks panel, daily notes and templates, and math and Mermaid diagrams in the Markdown preview.</li>
+  <li><strong>Files.</strong> Password-protected files, a native print dialog and Export to PDF, and files opened and saved over SFTP/SSH.</li>
+</ul>
+<p>v0.6.0 also turns Folder as Workspace into a VS Code-style Explorer with Open Editors, Outline and Timeline, and the terminal asks which shell to open. What NotepadEX still lacks is listed on the <a href="/compare/">comparison page</a>: hosted AI models, SSH projects and containers, real-time collaboration, and the note apps' graph view, tags and canvases.</p>
+<h2 class="heading">Also new</h2>
+<ul>
+  <li>Menus and context menus that are taller than the screen now scroll.</li>
+  <li>Toolbar and tab icons are drawn sharp at any display scaling, and more of the interface is translated.</li>
+  <li>The <a href="https://github.com/iairu/notepadex/blob/main/LICENSE">licence</a> now carries the terms of both projects NotepadEX derives from, Notepad++ and Zed. NotepadEX as a whole is GPL-3.0-or-later.</li>
+</ul>
