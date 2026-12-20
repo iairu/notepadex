@@ -261,6 +261,8 @@ pub struct App {
     pub compares: std::collections::HashMap<u64, crate::compare::Compare>,
     /// The image viewer (crate::image_view).
     pub images: crate::image_view::Images,
+    /// Text from pictures (crate::ocr).
+    pub ocr: crate::ocr::Ocr,
     /// Canvas boards, `.canvas` files (crate::canvas).
     pub canvas: crate::canvas::Boards,
     /// The PDF viewer (crate::pdf_view).
@@ -679,7 +681,7 @@ pub fn palette_extras() -> Vec<crate::palette::Entry> {
             action: Action::Command(id),
         });
     }
-    for (label, id) in crate::image_view::palette_entries() {
+    for (label, id) in crate::image_view::palette_entries().chain(crate::ocr::palette_entries()) {
         out.push(Entry {
             label,
             action: Action::Command(id),
@@ -1097,6 +1099,7 @@ impl App {
             chords: Default::default(),
             compares: Default::default(),
             images: Default::default(),
+            ocr: Default::default(),
             canvas: Default::default(),
             pdfs: Default::default(),
             tasks: Default::default(),
@@ -2087,6 +2090,19 @@ impl App {
                             // Beyond Notepad++: Zed's inline assistant and
                             // formatters
                             ui.separator();
+                            // the text of a screenshot (crate::ocr)
+                            let ocr = crate::ocr::CMD_OCR_PASTE;
+                            let mut button = egui::Button::new(crate::ocr::PASTE_TITLE);
+                            if let Some(s) = self.shortcut_text.get(&ocr) {
+                                button = button.shortcut_text(s.as_str());
+                            }
+                            if ui
+                                .add(button)
+                                .on_hover_text("Paste the text of the picture on the clipboard")
+                                .clicked()
+                            {
+                                *clicked = Some(ocr);
+                            }
                             let ia = crate::agent::CMD_INLINE_ASSIST;
                             let mut button = egui::Button::new("Inline Assist...");
                             if let Some(s) = self.shortcut_text.get(&ia) {
@@ -4050,6 +4066,7 @@ impl App {
         crate::local_history::show(self, &ctx);
         crate::wiki::frame(self, &ctx);
         crate::live_images::frame(self, &ctx);
+        crate::ocr::frame(self, &ctx);
         crate::encryption::show(self, &ctx);
         #[cfg(not(target_arch = "wasm32"))]
         crate::python_env::frame(self, &ctx);

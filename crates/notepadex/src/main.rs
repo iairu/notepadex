@@ -89,6 +89,7 @@ mod note_meta;
 mod notes;
 mod notes_graph;
 mod npp;
+mod ocr;
 mod os_window;
 mod palette;
 mod panels;
