@@ -252,6 +252,15 @@ impl App {
             crate::file_finder::run(self, ctx, id);
             return;
         }
+        // Plugins > HEX-Editor, and the editing commands in a hex view
+        if crate::hex_view::handles(id) {
+            crate::hex_view::run(self, ctx, id);
+            return;
+        }
+        if let Some(h) = crate::hex_view::translate(self, id) {
+            crate::hex_view::run(self, ctx, h);
+            return;
+        }
         if crate::pdf_view::handles(id) {
             crate::pdf_view::run(self, ctx, id);
             return;
