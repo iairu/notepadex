@@ -50,11 +50,46 @@ Answers stream in. A model that can think shows its thought process, folded, abo
 
 Settings also has the **context window**, the most context an Ollama model is asked for (`num_ctx`, 16,384 tokens by default). A larger window needs more memory.
 
+## External agents: Claude Code, Gemini CLI, Codex
+
+The top of the model list has **External Agents**: programs that speak the [Agent Client Protocol](https://agentclientprotocol.com), as in Zed. Each runs with its own models, sign-in and billing, and works in the first project folder.
+
+| Agent | Command |
+| --- | --- |
+| Claude Code | `npx -y @zed-industries/claude-agent-acp` (needs Node.js) |
+| Gemini CLI | `gemini --acp` (`npm install -g @google/gemini-cli`) |
+| Codex | `npx -y @zed-industries/codex-acp` (needs Node.js) |
+
+**Settings > External agents** adds any other ACP agent by a name and a command line (for example `goose acp` or `opencode-ai acp`). A thread keeps the agent it started with; picking another agent starts a new thread on the next message.
+
+The panel shows the agent's answers, its thought process, its plan (with what is done), and a card for each tool call, with the diff of an edit. When the agent asks permission, its own options are the buttons (**Allow**, **Always Allow**, **Reject**…). The agent reads files through NotepadEX, so it sees the unsaved text of open documents, and the files it writes are updated in their tabs. When the agent asks you to sign in, its sign-in methods are buttons: Claude Code's **Log in with Claude** opens the login in a terminal; press **Retry** when done. **Stop** cancels the turn.
+
+## MCP servers
+
+**Settings > MCP servers** adds Model Context Protocol servers (Zed's context servers) by a name, a command line and, if needed, environment variables, for example `github` with `npx -y @modelcontextprotocol/server-github` and `GITHUB_PERSONAL_ACCESS_TOKEN=…`. Each server runs while it is checked; the list shows how many tools it offers (hover for their names), and **Restart** starts a failed one again.
+
+Their tools join the built-in agent's own, named `mcp__server__tool`. A tool the server marks read-only runs at once; any other asks for **Allow** first, and the Ask profile leaves it out. The servers are also handed to external agents when their sessions start.
+
+## Rules
+
+The built-in agent follows rules in every thread, as in Zed:
+
+- **Project rules**: the first of `.rules`, `.cursorrules`, `.windsurfrules`, `.clinerules`, `.github/copilot-instructions.md`, `AGENT.md`, `AGENTS.md`, `CLAUDE.md` or `GEMINI.md` at the top of each project folder. So the rules written for other agents work here too.
+- **My rules**: `rules.md` in the settings folder, for every project. **Settings > Rules > Edit My Rules** opens it.
+
+The rules in use show under the panel's toolbar; click one to open it. **Settings > Rules** can turn the project's rules files off. External agents read their own rules files (Claude Code its `CLAUDE.md`, Gemini CLI its `GEMINI.md`), so nothing is added for them.
+
+## Checkpoints
+
+Before the agent changes a file or a document, NotepadEX keeps what was there, in a checkpoint of the message that led to the change. Once something has changed, **Restore Checkpoint** shows under that message: it puts every file and document back as it was before the message (files the agent created are removed, deleted ones come back), undoing what the agent did since. For the built-in agent the thread also goes back to that message, with its text in the message box to edit and send again. An external agent keeps its own memory of the conversation, so tell it what was undone.
+
+For external agents, the files of edit, delete and move tool calls are kept before they run, and every file written through NotepadEX.
+
 ## Inline Assist
 
 Select text, or put the caret where new text should go, then press **Ctrl+Shift+I** (or **Edit > Inline Assist...**). Type what you want and press Enter. The model gets the document around the selection with Zed's prompt, and its rewrite shows as a diff. **Accept** (Ctrl+Enter) replaces the selection as one undo step, **Reject** (Esc) leaves it, and **Regenerate** asks again. The Shortcut Mapper can give Inline Assist another key; Zed's Ctrl+Enter is Notepad++'s word completion.
 
-The settings are kept in `agent.json` in the NotepadEX settings folder.
+The settings are kept in `agent.json` in the NotepadEX settings folder (`externalAgents`, `contextServers` and `useRules` among them).
 
 ## Completions as you type
 
