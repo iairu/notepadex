@@ -239,7 +239,7 @@ pub fn parse_tasks_json(text: &str, source: &str) -> Result<Vec<TaskDef>, String
 }
 
 /// VS Code's variables in Zed's terms (as Zed converts `.vscode/tasks.json`).
-fn from_vscode_vars(s: &str) -> String {
+pub fn from_vscode_vars(s: &str) -> String {
     const MAP: &[(&str, &str)] = &[
         ("${workspaceFolder}", "${ZED_WORKTREE_ROOT}"),
         ("${workspaceRoot}", "${ZED_WORKTREE_ROOT}"),
