@@ -160,7 +160,7 @@ pub enum Update {
     Watches(Vec<Watch>),
     /// The adapter asks for another session (`startDebugging`, as
     /// js-debug does for each process it debugs): start it beside this one.
-    Child(SessionStart),
+    Child(Box<SessionStart>),
     /// The session ended, with why if it failed.
     Ended(Option<String>),
 }
@@ -884,14 +884,14 @@ fn run(
                             // a server: the child connects to the running one
                             adapter.program = None;
                         }
-                        send(Update::Child(SessionStart {
+                        send(Update::Child(Box::new(SessionStart {
                             adapter_id: start.adapter_id.clone(),
                             adapter,
                             request: args["request"].as_str().unwrap_or("launch").to_string(),
                             configuration: args["configuration"].clone(),
                             breakpoints: breakpoints.clone(),
                             watches: watch_list.clone(),
-                        }));
+                        })));
                         Ok(json!({}))
                     }
                     _ => Err(format!("{command} is not supported")),
