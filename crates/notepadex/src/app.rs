@@ -3935,6 +3935,7 @@ impl App {
         crate::cmdline::frame(self, &ctx);
         crate::local_history::show(self, &ctx);
         crate::wiki::frame(self, &ctx);
+        crate::live_images::frame(self, &ctx);
         crate::encryption::show(self, &ctx);
         crate::lsp::frame(self, &ctx);
         crate::edit_ops::frame(self, &ctx);
