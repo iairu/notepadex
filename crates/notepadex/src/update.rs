@@ -163,6 +163,44 @@ pub fn frame(app: &mut App, ctx: &egui::Context) {
     proxy_dialog(app, ctx);
 }
 
+/// Preferences > MISC. > Auto-updater: "Enable on NotepadEX exit". As
+/// Notepad++ starts its updater when it quits: once the last window has
+/// closed, the latest release is looked up (for a few seconds at most), and
+/// a newer one is offered in a message box of the system; Yes opens its
+/// download page.
+#[cfg(not(target_arch = "wasm32"))]
+pub fn on_exit(app: &App) {
+    let page = app.dialogs.preference_page("MISC.");
+    if crate::prefs::choice(page, "IDC_COMBO_AUTOUPDATE") != 2 {
+        return;
+    }
+    if crate::platform::other_windows_running(app) {
+        return;
+    }
+    let (send, receive) = std::sync::mpsc::channel();
+    let proxy = proxy();
+    std::thread::spawn(move || {
+        let _ = send.send(fetch_latest(&proxy));
+    });
+    let Ok(Ok((tag, url))) = receive.recv_timeout(std::time::Duration::from_secs(5)) else {
+        return;
+    };
+    let current = env!("CARGO_PKG_VERSION");
+    if !newer(&tag, current) {
+        return;
+    }
+    let answer = rfd::MessageDialog::new()
+        .set_title("Update NotepadEX")
+        .set_description(format!(
+            "A new version is available: {tag} (this is v{current}).\nDo you want to open its download page?"
+        ))
+        .set_buttons(rfd::MessageButtons::YesNo)
+        .show();
+    if answer == rfd::MessageDialogResult::Yes {
+        let _ = webbrowser::open(&url);
+    }
+}
+
 /// ? > Set Updater Proxy...
 pub fn open_proxy_dialog(app: &mut App) {
     let p = proxy();

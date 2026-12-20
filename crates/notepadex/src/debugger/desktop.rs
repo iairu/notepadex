@@ -2,6 +2,7 @@
 //! the Debugger and Watch panels, the Edit Breakpoint dialog and the
 //! `debug.json` scenarios.
 
+use super::dap_ext::{self, Build};
 use super::*;
 use crate::ext_host;
 use egui::RichText;
@@ -19,6 +20,11 @@ use std::sync::mpsc::{channel, Receiver, Sender};
 
 enum Job {
     Config(Result<String, String>),
+    /// What a session waits on before it starts (its build task).
+    Busy(String),
+    /// Scenarios the extensions' debug locators made of the project's
+    /// tasks.
+    Located(Vec<Scenario>),
     /// A session started (its name), or why not.
     Started(String, Result<Session, String>),
 }
@@ -81,6 +87,9 @@ pub struct Scenario {
     pub config: Value,
     /// The file it is from.
     pub source: String,
+    /// A task to run first; a debug locator may find what to launch in
+    /// what it built.
+    pub build: Option<Build>,
 }
 
 /// The Edit Breakpoint dialog.
@@ -103,6 +112,8 @@ pub struct State {
     scenario: Option<usize>,
     scenarios: Vec<Scenario>,
     scenario_errors: Vec<String>,
+    /// The JSON schema of an adapter's settings, as last read.
+    schema: Option<(String, Option<std::sync::Arc<Value>>)>,
     tx: Sender<Job>,
     rx: Receiver<Job>,
     busy: Option<String>,
@@ -126,6 +137,7 @@ impl Default for State {
             scenario: None,
             scenarios: Vec::new(),
             scenario_errors: Vec::new(),
+            schema: None,
             tx,
             rx,
             busy: None,
@@ -287,6 +299,52 @@ fn chosen(app: &App) -> Option<(String, ExtensionInfo)> {
         .map(|(a, _, i)| (a, i))
 }
 
+/// The debug locators of the enabled extensions with Wasm code.
+fn locators(app: &App) -> Vec<(String, ExtensionInfo)> {
+    app.extensions
+        .store
+        .extensions
+        .iter()
+        .filter(|e| e.enabled && e.manifest.has_wasm)
+        .flat_map(|e| {
+            let info = ext_host::info(e);
+            e.manifest
+                .debug_locators
+                .iter()
+                .map(move |l| (l.clone(), info.clone()))
+        })
+        .collect()
+}
+
+/// The JSON schema of the settings of the adapter shown (read once).
+fn schema(app: &mut App) -> Option<std::sync::Arc<Value>> {
+    let adapter = app
+        .debugger
+        .state
+        .adapter
+        .clone()
+        .or_else(|| adapters(app).first().map(|(a, _, _)| a.clone()))?;
+    if let Some((a, s)) = &app.debugger.state.schema {
+        if *a == adapter {
+            return s.clone();
+        }
+    }
+    let read = app
+        .extensions
+        .store
+        .extensions
+        .iter()
+        .filter(|e| e.enabled)
+        .find_map(|e| {
+            let rel = e.manifest.debug_adapter_schemas.get(&adapter)?;
+            let text = std::fs::read_to_string(e.dir.join(rel)).ok()?;
+            serde_json::from_str::<Value>(&jsonc(&text)).ok()
+        })
+        .map(std::sync::Arc::new);
+    app.debugger.state.schema = Some((adapter, read.clone()));
+    read
+}
+
 // ---- scenarios -------------------------------------------------------------
 
 /// JSON with comments and trailing commas made plain (twice: a trailing
@@ -306,13 +364,17 @@ pub fn parse_debug_json(text: &str, source: &str) -> Result<Vec<Scenario>, Strin
             let mut config = s.as_object()?.clone();
             let label = config.remove("label")?.as_str()?.to_string();
             let adapter = config.remove("adapter")?.as_str()?.to_string();
-            config.remove("build");
+            let build = config
+                .remove("build")
+                .as_ref()
+                .and_then(dap_ext::parse_build);
             config.remove("tcp_connection");
             Some(Scenario {
                 label,
                 adapter,
                 config: Value::Object(config),
                 source: source.to_string(),
+                build,
             })
         })
         .collect())
@@ -356,12 +418,11 @@ pub fn parse_launch_json(text: &str, source: &str) -> Result<Vec<Scenario>, Stri
             let mut config = c.as_object()?.clone();
             let label = config.remove("name")?.as_str()?.to_string();
             let adapter = adapter_of_vscode_type(config.remove("type")?.as_str()?);
-            for k in [
-                "presentation",
-                "preLaunchTask",
-                "postDebugTask",
-                "internalConsoleOptions",
-            ] {
+            // the task to run first, by its label (as Zed converts it)
+            let build = config
+                .remove("preLaunchTask")
+                .and_then(|t| t.as_str().map(|t| Build::Task(t.to_string())));
+            for k in ["presentation", "postDebugTask", "internalConsoleOptions"] {
                 config.remove(k);
             }
             let mut config = Value::Object(config);
@@ -371,6 +432,7 @@ pub fn parse_launch_json(text: &str, source: &str) -> Result<Vec<Scenario>, Stri
                 adapter,
                 config,
                 source: source.to_string(),
+                build,
             })
         })
         .collect())
@@ -421,6 +483,63 @@ fn load_scenarios(app: &mut App) {
     state.scenario = keep.and_then(|l| list.iter().position(|s| s.label == l));
     state.scenarios = list;
     state.scenario_errors = errors;
+}
+
+/// Asks the extensions' debug locators which of the project's tasks they
+/// can debug, as zedex's new session list offers them ("debug: cargo
+/// test"). They join the scenarios when they answer.
+fn locate_scenarios(app: &mut App, ctx: &egui::Context) {
+    let locators = locators(app);
+    let Some((adapter, _)) = chosen(app) else {
+        return;
+    };
+    if locators.is_empty() || app.tabs.is_empty() {
+        return;
+    }
+    let (tasks, _) = crate::tasks::offered(app, app.active);
+    let tasks: Vec<_> = tasks.iter().take(30).map(dap_ext::template).collect();
+    if tasks.is_empty() {
+        return;
+    }
+    let tx = app.debugger.state.tx.clone();
+    let ctx = ctx.clone();
+    std::thread::spawn(move || {
+        let mut found = Vec::new();
+        for (locator, info) in locators {
+            let Ok(ext) = ext_host::load(&info) else {
+                continue;
+            };
+            for t in &tasks {
+                let Ok(Some(s)) =
+                    ext.dap_locator_create_scenario(&locator, t.clone(), &t.label, &adapter)
+                else {
+                    continue;
+                };
+                let config = serde_json::from_str::<Value>(&s.config)
+                    .ok()
+                    .filter(Value::is_object)
+                    .unwrap_or_else(|| Value::Object(Default::default()));
+                let build = s.build.map(|b| match b {
+                    nex_ext_host::BuildTaskDefinition::ByName(n) => Build::Task(n),
+                    nex_ext_host::BuildTaskDefinition::Template(p) => Build::Template {
+                        task: dap_ext::task_def(&p.template),
+                        locator: p.locator_name.or_else(|| Some(locator.clone())),
+                    },
+                });
+                found.push(Scenario {
+                    label: s.label,
+                    adapter: s.adapter,
+                    config,
+                    source: format!("{} (debug locator {locator})", info.name),
+                    build,
+                });
+            }
+        }
+        if !found.is_empty() {
+            let _ = tx.send(Job::Located(found));
+            ctx.request_repaint();
+        }
+    });
 }
 
 fn choose_scenario(app: &mut App, index: Option<usize>) {
@@ -556,6 +675,43 @@ fn start(app: &mut App, ctx: &egui::Context) {
     let vars = crate::tasks::context(app, app.active);
     substitute(&mut config, &vars);
     let config = config.to_string();
+    // the scenario's build task, filled in
+    let build = {
+        let state = &app.debugger.state;
+        state
+            .scenario
+            .and_then(|i| state.scenarios.get(i))
+            .and_then(|s| s.build.clone())
+    };
+    let build = match build {
+        None => None,
+        Some(Build::Task(label)) => {
+            let (tasks, _) = crate::tasks::offered(app, app.active);
+            match tasks.into_iter().find(|t| t.label == label) {
+                Some(t) => Some((t, None)),
+                None => {
+                    let state = &mut app.debugger.state;
+                    state.window_open = true;
+                    state.status =
+                        format!("The build task \"{label}\" is not one of the project's tasks.");
+                    return;
+                }
+            }
+        }
+        Some(Build::Template { task, locator }) => match crate::tasks::resolve(&task, &vars) {
+            Some(t) => Some((t, locator)),
+            None => {
+                let state = &mut app.debugger.state;
+                state.window_open = true;
+                state.status = format!(
+                    "The build task \"{}\" names a variable that has no value here.",
+                    task.label
+                );
+                return;
+            }
+        },
+    };
+    let locators = locators(app);
     let root = root(app).unwrap_or_else(|| PathBuf::from("."));
     let breakpoints: BTreeMap<PathBuf, Vec<SourceBreakpoint>> = app
         .debugger
@@ -594,6 +750,30 @@ fn start(app: &mut App, ctx: &egui::Context) {
     std::thread::spawn(move || {
         let result = (|| {
             let ext = ext_host::load(&info)?;
+            let mut config = config;
+            if let Some((task, locator)) = &build {
+                let _ = tx.send(Job::Busy(format!("Building: {}...", task.label)));
+                ctx.request_repaint();
+                dap_ext::run_build(task)?;
+                if let Some(request) = locate(&locators, locator.as_deref(), task, &adapter) {
+                    // the adapter's configuration for what was built, the
+                    // scenario's own settings over it (as zedex does)
+                    let own: Value = serde_json::from_str(&config).unwrap_or(Value::Null);
+                    let mut base = ext
+                        .dap_config_to_scenario(DebugConfig {
+                            label: task.label.clone(),
+                            adapter: adapter.clone(),
+                            request: request.clone(),
+                            stop_on_entry: None,
+                        })
+                        .ok()
+                        .and_then(|s| serde_json::from_str::<Value>(&s.config).ok())
+                        .filter(Value::is_object)
+                        .unwrap_or_else(|| dap_ext::request_settings(&request));
+                    dap_ext::merge(own, &mut base);
+                    config = base.to_string();
+                }
+            }
             let kind = ext
                 .dap_request_kind(&adapter, &config)
                 .unwrap_or(StartDebuggingRequestArgumentsRequest::Launch);
@@ -643,6 +823,38 @@ fn start(app: &mut App, ctx: &egui::Context) {
     });
 }
 
+/// What to launch once build task `task` ran, as a debug locator finds
+/// it: `locator` when the scenario names one, else the first locator
+/// that knows the task.
+fn locate(
+    locators: &[(String, ExtensionInfo)],
+    locator: Option<&str>,
+    task: &crate::tasks::Resolved,
+    adapter: &str,
+) -> Option<DebugRequest> {
+    let template = dap_ext::template(task);
+    for (name, info) in locators {
+        if locator.is_some_and(|l| l != name) {
+            continue;
+        }
+        let Ok(ext) = ext_host::load(info) else {
+            continue;
+        };
+        if locator.is_none()
+            && !matches!(
+                ext.dap_locator_create_scenario(name, template.clone(), &task.label, adapter),
+                Ok(Some(_))
+            )
+        {
+            continue;
+        }
+        if let Ok(r) = ext.run_dap_locator(name, template.clone()) {
+            return Some(r);
+        }
+    }
+    None
+}
+
 pub fn command(app: &mut App, ctx: &egui::Context, id: i32) {
     let state = &mut app.debugger.state;
     let live = state.run().is_some_and(|r| !r.ended);
@@ -650,6 +862,7 @@ pub fn command(app: &mut App, ctx: &egui::Context, id: i32) {
         CMD_DEBUGGER => {
             state.window_open = true;
             load_scenarios(app);
+            locate_scenarios(app, ctx);
             let state = &mut app.debugger.state;
             if state.config.is_empty() {
                 if state.scenarios.is_empty() {
@@ -726,6 +939,14 @@ fn poll(app: &mut App, ctx: &egui::Context) {
         state.busy = None;
         match job {
             Job::Config(Ok(c)) => state.config = c,
+            Job::Busy(b) => state.busy = Some(b),
+            Job::Located(list) => {
+                for s in list {
+                    if !state.scenarios.iter().any(|h| h.label == s.label) {
+                        state.scenarios.push(s);
+                    }
+                }
+            }
             Job::Config(Err(e)) => state.status = e,
             Job::Started(name, Ok(s)) => {
                 state.runs.push(Run::new(name, s));
@@ -856,10 +1077,73 @@ enum Act {
     EditBreakpoint(PathBuf, usize),
     Scenario(Option<usize>),
     ReloadScenarios,
+    /// A setting of the adapter's schema, added to the configuration.
+    AddSetting(String, Value),
     Select(usize),
     Close(usize),
     Watches(Vec<String>),
     Evaluate(String),
+}
+
+/// The adapter schema's checks of the configuration, and its settings to
+/// add.
+fn schema_ui(ui: &mut egui::Ui, schema: &Value, config: &str, acts: &mut Vec<Act>) {
+    let parsed: Option<Value> = if config.trim().is_empty() {
+        Some(Value::Object(Default::default()))
+    } else {
+        serde_json::from_str(&jsonc(config)).ok()
+    };
+    if let Some(v) = parsed.as_ref().filter(|_| !config.trim().is_empty()) {
+        for p in dap_ext::check(schema, v) {
+            ui.colored_label(egui::Color32::from_rgb(0xC0, 0x80, 0x20), p);
+        }
+    }
+    let Some(parsed) = parsed.filter(Value::is_object) else {
+        return;
+    };
+    ui.horizontal(|ui| {
+        ui.menu_button("Add Setting", |ui| {
+            let settings = dap_ext::settings(schema);
+            let mut any = false;
+            egui::ScrollArea::vertical()
+                .max_height(320.0)
+                .show(ui, |ui| {
+                    for st in settings {
+                        if parsed.get(&st.name).is_some() {
+                            continue;
+                        }
+                        any = true;
+                        let mut tip = st.description.clone();
+                        if !st.types.is_empty() {
+                            if !tip.is_empty() {
+                                tip.push_str("\n\n");
+                            }
+                            tip.push_str(&st.types.join(" or "));
+                        }
+                        let r = ui.button(&st.name);
+                        let r = if tip.is_empty() {
+                            r
+                        } else {
+                            r.on_hover_text(tip)
+                        };
+                        if r.clicked() {
+                            acts.push(Act::AddSetting(st.name, st.default));
+                            ui.close();
+                        }
+                    }
+                });
+            if !any {
+                ui.label(RichText::new("Every setting is in the configuration.").weak());
+            }
+        })
+        .response
+        .on_hover_text("The settings the debug adapter's schema lists");
+        ui.label(
+            RichText::new("Checked against the adapter's schema.")
+                .small()
+                .weak(),
+        );
+    });
 }
 
 fn variable_rows(
@@ -967,6 +1251,7 @@ fn debugger_ui(
     list: &[(String, String, ExtensionInfo)],
     acts: &mut Vec<Act>,
 ) {
+    let schema = schema(app);
     let breakpoints = &app.debugger.breakpoints;
     let watch_open = app.debugger.state.watch_open;
     let state = &mut app.debugger.state;
@@ -1063,6 +1348,9 @@ fn debugger_ui(
                         state.scenario = None;
                     }
                 });
+            if let Some(schema) = schema.as_deref() {
+                schema_ui(ui, schema, &state.config, acts);
+            }
         });
     // the controls
     ui.horizontal_wrapped(|ui| {
@@ -1444,7 +1732,24 @@ fn apply(app: &mut App, ctx: &egui::Context, acts: Vec<Act>) {
             Act::SetBreakpoint(p, l, b) => set_breakpoint(app, &p, l, Some(b)),
             Act::EditBreakpoint(p, l) => edit_breakpoint(app, &p, l, false),
             Act::Scenario(i) => choose_scenario(app, i),
-            Act::ReloadScenarios => load_scenarios(app),
+            Act::AddSetting(name, value) => {
+                let state = &mut app.debugger.state;
+                let config = if state.config.trim().is_empty() {
+                    Value::Object(Default::default())
+                } else {
+                    match serde_json::from_str(&jsonc(&state.config)) {
+                        Ok(v) => v,
+                        Err(_) => continue,
+                    }
+                };
+                let config = dap_ext::add_setting(&config, &name, value);
+                state.config = serde_json::to_string_pretty(&config).unwrap_or_default();
+                state.scenario = None;
+            }
+            Act::ReloadScenarios => {
+                load_scenarios(app);
+                locate_scenarios(app, ctx);
+            }
             Act::Select(i) => {
                 state.active = i;
                 app.debugger.current = state.run().and_then(|r| r.at.clone());
@@ -1499,6 +1804,9 @@ mod tests {
         assert_eq!(s.config["program"], "$ZED_WORKTREE_ROOT/main.py");
         assert_eq!(s.config["args"][0], "-v");
         assert!(s.config.get("build").is_none() && s.config.get("label").is_none());
+        assert!(
+            matches!(&s.build, Some(Build::Template { task, locator: None }) if task.command == "make")
+        );
         assert!(parse_debug_json("{}", "x").is_err());
     }
 
@@ -1524,6 +1832,8 @@ mod tests {
         assert_eq!(list[0].config["program"], "${ZED_FILE}");
         assert_eq!(list[0].config["cwd"], "${ZED_WORKTREE_ROOT}");
         assert!(list[0].config.get("preLaunchTask").is_none());
+        assert_eq!(list[0].build, Some(Build::Task("build".into())));
+        assert_eq!(list[1].build, None);
         assert_eq!(list[1].adapter, "JavaScript");
         assert_eq!(list[1].config["port"], 9229);
     }

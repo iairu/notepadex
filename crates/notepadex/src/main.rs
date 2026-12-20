@@ -14,6 +14,7 @@ mod ai_complete;
 mod app;
 mod autocomplete;
 mod bidi;
+mod boost_regex;
 mod brackets;
 mod breadcrumbs;
 mod bundled_plugins;
@@ -41,6 +42,8 @@ mod encryption;
 mod explorer;
 #[cfg(not(target_arch = "wasm32"))]
 mod ext_host;
+#[cfg(not(target_arch = "wasm32"))]
+mod ext_labels;
 mod ext_tools;
 mod extensions;
 mod file_finder;
@@ -61,6 +64,7 @@ mod function_list;
 mod git;
 mod hash;
 mod helix;
+mod hex_view;
 mod image_view;
 mod integrations;
 mod keymap;
@@ -244,6 +248,10 @@ fn main() -> eframe::Result {
 fn main() {
     use wasm_bindgen::JsCast as _;
 
+    // ANSI files are read in the code page of the browser's language
+    if let Some(lang) = web_sys::window().and_then(|w| w.navigator().language()) {
+        nex_core::set_system_locale(&lang);
+    }
     wasm_bindgen_futures::spawn_local(async {
         let canvas = web_sys::window()
             .and_then(|w| w.document())

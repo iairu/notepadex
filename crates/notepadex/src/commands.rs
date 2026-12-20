@@ -252,6 +252,15 @@ impl App {
             crate::file_finder::run(self, ctx, id);
             return;
         }
+        // Plugins > HEX-Editor, and the editing commands in a hex view
+        if crate::hex_view::handles(id) {
+            crate::hex_view::run(self, ctx, id);
+            return;
+        }
+        if let Some(h) = crate::hex_view::translate(self, id) {
+            crate::hex_view::run(self, ctx, h);
+            return;
+        }
         if crate::pdf_view::handles(id) {
             crate::pdf_view::run(self, ctx, id);
             return;
@@ -688,8 +697,12 @@ impl App {
             IDM_VIEW_NPC => self.settings.show_npc = !self.settings.show_npc,
             IDM_VIEW_NPC_CCUNIEOL => self.settings.show_cc = !self.settings.show_cc,
             IDM_EDIT_RTL | IDM_EDIT_LTR => {
-                let tab = self.tab();
-                tab.view.rtl = id == IDM_EDIT_RTL;
+                let rtl = id == IDM_EDIT_RTL;
+                // already in that direction: a beep, as in Notepad++
+                if self.tab().view.rtl == rtl {
+                    crate::prefs::beep(self);
+                }
+                self.tab().view.rtl = rtl;
                 edited = false;
             }
             IDM_VIEW_INDENT_GUIDE => self.settings.indent_guides = !self.settings.indent_guides,

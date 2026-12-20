@@ -5,9 +5,15 @@
 //! (the edge lights up while it is over it), dropped anywhere else it
 //! floats where it was dropped. The ▾ button of the caption does the same
 //! from a menu.
+//!
+//! A side dock holds two halves: dropped on the far half of a dock (or
+//! with ▾ > Side by Side), a panel sits beside the panels already there
+//! instead of behind them as a tab. In the left and right docks the halves
+//! stack one above the other, in the top and bottom docks they stand next
+//! to each other; the bar between them resizes them.
 
 use egui::{pos2, vec2, Align2, Color32, FontId, Rect, Sense, Stroke, Ui};
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Place {
@@ -82,6 +88,24 @@ pub struct Docking {
     /// The pane just docked by dropping or the menu: it becomes the one
     /// shown in its dock.
     pub docked: Option<(String, Place)>,
+    /// The panes in the second half of their dock.
+    second: HashSet<String>,
+    /// The share of each side dock its first half takes (0: unset, half).
+    ratios: [f32; 4],
+    /// The panes that can sit in a half of a dock (the panels).
+    halves: HashSet<String>,
+    /// Where each side dock of the panels was drawn this frame: dropped
+    /// on one, a pane joins it.
+    pub bodies: [Option<Rect>; 4],
+}
+
+/// Where a dragged pane would go if dropped now.
+#[derive(Debug, Clone, Copy, PartialEq)]
+enum Target {
+    /// Docked on a side, in the first half.
+    Edge(Place),
+    /// In a half of a side dock: the second one when `true`.
+    Half(Place, bool),
 }
 
 /// What a pane's caption asked for.
@@ -102,9 +126,39 @@ impl Docking {
     }
 
     pub fn set_place(&mut self, key: &str, place: Place) {
+        self.set_half(key, place, false);
+    }
+
+    /// Docks pane `key` on `place`, in its second half when `second`.
+    pub fn set_half(&mut self, key: &str, place: Place, second: bool) {
         self.places.insert(key.to_string(), place);
+        if second && place != Place::Float {
+            self.second.insert(key.to_string());
+        } else {
+            self.second.remove(key);
+        }
         self.moved = true;
         self.docked = Some((key.to_string(), place));
+    }
+
+    /// Whether pane `key` is in the second half of its dock.
+    pub fn is_second(&self, key: &str) -> bool {
+        self.second.contains(key)
+    }
+
+    /// The share of side dock `side` its first half takes.
+    pub fn ratio(&self, side: Place) -> f32 {
+        match self.ratios.get(side.index()) {
+            Some(r) if *r > 0.0 => *r,
+            _ => 0.5,
+        }
+    }
+
+    pub fn set_ratio(&mut self, side: Place, ratio: f32) {
+        if let Some(r) = self.ratios.get_mut(side.index()) {
+            *r = ratio.clamp(0.1, 0.9);
+            self.moved = true;
+        }
     }
 
     /// The panes moved, for config.xml: `key=place[@x,y,w,h];...`.
@@ -115,6 +169,9 @@ impl Docking {
             .map(|k| {
                 let place = self.places.get(k).copied().unwrap_or(Place::Float);
                 let mut v = format!("{k}={}", place.name());
+                if self.second.contains(k.as_str()) {
+                    v.push_str("/2");
+                }
                 if let Some(r) = self.floats.get(k) {
                     v.push_str(&format!(
                         "@{},{},{},{}",
@@ -126,6 +183,10 @@ impl Docking {
                 }
                 v
             })
+            .chain(Place::SIDES.into_iter().filter_map(|side| {
+                let r = self.ratios[side.index()];
+                (r > 0.0).then(|| format!("~{}={:.3}", side.name(), r))
+            }))
             .collect::<Vec<_>>()
             .join(";")
     }
@@ -135,9 +196,23 @@ impl Docking {
             let Some((key, rest)) = item.split_once('=') else {
                 continue;
             };
+            // the share of a side dock's first half: `~left=0.4`
+            if let Some(side) = key.strip_prefix('~').and_then(Place::from_name) {
+                if let (Ok(r), true) = (rest.parse::<f32>(), side != Place::Float) {
+                    self.ratios[side.index()] = r.clamp(0.1, 0.9);
+                }
+                continue;
+            }
             let (place, rect) = rest.split_once('@').unwrap_or((rest, ""));
+            let (place, second) = match place.strip_suffix("/2") {
+                Some(p) => (p, true),
+                None => (place, false),
+            };
             if let Some(p) = Place::from_name(place) {
                 self.places.insert(key.to_string(), p);
+                if second && p != Place::Float {
+                    self.second.insert(key.to_string());
+                }
             }
             let n: Vec<f32> = rect.split(',').filter_map(|v| v.parse().ok()).collect();
             if let [x, y, w, h] = n[..] {
@@ -159,6 +234,23 @@ impl Docking {
         place: Place,
         t: &crate::theme::Theme,
     ) -> Caption {
+        self.caption_in(ui, key, title, place, None, t)
+    }
+
+    /// The caption of a pane that can sit in a half of its dock: `second`
+    /// tells which half it is in, and its menu moves it to the other.
+    pub fn caption_in(
+        &mut self,
+        ui: &mut Ui,
+        key: &str,
+        title: &str,
+        place: Place,
+        second: Option<bool>,
+        t: &crate::theme::Theme,
+    ) -> Caption {
+        if second.is_some() {
+            self.halves.insert(key.to_string());
+        }
         let (bar, _) = ui.allocate_exact_size(vec2(ui.available_width(), 22.0), Sense::hover());
         let ctx = ui.ctx().clone();
         let grab = ui.interact(
@@ -227,6 +319,23 @@ impl Docking {
                             );
                         }
                         self.set_place(key, p);
+                        ui.close();
+                    }
+                }
+                // the other half of the dock: beside the panels there
+                if let (Some(second), true) = (second, place != Place::Float) {
+                    ui.separator();
+                    let label = if second {
+                        "✔ Side by Side"
+                    } else {
+                        "Side by Side"
+                    };
+                    if ui
+                        .button(label)
+                        .on_hover_text("Show this panel beside the others in its dock")
+                        .clicked()
+                    {
+                        self.set_half(key, place, !second);
                         ui.close();
                     }
                 }
@@ -325,11 +434,25 @@ impl Docking {
         if self.places.get(&key) != Some(&Place::Float) {
             self.places.insert(key.clone(), Place::Float);
         }
-        let target = drop_target(ctx.content_rect(), p);
+        let screen = ctx.content_rect();
+        let target = drop_target(screen, p).map(Target::Edge).or_else(|| {
+            self.halves
+                .contains(&key)
+                .then(|| half_target(&self.bodies, p))
+                .flatten()
+        });
+        let shade = target.map(|target| match target {
+            Target::Edge(side) => edge_rect(screen, side),
+            Target::Half(side, second) => {
+                let body = self.bodies[side.index()].unwrap_or(Rect::NOTHING);
+                half_rect(body, side, second)
+            }
+        });
+        // drawn again next frame, without the pane being dragged
+        self.bodies = [None; 4];
         if down {
-            // the edge it would dock on
-            if let Some(side) = target {
-                let r = edge_rect(ctx.content_rect(), side);
+            // where it would dock
+            if let Some(r) = shade {
                 let painter = ctx.layer_painter(egui::LayerId::new(
                     egui::Order::Tooltip,
                     egui::Id::unique("dock_target"),
@@ -340,8 +463,11 @@ impl Docking {
             ctx.set_cursor_icon(egui::CursorIcon::Grabbing);
             ctx.request_repaint();
         } else {
-            if let Some(side) = target {
-                self.set_place(&key, side);
+            if let Some(target) = target {
+                match target {
+                    Target::Edge(side) => self.set_place(&key, side),
+                    Target::Half(side, second) => self.set_half(&key, side, second),
+                }
                 // unpinned again later, it starts in the middle
                 self.floats.remove(&key);
             }
@@ -427,6 +553,51 @@ pub fn drop_target(screen: Rect, p: egui::Pos2) -> Option<Place> {
     }
 }
 
+/// The half of a side dock a pane dropped at `p` joins: the first or the
+/// second, by which one `p` is in (along the dock's length).
+fn half_target(bodies: &[Option<Rect>; 4], p: egui::Pos2) -> Option<Target> {
+    Place::SIDES.into_iter().find_map(|side| {
+        let body = bodies[side.index()]?;
+        if !body.contains(p) {
+            return None;
+        }
+        let second = if matches!(side, Place::Left | Place::Right) {
+            p.y > body.center().y
+        } else {
+            p.x > body.center().x
+        };
+        Some(Target::Half(side, second))
+    })
+}
+
+/// The half `second` of side dock `body`, along its length.
+pub fn half_rect(body: Rect, side: Place, second: bool) -> Rect {
+    let (a, b) = split_rect(body, side, 0.5);
+    if second {
+        b
+    } else {
+        a
+    }
+}
+
+/// Side dock `body` cut in two along its length, the first half taking
+/// `ratio` of it.
+pub fn split_rect(body: Rect, side: Place, ratio: f32) -> (Rect, Rect) {
+    if matches!(side, Place::Left | Place::Right) {
+        let y = body.top() + body.height() * ratio;
+        (
+            Rect::from_min_max(body.min, pos2(body.right(), y)),
+            Rect::from_min_max(pos2(body.left(), y), body.max),
+        )
+    } else {
+        let x = body.left() + body.width() * ratio;
+        (
+            Rect::from_min_max(body.min, pos2(x, body.bottom())),
+            Rect::from_min_max(pos2(x, body.top()), body.max),
+        )
+    }
+}
+
 /// Where a pane dropped on `side` would go, shown while dragging.
 fn edge_rect(screen: Rect, side: Place) -> Rect {
     let top = screen.top() + 86.0;
@@ -459,6 +630,49 @@ mod tests {
         assert_eq!(e.place("git", Place::Left), Place::Float);
         assert_eq!(e.floats["git"].min, pos2(10.0, 20.0));
         assert_eq!(e.place("other", Place::Top), Place::Top);
+    }
+
+    #[test]
+    fn keeps_halves() {
+        let mut d = Docking::default();
+        d.set_half("git", Place::Left, true);
+        d.set_place("documentlist", Place::Left);
+        d.set_ratio(Place::Left, 0.3);
+        let v = d.value();
+        assert!(v.contains("git=left/2"), "{v}");
+        let mut e = Docking::default();
+        e.restore(&v);
+        assert!(e.is_second("git"));
+        assert!(!e.is_second("documentlist"));
+        assert_eq!(e.place("git", Place::Right), Place::Left);
+        assert!((e.ratio(Place::Left) - 0.3).abs() < 1e-3);
+        assert_eq!(e.ratio(Place::Right), 0.5);
+        // docked again on an edge, it is in the first half
+        e.set_place("git", Place::Right);
+        assert!(!e.is_second("git"));
+    }
+
+    #[test]
+    fn halves() {
+        let mut bodies = [None; 4];
+        bodies[0] = Some(Rect::from_min_size(pos2(0.0, 100.0), vec2(250.0, 600.0)));
+        bodies[3] = Some(Rect::from_min_size(pos2(250.0, 500.0), vec2(750.0, 200.0)));
+        assert_eq!(
+            half_target(&bodies, pos2(150.0, 200.0)),
+            Some(Target::Half(Place::Left, false))
+        );
+        assert_eq!(
+            half_target(&bodies, pos2(150.0, 600.0)),
+            Some(Target::Half(Place::Left, true))
+        );
+        assert_eq!(
+            half_target(&bodies, pos2(900.0, 600.0)),
+            Some(Target::Half(Place::Bottom, true))
+        );
+        assert_eq!(half_target(&bodies, pos2(500.0, 300.0)), None);
+        let (a, b) = split_rect(bodies[3].unwrap(), Place::Bottom, 0.25);
+        assert_eq!(a.width(), 187.5);
+        assert_eq!(b.left(), a.right());
     }
 
     #[test]
