@@ -1920,6 +1920,9 @@ fn panel_acts(
     act: PanelActs,
 ) {
     let (ctx, root) = (ctx.clone(), root.to_path_buf());
+    // the web app runs no git commands
+    #[cfg(target_arch = "wasm32")]
+    let _ = &root;
     if let Some(text) = act.copy {
         ctx.copy_text(text);
         app.notify(&ctx, "Git: copied");
