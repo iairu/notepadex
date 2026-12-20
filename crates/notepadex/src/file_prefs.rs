@@ -11,6 +11,7 @@
 use crate::app::App;
 use crate::dialog::{DialogEvents, DialogState};
 use crate::resources::cmd;
+use crate::scroll_menu::UiExt as _;
 use egui::Ui;
 use nex_core::{Encoding, Eol, Language};
 use std::collections::{HashMap, HashSet};
@@ -593,7 +594,7 @@ pub fn recent_menu(app: &App, ui: &mut Ui, clicked: &mut Option<i32>) {
         }
     };
     if page(app, RECENT_FILES).checked("IDC_CHECK_INSUBMENU") {
-        ui.menu_button("Recent Files", |ui| entries(ui, clicked));
+        ui.scroll_menu_button("Recent Files", |ui| entries(ui, clicked));
     } else {
         entries(ui, clicked);
     }

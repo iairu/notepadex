@@ -10,6 +10,7 @@
 //! of their own.
 
 use crate::app::App;
+use crate::scroll_menu::UiExt as _;
 
 pub const CMD_WINDOW_WIDTH: i32 = 907_300;
 /// The fixed columns: `CMD_COLUMN + i` is `COLUMNS[i]`.
@@ -80,7 +81,7 @@ pub fn palette_entries() -> impl Iterator<Item = (String, i32)> {
 
 /// View > Word Wrap Column, under View > Word wrap.
 pub fn menu(app: &App, ui: &mut egui::Ui, clicked: &mut Option<i32>) {
-    ui.menu_button("Word Wrap Column", |ui| {
+    ui.scroll_menu_button("Word Wrap Column", |ui| {
         let item = |ui: &mut egui::Ui, label: String, id: i32, clicked: &mut Option<i32>| {
             let label = if checked(app, id) {
                 format!("✔ {label}")

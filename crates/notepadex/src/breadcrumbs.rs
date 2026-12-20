@@ -11,6 +11,7 @@
 //! palette's `@` use the same outline.
 
 use crate::app::App;
+use crate::scroll_menu::ResponseExt as _;
 use egui::{Color32, Rect, Sense, Ui};
 
 pub const CMD_BREADCRUMBS: i32 = 900_600;
@@ -307,7 +308,7 @@ pub fn bar(app: &mut App, ui: &mut Ui, index: usize) {
     if resp.clicked() {
         click = Some(Click::Outline);
     }
-    resp.context_menu(|ui| {
+    resp.scroll_context_menu(|ui| {
         if let Some(p) = &full_path {
             if ui.button("Copy Path").clicked() {
                 click = Some(Click::CopyPath(p.clone()));

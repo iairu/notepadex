@@ -4,6 +4,7 @@
 //! variables and output.
 
 use crate::app::App;
+use crate::scroll_menu::UiExt as _;
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::PathBuf;
 
@@ -96,7 +97,7 @@ pub fn toggle_breakpoint(app: &mut App) {
 }
 
 pub fn menu(app: &App, ui: &mut egui::Ui, clicked: &mut Option<i32>) {
-    ui.menu_button(crate::native_lang::ui("Debug").as_ref(), |ui| {
+    ui.scroll_menu_button(crate::native_lang::ui("Debug").as_ref(), |ui| {
         let desktop = !crate::platform::IS_WEB;
         #[cfg(not(target_arch = "wasm32"))]
         let (running, stopped) = desktop::status(app);

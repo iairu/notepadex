@@ -1,5 +1,6 @@
 //! The text editing widget (the role Scintilla plays in Notepad++).
 
+use crate::scroll_menu::ResponseExt as _;
 use crate::wrap::Layout;
 use egui::{
     pos2, vec2, Align2, Color32, Event, EventFilter, FontId, Key, Modifiers, Rect, ScrollArea,
@@ -2267,7 +2268,7 @@ fn show_editor(
                 .and_then(|p| view.spell.word_at(doc, hit(p, doc)));
         }
         let word = view.spell.context.clone();
-        resp.context_menu(|ui| context_menu(ui, word.as_ref()));
+        resp.scroll_context_menu(|ui| context_menu(ui, word.as_ref()));
         if resp.clicked() || resp.drag_started() || resp.long_touched() {
             ui.memory_mut(|m| m.request_focus(id));
         }

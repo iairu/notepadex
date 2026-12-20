@@ -17,6 +17,7 @@
 //! paths; saving one of them writes it back there instead of downloading it.
 
 use crate::app::App;
+use crate::scroll_menu::UiExt as _;
 use std::path::{Path, PathBuf};
 
 pub const CMD_DAILY_NOTE: i32 = 903_700;
@@ -703,7 +704,7 @@ pub fn file_menu(
         }
     };
     let _ = app;
-    ui.menu_button("New from Template", |ui| {
+    ui.scroll_menu_button("New from Template", |ui| {
         let list = templates();
         if list.is_empty() {
             ui.add_enabled(false, egui::Button::new("No templates"));
@@ -724,7 +725,7 @@ pub fn file_menu(
             item(ui, "Open Templates Folder", CMD_TEMPLATES_FOLDER, clicked);
         }
     });
-    ui.menu_button("Daily Notes", |ui| {
+    ui.scroll_menu_button("Daily Notes", |ui| {
         item(ui, "Today's Daily Note", CMD_DAILY_NOTE, clicked);
         item(ui, "Yesterday's Daily Note", CMD_DAILY_YESTERDAY, clicked);
         item(ui, "Tomorrow's Daily Note", CMD_DAILY_TOMORROW, clicked);

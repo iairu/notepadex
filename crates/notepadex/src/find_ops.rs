@@ -7,6 +7,7 @@ use crate::app::App;
 use crate::dialog::{DialogEvents, DialogState};
 use crate::find::{find_chars, replace_in, replacement_at, Query};
 use crate::resources::cmd::*;
+use crate::scroll_menu::ResponseExt as _;
 use crate::search_ops::FIND_MARK_STYLE;
 use egui::{Color32, FontId, Sense, Stroke, Ui};
 #[cfg(not(target_arch = "wasm32"))]
@@ -1689,7 +1690,7 @@ impl App {
             if bg.clicked() {
                 bg.request_focus();
             }
-            bg.context_menu(|ui| cmd = show_finder_menu(ui, finder));
+            bg.scroll_context_menu(|ui| cmd = show_finder_menu(ui, finder));
             let finder = self.find_results.finder_mut(k).expect("a window");
             let font = FontId::monospace(12.0);
             let current = finder.current;
@@ -1992,7 +1993,7 @@ fn row_events(
     if resp.secondary_clicked() {
         *menu_on = Some(row);
     }
-    resp.context_menu(|ui| {
+    resp.scroll_context_menu(|ui| {
         if let Some(c) = show_finder_menu(ui, finder) {
             *cmd = Some(c);
         }

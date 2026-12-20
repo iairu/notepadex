@@ -13,6 +13,7 @@
 use super::msgs::*;
 use super::{NppPlugins, ID_DYNAMIC, ID_DYNAMIC_LAST, ID_FIRST, ID_LAST};
 use crate::app::App;
+use crate::scroll_menu::UiExt as _;
 use std::cell::Cell;
 use std::ffi::c_void;
 use std::path::{Path, PathBuf};
@@ -1731,7 +1732,7 @@ fn menu_items(app: &App, menu: HMENU, ui: &mut egui::Ui, clicked: &mut Option<i3
         };
         let label = nex_rc::strip_mnemonic(&label);
         if !info.hSubMenu.is_null() {
-            ui.menu_button(label, |ui| menu_items(app, info.hSubMenu, ui, clicked));
+            ui.scroll_menu_button(label, |ui| menu_items(app, info.hSubMenu, ui, clicked));
             continue;
         }
         let id = info.wID as i32;

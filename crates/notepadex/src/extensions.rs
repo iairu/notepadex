@@ -7,6 +7,7 @@
 //! Notepad++ ships with (crate::bundled_plugins).
 
 use crate::app::App;
+use crate::scroll_menu::UiExt as _;
 use crate::theme::{Mode, Theme};
 use egui::{Color32, RichText, Ui};
 use nex_ext::{Provides, Store};
@@ -135,7 +136,7 @@ pub fn sync_theme(app: &mut App, ctx: &egui::Context, mode: Mode) {
 
 /// The Extensions menu, after Plugins in the menu bar.
 pub fn menu(app: &App, ui: &mut Ui, clicked: &mut Option<i32>) {
-    ui.menu_button(crate::native_lang::ui("Extensions").as_ref(), |ui| {
+    ui.scroll_menu_button(crate::native_lang::ui("Extensions").as_ref(), |ui| {
         let ext = &app.extensions;
         let mut item = |ui: &mut Ui, id: i32, text: &str, enabled: bool| {
             let label = crate::native_lang::ui(text);
@@ -158,7 +159,7 @@ pub fn menu(app: &App, ui: &mut Ui, clicked: &mut Option<i32>) {
         item(ui, CMD_EXT_CONTEXT_SERVERS, "Context Servers...", desktop);
         crate::debugger::menu(app, ui, clicked);
         ui.separator();
-        ui.menu_button(crate::native_lang::ui("Theme").as_ref(), |ui| {
+        ui.scroll_menu_button(crate::native_lang::ui("Theme").as_ref(), |ui| {
             let current = ext.store.theme().map(|t| t.name.as_str());
             let mark = |on: bool, text: &str| {
                 if on {
@@ -197,7 +198,7 @@ pub fn menu(app: &App, ui: &mut Ui, clicked: &mut Option<i32>) {
                 );
             }
         });
-        ui.menu_button(crate::native_lang::ui("Icon Theme").as_ref(), |ui| {
+        ui.scroll_menu_button(crate::native_lang::ui("Icon Theme").as_ref(), |ui| {
             let current = ext.store.icon_theme().map(|t| t.name.as_str());
             let mark = |on: bool, text: &str| {
                 if on {

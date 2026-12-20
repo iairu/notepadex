@@ -3,6 +3,7 @@
 //! Notepad++ sources.
 
 use crate::resources;
+use crate::scroll_menu::UiExt as _;
 use crate::tables;
 use nex_rc::{strip_mnemonic, MenuItem};
 
@@ -255,7 +256,7 @@ pub fn show(ui: &mut egui::Ui, entries: &[Entry], enabled: &dyn Fn(i32) -> bool)
         } else if !done.contains(&e.folder.as_str()) {
             done.push(e.folder.as_str());
             let folder = strip_mnemonic(&crate::native_lang::popup(&e.folder));
-            ui.menu_button(folder, |ui| {
+            ui.scroll_menu_button(folder, |ui| {
                 for sub in entries.iter().filter(|s| s.folder == e.folder) {
                     item(ui, sub);
                 }

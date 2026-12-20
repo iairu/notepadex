@@ -15,6 +15,7 @@
 #![cfg_attr(target_arch = "wasm32", allow(dead_code))]
 
 use crate::app::App;
+use crate::scroll_menu::ResponseExt as _;
 use serde_json::{json, Value};
 use std::path::{Path, PathBuf};
 
@@ -369,7 +370,7 @@ pub fn show(app: &mut App, ctx: &egui::Context) {
                         if r.double_clicked() {
                             action = Some(("compare", e.clone()));
                         }
-                        r.context_menu(|ui| {
+                        r.scroll_context_menu(|ui| {
                             if ui.button("Compare with Document").clicked() {
                                 action = Some(("compare", e.clone()));
                                 ui.close();

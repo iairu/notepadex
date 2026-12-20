@@ -11,6 +11,7 @@
 //! View > PDF Viewer turns the viewer off altogether.
 
 use crate::app::App;
+use crate::scroll_menu::ResponseExt as _;
 use egui::{pos2, vec2, Color32, Rect, Sense, Stroke, Ui};
 use hayro::hayro_interpret::font::GlyphRun;
 use hayro::hayro_interpret::{
@@ -1338,7 +1339,7 @@ pub fn show(app: &mut App, ui: &mut Ui, index: usize) {
         if resp.hovered() {
             ctx.set_cursor_icon(egui::CursorIcon::Text);
         }
-        resp.context_menu(|ui| {
+        resp.scroll_context_menu(|ui| {
             let has = v.selection.is_some_and(|(a, b)| a != b);
             if ui.add_enabled(has, egui::Button::new("Copy")).clicked() {
                 command = Some(CMD_PDF_COPY);

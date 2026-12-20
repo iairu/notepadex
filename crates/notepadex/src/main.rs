@@ -93,6 +93,7 @@ mod print_ui;
 mod print_win;
 mod resources;
 mod script_fonts;
+mod scroll_menu;
 mod search_ops;
 mod session;
 mod sftp;
