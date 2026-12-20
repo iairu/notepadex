@@ -122,7 +122,7 @@ fn join_lines(doc: &mut Document) {
 }
 
 /// Days since 1970-01-01 to (year, month, day).
-fn civil_from_days(z: i64) -> (i64, u32, u32) {
+pub(crate) fn civil_from_days(z: i64) -> (i64, u32, u32) {
     let z = z + 719_468;
     let era = z.div_euclid(146_097);
     let doe = z.rem_euclid(146_097);
@@ -259,6 +259,15 @@ impl App {
         // Find, Copy, Select All, Go To and Zoom in a PDF file
         if let Some(pdf) = crate::pdf_view::translate(self, id) {
             crate::pdf_view::run(self, ctx, pdf);
+            return;
+        }
+        if crate::canvas::handles(id) {
+            crate::canvas::run(self, ctx, id);
+            return;
+        }
+        // Copy, Cut, Delete, Select All and Zoom on a canvas board
+        if let Some(c) = crate::canvas::translate(self, id) {
+            crate::canvas::run(self, ctx, c);
             return;
         }
         if crate::image_view::handles(id) {
@@ -906,6 +915,7 @@ impl App {
             }
 
             _ if crate::integrations::run(self, ctx, id) => edited = false,
+            _ if crate::clipper::run(self, id) => edited = false,
             _ if crate::edit_ops::run(self, ctx, id) => {}
             _ if crate::search_ops::run(self, ctx, id) => {}
             _ if crate::file_ops::run(self, ctx, id) => edited = false,

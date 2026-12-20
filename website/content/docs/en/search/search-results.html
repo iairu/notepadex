@@ -27,8 +27,18 @@ description: Use NotepadEX's Search results panel: jump between matches with F4,
 <tr><td>Open Selected Pathname(s)</td><td>Opens the files of the selected results</td></tr>
 <tr><td>Word wrap long lines</td><td>Wraps long result lines</td></tr>
 <tr><td>Purge for every search</td><td>Replaces the old results with each new search instead of adding to them</td></tr>
+<tr><td>Edit search results (<kbd>Ctrl+E</kbd>)</td><td>Turns the search into editable excerpts of its files; see below</td></tr>
 </tbody>
 </table>
+
+<h2>Edit the results in place</h2>
+<p><b>Edit search results</b> (<kbd>Ctrl+E</kbd> in the panel) shows the search of the selected line as excerpts of its files: every hit with two lines above and below, under its file's path. Type in any excerpt to change those lines, across as many files as you like, then press <b>Save all</b> or <kbd>Ctrl+S</kbd>:</p>
+<ul>
+<li>Files open in a tab take the edits as one undo step and are saved.</li>
+<li>Files that are not open are changed on disk, keeping their encoding and line endings.</li>
+<li>If lines were added or removed above an excerpt since the search, the edit still lands on the right lines. If the excerpt's own lines changed, that file is left alone and its edits stay in the panel.</li>
+</ul>
+<p>Click a file's path to open it at its first hit. <b>Discard edits</b> puts the excerpts back, and <b>Back to results</b> returns to the list.</p>
 
 <h2>Language servers use it too</h2>
 <p>Commands such as <b>Find All References</b>, <b>Show Calls To</b> and <b>Show Problems</b> of the <a href="/docs/code/language-servers/">language servers</a> list their results in the same panel, so the same keys and menu work for them.</p>
