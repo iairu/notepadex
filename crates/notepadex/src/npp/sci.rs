@@ -74,13 +74,15 @@ impl Default for Indicator {
 }
 
 /// How a plugin drew a marker (`SCI_MARKERDEFINE`, `SCI_MARKERSETBACK`).
-#[derive(Clone, Copy, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq)]
 pub struct Marker {
     pub symbol: u32,
     pub fore: u32,
     pub back: u32,
     /// `SCI_MARKERSETALPHA`, 256 for none (`SC_ALPHA_NOALPHA`).
     pub alpha: u32,
+    /// The picture of `SC_MARK_PIXMAP` and `SC_MARK_RGBAIMAGE`.
+    pub image: Option<std::sync::Arc<MarkerImage>>,
 }
 
 impl Default for Marker {
@@ -91,7 +93,41 @@ impl Default for Marker {
             fore: 0,
             back: 0xFFFFFF,
             alpha: 256,
+            image: None,
         }
+    }
+}
+
+/// An annotation a plugin put on a line (`SCI_ANNOTATIONSETTEXT`), with
+/// its style: one for all of it (`SCI_ANNOTATIONSETSTYLE`) or one per byte
+/// (`SCI_ANNOTATIONSETSTYLES`).
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Annotation {
+    pub text: String,
+    pub style: u32,
+    /// A style per byte of `text`; empty when `style` is for all of it.
+    pub styles: Vec<u8>,
+}
+
+/// A marker's picture: `SCI_MARKERDEFINEPIXMAP` (XPM) or
+/// `SCI_MARKERDEFINERGBAIMAGE`, as straight RGBA rows.
+#[derive(Clone, Debug, PartialEq, Eq, Hash)]
+pub struct MarkerImage {
+    pub width: usize,
+    pub height: usize,
+    /// `width * height * 4` bytes: red, green, blue, alpha.
+    pub rgba: Vec<u8>,
+    /// `SCI_RGBAIMAGESETSCALE`: 100 draws a pixel a point.
+    pub scale: u32,
+}
+
+impl MarkerImage {
+    /// A key that is the same for the same picture (for its texture).
+    pub fn key(&self) -> u64 {
+        use std::hash::{Hash, Hasher};
+        let mut h = std::collections::hash_map::DefaultHasher::new();
+        self.hash(&mut h);
+        h.finish()
     }
 }
 
@@ -193,9 +229,9 @@ pub struct DocExtra {
     /// `SCI_SETLINESTATE`.
     pub line_states: HashMap<usize, i32>,
     /// `SCI_ANNOTATIONSETTEXT`, by line.
-    pub annotations: BTreeMap<usize, String>,
+    pub annotations: BTreeMap<usize, Annotation>,
     /// `SCI_EOLANNOTATIONSETTEXT`, by line.
-    pub eol_annotations: BTreeMap<usize, String>,
+    pub eol_annotations: BTreeMap<usize, Annotation>,
     /// The text for `SCI_GETCHARACTERPOINTER`: the revision it was made at
     /// and the bytes, NUL terminated.
     pub text: Option<(u64, Vec<u8>)>,
@@ -345,9 +381,9 @@ impl DocExtra {
         }
         for map in [&mut self.annotations, &mut self.eol_annotations] {
             let old = std::mem::take(map);
-            for (l, text) in old {
+            for (l, a) in old {
                 if !gone(l) {
-                    map.insert(moved(l), text);
+                    map.insert(moved(l), a);
                 }
             }
         }
@@ -436,6 +472,150 @@ unsafe fn string_result(p: isize, s: &[u8]) -> isize {
 
 fn text_of(bytes: &[u8]) -> String {
     String::from_utf8_lossy(bytes).into_owned()
+}
+
+/// The lines an annotation takes: one more than its line breaks.
+pub fn annotation_lines(text: &str) -> usize {
+    text.split('\n').count()
+}
+
+// ----- marker pictures ------------------------------------------------------
+
+/// The XPM picture at `p`, as `SCI_MARKERDEFINEPIXMAP` takes it: the text
+/// of an XPM file (it starts with "/* XPM */"), or the array of its
+/// strings (`const char *xpm[]`).
+///
+/// # Safety
+/// `p` is null, a NUL terminated string, or an array of them as long as
+/// its header says.
+unsafe fn xpm_at(p: isize) -> Option<MarkerImage> {
+    if p == 0 {
+        return None;
+    }
+    let first = c_str(p);
+    if first.trim_ascii_start().starts_with(b"/*") {
+        return xpm_from_text(first);
+    }
+    // an array: the header says how many strings follow
+    let lines = p as *const *const std::ffi::c_char;
+    let head = c_str(*lines as isize);
+    let (_, h, colours, _) = xpm_header(head)?;
+    let mut all: Vec<&[u8]> = Vec::with_capacity(1 + colours + h);
+    for i in 0..1 + colours + h {
+        let s = *lines.add(i);
+        if s.is_null() {
+            return None;
+        }
+        all.push(c_str(s as isize));
+    }
+    xpm_from_lines(&all)
+}
+
+/// "width height colours chars-per-pixel".
+fn xpm_header(line: &[u8]) -> Option<(usize, usize, usize, usize)> {
+    let n: Vec<usize> = String::from_utf8_lossy(line)
+        .split_whitespace()
+        .take(4)
+        .filter_map(|v| v.parse().ok())
+        .collect();
+    match n[..] {
+        [w, h, c, cpp] if w > 0 && h > 0 && w <= 256 && h <= 256 && cpp > 0 && cpp <= 4 => {
+            Some((w, h, c, cpp))
+        }
+        _ => None,
+    }
+}
+
+/// An XPM file's text: its strings are the quoted pieces.
+pub fn xpm_from_text(text: &[u8]) -> Option<MarkerImage> {
+    let mut lines: Vec<&[u8]> = Vec::new();
+    let mut rest = text;
+    while let Some(a) = rest.iter().position(|&b| b == b'"') {
+        let after = &rest[a + 1..];
+        let b = after.iter().position(|&b| b == b'"')?;
+        lines.push(&after[..b]);
+        rest = &after[b + 1..];
+    }
+    xpm_from_lines(&lines)
+}
+
+/// An XPM picture from its strings: the header, the colours, the rows.
+pub fn xpm_from_lines(lines: &[&[u8]]) -> Option<MarkerImage> {
+    let (w, h, colours, cpp) = xpm_header(lines.first()?)?;
+    let mut table: HashMap<&[u8], [u8; 4]> = HashMap::new();
+    for line in lines.get(1..1 + colours)? {
+        if line.len() < cpp {
+            return None;
+        }
+        let (key, rest) = line.split_at(cpp);
+        table.insert(key, xpm_colour(rest));
+    }
+    let mut rgba = Vec::with_capacity(w * h * 4);
+    for y in 0..h {
+        let row = lines.get(1 + colours + y)?;
+        for x in 0..w {
+            let px = row
+                .get(x * cpp..x * cpp + cpp)
+                .and_then(|k| table.get(k))
+                .copied()
+                .unwrap_or([0; 4]);
+            rgba.extend_from_slice(&px);
+        }
+    }
+    Some(MarkerImage {
+        width: w,
+        height: h,
+        rgba,
+        scale: 100,
+    })
+}
+
+/// The colour of an XPM colour line after its key: "c #RRGGBB", "c None"
+/// or "c" and a colour's name.
+fn xpm_colour(spec: &[u8]) -> [u8; 4] {
+    let spec = String::from_utf8_lossy(spec);
+    let mut words = spec.split_whitespace();
+    // the visual "c" (colour); "m", "g", "s" others are skipped
+    let mut value = None;
+    while let Some(w) = words.next() {
+        if w == "c" {
+            value = words.next();
+            break;
+        }
+    }
+    let Some(v) = value else {
+        return [0; 4];
+    };
+    if let Some(hex) = v.strip_prefix('#') {
+        let n = |i: usize| u8::from_str_radix(hex.get(i..i + 2).unwrap_or("00"), 16).unwrap_or(0);
+        return match hex.len() {
+            6 => [n(0), n(2), n(4), 255],
+            // 16 bits a channel: the high byte
+            12 => [n(0), n(4), n(8), 255],
+            3 => {
+                let d = |i: usize| {
+                    u8::from_str_radix(hex.get(i..i + 1).unwrap_or("0"), 16).unwrap_or(0) * 17
+                };
+                [d(0), d(1), d(2), 255]
+            }
+            _ => [0, 0, 0, 255],
+        };
+    }
+    match v.to_ascii_lowercase().as_str() {
+        "none" | "transparent" => [0; 4],
+        "black" => [0, 0, 0, 255],
+        "white" => [255, 255, 255, 255],
+        "red" => [255, 0, 0, 255],
+        "green" => [0, 128, 0, 255],
+        "lime" => [0, 255, 0, 255],
+        "blue" => [0, 0, 255, 255],
+        "yellow" => [255, 255, 0, 255],
+        "cyan" => [0, 255, 255, 255],
+        "magenta" => [255, 0, 255, 255],
+        "gray" | "grey" => [128, 128, 128, 255],
+        "orange" => [255, 165, 0, 255],
+        _ => [0, 0, 0, 255],
+    }
 }
 
 impl Sci<'_> {
@@ -1585,11 +1765,37 @@ impl Sci<'_> {
                 0
             }
             SCI_MARKERDEFINEPIXMAP => {
-                self.extra.markers.entry(w as u32).or_default().symbol = SC_MARK_PIXMAP;
+                let image = xpm_at(l).map(std::sync::Arc::new);
+                let m = self.extra.markers.entry(w as u32).or_default();
+                m.symbol = SC_MARK_PIXMAP;
+                m.image = image;
                 0
             }
             SCI_MARKERDEFINERGBAIMAGE => {
-                self.extra.markers.entry(w as u32).or_default().symbol = SC_MARK_RGBAIMAGE;
+                let width = self.extra.values.get(&(SCI_RGBAIMAGESETWIDTH, 0)).copied();
+                let height = self.extra.values.get(&(SCI_RGBAIMAGESETHEIGHT, 0)).copied();
+                let scale = self.extra.values.get(&(SCI_RGBAIMAGESETSCALE, 0)).copied();
+                let image = match (width, height) {
+                    (Some(wd), Some(ht))
+                        if wd > 0 && ht > 0 && wd <= 256 && ht <= 256 && l != 0 =>
+                    {
+                        let (wd, ht) = (wd as usize, ht as usize);
+                        Some(std::sync::Arc::new(MarkerImage {
+                            width: wd,
+                            height: ht,
+                            rgba: bytes_at(l, wd * ht * 4).to_vec(),
+                            scale: scale.map_or(100, |s| s.clamp(1, 800) as u32),
+                        }))
+                    }
+                    _ => None,
+                };
+                let m = self.extra.markers.entry(w as u32).or_default();
+                m.symbol = SC_MARK_RGBAIMAGE;
+                m.image = image;
+                0
+            }
+            SCI_RGBAIMAGESETWIDTH | SCI_RGBAIMAGESETHEIGHT | SCI_RGBAIMAGESETSCALE => {
+                self.extra.values.insert((msg, 0), wi);
                 0
             }
             SCI_MARKERSYMBOLDEFINED => self
@@ -1776,7 +1982,10 @@ impl Sci<'_> {
                 if l == 0 {
                     map.remove(&w);
                 } else {
-                    map.insert(w, text_of(c_str(l)));
+                    let a = map.entry(w).or_default();
+                    a.text = text_of(c_str(l));
+                    // per byte styles are for the text they were given with
+                    a.styles.clear();
                 }
                 0
             }
@@ -1786,11 +1995,49 @@ impl Sci<'_> {
                 } else {
                     &self.data.eol_annotations
                 };
-                let t = map.get(&w).cloned().unwrap_or_default();
+                let t = map.get(&w).map(|a| a.text.clone()).unwrap_or_default();
                 if l != 0 {
                     write_bytes(l, t.as_bytes(), true);
                 }
                 t.len() as isize
+            }
+            SCI_ANNOTATIONSETSTYLE | SCI_EOLANNOTATIONSETSTYLE => {
+                let map = if msg == SCI_ANNOTATIONSETSTYLE {
+                    &mut self.data.annotations
+                } else {
+                    &mut self.data.eol_annotations
+                };
+                let a = map.entry(w).or_default();
+                a.style = l as u32;
+                a.styles.clear();
+                0
+            }
+            SCI_ANNOTATIONGETSTYLE | SCI_EOLANNOTATIONGETSTYLE => {
+                let map = if msg == SCI_ANNOTATIONGETSTYLE {
+                    &self.data.annotations
+                } else {
+                    &self.data.eol_annotations
+                };
+                map.get(&w).map_or(0, |a| a.style as isize)
+            }
+            SCI_ANNOTATIONSETSTYLES => {
+                // as many bytes as the annotation's text has
+                if let Some(a) = self.data.annotations.get_mut(&w) {
+                    a.styles = bytes_at(l, a.text.len()).to_vec();
+                }
+                0
+            }
+            SCI_ANNOTATIONGETSTYLES => {
+                let Some(a) = self.data.annotations.get(&w) else {
+                    return 0;
+                };
+                let styles = if a.styles.is_empty() {
+                    vec![a.style as u8; a.text.len()]
+                } else {
+                    a.styles.clone()
+                };
+                write_bytes(l, &styles, false);
+                styles.len() as isize
             }
             SCI_ANNOTATIONCLEARALL => {
                 self.data.annotations.clear();
@@ -1804,7 +2051,7 @@ impl Sci<'_> {
                 .data
                 .annotations
                 .get(&w)
-                .map_or(0, |t| t.lines().count() as isize),
+                .map_or(0, |a| annotation_lines(&a.text) as isize),
 
             // ----- search -------------------------------------------------------------
             SCI_SETTARGETSTART => {
@@ -2008,14 +2255,18 @@ impl Sci<'_> {
             | SCI_SETCARETLINELAYER
             | SCI_SETSCROLLWIDTH
             | SCI_ANNOTATIONSETVISIBLE
-            | SCI_ANNOTATIONSETSTYLEOFFSET => {
+            | SCI_ANNOTATIONSETSTYLEOFFSET
+            | SCI_EOLANNOTATIONSETVISIBLE
+            | SCI_EOLANNOTATIONSETSTYLEOFFSET => {
                 let get = match msg {
                     SCI_SETMARGINS => SCI_GETMARGINS,
                     SCI_SETENDATLASTLINE => SCI_GETENDATLASTLINE,
                     SCI_SETCARETLINELAYER => SCI_GETCARETLINELAYER,
                     SCI_SETSCROLLWIDTH => SCI_GETSCROLLWIDTH,
                     SCI_ANNOTATIONSETVISIBLE => SCI_ANNOTATIONGETVISIBLE,
-                    _ => SCI_ANNOTATIONGETSTYLEOFFSET,
+                    SCI_ANNOTATIONSETSTYLEOFFSET => SCI_ANNOTATIONGETSTYLEOFFSET,
+                    SCI_EOLANNOTATIONSETVISIBLE => SCI_EOLANNOTATIONGETVISIBLE,
+                    _ => SCI_EOLANNOTATIONGETSTYLEOFFSET,
                 };
                 self.extra.values.insert((get, 0), w as isize);
                 0
@@ -2035,7 +2286,9 @@ impl Sci<'_> {
             | SCI_GETCARETLINELAYER
             | SCI_GETSCROLLWIDTH
             | SCI_ANNOTATIONGETVISIBLE
-            | SCI_ANNOTATIONGETSTYLEOFFSET => {
+            | SCI_ANNOTATIONGETSTYLEOFFSET
+            | SCI_EOLANNOTATIONGETVISIBLE
+            | SCI_EOLANNOTATIONGETSTYLEOFFSET => {
                 let default = match msg {
                     SCI_GETMARGINS => 5,
                     SCI_GETENDATLASTLINE => 1,
@@ -2065,9 +2318,6 @@ impl Sci<'_> {
             | SCI_STYLESETEOLFILLED
             | SCI_STYLESETFONT
             | SCI_STYLESETSIZE
-            | SCI_RGBAIMAGESETWIDTH
-            | SCI_RGBAIMAGESETHEIGHT
-            | SCI_RGBAIMAGESETSCALE
             | SCI_COLOURISE
             | SCI_AUTOCCOMPLETE => 0,
             SCI_SHOWLINES | SCI_HIDELINES => {
@@ -2434,5 +2684,86 @@ mod tests {
         assert_eq!(translate_regex(r"\(a\)(b)", false), r"(a)\(b\)");
         assert_eq!(translate_regex(r"(a)", true), "(a)");
         assert!(translate_regex(r"\<w\>", true).contains(r"\b"));
+    }
+
+    #[test]
+    fn annotations_and_their_styles() {
+        let mut f = Fixture::new("one\ntwo\nthree");
+        f.send_str(SCI_ANNOTATIONSETTEXT, 1, "first\nsecond");
+        assert_eq!(f.send(SCI_ANNOTATIONGETLINES, 1, 0), 2);
+        assert_eq!(f.send(SCI_ANNOTATIONGETTEXT, 1, 0), 12);
+        f.send(SCI_ANNOTATIONSETSTYLE, 1, 40);
+        assert_eq!(f.send(SCI_ANNOTATIONGETSTYLE, 1, 0), 40);
+        let styles = [41u8; 12];
+        f.send(SCI_ANNOTATIONSETSTYLES, 1, styles.as_ptr() as isize);
+        let mut back = [0u8; 12];
+        assert_eq!(
+            f.send(SCI_ANNOTATIONGETSTYLES, 1, back.as_mut_ptr() as isize),
+            12
+        );
+        assert_eq!(back, styles);
+        f.send_str(SCI_EOLANNOTATIONSETTEXT, 2, "eol");
+        f.send(SCI_EOLANNOTATIONSETSTYLE, 2, 42);
+        assert_eq!(f.send(SCI_EOLANNOTATIONGETSTYLE, 2, 0), 42);
+        f.send(SCI_ANNOTATIONSETVISIBLE, 2, 0);
+        f.send(SCI_EOLANNOTATIONSETVISIBLE, 1, 0);
+        assert_eq!(f.send(SCI_ANNOTATIONGETVISIBLE, 0, 0), 2);
+        assert_eq!(f.send(SCI_EOLANNOTATIONGETVISIBLE, 0, 0), 1);
+        f.send(SCI_STYLESETFORE, 41, 0x0000FF);
+        // what the editor is handed: rows in the styles' colours
+        let decor = crate::npp::decor_of(&f.extra, Some(&f.data));
+        let a = &decor.annotations[&1];
+        assert_eq!(a.visible, 2);
+        assert_eq!(a.rows.len(), 2);
+        assert_eq!(a.rows[0][0].text, "first");
+        assert_eq!(a.rows[0][0].fore, egui::Color32::from_rgb(0xFF, 0, 0));
+        assert_eq!(decor.annotation_rows().get(&1), Some(&2));
+        assert_eq!(decor.eol_annotations[&2].rows[0][0].text, "eol");
+        // hidden, as Scintilla starts: nothing drawn
+        f.send(SCI_ANNOTATIONSETVISIBLE, 0, 0);
+        let decor = crate::npp::decor_of(&f.extra, Some(&f.data));
+        assert!(decor.annotations.is_empty());
+        f.send(SCI_ANNOTATIONCLEARALL, 0, 0);
+        assert_eq!(f.send(SCI_ANNOTATIONGETLINES, 1, 0), 0);
+    }
+
+    #[test]
+    fn marker_pictures() {
+        // the text of an XPM file
+        let xpm = b"/* XPM */\nstatic char * x[] = {\n\"2 2 2 1\",\n\". c None\",\n\"# c #FF8000\",\n\"#.\",\n\".#\"};";
+        let img = xpm_from_text(xpm).unwrap();
+        assert_eq!((img.width, img.height), (2, 2));
+        assert_eq!(&img.rgba[..8], &[0xFF, 0x80, 0x00, 0xFF, 0, 0, 0, 0]);
+        let mut f = Fixture::new("a\nb");
+        let text = std::ffi::CString::new(&xpm[..]).unwrap();
+        f.send(SCI_MARKERDEFINEPIXMAP, 3, text.as_ptr() as isize);
+        assert_eq!(
+            f.send(SCI_MARKERSYMBOLDEFINED, 3, 0),
+            SC_MARK_PIXMAP as isize
+        );
+        assert_eq!(f.extra.markers[&3].image.as_deref(), Some(&img));
+        // the array of its strings
+        let lines: Vec<std::ffi::CString> = ["2 1 2 2", "aa c #000000", "bb c white", "aabb"]
+            .iter()
+            .map(|l| std::ffi::CString::new(*l).unwrap())
+            .collect();
+        let ptrs: Vec<*const std::ffi::c_char> = lines.iter().map(|l| l.as_ptr()).collect();
+        f.send(SCI_MARKERDEFINEPIXMAP, 4, ptrs.as_ptr() as isize);
+        let img = f.extra.markers[&4].image.clone().unwrap();
+        assert_eq!(img.rgba, vec![0, 0, 0, 255, 255, 255, 255, 255]);
+        // an RGBA image of the size set before
+        let px = [1u8, 2, 3, 4, 5, 6, 7, 8];
+        f.send(SCI_RGBAIMAGESETWIDTH, 2, 0);
+        f.send(SCI_RGBAIMAGESETHEIGHT, 1, 0);
+        f.send(SCI_RGBAIMAGESETSCALE, 200, 0);
+        f.send(SCI_MARKERDEFINERGBAIMAGE, 5, px.as_ptr() as isize);
+        let img = f.extra.markers[&5].image.clone().unwrap();
+        assert_eq!((img.width, img.height, img.scale), (2, 1, 200));
+        assert_eq!(img.rgba, px);
+        // a line with the marker shows the picture
+        f.send(SCI_MARKERADD, 1, 5);
+        let decor = crate::npp::decor_of(&f.extra, Some(&f.data));
+        let key = decor.lines[&1].image.unwrap();
+        assert_eq!(decor.images[&key].rgba, px);
     }
 }

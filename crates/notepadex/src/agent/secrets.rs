@@ -1,0 +1,389 @@
+//! API keys of the hosted model providers, kept in the system's own
+//! credential store: the Windows Credential Manager, the macOS Keychain,
+//! or the Secret Service (GNOME Keyring, KWallet) through `secret-tool`
+//! on Linux. Where there is none, a file only the user can read in the
+//! settings folder. The provider's environment variable
+//! (`ANTHROPIC_API_KEY`…) is used when no key is saved.
+//!
+//! Keys are read once and kept in memory for the session.
+
+use super::providers::Provider;
+use std::collections::HashMap;
+use std::sync::Mutex;
+
+/// The service name the keys are saved under.
+const SERVICE: &str = "NotepadEX";
+
+static CACHE: Mutex<Option<HashMap<Provider, Option<String>>>> = Mutex::new(None);
+
+/// Where a key comes from.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Source {
+    None,
+    /// Saved in the system's credential store.
+    Store,
+    /// Saved in a file, where there is no credential store.
+    File,
+    /// The provider's environment variable.
+    Env,
+}
+
+fn account(p: Provider) -> String {
+    format!("{}-api-key", p.id())
+}
+
+/// The key to use, and where it comes from.
+pub fn key(p: Provider) -> (Option<String>, Source) {
+    if let Some(k) = saved(p) {
+        let source = if file_only() {
+            Source::File
+        } else {
+            Source::Store
+        };
+        return (Some(k), source);
+    }
+    match p
+        .key_env()
+        .and_then(|v| std::env::var(v).ok())
+        .map(|v| v.trim().to_string())
+        .filter(|v| !v.is_empty())
+    {
+        Some(k) => (Some(k), Source::Env),
+        None => (None, Source::None),
+    }
+}
+
+/// The saved key (not the environment's).
+fn saved(p: Provider) -> Option<String> {
+    let mut cache = CACHE.lock().unwrap_or_else(|e| e.into_inner());
+    let map = cache.get_or_insert_with(HashMap::new);
+    map.entry(p)
+        .or_insert_with(|| imp::read(&account(p)).filter(|k| !k.is_empty()))
+        .clone()
+}
+
+/// Saves a key; an empty one removes the saved key.
+pub fn set(p: Provider, key: &str) -> Result<(), String> {
+    let key = key.trim();
+    let result = if key.is_empty() {
+        imp::delete(&account(p))
+    } else {
+        imp::write(
+            &account(p),
+            key,
+            &format!("NotepadEX {} API key", p.title()),
+        )
+    };
+    let mut cache = CACHE.lock().unwrap_or_else(|e| e.into_inner());
+    let map = cache.get_or_insert_with(HashMap::new);
+    match &result {
+        Ok(()) => {
+            map.insert(p, (!key.is_empty()).then(|| key.to_string()));
+        }
+        Err(_) => {
+            map.remove(&p);
+        }
+    }
+    result
+}
+
+/// No credential store: keys go to a file.
+pub fn file_only() -> bool {
+    imp::file_only()
+}
+
+/// A key shortened for showing: "sk-ant-…a1b2".
+pub fn masked(key: &str) -> String {
+    let chars: Vec<char> = key.chars().collect();
+    if chars.len() <= 12 {
+        return "•".repeat(chars.len().min(8));
+    }
+    let head: String = chars[..7].iter().collect();
+    let tail: String = chars[chars.len() - 4..].iter().collect();
+    format!("{head}…{tail}")
+}
+
+/// The fallback file: `apiKeys.json` in the settings folder, readable by
+/// the user alone.
+#[allow(dead_code)]
+mod file {
+    use serde_json::{Map, Value};
+
+    fn path() -> std::path::PathBuf {
+        crate::app::config_dir().join("apiKeys.json")
+    }
+
+    fn load() -> Map<String, Value> {
+        std::fs::read_to_string(path())
+            .ok()
+            .and_then(|t| serde_json::from_str::<Value>(&t).ok())
+            .and_then(|v| v.as_object().cloned())
+            .unwrap_or_default()
+    }
+
+    fn store(map: &Map<String, Value>) -> Result<(), String> {
+        let p = path();
+        if let Some(dir) = p.parent() {
+            let _ = std::fs::create_dir_all(dir);
+        }
+        let text = serde_json::to_string_pretty(map).unwrap_or_default();
+        #[cfg(unix)]
+        {
+            use std::io::Write;
+            use std::os::unix::fs::OpenOptionsExt;
+            let mut f = std::fs::OpenOptions::new()
+                .write(true)
+                .create(true)
+                .truncate(true)
+                .mode(0o600)
+                .open(&p)
+                .map_err(|e| e.to_string())?;
+            f.write_all(text.as_bytes()).map_err(|e| e.to_string())
+        }
+        #[cfg(not(unix))]
+        {
+            std::fs::write(&p, text).map_err(|e| e.to_string())
+        }
+    }
+
+    pub fn read(account: &str) -> Option<String> {
+        load()
+            .get(account)
+            .and_then(Value::as_str)
+            .map(str::to_string)
+    }
+
+    pub fn write(account: &str, key: &str) -> Result<(), String> {
+        let mut map = load();
+        map.insert(account.to_string(), Value::String(key.to_string()));
+        store(&map)
+    }
+
+    pub fn delete(account: &str) -> Result<(), String> {
+        let mut map = load();
+        if map.remove(account).is_some() {
+            store(&map)?;
+        }
+        Ok(())
+    }
+}
+
+#[cfg(windows)]
+mod imp {
+    use super::SERVICE;
+    use windows_sys::Win32::Foundation::FILETIME;
+    use windows_sys::Win32::Security::Credentials::{
+        CredDeleteW, CredFree, CredReadW, CredWriteW, CREDENTIALW, CRED_PERSIST_LOCAL_MACHINE,
+        CRED_TYPE_GENERIC,
+    };
+
+    fn wide(s: &str) -> Vec<u16> {
+        s.encode_utf16().chain(std::iter::once(0)).collect()
+    }
+
+    fn target(account: &str) -> Vec<u16> {
+        wide(&format!("{SERVICE}/{account}"))
+    }
+
+    pub fn file_only() -> bool {
+        false
+    }
+
+    pub fn read(account: &str) -> Option<String> {
+        let target = target(account);
+        let mut cred: *mut CREDENTIALW = std::ptr::null_mut();
+        // SAFETY: the target is NUL-terminated; a credential read is freed
+        // with CredFree after its blob is copied
+        unsafe {
+            if CredReadW(target.as_ptr(), CRED_TYPE_GENERIC, 0, &mut cred) == 0 || cred.is_null() {
+                return None;
+            }
+            let c = &*cred;
+            let blob = if c.CredentialBlob.is_null() {
+                Vec::new()
+            } else {
+                std::slice::from_raw_parts(c.CredentialBlob, c.CredentialBlobSize as usize).to_vec()
+            };
+            CredFree(cred as *const _);
+            String::from_utf8(blob).ok()
+        }
+    }
+
+    pub fn write(account: &str, key: &str, label: &str) -> Result<(), String> {
+        let mut target = target(account);
+        let mut comment = wide(label);
+        let mut user = wide(account);
+        let mut blob = key.as_bytes().to_vec();
+        let cred = CREDENTIALW {
+            Flags: 0,
+            Type: CRED_TYPE_GENERIC,
+            TargetName: target.as_mut_ptr(),
+            Comment: comment.as_mut_ptr(),
+            LastWritten: FILETIME {
+                dwLowDateTime: 0,
+                dwHighDateTime: 0,
+            },
+            CredentialBlobSize: blob.len() as u32,
+            CredentialBlob: blob.as_mut_ptr(),
+            Persist: CRED_PERSIST_LOCAL_MACHINE,
+            AttributeCount: 0,
+            Attributes: std::ptr::null_mut(),
+            TargetAlias: std::ptr::null_mut(),
+            UserName: user.as_mut_ptr(),
+        };
+        // SAFETY: every pointer points into a buffer that outlives the call
+        if unsafe { CredWriteW(&cred, 0) } == 0 {
+            Err(format!(
+                "The key could not be saved in the Windows Credential Manager ({}).",
+                std::io::Error::last_os_error()
+            ))
+        } else {
+            Ok(())
+        }
+    }
+
+    pub fn delete(account: &str) -> Result<(), String> {
+        let target = target(account);
+        // SAFETY: the target is NUL-terminated; a missing credential is fine
+        unsafe { CredDeleteW(target.as_ptr(), CRED_TYPE_GENERIC, 0) };
+        Ok(())
+    }
+}
+
+#[cfg(target_os = "macos")]
+mod imp {
+    use super::SERVICE;
+    use std::process::Command;
+
+    pub fn file_only() -> bool {
+        false
+    }
+
+    pub fn read(account: &str) -> Option<String> {
+        let out = Command::new("security")
+            .args(["find-generic-password", "-s", SERVICE, "-a", account, "-w"])
+            .output()
+            .ok()?;
+        out.status
+            .success()
+            .then(|| String::from_utf8_lossy(&out.stdout).trim().to_string())
+    }
+
+    pub fn write(account: &str, key: &str, label: &str) -> Result<(), String> {
+        let ok = Command::new("security")
+            .args([
+                "add-generic-password",
+                "-U",
+                "-s",
+                SERVICE,
+                "-a",
+                account,
+                "-l",
+                label,
+                "-w",
+                key,
+            ])
+            .status()
+            .map(|s| s.success())
+            .unwrap_or(false);
+        if ok {
+            Ok(())
+        } else {
+            Err("The key could not be saved in the Keychain.".into())
+        }
+    }
+
+    pub fn delete(account: &str) -> Result<(), String> {
+        let _ = Command::new("security")
+            .args(["delete-generic-password", "-s", SERVICE, "-a", account])
+            .output();
+        Ok(())
+    }
+}
+
+#[cfg(all(unix, not(target_os = "macos")))]
+mod imp {
+    use super::{file, SERVICE};
+    use std::io::Write;
+    use std::process::{Command, Stdio};
+    use std::sync::OnceLock;
+
+    /// `secret-tool` (libsecret) is there and a Secret Service answers.
+    fn has_store() -> bool {
+        static HAS: OnceLock<bool> = OnceLock::new();
+        *HAS.get_or_init(|| {
+            Command::new("secret-tool")
+                .args(["search", "service", SERVICE])
+                .stdout(Stdio::null())
+                .stderr(Stdio::null())
+                .status()
+                .is_ok_and(|s| s.success() || s.code() == Some(1))
+        })
+    }
+
+    pub fn file_only() -> bool {
+        !has_store()
+    }
+
+    pub fn read(account: &str) -> Option<String> {
+        if !has_store() {
+            return file::read(account);
+        }
+        let out = Command::new("secret-tool")
+            .args(["lookup", "service", SERVICE, "account", account])
+            .stderr(Stdio::null())
+            .output()
+            .ok()?;
+        out.status
+            .success()
+            .then(|| String::from_utf8_lossy(&out.stdout).trim().to_string())
+    }
+
+    pub fn write(account: &str, key: &str, label: &str) -> Result<(), String> {
+        if !has_store() {
+            return file::write(account, key);
+        }
+        let mut child = Command::new("secret-tool")
+            .args([
+                "store",
+                &format!("--label={label}"),
+                "service",
+                SERVICE,
+                "account",
+                account,
+            ])
+            .stdin(Stdio::piped())
+            .stdout(Stdio::null())
+            .stderr(Stdio::null())
+            .spawn()
+            .map_err(|e| e.to_string())?;
+        if let Some(mut stdin) = child.stdin.take() {
+            let _ = stdin.write_all(key.as_bytes());
+        }
+        match child.wait() {
+            Ok(s) if s.success() => Ok(()),
+            _ => Err("The key could not be saved in the Secret Service.".into()),
+        }
+    }
+
+    pub fn delete(account: &str) -> Result<(), String> {
+        if !has_store() {
+            return file::delete(account);
+        }
+        let _ = Command::new("secret-tool")
+            .args(["clear", "service", SERVICE, "account", account])
+            .output();
+        Ok(())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn keys_are_masked() {
+        assert_eq!(masked("sk-ant-api03-abcdefghijkl1234"), "sk-ant-…1234");
+        assert_eq!(masked("short"), "•••••");
+    }
+}

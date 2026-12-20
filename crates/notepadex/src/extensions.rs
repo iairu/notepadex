@@ -260,7 +260,7 @@ pub fn run(app: &mut App, ctx: &egui::Context, id: i32) {
         CMD_EXT_SETTINGS => open_settings(app),
         CMD_EXT_SLASH => app.palette.show("/"),
         CMD_EXT_CONTEXT_SERVERS => crate::ext_tools::open_context_servers(app),
-        crate::debugger::CMD_DEBUGGER..=crate::debugger::CMD_PAUSE
+        crate::debugger::CMD_DEBUGGER..=crate::debugger::CMD_LAST
             if crate::debugger::COMMANDS.iter().any(|(c, _)| *c == id) =>
         {
             crate::debugger::command(app, ctx, id)

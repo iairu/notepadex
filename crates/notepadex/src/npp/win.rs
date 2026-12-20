@@ -528,6 +528,11 @@ unsafe extern "system" fn panel_proc(hwnd: HWND, msg: u32, w: WPARAM, l: LPARAM)
                 GetClientRect(hwnd, &mut r);
                 MoveWindow(child, 0, 0, r.right - r.left, r.bottom - r.top, 1);
             }
+            remember_float(hwnd);
+            0
+        }
+        WM_MOVE => {
+            remember_float(hwnd);
             0
         }
         WM_CLOSE => {
@@ -547,6 +552,31 @@ unsafe extern "system" fn panel_proc(hwnd: HWND, msg: u32, w: WPARAM, l: LPARAM)
         }
         _ => DefWindowProcW(hwnd, msg, w, l),
     }
+}
+
+/// Keeps where floating panel frame `hwnd` is, for config.xml: it opens
+/// there at the next launch. A minimized frame is not kept.
+unsafe fn remember_float(hwnd: HWND) {
+    if IsIconic(hwnd) != 0 || IsWindowVisible(hwnd) == 0 {
+        return;
+    }
+    let mut r: RECT = std::mem::zeroed();
+    if GetWindowRect(hwnd, &mut r) == 0 {
+        return;
+    }
+    let rect = [r.left, r.top, r.right - r.left, r.bottom - r.top];
+    with_app(|app| {
+        let Some(name) = app
+            .npp
+            .host
+            .as_ref()
+            .and_then(|h| h.panels.iter().find(|p| p.frame == hwnd))
+            .map(|p| p.name.clone())
+        else {
+            return;
+        };
+        app.npp.docking.floats.insert(name, rect);
+    });
 }
 
 /// A menu entry's name: up to its NUL (plugins leave whatever was in the
@@ -795,7 +825,11 @@ impl Host {
 
     /// Takes a plugin's panel: docked on the side it asks for, or in a
     /// floating frame. Hidden until the plugin shows it.
-    pub fn add_panel(&mut self, data: &DockData) {
+    pub fn add_panel(
+        &mut self,
+        data: &DockData,
+        floats: &std::collections::BTreeMap<String, [i32; 4]>,
+    ) {
         let class = wide(PANEL_CLASS);
         // SAFETY: the plugin gave its panel's data.
         unsafe {
@@ -807,6 +841,12 @@ impl Host {
                 String::new()
             };
             let floating = data.mask & DWS_DF_FLOATING != 0;
+            // where the user left its frame last time (config.xml)
+            let at = floats
+                .get(&name)
+                .copied()
+                .filter(|r| r[2] >= 80 && r[3] >= 60)
+                .unwrap_or([CW_USEDEFAULT, CW_USEDEFAULT, 320, 480]);
             let frame = if floating {
                 let title = wide(&name);
                 CreateWindowExW(
@@ -814,10 +854,10 @@ impl Host {
                     class.as_ptr(),
                     title.as_ptr(),
                     WS_OVERLAPPEDWINDOW | WS_CLIPCHILDREN,
-                    CW_USEDEFAULT,
-                    CW_USEDEFAULT,
-                    320,
-                    480,
+                    at[0],
+                    at[1],
+                    at[2],
+                    at[3],
                     self.npp,
                     std::ptr::null_mut(),
                     hinstance(),
@@ -1066,6 +1106,8 @@ pub fn docks(app: &mut App, ui: &mut egui::Ui) {
     let t = app.theme;
     let ppp = ui.ctx().pixels_per_point();
     let mut ops = Vec::new();
+    let sizes = &mut app.npp.docking.sizes;
+    #[allow(clippy::needless_range_loop)] // `side` is the dock, not only an index
     for side in 0..4 {
         let here: Vec<usize> = (0..h.panels.len())
             .filter(|&i| {
@@ -1091,9 +1133,12 @@ pub fn docks(app: &mut App, ui: &mut egui::Ui) {
         let mut close = false;
         let mut pick = None;
         let mut body = Rect::NOTHING;
-        panel
+        // the size the user gave the dock, kept in config.xml
+        // (Notepad++'s DockingManager leftWidth, topHeight...)
+        let default = super::PluginDocking::DEFAULT[side];
+        let shown_panel = panel
             .resizable(true)
-            .default_size(if side < 2 { 260.0 } else { 180.0 })
+            .default_size(sizes[side].unwrap_or(default))
             .size_range(60.0..=900.0)
             .frame(egui::Frame::new().fill(t.bg))
             .show(ui, |ui| {
@@ -1172,6 +1217,11 @@ pub fn docks(app: &mut App, ui: &mut egui::Ui) {
                 }
                 ui.allocate_rect(body, Sense::hover());
             });
+        let r = shown_panel.response.rect;
+        let now = if side < 2 { r.width() } else { r.height() };
+        if (now - sizes[side].unwrap_or(default)).abs() >= 1.0 {
+            sizes[side] = Some(now.round());
+        }
         if close {
             let client = h.panels[shown].client;
             let p = &mut h.panels[shown];

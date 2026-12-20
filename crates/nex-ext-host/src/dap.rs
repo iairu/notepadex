@@ -3,6 +3,11 @@
 //! own. The UI sends [`Command`]s and gets [`Update`]s back.
 //!
 //! Messages are JSON with a `Content-Length` header, as in LSP.
+//!
+//! Breakpoints may have a condition, a hit count and a log message
+//! (a logpoint). What the adapter cannot do itself is done here: the
+//! adapter stops on the line, and the session checks the condition and the
+//! hit count, writes the log message, and goes on without showing the stop.
 
 use serde_json::{json, Value};
 use std::collections::{BTreeMap, HashMap};
@@ -39,8 +44,51 @@ pub struct SessionStart {
     pub request: String,
     /// The arguments of the launch or attach request.
     pub configuration: Value,
-    /// Breakpoint lines (1-based) by file.
-    pub breakpoints: BTreeMap<PathBuf, Vec<usize>>,
+    /// Breakpoints by file.
+    pub breakpoints: BTreeMap<PathBuf, Vec<SourceBreakpoint>>,
+    /// Watch expressions, evaluated at each stop.
+    pub watches: Vec<String>,
+}
+
+/// A breakpoint on a line (`SourceBreakpoint` of the protocol).
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct SourceBreakpoint {
+    /// 1-based.
+    pub line: usize,
+    /// Stop only when this expression is true.
+    pub condition: Option<String>,
+    /// Stop only when the hit count meets this: `5` (from the 5th hit
+    /// on), `>5`, `>=5`, `<5`, `<=5`, `==5`, `%5` (every 5th).
+    pub hit_condition: Option<String>,
+    /// A logpoint: write this message instead of stopping; `{expression}`
+    /// parts are evaluated.
+    pub log_message: Option<String>,
+}
+
+impl SourceBreakpoint {
+    /// A plain breakpoint on `line` (1-based).
+    pub fn at(line: usize) -> Self {
+        SourceBreakpoint {
+            line,
+            ..Default::default()
+        }
+    }
+}
+
+/// What the adapter does itself (the rest is done by the session).
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct Capabilities {
+    pub conditional_breakpoints: bool,
+    pub hit_conditional_breakpoints: bool,
+    pub log_points: bool,
+}
+
+/// A watch expression and its value in the selected frame.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Watch {
+    pub expression: String,
+    /// The value (named by the expression), or why it has none.
+    pub result: Result<Variable, String>,
 }
 
 /// What the UI asks of the session.
@@ -52,7 +100,10 @@ pub enum Command {
     StepOut,
     Pause,
     /// The breakpoints of one file changed.
-    Breakpoints(PathBuf, Vec<usize>),
+    Breakpoints(PathBuf, Vec<SourceBreakpoint>),
+    /// The watch expressions changed: they are evaluated now when stopped,
+    /// and at each stop and change of frame.
+    Watches(Vec<String>),
     /// Show the scopes of another stack frame.
     Frame(i64),
     /// The children of a variable.
@@ -103,6 +154,13 @@ pub enum Update {
     Output(String, String),
     /// Which breakpoints the adapter accepted, by file (1-based lines).
     Verified(PathBuf, Vec<(usize, bool)>),
+    /// What the adapter does itself (after `initialize`).
+    Capabilities(Capabilities),
+    /// The values of the watch expressions.
+    Watches(Vec<Watch>),
+    /// The adapter asks for another session (`startDebugging`, as
+    /// js-debug does for each process it debugs): start it beside this one.
+    Child(SessionStart),
     /// The session ended, with why if it failed.
     Ended(Option<String>),
 }
@@ -441,15 +499,39 @@ fn stack(conn: &Connection, thread: i64) -> Result<Vec<Frame>, String> {
 
 fn set_breakpoints(
     conn: &Connection,
+    caps: &Capabilities,
     path: &std::path::Path,
-    lines: &[usize],
+    bps: &[SourceBreakpoint],
     send: &dyn Fn(Update),
 ) -> Result<(), String> {
+    let list: Vec<Value> = bps
+        .iter()
+        .map(|b| {
+            let mut v = json!({"line": b.line});
+            if caps.conditional_breakpoints {
+                if let Some(c) = &b.condition {
+                    v["condition"] = json!(c);
+                }
+            }
+            if caps.hit_conditional_breakpoints {
+                if let Some(c) = &b.hit_condition {
+                    v["hitCondition"] = json!(c);
+                }
+            }
+            if caps.log_points {
+                if let Some(m) = &b.log_message {
+                    v["logMessage"] = json!(m);
+                }
+            }
+            v
+        })
+        .collect();
+    let lines: Vec<usize> = bps.iter().map(|b| b.line).collect();
     let body = conn.request(
         "setBreakpoints",
         json!({
             "source": {"path": path, "name": path.file_name().map(|n| n.to_string_lossy())},
-            "breakpoints": lines.iter().map(|l| json!({"line": l})).collect::<Vec<_>>(),
+            "breakpoints": list,
             "lines": lines,
         }),
     )?;
@@ -458,7 +540,7 @@ fn set_breakpoints(
         .and_then(Value::as_array)
         .map(|bs| {
             bs.iter()
-                .zip(lines)
+                .zip(&lines)
                 .map(|(b, &l)| {
                     let line = b["line"].as_u64().map_or(l, |x| x as usize);
                     (line, b["verified"].as_bool().unwrap_or(false))
@@ -468,6 +550,181 @@ fn set_breakpoints(
         .unwrap_or_default();
     send(Update::Verified(path.to_path_buf(), verified));
     Ok(())
+}
+
+/// Whether a hit count meets a hit condition (`5`, `>5`, `>=5`, `<5`,
+/// `<=5`, `==5`, `=5`, `%5`). A condition that does not read is met.
+pub fn hit_condition_met(condition: &str, hits: u64) -> bool {
+    let c = condition.trim();
+    let (op, num) = ["==", ">=", "<=", "%", ">", "<", "="]
+        .iter()
+        .find_map(|op| c.strip_prefix(op).map(|rest| (*op, rest)))
+        .unwrap_or((">=", c));
+    let Ok(n) = num.trim().parse::<u64>() else {
+        return true;
+    };
+    match op {
+        "==" | "=" => hits == n,
+        ">" => hits > n,
+        "<" => hits < n,
+        "<=" => hits <= n,
+        "%" => n != 0 && hits.is_multiple_of(n),
+        _ => hits >= n,
+    }
+}
+
+/// Whether an evaluated condition counts as true: not false, zero, null
+/// or empty, in the words of the common languages.
+pub fn truthy(value: &str) -> bool {
+    let v = value.trim();
+    !matches!(
+        v,
+        "" | "false"
+            | "False"
+            | "FALSE"
+            | "0"
+            | "0.0"
+            | "None"
+            | "null"
+            | "nil"
+            | "undefined"
+            | "NULL"
+            | "#f"
+    )
+}
+
+/// The parts of a log message: text, and `{expression}`s to evaluate
+/// (`{{` and `}}` are braces).
+pub fn log_parts(message: &str) -> Vec<(bool, String)> {
+    let mut out: Vec<(bool, String)> = Vec::new();
+    let mut text = String::new();
+    let mut chars = message.chars().peekable();
+    while let Some(c) = chars.next() {
+        match c {
+            '{' if chars.peek() == Some(&'{') => {
+                chars.next();
+                text.push('{');
+            }
+            '}' if chars.peek() == Some(&'}') => {
+                chars.next();
+                text.push('}');
+            }
+            '{' => {
+                let mut expr = String::new();
+                let mut depth = 0;
+                for c in chars.by_ref() {
+                    match c {
+                        '{' => depth += 1,
+                        '}' if depth == 0 => break,
+                        '}' => depth -= 1,
+                        _ => {}
+                    }
+                    expr.push(c);
+                }
+                if !text.is_empty() {
+                    out.push((false, std::mem::take(&mut text)));
+                }
+                out.push((true, expr));
+            }
+            c => text.push(c),
+        }
+    }
+    if !text.is_empty() {
+        out.push((false, text));
+    }
+    out
+}
+
+fn evaluate(
+    conn: &Connection,
+    expr: &str,
+    frame: Option<i64>,
+    context: &str,
+) -> Result<Value, String> {
+    let mut args = json!({"expression": expr, "context": context});
+    if let Some(f) = frame {
+        args["frameId"] = json!(f);
+    }
+    conn.request("evaluate", args)
+}
+
+fn watches(conn: &Connection, list: &[String], frame: Option<i64>) -> Vec<Watch> {
+    list.iter()
+        .map(|e| Watch {
+            expression: e.clone(),
+            result: evaluate(conn, e, frame, "watch").map(|b| Variable {
+                name: e.clone(),
+                value: b["result"].as_str().unwrap_or("").to_string(),
+                kind: b["type"].as_str().map(str::to_string),
+                reference: b["variablesReference"].as_i64().unwrap_or(0),
+            }),
+        })
+        .collect()
+}
+
+/// A stop on a breakpoint whose condition, hit count or log message the
+/// adapter left to the session: whether to show it (else the session goes
+/// on).
+fn client_side_stop(
+    conn: &Connection,
+    caps: &Capabilities,
+    breakpoints: &BTreeMap<PathBuf, Vec<SourceBreakpoint>>,
+    hits: &mut HashMap<(PathBuf, usize), u64>,
+    top: &Frame,
+    send: &dyn Fn(Update),
+) -> bool {
+    let Some(path) = &top.path else {
+        return true;
+    };
+    let Some(bp) = breakpoints
+        .get(path)
+        .and_then(|bs| bs.iter().find(|b| b.line == top.line))
+    else {
+        return true;
+    };
+    if !caps.conditional_breakpoints {
+        if let Some(c) = bp.condition.as_deref().filter(|c| !c.trim().is_empty()) {
+            match evaluate(conn, c, Some(top.id), "watch") {
+                Ok(b) if truthy(b["result"].as_str().unwrap_or("")) => {}
+                Ok(_) => return false,
+                Err(e) => {
+                    send(Update::Output(
+                        "console".into(),
+                        format!("The condition {c} did not evaluate: {e}\n"),
+                    ));
+                    return true;
+                }
+            }
+        }
+    }
+    if !caps.hit_conditional_breakpoints {
+        if let Some(c) = bp.hit_condition.as_deref().filter(|c| !c.trim().is_empty()) {
+            let n = hits.entry((path.clone(), bp.line)).or_insert(0);
+            *n += 1;
+            if !hit_condition_met(c, *n) {
+                return false;
+            }
+        }
+    }
+    if !caps.log_points {
+        if let Some(m) = &bp.log_message {
+            let mut line = String::new();
+            for (is_expr, part) in log_parts(m) {
+                if is_expr {
+                    match evaluate(conn, &part, Some(top.id), "watch") {
+                        Ok(b) => line.push_str(b["result"].as_str().unwrap_or("")),
+                        Err(e) => line.push_str(&format!("<{e}>")),
+                    }
+                } else {
+                    line.push_str(&part);
+                }
+            }
+            line.push('\n');
+            send(Update::Output("console".into(), line));
+            return false;
+        }
+    }
+    true
 }
 
 fn run(
@@ -489,9 +746,16 @@ fn run(
             "pathFormat": "path",
             "supportsVariableType": true,
             "supportsRunInTerminalRequest": true,
-            "supportsStartDebuggingRequest": false,
+            "supportsStartDebuggingRequest": true,
         }),
     )?;
+    let flag = |k: &str| caps[k].as_bool() == Some(true);
+    let abilities = Capabilities {
+        conditional_breakpoints: flag("supportsConditionalBreakpoints"),
+        hit_conditional_breakpoints: flag("supportsHitConditionalBreakpoints"),
+        log_points: flag("supportsLogPoints"),
+    };
+    send(Update::Capabilities(abilities));
     // launch or attach, answered by many adapters only after
     // configurationDone; the breakpoints go in once `initialized` came
     let request = if start.request == "attach" {
@@ -519,18 +783,22 @@ fn run(
             return Err(format!("{request}: {e}"));
         }
     }
-    for (path, lines) in &start.breakpoints {
-        if let Err(e) = set_breakpoints(&conn, path, lines, send) {
+    let mut breakpoints = start.breakpoints.clone();
+    for (path, bps) in &breakpoints {
+        if let Err(e) = set_breakpoints(&conn, &abilities, path, bps, send) {
             send(Update::Output("console".into(), format!("{e}\n")));
         }
     }
-    if caps["supportsConfigurationDoneRequest"].as_bool() == Some(true) {
+    if flag("supportsConfigurationDoneRequest") {
         conn.request("configurationDone", json!({}))?;
     }
     wait(launched, request)?;
     send(Update::Running);
     let mut thread = 1i64;
     let mut frame = None;
+    let mut stopped = false;
+    let mut watch_list = start.watches.clone();
+    let mut hits: HashMap<(PathBuf, usize), u64> = HashMap::new();
     let mut pending = queued.into_iter();
     loop {
         let msg = match pending.next() {
@@ -547,6 +815,27 @@ fn run(
                     thread = body["threadId"].as_i64().unwrap_or(thread);
                     let reason = body["reason"].as_str().unwrap_or("paused").to_string();
                     let frames = stack(&conn, thread).unwrap_or_default();
+                    if reason == "breakpoint" {
+                        if let Some(top) = frames.first() {
+                            let show = client_side_stop(
+                                &conn,
+                                &abilities,
+                                &breakpoints,
+                                &mut hits,
+                                top,
+                                send,
+                            );
+                            if !show {
+                                if let Err(e) =
+                                    conn.request("continue", json!({"threadId": thread}))
+                                {
+                                    send(Update::Output("console".into(), format!("{e}\n")));
+                                }
+                                continue;
+                            }
+                        }
+                    }
+                    stopped = true;
                     frame = frames.first().map(|f| f.id);
                     let scopes = match frame {
                         Some(f) => scopes(&conn, f).unwrap_or_default(),
@@ -558,8 +847,14 @@ fn run(
                         frames,
                         scopes,
                     });
+                    if !watch_list.is_empty() {
+                        send(Update::Watches(watches(&conn, &watch_list, frame)));
+                    }
                 }
-                "continued" => send(Update::Running),
+                "continued" => {
+                    stopped = false;
+                    send(Update::Running)
+                }
                 "output" => {
                     let category = body["category"].as_str().unwrap_or("console");
                     if category != "telemetry" {
@@ -583,36 +878,70 @@ fn run(
             In::Reverse(seq, command, args) => {
                 let answer = match command.as_str() {
                     "runInTerminal" => run_in_terminal(&args),
+                    "startDebugging" => {
+                        let mut adapter = start.adapter.clone();
+                        if adapter.tcp.is_some() {
+                            // a server: the child connects to the running one
+                            adapter.program = None;
+                        }
+                        send(Update::Child(SessionStart {
+                            adapter_id: start.adapter_id.clone(),
+                            adapter,
+                            request: args["request"].as_str().unwrap_or("launch").to_string(),
+                            configuration: args["configuration"].clone(),
+                            breakpoints: breakpoints.clone(),
+                            watches: watch_list.clone(),
+                        }));
+                        Ok(json!({}))
+                    }
                     _ => Err(format!("{command} is not supported")),
                 };
                 conn.respond(seq, &command, answer);
             }
             In::Ui(cmd) => {
                 let t = json!({"threadId": thread});
+                let mut go = |command: &str| {
+                    conn.request(command, t.clone()).map(|_| {
+                        stopped = false;
+                        send(Update::Running)
+                    })
+                };
                 let result = match cmd {
-                    Command::Continue => conn.request("continue", t).map(|_| send(Update::Running)),
-                    Command::Next => conn.request("next", t).map(|_| send(Update::Running)),
-                    Command::StepIn => conn.request("stepIn", t).map(|_| send(Update::Running)),
-                    Command::StepOut => conn.request("stepOut", t).map(|_| send(Update::Running)),
+                    Command::Continue => go("continue"),
+                    Command::Next => go("next"),
+                    Command::StepIn => go("stepIn"),
+                    Command::StepOut => go("stepOut"),
                     Command::Pause => conn.request("pause", t).map(drop),
-                    Command::Breakpoints(path, lines) => {
-                        set_breakpoints(&conn, &path, &lines, send)
+                    Command::Breakpoints(path, bps) => {
+                        hits.retain(|(p, _), _| *p != path);
+                        let r = set_breakpoints(&conn, &abilities, &path, &bps, send);
+                        if bps.is_empty() {
+                            breakpoints.remove(&path);
+                        } else {
+                            breakpoints.insert(path, bps);
+                        }
+                        r
+                    }
+                    Command::Watches(list) => {
+                        watch_list = list;
+                        if stopped {
+                            send(Update::Watches(watches(&conn, &watch_list, frame)));
+                        }
+                        Ok(())
                     }
                     Command::Frame(id) => {
                         frame = Some(id);
-                        scopes(&conn, id).map(|s| send(Update::Scopes(id, s)))
+                        let r = scopes(&conn, id).map(|s| send(Update::Scopes(id, s)));
+                        if !watch_list.is_empty() {
+                            send(Update::Watches(watches(&conn, &watch_list, frame)));
+                        }
+                        r
                     }
                     Command::Expand(r) => variables(&conn, r).map(|v| send(Update::Children(r, v))),
-                    Command::Evaluate(expr) => {
-                        let mut args = json!({"expression": expr, "context": "repl"});
-                        if let Some(f) = frame {
-                            args["frameId"] = json!(f);
-                        }
-                        conn.request("evaluate", args).map(|b| {
-                            let r = b["result"].as_str().unwrap_or("").to_string();
-                            send(Update::Output("result".into(), format!("{r}\n")));
-                        })
-                    }
+                    Command::Evaluate(expr) => evaluate(&conn, &expr, frame, "repl").map(|b| {
+                        let r = b["result"].as_str().unwrap_or("").to_string();
+                        send(Update::Output("result".into(), format!("{r}\n")));
+                    }),
                     Command::Stop => {
                         let _ = conn.request("disconnect", json!({"terminateDebuggee": true}));
                         return Ok(());
@@ -666,5 +995,40 @@ mod tests {
         let msg = read_message(&mut r).unwrap();
         assert_eq!(msg["event"], "initialized");
         assert!(read_message(&mut r).is_none());
+    }
+
+    #[test]
+    fn hit_conditions() {
+        assert!(!hit_condition_met("3", 2));
+        assert!(hit_condition_met("3", 3));
+        assert!(hit_condition_met("3", 4));
+        assert!(hit_condition_met("==3", 3));
+        assert!(!hit_condition_met("==3", 4));
+        assert!(hit_condition_met("> 3", 4));
+        assert!(!hit_condition_met(">3", 3));
+        assert!(hit_condition_met("<3", 2));
+        assert!(hit_condition_met("<=3", 3));
+        assert!(hit_condition_met("%2", 4));
+        assert!(!hit_condition_met("%2", 3));
+        assert!(!hit_condition_met("%0", 3));
+        assert!(hit_condition_met("oops", 1));
+    }
+
+    #[test]
+    fn conditions_and_log_messages() {
+        assert!(truthy("True"));
+        assert!(truthy("42"));
+        assert!(!truthy("false"));
+        assert!(!truthy(" 0 "));
+        assert!(!truthy("None"));
+        assert_eq!(
+            log_parts("x is {x}, {{literal}} {a[{b}]}"),
+            vec![
+                (false, "x is ".to_string()),
+                (true, "x".to_string()),
+                (false, ", {literal} ".to_string()),
+                (true, "a[{b}]".to_string()),
+            ]
+        );
     }
 }

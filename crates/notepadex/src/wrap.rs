@@ -30,6 +30,10 @@ struct Wrapped {
     /// Per line: how many columns in its second, third, ... rows start
     /// (Preferences > Editing 1 > Line Wrap). Empty when none do.
     indent: Vec<usize>,
+    /// Per line: the rows of a plugin's annotation under it
+    /// (`SCI_ANNOTATIONSETTEXT`), after its text's rows. Empty when no
+    /// line has one.
+    notes: Vec<usize>,
 }
 
 /// Where a line of `text` breaks for rows of `width` columns.
@@ -94,6 +98,14 @@ impl Wrapped {
     fn is_hidden(&self, line: usize) -> bool {
         self.hidden.get(line).copied().unwrap_or(false)
     }
+
+    fn notes(&self, line: usize) -> usize {
+        if self.is_hidden(line) {
+            0
+        } else {
+            self.notes.get(line).copied().unwrap_or(0)
+        }
+    }
 }
 
 impl Layout {
@@ -112,6 +124,7 @@ impl Layout {
 
     /// Lays out `doc` like [`Layout::with_hidden`], with the rows after
     /// the first of a wrapped line indented as `indent` says.
+    #[cfg(test)]
     pub fn with_indent(
         doc: &Document,
         wrap: Option<usize>,
@@ -119,9 +132,32 @@ impl Layout {
         hidden: &[bool],
         indent: WrapIndent,
     ) -> Layout {
+        Layout::with_notes(doc, wrap, tab, hidden, indent, &Default::default())
+    }
+
+    /// Lays out `doc` like [`Layout::with_indent`], with `notes[line]`
+    /// rows under each line that has a plugin's annotation.
+    pub fn with_notes(
+        doc: &Document,
+        wrap: Option<usize>,
+        tab: usize,
+        hidden: &[bool],
+        indent: WrapIndent,
+        notes: &std::collections::BTreeMap<usize, usize>,
+    ) -> Layout {
         let lines = doc.len_lines();
         let hides = hidden.iter().take(lines).any(|h| *h);
-        if wrap.is_none() && !hides {
+        let notes: Vec<usize> = match notes.range(..lines).next_back() {
+            Some((&last, _)) => {
+                let mut v = vec![0; last + 1];
+                for (&l, &n) in notes.range(..lines) {
+                    v[l] = n;
+                }
+                v
+            }
+            None => Vec::new(),
+        };
+        if wrap.is_none() && !hides && notes.is_empty() {
             return Layout {
                 lines,
                 wrapped: None,
@@ -139,6 +175,7 @@ impl Layout {
                 Vec::new()
             },
             indent: Vec::new(),
+            notes,
         };
         let indents = wrap.is_some() && indent != WrapIndent::Fixed;
         let mut row = 0;
@@ -162,7 +199,7 @@ impl Layout {
             };
             w.row_start.push(row);
             if !w.is_hidden(line) {
-                row += 1 + b.len();
+                row += 1 + b.len() + w.notes(line);
             }
             w.breaks.push(b);
         }
@@ -203,7 +240,39 @@ impl Layout {
         }
     }
 
-    /// How many rows `line` takes.
+    /// How many rows of a plugin's annotation are under `line`, after the
+    /// rows of its text.
+    pub fn note_rows(&self, line: usize) -> usize {
+        match &self.wrapped {
+            Some(w) => w.notes(line),
+            None => 0,
+        }
+    }
+
+    /// Row `row` is a row of the annotation under a line: no text, no
+    /// caret.
+    pub fn is_note_row(&self, row: usize) -> bool {
+        let (line, _) = self.line_of_row(row);
+        row >= self.row_of_line(line) + self.row_count(line) && row < self.rows()
+    }
+
+    /// The nearest row with text to `row` going `down` (or up): an
+    /// annotation's rows are passed over.
+    pub fn text_row(&self, row: usize, down: bool) -> usize {
+        if !self.is_note_row(row) {
+            return row;
+        }
+        let (line, _) = self.line_of_row(row);
+        let end = self.row_of_line(line) + self.row_count(line) + self.note_rows(line);
+        if down && end < self.rows() {
+            end
+        } else {
+            self.row_of_line(line) + self.row_count(line).saturating_sub(1)
+        }
+    }
+
+    /// How many rows of text `line` takes (an annotation's rows not
+    /// counted).
     pub fn row_count(&self, line: usize) -> usize {
         match &self.wrapped {
             Some(w) if w.is_hidden(line) => 0,
@@ -353,5 +422,44 @@ mod tests {
         assert_eq!(flat.rows(), 3);
         assert_eq!(flat.locate(&doc, w + 2, 4), (1, 8));
         assert_eq!(flat.pos_at(&doc, 1, 8, 4), w + 2);
+    }
+
+    #[test]
+    fn annotation_rows_take_no_caret() {
+        let doc = Document::from_bytes(b"one\ntwo\nthree");
+        let notes: std::collections::BTreeMap<usize, usize> = [(0, 2)].into_iter().collect();
+        let lay = Layout::with_notes(&doc, None, 4, &[], WrapIndent::Fixed, &notes);
+        // line 0, its two annotation rows, then lines 1 and 2
+        assert_eq!(lay.rows(), 5);
+        assert_eq!(lay.row_count(0), 1);
+        assert_eq!(lay.note_rows(0), 2);
+        assert_eq!(lay.row_of_line(1), 3);
+        assert!(!lay.is_note_row(0));
+        assert!(lay.is_note_row(1) && lay.is_note_row(2));
+        assert!(!lay.is_note_row(3));
+        // a click on the annotation is on its line
+        assert_eq!(lay.line_of_row(2), (0, 0));
+        assert_eq!(lay.pos_at(&doc, 2, 1, 4), 1);
+        // up and down pass over it
+        assert_eq!(lay.text_row(1, true), 3);
+        assert_eq!(lay.text_row(2, false), 0);
+        assert_eq!(lay.locate(&doc, doc.line_start(1), 4), (3, 0));
+        // a hidden line hides its annotation too
+        let hid = Layout::with_notes(
+            &doc,
+            None,
+            4,
+            &[true, false, false],
+            WrapIndent::Fixed,
+            &notes,
+        );
+        assert_eq!(hid.rows(), 2);
+        assert_eq!(hid.note_rows(0), 0);
+        // an annotation under the last line
+        let last: std::collections::BTreeMap<usize, usize> = [(2, 1)].into_iter().collect();
+        let end = Layout::with_notes(&doc, None, 4, &[], WrapIndent::Fixed, &last);
+        assert_eq!(end.rows(), 4);
+        assert!(end.is_note_row(3));
+        assert_eq!(end.text_row(3, true), 2);
     }
 }

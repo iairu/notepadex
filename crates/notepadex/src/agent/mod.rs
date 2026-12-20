@@ -1,7 +1,8 @@
-//! The agent, forked from Zed's agent panel and inline assistant, set up
-//! for Ollama alone (<https://ollama.com>): every model of the user's own
-//! Ollama server, on this computer or another one, and nothing sent
-//! anywhere else.
+//! The agent, forked from Zed's agent panel and inline assistant: every
+//! model of the user's own Ollama server (<https://ollama.com>), on this
+//! computer or another one, and, with the user's API keys, the hosted
+//! models of Anthropic (Claude), OpenAI and OpenRouter ([`providers`]).
+//! Keys are kept in the system's credential store ([`secrets`]).
 //!
 //! - View > Agent Panel: threads with a model that works in the project
 //!   with Zed's tools ([`tools`]): it reads, searches, edits and creates
@@ -13,12 +14,15 @@
 
 pub mod inline;
 pub mod ollama;
+pub mod providers;
+pub mod secrets;
 pub mod tools;
 
 use crate::app::App;
 use crate::scroll_menu::UiExt as _;
 use egui::{Color32, RichText, Ui};
 use ollama::{Event, Model};
+use providers::{ChatRequest, Provider};
 use serde_json::{json, Value};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::Receiver;
@@ -159,6 +163,8 @@ pub fn run(app: &mut App, ctx: &egui::Context, id: i32) {
 pub struct Settings {
     /// The server's address; empty for `OLLAMA_HOST` or the default.
     pub url: String,
+    /// Where the model is.
+    pub provider: Provider,
     pub model: String,
     pub profile: Profile,
     /// Tools that run without asking ("Always Allow").
@@ -173,6 +179,7 @@ impl Default for Settings {
     fn default() -> Self {
         Settings {
             url: String::new(),
+            provider: Provider::Ollama,
             model: String::new(),
             profile: Profile::Write,
             always_allow: Vec::new(),
@@ -197,6 +204,7 @@ impl Settings {
         };
         Settings {
             url: s("ollamaUrl"),
+            provider: Provider::from_id(&s("provider")),
             model: s("model"),
             profile: Profile::from_name(&s("profile")),
             always_allow: v["alwaysAllow"]
@@ -219,6 +227,7 @@ impl Settings {
     pub fn to_json(&self) -> Value {
         json!({
             "ollamaUrl": self.url,
+            "provider": self.provider.id(),
             "model": self.model,
             "profile": self.profile.name(),
             "alwaysAllow": self.always_allow,
@@ -368,6 +377,8 @@ enum CallState {
 struct Call {
     /// The card's title, as it was when the model asked.
     title: String,
+    /// Pairs the call with its result (the hosted providers need it).
+    id: String,
     name: String,
     args: Value,
     state: CallState,
@@ -417,11 +428,16 @@ struct Stream {
     thinking: String,
     text: String,
     tool_calls: Vec<Value>,
+    /// Claude's answer as content blocks, once complete.
+    anthropic: Option<Value>,
     /// Tools and thinking were asked for (to ask again without them when
     /// the model has none).
     tools: bool,
     think: bool,
 }
+
+/// A provider's models, or why they could not be listed.
+type ModelsFound = (Provider, Result<Vec<Model>, String>);
 
 /// The agent: settings, models, threads.
 #[derive(Default)]
@@ -431,8 +447,16 @@ pub struct Agent {
     pub settings: Settings,
     loaded: bool,
     pub models: Vec<Model>,
-    models_rx: Option<Receiver<Result<Vec<Model>, String>>>,
+    models_rx: Option<Receiver<ModelsFound>>,
+    /// The providers still being asked for their models.
+    models_pending: usize,
+    /// Why Ollama's models could not be listed.
     pub models_error: Option<String>,
+    /// Why a hosted provider's models could not be listed.
+    pub hosted_errors: Vec<(Provider, String)>,
+    /// The API keys being typed in the settings.
+    key_inputs: std::collections::HashMap<Provider, String>,
+    key_message: Option<(bool, String)>,
     thread: Thread,
     /// Earlier threads of this session, the latest first.
     history: Vec<Thread>,
@@ -460,16 +484,23 @@ impl Agent {
         }
     }
 
+    /// Asks Ollama and every hosted provider with a key for their models.
     pub fn refresh(&mut self, ctx: &egui::Context) {
         let url = self.settings.base_url();
         let (tx, rx) = std::sync::mpsc::channel();
-        let wake = ctx.clone();
-        std::thread::spawn(move || {
-            let _ = tx.send(ollama::models(&url));
-            wake.request_repaint();
-        });
+        let ready: Vec<Provider> = Provider::ALL.into_iter().filter(|p| p.ready()).collect();
+        self.models.retain(|m| ready.contains(&m.provider));
+        self.models_pending = ready.len();
+        for p in ready {
+            let (tx, url, wake) = (tx.clone(), url.clone(), ctx.clone());
+            std::thread::spawn(move || {
+                let _ = tx.send((p, providers::models(p, &url)));
+                wake.request_repaint();
+            });
+        }
         self.models_rx = Some(rx);
         self.models_error = None;
+        self.hosted_errors.clear();
     }
 
     pub fn looking(&self) -> bool {
@@ -477,16 +508,67 @@ impl Agent {
     }
 
     pub fn model(&self) -> Option<&Model> {
-        self.models.iter().find(|m| m.name == self.settings.model)
+        self.models
+            .iter()
+            .find(|m| m.provider == self.settings.provider && m.name == self.settings.model)
     }
 
-    /// `options.num_ctx`: the model's window, at most the setting.
+    /// The context window: for Ollama `options.num_ctx`, the model's
+    /// window at most the setting; for a hosted model its own.
     pub fn num_ctx(&self) -> u64 {
+        if self.settings.provider.hosted() {
+            return self.model().and_then(|m| m.context).unwrap_or(200_000);
+        }
         let own = self
             .model()
             .and_then(|m| m.context)
             .unwrap_or(self.settings.context);
         own.min(self.settings.context)
+    }
+
+    /// A request to the chosen model.
+    pub fn chat_request(
+        &self,
+        messages: Vec<Value>,
+        tools: Vec<Value>,
+        think: Option<bool>,
+    ) -> ChatRequest {
+        ChatRequest {
+            provider: self.settings.provider,
+            url: self.settings.base_url(),
+            model: self.settings.model.clone(),
+            messages,
+            tools,
+            think,
+            num_ctx: self.num_ctx(),
+            max_tokens: 64_000,
+            info: self.model().cloned(),
+        }
+    }
+
+    /// The model's name for showing: "Claude Opus 5.5 (Anthropic)".
+    pub fn model_label(&self) -> String {
+        if self.settings.model.is_empty() {
+            return crate::native_lang::ui("Choose a model").into_owned();
+        }
+        match self.model() {
+            Some(m) if m.provider.hosted() => {
+                let name = if m.display.is_empty() {
+                    &m.name
+                } else {
+                    &m.display
+                };
+                format!("{name} ({})", m.provider.title())
+            }
+            _ if self.settings.provider.hosted() => {
+                format!(
+                    "{} ({})",
+                    self.settings.model,
+                    self.settings.provider.title()
+                )
+            }
+            _ => self.settings.model.clone(),
+        }
     }
 
     pub fn save_settings(&self) {
@@ -574,31 +656,30 @@ fn request(app: &mut App, ctx: &egui::Context) {
     let model = a.model().cloned();
     let use_tools =
         profile != Profile::Minimal && model.as_ref().is_none_or(|m| m.supports_tools());
-    let think = a.settings.thinking && model.as_ref().is_some_and(|m| m.supports_thinking());
+    let think = model.as_ref().is_some_and(|m| m.supports_thinking())
+        && (a.settings.thinking || a.settings.provider.hosted());
     start_stream(a, ctx, use_tools, think);
 }
 
 fn start_stream(a: &mut Agent, ctx: &egui::Context, use_tools: bool, think: bool) {
-    let mut body = json!({
-        "model": a.settings.model,
-        "messages": a.thread.messages,
-        "stream": true,
-        "keep_alive": "30m",
-        "options": { "num_ctx": a.num_ctx() },
-    });
-    if use_tools {
-        body["tools"] = Value::Array(tools::definitions(a.settings.profile));
-    }
-    if think {
-        body["think"] = json!(true);
-    }
-    let url = a.settings.base_url();
+    let tools = if use_tools {
+        tools::definitions(a.settings.profile)
+    } else {
+        Vec::new()
+    };
+    let think_arg = if a.settings.provider.hosted() {
+        // a hosted model that can think is told whether to
+        think.then_some(a.settings.thinking)
+    } else {
+        think.then_some(true)
+    };
+    let req = a.chat_request(a.thread.messages.clone(), tools, think_arg);
     let (tx, rx) = std::sync::mpsc::channel();
     let cancel = Arc::new(AtomicBool::new(false));
     let c = cancel.clone();
     let wake = ctx.clone();
     std::thread::spawn(move || {
-        ollama::stream_chat(&url, &body, &c, &tx, &|| wake.request_repaint());
+        providers::stream_chat(req, &c, &tx, &|| wake.request_repaint());
     });
     a.stream = Some(Stream {
         rx,
@@ -606,6 +687,7 @@ fn start_stream(a: &mut Agent, ctx: &egui::Context, use_tools: bool, think: bool
         thinking: String::new(),
         text: String::new(),
         tool_calls: Vec::new(),
+        anthropic: None,
         tools: use_tools,
         think,
     });
@@ -619,7 +701,7 @@ fn send(app: &mut App, ctx: &egui::Context) {
     }
     if a.settings.model.is_empty() {
         a.thread.entries.push(Entry::Error(
-            "Choose a model first. If the list is empty, pull one in a terminal, for example: ollama pull qwen3".into(),
+            "Choose a model first. If the list is empty, pull one in a terminal (for example: ollama pull qwen3), or add an Anthropic, OpenAI or OpenRouter API key in Settings.".into(),
         ));
         return;
     }
@@ -656,9 +738,26 @@ fn finish(app: &mut App, ctx: &egui::Context, s: Stream) {
     if !more.is_empty() {
         thinking.push_str(&more);
     }
+    // every call gets an id, to pair it with its result
+    let first = a.thread.calls.len();
+    let tool_calls: Vec<Value> = s
+        .tool_calls
+        .iter()
+        .enumerate()
+        .map(|(i, tc)| {
+            let mut tc = tc.clone();
+            if tc["id"].as_str().is_none_or(str::is_empty) {
+                tc["id"] = json!(format!("call_{}", first + i));
+            }
+            tc
+        })
+        .collect();
     let mut kept = json!({ "role": "assistant", "content": text });
-    if !s.tool_calls.is_empty() {
-        kept["tool_calls"] = Value::Array(s.tool_calls.clone());
+    if !tool_calls.is_empty() {
+        kept["tool_calls"] = Value::Array(tool_calls.clone());
+    }
+    if let Some(c) = &s.anthropic {
+        kept["anthropic_content"] = c.clone();
     }
     a.thread.messages.push(kept);
     if text.trim().is_empty() && thinking.is_empty() {
@@ -675,12 +774,12 @@ fn finish(app: &mut App, ctx: &egui::Context, s: Stream) {
         *th = thinking;
         *tx = text.trim().to_string();
     }
-    if s.tool_calls.is_empty() {
+    if tool_calls.is_empty() {
         return;
     }
     let start = a.thread.calls.len();
     a.thread.round = Some(start);
-    for tc in &s.tool_calls {
+    for tc in &tool_calls {
         let f = tc.get("function").unwrap_or(tc);
         let name = f
             .get("name")
@@ -691,6 +790,7 @@ fn finish(app: &mut App, ctx: &egui::Context, s: Stream) {
         a.thread.entries.push(Entry::Call(a.thread.calls.len()));
         a.thread.calls.push(Call {
             title: String::new(),
+            id: tc["id"].as_str().unwrap_or_default().to_string(),
             name,
             args,
             state: CallState::Waiting,
@@ -737,7 +837,7 @@ fn continue_round(app: &mut App, ctx: &egui::Context) {
             CallState::Waiting => unreachable!(),
         };
         t.messages
-            .push(json!({ "role": "tool", "content": content, "tool_name": c.name }));
+            .push(json!({ "role": "tool", "content": content, "tool_name": c.name, "tool_call_id": c.id }));
     }
     t.rounds += 1;
     if t.rounds >= MAX_ROUNDS {
@@ -753,28 +853,46 @@ fn continue_round(app: &mut App, ctx: &egui::Context) {
 pub fn frame(app: &mut App, ctx: &egui::Context) {
     let a = &mut app.agent;
     if let Some(rx) = &a.models_rx {
-        if let Ok(r) = rx.try_recv() {
-            a.models_rx = None;
+        let got: Vec<_> = rx.try_iter().collect();
+        for (p, r) in got {
+            a.models_pending = a.models_pending.saturating_sub(1);
             match r {
                 Ok(models) => {
-                    if !models.iter().any(|m| m.name == a.settings.model) {
-                        // the first model that can use tools
+                    let chosen_gone = a.settings.provider == p
+                        && !models.iter().any(|m| m.name == a.settings.model);
+                    if a.settings.model.is_empty() || chosen_gone {
+                        // Claude Opus 5.5, else the first model that can use tools
                         if let Some(m) = models
                             .iter()
-                            .find(|m| m.supports_tools())
+                            .find(|m| m.name == "claude-opus-5-5")
+                            .or(models.iter().find(|m| m.supports_tools()))
                             .or(models.first())
                         {
+                            a.settings.provider = p;
                             a.settings.model = m.name.clone();
                             a.settings.save();
                         }
                     }
-                    a.models_error = models.is_empty().then(|| {
-                        "Ollama has no models yet. Pull one in a terminal, for example: ollama pull qwen3".to_string()
+                    if p == Provider::Ollama {
+                        a.models_error = models.is_empty().then(|| {
+                            "Ollama has no models yet. Pull one in a terminal, for example: ollama pull qwen3".to_string()
+                        });
+                    }
+                    a.models.retain(|m| m.provider != p);
+                    a.models.extend(models);
+                    a.models.sort_by_key(|m| {
+                        Provider::ALL
+                            .iter()
+                            .position(|x| *x == m.provider)
+                            .unwrap_or(0)
                     });
-                    a.models = models;
                 }
-                Err(e) => a.models_error = Some(e),
+                Err(e) if p == Provider::Ollama => a.models_error = Some(e),
+                Err(e) => a.hosted_errors.push((p, e)),
             }
+        }
+        if a.models_pending == 0 {
+            a.models_rx = None;
         }
     }
     inline::frame(app, ctx);
@@ -789,6 +907,13 @@ pub fn frame(app: &mut App, ctx: &egui::Context) {
             Event::Thinking(t) => s.thinking.push_str(&t),
             Event::Text(t) => s.text.push_str(&t),
             Event::ToolCalls(c) => s.tool_calls.extend(c),
+            Event::Anthropic(c) => {
+                // the final answer (after a refusal fallback, the new model's)
+                let (thinking, text) = providers::anthropic_text(&c);
+                s.thinking = thinking;
+                s.text = text;
+                s.anthropic = Some(c);
+            }
             Event::Done {
                 prompt_tokens,
                 tokens,
@@ -1077,6 +1202,8 @@ enum Action {
     NewTab(String),
     Insert(String),
     SaveSettings,
+    /// Saves (or, empty, removes) a provider's API key.
+    SetKey(Provider, String),
 }
 
 fn entries_ui(
@@ -1233,78 +1360,184 @@ fn entries_ui(
     }
 }
 
-/// The model picker: every local model, with what it can do.
+/// The model picker: every model of Ollama and of the hosted providers
+/// with a key, with what it can do.
 pub fn model_picker(ui: &mut Ui, a: &mut Agent, id: &str, width: f32) -> bool {
     let mut changed = false;
-    let shown = if a.settings.model.is_empty() {
-        "Choose a model".to_string()
-    } else {
-        a.settings.model.clone()
-    };
     egui::ComboBox::from_id_salt(id)
-        .selected_text(shown)
+        .selected_text(a.model_label())
         .width(width)
         .height(400.0)
         .show_ui(ui, |ui| {
-            ui.label(RichText::new("Ollama").small().strong());
-            if a.models.is_empty() {
-                ui.label(
-                    RichText::new(if a.looking() {
-                        "Looking for models…"
+            for p in Provider::ALL {
+                let ready = p.ready();
+                let has = a.models.iter().any(|m| m.provider == p);
+                if p.hosted() && !ready {
+                    continue;
+                }
+                ui.label(RichText::new(p.title()).small().strong());
+                if !has {
+                    let error = if p == Provider::Ollama {
+                        a.models_error.clone()
                     } else {
-                        "No models"
-                    })
+                        a.hosted_errors.iter().find(|(x, _)| *x == p).map(|(_, e)| e.clone())
+                    };
+                    let text = if a.looking() {
+                        crate::native_lang::ui("Looking for models…").into_owned()
+                    } else if let Some(e) = error {
+                        e
+                    } else {
+                        crate::native_lang::ui("No models").into_owned()
+                    };
+                    ui.add(egui::Label::new(RichText::new(text).weak().small()).wrap());
+                }
+                for m in a.models.iter().filter(|m| m.provider == p) {
+                    let mut tags = Vec::new();
+                    if m.supports_tools() && !m.capabilities.is_empty() {
+                        tags.push("tools");
+                    }
+                    if m.supports_thinking() {
+                        tags.push("thinking");
+                    }
+                    if m.supports_vision() {
+                        tags.push("vision");
+                    }
+                    let mut job = egui::text::LayoutJob::default();
+                    let style = ui.style().clone();
+                    RichText::new(&m.name).append_to(
+                        &mut job,
+                        &style,
+                        egui::FontSelection::Default,
+                        egui::Align::LEFT,
+                    );
+                    let detail = [m.details(), tags.join(", ")]
+                        .into_iter()
+                        .filter(|s| !s.is_empty())
+                        .collect::<Vec<_>>()
+                        .join(" · ");
+                    if !detail.is_empty() {
+                        RichText::new(format!("\n{detail}"))
+                            .small()
+                            .weak()
+                            .append_to(
+                                &mut job,
+                                &style,
+                                egui::FontSelection::Default,
+                                egui::Align::LEFT,
+                            );
+                    }
+                    let selected = m.provider == a.settings.provider && m.name == a.settings.model;
+                    if ui.selectable_label(selected, job).clicked() {
+                        a.settings.provider = m.provider;
+                        a.settings.model = m.name.clone();
+                        changed = true;
+                    }
+                }
+                ui.add_space(2.0);
+            }
+            if Provider::HOSTED.iter().any(|p| !p.ready()) {
+                ui.label(
+                    RichText::new(
+                        crate::native_lang::ui(
+                            "Add an Anthropic, OpenAI or OpenRouter API key in Settings for their models.",
+                        )
+                        .as_ref(),
+                    )
+                    .small()
                     .weak(),
                 );
-            }
-            for m in &a.models {
-                let mut tags = Vec::new();
-                if m.supports_tools() && !m.capabilities.is_empty() {
-                    tags.push("tools");
-                }
-                if m.supports_thinking() {
-                    tags.push("thinking");
-                }
-                if m.supports_vision() {
-                    tags.push("vision");
-                }
-                let mut job = egui::text::LayoutJob::default();
-                let style = ui.style().clone();
-                RichText::new(&m.name).append_to(
-                    &mut job,
-                    &style,
-                    egui::FontSelection::Default,
-                    egui::Align::LEFT,
-                );
-                let detail = [m.details(), tags.join(", ")]
-                    .into_iter()
-                    .filter(|s| !s.is_empty())
-                    .collect::<Vec<_>>()
-                    .join(" · ");
-                if !detail.is_empty() {
-                    RichText::new(format!("\n{detail}"))
-                        .small()
-                        .weak()
-                        .append_to(
-                            &mut job,
-                            &style,
-                            egui::FontSelection::Default,
-                            egui::Align::LEFT,
-                        );
-                }
-                if ui
-                    .selectable_label(m.name == a.settings.model, job)
-                    .clicked()
-                {
-                    a.settings.model = m.name.clone();
-                    changed = true;
-                }
             }
         });
     if changed {
         a.save_settings();
     }
     changed
+}
+
+/// The API keys of the hosted providers.
+fn keys_ui(ui: &mut Ui, a: &mut Agent, actions: &mut Vec<Action>) {
+    ui.label(RichText::new(crate::native_lang::ui("Hosted models").as_ref()).strong());
+    let store = if secrets::file_only() {
+        crate::native_lang::ui("No system keychain was found: keys are kept in apiKeys.json in the settings folder, readable only by you.")
+    } else if cfg!(windows) {
+        crate::native_lang::ui("Keys are kept in the Windows Credential Manager.")
+    } else if cfg!(target_os = "macos") {
+        crate::native_lang::ui("Keys are kept in the macOS Keychain.")
+    } else {
+        crate::native_lang::ui("Keys are kept in the system keyring (Secret Service).")
+    };
+    ui.add(egui::Label::new(RichText::new(store.as_ref()).small().weak()).wrap());
+    for p in Provider::HOSTED {
+        let (key, source) = secrets::key(p);
+        ui.horizontal(|ui| {
+            ui.label(format!("{}:", p.title()));
+            match (&key, source) {
+                (Some(k), secrets::Source::Env) => {
+                    ui.label(
+                        RichText::new(format!(
+                            "{} ({})",
+                            secrets::masked(k),
+                            p.key_env().unwrap_or_default()
+                        ))
+                        .weak(),
+                    );
+                }
+                (Some(k), _) => {
+                    ui.label(RichText::new(secrets::masked(k)).weak());
+                    if ui
+                        .small_button(crate::native_lang::ui("Remove").as_ref())
+                        .on_hover_text(crate::native_lang::ui("Remove the saved key").as_ref())
+                        .clicked()
+                    {
+                        actions.push(Action::SetKey(p, String::new()));
+                    }
+                }
+                _ => {
+                    ui.hyperlink_to(crate::native_lang::ui("Get a key").as_ref(), p.keys_url());
+                }
+            }
+        });
+        let input = a.key_inputs.entry(p).or_default();
+        ui.horizontal(|ui| {
+            let hint = if key.is_some() {
+                crate::native_lang::ui("Paste a new key to replace it")
+            } else {
+                crate::native_lang::ui("Paste your API key")
+            };
+            let r = ui.add(
+                egui::TextEdit::singleline(input)
+                    .password(true)
+                    .hint_text(hint.as_ref())
+                    .desired_width((ui.available_width() - 50.0).max(80.0)),
+            );
+            let enter = r.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));
+            if (ui
+                .add_enabled(
+                    !input.trim().is_empty(),
+                    egui::Button::new(crate::native_lang::ui("Save").as_ref()),
+                )
+                .clicked()
+                || enter)
+                && !input.trim().is_empty()
+            {
+                actions.push(Action::SetKey(p, std::mem::take(input)));
+            }
+        });
+        if let Some((_, e)) = a.hosted_errors.iter().find(|(x, _)| *x == p) {
+            ui.add(
+                egui::Label::new(RichText::new(e).small().color(ui.visuals().error_fg_color))
+                    .wrap(),
+            );
+        }
+    }
+    if let Some((ok, m)) = &a.key_message {
+        let color = if *ok {
+            ui.visuals().weak_text_color()
+        } else {
+            ui.visuals().error_fg_color
+        };
+        ui.add(egui::Label::new(RichText::new(m).small().color(color)).wrap());
+    }
 }
 
 fn settings_ui(ui: &mut Ui, a: &mut Agent, actions: &mut Vec<Action>) {
@@ -1363,6 +1596,8 @@ fn settings_ui(ui: &mut Ui, a: &mut Agent, actions: &mut Vec<Action>) {
             {
                 actions.push(Action::SaveSettings);
             }
+            ui.add_space(4.0);
+            keys_ui(ui, a, actions);
             ui.add_space(4.0);
             ui.label(RichText::new(crate::native_lang::ui("Always allowed tools").as_ref()).strong());
             if a.settings.always_allow.is_empty() {
@@ -1451,7 +1686,10 @@ pub fn ui(app: &mut App, ui: &mut Ui) {
                 }
             });
             if a.show_settings {
-                settings_ui(ui, &mut a, &mut actions);
+                egui::ScrollArea::vertical()
+                    .id_salt("agent_settings")
+                    .max_height((ui.available_height() * 0.6).max(160.0))
+                    .show(ui, |ui| settings_ui(ui, &mut a, &mut actions));
             }
             if a.show_history {
                 egui::Frame::new()
@@ -1481,7 +1719,15 @@ pub fn ui(app: &mut App, ui: &mut Ui) {
                         }
                     });
             }
-            if a.looking() {
+            // Ollama's trouble matters when it is in use, or nothing else is
+            let ollama_matters = a.settings.provider == Provider::Ollama
+                && (a.settings.model.is_empty() || a.model().is_none());
+            let hosted_error = a
+                .hosted_errors
+                .iter()
+                .find(|(p, _)| *p == a.settings.provider)
+                .map(|(_, e)| e.clone());
+            if a.looking() && a.models.is_empty() {
                 ui.horizontal(|ui| {
                     ui.spinner();
                     ui.label(
@@ -1489,7 +1735,15 @@ pub fn ui(app: &mut App, ui: &mut Ui) {
                             .replacen("{}", &a.settings.base_url(), 1),
                     );
                 });
-            } else if let Some(e) = &a.models_error {
+            } else if let Some(e) = hosted_error.filter(|_| a.settings.provider.hosted()) {
+                ui.add(egui::Label::new(RichText::new(e).color(t.error)).wrap());
+                if ui
+                    .small_button(crate::native_lang::ui("Retry").as_ref())
+                    .clicked()
+                {
+                    actions.push(Action::Refresh);
+                }
+            } else if let Some(e) = a.models_error.as_ref().filter(|_| ollama_matters) {
                 ui.add(egui::Label::new(RichText::new(e).color(t.error)).wrap());
                 ui.horizontal(|ui| {
                     ui.hyperlink_to(
@@ -1685,6 +1939,18 @@ pub fn ui(app: &mut App, ui: &mut Ui) {
             }
             Action::Refresh => app.agent.refresh(&ctx),
             Action::SaveSettings => app.agent.save_settings(),
+            Action::SetKey(p, key) => {
+                let removing = key.trim().is_empty();
+                app.agent.key_message = Some(match secrets::set(p, &key) {
+                    Ok(()) if removing => (true, format!("The {} key was removed.", p.title())),
+                    Ok(()) => (true, format!("The {} key was saved.", p.title())),
+                    Err(e) => (false, e),
+                });
+                if removing && app.agent.settings.provider == p && !p.ready() {
+                    app.agent.settings.model.clear();
+                }
+                app.agent.refresh(&ctx);
+            }
             Action::Allow(i) | Action::AlwaysAllow(i) => {
                 if let Action::AlwaysAllow(_) = action {
                     let name = app.agent.thread.calls[i].name.clone();
@@ -1817,6 +2083,7 @@ mod tests {
     fn settings_round_trip() {
         let s = Settings {
             url: "http://box:11434".into(),
+            provider: Provider::OpenRouter,
             model: "qwen3:8b".into(),
             profile: Profile::Ask,
             always_allow: vec!["write_file".into()],

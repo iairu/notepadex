@@ -40,6 +40,8 @@ extern "C" {
     fn open_url_js(url: &str) -> bool;
     #[wasm_bindgen(js_name = readClipboardType)]
     fn read_clipboard_type(mime: &str, deliver: &JsValue);
+    #[wasm_bindgen(js_name = writeClipboardHtml)]
+    fn write_clipboard_html(text: &str, html: &str) -> bool;
     #[wasm_bindgen(js_name = guardUnload)]
     fn guard_unload(dirty: &JsValue);
     #[wasm_bindgen(js_name = fetchFont)]
@@ -329,6 +331,16 @@ pub fn request_special_paste(ctx: &egui::Context, html: bool) {
     let mime = if html { "text/html" } else { "text/rtf" };
     read_clipboard_type(mime, deliver.as_ref());
     CALLBACKS.with(|c| c.borrow_mut().push(deliver.into_js_value()));
+}
+
+/// NppExport's Copy to clipboard: browsers take `text/html` with the text
+/// (no RTF: that goes as its source text).
+pub fn copy_formats(ctx: &egui::Context, text: &str, rtf: Option<&str>, html: Option<&str>) {
+    match (html, rtf) {
+        (Some(h), _) if write_clipboard_html(text, &crate::bundled_plugins::html_document(h)) => {}
+        (None, Some(r)) => ctx.copy_text(r.to_string()),
+        _ => ctx.copy_text(text.to_string()),
+    }
 }
 
 /// The clipboard's text: browsers hand it over only to a paste, so the
