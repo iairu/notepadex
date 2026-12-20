@@ -971,6 +971,14 @@ pub fn menu(
             }
             if *id == ID_MANAGE {
                 ui.scroll_menu_button("Change Current Language", |ui| {
+                    // the on/off switch beside the languages it applies to
+                    if ui
+                        .button(check(state.auto, "Spell Check Enabled"))
+                        .clicked()
+                    {
+                        *clicked = Some(ID_AUTO);
+                    }
+                    ui.separator();
                     for (i, inst) in state.installed.iter().enumerate().take(40) {
                         let id = ID_LANG_FIRST + i as i32;
                         let name = nex_spell::display_name(&inst.code);
@@ -1089,6 +1097,15 @@ fn show_window(app: &mut App, ctx: &egui::Context) {
 }
 
 fn dictionaries_page(s: &mut State, ui: &mut egui::Ui, ctx: &egui::Context) {
+    if ui
+        .checkbox(&mut s.auto, "Enable spell checking")
+        .on_hover_text("Off: no underlines, whatever languages are ticked below.")
+        .changed()
+    {
+        s.save_settings();
+        s.changed();
+    }
+    ui.separator();
     ui.label("Tick the languages to check against. A word is right when any of them has it.");
     ui.horizontal(|ui| {
         ui.label("Filter:");
