@@ -75,6 +75,9 @@ rfd = "0.18"
 arboard = { version = "3", default-features = false }
 getrandom = "0.3"
 ureq = { version = "2.12", features = ["native-certs"] }
+# The Agent Panel's Claude models: the official Anthropic SDK.
+anthropic = { version = "0.3", default-features = false, features = ["rustls"] }
+tokio = { version = "1", features = ["rt"] }
 # Plugins Admin: the zips of Notepad++ plugins.
 zip = { version = "2", default-features = false, features = ["deflate"] }
 # The icon in the system tray (Preferences > MISC., -systemtray). On Linux
@@ -105,6 +108,7 @@ windows-sys = { version = "0.61", features = [
     "Win32_Foundation",
     "Win32_Globalization",
     "Win32_Graphics_Gdi",
+    "Win32_Security_Credentials",
     "Win32_Storage_Xps",
     "Win32_System_DataExchange",
     "Win32_System_Memory",
