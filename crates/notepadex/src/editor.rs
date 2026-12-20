@@ -105,6 +105,13 @@ pub struct ViewState {
     pub runnables: Option<std::sync::Arc<std::collections::BTreeSet<usize>>>,
     /// The ▶ of this line was clicked (crate::tasks runs it).
     pub runnable_clicked: Option<usize>,
+    /// A click in the bookmark margin sets a breakpoint rather than a
+    /// bookmark (crate::debugger, while the Debugger is open); Alt+click
+    /// always does.
+    pub breakpoint_margin: bool,
+    /// The line whose breakpoint was clicked, and whether Shift was held
+    /// (crate::debugger toggles it, or edits it with Shift).
+    pub breakpoint_clicked: Option<(usize, bool)>,
     /// Inline blame (crate::git): the line, the text after its end and
     /// the tooltip of that text.
     pub git_blame: Option<(usize, String, String)>,
@@ -2067,6 +2074,15 @@ fn show_editor(
             {
                 // the ▶ of a test or main function runs it
                 view.runnable_clicked = Some(line);
+            } else if resp.clicked()
+                && p.x < clip.left() + number_w + mark_w
+                && (ui.input(|i| i.modifiers.alt)
+                    || (view.breakpoint_margin && (mark_w == 0.0 || p.x >= clip.left() + number_w)))
+            {
+                // the debugger's breakpoints: Alt+click in the line number
+                // or bookmark margin, or a click there while the Debugger
+                // is open; Shift edits the breakpoint
+                view.breakpoint_clicked = Some((line, ui.input(|i| i.modifiers.shift)));
             } else if resp.clicked()
                 && p.x >= clip.left() + number_w
                 && p.x < clip.left() + number_w + mark_w
@@ -4120,6 +4136,16 @@ fn paint_margin_symbol(painter: &egui::Painter, r: Rect, sym: MarginSymbol) {
                 pos2(c.x, c.y + h / 2.0),
             ];
             painter.add(egui::Shape::convex_polygon(pts, sym.back, line));
+        }
+        // SC_MARK_CIRCLEPLUS, SC_MARK_CIRCLEMINUS
+        19 | 20 => {
+            painter.circle_filled(c, h, sym.back);
+            let mark = Stroke::new(1.5, sym.fore);
+            let w = h * 0.55;
+            painter.hline(c.x - w..=c.x + w, c.y, mark);
+            if sym.shape == 19 {
+                painter.vline(c.x, c.y - w..=c.y + w, mark);
+            }
         }
         // SC_MARK_MINUS, SC_MARK_PLUS
         7 | 8 => {
