@@ -76,6 +76,7 @@ mod md_images;
 mod md_math;
 mod md_mermaid;
 mod md_table;
+mod multibuffer;
 mod multiwindow;
 mod native_lang;
 mod navigation;
