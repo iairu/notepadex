@@ -4,9 +4,13 @@
 //! Like Scintilla, every line gets a fold level: the nesting depth at its
 //! start. A line is a fold header when the next lines go deeper; its fold
 //! holds the lines after it that are deeper than it. The levels come from
-//! braces for the C family, from tags for markup, from the folder
-//! keywords of a User Defined Language, and from indentation for the rest
-//! (Python, YAML, ...).
+//! language's own blocks (see [`crate::fold_lang`]): braces for the C
+//! family, begin/end keywords for Pascal, Ruby, Lua, SQL and their kin,
+//! statements for the BASIC family and Fortran, tags for markup, sections
+//! for INI files and diffs, the folder keywords of a User Defined
+//! Language, and indentation for Python, YAML and the rest. Comments over
+//! lines, runs of line comments, `#region` markers and the preprocessor
+//! fold in every language ([`crate::fold_scan`]).
 
 use crate::app::App;
 use crate::resources::cmd::*;
@@ -67,14 +71,40 @@ impl Levels {
         if self.is_header(line) {
             return Some(line);
         }
-        let mut h = line;
-        while h > 0 {
-            h -= 1;
-            if self.is_header(h) && self.last_child(h) >= line {
-                return Some(h);
-            }
+        // the nearest line above that is less deep: the lines between are
+        // deeper, so its fold holds this line
+        let base = *self.level.get(line)?;
+        if base == 0 {
+            return None;
         }
-        None
+        (0..line)
+            .rev()
+            .find(|&h| self.level[h] < base)
+            .filter(|&h| self.is_header(h))
+    }
+
+    /// Lays a fold of the lines after `a` up to `b` over these levels.
+    pub fn lay_over(&mut self, a: usize, b: usize) {
+        let b = b.min(self.level.len().saturating_sub(1));
+        if b <= a {
+            return;
+        }
+        self.header[a] = true;
+        for l in &mut self.level[a + 1..=b] {
+            *l += 1;
+        }
+    }
+
+    /// These levels with folds that lie inside them added: sections with
+    /// the blocks in them.
+    pub fn with(mut self, inner: &Levels) -> Levels {
+        for (i, l) in self.level.iter_mut().enumerate() {
+            *l += inner.level.get(i).copied().unwrap_or(0);
+        }
+        for (i, h) in self.header.iter_mut().enumerate() {
+            *h |= inner.is_header(i);
+        }
+        self
     }
 
     /// The lines that folds hide: lines inside a folded header's fold.
@@ -95,39 +125,85 @@ impl Levels {
     }
 }
 
-/// How a language folds.
-#[derive(Debug, Clone, Copy, PartialEq)]
-enum Method {
-    Braces,
-    Tags,
-    Indent,
-}
-
-fn method(lang: &Language) -> Method {
-    use LangType::*;
-    use Method::*;
-    match lang.lang_type {
-        XML | HTML | ASP | JSP => Tags,
-        PYTHON | YAML | NIM | COFFEESCRIPT | MAKEFILE | TEXT | INI | PROPS | GDSCRIPT | HASKELL
-        | DIFF | FORTRAN | FORTRAN_77 | VB | BATCH | LUA | RUBY | SQL | MSSQL | PASCAL | ADA
-        | BASH | CMAKE | MATLAB | VHDL | VERILOG | COBOL | ASM => Indent,
-        _ => Braces,
-    }
-}
-
 /// The fold levels of `doc` in `lang`; `udl` is the User Defined
 /// Language when the document is in one.
 pub fn levels(doc: &Document, lang: &Language, udl: Option<&crate::udl::UserLang>) -> Levels {
     let text = doc.text();
-    let depth = match udl {
-        Some(l) => udl_depths(l, &text),
-        None => match method(lang) {
-            Method::Braces => brace_depths(&text),
-            Method::Tags => tag_depths(&text),
-            Method::Indent => return indent_levels(&text),
-        },
-    };
-    from_depths(&depth)
+    match udl {
+        Some(l) => from_depths(&udl_depths(l, &text)),
+        None => levels_of(lang.lang_type, &text),
+    }
+}
+
+/// The fold levels of `text` in a language (see [`crate::fold_lang`]).
+pub fn levels_of(lang: LangType, text: &str) -> Levels {
+    use crate::fold_lang::{self as fl, Method};
+    use crate::fold_scan::{scan, NoCode};
+    match fl::method(lang) {
+        Method::Chars(syn, open, close) => {
+            from_delta(&scan(text, &syn, &mut fl::Chars { open, close }))
+        }
+        Method::Keywords(syn, k) => from_delta(&scan(text, &syn, &mut fl::Keywords::new(k))),
+        Method::Basic(syn, flavor) => from_delta(&scan(text, &syn, &mut fl::Basic::new(flavor))),
+        Method::Fortran(syn) => {
+            from_delta(&scan(text, &syn, &mut fl::Fortran::new(syn.fixed_form)))
+        }
+        Method::Makefile(syn) => from_delta(&scan(text, &syn, &mut fl::Makefile::default())),
+        Method::Indent(syn) => {
+            let mut levels = indent_levels(text);
+            if let Some(syn) = syn {
+                // comments, regions and docstrings fold over the indentation
+                let delta = scan(text, &syn, &mut NoCode);
+                for (a, b) in crate::fold_scan::ranges(&delta) {
+                    levels.lay_over(a, b);
+                }
+            }
+            levels
+        }
+        Method::Tags => from_delta(&tag_delta(text, lang)),
+        Method::Sections(kind) => {
+            let lines: Vec<&str> = text.split('\n').collect();
+            outline(&fl::section_ranks(kind, &lines), &lines)
+        }
+        Method::Toml(syn) => {
+            let mut toml = fl::Toml::default();
+            let delta = scan(text, &syn, &mut toml);
+            let lines: Vec<&str> = text.split('\n').collect();
+            let mut ranks = vec![None; lines.len()];
+            for h in toml.headers {
+                ranks[h] = Some(0);
+            }
+            outline(&ranks, &lines).with(&from_delta(&delta))
+        }
+        Method::Inno(syn) => {
+            // sections, and Pascal in [Code]
+            let lines: Vec<&str> = text.split('\n').collect();
+            let ranks = fl::section_ranks(fl::Sections::Ini, &lines);
+            let mut delta = vec![0; lines.len()];
+            let mut i = 0;
+            while i < lines.len() {
+                if ranks[i].is_some() && lines[i].trim().eq_ignore_ascii_case("[code]") {
+                    let end = (i + 1..lines.len())
+                        .find(|&j| ranks[j].is_some())
+                        .unwrap_or(lines.len());
+                    let code = lines[i + 1..end].join("\n");
+                    let d = scan(&code, &syn, &mut fl::Keywords::new(fl::pascal_keywords()));
+                    for (k, v) in d.into_iter().enumerate() {
+                        delta[i + 1 + k] += v;
+                    }
+                    i = end;
+                } else {
+                    i += 1;
+                }
+            }
+            outline(&ranks, &lines).with(&from_delta(&delta))
+        }
+    }
+}
+
+/// Levels from how deep each line goes, as changes.
+fn from_delta(delta: &[i32]) -> Levels {
+    from_depths(&crate::fold_scan::depths(delta))
 }
 
 /// Levels from (depth at line start, depth at line end) pairs.
@@ -137,164 +213,231 @@ fn from_depths(depth: &[(i32, i32)]) -> Levels {
     Levels { level, header }
 }
 
-/// Depths from `{` and `}` outside strings and comments (`//`, `/* */`
-/// and `#` lines are left alone as comments only where they are ones).
-fn brace_depths(text: &str) -> Vec<(i32, i32)> {
-    let chars: Vec<char> = text.chars().collect();
-    let mut out = Vec::new();
-    let mut depth = 0i32;
-    let mut start = 0i32;
-    let mut i = 0;
-    let mut block_comment = false;
-    while i < chars.len() {
-        let c = chars[i];
-        let next = chars.get(i + 1).copied();
-        if c == '\n' {
-            out.push((start, depth));
-            start = depth;
-            i += 1;
-            continue;
+/// Levels of sections: a line with a rank heads the lines after it up to
+/// the next line of the same rank or a lower one. Blank lines before a
+/// heading, or at the end, stay out of the section before them.
+fn outline(ranks: &[Option<u32>], lines: &[&str]) -> Levels {
+    let n = ranks.len();
+    let mut level = vec![0u32; n];
+    let mut stack: Vec<u32> = Vec::new();
+    for i in 0..n {
+        if let Some(r) = ranks[i] {
+            while stack.last().is_some_and(|&s| s >= r) {
+                stack.pop();
+            }
+            level[i] = stack.len() as u32;
+            stack.push(r);
+        } else {
+            level[i] = stack.len() as u32;
         }
-        if block_comment {
-            if c == '*' && next == Some('/') {
-                block_comment = false;
-                i += 2;
-            } else {
-                i += 1;
-            }
-            continue;
-        }
-        match c {
-            '/' if next == Some('/') => {
-                while i < chars.len() && chars[i] != '\n' {
-                    i += 1;
-                }
-                continue;
-            }
-            '/' if next == Some('*') => {
-                block_comment = true;
-                i += 2;
-                continue;
-            }
-            '"' | '`' => {
-                i += 1;
-                while i < chars.len() && chars[i] != c && (c == '`' || chars[i] != '\n') {
-                    if chars[i] == '\\' {
-                        i += 1;
-                    }
-                    i += 1;
-                }
-            }
-            // a char literal ('x', '\n'), not a Rust lifetime ('a)
-            '\'' if next == Some('\\') || chars.get(i + 2) == Some(&'\'') => {
-                i += 1;
-                while i < chars.len() && chars[i] != '\'' && chars[i] != '\n' {
-                    if chars[i] == '\\' {
-                        i += 1;
-                    }
-                    i += 1;
-                }
-            }
-            '{' => depth += 1,
-            '}' => depth -= 1,
-            _ => {}
-        }
-        i += 1;
     }
-    out.push((start, depth));
-    out
+    let blank = |i: usize| lines.get(i).is_none_or(|l| l.trim().is_empty());
+    // (the end of the document closes every section)
+    let mut next_heading: Option<u32> = Some(0);
+    for i in (0..n).rev() {
+        if ranks[i].is_some() {
+            next_heading = Some(level[i]);
+        } else if blank(i) {
+            if let Some(l) = next_heading {
+                level[i] = l;
+            }
+        } else {
+            next_heading = None;
+        }
+    }
+    let header = (0..n)
+        .map(|i| ranks[i].is_some() && i + 1 < n && level[i + 1] > level[i])
+        .collect();
+    Levels { level, header }
 }
 
-/// Depths from opening and closing tags (`<a>`, `</a>`; `<a/>`,
-/// `<!-- -->`, `<?...?>` and HTML's void elements do not nest).
-fn tag_depths(text: &str) -> Vec<(i32, i32)> {
+/// Changes of depth from opening and closing tags (`<a>`, `</a>`; `<a/>`,
+/// `<?...?>` and HTML's void elements do not nest). Comments over lines
+/// and `<!-- #region -->` ... `<!-- #endregion -->` fold, and the code of
+/// `<script>`, `<style>`, `<?php ?>` and `<% %>` folds by its braces (or,
+/// in ASP, by its VBScript blocks).
+fn tag_delta(text: &str, lang: LangType) -> Vec<i32> {
+    use crate::fold_lang as fl;
+    use crate::fold_scan::scan;
     const VOID: [&str; 16] = [
         "area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "param",
         "source", "track", "wbr", "!doctype", "keygen",
     ];
     let chars: Vec<char> = text.chars().collect();
-    let mut out = Vec::new();
-    let (mut depth, mut start) = (0i32, 0i32);
+    let lines = chars.iter().filter(|&&c| c == '\n').count() + 1;
+    let mut delta = vec![0i32; lines];
+    let mut line = 0usize;
     let mut i = 0;
+    let find = |from: usize, pat: &str, nocase: bool| -> Option<usize> {
+        let p: Vec<char> = pat.chars().collect();
+        (from..chars.len().saturating_sub(p.len() - 1)).find(|&k| {
+            p.iter().enumerate().all(|(j, c)| {
+                let d = chars[k + j];
+                if nocase {
+                    d.eq_ignore_ascii_case(c)
+                } else {
+                    d == *c
+                }
+            })
+        })
+    };
+    let count_lines = |a: usize, b: usize| chars[a..b].iter().filter(|&&c| c == '\n').count();
+    // the code from `a` to `b`, which starts on `line`, folds by `f`
+    let embed = |delta: &mut Vec<i32>, a: usize, b: usize, line: usize, how: u8| {
+        let code: String = chars[a..b].iter().collect();
+        let d = match how {
+            b'j' => scan(
+                &code,
+                &fl::JS,
+                &mut fl::Chars {
+                    open: "{",
+                    close: "}",
+                },
+            ),
+            b'c' => scan(
+                &code,
+                &fl::CSS,
+                &mut fl::Chars {
+                    open: "{",
+                    close: "}",
+                },
+            ),
+            b'p' => scan(
+                &code,
+                &fl::PHP,
+                &mut fl::Chars {
+                    open: "{",
+                    close: "}",
+                },
+            ),
+            b'v' => scan(&code, &fl::VB, &mut fl::Basic::new(fl::Flavor::Vb)),
+            _ => scan(
+                &code,
+                &fl::JAVA,
+                &mut fl::Chars {
+                    open: "{",
+                    close: "}",
+                },
+            ),
+        };
+        for (k, v) in d.into_iter().enumerate() {
+            if let Some(x) = delta.get_mut(line + k) {
+                *x += v;
+            }
+        }
+    };
     while i < chars.len() {
         let c = chars[i];
         if c == '\n' {
-            out.push((start, depth));
-            start = depth;
+            line += 1;
             i += 1;
             continue;
         }
-        if c == '<' {
-            let rest: String = chars[i..chars.len().min(i + 4)].iter().collect();
-            if rest.starts_with("<!--") {
-                // a comment folds too when it spans lines
-                depth += 1;
-                i += 4;
-                while i < chars.len() {
-                    if chars[i] == '\n' {
-                        out.push((start, depth));
-                        start = depth;
-                    } else if chars[i] == '-'
-                        && chars.get(i + 1) == Some(&'-')
-                        && chars.get(i + 2) == Some(&'>')
-                    {
-                        i += 3;
-                        break;
-                    }
-                    i += 1;
-                }
-                depth -= 1;
-                continue;
-            }
-            let close = chars.get(i + 1) == Some(&'/');
-            let name_start = i + 1 + close as usize;
-            let mut j = name_start;
-            while j < chars.len() && !chars[j].is_whitespace() && !matches!(chars[j], '>' | '/') {
-                j += 1;
-            }
-            let name: String = chars[name_start..j]
-                .iter()
-                .collect::<String>()
-                .to_lowercase();
-            let is_tag = name
-                .chars()
-                .next()
-                .is_some_and(|f| f.is_alphabetic() || f == '!');
-            // to the end of the tag, keeping track of the lines it spans
-            let mut self_closing = false;
-            let mut k = j;
-            let mut quote: Option<char> = None;
-            while k < chars.len() {
-                let d = chars[k];
-                if d == '\n' {
-                    break;
-                }
-                match quote {
-                    Some(q) if d == q => quote = None,
-                    Some(_) => {}
-                    None if d == '"' || d == '\'' => quote = Some(d),
-                    None if d == '>' => {
-                        self_closing = k > 0 && chars[k - 1] == '/';
-                        break;
-                    }
-                    None => {}
-                }
-                k += 1;
-            }
-            if is_tag && !name.starts_with('?') {
-                if close {
-                    depth -= 1;
-                } else if !self_closing && !VOID.contains(&name.as_str()) && name != "!" {
-                    depth += 1;
-                }
-            }
-            i = j.max(i + 1);
+        if c != '<' {
+            i += 1;
             continue;
         }
-        i += 1;
+        let rest: String = chars[i..chars.len().min(i + 9)].iter().collect();
+        if rest.starts_with("<!--") || rest.starts_with("<![CDATA[") {
+            let (open_len, close) = if rest.starts_with("<!--") {
+                (4, "-->")
+            } else {
+                (9, "]]>")
+            };
+            let end = find(i + open_len, close, false).unwrap_or(chars.len());
+            let spans = count_lines(i, end);
+            if spans > 0 {
+                // a comment over lines folds
+                delta[line] += 1;
+                delta[line + spans] -= 1;
+            } else {
+                let body: String = chars[i + open_len..end].iter().collect();
+                let t = body.trim().trim_start_matches('#').to_lowercase();
+                if t.starts_with("region") {
+                    delta[line] += 1;
+                } else if t.starts_with("endregion") {
+                    delta[line] -= 1;
+                }
+            }
+            line += spans;
+            i = (end + close.len()).min(chars.len());
+            continue;
+        }
+        if rest.starts_with("<?") || rest.starts_with("<%") {
+            let close = if rest.starts_with("<?") { "?>" } else { "%>" };
+            let end = find(i + 2, close, false).unwrap_or(chars.len());
+            let how = match (close, lang) {
+                ("?>", _) if rest.starts_with("<?xml") => 0,
+                ("?>", _) => b'p',
+                ("%>", LangType::ASP) => b'v',
+                ("%>", _) => b'a',
+                _ => 0,
+            };
+            if how != 0 {
+                embed(&mut delta, i + 2, end, line, how);
+            }
+            line += count_lines(i, end);
+            i = (end + 2).min(chars.len());
+            continue;
+        }
+        let close = chars.get(i + 1) == Some(&'/');
+        let name_start = i + 1 + close as usize;
+        let mut j = name_start;
+        while j < chars.len() && !chars[j].is_whitespace() && !matches!(chars[j], '>' | '/') {
+            j += 1;
+        }
+        let name: String = chars[name_start..j]
+            .iter()
+            .collect::<String>()
+            .to_lowercase();
+        let is_tag = name
+            .chars()
+            .next()
+            .is_some_and(|f| f.is_alphabetic() || f == '!');
+        // to the end of the tag
+        let mut self_closing = false;
+        let mut k = j;
+        let mut quote: Option<char> = None;
+        while k < chars.len() {
+            let d = chars[k];
+            match quote {
+                Some(q) if d == q => quote = None,
+                Some(_) => {}
+                None if d == '"' || d == '\'' => quote = Some(d),
+                None if d == '>' => {
+                    self_closing = k > 0 && chars[k - 1] == '/';
+                    break;
+                }
+                None => {}
+            }
+            k += 1;
+        }
+        if !is_tag {
+            i += 1;
+            continue;
+        }
+        if close {
+            delta[line] -= 1;
+        } else if !self_closing && !VOID.contains(&name.as_str()) && name != "!" {
+            delta[line] += 1;
+        }
+        line += count_lines(i, k.min(chars.len()));
+        i = (k + 1).min(chars.len());
+        // a script or a style: its code, up to its end tag
+        if !close && !self_closing && (name == "script" || name == "style") {
+            let end = find(i, &format!("</{name}"), true).unwrap_or(chars.len());
+            embed(
+                &mut delta,
+                i,
+                end,
+                line,
+                if name == "style" { b'c' } else { b'j' },
+            );
+            line += count_lines(i, end);
+            i = end;
+        }
     }
-    out.push((start, depth));
-    out
+    delta
 }
 
 /// Levels from indentation: a line is a header when the next line with

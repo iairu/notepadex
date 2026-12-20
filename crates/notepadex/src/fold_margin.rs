@@ -44,9 +44,14 @@ pub enum Part {
     Empty,
     /// A header whose fold is open; `connected` when it is inside
     /// another fold (the line above goes into it).
-    Open { connected: bool },
+    Open {
+        connected: bool,
+    },
     /// A folded header; `down` when the fold it is in goes on below.
-    Folded { connected: bool, down: bool },
+    Folded {
+        connected: bool,
+        down: bool,
+    },
     /// A line inside a fold.
     Body,
     /// The last line of a fold that is in no other (a corner).
