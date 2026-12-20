@@ -25,6 +25,9 @@ description: 在 NotepadEX 中使用 git：边栏中标出更改的行，状态�
 <li>输入提交信息，然后点击 <b>Commit</b> 提交已暂存的更改，或者点击 <b>Commit All</b> 暂存所有更改（包括新文件）并提交。</li>
 </ul>
 
+<h2>历史、储藏和永久链接</h2>
+<p>Git 面板中的 <b>History</b>（<b>视图 &gt; Git &gt; Commit Graph</b>）以图形显示所有分支的提交，并标出分支和标签；单击提交可打开它，右键单击可复制其哈希或链接、检出、拣选或还原。<b>Stashes</b> 可带消息储藏更改（包括新文件，或只储藏已暂存的更改），并提供 <b>Apply</b>、<b>Pop</b> 和删除。<b>Copy Permalink to Line</b> 复制指向光标所在行或所选各行在当前提交下的 GitHub、GitLab 或 Bitbucket 链接；<b>Open Line on Remote</b> 在浏览器中打开它。</p>
+
 <h2>分支</h2>
 <p>单击 Git 面板顶部的分支名，或使用 <b>视图 &gt; Git &gt; Switch Branch…</b>，即可打开分支选择器。它先列出本地分支（最近修改的在前），再列出远程分支。输入文字可筛选列表，单击某个分支（或按 Enter）即可切换过去；远程分支会检出为跟踪它的本地分支。要新建分支，输入名称并单击 <b>Create branch</b>：它从当前提交开始，并立即检出。如果切换会覆盖你的更改，git 会拒绝，面板会显示原因。</p>
 

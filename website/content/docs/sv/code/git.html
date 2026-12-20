@@ -25,6 +25,9 @@ description: Använd git i NotepadEX: ändrade rader i marginalen, grenen i stat
 <li>Skriv ett meddelande och klicka på <b>Commit</b> för att göra en commit av de stagade ändringarna, eller på <b>Commit All</b> för att staga alla ändringar, även nya filer, och göra en commit.</li>
 </ul>
 
+<h2>Historik, stashar och permalänkar</h2>
+<p><b>History</b> i Git-panelen (<b>Visa &gt; Git &gt; Commit Graph</b>) visar alla grenars commits som en graf med gren- och taggnamn; klicka på en commit för att öppna den, eller högerklicka för att kopiera dess hash eller länk, checka ut, cherry-picka eller återställa den. <b>Stashes</b> lägger undan ändringar med ett meddelande (även nya filer, eller bara köade ändringar) och har <b>Apply</b>, <b>Pop</b> och ta bort. <b>Copy Permalink to Line</b> kopierar en länk till markörens rad eller de markerade raderna på GitHub, GitLab eller Bitbucket vid aktuell commit; <b>Open Line on Remote</b> öppnar den i webbläsaren.</p>
+
 <h2>Grenar</h2>
 <p>Klicka på grenens namn överst i Git-panelen, eller använd <b>Visa &gt; Git &gt; Switch Branch…</b>, för att öppna grenväljaren. Den listar de lokala grenarna, de senast ändrade först, och sedan fjärrgrenarna. Skriv för att filtrera och klicka på en gren (eller tryck Retur) för att byta till den; en fjärrgren checkas ut som en lokal gren som följer den. Skapa en gren genom att skriva namnet och klicka på <b>Create branch</b>: den utgår från aktuell commit och checkas ut. Om bytet skulle skriva över dina ändringar vägrar git och panelen visar varför.</p>
 
