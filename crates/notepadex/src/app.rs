@@ -2259,6 +2259,14 @@ impl App {
         {
             *clicked = Some(bl);
         }
+        for (id, title) in [
+            (crate::wiki::CMD_GRAPH, crate::notes_graph::GRAPH_TITLE),
+            (crate::wiki::CMD_TAGS, crate::notes_graph::TAGS_TITLE),
+        ] {
+            if ui.button(check(self.command_checked(id), title)).clicked() {
+                *clicked = Some(id);
+            }
+        }
         let live = crate::live_markdown::CMD_LIVE_MARKDOWN;
         let mut button = egui::Button::new(check(
             self.command_checked(live),
@@ -2400,6 +2408,8 @@ impl App {
                 self.panels.is_open(crate::panels::Panel::MarkdownPreview)
             }
             crate::wiki::CMD_BACKLINKS => self.panels.is_open(crate::panels::Panel::Backlinks),
+            crate::wiki::CMD_GRAPH => self.panels.is_open(crate::panels::Panel::Graph),
+            crate::wiki::CMD_TAGS => self.panels.is_open(crate::panels::Panel::Tags),
             crate::csv_view::CMD_TABLE_VIEW => self.panels.is_open(crate::panels::Panel::TableView),
             crate::breadcrumbs::CMD_BREADCRUMBS => self.breadcrumbs.show,
             crate::live_markdown::CMD_LIVE_MARKDOWN => crate::live_markdown::checked(self),
