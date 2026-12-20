@@ -2,7 +2,8 @@
 //! \t, \0, \\, \xFF, \d255, \o377, \b11111111, ￿) and Regular
 //! expression modes, "Match whole word only", "Match case", ". matches
 //! newline", "In selection", and the replacement text of each mode
-//! ($1, \1, ${name} and the escapes in regular expression mode).
+//! ($1, \1, ${name} and the escapes in regular expression mode). The
+//! Boost-only syntax of the patterns is rewritten by `boost_regex`.
 
 use crate::dialog::DialogState;
 use fancy_regex::{Captures, Regex};
@@ -56,7 +57,7 @@ impl Query {
     /// The pattern the search runs.
     pub fn regex(&self) -> Result<Regex, String> {
         let body = match self.mode {
-            Mode::Regex => self.text.clone(),
+            Mode::Regex => crate::boost_regex::translate(&self.text)?,
             Mode::Normal => fancy_regex::escape(&self.text).into_owned(),
             Mode::Extended => fancy_regex::escape(&expand_escapes(&self.text)).into_owned(),
         };
@@ -65,7 +66,9 @@ impl Query {
         } else {
             body
         };
-        let mut flags = String::from("(?m");
+        // `R`: `^` and `$` at CRLF and CR line breaks too, and `.` matches
+        // no `\r`, as in Notepad++
+        let mut flags = String::from("(?mR");
         if !self.match_case {
             flags.push('i');
         }
@@ -73,12 +76,6 @@ impl Query {
             flags.push('s');
         }
         flags.push(')');
-        // `$` before a CRLF line break, as in Notepad++
-        let body = if self.mode == Mode::Regex {
-            crlf_dollar(&body)
-        } else {
-            body
-        };
         Regex::new(&format!("{flags}{body}")).map_err(|e| e.to_string())
     }
 
@@ -90,32 +87,6 @@ impl Query {
             Mode::Regex => regex_replacement(with, caps),
         }
     }
-}
-
-/// `$` outside character classes matches before a CRLF line break too.
-fn crlf_dollar(re: &str) -> String {
-    let mut out = String::new();
-    let mut escaped = false;
-    let mut class = false;
-    for c in re.chars() {
-        if escaped {
-            out.push(c);
-            escaped = false;
-            continue;
-        }
-        match c {
-            '\\' => escaped = true,
-            '[' => class = true,
-            ']' => class = false,
-            '$' if !class => {
-                out.push_str(r"(?=\r?$)");
-                continue;
-            }
-            _ => {}
-        }
-        out.push(c);
-    }
-    out
 }
 
 /// The escapes of the Extended mode.
@@ -546,6 +517,16 @@ mod tests {
         assert_eq!(
             find_chars(&q(r"two$", Mode::Regex), text, 0, 22).unwrap(),
             [(4, 7), (19, 22)]
+        );
+        // `.` stops at a CR, `$` comes before a lone CR too
+        assert_eq!(
+            find_chars(&q(r"o.*$", Mode::Regex), "foo\r\nbo\rx", 0, 10).unwrap(),
+            [(1, 3), (6, 7)]
+        );
+        // Boost-only syntax
+        assert_eq!(
+            find_chars(&q(r"\Qtwo.\E\h*", Mode::Regex), text, 0, 22).unwrap(),
+            [(9, 13)]
         );
         let mut word = q("tw", Mode::Normal);
         word.whole_word = true;
