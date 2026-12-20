@@ -1218,6 +1218,21 @@ impl App {
         if let Ok(server) = std::env::var("NOTEPADEX_SFTP") {
             crate::sftp::dev_open(&mut app, &server);
         }
+        // NOTEPADEX_REMOTE_FOLDER=sftp://user@host:port/path: a remote
+        // folder in the Explorer; NOTEPADEX_SFTP_FOLDER=user@host: the
+        // Open Remote Folder window
+        #[cfg(not(target_arch = "wasm32"))]
+        if let Some((server, path)) = std::env::var("NOTEPADEX_REMOTE_FOLDER")
+            .ok()
+            .and_then(|u| crate::sftp::parse_url(&u))
+        {
+            crate::remote::open_folder(&mut app, &server, &path);
+        }
+        #[cfg(not(target_arch = "wasm32"))]
+        if let Ok(server) = std::env::var("NOTEPADEX_SFTP_FOLDER") {
+            crate::sftp::dev_open(&mut app, &server);
+            crate::sftp::dev_folder_mode(&mut app);
+        }
         if std::env::var("NOTEPADEX_DEMO_SESSIONS").is_ok() {
             crate::cloud::demo_sessions(&mut app);
         }
@@ -1861,6 +1876,9 @@ impl App {
                         }
                         crate::file_finder::recent_menu(self, ui, clicked);
                         // beyond Notepad++: files on a server, over SSH
+                        if ui.button(crate::sftp::OPEN_FOLDER_TITLE).clicked() {
+                            *clicked = Some(crate::sftp::CMD_OPEN_FOLDER);
+                        }
                         if ui.button(crate::sftp::OPEN_TITLE).clicked() {
                             *clicked = Some(crate::sftp::CMD_OPEN);
                         }

@@ -280,6 +280,43 @@ impl Config {
             .collect()
     }
 
+    /// [`Config::resolve_all`] for a file of a remote folder on `server`
+    /// (nex_core::ssh): the servers installed there (on the PATH of the
+    /// user's login shell), which run there. Servers of extensions and
+    /// servers reached over TCP run here, so they are left out.
+    pub fn resolve_all_remote(
+        &self,
+        language: &str,
+        server: &nex_core::ssh::Server,
+    ) -> Vec<Resolved> {
+        if self.disabled {
+            return Vec::new();
+        }
+        let which = |cmd: &str| -> Option<PathBuf> {
+            // a command set as an absolute path of the server is taken as it is
+            if cmd.starts_with('/') {
+                return Some(PathBuf::from(cmd));
+            }
+            let name = Path::new(cmd).file_stem()?.to_string_lossy().into_owned();
+            nex_core::ssh::which(server, &name).map(PathBuf::from)
+        };
+        let process = |r: &Resolved| matches!(r.launch, Launch::Process { .. });
+        let ids = self.candidates(language);
+        let main = ids
+            .iter()
+            .filter(|id| !self.is_addon(id))
+            .filter_map(|id| self.resolve_server_with(id, &which, false))
+            .find(process);
+        main.into_iter()
+            .chain(
+                ids.iter()
+                    .filter(|id| self.is_addon(id))
+                    .filter_map(|id| self.resolve_server_with(id, &which, false))
+                    .filter(process),
+            )
+            .collect()
+    }
+
     fn resolve_server_with(
         &self,
         id: &str,

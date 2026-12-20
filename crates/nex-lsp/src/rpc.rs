@@ -1,7 +1,7 @@
 //! JSON-RPC 2.0 with `Content-Length` framing, over a child process's
 //! stdio or a TCP socket.
 
-use crate::uri::WslMap;
+use crate::uri::PathMap;
 use serde_json::{json, Value};
 use std::io::{self, BufRead, BufReader, Read, Write};
 use std::sync::atomic::{AtomicI64, Ordering};
@@ -41,7 +41,7 @@ pub struct Connection {
     writer: Arc<Mutex<Box<dyn Write + Send>>>,
     next_id: AtomicI64,
     /// A server inside a WSL distro: its names of files.
-    map: Option<WslMap>,
+    map: Option<PathMap>,
 }
 
 /// Reads one framed message; `Ok(None)` at end of stream.
@@ -88,7 +88,7 @@ impl Connection {
         read: Box<dyn Read + Send>,
         write: Box<dyn Write + Send>,
         inbound: Sender<Inbound>,
-        map: Option<WslMap>,
+        map: Option<PathMap>,
     ) -> Connection {
         let reader_map = map.clone();
         std::thread::Builder::new()

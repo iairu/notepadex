@@ -13,11 +13,6 @@ use std::sync::mpsc::{channel, Receiver, Sender};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
-/// Set for `ssh`'s `SSH_ASKPASS`: NotepadEX started with it prints the
-/// password (see `super::askpass`).
-pub const ASKPASS_ENV: &str = "NOTEPADEX_SSH_ASKPASS";
-pub const SECRET_ENV: &str = "NOTEPADEX_SSH_SECRET";
-
 pub enum Job {
     /// Lists a folder; "" is the home folder.
     List(String),
@@ -73,8 +68,6 @@ pub struct Pool {
     conns: HashMap<Server, Sender<Job>>,
     tx: Sender<Reply>,
     rx: Receiver<Reply>,
-    /// Passwords typed this run, by server.
-    passwords: HashMap<Server, String>,
     ctx: Option<egui::Context>,
     /// Jobs sent and not done.
     pub busy: usize,
@@ -87,7 +80,6 @@ impl Default for Pool {
             conns: HashMap::new(),
             tx,
             rx,
-            passwords: HashMap::new(),
             ctx: None,
             busy: 0,
         }
@@ -98,11 +90,7 @@ impl Pool {
     /// A new connection to `server`, with `password` when not empty (it
     /// replaces any open one).
     pub fn connect(&mut self, server: &Server, password: &str) {
-        if password.is_empty() {
-            self.passwords.remove(server);
-        } else {
-            self.passwords.insert(server.clone(), password.to_string());
-        }
+        nex_core::ssh::set_password(server, password);
         // its thread ends with its channel
         self.conns.remove(server);
     }
@@ -112,7 +100,7 @@ impl Pool {
             let (jobs_tx, jobs_rx) = channel();
             let tx = pool.tx.clone();
             let ctx = pool.ctx.clone();
-            let password = pool.passwords.get(server).cloned();
+            let password = nex_core::ssh::password(server);
             let s = server.clone();
             std::thread::Builder::new()
                 .name(format!("sftp {s}"))
@@ -212,7 +200,9 @@ pub fn poll(app: &mut App, ctx: &egui::Context) {
                 };
                 app.sftp.ui.set_status(String::new(), false);
                 if open {
+                    app.sftp.fresh.insert(local.clone());
                     app.open_path(&local);
+                    app.sftp.fresh.remove(&local);
                     app.notify(ctx, format!("Opened {}", server.url(&remote)));
                 }
             }
@@ -281,9 +271,9 @@ pub fn poll(app: &mut App, ctx: &egui::Context) {
 
 // ----- the connection's thread -------------------------------------------------
 
-struct Session {
-    child: Child,
-    client: Client<ChildStdout, ChildStdin>,
+pub(crate) struct Session {
+    pub(crate) child: Child,
+    pub(crate) client: Client<ChildStdout, ChildStdin>,
 }
 
 impl Drop for Session {
@@ -293,52 +283,9 @@ impl Drop for Session {
     }
 }
 
-/// `ssh`: `NOTEPADEX_SSH`, else Windows' own OpenSSH, else the one on PATH.
-fn ssh_program() -> PathBuf {
-    if let Some(p) = std::env::var_os("NOTEPADEX_SSH").filter(|p| !p.is_empty()) {
-        return PathBuf::from(p);
-    }
-    #[cfg(windows)]
-    {
-        if let Some(root) = std::env::var_os("SystemRoot") {
-            let p = PathBuf::from(root).join(r"System32\OpenSSH\ssh.exe");
-            if p.exists() {
-                return p;
-            }
-        }
-    }
-    PathBuf::from("ssh")
-}
-
-/// The arguments of `ssh` for `server`.
+/// The arguments of `ssh` for `server`'s `sftp` subsystem.
 pub fn ssh_args(server: &Server, password: bool) -> Vec<String> {
-    let mut a: Vec<String> = ["-T", "-x", "-a"].iter().map(|s| s.to_string()).collect();
-    for o in [
-        "ConnectTimeout=15",
-        "ServerAliveInterval=30",
-        "ServerAliveCountMax=3",
-        "StrictHostKeyChecking=accept-new",
-    ] {
-        a.push("-o".into());
-        a.push(o.into());
-    }
-    a.push("-o".into());
-    if password {
-        a.push("BatchMode=no".into());
-        a.push("-o".into());
-        a.push("NumberOfPasswordPrompts=1".into());
-    } else {
-        // no prompt that nobody would answer
-        a.push("BatchMode=yes".into());
-    }
-    if server.port != 0 {
-        a.push("-p".into());
-        a.push(server.port.to_string());
-    }
-    if !server.user.is_empty() {
-        a.push("-l".into());
-        a.push(server.user.clone());
-    }
+    let mut a = nex_core::ssh::options(server, password, false);
     a.push("-s".into());
     a.push("--".into());
     a.push(server.host.clone());
@@ -346,8 +293,8 @@ pub fn ssh_args(server: &Server, password: bool) -> Vec<String> {
     a
 }
 
-fn connect(server: &Server, password: Option<&str>) -> Result<Session, (String, bool)> {
-    let mut cmd = Command::new(ssh_program());
+pub(crate) fn connect(server: &Server, password: Option<&str>) -> Result<Session, (String, bool)> {
+    let mut cmd = Command::new(nex_core::ssh::ssh_program());
     cmd.args(ssh_args(server, password.is_some()))
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
@@ -356,8 +303,8 @@ fn connect(server: &Server, password: Option<&str>) -> Result<Session, (String, 
         if let Ok(exe) = std::env::current_exe() {
             cmd.env("SSH_ASKPASS", exe)
                 .env("SSH_ASKPASS_REQUIRE", "force")
-                .env(ASKPASS_ENV, "1")
-                .env(SECRET_ENV, pw);
+                .env(nex_core::ssh::ASKPASS_ENV, "1")
+                .env(nex_core::ssh::SECRET_ENV, pw);
             // ssh before 8.4 uses SSH_ASKPASS only with a DISPLAY
             if std::env::var_os("DISPLAY").is_none() {
                 cmd.env("DISPLAY", ":0");

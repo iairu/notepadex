@@ -13,6 +13,7 @@ mod encoding;
 pub mod lang;
 mod oem;
 mod search;
+pub mod ssh;
 mod words;
 pub mod wsl;
 
