@@ -1,0 +1,1160 @@
+//! The model providers: the user's own Ollama server, and the hosted
+//! ones, Anthropic (Claude, through the official Anthropic SDK), OpenAI
+//! and OpenRouter (their Chat Completions API).
+//!
+//! The agent keeps a thread in Ollama's message format (`role`, `content`,
+//! `tool_calls` with `function.name` and `function.arguments`, `tool`
+//! results). Each provider's request is made from it here, and each
+//! provider's streamed answer comes back as the same [`Event`]s.
+//!
+//! The extra fields a thread keeps for the hosted providers:
+//! - `tool_calls[].id` and a tool result's `tool_call_id`, which pair them;
+//! - `anthropic_content` on an answer of Claude: its content blocks as
+//!   they came, thinking blocks and their signatures included, which go
+//!   back unchanged with the next request.
+
+use super::ollama::{self, Event, Model};
+use super::secrets;
+use serde_json::{json, Value};
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::mpsc::Sender;
+use std::sync::Arc;
+use std::time::Duration;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
+pub enum Provider {
+    #[default]
+    Ollama,
+    Anthropic,
+    OpenAi,
+    OpenRouter,
+}
+
+impl Provider {
+    pub const ALL: [Provider; 4] = [
+        Provider::Ollama,
+        Provider::Anthropic,
+        Provider::OpenAi,
+        Provider::OpenRouter,
+    ];
+    pub const HOSTED: [Provider; 3] = [Provider::Anthropic, Provider::OpenAi, Provider::OpenRouter];
+
+    /// The name in the settings files.
+    pub fn id(self) -> &'static str {
+        match self {
+            Provider::Ollama => "ollama",
+            Provider::Anthropic => "anthropic",
+            Provider::OpenAi => "openai",
+            Provider::OpenRouter => "openrouter",
+        }
+    }
+
+    pub fn from_id(id: &str) -> Provider {
+        Provider::ALL
+            .into_iter()
+            .find(|p| p.id() == id)
+            .unwrap_or_default()
+    }
+
+    pub fn title(self) -> &'static str {
+        match self {
+            Provider::Ollama => "Ollama",
+            Provider::Anthropic => "Anthropic",
+            Provider::OpenAi => "OpenAI",
+            Provider::OpenRouter => "OpenRouter",
+        }
+    }
+
+    pub fn hosted(self) -> bool {
+        self != Provider::Ollama
+    }
+
+    /// The environment variable used when no key is saved.
+    pub fn key_env(self) -> Option<&'static str> {
+        match self {
+            Provider::Ollama => None,
+            Provider::Anthropic => Some("ANTHROPIC_API_KEY"),
+            Provider::OpenAi => Some("OPENAI_API_KEY"),
+            Provider::OpenRouter => Some("OPENROUTER_API_KEY"),
+        }
+    }
+
+    /// Where the user makes a key.
+    pub fn keys_url(self) -> &'static str {
+        match self {
+            Provider::Ollama => "https://ollama.com/download",
+            Provider::Anthropic => "https://platform.claude.com/settings/keys",
+            Provider::OpenAi => "https://platform.openai.com/api-keys",
+            Provider::OpenRouter => "https://openrouter.ai/settings/keys",
+        }
+    }
+
+    /// The Chat Completions API of the OpenAI-compatible providers.
+    fn base(self) -> &'static str {
+        match self {
+            Provider::OpenRouter => "https://openrouter.ai/api/v1",
+            _ => "https://api.openai.com/v1",
+        }
+    }
+
+    /// The provider has a key, or needs none.
+    pub fn ready(self) -> bool {
+        !self.hosted() || secrets::key(self).0.is_some()
+    }
+}
+
+/// One request for an answer.
+#[derive(Debug, Clone, Default)]
+pub struct ChatRequest {
+    pub provider: Provider,
+    /// The Ollama server.
+    pub url: String,
+    pub model: String,
+    /// The thread, in Ollama's format (the system prompt first).
+    pub messages: Vec<Value>,
+    /// The tools, in Ollama's (and OpenAI's) format; empty for none.
+    pub tools: Vec<Value>,
+    /// Ask the model to think (`Some(true)`) or not to (`Some(false)`);
+    /// `None` leaves it to the model.
+    pub think: Option<bool>,
+    /// Ollama's `num_ctx`.
+    pub num_ctx: u64,
+    /// The longest answer, for the providers that need one.
+    pub max_tokens: u64,
+    /// What is known of the model.
+    pub info: Option<Model>,
+}
+
+/// Streams one answer to `tx` until it is done or `cancel` is set.
+pub fn stream_chat(
+    req: ChatRequest,
+    cancel: &Arc<AtomicBool>,
+    tx: &Sender<Event>,
+    wake: &dyn Fn(),
+) {
+    let send = |e: Event| {
+        let _ = tx.send(e);
+        wake();
+    };
+    if req.provider == Provider::Ollama {
+        return ollama::stream_chat(&req.url, &ollama_body(&req), cancel, tx, wake);
+    }
+    let Some(key) = secrets::key(req.provider).0 else {
+        return send(Event::Error(missing_key(req.provider)));
+    };
+    match req.provider {
+        Provider::Anthropic => claude::stream_chat(&key, &req, cancel, &send),
+        _ => openai_stream(&key, &req, cancel, &send),
+    }
+}
+
+/// The whole answer at once (for completions as you type).
+pub fn complete(req: ChatRequest) -> Result<String, String> {
+    let (tx, rx) = std::sync::mpsc::channel();
+    let cancel = Arc::new(AtomicBool::new(false));
+    stream_chat(req, &cancel, &tx, &|| {});
+    drop(tx);
+    let mut text = String::new();
+    for e in rx {
+        match e {
+            Event::Text(t) => text.push_str(&t),
+            Event::Error(e) => return Err(e),
+            Event::Anthropic(content) => text = anthropic_text(&content).1,
+            _ => {}
+        }
+    }
+    Ok(text)
+}
+
+/// Every model of a provider.
+pub fn models(provider: Provider, ollama_url: &str) -> Result<Vec<Model>, String> {
+    if provider == Provider::Ollama {
+        return ollama::models(ollama_url);
+    }
+    let key = secrets::key(provider)
+        .0
+        .ok_or_else(|| missing_key(provider))?;
+    let mut models = match provider {
+        Provider::Anthropic => claude::models(&key)?,
+        _ => openai_models(provider, &key)?,
+    };
+    if provider != Provider::Anthropic {
+        models.sort_by(|a, b| a.name.cmp(&b.name));
+    }
+    Ok(models)
+}
+
+fn missing_key(p: Provider) -> String {
+    format!(
+        "Add your {} API key in the Agent Panel's Settings (or set {}).",
+        p.title(),
+        p.key_env().unwrap_or_default()
+    )
+}
+
+/// The thread for Ollama: without the fields kept for other providers.
+pub fn ollama_body(req: &ChatRequest) -> Value {
+    let messages: Vec<Value> = req
+        .messages
+        .iter()
+        .map(|m| {
+            let mut m = m.clone();
+            if let Some(o) = m.as_object_mut() {
+                o.remove("anthropic_content");
+                o.remove("tool_call_id");
+            }
+            m
+        })
+        .collect();
+    let mut body = json!({
+        "model": req.model,
+        "messages": messages,
+        "stream": true,
+        "keep_alive": "30m",
+        "options": { "num_ctx": req.num_ctx },
+    });
+    if !req.tools.is_empty() {
+        body["tools"] = Value::Array(req.tools.clone());
+    }
+    if let Some(t) = req.think {
+        body["think"] = json!(t);
+    }
+    body
+}
+
+fn text_of(m: &Value) -> String {
+    match &m["content"] {
+        Value::String(s) => s.clone(),
+        Value::Null => String::new(),
+        other => other.to_string(),
+    }
+}
+
+/// The arguments of a tool call as an object.
+fn args_object(v: &Value) -> Value {
+    match super::arguments(v) {
+        Value::Object(o) => Value::Object(o),
+        _ => json!({}),
+    }
+}
+
+// ---------------------------------------------------------------- Claude
+
+/// The models that take the server-side refusal fallback.
+fn takes_fallbacks(model: &str) -> bool {
+    [
+        "claude-fable-5-2",
+        "claude-fable-5-1",
+        "claude-opus-5-5",
+        "claude-opus-5",
+        "claude-sonnet-5-5",
+    ]
+    .iter()
+    .any(|m| model == *m || model.starts_with(&format!("{m}-")))
+}
+
+/// The Messages API's system prompt and messages, from the thread.
+pub fn to_anthropic(messages: &[Value]) -> (String, Vec<Value>) {
+    let mut system = String::new();
+    let mut out: Vec<Value> = Vec::new();
+    // adds blocks to a user message, joining it to the last one
+    fn push(out: &mut Vec<Value>, role: &str, blocks: Vec<Value>) {
+        if blocks.is_empty() {
+            return;
+        }
+        if let Some(last) = out.last_mut() {
+            if last["role"] == role {
+                if let Some(c) = last["content"].as_array_mut() {
+                    // tool results go first in a user message
+                    let (mut results, rest): (Vec<_>, Vec<_>) =
+                        blocks.into_iter().partition(|b| b["type"] == "tool_result");
+                    let at = c.iter().take_while(|b| b["type"] == "tool_result").count();
+                    for (k, r) in results.drain(..).enumerate() {
+                        c.insert(at + k, r);
+                    }
+                    c.extend(rest);
+                    return;
+                }
+            }
+        }
+        out.push(json!({ "role": role, "content": blocks }));
+    }
+    for m in messages {
+        let role = m["role"].as_str().unwrap_or_default();
+        match role {
+            "system" => {
+                if !system.is_empty() {
+                    system.push_str("\n\n");
+                }
+                system.push_str(&text_of(m));
+            }
+            "user" => {
+                let t = text_of(m);
+                if !t.trim().is_empty() {
+                    push(&mut out, "user", vec![json!({ "type": "text", "text": t })]);
+                }
+            }
+            "assistant" => {
+                let blocks: Vec<Value> = match m["anthropic_content"].as_array() {
+                    Some(c) => c
+                        .iter()
+                        .filter(|b| {
+                            !(b["type"] == "text"
+                                && b["text"].as_str().is_none_or(|t| t.is_empty()))
+                        })
+                        .cloned()
+                        .collect(),
+                    None => {
+                        let mut blocks = Vec::new();
+                        let t = text_of(m);
+                        if !t.trim().is_empty() {
+                            blocks.push(json!({ "type": "text", "text": t }));
+                        }
+                        for (i, tc) in m["tool_calls"].as_array().into_iter().flatten().enumerate()
+                        {
+                            let f = tc.get("function").unwrap_or(tc);
+                            blocks.push(json!({
+                                "type": "tool_use",
+                                "id": tc["id"].as_str().map(str::to_string).unwrap_or_else(|| format!("call_{i}")),
+                                "name": f["name"],
+                                "input": args_object(&f["arguments"]),
+                            }));
+                        }
+                        blocks
+                    }
+                };
+                push(&mut out, "assistant", blocks);
+            }
+            "tool" => {
+                let block = json!({
+                    "type": "tool_result",
+                    "tool_use_id": m["tool_call_id"].as_str().unwrap_or("call_0"),
+                    "content": text_of(m),
+                });
+                push(&mut out, "user", vec![block]);
+            }
+            _ => {}
+        }
+    }
+    // a thread starts with the user
+    while out.first().is_some_and(|m| m["role"] != "user") {
+        out.remove(0);
+    }
+    (system, out)
+}
+
+/// The Messages API request.
+pub fn anthropic_body(req: &ChatRequest) -> Value {
+    let (system, messages) = to_anthropic(&req.messages);
+    let max_tokens = req
+        .info
+        .as_ref()
+        .and_then(|m| m.max_output)
+        .unwrap_or(32_000)
+        .min(req.max_tokens.max(1024));
+    let mut body = json!({
+        "model": req.model,
+        "max_tokens": max_tokens,
+        "messages": messages,
+    });
+    if !system.is_empty() {
+        body["system"] = json!(system);
+    }
+    if !req.tools.is_empty() {
+        body["tools"] = Value::Array(
+            req.tools
+                .iter()
+                .map(|t| {
+                    let f = t.get("function").unwrap_or(t);
+                    let mut schema = f["parameters"].clone();
+                    if !schema.is_object() {
+                        schema = json!({ "type": "object", "properties": {} });
+                    }
+                    json!({
+                        "name": f["name"],
+                        "description": f["description"].as_str().unwrap_or_default(),
+                        "input_schema": schema,
+                        "eager_input_streaming": true,
+                    })
+                })
+                .collect(),
+        );
+    }
+    let caps = |c: &str| {
+        req.info
+            .as_ref()
+            .is_some_and(|m| m.capabilities.iter().any(|x| x == c))
+    };
+    match req.think {
+        Some(true) if caps("thinking") => {
+            body["thinking"] = json!({ "type": "adaptive", "display": "summarized" });
+        }
+        Some(true) if caps("thinking-budget") => {
+            let budget = (max_tokens / 2).clamp(1024, 16_000);
+            if budget < max_tokens {
+                body["thinking"] = json!({ "type": "enabled", "budget_tokens": budget });
+            }
+        }
+        Some(false) if caps("thinking-off") => {
+            body["thinking"] = json!({ "type": "disabled" });
+        }
+        Some(false) if caps("thinking") => {
+            // the models that always think: think little
+            body["output_config"] = json!({ "effort": "low" });
+        }
+        _ => {}
+    }
+    if takes_fallbacks(&req.model) {
+        body["fallbacks"] = json!("default");
+    }
+    body
+}
+
+/// The thinking and the text of Claude's content blocks.
+pub fn anthropic_text(content: &Value) -> (String, String) {
+    let mut thinking = String::new();
+    let mut text = String::new();
+    for b in content.as_array().into_iter().flatten() {
+        match b["type"].as_str() {
+            Some("thinking") => thinking.push_str(b["thinking"].as_str().unwrap_or_default()),
+            Some("text") => text.push_str(b["text"].as_str().unwrap_or_default()),
+            _ => {}
+        }
+    }
+    (thinking, text)
+}
+
+/// Claude's answer as events: the content blocks (after a refusal
+/// fallback, only the fallback model's), the tool calls, and the end.
+pub fn anthropic_events(message: &Value) -> Vec<Event> {
+    let mut content: Vec<Value> = message["content"].as_array().cloned().unwrap_or_default();
+    if let Some(at) = content.iter().rposition(|b| b["type"] == "fallback") {
+        content.drain(..at);
+    }
+    let stop = message["stop_reason"].as_str().unwrap_or_default();
+    let calls: Vec<Value> = content
+        .iter()
+        .filter(|b| b["type"] == "tool_use")
+        .map(|b| json!({ "id": b["id"], "function": { "name": b["name"], "arguments": b["input"] } }))
+        .collect();
+    let mut out = vec![Event::Anthropic(Value::Array(content))];
+    match stop {
+        "refusal" => {
+            let why = message["stop_details"]["explanation"]
+                .as_str()
+                .or(message["stop_details"]["category"].as_str())
+                .map(|w| format!(" ({w})"))
+                .unwrap_or_default();
+            out.push(Event::Error(format!(
+                "Claude declined to answer this request{why}."
+            )));
+            return out;
+        }
+        "max_tokens" if !calls.is_empty() => {
+            out.push(Event::Error(
+                "The answer reached its length limit in the middle of a tool call; nothing was run. Ask again, or for smaller steps.".into(),
+            ));
+            return out;
+        }
+        _ => {}
+    }
+    if !calls.is_empty() {
+        out.push(Event::ToolCalls(calls));
+    }
+    let u = &message["usage"];
+    let n = |k: &str| u[k].as_u64().unwrap_or(0);
+    out.push(Event::Done {
+        prompt_tokens: n("input_tokens")
+            + n("cache_read_input_tokens")
+            + n("cache_creation_input_tokens"),
+        tokens: n("output_tokens"),
+    });
+    out
+}
+
+/// A model of `GET /v1/models`, as JSON.
+pub fn anthropic_model(v: &Value) -> Option<Model> {
+    let id = v["id"].as_str()?.to_string();
+    let c = &v["capabilities"];
+    let yes = |p: &Value| p["supported"].as_bool() == Some(true);
+    let mut caps = vec!["tools".to_string()];
+    if c.is_object() {
+        let t = &c["thinking"]["types"];
+        if yes(&t["adaptive"]) {
+            caps.push("thinking".into());
+        } else if yes(&t["enabled"]) {
+            caps.push("thinking-budget".into());
+        }
+        if yes(&t["disabled"]) {
+            caps.push("thinking-off".into());
+        }
+        if yes(&c["image_input"]) {
+            caps.push("vision".into());
+        }
+    } else {
+        // an answer without capabilities: what the model's name says
+        caps.extend(["thinking".into(), "vision".into()]);
+    }
+    Some(Model {
+        name: id,
+        display: v["display_name"].as_str().unwrap_or_default().to_string(),
+        provider: Provider::Anthropic,
+        capabilities: caps,
+        context: v["max_input_tokens"].as_u64(),
+        max_output: v["max_tokens"].as_u64(),
+        ..Default::default()
+    })
+}
+
+/// Claude through the official Anthropic SDK, on a runtime of its own on
+/// the request's thread.
+mod claude {
+    use super::*;
+    use anthropic::types::beta::messages::MessageCreateParams;
+    use anthropic::types::models::ModelListParams;
+
+    fn runtime() -> Result<tokio::runtime::Runtime, String> {
+        tokio::runtime::Builder::new_current_thread()
+            .enable_all()
+            .build()
+            .map_err(|e| e.to_string())
+    }
+
+    fn client(key: &str) -> Result<anthropic::Client, String> {
+        anthropic::Client::new(key).map_err(|e| format!("Anthropic: {e}"))
+    }
+
+    fn error(e: impl std::fmt::Display) -> String {
+        let text = e.to_string();
+        if text.contains("401") || text.contains("authentication_error") {
+            format!("Anthropic did not accept the API key: {text}")
+        } else {
+            format!("Anthropic: {text}")
+        }
+    }
+
+    pub fn models(key: &str) -> Result<Vec<Model>, String> {
+        let client = client(key)?;
+        runtime()?.block_on(async {
+            let page = client
+                .models()
+                .list(ModelListParams::new().limit(1000))
+                .await
+                .map_err(error)?;
+            Ok(page
+                .into_iter()
+                .filter_map(|m| serde_json::to_value(&m).ok())
+                .filter_map(|v| anthropic_model(&v))
+                .collect())
+        })
+    }
+
+    pub fn stream_chat(
+        key: &str,
+        req: &ChatRequest,
+        cancel: &Arc<AtomicBool>,
+        send: &dyn Fn(Event),
+    ) {
+        let result: Result<(), String> = (|| {
+            let client = client(key)?;
+            let body = anthropic_body(req);
+            let fallbacks = body.get("fallbacks").is_some();
+            let mut params: MessageCreateParams =
+                serde_json::from_value(body).map_err(|e| format!("Anthropic request: {e}"))?;
+            if fallbacks {
+                params = params.add_beta("server-side-fallback-2026-07-01");
+            }
+            runtime()?.block_on(async {
+                let mut stream = client
+                    .beta()
+                    .messages()
+                    .create_stream(params)
+                    .accumulate()
+                    .await
+                    .map_err(error)?;
+                while let Some(event) = stream.try_next().await.map_err(error)? {
+                    if cancel.load(Ordering::Relaxed) {
+                        return Ok(());
+                    }
+                    let Ok(v) = serde_json::to_value(&event) else {
+                        continue;
+                    };
+                    if v["type"] != "content_block_delta" {
+                        continue;
+                    }
+                    let d = &v["delta"];
+                    match d["type"].as_str() {
+                        Some("text_delta") => send(Event::Text(
+                            d["text"].as_str().unwrap_or_default().to_string(),
+                        )),
+                        Some("thinking_delta") => send(Event::Thinking(
+                            d["thinking"].as_str().unwrap_or_default().to_string(),
+                        )),
+                        _ => {}
+                    }
+                }
+                let message = stream.final_message().await.map_err(error)?;
+                let v = serde_json::to_value(&message).map_err(|e| e.to_string())?;
+                for e in anthropic_events(&v) {
+                    send(e);
+                }
+                Ok(())
+            })
+        })();
+        if let Err(e) = result {
+            if !cancel.load(Ordering::Relaxed) {
+                send(Event::Error(e));
+            }
+        }
+    }
+}
+
+// ------------------------------------------------- OpenAI and OpenRouter
+
+fn http(read: Duration) -> ureq::Agent {
+    ureq::AgentBuilder::new()
+        .try_proxy_from_env(true)
+        .timeout_connect(Duration::from_secs(15))
+        .timeout_read(read)
+        .build()
+}
+
+fn http_error(p: Provider, e: ureq::Error) -> String {
+    match e {
+        ureq::Error::Status(code, resp) => {
+            let body = resp.into_string().unwrap_or_default();
+            let msg = serde_json::from_str::<Value>(&body)
+                .ok()
+                .and_then(|v| {
+                    v["error"]["message"]
+                        .as_str()
+                        .or(v["error"].as_str())
+                        .map(str::to_string)
+                })
+                .unwrap_or_else(|| body.trim().to_string());
+            if code == 401 {
+                format!("{} did not accept the API key: {msg}", p.title())
+            } else {
+                format!("{} answered {code}: {msg}", p.title())
+            }
+        }
+        ureq::Error::Transport(t) => format!("Cannot reach {} ({t}).", p.title()),
+    }
+}
+
+/// An OpenAI model that chats (not embeddings, speech, images…).
+fn openai_chats(id: &str) -> bool {
+    let chat = ["gpt-", "o1", "o3", "o4", "chatgpt-"]
+        .iter()
+        .any(|p| id.starts_with(p));
+    let other = [
+        "audio",
+        "realtime",
+        "transcribe",
+        "tts",
+        "image",
+        "search",
+        "instruct",
+        "embedding",
+    ]
+    .iter()
+    .any(|w| id.contains(w));
+    chat && !other
+}
+
+/// OpenAI's reasoning models (they take `reasoning_effort`).
+fn openai_reasons(id: &str) -> bool {
+    id.starts_with("gpt-5") || id.starts_with("o1") || id.starts_with("o3") || id.starts_with("o4")
+}
+
+/// A model of `GET /models`.
+pub fn openai_model(p: Provider, v: &Value) -> Option<Model> {
+    let id = v["id"].as_str()?.to_string();
+    let mut caps = Vec::new();
+    if p == Provider::OpenRouter {
+        let params: Vec<&str> = v["supported_parameters"]
+            .as_array()
+            .map(|a| a.iter().filter_map(Value::as_str).collect())
+            .unwrap_or_default();
+        if params.contains(&"tools") {
+            caps.push("tools".to_string());
+        }
+        if params.contains(&"reasoning") || params.contains(&"include_reasoning") {
+            caps.push("thinking".to_string());
+        }
+        if v["architecture"]["input_modalities"]
+            .as_array()
+            .is_some_and(|a| a.iter().any(|m| m == "image"))
+        {
+            caps.push("vision".to_string());
+        }
+        if caps.is_empty() {
+            // no tools: marked so that the agent asks without them
+            caps.push("completion".to_string());
+        }
+    } else {
+        if !openai_chats(&id) {
+            return None;
+        }
+        caps.push(
+            if id.starts_with("chatgpt-") {
+                "completion"
+            } else {
+                "tools"
+            }
+            .to_string(),
+        );
+    }
+    Some(Model {
+        display: v["name"].as_str().unwrap_or_default().to_string(),
+        provider: p,
+        capabilities: caps,
+        context: v["context_length"].as_u64(),
+        max_output: v["top_provider"]["max_completion_tokens"].as_u64(),
+        name: id,
+        ..Default::default()
+    })
+}
+
+fn openai_models(p: Provider, key: &str) -> Result<Vec<Model>, String> {
+    let resp = http(Duration::from_secs(30))
+        .get(&format!("{}/models", p.base()))
+        .set("Authorization", &format!("Bearer {key}"))
+        .call()
+        .map_err(|e| http_error(p, e))?;
+    let v: Value = serde_json::from_str(&resp.into_string().map_err(|e| e.to_string())?)
+        .map_err(|_| format!("{}'s answer could not be read.", p.title()))?;
+    Ok(v["data"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter_map(|m| openai_model(p, m))
+        .collect())
+}
+
+/// The Chat Completions request.
+pub fn openai_body(req: &ChatRequest) -> Value {
+    let messages: Vec<Value> = req
+        .messages
+        .iter()
+        .filter_map(|m| {
+            let role = m["role"].as_str()?;
+            Some(match role {
+                "assistant" => {
+                    let text = text_of(m);
+                    let mut out = json!({ "role": "assistant", "content": text });
+                    let calls: Vec<Value> = m["tool_calls"]
+                        .as_array()
+                        .into_iter()
+                        .flatten()
+                        .enumerate()
+                        .map(|(i, tc)| {
+                            let f = tc.get("function").unwrap_or(tc);
+                            let args = match &f["arguments"] {
+                                Value::String(s) => s.clone(),
+                                v => args_object(v).to_string(),
+                            };
+                            json!({
+                                "id": tc["id"].as_str().map(str::to_string).unwrap_or_else(|| format!("call_{i}")),
+                                "type": "function",
+                                "function": { "name": f["name"], "arguments": args },
+                            })
+                        })
+                        .collect();
+                    if !calls.is_empty() {
+                        out["tool_calls"] = Value::Array(calls);
+                        if text.is_empty() {
+                            out["content"] = Value::Null;
+                        }
+                    }
+                    out
+                }
+                "tool" => json!({
+                    "role": "tool",
+                    "tool_call_id": m["tool_call_id"].as_str().unwrap_or("call_0"),
+                    "content": text_of(m),
+                }),
+                r => json!({ "role": r, "content": text_of(m) }),
+            })
+        })
+        .collect();
+    let mut body = json!({
+        "model": req.model,
+        "messages": messages,
+        "stream": true,
+        "stream_options": { "include_usage": true },
+    });
+    if !req.tools.is_empty() {
+        body["tools"] = Value::Array(req.tools.clone());
+    }
+    let thinks = req
+        .info
+        .as_ref()
+        .is_some_and(|m| m.capabilities.iter().any(|c| c == "thinking"));
+    match (req.provider, req.think) {
+        (Provider::OpenRouter, Some(true)) if thinks => {
+            body["reasoning"] = json!({ "enabled": true });
+        }
+        (Provider::OpenRouter, Some(false)) if thinks => {
+            body["reasoning"] = json!({ "effort": "low", "exclude": true });
+        }
+        (Provider::OpenAi, Some(false)) if openai_reasons(&req.model) => {
+            body["reasoning_effort"] = json!("low");
+        }
+        _ => {}
+    }
+    body
+}
+
+/// A streamed Chat Completions answer, read a line at a time.
+#[derive(Debug, Default)]
+pub struct ChatStream {
+    /// The tool calls so far: id, name, arguments (JSON text).
+    calls: Vec<(String, String, String)>,
+    prompt_tokens: u64,
+    tokens: u64,
+    done: bool,
+}
+
+impl ChatStream {
+    /// The events of one line of the stream.
+    pub fn line(&mut self, line: &str) -> Vec<Event> {
+        let line = line.trim();
+        let Some(data) = line.strip_prefix("data:") else {
+            // comments (": OPENROUTER PROCESSING") and blank lines; an
+            // error may come as plain JSON
+            if line.starts_with('{') {
+                if let Some(e) = serde_json::from_str::<Value>(line)
+                    .ok()
+                    .and_then(|v| v["error"]["message"].as_str().map(str::to_string))
+                {
+                    return vec![Event::Error(e)];
+                }
+            }
+            return Vec::new();
+        };
+        let data = data.trim();
+        if data == "[DONE]" {
+            return self.finish();
+        }
+        let Ok(v) = serde_json::from_str::<Value>(data) else {
+            return Vec::new();
+        };
+        if let Some(e) = v["error"]["message"].as_str().or(v["error"].as_str()) {
+            return vec![Event::Error(e.to_string())];
+        }
+        let mut out = Vec::new();
+        if let Some(u) = v.get("usage").filter(|u| u.is_object()) {
+            self.prompt_tokens = u["prompt_tokens"].as_u64().unwrap_or(0);
+            self.tokens = u["completion_tokens"].as_u64().unwrap_or(0);
+        }
+        let d = &v["choices"][0]["delta"];
+        for k in ["reasoning", "reasoning_content"] {
+            if let Some(t) = d[k].as_str().filter(|t| !t.is_empty()) {
+                out.push(Event::Thinking(t.to_string()));
+                break;
+            }
+        }
+        if let Some(t) = d["content"].as_str().filter(|t| !t.is_empty()) {
+            out.push(Event::Text(t.to_string()));
+        }
+        for tc in d["tool_calls"].as_array().into_iter().flatten() {
+            let i = tc["index"]
+                .as_u64()
+                .map(|i| i as usize)
+                .unwrap_or(self.calls.len());
+            while self.calls.len() <= i {
+                self.calls.push(Default::default());
+            }
+            let c = &mut self.calls[i];
+            if let Some(id) = tc["id"].as_str() {
+                c.0 = id.to_string();
+            }
+            if let Some(n) = tc["function"]["name"].as_str() {
+                c.1.push_str(n);
+            }
+            if let Some(a) = tc["function"]["arguments"].as_str() {
+                c.2.push_str(a);
+            }
+        }
+        out
+    }
+
+    /// The tool calls and the end, once.
+    pub fn finish(&mut self) -> Vec<Event> {
+        if self.done {
+            return Vec::new();
+        }
+        self.done = true;
+        let mut out = Vec::new();
+        let calls: Vec<Value> = self
+            .calls
+            .iter()
+            .enumerate()
+            .filter(|(_, c)| !c.1.is_empty())
+            .map(|(i, (id, name, args))| {
+                let id = if id.is_empty() {
+                    format!("call_{i}")
+                } else {
+                    id.clone()
+                };
+                let args = serde_json::from_str::<Value>(args).unwrap_or_else(|_| json!({}));
+                json!({ "id": id, "function": { "name": name, "arguments": args } })
+            })
+            .collect();
+        if !calls.is_empty() {
+            out.push(Event::ToolCalls(calls));
+        }
+        out.push(Event::Done {
+            prompt_tokens: self.prompt_tokens,
+            tokens: self.tokens,
+        });
+        out
+    }
+}
+
+fn openai_stream(key: &str, req: &ChatRequest, cancel: &Arc<AtomicBool>, send: &dyn Fn(Event)) {
+    use std::io::BufRead;
+    let p = req.provider;
+    let mut r = http(Duration::from_secs(900))
+        .post(&format!("{}/chat/completions", p.base()))
+        .set("Authorization", &format!("Bearer {key}"))
+        .set("Content-Type", "application/json");
+    if p == Provider::OpenRouter {
+        r = r
+            .set("HTTP-Referer", "https://www.notepadex.com")
+            .set("X-Title", "NotepadEX");
+    }
+    let resp = match r.send_string(&openai_body(req).to_string()) {
+        Ok(r) => r,
+        Err(e) => return send(Event::Error(http_error(p, e))),
+    };
+    let mut stream = ChatStream::default();
+    for line in std::io::BufReader::new(resp.into_reader()).lines() {
+        if cancel.load(Ordering::Relaxed) {
+            return;
+        }
+        let line = match line {
+            Ok(l) => l,
+            Err(e) => return send(Event::Error(format!("The answer was cut off: {e}"))),
+        };
+        for e in stream.line(&line) {
+            let end = matches!(e, Event::Done { .. } | Event::Error(_));
+            send(e);
+            if end {
+                return;
+            }
+        }
+    }
+    for e in stream.finish() {
+        send(e);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn thread() -> Vec<Value> {
+        vec![
+            json!({ "role": "system", "content": "Be brief." }),
+            json!({ "role": "user", "content": "Read a" }),
+            json!({ "role": "assistant", "content": "", "tool_calls": [
+                { "id": "t1", "function": { "name": "read_file", "arguments": { "path": "a" } } },
+                { "id": "t2", "function": { "name": "read_file", "arguments": "{\"path\":\"b\"}" } }
+            ] }),
+            json!({ "role": "tool", "content": "A", "tool_name": "read_file", "tool_call_id": "t1" }),
+            json!({ "role": "tool", "content": "B", "tool_name": "read_file", "tool_call_id": "t2" }),
+            json!({ "role": "user", "content": "Thanks" }),
+        ]
+    }
+
+    #[test]
+    fn providers_have_ids() {
+        for p in Provider::ALL {
+            assert_eq!(Provider::from_id(p.id()), p);
+        }
+        assert_eq!(Provider::from_id(""), Provider::Ollama);
+    }
+
+    #[test]
+    fn threads_become_claude_messages() {
+        let (system, m) = to_anthropic(&thread());
+        assert_eq!(system, "Be brief.");
+        assert_eq!(m.len(), 3);
+        assert_eq!(m[1]["role"], "assistant");
+        assert_eq!(m[1]["content"][0]["type"], "tool_use");
+        assert_eq!(m[1]["content"][1]["input"]["path"], "b");
+        // both results and the next message in one user message, results first
+        let c = m[2]["content"].as_array().unwrap();
+        assert_eq!(c.len(), 3);
+        assert_eq!(c[0]["tool_use_id"], "t1");
+        assert_eq!(c[1]["tool_use_id"], "t2");
+        assert_eq!(c[2]["text"], "Thanks");
+    }
+
+    #[test]
+    fn claude_answers_go_back_unchanged() {
+        let blocks = json!([
+            { "type": "thinking", "thinking": "hm", "signature": "sig" },
+            { "type": "text", "text": "" },
+            { "type": "tool_use", "id": "x", "name": "grep", "input": {} }
+        ]);
+        let msgs = vec![
+            json!({ "role": "user", "content": "go" }),
+            json!({ "role": "assistant", "content": "", "anthropic_content": blocks }),
+        ];
+        let (_, m) = to_anthropic(&msgs);
+        let c = m[1]["content"].as_array().unwrap();
+        assert_eq!(c.len(), 2, "the empty text block is left out");
+        assert_eq!(c[0]["signature"], "sig");
+    }
+
+    #[test]
+    fn claude_requests_follow_the_model() {
+        let opus = anthropic_model(&json!({
+            "id": "claude-opus-5-5", "display_name": "Claude Opus 5.5",
+            "max_input_tokens": 1_000_000, "max_tokens": 128_000,
+            "capabilities": { "thinking": { "types": {
+                "adaptive": { "supported": true }, "enabled": { "supported": false },
+                "disabled": { "supported": false } } },
+                "image_input": { "supported": true } }
+        }))
+        .unwrap();
+        assert_eq!(opus.details(), "Claude Opus 5.5 · 976K context");
+        let mut req = ChatRequest {
+            provider: Provider::Anthropic,
+            model: "claude-opus-5-5".into(),
+            messages: thread(),
+            tools: vec![
+                json!({ "type": "function", "function": { "name": "grep", "description": "d", "parameters": { "type": "object" } } }),
+            ],
+            think: Some(true),
+            max_tokens: 64_000,
+            info: Some(opus),
+            ..Default::default()
+        };
+        let b = anthropic_body(&req);
+        assert_eq!(b["thinking"]["type"], "adaptive");
+        assert_eq!(b["max_tokens"], 64_000);
+        assert_eq!(b["system"], "Be brief.");
+        assert_eq!(b["tools"][0]["input_schema"]["type"], "object");
+        assert_eq!(b["fallbacks"], "default");
+        // thinking can't be turned off: low effort instead
+        req.think = Some(false);
+        let b = anthropic_body(&req);
+        assert!(b.get("thinking").is_none());
+        assert_eq!(b["output_config"]["effort"], "low");
+        // an older model with budgets
+        req.model = "claude-haiku-4-5".into();
+        req.info = anthropic_model(&json!({ "id": "claude-haiku-4-5", "max_tokens": 64000,
+            "capabilities": { "thinking": { "types": { "adaptive": { "supported": false },
+            "enabled": { "supported": true }, "disabled": { "supported": true } } } } }));
+        req.think = Some(true);
+        let b = anthropic_body(&req);
+        assert_eq!(b["thinking"]["type"], "enabled");
+        assert!(b.get("fallbacks").is_none());
+        req.think = Some(false);
+        assert_eq!(anthropic_body(&req)["thinking"]["type"], "disabled");
+    }
+
+    #[test]
+    fn claude_answers_become_events() {
+        let e = anthropic_events(&json!({
+            "content": [
+                { "type": "text", "text": "refused" },
+                { "type": "fallback" },
+                { "type": "text", "text": "Hi" },
+                { "type": "tool_use", "id": "t", "name": "grep", "input": { "q": 1 } }
+            ],
+            "stop_reason": "tool_use",
+            "usage": { "input_tokens": 10, "output_tokens": 5, "cache_read_input_tokens": 2 }
+        }));
+        let Event::Anthropic(c) = &e[0] else { panic!() };
+        assert_eq!(anthropic_text(c).1, "Hi");
+        assert!(matches!(&e[1], Event::ToolCalls(c) if c[0]["id"] == "t"));
+        assert_eq!(
+            e[2],
+            Event::Done {
+                prompt_tokens: 12,
+                tokens: 5
+            }
+        );
+        let e = anthropic_events(&json!({ "content": [], "stop_reason": "refusal" }));
+        assert!(matches!(e.last(), Some(Event::Error(_))));
+    }
+
+    #[test]
+    fn threads_become_chat_completions() {
+        let req = ChatRequest {
+            provider: Provider::OpenAi,
+            model: "gpt-5".into(),
+            messages: thread(),
+            think: Some(false),
+            ..Default::default()
+        };
+        let b = openai_body(&req);
+        let m = b["messages"].as_array().unwrap();
+        assert_eq!(m[2]["content"], Value::Null);
+        assert_eq!(
+            m[2]["tool_calls"][0]["function"]["arguments"],
+            "{\"path\":\"a\"}"
+        );
+        assert_eq!(
+            m[2]["tool_calls"][1]["function"]["arguments"],
+            "{\"path\":\"b\"}"
+        );
+        assert_eq!(m[3]["tool_call_id"], "t1");
+        assert_eq!(b["reasoning_effort"], "low");
+    }
+
+    #[test]
+    fn chat_streams_become_events() {
+        let mut s = ChatStream::default();
+        assert!(s.line(": OPENROUTER PROCESSING").is_empty());
+        assert_eq!(
+            s.line(r#"data: {"choices":[{"delta":{"reasoning":"hm","content":"Hi"}}]}"#),
+            vec![Event::Thinking("hm".into()), Event::Text("Hi".into())]
+        );
+        s.line(r#"data: {"choices":[{"delta":{"tool_calls":[{"index":0,"id":"c1","function":{"name":"grep","arguments":"{\"q\""}}]}}]}"#);
+        s.line(r#"data: {"choices":[{"delta":{"tool_calls":[{"index":0,"function":{"arguments":":1}"}}]}}]}"#);
+        s.line(r#"data: {"choices":[],"usage":{"prompt_tokens":7,"completion_tokens":3}}"#);
+        let end = s.line("data: [DONE]");
+        assert!(
+            matches!(&end[0], Event::ToolCalls(c) if c[0]["function"]["arguments"]["q"] == 1 && c[0]["id"] == "c1")
+        );
+        assert_eq!(
+            end[1],
+            Event::Done {
+                prompt_tokens: 7,
+                tokens: 3
+            }
+        );
+        assert!(s.finish().is_empty());
+        let mut s = ChatStream::default();
+        assert_eq!(
+            s.line(r#"data: {"error":{"message":"No credits"}}"#),
+            vec![Event::Error("No credits".into())]
+        );
+    }
+
+    #[test]
+    fn hosted_models_are_read() {
+        let m = openai_model(
+            Provider::OpenRouter,
+            &json!({
+                "id": "anthropic/claude-sonnet-5.5", "name": "Anthropic: Claude Sonnet 5.5",
+                "context_length": 1_000_000, "supported_parameters": ["tools", "reasoning"],
+                "architecture": { "input_modalities": ["text", "image"] }
+            }),
+        )
+        .unwrap();
+        assert!(m.supports_tools() && m.supports_thinking() && m.supports_vision());
+        assert!(
+            openai_model(Provider::OpenAi, &json!({ "id": "text-embedding-3-large" })).is_none()
+        );
+        assert!(openai_model(Provider::OpenAi, &json!({ "id": "gpt-5" }))
+            .unwrap()
+            .supports_tools());
+    }
+}

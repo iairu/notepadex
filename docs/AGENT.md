@@ -1,14 +1,34 @@
-# Agent Panel and Inline Assist (Ollama)
+# Agent Panel and Inline Assist
 
-NotepadEX has Zed's agent panel and inline assistant, set up for [Ollama](https://ollama.com) alone. Every model comes from your own Ollama server, on this computer or another one you choose. Nothing is sent anywhere else. Both are part of the desktop app; the web app cannot reach an Ollama server.
+NotepadEX has Zed's agent panel and inline assistant. Models come from your own [Ollama](https://ollama.com) server, on this computer or another one you choose, and, with your own API keys, from Anthropic (Claude), OpenAI and OpenRouter. Nothing is sent to a hosted provider unless you add its key and choose one of its models. Both are part of the desktop app; the web app cannot use them.
 
-## Setting up
+## Setting up Ollama
 
 1. Install Ollama from [ollama.com/download](https://ollama.com/download) and start it (`ollama serve`, or the Ollama app).
 2. Pull a model. Models that can use tools work best in the agent panel, for example `ollama pull qwen3` or `ollama pull llama3.1`.
 3. In NotepadEX, open **View > Agent Panel**. It finds Ollama at `http://127.0.0.1:11434` (or `OLLAMA_HOST`), and lists every local model with its size, context window and capabilities (tools, thinking, vision).
 
 Another server goes in the panel's **Settings > API URL**, for example `192.168.1.20` or `https://ollama.example.com`.
+
+## Hosted models: Claude, OpenAI and OpenRouter
+
+Open the Agent Panel's **⚙ Settings**, and under **Hosted models** paste a key and press **Save**:
+
+| Provider | Get a key | Environment variable |
+| --- | --- | --- |
+| Anthropic (Claude) | [platform.claude.com/settings/keys](https://platform.claude.com/settings/keys) | `ANTHROPIC_API_KEY` |
+| OpenAI | [platform.openai.com/api-keys](https://platform.openai.com/api-keys) | `OPENAI_API_KEY` |
+| OpenRouter | [openrouter.ai/settings/keys](https://openrouter.ai/settings/keys) | `OPENROUTER_API_KEY` |
+
+Keys are kept in the system's credential store, never in the settings files: the Windows Credential Manager (as `NotepadEX/anthropic-api-key` and so on), the macOS Keychain, or the Secret Service on Linux (GNOME Keyring, KWallet, through `secret-tool`). On a Linux system without one they go to `apiKeys.json` in the settings folder, readable only by you. Without a saved key, the provider's environment variable is used. **Remove** deletes a saved key.
+
+The model picker then lists the provider's models under its name, beside Ollama's. With a Claude key and no model chosen yet, the panel picks Claude Opus 5.5.
+
+- **Claude** is reached with the official Anthropic SDK. Models that can think use adaptive thinking, and its summary shows above the answer; with **Let models think** off, thinking is turned off where the model allows it, else the model is asked for low effort. Thinking blocks go back to Claude unchanged on the next turn. Claude Fable 5.x, Opus 5.x and Sonnet 5.5 ask with Anthropic's server-side refusal fallback (`fallbacks: "default"`): a request one model declines is answered by another, and only that answer is kept.
+- **OpenAI** lists its chat models (GPT and the o-series) and uses the Chat Completions API.
+- **OpenRouter** lists every model it offers, marked with tools, thinking and vision as OpenRouter reports them. A model without tools only chats, as an Ollama model without tools does.
+
+Hosted models are billed by their provider. The context window setting is Ollama's alone; hosted models use their own.
 
 ## Agent Panel
 
@@ -28,7 +48,7 @@ The profile next to the model chooses the tools, as in Zed:
 
 Answers stream in. A model that can think shows its thought process, folded, above the answer (Settings can turn thinking off). A model without tool support still answers, and each code block of an answer has **New File**, **Insert** and **Copy** buttons. **New Thread** starts over, and **History** goes back to the earlier threads of the session.
 
-Settings also has the **context window**, the most context asked of a model (`num_ctx`, 16,384 tokens by default). A larger window needs more memory.
+Settings also has the **context window**, the most context an Ollama model is asked for (`num_ctx`, 16,384 tokens by default). A larger window needs more memory.
 
 ## Inline Assist
 
@@ -50,7 +70,11 @@ It works on Windows, macOS, Linux and in the web app.
 
 Edit > AI Completion > AI Completion Settings chooses the server, the model
 (empty: the Agent Panel's), the pause before asking and the most lines one
-completion offers. The settings are kept in `aiCompletion.json`.
+completion offers. The settings are kept in `aiCompletion.json`. On the
+desktop the model list also has the Agent Panel's hosted models (Claude,
+OpenAI, OpenRouter); they get the document with the caret marked, like the
+Ollama models that cannot fill in the middle, and answer more slowly than
+a small local model.
 
 Models that fill in the middle (Ollama's `insert` capability, for example
 `qwen2.5-coder`, `codestral`, `starcoder2` or `deepseek-coder-v2`) get the
