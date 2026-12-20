@@ -15,6 +15,14 @@ description: Jalankan build, tes, dan skrip sebagai tugas di NotepadEX, dengan t
 </ul>
 <p>Keluaran tugas muncul di panel <a href="/docs/code/terminal/">terminal</a>, ditandai ▶ selama berjalan, ✓ bila berhasil, dan ✗ bila gagal.</p>
 
+<h2>Menjalankan perintah sekali jalan</h2>
+<p>Daftar tugas bekerja seperti modal tugas Zed: ketik perintah apa pun lalu tekan <kbd>Alt</kbd>+<kbd>Enter</kbd> (atau <kbd>Enter</kbd> bila tidak ada tugas yang cocok) untuk menjalankannya sebagai tugas sekali jalan. Perintah itu disimpan bersama tugas terbaru, ditandai ↻, sehingga dapat dijalankan lagi nanti.</p>
+<ul>
+<li><kbd>Ctrl</kbd>+<kbd>Enter</kbd> menjalankan tugas tanpa menyimpannya di tugas terbaru.</li>
+<li><kbd>Tab</kbd> menyalin perintah tugas yang dipilih ke kolom input, agar dapat diubah sebelum dijalankan.</li>
+<li><kbd>Shift</kbd>+<kbd>Delete</kbd> menghapus tugas terbaru dari daftar.</li>
+</ul>
+
 <h2>Runnable: ▶ di margin</h2>
 <p>NotepadEX menemukan tes, fungsi <code>main</code>, dan skrip <code>package.json</code> di dalam kode lalu menaruh ▶ di margin di sampingnya. Klik tanda itu, atau gunakan <b>Jalankan &gt; Run Runnable at Caret</b>, untuk menjalankan satu tes atau program tersebut.</p>
 <figure><img src="/docs-img/tasks-runnable.webp" alt="Berkas Rust dengan penanda putar di margin di samping main dan dua tes, serta terminal di bawah yang menampilkan keluaran cargo test untuk satu tes"><figcaption>Menjalankan satu tes Rust dari ▶ di sampingnya.</figcaption></figure>
@@ -37,6 +45,12 @@ description: Jalankan build, tes, dan skrip sebagai tugas di NotepadEX, dengan t
   }
 ]</code></pre>
 <p>Perintah bisa memakai variabel Zed, seperti <code>$ZED_FILE</code> (jalur berkas), <code>$ZED_WORKTREE_ROOT</code> (folder proyek), <code>$ZED_ROW</code> (baris kursor), dan <code>${ZED_SELECTED_TEXT:default}</code>. Tugas yang variabelnya tidak punya nilai tidak ditawarkan. Tugas dengan <code>"tags": ["rust-test"]</code> juga ditawarkan oleh ▶ pada tes Rust.</p>
+
+<h2>Tugas dari ekstensi</h2>
+<p>Ekstensi yang menambahkan bahasa dapat membawa tugas untuk bahasa itu di <code>languages/&lt;name&gt;/tasks.json</code>, dalam format Zed. Tugas tersebut ditampilkan untuk dokumen dalam bahasa itu selama ekstensi diaktifkan.</p>
+
+<h2>Tugas di aplikasi web</h2>
+<p>Aplikasi web menjalankan JavaScript di peramban, dalam worker di latar belakang. Perintah sekali jalan dijalankan sebagai JavaScript, dan tugas yang menjalankan <code>node</code>, <code>deno</code>, <code>bun</code> pada dokumen yang terbuka menjalankan dokumen itu. Keluarannya muncul di tab tersendiri, dan <b>Jalankan &gt; Stop Task</b> menghentikannya. Peramban tidak punya folder proyek, jadi tugas berasal dari dokumen terbuka bernama <code>tasks.json</code>; <b>Jalankan &gt; Edit Project Tasks</b> membuatnya.</p>
 
 <h2>Menu Jalankan klasik</h2>
 <p><b>Jalankan &gt; Jalankan</b> (<kbd>F5</kbd>) adalah milik Notepad++: ketik perintah dengan variabel seperti <code>$(FULL_CURRENT_PATH)</code> lalu jalankan, atau <b>Simpan</b> dengan nama dan pintasan di bagian bawah menu Jalankan. Perintah-perintah ini menjalankan program dan tidak menampilkan keluarannya; tugas menampilkannya.</p>

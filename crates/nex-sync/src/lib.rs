@@ -31,6 +31,11 @@
 //! 4. Call [`SyncEngine::sync_once`] on a timer and after edits, and apply
 //!    the returned [`Action`]s to the tabs.
 //!
+//! 5. Optionally, Settings Sync: name the settings files to keep the same
+//!    on every device with [`SyncEngine::set_setting`] and write back the
+//!    [`Action::Setting`]s; [`SyncEngine::set_documents`] turns the sync of
+//!    documents off for a host that wants only its settings synced.
+//!
 //! Quitting the application is not closing: the documents stay in the cloud
 //! and come back as [`Action::Open`] on the next start, here or elsewhere.
 
@@ -49,7 +54,7 @@ mod store;
 
 pub use engine::{
     Action, DocId, Manifest, SessionId, SessionInfo, Status, SyncEngine, SyncReport,
-    DEFAULT_MAX_DOC_BYTES, MAX_DOC_BYTES,
+    DEFAULT_MAX_DOC_BYTES, MAX_DOC_BYTES, MAX_SETTING_BYTES,
 };
 pub use hash::content_hash;
 pub use platform::{HttpRequest, HttpResponse, Platform, SyncError};

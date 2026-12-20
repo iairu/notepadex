@@ -17,6 +17,8 @@ const BUTTON_W: f32 = 46.0;
 const EDGE: f32 = 5.0;
 const ROW_H: f32 = 24.0;
 const MAX_ROWS: usize = 12;
+/// The task modal's footer (Rerun Last Task, Spawn).
+const TASK_FOOTER_H: f32 = 28.0;
 
 const FAULT: Color32 = Color32::from_rgb(0xE8, 0x32, 0x1F);
 
@@ -269,6 +271,28 @@ impl App {
             self.palette.selected = rows.len().saturating_sub(1);
         }
 
+        // Zed's task modal (`!`): Alt+Enter runs what was typed as a
+        // one-off command, Ctrl+Enter runs without keeping it in the recent
+        // tasks, Tab puts the selected task's command in the input, and
+        // Shift+Delete forgets a recent task. (Before plain Enter: that
+        // matches Alt+Enter too.)
+        let tasks_mode = self.palette.mode() == crate::palette::Mode::Tasks;
+        let task_keys = if tasks_mode {
+            ctx.input_mut(|i| {
+                let ctrl_alt = i.consume_key(Modifiers::COMMAND | Modifiers::ALT, Key::Enter);
+                let alt = i.consume_key(Modifiers::ALT, Key::Enter);
+                let ctrl = i.consume_key(Modifiers::COMMAND, Key::Enter);
+                let tab = i.consume_key(Modifiers::NONE, Key::Tab);
+                let forget = i.consume_key(Modifiers::SHIFT, Key::Delete);
+                (ctrl_alt, alt, ctrl, tab, forget)
+            })
+        } else {
+            Default::default()
+        };
+        let (mut one_off, mut no_history) =
+            (task_keys.0 || task_keys.1, task_keys.0 || task_keys.2);
+        let (complete, forget) = (task_keys.3, task_keys.4);
+
         // Keys the list handles before the text field sees them.
         let (up, down, enter, escape, page_up, page_down) = ctx.input_mut(|i| {
             (
@@ -308,8 +332,42 @@ impl App {
         let top_left = pos2(bar.center().x - width / 2.0, bar.top() + 4.0);
         let visible_rows = n.min(MAX_ROWS);
         let list_h = visible_rows as f32 * ROW_H;
-        let frame_rect =
-            Rect::from_min_size(top_left, vec2(width, 6.0 + 26.0 + 6.0 + list_h + 4.0));
+        let footer_h = if tasks_mode { TASK_FOOTER_H } else { 0.0 };
+        let frame_rect = Rect::from_min_size(
+            top_left,
+            vec2(width, 6.0 + 26.0 + 6.0 + list_h + 4.0 + footer_h),
+        );
+        // what the task modal's footer offers
+        let selected_task = rows
+            .get(self.palette.selected)
+            .and_then(|r| match r.action {
+                Some(Action::Task(i)) => Some(i),
+                _ => None,
+            });
+        let footer = tasks_mode.then(|| {
+            let query = self.palette.query[1..].trim().to_string();
+            let mods = ctx.input(|i| i.modifiers);
+            let rerun = selected_task.is_some_and(|i| i < self.palette.tasks_recent);
+            let main = if (mods.alt || selected_task.is_none()) && !query.is_empty() {
+                if mods.command {
+                    ("Spawn Oneshot Without History", "Ctrl+Alt+Enter", 1)
+                } else {
+                    ("Spawn Oneshot", "Alt+Enter", 1)
+                }
+            } else if mods.command {
+                if rerun {
+                    ("Rerun Without History", "Ctrl+Enter", 2)
+                } else {
+                    ("Spawn Without History", "Ctrl+Enter", 2)
+                }
+            } else if rerun {
+                ("Rerun", "Enter", 0)
+            } else {
+                ("Spawn", "Enter", 0)
+            };
+            (self.tasks.last.is_some(), main, mods.command)
+        });
+        let mut footer_clicked: Option<u8> = None;
 
         let mut chosen: Option<usize> = None;
         let mut query_changed = false;
@@ -472,6 +530,51 @@ impl App {
                             }
                         }
                     });
+                // the task modal's footer, as Zed's
+                if let Some((has_last, (label, key, kind), _)) = footer {
+                    let strip = Rect::from_min_max(
+                        pos2(frame_rect.left(), frame_rect.bottom() - footer_h),
+                        frame_rect.right_bottom(),
+                    );
+                    painter.hline(strip.x_range(), strip.top(), Stroke::new(1.0, t.edge));
+                    let button = |ui: &mut Ui, right: bool, label: &str, key: &str| {
+                        let font = FontId::proportional(12.0);
+                        let text = ui
+                            .painter()
+                            .layout_no_wrap(label.into(), font.clone(), t.text);
+                        let keys = ui.painter().layout_no_wrap(key.into(), font, t.dim_text);
+                        let w = text.size().x + keys.size().x + 22.0;
+                        let r = if right {
+                            Rect::from_min_size(
+                                pos2(strip.right() - 6.0 - w, strip.top() + 3.0),
+                                vec2(w, strip.height() - 6.0),
+                            )
+                        } else {
+                            Rect::from_min_size(
+                                strip.left_top() + vec2(6.0, 3.0),
+                                vec2(w, strip.height() - 6.0),
+                            )
+                        };
+                        let resp =
+                            ui.interact(r, Id::unique(("task-footer", right)), Sense::click());
+                        crate::a11y::item(&resp, &format!("{label}, {key}"), false);
+                        let p = ui.painter();
+                        if resp.hovered() {
+                            p.rect_filled(r, 2.0, t.hot_bg);
+                        }
+                        let y = r.center().y - text.size().y / 2.0;
+                        let tw = text.size().x;
+                        p.galley(pos2(r.left() + 8.0, y), text, t.text);
+                        p.galley(pos2(r.left() + 14.0 + tw, y), keys, t.dim_text);
+                        resp.clicked()
+                    };
+                    if has_last && button(ui, false, "Rerun Last Task", "") {
+                        footer_clicked = Some(3);
+                    }
+                    if button(ui, true, label, key) {
+                        footer_clicked = Some(kind);
+                    }
+                }
             });
         self.palette.reveal = false;
         if query_changed {
@@ -480,6 +583,50 @@ impl App {
         }
         if enter && selectable {
             chosen = Some(self.palette.selected);
+        }
+        match footer_clicked {
+            Some(0) => chosen = Some(self.palette.selected),
+            Some(1) => one_off = true,
+            Some(2) => {
+                no_history = true;
+                chosen = Some(self.palette.selected);
+            }
+            Some(_) => {
+                self.palette.close();
+                self.tab().view.focus = true;
+                self.pending_commands.push(crate::tasks::CMD_TASK_RERUN);
+                return;
+            }
+            None => {}
+        }
+        if tasks_mode {
+            let query = self.palette.query[1..].trim().to_string();
+            if one_off && !query.is_empty() {
+                self.palette.close();
+                self.tab().view.focus = true;
+                crate::tasks::run_one_off(self, ctx, &query, !no_history);
+                return;
+            }
+            if no_history {
+                chosen = Some(self.palette.selected);
+            }
+            if complete {
+                // Zed's Tab: the selected task's command, to change and run
+                if let Some(i) = selected_task {
+                    if let Some(line) = crate::tasks::offered_command(self, i) {
+                        self.palette.query = format!("!{line}");
+                        self.palette.focus = true;
+                        self.palette.selected = 0;
+                    }
+                }
+                return;
+            }
+            if forget {
+                if let Some(i) = selected_task.filter(|&i| i < self.palette.tasks_recent) {
+                    crate::tasks::forget_recent(self, i);
+                }
+                return;
+            }
         }
 
         // A click anywhere else closes the palette, and so does Escape.
@@ -551,7 +698,13 @@ impl App {
                 Action::Task(i) => {
                     self.palette.close();
                     self.tab().view.focus = true;
-                    crate::tasks::run_offered(self, ctx, i);
+                    crate::tasks::run_offered(self, ctx, i, !no_history);
+                    return;
+                }
+                Action::OneShot(command) => {
+                    self.palette.close();
+                    self.tab().view.focus = true;
+                    crate::tasks::run_one_off(self, ctx, &command, !no_history);
                     return;
                 }
                 Action::Line(line) => {
@@ -687,14 +840,15 @@ impl App {
     }
 
     /// With the palette disabled, only the lists that menu commands open
-    /// in it stay: Go to Symbol (`@`, `#`) and Slash Commands (`/`). The
-    /// palette itself (commands, documents, lines, help) closes.
+    /// in it stay: Go to Symbol (`@`, `#`), Slash Commands (`/`) and Run
+    /// Task (`!`). The palette itself (commands, documents, lines, help)
+    /// closes.
     pub fn close_disabled_palette(&mut self) {
         use crate::palette::Mode;
         if self.palette.open
             && !matches!(
                 self.palette.mode(),
-                Mode::Symbols | Mode::WorkspaceSymbols | Mode::SlashCommands
+                Mode::Symbols | Mode::WorkspaceSymbols | Mode::SlashCommands | Mode::Tasks
             )
         {
             self.palette.close();

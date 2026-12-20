@@ -337,6 +337,10 @@ struct Completion {
     items: Vec<CompletionItem>,
     /// Indices into `items` of what is shown.
     shown: Vec<usize>,
+    /// The labels extensions are making for `items`.
+    labels: Option<crate::ext_labels::LabelSlot>,
+    /// Their labels, by item, once made.
+    styled: Vec<Option<crate::lsp_ui::StyledLabel>>,
 }
 
 #[cfg(not(target_arch = "wasm32"))]
@@ -591,6 +595,8 @@ fn request_completion(app: &mut App, ctx: &egui::Context, caret: usize) {
         word_start: start,
         items: Vec::new(),
         shown: Vec::new(),
+        labels: None,
+        styled: Vec::new(),
     });
 }
 
@@ -622,6 +628,7 @@ fn native_frame(app: &mut App, ctx: &egui::Context) {
         apply_event(app, ctx, e);
     }
     editor_requests(app, ctx);
+    completion_labels(app);
     refresh_completion(app);
     crate::lsp_features::frame(app, ctx);
 }
@@ -798,9 +805,17 @@ fn apply_event(app: &mut App, ctx: &egui::Context, e: Event) {
             request,
             items,
         } => {
+            let servers = find(app, doc)
+                .map(|i| crate::ext_labels::servers_of(app, i))
+                .unwrap_or_default();
             let n = native(app, ctx);
             if let Some(c) = n.completion.as_mut() {
                 if c.tab == doc && c.request == request {
+                    let asked: Vec<_> = items.iter().map(crate::ext_labels::completion).collect();
+                    c.labels = crate::ext_labels::ask(servers, items.len(), ctx, move |ext, s| {
+                        ext.labels_for_completions(s, asked.clone())
+                    });
+                    c.styled = Vec::new();
                     c.items = items;
                 }
             }
@@ -940,6 +955,29 @@ fn editor_requests(app: &mut App, ctx: &egui::Context) {
     }
 }
 
+/// Colours the labels extensions made for the completions, once they are
+/// made.
+#[cfg(not(target_arch = "wasm32"))]
+fn completion_labels(app: &mut App) {
+    let Some(c) = app.lsp.native.as_mut().and_then(|n| n.completion.as_mut()) else {
+        return;
+    };
+    let Some(labels) = c.labels.as_ref().and_then(crate::ext_labels::take) else {
+        return;
+    };
+    c.labels = None;
+    let tab = c.tab;
+    let Some(index) = app.tabs.iter().position(|t| t.id == tab) else {
+        return;
+    };
+    let styled = crate::ext_labels::style(app, index, &labels);
+    if let Some(c) = app.lsp.native.as_mut().and_then(|n| n.completion.as_mut()) {
+        if c.tab == tab && c.items.len() == styled.len() {
+            c.styled = styled;
+        }
+    }
+}
+
 /// Keeps the shown completion list in step with the caret and what was
 /// typed since the request.
 #[cfg(not(target_arch = "wasm32"))]
@@ -994,10 +1032,17 @@ fn refresh_completion(app: &mut App) {
             .iter()
             .map(|&i| {
                 let it = &c.items[i];
+                let styled = c.styled.get(i).cloned().flatten();
                 CompletionEntry {
                     label: it.label.clone(),
-                    detail: it.detail.clone(),
+                    // the label shows what the detail said
+                    detail: if styled.is_some() {
+                        None
+                    } else {
+                        it.detail.clone()
+                    },
                     kind: it.kind,
+                    styled,
                 }
             })
             .collect(),

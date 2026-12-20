@@ -559,7 +559,43 @@ fn without_defaults(values: Values, defaults: &Values) -> Values {
         .collect()
 }
 
+/// True for values that belong to this device and are not synced to the
+/// others (Settings Sync): the settings folder of Preferences > Cloud & Link.
+pub fn device_only(key: &str) -> bool {
+    key.starts_with("Preferences/Cloud & Link/")
+}
+
+/// `config.xml` as Settings Sync sends it: without the values of this
+/// device alone. None when there is no `config.xml`.
+pub fn synced_text() -> Option<String> {
+    let values = crate::app::read_config(FILE).map(|t| from_xml(&t))?;
+    Some(to_xml(
+        &values
+            .into_iter()
+            .filter(|(k, _)| !device_only(k))
+            .collect(),
+    ))
+}
+
 impl Config {
+    /// Takes `config.xml` from another device (Settings Sync): writes it,
+    /// keeping this device's own values, and applies it to the window.
+    pub fn take_synced(app: &mut App, text: &str) -> std::io::Result<()> {
+        let mut values: Values = from_xml(text)
+            .into_iter()
+            .filter(|(k, _)| !device_only(k))
+            .collect();
+        values.extend(read().into_iter().filter(|(k, _)| device_only(k)));
+        crate::app::write_config(FILE, &to_xml(&values))?;
+        let mut all = app.config.defaults.clone();
+        all.extend(values);
+        apply_dialogs(&mut app.dialogs, &all);
+        apply_view(app, &all);
+        app.config.saved = without_defaults(snapshot(app), &app.config.defaults);
+        app.config.pending_since = None;
+        Ok(())
+    }
+
     /// Finishes reading `config.xml` once the window is built: its View
     /// toggles. `dialog_defaults` are the Preferences values from before
     /// [`apply_dialogs`]. Whatever the window holds now counts as saved, so
@@ -638,6 +674,12 @@ mod tests {
         );
         let xml = to_xml(&v);
         assert!(xml.contains("<GUIConfig name=\"ScintillaPrimaryView\""));
+        assert!(!device_only(
+            "Preferences/General/Check/IDC_CHECK_HIDESTATUSBAR"
+        ));
+        assert!(device_only(
+            "Preferences/Cloud & Link/Text/IDC_CLOUDPATH_EDIT"
+        ));
         assert_eq!(from_xml(&xml), v);
     }
 

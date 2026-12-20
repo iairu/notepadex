@@ -36,6 +36,7 @@
 //!     state.json                          disabled extensions, chosen themes
 //! ```
 
+pub mod builtin;
 pub mod icon_theme;
 pub mod language;
 pub mod manifest;
@@ -45,6 +46,7 @@ pub mod snippets;
 pub mod store;
 pub mod theme;
 
+pub use builtin::{DEFAULT_DARK_THEME, DEFAULT_LIGHT_THEME};
 pub use icon_theme::{IconTheme, IconThemeFamily};
 pub use language::{BracketPair, LanguageConfig};
 pub use manifest::{Manifest, Provides, SlashCommandInfo};

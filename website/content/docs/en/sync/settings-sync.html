@@ -1,0 +1,24 @@
+<!--
+title: Settings Sync
+seo: Sync settings and shortcuts across devices
+description: Keep your Preferences, keyboard shortcuts, macros, themes and user-defined languages the same on every device, through Dropbox, Google Drive or OneDrive.
+-->
+<p>Cloud Sync keeps the documents you have open on every device. <b>Settings Sync</b> does the same for how NotepadEX is set up: your Preferences, keyboard shortcuts, themes and user-defined languages travel through the same Dropbox, Google Drive or OneDrive account, and a change made on one device reaches the others within seconds, without a restart.</p>
+
+<h2 id="turn-on">Turn on Settings Sync</h2>
+<ol class="steps" data-howto="Sync NotepadEX settings across devices">
+<li>Link a service in <b>Settings &gt; Cloud Sync...</b>, as described in <a href="/docs/sync/dropbox-sync/">Dropbox sync</a> or <a href="/docs/sync/google-drive-onedrive/">Google Drive and OneDrive</a>.</li>
+<li>Under <b>Settings Sync</b> in the same window, tick what to keep the same on every device.</li>
+<li>Do the same on your other devices, linked to the same account.</li>
+</ol>
+<p>The first time something is turned on, the copy that is already in the cloud replaces the one on this device. So turn it on first on the device whose settings you want to keep: it uploads them, and every device that turns it on after takes them. From then on, the latest change wins.</p>
+
+<h2 id="what">What can be synced</h2>
+<ul>
+<li><b>Preferences and View settings</b>: <code>config.xml</code>, everything the Preferences dialog and the View menu remember. The settings folder chosen in <b>Preferences &gt; Cloud &amp; Link</b> belongs to each device and stays out.</li>
+<li><b>Keyboard shortcuts, macros and Run commands</b>: <code>shortcuts.xml</code>, as the Shortcut Mapper writes it.</li>
+<li><b>Themes and Style Configurator changes</b>: <code>stylers.xml</code> and the files of the <code>themes</code> folder.</li>
+<li><b>User-defined languages</b>: <code>userDefineLang.xml</code> and the <code>userDefineLangs</code> folder.</li>
+<li><b>Open documents and sessions</b>: on by default, as Cloud Sync always did. Untick it to sync only the settings on this device: its documents stay to itself, and the documents of the other devices do not open here.</li>
+</ul>
+<p>The settings live in a <code>settings</code> folder beside the documents, in the folder that belongs to NotepadEX in your account. Turning something off stops this device from sending and taking it; the copy in the cloud stays for the other devices. In the same way, a theme or language deleted on one device stays on the others, and comes back to the first one only if another device changes it.</p>

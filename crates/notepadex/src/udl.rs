@@ -353,7 +353,71 @@ pub struct Udls {
     loaded: bool,
 }
 
+/// The settings files of the user-defined languages, relative to the
+/// settings folder: the default language's, then one per language.
+pub fn files() -> Vec<String> {
+    let mut out = vec![DEFAULT_FILE.to_string()];
+    #[cfg(not(target_arch = "wasm32"))]
+    {
+        let dir = crate::app::config_dir().join(DIR);
+        let mut names: Vec<String> = std::fs::read_dir(&dir)
+            .into_iter()
+            .flatten()
+            .flatten()
+            .filter_map(|e| e.file_name().into_string().ok())
+            .filter(|n| n.to_ascii_lowercase().ends_with(".xml"))
+            .map(|n| format!("{DIR}/{n}"))
+            .collect();
+        names.sort();
+        out.extend(names);
+    }
+    #[cfg(target_arch = "wasm32")]
+    {
+        let names = crate::app::read_config(&format!("{DIR}/index")).unwrap_or_default();
+        out.extend(names.lines().filter(|n| !n.is_empty()).map(file_name));
+    }
+    out
+}
+
+/// True for the name of a settings file of a user-defined language.
+pub fn is_file(name: &str) -> bool {
+    name == DEFAULT_FILE
+        || name
+            .strip_prefix(DIR)
+            .and_then(|n| n.strip_prefix('/'))
+            .is_some_and(|n| !n.contains('/') && n.to_ascii_lowercase().ends_with(".xml"))
+}
+
+/// A language file another device wrote (Settings Sync) was just written:
+/// in the web app, the index of the languages learns its names.
+#[cfg(target_arch = "wasm32")]
+pub fn adopt(name: &str, xml: &str) {
+    if name == DEFAULT_FILE {
+        return;
+    }
+    let index = format!("{DIR}/index");
+    let mut names: Vec<String> = crate::app::read_config(&index)
+        .unwrap_or_default()
+        .lines()
+        .filter(|n| !n.is_empty())
+        .map(str::to_owned)
+        .collect();
+    for l in parse(xml).unwrap_or_default() {
+        if file_name(&l.name) == name && !names.contains(&l.name) {
+            names.push(l.name);
+        }
+    }
+    let _ = crate::app::write_config(&index, &names.join("\n"));
+}
+
 impl Udls {
+    /// Reads the languages again, after another device changed them.
+    pub fn reload(&mut self) {
+        self.loaded = false;
+        self.cache.clear();
+        self.load();
+    }
+
     pub fn load(&mut self) {
         if self.loaded {
             return;

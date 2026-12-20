@@ -15,6 +15,14 @@ description: Führen Sie Builds, Tests und Skripte als Tasks aus: tasks.json von
 </ul>
 <p>Die Ausgabe des Tasks erscheint im Fenster <a href="/docs/code/terminal/">Terminal</a>, markiert mit ▶ während er läuft, mit ✓ bei Erfolg und mit ✗ bei einem Fehler.</p>
 
+<h2>Einen einmaligen Befehl ausführen</h2>
+<p>Die Taskliste funktioniert wie das Task-Fenster von Zed: Geben Sie einen beliebigen Befehl ein und drücken Sie <kbd>Alt</kbd>+<kbd>Enter</kbd> (oder <kbd>Enter</kbd>, wenn kein Task passt), um ihn als einmaligen Task auszuführen. Er bleibt mit ↻ markiert bei den zuletzt ausgeführten Tasks, sodass Sie ihn später erneut ausführen können.</p>
+<ul>
+<li><kbd>Ctrl</kbd>+<kbd>Enter</kbd> führt einen Task aus, ohne ihn bei den zuletzt ausgeführten zu behalten.</li>
+<li><kbd>Tab</kbd> übernimmt den Befehl des gewählten Tasks in das Eingabefeld, damit Sie ihn vor dem Ausführen ändern können.</li>
+<li><kbd>Shift</kbd>+<kbd>Delete</kbd> entfernt einen zuletzt ausgeführten Task aus der Liste.</li>
+</ul>
+
 <h2>Ausführbare Stellen: das ▶ im Rand</h2>
 <p>NotepadEX findet Tests, <code>main</code>-Funktionen und Skripte in <code>package.json</code> im Code und setzt daneben ein ▶ in den Rand. Klicken Sie darauf oder verwenden Sie <b>Ausführen &gt; Run Runnable at Caret</b>, um genau diesen Test oder dieses Programm auszuführen.</p>
 <figure><img src="/docs-img/tasks-runnable.webp" alt="Eine Rust-Datei mit Startmarkierungen im Rand neben main und zwei Tests sowie darunter das Terminal mit der Ausgabe von cargo test für einen Test"><figcaption>Einen einzelnen Rust-Test über das ▶ daneben ausführen.</figcaption></figure>
@@ -37,6 +45,12 @@ description: Führen Sie Builds, Tests und Skripte als Tasks aus: tasks.json von
   }
 ]</code></pre>
 <p>Befehle können die Variablen von Zed verwenden, etwa <code>$ZED_FILE</code> (Pfad der Datei), <code>$ZED_WORKTREE_ROOT</code> (Projektordner), <code>$ZED_ROW</code> (Zeile des Cursors) und <code>${ZED_SELECTED_TEXT:default}</code>. Ein Task, dessen Variablen keinen Wert haben, wird nicht angeboten. Ein Task mit <code>"tags": ["rust-test"]</code> wird zusätzlich über das ▶ von Rust-Tests angeboten.</p>
+
+<h2>Tasks aus Erweiterungen</h2>
+<p>Eine Erweiterung, die eine Sprache hinzufügt, kann dafür Tasks in <code>languages/&lt;name&gt;/tasks.json</code> im Format von Zed mitbringen. Sie werden für Dokumente in dieser Sprache angezeigt, solange die Erweiterung aktiviert ist.</p>
+
+<h2>Tasks in der Web-App</h2>
+<p>Die Web-App führt JavaScript im Browser aus, in einem Worker im Hintergrund. Ein einmaliger Befehl läuft als JavaScript, und ein Task, der <code>node</code>, <code>deno</code>, <code>bun</code> mit einem geöffneten Dokument startet, führt dieses Dokument aus. Die Ausgabe erscheint in einem eigenen Tab, und <b>Ausführen &gt; Stop Task</b> beendet sie. Der Browser hat keine Projektordner, daher stammen die Tasks aus geöffneten Dokumenten namens <code>tasks.json</code>; <b>Ausführen &gt; Edit Project Tasks</b> legt eines an.</p>
 
 <h2>Das klassische Menü Ausführen</h2>
 <p><b>Ausführen &gt; Externes Programm ausführen</b> (<kbd>F5</kbd>) stammt aus Notepad++: Geben Sie einen Befehl mit Variablen wie <code>$(FULL_CURRENT_PATH)</code> ein und führen Sie ihn aus, oder <b>Speichern</b> Sie ihn unter einem Namen und einem Tastenkürzel unten im Menü Ausführen. Diese Befehle starten ein Programm, zeigen aber seine Ausgabe nicht an; Tasks tun das.</p>

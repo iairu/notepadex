@@ -358,6 +358,15 @@ pub fn poll(app: &mut App, ctx: &egui::Context) {
     crate::session::autosave(app, ctx);
 }
 
+/// Another window of NotepadEX is open.
+pub fn other_windows_running(app: &App) -> bool {
+    app.session
+        .desktop
+        .store
+        .as_ref()
+        .is_some_and(|s| s.other_window_running(&app.session.id))
+}
+
 /// The window is closing. Returns true when it may close without asking
 /// about unsaved documents, because the session keeps them: the last
 /// window comes back at the next launch with all of them. A window closed
@@ -428,6 +437,37 @@ pub fn open_with_system(target: &str) -> std::io::Result<()> {
         std::process::Command::new("xdg-open")
     };
     command.arg(target).spawn().map(|_| ())
+}
+
+/// The system's alert sound, as Notepad++'s `MessageBeep`: the default
+/// sound on Windows, the alert sound on macOS, the desktop's bell on Linux
+/// (through libcanberra, when it is installed).
+pub fn beep() {
+    #[cfg(windows)]
+    {
+        // MB_OK: the "Default Beep" of the sound scheme
+        unsafe {
+            windows_sys::Win32::System::Diagnostics::Debug::MessageBeep(0);
+        }
+    }
+    #[cfg(not(windows))]
+    {
+        let mut command = if cfg!(target_os = "macos") {
+            let mut c = std::process::Command::new("osascript");
+            c.args(["-e", "beep"]);
+            c
+        } else {
+            let mut c = std::process::Command::new("canberra-gtk-play");
+            c.args(["--id", "bell", "--description", "NotepadEX"]);
+            c
+        };
+        let _ = command
+            .stdin(std::process::Stdio::null())
+            .stdout(std::process::Stdio::null())
+            .stderr(std::process::Stdio::null())
+            .spawn()
+            .map(|mut child| std::thread::spawn(move || child.wait()));
+    }
 }
 
 /// True for an address a browser opens (`https://...`, `mailto:...`).

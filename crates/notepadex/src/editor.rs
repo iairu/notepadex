@@ -130,6 +130,9 @@ pub struct ViewState {
     /// View > Live Markdown Editing: the document's blocks and the lines
     /// drawn rendered (crate::live_markdown, set before each frame).
     pub live_md: Option<crate::live_markdown::LiveView>,
+    /// A picture pasted with Ctrl+V (a screenshot): crate::ocr pastes its
+    /// text.
+    pub pasted_picture: Option<std::sync::Arc<egui::ColorImage>>,
     /// An AI completion offered at the caret (crate::ai_complete), shown
     /// in grey: Tab takes it, Ctrl+Right takes its next word, Esc drops it.
     pub ghost: Option<Ghost>,
@@ -1881,6 +1884,9 @@ fn show_editor(
                 Event::PasteImage(image) if !view.read_only => {
                     if let Some(l) = view.live_md.as_mut() {
                         l.pasted.push(image);
+                    } else {
+                        // a screenshot pasted as its text (crate::ocr)
+                        view.pasted_picture = Some(image);
                     }
                 }
                 Event::Paste(t) if view.paste_to_bookmarks => {
@@ -5001,6 +5007,7 @@ mod tests {
                     label: w.into(),
                     detail: None,
                     kind: None,
+                    styled: None,
                 })
                 .collect(),
             selected: 0,

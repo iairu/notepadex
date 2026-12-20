@@ -178,6 +178,7 @@ fn show(app: &mut App, source: Source, insert_single: bool) -> bool {
                 label,
                 detail: None,
                 kind: None,
+                styled: None,
             })
             .collect(),
         selected: 0,

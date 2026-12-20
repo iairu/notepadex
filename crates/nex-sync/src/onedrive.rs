@@ -358,7 +358,7 @@ async fn children<P: Platform>(
 }
 
 /// Lists the whole folder: documents one level down, session manifests
-/// two levels down.
+/// and settings files two levels down.
 async fn walk<P: Platform>(
     platform: &P,
     token: &str,
@@ -374,7 +374,9 @@ async fn walk<P: Platform>(
             };
             let path = format!("{folder}/{name}");
             if item.get("folder").is_some() {
-                if depth == 0 || (depth == 1 && folder.eq_ignore_ascii_case("/sessions")) {
+                let deeper = folder.eq_ignore_ascii_case("/sessions")
+                    || folder.eq_ignore_ascii_case("/settings");
+                if depth == 0 || (depth == 1 && deeper) {
                     folders.push((path, depth + 1));
                 }
             } else if let Some(meta) = file_meta(&item) {

@@ -15,6 +15,14 @@ description: Execute builds, testes e scripts como tarefas no NotepadEX, com tas
 </ul>
 <p>A saída da tarefa aparece no painel do <a href="/docs/code/terminal/">terminal</a>, marcada com ▶ enquanto roda, ✓ quando teve sucesso e ✗ quando falhou.</p>
 
+<h2>Executar um comando avulso</h2>
+<p>A lista de tarefas funciona como o modal de tarefas do Zed: digite qualquer comando e pressione <kbd>Alt</kbd>+<kbd>Enter</kbd> (ou <kbd>Enter</kbd> quando nenhuma tarefa corresponder) para executá-lo como tarefa avulsa. Ele fica com as tarefas recentes, marcado com ↻, para que você possa executá-lo de novo mais tarde.</p>
+<ul>
+<li><kbd>Ctrl</kbd>+<kbd>Enter</kbd> executa uma tarefa sem guardá-la entre as recentes.</li>
+<li><kbd>Tab</kbd> copia o comando da tarefa selecionada para o campo de entrada, para você alterá-lo antes de executar.</li>
+<li><kbd>Shift</kbd>+<kbd>Delete</kbd> remove uma tarefa recente da lista.</li>
+</ul>
+
 <h2>Executáveis: o ▶ na margem</h2>
 <p>O NotepadEX encontra testes, funções <code>main</code> e scripts do <code>package.json</code> no código e coloca um ▶ na margem ao lado deles. Clique nele, ou use <b>Executar &gt; Run Runnable at Caret</b>, para executar aquele teste ou programa.</p>
 <figure><img src="/docs-img/tasks-runnable.webp" alt="Um arquivo Rust com marcadores de execução na margem ao lado de main e de dois testes, e o terminal abaixo mostrando a saída de cargo test para um teste"><figcaption>Executando um teste Rust pelo ▶ ao lado dele.</figcaption></figure>
@@ -37,6 +45,12 @@ description: Execute builds, testes e scripts como tarefas no NotepadEX, com tas
   }
 ]</code></pre>
 <p>Os comandos podem usar as variáveis do Zed, como <code>$ZED_FILE</code> (o caminho do arquivo), <code>$ZED_WORKTREE_ROOT</code> (a pasta do projeto), <code>$ZED_ROW</code> (a linha do cursor) e <code>${ZED_SELECTED_TEXT:default}</code>. Uma tarefa cujas variáveis não têm valor não é oferecida. Uma tarefa com <code>"tags": ["rust-test"]</code> também é oferecida pelo ▶ dos testes Rust.</p>
+
+<h2>Tarefas de extensões</h2>
+<p>Uma extensão que adiciona uma linguagem pode trazer tarefas para ela em <code>languages/&lt;name&gt;/tasks.json</code>, no formato do Zed. Elas aparecem para documentos nessa linguagem enquanto a extensão está ativada.</p>
+
+<h2>Tarefas no aplicativo web</h2>
+<p>O aplicativo web executa JavaScript no navegador, em um worker em segundo plano. Um comando avulso é executado como JavaScript, e uma tarefa que executa <code>node</code>, <code>deno</code>, <code>bun</code> em um documento aberto executa esse documento. A saída aparece em uma aba própria, e <b>Executar &gt; Stop Task</b> a interrompe. O navegador não tem pastas de projeto, então as tarefas vêm de documentos abertos chamados <code>tasks.json</code>; <b>Executar &gt; Edit Project Tasks</b> cria um.</p>
 
 <h2>O menu Executar clássico</h2>
 <p><b>Executar &gt; Executar</b> (<kbd>F5</kbd>) é o do Notepad++: digite um comando com variáveis como <code>$(FULL_CURRENT_PATH)</code> e execute-o, ou use <b>Salvar</b> para guardá-lo com um nome e um atalho no fim do menu Executar. Esses comandos iniciam um programa e não mostram a saída dele; as tarefas mostram.</p>

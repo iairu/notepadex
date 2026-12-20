@@ -15,6 +15,7 @@ use nex_sync::host::{Command, Event, Host};
 use nex_sync::{Action, Client, DocId, Provider, SessionId, SessionInfo, Status};
 
 mod sessions;
+mod settings;
 use std::collections::HashMap;
 
 /// Pseudo command: Settings > Cloud Sync...
@@ -397,6 +398,8 @@ pub struct Cloud {
     closing_session: bool,
     /// The size limit of synced files, in MB per file.
     max_mb: u32,
+    /// Settings Sync: what is synced besides the documents.
+    settings: settings::SettingsSync,
     /// A close was sent that no sync has carried to the cloud yet.
     #[cfg_attr(target_arch = "wasm32", allow(dead_code))]
     unsynced_close: bool,
@@ -452,6 +455,7 @@ impl Cloud {
         self.active = Some(client.provider);
         let host = Host::with_client(client, move || ctx.request_repaint());
         sessions::start(self, &host);
+        settings::start(self, &host);
         self.max_mb = load_max_mb();
         host.send(Command::SetMaxDocBytes {
             bytes: self.max_mb as usize * MB,
@@ -680,6 +684,7 @@ pub fn poll(app: &mut App, ctx: &egui::Context) {
             Event::Previews(list) => sessions::previews_arrived(&mut cloud, list),
         }
     }
+    settings::notify(app, &mut cloud, ctx);
 
     if !app.is_exiting() {
         // A tab the session brought back that was closed before it was
@@ -703,8 +708,12 @@ pub fn poll(app: &mut App, ctx: &egui::Context) {
     if cloud.status.linked && !app.is_exiting() {
         // Nothing is reported while the user picks a session.
         if cloud.session.is_some()
+            && cloud.settings.choices.documents
             && (report_tabs(app, &mut cloud, now) | sessions::report(app, &mut cloud))
         {
+            cloud.next_sync = cloud.next_sync.min(now + 0.2);
+        }
+        if settings::report(&mut cloud, now) {
             cloud.next_sync = cloud.next_sync.min(now + 0.2);
         }
         if cloud.links != cloud.saved_links {
@@ -1017,6 +1026,7 @@ fn apply_action(app: &mut App, cloud: &mut Cloud, ctx: &egui::Context, action: A
                 app.remove_tab(tab_id);
             }
         }
+        Action::Setting { name, bytes } => settings::arrived(app, cloud, ctx, &name, bytes),
         Action::Conflict { name, bytes, .. } => {
             // A tab like any other: it is synced as a document of its own.
             let name = conflict_name(&name);
@@ -1146,7 +1156,7 @@ pub fn show(app: &mut App, ctx: &egui::Context) {
             "The documents that are open are kept {}, and open on every device where \
                  NotepadEX is linked to the same account. Closing a document removes it \
                  from {provider} and closes it on the other devices. Nothing else is \
-                 uploaded.",
+                 uploaded, unless Settings Sync below is on.",
             folder_text(provider)
         ));
         ui.add_space(8.0);
@@ -1185,10 +1195,14 @@ pub fn show(app: &mut App, ctx: &egui::Context) {
         if !cloud.ready {
             ui.label("Starting...");
         } else if cloud.status.linked {
-            ui.label(format!(
-                "Linked. {} open document(s) are synced.",
-                cloud.tracked.len()
-            ));
+            if cloud.settings.choices.documents {
+                ui.label(format!(
+                    "Linked. {} open document(s) are synced.",
+                    cloud.tracked.len()
+                ));
+            } else {
+                ui.label("Linked. The documents of this device are not synced.");
+            }
             match &cloud.status.last_error {
                 Some(e) => {
                     ui.colored_label(ui.visuals().error_fg_color, e.as_str());
@@ -1283,6 +1297,9 @@ pub fn show(app: &mut App, ctx: &egui::Context) {
                 cloud.paste_code = !host.begin_link() && provider.shows_code();
             }
         }
+        ui.add_space(8.0);
+        ui.separator();
+        settings::ui(ui, cloud);
         ui.add_space(8.0);
         own_app(ui, ctx, cloud);
     });

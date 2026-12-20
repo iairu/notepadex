@@ -15,6 +15,14 @@ description: Voer builds, tests en scripts uit als taken in NotepadEX, met tasks
 </ul>
 <p>De uitvoer van de taak verschijnt in het paneel <a href="/docs/code/terminal/">Terminal</a>, gemarkeerd met ▶ terwijl hij loopt, ✓ als hij geslaagd is en ✗ als hij mislukt is.</p>
 
+<h2>Een eenmalige opdracht uitvoeren</h2>
+<p>De takenlijst werkt als het takenvenster van Zed: typ een willekeurige opdracht en druk op <kbd>Alt</kbd>+<kbd>Enter</kbd> (of op <kbd>Enter</kbd> als geen taak overeenkomt) om die als eenmalige taak uit te voeren. Ze blijft bij de recente taken staan, gemarkeerd met ↻, zodat u ze later opnieuw kunt uitvoeren.</p>
+<ul>
+<li><kbd>Ctrl</kbd>+<kbd>Enter</kbd> voert een taak uit zonder ze bij de recente taken te bewaren.</li>
+<li><kbd>Tab</kbd> kopieert de opdracht van de geselecteerde taak naar het invoerveld, zodat u ze kunt aanpassen voordat u ze uitvoert.</li>
+<li><kbd>Shift</kbd>+<kbd>Delete</kbd> haalt een recente taak uit de lijst.</li>
+</ul>
+
 <h2>Runnables: de ▶ in de marge</h2>
 <p>NotepadEX vindt tests, <code>main</code>-functies en <code>package.json</code>-scripts in de code en zet er een ▶ naast in de marge. Klik erop, of gebruik <b>Uitvoeren &gt; Run Runnable at Caret</b>, om die ene test of dat programma uit te voeren.</p>
 <figure><img src="/docs-img/tasks-runnable.webp" alt="Een Rust-bestand met afspeelmarkeringen in de marge naast main en twee tests, en de terminal eronder met de uitvoer van cargo test voor één test"><figcaption>Eén Rust-test uitvoeren met de ▶ ernaast.</figcaption></figure>
@@ -37,6 +45,12 @@ description: Voer builds, tests en scripts uit als taken in NotepadEX, met tasks
   }
 ]</code></pre>
 <p>Opdrachten kunnen de variabelen van Zed gebruiken, zoals <code>$ZED_FILE</code> (het pad van het bestand), <code>$ZED_WORKTREE_ROOT</code> (de projectmap), <code>$ZED_ROW</code> (de regel van de cursor) en <code>${ZED_SELECTED_TEXT:default}</code>. Een taak waarvan de variabelen geen waarde hebben, wordt niet aangeboden. Een taak met <code>"tags": ["rust-test"]</code> wordt ook aangeboden door de ▶ van Rust-tests.</p>
+
+<h2>Taken uit extensies</h2>
+<p>Een extensie die een taal toevoegt, kan daar taken voor meebrengen in <code>languages/&lt;name&gt;/tasks.json</code>, in de indeling van Zed. Ze worden getoond voor documenten in die taal zolang de extensie is ingeschakeld.</p>
+
+<h2>Taken in de webapp</h2>
+<p>De webapp voert JavaScript uit in de browser, in een worker op de achtergrond. Een eenmalige opdracht wordt als JavaScript uitgevoerd, en een taak die <code>node</code>, <code>deno</code>, <code>bun</code> op een geopend document uitvoert, voert dat document uit. De uitvoer verschijnt in een eigen tabblad en <b>Uitvoeren &gt; Stop Task</b> stopt ze. De browser heeft geen projectmappen, dus taken komen uit geopende documenten met de naam <code>tasks.json</code>; <b>Uitvoeren &gt; Edit Project Tasks</b> maakt er een.</p>
 
 <h2>Het klassieke menu Uitvoeren</h2>
 <p><b>Uitvoeren &gt; Uitvoeren</b> (<kbd>F5</kbd>) is dat van Notepad++: typ een opdracht met variabelen zoals <code>$(FULL_CURRENT_PATH)</code> en voer die uit, of <b>Opslaan</b> hem onder een naam en sneltoets onderaan het menu Uitvoeren. Deze opdrachten starten een programma en tonen de uitvoer niet; taken doen dat wel.</p>

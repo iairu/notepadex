@@ -15,6 +15,14 @@ description: 在 NotepadEX 中将构建命令、测试和脚本作为任务运�
 </ul>
 <p>任务的输出显示在<a href="/docs/code/terminal/">终端</a>面板中，运行时标记为 ▶，成功时标记为 ✓，失败时标记为 ✗。</p>
 
+<h2>运行一次性命令</h2>
+<p>任务列表的用法与 Zed 的任务弹窗相同：输入任意命令，按 <kbd>Alt</kbd>+<kbd>Enter</kbd>（没有匹配的任务时按 <kbd>Enter</kbd>）即可把它作为一次性任务运行。它会以 ↻ 标记保留在最近的任务中，方便以后再次运行。</p>
+<ul>
+<li><kbd>Ctrl</kbd>+<kbd>Enter</kbd> 运行任务，但不把它保留在最近的任务中。</li>
+<li><kbd>Tab</kbd> 把所选任务的命令复制到输入框，便于在运行前修改。</li>
+<li><kbd>Shift</kbd>+<kbd>Delete</kbd> 从列表中移除一个最近的任务。</li>
+</ul>
+
 <h2>可运行项：边栏中的 ▶</h2>
 <p>NotepadEX 会在代码中找到测试、<code>main</code> 函数和 <code>package.json</code> 脚本，并在它们旁边的边栏中放一个 ▶。点击它或使用<b>运行 &gt; Run Runnable at Caret</b>，即可运行那一个测试或程序。</p>
 <figure><img src="/docs-img/tasks-runnable.webp" alt="一个 Rust 文件，main 和两个测试旁边的边栏中有运行标记，下方的终端显示了某个测试的 cargo test 输出"><figcaption>通过旁边的 ▶ 运行一个 Rust 测试。</figcaption></figure>
@@ -37,6 +45,12 @@ description: 在 NotepadEX 中将构建命令、测试和脚本作为任务运�
   }
 ]</code></pre>
 <p>命令中可以使用 Zed 的变量，例如 <code>$ZED_FILE</code>（文件路径）、<code>$ZED_WORKTREE_ROOT</code>（项目文件夹）、<code>$ZED_ROW</code>（光标所在行）和 <code>${ZED_SELECTED_TEXT:default}</code>。如果任务中的变量没有值，该任务就不会出现在列表中。带有 <code>"tags": ["rust-test"]</code> 的任务也会出现在 Rust 测试的 ▶ 中。</p>
+
+<h2>来自扩展的任务</h2>
+<p>添加语言的扩展可以在 <code>languages/&lt;name&gt;/tasks.json</code> 中以 Zed 的格式为该语言提供任务。扩展启用期间，这些任务会在该语言的文档中列出。</p>
+
+<h2>Web 应用中的任务</h2>
+<p>Web 应用在浏览器的后台 worker 中运行 JavaScript。一次性命令作为 JavaScript 运行；对已打开文档运行 <code>node</code>, <code>deno</code>, <code>bun</code> 的任务会运行该文档。输出显示在单独的标签页中，<b>运行 &gt; Stop Task</b> 可将其停止。浏览器中没有项目文件夹，因此任务来自名为 <code>tasks.json</code> 的已打开文档；<b>运行 &gt; Edit Project Tasks</b> 可以创建一个。</p>
 
 <h2>经典的运行菜单</h2>
 <p><b>运行 &gt; 运行</b>（<kbd>F5</kbd>）是 Notepad++ 的功能：输入一个带有 <code>$(FULL_CURRENT_PATH)</code> 等变量的命令并运行，或者将它<b>保存</b>为带名称和快捷键的命令，显示在运行菜单底部。这些命令只启动程序，不显示其输出；任务则会显示输出。</p>

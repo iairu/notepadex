@@ -143,7 +143,8 @@ pub fn resolve(path: &Path, read: impl Fn(&Path) -> Option<String>) -> EditorCon
             }
             "charset" => {
                 config.charset = match value {
-                    "latin1" => Some(Encoding::Ansi),
+                    // Latin-1 whatever the system's ANSI code page is
+                    "latin1" => Some(Encoding::CodePage(28591)),
                     "utf-8" => Some(Encoding::Utf8),
                     "utf-8-bom" => Some(Encoding::Utf8Bom),
                     "utf-16be" => Some(Encoding::Utf16BeBom),
@@ -550,7 +551,7 @@ mod tests {
         assert_eq!(c.trim_trailing_whitespace, Some(false));
 
         let c = resolve(Path::new("/elsewhere/x.txt"), &read);
-        assert_eq!(c.charset, Some(Encoding::Ansi));
+        assert_eq!(c.charset, Some(Encoding::CodePage(28591)));
         assert!(resolve(Path::new("/nowhere/x"), fs(&[])).is_empty());
     }
 
@@ -581,11 +582,11 @@ mod tests {
         let file = sub.join("a.txt");
         std::fs::write(&file, [b'c', b'a', b'f', 0xE9]).unwrap();
         let c = EditorConfig::for_path(&file);
-        assert_eq!(c.charset, Some(Encoding::Ansi));
+        assert_eq!(c.charset, Some(Encoding::CodePage(28591)));
         assert_eq!(c.end_of_line, Some(Eol::Windows));
         let doc = crate::Document::from_bytes_as(&std::fs::read(&file).unwrap(), c.charset);
         assert_eq!(doc.text(), "caf\u{e9}");
-        assert_eq!(doc.encoding, Encoding::Ansi);
+        assert_eq!(doc.encoding, Encoding::CodePage(28591));
         assert!(EditorConfig::for_path(&sub.join("b.rs")).is_empty());
         std::fs::remove_dir_all(&root).unwrap();
     }

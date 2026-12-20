@@ -15,6 +15,14 @@ description: Esegui comandi di build, test e script come task in NotepadEX, con 
 </ul>
 <p>L'output del task compare nel pannello del <a href="/docs/code/terminal/">terminale</a>, segnato con ▶ durante l'esecuzione, ✓ se è riuscito e ✗ se è fallito.</p>
 
+<h2>Eseguire un comando una tantum</h2>
+<p>L'elenco delle attività funziona come la finestra delle attività di Zed: digitate un comando qualsiasi e premete <kbd>Alt</kbd>+<kbd>Enter</kbd> (oppure <kbd>Enter</kbd> quando nessuna attività corrisponde) per eseguirlo come attività una tantum. Resta tra le attività recenti, contrassegnato da ↻, così potete eseguirlo di nuovo in seguito.</p>
+<ul>
+<li><kbd>Ctrl</kbd>+<kbd>Enter</kbd> esegue un'attività senza conservarla tra quelle recenti.</li>
+<li><kbd>Tab</kbd> copia il comando dell'attività selezionata nel campo di immissione, per modificarlo prima di eseguirlo.</li>
+<li><kbd>Shift</kbd>+<kbd>Delete</kbd> rimuove un'attività recente dall'elenco.</li>
+</ul>
+
 <h2>Runnable: il ▶ nel margine</h2>
 <p>NotepadEX trova nel codice i test, le funzioni <code>main</code> e gli script di <code>package.json</code>, e mette un ▶ nel margine accanto a ciascuno. Fai clic su di esso, oppure usa <b>Esegui &gt; Run Runnable at Caret</b>, per eseguire quel singolo test o programma.</p>
 <figure><img src="/docs-img/tasks-runnable.webp" alt="Un file Rust con i segni play nel margine accanto a main e a due test, e il terminale sotto con l'output di cargo test per un test"><figcaption>Esecuzione di un singolo test Rust dal ▶ accanto a esso.</figcaption></figure>
@@ -37,6 +45,12 @@ description: Esegui comandi di build, test e script come task in NotepadEX, con 
   }
 ]</code></pre>
 <p>I comandi possono usare le variabili di Zed, come <code>$ZED_FILE</code> (il percorso del file), <code>$ZED_WORKTREE_ROOT</code> (la cartella del progetto), <code>$ZED_ROW</code> (la riga del cursore) e <code>${ZED_SELECTED_TEXT:default}</code>. Un task le cui variabili non hanno valore non viene proposto. Un task con <code>"tags": ["rust-test"]</code> viene proposto anche dal ▶ dei test Rust.</p>
+
+<h2>Attività dalle estensioni</h2>
+<p>Un'estensione che aggiunge un linguaggio può portare attività per esso in <code>languages/&lt;name&gt;/tasks.json</code>, nel formato di Zed. Sono elencate per i documenti in quel linguaggio finché l'estensione è attiva.</p>
+
+<h2>Attività nell'app web</h2>
+<p>L'app web esegue JavaScript nel browser, in un worker in background. Un comando una tantum viene eseguito come JavaScript, e un'attività che esegue <code>node</code>, <code>deno</code>, <code>bun</code> su un documento aperto esegue quel documento. L'output compare in una scheda a parte e <b>Esegui &gt; Stop Task</b> lo interrompe. Il browser non ha cartelle di progetto, quindi le attività provengono dai documenti aperti chiamati <code>tasks.json</code>; <b>Esegui &gt; Edit Project Tasks</b> ne crea uno.</p>
 
 <h2>Il classico menu Esegui</h2>
 <p><b>Esegui &gt; Esegui</b> (<kbd>F5</kbd>) è quello di Notepad++: scrivi un comando con variabili come <code>$(FULL_CURRENT_PATH)</code> ed eseguilo, oppure <b>Salva</b>lo con un nome e una scorciatoia in fondo al menu Esegui. Questi comandi avviano un programma ma non ne mostrano l'output; i task sì.</p>

@@ -31,7 +31,8 @@ pub enum Mode {
     WorkspaceSymbols,
     /// `/`: the slash commands of extensions.
     SlashCommands,
-    /// `!`: the tasks that can run (tasks.json, the language's).
+    /// `!`: Zed's task modal: the tasks that can run (tasks.json, the
+    /// language's, the extensions'), or a one-off command typed in.
     Tasks,
     /// `~`: the folders opened as workspace before.
     RecentFolders,
@@ -57,6 +58,8 @@ pub enum Action {
     Query(String),
     /// Run entry `n` of [`Palette::tasks`].
     Task(usize),
+    /// Run what was typed as a one-off task (Zed's "Spawn Oneshot").
+    OneShot(String),
     /// Run slash command `n` of [`Palette::slash`] with these arguments.
     Slash {
         command: usize,
@@ -147,6 +150,8 @@ pub struct Palette {
     /// `!` mode: the tasks that can run, kept up to date by
     /// `crate::tasks`; `None` until they are gathered.
     pub tasks: Option<Vec<SymbolEntry>>,
+    /// How many of [`Palette::tasks`] (the first ones) were run lately.
+    pub tasks_recent: usize,
     /// `/` mode: the slash commands of the enabled extensions.
     pub slash: Vec<SlashEntry>,
     /// Completions of the argument being typed, and the input they are for.
@@ -555,40 +560,7 @@ impl Palette {
                 rows
             }
             Mode::SlashCommands => self.slash_rows(),
-            Mode::Tasks => {
-                let Some(tasks) = &self.tasks else {
-                    return vec![plain("Looking for tasks…".into(), String::new(), None)];
-                };
-                let q = self.query[1..].trim();
-                let mut rows: Vec<(i32, usize, Row)> = Vec::new();
-                for (i, t) in tasks.iter().enumerate() {
-                    if let Some((score, matched)) = fuzzy(q, &t.label) {
-                        let score = if q.is_empty() { 0 } else { score };
-                        rows.push((
-                            score,
-                            i,
-                            Row {
-                                label: t.label.clone(),
-                                matched,
-                                detail: t.detail.clone(),
-                                action: Some(Action::Task(i)),
-                                separator: false,
-                            },
-                        ));
-                    }
-                }
-                rows.sort_by(|a, b| b.0.cmp(&a.0).then(a.1.cmp(&b.1)));
-                let mut rows: Vec<Row> = rows.into_iter().map(|r| r.2).collect();
-                if rows.is_empty() {
-                    let text = if tasks.is_empty() {
-                        "No tasks: add them to .zed/tasks.json or .vscode/tasks.json"
-                    } else {
-                        "No matching tasks"
-                    };
-                    rows.push(plain(text.into(), String::new(), None));
-                }
-                rows
-            }
+            Mode::Tasks => self.task_rows(),
             Mode::Help => HELP
                 .iter()
                 .map(|(prefix, title, hint)| {
@@ -790,7 +762,75 @@ impl Palette {
     }
 
     pub fn placeholder(&self) -> &'static str {
-        "Search documents and files by name (type ? for help, > for commands)"
+        if self.mode() == Mode::Tasks {
+            "Find a task, or run a command"
+        } else {
+            "Search documents and files by name (type ? for help, > for commands)"
+        }
+    }
+
+    /// `!` mode, as Zed's task modal lists them: the tasks run lately
+    /// first (marked ↻), a line, then the others; what was typed can run
+    /// as a one-off command, the last row (the only one when no task
+    /// matches it, so that Enter runs it).
+    fn task_rows(&self) -> Vec<Row> {
+        let plain = |label: String| Row {
+            label,
+            matched: Vec::new(),
+            detail: String::new(),
+            action: None,
+            separator: false,
+        };
+        let q = self.query[1..].trim();
+        let Some(tasks) = &self.tasks else {
+            return vec![plain("Looking for tasks…".into())];
+        };
+        let mut rows: Vec<(bool, i32, usize, Row)> = Vec::new();
+        for (i, t) in tasks.iter().enumerate() {
+            if let Some((score, matched)) = fuzzy(q, &t.label) {
+                let recent = i < self.tasks_recent;
+                let score = if q.is_empty() { 0 } else { score };
+                rows.push((
+                    recent,
+                    score,
+                    i,
+                    Row {
+                        label: t.label.clone(),
+                        matched,
+                        detail: if recent {
+                            format!("↻ {}", t.detail)
+                        } else {
+                            t.detail.clone()
+                        },
+                        action: Some(Action::Task(i)),
+                        separator: false,
+                    },
+                ));
+            }
+        }
+        rows.sort_by(|a, b| b.0.cmp(&a.0).then(b.1.cmp(&a.1)).then(a.2.cmp(&b.2)));
+        if let Some(first_other) = rows.iter().position(|r| !r.0) {
+            if first_other > 0 {
+                rows[first_other].3.separator = true;
+            }
+        }
+        let mut rows: Vec<Row> = rows.into_iter().map(|r| r.3).collect();
+        if !q.is_empty() {
+            let one_off = Row {
+                label: q.to_string(),
+                matched: Vec::new(),
+                detail: "Run as a one-off command (Alt+Enter)".into(),
+                action: Some(Action::OneShot(q.to_string())),
+                separator: !rows.is_empty(),
+            };
+            // last: Enter runs it when no task matches
+            rows.push(one_off);
+        } else if rows.is_empty() {
+            rows.push(plain(
+                "No tasks: type a command to run it, or add tasks to .zed/tasks.json".into(),
+            ));
+        }
+        rows
     }
 }
 
@@ -803,6 +843,38 @@ mod tests {
             &crate::resources::menu("IDR_M30_MENU").items,
             crate::app::palette_extras(),
         )
+    }
+
+    #[test]
+    fn task_modal_rows() {
+        let mut p = Palette::default();
+        let task = |label: &str| SymbolEntry {
+            label: label.into(),
+            detail: format!("run {label}"),
+        };
+        p.tasks = Some(vec![task("Test"), task("Build"), task("Check")]);
+        p.tasks_recent = 1;
+        p.show("!");
+        assert_eq!(p.placeholder(), "Find a task, or run a command");
+        let rows = p.task_rows();
+        // the recent one first, marked, then a line and the others
+        assert_eq!(rows[0].label, "Test");
+        assert!(rows[0].detail.starts_with('↻'));
+        assert!(rows[1].separator && !rows[0].separator);
+        assert_eq!(rows.len(), 3);
+        // what is typed can run as a one-off command, the last row
+        p.query = "!bu".into();
+        let rows = p.task_rows();
+        assert_eq!(rows[0].label, "Build");
+        assert_eq!(
+            rows.last().unwrap().action,
+            Some(Action::OneShot("bu".into()))
+        );
+        // the only row when no task matches: Enter runs it
+        p.query = "!ls -la".into();
+        let rows = p.task_rows();
+        assert_eq!(rows.len(), 1);
+        assert_eq!(rows[0].action, Some(Action::OneShot("ls -la".into())));
     }
 
     #[test]

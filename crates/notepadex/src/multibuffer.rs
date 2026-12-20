@@ -3,6 +3,10 @@
 //! can be edited in place. Saving writes the edits back to every file:
 //! the tabs of open files are changed (one undo step each) and saved, and
 //! files that are not open are changed on disk.
+//!
+//! Find All References and Show Problems open their places this way too,
+//! as Zed's references and diagnostics multibuffers do; a problem's
+//! message shows under its excerpt.
 
 use crate::find_ops::{FileHits, Search};
 use nex_core::Document;
@@ -10,6 +14,16 @@ use std::path::PathBuf;
 
 /// Lines shown above and below each hit.
 pub const CONTEXT: usize = 2;
+
+/// A message on a line of a file: a language server's diagnostic.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Note {
+    /// Line (from 0) in the file.
+    pub line: usize,
+    /// 1 error, 2 warning, 3 information, 4 hint.
+    pub severity: u8,
+    pub text: String,
+}
 
 /// A file of the results.
 #[derive(Debug, Clone, PartialEq)]
@@ -34,6 +48,8 @@ pub struct Excerpt {
     pub text: String,
     /// Matches: line (from 0, in the file) and char columns.
     pub marks: Vec<(usize, (usize, usize))>,
+    /// Messages on the excerpt's lines, by line.
+    pub notes: Vec<Note>,
 }
 
 impl Excerpt {
@@ -108,12 +124,20 @@ impl Multibuffer {
                             .map(move |c| (h.line, c))
                     })
                     .collect();
+                let mut notes: Vec<Note> = file
+                    .notes
+                    .iter()
+                    .filter(|n| (a..=b).contains(&n.line))
+                    .cloned()
+                    .collect();
+                notes.sort_by_key(|n| n.line);
                 mb.excerpts.push(Excerpt {
                     file: index,
                     first: a,
                     text: original.join("\n"),
                     original,
                     marks,
+                    notes,
                 });
             }
         }
@@ -201,6 +225,18 @@ impl Multibuffer {
                 })
                 .collect();
             e.marks = kept;
+            // messages follow their lines while those stay as they were
+            let notes = std::mem::take(&mut e.notes);
+            e.notes = notes
+                .into_iter()
+                .filter_map(|mut n| {
+                    let rel = n.line.checked_sub(old_first)?;
+                    (e.original.get(rel) == new.get(rel)).then(|| {
+                        n.line = new_first + rel;
+                        n
+                    })
+                })
+                .collect();
             e.original = new;
             shift += delta;
         }
@@ -268,6 +304,7 @@ mod tests {
             tab: None,
             hits,
             collapsed: false,
+            notes: Vec::new(),
         }
     }
 
@@ -378,6 +415,31 @@ mod tests {
             "one\ntwo y\nthree\n"
         );
         let _ = std::fs::remove_file(&path);
+    }
+
+    #[test]
+    fn notes_go_with_their_excerpts_and_follow_their_lines() {
+        let text = "l0\nl1\nfoo x\nl3\nl4\nl5\nl6\nl7\nbar x\nl9\n";
+        let mut f = file(
+            "a.txt",
+            vec![hit(2, (4, 5), "foo x"), hit(8, (4, 5), "bar x")],
+        );
+        let note = |line: usize, text: &str| Note {
+            line,
+            severity: 1,
+            text: text.into(),
+        };
+        f.notes = vec![note(8, "second"), note(2, "first")];
+        let mut mb = Multibuffer::build(&search(vec![f]), |_| Some(text.to_string()));
+        assert_eq!(mb.excerpts[0].notes, vec![note(2, "first")]);
+        assert_eq!(mb.excerpts[1].notes, vec![note(8, "second")]);
+        // a line added above the second excerpt moves its message down;
+        // the edited line of the first loses its own
+        mb.excerpts[0].text = "l0\nl1\nfoo y\nnew\nl3\nl4".into();
+        let mut doc = Document::from_bytes(text.as_bytes());
+        mb.apply_to(0, &mut doc).unwrap();
+        assert!(mb.excerpts[0].notes.is_empty());
+        assert_eq!(mb.excerpts[1].notes, vec![note(9, "second")]);
     }
 
     #[test]

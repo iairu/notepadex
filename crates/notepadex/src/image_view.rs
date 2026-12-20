@@ -6,6 +6,7 @@
 //! Ctrl+Minus or the buttons (Fit, 100%), drag to move it. "Open as Text"
 //! (or View > Show Image as Text) shows the bytes in the editor, as
 //! Notepad++ does; View > Image Viewer turns the viewer off altogether.
+//! "Copy Text" reads the text in the picture (crate::ocr).
 //! The web app opens PNG, BMP and ICO files.
 
 use crate::app::App;
@@ -166,7 +167,7 @@ fn svg(_bytes: &[u8]) -> Result<(egui::ColorImage, bool), String> {
 
 /// The file's bytes: from disk on the desktop, from the document in the
 /// web app.
-fn bytes_of(app: &App, index: usize) -> Result<Vec<u8>, String> {
+pub fn bytes_of(app: &App, index: usize) -> Result<Vec<u8>, String> {
     let doc = &app.tabs[index].doc;
     #[cfg(not(target_arch = "wasm32"))]
     if let Some(p) = &doc.path {
@@ -335,6 +336,7 @@ pub fn show(app: &mut App, ui: &mut Ui, index: usize) {
     let area = Rect::from_min_max(pos2(full.left(), header.bottom()), full.max);
     let mut command = None;
     let focused = index == app.active && !app.palette.open;
+    let ocr_busy = app.ocr.busy();
     let Some(view) = app.images.views.get_mut(&tab_id) else {
         return;
     };
@@ -368,6 +370,25 @@ pub fn show(app: &mut App, ui: &mut Ui, index: usize) {
                     .clicked()
                 {
                     command = Some(CMD_IMAGE_AS_TEXT);
+                }
+                if !crate::platform::IS_WEB && view.picture.is_ok() {
+                    // the text in the picture (crate::ocr)
+                    let busy = ocr_busy;
+                    let copy = ui
+                        .add_enabled(!busy, egui::Button::new("Copy Text"))
+                        .on_hover_text(crate::ocr::COPY_TITLE)
+                        .on_disabled_hover_text("Reading the text in the picture…");
+                    if copy.clicked() {
+                        command = Some(crate::ocr::CMD_OCR_COPY);
+                    }
+                    copy.context_menu(|ui| {
+                        if ui.button(crate::ocr::COPY_TITLE).clicked() {
+                            command = Some(crate::ocr::CMD_OCR_COPY);
+                        }
+                        if ui.button(crate::ocr::NEW_TAB_TITLE).clicked() {
+                            command = Some(crate::ocr::CMD_OCR_NEW_TAB);
+                        }
+                    });
                 }
                 ui.separator();
                 if ui
