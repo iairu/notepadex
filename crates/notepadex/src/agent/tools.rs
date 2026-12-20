@@ -374,7 +374,7 @@ fn number(args: &Value, key: &str) -> Option<usize> {
 }
 
 /// The open tab of a file.
-fn tab_of(app: &App, path: &Path) -> Option<usize> {
+pub(crate) fn tab_of(app: &App, path: &Path) -> Option<usize> {
     let canonical = std::fs::canonicalize(path).unwrap_or_else(|_| path.to_path_buf());
     app.tabs
         .iter()
@@ -401,7 +401,7 @@ const MAX_FILE: u64 = 4 * 1024 * 1024;
 /// Lines read_file gives without a range.
 const MAX_LINES: usize = 1500;
 
-fn read_text(app: &App, path: &Path) -> Result<String, String> {
+pub(crate) fn read_text(app: &App, path: &Path) -> Result<String, String> {
     if let Some(i) = tab_of(app, path) {
         return Ok(app.tabs[i].doc.text());
     }
@@ -475,6 +475,8 @@ pub fn call(
                 Some(i) => {
                     app.tabs[i].doc.set_text(content);
                     app.tabs[i].doc.mark_clean();
+                    let id = app.tabs[i].id;
+                    app.watch.synced(id, p.clone());
                     app.activate(i);
                 }
                 None => app.open_path(&p),

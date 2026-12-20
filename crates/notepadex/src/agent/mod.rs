@@ -11,10 +11,22 @@
 //!   (Write, Ask, Minimal) choose which tools the model has.
 //! - Edit > Inline Assist ([`inline`]): a prompt over the selection (or
 //!   at the caret) whose answer replaces it after Accept.
+//! - External agents ([`acp`]): Claude Code, Gemini CLI, Codex and any
+//!   Agent Client Protocol program, in the same panel.
+//! - MCP servers ([`context_servers`]): their tools join the agent's own.
+//! - Rules ([`rules`]): `AGENTS.md`, `CLAUDE.md`, `.cursorrules` and the
+//!   user's own rules, in every thread.
+//! - Checkpoints ([`checkpoints`]): "Restore Checkpoint" under a message
+//!   undoes every change the agent made since.
 
+pub mod acp;
+pub mod checkpoints;
+pub mod context_servers;
 pub mod inline;
 pub mod ollama;
 pub mod providers;
+pub mod rpc;
+pub mod rules;
 pub mod secrets;
 pub mod tools;
 
@@ -173,6 +185,15 @@ pub struct Settings {
     pub context: u64,
     /// Let models that can think do so (and show it).
     pub thinking: bool,
+    /// The external agent chosen instead of a model (its id); empty for
+    /// the built-in agent.
+    pub external: String,
+    /// The user's own external agents.
+    pub agents: Vec<acp::AgentSpec>,
+    /// The MCP servers whose tools the agent has.
+    pub servers: Vec<context_servers::ServerConfig>,
+    /// Give the built-in agent the rules files.
+    pub rules: bool,
 }
 
 impl Default for Settings {
@@ -185,6 +206,10 @@ impl Default for Settings {
             always_allow: Vec::new(),
             context: DEFAULT_CONTEXT,
             thinking: true,
+            external: String::new(),
+            agents: Vec::new(),
+            servers: Vec::new(),
+            rules: true,
         }
     }
 }
@@ -221,6 +246,20 @@ impl Settings {
                 .unwrap_or(d.context)
                 .clamp(2048, 1 << 20),
             thinking: v["thinking"].as_bool().unwrap_or(d.thinking),
+            external: s("externalAgent"),
+            agents: v["externalAgents"]
+                .as_array()
+                .map(|a| a.iter().filter_map(acp::AgentSpec::from_json).collect())
+                .unwrap_or_default(),
+            servers: v["contextServers"]
+                .as_array()
+                .map(|a| {
+                    a.iter()
+                        .filter_map(context_servers::ServerConfig::from_json)
+                        .collect()
+                })
+                .unwrap_or_default(),
+            rules: v["useRules"].as_bool().unwrap_or(d.rules),
         }
     }
 
@@ -233,6 +272,10 @@ impl Settings {
             "alwaysAllow": self.always_allow,
             "contextWindow": self.context,
             "thinking": self.thinking,
+            "externalAgent": self.external,
+            "externalAgents": self.agents.iter().map(acp::AgentSpec::to_json).collect::<Vec<_>>(),
+            "contextServers": self.servers.iter().map(context_servers::ServerConfig::to_json).collect::<Vec<_>>(),
+            "useRules": self.rules,
         })
     }
 
@@ -368,6 +411,8 @@ pub fn arguments(v: &Value) -> Value {
 enum CallState {
     /// Waits for Allow or Deny.
     Waiting,
+    /// Allowed, and running (an MCP server's tool, an external agent's).
+    Running,
     Done(String),
     Failed(String),
     Denied,
@@ -379,9 +424,51 @@ struct Call {
     title: String,
     /// Pairs the call with its result (the hosted providers need it).
     id: String,
+    /// The tool (an external agent's: its kind, like "edit").
     name: String,
     args: Value,
     state: CallState,
+    /// An external agent's call.
+    external: bool,
+    /// The agent's permission options: id, name, kind (`allow_once`…).
+    options: Vec<(String, String, String)>,
+    /// The agent's permission request waiting for an answer.
+    permission: Option<Value>,
+    /// What an external agent's call gave so far.
+    output: String,
+    /// The changes it shows: path, old text, new text.
+    diffs: Vec<(String, String, String)>,
+    /// The files it works on.
+    locations: Vec<std::path::PathBuf>,
+}
+
+impl Default for Call {
+    fn default() -> Self {
+        Call {
+            title: String::new(),
+            id: String::new(),
+            name: String::new(),
+            args: Value::Null,
+            state: CallState::Running,
+            external: false,
+            options: Vec::new(),
+            permission: None,
+            output: String::new(),
+            diffs: Vec::new(),
+            locations: Vec::new(),
+        }
+    }
+}
+
+/// A message's checkpoint, and where the thread was before it.
+#[derive(Debug, Clone, Default)]
+struct Mark {
+    /// The message's entry.
+    entry: usize,
+    /// The thread's messages and calls before it.
+    messages: usize,
+    calls: usize,
+    checkpoint: checkpoints::Checkpoint,
 }
 
 #[derive(Debug, Clone)]
@@ -410,6 +497,29 @@ struct Thread {
     rounds: usize,
     /// Tokens of the last prompt and answer.
     tokens: u64,
+    /// Tells the thread apart from the others (for answers arriving late).
+    serial: u64,
+    /// Every message's checkpoint.
+    checkpoints: Vec<Mark>,
+    /// The external agent of the thread (its id), fixed at its first
+    /// message.
+    external: Option<String>,
+    /// Its session.
+    session: Option<String>,
+    /// The session is being opened.
+    creating: bool,
+    /// The message waiting for the session to open.
+    queued: Option<String>,
+    /// A message's turn is going on.
+    acp_busy: bool,
+    /// The agent's tool calls by their ids.
+    acp_calls: std::collections::HashMap<String, usize>,
+    /// The agent's plan: entry, status.
+    plan: Vec<(String, String)>,
+    /// The agent asks to be signed in to.
+    auth: bool,
+    /// The agent's context window, when it says.
+    context_size: u64,
 }
 
 impl Thread {
@@ -418,6 +528,10 @@ impl Thread {
             .iter()
             .filter(|c| c.state == CallState::Waiting)
             .count()
+    }
+
+    fn running(&self) -> bool {
+        self.calls.iter().any(|c| c.state == CallState::Running)
     }
 }
 
@@ -468,11 +582,48 @@ pub struct Agent {
     markdown: egui_commonmark::CommonMarkCache,
     /// The inline assistant's prompt, when one is open.
     pub inline: Option<inline::Inline>,
+    /// The external agents running.
+    connections: acp::Connections,
+    /// The MCP servers running.
+    context: context_servers::ContextServers,
+    /// The last thread serial given.
+    serials: u64,
+    /// The rules files found when the thread last asked: shown in the panel.
+    rules_found: Vec<std::path::PathBuf>,
+    /// The external agent and MCP server being added in the settings.
+    new_agent: (String, String),
+    new_server: (String, String, String),
 }
 
 impl Agent {
     pub fn busy(&self) -> bool {
-        self.stream.is_some()
+        self.stream.is_some() || self.thread.acp_busy || self.thread.running()
+    }
+
+    fn thread_by_serial(&mut self, serial: u64) -> Option<&mut Thread> {
+        std::iter::once(&mut self.thread)
+            .chain(self.history.iter_mut())
+            .find(|t| t.serial == serial)
+    }
+
+    fn thread_by_session(&mut self, session: &str) -> Option<&mut Thread> {
+        std::iter::once(&mut self.thread)
+            .chain(self.history.iter_mut())
+            .find(|t| t.session.as_deref() == Some(session))
+    }
+
+    /// Starts and stops the MCP servers as the settings say.
+    fn sync_servers(&mut self, ctx: &egui::Context, roots: &[std::path::PathBuf]) {
+        self.context.sync(&self.settings.servers, ctx, roots);
+    }
+
+    /// The external agent chosen, if one is.
+    pub fn external(&self) -> Option<acp::AgentSpec> {
+        if self.settings.external.is_empty() {
+            None
+        } else {
+            acp::find(&self.settings.agents, &self.settings.external)
+        }
     }
 
     /// Reads the settings and looks for the models, the first time.
@@ -481,6 +632,7 @@ impl Agent {
             self.loaded = true;
             self.settings = Settings::load();
             self.refresh(ctx);
+            self.context.sync(&self.settings.servers, ctx, &[]);
         }
     }
 
@@ -547,6 +699,14 @@ impl Agent {
     }
 
     /// The model's name for showing: "Claude Opus 5.5 (Anthropic)".
+    /// The panel's choice: the external agent, else the model.
+    pub fn panel_label(&self) -> String {
+        match self.external() {
+            Some(a) => a.name,
+            None => self.model_label(),
+        }
+    }
+
     pub fn model_label(&self) -> String {
         if self.settings.model.is_empty() {
             return crate::native_lang::ui("Choose a model").into_owned();
@@ -580,7 +740,14 @@ fn new_thread(a: &mut Agent) {
     if let Some(s) = a.stream.take() {
         s.cancel.store(true, Ordering::Relaxed);
     }
-    let old = std::mem::take(&mut a.thread);
+    a.serials += 1;
+    let old = std::mem::replace(
+        &mut a.thread,
+        Thread {
+            serial: a.serials,
+            ..Thread::default()
+        },
+    );
     if !old.entries.is_empty() {
         a.history.insert(0, old);
         a.history.truncate(50);
@@ -590,8 +757,30 @@ fn new_thread(a: &mut Agent) {
 }
 
 /// What the model is told before the conversation, after Zed's system
-/// prompt.
+/// prompt, with the rules.
 fn system_prompt(app: &App, profile: Profile) -> String {
+    let base = base_prompt(app, profile);
+    if !app.agent.settings.rules {
+        return base;
+    }
+    let user = rules::user();
+    let project = rules::project(&tools::roots(app));
+    format!("{base}{}", rules::prompt(user.as_ref(), &project))
+}
+
+/// The rules files the built-in agent is given now.
+fn rules_files(app: &App) -> Vec<std::path::PathBuf> {
+    if !app.agent.settings.rules {
+        return Vec::new();
+    }
+    rules::user()
+        .into_iter()
+        .chain(rules::project(&tools::roots(app)))
+        .map(|r| r.file)
+        .collect()
+}
+
+fn base_prompt(app: &App, profile: Profile) -> String {
     let roots = tools::roots(app);
     let project = if roots.is_empty() {
         "There is no project folder: the user has opened no folder and no saved file. Work with the open documents, or ask for an absolute path.".to_string()
@@ -646,6 +835,7 @@ fn system_prompt(app: &App, profile: Profile) -> String {
 fn request(app: &mut App, ctx: &egui::Context) {
     let profile = app.agent.settings.profile;
     let system = json!({ "role": "system", "content": system_prompt(app, profile) });
+    app.agent.rules_found = rules_files(app);
     let a = &mut app.agent;
     let t = &mut a.thread;
     if t.messages.first().is_some_and(|m| m["role"] == "system") {
@@ -663,7 +853,14 @@ fn request(app: &mut App, ctx: &egui::Context) {
 
 fn start_stream(a: &mut Agent, ctx: &egui::Context, use_tools: bool, think: bool) {
     let tools = if use_tools {
-        tools::definitions(a.settings.profile)
+        let mut t = tools::definitions(a.settings.profile);
+        // the MCP servers' tools: those that only read in the Ask profile
+        let profile = a.settings.profile;
+        t.extend(a.context.definitions().into_iter().filter(|d| {
+            let name = d["function"]["name"].as_str().unwrap_or_default();
+            mcp_allowed(a, profile, name)
+        }));
+        t
     } else {
         Vec::new()
     };
@@ -693,10 +890,48 @@ fn start_stream(a: &mut Agent, ctx: &egui::Context, use_tools: bool, think: bool
     });
 }
 
+/// Whether a profile lets the model have an MCP server's tool.
+fn mcp_allowed(a: &Agent, profile: Profile, name: &str) -> bool {
+    match profile {
+        Profile::Write => true,
+        Profile::Ask => a.context.read_only(name),
+        Profile::Minimal => false,
+    }
+}
+
+/// Whether a tool asks before it runs.
+fn asks(a: &Agent, name: &str) -> bool {
+    if a.context.has(name) {
+        !a.context.read_only(name)
+    } else {
+        tools::writes(name)
+    }
+}
+
 fn send(app: &mut App, ctx: &egui::Context) {
     let a = &mut app.agent;
     let text = a.input.trim().to_string();
     if text.is_empty() || a.busy() || a.thread.waiting() > 0 {
+        return;
+    }
+    // an external agent chosen: its thread (a new one when the thread was
+    // another's)
+    let chosen = (!a.settings.external.is_empty()).then(|| a.settings.external.clone());
+    if !a.thread.entries.is_empty() && a.thread.external != chosen {
+        new_thread(a);
+    }
+    if a.thread.entries.is_empty() {
+        a.thread.external = chosen;
+    }
+    if a.thread.external.is_some() {
+        a.input.clear();
+        if a.thread.title.is_empty() {
+            a.thread.title = shorten(text.lines().next().unwrap_or_default(), 60);
+        }
+        mark(&mut a.thread);
+        a.thread.entries.push(Entry::User(text.clone()));
+        a.thread.plan.clear();
+        acp::send(app, ctx, text);
         return;
     }
     if a.settings.model.is_empty() {
@@ -709,6 +944,7 @@ fn send(app: &mut App, ctx: &egui::Context) {
     if a.thread.title.is_empty() {
         a.thread.title = shorten(text.lines().next().unwrap_or_default(), 60);
     }
+    mark(&mut a.thread);
     a.thread.entries.push(Entry::User(text.clone()));
     a.thread
         .messages
@@ -717,11 +953,180 @@ fn send(app: &mut App, ctx: &egui::Context) {
     request(app, ctx);
 }
 
+/// Starts the checkpoint of the message about to be added.
+fn mark(t: &mut Thread) {
+    t.checkpoints.push(Mark {
+        entry: t.entries.len(),
+        messages: t.messages.len(),
+        calls: t.calls.len(),
+        checkpoint: checkpoints::Checkpoint::default(),
+    });
+}
+
+/// Keeps, in the current message's checkpoint, what a tool call of the
+/// built-in agent is about to change.
+fn keep_before(app: &mut App, name: &str, args: &Value) {
+    let roots = tools::roots(app);
+    let path = |k: &str| {
+        args.get(k)
+            .and_then(Value::as_str)
+            .and_then(|p| tools::resolve(&roots, p).ok())
+    };
+    let mut paths = Vec::new();
+    let mut doc = None;
+    match name {
+        "write_file" | "edit_file" | "create_directory" | "delete_path" => {
+            paths.extend(path("path"));
+        }
+        "copy_path" => paths.extend(path("destination_path")),
+        "move_path" => {
+            paths.extend(path("source_path"));
+            paths.extend(path("destination_path"));
+        }
+        "create_file" => {
+            // a path relative to the active document's folder
+            if let Some(p) = args
+                .get("path")
+                .and_then(Value::as_str)
+                .filter(|p| !p.is_empty())
+            {
+                let p = std::path::PathBuf::from(p);
+                let p = if p.is_absolute() {
+                    Some(p)
+                } else {
+                    app.tabs
+                        .get(app.active)
+                        .and_then(|t| t.doc.path.as_ref())
+                        .and_then(|d| d.parent())
+                        .map(|d| d.join(&p))
+                };
+                paths.extend(p);
+            }
+        }
+        "save_document" => {
+            paths.extend(
+                args.get("path")
+                    .and_then(Value::as_str)
+                    .filter(|p| !p.is_empty())
+                    .map(std::path::PathBuf::from),
+            );
+            doc = crate::mcp::tools::document(app, args).ok();
+            if let Some(p) = doc.and_then(|i| app.tabs[i].doc.path.clone()) {
+                paths.push(p);
+            }
+        }
+        "replace_text" | "insert_text" | "replace_selection" | "set_document_text" => {
+            doc = crate::mcp::tools::document(app, args).ok();
+        }
+        _ => {}
+    }
+    // an open file's tab, edited by edit_file
+    if name == "edit_file" {
+        if let Some(p) = paths.first() {
+            doc = tools::tab_of(app, p);
+        }
+    }
+    let saved_doc = doc
+        .and_then(|i| app.tabs.get(i))
+        .map(|t| (t.id, t.doc.text(), !t.doc.is_dirty()));
+    if let Some(m) = app.agent.thread.checkpoints.last_mut() {
+        for p in &paths {
+            m.checkpoint.keep_path(p);
+        }
+        if let Some((id, text, clean)) = saved_doc {
+            m.checkpoint.keep_doc(id, text, clean);
+        }
+    }
+}
+
+/// Puts files and documents back as they were before message `k`'s
+/// checkpoint; the built-in agent's thread goes back to that message.
+fn restore_checkpoint(app: &mut App, ctx: &egui::Context, k: usize) {
+    let a = &mut app.agent;
+    if a.busy() || k >= a.thread.checkpoints.len() {
+        return;
+    }
+    let cps: Vec<checkpoints::Checkpoint> = a.thread.checkpoints[k..]
+        .iter()
+        .map(|m| m.checkpoint.clone())
+        .collect();
+    let incomplete = cps.iter().any(|c| c.incomplete);
+    let r = checkpoints::restore(&cps);
+    for p in &r.files {
+        if let Some(i) = tools::tab_of(app, p) {
+            if let Ok(text) = std::fs::read_to_string(p) {
+                app.tabs[i].doc.set_text(&text);
+                app.tabs[i].doc.mark_clean();
+                let id = app.tabs[i].id;
+                app.watch.synced(id, p.clone());
+            }
+        }
+    }
+    for (id, text, clean) in &r.docs {
+        if let Some(t) = app.tabs.iter_mut().find(|t| t.id == *id) {
+            t.doc.begin_undo_group();
+            t.doc.set_text(text);
+            t.doc.end_undo_group();
+            if *clean {
+                t.doc.mark_clean();
+            }
+        }
+    }
+    let a = &mut app.agent;
+    let t = &mut a.thread;
+    t.plan.clear();
+    let mut note = if r.errors.is_empty() {
+        "Restored the files to before this message.".to_string()
+    } else {
+        format!("Restored the files, except: {}", r.errors.join("; "))
+    };
+    if incomplete {
+        note.push_str(" Some files were too large to keep and were not restored.");
+    }
+    if t.external.is_some() {
+        // the external agent keeps its own memory of the conversation
+        let name = t.external.clone().unwrap_or_default();
+        let name = acp::find(&a.settings.agents, &name)
+            .map(|s| s.name)
+            .unwrap_or(name);
+        t.checkpoints.truncate(k);
+        t.entries.push(Entry::Note(format!(
+            "{note} {name} still remembers the conversation; tell it what was undone."
+        )));
+    } else {
+        let m = t.checkpoints[k].clone();
+        let text = match t.entries.get(m.entry) {
+            Some(Entry::User(text)) => text.clone(),
+            _ => String::new(),
+        };
+        t.entries.truncate(m.entry);
+        t.messages.truncate(m.messages);
+        t.calls.truncate(m.calls);
+        t.checkpoints.truncate(k);
+        t.round = None;
+        t.entries.push(Entry::Note(note));
+        a.input = text;
+        a.focus_input = true;
+    }
+    ctx.request_repaint();
+}
+
 fn run_tool(app: &mut App, ctx: &egui::Context, i: usize) {
     let (name, args) = {
         let c = &app.agent.thread.calls[i];
         (c.name.clone(), c.args.clone())
     };
+    if app.agent.context.has(&name) {
+        let serial = app.agent.thread.serial;
+        app.agent.thread.calls[i].state = match app.agent.context.call(&name, &args, (serial, i)) {
+            Ok(()) => CallState::Running,
+            Err(e) => CallState::Failed(e),
+        };
+        return;
+    }
+    if tools::writes(&name) {
+        keep_before(app, &name, &args);
+    }
     let state = match tools::call(app, ctx, &name, &args) {
         Ok(r) => CallState::Done(r),
         Err(e) => CallState::Failed(e),
@@ -789,11 +1194,11 @@ fn finish(app: &mut App, ctx: &egui::Context, s: Stream) {
         let args = arguments(f.get("arguments").unwrap_or(&Value::Null));
         a.thread.entries.push(Entry::Call(a.thread.calls.len()));
         a.thread.calls.push(Call {
-            title: String::new(),
             id: tc["id"].as_str().unwrap_or_default().to_string(),
             name,
             args,
             state: CallState::Waiting,
+            ..Call::default()
         });
     }
     for i in start..app.agent.thread.calls.len() {
@@ -802,14 +1207,19 @@ fn finish(app: &mut App, ctx: &egui::Context, s: Stream) {
     }
     for i in start..app.agent.thread.calls.len() {
         let c = &app.agent.thread.calls[i];
-        let allowed = app.agent.settings.profile.allows(&c.name);
+        let a = &app.agent;
+        let allowed = if a.context.has(&c.name) {
+            mcp_allowed(a, a.settings.profile, &c.name)
+        } else {
+            a.settings.profile.allows(&c.name)
+        };
         if !allowed {
             app.agent.thread.calls[i].state = CallState::Failed(format!(
                 "The {} profile does not allow {}.",
                 app.agent.settings.profile.name(),
                 c.name
             ));
-        } else if !tools::writes(&c.name) || app.agent.settings.always_allow.contains(&c.name) {
+        } else if !asks(a, &c.name) || a.settings.always_allow.contains(&c.name) {
             run_tool(app, ctx, i);
         }
     }
@@ -824,7 +1234,7 @@ fn continue_round(app: &mut App, ctx: &egui::Context) {
     };
     if t.calls[start..]
         .iter()
-        .any(|c| c.state == CallState::Waiting)
+        .any(|c| matches!(c.state, CallState::Waiting | CallState::Running))
     {
         return;
     }
@@ -834,7 +1244,7 @@ fn continue_round(app: &mut App, ctx: &egui::Context) {
             CallState::Done(r) => r.clone(),
             CallState::Failed(e) => format!("Error: {e}"),
             CallState::Denied => "The user denied this tool call; nothing was changed. Don't try it again unless they ask.".to_string(),
-            CallState::Waiting => unreachable!(),
+            CallState::Waiting | CallState::Running => unreachable!(),
         };
         t.messages
             .push(json!({ "role": "tool", "content": content, "tool_name": c.name, "tool_call_id": c.id }));
@@ -896,6 +1306,27 @@ pub fn frame(app: &mut App, ctx: &egui::Context) {
         }
     }
     inline::frame(app, ctx);
+    acp::frame(app, ctx);
+    // the MCP servers' answers
+    let roots = tools::roots(app);
+    let results = app.agent.context.poll(&roots);
+    let mut wake = false;
+    for ((serial, i), r) in results {
+        if let Some(t) = app.agent.thread_by_serial(serial) {
+            if let Some(c) = t.calls.get_mut(i) {
+                if c.state == CallState::Running {
+                    c.state = match r {
+                        Ok(r) => CallState::Done(r),
+                        Err(e) => CallState::Failed(e),
+                    };
+                    wake |= serial == app.agent.thread.serial;
+                }
+            }
+        }
+    }
+    if wake {
+        continue_round(app, ctx);
+    }
     let a = &mut app.agent;
     let Some(s) = a.stream.as_mut() else {
         return;
@@ -974,6 +1405,9 @@ fn shorten(text: &str, max: usize) -> String {
 
 /// The title of a tool call's card, as Zed words them.
 fn call_title(app: &App, c: &Call) -> String {
+    if let Some(t) = app.agent.context.title(&c.name) {
+        return t;
+    }
     let s = |k: &str| c.args.get(k).and_then(Value::as_str).unwrap_or_default();
     let paths = tools::paths_of(app, &c.args);
     let first = paths.first().cloned().unwrap_or_default();
@@ -1188,6 +1622,21 @@ fn call_preview(app: &App, ui: &mut Ui, i: usize, c: &Call) {
     }
 }
 
+/// An external agent's call: the changes it shows, else its input.
+fn external_preview(ui: &mut Ui, i: usize, c: &Call) {
+    if !c.diffs.is_empty() {
+        for (k, (path, old, new)) in c.diffs.iter().enumerate() {
+            ui.label(RichText::new(path).small().monospace());
+            diff_ui(ui, ("acp_diff", i, k), &diff_lines(old, new, 2), 220.0);
+        }
+    } else if c.state == CallState::Waiting && !c.args.is_null() {
+        let shown = serde_json::to_string_pretty(&c.args).unwrap_or_default();
+        if shown != "{}" {
+            code_box(ui, ("acp_args", i), &shown, 120.0);
+        }
+    }
+}
+
 /// What a click in the panel asks for, done once it is drawn.
 enum Action {
     Send,
@@ -1204,6 +1653,20 @@ enum Action {
     SaveSettings,
     /// Saves (or, empty, removes) a provider's API key.
     SetKey(Provider, String),
+    /// Restores the checkpoint of a message (by its index).
+    Restore(usize),
+    /// Answers an external agent's permission request: call, option.
+    Permission(usize, String),
+    /// Signs in to the thread's external agent with a method.
+    Auth(Value),
+    /// Sends the external agent's thread's last message again.
+    Retry,
+    /// Starts an MCP server again.
+    RestartServer(String),
+    /// Starts and stops the MCP servers as the settings now say.
+    SyncServers,
+    /// Opens a file in a tab (a rules file).
+    OpenFile(std::path::PathBuf),
 }
 
 fn entries_ui(
@@ -1226,6 +1689,35 @@ fn entries_ui(
                         ui.set_width(ui.available_width());
                         ui.add(egui::Label::new(text.as_str()).wrap().selectable(true));
                     });
+                // the message's checkpoint, once the agent changed something
+                if let Some(k) = a
+                    .thread
+                    .checkpoints
+                    .iter()
+                    .position(|m| m.entry == n && !m.checkpoint.is_empty())
+                {
+                    let r = ui
+                        .add_enabled(
+                            !a.busy(),
+                            egui::Button::new(
+                                RichText::new(format!(
+                                    "↺ {}",
+                                    crate::native_lang::ui("Restore Checkpoint")
+                                ))
+                                .small(),
+                            )
+                            .frame(false),
+                        )
+                        .on_hover_text(
+                            crate::native_lang::ui(
+                                "Put every file and document the agent changed since this message back as it was",
+                            )
+                            .as_ref(),
+                        );
+                    if r.clicked() {
+                        actions.push(Action::Restore(k));
+                    }
+                }
             }
             Entry::Assistant { thinking, text } => {
                 if !thinking.trim().is_empty() {
@@ -1289,6 +1781,7 @@ fn entries_ui(
                 let c = &a.thread.calls[*i];
                 let (mark, colour) = match &c.state {
                     CallState::Waiting => ("⏵", t.accent),
+                    CallState::Running => ("⋯", t.accent),
                     CallState::Done(_) => ("✓", t.dim_text),
                     CallState::Failed(_) => ("✗", t.error),
                     CallState::Denied => ("⊘", t.dim_text),
@@ -1304,6 +1797,43 @@ fn entries_ui(
                             ui.label(RichText::new(&c.title).strong());
                         });
                         match &c.state {
+                            CallState::Waiting if c.external => {
+                                external_preview(ui, *i, c);
+                                ui.horizontal_wrapped(|ui| {
+                                    for (id, name, kind) in &c.options {
+                                        let label = if name.is_empty() { id.as_str() } else { name.as_str() };
+                                        let text = if kind == "allow_once" {
+                                            RichText::new(label).strong()
+                                        } else {
+                                            RichText::new(label)
+                                        };
+                                        if ui.button(text).clicked() {
+                                            actions.push(Action::Permission(*i, id.clone()));
+                                        }
+                                    }
+                                });
+                            }
+                            CallState::Running => {
+                                if c.external {
+                                    external_preview(ui, *i, c);
+                                }
+                                ui.horizontal(|ui| {
+                                    ui.spinner();
+                                    ui.label(RichText::new(crate::native_lang::ui("Running…").as_ref()).small().color(t.dim_text));
+                                });
+                            }
+                            CallState::Done(r) if c.external => {
+                                if !c.diffs.is_empty() || !r.is_empty() {
+                                    egui::CollapsingHeader::new(RichText::new("Output").small())
+                                        .id_salt(("agent_output", *i))
+                                        .show(ui, |ui| {
+                                            external_preview(ui, *i, c);
+                                            if !r.is_empty() {
+                                                code_box(ui, ("agent_result", *i), &shorten(r, MAX_SHOWN), 180.0);
+                                            }
+                                        });
+                                }
+                            }
                             CallState::Waiting => {
                                 call_preview(app, ui, *i, c);
                                 ui.horizontal_wrapped(|ui| {
@@ -1362,13 +1892,53 @@ fn entries_ui(
 
 /// The model picker: every model of Ollama and of the hosted providers
 /// with a key, with what it can do.
-pub fn model_picker(ui: &mut Ui, a: &mut Agent, id: &str, width: f32) -> bool {
+pub fn model_picker(ui: &mut Ui, a: &mut Agent, id: &str, width: f32, agents: bool) -> bool {
     let mut changed = false;
+    let label = if agents {
+        a.panel_label()
+    } else {
+        a.model_label()
+    };
     egui::ComboBox::from_id_salt(id)
-        .selected_text(a.model_label())
+        .selected_text(label)
         .width(width)
         .height(400.0)
         .show_ui(ui, |ui| {
+            if agents {
+                ui.label(
+                    RichText::new(crate::native_lang::ui("External Agents").as_ref())
+                        .small()
+                        .strong(),
+                );
+                for spec in acp::all(&a.settings.agents) {
+                    let mut job = egui::text::LayoutJob::default();
+                    let style = ui.style().clone();
+                    RichText::new(&spec.name).append_to(
+                        &mut job,
+                        &style,
+                        egui::FontSelection::Default,
+                        egui::Align::LEFT,
+                    );
+                    let status = match a.connections.get(&spec.id).map(|c| &c.state) {
+                        Some(acp::ConnState::Ready) => "running".to_string(),
+                        Some(acp::ConnState::Starting) => "starting".to_string(),
+                        Some(acp::ConnState::Failed(_)) => "failed".to_string(),
+                        None => spec.command_line(),
+                    };
+                    RichText::new(format!("\n{status}"))
+                        .small()
+                        .weak()
+                        .append_to(&mut job, &style, egui::FontSelection::Default, egui::Align::LEFT);
+                    if ui
+                        .selectable_label(a.settings.external == spec.id, job)
+                        .clicked()
+                    {
+                        a.settings.external = spec.id.clone();
+                        changed = true;
+                    }
+                }
+                ui.add_space(2.0);
+            }
             for p in Provider::ALL {
                 let ready = p.ready();
                 let has = a.models.iter().any(|m| m.provider == p);
@@ -1426,10 +1996,15 @@ pub fn model_picker(ui: &mut Ui, a: &mut Agent, id: &str, width: f32) -> bool {
                                 egui::Align::LEFT,
                             );
                     }
-                    let selected = m.provider == a.settings.provider && m.name == a.settings.model;
+                    let selected = m.provider == a.settings.provider
+                        && m.name == a.settings.model
+                        && (!agents || a.settings.external.is_empty());
                     if ui.selectable_label(selected, job).clicked() {
                         a.settings.provider = m.provider;
                         a.settings.model = m.name.clone();
+                        if agents {
+                            a.settings.external.clear();
+                        }
                         changed = true;
                     }
                 }
@@ -1624,6 +2199,12 @@ fn settings_ui(ui: &mut Ui, a: &mut Agent, actions: &mut Vec<Action>) {
                 actions.push(Action::SaveSettings);
             }
             ui.add_space(4.0);
+            rules_ui(ui, a, actions);
+            ui.add_space(4.0);
+            agents_ui(ui, a, actions);
+            ui.add_space(4.0);
+            servers_ui(ui, a, actions);
+            ui.add_space(4.0);
             ui.horizontal_wrapped(|ui| {
                 ui.label(RichText::new(crate::native_lang::ui("Pull models with").as_ref()).weak());
                 ui.code("ollama pull <model>");
@@ -1631,6 +2212,354 @@ fn settings_ui(ui: &mut Ui, a: &mut Agent, actions: &mut Vec<Action>) {
                     crate::native_lang::ui("Browse models").as_ref(),
                     "https://ollama.com/search",
                 );
+            });
+        });
+}
+
+/// Agent Settings > Rules.
+fn rules_ui(ui: &mut Ui, a: &mut Agent, actions: &mut Vec<Action>) {
+    let tr = |s: &str| crate::native_lang::ui(s).into_owned();
+    ui.label(RichText::new(tr("Rules")).strong());
+    if ui
+        .checkbox(
+            &mut a.settings.rules,
+            tr("Follow the project's rules files"),
+        )
+        .on_hover_text(format!(
+            "{}\n{}",
+            tr("The first of these at the top of each project folder:"),
+            rules::RULE_FILES.join(", ")
+        ))
+        .changed()
+    {
+        actions.push(Action::SaveSettings);
+    }
+    ui.horizontal_wrapped(|ui| {
+        if ui
+            .button(tr("Edit My Rules"))
+            .on_hover_text(tr(
+                "Your rules for every project (rules.md in the settings folder)",
+            ))
+            .clicked()
+        {
+            let f = rules::user_file();
+            if !f.exists() {
+                if let Some(d) = f.parent() {
+                    let _ = std::fs::create_dir_all(d);
+                }
+                let _ = std::fs::write(&f, "");
+            }
+            actions.push(Action::OpenFile(f));
+        }
+        for f in &a.rules_found {
+            let name = f
+                .file_name()
+                .map(|n| n.to_string_lossy().into_owned())
+                .unwrap_or_default();
+            if ui
+                .link(name)
+                .on_hover_text(f.display().to_string())
+                .clicked()
+            {
+                actions.push(Action::OpenFile(f.clone()));
+            }
+        }
+    });
+    ui.add(
+        egui::Label::new(
+            RichText::new(tr(
+                "External agents read their own rules files (CLAUDE.md, GEMINI.md, AGENTS.md).",
+            ))
+            .small()
+            .weak(),
+        )
+        .wrap(),
+    );
+}
+
+/// Agent Settings > External agents.
+fn agents_ui(ui: &mut Ui, a: &mut Agent, actions: &mut Vec<Action>) {
+    let tr = |s: &str| crate::native_lang::ui(s).into_owned();
+    ui.label(RichText::new(tr("External agents")).strong());
+    ui.add(
+        egui::Label::new(
+            RichText::new(tr(
+                "Agent Client Protocol programs, picked at the top of the model list. Each signs in and bills on its own.",
+            ))
+            .small()
+            .weak(),
+        )
+        .wrap(),
+    );
+    let mut remove = None;
+    let presets = acp::presets().len();
+    for (i, spec) in acp::all(&a.settings.agents).into_iter().enumerate() {
+        ui.horizontal_wrapped(|ui| {
+            ui.label(&spec.name);
+            ui.label(
+                RichText::new(spec.command_line())
+                    .small()
+                    .monospace()
+                    .weak(),
+            );
+            if i >= presets && ui.small_button("✕").on_hover_text(tr("Remove")).clicked() {
+                remove = Some(i - presets);
+            }
+        });
+        if let Some(acp::ConnState::Failed(e)) = a.connections.get(&spec.id).map(|c| &c.state) {
+            ui.add(
+                egui::Label::new(
+                    RichText::new(shorten(e, 400))
+                        .small()
+                        .color(ui.visuals().error_fg_color),
+                )
+                .wrap(),
+            );
+        }
+    }
+    if let Some(i) = remove {
+        let id = a.settings.agents[i].id.clone();
+        a.settings.agents.remove(i);
+        if a.settings.external == id {
+            a.settings.external.clear();
+        }
+        actions.push(Action::SaveSettings);
+    }
+    let (name, line) = &mut a.new_agent;
+    ui.horizontal(|ui| {
+        ui.add(
+            egui::TextEdit::singleline(name)
+                .hint_text(tr("Name"))
+                .desired_width(80.0),
+        );
+        ui.add(
+            egui::TextEdit::singleline(line)
+                .hint_text(tr("Command line, e.g. goose acp"))
+                .desired_width((ui.available_width() - 50.0).max(80.0)),
+        );
+        let argv = rpc::split_command(line);
+        let ok = !name.trim().is_empty()
+            && !argv.is_empty()
+            && !acp::all(&a.settings.agents)
+                .iter()
+                .any(|s| s.name.eq_ignore_ascii_case(name.trim()));
+        if ui.add_enabled(ok, egui::Button::new(tr("Add"))).clicked() {
+            let name = std::mem::take(name).trim().to_string();
+            line.clear();
+            a.settings.agents.push(acp::AgentSpec {
+                id: format!("custom:{name}"),
+                name,
+                command: argv[0].clone(),
+                args: argv[1..].to_vec(),
+                env: Vec::new(),
+            });
+            actions.push(Action::SaveSettings);
+        }
+    });
+}
+
+/// Agent Settings > MCP servers.
+fn servers_ui(ui: &mut Ui, a: &mut Agent, actions: &mut Vec<Action>) {
+    let tr = |s: &str| crate::native_lang::ui(s).into_owned();
+    ui.label(RichText::new(tr("MCP servers")).strong());
+    ui.add(
+        egui::Label::new(
+            RichText::new(tr(
+                "Their tools join the agent's own (and are handed to external agents). A tool that may change something asks first.",
+            ))
+            .small()
+            .weak(),
+        )
+        .wrap(),
+    );
+    let mut remove = None;
+    let mut changed = false;
+    for (i, cfg) in a.settings.servers.iter_mut().enumerate() {
+        let running = a.context.servers.iter().find(|s| s.config.name == cfg.name);
+        ui.horizontal_wrapped(|ui| {
+            changed |= ui
+                .checkbox(&mut cfg.enabled, &cfg.name)
+                .on_hover_text(rpc::join_command(&cfg.command, &cfg.args))
+                .changed();
+            match running.map(|s| (&s.status, &s.tools)) {
+                Some((context_servers::Status::Ready, tools)) => {
+                    let names: Vec<&str> = tools.iter().map(|t| t.name.as_str()).collect();
+                    ui.label(
+                        RichText::new(format!("{} {}", tools.len(), tr("tools")))
+                            .small()
+                            .weak(),
+                    )
+                    .on_hover_text(names.join("\n"));
+                }
+                Some((context_servers::Status::Starting, _)) => {
+                    ui.spinner();
+                }
+                Some((context_servers::Status::Failed(_), _))
+                    if ui.small_button(tr("Restart")).clicked() =>
+                {
+                    actions.push(Action::RestartServer(cfg.name.clone()));
+                }
+                Some((context_servers::Status::Failed(_), _)) => {}
+                None => {}
+            }
+            if ui.small_button("✕").on_hover_text(tr("Remove")).clicked() {
+                remove = Some(i);
+            }
+        });
+        if let Some(context_servers::Status::Failed(e)) = running.map(|s| &s.status) {
+            ui.add(
+                egui::Label::new(
+                    RichText::new(shorten(e, 400))
+                        .small()
+                        .color(ui.visuals().error_fg_color),
+                )
+                .wrap(),
+            );
+        }
+    }
+    if let Some(i) = remove {
+        a.settings.servers.remove(i);
+        changed = true;
+    }
+    let (name, line, env) = &mut a.new_server;
+    ui.horizontal(|ui| {
+        ui.add(
+            egui::TextEdit::singleline(name)
+                .hint_text(tr("Name"))
+                .desired_width(80.0),
+        );
+        ui.add(
+            egui::TextEdit::singleline(line)
+                .hint_text(tr(
+                    "Command line, e.g. npx -y @modelcontextprotocol/server-github",
+                ))
+                .desired_width(ui.available_width()),
+        );
+    });
+    let hide = !env.is_empty();
+    ui.horizontal(|ui| {
+        ui.add(
+            egui::TextEdit::singleline(env)
+                .hint_text(tr("Environment, e.g. GITHUB_TOKEN=…"))
+                .password(hide)
+                .desired_width((ui.available_width() - 50.0).max(80.0)),
+        );
+        let argv = rpc::split_command(line);
+        let ok = !name.trim().is_empty()
+            && !argv.is_empty()
+            && !a
+                .settings
+                .servers
+                .iter()
+                .any(|s| s.name.eq_ignore_ascii_case(name.trim()));
+        if ui.add_enabled(ok, egui::Button::new(tr("Add"))).clicked() {
+            a.settings.servers.push(context_servers::ServerConfig {
+                name: std::mem::take(name).trim().to_string(),
+                command: argv[0].clone(),
+                args: argv[1..].to_vec(),
+                env: rpc::parse_env(env),
+                enabled: true,
+            });
+            line.clear();
+            env.clear();
+            changed = true;
+        }
+    });
+    if changed {
+        actions.push(Action::SaveSettings);
+        actions.push(Action::SyncServers);
+    }
+}
+
+/// The external agent's plan, as it works.
+fn plan_ui(ui: &mut Ui, plan: &[(String, String)], t: &crate::theme::Theme) {
+    egui::Frame::new()
+        .stroke(egui::Stroke::new(1.0, t.edge))
+        .corner_radius(4.0)
+        .inner_margin(6.0)
+        .show(ui, |ui| {
+            ui.set_width(ui.available_width());
+            let done = plan.iter().filter(|(_, s)| s == "completed").count();
+            ui.label(
+                RichText::new(format!(
+                    "{} ({done}/{})",
+                    crate::native_lang::ui("Plan"),
+                    plan.len()
+                ))
+                .small()
+                .strong(),
+            );
+            for (entry, status) in plan {
+                let (mark, colour) = match status.as_str() {
+                    "completed" => ("✓", t.dim_text),
+                    "in_progress" => ("▸", t.accent),
+                    _ => ("○", t.text),
+                };
+                ui.horizontal_wrapped(|ui| {
+                    ui.label(RichText::new(mark).color(colour));
+                    let text = RichText::new(entry).color(colour);
+                    let text = if status == "completed" {
+                        text.strikethrough()
+                    } else {
+                        text
+                    };
+                    ui.add(egui::Label::new(text).wrap());
+                });
+            }
+        });
+}
+
+/// The external agent asks to be signed in to.
+fn auth_ui(ui: &mut Ui, a: &Agent, t: &crate::theme::Theme, actions: &mut Vec<Action>) {
+    let id = a.thread.external.clone().unwrap_or_default();
+    let name = acp::find(&a.settings.agents, &id)
+        .map(|s| s.name)
+        .unwrap_or_else(|| id.clone());
+    egui::Frame::new()
+        .stroke(egui::Stroke::new(1.0, t.accent))
+        .corner_radius(4.0)
+        .inner_margin(6.0)
+        .show(ui, |ui| {
+            ui.set_width(ui.available_width());
+            ui.label(
+                RichText::new(
+                    crate::native_lang::ui("Sign in to {} to go on.").replacen("{}", &name, 1),
+                )
+                .strong(),
+            );
+            let methods = a
+                .connections
+                .get(&id)
+                .map(|c| c.auth_methods.clone())
+                .unwrap_or_default();
+            ui.horizontal_wrapped(|ui| {
+                for m in methods {
+                    let label = m["name"]
+                        .as_str()
+                        .or(m["id"].as_str())
+                        .unwrap_or("Sign in")
+                        .to_string();
+                    let r = ui.button(label);
+                    let r = match m["description"].as_str() {
+                        Some(d) if !d.is_empty() => r.on_hover_text(d),
+                        _ => r,
+                    };
+                    if r.clicked() {
+                        actions.push(Action::Auth(m.clone()));
+                    }
+                }
+                if ui
+                    .button(crate::native_lang::ui("Retry").as_ref())
+                    .on_hover_text(
+                        crate::native_lang::ui(
+                            "Signed in elsewhere (in a terminal)? Send the message again",
+                        )
+                        .as_ref(),
+                    )
+                    .clicked()
+                {
+                    actions.push(Action::Retry);
+                }
             });
         });
 }
@@ -1685,6 +2614,18 @@ pub fn ui(app: &mut App, ui: &mut Ui) {
                     a.show_settings = !a.show_settings;
                 }
             });
+            if a.thread.external.is_none() && a.settings.external.is_empty() && !a.rules_found.is_empty() {
+                ui.horizontal_wrapped(|ui| {
+                    ui.label(RichText::new(crate::native_lang::ui("Rules:").as_ref()).small().color(t.dim_text));
+                    for f in &a.rules_found {
+                        let name = f.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
+                        let name = if f == &rules::user_file() { crate::native_lang::ui("My Rules").into_owned() } else { name };
+                        if ui.link(RichText::new(name).small()).on_hover_text(f.display().to_string()).clicked() {
+                            actions.push(Action::OpenFile(f.clone()));
+                        }
+                    }
+                });
+            }
             if a.show_settings {
                 egui::ScrollArea::vertical()
                     .id_salt("agent_settings")
@@ -1720,14 +2661,15 @@ pub fn ui(app: &mut App, ui: &mut Ui) {
                     });
             }
             // Ollama's trouble matters when it is in use, or nothing else is
-            let ollama_matters = a.settings.provider == Provider::Ollama
+            let ollama_matters = a.settings.external.is_empty()
+                && a.settings.provider == Provider::Ollama
                 && (a.settings.model.is_empty() || a.model().is_none());
             let hosted_error = a
                 .hosted_errors
                 .iter()
                 .find(|(p, _)| *p == a.settings.provider)
                 .map(|(_, e)| e.clone());
-            if a.looking() && a.models.is_empty() {
+            if a.looking() && a.models.is_empty() && a.settings.external.is_empty() {
                 ui.horizontal(|ui| {
                     ui.spinner();
                     ui.label(
@@ -1735,7 +2677,7 @@ pub fn ui(app: &mut App, ui: &mut Ui) {
                             .replacen("{}", &a.settings.base_url(), 1),
                     );
                 });
-            } else if let Some(e) = hosted_error.filter(|_| a.settings.provider.hosted()) {
+            } else if let Some(e) = hosted_error.filter(|_| a.settings.provider.hosted() && a.settings.external.is_empty()) {
                 ui.add(egui::Label::new(RichText::new(e).color(t.error)).wrap());
                 if ui
                     .small_button(crate::native_lang::ui("Retry").as_ref())
@@ -1795,6 +2737,14 @@ pub fn ui(app: &mut App, ui: &mut Ui) {
                     let mut markdown = std::mem::take(&mut a.markdown);
                     entries_ui(app, &a, &mut markdown, ui, &mut actions);
                     a.markdown = markdown;
+                    if !a.thread.plan.is_empty() {
+                        plan_ui(ui, &a.thread.plan, &t);
+                        ui.add_space(6.0);
+                    }
+                    if a.thread.auth {
+                        auth_ui(ui, &a, &t, &mut actions);
+                        ui.add_space(6.0);
+                    }
                     if a.busy() && !matches!(a.thread.entries.last(), Some(Entry::Assistant { .. })) {
                         ui.horizontal(|ui| {
                             ui.spinner();
@@ -1835,8 +2785,9 @@ pub fn ui(app: &mut App, ui: &mut Ui) {
                 actions.push(Action::Send);
             }
             ui.horizontal(|ui| {
-                // Zed's profile selector
+                // Zed's profile selector (an external agent has its own)
                 let profile = a.settings.profile;
+                if a.settings.external.is_empty() {
                 egui::ComboBox::from_id_salt("agent_profile")
                     .selected_text(crate::native_lang::ui(profile.name()).as_ref())
                     .width(70.0)
@@ -1855,8 +2806,9 @@ pub fn ui(app: &mut App, ui: &mut Ui) {
                             }
                         }
                     });
+                }
                 let w = (ui.available_width() - 70.0).max(90.0);
-                model_picker(ui, &mut a, "agent_model", w);
+                model_picker(ui, &mut a, "agent_model", w, true);
                 if a.busy() {
                     if ui
                         .button(format!("■ {}", crate::native_lang::ui("Stop")))
@@ -1886,8 +2838,13 @@ pub fn ui(app: &mut App, ui: &mut Ui) {
                     );
                 } else if a.thread.tokens > 0 {
                     let fmt = |n: u64| if n >= 1000 { format!("{:.1}k", n as f64 / 1000.0) } else { n.to_string() };
+                    let size = if a.thread.external.is_some() { a.thread.context_size } else { a.num_ctx() };
                     ui.label(
-                        RichText::new(format!("{} / {} tokens", fmt(a.thread.tokens), fmt(a.num_ctx())))
+                        RichText::new(if size > 0 {
+                            format!("{} / {} tokens", fmt(a.thread.tokens), fmt(size))
+                        } else {
+                            format!("{} tokens", fmt(a.thread.tokens))
+                        })
                             .small()
                             .color(t.dim_text),
                     )
@@ -1910,6 +2867,37 @@ pub fn ui(app: &mut App, ui: &mut Ui) {
         match action {
             Action::Send => send(app, &ctx),
             Action::Stop => {
+                if app.agent.thread.external.is_some() {
+                    acp::cancel(app);
+                    continue;
+                }
+                // the MCP servers' calls still running are given up
+                let serial = app.agent.thread.serial;
+                app.agent.context.forget(serial);
+                for c in &mut app.agent.thread.calls {
+                    if c.state == CallState::Running {
+                        c.state = CallState::Failed("Stopped".into());
+                    }
+                }
+                if app.agent.thread.round.is_some() && app.agent.stream.is_none() {
+                    app.agent.thread.round = None;
+                    // the model is told the results it was waiting for
+                    let t = &mut app.agent.thread;
+                    let answered: std::collections::HashSet<String> = t
+                        .messages
+                        .iter()
+                        .filter_map(|m| m["tool_call_id"].as_str().map(str::to_string))
+                        .collect();
+                    let missing: Vec<(String, String)> = t
+                        .calls
+                        .iter()
+                        .filter(|c| !answered.contains(&c.id))
+                        .map(|c| (c.id.clone(), c.name.clone()))
+                        .collect();
+                    for (id, name) in missing {
+                        t.messages.push(json!({ "role": "tool", "content": "Stopped by the user.", "tool_name": name, "tool_call_id": id }));
+                    }
+                }
                 if let Some(s) = app.agent.stream.take() {
                     s.cancel.store(true, Ordering::Relaxed);
                     // what came so far stays in the thread
@@ -1939,6 +2927,19 @@ pub fn ui(app: &mut App, ui: &mut Ui) {
             }
             Action::Refresh => app.agent.refresh(&ctx),
             Action::SaveSettings => app.agent.save_settings(),
+            Action::SyncServers => {
+                let roots = tools::roots(app);
+                app.agent.sync_servers(&ctx, &roots);
+            }
+            Action::RestartServer(name) => {
+                let roots = tools::roots(app);
+                app.agent.context.restart(&name, &ctx, &roots);
+            }
+            Action::Restore(k) => restore_checkpoint(app, &ctx, k),
+            Action::Permission(i, option) => acp::choose(app, i, &option),
+            Action::Auth(method) => acp::authenticate(app, &ctx, &method),
+            Action::Retry => acp::retry(app, &ctx),
+            Action::OpenFile(path) => app.open_path(&path),
             Action::SetKey(p, key) => {
                 let removing = key.trim().is_empty();
                 app.agent.key_message = Some(match secrets::set(p, &key) {
@@ -2089,6 +3090,22 @@ mod tests {
             always_allow: vec!["write_file".into()],
             context: 32_768,
             thinking: false,
+            external: "claude-code".into(),
+            agents: vec![acp::AgentSpec {
+                id: "custom:Goose".into(),
+                name: "Goose".into(),
+                command: "goose".into(),
+                args: vec!["acp".into()],
+                env: vec![],
+            }],
+            servers: vec![context_servers::ServerConfig {
+                name: "github".into(),
+                command: "npx".into(),
+                args: vec!["-y".into(), "@modelcontextprotocol/server-github".into()],
+                env: vec![("GITHUB_TOKEN".into(), "t".into())],
+                enabled: true,
+            }],
+            rules: false,
         };
         assert_eq!(Settings::from_json(&s.to_json()), s);
         assert_eq!(Settings::from_json(&json!({})), Settings::default());
