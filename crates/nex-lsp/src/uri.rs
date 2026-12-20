@@ -165,6 +165,85 @@ impl WslMap {
     }
 }
 
+/// A language server running on an SSH server (nex_core::ssh) names its
+/// files `file:///srv/app/x.rs`; the editor names them by their stand-ins,
+/// `file:///<cache>/sftp/<user@host>/srv/app/x.rs`. Every message to and
+/// from such a server goes through this map.
+#[derive(Debug, Clone)]
+pub struct SshMap {
+    server: nex_core::ssh::Server,
+    /// The cache folder, as it is and canonical.
+    roots: Vec<PathBuf>,
+}
+
+impl SshMap {
+    pub fn new(server: nex_core::ssh::Server) -> SshMap {
+        let root = nex_core::ssh::cache_root();
+        let mut roots = vec![root.clone()];
+        if let Ok(c) = std::fs::canonicalize(&root) {
+            if c != root {
+                roots.push(c);
+            }
+        }
+        SshMap { server, roots }
+    }
+
+    fn remote(&self, local: &Path) -> Option<String> {
+        self.roots.iter().find_map(|r| {
+            let (server, path) = nex_core::ssh::remote_of(r, local)?;
+            (server == self.server).then_some(path)
+        })
+    }
+
+    fn str_to_server(&self, s: &str) -> Option<String> {
+        if strip_prefix_ci(s, "file:").is_some() {
+            let remote = self.remote(&path_from_uri(s)?)?;
+            return Some(path_to_uri(Path::new(&remote)).replace('\\', "/"));
+        }
+        // a plain path of a stand-in (rootPath, ${rootPath} in settings)
+        let raw = self
+            .roots
+            .iter()
+            .any(|r| s.starts_with(&*r.to_string_lossy()));
+        if raw {
+            return self.remote(Path::new(s));
+        }
+        None
+    }
+
+    fn str_to_client(&self, s: &str) -> Option<String> {
+        let rest = s.strip_prefix("file://")?;
+        let path = decode(rest.get(rest.find('/')?..)?)?;
+        let local = nex_core::ssh::local_of(&self.server, &path);
+        Some(path_to_uri(&local))
+    }
+}
+
+/// How the paths of a server that runs elsewhere differ from the editor's.
+#[derive(Debug, Clone)]
+pub enum PathMap {
+    Wsl(WslMap),
+    Ssh(SshMap),
+}
+
+impl PathMap {
+    /// Editor -> server.
+    pub fn to_server(&self, v: &mut Value) {
+        match self {
+            PathMap::Wsl(m) => m.to_server(v),
+            PathMap::Ssh(m) => walk(v, &|s| m.str_to_server(s)),
+        }
+    }
+
+    /// Server -> editor.
+    pub fn to_client(&self, v: &mut Value) {
+        match self {
+            PathMap::Wsl(m) => m.to_client(v),
+            PathMap::Ssh(m) => walk(v, &|s| m.str_to_client(s)),
+        }
+    }
+}
+
 fn strip_prefix_ci<'a>(s: &'a str, p: &str) -> Option<&'a str> {
     s.get(..p.len())
         .filter(|h| h.eq_ignore_ascii_case(p))
@@ -195,6 +274,27 @@ fn walk(v: &mut Value, f: &dyn Fn(&str) -> Option<String>) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn ssh_map() {
+        let server = nex_core::ssh::Server::parse("me@host:2222").unwrap();
+        let map = PathMap::Ssh(SshMap::new(server.clone()));
+        let local = nex_core::ssh::local_of(&server, "/srv/my app/main.rs");
+        let editor_uri = path_to_uri(&local);
+        let mut v = serde_json::json!({
+            "textDocument": {"uri": editor_uri, "text": "file:///not/a/uri/in/text but kept"},
+            "rootPath": nex_core::ssh::local_of(&server, "/srv/my app").to_string_lossy(),
+            "other": "file:///home/me/local.rs",
+        });
+        map.to_server(&mut v);
+        assert_eq!(v["textDocument"]["uri"], "file:///srv/my%20app/main.rs");
+        assert_eq!(v["rootPath"], "/srv/my app");
+        // a file that is not of this server is left alone
+        assert_eq!(v["other"], "file:///home/me/local.rs");
+        let mut back = serde_json::json!({"uri": "file:///srv/my%20app/main.rs"});
+        map.to_client(&mut back);
+        assert_eq!(back["uri"], editor_uri.as_str());
+    }
 
     #[test]
     fn round_trip() {

@@ -1,7 +1,7 @@
 <!--
 title: Git
-seo: Git: blame, hunks, branches and merge conflicts
-description: Git in NotepadEX: changes in the margin, inline blame, staging files or hunks, commit, pull and push, branches and merge conflicts.
+seo: Git: blame, branches, commit graph and stashes
+description: Git in NotepadEX: changes in the margin, inline blame, staging hunks, commits, branches, a commit graph, stashes, permalinks and merge conflicts.
 -->
 <p>When a file is inside a git repository, NotepadEX shows what changed and lets you commit without leaving the editor. It runs the <code>git</code> program installed on your computer, in the background, so the editor never waits for it.</p>
 <figure><img src="/docs-img/git-panel.webp" alt="The Git panel on the left with the branch main, Pull, Push and Fetch buttons, a commit message box and lists of staged and changed files, and change markers in the editor margin"><figcaption>The Git panel and the change markers in the margin.</figcaption></figure>
@@ -24,6 +24,25 @@ description: Git in NotepadEX: changes in the margin, inline blame, staging file
 <li>Click the arrow before a file to see its changes one by one (hunks). <b>+ Stage</b> stages that change alone, and in Staged Changes <b>− Unstage</b> takes one back out, so a commit can hold some of a file's changes and not others. Click a change's line numbers to go to it.</li>
 <li>Type a message and click <b>Commit</b> to commit the staged changes, or <b>Commit All</b> to stage every change, new files too, and commit.</li>
 </ul>
+<p>Under the buttons, <b>Changes</b>, <b>History</b> and <b>Stashes</b> switch what the panel shows.</p>
+
+<h2>History, stashes and permalinks</h2>
+<p><b>History.</b> <b>History</b> in the Git panel, or <b>View &gt; Git &gt; Commit Graph</b>, lists the commits of every branch, newest first, with a graph of how they branch and merge. Branches and tags are shown as labels before a commit's summary, the checked-out commit has a ringed dot and a merge commit a hollow one. Tick <b>Current branch only</b> to leave the other branches out.</p>
+<ul>
+<li>Click a commit to open it, its files and changes, in a new tab. Hover it for the full id, the author and the date.</li>
+<li>Right-click a commit for <b>Copy Commit Hash</b>, <b>Copy Commit Permalink</b>, <b>Check Out (Detached)</b>, <b>Cherry-Pick</b> and <b>Revert</b>.</li>
+</ul>
+
+<p><b>Stashes.</b> <b>Stashes</b> in the Git panel, or <b>View &gt; Git &gt; Stashes</b>, puts changes aside so you can work on something else, and brings them back later.</p>
+<ul>
+<li>Type a message if you like and click <b>Stash</b>: the changes are put aside and the files go back to the last commit. <b>New files too</b> also stashes files git does not track yet. <b>Stash Staged</b> puts aside only the staged changes.</li>
+<li>Each stash shows its message, the branch it was made on and how long ago. Click it to see its changes in a new tab.</li>
+<li><b>Apply</b> brings the changes back and keeps the stash, <b>Pop</b> brings them back and deletes it, and <b>🗑</b>, clicked twice, deletes it.</li>
+<li><b>View &gt; Git &gt; Stash Changes</b> and <b>Pop Latest Stash</b> do the same without the panel.</li>
+</ul>
+
+<p><b>Permalinks.</b> <b>View &gt; Git &gt; Copy Permalink to Line</b> copies a link to the caret's line, or to the selected lines, on GitHub, GitLab or Bitbucket, at the current commit, so the link keeps pointing at the same text after the file changes. <b>Open Line on Remote</b> opens it in the browser instead. The link uses the remote the branch tracks, else <code>origin</code>. Self-hosted GitHub Enterprise, GitLab and Bitbucket servers work when their address names them (for example <code>gitlab.example.com</code>). NotepadEX tells you when the commit is not pushed yet, or when the file has changes that are not committed, because the lines on the remote may then differ.</p>
+<p>Both commands are in the palette as <b>Git: …</b>, and can be given shortcuts or added to the editor's context menu.</p>
 
 <h2>Branches</h2>
 <p>Click the branch name at the top of the Git panel, or use <b>View &gt; Git &gt; Switch Branch…</b>, to open the branch picker. It lists the local branches, the most recently changed first, then the remote ones. Type to filter the list, and click a branch (or press Enter) to switch to it; a remote branch is checked out as a local branch that tracks it. To create a branch, type its name and click <b>Create branch</b>: it starts from the current commit and is checked out. If you have changes that the switch would overwrite, git refuses and the panel shows why.</p>

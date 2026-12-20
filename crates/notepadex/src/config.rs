@@ -118,6 +118,13 @@ pub const VIEW: &[Setting] = &[
         get: |a| yes_no(a.find_results.main.purge).into(),
         set: |a, v| a.find_results.main.purge = is_true(v),
     },
+    // the Function List's Preferences button
+    Setting {
+        gui_config: "MISC",
+        attribute: "sortFunctionList",
+        get: |a| yes_no(a.panels.function_list.sort_by_default).into(),
+        set: |a, v| a.panels.function_list.sort_by_default = is_true(v),
+    },
     Setting {
         gui_config: "ScintillaPrimaryView",
         attribute: "Wrap",
@@ -233,6 +240,38 @@ pub const VIEW: &[Setting] = &[
                 .filter(|p| p.is_dir())
                 .collect();
         },
+    },
+    // the sizes of the plugin panels' docks and floating frames
+    // (Notepad++'s DockingManager)
+    Setting {
+        gui_config: "DockingManager",
+        attribute: "leftWidth",
+        get: |a| a.npp.docking.size_value(0),
+        set: |a, v| a.npp.docking.set_size(0, v),
+    },
+    Setting {
+        gui_config: "DockingManager",
+        attribute: "rightWidth",
+        get: |a| a.npp.docking.size_value(1),
+        set: |a, v| a.npp.docking.set_size(1, v),
+    },
+    Setting {
+        gui_config: "DockingManager",
+        attribute: "topHeight",
+        get: |a| a.npp.docking.size_value(2),
+        set: |a, v| a.npp.docking.set_size(2, v),
+    },
+    Setting {
+        gui_config: "DockingManager",
+        attribute: "bottomHeight",
+        get: |a| a.npp.docking.size_value(3),
+        set: |a, v| a.npp.docking.set_size(3, v),
+    },
+    Setting {
+        gui_config: "DockingManager",
+        attribute: "floatingWindows",
+        get: |a| a.npp.docking.floats_value(),
+        set: |a, v| a.npp.docking.set_floats(v),
     },
     // where the panels are docked, or float (crate::dock)
     Setting {

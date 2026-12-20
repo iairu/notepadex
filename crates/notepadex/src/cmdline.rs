@@ -48,6 +48,9 @@ pub struct Options {
     pub recursive: bool,
     pub loading_time: bool,
     pub quick_print: bool,
+    /// `-export=functionList`: write the Function List of the file to
+    /// `<file>.result.json`, then close.
+    pub export_function_list: bool,
     pub ghost: Option<Ghost>,
     /// `-qSpeed1` (slow) to `-qSpeed3` (fastest); 2 by default.
     pub ghost_speed: u8,
@@ -79,6 +82,7 @@ impl Options {
             "-r" => self.recursive = true,
             "-loadingTime" => self.loading_time = true,
             "-quickPrint" => self.quick_print = true,
+            "-export=functionList" => self.export_function_list = true,
             // Notepad++ replacing notepad.exe: the next argument is ignored
             "-z" => {
                 next();
@@ -385,6 +389,15 @@ pub fn startup(
             });
         }
     }
+    #[cfg(not(target_arch = "wasm32"))]
+    if o.export_function_list {
+        // the current document's list, then Notepad++ exits
+        if !opened.is_empty() {
+            let i = app.active.min(app.tabs.len().saturating_sub(1));
+            crate::function_list::export(app, i);
+        }
+        ctx.send_viewport_cmd(egui::ViewportCommand::Close);
+    }
     if o.quick_print && !opened.is_empty() {
         app.pending_commands
             .push(crate::resources::cmd::IDM_FILE_PRINTNOW);
@@ -580,6 +593,7 @@ mod tests {
             "-openSession",
             "-r",
             "-quickPrint",
+            "-export=functionList",
             "-loadingTime",
             "-qn=random",
             "-qf=q.txt",
@@ -588,6 +602,7 @@ mod tests {
         assert_eq!(o.position, Some(42));
         assert_eq!(o.full_read_only, Some(true));
         assert!(o.open_session && o.recursive && o.quick_print && o.loading_time);
+        assert!(o.export_function_list);
         assert_eq!(o.ghost, Some(Ghost::File("q.txt".into())));
         assert_eq!(rest, vec!["-L"]);
         let (o, _) = parse(&["-fullReadOnly", "-n0"]);

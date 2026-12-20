@@ -64,6 +64,22 @@ fn main() {
         writeln!(out, "];").unwrap();
     }
 
+    // the Function List's parser rules (functionList/*.xml)
+    writeln!(out, "pub const FUNCTION_LISTS: &[(&str, &str)] = &[").unwrap();
+    for f in files
+        .iter()
+        .filter(|f| ext(f, "xml") && rel(f).starts_with("functionList/"))
+    {
+        writeln!(
+            out,
+            "    ({:?}, include_str!({:?})),",
+            rel(f).trim_start_matches("functionList/"),
+            f.display().to_string()
+        )
+        .unwrap();
+    }
+    writeln!(out, "];").unwrap();
+
     let mut defs = nex_rc::Defines::new();
     for name in ["resource.h", "menuCmdID.h"] {
         defs.load(&std::fs::read_to_string(root.join(name)).unwrap());

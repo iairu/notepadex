@@ -14,7 +14,9 @@
 //!
 //! The settings are kept in `aiCompletion.json` in the settings folder
 //! (the browser's storage in the web app). Empty server and model fields
-//! use the Agent Panel's on the desktop. The web app talks to Ollama from
+//! use the Agent Panel's on the desktop. There, a hosted model of the
+//! Agent Panel (Claude, OpenAI, OpenRouter) can complete too: it gets the
+//! chat prompt, like the Ollama models that cannot fill in the middle. The web app talks to Ollama from
 //! the page, so Ollama has to allow the page's origin (`OLLAMA_ORIGINS`).
 
 mod net;
@@ -53,6 +55,9 @@ pub struct Settings {
     pub url: String,
     /// The model; empty: the Agent Panel's.
     pub model: String,
+    /// Where the model is: "ollama" (or empty), "anthropic", "openai",
+    /// "openrouter" (the desktop's hosted models).
+    pub provider: String,
     /// The pause after typing before asking, in milliseconds.
     pub delay_ms: u32,
     /// The most lines one completion offers (1: the rest of the line).
@@ -65,6 +70,7 @@ impl Default for Settings {
             enabled: false,
             url: String::new(),
             model: String::new(),
+            provider: String::new(),
             delay_ms: 400,
             max_lines: 8,
         }
@@ -83,6 +89,7 @@ impl Settings {
             enabled: v["enabled"].as_bool().unwrap_or(d.enabled),
             url: s("ollamaUrl"),
             model: s("model"),
+            provider: s("provider"),
             delay_ms: n("delayMs", d.delay_ms, 100, 3000),
             max_lines: n("maxLines", d.max_lines, 1, 40),
         }
@@ -93,6 +100,7 @@ impl Settings {
             "enabled": self.enabled,
             "ollamaUrl": self.url,
             "model": self.model,
+            "provider": self.provider,
             "delayMs": self.delay_ms,
             "maxLines": self.max_lines,
         })
@@ -186,22 +194,7 @@ pub fn request_body(model: &str, caps: Caps, around: &Around, max_lines: u32) ->
             "suffix": around.suffix,
         })
     } else {
-        let lang = if around.language.is_empty() {
-            "text".to_string()
-        } else {
-            around.language.clone()
-        };
-        let prompt = format!(
-            "File: {}\nLanguage: {lang}\n\n{}<CURSOR>{}\n\nThe text to insert at <CURSOR>:",
-            if around.file_name.is_empty() {
-                "untitled"
-            } else {
-                &around.file_name
-            },
-            around.prefix,
-            around.suffix
-        );
-        json!({ "model": model, "system": SYSTEM, "prompt": prompt })
+        json!({ "model": model, "system": SYSTEM, "prompt": chat_prompt(around) })
     };
     body["stream"] = json!(false);
     body["keep_alive"] = json!("30m");
@@ -210,6 +203,26 @@ pub fn request_body(model: &str, caps: Caps, around: &Around, max_lines: u32) ->
         body["think"] = json!(false);
     }
     body
+}
+
+/// The prompt of a model that cannot fill in the middle: the file with
+/// the caret marked (after the system prompt [`SYSTEM`]).
+pub fn chat_prompt(around: &Around) -> String {
+    let lang = if around.language.is_empty() {
+        "text".to_string()
+    } else {
+        around.language.clone()
+    };
+    format!(
+        "File: {}\nLanguage: {lang}\n\n{}<CURSOR>{}\n\nThe text to insert at <CURSOR>:",
+        if around.file_name.is_empty() {
+            "untitled"
+        } else {
+            &around.file_name
+        },
+        around.prefix,
+        around.suffix
+    )
 }
 
 /// Removes `<think>…</think>` and a markdown fence around the answer.
@@ -367,9 +380,16 @@ impl AiComplete {
 
 /// The server and model in use: the settings', else the Agent Panel's.
 fn server_and_model(app: &mut App, ctx: &egui::Context) -> (String, String) {
+    let (url, _, model) = server_provider_model(app, ctx);
+    (url, model)
+}
+
+/// The server, the provider ("" for Ollama) and the model in use.
+fn server_provider_model(app: &mut App, ctx: &egui::Context) -> (String, String, String) {
     let s = &app.ai_complete.settings;
     #[cfg_attr(target_arch = "wasm32", allow(unused_mut))]
-    let (mut url, mut model) = (normalise_url(&s.url), s.model.clone());
+    let (mut url, mut provider, mut model) =
+        (normalise_url(&s.url), s.provider.clone(), s.model.clone());
     #[cfg(not(target_arch = "wasm32"))]
     {
         if url.is_none() || model.is_empty() {
@@ -379,12 +399,23 @@ fn server_and_model(app: &mut App, ctx: &egui::Context) -> (String, String) {
             }
             if model.is_empty() {
                 model = app.agent.settings.model.clone();
+                provider = app.agent.settings.provider.id().to_string();
             }
         }
     }
     #[cfg(target_arch = "wasm32")]
-    let _ = ctx;
-    (url.unwrap_or_else(|| DEFAULT_URL.to_string()), model)
+    {
+        let _ = ctx;
+        provider.clear();
+    }
+    if provider == "ollama" {
+        provider.clear();
+    }
+    (
+        url.unwrap_or_else(|| DEFAULT_URL.to_string()),
+        provider,
+        model,
+    )
 }
 
 pub fn handles(id: i32) -> bool {
@@ -575,7 +606,7 @@ pub fn frame(app: &mut App, ctx: &egui::Context) {
         language: crate::lsp::language_of(app, i).short_name.to_string(),
         file_name: app.tabs[di].name(),
     };
-    let (url, model) = server_and_model(app, ctx);
+    let (url, provider, model) = server_provider_model(app, ctx);
     if model.is_empty() {
         tell(
             app,
@@ -584,6 +615,12 @@ pub fn frame(app: &mut App, ctx: &egui::Context) {
         );
         return;
     }
+    #[cfg(not(target_arch = "wasm32"))]
+    if !provider.is_empty() {
+        return ask_hosted(app, ctx, &provider, &model, tab_id, revision, caret, around);
+    }
+    #[cfg(target_arch = "wasm32")]
+    let _ = provider;
     let a = &mut app.ai_complete;
     let caps_key = format!("{url} {model}");
     let caps = match a.caps.get(&caps_key) {
@@ -630,6 +667,61 @@ pub fn frame(app: &mut App, ctx: &egui::Context) {
             wake.request_repaint();
         },
     );
+}
+
+/// Asks a hosted model of the Agent Panel's providers, with the chat
+/// prompt.
+#[cfg(not(target_arch = "wasm32"))]
+#[allow(clippy::too_many_arguments)]
+fn ask_hosted(
+    app: &mut App,
+    ctx: &egui::Context,
+    provider: &str,
+    model: &str,
+    tab_id: u64,
+    revision: u64,
+    caret: usize,
+    around: Around,
+) {
+    use crate::agent::providers::{self, ChatRequest, Provider};
+    let provider = Provider::from_id(provider);
+    let info = app
+        .agent
+        .models
+        .iter()
+        .find(|m| m.provider == provider && m.name == model)
+        .cloned();
+    let a = &mut app.ai_complete;
+    let req = ChatRequest {
+        provider,
+        model: model.to_string(),
+        messages: vec![
+            json!({ "role": "system", "content": SYSTEM }),
+            json!({ "role": "user", "content": chat_prompt(&around) }),
+        ],
+        think: Some(false),
+        max_tokens: (a.settings.max_lines.max(1) as u64 * 40).min(400),
+        info,
+        ..Default::default()
+    };
+    let id = a.next_id;
+    a.next_id += 1;
+    a.pending = Some(Pending {
+        id,
+        tab_id,
+        revision,
+        caret,
+        chat: true,
+        around,
+    });
+    let tx = a.tx.clone();
+    let wake = ctx.clone();
+    std::thread::spawn(move || {
+        // in the shape of Ollama's /api/generate answer
+        let r = providers::complete(req).map(|text| json!({ "response": text }).to_string());
+        let _ = tx.send(Reply::Complete(id, r));
+        wake.request_repaint();
+    });
 }
 
 /// An error: in the settings window, and once on the status bar.
@@ -714,16 +806,36 @@ fn window(app: &mut App, ctx: &egui::Context) {
     let mut open = true;
     let mut refresh = false;
     let before = app.ai_complete.settings.clone();
+    // the Agent Panel's server and model, and its hosted models:
+    // provider, provider's title, model
     #[cfg(not(target_arch = "wasm32"))]
-    let (agent_url, agent_model) = {
+    let (agent_url, agent_model, hosted) = {
         app.agent.load(ctx);
+        let hosted: Vec<(String, &'static str, String)> = app
+            .agent
+            .models
+            .iter()
+            .filter(|m| m.provider.hosted())
+            .map(|m| {
+                (
+                    m.provider.id().to_string(),
+                    m.provider.title(),
+                    m.name.clone(),
+                )
+            })
+            .collect();
         (
             app.agent.settings.base_url(),
-            app.agent.settings.model.clone(),
+            app.agent.model_label(),
+            hosted,
         )
     };
     #[cfg(target_arch = "wasm32")]
-    let (agent_url, agent_model) = (DEFAULT_URL.to_string(), String::new());
+    let (agent_url, agent_model, hosted) = (
+        DEFAULT_URL.to_string(),
+        String::new(),
+        Vec::<(String, &'static str, String)>::new(),
+    );
     let t = app.theme;
     let a = &mut app.ai_complete;
     egui::Window::new("AI Completion")
@@ -760,6 +872,11 @@ fn window(app: &mut App, ctx: &egui::Context) {
                             } else {
                                 format!("{agent_model} (Agent Panel)")
                             }
+                        } else if let Some((_, title, _)) = hosted
+                            .iter()
+                            .find(|(p, _, m)| *p == a.settings.provider && *m == a.settings.model)
+                        {
+                            format!("{} ({title})", a.settings.model)
                         } else {
                             a.settings.model.clone()
                         };
@@ -768,12 +885,19 @@ fn window(app: &mut App, ctx: &egui::Context) {
                             .width(220.0)
                             .height(320.0)
                             .show_ui(ui, |ui| {
-                                if !crate::platform::IS_WEB {
-                                    ui.selectable_value(
-                                        &mut a.settings.model,
-                                        String::new(),
-                                        "The Agent Panel's model",
-                                    );
+                                if !crate::platform::IS_WEB
+                                    && ui
+                                        .selectable_label(
+                                            a.settings.model.is_empty(),
+                                            "The Agent Panel's model",
+                                        )
+                                        .clicked()
+                                {
+                                    a.settings.model.clear();
+                                    a.settings.provider.clear();
+                                }
+                                if !hosted.is_empty() {
+                                    ui.label(RichText::new("Ollama").small().strong());
                                 }
                                 if a.models.is_empty() {
                                     ui.label(
@@ -785,8 +909,28 @@ fn window(app: &mut App, ctx: &egui::Context) {
                                         .weak(),
                                     );
                                 }
+                                let ollama = a.settings.provider.is_empty()
+                                    || a.settings.provider == "ollama";
                                 for m in a.models.clone() {
-                                    ui.selectable_value(&mut a.settings.model, m.clone(), m);
+                                    if ui
+                                        .selectable_label(ollama && a.settings.model == m, &m)
+                                        .clicked()
+                                    {
+                                        a.settings.model = m;
+                                        a.settings.provider.clear();
+                                    }
+                                }
+                                let mut group = "";
+                                for (p, title, m) in &hosted {
+                                    if *title != group {
+                                        group = title;
+                                        ui.label(RichText::new(*title).small().strong());
+                                    }
+                                    let on = a.settings.provider == *p && a.settings.model == *m;
+                                    if ui.selectable_label(on, m).clicked() {
+                                        a.settings.model = m.clone();
+                                        a.settings.provider = p.clone();
+                                    }
                                 }
                             });
                         if ui
@@ -816,7 +960,8 @@ fn window(app: &mut App, ctx: &egui::Context) {
                 RichText::new(
                     "Tab takes a completion, Ctrl+Right its next word, Esc drops it. \
                      Alt+\\ asks at once. Models that fill in the middle (qwen2.5-coder, \
-                     codestral, starcoder2, deepseek-coder) work best.",
+                     codestral, starcoder2, deepseek-coder) work best. The Agent Panel's \
+                     hosted models (Claude, OpenAI, OpenRouter) also complete, more slowly.",
                 )
                 .small()
                 .weak(),
@@ -849,7 +994,9 @@ fn window(app: &mut App, ctx: &egui::Context) {
                 t.view.ghost = None;
             }
         }
-        if app.ai_complete.settings.model != before.model {
+        if app.ai_complete.settings.model != before.model
+            || app.ai_complete.settings.provider != before.provider
+        {
             app.ai_complete.error = None;
             app.ai_complete.error_told = false;
         }
@@ -881,6 +1028,7 @@ mod tests {
             enabled: true,
             url: "localhost".into(),
             model: "qwen2.5-coder:7b".into(),
+            provider: "anthropic".into(),
             delay_ms: 250,
             max_lines: 3,
         };

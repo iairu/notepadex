@@ -62,8 +62,12 @@ pub fn extract(kind: Kind, body: Box<dyn Read + Send>, destination: &Path) -> Re
                 #[cfg(unix)]
                 if let Some(mode) = file.unix_mode() {
                     use std::os::unix::fs::PermissionsExt;
-                    let _ =
-                        std::fs::set_permissions(&target, std::fs::Permissions::from_mode(mode));
+                    // only the read/write/execute bits: never setuid, setgid
+                    // or sticky from a downloaded archive
+                    let _ = std::fs::set_permissions(
+                        &target,
+                        std::fs::Permissions::from_mode(mode & 0o777),
+                    );
                 }
             }
             Ok(())

@@ -98,6 +98,10 @@ impl std::fmt::Debug for Encryption {
     }
 }
 
+/// A line that follows edits: see [`Document::line_mark`].
+#[derive(Clone, Debug)]
+pub struct LineMark(Anchor);
+
 pub struct Document {
     buffer: Buffer,
     /// Set for a password-protected document: see [`Encryption`].
@@ -1205,6 +1209,18 @@ impl Document {
         self.bookmarks.clear();
     }
 
+    /// A mark at the start of `line` that moves with the text around it,
+    /// as bookmarks do (the debugger's breakpoints use them).
+    pub fn line_mark(&self, line: usize) -> LineMark {
+        let line = line.min(self.len_lines().saturating_sub(1));
+        LineMark(self.buffer.anchor_after(Point::new(line as u32, 0)))
+    }
+
+    /// The line a [`line_mark`](Self::line_mark) is on now.
+    pub fn line_of_mark(&self, mark: &LineMark) -> usize {
+        mark.0.summary::<Point>(self.buffer.snapshot()).row as usize
+    }
+
     /// Bookmarked lines in ascending order.
     pub fn bookmarks(&self) -> impl Iterator<Item = usize> + '_ {
         self.bookmark_lines().into_iter()
@@ -1930,6 +1946,18 @@ mod tests {
         d.end_undo_group();
         d.undo();
         assert_eq!(d.text(), "\tfoo\n\t");
+    }
+
+    #[test]
+    fn line_marks_follow_lines() {
+        let mut d = Document::from_bytes(b"a\nb\nc");
+        let m = d.line_mark(1);
+        d.replace_range(0, 0, "x\n");
+        assert_eq!(d.line_of_mark(&m), 2);
+        let start = d.line_start(2);
+        d.replace_range(start, start, "\n");
+        assert_eq!(d.line_of_mark(&m), 3);
+        assert_eq!(d.line_of_mark(&d.line_mark(99)), 4);
     }
 
     #[test]

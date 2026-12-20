@@ -42,6 +42,8 @@ pub struct FolderWatch {
     changed: Arc<AtomicBool>,
     /// The listings read, by folder, with the time each was read.
     listings: HashMap<PathBuf, (f64, Vec<Entry>)>,
+    /// The folders of servers (crate::remote), listed over SFTP.
+    pub remote: crate::remote::Listings,
 }
 
 impl std::fmt::Debug for FolderWatch {
@@ -70,6 +72,13 @@ impl FolderWatch {
         if self.roots != roots {
             self.roots = roots.to_vec();
             self.listings.clear();
+            nex_core::ssh::set_roots(
+                roots
+                    .iter()
+                    .filter(|r| nex_core::ssh::locate(r).is_some())
+                    .cloned()
+                    .collect(),
+            );
             self.start(ctx);
         }
         #[cfg(not(target_arch = "wasm32"))]
@@ -95,6 +104,7 @@ impl FolderWatch {
     /// Forgets every listing: the tree reads the folders again.
     pub fn invalidate(&mut self) {
         self.listings.clear();
+        self.remote.invalidate();
     }
 
     #[cfg(not(target_arch = "wasm32"))]
@@ -106,7 +116,16 @@ impl FolderWatch {
         }
         let (tx, rx) = std::sync::mpsc::channel();
         self.pending = Some(rx);
-        let roots = self.roots.clone();
+        // a remote folder's stand-in is not where its files change
+        let roots: Vec<PathBuf> = self
+            .roots
+            .iter()
+            .filter(|r| nex_core::ssh::locate(r).is_none())
+            .cloned()
+            .collect();
+        if roots.is_empty() {
+            return;
+        }
         let changed = self.changed.clone();
         let ctx = ctx.clone();
         std::thread::spawn(move || {
@@ -120,6 +139,9 @@ impl FolderWatch {
     /// The sub-folders and files of `dir`, read again when the disk
     /// changed (or, unwatched, every two seconds).
     pub fn list(&mut self, ctx: &egui::Context, dir: &Path) -> std::io::Result<&[Entry]> {
+        if let Some((server, path)) = nex_core::ssh::locate(dir) {
+            return self.remote.list(ctx, dir, &server, &path);
+        }
         let now = ctx.input(|i| i.time);
         let keep = if self.watching() { KEEP } else { POLL };
         let fresh = self

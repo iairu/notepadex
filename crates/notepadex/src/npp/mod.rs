@@ -92,6 +92,73 @@ pub struct NppPlugins {
     pub typed: Vec<char>,
     /// The plugins' toolbar buttons (`NPPM_ADDTOOLBARICON_FORDARKMODE`).
     pub toolbar: Vec<ToolbarButton>,
+    /// The sizes of the plugin panels' docks and frames, kept in
+    /// config.xml.
+    pub docking: PluginDocking,
+}
+
+/// The sizes the user gave the docks of plugin panels, and where their
+/// floating frames are: Notepad++'s `<GUIConfig name="DockingManager">`.
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct PluginDocking {
+    /// Width of the left and right docks, height of the top and bottom
+    /// ones, in points; `None` until the user resizes one.
+    pub sizes: [Option<f32>; 4],
+    /// Floating panels' frames by panel name: x, y, width, height in
+    /// screen pixels.
+    pub floats: std::collections::BTreeMap<String, [i32; 4]>,
+}
+
+impl PluginDocking {
+    /// The sizes the docks start at: left, right, top, bottom.
+    pub const DEFAULT: [f32; 4] = [260.0, 260.0, 180.0, 180.0];
+
+    /// A dock's size for config.xml: empty while it has its first size.
+    pub fn size_value(&self, side: usize) -> String {
+        self.sizes[side].map_or(String::new(), |v| format!("{}", v.round() as i32))
+    }
+
+    pub fn set_size(&mut self, side: usize, v: &str) {
+        self.sizes[side] = v
+            .trim()
+            .parse::<f32>()
+            .ok()
+            .filter(|v| (60.0..=900.0).contains(v));
+    }
+
+    /// The floating frames for config.xml: `name=x,y,w,h|...`.
+    pub fn floats_value(&self) -> String {
+        self.floats
+            .iter()
+            .map(|(name, r)| {
+                format!(
+                    "{}={},{},{},{}",
+                    name.replace(['|', '='], " "),
+                    r[0],
+                    r[1],
+                    r[2],
+                    r[3]
+                )
+            })
+            .collect::<Vec<_>>()
+            .join("|")
+    }
+
+    pub fn set_floats(&mut self, v: &str) {
+        self.floats.clear();
+        for item in v.split('|') {
+            let Some((name, rect)) = item.rsplit_once('=') else {
+                continue;
+            };
+            let n: Vec<i32> = rect
+                .split(',')
+                .filter_map(|x| x.trim().parse().ok())
+                .collect();
+            if let [x, y, w, h] = n[..] {
+                self.floats.insert(name.to_string(), [x, y, w, h]);
+            }
+        }
+    }
 }
 
 /// A toolbar button of a plugin: its command, tooltip and icons (light,
@@ -480,7 +547,7 @@ pub fn decor_of(
             if mask & (1 << m) == 0 {
                 continue;
             }
-            let def = extra.markers.get(&m).copied().unwrap_or_default();
+            let def = extra.markers.get(&m).cloned().unwrap_or_default();
             let alpha = def.alpha.min(255) as u8;
             match def.symbol {
                 msgs::SC_MARK_BACKGROUND => look.background = Some(colour_of(def.back, alpha)),
@@ -491,7 +558,12 @@ pub fn decor_of(
                         shape,
                         fore: colour_of(def.fore, 255),
                         back: colour_of(def.back, 255),
-                    })
+                    });
+                    look.image = def.image.as_ref().map(|img| {
+                        let key = img.key();
+                        decor.images.entry(key).or_insert_with(|| img.clone());
+                        key
+                    });
                 }
             }
         }
@@ -499,7 +571,82 @@ pub fn decor_of(
             decor.lines.insert(line, look);
         }
     }
+    let value = |get: u32| extra.values.get(&(get, 0)).copied().unwrap_or(0);
+    for (eol, map, visible, offset) in [
+        (
+            false,
+            &data.annotations,
+            value(msgs::SCI_ANNOTATIONGETVISIBLE),
+            value(msgs::SCI_ANNOTATIONGETSTYLEOFFSET),
+        ),
+        (
+            true,
+            &data.eol_annotations,
+            value(msgs::SCI_EOLANNOTATIONGETVISIBLE),
+            value(msgs::SCI_EOLANNOTATIONGETSTYLEOFFSET),
+        ),
+    ] {
+        // ANNOTATION_HIDDEN / EOLANNOTATION_HIDDEN, Scintilla's default
+        if visible <= 0 {
+            continue;
+        }
+        for (&line, a) in map {
+            if a.text.is_empty() {
+                continue;
+            }
+            let look = annotation_look(extra, a, visible as u32, offset.max(0) as u32);
+            if eol {
+                decor.eol_annotations.insert(line, look);
+            } else {
+                decor.annotations.insert(line, look);
+            }
+        }
+    }
     decor
+}
+
+/// How annotation `a` is drawn: its rows in the colours of its styles
+/// (`SCI_STYLESETFORE`/`BACK` of style + the style offset).
+fn annotation_look(
+    extra: &sci::ViewExtra,
+    a: &sci::Annotation,
+    visible: u32,
+    offset: u32,
+) -> crate::editor::AnnotationLook {
+    let colours = |style: u32| {
+        let style = style + offset;
+        let fore = extra
+            .style_colours
+            .get(&(style, false))
+            .map_or(colour_of(extra.default_fore, 255), |&c| colour_of(c, 255));
+        let back = extra
+            .style_colours
+            .get(&(style, true))
+            .map(|&c| colour_of(c, 255));
+        (fore, back)
+    };
+    let mut rows: Vec<Vec<crate::editor::AnnotationRun>> = vec![Vec::new()];
+    for (i, ch) in a.text.char_indices() {
+        if ch == '\n' {
+            rows.push(Vec::new());
+            continue;
+        }
+        if ch == '\r' {
+            continue;
+        }
+        let style = a.styles.get(i).map_or(a.style, |&s| s as u32);
+        let (fore, back) = colours(style);
+        let row = rows.last_mut().expect("a row");
+        match row.last_mut() {
+            Some(run) if run.fore == fore && run.back == back => run.text.push(ch),
+            _ => row.push(crate::editor::AnnotationRun {
+                text: ch.to_string(),
+                fore,
+                back,
+            }),
+        }
+    }
+    crate::editor::AnnotationLook { rows, visible }
 }
 
 /// Hands the editor what the plugins drew on the documents the two views
@@ -518,7 +665,7 @@ pub fn decorate(app: &mut App) {
         let mut decor = decor_of(extra, data);
         crate::debugger::decorate(app, i, &mut decor);
         let view = &mut app.tabs[i].view;
-        let empty = decor.indicators.is_empty() && decor.lines.is_empty();
+        let empty = decor.is_empty();
         let same = match &view.plugin {
             Some(old) => **old == decor,
             None => empty,
@@ -526,5 +673,31 @@ pub fn decorate(app: &mut App) {
         if !same {
             view.plugin = (!empty).then(|| std::sync::Arc::new(decor));
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn dock_sizes_for_config() {
+        let mut d = PluginDocking::default();
+        assert_eq!(d.size_value(0), "");
+        d.set_size(0, "312");
+        d.set_size(3, "5000");
+        assert_eq!(d.sizes, [Some(312.0), None, None, None]);
+        assert_eq!(d.size_value(0), "312");
+        d.floats
+            .insert("Compare=NavBar|x".into(), [10, 20, 300, 400]);
+        d.floats.insert("Explorer".into(), [-5, 0, 200, 600]);
+        let v = d.floats_value();
+        let mut back = PluginDocking::default();
+        back.set_floats(&v);
+        assert_eq!(back.floats.get("Explorer"), Some(&[-5, 0, 200, 600]));
+        assert_eq!(
+            back.floats.get("Compare NavBar x"),
+            Some(&[10, 20, 300, 400])
+        );
     }
 }

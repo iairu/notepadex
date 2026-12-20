@@ -229,24 +229,42 @@ pub fn preference_settings() -> Vec<(usize, String, String)> {
     out
 }
 
-/// The labels of [`preference_settings`] in lower case, by page: what the
-/// search field of Preferences looks through.
-fn preference_labels() -> &'static [(usize, String)] {
-    static LABELS: std::sync::OnceLock<Vec<(usize, String)>> = std::sync::OnceLock::new();
+/// [`preference_settings`] without "Preferences: Page: " in their labels,
+/// by page: what the search field of Preferences looks through.
+fn preference_labels() -> &'static [(usize, String, String)] {
+    static LABELS: std::sync::OnceLock<Vec<(usize, String, String)>> = std::sync::OnceLock::new();
     LABELS.get_or_init(|| {
         preference_settings()
             .into_iter()
-            .map(|(page, _, label)| {
-                // without "Preferences: Page: "
-                let rest = label
-                    .splitn(3, ": ")
-                    .nth(2)
-                    .unwrap_or(&label)
-                    .to_lowercase();
-                (page, rest)
+            .map(|(page, key, label)| {
+                let rest = label.splitn(3, ": ").nth(2).unwrap_or(&label).to_string();
+                (page, key, rest)
             })
             .collect()
     })
+}
+
+/// The settings of Preferences that match `query` (lower case): every
+/// word in the setting's label, its group or its page's name.
+fn preference_hits(query: &str) -> Vec<crate::prefs_window::Hit> {
+    if query.is_empty() {
+        return Vec::new();
+    }
+    preference_labels()
+        .iter()
+        .filter(|(page, _, label)| {
+            let title = crate::native_lang::title(PREFERENCE_PAGES[*page].0);
+            // the page's name alone finds the page, not each of its settings
+            !crate::prefs_window::super_matches(&title, query)
+                && crate::prefs_window::super_matches(&format!("{title} {label}"), query)
+                || crate::prefs_window::super_matches(label, query)
+        })
+        .map(|(page, key, label)| crate::prefs_window::Hit {
+            page: *page,
+            key: key.clone(),
+            label: label.clone(),
+        })
+        .collect()
 }
 
 /// Index of "Dark Mode" in [`PREFERENCE_PAGES`] (found by its title, as
@@ -550,6 +568,16 @@ impl Dialogs {
                 if let Some(i) = PREFERENCE_PAGES.iter().position(|(t, _)| *t == page) {
                     self.open_preference(i, None, 0.0);
                 }
+                continue;
+            }
+            // "search=text": that text in the search field; "reveal=ID":
+            // that setting scrolled to and flashed
+            if let Some(text) = entry.strip_prefix("search=") {
+                self.preferences.set_text("#filter", text);
+                continue;
+            }
+            if let Some(id) = entry.strip_prefix("reveal=") {
+                self.preferences.set_text("#reveal", id);
                 continue;
             }
             let Some((page, rest)) = entry.split_once('/') else {
@@ -973,17 +1001,19 @@ fn show_preferences(app: &mut App, ctx: &egui::Context) {
     let mut page_events = dialog::DialogEvents::default();
     let mut reset_to = None;
     let page_height = dialog::size_px(sub).y;
-    let filter_ready = !d.preferences.text("#filter").trim().is_empty();
-    let settings = if filter_ready {
-        preference_labels()
+    let query = crate::prefs_window::query(&d.preferences);
+    let hits = preference_hits(&query);
+    let json_hits = if crate::platform::IS_WEB {
+        Vec::new()
     } else {
-        &[]
+        crate::settings_json::search(&query)
     };
-    let matches = |i: usize, query: &str| {
-        settings
-            .iter()
-            .any(|(p, label)| *p == i && label.contains(query))
-    };
+    // the controls of this page to mark
+    let marked: Vec<&str> = hits
+        .iter()
+        .filter(|h| h.page == page)
+        .map(|h| h.key.as_str())
+        .collect();
     let titles = d
         .preferences
         .items
@@ -996,9 +1026,11 @@ fn show_preferences(app: &mut App, ctx: &egui::Context) {
         &mut d.preferences,
         &titles,
         page_height,
-        &matches,
-        |ui, origin| {
+        &hits,
+        &json_hits,
+        |ui, origin, reveal| {
             page_events = dialog::show_controls(ui, sub, origin, page_state, &visible);
+            mark_settings(ui, sub, origin, &marked, reveal, &visible);
             if title == crate::window_prefs::DARK_MODE {
                 reset_to = reset_menu(ui, sub, origin, page_state);
             }
@@ -1007,6 +1039,7 @@ fn show_preferences(app: &mut App, ctx: &egui::Context) {
     if outcome.close {
         open = false;
     }
+    let open_settings_json = outcome.open_settings_json;
     let page_state = &mut d.preference_pages[page];
     match title {
         crate::window_prefs::DARK_MODE => {
@@ -1055,6 +1088,49 @@ fn show_preferences(app: &mut App, ctx: &egui::Context) {
         crate::prefs::page_events(app, ctx, title, &page_events);
     }
     crate::file_prefs::page_event(app, title, &page_events);
+    if open_settings_json {
+        crate::settings_json::edit_global(app, ctx);
+    }
+}
+
+/// Marks the controls of the page that match the search (`marked`), and
+/// scrolls to the one revealed and flashes it.
+fn mark_settings(
+    ui: &mut egui::Ui,
+    sub: &Dialog,
+    origin: egui::Pos2,
+    marked: &[&str],
+    reveal: Option<&crate::prefs_window::Reveal>,
+    visible: &dyn Fn(&Control) -> bool,
+) {
+    let now = ui.input(|i| i.time);
+    for c in sub.controls.iter().filter(|c| visible(c)) {
+        let key = dialog::key(c);
+        let revealed = reveal.filter(|r| r.key == key);
+        if revealed.is_none() && !marked.contains(&key.as_str()) {
+            continue;
+        }
+        let mut rect = Rect::from_min_size(
+            origin + vec2((c.x as f32 * DLU_X).round(), (c.y as f32 * DLU_Y).round()),
+            vec2((c.w as f32 * DLU_X).round(), (c.h as f32 * DLU_Y).round()),
+        );
+        // a drop-down list's height in the template is its open list's
+        if c.kind == ControlKind::ComboBox {
+            rect.set_height((13.0 * DLU_Y).round());
+        }
+        let flash = match revealed {
+            Some(r) => {
+                if r.scroll {
+                    ui.scroll_to_rect(rect, Some(Align::Center));
+                }
+                let t = ((now - r.since) / crate::prefs_window::FLASH_SECS).clamp(0.0, 1.0);
+                // two pulses that fade out
+                ((1.0 - t) * (0.5 + 0.5 * (t * std::f64::consts::TAU * 2.0).cos())) as f32
+            }
+            None => 0.0,
+        };
+        crate::prefs_window::mark(ui, rect, flash);
+    }
 }
 
 /// The arrow of the Reset split button: a menu of the tones whose colours
@@ -1351,6 +1427,11 @@ fn show_message(app: &mut App, ctx: &egui::Context) {
             ui.heading(&title);
             ui.add_space(8.0);
         }
+        // screen readers: the message with the title as the box opens
+        if !native {
+            crate::a11y::dialog(ui, &title, true);
+        }
+        crate::a11y::describe_dialog(ui, &text, native);
         ui.label(&text);
         ui.add_space(12.0);
         ui.with_layout(Layout::right_to_left(Align::Center), |ui| {

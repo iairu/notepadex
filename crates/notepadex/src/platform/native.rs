@@ -211,6 +211,11 @@ impl Launch {
             }
         }
         launch.files = crate::cmdline::expand(launch.files, launch.cmdline.recursive);
+        // -export=functionList runs on its own, silently, as in Notepad++
+        if launch.cmdline.export_function_list {
+            launch.multi_inst = true;
+            launch.no_session = true;
+        }
         // the plugin test hook (crate::npp) runs on its own
         if std::env::var_os("NOTEPADEX_PLUGIN_RUN").is_some() {
             launch.multi_inst = true;
@@ -660,6 +665,178 @@ fn rtf_from_clipboard(_c: &mut arboard::Clipboard) -> Option<String> {
         return (!s.trim().is_empty()).then_some(s);
     }
     None
+}
+
+/// Puts `text` on the clipboard with its rich flavours: RTF ("Rich Text
+/// Format") and HTML (Windows' "HTML Format", `text/html` elsewhere), as
+/// NppExport's Copy RTF / HTML / all formats to clipboard do, so a word
+/// processor or a mail pastes the colours.
+pub fn copy_formats(ctx: &egui::Context, text: &str, rtf: Option<&str>, html: Option<&str>) {
+    if !copy_formats_native(text, rtf, html) {
+        ctx.copy_text(text.to_string());
+    }
+}
+
+#[cfg(windows)]
+fn copy_formats_native(text: &str, rtf: Option<&str>, html: Option<&str>) -> bool {
+    // SAFETY: the clipboard is opened, filled with memory it then owns,
+    // and closed again.
+    unsafe { win_clipboard::set(text, rtf, html) }
+}
+
+#[cfg(target_os = "macos")]
+fn copy_formats_native(text: &str, rtf: Option<&str>, html: Option<&str>) -> bool {
+    use std::io::Write;
+    if rtf.is_none() {
+        return arboard::Clipboard::new()
+            .and_then(|mut c| match html {
+                Some(h) => c.set_html(
+                    crate::bundled_plugins::html_document(h),
+                    Some(text.to_string()),
+                ),
+                None => c.set_text(text),
+            })
+            .is_ok();
+    }
+    // AppleScript sets several flavours at once from a record; the data
+    // goes as hex so nothing needs quoting
+    let hex = |b: &[u8]| b.iter().map(|x| format!("{x:02X}")).collect::<String>();
+    let mut items = vec![format!("«class utf8»:«data utf8{}»", hex(text.as_bytes()))];
+    if let Some(r) = rtf {
+        items.push(format!("«class RTF »:«data RTF {}»", hex(r.as_bytes())));
+    }
+    if let Some(h) = html {
+        let doc = crate::bundled_plugins::html_document(h);
+        items.push(format!("«class HTML»:«data HTML{}»", hex(doc.as_bytes())));
+    }
+    let script = format!("set the clipboard to {{{}}}", items.join(", "));
+    let Ok(mut child) = std::process::Command::new("osascript")
+        .arg("-")
+        .stdin(std::process::Stdio::piped())
+        .spawn()
+    else {
+        return false;
+    };
+    let wrote = child
+        .stdin
+        .take()
+        .is_some_and(|mut i| i.write_all(script.as_bytes()).is_ok());
+    wrote && child.wait().is_ok_and(|s| s.success())
+}
+
+#[cfg(all(not(windows), not(target_os = "macos")))]
+fn copy_formats_native(text: &str, rtf: Option<&str>, html: Option<&str>) -> bool {
+    // X11 and Wayland: arboard serves HTML with its text; RTF alone goes
+    // through wl-copy or xclip, which take one flavour
+    if let Some(h) = html {
+        return arboard::Clipboard::new()
+            .and_then(|mut c| {
+                c.set_html(
+                    crate::bundled_plugins::html_document(h),
+                    Some(text.to_string()),
+                )
+            })
+            .is_ok();
+    }
+    let Some(r) = rtf else {
+        return false;
+    };
+    use std::io::Write;
+    for (program, args) in [
+        ("wl-copy", &["--type", "text/rtf"][..]),
+        ("xclip", &["-selection", "clipboard", "-t", "text/rtf"][..]),
+    ] {
+        let Ok(mut child) = std::process::Command::new(program)
+            .args(args)
+            .stdin(std::process::Stdio::piped())
+            .stdout(std::process::Stdio::null())
+            .stderr(std::process::Stdio::null())
+            .spawn()
+        else {
+            continue;
+        };
+        let wrote = child
+            .stdin
+            .take()
+            .is_some_and(|mut i| i.write_all(r.as_bytes()).is_ok());
+        if wrote && child.wait().is_ok_and(|s| s.success()) {
+            return true;
+        }
+    }
+    false
+}
+
+/// The Windows clipboard, written with its API: arboard empties it for
+/// each flavour, and has no RTF.
+#[cfg(windows)]
+mod win_clipboard {
+    use windows_sys::Win32::Foundation::GlobalFree;
+    use windows_sys::Win32::System::DataExchange::{
+        CloseClipboard, EmptyClipboard, OpenClipboard, RegisterClipboardFormatW, SetClipboardData,
+    };
+    use windows_sys::Win32::System::Memory::{
+        GlobalAlloc, GlobalLock, GlobalUnlock, GMEM_MOVEABLE,
+    };
+
+    /// `CF_UNICODETEXT`.
+    const CF_UNICODETEXT: u32 = 13;
+
+    /// Hands `bytes` to the clipboard as `format`.
+    unsafe fn put(format: u32, bytes: &[u8]) -> bool {
+        let mem = GlobalAlloc(GMEM_MOVEABLE, bytes.len());
+        if mem.is_null() {
+            return false;
+        }
+        let p = GlobalLock(mem) as *mut u8;
+        if p.is_null() {
+            GlobalFree(mem);
+            return false;
+        }
+        std::ptr::copy_nonoverlapping(bytes.as_ptr(), p, bytes.len());
+        GlobalUnlock(mem);
+        if SetClipboardData(format, mem as _).is_null() {
+            // not taken: still ours
+            GlobalFree(mem);
+            return false;
+        }
+        true
+    }
+
+    fn wide(s: &str) -> Vec<u16> {
+        s.encode_utf16().chain(std::iter::once(0)).collect()
+    }
+
+    pub unsafe fn set(text: &str, rtf: Option<&str>, html: Option<&str>) -> bool {
+        // another program may hold it for a moment
+        let mut open = false;
+        for _ in 0..10 {
+            if OpenClipboard(std::ptr::null_mut()) != 0 {
+                open = true;
+                break;
+            }
+            std::thread::sleep(std::time::Duration::from_millis(10));
+        }
+        if !open {
+            return false;
+        }
+        EmptyClipboard();
+        let units: Vec<u8> = wide(text).iter().flat_map(|u| u.to_le_bytes()).collect();
+        let mut ok = put(CF_UNICODETEXT, &units);
+        if let Some(r) = rtf {
+            let format = RegisterClipboardFormatW(wide("Rich Text Format").as_ptr());
+            let mut bytes = r.as_bytes().to_vec();
+            bytes.push(0);
+            ok &= format != 0 && put(format, &bytes);
+        }
+        if let Some(h) = html {
+            let format = RegisterClipboardFormatW(wide("HTML Format").as_ptr());
+            let mut bytes = crate::bundled_plugins::cf_html(h).into_bytes();
+            bytes.push(0);
+            ok &= format != 0 && put(format, &bytes);
+        }
+        CloseClipboard();
+        ok
+    }
 }
 
 /// The clipboard's text (View > Compare with Clipboard).

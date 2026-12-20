@@ -286,6 +286,13 @@ pub fn list_files(roots: &[PathBuf]) -> Vec<FileEntry> {
         } else {
             String::new()
         };
+        // a remote folder: `find` on the server
+        if let Some((server, path)) = nex_core::ssh::locate(root) {
+            if !crate::platform::IS_WEB {
+                remote_files(&mut out, root, &server, &path, &prefix);
+            }
+            continue;
+        }
         let mut stack = vec![(root.clone(), prefix)];
         while let Some((dir, rel)) = stack.pop() {
             let Ok(entries) = std::fs::read_dir(&dir) else {
@@ -310,6 +317,44 @@ pub fn list_files(roots: &[PathBuf]) -> Vec<FileEntry> {
     }
     out.sort_by(|a, b| a.rel.cmp(&b.rel));
     out
+}
+
+/// The files of remote folder `path` on `server` (stand-in `root`), as
+/// [`list_files`] lists local ones, in one `find` on the server.
+fn remote_files(
+    out: &mut Vec<FileEntry>,
+    root: &Path,
+    server: &nex_core::ssh::Server,
+    path: &str,
+    prefix: &str,
+) {
+    let prune: Vec<String> = SKIPPED
+        .iter()
+        .map(|n| format!("-name {}", nex_core::ssh::quote(n)))
+        .collect();
+    let script = nex_core::ssh::in_dir(
+        path,
+        &format!(
+            "find . \\( -name '.?*' -o {} \\) -prune -o -type f -print | head -n {MAX_FILES}",
+            prune.join(" -o ")
+        ),
+    );
+    let Ok(listing) = nex_core::ssh::run(server, &script) else {
+        return;
+    };
+    for line in listing.lines() {
+        let Some(rel) = line.strip_prefix("./") else {
+            continue;
+        };
+        if out.len() >= MAX_FILES {
+            break;
+        }
+        let mut local = root.to_path_buf();
+        for seg in rel.split('/') {
+            local.push(nex_core::ssh::encode_segment(seg));
+        }
+        out.push(FileEntry::new(local, format!("{prefix}{rel}")));
+    }
 }
 
 #[cfg(test)]

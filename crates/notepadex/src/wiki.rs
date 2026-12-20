@@ -22,6 +22,7 @@
 //! folders, links between its open documents.
 
 use crate::app::App;
+use crate::note_meta::NoteMeta;
 use egui::{vec2, Sense, Ui};
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
@@ -29,6 +30,12 @@ use std::sync::Arc;
 
 pub const CMD_BACKLINKS: i32 = 904_600;
 pub const CMD_FOLLOW_LINK: i32 = 904_601;
+/// View > Graph View (crate::notes_graph).
+pub const CMD_GRAPH: i32 = 904_602;
+/// View > Tags (crate::notes_graph).
+pub const CMD_TAGS: i32 = 904_603;
+/// Notes: Open Local Graph: the graph of the current note's neighbours.
+pub const CMD_LOCAL_GRAPH: i32 = 904_604;
 
 pub const TITLE: &str = "Backlinks";
 
@@ -48,19 +55,39 @@ const RESCAN_SECONDS: f64 = 10.0;
 const SNIPPET_CHARS: usize = 120;
 
 pub fn handles(id: i32) -> bool {
-    id == CMD_BACKLINKS || id == CMD_FOLLOW_LINK
+    matches!(
+        id,
+        CMD_BACKLINKS | CMD_FOLLOW_LINK | CMD_GRAPH | CMD_TAGS | CMD_LOCAL_GRAPH
+    )
 }
 
 pub fn palette_entries() -> Vec<(String, i32)> {
     vec![
         (format!("View: {TITLE}"), CMD_BACKLINKS),
         ("Notes: Follow Link at Caret".to_string(), CMD_FOLLOW_LINK),
+        (
+            format!("View: {}", crate::notes_graph::GRAPH_TITLE),
+            CMD_GRAPH,
+        ),
+        ("Notes: Open Local Graph".to_string(), CMD_LOCAL_GRAPH),
+        (
+            format!("View: {}", crate::notes_graph::TAGS_TITLE),
+            CMD_TAGS,
+        ),
     ]
 }
 
 pub fn run(app: &mut App, ctx: &egui::Context, id: i32) {
     match id {
         CMD_BACKLINKS => app.panels.toggle(crate::panels::Panel::Backlinks),
+        CMD_GRAPH => app.panels.toggle(crate::panels::Panel::Graph),
+        CMD_TAGS => app.panels.toggle(crate::panels::Panel::Tags),
+        CMD_LOCAL_GRAPH => {
+            app.wiki.graph.local = true;
+            if !app.panels.is_open(crate::panels::Panel::Graph) {
+                app.panels.toggle(crate::panels::Panel::Graph);
+            }
+        }
         CMD_FOLLOW_LINK => {
             let tab = app.tab();
             let pos = tab.doc.sel.caret;
@@ -301,6 +328,8 @@ pub struct Note {
     pub path: PathBuf,
     pub rel: String,
     pub refs: Vec<Ref>,
+    /// Its tags and front matter (crate::note_meta).
+    pub meta: Arc<NoteMeta>,
 }
 
 /// The workspace's files, and the links of its notes, as on disk.
@@ -338,6 +367,7 @@ pub fn scan(roots: &[PathBuf]) -> Index {
             path: f.path.clone(),
             rel: f.rel.clone(),
             refs: r,
+            meta: Arc::new(crate::note_meta::parse(&text)),
         });
     }
     Index {
@@ -381,18 +411,34 @@ pub struct Shown {
 /// generation the panel was made from.
 type ShownFor = (u64, Vec<(u64, u64)>, usize);
 
+/// An open document's revision, links, and tags and properties.
+type TabNote = (u64, Arc<Vec<Ref>>, Arc<NoteMeta>);
+
+/// A note the vault is made from: its path, rel, links, and tags and
+/// properties.
+pub type Source = (PathBuf, String, Arc<Vec<Ref>>, Arc<NoteMeta>);
+
 #[derive(Default)]
 pub struct Wiki {
     index: Arc<Index>,
     asked_at: Option<f64>,
     #[cfg(not(target_arch = "wasm32"))]
     pending: Option<(Vec<PathBuf>, std::sync::mpsc::Receiver<Index>)>,
-    /// The links of the open documents: tab id -> (revision, links).
-    tab_refs: HashMap<u64, (u64, Arc<Vec<Ref>>)>,
+    /// The links and tags of the open documents: tab id -> (revision,
+    /// links, tags and properties).
+    tab_refs: HashMap<u64, TabNote>,
     /// What [`Shown`] was made from.
     shown_for: Option<ShownFor>,
     index_generation: usize,
     pub shown: Shown,
+    /// Every note and the links between them, for the graph and the Tags
+    /// panel, and what it was made from.
+    vault: Arc<Vault>,
+    vault_for: Option<(Vec<(u64, u64)>, usize)>,
+    /// View > Graph View.
+    pub graph: crate::notes_graph::GraphState,
+    /// View > Tags.
+    pub tags: crate::notes_graph::TagsState,
 }
 
 /// The name a document goes by in a link: its file name without a note
@@ -483,6 +529,12 @@ pub fn frame(app: &mut App, ctx: &egui::Context) {
         refresh_index(app, ctx);
         refresh_shown(app);
     }
+    if app.panels.is_open(crate::panels::Panel::Graph)
+        || app.panels.is_open(crate::panels::Panel::Tags)
+    {
+        refresh_index(app, ctx);
+        refresh_vault(app);
+    }
 }
 
 fn refresh_index(app: &mut App, ctx: &egui::Context) {
@@ -552,10 +604,16 @@ fn rescan_soon(app: &mut App) {
 
 /// The links of open tab `i`, read again when it changed.
 fn tab_refs(app: &mut App, i: usize) -> Arc<Vec<Ref>> {
+    tab_note(app, i).0
+}
+
+/// The links, tags and properties of open tab `i`, read again when it
+/// changed.
+fn tab_note(app: &mut App, i: usize) -> (Arc<Vec<Ref>>, Arc<NoteMeta>) {
     let (id, rev) = (app.tabs[i].id, app.tabs[i].doc.revision());
-    if let Some((r, refs)) = app.wiki.tab_refs.get(&id) {
+    if let Some((r, refs, meta)) = app.wiki.tab_refs.get(&id) {
         if *r == rev {
-            return refs.clone();
+            return (refs.clone(), meta.clone());
         }
     }
     let text = app.tabs[i].doc.text();
@@ -564,17 +622,163 @@ fn tab_refs(app: &mut App, i: usize) -> Arc<Vec<Ref>> {
     } else {
         Vec::new()
     });
-    app.wiki.tab_refs.insert(id, (rev, refs.clone()));
-    refs
+    let meta = Arc::new(crate::note_meta::parse(&text));
+    app.wiki
+        .tab_refs
+        .insert(id, (rev, refs.clone(), meta.clone()));
+    (refs, meta)
+}
+
+/// The key that says whether what was made from the notes is still up to
+/// date: the open notes' (tab, revision).
+fn open_notes_key(app: &App) -> Vec<(u64, u64)> {
+    (0..app.tabs.len())
+        .filter(|&i| app.tabs[i].doc.path.is_some() && app.tabs[i].view.wiki_links)
+        .map(|i| (app.tabs[i].id, app.tabs[i].doc.revision()))
+        .collect()
+}
+
+// ----- the vault: every note, for the graph and the Tags panel ----------------
+
+/// A note of the [`Vault`], or a file that a note links to.
+#[derive(Debug, Clone)]
+pub struct VaultNote {
+    pub path: PathBuf,
+    pub rel: String,
+    /// Its name in a link.
+    pub name: String,
+    pub meta: Arc<NoteMeta>,
+    /// Not a note (a picture, say): it has no links or tags of its own.
+    pub attachment: bool,
+}
+
+/// Every note of the workspace and the open documents, and the links
+/// between them.
+#[derive(Debug, Default)]
+pub struct Vault {
+    pub notes: Vec<VaultNote>,
+    /// The links between notes: (from, to), each once, none to itself.
+    pub links: Vec<(usize, usize)>,
+    /// The links to notes that do not exist yet: (from, name), each once.
+    pub missing: Vec<(usize, String)>,
+    /// Counts up when the vault is made again.
+    pub generation: u64,
+}
+
+impl Vault {
+    pub fn find(&self, path: &Path) -> Option<usize> {
+        self.notes.iter().position(|n| n.path == path)
+    }
+}
+
+/// Makes the vault from the notes and their links.
+pub fn build_vault(sources: Vec<Source>, resolver: &Resolver, generation: u64) -> Vault {
+    let mut notes: Vec<VaultNote> = sources
+        .iter()
+        .map(|(path, rel, _, meta)| VaultNote {
+            path: path.clone(),
+            rel: rel.clone(),
+            name: note_name(path),
+            meta: meta.clone(),
+            attachment: false,
+        })
+        .collect();
+    let mut by_path: HashMap<PathBuf, usize> = notes
+        .iter()
+        .enumerate()
+        .map(|(i, n)| (n.path.clone(), i))
+        .collect();
+    let mut links = Vec::new();
+    let mut missing: Vec<(usize, String)> = Vec::new();
+    let mut seen = std::collections::HashSet::new();
+    for (from, (path, _, refs, _)) in sources.iter().enumerate() {
+        for r in refs.iter() {
+            match resolver.resolve(&r.target, Some(path)) {
+                Some(t) => {
+                    let to = match by_path.get(&t.path) {
+                        Some(&i) => i,
+                        None => {
+                            let i = notes.len();
+                            notes.push(VaultNote {
+                                path: t.path.clone(),
+                                rel: t.rel.clone(),
+                                name: note_name(&t.path),
+                                meta: Arc::new(NoteMeta::default()),
+                                attachment: !is_note_path(&t.path),
+                            });
+                            by_path.insert(t.path.clone(), i);
+                            i
+                        }
+                    };
+                    if to != from && seen.insert((from, to)) {
+                        links.push((from, to));
+                    }
+                }
+                None => {
+                    let name = r.target.trim().to_string();
+                    if !missing
+                        .iter()
+                        .any(|(f, n)| *f == from && n.eq_ignore_ascii_case(&name))
+                    {
+                        missing.push((from, name));
+                    }
+                }
+            }
+        }
+    }
+    Vault {
+        notes,
+        links,
+        missing,
+        generation,
+    }
+}
+
+/// The vault as it is now.
+pub fn vault(app: &App) -> Arc<Vault> {
+    app.wiki.vault.clone()
+}
+
+fn refresh_vault(app: &mut App) {
+    let key = (open_notes_key(app), app.wiki.index_generation);
+    if app.wiki.vault_for.as_ref() == Some(&key) {
+        return;
+    }
+    let ids: Vec<u64> = app.tabs.iter().map(|t| t.id).collect();
+    app.wiki.tab_refs.retain(|id, _| ids.contains(id));
+    let resolver = resolver(app);
+    let mut sources = Vec::new();
+    for i in 0..app.tabs.len() {
+        if !app.tabs[i].view.wiki_links {
+            continue;
+        }
+        if let Some(p) = app.tabs[i].doc.path.clone() {
+            let (r, m) = tab_note(app, i);
+            let rel = rel_of(app, &p);
+            sources.push((p, rel, r, m));
+        }
+    }
+    let index = app.wiki.index.clone();
+    for n in &index.notes {
+        if !sources.iter().any(|(p, _, _, _)| *p == n.path) {
+            sources.push((
+                n.path.clone(),
+                n.rel.clone(),
+                Arc::new(n.refs.clone()),
+                n.meta.clone(),
+            ));
+        }
+    }
+    sources.sort_by_key(|s| s.1.to_lowercase());
+    let generation = app.wiki.vault.generation + 1;
+    app.wiki.vault = Arc::new(build_vault(sources, &resolver, generation));
+    app.wiki.vault_for = Some(key);
 }
 
 fn refresh_shown(app: &mut App) {
     let index = app.active.min(app.tabs.len() - 1);
     // the open notes and their revisions: a change makes the panel again
-    let open: Vec<(u64, u64)> = (0..app.tabs.len())
-        .filter(|&i| app.tabs[i].doc.path.is_some() && app.tabs[i].view.wiki_links)
-        .map(|i| (app.tabs[i].id, app.tabs[i].doc.revision()))
-        .collect();
+    let open = open_notes_key(app);
     let key = (app.tabs[index].id, open, app.wiki.index_generation);
     if app.wiki.shown_for.as_ref() == Some(&key) {
         return;
@@ -684,7 +888,7 @@ pub fn follow(app: &mut App, ctx: &egui::Context, name: &str, heading: Option<&s
 }
 
 /// Activates the tab of `path`, or opens it. False when it could not be.
-fn open(app: &mut App, path: &Path) -> bool {
+pub(crate) fn open(app: &mut App, path: &Path) -> bool {
     if let Some(i) = app
         .tabs
         .iter()
@@ -803,7 +1007,7 @@ fn go_to_heading(app: &mut App, heading: &str) {
     }
 }
 
-fn go_to_line(app: &mut App, line: usize, col: usize) {
+pub(crate) fn go_to_line(app: &mut App, line: usize, col: usize) {
     let tab = app.tab();
     let line = line.min(tab.doc.len_lines().saturating_sub(1));
     let start = tab.doc.line_start(line);
