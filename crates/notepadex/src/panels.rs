@@ -121,9 +121,12 @@ pub struct Panels {
     pub dock: crate::dock::Docking,
     /// Root folders of Folder as Workspace.
     pub folders: Vec<PathBuf>,
-    /// Function List: the filter text.
+    /// Function List: Notepad++'s parsers and the tree.
+    pub function_list: crate::function_list::ListState,
+    /// Function List of a language without parser: the filter text.
     filter: String,
-    /// Function List: sorted by name instead of by position.
+    /// Function List of a language without parser: sorted by name
+    /// instead of by position.
     sorted: bool,
     /// Folder as Workspace: the file operation asking its question.
     pub fs_edit: Option<crate::folder_ops::Edit>,
@@ -743,9 +746,10 @@ impl App {
         }
     }
 
-    fn function_list_ui(&mut self, ui: &mut Ui) {
+    /// The Function List of a language Notepad++ has no parser for:
+    /// NotepadEX's outline (syntax tree, language server or patterns).
+    pub(crate) fn function_list_outline_ui(&mut self, ui: &mut Ui, index: usize) {
         let t = self.theme;
-        let index = self.active.min(self.tabs.len() - 1);
         let caret_line = {
             let doc = &self.tabs[index].doc;
             doc.line_of(doc.sel.caret)

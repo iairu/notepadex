@@ -130,14 +130,9 @@ impl Translator {
     }
 
     fn starts(&self, i: usize, s: &str) -> bool {
-        let mut j = i;
-        for c in s.chars() {
-            if self.at(j) != Some(c) {
-                return false;
-            }
-            j += 1;
-        }
-        true
+        s.chars()
+            .enumerate()
+            .all(|(k, c)| self.at(i + k) == Some(c))
     }
 
     /// The index after the token at `i`: an escape, a set, a comment of
@@ -590,7 +585,14 @@ impl Translator {
     }
 
     /// `(?(cond)yes|no)`.
-    fn condition(&mut self, i: usize, close: usize, x: &mut bool, ctx: Ctx, out: &mut String) -> usize {
+    fn condition(
+        &mut self,
+        i: usize,
+        close: usize,
+        x: &mut bool,
+        ctx: Ctx,
+        out: &mut String,
+    ) -> usize {
         let after = (close + 1).min(self.p.len());
         let c_open = i + 2;
         let c_close = self.close_of(c_open, *x).min(close);
@@ -759,7 +761,12 @@ fn invert_zones(zones: &[(usize, usize)], begin: usize, end: usize) -> Vec<(usiz
 
 /// The text found by `exprs`, each one searched inside the match of the
 /// one before (`parseSubLevel`), and where.
-fn sub_level(text: &str, begin: usize, end: usize, exprs: &[Option<Regex>]) -> (String, Option<usize>) {
+fn sub_level(
+    text: &str,
+    begin: usize,
+    end: usize,
+    exprs: &[Option<Regex>],
+) -> (String, Option<usize>) {
     if begin >= end {
         return (String::new(), None);
     }
@@ -803,8 +810,9 @@ enum Kind {
 
 /// The `<parser>` of a rule file.
 pub struct Parser {
+    /// The `id` of the `<parser>` (`cplusplus_syntax`).
+    #[cfg_attr(not(test), allow(dead_code))]
     pub id: String,
-    pub display_name: String,
     comment: Option<Regex>,
     kind: Kind,
 }
@@ -893,10 +901,6 @@ impl Parser {
         if id.is_empty() {
             return None;
         }
-        let display_name = match attr(p, "displayName") {
-            "" => id,
-            d => d,
-        };
         let comment = compile(attr(p, "commentExpr"));
         let class_range = child(p, "classRange");
         let function = child(p, "function");
@@ -930,7 +934,6 @@ impl Parser {
         };
         Some(Parser {
             id: id.to_string(),
-            display_name: display_name.to_string(),
             comment,
             kind,
         })
@@ -1033,8 +1036,8 @@ fn function_parse(
             }
         }
         if found.pos.is_some() || found.class_pos.is_some() {
-            let outside = comments
-                .is_none_or(|z| !in_zones(found.pos, z) && !in_zones(found.class_pos, z));
+            let outside =
+                comments.is_none_or(|z| !in_zones(found.pos, z) && !in_zones(found.class_pos, z));
             if outside {
                 out.push(found);
             }
@@ -1102,10 +1105,8 @@ fn class_parse(
     };
     while let Some((s, mut e)) = search(main, text, begin, end) {
         let (class_name, _) = sub_level(text, s, e, &c.class_names);
-        if let Some((both, open)) = &c.symbols {
-            if let Some(both) = both {
-                e = body_close(both, open.as_ref(), text, e, comments);
-            }
+        if let Some((Some(both), open)) = &c.symbols {
+            e = body_close(both, open.as_ref(), text, e, comments);
         }
         if e > end {
             break;
@@ -1123,11 +1124,14 @@ fn class_parse(
 
 // ---- which parser ---------------------------------------------------------------
 
+/// `overrideMap.xml`: rule files by language number, and by UDL name.
+type OverrideMap = (HashMap<u32, String>, Vec<(String, String)>);
+
 /// The parsers of the languages, read once (`FunctionParsersManager`).
 #[derive(Default)]
 pub struct Parsers {
     /// `overrideMap.xml`: rule files by language number and by UDL name.
-    map: Option<(HashMap<u32, String>, Vec<(String, String)>)>,
+    map: Option<OverrideMap>,
     loaded: HashMap<String, Option<Rc<Parser>>>,
     /// Where the user's rules are, for tests.
     dir: Option<PathBuf>,
@@ -1151,7 +1155,7 @@ fn read_rule(_dir: &Path, _name: &str) -> Option<String> {
     None
 }
 
-fn parse_override_map(xml: &str) -> Option<(HashMap<u32, String>, Vec<(String, String)>)> {
+fn parse_override_map(xml: &str) -> Option<OverrideMap> {
     let doc = roxmltree::Document::parse(xml).ok()?;
     let npp = child(doc.root(), "NotepadPlus")?;
     let fl = child(npp, "functionList")?;
@@ -1163,7 +1167,10 @@ fn parse_override_map(xml: &str) -> Option<(HashMap<u32, String>, Vec<(String, S
             if id.is_empty() {
                 continue;
             }
-            match a.attribute("langID").and_then(|v| v.trim().parse::<i64>().ok()) {
+            match a
+                .attribute("langID")
+                .and_then(|v| v.trim().parse::<i64>().ok())
+            {
                 Some(n) if n >= 0 => {
                     langs.insert(n as u32, id.to_string());
                 }
@@ -1181,6 +1188,7 @@ fn parse_override_map(xml: &str) -> Option<(HashMap<u32, String>, Vec<(String, S
 
 impl Parsers {
     /// Rules from `dir` first (instead of the settings folder).
+    #[cfg(test)]
     pub fn with_dir(dir: PathBuf) -> Parsers {
         Parsers {
             dir: Some(dir),
@@ -1198,7 +1206,7 @@ impl Parsers {
         read_rule(&self.user_dir(), name).or_else(|| builtin(name).map(str::to_string))
     }
 
-    fn map(&mut self) -> &(HashMap<u32, String>, Vec<(String, String)>) {
+    fn map(&mut self) -> &OverrideMap {
         if self.map.is_none() {
             let map = self
                 .rule_text("overrideMap.xml")
@@ -1261,6 +1269,7 @@ impl Parsers {
 /// The Function List of a document, as `-export=functionList` writes it
 /// (`FunctionListPanel::serialize`): the root (the file name), the classes
 /// with their functions, and the functions outside classes.
+#[cfg_attr(target_arch = "wasm32", allow(dead_code))]
 pub fn to_json(file_name: &str, found: &[Found]) -> String {
     let mut nodes: Vec<(String, Vec<String>)> = Vec::new();
     let mut leaves = Vec::new();
@@ -1287,6 +1296,571 @@ pub fn to_json(file_name: &str, found: &[Found]) -> String {
     }
     j.insert("root".into(), serde_json::json!(file_name));
     serde_json::Value::Object(j).to_string()
+}
+
+// ---- the panel ----------------------------------------------------------------
+
+/// An entry of the tree: a function, under its class when it has one.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Entry {
+    pub name: String,
+    pub class: String,
+    /// Where it is (chars), when its name was found.
+    pub pos: Option<usize>,
+    /// Its line.
+    pub line: Option<usize>,
+}
+
+/// What the panel shows for a document, as `reload` made it.
+struct Shown {
+    tab: u64,
+    language: &'static str,
+    /// The root: the file name.
+    root: String,
+    /// `None` when the language has no parser.
+    entries: Option<Vec<Entry>>,
+}
+
+/// The state of the tree of one file, kept while other files are shown
+/// (`TreeParams`): the search text, the sort, the classes expanded.
+#[derive(Debug, Default, Clone)]
+struct FileView {
+    filter: String,
+    sorted: bool,
+    root_collapsed: bool,
+    expanded: std::collections::HashSet<String>,
+    selected: Option<Row>,
+}
+
+/// A row of the tree.
+#[derive(Debug, Clone, PartialEq, Eq)]
+enum Row {
+    Root,
+    Class(String),
+    /// An entry, by its index in `Shown::entries`.
+    Leaf(usize),
+}
+
+/// The Function List panel (`FunctionListPanel`).
+#[derive(Default)]
+pub struct ListState {
+    parsers: Parsers,
+    shown: Option<Shown>,
+    files: HashMap<u64, FileView>,
+    /// The revision of the active document when it was last seen saved.
+    saved: Option<(u64, u64)>,
+    /// The caret line the selection was last put on.
+    marked: Option<(u64, usize)>,
+    /// The pass the panel was last drawn in: shown again, it reloads.
+    drawn_pass: u64,
+    reload: bool,
+    icons: HashMap<&'static str, egui::TextureHandle>,
+    /// Preferences > "Sort functions (A to Z) by default"
+    /// (`<GUIConfig name="MISC" sortFunctionList>`).
+    pub sort_by_default: bool,
+}
+
+impl std::fmt::Debug for ListState {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("ListState")
+            .field("sort_by_default", &self.sort_by_default)
+            .finish_non_exhaustive()
+    }
+}
+
+const ICON_ROOT: &str = "panels/treeview/project_file.ico";
+const ICON_NODE: &str = "panels/treeview/funcList_node.ico";
+const ICON_LEAF: &str = "panels/treeview/funcList_leaf.ico";
+const ICON_SORT: &str = "panels/toolbar/funclstSort.ico";
+const ICON_RELOAD: &str = "panels/toolbar/funclstReload.ico";
+const ICON_PREFS: &str = "panels/toolbar/funclstPreferences.ico";
+
+/// The entries of a document by its language's parser; `None` when the
+/// language has none.
+pub fn entries(app: &mut crate::app::App, index: usize) -> Option<Vec<Entry>> {
+    let language = crate::lsp::language_of(app, index);
+    let parser = app.panels.function_list.parsers.parser(language)?;
+    let doc = &app.tabs[index].doc;
+    let text = doc.text();
+    let found = parser.parse(&text);
+    // byte offsets of the text to chars, in one pass
+    let mut wanted: Vec<usize> = found.iter().filter_map(|f| f.pos).collect();
+    wanted.sort_unstable();
+    wanted.dedup();
+    let mut chars = HashMap::new();
+    let mut ch = 0usize;
+    let mut it = text.char_indices().peekable();
+    for w in wanted {
+        while it.next_if(|&(b, _)| b < w).is_some() {
+            ch += 1;
+        }
+        chars.insert(w, ch);
+    }
+    Some(
+        found
+            .into_iter()
+            .map(|f| {
+                let pos = f.pos.and_then(|p| chars.get(&p).copied());
+                Entry {
+                    name: f.name,
+                    class: f.class,
+                    line: pos.map(|p| doc.line_of(p.min(doc.len_chars()))),
+                    pos,
+                }
+            })
+            .collect(),
+    )
+}
+
+/// `-export=functionList`: the list of document `index`, written next to
+/// its file as `<file>.result.json` (`FunctionListPanel::serialize`).
+#[cfg(not(target_arch = "wasm32"))]
+pub fn export(app: &mut crate::app::App, index: usize) -> Option<PathBuf> {
+    let path = app.tabs.get(index)?.doc.path.clone()?;
+    if !path.is_file() {
+        return None;
+    }
+    let language = crate::lsp::language_of(app, index);
+    let found = app
+        .panels
+        .function_list
+        .parsers
+        .parser(language)
+        .map(|p| p.parse(&app.tabs[index].doc.text()))
+        .unwrap_or_default();
+    let name = path.file_name()?.to_string_lossy().to_string();
+    let mut out = path.clone().into_os_string();
+    out.push(".result.json");
+    let out = PathBuf::from(out);
+    std::fs::write(&out, to_json(&name, &found)).ok()?;
+    Some(out)
+}
+
+/// The rows shown, in order, with their depth.
+fn rows(shown: &Shown, view: &FileView) -> Vec<(Row, usize)> {
+    let Some(entries) = &shown.entries else {
+        return Vec::new();
+    };
+    let mut out = vec![(Row::Root, 0)];
+    if view.root_collapsed {
+        return out;
+    }
+    let key = |r: &Row| -> String {
+        match r {
+            Row::Root => String::new(),
+            Row::Class(c) => c.to_lowercase(),
+            Row::Leaf(i) => entries[*i].name.to_lowercase(),
+        }
+    };
+    if !view.filter.is_empty() {
+        // the search view: the matching functions, without their classes
+        let needle = view.filter.to_uppercase();
+        let mut leaves: Vec<usize> = (0..entries.len())
+            .filter(|&i| entries[i].name.to_uppercase().contains(&needle))
+            .collect();
+        if view.sorted {
+            leaves.sort_by_key(|&i| key(&Row::Leaf(i)));
+        } else {
+            leaves.sort_by_key(|&i| entries[i].pos.unwrap_or(usize::MAX));
+        }
+        out.extend(leaves.into_iter().map(|i| (Row::Leaf(i), 1)));
+        return out;
+    }
+    // the classes, where their first function is, and the functions
+    let mut top: Vec<(Row, usize)> = Vec::new();
+    let mut classes: Vec<(String, Vec<usize>)> = Vec::new();
+    for (i, e) in entries.iter().enumerate() {
+        let pos = e.pos.unwrap_or(usize::MAX);
+        if e.class.is_empty() {
+            top.push((Row::Leaf(i), pos));
+        } else if let Some(c) = classes.iter_mut().find(|c| c.0 == e.class) {
+            c.1.push(i);
+        } else {
+            top.push((Row::Class(e.class.clone()), pos));
+            classes.push((e.class.clone(), vec![i]));
+        }
+    }
+    if view.sorted {
+        top.sort_by_key(|(r, _)| key(r));
+    } else {
+        top.sort_by_key(|(_, p)| *p);
+    }
+    for (row, _) in top {
+        if let Row::Class(c) = &row {
+            let mut leaves = classes.iter().find(|x| &x.0 == c).unwrap().1.clone();
+            if view.sorted {
+                leaves.sort_by_key(|&i| key(&Row::Leaf(i)));
+            } else {
+                leaves.sort_by_key(|&i| entries[i].pos.unwrap_or(usize::MAX));
+            }
+            let open = view.expanded.contains(c);
+            out.push((row.clone(), 1));
+            if open {
+                out.extend(leaves.into_iter().map(|i| (Row::Leaf(i), 2)));
+            }
+        } else {
+            out.push((row, 1));
+        }
+    }
+    out
+}
+
+/// The entry the caret is in: the last one that starts on or above its
+/// line (`findMarkEntry`).
+fn marked_entry(entries: &[Entry], line: usize) -> Option<usize> {
+    let mut best: Option<(usize, usize)> = None;
+    for (i, e) in entries.iter().enumerate() {
+        if let Some(l) = e.line.filter(|l| *l <= line) {
+            if best.is_none_or(|(bl, _)| l > bl) {
+                best = Some((l, i));
+            }
+        }
+    }
+    best.map(|(_, i)| i)
+}
+
+impl crate::app::App {
+    /// Reads the document's functions again (`FunctionListPanel::reload`).
+    fn function_list_reload(&mut self, index: usize) {
+        let tab = self.tabs[index].id;
+        let language = crate::lsp::language_of(self, index).name;
+        let root = self.tabs[index].name();
+        let entries = entries(self, index);
+        let fl = &mut self.panels.function_list;
+        let first = !fl.files.contains_key(&tab);
+        let sort = fl.sort_by_default;
+        let view = fl.files.entry(tab).or_default();
+        if first {
+            view.sorted = sort;
+        }
+        fl.shown = Some(Shown {
+            tab,
+            language,
+            root,
+            entries,
+        });
+        fl.marked = None;
+    }
+
+    pub(crate) fn function_list_ui(&mut self, ui: &mut egui::Ui) {
+        use egui::{vec2, Color32, Sense};
+        let t = self.theme;
+        let index = self.active.min(self.tabs.len() - 1);
+        let tab = self.tabs[index].id;
+        let language = crate::lsp::language_of(self, index).name;
+        // reload when the document, its language or its file changes, when
+        // it is saved, and when the panel is shown again
+        let pass = ui.ctx().cumulative_pass_nr();
+        let (dirty, revision) = {
+            let d = &self.tabs[index].doc;
+            (d.is_dirty(), d.revision())
+        };
+        let fl = &mut self.panels.function_list;
+        let mut reload = std::mem::take(&mut fl.reload)
+            || fl.drawn_pass + 1 < pass
+            || fl
+                .shown
+                .as_ref()
+                .is_none_or(|s| s.tab != tab || s.language != language);
+        if !dirty && fl.saved != Some((tab, revision)) {
+            // a save (or a document seen saved for the first time)
+            if fl.saved.is_some_and(|(t, _)| t == tab) {
+                reload = true;
+            }
+            fl.saved = Some((tab, revision));
+        }
+        fl.drawn_pass = pass;
+        if reload {
+            self.function_list_reload(index);
+        }
+        // a language without parser: NotepadEX's own outline
+        if self
+            .panels
+            .function_list
+            .shown
+            .as_ref()
+            .is_some_and(|s| s.entries.is_none())
+        {
+            self.function_list_outline_ui(ui, index);
+            return;
+        }
+        self.function_list_icons(ui.ctx());
+        let dark = t.is_dark();
+        let fl = &mut self.panels.function_list;
+        let icon = |fl: &ListState, name: &str| -> Option<egui::TextureId> {
+            let set = if dark { "dark" } else { "standard" };
+            fl.icons
+                .get(format!("icons/{set}/{name}").as_str())
+                .map(|h| h.id())
+        };
+        // the caret's function is selected, its class expanded
+        let caret_line = {
+            let doc = &self.tabs[index].doc;
+            doc.line_of(doc.sel.caret)
+        };
+        if fl.marked != Some((tab, caret_line)) {
+            fl.marked = Some((tab, caret_line));
+            if let Some(entries) = fl.shown.as_ref().and_then(|s| s.entries.as_ref()) {
+                let view = fl.files.entry(tab).or_default();
+                match marked_entry(entries, caret_line) {
+                    Some(i) => {
+                        if !entries[i].class.is_empty() && view.filter.is_empty() {
+                            view.expanded.insert(entries[i].class.clone());
+                        }
+                        view.selected = Some(Row::Leaf(i));
+                    }
+                    None => view.selected = Some(Row::Root),
+                }
+            }
+        }
+        // the toolbar: search, Sort, Reload, Preferences
+        let mut toggle_sort = false;
+        let mut do_reload = false;
+        let mut toggle_default = false;
+        let no_match = {
+            let view = fl.files.entry(tab).or_default();
+            let shown = fl.shown.as_ref().unwrap();
+            !view.filter.is_empty() && rows(shown, view).len() <= 1
+        };
+        let sort_tip = crate::native_lang::panel("FunctionList/SortTip", "Sort");
+        let reload_tip = crate::native_lang::panel("FunctionList/ReloadTip", "Reload");
+        let prefs_tip = crate::native_lang::panel("FunctionList/PreferencesTip", "Preferences");
+        let initial_sort = crate::native_lang::panel(
+            "FunctionList/PreferencesInitialSort",
+            "Sort functions (A to Z) by default",
+        );
+        let (sort_icon, reload_icon, prefs_icon) = (
+            icon(fl, ICON_SORT),
+            icon(fl, ICON_RELOAD),
+            icon(fl, ICON_PREFS),
+        );
+        let sort_by_default = fl.sort_by_default;
+        ui.horizontal(|ui| {
+            let view = fl.files.entry(tab).or_default();
+            let mut edit = egui::TextEdit::singleline(&mut view.filter)
+                .desired_width(100.0)
+                .id_salt("funclist-search");
+            if no_match {
+                // Notepad++ makes the field red when nothing matches
+                edit = edit
+                    .background_color(Color32::from_rgb(255, 102, 102))
+                    .text_color(Color32::WHITE);
+            }
+            let r = ui.add(edit);
+            if r.has_focus() && ui.input(|i| i.key_pressed(egui::Key::Escape)) {
+                view.filter.clear();
+            }
+            let tool = |ui: &mut egui::Ui, tex: Option<egui::TextureId>, on: bool, alt: &str| {
+                let b = match tex {
+                    Some(id) => egui::Button::image(egui::Image::new((id, vec2(16.0, 16.0)))),
+                    None => egui::Button::new(alt),
+                };
+                ui.add(b.selected(on).frame_when_inactive(on))
+            };
+            if tool(ui, sort_icon, view.sorted, "A↓")
+                .on_hover_text(sort_tip.as_ref())
+                .clicked()
+            {
+                toggle_sort = true;
+            }
+            if tool(ui, reload_icon, false, "⟳")
+                .on_hover_text(reload_tip.as_ref())
+                .clicked()
+            {
+                do_reload = true;
+            }
+            let prefs = tool(ui, prefs_icon, false, "⚙").on_hover_text(prefs_tip.as_ref());
+            egui::Popup::menu(&prefs).show(|ui| {
+                let mut on = sort_by_default;
+                if ui.checkbox(&mut on, initial_sort.as_ref()).clicked() {
+                    toggle_default = true;
+                    ui.close();
+                }
+            });
+        });
+        if toggle_default {
+            fl.sort_by_default = !fl.sort_by_default;
+        }
+        if toggle_sort {
+            let view = fl.files.entry(tab).or_default();
+            view.sorted = !view.sorted;
+        }
+        if do_reload {
+            fl.reload = true;
+        }
+        ui.add_space(4.0);
+        // the tree
+        let shown = fl.shown.as_ref().unwrap();
+        let view = fl.files.entry(tab).or_default().clone();
+        let list = rows(shown, &view);
+        let entries = shown.entries.clone().unwrap_or_default();
+        let root_name = shown.root.clone();
+        let (root_icon, node_icon, leaf_icon) = (
+            icon(fl, ICON_ROOT),
+            icon(fl, ICON_NODE),
+            icon(fl, ICON_LEAF),
+        );
+        let row_h = (ui.text_style_height(&egui::TextStyle::Body) + 4.0).max(18.0);
+        let mut select = None;
+        let mut toggle = None;
+        let mut open = None;
+        egui::ScrollArea::both()
+            .id_salt("funclist")
+            .auto_shrink([false, false])
+            .show(ui, |ui| {
+                for (row, depth) in &list {
+                    let (label, tex, expandable, expanded) = match row {
+                        Row::Root => (root_name.clone(), root_icon, true, !view.root_collapsed),
+                        Row::Class(c) => (c.clone(), node_icon, true, view.expanded.contains(c)),
+                        Row::Leaf(i) => (entries[*i].name.clone(), leaf_icon, false, false),
+                    };
+                    let galley = ui.painter().layout_no_wrap(
+                        label,
+                        egui::TextStyle::Body.resolve(ui.style()),
+                        t.text,
+                    );
+                    let indent = *depth as f32 * 16.0;
+                    let width =
+                        (indent + 16.0 + 20.0 + galley.size().x + 8.0).max(ui.available_width());
+                    let (rect, resp) = ui.allocate_exact_size(vec2(width, row_h), Sense::click());
+                    let selected = view.selected.as_ref() == Some(row);
+                    if selected {
+                        let sel = egui::Rect::from_min_max(
+                            egui::pos2(rect.left() + indent + 16.0, rect.top()),
+                            egui::pos2(
+                                rect.left() + indent + 36.0 + galley.size().x + 4.0,
+                                rect.bottom(),
+                            ),
+                        );
+                        ui.painter().rect_filled(sel, 0.0, t.selection);
+                    } else if resp.hovered() {
+                        ui.painter().rect_filled(rect, 0.0, t.hot_bg);
+                    }
+                    let left = rect.left() + indent;
+                    let arrow =
+                        egui::Rect::from_min_size(egui::pos2(left, rect.top()), vec2(16.0, row_h));
+                    if expandable {
+                        let c = arrow.center();
+                        let pts = if expanded {
+                            vec![
+                                c + vec2(-4.0, -2.0),
+                                c + vec2(4.0, -2.0),
+                                c + vec2(0.0, 3.0),
+                            ]
+                        } else {
+                            vec![
+                                c + vec2(-2.0, -4.0),
+                                c + vec2(3.0, 0.0),
+                                c + vec2(-2.0, 4.0),
+                            ]
+                        };
+                        ui.painter().add(egui::Shape::convex_polygon(
+                            pts,
+                            t.dim_text,
+                            egui::Stroke::NONE,
+                        ));
+                    }
+                    if let Some(id) = tex {
+                        let r = egui::Rect::from_min_size(
+                            egui::pos2(left + 18.0, rect.center().y - 8.0),
+                            vec2(16.0, 16.0),
+                        );
+                        ui.painter().image(
+                            id,
+                            r,
+                            egui::Rect::from_min_max(egui::pos2(0.0, 0.0), egui::pos2(1.0, 1.0)),
+                            Color32::WHITE,
+                        );
+                    }
+                    ui.painter().galley(
+                        egui::pos2(left + 38.0, rect.center().y - galley.size().y / 2.0),
+                        galley,
+                        t.text,
+                    );
+                    let on_arrow = resp
+                        .interact_pointer_pos()
+                        .is_some_and(|p| arrow.contains(p));
+                    if resp.clicked() {
+                        select = Some(row.clone());
+                        if expandable && on_arrow {
+                            toggle = Some(row.clone());
+                        }
+                    }
+                    if resp.double_clicked() {
+                        match row {
+                            Row::Leaf(i) => open = entries[*i].pos,
+                            _ if !on_arrow => toggle = Some(row.clone()),
+                            _ => {}
+                        }
+                    }
+                    if let Row::Leaf(i) = row {
+                        if let Some(l) = entries[*i].line {
+                            resp.on_hover_text(format!("Line {}", l + 1));
+                        }
+                    }
+                }
+            });
+        // Enter on the selected row, as Notepad++'s tree takes it
+        let enter = ui.ui_contains_pointer()
+            && ui.memory(|m| m.focused().is_none())
+            && ui.input(|i| i.key_pressed(egui::Key::Enter));
+        let fl = &mut self.panels.function_list;
+        let view = fl.files.entry(tab).or_default();
+        if let Some(r) = select {
+            view.selected = Some(r);
+        }
+        if enter {
+            match view.selected.clone() {
+                Some(Row::Leaf(i)) => open = entries.get(i).and_then(|e| e.pos),
+                Some(r) => toggle = Some(r),
+                None => {}
+            }
+        }
+        match toggle {
+            Some(Row::Root) => view.root_collapsed = !view.root_collapsed,
+            Some(Row::Class(c)) if !view.expanded.remove(&c) => {
+                view.expanded.insert(c);
+            }
+            _ => {}
+        }
+        if let Some(pos) = open {
+            // to the function, its line in the middle of the editor
+            let tab = &mut self.tabs[index];
+            let pos = pos.min(tab.doc.len_chars());
+            tab.doc.set_caret(pos, false);
+            let line = tab.doc.line_of(pos);
+            let (a, b) = tab.view.visible_lines;
+            tab.view.scroll_to_line = Some(line.saturating_sub(b.saturating_sub(a) / 2));
+            tab.view.reveal_caret = true;
+            tab.view.desired_col = None;
+            tab.view.focus = true;
+        }
+    }
+
+    fn function_list_icons(&mut self, ctx: &egui::Context) {
+        let fl = &mut self.panels.function_list;
+        if !fl.icons.is_empty() {
+            return;
+        }
+        for set in ["standard", "dark"] {
+            for name in [
+                ICON_ROOT,
+                ICON_NODE,
+                ICON_LEAF,
+                ICON_SORT,
+                ICON_RELOAD,
+                ICON_PREFS,
+            ] {
+                let path: &'static str = Box::leak(format!("icons/{set}/{name}").into_boxed_str());
+                if let Some(img) = crate::app::load_icon_sized(path, 32) {
+                    fl.icons.insert(
+                        path,
+                        ctx.load_texture(path, img, egui::TextureOptions::LINEAR),
+                    );
+                }
+            }
+        }
+    }
 }
 
 #[cfg(test)]
@@ -1331,7 +1905,10 @@ mod tests {
             let check_class = |c: &ClassRule| {
                 check("classRange mainExpr", &c.main);
                 c.class_names.iter().for_each(|r| check("className", r));
-                c.methods.names.iter().for_each(|r| check("funcNameExpr", r));
+                c.methods
+                    .names
+                    .iter()
+                    .for_each(|r| check("funcNameExpr", r));
                 check("classRange function", &c.methods.main);
                 if let Some((both, open)) = &c.symbols {
                     check("symbols", both);
@@ -1358,10 +1935,16 @@ mod tests {
         assert_eq!(boost_to_fancy("(?x) a # b [\n c"), "(?x) a \n c");
         assert_eq!(boost_to_fancy(r"(?(?=a)ab|c)"), r"(?:(?=a)ab|(?!a)c)");
         assert_eq!(boost_to_fancy(r"(?'n'a)\k'n'"), r"(?<n>a)\k<n>");
-        assert_eq!(boost_to_fancy(r"(a(?1)?b)"), r"(a(?:a(?:a(?:a(?:a[^\s\S]?b)?b)?b)?b)?b)");
+        assert_eq!(
+            boost_to_fancy(r"(a(?1)?b)"),
+            r"(a(?:a(?:a(?:a(?:a[^\s\S]?b)?b)?b)?b)?b)"
+        );
         assert_eq!(boost_to_fancy(r"(?'s'x)(?&s)"), r"(?<s>x)(?:x)");
         let re = compile(r"(?x)\{- (?> [^{-] | \{(?!-) | -(?!\}) | (?R) )* -\}").unwrap();
-        assert_eq!(re.find("a {- x {- y -} z -} b").unwrap().unwrap().as_str(), "{- x {- y -} z -}");
+        assert_eq!(
+            re.find("a {- x {- y -} z -} b").unwrap().unwrap().as_str(),
+            "{- x {- y -} z -}"
+        );
     }
 
     #[test]
@@ -1392,7 +1975,10 @@ mod tests {
     #[test]
     fn c_functions() {
         let text = "/* int no(void) { } */\nint main(int argc, char **argv)\n{\n  if (x) {\n  }\n  return foo(1);\n}\n\nstatic void helper(void) {\n}\n// void gone() {}\n";
-        assert_eq!(names("c.xml", text), pairs(&[("", "main"), ("", "helper")]));
+        assert_eq!(
+            names("c.xml", text),
+            pairs(&[("", "main(int argc, char **argv)"), ("", "helper(void)")])
+        );
     }
 
     #[test]
@@ -1415,8 +2001,14 @@ mod tests {
         let text = "def top(a):\n    pass\n\nclass Shape(object):\n    def area(self):\n        return 0\n\n    def name(self):\n        pass\n\ndef last():\n    pass\n";
         let found = names("python.xml", text);
         assert!(found.contains(&("".into(), "top(a)".into())), "{found:?}");
-        assert!(found.contains(&("Shape".into(), "area(self)".into())), "{found:?}");
-        assert!(found.contains(&("Shape".into(), "name(self)".into())), "{found:?}");
+        assert!(
+            found.contains(&("Shape".into(), "area(self)".into())),
+            "{found:?}"
+        );
+        assert!(
+            found.contains(&("Shape".into(), "name(self)".into())),
+            "{found:?}"
+        );
         assert!(found.contains(&("".into(), "last()".into())), "{found:?}");
     }
 
@@ -1474,7 +2066,11 @@ mod tests {
             .unwrap();
         let parser = p.parser(c).unwrap();
         assert_eq!(parser.id, "mine");
-        let found: Vec<_> = parser.parse("@one\n@two\nx").into_iter().map(|f| f.name).collect();
+        let found: Vec<_> = parser
+            .parse("@one\n@two\nx")
+            .into_iter()
+            .map(|f| f.name)
+            .collect();
         assert_eq!(found, ["@one", "@two"]);
         let _ = std::fs::remove_dir_all(dir);
     }
@@ -1532,11 +2128,19 @@ mod tests {
             let expected = expected.trim_end().replace(r"\r\n", r"\n");
             checked += 1;
             if got != expected {
-                failed.push(format!("{}:\n  expected {expected}\n  got      {got}", dir.display()));
+                failed.push(format!(
+                    "{}:\n  expected {expected}\n  got      {got}",
+                    dir.display()
+                ));
             }
         }
         assert!(checked >= 40, "{checked} tests found");
-        assert!(failed.is_empty(), "{} of {checked} differ:\n{}", failed.len(), failed.join("\n"));
+        assert!(
+            failed.is_empty(),
+            "{} of {checked} differ:\n{}",
+            failed.len(),
+            failed.join("\n")
+        );
     }
 
     #[test]
@@ -1553,4 +2157,3 @@ mod tests {
         );
     }
 }
-

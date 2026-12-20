@@ -358,6 +358,8 @@ pub struct NativeLang {
     commands: HashMap<i32, String>,
     /// Dialogs by tag path (`Preference/Global`).
     dialogs: HashMap<String, DialogLang>,
+    /// The texts of the docked panels (`FunctionList/SortTip`).
+    panels: HashMap<String, String>,
 }
 
 #[derive(Debug, Default)]
@@ -465,6 +467,19 @@ impl NativeLang {
         }
         if let Some(d) = child(root, "Dialog") {
             dialogs(d, "", &mut lang.dialogs);
+        }
+        for panel in root
+            .descendants()
+            .filter(|n| n.has_tag_name("FunctionList"))
+        {
+            for c in panel.children().filter(|c| c.is_element()) {
+                if let Some(name) = c.attribute("name").filter(|n| !n.is_empty()) {
+                    lang.panels.insert(
+                        format!("FunctionList/{}", c.tag_name().name()),
+                        rebrand_text(name),
+                    );
+                }
+            }
         }
         Some(lang)
     }
@@ -716,6 +731,14 @@ pub fn combo(dlg_name: &str, id: i32, items: Vec<String>) -> Vec<String> {
     match current().and_then(|l| l.combo(dlg_name, id).cloned()) {
         Some(t) if t.len() == items.len() => t,
         _ => items,
+    }
+}
+
+/// A text of a docked panel, by its tag (`FunctionList/SortTip`).
+pub fn panel<'a>(path: &str, english: &'a str) -> Cow<'a, str> {
+    match current().and_then(|l| l.panels.get(path).cloned()) {
+        Some(t) => Cow::Owned(t),
+        None => Cow::Borrowed(english),
     }
 }
 

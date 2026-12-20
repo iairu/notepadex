@@ -483,7 +483,7 @@ fn load_tab_icons(ctx: &egui::Context, px: u32) -> HashMap<&'static str, Texture
 }
 
 /// Picks the entry of a multi-size `.ico` closest to `size`.
-fn load_icon_sized(path: &str, size: u32) -> Option<egui::ColorImage> {
+pub(crate) fn load_icon_sized(path: &str, size: u32) -> Option<egui::ColorImage> {
     let bytes = resources::icon_bytes(path)?;
     // ICONDIR: reserved, type, count; then 16-byte entries.
     let count = u16::from_le_bytes([*bytes.get(4)?, *bytes.get(5)?]) as usize;
