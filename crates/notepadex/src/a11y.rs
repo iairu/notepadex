@@ -222,10 +222,12 @@ pub fn live_region(ctx: &Context) {
     });
 }
 
-#[allow(clippy::too_many_arguments)]
 /// A text a screen reader can read but not change, as the terminal's
 /// screen: `role` is the field's (a terminal), `lines` the rows on screen
 /// from the top, laid out from `origin` in `font`.
+// the terminal is not in the web app
+#[cfg_attr(target_arch = "wasm32", allow(dead_code))]
+#[allow(clippy::too_many_arguments)]
 pub fn read_only_text(
     ui: &egui::Ui,
     resp: &Response,
