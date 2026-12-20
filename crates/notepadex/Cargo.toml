@@ -79,7 +79,7 @@ ureq = { version = "2.12", features = ["native-certs"] }
 anthropic = { version = "0.3", default-features = false, features = ["rustls"] }
 tokio = { version = "1", features = ["rt"] }
 # Plugins Admin: the zips of Notepad++ plugins.
-zip = { version = "2", default-features = false, features = ["deflate"] }
+zip = { version = "9.0.5", default-features = false, features = ["deflate"] }
 # The icon in the system tray (Preferences > MISC., -systemtray). On Linux
 # a StatusNotifierItem over D-Bus (ksni), so no GTK is needed.
 tray-icon = { version = "0.28", default-features = false, features = ["ksni"] }
