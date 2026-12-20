@@ -57,6 +57,16 @@ struct StepSel {
     after: Selection,
 }
 
+/// A file whose text is not what is written to disk, such as a Jupyter
+/// notebook (`.ipynb`), shown as its cells' code but saved as JSON. Set
+/// on [`Document::format`]; [`Document::file_bytes`] writes what it makes.
+pub trait FileFormat: Send + Sync {
+    /// The bytes of the file for the document as it is now.
+    fn to_file(&self, doc: &Document) -> io::Result<Vec<u8>>;
+    /// For the owner of the format to find its own type again.
+    fn as_any(&self) -> &dyn std::any::Any;
+}
+
 /// The password of a password-protected document (an age file), see
 /// [`Document::set_password`]. The text is encrypted with it whenever the
 /// document is written, so its plain text never reaches the disk.
@@ -109,6 +119,8 @@ pub struct Document {
     /// The file's line breaks are lone CRs, held as LFs in the buffer.
     cr_breaks: bool,
     pub path: Option<PathBuf>,
+    /// How the text is written to the file, when not as plain text.
+    pub format: Option<std::sync::Arc<dyn FileFormat>>,
     pub encoding: Encoding,
     pub eol: Eol,
     pub sel: Selection,
@@ -242,6 +254,7 @@ impl Document {
             group: None,
             revision: 0,
             encryption: None,
+            format: None,
             bookmarks: Vec::new(),
             marks: Vec::new(),
             changes: Vec::new(),
@@ -325,7 +338,10 @@ impl Document {
     /// What goes into the document's file: [`Document::to_bytes`], or for a
     /// password-protected document those bytes encrypted as an age file.
     pub fn file_bytes(&self) -> io::Result<Vec<u8>> {
-        let plain = self.to_bytes();
+        let plain = match &self.format {
+            Some(f) => f.to_file(self)?,
+            None => self.to_bytes(),
+        };
         match &self.encryption {
             Some(e) => Ok(crate::age::encrypt(&plain, &e.password, e.armor)?),
             None => Ok(plain),
