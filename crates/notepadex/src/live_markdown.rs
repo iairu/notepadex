@@ -7,11 +7,13 @@
 //! larger and bold without their `#`, bold, italic, strikethrough and code
 //! without their markers, links as their text, bullets, task boxes (a
 //! click ticks them), quotes with a bar, rules as lines, and fenced code
-//! on a band. Turning it off shows the plain source again.
+//! on a band. Turning it off shows the plain source again. Pictures show
+//! on rows under their lines (live_images).
 
 use egui::text::{CCursor, LayoutJob, TextFormat};
 use egui::{pos2, vec2, Color32, FontId, Painter, Rect, Stroke};
 use nex_core::Document;
+use std::collections::BTreeMap;
 use std::sync::Arc;
 
 pub const CMD_LIVE_MARKDOWN: i32 = 904_800;
@@ -73,9 +75,18 @@ pub fn prepare(app: &mut crate::app::App, index: usize, doc_index: usize) {
                 view.live_md = Some(LiveView {
                     blocks,
                     hits: Default::default(),
+                    base: String::new(),
+                    pics: Default::default(),
+                    image_rows: Default::default(),
+                    pasted: Vec::new(),
                 })
             }
         }
+    }
+    // a picture's path is relative to the note's folder
+    let base = crate::md_images::base_uri(app.tabs[doc_index].doc.path.as_deref());
+    if let Some(l) = app.tabs[index].view.live_md.as_mut() {
+        l.base = base;
     }
 }
 
@@ -85,6 +96,15 @@ pub struct LiveView {
     pub blocks: Arc<Blocks>,
     /// The rendered lines drawn last frame, where a click lands.
     pub hits: Arc<Vec<Hit>>,
+    /// What a picture's relative path is relative to
+    /// (crate::md_images::base_uri).
+    pub base: String,
+    /// The pictures under their lines, placed this frame (live_images).
+    pub pics: Arc<BTreeMap<usize, crate::live_images::LinePics>>,
+    /// The rows the pictures take under each line that has some.
+    pub image_rows: BTreeMap<usize, usize>,
+    /// Pictures pasted into the note, to be saved next to it.
+    pub pasted: Vec<Arc<egui::ColorImage>>,
 }
 
 impl std::fmt::Debug for LiveView {
@@ -118,15 +138,31 @@ pub enum Kind {
 pub struct Blocks {
     pub revision: u64,
     kinds: Vec<Kind>,
+    /// The lines that name pictures, and the pictures.
+    images: Vec<(usize, Vec<String>)>,
 }
 
 impl Blocks {
     pub fn scan(doc: &Document) -> Self {
         let lines: Vec<String> = (0..doc.len_lines()).map(|l| doc.line_text(l)).collect();
+        let kinds = kinds_of(&lines);
+        let images = lines
+            .iter()
+            .enumerate()
+            .filter(|(l, _)| matches!(kinds[*l], Kind::Text | Kind::TableRow | Kind::TableHeader))
+            .map(|(l, text)| (l, crate::live_images::images_of(text)))
+            .filter(|(_, pics)| !pics.is_empty())
+            .collect();
         Blocks {
             revision: doc.revision(),
-            kinds: kinds_of(&lines),
+            kinds,
+            images,
         }
+    }
+
+    /// The lines that name pictures, and the pictures each names.
+    pub fn images(&self) -> &[(usize, Vec<String>)] {
+        &self.images
     }
 
     pub fn kind(&self, line: usize) -> Kind {

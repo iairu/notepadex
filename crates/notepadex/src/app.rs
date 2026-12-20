@@ -202,6 +202,8 @@ pub struct App {
     /// Tools > Integrations: the requests on their way (none in the web app).
     #[cfg_attr(target_arch = "wasm32", allow(dead_code))]
     pub integrations: crate::integrations::Integrations,
+    /// Tools > Integrations > Web Clipper: the browser extension's receiver.
+    pub clipper: crate::clipper::Clipper,
     /// Git: the margin marks, the branch and the Git Panel (crate::git).
     pub git: crate::git::Git,
     /// View > Terminal (crate::terminal).
@@ -259,6 +261,8 @@ pub struct App {
     pub compares: std::collections::HashMap<u64, crate::compare::Compare>,
     /// The image viewer (crate::image_view).
     pub images: crate::image_view::Images,
+    /// Canvas boards, `.canvas` files (crate::canvas).
+    pub canvas: crate::canvas::Boards,
     /// The PDF viewer (crate::pdf_view).
     pub pdfs: crate::pdf_view::Pdfs,
     /// File > Local History (crate::local_history).
@@ -289,6 +293,11 @@ pub struct App {
     /// Vim mode (Preferences > Keymap): the engine and the tab it is on.
     pub vim: crate::vim::Vim,
     pub vim_tab: Option<u64>,
+    /// Helix mode (Preferences > Keymap): the engine and the tab it is on.
+    pub helix: crate::helix::Helix,
+    pub helix_tab: Option<u64>,
+    /// The Emacs keymap's Ctrl+X chords and the which-key popup.
+    pub chords: crate::keymap::Chords,
     pub macros: crate::macros::Macros,
     pub panels: crate::panels::Panels,
     /// View > Synchronize Vertical / Horizontal Scrolling.
@@ -336,6 +345,9 @@ pub struct App {
     pub windows: crate::multiwindow::Windows,
     /// Language menu choices and the language servers.
     pub lsp: crate::lsp::Lsp,
+    /// The Python environment of each Python project.
+    #[cfg(not(target_arch = "wasm32"))]
+    pub python_env: crate::python_env::PythonEnvs,
     /// Syntax highlighting (tree-sitter).
     pub syntax: crate::syntax::Syntax,
     tab_drag: Option<TabDrag>,
@@ -654,6 +666,12 @@ pub fn palette_extras() -> Vec<crate::palette::Entry> {
         action: Action::Command(crate::csv_view::CMD_TABLE_VIEW),
     });
     for (label, id) in crate::md_table::palette_entries() {
+        out.push(Entry {
+            label,
+            action: Action::Command(id),
+        });
+    }
+    for (label, id) in crate::canvas::palette_entries() {
         out.push(Entry {
             label,
             action: Action::Command(id),
@@ -1066,8 +1084,12 @@ impl App {
             nav: Default::default(),
             vim: crate::vim::Vim::new(),
             vim_tab: None,
+            helix: crate::helix::Helix::new(),
+            helix_tab: None,
+            chords: Default::default(),
             compares: Default::default(),
             images: Default::default(),
+            canvas: Default::default(),
             pdfs: Default::default(),
             tasks: Default::default(),
             finder: Default::default(),
@@ -1100,6 +1122,7 @@ impl App {
             prefs_state: Default::default(),
             mcp: Default::default(),
             integrations: Default::default(),
+            clipper: Default::default(),
             git: Default::default(),
             terminal: Default::default(),
             agent: Default::default(),
@@ -1117,6 +1140,8 @@ impl App {
             session: crate::session::Local::new(crate::session::new_id()),
             windows,
             lsp: Default::default(),
+            #[cfg(not(target_arch = "wasm32"))]
+            python_env: Default::default(),
             syntax: Default::default(),
             tab_drag: None,
             tab_rects: Vec::new(),
@@ -1850,6 +1875,19 @@ impl App {
                         *clicked = Some(*id);
                     }
                     if *id == cmd::IDM_FILE_NEW {
+                        // beyond Notepad++: a board in the JSON Canvas format
+                        let nc = crate::canvas::CMD_NEW_CANVAS;
+                        let mut button = egui::Button::new(crate::canvas::NEW_CANVAS_TITLE);
+                        if let Some(s) = self.shortcut_text.get(&nc) {
+                            button = button.shortcut_text(s.as_str());
+                        }
+                        if ui
+                            .add(button)
+                            .on_hover_text("A freeform board of cards, notes and links (.canvas)")
+                            .clicked()
+                        {
+                            *clicked = Some(nc);
+                        }
                         // beyond Notepad++: templates, daily notes, scratchpad
                         crate::notes::file_menu(self, ui, clicked, &|id| {
                             self.shortcut_text.get(&id).cloned()
@@ -2442,6 +2480,7 @@ impl App {
             crate::live_markdown::CMD_LIVE_MARKDOWN => crate::live_markdown::checked(self),
             id if crate::compare::handles(id) => crate::compare::checked(self, id),
             id if crate::image_view::handles(id) => crate::image_view::checked(self, id),
+            id if crate::canvas::handles(id) => crate::canvas::checked(self, id),
             id if crate::pdf_view::handles(id) => crate::pdf_view::checked(self, id),
             id if crate::formatters::handles(id) => crate::formatters::checked(self, id),
             id if crate::local_history::handles(id) => crate::local_history::checked(self, id),
@@ -2982,8 +3021,11 @@ impl App {
             Some(branch) => format!("{}    {branch}", crate::lsp::status_text(self)),
             None => crate::lsp::status_text(self),
         };
+        // a Python file: its environment, a click away from the picker
+        #[cfg(not(target_arch = "wasm32"))]
+        let python = crate::python_env::status_text(self);
         let tab_width = crate::lang_prefs::active_tab_width(self);
-        let vim_status = crate::vim::status_text(self);
+        let vim_status = crate::vim::status_text(self).or_else(|| crate::helix::status_text(self));
         let overtype = self.tab().view.overtype;
         let column = self.tab().view.rect.is_some();
         let doc = &self.tab().doc;
@@ -3124,6 +3166,34 @@ impl App {
                         self.theme.text,
                     );
                 }
+                #[cfg(not(target_arch = "wasm32"))]
+                if let Some(text) = python {
+                    let galley = ui.painter().layout_no_wrap(
+                        text.clone(),
+                        FontId::proportional(12.0),
+                        self.theme.text,
+                    );
+                    let width = galley.size().x + 12.0;
+                    let (rect, resp) = ui.allocate_exact_size(vec2(width, 18.0), Sense::click());
+                    crate::a11y::button(&resp, &text);
+                    if resp.hovered() {
+                        ui.painter().rect_filled(rect, 2.0, self.theme.hot_bg);
+                    }
+                    ui.painter().vline(
+                        rect.left(),
+                        rect.y_range(),
+                        Stroke::new(1.0, self.theme.line),
+                    );
+                    ui.painter().galley(
+                        pos2(rect.left() + 6.0, rect.center().y - galley.size().y / 2.0),
+                        galley,
+                        self.theme.text,
+                    );
+                    let resp = resp.on_hover_text("Select Python Environment");
+                    egui::Popup::menu(&resp).show(|ui| {
+                        crate::python_env::picker(self, ui);
+                    });
+                }
                 let rest = ui.available_rect_before_wrap();
                 let first = message.unwrap_or_else(|| language.clone());
                 crate::a11y::label(ui, egui::Id::unique("status-field-first"), rest, &first);
@@ -3254,8 +3324,11 @@ impl App {
         crate::explorer::take_keys(self, &ctx);
         // the terminal keeps the keys for its shell
         if !modal_open && !self.palette.open && !crate::terminal::has_focus(&ctx) {
-            // Vim mode takes the keys it uses before the shortcuts do
+            // Vim or Helix mode takes the keys it uses before the
+            // shortcuts do, then the Emacs keymap's Ctrl+X chords
             crate::vim::frame(self, &ctx, &mut commands);
+            crate::helix::frame(self, &ctx, &mut commands);
+            crate::keymap::chord_frame(self, &ctx, &mut commands);
             // keys given to Scintilla commands in the Shortcut Mapper
             let keys = &self.scintilla_keys;
             let taken = &self.shortcuts;
@@ -3273,6 +3346,7 @@ impl App {
             // PDF viewers zoom themselves.
             let viewer = !self.tabs.is_empty()
                 && (crate::pdf_view::active(self)
+                    || crate::canvas::active(self)
                     || crate::image_view::shows(
                         self,
                         crate::views::document_index(self, self.active.min(self.tabs.len() - 1)),
@@ -3348,6 +3422,7 @@ impl App {
         crate::mcp::frame(self, &ctx);
         crate::agent::frame(self, &ctx);
         crate::integrations::frame(self, &ctx);
+        crate::clipper::frame(self, &ctx);
         crate::git::frame(self, &ctx);
         crate::file_watch::frame(self, &ctx);
         crate::switcher::frame(self, &ctx);
@@ -3727,6 +3802,11 @@ impl App {
             crate::image_view::show(self, ui, shown_doc);
             return;
         }
+        // a .canvas file: the board
+        if crate::canvas::shows(self, shown_doc) {
+            crate::canvas::show(self, ui, shown_doc);
+            return;
+        }
         // a PDF file: the PDF viewer
         if crate::pdf_view::shows(self, shown_doc) {
             crate::pdf_view::show(self, ui, shown_doc);
@@ -3924,6 +4004,7 @@ impl App {
         crate::breadcrumbs::frame(self);
         crate::compare::frame(self);
         crate::image_view::frame(self);
+        crate::canvas::frame(self);
         crate::pdf_view::frame(self);
         crate::tasks::frame(self, &ctx);
         crate::file_finder::frame(self, &ctx);
@@ -3935,7 +4016,10 @@ impl App {
         crate::cmdline::frame(self, &ctx);
         crate::local_history::show(self, &ctx);
         crate::wiki::frame(self, &ctx);
+        crate::live_images::frame(self, &ctx);
         crate::encryption::show(self, &ctx);
+        #[cfg(not(target_arch = "wasm32"))]
+        crate::python_env::frame(self, &ctx);
         crate::lsp::frame(self, &ctx);
         crate::edit_ops::frame(self, &ctx);
         crate::file_ops::show(self, &ctx);
@@ -3947,6 +4031,7 @@ impl App {
         crate::debugger::frame(self, &ctx);
         crate::navigation::frame(self, &ctx);
         self.pump_close_queue(&ctx);
+        crate::which_key::show(self, &ctx);
         self.palette_ui(&ctx, bar);
         if !self.sync_decorations(&ctx) {
             self.window_edges(&ctx);

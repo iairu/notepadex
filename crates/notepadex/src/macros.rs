@@ -51,6 +51,7 @@ fn recordable(id: i32) -> bool {
             | crate::resources::IDM_TOOL_INTEG_GIST
             | crate::resources::IDM_TOOL_INTEG_WEBHOOK
             | crate::resources::IDM_TOOL_INTEG_SETTINGS
+            | crate::resources::IDM_TOOL_INTEG_CLIPPER
     ) && !(ID_MACRO..ID_MACRO_LIMIT).contains(&id)
         && id < crate::app::CMD_ACTIVATE_TAB
 }

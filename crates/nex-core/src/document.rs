@@ -541,7 +541,8 @@ impl Document {
         self.to_external(self.buffer.text())
     }
 
-    fn char_at(&self, pos: usize) -> char {
+    /// The character at char index `pos` ('\0' past the end).
+    pub fn char_at(&self, pos: usize) -> char {
         let c = self
             .rope()
             .chars_at(self.char_to_offset(pos))

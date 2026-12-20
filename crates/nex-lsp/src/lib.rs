@@ -16,6 +16,7 @@ pub mod features;
 pub mod install;
 mod manager;
 pub mod position;
+pub mod python;
 mod rpc;
 pub mod servers;
 mod uri;

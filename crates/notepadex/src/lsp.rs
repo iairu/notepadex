@@ -491,10 +491,12 @@ pub(crate) fn from_lsp(doc: &Document, p: Position) -> usize {
 #[cfg(not(target_arch = "wasm32"))]
 pub(crate) fn native<'a>(app: &'a mut App, ctx: &egui::Context) -> &'a mut Native {
     let servers = extension_servers(app);
+    let python = app.python_env.applied.clone();
     app.lsp.native.get_or_insert_with(|| {
         let config_path = config_dir().map(|d| d.join("lsp.json"));
         let (mut config, _) = load_config(config_path.as_ref());
         merge_extension_servers(&mut config, &servers);
+        config.python = python.clone();
         let ctx = ctx.clone();
         let mut features = crate::lsp_features::State::default();
         features.options = crate::lsp_features::Options::from_config(&config);
@@ -605,10 +607,12 @@ fn native_frame(app: &mut App, ctx: &egui::Context) {
     }
     // extensions enabled or disabled since: servers start over
     let servers = extension_servers(app);
+    let python = app.python_env.applied.clone();
     let n = native(app, ctx);
     if n.extension_servers != servers {
         let (mut config, _) = load_config(n.config_path.as_ref());
         merge_extension_servers(&mut config, &servers);
+        config.python = python;
         n.manager.send(Command::SetConfig(config));
         n.extension_servers = servers;
     }
@@ -641,6 +645,7 @@ fn sync_documents(app: &mut App, ctx: &egui::Context) {
         })
         .collect();
     let mut reload_config = false;
+    let python = app.python_env.applied.clone();
     native(app, ctx);
     let n = app.lsp.native.as_mut().expect("started");
     // closed tabs
@@ -709,11 +714,30 @@ fn sync_documents(app: &mut App, ctx: &egui::Context) {
     if reload_config {
         let (mut config, error) = load_config(n.config_path.as_ref());
         merge_extension_servers(&mut config, &n.extension_servers);
+        config.python = python;
         n.features.options = crate::lsp_features::Options::from_config(&config);
         n.manager.send(Command::SetConfig(config));
         if let Some(e) = error {
             app.notify(ctx, e);
         }
+    }
+}
+
+/// Starts the servers again with the Python environments now chosen
+/// (`crate::python_env`); nothing when none runs yet.
+#[cfg(not(target_arch = "wasm32"))]
+pub(crate) fn reload_config(app: &mut App, ctx: &egui::Context) {
+    let python = app.python_env.applied.clone();
+    let Some(n) = app.lsp.native.as_mut() else {
+        return;
+    };
+    let (mut config, error) = load_config(n.config_path.as_ref());
+    merge_extension_servers(&mut config, &n.extension_servers);
+    config.python = python;
+    n.features.options = crate::lsp_features::Options::from_config(&config);
+    n.manager.send(Command::SetConfig(config));
+    if let Some(e) = error {
+        app.notify(ctx, e);
     }
 }
 

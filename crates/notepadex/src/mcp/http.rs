@@ -125,7 +125,7 @@ pub fn read_request(reader: &mut impl BufRead) -> std::io::Result<Option<Request
 }
 
 /// Whether a Host or Origin names this computer.
-fn local(host_or_origin: &str) -> bool {
+pub(crate) fn local(host_or_origin: &str) -> bool {
     let rest = host_or_origin
         .strip_prefix("http://")
         .or_else(|| host_or_origin.strip_prefix("https://"))
