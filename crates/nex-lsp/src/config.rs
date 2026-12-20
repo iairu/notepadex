@@ -82,6 +82,9 @@ pub struct Config {
     pub options: HashMap<String, bool>,
     /// Starts the servers of zedex extensions.
     pub launcher: Option<Launcher>,
+    /// The Python environment chosen for each project folder: Python
+    /// servers started there get it (see [`crate::python::apply`]).
+    pub python: Vec<(PathBuf, crate::python::PythonEnv)>,
 }
 
 /// A server ready to start for one language.
