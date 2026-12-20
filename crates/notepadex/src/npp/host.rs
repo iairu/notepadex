@@ -811,9 +811,10 @@ unsafe fn nppm_inner(app: &mut App, msg: u32, w: WPARAM, l: LPARAM) -> LRESULT {
             let Some(data) = (l as *const DockData).as_ref() else {
                 return FALSE;
             };
+            let floats = app.npp.docking.floats.clone();
             if let Some(h) = app.npp.host.as_mut() {
                 if !h.panels.iter().any(|p| p.client == data.client) {
-                    h.add_panel(data);
+                    h.add_panel(data, &floats);
                 }
             }
             TRUE
