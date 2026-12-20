@@ -972,7 +972,10 @@ pub fn menu(
             if *id == ID_MANAGE {
                 ui.scroll_menu_button("Change Current Language", |ui| {
                     // the on/off switch beside the languages it applies to
-                    if ui.button(check(state.auto, "Spell Check Enabled")).clicked() {
+                    if ui
+                        .button(check(state.auto, "Spell Check Enabled"))
+                        .clicked()
+                    {
                         *clicked = Some(ID_AUTO);
                     }
                     ui.separator();
