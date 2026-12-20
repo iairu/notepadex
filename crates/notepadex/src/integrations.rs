@@ -238,8 +238,11 @@ fn sync_states(app: &mut App) {
     let mcp_text = if cfg!(target_arch = "wasm32") {
         crate::native_lang::ui("Claude (MCP server): part of the desktop app.").into_owned()
     } else if mcp.enabled {
-        crate::native_lang::ui("Claude (MCP server): on, at {}")
-            .replacen("{}", &crate::mcp::url(mcp.port), 1)
+        crate::native_lang::ui("Claude (MCP server): on, at {}").replacen(
+            "{}",
+            &crate::mcp::url(mcp.port),
+            1,
+        )
     } else {
         crate::native_lang::ui("Claude (MCP server): off. Turn it on to connect assistants.")
             .into_owned()
