@@ -231,7 +231,7 @@ fn home_dir() -> Option<PathBuf> {
 }
 
 /// The notes' own folder: `Documents/NotepadEX` (`/NotepadEX` on the web).
-fn notes_root() -> PathBuf {
+pub(crate) fn notes_root() -> PathBuf {
     if crate::platform::IS_WEB {
         return PathBuf::from(WEB_ROOT);
     }
