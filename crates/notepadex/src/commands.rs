@@ -257,6 +257,15 @@ impl App {
             crate::pdf_view::run(self, ctx, pdf);
             return;
         }
+        if crate::canvas::handles(id) {
+            crate::canvas::run(self, ctx, id);
+            return;
+        }
+        // Copy, Cut, Delete, Select All and Zoom on a canvas board
+        if let Some(c) = crate::canvas::translate(self, id) {
+            crate::canvas::run(self, ctx, c);
+            return;
+        }
         if crate::image_view::handles(id) {
             crate::image_view::run(self, ctx, id);
             return;

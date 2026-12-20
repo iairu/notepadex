@@ -259,6 +259,8 @@ pub struct App {
     pub compares: std::collections::HashMap<u64, crate::compare::Compare>,
     /// The image viewer (crate::image_view).
     pub images: crate::image_view::Images,
+    /// Canvas boards, `.canvas` files (crate::canvas).
+    pub canvas: crate::canvas::Boards,
     /// The PDF viewer (crate::pdf_view).
     pub pdfs: crate::pdf_view::Pdfs,
     /// File > Local History (crate::local_history).
@@ -654,6 +656,12 @@ pub fn palette_extras() -> Vec<crate::palette::Entry> {
         action: Action::Command(crate::csv_view::CMD_TABLE_VIEW),
     });
     for (label, id) in crate::md_table::palette_entries() {
+        out.push(Entry {
+            label,
+            action: Action::Command(id),
+        });
+    }
+    for (label, id) in crate::canvas::palette_entries() {
         out.push(Entry {
             label,
             action: Action::Command(id),
@@ -1068,6 +1076,7 @@ impl App {
             vim_tab: None,
             compares: Default::default(),
             images: Default::default(),
+            canvas: Default::default(),
             pdfs: Default::default(),
             tasks: Default::default(),
             finder: Default::default(),
@@ -1850,6 +1859,19 @@ impl App {
                         *clicked = Some(*id);
                     }
                     if *id == cmd::IDM_FILE_NEW {
+                        // beyond Notepad++: a board in the JSON Canvas format
+                        let nc = crate::canvas::CMD_NEW_CANVAS;
+                        let mut button = egui::Button::new(crate::canvas::NEW_CANVAS_TITLE);
+                        if let Some(s) = self.shortcut_text.get(&nc) {
+                            button = button.shortcut_text(s.as_str());
+                        }
+                        if ui
+                            .add(button)
+                            .on_hover_text("A freeform board of cards, notes and links (.canvas)")
+                            .clicked()
+                        {
+                            *clicked = Some(nc);
+                        }
                         // beyond Notepad++: templates, daily notes, scratchpad
                         crate::notes::file_menu(self, ui, clicked, &|id| {
                             self.shortcut_text.get(&id).cloned()
@@ -2442,6 +2464,7 @@ impl App {
             crate::live_markdown::CMD_LIVE_MARKDOWN => crate::live_markdown::checked(self),
             id if crate::compare::handles(id) => crate::compare::checked(self, id),
             id if crate::image_view::handles(id) => crate::image_view::checked(self, id),
+            id if crate::canvas::handles(id) => crate::canvas::checked(self, id),
             id if crate::pdf_view::handles(id) => crate::pdf_view::checked(self, id),
             id if crate::formatters::handles(id) => crate::formatters::checked(self, id),
             id if crate::local_history::handles(id) => crate::local_history::checked(self, id),
@@ -3273,6 +3296,7 @@ impl App {
             // PDF viewers zoom themselves.
             let viewer = !self.tabs.is_empty()
                 && (crate::pdf_view::active(self)
+                    || crate::canvas::active(self)
                     || crate::image_view::shows(
                         self,
                         crate::views::document_index(self, self.active.min(self.tabs.len() - 1)),
@@ -3727,6 +3751,11 @@ impl App {
             crate::image_view::show(self, ui, shown_doc);
             return;
         }
+        // a .canvas file: the board
+        if crate::canvas::shows(self, shown_doc) {
+            crate::canvas::show(self, ui, shown_doc);
+            return;
+        }
         // a PDF file: the PDF viewer
         if crate::pdf_view::shows(self, shown_doc) {
             crate::pdf_view::show(self, ui, shown_doc);
@@ -3924,6 +3953,7 @@ impl App {
         crate::breadcrumbs::frame(self);
         crate::compare::frame(self);
         crate::image_view::frame(self);
+        crate::canvas::frame(self);
         crate::pdf_view::frame(self);
         crate::tasks::frame(self, &ctx);
         crate::file_finder::frame(self, &ctx);
