@@ -781,29 +781,64 @@ fn copy_marked(app: &mut App, ctx: &egui::Context) {
     }
 }
 
+#[cfg(not(target_arch = "wasm32"))]
+/// The Filters of Find in Files: names searched (`*.rs`), names left
+/// out (`!*.min.js`) and folders left out (`!\\target`, `!+\\target`).
+pub struct Filters {
+    include: Vec<String>,
+    exclude: Vec<String>,
+    exclude_dirs: Vec<String>,
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+impl Filters {
+    pub fn parse(filters: &str) -> Filters {
+        let mut include = Vec::new();
+        let mut exclude = Vec::new();
+        let mut exclude_dirs = Vec::new();
+        for f in filters.split([' ', ';']).filter(|f| !f.is_empty()) {
+            if let Some(d) = f
+                .strip_prefix("!+\\")
+                .or(f.strip_prefix("!\\"))
+                .or(f.strip_prefix("!+/"))
+                .or(f.strip_prefix("!/"))
+            {
+                exclude_dirs.push(d.to_lowercase());
+            } else if let Some(x) = f.strip_prefix('!') {
+                exclude.push(x.to_lowercase());
+            } else {
+                include.push(f.to_lowercase());
+            }
+        }
+        if include.is_empty() {
+            include.push("*.*".into());
+        }
+        Filters {
+            include,
+            exclude,
+            exclude_dirs,
+        }
+    }
+
+    /// Whether a file named `name` is searched.
+    pub fn file(&self, name: &str) -> bool {
+        let name = name.to_lowercase();
+        self.include.iter().any(|p| wildcard(p, &name))
+            && !self.exclude.iter().any(|p| wildcard(p, &name))
+    }
+
+    /// Whether the files in a folder named `name` are searched (`hidden`:
+    /// "In hidden folders").
+    pub fn folder(&self, name: &str, hidden: bool) -> bool {
+        let name = name.to_lowercase();
+        (hidden || !name.starts_with('.')) && !self.exclude_dirs.iter().any(|x| wildcard(x, &name))
+    }
+}
+
 /// The files Find in Files searches: under `dir`, matching `filters`.
 #[cfg(not(target_arch = "wasm32"))]
 pub fn files_in(dir: &Path, filters: &str, recursive: bool, hidden: bool) -> Vec<PathBuf> {
-    let mut include = Vec::new();
-    let mut exclude = Vec::new();
-    let mut exclude_dirs = Vec::new();
-    for f in filters.split([' ', ';']).filter(|f| !f.is_empty()) {
-        if let Some(d) = f
-            .strip_prefix("!+\\")
-            .or(f.strip_prefix("!\\"))
-            .or(f.strip_prefix("!+/"))
-            .or(f.strip_prefix("!/"))
-        {
-            exclude_dirs.push(d.to_lowercase());
-        } else if let Some(x) = f.strip_prefix('!') {
-            exclude.push(x.to_lowercase());
-        } else {
-            include.push(f.to_lowercase());
-        }
-    }
-    if include.is_empty() {
-        include.push("*.*".into());
-    }
+    let filters = Filters::parse(filters);
     let mut out = Vec::new();
     let mut stack = vec![dir.to_path_buf()];
     while let Some(d) = stack.pop() {
@@ -814,18 +849,12 @@ pub fn files_in(dir: &Path, filters: &str, recursive: bool, hidden: bool) -> Vec
         entries.sort_by_key(|e| e.file_name());
         for e in entries {
             let path = e.path();
-            let name = e.file_name().to_string_lossy().to_lowercase();
-            let is_hidden = name.starts_with('.');
+            let name = e.file_name().to_string_lossy().into_owned();
             if path.is_dir() {
-                if recursive
-                    && (hidden || !is_hidden)
-                    && !exclude_dirs.iter().any(|x| wildcard(x, &name))
-                {
+                if recursive && filters.folder(&name, hidden) {
                     stack.push(path);
                 }
-            } else if include.iter().any(|p| wildcard(p, &name))
-                && !exclude.iter().any(|p| wildcard(p, &name))
-            {
+            } else if filters.file(&name) {
                 out.push(path);
             }
         }
@@ -933,16 +962,22 @@ fn target_files(app: &App, projects: bool) -> Vec<PathBuf> {
 
 #[cfg(not(target_arch = "wasm32"))]
 fn read_text(path: &Path) -> Option<String> {
-    let bytes = std::fs::read(path).ok()?;
+    text_of(&std::fs::read(path).ok()?)
+}
+
+/// The text Find in Files searches in a file's bytes: none for a binary
+/// or password-protected file.
+#[cfg(not(target_arch = "wasm32"))]
+pub fn text_of(bytes: &[u8]) -> Option<String> {
     // binary files are left out, as Notepad++ does
     if bytes.len() > 100 * 1024 * 1024 || bytes.iter().take(8000).any(|b| *b == 0) {
         return None;
     }
     // password-protected files: nothing to search without the password
-    if nex_core::age::is_encrypted(&bytes) {
+    if nex_core::age::is_encrypted(bytes) {
         return None;
     }
-    Some(nex_core::decode(&bytes).0)
+    Some(nex_core::decode(bytes).0)
 }
 
 /// Find in Files / Find in Projects: in the background, the documents
@@ -956,8 +991,37 @@ fn find_in_files(app: &mut App, ctx: &egui::Context, projects: bool) {
         app.notify(ctx, "Find: Invalid Regular Expression");
         return;
     }
-    let files = target_files(app, projects);
-    if files.is_empty() && !crate::platform::IS_WEB {
+    // a folder of a server: listed and read there (crate::remote)
+    #[cfg(not(target_arch = "wasm32"))]
+    let remote = (!projects)
+        .then(|| {
+            let dir = PathBuf::from(app.dialogs.find.text("IDD_FINDINFILES_DIR_COMBO"));
+            let (server, path) = nex_core::ssh::locate(&dir)?;
+            Some(crate::remote::Tree {
+                server,
+                path,
+                dir,
+                filters: app
+                    .dialogs
+                    .find
+                    .text("IDD_FINDINFILES_FILTERS_COMBO")
+                    .to_string(),
+                recursive: app.dialogs.find.checked("IDD_FINDINFILES_RECURSIVE_CHECK"),
+                hidden: app
+                    .dialogs
+                    .find
+                    .checked("IDD_FINDINFILES_INHIDDENDIR_CHECK"),
+            })
+        })
+        .flatten();
+    #[cfg(target_arch = "wasm32")]
+    let remote: Option<()> = None;
+    let files = if remote.is_some() {
+        Vec::new()
+    } else {
+        target_files(app, projects)
+    };
+    if files.is_empty() && remote.is_none() && !crate::platform::IS_WEB {
         app.notify(ctx, "Find in Files: no file to search");
         return;
     }
@@ -977,10 +1041,30 @@ fn find_in_files(app: &mut App, ctx: &egui::Context, projects: bool) {
         let ctx2 = ctx.clone();
         std::thread::spawn(move || {
             let mut out = Vec::new();
+            // a remote folder: its files, and the text of those that may
+            // hold a match, fetched in one go
+            let (files, mut fetched) = match &remote {
+                Some(tree) => match tree.fetch(&q) {
+                    Ok(found) => found,
+                    Err(e) => {
+                        let _ = tx.send(Search {
+                            title: Some(format!("Find in Files failed: {e}")),
+                            needle: q.text.clone(),
+                            files: Vec::new(),
+                            searched: 0,
+                            collapsed: false,
+                        });
+                        ctx2.request_repaint();
+                        return;
+                    }
+                },
+                None => (files, std::collections::HashMap::new()),
+            };
             for path in &files {
                 let in_editor = open.iter().find(|(p, _, _)| p == path);
                 let text = match in_editor {
                     Some((_, _, t)) if !on_disk => Some(t.clone()),
+                    _ if remote.is_some() => fetched.remove(path),
                     _ => read_text(path),
                 };
                 let Some(text) = text else { continue };
@@ -1104,6 +1188,17 @@ pub fn dialog_button(app: &mut App, ctx: &egui::Context, id: &str) -> bool {
         "IDD_FINDINFILES_FIND_BUTTON" => {
             let projects = app.dialogs.find_tab == 3;
             find_in_files(app, ctx, projects);
+        }
+        "IDD_FINDINFILES_REPLACEINFILES"
+            if nex_core::ssh::locate(std::path::Path::new(
+                app.dialogs.find.text("IDD_FINDINFILES_DIR_COMBO"),
+            ))
+            .is_some() =>
+        {
+            app.notify(
+                ctx,
+                "Replace in Files is not available in remote folders yet: Find in Files lists the matches, and a file opened from them is saved to the server.",
+            );
         }
         "IDD_FINDINFILES_REPLACEINFILES" | "IDD_FINDINFILES_REPLACEINPROJECTS" => {
             let files = target_files(app, id == "IDD_FINDINFILES_REPLACEINPROJECTS");

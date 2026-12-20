@@ -4254,6 +4254,7 @@ dependencies = [
  "sha1",
  "sha2 0.11.3",
  "similar",
+ "tar",
  "tiny-skia",
  "tokio",
  "trash",
