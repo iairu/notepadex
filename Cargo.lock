@@ -4258,6 +4258,7 @@ dependencies = [
  "tray-icon",
  "ttf-parser",
  "unicode-bidi",
+ "unicode-normalization",
  "unicode-width",
  "ureq",
  "vt100",

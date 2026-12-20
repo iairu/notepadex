@@ -14,6 +14,7 @@ mod ai_complete;
 mod app;
 mod autocomplete;
 mod bidi;
+mod boost_regex;
 mod brackets;
 mod breadcrumbs;
 mod bundled_plugins;
