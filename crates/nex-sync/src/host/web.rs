@@ -1,7 +1,7 @@
 //! Browser host: `fetch`, `crypto.getRandomValues`, `localStorage`.
 
 use super::{handle, parse_redirect, Command, Event, WEB_REDIRECT_URI};
-use crate::{HttpRequest, HttpResponse, Platform, SyncEngine};
+use crate::{Client, HttpRequest, HttpResponse, Platform, SyncEngine};
 use std::cell::{Cell, RefCell};
 use std::collections::VecDeque;
 use std::rc::Rc;
@@ -95,7 +95,12 @@ impl Host {
     /// the redirect that ends an authorization, the link is completed and
     /// the code disappears from the address bar.
     pub fn new(app_key: &str, wake: impl Fn() + 'static) -> Host {
-        let engine = SyncEngine::new(app_key, Self::load("sync").as_deref());
+        Self::with_client(Client::dropbox(app_key), wake)
+    }
+
+    /// A host for any service; `wake` as in [`new`](Self::new).
+    pub fn with_client(client: Client, wake: impl Fn() + 'static) -> Host {
+        let engine = SyncEngine::with_client(client, Self::load("sync").as_deref());
         let host = Host {
             shared: Rc::new(Shared {
                 engine: RefCell::new(Some(engine)),
@@ -171,7 +176,7 @@ impl Host {
         true
     }
 
-    /// True: the page itself goes to Dropbox and is loaded again when the
+    /// True: the page itself goes to the service and is loaded again when the
     /// user comes back.
     pub fn open_url(&self, url: &str) -> bool {
         web_sys::window().is_some_and(|w| w.location().assign(url).is_ok())

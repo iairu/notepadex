@@ -8,9 +8,12 @@
 //! `sync.json` of the configuration folder, and in `localStorage`.
 //!
 //! The redirect URIs below have to be registered, character for character,
-//! in the Dropbox App Console.
+//! with the application: in the Dropbox App Console, as authorized redirect
+//! URIs of the Google OAuth clients, and as redirect URIs of the Microsoft
+//! application (desktop: "Mobile and desktop applications"; web: "Single-page
+//! application").
 
-use crate::{Action, DocId, Platform, SessionId, SessionInfo, Status, SyncEngine};
+use crate::{Action, Client, DocId, Platform, SessionId, SessionInfo, Status, SyncEngine};
 
 #[cfg(not(target_arch = "wasm32"))]
 mod native;
@@ -22,7 +25,7 @@ mod web;
 #[cfg(target_arch = "wasm32")]
 pub use web::Host;
 
-/// Where Dropbox sends the browser back to on the desktop: a listener that
+/// Where the service sends the browser back to on the desktop: a listener that
 /// lives on this port of the machine itself while a link is in progress.
 pub const DESKTOP_REDIRECT_PORT: u16 = 48735;
 pub const DESKTOP_REDIRECT_URI: &str = "http://127.0.0.1:48735/";
@@ -45,6 +48,10 @@ pub enum Command {
     /// Use another Dropbox app from now on: [`SyncEngine::set_app_key`].
     SetAppKey {
         app_key: String,
+    },
+    /// Use another service or application: [`SyncEngine::set_client`].
+    SetClient {
+        client: Client,
     },
     Open {
         id: DocId,
@@ -137,6 +144,15 @@ pub(crate) async fn handle<P: Platform>(
     for command in commands {
         match command {
             Command::BeginLink { redirect_uri } => {
+                if redirect_uri.is_none() && !engine.provider().shows_code() {
+                    events.push(Event::LinkFailed(format!(
+                        "{} has to send the browser back to NotepadEX, on port {}, which \
+                         another program uses. Close it and try again.",
+                        engine.provider(),
+                        DESKTOP_REDIRECT_PORT
+                    )));
+                    continue;
+                }
                 let url = engine.begin_authorize(platform, redirect_uri.as_deref());
                 events.push(Event::OpenUrl(url));
             }
@@ -146,12 +162,13 @@ pub(crate) async fn handle<P: Platform>(
                     .await
                 {
                     Ok(()) => sync = true,
-                    Err(e) => events.push(Event::LinkFailed(e.to_string())),
+                    Err(e) => events.push(Event::LinkFailed(e.message(engine.provider()))),
                 }
             }
             Command::CancelLink => engine.cancel_authorize(),
             Command::Unlink => engine.unlink(platform).await,
             Command::SetAppKey { app_key } => engine.set_app_key(platform, &app_key).await,
+            Command::SetClient { client } => engine.set_client(platform, client).await,
             Command::Open {
                 id,
                 name,

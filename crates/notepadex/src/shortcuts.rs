@@ -729,7 +729,8 @@ pub fn extra_commands() -> Vec<(i32, Option<KeyboardShortcut>, String, String)> 
                 .or_else(|| crate::navigation::default_key(id))
                 .or_else(|| crate::notes::default_key(id))
                 .or_else(|| crate::live_markdown::default_key(id))
-                .or_else(|| crate::ai_complete::default_key(id)),
+                .or_else(|| crate::ai_complete::default_key(id))
+                .or_else(|| crate::repl::default_key(id)),
             name.to_string(),
             category.to_string(),
         ));

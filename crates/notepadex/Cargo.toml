@@ -11,6 +11,8 @@ nex-rc = { path = "../nex-rc" }
 nex-sync = { path = "../nex-sync", features = ["host"] }
 nex-session = { path = "../nex-session" }
 nex-ext = { path = "../nex-ext" }
+# Run > Run Cell or Selection: the REPL, Jupyter kernels and notebooks.
+nex-kernel = { path = "../nex-kernel" }
 # Plugins > DSpellCheck: Hunspell dictionaries (desktop and web app).
 nex-spell = { path = "../nex-spell" }
 # Syntax highlighting. The web app has the smaller set of grammars.

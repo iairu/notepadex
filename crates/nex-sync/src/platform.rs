@@ -46,9 +46,9 @@ pub enum SyncError {
     NotLinked,
     /// No response: offline, DNS, TLS...
     Network(String),
-    /// Dropbox no longer accepts the link; the user has to link again.
+    /// The service no longer accepts the link; the user has to link again.
     Auth(String),
-    /// Dropbox asks to slow down, for this many seconds.
+    /// The service asks to slow down, for this many seconds.
     RateLimited(u64),
     /// Any other answer of the API.
     Api { status: u16, summary: String },
@@ -65,14 +65,28 @@ impl SyncError {
     }
 }
 
+impl SyncError {
+    /// The error for the user, naming the service.
+    pub fn message(&self, provider: crate::Provider) -> String {
+        let name = provider.name();
+        match self {
+            SyncError::NotLinked => format!("{name} is not linked"),
+            SyncError::Network(e) => format!("cannot reach {name}: {e}"),
+            SyncError::Auth(e) => format!("{name} link expired: {e}"),
+            SyncError::RateLimited(s) => format!("{name} asks to wait {s} s"),
+            SyncError::Api { status, summary } => format!("{name} error {status}: {summary}"),
+        }
+    }
+}
+
 impl fmt::Display for SyncError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
-            SyncError::NotLinked => write!(f, "Dropbox is not linked"),
-            SyncError::Network(e) => write!(f, "cannot reach Dropbox: {e}"),
-            SyncError::Auth(e) => write!(f, "Dropbox link expired: {e}"),
-            SyncError::RateLimited(s) => write!(f, "Dropbox asks to wait {s} s"),
-            SyncError::Api { status, summary } => write!(f, "Dropbox error {status}: {summary}"),
+            SyncError::NotLinked => write!(f, "the cloud is not linked"),
+            SyncError::Network(e) => write!(f, "cannot reach the cloud: {e}"),
+            SyncError::Auth(e) => write!(f, "the link to the cloud expired: {e}"),
+            SyncError::RateLimited(s) => write!(f, "the cloud asks to wait {s} s"),
+            SyncError::Api { status, summary } => write!(f, "cloud error {status}: {summary}"),
         }
     }
 }

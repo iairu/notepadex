@@ -37,7 +37,7 @@ pub const SERVER_NAME: &str = "notepadex";
 #[cfg(not(target_arch = "wasm32"))]
 pub mod bridge;
 #[cfg(not(target_arch = "wasm32"))]
-mod http;
+pub(crate) mod http;
 #[cfg(not(target_arch = "wasm32"))]
 mod protocol;
 #[cfg(not(target_arch = "wasm32"))]

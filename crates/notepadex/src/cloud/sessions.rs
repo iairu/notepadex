@@ -1,5 +1,5 @@
 //! Synced sessions: every window is a session, and every session with
-//! documents is in Dropbox (see `nex-sync`'s `engine/sessions.rs`).
+//! documents is in the cloud (see `nex-sync`'s `engine/sessions.rs`).
 //!
 //! * Desktop: each window has a session of its own (`app.session.id`, see
 //!   `session.rs`), which is also its id in the cloud. At launch, the
@@ -9,14 +9,14 @@
 //!   picks what to open, merge or delete. A window closed while others
 //!   stay open marks its session closed, and no device opens a closed
 //!   session on its own again.
-//! * Web (one window, as on a phone): when Dropbox is linked and the cloud
+//! * Web (one window, as on a phone): when the cloud is linked and the cloud
 //!   has sessions, the session manager comes first: continue a session,
 //!   open another one, merge several, start a new one, or delete some.
 //!
 //! Sessions with nothing but empty documents are neither listed nor
 //! opened, and the sync engine removes them from the cloud.
 
-use super::{bytes, content_hash, Cloud};
+use super::{bytes, Cloud};
 use crate::app::App;
 use nex_sync::host::{Command, Host};
 use nex_sync::{DocId, SessionId, SessionInfo};
@@ -399,7 +399,7 @@ fn unsynced(cloud: &Cloud, tab: &crate::app::Tab) -> bool {
         .get(&tab.id)
         .and_then(|doc| cloud.links.iter().find(|l| l.doc == *doc));
     match link {
-        Some(link) => link.hash != content_hash(&bytes(&tab.doc)),
+        Some(link) => link.hash != cloud.hash(&bytes(&tab.doc)),
         None => true,
     }
 }
@@ -556,7 +556,7 @@ fn body(
     let total_docs: usize = sessions.iter().map(|s| s.docs.len()).sum();
     ui.label(
         "Each session is the set of documents open in one window, on this device or \
-         another one, kept in your Dropbox. Sessions with nothing but empty documents \
+         another one, kept in the cloud. Sessions with nothing but empty documents \
          are removed by themselves.",
     );
     if !manager.fresh.is_empty() {
@@ -565,7 +565,7 @@ fn body(
             ui.visuals().warn_fg_color,
             format!(
                 "{} sessions from other devices are new here. Pick what to open, merge \
-                 or delete; closing this window leaves them in Dropbox.",
+                 or delete; closing this window leaves them in the cloud.",
                 manager.fresh.len()
             ),
         );
@@ -639,7 +639,7 @@ fn body(
         .show(ui, |ui| {
             if shown.is_empty() {
                 ui.weak(if sessions.is_empty() {
-                    "Dropbox holds no other session."
+                    "The cloud holds no other session."
                 } else {
                     "No session matches the filter."
                 });
@@ -708,7 +708,7 @@ fn body(
                             }
                             let tip = if too_large {
                                 "Larger than the size limit of synced files \
-                                 (Settings > Dropbox Sync...): it does not open here."
+                                 (Settings > Cloud Sync...): it does not open here."
                             } else if active {
                                 "The active tab. Click for a preview."
                             } else {
@@ -807,7 +807,7 @@ fn body(
         ui.colored_label(
             ui.visuals().warn_fg_color,
             format!(
-                "Delete {} session(s) and their {docs} document(s) from Dropbox? Their tabs \
+                "Delete {} session(s) and their {docs} document(s) from the cloud? Their tabs \
                  close on every device. Files of a device stay where they are.",
                 doomed.len()
             ),

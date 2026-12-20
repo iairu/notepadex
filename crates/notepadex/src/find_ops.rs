@@ -6,6 +6,7 @@
 use crate::app::App;
 use crate::dialog::{DialogEvents, DialogState};
 use crate::find::{find_chars, replace_in, replacement_at, Query};
+use crate::multibuffer::Multibuffer;
 use crate::resources::cmd::*;
 use crate::scroll_menu::ResponseExt as _;
 use crate::search_ops::FIND_MARK_STYLE;
@@ -137,6 +138,9 @@ pub struct Finder {
     /// Made by "Find in these search results...": it can be closed for
     /// good, and keeps nothing.
     pub volatile: bool,
+    /// "Edit search results": the hits of a search in editable excerpts
+    /// of their files, shown instead of the lines while set.
+    pub multibuffer: Option<Multibuffer>,
 }
 
 impl Finder {
@@ -356,6 +360,8 @@ pub struct Results {
     /// window it searches.
     find_in: Option<DialogState>,
     find_in_source: usize,
+    /// An excerpt of the editable results had the keyboard last frame.
+    mb_focus: bool,
 }
 
 impl Results {
@@ -472,6 +478,10 @@ fn add_search(app: &mut App, mut search: Search) {
     m.searches.truncate(20);
     m.current = None;
     m.sel = None;
+    // the new search shows, unless results are being edited
+    if m.multibuffer.as_ref().is_some_and(|mb| !mb.is_edited()) {
+        m.multibuffer = None;
+    }
     r.open = true;
     r.shown = 0;
 }
@@ -1238,6 +1248,7 @@ pub enum FinderCmd {
     OpenAll,
     Wrap,
     Purge,
+    EditResults,
 }
 
 /// The menu, as Notepad++'s Finder builds it: text, command (none for a
@@ -1273,6 +1284,14 @@ pub fn finder_menu(f: &Finder) -> Vec<(&'static str, Option<FinderCmd>, bool, bo
             !f.volatile,
             f.purge && !f.volatile,
         ),
+        // NotepadEX: Zed's editable search results
+        ("", None, true, false),
+        (
+            "Edit search results",
+            Some(EditResults),
+            !f.searches.is_empty() || f.multibuffer.is_some(),
+            f.multibuffer.is_some(),
+        ),
     ]);
     m
 }
@@ -1281,6 +1300,7 @@ fn shortcut_of(cmd: FinderCmd) -> &'static str {
     match cmd {
         FinderCmd::Copy => "Ctrl+C",
         FinderCmd::SelectAll => "Ctrl+A",
+        FinderCmd::EditResults => "Ctrl+E",
         _ => "",
     }
 }
@@ -1353,7 +1373,343 @@ pub fn finder_command(app: &mut App, ctx: &egui::Context, k: usize, cmd: FinderC
                 f.purge = !f.purge;
             }
         }
+        FinderCmd::EditResults => match &f.multibuffer {
+            Some(mb) if mb.is_edited() => {
+                app.notify(ctx, "Edit search results: save or discard the edits first")
+            }
+            Some(_) => f.multibuffer = None,
+            None => open_multibuffer(app, k),
+        },
     }
+}
+
+// ----- editable search results (Zed's multibuffer) ----------------------------------
+
+/// "Edit search results": the search of the caret's line (the latest one
+/// when there is no caret) in editable excerpts, from the files as they
+/// are now: the editor's text for open documents.
+fn open_multibuffer(app: &mut App, k: usize) {
+    let Some(f) = app.find_results.finder(k) else {
+        return;
+    };
+    let s = match f.sel.map(|(_, c)| c) {
+        Some(Row::Search(s) | Row::File(s, _) | Row::Hit(s, _, _)) => s,
+        None => 0,
+    };
+    let Some(search) = f.searches.get(s).cloned() else {
+        return;
+    };
+    let tabs = &app.tabs;
+    let mb = Multibuffer::build(&search, |file| {
+        if let Some(i) = tab_of(tabs, file.tab, file.path.as_ref()) {
+            return Some(tabs[i].doc.text());
+        }
+        #[cfg(not(target_arch = "wasm32"))]
+        {
+            file.path.as_deref().and_then(read_text)
+        }
+        #[cfg(target_arch = "wasm32")]
+        {
+            None
+        }
+    });
+    if let Some(f) = app.find_results.finder_mut(k) {
+        f.multibuffer = Some(mb);
+    }
+}
+
+/// The tab of a result's file: by its id, else by its path.
+fn tab_of(tabs: &[crate::app::Tab], id: Option<u64>, path: Option<&PathBuf>) -> Option<usize> {
+    id.and_then(|id| tabs.iter().position(|t| t.id == id))
+        .or_else(|| {
+            let p = path?;
+            tabs.iter()
+                .position(|t| !t.split.shadow && t.doc.path.as_ref() == Some(p))
+        })
+}
+
+/// Save all: the edits of every file go into it. An open file's tab takes
+/// them as one undo step and is saved; a file that is not open is changed
+/// on disk. A file whose excerpts are no longer in it keeps its edits
+/// here, unsaved.
+fn save_multibuffer(app: &mut App, ctx: &egui::Context, k: usize) {
+    let Some(mut mb) = app
+        .find_results
+        .finder_mut(k)
+        .and_then(|f| f.multibuffer.take())
+    else {
+        return;
+    };
+    let mut saved = 0;
+    let mut failed: Vec<String> = Vec::new();
+    for file in mb.edited_files() {
+        let info = mb.files[file].clone();
+        match tab_of(&app.tabs, info.tab, info.path.as_ref()) {
+            Some(i) => match mb.apply_to(file, &mut app.tabs[i].doc) {
+                // a document without a file keeps the edits unsaved
+                Ok(()) if app.tabs[i].doc.path.is_none() || app.save_tab(i, false) => saved += 1,
+                Ok(()) => failed.push(info.name),
+                Err(_) => failed.push(info.name),
+            },
+            #[cfg(not(target_arch = "wasm32"))]
+            None => {
+                let ok = info.path.as_deref().is_some_and(|p| {
+                    nex_core::Document::load(p).is_ok_and(|mut doc| {
+                        // the excerpts follow the file only once it is written
+                        let before = mb.clone();
+                        let written = mb.apply_to(file, &mut doc).is_ok() && doc.save().is_ok();
+                        if !written {
+                            mb = before;
+                        }
+                        written
+                    })
+                });
+                if ok {
+                    saved += 1;
+                } else {
+                    failed.push(info.name);
+                }
+            }
+            #[cfg(target_arch = "wasm32")]
+            None => failed.push(info.name),
+        }
+    }
+    let plural = |n: usize| if n == 1 { "" } else { "s" };
+    mb.status = if failed.is_empty() {
+        format!("Saved {saved} file{}", plural(saved))
+    } else {
+        format!(
+            "Saved {saved} file{}; not saved, as it changed since the search or cannot be written: {}",
+            plural(saved),
+            failed.join(", ")
+        )
+    };
+    app.notify(ctx, mb.status.clone());
+    if let Some(f) = app.find_results.finder_mut(k) {
+        f.multibuffer = Some(mb);
+    }
+}
+
+/// What the bar and the file lines of the editable results ask for.
+enum MbAction {
+    Save,
+    Discard,
+    Close,
+    /// Go to a file, at a line (from 0).
+    Open(usize, usize),
+}
+
+/// Draws the editable results: a bar, then each file's path and its
+/// excerpts with their line numbers.
+fn multibuffer_ui(
+    ui: &mut Ui,
+    mb: &mut Multibuffer,
+    k: usize,
+    t: crate::theme::Theme,
+    focus: &mut bool,
+) -> Option<MbAction> {
+    let mut action = None;
+    let edited = mb.edited_files();
+    ui.horizontal(|ui| {
+        ui.label(
+            egui::RichText::new(&mb.title)
+                .monospace()
+                .color(Color32::from_rgb(0x00, 0x80, 0xFF)),
+        );
+        let any = !edited.is_empty();
+        if ui
+            .add_enabled(any, egui::Button::new("Save all").shortcut_text("Ctrl+S"))
+            .clicked()
+        {
+            action = Some(MbAction::Save);
+        }
+        if ui
+            .add_enabled(any, egui::Button::new("Discard edits"))
+            .clicked()
+        {
+            action = Some(MbAction::Discard);
+        }
+        if ui
+            .add_enabled(!any, egui::Button::new("Back to results"))
+            .on_disabled_hover_text("Save or discard the edits first")
+            .clicked()
+        {
+            action = Some(MbAction::Close);
+        }
+        let status = if any {
+            let n = edited.len();
+            format!("{n} file{} edited", if n == 1 { "" } else { "s" })
+        } else {
+            mb.status.clone()
+        };
+        ui.label(egui::RichText::new(status).color(t.dim_text));
+    });
+    ui.separator();
+    let font = FontId::monospace(12.0);
+    let Multibuffer {
+        files, excerpts, ..
+    } = mb;
+    egui::ScrollArea::both()
+        .id_salt(("multibuffer", k))
+        .auto_shrink([false, false])
+        .show(ui, |ui| {
+            let mut last_file = None;
+            for (i, e) in excerpts.iter_mut().enumerate() {
+                if last_file != Some(e.file) {
+                    last_file = Some(e.file);
+                    ui.add_space(4.0);
+                    let dirty = if edited.contains(&e.file) { " ●" } else { "" };
+                    let head = ui
+                        .add(
+                            egui::Label::new(
+                                egui::RichText::new(format!("{}{dirty}", files[e.file].name))
+                                    .font(font.clone())
+                                    .color(Color32::from_rgb(0x00, 0xA0, 0x00)),
+                            )
+                            .sense(Sense::click()),
+                        )
+                        .on_hover_text("Open the file");
+                    if head.clicked() {
+                        let line = e.marks.first().map_or(e.first, |m| m.0);
+                        action = Some(MbAction::Open(e.file, line));
+                    }
+                } else {
+                    ui.label(
+                        egui::RichText::new("      ⋯")
+                            .font(font.clone())
+                            .color(t.dim_text),
+                    );
+                }
+                let lines = e.text.split('\n').count();
+                let gutter = (0..lines)
+                    .map(|j| format!("{:>6}", e.first + j + 1))
+                    .collect::<Vec<_>>()
+                    .join("\n");
+                ui.horizontal_top(|ui| {
+                    ui.spacing_mut().item_spacing.x = 8.0;
+                    ui.label(
+                        egui::RichText::new(gutter)
+                            .font(font.clone())
+                            .color(t.dim_text),
+                    );
+                    let (first, original, marks) = (e.first, &e.original, &e.marks);
+                    let font2 = font.clone();
+                    let mut layouter = |ui: &Ui, buf: &dyn egui::TextBuffer, _wrap: f32| {
+                        let job = excerpt_job(buf.as_str(), first, original, marks, &font2, t);
+                        ui.painter().layout_job(job)
+                    };
+                    let resp = ui.add(
+                        egui::TextEdit::multiline(&mut e.text)
+                            .id_salt(("multibuffer_excerpt", k, i))
+                            .font(font.clone())
+                            .code_editor()
+                            .frame(egui::Frame::NONE)
+                            .margin(egui::Margin::ZERO)
+                            .desired_rows(1)
+                            .desired_width(ui.available_width().max(200.0))
+                            .layouter(&mut layouter),
+                    );
+                    if resp.has_focus() {
+                        *focus = true;
+                    }
+                });
+            }
+            if excerpts.is_empty() {
+                ui.label(egui::RichText::new("No hit to edit").color(t.dim_text));
+            }
+        });
+    action
+}
+
+/// An excerpt's text, its matches in red on yellow on the lines still as
+/// they were found. Lines do not wrap, so the line numbers stay beside
+/// their lines.
+fn excerpt_job(
+    text: &str,
+    first: usize,
+    original: &[String],
+    marks: &[(usize, (usize, usize))],
+    font: &FontId,
+    t: crate::theme::Theme,
+) -> egui::text::LayoutJob {
+    let mut job = egui::text::LayoutJob::default();
+    job.wrap.max_width = f32::INFINITY;
+    let fmt = |c: Color32, bg: Color32| egui::TextFormat {
+        font_id: font.clone(),
+        color: c,
+        background: bg,
+        ..Default::default()
+    };
+    for (j, line) in text.split('\n').enumerate() {
+        if j > 0 {
+            job.append("\n", 0.0, fmt(t.text, Color32::TRANSPARENT));
+        }
+        let mut ranges: Vec<(usize, usize)> = if original.get(j).map(String::as_str) == Some(line) {
+            marks
+                .iter()
+                .filter(|m| m.0 == first + j)
+                .map(|m| m.1)
+                .collect()
+        } else {
+            Vec::new()
+        };
+        ranges.sort_unstable();
+        let chars: Vec<char> = line.chars().collect();
+        let mut at = 0;
+        for (a, b) in ranges {
+            let a = a.clamp(at, chars.len());
+            let b = b.clamp(a, chars.len());
+            job.append(
+                &chars[at..a].iter().collect::<String>(),
+                0.0,
+                fmt(t.text, Color32::TRANSPARENT),
+            );
+            job.append(
+                &chars[a..b].iter().collect::<String>(),
+                0.0,
+                fmt(
+                    Color32::from_rgb(0xFF, 0x00, 0x00),
+                    Color32::from_rgb(0xFF, 0xFF, 0xBF),
+                ),
+            );
+            at = b;
+        }
+        job.append(
+            &chars[at..].iter().collect::<String>(),
+            0.0,
+            fmt(t.text, Color32::TRANSPARENT),
+        );
+    }
+    job
+}
+
+/// Goes to line `line` of file `file` of the editable results.
+fn open_mb_file(app: &mut App, k: usize, file: usize, line: usize) {
+    let Some(info) = app
+        .find_results
+        .finder(k)
+        .and_then(|f| f.multibuffer.as_ref())
+        .and_then(|mb| mb.files.get(file))
+        .cloned()
+    else {
+        return;
+    };
+    let index = tab_of(&app.tabs, info.tab, info.path.as_ref()).or_else(|| {
+        let p = info.path.as_ref()?;
+        app.open_path(p);
+        tab_of(&app.tabs, None, Some(p))
+    });
+    let Some(i) = index else {
+        return;
+    };
+    app.activate(i);
+    let tab = app.tab();
+    let at = tab
+        .doc
+        .line_start(line.min(tab.doc.len_lines().saturating_sub(1)));
+    tab.doc.select(at, at);
+    tab.view.reveal_caret = true;
+    tab.view.focus = true;
 }
 
 /// Opens a file of the results (or goes to its tab).
@@ -1594,10 +1950,20 @@ fn focus_id() -> egui::Id {
 /// Keys of the Search results window while it has the keyboard, before
 /// the shortcuts of the menus take them: Ctrl+A, Ctrl+C, Delete and Enter.
 pub fn finder_keys(app: &mut App, ctx: &egui::Context) {
+    let k = app.find_results.shown;
+    // the editable results: Ctrl+S saves every file, before File > Save
+    if std::mem::take(&mut app.find_results.mb_focus) {
+        if ctx.input_mut(|i| i.consume_key(egui::Modifiers::COMMAND, egui::Key::S)) {
+            save_multibuffer(app, ctx, k);
+        }
+        return;
+    }
     if !ctx.memory(|m| m.has_focus(focus_id())) {
         return;
     }
-    let k = app.find_results.shown;
+    if ctx.input_mut(|i| i.consume_key(egui::Modifiers::COMMAND, egui::Key::E)) {
+        finder_command(app, ctx, k, FinderCmd::EditResults);
+    }
     let (select_all, copy, delete, enter) = ctx.input_mut(|i| {
         let copy = i.events.iter().any(|e| matches!(e, egui::Event::Copy));
         i.events.retain(|e| !matches!(e, egui::Event::Copy));
@@ -1656,6 +2022,8 @@ impl App {
         let mut go = None;
         let mut cmd = None;
         let mut pick_tab = None;
+        let mut mb_action = None;
+        let mut mb_focus = false;
         let place = self
             .panels
             .dock
@@ -1683,6 +2051,16 @@ impl App {
                         });
                     });
             }
+            // "Edit search results": the excerpts instead of the lines
+            if let Some(mb) = self
+                .find_results
+                .finder_mut(k)
+                .and_then(|f| f.multibuffer.as_mut())
+            {
+                mb_action = multibuffer_ui(ui, mb, k, t, &mut mb_focus);
+                return;
+            }
+            let finder = self.find_results.finder(k).expect("a window");
             let area = ui.available_rect_before_wrap();
             // the window's own background: it takes the keyboard and
             // the context menu where no line is
@@ -1864,6 +2242,26 @@ impl App {
         });
         self.panels.dock = dock;
         let ctx = ui.ctx().clone();
+        self.find_results.mb_focus = mb_focus;
+        match mb_action {
+            Some(MbAction::Save) => save_multibuffer(self, &ctx, k),
+            Some(MbAction::Discard) => {
+                if let Some(mb) = self
+                    .find_results
+                    .finder_mut(k)
+                    .and_then(|f| f.multibuffer.as_mut())
+                {
+                    mb.discard();
+                }
+            }
+            Some(MbAction::Close) => {
+                if let Some(f) = self.find_results.finder_mut(k) {
+                    f.multibuffer = None;
+                }
+            }
+            Some(MbAction::Open(file, line)) => open_mb_file(self, k, file, line),
+            None => {}
+        }
         if let Some(c) = cmd {
             finder_command(self, &ctx, k, c);
         }
@@ -2240,6 +2638,8 @@ x",
                 "",
                 "Word wrap long lines",
                 "Purge for every search",
+                "",
+                "Edit search results",
             ]
         );
         f.volatile = true;

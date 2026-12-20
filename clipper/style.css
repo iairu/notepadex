@@ -1,0 +1,137 @@
+:root {
+  color-scheme: light dark;
+  --accent: #3b6fd8;
+  --ok: #2e7d32;
+  --error: #c62828;
+  font: 13px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --accent: #7aa2f7;
+    --ok: #81c784;
+    --error: #ef9a9a;
+  }
+}
+
+body {
+  margin: 0;
+  padding: 12px 14px;
+}
+
+body.popup {
+  width: 320px;
+}
+
+body.options {
+  max-width: 420px;
+}
+
+header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+h1 {
+  font-size: 15px;
+  margin: 0 0 6px;
+}
+
+header h1 {
+  margin: 0;
+}
+
+label {
+  display: block;
+  margin: 8px 0 3px;
+  font-weight: 600;
+}
+
+input[type="text"],
+input[type="password"],
+input[type="number"] {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 5px 7px;
+  border: 1px solid #8888;
+  border-radius: 4px;
+  font: inherit;
+  background: Field;
+  color: FieldText;
+}
+
+fieldset {
+  border: 0;
+  margin: 8px 0 0;
+  padding: 0;
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+legend {
+  font-weight: 600;
+  padding: 0;
+  margin-bottom: 3px;
+  width: 100%;
+}
+
+fieldset label {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin: 0;
+  font-weight: normal;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 12px;
+}
+
+button {
+  font: inherit;
+  padding: 5px 14px;
+  border-radius: 4px;
+  border: 1px solid #8888;
+  background: ButtonFace;
+  color: ButtonText;
+  cursor: pointer;
+}
+
+button.primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+}
+
+button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+a {
+  color: var(--accent);
+}
+
+.hint {
+  opacity: 0.8;
+}
+
+#status {
+  min-height: 1.4em;
+  margin: 10px 0 0;
+  word-break: break-word;
+}
+
+#status.ok {
+  color: var(--ok);
+}
+
+#status.error {
+  color: var(--error);
+}

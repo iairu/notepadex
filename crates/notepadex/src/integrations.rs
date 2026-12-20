@@ -10,7 +10,8 @@
 //! * Chat webhooks (Slack, Discord, Mattermost, Google Chat, or any URL
 //!   that takes JSON): Tools > Integrations > Send to Chat Webhook posts
 //!   the selection (or the document) there.
-//! * Dropbox: the state of Dropbox Sync, and a way to its window.
+//! * Cloud Sync: the state of Dropbox, Google Drive or OneDrive sync, and a
+//!   way to its window.
 //!
 //! Requests run on threads of their own; their answers come back to the
 //! window between two frames ([`frame`]). The web app has no MCP server,
@@ -229,7 +230,7 @@ pub fn sync_page(d: &mut DialogState) {
 }
 
 /// Every frame while Preferences are open: the state of the MCP server
-/// and of Dropbox Sync, which live outside the page.
+/// and of Cloud Sync, which live outside the page.
 fn sync_states(app: &mut App) {
     if !app.dialogs.preferences_open {
         return;
@@ -247,10 +248,17 @@ fn sync_states(app: &mut App) {
         crate::native_lang::ui("Claude (MCP server): off. Turn it on to connect assistants.")
             .into_owned()
     };
-    let dropbox = if app.cloud.linked() {
-        crate::native_lang::ui("Dropbox Sync: linked. The open documents sync to Apps/NotepadEX.")
-    } else {
-        crate::native_lang::ui("Dropbox Sync: not linked.")
+    let dropbox = match app.cloud.linked_provider() {
+        Some(nex_sync::Provider::Dropbox) => crate::native_lang::ui(
+            "Dropbox Sync: linked. The open documents sync to Apps/NotepadEX.",
+        ),
+        Some(nex_sync::Provider::GoogleDrive) => crate::native_lang::ui(
+            "Cloud Sync: linked to Google Drive. The open documents sync to its app folder.",
+        ),
+        Some(nex_sync::Provider::OneDrive) => crate::native_lang::ui(
+            "Cloud Sync: linked to OneDrive. The open documents sync to Apps/NotepadEX.",
+        ),
+        None => crate::native_lang::ui("Cloud Sync: not linked."),
     };
     let page = app.dialogs.preference_page_mut(PAGE);
     page.set_text(MCP_STATUS, mcp_text);
