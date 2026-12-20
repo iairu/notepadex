@@ -13,14 +13,21 @@ winget upgrade notepadex
 installer (the release's x64 .msi with its sha256 and product code) and en-US
 locale manifests.
 
-The [winget workflow](../../.github/workflows/winget.yml) submits them. It runs after every
-successful Release and can be started by hand with a version. While the package
-is not in winget-pkgs yet it submits the manifests here as they are; after that
-wingetcreate writes each new version from the previous one and the release's
-.msi, so no manifests need to be added here for later versions.
+`New-WingetManifests.ps1` writes them for any release:
+
+```
+./New-WingetManifests.ps1 -Version 0.6.0 -MsiPath NotepadEX-0.6.0-x64.msi -OutDir out
+```
+
+The [winget workflow](../../.github/workflows/winget.yml) runs it after every
+successful Release, and by hand for any version. Each run keeps the manifests as
+the `winget-manifests-<version>` artifact, which you can download from the run's
+page, and then submits them to winget-pkgs (turn off "submit" when starting it
+by hand to only get the manifests).
 
 It needs the `WINGET_TOKEN` repository secret: a classic personal access token
-with the `public_repo` scope. wingetcreate forks winget-pkgs into that token's
+with the `public_repo` scope. Without it, runs only make the downloadable
+manifests. wingetcreate forks winget-pkgs into that token's
 account and opens the pull request from the fork. Microsoft's validation
 pipeline and a moderator review every pull request before it merges.
 
