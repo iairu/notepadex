@@ -177,9 +177,11 @@ mod native {
                     .unwrap_or(body);
                 format!("Ollama answered {code}: {msg}")
             }
-            ureq::Error::Transport(t) => format!(
-                "Cannot reach Ollama at {url} ({t}). Is it running? Start it with \"ollama serve\", or set its address in the agent's settings."
-            ),
+            ureq::Error::Transport(t) => crate::native_lang::ui(
+                "Cannot reach Ollama at {url} ({err}). Is it running? Start it with \"ollama serve\", or set its address in the agent's settings.",
+            )
+            .replace("{url}", url)
+            .replace("{err}", &t.to_string()),
         }
     }
 
