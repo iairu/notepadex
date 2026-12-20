@@ -83,11 +83,7 @@ impl PythonEnv {
         }
         if self.kind == Kind::Conda {
             // conda on Windows: python.exe in the prefix
-            return vec![
-                p.clone(),
-                p.join("Library").join("bin"),
-                p.join("Scripts"),
-            ];
+            return vec![p.clone(), p.join("Library").join("bin"), p.join("Scripts")];
         }
         vec![p.join("Scripts")]
     }
@@ -159,7 +155,8 @@ fn conda_version(prefix: &Path) -> Option<String> {
         .find_map(|n| {
             let rest = n.strip_prefix("python-")?;
             let v = rest.split('-').next()?;
-            v.starts_with(|c: char| c.is_ascii_digit()).then(|| v.to_string())
+            v.starts_with(|c: char| c.is_ascii_digit())
+                .then(|| v.to_string())
         })
 }
 
@@ -238,7 +235,13 @@ pub fn poetry_env_prefix(name: &str) -> String {
     let lower = name.to_lowercase();
     let sanitized: String = lower
         .chars()
-        .map(|c| if " $`!*@\"\\\r\n\t".contains(c) { '_' } else { c })
+        .map(|c| {
+            if " $`!*@\"\\\r\n\t".contains(c) {
+                '_'
+            } else {
+                c
+            }
+        })
         .take(42)
         .collect();
     format!("{sanitized}-")
@@ -263,7 +266,12 @@ fn poetry_cache() -> Option<PathBuf> {
         return Some(p.join("virtualenvs"));
     }
     if cfg!(windows) {
-        Some(env_dir("LOCALAPPDATA")?.join("pypoetry").join("Cache").join("virtualenvs"))
+        Some(
+            env_dir("LOCALAPPDATA")?
+                .join("pypoetry")
+                .join("Cache")
+                .join("virtualenvs"),
+        )
     } else if cfg!(target_os = "macos") {
         Some(home()?.join("Library/Caches/pypoetry/virtualenvs"))
     } else {
@@ -386,7 +394,12 @@ pub fn detect(root: &Path) -> Vec<PythonEnv> {
         }
     };
     if let Some(p) = env_dir("CONDA_PREFIX") {
-        add(conda_at(&p, env_dir("CONDA_DEFAULT_ENV").and_then(|n| n.to_str().map(str::to_owned)).as_deref()));
+        add(conda_at(
+            &p,
+            env_dir("CONDA_DEFAULT_ENV")
+                .and_then(|n| n.to_str().map(str::to_owned))
+                .as_deref(),
+        ));
     }
     let mut prefixes: Vec<PathBuf> = Vec::new();
     for r in conda_roots() {
@@ -400,17 +413,25 @@ pub fn detect(root: &Path) -> Vec<PythonEnv> {
         }
     }
     // environments conda made elsewhere (`conda create -p`)
-    if let Some(txt) = home()
-        .and_then(|h| std::fs::read_to_string(h.join(".conda").join("environments.txt")).ok())
+    if let Some(txt) =
+        home().and_then(|h| std::fs::read_to_string(h.join(".conda").join("environments.txt")).ok())
     {
-        prefixes.extend(txt.lines().map(str::trim).filter(|l| !l.is_empty()).map(PathBuf::from));
+        prefixes.extend(
+            txt.lines()
+                .map(str::trim)
+                .filter(|l| !l.is_empty())
+                .map(PathBuf::from),
+        );
     }
     let wanted = ["environment.yml", "environment.yaml"]
         .iter()
         .find_map(|f| std::fs::read_to_string(root.join(f)).ok())
         .and_then(|y| {
             y.lines().find_map(|l| {
-                let v = l.strip_prefix("name:")?.trim().trim_matches(|c| c == '"' || c == '\'');
+                let v = l
+                    .strip_prefix("name:")?
+                    .trim()
+                    .trim_matches(|c| c == '"' || c == '\'');
                 (!v.is_empty()).then(|| v.to_string())
             })
         });
@@ -495,7 +516,11 @@ mod tests {
         let bin = dir.join(if cfg!(windows) { "Scripts" } else { "bin" });
         std::fs::create_dir_all(&bin).unwrap();
         std::fs::write(dir.join("pyvenv.cfg"), cfg).unwrap();
-        let exe = if cfg!(windows) { "python.exe" } else { "python" };
+        let exe = if cfg!(windows) {
+            "python.exe"
+        } else {
+            "python"
+        };
         std::fs::write(bin.join(exe), "").unwrap();
     }
 
@@ -525,7 +550,10 @@ mod tests {
     fn finds_project_environments() {
         let root = temp("detect");
         make_venv(&root.join(".venv"), "version = 3.12.4\n");
-        make_venv(&root.join("tools-env"), "uv = 0.4\nversion_info = 3.10.0.final.0\n");
+        make_venv(
+            &root.join("tools-env"),
+            "uv = 0.4\nversion_info = 3.10.0.final.0\n",
+        );
         let envs = detect(&root);
         assert_eq!(envs[0].name, ".venv");
         assert_eq!(envs[0].kind, Kind::Venv);
