@@ -1,4 +1,5 @@
-//! Dropbox sync of the open documents (see the `nex-sync` crate): this
+//! Cloud sync of the open documents, with Dropbox, Google Drive or
+//! OneDrive (see the `nex-sync` crate): this
 //! module mirrors the tabs into the sync engine and applies what the other
 //! devices did to the tabs.
 //!
@@ -11,14 +12,14 @@
 use crate::app::{App, Tab};
 use nex_core::{decode, Document, Encoding};
 use nex_sync::host::{Command, Event, Host};
-use nex_sync::{content_hash, Action, DocId, SessionId, SessionInfo, Status};
+use nex_sync::{Action, Client, DocId, Provider, SessionId, SessionInfo, Status};
 
 mod sessions;
 use std::collections::HashMap;
 
-/// Pseudo command: Settings > Dropbox Sync...
+/// Pseudo command: Settings > Cloud Sync...
 pub const CMD_CLOUD_SYNC: i32 = 900_000;
-pub const CLOUD_SYNC_TITLE: &str = "Dropbox Sync...";
+pub const CLOUD_SYNC_TITLE: &str = "Cloud Sync...";
 /// Pseudo command: Settings > Synced Sessions...
 pub const CMD_CLOUD_SESSIONS: i32 = 900_001;
 pub const CLOUD_SESSIONS_TITLE: &str = "Synced Sessions...";
@@ -26,13 +27,25 @@ pub const CLOUD_SESSIONS_TITLE: &str = "Synced Sessions...";
 /// The app key of the "NotepadEX" Dropbox app. It is public by design: the
 /// link uses PKCE and no secret. Can be replaced at build time and, on the
 /// desktop, at run time, with `NOTEPADEX_DROPBOX_APP_KEY`, and by the user
-/// with an app of their own (Settings > Dropbox Sync... > Your own Dropbox
+/// with an app of their own (Settings > Cloud Sync... > Your own Dropbox
 /// app), which lifts the limit of linked users of an app in development.
 const DEFAULT_APP_KEY: Option<&str> = Some("4kjc4022n26oapc");
 
 /// Where the key of the user's own Dropbox app is kept (configuration
 /// folder on the desktop, `localStorage` in the web app).
 const OWN_KEY_NAME: &str = "dropbox-app-key";
+
+/// Where the service the user picked is kept.
+const PROVIDER_NAME: &str = "cloud-provider";
+
+/// The OAuth client of Google Drive and OneDrive that a build comes with,
+/// if any: set at build time with these variables (desktop builds take a
+/// Google "Desktop app" client, the web app a "Web application" one), and
+/// on the desktop at run time too. Without one, the user registers a
+/// client of their own (Settings > Cloud Sync...).
+const GOOGLE_ID_VAR: &str = "NOTEPADEX_GOOGLE_CLIENT_ID";
+const GOOGLE_SECRET_VAR: &str = "NOTEPADEX_GOOGLE_CLIENT_SECRET";
+const ONEDRIVE_ID_VAR: &str = "NOTEPADEX_ONEDRIVE_CLIENT_ID";
 
 /// Seconds without typing before a change is sent.
 const QUIET: f64 = 1.0;
@@ -43,22 +56,36 @@ const POLL_AFTER_ERROR: f64 = 30.0;
 /// Where the key in use comes from.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 enum KeySource {
-    /// `NOTEPADEX_DROPBOX_APP_KEY` in the environment (desktop).
+    /// `NOTEPADEX_DROPBOX_APP_KEY` (or the Google and OneDrive variables)
+    /// in the environment (desktop).
     Environment,
-    /// The user's own Dropbox app.
+    /// The user's own app.
     Own,
     /// The key this build came with.
     BuiltIn,
 }
 
-fn env_key() -> Option<String> {
+/// A variable of the environment, on the desktop.
+fn env_var(name: &str) -> Option<String> {
     #[cfg(not(target_arch = "wasm32"))]
-    if let Ok(key) = std::env::var("NOTEPADEX_DROPBOX_APP_KEY") {
-        if !key.trim().is_empty() {
-            return Some(key.trim().to_owned());
+    if let Ok(value) = std::env::var(name) {
+        if !value.trim().is_empty() {
+            return Some(value.trim().to_owned());
         }
     }
+    let _ = name;
     None
+}
+
+fn env_key() -> Option<String> {
+    env_var("NOTEPADEX_DROPBOX_APP_KEY")
+}
+
+fn built_in(value: Option<&'static str>) -> Option<String> {
+    value
+        .map(str::trim)
+        .filter(|v| !v.is_empty())
+        .map(str::to_owned)
 }
 
 fn built_in_key() -> Option<String> {
@@ -82,13 +109,116 @@ fn save_own_key(key: Option<&str>) {
     Host::save(OWN_KEY_NAME, &text);
 }
 
-/// The key to link with: the environment, then the user's own app, then
-/// the built-in one.
-fn app_key() -> Option<(String, KeySource)> {
-    env_key()
-        .map(|k| (k, KeySource::Environment))
-        .or_else(|| own_key().map(|k| (k, KeySource::Own)))
-        .or_else(|| built_in_key().map(|k| (k, KeySource::BuiltIn)))
+/// The service the user picked; Dropbox until they pick another.
+fn load_provider() -> Provider {
+    Host::load(PROVIDER_NAME)
+        .and_then(|t| Provider::from_key(&t))
+        .unwrap_or_default()
+}
+
+fn save_provider(provider: Provider) {
+    Host::save(PROVIDER_NAME, provider.key());
+}
+
+/// Where the user's own client of a service is kept.
+fn own_client_name(provider: Provider) -> &'static str {
+    match provider {
+        Provider::Dropbox => OWN_KEY_NAME,
+        Provider::GoogleDrive => "google-drive-client",
+        Provider::OneDrive => "onedrive-client",
+    }
+}
+
+fn own_client(provider: Provider) -> Option<Client> {
+    if provider == Provider::Dropbox {
+        return own_key().map(Client::dropbox);
+    }
+    let text = Host::load(own_client_name(provider))?;
+    let client: Client = serde_json::from_str(&text).ok()?;
+    (client.provider == provider && valid_client_id(provider, &client.id)).then_some(client)
+}
+
+/// `None` goes back to the client the build comes with.
+fn save_own_client(provider: Provider, client: Option<&Client>) {
+    if provider == Provider::Dropbox {
+        save_own_key(client.map(|c| c.id.as_str()));
+        return;
+    }
+    let text = client
+        .and_then(|c| serde_json::to_string(c).ok())
+        .unwrap_or_default();
+    Host::save(own_client_name(provider), &text);
+}
+
+fn env_client(provider: Provider) -> Option<Client> {
+    match provider {
+        Provider::Dropbox => env_key().map(Client::dropbox),
+        Provider::GoogleDrive => Some(Client::new(
+            provider,
+            env_var(GOOGLE_ID_VAR)?,
+            env_var(GOOGLE_SECRET_VAR),
+        )),
+        Provider::OneDrive => Some(Client::new(provider, env_var(ONEDRIVE_ID_VAR)?, None)),
+    }
+}
+
+fn built_in_client(provider: Provider) -> Option<Client> {
+    match provider {
+        Provider::Dropbox => built_in_key().map(Client::dropbox),
+        Provider::GoogleDrive => Some(Client::new(
+            provider,
+            built_in(option_env!("NOTEPADEX_GOOGLE_CLIENT_ID"))?,
+            built_in(option_env!("NOTEPADEX_GOOGLE_CLIENT_SECRET")),
+        )),
+        Provider::OneDrive => Some(Client::new(
+            provider,
+            built_in(option_env!("NOTEPADEX_ONEDRIVE_CLIENT_ID"))?,
+            None,
+        )),
+    }
+}
+
+/// The client to link with: the environment, then the user's own, then
+/// the one the build comes with.
+fn client_for(provider: Provider) -> Option<(Client, KeySource)> {
+    env_client(provider)
+        .map(|c| (c, KeySource::Environment))
+        .or_else(|| own_client(provider).map(|c| (c, KeySource::Own)))
+        .or_else(|| built_in_client(provider).map(|c| (c, KeySource::BuiltIn)))
+}
+
+/// The shape of a client id of each service: a Dropbox app key, a Google
+/// OAuth client ID (`….apps.googleusercontent.com`) or a Microsoft
+/// application ID (a GUID).
+fn valid_client_id(provider: Provider, id: &str) -> bool {
+    match provider {
+        Provider::Dropbox => valid_app_key(id),
+        Provider::GoogleDrive => {
+            id.ends_with(".apps.googleusercontent.com")
+                && id.len() < 200
+                && id
+                    .bytes()
+                    .all(|b| b.is_ascii_alphanumeric() || b == b'-' || b == b'.' || b == b'_')
+        }
+        Provider::OneDrive => {
+            id.len() == 36
+                && id.bytes().enumerate().all(|(i, b)| match i {
+                    8 | 13 | 18 | 23 => b == b'-',
+                    _ => b.is_ascii_hexdigit(),
+                })
+        }
+    }
+}
+
+/// Where the documents are, for the user.
+fn folder_text(provider: Provider) -> &'static str {
+    match provider {
+        Provider::Dropbox => "in your Dropbox, in the folder Apps/NotepadEX",
+        Provider::GoogleDrive => {
+            "in your Google Drive, in a hidden folder that only NotepadEX can read"
+        }
+        Provider::OneDrive => "in your OneDrive, in the folder Apps/NotepadEX",
+    }
 }
 
 /// Dropbox app keys are 15 lowercase letters and digits; anything of that
@@ -189,9 +319,9 @@ fn apply(doc: &mut Document, bytes: &[u8]) {
 /// holds for it. `seen` is the hash both last agreed on. Returns whether
 /// the local content is the newer one and has to be sent, or `None` when
 /// both changed and neither may replace the other.
-fn merge(doc: &mut Document, bytes: &[u8], seen: &str) -> Option<bool> {
-    let local = content_hash(&doc.to_bytes());
-    let remote = content_hash(bytes);
+fn merge(provider: Provider, doc: &mut Document, bytes: &[u8], seen: &str) -> Option<bool> {
+    let local = provider.content_hash(&doc.to_bytes());
+    let remote = provider.content_hash(bytes);
     if local == remote {
         Some(false)
     } else if local == seen {
@@ -222,7 +352,8 @@ pub struct Cloud {
     auth_url: Option<String>,
     /// Why the browser did not open the approval page, when it did not.
     open_error: Option<String>,
-    /// Dropbox shows a code that the user pastes, instead of coming back.
+    /// The service shows a code that the user pastes, instead of coming
+    /// back (Dropbox only).
     paste_code: bool,
     code: String,
     /// "Copy address" was pressed.
@@ -250,8 +381,15 @@ pub struct Cloud {
     links_name: String,
     /// Where the app key in use comes from.
     key_source: Option<KeySource>,
-    /// "Your own Dropbox app": the key being typed, and why it was refused.
+    /// The service picked in the window.
+    provider: Provider,
+    /// The service of the running host, whose link the status shows.
+    active: Option<Provider>,
+    /// "Your own app": the key (client id) being typed, and why it was
+    /// refused.
     own_key_input: String,
+    /// "Your own app" of Google: the client secret being typed.
+    own_secret_input: String,
     own_key_error: Option<String>,
     /// The window is closing while others stay open: its session is marked
     /// closed in the cloud before the program ends.
@@ -279,19 +417,40 @@ const MAX_MB: u32 = (nex_sync::MAX_DOC_BYTES / MB) as u32;
 
 impl Cloud {
     pub fn new(ctx: &egui::Context) -> Cloud {
+        let provider = load_provider();
         let mut cloud = Cloud {
-            own_key_input: own_key().unwrap_or_default(),
+            provider,
             ..Cloud::default()
         };
-        if let Some((key, source)) = app_key() {
-            cloud.start(ctx, &key, source);
+        cloud.fill_own_inputs();
+        if let Some((client, source)) = client_for(provider) {
+            cloud.start(ctx, client, source);
         }
         cloud
     }
 
-    fn start(&mut self, ctx: &egui::Context, key: &str, source: KeySource) {
+    /// "Your own app" shows the client of the picked service.
+    fn fill_own_inputs(&mut self) {
+        let own = own_client(self.provider);
+        self.own_key_input = own.as_ref().map(|c| c.id.clone()).unwrap_or_default();
+        self.own_secret_input = own.and_then(|c| c.secret).unwrap_or_default();
+        self.own_key_error = None;
+    }
+
+    /// The hash of a document's content as the service in use reports it.
+    fn hash(&self, bytes: &[u8]) -> String {
+        self.active.unwrap_or_default().content_hash(bytes)
+    }
+
+    /// The service the open documents sync with, if linked.
+    pub fn linked_provider(&self) -> Option<Provider> {
+        self.status.linked.then(|| self.active.unwrap_or_default())
+    }
+
+    fn start(&mut self, ctx: &egui::Context, client: Client, source: KeySource) {
         let ctx = ctx.clone();
-        let host = Host::new(key, move || ctx.request_repaint());
+        self.active = Some(client.provider);
+        let host = Host::with_client(client, move || ctx.request_repaint());
         sessions::start(self, &host);
         self.max_mb = load_max_mb();
         host.send(Command::SetMaxDocBytes {
@@ -308,32 +467,61 @@ impl Cloud {
         self.key_source = Some(source);
     }
 
-    /// Links with another Dropbox app from now on: the user's own (`Some`)
-    /// or the built-in one. Only while not linked: a link belongs to the
-    /// app it was made with.
-    fn use_app(&mut self, ctx: &egui::Context, own: Option<String>) {
-        save_own_key(own.as_deref());
-        let Some((key, source)) = app_key() else {
+    /// Links with another app of the picked service from now on: the
+    /// user's own (`Some`) or the built-in one. Only while not linked: a
+    /// link belongs to the app it was made with.
+    fn use_app(&mut self, ctx: &egui::Context, own: Option<Client>) {
+        save_own_client(self.provider, own.as_ref());
+        self.apply_client(ctx);
+    }
+
+    /// Links with another service from now on. Only while not linked.
+    fn use_provider(&mut self, ctx: &egui::Context, provider: Provider) {
+        if provider == self.provider {
             return;
-        };
+        }
+        self.provider = provider;
+        save_provider(provider);
+        self.fill_own_inputs();
+        self.apply_client(ctx);
+    }
+
+    /// Hands the client of the picked service to the host, starting the
+    /// host if there is none yet.
+    fn apply_client(&mut self, ctx: &egui::Context) {
         self.auth_url = None;
         self.open_error = None;
         self.paste_code = false;
         self.code.clear();
         self.link_error = None;
+        let Some((client, source)) = client_for(self.provider) else {
+            return;
+        };
         match &self.host {
             Some(host) => {
-                host.send(Command::SetAppKey { app_key: key });
+                if self.active != Some(client.provider) {
+                    // Hashes of one service mean nothing to another.
+                    for link in &mut self.links {
+                        link.hash.clear();
+                    }
+                }
+                self.active = Some(client.provider);
+                host.send(Command::SetClient { client });
                 self.key_source = Some(source);
             }
-            None => self.start(ctx, &key, source),
+            None => self.start(ctx, client, source),
         }
+    }
+
+    /// The window shows the link of the picked service.
+    fn ready_for_provider(&self) -> bool {
+        self.host.is_some() && self.active == Some(self.provider)
     }
 
     /// The document of a tab in the cloud, which a session stores with
     /// the tab and gives back through [`restore`](Self::restore).
     #[cfg_attr(not(target_arch = "wasm32"), allow(dead_code))]
-    /// Linked to a Dropbox account.
+    /// Linked to a cloud account.
     pub fn linked(&self) -> bool {
         self.status.linked
     }
@@ -448,7 +636,11 @@ pub fn poll(app: &mut App, ctx: &egui::Context) {
                     cloud.code.clear();
                     cloud.link_error = None;
                     if cloud.ready {
-                        app.notify(ctx, "Dropbox is linked: the open documents are synced");
+                        let text = format!(
+                            "{} is linked: the open documents are synced",
+                            cloud.active.unwrap_or_default()
+                        );
+                        app.notify(ctx, &text);
                     }
                 }
                 if !status.linked && cloud.status.linked {
@@ -560,7 +752,7 @@ fn report_tabs(app: &App, cloud: &mut Cloud, now: f64) -> bool {
                 continue;
             }
             let content = bytes(&tab.doc);
-            let hash = content_hash(&content);
+            let hash = cloud.hash(&content);
             // A document known from before continues, and the hash this
             // device last agreed on tells which side changed since.
             let restored = cloud
@@ -699,6 +891,7 @@ fn apply_action(app: &mut App, cloud: &mut Cloud, ctx: &egui::Context, action: A
                 .filter(|_| cfg!(not(target_arch = "wasm32")))
                 .map(std::path::PathBuf::from);
             let seen = link.as_ref().map(|l| l.hash.as_str()).unwrap_or_default();
+            let cloud_provider = cloud.active.unwrap_or_default();
             // Sure: the session says so, or it is the same file. A guess:
             // an untracked tab of the same name in the browser.
             let sure = app.tabs.iter().position(|t| {
@@ -722,7 +915,7 @@ fn apply_action(app: &mut App, cloud: &mut Cloud, ctx: &egui::Context, action: A
             let mut push_local = false;
             let mut index = None;
             if let Some(i) = sure.or(guess) {
-                match merge(&mut app.tabs[i].doc, &bytes, seen) {
+                match merge(cloud_provider, &mut app.tabs[i].doc, &bytes, seen) {
                     // On a guess the tab never replaces what is in the cloud.
                     Some(true) if sure.is_none() => {}
                     Some(push) => {
@@ -736,7 +929,7 @@ fn apply_action(app: &mut App, cloud: &mut Cloud, ctx: &egui::Context, action: A
                 cloud.restored.remove(&app.tabs[i].id);
             } else if let Some(path) = path.filter(|p| p.is_file()) {
                 if let Ok(mut doc) = Document::load(&path) {
-                    if let Some(push) = merge(&mut doc, &bytes, seen) {
+                    if let Some(push) = merge(cloud_provider, &mut doc, &bytes, seen) {
                         index = Some(open_tab(app, doc, ""));
                         push_local = push;
                     }
@@ -745,7 +938,8 @@ fn apply_action(app: &mut App, cloud: &mut Cloud, ctx: &egui::Context, action: A
             // Otherwise (also when both sides changed): a tab of its own.
             let index = index.unwrap_or_else(|| open_tab(app, Document::from_bytes(&bytes), &name));
             let tab = &app.tabs[index];
-            cloud.remember(tab, &id, content_hash(&bytes));
+            let hash = cloud.hash(&bytes);
+            cloud.remember(tab, &id, hash);
             cloud.track(tab, id);
             if push_local {
                 // The tab is newer than the cloud: have it sent.
@@ -767,7 +961,8 @@ fn apply_action(app: &mut App, cloud: &mut Cloud, ctx: &egui::Context, action: A
             }
             tab.view.reveal_caret = false;
             let tab = &*tab;
-            cloud.remember(tab, &id, content_hash(&bytes));
+            let hash = cloud.hash(&bytes);
+            cloud.remember(tab, &id, hash);
             if let Some(tracked) = cloud.tracked.get_mut(&tab_id) {
                 tracked.sent = key(&tab.doc);
                 tracked.name = tab.name();
@@ -917,7 +1112,7 @@ pub fn open_sessions(app: &mut App) {
     sessions::show_manager(&mut app.cloud);
 }
 
-/// The "Dropbox Sync" window.
+/// The "Cloud Sync" window.
 pub fn show(app: &mut App, ctx: &egui::Context) {
     sessions::show_manager_window(app, ctx);
     if !app.cloud.window_open {
@@ -925,164 +1120,435 @@ pub fn show(app: &mut App, ctx: &egui::Context) {
     }
     let cloud = &mut app.cloud;
     let mut open = true;
-    crate::os_window::simple(
-        ctx,
-        "dropbox-sync",
-        "Dropbox Sync",
-        380.0,
-        &mut open,
-        |ui| {
-            ui.set_width(380.0);
-            ui.label(
-                "The documents that are open are kept in your Dropbox, in the folder \
-                 Apps/NotepadEX, and open on every device where NotepadEX is linked to \
-                 the same account. Closing a document removes it from Dropbox and closes \
-                 it on the other devices. Nothing else is uploaded.",
-            );
-            ui.add_space(8.0);
-            let Some(host) = &cloud.host else {
-                ui.label(
-                    "This build of NotepadEX has no Dropbox app key. Sync works with a \
-                     Dropbox app of your own: see below.",
-                );
-                ui.add_space(8.0);
-                own_app(ui, ctx, cloud);
-                return;
-            };
-            ui.horizontal(|ui| {
-                ui.label("Largest file to sync:");
-                let changed = ui
-                    .add(
-                        egui::DragValue::new(&mut cloud.max_mb)
-                            .range(1..=MAX_MB)
-                            .suffix(" MB"),
-                    )
-                    .on_hover_text(
-                        "Per file. A larger document, picture or PDF stays on the device \
-                         that has it and is not opened from Dropbox.",
-                    )
-                    .changed();
-                if changed {
-                    Host::save(MAX_MB_NAME, &cloud.max_mb.to_string());
-                    host.send(Command::SetMaxDocBytes {
-                        bytes: cloud.max_mb as usize * MB,
-                    });
-                    cloud.next_sync = 0.0;
-                }
-            });
-            ui.add_space(6.0);
-            if !cloud.ready {
-                ui.label("Starting...");
-            } else if cloud.status.linked {
-                ui.label(format!(
-                    "Linked. {} open document(s) are synced.",
-                    cloud.tracked.len()
-                ));
-                match &cloud.status.last_error {
-                    Some(e) => {
-                        ui.colored_label(ui.visuals().error_fg_color, e.as_str());
-                    }
-                    None if cloud.status.pending > 0 => {
-                        ui.label("Sending changes...");
-                    }
-                    None => {
-                        ui.label("Everything is up to date.");
-                    }
-                }
-                ui.add_space(8.0);
-                ui.horizontal(|ui| {
-                    if ui.button("Sync now").clicked() {
-                        cloud.next_sync = 0.0;
-                    }
-                    if ui.button(CLOUD_SESSIONS_TITLE).clicked() {
-                        cloud.manager.open = true;
-                        cloud.next_sync = 0.0;
-                    }
-                    if ui.button("Unlink").clicked() {
-                        host.send(Command::Unlink);
-                    }
-                });
-            } else if let Some(url) = cloud.auth_url.clone() {
-                if let Some(e) = &cloud.open_error {
-                    ui.colored_label(
-                        ui.visuals().error_fg_color,
-                        format!("The browser could not be opened ({e})."),
-                    );
-                    ui.label("Copy the address of the Dropbox page into your browser:");
-                } else {
-                    ui.label(
-                        "Approve NotepadEX on the Dropbox page that opened in your browser. \
-                         If no page opened, copy its address into your browser:",
-                    );
-                }
-                ui.add_space(4.0);
-                // Selectable, not editable: the address of the approval page.
-                let mut shown = url.as_str();
-                ui.add(
-                    egui::TextEdit::singleline(&mut shown)
-                        .desired_width(f32::INFINITY)
-                        .font(egui::TextStyle::Monospace),
-                );
-                ui.horizontal(|ui| {
-                    if ui.button("Copy address").clicked() {
-                        ctx.copy_text(url.clone());
-                        cloud.copied = true;
-                    }
-                    if ui.button("Open in browser").clicked() {
-                        cloud.open_error = crate::platform::open_url(ctx, &url)
-                            .err()
-                            .map(|e| e.to_string());
-                        cloud.copied = false;
-                    }
-                    if cloud.copied {
-                        ui.label("Copied.");
-                    }
-                });
-                ui.add_space(4.0);
-                if cloud.paste_code {
-                    ui.add_space(6.0);
-                    ui.label("Dropbox shows a code at the end: paste it here.");
-                    ui.horizontal(|ui| {
-                        ui.add(egui::TextEdit::singleline(&mut cloud.code).desired_width(240.0));
-                        let ready = !cloud.code.trim().is_empty();
-                        if ui.add_enabled(ready, egui::Button::new("Finish")).clicked() {
-                            host.send(Command::FinishLink {
-                                code: cloud.code.trim().to_owned(),
-                                state: None,
-                            });
+    crate::os_window::simple(ctx, "dropbox-sync", "Cloud Sync", 380.0, &mut open, |ui| {
+        ui.set_width(380.0);
+        let provider = cloud.provider;
+        // The service can change only while nothing is linked: a link
+        // belongs to the service and app it was made with.
+        let busy = cloud.status.linked || cloud.auth_url.is_some();
+        ui.horizontal(|ui| {
+            ui.label("Service:");
+            ui.add_enabled_ui(!busy, |ui| {
+                let mut picked = provider;
+                egui::ComboBox::from_id_salt("cloud-provider")
+                    .selected_text(provider.name())
+                    .show_ui(ui, |ui| {
+                        for p in Provider::ALL {
+                            ui.selectable_value(&mut picked, p, p.name());
                         }
                     });
-                } else {
-                    ui.label("NotepadEX continues by itself when you are done there.");
+                if picked != provider {
+                    cloud.use_provider(ctx, picked);
                 }
-                if ui.button("Cancel").clicked() {
-                    host.send(Command::CancelLink);
-                    cloud.auth_url = None;
-                    cloud.open_error = None;
-                    cloud.copied = false;
-                }
-            } else {
-                if let Some(e) = &cloud.link_error {
+            });
+        });
+        if busy {
+            ui.label("Unlink first to sync with another service.");
+        }
+        ui.add_space(6.0);
+        let provider = cloud.provider;
+        ui.label(format!(
+            "The documents that are open are kept {}, and open on every device where \
+                 NotepadEX is linked to the same account. Closing a document removes it \
+                 from {provider} and closes it on the other devices. Nothing else is \
+                 uploaded.",
+            folder_text(provider)
+        ));
+        ui.add_space(8.0);
+        let ready = cloud.ready_for_provider();
+        let Some(host) = cloud.host.as_ref().filter(|_| ready) else {
+            ui.label(format!(
+                "This build of NotepadEX has no {provider} app. Sync works with an app \
+                     of your own: see below."
+            ));
+            ui.add_space(8.0);
+            own_app(ui, ctx, cloud);
+            return;
+        };
+        ui.horizontal(|ui| {
+            ui.label("Largest file to sync:");
+            let changed = ui
+                .add(
+                    egui::DragValue::new(&mut cloud.max_mb)
+                        .range(1..=MAX_MB)
+                        .suffix(" MB"),
+                )
+                .on_hover_text(format!(
+                    "Per file. A larger document, picture or PDF stays on the device \
+                         that has it and is not opened from {provider}."
+                ))
+                .changed();
+            if changed {
+                Host::save(MAX_MB_NAME, &cloud.max_mb.to_string());
+                host.send(Command::SetMaxDocBytes {
+                    bytes: cloud.max_mb as usize * MB,
+                });
+                cloud.next_sync = 0.0;
+            }
+        });
+        ui.add_space(6.0);
+        if !cloud.ready {
+            ui.label("Starting...");
+        } else if cloud.status.linked {
+            ui.label(format!(
+                "Linked. {} open document(s) are synced.",
+                cloud.tracked.len()
+            ));
+            match &cloud.status.last_error {
+                Some(e) => {
                     ui.colored_label(ui.visuals().error_fg_color, e.as_str());
                 }
-                if ui.button("Link Dropbox...").clicked() {
-                    cloud.link_error = None;
-                    cloud.paste_code = !host.begin_link();
+                None if cloud.status.pending > 0 => {
+                    ui.label("Sending changes...");
+                }
+                None => {
+                    ui.label("Everything is up to date.");
                 }
             }
             ui.add_space(8.0);
-            own_app(ui, ctx, cloud);
-        },
-    );
+            ui.horizontal(|ui| {
+                if ui.button("Sync now").clicked() {
+                    cloud.next_sync = 0.0;
+                }
+                if ui.button(CLOUD_SESSIONS_TITLE).clicked() {
+                    cloud.manager.open = true;
+                    cloud.next_sync = 0.0;
+                }
+                if ui.button("Unlink").clicked() {
+                    host.send(Command::Unlink);
+                }
+            });
+        } else if let Some(url) = cloud.auth_url.clone() {
+            if let Some(e) = &cloud.open_error {
+                ui.colored_label(
+                    ui.visuals().error_fg_color,
+                    format!("The browser could not be opened ({e})."),
+                );
+                ui.label(format!(
+                    "Copy the address of the {provider} page into your browser:"
+                ));
+            } else {
+                ui.label(format!(
+                    "Approve NotepadEX on the {provider} page that opened in your \
+                         browser. If no page opened, copy its address into your browser:"
+                ));
+            }
+            ui.add_space(4.0);
+            // Selectable, not editable: the address of the approval page.
+            let mut shown = url.as_str();
+            ui.add(
+                egui::TextEdit::singleline(&mut shown)
+                    .desired_width(f32::INFINITY)
+                    .font(egui::TextStyle::Monospace),
+            );
+            ui.horizontal(|ui| {
+                if ui.button("Copy address").clicked() {
+                    ctx.copy_text(url.clone());
+                    cloud.copied = true;
+                }
+                if ui.button("Open in browser").clicked() {
+                    cloud.open_error = crate::platform::open_url(ctx, &url)
+                        .err()
+                        .map(|e| e.to_string());
+                    cloud.copied = false;
+                }
+                if cloud.copied {
+                    ui.label("Copied.");
+                }
+            });
+            ui.add_space(4.0);
+            if cloud.paste_code {
+                ui.add_space(6.0);
+                ui.label("Dropbox shows a code at the end: paste it here.");
+                ui.horizontal(|ui| {
+                    ui.add(egui::TextEdit::singleline(&mut cloud.code).desired_width(240.0));
+                    let ready = !cloud.code.trim().is_empty();
+                    if ui.add_enabled(ready, egui::Button::new("Finish")).clicked() {
+                        host.send(Command::FinishLink {
+                            code: cloud.code.trim().to_owned(),
+                            state: None,
+                        });
+                    }
+                });
+            } else {
+                ui.label("NotepadEX continues by itself when you are done there.");
+            }
+            if ui.button("Cancel").clicked() {
+                host.send(Command::CancelLink);
+                cloud.auth_url = None;
+                cloud.open_error = None;
+                cloud.copied = false;
+            }
+        } else {
+            if let Some(e) = &cloud.link_error {
+                ui.colored_label(ui.visuals().error_fg_color, e.as_str());
+            }
+            if ui.button(format!("Link {provider}...")).clicked() {
+                cloud.link_error = None;
+                cloud.paste_code = !host.begin_link() && provider.shows_code();
+            }
+        }
+        ui.add_space(8.0);
+        own_app(ui, ctx, cloud);
+    });
     cloud.window_open = open;
+}
+
+/// "Your own ... app" of the picked service.
+fn own_app(ui: &mut egui::Ui, ctx: &egui::Context, cloud: &mut Cloud) {
+    match cloud.provider {
+        Provider::Dropbox => own_dropbox_app(ui, ctx, cloud),
+        Provider::GoogleDrive => own_google_client(ui, ctx, cloud),
+        Provider::OneDrive => own_microsoft_app(ui, ctx, cloud),
+    }
+}
+
+/// A link to a page, which opens in the browser.
+fn page_link(ui: &mut egui::Ui, ctx: &egui::Context, url: &str) {
+    ui.horizontal(|ui| {
+        ui.add_space(14.0);
+        if ui.link(url).clicked() {
+            let _ = crate::platform::open_url(ctx, url);
+        }
+    });
+}
+
+/// A value to copy into a form of the service.
+fn copy_field(ui: &mut egui::Ui, ctx: &egui::Context, value: &str) {
+    ui.horizontal(|ui| {
+        ui.add_space(14.0);
+        let mut shown = value;
+        ui.add(
+            egui::TextEdit::singleline(&mut shown)
+                .desired_width(250.0)
+                .font(egui::TextStyle::Monospace),
+        );
+        if ui.small_button("Copy").clicked() {
+            ctx.copy_text(value.to_owned());
+        }
+    });
+}
+
+/// The redirect URI of this build: the listener of the desktop app, or
+/// the web app's own address.
+fn redirect_uri() -> &'static str {
+    if cfg!(target_arch = "wasm32") {
+        nex_sync::host::WEB_REDIRECT_URI
+    } else {
+        nex_sync::host::DESKTOP_REDIRECT_URI
+    }
+}
+
+/// Which client is in use, for the "Your own app" sections.
+fn source_text(source: Option<KeySource>, provider: Provider) -> String {
+    match source {
+        Some(KeySource::Own) => format!("In use: your own {provider} app."),
+        Some(KeySource::Environment) => {
+            "In use: the app of the environment variables, which win over this setting.".into()
+        }
+        Some(KeySource::BuiltIn) => {
+            format!("In use: the NotepadEX {provider} app that comes with the program.")
+        }
+        None => "In use: none.".into(),
+    }
+}
+
+/// The fields and buttons that end a "Your own app" section. `id_hint`
+/// and `secret` describe the service's client.
+fn own_client_form(
+    ui: &mut egui::Ui,
+    ctx: &egui::Context,
+    cloud: &mut Cloud,
+    id_hint: &str,
+    wrong_id: &str,
+    secret: bool,
+) {
+    let provider = cloud.provider;
+    let source = cloud.key_source.filter(|_| cloud.active == Some(provider));
+    let busy = cloud.status.linked || cloud.auth_url.is_some();
+    ui.add_enabled_ui(!busy, |ui| {
+        ui.add(
+            egui::TextEdit::singleline(&mut cloud.own_key_input)
+                .hint_text(id_hint)
+                .desired_width(f32::INFINITY)
+                .font(egui::TextStyle::Monospace),
+        );
+        if secret {
+            ui.add(
+                egui::TextEdit::singleline(&mut cloud.own_secret_input)
+                    .hint_text("Client secret")
+                    .password(true)
+                    .desired_width(f32::INFINITY)
+                    .font(egui::TextStyle::Monospace),
+            );
+        }
+        ui.horizontal(|ui| {
+            if ui.button("Use this app").clicked() {
+                let id = cloud.own_key_input.trim().to_owned();
+                let secret_text = cloud.own_secret_input.trim().to_owned();
+                if !valid_client_id(provider, &id) {
+                    cloud.own_key_error = Some(wrong_id.to_owned());
+                } else if secret && secret_text.is_empty() {
+                    cloud.own_key_error = Some("Google needs the client secret too.".into());
+                } else {
+                    cloud.own_key_error = None;
+                    cloud.own_key_input = id.clone();
+                    let client = Client::new(provider, id, secret.then_some(secret_text));
+                    cloud.use_app(ctx, Some(client));
+                }
+            }
+            let own = source == Some(KeySource::Own);
+            let built_in = built_in_client(provider).is_some();
+            if ui
+                .add_enabled(own && built_in, egui::Button::new("Use the built-in app"))
+                .clicked()
+            {
+                cloud.own_key_error = None;
+                cloud.own_key_input.clear();
+                cloud.own_secret_input.clear();
+                cloud.use_app(ctx, None);
+            }
+        });
+    });
+    if let Some(e) = &cloud.own_key_error {
+        ui.colored_label(ui.visuals().error_fg_color, e.as_str());
+    }
+    if busy {
+        ui.label("Unlink first: a link belongs to the app it was made with.");
+    }
+}
+
+const GOOGLE_DRIVE_API: &str = "https://console.cloud.google.com/apis/library/drive.googleapis.com";
+const GOOGLE_AUTH_PLATFORM: &str = "https://console.cloud.google.com/auth/overview";
+
+/// "Your own Google client": Google Drive needs an OAuth client that the
+/// user registers in the Google Cloud console, unless the build has one.
+fn own_google_client(ui: &mut egui::Ui, ctx: &egui::Context, cloud: &mut Cloud) {
+    let provider = cloud.provider;
+    let source = cloud.key_source.filter(|_| cloud.active == Some(provider));
+    egui::CollapsingHeader::new("Your own Google app")
+        .id_salt("google-own-app")
+        .default_open(source != Some(KeySource::BuiltIn))
+        .show(ui, |ui| {
+            ui.label(source_text(source, provider));
+            ui.add_space(4.0);
+            ui.label(
+                "Register an OAuth client of your own in the Google Cloud console (free, a \
+                 few minutes) and enter it here:",
+            );
+            ui.add_space(4.0);
+            ui.label("1. Create a project and enable the Google Drive API:");
+            page_link(ui, ctx, GOOGLE_DRIVE_API);
+            ui.label(
+                "2. Google Auth Platform: set it up for \"External\" users, add the scope \
+                 .../auth/drive.appdata under Data Access, and add your Google account \
+                 under Audience > Test users:",
+            );
+            page_link(ui, ctx, GOOGLE_AUTH_PLATFORM);
+            if cfg!(target_arch = "wasm32") {
+                ui.label(
+                    "3. Clients > Create client, type \"Web application\". Add this \
+                     authorized JavaScript origin and this authorized redirect URI:",
+                );
+                copy_field(ui, ctx, "https://www.notepadex.com");
+                copy_field(ui, ctx, nex_sync::host::WEB_REDIRECT_URI);
+            } else {
+                ui.label(
+                    "3. Clients > Create client, type \"Desktop app\". Google sends the \
+                     browser back to NotepadEX at this address, which needs no setting:",
+                );
+                copy_field(ui, ctx, nex_sync::host::DESKTOP_REDIRECT_URI);
+            }
+            ui.label(
+                "4. Copy the client ID and the client secret and paste them here. (The \
+                 secret of a desktop client is no secret for Google: it only goes with the \
+                 ID.)",
+            );
+            own_client_form(
+                ui,
+                ctx,
+                cloud,
+                "Client ID (….apps.googleusercontent.com)",
+                "That is not a client ID: it ends with .apps.googleusercontent.com.",
+                true,
+            );
+            ui.add_space(4.0);
+            ui.label(
+                "Then press Link Google Drive... above. The documents go to the hidden \
+                 application folder of your Drive, which only this client reads: every \
+                 device that should share them needs the same client.",
+            );
+        });
+}
+
+const ENTRA_APPS: &str =
+    "https://entra.microsoft.com/#view/Microsoft_AAD_RegisteredApps/ApplicationsListBlade";
+
+/// "Your own Microsoft app": OneDrive needs an application that the user
+/// registers in Microsoft Entra, unless the build has one.
+fn own_microsoft_app(ui: &mut egui::Ui, ctx: &egui::Context, cloud: &mut Cloud) {
+    let provider = cloud.provider;
+    let source = cloud.key_source.filter(|_| cloud.active == Some(provider));
+    egui::CollapsingHeader::new("Your own Microsoft app")
+        .id_salt("onedrive-own-app")
+        .default_open(source != Some(KeySource::BuiltIn))
+        .show(ui, |ui| {
+            ui.label(source_text(source, provider));
+            ui.add_space(4.0);
+            ui.label(
+                "Register an application of your own with Microsoft (free, a few minutes) \
+                 and enter its ID here:",
+            );
+            ui.add_space(4.0);
+            ui.label(
+                "1. Open App registrations and press New registration. Supported account \
+                 types: \"Accounts in any organizational directory and personal Microsoft \
+                 accounts\".",
+            );
+            page_link(ui, ctx, ENTRA_APPS);
+            if cfg!(target_arch = "wasm32") {
+                ui.label(
+                    "2. Authentication > Add a platform > \"Single-page application\", with \
+                     this redirect URI:",
+                );
+            } else {
+                ui.label(
+                    "2. Authentication > Add a platform > \"Mobile and desktop \
+                     applications\", with this custom redirect URI:",
+                );
+            }
+            copy_field(ui, ctx, redirect_uri());
+            ui.label(
+                "3. API permissions > Add a permission > Microsoft Graph > Delegated: tick \
+                 Files.ReadWrite.AppFolder and offline_access. No client secret is needed.",
+            );
+            ui.label("4. Copy the \"Application (client) ID\" from Overview and paste it here:");
+            own_client_form(
+                ui,
+                ctx,
+                cloud,
+                "Application (client) ID",
+                "That is not an application ID: it looks like \
+                 01234567-89ab-cdef-0123-456789abcdef.",
+                false,
+            );
+            ui.add_space(4.0);
+            ui.label(
+                "Then press Link OneDrive... above. The documents go to Apps/<your app's \
+                 name> in your OneDrive, and every device that should share them needs the \
+                 same application ID.",
+            );
+        });
 }
 
 const APP_CONSOLE: &str = "https://www.dropbox.com/developers/apps/create";
 
 /// "Your own Dropbox app": links with an app the user registered instead of
 /// the built-in one, which in development status takes 500 users at most.
-fn own_app(ui: &mut egui::Ui, ctx: &egui::Context, cloud: &mut Cloud) {
-    let source = cloud.key_source;
+fn own_dropbox_app(ui: &mut egui::Ui, ctx: &egui::Context, cloud: &mut Cloud) {
+    let source = cloud
+        .key_source
+        .filter(|_| cloud.active == Some(Provider::Dropbox));
     egui::CollapsingHeader::new("Your own Dropbox app")
         .id_salt("dropbox-own-app")
         .default_open(source == Some(KeySource::Own))
@@ -1157,7 +1623,7 @@ fn own_app(ui: &mut egui::Ui, ctx: &egui::Context, cloud: &mut Cloud) {
                         if valid_app_key(&key) {
                             cloud.own_key_error = None;
                             cloud.own_key_input = key.clone();
-                            cloud.use_app(ctx, Some(key));
+                            cloud.use_app(ctx, Some(Client::dropbox(key)));
                         } else {
                             cloud.own_key_error = Some(
                                 "That is not an app key: it is 15 letters and digits, \
@@ -1219,20 +1685,23 @@ mod tests {
 
     #[test]
     fn merging_a_local_document_with_the_cloud() {
-        let seen = content_hash(b"v1");
+        let seen = Provider::Dropbox.content_hash(b"v1");
         // Same content: nothing to do.
         let mut doc = Document::from_bytes(b"v1");
-        assert_eq!(merge(&mut doc, b"v1", ""), Some(false));
+        assert_eq!(merge(Provider::Dropbox, &mut doc, b"v1", ""), Some(false));
         // Only the cloud changed: its version is taken.
-        assert_eq!(merge(&mut doc, b"v2", &seen), Some(false));
+        assert_eq!(
+            merge(Provider::Dropbox, &mut doc, b"v2", &seen),
+            Some(false)
+        );
         assert_eq!(doc.text(), "v2");
         // Only this device changed: its version is sent.
         let mut doc = Document::from_bytes(b"mine");
-        assert_eq!(merge(&mut doc, b"v1", &seen), Some(true));
+        assert_eq!(merge(Provider::Dropbox, &mut doc, b"v1", &seen), Some(true));
         assert_eq!(doc.text(), "mine");
         // Both changed, or nothing is known: both are kept.
-        assert_eq!(merge(&mut doc, b"theirs", &seen), None);
-        assert_eq!(merge(&mut doc, b"theirs", ""), None);
+        assert_eq!(merge(Provider::Dropbox, &mut doc, b"theirs", &seen), None);
+        assert_eq!(merge(Provider::Dropbox, &mut doc, b"theirs", ""), None);
         assert_eq!(doc.text(), "mine");
     }
 
