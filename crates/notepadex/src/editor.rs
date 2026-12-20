@@ -105,6 +105,13 @@ pub struct ViewState {
     pub runnables: Option<std::sync::Arc<std::collections::BTreeSet<usize>>>,
     /// The ▶ of this line was clicked (crate::tasks runs it).
     pub runnable_clicked: Option<usize>,
+    /// A click in the bookmark margin sets a breakpoint rather than a
+    /// bookmark (crate::debugger, while the Debugger is open); Alt+click
+    /// always does.
+    pub breakpoint_margin: bool,
+    /// The line whose breakpoint was clicked, and whether Shift was held
+    /// (crate::debugger toggles it, or edits it with Shift).
+    pub breakpoint_clicked: Option<(usize, bool)>,
     /// Inline blame (crate::git): the line, the text after its end and
     /// the tooltip of that text.
     pub git_blame: Option<(usize, String, String)>,
@@ -210,6 +217,47 @@ pub struct PluginDecor {
     pub indicators: std::collections::HashMap<u8, IndicatorLook>,
     /// Markers, by line.
     pub lines: std::collections::BTreeMap<usize, LineLook>,
+    /// Marker pictures, by [`crate::npp::sci::MarkerImage::key`].
+    pub images: std::collections::HashMap<u64, std::sync::Arc<crate::npp::sci::MarkerImage>>,
+    /// Annotations under lines (`SCI_ANNOTATIONSETTEXT`), by line.
+    pub annotations: std::collections::BTreeMap<usize, AnnotationLook>,
+    /// Annotations after the end of lines (`SCI_EOLANNOTATIONSETTEXT`).
+    pub eol_annotations: std::collections::BTreeMap<usize, AnnotationLook>,
+}
+
+impl PluginDecor {
+    pub fn is_empty(&self) -> bool {
+        self.indicators.is_empty()
+            && self.lines.is_empty()
+            && self.annotations.is_empty()
+            && self.eol_annotations.is_empty()
+    }
+
+    /// The rows each annotated line has under it.
+    pub fn annotation_rows(&self) -> std::collections::BTreeMap<usize, usize> {
+        self.annotations
+            .iter()
+            .map(|(&l, a)| (l, a.rows.len()))
+            .collect()
+    }
+}
+
+/// A piece of an annotation in one style.
+#[derive(Debug, Clone, PartialEq)]
+pub struct AnnotationRun {
+    pub text: String,
+    pub fore: Color32,
+    /// The style's background, when the plugin gave it one.
+    pub back: Option<Color32>,
+}
+
+/// An annotation as drawn: its rows, and how it shows
+/// (`SCI_ANNOTATIONSETVISIBLE`: 1 standard, 2 boxed, 3 indented;
+/// `SCI_EOLANNOTATIONSETVISIBLE`: 1 standard, 2 and up boxed).
+#[derive(Debug, Clone, PartialEq)]
+pub struct AnnotationLook {
+    pub rows: Vec<Vec<AnnotationRun>>,
+    pub visible: u32,
 }
 
 /// How an indicator is drawn (`SCI_INDICSETSTYLE`, `SCI_INDICSETFORE`).
@@ -275,6 +323,9 @@ pub struct LineLook {
     pub underline: Option<Color32>,
     /// The symbol in the margin, of the topmost marker that has one.
     pub symbol: Option<MarginSymbol>,
+    /// The picture of that marker, when it is `SC_MARK_PIXMAP` or
+    /// `SC_MARK_RGBAIMAGE`: a key of [`PluginDecor::images`].
+    pub image: Option<u64>,
 }
 
 /// A marker's symbol in the bookmark margin.
@@ -329,12 +380,24 @@ type LayoutKey = (
     usize,
     crate::editing_prefs::WrapIndent,
     u8,
+    u64,
 );
 
 impl ViewState {
     /// The visual rows of `doc`, made again only when it changed.
     pub fn layout(&mut self, doc: &Document, tab: usize) -> std::sync::Arc<Layout> {
         let levels_rev = self.folds.as_ref().map_or(u64::MAX, |f| f.0);
+        let notes = self
+            .plugin
+            .as_ref()
+            .map(|p| p.annotation_rows())
+            .unwrap_or_default();
+        let notes_key = {
+            use std::hash::{Hash, Hasher};
+            let mut h = std::collections::hash_map::DefaultHasher::new();
+            notes.hash(&mut h);
+            h.finish()
+        };
         let key = (
             doc.revision(),
             doc.fold_revision(),
@@ -343,17 +406,19 @@ impl ViewState {
             tab,
             self.wrap_indent,
             Representations::current().bits(),
+            notes_key,
         );
         match &self.layout {
             Some((k, lay)) if *k == key && lay.rows() >= doc.len_lines().min(1) => lay.clone(),
             _ => {
                 let hidden = self.hidden_lines(doc);
-                let lay = std::sync::Arc::new(Layout::with_indent(
+                let lay = std::sync::Arc::new(Layout::with_notes(
                     doc,
                     self.wrap_cols,
                     tab,
                     &hidden,
                     self.wrap_indent,
+                    &notes,
                 ));
                 self.layout = Some((key, lay.clone()));
                 lay
@@ -1240,8 +1305,10 @@ fn move_vertical(doc: &mut Document, view: &mut ViewState, delta: isize, extend:
     let lay = view.layout(doc, tab);
     let (row, col) = lay.locate(doc, doc.sel.caret, tab);
     let want = *view.desired_col.get_or_insert(col);
-    let last = lay.rows() - 1;
+    // the rows of a plugin's annotation take no caret
+    let last = lay.text_row(lay.rows() - 1, false);
     let target = (row as isize + delta).clamp(0, last as isize) as usize;
+    let target = lay.text_row(target, delta > 0).min(last);
     let pos = if target == row && delta < 0 && row == 0 {
         0
     } else if target == row && delta > 0 && row == last {
@@ -2067,6 +2134,15 @@ fn show_editor(
             {
                 // the ▶ of a test or main function runs it
                 view.runnable_clicked = Some(line);
+            } else if resp.clicked()
+                && p.x < clip.left() + number_w + mark_w
+                && (ui.input(|i| i.modifiers.alt)
+                    || (view.breakpoint_margin && (mark_w == 0.0 || p.x >= clip.left() + number_w)))
+            {
+                // the debugger's breakpoints: Alt+click in the line number
+                // or bookmark margin, or a click there while the Debugger
+                // is open; Shift edits the breakpoint
+                view.breakpoint_clicked = Some((line, ui.input(|i| i.modifiers.shift)));
             } else if resp.clicked()
                 && p.x >= clip.left() + number_w
                 && p.x < clip.left() + number_w + mark_w
@@ -2913,7 +2989,118 @@ fn show_editor(
                     painter.line_segment([pos2(x, bottom), pos2(x + 3.0, bottom + 3.0)], stroke);
                 }
             }
-            row = line_row + segs;
+            row = line_row + segs + lay.note_rows(line);
+        }
+        // ---- a plugin's annotations: under lines, and after their ends ----
+        if let Some(p) = plugin
+            .as_ref()
+            .filter(|p| !rtl && !(p.annotations.is_empty() && p.eol_annotations.is_empty()))
+        {
+            let lo = lay.line_of_row(first).0;
+            let hi = lay.line_of_row(last.saturating_sub(1).max(first)).0;
+            let tint = Color32::from_rgba_unmultiplied(k.fg.r(), k.fg.g(), k.fg.b(), 18);
+            let right = clip.right();
+            // pieces of one row from x: returns where the row ends
+            let paint_runs = |x: f32, y: f32, runs: &[AnnotationRun]| -> f32 {
+                let mut x = x;
+                for run in runs {
+                    let g = painter.layout_no_wrap(
+                        run.text.replace('\t', "    "),
+                        font.clone(),
+                        run.fore,
+                    );
+                    let w = g.size().x;
+                    if let Some(b) = run.back {
+                        painter.rect_filled(
+                            Rect::from_min_size(pos2(x, y), vec2(w, row_h)),
+                            0.0,
+                            b,
+                        );
+                    }
+                    painter.galley(pos2(x, y), g, run.fore);
+                    x += w;
+                }
+                x
+            };
+            for (&line, a) in p.annotations.range(lo..=hi) {
+                let rows = lay.note_rows(line);
+                if rows == 0 {
+                    continue;
+                }
+                let top = lay.row_of_line(line) + lay.row_count(line);
+                let text = doc.line_text(line);
+                // ANNOTATION_INDENTED: under the line's first character
+                let ind = if a.visible == 3 {
+                    let lead = text.chars().take_while(|c| *c == ' ' || *c == '\t').count();
+                    col_of(&text, lead, tab) as f32 * char_w
+                } else {
+                    0.0
+                };
+                let x0 = origin.x + text_left + ind;
+                let y0 = origin.y + top as f32 * row_h;
+                let mut widest = x0;
+                for (i, runs) in a.rows.iter().enumerate().take(rows) {
+                    let y = y0 + i as f32 * row_h;
+                    if a.visible == 1 {
+                        // ANNOTATION_STANDARD: the row in the style's background
+                        let fill = runs.iter().find_map(|r| r.back).unwrap_or(tint);
+                        painter.rect_filled(
+                            Rect::from_min_max(pos2(x0, y), pos2(right, y + row_h)),
+                            0.0,
+                            fill,
+                        );
+                    }
+                    let pad = if a.visible == 1 { 0.0 } else { char_w / 2.0 };
+                    widest = widest.max(paint_runs(x0 + pad, y, runs) + pad);
+                }
+                if a.visible != 1 {
+                    // ANNOTATION_BOXED and ANNOTATION_INDENTED: a box round it
+                    let colour = a.rows.iter().flatten().next().map_or(k.fg, |r| r.fore);
+                    painter.rect_stroke(
+                        Rect::from_min_max(
+                            pos2(x0, y0),
+                            pos2(widest.max(x0 + char_w), y0 + rows as f32 * row_h),
+                        )
+                        .shrink(0.5),
+                        0.0,
+                        Stroke::new(1.0, colour),
+                        egui::StrokeKind::Inside,
+                    );
+                }
+            }
+            for (&line, a) in p.eol_annotations.range(lo..=hi) {
+                let segs = lay.row_count(line);
+                if segs == 0 {
+                    continue;
+                }
+                let text = doc.line_text(line);
+                let body = text.trim_end_matches(['\r', '\n']);
+                let len = body.chars().count();
+                let seg = segs - 1;
+                let (s0, _) = lay.segment(line, seg, len);
+                let cols = col_of(body, len, tab) - col_of(body, s0, tab) + lay.indent(line, seg);
+                let r = lay.row_of_line(line) + seg;
+                if r < first || r >= last {
+                    continue;
+                }
+                let y = origin.y + r as f32 * row_h;
+                // two columns after the text, past the end-of-line mark
+                let x0 = origin.x + text_left + (cols + 2) as f32 * char_w;
+                let runs: Vec<AnnotationRun> = a.rows.iter().flatten().cloned().collect();
+                let pad = char_w / 2.0;
+                let end = paint_runs(x0 + pad, y, &runs) + pad;
+                if a.visible >= 2 {
+                    // EOLANNOTATION_BOXED and the shapes after it: a box
+                    let colour = runs.first().map_or(k.fg, |r| r.fore);
+                    let rounded = if a.visible >= 0x100 { row_h / 2.0 } else { 0.0 };
+                    painter.rect_stroke(
+                        Rect::from_min_max(pos2(x0, y), pos2(end, y + row_h)).shrink(0.5),
+                        rounded,
+                        Stroke::new(1.0, colour),
+                        egui::StrokeKind::Inside,
+                    );
+                }
+            }
         }
         if let Some(l) = view.live_md.as_mut() {
             l.hits = std::sync::Arc::new(live_drawn);
@@ -3559,10 +3746,17 @@ fn show_editor(
                     k.margin_fg,
                 );
             }
-            if let Some(sym) = plugin_line(line).and_then(|l| l.symbol) {
+            if let Some(look) = plugin_line(line) {
                 let x = if mark_w > 0.0 { gx + number_w } else { gx };
                 let r = Rect::from_min_size(pos2(x, y), vec2(16.0, row_h));
-                paint_margin_symbol(&painter, r, sym);
+                let image = look
+                    .image
+                    .and_then(|k| plugin.as_ref().and_then(|p| p.images.get(&k)));
+                match (image, look.symbol) {
+                    (Some(img), _) => paint_marker_image(&painter, r, img),
+                    (None, Some(sym)) => paint_margin_symbol(&painter, r, sym),
+                    _ => {}
+                }
             }
             if mark_w > 0.0 && doc.has_bookmark(line) {
                 let c = pos2(gx + number_w + 8.0, y + row_h / 2.0);
@@ -4011,6 +4205,41 @@ fn paint_indicator(painter: &egui::Painter, r: Rect, look: IndicatorLook) {
     }
 }
 
+/// Draws a plugin's marker picture (`SC_MARK_PIXMAP`, `SC_MARK_RGBAIMAGE`)
+/// centred in the margin cell `r`, at its size (its scale for RGBA
+/// images), made smaller only when the row is too short for it.
+fn paint_marker_image(painter: &egui::Painter, r: Rect, img: &crate::npp::sci::MarkerImage) {
+    let ctx = painter.ctx();
+    let id = egui::Id::unique(("npp_marker_image", img.key()));
+    let tex = match ctx.data(|d| d.get_temp::<egui::TextureHandle>(id)) {
+        Some(t) => t,
+        None => {
+            let pixels =
+                egui::ColorImage::from_rgba_unmultiplied([img.width, img.height], &img.rgba);
+            let t = ctx.load_texture(
+                format!("npp-marker-{:x}", img.key()),
+                pixels,
+                egui::TextureOptions::LINEAR,
+            );
+            ctx.data_mut(|d| d.insert_temp(id, t.clone()));
+            t
+        }
+    };
+    let scale = img.scale.max(1) as f32 / 100.0;
+    let mut size = vec2(img.width as f32, img.height as f32) / scale;
+    let fit = (r.height() / size.y)
+        .min(r.width().max(16.0) / size.x)
+        .min(1.0);
+    size *= fit;
+    let rect = Rect::from_center_size(r.center(), size);
+    painter.image(
+        tex.id(),
+        rect,
+        Rect::from_min_max(pos2(0.0, 0.0), pos2(1.0, 1.0)),
+        Color32::WHITE,
+    );
+}
+
 /// Draws a plugin's marker symbol in the margin cell `r`.
 fn paint_margin_symbol(painter: &egui::Painter, r: Rect, sym: MarginSymbol) {
     let c = r.center();
@@ -4039,6 +4268,16 @@ fn paint_margin_symbol(painter: &egui::Painter, r: Rect, sym: MarginSymbol) {
                 pos2(c.x, c.y + h / 2.0),
             ];
             painter.add(egui::Shape::convex_polygon(pts, sym.back, line));
+        }
+        // SC_MARK_CIRCLEPLUS, SC_MARK_CIRCLEMINUS
+        19 | 20 => {
+            painter.circle_filled(c, h, sym.back);
+            let mark = Stroke::new(1.5, sym.fore);
+            let w = h * 0.55;
+            painter.hline(c.x - w..=c.x + w, c.y, mark);
+            if sym.shape == 19 {
+                painter.vline(c.x, c.y - w..=c.y + w, mark);
+            }
         }
         // SC_MARK_MINUS, SC_MARK_PLUS
         7 | 8 => {

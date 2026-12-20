@@ -1,6 +1,11 @@
 //! A pretend debug adapter for the tests: it "runs" the program by
-//! stopping at the first breakpoint, steps a line at a time, and ends on
-//! continue.
+//! stopping at each breakpoint of the program in turn, steps a line at a
+//! time, and ends when no breakpoint is left below.
+//!
+//! `NEX_FAKE_DAP_CAPS=1` makes it claim conditional breakpoints, hit
+//! counts and logpoints; it then writes each breakpoint it gets to the
+//! output. `NEX_FAKE_DAP_CHILD=1` makes it ask for a child session
+//! (`startDebugging`) at launch.
 
 use serde_json::{json, Value};
 use std::io::{BufReader, Write};
@@ -20,7 +25,12 @@ fn main() {
     let mut program = String::new();
     let mut breakpoints: Vec<(String, u64)> = Vec::new();
     let mut line = 0u64;
+    let caps = std::env::var_os("NEX_FAKE_DAP_CAPS").is_some();
+    let child = std::env::var_os("NEX_FAKE_DAP_CHILD").is_some();
     while let Some(msg) = nex_ext_host::dap::read_message(&mut input) {
+        if msg["type"] == "response" {
+            continue;
+        }
         let command = msg["command"].as_str().unwrap_or("").to_string();
         let args = msg["arguments"].clone();
         let reply = |body: Value| {
@@ -31,13 +41,26 @@ fn main() {
             "initialize" => {
                 send(
                     &mut out,
-                    reply(json!({"supportsConfigurationDoneRequest": true})),
+                    reply(json!({
+                        "supportsConfigurationDoneRequest": true,
+                        "supportsConditionalBreakpoints": caps,
+                        "supportsHitConditionalBreakpoints": caps,
+                        "supportsLogPoints": caps,
+                    })),
                 );
                 send(&mut out, json!({"type": "event", "event": "initialized"}));
             }
             "launch" => {
                 program = args["program"].as_str().unwrap_or("").to_string();
                 launch_seq = Some(msg["seq"].clone());
+                if child && args["child"].as_bool() != Some(true) {
+                    send(
+                        &mut out,
+                        json!({"type": "request", "command": "startDebugging",
+                               "arguments": {"request": "launch",
+                                             "configuration": {"program": program, "child": true}}}),
+                    );
+                }
             }
             "setBreakpoints" => {
                 let path = args["source"]["path"].as_str().unwrap_or("").to_string();
@@ -50,6 +73,15 @@ fn main() {
                     .collect();
                 for &l in &lines {
                     breakpoints.push((path.clone(), l));
+                }
+                if caps {
+                    for b in args["breakpoints"].as_array().into_iter().flatten() {
+                        send(
+                            &mut out,
+                            json!({"type": "event", "event": "output",
+                                   "body": {"category": "console", "output": format!("bp {b}\n")}}),
+                        );
+                    }
                 }
                 let bs: Vec<Value> = lines
                     .iter()
@@ -70,17 +102,7 @@ fn main() {
                     json!({"type": "event", "event": "output",
                            "body": {"category": "stdout", "output": format!("running {program}\n")}}),
                 );
-                match breakpoints.iter().find(|(p, _)| *p == program) {
-                    Some((_, l)) => {
-                        line = *l;
-                        send(
-                            &mut out,
-                            json!({"type": "event", "event": "stopped",
-                                   "body": {"reason": "breakpoint", "threadId": 1}}),
-                        );
-                    }
-                    None => end(&mut out, &mut send),
-                }
+                go_on(&mut out, &mut send, &breakpoints, &program, &mut line);
             }
             "stackTrace" => send(
                 &mut out,
@@ -118,13 +140,22 @@ fn main() {
             }
             "continue" => {
                 send(&mut out, reply(json!({"allThreadsContinued": true})));
-                end(&mut out, &mut send);
+                go_on(&mut out, &mut send, &breakpoints, &program, &mut line);
             }
             "evaluate" => {
+                // `line`, `line == N`, `true`, `false`; else "e = 42"
                 let e = args["expression"].as_str().unwrap_or("");
+                let result = match e.split_once("==") {
+                    _ if e == "line" => line.to_string(),
+                    _ if e == "true" || e == "false" => e.to_string(),
+                    Some((a, n)) if a.trim() == "line" => {
+                        (n.trim().parse::<u64>().ok() == Some(line)).to_string()
+                    }
+                    _ => format!("{e} = 42"),
+                };
                 send(
                     &mut out,
-                    reply(json!({"result": format!("{e} = 42"), "variablesReference": 0})),
+                    reply(json!({"result": result, "variablesReference": 0})),
                 );
             }
             "disconnect" => {
@@ -133,6 +164,33 @@ fn main() {
             }
             _ => send(&mut out, reply(json!({}))),
         }
+    }
+}
+
+/// Runs on to the next breakpoint of the program below the line, or to
+/// the end.
+fn go_on(
+    out: &mut dyn Write,
+    send: &mut dyn FnMut(&mut dyn Write, Value),
+    breakpoints: &[(String, u64)],
+    program: &str,
+    line: &mut u64,
+) {
+    let next = breakpoints
+        .iter()
+        .filter(|(p, l)| p == program && *l > *line)
+        .map(|(_, l)| *l)
+        .min();
+    match next {
+        Some(l) => {
+            *line = l;
+            send(
+                out,
+                json!({"type": "event", "event": "stopped",
+                       "body": {"reason": "breakpoint", "threadId": 1}}),
+            );
+        }
+        None => end(out, send),
     }
 }
 

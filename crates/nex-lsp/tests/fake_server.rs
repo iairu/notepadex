@@ -448,3 +448,59 @@ fn extension_servers_start_from_the_launcher() {
     let _ = &mut m;
     remove_dir(&dir);
 }
+
+/// A file of a remote folder (nex_core::ssh): the server starts on the
+/// SSH server, in the project's folder there, and its diagnostics come
+/// back for the file's stand-in. Needs a local sshd that lets this user in
+/// with a key (`NOTEPADEX_SFTP_TEST=user@host:port`); the "server" is this
+/// machine, so the fake server's absolute path works there too.
+#[test]
+fn remote_folder_runs_on_the_server() {
+    let Ok(target) = std::env::var("NOTEPADEX_SFTP_TEST") else {
+        return;
+    };
+    let server = nex_core::ssh::Server::parse(&target).unwrap();
+    let cache = std::env::temp_dir().join(format!("nex-lsp-remote-cache-{}", std::process::id()));
+    std::env::set_var("NOTEPADEX_SFTP_CACHE", &cache);
+    let dir = std::env::temp_dir().join(format!("nex-lsp-remote-{}", std::process::id()));
+    std::fs::create_dir_all(dir.join("sub")).unwrap();
+    std::fs::write(dir.join(".git"), "").unwrap();
+    let remote_dir = dir.to_string_lossy().replace('\\', "/");
+    let path = nex_core::ssh::local_of(&server, &format!("{remote_dir}/sub/a.tcl"));
+    let m = manager();
+    let language = nex_core::lang::detect(&path);
+    m.send(Command::Open {
+        doc: 9,
+        path: path.clone(),
+        language,
+        text: "ERR\n".into(),
+    });
+    let e = next(&m, |e| {
+        matches!(
+            e,
+            Event::Status {
+                state: ServerState::Running { .. } | ServerState::Failed { .. },
+                ..
+            }
+        )
+    });
+    assert!(
+        matches!(
+            &e,
+            Event::Status {
+                state: ServerState::Running { .. },
+                ..
+            }
+        ),
+        "{e:?}"
+    );
+    let Event::Diagnostics { doc, items } = next(&m, |e| matches!(e, Event::Diagnostics { .. }))
+    else {
+        unreachable!()
+    };
+    assert_eq!((doc, items.len()), (9, 1));
+    m.send(Command::Close { doc: 9 });
+    drop(m);
+    let _ = std::fs::remove_dir_all(&cache);
+    remove_dir(&dir);
+}

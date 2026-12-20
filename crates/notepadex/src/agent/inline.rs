@@ -1,10 +1,10 @@
 //! Edit > Inline Assist, forked from Zed's inline assistant: a prompt
 //! that opens over the selection (or at the caret), sends the document
-//! around it to the Ollama model with Zed's content prompt, and shows the
+//! around it to the chosen model (Ollama's or a hosted one) with Zed's content prompt, and shows the
 //! rewrite as a diff to Accept or Reject. Accept replaces the selection
 //! (inserts at the caret) as one undo step.
 
-use super::ollama::{self, Event};
+use super::ollama::Event;
 use crate::app::App;
 use egui::{RichText, Ui};
 use serde_json::json;
@@ -187,7 +187,7 @@ fn generate(app: &mut App, ctx: &egui::Context) {
     if app.agent.settings.model.is_empty() {
         if let Some(il) = app.agent.inline.as_mut() {
             il.state =
-                State::Error("Choose a model first (ollama pull qwen3 if there is none).".into());
+                State::Error("Choose a model first (ollama pull qwen3, or add an API key in the Agent Panel's Settings).".into());
         }
         return;
     }
@@ -195,24 +195,20 @@ fn generate(app: &mut App, ctx: &egui::Context) {
     let text = app.tabs[i].doc.text();
     let prompt = content_prompt(&language, &text, il.start, il.end, il.prompt.trim());
     let a = &app.agent;
-    let mut body = json!({
-        "model": a.settings.model,
-        "messages": [{ "role": "user", "content": prompt }],
-        "stream": true,
-        "keep_alive": "30m",
-        "options": { "num_ctx": a.num_ctx() },
-    });
     // an edit wants the answer, not the thought process
-    if a.model().is_some_and(|m| m.supports_thinking()) {
-        body["think"] = json!(false);
-    }
-    let url = a.settings.base_url();
+    let think = (a.settings.provider.hosted() || a.model().is_some_and(|m| m.supports_thinking()))
+        .then_some(false);
+    let req = a.chat_request(
+        vec![json!({ "role": "user", "content": prompt })],
+        Vec::new(),
+        think,
+    );
     let (tx, rx) = std::sync::mpsc::channel();
     let cancel = Arc::new(AtomicBool::new(false));
     let c = cancel.clone();
     let wake = ctx.clone();
     std::thread::spawn(move || {
-        ollama::stream_chat(&url, &body, &c, &tx, &|| wake.request_repaint());
+        super::providers::stream_chat(req, &c, &tx, &|| wake.request_repaint());
     });
     let il = app.agent.inline.as_mut().expect("open");
     il.raw.clear();
@@ -267,6 +263,8 @@ pub fn frame(app: &mut App, ctx: &egui::Context) {
         for e in rx.try_iter() {
             match e {
                 Event::Text(t) => il.raw.push_str(&t),
+                // Claude's final answer (after a refusal fallback, the new model's)
+                Event::Anthropic(c) => il.raw = super::providers::anthropic_text(&c).1,
                 Event::Thinking(_) | Event::ToolCalls(_) => {}
                 Event::Done { .. } => il.state = State::Done,
                 Event::Error(e) => il.state = State::Error(e),

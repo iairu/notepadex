@@ -336,6 +336,17 @@ pub fn coloured_lines(app: &mut App) -> Vec<Vec<Piece>> {
         .collect()
 }
 
+/// The text of coloured lines, lines ending in CRLF as the clipboard's
+/// text does on Windows (LF elsewhere).
+fn plain_text(lines: &[Vec<Piece>]) -> String {
+    let eol = if cfg!(windows) { "\r\n" } else { "\n" };
+    lines
+        .iter()
+        .map(|l| l.iter().map(|p| p.0.as_str()).collect::<String>())
+        .collect::<Vec<_>>()
+        .join(eol)
+}
+
 fn hex(c: egui::Color32) -> String {
     format!("#{:02X}{:02X}{:02X}", c.r(), c.g(), c.b())
 }
@@ -389,6 +400,70 @@ pub fn to_html(lines: &[Vec<Piece>], bg: egui::Color32, fg: egui::Color32, font_
 <div style=\"float: left; white-space: pre; line-height: 1; background: {};\">{body}</div></body>\n</html>\n",
         hex(bg)
     )
+}
+
+/// The document as one HTML fragment with its colours inline (no style
+/// sheet): what the clipboard's HTML flavour holds, which a word
+/// processor or a mail pastes as it is.
+pub fn to_html_fragment(
+    lines: &[Vec<Piece>],
+    bg: egui::Color32,
+    fg: egui::Color32,
+    font_pt: f32,
+) -> String {
+    let mut body = String::new();
+    for (i, line) in lines.iter().enumerate() {
+        for (text, c, it, un) in line {
+            let mut style = format!("color: {};", hex(*c));
+            if *it {
+                style.push_str(" font-style: italic;");
+            }
+            if *un {
+                style.push_str(" text-decoration: underline;");
+            }
+            body.push_str(&format!(
+                "<span style=\"{style}\">{}</span>",
+                html_escape(text)
+            ));
+        }
+        if i + 1 < lines.len() {
+            body.push_str("<br>\r\n");
+        }
+    }
+    format!(
+        "<div style=\"font-family: 'Courier New', monospace; font-size: {font_pt}pt; \
+color: {}; background: {}; white-space: pre;\">{body}</div>",
+        hex(fg),
+        hex(bg)
+    )
+}
+
+/// An HTML fragment as a whole document (`text/html` of the clipboard
+/// outside Windows).
+#[cfg_attr(windows, allow(dead_code))]
+pub fn html_document(fragment: &str) -> String {
+    format!("<html><head><meta charset=\"utf-8\"></head><body>{fragment}</body></html>")
+}
+
+/// Windows' "HTML Format" (CF_HTML) of an HTML fragment: a header with the
+/// byte offsets of the document and of the fragment in it.
+#[cfg_attr(not(windows), allow(dead_code))]
+pub fn cf_html(fragment: &str) -> String {
+    const HEADER: &str = "Version:0.9\r\nStartHTML:{0000000000}\r\nEndHTML:{1111111111}\r\n\
+StartFragment:{2222222222}\r\nEndFragment:{3333333333}\r\n";
+    let header_len = HEADER.len() - 4 * 2; // the braces go
+    let before = "<html><head><meta charset=\"utf-8\"></head><body>\r\n<!--StartFragment-->";
+    let after = "<!--EndFragment-->\r\n</body></html>";
+    let start_html = header_len;
+    let start_fragment = start_html + before.len();
+    let end_fragment = start_fragment + fragment.len();
+    let end_html = end_fragment + after.len();
+    let header = HEADER
+        .replace("{0000000000}", &format!("{start_html:010}"))
+        .replace("{1111111111}", &format!("{end_html:010}"))
+        .replace("{2222222222}", &format!("{start_fragment:010}"))
+        .replace("{3333333333}", &format!("{end_fragment:010}"));
+    format!("{header}{before}{fragment}{after}")
 }
 
 pub fn to_rtf(lines: &[Vec<Piece>], bg: egui::Color32, font_pt: f32) -> String {
@@ -556,14 +631,18 @@ pub fn run(app: &mut App, ctx: &egui::Context, id: i32) -> bool {
             let lines = coloured_lines(app);
             let c = app.settings.colors;
             let pt = (app.settings.font_size * 0.75).round();
-            let html = to_html(&lines, c.bg, c.fg, pt);
-            let rtf = to_rtf(&lines, c.bg, pt);
             match id {
-                22030 => save_as(app, ctx, "rtf", &rtf),
-                22031 => save_as(app, ctx, "html", &html),
-                22032 => ctx.copy_text(rtf),
-                // the clipboard takes text: the HTML source
-                _ => ctx.copy_text(html),
+                22030 => save_as(app, ctx, "rtf", &to_rtf(&lines, c.bg, pt)),
+                22031 => save_as(app, ctx, "html", &to_html(&lines, c.bg, c.fg, pt)),
+                // the clipboard gets the rich flavours, and the plain
+                // text for programs that take no other
+                _ => {
+                    let text = plain_text(&lines);
+                    let rtf = matches!(id, 22032 | 22034).then(|| to_rtf(&lines, c.bg, pt));
+                    let html = matches!(id, 22033 | 22034)
+                        .then(|| to_html_fragment(&lines, c.bg, c.fg, pt));
+                    crate::platform::copy_formats(ctx, &text, rtf.as_deref(), html.as_deref());
+                }
             }
         }
         22035 => app.dialogs.message("NppExport", "NppExport for NotepadEX\nExports the document with its colours to RTF and HTML."),
@@ -702,5 +781,29 @@ mod tests {
             10.0,
         );
         assert!(rtf.contains("\\{\\u233?\\}"));
+    }
+
+    #[test]
+    fn clipboard_html_offsets() {
+        let red = egui::Color32::RED;
+        let lines = vec![
+            vec![("a<b".to_string(), red, true, false)],
+            vec![("é".to_string(), red, false, false)],
+        ];
+        let frag = to_html_fragment(&lines, egui::Color32::WHITE, egui::Color32::BLACK, 10.0);
+        assert!(
+            frag.contains("<span style=\"color: #FF0000; font-style: italic;\">a&lt;b</span><br>")
+        );
+        assert_eq!(plain_text(&lines).replace("\r\n", "\n"), "a<b\né");
+        let cf = cf_html(&frag);
+        let num = |key: &str| -> usize {
+            let at = cf.find(key).unwrap() + key.len();
+            cf[at..at + 10].parse().unwrap()
+        };
+        // the offsets are bytes, and point where the header says
+        assert!(cf[num("StartHTML:")..].starts_with("<html>"));
+        assert_eq!(&cf[num("StartFragment:")..num("EndFragment:")], frag);
+        assert_eq!(num("EndHTML:"), cf.len());
+        assert!(cf[..num("StartHTML:")].ends_with("\r\n"));
     }
 }

@@ -3,7 +3,7 @@
 
 use super::conn::{self, Job};
 use super::proto::{self, Entry};
-use super::{Server, CMD_SAVE};
+use super::{Server, CMD_OPEN_FOLDER, CMD_SAVE};
 use crate::app::App;
 use crate::scroll_menu::UiExt as _;
 use serde_json::{json, Value};
@@ -17,6 +17,9 @@ pub struct Window {
     pub open: bool,
     /// Save to Server: the active document goes to the folder shown.
     save_mode: bool,
+    /// Open Remote Folder: the folder shown (or selected) goes in the
+    /// Explorer.
+    folder_mode: bool,
     server_text: String,
     password: String,
     /// The server listed.
@@ -102,6 +105,7 @@ pub fn run(app: &mut App, _ctx: &egui::Context, id: i32) {
     let w = &mut app.sftp.ui;
     w.open = true;
     w.save_mode = id == CMD_SAVE;
+    w.folder_mode = id == CMD_OPEN_FOLDER;
     if app.tabs.is_empty() {
         return;
     }
@@ -142,6 +146,10 @@ pub fn dev_open(app: &mut App, server: &str) {
     }
 }
 
+pub fn dev_folder_mode(app: &mut App) {
+    app.sftp.ui.folder_mode = true;
+}
+
 fn list(app: &mut App, server: Server, dir: String) {
     let w = &mut app.sftp.ui;
     w.set_status(format!("Listing {}...", server.url(&dir)), false);
@@ -180,6 +188,7 @@ enum Action {
     Go(String),
     Open(String),
     SaveHere,
+    OpenFolder(String),
 }
 
 pub fn show(app: &mut App, ctx: &egui::Context) {
@@ -191,6 +200,8 @@ pub fn show(app: &mut App, ctx: &egui::Context) {
     let busy = app.sftp.conns.busy > 0;
     let title = if app.sftp.ui.save_mode {
         "Save to Server (SFTP)"
+    } else if app.sftp.ui.folder_mode {
+        "Open Remote Folder (SSH)"
     } else {
         "Open from Server (SFTP)"
     };
@@ -289,10 +300,11 @@ pub fn show(app: &mut App, ctx: &egui::Context) {
                                             w.file_name = e.name.clone();
                                         }
                                     }
-                                    if r.double_clicked() {
+                                    if r.double_clicked() && (dir || !w.folder_mode) {
                                         let path = proto::join(&w.dir, &e.name);
                                         action = Some(if dir {
                                             Action::Go(path)
+
                                         } else if w.save_mode {
                                             w.file_name = e.name.clone();
                                             Action::SaveHere
@@ -316,6 +328,29 @@ pub fn show(app: &mut App, ctx: &egui::Context) {
                             });
                     });
                 ui.separator();
+                if w.folder_mode {
+                    // the folder selected, else the one shown
+                    let folder = w
+                        .selected
+                        .as_ref()
+                        .filter(|n| w.entries.iter().any(|e| &e.name == *n && e.attrs.is_dir()))
+                        .map(|n| proto::join(&w.dir, n))
+                        .unwrap_or_else(|| w.dir.clone());
+                    ui.horizontal(|ui| {
+                        ui.label("Folder:");
+                        ui.monospace(&folder);
+                        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                            if ui
+                                .button("Open Folder")
+                                .on_hover_text("Opens it in the Explorer; the terminal, git and language servers of its files run on the server")
+                                .clicked()
+                            {
+                                action = Some(Action::OpenFolder(folder.clone()));
+                            }
+                        });
+                    });
+                    return;
+                }
                 ui.horizontal(|ui| {
                     ui.label("File name:");
                     let r = ui.add(egui::TextEdit::singleline(&mut w.file_name).desired_width(240.0));
@@ -386,6 +421,14 @@ pub fn show(app: &mut App, ctx: &egui::Context) {
             }
         }
         Some(Action::SaveHere) => save_here(app, ctx),
+        Some(Action::OpenFolder(path)) => {
+            if let Some(server) = app.sftp.ui.server.clone() {
+                crate::remote::open_folder(app, &server, &path);
+                app.notify(ctx, format!("Opened {} in the Explorer", server.url(&path)));
+                app.sftp.ui.open = false;
+                app.sftp.ui.password.clear();
+            }
+        }
         None => {}
     }
 }

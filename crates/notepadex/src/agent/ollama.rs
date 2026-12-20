@@ -18,6 +18,12 @@ pub struct Model {
     pub capabilities: Vec<String>,
     /// The longest context the model takes, when the server says.
     pub context: Option<u64>,
+    /// The provider's name for it ("Claude Opus 5.5"), when it has one.
+    pub display: String,
+    /// Where the model is: Ollama, or a hosted provider.
+    pub provider: super::providers::Provider,
+    /// The longest answer it gives, when the provider says.
+    pub max_output: Option<u64>,
 }
 
 impl Model {
@@ -29,8 +35,9 @@ impl Model {
     pub fn supports_tools(&self) -> bool {
         self.capabilities.is_empty() || self.has("tools")
     }
+    /// Claude's older models think with a budget ("thinking-budget").
     pub fn supports_thinking(&self) -> bool {
-        self.has("thinking")
+        self.has("thinking") || self.has("thinking-budget")
     }
     pub fn supports_vision(&self) -> bool {
         self.has("vision")
@@ -39,6 +46,9 @@ impl Model {
     /// "8.2B · Q4_K_M · 4.9 GB · 40K context"
     pub fn details(&self) -> String {
         let mut parts = Vec::new();
+        if !self.display.is_empty() && self.display != self.name {
+            parts.push(self.display.clone());
+        }
         if !self.parameters.is_empty() {
             parts.push(self.parameters.clone());
         }
@@ -107,6 +117,8 @@ pub enum Event {
     Thinking(String),
     Text(String),
     ToolCalls(Vec<Value>),
+    /// Claude's whole answer, as content blocks (they go back as they are).
+    Anthropic(Value),
     /// The answer is complete; with the tokens of the prompt and answer.
     Done {
         prompt_tokens: u64,

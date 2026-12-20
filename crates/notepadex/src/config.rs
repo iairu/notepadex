@@ -234,6 +234,38 @@ pub const VIEW: &[Setting] = &[
                 .collect();
         },
     },
+    // the sizes of the plugin panels' docks and floating frames
+    // (Notepad++'s DockingManager)
+    Setting {
+        gui_config: "DockingManager",
+        attribute: "leftWidth",
+        get: |a| a.npp.docking.size_value(0),
+        set: |a, v| a.npp.docking.set_size(0, v),
+    },
+    Setting {
+        gui_config: "DockingManager",
+        attribute: "rightWidth",
+        get: |a| a.npp.docking.size_value(1),
+        set: |a, v| a.npp.docking.set_size(1, v),
+    },
+    Setting {
+        gui_config: "DockingManager",
+        attribute: "topHeight",
+        get: |a| a.npp.docking.size_value(2),
+        set: |a, v| a.npp.docking.set_size(2, v),
+    },
+    Setting {
+        gui_config: "DockingManager",
+        attribute: "bottomHeight",
+        get: |a| a.npp.docking.size_value(3),
+        set: |a, v| a.npp.docking.set_size(3, v),
+    },
+    Setting {
+        gui_config: "DockingManager",
+        attribute: "floatingWindows",
+        get: |a| a.npp.docking.floats_value(),
+        set: |a, v| a.npp.docking.set_floats(v),
+    },
     // where the panels are docked, or float (crate::dock)
     Setting {
         gui_config: "NotepadEXView",

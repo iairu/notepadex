@@ -79,7 +79,9 @@ mod multiwindow;
 mod native_lang;
 mod navigation;
 mod netpath;
+mod note_meta;
 mod notes;
+mod notes_graph;
 mod npp;
 mod os_window;
 mod palette;
@@ -94,11 +96,13 @@ mod print_pdf;
 mod print_ui;
 #[cfg(windows)]
 mod print_win;
+mod remote;
 mod resources;
 mod script_fonts;
 mod scroll_menu;
 mod search_ops;
 mod session;
+mod settings_json;
 mod sftp;
 #[cfg(not(target_arch = "wasm32"))]
 mod shells;

@@ -1218,6 +1218,21 @@ impl App {
         if let Ok(server) = std::env::var("NOTEPADEX_SFTP") {
             crate::sftp::dev_open(&mut app, &server);
         }
+        // NOTEPADEX_REMOTE_FOLDER=sftp://user@host:port/path: a remote
+        // folder in the Explorer; NOTEPADEX_SFTP_FOLDER=user@host: the
+        // Open Remote Folder window
+        #[cfg(not(target_arch = "wasm32"))]
+        if let Some((server, path)) = std::env::var("NOTEPADEX_REMOTE_FOLDER")
+            .ok()
+            .and_then(|u| crate::sftp::parse_url(&u))
+        {
+            crate::remote::open_folder(&mut app, &server, &path);
+        }
+        #[cfg(not(target_arch = "wasm32"))]
+        if let Ok(server) = std::env::var("NOTEPADEX_SFTP_FOLDER") {
+            crate::sftp::dev_open(&mut app, &server);
+            crate::sftp::dev_folder_mode(&mut app);
+        }
         if std::env::var("NOTEPADEX_DEMO_SESSIONS").is_ok() {
             crate::cloud::demo_sessions(&mut app);
         }
@@ -1228,6 +1243,11 @@ impl App {
         }
         if let Ok(path) = std::env::var("NOTEPADEX_SCREENSHOT") {
             app.screenshot = Some((PathBuf::from(path), 0));
+        }
+        // NOTEPADEX_EMBED_DIALOGS: dialogs drawn inside the main window
+        // (as in the web app), so that a screenshot shows them
+        if std::env::var_os("NOTEPADEX_EMBED_DIALOGS").is_some() {
+            ctx.set_embed_viewports(true);
         }
         app
     }
@@ -1861,6 +1881,9 @@ impl App {
                         }
                         crate::file_finder::recent_menu(self, ui, clicked);
                         // beyond Notepad++: files on a server, over SSH
+                        if ui.button(crate::sftp::OPEN_FOLDER_TITLE).clicked() {
+                            *clicked = Some(crate::sftp::CMD_OPEN_FOLDER);
+                        }
                         if ui.button(crate::sftp::OPEN_TITLE).clicked() {
                             *clicked = Some(crate::sftp::CMD_OPEN);
                         }
@@ -2259,6 +2282,14 @@ impl App {
         {
             *clicked = Some(bl);
         }
+        for (id, title) in [
+            (crate::wiki::CMD_GRAPH, crate::notes_graph::GRAPH_TITLE),
+            (crate::wiki::CMD_TAGS, crate::notes_graph::TAGS_TITLE),
+        ] {
+            if ui.button(check(self.command_checked(id), title)).clicked() {
+                *clicked = Some(id);
+            }
+        }
         let live = crate::live_markdown::CMD_LIVE_MARKDOWN;
         let mut button = egui::Button::new(check(
             self.command_checked(live),
@@ -2400,6 +2431,8 @@ impl App {
                 self.panels.is_open(crate::panels::Panel::MarkdownPreview)
             }
             crate::wiki::CMD_BACKLINKS => self.panels.is_open(crate::panels::Panel::Backlinks),
+            crate::wiki::CMD_GRAPH => self.panels.is_open(crate::panels::Panel::Graph),
+            crate::wiki::CMD_TAGS => self.panels.is_open(crate::panels::Panel::Tags),
             crate::csv_view::CMD_TABLE_VIEW => self.panels.is_open(crate::panels::Panel::TableView),
             crate::breadcrumbs::CMD_BREADCRUMBS => self.breadcrumbs.show,
             crate::live_markdown::CMD_LIVE_MARKDOWN => crate::live_markdown::checked(self),
