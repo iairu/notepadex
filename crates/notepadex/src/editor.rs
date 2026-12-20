@@ -3650,115 +3650,34 @@ fn show_editor(
             .filter(|_| fold_w > 0.0);
         let folded = doc.folded_lines();
         let hidden_ranges = doc.hidden_ranges();
-        let fold_x = gx + fold_left + 7.0;
-        let fold_ink = k.margin_fg;
-        let ink = Stroke::new(1.0, fold_ink);
-        let tree = matches!(pf.fold_style, FoldStyle::Box | FoldStyle::Circle);
-        // the lines of the folds the screen shows: from the header down
-        // (the tree styles only)
-        if let Some(levels) = levels.as_ref().filter(|_| tree) {
-            for &(y, line) in &numbered {
-                if levels.is_header(line) && !folded.contains(&line) {
-                    let rows_down = (levels.last_child(line) + 1..doc.len_lines())
-                        .next()
-                        .map_or(lay.rows(), |l| lay.row_of_line(l));
-                    let bottom = (origin.y + rows_down as f32 * row_h).min(clip.bottom());
-                    painter.line_segment(
-                        [
-                            pos2(fold_x, y + row_h / 2.0 + 4.0),
-                            pos2(fold_x, bottom - 2.0),
-                        ],
-                        ink,
-                    );
-                    if pf.fold_style == FoldStyle::Circle {
-                        // a rounded end
-                        painter.line_segment(
-                            [pos2(fold_x, bottom - 2.0), pos2(fold_x + 3.0, bottom - 1.0)],
-                            ink,
-                        );
-                    } else {
-                        painter.line_segment(
-                            [pos2(fold_x, bottom - 2.0), pos2(fold_x + 4.0, bottom - 2.0)],
-                            ink,
-                        );
-                    }
-                }
-            }
+        if let Some(levels) = &levels {
+            let rows: Vec<(f32, usize, f32)> = numbered
+                .iter()
+                .map(|&(y, line)| (y, line, lay.row_count(line).max(1) as f32 * row_h))
+                .collect();
+            let margin = crate::fold_margin::Margin {
+                left: gx + fold_left,
+                width: fold_w,
+                row_h,
+                style: pf.fold_style,
+                fg: k.fold_fg,
+                fill: k.fold_fill,
+                active: k.fold_active,
+                text_left: gx + gutter_w,
+                right: clip.right(),
+                fold_line: k.margin_fg,
+            };
+            crate::fold_margin::paint(
+                &painter,
+                &margin,
+                levels,
+                &rows,
+                &folded,
+                &hidden_ranges,
+                doc.line_of(doc.sel.caret),
+            );
         }
         for (y, line) in numbered {
-            if let Some(levels) = &levels {
-                if levels.is_header(line) {
-                    let c = pos2(fold_x, y + row_h / 2.0);
-                    let is_folded = folded.contains(&line);
-                    let minus = [pos2(c.x - 2.5, c.y), pos2(c.x + 2.5, c.y)];
-                    let bar = [pos2(c.x, c.y - 2.5), pos2(c.x, c.y + 2.5)];
-                    match pf.fold_style {
-                        // a boxed minus, or a plus when folded
-                        FoldStyle::Box => {
-                            let r = Rect::from_center_size(c, vec2(8.0, 8.0));
-                            painter.rect_filled(r, 0.0, k.fold_margin);
-                            painter.rect_stroke(r, 0.0, ink, egui::StrokeKind::Inside);
-                            painter.line_segment(minus, ink);
-                            if is_folded {
-                                painter.line_segment(bar, ink);
-                            }
-                        }
-                        // the same in a circle
-                        FoldStyle::Circle => {
-                            painter.circle_filled(c, 4.5, k.fold_margin);
-                            painter.circle_stroke(c, 4.5, ink);
-                            painter.line_segment(minus, ink);
-                            if is_folded {
-                                painter.line_segment(bar, ink);
-                            }
-                        }
-                        // a bare minus or plus
-                        FoldStyle::Simple => {
-                            let wide = Stroke::new(1.5, fold_ink);
-                            painter
-                                .line_segment([pos2(c.x - 3.5, c.y), pos2(c.x + 3.5, c.y)], wide);
-                            if is_folded {
-                                painter.line_segment(
-                                    [pos2(c.x, c.y - 3.5), pos2(c.x, c.y + 3.5)],
-                                    wide,
-                                );
-                            }
-                        }
-                        // an arrow down, or right when folded
-                        FoldStyle::Arrow => {
-                            let points = if is_folded {
-                                vec![
-                                    pos2(c.x - 2.0, c.y - 4.0),
-                                    pos2(c.x + 3.0, c.y),
-                                    pos2(c.x - 2.0, c.y + 4.0),
-                                ]
-                            } else {
-                                vec![
-                                    pos2(c.x - 4.0, c.y - 2.0),
-                                    pos2(c.x + 4.0, c.y - 2.0),
-                                    pos2(c.x, c.y + 3.0),
-                                ]
-                            };
-                            painter.add(egui::Shape::convex_polygon(
-                                points,
-                                fold_ink,
-                                Stroke::NONE,
-                            ));
-                        }
-                        FoldStyle::None => {}
-                    }
-                    if is_folded {
-                        // the line under a folded header
-                        painter.line_segment(
-                            [
-                                pos2(gx + gutter_w, y + row_h - 0.5),
-                                pos2(clip.right(), y + row_h - 0.5),
-                            ],
-                            ink,
-                        );
-                    }
-                }
-            }
             // View > Hide Lines: arrows on the lines around hidden ones
             for &(a, b) in &hidden_ranges {
                 let colour = Color32::from_rgb(0x00, 0x80, 0xFF);
