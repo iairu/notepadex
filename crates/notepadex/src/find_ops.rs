@@ -567,6 +567,7 @@ pub fn find_next(app: &mut App, ctx: &egui::Context, reverse: bool) -> bool {
         }
         None => {
             app.notify(ctx, format!("Find: Can't find the text \"{needle}\""));
+            crate::prefs::beep(app);
             false
         }
     }

@@ -282,6 +282,18 @@ pub fn sync_page(title: &str, d: &mut DialogState) {
             if !switcher {
                 d.set_checked("IDC_CHECK_STYLEMRU", false);
             }
+            // Scintilla's GDI and DirectWrite modes belong to Notepad++ on
+            // Windows: NotepadEX always draws through OpenGL (WebGL on the
+            // web), so the choice is kept but has nothing to switch.
+            grey(d, "IDC_COMBO_SC_TECHNOLOGY_CHOICE", true);
+            d.set_text("IDC_SC_TECHNOLOGY_STATIC", RENDERING_NOTE);
+            // the web app has no system tray and updates itself
+            grey(
+                d,
+                "IDC_COMBO_SYSTRAY_ACTION_CHOICE",
+                crate::platform::IS_WEB,
+            );
+            grey(d, "IDC_COMBO_AUTOUPDATE", crate::platform::IS_WEB);
         }
         _ => {}
     }
@@ -360,6 +372,23 @@ fn symlink_warning(app: &mut App, events: &DialogEvents) {
 }
 
 // ----- MISC. ------------------------------------------------------------------------
+
+/// The label beside MISC. > rendering mode, which NotepadEX cannot switch.
+pub const RENDERING_NOTE: &str =
+    "rendering mode (Notepad++ on Windows only; NotepadEX draws with OpenGL)";
+
+/// "Mute all sounds": otherwise the system's alert sound, where Notepad++
+/// beeps (nothing found, no change to go to, the text direction already
+/// set).
+pub fn beep(app: &App) {
+    if !app
+        .dialogs
+        .preference_page("MISC.")
+        .checked("IDC_CHECK_MUTE_SOUNDS")
+    {
+        crate::platform::beep();
+    }
+}
 
 /// A file that opens as something other than a document.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -815,6 +844,10 @@ mod tests {
         defaults("MISC.", &mut d);
         sync_page("MISC.", &mut d);
         assert!(!d.checked("IDC_CHECK_UPDATESILENTLY#disabled"));
+        // rendering mode is Notepad++'s on Windows: greyed and labelled
+        assert!(d.checked("IDC_COMBO_SC_TECHNOLOGY_CHOICE#disabled"));
+        assert_eq!(d.text("IDC_SC_TECHNOLOGY_STATIC"), RENDERING_NOTE);
+        assert!(!d.checked("IDC_COMBO_AUTOUPDATE#disabled"));
         d.selected.insert("IDC_COMBO_FILEUPDATECHOICE".into(), 2);
         d.set_checked("IDC_CHECK_ENABLEDOCSWITCHER", false);
         sync_page("MISC.", &mut d);
