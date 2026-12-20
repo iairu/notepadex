@@ -64,6 +64,9 @@ pub struct FileHits {
     pub hits: Vec<Hit>,
     /// Folded in the Search results window.
     pub collapsed: bool,
+    /// Messages on lines of the file (a language server's diagnostics),
+    /// shown under their lines when the results are edited.
+    pub notes: Vec<crate::multibuffer::Note>,
 }
 
 impl FileHits {
@@ -454,6 +457,26 @@ pub fn show_results(app: &mut App, title: String, files: Vec<FileHits>) {
     r.shown = 0;
 }
 
+/// A language server's list (references, problems) as editable excerpts
+/// of its files, Zed's multibuffer: it is listed in the Search results
+/// panel and shown there for editing. False when results being edited,
+/// with edits not saved, stay in front: the list is then only listed.
+#[cfg(not(target_arch = "wasm32"))]
+pub fn show_results_editable(app: &mut App, title: String, files: Vec<FileHits>) -> bool {
+    show_results(app, title, files);
+    if app
+        .find_results
+        .main
+        .multibuffer
+        .as_ref()
+        .is_some_and(Multibuffer::is_edited)
+    {
+        return false;
+    }
+    open_multibuffer(app, 0);
+    true
+}
+
 fn add_search(app: &mut App, mut search: Search) {
     if crate::prefs::searching(app).one_entry_per_line {
         for f in &mut search.files {
@@ -728,6 +751,7 @@ fn find_all(app: &mut App, ctx: &egui::Context, all_tabs: bool) {
             tab: Some(tab.id),
             hits: hits_of(&tab.doc, &found),
             collapsed: false,
+            notes: Vec::new(),
         });
     }
     let search = Search {
@@ -1076,6 +1100,7 @@ fn find_in_files(app: &mut App, ctx: &egui::Context, projects: bool) {
                         tab: in_editor.map(|(_, id, _)| *id),
                         hits,
                         collapsed: false,
+                        notes: Vec::new(),
                     });
                 }
             }
@@ -1677,21 +1702,28 @@ fn multibuffer_ui(
                     );
                 }
                 let lines = e.text.split('\n').count();
-                let gutter = (0..lines)
-                    .map(|j| format!("{:>6}", e.first + j + 1))
-                    .collect::<Vec<_>>()
-                    .join("\n");
+                // the line numbers, in a problem's colour on its lines
+                let mut gutter = egui::text::LayoutJob::default();
+                for j in 0..lines {
+                    let line = e.first + j;
+                    let color = note_severity(&e.notes, line)
+                        .map_or(t.dim_text, crate::lsp_ui::severity_color);
+                    let nl = if j + 1 < lines { "\n" } else { "" };
+                    gutter.append(
+                        &format!("{:>6}{nl}", line + 1),
+                        0.0,
+                        egui::TextFormat::simple(font.clone(), color),
+                    );
+                }
                 ui.horizontal_top(|ui| {
                     ui.spacing_mut().item_spacing.x = 8.0;
-                    ui.label(
-                        egui::RichText::new(gutter)
-                            .font(font.clone())
-                            .color(t.dim_text),
-                    );
-                    let (first, original, marks) = (e.first, &e.original, &e.marks);
+                    ui.label(gutter);
+                    let (first, original, marks, notes) =
+                        (e.first, &e.original, &e.marks, &e.notes);
                     let font2 = font.clone();
                     let mut layouter = |ui: &Ui, buf: &dyn egui::TextBuffer, _wrap: f32| {
-                        let job = excerpt_job(buf.as_str(), first, original, marks, &font2, t);
+                        let job =
+                            excerpt_job(buf.as_str(), first, original, marks, notes, &font2, t);
                         ui.painter().layout_job(job)
                     };
                     let resp = ui.add(
@@ -1709,22 +1741,49 @@ fn multibuffer_ui(
                         *focus = true;
                     }
                 });
+                // a problem's message under its excerpt, as Zed shows it
+                for n in &e.notes {
+                    let resp = ui
+                        .add(
+                            egui::Label::new(
+                                egui::RichText::new(format!("{:>6}   {}", n.line + 1, n.text))
+                                    .font(font.clone())
+                                    .color(crate::lsp_ui::severity_color(n.severity)),
+                            )
+                            .sense(Sense::click()),
+                        )
+                        .on_hover_text("Go to the problem");
+                    if resp.clicked() {
+                        action = Some(MbAction::Open(e.file, n.line));
+                    }
+                }
             }
             if excerpts.is_empty() {
-                ui.label(egui::RichText::new("No hit to edit").color(t.dim_text));
+                ui.label(egui::RichText::new("Nothing to edit").color(t.dim_text));
             }
         });
     action
 }
 
+/// The worst severity of the messages on line `line`.
+fn note_severity(notes: &[crate::multibuffer::Note], line: usize) -> Option<u8> {
+    notes
+        .iter()
+        .filter(|n| n.line == line)
+        .map(|n| n.severity)
+        .min()
+}
+
 /// An excerpt's text, its matches in red on yellow on the lines still as
-/// they were found. Lines do not wrap, so the line numbers stay beside
-/// their lines.
+/// they were found; on a line with a problem, the problem's range is
+/// underlined in its colour instead. Lines do not wrap, so the line
+/// numbers stay beside their lines.
 fn excerpt_job(
     text: &str,
     first: usize,
     original: &[String],
     marks: &[(usize, (usize, usize))],
+    notes: &[crate::multibuffer::Note],
     font: &FontId,
     t: crate::theme::Theme,
 ) -> egui::text::LayoutJob {
@@ -1750,6 +1809,16 @@ fn excerpt_job(
             Vec::new()
         };
         ranges.sort_unstable();
+        let mark = match note_severity(notes, first + j) {
+            Some(s) => egui::TextFormat {
+                underline: egui::Stroke::new(1.5, crate::lsp_ui::severity_color(s)),
+                ..fmt(t.text, Color32::TRANSPARENT)
+            },
+            None => fmt(
+                Color32::from_rgb(0xFF, 0x00, 0x00),
+                Color32::from_rgb(0xFF, 0xFF, 0xBF),
+            ),
+        };
         let chars: Vec<char> = line.chars().collect();
         let mut at = 0;
         for (a, b) in ranges {
@@ -1760,14 +1829,7 @@ fn excerpt_job(
                 0.0,
                 fmt(t.text, Color32::TRANSPARENT),
             );
-            job.append(
-                &chars[a..b].iter().collect::<String>(),
-                0.0,
-                fmt(
-                    Color32::from_rgb(0xFF, 0x00, 0x00),
-                    Color32::from_rgb(0xFF, 0xFF, 0xBF),
-                ),
-            );
+            job.append(&chars[a..b].iter().collect::<String>(), 0.0, mark.clone());
             at = b;
         }
         job.append(
@@ -1961,6 +2023,7 @@ fn find_in_finder(
             tab: tab.map(|t| t.id),
             hits,
             collapsed: false,
+            notes: Vec::new(),
         });
     }
     let mut search = Search {
@@ -2590,6 +2653,7 @@ mod tests {
                     },
                 ],
                 collapsed: false,
+                notes: Vec::new(),
             }],
             searched: 3,
             collapsed: false,
@@ -2629,6 +2693,7 @@ x",
             tab: None,
             hits,
             collapsed: false,
+            notes: Vec::new(),
         };
         Finder {
             searches: vec![
