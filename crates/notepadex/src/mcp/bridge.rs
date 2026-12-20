@@ -173,7 +173,13 @@ mod tests {
         let answer = post(port, r#"{"jsonrpc":"2.0","id":1,"method":"ping"}"#)
             .unwrap()
             .unwrap();
-        assert_eq!(answer, r#"{"id":1,"jsonrpc":"2.0","result":{}}"#);
+        // compared as JSON: the key order depends on serde_json's
+        // preserve_order feature, which other crates can turn on
+        let answer: serde_json::Value = serde_json::from_str(&answer).unwrap();
+        assert_eq!(
+            answer,
+            serde_json::json!({"jsonrpc": "2.0", "id": 1, "result": {}})
+        );
         let none = post(
             port,
             r#"{"jsonrpc":"2.0","method":"notifications/initialized"}"#,
