@@ -243,6 +243,10 @@ fn main() -> eframe::Result {
 fn main() {
     use wasm_bindgen::JsCast as _;
 
+    // ANSI files are read in the code page of the browser's language
+    if let Some(lang) = web_sys::window().and_then(|w| w.navigator().language()) {
+        nex_core::set_system_locale(&lang);
+    }
     wasm_bindgen_futures::spawn_local(async {
         let canvas = web_sys::window()
             .and_then(|w| w.document())

@@ -168,7 +168,7 @@ pub fn run(app: &mut App, ctx: &egui::Context, id: i32) -> bool {
                     // what ANSI cannot hold becomes "?" now, as on saving
                     let text = doc.text();
                     let bytes = nex_core::encode(&text, Encoding::Ansi);
-                    let back = nex_core::decode_code_page(&bytes, 1252);
+                    let back = nex_core::decode_code_page(&bytes, nex_core::ansi_code_page());
                     if back != text {
                         doc.set_text(&back);
                     }
