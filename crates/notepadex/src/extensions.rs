@@ -26,6 +26,8 @@ pub const CMD_EXT_SLASH: i32 = 910_005;
 pub const CMD_EXT_CONTEXT_SERVERS: i32 = 910_006;
 /// Extensions > Theme > NotepadEX (Preferences > Dark Mode).
 pub const CMD_EXT_THEME_BUILT_IN: i32 = 910_010;
+/// Extensions > Theme > Default (Catppuccin Latte / Frappé).
+pub const CMD_EXT_THEME_DEFAULT: i32 = 910_012;
 /// Extensions > Theme > the n-th extension theme.
 pub const CMD_EXT_THEME_FIRST: i32 = 911_000;
 /// Extensions > Icon Theme > None.
@@ -97,7 +99,7 @@ impl Extensions {
         };
         Extensions {
             available: root.is_some(),
-            store: root.map(Store::open).unwrap_or_default(),
+            store: root.map(Store::open).unwrap_or_else(Store::builtin_only),
             window_open: false,
             page: Page::Installed,
             search: String::new(),
@@ -120,6 +122,13 @@ impl Extensions {
 /// Makes the window use the chosen extension theme, or else the theme of
 /// Preferences > Dark Mode (`mode`).
 pub fn sync_theme(app: &mut App, ctx: &egui::Context, mode: Mode) {
+    // which default theme: Catppuccin Frappé in dark mode, Latte in light
+    app.extensions.store.dark = mode != Mode::Light;
+    // a Notepad++ theme picked before the default themes came keeps its
+    // place, with the colours of Preferences > Dark Mode
+    if app.syntax.npp_theme.is_some() && app.extensions.store.is_default_theme() {
+        app.extensions.store.state.built_in = true;
+    }
     let def = app.extensions.store.theme();
     let wanted = (def.map(|d| d.name.clone()), mode);
     if app.extensions.applied.as_ref() == Some(&wanted) {
@@ -168,6 +177,24 @@ pub fn menu(app: &App, ui: &mut Ui, clicked: &mut Option<i32>) {
                     text.to_string()
                 }
             };
+            let default = format!(
+                "{} ({} / {})",
+                crate::native_lang::ui("Default"),
+                nex_ext::DEFAULT_LIGHT_THEME,
+                nex_ext::DEFAULT_DARK_THEME
+            );
+            if ui
+                .button(mark(ext.store.is_default_theme(), &default))
+                .on_hover_text(
+                    crate::native_lang::ui(
+                        "Follows Preferences > Dark Mode: the first in light mode, the second in dark mode",
+                    )
+                    .as_ref(),
+                )
+                .clicked()
+            {
+                *clicked = Some(CMD_EXT_THEME_DEFAULT);
+            }
             if ui
                 .button(mark(
                     current.is_none(),
@@ -181,9 +208,10 @@ pub fn menu(app: &App, ui: &mut Ui, clicked: &mut Option<i32>) {
             if !themes.is_empty() {
                 ui.separator();
             }
+            let chosen = current.filter(|_| !ext.store.is_default_theme());
             for (i, (_, _, t)) in themes.iter().enumerate().take(500) {
                 if ui
-                    .button(mark(current == Some(t.name.as_str()), &t.name))
+                    .button(mark(chosen == Some(t.name.as_str()), &t.name))
                     .clicked()
                 {
                     *clicked = Some(CMD_EXT_THEME_FIRST + i as i32);
@@ -266,6 +294,7 @@ pub fn run(app: &mut App, ctx: &egui::Context, id: i32) {
             crate::debugger::command(app, ctx, id)
         }
         CMD_EXT_THEME_BUILT_IN => set_theme(app, None),
+        CMD_EXT_THEME_DEFAULT => use_default_theme(app),
         CMD_EXT_ICON_THEME_NONE => set_icon_theme(app, ctx, None),
         _ if id >= CMD_EXT_ICON_THEME_FIRST => {
             let name = app
@@ -298,6 +327,19 @@ fn set_icon_theme(app: &mut App, ctx: &egui::Context, name: Option<&str>) {
     if let Err(e) = app.extensions.store.set_icon_theme(name) {
         app.dialogs
             .message("Extensions", format!("The icon theme was not saved: {e}"));
+    }
+}
+
+/// Back to the default themes (Catppuccin Latte / Frappé), which also
+/// colour the syntax in place of a Notepad++ theme.
+fn use_default_theme(app: &mut App) {
+    if let Err(e) = app.extensions.store.use_default_theme() {
+        app.dialogs
+            .message("Extensions", format!("The theme was not saved: {e}"));
+    }
+    if app.syntax.npp_theme.take().is_some() {
+        crate::syntax::save_choice(None);
+        app.syntax.reload();
     }
 }
 
@@ -511,8 +553,14 @@ fn installed_page(app: &mut App, ui: &mut Ui) {
                     if e.dev {
                         ui.label(RichText::new("dev").small().italics());
                     }
+                    if e.builtin {
+                        ui.label(RichText::new("built-in").small().italics())
+                            .on_hover_text(
+                                "Comes with NotepadEX: it can be disabled, not uninstalled",
+                            );
+                    }
                     ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                        if ui.button("Uninstall").clicked() {
+                        if !e.builtin && ui.button("Uninstall").clicked() {
                             remove = Some(m.id.clone());
                         }
                         let label = if e.enabled { "Disable" } else { "Enable" };
@@ -616,8 +664,11 @@ fn installed_page(app: &mut App, ui: &mut Ui) {
             Err(e) => ext.set_message(e, true),
         }
     }
-    if let Some(name) = theme {
-        set_theme(app, name.as_deref());
+    match theme {
+        Some(Some(name)) => set_theme(app, Some(&name)),
+        // the theme in use clicked again: back to the default themes
+        Some(None) => use_default_theme(app),
+        None => {}
     }
     if let Some(name) = icon_theme {
         set_icon_theme(app, ui.ctx(), name.as_deref());
