@@ -93,6 +93,7 @@ mod print_pdf;
 mod print_ui;
 #[cfg(windows)]
 mod print_win;
+mod remote;
 mod resources;
 mod script_fonts;
 mod scroll_menu;

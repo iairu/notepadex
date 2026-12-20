@@ -494,6 +494,17 @@ fn git(dir: &Path, args: &[&str]) -> Result<String, String> {
 /// Runs `git args` in `dir`, with `input` on its standard input.
 #[cfg(not(target_arch = "wasm32"))]
 fn git_input(dir: &Path, args: &[&str], input: Option<&[u8]>) -> Result<String, String> {
+    // A remote folder: the server's git, over ssh (crate::remote).
+    if let Some((server, remote)) = nex_core::ssh::locate(dir) {
+        let mut line =
+            String::from("GIT_TERMINAL_PROMPT=0 GIT_OPTIONAL_LOCKS=0 GIT_EDITOR=true git -C ");
+        line.push_str(&nex_core::ssh::quote(&remote));
+        for a in args {
+            line.push(' ');
+            line.push_str(&nex_core::ssh::quote(a));
+        }
+        return nex_core::ssh::run_input(&server, &line, input);
+    }
     // A folder inside WSL: the distro's git, which sees Linux paths, file
     // modes and line endings, and owns the files (Git for Windows calls a
     // repository of \\wsl.localhost "dubious ownership" and is slow there).
@@ -581,6 +592,24 @@ fn diff_args(path: &str, staged: bool) -> Vec<&str> {
     args
 }
 
+/// What is under way, from the names found in a remote `.git` folder.
+#[cfg(not(target_arch = "wasm32"))]
+fn operation_of<'a>(found: impl Iterator<Item = &'a str>) -> Option<&'static str> {
+    let found: Vec<&str> = found.collect();
+    let has = |n: &str| found.contains(&n);
+    if has("rebase-merge") || has("rebase-apply") {
+        Some("rebase")
+    } else if has("MERGE_HEAD") {
+        Some("merge")
+    } else if has("CHERRY_PICK_HEAD") {
+        Some("cherry-pick")
+    } else if has("REVERT_HEAD") {
+        Some("revert")
+    } else {
+        None
+    }
+}
+
 /// The web address of a file's lines, or of a commit (`rel` empty), at
 /// the remote the branch tracks, with a warning when the link may not
 /// show what the editor does.
@@ -651,6 +680,15 @@ fn make_link(
 /// What is under way in repository `root` (stopped for conflicts).
 #[cfg(not(target_arch = "wasm32"))]
 fn operation(root: &Path) -> Option<&'static str> {
+    if let Some((server, remote)) = nex_core::ssh::locate(root) {
+        // one round trip: the files git leaves while it is stopped
+        let script = format!(
+            "d=$(git -C {} rev-parse --absolute-git-dir) || exit 1; for f in rebase-merge rebase-apply MERGE_HEAD CHERRY_PICK_HEAD REVERT_HEAD; do [ -e \"$d/$f\" ] && echo $f; done; exit 0",
+            nex_core::ssh::quote(&remote)
+        );
+        let found = nex_core::ssh::run(&server, &script).ok()?;
+        return operation_of(found.lines().map(str::trim));
+    }
     let dir = git(root, &["rev-parse", "--absolute-git-dir"]).ok()?;
     let dir = dir.trim();
     let dir = match nex_core::wsl::locate(root) {
@@ -706,7 +744,11 @@ impl Git {
                 .map(|r| match nex_core::wsl::locate(&dir) {
                     // the distro's git answers with a Linux path
                     Some((distro, _)) => distro.windows_path(&r),
-                    None => std::fs::canonicalize(&r).unwrap_or_else(|_| PathBuf::from(r)),
+                    None => match nex_core::ssh::locate(&dir) {
+                        // the server's, with a path there
+                        Some((server, _)) => nex_core::ssh::local_of(&server, &r),
+                        None => std::fs::canonicalize(&r).unwrap_or_else(|_| PathBuf::from(r)),
+                    },
                 });
             Reply::Root(dir, root)
         });
@@ -3040,5 +3082,48 @@ mod tests {
         assert_eq!(s.files[2].path, "b.rs");
         assert_eq!(s.files[3].path, "notes.md");
         assert_eq!(s.files[3].worktree, '?');
+    }
+
+    /// git on a server, against a local sshd (`NOTEPADEX_SFTP_TEST`).
+    #[test]
+    fn remote_git() {
+        let Ok(target) = std::env::var("NOTEPADEX_SFTP_TEST") else {
+            return;
+        };
+        let server = nex_core::ssh::Server::parse(&target).unwrap();
+        // the same cache as crate::remote's test, which runs beside it
+        let cache = std::env::temp_dir().join(format!("nex-remote-cache-{}", std::process::id()));
+        std::env::set_var("NOTEPADEX_SFTP_CACHE", &cache);
+        let home = nex_core::ssh::run(&server, "pwd")
+            .unwrap()
+            .trim()
+            .to_string();
+        let dir = format!("{home}/nex remote git");
+        nex_core::ssh::run(
+            &server,
+            &format!(
+                "rm -rf {0} && mkdir -p {0} && cd {0} && echo a > a.txt && git init -q -b main && git -c user.name=A -c user.email=a@b add -A && git -c user.name=A -c user.email=a@b commit -qm first && echo b >> a.txt",
+                nex_core::ssh::quote(&dir)
+            ),
+        )
+        .unwrap();
+        let local = nex_core::ssh::local_of(&server, &dir);
+        let top = git(&local, &["rev-parse", "--show-toplevel"]).unwrap();
+        assert_eq!(top.trim(), dir);
+        let s =
+            parse_status(&git(&local, &["status", "--porcelain=v2", "--branch", "-z"]).unwrap());
+        assert_eq!(s.branch, "main");
+        let d = hunks::parse(&git(&local, &diff_args("a.txt", false)).unwrap());
+        assert_eq!(d.hunks.len(), 1);
+        // input on standard input (blame --contents -)
+        let blame = git_input(
+            &local,
+            &["blame", "--porcelain", "--contents", "-", "--", "a.txt"],
+            Some(b"a\nchanged\n"),
+        )
+        .unwrap();
+        assert!(blame.contains("changed"));
+        assert_eq!(operation(&local), None);
+        let _ = nex_core::ssh::run(&server, &format!("rm -rf {}", nex_core::ssh::quote(&dir)));
     }
 }

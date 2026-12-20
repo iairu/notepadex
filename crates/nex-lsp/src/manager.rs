@@ -452,6 +452,24 @@ pub fn find_root(file: &Path, markers: &[String]) -> PathBuf {
     dir
 }
 
+/// The project root of `file`, a file of a remote folder (`remote` on
+/// `server`), for server `r`: found on the server, in one round trip;
+/// else the remote workspace folder holding it, else its folder.
+fn remote_root(
+    server: &nex_core::ssh::Server,
+    file: &Path,
+    remote: &str,
+    r: &Resolved,
+) -> Option<PathBuf> {
+    let dir = remote.rsplit_once('/').map(|(d, _)| d).unwrap_or("");
+    let dir = if dir.is_empty() { "/" } else { dir };
+    match nex_core::ssh::find_root(server, dir, &r.root_markers) {
+        Some(found) => Some(nex_core::ssh::local_of(server, &found)),
+        None if r.requires_marker => None,
+        None => nex_core::ssh::root_of(file).or_else(|| file.parent().map(Path::to_path_buf)),
+    }
+}
+
 /// [`find_root`], or `None` when `strict` and no marker is found (servers
 /// that only make sense in a configured project, like ESLint).
 pub fn find_root_strict(file: &Path, markers: &[String], strict: bool) -> Option<PathBuf> {
@@ -1364,11 +1382,28 @@ impl Worker {
         let language = d.language;
         let path = d.path.clone();
         let wsl = nex_core::wsl::locate(&path).map(|(distro, _)| distro);
-        let resolved = match &wsl {
-            Some(distro) => self.config.resolve_all_in_wsl(language.name, &distro.name),
-            None => self.config.resolve_all(language.name),
+        // a file of a remote folder: the servers of its server, run there
+        let ssh = nex_core::ssh::locate(&path);
+        let resolved = match (&wsl, &ssh) {
+            (Some(distro), _) => self.config.resolve_all_in_wsl(language.name, &distro.name),
+            (None, Some((server, _))) => self.config.resolve_all_remote(language.name, server),
+            (None, None) => self.config.resolve_all(language.name),
         };
         if resolved.is_empty() {
+            if let Some((host, _)) = &ssh {
+                let state = match self.missing_state(language) {
+                    ServerState::Missing { server, hint, .. } => ServerState::Missing {
+                        hint: format!(
+                            "The file is on {host}: install {server} there, on the PATH of your login shell. {hint}"
+                        ),
+                        server,
+                        installable: false,
+                    },
+                    other => other,
+                };
+                self.emit(Event::Status { doc, state });
+                return;
+            }
             if let Some(distro) = &wsl {
                 // a file inside WSL needs the server installed there
                 let state = match self.missing_state(language) {
@@ -1411,7 +1446,11 @@ impl Worker {
         let mut conns = Vec::new();
         let mut failure = None;
         for (i, r) in resolved.iter().enumerate() {
-            let Some(root) = find_root_strict(&path, &r.root_markers, r.requires_marker) else {
+            let root = match &ssh {
+                Some((server, remote)) => remote_root(server, &path, remote, r),
+                None => find_root_strict(&path, &r.root_markers, r.requires_marker),
+            };
+            let Some(root) = root else {
                 continue;
             };
             let existing = self
@@ -1455,7 +1494,7 @@ impl Worker {
             };
             let conn = match existing {
                 Some(c) => c,
-                None => match self.start(r, &root, wsl.as_ref()) {
+                None => match self.start(r, &root, wsl.as_ref(), ssh.as_ref().map(|(s, _)| s)) {
                     Ok(c) => c,
                     Err(error) => {
                         if i == 0 {
@@ -1528,8 +1567,13 @@ impl Worker {
         r: &Resolved,
         root: &Path,
         wsl: Option<&nex_core::wsl::Distro>,
+        ssh: Option<&nex_core::ssh::Server>,
     ) -> Result<u64, String> {
-        let map = wsl.map(|d| crate::uri::WslMap::new(d.clone()));
+        let map = match (wsl, ssh) {
+            (Some(d), _) => Some(crate::uri::PathMap::Wsl(crate::uri::WslMap::new(d.clone()))),
+            (None, Some(s)) => Some(crate::uri::PathMap::Ssh(crate::uri::SshMap::new(s.clone()))),
+            (None, None) => None,
+        };
         let id = self.next_conn;
         self.next_conn += 1;
         let inbound = {
@@ -1547,6 +1591,29 @@ impl Worker {
         let (conn, child) = match &r.launch {
             Launch::Process { program, args } => {
                 let mut cmd = match wsl {
+                    // ssh <server> 'cd <root> && exec env K=V program args',
+                    // in the user's login shell there
+                    None if ssh.is_some() => {
+                        let server = ssh.unwrap();
+                        let remote_root = nex_core::ssh::locate(root)
+                            .map(|(_, p)| p)
+                            .unwrap_or_default();
+                        let mut line = String::from("exec env");
+                        for (k, v) in &r.env {
+                            line.push(' ');
+                            line.push_str(&nex_core::ssh::quote(&format!("{k}={v}")));
+                        }
+                        line.push(' ');
+                        line.push_str(&nex_core::ssh::quote(
+                            &program.to_string_lossy().replace('\\', "/"),
+                        ));
+                        for a in args {
+                            line.push(' ');
+                            line.push_str(&nex_core::ssh::quote(a));
+                        }
+                        let script = nex_core::ssh::in_dir(&remote_root, &line);
+                        nex_core::ssh::command(server, &nex_core::ssh::login_shell(&script))
+                    }
                     // wsl.exe -d <distro> --cd <root> -e env PATH=... program args
                     Some(d) => {
                         let linux_root = nex_core::wsl::linux_path(d, root);

@@ -1,0 +1,659 @@
+//! Beyond Notepad++: SSH servers, shared by File > Open from Server (SFTP),
+//! remote folders in the Explorer, and the terminal, git and language
+//! servers that run on such a server.
+//!
+//! A remote file or folder has a local stand-in: the same path under the
+//! cache folder, `<cache>/sftp/<user@host:port>/<path on the server>`
+//! ([`local_path`], [`locate`]). The editor, the Explorer and the language
+//! servers name remote files by these paths, and whatever runs on the
+//! server is given the real one.
+//!
+//! Programs run on the server with the system's own `ssh` (OpenSSH), so
+//! `~/.ssh/config`, keys, the agent and `known_hosts` work as in a
+//! terminal. A password typed in NotepadEX reaches `ssh` through
+//! `SSH_ASKPASS` (NotepadEX itself, started with [`ASKPASS_ENV`]).
+
+use std::collections::HashMap;
+use std::path::{Path, PathBuf};
+use std::process::Command;
+use std::sync::{Mutex, RwLock};
+
+// ----- servers -----------------------------------------------------------------
+
+/// A server: what `ssh` is given. `user` and `port` may be left out, for
+/// `ssh` to take them from `~/.ssh/config` or its defaults.
+#[derive(Clone, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
+pub struct Server {
+    pub user: String,
+    pub host: String,
+    /// 0: not given.
+    pub port: u16,
+}
+
+impl Server {
+    /// `user@host:port`, `user@host`, `host`, `[::1]:22`, with or without
+    /// `sftp://` (and a path after it, which is dropped).
+    pub fn parse(text: &str) -> Option<Server> {
+        let mut s = text.trim();
+        if let Some(rest) = strip_prefix_ci(s, "sftp://").or_else(|| strip_prefix_ci(s, "ssh://")) {
+            s = rest;
+            if let Some(i) = s.find('/') {
+                s = &s[..i];
+            }
+        }
+        let (user, hostport) = match s.rfind('@') {
+            Some(i) => (&s[..i], &s[i + 1..]),
+            None => ("", s),
+        };
+        let (host, port) = if let Some(rest) = hostport.strip_prefix('[') {
+            let end = rest.find(']')?;
+            let after = &rest[end + 1..];
+            let port = match after.strip_prefix(':') {
+                Some(p) => p.parse().ok()?,
+                None if after.is_empty() => 0,
+                None => return None,
+            };
+            (&rest[..end], port)
+        } else {
+            match hostport.rsplit_once(':') {
+                Some((h, p)) if !h.contains(':') => (h, p.parse().ok()?),
+                _ => (hostport, 0),
+            }
+        };
+        let ok = |c: char| !c.is_whitespace() && !c.is_control() && c != '/' && c != '\\';
+        if host.is_empty()
+            || !host.chars().all(ok)
+            || host.starts_with('-')
+            || !user.chars().all(ok)
+            || user.starts_with('-')
+        {
+            return None;
+        }
+        Some(Server {
+            user: user.to_string(),
+            host: host.to_string(),
+            port,
+        })
+    }
+
+    /// `sftp://user@host:port/path`.
+    pub fn url(&self, path: &str) -> String {
+        format!("sftp://{self}{path}")
+    }
+}
+
+impl std::fmt::Display for Server {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        if !self.user.is_empty() {
+            write!(f, "{}@", self.user)?;
+        }
+        if self.host.contains(':') {
+            write!(f, "[{}]", self.host)?;
+        } else {
+            write!(f, "{}", self.host)?;
+        }
+        if self.port != 0 {
+            write!(f, ":{}", self.port)?;
+        }
+        Ok(())
+    }
+}
+
+pub fn strip_prefix_ci<'a>(s: &'a str, prefix: &str) -> Option<&'a str> {
+    (s.len() >= prefix.len() && s[..prefix.len()].eq_ignore_ascii_case(prefix))
+        .then(|| &s[prefix.len()..])
+}
+
+/// `sftp://user@host:port/path` -> the server and the absolute path.
+pub fn parse_url(text: &str) -> Option<(Server, String)> {
+    let rest = strip_prefix_ci(text.trim(), "sftp://")?;
+    let (authority, path) = match rest.find('/') {
+        Some(i) => (&rest[..i], &rest[i..]),
+        None => (rest, "/"),
+    };
+    let server = Server::parse(authority)?;
+    let path = percent_decode(path);
+    // `sftp://host/~/x` is x in the home folder, as curl reads it
+    let path = match path.strip_prefix("/~/") {
+        Some(rel) => rel.to_string(),
+        None => path,
+    };
+    Some((server, path))
+}
+
+// ----- the local copies --------------------------------------------------------
+
+/// Where the copies of remote files are kept. `NOTEPADEX_SFTP_CACHE` moves
+/// it (the tests use it).
+pub fn cache_root() -> PathBuf {
+    if let Some(dir) = std::env::var_os("NOTEPADEX_SFTP_CACHE") {
+        return PathBuf::from(dir);
+    }
+    let env = |k: &str| {
+        std::env::var_os(k)
+            .filter(|v| !v.is_empty())
+            .map(PathBuf::from)
+    };
+    let base = if cfg!(windows) {
+        env("LOCALAPPDATA").map(|d| d.join("NotepadEX"))
+    } else if cfg!(target_os = "macos") {
+        env("HOME").map(|h| h.join("Library/Caches/NotepadEX"))
+    } else {
+        env("XDG_CACHE_HOME")
+            .or_else(|| env("HOME").map(|h| h.join(".cache")))
+            .map(|d| d.join("notepadex"))
+    };
+    base.unwrap_or_else(|| std::env::temp_dir().join("notepadex"))
+        .join("sftp")
+}
+
+/// One name of a remote path as a file name every system takes: `%XX`
+/// for anything unsafe, and for what Windows refuses (`CON`, a trailing
+/// dot or space).
+pub fn encode_segment(name: &str) -> String {
+    let mut out = String::new();
+    let all_dots = !name.is_empty() && name.chars().all(|c| c == '.');
+    for c in name.chars() {
+        let safe =
+            !c.is_ascii() || c.is_ascii_alphanumeric() || "-_.@+,=~ ()[]{}#&'!$;".contains(c);
+        if safe && !(all_dots && c == '.') && !c.is_control() {
+            out.push(c);
+        } else {
+            let mut buf = [0u8; 4];
+            for b in c.encode_utf8(&mut buf).bytes() {
+                out.push_str(&format!("%{b:02X}"));
+            }
+        }
+    }
+    if out.is_empty() {
+        out.push_str("%00");
+    }
+    if out.ends_with('.') || out.ends_with(' ') {
+        let last = out.pop().unwrap();
+        out.push_str(&format!("%{:02X}", last as u8));
+    }
+    let stem = out.split('.').next().unwrap_or("").to_ascii_uppercase();
+    let reserved = matches!(stem.as_str(), "CON" | "PRN" | "AUX" | "NUL")
+        || (stem.len() == 4
+            && (stem.starts_with("COM") || stem.starts_with("LPT"))
+            && stem.as_bytes()[3].is_ascii_digit());
+    if reserved {
+        let first = out.remove(0);
+        out.insert_str(0, &format!("%{:02X}", first as u8));
+    }
+    out
+}
+
+pub fn percent_decode(s: &str) -> String {
+    let b = s.as_bytes();
+    let mut out = Vec::with_capacity(b.len());
+    let mut i = 0;
+    while i < b.len() {
+        if b[i] == b'%' && i + 2 < b.len() {
+            if let Some(v) = std::str::from_utf8(&b[i + 1..i + 3])
+                .ok()
+                .and_then(|h| u8::from_str_radix(h, 16).ok())
+            {
+                out.push(v);
+                i += 3;
+                continue;
+            }
+        }
+        out.push(b[i]);
+        i += 1;
+    }
+    String::from_utf8_lossy(&out).into_owned()
+}
+
+/// The local copy of `path` (absolute) on `server`, under `root`.
+pub fn local_path(root: &Path, server: &Server, path: &str) -> PathBuf {
+    let mut p = root.join(encode_segment(&server.to_string()));
+    for seg in path.split('/').filter(|s| !s.is_empty()) {
+        p.push(encode_segment(seg));
+    }
+    p
+}
+
+/// The server and remote path of a local copy under `root`.
+pub fn remote_of(root: &Path, local: &Path) -> Option<(Server, String)> {
+    let rel = local.strip_prefix(root).ok()?;
+    let mut parts = rel
+        .components()
+        .map(|c| c.as_os_str().to_string_lossy().into_owned());
+    let server = Server::parse(&percent_decode(&parts.next()?))?;
+    let mut path = String::new();
+    for seg in parts {
+        path.push('/');
+        path.push_str(&percent_decode(&seg));
+    }
+    if path.is_empty() {
+        // the server's own folder: a remote folder of "/"
+        path.push('/');
+    }
+    Some((server, path))
+}
+
+/// The server and remote path of `local`, when it is the stand-in of a
+/// remote file or folder (under [`cache_root`]).
+pub fn locate(local: &Path) -> Option<(Server, String)> {
+    if cfg!(target_arch = "wasm32") {
+        return None;
+    }
+    let root = cache_root();
+    remote_of(&root, local).or_else(|| {
+        let canonical = std::fs::canonicalize(&root).ok()?;
+        remote_of(&canonical, local)
+    })
+}
+
+/// The stand-in of `path` (absolute) on `server`.
+pub fn local_of(server: &Server, path: &str) -> PathBuf {
+    local_path(&cache_root(), server, path)
+}
+
+// ----- remote folders ------------------------------------------------------------
+
+static ROOTS: RwLock<Vec<PathBuf>> = RwLock::new(Vec::new());
+
+/// The remote folders open in the workspace (their stand-ins): the
+/// project of a remote file that has no root marker of its own.
+pub fn set_roots(roots: Vec<PathBuf>) {
+    if let Ok(mut r) = ROOTS.write() {
+        *r = roots;
+    }
+}
+
+/// The remote workspace folder holding `local`, the innermost one.
+pub fn root_of(local: &Path) -> Option<PathBuf> {
+    let roots = ROOTS.read().ok()?;
+    roots
+        .iter()
+        .filter(|r| local.starts_with(r))
+        .max_by_key(|r| r.as_os_str().len())
+        .cloned()
+}
+
+/// Whether `local` is inside a remote folder open in the workspace.
+pub fn in_workspace(local: &Path) -> bool {
+    root_of(local).is_some()
+}
+
+// ----- running ssh ---------------------------------------------------------------
+
+/// Set for `ssh`'s `SSH_ASKPASS`: NotepadEX started with it prints the
+/// password and exits.
+pub const ASKPASS_ENV: &str = "NOTEPADEX_SSH_ASKPASS";
+pub const SECRET_ENV: &str = "NOTEPADEX_SSH_SECRET";
+
+static PASSWORDS: Mutex<Option<HashMap<Server, String>>> = Mutex::new(None);
+
+/// The password (or key passphrase) typed for `server` this run; an empty
+/// one forgets it. Never written anywhere.
+pub fn set_password(server: &Server, password: &str) {
+    if let Ok(mut p) = PASSWORDS.lock() {
+        let map = p.get_or_insert_with(HashMap::new);
+        if password.is_empty() {
+            map.remove(server);
+        } else {
+            map.insert(server.clone(), password.to_string());
+        }
+    }
+}
+
+pub fn password(server: &Server) -> Option<String> {
+    PASSWORDS.lock().ok()?.as_ref()?.get(server).cloned()
+}
+
+/// `ssh`: `NOTEPADEX_SSH`, else Windows' own OpenSSH, else the one on PATH.
+pub fn ssh_program() -> PathBuf {
+    if let Some(p) = std::env::var_os("NOTEPADEX_SSH").filter(|p| !p.is_empty()) {
+        return PathBuf::from(p);
+    }
+    #[cfg(windows)]
+    {
+        if let Some(root) = std::env::var_os("SystemRoot") {
+            let p = PathBuf::from(root).join(r"System32\OpenSSH\ssh.exe");
+            if p.exists() {
+                return p;
+            }
+        }
+    }
+    PathBuf::from("ssh")
+}
+
+/// The options of every `ssh` NotepadEX runs, and the port and user of
+/// `server`; the host and the command come after them. `tty` asks for a
+/// terminal (the terminal panel); `password`: a password can be asked.
+pub fn options(server: &Server, password: bool, tty: bool) -> Vec<String> {
+    let mut a: Vec<String> = vec![
+        if tty { "-tt" } else { "-T" }.into(),
+        "-x".into(),
+        "-a".into(),
+    ];
+    for o in [
+        "ConnectTimeout=15",
+        "ServerAliveInterval=30",
+        "ServerAliveCountMax=3",
+        "StrictHostKeyChecking=accept-new",
+    ] {
+        a.push("-o".into());
+        a.push(o.into());
+    }
+    // the terminal asks in the terminal; the rest never waits for a
+    // prompt nobody sees
+    if !tty {
+        a.push("-o".into());
+        if password {
+            a.push("BatchMode=no".into());
+            a.push("-o".into());
+            a.push("NumberOfPasswordPrompts=1".into());
+        } else {
+            a.push("BatchMode=yes".into());
+        }
+    }
+    if server.port != 0 {
+        a.push("-p".into());
+        a.push(server.port.to_string());
+    }
+    if !server.user.is_empty() {
+        a.push("-l".into());
+        a.push(server.user.clone());
+    }
+    a
+}
+
+/// `s` as one word of a POSIX shell: `'it'\''s'`.
+pub fn quote(s: &str) -> String {
+    if !s.is_empty()
+        && s.bytes()
+            .all(|b| b.is_ascii_alphanumeric() || b"-_./=:@%+,".contains(&b))
+    {
+        return s.to_string();
+    }
+    format!("'{}'", s.replace('\'', r"'\''"))
+}
+
+/// `script` run by the user's login shell on the server, so that the
+/// PATH of their profile (`~/.cargo/bin`, nvm, ...) is there, as in a
+/// terminal.
+pub fn login_shell(script: &str) -> String {
+    format!("exec \"${{SHELL:-/bin/sh}}\" -lc {}", quote(script))
+}
+
+/// `script` in folder `dir` on the server (the home folder when empty).
+pub fn in_dir(dir: &str, script: &str) -> String {
+    if dir.is_empty() {
+        script.to_string()
+    } else {
+        format!("cd {} && {script}", quote(dir))
+    }
+}
+
+/// Sets what `ssh` needs to answer a password prompt for `server` with
+/// the password typed this run.
+pub fn askpass_env(server: &Server) -> Vec<(String, String)> {
+    let Some(pw) = password(server) else {
+        return Vec::new();
+    };
+    let Ok(exe) = std::env::current_exe() else {
+        return Vec::new();
+    };
+    let mut env = vec![
+        (
+            "SSH_ASKPASS".to_string(),
+            exe.to_string_lossy().into_owned(),
+        ),
+        ("SSH_ASKPASS_REQUIRE".into(), "force".into()),
+        (ASKPASS_ENV.into(), "1".into()),
+        (SECRET_ENV.into(), pw),
+    ];
+    // ssh before 8.4 uses SSH_ASKPASS only with a DISPLAY
+    if std::env::var_os("DISPLAY").is_none() {
+        env.push(("DISPLAY".into(), ":0".into()));
+    }
+    env
+}
+
+/// The arguments of `ssh` running shell command `remote` on `server`.
+pub fn args(server: &Server, remote: &str, tty: bool) -> Vec<String> {
+    let mut a = options(server, password(server).is_some(), tty);
+    a.push("--".into());
+    a.push(server.host.clone());
+    a.push(remote.to_string());
+    a
+}
+
+/// `ssh` running shell command `remote` on `server`, without a terminal
+/// and never stopping at a prompt; its standard streams are the caller's
+/// to set. No console window shows on Windows.
+pub fn command(server: &Server, remote: &str) -> Command {
+    let mut cmd = Command::new(ssh_program());
+    cmd.args(args(server, remote, false));
+    for (k, v) in askpass_env(server) {
+        cmd.env(k, v);
+    }
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+        cmd.creation_flags(CREATE_NO_WINDOW);
+    }
+    cmd
+}
+
+/// Runs shell command `remote` on `server` and waits: its output, or what
+/// went wrong (ssh's or the command's error output).
+pub fn run(server: &Server, remote: &str) -> Result<String, String> {
+    run_input(server, remote, None)
+}
+
+/// [`run`] with `input` on the command's standard input.
+pub fn run_input(server: &Server, remote: &str, input: Option<&[u8]>) -> Result<String, String> {
+    use std::process::Stdio;
+    let mut cmd = command(server, remote);
+    cmd.stdin(if input.is_some() {
+        Stdio::piped()
+    } else {
+        Stdio::null()
+    })
+    .stdout(Stdio::piped())
+    .stderr(Stdio::piped());
+    let mut child = cmd.spawn().map_err(|e| {
+        if e.kind() == std::io::ErrorKind::NotFound {
+            "No ssh program was found. Install OpenSSH (on Windows: Settings > System > Optional features > OpenSSH Client).".to_string()
+        } else {
+            format!("ssh could not start: {e}")
+        }
+    })?;
+    if let Some(input) = input {
+        use std::io::Write;
+        let mut stdin = child.stdin.take();
+        let input = input.to_vec();
+        std::thread::spawn(move || {
+            if let Some(s) = stdin.as_mut() {
+                let _ = s.write_all(&input);
+            }
+        });
+    }
+    let out = child.wait_with_output().map_err(|e| format!("ssh: {e}"))?;
+    if out.status.success() {
+        Ok(String::from_utf8_lossy(&out.stdout).into_owned())
+    } else {
+        let err: Vec<String> = String::from_utf8_lossy(&out.stderr)
+            .lines()
+            .map(str::trim)
+            .filter(|l| !l.is_empty() && !l.starts_with("Warning: Permanently added"))
+            .map(str::to_string)
+            .collect();
+        let err = err.join("\n");
+        Err(if err.is_empty() {
+            String::from_utf8_lossy(&out.stdout).trim().to_string()
+        } else {
+            err
+        })
+    }
+}
+
+/// Where `name` is on `server`'s PATH (its login shell's), cached.
+pub fn which(server: &Server, name: &str) -> Option<String> {
+    type Found = HashMap<(Server, String), Option<String>>;
+    static FOUND: Mutex<Option<Found>> = Mutex::new(None);
+    let key = (server.clone(), name.to_string());
+    if let Some(found) = FOUND.lock().ok()?.as_ref().and_then(|m| m.get(&key)) {
+        return found.clone();
+    }
+    let found = run(server, &login_shell(&format!("command -v {}", quote(name))))
+        .ok()
+        .and_then(|o| {
+            o.lines()
+                .map(str::trim)
+                .find(|l| l.starts_with('/'))
+                .map(str::to_string)
+        });
+    if let Ok(mut m) = FOUND.lock() {
+        m.get_or_insert_with(HashMap::new)
+            .insert(key, found.clone());
+    }
+    found
+}
+
+/// The nearest folder at or above `dir` on `server` holding the first of
+/// `markers` found (tried in order, as language servers' roots are), in
+/// one round trip. `*.ext` markers match a file with that extension.
+pub fn find_root(server: &Server, dir: &str, markers: &[String]) -> Option<String> {
+    if markers.is_empty() {
+        return None;
+    }
+    let tests: Vec<String> = markers
+        .iter()
+        .map(|m| match m.strip_prefix("*.") {
+            Some(ext) => format!(
+                "for f in \"$d\"/*.{}; do [ -e \"$f\" ] && exit 0; done; exit 1",
+                quote(ext)
+            ),
+            None => format!("[ -e \"$d\"/{} ]", quote(m)),
+        })
+        .collect();
+    let mut script = String::new();
+    for t in tests {
+        script.push_str(&format!(
+            "d={}; while :; do if (d=\"$d\"; {t}); then printf '%s\\n' \"$d\"; exit 0; fi; [ \"$d\" = / ] && break; d=$(dirname \"$d\"); done; ",
+            quote(dir)
+        ));
+    }
+    script.push_str("exit 1");
+    run(server, &script)
+        .ok()
+        .and_then(|o| o.lines().next().map(str::trim).map(str::to_string))
+        .filter(|d| d.starts_with('/'))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn servers() {
+        let s = Server::parse("me@example.com:2222").unwrap();
+        assert_eq!(
+            (s.user.as_str(), s.host.as_str(), s.port),
+            ("me", "example.com", 2222)
+        );
+        assert_eq!(s.to_string(), "me@example.com:2222");
+        let s = Server::parse("myalias").unwrap();
+        assert_eq!((s.user.as_str(), s.port), ("", 0));
+        let s = Server::parse("sftp://root@[::1]:22/etc/hosts").unwrap();
+        assert_eq!(s.host, "::1");
+        assert_eq!(s.to_string(), "root@[::1]:22");
+        assert_eq!(Server::parse("fe80::1").unwrap().host, "fe80::1");
+        assert!(Server::parse("").is_none());
+        assert!(Server::parse("-oProxyCommand=x").is_none());
+        assert!(Server::parse("me@host:abc").is_none());
+        assert!(Server::parse("a b").is_none());
+    }
+
+    #[test]
+    fn urls() {
+        let (s, p) = parse_url("sftp://me@host:2200/var/www/a%20b.html").unwrap();
+        assert_eq!(s.to_string(), "me@host:2200");
+        assert_eq!(p, "/var/www/a b.html");
+        let (_, p) = parse_url("SFTP://host/~/notes.txt").unwrap();
+        assert_eq!(p, "notes.txt");
+        assert!(parse_url("/home/me").is_none());
+    }
+
+    #[test]
+    fn local_copies_round_trip() {
+        let root = Path::new("/cache/sftp");
+        let server = Server::parse("me@host:2222").unwrap();
+        for path in [
+            "/etc/nginx/nginx.conf",
+            "/home/me/a b/c%d.txt",
+            "/srv/CON.txt",
+            "/x/trailing.",
+            "/x/..",
+            "/x/a:b*c?d\"e<f>g|h\\i",
+            "/x/ünïcødé/日本.md",
+        ] {
+            let local = local_path(root, &server, path);
+            for c in local.strip_prefix(root).unwrap().components() {
+                let name = c.as_os_str().to_string_lossy();
+                assert!(
+                    !name.contains([':', '*', '?', '"', '<', '>', '|', '\\']),
+                    "{name}"
+                );
+                assert!(!name.ends_with('.') && !name.ends_with(' '), "{name}");
+                assert_ne!(name.to_uppercase().split('.').next(), Some("CON"));
+            }
+            assert_eq!(
+                remote_of(root, &local),
+                Some((server.clone(), path.to_string()))
+            );
+        }
+        assert!(remote_of(root, Path::new("/elsewhere/x")).is_none());
+        assert_eq!(
+            local_path(root, &server, "/a/b.txt"),
+            root.join("me@host%3A2222").join("a").join("b.txt")
+        );
+    }
+
+    #[test]
+    fn quoting() {
+        assert_eq!(quote("plain/path-1.txt"), "plain/path-1.txt");
+        assert_eq!(quote("a b"), "'a b'");
+        assert_eq!(quote("it's"), r"'it'\''s'");
+        assert_eq!(quote(""), "''");
+        assert_eq!(quote("$HOME;rm"), "'$HOME;rm'");
+        assert_eq!(
+            in_dir("/srv/my app", "git status"),
+            "cd '/srv/my app' && git status"
+        );
+        assert_eq!(in_dir("", "ls"), "ls");
+        assert!(login_shell("command -v x").starts_with("exec \"${SHELL:-/bin/sh}\" -lc "));
+    }
+
+    #[test]
+    fn ssh_arguments() {
+        let s = Server::parse("me@host:2222").unwrap();
+        let a = args(&s, "ls", false).join(" ");
+        assert!(a.starts_with("-T "), "{a}");
+        assert!(a.contains("BatchMode=yes"));
+        assert!(a.ends_with("-p 2222 -l me -- host ls"), "{a}");
+        let a = args(&Server::parse("alias").unwrap(), "ls", true).join(" ");
+        assert!(a.starts_with("-tt "), "{a}");
+        assert!(!a.contains("BatchMode"), "{a}");
+    }
+
+    #[test]
+    fn workspace_roots() {
+        let root = PathBuf::from("/cache/sftp/me@host/srv");
+        set_roots(vec![root.clone(), root.join("app")]);
+        assert_eq!(
+            root_of(&root.join("app/src/main.rs")),
+            Some(root.join("app"))
+        );
+        assert_eq!(root_of(&root.join("x.txt")), Some(root.clone()));
+        assert!(root_of(Path::new("/elsewhere")).is_none());
+        set_roots(Vec::new());
+    }
+}

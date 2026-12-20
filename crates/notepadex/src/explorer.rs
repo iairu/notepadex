@@ -441,6 +441,9 @@ pub fn filtered(rows: Vec<Row>, filter: &str) -> Vec<Row> {
 }
 
 fn root_name(root: &Path) -> String {
+    if let Some(label) = crate::remote::root_label(root) {
+        return label;
+    }
     root.file_name()
         .map(|n| n.to_string_lossy().to_string())
         .unwrap_or_else(|| root.display().to_string())
@@ -842,6 +845,10 @@ fn apply(app: &mut App, ctx: &egui::Context, act: Act) {
             let Some((from, cut)) = app.panels.explorer.clip.clone() else {
                 return;
             };
+            if let Some(why) = crate::remote::refuses(&[&from, &dir]) {
+                app.notify(ctx, why);
+                return;
+            }
             let result = if !cut && from.parent() == Some(dir.as_path()) {
                 // a copy beside the original: "name copy.ext"
                 let to = copy_name(&dir, &file_name(&from));
@@ -1439,6 +1446,32 @@ impl App {
                 acts.push(Act::ToggleFilter);
             }
             area.min.y += 28.0;
+        }
+        // a remote folder being reached, or that cannot be
+        let remote_note = self.panels.folders.iter().find_map(|root| {
+            let (server, _) = nex_core::ssh::locate(root)?;
+            let w = &self.panels.watch.remote;
+            if let Some(e) = w.error(root) {
+                Some((format!("{server}: {e}"), true))
+            } else if w.loading(root) {
+                Some((format!("Connecting to {server}..."), false))
+            } else {
+                None
+            }
+        });
+        if let Some((text, error)) = remote_note {
+            let h = if error { 60.0 } else { 22.0 };
+            let r = Rect::from_min_size(area.min + vec2(10.0, 2.0), vec2(area.width() - 20.0, h));
+            let colour = if error {
+                ui.visuals().error_fg_color
+            } else {
+                ui.visuals().weak_text_color()
+            };
+            ui.put(
+                r,
+                egui::Label::new(egui::RichText::new(text).color(colour).small()).wrap(),
+            );
+            area.min.y += h + 4.0;
         }
         let rows = rows(
             &self.panels.explorer,

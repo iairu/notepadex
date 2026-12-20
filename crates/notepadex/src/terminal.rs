@@ -377,14 +377,46 @@ fn active_mut(t: &mut Terminal) -> (Option<&mut native::Session>, &mut usize) {
     (session, &mut t.scrolled)
 }
 
+/// The shell of a folder on a server: the user's login shell there, over
+/// `ssh` with a terminal, in that folder (crate::remote). `ssh` asks for a
+/// password in the terminal itself when it needs one.
+#[cfg(not(target_arch = "wasm32"))]
+fn remote_shell(dir: &std::path::Path) -> Option<crate::shells::Shell> {
+    let (server, path) = nex_core::ssh::locate(dir)?;
+    let script = format!(
+        "cd {} 2>/dev/null; exec \"${{SHELL:-/bin/sh}}\" -l",
+        nex_core::ssh::quote(&path)
+    );
+    let mut argv = vec![nex_core::ssh::ssh_program().to_string_lossy().into_owned()];
+    argv.extend(nex_core::ssh::args(&server, &script, true));
+    Some(crate::shells::Shell {
+        name: format!("SSH: {server}"),
+        kind: crate::shells::Kind::Program(argv),
+        default: false,
+    })
+}
+
 /// Shows the list of shells; the one picked starts in `dir` (else
 /// [`start_dir`]). The distro of a folder inside WSL comes first, then
 /// the shell picked last, then the default one.
 #[cfg(not(target_arch = "wasm32"))]
 fn open_picker(app: &mut App, dir: Option<std::path::PathBuf>) {
     use crate::shells::Kind;
-    let shells = crate::shells::detect();
+    let mut shells = crate::shells::detect();
     let dir = dir.or_else(|| start_dir(app));
+    // a folder on a server: its shell there comes first
+    if let Some(remote) = dir.as_deref().and_then(remote_shell) {
+        shells.insert(0, remote);
+        app.terminal.picker = Some(Picker {
+            shells,
+            sel: 0,
+            dir,
+        });
+        app.terminal.showing = None;
+        app.terminal.open = true;
+        app.terminal.focus = true;
+        return;
+    }
     let distro = dir
         .as_deref()
         .and_then(nex_core::wsl::locate)
@@ -415,6 +447,10 @@ fn open_picker(app: &mut App, dir: Option<std::path::PathBuf>) {
 fn start(app: &mut App, ctx: &egui::Context, dir: Option<std::path::PathBuf>) {
     use crate::shells::{Kind, Shell};
     let dir = dir.or_else(|| start_dir(app));
+    if let Some(remote) = dir.as_deref().and_then(remote_shell) {
+        launch(app, ctx, None, &remote);
+        return;
+    }
     let shell = match dir.as_deref().and_then(nex_core::wsl::locate) {
         Some((d, _)) => Shell {
             name: format!("WSL: {}", d.name),
@@ -443,6 +479,8 @@ fn launch(
     shell: &crate::shells::Shell,
 ) {
     use crate::shells::Kind;
+    // a remote folder's stand-in is no place to work in
+    let dir = dir.filter(|d| nex_core::ssh::locate(d).is_none());
     let result = match &shell.kind {
         Kind::External(argv) => {
             let Some((exe, args)) = argv.split_first() else {
@@ -468,7 +506,10 @@ fn launch(
             app.terminal.session = Some(s);
             app.terminal.showing = None;
             app.terminal.picker = None;
-            app.terminal.last = Some(shell.clone());
+            // a server's shell is offered by its folder, not remembered
+            if !shell.name.starts_with("SSH: ") {
+                app.terminal.last = Some(shell.clone());
+            }
         }
         Err(e) => app.notify(ctx, format!("{} could not start: {e}", shell.name)),
     }

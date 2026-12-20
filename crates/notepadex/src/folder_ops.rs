@@ -35,6 +35,10 @@ pub fn start(app: &mut App, ctx: &egui::Context, action: Action) {
         Action::CopyPath(p) => ctx.copy_text(p.display().to_string()),
         Action::CopyName(p) => ctx.copy_text(file_name(&p)),
         Action::Terminal(dir) => crate::terminal::open_in(app, ctx, dir),
+        Action::Reveal(dir) if nex_core::ssh::locate(&dir).is_some() => app.notify(
+            ctx,
+            "This folder is on a server: it has no place on this computer to show",
+        ),
         Action::Reveal(dir) => {
             if let Err(e) = crate::platform::open_with_system(&dir.display().to_string()) {
                 app.notify(ctx, e.to_string());
@@ -78,6 +82,10 @@ pub fn valid_name(name: &str) -> Result<(), String> {
 
 /// Carries out a file operation; returns the file to open, if any.
 pub fn apply(action: &Action, text: &str) -> Result<Option<PathBuf>, String> {
+    // in a remote folder, on the server
+    if let Some(result) = crate::remote::apply(action, text) {
+        return result;
+    }
     let text = text.trim();
     match action {
         Action::NewFile(dir) | Action::NewFolder(dir) => {
@@ -149,6 +157,19 @@ pub fn dialog_ui(app: &mut App, ctx: &egui::Context) {
             "Rename",
             format!("New name of \"{}\":", file_name(p)),
             "Rename",
+        ),
+        Action::Delete(p) if nex_core::ssh::locate(p).is_some() => (
+            "Delete",
+            format!(
+                "Delete \"{}\"{} on the server? It cannot be undone.",
+                file_name(p),
+                if p.is_dir() {
+                    " and everything in it"
+                } else {
+                    ""
+                },
+            ),
+            "Delete",
         ),
         Action::Delete(p) => (
             "Delete",
@@ -343,6 +364,10 @@ pub struct Drop {
 
 /// Carries out a drop and says what it did.
 pub fn drop(app: &mut App, ctx: &egui::Context, d: Drop) {
+    if let Some(why) = crate::remote::refuses(&[&d.from, &d.to_dir]) {
+        app.notify(ctx, why);
+        return;
+    }
     match move_into(&d.from, &d.to_dir, d.copy) {
         Ok(Some(to)) => {
             if !d.copy {
