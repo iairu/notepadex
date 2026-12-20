@@ -8,6 +8,7 @@
 
 use crate::app::App;
 use crate::palette::{FileEntry, Mode};
+use crate::scroll_menu::UiExt as _;
 use std::path::{Path, PathBuf};
 
 pub const CMD_GO_TO_FILE: i32 = 902_100;
@@ -145,7 +146,7 @@ pub fn open_recent(app: &mut App, ctx: &egui::Context, dir: &Path) {
 pub fn recent_menu(app: &App, ui: &mut egui::Ui, clicked: &mut Option<i32>) {
     let folders = &app.file_prefs.folders;
     ui.add_enabled_ui(!folders.is_empty(), |ui| {
-        ui.menu_button("Recent Folders", |ui| {
+        ui.scroll_menu_button("Recent Folders", |ui| {
             for (i, dir) in folders.iter().enumerate() {
                 let name = dir
                     .file_name()

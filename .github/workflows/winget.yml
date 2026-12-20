@@ -1,0 +1,101 @@
+name: winget
+
+# Publishes NotepadEX in the Windows Package Manager catalog
+# (microsoft/winget-pkgs), so `winget install notepadex` and
+# `winget upgrade notepadex` work. The package identifier is iairu.notepadex.
+#
+# It runs after every successful Release run, and can be started by hand with
+# a version (empty: the latest release).
+#
+# - While the package is not in winget-pkgs yet, it submits the manifests kept
+#   in packaging/winget/manifests/i/iairu/notepadex/<version> as they are.
+# - Once it is there, it lets wingetcreate write the new version from the
+#   previous one, the release's .msi and its sha256, and opens the pull
+#   request on microsoft/winget-pkgs.
+#
+# It needs a WINGET_TOKEN repository secret: a classic GitHub personal access
+# token with the public_repo scope, from the account that owns the fork of
+# winget-pkgs (wingetcreate makes the fork on first use). Without the secret
+# the job does nothing. Pre-releases are never submitted.
+
+on:
+  workflow_run:
+    workflows: [Release]
+    types: [completed]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Version to submit, for example 0.6.0 (empty: the latest release)'
+        required: false
+        default: ''
+
+permissions:
+  contents: read
+
+concurrency:
+  group: winget
+  cancel-in-progress: false
+
+jobs:
+  submit:
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    runs-on: windows-latest
+    env:
+      PACKAGE_ID: iairu.notepadex
+      MANIFEST_ROOT: packaging/winget/manifests/i/iairu/notepadex
+      WINGET_TOKEN: ${{ secrets.WINGET_TOKEN }}
+      WINGET_CREATE_GITHUB_TOKEN: ${{ secrets.WINGET_TOKEN }}
+      GH_TOKEN: ${{ github.token }}
+      INPUT_VERSION: ${{ inputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Submit to winget-pkgs
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          if (-not $env:WINGET_TOKEN) {
+            Write-Output "::notice::WINGET_TOKEN secret is not set, nothing submitted."
+            exit 0
+          }
+
+          if ($env:INPUT_VERSION) {
+            $tag = "v$($env:INPUT_VERSION.TrimStart('v'))"
+            $release = gh release view $tag --repo $env:GITHUB_REPOSITORY --json tagName,isPrerelease,assets | ConvertFrom-Json
+          } else {
+            $release = gh release view --repo $env:GITHUB_REPOSITORY --json tagName,isPrerelease,assets | ConvertFrom-Json
+          }
+          if ($release.isPrerelease) {
+            Write-Output "::notice::$($release.tagName) is a pre-release, not submitted."
+            exit 0
+          }
+          $version = $release.tagName.TrimStart('v')
+          $msi = $release.assets | Where-Object { $_.name -eq "NotepadEX-$version-x64.msi" }
+          if (-not $msi) { throw "The $($release.tagName) release has no NotepadEX-$version-x64.msi." }
+          $msiUrl = "https://github.com/$($env:GITHUB_REPOSITORY)/releases/download/$($release.tagName)/NotepadEX-$version-x64.msi"
+
+          $api = "https://api.github.com/repos/microsoft/winget-pkgs/contents/manifests/i/iairu/notepadex"
+          $headers = @{ Authorization = "Bearer $env:WINGET_TOKEN"; 'User-Agent' = 'notepadex-winget' }
+          function Test-Url($url) {
+            try { Invoke-RestMethod -Uri $url -Headers $headers | Out-Null; return $true }
+            catch { if ($_.Exception.Response.StatusCode.value__ -eq 404) { return $false } else { throw } }
+          }
+
+          Invoke-WebRequest -Uri https://aka.ms/wingetcreate/latest -OutFile wingetcreate.exe
+
+          if (-not (Test-Url $api)) {
+            $dir = Join-Path $env:MANIFEST_ROOT $version
+            if (-not (Test-Path $dir)) {
+              throw "$env:PACKAGE_ID is not in winget-pkgs yet and $dir does not exist. Add manifests for $version there, or run this for a version that has them."
+            }
+            Write-Output "First submission of $env:PACKAGE_ID $version from $dir"
+            ./wingetcreate.exe submit --no-open --prtitle "New package: $env:PACKAGE_ID version $version" $dir
+          } elseif (Test-Url "$api/$version") {
+            Write-Output "::notice::$env:PACKAGE_ID $version is already in winget-pkgs."
+          } else {
+            Write-Output "Updating $env:PACKAGE_ID to $version"
+            ./wingetcreate.exe update $env:PACKAGE_ID --version $version --urls $msiUrl `
+              --release-notes-url "https://github.com/$($env:GITHUB_REPOSITORY)/releases/tag/$($release.tagName)" `
+              --submit --no-open
+          }
+          if ($LASTEXITCODE -ne 0) { throw "wingetcreate exited with $LASTEXITCODE" }

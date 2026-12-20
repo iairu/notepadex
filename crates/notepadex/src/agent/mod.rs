@@ -16,6 +16,7 @@ pub mod ollama;
 pub mod tools;
 
 use crate::app::App;
+use crate::scroll_menu::UiExt as _;
 use egui::{Color32, RichText, Ui};
 use ollama::{Event, Model};
 use serde_json::{json, Value};
@@ -76,16 +77,17 @@ pub fn default_key(id: i32) -> Option<egui::KeyboardShortcut> {
 
 /// Agents menu (beyond Notepad++), after Plugins and Extensions.
 pub fn menu(app: &App, ui: &mut Ui, clicked: &mut Option<i32>) {
-    ui.menu_button("Agents", |ui| {
+    ui.scroll_menu_button(crate::native_lang::ui("Agents").as_ref(), |ui| {
         for (title, id) in MENU {
             if *id == 0 {
                 ui.separator();
                 continue;
             }
+            let label = crate::native_lang::ui(title);
             let text = if *id == CMD_AGENT_PANEL && app.agent.open {
-                format!("✔ {title}")
+                format!("✔ {label}")
             } else {
-                title.to_string()
+                label.into_owned()
             };
             let mut button = egui::Button::new(text);
             if let Some(s) = app.shortcut_text.get(id) {
@@ -1314,7 +1316,7 @@ fn settings_ui(ui: &mut Ui, a: &mut Agent, actions: &mut Vec<Action>) {
             ui.set_width(ui.available_width());
             ui.label(RichText::new("Ollama").strong());
             ui.horizontal(|ui| {
-                ui.label("API URL:");
+                ui.label(crate::native_lang::ui("API URL:").as_ref());
                 let hint = a.settings.base_url();
                 let r = ui.add(
                     egui::TextEdit::singleline(&mut a.settings.url)
@@ -1327,37 +1329,57 @@ fn settings_ui(ui: &mut Ui, a: &mut Agent, actions: &mut Vec<Action>) {
                 }
             });
             ui.horizontal(|ui| {
-                ui.label("Context window:");
+                ui.label(crate::native_lang::ui("Context window:").as_ref());
                 if ui
                     .add(
                         egui::DragValue::new(&mut a.settings.context)
                             .range(2048..=1_048_576)
                             .speed(512.0)
-                            .suffix(" tokens"),
+                            .suffix(crate::native_lang::ui(" tokens").as_ref()),
                     )
-                    .on_hover_text("The most context asked of a model (num_ctx). Larger windows need more memory.")
+                    .on_hover_text(
+                        crate::native_lang::ui(
+                            "The most context asked of a model (num_ctx). Larger windows need more memory.",
+                        )
+                        .as_ref(),
+                    )
                     .changed()
                 {
                     actions.push(Action::SaveSettings);
                 }
             });
             if ui
-                .checkbox(&mut a.settings.thinking, "Let models think before answering")
-                .on_hover_text("For models that can (marked \"thinking\"); the thought process shows above the answer")
+                .checkbox(
+                    &mut a.settings.thinking,
+                    crate::native_lang::ui("Let models think before answering").as_ref(),
+                )
+                .on_hover_text(
+                    crate::native_lang::ui(
+                        "For models that can (marked \"thinking\"); the thought process shows above the answer",
+                    )
+                    .as_ref(),
+                )
                 .changed()
             {
                 actions.push(Action::SaveSettings);
             }
             ui.add_space(4.0);
-            ui.label(RichText::new("Always allowed tools").strong());
+            ui.label(RichText::new(crate::native_lang::ui("Always allowed tools").as_ref()).strong());
             if a.settings.always_allow.is_empty() {
-                ui.label(RichText::new("None: every change asks first.").weak());
+                ui.label(
+                    RichText::new(crate::native_lang::ui("None: every change asks first.").as_ref())
+                        .weak(),
+                );
             }
             let mut remove = None;
             for (i, t) in a.settings.always_allow.iter().enumerate() {
                 ui.horizontal(|ui| {
                     ui.label(t);
-                    if ui.small_button("✕").on_hover_text("Ask again").clicked() {
+                    if ui
+                        .small_button("✕")
+                        .on_hover_text(crate::native_lang::ui("Ask again").as_ref())
+                        .clicked()
+                    {
                         remove = Some(i);
                     }
                 });
@@ -1368,9 +1390,12 @@ fn settings_ui(ui: &mut Ui, a: &mut Agent, actions: &mut Vec<Action>) {
             }
             ui.add_space(4.0);
             ui.horizontal_wrapped(|ui| {
-                ui.label(RichText::new("Pull models with").weak());
+                ui.label(RichText::new(crate::native_lang::ui("Pull models with").as_ref()).weak());
                 ui.code("ollama pull <model>");
-                ui.hyperlink_to("Browse models", "https://ollama.com/search");
+                ui.hyperlink_to(
+                    crate::native_lang::ui("Browse models").as_ref(),
+                    "https://ollama.com/search",
+                );
             });
         });
 }
@@ -1390,29 +1415,36 @@ pub fn ui(app: &mut App, ui: &mut Ui) {
     let mut close = false;
     dock.show(ui, DOCK_KEY, place, 380.0, t.bg, |ui, dock| {
         let title = if a.thread.title.is_empty() {
-            "New Thread".to_string()
+            crate::native_lang::ui("New Thread").into_owned()
         } else {
             a.thread.title.clone()
         };
-        let caption = dock.caption(ui, DOCK_KEY, &format!("Agent - {title}"), place, &t);
+        let caption_prefix = crate::native_lang::ui("Agent - ");
+        let caption = dock.caption(ui, DOCK_KEY, &format!("{caption_prefix}{title}"), place, &t);
         close = caption.close;
         let inner = ui.available_rect_before_wrap().shrink2(egui::vec2(6.0, 4.0));
         ui.scope_builder(egui::UiBuilder::new().max_rect(inner), |ui| {
             ui.visuals_mut().override_text_color = Some(t.text);
             // the toolbar: new thread, history, settings
             ui.horizontal(|ui| {
-                if ui.button("✚ New Thread").clicked() {
+                if ui
+                    .button(format!("✚ {}", crate::native_lang::ui("New Thread")))
+                    .clicked()
+                {
                     actions.push(Action::NewThread);
                 }
                 if ui
-                    .selectable_label(a.show_history, "History")
-                    .on_hover_text("The threads of this session")
+                    .selectable_label(a.show_history, crate::native_lang::ui("History").as_ref())
+                    .on_hover_text(crate::native_lang::ui("The threads of this session").as_ref())
                     .clicked()
                 {
                     a.show_history = !a.show_history;
                 }
                 if ui
-                    .selectable_label(a.show_settings, "⚙ Settings")
+                    .selectable_label(
+                        a.show_settings,
+                        format!("⚙ {}", crate::native_lang::ui("Settings")),
+                    )
                     .clicked()
                 {
                     a.show_settings = !a.show_settings;
@@ -1429,10 +1461,20 @@ pub fn ui(app: &mut App, ui: &mut Ui) {
                     .show(ui, |ui| {
                         ui.set_width(ui.available_width());
                         if a.history.is_empty() {
-                            ui.label(RichText::new("No earlier threads in this session.").weak());
+                            ui.label(
+                                RichText::new(
+                                    crate::native_lang::ui("No earlier threads in this session.")
+                                        .as_ref(),
+                                )
+                                .weak(),
+                            );
                         }
                         for (i, h) in a.history.iter().enumerate() {
-                            let title = if h.title.is_empty() { "Untitled" } else { &h.title };
+                            let title = if h.title.is_empty() {
+                                crate::native_lang::ui("Untitled").into_owned()
+                            } else {
+                                h.title.clone()
+                            };
                             if ui.selectable_label(false, title).clicked() {
                                 actions.push(Action::OpenThread(i));
                             }
@@ -1442,13 +1484,22 @@ pub fn ui(app: &mut App, ui: &mut Ui) {
             if a.looking() {
                 ui.horizontal(|ui| {
                     ui.spinner();
-                    ui.label(format!("Connecting to Ollama at {}…", a.settings.base_url()));
+                    ui.label(
+                        crate::native_lang::ui("Connecting to Ollama at {}…")
+                            .replacen("{}", &a.settings.base_url(), 1),
+                    );
                 });
             } else if let Some(e) = &a.models_error {
                 ui.add(egui::Label::new(RichText::new(e).color(t.error)).wrap());
                 ui.horizontal(|ui| {
-                    ui.hyperlink_to("Download Ollama", "https://ollama.com/download");
-                    if ui.small_button("Retry").clicked() {
+                    ui.hyperlink_to(
+                        crate::native_lang::ui("Download Ollama").as_ref(),
+                        "https://ollama.com/download",
+                    );
+                    if ui
+                        .small_button(crate::native_lang::ui("Retry").as_ref())
+                        .clicked()
+                    {
                         actions.push(Action::Refresh);
                     }
                 });
@@ -1466,15 +1517,21 @@ pub fn ui(app: &mut App, ui: &mut Ui) {
                     if a.thread.entries.is_empty() {
                         ui.add_space(12.0);
                         ui.vertical_centered(|ui| {
-                            ui.label(RichText::new("Ask, edit, or create files").heading().color(t.dim_text));
+                            ui.label(
+                                RichText::new(
+                                    crate::native_lang::ui("Ask, edit, or create files").as_ref(),
+                                )
+                                .heading()
+                                .color(t.dim_text),
+                            );
                         });
                         ui.add(
                             egui::Label::new(
                                 RichText::new(
-                                    "The agent works in the project (Folder as Workspace, or the folders of your open files) \
-                                     and in your open documents. For example: \"Create docs/setup.md explaining how to build this\", \
-                                     \"Add error handling to the open script\", \"Where is the config parsed?\". \
-                                     Changes wait for your Allow.",
+                                    crate::native_lang::ui(
+                                        "The agent works in the project (Folder as Workspace, or the folders of your open files) and in your open documents. For example: \"Create docs/setup.md explaining how to build this\", \"Add error handling to the open script\", \"Where is the config parsed?\". Changes wait for your Allow.",
+                                    )
+                                    .as_ref(),
                                 )
                                 .color(t.dim_text),
                             )
@@ -1487,17 +1544,29 @@ pub fn ui(app: &mut App, ui: &mut Ui) {
                     if a.busy() && !matches!(a.thread.entries.last(), Some(Entry::Assistant { .. })) {
                         ui.horizontal(|ui| {
                             ui.spinner();
-                            ui.label(RichText::new("Generating…").color(t.dim_text));
+                            ui.label(
+                                RichText::new(crate::native_lang::ui("Generating…").as_ref())
+                                    .color(t.dim_text),
+                            );
                         });
                     }
-                    if a.thread.waiting() > 1 && ui.button("Allow All").clicked() {
+                    if a.thread.waiting() > 1
+                        && ui
+                            .button(crate::native_lang::ui("Allow All").as_ref())
+                            .clicked()
+                    {
                         actions.push(Action::AllowAll);
                     }
                 });
             ui.separator();
             let edit = egui::TextEdit::multiline(&mut a.input)
                 .id_salt("agent_input")
-                .hint_text("Message the agent — Enter to send, Shift+Enter for a new line")
+                .hint_text(
+                    crate::native_lang::ui(
+                        "Message the agent — Enter to send, Shift+Enter for a new line",
+                    )
+                    .as_ref(),
+                )
                 .desired_rows(3)
                 .desired_width(ui.available_width());
             let r = ui.add(edit);
@@ -1515,13 +1584,16 @@ pub fn ui(app: &mut App, ui: &mut Ui) {
                 // Zed's profile selector
                 let profile = a.settings.profile;
                 egui::ComboBox::from_id_salt("agent_profile")
-                    .selected_text(profile.name())
+                    .selected_text(crate::native_lang::ui(profile.name()).as_ref())
                     .width(70.0)
                     .show_ui(ui, |ui| {
                         for p in Profile::ALL {
                             if ui
-                                .selectable_label(p == profile, p.name())
-                                .on_hover_text(p.description())
+                                .selectable_label(
+                                    p == profile,
+                                    crate::native_lang::ui(p.name()).as_ref(),
+                                )
+                                .on_hover_text(crate::native_lang::ui(p.description()).as_ref())
                                 .clicked()
                             {
                                 a.settings.profile = p;
@@ -1532,13 +1604,16 @@ pub fn ui(app: &mut App, ui: &mut Ui) {
                 let w = (ui.available_width() - 70.0).max(90.0);
                 model_picker(ui, &mut a, "agent_model", w);
                 if a.busy() {
-                    if ui.button("■ Stop").clicked() {
+                    if ui
+                        .button(format!("■ {}", crate::native_lang::ui("Stop")))
+                        .clicked()
+                    {
                         actions.push(Action::Stop);
                     }
                 } else if ui
                     .add_enabled(
                         !a.input.trim().is_empty() && a.thread.waiting() == 0,
-                        egui::Button::new("Send"),
+                        egui::Button::new(crate::native_lang::ui("Send").as_ref()),
                     )
                     .clicked()
                 {
@@ -1547,7 +1622,14 @@ pub fn ui(app: &mut App, ui: &mut Ui) {
             });
             ui.horizontal(|ui| {
                 if a.thread.waiting() > 0 {
-                    ui.label(RichText::new("Allow or deny the tool calls above to go on").small().color(t.accent));
+                    ui.label(
+                        RichText::new(
+                            crate::native_lang::ui("Allow or deny the tool calls above to go on")
+                                .as_ref(),
+                        )
+                        .small()
+                        .color(t.accent),
+                    );
                 } else if a.thread.tokens > 0 {
                     let fmt = |n: u64| if n >= 1000 { format!("{:.1}k", n as f64 / 1000.0) } else { n.to_string() };
                     ui.label(
@@ -1555,7 +1637,10 @@ pub fn ui(app: &mut App, ui: &mut Ui) {
                             .small()
                             .color(t.dim_text),
                     )
-                    .on_hover_text("The last answer's tokens, of the context window");
+                    .on_hover_text(
+                        crate::native_lang::ui("The last answer's tokens, of the context window")
+                            .as_ref(),
+                    );
                 }
             });
         });

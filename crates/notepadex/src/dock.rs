@@ -204,31 +204,33 @@ impl Docking {
             Stroke::NONE,
         ));
         egui::Popup::menu(&menu).show(|ui| {
-            for (label, p) in [
-                ("Dock Left", Place::Left),
-                ("Dock Right", Place::Right),
-                ("Dock Top", Place::Top),
-                ("Dock Bottom", Place::Bottom),
-                ("Unpin (Float)", Place::Float),
-            ] {
-                let text = if p == place {
-                    format!("✔ {label}")
-                } else {
-                    label.to_string()
-                };
-                if ui.button(text).clicked() {
-                    if p == Place::Float && !self.floats.contains_key(key) {
-                        let screen = ctx.content_rect();
-                        let size = vec2(360.0, 300.0);
-                        self.floats.insert(
-                            key.to_string(),
-                            Rect::from_center_size(screen.center(), size),
-                        );
+            crate::scroll_menu::fit_below(ui, |ui| {
+                for (label, p) in [
+                    ("Dock Left", Place::Left),
+                    ("Dock Right", Place::Right),
+                    ("Dock Top", Place::Top),
+                    ("Dock Bottom", Place::Bottom),
+                    ("Unpin (Float)", Place::Float),
+                ] {
+                    let text = if p == place {
+                        format!("✔ {label}")
+                    } else {
+                        label.to_string()
+                    };
+                    if ui.button(text).clicked() {
+                        if p == Place::Float && !self.floats.contains_key(key) {
+                            let screen = ctx.content_rect();
+                            let size = vec2(360.0, 300.0);
+                            self.floats.insert(
+                                key.to_string(),
+                                Rect::from_center_size(screen.center(), size),
+                            );
+                        }
+                        self.set_place(key, p);
+                        ui.close();
                     }
-                    self.set_place(key, p);
-                    ui.close();
                 }
-            }
+            })
         });
         // dragging the caption moves the pane
         if grab.drag_started() {

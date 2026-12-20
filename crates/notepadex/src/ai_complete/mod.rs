@@ -20,6 +20,7 @@
 mod net;
 
 use crate::app::App;
+use crate::scroll_menu::UiExt as _;
 use egui::RichText;
 use serde_json::{json, Value};
 use std::collections::HashMap;
@@ -406,7 +407,7 @@ pub fn palette_entries() -> impl Iterator<Item = (String, i32)> {
 
 /// Edit > AI Completion.
 pub fn edit_menu(app: &App, ui: &mut egui::Ui, clicked: &mut Option<i32>) {
-    ui.menu_button("AI Completion", |ui| {
+    ui.scroll_menu_button("AI Completion", |ui| {
         for (title, id) in MENU {
             let text = if checked(app, *id) {
                 format!("✔ {title}")

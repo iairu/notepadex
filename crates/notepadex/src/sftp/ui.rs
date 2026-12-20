@@ -5,6 +5,7 @@ use super::conn::{self, Job};
 use super::proto::{self, Entry};
 use super::{Server, CMD_SAVE};
 use crate::app::App;
+use crate::scroll_menu::UiExt as _;
 use serde_json::{json, Value};
 
 /// Servers remembered (without passwords), newest first.
@@ -213,7 +214,7 @@ pub fn show(app: &mut App, ctx: &egui::Context) {
                     }
                     let recent = w.recent().clone();
                     ui.add_enabled_ui(!recent.is_empty(), |ui| {
-                        ui.menu_button("Recent ⏷", |ui| {
+                        ui.scroll_menu_button("Recent ⏷", |ui| {
                             for (s, _) in &recent {
                                 if ui.button(s).clicked() {
                                     w.server_text = s.clone();

@@ -263,7 +263,7 @@ pub fn defaults(title: &str, d: &mut DialogState) {
 pub fn sync_page(d: &mut DialogState) {
     d.set_items(PRESET, &PRESETS);
     let p = Preset::from_index(crate::prefs::choice(d, PRESET));
-    d.set_text(INFO, info(p));
+    d.set_text(INFO, crate::native_lang::ui(info(p)));
     let on = d.checked(crate::vim::VIM_ENABLE);
     for id in [
         crate::vim::VIM_CTRL,

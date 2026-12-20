@@ -5,6 +5,7 @@
 //! dialog font (8pt MS Shell Dlg: 4 horizontal units = 6px, 8 vertical
 //! units = 13px at 96 DPI).
 
+use crate::scroll_menu::UiExt as _;
 use egui::{
     pos2, vec2, Align, Align2, Color32, FontId, Layout, Pos2, Rect, Stroke, StrokeKind, Ui,
     UiBuilder,
@@ -602,7 +603,7 @@ pub fn show_controls(
                         let mut pick = None;
                         ui.scope_builder(UiBuilder::new().max_rect(a), |ui| {
                             ui.spacing_mut().button_padding = vec2(2.0, 0.0);
-                            ui.menu_button("⏷", |ui| {
+                            ui.scroll_menu_button("⏷", |ui| {
                                 for item in &items {
                                     if ui.button(item.as_str()).clicked() {
                                         pick = Some(item.clone());

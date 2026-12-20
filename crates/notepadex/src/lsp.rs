@@ -13,6 +13,7 @@
 use crate::app::App;
 #[cfg(not(target_arch = "wasm32"))]
 use crate::lsp_ui::{CompletionEntry, CompletionList, Squiggle};
+use crate::scroll_menu::UiExt as _;
 use nex_core::{lang, Document, Language};
 use std::collections::HashMap;
 #[cfg(not(target_arch = "wasm32"))]
@@ -99,7 +100,7 @@ pub fn palette_entries() -> impl Iterator<Item = (String, i32)> {
 
 /// Plugins > Language Server, after the plugins Notepad++ ships with.
 pub fn plugin_menu(ui: &mut egui::Ui, clicked: &mut Option<i32>) {
-    ui.menu_button("Language Server", |ui| {
+    ui.scroll_menu_button("Language Server", |ui| {
         for (title, id) in MENU {
             if *id == 0 {
                 ui.separator();
