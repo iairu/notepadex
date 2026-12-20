@@ -664,6 +664,7 @@ pub fn decorate(app: &mut App) {
         let data = app.npp.docs.get(&holder);
         let mut decor = decor_of(extra, data);
         crate::debugger::decorate(app, i, &mut decor);
+        crate::repl::decorate(app, i, &mut decor);
         let view = &mut app.tabs[i].view;
         let empty = decor.is_empty();
         let same = match &view.plugin {

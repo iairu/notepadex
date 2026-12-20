@@ -228,6 +228,10 @@ impl App {
             crate::tasks::run(self, ctx, id);
             return;
         }
+        if crate::repl::handles(id) {
+            crate::repl::run(self, ctx, id);
+            return;
+        }
         if crate::notes::handles(id) {
             crate::notes::run(self, ctx, id);
             return;

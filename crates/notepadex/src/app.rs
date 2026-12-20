@@ -276,6 +276,8 @@ pub struct App {
     pub formatters: crate::formatters::Formatters,
     /// Run > Run Task (crate::tasks).
     pub tasks: crate::tasks::Tasks,
+    /// Run > Run Cell or Selection: kernels and outputs (crate::repl).
+    pub repl: crate::repl::Repl,
     /// Go to File's listing of the workspace (crate::file_finder).
     pub finder: crate::file_finder::Finder,
     /// Daily notes, the scratchpad and templates (crate::notes).
@@ -714,6 +716,12 @@ pub fn palette_extras() -> Vec<crate::palette::Entry> {
                 action: Action::Command(id),
             });
         }
+        for (label, id) in crate::repl::palette_entries() {
+            out.push(Entry {
+                label,
+                action: Action::Command(id),
+            });
+        }
     }
     for (label, id) in crate::notes::palette_entries() {
         out.push(Entry {
@@ -1092,6 +1100,7 @@ impl App {
             canvas: Default::default(),
             pdfs: Default::default(),
             tasks: Default::default(),
+            repl: Default::default(),
             finder: Default::default(),
             notes: Default::default(),
             sftp: Default::default(),
@@ -1357,6 +1366,10 @@ impl App {
         if crate::encryption::intercept_path(self, &path) {
             return;
         }
+        // a Jupyter notebook opens as its cells
+        if crate::repl::intercept_path(self, &path) {
+            return;
+        }
         match crate::editorconfig::load(self, &path) {
             Ok(mut doc) => {
                 // EditorConfig's charset wins over Preferences > New Document
@@ -1381,6 +1394,9 @@ impl App {
     #[cfg_attr(not(target_arch = "wasm32"), allow(dead_code))]
     pub fn open_bytes(&mut self, name: &str, bytes: &[u8]) {
         if crate::encryption::intercept_bytes(self, name, bytes) {
+            return;
+        }
+        if crate::repl::intercept_bytes(self, name, bytes) {
             return;
         }
         let mut doc = Document::from_bytes(bytes);
@@ -2132,6 +2148,22 @@ impl App {
                                     || !crate::terminal::running_tasks(self).is_empty();
                                 #[cfg(target_arch = "wasm32")]
                                 let enabled = true;
+                                if ui.add_enabled(enabled, button).clicked() {
+                                    *clicked = Some(*id);
+                                }
+                            }
+                            // Beyond Notepad++: Zed's REPL and Jupyter kernels
+                            ui.separator();
+                            for (title, id) in crate::repl::MENU {
+                                if *id == 0 {
+                                    ui.separator();
+                                    continue;
+                                }
+                                let mut button = egui::Button::new(*title);
+                                if let Some(s) = self.shortcut_text.get(id) {
+                                    button = button.shortcut_text(s.as_str());
+                                }
+                                let enabled = crate::repl::enabled(self, *id);
                                 if ui.add_enabled(enabled, button).clicked() {
                                     *clicked = Some(*id);
                                 }
@@ -4007,6 +4039,7 @@ impl App {
         crate::canvas::frame(self);
         crate::pdf_view::frame(self);
         crate::tasks::frame(self, &ctx);
+        crate::repl::frame(self, &ctx);
         crate::file_finder::frame(self, &ctx);
         crate::notes::frame(self, &ctx);
         crate::wrap_column::frame(self, &ctx);
