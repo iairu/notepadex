@@ -23,6 +23,45 @@ pub struct CompletionEntry {
     pub detail: Option<String>,
     /// LSP `CompletionItemKind`.
     pub kind: Option<u32>,
+    /// The label an extension gave the item, shown in place of `label`.
+    pub styled: Option<StyledLabel>,
+}
+
+/// A label an extension made (crate::ext_labels): its text and the
+/// colours of its parts.
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct StyledLabel {
+    pub text: String,
+    /// Byte ranges of `text` and their colour.
+    pub colors: Vec<(usize, usize, egui::Color32)>,
+    /// The part of the text the list filters by.
+    pub filter: String,
+}
+
+impl StyledLabel {
+    /// The text as a layout job: uncoloured parts take `fg`.
+    pub fn job(&self, font: &FontId, fg: egui::Color32) -> egui::text::LayoutJob {
+        let mut job = egui::text::LayoutJob::default();
+        let mut at = 0;
+        let fmt = |color| egui::TextFormat::simple(font.clone(), color);
+        for &(a, b, color) in &self.colors {
+            if a < at || b > self.text.len() || a >= b {
+                continue;
+            }
+            if !self.text.is_char_boundary(a) || !self.text.is_char_boundary(b) {
+                continue;
+            }
+            if at < a {
+                job.append(&self.text[at..a], 0.0, fmt(fg));
+            }
+            job.append(&self.text[a..b], 0.0, fmt(color));
+            at = b;
+        }
+        if at < self.text.len() {
+            job.append(&self.text[at..], 0.0, fmt(fg));
+        }
+        job
+    }
 }
 
 #[derive(Debug, Clone, Default, PartialEq)]
@@ -316,7 +355,11 @@ pub fn completion_popup(
                         .entries
                         .iter()
                         .map(|e| {
-                            e.label.chars().count()
+                            e.styled
+                                .as_ref()
+                                .map_or(&e.label, |l| &l.text)
+                                .chars()
+                                .count()
                                 + e.detail
                                     .as_ref()
                                     .map_or(0, |d| d.chars().count().min(40) + 2)
@@ -358,13 +401,25 @@ pub fn completion_popup(
                             font.clone(),
                             visuals.weak_text_color(),
                         );
-                        ui.painter().text(
-                            pos2(rect.left() + 22.0, rect.center().y),
-                            egui::Align2::LEFT_CENTER,
-                            &e.label,
-                            font.clone(),
-                            fg,
-                        );
+                        match &e.styled {
+                            Some(l) => {
+                                let galley = ui.painter().layout_job(l.job(font, fg));
+                                let at = pos2(
+                                    rect.left() + 22.0,
+                                    rect.center().y - galley.size().y / 2.0,
+                                );
+                                ui.painter().with_clip_rect(rect).galley(at, galley, fg);
+                            }
+                            None => {
+                                ui.painter().text(
+                                    pos2(rect.left() + 22.0, rect.center().y),
+                                    egui::Align2::LEFT_CENTER,
+                                    &e.label,
+                                    font.clone(),
+                                    fg,
+                                );
+                            }
+                        }
                         if let Some(d) = &e.detail {
                             let d: String = d.chars().take(40).collect();
                             ui.painter().with_clip_rect(rect).text(

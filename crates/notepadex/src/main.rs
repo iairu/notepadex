@@ -42,6 +42,8 @@ mod encryption;
 mod explorer;
 #[cfg(not(target_arch = "wasm32"))]
 mod ext_host;
+#[cfg(not(target_arch = "wasm32"))]
+mod ext_labels;
 mod ext_tools;
 mod extensions;
 mod file_finder;
