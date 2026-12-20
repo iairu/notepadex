@@ -9,7 +9,7 @@ PublisherSupportUrl: https://github.com/iairu/notepadex/issues
 Author: iairu
 PackageName: NotepadEX
 PackageUrl: https://github.com/iairu/notepadex
-License: GPL-3.0
+License: GPL-3.0-or-later
 LicenseUrl: https://github.com/iairu/notepadex/blob/main/LICENSE
 Copyright: Copyright (C) NotepadEX contributors
 ShortDescription: A Notepad++ alternative rebuilt in Rust, made to be extended.
