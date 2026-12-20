@@ -1,0 +1,43 @@
+<!--
+title: Sync with Google Drive or OneDrive
+nav: Google Drive and OneDrive
+seo: Sync documents with Google Drive or OneDrive
+description: Keep the documents you have open in NotepadEX in your Google Drive or OneDrive instead of Dropbox, with an app of your own if your build has none.
+-->
+<p>Sync works with three services: Dropbox, Google Drive and OneDrive. Whichever you pick, it behaves the same way: the documents you have open are kept in a folder of your account that belongs to NotepadEX alone, they open on every device linked to the same account, and closing one removes it from the cloud and from the other devices. <a href="/docs/sync/synced-sessions/">Synced sessions</a> work with all three.</p>
+
+<h2 id="turn-on">Link Google Drive or OneDrive</h2>
+<ol class="steps" data-howto="Sync NotepadEX with Google Drive or OneDrive">
+<li>Choose <b>Settings &gt; Cloud Sync...</b>. If a service is linked, click <b>Unlink</b> first: the service can only be changed while nothing is linked.</li>
+<li>Pick <b>Google Drive</b> or <b>OneDrive</b> under <b>Service</b>.</li>
+<li>If the window says that this build has no app for the service, register one of your own as described below.</li>
+<li>Click <b>Link Google Drive...</b> or <b>Link OneDrive...</b>, and allow NotepadEX on the page that opens in your browser.</li>
+<li>Do the same on your other devices, with the same account and the same app.</li>
+</ol>
+
+<h2>Where the documents go</h2>
+<ul>
+<li><b>Google Drive</b>: the hidden application data folder of your Drive. You do not see it in Drive, and no other application can read it. NotepadEX asks only for access to that folder, not to the rest of your Drive.</li>
+<li><b>OneDrive</b>: <code>Apps/NotepadEX</code> (or <code>Apps/&lt;your app's name&gt;</code>), one folder per open document, as in Dropbox. NotepadEX asks only for access to that folder.</li>
+</ul>
+<p>Moving from one service to another does not move the documents: link the new service and the documents you have open are sent to it.</p>
+
+<h2 id="google">Your own Google app</h2>
+<ol class="steps" data-howto="Register a Google app for NotepadEX sync">
+<li>In the <a href="https://console.cloud.google.com/apis/library/drive.googleapis.com" rel="noopener">Google Cloud console</a>, create a project and enable the <b>Google Drive API</b>.</li>
+<li>In <a href="https://console.cloud.google.com/auth/overview" rel="noopener">Google Auth Platform</a>, set it up for <b>External</b> users, add the scope <code>.../auth/drive.appdata</code> under <b>Data Access</b>, and add your Google account under <b>Audience &gt; Test users</b>.</li>
+<li>Under <b>Clients</b>, create a client. For the desktop program, choose <b>Desktop app</b>: Google then sends the browser back to <code>http://127.0.0.1:48735/</code> without any setting. For the web app, choose <b>Web application</b>, with <code>https://www.notepadex.com</code> as an authorized JavaScript origin and <code>https://www.notepadex.com/app/</code> as an authorized redirect URI.</li>
+<li>Paste the <b>client ID</b> and the <b>client secret</b> into <b>Your own Google app</b> and click <b>Use this app</b>. (Google gives desktop clients a "secret" that it does not treat as one; NotepadEX sends it only to Google.)</li>
+</ol>
+
+<h2 id="onedrive">Your own Microsoft app</h2>
+<ol class="steps" data-howto="Register a Microsoft app for NotepadEX sync">
+<li>Open <a href="https://entra.microsoft.com/#view/Microsoft_AAD_RegisteredApps/ApplicationsListBlade" rel="noopener">App registrations</a> in Microsoft Entra and click <b>New registration</b>. Under supported account types, choose <b>Accounts in any organizational directory and personal Microsoft accounts</b>.</li>
+<li>Under <b>Authentication</b>, add a platform: <b>Mobile and desktop applications</b> with the redirect URI <code>http://127.0.0.1:48735/</code> for the desktop program, and <b>Single-page application</b> with <code>https://www.notepadex.com/app/</code> for the web app.</li>
+<li>Under <b>API permissions</b>, add the Microsoft Graph delegated permissions <code>Files.ReadWrite.AppFolder</code> and <code>offline_access</code>. No client secret is needed.</li>
+<li>Paste the <b>Application (client) ID</b> into <b>Your own Microsoft app</b> and click <b>Use this app</b>.</li>
+</ol>
+<p>Microsoft limits a link made in the browser to a day without use: if the web app has not been opened for longer, link OneDrive again. The desktop program stays linked.</p>
+
+<h2>Every device needs the same app</h2>
+<p>Each app has its own folder, so every device that should share documents needs the same client ID. On the desktop, the variables <code>NOTEPADEX_GOOGLE_CLIENT_ID</code>, <code>NOTEPADEX_GOOGLE_CLIENT_SECRET</code> and <code>NOTEPADEX_ONEDRIVE_CLIENT_ID</code> set the app too, and win over the window.</p>

@@ -318,7 +318,7 @@ pub struct App {
     /// When View > Monitoring next looks at the files.
     monitor_next: f64,
     screenshot: Option<(PathBuf, u32)>,
-    /// Dropbox sync of the open documents.
+    /// Cloud sync of the open documents (Dropbox, Google Drive, OneDrive).
     pub cloud: crate::cloud::Cloud,
     /// zedex extensions (not plugins): Extensions menu and manager.
     pub extensions: crate::extensions::Extensions,
@@ -1010,7 +1010,7 @@ impl App {
         let tab_menu = crate::context_menu::tab_menu();
         crate::startup::mark("command palette and context menus");
         let cloud = crate::cloud::Cloud::new(ctx);
-        crate::startup::mark("Dropbox sync");
+        crate::startup::mark("Cloud sync");
         let extensions = crate::extensions::Extensions::new();
         crate::startup::mark("extensions");
         let windows = crate::multiwindow::Windows::start(ctx);

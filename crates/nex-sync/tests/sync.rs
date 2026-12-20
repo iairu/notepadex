@@ -479,7 +479,10 @@ fn unlinking_leaves_the_cloud_alone() {
     assert_eq!(sync(&mut a, &da), vec![]);
     assert_eq!(cloud.borrow().count("files/upload"), uploads);
     block_on(a.unlink(&da));
-    assert_eq!(a.state_json(), r#"{"tokens":null,"pending_auth":null}"#);
+    assert_eq!(
+        a.state_json(),
+        r#"{"provider":"dropbox","tokens":null,"pending_auth":null}"#
+    );
 }
 
 #[test]

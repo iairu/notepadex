@@ -2,44 +2,12 @@
 
 use crate::auth::retry_after;
 use crate::platform::{HttpRequest, HttpResponse, Platform, SyncError};
+use crate::store::{Entry, FileMeta, Page, WriteMode};
 use serde::Deserialize;
 use serde_json::{json, Value};
 
 const API: &str = "https://api.dropboxapi.com/2";
 const CONTENT: &str = "https://content.dropboxapi.com/2";
-
-/// Metadata of a file, as upload, download, move and list return it.
-#[derive(Debug, Clone, Deserialize)]
-pub(crate) struct FileMeta {
-    pub path_display: String,
-    #[serde(default)]
-    pub path_lower: String,
-    pub rev: String,
-    #[serde(default)]
-    pub content_hash: String,
-    #[serde(default)]
-    pub size: u64,
-}
-
-#[derive(Debug, Clone)]
-pub(crate) enum Entry {
-    File(FileMeta),
-    /// `path_lower` of a file or folder that is gone.
-    Deleted(String),
-}
-
-pub(crate) struct Page {
-    pub entries: Vec<Entry>,
-    pub cursor: String,
-    pub has_more: bool,
-}
-
-pub(crate) enum WriteMode<'a> {
-    /// Replace whatever is there.
-    Overwrite,
-    /// Replace only this revision; anything else is a conflict.
-    Update(&'a str),
-}
 
 /// JSON for the `Dropbox-API-Arg` header: HTTP headers carry ASCII only, so
 /// every other character becomes a `\uXXXX` escape.

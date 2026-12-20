@@ -1,5 +1,6 @@
 //! Cloud sync of NotepadEX: the documents that are open right now live in
-//! the user's Dropbox app folder, and nothing else does.
+//! a folder of the user's Dropbox, Google Drive or OneDrive that belongs to
+//! NotepadEX alone ([`Provider`]), and nothing else does.
 //!
 //! * Opening a document uploads it, editing it uploads the new content and
 //!   closing it deletes it from the cloud.
@@ -11,16 +12,18 @@
 //! lets the same engine run in the desktop application and, compiled to
 //! WebAssembly, in the web application.
 //!
-//! # Layout in Dropbox
+//! # Layout in the cloud
 //!
 //! Each open document is one file, `/<document id>/<file name>`, holding
 //! exactly the bytes that "Save" would write. The folder makes two documents
-//! with the same name distinct and keeps the files readable in Dropbox.
+//! with the same name distinct and keeps the files readable in Dropbox and
+//! OneDrive. (Google Drive's application data folder is flat and hidden:
+//! there the file is named `<document id>/<file name>`.)
 //!
 //! # Host protocol
 //!
-//! 1. Create a [`SyncEngine`] with the Dropbox app key and the state saved
-//!    by the previous run ([`SyncEngine::state_json`]).
+//! 1. Create a [`SyncEngine`] with the [`Client`] (service and application)
+//!    and the state saved by the previous run ([`SyncEngine::state_json`]).
 //! 2. Link the account once: [`SyncEngine::begin_authorize`] gives the URL
 //!    to show to the user, [`SyncEngine::finish_authorize`] takes the code.
 //! 3. Report the documents: [`SyncEngine::open`], [`SyncEngine::update`],
@@ -34,10 +37,15 @@
 mod auth;
 mod dropbox;
 mod engine;
+mod gdrive;
 mod hash;
 #[cfg(feature = "host")]
 pub mod host;
+mod onedrive;
 mod platform;
+mod provider;
+mod quickxor;
+mod store;
 
 pub use engine::{
     Action, DocId, Manifest, SessionId, SessionInfo, Status, SyncEngine, SyncReport,
@@ -45,3 +53,5 @@ pub use engine::{
 };
 pub use hash::content_hash;
 pub use platform::{HttpRequest, HttpResponse, Platform, SyncError};
+pub use provider::{Client, Provider};
+pub use quickxor::quick_xor_hash;

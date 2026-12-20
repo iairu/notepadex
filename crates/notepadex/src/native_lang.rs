@@ -849,6 +849,11 @@ fn ui_text(file: &str, text: &str) -> Option<&'static str> {
             "Dropbox Sync: not linked." => Some("Dropbox Sync: niepołączony."),
             "Dropbox Sync: linked. The open documents sync to Apps/NotepadEX." => Some("Dropbox Sync: połączony. Otwarte dokumenty synchronizują się do Apps/NotepadEX."),
             "Dropbox Sync..." => Some("Dropbox Sync..."),
+            "Cloud Sync" => Some("Synchronizacja w chmurze"),
+            "Cloud Sync..." => Some("Synchronizacja w chmurze..."),
+            "Cloud Sync: not linked." => Some("Synchronizacja w chmurze: niepołączona."),
+            "Cloud Sync: linked to Google Drive. The open documents sync to its app folder." => Some("Synchronizacja w chmurze: połączona z Google Drive. Otwarte dokumenty synchronizują się do folderu aplikacji."),
+            "Cloud Sync: linked to OneDrive. The open documents sync to Apps/NotepadEX." => Some("Synchronizacja w chmurze: połączona z OneDrive. Otwarte dokumenty synchronizują się do Apps/NotepadEX."),
             "Tools > Integrations shares the selection, or the whole document when nothing is selected." => Some("Narzędzia > Integracje udostępnia zaznaczenie lub cały dokument, gdy nic nie jest zaznaczone."),
             // Keymap page
             "Vim Mode" => Some("Tryb Vim"),
