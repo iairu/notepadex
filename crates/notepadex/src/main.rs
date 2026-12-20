@@ -17,6 +17,7 @@ mod bidi;
 mod brackets;
 mod breadcrumbs;
 mod bundled_plugins;
+mod canvas;
 mod chrome;
 mod clipper;
 mod cloud;
