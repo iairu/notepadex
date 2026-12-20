@@ -325,7 +325,7 @@ pub fn command(app: &mut App, ctx: &egui::Context, id: i32) -> bool {
         return true;
     }
     if id == CMD_LSP_PROBLEMS {
-        show_problems(app);
+        show_problems(app, ctx);
         return true;
     }
     let Some((index, tab)) = running_tab(app, ctx) else {
@@ -1360,10 +1360,18 @@ fn show_locations(
                 files.len(),
                 if files.len() == 1 { "" } else { "s" }
             );
-            crate::find_ops::show_results(app, header, files);
+            if what != "reference" {
+                crate::find_ops::show_results(app, header, files);
+            } else if !crate::find_ops::show_results_editable(app, header, files) {
+                app.notify(ctx, KEPT_EDITS);
+            }
         }
     }
 }
+
+/// Why a list opened only in the Search results list.
+const KEPT_EDITS: &str =
+    "Listed in Search results; the results being edited stay open until saved or discarded";
 
 /// The hits of one file: each range's line text (from its tab, or read
 /// from disk) with the range marked, and `suffix` after it.
@@ -1414,6 +1422,7 @@ fn file_hits(
         path: Some(path),
         hits,
         collapsed: false,
+        notes: Vec::new(),
     }
 }
 
@@ -1453,7 +1462,7 @@ pub fn problem_counts(app: &App) -> Option<(usize, usize)> {
     (e + w > 0).then_some((e, w))
 }
 
-fn show_problems(app: &mut App) {
+fn show_problems(app: &mut App, ctx: &egui::Context) {
     let Some(n) = app.lsp.native.as_ref() else {
         return;
     };
@@ -1471,23 +1480,20 @@ fn show_problems(app: &mut App) {
             }
         }
         let ranges = list.iter().map(|d| d.range).collect();
-        let notes: Vec<String> = list
+        let notes: Vec<String> = list.iter().map(problem_text).collect();
+        let mut fh = file_hits(app, path, ranges, |i| format!("    \u{2190} {}", notes[i]));
+        // the messages, for the editable excerpts
+        fh.notes = list
             .iter()
-            .map(|d| {
-                let sev = match d.severity {
-                    nex_lsp::Severity::Error => "error",
-                    nex_lsp::Severity::Warning => "warning",
-                    nex_lsp::Severity::Information => "info",
-                    nex_lsp::Severity::Hint => "hint",
-                };
-                let msg = d.message.lines().next().unwrap_or_default();
-                match &d.source {
-                    Some(s) => format!("    \u{2190} {sev}: {msg} ({s})"),
-                    None => format!("    \u{2190} {sev}: {msg}"),
-                }
+            .zip(&fh.hits)
+            .zip(notes)
+            .map(|((d, h), text)| crate::multibuffer::Note {
+                line: h.line,
+                severity: d.severity as u8,
+                text,
             })
             .collect();
-        files.push(file_hits(app, path, ranges, |i| notes[i].clone()));
+        files.push(fh);
     }
     let header = format!(
         "Problems ({errors} error{}, {warnings} warning{} in {} file{})",
@@ -1496,7 +1502,26 @@ fn show_problems(app: &mut App) {
         files.len(),
         if files.len() == 1 { "" } else { "s" }
     );
-    crate::find_ops::show_results(app, header, files);
+    if files.is_empty() {
+        crate::find_ops::show_results(app, header, files);
+    } else if !crate::find_ops::show_results_editable(app, header, files) {
+        app.notify(ctx, KEPT_EDITS);
+    }
+}
+
+/// `error: message (source)`: a diagnostic's first line.
+fn problem_text(d: &Diagnostic) -> String {
+    let sev = match d.severity {
+        nex_lsp::Severity::Error => "error",
+        nex_lsp::Severity::Warning => "warning",
+        nex_lsp::Severity::Information => "info",
+        nex_lsp::Severity::Hint => "hint",
+    };
+    let msg = d.message.lines().next().unwrap_or_default();
+    match &d.source {
+        Some(s) => format!("{sev}: {msg} ({s})"),
+        None => format!("{sev}: {msg}"),
+    }
 }
 
 // ---- semantic tokens ----------------------------------------------------
