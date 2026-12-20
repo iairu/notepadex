@@ -67,10 +67,8 @@ impl PythonEnvs {
         };
         if let Some(map) = v.get("projects").and_then(Value::as_object) {
             for (root, prefix) in map {
-                self.chosen.insert(
-                    PathBuf::from(root),
-                    prefix.as_str().map(PathBuf::from),
-                );
+                self.chosen
+                    .insert(PathBuf::from(root), prefix.as_str().map(PathBuf::from));
             }
         }
     }
@@ -90,8 +88,8 @@ impl PythonEnvs {
         if let Some(dir) = path.parent() {
             let _ = std::fs::create_dir_all(dir);
         }
-        let text = serde_json::to_string_pretty(&json!({ "projects": projects }))
-            .unwrap_or_default();
+        let text =
+            serde_json::to_string_pretty(&json!({ "projects": projects })).unwrap_or_default();
         let _ = std::fs::write(path, text);
     }
 
