@@ -48,6 +48,23 @@ extern "C" {
     fn fetch_font(url: &str, deliver: &JsValue);
     #[wasm_bindgen(js_name = fetchPair)]
     fn fetch_pair_js(first: &str, second: &str, deliver: &JsValue);
+    #[wasm_bindgen(js_name = runScript)]
+    fn run_script_js(code: &str, name: &str, echo: bool, deliver: &JsValue) -> JsValue;
+    #[wasm_bindgen(js_name = stopScript)]
+    fn stop_script_js(worker: &JsValue);
+}
+
+/// Runs JavaScript in a worker of its own (a task, crate::tasks):
+/// `deliver(kind, text)` gets its console's lines (kind 0), then the end
+/// (1) or an error (2). With `echo`, the code's value is shown as a
+/// console shows it. Returns the worker, for [`stop_script`].
+pub fn run_script(code: &str, name: &str, echo: bool, deliver: &JsValue) -> JsValue {
+    run_script_js(code, name, echo, deliver)
+}
+
+/// Ends a worker of [`run_script`].
+pub fn stop_script(worker: &JsValue) {
+    stop_script_js(worker);
 }
 
 thread_local! {

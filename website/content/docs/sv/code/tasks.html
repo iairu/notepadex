@@ -15,6 +15,14 @@ description: Kör byggkommandon, tester och skript som uppgifter i NotepadEX, me
 </ul>
 <p>Uppgiftens utdata visas i <a href="/docs/code/terminal/">terminalpanelen</a>, märkt med ▶ medan den körs, ✓ när den lyckades och ✗ när den misslyckades.</p>
 
+<h2>Köra ett engångskommando</h2>
+<p>Uppgiftslistan fungerar som Zeds uppgiftsfönster: skriv valfritt kommando och tryck på <kbd>Alt</kbd>+<kbd>Enter</kbd> (eller <kbd>Enter</kbd> när ingen uppgift matchar) för att köra det som en engångsuppgift. Det sparas bland de senaste uppgifterna, märkt med ↻, så att du kan köra det igen senare.</p>
+<ul>
+<li><kbd>Ctrl</kbd>+<kbd>Enter</kbd> kör en uppgift utan att spara den bland de senaste.</li>
+<li><kbd>Tab</kbd> kopierar den valda uppgiftens kommando till inmatningsfältet, så att du kan ändra det innan du kör det.</li>
+<li><kbd>Shift</kbd>+<kbd>Delete</kbd> tar bort en senaste uppgift från listan.</li>
+</ul>
+
 <h2>Körbara objekt: ▶ i marginalen</h2>
 <p>NotepadEX hittar tester, <code>main</code>-funktioner och <code>package.json</code>-skript i koden och sätter en ▶ i marginalen bredvid dem. Klicka på den, eller använd <b>Kör &gt; Run Runnable at Caret</b>, för att köra just det testet eller programmet.</p>
 <figure><img src="/docs-img/tasks-runnable.webp" alt="En Rust-fil med spelmarkeringar i marginalen bredvid main och två tester, och terminalen nedanför som visar utdata från cargo test för ett test"><figcaption>Ett enskilt Rust-test körs från ▶ bredvid det.</figcaption></figure>
@@ -37,6 +45,12 @@ description: Kör byggkommandon, tester och skript som uppgifter i NotepadEX, me
   }
 ]</code></pre>
 <p>Kommandon kan använda Zeds variabler, till exempel <code>$ZED_FILE</code> (filens sökväg), <code>$ZED_WORKTREE_ROOT</code> (projektmappen), <code>$ZED_ROW</code> (markörens rad) och <code>${ZED_SELECTED_TEXT:default}</code>. En uppgift vars variabler saknar värde erbjuds inte. En uppgift med <code>"tags": ["rust-test"]</code> erbjuds också av ▶ vid Rust-tester.</p>
+
+<h2>Uppgifter från tillägg</h2>
+<p>Ett tillägg som lägger till ett språk kan ta med uppgifter för det i <code>languages/&lt;name&gt;/tasks.json</code>, i Zeds format. De visas för dokument på det språket så länge tillägget är aktiverat.</p>
+
+<h2>Uppgifter i webbappen</h2>
+<p>Webbappen kör JavaScript i webbläsaren, i en worker i bakgrunden. Ett engångskommando körs som JavaScript, och en uppgift som kör <code>node</code>, <code>deno</code>, <code>bun</code> på ett öppet dokument kör det dokumentet. Utdata visas i en egen flik, och <b>Kör &gt; Stop Task</b> stoppar den. Webbläsaren har inga projektmappar, så uppgifterna kommer från öppna dokument med namnet <code>tasks.json</code>; <b>Kör &gt; Edit Project Tasks</b> skapar ett.</p>
 
 <h2>Den klassiska menyn Kör</h2>
 <p><b>Kör &gt; Kör</b> (<kbd>F5</kbd>) är Notepad++:s: skriv ett kommando med variabler som <code>$(FULL_CURRENT_PATH)</code> och kör det, eller <b>Spara</b> det med ett namn och ett kortkommando längst ner i menyn Kör. De här kommandona startar ett program och visar inte dess utdata; det gör uppgifter.</p>

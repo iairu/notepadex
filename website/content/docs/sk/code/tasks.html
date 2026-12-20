@@ -15,6 +15,14 @@ description: Spúšťajte v NotepadEX zostavenia, testy a skripty ako úlohy, so
 </ul>
 <p>Výstup úlohy sa objaví v paneli <a href="/docs/code/terminal/">terminálu</a>, označený ▶ počas behu, ✓ po úspechu a ✗ po neúspechu.</p>
 
+<h2>Spustenie jednorazového príkazu</h2>
+<p>Zoznam úloh funguje ako modálne okno úloh v Zede: napíšte ľubovoľný príkaz a stlačte <kbd>Alt</kbd>+<kbd>Enter</kbd> (alebo <kbd>Enter</kbd>, keď žiadna úloha nezodpovedá), a spustí sa ako jednorazová úloha. Zostane medzi nedávnymi úlohami označený ↻, takže ho môžete spustiť znova.</p>
+<ul>
+<li><kbd>Ctrl</kbd>+<kbd>Enter</kbd> spustí úlohu bez toho, aby sa uložila medzi nedávne.</li>
+<li><kbd>Tab</kbd> skopíruje príkaz vybranej úlohy do vstupného poľa, aby ste ho mohli pred spustením upraviť.</li>
+<li><kbd>Shift</kbd>+<kbd>Delete</kbd> odstráni nedávnu úlohu zo zoznamu.</li>
+</ul>
+
 <h2>Spustiteľné bloky: ▶ na okraji</h2>
 <p>NotepadEX nájde v kóde testy, funkcie <code>main</code> a skripty z <code>package.json</code> a umiestni vedľa nich na okraj ▶. Kliknite naň, alebo použite <b>Spustiť &gt; Run Runnable at Caret</b>, a spustíte práve ten jeden test alebo program.</p>
 <figure><img src="/docs-img/tasks-runnable.webp" alt="Súbor v Ruste so značkami prehrávania na okraji pri main a dvoch testoch a terminál pod ním s výstupom cargo test pre jeden test"><figcaption>Spustenie jedného testu v Ruste cez ▶ vedľa neho.</figcaption></figure>
@@ -37,6 +45,12 @@ description: Spúšťajte v NotepadEX zostavenia, testy a skripty ako úlohy, so
   }
 ]</code></pre>
 <p>Príkazy môžu používať premenné Zedu, napríklad <code>$ZED_FILE</code> (cesta k súboru), <code>$ZED_WORKTREE_ROOT</code> (priečinok projektu), <code>$ZED_ROW</code> (riadok kurzora) a <code>${ZED_SELECTED_TEXT:default}</code>. Úloha, ktorej premenné nemajú hodnotu, sa neponúkne. Úlohu s <code>"tags": ["rust-test"]</code> ponúka aj ▶ pri testoch v Ruste.</p>
+
+<h2>Úlohy z rozšírení</h2>
+<p>Rozšírenie, ktoré pridáva jazyk, môže preň priniesť úlohy v súbore <code>languages/&lt;name&gt;/tasks.json</code> vo formáte Zedu. Zobrazia sa pri dokumentoch v tomto jazyku, kým je rozšírenie zapnuté.</p>
+
+<h2>Úlohy vo webovej aplikácii</h2>
+<p>Webová aplikácia spúšťa JavaScript v prehliadači, v pracovnom vlákne na pozadí. Jednorazový príkaz sa spustí ako JavaScript a úloha, ktorá spúšťa <code>node</code>, <code>deno</code>, <code>bun</code> s otvoreným dokumentom, spustí tento dokument. Výstup sa zobrazí na vlastnej karte a <b>Spustiť &gt; Stop Task</b> ho zastaví. Prehliadač nemá priečinky projektu, preto úlohy pochádzajú z otvorených dokumentov s názvom <code>tasks.json</code>; <b>Spustiť &gt; Edit Project Tasks</b> taký vytvorí.</p>
 
 <h2>Klasická ponuka Spustiť</h2>
 <p><b>Spustiť &gt; Spustiť</b> (<kbd>F5</kbd>) je tá z Notepad++: napíšte príkaz s premennými ako <code>$(FULL_CURRENT_PATH)</code> a spustite ho, alebo ho <b>Uložte</b> pod názvom a so skratkou do dolnej časti ponuky Spustiť. Tieto príkazy spustia program a nezobrazia jeho výstup; úlohy áno.</p>

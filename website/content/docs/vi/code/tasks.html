@@ -15,6 +15,14 @@ description: Chạy lệnh build, kiểm thử và script dưới dạng tác v�
 </ul>
 <p>Đầu ra của tác vụ xuất hiện trong bảng <a href="/docs/code/terminal/">terminal</a>, được đánh dấu ▶ khi đang chạy, ✓ khi thành công và ✗ khi thất bại.</p>
 
+<h2>Chạy một lệnh một lần</h2>
+<p>Danh sách tác vụ hoạt động như hộp thoại tác vụ của Zed: gõ bất kỳ lệnh nào rồi nhấn <kbd>Alt</kbd>+<kbd>Enter</kbd> (hoặc <kbd>Enter</kbd> khi không có tác vụ nào khớp) để chạy nó như một tác vụ một lần. Lệnh được giữ cùng các tác vụ gần đây, đánh dấu ↻, để bạn có thể chạy lại sau.</p>
+<ul>
+<li><kbd>Ctrl</kbd>+<kbd>Enter</kbd> chạy một tác vụ mà không giữ nó trong các tác vụ gần đây.</li>
+<li><kbd>Tab</kbd> chép lệnh của tác vụ được chọn vào ô nhập, để bạn sửa trước khi chạy.</li>
+<li><kbd>Shift</kbd>+<kbd>Delete</kbd> xóa một tác vụ gần đây khỏi danh sách.</li>
+</ul>
+
 <h2>Runnable: dấu ▶ ở lề</h2>
 <p>NotepadEX tìm các bài kiểm thử, hàm <code>main</code> và script trong <code>package.json</code> trong mã và đặt một dấu ▶ ở lề bên cạnh chúng. Nhấp vào đó, hoặc dùng <b>Chạy &gt; Run Runnable at Caret</b>, để chạy riêng bài kiểm thử hoặc chương trình đó.</p>
 <figure><img src="/docs-img/tasks-runnable.webp" alt="Một tệp Rust với các dấu chạy ở lề cạnh main và hai bài kiểm thử, và terminal bên dưới hiển thị đầu ra của cargo test cho một bài kiểm thử"><figcaption>Chạy một bài kiểm thử Rust từ dấu ▶ bên cạnh nó.</figcaption></figure>
@@ -37,6 +45,12 @@ description: Chạy lệnh build, kiểm thử và script dưới dạng tác v�
   }
 ]</code></pre>
 <p>Lệnh có thể dùng các biến của Zed, như <code>$ZED_FILE</code> (đường dẫn của tệp), <code>$ZED_WORKTREE_ROOT</code> (thư mục dự án), <code>$ZED_ROW</code> (dòng của con trỏ) và <code>${ZED_SELECTED_TEXT:default}</code>. Tác vụ có biến không có giá trị sẽ không được đề xuất. Tác vụ có <code>"tags": ["rust-test"]</code> cũng được đề xuất qua dấu ▶ của các bài kiểm thử Rust.</p>
+
+<h2>Tác vụ từ tiện ích mở rộng</h2>
+<p>Một tiện ích mở rộng thêm ngôn ngữ có thể mang theo các tác vụ cho ngôn ngữ đó trong <code>languages/&lt;name&gt;/tasks.json</code>, theo định dạng của Zed. Chúng được liệt kê cho các tài liệu thuộc ngôn ngữ đó khi tiện ích đang bật.</p>
+
+<h2>Tác vụ trong ứng dụng web</h2>
+<p>Ứng dụng web chạy JavaScript trong trình duyệt, trong một worker chạy nền. Lệnh một lần được chạy như JavaScript, còn tác vụ chạy <code>node</code>, <code>deno</code>, <code>bun</code> trên một tài liệu đang mở sẽ chạy tài liệu đó. Kết quả hiện trong một thẻ riêng, và <b>Chạy &gt; Stop Task</b> dừng nó. Trình duyệt không có thư mục dự án, nên tác vụ lấy từ các tài liệu đang mở tên <code>tasks.json</code>; <b>Chạy &gt; Edit Project Tasks</b> tạo một tài liệu như vậy.</p>
 
 <h2>Menu Chạy cổ điển</h2>
 <p><b>Chạy &gt; Chạy</b> (<kbd>F5</kbd>) là của Notepad++: gõ một lệnh có biến như <code>$(FULL_CURRENT_PATH)</code> rồi chạy, hoặc <b>Lưu</b> nó với một tên và phím tắt ở cuối menu Chạy. Các lệnh này khởi động một chương trình và không hiển thị đầu ra; tác vụ thì có.</p>

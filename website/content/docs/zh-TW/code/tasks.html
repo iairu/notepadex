@@ -15,6 +15,14 @@ description: 在 NotepadEX 中以工作的形式執行建置命令、測試和�
 </ul>
 <p>工作的輸出會顯示在<a href="/docs/code/terminal/">終端機</a>面板中，執行中標示 ▶，成功時標示 ✓，失敗時標示 ✗。</p>
 
+<h2>執行一次性命令</h2>
+<p>工作清單的用法與 Zed 的工作對話框相同：輸入任何命令，按 <kbd>Alt</kbd>+<kbd>Enter</kbd>（沒有相符的工作時按 <kbd>Enter</kbd>）即可將它當作一次性工作執行。它會以 ↻ 標記保留在最近的工作中，方便日後再次執行。</p>
+<ul>
+<li><kbd>Ctrl</kbd>+<kbd>Enter</kbd> 執行工作，但不將它保留在最近的工作中。</li>
+<li><kbd>Tab</kbd> 將所選工作的命令複製到輸入框，方便在執行前修改。</li>
+<li><kbd>Shift</kbd>+<kbd>Delete</kbd> 從清單中移除一個最近的工作。</li>
+</ul>
+
 <h2>可執行項目：邊界中的 ▶</h2>
 <p>NotepadEX 會在程式碼中找出測試、<code>main</code> 函式和 <code>package.json</code> 指令碼，並在它們旁邊的邊界放上 ▶。按一下它，或使用 <b>執行 &gt; Run Runnable at Caret</b>，即可執行那一個測試或程式。</p>
 <figure><img src="/docs-img/tasks-runnable.webp" alt="一個 Rust 檔案，main 和兩個測試旁的邊界中有播放標記，下方的終端機顯示其中一個測試的 cargo test 輸出"><figcaption>從旁邊的 ▶ 執行單一 Rust 測試。</figcaption></figure>
@@ -37,6 +45,12 @@ description: 在 NotepadEX 中以工作的形式執行建置命令、測試和�
   }
 ]</code></pre>
 <p>命令中可以使用 Zed 的變數，例如 <code>$ZED_FILE</code>（檔案的路徑）、<code>$ZED_WORKTREE_ROOT</code>（專案資料夾）、<code>$ZED_ROW</code>（游標所在的行）和 <code>${ZED_SELECTED_TEXT:default}</code>。若工作中的變數沒有值，就不會提供該工作。含有 <code>"tags": ["rust-test"]</code> 的工作也會出現在 Rust 測試旁的 ▶ 中。</p>
+
+<h2>來自擴充功能的工作</h2>
+<p>新增語言的擴充功能可以在 <code>languages/&lt;name&gt;/tasks.json</code> 中以 Zed 的格式為該語言提供工作。擴充功能啟用期間，這些工作會在該語言的文件中列出。</p>
+
+<h2>Web 應用程式中的工作</h2>
+<p>Web 應用程式在瀏覽器的背景 worker 中執行 JavaScript。一次性命令會當作 JavaScript 執行；對已開啟文件執行 <code>node</code>, <code>deno</code>, <code>bun</code> 的工作會執行該文件。輸出顯示在獨立的分頁中，<b>執行 &gt; Stop Task</b> 可將其停止。瀏覽器中沒有專案資料夾，因此工作來自名為 <code>tasks.json</code> 的已開啟文件；<b>執行 &gt; Edit Project Tasks</b> 可以建立一個。</p>
 
 <h2>經典的執行選單</h2>
 <p><b>執行 &gt; 執行</b>（<kbd>F5</kbd>）是 Notepad++ 原有的功能：輸入含有 <code>$(FULL_CURRENT_PATH)</code> 等變數的命令並執行，或用名稱和快速鍵 <b>儲存</b> 它，讓它出現在執行選單底部。這些命令會啟動程式，但不會顯示其輸出；工作則會顯示。</p>

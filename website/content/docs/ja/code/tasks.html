@@ -15,6 +15,14 @@ description: NotepadEX では、ビルドコマンド、テスト、スクリプ
 </ul>
 <p>タスクの出力は<a href="/docs/code/terminal/">ターミナル</a>パネルに表示されます。実行中は ▶、成功すると ✓、失敗すると ✗ が付きます。</p>
 
+<h2>単発のコマンドを実行する</h2>
+<p>タスク一覧は Zed のタスクモーダルと同じように動きます。任意のコマンドを入力して <kbd>Alt</kbd>+<kbd>Enter</kbd> を押す（一致するタスクがない場合は <kbd>Enter</kbd>）と、単発のタスクとして実行されます。実行したコマンドは ↻ 付きで最近のタスクに残るので、後でもう一度実行できます。</p>
+<ul>
+<li><kbd>Ctrl</kbd>+<kbd>Enter</kbd> は、タスクを最近のタスクに残さずに実行します。</li>
+<li><kbd>Tab</kbd> は、選択したタスクのコマンドを入力欄にコピーします。実行前に変更できます。</li>
+<li><kbd>Shift</kbd>+<kbd>Delete</kbd> は、最近のタスクを一覧から削除します。</li>
+</ul>
+
 <h2>実行可能項目: 余白部の ▶</h2>
 <p>NotepadEX はコード内のテスト、<code>main</code> 関数、<code>package.json</code> のスクリプトを見つけ、その横の余白部に ▶ を表示します。クリックするか <b>実行 &gt; Run Runnable at Caret</b> を使うと、そのテストやプログラムだけを実行します。</p>
 <figure><img src="/docs-img/tasks-runnable.webp" alt="main と 2 つのテストの横の余白部に再生マーカーがある Rust ファイル。下のターミナルに 1 つのテストに対する cargo test の出力が表示されている"><figcaption>横の ▶ から Rust のテストを 1 つ実行する。</figcaption></figure>
@@ -37,6 +45,12 @@ description: NotepadEX では、ビルドコマンド、テスト、スクリプ
   }
 ]</code></pre>
 <p>コマンドでは Zed の変数を使えます。<code>$ZED_FILE</code>（ファイルのパス）、<code>$ZED_WORKTREE_ROOT</code>（プロジェクトのフォルダー）、<code>$ZED_ROW</code>（キャレットのある行）、<code>${ZED_SELECTED_TEXT:default}</code> などです。値のない変数を使うタスクは表示されません。<code>"tags": ["rust-test"]</code> を持つタスクは、Rust のテストの ▶ からも選べます。</p>
+
+<h2>拡張機能のタスク</h2>
+<p>言語を追加する拡張機能は、その言語用のタスクを Zed の形式で <code>languages/&lt;name&gt;/tasks.json</code> に含めることができます。拡張機能が有効な間、その言語のドキュメントで一覧に表示されます。</p>
+
+<h2>Web アプリのタスク</h2>
+<p>Web アプリは、ブラウザーのバックグラウンドのワーカーで JavaScript を実行します。単発のコマンドは JavaScript として実行され、開いているドキュメントに対して <code>node</code>, <code>deno</code>, <code>bun</code> を実行するタスクは、そのドキュメントを実行します。出力は専用のタブに表示され、<b>実行 &gt; Stop Task</b> で停止できます。ブラウザーにはプロジェクトのフォルダーがないため、タスクは <code>tasks.json</code> という名前の開いているドキュメントから読み込まれます。<b>実行 &gt; Edit Project Tasks</b> で作成できます。</p>
 
 <h2>従来の実行メニュー</h2>
 <p><b>実行 &gt; ファイル名を指定して実行</b>（<kbd>F5</kbd>）は Notepad++ と同じものです。<code>$(FULL_CURRENT_PATH)</code> などの変数を含むコマンドを入力して実行するか、<b>保存</b> で名前とショートカットを付けて実行メニューの下部に登録します。これらのコマンドはプログラムを起動するだけで、出力は表示しません。出力を表示するのはタスクです。</p>
