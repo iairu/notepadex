@@ -1492,6 +1492,17 @@ impl Worker {
                 }
                 _ => r,
             };
+            // a local Python project: the environment chosen for it
+            let with_env;
+            let r = match crate::python::for_root(&self.config.python, &root) {
+                Some(env) if language.name == "python" && wsl.is_none() && ssh.is_none() => {
+                    let mut c = r.clone();
+                    crate::python::apply(&mut c, env);
+                    with_env = c;
+                    &with_env
+                }
+                _ => r,
+            };
             let conn = match existing {
                 Some(c) => c,
                 None => match self.start(r, &root, wsl.as_ref(), ssh.as_ref().map(|(s, _)| s)) {

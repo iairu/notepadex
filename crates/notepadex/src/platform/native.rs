@@ -32,9 +32,13 @@ pub fn pick_folder() -> Option<PathBuf> {
 }
 
 /// Opens the files that were dropped onto the window.
-pub fn open_dropped(app: &mut App, _ctx: &egui::Context, files: Vec<egui::DroppedFileHandle>) {
+pub fn open_dropped(app: &mut App, ctx: &egui::Context, files: Vec<egui::DroppedFileHandle>) {
     let paths = files.iter().map(|f| f.path().to_path_buf()).collect();
-    crate::file_prefs::open_dropped(app, paths);
+    // pictures dropped on a note rendered live are linked in it
+    let paths = crate::live_images::drop_files(app, ctx, paths);
+    if !paths.is_empty() {
+        crate::file_prefs::open_dropped(app, paths);
+    }
 }
 
 /// Saves a document, asking for a file name when it has none or when `ask`

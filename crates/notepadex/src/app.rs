@@ -202,6 +202,8 @@ pub struct App {
     /// Tools > Integrations: the requests on their way (none in the web app).
     #[cfg_attr(target_arch = "wasm32", allow(dead_code))]
     pub integrations: crate::integrations::Integrations,
+    /// Tools > Integrations > Web Clipper: the browser extension's receiver.
+    pub clipper: crate::clipper::Clipper,
     /// Git: the margin marks, the branch and the Git Panel (crate::git).
     pub git: crate::git::Git,
     /// View > Terminal (crate::terminal).
@@ -338,6 +340,9 @@ pub struct App {
     pub windows: crate::multiwindow::Windows,
     /// Language menu choices and the language servers.
     pub lsp: crate::lsp::Lsp,
+    /// The Python environment of each Python project.
+    #[cfg(not(target_arch = "wasm32"))]
+    pub python_env: crate::python_env::PythonEnvs,
     /// Syntax highlighting (tree-sitter).
     pub syntax: crate::syntax::Syntax,
     tab_drag: Option<TabDrag>,
@@ -1109,6 +1114,7 @@ impl App {
             prefs_state: Default::default(),
             mcp: Default::default(),
             integrations: Default::default(),
+            clipper: Default::default(),
             git: Default::default(),
             terminal: Default::default(),
             agent: Default::default(),
@@ -1126,6 +1132,8 @@ impl App {
             session: crate::session::Local::new(crate::session::new_id()),
             windows,
             lsp: Default::default(),
+            #[cfg(not(target_arch = "wasm32"))]
+            python_env: Default::default(),
             syntax: Default::default(),
             tab_drag: None,
             tab_rects: Vec::new(),
@@ -3005,6 +3013,9 @@ impl App {
             Some(branch) => format!("{}    {branch}", crate::lsp::status_text(self)),
             None => crate::lsp::status_text(self),
         };
+        // a Python file: its environment, a click away from the picker
+        #[cfg(not(target_arch = "wasm32"))]
+        let python = crate::python_env::status_text(self);
         let tab_width = crate::lang_prefs::active_tab_width(self);
         let vim_status = crate::vim::status_text(self);
         let overtype = self.tab().view.overtype;
@@ -3146,6 +3157,34 @@ impl App {
                         FontId::proportional(12.0),
                         self.theme.text,
                     );
+                }
+                #[cfg(not(target_arch = "wasm32"))]
+                if let Some(text) = python {
+                    let galley = ui.painter().layout_no_wrap(
+                        text.clone(),
+                        FontId::proportional(12.0),
+                        self.theme.text,
+                    );
+                    let width = galley.size().x + 12.0;
+                    let (rect, resp) = ui.allocate_exact_size(vec2(width, 18.0), Sense::click());
+                    crate::a11y::button(&resp, &text);
+                    if resp.hovered() {
+                        ui.painter().rect_filled(rect, 2.0, self.theme.hot_bg);
+                    }
+                    ui.painter().vline(
+                        rect.left(),
+                        rect.y_range(),
+                        Stroke::new(1.0, self.theme.line),
+                    );
+                    ui.painter().galley(
+                        pos2(rect.left() + 6.0, rect.center().y - galley.size().y / 2.0),
+                        galley,
+                        self.theme.text,
+                    );
+                    let resp = resp.on_hover_text("Select Python Environment");
+                    egui::Popup::menu(&resp).show(|ui| {
+                        crate::python_env::picker(self, ui);
+                    });
                 }
                 let rest = ui.available_rect_before_wrap();
                 let first = message.unwrap_or_else(|| language.clone());
@@ -3372,6 +3411,7 @@ impl App {
         crate::mcp::frame(self, &ctx);
         crate::agent::frame(self, &ctx);
         crate::integrations::frame(self, &ctx);
+        crate::clipper::frame(self, &ctx);
         crate::git::frame(self, &ctx);
         crate::file_watch::frame(self, &ctx);
         crate::switcher::frame(self, &ctx);
@@ -3965,7 +4005,10 @@ impl App {
         crate::cmdline::frame(self, &ctx);
         crate::local_history::show(self, &ctx);
         crate::wiki::frame(self, &ctx);
+        crate::live_images::frame(self, &ctx);
         crate::encryption::show(self, &ctx);
+        #[cfg(not(target_arch = "wasm32"))]
+        crate::python_env::frame(self, &ctx);
         crate::lsp::frame(self, &ctx);
         crate::edit_ops::frame(self, &ctx);
         crate::file_ops::show(self, &ctx);
