@@ -111,6 +111,12 @@ pub struct Manifest {
     pub slash_commands: Vec<String>,
     pub snippets: Vec<PathBuf>,
     pub debug_adapters: Vec<String>,
+    /// Debug adapter name to its JSON schema (relative to the extension
+    /// directory): the manifest's `schema_path`, or zedex's default
+    /// `debug_adapter_schemas/<name>.json`.
+    pub debug_adapter_schemas: BTreeMap<String, PathBuf>,
+    /// Debug locators: they turn a build task into a debug scenario.
+    pub debug_locators: Vec<String>,
     /// The extension has compiled code (`extension.wasm`).
     pub has_wasm: bool,
     /// `slash_commands` with their description and whether they take an
@@ -160,6 +166,8 @@ struct TomlManifest {
     snippets: Option<Snippets>,
     #[serde(default)]
     debug_adapters: BTreeMap<String, toml::Value>,
+    #[serde(default)]
+    debug_locators: BTreeMap<String, toml::Value>,
     #[serde(default)]
     capabilities: Vec<toml::Value>,
 }
@@ -295,7 +303,22 @@ impl Manifest {
                 Some(Snippets::Single(p)) => vec![p],
                 Some(Snippets::Multiple(p)) => p,
             },
+            debug_adapter_schemas: m
+                .debug_adapters
+                .iter()
+                .map(|(name, v)| {
+                    let path = v
+                        .get("schema_path")
+                        .and_then(|p| p.as_str())
+                        .map(PathBuf::from)
+                        .unwrap_or_else(|| {
+                            Path::new("debug_adapter_schemas").join(format!("{name}.json"))
+                        });
+                    (name.clone(), path)
+                })
+                .collect(),
             debug_adapters: m.debug_adapters.into_keys().collect(),
+            debug_locators: m.debug_locators.into_keys().collect(),
             has_wasm: m
                 .lib
                 .as_ref()
@@ -440,6 +463,35 @@ version = "0.1.0"
                 Provides::Snippets
             ]
         );
+    }
+
+    #[test]
+    fn reads_debug_adapters_and_locators() {
+        let m = Manifest::from_toml(
+            r#"
+id = "dbg"
+name = "Dbg"
+version = "1.0.0"
+
+[debug_adapters.Foo]
+
+[debug_adapters.Bar]
+schema_path = "schemas/bar.json"
+
+[debug_locators.foo-build]
+"#,
+        )
+        .unwrap();
+        assert_eq!(m.debug_adapters, vec!["Bar", "Foo"]);
+        assert_eq!(
+            m.debug_adapter_schemas["Foo"],
+            Path::new("debug_adapter_schemas").join("Foo.json")
+        );
+        assert_eq!(
+            m.debug_adapter_schemas["Bar"],
+            PathBuf::from("schemas/bar.json")
+        );
+        assert_eq!(m.debug_locators, vec!["foo-build"]);
     }
 
     #[test]

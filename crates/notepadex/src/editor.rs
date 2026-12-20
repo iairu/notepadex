@@ -5001,6 +5001,7 @@ mod tests {
                     label: w.into(),
                     detail: None,
                     kind: None,
+                    styled: None,
                 })
                 .collect(),
             selected: 0,

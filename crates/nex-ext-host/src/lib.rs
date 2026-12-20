@@ -16,7 +16,8 @@
 //! * the output of its slash commands, and completions of their arguments;
 //! * the command line of its context servers (MCP);
 //! * the debug adapter binary and launch configuration of its debug
-//!   adapters.
+//!   adapters, and what its debug locators make of a build task;
+//! * the labels of its language servers' completions and symbols.
 
 mod archive;
 pub mod dap;
@@ -33,11 +34,13 @@ pub use extension::{
 };
 pub use semver::Version;
 pub use wit::{
-    is_supported_wasm_api_version, wasm_api_version_range, AttachRequest, CodeLabel, Command,
-    ContextServerConfiguration, DebugAdapterBinary, DebugConfig, DebugRequest, DebugScenario,
-    DebugTaskDefinition, LaunchRequest, SlashCommand, SlashCommandArgumentCompletion,
-    SlashCommandOutput, SlashCommandOutputSection, StartDebuggingRequestArgumentsRequest,
-    TcpArguments, TcpArgumentsTemplate,
+    is_supported_wasm_api_version, wasm_api_version_range, AttachRequest, BuildTaskDefinition,
+    BuildTaskDefinitionTemplatePayload, CodeLabel, CodeLabelSpan, CodeLabelSpanLiteral, Command,
+    Completion, CompletionKind, CompletionLabelDetails, ContextServerConfiguration,
+    DebugAdapterBinary, DebugConfig, DebugRequest, DebugScenario, DebugTaskDefinition,
+    InsertTextFormat, LabelRange, LaunchRequest, SlashCommand, SlashCommandArgumentCompletion,
+    SlashCommandOutput, SlashCommandOutputSection, StartDebuggingRequestArgumentsRequest, Symbol,
+    SymbolKind, TaskTemplate, TcpArguments, TcpArgumentsTemplate,
 };
 
 use anyhow::{anyhow, bail, Context as _, Result};
@@ -608,6 +611,175 @@ impl WasmExtension {
     pub fn dap_config_to_scenario(&self, config: DebugConfig) -> Result<DebugScenario, String> {
         self.call(move |ext, store| ext.call_dap_config_to_scenario(store, config))
     }
+
+    /// The debug scenario locator `locator` makes of build task `build`
+    /// for `adapter`, or `None` when the task is not one it knows.
+    pub fn dap_locator_create_scenario(
+        &self,
+        locator: &str,
+        build: TaskTemplate,
+        resolved_label: &str,
+        adapter: &str,
+    ) -> Result<Option<DebugScenario>, String> {
+        let (locator, label, adapter) = (
+            locator.to_string(),
+            resolved_label.to_string(),
+            adapter.to_string(),
+        );
+        self.call(move |ext, store| {
+            ext.call_dap_locator_create_scenario(store, &locator, build, &label, &adapter)
+                .map(Ok)
+        })
+    }
+
+    /// What to launch or attach to once build task `task` (its variables
+    /// filled in) has run, as locator `locator` finds it.
+    pub fn run_dap_locator(
+        &self,
+        locator: &str,
+        task: TaskTemplate,
+    ) -> Result<DebugRequest, String> {
+        let locator = locator.to_string();
+        self.call(move |ext, store| ext.call_run_dap_locator(store, &locator, task))
+    }
+
+    /// The labels language server `server` of the extension gives its
+    /// completions: one for each, `None` where the extension has none.
+    pub fn labels_for_completions(
+        &self,
+        server: &str,
+        completions: Vec<Completion>,
+    ) -> Result<Vec<Option<CodeLabel>>, String> {
+        let server = LanguageServerName(server.into());
+        self.call(move |ext, store| ext.call_labels_for_completions(store, &server, completions))
+    }
+
+    /// The labels of symbols, as [`Self::labels_for_completions`].
+    pub fn labels_for_symbols(
+        &self,
+        server: &str,
+        symbols: Vec<Symbol>,
+    ) -> Result<Vec<Option<CodeLabel>>, String> {
+        let server = LanguageServerName(server.into());
+        self.call(move |ext, store| ext.call_labels_for_symbols(store, &server, symbols))
+    }
+}
+
+/// A completion kind as LSP numbers it (`CompletionItemKind`).
+pub fn completion_kind(kind: u32) -> CompletionKind {
+    use CompletionKind as K;
+    match kind {
+        1 => K::Text,
+        2 => K::Method,
+        3 => K::Function,
+        4 => K::Constructor,
+        5 => K::Field,
+        6 => K::Variable,
+        7 => K::Class,
+        8 => K::Interface,
+        9 => K::Module,
+        10 => K::Property,
+        11 => K::Unit,
+        12 => K::Value,
+        13 => K::Enum,
+        14 => K::Keyword,
+        15 => K::Snippet,
+        16 => K::Color,
+        17 => K::File,
+        18 => K::Reference,
+        19 => K::Folder,
+        20 => K::EnumMember,
+        21 => K::Constant,
+        22 => K::Struct,
+        23 => K::Event,
+        24 => K::Operator,
+        25 => K::TypeParameter,
+        n => K::Other(n as i32),
+    }
+}
+
+/// A symbol kind as LSP numbers it (`SymbolKind`).
+pub fn symbol_kind(kind: u32) -> SymbolKind {
+    use SymbolKind as K;
+    match kind {
+        1 => K::File,
+        2 => K::Module,
+        3 => K::Namespace,
+        4 => K::Package,
+        5 => K::Class,
+        6 => K::Method,
+        7 => K::Property,
+        8 => K::Field,
+        9 => K::Constructor,
+        10 => K::Enum,
+        11 => K::Interface,
+        12 => K::Function,
+        13 => K::Variable,
+        14 => K::Constant,
+        15 => K::String,
+        16 => K::Number,
+        17 => K::Boolean,
+        18 => K::Array,
+        19 => K::Object,
+        20 => K::Key,
+        21 => K::Null,
+        22 => K::EnumMember,
+        23 => K::Struct,
+        24 => K::Event,
+        25 => K::Operator,
+        26 => K::TypeParameter,
+        n => K::Other(n as i32),
+    }
+}
+
+/// A [`CodeLabel`] laid out: its text, and the parts of it taken from
+/// the label's code (to colour as that code is coloured) or with a
+/// highlight name of their own. Ranges are bytes of `text`.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct LabelText {
+    pub text: String,
+    /// Byte range of `text` and where it is in the label's `code`.
+    pub code: Vec<(std::ops::Range<usize>, std::ops::Range<usize>)>,
+    /// Byte range of `text` and its highlight name ("keyword", ...).
+    pub literal: Vec<(std::ops::Range<usize>, String)>,
+    /// The part of `text` to filter by.
+    pub filter: std::ops::Range<usize>,
+}
+
+/// Lays out `label` as zedex's `CodeLabel::build_label` does. `None` for a
+/// label whose ranges are not in its code (an extension's mistake).
+pub fn label_text(label: &CodeLabel) -> Option<LabelText> {
+    let mut out = LabelText::default();
+    for span in &label.spans {
+        let start = out.text.len();
+        match span {
+            CodeLabelSpan::CodeRange(r) => {
+                let (a, b) = (r.start as usize, r.end as usize);
+                out.text.push_str(label.code.get(a..b)?);
+                out.code.push((start..out.text.len(), a..b));
+            }
+            CodeLabelSpan::Literal(l) => {
+                out.text.push_str(&l.text);
+                if let Some(h) = &l.highlight_name {
+                    out.literal.push((start..out.text.len(), h.clone()));
+                }
+            }
+        }
+    }
+    let (a, b) = (
+        label.filter_range.start as usize,
+        label.filter_range.end as usize,
+    );
+    out.filter = if a <= b
+        && out.text.is_char_boundary(a)
+        && b <= out.text.len()
+        && out.text.is_char_boundary(b)
+    {
+        a..b
+    } else {
+        0..out.text.len()
+    };
+    Some(out)
 }
 
 fn api_version_of(bytes: &[u8]) -> Version {
@@ -646,6 +818,39 @@ mod tests {
         let v: serde_json::Value = serde_json::from_str(&s).unwrap();
         assert_eq!(v["lsp"]["x"][1], 2);
         assert_eq!(v["u"], "http://a");
+    }
+
+    #[test]
+    fn code_labels_are_laid_out_like_zedex() {
+        let label = CodeLabel {
+            code: "fn add(a: i32) -> i32 {}".into(),
+            spans: vec![
+                CodeLabelSpan::CodeRange(LabelRange { start: 3, end: 6 }),
+                CodeLabelSpan::Literal(CodeLabelSpanLiteral {
+                    text: " ".into(),
+                    highlight_name: None,
+                }),
+                CodeLabelSpan::CodeRange(LabelRange { start: 6, end: 21 }),
+                CodeLabelSpan::Literal(CodeLabelSpanLiteral {
+                    text: "  (mod)".into(),
+                    highlight_name: Some("comment".into()),
+                }),
+            ],
+            filter_range: LabelRange { start: 0, end: 3 },
+        };
+        let t = label_text(&label).unwrap();
+        assert_eq!(t.text, "add (a: i32) -> i32  (mod)");
+        assert_eq!(t.code, vec![(0..3, 3..6), (4..19, 6..21)]);
+        assert_eq!(t.literal, vec![(19..26, "comment".to_string())]);
+        assert_eq!(&t.text[t.filter.clone()], "add");
+        let bad = CodeLabel {
+            code: "x".into(),
+            spans: vec![CodeLabelSpan::CodeRange(LabelRange { start: 0, end: 5 })],
+            filter_range: LabelRange { start: 0, end: 1 },
+        };
+        assert!(label_text(&bad).is_none());
+        assert!(matches!(completion_kind(3), CompletionKind::Function));
+        assert!(matches!(symbol_kind(12), SymbolKind::Function));
     }
 
     #[test]

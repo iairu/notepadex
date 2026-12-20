@@ -537,6 +537,8 @@ pub use desktop::panel_ui;
 pub fn panel_ui(_app: &mut App, _ui: &mut egui::Ui) {}
 
 #[cfg(not(target_arch = "wasm32"))]
+mod dap_ext;
+#[cfg(not(target_arch = "wasm32"))]
 mod desktop;
 
 #[cfg(test)]

@@ -23,11 +23,18 @@ use wasmtime::{
 
 pub use latest::{
     zed::extension::context_server::ContextServerConfiguration,
-    zed::extension::dap::{AttachRequest, LaunchRequest, TcpArguments, TcpArgumentsTemplate},
+    zed::extension::dap::{
+        AttachRequest, BuildTaskDefinition, BuildTaskDefinitionTemplatePayload, LaunchRequest,
+        TaskTemplate, TcpArguments, TcpArgumentsTemplate,
+    },
+    zed::extension::lsp::{
+        Completion, CompletionKind, CompletionLabelDetails, InsertTextFormat, Symbol, SymbolKind,
+    },
     zed::extension::slash_command::SlashCommandOutputSection,
-    CodeLabel, Command, DebugAdapterBinary, DebugConfig, DebugRequest, DebugScenario,
-    DebugTaskDefinition, ExtensionProject, SlashCommand, SlashCommandArgumentCompletion,
-    SlashCommandOutput, StartDebuggingRequestArgumentsRequest,
+    CodeLabel, CodeLabelSpan, CodeLabelSpanLiteral, Command, DebugAdapterBinary, DebugConfig,
+    DebugRequest, DebugScenario, DebugTaskDefinition, ExtensionProject, Range as LabelRange,
+    SlashCommand, SlashCommandArgumentCompletion, SlashCommandOutput,
+    StartDebuggingRequestArgumentsRequest,
 };
 pub use since_v0_0_4::LanguageServerConfig;
 
@@ -860,6 +867,56 @@ impl Extension {
                 .map(Into::into)),
             _ => Err(wasmtime::Error::msg(
                 "`dap_config_to_scenario` not available prior to v0.6.0",
+            )),
+        }
+    }
+
+    pub fn call_dap_locator_create_scenario(
+        &self,
+        store: &mut Store<WasmState>,
+        locator_name: &str,
+        build_config_template: latest::dap::TaskTemplate,
+        resolved_label: &str,
+        debug_adapter_name: &str,
+    ) -> wasmtime::Result<Option<DebugScenario>> {
+        match self {
+            Extension::V0_8_0(ext) => ext.call_dap_locator_create_scenario(
+                store,
+                locator_name,
+                &build_config_template,
+                resolved_label,
+                debug_adapter_name,
+            ),
+            Extension::V0_6_0(ext) => Ok(ext
+                .call_dap_locator_create_scenario(
+                    store,
+                    locator_name,
+                    &build_config_template.into(),
+                    resolved_label,
+                    debug_adapter_name,
+                )?
+                .map(Into::into)),
+            _ => Err(wasmtime::Error::msg(
+                "`dap_locator_create_scenario` not available prior to v0.6.0",
+            )),
+        }
+    }
+
+    pub fn call_run_dap_locator(
+        &self,
+        store: &mut Store<WasmState>,
+        locator_name: &str,
+        resolved_build_task: latest::dap::TaskTemplate,
+    ) -> wasmtime::Result<Result<DebugRequest, String>> {
+        match self {
+            Extension::V0_8_0(ext) => {
+                ext.call_run_dap_locator(store, locator_name, &resolved_build_task)
+            }
+            Extension::V0_6_0(ext) => Ok(ext
+                .call_run_dap_locator(store, locator_name, &resolved_build_task.into())?
+                .map(Into::into)),
+            _ => Err(wasmtime::Error::msg(
+                "`run_dap_locator` not available prior to v0.6.0",
             )),
         }
     }

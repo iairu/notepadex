@@ -213,6 +213,9 @@ pub struct State {
     /// The symbols the palette lists (`@` / `#`) and where they go.
     palette_targets: Vec<Target>,
     palette_asked: Option<String>,
+    /// The labels extensions are making for the palette's symbols, and
+    /// the symbols' depths.
+    palette_labels: Option<(crate::ext_labels::LabelSlot, Vec<u32>)>,
     /// Tab outlines (Function List), with the revision they are for.
     pub outlines: HashMap<u64, (u64, Vec<Symbol>)>,
     /// Saves waiting for format on save: tab and deadline.
@@ -728,6 +731,7 @@ pub fn refresh(app: &mut App, ctx: &egui::Context) {
 
 /// Keeps `app.palette.symbols` in step with its `@` / `#` query.
 fn palette_symbols(app: &mut App, ctx: &egui::Context, tab: u64, revision: u64) {
+    palette_labels(app, ctx);
     let query = app.palette.query.clone();
     let mode = query.chars().next();
     if !app.palette.open || !matches!(mode, Some('@') | Some('#')) {
@@ -803,6 +807,46 @@ fn set_palette_symbols(app: &mut App, ctx: &egui::Context, tab: u64, symbols: &[
         .collect();
     state(app, ctx).palette_targets = targets;
     app.palette.symbols = Some(entries);
+    // an extension's labels for them, as zedex's project symbols show
+    let servers = app
+        .tabs
+        .iter()
+        .position(|t| t.id == tab)
+        .map(|i| crate::ext_labels::servers_of(app, i))
+        .unwrap_or_default();
+    let asked: Vec<_> = symbols.iter().map(crate::ext_labels::symbol).collect();
+    let depths = symbols.iter().map(|s| s.depth).collect();
+    let slot = crate::ext_labels::ask(servers, symbols.len(), ctx, move |ext, s| {
+        ext.labels_for_symbols(s, asked.clone())
+    });
+    state(app, ctx).palette_labels = slot.map(|s| (s, depths));
+}
+
+/// Puts the labels extensions made in place of the palette's symbol
+/// names, once they are made.
+fn palette_labels(app: &mut App, ctx: &egui::Context) {
+    let st = state(app, ctx);
+    let Some(labels) = st
+        .palette_labels
+        .as_ref()
+        .and_then(|(slot, _)| crate::ext_labels::take(slot))
+    else {
+        return;
+    };
+    let Some((_, depths)) = st.palette_labels.take() else {
+        return;
+    };
+    let Some(entries) = app.palette.symbols.as_mut() else {
+        return;
+    };
+    if entries.len() != labels.len() {
+        return;
+    }
+    for ((e, label), depth) in entries.iter_mut().zip(&labels).zip(depths) {
+        if let Some(t) = label.as_ref().and_then(nex_ext_host::label_text) {
+            e.label = format!("{}{}", "  ".repeat(depth as usize), t.text);
+        }
+    }
 }
 
 /// The palette's `@` / `#` row `i` was chosen.
