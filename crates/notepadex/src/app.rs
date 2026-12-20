@@ -3270,6 +3270,8 @@ impl eframe::App for App {
     fn on_exit(&mut self, _gl: Option<&eframe::glow::Context>) {
         // Notepad++ plugins save their settings
         crate::npp::shutdown(self);
+        // Preferences > MISC. > Auto-updater: "Enable on NotepadEX exit"
+        crate::update::on_exit(self);
     }
 }
 
