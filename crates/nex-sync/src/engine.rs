@@ -10,8 +10,11 @@ use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet};
 
 mod sessions;
+mod settings;
 use sessions::{LocalSession, Merge, Scope};
 pub use sessions::{Manifest, SessionId, SessionInfo};
+pub use settings::MAX_SETTING_BYTES;
+use settings::{LocalSetting, SettingBase};
 
 /// Identifies a document on every device: 16 hexadecimal digits, which is
 /// also the name of its folder in Dropbox.
@@ -54,6 +57,9 @@ pub enum Action {
         name: String,
         bytes: Vec<u8>,
     },
+    /// Another device changed a settings file ([`SyncEngine::set_setting`]):
+    /// write this content to it and apply it.
+    Setting { name: String, bytes: Vec<u8> },
 }
 
 #[derive(Debug, Default)]
@@ -116,7 +122,12 @@ impl Remote {
     fn from_meta(meta: &FileMeta) -> Option<(DocId, Remote)> {
         let mut parts = meta.path_display.strip_prefix('/')?.split('/');
         let (id, name) = (parts.next()?, parts.next()?);
-        if parts.next().is_some() || id.is_empty() || name.is_empty() || sessions::is_folder(id) {
+        if parts.next().is_some()
+            || id.is_empty()
+            || name.is_empty()
+            || sessions::is_folder(id)
+            || settings::is_folder(id)
+        {
             return None;
         }
         let path_lower = if meta.path_lower.is_empty() {
@@ -162,6 +173,10 @@ struct Saved {
     /// does at the next start.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     closed: BTreeMap<DocId, Option<String>>,
+    /// The settings files as this device and the cloud last agreed on
+    /// them, by lowercase name: see [`SyncEngine::set_setting`].
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    settings: BTreeMap<String, SettingBase>,
 }
 
 pub struct SyncEngine {
@@ -193,6 +208,17 @@ pub struct SyncEngine {
     last_error: Option<String>,
     /// Larger files are not synced.
     max_doc_bytes: usize,
+    /// The open documents are synced ([`SyncEngine::set_documents`]).
+    documents: bool,
+    /// The settings files the host syncs, by name.
+    settings: BTreeMap<String, LocalSetting>,
+    /// Settings files in the cloud, by lowercase name.
+    remote_settings: BTreeMap<String, Remote>,
+    /// What this device and the cloud last agreed on, by lowercase name.
+    settings_base: BTreeMap<String, SettingBase>,
+    /// The settings files taken from the cloud even when this device has
+    /// none ([`SyncEngine::set_setting_scope`]).
+    setting_scope: Vec<String>,
 }
 
 /// A file name Dropbox accepts on every platform it syncs to.
@@ -236,6 +262,7 @@ impl SyncEngine {
         if saved.provider != client.provider {
             saved = Saved::default();
         }
+        let linked = saved.tokens.is_some();
         SyncEngine {
             store: Store::new(client.provider),
             client,
@@ -244,11 +271,20 @@ impl SyncEngine {
             remote_sessions: BTreeMap::new(),
             manifests: BTreeMap::new(),
             removing: BTreeSet::new(),
-            closed: if saved.tokens.is_some() {
+            closed: if linked {
                 saved.closed
             } else {
                 BTreeMap::new()
             },
+            settings_base: if linked {
+                saved.settings
+            } else {
+                BTreeMap::new()
+            },
+            documents: true,
+            settings: BTreeMap::new(),
+            remote_settings: BTreeMap::new(),
+            setting_scope: Vec::new(),
             merging: Vec::new(),
             tokens: saved.tokens,
             pending_auth: saved.pending_auth,
@@ -270,6 +306,7 @@ impl SyncEngine {
             tokens: self.tokens.clone(),
             pending_auth: self.pending_auth.clone(),
             closed: self.closed.clone(),
+            settings: self.settings_base.clone(),
         })
         .unwrap_or_default()
     }
@@ -286,7 +323,8 @@ impl SyncEngine {
                 .values()
                 .filter(|d| !d.too_large && (d.pending.is_some() || d.base.is_none()))
                 .count()
-                + self.closed.len(),
+                + self.closed.len()
+                + self.pending_settings(),
             documents: self.docs.len(),
             last_sync_ms: self.last_sync_ms,
             last_error: self.last_error.clone(),
@@ -418,6 +456,7 @@ impl SyncEngine {
         self.forget_cloud();
         self.docs.clear();
         self.closed.clear();
+        self.settings_base.clear();
     }
 
     /// Forgets what is known about the app folder; the local documents are
@@ -427,6 +466,7 @@ impl SyncEngine {
         self.cursor = None;
         self.remote.clear();
         self.remote_sessions.clear();
+        self.remote_settings.clear();
         self.manifests.clear();
         for doc in self.docs.values_mut() {
             doc.base = None;
@@ -550,6 +590,19 @@ impl SyncEngine {
         self.max_doc_bytes
     }
 
+    /// Whether the open documents and sessions are synced; on by default.
+    /// Off, a round syncs only the settings files
+    /// ([`set_setting`](Self::set_setting)): nothing is opened, uploaded or
+    /// closed, and the documents reported meanwhile wait for it to be on
+    /// again.
+    pub fn set_documents(&mut self, on: bool) {
+        self.documents = on;
+    }
+
+    pub fn documents(&self) -> bool {
+        self.documents
+    }
+
     pub fn is_tracked(&self, id: &str) -> bool {
         self.docs.contains_key(id)
     }
@@ -625,11 +678,17 @@ impl SyncEngine {
         let token = self.token(platform).await?;
         let result = async {
             self.pull(platform, &token).await?;
+            let mut first = self.sync_settings(platform, &token, actions).await?;
+            if !self.documents {
+                return Ok(first);
+            }
             // Closed documents leave the cloud before the session's manifest
             // is written without them: a document in the cloud that no
             // session lists counts as one of an older version, which every
             // window opens.
-            let mut first = self.delete_closed(platform, &token).await?;
+            if let Some(e) = self.delete_closed(platform, &token).await? {
+                first.get_or_insert(e);
+            }
             // Sessions next: they decide which documents are opened, and
             // a session lists a new document before the document exists.
             if let Some(e) = self.sync_sessions(platform, &token).await? {
@@ -667,6 +726,7 @@ impl SyncEngine {
             if self.cursor.is_none() {
                 self.remote.clear();
                 self.remote_sessions.clear();
+                self.remote_settings.clear();
             }
             let page = match self
                 .store
@@ -685,12 +745,16 @@ impl SyncEngine {
                     Entry::File(meta) => {
                         if let Some((sid, remote)) = sessions::manifest_meta(&meta) {
                             self.remote_sessions.insert(sid, remote);
+                        } else if let Some((name, remote)) = settings::setting_meta(&meta) {
+                            self.remote_settings.insert(name, remote);
                         } else if let Some((id, remote)) = Remote::from_meta(&meta) {
                             self.remote.insert(id, remote);
                         }
                     }
                     Entry::Deleted(path) => {
-                        if sessions::deleted(&mut self.remote_sessions, &path) {
+                        if sessions::deleted(&mut self.remote_sessions, &path)
+                            || settings::deleted(&mut self.remote_settings, &path)
+                        {
                             continue;
                         }
                         let mut parts = path.trim_start_matches('/').split('/');

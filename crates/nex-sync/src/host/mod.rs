@@ -102,6 +102,23 @@ pub enum Command {
         into: Option<SessionId>,
         from: Vec<SessionId>,
     },
+    /// [`SyncEngine::set_documents`].
+    SetDocuments {
+        on: bool,
+    },
+    /// [`SyncEngine::set_setting`].
+    SetSetting {
+        name: String,
+        bytes: Vec<u8>,
+    },
+    /// [`SyncEngine::forget_setting`].
+    ForgetSetting {
+        name: String,
+    },
+    /// [`SyncEngine::set_setting_scope`].
+    SetSettingScope {
+        scope: Vec<String>,
+    },
     /// The beginning of these documents: answered by [`Event::Previews`].
     Preview {
         docs: Vec<DocId>,
@@ -198,6 +215,10 @@ pub(crate) async fn handle<P: Platform>(
             Command::MergeSessions { into, from } => {
                 engine.merge_sessions(into.as_deref(), &from);
             }
+            Command::SetDocuments { on } => engine.set_documents(on),
+            Command::SetSetting { name, bytes } => engine.set_setting(&name, bytes),
+            Command::ForgetSetting { name } => engine.forget_setting(&name),
+            Command::SetSettingScope { scope } => engine.set_setting_scope(scope),
             Command::Preview { docs } => {
                 let previews = engine.preview(platform, &docs, PREVIEW_BYTES).await;
                 events.push(Event::Previews(previews));
@@ -211,7 +232,7 @@ pub(crate) async fn handle<P: Platform>(
             events.push(Event::Actions(report.actions));
         }
         events.push(Event::Agreed(engine.agreed()));
-        if report.error.is_none() {
+        if report.error.is_none() && engine.documents() {
             events.push(Event::Sessions(engine.sessions()));
         }
     }
