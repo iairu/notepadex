@@ -1427,6 +1427,11 @@ fn show_message(app: &mut App, ctx: &egui::Context) {
             ui.heading(&title);
             ui.add_space(8.0);
         }
+        // screen readers: the message with the title as the box opens
+        if !native {
+            crate::a11y::dialog(ui, &title, true);
+        }
+        crate::a11y::describe_dialog(ui, &text, native);
         ui.label(&text);
         ui.add_space(12.0);
         ui.with_layout(Layout::right_to_left(Align::Center), |ui| {

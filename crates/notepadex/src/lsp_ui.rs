@@ -289,7 +289,15 @@ fn kind_tag(kind: Option<u32>) -> &'static str {
 }
 
 /// The completion list under the caret. Returns the entry clicked.
-pub fn completion_popup(ui: &Ui, list: &CompletionList, at: Pos2, font: &FontId) -> Option<usize> {
+/// `owner` is the editor: a screen reader reads the selected entry as the
+/// editor's focused row.
+pub fn completion_popup(
+    ui: &Ui,
+    list: &CompletionList,
+    at: Pos2,
+    font: &FontId,
+    owner: egui::Id,
+) -> Option<usize> {
     if list.entries.is_empty() {
         return None;
     }
@@ -324,6 +332,9 @@ pub fn completion_popup(ui: &Ui, list: &CompletionList, at: Pos2, font: &FontId)
                             ui.allocate_exact_size(vec2(width, row_h), egui::Sense::click());
                         let selected = i == list.selected;
                         crate::a11y::item(&resp, &e.label, selected);
+                        if selected {
+                            crate::a11y::active_item(ui.ctx(), owner, resp.id);
+                        }
                         let visuals = ui.visuals();
                         if selected {
                             ui.painter()

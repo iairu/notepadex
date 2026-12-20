@@ -2348,8 +2348,23 @@ fn show_editor(
         if resp.clicked() || resp.drag_started() || resp.long_touched() {
             ui.memory_mut(|m| m.request_focus(id));
         }
+        // screen readers: what they ask (moving the caret, typing), then
+        // the lines on screen and the selection
+        for request in crate::a11y::editor_requests(ui.ctx(), id, doc, view.visible_lines) {
+            match request {
+                crate::a11y::EditorRequest::Select { anchor, caret } => {
+                    view.rect = None;
+                    doc.select(anchor, caret);
+                    ui.memory_mut(|m| m.request_focus(id));
+                }
+                crate::a11y::EditorRequest::Replace(text) if !view.read_only => {
+                    view.rect = None;
+                    doc.type_text(&text);
+                }
+                crate::a11y::EditorRequest::Replace(_) => {}
+            }
+        }
         let focused = ui.memory(|m| m.has_focus(id));
-        // screen readers: the lines on screen and the selection
         crate::a11y::editor(
             ui,
             &resp,
@@ -2357,6 +2372,7 @@ fn show_editor(
             view.visible_lines,
             pos2(origin.x + text_left, origin.y + first as f32 * row_h),
             &font,
+            view.read_only,
         );
         // the clicks above may have moved the carets
         let caret = doc.sel.caret;
@@ -3236,6 +3252,7 @@ fn show_editor(
                         let resp = ui
                             .interact(r, id.with(("conflict", i, n)), egui::Sense::click())
                             .on_hover_cursor(egui::CursorIcon::PointingHand);
+                        crate::a11y::button(&resp, how.label());
                         if resp.hovered() {
                             painter.line_segment(
                                 [r.left_bottom(), r.right_bottom()],
@@ -3554,7 +3571,7 @@ fn show_editor(
             let y = origin.y + (row + 1) as f32 * row_h;
             if (first..last).contains(&row) {
                 let at = pos2(x.max(clip.left()), y);
-                if let Some(i) = crate::lsp_ui::completion_popup(ui, list, at, &font) {
+                if let Some(i) = crate::lsp_ui::completion_popup(ui, list, at, &font, id) {
                     view.lsp.accept = Some(i);
                 }
             }

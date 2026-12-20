@@ -1157,6 +1157,26 @@ fn screen_ui(app: &mut App, ui: &mut Ui, body: Rect) {
         shown
     });
     *scroll = shown;
+    // screen readers: the rows on screen, and the cursor in them
+    if crate::a11y::enabled(ui.ctx()) {
+        let (lines, cursor) = session.with_screen(|screen| {
+            let (_, scols) = screen.size();
+            let lines: Vec<String> = screen.rows(0, scols.get()).collect();
+            let (r, c) = screen.cursor_position();
+            let cursor = (!screen.hide_cursor() && shown == 0).then_some((r as usize, c as usize));
+            (lines, cursor)
+        });
+        crate::a11y::read_only_text(
+            ui,
+            &resp,
+            egui::Role::Terminal,
+            "Terminal",
+            &lines,
+            cursor,
+            origin,
+            &font,
+        );
+    }
     if session.exited() {
         let ended = match session.exit_code() {
             Some(code) if is_task => {

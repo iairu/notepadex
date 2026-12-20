@@ -404,7 +404,7 @@ pub fn show_controls(
                     }
                 } else {
                     let id = ui.scope_id().with(("static", &k));
-                    name_of_field = Some(crate::a11y::label(ui.ctx(), id, r, &spoken));
+                    name_of_field = Some(crate::a11y::label(ui, id, r, &spoken));
                 }
             }
             ControlKind::PushButton | ControlKind::DefPushButton => {
@@ -413,6 +413,8 @@ pub fn show_controls(
                     Some(t) => t.clone(),
                     None => label,
                 };
+                // screen readers: a name for an arrow ("˄")
+                let spoken = crate::a11y::control_name(&k, &label);
                 let button = if c.kind == ControlKind::DefPushButton && ui.is_enabled() {
                     // the default button: filled with the accent
                     let accent = accent(ui.visuals());
@@ -428,11 +430,16 @@ pub fn show_controls(
                 } else {
                     egui::Button::new(label).wrap()
                 };
-                if ui.put(r, button).clicked() {
+                let resp = ui.put(r, button);
+                if let Some(name) = &spoken {
+                    crate::a11y::rename(&resp, name);
+                }
+                if resp.clicked() {
                     events.clicked = Some(k);
                 }
             }
             ControlKind::CheckBox => {
+                let spoken = crate::a11y::control_name(&k, &label);
                 let mut value = state.checked(&k);
                 let resp = ui
                     .scope_builder(
@@ -442,6 +449,9 @@ pub fn show_controls(
                         |ui| ui.checkbox(&mut value, label),
                     )
                     .inner;
+                if let Some(name) = &spoken {
+                    crate::a11y::rename(&resp, name);
+                }
                 if resp.changed() {
                     state.set_checked(&k, value);
                     events.changed = Some(k);
@@ -549,7 +559,11 @@ pub fn show_controls(
                 };
                 if state.focus.as_deref() == Some(k.as_str()) {
                     resp.request_focus();
-                    state.focus = None;
+                    // a window's first frame only measures it: the focus is asked
+                    // for again once the field is drawn
+                    if ui.is_visible() && !ui.is_sizing_pass() {
+                        state.focus = None;
+                    }
                 }
                 if resp.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter)) {
                     events.submitted = Some(k.clone());
@@ -603,19 +617,21 @@ pub fn show_controls(
                         let mut pick = None;
                         ui.scope_builder(UiBuilder::new().max_rect(a), |ui| {
                             ui.spacing_mut().button_padding = vec2(2.0, 0.0);
-                            ui.scroll_menu_button("⏷", |ui| {
+                            let history = ui.scroll_menu_button("⏷", |ui| {
                                 for item in &items {
                                     if ui.button(item.as_str()).clicked() {
                                         pick = Some(item.clone());
                                     }
                                 }
                             });
+                            crate::a11y::rename(&history.response, "History");
                         });
                         if let Some(p) = pick {
                             state.texts.insert(k.clone(), p);
                             events.changed = Some(k.clone());
                         }
                     }
+                    let name = name_of_field.take();
                     let text = state.texts.entry(k.clone()).or_default();
                     let resp = ui
                         .scope_builder(UiBuilder::new().max_rect(r), |ui| {
@@ -631,9 +647,18 @@ pub fn show_controls(
                             )
                         })
                         .inner;
+                    // screen readers: named by the text before it ("Find what :")
+                    let resp = match name {
+                        Some(label) => resp.labelled_by(label),
+                        None => resp,
+                    };
                     if state.focus.as_deref() == Some(k.as_str()) {
                         resp.request_focus();
-                        state.focus = None;
+                        // a window's first frame only measures it: the focus is asked
+                        // for again once the field is drawn
+                        if ui.is_visible() && !ui.is_sizing_pass() {
+                            state.focus = None;
+                        }
                     }
                     if resp.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter)) {
                         events.submitted = Some(k.clone());
@@ -729,6 +754,16 @@ pub fn show_controls(
                             ui.add(egui::Slider::new(value, 0.0..=100.0).show_value(false))
                         })
                         .inner;
+                    // screen readers: a slider has no text of its own
+                    let resp = match name_of_field.take() {
+                        Some(label) => resp.labelled_by(label),
+                        None => {
+                            if let Some(name) = crate::a11y::control_name(&k, "") {
+                                crate::a11y::rename(&resp, &name);
+                            }
+                            resp
+                        }
+                    };
                     if resp.changed() {
                         events.changed = Some(k);
                     }

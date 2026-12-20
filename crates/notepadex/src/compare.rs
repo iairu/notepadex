@@ -1091,6 +1091,7 @@ pub fn show(app: &mut App, ui: &mut Ui, index: usize) {
                         ui.scope_id().with(("compare_line", ri, col_i)),
                         Sense::click(),
                     );
+                    crate::a11y::item(&resp, &format!("Line {}", line + 1), false);
                     if resp.double_clicked() {
                         ask = Some(Ask::Edit(line));
                     }
@@ -1122,6 +1123,7 @@ pub fn show(app: &mut App, ui: &mut Ui, index: usize) {
                     ui.scope_id().with(("compare_revert", hi)),
                     Sense::click(),
                 );
+                crate::a11y::button(&resp, "Copy this change to the document");
                 let arrow = if swapped { "←" } else { "→" };
                 painter.text(
                     r.center(),
