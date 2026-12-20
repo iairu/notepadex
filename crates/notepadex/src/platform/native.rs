@@ -211,6 +211,11 @@ impl Launch {
             }
         }
         launch.files = crate::cmdline::expand(launch.files, launch.cmdline.recursive);
+        // -export=functionList runs on its own, silently, as in Notepad++
+        if launch.cmdline.export_function_list {
+            launch.multi_inst = true;
+            launch.no_session = true;
+        }
         // the plugin test hook (crate::npp) runs on its own
         if std::env::var_os("NOTEPADEX_PLUGIN_RUN").is_some() {
             launch.multi_inst = true;

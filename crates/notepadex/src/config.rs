@@ -118,6 +118,13 @@ pub const VIEW: &[Setting] = &[
         get: |a| yes_no(a.find_results.main.purge).into(),
         set: |a, v| a.find_results.main.purge = is_true(v),
     },
+    // the Function List's Preferences button
+    Setting {
+        gui_config: "MISC",
+        attribute: "sortFunctionList",
+        get: |a| yes_no(a.panels.function_list.sort_by_default).into(),
+        set: |a, v| a.panels.function_list.sort_by_default = is_true(v),
+    },
     Setting {
         gui_config: "ScintillaPrimaryView",
         attribute: "Wrap",

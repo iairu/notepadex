@@ -55,6 +55,7 @@ mod fold_scan;
 mod folder_ops;
 mod folder_watch;
 mod formatters;
+mod function_list;
 mod git;
 mod hash;
 mod image_view;
