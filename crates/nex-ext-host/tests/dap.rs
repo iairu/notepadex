@@ -254,7 +254,7 @@ fn sessions_run_side_by_side_and_adapters_start_children() {
         }
     };
     assert_eq!((stopped_one, two_line), (Some(2), 8));
-    let third = Session::start(child, || {});
+    let third = Session::start(*child, || {});
     let (lines, _) = run_to_end(&third);
     assert_eq!(lines, vec![2]);
     one.send(Command::Continue);

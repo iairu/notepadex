@@ -818,7 +818,7 @@ fn poll(app: &mut App, ctx: &egui::Context) {
     }
     for (name, start) in children {
         let wake = ctx.clone();
-        let s = Session::start(start, move || wake.request_repaint());
+        let s = Session::start(*start, move || wake.request_repaint());
         state.runs.push(Run::new(name, s));
     }
     app.debugger.current = state.run().and_then(|r| r.at.clone());
