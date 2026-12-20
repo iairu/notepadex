@@ -20,6 +20,7 @@
   <img alt="Built with Rust" src="https://img.shields.io/badge/built%20with-Rust-1a1a1a">
   <a href="https://github.com/iairu/notepadex/stargazers"><img alt="GitHub stars" src="https://img.shields.io/github/stars/iairu/notepadex?style=flat&logo=github&color=1a1a1a"></a>
   <a href="LICENSE"><img alt="GPL-3.0 license" src="https://img.shields.io/badge/license-GPL--3.0-1a1a1a"></a>
+  <a href="https://m8ven.ai/mcp/iairu-notepadex-vvpwy3?s=readme"><img alt="M8ven Verified" src="https://m8ven.ai/badge/mcp/iairu-notepadex-vvpwy3?variant=verified&amp;v=3a9b347ffaae4b43873b533d6448d9a1"></a>
 </p>
 
 <p align="center">
