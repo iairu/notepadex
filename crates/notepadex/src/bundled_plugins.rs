@@ -1,7 +1,7 @@
 //! The plugins Notepad++ ships with, as entries of the Plugins menu:
 //! MIME Tools (Base64, Quoted-printable, URL encoding, SAML), Converter
-//! (ASCII ⇄ HEX and the Conversion Panel), NppExport (RTF and HTML) and
-//! DSpellCheck (crate::spell).
+//! (ASCII ⇄ HEX and the Conversion Panel), NppExport (RTF and HTML),
+//! HEX-Editor (crate::hex_view) and DSpellCheck (crate::spell).
 
 use crate::app::App;
 use crate::scroll_menu::UiExt as _;
@@ -39,6 +39,7 @@ pub const MENUS: &[(&str, &[(i32, &str)])] = &[
             (22048, "About"),
         ],
     ),
+    (crate::hex_view::TITLE, crate::hex_view::MENU),
     (
         "MIME Tools",
         &[
@@ -92,6 +93,7 @@ pub fn menu(
     ui: &mut egui::Ui,
     spell: &crate::spell::State,
     shortcut: &dyn Fn(i32) -> Option<String>,
+    checked: &dyn Fn(i32) -> bool,
     clicked: &mut Option<i32>,
 ) {
     for (name, entries) in MENUS {
@@ -103,8 +105,19 @@ pub fn menu(
             for (id, t) in *entries {
                 if *t == "-" {
                     ui.separator();
-                } else if ui.button(*t).clicked() {
-                    *clicked = Some(*id);
+                } else {
+                    let text = if checked(*id) {
+                        format!("✔ {t}")
+                    } else {
+                        t.to_string()
+                    };
+                    let mut button = egui::Button::new(text);
+                    if let Some(s) = shortcut(*id) {
+                        button = button.shortcut_text(s);
+                    }
+                    if ui.add(button).clicked() {
+                        *clicked = Some(*id);
+                    }
                 }
             }
         });
