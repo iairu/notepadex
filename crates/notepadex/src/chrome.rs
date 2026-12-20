@@ -119,6 +119,7 @@ impl App {
         // (In the web app the browser owns the window: nothing to drag.)
         if !IS_WEB {
             let drag = ui.interact(strip, Id::unique("titlebar-drag"), Sense::click_and_drag());
+            crate::a11y::hidden(&drag);
             if drag.double_clicked() {
                 ctx.send_viewport_cmd(ViewportCommand::Maximized(!maximized));
             } else if drag.drag_started_by(egui::PointerButton::Primary) {
@@ -390,6 +391,15 @@ impl App {
                                 Sense::click(),
                             );
                             let selected = selectable && i == self.palette.selected;
+                            let spoken = if row.detail.is_empty() {
+                                row.label.clone()
+                            } else {
+                                format!("{}, {}", row.label, row.detail)
+                            };
+                            crate::a11y::item(&resp, &spoken, selected);
+                            if selected {
+                                crate::a11y::active_item(ui.ctx(), edit_id, resp.id);
+                            }
                             if selected && self.palette.reveal {
                                 ui.scroll_to_rect(r, None);
                             }
@@ -632,6 +642,7 @@ impl App {
             let resp = edges
                 .interact(rect, Id::unique(("window-edge", i)), Sense::drag())
                 .on_hover_cursor(cursor);
+            crate::a11y::hidden(&resp);
             if resp.drag_started() {
                 ctx.send_viewport_cmd(ViewportCommand::BeginResize(direction));
             }

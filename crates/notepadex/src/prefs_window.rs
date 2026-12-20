@@ -1,6 +1,11 @@
 //! The frame of Settings > Preferences: a sidebar with a search field and
 //! the list of pages, the page's title over its controls (which scroll
 //! when the page is taller than the window), and a footer with Close.
+//!
+//! Searching lists, under each page that matches, the settings on it that
+//! match, and the `settings.json` keys that match after the pages.
+//! Clicking a setting opens its page, scrolls to it and flashes it; the
+//! page shown marks every setting on it that matches.
 
 use crate::dialog::{self, DialogState};
 use egui::{pos2, vec2, Align2, Color32, CornerRadius, Rect, Sense, Stroke, Ui, UiBuilder};
@@ -8,6 +13,10 @@ use egui::{pos2, vec2, Align2, Color32, CornerRadius, Rect, Sense, Stroke, Ui, U
 /// State keys of the sidebar.
 const LIST: &str = "IDC_LIST_DLGTITLE";
 const FILTER: &str = "#filter";
+/// The setting to scroll to and flash once its page shows.
+const REVEAL: &str = "#reveal";
+/// How long a revealed setting flashes, in seconds.
+pub const FLASH_SECS: f64 = 1.6;
 
 /// Width of the sidebar and of a page, in pixels.
 pub const SIDEBAR_W: f32 = 196.0;
@@ -20,12 +29,36 @@ const ROW_H: f32 = 21.0;
 
 pub struct Outcome {
     pub close: bool,
+    /// "Edit settings.json" (the footer button or a key in the results).
+    pub open_settings_json: bool,
 }
 
-/// Draws the window. `titles` are the pages' names as shown; `matches`
-/// says whether a page has a setting whose label holds the search text.
-/// `body` draws the page's controls with their origin and returns how
-/// tall the page is.
+/// A setting that matches the search: its page, its control's key and
+/// its label without the page's name ("Caret Settings: Blink rate").
+pub struct Hit {
+    pub page: usize,
+    pub key: String,
+    pub label: String,
+}
+
+/// The setting asked to be revealed, and since when (for its flash).
+#[derive(Clone)]
+pub struct Reveal {
+    pub key: String,
+    pub since: f64,
+    /// Scroll to it on this frame (the first one its page shows).
+    pub scroll: bool,
+}
+
+/// What the search text is, in lower case and trimmed.
+pub fn query(state: &DialogState) -> String {
+    state.text(FILTER).trim().to_lowercase()
+}
+
+/// Draws the window. `titles` are the pages' names as shown; `hits` the
+/// settings that match the search text (by page) and `json_hits` the
+/// `settings.json` keys that do, with what they do. `body` draws the
+/// page's controls with their origin and the setting to reveal.
 #[allow(clippy::too_many_arguments)]
 pub fn show(
     ctx: &egui::Context,
@@ -33,11 +66,39 @@ pub fn show(
     state: &mut DialogState,
     titles: &[String],
     page_height: f32,
-    matches: &dyn Fn(usize, &str) -> bool,
-    body: impl FnOnce(&mut Ui, egui::Pos2),
+    hits: &[Hit],
+    json_hits: &[(&str, &str)],
+    body: impl FnOnce(&mut Ui, egui::Pos2, Option<&Reveal>),
 ) -> Outcome {
-    let mut out = Outcome { close: false };
+    let mut out = Outcome {
+        close: false,
+        open_settings_json: false,
+    };
     let page = state.selected.get(LIST).copied().unwrap_or(0);
+    let now = ctx.input(|i| i.time);
+    let reveal_id = egui::Id::unique("preferences-reveal");
+    // a setting clicked on the frame before: scroll to it now that its
+    // page shows, and flash it for a while
+    let mut reveal: Option<Reveal> = ctx.data(|d| d.get_temp(reveal_id));
+    if let Some(key) = state.texts.remove(REVEAL) {
+        reveal = Some(Reveal {
+            key,
+            since: now,
+            scroll: true,
+        });
+    } else if let Some(r) = &mut reveal {
+        r.scroll = false;
+    }
+    if reveal.as_ref().is_some_and(|r| now - r.since > FLASH_SECS) {
+        reveal = None;
+    }
+    match &reveal {
+        Some(r) => {
+            ctx.data_mut(|d| d.insert_temp(reveal_id, r.clone()));
+            ctx.request_repaint();
+        }
+        None => ctx.data_mut(|d| d.remove::<Reveal>(reveal_id)),
+    }
     let screen = ctx.content_rect();
     let page_w = (PAGE_W_DLU as f32 * dialog::DLU_X).round();
     let width = SIDEBAR_W + page_w + 2.0 * PAD;
@@ -100,6 +161,7 @@ pub fn show(
             pos2(side.right() - 8.0, side.bottom() - 8.0),
         );
         let mut chosen = page;
+        let mut reveal_next: Option<String> = None;
         ui.scope_builder(UiBuilder::new().max_rect(list), |ui| {
             egui::ScrollArea::vertical()
                 .id_salt("preferences-pages")
@@ -108,9 +170,10 @@ pub fn show(
                     ui.spacing_mut().item_spacing.y = 0.0;
                     let mut shown = 0;
                     for (i, name) in titles.iter().enumerate() {
+                        let page_hits = || hits.iter().filter(move |h| h.page == i);
                         if !query.is_empty()
-                            && !name.to_lowercase().contains(&query)
-                            && !matches(i, &query)
+                            && !super_matches(name, &query)
+                            && page_hits().next().is_none()
                         {
                             continue;
                         }
@@ -156,6 +219,34 @@ pub fn show(
                         if resp.clicked() {
                             chosen = i;
                         }
+                        // the page's settings that match, under it
+                        if query.is_empty() {
+                            continue;
+                        }
+                        for hit in page_hits() {
+                            if hit_row(ui, &visuals, &font, &hit.label, None) {
+                                chosen = i;
+                                reveal_next = Some(hit.key.clone());
+                            }
+                        }
+                    }
+                    if !json_hits.is_empty() {
+                        shown += 1;
+                        ui.add_space(8.0);
+                        let (row, _) = ui
+                            .allocate_exact_size(vec2(ui.available_width(), ROW_H), Sense::hover());
+                        ui.painter().text(
+                            row.left_center() + vec2(12.0, 0.0),
+                            Align2::LEFT_CENTER,
+                            "settings.json",
+                            font.clone(),
+                            visuals.strong_text_color(),
+                        );
+                        for (key, what) in json_hits {
+                            if hit_row(ui, &visuals, &font, key, Some(what)) {
+                                out.open_settings_json = true;
+                            }
+                        }
                     }
                     if shown == 0 {
                         ui.add_space(6.0);
@@ -182,6 +273,10 @@ pub fn show(
             }
         }
         state.selected.insert(LIST.to_string(), chosen);
+        if let Some(key) = reveal_next {
+            state.texts.insert(REVEAL.to_string(), key);
+            ctx.request_repaint();
+        }
 
         // ----- page
         let content = Rect::from_min_max(pos2(side.right(), rect.top()), rect.max);
@@ -206,7 +301,7 @@ pub fn show(
                         vec2(view.width(), page_height + 12.0),
                         Sense::hover(),
                     );
-                    body(ui, r.min + vec2(PAD, 4.0));
+                    body(ui, r.min + vec2(PAD, 4.0), reveal.as_ref());
                 });
         });
 
@@ -232,10 +327,137 @@ pub fn show(
         {
             out.close = true;
         }
+        // NotepadEX's own: the settings Preferences has no page for, and
+        // the per-language overrides (crate::settings_json)
+        if !crate::platform::IS_WEB {
+            let json = Rect::from_min_size(
+                pos2(content.left() + PAD, footer.center().y - 13.0),
+                vec2(150.0, 26.0),
+            );
+            let resp = ui
+                .put(
+                    json,
+                    egui::Button::new(crate::native_lang::title("Edit settings.json...")),
+                )
+                .on_hover_text(
+                    "Settings Preferences has no page for, and per-language overrides, \
+                     in Zed's settings.json form",
+                );
+            if resp.clicked() {
+                out.open_settings_json = true;
+            }
+        }
     });
     // Escape closes it, as Cancel does in Notepad++
     if shown.escape && shown.native {
         out.close = true;
     }
     out
+}
+
+/// Whether `text` holds every word of `query` (lower case), or a word
+/// that means the same ("colour" for "color", "tab" for "indent").
+pub fn super_matches(text: &str, query: &str) -> bool {
+    let hay = text.to_lowercase();
+    query.split_whitespace().all(|w| {
+        hay.contains(w)
+            || SYNONYMS
+                .iter()
+                .filter(|(a, _)| *a == w)
+                .any(|(_, b)| hay.contains(b))
+    })
+}
+
+/// Words that find settings named otherwise: (typed, also found).
+const SYNONYMS: &[(&str, &str)] = &[
+    ("color", "colour"),
+    ("colour", "color"),
+    ("indent", "tab"),
+    ("tabs", "indent"),
+    ("theme", "dark mode"),
+    ("theme", "style"),
+    ("autosave", "backup"),
+    ("autosave", "snapshot"),
+    ("whitespace", "space"),
+    ("spaces", "space"),
+    ("numbers", "number"),
+    ("ruler", "edge"),
+    ("gutter", "margin"),
+    ("wrap", "wrap"),
+    ("autocomplete", "auto-completion"),
+    ("autocompletion", "auto-completion"),
+    ("brackets", "bracket"),
+    ("encoding", "code page"),
+    ("charset", "encoding"),
+    ("eol", "line ending"),
+    ("newline", "eol"),
+    ("startup", "launch"),
+    ("restore", "session"),
+    ("lsp", "language server"),
+    ("ai", "agent"),
+];
+
+/// One indented row of the search results; true when clicked.
+fn hit_row(
+    ui: &mut Ui,
+    visuals: &egui::Visuals,
+    font: &egui::FontId,
+    label: &str,
+    hint: Option<&str>,
+) -> bool {
+    let (row, resp) =
+        ui.allocate_exact_size(vec2(ui.available_width(), ROW_H - 2.0), Sense::click());
+    crate::a11y::item(&resp, label, false);
+    if resp.hovered() {
+        ui.painter()
+            .rect_filled(row, dialog::RADIUS, visuals.widgets.hovered.weak_bg_fill);
+    }
+    let small = egui::FontId::new(font.size * 0.92, font.family.clone());
+    ui.painter()
+        .with_clip_rect(row.shrink2(vec2(4.0, 0.0)))
+        .text(
+            row.left_center() + vec2(24.0, 0.0),
+            Align2::LEFT_CENTER,
+            label,
+            small,
+            visuals.weak_text_color(),
+        );
+    let resp = match hint {
+        Some(h) => resp.on_hover_text(h),
+        None => resp.on_hover_text(label),
+    };
+    resp.clicked()
+}
+
+/// Paints the mark of a setting that matches the search over its control
+/// at `rect` (a light tint, so the control still reads through it):
+/// brighter while it is the one revealed (`flash`, 0 to 1).
+pub fn mark(ui: &Ui, rect: Rect, flash: f32) {
+    let visuals = ui.visuals();
+    let accent = dialog::accent(visuals);
+    let rect = rect.expand(2.0);
+    let base = if visuals.dark_mode { 0.10 } else { 0.07 };
+    let fill = accent.gamma_multiply(base + 0.25 * flash);
+    ui.painter().rect_filled(rect, dialog::RADIUS, fill);
+    ui.painter().rect_stroke(
+        rect,
+        dialog::RADIUS,
+        Stroke::new(1.0 + flash, accent.gamma_multiply(0.6 + 0.4 * flash)),
+        egui::StrokeKind::Outside,
+    );
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn words_and_synonyms() {
+        assert!(super_matches("Caret Settings: Blink rate", "blink"));
+        assert!(super_matches("Caret Settings: Blink rate", "rate blink"));
+        assert!(!super_matches("Caret Settings: Blink rate", "blink speed"));
+        assert!(super_matches("Custom colour", "color"));
+        assert!(super_matches("Tab size", "indent"));
+        assert!(super_matches("anything", ""));
+    }
 }

@@ -16,6 +16,88 @@ pub const CHANGING: &[&str] = &[
     "run_command",
 ];
 
+/// The behaviour hints of a tool, as MCP's tool annotations give them to
+/// hosts so they can warn the user before a call.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Hints {
+    /// Changes nothing: not the documents, the tabs, the selection or files.
+    pub read_only: bool,
+    /// May replace or remove what is there (text, a file on disk), not only
+    /// add to it. Only meaningful when not read-only.
+    pub destructive: bool,
+    /// Calling it again with the same arguments has no further effect.
+    pub idempotent: bool,
+    /// Reaches beyond NotepadEX and the files the user points it at (the
+    /// web, other programs).
+    pub open_world: bool,
+}
+
+/// Every tool's hints. `definitions` takes them from here, and a test
+/// checks each tool has its entry.
+pub const HINTS: &[(&str, Hints)] = &{
+    const fn h(read_only: bool, destructive: bool, idempotent: bool, open_world: bool) -> Hints {
+        Hints {
+            read_only,
+            destructive,
+            idempotent,
+            open_world,
+        }
+    }
+    [
+        ("list_documents", h(true, false, true, false)),
+        ("read_document", h(true, false, true, false)),
+        ("get_selection", h(true, false, true, false)),
+        ("search", h(true, false, true, false)),
+        // opens a tab, or switches to the open one
+        ("open_file", h(false, false, true, false)),
+        // a new tab each call
+        ("new_document", h(false, false, false, false)),
+        // overwrite: true replaces a file on disk; a new tab each call
+        ("create_file", h(false, true, false, false)),
+        ("activate_document", h(false, false, true, false)),
+        ("select_range", h(false, false, true, false)),
+        ("replace_text", h(false, true, false, false)),
+        // only adds text, but again adds it again
+        ("insert_text", h(false, false, false, false)),
+        ("replace_selection", h(false, true, false, false)),
+        ("set_document_text", h(false, true, true, false)),
+        // writes the file on disk over what was there
+        ("save_document", h(false, true, true, false)),
+        // asks the user first when there are unsaved changes
+        ("close_document", h(false, false, true, false)),
+        ("list_commands", h(true, false, true, false)),
+        // any menu command, including ones that open the browser
+        // (Search on Internet) or run programs (Run...)
+        ("run_command", h(false, true, false, true)),
+    ]
+};
+
+/// The hints of a tool; `None` for a name that is no tool.
+pub fn hints(name: &str) -> Option<Hints> {
+    HINTS.iter().find(|(n, _)| *n == name).map(|(_, h)| *h)
+}
+
+/// Tools that work without an open document.
+const WITHOUT_DOCUMENT: &[&str] = &[
+    "open_file",
+    "new_document",
+    "create_file",
+    "list_commands",
+    "list_documents",
+];
+
+/// Whether a tool may run now: changing tools need "Allow changes to
+/// documents", and most tools need an open document.
+fn gate(name: &str, allow_edit: bool, has_documents: bool) -> Result<(), String> {
+    if CHANGING.contains(&name) && !allow_edit {
+        return Err("Changes are turned off in NotepadEX (Preferences > MCP Server > Allow changes to documents). Ask the user to allow them.".into());
+    }
+    if !has_documents && !WITHOUT_DOCUMENT.contains(&name) {
+        return Err("No document is open.".into());
+    }
+    Ok(())
+}
+
 /// The most text one read returns.
 const MAX_READ: usize = 400_000;
 
@@ -29,7 +111,12 @@ fn schema(properties: Value, required: &[&str]) -> Value {
 pub fn definitions() -> Vec<Value> {
     let doc = json!({ "type": ["string", "integer"], "description": DOCUMENT });
     let tool = |name: &str, title: &str, description: &str, input: Value| {
-        let changes = CHANGING.contains(&name);
+        let h = hints(name).unwrap_or(Hints {
+            read_only: false,
+            destructive: true,
+            idempotent: false,
+            open_world: true,
+        });
         json!({
             "name": name,
             "title": title,
@@ -37,9 +124,10 @@ pub fn definitions() -> Vec<Value> {
             "inputSchema": input,
             "annotations": {
                 "title": title,
-                "readOnlyHint": !changes && !matches!(name, "open_file" | "new_document" | "activate_document" | "select_range" | "close_document"),
-                "destructiveHint": matches!(name, "set_document_text" | "save_document" | "run_command" | "create_file"),
-                "openWorldHint": false,
+                "readOnlyHint": h.read_only,
+                "destructiveHint": h.destructive,
+                "idempotentHint": h.idempotent,
+                "openWorldHint": h.open_world,
             }
         })
     };
@@ -223,17 +311,7 @@ pub fn call(
     args: &Value,
     allow_edit: bool,
 ) -> Result<String, String> {
-    if CHANGING.contains(&name) && !allow_edit {
-        return Err("Changes are turned off in NotepadEX (Preferences > MCP Server > Allow changes to documents). Ask the user to allow them.".into());
-    }
-    if app.tabs.is_empty()
-        && !matches!(
-            name,
-            "open_file" | "new_document" | "create_file" | "list_commands" | "list_documents"
-        )
-    {
-        return Err("No document is open.".into());
-    }
+    gate(name, allow_edit, !app.tabs.is_empty())?;
     let r = match name {
         "list_documents" => Ok(to_text(&json!({
             "documents": (0..app.tabs.len()).map(|i| info(app, i)).collect::<Vec<_>>()
@@ -314,9 +392,7 @@ pub fn call(
         }
         "list_commands" => Ok(list_commands(app, args)),
         "run_command" => {
-            let name = string(args, "command")?.trim();
-            let id = crate::resources::command_id(name)
-                .ok_or_else(|| format!("No command {name}; list_commands lists them."))?;
+            let (name, id) = command_of(args)?;
             app.run_command(ctx, id);
             Ok(format!("Ran {name} ({}).", app.command_title(id)))
         }
@@ -345,21 +421,25 @@ fn number(args: &Value, key: &str) -> Option<usize> {
 
 /// The tab a tool works on.
 fn document(app: &App, args: &Value) -> Result<usize, String> {
+    find_document(&app.tabs, app.active, args)
+}
+
+/// The tab of `args`' "document" among `tabs`, the active one by default.
+fn find_document(tabs: &[crate::app::Tab], active: usize, args: &Value) -> Result<usize, String> {
     let Some(v) = args.get("document").filter(|v| !v.is_null()) else {
-        return Ok(app.active.min(app.tabs.len().saturating_sub(1)));
+        return Ok(active.min(tabs.len().saturating_sub(1)));
     };
     let by_id = v
         .as_u64()
         .or_else(|| v.as_str().and_then(|s| s.trim().parse().ok()));
     if let Some(id) = by_id {
-        if let Some(i) = app.tabs.iter().position(|t| t.id == id) {
+        if let Some(i) = tabs.iter().position(|t| t.id == id) {
             return Ok(i);
         }
     }
     let wanted = v.as_str().unwrap_or_default().trim();
     let path = std::fs::canonicalize(wanted).ok();
-    app.tabs
-        .iter()
+    tabs.iter()
         .position(|t| match (&t.doc.path, &path) {
             (Some(p), Some(w)) if p == w => true,
             _ => t.full_name() == wanted || t.name() == wanted,
@@ -552,6 +632,10 @@ fn range(doc: &Document, args: &Value) -> Result<(usize, usize), String> {
 }
 
 fn search(app: &App, args: &Value) -> Result<String, String> {
+    search_tabs(&app.tabs, app.active, args)
+}
+
+fn search_tabs(tabs: &[crate::app::Tab], active: usize, args: &Value) -> Result<String, String> {
     let query = string(args, "query")?;
     if query.is_empty() {
         return Err("query is empty.".into());
@@ -571,15 +655,15 @@ fn search(app: &App, args: &Value) -> Result<String, String> {
     let re =
         fancy_regex::Regex::new(&pattern).map_err(|e| format!("Bad regular expression: {e}"))?;
     let max = number(args, "max_results").unwrap_or(200).max(1);
-    let tabs: Vec<usize> = if args.get("document").is_some_and(|v| !v.is_null()) {
-        vec![document(app, args)?]
+    let which: Vec<usize> = if args.get("document").is_some_and(|v| !v.is_null()) {
+        vec![find_document(tabs, active, args)?]
     } else {
-        (0..app.tabs.len()).collect()
+        (0..tabs.len()).collect()
     };
     let mut out = String::new();
     let mut count = 0;
-    'tabs: for i in tabs {
-        let t = &app.tabs[i];
+    'tabs: for i in which {
+        let t = &tabs[i];
         let name = t.full_name();
         for line in 0..t.doc.len_lines() {
             let text = t.doc.line_text(line);
@@ -605,7 +689,8 @@ fn search(app: &App, args: &Value) -> Result<String, String> {
     Ok(out)
 }
 
-fn open_file(app: &mut App, args: &Value) -> Result<String, String> {
+/// The file open_file opens: an absolute path of a file that exists.
+fn open_target(args: &Value) -> Result<std::path::PathBuf, String> {
     let path = std::path::PathBuf::from(string(args, "path")?.trim());
     if !path.is_absolute() {
         return Err("Give an absolute path.".into());
@@ -613,6 +698,11 @@ fn open_file(app: &mut App, args: &Value) -> Result<String, String> {
     if !path.is_file() {
         return Err(format!("{} is not a file.", path.display()));
     }
+    Ok(path)
+}
+
+fn open_file(app: &mut App, args: &Value) -> Result<String, String> {
+    let path = open_target(args)?;
     app.open_path(&path);
     let canonical = std::fs::canonicalize(&path).unwrap_or(path.clone());
     let i = app
@@ -631,6 +721,15 @@ fn open_file(app: &mut App, args: &Value) -> Result<String, String> {
 /// Where `create_file` writes a path: as given when absolute, otherwise
 /// in the folder of the active document.
 pub fn resolve_path(app: &App, path: &str) -> Result<std::path::PathBuf, String> {
+    let base = app
+        .tabs
+        .get(app.active)
+        .and_then(|t| t.doc.path.as_ref())
+        .and_then(|p| p.parent());
+    resolve_in(base, path)
+}
+
+fn resolve_in(base: Option<&std::path::Path>, path: &str) -> Result<std::path::PathBuf, String> {
     let path = std::path::PathBuf::from(path.trim());
     if path.as_os_str().is_empty() {
         return Err("The path is empty.".into());
@@ -638,15 +737,10 @@ pub fn resolve_path(app: &App, path: &str) -> Result<std::path::PathBuf, String>
     if path.is_absolute() {
         return Ok(path);
     }
-    let base = app
-        .tabs
-        .get(app.active)
-        .and_then(|t| t.doc.path.as_ref())
-        .and_then(|p| p.parent())
-        .ok_or_else(|| {
-            "The active document has no folder to put a relative path in: give an absolute path."
-                .to_string()
-        })?;
+    let base = base.ok_or_else(|| {
+        "The active document has no folder to put a relative path in: give an absolute path."
+            .to_string()
+    })?;
     Ok(base.join(path))
 }
 
@@ -671,35 +765,7 @@ fn create_file(app: &mut App, args: &Value) -> Result<String, String> {
         .get("overwrite")
         .and_then(Value::as_bool)
         .unwrap_or(false);
-    if path.is_dir() {
-        return Err(format!("{} is a folder.", path.display()));
-    }
-    let existed = path.exists();
-    if existed && !overwrite {
-        return Err(format!(
-            "{} already exists. Set overwrite to replace it, or choose another path.",
-            path.display()
-        ));
-    }
-    // an open tab of the file with unsaved changes would lose them
-    if existed {
-        let canonical = std::fs::canonicalize(&path).unwrap_or(path.clone());
-        if app
-            .tabs
-            .iter()
-            .any(|t| t.doc.path.as_deref() == Some(&canonical) && t.doc.is_dirty())
-        {
-            return Err(format!(
-                "{} is open with unsaved changes; edit that document instead.",
-                path.display()
-            ));
-        }
-    }
-    if let Some(dir) = path.parent() {
-        std::fs::create_dir_all(dir)
-            .map_err(|e| format!("Cannot make the folder {}: {e}", dir.display()))?;
-    }
-    std::fs::write(&path, text).map_err(|e| format!("Cannot write {}: {e}", path.display()))?;
+    let existed = write_new_file(&app.tabs, &path, text, overwrite)?;
     app.open_path(&path);
     let canonical = std::fs::canonicalize(&path).unwrap_or(path.clone());
     if let Some(i) = app
@@ -721,21 +787,78 @@ fn create_file(app: &mut App, args: &Value) -> Result<String, String> {
     Ok(format!("Wrote {}.", path.display()))
 }
 
-fn save(app: &mut App, args: &Value) -> Result<String, String> {
-    let i = document(app, args)?;
+/// Writes create_file's file: only over an existing one with `overwrite`,
+/// and never over one open with unsaved changes. Whether it existed.
+fn write_new_file(
+    tabs: &[crate::app::Tab],
+    path: &std::path::Path,
+    text: &str,
+    overwrite: bool,
+) -> Result<bool, String> {
+    if path.is_dir() {
+        return Err(format!("{} is a folder.", path.display()));
+    }
+    let existed = path.exists();
+    if existed && !overwrite {
+        return Err(format!(
+            "{} already exists. Set overwrite to replace it, or choose another path.",
+            path.display()
+        ));
+    }
+    // an open tab of the file with unsaved changes would lose them
+    if existed {
+        let canonical = std::fs::canonicalize(path).unwrap_or(path.to_path_buf());
+        if tabs
+            .iter()
+            .any(|t| t.doc.path.as_deref() == Some(&canonical) && t.doc.is_dirty())
+        {
+            return Err(format!(
+                "{} is open with unsaved changes; edit that document instead.",
+                path.display()
+            ));
+        }
+    }
+    if let Some(dir) = path.parent() {
+        std::fs::create_dir_all(dir)
+            .map_err(|e| format!("Cannot make the folder {}: {e}", dir.display()))?;
+    }
+    std::fs::write(path, text).map_err(|e| format!("Cannot write {}: {e}", path.display()))?;
+    Ok(existed)
+}
+
+/// save_document's Save As path: `None` to save to the document's own file.
+fn save_as_target(args: &Value) -> Result<Option<std::path::PathBuf>, String> {
     match args.get("path").and_then(Value::as_str).map(str::trim) {
         Some(p) if !p.is_empty() => {
             let path = std::path::PathBuf::from(p);
             if !path.is_absolute() {
                 return Err("Give an absolute path.".into());
             }
+            Ok(Some(path))
+        }
+        _ => Ok(None),
+    }
+}
+
+/// run_command's command: its name and id.
+fn command_of(args: &Value) -> Result<(&str, i32), String> {
+    let name = string(args, "command")?.trim();
+    let id = crate::resources::command_id(name)
+        .ok_or_else(|| format!("No command {name}; list_commands lists them."))?;
+    Ok((name, id))
+}
+
+fn save(app: &mut App, args: &Value) -> Result<String, String> {
+    let i = document(app, args)?;
+    match save_as_target(args)? {
+        Some(path) => {
             app.tabs[i]
                 .doc
                 .save_as(&path)
                 .map_err(|e| format!("Cannot save {}: {e}", path.display()))?;
             Ok(format!("Saved as {}.", path.display()))
         }
-        _ => {
+        None => {
             if app.tabs[i].doc.path.is_none() {
                 return Err("The document is untitled: give a path to save it to.".into());
             }
@@ -749,6 +872,10 @@ fn save(app: &mut App, args: &Value) -> Result<String, String> {
 }
 
 fn list_commands(app: &App, args: &Value) -> String {
+    command_list(|id| app.command_title(id), args)
+}
+
+fn command_list(title_of: impl Fn(i32) -> String, args: &Value) -> String {
     let filter = args
         .get("filter")
         .and_then(Value::as_str)
@@ -758,7 +885,7 @@ fn list_commands(app: &App, args: &Value) -> String {
     names.sort_by_key(|(_, n)| n.as_str());
     let mut out = String::new();
     for (id, name) in names {
-        let title = app.command_title(*id);
+        let title = title_of(*id);
         let title = if title == *name { String::new() } else { title };
         if !filter.is_empty()
             && !name.to_lowercase().contains(&filter)
@@ -866,5 +993,382 @@ mod tests {
         let defs = definitions();
         let names: std::collections::HashSet<_> = defs.iter().map(|t| t["name"].clone()).collect();
         assert_eq!(names.len(), defs.len(), "tool names repeat");
+    }
+
+    /// Every tool, by name, so each one has a test that names it.
+    const ALL: [&str; 17] = [
+        "list_documents",
+        "read_document",
+        "get_selection",
+        "search",
+        "open_file",
+        "new_document",
+        "create_file",
+        "activate_document",
+        "select_range",
+        "replace_text",
+        "insert_text",
+        "replace_selection",
+        "set_document_text",
+        "save_document",
+        "close_document",
+        "list_commands",
+        "run_command",
+    ];
+
+    fn tab(id: u64, text: &str, path: Option<std::path::PathBuf>) -> crate::app::Tab {
+        let mut d = doc(text);
+        d.path = path;
+        crate::app::Tab {
+            id,
+            doc: d,
+            view: Default::default(),
+            untitled: format!("new {id}"),
+            pinned: false,
+            colour: None,
+            split: Default::default(),
+        }
+    }
+
+    /// A fresh folder under the temp folder.
+    fn scratch(name: &str) -> std::path::PathBuf {
+        let dir = std::env::temp_dir().join(format!(
+            "notepadex-mcp-{name}-{}-{:?}",
+            std::process::id(),
+            std::time::SystemTime::now()
+        ));
+        std::fs::create_dir_all(&dir).unwrap();
+        dir
+    }
+
+    #[test]
+    fn every_tool_is_listed_and_tested() {
+        let defs = definitions();
+        let listed: Vec<&str> = defs.iter().map(|t| t["name"].as_str().unwrap()).collect();
+        assert_eq!(
+            listed, ALL,
+            "a tool was added or removed: update ALL and its tests"
+        );
+        let hinted: Vec<&str> = HINTS.iter().map(|(n, _)| *n).collect();
+        assert_eq!(hinted, ALL, "HINTS must list every tool, in order");
+    }
+
+    #[test]
+    fn every_tool_has_all_four_boolean_hints() {
+        for t in definitions() {
+            let name = t["name"].as_str().unwrap();
+            let a = &t["annotations"];
+            for key in [
+                "readOnlyHint",
+                "destructiveHint",
+                "idempotentHint",
+                "openWorldHint",
+            ] {
+                assert!(a[key].is_boolean(), "{name}: {key} is not true/false");
+            }
+            assert_eq!(a["title"], t["title"], "{name}");
+            let h = hints(name).unwrap();
+            assert_eq!(a["readOnlyHint"], h.read_only, "{name}");
+            assert_eq!(a["destructiveHint"], h.destructive, "{name}");
+            assert_eq!(a["idempotentHint"], h.idempotent, "{name}");
+            assert_eq!(a["openWorldHint"], h.open_world, "{name}");
+            // a read-only tool cannot also be destructive
+            assert!(!(h.read_only && h.destructive), "{name}");
+            // a tool gated by "Allow changes" is never read-only
+            if CHANGING.contains(&name) {
+                assert!(!h.read_only, "{name} changes documents");
+            }
+        }
+        assert_eq!(hints("no_such_tool"), None);
+    }
+
+    #[test]
+    fn hints_match_what_each_tool_does() {
+        let ro = |n: &str| hints(n).unwrap().read_only;
+        let destructive = |n: &str| hints(n).unwrap().destructive;
+        let idem = |n: &str| hints(n).unwrap().idempotent;
+        for n in [
+            "list_documents",
+            "read_document",
+            "get_selection",
+            "search",
+            "list_commands",
+        ] {
+            assert!(ro(n) && idem(n) && !destructive(n), "{n}");
+        }
+        for n in [
+            "open_file",
+            "activate_document",
+            "select_range",
+            "close_document",
+        ] {
+            assert!(!ro(n) && !destructive(n) && idem(n), "{n}");
+        }
+        assert!(!ro("new_document") && !idem("new_document"));
+        assert!(!ro("insert_text") && !destructive("insert_text") && !idem("insert_text"));
+        for n in [
+            "create_file",
+            "replace_text",
+            "replace_selection",
+            "set_document_text",
+            "save_document",
+            "run_command",
+        ] {
+            assert!(destructive(n), "{n}");
+        }
+        assert!(idem("set_document_text") && idem("save_document"));
+        assert!(!idem("replace_text") && !idem("replace_selection") && !idem("create_file"));
+        assert!(hints("run_command").unwrap().open_world);
+    }
+
+    #[test]
+    fn changes_are_refused_unless_allowed() {
+        for name in ALL {
+            let changing = CHANGING.contains(&name);
+            assert_eq!(gate(name, false, true).is_err(), changing, "{name}");
+            assert!(gate(name, true, true).is_ok(), "{name}");
+        }
+        assert!(gate("save_document", false, true)
+            .unwrap_err()
+            .contains("Allow changes"));
+    }
+
+    #[test]
+    fn tools_that_need_a_document() {
+        for name in ALL {
+            let without = matches!(
+                name,
+                "open_file" | "new_document" | "create_file" | "list_commands" | "list_documents"
+            );
+            assert_eq!(gate(name, true, false).is_ok(), without, "{name}");
+        }
+        assert_eq!(
+            gate("read_document", true, false).unwrap_err(),
+            "No document is open."
+        );
+    }
+
+    #[test]
+    fn schemas_require_what_each_tool_needs() {
+        let required = |n: &str| -> Vec<String> {
+            let t = definitions().into_iter().find(|t| t["name"] == n).unwrap();
+            assert_eq!(t["inputSchema"]["type"], "object", "{n}");
+            t["inputSchema"]["required"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .map(|v| v.as_str().unwrap().to_string())
+                .collect()
+        };
+        assert!(required("list_documents").is_empty());
+        assert!(required("read_document").is_empty());
+        assert!(required("get_selection").is_empty());
+        assert_eq!(required("search"), ["query"]);
+        assert_eq!(required("open_file"), ["path"]);
+        assert!(required("new_document").is_empty());
+        assert_eq!(required("create_file"), ["text"]);
+        assert_eq!(required("activate_document"), ["document"]);
+        assert_eq!(required("select_range"), ["start_line"]);
+        assert_eq!(required("replace_text"), ["old_text", "new_text"]);
+        assert_eq!(required("insert_text"), ["text"]);
+        assert_eq!(required("replace_selection"), ["text"]);
+        assert_eq!(required("set_document_text"), ["text"]);
+        assert!(required("save_document").is_empty());
+        assert_eq!(required("close_document"), ["document"]);
+        assert!(required("list_commands").is_empty());
+        assert_eq!(required("run_command"), ["command"]);
+    }
+
+    #[test]
+    fn list_documents_activate_and_close_find_tabs() {
+        // the tab lookup behind list_documents' ids, activate_document and
+        // close_document
+        let tabs = [tab(7, "a", None), tab(9, "b", None)];
+        assert_eq!(find_document(&tabs, 1, &json!({})).unwrap(), 1);
+        assert_eq!(find_document(&tabs, 5, &json!({})).unwrap(), 1);
+        assert_eq!(find_document(&tabs, 0, &json!({"document": 9})).unwrap(), 1);
+        assert_eq!(
+            find_document(&tabs, 0, &json!({"document": "9"})).unwrap(),
+            1
+        );
+        assert_eq!(
+            find_document(&tabs, 1, &json!({"document": "new 7"})).unwrap(),
+            0
+        );
+        assert!(find_document(&tabs, 0, &json!({"document": 3}))
+            .unwrap_err()
+            .contains("list_documents"));
+    }
+
+    #[test]
+    fn get_selection_and_select_range() {
+        let mut d = doc("one\ntwo\nthree");
+        let (a, c) = range(
+            &d,
+            &json!({"start_line": 2, "start_column": 2, "end_column": 4}),
+        )
+        .unwrap();
+        d.select(a, c);
+        let s = selections(&d);
+        assert_eq!(s.len(), 1);
+        let text = serde_json::to_string(&s[0]).unwrap();
+        assert!(text.contains("\"wo\""), "{text}");
+        assert!(range(&d, &json!({"start_line": 9})).is_err());
+        assert!(range(&d, &json!({})).is_err());
+    }
+
+    #[test]
+    fn search_finds_matches_with_options() {
+        let tabs = [
+            tab(1, "Alpha beta\nalphabet", None),
+            tab(2, "nothing", None),
+        ];
+        let r = search_tabs(&tabs, 0, &json!({"query": "alpha"})).unwrap();
+        assert_eq!(r.lines().count(), 2, "{r}");
+        assert!(r.starts_with("new 1 (id 1):1:1: Alpha beta"), "{r}");
+        let r = search_tabs(&tabs, 0, &json!({"query": "alpha", "match_case": true})).unwrap();
+        assert_eq!(r.lines().count(), 1, "{r}");
+        let r = search_tabs(&tabs, 0, &json!({"query": "alpha", "whole_word": true})).unwrap();
+        assert_eq!(r.lines().count(), 1, "{r}");
+        let r = search_tabs(&tabs, 0, &json!({"query": "b[ae]", "regex": true})).unwrap();
+        assert_eq!(r.lines().count(), 2, "{r}");
+        let r = search_tabs(&tabs, 0, &json!({"query": "a", "max_results": 1})).unwrap();
+        assert!(r.contains("raise max_results"), "{r}");
+        assert_eq!(
+            search_tabs(&tabs, 0, &json!({"query": "zzz"})).unwrap(),
+            "No matches."
+        );
+        assert_eq!(
+            search_tabs(&tabs, 0, &json!({"query": "nothing", "document": 1})).unwrap(),
+            "No matches."
+        );
+        assert!(search_tabs(&tabs, 0, &json!({"query": ""})).is_err());
+        assert!(search_tabs(&tabs, 0, &json!({"query": "(", "regex": true})).is_err());
+    }
+
+    #[test]
+    fn open_file_needs_an_existing_absolute_file() {
+        let dir = scratch("open");
+        let file = dir.join("a.txt");
+        std::fs::write(&file, "x").unwrap();
+        assert_eq!(
+            open_target(&json!({"path": file.to_str().unwrap()})).unwrap(),
+            file
+        );
+        assert!(open_target(&json!({"path": "relative.txt"})).is_err());
+        assert!(open_target(&json!({"path": dir.to_str().unwrap()})).is_err());
+        assert!(open_target(&json!({"path": dir.join("missing").to_str().unwrap()})).is_err());
+        assert!(open_target(&json!({})).is_err());
+        let _ = std::fs::remove_dir_all(dir);
+    }
+
+    #[test]
+    fn create_file_writes_without_clobbering() {
+        let dir = scratch("create");
+        // a relative path goes in the active document's folder
+        let file = resolve_in(Some(&dir), "sub/new.txt").unwrap();
+        assert_eq!(file, dir.join("sub").join("new.txt"));
+        assert!(resolve_in(None, "new.txt").is_err());
+        assert!(resolve_in(None, "  ").is_err());
+
+        assert!(!write_new_file(&[], &file, "one", false).unwrap());
+        assert_eq!(std::fs::read_to_string(&file).unwrap(), "one");
+        // an existing file needs overwrite
+        assert!(write_new_file(&[], &file, "two", false)
+            .unwrap_err()
+            .contains("overwrite"));
+        assert_eq!(std::fs::read_to_string(&file).unwrap(), "one");
+        assert!(write_new_file(&[], &file, "two", true).unwrap());
+        assert_eq!(std::fs::read_to_string(&file).unwrap(), "two");
+        // never over a folder, or a tab with unsaved changes
+        assert!(write_new_file(&[], &dir, "x", true).is_err());
+        let mut open = tab(1, "", Some(std::fs::canonicalize(&file).unwrap()));
+        open.doc.insert("unsaved");
+        assert!(write_new_file(&[open], &file, "three", true)
+            .unwrap_err()
+            .contains("unsaved"));
+        assert_eq!(std::fs::read_to_string(&file).unwrap(), "two");
+        let _ = std::fs::remove_dir_all(dir);
+    }
+
+    #[test]
+    fn new_document_and_set_document_text() {
+        // what new_document does with its text, and set_document_text
+        let mut d = Document::new();
+        d.insert("hello");
+        assert_eq!(d.text(), "hello");
+        d.set_text("a\nb");
+        assert_eq!(d.text(), "a\nb");
+        assert_eq!(d.len_lines(), 2);
+    }
+
+    #[test]
+    fn replace_selection_and_insert_text() {
+        let mut d = doc("abc");
+        d.select(1, 2);
+        d.begin_undo_group();
+        d.insert("X");
+        d.end_undo_group();
+        assert_eq!(d.text(), "aXc");
+        insert_text(&mut d, &json!({"text": "!", "line": 1, "column": 1})).unwrap();
+        assert_eq!(d.text(), "!aXc");
+        assert!(insert_text(&mut d, &json!({})).is_err());
+    }
+
+    #[test]
+    fn save_document_takes_an_absolute_path() {
+        assert_eq!(save_as_target(&json!({})).unwrap(), None);
+        assert_eq!(save_as_target(&json!({"path": "  "})).unwrap(), None);
+        assert!(save_as_target(&json!({"path": "rel.txt"})).is_err());
+        let dir = scratch("save");
+        let file = dir.join("saved.txt");
+        let target = save_as_target(&json!({"path": file.to_str().unwrap()}))
+            .unwrap()
+            .unwrap();
+        let mut d = doc("saved text");
+        d.save_as(&target).unwrap();
+        assert_eq!(std::fs::read_to_string(&file).unwrap(), "saved text");
+        let _ = std::fs::remove_dir_all(dir);
+    }
+
+    #[test]
+    fn list_commands_and_run_command() {
+        let all = command_list(|_| String::new(), &json!({}));
+        assert!(
+            all.lines().any(|l| l == "IDM_EDIT_UPPERCASE"),
+            "list_commands misses it"
+        );
+        let some = command_list(|_| String::new(), &json!({"filter": "edit_upper"}));
+        assert!(
+            some.lines()
+                .all(|l| l.to_lowercase().contains("edit_upper")),
+            "{some}"
+        );
+        assert!(!some.is_empty());
+        // titles are searched too
+        let titled = command_list(
+            |id| {
+                if Some(id) == crate::resources::command_id("IDM_EDIT_UPPERCASE") {
+                    "Make Shouty".into()
+                } else {
+                    String::new()
+                }
+            },
+            &json!({"filter": "shouty"}),
+        );
+        assert_eq!(titled, "IDM_EDIT_UPPERCASE - Make Shouty\n");
+        assert_eq!(
+            command_list(|_| String::new(), &json!({"filter": "zzzz-none"})),
+            "No commands match."
+        );
+
+        let args = json!({"command": " IDM_EDIT_UPPERCASE "});
+        let (name, id) = command_of(&args).unwrap();
+        assert_eq!(name, "IDM_EDIT_UPPERCASE");
+        assert_eq!(Some(id), crate::resources::command_id("IDM_EDIT_UPPERCASE"));
+        assert!(command_of(&json!({"command": "IDM_NOPE"}))
+            .unwrap_err()
+            .contains("list_commands"));
+        assert!(command_of(&json!({})).is_err());
     }
 }

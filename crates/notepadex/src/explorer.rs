@@ -441,6 +441,9 @@ pub fn filtered(rows: Vec<Row>, filter: &str) -> Vec<Row> {
 }
 
 fn root_name(root: &Path) -> String {
+    if let Some(label) = crate::remote::root_label(root) {
+        return label;
+    }
     root.file_name()
         .map(|n| n.to_string_lossy().to_string())
         .unwrap_or_else(|| root.display().to_string())
@@ -842,6 +845,10 @@ fn apply(app: &mut App, ctx: &egui::Context, act: Act) {
             let Some((from, cut)) = app.panels.explorer.clip.clone() else {
                 return;
             };
+            if let Some(why) = crate::remote::refuses(&[&from, &dir]) {
+                app.notify(ctx, why);
+                return;
+            }
             let result = if !cut && from.parent() == Some(dir.as_path()) {
                 // a copy beside the original: "name copy.ext"
                 let to = copy_name(&dir, &file_name(&from));
@@ -1242,6 +1249,7 @@ impl App {
                     let x =
                         Rect::from_center_size(r.left_center() + vec2(12.0, 0.0), vec2(16.0, 16.0));
                     let xr = ui.interact(x, Id::unique(("explorer_close", tab.id)), Sense::click());
+                    crate::a11y::button(&xr, &format!("Close {}", tab.name()));
                     if xr.hovered() {
                         ui.painter().rect_filled(x, 3.0, t.hot_bg);
                     }
@@ -1440,6 +1448,32 @@ impl App {
             }
             area.min.y += 28.0;
         }
+        // a remote folder being reached, or that cannot be
+        let remote_note = self.panels.folders.iter().find_map(|root| {
+            let (server, _) = nex_core::ssh::locate(root)?;
+            let w = &self.panels.watch.remote;
+            if let Some(e) = w.error(root) {
+                Some((format!("{server}: {e}"), true))
+            } else if w.loading(root) {
+                Some((format!("Connecting to {server}..."), false))
+            } else {
+                None
+            }
+        });
+        if let Some((text, error)) = remote_note {
+            let h = if error { 60.0 } else { 22.0 };
+            let r = Rect::from_min_size(area.min + vec2(10.0, 2.0), vec2(area.width() - 20.0, h));
+            let colour = if error {
+                ui.visuals().error_fg_color
+            } else {
+                ui.visuals().weak_text_color()
+            };
+            ui.put(
+                r,
+                egui::Label::new(egui::RichText::new(text).color(colour).small()).wrap(),
+            );
+            area.min.y += h + 4.0;
+        }
         let rows = rows(
             &self.panels.explorer,
             &mut self.panels.watch,
@@ -1585,6 +1619,7 @@ impl App {
                         ui.allocate_exact_size(vec2(ui.available_width(), ROW_H), Sense::click());
                     let here = !marked && Some(s.line) == current;
                     marked |= here;
+                    crate::a11y::item(&resp, &format!("{name}, line {}", s.line + 1), here);
                     if here {
                         ui.painter().rect_filled(r, 0.0, t.selection);
                     } else if resp.hovered() {
@@ -1671,6 +1706,11 @@ impl App {
                         "restore" => "Before Restore",
                         _ => "File Saved",
                     };
+                    crate::a11y::item(
+                        &resp,
+                        &format!("{label}, {}", crate::local_history::when(e.timestamp)),
+                        false,
+                    );
                     let mut job = LayoutJob::default();
                     job.append(
                         label,

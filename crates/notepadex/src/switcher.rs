@@ -121,6 +121,7 @@ pub fn frame(app: &mut App, ctx: &egui::Context) {
         mru.retain(|id| open.contains(id));
     }
     let Some((list, row)) = app.switcher.open.clone() else {
+        crate::a11y::forget_change(ctx, "switcher");
         return;
     };
     let (ctrl, escape) = ctx.input(|i| {
@@ -164,6 +165,10 @@ pub fn frame(app: &mut App, ctx: &egui::Context) {
                         )
                         .sense(Sense::click()),
                     );
+                    if i == row {
+                        // screen readers: the document Ctrl+Tab is on
+                        crate::a11y::announce_change(ui.ctx(), "switcher", &tab.name());
+                    }
                     if resp.clicked() {
                         picked = Some(*id);
                     }

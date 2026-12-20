@@ -27,6 +27,10 @@ pub enum Panel {
     MarkdownPreview,
     /// Beyond Notepad++: View > Backlinks (crate::wiki).
     Backlinks,
+    /// Beyond Notepad++: View > Graph View (crate::notes_graph).
+    Graph,
+    /// Beyond Notepad++: View > Tags (crate::notes_graph).
+    Tags,
     /// Beyond Notepad++: View > CSV Table View.
     TableView,
 }
@@ -46,6 +50,8 @@ impl Panel {
             Panel::Git => "Git",
             Panel::MarkdownPreview => crate::markdown::TITLE,
             Panel::Backlinks => crate::wiki::TITLE,
+            Panel::Graph => crate::notes_graph::GRAPH_TITLE,
+            Panel::Tags => crate::notes_graph::TAGS_TITLE,
             Panel::TableView => crate::csv_view::TITLE,
         }
     }
@@ -62,6 +68,8 @@ impl Panel {
             Panel::Git => crate::git::CMD_GIT_PANEL,
             Panel::MarkdownPreview => crate::markdown::CMD_MARKDOWN_PREVIEW,
             Panel::Backlinks => crate::wiki::CMD_BACKLINKS,
+            Panel::Graph => crate::wiki::CMD_GRAPH,
+            Panel::Tags => crate::wiki::CMD_TAGS,
             Panel::TableView => crate::csv_view::CMD_TABLE_VIEW,
         }
     }
@@ -80,6 +88,8 @@ impl Panel {
             Panel::Git,
             Panel::MarkdownPreview,
             Panel::Backlinks,
+            Panel::Graph,
+            Panel::Tags,
             Panel::TableView,
         ]
         .into_iter()
@@ -522,6 +532,8 @@ impl App {
                 }
                 Panel::MarkdownPreview => crate::markdown::panel_ui(self, ui),
                 Panel::Backlinks => crate::wiki::panel_ui(self, ui),
+                Panel::Graph => crate::notes_graph::graph_ui(self, ui),
+                Panel::Tags => crate::notes_graph::tags_ui(self, ui),
                 Panel::TableView => crate::csv_view::panel_ui(self, ui),
             }
         });

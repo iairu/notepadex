@@ -1218,6 +1218,21 @@ impl App {
         if let Ok(server) = std::env::var("NOTEPADEX_SFTP") {
             crate::sftp::dev_open(&mut app, &server);
         }
+        // NOTEPADEX_REMOTE_FOLDER=sftp://user@host:port/path: a remote
+        // folder in the Explorer; NOTEPADEX_SFTP_FOLDER=user@host: the
+        // Open Remote Folder window
+        #[cfg(not(target_arch = "wasm32"))]
+        if let Some((server, path)) = std::env::var("NOTEPADEX_REMOTE_FOLDER")
+            .ok()
+            .and_then(|u| crate::sftp::parse_url(&u))
+        {
+            crate::remote::open_folder(&mut app, &server, &path);
+        }
+        #[cfg(not(target_arch = "wasm32"))]
+        if let Ok(server) = std::env::var("NOTEPADEX_SFTP_FOLDER") {
+            crate::sftp::dev_open(&mut app, &server);
+            crate::sftp::dev_folder_mode(&mut app);
+        }
         if std::env::var("NOTEPADEX_DEMO_SESSIONS").is_ok() {
             crate::cloud::demo_sessions(&mut app);
         }
@@ -1228,6 +1243,11 @@ impl App {
         }
         if let Ok(path) = std::env::var("NOTEPADEX_SCREENSHOT") {
             app.screenshot = Some((PathBuf::from(path), 0));
+        }
+        // NOTEPADEX_EMBED_DIALOGS: dialogs drawn inside the main window
+        // (as in the web app), so that a screenshot shows them
+        if std::env::var_os("NOTEPADEX_EMBED_DIALOGS").is_some() {
+            ctx.set_embed_viewports(true);
         }
         app
     }
@@ -1610,7 +1630,10 @@ impl App {
     }
 
     pub fn notify(&mut self, ctx: &egui::Context, text: impl Into<String>) {
-        self.status_message = Some((text.into(), ctx.input(|i| i.time) + 4.0));
+        let text = text.into();
+        // a screen reader says it: it is all a command may show
+        crate::a11y::announce(ctx, text.clone());
+        self.status_message = Some((text, ctx.input(|i| i.time) + 4.0));
     }
 
     /// Adds a keyboard shortcut for command `id` (a saved macro), shown as
@@ -1861,6 +1884,9 @@ impl App {
                         }
                         crate::file_finder::recent_menu(self, ui, clicked);
                         // beyond Notepad++: files on a server, over SSH
+                        if ui.button(crate::sftp::OPEN_FOLDER_TITLE).clicked() {
+                            *clicked = Some(crate::sftp::CMD_OPEN_FOLDER);
+                        }
                         if ui.button(crate::sftp::OPEN_TITLE).clicked() {
                             *clicked = Some(crate::sftp::CMD_OPEN);
                         }
@@ -2191,6 +2217,7 @@ impl App {
                                     self.document_list(ui, &mut clicked)
                                 })
                                 .response;
+                            crate::a11y::button(&resp, "List All Documents");
                             let c = resp.rect.center();
                             ui.painter().add(egui::Shape::convex_polygon(
                                 vec![
@@ -2258,6 +2285,14 @@ impl App {
             .clicked()
         {
             *clicked = Some(bl);
+        }
+        for (id, title) in [
+            (crate::wiki::CMD_GRAPH, crate::notes_graph::GRAPH_TITLE),
+            (crate::wiki::CMD_TAGS, crate::notes_graph::TAGS_TITLE),
+        ] {
+            if ui.button(check(self.command_checked(id), title)).clicked() {
+                *clicked = Some(id);
+            }
         }
         let live = crate::live_markdown::CMD_LIVE_MARKDOWN;
         let mut button = egui::Button::new(check(
@@ -2400,6 +2435,8 @@ impl App {
                 self.panels.is_open(crate::panels::Panel::MarkdownPreview)
             }
             crate::wiki::CMD_BACKLINKS => self.panels.is_open(crate::panels::Panel::Backlinks),
+            crate::wiki::CMD_GRAPH => self.panels.is_open(crate::panels::Panel::Graph),
+            crate::wiki::CMD_TAGS => self.panels.is_open(crate::panels::Panel::Tags),
             crate::csv_view::CMD_TABLE_VIEW => self.panels.is_open(crate::panels::Panel::TableView),
             crate::breadcrumbs::CMD_BREADCRUMBS => self.breadcrumbs.show,
             crate::live_markdown::CMD_LIVE_MARKDOWN => crate::live_markdown::checked(self),
@@ -2888,6 +2925,7 @@ impl App {
                 ui.scope_id().with(("tab_bar_empty", view)),
                 Sense::click(),
             );
+            crate::a11y::hidden(&resp);
             if resp.double_clicked() {
                 self.new_document();
             }
@@ -3043,11 +3081,13 @@ impl App {
                         let (ink, line) = (self.theme.text, self.theme.line);
                         let message = message.unwrap_or_else(|| language.clone());
                         for (text, min) in std::iter::once((message, 0.0)).chain(fields) {
+                            let spoken = text.clone();
                             let galley = ui.painter().layout_no_wrap(text, font.clone(), ink);
                             let _ = min;
                             let width = galley.size().x + 14.0;
-                            let (rect, _) =
+                            let (rect, resp) =
                                 ui.allocate_exact_size(vec2(width, 18.0), Sense::hover());
+                            crate::a11y::text_label(&resp, &spoken);
                             ui.painter().galley(
                                 pos2(rect.left() + 5.0, rect.center().y - galley.size().y / 2.0),
                                 galley,
@@ -3068,7 +3108,9 @@ impl App {
                 ui.spacing_mut().item_spacing.x = 0.0;
                 ui.add_space(14.0);
                 for (text, width) in fields {
-                    let (rect, _) = ui.allocate_exact_size(vec2(width, 18.0), Sense::hover());
+                    let (rect, resp) = ui.allocate_exact_size(vec2(width, 18.0), Sense::hover());
+                    // screen readers: each field is a text of the status bar
+                    crate::a11y::text_label(&resp, &text);
                     ui.painter().vline(
                         rect.left(),
                         rect.y_range(),
@@ -3083,10 +3125,12 @@ impl App {
                     );
                 }
                 let rest = ui.available_rect_before_wrap();
+                let first = message.unwrap_or_else(|| language.clone());
+                crate::a11y::label(ui, egui::Id::unique("status-field-first"), rest, &first);
                 ui.painter().with_clip_rect(rest).text(
                     pos2(rest.left() + 5.0, rest.center().y),
                     Align2::LEFT_CENTER,
-                    message.unwrap_or_else(|| language.clone()),
+                    first,
                     FontId::proportional(12.0),
                     self.theme.text,
                 );
@@ -3131,6 +3175,9 @@ impl App {
     fn ui_frame(&mut self, ui: &mut Ui, frame: &mut eframe::Frame) {
         crate::startup::frame();
         let ctx = ui.ctx().clone();
+        // screen readers: the window's name and what the status bar says
+        crate::a11y::window(&ctx, &self.title, false, false);
+        crate::a11y::live_region(&ctx);
         // dialogs in windows of their own: a modal one keeps the keys
         crate::os_window::begin_frame(&ctx, frame);
         // Notepad++ plugins: loaded on the first frame, told what changed
@@ -3313,7 +3360,10 @@ impl App {
         // config.xml: Preferences and View toggles that changed
         crate::config::Config::autosave(self, &ctx, close_requested);
         // a modal dialog's window covers the main window
-        crate::os_window::end_frame(&ctx);
+        if crate::os_window::end_frame(&ctx) {
+            // a dialog in the main window closed: back to the editor
+            self.tab().view.focus = true;
+        }
     }
 }
 
