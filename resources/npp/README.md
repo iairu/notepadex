@@ -8,7 +8,9 @@ NotepadEX reads them at build time and at startup:
 
 - `*.rc` and their headers: every menu entry and every dialog template, so texts,
   command identifiers and dialog-unit coordinates match Notepad++ exactly.
-- `icons/`: the toolbar icons.
+- `icons/`: the toolbar icons, and the Function List's tree and toolbar icons.
+- `functionList/`: the parser rules of the Function List (`PowerEditor/installer/functionList`),
+  packed into the program by `build.rs` and read by `function_list.rs`.
 - `nativeLang/`: the translations of the user interface (`PowerEditor/installer/nativeLang`),
   packed into the program by `build.rs` and read by `native_lang.rs`.
 

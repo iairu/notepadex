@@ -50,6 +50,7 @@ mod find;
 mod find_ops;
 mod fold;
 mod folder_ops;
+mod function_list;
 mod folder_watch;
 mod formatters;
 mod git;
