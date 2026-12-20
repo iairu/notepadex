@@ -14,4 +14,31 @@ brings the part of one that parsers use; this directory has the rest:
   `libc-none/` (where some grammars still look for the C library of
   tree-sitter 0.26). The Rust code is unchanged.
 
-Native builds are not affected.
+Native builds are not affected by any of this.
+
+## Grammars fetched on demand
+
+The desktop program links in every built-in grammar (feature `full`). The
+web app links in only the common ones (`CORE` of `src/grammars.rs`) and
+fetches each of the others (C#, Swift, SQL, Ada...) from `/app/grammars/`
+when a document first needs it, since together they would make the app
+several times bigger to download:
+
+- `build-grammars.mjs` compiles each into a WebAssembly side module: the
+  grammar's `parser.c` and `scanner.c` (from its crate in Cargo's registry)
+  and tree-sitter's `src/wasm-stdlib`, as position-independent code
+  (`clang -fPIC`, `wasm-ld --experimental-pic -shared`). It imports only the
+  app's memory and function table and `malloc`, `calloc`, `realloc`, `free`
+  and `abort`. Its highlights query rides along in the custom section
+  `nex.highlights`;
+- `src/ondemand.js` links such a module into the running app: its data
+  goes into memory that the app sets aside, its functions at the end of the
+  app's function table (which `crates/notepadex/build.rs` makes growable),
+  and the `TSLanguage` it returns is used by the app's own tree-sitter as if
+  it had been linked in. `src/ondemand.rs` exports the allocator for it and
+  tells the registry when a grammar is there (`Loading::Pending` until then,
+  and the document is redrawn once it is);
+- the service worker keeps a grammar once it has been fetched, so it works
+  offline from then on.
+
+`build-app.sh` builds them into `dist/app/grammars/` (about a minute).

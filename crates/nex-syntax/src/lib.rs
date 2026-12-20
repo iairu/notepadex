@@ -19,6 +19,8 @@
 pub mod grammars;
 pub mod lexers;
 pub mod npp_style;
+#[cfg(all(target_arch = "wasm32", not(feature = "full")))]
+pub mod ondemand;
 pub mod outline;
 pub mod registry;
 pub mod runnables;

@@ -4104,6 +4104,7 @@ dependencies = [
 name = "nex-syntax"
 version = "0.6.0"
 dependencies = [
+ "js-sys",
  "nex-core",
  "roxmltree 0.20.0",
  "streaming-iterator",
@@ -4132,6 +4133,7 @@ dependencies = [
  "tree-sitter-java",
  "tree-sitter-jsdoc",
  "tree-sitter-json",
+ "tree-sitter-language",
  "tree-sitter-lua",
  "tree-sitter-make",
  "tree-sitter-matlab",
@@ -4158,6 +4160,8 @@ dependencies = [
  "tree-sitter-xml",
  "tree-sitter-yaml",
  "tree-sitter-zig",
+ "wasm-bindgen",
+ "wasm-bindgen-futures",
 ]
 
 [[package]]

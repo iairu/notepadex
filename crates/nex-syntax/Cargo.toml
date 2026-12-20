@@ -65,9 +65,18 @@ tree-sitter-zig = { version = "1.1", optional = true }
 tree-sitter-elixir = { version = "0.3", optional = true }
 tree-sitter-scala = { version = "0.26", optional = true }
 
+# The web app: the grammars it fetches when a document needs one
+# (src/ondemand.rs).
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+tree-sitter-language = "0.1"
+wasm-bindgen = "0.2"
+wasm-bindgen-futures = "0.4"
+js-sys = "0.3"
+
 [features]
 default = ["full"]
-# The grammars that only the desktop build has (src/grammars.rs).
+# The grammars that the desktop build links in and the web app fetches
+# when a document needs one (src/grammars.rs, src/ondemand.rs).
 full = [
     "dep:tree-sitter-ada",
     "dep:tree-sitter-asm",

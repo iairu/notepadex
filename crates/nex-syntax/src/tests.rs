@@ -222,3 +222,22 @@ fn grammars_compile_in_the_background() {
         Loading::Ready(None)
     ));
 }
+
+/// `wasm/build-grammars.mjs` builds, for the web app, the grammars that it
+/// fetches when a document needs one: those that only the desktop build
+/// links in.
+#[test]
+fn web_grammar_modules_match_the_full_grammars() {
+    let script = include_str!("../wasm/build-grammars.mjs");
+    let list = script
+        .split("export const GRAMMARS = [")
+        .nth(1)
+        .and_then(|rest| rest.split("];").next())
+        .expect("the GRAMMARS list of build-grammars.mjs");
+    let names: Vec<&str> = list
+        .lines()
+        .filter_map(|l| l.trim().strip_prefix("[\""))
+        .filter_map(|l| l.split('"').next())
+        .collect();
+    assert_eq!(names, grammars::FULL_NAMES);
+}
