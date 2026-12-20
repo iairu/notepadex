@@ -100,6 +100,8 @@ pub struct Effects {
     pub overtype: Option<bool>,
     /// Close the completion list and call tip.
     pub dismiss: bool,
+    /// Menu and NotepadEX commands to run (Helix's space and goto modes).
+    pub commands: Vec<i32>,
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -207,9 +209,9 @@ enum RangeKind {
 
 /// The text an operator works on.
 #[derive(Clone, Copy, Debug)]
-struct Range {
-    start: usize,
-    end: usize,
+pub(crate) struct Range {
+    pub(crate) start: usize,
+    pub(crate) end: usize,
     kind: RangeKind,
     /// Lines (all kinds) and columns (blocks, inclusive).
     l1: usize,
@@ -296,6 +298,11 @@ impl Vim {
             s.push_str(&keys_text(&self.pending));
         }
         s
+    }
+
+    /// The keys of a command being typed (the which-key popup's).
+    pub fn pending_keys(&self) -> &[VKey] {
+        &self.pending
     }
 
     /// Whether the caret is a block (Normal, Visual) rather than a bar.
@@ -3179,7 +3186,7 @@ impl Vim {
 }
 
 // The Insert key: `i`.
-const INSERT_KEY: VKey = VKey::Char('\u{0}');
+pub(crate) const INSERT_KEY: VKey = VKey::Char('\u{0}');
 
 // ----- motions on lines ----------------------------------------------------
 
@@ -3510,7 +3517,7 @@ fn is_object(c: char) -> bool {
 }
 
 /// The text object `c` (iw, a", i(...) around `pos`.
-fn object(doc: &Document, pos: usize, c: char, inner: bool, n: usize) -> Option<Range> {
+pub(crate) fn object(doc: &Document, pos: usize, c: char, inner: bool, n: usize) -> Option<Range> {
     let (line, col) = lc(doc, pos);
     match c {
         'w' | 'W' => {
@@ -4412,7 +4419,9 @@ pub const VIM_SMARTCASE: &str = "IDC_CHECK_VIM_SMARTCASE";
 
 /// Preferences > Keymap > Enable Vim mode.
 pub fn enabled(app: &App) -> bool {
-    app.dialogs.preference_page(PAGE).checked(VIM_ENABLE)
+    // Helix mode takes its place when both are on
+    let page = app.dialogs.preference_page(PAGE);
+    page.checked(VIM_ENABLE) && !page.checked(crate::helix::HELIX_ENABLE)
 }
 
 /// The mode or the command line, for the status bar.
@@ -4422,7 +4431,7 @@ pub fn status_text(app: &App) -> Option<String> {
 
 /// The view of tab `index` and the document it shows (a clone shows its
 /// twin's).
-fn view_and_doc(
+pub(crate) fn view_and_doc(
     app: &mut App,
     index: usize,
     doc_index: usize,
@@ -4440,7 +4449,7 @@ fn view_and_doc(
     }
 }
 
-fn special(key: egui::Key) -> Option<VKey> {
+pub(crate) fn special(key: egui::Key) -> Option<VKey> {
     use egui::Key as K;
     Some(match key {
         K::Escape => Esc,
@@ -4462,7 +4471,7 @@ fn special(key: egui::Key) -> Option<VKey> {
 }
 
 /// The letter of a Ctrl key (Ctrl+R: 'r'; Ctrl+[: '[').
-fn ctrl_char(key: egui::Key) -> Option<char> {
+pub(crate) fn ctrl_char(key: egui::Key) -> Option<char> {
     let name = key.name();
     let mut chars = name.chars();
     let c = chars.next()?;
@@ -4475,7 +4484,7 @@ fn ctrl_char(key: egui::Key) -> Option<char> {
     }
 }
 
-fn is_function_key(key: egui::Key) -> bool {
+pub(crate) fn is_function_key(key: egui::Key) -> bool {
     key.name().starts_with('F')
         && key.name().len() > 1
         && key.name()[1..].chars().all(|c| c.is_ascii_digit())
@@ -4686,7 +4695,7 @@ fn feed_event(
 }
 
 /// The command-line commands the engine leaves to the app.
-fn run_ex(app: &mut App, ctx: &egui::Context, text: &str, commands: &mut Vec<i32>) {
+pub(crate) fn run_ex(app: &mut App, ctx: &egui::Context, text: &str, commands: &mut Vec<i32>) {
     let (head, arg) = match text.split_once(' ') {
         Some((h, a)) => (h, a.trim()),
         None => (text, ""),
