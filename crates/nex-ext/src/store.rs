@@ -19,6 +19,9 @@ pub struct Extension {
     /// Installed with "Install Dev Extension": a link to a working copy
     /// (or a copy of it), kept out of updates.
     pub dev: bool,
+    /// Comes with NotepadEX ([`crate::builtin`]): compiled in, with no
+    /// directory, so it can be switched off but not uninstalled.
+    pub builtin: bool,
     pub themes: Vec<ThemeFamily>,
     pub icon_themes: Vec<IconThemeFamily>,
     pub languages: Vec<LanguageConfig>,
@@ -95,6 +98,7 @@ impl Extension {
             dir: dir.to_path_buf(),
             enabled: true,
             dev: false,
+            builtin: false,
             themes,
             icon_themes,
             languages,
@@ -116,10 +120,15 @@ pub struct State {
     /// Extensions installed from a working copy.
     #[serde(default)]
     pub dev: BTreeSet<String>,
-    /// The chosen extension theme, by name; None for the built-in themes
-    /// of Preferences > Dark Mode.
+    /// The chosen extension theme, by name; None for the default themes
+    /// (Catppuccin Latte in light mode, Catppuccin Frappé in dark mode),
+    /// or for the colours of Preferences > Dark Mode when `built_in`.
     #[serde(default)]
     pub theme: Option<String>,
+    /// The colours of Preferences > Dark Mode were chosen over the
+    /// default themes.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub built_in: bool,
     /// The chosen icon theme, by name; None for no file icons.
     #[serde(default)]
     pub icon_theme: Option<String>,
@@ -134,9 +143,20 @@ pub struct Store {
     pub extensions: Vec<Extension>,
     /// Directories that are not extensions, with the reason.
     pub broken: Vec<(PathBuf, String)>,
+    /// The window is in dark mode (Preferences > Dark Mode): which of the
+    /// default themes applies.
+    pub dark: bool,
 }
 
 impl Store {
+    /// No store on disk, only the built-in extensions (the web app).
+    pub fn builtin_only() -> Store {
+        Store {
+            extensions: crate::builtin::extensions(),
+            ..Store::default()
+        }
+    }
+
     /// The store in `root`, read from disk.
     pub fn open(root: impl Into<PathBuf>) -> Store {
         let mut store = Store {
@@ -206,11 +226,22 @@ impl Store {
                 Err(e) => self.broken.push((dir, e)),
             }
         }
+        // an installed copy takes the place of the built-in one
+        for mut ext in crate::builtin::extensions() {
+            if !self.is_installed(ext.id()) {
+                ext.enabled = !self.state.disabled.contains(ext.id());
+                self.extensions.push(ext);
+            }
+        }
         self.extensions
             .sort_by_key(|e| e.manifest.name.to_lowercase());
     }
 
     pub fn save_state(&self) -> std::io::Result<()> {
+        if self.root.as_os_str().is_empty() {
+            // the web app keeps its choices for the session only
+            return Ok(());
+        }
         std::fs::create_dir_all(&self.root)?;
         let text = serde_json::to_string_pretty(&self.state).map_err(std::io::Error::other)?;
         std::fs::write(self.state_path(), text)
@@ -238,7 +269,7 @@ impl Store {
         if let Some(e) = self.extensions.iter_mut().find(|e| e.manifest.id == id) {
             e.enabled = enabled;
         }
-        if self.theme().is_none() {
+        if self.named_theme().is_none() {
             self.state.theme = None;
         }
         self.save_state()
@@ -280,7 +311,7 @@ impl Store {
         self.state.dev.remove(id);
         self.save_state().map_err(|e| e.to_string())?;
         self.reload();
-        if self.theme().is_none() && self.state.theme.is_some() {
+        if self.named_theme().is_none() && self.state.theme.is_some() {
             self.state.theme = None;
             self.save_state().map_err(|e| e.to_string())?;
         }
@@ -301,18 +332,58 @@ impl Store {
         out
     }
 
-    /// The chosen extension theme, if it is still installed and enabled.
+    /// The extension theme that colours the window: the chosen one, else
+    /// the default theme of the mode ([`Store::dark`]); None for the
+    /// colours of Preferences > Dark Mode.
     pub fn theme(&self) -> Option<&ThemeDef> {
-        let name = self.state.theme.as_deref()?;
+        if let Some(def) = self.named_theme() {
+            return Some(def);
+        }
+        if self.state.built_in {
+            return None;
+        }
+        self.find_theme(self.default_theme_name())
+    }
+
+    /// The default theme of the mode: Catppuccin Frappé when dark,
+    /// Catppuccin Latte when light.
+    pub fn default_theme_name(&self) -> &'static str {
+        if self.dark {
+            crate::builtin::DEFAULT_DARK_THEME
+        } else {
+            crate::builtin::DEFAULT_LIGHT_THEME
+        }
+    }
+
+    /// No theme was chosen: the default ones apply.
+    pub fn is_default_theme(&self) -> bool {
+        !self.state.built_in && self.named_theme().is_none()
+    }
+
+    /// The chosen extension theme, if it is still installed and enabled.
+    fn named_theme(&self) -> Option<&ThemeDef> {
+        self.find_theme(self.state.theme.as_deref()?)
+    }
+
+    fn find_theme(&self, name: &str) -> Option<&ThemeDef> {
         self.themes()
             .into_iter()
             .find(|(_, _, t)| t.name == name)
             .map(|(_, _, t)| t)
     }
 
-    /// Chooses an extension theme by name, or the built-in themes.
+    /// Chooses an extension theme by name, or (None) the colours of
+    /// Preferences > Dark Mode.
     pub fn set_theme(&mut self, name: Option<&str>) -> std::io::Result<()> {
         self.state.theme = name.map(str::to_string);
+        self.state.built_in = name.is_none();
+        self.save_state()
+    }
+
+    /// Goes back to the default themes, which follow the mode.
+    pub fn use_default_theme(&mut self) -> std::io::Result<()> {
+        self.state.theme = None;
+        self.state.built_in = false;
         self.save_state()
     }
 

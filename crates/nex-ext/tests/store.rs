@@ -64,7 +64,7 @@ fn install_use_disable_and_uninstall() {
     working_copy(&src);
 
     let mut store = Store::open(&root);
-    assert!(store.extensions.is_empty());
+    assert!(only_builtin(&store));
     let id = store.install_dir(&src, true).unwrap();
     assert_eq!(id, "toy");
     assert!(
@@ -91,6 +91,7 @@ fn install_use_disable_and_uninstall() {
     let names: Vec<_> = store
         .themes()
         .iter()
+        .filter(|(e, _, _)| !e.builtin)
         .map(|(_, _, t)| t.name.clone())
         .collect();
     assert_eq!(names, ["Toy Dark", "Toy Light"]);
@@ -111,15 +112,16 @@ fn install_use_disable_and_uninstall() {
     store.set_enabled("toy", false).unwrap();
     let store2 = Store::open(&root);
     assert!(!store2.get("toy").unwrap().enabled);
-    assert!(
-        store2.theme().is_none(),
-        "a disabled extension has no themes"
+    assert_eq!(
+        store2.theme().unwrap().name,
+        "Catppuccin Latte",
+        "a disabled extension has no themes: the default one is back"
     );
     assert!(store2.language_for_path(Path::new("a.toy")).is_none());
 
     let mut store = store2;
     store.uninstall("toy").unwrap();
-    assert!(store.extensions.is_empty());
+    assert!(only_builtin(&store));
     assert!(!root.join("installed/toy").exists());
     assert_eq!(store.state, Default::default());
 }
@@ -129,6 +131,69 @@ fn a_directory_without_a_manifest_is_reported() {
     let root = temp("broken");
     std::fs::create_dir_all(root.join("installed/junk")).unwrap();
     let store = Store::open(&root);
-    assert!(store.extensions.is_empty());
+    assert!(only_builtin(&store));
     assert_eq!(store.broken.len(), 1);
+}
+
+fn only_builtin(store: &Store) -> bool {
+    store.extensions.iter().all(|e| e.builtin)
+}
+
+#[test]
+fn catppuccin_is_the_default_theme() {
+    let root = temp("default-theme");
+    let mut store = Store::open(&root);
+    let ext = store.get("catppuccin").unwrap();
+    assert!(ext.builtin && ext.enabled);
+    assert!(store.is_default_theme());
+
+    // Latte in light mode, Frappé in dark mode
+    assert_eq!(store.theme().unwrap().name, "Catppuccin Latte");
+    store.dark = true;
+    assert_eq!(store.theme().unwrap().name, "Catppuccin Frappé");
+
+    // another flavour, then Preferences > Dark Mode's own colours
+    store.set_theme(Some("Catppuccin Mocha")).unwrap();
+    assert_eq!(store.theme().unwrap().name, "Catppuccin Mocha");
+    assert!(!store.is_default_theme());
+    store.set_theme(None).unwrap();
+    assert!(store.theme().is_none());
+    let mut again = Store::open(&root);
+    again.dark = true;
+    assert!(again.theme().is_none(), "the choice survives a restart");
+
+    // back to the defaults
+    again.use_default_theme().unwrap();
+    assert_eq!(again.theme().unwrap().name, "Catppuccin Frappé");
+    assert_eq!(again.state, Default::default());
+
+    // switched off: Preferences > Dark Mode's colours
+    again.set_enabled("catppuccin", false).unwrap();
+    assert!(again.theme().is_none());
+    assert!(!Store::open(&root).get("catppuccin").unwrap().enabled);
+}
+
+#[test]
+fn an_installed_copy_replaces_the_builtin_one() {
+    let root = temp("replace-builtin");
+    let src = temp("src-catppuccin");
+    write(
+        &src.join("extension.toml"),
+        "id = \"catppuccin\"\nname = \"Catppuccin\"\nversion = \"9.0.0\"\nschema_version = 1\n",
+    );
+    write(
+        &src.join("themes/c.json"),
+        r##"{"name":"Catppuccin","author":"x","themes":[
+            {"name":"Catppuccin Latte","appearance":"light","style":{}}]}"##,
+    );
+    let mut store = Store::open(&root);
+    store.install_dir(&src, false).unwrap();
+    let copies: Vec<_> = store
+        .extensions
+        .iter()
+        .filter(|e| e.id() == "catppuccin")
+        .collect();
+    assert_eq!(copies.len(), 1);
+    assert!(!copies[0].builtin);
+    assert_eq!(copies[0].manifest.version, "9.0.0");
 }
