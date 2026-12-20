@@ -17,6 +17,27 @@ opt-level = 3
 [profile.dev.package.sha2]
 opt-level = 3
 
+# Text from pictures (crate ocr): the neural networks of the OCR take
+# minutes unoptimized.
+[profile.dev.package.ocrs]
+opt-level = 3
+[profile.dev.package.rten]
+opt-level = 3
+[profile.dev.package.rten-base]
+opt-level = 3
+[profile.dev.package.rten-gemm]
+opt-level = 3
+[profile.dev.package.rten-imageproc]
+opt-level = 3
+[profile.dev.package.rten-onnx]
+opt-level = 3
+[profile.dev.package.rten-simd]
+opt-level = 3
+[profile.dev.package.rten-tensor]
+opt-level = 3
+[profile.dev.package.rten-vecmath]
+opt-level = 3
+
 [profile.release]
 opt-level = 3
 lto = "thin"

@@ -283,6 +283,10 @@ impl App {
             crate::image_view::run(self, ctx, id);
             return;
         }
+        if crate::ocr::handles(id) {
+            crate::ocr::run(self, ctx, id);
+            return;
+        }
         if crate::compare::handles(id) {
             crate::compare::run(self, ctx, id);
             return;

@@ -76,7 +76,13 @@ nex-ext-host = { path = "../nex-ext-host" }
 # Every built-in grammar, and the grammars of zedex extensions (WebAssembly).
 nex-syntax = { path = "../nex-syntax", features = ["full", "wasm-grammars"] }
 rfd = "0.18"
-arboard = { version = "3", default-features = false }
+# "image-data": Edit > Paste Special > Paste Text from Picture (OCR).
+arboard = { version = "3", default-features = false, features = ["image-data"] }
+# Copy Text from Picture (OCR) in the image viewer and of pasted
+# screenshots: ocrs, a pure-Rust OCR engine on rten (its models are
+# downloaded on first use).
+ocrs = { version = "0.14", default-features = false, features = ["onnx"] }
+rten = { version = "0.28", default-features = false, features = ["onnx_format"] }
 getrandom = "0.3"
 ureq = { version = "2.12", features = ["native-certs"] }
 # The Agent Panel's Claude models: the official Anthropic SDK.
