@@ -97,6 +97,8 @@ mod print_pdf;
 mod print_ui;
 #[cfg(windows)]
 mod print_win;
+#[cfg(not(target_arch = "wasm32"))]
+mod python_env;
 mod remote;
 mod resources;
 mod script_fonts;

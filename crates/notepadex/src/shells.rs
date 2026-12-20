@@ -5,6 +5,10 @@
 //! Windows Terminal does not list (PowerShell 7, Git Bash, WSL distros).
 //! Elsewhere they are `$SHELL` and the login shells of `/etc/shells`.
 
+// Windows Terminal's profiles are only read on Windows; the tests read
+// them everywhere.
+#![cfg_attr(not(windows), allow(dead_code))]
+
 use std::path::Path;
 #[cfg(windows)]
 use std::path::PathBuf;

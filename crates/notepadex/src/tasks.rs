@@ -575,6 +575,16 @@ pub fn context(app: &mut App, index: usize) -> Context {
     } else if let Some(r) = root {
         v.insert("ZED_WORKTREE_ROOT".into(), r.display().to_string());
     }
+    // the Python environment picked for the project (Zed's name)
+    #[cfg(not(target_arch = "wasm32"))]
+    if let Some(path) = app.tabs[di].doc.path.clone() {
+        if let Some(env) = crate::python_env::for_file(app, &path) {
+            v.insert(
+                "ZED_CUSTOM_PYTHON_ACTIVE_ZED_TOOLCHAIN".into(),
+                crate::python_env::toolchain_command(&env, cfg!(windows)),
+            );
+        }
+    }
     v
 }
 
@@ -789,21 +799,21 @@ pub fn language_tasks(lang: &str) -> Vec<TaskDef> {
         "python" => vec![
             def(
                 "Run '$ZED_FILENAME'",
-                "python3",
+                "${ZED_CUSTOM_PYTHON_ACTIVE_ZED_TOOLCHAIN:python3}",
                 &["$ZED_FILE"],
                 Some("$ZED_DIRNAME"),
                 &["python-module-main-method"],
             ),
             def(
                 "Test file '$ZED_FILENAME' (pytest)",
-                "python3",
+                "${ZED_CUSTOM_PYTHON_ACTIVE_ZED_TOOLCHAIN:python3}",
                 &["-m", "pytest", "$ZED_FILE"],
                 None,
                 &[],
             ),
             def(
                 "Test '$ZED_RUNNABLE_SYMBOL' (pytest)",
-                "python3",
+                "${ZED_CUSTOM_PYTHON_ACTIVE_ZED_TOOLCHAIN:python3}",
                 &["-m", "pytest", "$ZED_FILE::${ZED_CUSTOM_PYTHON_TEST_PATH}"],
                 None,
                 &[
@@ -1131,6 +1141,16 @@ pub fn run_task(app: &mut App, ctx: &egui::Context, task: Resolved) {
     {
         let windows = cfg!(windows);
         let line = command_line(&task, windows);
+        // the active file's Python environment, activated
+        let mut env = task.env.clone();
+        let path = app.tab().doc.path.clone();
+        if let Some(py) = path.and_then(|p| crate::python_env::for_file(app, &p)) {
+            for (k, v) in py.env_vars(None) {
+                if !env.iter().any(|(e, _)| *e == k) {
+                    env.push((k, v));
+                }
+            }
+        }
         let result = crate::terminal::spawn_task(
             app,
             ctx,
@@ -1138,7 +1158,7 @@ pub fn run_task(app: &mut App, ctx: &egui::Context, task: Resolved) {
             &line,
             argv(&task, windows),
             task.cwd.clone(),
-            task.env.clone(),
+            env,
             task.reveal,
             task.hide,
             task.use_new_terminal,
