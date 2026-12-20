@@ -261,6 +261,10 @@ pub struct App {
     pub compares: std::collections::HashMap<u64, crate::compare::Compare>,
     /// The image viewer (crate::image_view).
     pub images: crate::image_view::Images,
+    /// Text from pictures (crate::ocr).
+    pub ocr: crate::ocr::Ocr,
+    /// Plugins > HEX-Editor (crate::hex_view).
+    pub hex: crate::hex_view::Hex,
     /// Canvas boards, `.canvas` files (crate::canvas).
     pub canvas: crate::canvas::Boards,
     /// The PDF viewer (crate::pdf_view).
@@ -679,7 +683,13 @@ pub fn palette_extras() -> Vec<crate::palette::Entry> {
             action: Action::Command(id),
         });
     }
-    for (label, id) in crate::image_view::palette_entries() {
+    for (label, id) in crate::hex_view::palette_entries() {
+        out.push(Entry {
+            label,
+            action: Action::Command(id),
+        });
+    }
+    for (label, id) in crate::image_view::palette_entries().chain(crate::ocr::palette_entries()) {
         out.push(Entry {
             label,
             action: Action::Command(id),
@@ -1097,6 +1107,8 @@ impl App {
             chords: Default::default(),
             compares: Default::default(),
             images: Default::default(),
+            ocr: Default::default(),
+            hex: Default::default(),
             canvas: Default::default(),
             pdfs: Default::default(),
             tasks: Default::default(),
@@ -1995,7 +2007,8 @@ impl App {
                             // menu's own entries (PluginsManager::initMenu):
                             // the plugins Notepad++ ships with
                             let shortcut = |id: i32| self.shortcut_text.get(&id).cloned();
-                            crate::bundled_plugins::menu(ui, &self.spell, &shortcut, clicked);
+                            let checked = |id: i32| self.command_checked(id);
+                            crate::bundled_plugins::menu(ui, &self.spell, &shortcut, &checked, clicked);
                             // language servers, as a plugin would add them
                             if !crate::platform::IS_WEB {
                                 crate::lsp::plugin_menu(ui, clicked);
@@ -2087,6 +2100,19 @@ impl App {
                             // Beyond Notepad++: Zed's inline assistant and
                             // formatters
                             ui.separator();
+                            // the text of a screenshot (crate::ocr)
+                            let ocr = crate::ocr::CMD_OCR_PASTE;
+                            let mut button = egui::Button::new(crate::ocr::PASTE_TITLE);
+                            if let Some(s) = self.shortcut_text.get(&ocr) {
+                                button = button.shortcut_text(s.as_str());
+                            }
+                            if ui
+                                .add(button)
+                                .on_hover_text("Paste the text of the picture on the clipboard")
+                                .clicked()
+                            {
+                                *clicked = Some(ocr);
+                            }
                             let ia = crate::agent::CMD_INLINE_ASSIST;
                             let mut button = egui::Button::new("Inline Assist...");
                             if let Some(s) = self.shortcut_text.get(&ia) {
@@ -2406,6 +2432,18 @@ impl App {
         {
             *clicked = Some(iv);
         }
+        let hx = crate::hex_view::CMD_VIEW_IN_HEX;
+        let mut button = egui::Button::new(check(self.command_checked(hx), "Hex Editor"));
+        if let Some(s) = self.shortcut_text(hx) {
+            button = button.shortcut_text(s);
+        }
+        if ui
+            .add(button)
+            .on_hover_text("Show the document's bytes, and edit them (Plugins > HEX-Editor)")
+            .clicked()
+        {
+            *clicked = Some(hx);
+        }
         let pv = crate::pdf_view::CMD_PDF_VIEWER;
         if ui
             .button(check(self.command_checked(pv), "PDF Viewer"))
@@ -2512,6 +2550,7 @@ impl App {
             crate::live_markdown::CMD_LIVE_MARKDOWN => crate::live_markdown::checked(self),
             id if crate::compare::handles(id) => crate::compare::checked(self, id),
             id if crate::image_view::handles(id) => crate::image_view::checked(self, id),
+            id if crate::hex_view::handles(id) => crate::hex_view::checked(self, id),
             id if crate::canvas::handles(id) => crate::canvas::checked(self, id),
             id if crate::pdf_view::handles(id) => crate::pdf_view::checked(self, id),
             id if crate::formatters::handles(id) => crate::formatters::checked(self, id),
@@ -3270,6 +3309,8 @@ impl eframe::App for App {
     fn on_exit(&mut self, _gl: Option<&eframe::glow::Context>) {
         // Notepad++ plugins save their settings
         crate::npp::shutdown(self);
+        // Preferences > MISC. > Auto-updater: "Enable on NotepadEX exit"
+        crate::update::on_exit(self);
     }
 }
 
@@ -3379,6 +3420,7 @@ impl App {
             let viewer = !self.tabs.is_empty()
                 && (crate::pdf_view::active(self)
                     || crate::canvas::active(self)
+                    || crate::hex_view::active(self)
                     || crate::image_view::shows(
                         self,
                         crate::views::document_index(self, self.active.min(self.tabs.len() - 1)),
@@ -3828,8 +3870,13 @@ impl App {
             crate::compare::show(self, ui, index);
             return;
         }
-        // a picture: the image viewer
         let shown_doc = crate::views::document_index(self, index);
+        // Plugins > HEX-Editor > View in HEX: the bytes
+        if crate::hex_view::shows(self, shown_doc) {
+            crate::hex_view::show(self, ui, shown_doc);
+            return;
+        }
+        // a picture: the image viewer
         if crate::image_view::shows(self, shown_doc) {
             crate::image_view::show(self, ui, shown_doc);
             return;
@@ -4036,6 +4083,8 @@ impl App {
         crate::breadcrumbs::frame(self);
         crate::compare::frame(self);
         crate::image_view::frame(self);
+        crate::hex_view::frame(self);
+        crate::hex_view::windows(self, &ctx);
         crate::canvas::frame(self);
         crate::pdf_view::frame(self);
         crate::tasks::frame(self, &ctx);
@@ -4050,6 +4099,7 @@ impl App {
         crate::local_history::show(self, &ctx);
         crate::wiki::frame(self, &ctx);
         crate::live_images::frame(self, &ctx);
+        crate::ocr::frame(self, &ctx);
         crate::encryption::show(self, &ctx);
         #[cfg(not(target_arch = "wasm32"))]
         crate::python_env::frame(self, &ctx);

@@ -449,6 +449,11 @@ pub fn run(server: &Server, remote: &str) -> Result<String, String> {
 
 /// [`run`] with `input` on the command's standard input.
 pub fn run_input(server: &Server, remote: &str, input: Option<&[u8]>) -> Result<String, String> {
+    run_bytes(server, remote, input).map(|out| String::from_utf8_lossy(&out).into_owned())
+}
+
+/// [`run_input`], its output as it came (an archive, a file).
+pub fn run_bytes(server: &Server, remote: &str, input: Option<&[u8]>) -> Result<Vec<u8>, String> {
     use std::process::Stdio;
     let mut cmd = command(server, remote);
     cmd.stdin(if input.is_some() {
@@ -477,7 +482,7 @@ pub fn run_input(server: &Server, remote: &str, input: Option<&[u8]>) -> Result<
     }
     let out = child.wait_with_output().map_err(|e| format!("ssh: {e}"))?;
     if out.status.success() {
-        Ok(String::from_utf8_lossy(&out.stdout).into_owned())
+        Ok(out.stdout)
     } else {
         let err: Vec<String> = String::from_utf8_lossy(&out.stderr)
             .lines()

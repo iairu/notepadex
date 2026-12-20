@@ -175,7 +175,10 @@ pub fn run(app: &mut App, ctx: &egui::Context, id: i32) -> bool {
                     tab.doc.select(a, b);
                     tab.view.reveal_caret = true;
                 }
-                None => app.notify(ctx, format!("Find: Can't find the text \"{needle}\"")),
+                None => {
+                    app.notify(ctx, format!("Find: Can't find the text \"{needle}\""));
+                    crate::prefs::beep(app);
+                }
             }
         }
 
@@ -208,6 +211,8 @@ pub fn run(app: &mut App, ctx: &egui::Context, id: i32) -> bool {
                 let pos = tab.doc.line_start(l);
                 tab.doc.set_caret(pos, false);
                 tab.view.reveal_caret = true;
+            } else {
+                crate::prefs::beep(app);
             }
         }
         IDM_SEARCH_CLEAR_CHANGE_HISTORY => app.doc().clear_change_history(),

@@ -22,6 +22,8 @@ egui = "0.38"
 serde_json = "1"
 roxmltree = "0.20"
 fancy-regex = "0.21"
+# Find: the [[=e=]] equivalence classes of Boost regular expressions.
+unicode-normalization = "0.1"
 base64 = "0.22"
 miniz_oxide = "0.8"
 md-5 = "0.11"
@@ -74,7 +76,13 @@ nex-ext-host = { path = "../nex-ext-host" }
 # Every built-in grammar, and the grammars of zedex extensions (WebAssembly).
 nex-syntax = { path = "../nex-syntax", features = ["full", "wasm-grammars"] }
 rfd = "0.18"
-arboard = { version = "3", default-features = false }
+# "image-data": Edit > Paste Special > Paste Text from Picture (OCR).
+arboard = { version = "3", default-features = false, features = ["image-data"] }
+# Copy Text from Picture (OCR) in the image viewer and of pasted
+# screenshots: ocrs, a pure-Rust OCR engine on rten (its models are
+# downloaded on first use).
+ocrs = { version = "0.14", default-features = false, features = ["onnx"] }
+rten = { version = "0.28", default-features = false, features = ["onnx_format"] }
 getrandom = "0.3"
 ureq = { version = "2.12", features = ["native-certs"] }
 # The Agent Panel's Claude models: the official Anthropic SDK.
@@ -85,6 +93,9 @@ zip = { version = "9.0.5", default-features = false, features = ["deflate"] }
 # The icon in the system tray (Preferences > MISC., -systemtray). On Linux
 # a StatusNotifierItem over D-Bus (ksni), so no GTK is needed.
 tray-icon = { version = "0.28", default-features = false, features = ["ksni"] }
+# Moving and copying files to and from remote folders (SSH), and Find in
+# Files there: the files travel in tar archives.
+tar = "0.4"
 # Opens links in the default browser (ShellExecute on Windows).
 webbrowser = "1"
 # Icon themes of extensions: their SVG icons.
@@ -113,6 +124,7 @@ windows-sys = { version = "0.61", features = [
     "Win32_Security_Credentials",
     "Win32_Storage_Xps",
     "Win32_System_DataExchange",
+    "Win32_System_Diagnostics_Debug",
     "Win32_System_Memory",
     "Win32_System_LibraryLoader",
     "Win32_System_Threading",

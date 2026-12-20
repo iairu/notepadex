@@ -338,13 +338,415 @@ pub fn apply(
     Some(result.map_err(|e| format!("{server}: {e}")))
 }
 
-/// Whether an operation on `paths` must be refused because it mixes or
-/// copies remote files (moving and copying are not done over SSH yet).
-pub fn refuses(paths: &[&Path]) -> Option<&'static str> {
-    paths
-        .iter()
-        .any(|p| nex_core::ssh::locate(p).is_some())
-        .then_some("Moving and copying files is not available in remote folders yet: use the terminal of the folder.")
+// ----- moving and copying -----------------------------------------------------------
+
+/// Drag and drop, and Cut/Copy then Paste, when a remote folder is on
+/// either side: the file or folder `from` moved (copied, with `copy`) into
+/// `to_dir`. `beside`: a copy in its own folder, named "name copy.ext".
+/// Where it went (`None`: it is there already), or `None` when no remote
+/// folder is involved.
+///
+/// * On one server: `mv` or `cp -R -p` there.
+/// * Between this computer and a server, or two servers: a tar archive,
+///   made on one side and unpacked on the other (`tar` on the server), then
+///   the original removed for a move.
+pub fn transfer(
+    from: &Path,
+    to_dir: &Path,
+    copy: bool,
+    beside: bool,
+) -> Option<Result<Option<PathBuf>, String>> {
+    let src = nex_core::ssh::locate(from);
+    let dst = nex_core::ssh::locate(to_dir);
+    if src.is_none() && dst.is_none() {
+        return None;
+    }
+    #[cfg(target_arch = "wasm32")]
+    {
+        let _ = (copy, beside);
+        Some(Err("Remote folders need the desktop app.".into()))
+    }
+    #[cfg(not(target_arch = "wasm32"))]
+    Some(transfer_native(from, to_dir, src, dst, copy, beside))
+}
+
+/// The last name of a remote path.
+fn base_name(path: &str) -> String {
+    path.trim_end_matches('/')
+        .rsplit('/')
+        .next()
+        .unwrap_or_default()
+        .to_string()
+}
+
+/// Where a file or folder of a remote folder, or of this computer, is,
+/// as the messages say it.
+pub fn shown(p: &Path) -> String {
+    match nex_core::ssh::locate(p) {
+        Some((server, path)) => server.url(&path),
+        None => p.display().to_string(),
+    }
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+fn transfer_native(
+    from: &Path,
+    to_dir: &Path,
+    src: Option<(Server, String)>,
+    dst: Option<(Server, String)>,
+    copy: bool,
+    beside: bool,
+) -> Result<Option<PathBuf>, String> {
+    use crate::sftp::proto::{join, parent};
+    use nex_core::ssh::{local_of, quote, run, run_bytes, run_input};
+    let name = match &src {
+        Some((_, path)) => base_name(path),
+        None => from
+            .file_name()
+            .map(|n| n.to_string_lossy().into_owned())
+            .unwrap_or_default(),
+    };
+    if name.is_empty() {
+        return Err(format!("\"{}\" cannot be moved.", shown(from)));
+    }
+    if !copy {
+        if let Some((_, path)) = &src {
+            if nex_core::ssh::root_of(from).as_deref() == Some(from) || path == "/" {
+                return Err("A remote workspace folder is not moved: use Remove Folder from Workspace, and open the folder where it is now.".into());
+            }
+        }
+    }
+    if to_dir.starts_with(from) {
+        return Err(format!("\"{name}\" cannot be moved into itself."));
+    }
+    // the name it gets there
+    let new_name = if beside {
+        let candidates: Vec<String> = (1..=100)
+            .map(|n| crate::explorer::copy_candidate(&name, n))
+            .collect();
+        match &dst {
+            Some((server, dir)) => {
+                let list: Vec<String> = candidates.iter().map(|c| quote(c)).collect();
+                run(
+                    server,
+                    &nex_core::ssh::in_dir(
+                        dir,
+                        &format!(
+                            "for n in {}; do [ -e \"$n\" ] || [ -L \"$n\" ] || {{ printf %s \"$n\"; exit 0; }}; done; echo 'No free name for the copy' >&2; exit 1",
+                            list.join(" ")
+                        ),
+                    ),
+                )
+                .map_err(|e| format!("{server}: {e}"))?
+            }
+            None => candidates
+                .into_iter()
+                .find(|c| to_dir.join(c).symlink_metadata().is_err())
+                .ok_or("No free name for the copy")?,
+        }
+    } else {
+        name.clone()
+    };
+    let to = match &dst {
+        Some((server, dir)) => local_of(server, &join(dir, &new_name)),
+        None => to_dir.join(&new_name),
+    };
+    if to == from && !copy {
+        return Ok(None);
+    }
+    let exists_error = || format!("\"{new_name}\" already exists in {}.", shown(to_dir));
+    let fail_if_there = |target: &str| {
+        format!(
+            "if [ -e {0} ] || [ -L {0} ]; then echo {1} >&2; exit 1; fi",
+            quote(target),
+            quote(&exists_error())
+        )
+    };
+    match (&src, &dst) {
+        // on one server
+        (Some((s1, from_path)), Some((s2, dir))) if s1 == s2 => {
+            let target = join(dir, &new_name);
+            let verb = if copy { "cp -R -p" } else { "mv" };
+            run(
+                s1,
+                &format!(
+                    "{}; {verb} -- {} {}",
+                    fail_if_there(&target),
+                    quote(from_path),
+                    quote(&target)
+                ),
+            )
+            .map_err(|e| format!("{s1}: {e}"))?;
+            if !copy {
+                // the copy here follows, so an open tab keeps its file
+                if from.symlink_metadata().is_ok() {
+                    if let Some(p) = to.parent() {
+                        let _ = std::fs::create_dir_all(p);
+                    }
+                    let _ = std::fs::rename(from, &to);
+                }
+            }
+            return Ok(Some(to));
+        }
+        _ => {}
+    }
+    // the archive of `from`, named `new_name`
+    let archive = match &src {
+        Some((server, path)) => {
+            if new_name != name {
+                return Err("A copy with another name is made only in the same folder.".into());
+            }
+            need_tar(server)?;
+            run_bytes(
+                server,
+                &format!(
+                    "cd -- {} && tar -cf - -- {}",
+                    quote(&parent(path)),
+                    quote(&name)
+                ),
+                None,
+            )
+            .map_err(|e| format!("{server}: {e}"))?
+        }
+        None => pack(from, &new_name).map_err(|e| format!("{}: {e}", from.display()))?,
+    };
+    // unpacked there
+    match &dst {
+        Some((server, dir)) => {
+            need_tar(server)?;
+            run_input(
+                server,
+                &format!(
+                    "cd -- {} && {} && tar -xf -",
+                    quote(dir),
+                    fail_if_there(&new_name)
+                ),
+                Some(&archive),
+            )
+            .map_err(|e| format!("{server}: {e}"))?;
+        }
+        None => {
+            if to.symlink_metadata().is_ok() {
+                return Err(exists_error());
+            }
+            let mut a = tar::Archive::new(&archive[..]);
+            a.set_overwrite(false);
+            a.unpack(to_dir)
+                .map_err(|e| format!("{}: {e}", to_dir.display()))?;
+        }
+    }
+    // a move: the original goes
+    if !copy {
+        match &src {
+            Some((server, path)) => {
+                run(server, &format!("rm -rf -- {}", quote(path)))
+                    .map_err(|e| format!("{server}: {e}"))?;
+                let _ = remove_local(from);
+            }
+            None => remove_local(from).map_err(|e| format!("{}: {e}", from.display()))?,
+        }
+    }
+    Ok(Some(to))
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+fn need_tar(server: &Server) -> Result<(), String> {
+    nex_core::ssh::which(server, "tar")
+        .map(|_| ())
+        .ok_or_else(|| format!("{server}: moving files to or from a server needs tar there."))
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+fn remove_local(p: &Path) -> std::io::Result<()> {
+    if std::fs::symlink_metadata(p)?.is_dir() {
+        std::fs::remove_dir_all(p)
+    } else {
+        std::fs::remove_file(p)
+    }
+}
+
+/// A tar archive of the file or folder `from`, named `name` in it (links
+/// kept as links).
+#[cfg(not(target_arch = "wasm32"))]
+fn pack(from: &Path, name: &str) -> std::io::Result<Vec<u8>> {
+    let mut b = tar::Builder::new(Vec::new());
+    b.follow_symlinks(false);
+    let meta = std::fs::symlink_metadata(from)?;
+    if meta.is_dir() {
+        b.append_dir_all(name, from)?;
+    } else {
+        b.append_path_with_name(from, name)?;
+    }
+    b.into_inner()
+}
+
+// ----- Find in Files ----------------------------------------------------------------
+
+/// Find in Files in a remote folder: what the Find dialog asks.
+#[cfg(not(target_arch = "wasm32"))]
+pub struct Tree {
+    pub server: Server,
+    /// The folder on the server.
+    pub path: String,
+    /// Its stand-in here.
+    pub dir: PathBuf,
+    pub filters: String,
+    pub recursive: bool,
+    pub hidden: bool,
+}
+
+/// Files larger than this are not searched (as on this computer).
+#[cfg(not(target_arch = "wasm32"))]
+const MAX_SEARCHED: u64 = 100 * 1024 * 1024;
+
+#[cfg(not(target_arch = "wasm32"))]
+impl Tree {
+    /// The files searched (their stand-ins), and the text of those that
+    /// may hold a match: listed on the server with `find`, narrowed with
+    /// `grep` when the search is plain text, and fetched in one tar
+    /// archive. The search itself runs here, so every option of the Find
+    /// dialog works as in a local folder.
+    pub fn fetch(
+        &self,
+        q: &crate::find::Query,
+    ) -> Result<(Vec<PathBuf>, HashMap<PathBuf, String>), String> {
+        let rels = self.list()?;
+        let files: Vec<PathBuf> = rels.iter().map(|r| self.local(r)).collect();
+        let mut texts = HashMap::new();
+        if rels.is_empty() {
+            return Ok((files, texts));
+        }
+        need_tar(&self.server)?;
+        let input = rels.iter().map(|r| format!("./{r}\n")).collect::<String>();
+        let archive = nex_core::ssh::run_bytes(
+            &self.server,
+            &fetch_script(&self.path, q),
+            Some(input.as_bytes()),
+        )
+        .map_err(|e| format!("{}: {e}", self.server))?;
+        let mut a = tar::Archive::new(&archive[..]);
+        let entries = a.entries().map_err(|e| e.to_string())?;
+        for entry in entries {
+            use std::io::Read;
+            let Ok(mut entry) = entry else { break };
+            if !entry.header().entry_type().is_file() {
+                continue;
+            }
+            let Some(rel) = entry.path().ok().and_then(|p| rel_of(&p)) else {
+                continue;
+            };
+            let mut bytes = Vec::new();
+            if entry.read_to_end(&mut bytes).is_err() {
+                break;
+            }
+            if let Some(text) = crate::find_ops::text_of(&bytes) {
+                texts.insert(self.local(&rel), text);
+            }
+        }
+        Ok((files, texts))
+    }
+
+    /// The files under the folder that the filters keep: paths from it,
+    /// `/` between names, sorted.
+    fn list(&self) -> Result<Vec<String>, String> {
+        let depth = if self.recursive { "" } else { " -maxdepth 1" };
+        let prune = if self.hidden {
+            ""
+        } else {
+            " \\( -type d -name '.*' -prune \\) -o"
+        };
+        let out = nex_core::ssh::run(
+            &self.server,
+            &format!(
+                "cd -- {} && find . -mindepth 1{depth}{prune} -type f -size -{}c -print",
+                nex_core::ssh::quote(&self.path),
+                MAX_SEARCHED + 1
+            ),
+        )
+        .map_err(|e| format!("{}: {e}", self.server))?;
+        Ok(keep(
+            out.lines(),
+            &crate::find_ops::Filters::parse(&self.filters),
+            self.recursive,
+            self.hidden,
+        ))
+    }
+
+    /// The stand-in of a file of the folder.
+    fn local(&self, rel: &str) -> PathBuf {
+        let mut p = self.dir.clone();
+        for seg in rel.split('/') {
+            p.push(nex_core::ssh::encode_segment(seg));
+        }
+        p
+    }
+}
+
+/// Of the paths `find` printed (`./a/b.txt`), those Find in Files
+/// searches, as `a/b.txt`, sorted.
+#[cfg(not(target_arch = "wasm32"))]
+fn keep<'a>(
+    lines: impl Iterator<Item = &'a str>,
+    filters: &crate::find_ops::Filters,
+    recursive: bool,
+    hidden: bool,
+) -> Vec<String> {
+    let mut out: Vec<String> = lines
+        .filter_map(|l| l.strip_prefix("./"))
+        .filter(|rel| {
+            let parts: Vec<&str> = rel.split('/').collect();
+            let (file, dirs) = parts.split_last().unwrap_or((&"", &[]));
+            !file.is_empty()
+                && (recursive || dirs.is_empty())
+                && dirs.iter().all(|d| filters.folder(d, hidden))
+                && filters.file(file)
+        })
+        .map(str::to_string)
+        .collect();
+    out.sort();
+    out
+}
+
+/// `a/b.txt` of a path in an archive (`./a/b.txt`).
+#[cfg(not(target_arch = "wasm32"))]
+fn rel_of(p: &Path) -> Option<String> {
+    let mut parts = Vec::new();
+    for c in p.components() {
+        match c {
+            std::path::Component::CurDir => {}
+            std::path::Component::Normal(n) => parts.push(n.to_str()?.to_string()),
+            _ => return None,
+        }
+    }
+    (!parts.is_empty()).then(|| parts.join("/"))
+}
+
+/// The command that sends the files named on its input, in a tar
+/// archive: for a plain search only those `grep` finds the text in
+/// (a file of another encoding may hold other letters where `grep` does
+/// not see them, so only text all in ASCII is narrowed).
+#[cfg(not(target_arch = "wasm32"))]
+fn fetch_script(dir: &str, q: &crate::find::Query) -> String {
+    use crate::find::Mode;
+    use nex_core::ssh::quote;
+    let needle = match q.mode {
+        Mode::Regex => None,
+        Mode::Normal => Some(q.text.clone()),
+        Mode::Extended => Some(crate::find::expand_escapes(&q.text)),
+    }
+    .filter(|n| !n.is_empty() && !n.contains(['\n', '\r', '\0']) && n.is_ascii());
+    let names = match needle {
+        Some(n) => format!(
+            "tr '\\n' '\\000' | xargs -0 grep -l -F {}-e {} -- 2>/dev/null | ",
+            if q.match_case { "" } else { "-i " },
+            quote(&n)
+        ),
+        None => String::new(),
+    };
+    format!(
+        "cd -- {} || exit 1; {names}tar -cf - -T - 2>/dev/null; true",
+        quote(dir)
+    )
 }
 
 #[cfg(test)]
@@ -361,6 +763,59 @@ mod tests {
             Some("/ [me@host:2222]")
         );
         assert!(root_label(Path::new("/home/me/src")).is_none());
+    }
+
+    #[test]
+    fn keeps_what_find_in_files_searches() {
+        let lines = [
+            "./a.rs",
+            "./b.txt",
+            "./src/c.rs",
+            "./target/d.rs",
+            "./.git/e.rs",
+            "./src/.hid/f.rs",
+        ];
+        let f = crate::find_ops::Filters::parse("*.rs !\\target");
+        assert_eq!(
+            keep(lines.into_iter(), &f, true, false),
+            ["a.rs", "src/c.rs"]
+        );
+        assert_eq!(
+            keep(lines.into_iter(), &f, true, true),
+            [".git/e.rs", "a.rs", "src/.hid/f.rs", "src/c.rs"]
+        );
+        assert_eq!(keep(lines.into_iter(), &f, false, true), ["a.rs"]);
+        assert_eq!(rel_of(Path::new("./a/b c")).as_deref(), Some("a/b c"));
+        assert!(rel_of(Path::new("../x")).is_none());
+    }
+
+    #[test]
+    fn narrows_plain_searches_on_the_server() {
+        use crate::find::{Mode, Query};
+        let plain = fetch_script("/srv", &Query::plain("it's", false, false));
+        assert!(plain.contains("grep -l -F -i -e 'it'\\''s' --"), "{plain}");
+        let cased = fetch_script("/srv", &Query::plain("x", true, false));
+        assert!(cased.contains("grep -l -F -e x --"), "{cased}");
+        for q in [
+            Query {
+                text: "a.*b".into(),
+                mode: Mode::Regex,
+                ..Default::default()
+            },
+            Query::plain("caf\u{e9}", true, false),
+            Query {
+                text: "a\\nb".into(),
+                mode: Mode::Extended,
+                ..Default::default()
+            },
+        ] {
+            assert!(!fetch_script("/srv", &q).contains("grep"), "{q:?}");
+        }
+    }
+
+    #[test]
+    fn local_moves_are_not_taken() {
+        assert!(transfer(Path::new("/tmp/a"), Path::new("/tmp/b"), false, false).is_none());
     }
 
     #[test]
@@ -478,8 +933,125 @@ mod tests {
         assert_eq!(rels, ["Cargo.toml", "src/main.rs"]);
         assert_eq!(files[1].path, root.join("src").join("main.rs"));
 
+        // Find in Files: every file listed, the text of those that hold it
+        nex_core::ssh::run(
+            &server,
+            &nex_core::ssh::in_dir(
+                &dir,
+                "mkdir -p .cache 'odd dir' && echo 'fn main() {}' > .cache/x.rs && printf 'x\\nFN MAIN\\n' > 'odd dir/a b.rs' && echo none > src/deep/z.rs",
+            ),
+        )
+        .unwrap();
+        let tree = Tree {
+            server: server.clone(),
+            path: dir.clone(),
+            dir: root.clone(),
+            filters: "*.rs".into(),
+            recursive: true,
+            hidden: false,
+        };
+        for mode in [crate::find::Mode::Normal, crate::find::Mode::Regex] {
+            let q = crate::find::Query {
+                text: if mode == crate::find::Mode::Regex {
+                    r"fn\s+main".into()
+                } else {
+                    "fn main".into()
+                },
+                mode,
+                ..Default::default()
+            };
+            let (files, texts) = tree.fetch(&q).unwrap();
+            let odd = tree.local("odd dir/a b.rs");
+            assert_eq!(
+                files,
+                [
+                    odd.clone(),
+                    root.join("src/deep/z.rs"),
+                    root.join("src/main.rs")
+                ]
+            );
+            assert!(texts[&odd].contains("FN MAIN"));
+            assert!(texts.contains_key(&root.join("src/main.rs")));
+            // plain text narrowed on the server; a pattern fetches all
+            assert_eq!(
+                texts.contains_key(&root.join("src/deep/z.rs")),
+                mode == crate::find::Mode::Regex
+            );
+        }
+
+        // moving and copying: on the server, to and from this computer
+        let here = std::env::temp_dir().join(format!("nex-remote-here-{}", std::process::id()));
+        std::fs::create_dir_all(here.join("up/inner")).unwrap();
+        std::fs::write(here.join("up/inner/f.txt"), "local").unwrap();
+        assert_eq!(
+            transfer(&here.join("up"), &root.join("src"), false, false)
+                .unwrap()
+                .unwrap(),
+            Some(root.join("src").join("up"))
+        );
+        assert!(!here.join("up").exists(), "moved, not copied");
+        assert!(
+            transfer(&root.join("src/main.rs"), &root.join("src"), true, true)
+                .unwrap()
+                .unwrap()
+                .is_some()
+        );
+        transfer(&root.join("Cargo.toml"), &root.join("src"), false, false)
+            .unwrap()
+            .unwrap();
+        assert!(transfer(
+            &root.join("src/main.rs"),
+            &root.join("src/up"),
+            false,
+            false
+        )
+        .unwrap()
+        .is_ok());
+        assert!(transfer(
+            &root.join("src/up/main.rs"),
+            &root.join("src/up"),
+            false,
+            false
+        )
+        .unwrap()
+        .unwrap()
+        .is_none());
+        assert!(
+            transfer(&root.join("src"), &root.join("src/up"), false, false)
+                .unwrap()
+                .is_err()
+        );
+        // back to this computer, as a copy
+        transfer(&root.join("src/up"), &here, true, false)
+            .unwrap()
+            .unwrap();
+        assert_eq!(
+            std::fs::read_to_string(here.join("up/inner/f.txt")).unwrap(),
+            "local"
+        );
+        assert!(here.join("up/main.rs").is_file());
+        assert!(transfer(&root.join("src/up"), &here, true, false)
+            .unwrap()
+            .is_err());
+        let ls = nex_core::ssh::run(
+            &server,
+            &nex_core::ssh::in_dir(&dir, "find src -type f | sort"),
+        )
+        .unwrap();
+        assert_eq!(
+            ls.lines().collect::<Vec<_>>(),
+            [
+                "src/Cargo.toml",
+                "src/deep/z.rs",
+                "src/main copy.rs",
+                "src/up/inner/f.txt",
+                "src/up/main.rs"
+            ]
+        );
+
         let _ = nex_core::ssh::run(&server, &format!("rm -rf {}", nex_core::ssh::quote(&dir)));
         let _ = std::fs::remove_dir_all(&cache);
+        let _ = std::fs::remove_dir_all(&here);
         nex_core::ssh::set_roots(Vec::new());
     }
 }

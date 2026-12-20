@@ -4,7 +4,9 @@
 /// Encodings a document can be loaded from / saved to.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Encoding {
-    /// 8-bit, Windows-1252 ("ANSI").
+    /// 8-bit, in the system's ANSI code page ([`ansi_code_page`]):
+    /// Windows-1252 on a Western European system, Windows-1251 on a
+    /// Russian one, Shift-JIS on a Japanese one...
     Ansi,
     /// UTF-8 without byte order mark.
     Utf8,
@@ -247,6 +249,135 @@ pub fn set_detect_encoding(on: bool) {
     DETECT_ENCODING.store(on, std::sync::atomic::Ordering::Relaxed);
 }
 
+/// The ANSI code page, or 0 while it is not yet known.
+static ANSI_CODE_PAGE: std::sync::atomic::AtomicU16 = std::sync::atomic::AtomicU16::new(0);
+
+/// The system's ANSI code page, which [`Encoding::Ansi`] reads and writes:
+/// as Notepad++ takes it from `GetACP()` on Windows. Elsewhere it is the
+/// code page Windows has for the language of the locale (`LC_ALL`,
+/// `LC_CTYPE`, `LANG`), or the character set the locale names; the web
+/// app sets it from the browser's language with [`set_system_locale`].
+/// Windows-1252 when the system uses UTF-8 or a code page NotepadEX cannot
+/// read.
+pub fn ansi_code_page() -> u16 {
+    use std::sync::atomic::Ordering::Relaxed;
+    match ANSI_CODE_PAGE.load(Relaxed) {
+        0 => {
+            let cp = supported_ansi(system_code_page());
+            ANSI_CODE_PAGE.store(cp, Relaxed);
+            cp
+        }
+        cp => cp,
+    }
+}
+
+/// Sets the ANSI code page from a locale name (`ru-RU`, `cs_CZ.UTF-8`...),
+/// for systems that have no `GetACP()`: the browser's language in the web
+/// app.
+pub fn set_system_locale(locale: &str) {
+    ANSI_CODE_PAGE.store(
+        supported_ansi(code_page_for_locale(locale)),
+        std::sync::atomic::Ordering::Relaxed,
+    );
+}
+
+/// `cp` as NotepadEX's code page for its character set (28591 is read as
+/// Windows-1252, as Windows does), or 1252 for UTF-8 and code pages that
+/// have no decoder.
+fn supported_ansi(cp: u16) -> u16 {
+    codec(cp).and_then(code_page_of).unwrap_or(1252)
+}
+
+#[cfg(windows)]
+fn system_code_page() -> u16 {
+    #[link(name = "kernel32")]
+    extern "system" {
+        fn GetACP() -> u32;
+    }
+    // SAFETY: GetACP takes nothing and only returns a number
+    u16::try_from(unsafe { GetACP() }).unwrap_or(1252)
+}
+
+#[cfg(all(not(windows), not(target_arch = "wasm32")))]
+fn system_code_page() -> u16 {
+    ["LC_ALL", "LC_CTYPE", "LANG"]
+        .iter()
+        .filter_map(|v| std::env::var(v).ok())
+        .find(|v| !v.is_empty())
+        .map_or(1252, |l| code_page_for_locale(&l))
+}
+
+#[cfg(target_arch = "wasm32")]
+fn system_code_page() -> u16 {
+    1252
+}
+
+/// The ANSI code page for a locale: the character set it names (`.CP1251`,
+/// `.KOI8-R`, `.ISO-8859-2`...), or for UTF-8 and locales that name none,
+/// the code page Windows uses for its language. 1252 for Western European
+/// languages, `C` and `POSIX`.
+pub fn code_page_for_locale(locale: &str) -> u16 {
+    let lower = locale.to_ascii_lowercase();
+    if let Some((_, rest)) = lower.split_once('.') {
+        let charset: String = rest
+            .split('@')
+            .next()
+            .unwrap_or("")
+            .chars()
+            .filter(|c| c.is_ascii_alphanumeric())
+            .collect();
+        let named = match charset.as_str() {
+            "koi8r" => Some(20866),
+            "koi8u" => Some(21866),
+            "eucjp" | "ujis" => Some(51932),
+            "sjis" | "shiftjis" | "pck" => Some(932),
+            "gbk" | "gb2312" | "gb18030" | "euccn" => Some(936),
+            "big5" | "big5hkscs" | "euctw" => Some(950),
+            "euckr" => Some(949),
+            "tis620" => Some(874),
+            "iso885915" => Some(28605),
+            c => c
+                .strip_prefix("iso8859")
+                .and_then(|n| n.parse::<u16>().ok())
+                .filter(|n| (1..=13).contains(n))
+                .map(|n| 28590 + n)
+                .or_else(|| {
+                    c.trim_start_matches("microsoft")
+                        .trim_start_matches("windows")
+                        .trim_start_matches("cp")
+                        .parse::<u16>()
+                        .ok()
+                        .filter(|n| codec(*n).is_some())
+                }),
+        };
+        if let Some(cp) = named {
+            return cp;
+        }
+    }
+    let mut tags = lower.split(['_', '-', '.', '@']);
+    let lang = tags.next().unwrap_or("");
+    let tags: Vec<&str> = tags.collect();
+    let latin = tags.iter().any(|t| *t == "latn" || *t == "latin");
+    match lang {
+        "ja" => 932,
+        "ko" => 949,
+        "zh" if tags.iter().any(|t| ["hant", "tw", "hk", "mo"].contains(t)) => 950,
+        "zh" => 936,
+        "th" => 874,
+        "vi" => 1258,
+        "sr" if latin => 1250,
+        "ru" | "uk" | "be" | "bg" | "mk" | "sr" | "kk" | "ky" | "tt" | "ba" | "mn" | "tg"
+        | "sah" => 1251,
+        "cs" | "sk" | "pl" | "hu" | "ro" | "hr" | "sl" | "sq" | "bs" | "hsb" | "dsb" => 1250,
+        "el" => 1253,
+        "tr" | "az" | "uz" => 1254,
+        "he" | "iw" | "yi" => 1255,
+        "ar" | "fa" | "ur" | "ps" | "ug" | "ckb" | "sd" => 1256,
+        "et" | "lv" | "lt" => 1257,
+        _ => 1252,
+    }
+}
+
 /// UTF-16 without a byte order mark: most characters of the first part
 /// have a zero high byte, in the low (`Some(true)`, big-endian) or high
 /// (`Some(false)`, little-endian) position.
@@ -277,11 +408,13 @@ pub fn decode(bytes: &[u8]) -> (String, Encoding) {
     decode_detecting(
         bytes,
         DETECT_ENCODING.load(std::sync::atomic::Ordering::Relaxed),
+        ansi_code_page(),
     )
 }
 
-/// [`decode`], with "Autodetect character encoding" given as `detect`.
-fn decode_detecting(bytes: &[u8], detect: bool) -> (String, Encoding) {
+/// [`decode`], with "Autodetect character encoding" given as `detect` and
+/// the ANSI code page as `ansi`.
+fn decode_detecting(bytes: &[u8], detect: bool, ansi: u16) -> (String, Encoding) {
     if let Some(rest) = bytes.strip_prefix(&[0xEF, 0xBB, 0xBF]) {
         return (
             String::from_utf8_lossy(rest).into_owned(),
@@ -313,12 +446,11 @@ fn decode_detecting(bytes: &[u8], detect: bool) -> (String, Encoding) {
         Ok(s) => (s.to_owned(), Encoding::Utf8),
         Err(_) => {
             if detect {
-                if let Some(cp) = detect_charset(bytes) {
+                if let Some(cp) = detect_charset_for(bytes, ansi) {
                     return (decode_code_page(bytes, cp), Encoding::CodePage(cp));
                 }
             }
-            let (s, _) = encoding_rs::WINDOWS_1252.decode_without_bom_handling(bytes);
-            (s.into_owned(), Encoding::Ansi)
+            (decode_code_page(bytes, ansi), Encoding::Ansi)
         }
     }
 }
@@ -331,24 +463,121 @@ const DETECTED_ONLY: &[(u16, &str)] = &[(51932, "EUC-JP"), (50220, "ISO-2022-JP"
 /// confident guess, without slowing down the opening of very large files.
 const DETECT_SAMPLE: usize = 256 * 1024;
 
+/// A file with fewer non-ASCII bytes than this is short: a few words, where
+/// the detector alone often cannot tell one character set from another.
+const SHORT_SAMPLE: usize = 32;
+
 /// Guesses the legacy character set of `bytes`, which are not valid UTF-8,
 /// with chardetng (the detector Firefox uses). Returns the code page of
-/// the guess, or `None` when it is Windows-1252, the "ANSI" default.
+/// the guess, or `None` when it is the ANSI code page ([`Encoding::Ansi`]).
 pub fn detect_charset(bytes: &[u8]) -> Option<u16> {
+    detect_charset_for(bytes, ansi_code_page())
+}
+
+/// [`detect_charset`] with `ansi` as the ANSI code page.
+///
+/// A short file is ambiguous: "Да" in Windows-1251 is also "Äà" in
+/// Windows-1252. There the language of the system decides, as a web
+/// browser lets the site's country decide: the guess for that country
+/// wins when the text reads plausibly in it, and so does the ANSI code
+/// page when the detector only fell back to Windows-1252 or when the text
+/// reads the same in it.
+fn detect_charset_for(bytes: &[u8], ansi: u16) -> Option<u16> {
     let mut det = chardetng::EncodingDetector::new();
     let sample = &bytes[..bytes.len().min(DETECT_SAMPLE)];
     det.feed(sample, sample.len() == bytes.len());
     // UTF-8 is not allowed: the bytes failed to decode as UTF-8, and
     // reading them as such would lose the invalid bytes on save
-    let guess = det.guess(None, false);
-    code_page_of(guess)
+    let mut guess = det.guess(None, false);
+    if let (Some(tld), Some(ansi_enc)) = (country_of(ansi), codec(ansi)) {
+        let non_ascii = sample.iter().filter(|b| !b.is_ascii()).count();
+        if non_ascii < SHORT_SAMPLE {
+            let local = det.guess(Some(tld), false);
+            if local != guess && reads_plausibly(local, sample) {
+                guess = local;
+            }
+            if guess == encoding_rs::WINDOWS_1252 && reads_plausibly(ansi_enc, sample) {
+                guess = ansi_enc;
+            }
+            // ISO 8859-7 text that reads the same in Windows-1253 is ANSI
+            // on a Greek system
+            if guess != ansi_enc
+                && guess.decode_without_bom_handling(sample).0
+                    == ansi_enc.decode_without_bom_handling(sample).0
+            {
+                guess = ansi_enc;
+            }
+        }
+    }
+    let cp = code_page_of(guess)?;
+    (cp != ansi).then_some(cp)
 }
 
-/// The code page NotepadEX uses for an encoding_rs encoding that
-/// detection returns, or `None` for Windows-1252 and anything unknown.
+/// Whether `bytes` decode in `enc` without errors, private-use characters
+/// (what Shift-JIS makes of bytes that were never Japanese), C1 control
+/// characters or words that mix alphabets ("GrьЯe", Windows-1252's
+/// "Grüße" read as Windows-1251).
+fn reads_plausibly(enc: &'static encoding_rs::Encoding, bytes: &[u8]) -> bool {
+    let Some(text) = enc.decode_without_bom_handling_and_without_replacement(bytes) else {
+        return false;
+    };
+    if text
+        .chars()
+        .any(|c| ('\u{80}'..='\u{9F}').contains(&c) || ('\u{E000}'..='\u{F8FF}').contains(&c))
+    {
+        return false;
+    }
+    /// The alphabet of a letter: Latin, Greek, Cyrillic or another.
+    fn alphabet(c: char) -> u8 {
+        match c {
+            'A'..='Z' | 'a'..='z' | '\u{C0}'..='\u{24F}' => 1,
+            '\u{370}'..='\u{3FF}' => 2,
+            '\u{400}'..='\u{52F}' => 3,
+            _ => 0,
+        }
+    }
+    text.split(|c: char| !c.is_alphabetic()).all(|word| {
+        let mut seen = word.chars().map(alphabet).filter(|a| *a != 0);
+        match seen.next() {
+            Some(first) => seen.all(|a| a == first),
+            None => true,
+        }
+    })
+}
+
+/// The country whose web pages chardetng expects in the character sets of
+/// ANSI code page `cp`, as the top-level domain it takes; `None` for
+/// Western European and anything else.
+fn country_of(cp: u16) -> Option<&'static [u8]> {
+    Some(match cp {
+        1250 => b"cz",
+        28592 => b"pl",
+        1251 | 866 | 20866 | 21866 | 28595 | 10007 => b"ru",
+        1253 | 28597 => b"gr",
+        1254 => b"tr",
+        1255 | 28598 => b"il",
+        1256 | 28596 => b"sa",
+        1257 | 28594 | 28603 => b"lt",
+        1258 => b"vn",
+        874 => b"th",
+        932 | 51932 | 50220 => b"jp",
+        936 => b"cn",
+        949 => b"kr",
+        950 => b"tw",
+        _ => return None,
+    })
+}
+
+/// The code page NotepadEX uses for an encoding_rs encoding, or `None` for
+/// one it does not know.
 fn code_page_of(enc: &'static encoding_rs::Encoding) -> Option<u16> {
     use encoding_rs::*;
     let table: &[(&'static encoding_rs::Encoding, u16)] = &[
+        (WINDOWS_1252, 1252),
+        (ISO_8859_3, 28593),
+        (ISO_8859_10, 28600),
+        (ISO_8859_14, 28604),
+        (ISO_8859_15, 28605),
         (WINDOWS_1250, 1250),
         (WINDOWS_1251, 1251),
         (WINDOWS_1253, 1253),
@@ -390,10 +619,7 @@ pub fn decode_as(bytes: &[u8], charset: Encoding) -> (String, Encoding) {
         || bytes.starts_with(&[0xFE, 0xFF]);
     let text = match charset {
         _ if has_bom => decode(bytes).0,
-        Encoding::Ansi => encoding_rs::WINDOWS_1252
-            .decode_without_bom_handling(bytes)
-            .0
-            .into_owned(),
+        Encoding::Ansi => decode_code_page(bytes, ansi_code_page()),
         Encoding::Utf8 | Encoding::Utf8Bom => String::from_utf8_lossy(bytes).into_owned(),
         // UTF-16 without a byte order mark only when the bytes look like
         // it: a file still in UTF-8 is read as such, and saved as UTF-16
@@ -432,7 +658,7 @@ pub fn encode(text: &str, encoding: Encoding) -> Vec<u8> {
             out.extend(text.encode_utf16().flat_map(u16::to_be_bytes));
             out
         }
-        Encoding::Ansi => encode_with(encoding_rs::WINDOWS_1252, text),
+        Encoding::Ansi => encode_code_page(text, ansi_code_page()),
         Encoding::CodePage(cp) => encode_code_page(text, cp),
     }
 }
@@ -474,9 +700,17 @@ mod tests {
             let bytes = encode(text, enc);
             assert_eq!(decode(&bytes), (text.to_string(), enc), "{enc:?}");
         }
-        let bytes = encode(text, Encoding::Ansi);
+        // ANSI on a Western European system
+        let bytes = encode_code_page(text, 1252);
         assert_eq!(bytes, b"h\xe9llo w\xf6rld \x80\r\n");
-        assert_eq!(decode(&bytes), (text.to_string(), Encoding::Ansi));
+        assert_eq!(
+            decode_detecting(&bytes, true, 1252),
+            (text.to_string(), Encoding::Ansi)
+        );
+        assert_eq!(
+            encode(text, Encoding::Ansi),
+            encode_code_page(text, ansi_code_page())
+        );
         assert_eq!(encode("a\u{4e2d}b", Encoding::Ansi), b"a?b");
     }
 
@@ -529,7 +763,7 @@ mod detect_tests {
     fn detected(text: &str, enc: &'static encoding_rs::Encoding) -> Encoding {
         let (bytes, _, bad) = enc.encode(text);
         assert!(!bad, "{} cannot hold the sample", enc.name());
-        let (decoded, e) = decode(&bytes);
+        let (decoded, e) = decode_detecting(&bytes, true, 1252);
         assert_eq!(decoded, text, "{} sample read back wrong", enc.name());
         e
     }
@@ -574,6 +808,110 @@ mod detect_tests {
     fn detection_can_be_turned_off() {
         let (bytes, _, _) =
             encoding_rs::WINDOWS_1251.encode("Привет, как дела? Всё хорошо, спасибо.");
-        assert_eq!(decode_detecting(&bytes, false).1, Encoding::Ansi);
+        assert_eq!(decode_detecting(&bytes, false, 1252).1, Encoding::Ansi);
+        // without detection, ANSI is read in the system's code page
+        assert_eq!(
+            decode_detecting(&bytes, false, 1251),
+            (
+                "Привет, как дела? Всё хорошо, спасибо.".to_string(),
+                Encoding::Ansi
+            )
+        );
+    }
+
+    /// `text` in `enc`, opened on a system whose ANSI code page is `ansi`.
+    fn opened(text: &str, enc: &'static encoding_rs::Encoding, ansi: u16) -> Encoding {
+        let (bytes, _, bad) = enc.encode(text);
+        assert!(!bad, "{} cannot hold the sample", enc.name());
+        let (decoded, e) = decode_detecting(&bytes, true, ansi);
+        assert_eq!(decoded, text, "{text} in {} read back wrong", enc.name());
+        e
+    }
+
+    #[test]
+    fn ansi_is_the_system_code_page() {
+        use encoding_rs::{SHIFT_JIS, WINDOWS_1251, WINDOWS_1252};
+        let ru =
+            "Широкая электрификация южных губерний даст мощный толчок подъёму сельского хозяйства.";
+        // Russian text on a Russian system is ANSI, elsewhere Windows-1251
+        assert_eq!(opened(ru, WINDOWS_1251, 1251), Encoding::Ansi);
+        assert_eq!(opened(ru, WINDOWS_1251, 1252), Encoding::CodePage(1251));
+        // Western European text on a Russian system opens as Windows-1252,
+        // not as ANSI, which would turn its accents into Cyrillic
+        let fr =
+            "Voix ambiguë d'un cœur qui, au zéphyr, préfère les jattes de kiwis. Où est la gare?";
+        assert_eq!(opened(fr, WINDOWS_1252, 1251), Encoding::CodePage(1252));
+        assert_eq!(
+            opened("Grüße aus München", WINDOWS_1252, 1251),
+            Encoding::CodePage(1252)
+        );
+        // and Shift-JIS on a Japanese system is ANSI
+        let ja = "いろはにほへと ちりぬるを わかよたれそ つねならむ。日本語のテキストファイルです。今日は良い天気ですね。";
+        assert_eq!(opened(ja, SHIFT_JIS, 932), Encoding::Ansi);
+    }
+
+    #[test]
+    fn short_files_follow_the_system_language() {
+        use encoding_rs::{SHIFT_JIS, WINDOWS_1250, WINDOWS_1251, WINDOWS_1252, WINDOWS_1253};
+        // a word or two is ambiguous; the system's language decides
+        assert_eq!(opened("Да", WINDOWS_1251, 1251), Encoding::Ansi);
+        assert_eq!(opened("Dobrý den", WINDOWS_1250, 1250), Encoding::Ansi);
+        assert_eq!(opened("日本語", SHIFT_JIS, 932), Encoding::Ansi);
+        // but not where the text cannot be in the system's character set
+        assert_eq!(
+            opened("Grüße aus München", WINDOWS_1252, 932),
+            Encoding::CodePage(1252)
+        );
+        // unambiguous short text keeps its own character set
+        assert_eq!(
+            opened("Привет мир", WINDOWS_1251, 1250),
+            Encoding::CodePage(1251)
+        );
+        assert_eq!(
+            opened("Καλημέρα", WINDOWS_1253, 1252),
+            Encoding::CodePage(1253)
+        );
+        assert_eq!(opened("Καλημέρα", WINDOWS_1253, 1253), Encoding::Ansi);
+        assert_eq!(opened("café", WINDOWS_1252, 1252), Encoding::Ansi);
+    }
+
+    #[test]
+    fn locales_map_to_windows_code_pages() {
+        for (locale, cp) in [
+            ("en_US.UTF-8", 1252),
+            ("C", 1252),
+            ("POSIX", 1252),
+            ("de-DE", 1252),
+            ("ru_RU.UTF-8", 1251),
+            ("ru_RU.KOI8-R", 20866),
+            ("uk-UA", 1251),
+            ("cs_CZ.UTF-8", 1250),
+            ("pl_PL.ISO-8859-2", 28592),
+            ("sr_RS@latin", 1250),
+            ("sr-Latn-RS", 1250),
+            ("sr_RS", 1251),
+            ("el-GR", 1253),
+            ("tr_TR", 1254),
+            ("he-IL", 1255),
+            ("ar-EG", 1256),
+            ("lt_LT", 1257),
+            ("vi-VN", 1258),
+            ("th_TH", 874),
+            ("ja_JP.UTF-8", 932),
+            ("ja_JP.eucJP", 51932),
+            ("ko-KR", 949),
+            ("zh-CN", 936),
+            ("zh_TW.UTF-8", 950),
+            ("zh-Hant-HK", 950),
+            ("en_GB.CP1250", 1250),
+        ] {
+            assert_eq!(code_page_for_locale(locale), cp, "{locale}");
+        }
+        // what the system says, made into a code page NotepadEX reads
+        assert_eq!(supported_ansi(65001), 1252);
+        assert_eq!(supported_ansi(28591), 1252);
+        assert_eq!(supported_ansi(28599), 1254);
+        assert_eq!(supported_ansi(1251), 1251);
+        assert_eq!(supported_ansi(12345), 1252);
     }
 }
