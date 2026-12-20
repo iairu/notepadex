@@ -216,13 +216,13 @@ pub fn sync_page(d: &mut DialogState) {
         crate::prefs::grey(d, id, web);
     }
     let hint = if web {
-        "Part of the desktop app."
+        crate::native_lang::ui("Part of the desktop app.")
     } else {
-        client_setup(crate::prefs::choice(d, CLIENT), 0, "").1
+        crate::native_lang::ui(client_setup(crate::prefs::choice(d, CLIENT), 0, "").1)
     };
     d.set_text(CLIENT_HINT, hint);
     let status = match last() {
-        s if s.is_empty() => USAGE.to_string(),
+        s if s.is_empty() => crate::native_lang::ui(USAGE).into_owned(),
         s => s,
     };
     d.set_text(STATUS, status);
@@ -236,16 +236,18 @@ fn sync_states(app: &mut App) {
     }
     let mcp = crate::mcp::settings(app.dialogs.preference_page(crate::mcp::PAGE));
     let mcp_text = if cfg!(target_arch = "wasm32") {
-        "Claude (MCP server): part of the desktop app.".to_string()
+        crate::native_lang::ui("Claude (MCP server): part of the desktop app.").into_owned()
     } else if mcp.enabled {
-        format!("Claude (MCP server): on, at {}", crate::mcp::url(mcp.port))
+        crate::native_lang::ui("Claude (MCP server): on, at {}")
+            .replacen("{}", &crate::mcp::url(mcp.port), 1)
     } else {
-        "Claude (MCP server): off. Turn it on to connect assistants.".to_string()
+        crate::native_lang::ui("Claude (MCP server): off. Turn it on to connect assistants.")
+            .into_owned()
     };
     let dropbox = if app.cloud.linked() {
-        "Dropbox Sync: linked. The open documents sync to Apps/NotepadEX."
+        crate::native_lang::ui("Dropbox Sync: linked. The open documents sync to Apps/NotepadEX.")
     } else {
-        "Dropbox Sync: not linked."
+        crate::native_lang::ui("Dropbox Sync: not linked.")
     };
     let page = app.dialogs.preference_page_mut(PAGE);
     page.set_text(MCP_STATUS, mcp_text);

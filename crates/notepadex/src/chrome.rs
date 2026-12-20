@@ -152,10 +152,14 @@ impl App {
             }
             painter.galley(field.center() - galley.size() / 2.0, galley, colour);
         } else if !self.palette.open {
+            let tip = crate::native_lang::ui("Search documents and commands (Ctrl+Shift+P)");
             let resp = ui
                 .interact(field, Id::unique("titlebar-palette"), Sense::click())
-                .on_hover_text("Search documents and commands (Ctrl+Shift+P)");
-            crate::a11y::button(&resp, "Search documents and commands");
+                .on_hover_text(tip.as_ref());
+            crate::a11y::button(
+                &resp,
+                crate::native_lang::ui("Search documents and commands").as_ref(),
+            );
             let hot = resp.hovered();
             painter.rect_filled(field, 0.0, if hot { t.hot_bg } else { t.ctrl_bg });
             painter.rect_stroke(
@@ -342,7 +346,7 @@ impl App {
                 child.visuals_mut().selection.stroke = Stroke::new(1.0, t.text);
                 child.visuals_mut().text_cursor.stroke = Stroke::new(1.5, t.accent);
                 let edit_id = Id::unique("command-palette-input");
-                let placeholder = self.palette.placeholder();
+                let placeholder = crate::native_lang::ui(self.palette.placeholder());
                 let output = egui::TextEdit::singleline(&mut self.palette.query)
                     .id(edit_id)
                     .frame(egui::Frame::NONE)
