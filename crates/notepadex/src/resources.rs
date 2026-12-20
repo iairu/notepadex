@@ -79,6 +79,8 @@ const NOTEPADEX_IDS: &str = concat!(
     "#define IDC_KEYMAP_INFO_STATIC 27911\n",
     "#define IDC_KEYMAP_MAPPER_BUTTON 27912\n",
     "#define IDC_KEYMAP_STATUS_STATIC 27913\n",
+    "#define IDC_CHECK_HELIX_ENABLE 27914\n",
+    "#define IDC_CHECK_WHICHKEY 27915\n",
     // Preferences > MCP Server (see mcp/mod.rs)
     "#define IDD_PREFERENCE_SUB_MCP 27000\n",
     "#define IDC_MCP_GB_STATIC 27001\n",
@@ -168,20 +170,22 @@ IDD_PREFERENCE_SUB_KEYMAP DIALOGEX 115, 10, 460, 205
 STYLE DS_SETFONT | DS_FIXEDSYS | DS_CONTROL | WS_CHILD
 FONT 8, "MS Shell Dlg", 0, 0, 0x1
 BEGIN
-    GROUPBOX        "Vim Mode",IDC_VIM_GB_STATIC,74,2,297,90,BS_CENTER
-    CONTROL         "&Enable Vim mode (Normal, Insert, Visual and : commands)",IDC_CHECK_VIM_ENABLE,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,90,15,270,10
-    CONTROL         "Let Vim use &Ctrl keys (Ctrl+R, Ctrl+D, Ctrl+U, Ctrl+F, Ctrl+B, Ctrl+Q)",IDC_CHECK_VIM_CTRLKEYS,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,90,28,270,10
-    CONTROL         "Yank and put use the system clip&board",IDC_CHECK_VIM_CLIPBOARD,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,90,41,270,10
-    CONTROL         "&Search ignores case unless the pattern has capitals",IDC_CHECK_VIM_SMARTCASE,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,90,54,270,10
-    LTEXT           "Esc or Ctrl+[ goes back to Normal mode, Ctrl+Q starts a block selection and the status bar shows the mode.",IDC_VIM_HINT_STATIC,90,68,270,18
+    GROUPBOX        "Modal Editing",IDC_VIM_GB_STATIC,74,2,297,96,BS_CENTER
+    CONTROL         "&Enable Vim mode (Normal, Insert, Visual and : commands)",IDC_CHECK_VIM_ENABLE,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,90,13,270,10
+    CONTROL         "Enable &Helix mode (select first, then act; space, g and m menus)",IDC_CHECK_HELIX_ENABLE,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,90,25,270,10
+    CONTROL         "Let Vim and Helix use &Ctrl keys (Ctrl+D, Ctrl+U, Ctrl+F, Ctrl+B...)",IDC_CHECK_VIM_CTRLKEYS,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,90,37,270,10
+    CONTROL         "Yank and put use the system clip&board",IDC_CHECK_VIM_CLIPBOARD,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,90,49,270,10
+    CONTROL         "&Search ignores case unless the pattern has capitals",IDC_CHECK_VIM_SMARTCASE,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,90,61,270,10
+    CONTROL         "Show the keys that can &follow a prefix (which-key popup)",IDC_CHECK_WHICHKEY,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,90,73,270,10
+    LTEXT           "Esc or Ctrl+[ goes back to Normal mode and the status bar shows the mode.",IDC_VIM_HINT_STATIC,90,86,270,8
 
-    GROUPBOX        "Keymap Preset",IDC_KEYMAP_GB_STATIC,74,97,297,104,BS_CENTER
-    LTEXT           "Keymap:",IDC_KEYMAP_STATIC,90,112,40,8
-    COMBOBOX        IDC_KEYMAP_COMBO,135,110,145,80,CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
-    PUSHBUTTON      "&Apply",IDC_KEYMAP_APPLY_BUTTON,285,109,75,14
-    LTEXT           "",IDC_KEYMAP_INFO_STATIC,90,128,270,48
-    PUSHBUTTON      "Shortcut &Mapper...",IDC_KEYMAP_MAPPER_BUTTON,90,180,90,14
-    LTEXT           "",IDC_KEYMAP_STATUS_STATIC,185,180,175,18
+    GROUPBOX        "Keymap Preset",IDC_KEYMAP_GB_STATIC,74,101,297,100,BS_CENTER
+    LTEXT           "Keymap:",IDC_KEYMAP_STATIC,90,115,40,8
+    COMBOBOX        IDC_KEYMAP_COMBO,135,113,145,80,CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
+    PUSHBUTTON      "&Apply",IDC_KEYMAP_APPLY_BUTTON,285,112,75,14
+    LTEXT           "",IDC_KEYMAP_INFO_STATIC,90,130,270,46
+    PUSHBUTTON      "Shortcut &Mapper...",IDC_KEYMAP_MAPPER_BUTTON,90,181,90,14
+    LTEXT           "",IDC_KEYMAP_STATUS_STATIC,185,181,175,18
 END
 
 IDD_PREFERENCE_SUB_TITLEBAR DIALOGEX 115, 10, 460, 205

@@ -85,7 +85,7 @@ NotepadEX covers nearly everything Notepad++ and Sublime Text do, and adds:
 
 - **Everywhere:** a web app, WSL support, and opening and saving files over SFTP/SSH.
 - **Code tools:** a command palette, language servers, a terminal, git with inline blame, a branch picker, hunk staging and a merge-conflict resolver, a compare view, breadcrumbs, a debugger, Zed's tasks and runnables, Prettier and formatter commands, and a local history of every save.
-- **Editing:** split views in any shape, Vim mode and VS Code / Sublime Text keymaps, built-in spell check, rainbow brackets, `.editorconfig`, Ctrl+P to any file, and shaped right-to-left and Indic text.
+- **Editing:** split views in any shape, Vim and Helix modes, VS Code / Sublime Text / JetBrains / Emacs keymaps with a which-key popup, built-in spell check, rainbow brackets, `.editorconfig`, Ctrl+P to any file, and shaped right-to-left and Indic text.
 - **AI:** completions as you type, an agent panel and inline assist forked from Zed, all on local Ollama models, and a built-in MCP server for Claude and other agents.
 - **Notes:** Live Markdown Editing, a Markdown preview with pictures, math and Mermaid, `[[wiki links]]` with backlinks, daily notes and templates, a CSV table view and Markdown table tools.
 - **Files:** a VS Code-style Explorer with Open Editors, Outline and Timeline, sessions that read and write Notepad++'s `session.xml`, password-protected files, a native print dialog and Export to PDF, an image viewer and a PDF viewer.

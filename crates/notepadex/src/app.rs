@@ -293,6 +293,11 @@ pub struct App {
     /// Vim mode (Preferences > Keymap): the engine and the tab it is on.
     pub vim: crate::vim::Vim,
     pub vim_tab: Option<u64>,
+    /// Helix mode (Preferences > Keymap): the engine and the tab it is on.
+    pub helix: crate::helix::Helix,
+    pub helix_tab: Option<u64>,
+    /// The Emacs keymap's Ctrl+X chords and the which-key popup.
+    pub chords: crate::keymap::Chords,
     pub macros: crate::macros::Macros,
     pub panels: crate::panels::Panels,
     /// View > Synchronize Vertical / Horizontal Scrolling.
@@ -1079,6 +1084,9 @@ impl App {
             nav: Default::default(),
             vim: crate::vim::Vim::new(),
             vim_tab: None,
+            helix: crate::helix::Helix::new(),
+            helix_tab: None,
+            chords: Default::default(),
             compares: Default::default(),
             images: Default::default(),
             canvas: Default::default(),
@@ -3017,7 +3025,7 @@ impl App {
         #[cfg(not(target_arch = "wasm32"))]
         let python = crate::python_env::status_text(self);
         let tab_width = crate::lang_prefs::active_tab_width(self);
-        let vim_status = crate::vim::status_text(self);
+        let vim_status = crate::vim::status_text(self).or_else(|| crate::helix::status_text(self));
         let overtype = self.tab().view.overtype;
         let column = self.tab().view.rect.is_some();
         let doc = &self.tab().doc;
@@ -3316,8 +3324,11 @@ impl App {
         crate::explorer::take_keys(self, &ctx);
         // the terminal keeps the keys for its shell
         if !modal_open && !self.palette.open && !crate::terminal::has_focus(&ctx) {
-            // Vim mode takes the keys it uses before the shortcuts do
+            // Vim or Helix mode takes the keys it uses before the
+            // shortcuts do, then the Emacs keymap's Ctrl+X chords
             crate::vim::frame(self, &ctx, &mut commands);
+            crate::helix::frame(self, &ctx, &mut commands);
+            crate::keymap::chord_frame(self, &ctx, &mut commands);
             // keys given to Scintilla commands in the Shortcut Mapper
             let keys = &self.scintilla_keys;
             let taken = &self.shortcuts;
@@ -4020,6 +4031,7 @@ impl App {
         crate::debugger::frame(self, &ctx);
         crate::navigation::frame(self, &ctx);
         self.pump_close_queue(&ctx);
+        crate::which_key::show(self, &ctx);
         self.palette_ui(&ctx, bar);
         if !self.sync_decorations(&ctx) {
             self.window_edges(&ctx);
