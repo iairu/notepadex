@@ -1032,10 +1032,16 @@ mod tests {
 
     /// A fresh folder under the temp folder.
     fn scratch(name: &str) -> std::path::PathBuf {
+        // only characters every file system takes (Debug of SystemTime
+        // has ':' and braces, which Windows refuses in a name)
+        static NEXT: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
+        let nanos = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map_or(0, |d| d.as_nanos());
         let dir = std::env::temp_dir().join(format!(
-            "notepadex-mcp-{name}-{}-{:?}",
+            "notepadex-mcp-{name}-{}-{nanos}-{}",
             std::process::id(),
-            std::time::SystemTime::now()
+            NEXT.fetch_add(1, std::sync::atomic::Ordering::Relaxed)
         ));
         std::fs::create_dir_all(&dir).unwrap();
         dir
