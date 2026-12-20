@@ -902,6 +902,7 @@ impl App {
             }
 
             _ if crate::integrations::run(self, ctx, id) => edited = false,
+            _ if crate::clipper::run(self, id) => edited = false,
             _ if crate::edit_ops::run(self, ctx, id) => {}
             _ if crate::search_ops::run(self, ctx, id) => {}
             _ if crate::file_ops::run(self, ctx, id) => edited = false,

@@ -26,6 +26,8 @@ pub const IDM_SUBMIT_FEEDBACK: i32 = cmd::IDM_ABOUT + 52;
 pub const IDM_TOOL_INTEG_GIST: i32 = cmd::IDM_TOOL + 50;
 pub const IDM_TOOL_INTEG_WEBHOOK: i32 = cmd::IDM_TOOL + 51;
 pub const IDM_TOOL_INTEG_SETTINGS: i32 = cmd::IDM_TOOL + 52;
+/// Tools > Integrations > Web Clipper (see clipper.rs).
+pub const IDM_TOOL_INTEG_CLIPPER: i32 = cmd::IDM_TOOL + 53;
 /// Encoding > Character sets > Western European > ISO 8859-10 (Nordic).
 /// Notepad++ keeps this entry commented out, at `IDM_FORMAT_ENCODE + 18`,
 /// because Windows has no converter for it; NotepadEX decodes it itself.
@@ -37,6 +39,7 @@ const NOTEPADEX_IDS: &str = concat!(
     "#define IDM_TOOL_INTEG_GIST (IDM_TOOL + 50)\n",
     "#define IDM_TOOL_INTEG_WEBHOOK (IDM_TOOL + 51)\n",
     "#define IDM_TOOL_INTEG_SETTINGS (IDM_TOOL + 52)\n",
+    "#define IDM_TOOL_INTEG_CLIPPER (IDM_TOOL + 53)\n",
     // Preferences > Integrations (see integrations.rs)
     "#define IDD_PREFERENCE_SUB_INTEGRATIONS 27200\n",
     "#define IDC_INTEG_MCP_GB_STATIC 27201\n",
@@ -457,6 +460,11 @@ fn rebrand(resources: &mut Resources) {
                         "Send to Chat &Webhook",
                         "IDM_TOOL_INTEG_WEBHOOK",
                         IDM_TOOL_INTEG_WEBHOOK,
+                    ),
+                    item(
+                        "Web &Clipper...",
+                        "IDM_TOOL_INTEG_CLIPPER",
+                        IDM_TOOL_INTEG_CLIPPER,
                     ),
                     MenuItem::Separator,
                     item(

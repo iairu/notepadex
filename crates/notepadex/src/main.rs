@@ -18,6 +18,7 @@ mod brackets;
 mod breadcrumbs;
 mod bundled_plugins;
 mod chrome;
+mod clipper;
 mod cloud;
 mod cmdline;
 mod commands;
