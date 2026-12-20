@@ -644,6 +644,48 @@ fn scenario(server: Rc<RefCell<Server>>) {
     assert!(!other.is_linked());
 }
 
+/// Settings Sync with the same server: settings travel and are no
+/// documents.
+fn settings_scenario(server: Rc<RefCell<Server>>) {
+    let (mut a, da) = linked(&server, 1);
+    let (mut b, db) = linked(&server, 2);
+    let setting = |name: &str, bytes: &[u8]| Action::Setting {
+        name: name.into(),
+        bytes: bytes.to_vec(),
+    };
+    a.set_setting("config.xml", b"<a/>".to_vec());
+    a.set_setting("themes/Dark.xml", b"dark".to_vec());
+    assert_eq!(sync(&mut a, &da), vec![]);
+    assert_eq!(a.status().pending, 0);
+
+    b.set_setting("config.xml", b"<b/>".to_vec());
+    b.set_setting("themes/Dark.xml", b"dark".to_vec());
+    assert_eq!(sync(&mut b, &db), vec![setting("config.xml", b"<a/>")]);
+    assert_eq!(sync(&mut b, &db), vec![]);
+
+    b.set_setting("themes/Dark.xml", b"darker".to_vec());
+    assert_eq!(sync(&mut b, &db), vec![]);
+    assert_eq!(
+        sync(&mut a, &da),
+        vec![setting("themes/Dark.xml", b"darker")]
+    );
+    assert_eq!(sync(&mut a, &da), vec![]);
+    assert_eq!(sync(&mut b, &db), vec![]);
+}
+
+#[test]
+fn settings_with_google_drive() {
+    settings_scenario(Server::new(Provider::GoogleDrive));
+}
+
+#[test]
+fn settings_with_onedrive() {
+    settings_scenario(Server::new(Provider::OneDrive));
+    let server = Server::new(Provider::OneDrive);
+    server.borrow_mut().no_delta = true;
+    settings_scenario(server);
+}
+
 #[test]
 fn google_drive() {
     let server = Server::new(Provider::GoogleDrive);
