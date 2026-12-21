@@ -149,8 +149,10 @@
          external location is the install folder. The package is signed
          with a certificate made for this build (build.sh), which goes to
          the computer's Trusted People so Windows accepts it. The package is
-         registered for the user who installs NotepadEX; Windows 10 refuses
-         it (it needs build 22000) and keeps the classic entry only. -->
+         registered for the user who installs NotepadEX, and for any other
+         user when they first start NotepadEX (shell_menu.rs); Windows 10
+         refuses it (it needs build 22000) and keeps the classic entry
+         only. -->
     <ComponentGroup Id="ContextMenu" Directory="INSTALLFOLDER">
       <Component Id="ClassicContextMenu">
         <RegistryKey Root="HKLM" Key="Software\Classes\*\shell\NotepadEX">
@@ -179,7 +181,9 @@
          the package part in the background once the installation is over,
          because package deployment can wait on a running installation. An upgrade leaves the
          package to the new version, which replaces it. A failure is
-         logged and ignored: the classic entry still works. -->
+         logged and does not stop setup: the classic entry stays visible,
+         NotepadEX tries once more when it starts, and ? > Debug Info says
+         what went wrong. -->
     <SetProperty Id="NexTrustCert" Sequence="execute" Before="NexTrustCert"
                  Value="&quot;[System64Folder]certutil.exe&quot; -f -addstore TrustedPeople &quot;[#ContextMenuCer]&quot;" />
     <CustomAction Id="NexTrustCert" BinaryRef="Wix4UtilCA_$(sys.BUILDARCHSHORT)" DllEntry="WixQuietExec"
