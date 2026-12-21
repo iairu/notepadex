@@ -6,7 +6,7 @@ use serde_json::{json, Value};
 use std::io::{self, BufRead, BufReader, Read, Write};
 use std::sync::atomic::{AtomicI64, Ordering};
 use std::sync::mpsc::Sender;
-use std::sync::{Arc, Mutex};
+use std::sync::Mutex;
 
 /// What a connection's reader thread hands to the worker.
 #[derive(Debug)]
@@ -38,7 +38,8 @@ pub enum Inbound {
 }
 
 pub struct Connection {
-    writer: Arc<Mutex<Box<dyn Write + Send>>>,
+    /// `None` once closed.
+    writer: Mutex<Option<Box<dyn Write + Send>>>,
     next_id: AtomicI64,
     /// A server inside a WSL distro: its names of files.
     map: Option<PathMap>,
@@ -110,33 +111,40 @@ impl Connection {
             })
             .expect("spawn reader thread");
         Connection {
-            writer: Arc::new(Mutex::new(write)),
+            writer: Mutex::new(Some(write)),
             next_id: AtomicI64::new(1),
             map,
         }
     }
 
     fn send(&self, v: &Value) -> io::Result<()> {
-        if let Some(m) = &self.map {
+        let mapped = self.map.as_ref().map(|m| {
             let mut v = v.clone();
             m.to_server(&mut v);
-            let mut w = self.writer.lock().unwrap_or_else(|e| e.into_inner());
-            return write_message(&mut **w, &v);
-        }
+            v
+        });
         let mut w = self.writer.lock().unwrap_or_else(|e| e.into_inner());
-        write_message(&mut **w, v)
+        match &mut *w {
+            Some(w) => write_message(&mut **w, mapped.as_ref().unwrap_or(v)),
+            None => Err(io::ErrorKind::BrokenPipe.into()),
+        }
+    }
+
+    /// Closes the server's input: many servers also take that as the end.
+    pub fn close(&self) {
+        *self.writer.lock().unwrap_or_else(|e| e.into_inner()) = None;
     }
 
     /// Sends a request and returns its id; the answer arrives as
     /// [`Inbound::Response`].
     pub fn request(&self, method: &str, params: Value) -> io::Result<i64> {
         let id = self.next_id.fetch_add(1, Ordering::Relaxed);
-        self.send(&json!({"jsonrpc": "2.0", "id": id, "method": method, "params": params}))?;
+        self.send(&message(Some(id), method, params))?;
         Ok(id)
     }
 
     pub fn notify(&self, method: &str, params: Value) -> io::Result<()> {
-        self.send(&json!({"jsonrpc": "2.0", "method": method, "params": params}))
+        self.send(&message(None, method, params))
     }
 
     pub fn respond(&self, id: Value, result: Value) -> io::Result<()> {
@@ -147,6 +155,20 @@ impl Connection {
         self.send(&json!({"jsonrpc": "2.0", "id": id,
             "error": {"code": code, "message": message}}))
     }
+}
+
+/// A request or notification. One without parameters (`shutdown`, `exit`)
+/// has no `params` at all: JSON-RPC does not allow `null` there, and some
+/// servers refuse it.
+fn message(id: Option<i64>, method: &str, params: Value) -> Value {
+    let mut v = json!({"jsonrpc": "2.0", "method": method});
+    if let Some(id) = id {
+        v["id"] = json!(id);
+    }
+    if !params.is_null() {
+        v["params"] = params;
+    }
+    v
 }
 
 fn classify(conn: u64, mut msg: Value) -> Option<Inbound> {
