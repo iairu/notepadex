@@ -585,6 +585,7 @@ mod tests {
             addon: false,
             requires_marker: false,
             env: vec![("PATH".into(), "/node".into())],
+            found: None,
         };
         apply(&mut r, &env);
         let s = r.settings.unwrap();

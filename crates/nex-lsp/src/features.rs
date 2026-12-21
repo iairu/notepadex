@@ -913,7 +913,9 @@ pub fn client_capabilities() -> Value {
                 "hierarchicalDocumentSymbolSupport": true,
                 "symbolKind": {"valueSet": symbol_kinds},
             },
+            // Biome only offers these where the client lets it register them
             "codeAction": {
+                "dynamicRegistration": true,
                 "codeActionLiteralSupport": {"codeActionKind": {"valueSet": [
                     "", "quickfix", "refactor", "refactor.extract", "refactor.inline",
                     "refactor.rewrite", "source", "source.organizeImports", "source.fixAll",
@@ -925,9 +927,9 @@ pub fn client_capabilities() -> Value {
             },
             "codeLens": {},
             "documentLink": {"tooltipSupport": false},
-            "formatting": {},
-            "rangeFormatting": {},
-            "onTypeFormatting": {},
+            "formatting": {"dynamicRegistration": true},
+            "rangeFormatting": {"dynamicRegistration": true},
+            "onTypeFormatting": {"dynamicRegistration": true},
             "rename": {"prepareSupport": true},
             "publishDiagnostics": {"relatedInformation": false, "versionSupport": false},
             "diagnostic": {"relatedDocumentSupport": false},

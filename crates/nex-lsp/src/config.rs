@@ -14,7 +14,7 @@
 
 use crate::servers::{self, ServerSpec};
 use serde_json::Value;
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
@@ -85,6 +85,9 @@ pub struct Config {
     /// The Python environment chosen for each project folder: Python
     /// servers started there get it (see [`crate::python::apply`]).
     pub python: Vec<(PathBuf, crate::python::PythonEnv)>,
+    /// Programs of built-in servers that did not start: the next one that
+    /// is found is used instead.
+    pub broken: HashSet<PathBuf>,
 }
 
 /// A server ready to start for one language.
@@ -100,6 +103,9 @@ pub struct Resolved {
     /// Only started when a root marker is found.
     pub requires_marker: bool,
     pub env: Vec<(String, String)>,
+    /// The program found for a built-in server, for [`Config::broken`].
+    /// `None` when lsp.json or an extension says how the server starts.
+    pub found: Option<PathBuf>,
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -140,7 +146,7 @@ impl Config {
         if let Some(map) = v.get("servers").and_then(Value::as_object) {
             for (id, s) in map {
                 c.servers.insert(
-                    id.clone(),
+                    servers::current_id(id).to_owned(),
                     ServerConfig {
                         enabled: s.get("enabled").and_then(Value::as_bool),
                         command: s.get("command").and_then(Value::as_str).map(str::to_owned),
@@ -166,8 +172,9 @@ impl Config {
         }
         if let Some(map) = v.get("languages").and_then(Value::as_object) {
             for (lang, ids) in map {
-                c.languages
-                    .insert(lang.clone(), strings(ids).unwrap_or_default());
+                let ids = strings(ids).unwrap_or_default();
+                let ids = ids.iter().map(|id| servers::current_id(id).to_owned());
+                c.languages.insert(lang.clone(), ids.collect());
             }
         }
         Ok(c)
@@ -251,7 +258,12 @@ impl Config {
     /// `id` ready to start, or `None` when it is not installed.
     pub fn resolve_server(&self, id: &str) -> Option<Resolved> {
         let install_dir = self.install_dir.as_deref();
-        self.resolve_server_with(id, &|cmd| crate::install::which(cmd, install_dir, id), true)
+        let which = |cmd: &str| {
+            crate::install::which_all(cmd, install_dir, id)
+                .into_iter()
+                .find(|p| !self.broken.contains(p))
+        };
+        self.resolve_server_with(id, &which, true)
     }
 
     /// [`Config::resolve_all`] for a file of WSL distro `distro`: the
@@ -336,6 +348,8 @@ impl Config {
         if spec.is_none() && user.and_then(|u| u.command.as_ref()).is_none() && !from_extension {
             return None;
         }
+        let mut found = None;
+        let mut env = user.map(|u| u.env.clone()).unwrap_or_default();
         let launch = match (spec, user.and_then(|u| u.command.clone())) {
             _ if from_extension => Launch::Extension {
                 language: user
@@ -356,12 +370,34 @@ impl Config {
                 }),
                 None,
             ) => Launch::Tcp(*port),
-            (Some(spec), None) => Launch::Process {
-                program: which(spec.command)?,
-                args: user
+            (Some(spec), None) => {
+                let program = which(spec.command)?;
+                let mut args: Vec<String> = user
                     .and_then(|u| u.args.clone())
-                    .unwrap_or_else(|| spec.args.iter().map(|a| a.to_string()).collect()),
-            },
+                    .unwrap_or_else(|| spec.args.iter().map(|a| a.to_string()).collect());
+                // `extensions` is false for WSL and SSH, where this
+                // machine's files and runtimes mean nothing
+                if extensions {
+                    found = Some(program.clone());
+                    if let Some(own) = self.own_dir(id).filter(|d| program.starts_with(d)) {
+                        for (k, v) in crate::install::run_env(spec.install, &own) {
+                            if !env.iter().any(|(e, _)| *e == k) {
+                                env.push((k, v));
+                            }
+                        }
+                    }
+                    let jdtls = id == "jdtls" && program.extension().is_some_and(|e| e == "jar");
+                    let (program, mut first) =
+                        crate::install::runner(program, self.install_dir.as_deref())?;
+                    if jdtls {
+                        first = jdtls_args(first);
+                    }
+                    args.splice(0..0, first);
+                    Launch::Process { program, args }
+                } else {
+                    Launch::Process { program, args }
+                }
+            }
             (None, None) => return None,
         };
         Some(Resolved {
@@ -381,7 +417,6 @@ impl Config {
             requires_marker: spec.is_some_and(|s| s.requires_marker)
                 && user.and_then(|u| u.root_markers.as_ref()).is_none(),
             env: {
-                let mut env = user.map(|u| u.env.clone()).unwrap_or_default();
                 // npm servers start through `#!/usr/bin/env node`: give them
                 // NotepadEX's own Node.js when it downloaded one
                 if let Some(node) = self
@@ -389,42 +424,161 @@ impl Config {
                     .as_deref()
                     .and_then(crate::install::private_node_dir)
                 {
-                    if !env.iter().any(|(k, _)| k == "PATH") {
-                        let path = crate::install::path_with(&node);
-                        env.push(("PATH".into(), path.to_string_lossy().into_owned()));
+                    let set = env.iter().position(|(k, _)| k == "PATH");
+                    let old = set.map(|i| std::ffi::OsString::from(&env[i].1));
+                    let path = crate::install::path_with_in(&node, old);
+                    let path = path.to_string_lossy().into_owned();
+                    match set {
+                        // a PATH from lsp.json stays as it is
+                        Some(_) if user.is_some_and(|u| u.env.iter().any(|(k, _)| k == "PATH")) => {
+                        }
+                        Some(i) => env[i].1 = path,
+                        None => env.push(("PATH".into(), path)),
                     }
                 }
                 env
             },
+            found,
         })
     }
+
+    /// Where NotepadEX installs server `id`.
+    pub fn own_dir(&self, id: &str) -> Option<PathBuf> {
+        Some(self.install_dir.as_ref()?.join(id))
+    }
+
+    /// Whether missing servers are installed without asking
+    /// (`"auto_install"` in lsp.json).
+    pub fn auto_install(&self) -> bool {
+        self.install_dir.is_some() && self.options.get("auto_install") != Some(&false)
+    }
+}
+
+/// The command line of Eclipse JDT LS as its own `jdtls` script builds it
+/// (that script needs Python); `run` is `-jar <launcher>`.
+fn jdtls_args(run: Vec<String>) -> Vec<String> {
+    let os = match std::env::consts::OS {
+        "windows" => "win",
+        "macos" => "mac",
+        _ => "linux",
+    };
+    let arm = std::env::consts::ARCH == "aarch64" && os != "win";
+    let config = format!("config_{os}{}", if arm { "_arm" } else { "" });
+    let mut args: Vec<String> = [
+        "-Declipse.application=org.eclipse.jdt.ls.core.id1",
+        "-Dosgi.bundles.defaultStartLevel=4",
+        "-Declipse.product=org.eclipse.jdt.ls.core.product",
+        "-Dosgi.checkConfiguration=true",
+        &format!("-Dosgi.sharedConfiguration.area=${{serverDir}}/{config}"),
+        "-Dosgi.sharedConfiguration.area.readOnly=true",
+        "-Dosgi.configuration.cascaded=true",
+        "-Xms256m",
+        "--add-modules=ALL-SYSTEM",
+        "--add-opens",
+        "java.base/java.util=ALL-UNNAMED",
+        "--add-opens",
+        "java.base/java.lang=ALL-UNNAMED",
+    ]
+    .map(String::from)
+    .to_vec();
+    args.extend(run);
+    for a in [
+        "-configuration",
+        "${dataDir}/config",
+        "-data",
+        "${dataDir}/workspace",
+    ] {
+        args.push(a.into());
+    }
+    args
 }
 
 fn parse_static(json: Option<&str>) -> Option<Value> {
     serde_json::from_str(json?).ok()
 }
 
-/// `${rootUri}`, `${rootName}` and `${rootPath}` in the strings of a
-/// server's settings, filled in for one project.
-pub fn substitute(v: &Value, root_uri: &str, root_name: &str, root: &Path) -> Value {
-    match v {
-        Value::String(s) if s.contains("${") => Value::String(
-            s.replace("${rootUri}", root_uri)
-                .replace("${rootName}", root_name)
-                .replace("${rootPath}", &root.to_string_lossy()),
-        ),
-        Value::Array(a) => Value::Array(
-            a.iter()
-                .map(|x| substitute(x, root_uri, root_name, root))
-                .collect(),
-        ),
-        Value::Object(o) => Value::Object(
-            o.iter()
-                .map(|(k, x)| (k.clone(), substitute(x, root_uri, root_name, root)))
-                .collect(),
-        ),
-        _ => v.clone(),
+/// What the `${...}` in a server's arguments, options and settings stand
+/// for in one project.
+#[derive(Debug, Clone, Default)]
+pub struct Vars(Vec<(&'static str, String)>);
+
+impl Vars {
+    /// - `${rootUri}`, `${rootName}`, `${rootPath}`: the project
+    /// - `${serverDir}`: where NotepadEX installed server `id`
+    /// - `${dataDir}`: a folder of its own for this server and project
+    /// - `${tsdk}`, `${tsserver}`: the `lib` folder of the project's
+    ///   TypeScript and the `tsserver.js` in it, or of the one installed
+    ///   with the server when the project has none (or a version 7, which
+    ///   comes without that file)
+    pub fn new(install_dir: Option<&Path>, id: &str, root_uri: &str, root: &Path) -> Vars {
+        let text = |p: &Path| p.to_string_lossy().into_owned();
+        let name = root
+            .file_name()
+            .map(|n| n.to_string_lossy().into_owned())
+            .unwrap_or_else(|| root.display().to_string());
+        let own = install_dir.map(|d| d.join(id)).unwrap_or_default();
+        let data = install_dir.map(|d| d.join("data").join(id).join(folder_id(root)));
+        let lib = |dir: &Path| dir.join("node_modules").join("typescript").join("lib");
+        let tsdk = [lib(root), lib(&own)]
+            .into_iter()
+            .find(|d| d.join("tsserver.js").is_file());
+        let tsserver = tsdk.as_ref().map(|d| d.join("tsserver.js"));
+        Vars(vec![
+            ("${rootUri}", root_uri.to_string()),
+            ("${rootName}", name),
+            ("${rootPath}", text(root)),
+            ("${serverDir}", text(&own)),
+            ("${dataDir}", text(&data.unwrap_or_default())),
+            ("${tsdk}", text(&tsdk.unwrap_or_default())),
+            ("${tsserver}", text(&tsserver.unwrap_or_default())),
+        ])
     }
+
+    pub fn fill_str(&self, s: &str) -> String {
+        if !s.contains("${") {
+            return s.to_string();
+        }
+        self.0
+            .iter()
+            .fold(s.to_string(), |s, (name, value)| s.replace(name, value))
+    }
+
+    /// The strings of `v` filled in. A variable that has no value here
+    /// takes its key with it, so the server uses its own default.
+    pub fn fill(&self, v: &Value) -> Value {
+        let empty = |x: &Value| {
+            x.as_str()
+                .is_some_and(|s| s.starts_with("${") && self.fill_str(s).is_empty())
+        };
+        match v {
+            Value::String(s) => Value::String(self.fill_str(s)),
+            Value::Array(a) => Value::Array(a.iter().map(|x| self.fill(x)).collect()),
+            Value::Object(o) => Value::Object(
+                o.iter()
+                    .filter(|(_, x)| !empty(x))
+                    .map(|(k, x)| (k.clone(), self.fill(x)))
+                    .collect(),
+            ),
+            _ => v.clone(),
+        }
+    }
+
+    /// The project's data folder for the server.
+    pub fn data_dir(&self) -> PathBuf {
+        PathBuf::from(self.fill_str("${dataDir}"))
+    }
+}
+
+/// A folder name for a project: its path, hashed (FNV-1a, which stays the
+/// same between versions, unlike the standard library's hasher).
+fn folder_id(root: &Path) -> String {
+    let hash = root
+        .to_string_lossy()
+        .bytes()
+        .fold(0xcbf2_9ce4_8422_2325u64, |h, b| {
+            (h ^ u64::from(b)).wrapping_mul(0x0100_0000_01b3)
+        });
+    format!("{hash:016x}")
 }
 
 #[cfg(test)]
@@ -448,5 +602,53 @@ mod tests {
         assert_eq!(c.candidates("go"), ["sqls", "gopls"]);
         assert!(c.candidates("diff").is_empty());
         assert!(Config::parse("{").is_err());
+        // the name csharp-ls had before
+        let c = Config::parse(r#"{"servers": {"omnisharp": {"enabled": false}}}"#).unwrap();
+        assert!(c.candidates("cs").is_empty());
+    }
+
+    #[test]
+    fn variables() {
+        let root = Path::new("/p/demo");
+        let v = Vars::new(Some(Path::new("/lsp")), "x", "file:///p/demo", root);
+        assert_eq!(v.fill_str("-d=${rootName}"), "-d=demo");
+        let got = v.fill(&serde_json::json!({
+            "uri": ["${rootUri}"], "tsdk": "${tsdk}", "n": 1, "cost": "$5"
+        }));
+        // no TypeScript there: the key goes
+        assert_eq!(
+            got,
+            serde_json::json!({"uri": ["file:///p/demo"], "n": 1, "cost": "$5"})
+        );
+        let other = Vars::new(Some(Path::new("/lsp")), "x", "", Path::new("/p/other"));
+        assert_ne!(v.data_dir(), other.data_dir());
+        assert!(v.data_dir().starts_with("/lsp/data/x"));
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn broken_programs_are_passed_over() {
+        use std::os::unix::fs::PermissionsExt;
+        let dir = std::env::temp_dir().join(format!("nex-lsp-broken-{}", std::process::id()));
+        let own = dir.join("tombi").join("node_modules/.bin");
+        std::fs::create_dir_all(&own).unwrap();
+        let program = own.join("tombi");
+        std::fs::write(&program, "").unwrap();
+        let mut c = Config {
+            install_dir: Some(dir.clone()),
+            ..Default::default()
+        };
+        let on_path = crate::install::which("tombi", None, "tombi");
+        // not executable yet
+        assert_eq!(c.resolve_server("tombi").and_then(|r| r.found), on_path);
+        std::fs::set_permissions(&program, PermissionsExt::from_mode(0o755)).unwrap();
+        c.broken.extend(on_path);
+        assert_eq!(
+            c.resolve_server("tombi").unwrap().found,
+            Some(program.clone())
+        );
+        c.broken.insert(program);
+        assert!(c.resolve_server("tombi").is_none());
+        std::fs::remove_dir_all(&dir).unwrap();
     }
 }

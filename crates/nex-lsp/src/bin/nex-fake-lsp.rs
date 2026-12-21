@@ -3,6 +3,11 @@
 //! definitions that point at the first line, and a canned answer for each
 //! of the other features. It keeps documents with incremental sync, so the
 //! diagnostics show whether the client's changes applied right.
+//!
+//! Arguments make it misbehave: `--broken` exits at once, `--crash` exits
+//! when asked to hover, `--deaf` ignores `shutdown`, `exit` and the end of
+//! its input, `--strict` exits with 3 when `exit` comes before the answer
+//! to `shutdown` was sent.
 
 use serde_json::{json, Value};
 use std::io::{BufRead, BufReader, Write};
@@ -83,6 +88,12 @@ fn range(l0: u32, c0: u32, l1: u32, c1: u32) -> Value {
 fn main() {
     let mut docs: std::collections::HashMap<String, String> = Default::default();
     let mut r = BufReader::new(std::io::stdin());
+    let mode = std::env::args().nth(1).unwrap_or_default();
+    if mode == "--broken" {
+        eprintln!("no such toolchain");
+        std::process::exit(1);
+    }
+    let mut asked_to_stop = false;
     eprintln!("fake server up");
     while let Some(msg) = read(&mut r) {
         let id = msg.get("id").cloned();
@@ -210,6 +221,7 @@ fn main() {
                 {"label": "hello", "kind": 3, "detail": "fn hello(x)",
                  "insertTextFormat": 2, "insertText": "hello(${1:x})"},
             ]})),
+            "textDocument/hover" if mode == "--crash" => std::process::exit(101),
             "textDocument/hover" => {
                 let pos = &p["position"];
                 reply(json!({"contents": {"kind": "markdown",
@@ -219,7 +231,15 @@ fn main() {
                 "uri": p["textDocument"]["uri"],
                 "range": {"start": {"line": 0, "character": 0}, "end": {"line": 0, "character": 1}},
             }])),
-            "shutdown" => reply(Value::Null),
+            "shutdown" | "exit" if mode == "--deaf" => {}
+            "shutdown" => {
+                // saving what it knows takes a moment
+                std::thread::sleep(std::time::Duration::from_millis(100));
+                // JSON-RPC has no `null` parameters
+                asked_to_stop = msg.get("params").is_none();
+                reply(Value::Null);
+            }
+            "exit" if mode == "--strict" && !asked_to_stop => std::process::exit(3),
             "exit" => return,
             _ => {
                 // a response to our configuration request: echo it as a
@@ -232,5 +252,8 @@ fn main() {
                 }
             }
         }
+    }
+    if mode == "--deaf" {
+        std::thread::sleep(std::time::Duration::from_secs(120));
     }
 }

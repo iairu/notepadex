@@ -1,0 +1,134 @@
+name: Language servers
+
+# Installs real language servers the way NotepadEX does and checks that each
+# one starts, answers in a file of its language, follows an edit and shuts
+# down without leaving processes behind (crates/nex-lsp/examples/check).
+#
+# Only started by hand (Actions > Language servers > Run workflow): it
+# downloads some gigabytes from other projects, whose new releases can break
+# it without any change here.
+
+on:
+  workflow_dispatch:
+    inputs:
+      servers:
+        description: 'Servers to check, separated by spaces (empty: all)'
+        default: ''
+      systems:
+        description: 'Systems to check on'
+        type: choice
+        options: [all, windows, linux, macos]
+        default: all
+
+concurrency:
+  group: language-servers-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+  CARGO_INCREMENTAL: 0
+  # The GitHub API answers a runner's shared address only rarely without it.
+  GITHUB_TOKEN: ${{ github.token }}
+  SERVERS: ${{ inputs.servers }}
+
+jobs:
+  # Every download of every system, looked up without fetching it.
+  downloads:
+    name: Downloads exist
+    if: inputs.servers == ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo run --locked -p nex-lsp --example check -- --assets
+
+  installed:
+    name: ${{ matrix.system }}, ${{ matrix.kind }}
+    strategy:
+      fail-fast: false
+      matrix:
+        system: ${{ fromJSON(inputs.systems == 'all' && '["windows","linux","macos"]' || format('["{0}"]', inputs.systems)) }}
+        kind: [download, npm, toolchain]
+    runs-on: ${{ matrix.system == 'linux' && 'ubuntu-latest' || format('{0}-latest', matrix.system) }}
+    timeout-minutes: 60
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: ${{ matrix.kind }}
+      # The programs whose languages these servers cannot do without.
+      - uses: erlef/setup-beam@v1
+        if: matrix.kind == 'download' && matrix.system != 'macos'
+        continue-on-error: true
+        with:
+          otp-version: '27'
+          elixir-version: '1.18'
+      - name: Erlang, Elixir and Nim (macOS)
+        if: matrix.kind == 'download' && matrix.system == 'macos'
+        continue-on-error: true
+        run: brew install --quiet elixir nim
+      - name: Nim
+        if: matrix.kind == 'download' && matrix.system != 'macos'
+        continue-on-error: true
+        uses: jiro4989/setup-nim-action@v2
+      - name: Check the servers
+        run: >
+          cargo run --locked -p nex-lsp --example check --
+          --installed-by ${{ matrix.kind }} --report report.md $SERVERS
+      - name: Report
+        if: always()
+        run: cat report.md >> "$GITHUB_STEP_SUMMARY"
+
+  # The servers NotepadEX does not install, set up here as their projects
+  # say. One job each, so that one that no longer builds stays alone.
+  by-hand:
+    name: By hand, ${{ matrix.server }}
+    if: inputs.systems == 'all' || inputs.systems == 'linux'
+    strategy:
+      fail-fast: false
+      matrix:
+        server:
+          - phpactor
+          - sourcekit-lsp
+          - haskell-language-server
+          - erlang_ls
+          - ocamllsp
+          - r-languageserver
+          - godot
+          - pasls
+          - raku-navigator
+          - racket-langserver
+          - cobol-lsp
+          - dart
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@v7
+        if: inputs.servers == '' || contains(format(' {0} ', inputs.servers), format(' {0} ', matrix.server))
+        id: wanted
+      - uses: dtolnay/rust-toolchain@stable
+        if: steps.wanted.outcome == 'success'
+      - uses: Swatinem/rust-cache@v2
+        if: steps.wanted.outcome == 'success'
+        with:
+          key: by-hand
+      - name: Set up ${{ matrix.server }}
+        if: steps.wanted.outcome == 'success'
+        run: .github/scripts/setup-language-server.sh ${{ matrix.server }}
+      - name: Check it
+        if: steps.wanted.outcome == 'success'
+        run: >
+          cargo run --locked -p nex-lsp --example check --
+          --installed-by hand --report report.md --verbose ${{ matrix.server }}
+      - name: Report
+        if: always() && steps.wanted.outcome == 'success'
+        run: cat report.md >> "$GITHUB_STEP_SUMMARY"

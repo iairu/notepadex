@@ -16,6 +16,7 @@ pub mod features;
 pub mod install;
 mod manager;
 pub mod position;
+mod process;
 pub mod python;
 mod rpc;
 pub mod servers;
@@ -24,7 +25,7 @@ mod uri;
 pub use config::Config;
 pub use features::{Answer, Query, Triggers, WorkspaceEdit};
 pub use manager::{
-    Command, CompletionItem, Diagnostic, DocId, Event, Location, LspManager, Position, Range,
+    Command, CompletionItem, Diagnostic, DocId, Event, Exit, Location, LspManager, Position, Range,
     ServerState, Severity, TextEdit,
 };
 pub use servers::{ServerSpec, SERVERS};

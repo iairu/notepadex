@@ -2,7 +2,9 @@
 //! `lsp.json` style for Tcl (a language without a built-in server).
 
 use nex_lsp::features::{FileChange, FormatOptions};
-use nex_lsp::{Answer, Command, Config, Event, LspManager, Position, Query, ServerState, Severity};
+use nex_lsp::{
+    Answer, Command, Config, Event, Exit, LspManager, Position, Query, ServerState, Severity,
+};
 use std::time::Duration;
 
 fn manager() -> LspManager {
@@ -502,5 +504,173 @@ fn remote_folder_runs_on_the_server() {
     m.send(Command::Close { doc: 9 });
     drop(m);
     let _ = std::fs::remove_dir_all(&cache);
+    remove_dir(&dir);
+}
+
+/// A manager whose Tcl server is the fake one started with `mode`, with a
+/// document open in it.
+fn misbehaving(name: &str, mode: &str) -> (LspManager, std::path::PathBuf) {
+    let exe = env!("CARGO_BIN_EXE_nex-fake-lsp").replace('\\', "\\\\");
+    let config = Config::parse(&format!(
+        r#"{{"servers": {{"fake": {{"command": "{exe}", "args": ["{mode}"], "languages": ["tcl"]}}}}}}"#
+    ))
+    .unwrap();
+    let m = LspManager::new(config, || {});
+    let dir = std::env::temp_dir().join(format!("nex-lsp-{name}-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let path = dir.join("a.tcl");
+    m.send(Command::Open {
+        doc: 1,
+        path: path.clone(),
+        language: nex_core::lang::detect(&path),
+        text: "ok\n".into(),
+    });
+    (m, dir)
+}
+
+fn running(m: &LspManager) {
+    next(m, |e| {
+        matches!(
+            e,
+            Event::Status {
+                state: ServerState::Running { .. },
+                ..
+            }
+        )
+    });
+}
+
+fn stopped(m: &LspManager) -> Exit {
+    match next(m, |e| matches!(e, Event::Stopped { .. })) {
+        Event::Stopped { exit, .. } => exit,
+        _ => unreachable!(),
+    }
+}
+
+#[test]
+fn shutdown_is_answered_before_exit() {
+    let (m, dir) = misbehaving("strict", "--strict");
+    running(&m);
+    m.send(Command::Close { doc: 1 });
+    assert_eq!(stopped(&m), Exit::Clean(Some(0)));
+    drop(m);
+    remove_dir(&dir);
+}
+
+#[test]
+fn a_deaf_server_is_killed() {
+    let (m, dir) = misbehaving("deaf", "--deaf");
+    running(&m);
+    m.send(Command::Close { doc: 1 });
+    assert_eq!(stopped(&m), Exit::Killed);
+    // and closing NotepadEX does not wait for one for long
+    let path = dir.join("a.tcl");
+    m.send(Command::Open {
+        doc: 1,
+        path: path.clone(),
+        language: nex_core::lang::detect(&path),
+        text: "ok\n".into(),
+    });
+    running(&m);
+    let begun = std::time::Instant::now();
+    drop(m);
+    assert!(begun.elapsed() < Duration::from_secs(5));
+    remove_dir(&dir);
+}
+
+#[test]
+fn a_crashed_server_starts_again_but_not_for_ever() {
+    let (mut m, dir) = misbehaving("crash", "--crash");
+    for crash in 1..=4 {
+        running(&m);
+        let request = m.request_id();
+        m.send(Command::Hover {
+            doc: 1,
+            request,
+            pos: Position::default(),
+        });
+        // the request gets an answer all the same
+        let e = next(&m, |e| matches!(e, Event::Hover { .. }));
+        assert!(
+            matches!(e, Event::Hover { request: r, text: None, .. } if r == request),
+            "crash {crash}: {e:?}"
+        );
+    }
+    let e = next(&m, |e| matches!(e, Event::Status { .. }));
+    assert!(
+        matches!(
+            &e,
+            Event::Status {
+                state: ServerState::Failed { .. },
+                ..
+            }
+        ),
+        "{e:?}"
+    );
+    // restarting by hand gives it another chance
+    m.send(Command::Restart { doc: 1 });
+    running(&m);
+    m.send(Command::Close { doc: 1 });
+    drop(m);
+    remove_dir(&dir);
+}
+
+#[test]
+fn a_server_that_does_not_start_says_why() {
+    let (m, dir) = misbehaving("broken", "--broken");
+    let e = next(&m, |e| {
+        matches!(
+            e,
+            Event::Status {
+                state: ServerState::Failed { .. },
+                ..
+            }
+        )
+    });
+    let Event::Status {
+        state: ServerState::Failed { error, .. },
+        ..
+    } = e
+    else {
+        unreachable!()
+    };
+    assert!(error.contains("no such toolchain"), "{error}");
+    drop(m);
+    remove_dir(&dir);
+}
+
+/// rustup's `rust-analyzer` without the component: the program found first
+/// only prints an error. The next one found is used.
+#[cfg(unix)]
+#[test]
+fn the_next_program_is_used_when_one_does_not_start() {
+    use std::os::unix::fs::PermissionsExt;
+    let dir = std::env::temp_dir().join(format!("nex-lsp-next-{}", std::process::id()));
+    let own = dir.join("lsp").join("tombi");
+    let script = |folder: &str, mode: &str| {
+        let bin = own.join(folder);
+        std::fs::create_dir_all(&bin).unwrap();
+        let file = bin.join("tombi");
+        let exe = env!("CARGO_BIN_EXE_nex-fake-lsp");
+        std::fs::write(&file, format!("#!/bin/sh\nexec '{exe}' {mode}\n")).unwrap();
+        std::fs::set_permissions(&file, PermissionsExt::from_mode(0o755)).unwrap();
+    };
+    // the npm folder is looked at before `bin`
+    script("node_modules/.bin", "--broken");
+    script("bin", "");
+    let mut config =
+        Config::parse(r#"{"languages": {"toml": ["tombi"]}, "auto_install": false}"#).unwrap();
+    config.install_dir = Some(dir.join("lsp"));
+    let m = LspManager::new(config, || {});
+    let path = dir.join("a.toml");
+    m.send(Command::Open {
+        doc: 1,
+        path: path.clone(),
+        language: nex_core::lang::detect(&path),
+        text: "ok\n".into(),
+    });
+    running(&m);
+    m.send(Command::Close { doc: 1 });
+    drop(m);
     remove_dir(&dir);
 }

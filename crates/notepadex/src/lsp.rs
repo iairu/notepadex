@@ -864,6 +864,10 @@ fn apply_event(app: &mut App, ctx: &egui::Context, e: Event) {
             crate::lsp_features::answer(app, ctx, request, answer);
         }
         Event::ApplyEdit { label, edit } => crate::lsp_features::server_edit(app, ctx, label, edit),
+        // it may have been in the middle of reporting progress
+        Event::Stopped { server, .. } => {
+            native(app, ctx).progress.remove(&server);
+        }
         Event::Triggers { doc, triggers } => {
             native(app, ctx).features.triggers.insert(doc, triggers);
         }

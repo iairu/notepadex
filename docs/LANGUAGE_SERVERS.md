@@ -25,11 +25,13 @@ The servers are the ones zedex uses (its built-in adapters and its language exte
 
 When a file needs a server that is not installed, NotepadEX installs it the way zedex does, once per session, and starts it when it is ready:
 
-- "downloaded": the latest release for this system is fetched from the server's GitHub releases (or, for Eclipse JDT LS, from eclipse.org) and unpacked to `lsp-servers/<server>` in the settings folder. No toolchain is needed.
-- "npm": `npm install` into `lsp-servers/<server>`. Without Node.js on the machine, NotepadEX first downloads its own copy of the current Node.js LTS from nodejs.org to `lsp-servers/node`, and starts npm servers with it.
-- "go", "cargo", "dotnet", "pip", "gem": that toolchain installs the server, when it is on the machine.
+- "downloaded": the latest release for this system is fetched from the server's GitHub releases (or, for Eclipse JDT LS and terraform-ls, from their own sites) and unpacked to `lsp-servers/<server>` in the settings folder. No toolchain is needed. Eclipse JDT LS and the Kotlin server run on Java: when the machine has none that is recent enough, NotepadEX downloads one (Eclipse Temurin) to `lsp-servers/java`.
+- "npm": `npm install` into `lsp-servers/<server>`. Without Node.js 22.22 or newer on the machine, NotepadEX first downloads its own copy of the current Node.js LTS from nodejs.org to `lsp-servers/node`, and starts npm servers with it.
+- "go", "cargo", "dotnet", "pip", "gem": that toolchain installs the server, when it is on the machine. These go to `lsp-servers/<server>` too (pip into a Python environment of the server's own), so your own packages stay as they are.
 
-`"auto_install": false` in `lsp.json` turns this off; the command palette's "Language Server: Install for This Language" still installs on request. A program on `PATH` always wins over a downloaded one.
+`"auto_install": false` in `lsp.json` turns this off; the command palette's "Language Server: Install for This Language" still installs on request. A program on `PATH` wins over a downloaded one, unless it does not start: then the next one found is used, and a downloaded one if there is none (rustup, for example, puts a `rust-analyzer` on `PATH` that only prints an error until the component is installed). Linters that run beside the main server are fetched as well, ESLint, Tailwind CSS and Biome only in projects that have their configuration file.
+
+A server that crashes is started again, up to three times in three minutes; "Language Server: Restart" always gives it another chance. When the last file of a server closes, or NotepadEX does, the server is asked to shut down and given time to save its caches. If it does not exit, it is ended together with everything it started.
 
 Language servers that enabled zedex extensions declare are started too, by running a program of the server's name.
 
@@ -55,7 +57,7 @@ Language servers that enabled zedex extensions declare are started too, by runni
 |---|---|---|
 | Normal text | none known (add one in `lsp.json`) | |
 | ActionScript | none known (add one in `lsp.json`) | |
-| Ada | `ada_language_server` | no: Install the Ada Language Server (https://github.com/AdaCore/ada_language_server). |
+| Ada | `ada_language_server` | downloaded |
 | Assembly | `asm-lsp` | cargo |
 | ASN.1 | none known (add one in `lsp.json`) | |
 | ASP | `vscode-html-language-server` | npm |
@@ -72,11 +74,11 @@ Language servers that enabled zedex extensions declare are started too, by runni
 | Csound | none known (add one in `lsp.json`) | |
 | CoffeeScript | `coffeesense` | npm |
 | C++ | `clangd` | downloaded |
-| C# | `omnisharp` | dotnet |
+| C# | `csharp-ls` | dotnet |
 | CSS | `vscode-css-language-server`, `tailwindcss-language-server` (beside), `biome` (beside) | npm |
 | D | `serve-d` | downloaded |
 | Diff | none known (add one in `lsp.json`) | |
-| Erlang | `elp`, `erlang_ls` | no: Install the Erlang Language Platform (https://whatsapp.github.io/erlang-language-platform/). |
+| Erlang | `elp`, `erlang_ls` | downloaded |
 | ErrorList | none known (add one in `lsp.json`) | |
 | EscapeSequence (ANSI) | none known (add one in `lsp.json`) | |
 | ESCRIPT | none known (add one in `lsp.json`) | |
@@ -106,7 +108,7 @@ Language servers that enabled zedex extensions declare are started too, by runni
 | MATLAB | `matlab-language-server` | no: Install the MATLAB language server (https://github.com/mathworks/MATLAB-language-server). |
 | mssql | `sqls` | go |
 | MMIXAL | `asm-lsp` | cargo |
-| Nim | `nimlangserver` | no: Run `nimble install nimlangserver`. |
+| Nim | `nimlangserver` | downloaded |
 | Nncrontab | none known (add one in `lsp.json`) | |
 | NFO | none known (add one in `lsp.json`) | |
 | NSIS | none known (add one in `lsp.json`) | |
@@ -116,7 +118,7 @@ Language servers that enabled zedex extensions declare are started too, by runni
 | Perl | `perlnavigator` | npm |
 | PHP | `phpactor`, `intelephense`, `tailwindcss-language-server` (beside) | npm |
 | PostScript | none known (add one in `lsp.json`) | |
-| PowerShell | `powershell-editor-services` | no: Install PowerShell Editor Services (https://github.com/PowerShell/PowerShellEditorServices) and set its start command in lsp.json. |
+| PowerShell | `powershell-editor-services` | downloaded |
 | Properties file | none known (add one in `lsp.json`) | |
 | PureBasic | none known (add one in `lsp.json`) | |
 | Python | `basedpyright`, `pyright`, `pylsp`, `ruff` (beside) | npm |
@@ -156,7 +158,7 @@ Languages that zedex extensions add (enabled under Settings > Extensions):
 | Clojure | `clojure-lsp` | downloaded |
 | Dart | `dart` | no: The Dart language server comes with the Dart SDK (https://dart.dev/get-dart). |
 | Dockerfile | `dockerfile-language-server` | npm |
-| Elixir | `elixir-ls` | no: Install ElixirLS (https://github.com/elixir-lsp/elixir-ls). |
+| Elixir | `elixir-ls` | downloaded |
 | Elm | `elm-language-server` | npm |
 | Gleam | `gleam` | downloaded |
 | Graphql | `graphql` | npm |
@@ -165,9 +167,13 @@ Languages that zedex extensions add (enabled under Settings > Extensions):
 | Nix | `nil` | downloaded |
 | Prisma | `prisma-language-server` | npm |
 | Svelte | `svelte-language-server` | npm |
-| Terraform | `terraform-ls` | no: Install terraform-ls (https://github.com/hashicorp/terraform-ls). |
+| Terraform | `terraform-ls` | downloaded |
 | Typst | `tinymist` | downloaded |
 | Vue.js | `vue-language-server` | npm |
 | Zig | `zls` | downloaded |
 
-70 servers; 71 languages have one, 53 of them installed by NotepadEX.
+70 servers; 71 languages have one, 59 of them installed by NotepadEX.
+
+## Checking the servers
+
+`cargo run -p nex-lsp --example check` installs every server NotepadEX can install on the machine, starts each in a small project, asks for the outline, hover text, definitions, completions, problems and formatting it offers, edits the file, and shuts it down. Name servers to check only those; the options are described at the top of `crates/nex-lsp/examples/check/main.rs`. The **Language servers** workflow (Actions, started by hand) does the same on Windows, Linux and macOS, and also for most of the servers that are installed by hand.
