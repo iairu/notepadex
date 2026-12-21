@@ -85,6 +85,21 @@
   #bar { width: 160px; height: 2px; background: #2B2B3B; overflow: hidden; }
   #bar i { display: block; width: 0; height: 100%; background: #FCEE0A; transition: width 120ms linear; }
   #loading.done { display: none; }
+  #reload {
+    display: none;
+    min-width: 220px;
+    padding: 16px 40px;
+    border: 0;
+    border-radius: 6px;
+    background: #FCEE0A;
+    color: #0D0D12;
+    font: 600 20px/28px "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+  #reload:hover { background: #FFF45C; }
+  #reload:focus-visible { outline: 2px solid #00F0FF; outline-offset: 3px; }
+  #reload.shown { display: block; }
 </style>
 </head>
 <body>
@@ -94,6 +109,7 @@
   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" role="img" aria-label="NotepadEX"><path fill="#FCEE0A" d="M0 0H24L32 8V32H0Z"/><path fill="#0D0D12" d="M5 6H13.5V9.6H5Z M5 14.2H11V17.8H5Z M5 22.4H13.5V26H5Z M15.5 6L19.388 6L21.25 10.892L23.112 6L27 6L23.194 16L27 26L23.112 26L21.25 21.108L19.388 26L15.5 26L19.306 16Z"/></svg>
   <div id="bar"><i></i></div>
   <p id="note">Loading NotepadEX</p>
+  <button id="reload" type="button">Refresh</button>
   <noscript><p class="fault">The NotepadEX web app needs JavaScript. You can also <a href="/downloads/">download NotepadEX</a>.</p></noscript>
 </div>
 
@@ -105,10 +121,18 @@
   const note = document.getElementById("note");
   const bar = document.querySelector("#bar i");
 
-  function fail(text) {
+  const reload = document.getElementById("reload");
+  reload.addEventListener("click", () => location.reload());
+
+  // `retry` shows a big Refresh button, for faults that a reload can fix.
+  function fail(text, retry = false) {
     note.className = "fault";
     note.innerHTML = text + ' You can also <a href="/downloads/">download NotepadEX</a>.';
     document.getElementById("bar").style.display = "none";
+    if (retry) {
+      reload.classList.add("shown");
+      reload.focus();
+    }
   }
   window.addEventListener("notepadex-ready", () => loading.classList.add("done"));
   window.addEventListener("notepadex-failed", () =>
@@ -183,7 +207,7 @@
       console.error(err);
       fail(navigator.onLine === false
         ? "NotepadEX could not be loaded: you are offline and it is not stored on this device yet."
-        : "NotepadEX could not be loaded. Reload the page to try again.");
+        : "NotepadEX could not be loaded. Reload the page to try again.", true);
     }
   }
   start();
