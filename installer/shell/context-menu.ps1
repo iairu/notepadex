@@ -93,6 +93,37 @@ function Test-Command {
     }
 }
 
+# Ends the COM surrogates that run the packaged command (nothing else runs in
+# them; Explorer starts another when it needs one).
+function Stop-Surrogate {
+    foreach ($process in @(Get-Process dllhost -ErrorAction SilentlyContinue)) {
+        try {
+            if ($process.Modules.ModuleName -contains 'notepadex_shell.dll') {
+                $process.Kill()
+                [void]$process.WaitForExit(5000)
+            }
+        } catch { } # another user's, or already gone
+    }
+}
+
+# Windows does not register the package while a surrogate runs its command
+# (0x80073D02, "resources it modifies are currently in use"), which is so for
+# minutes after the menu was opened. Not -ForceApplicationShutdown: that could
+# close NotepadEX itself, which belongs to the package.
+function Add-Package([string]$Msix) {
+    for ($try = 1; ; $try++) {
+        Stop-Surrogate
+        try {
+            Add-AppxPackage -Path $Msix -ExternalLocation $Folder -ForceUpdateFromAnyVersion
+            return
+        } catch {
+            if ($try -ge 5 -or "$_" -notmatch '0x80073D02') { throw }
+            Write-Log "the package is in use, trying again: $_"
+            Start-Sleep -Seconds 2
+        }
+    }
+}
+
 function Write-Log([string]$Text) {
     Add-Content -LiteralPath $log -Value "$(Get-Date -Format s) $Action`: $Text"
 }
@@ -120,7 +151,7 @@ try {
         } else {
             $msix = Join-Path $Folder 'NotepadEX-ContextMenu.msix'
             Add-Type -TypeDefinition $probe
-            Add-AppxPackage -Path $msix -ExternalLocation $Folder -ForceUpdateFromAnyVersion
+            Add-Package $msix
             Write-Log "registered $msix with $Folder"
             Test-Command
             # Windows lists the packaged command under "Show more options"
@@ -129,11 +160,7 @@ try {
             Set-UserValue $verb 'ProgrammaticAccessOnly' ''
             [NexCommand]::Refresh()
             # The surrogate would keep notepadex_shell.dll open for minutes.
-            foreach ($process in @(Get-Process dllhost -ErrorAction SilentlyContinue)) {
-                try {
-                    if ($process.Modules.ModuleName -contains 'notepadex_shell.dll') { $process.Kill() }
-                } catch { } # another user's, or already gone
-            }
+            Stop-Surrogate
             Write-Log 'the command works'
             Write-Status 'ok'
         }
