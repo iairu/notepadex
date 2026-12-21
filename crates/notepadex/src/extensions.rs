@@ -88,6 +88,24 @@ pub struct Extensions {
     message: Option<(String, bool)>,
     /// The theme that was last applied: extension theme name and mode.
     applied: Option<(Option<String>, Mode)>,
+    /// The choices last written to the browser's storage (the web app).
+    #[cfg(target_arch = "wasm32")]
+    kept: nex_ext::State,
+}
+
+/// Where the web app keeps the chosen themes, in the browser's storage.
+#[cfg(target_arch = "wasm32")]
+const WEB_STATE: &str = "extensions.json";
+
+/// The built-in extensions, with the choices of the last visit in the web app.
+fn stored_choices() -> Store {
+    #[cfg(target_arch = "wasm32")]
+    if let Some(state) =
+        crate::app::read_config(WEB_STATE).and_then(|t| serde_json::from_str(&t).ok())
+    {
+        return Store::builtin_with(state);
+    }
+    Store::builtin_only()
 }
 
 impl Extensions {
@@ -97,9 +115,12 @@ impl Extensions {
         } else {
             Store::default_root()
         };
+        let store = root.clone().map(Store::open).unwrap_or_else(stored_choices);
         Extensions {
             available: root.is_some(),
-            store: root.map(Store::open).unwrap_or_else(Store::builtin_only),
+            #[cfg(target_arch = "wasm32")]
+            kept: store.state.clone(),
+            store,
             window_open: false,
             page: Page::Installed,
             search: String::new(),
@@ -129,6 +150,13 @@ pub fn sync_theme(app: &mut App, ctx: &egui::Context, mode: Mode) {
     if app.syntax.npp_theme.is_some() && app.extensions.store.is_default_theme() {
         app.extensions.store.state.built_in = true;
     }
+    #[cfg(target_arch = "wasm32")]
+    if app.extensions.kept != app.extensions.store.state {
+        app.extensions.kept = app.extensions.store.state.clone();
+        if let Ok(text) = serde_json::to_string(&app.extensions.kept) {
+            let _ = crate::app::write_config(WEB_STATE, &text);
+        }
+    }
     let def = app.extensions.store.theme();
     let wanted = (def.map(|d| d.name.clone()), mode);
     if app.extensions.applied.as_ref() == Some(&wanted) {
@@ -141,6 +169,11 @@ pub fn sync_theme(app: &mut App, ctx: &egui::Context, mode: Mode) {
     app.theme.apply(ctx);
     app.settings.colors = app.theme.editor;
     app.extensions.applied = Some(wanted);
+    #[cfg(target_arch = "wasm32")]
+    {
+        let hex = |c: egui::Color32| format!("#{:02x}{:02x}{:02x}", c.r(), c.g(), c.b());
+        crate::platform::set_page_colours(&hex(app.theme.bg), &hex(app.theme.text));
+    }
 }
 
 /// The Extensions menu, after Plugins in the menu bar.

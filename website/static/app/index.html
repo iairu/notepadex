@@ -15,7 +15,7 @@
 
 <!-- Installable: Add to Home Screen on iPhone and iPad, Install on desktop and Android. -->
 <link rel="manifest" href="manifest.webmanifest">
-<meta name="theme-color" content="#0D0D12">
+<meta name="theme-color" content="#232634">
 <meta name="color-scheme" content="dark">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -30,7 +30,22 @@
 <link rel="icon" href="/logo/mark-small.svg" type="image/svg+xml">
 <link rel="preload" href="notepadex_bg.wasm?v=__BUILD__" as="fetch" type="application/wasm" crossorigin>
 
+<script>
+  // The colours of the theme used last (setPageColours in web.js).
+  try {
+    const kept = /^(#[0-9a-f]{6}) (#[0-9a-f]{6})$/.exec(localStorage.getItem("notepadex:page-colours"));
+    if (kept) {
+      document.documentElement.style.setProperty("--page", kept[1]);
+      document.documentElement.style.setProperty("--page-text", kept[2]);
+      document.querySelector('meta[name="theme-color"]').content = kept[1];
+    }
+  } catch (err) { /* no storage: the default colours */ }
+</script>
+
 <style>
+  /* Catppuccin Frappé, the default dark theme, until the app sets the
+     colours of the theme in use. */
+  :root { --page: #232634; --page-text: #c6d0f5; }
   /* The app draws itself on one canvas. The page behind it is the colour of
      the app's title bar, so the iPhone status bar area continues it. */
   html, body {
@@ -39,8 +54,8 @@
     height: 100%;
     overflow: hidden;
     overscroll-behavior: none;
-    background: #0D0D12;
-    color: #F2F2F2;
+    background: var(--page);
+    color: var(--page-text);
     font: 14px/20px "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
     -webkit-text-size-adjust: 100%;
     -webkit-tap-highlight-color: transparent;
@@ -54,7 +69,7 @@
     left: env(safe-area-inset-left, 0px);
     right: env(safe-area-inset-right, 0px);
     height: calc(100% - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
-    background: #F0F0F0;
+    background: var(--page);
   }
   #notepadex {
     position: absolute;
@@ -74,15 +89,15 @@
     gap: 24px;
     padding: 24px;
     box-sizing: border-box;
-    background: #0D0D12;
+    background: var(--page);
     text-align: center;
     z-index: 2;
   }
   #loading svg { width: 72px; height: 72px; }
-  #loading p { margin: 0; color: #A8A8B8; max-width: 44ch; }
-  #loading p.fault { color: #FF5C7A; }
-  #loading a { color: #00F0FF; }
-  #bar { width: 160px; height: 2px; background: #2B2B3B; overflow: hidden; }
+  #loading p { margin: 0; color: var(--page-text); max-width: 44ch; }
+  #loading p.fault { font-weight: 600; }
+  #loading a { color: inherit; }
+  #bar { width: 160px; height: 2px; background: color-mix(in srgb, var(--page-text) 25%, transparent); overflow: hidden; }
   #bar i { display: block; width: 0; height: 100%; background: #FCEE0A; transition: width 120ms linear; }
   #loading.done { display: none; }
   #reload {
@@ -98,7 +113,7 @@
     touch-action: manipulation;
   }
   #reload:hover { background: #FFF45C; }
-  #reload:focus-visible { outline: 2px solid #00F0FF; outline-offset: 3px; }
+  #reload:focus-visible { outline: 2px solid var(--page-text); outline-offset: 3px; }
   #reload.shown { display: block; }
 </style>
 </head>

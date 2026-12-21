@@ -30,6 +30,8 @@ extern "C" {
     fn local_clock_secs() -> f64;
     #[wasm_bindgen(js_name = setTitle)]
     pub fn set_title(title: &str);
+    #[wasm_bindgen(js_name = setPageColours)]
+    pub fn set_page_colours(background: &str, text: &str);
     #[wasm_bindgen(js_name = isTouchDevice)]
     pub fn is_touch_device() -> bool;
     #[wasm_bindgen(js_name = printPdf)]

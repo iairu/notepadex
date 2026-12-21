@@ -89,6 +89,18 @@ export function setTitle(title) {
   if (document.title !== title) document.title = title;
 }
 
+// The page around the canvas (an iPhone's status bar area, the browser's
+// toolbar) takes the colours of the theme's title bar. The page reads them
+// back on the next visit, for its loading screen.
+export function setPageColours(background, text) {
+  const style = document.documentElement.style;
+  style.setProperty("--page", background);
+  style.setProperty("--page-text", text);
+  const meta = document.querySelector('meta[name="theme-color"]');
+  if (meta) meta.content = background;
+  storageSet("notepadex:page-colours", `${background} ${text}`);
+}
+
 // True on phones and tablets: a finger scrolls, and there is no hover.
 export function isTouchDevice() {
   return window.matchMedia("(pointer: coarse)").matches;
