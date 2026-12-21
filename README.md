@@ -173,7 +173,7 @@ The version is the newest release's with the patch number raised by one (0.2.6, 
 
 The website follows on its own: [`website/build.mjs`](website/build.mjs) reads the published releases from GitHub, makes a download page for any release that has no hand-written one in `website/content/downloads/`, and points every download button and the `notepadex.com/downloads/latest/...` links at the newest release. After publishing, the release workflow rebuilds the site through a Vercel deploy hook (the `VERCEL_DEPLOY_HOOK` secret).
 
-After each release, the [winget workflow](.github/workflows/winget.yml) submits the new version's .msi to [microsoft/winget-pkgs](https://github.com/microsoft/winget-pkgs) as `iairu.notepadex` (it needs the `WINGET_TOKEN` secret); see [packaging/winget/README.md](packaging/winget/README.md).
+When started by hand (it does not run on releases), the [winget workflow](.github/workflows/winget.yml) submits a release's .msi to [microsoft/winget-pkgs](https://github.com/microsoft/winget-pkgs) as `iairu.notepadex` (it needs the `WINGET_TOKEN` secret); see [packaging/winget/README.md](packaging/winget/README.md).
 
 A release can also be made by hand by pushing a tag that matches `Cargo.toml`: `git tag v0.3.0 && git push origin v0.3.0`. A tag with a hyphen, such as `v0.3.0-beta.1`, is published as a pre-release.
 

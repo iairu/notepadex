@@ -121,6 +121,20 @@ function main() {
   const stdlib = path.join(tsDir, "src/wasm-stdlib");
   const include = path.join(here, "include");
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "nex-grammars-"));
+  // clang 16 and older do not know the option that skips the pass (see
+  // below): build without it there rather than fail, with a warning, as the
+  // larger grammars then need much more memory. build-app.sh installs a
+  // newer clang where it can.
+  const skipPass = ["-mllvm", "-wasm-disable-fix-irreducible-control-flow-pass"];
+  const probe = path.join(tmp, "probe.c");
+  fs.writeFileSync(probe, "int f(void) { return 0; }\n");
+  let canSkip = true;
+  try {
+    execFileSync(cc, ["--target=wasm32-unknown-unknown", ...skipPass, "-c", probe, "-o", `${probe}.o`], { stdio: "ignore" });
+  } catch {
+    canSkip = false;
+    console.warn(`build-grammars: ${cc} does not know ${skipPass[1]}; building without it (needs much more memory)`);
+  }
   const cflags = [
     "--target=wasm32-unknown-unknown",
     "-fPIC",
@@ -155,7 +169,7 @@ function main() {
       // fixes irreducible control flow for WebAssembly leaves as it is (the
       // output is the same byte for byte) but takes memory quadratic in the
       // size of to find out, 14 GB for Fortran's. So it is skipped there.
-      const skip = file === "parser.c" ? ["-mllvm", "-wasm-disable-fix-irreducible-control-flow-pass"] : [];
+      const skip = file === "parser.c" && canSkip ? skipPass : [];
       run(cc, [...cflags, ...skip, `-I${src}`, "-c", path.join(src, file), "-o", obj]);
       objs.push(obj);
     }

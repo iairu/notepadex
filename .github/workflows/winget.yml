@@ -4,8 +4,8 @@ name: winget
 # (microsoft/winget-pkgs), so `winget install notepadex` and
 # `winget upgrade notepadex` work. The package identifier is iairu.notepadex.
 #
-# It runs after every successful Release run, and can be started by hand with
-# a version (empty: the latest release).
+# It only runs when started by hand (Actions > winget > Run workflow), with a
+# version (empty: the latest release). Releases do not start it.
 #
 # Each run writes the manifests for the release with
 # packaging/winget/New-WingetManifests.ps1 (sha256 and product code from the
@@ -19,9 +19,6 @@ name: winget
 # only the downloadable manifests are made. Pre-releases are never submitted.
 
 on:
-  workflow_run:
-    workflows: [Release]
-    types: [completed]
   workflow_dispatch:
     inputs:
       version:
@@ -42,7 +39,6 @@ concurrency:
 
 jobs:
   manifests:
-    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
     runs-on: windows-latest
     env:
       PACKAGE_ID: iairu.notepadex
@@ -50,7 +46,7 @@ jobs:
       WINGET_CREATE_GITHUB_TOKEN: ${{ secrets.WINGET_TOKEN }}
       GH_TOKEN: ${{ github.token }}
       INPUT_VERSION: ${{ inputs.version }}
-      SUBMIT: ${{ github.event_name != 'workflow_dispatch' || inputs.submit }}
+      SUBMIT: ${{ inputs.submit }}
     steps:
       - uses: actions/checkout@v4
 

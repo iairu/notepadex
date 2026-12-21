@@ -1,2 +1,7 @@
 installer/bin/notepadex text eol=lf
 installer/bin/*.cmd text eol=crlf
+
+# GitHub Linguist: the generated HTML documentation under website/content
+# outweighs the Rust sources in raw bytes. Mark it as documentation so it is
+# excluded from the repository language statistics and Rust shows as primary.
+website/content/** linguist-documentation

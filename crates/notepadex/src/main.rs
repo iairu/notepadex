@@ -118,6 +118,8 @@ mod search_ops;
 mod session;
 mod settings_json;
 mod sftp;
+#[cfg(windows)]
+mod shell_menu;
 #[cfg(not(target_arch = "wasm32"))]
 mod shells;
 mod shortcuts;
@@ -178,6 +180,8 @@ fn main() -> eframe::Result {
         return Ok(());
     }
     startup::mark("no running NotepadEX to hand over to");
+    #[cfg(windows)]
+    shell_menu::ensure_registered();
     // The Notepad++ resources (menus, dialogs, strings) are parsed while
     // the window and its GL context are made.
     std::thread::spawn(|| {
