@@ -19,11 +19,11 @@ locale manifests.
 ./New-WingetManifests.ps1 -Version 0.6.0 -MsiPath NotepadEX-0.6.0-x64.msi -OutDir out
 ```
 
-The [winget workflow](../../.github/workflows/winget.yml) runs it after every
-successful Release, and by hand for any version. Each run keeps the manifests as
-the `winget-manifests-<version>` artifact, which you can download from the run's
-page, and then submits them to winget-pkgs (turn off "submit" when starting it
-by hand to only get the manifests).
+The [winget workflow](../../.github/workflows/winget.yml) runs it only when
+started by hand (Actions > winget > Run workflow), for any version; releases do
+not start it. Each run keeps the manifests as the `winget-manifests-<version>`
+artifact, which you can download from the run's page, and then submits them to
+winget-pkgs (turn off "submit" to only get the manifests).
 
 It needs the `WINGET_TOKEN` repository secret: a classic personal access token
 with the `public_repo` scope. Without it, runs only make the downloadable
