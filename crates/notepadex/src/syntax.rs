@@ -847,7 +847,7 @@ fn load_choice() -> Option<String> {
         (!name.is_empty()).then(|| name.to_string())
     }
     #[cfg(target_arch = "wasm32")]
-    None
+    crate::app::read_config("stylerTheme.txt").filter(|name| !name.is_empty())
 }
 
 /// Remembers the Notepad++ theme picked.
@@ -858,7 +858,7 @@ pub fn save_choice(name: Option<&str>) {
         let _ = std::fs::write(dir.join("stylerTheme.txt"), name.unwrap_or(""));
     }
     #[cfg(target_arch = "wasm32")]
-    let _ = name;
+    let _ = crate::app::write_config("stylerTheme.txt", name.unwrap_or(""));
 }
 
 /// Command palette entries: turning highlighting off and on, and the

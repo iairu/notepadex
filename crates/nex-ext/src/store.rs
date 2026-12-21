@@ -157,6 +157,17 @@ impl Store {
         }
     }
 
+    /// The built-in extensions with the choices of an earlier run, for the
+    /// web app, which keeps them in the browser's storage.
+    pub fn builtin_with(state: State) -> Store {
+        let mut store = Store::builtin_only();
+        for ext in &mut store.extensions {
+            ext.enabled = !state.disabled.contains(ext.id());
+        }
+        store.state = state;
+        store
+    }
+
     /// The store in `root`, read from disk.
     pub fn open(root: impl Into<PathBuf>) -> Store {
         let mut store = Store {
@@ -239,7 +250,7 @@ impl Store {
 
     pub fn save_state(&self) -> std::io::Result<()> {
         if self.root.as_os_str().is_empty() {
-            // the web app keeps its choices for the session only
+            // the web app keeps its choices in the browser's storage
             return Ok(());
         }
         std::fs::create_dir_all(&self.root)?;

@@ -197,3 +197,22 @@ fn an_installed_copy_replaces_the_builtin_one() {
     assert!(!copies[0].builtin);
     assert_eq!(copies[0].manifest.version, "9.0.0");
 }
+
+#[test]
+fn the_web_app_gets_its_choices_back() {
+    let mut store = Store::builtin_only();
+    store.set_theme(Some("Catppuccin Mocha")).unwrap();
+    let kept = serde_json::to_string(&store.state).unwrap();
+
+    let mut store = Store::builtin_with(serde_json::from_str(&kept).unwrap());
+    assert_eq!(store.theme().unwrap().name, "Catppuccin Mocha");
+    store.use_default_theme().unwrap();
+    store.dark = true;
+    assert_eq!(store.theme().unwrap().name, "Catppuccin Frappé");
+    store.dark = false;
+    assert_eq!(store.theme().unwrap().name, "Catppuccin Latte");
+
+    let mut state = store.state.clone();
+    state.disabled.insert(store.extensions[0].id().to_string());
+    assert!(Store::builtin_with(state).theme().is_none());
+}
