@@ -48,6 +48,21 @@ function Wait-MenuPackage([int]$Count, [switch]$AllUsers, [int]$Seconds = 120) {
     } while ((Get-Date) -lt $deadline)
     $found
 }
+# The outcome of the background registration, for this user.
+$menuSettings = 'HKCU:\Software\NotepadEX'
+function Clear-MenuStatus { Remove-ItemProperty $menuSettings -Name ContextMenu -ErrorAction SilentlyContinue }
+function Wait-MenuStatus([int]$Seconds = 90) {
+    $deadline = (Get-Date).AddSeconds($Seconds)
+    do {
+        $status = [Microsoft.Win32.Registry]::GetValue('HKEY_CURRENT_USER\Software\NotepadEX', 'ContextMenu', $null)
+        if ($status) { return $status }
+        Start-Sleep -Milliseconds 500
+    } while ((Get-Date) -lt $deadline)
+    'none'
+}
+function Test-ClassicHidden {
+    $null -ne [Microsoft.Win32.Registry]::GetValue('HKEY_CURRENT_USER\Software\Classes\*\shell\NotepadEX', 'ProgrammaticAccessOnly', $null)
+}
 function Show-MenuLogs {
     foreach ($file in "$env:TEMP\NotepadEX-context-menu.log", "$env:SystemRoot\Temp\NotepadEX-context-menu.log", "$env:SystemRoot\SystemTemp\NotepadEX-context-menu.log") {
         if (Test-Path $file) { Write-Host "-- $file"; Get-Content $file | Write-Host }
@@ -66,15 +81,17 @@ function Get-Installed {
 }
 
 Write-Host '== install the older version =='
+Clear-MenuStatus
 Invoke-Msi @('/i', "`"$Older`"") 'install-older.log'
 $olderVersion = (Get-Installed)[0].DisplayVersion
 Write-Host "installed $olderVersion"
 if ($win11) {
     # Let the older version's background registration finish first.
-    Write-Host "older context menu package: $(Wait-MenuPackage 1)"
+    Write-Host "older context menu package: $(Wait-MenuPackage 1), $(Wait-MenuStatus)"
 }
 
 Write-Host '== upgrade to this version =='
+Clear-MenuStatus
 Invoke-Msi @('/i', "`"$Msi`"") 'install.log'
 Assert (Select-String -Path "$logs\install.log" -Pattern 'Doing action: RemoveExistingProducts' -Quiet) 'the upgrade removed the older version'
 Assert ((Get-Installed)[0].DisplayVersion -ne $olderVersion) "the installed version changed from $olderVersion to $((Get-Installed)[0].DisplayVersion)"
@@ -99,16 +116,19 @@ Write-Host '== the context menu =='
 Assert ((Get-ItemProperty -LiteralPath $classicMenu).'(default)' -eq 'Edit with NotepadEX') 'the classic menu says "Edit with NotepadEX"'
 $open = (Get-ItemProperty -LiteralPath "$classicMenu\command").'(default)'
 Assert ($open -eq "`"$dir\notepadex.exe`" `"%1`"") "the classic menu entry opens NotepadEX ($open)"
+$status = Wait-MenuStatus
+Show-MenuLogs
+Assert ($status -match '^\S+ ok') "the background registration worked ($status)"
 $sample = Join-Path $logs 'sample.txt'
 Set-Content $sample 'hello'
 $verbs = @(Invoke-Bounded 60 { param($Dir) (New-Object -ComObject Shell.Application).Namespace($Dir).ParseName('sample.txt').Verbs() | ForEach-Object { $_.Name -replace '&', '' } } @($logs))
 Write-Host "Explorer's classic menu for a .txt file: $($verbs -join ', ')"
 Assert ($verbs -contains 'Edit with NotepadEX') 'Explorer lists "Edit with NotepadEX" for a .txt file'
+Assert (@($verbs -eq 'Edit with NotepadEX').Count -eq 1) 'Explorer lists it once'
 Assert (Test-Path "$dir\notepadex_shell.dll") 'notepadex_shell.dll is installed'
 Assert ((Get-MenuCert).Count -eq 1) 'one NotepadEX certificate in Trusted People (the older one was removed)'
 if ($win11) {
     $package = Wait-MenuPackage 1
-    Show-MenuLogs
     Assert ($package.Count -eq 1) "the Windows 11 context menu package is registered ($package)"
     # Explorer creates the command out of process, from the package; so does this.
     $title, $icon = Invoke-Bounded 60 {
@@ -140,6 +160,21 @@ public static class NexMenu {
     }
     Assert ($title -eq 'Edit with NotepadEX') "the Windows 11 menu command says `"$title`""
     Assert ($icon -eq "$dir\notepadex.exe,0") "the Windows 11 menu command shows the NotepadEX icon ($icon)"
+    Assert (Test-ClassicHidden) 'the classic entry is hidden, so the entry is not shown twice'
+
+    # A registration that fails must leave the classic entry visible and say why.
+    $script = "$dir\context-menu.ps1"
+    $empty = Join-Path $logs 'no-package'
+    New-Item -ItemType Directory -Force $empty | Out-Null
+    Clear-MenuStatus
+    powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -File $script register -Folder $empty
+    $status = Wait-MenuStatus
+    Assert ($status -match 'failed: ') "a failed registration is reported ($status)"
+    Assert (-not (Test-ClassicHidden)) 'the classic entry is visible after a failed registration'
+    Clear-MenuStatus
+    powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -File $script register
+    $status = Wait-MenuStatus
+    Assert ($status -match '^\S+ ok') "registering again repairs it ($status)"
 } else {
     Write-Host 'skipped: the Windows 11 context menu package (this is not Windows 11)'
 }
@@ -154,9 +189,11 @@ foreach ($ext in '.md', '.txt') {
 }
 
 Write-Host '== repair =='
+Clear-MenuStatus
 Invoke-Msi @('/fa', "`"$Msi`"") 'repair.log'
 Assert (Test-Path "$dir\notepadex.exe") 'notepadex.exe is still installed'
 Assert ((Get-Installed).Count -eq 1) 'still one entry in Installed apps'
+Write-Host "context menu after the repair: $(Wait-MenuStatus)"
 
 Write-Host '== remove =='
 Invoke-Msi @('/x', "`"$Msi`"") 'remove.log'
@@ -168,6 +205,11 @@ Assert ((Get-Installed).Count -eq 0) 'no entry in Installed apps'
 Assert (-not (Test-Path -LiteralPath $classicMenu)) 'the classic context menu entry is gone'
 Assert ((Wait-MenuPackage 0 -AllUsers).Count -eq 0) 'the Windows 11 context menu package is gone'
 Show-MenuLogs
+if ($win11) {
+    $deadline = (Get-Date).AddSeconds(30)
+    while ((Test-ClassicHidden) -and (Get-Date) -lt $deadline) { Start-Sleep -Milliseconds 500 }
+    Assert (-not (Test-ClassicHidden)) 'nothing is left that would hide the classic entry of a later install'
+}
 Assert ((Get-MenuCert).Count -eq 0) 'the NotepadEX certificate is gone from Trusted People'
 Remove-Item 'HKCU:\Software\Classes\.md', 'HKCU:\Software\Classes\.txt' -Recurse -ErrorAction SilentlyContinue
 Write-Host 'The installer passed.'

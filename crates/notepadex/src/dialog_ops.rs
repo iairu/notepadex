@@ -857,6 +857,10 @@ pub fn debug_info(app: &App, ctx: &egui::Context) -> String {
         std::env::consts::ARCH,
         nex_core::ansi_code_page()
     );
+    #[cfg(windows)]
+    {
+        s += &format!("Explorer Menu: {}\n", crate::shell_menu::debug_info());
+    }
     s += "Extensions: ";
     let installed: Vec<String> = app
         .extensions
