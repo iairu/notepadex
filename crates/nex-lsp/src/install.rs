@@ -58,19 +58,57 @@ pub fn which(name: &str, install_dir: Option<&Path>, id: &str) -> Option<PathBuf
 }
 
 fn find_on_path(name: &str, install_dir: Option<&Path>, id: &str) -> Option<PathBuf> {
-    let exts: Vec<String> = if cfg!(windows) {
-        let pathext = std::env::var("PATHEXT").unwrap_or_else(|_| ".EXE;.CMD;.BAT".into());
-        std::iter::once(String::new())
-            .chain(pathext.split(';').map(|e| e.to_ascii_lowercase()))
-            .collect()
+    let names = if cfg!(windows) {
+        let pathext = std::env::var("PATHEXT").unwrap_or_default();
+        windows_names(name, &pathext)
     } else {
-        vec![String::new()]
+        vec![name.to_string()]
     };
     let path = std::env::var_os("PATH").unwrap_or_default();
     std::env::split_paths(&path)
         .chain(extra_dirs(install_dir, id))
-        .flat_map(|d| exts.iter().map(move |e| d.join(format!("{name}{e}"))))
+        .flat_map(|d| names.iter().map(move |n| d.join(n)))
         .find(|c| c.is_file())
+}
+
+/// The file names to look for on Windows, in `PATHEXT`'s order: `name`
+/// itself only when it already ends in an extension `Command` can start,
+/// otherwise `name` with each of them (not `.js` or `.vbs`, which need a
+/// script host). A bare `npm` or `node_modules\.bin\foo` next to `npm.cmd`
+/// is a shell script for Git Bash and WSL, which Windows refuses to start
+/// ("not a valid Win32 application", os error 193).
+fn windows_names(name: &str, pathext: &str) -> Vec<String> {
+    let mut exts: Vec<String> = pathext
+        .split(';')
+        .map(|e| e.trim().to_ascii_lowercase())
+        .filter(|e| [".com", ".exe", ".bat", ".cmd"].contains(&e.as_str()))
+        .collect();
+    if exts.is_empty() {
+        exts = [".com", ".exe", ".bat", ".cmd"].map(String::from).to_vec();
+    }
+    let lower = name.to_ascii_lowercase();
+    if exts.iter().any(|e| lower.ends_with(e.as_str())) {
+        vec![name.to_string()]
+    } else {
+        exts.iter().map(|e| format!("{name}{e}")).collect()
+    }
+}
+
+/// npm-cli.js beside a Windows `npm.cmd` with its `node.exe`, so npm runs
+/// straight from node instead of through `cmd.exe` and its quoting.
+fn npm_beside(npm: &Path) -> Option<(PathBuf, PathBuf)> {
+    let ext = npm.extension()?.to_string_lossy().to_ascii_lowercase();
+    if ext != "cmd" && ext != "bat" {
+        return None;
+    }
+    let dir = npm.parent()?;
+    let node = dir.join("node.exe");
+    let cli = dir
+        .join("node_modules")
+        .join("npm")
+        .join("bin")
+        .join("npm-cli.js");
+    (node.is_file() && cli.is_file()).then_some((node, cli))
 }
 
 /// The command line that installs `spec`, if one can.
@@ -115,21 +153,31 @@ pub fn install(spec: &ServerSpec, install_dir: &Path) -> Result<(), String> {
     let (program, args) =
         install_command(spec, install_dir).ok_or_else(|| spec.hint.to_string())?;
     let mut path_env = None;
+    // node and npm's own script, when npm runs through node
+    let mut script = None;
     let exe = match which(&program, None, spec.id) {
+        Some(npm) if program == "npm" => match npm_beside(&npm) {
+            Some((node, cli)) => {
+                path_env = Some(path_with(node.parent().expect("bin dir")));
+                script = Some(cli);
+                node
+            }
+            None => npm,
+        },
         Some(exe) => exe,
         // no npm: NotepadEX's own Node.js, as zedex brings its own
         None if program == "npm" => {
             let node = ensure_node(install_dir)?;
             path_env = Some(path_with(node.parent().expect("bin dir")));
+            script = Some(npm_cli(install_dir).ok_or("npm is missing from Node.js")?);
             node
         }
         None => return Err(format!("`{program}` is not installed. {}", spec.hint)),
     };
     std::fs::create_dir_all(install_dir.join(spec.id)).map_err(|e| e.to_string())?;
     let mut cmd = Command::new(&exe);
-    if path_env.is_some() {
-        // node runs npm's own script
-        cmd.arg(npm_cli(install_dir).ok_or("npm is missing from Node.js")?);
+    if let Some(script) = script {
+        cmd.arg(script);
     }
     cmd.args(&args).current_dir(install_dir.join(spec.id));
     if let Some(p) = path_env {
@@ -497,6 +545,84 @@ mod tests {
         let p = unpack("tool.zip", buf.get_ref(), &dir, "tool").unwrap();
         assert!(p.parent().unwrap().ends_with("pkg/bin"));
         std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn windows_lookup_skips_shell_scripts() {
+        let pathext = ".COM;.EXE;.BAT;.CMD;.VBS;.JS;.WSH;.MSC";
+        let names = windows_names("npm", pathext);
+        // never the bare `npm` shell script Node.js ships beside npm.cmd
+        assert!(!names.contains(&"npm".to_string()));
+        assert!(names.contains(&"npm.cmd".to_string()));
+        assert!(names.contains(&"npm.exe".to_string()));
+        assert!(!names.contains(&"npm.js".to_string()));
+        assert_eq!(windows_names("node.EXE", pathext), vec!["node.EXE"]);
+        assert_eq!(windows_names("npm.cmd", pathext), vec!["npm.cmd"]);
+        // a dot that is no extension of PATHEXT
+        assert!(windows_names("lua-5.4", pathext).contains(&"lua-5.4.exe".to_string()));
+        // no PATHEXT at all
+        assert_eq!(
+            windows_names("x", ""),
+            vec!["x.com", "x.exe", "x.bat", "x.cmd"]
+        );
+    }
+
+    #[test]
+    fn npm_cmd_runs_through_its_node() {
+        let dir = std::env::temp_dir().join(format!("nex-npm-beside-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        let cli = dir.join("node_modules").join("npm").join("bin");
+        std::fs::create_dir_all(&cli).unwrap();
+        std::fs::write(dir.join("npm.cmd"), "").unwrap();
+        std::fs::write(dir.join("npm"), "").unwrap();
+        assert!(npm_beside(&dir.join("npm.cmd")).is_none());
+        std::fs::write(dir.join("node.exe"), "").unwrap();
+        assert!(npm_beside(&dir.join("npm.cmd")).is_none());
+        std::fs::write(cli.join("npm-cli.js"), "").unwrap();
+        let (node, js) = npm_beside(&dir.join("npm.cmd")).unwrap();
+        assert_eq!(node, dir.join("node.exe"));
+        assert_eq!(js, cli.join("npm-cli.js"));
+        assert!(npm_beside(&dir.join("npm")).is_none());
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    /// The layout npm leaves in `node_modules\.bin`: a shell script and a
+    /// `.cmd` of the same name. Only the second one starts on Windows.
+    #[cfg(windows)]
+    #[test]
+    fn starts_the_cmd_beside_a_shell_script() {
+        let dir = std::env::temp_dir().join(format!("nex npm shim {}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        let bin = dir.join("srv").join("node_modules").join(".bin");
+        std::fs::create_dir_all(&bin).unwrap();
+        std::fs::write(bin.join("nex-test-shim"), "#!/bin/sh\necho sh\n").unwrap();
+        std::fs::write(bin.join("nex-test-shim.cmd"), "@echo cmd %1\r\n").unwrap();
+        let script = Command::new(bin.join("nex-test-shim")).output();
+        assert_eq!(script.unwrap_err().raw_os_error(), Some(193));
+        let found = which("nex-test-shim", Some(&dir), "srv").unwrap();
+        assert_eq!(found, bin.join("nex-test-shim.cmd"));
+        let out = Command::new(&found).arg("--stdio").output().unwrap();
+        assert_eq!(String::from_utf8_lossy(&out.stdout).trim(), "cmd --stdio");
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    /// The npm of a machine that has one answers, started as `install` does.
+    #[cfg(windows)]
+    #[test]
+    fn starts_the_installed_npm() {
+        let Some(npm) = which("npm", None, "x") else {
+            return;
+        };
+        let mut cmd = match npm_beside(&npm) {
+            Some((node, cli)) => {
+                let mut c = Command::new(node);
+                c.arg(cli);
+                c
+            }
+            None => Command::new(&npm),
+        };
+        let out = cmd.arg("--version").output().unwrap();
+        assert!(out.status.success(), "{npm:?}: {out:?}");
     }
 
     #[test]
