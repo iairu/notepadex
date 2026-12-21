@@ -58,25 +58,64 @@ fi
 
 # ----- clang ------------------------------------------------------------------
 # The tree-sitter grammars are C, and cc-rs compiles C for wasm32 only with
-# clang (gcc has no wasm target). Vercel's build image (Amazon Linux 2023)
-# has no clang, so install it there with the package manager. The grammars
-# that the app fetches on demand are linked with wasm-ld (lld).
-if ! command -v clang >/dev/null 2>&1 || ! command -v wasm-ld >/dev/null 2>&1; then
+# clang (gcc has no wasm target). The grammars that the app fetches on demand
+# are linked with wasm-ld (lld).
+#
+# build-grammars.mjs turns off LLVM's pass that fixes irreducible control
+# flow for the generated parsers (-mllvm
+# -wasm-disable-fix-irreducible-control-flow-pass): with it, Fortran's parser
+# alone needs about 14 GB, more than Vercel's 8 GB build machine. clang 15,
+# the plain `clang` of Vercel's build image (Amazon Linux 2023), does not
+# know that option, so there the script installs a newer versioned clang
+# (clang18 to clang22 are in Amazon Linux 2023) and puts it first in PATH.
+clang_ok() {
+  command -v "${1:-clang}" >/dev/null 2>&1 && command -v wasm-ld >/dev/null 2>&1 &&
+    printf 'int f(void) { return 0; }\n' |
+      "${1:-clang}" --target=wasm32-unknown-unknown -mllvm -wasm-disable-fix-irreducible-control-flow-pass \
+        -x c -c - -o /dev/null >/dev/null 2>&1
+}
+if ! clang_ok; then
   sudo=""
   if [ "$(id -u)" != 0 ] && command -v sudo >/dev/null 2>&1; then sudo=sudo; fi
-  echo "build-app.sh: installing clang"
   if command -v dnf >/dev/null 2>&1; then
-    $sudo dnf install -y -q clang llvm lld >/dev/null
+    for v in 22 21 20 19 18; do
+      echo "build-app.sh: installing clang $v"
+      if $sudo dnf install -y -q "clang$v" "llvm$v" "lld$v" >/dev/null 2>&1; then
+        found=""
+        for dir in "/usr/lib64/llvm$v/bin" "/usr/lib/llvm$v/bin" "/usr/lib/llvm-$v/bin"; do
+          if [ -x "$dir/clang" ]; then found="$dir"; break; fi
+        done
+        if [ -z "$found" ] && command -v "clang-$v" >/dev/null 2>&1; then
+          # only suffixed names (clang-18, wasm-ld-18): link the plain names
+          found="$tools/llvm$v-bin"
+          mkdir -p "$found"
+          for tool in clang wasm-ld llvm-ar; do
+            if command -v "$tool-$v" >/dev/null 2>&1; then ln -sf "$(command -v "$tool-$v")" "$found/$tool"; fi
+          done
+        fi
+        if [ -n "$found" ]; then export PATH="$found:$PATH"; fi
+        if clang_ok; then break; fi
+      fi
+    done
+    if ! clang_ok; then
+      echo "build-app.sh: no versioned clang worked; installing the default clang"
+      $sudo dnf install -y -q clang llvm lld >/dev/null
+    fi
   elif command -v yum >/dev/null 2>&1; then
+    echo "build-app.sh: installing clang"
     $sudo yum install -y -q clang llvm lld >/dev/null
   elif command -v apt-get >/dev/null 2>&1; then
+    echo "build-app.sh: installing clang"
     $sudo apt-get update -qq && $sudo apt-get install -y -qq clang llvm lld >/dev/null
-  else
+  elif ! command -v clang >/dev/null 2>&1; then
     echo "build-app.sh: clang is missing and no package manager was found; install clang" >&2
     exit 1
   fi
-  echo "build-app.sh: using $(clang --version | head -n 1)"
+  if ! clang_ok; then
+    echo "build-app.sh: warning: $(clang --version | head -n 1) cannot turn off the pass that fixes irreducible control flow; the larger grammars may run out of memory" >&2
+  fi
 fi
+echo "build-app.sh: using $(command -v clang): $(clang --version | head -n 1)"
 # cc-rs archives the wasm objects; llvm-ar writes the symbol index wasm needs.
 if command -v llvm-ar >/dev/null 2>&1; then
   export AR_wasm32_unknown_unknown="${AR_wasm32_unknown_unknown:-llvm-ar}"
