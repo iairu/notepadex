@@ -558,8 +558,8 @@ impl View {
         Ok(())
     }
 
-    /// Takes in what the threads read and the documents' changes, and works
-    /// on the filters. Returns whether there is more to do at once.
+    /// Takes in what the threads read and the documents' changes.
+    #[cfg_attr(target_arch = "wasm32", allow(unused_variables))]
     fn pump(&mut self, texts: &[(u64, u64, String, i64)], zone: i64, notes: &mut Vec<String>) {
         let mut cleared = false;
         for (s, feed) in self.feeds.iter_mut().enumerate() {
@@ -1062,6 +1062,7 @@ pub fn frame(app: &mut App, ctx: &egui::Context) {
     let mut wanted: HashMap<u64, Option<u64>> = HashMap::new();
     for view in app.logs.views.values() {
         for f in &view.feeds {
+            #[cfg_attr(target_arch = "wasm32", allow(irrefutable_let_patterns))]
             if let Origin::Text { tab, revision } = f.origin {
                 wanted.insert(tab, revision);
             }
