@@ -333,6 +333,26 @@ pub const VIEW: &[Setting] = &[
         get: |a| yes_no(a.breadcrumbs.show).into(),
         set: |a, v| a.breadcrumbs.show = is_true(v),
     },
+    // View > Sticky Scroll, Minimap and Scroll Bar Marks (crate::sticky,
+    // crate::minimap)
+    Setting {
+        gui_config: "NotepadEXView",
+        attribute: "stickyScroll",
+        get: |a| yes_no(a.settings.sticky_scroll).into(),
+        set: |a, v| a.settings.sticky_scroll = is_true(v),
+    },
+    Setting {
+        gui_config: "NotepadEXView",
+        attribute: "minimap",
+        get: |a| yes_no(a.settings.minimap).into(),
+        set: |a, v| a.settings.minimap = is_true(v),
+    },
+    Setting {
+        gui_config: "NotepadEXView",
+        attribute: "scrollBarMarks",
+        get: |a| yes_no(a.settings.scroll_marks).into(),
+        set: |a, v| a.settings.scroll_marks = is_true(v),
+    },
     // View > Git > Inline Blame (crate::git)
     Setting {
         gui_config: "NotepadEXView",

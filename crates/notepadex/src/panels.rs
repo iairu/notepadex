@@ -164,7 +164,7 @@ impl Panels {
 
     /// Whether the panel can be seen: open, and the one shown in its dock
     /// (floating panels always are).
-    fn visible(&self, p: Panel) -> bool {
+    pub(crate) fn visible(&self, p: Panel) -> bool {
         let place = self.place(p);
         self.is_open(p)
             && (place == Place::Float || self.shown_on(place, self.second(p)) == Some(p))
@@ -760,93 +760,69 @@ impl App {
         }
     }
 
+    /// View > Document Map: the miniature the editor's minimap shows, as
+    /// wide as the panel (crate::minimap).
     fn document_map_ui(&mut self, ui: &mut Ui) {
-        let t = self.theme;
+        use crate::minimap::{marks, paint, Geometry};
         let area = ui.available_rect_before_wrap();
         let resp = ui.allocate_rect(area, Sense::click_and_drag());
-        let painter = ui.painter_at(area);
-        painter.rect_filled(area, 0.0, self.settings.colors.bg);
         // MISC. > "Peek on document map": the document of the tab under
         // the pointer
         let peeked = self
             .switcher
             .peek_map
             .and_then(|id| self.tabs.iter().position(|t| t.id == id));
-        let tab = &self.tabs[peeked.unwrap_or(self.active.min(self.tabs.len() - 1))];
-        let doc = &tab.doc;
-        let lines = doc.len_lines();
-        let (vis_a, vis_b) = tab.view.visible_lines;
-        // two pixels per line; a long document scrolls with the view
-        let line_h = 2.0;
-        let fits = (area.height() / line_h) as usize;
-        let top = if lines <= fits {
-            0
-        } else {
-            let mid = (vis_a + vis_b) / 2;
-            mid.saturating_sub(fits / 2).min(lines - fits)
-        };
-        let ink = self.settings.colors.fg.gamma_multiply(0.55);
-        let cell = 1.2;
-        let mut mesh = egui::Mesh::default();
-        for line in top..(top + fits).min(lines) {
-            let y = area.top() + (line - top) as f32 * line_h;
-            let text = doc.line_text(line);
-            let mut col = 0usize;
-            let mut run: Option<usize> = None;
-            for c in text.chars().chain(std::iter::once(' ')) {
-                let w = if c == '\t' {
-                    self.settings.tab_width - col % self.settings.tab_width.max(1)
-                } else {
-                    1
-                };
-                if c.is_whitespace() {
-                    if let Some(s) = run.take() {
-                        let r = Rect::from_min_max(
-                            pos2(area.left() + 2.0 + s as f32 * cell, y),
-                            pos2(area.left() + 2.0 + col as f32 * cell, y + line_h - 0.6),
-                        );
-                        if r.left() < area.right() {
-                            mesh.add_colored_rect(r.intersect(area), ink);
-                        }
-                    }
-                } else if run.is_none() {
-                    run = Some(col);
-                }
-                col += w;
+        let index = peeked.unwrap_or(self.active.min(self.tabs.len() - 1));
+        // a clone shows its twin's document
+        let doc_index = crate::views::document_index(self, index);
+        let mut view = std::mem::take(&mut self.tabs[index].view);
+        let doc = &self.tabs[doc_index].doc;
+        let doc_tab = view
+            .map
+            .tab_width()
+            .unwrap_or(self.settings.tab_width.max(1));
+        // the rows of the editor's last frame, unless the document has
+        // changed since then
+        let lay = view
+            .layout
+            .as_ref()
+            .filter(|(key, _)| key.0 == doc.revision())
+            .map(|(_, lay)| lay.clone())
+            .unwrap_or_else(|| {
+                let notes = Default::default();
+                let wrap = Default::default();
+                std::sync::Arc::new(crate::wrap::Layout::with_notes(
+                    doc,
+                    None,
+                    doc_tab,
+                    &[],
+                    wrap,
+                    &notes,
+                ))
+            });
+        let geo = Geometry::new(area, view.map.pos, ui.ctx().pixels_per_point());
+        let marks = marks(doc, &mut view);
+        paint(
+            ui.painter(),
+            &geo,
+            doc,
+            &lay,
+            &view.map.cache,
+            &marks,
+            &self.settings.colors,
+            doc_tab,
+            resp.hovered() || view.map.panel_drag.is_some(),
+        );
+        view.map.cache.drawn = false;
+        view.map.panel_height = Some(area.height());
+        if peeked.is_none() {
+            let pos = view.map.pos;
+            if let Some(row) = geo.interact(&resp, pos, &mut view.map.panel_drag) {
+                view.map.scroll_to = Some(row);
+                ui.ctx().request_repaint();
             }
         }
-        painter.add(mesh);
-        // the part shown in the editor
-        let zone = Rect::from_min_max(
-            pos2(
-                area.left(),
-                area.top() + vis_a.saturating_sub(top) as f32 * line_h,
-            ),
-            pos2(
-                area.right(),
-                area.top() + (vis_b.saturating_sub(top)) as f32 * line_h,
-            ),
-        );
-        painter.rect_filled(zone, 0.0, t.accent.gamma_multiply(0.18));
-        painter.rect_stroke(
-            zone,
-            0.0,
-            Stroke::new(1.0, t.accent.gamma_multiply(0.6)),
-            egui::StrokeKind::Inside,
-        );
-        if peeked.is_some() {
-            return;
-        }
-        if let Some(p) = resp
-            .interact_pointer_pos()
-            .filter(|_| resp.clicked() || resp.dragged())
-        {
-            let line = top + ((p.y - area.top()) / line_h).max(0.0) as usize;
-            let half = (vis_b - vis_a) / 2;
-            let index = self.active.min(self.tabs.len() - 1);
-            let view = &mut self.tabs[index].view;
-            view.scroll_to_line = Some(line.saturating_sub(half).min(lines.saturating_sub(1)));
-        }
+        self.tabs[index].view = view;
     }
 
     /// The Function List of a language Notepad++ has no parser for:
