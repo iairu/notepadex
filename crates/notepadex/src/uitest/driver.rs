@@ -6,10 +6,7 @@ use egui::accesskit::Role;
 use egui::{Event, Key, Modifiers, PointerButton, Pos2, Rect, ViewportCommand};
 use egui_kittest::kittest::NodeT;
 use egui_kittest::Harness;
-use std::path::{Path, PathBuf};
-
-/// The size of the window, unless a test asks for another.
-pub const SIZE: egui::Vec2 = egui::vec2(1280.0, 900.0);
+use std::path::PathBuf;
 
 /// Something on the screen, as a screen reader sees it.
 #[derive(Clone, Debug)]
@@ -20,7 +17,6 @@ pub struct Seen {
     pub rect: Rect,
     pub enabled: bool,
     pub toggled: Option<bool>,
-    pub selected: bool,
     /// The dialog it is in.
     pub dialog: Option<String>,
 }
@@ -36,11 +32,6 @@ pub struct Ui {
 }
 
 impl Ui {
-    /// Starts NotepadEX with `files` open.
-    pub fn start(dark: bool, files: &[PathBuf]) -> Ui {
-        Ui::sized(dark, files, SIZE)
-    }
-
     pub fn sized(dark: bool, files: &[PathBuf], size: egui::Vec2) -> Ui {
         std::env::set_var("NOTEPADEX_THEME", if dark { "black" } else { "light" });
         let textures = Textures::default();
@@ -181,7 +172,6 @@ impl Ui {
                     rect: n.rect(),
                     enabled: !a.is_disabled(),
                     toggled: a.toggled().map(|t| t != egui::accesskit::Toggled::False),
-                    selected: a.is_selected() == Some(true),
                     dialog: dialog.map(str::to_string),
                 });
             }
@@ -198,30 +188,6 @@ impl Ui {
         all.sort();
         all.dedup();
         all
-    }
-
-    /// The control called `label`, in `dialog` when one is given.
-    pub fn find(&self, dialog: Option<&str>, label: &str) -> Option<Seen> {
-        self.seen().into_iter().find(|s| {
-            s.label == label
-                && s.role != Role::Label
-                && dialog.is_none_or(|d| s.dialog.as_deref() == Some(d))
-        })
-    }
-
-    /// Clicks the control called `label`.
-    #[track_caller]
-    pub fn click(&mut self, dialog: Option<&str>, label: &str) {
-        let Some(s) = self.find(dialog, label) else {
-            let all: Vec<_> = self
-                .seen()
-                .into_iter()
-                .filter(|s| dialog.is_none() || s.dialog.as_deref() == dialog)
-                .map(|s| format!("{:?} {:?}", s.role, s.label))
-                .collect();
-            panic!("no {label:?} in {dialog:?}: {}", all.join(", "));
-        };
-        self.click_at(s.rect.center());
     }
 
     /// What the status bar says after a command.
@@ -242,18 +208,4 @@ impl Ui {
         ];
         raster::draw(&meshes, &self.textures, size, ppp, [0, 0, 0, 255])
     }
-}
-
-pub fn save(image: &raster::Image, path: &Path) {
-    if let Some(dir) = path.parent() {
-        std::fs::create_dir_all(dir).unwrap();
-    }
-    image::save_buffer(
-        path,
-        image.px.as_flattened(),
-        image.size[0] as u32,
-        image.size[1] as u32,
-        image::ColorType::Rgba8,
-    )
-    .unwrap();
 }
