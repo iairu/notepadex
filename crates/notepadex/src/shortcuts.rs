@@ -1104,6 +1104,8 @@ enum Entry {
     Macro(usize),
     User(usize),
     Scint(usize),
+    /// A command of a NotepadEX plugin, by number.
+    Plugin(i32),
 }
 
 fn rows(app: &App, tab: usize) -> Vec<Row> {
@@ -1147,6 +1149,15 @@ fn rows(app: &App, tab: usize) -> Vec<Row> {
                 what: Entry::User(i),
             })
             .collect(),
+        3 => crate::nexplugins::mapper_commands(app)
+            .into_iter()
+            .map(|(id, name, plugin)| Row {
+                name,
+                keys: app.shortcut_text.get(&id).cloned().unwrap_or_default(),
+                category: plugin,
+                what: Entry::Plugin(id),
+            })
+            .collect(),
         4 => (0..SCINTILLA_KEYS.len())
             .map(|i| Row {
                 name: SCINTILLA_KEYS[i].0.to_string(),
@@ -1168,7 +1179,7 @@ fn rows(app: &App, tab: usize) -> Vec<Row> {
 /// Every key in use, with where it is used, for the conflict report.
 fn all_keys(app: &App) -> Vec<(KeyboardShortcut, String, Entry)> {
     let mut out = Vec::new();
-    for tab in [0, 1, 2, 4] {
+    for tab in [0, 1, 2, 3, 4] {
         for (i, r) in rows(app, tab).into_iter().enumerate() {
             let keys = entry_keys(app, r.what);
             for k in keys {
@@ -1194,6 +1205,7 @@ fn entry_id(e: Entry) -> Option<i32> {
         Entry::Menu(id) => Some(id),
         Entry::Macro(i) => Some(ID_MACRO + i as i32),
         Entry::User(i) => Some(ID_USER_CMD + i as i32),
+        Entry::Plugin(id) => Some(id),
         Entry::Scint(_) => None,
     }
 }
@@ -1253,7 +1265,7 @@ fn fill(app: &mut App) {
     let lines: Vec<String> = shown
         .iter()
         .map(|(_, r)| match tab {
-            0 => format!("{}\t{}\t{}", r.name, r.keys, r.category),
+            0 | 3 => format!("{}\t{}\t{}", r.name, r.keys, r.category),
             _ => format!("{}\t{}", r.name, r.keys),
         })
         .collect();
@@ -1306,6 +1318,14 @@ fn open_editor(app: &mut App, e: Entry) {
         Entry::Macro(i) => (app.macros.saved[i].0.clone(), true),
         Entry::User(i) => (app.user_commands[i].0.clone(), true),
         Entry::Scint(i) => (SCINTILLA_KEYS[i].0.to_string(), false),
+        Entry::Plugin(id) => (
+            crate::nexplugins::mapper_commands(app)
+                .into_iter()
+                .find(|c| c.0 == id)
+                .map(|c| c.1)
+                .unwrap_or_default(),
+            false,
+        ),
     };
     let keys = entry_keys(app, e);
     let template = if matches!(e, Entry::Scint(_)) {
@@ -1372,6 +1392,7 @@ fn encode_entry(e: Entry) -> String {
         Entry::Macro(i) => format!("a{i}"),
         Entry::User(i) => format!("u{i}"),
         Entry::Scint(i) => format!("s{i}"),
+        Entry::Plugin(id) => format!("p{id}"),
     }
 }
 
@@ -1383,6 +1404,7 @@ fn decode_entry(s: &str) -> Option<Entry> {
         "a" => Entry::Macro(n as usize),
         "u" => Entry::User(n as usize),
         "s" => Entry::Scint(n as usize),
+        "p" => Entry::Plugin(n as i32),
         _ => return None,
     })
 }
@@ -1435,6 +1457,8 @@ fn assign(app: &mut App, e: Entry, keys: Vec<KeyboardShortcut>) {
                 app.scintilla_keys.changed.insert(i, keys);
             }
         }
+        // kept with the plugin, not in shortcuts.xml
+        Entry::Plugin(id) => crate::nexplugins::set_key(app, id, keys.first().copied()),
         other => {
             if let Some(id) = entry_id(other) {
                 set_key(app, id, keys.first().copied());

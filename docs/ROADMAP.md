@@ -16,6 +16,7 @@ Pure Rust and cross-platform from the start (Windows, Linux, macOS).
 | `nex-sync` | Dropbox sync of the open documents: OAuth, API client, reconciliation; hosts for desktop and browser | none: beyond Notepad++ |
 | `nex-lsp` | Language server client: one server per language and project, on a worker thread | none: beyond Notepad++ |
 | `nex-ext`, `nex-ext-host` | Zed (zedex) extensions: installing them, and running their WebAssembly code in wasmtime | none: beyond Notepad++ |
+| `nex-plugin-api`, `nex-plugin` | NotepadEX's own plugins: what they and the application say to each other, and the SDK to write them with ([PLUGIN_SDK.md](PLUGIN_SDK.md)) | none: beyond Notepad++ |
 | `nex-shell` | "Edit with NotepadEX" in the Windows 11 Explorer context menu | `NppShell` |
 | `notepadex` | The application: window, menus, toolbar, tabs, editor widget, dialogs, panels, commands, Notepad++ plugin host. Also built for the browser as the web app | `PowerEditor/src` |
 
@@ -181,7 +182,7 @@ dialogs, Windows installer and the Explorer context menu entry.
 
 Language servers (completion, hover, diagnostics, symbols, inlay hints), Zed extensions
 (grammars, themes, icon themes, language servers, slash commands, debug adapters), a
-debugger, git with gutter marks, inline blame, a branch picker, staging single hunks and a
+debugger, NotepadEX's own WebAssembly plugins with a plugin SDK, git with gutter marks, inline blame, a branch picker, staging single hunks and a
 merge-conflict resolver, a terminal, Markdown preview, compare view, image and PDF
 viewers, breadcrumbs and outline, sticky scroll, a minimap with search, git and diagnostic marks, tasks and runnables, formatters and format on save, local
 history, WSL support, an MCP server (Preferences > MCP Server), the Integrations page, the

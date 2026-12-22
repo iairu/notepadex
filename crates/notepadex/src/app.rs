@@ -404,6 +404,8 @@ pub struct App {
     pub config: crate::config::Config,
     /// Notepad++ plugins (DLLs, Windows only).
     pub npp: crate::npp::NppPlugins,
+    /// NotepadEX's own plugins, WebAssembly on every platform.
+    pub nexplugins: crate::nexplugins::NexPlugins,
 }
 
 /// Where NotepadEX keeps its settings (plugins, user defined languages,
@@ -656,6 +658,10 @@ pub fn palette_extras() -> Vec<crate::palette::Entry> {
             action: Action::Command(id),
         });
     }
+    out.push(Entry {
+        label: format!("Plugins: {}", crate::nexplugins::MANAGER_TITLE),
+        action: Action::Command(crate::nexplugins::CMD_MANAGER),
+    });
     for (id, title) in crate::extensions::titles() {
         out.push(Entry {
             label: format!("Extensions: {title}"),
@@ -1212,6 +1218,7 @@ impl App {
             file_prefs: Default::default(),
             config: Default::default(),
             npp: Default::default(),
+            nexplugins: Default::default(),
         };
         crate::config::Config::finish(&mut app, &stored, dialog_defaults);
         crate::native_lang::startup(&app.localization, launch.localization.as_deref());
@@ -2032,14 +2039,20 @@ impl App {
                             if !crate::platform::IS_WEB {
                                 crate::lsp::plugin_menu(ui, clicked);
                             }
+                            // NotepadEX's own plugins, on every platform
+                            crate::nexplugins::menu(self, ui, clicked);
                             // Notepad++ plugin DLLs
                             crate::npp::menu(self, ui, clicked);
                             ui.separator();
                             if ui.button("Plugins Admin...").clicked() {
                                 *clicked = Some(cmd::IDM_SETTING_PLUGINADM);
                             }
+                            if ui.button(crate::nexplugins::MANAGER_TITLE).clicked() {
+                                *clicked = Some(crate::nexplugins::CMD_MANAGER);
+                            }
                         }
                         self.menu_items(ui, items, clicked);
+                        crate::nexplugins::main_menu(self, ui, text, clicked);
                         if settings_menu {
                             // Beyond Notepad++: sync of the open documents.
                             ui.separator();
@@ -4004,6 +4017,7 @@ impl App {
         crate::minimap::prepare(self, index, doc_index, smart);
         // enabled state of the context menu's commands, taken
         // before the document is borrowed for editing
+        let plugin_entries = crate::nexplugins::context_menu(self);
         let entries = &self.editor_menu;
         let enabled: Vec<bool> = entries.iter().map(|e| self.command_enabled(e.id)).collect();
         if focused {
@@ -4105,6 +4119,17 @@ impl App {
                     .is_none_or(|i| enabled[i])
             };
             commands.extend(crate::context_menu::show(ui, entries, &enabled));
+            if !plugin_entries.is_empty() {
+                ui.separator();
+                for (id, title, on) in &plugin_entries {
+                    if ui
+                        .add_enabled(*on, egui::Button::new(title.as_str()))
+                        .clicked()
+                    {
+                        commands.push(*id);
+                    }
+                }
+            }
         });
         commands.extend(view.map.command.take());
         if let Some(action) = spell_action {
@@ -4166,6 +4191,7 @@ impl App {
         crate::cloud::show(self, &ctx);
         crate::extensions::show(self, &ctx);
         crate::ext_tools::frame(self, &ctx);
+        crate::nexplugins::frame(self, &ctx);
         crate::debugger::frame(self, &ctx);
         crate::navigation::frame(self, &ctx);
         self.pump_close_queue(&ctx);
