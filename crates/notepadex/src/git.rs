@@ -101,7 +101,12 @@ pub const MENU: &[(&str, i32)] = &[
     ("Accept Current Change", CMD_GIT_ACCEPT_CURRENT),
     ("Accept Incoming Change", CMD_GIT_ACCEPT_INCOMING),
     ("Accept Both Changes", CMD_GIT_ACCEPT_BOTH),
+    ("Open in Merge Editor", crate::merge::CMD_MERGE_EDITOR),
     ("Mark File as Resolved", CMD_GIT_MARK_RESOLVED),
+    (
+        "Use NotepadEX as Git's Merge Tool...",
+        crate::merge::CMD_MERGE_SETUP,
+    ),
     ("-", 0),
     ("Stage Current File", CMD_GIT_STAGE_FILE),
     ("Unstage Current File", CMD_GIT_UNSTAGE_FILE),
@@ -564,6 +569,15 @@ fn git(dir: &Path, args: &[&str]) -> Result<String, String> {
 /// Runs `git args` in `dir`, with `input` on its standard input.
 #[cfg(not(target_arch = "wasm32"))]
 fn git_input(dir: &Path, args: &[&str], input: Option<&[u8]>) -> Result<String, String> {
+    git_bytes(dir, args, input).map(|out| match String::from_utf8(out) {
+        Ok(text) => text,
+        Err(e) => String::from_utf8_lossy(e.as_bytes()).into_owned(),
+    })
+}
+
+/// The same, with the output as git wrote it.
+#[cfg(not(target_arch = "wasm32"))]
+fn git_bytes(dir: &Path, args: &[&str], input: Option<&[u8]>) -> Result<Vec<u8>, String> {
     // A remote folder: the server's git, over ssh (crate::remote).
     if let Some((server, remote)) = nex_core::ssh::locate(dir) {
         let mut line =
@@ -573,7 +587,7 @@ fn git_input(dir: &Path, args: &[&str], input: Option<&[u8]>) -> Result<String, 
             line.push(' ');
             line.push_str(&nex_core::ssh::quote(a));
         }
-        return nex_core::ssh::run_input(&server, &line, input);
+        return nex_core::ssh::run_input(&server, &line, input).map(String::into_bytes);
     }
     // A folder inside WSL: the distro's git, which sees Linux paths, file
     // modes and line endings, and owns the files (Git for Windows calls a
@@ -631,7 +645,7 @@ fn git_input(dir: &Path, args: &[&str], input: Option<&[u8]>) -> Result<String, 
     }
     let out = child.wait_with_output().map_err(|e| format!("git: {e}"))?;
     if out.status.success() {
-        Ok(String::from_utf8_lossy(&out.stdout).into_owned())
+        Ok(out.stdout)
     } else {
         let err = String::from_utf8_lossy(&out.stderr).trim().to_string();
         let err = if err.is_empty() {
@@ -641,6 +655,63 @@ fn git_input(dir: &Path, args: &[&str], input: Option<&[u8]>) -> Result<String, 
         };
         Err(err)
     }
+}
+
+/// The three versions of a file git could not merge: ours, the base and
+/// theirs. The base is empty for a file both sides added. An error when it
+/// has no conflict, or when one side deleted it.
+#[cfg(not(target_arch = "wasm32"))]
+pub fn conflict_versions(root: &Path, rel: &str) -> Result<[Vec<u8>; 3], String> {
+    let list = git(root, &["ls-files", "-u", "-z", "--", rel])?;
+    // "<mode> <object> <stage>\t<path>"
+    let object = |stage: &str| {
+        list.split('\0').find_map(|e| {
+            let (head, path) = e.split_once('\t')?;
+            let mut f = head.split(' ').skip(1);
+            let object = f.next()?;
+            (path == rel && f.next()? == stage).then(|| object.to_string())
+        })
+    };
+    let read = |o: String| git_bytes(root, &["cat-file", "blob", &o], None);
+    match (object("2"), object("3")) {
+        (Some(ours), Some(theirs)) => Ok([
+            read(ours)?,
+            object("1").map(read).transpose()?.unwrap_or_default(),
+            read(theirs)?,
+        ]),
+        (None, None) => Err("git has no merge conflict in this file".into()),
+        _ => Err(
+            "One side deleted this file and the other changed it: keep it as it is now, or delete it, and mark it as resolved"
+                .into(),
+        ),
+    }
+}
+
+/// Stages a file whose merge is complete.
+#[cfg_attr(target_arch = "wasm32", allow(dead_code, unused_variables))]
+pub fn mark_resolved(app: &mut App, ctx: &egui::Context, root: &Path, rel: &str) {
+    #[cfg(not(target_arch = "wasm32"))]
+    app.git.command(
+        ctx,
+        root,
+        "Mark as resolved",
+        vec!["add".into(), "--".into(), rel.into()],
+        Show::Notify,
+    );
+}
+
+/// A file's path in its repository, as git writes it.
+pub fn relative(root: &Path, path: &Path) -> Option<String> {
+    let rel = path.strip_prefix(root).ok()?;
+    Some(rel.to_string_lossy().replace('\\', "/"))
+}
+
+/// `git config --global`: reads (one argument) or sets (two).
+#[cfg(not(target_arch = "wasm32"))]
+pub fn global_config(args: &[&str]) -> Result<String, String> {
+    let mut all = vec!["config", "--global"];
+    all.extend(args);
+    git(&std::env::temp_dir(), &all)
 }
 
 /// The arguments of `git diff` for one file's unstaged or staged changes,
@@ -2221,6 +2292,13 @@ fn changes_ui(
                                     vec!["add".into(), "--".into(), f.path.clone()],
                                 ));
                             }
+                            if ui
+                                .small_button("Merge")
+                                .on_hover_text("Open in the three-way merge editor")
+                                .clicked()
+                            {
+                                act.merge = Some(root.join(&f.path));
+                            }
                         });
                     });
                 }
@@ -2259,6 +2337,9 @@ fn panel_acts(
     }
     if let Some((p, line)) = act.open {
         open_at(app, &p, line);
+    }
+    if let Some(p) = act.merge {
+        crate::merge::open_conflict(app, &ctx, &root, &p);
     }
     if let Some(key) = act.toggle {
         if !app.git.expanded.remove(&key) {
@@ -2745,6 +2826,8 @@ struct PanelActs {
     run: Option<(&'static str, Vec<String>)>,
     /// A file to open, at a line.
     open: Option<(PathBuf, Option<usize>)>,
+    /// A file with conflicts for the merge editor.
+    merge: Option<PathBuf>,
     /// The diff of a file in a tab.
     diff: Option<String>,
     /// A hunk to stage (false) or unstage (true): its patch.

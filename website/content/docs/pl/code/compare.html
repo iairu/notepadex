@@ -31,5 +31,22 @@ description: Porównuj w NotepadEX dokument z zapisanym plikiem, innym dokumente
 <li>Kliknij dwukrotnie linię swojego dokumentu lub naciśnij <kbd>Esc</kbd>, aby wrócić do jego edycji w tym miejscu; <b>Close Compare</b> kończy porównanie.</li>
 </ul>
 
+<h2>Porównywanie folderów</h2>
+<p><b>Widok &gt; Compare &gt; Compare Folders…</b> pokazuje dwa foldery obok siebie jako jedno drzewo (wersja desktopowa). Pliki różniące się są niebieskie, obecne tylko po lewej czerwone, a tylko po prawej zielone; identyczne pliki są początkowo ukryte.</p>
+<ul>
+<li>Kliknij plik dwukrotnie, aby porównać jego dwie wersje.</li>
+<li><b>Copy to Left</b> (<kbd>Ctrl+Left</kbd>) i <b>Copy to Right</b> (<kbd>Ctrl+Right</kbd>) po potwierdzeniu kopiują zaznaczone pliki i foldery; zastąpione pliki pozostają w <a href="/docs/files/local-history/">historii lokalnej</a>.</li>
+</ul>
+
+<h2>Scalanie trójstronne</h2>
+<p>Edytor scalania pokazuje obok siebie wersję bieżącą, wspólną bazę i wersję przychodzącą, a pod nimi wynik w zwykłym edytorze. Otwórz go przez <b>Widok &gt; Compare &gt; Three-Way Merge…</b> albo przyciskiem <b>Merge</b> w <a href="/docs/code/git/">panelu Git</a>.</p>
+<ul>
+<li>Zmiany wprowadzone tylko po jednej stronie są już w wyniku. Przy konflikcie zaznacz <b>Current</b>, <b>Incoming</b> lub <b>Base</b>; zaznaczenie obu stron zachowuje obie.</li>
+<li>Możesz też pisać w wyniku. <b>Complete Merge</b> zapisuje go, gdy nie ma już konfliktów, i oznacza plik git jako rozwiązany.</li>
+</ul>
+
+<h2>Użycie z poziomu gita</h2>
+<p><b>Widok &gt; Git &gt; Use NotepadEX as Git's Merge Tool…</b> konfiguruje gita tak, że <code>git mergetool</code> otwiera edytor scalania, a <code>git difftool</code> porównuje pliki i foldery.</p>
+
 <h2>Porównanie ze starszą wersją</h2>
 <p><a href="/docs/files/local-history/">Historia lokalna</a> przechowuje wcześniejsze zapisy każdego pliku. <b>Plik &gt; Local History &gt; Compare with Previous Version</b> porównuje dokument z zapisem sprzed ostatniego.</p>

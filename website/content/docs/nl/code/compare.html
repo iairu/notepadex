@@ -31,5 +31,22 @@ description: Vergelijk een document met het opgeslagen bestand, een ander docume
 <li>Dubbelklik op een regel van je document, of druk op <kbd>Esc</kbd>, om daar verder te bewerken; <b>Close Compare</b> beëindigt de vergelijking.</li>
 </ul>
 
+<h2>Mappen vergelijken</h2>
+<p><b>Beeld &gt; Compare &gt; Compare Folders…</b> toont twee mappen naast elkaar als één boom (desktop). Verschillende bestanden zijn blauw, bestanden die alleen links staan rood en alleen rechts groen; gelijke bestanden zijn eerst verborgen.</p>
+<ul>
+<li>Dubbelklik op een bestand om de twee versies te vergelijken.</li>
+<li><b>Copy to Left</b> (<kbd>Ctrl+Left</kbd>) en <b>Copy to Right</b> (<kbd>Ctrl+Right</kbd>) kopiëren de geselecteerde bestanden en mappen na een bevestiging; vervangen bestanden blijven in de <a href="/docs/files/local-history/">lokale geschiedenis</a>.</li>
+</ul>
+
+<h2>Samenvoegen in drie richtingen</h2>
+<p>De samenvoegeditor toont de huidige versie, de gemeenschappelijke basis en de binnenkomende versie naast elkaar, met het resultaat eronder in de gewone editor. Open hem met <b>Beeld &gt; Compare &gt; Three-Way Merge…</b> of met <b>Merge</b> in het <a href="/docs/code/git/">Git-paneel</a>.</p>
+<ul>
+<li>Wijzigingen van slechts één kant staan al in het resultaat. Vink bij een conflict <b>Current</b>, <b>Incoming</b> of <b>Base</b> aan; met beide kanten aangevinkt blijven beide behouden.</li>
+<li>U kunt ook in het resultaat typen. <b>Complete Merge</b> slaat het op zodra er geen conflict meer is en markeert een git-bestand als opgelost.</li>
+</ul>
+
+<h2>Gebruiken vanuit git</h2>
+<p><b>Beeld &gt; Git &gt; Use NotepadEX as Git's Merge Tool…</b> stelt git zo in dat <code>git mergetool</code> de samenvoegeditor opent en <code>git difftool</code> bestanden en mappen vergelijkt.</p>
+
 <h2>Vergelijken met een oudere versie</h2>
 <p>De <a href="/docs/files/local-history/">lokale geschiedenis</a> bewaart eerdere opslagen van elk bestand. <b>Bestand &gt; Local History &gt; Compare with Previous Version</b> vergelijkt het document met de opslag van vóór de laatste.</p>

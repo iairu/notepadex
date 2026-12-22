@@ -31,5 +31,22 @@ description: 在 NotepadEX 中把文件與已儲存的檔案、另一份文件�
 <li>在你的文件中按兩下某一行，或按 <kbd>Esc</kbd>，即可回到該處繼續編輯；<b>Close Compare</b> 會結束比較。</li>
 </ul>
 
+<h2>比較資料夾</h2>
+<p><b>檢視 &gt; Compare &gt; Compare Folders…</b> 會將兩個資料夾並排顯示為一棵樹（桌面版）。內容不同的檔案為藍色，僅左側有的為紅色，僅右側有的為綠色；相同的檔案一開始是隱藏的。</p>
+<ul>
+<li>按兩下檔案即可比較它的兩個版本。</li>
+<li><b>Copy to Left</b> (<kbd>Ctrl+Left</kbd>) 和 <b>Copy to Right</b> (<kbd>Ctrl+Right</kbd>) 會在確認後複製所選的檔案和資料夾；被取代的檔案會保留在<a href="/docs/files/local-history/">本機歷史記錄</a>中。</li>
+</ul>
+
+<h2>三方合併</h2>
+<p>合併編輯器會並排顯示目前版本、共同的基礎版本和傳入版本，下方的一般編輯器中則是合併結果。透過 <b>檢視 &gt; Compare &gt; Three-Way Merge…</b> 或 <a href="/docs/code/git/">Git 面板</a>中的 <b>Merge</b> 開啟。</p>
+<ul>
+<li>只有一方所做的變更已在結果中。遇到衝突時，請勾選 <b>Current</b>, <b>Incoming</b> 或 <b>Base</b>；兩側都勾選則兩者都保留。</li>
+<li>您也可以直接在結果中輸入。沒有剩餘衝突後，<b>Complete Merge</b> 會儲存結果，並將 git 檔案標示為已解決。</li>
+</ul>
+
+<h2>在 git 中使用</h2>
+<p><b>檢視 &gt; Git &gt; Use NotepadEX as Git's Merge Tool…</b> 會設定 git，使 <code>git mergetool</code> 開啟合併編輯器，<code>git difftool</code> 比較檔案和資料夾。</p>
+
 <h2>與較舊的版本比較</h2>
 <p><a href="/docs/files/local-history/">本機歷程記錄</a>會保存每個檔案先前儲存的版本。<b>檔案 &gt; Local History &gt; Compare with Previous Version</b> 會把文件與倒數第二次儲存的版本進行比較。</p>
