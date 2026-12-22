@@ -23,6 +23,8 @@ pub enum Panel {
     ClipboardHistory,
     /// Beyond Notepad++: View > Git > Git Panel.
     Git,
+    /// Beyond Notepad++: View > Git > GitHub Pull Requests and Issues.
+    GitHub,
     /// Beyond Notepad++: View > Markdown Preview.
     MarkdownPreview,
     /// Beyond Notepad++: View > Backlinks (crate::wiki).
@@ -62,6 +64,7 @@ impl Panel {
             Panel::Characters => "ASCII Codes Insertion Panel",
             Panel::ClipboardHistory => "Clipboard History",
             Panel::Git => "Git",
+            Panel::GitHub => "GitHub",
             Panel::MarkdownPreview => crate::markdown::TITLE,
             Panel::Backlinks => crate::wiki::TITLE,
             Panel::Graph => crate::notes_graph::GRAPH_TITLE,
@@ -86,6 +89,7 @@ impl Panel {
             Panel::Characters => cmd::IDM_EDIT_CHAR_PANEL,
             Panel::ClipboardHistory => cmd::IDM_EDIT_CLIPBOARDHISTORY_PANEL,
             Panel::Git => crate::git::CMD_GIT_PANEL,
+            Panel::GitHub => crate::git::CMD_GITHUB_PANEL,
             Panel::MarkdownPreview => crate::markdown::CMD_MARKDOWN_PREVIEW,
             Panel::Backlinks => crate::wiki::CMD_BACKLINKS,
             Panel::Graph => crate::wiki::CMD_GRAPH,
@@ -112,6 +116,7 @@ impl Panel {
             Panel::Characters,
             Panel::ClipboardHistory,
             Panel::Git,
+            Panel::GitHub,
             Panel::MarkdownPreview,
             Panel::Backlinks,
             Panel::Graph,
@@ -524,6 +529,7 @@ impl App {
                 (_, Panel::Properties) => 320.0,
                 (_, Panel::MarkdownPreview | Panel::Http) => 420.0,
                 (_, Panel::Git) => 260.0,
+                (_, Panel::GitHub) => 460.0,
                 (_, Panel::Tests) => 320.0,
                 (_, Panel::FolderAsWorkspace) => 250.0,
                 _ => 220.0,
@@ -651,6 +657,11 @@ impl App {
                     egui::Frame::new()
                         .inner_margin(egui::Margin::symmetric(6, 0))
                         .show(ui, |ui| crate::git::panel_ui(self, ui));
+                }
+                Panel::GitHub => {
+                    egui::Frame::new()
+                        .inner_margin(egui::Margin::symmetric(6, 0))
+                        .show(ui, |ui| crate::git::github::panel_ui(self, ui));
                 }
                 Panel::MarkdownPreview => crate::markdown::panel_ui(self, ui),
                 Panel::Backlinks => crate::wiki::panel_ui(self, ui),

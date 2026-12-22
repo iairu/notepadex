@@ -87,6 +87,23 @@ pub fn set(p: Provider, key: &str) -> Result<(), String> {
     result
 }
 
+/// Another secret kept in the same place (the GitHub panel's token), by
+/// its account name. Not cached: these may start a program each time.
+#[cfg(not(target_arch = "wasm32"))]
+pub fn read(account: &str) -> Option<String> {
+    imp::read(account)
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+pub fn write(account: &str, secret: &str, label: &str) -> Result<(), String> {
+    imp::write(account, secret, label)
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+pub fn delete(account: &str) -> Result<(), String> {
+    imp::delete(account)
+}
+
 /// No credential store: keys go to a file.
 pub fn file_only() -> bool {
     imp::file_only()

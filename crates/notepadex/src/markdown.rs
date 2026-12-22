@@ -182,7 +182,7 @@ fn base_ui(app: &mut App, ui: &mut Ui, index: usize) {
 
 /// An HTML block: its `<img>` pictures (README logos and badges), or the
 /// HTML as it is written when it has none.
-fn html_block(ui: &mut Ui, html: &str, base: &str) {
+pub fn html_block(ui: &mut Ui, html: &str, base: &str) {
     let images = crate::md_images::html_images(html);
     if images.is_empty() {
         ui.label(

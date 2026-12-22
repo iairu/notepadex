@@ -1,0 +1,45 @@
+<!--
+title: GitHub pull requests
+seo: GitHub pull requests and issues in the editor
+description: List, read, check out, review and create GitHub pull requests, and read and write issues, in NotepadEX's GitHub panel.
+-->
+<p>The GitHub panel shows the pull requests and issues of the repository you are working in, beside the code. You can read a pull request, comment on its lines, submit a review, check it out and open a new one without going to the browser.</p>
+<p>Open it with <b>View &gt; Git &gt; GitHub Pull Requests and Issues</b>. It works in the desktop app, for repositories with a remote on github.com or on a GitHub Enterprise Server whose address has "github" in it.</p>
+<figure><img src="/docs-img/github-panel.webp" alt="The GitHub panel on the right with the Files tab of a pull request: a file's changed lines in green, a comment by a reviewer under a line and a new comment being written"><figcaption>A comment on a line of a pull request.</figcaption></figure>
+
+<h2 id="sign-in">Sign in</h2>
+<p>Public repositories can be read without an account, up to GitHub's limit of requests. To comment, review, create or see private repositories, click <b>Sign In…</b> and pick one:</p>
+<ul>
+<li><b>Use the GitHub CLI's Sign-In</b>, when <code>gh</code> is installed and signed in. NotepadEX asks it for the token each time and does not copy it.</li>
+<li>A <b>personal access token</b>. <b>Create Token…</b> opens the right page of GitHub. A classic token needs the <code>repo</code> scope. A fine-grained token needs Pull requests and Issues (read and write), and Contents, Checks and Commit statuses (read).</li>
+</ul>
+<p>The token is kept in the Windows Credential Manager, the macOS Keychain or the Secret Service on Linux. On a Linux system without one, it is kept in a file in the settings folder that only you can read. It is sent only to the server you signed in to. Click your name at the top of the panel to sign out.</p>
+
+<h2>Find a pull request or issue</h2>
+<ul>
+<li>Switch between <b>Pull Requests</b> and <b>Issues</b>, between open, closed and all, and between everyone's, your own, those assigned to you and those waiting for your review.</li>
+<li>Type in the search field and press Enter. GitHub's own terms work too, such as <code>label:bug</code> or <code>author:ada</code>.</li>
+<li>With several remotes, or in a fork, pick the repository at the top. A remote named <code>upstream</code> comes first.</li>
+<li><b>View &gt; Git &gt; Pull Request of This Branch</b> goes to the pull request of the checked-out branch.</li>
+</ul>
+
+<h2>Read and check out</h2>
+<ul>
+<li><b>Conversation</b> has the description, the comments and the reviews, and a field to add a comment.</li>
+<li><b>Files</b> has every file's changes. Tick a file's box when you have looked at it. Shift and the mouse wheel scroll long lines sideways. Double-click a line to open it in the editor, and <b>Open Diff in a Tab</b> shows everything as one document.</li>
+<li><b>Checks</b> has the state of each check, the failed ones first, and follows those that are still running. Click one to open it in the browser.</li>
+<li><b>Check Out</b> fetches the changes and switches to them. A branch of the repository itself is checked out by its name, so you can push to it. A pull request from a fork becomes the branch <code>pr/123</code>, which <b>Pull</b> in the Git panel keeps up to date. If you have changes that would be overwritten, git refuses and the panel shows why.</li>
+</ul>
+
+<h2>Review</h2>
+<ol>
+<li>In <b>Files</b>, click the <b>+</b> before a line. Shift+click the <b>+</b> of another line to comment on all the lines between.</li>
+<li>Write the comment and click <b>Add to Review</b>. Nobody sees it yet. <b>Comment Now</b> posts it alone at once.</li>
+<li>Open <b>Review</b> at the top, write what you think of the whole, and click <b>Comment</b>, <b>Approve</b> or <b>Request Changes</b>.</li>
+</ol>
+<p>A review you have not submitted is kept when you close NotepadEX. If the pull request changes under one of your comments, the panel tells you before you submit. GitHub does not let you approve your own pull request.</p>
+<p>Comments by others are shown under their lines, with <b>Reply</b>. Those on lines that have changed since are at the end of the file.</p>
+
+<h2>Create</h2>
+<p><b>New Pull Request</b> (also in <b>View &gt; Git</b>) fills in the title and text from the branch's commits, or from the repository's pull request template. Pick the branch it goes into, tick <b>Draft</b> if it is not ready, and click <b>Push and Create Pull Request</b>: the branch is pushed first if it is not on GitHub yet, never by force. <b>New Issue</b> is beside the list of issues.</p>
+<p>Merging, closing and editing labels are done on GitHub: <b>Open on GitHub</b> goes there.</p>
