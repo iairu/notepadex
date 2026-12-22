@@ -6,6 +6,7 @@
 //! and two of them can be the same. The servers get a URI for each
 //! document, and [`path_of`] turns it back into the name.
 
+use crate::builtin::{Engine, Keywords};
 use crate::rpc::{classify, Inbound};
 use serde_json::Value;
 use std::cell::RefCell;
@@ -26,7 +27,13 @@ extern "C" {
     fn stop_worker(worker: &JsValue);
 }
 
-struct Running {
+enum Running {
+    Worker(Worker),
+    /// The built-in engine runs in the app itself, and answers at once.
+    BuiltIn(Engine),
+}
+
+struct Worker {
     worker: JsValue,
     /// The callbacks, alive as long as the worker is.
     _received: Closure<dyn FnMut(String)>,
@@ -55,25 +62,43 @@ pub fn start(script: &str, conn: u64, inbound: impl Fn(Inbound) + 'static) -> Re
     });
     let worker = start_worker(script, received.as_ref(), failed.as_ref())
         .map_err(|_| "the browser does not start web workers here".to_string())?;
-    let running = Running {
+    let running = Running::Worker(Worker {
         worker,
         _received: received,
         _failed: failed,
-    };
+    });
     WORKERS.with(|w| w.borrow_mut().insert(conn, running));
     Ok(())
 }
 
+/// Starts the built-in engine as connection `conn`.
+pub fn start_built_in(conn: u64, keywords: Option<Keywords>, inbound: impl Fn(Inbound) + 'static) {
+    let engine = Engine::new(
+        Box::new(move |v| {
+            if let Some(m) = classify(conn, v.clone()) {
+                inbound(m);
+            }
+        }),
+        keywords,
+    );
+    WORKERS.with(|w| w.borrow_mut().insert(conn, Running::BuiltIn(engine)));
+}
+
 pub fn post(conn: u64, message: &Value) -> io::Result<()> {
-    WORKERS.with(|w| match w.borrow().get(&conn) {
-        Some(r) => post_to_worker(&r.worker, &message.to_string())
+    WORKERS.with(|w| match w.borrow_mut().get_mut(&conn) {
+        Some(Running::BuiltIn(engine)) => {
+            engine.message(message.clone());
+            engine.publish_changed();
+            Ok(())
+        }
+        Some(Running::Worker(r)) => post_to_worker(&r.worker, &message.to_string())
             .map_err(|_| io::ErrorKind::InvalidData.into()),
         None => Err(io::ErrorKind::BrokenPipe.into()),
     })
 }
 
 pub fn stop(conn: u64) {
-    if let Some(r) = WORKERS.with(|w| w.borrow_mut().remove(&conn)) {
+    if let Some(Running::Worker(r)) = WORKERS.with(|w| w.borrow_mut().remove(&conn)) {
         stop_worker(&r.worker);
     }
 }

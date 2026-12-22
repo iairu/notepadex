@@ -1,0 +1,228 @@
+[section]
+Setup | Settings of the installer; it has to be there.
+Types | The setup types the user can choose, such as full or compact.
+Components | The parts the user can choose.
+Tasks | Additional tasks the user can choose, such as a desktop icon.
+Dirs | Empty folders to make.
+Files | The files to install.
+Icons | Shortcuts to make.
+INI | Changes of ini files.
+InstallDelete | What is deleted before the installation.
+Languages | The languages of the installer.
+Messages | Texts of the installer to change.
+CustomMessages | Texts of your own, used as {cm:Name}.
+LangOptions | Settings of a language, such as its fonts.
+Registry | Registry values to write.
+Run | Programs to start when everything is installed.
+UninstallDelete | What the uninstaller deletes besides the installed files.
+UninstallRun | Programs the uninstaller starts first.
+Code | Pascal code for things the other sections cannot do.
+[directive @setup]
+AllowNoIcons = yes, no | Whether the user can choose not to make a Start menu folder.
+AppComments | The comments in Windows' list of programs.
+AppContact | The contact in Windows' list of programs.
+AppCopyright | The copyright in the installer's version information.
+AppId | Identifies the program, so that updates find the earlier installation. The same as AppName when left out; a { has to be written twice.
+AppMutex | Mutexes that tell the installer that the program runs.
+AppName | The name of the program. It has to be there.
+AppPublisher | Who made the program.
+AppPublisherURL | The web page of the maker.
+AppSupportURL | The web page for support.
+AppUpdatesURL | The web page for updates.
+AppVerName | The name with the version; made from both when left out.
+AppVersion | The version. This or AppVerName has to be there.
+ArchitecturesAllowed | The processors the installer runs on, such as x64compatible.
+ArchitecturesInstallIn64BitMode | The processors on which it installs as a 64-bit program, such as x64compatible.
+ChangesAssociations = yes, no | Tells Explorer at the end that file types changed.
+ChangesEnvironment = yes, no | Tells other programs at the end that environment variables changed.
+CloseApplications = yes, no, force | Whether programs that use the files are closed.
+Compression = lzma2/max, lzma2/ultra64, lzma2, lzma, zip, bzip, none | How the files are compressed.
+CreateAppDir = yes, no | no: there is no folder of the program.
+CreateUninstallRegKey = yes, no | Whether the program is in Windows' list.
+DefaultDirName | The folder suggested: {autopf}\My Program
+DefaultGroupName | The Start menu folder suggested.
+DirExistsWarning = auto, yes, no | Whether to ask when the folder exists.
+DisableDirPage = auto, yes, no | Whether the folder page is left out; auto for updates.
+DisableFinishedPage = yes, no | Whether the last page is left out.
+DisableProgramGroupPage = auto, yes, no | Whether the page of the Start menu folder is left out.
+DisableReadyPage = yes, no | Whether the page before the installation is left out.
+DisableWelcomePage = yes, no | Whether the first page is left out.
+Encryption = yes, no | Encrypts the files with Password.
+ExtraDiskSpaceRequired | Bytes needed besides the files.
+InfoAfterFile | A text shown after the installation.
+InfoBeforeFile | A text shown before the installation.
+LicenseFile | The licence shown.
+MinVersion | The oldest version of Windows, such as 10.0
+OutputBaseFilename | The name of the installer without .exe.
+OutputDir | The folder the installer is written to.
+Password | Asks for a password.
+PrivilegesRequired = admin, lowest | The rights the installer asks for.
+PrivilegesRequiredOverridesAllowed = commandline, dialog | Whether the user can choose between all users and only himself.
+SetupIconFile | The icon of the installer.
+SetupLogging = yes, no | Always writes a log.
+ShowLanguageDialog = yes, no, auto | Whether to ask for the language.
+SignTool | The tool that signs the installer.
+SolidCompression = yes, no | Compresses all files as one, which is smaller.
+SourceDir | The folder relative names start from.
+UninstallDisplayIcon | The icon in Windows' list of programs.
+UninstallDisplayName | The name in Windows' list of programs.
+Uninstallable = yes, no | Whether there is an uninstaller.
+UsePreviousAppDir = yes, no | Suggests the folder of the earlier installation.
+VersionInfoVersion | The file version of the installer.
+WizardImageFile | The picture of the first and last page.
+WizardSmallImageFile | The picture at the top right of the other pages.
+WizardStyle = modern, classic | The look of the pages.
+[property @files]
+Source: | The file to install; wildcards are allowed. Relative to the script.
+DestDir: | The folder it goes to, such as {app}.
+DestName: | Another name for the file.
+Excludes: | Patterns to leave out, separated by commas.
+Attribs: = readonly, hidden, system | Attributes for the file.
+FontInstall: | The name of the font the file holds.
+Permissions: = users-modify, users-readexec, users-full | Permissions to add.
+Flags: = allowunsafefiles, confirmoverwrite, createallsubdirs, deleteafterinstall, dontcopy, dontverifychecksum, external, ignoreversion, isreadme, noencryption, nocompression, onlyifdestfileexists, onlyifdoesntexist, overwritereadonly, promptifolder, recursesubdirs, regserver, regtypelib, replacesameversion, restartreplace, sharedfile, skipifsourcedoesntexist, sortfilesbyextension, touch, uninsneveruninstall, uninsremovereadonly, uninsrestartdelete, 32bit, 64bit | How the file is installed.
+[property @icons]
+Name: | The shortcut, such as {group}\My Program
+Filename: | The program it starts.
+Parameters: | The parameters of the program.
+WorkingDir: | The folder the program starts in.
+IconFilename: | The file of the icon.
+IconIndex: | The number of the icon in its file.
+HotKey: | Keys that start it, such as ctrl+alt+k
+Comment: | The tip of the shortcut.
+AppUserModelID: | Groups the program's windows on the taskbar.
+Flags: = closeonexit, createonlyiffileexists, dontcloseonexit, excludefromshowinnewinstall, preventpinning, runmaximized, runminimized, uninsneveruninstall, useapppaths | How the shortcut is made.
+[property @run]
+Filename: | The program to start.
+Parameters: | The parameters of the program.
+WorkingDir: | The folder the program starts in.
+Description: | The text of the check box on the last page, with postinstall.
+StatusMsg: | The text shown while it runs.
+Verb: | The action for shellexec, such as open.
+Flags: = nowait, postinstall, runascurrentuser, runasoriginaluser, runhidden, runmaximized, runminimized, shellexec, skipifdoesntexist, skipifnotsilent, skipifsilent, unchecked, waituntilidle, waituntilterminated, 32bit, 64bit | How the program is started.
+[property @uninstallrun]
+Filename: | The program to start.
+Parameters: | The parameters of the program.
+WorkingDir: | The folder the program starts in.
+RunOnceId: | Runs it once, even after several installations.
+Flags: = nowait, runhidden, runmaximized, runminimized, shellexec, skipifdoesntexist, waituntilidle, waituntilterminated, 32bit, 64bit | How the program is started.
+[property @registry]
+Root: = HKA, HKCR, HKCU, HKLM, HKU, HKCC, HKLM32, HKLM64, HKCU32, HKCU64 | The root key; HKA is HKLM or HKCU, as the installation.
+Subkey: | The key.
+ValueType: = none, string, expandsz, multisz, dword, qword, binary | The type of the value.
+ValueName: | The name of the value; left out for the default value.
+ValueData: | The value.
+Permissions: = users-modify, users-read, users-full | Permissions to add.
+Flags: = createvalueifdoesntexist, deletekey, deletevalue, dontcreatekey, noerror, preservestringtype, uninsclearvalue, uninsdeletekey, uninsdeletekeyifempty, uninsdeletevalue | How the value is written and removed.
+[property @tasks]
+Name: | The name other entries use in Tasks:
+Description: | The text the user sees.
+GroupDescription: | The heading above it.
+Components: | The components it belongs to.
+Flags: = checkablealone, checkedonce, dontinheritcheck, exclusive, restart, unchecked | How the task behaves.
+[property @components]
+Name: | The name other entries use in Components:
+Description: | The text the user sees.
+Types: | The setup types it belongs to.
+ExtraDiskSpaceRequired: | Bytes needed besides the files.
+Flags: = checkablealone, dontinheritcheck, exclusive, fixed, restart, disablenouninstallwarning | How the component behaves.
+[property @types]
+Name: | The name of the type.
+Description: | The text the user sees.
+Flags: = iscustom | iscustom: the type for a choice of one's own.
+[property @dirs]
+Name: | The folder to make.
+Attribs: = readonly, hidden, system | Attributes for the folder.
+Permissions: = users-modify, users-readexec, users-full | Permissions to add.
+Flags: = deleteafterinstall, setntfscompression, uninsalwaysuninstall, uninsneveruninstall, unsetntfscompression | How the folder is made.
+[property @ini]
+Filename: | The ini file.
+Section: | The section.
+Key: | The key.
+String: | The value.
+Flags: = createkeyifdoesntexist, uninsdeleteentry, uninsdeletesection, uninsdeletesectionifempty | How the value is written and removed.
+[property @languages]
+Name: | The name of the language, such as en
+MessagesFile: | The file with its texts, such as compiler:Default.isl
+LicenseFile: | The licence in this language.
+InfoBeforeFile: | The text before the installation in this language.
+InfoAfterFile: | The text after the installation in this language.
+[property @installdelete]
+Type: = files, filesandordirs, dirifempty | What is deleted.
+Name: | The file or folder.
+[property @uninstalldelete]
+Type: = files, filesandordirs, dirifempty | What is deleted.
+Name: | The file or folder.
+[constant]
+{app} | The folder of the program, which the user chooses.
+{autopf} | The folder of installed programs, or the user's own without administrator rights.
+{autodesktop} | The desktop of all users, or the user's own.
+{autoprograms} | The Programs folder of the start menu, of all users or the user's own.
+{autoappdata} | The folder for settings, of all users or the user's own.
+{cm:} | A text of [CustomMessages], such as {cm:LaunchProgram,My Program}
+{commonappdata} | The folder of data for all users, C:\ProgramData.
+{commonpf} | The folder of installed programs.
+{commonpf32} | The folder of 32-bit programs.
+{commonpf64} | The folder of 64-bit programs.
+{group} | The Start menu folder the user chose.
+{localappdata} | The user's folder for data of programs on this computer.
+{src} | The folder of the installer.
+{sys} | The System32 folder.
+{tmp} | A temporary folder that is removed at the end.
+{uninstallexe} | The path of the uninstaller.
+{userappdata} | The user's folder for settings.
+{userdocs} | The user's Documents folder.
+{win} | The Windows folder.
+{code:} | The result of a function in [Code], such as {code:GetDir}
+{param:} | A parameter of the installer's command line.
+{reg:} | A registry value.
+{ini:} | A value of an ini file.
+[macro]
+#define | Defines a name, used as {#Name}.
+#undef | Removes a name.
+#include | Includes a file.
+#if | Compiles what follows when a condition is true.
+#ifdef | Compiles what follows when a name is defined.
+#ifndef | Compiles what follows when a name is not defined.
+#elif | Another condition of #if.
+#else | The other branch of #if.
+#endif | Ends #if.
+#emit | Writes the value of an expression into the script.
+#error | Stops the compiler.
+#expr | Evaluates an expression.
+#pragma | Settings of the preprocessor.
+[function @code]
+CreateInputDirPage(AfterID, ACaption, ADescription, ASubCaption, AAppendDir, ANewFolderName) | Adds a page that asks for folders.
+CreateInputOptionPage(AfterID, ACaption, ADescription, ASubCaption, Exclusive, ListBox) | Adds a page with check boxes or radio buttons.
+CreateInputQueryPage(AfterID, ACaption, ADescription, ASubCaption) | Adds a page that asks for texts.
+CustomMessage(MsgName) | A text of [CustomMessages].
+DeleteFile(FileName) | Deletes a file.
+DelTree(Path, IsDir, DeleteFiles, DeleteSubdirsAlso) | Deletes a folder.
+DirExists(Name) | True when a folder exists.
+Exec(Filename, Params, WorkingDir, ShowCmd, Wait, ResultCode) | Starts a program.
+ExpandConstant(S) | Replaces constants such as {app}.
+ExtractTemporaryFile(FileName) | Puts a file of [Files] into {tmp}.
+FileCopy(ExistingFile, NewFile, FailIfExists) | Copies a file.
+FileExists(Name) | True when a file exists.
+Format(Format, Args) | Text from a pattern: %s, %d.
+IsComponentSelected(Components) | True when a component is chosen.
+IsWin64() | True on 64-bit Windows.
+LoadStringFromFile(FileName, S) | Reads a file.
+Log(S) | Writes to the log.
+MsgBox(Text, Typ, Buttons) | Shows a message: mbInformation, mbConfirmation, mbError; MB_OK, MB_YESNO.
+RegQueryStringValue(RootKey, SubKeyName, ValueName, ResultStr) | Reads a text from the registry.
+RegWriteStringValue(RootKey, SubKeyName, ValueName, Data) | Writes a text to the registry.
+SaveStringToFile(FileName, S, Append) | Writes a file.
+WizardIsTaskSelected(Tasks) | True when a task is chosen.
+WizardSilent() | True when the installer runs silently.
+[event @code]
+InitializeSetup(): Boolean | Called at the start; False ends the installer.
+InitializeWizard() | Called when the window is made; for pages of your own.
+DeinitializeSetup() | Called at the end.
+CurStepChanged(CurStep: TSetupStep) | Called before (ssInstall) and after (ssPostInstall) the installation.
+CurPageChanged(CurPageID: Integer) | Called when a page is shown.
+NextButtonClick(CurPageID: Integer): Boolean | Called for the Next button; False stays on the page.
+ShouldSkipPage(PageID: Integer): Boolean | True leaves a page out.
+PrepareToInstall(var NeedsRestart: Boolean): String | Called before the installation; a text stops it.
+InitializeUninstall(): Boolean | Called at the start of the uninstaller; False ends it.
+CurUninstallStepChanged(CurUninstallStep: TUninstallStep) | Called before and after the uninstallation.

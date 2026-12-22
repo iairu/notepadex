@@ -76,6 +76,13 @@ Principles:
   and `gutter.line_numbers`, at the top level and in `"languages": { "Python": {...} }`,
   on top of Preferences, in NotepadEX's settings folder and in a project's
   `.zed/settings.json`. See [SETTINGS.md](SETTINGS.md).
+- Search by Meaning (Search > Search by Meaning): questions in plain language over the
+  workspace folders and the notes folder. An embedding model (the user's Ollama; OpenAI or
+  OpenRouter when chosen) makes a vector of each passage, and results are ranked by meaning
+  and by words. The index is in `semantic/` in this computer's settings folder, never in a
+  shared one, and holds no text of the files. Each folder is indexed only after the user's click, which names
+  the place its text goes to when that is not this computer. The agent has the same search
+  as `semantic_search`. Desktop only (`crates/notepadex/src/semantic`).
 - Database panel (View > Database): SQLite files, PostgreSQL and MySQL or MariaDB servers.
   Browse tables, page through their rows, run the SQL of a document (`Ctrl+Shift+Enter` in a
   SQL document) and export results as CSV, TSV, JSON, Markdown or INSERT statements.

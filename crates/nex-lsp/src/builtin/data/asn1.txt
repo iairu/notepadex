@@ -1,0 +1,68 @@
+[keyword]
+DEFINITIONS | Starts the definition of a module: Name DEFINITIONS ::= BEGIN ... END
+AUTOMATIC TAGS | Tags are given automatically: AUTOMATIC TAGS ::= BEGIN
+BEGIN | Starts the contents of a module.
+END | Ends a module or macro.
+IMPORTS | Names of other modules: IMPORTS a, b FROM Module;
+EXPORTS | The names other modules can use.
+FROM | The module of an import, or the characters allowed in a text.
+OPTIONAL | The component can be left out.
+DEFAULT | The value of a component that is left out.
+SIZE | The number of elements or characters allowed: SIZE (1..10)
+IMPLICIT | The tag replaces the one of the type.
+EXPLICIT | The tag is put around the one of the type.
+OBJECT-TYPE | SMI: defines a value a manager can read or write.
+MODULE-IDENTITY | SMI: describes the module; it comes first.
+OBJECT-IDENTITY | SMI: gives a registered name a description.
+NOTIFICATION-TYPE | SMI: defines a message an agent sends.
+OBJECT-GROUP | SMI: a group of objects for conformance.
+NOTIFICATION-GROUP | SMI: a group of notifications for conformance.
+MODULE-COMPLIANCE | SMI: what an agent needs to conform to the module.
+AGENT-CAPABILITIES | SMI: what an agent supports.
+TEXTUAL-CONVENTION | SMI: a type with a meaning and a way to show it.
+SYNTAX | SMI: the type of the object.
+MAX-ACCESS | SMI: not-accessible, accessible-for-notify, read-only, read-write or read-create.
+ACCESS | SMI 1: read-only, read-write, write-only or not-accessible.
+STATUS | SMI: current, deprecated or obsolete.
+DESCRIPTION | SMI: what the definition means.
+REFERENCE | SMI: a document that says more.
+INDEX | SMI: the objects that identify a row of a table.
+AUGMENTS | SMI: the rows extend those of another table.
+DEFVAL | SMI: the value of a new row.
+UNITS | SMI: the unit of the value.
+DISPLAY-HINT | SMI: how the value is shown.
+LAST-UPDATED | SMI: the date of the last change, such as "202401310000Z".
+ORGANIZATION | SMI: who is responsible for the module.
+CONTACT-INFO | SMI: how to reach them.
+REVISION | SMI: the date of a change.
+[type]
+BOOLEAN | TRUE or FALSE.
+INTEGER | A whole number, also with names: INTEGER { up(1), down(2) }
+BIT STRING | Bits.
+OCTET STRING | Bytes.
+NULL | No value.
+OBJECT IDENTIFIER | A registered name, such as { iso org(3) dod(6) }
+REAL | A floating-point number.
+ENUMERATED | One of several names.
+SEQUENCE | Components in this order.
+SEQUENCE OF | Any number of values of a type.
+SET | Components in any order.
+SET OF | Any number of values, in any order.
+CHOICE | One of several components.
+UTF8String | Text in Unicode.
+IA5String | Text in ASCII.
+PrintableString | Letters, digits and a few signs.
+VisibleString | Text in ASCII without control characters.
+UTCTime | A time with two digits for the year.
+GeneralizedTime | A time with four digits for the year.
+Integer32 | SMI: a number of 32 bits.
+Unsigned32 | SMI: a number of 32 bits without sign.
+Counter32 | SMI: counts up and starts again at 0 after 2^32-1.
+Counter64 | SMI: counts up and starts again at 0 after 2^64-1.
+Gauge32 | SMI: a number that goes up and down.
+TimeTicks | SMI: hundredths of a second.
+IpAddress | SMI: an IPv4 address.
+DisplayString | SMI: text in ASCII of up to 255 characters.
+TruthValue | SMI: true(1) or false(2).
+RowStatus | SMI: makes and removes rows of a table.
+MacAddress | SMI: an address of 6 bytes.

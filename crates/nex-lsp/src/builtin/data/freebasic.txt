@@ -1,0 +1,138 @@
+[keyword]
+#define | Defines a macro.
+#else | The other branch of #if.
+#endif | Ends #if.
+#if | Compiles what follows when a condition is true.
+#ifdef | Compiles what follows when a name is defined.
+#ifndef | Compiles what follows when a name is not defined.
+#include | Includes a file; #include once only the first time.
+#inclib | Links a library.
+#lang | The dialect: "fb", "qb", "fblite" or "deprecated".
+#macro | Defines a macro of several lines, up to #endmacro.
+#pragma | Settings of the compiler.
+#undef | Removes a macro.
+AndAlso | True when both sides are; the right one is only looked at when needed.
+As type | The type of a variable, parameter or function.
+Asm | Assembler, up to End Asm.
+ByRef | The procedure works with the caller's variable.
+ByVal | The procedure gets a copy.
+Case values | A branch of Select Case; Case Else is for the rest.
+Cast(type, expression) | Converts to a type.
+Common | Shares variables between modules.
+Const name = value | A value that cannot change.
+Constructor type(...) | Runs when an object is made, up to End Constructor.
+Continue For | Goes on with the next round: Continue For, Do or While.
+Data values | Values for Read.
+Declare Function name(...) As type | Announces a procedure.
+Delete pointer | Frees an object made with New.
+Destructor type() | Runs when an object is removed, up to End Destructor.
+Dim [Shared] name As type | Declares variables; Shared for all procedures.
+Do [While|Until condition] | Repeats up to Loop.
+Else | The branch of If for everything else.
+ElseIf condition Then | Another condition of If.
+End [code] | Ends the program, or a block such as End If.
+Enum name | Defines named numbers, up to End Enum.
+Erase array | Frees or clears an array.
+Exit For | Leaves a loop or procedure: Exit For, Do, While, Sub, Function.
+Extends type | The type builds on another one.
+Extern | Names from another language, or a variable of another module.
+For counter = start To end [Step step] | Repeats up to Next.
+Function name(...) As type | Defines a procedure with a result, up to End Function.
+GoSub label | Calls a subroutine, in the dialect "qb".
+GoTo label | Goes on at a label.
+If condition Then | Runs code when a condition is true.
+IIf(condition, a, b) | One of two values; only that one is evaluated.
+Input prompt, variable | Asks for a value.
+Loop [While|Until condition] | Ends Do.
+Mod | The remainder of a division.
+Namespace name | Groups names, up to End Namespace.
+New type | Makes an object.
+Next [counter] | Ends For.
+Open file For Input|Output|Append|Binary|Random As #n | Opens a file.
+Operator | Defines an operator for a type, up to End Operator.
+OrElse | True when one of the sides is; the right one is only looked at when needed.
+Preserve | ReDim Preserve keeps the contents.
+Print expression | Writes to the screen; ? is the same.
+Property type.name | Defines a property, up to End Property.
+Ptr | A pointer to a type.
+Read variable | Reads the next value of Data.
+ReDim [Preserve] name(size) As type | Changes the size of an array.
+Restore label | Read goes on at a label.
+Return [value] | Leaves the procedure, with a value.
+Scope | Variables of their own, up to End Scope.
+Select Case expression | Compares a value with several cases, up to End Select.
+Shared | The variable can be used in all procedures.
+Static | A variable that keeps its value between calls.
+Step | The step of For.
+Sub name(...) | Defines a procedure without a result, up to End Sub.
+Swap a, b | Exchanges two variables.
+Type name | Defines a type, up to End Type.
+Union name | A type whose fields share their memory, up to End Union.
+Using namespace | Names of the namespace can be used alone.
+Var name = value | Declares a variable with the type of its value.
+Wend | Ends While.
+While condition | Repeats while a condition is true, up to Wend.
+With variable | .name is a field of the variable, up to End With.
+[type]
+Any | No type, for pointers.
+Boolean | True or False.
+Byte | 8 bits, with sign.
+Double | A floating-point number of 64 bits.
+Integer | 32 or 64 bits, as the system.
+Long | 32 bits, with sign.
+LongInt | 64 bits, with sign.
+Short | 16 bits, with sign.
+Single | A floating-point number of 32 bits.
+String | Text of any length.
+UByte | 8 bits, without sign.
+UInteger | 32 or 64 bits, without sign.
+ULong | 32 bits, without sign.
+ULongInt | 64 bits, without sign.
+UShort | 16 bits, without sign.
+WString | Text in Unicode, of a fixed length.
+ZString | Text that ends with a zero, as in C.
+[function]
+Abs(number) | The absolute value.
+Allocate(count) | Memory of so many bytes.
+Asc(str [, position]) | The code of a character.
+Callocate(num_elements [, size]) | Memory filled with zeros.
+Chr(code) | The character of a code.
+Command([index]) | The command line, or one parameter.
+Cos(angle) | The cosine of an angle in radians.
+CurDir() | The current folder.
+Deallocate(pointer) | Frees memory.
+Environ(varname) | The value of an environment variable.
+Exp(number) | e to the power of a number.
+Fix(number) | The integer part, towards zero.
+FreeFile() | The next free file number.
+Hex(number [, digits]) | Hexadecimal text.
+Inkey() | The key pressed, or "".
+InStr([start,] str, substring) | The position of a text in another, or 0.
+Int(number) | Rounds down.
+LBound(array [, dimension]) | The lowest index.
+LCase(str) | In lower case.
+Left(str, n) | The first characters.
+Len(expression) | The length of a text, or the size of a value.
+Log(number) | The natural logarithm.
+LTrim(str) | Without spaces at the start.
+Mid(str, start [, n]) | A part of a text.
+Right(str, n) | The last characters.
+Rnd() | A random number from 0 up to 1; Randomize starts it.
+RTrim(str) | Without spaces at the end.
+Shell(command) | Runs a command.
+Sin(angle) | The sine of an angle in radians.
+SizeOf(variable) | The size in bytes.
+Sleep(amount [, keyflag]) | Waits for so many milliseconds; alone for a key.
+Space(count) | So many spaces.
+Sqr(number) | The square root.
+Str(number) | Text from a number.
+Timer() | Seconds, for measuring time.
+Trim(str) | Without spaces at both ends.
+UBound(array [, dimension]) | The highest index.
+UCase(str) | In upper case.
+Val(str) | A number from text.
+ValInt(str) | A whole number from text.
+[snippet]
+Sub | Sub ${1:name}()\n    $0\nEnd Sub
+Function | Function ${1:name}() As Integer\n    $0\nEnd Function
+If | If ${1:condition} Then\n    $0\nEnd If

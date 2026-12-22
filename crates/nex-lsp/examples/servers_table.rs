@@ -15,6 +15,7 @@ fn how(servers: &[&ServerSpec]) -> String {
             Install::Pip(_) => "pip".into(),
             Install::Nix(_) => "nix".into(),
             Install::Gem(_) => "gem".into(),
+            Install::BuiltIn => "part of NotepadEX".into(),
             Install::Manual => unreachable!(),
         },
         None => format!("no: {}", main.first().map_or("", |s| s.hint)),
