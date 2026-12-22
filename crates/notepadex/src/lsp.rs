@@ -49,7 +49,12 @@ pub const CMD_LSP_TOGGLE_INLAY: i32 = 900_124;
 pub const CMD_LSP_TOGGLE_SEMANTIC: i32 = 900_125;
 pub const CMD_LSP_TOGGLE_LENS: i32 = 900_126;
 pub const CMD_LSP_TOGGLE_FORMAT_ON_SAVE: i32 = 900_127;
-pub const CMD_LSP_LAST: i32 = 900_127;
+pub const CMD_LSP_COLOR: i32 = 900_128;
+pub const CMD_LSP_TOGGLE_LINKED: i32 = 900_129;
+pub const CMD_LSP_TOGGLE_COLORS: i32 = 900_130;
+/// Shows or hides the Hierarchy panel.
+pub const CMD_LSP_HIERARCHY: i32 = 900_131;
+pub const CMD_LSP_LAST: i32 = 900_131;
 
 /// The Plugins > Language Server menu, in order; `0` is a separator. The
 /// command palette lists the same entries as "Language Server: ...".
@@ -66,6 +71,7 @@ pub const MENU: &[(&str, i32)] = &[
     ("Show Calls From", CMD_LSP_OUTGOING_CALLS),
     ("Show Supertypes", CMD_LSP_SUPERTYPES),
     ("Show Subtypes", CMD_LSP_SUBTYPES),
+    ("Hierarchy Panel", CMD_LSP_HIERARCHY),
     ("-", 0),
     ("Rename Symbol...", CMD_LSP_RENAME),
     ("Code Actions...", CMD_LSP_CODE_ACTIONS),
@@ -76,12 +82,15 @@ pub const MENU: &[(&str, i32)] = &[
     ("Expand Selection", CMD_LSP_EXPAND_SELECTION),
     ("Shrink Selection", CMD_LSP_SHRINK_SELECTION),
     ("Open Link at Caret", CMD_LSP_OPEN_LINK),
+    ("Edit Color at Caret...", CMD_LSP_COLOR),
     ("-", 0),
     ("Show Problems", CMD_LSP_PROBLEMS),
     ("Inlay Hints", CMD_LSP_TOGGLE_INLAY),
     ("Semantic Highlighting", CMD_LSP_TOGGLE_SEMANTIC),
     ("Code Lenses", CMD_LSP_TOGGLE_LENS),
     ("Format on Save", CMD_LSP_TOGGLE_FORMAT_ON_SAVE),
+    ("Linked Editing", CMD_LSP_TOGGLE_LINKED),
+    ("Document Colors", CMD_LSP_TOGGLE_COLORS),
     ("-", 0),
     ("Install for This Language", CMD_LSP_INSTALL),
     ("Restart", CMD_LSP_RESTART),
@@ -121,6 +130,9 @@ pub struct Lsp {
     pub chosen: HashMap<u64, &'static Language>,
     #[cfg(not(target_arch = "wasm32"))]
     pub(crate) native: Option<Native>,
+    /// The Hierarchy panel.
+    #[cfg(not(target_arch = "wasm32"))]
+    pub(crate) hierarchy: crate::hierarchy::Tree,
 }
 
 /// Whether a language server serves tab `tab`.
@@ -341,6 +353,13 @@ struct Completion {
     labels: Option<crate::ext_labels::LabelSlot>,
     /// Their labels, by item, once made.
     styled: Vec<Option<crate::lsp_ui::StyledLabel>>,
+    /// The servers answered.
+    arrived: bool,
+    /// The servers know more: typing on asks again.
+    incomplete: bool,
+    /// Items whose documentation and imports were asked for, and whether
+    /// they came.
+    resolved: HashMap<usize, bool>,
 }
 
 #[cfg(not(target_arch = "wasm32"))]
@@ -556,7 +575,7 @@ fn native_command(app: &mut App, ctx: &egui::Context, id: i32, name: Option<&str
                 return false;
             }
             let caret = app.doc().sel.caret;
-            request_completion(app, ctx, caret);
+            request_completion(app, ctx, caret, None);
         }
         _ => return false,
     }
@@ -577,7 +596,7 @@ const CONFIG_TEMPLATE: &str = r#"{
 "#;
 
 #[cfg(not(target_arch = "wasm32"))]
-fn request_completion(app: &mut App, ctx: &egui::Context, caret: usize) {
+fn request_completion(app: &mut App, ctx: &egui::Context, caret: usize, trigger: Option<char>) {
     let tab = app.tab().id;
     let doc = &app.tab().doc;
     let pos = to_lsp(doc, caret);
@@ -588,15 +607,28 @@ fn request_completion(app: &mut App, ctx: &egui::Context, caret: usize) {
         doc: tab,
         request,
         pos,
+        trigger,
     });
+    // the list for a word stays up while a longer one is on its way
+    let old = n
+        .completion
+        .take()
+        .filter(|c| c.tab == tab && c.word_start == start);
+    let (items, styled, resolved) = match old {
+        Some(c) => (c.items, c.styled, c.resolved),
+        None => Default::default(),
+    };
     n.completion = Some(Completion {
         tab,
         request,
         word_start: start,
-        items: Vec::new(),
+        items,
         shown: Vec::new(),
         labels: None,
-        styled: Vec::new(),
+        styled,
+        arrived: false,
+        incomplete: false,
+        resolved,
     });
 }
 
@@ -629,7 +661,7 @@ fn native_frame(app: &mut App, ctx: &egui::Context) {
     }
     editor_requests(app, ctx);
     completion_labels(app);
-    refresh_completion(app);
+    refresh_completion(app, ctx);
     crate::lsp_features::frame(app, ctx);
 }
 
@@ -762,10 +794,9 @@ fn apply_event(app: &mut App, ctx: &egui::Context, e: Event) {
                     start: from_lsp(&tab.doc, d.range.start),
                     end: from_lsp(&tab.doc, d.range.end),
                     severity: d.severity as u8,
-                    message: match d.source {
-                        Some(s) => format!("{s}: {}", d.message),
-                        None => d.message,
-                    },
+                    message: crate::lsp_features::diagnostic_tip(&d),
+                    unnecessary: d.unnecessary,
+                    deprecated: d.deprecated,
                 })
                 .collect();
         }
@@ -778,6 +809,8 @@ fn apply_event(app: &mut App, ctx: &egui::Context, e: Event) {
                     l.highlights.clear();
                     l.semantic = None;
                     l.folding = None;
+                    l.linked = None;
+                    l.colors.clear();
                 }
             }
             native(app, ctx).states.insert(doc, state);
@@ -793,6 +826,12 @@ fn apply_event(app: &mut App, ctx: &egui::Context, e: Event) {
                 }
             }
         }
+        Event::Question {
+            question,
+            server,
+            text,
+            choices,
+        } => crate::lsp_features::question(app, ctx, question, server, text, choices),
         Event::Message { server, text } => app.notify(ctx, format!("{server}: {text}")),
         Event::Installed { server, result } => match result {
             Ok(()) => app.notify(ctx, format!("{server} installed")),
@@ -805,6 +844,7 @@ fn apply_event(app: &mut App, ctx: &egui::Context, e: Event) {
             doc,
             request,
             items,
+            incomplete,
         } => {
             let servers = find(app, doc)
                 .map(|i| crate::ext_labels::servers_of(app, i))
@@ -818,6 +858,9 @@ fn apply_event(app: &mut App, ctx: &egui::Context, e: Event) {
                     });
                     c.styled = Vec::new();
                     c.items = items;
+                    c.arrived = true;
+                    c.incomplete = incomplete;
+                    c.resolved.clear();
                 }
             }
         }
@@ -916,10 +959,17 @@ fn editor_requests(app: &mut App, ctx: &egui::Context) {
     if let Some(c) = typed {
         crate::lsp_features::typed(app, ctx, index, c);
         let caret = app.tabs[index].doc.sel.caret;
+        // a complete list is only filtered while the word grows
         let open = native(app, ctx)
             .completion
             .as_ref()
-            .is_some_and(|c| c.tab == tab_id);
+            .is_some_and(|c| c.tab == tab_id && !c.incomplete);
+        let trigger = native(app, ctx)
+            .features
+            .triggers
+            .get(&tab_id)
+            .is_some_and(|t| t.completion.contains(&c) && !c.is_whitespace())
+            .then_some(c);
         let doc = &app.tabs[index].doc;
         let before = |n: usize| {
             if caret >= n {
@@ -928,9 +978,10 @@ fn editor_requests(app: &mut App, ctx: &egui::Context) {
                 String::new()
             }
         };
-        let trigger = c == '.' || before(2) == "::" || before(2) == "->";
-        if trigger || (!open && is_word_char(c) && !c.is_ascii_digit()) {
-            request_completion(app, ctx, caret);
+        let access = c == '.' || before(2) == "::" || before(2) == "->";
+        let word = is_word_char(c) && !c.is_ascii_digit();
+        if trigger.is_some() || access || (!open && word) {
+            request_completion(app, ctx, caret, trigger);
         } else if !is_word_char(c) {
             native(app, ctx).completion = None;
             app.tabs[index].view.lsp.completion = None;
@@ -986,7 +1037,7 @@ fn completion_labels(app: &mut App) {
 /// Keeps the shown completion list in step with the caret and what was
 /// typed since the request.
 #[cfg(not(target_arch = "wasm32"))]
-fn refresh_completion(app: &mut App) {
+fn refresh_completion(app: &mut App, ctx: &egui::Context) {
     let index = app.active.min(app.tabs.len() - 1);
     let Some(n) = app.lsp.native.as_mut() else {
         return;
@@ -1021,6 +1072,10 @@ fn refresh_completion(app: &mut App) {
     );
     c.shown.truncate(500);
     if c.shown.is_empty() {
+        // nothing fits: it does not come back when letters are deleted
+        if c.arrived {
+            n.completion = None;
+        }
         tab.view.lsp.completion = None;
         return;
     }
@@ -1031,6 +1086,15 @@ fn refresh_completion(app: &mut App) {
         .as_ref()
         .map_or(0, |l| l.selected)
         .min(c.shown.len() - 1);
+    let index_of_selected = c.shown[selected];
+    let item = &c.items[index_of_selected];
+    let parts = [item.detail.as_deref(), item.documentation.as_deref()];
+    let doc = parts.into_iter().flatten().collect::<Vec<_>>().join("\n\n");
+    // the server says the rest about the entry looked at
+    let resolve = (item.resolvable && !c.resolved.contains_key(&index_of_selected)).then(|| {
+        c.resolved.insert(index_of_selected, false);
+        (c.tab, c.request, item.clone())
+    });
     tab.view.lsp.completion = Some(CompletionList {
         entries: c
             .shown
@@ -1048,13 +1112,39 @@ fn refresh_completion(app: &mut App) {
                     },
                     kind: it.kind,
                     styled,
+                    deprecated: it.deprecated,
                 }
             })
             .collect(),
         selected,
         word_start: c.word_start,
         local: false,
+        doc: (!doc.trim().is_empty()).then_some(doc),
     });
+    if let Some((tab, request, item)) = resolve {
+        crate::lsp_features::resolve_completion(app, ctx, tab, (request, index_of_selected), item);
+    }
+}
+
+/// The rest of completion `index` of list `request` came.
+#[cfg(not(target_arch = "wasm32"))]
+pub(crate) fn completion_resolved(
+    app: &mut App,
+    (request, index): (u64, usize),
+    full: CompletionItem,
+) {
+    let c = app.lsp.native.as_mut().and_then(|n| n.completion.as_mut());
+    let Some(c) = c.filter(|c| c.request == request) else {
+        return;
+    };
+    if let Some(item) = c.items.get_mut(index) {
+        item.detail = full.detail.or(item.detail.take());
+        item.documentation = full.documentation.or(item.documentation.take());
+        if !full.additional_edits.is_empty() {
+            item.additional_edits = full.additional_edits;
+        }
+        c.resolved.insert(index, true);
+    }
 }
 
 #[cfg(not(target_arch = "wasm32"))]
@@ -1062,15 +1152,14 @@ fn accept_completion(app: &mut App, ctx: &egui::Context, shown_index: usize) {
     let Some(c) = native(app, ctx).completion.take() else {
         return;
     };
-    let Some(item) = c
-        .shown
-        .get(shown_index)
-        .and_then(|&i| c.items.get(i))
-        .cloned()
-    else {
+    let Some(&index) = c.shown.get(shown_index) else {
+        return;
+    };
+    let Some(item) = c.items.get(index).cloned() else {
         return;
     };
     let tab = app.tab();
+    let tab_id = tab.id;
     let caret = tab.doc.sel.caret;
     let (start, end) = match item.range {
         Some(r) => {
@@ -1079,12 +1168,32 @@ fn accept_completion(app: &mut App, ctx: &egui::Context, shown_index: usize) {
         }
         None => (c.word_start.min(caret), caret),
     };
+    // its import comes later when it is not known yet
+    let late = item.resolvable
+        && item.additional_edits.is_empty()
+        && c.resolved.get(&index) != Some(&true);
+    let line = to_lsp(&tab.doc, start).line;
+    tab.doc.begin_undo_group();
+    let linked = crate::lsp_ui::linked_begin(&mut tab.doc, &tab.view.lsp);
     tab.doc.replace_range(start, end, &item.insert_text);
     let to = start + item.caret.unwrap_or(item.insert_text.chars().count());
     tab.doc.set_caret(to, false);
+    crate::lsp_ui::linked_end(&mut tab.doc, &mut tab.view.lsp, linked);
+    if !item.additional_edits.is_empty() {
+        // an import is above the word: what was typed did not move it
+        let edits: Vec<_> = item
+            .additional_edits
+            .iter()
+            .filter(|e| from_lsp(&tab.doc, e.range.end) <= start)
+            .cloned()
+            .collect();
+        crate::lsp_features::apply_text_edits(&mut tab.doc, &edits);
+    }
+    tab.doc.end_undo_group();
     tab.view.lsp.completion = None;
     tab.view.reveal_caret = true;
     tab.view.focus = true;
+    crate::lsp_features::completion_accepted(app, ctx, tab_id, line, item, late);
 }
 
 /// The palette's `@` / `#` row `i` was chosen.

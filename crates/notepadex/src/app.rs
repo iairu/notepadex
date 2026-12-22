@@ -3406,6 +3406,8 @@ impl eframe::App for App {
 
     #[cfg(not(target_arch = "wasm32"))]
     fn on_exit(&mut self, _gl: Option<&eframe::glow::Context>) {
+        // View > Terminal: the shells come back at the next launch
+        crate::terminal::on_exit(self);
         // Notepad++ plugins save their settings
         crate::npp::shutdown(self);
         // Preferences > MISC. > Auto-updater: "Enable on NotepadEX exit"

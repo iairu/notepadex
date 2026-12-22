@@ -795,6 +795,8 @@ mod tests {
                 end: start + 1,
                 severity,
                 message: String::new(),
+                deprecated: false,
+                unnecessary: false,
             });
         }
         let got: Vec<_> = marks(&d, &mut view)
