@@ -524,6 +524,11 @@ pub fn run(app: &mut App, ctx: &egui::Context, id: i32) {
         return;
     }
     let di = crate::views::document_index(app, app.active.min(app.tabs.len() - 1));
+    // the cells of a .http file are its requests
+    if id == CMD_REPL_RUN && crate::http_client::is_http(app, di) {
+        crate::http_client::run(app, ctx, crate::http_client::CMD_SEND);
+        return;
+    }
     match id {
         CMD_REPL_CLEAR => {
             if let Some(s) = store_of(app, di) {
