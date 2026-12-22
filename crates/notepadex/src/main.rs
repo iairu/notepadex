@@ -125,6 +125,7 @@ mod shells;
 mod shortcuts;
 mod spell;
 mod startup;
+mod structural;
 mod styler;
 mod switcher;
 mod syntax;
