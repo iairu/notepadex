@@ -149,6 +149,12 @@ fn preview_ui(app: &mut App, ui: &mut Ui) {
         });
     if text_mut != text[body_at..] {
         let doc = &mut app.tabs[index].doc;
+        // a task box: with its repeat and dates
+        if let Some(line) = crate::todo::ticked_line(&text, &text_mut) {
+            let pos = doc.line_start(line);
+            crate::todo::tick_in(doc, pos);
+            return;
+        }
         let caret = doc.sel.caret;
         doc.set_text(&format!("{}{text_mut}", &text[..body_at]));
         doc.set_caret(caret.min(doc.len_chars()), false);

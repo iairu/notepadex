@@ -775,7 +775,8 @@ fn panel_checkbox(p: crate::panels::Panel) -> &'static str {
         | Panel::Graph
         | Panel::Tags
         | Panel::Properties
-        | Panel::Http => "IDC_CHECK_PLUGINPANEL",
+        | Panel::Http
+        | Panel::Todo => "IDC_CHECK_PLUGINPANEL",
     }
 }
 

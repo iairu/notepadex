@@ -511,7 +511,7 @@ fn tab_is_note(app: &App, i: usize) -> bool {
 
 /// The open documents' rel: from the workspace folder when inside it,
 /// else the file name.
-fn rel_of(app: &App, path: &Path) -> String {
+pub(crate) fn rel_of(app: &App, path: &Path) -> String {
     let roots = &app.panels.folders;
     for root in roots {
         if let Ok(r) = path.strip_prefix(root) {
