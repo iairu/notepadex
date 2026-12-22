@@ -31,6 +31,8 @@ pub enum Panel {
     Graph,
     /// Beyond Notepad++: View > Tags (crate::notes_graph).
     Tags,
+    /// Beyond Notepad++: View > To-Do (crate::todo).
+    Todo,
     /// Beyond Notepad++: View > CSV Table View.
     TableView,
     /// Beyond Notepad++: Run > Tests > Test Explorer.
@@ -60,6 +62,7 @@ impl Panel {
             Panel::Backlinks => crate::wiki::TITLE,
             Panel::Graph => crate::notes_graph::GRAPH_TITLE,
             Panel::Tags => crate::notes_graph::TAGS_TITLE,
+            Panel::Todo => crate::todo::TITLE,
             Panel::TableView => crate::csv_view::TITLE,
             Panel::Tests => crate::test_explorer::TITLE,
             Panel::Hierarchy => "Hierarchy",
@@ -81,6 +84,7 @@ impl Panel {
             Panel::Backlinks => crate::wiki::CMD_BACKLINKS,
             Panel::Graph => crate::wiki::CMD_GRAPH,
             Panel::Tags => crate::wiki::CMD_TAGS,
+            Panel::Todo => crate::todo::CMD_TODO,
             Panel::TableView => crate::csv_view::CMD_TABLE_VIEW,
             Panel::Tests => crate::test_explorer::CMD_TEST_EXPLORER,
             Panel::Hierarchy => crate::lsp::CMD_LSP_HIERARCHY,
@@ -104,6 +108,7 @@ impl Panel {
             Panel::Backlinks,
             Panel::Graph,
             Panel::Tags,
+            Panel::Todo,
             Panel::TableView,
             Panel::Tests,
             Panel::Hierarchy,
@@ -640,6 +645,7 @@ impl App {
                 Panel::Backlinks => crate::wiki::panel_ui(self, ui),
                 Panel::Graph => crate::notes_graph::graph_ui(self, ui),
                 Panel::Tags => crate::notes_graph::tags_ui(self, ui),
+                Panel::Todo => crate::todo::panel_ui(self, ui),
                 Panel::TableView => crate::csv_view::panel_ui(self, ui),
                 Panel::Tests => crate::test_explorer::panel_ui(self, ui),
                 #[cfg(not(target_arch = "wasm32"))]
