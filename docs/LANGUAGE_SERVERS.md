@@ -1,6 +1,8 @@
 # Language servers
 
-NotepadEX starts a language server for the file in the active tab and shows what it reports: wavy underlines for errors and warnings, a tooltip when the mouse rests on code (the diagnostic and the server's hover text), a completion list while typing or on Ctrl+Space, and Ctrl+click to jump to a definition.
+NotepadEX starts a language server for the file in the active tab and shows what it reports: wavy underlines for errors and warnings, a tooltip when the mouse rests on code (the diagnostic and the server's hover text), a completion list while typing (also after the characters the server names, such as `<` or `@`) or on Ctrl+Space, and Ctrl+click to jump to a definition.
+
+The completion list shows the documentation of the selected entry beside it, and an entry from another file or module brings its import along, in the same undo step. Unused code is faded and deprecated names are struck out; the tooltip of a problem also names its rule and the other places it is about.
 
 Everything else the server offers is under **Plugins > Language Server**, where Notepad++ puts what plugins add, and in the command palette as "Language Server: ...":
 
@@ -9,17 +11,21 @@ Everything else the server offers is under **Plugins > Language Server**, where 
 | Go to Definition, Declaration, Type Definition, Implementation | Jumps there; several places are listed in the Search results panel |
 | Find All References | Lists every use in the Search results panel, grouped by file |
 | Go to Symbol in Document / in Project | The palette with `@` (the document's outline) or `#` (project symbols) |
-| Show Calls To / From, Show Supertypes / Subtypes | Call and type hierarchy, in the Search results panel |
+| Show Calls To / From, Show Supertypes / Subtypes | Call and type hierarchy, as a tree in the Hierarchy panel (see below) |
+| Hierarchy Panel | Shows or hides that panel |
 | Rename Symbol... | Renames across the project; files that are not open are opened, unsaved, so the change can be reviewed and undone |
 | Code Actions... | Quick fixes, refactors and the line's code lenses |
 | Organize Imports, Format Document, Format Selection | Applied as one undo step |
 | Show Parameter Info | Signature help with the current parameter in bold blue; it also opens on `(` and `,` (Edit > Auto-Completion > Function Parameters Hint shows the same tip) |
 | Expand Selection, Shrink Selection | Grows the selection by syntax node |
 | Open Link at Caret | The server's document links |
+| Edit Color at Caret... | A color picker, and the ways the server knows to write the color |
 | Show Problems | Every error and warning the servers report for the project, in the Search results panel; the status bar counts them |
-| Inlay Hints, Semantic Highlighting, Code Lenses, Format on Save | Switches (hints and lenses are drawn after the end of their line) |
+| Inlay Hints, Semantic Highlighting, Code Lenses, Format on Save, Linked Editing, Document Colors | Switches (hints and lenses are drawn after the end of their line) |
 
-Without any command: the Function List panel shows the server's outline, folding follows the server's folding ranges, the other occurrences of the symbol under the caret are marked in the Smart Highlighting style, and formatting on type runs where the server asks for it.
+Without any command: the Function List panel shows the server's outline, folding follows the server's folding ranges, the other occurrences of the symbol under the caret are marked in the Smart Highlighting style, and formatting on type runs where the server asks for it, also after Enter (not in C, C++ and Verilog, as in zedex). With linked editing the two names of an HTML or JSX element change together. Colors in the text are underlined with themselves. When a file or folder is renamed or moved in the Explorer or with File > Rename, the server updates the imports of it: the files it changes are opened, unsaved, like those of Rename Symbol.
+
+The Hierarchy panel starts at the function or type at the caret. Each branch asks the server when it is opened, so a chain of callers can be followed as far as it goes; a function that calls itself is marked "(recursive)" and not opened again. Two buttons switch between callers and callees, or supertypes and subtypes. A double click or Enter goes to the call (for callers) or to the definition, the arrow keys walk the tree, and the context menu lists every call and starts a new tree at an entry. Not every server knows type hierarchies.
 
 The servers are the ones zedex uses (its built-in adapters and its language extensions); languages zedex has no server for use the community's standard one. The first main server in the list that is installed is started, one per server and project root, and every installed server marked "beside" runs next to it (ESLint, Tailwind CSS and Biome beside the TypeScript server, Ruff beside Pyright); ESLint, Tailwind CSS and Biome only start in projects that have their configuration file. The status bar shows the language and the servers, or how to install one.
 
@@ -43,6 +49,9 @@ Language servers that enabled zedex extensions declare are started too, by runni
   "inlay_hints": true,
   "semantic_tokens": false,
   "code_lens": false,
+  "linked_edits": true,
+  "document_colors": true,
+  "update_imports_on_rename": true,
   "auto_install": true,
   "servers": {
     "pyright": { "enabled": false },

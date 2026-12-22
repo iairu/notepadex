@@ -189,7 +189,7 @@ Language servers (completion, hover, diagnostics, symbols, inlay hints), Zed ext
 (grammars, themes, icon themes, language servers, slash commands, debug adapters), a
 debugger, git with gutter marks, inline blame, a branch picker, staging single hunks and a
 merge-conflict resolver, a terminal, Markdown preview, compare view, image and PDF
-viewers, breadcrumbs and outline, tasks and runnables, formatters and format on save, local
+viewers, breadcrumbs and outline, sticky scroll, a minimap with search, git and diagnostic marks, tasks and runnables, formatters and format on save, local
 history, WSL support, an MCP server (Preferences > MCP Server), the Integrations page, the
 Agent Panel and Inline Assist on Ollama (with external ACP agents like Claude Code, MCP server tools, rules files and checkpoints), Dropbox sync with synced sessions.
 

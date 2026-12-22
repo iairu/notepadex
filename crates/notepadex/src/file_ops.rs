@@ -128,6 +128,7 @@ fn rename(app: &mut App, ctx: &egui::Context) {
                     });
                     match moved {
                         Ok(()) => {
+                            crate::lsp_features::file_renamed(app, &old, &new);
                             let tab = app.tab();
                             tab.doc.path = Some(new);
                             app.syntax.forget(id);
