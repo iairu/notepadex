@@ -74,6 +74,8 @@ unicode-bidi = "0.3"
 nex-lsp = { path = "../nex-lsp" }
 # View > Database: SQLite, PostgreSQL and MySQL connections.
 nex-db = { path = "../nex-db" }
+# File > Collaborate: several people edit a document at once.
+nex-collab = { path = "../nex-collab" }
 # The Wasm code of zedex extensions (language servers, slash commands,
 # context servers, debug adapters).
 nex-ext-host = { path = "../nex-ext-host" }
