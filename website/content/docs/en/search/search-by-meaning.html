@@ -1,0 +1,29 @@
+<!--
+title: Search by meaning
+nav: Search by meaning
+seo: Find code and notes by meaning with local AI in NotepadEX
+description: Ask a question in your own words and find the code or the notes that answer it, with an embedding model on your own computer.
+-->
+<p><b>Search &gt; Search by Meaning</b> finds code and notes from a question in plain language, such as "where are passwords checked" or "what did we decide about the price". It also finds passages that use other words than your question. It searches the folders open in Folder as Workspace and your notes folder, and it is in the desktop program.</p>
+
+<h2>Set it up</h2>
+<ol>
+<li>Install <a href="https://ollama.com/download">Ollama</a> and start it. It runs the model that reads your files on your own computer.</li>
+<li>Choose <b>Search &gt; Search by Meaning</b>. If Ollama has no embedding model yet, press <b>Download embeddinggemma</b>.</li>
+<li>Press <b>Build Index</b> for each folder you want to search. The first time takes a while, longer without a graphics card. You can search what is ready in the meantime.</li>
+</ol>
+
+<h2>Search</h2>
+<p>Type a question and press <kbd>Enter</kbd>. Each result shows the file, the line, the heading or function it is under and its first lines. Click a result to open the file there. Names work too: a passage that has the exact words of your question comes higher.</p>
+<p>The index follows your files. Before each search, NotepadEX reads the files that were saved since the last one; text you have not saved yet is not searched.</p>
+
+<h2>What is read, and where it goes</h2>
+<ul>
+<li>With a model in Ollama on this computer, nothing leaves it. The index is kept in the settings folder of this computer and does not contain the text of your files.</li>
+<li>If your Ollama server is another computer, or you choose a hosted model of OpenAI or OpenRouter in the <b>☰</b> menu, the panel says where the text would go, and sends nothing until you press the button for that folder. A hosted model needs its key in the Agent Panel's settings, and its provider bills for it.</li>
+<li>Hidden files, files named in <code>.gitignore</code>, <code>node_modules</code> and similar folders, key and certificate files, pictures, archives and files over 512 KB are left out. So are folders opened from a server.</li>
+<li><b>☰ &gt; Delete the Index</b> removes a folder's index.</li>
+</ul>
+
+<h2>In the Agent Panel</h2>
+<p>Once a folder is indexed, the agent has the same search as its tool <code>semantic_search</code>. The passages it finds go to the model you chat with, as the files it reads do; if that is a hosted model, they go to its provider. To keep the tool from the agent, turn off <b>Let the agent search by meaning</b> in the <b>☰</b> menu.</p>

@@ -137,6 +137,7 @@ mod script_fonts;
 mod scripts;
 mod scroll_menu;
 mod search_ops;
+mod semantic;
 mod session;
 mod settings_json;
 mod sftp;

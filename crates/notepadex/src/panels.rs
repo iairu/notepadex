@@ -43,6 +43,8 @@ pub enum Panel {
     DataTree,
     /// Beyond Notepad++: View > Database (crate::database).
     Database,
+    /// Beyond Notepad++: Search > Search by Meaning (crate::semantic).
+    Semantic,
     /// Beyond Notepad++: Run > Tests > Test Explorer.
     Tests,
     /// Beyond Notepad++: Plugins > Lua Scripts > Show Script Console.
@@ -78,6 +80,7 @@ impl Panel {
             Panel::TableView => crate::csv_view::TITLE,
             Panel::DataTree => crate::data_view::TITLE,
             Panel::Database => crate::database::TITLE,
+            Panel::Semantic => crate::semantic::TITLE,
             Panel::Tests => crate::test_explorer::TITLE,
             Panel::ScriptConsole => crate::scripts::TITLE,
             Panel::Hierarchy => "Hierarchy",
@@ -105,6 +108,7 @@ impl Panel {
             Panel::TableView => crate::csv_view::CMD_TABLE_VIEW,
             Panel::DataTree => crate::data_view::CMD_DATA_TREE,
             Panel::Database => crate::database::CMD_DATABASE,
+            Panel::Semantic => crate::semantic::CMD_SEMANTIC,
             Panel::Tests => crate::test_explorer::CMD_TEST_EXPLORER,
             Panel::ScriptConsole => crate::scripts::CMD_CONSOLE,
             Panel::Hierarchy => crate::lsp::CMD_LSP_HIERARCHY,
@@ -134,6 +138,7 @@ impl Panel {
             Panel::TableView,
             Panel::DataTree,
             Panel::Database,
+            Panel::Semantic,
             Panel::Tests,
             Panel::ScriptConsole,
             Panel::Hierarchy,
@@ -540,7 +545,7 @@ impl App {
                 (_, Panel::Database) => 460.0,
                 (Place::Top | Place::Bottom, _) => 200.0,
                 (_, Panel::DocumentMap) => 140.0,
-                (_, Panel::Characters) => 300.0,
+                (_, Panel::Characters | Panel::Semantic) => 300.0,
                 (_, Panel::Properties) => 320.0,
                 (_, Panel::MarkdownPreview | Panel::Http) => 420.0,
                 (_, Panel::Git) => 260.0,
@@ -687,6 +692,7 @@ impl App {
                 Panel::TableView => crate::csv_view::panel_ui(self, ui),
                 Panel::DataTree => crate::data_view::panel_ui(self, ui),
                 Panel::Database => crate::database::panel_ui(self, ui),
+                Panel::Semantic => crate::semantic::panel_ui(self, ui),
                 Panel::Tests => crate::test_explorer::panel_ui(self, ui),
                 Panel::ScriptConsole => crate::scripts::panel_ui(self, ui),
                 Panel::Hierarchy => crate::hierarchy::panel_ui(self, ui),
