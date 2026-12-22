@@ -33,6 +33,8 @@ pub enum Panel {
     Graph,
     /// Beyond Notepad++: View > Tags (crate::notes_graph).
     Tags,
+    /// Beyond Notepad++: View > Properties (crate::note_props).
+    Properties,
     /// Beyond Notepad++: View > To-Do (crate::todo).
     Todo,
     /// Beyond Notepad++: View > CSV Table View.
@@ -67,6 +69,7 @@ impl Panel {
             Panel::Backlinks => crate::wiki::TITLE,
             Panel::Graph => crate::notes_graph::GRAPH_TITLE,
             Panel::Tags => crate::notes_graph::TAGS_TITLE,
+            Panel::Properties => crate::note_props::TITLE,
             Panel::Todo => crate::todo::TITLE,
             Panel::TableView => crate::csv_view::TITLE,
             Panel::Tests => crate::test_explorer::TITLE,
@@ -91,6 +94,7 @@ impl Panel {
             Panel::Backlinks => crate::wiki::CMD_BACKLINKS,
             Panel::Graph => crate::wiki::CMD_GRAPH,
             Panel::Tags => crate::wiki::CMD_TAGS,
+            Panel::Properties => crate::note_props::CMD_PROPERTIES,
             Panel::Todo => crate::todo::CMD_TODO,
             Panel::TableView => crate::csv_view::CMD_TABLE_VIEW,
             Panel::Tests => crate::test_explorer::CMD_TEST_EXPLORER,
@@ -117,6 +121,7 @@ impl Panel {
             Panel::Backlinks,
             Panel::Graph,
             Panel::Tags,
+            Panel::Properties,
             Panel::Todo,
             Panel::TableView,
             Panel::Tests,
@@ -521,6 +526,7 @@ impl App {
                 (Place::Top | Place::Bottom, _) => 200.0,
                 (_, Panel::DocumentMap) => 140.0,
                 (_, Panel::Characters) => 300.0,
+                (_, Panel::Properties) => 320.0,
                 (_, Panel::MarkdownPreview | Panel::Http) => 420.0,
                 (_, Panel::Git) => 260.0,
                 (_, Panel::GitHub) => 460.0,
@@ -661,6 +667,7 @@ impl App {
                 Panel::Backlinks => crate::wiki::panel_ui(self, ui),
                 Panel::Graph => crate::notes_graph::graph_ui(self, ui),
                 Panel::Tags => crate::notes_graph::tags_ui(self, ui),
+                Panel::Properties => crate::note_props::panel_ui(self, ui),
                 Panel::Todo => crate::todo::panel_ui(self, ui),
                 Panel::TableView => crate::csv_view::panel_ui(self, ui),
                 Panel::Tests => crate::test_explorer::panel_ui(self, ui),

@@ -44,7 +44,21 @@ pub fn is_markdown(app: &App, index: usize) -> bool {
 }
 
 pub fn panel_ui(app: &mut App, ui: &mut Ui) {
+    // the panel keeps its size whatever it shows: a wide table must not
+    // push its dock wider, frame after frame
+    let room = ui.available_rect_before_wrap();
+    let mut inside = ui.new_child(egui::UiBuilder::new().max_rect(room));
+    inside.set_clip_rect(room.intersect(ui.clip_rect()));
+    preview_ui(app, &mut inside);
+    ui.allocate_rect(room, egui::Sense::hover());
+}
+
+fn preview_ui(app: &mut App, ui: &mut Ui) {
     let index = crate::views::document_index(app, app.active.min(app.tabs.len() - 1));
+    if crate::note_query::ui::is_base(app, index) {
+        base_ui(app, ui, index);
+        return;
+    }
     if !is_markdown(app, index) {
         ui.add_space(6.0);
         ui.horizontal(|ui| {
@@ -58,7 +72,16 @@ pub fn panel_ui(app: &mut App, ui: &mut Ui) {
     crate::md_images::install(ui.ctx());
     // a picture's path is relative to the document's folder
     let base = crate::md_images::base_uri(app.tabs[index].doc.path.as_deref());
-    let mut text_mut = text.clone();
+    // the front matter shows as a table of properties
+    let front = crate::front_matter::read(&text);
+    let body_at = front.as_ref().map_or(0, |f| {
+        text.split_inclusive('\n')
+            .take(f.close + 1)
+            .map(str::len)
+            .sum()
+    });
+    let mut text_mut = text[body_at..].to_string();
+    let queries = std::rc::Rc::new(crate::note_query::ui::Blocks::new(app, index));
     egui::ScrollArea::vertical()
         .id_salt(id)
         .auto_shrink([false, false])
@@ -91,6 +114,9 @@ pub fn panel_ui(app: &mut App, ui: &mut Ui) {
                     } else {
                         egui::Color32::BLACK
                     };
+                    if let Some(f) = &front {
+                        crate::note_props::preview_ui(ui, f);
+                    }
                     // the task list boxes can be ticked: the document follows
                     let math = |ui: &mut Ui, tex: &str, inline: bool| {
                         crate::md_math::show(ui, tex, inline)
@@ -101,6 +127,12 @@ pub fn panel_ui(app: &mut App, ui: &mut Ui) {
                         |ui: &mut Ui, source: String| crate::md_mermaid::show(ui, &source);
                     let html_base = base.clone();
                     let html = move |ui: &mut Ui, html: &str| html_block(ui, html, &html_base);
+                    let block = |lang: &'static str| {
+                        let queries = queries.clone();
+                        move |ui: &mut Ui, src: String| queries.show(ui, lang, &src)
+                    };
+                    let (dataview, query, base_block) =
+                        (block("dataview"), block("query"), block("base"));
                     egui_commonmark::CommonMarkViewer::new()
                         .default_implicit_uri_scheme(base.clone())
                         .max_image_width(Some(ui.available_width().max(16.0) as usize))
@@ -108,11 +140,14 @@ pub fn panel_ui(app: &mut App, ui: &mut Ui) {
                         .render_codeblock_fn("math", Some(&math_block))
                         .render_codeblock_fn("latex", Some(&math_block))
                         .render_codeblock_fn("mermaid", Some(&mermaid))
+                        .render_codeblock_fn("dataview", Some(&dataview))
+                        .render_codeblock_fn("query", Some(&query))
+                        .render_codeblock_fn("base", Some(&base_block))
                         .render_html_fn(Some(&html))
                         .show_mut(ui, &mut app.markdown.cache, &mut text_mut);
                 });
         });
-    if text_mut != text {
+    if text_mut != text[body_at..] {
         let doc = &mut app.tabs[index].doc;
         // a task box: with its repeat and dates
         if let Some(line) = crate::todo::ticked_line(&text, &text_mut) {
@@ -121,9 +156,28 @@ pub fn panel_ui(app: &mut App, ui: &mut Ui) {
             return;
         }
         let caret = doc.sel.caret;
-        doc.set_text(&text_mut);
+        doc.set_text(&format!("{}{text_mut}", &text[..body_at]));
         doc.set_caret(caret.min(doc.len_chars()), false);
     }
+    let ctx = ui.ctx().clone();
+    queries.finish(app, &ctx);
+}
+
+/// A `.base` file: its views of the notes (crate::note_query).
+fn base_ui(app: &mut App, ui: &mut Ui, index: usize) {
+    crate::md_images::install(ui.ctx());
+    let text = app.tabs[index].doc.text();
+    let queries = crate::note_query::ui::Blocks::new(app, index);
+    egui::ScrollArea::vertical()
+        .id_salt(("base_preview", app.tabs[index].id))
+        .auto_shrink([false, false])
+        .show(ui, |ui| {
+            egui::Frame::new()
+                .inner_margin(egui::Margin::symmetric(8, 6))
+                .show(ui, |ui| queries.show(ui, "base", &text));
+        });
+    let ctx = ui.ctx().clone();
+    queries.finish(app, &ctx);
 }
 
 /// An HTML block: its `<img>` pictures (README logos and badges), or the
