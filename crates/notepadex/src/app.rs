@@ -317,6 +317,8 @@ pub struct App {
     pub finder: crate::file_finder::Finder,
     /// Daily notes, the scratchpad and templates (crate::notes).
     pub notes: crate::notes::Notes,
+    /// File > Export Markdown and Import as Markdown (crate::convert_ui).
+    pub convert: crate::convert_ui::ConvertUi,
     /// File > Print's dialog on macOS and Linux (crate::print_ui).
     pub print_ui: crate::print_ui::PrintUi,
     /// File > Open from Server (SFTP) (crate::sftp; desktop only).
@@ -897,6 +899,12 @@ pub fn palette_extras() -> Vec<crate::palette::Entry> {
             action: Action::Command(id),
         });
     }
+    for (label, id) in crate::convert_ui::palette_entries() {
+        out.push(Entry {
+            label,
+            action: Action::Command(id),
+        });
+    }
     for (label, id) in crate::print_ui::palette_entries() {
         out.push(Entry {
             label,
@@ -1168,6 +1176,9 @@ impl App {
             crate::print_ui::CMD_EXPORT_PDF,
             crate::print_ui::EXPORT_PDF_TITLE.to_string(),
         );
+        for (title, id) in crate::convert_ui::palette_entries() {
+            command_titles.insert(id, title);
+        }
         command_titles.insert(
             crate::cloud::CMD_CLOUD_SESSIONS,
             crate::cloud::CLOUD_SESSIONS_TITLE.to_string(),
@@ -1355,6 +1366,7 @@ impl App {
             zoom: 0.0,
             editor_font: Default::default(),
             editor_font_base: None,
+            convert: Default::default(),
             print_ui: Default::default(),
             file_prefs: Default::default(),
             config: Default::default(),
@@ -2173,6 +2185,8 @@ impl App {
                         {
                             *clicked = Some(pdf);
                         }
+                        // beyond Notepad++: Markdown as Word, EPUB and HTML
+                        crate::convert_ui::file_menu(self, ui, clicked);
                     }
                     if *id == cmd::IDM_FILE_OPENFOLDERASWORKSPACE {
                         // beyond Notepad++: Go to File and the recent folders
@@ -3061,6 +3075,10 @@ impl App {
                 id == cmd::IDM_EDIT_COPY || !tab.view.read_only
             }
             id if crate::collab::handles(id) => crate::collab::enabled(self, id),
+            id if crate::convert_ui::exports(id) => {
+                !tab.doc.is_outside()
+                    && crate::markdown::is_markdown(self, self.active.min(self.tabs.len() - 1))
+            }
             cmd::IDM_FILE_SAVE => tab.doc.is_dirty(),
             cmd::IDM_FILE_SAVEALL => self.tabs.iter().any(|t| t.doc.is_dirty()),
             cmd::IDM_EDIT_PASTE | cmd::IDM_EDIT_UNDO | cmd::IDM_EDIT_REDO if tab.view.read_only => {
@@ -4647,6 +4665,7 @@ impl App {
         crate::notes::frame(self, &ctx);
         crate::wrap_column::frame(self, &ctx);
         crate::print_ui::frame(self, &ctx);
+        crate::convert_ui::frame(self, &ctx);
         crate::sftp::frame(self, &ctx);
         crate::devcontainer::frame(self, &ctx);
         crate::structural::frame(self, &ctx);

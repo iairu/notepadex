@@ -33,6 +33,7 @@ mod commands;
 mod compare;
 mod config;
 mod context_menu;
+mod convert_ui;
 mod csv_view;
 mod data_view;
 mod database;

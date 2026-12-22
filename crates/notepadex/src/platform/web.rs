@@ -192,6 +192,17 @@ pub fn open_dialog(app: &mut App) {
     });
 }
 
+/// Asks for files and hands over the name and content of each.
+pub fn pick_files_for(deliver: impl Fn(String, Vec<u8>) + 'static) {
+    let deliver = Closure::<dyn FnMut(String, Vec<u8>)>::new(deliver);
+    let done = Closure::<dyn FnMut()>::new(|| {});
+    pick_files(deliver.as_ref(), done.as_ref());
+    CALLBACKS.with(|c| {
+        c.borrow_mut()
+            .extend([deliver.into_js_value(), done.into_js_value()])
+    });
+}
+
 /// Opens the files that were dropped onto the page. A browser hands over
 /// their content, not a path, and reading it takes a moment.
 pub fn open_dropped(_app: &mut App, ctx: &egui::Context, files: Vec<egui::DroppedFileHandle>) {

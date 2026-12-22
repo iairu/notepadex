@@ -1287,6 +1287,7 @@ pub fn translate(app: &App, id: i32) -> Option<i32> {
             || crate::structural::handles(id)
             || crate::formatters::handles(id)
             || crate::print_ui::handles(id)
+            || crate::convert_ui::exports(id)
             || crate::encryption::handles(id) =>
         {
             CMD_UNAVAILABLE
