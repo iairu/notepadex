@@ -976,10 +976,15 @@ fn check_out(app: &mut App, ctx: &egui::Context, root: &Path, repo: &Repo, n: u6
         return;
     }
     app.git.busy += 1;
+    let pending = app.git.journals.get(&root).and_then(|j| j.pending.clone());
     app.git.github.spawn(ctx, key, move || {
-        let result = local::check_out(&root, &source, is_remote, n, branch.as_deref());
+        // Git > Undo goes back to what was checked out before
+        let how = Some(super::undo::How::Switch);
+        let (result, note) = super::undo::tracked(&root, "Check out", &[], how, pending, || {
+            local::check_out(&root, &source, is_remote, n, branch.as_deref())
+        });
         Box::new(move |app, ctx| {
-            let note = match &result {
+            let text = match &result {
                 Ok(done) => format!("Git: {done}"),
                 Err(e) => {
                     app.git.github.error =
@@ -995,9 +1000,11 @@ fn check_out(app: &mut App, ctx: &egui::Context, root: &Path, repo: &Repo, n: u6
                     title: "Check out".into(),
                     result,
                     show: super::Show::Notify,
+                    note: Box::new(note),
+                    open: None,
                 },
             );
-            app.notify(ctx, note);
+            app.notify(ctx, text);
         })
     });
 }
