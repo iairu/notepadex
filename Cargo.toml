@@ -1,6 +1,8 @@
 [workspace]
 resolver = "2"
-members = ["crates/nex-rc", "crates/nex-core", "crates/nex-collab", "crates/nex-kernel", "crates/nex-http", "crates/nex-log", "crates/nex-ext", "crates/nex-ext-host", "crates/nex-lsp", "crates/nex-session", "crates/nex-spell", "crates/nex-shell", "crates/nex-syntax", "crates/nex-sync", "crates/notepadex"]
+members = ["crates/nex-rc", "crates/nex-core", "crates/nex-data", "crates/nex-collab", "crates/nex-db", "crates/nex-kernel", "crates/nex-http", "crates/nex-log", "crates/nex-ext", "crates/nex-ext-host", "crates/nex-plugin", "crates/nex-plugin-api", "crates/nex-lsp", "crates/nex-session", "crates/nex-spell", "crates/nex-shell", "crates/nex-syntax", "crates/nex-sync", "crates/notepadex"]
+# Plugins are built for WebAssembly, each on its own (plugins/README.md).
+exclude = ["plugins"]
 
 [workspace.package]
 version = "0.6.0"
@@ -41,6 +43,8 @@ opt-level = 3
 [profile.release]
 opt-level = 3
 lto = "thin"
+# The names of functions: a seventh of the program, for debuggers only.
+strip = "symbols"
 
 # The web app (website/build-app.sh): small first, it is downloaded on phones.
 [profile.web]
@@ -49,6 +53,7 @@ opt-level = "s"
 lto = true
 codegen-units = 1
 panic = "abort"
+strip = "none"
 
 # The web app's tree-sitter: see crates/nex-syntax/wasm/README.md.
 [patch.crates-io]

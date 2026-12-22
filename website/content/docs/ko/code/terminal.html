@@ -39,3 +39,18 @@ description: NotepadEX에서 편집기 아래에 셸을 엽니다. PowerShell, b
 <li>패널은 다른 패널처럼 어느 쪽에나 도킹하거나 띄울 수 있습니다. 제목을 끌거나 ▾ 메뉴를 쓰세요.</li>
 <li><a href="/docs/code/tasks/">작업</a>은 셸 옆의 전용 터미널에서 실행됩니다.</li>
 </ul>
+
+<h2>터미널의 키</h2>
+<p><kbd>Ctrl+Shift+D</kbd>는 오른쪽으로, <kbd>Ctrl+Shift+E</kbd>는 아래로 터미널을 나눕니다. <kbd>Alt+Arrow</kbd>는 옆 터미널로 이동하고 <kbd>Ctrl+Shift+W</kbd>는 터미널을 닫습니다. <kbd>Ctrl+Shift+F</kbd>는 찾기, <kbd>Ctrl+Shift+Up</kbd>와 <kbd>Ctrl+Shift+Down</kbd>는 이전 명령과 다음 명령으로 이동, <kbd>Shift+Page Up</kbd>와 <kbd>Shift+Page Down</kbd>는 스크롤입니다.</p>
+
+<h2>명령과 그 결과</h2>
+<p>명령마다 프롬프트 옆에 표시가 붙습니다. 성공하면 초록색 점, 실패하면 빨간색 X입니다. 표시에 포인터를 올리면 종료 코드, 걸린 시간, 폴더가 보이고, 클릭하면 명령이나 출력을 복사할 수 있습니다. bash, zsh, fish, PowerShell에서 작동하며, 명령 프롬프트에서는 표시가 회색입니다. 끄려면 <code>settings.json</code>에 <code>"terminal": { "shell_integration": false }</code>를 넣으세요.</p>
+
+<h2>파일과 링크 열기</h2>
+<p><kbd>Ctrl</kbd>(macOS에서는 <kbd>Cmd</kbd>)를 누른 채 출력에 있는 웹 주소나 파일 이름을 클릭하세요. <code>src/main.rs:10:5</code> 같은 위치는 그 줄과 열에서 열립니다.</p>
+
+<h2>그림</h2>
+<p>프로그램은 iTerm2와 kitty의 프로토콜이나 Sixel로 그림을 표시할 수 있습니다. 예: <code>chafa picture.png</code>. Windows에서는 일부 ConPTY 버전이 그림을 빠뜨립니다.</p>
+
+<h2>다시 시작한 뒤</h2>
+<p>터미널은 세션과 함께 돌아옵니다. 탭과 분할 창이 각각의 셸, 폴더, 마지막 500줄과 함께 복원됩니다. 실행 중이던 프로그램은 다시 시작되지 않습니다. 텍스트는 이 컴퓨터에만 저장됩니다. 끄려면 <code>"terminal": { "restore": false }</code>를 넣으세요.</p>

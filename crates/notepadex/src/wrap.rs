@@ -404,6 +404,51 @@ mod tests {
     use super::*;
 
     #[test]
+    fn an_updated_layout_is_the_one_made_anew() {
+        let line = "    some words that wrap, and \t a tab\n";
+        let mut doc = Document::from_bytes(line.repeat(30).as_bytes());
+        let none = Default::default();
+        let make = |old, doc: &Document| {
+            Layout::updated(old, doc, Some(12), 4, &[], WrapIndent::Same, &none)
+        };
+        let mut lay = std::sync::Arc::new(make(None, &doc));
+        let mut seed = 7usize;
+        let mut random = |n: usize| {
+            seed = seed.wrapping_mul(1103515245).wrapping_add(12345) & 0x7fff_ffff;
+            (seed >> 8) % n
+        };
+        for step in 0..500 {
+            let then = doc.text_state();
+            // one or two edits between two layouts, or an undo
+            for _ in 0..1 + random(2) {
+                if random(6) == 0 {
+                    doc.undo();
+                    continue;
+                }
+                let a = random(doc.len_chars() + 1);
+                let b = (a + random(60)).min(doc.len_chars());
+                let b = if random(2) == 0 { a } else { b };
+                let text = ["x", "\n", "", "  long enough to wrap\nand more\n", "é "][random(5)];
+                doc.replace_range(a, b, text);
+            }
+            if let Some(change) = doc.change_since(&then) {
+                lay = std::sync::Arc::new(make(Some((lay, change)), &doc));
+            }
+            let fresh = make(None, &doc);
+            assert_eq!(lay.lines, fresh.lines, "step {step}");
+            let (a, b) = (
+                lay.wrapped.as_ref().unwrap(),
+                fresh.wrapped.as_ref().unwrap(),
+            );
+            assert_eq!(a.row_start, b.row_start, "step {step}");
+            assert_eq!(a.breaks, b.breaks, "step {step}");
+            for l in 0..lay.lines {
+                assert_eq!(lay.indent(l, 1), fresh.indent(l, 1), "step {step}");
+            }
+        }
+    }
+
+    #[test]
     fn breaks_after_spaces() {
         assert_eq!(breaks("", 10, 4), Vec::<usize>::new());
         assert_eq!(breaks("short", 10, 4), Vec::<usize>::new());

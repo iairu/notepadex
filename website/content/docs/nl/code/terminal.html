@@ -39,3 +39,18 @@ description: Open een shell onder de editor in NotepadEX: PowerShell, bash, zsh 
 <li>Het paneel kan aan elke kant gekoppeld worden of zwevend zijn, zoals andere panelen: sleep de titel, of gebruik het ▾-menu.</li>
 <li><a href="/docs/code/tasks/">Taken</a> draaien in hun eigen terminals, naast je shells.</li>
 </ul>
+
+<h2>Toetsen in de terminal</h2>
+<p><kbd>Ctrl+Shift+D</kbd> en <kbd>Ctrl+Shift+E</kbd> splitsen de terminal naar rechts en omlaag, <kbd>Alt+Arrow</kbd> gaat naar de terminal ernaast en <kbd>Ctrl+Shift+W</kbd> sluit hem. <kbd>Ctrl+Shift+F</kbd> zoekt, <kbd>Ctrl+Shift+Up</kbd> en <kbd>Ctrl+Shift+Down</kbd> gaan naar de vorige en volgende opdracht, <kbd>Shift+Page Up</kbd> en <kbd>Shift+Page Down</kbd> scrollen.</p>
+
+<h2>Opdrachten en hun resultaten</h2>
+<p>Elke opdracht krijgt een teken naast de prompt: een groene stip als die is gelukt, een rood kruis als die is mislukt. Wijs het aan voor de afsluitcode, de duur en de map, of klik erop om de opdracht of de uitvoer te kopiëren. Dit werkt in bash, zsh, fish en PowerShell; in de opdrachtprompt zijn de tekens grijs. Zet het uit met <code>"terminal": { "shell_integration": false }</code> in <code>settings.json</code>.</p>
+
+<h2>Bestanden en koppelingen openen</h2>
+<p>Houd <kbd>Ctrl</kbd> (<kbd>Cmd</kbd> op macOS) ingedrukt en klik in de uitvoer op een webadres of bestandsnaam. Een plek zoals <code>src/main.rs:10:5</code> wordt op die regel en kolom geopend.</p>
+
+<h2>Afbeeldingen</h2>
+<p>Programma’s kunnen afbeeldingen tonen met de protocollen van iTerm2 en kitty of met Sixel, bijvoorbeeld <code>chafa picture.png</code>. Op Windows laten sommige versies van ConPTY afbeeldingen weg.</p>
+
+<h2>Na een herstart</h2>
+<p>De terminals komen terug met de sessie: de tabbladen en splitsingen, elk met de eigen shell, map en laatste 500 regels. Programma’s die draaiden, worden niet opnieuw gestart. De tekst blijft alleen op deze computer. Zet het uit met <code>"terminal": { "restore": false }</code>.</p>

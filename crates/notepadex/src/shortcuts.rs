@@ -11,6 +11,8 @@ use egui::{Key, KeyboardShortcut, Modifiers};
 use nex_rc::{strip_mnemonic, MenuItem};
 
 pub const FILE: &str = "shortcuts.xml";
+/// The `moduleName` of the scripts among the plugin commands.
+const SCRIPT_MODULE: &str = "NotepadEX Lua Scripts";
 
 // ----- keys --------------------------------------------------------------------
 
@@ -436,6 +438,8 @@ pub struct Parsed {
     pub internal: Vec<(i32, Option<KeyboardShortcut>)>,
     pub macros: Vec<(String, Option<KeyboardShortcut>, Vec<Step>)>,
     pub user: Vec<(String, Option<KeyboardShortcut>, String)>,
+    /// The scripts of Plugins > Lua Scripts that have a key, by name.
+    pub scripts: Vec<(String, KeyboardShortcut)>,
     /// Scintilla commands (by message number) and their keys.
     pub scintilla: Vec<(u32, Vec<KeyboardShortcut>)>,
 }
@@ -607,6 +611,13 @@ pub fn parse(xml: &str) -> Result<Parsed, String> {
                         node.text().unwrap_or_default().trim().to_string(),
                     ));
                 }
+                ("PluginCommands", "PluginCommand")
+                    if node.attribute("moduleName") == Some(SCRIPT_MODULE) =>
+                {
+                    if let (Some(name), Some(key)) = (node.attribute("script"), key_attrs(node)) {
+                        out.scripts.push((name.to_string(), key));
+                    }
+                }
                 ("ScintillaKeys", "ScintKey") => {
                     let Some(id) = node.attribute("ScintID").and_then(|v| v.parse().ok()) else {
                         continue;
@@ -658,7 +669,21 @@ pub fn write(p: &Parsed) -> String {
             escape(command)
         );
     }
-    s += "    </UserDefinedCommands>\n    <PluginCommands />\n    <ScintillaKeys>\n";
+    s += "    </UserDefinedCommands>\n";
+    if p.scripts.is_empty() {
+        s += "    <PluginCommands />\n";
+    } else {
+        s += "    <PluginCommands>\n";
+        for (name, key) in &p.scripts {
+            s += &format!(
+                "        <PluginCommand moduleName=\"{SCRIPT_MODULE}\" script=\"{}\" {} />\n",
+                escape(name),
+                attrs_of(Some(key))
+            );
+        }
+        s += "    </PluginCommands>\n";
+    }
+    s += "    <ScintillaKeys>\n";
     for (id, keys) in &p.scintilla {
         let first = keys.first();
         s += &format!(
@@ -828,6 +853,11 @@ pub fn current(app: &App) -> Parsed {
             command.clone(),
         ));
     }
+    for (id, name) in app.scripts.entries() {
+        if let Some(key) = key_of(app, id) {
+            p.scripts.push((name, key));
+        }
+    }
     for (&i, keys) in &app.scintilla_keys.changed {
         p.scintilla.push((SCINTILLA_KEYS[i].1, keys.clone()));
     }
@@ -888,6 +918,9 @@ pub fn apply(app: &mut App, p: Parsed) {
     for i in 0..app.user_commands.len() {
         set_key(app, ID_USER_CMD + i as i32, None);
     }
+    for (id, _) in app.scripts.entries() {
+        set_key(app, id, None);
+    }
     app.macros.saved.clear();
     app.user_commands.clear();
     for (i, (name, key, steps)) in p.macros.into_iter().enumerate() {
@@ -897,6 +930,11 @@ pub fn apply(app: &mut App, p: Parsed) {
     for (i, (name, key, command)) in p.user.into_iter().enumerate() {
         app.user_commands.push((name, command));
         set_key(app, ID_USER_CMD + i as i32, key);
+    }
+    for (name, key) in p.scripts {
+        if let Some(id) = app.scripts.id_of(&name) {
+            set_key(app, id, Some(key));
+        }
     }
     app.scintilla_keys = ScintillaKeys::default();
     for (msg, keys) in p.scintilla {
@@ -986,7 +1024,11 @@ pub fn validate(xml: &str) -> Vec<String> {
                         problems.push(format!("Line {line}: \"{name}\" has no command."));
                     }
                 }
-                ("PluginCommands", "PluginCommand") => {}
+                ("PluginCommands", "PluginCommand") => {
+                    if let Some(name) = node.attribute("script") {
+                        check_key(node, format!("Line {line}: \"{name}\""), &mut problems);
+                    }
+                }
                 ("ScintillaKeys", "ScintKey") => {
                     let id = node
                         .attribute("ScintID")
@@ -1031,6 +1073,8 @@ pub const EDIT_KEY: &str = "IDD_SHORTCUT_DLG";
 pub const EDIT_SCINT: &str = "IDD_SHORTCUTSCINT_DLG";
 const TABS: &str = "IDC_BABYGRID_TABBAR";
 pub const GRID: &str = "#grid";
+/// The tab of the plugins' commands: the scripts are there.
+pub const PLUGIN_TAB: usize = 3;
 const TAB_NAMES: [&str; 5] = [
     "Main menu",
     "Macros",
@@ -1105,6 +1149,10 @@ enum Entry {
     Macro(usize),
     User(usize),
     Scint(usize),
+    /// A script of Plugins > Lua Scripts, by its command.
+    Script(i32),
+    /// A command of a NotepadEX plugin, by number.
+    Plugin(i32),
 }
 
 fn rows(app: &App, tab: usize) -> Vec<Row> {
@@ -1148,6 +1196,26 @@ fn rows(app: &App, tab: usize) -> Vec<Row> {
                 what: Entry::User(i),
             })
             .collect(),
+        PLUGIN_TAB => {
+            app.scripts
+                .entries()
+                .into_iter()
+                .map(|(id, name)| Row {
+                    name,
+                    keys: key_of(app, id).map(|k| label(&k)).unwrap_or_default(),
+                    category: "Lua Scripts".into(),
+                    what: Entry::Script(id),
+                })
+                .chain(crate::nexplugins::mapper_commands(app).into_iter().map(
+                    |(id, name, plugin)| Row {
+                        name,
+                        keys: key_of(app, id).map(|k| label(&k)).unwrap_or_default(),
+                        category: plugin,
+                        what: Entry::Plugin(id),
+                    },
+                ))
+                .collect()
+        }
         4 => (0..SCINTILLA_KEYS.len())
             .map(|i| Row {
                 name: SCINTILLA_KEYS[i].0.to_string(),
@@ -1169,7 +1237,7 @@ fn rows(app: &App, tab: usize) -> Vec<Row> {
 /// Every key in use, with where it is used, for the conflict report.
 fn all_keys(app: &App) -> Vec<(KeyboardShortcut, String, Entry)> {
     let mut out = Vec::new();
-    for tab in [0, 1, 2, 4] {
+    for tab in [0, 1, 2, PLUGIN_TAB, 4] {
         for (i, r) in rows(app, tab).into_iter().enumerate() {
             let keys = entry_keys(app, r.what);
             for k in keys {
@@ -1195,6 +1263,8 @@ fn entry_id(e: Entry) -> Option<i32> {
         Entry::Menu(id) => Some(id),
         Entry::Macro(i) => Some(ID_MACRO + i as i32),
         Entry::User(i) => Some(ID_USER_CMD + i as i32),
+        Entry::Script(id) => Some(id),
+        Entry::Plugin(id) => Some(id),
         Entry::Scint(_) => None,
     }
 }
@@ -1254,7 +1324,7 @@ fn fill(app: &mut App) {
     let lines: Vec<String> = shown
         .iter()
         .map(|(_, r)| match tab {
-            0 => format!("{}\t{}\t{}", r.name, r.keys, r.category),
+            0 | PLUGIN_TAB => format!("{}\t{}\t{}", r.name, r.keys, r.category),
             _ => format!("{}\t{}", r.name, r.keys),
         })
         .collect();
@@ -1307,6 +1377,23 @@ fn open_editor(app: &mut App, e: Entry) {
         Entry::Macro(i) => (app.macros.saved[i].0.clone(), true),
         Entry::User(i) => (app.user_commands[i].0.clone(), true),
         Entry::Scint(i) => (SCINTILLA_KEYS[i].0.to_string(), false),
+        Entry::Script(id) => (
+            app.scripts
+                .entries()
+                .into_iter()
+                .find(|(i, _)| *i == id)
+                .map(|(_, n)| n)
+                .unwrap_or_default(),
+            false,
+        ),
+        Entry::Plugin(id) => (
+            crate::nexplugins::mapper_commands(app)
+                .into_iter()
+                .find(|c| c.0 == id)
+                .map(|c| c.1)
+                .unwrap_or_default(),
+            false,
+        ),
     };
     let keys = entry_keys(app, e);
     let template = if matches!(e, Entry::Scint(_)) {
@@ -1373,6 +1460,8 @@ fn encode_entry(e: Entry) -> String {
         Entry::Macro(i) => format!("a{i}"),
         Entry::User(i) => format!("u{i}"),
         Entry::Scint(i) => format!("s{i}"),
+        Entry::Script(id) => format!("l{id}"),
+        Entry::Plugin(id) => format!("p{id}"),
     }
 }
 
@@ -1384,6 +1473,8 @@ fn decode_entry(s: &str) -> Option<Entry> {
         "a" => Entry::Macro(n as usize),
         "u" => Entry::User(n as usize),
         "s" => Entry::Scint(n as usize),
+        "l" => Entry::Script(n as i32),
+        "p" => Entry::Plugin(n as i32),
         _ => return None,
     })
 }
@@ -1436,6 +1527,8 @@ fn assign(app: &mut App, e: Entry, keys: Vec<KeyboardShortcut>) {
                 app.scintilla_keys.changed.insert(i, keys);
             }
         }
+        // kept with the plugin, not in shortcuts.xml
+        Entry::Plugin(id) => crate::nexplugins::set_key(app, id, keys.first().copied()),
         other => {
             if let Some(id) = entry_id(other) {
                 set_key(app, id, keys.first().copied());
@@ -1708,6 +1801,10 @@ mod tests {
                 "Wiki".into(),
                 Some(KeyboardShortcut::new(Modifiers::ALT, Key::F3)),
                 "https://x/?q=$(CURRENT_WORD)&a=1".into(),
+            )],
+            scripts: vec![(
+                "text/a & b.lua".into(),
+                KeyboardShortcut::new(Modifiers::CTRL | Modifiers::ALT, Key::B),
             )],
             scintilla: vec![(
                 2177,

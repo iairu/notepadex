@@ -208,7 +208,7 @@ pub fn install_command(spec: &ServerSpec, install_dir: &Path) -> Option<(String,
                 own.join("result").to_string_lossy().into_owned(),
             ],
         ),
-        Install::Manual | Install::GitHub(_) | Install::Url(_) => return None,
+        Install::Manual | Install::BuiltIn | Install::GitHub(_) | Install::Url(_) => return None,
     })
 }
 
@@ -409,7 +409,7 @@ pub fn can_install(spec: &ServerSpec) -> bool {
         Install::Pip(_) => python().is_some(),
         Install::Gem(_) => which("gem", None, "").is_some(),
         Install::Nix(_) => which("nix", None, "").is_some(),
-        Install::Manual => false,
+        Install::Manual | Install::BuiltIn => false,
     }
 }
 
@@ -637,7 +637,8 @@ fn unpack(name: &str, bytes: &[u8], dir: &Path, bin: &str) -> Result<PathBuf, St
         make_executable(&file);
         Ok(file)
     };
-    if lower.ends_with(".zip") {
+    // a .vsix (CodeLLDB) is a zip
+    if lower.ends_with(".zip") || lower.ends_with(".vsix") {
         let mut z = zip::ZipArchive::new(std::io::Cursor::new(bytes)).map_err(|e| e.to_string())?;
         z.extract(dir).map_err(|e| e.to_string())?;
     } else if lower.ends_with(".tar.gz") || lower.ends_with(".tgz") {

@@ -1,0 +1,32 @@
+<!--
+title: Databases
+nav: Databases
+seo: Browse and query SQL databases in NotepadEX
+description: Open SQLite files and connect to PostgreSQL and MySQL servers in NotepadEX, browse their tables, run SQL from a document and export the results.
+-->
+<p><b>View &gt; Database</b> opens a panel for SQLite files, PostgreSQL servers and MySQL or MariaDB servers. It lists their tables, shows their rows, and runs the SQL you write in a document. It is in the desktop program; a browser cannot connect to databases.</p>
+
+<h2>Open a database</h2>
+<ul>
+<li><b>A SQLite file:</b> open it like any other file, or choose <b>New &gt; Open SQLite File</b> in the panel. <b>New SQLite File</b> makes an empty one.</li>
+<li><b>A server:</b> choose <b>New &gt; New Connection</b>, pick PostgreSQL or MySQL, and fill in the host, user, password and database name.</li>
+</ul>
+<p><b>Encryption</b> is automatic: connections to another computer are encrypted and the server's certificate is checked, and connections to this computer are not encrypted. For a server with a certificate from a private authority, choose the authority's PEM file under <b>CA certificate</b>. With <b>Read-only</b> on, statements that change something fail.</p>
+
+<h2>Passwords</h2>
+<p>A password is asked for once in each run and kept in memory. Tick <b>Save it in the system's credential store</b> to keep it in the Windows Credential Manager, the macOS Keychain or the Linux keyring. NotepadEX never writes it to a file, and where there is no credential store it cannot be saved.</p>
+
+<h2>Browse tables</h2>
+<ul>
+<li>Click the arrow of a table to see its columns, indexes and foreign keys.</li>
+<li>Double-click a table to see its rows, 200 at a time. Click a column's name to sort, and type a condition after <b>WHERE</b> to filter.</li>
+<li>Double-click a value to see all of it. Right-click it to copy the value or the row.</li>
+<li>Right-click a table for <b>Show Definition</b>, which opens its <code>CREATE</code> statement as a document.</li>
+</ul>
+
+<h2>Run SQL from a document</h2>
+<p>Choose the connection at the top of the panel. In a SQL document, <kbd>Ctrl+Shift+Enter</kbd> runs the selection, or the statement at the caret. <b>Run &gt; SQL &gt; Run All Statements</b> runs the whole document and stops at the first error.</p>
+<p>Each statement that gives rows has a tab of its own. <b>Messages</b> lists every statement with its time and the rows it changed; click an error to go to the place it is about. <b>Stop</b> ends a statement that takes too long. While a transaction is open, the panel shows <b>Commit</b> and <b>Rollback</b>.</p>
+
+<h2>Export results</h2>
+<p><b>Export</b> writes the rows as CSV, TSV, JSON, a Markdown table or SQL <code>INSERT</code> statements, to a file, the clipboard or a new document. For a table, <b>All Rows to File</b> exports every row that matches the filter, not only the page shown.</p>

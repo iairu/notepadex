@@ -12,6 +12,9 @@
 //! `~/.ssh/config`, keys, the agent and `known_hosts` work as in a
 //! terminal. A password typed in NotepadEX reaches `ssh` through
 //! `SSH_ASKPASS` (NotepadEX itself, started with [`ASKPASS_ENV`]).
+//!
+//! A dev container is a server too ([`Kind`]): the same functions reach it
+//! with `docker exec` or `podman exec` (crate::container).
 
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
@@ -19,6 +22,28 @@ use std::process::Command;
 use std::sync::{Mutex, RwLock};
 
 // ----- servers -----------------------------------------------------------------
+
+/// How a server is reached.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash, PartialOrd, Ord)]
+pub enum Kind {
+    #[default]
+    Ssh,
+    /// A container of Docker or Podman, named by `host`.
+    Docker,
+    Podman,
+}
+
+impl Kind {
+    /// What a container's name starts with where a server is written. An
+    /// SSH server never reads so: its port would not be a number.
+    fn prefix(self) -> &'static str {
+        match self {
+            Kind::Ssh => "",
+            Kind::Docker => "docker-container:",
+            Kind::Podman => "podman-container:",
+        }
+    }
+}
 
 /// A server: what `ssh` is given. `user` and `port` may be left out, for
 /// `ssh` to take them from `~/.ssh/config` or its defaults.
@@ -28,13 +53,20 @@ pub struct Server {
     pub host: String,
     /// 0: not given.
     pub port: u16,
+    pub kind: Kind,
 }
 
 impl Server {
     /// `user@host:port`, `user@host`, `host`, `[::1]:22`, with or without
     /// `sftp://` (and a path after it, which is dropped).
+    /// Also `docker-container:name` and `podman-container:name`.
     pub fn parse(text: &str) -> Option<Server> {
         let mut s = text.trim();
+        for kind in [Kind::Docker, Kind::Podman] {
+            if let Some(name) = s.strip_prefix(kind.prefix()) {
+                return Server::container(kind, name);
+            }
+        }
         if let Some(rest) = strip_prefix_ci(s, "sftp://").or_else(|| strip_prefix_ci(s, "ssh://")) {
             s = rest;
             if let Some(i) = s.find('/') {
@@ -73,17 +105,42 @@ impl Server {
             user: user.to_string(),
             host: host.to_string(),
             port,
+            kind: Kind::Ssh,
         })
     }
 
-    /// `sftp://user@host:port/path`.
+    /// The container `name` (the names Docker and Podman allow).
+    pub fn container(kind: Kind, name: &str) -> Option<Server> {
+        let ok = |c: char| c.is_ascii_alphanumeric() || "_.-".contains(c);
+        if !name.starts_with(|c: char| c.is_ascii_alphanumeric()) || !name.chars().all(ok) {
+            return None;
+        }
+        Some(Server {
+            user: String::new(),
+            host: name.to_string(),
+            port: 0,
+            kind,
+        })
+    }
+
+    pub fn is_container(&self) -> bool {
+        self.kind != Kind::Ssh
+    }
+
+    /// `sftp://user@host:port/path`; for a container,
+    /// `docker-container:name/path`.
     pub fn url(&self, path: &str) -> String {
-        format!("sftp://{self}{path}")
+        if self.is_container() {
+            format!("{self}{path}")
+        } else {
+            format!("sftp://{self}{path}")
+        }
     }
 }
 
 impl std::fmt::Display for Server {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "{}", self.kind.prefix())?;
         if !self.user.is_empty() {
             write!(f, "{}@", self.user)?;
         }
@@ -375,8 +432,13 @@ pub fn quote(s: &str) -> String {
 
 /// `script` run by the user's login shell on the server, so that the
 /// PATH of their profile (`~/.cargo/bin`, nvm, ...) is there, as in a
-/// terminal.
-pub fn login_shell(script: &str) -> String {
+/// terminal. A container's commands have that environment already
+/// (crate::container), and a login shell would drop what the image put on
+/// the PATH.
+pub fn login_shell(server: &Server, script: &str) -> String {
+    if server.is_container() {
+        return script.to_string();
+    }
     format!("exec \"${{SHELL:-/bin/sh}}\" -lc {}", quote(script))
 }
 
@@ -414,8 +476,20 @@ pub fn askpass_env(server: &Server) -> Vec<(String, String)> {
     env
 }
 
-/// The arguments of `ssh` running shell command `remote` on `server`.
+/// The program that reaches `server`: `ssh`, `docker` or `podman`.
+pub fn program(server: &Server) -> PathBuf {
+    if server.is_container() {
+        crate::container::program(server.kind)
+    } else {
+        ssh_program()
+    }
+}
+
+/// The arguments of [`program`] running shell command `remote` on `server`.
 pub fn args(server: &Server, remote: &str, tty: bool) -> Vec<String> {
+    if server.is_container() {
+        return crate::container::exec_args(server, remote, tty);
+    }
     let mut a = options(server, password(server).is_some(), tty);
     a.push("--".into());
     a.push(server.host.clone());
@@ -427,7 +501,7 @@ pub fn args(server: &Server, remote: &str, tty: bool) -> Vec<String> {
 /// and never stopping at a prompt; its standard streams are the caller's
 /// to set. No console window shows on Windows.
 pub fn command(server: &Server, remote: &str) -> Command {
-    let mut cmd = Command::new(ssh_program());
+    let mut cmd = Command::new(program(server));
     cmd.args(args(server, remote, false));
     for (k, v) in askpass_env(server) {
         cmd.env(k, v);
@@ -455,6 +529,10 @@ pub fn run_input(server: &Server, remote: &str, input: Option<&[u8]>) -> Result<
 /// [`run_input`], its output as it came (an archive, a file).
 pub fn run_bytes(server: &Server, remote: &str, input: Option<&[u8]>) -> Result<Vec<u8>, String> {
     use std::process::Stdio;
+    if server.is_container() {
+        // a stopped container is started, and one that is gone says so
+        crate::container::info(server)?;
+    }
     let mut cmd = command(server, remote);
     cmd.stdin(if input.is_some() {
         Stdio::piped()
@@ -464,7 +542,9 @@ pub fn run_bytes(server: &Server, remote: &str, input: Option<&[u8]>) -> Result<
     .stdout(Stdio::piped())
     .stderr(Stdio::piped());
     let mut child = cmd.spawn().map_err(|e| {
-        if e.kind() == std::io::ErrorKind::NotFound {
+        if server.is_container() {
+            crate::container::cannot_start(server.kind, &e)
+        } else if e.kind() == std::io::ErrorKind::NotFound {
             "No ssh program was found. Install OpenSSH (on Windows: Settings > System > Optional features > OpenSSH Client).".to_string()
         } else {
             format!("ssh could not start: {e}")
@@ -491,6 +571,13 @@ pub fn run_bytes(server: &Server, remote: &str, input: Option<&[u8]>) -> Result<
             .map(str::to_string)
             .collect();
         let err = err.join("\n");
+        // Docker's words for a container that stopped, and Podman's
+        let stopped = ["is not running", "container state improper"]
+            .iter()
+            .any(|m| err.contains(m));
+        if server.is_container() && stopped {
+            crate::container::forget(server);
+        }
         Err(if err.is_empty() {
             String::from_utf8_lossy(&out.stdout).trim().to_string()
         } else {
@@ -499,22 +586,33 @@ pub fn run_bytes(server: &Server, remote: &str, input: Option<&[u8]>) -> Result<
     }
 }
 
+type Found = HashMap<(Server, String), Option<String>>;
+static FOUND: Mutex<Option<Found>> = Mutex::new(None);
+
+/// Looks for the programs of `server` again (its container was rebuilt).
+pub fn forget(server: &Server) {
+    if let Some(found) = FOUND.lock().unwrap_or_else(|e| e.into_inner()).as_mut() {
+        found.retain(|(s, _), _| s != server);
+    }
+}
+
 /// Where `name` is on `server`'s PATH (its login shell's), cached.
 pub fn which(server: &Server, name: &str) -> Option<String> {
-    type Found = HashMap<(Server, String), Option<String>>;
-    static FOUND: Mutex<Option<Found>> = Mutex::new(None);
     let key = (server.clone(), name.to_string());
     if let Some(found) = FOUND.lock().ok()?.as_ref().and_then(|m| m.get(&key)) {
         return found.clone();
     }
-    let found = run(server, &login_shell(&format!("command -v {}", quote(name))))
-        .ok()
-        .and_then(|o| {
-            o.lines()
-                .map(str::trim)
-                .find(|l| l.starts_with('/'))
-                .map(str::to_string)
-        });
+    let found = run(
+        server,
+        &login_shell(server, &format!("command -v {}", quote(name))),
+    )
+    .ok()
+    .and_then(|o| {
+        o.lines()
+            .map(str::trim)
+            .find(|l| l.starts_with('/'))
+            .map(str::to_string)
+    });
     if let Ok(mut m) = FOUND.lock() {
         m.get_or_insert_with(HashMap::new)
             .insert(key, found.clone());
@@ -578,6 +676,30 @@ mod tests {
     }
 
     #[test]
+    fn containers() {
+        let s = Server::parse("docker-container:nex-app-1a2b").unwrap();
+        assert!(s.is_container());
+        assert_eq!((s.kind, s.host.as_str()), (Kind::Docker, "nex-app-1a2b"));
+        assert_eq!(s.to_string(), "docker-container:nex-app-1a2b");
+        assert_eq!(s.url("/w/a.rs"), "docker-container:nex-app-1a2b/w/a.rs");
+        assert_eq!(login_shell(&s, "x"), "x");
+        let root = Path::new("/cache/sftp");
+        for name in ["docker-container:a.b_c-1", "podman-container:x"] {
+            let s = Server::parse(name).unwrap();
+            let local = local_path(root, &s, "/workspaces/app/a.rs");
+            assert_eq!(
+                remote_of(root, &local),
+                Some((s, "/workspaces/app/a.rs".to_string()))
+            );
+        }
+        assert!(Server::parse("docker-container:--privileged").is_none());
+        assert!(Server::parse("docker-container:a b").is_none());
+        assert!(Server::parse("docker-container:").is_none());
+        // a host of that name is still an SSH server
+        assert_eq!(Server::parse("docker-container").unwrap().kind, Kind::Ssh);
+    }
+
+    #[test]
     fn urls() {
         let (s, p) = parse_url("sftp://me@host:2200/var/www/a%20b.html").unwrap();
         assert_eq!(s.to_string(), "me@host:2200");
@@ -634,7 +756,8 @@ mod tests {
             "cd '/srv/my app' && git status"
         );
         assert_eq!(in_dir("", "ls"), "ls");
-        assert!(login_shell("command -v x").starts_with("exec \"${SHELL:-/bin/sh}\" -lc "));
+        let ssh = Server::parse("host").unwrap();
+        assert!(login_shell(&ssh, "command -v x").starts_with("exec \"${SHELL:-/bin/sh}\" -lc "));
     }
 
     #[test]

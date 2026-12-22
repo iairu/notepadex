@@ -1,0 +1,64 @@
+<!--
+title: Note properties and queries
+seo: Note properties, Dataview queries, Bases
+description: Edit the front matter of Markdown notes as fields in NotepadEX, and show live tables, lists and cards of notes with Dataview queries or Obsidian Bases.
+-->
+<p>Notes can carry <b>properties</b>: a status, a due date, tags, a rating. NotepadEX edits them as fields, and a <b>query</b> in a note shows a live table, list or cards of the notes whose properties, tags, links or folder match. The files stay plain Markdown, and queries written for Obsidian's Dataview and Bases mostly work as they are.</p>
+<figure><img src="/docs-img/note-queries.webp" alt="A reading list note in the editor, and its preview with a table of books grouped by status"><figcaption>A query in a note, and the table it shows in the Markdown preview.</figcaption></figure>
+
+<h2 id="properties">Edit properties as fields</h2>
+<p>Choose <b>View &gt; Properties</b>. The panel shows the front matter of the current note, the block between two <code>---</code> lines at its top:</p>
+<pre><code>---
+status: reading
+due: 2026-12-28
+tags: [book, classic]
+author: "[[Jane Austen]]"
+---</code></pre>
+<ul>
+<li>Type a name under <b>Add property</b>, or pick one that other notes use. A note without front matter gets one.</li>
+<li>The button in front of a property changes its kind (text, list, number, checkbox, date, date and time), moves it or removes it.</li>
+<li>The arrow beside a field offers the values other notes have, or a calendar for a date.</li>
+<li>Each change is one step you can undo, and only the lines of that property change. Nested YAML is shown but only edited in the text.</li>
+</ul>
+
+<h2 id="queries">Show notes with a query</h2>
+<p>Put a <code>dataview</code> block in a Markdown note, or run <b>Notes: Insert Query</b> from the <a href="/docs/customize/title-bar-and-palette/">command palette</a>, and open <b>View &gt; Markdown Preview</b>:</p>
+<pre><code>```dataview
+TABLE author, pages, due AS "Due"
+FROM #book AND "Books"
+WHERE status != "done" AND due &lt; date(today) + dur(1 month)
+SORT due
+GROUP BY status
+```</code></pre>
+<ul>
+<li><code>TABLE</code>, <code>LIST</code> or <code>CARDS</code> comes first, with the properties to show. <code>WITHOUT ID</code> leaves out the column with the note.</li>
+<li><code>FROM</code> takes a <code>#tag</code>, a <code>"folder"</code>, or a <code>[[note]]</code> for the notes that link to it, joined with <code>AND</code> and <code>OR</code>; a <code>-</code> in front leaves notes out.</li>
+<li><code>WHERE</code>, <code>SORT</code>, <code>GROUP BY</code>, <code>FLATTEN</code> and <code>LIMIT</code> work as in Dataview. Grouped by a list, such as <code>file.tags</code>, a note is shown under each item.</li>
+<li>Every note also has <code>file.name</code>, <code>file.folder</code>, <code>file.path</code>, <code>file.tags</code>, <code>file.size</code>, <code>file.mtime</code>, <code>file.ctime</code>, <code>file.outlinks</code> and <code>file.inlinks</code>.</li>
+</ul>
+<p>A <code>query</code> block also takes a search as the Tags panel does, such as <code>#book status:reading</code>, and shows a list.</p>
+<p>The notes are those of the folders open in the <a href="/docs/files/workspace-and-projects/">Explorer</a> and the open documents. The result follows as you type, and picks up changes on disk within about ten seconds. The web app reads the open documents.</p>
+
+<h2 id="edit">Work in the result</h2>
+<ul>
+<li>Click a note to open it, and a tag to search for it.</li>
+<li>Click the name of a column to sort by it; again to turn the order, and once more for the query's own.</li>
+<li>Double-click a property to edit it, or tick its box. The note is changed in its tab when it is open; otherwise <b>its file is saved right away</b>.</li>
+<li>The <b>…</b> button copies the result as a Markdown table or CSV.</li>
+</ul>
+
+<h2 id="bases">Obsidian Bases</h2>
+<p>A <code>.base</code> file, or a <code>base</code> block in a note, shows its views in the Markdown preview: tables, lists and cards with pictures, with their filters, formulas, sorting and groups.</p>
+<pre><code>filters:
+  and:
+    - file.hasTag("book")
+formulas:
+  left: due - today()
+views:
+  - type: cards
+    name: Shelf
+    image: note.cover
+    order: [file.name, author, formula.left]</code></pre>
+
+<h2 id="limits">What is not there yet</h2>
+<p>Dataview's <code>TASK</code> and <code>CALENDAR</code> queries, inline <code>key:: value</code> fields, JavaScript queries, and functions that take a function, such as <code>filter</code> and <code>map</code>, are not supported. Summaries of Bases are left out, and its map views show as tables.</p>

@@ -1,0 +1,17 @@
+[keyword]
+REGEDIT4 | The first line of a file for Windows 95, 98 and NT 4, in the ANSI character set.
+HKEY_LOCAL_MACHINE | Settings of the computer, for all users (HKLM).
+HKEY_CURRENT_USER | Settings of the user who is signed in (HKCU).
+HKEY_CLASSES_ROOT | File types and COM classes (HKCR).
+HKEY_USERS | Settings of every user whose profile is loaded (HKU).
+HKEY_CURRENT_CONFIG | The hardware profile in use (HKCC).
+dword: | A 32-bit number: up to 8 hexadecimal digits.
+hex: | REG_BINARY: bytes as hexadecimal digits, separated by commas.
+hex(0): | REG_NONE: no type.
+hex(1): | REG_SZ: text, as UTF-16 bytes.
+hex(2): | REG_EXPAND_SZ: text with variables such as %SystemRoot%, as UTF-16 bytes.
+hex(7): | REG_MULTI_SZ: several texts, each with a zero at its end, and another zero.
+hex(b): | REG_QWORD: a 64-bit number, lowest byte first.
+[snippet]
+key | [HKEY_CURRENT_USER\\Software\\${1:Name}]\n"${2:Value}"="$0"
+delete key | [-HKEY_CURRENT_USER\\Software\\${1:Name}]

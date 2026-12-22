@@ -1,0 +1,61 @@
+[keyword]
+ACCELERATORS | A table of keys: "^S", ID_SAVE or VK_F5, ID_RUN, VIRTKEY
+AUTO3STATE | A check box with three states that changes by itself.
+AUTOCHECKBOX text, id, x, y, width, height | A check box that changes by itself.
+AUTORADIOBUTTON text, id, x, y, width, height | A radio button that changes by itself.
+BEGIN | The same as {.
+BITMAP | A picture: id BITMAP "file.bmp"
+BLOCK | A block of the version information.
+CAPTION "text" | The title of a dialog.
+CHARACTERISTICS dword | A number for tools; Windows does not use it.
+CHECKBOX text, id, x, y, width, height | A check box.
+CLASS class | The window class of a dialog.
+COMBOBOX id, x, y, width, height [, style] | A drop-down list.
+CONTROL text, id, class, style, x, y, width, height | Any control.
+CTEXT text, id, x, y, width, height | A text in the centre.
+CURSOR | A mouse pointer: id CURSOR "file.cur"
+DEFPUSHBUTTON text, id, x, y, width, height | The button Enter presses.
+DIALOG x, y, width, height | A dialog: id DIALOG x, y, width, height
+DIALOGEX x, y, width, height | A dialog with extended styles and fonts.
+EDITTEXT id, x, y, width, height [, style] | A text box.
+END | The same as }.
+EXSTYLE style | Extended styles of a dialog.
+FILEVERSION n1,n2,n3,n4 | The version of the file.
+FILEFLAGS flags | Flags such as VS_FF_DEBUG.
+FILEFLAGSMASK mask | Which flags are valid, usually VS_FFI_FILEFLAGSMASK.
+FILEOS os | The system the file is for, usually VOS_NT_WINDOWS32.
+FILETYPE type | VFT_APP for programs, VFT_DLL for DLLs.
+FONT size, "face" | The font of a dialog, or a font resource.
+GROUPBOX text, id, x, y, width, height | A frame around controls.
+ICON | An icon: id ICON "file.ico", or in a dialog a control that shows one.
+LANGUAGE language, sublanguage | The language of what follows: LANGUAGE LANG_ENGLISH, SUBLANG_ENGLISH_US
+LISTBOX id, x, y, width, height [, style] | A list.
+LTEXT text, id, x, y, width, height | A text at the left.
+MENU | A menu: id MENU { ... }
+MENUEX | A menu with help and states.
+MENUITEM text, id [, options] | An entry of a menu, or MENUITEM SEPARATOR.
+MESSAGETABLE | Messages made by the message compiler.
+POPUP text | A submenu.
+PRODUCTVERSION n1,n2,n3,n4 | The version of the product.
+PUSHBUTTON text, id, x, y, width, height | A button.
+RADIOBUTTON text, id, x, y, width, height | A radio button.
+RCDATA | Data of your own: id RCDATA "file"
+RTEXT text, id, x, y, width, height | A text at the right.
+SCROLLBAR id, x, y, width, height | A scroll bar.
+SEPARATOR | A line in a menu.
+STRINGTABLE | Texts with numbers: IDS_NAME "text"
+STYLE styles | The styles of a dialog, such as DS_MODALFRAME | WS_CAPTION.
+VALUE "name", "value" | A value of the version information.
+VERSIONINFO | The version information: 1 VERSIONINFO
+VIRTKEY | The key is a virtual-key code.
+[macro]
+#define | Defines a name.
+#include | Includes a file; of .h and .c files only the names are used.
+#if | Compiles what follows when a condition is true.
+#ifdef | Compiles what follows when a name is defined.
+#ifndef | Compiles what follows when a name is not defined.
+#elif | Another condition of #if.
+#else | The other branch of #if.
+#endif | Ends #if.
+#undef | Removes a name.
+#pragma | code_page(65001) sets the character set of the file.

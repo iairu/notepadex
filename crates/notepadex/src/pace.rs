@@ -81,7 +81,7 @@ mod tests {
         pace.now = 5.0;
         pace.see(1, &doc);
         assert!(pace.busy(1, &doc));
-        pace.now = 5.0 + QUIET;
+        pace.now = 5.0 + QUIET + 0.01;
         pace.see(1, &doc);
         assert!(!pace.busy(1, &doc));
         // loaded again

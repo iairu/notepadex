@@ -1,0 +1,14 @@
+[package]
+name = "nex-data"
+description = "Structured documents (JSON, YAML, TOML, XML) as an editable tree"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+# YAML events with the place of each in the text.
+saphyr-parser = "0.4.1"
+serde_json = "1"
+fancy-regex = "0.21"
+# JSON Schema, without its HTTP client: the app fetches schemas.
+jsonschema = { version = "0.67", default-features = false }

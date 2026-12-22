@@ -685,6 +685,10 @@ mod native {
     /// travel to the other one as plain text (crate::encryption).
     fn stays(app: &mut App, ctx: &egui::Context, index: usize) -> bool {
         let d = crate::views::document_index(app, index);
+        if app.tabs[d].doc.is_outside() {
+            app.notify(ctx, "A huge file cannot move to another window");
+            return true;
+        }
         if !app.tabs[d].doc.is_encrypted() {
             return false;
         }

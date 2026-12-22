@@ -14,6 +14,12 @@ description: Navighează prin cod cu panoul Lista funcțiilor, cu breadcrumbs de
 <p>Bara de deasupra fiecărei vizualizări arată unde se află cursorul: calea fișierului, pornind de la folderul spațiului de lucru dacă se află într-unul, urmată de elementele din jurul cursorului, de exemplu <code>impl Display for Point › fn fmt</code>. Dă clic pe un element ca să ajungi la el sau pe cale ca să deschizi structura fișierului în paleta de comenzi. <b>Afișare &gt; Breadcrumbs</b> afișează sau ascunde bara.</p>
 <figure><img src="/docs-img/breadcrumbs.webp" alt="Bara breadcrumbs deasupra unui fișier Rust, cu calea fișierului, impl fmt::Display for Point și metoda fmt, plus un balon de informații pe un element"><figcaption>Breadcrumbs deasupra editorului.</figcaption></figure>
 
+<h2>Linii fixate</h2>
+<p>Când derulați o funcție lungă, liniile care deschid blocurile din jur rămân în partea de sus a editorului, cel mult cinci. Faceți clic pe una pentru a merge la ea. Se activează cu <b>Sticky Scroll</b> din meniul Afișare.</p>
+
+<h2>Minimap și semne pe bara de derulare</h2>
+<p>Minimap-ul din dreapta arată documentul în miniatură; faceți clic sau trageți în el pentru a derula. Semnele de pe bară arată în stânga modificările de la ultimul commit, la mijloc rezultatele căutării și în dreapta erorile și avertismentele. Se activează cu <b>Minimap</b> și <b>Scroll Bar Marks</b> din meniul Afișare.</p>
+
 <h2>Structura în paletă</h2>
 <p>Apasă <kbd>Ctrl+Shift+P</kbd> și tastează <code>@</code> ca să listezi simbolurile documentului; continuă să scrii ca să filtrezi și apasă <kbd>Enter</kbd> ca să ajungi acolo. Tastează în schimb <code>#</code> ca să cauți în simbolurile întregului proiect; pentru asta ai nevoie de un <a href="/docs/code/language-servers/">server de limbaj</a>.</p>
 <figure><img src="/docs-img/outline-palette.webp" alt="Paleta de comenzi după tastarea @, care listează pub struct Point, câmpurile ei, impl Display for Point, fn fmt, mod geometry și fn main, cu numerele liniilor"><figcaption><code>@</code> listează structura cu numerele liniilor.</figcaption></figure>
