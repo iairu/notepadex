@@ -816,7 +816,7 @@ pub fn debug_info(app: &App, ctx: &egui::Context) -> String {
     );
     #[cfg(not(target_arch = "wasm32"))]
     {
-        let exe = std::env::current_exe().unwrap_or_default();
+        let exe = crate::appimage::program().unwrap_or_default();
         s += &format!("Path: {}\n", exe.display());
         let args: Vec<String> = std::env::args().skip(1).collect();
         s += &format!("Command Line: {}\n", args.join(" "));

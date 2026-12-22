@@ -8,7 +8,7 @@ description: How NotepadEX tells you about a new version and how to update it on
 
 <h2>Updates install themselves</h2>
 <p>When NotepadEX starts, it asks GitHub for the newest release. If it is newer than yours, it is downloaded in the background while you work. The status bar shows how far the download is; click there to cancel it or to read what is new.</p>
-<p>The update is installed after you quit NotepadEX, however long that takes. It never closes NotepadEX, and it waits for the last window. To have it at once, click <b>Update ready</b> in the status bar and choose <b>Restart Now</b>: your session comes back. With the Windows installer and the .deb package, the system asks for permission before it installs anything. If you decline, that version is not tried again until you ask for it.</p>
+<p>The update is installed after you quit NotepadEX, however long that takes. An AppImage is replaced in place and keeps its file name. It never closes NotepadEX, and it waits for the last window. To have it at once, click <b>Update ready</b> in the status bar and choose <b>Restart Now</b>: your session comes back. With the Windows installer and the .deb package, the system asks for permission before it installs anything. If you decline, that version is not tried again until you ask for it.</p>
 <p><b>Preferences &gt; MISC. &gt; Auto-updater</b> has three choices:</p>
 <ul>
 <li><b>Enable on NotepadEX startup</b> works as described above.</li>
@@ -26,7 +26,7 @@ description: How NotepadEX tells you about a new version and how to update it on
 <p>Download the new <b>.dmg</b>, drag NotepadEX to Applications and choose <b>Replace</b>. Quit NotepadEX first.</p>
 </div><!-- /panel -->
 <div data-os="linux">
-<p>For the .deb, download the new package and run <code>sudo apt install ./notepadex_*_amd64.deb</code> again. For the .tar.gz, unpack the new version over the old folder.</p>
+<p>For the .deb, download the new package and run <code>sudo apt install ./notepadex_*_amd64.deb</code> again. For the .tar.gz, unpack the new version over the old folder. For the AppImage, replace the file with the new one.</p>
 </div><!-- /panel -->
 <div data-os="web">
 <p>The web app updates itself: reload the page, or close and reopen the installed app. The open documents stay.</p>

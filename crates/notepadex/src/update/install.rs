@@ -7,6 +7,7 @@
 //! | macOS | `.zip` | the application is replaced |
 //! | Linux, `.deb` | `.deb` | `dpkg`, which asks for the password |
 //! | Linux, `.tar.gz` | `.tar.gz` | the program is replaced |
+//! | Linux, AppImage | `.AppImage` | the file is replaced and keeps its name |
 //!
 //! All of it happens after NotepadEX was quit. One that was started again
 //! at that moment is not disturbed: its file is renamed, not overwritten.
@@ -23,6 +24,7 @@ pub enum Kind {
     WindowsZip,
     MacApp,
     LinuxTar,
+    AppImage,
     Deb,
 }
 
@@ -35,6 +37,7 @@ impl Kind {
             Kind::WindowsZip => format!("NotepadEX-{version}-x64.zip"),
             Kind::MacApp => format!("NotepadEX-{version}-macos-universal.zip"),
             Kind::LinuxTar => format!("NotepadEX-{version}-linux-x64.tar.gz"),
+            Kind::AppImage => format!("NotepadEX-{version}-linux-x64.AppImage"),
             Kind::Deb => format!("notepadex_{version}_amd64.deb"),
         }
     }
@@ -65,6 +68,9 @@ impl Kind {
             return writable(dir).then_some(Kind::WindowsZip).ok_or(FOLDER);
         }
         if cfg!(target_os = "linux") {
+            if crate::appimage::file() == Some(exe) {
+                return writable(dir).then_some(Kind::AppImage).ok_or(FOLDER);
+            }
             if exe == Path::new("/usr/bin/notepadex")
                 && Path::new("/var/lib/dpkg/info/notepadex.list").is_file()
             {
@@ -176,6 +182,7 @@ pub fn install(kind: Kind, package: &Path, exe: &Path, log: &Path) -> Result<(),
         Kind::WindowsZip => windows_zip(package, exe),
         Kind::MacApp => mac_app(package, exe),
         Kind::LinuxTar => linux_tar(package, exe),
+        Kind::AppImage => app_image(package, exe),
         Kind::Deb => deb(package),
     }
 }
@@ -256,6 +263,28 @@ fn linux_tar(package: &Path, exe: &Path) -> Result<(), String> {
     match unpack() {
         Ok(true) => swap(&[exe.to_path_buf()]),
         Ok(false) => Err("the package has no program".into()),
+        Err(e) => {
+            remove(&new);
+            Err(e.to_string())
+        }
+    }
+}
+
+/// The AppImage is the whole program. The old file is renamed, so one that
+/// was started from it keeps running.
+fn app_image(package: &Path, exe: &Path) -> Result<(), String> {
+    let new = with(exe, NEW);
+    let copy = || -> std::io::Result<()> {
+        std::fs::copy(package, &new)?;
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt as _;
+            std::fs::set_permissions(&new, std::fs::Permissions::from_mode(0o755))?;
+        }
+        std::fs::File::options().write(true).open(&new)?.sync_all()
+    };
+    match copy() {
+        Ok(()) => swap(&[exe.to_path_buf()]),
         Err(e) => {
             remove(&new);
             Err(e.to_string())

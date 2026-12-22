@@ -348,7 +348,7 @@ pub fn download(
 
 /// The program, as it is called on the disk.
 fn exe() -> PathBuf {
-    std::env::current_exe().unwrap_or_default()
+    crate::appimage::program().unwrap_or_default()
 }
 
 /// The package of `release` that updates this copy, or why there is none.

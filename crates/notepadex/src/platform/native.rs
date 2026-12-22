@@ -416,7 +416,7 @@ pub fn reopen(id: &str) {
     if crate::outside::kept_in("new window", id) {
         return;
     }
-    if let Ok(exe) = std::env::current_exe() {
+    if let Ok(exe) = crate::appimage::program() {
         let _ = std::process::Command::new(exe)
             .arg("--session")
             .arg(id)

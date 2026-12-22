@@ -69,12 +69,18 @@ fn reads_a_release() {
             asset("NotepadEX-9.1.0-x64.msi", at, hash.clone()),
             asset("NotepadEX-9.1.0-x64.msi.sha256", at, hash.clone()),
             asset("NotepadEX-9.1.0-x64.zip", "https://example.com/x", hash),
+            asset("NotepadEX-9.1.0-linux-x64.AppImage", at, serde_json::json!("sha256:11")),
+            asset("NotepadEX-9.1.0-linux-x64.AppImage.sha256", at, serde_json::json!("sha256:22")),
             asset("NotepadEX-9.1.0-linux-x64.tar.gz", at, serde_json::Value::Null),
+            asset("notepadex_9.1.0_amd64.deb", at, serde_json::json!("sha256:33")),
         ],
     });
     let r = Release::parse(&body).unwrap();
     assert_eq!(r.version, "9.1.0");
     assert_eq!(r.package(Kind::Msi).unwrap().sha256, "abcd");
+    // each copy on Linux gets its own package, not another one's
+    assert_eq!(r.package(Kind::AppImage).unwrap().sha256, "11");
+    assert_eq!(r.package(Kind::Deb).unwrap().sha256, "33");
     // from somewhere else, without a checksum, not there
     assert_eq!(r.package(Kind::WindowsZip), None);
     assert_eq!(r.package(Kind::LinuxTar), None);
@@ -190,6 +196,27 @@ fn replaces_the_linux_program() {
         use std::os::unix::fs::PermissionsExt as _;
         assert_eq!(exe.metadata().unwrap().permissions().mode() & 0o777, 0o755);
     }
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn replaces_the_appimage() {
+    let dir = folder("appimage");
+    let exe = dir.join("My NotepadEX.AppImage");
+    std::fs::write(&exe, "old").unwrap();
+    let path = dir.join("package");
+    assert!(put(Kind::AppImage, &path, &exe).is_err());
+    assert_eq!(std::fs::read(&exe).unwrap(), b"old");
+    std::fs::write(&path, "new").unwrap();
+    put(Kind::AppImage, &path, &exe).unwrap();
+    assert_eq!(std::fs::read(&exe).unwrap(), b"new");
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt as _;
+        assert_eq!(exe.metadata().unwrap().permissions().mode() & 0o777, 0o755);
+    }
+    install::clean_up(&exe);
+    assert_eq!(std::fs::read_dir(&dir).unwrap().count(), 2);
     let _ = std::fs::remove_dir_all(&dir);
 }
 

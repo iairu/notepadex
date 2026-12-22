@@ -56,11 +56,9 @@ impl Setup {
 
     #[cfg(not(target_arch = "wasm32"))]
     pub fn new() -> Setup {
-        // an AppImage runs from a folder that is gone afterwards
-        let program = std::env::var("APPIMAGE").ok().or_else(|| {
-            let exe = std::env::current_exe().ok()?;
-            Some(exe.display().to_string())
-        });
+        let program = crate::appimage::program()
+            .ok()
+            .map(|p| p.display().to_string());
         let others = ["merge.tool", "diff.tool"]
             .iter()
             .filter_map(|name| {

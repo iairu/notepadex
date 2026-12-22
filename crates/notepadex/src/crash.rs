@@ -245,7 +245,7 @@ fn restart(app: &mut App, rescue: bool) -> ! {
         app.session.desktop.release();
         if app.session.persist {
             crate::platform::reopen(&app.session.id);
-        } else if let Ok(exe) = std::env::current_exe() {
+        } else if let Ok(exe) = crate::appimage::program() {
             let _ = std::process::Command::new(exe).arg("-nosession").spawn();
         }
     }
