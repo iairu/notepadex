@@ -125,6 +125,7 @@ mod remote;
 mod repl;
 mod resources;
 mod script_fonts;
+mod scripts;
 mod scroll_menu;
 mod search_ops;
 mod session;

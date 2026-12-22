@@ -14,6 +14,12 @@ description: Navigálás a kódban a Függvénylista panellel, a szerkesztő fel
 <p>Az egyes nézetek feletti sáv mutatja, hol áll a kurzor: a fájl elérési útját, a munkaterület mappájától, ha abban van, majd a kurzort körülvevő elemeket, például <code>impl Display for Point › fn fmt</code>. Kattintson egy elemre, hogy odaugorjon, vagy az elérési útra, hogy a fájl vázlatát megnyissa a parancspalettán. A <b>Nézet &gt; Breadcrumbs</b> megjeleníti vagy elrejti a sávot.</p>
 <figure><img src="/docs-img/breadcrumbs.webp" alt="Az útvonalsáv egy Rust-fájl felett a fájl elérési útjával, az impl fmt::Display for Point blokkal és az fmt metódussal, egy elemen eszköztippel"><figcaption>Útvonalsáv a szerkesztő felett.</figcaption></figure>
 
+<h2>Rögzített sorok</h2>
+<p>Hosszú függvény görgetésekor a környező blokkokat megnyitó sorok a szerkesztő tetején maradnak, legfeljebb öt. Kattintson egyre, hogy odaugorjon. A Nézet menüben kapcsolható: <b>Sticky Scroll</b>.</p>
+
+<h2>Minitérkép és jelek a görgetősávon</h2>
+<p>A jobb oldali minitérkép kicsinyítve mutatja a dokumentumot; kattintson bele vagy húzza a görgetéshez. A görgetősáv jelei balra az utolsó commit óta történt módosításokat, középen a találatokat, jobbra a hibákat és figyelmeztetéseket mutatják. A Nézet menüben kapcsolhatók: <b>Minimap</b> és <b>Scroll Bar Marks</b>.</p>
+
 <h2>Vázlat a palettán</h2>
 <p>Nyomja meg a <kbd>Ctrl+Shift+P</kbd> billentyűket, és írja be a <code>@</code> jelet a dokumentum szimbólumainak listázásához; gépeljen tovább a szűréshez, és az <kbd>Enter</kbd> billentyűvel ugorjon oda. Ha helyette <code>#</code> jelet ír, az egész projekt szimbólumai között kereshet, amihez <a href="/docs/code/language-servers/">nyelvi szerver</a> kell.</p>
 <figure><img src="/docs-img/outline-palette.webp" alt="A parancspaletta a @ begépelése után, a pub struct Point, a mezői, az impl Display for Point, az fn fmt, a mod geometry és az fn main elemekkel és sorszámaikkal"><figcaption>A <code>@</code> a vázlatot sorszámokkal listázza.</figcaption></figure>

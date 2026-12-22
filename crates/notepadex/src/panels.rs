@@ -35,6 +35,8 @@ pub enum Panel {
     Todo,
     /// Beyond Notepad++: View > CSV Table View.
     TableView,
+    /// Beyond Notepad++: Plugins > Lua Scripts > Show Script Console.
+    ScriptConsole,
     /// Beyond Notepad++: the calls or types around a symbol
     /// (crate::hierarchy).
     Hierarchy,
@@ -62,6 +64,7 @@ impl Panel {
             Panel::Tags => crate::notes_graph::TAGS_TITLE,
             Panel::Todo => crate::todo::TITLE,
             Panel::TableView => crate::csv_view::TITLE,
+            Panel::ScriptConsole => crate::scripts::TITLE,
             Panel::Hierarchy => "Hierarchy",
             Panel::Http => crate::http_client::PANEL_TITLE,
         }
@@ -83,6 +86,7 @@ impl Panel {
             Panel::Tags => crate::wiki::CMD_TAGS,
             Panel::Todo => crate::todo::CMD_TODO,
             Panel::TableView => crate::csv_view::CMD_TABLE_VIEW,
+            Panel::ScriptConsole => crate::scripts::CMD_CONSOLE,
             Panel::Hierarchy => crate::lsp::CMD_LSP_HIERARCHY,
             Panel::Http => crate::http_client::CMD_PANEL,
         }
@@ -106,6 +110,7 @@ impl Panel {
             Panel::Tags,
             Panel::Todo,
             Panel::TableView,
+            Panel::ScriptConsole,
             Panel::Hierarchy,
             Panel::Http,
         ]
@@ -121,7 +126,7 @@ impl Panel {
             Panel::FolderAsWorkspace | Panel::DocumentList | Panel::Project(_) | Panel::Git
         ) {
             Place::Left
-        } else if self == Panel::TableView {
+        } else if matches!(self, Panel::TableView | Panel::ScriptConsole) {
             // wide rather than tall
             Place::Bottom
         } else {
@@ -637,6 +642,7 @@ impl App {
                 Panel::Tags => crate::notes_graph::tags_ui(self, ui),
                 Panel::Todo => crate::todo::panel_ui(self, ui),
                 Panel::TableView => crate::csv_view::panel_ui(self, ui),
+                Panel::ScriptConsole => crate::scripts::panel_ui(self, ui),
                 Panel::Hierarchy => crate::hierarchy::panel_ui(self, ui),
                 Panel::Http => crate::http_panel::panel_ui(self, ui),
             }
