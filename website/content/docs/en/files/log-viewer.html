@@ -1,0 +1,50 @@
+<!--
+title: Log viewer
+nav: Log viewer
+seo: Log viewer: levels, filters, merged and rotated logs
+description: Read and follow log files in NotepadEX: lines coloured by level, filters, highlight rules, jumping to a time, several logs merged by time stamp, and rotated files.
+-->
+<p>The log viewer shows a log file with its levels in colour and follows it as it is written. It hides the lines you don't need, goes to a time, and puts several logs together in the order of their time stamps.</p>
+<figure><img src="/docs-img/log-viewer.webp" alt="Two logs merged in the log viewer, with errors in red, warnings in yellow and a timeline above the lines"><figcaption>Two logs merged by time.</figcaption></figure>
+
+<h2>Open a log</h2>
+<ol class="steps" data-howto="Open a log in the NotepadEX log viewer">
+<li>Open the log file.</li>
+<li>Choose <b>View &gt; Log Viewer</b>.</li>
+<li>New lines appear as they are written. Scroll up and the view stays where you are; <kbd>Ctrl</kbd>+<kbd>End</kbd> goes back to the end.</li>
+<li>Choose <b>Open as Text</b> to return to the editor, at the line you selected.</li>
+</ol>
+<p>The viewer uses <a href="/docs/files/monitoring/">Monitoring (tail -f)</a>: the <b>Follow</b> box turns it off and on. To open every <code>.log</code> file this way, tick <b>Open .log files in the log viewer</b> under <b>Highlight...</b>.</p>
+
+<h2>Show only what matters</h2>
+<ul>
+<li><b>Levels.</b> The buttons at the top count the fatal, error, warning, info, debug and trace entries. Click one to hide that level, or <kbd>Ctrl</kbd>+click to see it alone.</li>
+<li><b>Text.</b> Type in <b>Filter lines</b> to see only the lines that match, as text or as a regular expression. <b>Keep</b> adds the filter to the row below, and <b>Hide</b> leaves out the lines that match. With several kept filters, a line is shown when it matches any of them.</li>
+<li><b>Time.</b> Drag over the timeline to see only that part, or right-click a line and choose <b>Hide Lines Before This Time</b> or <b>Hide Lines After This Time</b>.</li>
+</ul>
+<p>A stack trace belongs to the entry above it: it has the same colour, and filters show or hide them together. Right-click a word to filter by it, highlight it or find it. <b>Show This Line without Filters</b> shows what happened around a line.</p>
+
+<h2>Highlight rules</h2>
+<p><b>Highlight...</b> opens the rules that colour text, or whole lines, in every log. Each has its own colour, and can be a regular expression. When two rules match the same text, the first one wins.</p>
+
+<h2>Go to a time</h2>
+<p>Press <kbd>Ctrl</kbd>+<kbd>G</kbd> and type:</p>
+<table>
+<thead><tr><th>Type</th><th>To go to</th></tr></thead>
+<tbody>
+<tr><td><code>15:30</code></td><td>That time on the day you are looking at</td></tr>
+<tr><td><code>2026-12-22 15:30</code></td><td>A date and time</td></tr>
+<tr><td><code>+5m</code>, <code>-1h30m</code></td><td>Later or earlier than the selected line</td></tr>
+<tr><td><code>120</code></td><td>A line number</td></tr>
+</tbody>
+</table>
+<p>A click on the timeline goes to that moment. The <b>Error</b> buttons go from one error to the next.</p>
+
+<h2>Several logs together</h2>
+<p><b>Add Log</b> adds files, or documents that are open. Their lines are merged by time stamp, each with the name of its log in the margin. Click a log's name to hide it, take it out, or shift its times when its clock is wrong.</p>
+<p>The common forms of time stamps are recognized, among them ISO 8601, syslog, Apache, nginx, JSON lines and Unix time. A stamp without a time zone is taken as local time.</p>
+
+<h2>Rotated logs</h2>
+<p>When a log is renamed or emptied and started again, the viewer reads the old file to its end and goes on with the new one; a line marks the place. To see what is in older files such as <code>app.log.1</code> or <code>app.log.2.gz</code>, click the log's name and choose <b>Load Older Files</b>.</p>
+<p>Of a very large log, the last 256 MB are shown.</p>
+<div class="callout"><p>The web app shows the copy of a log you opened. It cannot follow the file on disk or load its older files.</p></div>

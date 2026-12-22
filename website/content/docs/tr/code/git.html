@@ -31,6 +31,14 @@ description: NotepadEX'te git kullanın: kenar boşluğunda değişen satırlar,
 <h2>Dallar</h2>
 <p>Dal seçiciyi açmak için Git panelinin üstündeki dal adına tıklayın ya da <b>Görünüm &gt; Git &gt; Switch Branch…</b> komutunu kullanın. Önce yerel dallar, en son değişenler başta olmak üzere, sonra uzak dallar listelenir. Listeyi süzmek için yazın ve geçmek için bir dala tıklayın (ya da Enter’a basın); uzak dal, onu izleyen yerel bir dal olarak alınır. Yeni dal için adını yazıp <b>Create branch</b>’e tıklayın: geçerli commit’ten başlar ve ona geçilir. Geçiş değişikliklerinizin üzerine yazacaksa git reddeder ve panel nedenini gösterir.</p>
 
+<h2>Geçmişi yeniden yazma</h2>
+<p><b>History</b> içinde bir commit’e sağ tıklayın ve <b>Interactive Rebase from Here…</b> seçin. Commit’leri sürükleyerek ya da <b>Alt+Up</b>/<b>Alt+Down</b> ile sıralayın ve her biri için <b>Pick</b>, <b>Reword</b>, <b>Edit</b>, <b>Squash</b>, <b>Fixup</b>, <b>Drop</b> arasından seçin: koru, iletisini değiştir, orada dur, öncekiyle birleştir (iletisiyle ya da iletisiz) veya çıkar.</p>
+<p><b>Reset … to Here…</b> dalı bir commit’e taşır: <b>Soft</b> değişiklikleri hazırlanmış bırakır, <b>Mixed</b> dosyalarda bırakır, <b>Hard</b> ise atar. Pencere neyin kaybolacağını önceden söyler.</p>
+<p>Git panelindeki <b>Undo…</b>, NotepadEX’te yapılan son işlemi geri alır; örneğin bir commit, rebase ya da reset. Commit edilmemiş değişiklikler korunur. <b>Force Push…</b>, geçmiş yeniden yazıldıktan sonra uzak depodaki dalı değiştirir.</p>
+
+<h2>Etiketler ve worktree’ler</h2>
+<p><b>Tags</b> etiketleri listeler; oluşturabilir, gönderebilir veya silebilirsiniz. <b>Worktrees</b> deponun açıldığı klasörleri listeler. <b>New Worktree…</b> bir dalı kendi klasöründe açar, <b>Remove…</b> klasörü siler ve dalı korur.</p>
+
 <h2>Birleştirme çakışmaları</h2>
 <p>Bir merge, rebase, cherry-pick ya da revert çakışmalar yüzünden durduğunda Git paneli bunu söyler, dosyaları <b>Merge Conflicts</b> altında listeler ve <b>Continue</b> ile <b>Abort</b> sunar. Çözmek için bir dosyayı açın:</p>
 <ul>
@@ -70,4 +78,4 @@ description: NotepadEX'te git kullanın: kenar boşluğunda değişen satırlar,
 <p>Web uygulamasında git yoktur.</p>
 </div><!-- /panel -->
 </div><!-- /os -->
-<p>Pull ve push, komut satırındaki gibi git’in kendi kimlik bilgilerini kullanır. Bir merge ya da rebase başlatmak için <a href="/docs/code/terminal/">terminali</a> kullanın; NotepadEX bitirmenize yardım eder.</p>
+<p>Pull ve push, komut satırındaki gibi git’in kendi kimlik bilgilerini kullanır. Bir merge başlatmak için <a href="/docs/code/terminal/">terminali</a> kullanın; NotepadEX bitirmenize yardım eder.</p>

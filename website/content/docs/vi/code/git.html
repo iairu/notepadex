@@ -31,6 +31,14 @@ description: Dùng git trong NotepadEX: dòng thay đổi ở lề, nhánh trên
 <h2>Nhánh</h2>
 <p>Bấm tên nhánh ở đầu bảng Git, hoặc dùng <b>Xem &gt; Git &gt; Switch Branch…</b>, để mở bộ chọn nhánh. Nó liệt kê các nhánh cục bộ, nhánh vừa thay đổi gần nhất trước, rồi đến các nhánh từ xa. Gõ để lọc danh sách và bấm một nhánh (hoặc nhấn Enter) để chuyển sang; nhánh từ xa được tạo thành nhánh cục bộ theo dõi nó. Để tạo nhánh, gõ tên và bấm <b>Create branch</b>: nhánh bắt đầu từ commit hiện tại và được chuyển sang ngay. Nếu việc chuyển sẽ ghi đè thay đổi của bạn, git từ chối và bảng cho biết lý do.</p>
 
+<h2>Viết lại lịch sử</h2>
+<p>Nhấp chuột phải vào một commit trong <b>History</b> và chọn <b>Interactive Rebase from Here…</b>. Kéo các commit để sắp xếp lại, hoặc di chuyển bằng <b>Alt+Up</b>/<b>Alt+Down</b>, rồi chọn cho từng commit <b>Pick</b>, <b>Reword</b>, <b>Edit</b>, <b>Squash</b>, <b>Fixup</b>, <b>Drop</b>: giữ, đổi thông điệp, dừng tại đó, gộp với commit trước (có hoặc không kèm thông điệp) hoặc bỏ đi.</p>
+<p><b>Reset … to Here…</b> chuyển nhánh đến một commit: <b>Soft</b> giữ các thay đổi ở trạng thái đã stage, <b>Mixed</b> giữ chúng trong tệp, còn <b>Hard</b> bỏ chúng đi. Cửa sổ cho biết trước những gì sẽ mất.</p>
+<p><b>Undo…</b> trong bảng Git hoàn tác thao tác cuối cùng thực hiện trong NotepadEX, chẳng hạn commit, rebase hoặc reset. Các thay đổi chưa commit được giữ lại. <b>Force Push…</b> thay thế nhánh trên máy chủ từ xa sau khi viết lại lịch sử.</p>
+
+<h2>Tag và worktree</h2>
+<p><b>Tags</b> liệt kê các tag, bạn có thể tạo, push hoặc xóa. <b>Worktrees</b> liệt kê các thư mục mà kho được checkout. <b>New Worktree…</b> mở một nhánh trong thư mục riêng, còn <b>Remove…</b> xóa thư mục và giữ lại nhánh.</p>
+
 <h2>Xung đột merge</h2>
 <p>Khi merge, rebase, cherry-pick hoặc revert dừng vì xung đột, bảng Git báo điều đó, liệt kê các tệp dưới <b>Merge Conflicts</b> và có <b>Continue</b> cùng <b>Abort</b>. Mở tệp để giải quyết:</p>
 <ul>
@@ -70,4 +78,4 @@ description: Dùng git trong NotepadEX: dòng thay đổi ở lề, nhánh trên
 <p>Ứng dụng web không có git.</p>
 </div><!-- /panel -->
 </div><!-- /os -->
-<p>Pull và push dùng thông tin đăng nhập của chính git, giống như trên dòng lệnh. Để bắt đầu merge hoặc rebase, hãy dùng <a href="/docs/code/terminal/">terminal</a>; NotepadEX giúp bạn hoàn tất.</p>
+<p>Pull và push dùng thông tin đăng nhập của chính git, giống như trên dòng lệnh. Để bắt đầu merge, hãy dùng <a href="/docs/code/terminal/">terminal</a>; NotepadEX giúp bạn hoàn tất.</p>

@@ -1,0 +1,50 @@
+<!--
+title: Structural search and replace
+seo: Structural search and replace for code
+description: Find and replace code by its syntax in NotepadEX: patterns with metavariables, a preview of every change, and searches across a document or a whole folder.
+-->
+<p>Structural search finds code by its syntax instead of its text. Write a piece of code, put <code>$NAME</code> where anything may be, and NotepadEX finds every place built like it, however it is spaced or broken into lines, and never in a comment or a string. Choose <b>Search &gt; Structural Search and Replace</b>. The <a href="/docs/search/find-and-replace/">Find dialog</a> stays as it is.</p>
+<figure><img src="/docs-img/structural-search.webp" alt="The Structural Search and Replace window with the pattern console.log and three dots of arguments, a replacement, and a list of changes in three files, the old lines red and the new ones green, each with a tick box"><figcaption>Every change is shown before it is made.</figcaption></figure>
+
+<h2>Find code</h2>
+<ol class="steps" data-howto="Find code by its syntax in NotepadEX">
+<li>Choose <b>Search &gt; Structural Search and Replace</b>. Code that is selected becomes the pattern.</li>
+<li>In <b>Find code like</b>, write the code to find, with metavariables for the parts that vary: <code>console.log($$$ARGS)</code>.</li>
+<li>In <b>Search in</b>, pick the current document, the selection, all open documents or a folder.</li>
+<li>The matches are listed as you type. For a folder, click <b>Find All</b> or press <kbd>Ctrl+Enter</kbd>.</li>
+<li>Click a match to go to it, or click <b>Show in Search Results</b> to go through them with <kbd>F4</kbd> in the <a href="/docs/search/search-results/">Search results</a> panel.</li>
+</ol>
+
+<h2>Patterns</h2>
+<p>A pattern is code in the document's language, as in <a href="https://ast-grep.github.io/">ast-grep</a>. The names of metavariables are capitals.</p>
+<table>
+<thead><tr><th>Write</th><th>It stands for</th></tr></thead>
+<tbody>
+<tr><td><code>$NAME</code></td><td>Any one expression, name or statement</td></tr>
+<tr><td><code>$$$NAME</code></td><td>Any number of them, or none: the arguments of a call, the statements of a block</td></tr>
+<tr><td><code>$$NAME</code></td><td>Any one, operators too: <code>$A $$OP $B</code></td></tr>
+<tr><td><code>$_</code></td><td>Any one, each time another</td></tr>
+<tr><td><code>\$NAME</code></td><td>The text <code>$NAME</code> itself</td></tr>
+</tbody>
+</table>
+<p>A name used twice must be the same code both times: <code>$A == $A</code> finds comparisons of something with itself. Several statements in a row work too.</p>
+
+<h2>Replace code</h2>
+<ol class="steps" data-howto="Replace code by its syntax in NotepadEX">
+<li>Tick <b>Replace with</b> and write the new code with the same metavariables: <code>log.debug($$$ARGS)</code>. Leave it empty to remove the code.</li>
+<li>Look through the changes. The old lines are red and the new ones green. Untick a change, or a whole file, to leave it out.</li>
+<li>Click <b>Replace</b>.</li>
+</ol>
+<p>Open documents are changed in the editor, where <kbd>Ctrl+Z</kbd> takes it back, and are not saved yet. Files that are not open are changed on disk, and the version before is kept in the <a href="/docs/files/local-history/">local history</a>. A file that changed since the search is left out.</p>
+
+<h2>Narrow the matches</h2>
+<p>Open <b>Only where</b> and write one condition on each line:</p>
+<ul>
+<li><code>$A ~ ^get</code>: the code matches a <a href="/docs/search/regular-expressions/">regular expression</a>.</li>
+<li><code>$A !~ ^get</code>: it does not.</li>
+<li><code>$A is identifier</code>: it is this kind of node in the language's grammar.</li>
+</ul>
+
+<h2>Languages and folders</h2>
+<p>It works in every language that has a <a href="/docs/code/syntax-highlighting/">tree-sitter grammar</a>. The pattern is read in the language of the current document unless you pick another. In a folder, only files of that language are searched, and a JavaScript pattern also looks in TypeScript and TSX files, a C pattern in C++. <b>Files</b> takes the filters of <a href="/docs/search/find-in-files/">Find in Files</a>. Hidden folders and folders such as <code>node_modules</code> and <code>target</code> are left out. Folders on a server are not searched, only the documents open from them. In the web app you can search the open documents.</p>
+<p>What the grammar does not read as code is not found: a call inside the arguments of a Rust macro such as <code>assert!</code> is only a row of tokens to it.</p>

@@ -31,6 +31,14 @@ description: Använd git i NotepadEX: ändrade rader i marginalen, grenen i stat
 <h2>Grenar</h2>
 <p>Klicka på grenens namn överst i Git-panelen, eller använd <b>Visa &gt; Git &gt; Switch Branch…</b>, för att öppna grenväljaren. Den listar de lokala grenarna, de senast ändrade först, och sedan fjärrgrenarna. Skriv för att filtrera och klicka på en gren (eller tryck Retur) för att byta till den; en fjärrgren checkas ut som en lokal gren som följer den. Skapa en gren genom att skriva namnet och klicka på <b>Create branch</b>: den utgår från aktuell commit och checkas ut. Om bytet skulle skriva över dina ändringar vägrar git och panelen visar varför.</p>
 
+<h2>Skriva om historiken</h2>
+<p>Högerklicka på en commit i <b>History</b> och välj <b>Interactive Rebase from Here…</b>. Dra commits till en annan ordning, eller flytta dem med <b>Alt+Up</b>/<b>Alt+Down</b>, och välj för var och en <b>Pick</b>, <b>Reword</b>, <b>Edit</b>, <b>Squash</b>, <b>Fixup</b>, <b>Drop</b>: behåll, ändra meddelandet, stanna där, slå ihop med den föregående (med eller utan meddelandet) eller ta bort.</p>
+<p><b>Reset … to Here…</b> flyttar grenen till en commit: <b>Soft</b> behåller ändringarna köade, <b>Mixed</b> behåller dem i filerna och <b>Hard</b> kastar dem. Fönstret säger först vad som går förlorat.</p>
+<p><b>Undo…</b> i Git-panelen ångrar den senaste åtgärden i NotepadEX, till exempel en commit, rebase eller reset. Ändringar som inte är committade behålls. <b>Force Push…</b> ersätter grenen på fjärrservern efter omskrivningen.</p>
+
+<h2>Taggar och worktrees</h2>
+<p><b>Tags</b> visar taggarna, som du kan skapa, pusha eller ta bort. <b>Worktrees</b> visar mapparna där arkivet är utcheckat. <b>New Worktree…</b> öppnar en gren i en egen mapp, och <b>Remove…</b> tar bort mappen men behåller grenen.</p>
+
 <h2>Sammanslagningskonflikter</h2>
 <p>När en merge, rebase, cherry-pick eller revert stannar på grund av konflikter säger Git-panelen det, listar filerna under <b>Merge Conflicts</b> och erbjuder <b>Continue</b> och <b>Abort</b>. Öppna en fil för att lösa den:</p>
 <ul>
@@ -70,4 +78,4 @@ description: Använd git i NotepadEX: ändrade rader i marginalen, grenen i stat
 <p>Webbappen har ingen git.</p>
 </div><!-- /panel -->
 </div><!-- /os -->
-<p>Pull och push använder gits egna inloggningsuppgifter, precis som på kommandoraden. Starta en merge eller rebase i <a href="/docs/code/terminal/">terminalen</a>; NotepadEX hjälper dig att slutföra den.</p>
+<p>Pull och push använder gits egna inloggningsuppgifter, precis som på kommandoraden. Starta en merge i <a href="/docs/code/terminal/">terminalen</a>; NotepadEX hjälper dig att slutföra den.</p>
