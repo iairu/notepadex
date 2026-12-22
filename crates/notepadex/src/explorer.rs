@@ -653,7 +653,7 @@ fn tool_button(ui: &mut Ui, r: Rect, id: Id, g: Glyph, tip: &str, t: &crate::the
 }
 
 /// The ▸ / ▾ of a folder or section.
-fn chevron(p: &Painter, centre: egui::Pos2, open: bool, c: Color32) {
+pub fn chevron(p: &Painter, centre: egui::Pos2, open: bool, c: Color32) {
     let s = Stroke::new(1.3, c);
     if open {
         p.add(egui::Shape::line(

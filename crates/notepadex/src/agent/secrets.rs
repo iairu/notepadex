@@ -87,6 +87,51 @@ pub fn set(p: Provider, key: &str) -> Result<(), String> {
     result
 }
 
+// ----- other secrets (the passwords of crate::database) -------------------------
+
+/// How a password is written in the store: as Base64, because the command
+/// line tools of macOS and Linux trim it and show some characters as hex.
+const ENCODED: &str = "b64:";
+
+/// Saves a password under `account`, only in the system's credential store:
+/// without one this fails, and never falls back to the file.
+#[cfg(not(target_arch = "wasm32"))]
+pub fn store_password(account: &str, password: &str, label: &str) -> Result<(), String> {
+    use base64::Engine;
+    if file_only() {
+        return Err("This system has no credential store to keep the password in.".into());
+    }
+    let text = base64::engine::general_purpose::STANDARD.encode(password);
+    imp::write_hidden(account, &format!("{ENCODED}{text}"), label)?;
+    if read_password(account).as_deref() == Some(password) {
+        Ok(())
+    } else {
+        Err("The system's credential store did not keep the password.".into())
+    }
+}
+
+/// The password saved under `account`. The store may ask the user first,
+/// so not on the window's thread.
+#[cfg(not(target_arch = "wasm32"))]
+pub fn read_password(account: &str) -> Option<String> {
+    use base64::Engine;
+    if file_only() {
+        return None;
+    }
+    let text = imp::read(account)?;
+    let bytes = base64::engine::general_purpose::STANDARD
+        .decode(text.trim().strip_prefix(ENCODED)?)
+        .ok()?;
+    String::from_utf8(bytes).ok()
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+pub fn delete_password(account: &str) {
+    if !file_only() {
+        let _ = imp::delete(account);
+    }
+}
+
 /// Another secret kept in the same place (the GitHub panel's token), by
 /// its account name. Not cached: these may start a program each time.
 #[cfg(not(target_arch = "wasm32"))]
@@ -259,6 +304,8 @@ mod imp {
         }
     }
 
+    pub use write as write_hidden;
+
     pub fn delete(account: &str) -> Result<(), String> {
         let target = target(account);
         // SAFETY: the target is NUL-terminated; a missing credential is fine
@@ -307,6 +354,36 @@ mod imp {
             Ok(())
         } else {
             Err("The key could not be saved in the Keychain.".into())
+        }
+    }
+
+    /// Like [`write`], but the secret is not among the arguments of the
+    /// command, where other programs could see it: `security -i` reads its
+    /// commands from its input. Nothing in them needs escaping: the secret is
+    /// Base64, and quotes are taken out of the names.
+    pub fn write_hidden(account: &str, key: &str, label: &str) -> Result<(), String> {
+        use std::io::Write;
+        use std::process::Stdio;
+        let clean = |s: &str| s.replace(['"', '\\', '\n', '\r'], " ");
+        let mut child = Command::new("security")
+            .arg("-i")
+            .stdin(Stdio::piped())
+            .stdout(Stdio::null())
+            .stderr(Stdio::null())
+            .spawn()
+            .map_err(|e| e.to_string())?;
+        if let Some(mut stdin) = child.stdin.take() {
+            let _ = writeln!(
+                stdin,
+                "add-generic-password -U -s \"{SERVICE}\" -a \"{}\" -l \"{}\" -w \"{}\"",
+                clean(account),
+                clean(label),
+                clean(key)
+            );
+        }
+        match child.wait() {
+            Ok(s) if s.success() => Ok(()),
+            _ => Err("The password could not be saved in the Keychain.".into()),
         }
     }
 
@@ -382,6 +459,9 @@ mod imp {
             _ => Err("The key could not be saved in the Secret Service.".into()),
         }
     }
+
+    // secret-tool reads the secret from its input
+    pub use write as write_hidden;
 
     pub fn delete(account: &str) -> Result<(), String> {
         if !has_store() {

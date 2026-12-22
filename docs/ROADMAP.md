@@ -16,6 +16,7 @@ Pure Rust and cross-platform from the start (Windows, Linux, macOS).
 | `nex-sync` | Dropbox sync of the open documents: OAuth, API client, reconciliation; hosts for desktop and browser | none: beyond Notepad++ |
 | `nex-collab` | Real-time collaboration: shared documents (CRDT), the hub, encrypted connections | none: beyond Notepad++ |
 | `nex-lsp` | Language server client: one server per language and project, on a worker thread. In the web app, JSON, CSS, HTML, TOML and YAML servers in web workers (`crates/nex-lsp/web`) | none: beyond Notepad++ |
+| `nex-db` | Databases: SQLite, PostgreSQL and MySQL connections on a worker thread, a splitter of SQL scripts, export of results | none: beyond Notepad++ |
 | `nex-ext`, `nex-ext-host` | Zed (zedex) extensions: installing them, and running their WebAssembly code in wasmtime | none: beyond Notepad++ |
 | `nex-shell` | "Edit with NotepadEX" in the Windows 11 Explorer context menu | `NppShell` |
 | `notepadex` | The application: window, menus, toolbar, tabs, editor widget, dialogs, panels, commands, Notepad++ plugin host. Also built for the browser as the web app | `PowerEditor/src` |
@@ -75,6 +76,11 @@ Principles:
   and `gutter.line_numbers`, at the top level and in `"languages": { "Python": {...} }`,
   on top of Preferences, in NotepadEX's settings folder and in a project's
   `.zed/settings.json`. See [SETTINGS.md](SETTINGS.md).
+- Database panel (View > Database): SQLite files, PostgreSQL and MySQL or MariaDB servers.
+  Browse tables, page through their rows, run the SQL of a document (`Ctrl+Shift+Enter` in a
+  SQL document) and export results as CSV, TSV, JSON, Markdown or INSERT statements.
+  Connections are in `databases.json` without passwords; a password is saved only in the
+  system's credential store. Desktop only.
 - Go to File, as in VS Code and Zed: `Ctrl+P` (or File > Go to File...) opens the palette
   on documents and the files of the Folder as Workspace folders, matched by name or path
   (`.git`, `node_modules`, `target` and hidden folders are left out). `Ctrl+P` therefore

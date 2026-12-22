@@ -39,6 +39,8 @@ pub enum Panel {
     Todo,
     /// Beyond Notepad++: View > CSV Table View.
     TableView,
+    /// Beyond Notepad++: View > Database (crate::database).
+    Database,
     /// Beyond Notepad++: Run > Tests > Test Explorer.
     Tests,
     /// Beyond Notepad++: Plugins > Lua Scripts > Show Script Console.
@@ -72,6 +74,7 @@ impl Panel {
             Panel::Properties => crate::note_props::TITLE,
             Panel::Todo => crate::todo::TITLE,
             Panel::TableView => crate::csv_view::TITLE,
+            Panel::Database => crate::database::TITLE,
             Panel::Tests => crate::test_explorer::TITLE,
             Panel::ScriptConsole => crate::scripts::TITLE,
             Panel::Hierarchy => "Hierarchy",
@@ -97,6 +100,7 @@ impl Panel {
             Panel::Properties => crate::note_props::CMD_PROPERTIES,
             Panel::Todo => crate::todo::CMD_TODO,
             Panel::TableView => crate::csv_view::CMD_TABLE_VIEW,
+            Panel::Database => crate::database::CMD_DATABASE,
             Panel::Tests => crate::test_explorer::CMD_TEST_EXPLORER,
             Panel::ScriptConsole => crate::scripts::CMD_CONSOLE,
             Panel::Hierarchy => crate::lsp::CMD_LSP_HIERARCHY,
@@ -124,6 +128,7 @@ impl Panel {
             Panel::Properties,
             Panel::Todo,
             Panel::TableView,
+            Panel::Database,
             Panel::Tests,
             Panel::ScriptConsole,
             Panel::Hierarchy,
@@ -145,7 +150,10 @@ impl Panel {
                 | Panel::Tests
         ) {
             Place::Left
-        } else if matches!(self, Panel::TableView | Panel::ScriptConsole) {
+        } else if matches!(
+            self,
+            Panel::TableView | Panel::Database | Panel::ScriptConsole
+        ) {
             // wide rather than tall
             Place::Bottom
         } else {
@@ -523,6 +531,8 @@ impl App {
             let size = match (side, shown) {
                 (Place::Top | Place::Bottom, Panel::TableView | Panel::Http) => 280.0,
                 (_, Panel::TableView) => 420.0,
+                (Place::Top | Place::Bottom, Panel::Database) => 320.0,
+                (_, Panel::Database) => 460.0,
                 (Place::Top | Place::Bottom, _) => 200.0,
                 (_, Panel::DocumentMap) => 140.0,
                 (_, Panel::Characters) => 300.0,
@@ -670,6 +680,7 @@ impl App {
                 Panel::Properties => crate::note_props::panel_ui(self, ui),
                 Panel::Todo => crate::todo::panel_ui(self, ui),
                 Panel::TableView => crate::csv_view::panel_ui(self, ui),
+                Panel::Database => crate::database::panel_ui(self, ui),
                 Panel::Tests => crate::test_explorer::panel_ui(self, ui),
                 Panel::ScriptConsole => crate::scripts::panel_ui(self, ui),
                 Panel::Hierarchy => crate::hierarchy::panel_ui(self, ui),
