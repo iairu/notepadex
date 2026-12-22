@@ -1,0 +1,597 @@
+//! Writing files so that a crash, a power cut or a full disk never leaves
+//! one half written: the old content or the new one is there, whole, at
+//! every moment.
+//!
+//! 1. The new content goes into a file next to the old one, is flushed to
+//!    the disk, and takes the old one's place in one step. A disk that is
+//!    full is noticed before the old file is touched.
+//! 2. Some files cannot be replaced like that without losing something:
+//!    those with hard links, those of another owner, those in a folder
+//!    where no file can be made, those another program holds open, and on
+//!    Windows those on network drives. They are written in place, after the
+//!    new content was put into the recovery folder ([`set_recovery_dir`]).
+//!    When the program ends before the write does, [`unfinished`] finds
+//!    that copy at the next start.
+//!
+//! A link stays a link, and the file keeps its permissions, owner and
+//! attributes.
+
+use std::io;
+use std::path::{Path, PathBuf};
+use std::sync::Mutex;
+
+static RECOVERY_DIR: Mutex<Option<PathBuf>> = Mutex::new(None);
+
+/// The folder where the content of files that have to be written in place
+/// is kept while they are written.
+pub fn set_recovery_dir(dir: Option<PathBuf>) {
+    *RECOVERY_DIR.lock().unwrap_or_else(|e| e.into_inner()) = dir;
+}
+
+fn recovery_dir() -> Option<PathBuf> {
+    RECOVERY_DIR
+        .lock()
+        .unwrap_or_else(|e| e.into_inner())
+        .clone()
+}
+
+/// Writes `bytes` as the file `path`, and waits until the disk has them.
+pub fn write(path: impl AsRef<Path>, bytes: impl AsRef<[u8]>) -> io::Result<()> {
+    imp::write(
+        path.as_ref(),
+        bytes.as_ref(),
+        true,
+        recovery_dir().as_deref(),
+    )
+}
+
+/// [`write`] without waiting for the disk, for many files at once: safe
+/// when the program crashes or the disk is full; after a power cut it is up
+/// to the file system.
+pub fn write_quick(path: impl AsRef<Path>, bytes: impl AsRef<[u8]>) -> io::Result<()> {
+    imp::write(
+        path.as_ref(),
+        bytes.as_ref(),
+        false,
+        recovery_dir().as_deref(),
+    )
+}
+
+/// A write in place that the program did not live to finish.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Unfinished {
+    /// The file that was being written.
+    pub path: PathBuf,
+    /// What was being written into it.
+    pub bytes: Vec<u8>,
+    copy: PathBuf,
+}
+
+impl Unfinished {
+    /// The content is safe elsewhere: forgets the copy.
+    pub fn done(&self) {
+        let _ = std::fs::remove_file(&self.copy);
+    }
+}
+
+/// The writes in place that were cut short, by this program's earlier runs.
+/// Copies that are not needed any more are removed.
+pub fn unfinished(dir: &Path) -> Vec<Unfinished> {
+    imp::unfinished(dir)
+}
+
+/// Removes what a crash in the middle of [`write`] left next to `path`.
+/// `path` itself still has its old content then.
+pub fn clean_up(path: &Path) {
+    imp::clean_up(path);
+}
+
+#[cfg(target_arch = "wasm32")]
+mod imp {
+    use super::*;
+
+    pub fn write(path: &Path, bytes: &[u8], _: bool, _: Option<&Path>) -> io::Result<()> {
+        crate::fs::write(path, bytes)
+    }
+
+    pub fn unfinished(_: &Path) -> Vec<Unfinished> {
+        Vec::new()
+    }
+
+    pub fn clean_up(_: &Path) {}
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+mod imp {
+    use super::*;
+    use std::ffi::OsString;
+    use std::fs::{Metadata, OpenOptions};
+    use std::io::{Seek, SeekFrom, Write};
+    use std::sync::atomic::{AtomicU32, Ordering};
+    use std::time::Duration;
+
+    const EXTENSION: &str = ".nex-tmp";
+    /// The first line of a copy in the recovery folder; the path and the
+    /// number of bytes follow, each on its line, then the bytes.
+    const HEADER: &[u8] = b"NotepadEX unfinished save 1\n";
+
+    static NEXT: AtomicU32 = AtomicU32::new(0);
+
+    /// `<pid>-<n>`: no other write uses it at the same time.
+    fn unique() -> String {
+        format!(
+            "{}-{}",
+            std::process::id(),
+            NEXT.fetch_add(1, Ordering::Relaxed)
+        )
+    }
+
+    pub fn write(path: &Path, bytes: &[u8], sync: bool, safe: Option<&Path>) -> io::Result<()> {
+        // a link stays a link: its target is written
+        let path = &std::fs::canonicalize(path).unwrap_or_else(|_| path.to_path_buf());
+        let old = match std::fs::metadata(path) {
+            Ok(m) if m.is_file() => Some(m),
+            // a device or a pipe (a folder gives the error it should)
+            Ok(_) => return std::fs::write(path, bytes),
+            Err(_) => None,
+        };
+        // a file that must not be written gives its error here: replacing
+        // it would get around that
+        if old.is_some() {
+            OpenOptions::new().write(true).open(path)?;
+        }
+        // a link to a file that does not exist: made by the plain write
+        let dangling = old.is_none() && std::fs::symlink_metadata(path).is_ok();
+        if !dangling && old.as_ref().is_none_or(|m| replaceable(path, m)) {
+            match replace(path, bytes, old.as_ref(), sync) {
+                Ok(()) => return Ok(()),
+                // the old file is as it was
+                Err(e) if is_full(&e) => return Err(e),
+                Err(_) => {}
+            }
+        }
+        in_place(path, bytes, old.as_ref().map(Metadata::len), sync, safe)
+    }
+
+    pub(super) fn is_full(e: &io::Error) -> bool {
+        matches!(
+            e.kind(),
+            io::ErrorKind::StorageFull | io::ErrorKind::QuotaExceeded | io::ErrorKind::FileTooLarge
+        )
+    }
+
+    // ----- a new file in place of the old one -----
+
+    #[cfg(unix)]
+    fn replaceable(_: &Path, old: &Metadata) -> bool {
+        use std::os::unix::fs::MetadataExt;
+        old.nlink() == 1
+    }
+
+    /// Not on a network drive or in WSL: what the server keeps about the
+    /// file would be lost.
+    #[cfg(windows)]
+    fn replaceable(path: &Path, _: &Metadata) -> bool {
+        use std::path::{Component, Prefix};
+        !matches!(
+            path.components().next(),
+            Some(Component::Prefix(p)) if matches!(p.kind(), Prefix::UNC(..) | Prefix::VerbatimUNC(..))
+        )
+    }
+
+    fn temp_prefix(path: &Path) -> Option<OsString> {
+        let mut name = OsString::from(".");
+        name.push(path.file_name()?);
+        name.push(".");
+        Some(name)
+    }
+
+    fn replace(path: &Path, bytes: &[u8], old: Option<&Metadata>, sync: bool) -> io::Result<()> {
+        let mut name = temp_prefix(path)
+            .ok_or_else(|| io::Error::new(io::ErrorKind::InvalidInput, "no file name"))?;
+        name.push(unique());
+        name.push(EXTENSION);
+        let temp = path.with_file_name(name);
+        let done = fill(&temp, bytes, old.is_some(), sync)
+            .and_then(|()| old.map_or(Ok(()), |m| like_old(path, m, &temp)))
+            .and_then(|()| swap(&temp, path, old.is_some()));
+        if done.is_err() {
+            let _ = std::fs::remove_file(&temp);
+        } else if sync {
+            sync_folder(path);
+        }
+        done
+    }
+
+    /// `private`: readable by its owner alone until it has the permissions
+    /// of the file it replaces.
+    fn fill(temp: &Path, bytes: &[u8], private: bool, sync: bool) -> io::Result<()> {
+        let mut options = OpenOptions::new();
+        options.write(true).create_new(true);
+        #[cfg(unix)]
+        if private {
+            use std::os::unix::fs::OpenOptionsExt;
+            options.mode(0o600);
+        }
+        #[cfg(not(unix))]
+        let _ = private;
+        let mut f = options.open(temp)?;
+        f.write_all(bytes)?;
+        if sync {
+            f.sync_all()?;
+        }
+        Ok(())
+    }
+
+    /// Gives the new file the owner, attributes and permissions of the old
+    /// one. An error when that cannot be done: the old one is written in
+    /// place then.
+    #[cfg(unix)]
+    fn like_old(path: &Path, old: &Metadata, temp: &Path) -> io::Result<()> {
+        use std::os::unix::fs::{chown, MetadataExt};
+        let new = std::fs::metadata(temp)?;
+        if (new.uid(), new.gid()) != (old.uid(), old.gid()) {
+            chown(temp, Some(old.uid()), Some(old.gid()))?;
+        }
+        // a file system without extended attributes has none to keep
+        if let Ok(names) = xattr::list(path) {
+            for name in names {
+                if let Some(value) = xattr::get(path, &name)? {
+                    if xattr::get(temp, &name).ok().flatten().as_ref() != Some(&value) {
+                        xattr::set(temp, &name, &value)?;
+                    }
+                }
+            }
+        }
+        std::fs::set_permissions(temp, old.permissions())
+    }
+
+    /// `ReplaceFileW` keeps them.
+    #[cfg(windows)]
+    fn like_old(_: &Path, _: &Metadata, _: &Path) -> io::Result<()> {
+        Ok(())
+    }
+
+    #[cfg(unix)]
+    fn swap(temp: &Path, path: &Path, _: bool) -> io::Result<()> {
+        std::fs::rename(temp, path)
+    }
+
+    /// The new file takes the attributes, permissions, creation time and
+    /// named streams of the old one.
+    #[cfg(windows)]
+    fn swap(temp: &Path, path: &Path, exists: bool) -> io::Result<()> {
+        use std::os::windows::ffi::OsStrExt;
+        use windows_sys::Win32::Storage::FileSystem::ReplaceFileW;
+        if !exists {
+            return std::fs::rename(temp, path);
+        }
+        let wide = |p: &Path| -> Vec<u16> { p.as_os_str().encode_wide().chain([0]).collect() };
+        let (to, from) = (wide(path), wide(temp));
+        let ok = unsafe {
+            ReplaceFileW(
+                to.as_ptr(),
+                from.as_ptr(),
+                std::ptr::null(),
+                0,
+                std::ptr::null(),
+                std::ptr::null(),
+            )
+        };
+        if ok != 0 {
+            return Ok(());
+        }
+        let error = io::Error::last_os_error();
+        // ERROR_UNABLE_TO_MOVE_REPLACEMENT_2: the old file is gone and the
+        // new one still has its own name
+        if !path.exists() && temp.exists() {
+            return std::fs::rename(temp, path);
+        }
+        Err(error)
+    }
+
+    /// The new name of a file is on the disk once its folder is.
+    fn sync_folder(path: &Path) {
+        #[cfg(unix)]
+        if let Some(dir) = path.parent() {
+            let dir = if dir.as_os_str().is_empty() {
+                Path::new(".")
+            } else {
+                dir
+            };
+            if let Ok(d) = std::fs::File::open(dir) {
+                let _ = d.sync_all();
+            }
+        }
+        #[cfg(not(unix))]
+        let _ = path;
+    }
+
+    // ----- in place -----
+
+    fn in_place(
+        path: &Path,
+        bytes: &[u8],
+        old_len: Option<u64>,
+        sync: bool,
+        safe: Option<&Path>,
+    ) -> io::Result<()> {
+        // without a copy (the settings folder's disk is full) the file is
+        // written all the same: the user asked for it
+        let copy = safe.and_then(|dir| keep_copy(dir, path, bytes, sync).ok());
+        let result = overwrite(path, bytes, old_len, sync);
+        match &result {
+            Ok(()) => {}
+            // nothing was changed
+            Err((_, false)) => {}
+            // the file is damaged and the copy is what is left of it, but
+            // the document is still open and its user is told: the copy
+            // stays for the next start
+            Err((_, true)) => return result.map_err(|(e, _)| e),
+        }
+        if let Some(copy) = copy {
+            let _ = std::fs::remove_file(copy);
+        }
+        result.map_err(|(e, _)| e)
+    }
+
+    /// The error, and whether the old content was touched.
+    fn overwrite(
+        path: &Path,
+        bytes: &[u8],
+        old_len: Option<u64>,
+        sync: bool,
+    ) -> Result<(), (io::Error, bool)> {
+        let mut f = OpenOptions::new()
+            .write(true)
+            .create(true)
+            .truncate(false)
+            .open(path)
+            .map_err(|e| (e, false))?;
+        let old_len = old_len.unwrap_or(0);
+        let common = bytes.len().min(old_len as usize);
+        // what makes the file longer goes first: a full disk is noticed
+        // while the old content is still there
+        if bytes.len() > common {
+            let longer = f
+                .seek(SeekFrom::Start(old_len))
+                .and_then(|_| f.write_all(&bytes[common..]))
+                .and_then(|()| if sync { f.sync_all() } else { Ok(()) });
+            if let Err(e) = longer {
+                let restored = f.set_len(old_len);
+                return Err((e, restored.is_err()));
+            }
+        }
+        f.seek(SeekFrom::Start(0))
+            .and_then(|_| f.write_all(&bytes[..common]))
+            .and_then(|()| f.set_len(bytes.len() as u64))
+            .and_then(|()| if sync { f.sync_all() } else { Ok(()) })
+            .map_err(|e| (e, true))
+    }
+
+    fn keep_copy(dir: &Path, path: &Path, bytes: &[u8], sync: bool) -> io::Result<PathBuf> {
+        let name = path
+            .to_str()
+            .filter(|p| !p.contains('\n'))
+            .ok_or_else(|| io::Error::new(io::ErrorKind::InvalidInput, "not a Unicode path"))?;
+        std::fs::create_dir_all(dir)?;
+        let copy = dir.join(format!("{}.save", unique()));
+        let mut all = HEADER.to_vec();
+        all.extend_from_slice(format!("{name}\n{}\n", bytes.len()).as_bytes());
+        all.extend_from_slice(bytes);
+        let written = fill(&copy, &all, true, sync);
+        if let Err(e) = written {
+            let _ = std::fs::remove_file(&copy);
+            return Err(e);
+        }
+        Ok(copy)
+    }
+
+    fn read_copy(copy: &Path) -> Option<Unfinished> {
+        let all = std::fs::read(copy).ok()?;
+        let rest = all.strip_prefix(HEADER)?;
+        let mut parts = rest.splitn(3, |b| *b == b'\n');
+        let path = std::str::from_utf8(parts.next()?).ok()?;
+        let len: usize = std::str::from_utf8(parts.next()?).ok()?.parse().ok()?;
+        let bytes = parts.next()?;
+        // a copy cut short itself: the file was not touched yet
+        (bytes.len() == len).then(|| Unfinished {
+            path: PathBuf::from(path),
+            bytes: bytes.to_vec(),
+            copy: copy.to_path_buf(),
+        })
+    }
+
+    /// Whether this was changed so recently that a running window may still
+    /// be at it.
+    fn is_recent(file: &Path, seconds: u64) -> bool {
+        std::fs::metadata(file)
+            .and_then(|m| m.modified())
+            .ok()
+            .and_then(|t| t.elapsed().ok())
+            .is_none_or(|age| age < Duration::from_secs(seconds))
+    }
+
+    pub fn unfinished(dir: &Path) -> Vec<Unfinished> {
+        let mut found = Vec::new();
+        for entry in std::fs::read_dir(dir).into_iter().flatten().flatten() {
+            let copy = entry.path();
+            if copy.extension().is_none_or(|e| e != "save") || is_recent(&copy, 2) {
+                continue;
+            }
+            match read_copy(&copy) {
+                Some(u) if std::fs::read(&u.path).ok().as_ref() != Some(&u.bytes) => found.push(u),
+                _ => {
+                    let _ = std::fs::remove_file(&copy);
+                }
+            }
+        }
+        found
+    }
+
+    pub fn clean_up(path: &Path) {
+        let path = std::fs::canonicalize(path).unwrap_or_else(|_| path.to_path_buf());
+        let (Some(dir), Some(prefix)) = (path.parent(), temp_prefix(&path)) else {
+            return;
+        };
+        let prefix = prefix.to_string_lossy().into_owned();
+        for entry in std::fs::read_dir(dir).into_iter().flatten().flatten() {
+            let name = entry.file_name().to_string_lossy().into_owned();
+            let ours = name
+                .strip_prefix(&prefix)
+                .and_then(|n| n.strip_suffix(EXTENSION))
+                .is_some_and(|n| {
+                    !n.is_empty() && n.bytes().all(|b| b.is_ascii_digit() || b == b'-')
+                });
+            if ours && !is_recent(&entry.path(), 60) {
+                let _ = std::fs::remove_file(entry.path());
+            }
+        }
+    }
+
+    #[cfg(test)]
+    mod tests {
+        use super::*;
+        use std::fs::File;
+
+        fn folder(name: &str) -> PathBuf {
+            let dir = std::env::temp_dir().join(format!("nex-safe-{name}-{}", std::process::id()));
+            let _ = std::fs::remove_dir_all(&dir);
+            std::fs::create_dir_all(&dir).unwrap();
+            dir
+        }
+
+        fn names(dir: &Path) -> Vec<String> {
+            let mut n: Vec<String> = std::fs::read_dir(dir)
+                .unwrap()
+                .flatten()
+                .map(|e| e.file_name().into_string().unwrap())
+                .collect();
+            n.sort();
+            n
+        }
+
+        #[test]
+        fn replaces_and_leaves_nothing_behind() {
+            let dir = folder("replace");
+            let f = dir.join("a.txt");
+            write(&f, b"one", true, None).unwrap();
+            assert_eq!(std::fs::read(&f).unwrap(), b"one");
+            write(&f, b"two, longer", true, None).unwrap();
+            write(&f, b"3", false, None).unwrap();
+            assert_eq!(std::fs::read(&f).unwrap(), b"3");
+            assert_eq!(names(&dir), ["a.txt"]);
+            let _ = std::fs::remove_dir_all(&dir);
+        }
+
+        #[test]
+        fn a_read_only_file_is_refused() {
+            let dir = folder("readonly");
+            let f = dir.join("a.txt");
+            std::fs::write(&f, "old").unwrap();
+            let mut p = std::fs::metadata(&f).unwrap().permissions();
+            p.set_readonly(true);
+            std::fs::set_permissions(&f, p.clone()).unwrap();
+            // root may write it, on Unix
+            if OpenOptions::new().write(true).open(&f).is_err() {
+                assert!(write(&f, b"new", true, None).is_err());
+                assert_eq!(std::fs::read(&f).unwrap(), b"old");
+            }
+            #[allow(clippy::permissions_set_readonly_false)]
+            p.set_readonly(false);
+            std::fs::set_permissions(&f, p).unwrap();
+            let _ = std::fs::remove_dir_all(&dir);
+        }
+
+        #[cfg(unix)]
+        #[test]
+        fn keeps_links_and_permissions() {
+            use std::os::unix::fs::{MetadataExt, PermissionsExt};
+            let dir = folder("links");
+            let f = dir.join("a.sh");
+            std::fs::write(&f, "old").unwrap();
+            std::fs::set_permissions(&f, std::fs::Permissions::from_mode(0o751)).unwrap();
+            let link = dir.join("link");
+            std::os::unix::fs::symlink("a.sh", &link).unwrap();
+            write(&link, b"through the link", true, None).unwrap();
+            assert!(std::fs::symlink_metadata(&link).unwrap().is_symlink());
+            assert_eq!(std::fs::read(&f).unwrap(), b"through the link");
+            let mode = std::fs::metadata(&f).unwrap().permissions().mode();
+            assert_eq!(mode & 0o777, 0o751);
+            // a second name of the file: both see the new content
+            let hard = dir.join("hard");
+            std::fs::hard_link(&f, &hard).unwrap();
+            for text in ["longer than it was before", "short"] {
+                write(&f, text.as_bytes(), true, Some(&dir.join("safe"))).unwrap();
+                assert_eq!(std::fs::read(&hard).unwrap(), text.as_bytes());
+            }
+            assert_eq!(std::fs::metadata(&f).unwrap().nlink(), 2);
+            assert!(names(&dir.join("safe")).is_empty());
+            let _ = std::fs::remove_dir_all(&dir);
+        }
+
+        /// `/dev/full`: every write to it finds the disk full.
+        #[cfg(target_os = "linux")]
+        #[test]
+        fn knows_a_full_disk() {
+            let mut f = OpenOptions::new().write(true).open("/dev/full").unwrap();
+            assert!(is_full(&f.write_all(b"x").unwrap_err()));
+        }
+
+        #[test]
+        fn finds_an_unfinished_write() {
+            let dir = folder("unfinished");
+            let safe = dir.join("safe");
+            let f = dir.join("a.txt");
+            let copy = keep_copy(&safe, &f, b"new\ncontent\n", true).unwrap();
+            std::fs::write(&f, "new\nco").unwrap();
+            let cut = safe.join("1-1.save");
+            std::fs::write(&cut, &std::fs::read(&copy).unwrap()[..40]).unwrap();
+            assert!(unfinished(&safe).is_empty(), "it may still be going on");
+            let old = std::time::SystemTime::now() - Duration::from_secs(100);
+            for c in [&copy, &cut] {
+                let c = File::options().write(true).open(c).unwrap();
+                c.set_modified(old).unwrap();
+            }
+            let found = unfinished(&safe);
+            assert_eq!(found.len(), 1);
+            assert_eq!(found[0].path, f);
+            assert_eq!(found[0].bytes, b"new\ncontent\n");
+            assert!(!cut.exists(), "cut short before the file was touched");
+            // the file got its content after all
+            std::fs::write(&f, "new\ncontent\n").unwrap();
+            assert!(unfinished(&safe).is_empty());
+            assert!(!copy.exists());
+            let _ = std::fs::remove_dir_all(&dir);
+        }
+
+        #[test]
+        fn removes_only_old_leftovers_of_the_file() {
+            let dir = folder("leftovers");
+            let f = dir.join("a.txt");
+            let old = std::time::SystemTime::now() - Duration::from_secs(100);
+            for n in [
+                "a.txt",
+                ".a.txt.12-0.nex-tmp",
+                ".a.txt.mine.nex-tmp",
+                ".b.txt.12-0.nex-tmp",
+            ] {
+                std::fs::write(dir.join(n), "x").unwrap();
+                let h = File::options().write(true).open(dir.join(n)).unwrap();
+                h.set_modified(old).unwrap();
+            }
+            std::fs::write(dir.join(".a.txt.13-0.nex-tmp"), "x").unwrap();
+            clean_up(&f);
+            assert_eq!(
+                names(&dir),
+                [
+                    ".a.txt.13-0.nex-tmp",
+                    ".a.txt.mine.nex-tmp",
+                    ".b.txt.12-0.nex-tmp",
+                    "a.txt"
+                ]
+            );
+            let _ = std::fs::remove_dir_all(&dir);
+        }
+    }
+}

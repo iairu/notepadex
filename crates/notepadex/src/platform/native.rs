@@ -329,6 +329,12 @@ pub struct SessionHost {
 }
 
 impl SessionHost {
+    /// Lets go of the session, for the window that takes its place.
+    pub fn release(&mut self) {
+        self.claim = None;
+        self.listener = None;
+    }
+
     pub fn save(&self, session: &nex_session::Session) -> bool {
         match (&self.store, &self.claim) {
             (Some(store), Some(claim)) if claim.id == session.id => store.save(session).is_ok(),
@@ -363,9 +369,29 @@ pub fn startup(app: &mut App, ctx: &egui::Context, launch: &Launch) {
         };
         match wanted.and_then(|s| store.claim(&s.id).map(|c| (s, c))) {
             Some((session, claim)) => {
-                crate::session::apply(app, &session);
-                app.session.id = session.id.clone();
-                app.session.desktop.claim = Some(claim);
+                let restored = crate::crash::part("restoring the session", || {
+                    crate::session::apply(app, &session);
+                });
+                if restored.is_some() {
+                    app.session.id = session.id.clone();
+                    app.session.desktop.claim = Some(claim);
+                } else {
+                    // what came back goes on as another session: the stored
+                    // one keeps the text of the rest
+                    let id = crate::session::new_id();
+                    app.session.desktop.claim = store.claim(&id);
+                    app.session.id = id;
+                    let file = store.dir().join(format!("{}.json", session.id));
+                    let kept = file.with_extension("json.damaged");
+                    let _ = std::fs::rename(&file, &kept);
+                    app.dialogs.message(
+                        "Session",
+                        format!(
+                            "The last session could not be opened completely. It was kept as \"{}\".",
+                            kept.display()
+                        ),
+                    );
+                }
             }
             None => {
                 let id = crate::session::new_id();

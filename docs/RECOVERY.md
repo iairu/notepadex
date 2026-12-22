@@ -1,0 +1,55 @@
+# Crashes, power cuts and full disks
+
+What NotepadEX does so that no text is lost, and what it can't do.
+
+## Saving a file
+
+The new content is written to a file next to yours, flushed to the disk, and then takes its
+place in one step. If the program is killed, the power goes or the disk is full, your file has
+its old content or the new one, never a part of it. Permissions, owner, attributes and links
+stay as they were.
+
+Files with hard links, files of another user, files another program holds open and files on
+Windows network drives can't be replaced that way. They are written in place, and their new
+content is kept in `saves` in the settings folder until the write is done. If the write is cut
+short, the next start opens that content as an unsaved document.
+
+## Unsaved text
+
+The session holds the text of unsaved documents. It is stored one second after you stop typing,
+and at least as often as Preferences > Backup says while you type. If storing takes long (very
+large unsaved documents), only the interval from Preferences applies.
+
+- If the session can't be stored, for example because the disk is full, the status bar says so
+  and NotepadEX tries again every few seconds.
+- If another program changed a file while its unsaved text was only in the session, NotepadEX
+  asks about it after the restart.
+- Unsaved changes to password-protected documents and to files too large to load are never put
+  in the session. Save those yourself.
+- With the session snapshot turned off in Preferences > Backup, unsaved text isn't kept between
+  runs.
+
+## When a part of NotepadEX fails
+
+An error in a panel, a dialog, a command or the editor of one tab stops only that part. After
+three errors in a row a panel shows a **Try Again** button. If the whole window keeps failing,
+NotepadEX stores the session and starts again. Unsaved text the session doesn't keep goes to the
+`recovered` folder in the settings folder.
+
+A Notepad++ plugin that crashes in its own code still ends NotepadEX, because it runs inside the
+same program. The report then names the plugin's DLL (Windows).
+
+## Crash reports
+
+Every failure leaves a report in `crashes` in the settings folder: the version, the system, what
+failed, the last command numbers and the call stack. Quoted text is taken out of error messages,
+so a report has no text of your documents. The last 20 are kept.
+
+**? > Crash Reports...** lists them. **Report on GitHub...** opens a new issue in the browser with
+the version and system filled in, and the folder with the report, which you can attach.
+NotepadEX never sends a report itself.
+
+## For developers
+
+`NOTEPADEX_PANIC=terminal,command` makes those parts fail each time they run. `editor*` matches
+every part whose name begins with `editor`, and `window@30` fails 30 seconds after the launch.

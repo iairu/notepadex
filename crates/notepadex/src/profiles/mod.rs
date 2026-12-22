@@ -745,7 +745,7 @@ impl Local {
             if let Some(dir) = path.parent() {
                 let _ = std::fs::create_dir_all(dir);
             }
-            let _ = std::fs::write(path, self.to_text());
+            let _ = nex_core::safe_write::write(path, self.to_text());
         }
         #[cfg(target_arch = "wasm32")]
         let _ = write_raw(LOCAL, &self.to_text());

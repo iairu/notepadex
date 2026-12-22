@@ -185,11 +185,22 @@ pub fn date_time(long: bool) -> String {
 }
 
 impl App {
-    /// Runs a command. A read-only document stays as it was: a command that
-    /// would change it is undone and reported.
+    /// Runs a command. One that panics is cut short, and the program goes
+    /// on ([`crate::crash`]).
     pub fn run_command(&mut self, ctx: &egui::Context, id: i32) {
+        crate::crash::command(id);
+        crate::crash::part("command", || self.run_command_unguarded(ctx, id));
+    }
+
+    /// A read-only document stays as it was: a command that would change it
+    /// is undone and reported.
+    fn run_command_unguarded(&mut self, ctx: &egui::Context, id: i32) {
         #[cfg(test)]
         crate::uitest::ran(id);
+        if id == crate::crash::CMD_REPORTS {
+            crate::crash::open_window(self);
+            return;
+        }
         // Find, Go To, Undo... in a file too large to load, and the
         // commands that need its whole text
         let id = crate::huge_view::translate(self, id).unwrap_or(id);
