@@ -219,12 +219,40 @@ pub fn saved(app: &mut App, index: usize) {
         return;
     };
     // password-protected files have no readable versions to keep
-    if app.tabs[index].doc.is_encrypted() {
+    if app.tabs[index].doc.is_encrypted() || app.tabs[index].doc.is_outside() {
         return;
     }
     // what is on disk, in its encoding
     if let Ok(bytes) = std::fs::read(&path) {
         let _ = record(&root(), &path, &bytes, now_ms(), "save");
+    }
+}
+
+/// Keeps a file about to be replaced by something other than a save, as it
+/// is on disk.
+pub fn keep(path: &Path, source: &str) {
+    if let Ok(bytes) = std::fs::read(path) {
+        let _ = record(&root(), path, &bytes, now_ms(), source);
+    }
+}
+
+/// Another part of the program is about to change `path`, a file that is
+/// not open: keeps what is in it.
+#[cfg(not(target_arch = "wasm32"))]
+pub fn before_change(app: &App, path: &Path) {
+    if app.local_history.disabled {
+        return;
+    }
+    if let Ok(bytes) = std::fs::read(path) {
+        let _ = record(&root(), path, &bytes, now_ms(), "task");
+    }
+}
+
+/// A file that is not open is about to be changed on disk: keep what it
+/// is now.
+pub fn keep_before_change(path: &Path) {
+    if let Ok(bytes) = std::fs::read(path) {
+        let _ = record(&root(), path, &bytes, now_ms(), "restore");
     }
 }
 

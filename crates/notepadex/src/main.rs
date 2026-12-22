@@ -22,13 +22,22 @@ mod canvas;
 mod chrome;
 mod clipper;
 mod cloud;
+// File > Collaborate: sessions between desktop apps.
 mod cmdline;
+#[cfg(not(target_arch = "wasm32"))]
+mod collab;
+#[cfg(target_arch = "wasm32")]
+#[path = "collab_web.rs"]
+mod collab;
 mod commands;
 mod compare;
 mod config;
 mod context_menu;
 mod csv_view;
+mod data_view;
+mod database;
 mod debugger;
+mod devcontainer;
 mod dialog;
 mod dialog_ops;
 mod dialogs;
@@ -42,7 +51,7 @@ mod encryption;
 mod explorer;
 #[cfg(not(target_arch = "wasm32"))]
 mod ext_host;
-#[cfg(not(target_arch = "wasm32"))]
+#[cfg_attr(target_arch = "wasm32", path = "ext_labels_web.rs")]
 mod ext_labels;
 mod ext_tools;
 mod extensions;
@@ -57,24 +66,32 @@ mod fold;
 mod fold_lang;
 mod fold_margin;
 mod fold_scan;
+mod folder_compare;
 mod folder_ops;
 mod folder_watch;
 mod formatters;
+mod front_matter;
 mod function_list;
 mod git;
 mod hash;
 mod helix;
 mod hex_view;
+mod hierarchy;
+mod http_client;
+mod http_net;
+mod http_panel;
+mod huge_view;
 mod image_view;
 mod integrations;
+mod kanban;
 mod keymap;
 mod lang_prefs;
 mod links;
 mod live_images;
 mod live_markdown;
 mod local_history;
+mod log_viewer;
 mod lsp;
-#[cfg(not(target_arch = "wasm32"))]
 mod lsp_features;
 mod lsp_ui;
 mod macros;
@@ -84,6 +101,7 @@ mod md_images;
 mod md_math;
 mod md_mermaid;
 mod md_table;
+mod merge;
 mod minimap;
 mod multibuffer;
 mod multiwindow;
@@ -91,6 +109,8 @@ mod native_lang;
 mod navigation;
 mod netpath;
 mod note_meta;
+mod note_props;
+mod note_query;
 mod notes;
 mod notes_graph;
 mod npp;
@@ -114,6 +134,7 @@ mod remote;
 mod repl;
 mod resources;
 mod script_fonts;
+mod scripts;
 mod scroll_menu;
 mod search_ops;
 mod session;
@@ -127,14 +148,17 @@ mod shortcuts;
 mod spell;
 mod startup;
 mod sticky;
+mod structural;
 mod styler;
 mod switcher;
 mod syntax;
 mod tables;
 mod tasks;
 mod terminal;
+mod test_explorer;
 mod textops;
 mod theme;
+mod todo;
 mod tool_panels;
 mod tray;
 mod typing;
@@ -227,7 +251,7 @@ fn main() -> eframe::Result {
         ..Default::default()
     };
     startup::mark("window icon");
-    eframe::run_native(
+    let result = eframe::run_native(
         "NotepadEX",
         options,
         Box::new(move |cc| {
@@ -245,7 +269,13 @@ fn main() -> eframe::Result {
             npp::register(&mut app);
             Ok(app)
         }),
-    )
+    );
+    // `--wait --merge`: git asks whether the merge was completed
+    let code = merge::exit_code();
+    if result.is_ok() && code != 0 {
+        std::process::exit(code);
+    }
+    result
 }
 
 /// The web app: runs in the canvas with the id `notepadex` of the page that

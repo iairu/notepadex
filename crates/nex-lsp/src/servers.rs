@@ -165,15 +165,19 @@ const ESLINT_SETTINGS: &str = r#"{
 }"#;
 
 /// zedex's TypeScript settings (`languages/src/vtsls.rs`), but for code
-/// lenses, which vtsls computes for every function when on.
+/// lenses, which vtsls computes for every function when on, and with the
+/// imports of a renamed file updated without asking
+/// (`update_imports_on_rename` in lsp.json decides).
 const VTSLS_SETTINGS: &str = r#"{
   "typescript": {"suggest": {"completeFunctionCalls": true},
+    "updateImportsOnFileMove": {"enabled": "always"},
     "inlayHints": {"parameterNames": {"enabled": "all", "suppressWhenArgumentMatchesName": false},
       "parameterTypes": {"enabled": true}, "variableTypes": {"enabled": true, "suppressWhenTypeMatchesName": false},
       "propertyDeclarationTypes": {"enabled": true}, "functionLikeReturnTypes": {"enabled": true},
       "enumMemberValues": {"enabled": true}},
     "tsserver": {"maxTsServerMemory": 8192}},
   "javascript": {"suggest": {"completeFunctionCalls": true},
+    "updateImportsOnFileMove": {"enabled": "always"},
     "inlayHints": {"parameterNames": {"enabled": "all", "suppressWhenArgumentMatchesName": false},
       "parameterTypes": {"enabled": true}, "variableTypes": {"enabled": true, "suppressWhenTypeMatchesName": false},
       "propertyDeclarationTypes": {"enabled": true}, "functionLikeReturnTypes": {"enabled": true},
@@ -564,11 +568,49 @@ pub static SERVERS: &[ServerSpec] = &[
         "Install ElixirLS (https://github.com/elixir-lsp/elixir-ls)."),
 ];
 
+/// The servers that the web app runs, and the script of each: a web worker,
+/// `lsp/<script>.js` beside the app, built from `web/src/<script>.mjs`.
+pub static WEB_WORKERS: &[(&str, &str)] = &[
+    ("vscode-json-language-server", "json"),
+    ("vscode-css-language-server", "css"),
+    ("vscode-html-language-server", "html"),
+    ("nex-toml", "toml"),
+    ("yaml-language-server", "yaml"),
+];
+
+/// The script of server `id` in the web app, if it runs there.
+pub fn web_worker(id: &str) -> Option<&'static str> {
+    WEB_WORKERS.iter().find(|w| w.0 == id).map(|w| w.1)
+}
+
+const TOML_SETTINGS: &str = r#"{"toml": {"schemas": [
+  {"fileMatch": ["Cargo.toml"], "url": "https://www.schemastore.org/cargo.json"},
+  {"fileMatch": ["pyproject.toml"], "url": "https://www.schemastore.org/pyproject.json"},
+  {"fileMatch": ["rustfmt.toml", ".rustfmt.toml"], "url": "https://www.schemastore.org/rustfmt.json"},
+  {"fileMatch": ["ruff.toml", ".ruff.toml"], "url": "https://www.schemastore.org/ruff.json"},
+  {"fileMatch": ["netlify.toml"], "url": "https://www.schemastore.org/netlify.json"}
+]}}"#;
+
+/// Servers that only the web app has: NotepadEX's own for TOML, as Taplo
+/// is too large to download into a page.
+#[rustfmt::skip]
+static WEB_ONLY: &[ServerSpec] = &[
+    server!("nex-toml", "", [], ["toml"], GIT, Manual, "Part of the web app.",
+        { settings: Some(TOML_SETTINGS) }),
+];
+
+fn known() -> impl Iterator<Item = &'static ServerSpec> {
+    let web: &[ServerSpec] = if cfg!(target_arch = "wasm32") {
+        WEB_ONLY
+    } else {
+        &[]
+    };
+    SERVERS.iter().chain(web)
+}
+
 /// The servers `language` (a `nex_core::lang` name) can use, best first.
 pub fn for_language(language: &str) -> impl Iterator<Item = &'static ServerSpec> + '_ {
-    SERVERS
-        .iter()
-        .filter(move |s| s.languages.contains(&language))
+    known().filter(move |s| s.languages.contains(&language))
 }
 
 /// The language whose servers a file uses: Notepad++ opens Vue components
@@ -590,7 +632,7 @@ pub fn current_id(id: &str) -> &str {
 
 pub fn by_id(id: &str) -> Option<&'static ServerSpec> {
     let id = current_id(id);
-    SERVERS.iter().find(|s| s.id == id)
+    known().find(|s| s.id == id)
 }
 
 /// The `languageId` of a document: the language's own, refined by the
@@ -634,6 +676,17 @@ fn comments_allowed(path: Option<&std::path::Path>) -> bool {
 mod tests {
     use super::*;
     use nex_core::lang::LANGUAGES;
+
+    #[test]
+    fn web_workers_are_known_servers() {
+        for (id, script) in WEB_WORKERS {
+            assert!(SERVERS.iter().chain(WEB_ONLY).any(|s| s.id == *id), "{id}");
+            let source = format!("{}/web/src/{script}.mjs", env!("CARGO_MANIFEST_DIR"));
+            assert!(std::path::Path::new(&source).is_file(), "{source}");
+        }
+        let settings: serde_json::Value = serde_json::from_str(TOML_SETTINGS).unwrap();
+        assert!(settings["toml"]["schemas"].is_array());
+    }
 
     #[test]
     fn every_server_names_real_languages() {
@@ -721,6 +774,7 @@ mod tests {
             "postscript",
             "sas",
             "nsis",
+            "http",
         ];
         for l in LANGUAGES {
             let has = for_language(l.name).next().is_some();

@@ -2,21 +2,16 @@
 //! language and server state, diagnostics, hover, completion and go to
 //! definition.
 //!
-//! The servers themselves run in `nex-lsp` (desktop only: the web app
-//! cannot start programs). Every frame [`frame`] sends the documents that
+//! The servers themselves run in `nex-lsp`: programs on the desktop, web
+//! workers in the web app. Every frame [`frame`] sends the documents that
 //! changed, turns the server's answers into what the editor draws
 //! (`crate::lsp_ui::LspView`) and acts on what the editor asked for.
 
-// The web app has no servers: only the Language menu part runs there.
-#![cfg_attr(target_arch = "wasm32", allow(dead_code))]
-
 use crate::app::App;
-#[cfg(not(target_arch = "wasm32"))]
 use crate::lsp_ui::{CompletionEntry, CompletionList, Squiggle};
 use crate::scroll_menu::UiExt as _;
 use nex_core::{lang, Document, Language};
 use std::collections::HashMap;
-#[cfg(not(target_arch = "wasm32"))]
 use std::path::PathBuf;
 
 /// Command palette entries (outside the Notepad++ command range).
@@ -49,7 +44,12 @@ pub const CMD_LSP_TOGGLE_INLAY: i32 = 900_124;
 pub const CMD_LSP_TOGGLE_SEMANTIC: i32 = 900_125;
 pub const CMD_LSP_TOGGLE_LENS: i32 = 900_126;
 pub const CMD_LSP_TOGGLE_FORMAT_ON_SAVE: i32 = 900_127;
-pub const CMD_LSP_LAST: i32 = 900_127;
+pub const CMD_LSP_COLOR: i32 = 900_128;
+pub const CMD_LSP_TOGGLE_LINKED: i32 = 900_129;
+pub const CMD_LSP_TOGGLE_COLORS: i32 = 900_130;
+/// Shows or hides the Hierarchy panel.
+pub const CMD_LSP_HIERARCHY: i32 = 900_131;
+pub const CMD_LSP_LAST: i32 = 900_131;
 
 /// The Plugins > Language Server menu, in order; `0` is a separator. The
 /// command palette lists the same entries as "Language Server: ...".
@@ -66,6 +66,7 @@ pub const MENU: &[(&str, i32)] = &[
     ("Show Calls From", CMD_LSP_OUTGOING_CALLS),
     ("Show Supertypes", CMD_LSP_SUPERTYPES),
     ("Show Subtypes", CMD_LSP_SUBTYPES),
+    ("Hierarchy Panel", CMD_LSP_HIERARCHY),
     ("-", 0),
     ("Rename Symbol...", CMD_LSP_RENAME),
     ("Code Actions...", CMD_LSP_CODE_ACTIONS),
@@ -76,21 +77,31 @@ pub const MENU: &[(&str, i32)] = &[
     ("Expand Selection", CMD_LSP_EXPAND_SELECTION),
     ("Shrink Selection", CMD_LSP_SHRINK_SELECTION),
     ("Open Link at Caret", CMD_LSP_OPEN_LINK),
+    ("Edit Color at Caret...", CMD_LSP_COLOR),
     ("-", 0),
     ("Show Problems", CMD_LSP_PROBLEMS),
     ("Inlay Hints", CMD_LSP_TOGGLE_INLAY),
     ("Semantic Highlighting", CMD_LSP_TOGGLE_SEMANTIC),
     ("Code Lenses", CMD_LSP_TOGGLE_LENS),
     ("Format on Save", CMD_LSP_TOGGLE_FORMAT_ON_SAVE),
+    ("Linked Editing", CMD_LSP_TOGGLE_LINKED),
+    ("Document Colors", CMD_LSP_TOGGLE_COLORS),
     ("-", 0),
     ("Install for This Language", CMD_LSP_INSTALL),
     ("Restart", CMD_LSP_RESTART),
     ("Settings (lsp.json)", CMD_LSP_CONFIG),
 ];
 
+/// Whether the menu and the palette list a command: the servers of the web
+/// app are part of it, so it installs none.
+fn listed(id: i32) -> bool {
+    !crate::platform::IS_WEB || id != CMD_LSP_INSTALL
+}
+
 /// The palette's "Language Server: ..." entries.
 pub fn palette_entries() -> impl Iterator<Item = (String, i32)> {
-    MENU.iter().filter(|(_, id)| *id != 0).map(|(t, id)| {
+    let commands = MENU.iter().filter(|(_, id)| *id != 0 && listed(*id));
+    commands.map(|(t, id)| {
         (
             format!("Language Server: {}", t.trim_end_matches("...")),
             *id,
@@ -101,7 +112,7 @@ pub fn palette_entries() -> impl Iterator<Item = (String, i32)> {
 /// Plugins > Language Server, after the plugins Notepad++ ships with.
 pub fn plugin_menu(ui: &mut egui::Ui, clicked: &mut Option<i32>) {
     ui.scroll_menu_button("Language Server", |ui| {
-        for (title, id) in MENU {
+        for (title, id) in MENU.iter().filter(|(_, id)| listed(*id)) {
             if *id == 0 {
                 ui.separator();
             } else if ui.button(*title).clicked() {
@@ -112,33 +123,47 @@ pub fn plugin_menu(ui: &mut egui::Ui, clicked: &mut Option<i32>) {
 }
 
 /// Documents above this size are not sent to servers.
-#[cfg(not(target_arch = "wasm32"))]
 const MAX_BYTES: usize = 8 << 20;
 
 #[derive(Default)]
 pub struct Lsp {
     /// Languages chosen in the Language menu, by tab id.
     pub chosen: HashMap<u64, &'static Language>,
-    #[cfg(not(target_arch = "wasm32"))]
     pub(crate) native: Option<Native>,
+    /// The Hierarchy panel.
+    pub(crate) hierarchy: crate::hierarchy::Tree,
+}
+
+/// Looks for the servers of the files of containers again, where none
+/// runs: the container came up, or its commands installed some.
+#[cfg(not(target_arch = "wasm32"))]
+pub fn container_changed(app: &mut App, ctx: &egui::Context) {
+    let tabs: Vec<u64> = app
+        .tabs
+        .iter()
+        .filter(|t| {
+            t.doc
+                .path
+                .as_deref()
+                .and_then(nex_core::ssh::locate)
+                .is_some_and(|(s, _)| s.is_container())
+        })
+        .map(|t| t.id)
+        .filter(|t| !server_running(app, *t))
+        .collect();
+    for doc in tabs {
+        native(app, ctx).manager.send(Command::Restart { doc });
+    }
 }
 
 /// Whether a language server serves tab `tab`.
 pub fn server_running(app: &App, tab: u64) -> bool {
-    #[cfg(not(target_arch = "wasm32"))]
-    {
-        app.lsp.native.as_ref().is_some_and(|n| {
-            matches!(
-                n.states.get(&tab),
-                Some(nex_lsp::ServerState::Running { .. })
-            )
-        })
-    }
-    #[cfg(target_arch = "wasm32")]
-    {
-        let _ = (app, tab);
-        false
-    }
+    app.lsp.native.as_ref().is_some_and(|n| {
+        matches!(
+            n.states.get(&tab),
+            Some(nex_lsp::ServerState::Running { .. })
+        )
+    })
 }
 
 pub fn is_word_char(c: char) -> bool {
@@ -210,6 +235,7 @@ pub fn extension_language(name: &str) -> &'static Language {
 
 /// The `nex_core::lang` name for a language named by an extension: a
 /// Notepad++ language when one has that name, else `ext:<name>`.
+#[cfg(not(target_arch = "wasm32"))]
 pub fn language_name_for_extension(name: &str) -> String {
     lang::LANGUAGES
         .iter()
@@ -222,7 +248,6 @@ pub fn language_name_for_extension(name: &str) -> String {
 pub fn status_text(app: &App) -> String {
     let index = app.active.min(app.tabs.len() - 1);
     let language = language_of(app, index);
-    #[cfg(not(target_arch = "wasm32"))]
     if let Some(n) = &app.lsp.native {
         if let Some(state) = n.states.get(&app.tabs[index].id) {
             if let Some(s) = describe(state, &n.progress) {
@@ -251,21 +276,13 @@ pub fn menu_checked(app: &App, id: i32) -> bool {
 
 /// Commands this module handles; false for any other.
 pub fn run_command(app: &mut App, ctx: &egui::Context, id: i32) -> bool {
-    let _ = ctx;
     let name = crate::resources::npp().command_names.get(&id).cloned();
     if let Some(language) = name.as_deref().and_then(lang::by_menu_id) {
         let tab = app.tab().id;
         app.lsp.chosen.insert(tab, language);
         return true;
     }
-    #[cfg(not(target_arch = "wasm32"))]
-    {
-        native_command(app, ctx, id, name.as_deref())
-    }
-    #[cfg(target_arch = "wasm32")]
-    {
-        false
-    }
+    native_command(app, ctx, id, name.as_deref())
 }
 
 /// Called once a frame, after the editor ran.
@@ -273,20 +290,7 @@ pub fn frame(app: &mut App, ctx: &egui::Context) {
     // a closed tab forgets its language
     let ids: Vec<u64> = app.tabs.iter().map(|t| t.id).collect();
     app.lsp.chosen.retain(|id, _| ids.contains(id));
-    #[cfg(not(target_arch = "wasm32"))]
     native_frame(app, ctx);
-    #[cfg(target_arch = "wasm32")]
-    {
-        let _ = ctx;
-        // no servers on the web: the editor's requests go nowhere
-        for t in &mut app.tabs {
-            let l = &mut t.view.lsp;
-            l.hover_at = None;
-            l.typed = None;
-            l.accept = None;
-            l.definition_at = None;
-        }
-    }
 }
 
 /// Fuzzy filter of completion candidates by what was typed: every typed
@@ -315,12 +319,10 @@ pub fn filter_completions<'a>(
     hits.into_iter().map(|(_, _, i)| i).collect()
 }
 
-// ---- desktop: the servers ---------------------------------------------
+// ---- the servers ------------------------------------------------------
 
-#[cfg(not(target_arch = "wasm32"))]
 use nex_lsp::{Command, CompletionItem, Config, Event, LspManager, Position, ServerState};
 
-#[cfg(not(target_arch = "wasm32"))]
 struct Synced {
     path: PathBuf,
     language: &'static Language,
@@ -329,7 +331,6 @@ struct Synced {
     dirty: bool,
 }
 
-#[cfg(not(target_arch = "wasm32"))]
 struct Completion {
     tab: u64,
     request: u64,
@@ -341,9 +342,15 @@ struct Completion {
     labels: Option<crate::ext_labels::LabelSlot>,
     /// Their labels, by item, once made.
     styled: Vec<Option<crate::lsp_ui::StyledLabel>>,
+    /// The servers answered.
+    arrived: bool,
+    /// The servers know more: typing on asks again.
+    incomplete: bool,
+    /// Items whose documentation and imports were asked for, and whether
+    /// they came.
+    resolved: HashMap<usize, bool>,
 }
 
-#[cfg(not(target_arch = "wasm32"))]
 pub(crate) struct Native {
     pub(crate) manager: LspManager,
     /// Everything beyond completion, hover and definition.
@@ -362,7 +369,6 @@ pub(crate) struct Native {
     definition: Option<(u64, u64)>,
 }
 
-#[cfg(not(target_arch = "wasm32"))]
 fn describe(state: &ServerState, progress: &HashMap<String, String>) -> Option<String> {
     Some(match state {
         ServerState::NoServer => return None,
@@ -467,6 +473,51 @@ fn merge_extension_servers(config: &mut Config, servers: &ExtensionServers) {
     }
 }
 
+/// The web app has neither extensions with servers nor Python environments.
+#[cfg(target_arch = "wasm32")]
+type ExtensionServers = Vec<String>;
+
+#[cfg(target_arch = "wasm32")]
+fn extension_servers(_app: &App) -> ExtensionServers {
+    Vec::new()
+}
+
+#[cfg(target_arch = "wasm32")]
+fn merge_extension_servers(_config: &mut Config, _servers: &ExtensionServers) {}
+
+#[cfg(not(target_arch = "wasm32"))]
+fn python_envs(app: &App) -> Vec<(PathBuf, nex_lsp::python::PythonEnv)> {
+    app.python_env.applied.clone()
+}
+
+#[cfg(target_arch = "wasm32")]
+fn python_envs(_app: &App) -> Vec<(PathBuf, nex_lsp::python::PythonEnv)> {
+    Vec::new()
+}
+
+/// `lsp.json`: a file of the settings folder; in the web app a document
+/// kept in the browser's storage.
+fn config_path() -> Option<PathBuf> {
+    #[cfg(not(target_arch = "wasm32"))]
+    {
+        config_dir().map(|d| d.join("lsp.json"))
+    }
+    #[cfg(target_arch = "wasm32")]
+    {
+        Some(crate::notes::notes_root().join("lsp.json"))
+    }
+}
+
+#[cfg(target_arch = "wasm32")]
+fn load_config(path: Option<&PathBuf>) -> (Config, Option<String>) {
+    let text = path.and_then(|p| crate::notes::read_text(p));
+    match text.map(|t| Config::parse(&t)) {
+        Some(Ok(c)) => (c, None),
+        Some(Err(e)) => (Config::default(), Some(format!("lsp.json: {e}"))),
+        None => (Config::default(), None),
+    }
+}
+
 #[cfg(not(target_arch = "wasm32"))]
 fn load_config(path: Option<&PathBuf>) -> (Config, Option<String>) {
     let (mut config, error) = match path.map(|p| Config::load(p)) {
@@ -478,7 +529,6 @@ fn load_config(path: Option<&PathBuf>) -> (Config, Option<String>) {
     (config, error)
 }
 
-#[cfg(not(target_arch = "wasm32"))]
 pub(crate) fn to_lsp(doc: &Document, pos: usize) -> Position {
     let (line, character) = doc.pos_to_utf16(pos.min(doc.len_chars()));
     Position {
@@ -487,17 +537,15 @@ pub(crate) fn to_lsp(doc: &Document, pos: usize) -> Position {
     }
 }
 
-#[cfg(not(target_arch = "wasm32"))]
 pub(crate) fn from_lsp(doc: &Document, p: Position) -> usize {
     doc.utf16_to_pos(p.line as usize, p.character as usize)
 }
 
-#[cfg(not(target_arch = "wasm32"))]
 pub(crate) fn native<'a>(app: &'a mut App, ctx: &egui::Context) -> &'a mut Native {
     let servers = extension_servers(app);
-    let python = app.python_env.applied.clone();
+    let python = python_envs(app);
     app.lsp.native.get_or_insert_with(|| {
-        let config_path = config_dir().map(|d| d.join("lsp.json"));
+        let config_path = config_path();
         let (mut config, _) = load_config(config_path.as_ref());
         merge_extension_servers(&mut config, &servers);
         config.python = python.clone();
@@ -520,7 +568,6 @@ pub(crate) fn native<'a>(app: &'a mut App, ctx: &egui::Context) -> &'a mut Nativ
     })
 }
 
-#[cfg(not(target_arch = "wasm32"))]
 fn native_command(app: &mut App, ctx: &egui::Context, id: i32, name: Option<&str>) -> bool {
     let tab = app.tab().id;
     match id {
@@ -538,13 +585,7 @@ fn native_command(app: &mut App, ctx: &egui::Context, id: i32, name: Option<&str
             let Some(path) = native(app, ctx).config_path.clone() else {
                 return true;
             };
-            if !path.exists() {
-                if let Some(dir) = path.parent() {
-                    let _ = std::fs::create_dir_all(dir);
-                }
-                let _ = std::fs::write(&path, CONFIG_TEMPLATE);
-            }
-            app.open_path(&path);
+            crate::notes::open_or_make(app, &path, CONFIG_TEMPLATE);
         }
         _ if crate::lsp_features::command(app, ctx, id) => {}
         _ if name == Some("IDM_EDIT_AUTOCOMPLETE") => {
@@ -556,14 +597,13 @@ fn native_command(app: &mut App, ctx: &egui::Context, id: i32, name: Option<&str
                 return false;
             }
             let caret = app.doc().sel.caret;
-            request_completion(app, ctx, caret);
+            request_completion(app, ctx, caret, None);
         }
         _ => return false,
     }
     true
 }
 
-#[cfg(not(target_arch = "wasm32"))]
 const CONFIG_TEMPLATE: &str = r#"{
   "// enabled": "false turns all language servers off",
   "servers": {
@@ -576,8 +616,7 @@ const CONFIG_TEMPLATE: &str = r#"{
 }
 "#;
 
-#[cfg(not(target_arch = "wasm32"))]
-fn request_completion(app: &mut App, ctx: &egui::Context, caret: usize) {
+fn request_completion(app: &mut App, ctx: &egui::Context, caret: usize, trigger: Option<char>) {
     let tab = app.tab().id;
     let doc = &app.tab().doc;
     let pos = to_lsp(doc, caret);
@@ -588,19 +627,31 @@ fn request_completion(app: &mut App, ctx: &egui::Context, caret: usize) {
         doc: tab,
         request,
         pos,
+        trigger,
     });
+    // the list for a word stays up while a longer one is on its way
+    let old = n
+        .completion
+        .take()
+        .filter(|c| c.tab == tab && c.word_start == start);
+    let (items, styled, resolved) = match old {
+        Some(c) => (c.items, c.styled, c.resolved),
+        None => Default::default(),
+    };
     n.completion = Some(Completion {
         tab,
         request,
         word_start: start,
-        items: Vec::new(),
+        items,
         shown: Vec::new(),
         labels: None,
-        styled: Vec::new(),
+        styled,
+        arrived: false,
+        incomplete: false,
+        resolved,
     });
 }
 
-#[cfg(not(target_arch = "wasm32"))]
 fn native_frame(app: &mut App, ctx: &egui::Context) {
     // documents only start servers once there is one worth starting
     let wanted = app
@@ -613,7 +664,7 @@ fn native_frame(app: &mut App, ctx: &egui::Context) {
     }
     // extensions enabled or disabled since: servers start over
     let servers = extension_servers(app);
-    let python = app.python_env.applied.clone();
+    let python = python_envs(app);
     let n = native(app, ctx);
     if n.extension_servers != servers {
         let (mut config, _) = load_config(n.config_path.as_ref());
@@ -629,21 +680,20 @@ fn native_frame(app: &mut App, ctx: &egui::Context) {
     }
     editor_requests(app, ctx);
     completion_labels(app);
-    refresh_completion(app);
+    refresh_completion(app, ctx);
     crate::lsp_features::frame(app, ctx);
 }
 
-#[cfg(not(target_arch = "wasm32"))]
 type TabInfo = (u64, Option<PathBuf>, &'static Language, u64, usize, bool);
 
-#[cfg(not(target_arch = "wasm32"))]
 fn sync_documents(app: &mut App, ctx: &egui::Context) {
     let tabs: Vec<TabInfo> = (0..app.tabs.len())
         .map(|i| {
             let t = &app.tabs[i];
             (
                 t.id,
-                t.doc.path.clone(),
+                // not a huge file: its text is not in memory
+                t.doc.path.clone().filter(|_| !t.doc.is_outside()),
                 language_of(app, i),
                 t.doc.revision(),
                 t.doc.len_chars(),
@@ -652,7 +702,7 @@ fn sync_documents(app: &mut App, ctx: &egui::Context) {
         })
         .collect();
     let mut reload_config = false;
-    let python = app.python_env.applied.clone();
+    let python = python_envs(app);
     native(app, ctx);
     let n = app.lsp.native.as_mut().expect("started");
     // closed tabs
@@ -734,7 +784,7 @@ fn sync_documents(app: &mut App, ctx: &egui::Context) {
 /// (`crate::python_env`); nothing when none runs yet.
 #[cfg(not(target_arch = "wasm32"))]
 pub(crate) fn reload_config(app: &mut App, ctx: &egui::Context) {
-    let python = app.python_env.applied.clone();
+    let python = python_envs(app);
     let Some(n) = app.lsp.native.as_mut() else {
         return;
     };
@@ -748,7 +798,6 @@ pub(crate) fn reload_config(app: &mut App, ctx: &egui::Context) {
     }
 }
 
-#[cfg(not(target_arch = "wasm32"))]
 fn apply_event(app: &mut App, ctx: &egui::Context, e: Event) {
     let find = |app: &App, id: u64| app.tabs.iter().position(|t| t.id == id);
     match e {
@@ -761,10 +810,9 @@ fn apply_event(app: &mut App, ctx: &egui::Context, e: Event) {
                     start: from_lsp(&tab.doc, d.range.start),
                     end: from_lsp(&tab.doc, d.range.end),
                     severity: d.severity as u8,
-                    message: match d.source {
-                        Some(s) => format!("{s}: {}", d.message),
-                        None => d.message,
-                    },
+                    message: crate::lsp_features::diagnostic_tip(&d),
+                    unnecessary: d.unnecessary,
+                    deprecated: d.deprecated,
                 })
                 .collect();
         }
@@ -777,6 +825,8 @@ fn apply_event(app: &mut App, ctx: &egui::Context, e: Event) {
                     l.highlights.clear();
                     l.semantic = None;
                     l.folding = None;
+                    l.linked = None;
+                    l.colors.clear();
                 }
             }
             native(app, ctx).states.insert(doc, state);
@@ -792,6 +842,12 @@ fn apply_event(app: &mut App, ctx: &egui::Context, e: Event) {
                 }
             }
         }
+        Event::Question {
+            question,
+            server,
+            text,
+            choices,
+        } => crate::lsp_features::question(app, ctx, question, server, text, choices),
         Event::Message { server, text } => app.notify(ctx, format!("{server}: {text}")),
         Event::Installed { server, result } => match result {
             Ok(()) => app.notify(ctx, format!("{server} installed")),
@@ -804,20 +860,25 @@ fn apply_event(app: &mut App, ctx: &egui::Context, e: Event) {
             doc,
             request,
             items,
+            incomplete,
         } => {
-            let servers = find(app, doc)
-                .map(|i| crate::ext_labels::servers_of(app, i))
-                .unwrap_or_default();
-            let n = native(app, ctx);
-            if let Some(c) = n.completion.as_mut() {
-                if c.tab == doc && c.request == request {
-                    let asked: Vec<_> = items.iter().map(crate::ext_labels::completion).collect();
-                    c.labels = crate::ext_labels::ask(servers, items.len(), ctx, move |ext, s| {
-                        ext.labels_for_completions(s, asked.clone())
-                    });
-                    c.styled = Vec::new();
-                    c.items = items;
-                }
+            let wanted = |n: &Native| {
+                n.completion
+                    .as_ref()
+                    .is_some_and(|c| c.tab == doc && c.request == request)
+            };
+            if !wanted(native(app, ctx)) {
+                return;
+            }
+            let labels = find(app, doc)
+                .and_then(|i| crate::ext_labels::for_completions(app, i, &items, ctx));
+            if let Some(c) = native(app, ctx).completion.as_mut() {
+                c.labels = labels;
+                c.styled = Vec::new();
+                c.items = items;
+                c.arrived = true;
+                c.incomplete = incomplete;
+                c.resolved.clear();
             }
         }
         Event::Hover { doc, request, text } => {
@@ -883,7 +944,6 @@ fn apply_event(app: &mut App, ctx: &egui::Context, e: Event) {
     }
 }
 
-#[cfg(not(target_arch = "wasm32"))]
 fn editor_requests(app: &mut App, ctx: &egui::Context) {
     let index = app.active.min(app.tabs.len() - 1);
     let tab_id = app.tabs[index].id;
@@ -915,10 +975,17 @@ fn editor_requests(app: &mut App, ctx: &egui::Context) {
     if let Some(c) = typed {
         crate::lsp_features::typed(app, ctx, index, c);
         let caret = app.tabs[index].doc.sel.caret;
+        // a complete list is only filtered while the word grows
         let open = native(app, ctx)
             .completion
             .as_ref()
-            .is_some_and(|c| c.tab == tab_id);
+            .is_some_and(|c| c.tab == tab_id && !c.incomplete);
+        let trigger = native(app, ctx)
+            .features
+            .triggers
+            .get(&tab_id)
+            .is_some_and(|t| t.completion.contains(&c) && !c.is_whitespace())
+            .then_some(c);
         let doc = &app.tabs[index].doc;
         let before = |n: usize| {
             if caret >= n {
@@ -927,9 +994,10 @@ fn editor_requests(app: &mut App, ctx: &egui::Context) {
                 String::new()
             }
         };
-        let trigger = c == '.' || before(2) == "::" || before(2) == "->";
-        if trigger || (!open && is_word_char(c) && !c.is_ascii_digit()) {
-            request_completion(app, ctx, caret);
+        let access = c == '.' || before(2) == "::" || before(2) == "->";
+        let word = is_word_char(c) && !c.is_ascii_digit();
+        if trigger.is_some() || access || (!open && word) {
+            request_completion(app, ctx, caret, trigger);
         } else if !is_word_char(c) {
             native(app, ctx).completion = None;
             app.tabs[index].view.lsp.completion = None;
@@ -961,7 +1029,6 @@ fn editor_requests(app: &mut App, ctx: &egui::Context) {
 
 /// Colours the labels extensions made for the completions, once they are
 /// made.
-#[cfg(not(target_arch = "wasm32"))]
 fn completion_labels(app: &mut App) {
     let Some(c) = app.lsp.native.as_mut().and_then(|n| n.completion.as_mut()) else {
         return;
@@ -984,8 +1051,7 @@ fn completion_labels(app: &mut App) {
 
 /// Keeps the shown completion list in step with the caret and what was
 /// typed since the request.
-#[cfg(not(target_arch = "wasm32"))]
-fn refresh_completion(app: &mut App) {
+fn refresh_completion(app: &mut App, ctx: &egui::Context) {
     let index = app.active.min(app.tabs.len() - 1);
     let Some(n) = app.lsp.native.as_mut() else {
         return;
@@ -1020,6 +1086,10 @@ fn refresh_completion(app: &mut App) {
     );
     c.shown.truncate(500);
     if c.shown.is_empty() {
+        // nothing fits: it does not come back when letters are deleted
+        if c.arrived {
+            n.completion = None;
+        }
         tab.view.lsp.completion = None;
         return;
     }
@@ -1030,6 +1100,15 @@ fn refresh_completion(app: &mut App) {
         .as_ref()
         .map_or(0, |l| l.selected)
         .min(c.shown.len() - 1);
+    let index_of_selected = c.shown[selected];
+    let item = &c.items[index_of_selected];
+    let parts = [item.detail.as_deref(), item.documentation.as_deref()];
+    let doc = parts.into_iter().flatten().collect::<Vec<_>>().join("\n\n");
+    // the server says the rest about the entry looked at
+    let resolve = (item.resolvable && !c.resolved.contains_key(&index_of_selected)).then(|| {
+        c.resolved.insert(index_of_selected, false);
+        (c.tab, c.request, item.clone())
+    });
     tab.view.lsp.completion = Some(CompletionList {
         entries: c
             .shown
@@ -1047,29 +1126,52 @@ fn refresh_completion(app: &mut App) {
                     },
                     kind: it.kind,
                     styled,
+                    deprecated: it.deprecated,
                 }
             })
             .collect(),
         selected,
         word_start: c.word_start,
         local: false,
+        doc: (!doc.trim().is_empty()).then_some(doc),
     });
+    if let Some((tab, request, item)) = resolve {
+        crate::lsp_features::resolve_completion(app, ctx, tab, (request, index_of_selected), item);
+    }
 }
 
-#[cfg(not(target_arch = "wasm32"))]
+/// The rest of completion `index` of list `request` came.
+pub(crate) fn completion_resolved(
+    app: &mut App,
+    (request, index): (u64, usize),
+    full: CompletionItem,
+) {
+    let c = app.lsp.native.as_mut().and_then(|n| n.completion.as_mut());
+    let Some(c) = c.filter(|c| c.request == request) else {
+        return;
+    };
+    if let Some(item) = c.items.get_mut(index) {
+        item.detail = full.detail.or(item.detail.take());
+        item.documentation = full.documentation.or(item.documentation.take());
+        if !full.additional_edits.is_empty() {
+            item.additional_edits = full.additional_edits;
+        }
+        c.resolved.insert(index, true);
+    }
+}
+
 fn accept_completion(app: &mut App, ctx: &egui::Context, shown_index: usize) {
     let Some(c) = native(app, ctx).completion.take() else {
         return;
     };
-    let Some(item) = c
-        .shown
-        .get(shown_index)
-        .and_then(|&i| c.items.get(i))
-        .cloned()
-    else {
+    let Some(&index) = c.shown.get(shown_index) else {
+        return;
+    };
+    let Some(item) = c.items.get(index).cloned() else {
         return;
     };
     let tab = app.tab();
+    let tab_id = tab.id;
     let caret = tab.doc.sel.caret;
     let (start, end) = match item.range {
         Some(r) => {
@@ -1078,20 +1180,37 @@ fn accept_completion(app: &mut App, ctx: &egui::Context, shown_index: usize) {
         }
         None => (c.word_start.min(caret), caret),
     };
+    // its import comes later when it is not known yet
+    let late = item.resolvable
+        && item.additional_edits.is_empty()
+        && c.resolved.get(&index) != Some(&true);
+    let line = to_lsp(&tab.doc, start).line;
+    tab.doc.begin_undo_group();
+    let linked = crate::lsp_ui::linked_begin(&mut tab.doc, &tab.view.lsp);
     tab.doc.replace_range(start, end, &item.insert_text);
     let to = start + item.caret.unwrap_or(item.insert_text.chars().count());
     tab.doc.set_caret(to, false);
+    crate::lsp_ui::linked_end(&mut tab.doc, &mut tab.view.lsp, linked);
+    if !item.additional_edits.is_empty() {
+        // an import is above the word: what was typed did not move it
+        let edits: Vec<_> = item
+            .additional_edits
+            .iter()
+            .filter(|e| from_lsp(&tab.doc, e.range.end) <= start)
+            .cloned()
+            .collect();
+        crate::lsp_features::apply_text_edits(&mut tab.doc, &edits);
+    }
+    tab.doc.end_undo_group();
     tab.view.lsp.completion = None;
     tab.view.reveal_caret = true;
     tab.view.focus = true;
+    crate::lsp_features::completion_accepted(app, ctx, tab_id, line, item, late);
 }
 
 /// The palette's `@` / `#` row `i` was chosen.
 pub fn go_to_palette_symbol(app: &mut App, ctx: &egui::Context, i: usize) {
-    #[cfg(not(target_arch = "wasm32"))]
     crate::lsp_features::go_to_palette_symbol(app, ctx, i);
-    #[cfg(target_arch = "wasm32")]
-    let _ = (app, ctx, i);
 }
 
 /// Semantic tokens over the syntax colours of lines `first..last`: the

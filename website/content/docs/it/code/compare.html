@@ -31,5 +31,22 @@ description: Confronta un documento con il file salvato, un altro documento, gli
 <li>Fai doppio clic su una riga del tuo documento, oppure premi <kbd>Esc</kbd>, per tornare a modificarla lì; <b>Close Compare</b> chiude il confronto.</li>
 </ul>
 
+<h2>Confrontare cartelle</h2>
+<p><b>Visualizza &gt; Compare &gt; Compare Folders…</b> mostra due cartelle affiancate in un unico albero (desktop). I file diversi sono blu, quelli presenti solo a sinistra rossi e solo a destra verdi; i file identici sono inizialmente nascosti.</p>
+<ul>
+<li>Fai doppio clic su un file per confrontarne le due versioni.</li>
+<li><b>Copy to Left</b> (<kbd>Ctrl+Left</kbd>) e <b>Copy to Right</b> (<kbd>Ctrl+Right</kbd>) copiano i file e le cartelle selezionati dopo una conferma; i file sostituiti restano nella <a href="/docs/files/local-history/">cronologia locale</a>.</li>
+</ul>
+
+<h2>Unione a tre vie</h2>
+<p>L'editor di unione mostra affiancate la versione attuale, la base comune e la versione in arrivo, e sotto il risultato nell'editor normale. Aprilo con <b>Visualizza &gt; Compare &gt; Three-Way Merge…</b> o con <b>Merge</b> nel <a href="/docs/code/git/">pannello Git</a>.</p>
+<ul>
+<li>Le modifiche fatte da un solo lato sono già nel risultato. In un conflitto spunta <b>Current</b>, <b>Incoming</b> o <b>Base</b>; spuntando entrambi i lati si tengono entrambi.</li>
+<li>Puoi anche scrivere nel risultato. <b>Complete Merge</b> lo salva quando non restano conflitti e segna il file git come risolto.</li>
+</ul>
+
+<h2>Usarlo da git</h2>
+<p><b>Visualizza &gt; Git &gt; Use NotepadEX as Git's Merge Tool…</b> configura git in modo che <code>git mergetool</code> apra l'editor di unione e <code>git difftool</code> confronti file e cartelle.</p>
+
 <h2>Confrontare con una versione precedente</h2>
 <p>La <a href="/docs/files/local-history/">cronologia locale</a> conserva i salvataggi precedenti di ogni file. <b>File &gt; Local History &gt; Compare with Previous Version</b> confronta il documento con il penultimo salvataggio.</p>

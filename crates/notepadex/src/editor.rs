@@ -103,6 +103,12 @@ pub struct ViewState {
     /// The lines with something to run (a test, `main`): a ▶ in the
     /// margin (crate::tasks, from the syntax tree's runnables).
     pub runnables: Option<std::sync::Arc<std::collections::BTreeSet<usize>>>,
+    /// The tests of the document and what is known of them: a mark in
+    /// place of the ▶ (crate::test_explorer).
+    pub tests: Option<std::sync::Arc<crate::test_explorer::TestMarks>>,
+    /// The lines the tests ran, after a run with coverage
+    /// (crate::test_explorer).
+    pub coverage: Option<std::sync::Arc<crate::test_explorer::CoverageMarks>>,
     /// The ▶ of this line was clicked (crate::tasks runs it).
     pub runnable_clicked: Option<usize>,
     /// A click in the bookmark margin sets a breakpoint rather than a
@@ -139,8 +145,30 @@ pub struct ViewState {
     /// Vim mode's Normal and Visual modes: a block caret on the
     /// character (crate::vim, set every frame).
     pub vim_block: bool,
+    /// Where the others are in a shared document (crate::collab).
+    pub peers: Vec<Peer>,
+    /// A shared document this participant may only watch.
+    #[cfg_attr(target_arch = "wasm32", allow(dead_code))]
+    pub watching: bool,
+    /// Lines others put in (or took out) above the first one shown: the
+    /// next frame scrolls by them, so that the text stays in its place.
+    pub shift_lines: isize,
+    /// How far the text was scrolled in the last frame, in points.
+    pub scroll_top: f32,
     /// The minimap and the marks along the scroll bar (crate::minimap).
     pub map: crate::minimap::MapState,
+}
+
+/// Somebody else in a shared document (crate::collab).
+#[derive(Debug, Clone, PartialEq)]
+pub struct Peer {
+    pub name: String,
+    pub colour: Color32,
+    /// Their selections in characters, anchor and caret, the main one
+    /// first.
+    pub sels: Vec<(usize, usize)>,
+    /// The caret moved a moment ago: the name stands at it.
+    pub named: bool,
 }
 
 /// Text offered at the caret, not yet in the document.
@@ -1739,8 +1767,17 @@ fn show_editor(
     let git_w = if git_marks.is_some() { 4.0 } else { 0.0 };
     // Tasks: a ▶ beside the lines that can run (tests, main)
     let run_marks = view.runnables.clone();
-    let run_w = if run_marks.is_some() { 14.0 } else { 0.0 };
-    let run_left = number_w + mark_w + history_w + git_w;
+    let test_marks = view.tests.clone();
+    let run_w = if run_marks.is_some() || test_marks.is_some() {
+        14.0
+    } else {
+        0.0
+    };
+    // Test Explorer: which lines the tests ran
+    let coverage = view.coverage.clone();
+    let cover_w = if coverage.is_some() { 6.0 } else { 0.0 };
+    let cover_left = number_w + mark_w + history_w + git_w;
+    let run_left = cover_left + cover_w;
     let fold_left = run_left + run_w;
     let gutter_w = fold_left + fold_w;
 
@@ -1851,8 +1888,10 @@ fn show_editor(
                     };
                     if (!(m.ctrl || m.command) || m.alt) && !t.is_empty() {
                         fill_virtual(doc, view);
+                        let linked = crate::lsp_ui::linked_begin(doc, &view.lsp);
                         type_multi(doc, view, &t, tab);
                         after_typing(doc, view, &t, s);
+                        crate::lsp_ui::linked_end(doc, &mut view.lsp, linked);
                         view.lsp.typed = t.chars().last();
                     }
                 }
@@ -1870,9 +1909,11 @@ fn show_editor(
                     view.preedit_range = None;
                     if !t.is_empty() {
                         fill_virtual(doc, view);
+                        let linked = crate::lsp_ui::linked_begin(doc, &view.lsp);
                         type_multi(doc, view, &t, tab);
                         // as typed characters are (SCN_CHARADDED)
                         after_typing(doc, view, &t, s);
+                        crate::lsp_ui::linked_end(doc, &mut view.lsp, linked);
                         view.lsp.typed = t.chars().last();
                     }
                 }
@@ -1963,7 +2004,17 @@ fn show_editor(
                         && !(pf.virtual_space
                             && virtual_key(doc, view, key, modifiers, page_rows, s))
                     {
+                        let deletes = matches!(key, Key::Backspace | Key::Delete);
+                        let linked = (deletes && modifiers.is_none())
+                            .then(|| crate::lsp_ui::linked_begin(doc, &view.lsp))
+                            .flatten();
+                        let revision = doc.revision();
                         handle_key_multi(doc, view, key, modifiers, page_rows, s);
+                        crate::lsp_ui::linked_end(doc, &mut view.lsp, linked);
+                        // servers may format the line that ended
+                        if key == Key::Enter && plain && doc.revision() != revision {
+                            view.lsp.typed = Some('\n');
+                        }
                     }
                 }
                 _ => {}
@@ -2040,8 +2091,13 @@ fn show_editor(
         ScrollArea::both()
     };
     let mut area = area.id_salt(id).auto_shrink([false, false]);
+    // others changed lines above the first one shown (crate::collab): the
+    // text on screen stays where it is
+    let shift = std::mem::take(&mut view.shift_lines);
     if let Some(row) = view.map.scroll_to.take() {
         area = area.vertical_scroll_offset(row * row_h);
+    } else if shift != 0 && scroll_to.is_none() {
+        area = area.vertical_scroll_offset((view.scroll_top + shift as f32 * row_h).max(0.0));
     }
     area.show_viewport(ui, |ui, viewport| {
         ui.set_min_size(vec2(
@@ -2085,6 +2141,7 @@ fn show_editor(
             ui.scroll_to_rect(target, Some(egui::Align::TOP));
         }
 
+        view.scroll_top = viewport.top();
         let first = ((viewport.top() / row_h).floor().max(0.0) as usize).min(rows - 1);
         let last = ((viewport.bottom() / row_h).ceil() as usize).min(rows);
         view.visible_lines = (
@@ -2168,6 +2225,17 @@ fn show_editor(
         };
         let in_margin = |p: egui::Pos2| p.x < clip.left() + gutter_w;
         let hover = resp.hover_pos().map(flip);
+        // what the colour beside the line says (Test Explorer)
+        let covered = hover
+            .filter(|p| {
+                let x = p.x - clip.left();
+                x >= cover_left && x < cover_left + cover_w
+            })
+            .map(|p| lay.line_of_row(row_at(p).min(rows - 1)).0)
+            .and_then(|l| coverage.as_ref()?.get(&l).copied());
+        if let Some(c) = covered {
+            resp.clone().on_hover_text_at_pointer(c.describe());
+        }
         if hover.is_some_and(|p| !in_margin(p)) {
             let ctrl = ui.input(|i| i.modifiers.command || i.modifiers.ctrl);
             let clickable = live_hits.as_ref().zip(hover).is_some_and(|(h, p)| {
@@ -2200,9 +2268,9 @@ fn show_editor(
                 crate::live_markdown::Click::Link(ref url) => {
                     crate::netpath::open_link(ui.ctx(), url);
                 }
-                crate::live_markdown::Click::Task(pos, ticked) => {
+                crate::live_markdown::Click::Task(pos) => {
                     if !view.read_only {
-                        crate::live_markdown::toggle_task(doc, pos, ticked);
+                        crate::todo::tick_in(doc, pos);
                     }
                 }
             }
@@ -2222,7 +2290,8 @@ fn show_editor(
             } else if resp.clicked()
                 && run_w > 0.0
                 && p.x >= clip.left() + run_left
-                && run_marks.as_ref().is_some_and(|m| m.contains(&line))
+                && (run_marks.as_ref().is_some_and(|m| m.contains(&line))
+                    || test_marks.as_ref().is_some_and(|m| m.contains_key(&line)))
             {
                 // the ▶ of a test or main function runs it
                 view.runnable_clicked = Some(line);
@@ -2748,6 +2817,29 @@ fn show_editor(
                         );
                     }
                 }
+                // what the others in a shared document have selected
+                for peer in &view.peers {
+                    for &(from, to) in &peer.sels {
+                        let (p_a, p_b) = (from.min(to), from.max(to));
+                        if p_a == p_b || p_b < start + s0 || p_a > start + s1 {
+                            continue;
+                        }
+                        let a = p_a.saturating_sub(start).clamp(s0, s1);
+                        let b = (p_b - start).clamp(s0, s1);
+                        let mut pieces = spans(a, b);
+                        if last_seg && p_b > start + len {
+                            let x = x_of(c1);
+                            pieces.push((x, x + char_w));
+                        }
+                        for (x0, x1) in pieces {
+                            painter.rect_filled(
+                                Rect::from_min_max(pos2(x0, y), pos2(x1, y + row_h)),
+                                0.0,
+                                peer.colour.gamma_multiply(0.3),
+                            );
+                        }
+                    }
+                }
                 match &rect {
                     Some((lines, (lo, hi))) if lines.contains(&line) => {
                         let a = (*lo).max(c0);
@@ -3262,6 +3354,19 @@ fn show_editor(
         }
 
         // ---- language server: diagnostics and hover ----------------------
+        if !(view.lsp.squiggles.is_empty() && view.lsp.colors.is_empty()) {
+            crate::lsp_ui::paint_marks(
+                &painter,
+                doc,
+                &lay,
+                &view.lsp,
+                tab,
+                first..last,
+                |col| origin.x + text_left + col as f32 * char_w,
+                |row| origin.y + row as f32 * row_h,
+                (k.bg, k.fg),
+            );
+        }
         if !view.lsp.squiggles.is_empty() {
             crate::lsp_ui::paint_squiggles(
                 &painter,
@@ -3313,8 +3418,13 @@ fn show_editor(
                     origin.y + row as f32 * row_h,
                 )
             };
+            // (a conflict's first line has its actions there)
+            let on_conflict = |l: usize| {
+                let list = view.conflicts.as_ref();
+                list.is_some_and(|c| c.iter().any(|c| c.start == l))
+            };
             if let Some((line, text, tip)) = view.git_blame.clone() {
-                if line < doc.len_lines() {
+                if line < doc.len_lines() && !on_conflict(line) {
                     let (row, mut x, y) = end_of(line);
                     // after an inlay hint or code lens of the line
                     if let Some((_, t)) = view.lsp.virtual_text.iter().find(|(l, _)| *l == line) {
@@ -3565,6 +3675,50 @@ fn show_editor(
                     painter
                         .line_segment([pos2(x, y), pos2(x, y + row_h)], Stroke::new(1.0, k.caret));
                 }
+            }
+        }
+
+        // ---- the others in a shared document ------------------------------
+        let pointer = ui.input(|i| i.pointer.hover_pos()).map(flip);
+        for peer in &view.peers {
+            for (i, &(_, at)) in peer.sels.iter().enumerate() {
+                let at = at.min(doc.len_chars());
+                let (row, col) = screen_locate(&lay, doc, at, tab, rtl, false);
+                if !(first..last).contains(&row) {
+                    continue;
+                }
+                let x = (origin.x + text_left + col as f32 * char_w).round();
+                let y = origin.y + row as f32 * row_h;
+                if x < clip.left() + gutter_w {
+                    continue;
+                }
+                let bar = Rect::from_min_size(pos2(x - 1.0, y), vec2(2.0, row_h));
+                painter.rect_filled(bar, 0.0, peer.colour);
+                // the name, for a moment after they moved and under the
+                // mouse; else a small flag
+                let near = pointer.is_some_and(|p| bar.expand(6.0).contains(p));
+                if i > 0 || !(peer.named || near) {
+                    let flag = Rect::from_min_size(pos2(x - 2.0, y), vec2(4.0, 4.0));
+                    painter.rect_filled(flag, 1.0, peer.colour);
+                    continue;
+                }
+                let ink = if peer.colour.intensity() > 0.55 {
+                    Color32::BLACK
+                } else {
+                    Color32::WHITE
+                };
+                let name =
+                    painter.layout_no_wrap(peer.name.clone(), FontId::proportional(11.0), ink);
+                let size = name.size() + vec2(8.0, 2.0);
+                // above the caret; under it on the first row
+                let top = if y - size.y >= clip.top() {
+                    y - size.y
+                } else {
+                    y + row_h
+                };
+                let tag = Rect::from_min_size(pos2(x - 1.0, top), size);
+                painter.rect_filled(tag, 2.0, peer.colour);
+                painter.galley(tag.min + vec2(4.0, 1.0), name, ink);
             }
         }
 
@@ -3855,7 +4009,29 @@ fn show_editor(
                     }
                 }
             }
-            if run_marks.as_ref().is_some_and(|m| m.contains(&line)) {
+            // Coverage: green ran, red did not, yellow in part
+            if let Some(c) = coverage.as_ref().and_then(|m| m.get(&line)) {
+                painter.rect_filled(
+                    Rect::from_min_size(pos2(gx + cover_left, y), vec2(cover_w - 1.0, row_h)),
+                    0.0,
+                    c.colour(),
+                );
+            }
+            let test = test_marks
+                .as_ref()
+                .and_then(|m| m.get(&line).copied())
+                .unwrap_or_default();
+            if test != crate::test_explorer::Status::None {
+                crate::test_explorer::paint_status(
+                    &painter,
+                    pos2(gx + run_left + 7.0, y + row_h / 2.0),
+                    (row_h / 2.0 - 2.0).clamp(3.0, 6.0),
+                    test,
+                    k.margin_fg,
+                );
+            } else if run_marks.as_ref().is_some_and(|m| m.contains(&line))
+                || test_marks.as_ref().is_some_and(|m| m.contains_key(&line))
+            {
                 let x = gx + run_left + 3.0;
                 let mid = y + row_h / 2.0;
                 let h = (row_h / 2.0 - 2.0).clamp(3.0, 5.0);
@@ -5236,11 +5412,13 @@ mod tests {
                     detail: None,
                     kind: None,
                     styled: None,
+                    deprecated: false,
                 })
                 .collect(),
             selected: 0,
             word_start: 11,
             local: true,
+            doc: None,
         };
         frame(&mut doc, &mut view, false);
         frame(&mut doc, &mut view, false);

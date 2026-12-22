@@ -8,22 +8,32 @@
 //! editor sends it [`Command`]s through [`LspManager`] and polls
 //! [`Event`]s back once per frame.
 //!
+//! In the web app there are no processes and no threads: the servers are
+//! web workers (`web.rs`, their code in `web/`), and what the worker thread
+//! does happens inside [`LspManager::send`] and [`LspManager::poll`].
+//!
 //! Positions on the wire are LSP positions (zero-based line, UTF-16
 //! column); [`position`] converts them to and from char offsets.
 
 pub mod config;
 pub mod features;
+#[cfg_attr(target_arch = "wasm32", path = "install_web.rs")]
 pub mod install;
 mod manager;
 pub mod position;
-mod process;
+#[cfg(not(target_arch = "wasm32"))]
+pub mod process;
 pub mod python;
 mod rpc;
 pub mod servers;
+// a browser reaches neither WSL nor remote servers
+#[cfg_attr(target_arch = "wasm32", allow(dead_code))]
 mod uri;
+#[cfg(target_arch = "wasm32")]
+mod web;
 
 pub use config::Config;
-pub use features::{Answer, Query, Triggers, WorkspaceEdit};
+pub use features::{Answer, HierarchyItem, Query, Triggers, Way, WorkspaceEdit};
 pub use manager::{
     Command, CompletionItem, Diagnostic, DocId, Event, Exit, Location, LspManager, Position, Range,
     ServerState, Severity, TextEdit,

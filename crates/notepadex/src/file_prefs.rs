@@ -727,14 +727,24 @@ pub fn store(app: &App) {
 /// false when the copy failed and the user should be asked.
 #[cfg_attr(target_arch = "wasm32", allow(dead_code))]
 pub fn backup_before_save(app: &App, path: &Path) -> Result<(), PathBuf> {
+    match backup_target(app, path) {
+        Some(target) => std::fs::copy(path, &target).map(|_| ()).map_err(|_| target),
+        None => Ok(()),
+    }
+}
+
+/// Where the previous version of `path` goes when it is saved, if
+/// anywhere; the folder is made.
+#[cfg_attr(target_arch = "wasm32", allow(dead_code))]
+pub fn backup_target(app: &App, path: &Path) -> Option<PathBuf> {
     let p = page(app, BACKUP);
     let verbose = match p.radio("IDC_RADIO_BKNONE").as_str() {
         "IDC_RADIO_BKSIMPLE" => false,
         "IDC_RADIO_BKVERBOSE" => true,
-        _ => return Ok(()),
+        _ => return None,
     };
     if !path.is_file() {
-        return Ok(());
+        return None;
     }
     let custom = expand_vars(p.text("IDC_BACKUPDIR_EDIT").trim());
     let dir = if p.checked("IDC_BACKUPDIR_CHECK") && !custom.is_empty() {
@@ -760,7 +770,7 @@ pub fn backup_before_save(app: &App, path: &Path) -> Result<(), PathBuf> {
         dir.join(format!("{name}.bak"))
     };
     let _ = std::fs::create_dir_all(&dir);
-    std::fs::copy(path, &target).map(|_| ()).map_err(|_| target)
+    Some(target)
 }
 
 /// `YYYY-MM-DD_HHMMSS` of a local time in seconds since 1970.

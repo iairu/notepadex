@@ -31,5 +31,22 @@ description: Compară un document cu fișierul salvat, alt document, clipboardul
 <li>Dă dublu clic pe o linie din documentul tău sau apasă <kbd>Esc</kbd> ca să revii la editare în acel loc; <b>Close Compare</b> închide comparația.</li>
 </ul>
 
+<h2>Compararea dosarelor</h2>
+<p><b>Afișare &gt; Compare &gt; Compare Folders…</b> arată două dosare alăturate ca un singur arbore (desktop). Fișierele diferite sunt albastre, cele aflate doar în stânga roșii, iar cele doar în dreapta verzi; fișierele identice sunt ascunse la început.</p>
+<ul>
+<li>Faceți dublu clic pe un fișier pentru a-i compara cele două versiuni.</li>
+<li><b>Copy to Left</b> (<kbd>Ctrl+Left</kbd>) și <b>Copy to Right</b> (<kbd>Ctrl+Right</kbd>) copiază fișierele și dosarele selectate după o confirmare; fișierele înlocuite rămân în <a href="/docs/files/local-history/">istoricul local</a>.</li>
+</ul>
+
+<h2>Îmbinare în trei direcții</h2>
+<p>Editorul de îmbinare arată alăturat versiunea curentă, baza comună și versiunea primită, iar dedesubt rezultatul în editorul obișnuit. Deschideți-l cu <b>Afișare &gt; Compare &gt; Three-Way Merge…</b> sau cu <b>Merge</b> în <a href="/docs/code/git/">panoul Git</a>.</p>
+<ul>
+<li>Modificările făcute doar de o parte sunt deja în rezultat. La un conflict bifați <b>Current</b>, <b>Incoming</b> sau <b>Base</b>; dacă bifați ambele părți, se păstrează amândouă.</li>
+<li>Puteți și scrie în rezultat. <b>Complete Merge</b> îl salvează când nu mai există conflicte și marchează fișierul git ca rezolvat.</li>
+</ul>
+
+<h2>Utilizarea din git</h2>
+<p><b>Afișare &gt; Git &gt; Use NotepadEX as Git's Merge Tool…</b> configurează git astfel încât <code>git mergetool</code> să deschidă editorul de îmbinare, iar <code>git difftool</code> să compare fișiere și dosare.</p>
+
 <h2>Compară cu o versiune mai veche</h2>
 <p><a href="/docs/files/local-history/">Istoricul local</a> păstrează salvările anterioare ale fiecărui fișier. <b>Fișier &gt; Local History &gt; Compare with Previous Version</b> compară documentul cu salvarea dinaintea ultimei.</p>

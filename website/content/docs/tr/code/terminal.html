@@ -39,3 +39,18 @@ description: NotepadEX'te düzenleyicinin altında bir kabuk açın: renkleri, t
 <li>Panel, diğer paneller gibi herhangi bir kenara yerleştirilebilir ya da yüzdürülebilir: başlığını sürükleyin ya da ▾ menüsünü kullanın.</li>
 <li><a href="/docs/code/tasks/">Görevler</a>, kabuklarınızın yanında kendilerine ait terminallerde çalışır.</li>
 </ul>
+
+<h2>Terminaldeki tuşlar</h2>
+<p><kbd>Ctrl+Shift+D</kbd> ve <kbd>Ctrl+Shift+E</kbd> terminali sağa ve aşağı böler, <kbd>Alt+Arrow</kbd> yandakine geçer, <kbd>Ctrl+Shift+W</kbd> terminali kapatır. <kbd>Ctrl+Shift+F</kbd> arar, <kbd>Ctrl+Shift+Up</kbd> ve <kbd>Ctrl+Shift+Down</kbd> önceki ve sonraki komuta gider, <kbd>Shift+Page Up</kbd> ve <kbd>Shift+Page Down</kbd> kaydırır.</p>
+
+<h2>Komutlar ve sonuçları</h2>
+<p>Her komutun isteminin yanında bir işaret bulunur: başarılıysa yeşil nokta, başarısızsa kırmızı çarpı. Çıkış kodunu, süreyi ve klasörü görmek için üzerine gelin; komutu ya da çıktısını kopyalamak için tıklayın. bash, zsh, fish ve PowerShell’de çalışır; Komut İstemi’nde işaretler gridir. Kapatmak için <code>settings.json</code> içinde <code>"terminal": { "shell_integration": false }</code> yazın.</p>
+
+<h2>Dosya ve bağlantı açma</h2>
+<p><kbd>Ctrl</kbd> (macOS’te <kbd>Cmd</kbd>) tuşunu basılı tutup çıktıdaki bir web adresine veya dosya adına tıklayın. <code>src/main.rs:10:5</code> gibi bir yer o satır ve sütunda açılır.</p>
+
+<h2>Resimler</h2>
+<p>Programlar iTerm2 ve kitty protokolleriyle ya da Sixel ile resim gösterebilir, örneğin <code>chafa picture.png</code>. Windows’ta bazı ConPTY sürümleri resimleri atlar.</p>
+
+<h2>Yeniden başlattıktan sonra</h2>
+<p>Terminaller oturumla birlikte geri gelir: sekmeler ve bölmeler, her biri kendi kabuğu, klasörü ve son 500 satırıyla. Çalışan programlar yeniden başlatılmaz. Metin yalnızca bu bilgisayarda kalır. Kapatmak için <code>"terminal": { "restore": false }</code> yazın.</p>

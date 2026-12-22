@@ -1,7 +1,7 @@
 <!--
 title: Terminal
 seo: The built-in terminal in NotepadEX
-description: Open a shell under the editor in NotepadEX: PowerShell, bash, zsh or a WSL distro in a real terminal, with colours, full-screen programs and tabs.
+description: A real terminal under the editor in NotepadEX: PowerShell, bash, zsh or WSL, with split panes, search, clickable paths and a mark for each command's result.
 -->
 <p><b>View &gt; Terminal &gt; Show Terminal</b> opens your shell in a panel under the editor, as in Zed and VS Code. It is a real terminal (ConPTY on Windows, a pseudo-terminal on macOS and Linux), so colours, prompts, <code>vim</code>, <code>htop</code> and other full-screen programs work, with scrollback.</p>
 <figure><img src="/docs-img/terminal.webp" alt="The terminal panel under the editor running ls with coloured output in a project folder, with the Git panel and Markdown preview beside the editor"><figcaption>The terminal panel, docked at the bottom.</figcaption></figure>
@@ -14,6 +14,11 @@ description: Open a shell under the editor in NotepadEX: PowerShell, bash, zsh o
 <tr><td>New Terminal</td><td>Another shell, in a tab of the panel</td></tr>
 <tr><td>Terminal in Document's Folder</td><td>A shell in the folder of the current file</td></tr>
 <tr><td>New WSL Terminal</td><td>The default WSL distro's shell (Windows); the palette lists one for each installed distro</td></tr>
+<tr><td>Split Terminal Right, Split Terminal Down</td><td>The same shell once more, in the same folder, beside or under this one</td></tr>
+<tr><td>Close Terminal</td><td>Closes the terminal you type in, and the shell in it</td></tr>
+<tr><td>Find in Terminal</td><td>Searches the text on screen and the last 5,000 lines above it</td></tr>
+<tr><td>Previous Command, Next Command</td><td>Scrolls from one command to the next</td></tr>
+<tr><td>Copy Last Command Output</td><td>Copies what the last command wrote</td></tr>
 <tr><td>Run Selection in Terminal</td><td>Sends the selected text, or the current line, to the shell</td></tr>
 </tbody>
 </table>
@@ -34,8 +39,35 @@ description: Open a shell under the editor in NotepadEX: PowerShell, bash, zsh o
 
 <h2>Using it</h2>
 <ul>
-<li>The panel's header has <b>Copy</b> and <b>New</b>; select text with the mouse to copy it.</li>
-<li>Keys go to the shell while the terminal has the focus, so <kbd>Ctrl+C</kbd> stops a program there. Click the editor to type in the document again.</li>
+<li>The panel's header has <b>New</b>, <b>Split</b>, <b>Find</b> and <b>Copy</b>, and a button for each tab once there are several. Right-click the terminal for the rest.</li>
+<li>Select text with the mouse (double-click for a word or path, triple-click for a line) and copy it with <kbd>Ctrl+C</kbd> or <kbd>Ctrl+Shift+C</kbd>.</li>
+<li>Keys go to the shell while the terminal has the focus, so <kbd>Ctrl+C</kbd> stops a program there when no text is selected. Click the editor to type in the document again.</li>
 <li>The panel can be docked on any side or floated, like other panels: drag its caption, or use its ▾ menu.</li>
 <li><a href="/docs/code/tasks/">Tasks</a> run in terminals of their own, next to your shells.</li>
 </ul>
+
+<h2>Keys in the terminal</h2>
+<table>
+<thead><tr><th>Key</th><th>What it does</th></tr></thead>
+<tbody>
+<tr><td><kbd>Ctrl+Shift+D</kbd>, <kbd>Ctrl+Shift+E</kbd></td><td>Split right, split down</td></tr>
+<tr><td><kbd>Alt+Arrow</kbd></td><td>Type in the terminal next to this one, when there are split panes</td></tr>
+<tr><td><kbd>Ctrl+Shift+W</kbd></td><td>Close the terminal</td></tr>
+<tr><td><kbd>Ctrl+Shift+F</kbd></td><td>Find; <kbd>Enter</kbd> goes to the match before, <kbd>Shift+Enter</kbd> to the one after</td></tr>
+<tr><td><kbd>Ctrl+Shift+Up</kbd>, <kbd>Ctrl+Shift+Down</kbd></td><td>Previous command, next command</td></tr>
+<tr><td><kbd>Shift+Page Up</kbd>, <kbd>Shift+Page Down</kbd></td><td>Scroll</td></tr>
+</tbody>
+</table>
+
+<h2>Commands and their results</h2>
+<p>Each command gets a mark beside its prompt: a green dot when it succeeded, a red cross when it failed. Point at the mark for the exit code, the time it took and the folder. Click it to copy the command or its output, or to type the command again.</p>
+<p>This works in bash, zsh, fish, PowerShell and the Command Prompt, which does not report whether a command failed, so its marks are grey. NotepadEX starts these shells with a small script; your own startup files are read as usual. Shells in WSL and on servers show marks only if they send them on their own, as fish 4 does. To turn the script off, set <code>"terminal": { "shell_integration": false }</code> in <code>settings.json</code>.</p>
+
+<h2>Open files and links</h2>
+<p>Hold <kbd>Ctrl</kbd> (<kbd>Cmd</kbd> on macOS) and click a web address or the name of a file in the output. A place such as <code>src/main.rs:10:5</code> or <code>app.ts(12,7)</code> opens at that line and column. Files are looked for in the shell's folder, then in the workspace folders.</p>
+
+<h2>Pictures</h2>
+<p>Programs can show pictures with iTerm2's inline images, kitty's graphics protocol or Sixel, for example <code>chafa picture.png</code>. On Windows, ConPTY stands between the program and the terminal, and some versions of it drop pictures or put text over them.</p>
+
+<h2>After a restart</h2>
+<p>The terminals come back with the session: the tabs and split panes, each with its shell, its folder and its last 500 lines. Programs that were running are not started again. The text is kept only on this computer, in the <code>terminal/sessions</code> folder of the settings folder. To turn this off, set <code>"terminal": { "restore": false }</code>.</p>

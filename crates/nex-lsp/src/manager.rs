@@ -2,6 +2,7 @@
 
 use crate::config::{Config, Launch, Resolved};
 use crate::features::{self, Answer, Legend, Query, Triggers, WorkspaceEdit};
+#[cfg(not(target_arch = "wasm32"))]
 use crate::process::Tree;
 use crate::rpc::{Connection, Inbound};
 use crate::servers::{self, Install};
@@ -10,21 +11,33 @@ use nex_core::Language;
 use serde_json::{json, Value};
 use std::collections::{HashMap, HashSet, VecDeque};
 use std::path::{Path, PathBuf};
+#[cfg(not(target_arch = "wasm32"))]
 use std::process::{Command as Process, Stdio};
+#[cfg(not(target_arch = "wasm32"))]
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::mpsc::{channel, Receiver, RecvTimeoutError, Sender};
+#[cfg(not(target_arch = "wasm32"))]
+use std::sync::mpsc::RecvTimeoutError;
+use std::sync::mpsc::{channel, Receiver, Sender};
 use std::sync::Arc;
-use std::time::{Duration, Instant};
+use std::time::Duration;
+#[cfg(not(target_arch = "wasm32"))]
+use std::time::Instant;
+#[cfg(target_arch = "wasm32")]
+use web_time::Instant;
 
 /// How long a server may take to answer `initialize`. Eclipse JDT LS and
 /// the servers that load a project first take tens of seconds.
 const START_TIMEOUT: Duration = Duration::from_secs(180);
 /// How long it may take to answer `shutdown`, and then to exit.
+#[cfg(not(target_arch = "wasm32"))]
 const SHUTDOWN_TIMEOUT: Duration = Duration::from_secs(5);
+#[cfg(not(target_arch = "wasm32"))]
 const EXIT_TIMEOUT: Duration = Duration::from_secs(10);
 /// ... and for a server that did not answer `shutdown` either.
+#[cfg(not(target_arch = "wasm32"))]
 const DEAF_EXIT_TIMEOUT: Duration = Duration::from_secs(2);
 /// The same for all servers together when NotepadEX closes.
+#[cfg(not(target_arch = "wasm32"))]
 const QUIT_TIMEOUT: Duration = Duration::from_millis(2500);
 /// A server that crashes this often within [`CRASH_WINDOW`] stays down.
 const MAX_CRASHES: usize = 4;
@@ -60,6 +73,14 @@ pub struct Diagnostic {
     pub severity: Severity,
     pub message: String,
     pub source: Option<String>,
+    /// The rule or error number ("E0308", "no-unused-vars").
+    pub code: Option<String>,
+    /// Code that does nothing (an unused import), shown faded.
+    pub unnecessary: bool,
+    /// Something deprecated is used, shown struck out.
+    pub deprecated: bool,
+    /// Other places that explain it, with what they say.
+    pub related: Vec<(Location, String)>,
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -86,6 +107,16 @@ pub struct CompletionItem {
     pub sort_text: String,
     /// The item's documentation, as plain text.
     pub documentation: Option<String>,
+    pub deprecated: bool,
+    /// Edits elsewhere in the document that go with it (an import).
+    pub additional_edits: Vec<TextEdit>,
+    /// The server has more to say about it ([`Query::ResolveCompletion`]).
+    pub resolvable: bool,
+    /// Runs on the server after the item went in.
+    pub command: Option<features::LspCommand>,
+    pub server: u64,
+    /// The item as the server sent it, to resolve it.
+    pub raw: Value,
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -139,6 +170,8 @@ pub enum Event {
         doc: DocId,
         request: u64,
         items: Vec<CompletionItem>,
+        /// There are more: ask again when the word grows.
+        incomplete: bool,
     },
     Hover {
         doc: DocId,
@@ -159,6 +192,14 @@ pub enum Event {
     },
     /// `window/showMessage` of type error or warning.
     Message { server: String, text: String },
+    /// `window/showMessageRequest`: a question with buttons, answered by
+    /// [`Command::Reply`].
+    Question {
+        question: u64,
+        server: String,
+        text: String,
+        choices: Vec<String>,
+    },
     /// An install finished; the error says why it failed.
     Installed {
         server: String,
@@ -222,6 +263,9 @@ pub enum Command {
         doc: DocId,
         request: u64,
         pos: Position,
+        /// The character that asked for it, when one of the servers'
+        /// trigger characters did. Only the servers it is one of are asked.
+        trigger: Option<char>,
     },
     Hover {
         doc: DocId,
@@ -240,6 +284,27 @@ pub enum Command {
         request: u64,
         query: Query,
     },
+    /// A file or folder is about to be renamed: what has to change with it
+    /// (imports of it) comes back as [`Answer::Edit`], for document 0.
+    WillRename {
+        request: u64,
+        from: PathBuf,
+        to: PathBuf,
+        folder: bool,
+    },
+    /// It was renamed. Some servers change the imports of it only now;
+    /// without `update` they are not told in the way that makes them.
+    Renamed {
+        from: PathBuf,
+        to: PathBuf,
+        folder: bool,
+        update: bool,
+    },
+    /// The button chosen for an [`Event::Question`], or none.
+    Reply {
+        question: u64,
+        choice: Option<usize>,
+    },
     /// Installs the best server for the document's language and starts it.
     Install {
         doc: DocId,
@@ -252,6 +317,8 @@ pub enum Command {
     Shutdown(Sender<()>),
 }
 
+// the web app installs nothing and its servers end at once
+#[cfg_attr(target_arch = "wasm32", allow(dead_code))]
 enum Msg {
     Cmd(Command),
     In(Inbound),
@@ -275,7 +342,12 @@ enum Msg {
 
 /// The editor's handle on the language servers.
 pub struct LspManager {
+    #[cfg(not(target_arch = "wasm32"))]
     tx: Sender<Msg>,
+    /// The web app has no thread for the worker: it works when it is spoken
+    /// to, on what is in its queue.
+    #[cfg(target_arch = "wasm32")]
+    worker: std::cell::RefCell<(Worker, Receiver<Msg>)>,
     events: Receiver<Event>,
     next_request: u64,
 }
@@ -283,42 +355,52 @@ pub struct LspManager {
 impl LspManager {
     /// `wake` is called from the worker when events are waiting (to
     /// repaint the window).
-    pub fn new(config: Config, wake: impl Fn() + Send + 'static) -> LspManager {
+    pub fn new(config: Config, wake: impl Fn() + Send + Sync + 'static) -> LspManager {
         let (tx, rx) = channel();
         let (etx, events) = channel();
-        let inbound_tx = tx.clone();
+        let worker = Worker {
+            config,
+            tx: tx.clone(),
+            events: etx,
+            wake: Arc::new(wake),
+            servers: HashMap::new(),
+            docs: HashMap::new(),
+            next_conn: 1,
+            groups: HashMap::new(),
+            questions: HashMap::new(),
+            next_question: 1,
+            installs: Default::default(),
+            installing: Default::default(),
+            launches: Default::default(),
+            stopping: Default::default(),
+            #[cfg(not(target_arch = "wasm32"))]
+            quit: Default::default(),
+            crashes: Default::default(),
+            errors: Default::default(),
+        };
+        #[cfg(not(target_arch = "wasm32"))]
         std::thread::Builder::new()
             .name("lsp-worker".into())
-            .spawn(move || {
-                Worker {
-                    config,
-                    tx: inbound_tx,
-                    events: etx,
-                    wake: Box::new(wake),
-                    servers: HashMap::new(),
-                    docs: HashMap::new(),
-                    next_conn: 1,
-                    groups: HashMap::new(),
-                    installs: Default::default(),
-                    installing: Default::default(),
-                    launches: Default::default(),
-                    stopping: Default::default(),
-                    quit: Default::default(),
-                    crashes: Default::default(),
-                    errors: Default::default(),
-                }
-                .run(rx)
-            })
+            .spawn(move || worker.run(rx))
             .expect("spawn lsp worker");
         LspManager {
+            #[cfg(not(target_arch = "wasm32"))]
             tx,
+            #[cfg(target_arch = "wasm32")]
+            worker: std::cell::RefCell::new((worker, rx)),
             events,
             next_request: 1,
         }
     }
 
+    #[cfg(not(target_arch = "wasm32"))]
     pub fn send(&self, cmd: Command) {
         let _ = self.tx.send(Msg::Cmd(cmd));
+    }
+
+    #[cfg(target_arch = "wasm32")]
+    pub fn send(&self, cmd: Command) {
+        self.worker.borrow_mut().0.batch(vec![Msg::Cmd(cmd)]);
     }
 
     /// A fresh id for a completion, hover or definition request.
@@ -329,6 +411,15 @@ impl LspManager {
 
     /// Events that arrived since the last call.
     pub fn poll(&self) -> Vec<Event> {
+        #[cfg(target_arch = "wasm32")]
+        {
+            let (worker, queue) = &mut *self.worker.borrow_mut();
+            let waiting: Vec<Msg> = queue.try_iter().collect();
+            if !waiting.is_empty() {
+                worker.batch(waiting);
+            }
+            worker.check_starting();
+        }
         self.events.try_iter().collect()
     }
 
@@ -338,6 +429,7 @@ impl LspManager {
     }
 }
 
+#[cfg(not(target_arch = "wasm32"))]
 impl Drop for LspManager {
     fn drop(&mut self) {
         let (tx, rx) = channel();
@@ -363,28 +455,23 @@ enum Pending {
     Query {
         doc: DocId,
         request: u64,
-        query: Query,
+        query: Box<Query>,
     },
     /// Code actions are asked of every server and merged.
     CodeActions {
         doc: DocId,
         request: u64,
     },
-    /// `prepareCallHierarchy` / `prepareTypeHierarchy`; the second request
-    /// follows with the first item.
-    Prepare {
-        doc: DocId,
+    /// `workspace/willRenameFiles`, asked of every server and merged.
+    WillRename {
         request: u64,
-        query: Query,
     },
-    Calls {
+    /// `codeLens/resolve` or `documentLink/resolve` of the entry `index`
+    /// of an answer that waits for them all.
+    Entry {
         doc: DocId,
         request: u64,
-        outgoing: bool,
-    },
-    Types {
-        doc: DocId,
-        request: u64,
+        index: usize,
     },
     /// `codeAction/resolve`, then the action runs.
     Resolve {
@@ -411,6 +498,7 @@ struct Server {
     id: String,
     root: PathBuf,
     conn: Connection,
+    #[cfg(not(target_arch = "wasm32"))]
     child: Option<Tree>,
     phase: Phase,
     started: Instant,
@@ -439,6 +527,9 @@ struct Doc {
     servers: Vec<u64>,
     /// By server and whether pulled (`textDocument/diagnostic`) or pushed.
     diagnostics: HashMap<(u64, bool), Vec<Diagnostic>>,
+    /// The same as the servers sent them: code actions are asked with the
+    /// diagnostics they are to fix.
+    raw_diagnostics: HashMap<(u64, bool), Vec<Value>>,
     /// The last failure to start its main server.
     failure: Option<ServerState>,
 }
@@ -455,8 +546,16 @@ impl Doc {
 struct Group {
     remaining: usize,
     completions: Vec<CompletionItem>,
+    /// A server left some completions out: typing on has to ask again.
+    incomplete: bool,
     actions: Vec<features::CodeAction>,
+    edit: features::WorkspaceEdit,
+    /// Code lenses or links as the server sent them, being resolved.
+    entries: Option<(Query, u64, Vec<Value>)>,
 }
+
+/// The most code lenses of a document that are resolved.
+const MAX_RESOLVED: usize = 300;
 
 /// A server that was asked to shut down, until its process is gone.
 struct Stopping {
@@ -470,11 +569,15 @@ struct Worker {
     config: Config,
     tx: Sender<Msg>,
     events: Sender<Event>,
-    wake: Box<dyn Fn() + Send>,
+    wake: Arc<dyn Fn() + Send + Sync>,
     servers: HashMap<u64, Server>,
     docs: HashMap<DocId, Doc>,
     next_conn: u64,
     groups: HashMap<(DocId, u64), Group>,
+    /// Questions the user has not answered yet: the server's connection,
+    /// the id of its request and the answers it offered.
+    questions: HashMap<u64, (u64, Value, Vec<Value>)>,
+    next_question: u64,
     /// Servers downloaded (or being downloaded) this session, so a failed
     /// download is not tried again for every file opened.
     installs: std::collections::HashSet<String>,
@@ -485,6 +588,7 @@ struct Worker {
     launches: HashMap<(String, PathBuf), Option<Result<crate::config::ExtensionLaunch, String>>>,
     stopping: HashMap<u64, Stopping>,
     /// Set when NotepadEX closes and the time for a clean stop is over.
+    #[cfg(not(target_arch = "wasm32"))]
     quit: Arc<AtomicBool>,
     /// When a server crashed lately, by server and root.
     crashes: HashMap<(String, PathBuf), Vec<Instant>>,
@@ -659,6 +763,23 @@ pub fn expand_snippet(s: &str) -> (String, Option<usize>) {
     (out, first.map(|(_, at)| at))
 }
 
+/// `text` without the Markdown images whose picture is in their address
+/// (`![alt](data:...)`): the HTML server's are kilobytes long.
+fn without_images(text: &str) -> String {
+    let mut out = String::new();
+    let mut rest = text;
+    while let Some(at) = rest.find("](data:") {
+        let start = rest[..at].rfind("![");
+        let end = rest[at..].find(')').map(|e| at + e + 1);
+        let (Some(start), Some(end)) = (start, end) else {
+            break;
+        };
+        out.push_str(&rest[..start]);
+        rest = &rest[end..];
+    }
+    out + rest
+}
+
 pub(crate) fn markup_to_text(v: &Value) -> String {
     match v {
         Value::String(s) => s.clone(),
@@ -674,7 +795,7 @@ pub(crate) fn markup_to_text(v: &Value) -> String {
                 || o.get("kind").and_then(Value::as_str) == Some("markdown")
             {
                 // drop code fences: the text is shown as is
-                value
+                without_images(value)
                     .lines()
                     .filter(|l| !l.trim_start().starts_with("```"))
                     .collect::<Vec<_>>()
@@ -687,7 +808,14 @@ pub(crate) fn markup_to_text(v: &Value) -> String {
     }
 }
 
-pub(crate) fn parse_completion(item: &Value) -> CompletionItem {
+/// Whether a completion item or diagnostic has LSP tag `tag`.
+fn has_tag(v: &Value, tag: u64) -> bool {
+    v["tags"]
+        .as_array()
+        .is_some_and(|t| t.iter().any(|t| t.as_u64() == Some(tag)))
+}
+
+pub(crate) fn parse_completion(item: &Value, server: u64) -> CompletionItem {
     let label = item["label"].as_str().unwrap_or_default().to_string();
     let snippet = item["insertTextFormat"].as_u64() == Some(2);
     let (raw, range) = match item.get("textEdit") {
@@ -714,6 +842,12 @@ pub(crate) fn parse_completion(item: &Value) -> CompletionItem {
         filter_text: item["filterText"].as_str().unwrap_or(&label).to_string(),
         sort_text: item["sortText"].as_str().unwrap_or(&label).to_string(),
         documentation: features::markup_text(&item["documentation"]),
+        deprecated: item["deprecated"].as_bool() == Some(true) || has_tag(item, 1),
+        additional_edits: features::parse_text_edits(&item["additionalTextEdits"]),
+        resolvable: false,
+        command: features::parse_command(&item["command"]),
+        server,
+        raw: item.clone(),
         label,
         insert_text,
         caret,
@@ -849,6 +983,8 @@ fn registered_capability(method: &str) -> Option<&'static str> {
         "textDocument/prepareTypeHierarchy" => "typeHierarchyProvider",
         "textDocument/semanticTokens" => "semanticTokensProvider",
         "textDocument/inlayHint" => "inlayHintProvider",
+        "textDocument/linkedEditingRange" => "linkedEditingRangeProvider",
+        "textDocument/documentColor" => "colorProvider",
         "textDocument/diagnostic" => "diagnosticProvider",
         "workspace/symbol" => "workspaceSymbolProvider",
         "workspace/executeCommand" => "executeCommandProvider",
@@ -898,6 +1034,22 @@ fn parse_diagnostics(v: &Value) -> Vec<Diagnostic> {
                     },
                     message: d["message"].as_str().unwrap_or_default().to_string(),
                     source: d["source"].as_str().map(str::to_owned),
+                    code: match &d["code"] {
+                        Value::String(s) if !s.is_empty() => Some(s.clone()),
+                        Value::Number(n) => Some(n.to_string()),
+                        _ => None,
+                    },
+                    unnecessary: has_tag(d, 1),
+                    deprecated: has_tag(d, 2),
+                    related: d["relatedInformation"]
+                        .as_array()
+                        .into_iter()
+                        .flatten()
+                        .filter_map(|r| {
+                            let l = parse_locations(&r["location"]).pop()?;
+                            Some((l, r["message"].as_str().unwrap_or_default().to_string()))
+                        })
+                        .collect(),
                 })
                 .collect()
         })
@@ -918,6 +1070,7 @@ impl Worker {
         });
     }
 
+    #[cfg(not(target_arch = "wasm32"))]
     fn run(mut self, rx: Receiver<Msg>) {
         loop {
             // while a server starts, look now and then if it still does
@@ -937,66 +1090,73 @@ impl Worker {
                     Err(_) => break,
                 }
             };
-            // Typing sends a change per key: of a burst only the last text
-            // of each document matters.
             let mut batch = vec![first];
             batch.extend(rx.try_iter());
-            let mut last_change: HashMap<DocId, usize> = HashMap::new();
-            for (i, m) in batch.iter().enumerate() {
-                if let Msg::Cmd(Command::Change { doc, .. }) = m {
-                    last_change.insert(*doc, i);
-                }
-            }
-            for (i, m) in batch.into_iter().enumerate() {
-                if let Msg::Cmd(Command::Change { doc, .. }) = &m {
-                    if last_change.get(doc) != Some(&i) {
-                        continue;
-                    }
-                }
-                match m {
-                    Msg::Cmd(Command::Shutdown(done)) => {
-                        self.shutdown(&rx);
-                        let _ = done.send(());
-                        return;
-                    }
-                    Msg::Cmd(c) => self.command(c),
-                    Msg::In(i) => self.inbound(i),
-                    Msg::Stopped { conn, server, exit } => {
-                        self.stopping.remove(&conn);
-                        self.emit(Event::Stopped { server, exit });
-                    }
-                    Msg::Launched {
-                        server,
-                        root,
-                        result,
-                    } => {
-                        let ok = result.is_ok();
-                        if let Err(error) = &result {
-                            self.emit(Event::Installed {
-                                server: server.clone(),
-                                result: Err(error.clone()),
-                            });
-                        }
-                        self.launches.insert((server, root), Some(result));
-                        let waiting: Vec<DocId> = self
-                            .docs
-                            .iter()
-                            .filter(|(_, d)| d.servers.is_empty())
-                            .map(|(id, _)| *id)
-                            .collect();
-                        for doc in waiting {
-                            if ok || self.docs[&doc].failure.is_none() {
-                                self.attach(doc);
-                            }
-                        }
-                    }
-                    Msg::Installed { server, result } => {
-                        self.installed(server, result);
-                    }
-                }
+            if let Some(done) = self.batch(batch) {
+                self.shutdown(&rx);
+                let _ = done.send(());
+                return;
             }
         }
         self.shutdown(&rx);
+    }
+
+    /// Handles messages in their order, up to a [`Command::Shutdown`], whose
+    /// sender it returns.
+    fn batch(&mut self, batch: Vec<Msg>) -> Option<Sender<()>> {
+        // Typing sends a change per key: of a burst only the last text
+        // of each document matters.
+        let mut last_change: HashMap<DocId, usize> = HashMap::new();
+        for (i, m) in batch.iter().enumerate() {
+            if let Msg::Cmd(Command::Change { doc, .. }) = m {
+                last_change.insert(*doc, i);
+            }
+        }
+        for (i, m) in batch.into_iter().enumerate() {
+            if let Msg::Cmd(Command::Change { doc, .. }) = &m {
+                if last_change.get(doc) != Some(&i) {
+                    continue;
+                }
+            }
+            match m {
+                Msg::Cmd(Command::Shutdown(done)) => return Some(done),
+                Msg::Cmd(c) => self.command(c),
+                Msg::In(i) => self.inbound(i),
+                Msg::Stopped { conn, server, exit } => {
+                    self.stopping.remove(&conn);
+                    self.emit(Event::Stopped { server, exit });
+                }
+                Msg::Launched {
+                    server,
+                    root,
+                    result,
+                } => {
+                    let ok = result.is_ok();
+                    if let Err(error) = &result {
+                        self.emit(Event::Installed {
+                            server: server.clone(),
+                            result: Err(error.clone()),
+                        });
+                    }
+                    self.launches.insert((server, root), Some(result));
+                    let waiting: Vec<DocId> = self
+                        .docs
+                        .iter()
+                        .filter(|(_, d)| d.servers.is_empty())
+                        .map(|(id, _)| *id)
+                        .collect();
+                    for doc in waiting {
+                        if ok || self.docs[&doc].failure.is_none() {
+                            self.attach(doc);
+                        }
+                    }
+                }
+                Msg::Installed { server, result } => {
+                    self.installed(server, result);
+                }
+            }
+        }
+        None
     }
 
     /// An installer finished: the documents that wanted the server get it.
@@ -1052,13 +1212,17 @@ impl Worker {
                 self.docs.insert(
                     doc,
                     Doc {
+                        #[cfg(not(target_arch = "wasm32"))]
                         uri: path_to_uri(&path),
+                        #[cfg(target_arch = "wasm32")]
+                        uri: crate::web::uri_for(doc, &path),
                         path,
                         language,
                         text,
                         version: 0,
                         servers: Vec::new(),
                         diagnostics: HashMap::new(),
+                        raw_diagnostics: HashMap::new(),
                         failure: None,
                     },
                 );
@@ -1127,9 +1291,25 @@ impl Worker {
                 self.pull_diagnostics(doc);
             }
             Command::Close { doc } => self.close(doc),
-            Command::Completion { doc, request, pos } => {
+            Command::Completion {
+                doc,
+                request,
+                pos,
+                trigger,
+            } => {
                 // every server that completes is asked; the lists merge
-                let targets = self.capable(doc, "completionProvider");
+                let mut targets = self.capable(doc, "completionProvider");
+                let context = match trigger {
+                    Some(c) => {
+                        targets.retain(|t| {
+                            Triggers::from_capabilities(&self.servers[t].capabilities)
+                                .completion
+                                .contains(&c)
+                        });
+                        json!({"triggerKind": 2, "triggerCharacter": c.to_string()})
+                    }
+                    None => json!({"triggerKind": 1}),
+                };
                 let mut sent = 0;
                 for conn in targets {
                     let ok = self.send_to(
@@ -1138,7 +1318,7 @@ impl Worker {
                         "textDocument/completion",
                         |uri| {
                             json!({"textDocument": {"uri": uri}, "position": pos_json(pos),
-                                  "context": {"triggerKind": 1}})
+                                  "context": context})
                         },
                         Pending::Completion { doc, request },
                     );
@@ -1149,6 +1329,7 @@ impl Worker {
                         doc,
                         request,
                         items: Vec::new(),
+                        incomplete: false,
                     });
                 } else {
                     self.groups.insert(
@@ -1197,6 +1378,27 @@ impl Worker {
                 request,
                 query,
             } => self.query(doc, request, query),
+            Command::WillRename {
+                request,
+                from,
+                to,
+                folder,
+            } => self.will_rename(request, &from, &to, folder),
+            Command::Renamed {
+                from,
+                to,
+                folder,
+                update,
+            } => self.renamed(&from, &to, folder, update),
+            Command::Reply { question, choice } => {
+                let Some((conn, id, offered)) = self.questions.remove(&question) else {
+                    return;
+                };
+                if let Some(s) = self.servers.get(&conn) {
+                    let chosen = choice.and_then(|i| offered.get(i).cloned());
+                    let _ = s.conn.respond(id, chosen.unwrap_or(Value::Null));
+                }
+            }
             Command::Install { doc } => self.install(doc),
             Command::Restart { doc } => {
                 // everything gets another chance
@@ -1335,11 +1537,16 @@ impl Worker {
                 let mut sent = 0;
                 for conn in targets {
                     let q = query.clone();
+                    let context = self.diagnostics_at(doc, conn, &query);
                     sent += self.send_to(
                         conn,
                         doc,
                         "textDocument/codeAction",
-                        |uri| q.request(uri).expect("a request").1,
+                        |uri| {
+                            let mut params = q.request(uri).expect("a request").1;
+                            params["context"]["diagnostics"] = context;
+                            params
+                        },
                         Pending::CodeActions { doc, request },
                     ) as usize;
                 }
@@ -1356,28 +1563,23 @@ impl Worker {
                 }
             }
             _ => {
-                let Some(&conn) = self.capable(doc, query.capability()).first() else {
-                    self.answer(doc, request, Answer::Unsupported);
-                    return;
+                // what is about something a server sent goes to that server
+                let conn = match query.server() {
+                    Some(conn) => conn,
+                    None => match self.capable(doc, query.capability()).first() {
+                        Some(&conn) => conn,
+                        None => {
+                            self.answer(doc, request, Answer::Unsupported);
+                            return;
+                        }
+                    },
                 };
-                let two_step = matches!(
-                    query,
-                    Query::CallHierarchy { .. } | Query::TypeHierarchy { .. }
-                );
                 let q = query.clone();
                 let (method, _) = q.request("").expect("a request");
-                let pending = if two_step {
-                    Pending::Prepare {
-                        doc,
-                        request,
-                        query,
-                    }
-                } else {
-                    Pending::Query {
-                        doc,
-                        request,
-                        query,
-                    }
+                let pending = Pending::Query {
+                    doc,
+                    request,
+                    query: Box::new(query),
                 };
                 let sent = self.send_to(
                     conn,
@@ -1390,6 +1592,171 @@ impl Worker {
                     self.answer(doc, request, Answer::Error("the server stopped".into()));
                 }
             }
+        }
+    }
+
+    /// The diagnostics server `conn` reported where a code action query
+    /// asks, as it sent them.
+    fn diagnostics_at(&self, doc: DocId, conn: u64, query: &Query) -> Value {
+        let (Some(d), Query::CodeActions { range, .. }) = (self.docs.get(&doc), query) else {
+            return json!([]);
+        };
+        let mut found: Vec<Value> = Vec::new();
+        for pulled in [false, true] {
+            for v in d.raw_diagnostics.get(&(conn, pulled)).into_iter().flatten() {
+                let r = parse_range(&v["range"]);
+                if r.start <= range.end && range.start <= r.end && !found.contains(v) {
+                    found.push(v.clone());
+                }
+            }
+        }
+        Value::Array(found)
+    }
+
+    /// The running servers whose project holds `path` or lies in it.
+    fn servers_around(&self, path: &Path) -> Vec<u64> {
+        let mut conns: Vec<u64> = self
+            .servers
+            .iter()
+            .filter(|(_, s)| {
+                s.phase == Phase::Running && (path.starts_with(&s.root) || s.root.starts_with(path))
+            })
+            .map(|(id, _)| *id)
+            .collect();
+        conns.sort_unstable();
+        conns
+    }
+
+    fn will_rename(&mut self, request: u64, from: &Path, to: &Path, folder: bool) {
+        let mut sent = 0;
+        for conn in self.servers_around(from) {
+            let s = self.servers.get_mut(&conn).expect("listed above");
+            if !features::wants_file_operation(&s.capabilities, "willRename", from, folder) {
+                continue;
+            }
+            let params =
+                json!({"files": [{"oldUri": path_to_uri(from), "newUri": path_to_uri(to)}]});
+            if let Ok(id) = s.conn.request("workspace/willRenameFiles", params) {
+                s.pending.insert(id, Pending::WillRename { request });
+                sent += 1;
+            }
+        }
+        if sent == 0 {
+            self.answer(0, request, Answer::Unsupported);
+        } else {
+            self.groups.insert(
+                (0, request),
+                Group {
+                    remaining: sent,
+                    ..Default::default()
+                },
+            );
+        }
+    }
+
+    fn renamed(&mut self, from: &Path, to: &Path, folder: bool, update: bool) {
+        let (old, new) = (path_to_uri(from), path_to_uri(to));
+        for conn in self.servers_around(from) {
+            let s = &self.servers[&conn];
+            if update && features::wants_file_operation(&s.capabilities, "didRename", from, folder)
+            {
+                let _ = s.conn.notify(
+                    "workspace/didRenameFiles",
+                    json!({"files": [{"oldUri": old, "newUri": new}]}),
+                );
+            }
+            if s.watches_files {
+                let _ = s.conn.notify(
+                    "workspace/didChangeWatchedFiles",
+                    json!({"changes": [{"uri": old, "type": 3}, {"uri": new, "type": 1}]}),
+                );
+            }
+        }
+    }
+
+    /// One server's edits for a rename, merged the same way as completions.
+    fn rename_edits(&mut self, request: u64, edit: features::WorkspaceEdit) {
+        let Some(g) = self.groups.get_mut(&(0, request)) else {
+            return;
+        };
+        // two servers of a language would both change the same import
+        if g.edit.is_empty() {
+            g.edit = edit;
+        }
+        g.remaining -= 1;
+        if g.remaining == 0 {
+            let g = self.groups.remove(&(0, request)).expect("group");
+            self.answer(0, request, Answer::Edit(g.edit));
+        }
+    }
+
+    /// Asks for what the lenses or links in `v` left out. False when
+    /// nothing is missing or the server has no more to say.
+    fn resolve_entries(
+        &mut self,
+        conn: u64,
+        doc: DocId,
+        request: u64,
+        q: &Query,
+        v: &Value,
+    ) -> bool {
+        let (method, missing) = match q {
+            Query::CodeLenses => ("codeLens/resolve", "command"),
+            Query::DocumentLinks => ("documentLink/resolve", "target"),
+            _ => return false,
+        };
+        let Some(s) = self.servers.get_mut(&conn) else {
+            return false;
+        };
+        if s.capabilities[q.capability()]["resolveProvider"].as_bool() != Some(true) {
+            return false;
+        }
+        let entries = v.as_array().cloned().unwrap_or_default();
+        let mut sent = 0;
+        for (index, e) in entries.iter().enumerate() {
+            if !e[missing].is_null() || sent == MAX_RESOLVED {
+                continue;
+            }
+            if let Ok(id) = s.conn.request(method, e.clone()) {
+                s.pending.insert(
+                    id,
+                    Pending::Entry {
+                        doc,
+                        request,
+                        index,
+                    },
+                );
+                sent += 1;
+            }
+        }
+        if sent > 0 {
+            self.groups.insert(
+                (doc, request),
+                Group {
+                    remaining: sent,
+                    entries: Some((q.clone(), conn, entries)),
+                    ..Default::default()
+                },
+            );
+        }
+        sent > 0
+    }
+
+    /// One lens or link resolved (or not); the answer goes out with the
+    /// last.
+    fn entry(&mut self, doc: DocId, request: u64, index: usize, resolved: Option<Value>) {
+        let Some(g) = self.groups.get_mut(&(doc, request)) else {
+            return;
+        };
+        if let (Some((_, _, entries)), Some(v)) = (&mut g.entries, resolved) {
+            entries[index] = v;
+        }
+        g.remaining -= 1;
+        if g.remaining == 0 {
+            let g = self.groups.remove(&(doc, request)).expect("group");
+            let (query, conn, entries) = g.entries.expect("entries");
+            let answer = query.answer(&Value::Array(entries), conn, &Legend::default());
+            self.answer(doc, request, answer);
         }
     }
 
@@ -1548,9 +1915,15 @@ impl Worker {
             if let Some((host, _)) = &ssh {
                 let state = match self.missing_state(language) {
                     ServerState::Missing { server, hint, .. } => ServerState::Missing {
-                        hint: format!(
+                        hint: if host.is_container() {
+                            format!(
+                                "The file is in a dev container: install {server} there, in its image or with a feature or postCreateCommand of devcontainer.json. {hint}"
+                            )
+                        } else {
+                            format!(
                             "The file is on {host}: install {server} there, on the PATH of your login shell. {hint}"
-                        ),
+                        )
+                        },
                         server,
                         installable: false,
                     },
@@ -1611,6 +1984,8 @@ impl Worker {
         for (i, r) in resolved.iter().enumerate() {
             let root = match &ssh {
                 Some((server, remote)) => remote_root(server, &path, remote, r),
+                // the web app's documents are in no folder
+                None if cfg!(target_arch = "wasm32") => Some(PathBuf::from("/")),
                 None => find_root_strict(&path, &r.root_markers, r.requires_marker),
             };
             let Some(root) = root else {
@@ -1816,22 +2191,36 @@ impl Worker {
         }
     }
 
-    /// Starts server `r` for folder `root`; inside `wsl`'s distro when the
-    /// folder is there.
-    fn start(
-        &mut self,
+    /// Starts the web worker of server `r` as connection `id`.
+    #[cfg(target_arch = "wasm32")]
+    fn connect(&self, id: u64, r: &Resolved) -> Result<Connection, String> {
+        let Launch::Worker(script) = &r.launch else {
+            return Err(format!("{} does not run in the web app", r.id));
+        };
+        let (tx, wake) = (self.tx.clone(), self.wake.clone());
+        crate::web::start(script, id, move |m| {
+            let _ = tx.send(Msg::In(m));
+            wake();
+        })?;
+        Ok(Connection::to_worker(id))
+    }
+
+    /// Runs server `r` (or reaches it over TCP) as connection `id`.
+    #[cfg(not(target_arch = "wasm32"))]
+    fn connect(
+        &self,
+        id: u64,
         r: &Resolved,
         root: &Path,
+        vars: &crate::config::Vars,
         wsl: Option<&nex_core::wsl::Distro>,
         ssh: Option<&nex_core::ssh::Server>,
-    ) -> Result<u64, String> {
+    ) -> Result<(Connection, Option<Tree>), String> {
         let map = match (wsl, ssh) {
             (Some(d), _) => Some(crate::uri::PathMap::Wsl(crate::uri::WslMap::new(d.clone()))),
             (None, Some(s)) => Some(crate::uri::PathMap::Ssh(crate::uri::SshMap::new(s.clone()))),
             (None, None) => None,
         };
-        let id = self.next_conn;
-        self.next_conn += 1;
         let inbound = {
             let tx = self.tx.clone();
             let (itx, irx) = channel::<Inbound>();
@@ -1854,10 +2243,7 @@ impl Worker {
             });
             itx
         };
-        let root_uri = path_to_uri(root);
-        let vars =
-            crate::config::Vars::new(self.config.install_dir.as_deref(), &r.id, &root_uri, root);
-        let (conn, child) = match &r.launch {
+        Ok(match &r.launch {
             Launch::Process { program, args } => {
                 let options = r.initialization_options.as_ref().map(Value::to_string);
                 if args
@@ -1892,7 +2278,7 @@ impl Worker {
                             line.push_str(&nex_core::ssh::quote(a));
                         }
                         let script = nex_core::ssh::in_dir(&remote_root, &line);
-                        nex_core::ssh::command(server, &nex_core::ssh::login_shell(&script))
+                        nex_core::ssh::command(server, &nex_core::ssh::login_shell(server, &script))
                     }
                     // wsl.exe -d <distro> --cd <root> -e env PATH=... program args
                     Some(d) => {
@@ -1970,10 +2356,40 @@ impl Worker {
             Launch::Extension { .. } => {
                 return Err(format!("{} has not been asked how to start", r.id));
             }
+            Launch::Worker(_) => return Err(format!("{} runs in the web app only", r.id)),
+        })
+    }
+
+    /// Starts server `r` for folder `root`; inside `wsl`'s distro when the
+    /// folder is there.
+    fn start(
+        &mut self,
+        r: &Resolved,
+        root: &Path,
+        wsl: Option<&nex_core::wsl::Distro>,
+        ssh: Option<&nex_core::ssh::Server>,
+    ) -> Result<u64, String> {
+        let id = self.next_conn;
+        self.next_conn += 1;
+        let root_uri = path_to_uri(root);
+        let vars =
+            crate::config::Vars::new(self.config.install_dir.as_deref(), &r.id, &root_uri, root);
+        #[cfg(not(target_arch = "wasm32"))]
+        let (conn, child) = self.connect(id, r, root, &vars, wsl, ssh)?;
+        #[cfg(target_arch = "wasm32")]
+        let conn = {
+            let _ = (wsl, ssh);
+            self.connect(id, r)?
         };
         let name = vars.fill_str("${rootName}");
         let params = json!({
-            "processId": std::process::id(),
+            // a browser has no processes, and a server elsewhere would
+            // look for this process there, not find it and stop
+            "processId": if cfg!(target_arch = "wasm32") || ssh.is_some() || wsl.is_some() {
+                Value::Null
+            } else {
+                json!(std::process::id())
+            },
             "clientInfo": {"name": "NotepadEX", "version": env!("CARGO_PKG_VERSION")},
             "rootUri": root_uri,
             "rootPath": root,
@@ -1993,6 +2409,7 @@ impl Worker {
                 id: r.id.clone(),
                 root: root.to_path_buf(),
                 conn,
+                #[cfg(not(target_arch = "wasm32"))]
                 child,
                 phase: Phase::Starting,
                 started: Instant::now(),
@@ -2014,6 +2431,8 @@ impl Worker {
         let Some(d) = self.docs.remove(&doc) else {
             return;
         };
+        #[cfg(target_arch = "wasm32")]
+        crate::web::forget(&d.uri);
         self.groups.retain(|(g, _), _| *g != doc);
         for conn in d.servers {
             let Some(s) = self.servers.get_mut(&conn) else {
@@ -2034,15 +2453,31 @@ impl Worker {
     }
 
     fn stop_server(&mut self, conn: u64) {
-        let Some(mut s) = self.servers.remove(&conn) else {
+        let Some(s) = self.servers.remove(&conn) else {
             return;
         };
         for doc in &s.docs {
             if let Some(d) = self.docs.get_mut(doc) {
                 d.servers.retain(|c| *c != conn);
                 d.diagnostics.retain(|(c, _), _| *c != conn);
+                d.raw_diagnostics.retain(|(c, _), _| *c != conn);
             }
         }
+        self.end(conn, s);
+    }
+
+    /// The servers of the web app have nothing to save: they just end.
+    #[cfg(target_arch = "wasm32")]
+    fn end(&mut self, conn: u64, s: Server) {
+        crate::web::stop(conn);
+        self.emit(Event::Stopped {
+            server: s.id,
+            exit: Exit::Clean(None),
+        });
+    }
+
+    #[cfg(not(target_arch = "wasm32"))]
+    fn end(&mut self, conn: u64, mut s: Server) {
         // The protocol wants an answer to `shutdown` before `exit`: servers
         // save their caches in between. One that is still starting, or that
         // already closed its output, has nothing to save.
@@ -2114,6 +2549,7 @@ impl Worker {
     }
 
     /// Stops every server and waits for them, for a limited time.
+    #[cfg(not(target_arch = "wasm32"))]
     fn shutdown(&mut self, rx: &Receiver<Msg>) {
         let conns: Vec<u64> = self.servers.keys().copied().collect();
         for conn in conns {
@@ -2178,6 +2614,7 @@ impl Worker {
                 let tx = self.tx.clone();
                 let (server, language, root) =
                     (r.id.clone(), language.to_string(), root.to_path_buf());
+                // (the web app has no launcher)
                 std::thread::spawn(move || {
                     let result = launcher.0.launch(&server, &language, &root);
                     let _ = tx.send(Msg::Launched {
@@ -2231,11 +2668,17 @@ impl Worker {
         if let Some(own) = self.config.own_dir(spec.id) {
             self.config.broken.retain(|p| !p.starts_with(&own));
         }
-        let tx = self.tx.clone();
-        std::thread::spawn(move || {
-            let result = crate::install::install(spec, &dir);
-            let _ = tx.send(Msg::Installed { server, result });
-        });
+        // (the web app has no folder to install to)
+        #[cfg(target_arch = "wasm32")]
+        let _ = dir;
+        #[cfg(not(target_arch = "wasm32"))]
+        {
+            let tx = self.tx.clone();
+            std::thread::spawn(move || {
+                let result = crate::install::install(spec, &dir);
+                let _ = tx.send(Msg::Installed { server, result });
+            });
+        }
     }
 
     fn inbound(&mut self, m: Inbound) {
@@ -2301,6 +2744,8 @@ impl Worker {
         let Some(s) = self.servers.remove(&conn) else {
             return;
         };
+        #[cfg(target_arch = "wasm32")]
+        crate::web::stop(conn);
         let now = Instant::now();
         let crashes = self
             .crashes
@@ -2320,6 +2765,7 @@ impl Worker {
             let was_main = d.servers.first() == Some(&conn);
             d.servers.retain(|c| *c != conn);
             d.diagnostics.retain(|(c, _), _| *c != conn);
+            d.raw_diagnostics.retain(|(c, _), _| *c != conn);
             self.emit_diagnostics(doc);
             if again {
                 self.attach(doc);
@@ -2343,7 +2789,7 @@ impl Worker {
         match p {
             Pending::Initialize | Pending::PullDiagnostics { .. } => {}
             Pending::Completion { doc, request } => {
-                self.completions(doc, request, Vec::new());
+                self.completions(doc, request, Vec::new(), false);
             }
             Pending::CodeActions { doc, request } => self.actions(doc, request, Vec::new()),
             Pending::Hover { doc, request } => self.emit(Event::Hover {
@@ -2356,10 +2802,13 @@ impl Worker {
                 request,
                 locations: Vec::new(),
             }),
+            Pending::WillRename { request } => self.rename_edits(request, Default::default()),
+            Pending::Entry {
+                doc,
+                request,
+                index,
+            } => self.entry(doc, request, index, None),
             Pending::Query { doc, request, .. }
-            | Pending::Prepare { doc, request, .. }
-            | Pending::Calls { doc, request, .. }
-            | Pending::Types { doc, request }
             | Pending::Resolve { doc, request }
             | Pending::Execute { doc, request } => {
                 self.answer(doc, request, Answer::Error("the server stopped".into()));
@@ -2368,10 +2817,17 @@ impl Worker {
     }
 
     /// One server's completions: the lists of all go to the editor together.
-    fn completions(&mut self, doc: DocId, request: u64, items: Vec<CompletionItem>) {
+    fn completions(
+        &mut self,
+        doc: DocId,
+        request: u64,
+        items: Vec<CompletionItem>,
+        incomplete: bool,
+    ) {
         let Some(g) = self.groups.get_mut(&(doc, request)) else {
             return;
         };
+        g.incomplete |= incomplete;
         g.completions.extend(items);
         g.remaining -= 1;
         if g.remaining == 0 {
@@ -2380,6 +2836,7 @@ impl Worker {
                 doc,
                 request,
                 items: g.completions,
+                incomplete: g.incomplete,
             });
         }
     }
@@ -2471,7 +2928,31 @@ impl Worker {
                 }
                 return;
             }
-            "window/workDoneProgress/create" | "window/showMessageRequest" => Value::Null,
+            "window/showMessageRequest" => {
+                let offered = params["actions"].as_array().cloned().unwrap_or_default();
+                let text = params["message"].as_str().unwrap_or_default().to_string();
+                let server = s.id.clone();
+                if offered.is_empty() {
+                    let _ = s.conn.respond(id, Value::Null);
+                    self.emit(Event::Message { server, text });
+                    return;
+                }
+                let question = self.next_question;
+                self.next_question += 1;
+                let choices = offered
+                    .iter()
+                    .map(|a| a["title"].as_str().unwrap_or_default().to_string())
+                    .collect();
+                self.questions.insert(question, (conn, id, offered));
+                self.emit(Event::Question {
+                    question,
+                    server,
+                    text,
+                    choices,
+                });
+                return;
+            }
+            "window/workDoneProgress/create" => Value::Null,
             "workspace/applyEdit" => {
                 let edit = features::parse_workspace_edit(&params["edit"]);
                 let label = params["label"].as_str().map(str::to_owned);
@@ -2534,11 +3015,27 @@ impl Worker {
             Pending::Completion { doc, request } => {
                 let v = result.unwrap_or(Value::Null);
                 let list = v.get("items").unwrap_or(&v);
+                let incomplete = v["isIncomplete"].as_bool() == Some(true);
+                let resolvable =
+                    s.capabilities["completionProvider"]["resolveProvider"].as_bool() == Some(true);
+                let commands = &s.capabilities["executeCommandProvider"]["commands"];
                 let items: Vec<CompletionItem> = list
                     .as_array()
-                    .map(|a| a.iter().map(parse_completion).collect())
-                    .unwrap_or_default();
-                self.completions(doc, request, items);
+                    .into_iter()
+                    .flatten()
+                    .map(|i| {
+                        let mut item = parse_completion(i, conn);
+                        item.resolvable = resolvable;
+                        // (others are commands of VS Code's)
+                        item.command = item.command.filter(|c| {
+                            commands
+                                .as_array()
+                                .is_some_and(|k| k.iter().any(|k| k == c.command.as_str()))
+                        });
+                        item
+                    })
+                    .collect();
+                self.completions(doc, request, items, incomplete);
             }
             Pending::Hover { doc, request } => {
                 let text = result
@@ -2562,11 +3059,28 @@ impl Worker {
                 query,
             } => {
                 let answer = match result {
-                    Ok(v) => query.answer(&v, conn, &s.legend),
+                    Ok(v) => {
+                        let answer = query.answer(&v, conn, &s.legend);
+                        if self.resolve_entries(conn, doc, request, &query, &v) {
+                            return;
+                        }
+                        answer
+                    }
                     Err(e) => Answer::Error(e),
                 };
                 self.answer(doc, request, answer);
             }
+            Pending::WillRename { request } => {
+                let edit = result
+                    .map(|v| features::parse_workspace_edit(&v))
+                    .unwrap_or_default();
+                self.rename_edits(request, edit);
+            }
+            Pending::Entry {
+                doc,
+                request,
+                index,
+            } => self.entry(doc, request, index, result.ok().filter(Value::is_object)),
             Pending::CodeActions { doc, request } => {
                 let actions: Vec<features::CodeAction> = result
                     .ok()
@@ -2576,77 +3090,6 @@ impl Worker {
                     .map(|a| features::parse_code_action(&a, conn))
                     .collect();
                 self.actions(doc, request, actions);
-            }
-            Pending::Prepare {
-                doc,
-                request,
-                query,
-            } => {
-                let item = match result {
-                    Ok(v) => v.get(0).cloned(),
-                    Err(e) => {
-                        self.answer(doc, request, Answer::Error(e));
-                        return;
-                    }
-                };
-                let Some(item) = item else {
-                    let empty = match query {
-                        Query::TypeHierarchy { .. } => Answer::Types(Vec::new()),
-                        _ => Answer::Calls(Vec::new()),
-                    };
-                    self.answer(doc, request, empty);
-                    return;
-                };
-                let (method, pending) = match query {
-                    Query::CallHierarchy { outgoing, .. } => (
-                        if outgoing {
-                            "callHierarchy/outgoingCalls"
-                        } else {
-                            "callHierarchy/incomingCalls"
-                        },
-                        Pending::Calls {
-                            doc,
-                            request,
-                            outgoing,
-                        },
-                    ),
-                    Query::TypeHierarchy { supertypes, .. } => (
-                        if supertypes {
-                            "typeHierarchy/supertypes"
-                        } else {
-                            "typeHierarchy/subtypes"
-                        },
-                        Pending::Types { doc, request },
-                    ),
-                    _ => return,
-                };
-                if let Ok(id) = s.conn.request(method, json!({"item": item})) {
-                    s.pending.insert(id, pending);
-                }
-            }
-            Pending::Calls {
-                doc,
-                request,
-                outgoing,
-            } => {
-                let answer = match result {
-                    Ok(v) => Answer::Calls(features::parse_calls(&v, outgoing)),
-                    Err(e) => Answer::Error(e),
-                };
-                self.answer(doc, request, answer);
-            }
-            Pending::Types { doc, request } => {
-                let answer = match result {
-                    Ok(v) => Answer::Types(
-                        v.as_array()
-                            .into_iter()
-                            .flatten()
-                            .map(features::parse_item)
-                            .collect(),
-                    ),
-                    Err(e) => Answer::Error(e),
-                };
-                self.answer(doc, request, answer);
             }
             Pending::Resolve { doc, request } => match result {
                 Ok(v) => {
@@ -2678,6 +3121,8 @@ impl Worker {
                 };
                 let path = d.path.clone();
                 d.diagnostics.insert((conn, true), items.clone());
+                let raw = v["items"].as_array().cloned().unwrap_or_default();
+                d.raw_diagnostics.insert((conn, true), raw);
                 self.emit_diagnostics(doc);
                 self.emit(Event::FileDiagnostics {
                     server,
@@ -2698,18 +3143,20 @@ impl Worker {
                 let uri = params["uri"].as_str().unwrap_or_default();
                 let path = path_from_uri(uri);
                 let items = parse_diagnostics(&params["diagnostics"]);
-                let doc = self
-                    .docs
-                    .iter()
-                    .find(|(_, d)| {
-                        d.servers.contains(&conn)
-                            && (d.uri == uri
-                                || path.as_deref().is_some_and(|p| same_file(p, &d.path)))
-                    })
-                    .map(|(id, _)| *id);
+                let find = |is: &dyn Fn(&Doc) -> bool| {
+                    self.docs
+                        .iter()
+                        .find(|(_, d)| d.servers.contains(&conn) && is(d))
+                        .map(|(id, _)| *id)
+                };
+                let doc = find(&|d| d.uri == uri)
+                    .or_else(|| find(&|d| path.as_deref().is_some_and(|p| same_file(p, &d.path))));
                 if let Some(doc) = doc {
                     let d = self.docs.get_mut(&doc).expect("doc");
                     d.diagnostics.insert((conn, false), items.clone());
+                    let raw = params["diagnostics"].as_array().cloned();
+                    d.raw_diagnostics
+                        .insert((conn, false), raw.unwrap_or_default());
                     self.emit_diagnostics(doc);
                 }
                 if let Some(path) = path {
@@ -2752,8 +3199,10 @@ impl Worker {
 
 /// The writing half of a connection over TCP: dropping it hangs up, which
 /// the other clone of the stream alone would not do.
+#[cfg(not(target_arch = "wasm32"))]
 struct Socket(std::net::TcpStream);
 
+#[cfg(not(target_arch = "wasm32"))]
 impl std::io::Write for Socket {
     fn write(&mut self, buf: &[u8]) -> std::io::Result<usize> {
         self.0.write(buf)
@@ -2763,6 +3212,7 @@ impl std::io::Write for Socket {
     }
 }
 
+#[cfg(not(target_arch = "wasm32"))]
 impl Drop for Socket {
     fn drop(&mut self) {
         let _ = self.0.shutdown(std::net::Shutdown::Both);
@@ -2830,6 +3280,11 @@ mod tests {
             "fn x()\ndoc"
         );
         assert_eq!(
+            markup_to_text(&json!({"kind": "markdown",
+                "value": "a ![Baseline](data:image/svg+xml;base64,AAA) b [x](y) ![z](w)"})),
+            "a  b [x](y) ![z](w)"
+        );
+        assert_eq!(
             markup_to_text(&json!(["a", {"language": "c", "value": "int"}])),
             "a\n\nint"
         );
@@ -2837,12 +3292,15 @@ mod tests {
 
     #[test]
     fn completion_items() {
-        let c = parse_completion(&json!({
-            "label": "push", "kind": 2, "insertTextFormat": 2,
-            "textEdit": {"range": {"start": {"line": 1, "character": 4},
-                                   "end": {"line": 1, "character": 6}},
-                         "newText": "push(${1:value})"}
-        }));
+        let c = parse_completion(
+            &json!({
+                "label": "push", "kind": 2, "insertTextFormat": 2,
+                "textEdit": {"range": {"start": {"line": 1, "character": 4},
+                                       "end": {"line": 1, "character": 6}},
+                             "newText": "push(${1:value})"}
+            }),
+            1,
+        );
         assert_eq!(c.insert_text, "push(value)");
         assert_eq!(c.caret, Some(5));
         assert_eq!(
@@ -2852,7 +3310,7 @@ mod tests {
                 character: 4
             }
         );
-        let c = parse_completion(&json!({"label": "x"}));
+        let c = parse_completion(&json!({"label": "x"}), 1);
         assert_eq!(c.insert_text, "x");
     }
 

@@ -256,6 +256,8 @@ pub fn dialog_ui(app: &mut App, ctx: &egui::Context) {
 /// Open documents follow a file (or the files of a folder) moved from
 /// `from` to `to`.
 pub fn follow(app: &mut App, from: &Path, to: &Path) {
+    // the servers know what else has to change (imports of the file)
+    crate::lsp_features::file_renamed(app, from, to);
     for tab in &mut app.tabs {
         if let Some(p) = &tab.doc.path {
             if let Ok(rest) = p.strip_prefix(from) {

@@ -14,6 +14,12 @@ description: Navigera i koden med panelen Funktionslista, sökvägsraden ovanfö
 <p>Raden ovanför varje vy visar var markören står: filens sökväg, från arbetsytans mapp om filen ligger i en, följd av objekten runt markören, till exempel <code>impl Display for Point › fn fmt</code>. Klicka på ett objekt för att gå dit, eller klicka på sökvägen för att öppna filens disposition i kommandopaletten. <b>Visa &gt; Breadcrumbs</b> visar eller döljer raden.</p>
 <figure><img src="/docs-img/breadcrumbs.webp" alt="Sökvägsraden ovanför en Rust-fil som visar filens sökväg, impl fmt::Display for Point och metoden fmt, med ett verktygstips på ett objekt"><figcaption>Sökvägsraden ovanför redigeraren.</figcaption></figure>
 
+<h2>Fästa rader</h2>
+<p>När du rullar genom en lång funktion ligger raderna som öppnar de omgivande blocken kvar överst i redigeraren, högst fem. Klicka på en rad för att gå dit. Slå på eller av med <b>Sticky Scroll</b> i menyn Visa.</p>
+
+<h2>Minikarta och märken på rullningslisten</h2>
+<p>Minikartan till höger visar dokumentet i miniatyr; klicka eller dra i den för att rulla. Märkena på rullningslisten visar ändringar sedan senaste commit till vänster, sökträffar i mitten samt fel och varningar till höger. Slå på eller av med <b>Minimap</b> och <b>Scroll Bar Marks</b> i menyn Visa.</p>
+
 <h2>Disposition i paletten</h2>
 <p>Tryck på <kbd>Ctrl+Shift+P</kbd> och skriv <code>@</code> för att lista dokumentets symboler; fortsätt skriva för att filtrera och tryck på <kbd>Enter</kbd> för att gå dit. Skriv i stället <code>#</code> för att söka bland symbolerna i hela projektet, vilket kräver en <a href="/docs/code/language-servers/">språkserver</a>.</p>
 <figure><img src="/docs-img/outline-palette.webp" alt="Kommandopaletten efter att @ skrivits, med pub struct Point, dess fält, impl Display for Point, fn fmt, mod geometry och fn main samt deras radnummer"><figcaption><code>@</code> listar dispositionen med radnummer.</figcaption></figure>
