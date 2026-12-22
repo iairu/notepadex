@@ -277,6 +277,15 @@ impl App {
             crate::pdf_view::run(self, ctx, id);
             return;
         }
+        // View > Log Viewer, and Find, Copy, Select All and Go To in it
+        if crate::log_viewer::handles(id) {
+            crate::log_viewer::run(self, ctx, id);
+            return;
+        }
+        if let Some(l) = crate::log_viewer::translate(self, id) {
+            crate::log_viewer::run(self, ctx, l);
+            return;
+        }
         // Find, Copy, Select All, Go To and Zoom in a PDF file
         if let Some(pdf) = crate::pdf_view::translate(self, id) {
             crate::pdf_view::run(self, ctx, pdf);

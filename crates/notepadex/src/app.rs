@@ -265,6 +265,8 @@ pub struct App {
     pub ocr: crate::ocr::Ocr,
     /// Plugins > HEX-Editor (crate::hex_view).
     pub hex: crate::hex_view::Hex,
+    /// View > Log Viewer (crate::log_viewer).
+    pub logs: crate::log_viewer::Logs,
     /// Canvas boards, `.canvas` files (crate::canvas).
     pub canvas: crate::canvas::Boards,
     /// The PDF viewer (crate::pdf_view).
@@ -614,7 +616,12 @@ impl App {
             return;
         }
         self.monitor_next = now + 0.5;
+        let logs = &self.logs;
         for tab in self.tabs.iter_mut().filter(|t| t.view.monitoring) {
+            // the log viewer follows the file itself
+            if logs.is_on(tab.id) {
+                continue;
+            }
             let Some(path) = tab.doc.path.clone() else {
                 continue;
             };
@@ -692,6 +699,12 @@ pub fn palette_extras() -> Vec<crate::palette::Entry> {
         });
     }
     for (label, id) in crate::canvas::palette_entries() {
+        out.push(Entry {
+            label,
+            action: Action::Command(id),
+        });
+    }
+    for (label, id) in crate::log_viewer::palette_entries() {
         out.push(Entry {
             label,
             action: Action::Command(id),
@@ -1142,6 +1155,7 @@ impl App {
             images: Default::default(),
             ocr: Default::default(),
             hex: Default::default(),
+            logs: Default::default(),
             canvas: Default::default(),
             pdfs: Default::default(),
             tasks: Default::default(),
@@ -2534,6 +2548,21 @@ impl App {
         {
             *clicked = Some(hx);
         }
+        let lv = crate::log_viewer::CMD_LOG_VIEWER;
+        let mut button =
+            egui::Button::new(check(self.command_checked(lv), crate::log_viewer::TITLE));
+        if let Some(s) = self.shortcut_text(lv) {
+            button = button.shortcut_text(s);
+        }
+        if ui
+            .add(button)
+            .on_hover_text(
+                "Follow a log with its levels in colour, filters, several logs merged by time",
+            )
+            .clicked()
+        {
+            *clicked = Some(lv);
+        }
         let pv = crate::pdf_view::CMD_PDF_VIEWER;
         if ui
             .button(check(self.command_checked(pv), "PDF Viewer"))
@@ -2643,6 +2672,7 @@ impl App {
             id if crate::compare::handles(id) => crate::compare::checked(self, id),
             id if crate::image_view::handles(id) => crate::image_view::checked(self, id),
             id if crate::hex_view::handles(id) => crate::hex_view::checked(self, id),
+            id if crate::log_viewer::handles(id) => crate::log_viewer::checked(self, id),
             id if crate::canvas::handles(id) => crate::canvas::checked(self, id),
             id if crate::pdf_view::handles(id) => crate::pdf_view::checked(self, id),
             id if crate::formatters::handles(id) => crate::formatters::checked(self, id),
@@ -4005,6 +4035,11 @@ impl App {
             crate::hex_view::show(self, ui, shown_doc);
             return;
         }
+        // View > Log Viewer: the log's lines
+        if crate::log_viewer::shows(self, shown_doc) {
+            crate::log_viewer::show(self, ui, shown_doc);
+            return;
+        }
         // a picture: the image viewer
         if crate::image_view::shows(self, shown_doc) {
             crate::image_view::show(self, ui, shown_doc);
@@ -4229,6 +4264,8 @@ impl App {
         crate::compare::frame(self);
         crate::image_view::frame(self);
         crate::hex_view::frame(self);
+        crate::log_viewer::frame(self, &ctx);
+        crate::log_viewer::rules_window(self, &ctx);
         crate::hex_view::windows(self, &ctx);
         crate::canvas::frame(self);
         crate::pdf_view::frame(self);
