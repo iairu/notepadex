@@ -330,7 +330,7 @@ impl App {
         if crate::huge_view::encode(self, ctx, id) {
             return;
         }
-        // Plugins > HEX-Editor, and the editing commands in a hex view
+        // NPP Plug-Ins > HEX-Editor, and the editing commands in a hex view
         if crate::hex_view::handles(id) {
             crate::hex_view::run(self, ctx, id);
             return;

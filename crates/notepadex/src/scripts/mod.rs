@@ -1,5 +1,5 @@
 //! Beyond Notepad++: scripts, as the LuaScript and PythonScript plugins
-//! add them. Plugins > Lua Scripts runs the `.lua` files of the settings
+//! add them. NPP Plug-Ins > Lua Scripts runs the `.lua` files of the settings
 //! folder's `scripts` folder:
 //!
 //! * Lua 5.4 is built in (crate::scripts::engine); nothing to install. A

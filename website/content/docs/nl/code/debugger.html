@@ -3,14 +3,14 @@ title: Debugger
 seo: Programma's debuggen met debug-adapters
 description: Debug programma's in NotepadEX met de debug-adapters van Zed-extensies: zet breakpoints, stap door code en bekijk de call stack en de variabelen.
 -->
-<p>NotepadEX spreekt het Debug Adapter Protocol, hetzelfde dat VS Code en Zed gebruiken, en draait de debug-adapters die Zed-extensies meebrengen, zoals die voor Python (debugpy), Go (Delve), Rust en C (CodeLLDB) of JavaScript. Installeer eerst de extensie voor je taal via <b>Extensions &gt; Extensions Manager</b>.</p>
+<p>NotepadEX spreekt het Debug Adapter Protocol, hetzelfde dat VS Code en Zed gebruiken, en draait de debug-adapters die Zed-extensies meebrengen, zoals die voor Python (debugpy), Go (Delve), Rust en C (CodeLLDB) of JavaScript. Installeer eerst de extensie voor je taal via <b>Zed Extensions &gt; Zed Extensions Manager</b>.</p>
 <figure><img src="/docs-img/debugger.webp" alt="Het paneel Debugger onderaan gekoppeld, met de keuzelijst voor de debug-adapter, de knoppen Continue, Pause, Step Over, Step Into, Step Out en Stop, de call stack, variabelen en breakpoints, en de uitvoer"><figcaption>Het paneel Debugger, gekoppeld onder de editor.</figcaption></figure>
 
 <h2>Een programma debuggen</h2>
 <ol class="steps" data-howto="Een programma debuggen in NotepadEX">
 <li>Sla het bestand op: breakpoints worden in bestanden gezet.</li>
-<li>Klik in de marge links van een regelnummer, of gebruik <b>Extensions &gt; Debug &gt; Toggle Breakpoint</b>, om een breakpoint te zetten (een rode stip).</li>
-<li>Open <b>Extensions &gt; Debug &gt; Debugger</b>. Kies de <b>Debug adapter</b>.</li>
+<li>Klik in de marge links van een regelnummer, of gebruik <b>Zed Extensions &gt; Debug &gt; Toggle Breakpoint</b>, om een breakpoint te zetten (een rode stip).</li>
+<li>Open <b>Zed Extensions &gt; Debug &gt; Debugger</b>. Kies de <b>Debug adapter</b>.</li>
 <li>Controleer de <b>launch configuration</b>, de eigen instellingen van de adapter in JSON. <b>Configuration for Current File</b> vult er een in die het huidige bestand uitvoert.</li>
 <li>Klik op <b>Start</b> (later <b>Continue</b>). Het programma stopt bij het breakpoint en de regel wordt gemarkeerd.</li>
 <li>Stap met <b>Step Over</b>, <b>Step Into</b> en <b>Step Out</b>; met <b>Pause</b> en <b>Stop</b> houd je op waar je wilt.</li>

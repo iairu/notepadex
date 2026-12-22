@@ -1,10 +1,10 @@
-//! Plugins > DSpellCheck: the spell checker Notepad++ ships with, built
+//! NPP Plug-Ins > DSpellCheck: the spell checker Notepad++ ships with, built
 //! in. Misspelt words get a red wavy underline, a right click on one
 //! offers its corrections, and the dictionaries are Hunspell's, one or
 //! several languages at once (crate `nex-spell`).
 //!
 //! English (United States) comes with the program. Other languages are
-//! downloaded from Plugins > DSpellCheck > Manage Dictionaries; the desktop
+//! downloaded from NPP Plug-Ins > DSpellCheck > Manage Dictionaries; the desktop
 //! program keeps them in the settings folder (`dictionaries/`) and also
 //! finds the Hunspell dictionaries already on the computer (Notepad++'s,
 //! LibreOffice's or the system's). The web app downloads them again on
@@ -835,7 +835,7 @@ fn ensure_ready(app: &mut App) -> bool {
     app.dialogs.message(
         "DSpellCheck",
         if app.spell.languages.is_empty() {
-            "No language is chosen. Choose one in Plugins > DSpellCheck > Change Current Language."
+            "No language is chosen. Choose one in NPP Plug-Ins > DSpellCheck > Change Current Language."
         } else {
             "The dictionaries are still loading. Try again in a moment."
         },
@@ -843,7 +843,7 @@ fn ensure_ready(app: &mut App) -> bool {
     false
 }
 
-/// The commands of Plugins > DSpellCheck. False for any other command.
+/// The commands of NPP Plug-Ins > DSpellCheck. False for any other command.
 pub fn run(app: &mut App, ctx: &egui::Context, id: i32) -> bool {
     match id {
         ID_AUTO => {
@@ -958,7 +958,7 @@ fn check(on: bool, title: &str) -> String {
     }
 }
 
-/// Plugins > DSpellCheck.
+/// NPP Plug-Ins > DSpellCheck.
 pub fn menu(
     state: &State,
     ui: &mut egui::Ui,

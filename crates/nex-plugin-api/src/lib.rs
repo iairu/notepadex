@@ -166,7 +166,7 @@ pub struct Time {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "call", rename_all = "snake_case")]
 pub enum Call {
-    /// A line in the plugin's log (Plugins > NotepadEX Plugins).
+    /// A line in the plugin's log (NPP Plug-Ins > NotepadEX Plugins).
     Log {
         text: String,
     },

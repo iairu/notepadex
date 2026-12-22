@@ -47,7 +47,7 @@ pub enum Panel {
     Semantic,
     /// Beyond Notepad++: Run > Tests > Test Explorer.
     Tests,
-    /// Beyond Notepad++: Plugins > Lua Scripts > Show Script Console.
+    /// Beyond Notepad++: NPP Plug-Ins > Lua Scripts > Show Script Console.
     ScriptConsole,
     /// Beyond Notepad++: the calls or types around a symbol
     /// (crate::hierarchy).

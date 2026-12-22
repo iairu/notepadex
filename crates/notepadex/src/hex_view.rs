@@ -1,4 +1,4 @@
-//! Plugins > HEX-Editor, built in: a document's bytes as a hex dump in
+//! NPP Plug-Ins > HEX-Editor, built in: a document's bytes as a hex dump in
 //! place of its text, as the HexEditor plugin of Notepad++ shows them.
 //! Each row has its address, the bytes in hex (or binary) grouped by 8,
 //! 16, 32 or 64 bits, little or big endian, and the bytes as characters.
@@ -57,7 +57,7 @@ pub fn handles(id: i32) -> bool {
     (CMD_VIEW_IN_HEX..=CMD_COPY_TEXT).contains(&id)
 }
 
-/// The Plugins > HEX-Editor submenu: (id, title); "-" is a separator.
+/// The NPP Plug-Ins > HEX-Editor submenu: (id, title); "-" is a separator.
 pub const MENU: &[(i32, &str)] = &[
     (CMD_VIEW_IN_HEX, "View in HEX"),
     (CMD_COMPARE, "Compare HEX"),
@@ -108,7 +108,7 @@ pub fn default_key(id: i32) -> Option<egui::KeyboardShortcut> {
 
 // ----- options ----------------------------------------------------------------
 
-/// Plugins > HEX-Editor > Options, kept in hexeditor.ini.
+/// NPP Plug-Ins > HEX-Editor > Options, kept in hexeditor.ini.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Options {
     /// Groups of bytes in a row.

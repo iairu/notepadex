@@ -673,26 +673,59 @@ pub fn startup(chosen: &str, code: Option<&str>) {
 /// A translation of the user's own, in the settings folder.
 pub const NATIVE_LANG_XML: &str = "nativeLang.xml";
 
+/// What NotepadEX calls a menu or an entry of Notepad++'s menus in English,
+/// so that Notepad++ plugins and Zed extensions are not mistaken for each
+/// other: `Plugins` is `NPP Plug-Ins`, and `Import plugin(s)...`, which
+/// takes the folder of a Zed extension, says so.
+pub fn english_name(text: &str) -> &str {
+    match text {
+        "&Plugins" => "NPP Plug-Ins",
+        "Import plugin(s)..." => "Import Zed Extension(s)...",
+        _ => text,
+    }
+}
+
+/// The same in a translation, whose word for plugins stays: "Wtyczki (NPP)".
+fn tagged(translated: &str, text: &str) -> String {
+    let tag = match text {
+        "&Plugins" => "NPP",
+        "Import plugin(s)..." => "Zed",
+        _ => return translated.to_string(),
+    };
+    // the access key of Chinese, Japanese and Korean: "プラグイン(&P)"
+    let translated = match translated.find("(&") {
+        Some(at) if translated[at..].chars().nth(3) == Some(')') => {
+            let end = translated[at..].find(')').map_or(at, |e| at + e + 1);
+            format!("{}{}", &translated[..at], &translated[end..])
+        }
+        _ => translated.to_string(),
+    };
+    let name = nex_rc::strip_mnemonic(&translated);
+    let name = name.trim_end_matches(['.', '…']).trim_end();
+    let dots = if text.ends_with("...") { "..." } else { "" };
+    format!("{name} ({tag}){dots}")
+}
+
 /// A main menu or submenu, from its English name in the resources.
 pub fn popup(text: &str) -> Cow<'_, str> {
     let Some(lang) = current() else {
-        return Cow::Borrowed(text);
+        return Cow::Borrowed(english_name(text));
     };
     match english()
         .menu_ids
         .get(&normalize(text))
         .and_then(|id| lang.menus.get(id))
     {
-        Some(t) => Cow::Owned(t.clone()),
-        None => Cow::Borrowed(text),
+        Some(t) => Cow::Owned(tagged(t, text)),
+        None => Cow::Borrowed(english_name(text)),
     }
 }
 
 /// A menu command.
 pub fn command(id: i32, text: &str) -> Cow<'_, str> {
     match current().and_then(|l| l.commands.get(&id).cloned()) {
-        Some(t) => Cow::Owned(t),
-        None => Cow::Borrowed(text),
+        Some(t) => Cow::Owned(tagged(&t, text)),
+        None => Cow::Borrowed(english_name(text)),
     }
 }
 
@@ -771,7 +804,8 @@ fn ui_text(file: &str, text: &str) -> Option<&'static str> {
             "Search documents and commands" => Some("Szukaj dokumentów i poleceń"),
             // Extensions menu
             "Extensions" => Some("Rozszerzenia"),
-            "Extensions Manager..." => Some("Menedżer rozszerzeń..."),
+            "Zed Extensions" => Some("Rozszerzenia Zed"),
+            "Zed Extensions Manager..." => Some("Menedżer rozszerzeń Zed..."),
             "Install Dev Extension..." => Some("Zainstaluj rozszerzenie deweloperskie..."),
             "Open Extensions Folder" => Some("Otwórz folder rozszerzeń"),
             "Reload Extensions" => Some("Przeładuj rozszerzenia"),
@@ -911,7 +945,8 @@ fn ui_text(file: &str, text: &str) -> Option<&'static str> {
             "Search documents and commands (Ctrl+Shift+P)" => Some("Dokumente und Befehle suchen (Ctrl+Shift+P)"),
             "Search documents and commands" => Some("Dokumente und Befehle suchen"),
             "Extensions" => Some("Erweiterungen"),
-            "Extensions Manager..." => Some("Erweiterungsverwaltung..."),
+            "Zed Extensions" => Some("Zed-Erweiterungen"),
+            "Zed Extensions Manager..." => Some("Verwaltung der Zed-Erweiterungen..."),
             "Install Dev Extension..." => Some("Entwicklererweiterung installieren..."),
             "Open Extensions Folder" => Some("Erweiterungsordner öffnen"),
             "Reload Extensions" => Some("Erweiterungen neu laden"),
@@ -949,7 +984,8 @@ fn ui_text(file: &str, text: &str) -> Option<&'static str> {
             "Search documents and commands (Ctrl+Shift+P)" => Some("Rechercher des documents et commandes (Ctrl+Shift+P)"),
             "Search documents and commands" => Some("Rechercher des documents et commandes"),
             "Extensions" => Some("Extensions"),
-            "Extensions Manager..." => Some("Gestionnaire d'extensions..."),
+            "Zed Extensions" => Some("Extensions Zed"),
+            "Zed Extensions Manager..." => Some("Gestionnaire d'extensions Zed..."),
             "Install Dev Extension..." => Some("Installer une extension de dev..."),
             "Open Extensions Folder" => Some("Ouvrir le dossier des extensions"),
             "Reload Extensions" => Some("Recharger les extensions"),
@@ -987,7 +1023,8 @@ fn ui_text(file: &str, text: &str) -> Option<&'static str> {
             "Search documents and commands (Ctrl+Shift+P)" => Some("Buscar documentos y comandos (Ctrl+Shift+P)"),
             "Search documents and commands" => Some("Buscar documentos y comandos"),
             "Extensions" => Some("Extensiones"),
-            "Extensions Manager..." => Some("Administrador de extensiones..."),
+            "Zed Extensions" => Some("Extensiones de Zed"),
+            "Zed Extensions Manager..." => Some("Administrador de extensiones de Zed..."),
             "Install Dev Extension..." => Some("Instalar extensión de desarrollo..."),
             "Open Extensions Folder" => Some("Abrir carpeta de extensiones"),
             "Reload Extensions" => Some("Recargar extensiones"),
@@ -1025,7 +1062,8 @@ fn ui_text(file: &str, text: &str) -> Option<&'static str> {
             "Search documents and commands (Ctrl+Shift+P)" => Some("Cerca documenti e comandi (Ctrl+Shift+P)"),
             "Search documents and commands" => Some("Cerca documenti e comandi"),
             "Extensions" => Some("Estensioni"),
-            "Extensions Manager..." => Some("Gestore estensioni..."),
+            "Zed Extensions" => Some("Estensioni Zed"),
+            "Zed Extensions Manager..." => Some("Gestore estensioni Zed..."),
             "Install Dev Extension..." => Some("Installa estensione di sviluppo..."),
             "Open Extensions Folder" => Some("Apri cartella estensioni"),
             "Reload Extensions" => Some("Ricarica estensioni"),
@@ -1063,7 +1101,8 @@ fn ui_text(file: &str, text: &str) -> Option<&'static str> {
             "Search documents and commands (Ctrl+Shift+P)" => Some("Pesquisar documentos e comandos (Ctrl+Shift+P)"),
             "Search documents and commands" => Some("Pesquisar documentos e comandos"),
             "Extensions" => Some("Extensões"),
-            "Extensions Manager..." => Some("Gerenciador de extensões..."),
+            "Zed Extensions" => Some("Extensões do Zed"),
+            "Zed Extensions Manager..." => Some("Gerenciador de extensões do Zed..."),
             "Install Dev Extension..." => Some("Instalar extensão de dev..."),
             "Open Extensions Folder" => Some("Abrir pasta de extensões"),
             "Reload Extensions" => Some("Recarregar extensões"),
@@ -1101,7 +1140,8 @@ fn ui_text(file: &str, text: &str) -> Option<&'static str> {
             "Search documents and commands (Ctrl+Shift+P)" => Some("Zoek documenten en opdrachten (Ctrl+Shift+P)"),
             "Search documents and commands" => Some("Zoek documenten en opdrachten"),
             "Extensions" => Some("Extensies"),
-            "Extensions Manager..." => Some("Extensiebeheer..."),
+            "Zed Extensions" => Some("Zed-extensies"),
+            "Zed Extensions Manager..." => Some("Beheer van Zed-extensies..."),
             "Install Dev Extension..." => Some("Ontwikkelextensie installeren..."),
             "Open Extensions Folder" => Some("Extensiemap openen"),
             "Reload Extensions" => Some("Extensies herladen"),
@@ -1139,7 +1179,8 @@ fn ui_text(file: &str, text: &str) -> Option<&'static str> {
             "Search documents and commands (Ctrl+Shift+P)" => Some("Поиск документов и команд (Ctrl+Shift+P)"),
             "Search documents and commands" => Some("Поиск документов и команд"),
             "Extensions" => Some("Расширения"),
-            "Extensions Manager..." => Some("Менеджер расширений..."),
+            "Zed Extensions" => Some("Расширения Zed"),
+            "Zed Extensions Manager..." => Some("Менеджер расширений Zed..."),
             "Install Dev Extension..." => Some("Установить расширение разработчика..."),
             "Open Extensions Folder" => Some("Открыть папку расширений"),
             "Reload Extensions" => Some("Перезагрузить расширения"),
@@ -1177,7 +1218,8 @@ fn ui_text(file: &str, text: &str) -> Option<&'static str> {
             "Search documents and commands (Ctrl+Shift+P)" => Some("Пошук документів і команд (Ctrl+Shift+P)"),
             "Search documents and commands" => Some("Пошук документів і команд"),
             "Extensions" => Some("Розширення"),
-            "Extensions Manager..." => Some("Менеджер розширень..."),
+            "Zed Extensions" => Some("Розширення Zed"),
+            "Zed Extensions Manager..." => Some("Менеджер розширень Zed..."),
             "Install Dev Extension..." => Some("Встановити розширення розробника..."),
             "Open Extensions Folder" => Some("Відкрити папку розширень"),
             "Reload Extensions" => Some("Перезавантажити розширення"),
@@ -1215,7 +1257,8 @@ fn ui_text(file: &str, text: &str) -> Option<&'static str> {
             "Search documents and commands (Ctrl+Shift+P)" => Some("Hledat dokumenty a příkazy (Ctrl+Shift+P)"),
             "Search documents and commands" => Some("Hledat dokumenty a příkazy"),
             "Extensions" => Some("Rozšíření"),
-            "Extensions Manager..." => Some("Správce rozšíření..."),
+            "Zed Extensions" => Some("Rozšíření Zed"),
+            "Zed Extensions Manager..." => Some("Správce rozšíření Zed..."),
             "Install Dev Extension..." => Some("Nainstalovat vývojářské rozšíření..."),
             "Open Extensions Folder" => Some("Otevřít složku rozšíření"),
             "Reload Extensions" => Some("Znovu načíst rozšíření"),
@@ -1253,7 +1296,8 @@ fn ui_text(file: &str, text: &str) -> Option<&'static str> {
             "Search documents and commands (Ctrl+Shift+P)" => Some("搜索文档和命令 (Ctrl+Shift+P)"),
             "Search documents and commands" => Some("搜索文档和命令"),
             "Extensions" => Some("扩展"),
-            "Extensions Manager..." => Some("扩展管理器..."),
+            "Zed Extensions" => Some("Zed 扩展"),
+            "Zed Extensions Manager..." => Some("Zed 扩展管理器..."),
             "Install Dev Extension..." => Some("安装开发扩展..."),
             "Open Extensions Folder" => Some("打开扩展文件夹"),
             "Reload Extensions" => Some("重新加载扩展"),
@@ -1291,7 +1335,8 @@ fn ui_text(file: &str, text: &str) -> Option<&'static str> {
             "Search documents and commands (Ctrl+Shift+P)" => Some("ドキュメントとコマンドを検索 (Ctrl+Shift+P)"),
             "Search documents and commands" => Some("ドキュメントとコマンドを検索"),
             "Extensions" => Some("拡張機能"),
-            "Extensions Manager..." => Some("拡張機能マネージャー..."),
+            "Zed Extensions" => Some("Zed 拡張機能"),
+            "Zed Extensions Manager..." => Some("Zed 拡張機能マネージャー..."),
             "Install Dev Extension..." => Some("開発用拡張機能をインストール..."),
             "Open Extensions Folder" => Some("拡張機能フォルダーを開く"),
             "Reload Extensions" => Some("拡張機能を再読み込み"),
@@ -1329,7 +1374,8 @@ fn ui_text(file: &str, text: &str) -> Option<&'static str> {
             "Search documents and commands (Ctrl+Shift+P)" => Some("문서 및 명령 검색 (Ctrl+Shift+P)"),
             "Search documents and commands" => Some("문서 및 명령 검색"),
             "Extensions" => Some("확장 기능"),
-            "Extensions Manager..." => Some("확장 기능 관리자..."),
+            "Zed Extensions" => Some("Zed 확장 기능"),
+            "Zed Extensions Manager..." => Some("Zed 확장 기능 관리자..."),
             "Install Dev Extension..." => Some("개발 확장 기능 설치..."),
             "Open Extensions Folder" => Some("확장 기능 폴더 열기"),
             "Reload Extensions" => Some("확장 기능 다시 로드"),
@@ -1579,9 +1625,32 @@ mod tests {
     }
 
     #[test]
+    fn plugins_and_extensions_are_told_apart() {
+        use crate::resources::cmd::IDM_SETTING_IMPORTPLUGIN as IMPORT;
+        set(None);
+        assert_eq!(popup("&Plugins"), "NPP Plug-Ins");
+        assert_eq!(
+            command(IMPORT, "Import plugin(s)..."),
+            "Import Zed Extension(s)..."
+        );
+        for (file, plugins) in [
+            ("polish.xml", "Wtyczki (NPP)"),
+            ("slovak.xml", "Doplnky (NPP)"),
+            ("japanese.xml", "プラグイン (NPP)"),
+            // no translation of the menu
+            ("urdu.xml", "NPP Plug-Ins"),
+        ] {
+            set(Some(file));
+            assert_eq!(popup("&Plugins"), plugins, "{file}");
+            assert!(command(IMPORT, "Import plugin(s)...").contains("Zed"));
+        }
+        set(None);
+    }
+
+    #[test]
     fn ui_extras_translate() {
         set(Some("polish.xml"));
-        assert_eq!(ui("Extensions"), "Rozszerzenia");
+        assert_eq!(ui("Zed Extensions"), "Rozszerzenia Zed");
         assert_eq!(ui("Agents"), "Agenci");
         assert_eq!(ui("Debug"), "Debugowanie");
         assert_eq!(ui_extensions_installed(0), "Zainstalowane rozszerzenia: 0");
@@ -1590,10 +1659,10 @@ mod tests {
                 .starts_with("Szukaj")
         );
         set(Some("german.xml"));
-        assert_eq!(ui("Extensions"), "Erweiterungen");
+        assert_eq!(ui("Zed Extensions"), "Zed-Erweiterungen");
         assert_eq!(ui("Agents"), "Agenten");
         set(None);
-        assert_eq!(ui("Extensions"), "Extensions");
+        assert_eq!(ui("Zed Extensions"), "Zed Extensions");
         assert_eq!(ui_extensions_installed(2), "2 extension(s) installed");
     }
 }

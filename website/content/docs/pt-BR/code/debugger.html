@@ -3,14 +3,14 @@ title: Depurador
 seo: Depure programas no NotepadEX com adaptadores
 description: Depure programas no NotepadEX com os adaptadores das extensões do Zed: pontos de interrupção, execução passo a passo, pilha e variáveis.
 -->
-<p>O NotepadEX fala o Debug Adapter Protocol, o mesmo que o VS Code e o Zed usam, e executa os adaptadores de depuração que as extensões do Zed trazem, como os de Python (debugpy), Go (Delve), Rust e C (CodeLLDB) ou JavaScript. Primeiro, instale a extensão da sua linguagem em <b>Extensions &gt; Extensions Manager</b>.</p>
+<p>O NotepadEX fala o Debug Adapter Protocol, o mesmo que o VS Code e o Zed usam, e executa os adaptadores de depuração que as extensões do Zed trazem, como os de Python (debugpy), Go (Delve), Rust e C (CodeLLDB) ou JavaScript. Primeiro, instale a extensão da sua linguagem em <b>Zed Extensions &gt; Zed Extensions Manager</b>.</p>
 <figure><img src="/docs-img/debugger.webp" alt="O painel Debugger encaixado embaixo, com o seletor de adaptador de depuração, os botões Continue, Pause, Step Over, Step Into, Step Out e Stop, a pilha de chamadas, as variáveis, os pontos de interrupção e a saída"><figcaption>O painel Debugger, encaixado abaixo do editor.</figcaption></figure>
 
 <h2>Depurar um programa</h2>
 <ol class="steps" data-howto="Depurar um programa no NotepadEX">
 <li>Salve o arquivo: os pontos de interrupção são definidos em arquivos.</li>
-<li>Clique na margem à esquerda de um número de linha, ou use <b>Extensions &gt; Debug &gt; Toggle Breakpoint</b>, para definir um ponto de interrupção (um ponto vermelho).</li>
-<li>Abra <b>Extensions &gt; Debug &gt; Debugger</b>. Escolha o <b>Debug adapter</b>.</li>
+<li>Clique na margem à esquerda de um número de linha, ou use <b>Zed Extensions &gt; Debug &gt; Toggle Breakpoint</b>, para definir um ponto de interrupção (um ponto vermelho).</li>
+<li>Abra <b>Zed Extensions &gt; Debug &gt; Debugger</b>. Escolha o <b>Debug adapter</b>.</li>
 <li>Confira a <b>launch configuration</b>, as configurações do próprio adaptador em JSON. <b>Configuration for Current File</b> preenche uma que executa o arquivo atual.</li>
 <li>Clique em <b>Start</b> (depois, <b>Continue</b>). O programa para no ponto de interrupção e a linha é destacada.</li>
 <li>Avance com <b>Step Over</b>, <b>Step Into</b> e <b>Step Out</b>; <b>Pause</b> e <b>Stop</b> param onde você quiser.</li>

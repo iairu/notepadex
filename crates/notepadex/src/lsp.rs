@@ -51,7 +51,7 @@ pub const CMD_LSP_TOGGLE_COLORS: i32 = 900_130;
 pub const CMD_LSP_HIERARCHY: i32 = 900_131;
 pub const CMD_LSP_LAST: i32 = 900_131;
 
-/// The Plugins > Language Server menu, in order; `0` is a separator. The
+/// The NPP Plug-Ins > Language Server menu, in order; `0` is a separator. The
 /// command palette lists the same entries as "Language Server: ...".
 pub const MENU: &[(&str, i32)] = &[
     ("Go to Definition", CMD_LSP_DEFINITION),
@@ -109,7 +109,7 @@ pub fn palette_entries() -> impl Iterator<Item = (String, i32)> {
     })
 }
 
-/// Plugins > Language Server, after the plugins Notepad++ ships with.
+/// NPP Plug-Ins > Language Server, after the plugins Notepad++ ships with.
 pub fn plugin_menu(ui: &mut egui::Ui, clicked: &mut Option<i32>) {
     ui.scroll_menu_button("Language Server", |ui| {
         for (title, id) in MENU.iter().filter(|(_, id)| listed(*id)) {

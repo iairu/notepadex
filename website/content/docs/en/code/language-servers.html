@@ -21,7 +21,7 @@ description: NotepadEX runs language servers for completion, hover, definitions,
 <p>38 languages have no server that could be installed, among them Batch, AutoIt, Visual Basic, Tcl, NSIS, Inno Setup, SAS, PostScript, INI and registry files. For these NotepadEX has an engine of its own, shown as <b>built-in</b> on the status bar. It completes and explains the language's names, finds definitions and uses, renames, and marks blocks without an end, open strings and jumps to labels that do not exist. It also checks the checksums of HEX files, the line counts of patches and the times of cron tables. It does not know types. To turn it off, set <code>"built-in": { "enabled": false }</code> under <code>servers</code> in <code>lsp.json</code>.</p>
 
 <h2>Commands</h2>
-<p>The rest is in <b>Plugins &gt; Language Server</b>, where Notepad++ keeps what plugins add, and in the command palette as <b>Language Server: …</b>.</p>
+<p>The rest is in <b>NPP Plug-Ins &gt; Language Server</b>, where Notepad++ keeps what plugins add, and in the command palette as <b>Language Server: …</b>.</p>
 <table>
 <thead><tr><th>Command</th><th>What it does</th></tr></thead>
 <tbody>
@@ -57,7 +57,7 @@ description: NotepadEX runs language servers for completion, hover, definitions,
 <p>Some servers run beside the main one: ESLint, Tailwind CSS and Biome beside the TypeScript server, Ruff beside Pyright. ESLint, Tailwind CSS and Biome only start in projects that have their configuration file.</p>
 
 <h2>Settings: lsp.json</h2>
-<p><b>Plugins &gt; Language Server &gt; Settings (lsp.json)</b>, or <b>Language Server: Settings</b> in the palette, opens <code>lsp.json</code> in the settings folder. It turns servers off, changes their command line, passes settings and adds servers for other languages:</p>
+<p><b>NPP Plug-Ins &gt; Language Server &gt; Settings (lsp.json)</b>, or <b>Language Server: Settings</b> in the palette, opens <code>lsp.json</code> in the settings folder. It turns servers off, changes their command line, passes settings and adds servers for other languages:</p>
 <pre><code>{
   "format_on_save": true,
   "inlay_hints": true,

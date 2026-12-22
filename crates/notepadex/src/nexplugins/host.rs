@@ -81,7 +81,7 @@ fn allowed(p: &Plugin, call: &Call) -> Result<()> {
 fn refusal(p: &Plugin, need: &Permission) -> String {
     if p.manifest.permissions.contains(need) {
         format!(
-            "{} is not allowed to do this ({need}). Plugins > NotepadEX Plugins changes that.",
+            "{} is not allowed to do this ({need}). NPP Plug-Ins > NotepadEX Plugins changes that.",
             p.manifest.name
         )
     } else {

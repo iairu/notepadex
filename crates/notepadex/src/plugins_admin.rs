@@ -1,4 +1,4 @@
-//! Plugins > Plugins Admin and Settings > Import > Import plugin(s).
+//! NPP Plug-Ins > Plugins Admin and Settings > Import > Import Zed Extension(s).
 //!
 //! Plugins Admin manages two kinds of plugins in Notepad++'s dialog:
 //!
@@ -266,10 +266,26 @@ pub fn open(app: &mut App, ctx: &egui::Context) {
     let s = app.dialogs.open_generic(DIALOG);
     *s = DialogState::default();
     s.set_items(TABS, &TAB_NAMES);
-    s.set_items(&format!("{LIST}#cols"), &["Plugin", "Version"]);
-    s.set_items(&format!("{LIST}#widths"), &["4", "1"]);
+    s.set_items(&format!("{LIST}#cols"), &["Plugin", "Type", "Version"]);
+    s.set_items(&format!("{LIST}#widths"), &["4", "1", "1"]);
     fetch(app, ctx);
     fill(app);
+}
+
+impl Row {
+    /// The Type column: which of the two kinds this is.
+    fn kind(&self) -> &'static str {
+        if self.id.starts_with(NPP_PREFIX) {
+            "NPP Plug-In"
+        } else {
+            "Zed Extension"
+        }
+    }
+}
+
+/// The name in a line of the list, without the other columns.
+fn name_of(line: &str) -> &str {
+    line.split('\t').next().unwrap_or(line)
 }
 
 /// Asks the registry for its list, off the UI thread.
@@ -476,7 +492,7 @@ fn fill(app: &mut App) {
     s.items.insert(
         LIST.into(),
         rows.iter()
-            .map(|r| format!("{}\t{}", r.name, r.version))
+            .map(|r| format!("{}\t{}\t{}", r.name, r.kind(), r.version))
             .collect(),
     );
     s.items
@@ -624,7 +640,7 @@ pub fn handle(app: &mut App, ctx: &egui::Context, s: &mut DialogState, ev: &Dial
             let n = names.len();
             if let Some(i) = (0..n)
                 .map(|k| (from + k) % n.max(1))
-                .find(|&i| names[i].to_lowercase().contains(&needle))
+                .find(|&i| name_of(&names[i]).to_lowercase().contains(&needle))
             {
                 s.multi.insert(LIST.into(), [i].into());
                 s.selected.insert(LIST.into(), i);
@@ -692,12 +708,12 @@ pub fn handle(app: &mut App, ctx: &egui::Context, s: &mut DialogState, ev: &Dial
     false
 }
 
-/// Settings > Import > Import plugin(s)...: an extension from its folder.
+/// Settings > Import > Import Zed Extension(s)...: an extension from its folder.
 pub fn import(app: &mut App, ctx: &egui::Context) {
     #[cfg(not(target_arch = "wasm32"))]
     {
         let Some(dir) = rfd::FileDialog::new()
-            .set_title("Import plugin(s): choose the folder with extension.toml")
+            .set_title("Import Zed extension(s): choose the folder with extension.toml")
             .pick_folder()
         else {
             return;
@@ -711,15 +727,15 @@ pub fn import(app: &mut App, ctx: &egui::Context) {
                     .map_or(id.clone(), |e| e.manifest.name.clone());
                 app.notify(ctx, format!("Imported {name}"));
             }
-            Err(e) => app.dialogs.message("Import plugin(s)", e),
+            Err(e) => app.dialogs.message("Import Zed extension(s)", e),
         }
     }
     #[cfg(target_arch = "wasm32")]
     {
         let _ = ctx;
         app.dialogs.message(
-            "Import plugin(s)",
-            "Plugins (extensions) are imported in the desktop app.",
+            "Import Zed extension(s)",
+            "Zed extensions are imported in the desktop app.",
         );
     }
 }

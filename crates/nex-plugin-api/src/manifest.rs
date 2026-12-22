@@ -37,7 +37,7 @@ pub struct Manifest {
     pub settings: Vec<Setting>,
 }
 
-/// A command: in Plugins > (the plugin), the command palette and the
+/// A command: in NPP Plug-Ins > (the plugin), the command palette and the
 /// Shortcut Mapper.
 #[derive(Debug, Clone, PartialEq, Deserialize)]
 #[serde(deny_unknown_fields)]
