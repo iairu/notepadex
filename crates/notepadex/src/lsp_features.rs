@@ -945,18 +945,10 @@ fn set_palette_symbols(app: &mut App, ctx: &egui::Context, tab: u64, symbols: &[
     state(app, ctx).palette_targets = targets;
     app.palette.symbols = Some(entries);
     // an extension's labels for them, as zedex's project symbols show
-    let servers = app
-        .tabs
-        .iter()
-        .position(|t| t.id == tab)
-        .map(|i| crate::ext_labels::servers_of(app, i))
-        .unwrap_or_default();
-    let asked: Vec<_> = symbols.iter().map(crate::ext_labels::symbol).collect();
+    let slot =
+        tab_index(app, tab).and_then(|i| crate::ext_labels::for_symbols(app, i, symbols, ctx));
     let depths = symbols.iter().map(|s| s.depth).collect();
-    let slot = crate::ext_labels::ask(servers, symbols.len(), ctx, move |ext, s| {
-        ext.labels_for_symbols(s, asked.clone())
-    });
-    state(app, ctx).palette_labels = slot.map(|s| (s, depths));
+    state(app, ctx).palette_labels = slot.zip(Some(depths));
 }
 
 /// Puts the labels extensions made in place of the palette's symbol
@@ -980,8 +972,8 @@ fn palette_labels(app: &mut App, ctx: &egui::Context) {
         return;
     }
     for ((e, label), depth) in entries.iter_mut().zip(&labels).zip(depths) {
-        if let Some(t) = label.as_ref().and_then(nex_ext_host::label_text) {
-            e.label = format!("{}{}", "  ".repeat(depth as usize), t.text);
+        if let Some(t) = label.as_ref().and_then(crate::ext_labels::text) {
+            e.label = format!("{}{}", "  ".repeat(depth as usize), t);
         }
     }
 }
@@ -1402,7 +1394,7 @@ pub fn answer(app: &mut App, ctx: &egui::Context, request: u64, answer: Answer) 
                 Some(t) => match nex_lsp::path_from_uri(&t) {
                     Some(path) => app.open_path(&path),
                     None => {
-                        let _ = webbrowser::open(&t);
+                        let _ = crate::platform::open_url(ctx, &t);
                     }
                 },
                 None => app.notify(ctx, "No link at the caret"),
@@ -1566,6 +1558,15 @@ fn find_or_open(app: &mut App, path: &Path) -> Option<usize> {
             .iter()
             .position(|t| t.doc.path.as_deref() == Some(path))
     };
+    // the web app can have two documents of one name: the active one, whose
+    // server answered, comes first
+    if app
+        .tabs
+        .get(app.active)
+        .is_some_and(|t| t.doc.path.as_deref() == Some(path))
+    {
+        return Some(app.active);
+    }
     if let Some(i) = find(app) {
         return Some(i);
     }

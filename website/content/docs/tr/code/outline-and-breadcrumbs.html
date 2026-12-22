@@ -14,6 +14,12 @@ description: Kodda Fonksiyon Listesi paneli, düzenleyicinin üstündeki gezinti
 <p>Her görünümün üstündeki çubuk imlecin nerede olduğunu gösterir: dosyanın yolu (bir çalışma alanı klasöründeyse o klasörden itibaren) ve ardından imlecin çevresindeki öğeler, örneğin <code>impl Display for Point › fn fmt</code>. Bir öğeye gitmek için ona tıklayın ya da dosyanın ana hatlarını komut paletinde açmak için yola tıklayın. <b>Görünüm &gt; Breadcrumbs</b> çubuğu gösterir ya da gizler.</p>
 <figure><img src="/docs-img/breadcrumbs.webp" alt="Bir Rust dosyasının üstünde dosya yolunu, impl fmt::Display for Point ve fmt yöntemini gösteren, bir öğesinde araç ipucu bulunan gezinti yolu çubuğu"><figcaption>Düzenleyicinin üstünde gezinti yolu.</figcaption></figure>
 
+<h2>Sabitlenen satırlar</h2>
+<p>Uzun bir fonksiyonda kaydırırken çevredeki blokları açan satırlar düzenleyicinin üstünde sabit kalır, en fazla beş satır. Gitmek için bir satıra tıklayın. Görünüm menüsündeki <b>Sticky Scroll</b> ile açılıp kapatılır.</p>
+
+<h2>Mini harita ve kaydırma çubuğu işaretleri</h2>
+<p>Sağdaki mini harita belgeyi küçültülmüş olarak gösterir; kaydırmak için tıklayın ya da sürükleyin. Kaydırma çubuğundaki işaretler solda son commit’ten bu yana yapılan değişiklikleri, ortada arama sonuçlarını, sağda hataları ve uyarıları gösterir. Görünüm menüsündeki <b>Minimap</b> ve <b>Scroll Bar Marks</b> ile açılıp kapatılır.</p>
+
 <h2>Palette ana hatlar</h2>
 <p>Belgenin simgelerini listelemek için <kbd>Ctrl+Shift+P</kbd> tuşlarına basıp <code>@</code> yazın; süzmek için yazmaya devam edin ve oraya gitmek için <kbd>Enter</kbd> tuşuna basın. Bunun yerine <code>#</code> yazarsanız tüm projenin simgelerinde arama yaparsınız; bunun için bir <a href="/docs/code/language-servers/">dil sunucusu</a> gerekir.</p>
 <figure><img src="/docs-img/outline-palette.webp" alt="@ yazıldıktan sonra pub struct Point, alanları, impl Display for Point, fn fmt, mod geometry ve fn main öğelerini satır numaralarıyla listeleyen komut paleti"><figcaption><code>@</code>, ana hatları satır numaralarıyla listeler.</figcaption></figure>

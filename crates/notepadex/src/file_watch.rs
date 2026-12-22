@@ -131,8 +131,9 @@ pub fn reload(app: &mut App, index: usize, go_to_end: bool) -> bool {
             return true;
         }
     }
-    let loaded =
-        crate::repl::load_notebook(&path).unwrap_or_else(|| crate::editorconfig::load(app, &path));
+    let loaded = crate::huge_view::open(app, &path)
+        .or_else(|| crate::repl::load_notebook(&path))
+        .unwrap_or_else(|| crate::editorconfig::load(app, &path));
     let Ok(doc) = loaded else {
         return false;
     };
@@ -237,21 +238,21 @@ fn ask(app: &mut App, ctx: &egui::Context) {
             "Reload",
             format!(
                 "\"{}\"\n\nThis file has been modified by another program.\nDo you want to reload it and lose the changes made in NotepadEX?",
-                path.display()
+                crate::remote::shown(&path)
             ),
         ),
         Ask::Reload(_) => (
             "Reload",
             format!(
                 "\"{}\"\n\nThis file has been modified by another program.\nDo you want to reload it?",
-                path.display()
+                crate::remote::shown(&path)
             ),
         ),
         Ask::Keep(_) => (
             "Keep non existing file",
             format!(
                 "The file \"{}\" doesn't exist anymore.\nKeep this file in editor?",
-                path.display()
+                crate::remote::shown(&path)
             ),
         ),
     };
@@ -279,7 +280,10 @@ fn ask(app: &mut App, ctx: &egui::Context) {
         (Ask::Reload(_), true) => {
             let go_to_end = detection(app).is_some_and(|d| d.go_to_end);
             if !reload(app, index, go_to_end) {
-                app.notify(ctx, format!("Cannot reload \"{}\"", path.display()));
+                app.notify(
+                    ctx,
+                    format!("Cannot reload \"{}\"", crate::remote::shown(&path)),
+                );
             }
         }
         // not reloaded: the document no longer matches its file

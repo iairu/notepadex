@@ -402,7 +402,7 @@ impl Tail {
             Charset::Utf16Le => [b'\n', 0],
             Charset::Utf16Be => [0, b'\n'],
         };
-        let i = b.chunks_exact(2).position(|c| c == unit)?;
+        let i = b.as_chunks::<2>().0.iter().position(|c| *c == unit)?;
         Some((i * 2, i * 2 + 2))
     }
 
@@ -422,9 +422,9 @@ impl Tail {
                 }
             }
             c => {
-                let units = b.chunks_exact(2).map(|p| match c {
-                    Charset::Utf16Le => u16::from_le_bytes([p[0], p[1]]),
-                    _ => u16::from_be_bytes([p[0], p[1]]),
+                let units = b.as_chunks::<2>().0.iter().map(|p| match c {
+                    Charset::Utf16Le => u16::from_le_bytes(*p),
+                    _ => u16::from_be_bytes(*p),
                 });
                 char::decode_utf16(units)
                     .map(|c| c.unwrap_or(char::REPLACEMENT_CHARACTER))

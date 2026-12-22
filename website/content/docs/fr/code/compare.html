@@ -31,5 +31,22 @@ description: Comparez un document avec son fichier enregistré, un autre documen
 <li>Double-cliquez sur une ligne de votre document, ou appuyez sur <kbd>Esc</kbd>, pour reprendre la modification à cet endroit ; <b>Close Compare</b> termine la comparaison.</li>
 </ul>
 
+<h2>Comparer des dossiers</h2>
+<p><b>Affichage &gt; Compare &gt; Compare Folders…</b> affiche deux dossiers côte à côte dans une seule arborescence (version de bureau). Les fichiers différents sont en bleu, ceux présents seulement à gauche en rouge et seulement à droite en vert ; les fichiers identiques sont d'abord masqués.</p>
+<ul>
+<li>Double-cliquez sur un fichier pour comparer ses deux versions.</li>
+<li><b>Copy to Left</b> (<kbd>Ctrl+Left</kbd>) et <b>Copy to Right</b> (<kbd>Ctrl+Right</kbd>) copient les fichiers et dossiers sélectionnés après confirmation ; les fichiers remplacés restent dans l'<a href="/docs/files/local-history/">historique local</a>.</li>
+</ul>
+
+<h2>Fusionner à trois voies</h2>
+<p>L'éditeur de fusion affiche côte à côte la version actuelle, la base commune et la version entrante, et en dessous le résultat dans l'éditeur normal. Ouvrez-le avec <b>Affichage &gt; Compare &gt; Three-Way Merge…</b> ou avec <b>Merge</b> dans le <a href="/docs/code/git/">panneau Git</a>.</p>
+<ul>
+<li>Les modifications faites d'un seul côté sont déjà dans le résultat. Pour un conflit, cochez <b>Current</b>, <b>Incoming</b> ou <b>Base</b> ; cochez les deux côtés pour garder les deux.</li>
+<li>Vous pouvez aussi écrire dans le résultat. <b>Complete Merge</b> l'enregistre quand il ne reste aucun conflit et marque un fichier git comme résolu.</li>
+</ul>
+
+<h2>L'utiliser depuis git</h2>
+<p><b>Affichage &gt; Git &gt; Use NotepadEX as Git's Merge Tool…</b> configure git pour que <code>git mergetool</code> ouvre l'éditeur de fusion et que <code>git difftool</code> compare des fichiers et des dossiers.</p>
+
 <h2>Comparer avec une version antérieure</h2>
 <p>L’<a href="/docs/files/local-history/">historique local</a> conserve les enregistrements précédents de chaque fichier. <b>Fichier &gt; Local History &gt; Compare with Previous Version</b> compare le document avec l’avant-dernier enregistrement.</p>

@@ -259,7 +259,6 @@ pub fn dialog_ui(app: &mut App, ctx: &egui::Context) {
 /// `from` to `to`.
 pub fn follow(app: &mut App, from: &Path, to: &Path) {
     // the servers know what else has to change (imports of the file)
-    #[cfg(not(target_arch = "wasm32"))]
     crate::lsp_features::file_renamed(app, from, to);
     for tab in &mut app.tabs {
         if let Some(p) = &tab.doc.path {

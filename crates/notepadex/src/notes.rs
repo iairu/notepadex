@@ -280,6 +280,15 @@ pub fn store_text(path: &Path, text: &str) -> std::io::Result<()> {
     store::write(path, text)
 }
 
+/// Opens a file that may be missing, made with `text` then (web: in the
+/// browser's storage).
+pub fn open_or_make(app: &mut App, path: &Path, text: &str) {
+    if !store::exists(path) {
+        let _ = store::write(path, text);
+    }
+    open_note(app, path);
+}
+
 /// A note's text; none when there is no such note.
 pub fn read_text(path: &Path) -> Option<String> {
     store::read(path)

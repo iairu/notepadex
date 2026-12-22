@@ -462,7 +462,6 @@ pub fn show_results(app: &mut App, title: String, files: Vec<FileHits>) {
 /// of its files, Zed's multibuffer: it is listed in the Search results
 /// panel and shown there for editing. False when results being edited,
 /// with edits not saved, stay in front: the list is then only listed.
-#[cfg(not(target_arch = "wasm32"))]
 pub fn show_results_editable(app: &mut App, title: String, files: Vec<FileHits>) -> bool {
     show_results(app, title, files);
     if app

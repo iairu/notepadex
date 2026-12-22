@@ -31,5 +31,22 @@ description: Vergleichen Sie ein Dokument nebeneinander und wortgenau mit der ge
 <li>Doppelklicken Sie auf eine Zeile Ihres Dokuments oder drücken Sie <kbd>Esc</kbd>, um dort weiterzuarbeiten; <b>Close Compare</b> beendet den Vergleich.</li>
 </ul>
 
+<h2>Ordner vergleichen</h2>
+<p><b>Ansicht &gt; Compare &gt; Compare Folders…</b> zeigt zwei Ordner nebeneinander als einen Baum (Desktop). Unterschiedliche Dateien sind blau, nur links vorhandene rot und nur rechts vorhandene grün; identische Dateien sind zunächst ausgeblendet.</p>
+<ul>
+<li>Doppelklicken Sie auf eine Datei, um ihre beiden Versionen zu vergleichen.</li>
+<li><b>Copy to Left</b> (<kbd>Ctrl+Left</kbd>) und <b>Copy to Right</b> (<kbd>Ctrl+Right</kbd>) kopieren die ausgewählten Dateien und Ordner nach einer Rückfrage; ersetzte Dateien bleiben in der <a href="/docs/files/local-history/">lokalen Historie</a>.</li>
+</ul>
+
+<h2>Drei-Wege-Merge</h2>
+<p>Der Merge-Editor zeigt die aktuelle Version, die gemeinsame Basis und die eingehende Version nebeneinander und darunter das Ergebnis im normalen Editor. Öffnen Sie ihn mit <b>Ansicht &gt; Compare &gt; Three-Way Merge…</b> oder mit <b>Merge</b> im <a href="/docs/code/git/">Git-Panel</a>.</p>
+<ul>
+<li>Änderungen, die nur eine Seite gemacht hat, stehen schon im Ergebnis. Haken Sie bei einem Konflikt <b>Current</b>, <b>Incoming</b> oder <b>Base</b> an; mit beiden Seiten bleiben beide erhalten.</li>
+<li>Sie können auch direkt im Ergebnis schreiben. <b>Complete Merge</b> speichert es, sobald kein Konflikt mehr offen ist, und markiert eine Git-Datei als gelöst.</li>
+</ul>
+
+<h2>Aus Git verwenden</h2>
+<p><b>Ansicht &gt; Git &gt; Use NotepadEX as Git's Merge Tool…</b> richtet Git so ein, dass <code>git mergetool</code> den Merge-Editor öffnet und <code>git difftool</code> Dateien und Ordner vergleicht.</p>
+
 <h2>Mit einer älteren Version vergleichen</h2>
 <p>Die <a href="/docs/files/local-history/">lokale Historie</a> bewahrt frühere Speicherstände jeder Datei auf. <b>Datei &gt; Local History &gt; Compare with Previous Version</b> vergleicht das Dokument mit dem vorletzten Speicherstand.</p>

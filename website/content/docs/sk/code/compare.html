@@ -31,5 +31,22 @@ description: Porovnajte v NotepadEX dokument s uloženým súborom, iným dokume
 <li>Dvojitým kliknutím na riadok svojho dokumentu, alebo klávesom <kbd>Esc</kbd>, sa vrátite k jeho úpravám na tom mieste; <b>Close Compare</b> porovnanie ukončí.</li>
 </ul>
 
+<h2>Porovnanie priečinkov</h2>
+<p><b>Zobraziť &gt; Compare &gt; Compare Folders…</b> zobrazí dva priečinky vedľa seba ako jeden strom (desktop). Odlišné súbory sú modré, súbory iba vľavo červené a iba vpravo zelené; zhodné súbory sú spočiatku skryté.</p>
+<ul>
+<li>Dvojitým kliknutím na súbor porovnáte jeho dve verzie.</li>
+<li><b>Copy to Left</b> (<kbd>Ctrl+Left</kbd>) a <b>Copy to Right</b> (<kbd>Ctrl+Right</kbd>) po potvrdení skopírujú vybrané súbory a priečinky; nahradené súbory zostanú v <a href="/docs/files/local-history/">lokálnej histórii</a>.</li>
+</ul>
+
+<h2>Trojcestné zlučovanie</h2>
+<p>Editor zlučovania ukazuje vedľa seba aktuálnu verziu, spoločný základ a prichádzajúcu verziu a pod nimi výsledok v bežnom editore. Otvoríte ho cez <b>Zobraziť &gt; Compare &gt; Three-Way Merge…</b> alebo tlačidlom <b>Merge</b> v <a href="/docs/code/git/">paneli Git</a>.</p>
+<ul>
+<li>Zmeny, ktoré urobila iba jedna strana, sú už vo výsledku. Pri konflikte zaškrtnite <b>Current</b>, <b>Incoming</b> alebo <b>Base</b>; zaškrtnutím oboch strán ponecháte obe.</li>
+<li>Do výsledku môžete aj písať. <b>Complete Merge</b> ho uloží, keď nezostáva žiadny konflikt, a súbor v gite označí ako vyriešený.</li>
+</ul>
+
+<h2>Použitie z gitu</h2>
+<p><b>Zobraziť &gt; Git &gt; Use NotepadEX as Git's Merge Tool…</b> nastaví git tak, že <code>git mergetool</code> otvára editor zlučovania a <code>git difftool</code> porovnáva súbory a priečinky.</p>
+
 <h2>Porovnanie so staršou verziou</h2>
 <p><a href="/docs/files/local-history/">Lokálna história</a> uchováva staršie uloženia každého súboru. <b>Súbor &gt; Local History &gt; Compare with Previous Version</b> porovná dokument s uložením pred tým posledným.</p>

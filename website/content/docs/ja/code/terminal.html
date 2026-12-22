@@ -39,3 +39,18 @@ description: NotepadEX のエディターの下でシェルを開けます。Pow
 <li>他のパネルと同様に、どの辺にもドッキングでき、フロートさせることもできます。見出し部分をドラッグするか、▾ メニューを使ってください。</li>
 <li><a href="/docs/code/tasks/">タスク</a>は、シェルの隣の専用のターミナルで実行されます。</li>
 </ul>
+
+<h2>ターミナルのキー</h2>
+<p><kbd>Ctrl+Shift+D</kbd> は右に、<kbd>Ctrl+Shift+E</kbd> は下に分割します。<kbd>Alt+Arrow</kbd> で隣のターミナルに移り、<kbd>Ctrl+Shift+W</kbd> で閉じます。<kbd>Ctrl+Shift+F</kbd> は検索、<kbd>Ctrl+Shift+Up</kbd> と <kbd>Ctrl+Shift+Down</kbd> は前後のコマンドへの移動、<kbd>Shift+Page Up</kbd> と <kbd>Shift+Page Down</kbd> はスクロールです。</p>
+
+<h2>コマンドとその結果</h2>
+<p>各コマンドのプロンプトの横に印が付きます。成功は緑の点、失敗は赤の×です。印にポインターを合わせると終了コード、所要時間、フォルダーが表示され、クリックするとコマンドや出力をコピーできます。bash、zsh、fish、PowerShell で使えます。コマンド プロンプトでは印が灰色になります。オフにするには <code>settings.json</code> に <code>"terminal": { "shell_integration": false }</code> と書きます。</p>
+
+<h2>ファイルとリンクを開く</h2>
+<p><kbd>Ctrl</kbd>（macOS では <kbd>Cmd</kbd>）を押しながら、出力にある Web アドレスやファイル名をクリックします。<code>src/main.rs:10:5</code> のような場所は、その行と列で開きます。</p>
+
+<h2>画像</h2>
+<p>プログラムは iTerm2 や kitty のプロトコル、または Sixel で画像を表示できます。例: <code>chafa picture.png</code>。Windows では、ConPTY のバージョンによって画像が表示されないことがあります。</p>
+
+<h2>再起動したあと</h2>
+<p>ターミナルはセッションとともに戻ります。タブと分割が、それぞれのシェル、フォルダー、最後の 500 行とともに復元されます。実行中だったプログラムは再開されません。テキストはこのコンピューターだけに保存されます。オフにするには <code>"terminal": { "restore": false }</code> と書きます。</p>

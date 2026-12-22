@@ -110,7 +110,6 @@ pub fn outline(app: &mut App, index: usize) -> Option<(Source, Vec<Entry>)> {
     server_outline(app, doc_index).map(|e| (Source::LanguageServer, e))
 }
 
-#[cfg(not(target_arch = "wasm32"))]
 fn server_outline(app: &App, index: usize) -> Option<Vec<Entry>> {
     let symbols = crate::lsp_features::outline_symbols(app, index)?;
     let doc = &app.tabs[index].doc;
@@ -131,11 +130,6 @@ fn server_outline(app: &App, index: usize) -> Option<Vec<Entry>> {
             })
             .collect(),
     )
-}
-
-#[cfg(target_arch = "wasm32")]
-fn server_outline(_app: &App, _index: usize) -> Option<Vec<Entry>> {
-    None
 }
 
 /// The items around char `pos`, outermost first, one per depth (as zedex's
@@ -437,7 +431,6 @@ pub fn frame(app: &mut App) {
 
 /// Whether the palette's `@` shows the syntax tree's outline (and the
 /// language server should leave it alone).
-#[cfg(not(target_arch = "wasm32"))]
 pub fn palette_is_local(app: &App) -> bool {
     app.breadcrumbs.palette_for.is_some()
 }

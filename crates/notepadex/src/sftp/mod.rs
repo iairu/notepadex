@@ -20,12 +20,16 @@
 //! * `sftp://user@host:port/path` opens a file from the command line, and
 //!   a copy whose cache file is gone is fetched again (sessions, recent
 //!   files).
+//! * A dev container (`docker-container:name`, crate::devcontainer) is a
+//!   server here too: its files go through `docker exec` (see `exec.rs`).
 //! * The web app cannot open SSH connections (a browser has no raw TCP):
 //!   the commands say so there.
 #![cfg_attr(target_arch = "wasm32", allow(dead_code))]
 
 #[cfg(not(target_arch = "wasm32"))]
 mod conn;
+#[cfg(not(target_arch = "wasm32"))]
+mod exec;
 pub mod proto;
 #[cfg(not(target_arch = "wasm32"))]
 mod ui;

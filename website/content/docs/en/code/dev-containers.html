@@ -1,0 +1,57 @@
+<!--
+title: Dev containers (Docker and Podman)
+nav: Dev containers
+seo: Open a project in its dev container
+description: Open a folder in the Docker or Podman container its devcontainer.json describes, with files, terminal, tasks, git and language servers running inside.
+-->
+<p>A dev container is a Docker or Podman container with everything a project needs to be worked on: its compiler, its tools, its versions. A project describes it in a <code>devcontainer.json</code> file, the format VS Code and GitHub Codespaces use. NotepadEX runs on your computer and opens the folder <i>in</i> the container: the terminal, tasks, git and language servers all run there.</p>
+
+<figure><img src="/docs-img/dev-container.webp" alt="A Python file open from a dev container: the Explorer names the container, a type error is underlined, and the terminal below runs the file inside the container"><figcaption>A folder open in its dev container. The language server and the terminal run inside it.</figcaption></figure>
+
+<h2>Before you start</h2>
+<p>Install Docker (Docker Desktop on Windows and macOS) or Podman, and start it. NotepadEX uses Docker when both are there and running. It needs no other program: not VS Code, and not the <code>devcontainer</code> command.</p>
+
+<h2>Open a folder in its container</h2>
+<ol>
+<li>Choose <b>File &gt; Dev Containers &gt; Open Folder in Dev Container</b>. The folder of your workspace is filled in; <b>Browse</b> picks another.</li>
+<li>The window shows the configuration it found: <code>.devcontainer/devcontainer.json</code>, <code>.devcontainer.json</code> or <code>.devcontainer/&lt;name&gt;/devcontainer.json</code>. With several, pick one. A folder that has none can get one from a list of ready-made images, for Python, Node.js, Rust, Go and others.</li>
+<li>Read what it asks for: commands it runs on your own computer, folders it mounts and special rights are listed. Open only projects you trust.</li>
+<li>Click <b>Open in Container</b>. The first time, the image is downloaded or built, which can take minutes; the log shows how far it is. After that the container only has to start.</li>
+</ol>
+<p>The folder in the Explorer then reads <b>[Dev Container: name]</b>, and the open files of the folder move along. A container that VS Code or the <code>devcontainer</code> command made for the folder is used as it is.</p>
+
+<h2>Work in it</h2>
+<ul>
+<li><b>Files:</b> the Explorer, Go to File and Find in Files show the folder as the container has it. When a command in the container changes an open file of the project, NotepadEX notices, as it does for files of your computer.</li>
+<li><b>Terminal:</b> a new terminal is the container's shell, in the project's folder.</li>
+<li><b>Tasks</b> of <code>.zed/tasks.json</code> and <code>.vscode/tasks.json</code> run in the container.</li>
+<li><b>Git</b> is the container's <code>git</code>. When the image has none, the change marks and the Git panel stay empty.</li>
+<li><b>Language servers</b> are those installed in the container. When one is missing, the status bar says which; add it to <code>postCreateCommand</code> or to the features, so that it is there after a rebuild too.</li>
+<li><b>Ports</b> in <code>forwardPorts</code> can be reached at <code>localhost</code> on your computer. <b>Show Log and Ports</b> lists them, as links. If a number is taken here, the next free one is used.</li>
+</ul>
+
+<h2>Stop, start and rebuild</h2>
+<ul>
+<li><b>Reopen Folder Locally</b> opens the folder of your computer again and stops the container.</li>
+<li><b>Rebuild Dev Container</b> makes the container anew. Do this after changing <code>devcontainer.json</code>; NotepadEX tells you when it no longer matches. What was installed by hand in the old container is lost, and the project's folder is not touched.</li>
+<li><b>Stop</b> and <b>Start Dev Container</b> do just that.</li>
+<li>Containers that NotepadEX started are stopped when it quits, unless <code>"shutdownAction": "none"</code> is set. The next launch starts the container of a folder that is still open.</li>
+</ul>
+
+<h2>What of devcontainer.json is used</h2>
+<ul>
+<li><b>Where it comes from:</b> <code>image</code>, <code>build</code> (a Dockerfile, with its arguments, target and options) and <code>dockerComposeFile</code> with <code>service</code> and <code>runServices</code>.</li>
+<li><b>Features:</b> from public registries such as <code>ghcr.io</code>, from a web address, or from a folder of the project.</li>
+<li><b>Commands:</b> <code>initializeCommand</code> on your computer; <code>onCreateCommand</code>, <code>updateContentCommand</code>, <code>postCreateCommand</code>, <code>postStartCommand</code> and <code>postAttachCommand</code> in the container.</li>
+<li><b>Settings:</b> users, environment variables, <code>mounts</code>, <code>workspaceMount</code>, <code>runArgs</code>, <code>appPort</code>, <code>forwardPorts</code>, and variables such as <code>${localWorkspaceFolder}</code>.</li>
+</ul>
+<p>The <code>customizations</code> of other editors, such as VS Code's extensions, are left alone.</p>
+
+<h2>What does not work</h2>
+<ul>
+<li>Your git credentials and SSH keys are not handed to the container. To pull and push over them, sign in inside the container, or do it with the folder open locally.</li>
+<li>The image needs a shell (<code>/bin/sh</code>); images with nothing but a program cannot be opened.</li>
+<li>Features and images of private registries: images work after <code>docker login</code>, features do not.</li>
+<li>A folder on an SSH server cannot be opened in a container there.</li>
+<li>The web app cannot run containers.</li>
+</ul>

@@ -14,6 +14,12 @@ description: Navegue pelo código com o painel Lista de funções, os breadcrumb
 <p>A barra acima de cada visualização mostra onde está o cursor: o caminho do arquivo, a partir da pasta do espaço de trabalho quando ele está em uma, seguido dos itens ao redor do cursor, como <code>impl Display for Point › fn fmt</code>. Clique em um item para ir até ele, ou clique no caminho para abrir a estrutura do arquivo na paleta de comandos. <b>Visualizar &gt; Breadcrumbs</b> mostra ou oculta a barra.</p>
 <figure><img src="/docs-img/breadcrumbs.webp" alt="A barra de breadcrumbs acima de um arquivo Rust mostrando o caminho do arquivo, impl fmt::Display for Point e o método fmt, com uma dica sobre um item"><figcaption>Breadcrumbs acima do editor.</figcaption></figure>
 
+<h2>Linhas fixas</h2>
+<p>Ao rolar por uma função longa, as linhas que abrem os blocos ao redor ficam fixas no topo do editor, no máximo cinco. Clique em uma para ir até ela. Ative ou desative com <b>Sticky Scroll</b> no menu Visualizar.</p>
+
+<h2>Minimapa e marcas na barra de rolagem</h2>
+<p>O minimapa à direita mostra o documento em miniatura; clique ou arraste nele para rolar. As marcas na barra mostram à esquerda as alterações desde o último commit, no meio os resultados da busca e à direita os erros e avisos. Ative ou desative com <b>Minimap</b> e <b>Scroll Bar Marks</b> no menu Visualizar.</p>
+
 <h2>Estrutura na paleta</h2>
 <p>Pressione <kbd>Ctrl+Shift+P</kbd> e digite <code>@</code> para listar os símbolos do documento; continue digitando para filtrar e pressione <kbd>Enter</kbd> para ir até lá. Digite <code>#</code> para pesquisar os símbolos do projeto inteiro, o que exige um <a href="/docs/code/language-servers/">servidor de linguagem</a>.</p>
 <figure><img src="/docs-img/outline-palette.webp" alt="A paleta de comandos depois de digitar @, listando pub struct Point, seus campos, impl Display for Point, fn fmt, mod geometry e fn main com seus números de linha"><figcaption><code>@</code> lista a estrutura com os números de linha.</figcaption></figure>

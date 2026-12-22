@@ -272,7 +272,7 @@ fn share_tab(app: &mut App, ctx: &egui::Context, index: usize) {
         "A password-protected document is not shared: the others would get its plain text."
     } else if special {
         "Only text can be shared."
-    } else if tab.doc.len_bytes() > nex_collab::MAX_TEXT {
+    } else if tab.doc.is_outside() || tab.doc.len_bytes() > nex_collab::MAX_TEXT {
         "This document is too large to share (more than 32 MB)."
     } else {
         ""

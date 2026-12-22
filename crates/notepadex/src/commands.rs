@@ -188,6 +188,9 @@ impl App {
     /// Runs a command. A read-only document stays as it was: a command that
     /// would change it is undone and reported.
     pub fn run_command(&mut self, ctx: &egui::Context, id: i32) {
+        // Find, Go To, Undo... in a file too large to load, and the
+        // commands that need its whole text
+        let id = crate::huge_view::translate(self, id).unwrap_or(id);
         if crate::extensions::handles(id) {
             crate::extensions::run(self, ctx, id);
             return;
@@ -232,8 +235,25 @@ impl App {
             crate::tasks::run(self, ctx, id);
             return;
         }
+        // View > Database; in a SQL document, Run Cell runs the statement
+        if crate::database::handles(id) {
+            crate::database::run(self, ctx, id);
+            return;
+        }
+        if let Some(db) = crate::database::translate(self, id) {
+            crate::database::run(self, ctx, db);
+            return;
+        }
+        if crate::test_explorer::handles(id) {
+            crate::test_explorer::run(self, ctx, id);
+            return;
+        }
         if crate::repl::handles(id) {
             crate::repl::run(self, ctx, id);
+            return;
+        }
+        if crate::scripts::handles(id) {
+            crate::scripts::run(self, ctx, id);
             return;
         }
         if crate::http_client::handles(id) {
@@ -252,6 +272,10 @@ impl App {
             crate::print_ui::export_pdf(self, ctx);
             return;
         }
+        if crate::devcontainer::handles(id) {
+            crate::devcontainer::run(self, ctx, id);
+            return;
+        }
         if crate::collab::handles(id) {
             crate::collab::run(self, ctx, id);
             return;
@@ -262,6 +286,14 @@ impl App {
         }
         if crate::file_finder::handles(id) {
             crate::file_finder::run(self, ctx, id);
+            return;
+        }
+        // a file too large to load: what its view does, and what it cannot
+        if crate::huge_view::handles(id) {
+            crate::huge_view::run(self, ctx, id);
+            return;
+        }
+        if crate::huge_view::encode(self, ctx, id) {
             return;
         }
         // Plugins > HEX-Editor, and the editing commands in a hex view
@@ -321,6 +353,14 @@ impl App {
             crate::ocr::run(self, ctx, id);
             return;
         }
+        if crate::merge::handles(id) {
+            crate::merge::run(self, ctx, id);
+            return;
+        }
+        if id == crate::folder_compare::CMD_COMPARE_FOLDERS {
+            crate::folder_compare::run(self, ctx);
+            return;
+        }
         if crate::compare::handles(id) {
             crate::compare::run(self, ctx, id);
             return;
@@ -345,6 +385,10 @@ impl App {
             crate::wiki::run(self, ctx, id);
             return;
         }
+        if crate::note_props::handles(id) {
+            crate::note_props::run(self, ctx, id);
+            return;
+        }
         if crate::live_markdown::handles(id) {
             crate::live_markdown::run(self);
             return;
@@ -355,6 +399,10 @@ impl App {
         }
         if crate::csv_view::handles(id) {
             self.panels.toggle(crate::panels::Panel::TableView);
+            return;
+        }
+        if crate::data_view::handles(id) {
+            crate::data_view::run(self, ctx, id);
             return;
         }
         if crate::md_table::handles(id) {
@@ -430,6 +478,9 @@ impl App {
             }
             IDM_FILE_SAVEAS => {
                 self.save_tab(active, true);
+            }
+            IDM_FILE_SAVECOPYAS if crate::huge_view::active(self) => {
+                crate::huge_view::save_copy(self)
             }
             IDM_FILE_SAVECOPYAS => crate::platform::save_copy(self),
             IDM_FILE_SAVEALL => crate::prefs::save_all_confirm(self),

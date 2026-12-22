@@ -175,6 +175,8 @@ fn snapshot_tabs(app: &App) -> (Vec<(usize, TabState)>, usize) {
     };
     let kept: Vec<usize> = (0..app.tabs.len())
         .filter(|&i| snapshot || app.tabs[i].doc.path.is_some())
+        // two folders compared are no document
+        .filter(|&i| !crate::folder_compare::is_view(app, app.tabs[i].id))
         .filter(|&i| !(protected(i) && (crate::platform::IS_WEB || app.tabs[i].doc.path.is_none())))
         .collect();
     let index_of = |i: usize| kept.iter().position(|&k| k == i);
@@ -186,15 +188,22 @@ fn snapshot_tabs(app: &App) -> (Vec<(usize, TabState)>, usize) {
             let d = crate::views::document_index(app, i);
             let clone_of = (d != i).then(|| index_of(d)).flatten();
             let doc = &app.tabs[d].doc;
-            let sel = if d != i {
+            // a huge file is kept as its path only
+            let outside = doc.is_outside();
+            let sel = if outside {
+                let (anchor, caret) = crate::huge_view::selection(app, d);
+                nex_core::Selection { anchor, caret }
+            } else if d != i {
                 t.split.saved_sel.unwrap_or(t.doc.sel)
             } else {
                 doc.sel
             };
-            let dirty = doc.is_dirty() && snapshot && clone_of.is_none() && !doc.is_encrypted();
+            let dirty =
+                doc.is_dirty() && snapshot && clone_of.is_none() && !doc.is_encrypted() && !outside;
             // In the browser there is no file to read back.
             let keep_text = clone_of.is_none()
                 && !doc.is_encrypted()
+                && !outside
                 && (crate::platform::IS_WEB || dirty || doc.path.is_none());
             let state = TabState {
                 name: t.doc.path.as_ref().map(|p| p.display().to_string()),
@@ -256,8 +265,10 @@ pub fn to_npp_xml(app: &App) -> String {
             session.active = session.tabs.len();
         }
         let doc = &app.tabs[crate::views::document_index(app, i)].doc;
-        t.caret = doc.char_to_offset(t.caret.min(doc.len_chars()));
-        t.anchor = t.anchor.map(|a| doc.char_to_offset(a.min(doc.len_chars())));
+        if !doc.is_outside() {
+            t.caret = doc.char_to_offset(t.caret.min(doc.len_chars()));
+            t.anchor = t.anchor.map(|a| doc.char_to_offset(a.min(doc.len_chars())));
+        }
         t.lang = Some(crate::lsp::language_of(app, i).short_name.to_owned());
         t.clone_of = None;
         session.tabs.push(t);
@@ -299,7 +310,8 @@ fn doc_of(app: &App, t: &TabState) -> Option<Document> {
             }
             doc
         }
-        (None, Some(name)) => match crate::repl::load_notebook(std::path::Path::new(name))
+        (None, Some(name)) => match crate::huge_view::open(app, std::path::Path::new(name))
+            .or_else(|| crate::repl::load_notebook(std::path::Path::new(name)))
             .unwrap_or_else(|| Document::load(std::path::Path::new(name)))
         {
             Ok(doc) => doc,
@@ -347,7 +359,10 @@ fn position(app: &App, i: usize, pos: usize, bytes: bool) -> usize {
 /// shown, language, bookmarks, folds, read-only, pin, colour and RTL.
 fn apply_state(app: &mut App, i: usize, t: &TabState, bytes: bool) {
     let shadow = app.tabs[i].split.shadow;
-    if !shadow {
+    if app.tabs[i].doc.is_outside() {
+        let (caret, anchor) = (t.caret as u64, t.anchor.unwrap_or(t.caret) as u64);
+        crate::huge_view::place(app, i, crate::huge_view::Place::Select(anchor, caret));
+    } else if !shadow {
         let caret = position(app, i, t.caret, bytes);
         let anchor = t.anchor.map_or(caret, |a| position(app, i, a, bytes));
         let doc = &mut app.tabs[i].doc;
