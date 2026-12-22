@@ -196,7 +196,11 @@ pub fn window(app: &mut App, ctx: &egui::Context) {
             .and_then(|l| apply(&l, &e.text, e.priority, &e.dates, &e.repeat, today));
         match new {
             Ok(l) => {
-                change(app, ctx, &e.entry, |_| vec![l]);
+                let paths = super::unopened(app, &e.entry);
+                let ctx = ctx.clone();
+                crate::platform::with_files(app, paths, move |app| {
+                    change(app, &ctx, &e.entry, |_| vec![l]);
+                });
                 return;
             }
             Err(err) => e.error = Some(err),

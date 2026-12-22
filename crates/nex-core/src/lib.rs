@@ -10,6 +10,7 @@ pub mod age;
 mod document;
 pub mod editorconfig;
 mod encoding;
+pub mod fs;
 pub mod lang;
 mod oem;
 mod search;

@@ -1,15 +1,22 @@
 //! The web side: the browser's file picker, downloads and local storage.
 //!
-//! A browser has no file system to save into. Opening reads the chosen files
-//! into memory, saving hands the file back as a download (or through the
-//! share sheet in an app on an iPhone home screen), and the open documents
-//! are kept in the browser's storage between visits (see `session.rs`).
+//! Chromium browsers open folders and files in place (see `web_fs.rs`).
+//! In the others there is no file system to save into: opening reads the
+//! chosen files into memory and saving hands the file back as a download
+//! (or through the share sheet in an app on an iPhone home screen). The
+//! open documents are kept in the browser's storage between visits (see
+//! `session.rs`).
 
 use crate::app::App;
 use crate::session;
 use std::cell::{Cell, RefCell};
 use std::path::PathBuf;
 use wasm_bindgen::prelude::*;
+
+use super::web_fs;
+pub use super::web_fs::{
+    close_once_saved, has_folders, is_waiting, pick_folder as pick_folder_then, with_files,
+};
 
 /// True in the web app.
 pub const IS_WEB: bool = true;
@@ -126,7 +133,7 @@ thread_local! {
     /// have arrived, waiting to be added on the next frame.
     static FONTS_ASKED: RefCell<Vec<&'static str>> = const { RefCell::new(Vec::new()) };
     static FONTS_READY: RefCell<Vec<(&'static str, Vec<u8>)>> = const { RefCell::new(Vec::new()) };
-    static REPAINT: RefCell<Option<egui::Context>> = const { RefCell::new(None) };
+    pub(super) static REPAINT: RefCell<Option<egui::Context>> = const { RefCell::new(None) };
 }
 
 /// Fetches the font of the script of `c` the first time a character of it
@@ -177,13 +184,17 @@ pub fn download(name: &str, bytes: &[u8]) {
     save_file(name, bytes);
 }
 
-/// The browser offers no folders to browse.
+/// The browser answers later only: see [`pick_folder_then`].
 pub fn pick_folder() -> Option<std::path::PathBuf> {
     None
 }
 
 pub fn open_dialog(app: &mut App) {
     let _ = app;
+    if web_fs::in_place() {
+        web_fs::pick_files();
+        return;
+    }
     CALLBACKS.with(|c| {
         let c = c.borrow();
         if let [deliver, done, ..] = c.as_slice() {
@@ -195,6 +206,10 @@ pub fn open_dialog(app: &mut App) {
 /// Opens the files that were dropped onto the page. A browser hands over
 /// their content, not a path, and reading it takes a moment.
 pub fn open_dropped(_app: &mut App, ctx: &egui::Context, files: Vec<egui::DroppedFileHandle>) {
+    // folders, and files that can be saved in place
+    if web_fs::take_drop() {
+        return;
+    }
     for file in files {
         let ctx = ctx.clone();
         wasm_bindgen_futures::spawn_local(async move {
@@ -242,6 +257,11 @@ pub fn save_tab(app: &mut App, index: usize, ask: bool) -> bool {
             Err(_) => false,
         };
     }
+    if let Some(saved) = web_fs::save_tab(app, index, ask) {
+        return saved;
+    }
+    let tab = &mut app.tabs[index];
+    let own = tab.doc.path.clone();
     let name = if tab.doc.path.is_none() || ask {
         let suggestion = if tab.doc.path.is_none() {
             format!("{}.txt", tab.name())
@@ -264,13 +284,24 @@ pub fn save_tab(app: &mut App, index: usize, ask: bool) -> bool {
             return false;
         }
     }
-    app.tabs[index].doc.mark_saved_as(&PathBuf::from(name));
+    // a file of a folder that can only be read stays that file
+    let path = match own {
+        Some(p) if !ask => p,
+        _ => PathBuf::from(name),
+    };
+    app.tabs[index].doc.mark_saved_as(&path);
     true
 }
 
 /// File > Save a Copy As.
 pub fn save_copy(app: &mut App) {
     let tab = app.tab();
+    if web_fs::in_place() {
+        if let Ok(bytes) = tab.doc.file_bytes() {
+            web_fs::save_copy(&tab.name(), bytes);
+        }
+        return;
+    }
     if let Some(name) = ask_name("Save a Copy As\n\nFile name:", &tab.name()) {
         let name = clean_name(&name);
         if !name.is_empty() {
@@ -331,6 +362,7 @@ pub fn startup(app: &mut App, ctx: &egui::Context, _launch: &Launch) {
         },
     ));
     session::restore(app);
+    web_fs::start(ctx);
 }
 
 /// Called once per frame: opens the files the picker has read and stores the
@@ -344,13 +376,14 @@ pub fn poll(app: &mut App, ctx: &egui::Context) {
     for (name, bytes) in opened {
         app.open_bytes(&name, &bytes);
     }
+    web_fs::poll(app, ctx);
     let stored = session::autosave(app, ctx);
     // the session never keeps the text of a password-protected document
     let at_risk = app
         .tabs
         .iter()
         .any(|t| t.doc.is_dirty() && (!stored || t.doc.is_encrypted()));
-    AT_RISK.with(|r| r.set(at_risk));
+    AT_RISK.with(|r| r.set(at_risk || web_fs::writing()));
 }
 
 /// The alert sound: a short tone through Web Audio.

@@ -18,8 +18,9 @@
 //!
 //! The desktop app reads the notes of the workspace folders in the
 //! background; the open documents are read as they are typed, so a link
-//! shows up in the backlinks before it is saved. The web app, which has no
-//! folders, links between its open documents.
+//! shows up in the backlinks before it is saved. The web app reads the
+//! notes of the folder opened in it a few at a time; without one it links
+//! between its open documents.
 
 use crate::app::App;
 use crate::note_meta::NoteMeta;
@@ -45,11 +46,9 @@ const NOTE_EXTS: &[&str] = &[
     "md", "markdown", "mdown", "mkd", "mkdn", "mdx", "txt", "org", "wiki",
 ];
 /// Notes larger than this are not read for links.
-#[cfg_attr(target_arch = "wasm32", allow(dead_code))]
 const MAX_NOTE_BYTES: u64 = 2 * 1024 * 1024;
 /// The workspace's notes are read again after this long while the panel
 /// is open.
-#[cfg(not(target_arch = "wasm32"))]
 const RESCAN_SECONDS: f64 = 10.0;
 /// The most characters of a line shown in the panel.
 const SNIPPET_CHARS: usize = 120;
@@ -333,7 +332,6 @@ pub struct Note {
 }
 
 /// The workspace's files, and the links of its notes, as on disk.
-#[cfg_attr(target_arch = "wasm32", allow(dead_code))]
 #[derive(Debug, Default)]
 pub struct Index {
     pub roots: Vec<PathBuf>,
@@ -357,29 +355,38 @@ pub fn scan(roots: &[PathBuf]) -> Index {
         let Ok(bytes) = std::fs::read(&f.path) else {
             continue;
         };
-        let text = String::from_utf8_lossy(&bytes);
-        let r = if text.contains("[[") {
-            refs(&text)
-        } else {
-            Vec::new()
-        };
-        notes.push(Note {
-            path: f.path.clone(),
-            rel: f.rel.clone(),
-            refs: r,
-            meta: Arc::new(crate::note_meta::parse(&text)),
-        });
+        notes.push(note_of(f.path.clone(), f.rel.clone(), &bytes));
     }
     Index {
         roots: roots.to_vec(),
-        files: files
-            .into_iter()
-            .map(|f| Target {
-                path: f.path,
-                rel: f.rel,
-            })
-            .collect(),
+        files: targets(files),
         notes,
+    }
+}
+
+fn targets(files: Vec<crate::palette::FileEntry>) -> Vec<Target> {
+    files
+        .into_iter()
+        .map(|f| Target {
+            path: f.path,
+            rel: f.rel,
+        })
+        .collect()
+}
+
+/// The links, tags and properties of the note `bytes`.
+fn note_of(path: PathBuf, rel: String, bytes: &[u8]) -> Note {
+    let text = String::from_utf8_lossy(bytes);
+    let refs = if text.contains("[[") {
+        refs(&text)
+    } else {
+        Vec::new()
+    };
+    Note {
+        path,
+        rel,
+        refs,
+        meta: Arc::new(crate::note_meta::parse(&text)),
     }
 }
 
@@ -418,12 +425,25 @@ type TabNote = (u64, Arc<Vec<Ref>>, Arc<NoteMeta>);
 /// properties.
 pub type Source = (PathBuf, String, Arc<Vec<Ref>>, Arc<NoteMeta>);
 
+/// The web app's reading of the workspace's notes.
+#[cfg(target_arch = "wasm32")]
+#[derive(Default)]
+struct WebNotes {
+    /// Path -> size and time, and the note.
+    read: HashMap<PathBuf, (Option<nex_core::fs::Meta>, Note)>,
+    /// The folders whose notes are being read.
+    reading: Option<Vec<PathBuf>>,
+}
+
 #[derive(Default)]
 pub struct Wiki {
     index: Arc<Index>,
     asked_at: Option<f64>,
     #[cfg(not(target_arch = "wasm32"))]
     pending: Option<(Vec<PathBuf>, std::sync::mpsc::Receiver<Index>)>,
+    /// The notes read (web app), with the size and time they had.
+    #[cfg(target_arch = "wasm32")]
+    web: WebNotes,
     /// The links and tags of the open documents: tab id -> (revision,
     /// links, tags and properties).
     tab_refs: HashMap<u64, TabNote>,
@@ -586,12 +606,89 @@ fn refresh_index(app: &mut App, ctx: &egui::Context) {
     }
     #[cfg(target_arch = "wasm32")]
     {
-        // the web app has no folders: the open documents are the notes
-        let _ = (ctx, roots);
+        refresh_in_browser(app, ctx, roots);
     }
 }
 
-#[cfg_attr(target_arch = "wasm32", allow(dead_code))]
+/// The web app's look at the notes: only those that changed are read, a
+/// few at a time.
+#[cfg(target_arch = "wasm32")]
+fn refresh_in_browser(app: &mut App, ctx: &egui::Context, roots: Vec<PathBuf>) {
+    use nex_core::fs;
+    if app.wiki.web.reading.as_ref() == Some(&roots) {
+        return;
+    }
+    if roots.is_empty() {
+        if !app.wiki.index.roots.is_empty() {
+            app.wiki.web.read.clear();
+            set_index(app, Index::default());
+        }
+        return;
+    }
+    let now = ctx.input(|i| i.time);
+    // a big folder is looked at less often
+    let every = RESCAN_SECONDS.max(app.wiki.index.notes.len() as f64 / 200.0);
+    let stale = app.wiki.index.roots != roots
+        || app.wiki.asked_at.is_none_or(|t| now - t > every || now < t);
+    // (the page wakes us when the folders are listed)
+    if !stale || fs::scanning() || roots.iter().any(|r| crate::platform::web_fs::locked(r)) {
+        return;
+    }
+    app.wiki.asked_at = Some(now);
+    let files = crate::file_finder::list_files(&roots);
+    let mut old = std::mem::take(&mut app.wiki.web.read);
+    let mut rels = HashMap::new();
+    for f in files.iter().filter(|f| is_note_path(&f.path)) {
+        let meta = fs::metadata(&f.path).ok();
+        if meta.is_some_and(|m| m.len > MAX_NOTE_BYTES) {
+            continue;
+        }
+        match old.remove(&f.path) {
+            Some((m, note)) if m.is_some() && m == meta && note.rel == f.rel => {
+                app.wiki.web.read.insert(f.path.clone(), (m, note));
+            }
+            _ => {
+                rels.insert(f.path.clone(), f.rel.clone());
+            }
+        }
+    }
+    let files = targets(files);
+    if rels.is_empty() && old.is_empty() && app.wiki.index.files == files {
+        return;
+    }
+    app.wiki.web.reading = Some(roots.clone());
+    let paths = rels.keys().cloned().collect();
+    crate::platform::web_fs::for_each_file(
+        paths,
+        move |app, path, bytes| {
+            if let (Ok(bytes), Some(rel)) = (bytes, rels.remove(path)) {
+                if bytes.len() as u64 <= MAX_NOTE_BYTES {
+                    let note = note_of(path.to_path_buf(), rel, &bytes);
+                    let meta = fs::metadata(path).ok();
+                    app.wiki.web.read.insert(path.to_path_buf(), (meta, note));
+                }
+            }
+        },
+        move |app| {
+            // (other folders were opened in the meantime)
+            if app.wiki.web.reading.as_ref() != Some(&roots) {
+                return;
+            }
+            app.wiki.web.reading = None;
+            let mut notes: Vec<Note> = app.wiki.web.read.values().map(|(_, n)| n.clone()).collect();
+            notes.sort_by(|a, b| a.rel.cmp(&b.rel));
+            set_index(
+                app,
+                Index {
+                    roots,
+                    files,
+                    notes,
+                },
+            );
+        },
+    );
+}
+
 fn set_index(app: &mut App, index: Index) {
     app.wiki.index = Arc::new(index);
     app.wiki.index_generation += 1;
@@ -869,6 +966,18 @@ pub fn follow(app: &mut App, ctx: &egui::Context, name: &str, heading: Option<&s
         let index = scan(&app.panels.folders);
         set_index(app, index);
     }
+    // (the web app: the files there are; what they hold is not needed)
+    #[cfg(target_arch = "wasm32")]
+    if app.wiki.index.roots != app.panels.folders && !app.panels.folders.is_empty() {
+        let files = targets(crate::file_finder::list_files(&app.panels.folders));
+        set_index(
+            app,
+            Index {
+                files,
+                ..Default::default()
+            },
+        );
+    }
     let found = resolver(app)
         .resolve(name, from.as_deref())
         .map(|t| t.path.clone());
@@ -879,12 +988,31 @@ pub fn follow(app: &mut App, ctx: &egui::Context, name: &str, heading: Option<&s
             None => return,
         },
     };
-    if !open(app, &path) {
+    let heading = heading.map(str::to_string);
+    open_then(app, &path, move |app| {
+        if let Some(h) = heading {
+            go_to_heading(app, &h);
+        }
+    });
+}
+
+/// Opens `path` (or goes to its tab) and does `then` with it in front;
+/// nothing when it cannot be opened. The web app takes a moment.
+pub(crate) fn open_then(app: &mut App, path: &Path, then: impl FnOnce(&mut App) + 'static) {
+    let own = path.to_path_buf();
+    let is_open = move |app: &App| app.tabs.iter().any(|t| t.doc.path.as_ref() == Some(&own));
+    if is_open(app) || (crate::platform::IS_WEB && !nex_core::fs::covers(path)) {
+        if open(app, path) {
+            then(app);
+        }
         return;
     }
-    if let Some(h) = heading {
-        go_to_heading(app, h);
-    }
+    let before = app.tabs.len();
+    app.open_path_then(path, move |app| {
+        if app.tabs.len() != before || is_open(app) {
+            then(app);
+        }
+    });
 }
 
 /// Activates the tab of `path`, or opens it. False when it could not be.
@@ -897,7 +1025,7 @@ pub(crate) fn open(app: &mut App, path: &Path) -> bool {
         app.activate(i);
         return true;
     }
-    if crate::platform::IS_WEB {
+    if crate::platform::IS_WEB && !nex_core::fs::covers(path) {
         return false;
     }
     let before = app.tabs.len();
@@ -940,8 +1068,9 @@ fn new_note_path(name: &str, from: Option<&Path>, roots: &[PathBuf]) -> Option<P
 /// Creates the note `name` links to. None when it can't be.
 fn create(app: &mut App, ctx: &egui::Context, name: &str, from: Option<&Path>) -> Option<PathBuf> {
     let title = name.rsplit('/').next().unwrap_or(name).trim().to_string();
-    if crate::platform::IS_WEB {
-        // no folders: a new document of that name
+    let place = new_note_path(name, from, &app.panels.folders);
+    if crate::platform::IS_WEB && !place.as_deref().is_some_and(nex_core::fs::writable) {
+        // no folder to put it in: a new document of that name
         let file = if ext_of(&title).is_some() {
             title.clone()
         } else {
@@ -954,26 +1083,26 @@ fn create(app: &mut App, ctx: &egui::Context, name: &str, from: Option<&Path>) -
         app.notify(ctx, format!("New note \"{file}\""));
         return None;
     }
-    let Some(path) = new_note_path(name, from, &app.panels.folders) else {
+    let Some(path) = place else {
         app.notify(
             ctx,
             "Save this document or open a folder as workspace to create the notes it links to",
         );
         return None;
     };
-    if path.exists() {
+    if nex_core::fs::exists(&path) {
         return Some(path);
     }
     let made = path
         .parent()
-        .map_or(Ok(()), std::fs::create_dir_all)
+        .map_or(Ok(()), nex_core::fs::create_dir_all)
         .and_then(|_| {
             let text = if is_note_path(&path) {
                 format!("# {title}\n\n")
             } else {
                 String::new()
             };
-            std::fs::write(&path, text)
+            nex_core::fs::write(&path, text.as_bytes())
         });
     match made {
         Ok(()) => {
@@ -1132,7 +1261,7 @@ pub fn panel_ui(app: &mut App, ui: &mut Ui) {
                             follow_link = Some((o.r.target.clone(), o.r.heading.clone()));
                         }
                     }
-                    if !crate::platform::IS_WEB && app.panels.folders.is_empty() {
+                    if crate::platform::has_folders() && app.panels.folders.is_empty() {
                         ui.add_space(8.0);
                         ui.label(
                             egui::RichText::new(

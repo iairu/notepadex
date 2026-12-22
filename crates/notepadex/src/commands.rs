@@ -402,6 +402,12 @@ impl App {
             IDM_FILE_OPEN => crate::platform::open_dialog(self),
             IDM_FILE_RELOAD => {
                 if let Some(path) = self.tab().doc.path.clone() {
+                    #[cfg(target_arch = "wasm32")]
+                    if crate::platform::web_fs::wait_for(&path, move |app| {
+                        app.pending_commands.push(IDM_FILE_RELOAD)
+                    }) {
+                        return;
+                    }
                     match crate::editorconfig::load(self, &path) {
                         Ok(doc) => {
                             let tab = self.tab();
@@ -875,9 +881,9 @@ impl App {
                 edited = false;
             }
             IDM_FILE_OPENFOLDERASWORKSPACE => {
-                if let Some(dir) = crate::platform::pick_folder() {
-                    crate::file_finder::add_folder(self, dir);
-                }
+                crate::platform::pick_folder_then(self, ctx, |app, _, dir| {
+                    crate::file_finder::add_folder(app, dir);
+                });
                 edited = false;
             }
             IDM_FILE_CONTAININGFOLDERASWORKSPACE => {
@@ -888,7 +894,10 @@ impl App {
                     .as_ref()
                     .and_then(|p| p.parent())
                     .map(|p| p.to_path_buf());
-                if let Some(dir) = dir {
+                // the web app knows the folder only of files in an open one
+                if crate::platform::IS_WEB && !dir.as_deref().is_some_and(nex_core::fs::is_dir) {
+                    self.pending_commands.push(IDM_FILE_OPENFOLDERASWORKSPACE);
+                } else if let Some(dir) = dir {
                     crate::file_finder::add_folder(self, dir);
                 }
                 edited = false;

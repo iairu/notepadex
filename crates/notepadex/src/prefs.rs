@@ -567,7 +567,7 @@ pub fn may_open(app: &mut App, path: &std::path::Path) -> bool {
         app.prefs_state.huge_ok = None;
         return true;
     }
-    let size = std::fs::metadata(path).map(|m| m.len()).unwrap_or(0);
+    let size = nex_core::fs::metadata(path).map_or(0, |m| m.len);
     if size < HUGE
         || app
             .dialogs

@@ -104,6 +104,10 @@ impl FolderWatch {
     /// Forgets every listing: the tree reads the folders again.
     pub fn invalidate(&mut self) {
         self.listings.clear();
+        #[cfg(target_arch = "wasm32")]
+        for root in &self.roots {
+            nex_core::fs::with(|f| f.refresh(root, true));
+        }
         self.remote.invalidate();
     }
 
@@ -143,7 +147,14 @@ impl FolderWatch {
             return self.remote.list(ctx, dir, &server, &path);
         }
         let now = ctx.input(|i| i.time);
-        let keep = if self.watching() { KEEP } else { POLL };
+        let keep = if self.watching() {
+            KEEP
+        } else if nex_core::fs::covers(dir) {
+            // the web app's own mirror of the folder: nothing to save
+            0.0
+        } else {
+            POLL
+        };
         let fresh = self
             .listings
             .get(dir)
@@ -152,7 +163,7 @@ impl FolderWatch {
             let entries = read_dir(dir)?;
             self.listings.insert(dir.to_path_buf(), (now, entries));
         }
-        ctx.request_repaint_after(std::time::Duration::from_secs_f64(keep));
+        ctx.request_repaint_after(std::time::Duration::from_secs_f64(keep.max(POLL)));
         Ok(&self.listings[dir].1)
     }
 }
@@ -160,16 +171,13 @@ impl FolderWatch {
 /// The entries of `dir`: sub-folders first, then files, each by name
 /// (dot files left out).
 pub fn read_dir(dir: &Path) -> std::io::Result<Vec<Entry>> {
-    let mut entries: Vec<Entry> = std::fs::read_dir(dir)?
-        .flatten()
-        .map(|e| {
-            let path = e.path();
-            Entry {
-                dir: path.is_dir(),
-                link: e.file_type().is_ok_and(|t| t.is_symlink()),
-                name: e.file_name().to_string_lossy().to_string(),
-                path,
-            }
+    let mut entries: Vec<Entry> = nex_core::fs::list(dir)?
+        .into_iter()
+        .map(|e| Entry {
+            dir: e.dir,
+            link: e.link,
+            name: e.name,
+            path: e.path,
         })
         .filter(|e| !e.name.starts_with('.'))
         .collect();
