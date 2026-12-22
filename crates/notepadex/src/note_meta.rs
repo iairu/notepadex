@@ -13,8 +13,8 @@
 //! ---
 //! ```
 //!
-//! Only the simple YAML that notes use is read: `key: value`, `[a, b]`
-//! lists and `- item` lists under a key. The tags of a note are those of
+//! Only the simple YAML that notes use is read (crate::front_matter):
+//! `key: value`, `[a, b]` lists and `- item` lists under a key. The tags of a note are those of
 //! its `tags` (or `tag`) property and the `#tags` in its text, outside code.
 //! A tag may be nested (`plans/weekly`); `#plans` then finds it too.
 //!
@@ -27,6 +27,12 @@
 pub struct Property {
     pub key: String,
     pub values: Vec<String>,
+    /// Written as a list, even when it has one item or none.
+    pub list: bool,
+    /// Written in quotes: a text, even when it looks like a number.
+    pub quoted: bool,
+    /// YAML that is only read, not edited here (crate::front_matter).
+    pub raw: bool,
 }
 
 /// What a note says about itself.
@@ -42,10 +48,14 @@ pub struct NoteMeta {
 impl NoteMeta {
     /// The values of property `key` (case ignored).
     pub fn prop(&self, key: &str) -> Option<&[String]> {
+        self.property(key).map(|p| p.values.as_slice())
+    }
+
+    /// Property `key` (case ignored, a space as good as a `-`).
+    pub fn property(&self, key: &str) -> Option<&Property> {
         self.props
             .iter()
-            .find(|p| p.key.eq_ignore_ascii_case(key))
-            .map(|p| p.values.as_slice())
+            .find(|p| crate::front_matter::same_key(&p.key, key))
     }
 
     /// Whether the note has `tag` or a tag nested in it.
@@ -66,98 +76,20 @@ pub fn normalize_tag(tag: &str) -> String {
         .to_lowercase()
 }
 
-/// The front matter of `text`: its lines and the line the body starts on.
-/// None when the text does not start with a `---` line that is closed.
-fn front_matter(text: &str) -> Option<(Vec<&str>, usize)> {
-    let text = text.strip_prefix('\u{feff}').unwrap_or(text);
-    let mut lines = text.lines();
-    if lines.next()?.trim_end() != "---" {
-        return None;
-    }
-    let mut out = Vec::new();
-    for (i, l) in lines.enumerate() {
-        let t = l.trim_end();
-        if t == "---" || t == "..." {
-            return Some((out, i + 2));
-        }
-        out.push(l);
-    }
-    None
-}
-
-/// A YAML scalar without its quotes.
-fn unquote(v: &str) -> String {
-    let v = v.trim();
-    // a comment after a value: `key: value # note`
-    let v = if v.starts_with('"') || v.starts_with('\'') {
-        v
-    } else {
-        v.split(" #").next().unwrap_or(v).trim()
-    };
-    for q in ['"', '\''] {
-        if v.len() >= 2 && v.starts_with(q) && v.ends_with(q) {
-            return v[1..v.len() - 1].to_string();
-        }
-    }
-    v.to_string()
-}
-
-/// The items of `[a, "b", c]`.
-fn flow_list(v: &str) -> Vec<String> {
-    v.trim()
-        .trim_start_matches('[')
-        .trim_end_matches(']')
-        .split(',')
-        .map(unquote)
-        .filter(|s| !s.is_empty())
+/// The properties of front matter.
+fn props_of(front: crate::front_matter::Front) -> Vec<Property> {
+    use crate::front_matter::Shape;
+    front
+        .entries
+        .into_iter()
+        .map(|e| Property {
+            values: e.shape.values(),
+            list: matches!(e.shape, Shape::List(_)),
+            quoted: matches!(e.shape, Shape::Scalar { quoted: true, .. }),
+            raw: matches!(e.shape, Shape::Raw { .. }),
+            key: e.key,
+        })
         .collect()
-}
-
-/// The properties of front matter lines.
-fn parse_props(lines: &[&str]) -> Vec<Property> {
-    let mut props: Vec<Property> = Vec::new();
-    for raw in lines {
-        let line = raw.trim_end();
-        let trimmed = line.trim_start();
-        if trimmed.is_empty() || trimmed.starts_with('#') {
-            continue;
-        }
-        let indented = line.len() != trimmed.len();
-        // `- item` under the last key
-        if let Some(item) = trimmed
-            .strip_prefix("- ")
-            .or_else(|| (trimmed == "-").then_some(""))
-        {
-            if let Some(last) = props.last_mut() {
-                let v = unquote(item);
-                if !v.is_empty() {
-                    last.values.push(v);
-                }
-            }
-            continue;
-        }
-        if indented {
-            // nested maps are not read
-            continue;
-        }
-        let Some((key, value)) = trimmed.split_once(':') else {
-            continue;
-        };
-        let key = unquote(key);
-        if key.is_empty() {
-            continue;
-        }
-        let value = value.trim();
-        let values = if value.starts_with('[') {
-            flow_list(value)
-        } else if value.is_empty() || value == "|" || value == ">" {
-            Vec::new()
-        } else {
-            vec![unquote(value)]
-        };
-        props.push(Property { key, values });
-    }
-    props
 }
 
 /// Whether `c` may be in a `#tag`.
@@ -205,8 +137,11 @@ pub fn inline_tags(line: &str) -> Vec<String> {
 
 /// The tags and properties of a note's text.
 pub fn parse(text: &str) -> NoteMeta {
-    let (props, body_from) = match front_matter(text) {
-        Some((lines, from)) => (parse_props(&lines), from),
+    let (props, body_from) = match crate::front_matter::read(text) {
+        Some(front) => {
+            let from = front.close + 1;
+            (props_of(front), from)
+        }
         None => (Vec::new(), 0),
     };
     let mut tags: Vec<String> = Vec::new();

@@ -31,5 +31,22 @@ description: So sánh tài liệu với tệp đã lưu, tài liệu khác, bả
 <li>Nhấp đúp vào một dòng trong tài liệu của bạn, hoặc nhấn <kbd>Esc</kbd>, để quay lại soạn thảo ngay tại đó; <b>Close Compare</b> kết thúc phép so sánh.</li>
 </ul>
 
+<h2>So sánh thư mục</h2>
+<p><b>Xem &gt; Compare &gt; Compare Folders…</b> hiển thị hai thư mục cạnh nhau trong một cây (bản máy tính). Tệp khác nhau có màu xanh dương, tệp chỉ có bên trái màu đỏ, chỉ có bên phải màu xanh lá; các tệp giống nhau ban đầu được ẩn.</p>
+<ul>
+<li>Nhấp đúp vào một tệp để so sánh hai phiên bản của nó.</li>
+<li><b>Copy to Left</b> (<kbd>Ctrl+Left</kbd>) và <b>Copy to Right</b> (<kbd>Ctrl+Right</kbd>) sao chép các tệp và thư mục đã chọn sau khi bạn xác nhận; các tệp bị thay thế được giữ trong <a href="/docs/files/local-history/">lịch sử cục bộ</a>.</li>
+</ul>
+
+<h2>Trộn ba chiều</h2>
+<p>Trình trộn hiển thị phiên bản hiện tại, bản gốc chung và phiên bản đến cạnh nhau, còn kết quả nằm bên dưới trong trình soạn thảo thông thường. Mở bằng <b>Xem &gt; Compare &gt; Three-Way Merge…</b> hoặc bằng <b>Merge</b> trong <a href="/docs/code/git/">bảng Git</a>.</p>
+<ul>
+<li>Những thay đổi chỉ do một bên thực hiện đã có sẵn trong kết quả. Khi có xung đột, hãy đánh dấu <b>Current</b>, <b>Incoming</b> hoặc <b>Base</b>; đánh dấu cả hai bên sẽ giữ cả hai.</li>
+<li>Bạn cũng có thể gõ trực tiếp vào kết quả. <b>Complete Merge</b> lưu kết quả khi không còn xung đột và đánh dấu tệp git là đã giải quyết.</li>
+</ul>
+
+<h2>Dùng từ git</h2>
+<p><b>Xem &gt; Git &gt; Use NotepadEX as Git's Merge Tool…</b> thiết lập git để <code>git mergetool</code> mở trình trộn và <code>git difftool</code> so sánh tệp và thư mục.</p>
+
 <h2>So sánh với một phiên bản cũ hơn</h2>
 <p><a href="/docs/files/local-history/">Lịch sử cục bộ</a> giữ lại các lần lưu trước đó của mỗi tệp. <b>Tệp &gt; Local History &gt; Compare with Previous Version</b> so sánh tài liệu với lần lưu ngay trước lần lưu gần nhất.</p>

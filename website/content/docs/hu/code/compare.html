@@ -31,5 +31,22 @@ description: Dokumentum összevetése a mentett fájljával, másik dokumentumma
 <li>Kattintson duplán a dokumentuma egy sorára, vagy nyomja meg az <kbd>Esc</kbd> billentyűt, hogy ott folytassa a szerkesztést; a <b>Close Compare</b> befejezi az összehasonlítást.</li>
 </ul>
 
+<h2>Mappák összehasonlítása</h2>
+<p>A <b>Nézet &gt; Compare &gt; Compare Folders…</b> két mappát mutat egymás mellett, egyetlen fában (asztali változat). Az eltérő fájlok kékek, a csak bal oldaliak pirosak, a csak jobb oldaliak zöldek; az azonos fájlok kezdetben rejtve vannak.</p>
+<ul>
+<li>Kattintson duplán egy fájlra a két változatának összehasonlításához.</li>
+<li>A <b>Copy to Left</b> (<kbd>Ctrl+Left</kbd>) és a <b>Copy to Right</b> (<kbd>Ctrl+Right</kbd>) megerősítés után átmásolja a kijelölt fájlokat és mappákat; a lecserélt fájlok megmaradnak a <a href="/docs/files/local-history/">helyi előzményekben</a>.</li>
+</ul>
+
+<h2>Háromutas egyesítés</h2>
+<p>Az egyesítő szerkesztő egymás mellett mutatja a jelenlegi változatot, a közös alapot és a bejövő változatot, alattuk pedig az eredményt a szokásos szerkesztőben. Megnyitása: <b>Nézet &gt; Compare &gt; Three-Way Merge…</b>, vagy a <b>Merge</b> gomb a <a href="/docs/code/git/">Git panelen</a>.</p>
+<ul>
+<li>A csak egyik oldalon végzett módosítások már benne vannak az eredményben. Ütközésnél jelölje be: <b>Current</b>, <b>Incoming</b> vagy <b>Base</b>; ha mindkét oldalt bejelöli, mindkettő megmarad.</li>
+<li>Az eredménybe írhat is. A <b>Complete Merge</b> elmenti, ha nem maradt ütközés, és a git-fájlt megoldottnak jelöli.</li>
+</ul>
+
+<h2>Használat a gitből</h2>
+<p>A <b>Nézet &gt; Git &gt; Use NotepadEX as Git's Merge Tool…</b> úgy állítja be a gitet, hogy a <code>git mergetool</code> az egyesítő szerkesztőt nyissa meg, a <code>git difftool</code> pedig fájlokat és mappákat hasonlítson össze.</p>
+
 <h2>Összehasonlítás egy régebbi verzióval</h2>
 <p>A <a href="/docs/files/local-history/">helyi előzmények</a> minden fájl korábbi mentéseit megőrzik. A <b>Fájl &gt; Local History &gt; Compare with Previous Version</b> a dokumentumot az utolsó előtti mentéssel hasonlítja össze.</p>

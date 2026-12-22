@@ -10,6 +10,8 @@ nex-core = { path = "../nex-core" }
 # View > Data Tree: JSON, YAML, TOML and XML as an editable tree.
 nex-data = { path = "../nex-data" }
 nex-rc = { path = "../nex-rc" }
+# Language servers: programs on the desktop, web workers in the web app.
+nex-lsp = { path = "../nex-lsp" }
 nex-sync = { path = "../nex-sync", features = ["host"] }
 nex-session = { path = "../nex-session" }
 nex-ext = { path = "../nex-ext" }
@@ -75,7 +77,8 @@ unicode-bidi = "0.3"
 
 # The desktop build: native file dialogs.
 [target.'cfg(not(target_arch = "wasm32"))'.dependencies]
-nex-lsp = { path = "../nex-lsp" }
+# View > Database: SQLite, PostgreSQL and MySQL connections.
+nex-db = { path = "../nex-db" }
 # File > Collaborate: several people edit a document at once.
 nex-collab = { path = "../nex-collab" }
 # The Wasm code of zedex extensions (language servers, slash commands,
@@ -107,6 +110,9 @@ tray-icon = { version = "0.28", default-features = false, features = ["ksni"] }
 # Moving and copying files to and from remote folders (SSH), and Find in
 # Files there: the files travel in tar archives.
 tar = "0.4"
+# Plugins > Lua Scripts: Lua 5.4, built from its C source with the app
+# (nothing to install). Not in the web app: it needs a C library.
+mlua = { version = "0.12", features = ["lua54", "vendored"] }
 # Opens links in the default browser (ShellExecute on Windows).
 webbrowser = "1"
 # Icon themes of extensions: their SVG icons.

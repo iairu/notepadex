@@ -219,12 +219,20 @@ pub fn saved(app: &mut App, index: usize) {
         return;
     };
     // password-protected files have no readable versions to keep
-    if app.tabs[index].doc.is_encrypted() {
+    if app.tabs[index].doc.is_encrypted() || app.tabs[index].doc.is_outside() {
         return;
     }
     // what is on disk, in its encoding
     if let Ok(bytes) = std::fs::read(&path) {
         let _ = record(&root(), &path, &bytes, now_ms(), "save");
+    }
+}
+
+/// Keeps a file about to be replaced by something other than a save, as it
+/// is on disk.
+pub fn keep(path: &Path, source: &str) {
+    if let Ok(bytes) = std::fs::read(path) {
+        let _ = record(&root(), path, &bytes, now_ms(), source);
     }
 }
 

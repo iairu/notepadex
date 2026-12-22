@@ -1,0 +1,407 @@
+//! Real databases. SQLite always; PostgreSQL and MySQL when
+//! `NEX_DB_POSTGRES` and `NEX_DB_MYSQL` name a server to test on, as
+//! `user:password@host:port/database` (an empty database: the test makes
+//! and drops tables in it).
+
+use nex_db::*;
+use std::sync::mpsc::{channel, Receiver};
+use std::time::{Duration, Instant};
+
+struct Db {
+    conn: Connection,
+    wake: Receiver<()>,
+}
+
+impl Db {
+    fn open(config: Config, password: &str) -> Result<Db, String> {
+        let (tx, wake) = channel();
+        let password = password.to_string();
+        let conn = Connection::open(
+            config,
+            move || Ok(password),
+            move || {
+                let _ = tx.send(());
+            },
+        );
+        let mut db = Db { conn, wake };
+        match db.next() {
+            Event::Connected(s) => {
+                assert!(s.contains(|c: char| c.is_ascii_digit()), "{s}");
+                Ok(db)
+            }
+            Event::Failed(e) => Err(e.message),
+            e => panic!("{e:?}"),
+        }
+    }
+
+    fn next(&mut self) -> Event {
+        let until = Instant::now() + Duration::from_secs(30);
+        loop {
+            if let Some(e) = self.conn.poll() {
+                return e;
+            }
+            assert!(Instant::now() < until, "no answer");
+            let _ = self.wake.recv_timeout(Duration::from_secs(1));
+        }
+    }
+
+    /// The results of each statement, and whether a transaction is open.
+    fn finish(&mut self) -> (Vec<Result<Vec<ResultSet>, Error>>, bool) {
+        let mut out = Vec::new();
+        loop {
+            match self.next() {
+                Event::Statement { index, result, .. } => {
+                    assert_eq!(index, out.len());
+                    out.push(result);
+                }
+                Event::Done { in_transaction, .. } => return (out, in_transaction),
+                e => panic!("{e:?}"),
+            }
+        }
+    }
+
+    fn run(&mut self, statements: &[&str], limit: usize) -> Vec<Result<Vec<ResultSet>, Error>> {
+        let list = statements.iter().map(|s| s.to_string()).collect();
+        self.conn.run(list, Limit::rows(limit));
+        self.finish().0
+    }
+
+    fn one(&mut self, sql: &str) -> ResultSet {
+        self.run(&[sql], 1000).remove(0).unwrap().remove(0)
+    }
+
+    fn details(&mut self, schema: &str, table: &str) -> Details {
+        self.conn.load_details(schema, table);
+        match self.next() {
+            Event::Details { result, .. } => result.unwrap(),
+            e => panic!("{e:?}"),
+        }
+    }
+}
+
+fn server(var: &str, kind: Kind) -> Option<(Config, String)> {
+    let spec = std::env::var(var).ok()?;
+    let (login, at) = spec.rsplit_once('@').expect("user:password@host");
+    let (user, password) = login.split_once(':').expect("user:password");
+    let (host, database) = at.split_once('/').expect("host/database");
+    let (host, port) = host.split_once(':').expect("host:port");
+    Some((
+        Config {
+            kind,
+            host: host.into(),
+            port: port.parse().unwrap(),
+            user: user.into(),
+            database: database.into(),
+            ..Default::default()
+        },
+        password.into(),
+    ))
+}
+
+fn temp(name: &str) -> String {
+    let dir = std::env::temp_dir().join(format!("nex-db-{}-{name}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    dir.join("test.db").display().to_string()
+}
+
+/// What every database does alike; `schema` is where its tables are.
+fn common(config: &Config, password: &str, schema: &str) {
+    let kind = config.kind;
+    let mut db = Db::open(config.clone(), password).unwrap();
+    let key = if kind == Kind::Postgres {
+        "serial primary key"
+    } else if kind == Kind::MySql {
+        "int auto_increment primary key"
+    } else {
+        "integer primary key"
+    };
+    let script = format!(
+        "drop view if exists nex_v; drop table if exists nex_b; drop table if exists nex_a;
+         create table nex_a (id {key}, name varchar(40) not null default 'x;y', n decimal(20,4));
+         create table nex_b (a_id int, k int, foreign key (a_id) references nex_a (id));
+         create unique index nex_i on nex_b (k, a_id);
+         create view nex_v as select name from nex_a;
+         insert into nex_a (name, n) values ('é ''q''', 1.5), ('b', null), ('', -2);
+         select id, name, n from nex_a order by id"
+    );
+    let statements: Vec<&str> = sql::split(&script, kind)
+        .into_iter()
+        .map(|r| &script[r])
+        .collect();
+    assert_eq!(statements.len(), 9);
+    let out = db.run(&statements, 2);
+    let sets = out.last().unwrap().as_ref().unwrap();
+    let s = &sets[0];
+    let names: Vec<&str> = s.columns.iter().map(|c| c.name.as_str()).collect();
+    assert_eq!(names, ["id", "name", "n"]);
+    assert_eq!((s.rows.len(), s.truncated), (2, true));
+    assert_eq!(s.rows[0][0], Value::Int(1));
+    assert_eq!(s.rows[0][1], Value::Text("é 'q'".into()));
+    assert!(
+        s.rows[0][2].to_string().starts_with("1.5"),
+        "{:?}",
+        s.rows[0]
+    );
+    assert_eq!(s.rows[1][2], Value::Null);
+    assert!(s.columns[0].numeric && s.columns[2].numeric && !s.columns[1].numeric);
+    assert_eq!(out[7].as_ref().unwrap()[0].affected, Some(3));
+
+    // the tables, and one of them
+    db.conn.load_schema();
+    let all = match db.next() {
+        Event::Schema(r) => r.unwrap(),
+        e => panic!("{e:?}"),
+    };
+    assert_eq!(all[0].name, schema);
+    let has = |n: &str, k| all[0].tables.iter().any(|t| t.name == n && t.kind == k);
+    assert!(has("nex_a", TableKind::Table) && has("nex_v", TableKind::View));
+    let d = db.details(schema, "nex_a");
+    assert_eq!(d.columns.len(), 3);
+    assert!(d.columns[0].primary && !d.columns[1].primary);
+    assert!(d.columns[1].not_null && !d.columns[2].not_null);
+    assert!(d.columns[1].ty.contains("40"), "{d:?}");
+    assert!(d.columns[1].default.as_deref().unwrap().contains("x;y"));
+    assert!(
+        d.definition.to_uppercase().contains("CREATE TABLE"),
+        "{d:?}"
+    );
+    let d = db.details(schema, "nex_b");
+    assert!(
+        d.indexes.contains(&"nex_i (k, a_id) unique".into()),
+        "{d:?}"
+    );
+    assert_eq!(d.foreign_keys.len(), 1);
+    assert!(d.foreign_keys[0].contains("nex_a"), "{d:?}");
+    let d = db.details(schema, "nex_v");
+    assert_eq!(d.columns.len(), 1);
+    assert!(d.definition.to_uppercase().contains("VIEW"), "{d:?}");
+
+    // the definition makes the table again
+    let a = db.details(schema, "nex_a").definition;
+    let make: Vec<&str> = sql::split(&a, kind).into_iter().map(|r| &a[r]).collect();
+    let mut again = vec!["drop view nex_v", "drop table nex_b", "drop table nex_a"];
+    // PostgreSQL's serial owns its sequence, which went with the table
+    let sequence = "create sequence nex_a_id_seq";
+    if kind == Kind::Postgres {
+        again.push(sequence);
+    }
+    again.extend(make);
+    for r in db.run(&again, 10) {
+        r.unwrap();
+    }
+
+    // exported and read in again, value for value
+    db.run(
+        &["insert into nex_a (id, name, n) values (7, 'a\\b''c\nd', 0.25), (8, 'z', null)"],
+        10,
+    )
+    .remove(0)
+    .unwrap();
+    let query = "select id, name, n from nex_a order by id";
+    let before = db.one(query);
+    let table = sql::quote_table("", "nex_a", kind);
+    let text = export(&before, &[0, 1], Format::Insert, kind, Some(&table));
+    let mut list = vec!["delete from nex_a"];
+    list.extend(sql::split(&text, kind).into_iter().map(|r| &text[r]));
+    assert_eq!(list.len(), 3);
+    for r in db.run(&list, 10) {
+        r.unwrap();
+    }
+    assert_eq!(db.one(query).rows, before.rows);
+
+    // an error stops the script
+    let out = db.run(&["select 1", "select nope from nex_a", "select 2"], 10);
+    assert_eq!(out.len(), 2);
+    let e = out[1].as_ref().unwrap_err();
+    assert!(e.message.contains("nope"), "{e:?}");
+    if kind != Kind::MySql {
+        assert_eq!(e.offset, Some(7));
+    }
+
+    // transactions
+    db.conn.run(
+        vec!["begin".into(), "delete from nex_a".into()],
+        Limit::rows(1),
+    );
+    assert!(db.finish().1);
+    db.conn.run(vec!["rollback".into()], Limit::rows(1));
+    assert!(!db.finish().1);
+    assert_eq!(
+        db.one("select count(*) from nex_a").rows[0][0],
+        Value::Int(2)
+    );
+
+    // Stop
+    let slow = match kind {
+        Kind::Sqlite => {
+            "with recursive c(x) as (select 1 union all select x+1 from c) select count(*) from c"
+        }
+        Kind::Postgres => "select pg_sleep(25)",
+        Kind::MySql => "select sleep(25), count(*) from nex_a",
+    };
+    let started = Instant::now();
+    db.conn
+        .run(vec![slow.into(), "select 1".into()], Limit::rows(1));
+    std::thread::sleep(Duration::from_millis(300));
+    db.conn.cancel();
+    let (out, _) = db.finish();
+    assert!(started.elapsed() < Duration::from_secs(10));
+    // MySQL's sleep() may return rather than fail; the script stops all the same
+    assert!(out.last().unwrap().is_err(), "{out:?}");
+    // and the connection goes on
+    assert_eq!(db.one("select 5").rows[0][0].to_string(), "5");
+
+    // read-only
+    let mut ro = Db::open(
+        Config {
+            read_only: true,
+            ..config.clone()
+        },
+        password,
+    )
+    .unwrap();
+    assert!(ro.run(&["delete from nex_a"], 1)[0].is_err());
+    assert_eq!(
+        ro.one("select count(*) from nex_a").rows[0][0],
+        Value::Int(2)
+    );
+    drop(ro);
+    db.run(&["drop table nex_a"], 1).remove(0).unwrap();
+    if kind == Kind::Postgres {
+        db.run(&["drop sequence nex_a_id_seq"], 1)
+            .remove(0)
+            .unwrap();
+    }
+}
+
+#[test]
+fn sqlite() {
+    let path = temp("common");
+    create_sqlite(path.as_ref()).unwrap();
+    assert!(is_sqlite(path.as_ref()));
+    assert!(create_sqlite(path.as_ref()).is_err());
+    let config = Config {
+        path,
+        ..Default::default()
+    };
+    common(&config, "", "main");
+}
+
+#[test]
+fn sqlite_files_and_values() {
+    let path = temp("values");
+    let config = Config {
+        path: path.clone(),
+        ..Default::default()
+    };
+    // a file that is not there is not made
+    assert!(Db::open(config.clone(), "").is_err());
+    assert!(!std::path::Path::new(&path).exists());
+    std::fs::write(&path, "not a database, but long enough to look at").unwrap();
+    let e = Db::open(config.clone(), "").err().unwrap();
+    assert!(e.contains("not a database"), "{e}");
+    std::fs::remove_file(&path).unwrap();
+    create_sqlite(path.as_ref()).unwrap();
+    let mut db = Db::open(config, "").unwrap();
+    let s = db.one("select x'00ff', 1.0, 9e999, null, 'a' as \"a b\", 9223372036854775807");
+    let shown: Vec<String> = s.rows[0].iter().map(Value::to_string).collect();
+    assert_eq!(
+        shown,
+        ["0x00ff", "1.0", "inf", "NULL", "a", "9223372036854775807"]
+    );
+    let t = "create table t(a); create trigger g after insert on t begin update t set a = 1; delete from t where a = 2; end; insert into t values (5) returning a";
+    let list: Vec<&str> = sql::split(t, Kind::Sqlite)
+        .into_iter()
+        .map(|r| &t[r])
+        .collect();
+    assert_eq!(list.len(), 3);
+    for r in db.run(&list, 10) {
+        r.unwrap();
+    }
+    let e = db.run(&["select :id"], 1).remove(0);
+    assert!(e.is_ok() || e.unwrap_err().message.contains("parameters"));
+}
+
+#[test]
+fn postgres() {
+    let Some((config, password)) = server("NEX_DB_POSTGRES", Kind::Postgres) else {
+        return;
+    };
+    common(&config, &password, "public");
+    let mut db = Db::open(config.clone(), &password).unwrap();
+    let s = db.one("select true, 1.10::numeric, now()::date, '{\"a\":1}'::jsonb, array[1,2], '\\x01'::bytea, 1.5::float8");
+    assert_eq!(s.rows[0][0], Value::Bool(true));
+    assert_eq!(s.rows[0][1], Value::Number("1.10".into()));
+    assert_eq!(s.rows[0][3], Value::Text("{\"a\": 1}".into()));
+    assert_eq!(s.rows[0][4], Value::Text("{1,2}".into()));
+    assert_eq!(s.columns[3].ty, "jsonb");
+    // every row counted, few kept
+    let s = db.run(&["select generate_series(1, 5000)"], 10).remove(0);
+    let s = &s.unwrap()[0];
+    assert_eq!((s.rows.len(), s.total), (10, Some(5000)));
+    let s = db.one("do $$ begin raise notice 'hello; you'; end $$");
+    assert_eq!(s.messages, ["NOTICE: hello; you"]);
+    assert!(db.run(&["copy (select 1) to stdout"], 1)[0].is_err());
+    assert_eq!(db.one("select 1").rows.len(), 1);
+    let e = Db::open(config.clone(), "wrong").err().unwrap();
+    assert!(e.contains("password") && !e.contains("wrong"), "{e}");
+    encrypted(
+        config,
+        &password,
+        "select ssl::text from pg_stat_ssl where pid = pg_backend_pid()",
+        "true",
+    );
+}
+
+#[test]
+fn mysql() {
+    let Some((config, password)) = server("NEX_DB_MYSQL", Kind::MySql) else {
+        return;
+    };
+    common(&config, &password, &config.database);
+    let mut db = Db::open(config.clone(), &password).unwrap();
+    let s =
+        db.one("select 1.10, date('2024-02-03'), x'01ff', 18446744073709551615, b'101', 1e3, 'é'");
+    let shown: Vec<String> = s.rows[0].iter().map(Value::to_string).collect();
+    assert_eq!(shown[1], "2024-02-03");
+    assert_eq!(s.rows[0][2], Value::Blob(vec![1, 0xFF]));
+    assert_eq!(
+        (shown[0].as_str(), shown[3].as_str()),
+        ("1.10", "18446744073709551615")
+    );
+    assert_eq!(shown[6], "é");
+    let script = "drop procedure if exists nex_p;\nDELIMITER //\ncreate procedure nex_p() begin select 1; select 2, 3; end//\nDELIMITER ;\ncall nex_p(); drop procedure nex_p;";
+    let list: Vec<&str> = sql::split(script, Kind::MySql)
+        .into_iter()
+        .map(|r| &script[r])
+        .collect();
+    let out = db.run(&list, 10);
+    let call = out[2].as_ref().unwrap();
+    assert_eq!(call.iter().filter(|s| !s.columns.is_empty()).count(), 2);
+    let e = Db::open(config.clone(), "wrong").err().unwrap();
+    assert!(e.contains("denied"), "{e}");
+    encrypted(config, &password, "show status like 'Ssl_version'", "TLS");
+}
+
+/// `NEX_DB_CA`: the PEM file of the authority of the servers' certificate.
+fn encrypted(config: Config, password: &str, query: &str, want: &str) {
+    let Ok(ca) = std::env::var("NEX_DB_CA") else {
+        return;
+    };
+    let with = |tls, ca: &str| Config {
+        tls,
+        ca_file: ca.into(),
+        ..config.clone()
+    };
+    let shows = |c: Config| {
+        let s = Db::open(c, password).unwrap().one(query);
+        s.rows[0].last().unwrap().to_string()
+    };
+    // unknown authority: refused, unless told to accept it
+    let e = Db::open(with(Tls::Verify, ""), password).err().unwrap();
+    assert!(e.to_lowercase().contains("certificate"), "{e}");
+    assert!(shows(with(Tls::Insecure, "")).starts_with(want));
+    assert!(shows(with(Tls::Verify, &ca)).starts_with(want));
+    assert!(!shows(with(Tls::Off, "")).starts_with(want));
+}

@@ -14,6 +14,12 @@ description: 関数リストパネル、エディター上部のパンくずリ�
 <p>各ビューの上のバーには、キャレットの位置が表示されます。ファイルのパス（ワークスペースのフォルダー内にあればそこからのパス）に続いて、<code>impl Display for Point › fn fmt</code> のようにキャレットを囲む項目が並びます。項目をクリックするとその場所に移動し、パスをクリックするとファイルのアウトラインがコマンドパレットで開きます。<b>表示 &gt; Breadcrumbs</b> でバーの表示・非表示を切り替えます。</p>
 <figure><img src="/docs-img/breadcrumbs.webp" alt="Rust ファイルの上のパンくずリストバー。ファイルのパス、impl fmt::Display for Point、メソッド fmt が表示され、項目にツールチップが出ている"><figcaption>エディターの上のパンくずリスト。</figcaption></figure>
 
+<h2>固定表示される行</h2>
+<p>長い関数をスクロールすると、その位置を囲むブロックを開く行がエディターの上部に最大 5 行まで残ります。行をクリックするとそこへ移動します。表示メニューの <b>Sticky Scroll</b> で切り替えます。</p>
+
+<h2>ミニマップとスクロールバーの印</h2>
+<p>右側のミニマップは文書を縮小して表示します。クリックやドラッグでスクロールできます。スクロールバーの印は、左が前回のコミットからの変更、中央が検索結果、右がエラーと警告です。表示メニューの <b>Minimap</b> と <b>Scroll Bar Marks</b> で切り替えます。</p>
+
 <h2>パレットでのアウトライン</h2>
 <p><kbd>Ctrl+Shift+P</kbd> を押して <code>@</code> を入力すると、文書のシンボルが一覧表示されます。続けて入力すると絞り込まれ、<kbd>Enter</kbd> でその場所に移動します。代わりに <code>#</code> を入力するとプロジェクト全体のシンボルを検索できます。これには<a href="/docs/code/language-servers/">言語サーバー</a>が必要です。</p>
 <figure><img src="/docs-img/outline-palette.webp" alt="@ を入力した後のコマンドパレット。pub struct Point、そのフィールド、impl Display for Point、fn fmt、mod geometry、fn main が行番号とともに表示されている"><figcaption><code>@</code> でアウトラインが行番号付きで表示されます。</figcaption></figure>
