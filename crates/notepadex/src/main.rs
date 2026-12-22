@@ -73,6 +73,7 @@ mod links;
 mod live_images;
 mod live_markdown;
 mod local_history;
+mod log_viewer;
 mod lsp;
 #[cfg(not(target_arch = "wasm32"))]
 mod lsp_features;

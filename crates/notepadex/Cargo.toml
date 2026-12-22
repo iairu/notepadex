@@ -13,6 +13,8 @@ nex-session = { path = "../nex-session" }
 nex-ext = { path = "../nex-ext" }
 # Run > Run Cell or Selection: the REPL, Jupyter kernels and notebooks.
 nex-kernel = { path = "../nex-kernel" }
+# View > Log Viewer: levels, filters, merged logs and rotated files.
+nex-log = { path = "../nex-log" }
 # Plugins > DSpellCheck: Hunspell dictionaries (desktop and web app).
 nex-spell = { path = "../nex-spell" }
 # Syntax highlighting. The web app has the smaller set of grammars.
