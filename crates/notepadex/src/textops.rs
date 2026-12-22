@@ -875,6 +875,8 @@ const COMMENTS: &[(&str, &str, &str, &str)] = &[
     ("gui4cli", "//", "", ""),
     ("haskell", "--", "", ""),
     ("hollywood", ";", "/*", "*/"),
+    // beyond Notepad++: the requests of the HTTP client
+    ("http", "#", "", ""),
     ("html", "", "<!--", "-->"),
     ("ini", ";", "", ""),
     ("inno", ";", "", ""),

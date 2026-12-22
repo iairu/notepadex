@@ -35,6 +35,12 @@ pub enum Panel {
     Todo,
     /// Beyond Notepad++: View > CSV Table View.
     TableView,
+    /// Beyond Notepad++: the calls or types around a symbol
+    /// (crate::hierarchy).
+    Hierarchy,
+    /// Beyond Notepad++: Run > HTTP Client > HTTP Response
+    /// (crate::http_panel).
+    Http,
 }
 
 impl Panel {
@@ -56,6 +62,8 @@ impl Panel {
             Panel::Tags => crate::notes_graph::TAGS_TITLE,
             Panel::Todo => crate::todo::TITLE,
             Panel::TableView => crate::csv_view::TITLE,
+            Panel::Hierarchy => "Hierarchy",
+            Panel::Http => crate::http_client::PANEL_TITLE,
         }
     }
 
@@ -75,6 +83,8 @@ impl Panel {
             Panel::Tags => crate::wiki::CMD_TAGS,
             Panel::Todo => crate::todo::CMD_TODO,
             Panel::TableView => crate::csv_view::CMD_TABLE_VIEW,
+            Panel::Hierarchy => crate::lsp::CMD_LSP_HIERARCHY,
+            Panel::Http => crate::http_client::CMD_PANEL,
         }
     }
 
@@ -96,6 +106,8 @@ impl Panel {
             Panel::Tags,
             Panel::Todo,
             Panel::TableView,
+            Panel::Hierarchy,
+            Panel::Http,
         ]
         .into_iter()
         .find(|p| p.command() == id)
@@ -186,6 +198,13 @@ impl Panels {
             if place != Place::Float {
                 self.shown[place.index()][self.second(p) as usize] = Some(p);
             }
+        }
+    }
+
+    /// Shows a panel, whether or not it is open.
+    pub fn show(&mut self, p: Panel) {
+        if !self.visible(p) {
+            self.toggle(p);
         }
     }
 
@@ -478,12 +497,12 @@ impl App {
                 self.panels.docked_in(side, true),
             ];
             let size = match (side, shown) {
-                (Place::Top | Place::Bottom, Panel::TableView) => 280.0,
+                (Place::Top | Place::Bottom, Panel::TableView | Panel::Http) => 280.0,
                 (_, Panel::TableView) => 420.0,
                 (Place::Top | Place::Bottom, _) => 200.0,
                 (_, Panel::DocumentMap) => 140.0,
                 (_, Panel::Characters) => 300.0,
-                (_, Panel::MarkdownPreview) => 420.0,
+                (_, Panel::MarkdownPreview | Panel::Http) => 420.0,
                 (_, Panel::Git) => 260.0,
                 (_, Panel::FolderAsWorkspace) => 250.0,
                 _ => 220.0,
@@ -618,6 +637,12 @@ impl App {
                 Panel::Tags => crate::notes_graph::tags_ui(self, ui),
                 Panel::Todo => crate::todo::panel_ui(self, ui),
                 Panel::TableView => crate::csv_view::panel_ui(self, ui),
+                #[cfg(not(target_arch = "wasm32"))]
+                Panel::Hierarchy => crate::hierarchy::panel_ui(self, ui),
+                // (no language servers there)
+                #[cfg(target_arch = "wasm32")]
+                Panel::Hierarchy => {}
+                Panel::Http => crate::http_panel::panel_ui(self, ui),
             }
         });
         if place == Place::Float {
