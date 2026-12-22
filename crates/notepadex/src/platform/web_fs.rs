@@ -533,6 +533,7 @@ pub fn save_tab(app: &mut App, index: usize, ask: bool) -> Option<bool> {
             return Some(write_tab(app, index, &path));
         }
         // read only: a download, and the folder shows what was saved
+        crate::editorconfig::before_save(app, index, &path);
         if let Ok(bytes) = app.tabs[index].doc.file_bytes() {
             fs::with(|f| f.keep(&path, &bytes));
         }

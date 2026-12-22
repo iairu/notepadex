@@ -91,7 +91,7 @@ description: NotepadEX runs language servers for completion, hover, definitions,
 </div><!-- /panel -->
 <div data-os="web">
 <p>The web app has language servers for <b>JSON</b>, <b>CSS</b> (with SCSS and Less), <b>HTML</b>, <b>TOML</b> and <b>YAML</b>. They are part of the app and run inside the browser, so there is nothing to install and your text is not sent anywhere. A server is fetched the first time you open a file of its language, and works offline after that. For files such as <code>package.json</code> and <code>Cargo.toml</code> the server also downloads the file's schema from <code>schemastore.org</code>, so it can complete the keys and check the values.</p>
-<p>Every document is on its own there: a browser has no project folder, so nothing is looked up in files that are not open. <code>lsp.json</code> works too and is kept in the browser. Other languages need the desktop program, because a browser cannot start programs.</p>
+<p>Every document is on its own there: nothing is looked up in files that are not open. <code>lsp.json</code> works too and is kept in the browser. Other languages need the desktop program, because a browser cannot start programs.</p>
 </div><!-- /panel -->
 </div><!-- /os -->
 

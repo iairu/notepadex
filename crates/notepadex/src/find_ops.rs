@@ -1318,10 +1318,21 @@ pub fn dialog_button(app: &mut App, ctx: &egui::Context, id: &str) -> bool {
             );
         }
         "IDD_FINDINFILES_REPLACEINFILES" | "IDD_FINDINFILES_REPLACEINPROJECTS" => {
-            let files = target_files(app, id == "IDD_FINDINFILES_REPLACEINPROJECTS");
-            if !query(app).text.is_empty() {
-                app.find_results.confirm = Some(Confirm::ReplaceInFiles(files));
+            if query(app).text.is_empty() {
+                return true;
             }
+            let projects = id == "IDD_FINDINFILES_REPLACEINPROJECTS";
+            #[cfg(target_arch = "wasm32")]
+            if !projects
+                && with_folder(app, |app| {
+                    let files = target_files(app, false);
+                    app.find_results.confirm = Some(Confirm::ReplaceInFiles(files));
+                })
+            {
+                return true;
+            }
+            let files = target_files(app, projects);
+            app.find_results.confirm = Some(Confirm::ReplaceInFiles(files));
         }
         "IDCMARKALL" => mark_all(app, ctx),
         "IDC_CLEAR_ALL" => {

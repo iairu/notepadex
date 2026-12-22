@@ -1560,18 +1560,11 @@ impl App {
             });
         }
         // the empty room under the rows: clicks deselect, menus act on the
-        // (first) root, drops go into it
+        // (first) root, drops go into it (below)
         let background = ui.interact(area, id, Sense::click());
         if background.clicked() {
             ex.selected = None;
             acts.push(Act::Focus);
-        }
-        if let [root] = roots.as_slice() {
-            let mut dropped = None;
-            drop_target(ui, &background, root, &mut dropped);
-            if let Some(d) = dropped {
-                acts.push(Act::Dropped(d));
-            }
         }
         background.scroll_context_menu(|ui| {
             if let Some(root) = roots.first() {
@@ -1639,6 +1632,20 @@ impl App {
             ui.ctx()
                 .data_mut(|d| d.insert_temp(Id::unique("explorer_scroll"), offset));
         });
+        // the background is under the rows too, and each takes its own drops
+        let shown = ui
+            .ctx()
+            .data(|d| d.get_temp::<f32>(Id::unique("explorer_scroll")))
+            .unwrap_or(0.0);
+        let rows_end = area.top() + rows.len() as f32 * ROW_H - shown;
+        let below = ui.input(|i| i.pointer.latest_pos().is_some_and(|p| p.y >= rows_end));
+        if let ([root], true) = (roots.as_slice(), below) {
+            let mut dropped = None;
+            drop_target(ui, &background, root, &mut dropped);
+            if let Some(d) = dropped {
+                acts.push(Act::Dropped(d));
+            }
+        }
     }
 
     fn outline_ui(&mut self, ui: &mut Ui, acts: &mut Vec<Act>) {

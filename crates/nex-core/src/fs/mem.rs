@@ -878,6 +878,7 @@ mod tests {
         assert_eq!(fs.read(a).unwrap(), b"hello");
         assert_eq!(fs.metadata(a).unwrap().len, 5);
         // later it is read again
+        fs.tick(100.0 + FRESH + 1.0);
         assert!(fs.read(a).is_err());
         // a file that is gone
         fs.took_body(a, b"x".to_vec(), 1000.0);
