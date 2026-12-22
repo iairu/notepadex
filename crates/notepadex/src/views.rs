@@ -7,7 +7,8 @@
 //! in two, side by side or one above the other, and each leaf is a view. A
 //! tab dragged to an edge of a view opens in a new view on that side of it
 //! (`drop_target`, `drop_tab`); a tab dragged to an edge of the whole editor
-//! area opens in a view along all of that edge.
+//! area opens in a view along all of that edge. A tab that comes from another
+//! window goes to the same places.
 //!
 //! Every tab belongs to one view (`TabView::view`). The main view is view
 //! `MAIN`: its tabs come first in `App::tabs`, then those of the other views
@@ -778,22 +779,26 @@ fn nearest_edge(area: egui::Rect, p: egui::Pos2, bx: f32, by: f32) -> (f32, Side
 const AREA_EDGE: f32 = 16.0;
 
 /// Where tab `id`, dragged to `p`, would go if dropped there, and the part
-/// of the editor area it would then take (shown while it is dragged).
-pub fn drop_target(app: &App, id: u64, p: egui::Pos2) -> Option<(Drop, egui::Rect)> {
+/// of the editor area it would then take (shown while it is dragged). A tab
+/// of another window has no `id` here.
+pub fn drop_target(app: &App, id: Option<u64>, p: egui::Pos2) -> Option<(Drop, egui::Rect)> {
     let area = app.views.area;
     if !area.contains(p) || area.width() < 80.0 || area.height() < 80.0 {
         return None;
     }
-    let i = app.tabs.iter().position(|t| t.id == id)?;
-    let v = app.tabs[i].split.view;
-    let alone = tabs_in(app, v).len() <= 1;
+    // the view the tab is in
+    let v = match id {
+        Some(id) => Some(app.tabs.iter().find(|t| t.id == id)?.split.view),
+        None => None,
+    };
+    let alone = v.is_some_and(|v| tabs_in(app, v).len() <= 1);
     let split = is_split(app);
     // over another view's tab bar: into that view
     if let Some(pane) = app
         .views
         .panes
         .iter()
-        .find(|pane| pane.view != v && pane.bar.contains(p))
+        .find(|pane| Some(pane.view) != v && pane.bar.contains(p))
     {
         return Some((Drop::Into(pane.view), pane.rect));
     }
@@ -812,7 +817,7 @@ pub fn drop_target(app: &App, id: u64, p: egui::Pos2) -> Option<(Drop, egui::Rec
         .copied()
         .find(|pane| pane.rect.contains(p))
         .unwrap_or(Pane {
-            view: v,
+            view: v.unwrap_or(app.views.focused),
             rect: area,
             bar: egui::Rect::NOTHING,
         });
@@ -824,14 +829,14 @@ pub fn drop_target(app: &App, id: u64, p: egui::Pos2) -> Option<(Drop, egui::Rec
         let (d, side) = nearest_edge(rect, p, bx, by);
         if d < 1.0 {
             // the only tab of its view goes nowhere new beside itself
-            if pane.view == v && alone {
+            if Some(pane.view) == v && alone {
                 return None;
             }
             return Some((Drop::Split(Some(pane.view), side), half(rect, side)));
         }
     }
     // over another view: into it
-    (pane.view != v).then_some((Drop::Into(pane.view), rect))
+    (Some(pane.view) != v).then_some((Drop::Into(pane.view), rect))
 }
 
 /// Drops tab `id` where `drop_target` said: into another view, or into a

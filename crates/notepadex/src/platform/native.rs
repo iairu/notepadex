@@ -256,7 +256,7 @@ impl Launch {
                     launch.localization = Some(a[2..].to_string())
                 }
                 // options of other features that take a value
-                Some("--tab-file" | "--pos") => {
+                Some("--tab-file" | "--pos" | "--pos-px") => {
                     args.next();
                 }
                 Some(a) if a.starts_with('-') && a.len() > 1 => {

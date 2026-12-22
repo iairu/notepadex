@@ -85,6 +85,15 @@ struct TabDrag {
 /// leaves for another window.
 const TAB_DETACH_DISTANCE: f32 = 30.0;
 
+/// Over the tab bar `bar`, or so near that a tab dropped there stays in it.
+fn near_tab_bar(tb: &crate::window_prefs::TabBar, bar: Rect, p: egui::Pos2) -> bool {
+    if tb.vertical {
+        bar.expand(TAB_DETACH_DISTANCE).contains(p)
+    } else {
+        bar.expand2(vec2(0.0, TAB_DETACH_DISTANCE)).contains(p)
+    }
+}
+
 enum ToolItem {
     Separator,
     Button {
@@ -409,7 +418,7 @@ pub struct App {
     pub syntax: crate::syntax::Syntax,
     tab_drag: Option<TabDrag>,
     /// The tabs as drawn in the last frame, in window coordinates.
-    tab_rects: Vec<Rect>,
+    pub tab_rects: Vec<Rect>,
     tab_bar_rect: Rect,
     /// Paste Special > Paste HTML (true) / RTF (false) Content waiting for
     /// the clipboard.
@@ -1777,18 +1786,65 @@ impl App {
         ctx.send_viewport_cmd(ViewportCommand::Close);
     }
 
-    /// Where in the tab bar a tab dropped at a point of the screen goes;
-    /// None when the point is not over the tab bar.
+    /// Where a tab of another window goes when it is dropped at `p` (in this
+    /// window's coordinates), and what shows it meanwhile. None: beside the
+    /// active tab's view, at the end.
     #[cfg_attr(target_arch = "wasm32", allow(dead_code))]
-    pub fn tab_drop_index(&self, ctx: &egui::Context, screen: egui::Pos2) -> Option<usize> {
-        let origin = ctx.input(|i| {
-            let v = i.viewport();
-            v.inner_rect.or(v.outer_rect)
-        })?;
-        let local = (screen - origin.min).to_pos2();
-        let bar = self.tab_bar_rect.expand2(vec2(0.0, TAB_DETACH_DISTANCE));
-        bar.contains(local)
-            .then(|| crate::multiwindow::insert_index(&self.tab_rects, local.x))
+    pub fn arrival(&self, p: egui::Pos2) -> Option<(crate::multiwindow::Arrival, Rect)> {
+        use crate::multiwindow::Arrival;
+        let tb = crate::window_prefs::TabBar::read(
+            self.dialogs.preference_page(crate::window_prefs::TAB_BAR),
+        );
+        let bar = self.tab_bar_rect;
+        if bar.is_positive() && near_tab_bar(&tb, bar, p) {
+            let rects = &self.tab_rects;
+            let index = crate::multiwindow::insert_index(&tb, bar, rects, None, p);
+            // a line between the two tabs it goes between
+            let (tab, after) = match rects.get(index) {
+                Some(r) => (*r, false),
+                None => (rects.last().copied().unwrap_or(bar), true),
+            };
+            let line = match (tb.vertical, after) {
+                (false, false) => Rect::from_min_max(tab.left_top(), tab.left_bottom()),
+                (false, true) => Rect::from_min_max(tab.right_top(), tab.right_bottom()),
+                (true, false) => Rect::from_min_max(tab.left_top(), tab.right_top()),
+                (true, true) => Rect::from_min_max(tab.left_bottom(), tab.right_bottom()),
+            };
+            return Some((Arrival::Tab(index), line.expand(1.5)));
+        }
+        // an untouched "new 1" makes room for it: there is nothing to split
+        if crate::multiwindow::is_untouched(self) {
+            let area = self.views.area;
+            return area.contains(p).then_some((
+                Arrival::View(crate::views::Drop::Into(crate::views::MAIN)),
+                area,
+            ));
+        }
+        crate::views::drop_target(self, None, p).map(|(d, r)| (Arrival::View(d), r))
+    }
+
+    /// Shows where a dragged tab goes if it is dropped now.
+    pub fn paint_drop(&self, ctx: &egui::Context, rect: Rect) {
+        let t = self.theme;
+        let painter = ctx.layer_painter(egui::LayerId::new(
+            egui::Order::Foreground,
+            egui::Id::unique("tab_drop_target"),
+        ));
+        painter.rect_filled(rect, 0.0, t.accent.gamma_multiply(0.25));
+        painter.rect_stroke(
+            rect,
+            0.0,
+            Stroke::new(2.0, t.accent),
+            egui::StrokeKind::Inside,
+        );
+    }
+
+    /// Escape lets go of a dragged tab: it stays where it is.
+    fn cancel_tab_drag(&mut self, ctx: &egui::Context) {
+        if self.tab_drag.is_some() && ctx.input_mut(|i| i.consume_key(Modifiers::NONE, Key::Escape))
+        {
+            self.tab_drag = None;
+        }
     }
 
     /// Moves a tab to `to` in the tab bar, keeping the active one active.
@@ -1809,8 +1865,9 @@ impl App {
     /// Follows a dragged tab: along the tab bar it changes places with its
     /// neighbours (the tab bar's first tab is tab `first`); dropped near an
     /// edge of the editor area, or over the other view, it goes into a view
-    /// there; pulled out of the window and dropped, it goes to another
-    /// window.
+    /// there; dropped in the middle of its own view it opens in a new window
+    /// (a maximized window has no outside to drop it on), and so it does out
+    /// of the window, or it goes to the NotepadEX window there.
     fn drag_tab(
         &mut self,
         ui: &Ui,
@@ -1847,29 +1904,26 @@ impl App {
             && (away || (drag.detached && !bar.expand(4.0).contains(drag.pointer)));
         let released = ctx.input(|i| !i.pointer.primary_down());
         // over the editor area, away from its own tab bar: a view there
-        let near_bar = if tb.vertical {
-            bar.expand(TAB_DETACH_DISTANCE).contains(drag.pointer)
-        } else {
-            bar.expand2(vec2(0.0, TAB_DETACH_DISTANCE))
-                .contains(drag.pointer)
-        };
-        let target = (!near_bar && !outside_window)
-            .then(|| crate::views::drop_target(self, drag.id, drag.pointer))
+        let near_bar = near_tab_bar(tb, bar, drag.pointer);
+        // the pointer on the screen, in pixels: windows on screens of
+        // different scales do not agree on points
+        let ppp = ctx.pixels_per_point();
+        let origin = ctx.input(|i| {
+            let v = i.viewport();
+            v.inner_rect.or(v.outer_rect)
+        });
+        let screen = origin.map(|o| (o.min + drag.pointer.to_vec2()) * ppp);
+        // over another NotepadEX window, which shows where the tab would go
+        let elsewhere = drag.detached
+            && screen.is_some_and(|s| {
+                crate::multiwindow::over_another(self, &ctx, s, outside_window, !released)
+            });
+        let target = (!near_bar && !outside_window && !elsewhere)
+            .then(|| crate::views::drop_target(self, Some(drag.id), drag.pointer))
             .flatten();
         if let Some((_, preview)) = target.filter(|_| !released) {
             // the part of the editor area it would take
-            let t = self.theme;
-            let painter = ctx.layer_painter(egui::LayerId::new(
-                egui::Order::Foreground,
-                egui::Id::unique("tab_drop_target"),
-            ));
-            painter.rect_filled(preview, 0.0, t.accent.gamma_multiply(0.25));
-            painter.rect_stroke(
-                preview,
-                0.0,
-                Stroke::new(2.0, t.accent),
-                egui::StrokeKind::Inside,
-            );
+            self.paint_drop(&ctx, preview);
             ctx.set_cursor_icon(egui::CursorIcon::Grabbing);
             self.tab_drag = Some(drag);
             ctx.request_repaint();
@@ -1880,34 +1934,30 @@ impl App {
             crate::views::drop_tab(self, drag.id, drop);
             return;
         }
+        // the middle of its own view: a window of its own
+        let new_window = drag.detached
+            && !near_bar
+            && !outside_window
+            && !elsewhere
+            && self.tabs.len() > 1
+            && self.views.area.contains(drag.pointer);
         let local = index.wrapping_sub(first);
-        if !drag.detached && index >= first && local < rects.len() {
+        if (!drag.detached || (near_bar && !elsewhere)) && index >= first && local < rects.len() {
             // the place among the other tabs
-            let to = rects
-                .iter()
-                .enumerate()
-                .filter(|(i, r)| {
-                    let p = drag.pointer;
-                    *i != local
-                        && if tb.vertical {
-                            r.center().y < p.y
-                        } else if tb.multi_line {
-                            // rows above the pointer's, then along its row
-                            let y = p.y.clamp(bar.top(), bar.bottom() - 1.0);
-                            r.bottom() <= y || (r.top() <= y && r.center().x < p.x)
-                        } else {
-                            r.center().x < p.x
-                        }
-                })
-                .count();
+            let to = crate::multiwindow::insert_index(tb, bar, rects, Some(local), drag.pointer);
             self.move_tab(index, first + to);
         }
         if !released {
             if drag.detached {
                 ctx.set_cursor_icon(egui::CursorIcon::Grabbing);
+            }
+            if drag.detached && !outside_window && !elsewhere {
                 // the tab follows the pointer while it is over this window
                 let name = self.tabs[index].name();
                 let theme = self.theme;
+                if new_window {
+                    self.paint_new_window(&ctx, drag.pointer - drag.grab);
+                }
                 egui::Area::new(egui::Id::unique("tab_drag_ghost"))
                     .order(egui::Order::Tooltip)
                     .fixed_pos(drag.pointer - drag.grab)
@@ -1930,23 +1980,49 @@ impl App {
         if !drag.detached {
             return;
         }
-        let origin = ctx.input(|i| {
-            let v = i.viewport();
-            v.inner_rect.or(v.outer_rect)
-        });
-        let Some(origin) = origin else {
+        let Some(screen) = screen else {
             // the system does not say where the window is (Wayland)
-            if outside_window && self.tabs.len() > 1 {
+            if new_window || (outside_window && self.tabs.len() > 1) {
                 crate::multiwindow::to_new_window(self, &ctx, index, false);
             }
             return;
         };
-        let screen = origin.min + drag.pointer.to_vec2();
         // the new window puts the tab under the pointer, at the place the
         // first tab has in this window
         let first_tab = rects.first().map_or(bar.min, |r| r.min);
-        let grab = first_tab.to_vec2() + drag.grab;
-        crate::multiwindow::drop_outside(self, &ctx, drag.id, screen, grab, outside_window);
+        let grab = (first_tab.to_vec2() + drag.grab) * ppp;
+        let place = crate::multiwindow::Dropped {
+            screen,
+            grab,
+            outside_window,
+            new_window: new_window || outside_window,
+        };
+        crate::multiwindow::drop_outside(self, &ctx, drag.id, place);
+    }
+
+    /// The outline of the window a dragged tab would open, its tab at `at`.
+    fn paint_new_window(&self, ctx: &egui::Context, at: egui::Pos2) {
+        let t = self.theme;
+        let size = (self.views.area.size() * 0.5).min(vec2(420.0, 270.0));
+        let window = Rect::from_min_size(at - vec2(8.0, 8.0), size);
+        let painter = ctx.layer_painter(egui::LayerId::new(
+            egui::Order::Foreground,
+            egui::Id::unique("tab_new_window"),
+        ));
+        painter.rect_filled(window, 4.0, t.accent.gamma_multiply(0.25));
+        painter.rect_stroke(
+            window,
+            4.0,
+            Stroke::new(2.0, t.accent),
+            egui::StrokeKind::Inside,
+        );
+        painter.text(
+            window.center(),
+            egui::Align2::CENTER_CENTER,
+            "New window",
+            FontId::proportional(14.0),
+            t.text,
+        );
     }
 
     /// True while the application is on its way out: tabs that disappear
@@ -4012,6 +4088,7 @@ impl App {
             crate::platform::open_dropped(self, &ctx, dropped);
         }
         crate::crash::part("session", || crate::platform::poll(self, &ctx));
+        self.cancel_tab_drag(&ctx);
         crate::crash::part("other windows", || crate::multiwindow::poll(self, &ctx));
         crate::file_prefs::poll(self);
 

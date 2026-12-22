@@ -385,7 +385,7 @@ pub fn recolour_icon(img: &mut egui::ColorImage, every: bool, from: Color32, to:
 }
 
 /// Preferences > Tab Bar.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
 pub struct TabBar {
     pub hide: bool,
     pub vertical: bool,
