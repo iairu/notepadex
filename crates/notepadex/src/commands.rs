@@ -903,7 +903,7 @@ impl App {
             }
             IDM_EDIT_TOGGLEREADONLY => {
                 let view = &mut self.tab().view;
-                view.read_only = !view.read_only;
+                view.read_only = !view.read_only || view.monitoring;
                 edited = false;
             }
             IDM_EDIT_SETREADONLYFORALLDOCS | IDM_EDIT_CLEARREADONLYFORALLDOCS => {

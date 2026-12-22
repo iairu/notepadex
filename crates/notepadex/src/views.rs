@@ -526,7 +526,8 @@ pub fn tabs_of(app: &App, sub: bool) -> std::ops::Range<usize> {
 /// Before the focus goes from tab `from` to tab `to`: the view of `from`
 /// keeps showing it, and a clone takes the document from its twin.
 pub fn before_activate(app: &mut App, from: usize, to: usize) {
-    if from >= app.tabs.len() || to >= app.tabs.len() || from == to {
+    // (from the same tab too: a tab beside it closed, and it is used now)
+    if from >= app.tabs.len() || to >= app.tabs.len() {
         return;
     }
     if app.tabs[from].split.view != app.tabs[to].split.view {
@@ -562,6 +563,11 @@ fn take_document(app: &mut App, i: usize, j: usize) {
     std::mem::swap(&mut a.doc, &mut b.doc);
     std::mem::swap(&mut a.view.folds, &mut b.view.folds);
     std::mem::swap(&mut a.view.folds_at, &mut b.view.folds_at);
+    // these belong to the document; only the tab that has it follows the file
+    a.view.read_only = b.view.read_only;
+    a.view.monitoring = std::mem::take(&mut b.view.monitoring);
+    a.view.monitor_stamp = b.view.monitor_stamp;
+    app.watch.moved(b.id, a.id);
     a.split.shadow = false;
     b.split.shadow = true;
     if let Some(sel) = a.split.saved_sel.take() {
