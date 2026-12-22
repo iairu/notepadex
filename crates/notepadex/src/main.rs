@@ -69,6 +69,8 @@ mod fold_scan;
 mod folder_compare;
 mod folder_ops;
 mod folder_watch;
+mod font_features;
+mod font_prefs;
 mod formatters;
 mod front_matter;
 mod function_list;
