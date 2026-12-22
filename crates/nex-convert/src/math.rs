@@ -1528,6 +1528,7 @@ fn from_mathml(e: &El) -> M {
     }
 }
 
+#[allow(clippy::boxed_local)] // every caller has a box
 fn scripts(base: Box<M>, sub: Option<Box<M>>, sup: Option<Box<M>>, limits: bool) -> M {
     // Word nests a limit above in a limit below
     let (base, sub, sup) = match *base {

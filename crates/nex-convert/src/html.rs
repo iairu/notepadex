@@ -326,6 +326,10 @@ fn read_with(root: &El, from_markdown: bool) -> Document {
     });
     notes.sort_by_key(|(n, _)| order.iter().position(|o| o == n).unwrap_or(usize::MAX));
     if !from_markdown {
+        // the line over the notes of a page Word saved
+        if !notes.is_empty() && doc.blocks.last() == Some(&Block::Rule) {
+            doc.blocks.pop();
+        }
         // the names of the elements mean nothing outside the page
         let names: HashMap<String, String> = notes
             .iter()
@@ -364,7 +368,23 @@ fn is_note_ref(a: &El) -> bool {
             || a.attr("data-footnote-ref").is_some()
             || ["footnote-ref", "footnoteRef", "noteref"]
                 .iter()
-                .any(|c| a.has_class(c)))
+                .any(|c| a.has_class(c))
+            || office_note(a.attr("href").and_then(|h| h.strip_prefix('#')))
+                .is_some_and(|_| a.attr("href").is_some_and(|h| !h.ends_with("anc"))))
+}
+
+/// The number of a note in the pages Word and LibreOffice save, by the name
+/// of its place: `_ftn1`, `ftn1`, `_edn1`, `sdfootnote1sym`.
+fn office_note(name: Option<&str>) -> Option<&str> {
+    let name = name?;
+    let rest = ["_ftn", "ftn", "_edn", "edn", "sdfootnote", "sdendnote"]
+        .iter()
+        .find_map(|p| name.strip_prefix(p))?;
+    let end = rest
+        .find(|c: char| !c.is_ascii_digit())
+        .unwrap_or(rest.len());
+    let tail = matches!(&rest[end..], "" | "sym" | "anc");
+    (end > 0 && tail).then_some(&rest[..end])
 }
 
 const BLOCKS: &[&str] = &[
@@ -484,6 +504,11 @@ impl Reader {
             ]
             .iter()
             .any(|c| e.has_class(c))
+            // the way back from a note
+            || (e.name == "a"
+                && e.attr("href").is_some_and(|h| h.starts_with('#'))
+                && e.attr("name")
+                    .is_some_and(|n| self.note_ids.contains(n) && !n.ends_with("anc")))
             || self.look(e).hidden
     }
 
@@ -542,7 +567,19 @@ impl Reader {
     }
 
     fn block(&mut self, e: &El, out: &mut Vec<Block>) {
-        if let Some(id) = e.attr("id").filter(|i| self.note_ids.contains(*i)) {
+        let named = e
+            .attr("id")
+            .filter(|i| self.note_ids.contains(*i))
+            .or_else(|| {
+                office_note(e.attr("id").filter(|_| e.name == "div"))?;
+                let mut name = None;
+                e.walk(&mut |a| {
+                    let n = a.attr("name").filter(|n| self.note_ids.contains(*n));
+                    name = name.or(n);
+                });
+                name
+            });
+        if let Some(id) = named {
             let id = id.to_string();
             let mut blocks = self.flow(&e.children);
             // "1. " or "[1]" that the page puts before the note
@@ -1113,7 +1150,15 @@ impl Grid {
         }
         align.resize(cols, Align::None);
         // Markdown has no table without a header: the first row is it
-        let head = rows.remove(0);
+        let mut head = rows.remove(0);
+        // it is bold as it is
+        for b in head.iter_mut().flatten() {
+            if let Block::Para(v) = b {
+                while let [Inline::Style(Style::Strong, inner)] = v.as_mut_slice() {
+                    *v = std::mem::take(inner);
+                }
+            }
+        }
         Some(Table { align, head, rows })
     }
 }

@@ -190,6 +190,9 @@ pub struct Image {
     pub width: Option<f32>,
 }
 
+/// Draws SVG as PNG, at a scale.
+pub type SvgToPng<'a> = dyn Fn(&[u8], f32) -> Result<Vec<u8>, String> + 'a;
+
 /// What the program gives an export.
 pub struct Assets<'a> {
     /// The pictures of [`Document::image_sources`], or why there is none.
@@ -197,7 +200,7 @@ pub struct Assets<'a> {
     /// Draws a Mermaid diagram as SVG.
     pub diagram: &'a dyn Fn(&str) -> Result<String, String>,
     /// Draws SVG as PNG, at a scale.
-    pub svg_to_png: &'a dyn Fn(&[u8], f32) -> Result<Vec<u8>, String>,
+    pub svg_to_png: &'a SvgToPng<'a>,
     /// The title of a document that names none (its file's name).
     pub fallback_title: &'a str,
     /// Now, as `2026-12-22T16:00:00Z`.
@@ -501,6 +504,10 @@ fn hoist(v: Vec<Inline>) -> Vec<Inline> {
             }
             Inline::Link { url, title, text } => {
                 let mut text = hoist(text);
+                // every link is underlined
+                while let [Inline::Style(Style::Under, inner)] = text.as_mut_slice() {
+                    text = std::mem::take(inner);
+                }
                 let before = trim_start(&mut text);
                 let after = trim_end(&mut text);
                 if before {

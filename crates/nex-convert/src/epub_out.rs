@@ -63,7 +63,10 @@ fn chapters(doc: &Document) -> Vec<Vec<Block>> {
     parts
 }
 
-fn headings(blocks: &[Block], top: bool, f: &mut dyn FnMut(u8, &str, &[Inline], bool)) {
+/// Is given a heading's level, name and text, and whether it is in nothing.
+type OnHeading<'a> = dyn FnMut(u8, &str, &[Inline], bool) + 'a;
+
+fn headings(blocks: &[Block], top: bool, f: &mut OnHeading) {
     for b in blocks {
         match b {
             Block::Heading { level, id, text } => f(*level, id, text, top),
