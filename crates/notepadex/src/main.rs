@@ -22,7 +22,13 @@ mod canvas;
 mod chrome;
 mod clipper;
 mod cloud;
+// File > Collaborate: sessions between desktop apps.
 mod cmdline;
+#[cfg(not(target_arch = "wasm32"))]
+mod collab;
+#[cfg(target_arch = "wasm32")]
+#[path = "collab_web.rs"]
+mod collab;
 mod commands;
 mod compare;
 mod config;

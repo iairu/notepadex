@@ -295,6 +295,9 @@ pub struct App {
     /// File > Open from Server (SFTP) (crate::sftp; desktop only).
     #[cfg_attr(target_arch = "wasm32", allow(dead_code))]
     pub sftp: crate::sftp::Sftp,
+    /// File > Collaborate (crate::collab; desktop only).
+    #[cfg_attr(target_arch = "wasm32", allow(dead_code))]
+    pub collab: crate::collab::Collab,
     /// View > Breadcrumbs (crate::breadcrumbs).
     pub breadcrumbs: crate::breadcrumbs::Breadcrumbs,
     /// Go Back / Go Forward and Add Cursor Above / Below
@@ -730,6 +733,13 @@ pub fn palette_extras() -> Vec<crate::palette::Entry> {
         });
     }
     if !crate::platform::IS_WEB {
+        #[cfg(not(target_arch = "wasm32"))]
+        for (label, id) in crate::collab::palette_entries() {
+            out.push(Entry {
+                label,
+                action: Action::Command(id),
+            });
+        }
         for (label, id) in crate::local_history::palette_entries() {
             out.push(Entry {
                 label,
@@ -1129,6 +1139,7 @@ impl App {
             command_titles,
             dialogs,
             palette,
+            collab: Default::default(),
             breadcrumbs: Default::default(),
             nav: Default::default(),
             vim: crate::vim::Vim::new(),
@@ -1312,6 +1323,8 @@ impl App {
             crate::sftp::dev_open(&mut app, &server);
             crate::sftp::dev_folder_mode(&mut app);
         }
+        #[cfg(not(target_arch = "wasm32"))]
+        crate::collab::dev_start(&mut app, ctx);
         if std::env::var("NOTEPADEX_DEMO_SESSIONS").is_ok() {
             crate::cloud::demo_sessions(&mut app);
         }
@@ -1752,7 +1765,10 @@ impl App {
                 self.close_queue.pop_front();
                 continue;
             };
-            if !self.tabs[i].doc.is_dirty() || crate::views::has_twin(self, i) {
+            if !self.tabs[i].doc.is_dirty()
+                || crate::views::has_twin(self, i)
+                || crate::collab::kept_elsewhere(self, i)
+            {
                 self.close_queue.pop_front();
                 self.close_tab(id);
                 continue;
@@ -1858,7 +1874,11 @@ impl App {
         self.close_queue
             .iter()
             .filter_map(|id| self.tabs.iter().position(|t| t.id == *id))
-            .filter(|&i| self.tabs[i].doc.is_dirty() && !crate::views::has_twin(self, i))
+            .filter(|&i| {
+                self.tabs[i].doc.is_dirty()
+                    && !crate::views::has_twin(self, i)
+                    && !crate::collab::kept_elsewhere(self, i)
+            })
             .count()
     }
 
@@ -2075,6 +2095,23 @@ impl App {
                                         title.to_string()
                                     };
                                     let on = crate::encryption::enabled(self, id);
+                                    if ui.add_enabled(on, egui::Button::new(title)).clicked() {
+                                        *clicked = Some(id);
+                                    }
+                                }
+                            });
+                        }
+                        #[cfg(not(target_arch = "wasm32"))]
+                        if file_menu {
+                            // Beyond Notepad++: editing with others
+                            ui.separator();
+                            ui.scroll_menu_button(crate::collab::MENU_TITLE, |ui| {
+                                for (title, id) in crate::collab::MENU {
+                                    if id == 0 {
+                                        ui.separator();
+                                        continue;
+                                    }
+                                    let on = crate::collab::enabled(self, id);
                                     if ui.add_enabled(on, egui::Button::new(title)).clicked() {
                                         *clicked = Some(id);
                                     }
@@ -2689,6 +2726,7 @@ impl App {
     fn command_enabled(&self, id: i32) -> bool {
         let tab = &self.tabs[self.active.min(self.tabs.len() - 1)];
         match id {
+            id if crate::collab::handles(id) => crate::collab::enabled(self, id),
             cmd::IDM_FILE_SAVE => tab.doc.is_dirty(),
             cmd::IDM_FILE_SAVEALL => self.tabs.iter().any(|t| t.doc.is_dirty()),
             cmd::IDM_EDIT_PASTE | cmd::IDM_EDIT_UNDO | cmd::IDM_EDIT_REDO if tab.view.read_only => {
@@ -3331,6 +3369,38 @@ impl App {
                         crate::python_env::picker(self, ui);
                     });
                 }
+                // who is in the session: a click opens the Collaborate window
+                #[cfg(not(target_arch = "wasm32"))]
+                if let Some((text, short)) = crate::collab::status_text(self) {
+                    let layout = |t: String| {
+                        let font = FontId::proportional(12.0);
+                        ui.painter().layout_no_wrap(t, font, self.theme.text)
+                    };
+                    let mut galley = layout(text.clone());
+                    // a narrow window: how many there are, not who
+                    if galley.size().x + 60.0 > ui.available_width() {
+                        galley = layout(short);
+                    }
+                    let width = galley.size().x + 12.0;
+                    let (rect, resp) = ui.allocate_exact_size(vec2(width, 18.0), Sense::click());
+                    crate::a11y::button(&resp, &text);
+                    if resp.hovered() {
+                        ui.painter().rect_filled(rect, 2.0, self.theme.hot_bg);
+                    }
+                    ui.painter().vline(
+                        rect.left(),
+                        rect.y_range(),
+                        Stroke::new(1.0, self.theme.line),
+                    );
+                    ui.painter().galley(
+                        pos2(rect.left() + 6.0, rect.center().y - galley.size().y / 2.0),
+                        galley,
+                        self.theme.text,
+                    );
+                    if resp.clicked() {
+                        self.pending_commands.push(crate::collab::CMD_WINDOW);
+                    }
+                }
                 let rest = ui.available_rect_before_wrap();
                 let first = message.unwrap_or_else(|| language.clone());
                 crate::a11y::label(ui, egui::Id::unique("status-field-first"), rest, &first);
@@ -3373,6 +3443,7 @@ impl eframe::App for App {
 
     #[cfg(not(target_arch = "wasm32"))]
     fn on_exit(&mut self, _gl: Option<&eframe::glow::Context>) {
+        crate::collab::exit(self);
         // View > Terminal: the shells come back at the next launch
         crate::terminal::on_exit(self);
         // Notepad++ plugins save their settings
@@ -4186,6 +4257,8 @@ impl App {
         crate::wrap_column::frame(self, &ctx);
         crate::print_ui::frame(self, &ctx);
         crate::sftp::frame(self, &ctx);
+        #[cfg(not(target_arch = "wasm32"))]
+        crate::collab::frame(self, &ctx);
         crate::formatters::frame(self, &ctx);
         crate::cmdline::frame(self, &ctx);
         crate::local_history::show(self, &ctx);
