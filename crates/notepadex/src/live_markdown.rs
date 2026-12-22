@@ -743,7 +743,7 @@ pub struct Hit {
 pub enum Click {
     Link(String),
     /// Tick or untick the task box: the document char to replace.
-    Task(usize, bool),
+    Task(usize),
 }
 
 fn hit_at<'a>(hits: &'a [Hit], doc: &Document, rel: egui::Pos2) -> Option<&'a Hit> {
@@ -763,9 +763,9 @@ pub fn pos_at(hits: &[Hit], doc: &Document, rel: egui::Pos2) -> Option<usize> {
 /// The link or task box under `rel` on a rendered line.
 pub fn click_at(hits: &[Hit], doc: &Document, rel: egui::Pos2, ctrl: bool) -> Option<Click> {
     let h = hit_at(hits, doc, rel)?;
-    if let Some((r, pos, ticked)) = &h.task {
+    if let Some((r, pos, _)) = &h.task {
         if r.expand(2.0).contains(rel) {
-            return Some(Click::Task(*pos, *ticked));
+            return Some(Click::Task(*pos));
         }
     }
     if !ctrl {
@@ -789,11 +789,6 @@ pub fn click_at(hits: &[Hit], doc: &Document, rel: egui::Pos2, ctrl: bool) -> Op
 /// Whether the pointer at `rel` is over a task box or (with Ctrl) a link.
 pub fn hover_clickable(hits: &[Hit], doc: &Document, rel: egui::Pos2, ctrl: bool) -> bool {
     click_at(hits, doc, rel, ctrl).is_some()
-}
-
-/// Ticks or unticks a task box.
-pub fn toggle_task(doc: &mut Document, pos: usize, ticked: bool) {
-    doc.replace_range(pos, pos + 1, if ticked { " " } else { "x" });
 }
 
 /// The look of the editor a rendered line is drawn in.
@@ -1218,7 +1213,7 @@ mod tests {
         // the task box ticks
         let (r, _, _) = hits[0].task.unwrap();
         match click_at(&hits, &doc, r.center(), false) {
-            Some(Click::Task(pos, false)) => toggle_task(&mut doc, pos, false),
+            Some(Click::Task(pos)) => crate::todo::tick_in(&mut doc, pos),
             _ => panic!("no task box"),
         }
         assert_eq!(doc.line_text(1), "- [x] **task** [l](http://e.com)");

@@ -2242,9 +2242,9 @@ fn show_editor(
                 crate::live_markdown::Click::Link(ref url) => {
                     crate::netpath::open_link(ui.ctx(), url);
                 }
-                crate::live_markdown::Click::Task(pos, ticked) => {
+                crate::live_markdown::Click::Task(pos) => {
                     if !view.read_only {
-                        crate::live_markdown::toggle_task(doc, pos, ticked);
+                        crate::todo::tick_in(doc, pos);
                     }
                 }
             }

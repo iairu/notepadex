@@ -228,6 +228,18 @@ pub fn saved(app: &mut App, index: usize) {
     }
 }
 
+/// Another part of the program is about to change `path`, a file that is
+/// not open: keeps what is in it.
+#[cfg(not(target_arch = "wasm32"))]
+pub fn before_change(app: &App, path: &Path) {
+    if app.local_history.disabled {
+        return;
+    }
+    if let Ok(bytes) = std::fs::read(path) {
+        let _ = record(&root(), path, &bytes, now_ms(), "task");
+    }
+}
+
 /// A file that is not open is about to be changed on disk: keep what it
 /// is now.
 pub fn keep_before_change(path: &Path) {
