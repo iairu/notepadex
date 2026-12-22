@@ -232,6 +232,10 @@ impl App {
             crate::repl::run(self, ctx, id);
             return;
         }
+        if crate::scripts::handles(id) {
+            crate::scripts::run(self, ctx, id);
+            return;
+        }
         if crate::notes::handles(id) {
             crate::notes::run(self, ctx, id);
             return;

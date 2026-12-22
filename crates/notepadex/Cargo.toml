@@ -96,6 +96,9 @@ tray-icon = { version = "0.28", default-features = false, features = ["ksni"] }
 # Moving and copying files to and from remote folders (SSH), and Find in
 # Files there: the files travel in tar archives.
 tar = "0.4"
+# Plugins > Lua Scripts: Lua 5.4, built from its C source with the app
+# (nothing to install). Not in the web app: it needs a C library.
+mlua = { version = "0.12", features = ["lua54", "vendored"] }
 # Opens links in the default browser (ShellExecute on Windows).
 webbrowser = "1"
 # Icon themes of extensions: their SVG icons.

@@ -1111,6 +1111,7 @@ impl Document {
     /// Search > Change History > Clear Change History: forgets the
     /// changes, and the undo history with them, as Notepad++ does.
     pub fn clear_change_history(&mut self) {
+        self.close_undo_groups();
         self.changes.clear();
         let clean = !self.is_dirty();
         while let Some(top) = self.undo_top() {
@@ -1458,6 +1459,19 @@ impl Document {
         }
     }
 
+    /// Whether a compound action is open.
+    pub fn in_undo_group(&self) -> bool {
+        self.open_groups > 0
+    }
+
+    /// Ends every open compound action: undoing and redoing need the
+    /// history closed, also when a script holds one open between frames.
+    fn close_undo_groups(&mut self) {
+        while self.open_groups > 0 {
+            self.end_undo_group();
+        }
+    }
+
     /// Replaces the char range `start..end` with `text`, placing the caret
     /// after the inserted text.
     pub fn replace_range(&mut self, start: usize, end: usize, text: &str) {
@@ -1594,6 +1608,7 @@ impl Document {
     }
 
     pub fn undo(&mut self) -> bool {
+        self.close_undo_groups();
         let Some((id, _)) = self.buffer.undo() else {
             return false;
         };
@@ -1609,6 +1624,7 @@ impl Document {
     }
 
     pub fn redo(&mut self) -> bool {
+        self.close_undo_groups();
         let Some((id, _)) = self.buffer.redo() else {
             return false;
         };
