@@ -31,6 +31,14 @@ description: Git dans NotepadEX : lignes modifiées dans la marge, branche dans 
 <h2>Branches</h2>
 <p>Cliquez sur le nom de la branche en haut du panneau Git, ou utilisez <b>Affichage &gt; Git &gt; Switch Branch…</b>, pour ouvrir le sélecteur de branche. Il liste les branches locales, les plus récemment modifiées d’abord, puis les distantes. Tapez pour filtrer et cliquez sur une branche (ou appuyez sur Entrée) pour y passer ; une branche distante est extraite comme branche locale qui la suit. Pour créer une branche, tapez son nom et cliquez sur <b>Create branch</b> : elle part du commit actuel et est extraite. Si le changement écraserait vos modifications, git refuse et le panneau dit pourquoi.</p>
 
+<h2>Réécrire l’historique</h2>
+<p>Faites un clic droit sur un commit dans <b>History</b> et choisissez <b>Interactive Rebase from Here…</b>. Faites glisser les commits pour les réordonner, ou déplacez-les avec <b>Alt+Up</b>/<b>Alt+Down</b>, et choisissez pour chacun <b>Pick</b>, <b>Reword</b>, <b>Edit</b>, <b>Squash</b>, <b>Fixup</b>, <b>Drop</b> : le garder, changer son message, s’y arrêter, le fusionner avec le précédent (avec ou sans son message) ou le retirer.</p>
+<p><b>Reset … to Here…</b> déplace la branche vers un commit : <b>Soft</b> garde les modifications indexées, <b>Mixed</b> les garde dans les fichiers et <b>Hard</b> les abandonne. La fenêtre indique d’abord ce qui sera perdu.</p>
+<p><b>Undo…</b> dans le panneau Git annule la dernière action faite dans NotepadEX, par exemple un commit, un rebase ou un reset. Les modifications non validées sont conservées. <b>Force Push…</b> remplace la branche sur le dépôt distant après une réécriture.</p>
+
+<h2>Tags et worktrees</h2>
+<p><b>Tags</b> liste les tags, que vous pouvez créer, pousser ou supprimer. <b>Worktrees</b> liste les dossiers où le dépôt est extrait. <b>New Worktree…</b> ouvre une branche dans son propre dossier, et <b>Remove…</b> supprime le dossier en gardant la branche.</p>
+
 <h2>Conflits de fusion</h2>
 <p>Quand un merge, un rebase, un cherry-pick ou un revert s’arrête sur des conflits, le panneau Git l’indique, liste les fichiers sous <b>Merge Conflicts</b> et propose <b>Continue</b> et <b>Abort</b>. Ouvrez un fichier pour le résoudre :</p>
 <ul>
@@ -70,4 +78,4 @@ description: Git dans NotepadEX : lignes modifiées dans la marge, branche dans 
 <p>L’application web n’a pas git.</p>
 </div><!-- /panel -->
 </div><!-- /os -->
-<p>Pull et push utilisent les identifiants de git lui-même, comme en ligne de commande. Pour lancer un merge ou un rebase, utilisez le <a href="/docs/code/terminal/">terminal</a> ; NotepadEX vous aide à le terminer.</p>
+<p>Pull et push utilisent les identifiants de git lui-même, comme en ligne de commande. Pour lancer un merge, utilisez le <a href="/docs/code/terminal/">terminal</a> ; NotepadEX vous aide à le terminer.</p>
