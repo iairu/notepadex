@@ -268,6 +268,11 @@ fn common(config: &Config, password: &str, schema: &str) {
     );
     drop(ro);
     db.run(&["drop table nex_a"], 1).remove(0).unwrap();
+    if kind == Kind::Postgres {
+        db.run(&["drop sequence nex_a_id_seq"], 1)
+            .remove(0)
+            .unwrap();
+    }
 }
 
 #[test]

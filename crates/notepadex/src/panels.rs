@@ -165,14 +165,6 @@ pub struct Panels {
 }
 
 impl Panels {
-    /// Shows a panel, in front of the others in its dock.
-    #[cfg_attr(target_arch = "wasm32", allow(dead_code))]
-    pub fn show(&mut self, p: Panel) {
-        if !self.visible(p) {
-            self.toggle(p);
-        }
-    }
-
     pub fn is_open(&self, p: Panel) -> bool {
         self.open.contains(&p)
     }
