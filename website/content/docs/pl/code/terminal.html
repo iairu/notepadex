@@ -39,3 +39,18 @@ description: Otwórz powłokę pod edytorem NotepadEX: PowerShell, bash, zsh lub
 <li>Panel można zadokować z dowolnej strony lub zostawić jako pływający, jak inne panele: przeciągnij jego nagłówek lub użyj jego menu ▾.</li>
 <li><a href="/docs/code/tasks/">Zadania</a> działają we własnych terminalach, obok Twoich powłok.</li>
 </ul>
+
+<h2>Klawisze w terminalu</h2>
+<p><kbd>Ctrl+Shift+D</kbd> i <kbd>Ctrl+Shift+E</kbd> dzielą terminal w prawo i w dół, <kbd>Alt+Arrow</kbd> przechodzi do sąsiedniego, a <kbd>Ctrl+Shift+W</kbd> go zamyka. <kbd>Ctrl+Shift+F</kbd> wyszukuje, <kbd>Ctrl+Shift+Up</kbd> i <kbd>Ctrl+Shift+Down</kbd> przechodzą do poprzedniego i następnego polecenia, <kbd>Shift+Page Up</kbd> i <kbd>Shift+Page Down</kbd> przewijają.</p>
+
+<h2>Polecenia i ich wyniki</h2>
+<p>Każde polecenie ma obok znaku zachęty oznaczenie: zieloną kropkę, gdy się powiodło, i czerwony krzyżyk, gdy nie. Wskaż je, aby zobaczyć kod wyjścia, czas i folder, albo kliknij, aby skopiować polecenie lub jego wynik. Działa to w bash, zsh, fish i PowerShell; w wierszu polecenia Windows oznaczenia są szare. Aby to wyłączyć, ustaw <code>"terminal": { "shell_integration": false }</code> w <code>settings.json</code>.</p>
+
+<h2>Otwieranie plików i odnośników</h2>
+<p>Przytrzymaj <kbd>Ctrl</kbd> (<kbd>Cmd</kbd> w macOS) i kliknij w wyniku adres internetowy lub nazwę pliku. Miejsce takie jak <code>src/main.rs:10:5</code> otworzy się w tym wierszu i kolumnie.</p>
+
+<h2>Obrazy</h2>
+<p>Programy mogą pokazywać obrazy za pomocą protokołów iTerm2 i kitty lub Sixel, na przykład <code>chafa picture.png</code>. W Windows niektóre wersje ConPTY pomijają obrazy.</p>
+
+<h2>Po ponownym uruchomieniu</h2>
+<p>Terminale wracają wraz z sesją: karty i podziały, każdy ze swoją powłoką, folderem i ostatnimi 500 wierszami. Działające programy nie są uruchamiane ponownie. Tekst zostaje tylko na tym komputerze. Aby to wyłączyć, ustaw <code>"terminal": { "restore": false }</code>.</p>
