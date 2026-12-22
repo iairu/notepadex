@@ -65,6 +65,7 @@ mod git;
 mod hash;
 mod helix;
 mod hex_view;
+mod huge_view;
 mod image_view;
 mod integrations;
 mod keymap;

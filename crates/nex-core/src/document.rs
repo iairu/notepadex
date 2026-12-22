@@ -160,6 +160,8 @@ pub struct Document {
     hidden: Vec<(Anchor, Anchor)>,
     /// Counts the changes of `folds` and `hidden`.
     fold_revision: u64,
+    /// See [`Document::outside`].
+    outside: Option<u64>,
 }
 
 impl Clone for Document {
@@ -173,6 +175,7 @@ impl Clone for Document {
         doc.sel = self.sel;
         doc.revision = self.revision;
         doc.encryption = self.encryption.clone();
+        doc.outside = self.outside;
         if self.is_dirty() {
             doc.saved_top = None;
         }
@@ -261,7 +264,31 @@ impl Document {
             folds: Vec::new(),
             hidden: Vec::new(),
             fold_revision: 0,
+            outside: None,
         }
+    }
+
+    /// The stand-in of a file that is too large to load and stays on the
+    /// disk (a [`crate::huge::HugeDoc`] shows it): its path, encoding and
+    /// whether it is modified, without its text. It cannot be edited or
+    /// written to a file, so that nothing takes it for an empty document
+    /// and saves that over the file.
+    pub fn outside(path: &Path) -> Self {
+        static NEXT: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(1);
+        let mut doc = Document::new();
+        doc.path = Some(path.to_path_buf());
+        doc.outside = Some(NEXT.fetch_add(1, std::sync::atomic::Ordering::Relaxed));
+        doc
+    }
+
+    /// Set for a [`Document::outside`]: a number of its own, new each time
+    /// the file is opened or reloaded.
+    pub fn outside_id(&self) -> Option<u64> {
+        self.outside
+    }
+
+    pub fn is_outside(&self) -> bool {
+        self.outside.is_some()
     }
 
     pub fn from_bytes(bytes: &[u8]) -> Self {
@@ -338,6 +365,12 @@ impl Document {
     /// What goes into the document's file: [`Document::to_bytes`], or for a
     /// password-protected document those bytes encrypted as an age file.
     pub fn file_bytes(&self) -> io::Result<Vec<u8>> {
+        if self.is_outside() {
+            return Err(io::Error::new(
+                io::ErrorKind::Unsupported,
+                "the text of this huge file is not in memory",
+            ));
+        }
         let plain = match &self.format {
             Some(f) => f.to_file(self)?,
             None => self.to_bytes(),
@@ -1468,7 +1501,7 @@ impl Document {
         let len = self.len_chars();
         let (start, end) = (start.min(len), end.min(len));
         let (start, end) = (start.min(end), start.max(end));
-        if start == end && text.is_empty() {
+        if (start == end && text.is_empty()) || self.is_outside() {
             return;
         }
         let text = self.to_internal(text);
@@ -1733,6 +1766,20 @@ impl Document {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_stand_in_is_never_written() {
+        let path = std::env::temp_dir().join(format!("nex_outside_{}", std::process::id()));
+        std::fs::write(&path, "the file").unwrap();
+        let mut doc = Document::outside(&path);
+        doc.insert("text");
+        doc.set_text("text");
+        assert_eq!((doc.text().as_str(), doc.is_dirty()), ("", false));
+        doc.mark_dirty();
+        assert!(doc.is_dirty() && doc.save().is_err() && doc.clone().save().is_err());
+        assert_eq!(std::fs::read_to_string(&path).unwrap(), "the file");
+        let _ = std::fs::remove_file(&path);
+    }
 
     #[test]
     fn password_protected_files_are_never_plain_on_disk() {

@@ -265,6 +265,8 @@ pub struct App {
     pub ocr: crate::ocr::Ocr,
     /// Plugins > HEX-Editor (crate::hex_view).
     pub hex: crate::hex_view::Hex,
+    /// Files too large to load, shown from the disk (crate::huge_view).
+    pub huge: crate::huge_view::Huge,
     /// Canvas boards, `.canvas` files (crate::canvas).
     pub canvas: crate::canvas::Boards,
     /// The PDF viewer (crate::pdf_view).
@@ -607,7 +609,26 @@ impl App {
             return;
         }
         self.monitor_next = now + 0.5;
-        for tab in self.tabs.iter_mut().filter(|t| t.view.monitoring) {
+        // a huge file: its new end is read, not all of it
+        for i in 0..self.tabs.len() {
+            if !self.tabs[i].view.monitoring || !self.tabs[i].doc.is_outside() {
+                continue;
+            }
+            let stamp = self.tabs[i].doc.path.as_deref().and_then(file_stamp);
+            if stamp.is_some() && stamp != self.tabs[i].view.monitor_stamp {
+                self.tabs[i].view.monitor_stamp = stamp;
+                crate::huge_view::follow(self, i);
+                // read already, should monitoring be turned off
+                if let Some(path) = self.tabs[i].doc.path.clone() {
+                    self.watch.synced(self.tabs[i].id, path);
+                }
+            }
+        }
+        for tab in self
+            .tabs
+            .iter_mut()
+            .filter(|t| t.view.monitoring && !t.doc.is_outside())
+        {
             let Some(path) = tab.doc.path.clone() else {
                 continue;
             };
@@ -616,6 +637,7 @@ impl App {
                 continue;
             }
             tab.view.monitor_stamp = stamp;
+            self.watch.synced(tab.id, path.clone());
             if let Ok(fresh) = Document::load(&path) {
                 if tab.doc.set_text(&fresh.text()) {
                     tab.doc.mark_clean();
@@ -690,7 +712,8 @@ pub fn palette_extras() -> Vec<crate::palette::Entry> {
             action: Action::Command(id),
         });
     }
-    for (label, id) in crate::hex_view::palette_entries() {
+    for (label, id) in crate::hex_view::palette_entries().chain(crate::huge_view::palette_entries())
+    {
         out.push(Entry {
             label,
             action: Action::Command(id),
@@ -1110,6 +1133,7 @@ impl App {
             images: Default::default(),
             ocr: Default::default(),
             hex: Default::default(),
+            huge: Default::default(),
             canvas: Default::default(),
             pdfs: Default::default(),
             tasks: Default::default(),
@@ -1355,8 +1379,9 @@ impl App {
             self.activate(i);
             return;
         }
-        // Preferences > Performance: a 2 GB+ file asks first
-        if !crate::prefs::may_open(self, &path) {
+        // Preferences > Performance: a 2 GB+ file asks first, unless it is
+        // read as needed
+        if !crate::huge_view::wants(self, &path) && !crate::prefs::may_open(self, &path) {
             return;
         }
         // Preferences > MISC. > Session / Workspace file ext.
@@ -1720,6 +1745,10 @@ impl App {
                 self.close_queue.pop_front();
                 continue;
             };
+            // a huge file is saved in the background, and closed then
+            if crate::huge_view::saving(self, i) {
+                return;
+            }
             if !self.tabs[i].doc.is_dirty() || crate::views::has_twin(self, i) {
                 self.close_queue.pop_front();
                 self.close_tab(id);
@@ -1783,6 +1812,16 @@ impl App {
                 }
             };
             match answer {
+                Some(a @ (SaveOrNot::Yes | SaveOrNot::YesToAll))
+                    if crate::huge_view::shows(self, i) =>
+                {
+                    if a == SaveOrNot::YesToAll {
+                        self.close_all_answer = Some(SaveOrNot::Yes);
+                    }
+                    if !crate::huge_view::save(self, i, false) {
+                        self.stop_closing();
+                    }
+                }
                 Some(a @ (SaveOrNot::Yes | SaveOrNot::YesToAll)) => {
                     if self.save_tab(i, false) {
                         if a == SaveOrNot::YesToAll {
@@ -1821,6 +1860,12 @@ impl App {
         }
     }
 
+    /// Closes nothing more: a document could not be saved.
+    pub(crate) fn stop_closing(&mut self) {
+        self.close_queue.clear();
+        self.exit_after_close = false;
+    }
+
     /// How many queued documents would ask to be saved.
     fn unsaved_in_close_queue(&self) -> usize {
         self.close_queue
@@ -1839,6 +1884,11 @@ impl App {
                 "Saving is disabled: NotepadEX was started with -fullReadOnlySavingForbidden.",
             );
             return false;
+        }
+        // a huge file: in the background (crate::huge_view)
+        let shown = crate::views::document_index(self, index);
+        if crate::huge_view::shows(self, shown) {
+            return crate::huge_view::save(self, shown, ask);
         }
         crate::npp::saving(self, index, None);
         let saved = crate::platform::save_tab(self, index, ask);
@@ -2551,6 +2601,7 @@ impl App {
             id if crate::compare::handles(id) => crate::compare::checked(self, id),
             id if crate::image_view::handles(id) => crate::image_view::checked(self, id),
             id if crate::hex_view::handles(id) => crate::hex_view::checked(self, id),
+            id if crate::huge_view::handles(id) => crate::huge_view::checked(self, id),
             id if crate::canvas::handles(id) => crate::canvas::checked(self, id),
             id if crate::pdf_view::handles(id) => crate::pdf_view::checked(self, id),
             id if crate::formatters::handles(id) => crate::formatters::checked(self, id),
@@ -2623,6 +2674,12 @@ impl App {
     fn command_enabled(&self, id: i32) -> bool {
         let tab = &self.tabs[self.active.min(self.tabs.len() - 1)];
         match id {
+            // the stand-in of a huge file does not know
+            cmd::IDM_EDIT_UNDO | cmd::IDM_EDIT_REDO | cmd::IDM_EDIT_CUT | cmd::IDM_EDIT_COPY
+                if tab.doc.is_outside() =>
+            {
+                id == cmd::IDM_EDIT_COPY || !tab.view.read_only
+            }
             cmd::IDM_FILE_SAVE => tab.doc.is_dirty(),
             cmd::IDM_FILE_SAVEALL => self.tabs.iter().any(|t| t.doc.is_dirty()),
             cmd::IDM_EDIT_PASTE | cmd::IDM_EDIT_UNDO | cmd::IDM_EDIT_REDO if tab.view.read_only => {
@@ -3161,6 +3218,12 @@ impl App {
                 220.0,
             ),
         ];
+        // a huge file: where the caret is in it, and its size
+        if let Some((position, length)) = crate::huge_view::status(self) {
+            fields[3].0 = position;
+            fields[4].0 = length;
+        }
+        let doc = &self.tab().doc;
         // texts Notepad++ plugins put in the fields (NPPM_SETSTATUSBAR)
         let (revision, caret) = (doc.revision(), doc.sel.caret);
         let buffer = crate::npp::buffer_id(self, self.active.min(self.tabs.len() - 1));
@@ -3871,6 +3934,11 @@ impl App {
             return;
         }
         let shown_doc = crate::views::document_index(self, index);
+        // a file too large to load: read from the disk
+        if crate::huge_view::shows(self, shown_doc) {
+            crate::huge_view::show(self, ui, shown_doc);
+            return;
+        }
         // Plugins > HEX-Editor > View in HEX: the bytes
         if crate::hex_view::shows(self, shown_doc) {
             crate::hex_view::show(self, ui, shown_doc);
@@ -4084,6 +4152,7 @@ impl App {
         crate::compare::frame(self);
         crate::image_view::frame(self);
         crate::hex_view::frame(self);
+        crate::huge_view::frame(self, &ctx);
         crate::hex_view::windows(self, &ctx);
         crate::canvas::frame(self);
         crate::pdf_view::frame(self);

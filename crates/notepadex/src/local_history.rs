@@ -219,7 +219,7 @@ pub fn saved(app: &mut App, index: usize) {
         return;
     };
     // password-protected files have no readable versions to keep
-    if app.tabs[index].doc.is_encrypted() {
+    if app.tabs[index].doc.is_encrypted() || app.tabs[index].doc.is_outside() {
         return;
     }
     // what is on disk, in its encoding

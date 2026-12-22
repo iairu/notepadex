@@ -643,7 +643,8 @@ fn sync_documents(app: &mut App, ctx: &egui::Context) {
             let t = &app.tabs[i];
             (
                 t.id,
-                t.doc.path.clone(),
+                // not a huge file: its text is not in memory
+                t.doc.path.clone().filter(|_| !t.doc.is_outside()),
                 language_of(app, i),
                 t.doc.revision(),
                 t.doc.len_chars(),

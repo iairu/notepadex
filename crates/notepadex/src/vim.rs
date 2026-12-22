@@ -4514,6 +4514,7 @@ pub fn frame(app: &mut App, ctx: &egui::Context, commands: &mut Vec<i32>) {
     if app.compares.contains_key(&app.tabs[index].id)
         || crate::image_view::shows(app, doc_index)
         || crate::hex_view::shows(app, doc_index)
+        || crate::huge_view::shows(app, doc_index)
         || crate::pdf_view::shows(app, doc_index)
         || crate::canvas::shows(app, doc_index)
     {
