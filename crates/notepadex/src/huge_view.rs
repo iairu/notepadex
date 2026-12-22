@@ -91,6 +91,7 @@ pub enum Place {
 enum Done {
     Found(std::io::Result<Option<Range<u64>>>, u64),
     Replaced(std::io::Result<(Replaced, u64)>, u64),
+    #[cfg_attr(target_arch = "wasm32", allow(dead_code))]
     Saved(std::io::Result<Saved>, u64, Option<PathBuf>),
 }
 
@@ -811,7 +812,7 @@ fn number(n: u64) -> String {
     let digits = n.to_string();
     let mut out = String::new();
     for (i, c) in digits.chars().enumerate() {
-        if i > 0 && (digits.len() - i) % 3 == 0 {
+        if i > 0 && (digits.len() - i).is_multiple_of(3) {
             out.push(',');
         }
         out.push(c);
