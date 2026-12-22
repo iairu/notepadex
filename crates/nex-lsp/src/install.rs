@@ -23,6 +23,7 @@ fn extra_dirs(install_dir: Option<&Path>, id: &str) -> Vec<PathBuf> {
     if let Some(d) = install_dir {
         dirs.push(d.join(id).join("node_modules").join(".bin"));
         dirs.push(d.join(id).join("bin"));
+        dirs.push(d.join(id).join("result").join("bin"));
         // the scripts of a Python environment made for the server
         dirs.push(
             d.join(id)
@@ -196,6 +197,17 @@ pub fn install_command(spec: &ServerSpec, install_dir: &Path) -> Option<(String,
                 s(gem),
             ],
         ),
+        Install::Nix(package) => (
+            s("nix"),
+            vec![
+                s("--extra-experimental-features"),
+                s("nix-command flakes"),
+                s("build"),
+                s(package),
+                s("--out-link"),
+                own.join("result").to_string_lossy().into_owned(),
+            ],
+        ),
         Install::Manual | Install::GitHub(_) | Install::Url(_) => return None,
     })
 }
@@ -215,7 +227,7 @@ pub fn run_env(install: Install, own: &Path) -> Vec<(String, String)> {
         // its start script looks for Java there first
         Install::GitHub(d) | Install::Url(d) if d.java.is_some() => d
             .java
-            .and_then(|min| find_java(own.parent(), min))
+            .and_then(|versions| find_java(own.parent(), versions))
             .and_then(|java| {
                 // /usr/bin/java is a link to the one in its home
                 let real = java.canonicalize().ok()?;
@@ -236,6 +248,21 @@ pub fn run_env(install: Install, own: &Path) -> Vec<(String, String)> {
                 .unwrap_or_default()
         }
         Install::Gem(_) => vec![("GEM_HOME".into(), own.to_string_lossy().into_owned())],
+        // a tool's program looks for .NET only where its installer puts it
+        Install::Dotnet(_) if std::env::var_os("DOTNET_ROOT").is_none() => {
+            which("dotnet", None, "")
+                .and_then(|p| p.canonicalize().ok())
+                .and_then(|p| Some(p.parent()?.to_path_buf()))
+                .filter(|dir| dir.join("host").is_dir())
+                .map(|dir| {
+                    let dir = dir.to_string_lossy();
+                    vec![(
+                        "DOTNET_ROOT".into(),
+                        dir.trim_start_matches(r"\\?\").to_string(),
+                    )]
+                })
+                .unwrap_or_default()
+        }
         _ => Vec::new(),
     }
 }
@@ -296,8 +323,8 @@ fn system_npm() -> Option<PathBuf> {
 pub fn install(spec: &ServerSpec, install_dir: &Path) -> Result<(), String> {
     match spec.install {
         Install::GitHub(d) | Install::Url(d) => {
-            if let Some(min) = d.java {
-                java(install_dir, min)?;
+            if let Some(versions) = d.java {
+                java(install_dir, versions)?;
             }
             if let Some(missing) = missing_runtime(d) {
                 return Err(format!("{missing} is not installed."));
@@ -381,6 +408,7 @@ pub fn can_install(spec: &ServerSpec) -> bool {
         Install::Dotnet(_) => which("dotnet", None, "").is_some(),
         Install::Pip(_) => python().is_some(),
         Install::Gem(_) => which("gem", None, "").is_some(),
+        Install::Nix(_) => which("nix", None, "").is_some(),
         Install::Manual => false,
     }
 }
@@ -654,6 +682,10 @@ fn find_program(dir: &Path, bin: &str, depth: usize) -> Option<PathBuf> {
         } else {
             n
         };
+        // (a Windows program comes with a script for the other systems)
+        if cfg!(windows) && stem == n && dir.join(format!("{n}.bat")).is_file() {
+            return false;
+        }
         // a program named with its extension (.jar, .ps1) matches as it is
         p.is_file() && (glob(bin, stem) || (bin.contains('.') && glob(bin, n)))
     };
@@ -786,20 +818,21 @@ fn java_version(program: &Path) -> u32 {
 }
 
 /// A Java for the servers written in it: `JAVA_HOME`'s or the one on
-/// `PATH` when it is version `min` or newer, or the one [`java`] downloaded.
-pub fn find_java(install_dir: Option<&Path>, min: u32) -> Option<PathBuf> {
+/// `PATH` when it is of `versions` (the oldest and the newest), or the one
+/// [`java`] downloaded.
+pub fn find_java(install_dir: Option<&Path>, versions: (u32, u32)) -> Option<PathBuf> {
     let exe = if cfg!(windows) { "java.exe" } else { "java" };
     let home = std::env::var_os("JAVA_HOME").map(|h| PathBuf::from(h).join("bin").join(exe));
     home.into_iter()
         .chain(which("java", None, ""))
-        .find(|p| p.is_file() && java_version(p) >= min)
-        .or_else(|| downloaded(install_dir?, "java"))
+        .find(|p| p.is_file() && (versions.0..=versions.1).contains(&java_version(p)))
+        .or_else(|| downloaded(install_dir?, &format!("java-{}", JAVA.min(versions.1))))
 }
 
 /// [`find_java`], downloading a Java runtime (Eclipse Temurin) when the
-/// machine has none that is recent enough.
-pub fn java(install_dir: &Path, min: u32) -> Result<PathBuf, String> {
-    if let Some(java) = find_java(Some(install_dir), min) {
+/// machine has none of `versions`.
+pub fn java(install_dir: &Path, versions: (u32, u32)) -> Result<PathBuf, String> {
+    if let Some(java) = find_java(Some(install_dir), versions) {
         return Ok(java);
     }
     let (os, ext) = match std::env::consts::OS {
@@ -811,10 +844,12 @@ pub fn java(install_dir: &Path, min: u32) -> Result<PathBuf, String> {
         "aarch64" => "aarch64",
         _ => "x64",
     };
+    let version = JAVA.min(versions.1);
     let url = format!(
-        "https://api.adoptium.net/v3/binary/latest/{JAVA}/ga/{os}/{arch}/jre/hotspot/normal/eclipse"
+        "https://api.adoptium.net/v3/binary/latest/{version}/ga/{os}/{arch}/jre/hotspot/normal/eclipse"
     );
-    fetch("java", &format!("jre.{ext}"), &url, "java", install_dir)
+    let id = format!("java-{version}");
+    fetch(&id, &format!("jre.{ext}"), &url, "java", install_dir)
 }
 
 /// The program and first arguments that run `program` when it is not an
@@ -827,7 +862,10 @@ pub fn runner(program: PathBuf, install_dir: Option<&Path>) -> Option<(PathBuf, 
         .map(|e| e.to_string_lossy().to_ascii_lowercase())
         .unwrap_or_default();
     Some(match ext.as_str() {
-        "jar" => (find_java(install_dir, JAVA)?, vec!["-jar".into(), file]),
+        "jar" => (
+            find_java(install_dir, (JAVA, u32::MAX))?,
+            vec!["-jar".into(), file],
+        ),
         "phar" => (which("php", None, "")?, vec![file]),
         "ps1" => (
             powershell()?,

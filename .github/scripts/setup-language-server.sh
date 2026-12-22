@@ -61,8 +61,18 @@ case "$1" in
     echo "$dir" >> "$GITHUB_PATH"
     ;;
   r-languageserver)
-    apt_install r-base-core libcurl4 libxml2 libssl3
-    sudo Rscript -e 'options(HTTPUserAgent = sprintf("R/%s R (%s)", getRversion(), paste(getRversion(), R.version$platform, R.version$arch, R.version$os))); install.packages("languageserver", repos = "https://packagemanager.posit.co/cran/__linux__/noble/latest")'
+    apt_install r-base-core r-base-dev libcurl4-openssl-dev libxml2-dev libssl-dev
+    # built packages for this Ubuntu, which are given to R's own agent only
+    cat > "$work/install.R" <<'R'
+release <- system(". /etc/os-release && echo $VERSION_CODENAME", intern = TRUE)
+v <- R.version
+options(HTTPUserAgent = sprintf("R/%s R (%s)", getRversion(),
+                                paste(getRversion(), v$platform, v$arch, v$os)))
+install.packages("languageserver", Ncpus = 4, repos = c(
+  sprintf("https://packagemanager.posit.co/cran/__linux__/%s/latest", release),
+  "https://cloud.r-project.org"))
+R
+    sudo Rscript "$work/install.R"
     ;;
   godot)
     curl -fsSL -o "$work/godot.zip" "$(asset godotengine/godot '^Godot_v4.*-stable_linux\.x86_64\.zip$')"
@@ -80,13 +90,21 @@ case "$1" in
     exit 1
     ;;
   pasls)
-    apt_install fpc lazarus lcl-units git
+    apt_install fpc fpc-source lazarus lcl-units git
     git clone -q --depth 1 https://github.com/genericptr/pascal-language-server "$work/pasls"
     cd "$work/pasls/src"
     git submodule update --init --recursive || true
     for package in $(find .. -name '*.lpk'); do lazbuild --add-package-link "$package"; done
     lazbuild "$(find .. -name 'pasls.lpi' | head -1)"
-    find .. -name pasls -type f -perm -u+x -exec cp {} "$bin/" \;
+    find .. -name pasls -type f -perm -u+x -exec cp {} "$work/pasls.bin" \;
+    # it reads the units' sources
+    launcher pasls env "FPCDIR=$(ls -d /usr/share/fpcsrc/* | head -1)" \
+      "LAZARUSDIR=$(ls -d /usr/lib/lazarus/* | head -1)" "PP=$(command -v fpc)" "$work/pasls.bin"
+    ;;
+  cmake-language-server)
+    # its last version needs an older Python than the runner's
+    curl -LsSf https://astral.sh/uv/install.sh | env UV_INSTALL_DIR="$bin" sh
+    "$bin/uv" tool install --python 3.12 --with 'pygls<2' cmake-language-server
     ;;
   raku-navigator)
     apt_install raku git

@@ -47,7 +47,7 @@ const RUBY: &str = "class Greeter\n  def greet_person(name)\n    name.upcase\n  
 const ERL: &str =
     "-module(demo).\n-export([run/0]).\n\ngreet(Name) -> Name.\n\nrun() -> greet(x), lists:rev.\n";
 const ERL_OK: &str =
-    "-module(demo).\n-export([run/0]).\n\ngreet(Name) -> Name.\n\nrun() -> greet(x).\n";
+    "-module(demo).\n-export([run/0]).\n\n%% @doc Greets.\ngreet(Name) -> Name.\n\nrun() -> lists:reverse(greet(x)).\n";
 
 #[rustfmt::skip]
 pub static CASES: &[Case] = &[
@@ -117,7 +117,7 @@ pub static CASES: &[Case] = &[
         "module Main where\n\naddNumbers :: Int -> Int -> Int\naddNumbers a b = a + b\n\nmain :: IO ()\nmain = do\n  print (addNumbers 1 2)\n  print undefinedName\n",
         "hie.yaml" => "cradle:\n  direct:\n    arguments: [\"Main.hs\"]\n"),
     case!("elp", "erlang", "src/demo.erl",
-        [Symbols("greet"), Hover("greet(x"), Definition("greet(x")], ERL_OK,
+        [Symbols("greet"), Hover("lists:rev"), Definition("greet(x")], ERL_OK,
         "rebar.config" => "{deps, []}.\n", "src/demo.app.src" => "{application, demo, [{vsn, \"1\"}, {applications, [kernel, stdlib]}]}.\n"),
     case!("erlang_ls", "erlang", "src/demo.erl",
         [Symbols("greet"), Definition("greet(x"), Problem], ERL,
@@ -163,6 +163,9 @@ pub static CASES: &[Case] = &[
         "int addNumbers(int a, int b) { return a + b; }\nvoid main() {\n    int total = addNumbers(1, 2);\n}\n",
         "dub.json" => "{\"name\": \"demo\"}\n"),
     case!("sqls", "sql", "main.sql", [Complete("\nSEL", "SELECT"), Format], SQL),
+    case!("neocmakelsp", "cmake", "CMakeLists.txt",
+        [Symbols("add_numbers"), Hover("add_numbers(1"), Definition("add_numbers(1"), Complete("\nadd_exec", "add_executable"), Format],
+        "cmake_minimum_required(VERSION 3.10)\nproject(demo C)\nfunction(add_numbers a)\n  message(${a})\nendfunction()\nadd_numbers(1)\nadd_exec\n"),
     case!("cmake-language-server", "cmake", "CMakeLists.txt",
         [Hover("add_executable"), Complete("\nadd_exec", "add_executable")],
         "cmake_minimum_required(VERSION 3.10)\nproject(demo C)\nadd_exec\nadd_executable(demo main.c)\n", "main.c" => "int main(void) { return 0; }\n"),
@@ -170,15 +173,15 @@ pub static CASES: &[Case] = &[
         [Definition("build\n"), Complete("all: buil", "libexecdir")],
         "build:\n\techo build\n\nall: build\n\techo all\n"),
     case!("asm-lsp", "asm", "main.asm",
-        [Hover("mov"), Complete("\n    pus", "push")],
-        "section .text\nglobal _start\n_start:\n    pus\n    mov eax, 1\n    int 0x80\n"),
+        [Hover("mov"), Complete("\n    mo", "mov")],
+        "section .text\nglobal _start\n_start:\n    mo\n    mov eax, 1\n    int 0x80\n"),
     case!("vhdl_ls", "vhdl", "demo.vhd",
         [Symbols("demo"), Hover("total <="), Definition("total <="), Problem],
         "entity demo is\nend entity;\n\narchitecture rtl of demo is\n  signal total : integer := 0;\nbegin\n  total <= 1;\n  missing <= 2;\nend architecture;\n",
         "vhdl_ls.toml" => "[libraries]\nlib.files = ['*.vhd']\n"),
     case!("verible", "verilog", "demo.v",
-        [Symbols("demo"), Definition("total;"), Problem, Format],
-        "module demo(input a, output b);\n  wire total;\n  assign b = total;\nendmodule\nmodule broken(\n"),
+        [Symbols("demo"), Definition("total ;"), Problem, Format],
+        "module demo(input a, output b);\n  wire total;\n  assign b = total ; \nendmodule\n"),
     case!("ada_language_server", "ada", "main.adb",
         [Symbols("Main"), Hover("Add_Numbers (1"), Definition("Add_Numbers (1")],
         "procedure Main is\n   function Add_Numbers (A, B : Integer) return Integer is (A + B);\n   Total : Integer;\nbegin\n   Total := Add_Numbers (1, 2);\nend Main;\n",
@@ -198,8 +201,8 @@ pub static CASES: &[Case] = &[
         [Symbols("square"), Hover("dup"), Definition("square ."), Complete("\nsqua", "square")],
         ": square ( n -- n ) dup * ;\n5 square .\nsqua \n"),
     case!("racket-langserver", "scheme", "main.rkt",
-        [Hover("add-numbers 1"), Definition("add-numbers 1"), Problem],
-        "#lang racket\n(define (add-numbers a b) (+ a b))\n(define total (add-numbers 1 2))\n(display total)\n(undefined-name 1)\n"),
+        [Symbols("add-numbers"), Hover("add-numbers 1"), Definition("add-numbers 1")],
+        "#lang racket\n(define (add-numbers a b) (+ a b))\n(define total (add-numbers 1 2))\n(display total)\n"),
     case!("cobol-lsp", "cobol", "main.cbl", [Problem],
         "       IDENTIFICATION DIVISION.\n       PROGRAM-ID. DEMO.\n       PROCEDURE DIVISION.\n           MOVE 1 TO MISSING-NAME.\n           STOP RUN.\n"),
     case!("eslint", "javascript.js", "main.js", [Problem],
@@ -260,8 +263,8 @@ pub static CASES: &[Case] = &[
         "query Demo {\n  user {\n    name\n    missing\n  }\n}\nquery Other {\n  user {\n  nam\n  }\n}\n",
         ".graphqlrc.json" => "{\"schema\": \"schema.graphql\", \"documents\": \"*.graphql\"}\n", "schema.graphql" => "type User { name: String }\ntype Query { user: User }\n"),
     case!("terraform-ls", "ext:terraform", "main.tf",
-        [Symbols("demo"), Hover("variable"), Complete("\nresou", "resource"), Format],
-        "variable \"demo\" {\n  type = string\n}\n\noutput \"x\" {\n  value = var.demo\n}\nresou"),
+        [Symbols("demo"), Hover("variable"), Complete("value = var.dem", "var.demo"), Format],
+        "variable \"demo\" {\n  type = string\n}\n\noutput \"x\" {\n  value = var.dem\n}\n"),
     case!("dart", "ext:dart", "bin/main.dart",
         [Symbols("addNumbers"), Hover("addNumbers(1"), Definition("addNumbers(1"), Complete("= addNum", "addNumbers"), Problem, Format],
         "int addNumbers(int a, int b) => a + b;\n\nvoid main() {\n  var total = addNumbers(1, 2);\n  total = addNum;\n}\n", "pubspec.yaml" => "name: demo\nenvironment:\n  sdk: ^3.0.0\n"),

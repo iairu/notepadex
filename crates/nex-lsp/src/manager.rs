@@ -21,7 +21,9 @@ use std::time::{Duration, Instant};
 const START_TIMEOUT: Duration = Duration::from_secs(180);
 /// How long it may take to answer `shutdown`, and then to exit.
 const SHUTDOWN_TIMEOUT: Duration = Duration::from_secs(5);
-const EXIT_TIMEOUT: Duration = Duration::from_secs(3);
+const EXIT_TIMEOUT: Duration = Duration::from_secs(10);
+/// ... and for a server that did not answer `shutdown` either.
+const DEAF_EXIT_TIMEOUT: Duration = Duration::from_secs(2);
 /// The same for all servers together when NotepadEX closes.
 const QUIT_TIMEOUT: Duration = Duration::from_millis(2500);
 /// A server that crashes this often within [`CRASH_WINDOW`] stays down.
@@ -854,6 +856,34 @@ fn registered_capability(method: &str) -> Option<&'static str> {
     })
 }
 
+/// Whether `a`, a path from a server, is the open file `b`. Some servers
+/// follow links (macOS' /tmp is one) and spell out Windows' short names.
+fn same_file(a: &Path, b: &Path) -> bool {
+    if a == b {
+        return true;
+    }
+    let name = |p: &Path| p.file_name().map(|n| n.to_string_lossy().to_lowercase());
+    name(a) == name(b) && matches!((a.canonicalize(), b.canonicalize()), (Ok(a), Ok(b)) if a == b)
+}
+
+/// What the last lines a server wrote before it ended say about the
+/// reason: the ones that are not part of a stack trace.
+fn last_words<'a>(lines: impl Iterator<Item = &'a String>) -> String {
+    let mut all: Vec<&str> = lines
+        .map(|l| l.trim_end())
+        .filter(|l| !l.is_empty())
+        .collect();
+    let telling: Vec<&str> = all
+        .iter()
+        .copied()
+        .filter(|l| !l.starts_with([' ', '\t']))
+        .collect();
+    if !telling.is_empty() {
+        all = telling;
+    }
+    all[all.len().saturating_sub(3)..].join(" | ")
+}
+
 fn parse_diagnostics(v: &Value) -> Vec<Diagnostic> {
     v.as_array()
         .map(|a| {
@@ -1410,10 +1440,18 @@ impl Worker {
         let Some(d) = self.docs.get(&doc) else { return };
         let mut keys: Vec<&(u64, bool)> = d.diagnostics.keys().collect();
         keys.sort();
-        let items = keys
-            .into_iter()
-            .flat_map(|k| d.diagnostics[k].iter().cloned())
-            .collect();
+        // Verible sends the same ones by itself and when asked
+        let mut items: Vec<Diagnostic> = Vec::new();
+        for key in keys {
+            let other = (key.0, !key.1);
+            let twin = d.diagnostics.get(&other).filter(|_| key.1);
+            items.extend(
+                d.diagnostics[key]
+                    .iter()
+                    .filter(|i| twin.is_none_or(|t| !t.contains(i)))
+                    .cloned(),
+            );
+        }
         self.emit(Event::Diagnostics { doc, items });
     }
 
@@ -2038,15 +2076,27 @@ impl Worker {
                     std::thread::sleep(Duration::from_millis(5));
                 }
             };
-            let clean =
-                request.is_some() && until(SHUTDOWN_TIMEOUT, &mut || answer.try_recv().is_ok());
+            // (neocmakelsp leaves on `shutdown` without an answer)
+            let clean = request.is_some()
+                && until(SHUTDOWN_TIMEOUT, &mut || {
+                    let left = tree
+                        .as_mut()
+                        .and_then(|t| t.try_wait().ok().flatten())
+                        .is_some_and(|s| s.success());
+                    left || answer.try_recv().is_ok()
+                });
             let _ = link.notify("exit", Value::Null);
             link.close();
             let exit = match &mut tree {
                 None => Exit::Clean(None),
                 Some(tree) => {
+                    let limit = if clean {
+                        EXIT_TIMEOUT
+                    } else {
+                        DEAF_EXIT_TIMEOUT
+                    };
                     let mut status = None;
-                    let gone = until(EXIT_TIMEOUT, &mut || {
+                    let gone = until(limit, &mut || {
                         status = tree.try_wait().ok().flatten();
                         status.is_some()
                     });
@@ -2224,7 +2274,7 @@ impl Worker {
             Inbound::Stderr { conn, line } => {
                 if let Some(s) = self.servers.get_mut(&conn) {
                     s.stderr.push_back(line);
-                    if s.stderr.len() > 20 {
+                    if s.stderr.len() > 100 {
                         s.stderr.pop_front();
                     }
                 }
@@ -2233,11 +2283,9 @@ impl Worker {
                 let Some(s) = self.servers.get_mut(&conn) else {
                     return;
                 };
-                let tail: Vec<String> = s.stderr.iter().rev().take(3).rev().cloned().collect();
-                let error = if tail.is_empty() {
-                    "the server stopped".to_string()
-                } else {
-                    format!("the server stopped: {}", tail.join(" | "))
+                let error = match last_words(s.stderr.iter()) {
+                    w if w.is_empty() => "the server stopped".to_string(),
+                    w => format!("the server stopped: {w}"),
                 };
                 if s.phase == Phase::Starting {
                     return self.start_failed(conn, error);
@@ -2655,7 +2703,8 @@ impl Worker {
                     .iter()
                     .find(|(_, d)| {
                         d.servers.contains(&conn)
-                            && (d.uri == uri || path.as_deref() == Some(d.path.as_path()))
+                            && (d.uri == uri
+                                || path.as_deref().is_some_and(|p| same_file(p, &d.path)))
                     })
                     .map(|(id, _)| *id);
                 if let Some(doc) = doc {
@@ -2731,6 +2780,35 @@ fn sync_kind(caps: &Value) -> u64 {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_reason_a_server_ended_leaves_out_the_stack_trace() {
+        let lines = [
+            "Exception in thread \"main\" java.lang.Error: no Java",
+            "\tat a.B.c(B.java:1)",
+            "\tat a.B.d(B.java:2)",
+            "",
+        ]
+        .map(String::from);
+        assert_eq!(
+            last_words(lines.iter()),
+            "Exception in thread \"main\" java.lang.Error: no Java"
+        );
+        assert_eq!(last_words([" a".to_string()].iter()), " a");
+        assert_eq!(last_words([].iter()), "");
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_file_is_known_by_the_path_behind_a_link() {
+        let dir = std::env::temp_dir().join(format!("nex-lsp-link-{}", std::process::id()));
+        std::fs::create_dir_all(dir.join("real")).unwrap();
+        std::fs::write(dir.join("real/a.txt"), "").unwrap();
+        std::os::unix::fs::symlink(dir.join("real"), dir.join("link")).unwrap();
+        assert!(same_file(&dir.join("real/a.txt"), &dir.join("link/a.txt")));
+        assert!(!same_file(&dir.join("real/a.txt"), &dir.join("link/b.txt")));
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
 
     #[test]
     fn snippets() {
