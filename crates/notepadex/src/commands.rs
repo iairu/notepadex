@@ -235,6 +235,10 @@ impl App {
             crate::tasks::run(self, ctx, id);
             return;
         }
+        if crate::test_explorer::handles(id) {
+            crate::test_explorer::run(self, ctx, id);
+            return;
+        }
         if crate::repl::handles(id) {
             crate::repl::run(self, ctx, id);
             return;

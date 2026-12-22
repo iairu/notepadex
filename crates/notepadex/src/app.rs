@@ -290,6 +290,8 @@ pub struct App {
     pub formatters: crate::formatters::Formatters,
     /// Run > Run Task (crate::tasks).
     pub tasks: crate::tasks::Tasks,
+    /// Run > Tests: the Test Explorer (crate::test_explorer).
+    pub tests: crate::test_explorer::TestExplorer,
     /// Run > Run Cell or Selection: kernels and outputs (crate::repl).
     pub repl: crate::repl::Repl,
     /// Plugins > Lua Scripts (crate::scripts).
@@ -793,6 +795,12 @@ pub fn palette_extras() -> Vec<crate::palette::Entry> {
                 action: Action::Command(id),
             });
         }
+        for (label, id) in crate::test_explorer::palette_entries() {
+            out.push(Entry {
+                label,
+                action: Action::Command(id),
+            });
+        }
         for (label, id) in crate::repl::palette_entries() {
             out.push(Entry {
                 label,
@@ -1207,6 +1215,7 @@ impl App {
             kanban: Default::default(),
             pdfs: Default::default(),
             tasks: Default::default(),
+            tests: Default::default(),
             repl: Default::default(),
             scripts: Default::default(),
             http: Default::default(),
@@ -2368,6 +2377,30 @@ impl App {
                             });
                         }
                         if run_menu && !crate::platform::IS_WEB {
+                            // Beyond Notepad++: the Test Explorer
+                            ui.separator();
+                            ui.scroll_menu_button("Tests", |ui| {
+                                for (title, id) in crate::test_explorer::MENU {
+                                    if *id == 0 {
+                                        ui.separator();
+                                        continue;
+                                    }
+                                    let checked = crate::test_explorer::checked(self, *id);
+                                    let title = if checked {
+                                        format!("✔ {title}")
+                                    } else {
+                                        title.to_string()
+                                    };
+                                    let mut button = egui::Button::new(title);
+                                    if let Some(s) = self.shortcut_text.get(id) {
+                                        button = button.shortcut_text(s.as_str());
+                                    }
+                                    let enabled = crate::test_explorer::enabled(self, *id);
+                                    if ui.add_enabled(enabled, button).clicked() {
+                                        *clicked = Some(*id);
+                                    }
+                                }
+                            });
                             // Beyond Notepad++: Zed's REPL and Jupyter kernels
                             ui.separator();
                             for (title, id) in crate::repl::MENU {
@@ -2782,6 +2815,7 @@ impl App {
             id if crate::local_history::handles(id) => crate::local_history::checked(self, id),
             id if crate::wrap_column::handles(id) => crate::wrap_column::checked(self, id),
             id if crate::encryption::handles(id) => crate::encryption::checked(self, id),
+            id if crate::test_explorer::handles(id) => crate::test_explorer::checked(self, id),
             crate::git::CMD_GIT_PANEL => self.panels.is_open(crate::panels::Panel::Git),
             crate::git::CMD_GIT_INLINE_BLAME => !self.git.blame_off,
             crate::syntax::CMD_TOGGLE => self.syntax.enabled,
@@ -4400,6 +4434,7 @@ impl App {
         crate::todo::frame(self, &ctx);
         crate::pdf_view::frame(self);
         crate::tasks::frame(self, &ctx);
+        crate::test_explorer::frame(self, &ctx);
         crate::repl::frame(self, &ctx);
         crate::scripts::frame(self, &ctx);
         crate::http_client::frame(self, &ctx);
