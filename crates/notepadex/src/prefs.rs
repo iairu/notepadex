@@ -773,6 +773,7 @@ fn panel_checkbox(p: crate::panels::Panel) -> &'static str {
         | Panel::TableView
         | Panel::DataTree
         | Panel::Database
+        | Panel::Semantic
         | Panel::Tests
         | Panel::ScriptConsole
         | Panel::Hierarchy

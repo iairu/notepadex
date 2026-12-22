@@ -1,0 +1,125 @@
+[command]
+assoc [.ext[=type]] | Shows or changes which file type a file name extension has.
+attrib [+r|-r] [+a|-a] [+s|-s] [+h|-h] [file] [/s [/d]] | Shows or changes the attributes of files.
+break | Does nothing in current versions of Windows.
+call [drive:][path]file [parameters] | Runs another batch file, or with :label a subroutine of this one, and comes back.
+cd [/d] [path] | Shows or changes the current folder; /d also changes the drive.
+chcp [code page] | Shows or changes the code page of the console: 65001 is UTF-8.
+chdir [/d] [path] | Shows or changes the current folder; the same as cd.
+choice [/c keys] [/n] [/cs] [/t seconds /d key] [/m text] | Waits for one of several keys; ERRORLEVEL is the number of the key pressed.
+cls | Clears the screen.
+cmd [/c|/k command] | Starts another command interpreter: /c ends after the command, /k stays open.
+color [bf] | Sets the console colours: two hexadecimal digits, background and text.
+copy [/v] [/y|/-y] source [destination] | Copies files; with source+source it joins them.
+date [/t|date] | Shows or sets the date; /t only shows it.
+del [/p] [/f] [/s] [/q] file | Deletes files; /s also in subfolders, /q without asking, /f read-only ones too.
+dir [path] [/a[attributes]] [/b] [/s] [/o[order]] | Lists the files of a folder; /b names only.
+echo [on|off|message] | Shows a message, or turns the display of commands on or off. echo. shows an empty line.
+endlocal | Ends what setlocal began: the environment is as it was before.
+erase [/p] [/f] [/s] [/q] file | Deletes files; the same as del.
+exit [/b] [code] | Ends the command interpreter; with /b only this script or subroutine. The code becomes ERRORLEVEL.
+fc [/b] file1 file2 | Compares two files.
+find [/v] [/c] [/n] [/i] "text" [file] | Finds lines with a text; /v without it, /c counts them, /i ignores case.
+findstr [/r] [/i] [/s] [/c:text] text [file] | Finds lines with a text or a regular expression.
+for %%x in (set) do command | Runs a command for each file of a set. /l: numbers, /f: lines of a file or a command, /r: a folder tree, /d: folders.
+forfiles [/p path] [/m mask] [/s] [/c command] [/d date] | Runs a command for each file that fits, for example by age.
+ftype [type[=command]] | Shows or changes the command that opens a file type.
+goto label | Goes on at a label; goto :eof ends the script or subroutine.
+icacls name [/grant user:permissions] [/t] | Shows or changes the permissions of files.
+if [not] condition (command) else (command) | Runs a command when a condition holds: exist file, defined variable, errorlevel n, a==b, a equ b (neq, lss, leq, gtr, geq). /i ignores case.
+md [drive:]path | Makes a folder, with those above it.
+mkdir [drive:]path | Makes a folder, with those above it.
+mklink [[/d]|[/h]|[/j]] link target | Makes a symbolic link; /d to a folder, /h a hard link, /j a junction.
+more [file] | Shows text one screen at a time.
+move [/y|/-y] source destination | Moves or renames files and folders.
+net command | Manages services, users and shares: net start, net stop, net use...
+path [folders] | Shows or sets the folders programs are searched in.
+pause | Waits for a key.
+ping host | Tests a network connection. ping -n 3 127.0.0.1 is used to wait two seconds.
+popd | Goes back to the folder pushd left.
+prompt [text] | Changes the prompt.
+pushd [path] | Remembers the current folder and changes to another; a network path gets a drive letter.
+rd [/s] [/q] path | Removes a folder; /s with everything in it, /q without asking.
+reg add|query|delete|import|export key | Reads and changes the registry.
+rem [comment] | A comment.
+ren [path]old new | Renames files.
+rename [path]old new | Renames files.
+rmdir [/s] [/q] path | Removes a folder; /s with everything in it, /q without asking.
+robocopy source destination [files] [options] | Copies folder trees; /e with subfolders, /mir mirrors. Exit codes below 8 are success.
+sc command service | Manages Windows services.
+schtasks /create|/delete|/query|/run | Manages scheduled tasks.
+set [name=[value]] | Shows, sets or deletes environment variables; /a calculates, /p asks for a value.
+setlocal [enabledelayedexpansion] [enableextensions] | Keeps changes of the environment to this script. With delayed expansion !name! is read when the line runs.
+setx name value [/m] | Sets an environment variable for good, for programs started from now on.
+shift [/n] | Moves the parameters down by one: %2 becomes %1.
+shutdown [/s|/r|/l|/a] [/t seconds] | Shuts down, restarts or signs out.
+start ["title"] [/d path] [/b] [/wait] [/min] program [parameters] | Starts a program in a window of its own. The first text in quotes is the title.
+taskkill [/im name|/pid id] [/f] [/t] | Ends running programs.
+tasklist [/fi filter] | Lists running programs.
+time [/t|time] | Shows or sets the time; /t only shows it.
+timeout /t seconds [/nobreak] | Waits, by default until a key is pressed.
+title text | Sets the title of the console window.
+type file | Shows a text file.
+ver | Shows the version of Windows.
+verify [on|off] | Turns the check of written files on or off.
+vol [drive:] | Shows the name and serial number of a volume.
+where [/r folder] file | Finds the files a name stands for, on the PATH.
+xcopy source [destination] [/e] [/i] [/y] [/d] | Copies files and folder trees.
+[keyword]
+defined variable | True when a variable has a value.
+do | Comes before the command of FOR.
+else | Comes before the command that runs when the condition does not hold; on the line of the closing bracket.
+equ | Equal, in IF.
+errorlevel number | True when the last exit code is this number or higher.
+exist file | True when a file or folder exists.
+geq | Greater than or equal, in IF.
+gtr | Greater than, in IF.
+in (set) | The set of FOR.
+leq | Less than or equal, in IF.
+lss | Less than, in IF.
+neq | Not equal, in IF.
+not | Turns a condition around.
+nul | The device that takes output and drops it: >nul
+con | The console, as a file name.
+:eof | The end of the script: goto :eof ends it, or a subroutine.
+enabledelayedexpansion | !name! gives the value a variable has when the line runs, also inside brackets.
+disabledelayedexpansion | ! is an ordinary character.
+enableextensions | Turns the command extensions on (they are by default).
+[variable]
+%ALLUSERSPROFILE% | The folder of data for all users, usually C:\ProgramData.
+%APPDATA% | The user's folder for settings of programs (roaming).
+%CD% | The current folder.
+%CMDCMDLINE% | The command line that started the interpreter.
+%COMPUTERNAME% | The name of the computer.
+%COMSPEC% | The path of cmd.exe.
+%DATE% | The current date, as the region writes it.
+%ERRORLEVEL% | The exit code of the last command; 0 usually means success.
+%HOMEDRIVE% | The drive of the user's home folder.
+%HOMEPATH% | The path of the user's home folder, without the drive.
+%LOCALAPPDATA% | The user's folder for data of programs on this computer.
+%NUMBER_OF_PROCESSORS% | The number of logical processors.
+%OS% | Windows_NT.
+%PATH% | The folders programs are searched in.
+%PATHEXT% | The extensions of files that can be run.
+%PROCESSOR_ARCHITECTURE% | AMD64, ARM64 or x86.
+%PROGRAMDATA% | The folder of data for all users, usually C:\ProgramData.
+%PROGRAMFILES% | The folder of installed programs.
+%PROGRAMFILES(X86)% | The folder of installed 32-bit programs on 64-bit Windows.
+%PUBLIC% | The folder shared by all users.
+%RANDOM% | A random number from 0 to 32767.
+%SYSTEMDRIVE% | The drive Windows is on.
+%SYSTEMROOT% | The Windows folder.
+%TEMP% | The folder for temporary files.
+%TIME% | The current time.
+%TMP% | The folder for temporary files.
+%USERDOMAIN% | The domain or computer the user signed in to.
+%USERNAME% | The name of the user.
+%USERPROFILE% | The user's folder.
+%WINDIR% | The Windows folder.
+[snippet]
+if exist | if exist "${1:file}" (\n    $0\n)
+if else | if ${1:condition} (\n    $0\n) else (\n    \n)
+for files | for %%F in (${1:*.txt}) do (\n    $0\n)
+for lines | for /f "usebackq delims=" %%L in ("${1:file.txt}") do (\n    $0\n)
+for numbers | for /l %%N in (${1:1},1,10) do (\n    $0\n)
+script | @echo off\nsetlocal\n${1}\nendlocal
