@@ -236,6 +236,10 @@ impl App {
             crate::repl::run(self, ctx, id);
             return;
         }
+        if crate::http_client::handles(id) {
+            crate::http_client::run(self, ctx, id);
+            return;
+        }
         if crate::notes::handles(id) {
             crate::notes::run(self, ctx, id);
             return;
@@ -305,6 +309,10 @@ impl App {
         }
         if crate::breadcrumbs::handles(id) {
             self.breadcrumbs.show = !self.breadcrumbs.show;
+            return;
+        }
+        if crate::minimap::handles(id) {
+            crate::minimap::run(self, id);
             return;
         }
         if crate::wiki::handles(id) {
