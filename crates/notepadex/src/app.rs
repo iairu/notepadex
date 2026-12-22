@@ -224,6 +224,8 @@ pub struct App {
     pub live_markdown: crate::live_markdown::Live,
     /// View > CSV Table View (crate::csv_view).
     pub table_view: crate::csv_view::TableView,
+    /// View > Data Tree (crate::data_view).
+    pub data_view: crate::data_view::DataView,
     /// View > Database (crate::database).
     pub database: crate::database::Database,
     next_tab_id: u64,
@@ -739,6 +741,12 @@ pub fn palette_extras() -> Vec<crate::palette::Entry> {
         label: format!("View: {}", crate::csv_view::TITLE),
         action: Action::Command(crate::csv_view::CMD_TABLE_VIEW),
     });
+    for (label, id) in crate::data_view::palette_entries() {
+        out.push(Entry {
+            label,
+            action: Action::Command(id),
+        });
+    }
     for (label, id) in crate::md_table::palette_entries() {
         out.push(Entry {
             label,
@@ -1287,6 +1295,7 @@ impl App {
             note_props: Default::default(),
             note_query: Default::default(),
             live_markdown: Default::default(),
+            data_view: Default::default(),
             table_view: Default::default(),
             database: Default::default(),
             screenshot: None,
@@ -2321,6 +2330,22 @@ impl App {
                                     }
                                 }
                             });
+                            // Beyond Notepad++: JSON, YAML, TOML and XML
+                            ui.scroll_menu_button(crate::data_view::SUBMENU, |ui| {
+                                for (title, id) in crate::data_view::MENU {
+                                    if *id == 0 {
+                                        ui.separator();
+                                        continue;
+                                    }
+                                    let mut button = egui::Button::new(*title);
+                                    if let Some(s) = self.shortcut_text.get(id) {
+                                        button = button.shortcut_text(s.as_str());
+                                    }
+                                    if ui.add(button).clicked() {
+                                        *clicked = Some(*id);
+                                    }
+                                }
+                            });
                             // Beyond Notepad++: Ollama completions as you type
                             ui.separator();
                             crate::ai_complete::edit_menu(self, ui, clicked);
@@ -2707,6 +2732,14 @@ impl App {
         {
             *clicked = Some(tv);
         }
+        let dt = crate::data_view::CMD_DATA_TREE;
+        if ui
+            .button(check(self.command_checked(dt), crate::data_view::TITLE))
+            .on_hover_text("Show a JSON, YAML, TOML or XML file as a tree that can be edited")
+            .clicked()
+        {
+            *clicked = Some(dt);
+        }
         if !crate::platform::IS_WEB {
             let db = crate::database::CMD_DATABASE;
             if ui
@@ -2884,6 +2917,7 @@ impl App {
             crate::todo::CMD_TODO => self.panels.is_open(crate::panels::Panel::Todo),
             crate::http_client::CMD_PANEL => self.panels.is_open(crate::panels::Panel::Http),
             crate::csv_view::CMD_TABLE_VIEW => self.panels.is_open(crate::panels::Panel::TableView),
+            crate::data_view::CMD_DATA_TREE => self.panels.is_open(crate::panels::Panel::DataTree),
             crate::breadcrumbs::CMD_BREADCRUMBS => self.breadcrumbs.show,
             crate::live_markdown::CMD_LIVE_MARKDOWN => crate::live_markdown::checked(self),
             id if crate::minimap::handles(id) => crate::minimap::checked(self, id),
@@ -3788,6 +3822,8 @@ impl App {
         crate::find_ops::finder_keys(self, &ctx);
         // the Explorer's tree's own keys, while it has the keyboard
         crate::explorer::take_keys(self, &ctx);
+        // the Data Tree's own keys, while it has the keyboard
+        crate::data_view::take_keys(self, &ctx);
         crate::structural::keys(self, &ctx);
         // the terminal keeps the keys for its shell
         if !modal_open && !self.palette.open && !crate::terminal::has_focus(&ctx) {

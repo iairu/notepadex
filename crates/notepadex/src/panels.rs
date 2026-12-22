@@ -39,6 +39,8 @@ pub enum Panel {
     Todo,
     /// Beyond Notepad++: View > CSV Table View.
     TableView,
+    /// Beyond Notepad++: View > Data Tree (crate::data_view).
+    DataTree,
     /// Beyond Notepad++: View > Database (crate::database).
     Database,
     /// Beyond Notepad++: Run > Tests > Test Explorer.
@@ -74,6 +76,7 @@ impl Panel {
             Panel::Properties => crate::note_props::TITLE,
             Panel::Todo => crate::todo::TITLE,
             Panel::TableView => crate::csv_view::TITLE,
+            Panel::DataTree => crate::data_view::TITLE,
             Panel::Database => crate::database::TITLE,
             Panel::Tests => crate::test_explorer::TITLE,
             Panel::ScriptConsole => crate::scripts::TITLE,
@@ -100,6 +103,7 @@ impl Panel {
             Panel::Properties => crate::note_props::CMD_PROPERTIES,
             Panel::Todo => crate::todo::CMD_TODO,
             Panel::TableView => crate::csv_view::CMD_TABLE_VIEW,
+            Panel::DataTree => crate::data_view::CMD_DATA_TREE,
             Panel::Database => crate::database::CMD_DATABASE,
             Panel::Tests => crate::test_explorer::CMD_TEST_EXPLORER,
             Panel::ScriptConsole => crate::scripts::CMD_CONSOLE,
@@ -128,6 +132,7 @@ impl Panel {
             Panel::Properties,
             Panel::Todo,
             Panel::TableView,
+            Panel::DataTree,
             Panel::Database,
             Panel::Tests,
             Panel::ScriptConsole,
@@ -680,6 +685,7 @@ impl App {
                 Panel::Properties => crate::note_props::panel_ui(self, ui),
                 Panel::Todo => crate::todo::panel_ui(self, ui),
                 Panel::TableView => crate::csv_view::panel_ui(self, ui),
+                Panel::DataTree => crate::data_view::panel_ui(self, ui),
                 Panel::Database => crate::database::panel_ui(self, ui),
                 Panel::Tests => crate::test_explorer::panel_ui(self, ui),
                 Panel::ScriptConsole => crate::scripts::panel_ui(self, ui),

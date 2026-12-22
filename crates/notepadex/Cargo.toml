@@ -7,6 +7,8 @@ license.workspace = true
 
 [dependencies]
 nex-core = { path = "../nex-core" }
+# View > Data Tree: JSON, YAML, TOML and XML as an editable tree.
+nex-data = { path = "../nex-data" }
 nex-rc = { path = "../nex-rc" }
 # Language servers: programs on the desktop, web workers in the web app.
 nex-lsp = { path = "../nex-lsp" }

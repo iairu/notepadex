@@ -34,6 +34,7 @@ mod compare;
 mod config;
 mod context_menu;
 mod csv_view;
+mod data_view;
 mod database;
 mod debugger;
 mod dialog;

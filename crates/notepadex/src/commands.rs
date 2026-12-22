@@ -397,6 +397,10 @@ impl App {
             self.panels.toggle(crate::panels::Panel::TableView);
             return;
         }
+        if crate::data_view::handles(id) {
+            crate::data_view::run(self, ctx, id);
+            return;
+        }
         if crate::md_table::handles(id) {
             self.macros.record_command(id);
             crate::md_table::run(self, ctx, id);
