@@ -386,6 +386,12 @@ impl Syntax {
         }
     }
 
+    /// A parser for the grammar called `name` (see
+    /// [`Registry::parser_of`]).
+    pub fn parser_of(&mut self, name: &str) -> Option<(String, nex_syntax::structural::Parser)> {
+        self.registry.parser_of(name)
+    }
+
     pub fn forget(&mut self, tab_id: u64) {
         self.tabs.remove(&tab_id);
     }

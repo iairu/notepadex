@@ -538,6 +538,24 @@ impl Registry {
         let _ = config;
         parser
     }
+
+    /// A parser set to the language that goes by `name` (as in
+    /// [`by_name`](Self::by_name)), and the name of its grammar. `None`
+    /// also while the web app fetches the grammar.
+    pub fn parser_of(&mut self, name: &str) -> Option<(String, Parser)> {
+        // a built-in grammar needs none of its queries for that
+        if let Some(g) = grammars::by_name(name) {
+            if let Some(language) = Registry::builtin_language(g) {
+                let mut parser = Parser::new();
+                parser.set_language(&language).ok()?;
+                return Some((g.name.to_string(), parser));
+            }
+        }
+        let config = self.by_name(name)?;
+        let mut parser = self.parser(&config);
+        parser.set_language(&config.language).ok()?;
+        Some((name.to_lowercase(), parser))
+    }
 }
 
 /// An extension language's configuration with its own `outline.scm`, or
