@@ -318,7 +318,7 @@ mod tests {
         );
         assert_eq!(
             path_from_uri("file:///c%3A/src/x.c").unwrap(),
-            PathBuf::from(r"c:\src\x.c")
+            PathBuf::from(r"C:\src\x.c")
         );
         assert!(path_from_uri("untitled:1").is_none());
         // UNC paths (a WSL distro's files)

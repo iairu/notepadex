@@ -111,7 +111,7 @@ jobs:
       - name: Check the servers
         run: >
           cargo run --locked -p nex-lsp --example check --
-          --installed-by ${{ matrix.kind }} --report report.md $SERVERS
+          --installed-by ${{ matrix.kind }} --report report.md ${{ inputs.servers != '' && '--verbose' || '' }} $SERVERS
       - name: Report
         if: always()
         run: cat report.md >> "$GITHUB_STEP_SUMMARY"
