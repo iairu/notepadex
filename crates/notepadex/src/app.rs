@@ -212,6 +212,9 @@ pub struct App {
     pub agent: crate::agent::Agent,
     /// Edit > AI Completion: Ollama completions as you type.
     pub ai_complete: crate::ai_complete::AiComplete,
+    /// Edit > Dictation (crate::dictation).
+    #[cfg(not(target_arch = "wasm32"))]
+    pub dictation: crate::dictation::Dictation,
     /// View > Markdown Preview (crate::markdown).
     pub markdown: crate::markdown::Preview,
     /// `[[links]]` between notes and View > Backlinks (crate::wiki).
@@ -979,6 +982,13 @@ pub fn palette_extras() -> Vec<crate::palette::Entry> {
             action: Action::Command(id),
         });
     }
+    #[cfg(not(target_arch = "wasm32"))]
+    for (label, id) in crate::dictation::palette_entries() {
+        out.push(Entry {
+            label,
+            action: Action::Command(id),
+        });
+    }
     for (label, id) in crate::ai_complete::palette_entries() {
         out.push(Entry {
             label,
@@ -1356,6 +1366,8 @@ impl App {
             terminal: Default::default(),
             agent: Default::default(),
             ai_complete: Default::default(),
+            #[cfg(not(target_arch = "wasm32"))]
+            dictation: Default::default(),
             markdown: Default::default(),
             wiki: Default::default(),
             note_props: Default::default(),
@@ -2491,6 +2503,9 @@ impl App {
                             // Beyond Notepad++: Ollama completions as you type
                             ui.separator();
                             crate::ai_complete::edit_menu(self, ui, clicked);
+                            // Beyond Notepad++: speech to text
+                            #[cfg(not(target_arch = "wasm32"))]
+                            crate::dictation::edit_menu(self, ui, clicked);
                         }
                         if edit_menu && !crate::platform::IS_WEB {
                             // Beyond Notepad++: Zed's inline assistant
@@ -3086,6 +3101,8 @@ impl App {
             crate::terminal::CMD_TERMINAL => self.terminal.open,
             crate::agent::CMD_AGENT_PANEL => self.agent.open,
             id if crate::ai_complete::handles(id) => crate::ai_complete::checked(self, id),
+            #[cfg(not(target_arch = "wasm32"))]
+            id if crate::dictation::handles(id) => crate::dictation::checked(self, id),
             cmd::IDM_VIEW_TAB_SPACE => s.show_whitespace && !s.show_eol,
             cmd::IDM_VIEW_EOL => s.show_eol && !s.show_whitespace,
             cmd::IDM_VIEW_ALL_CHARACTERS => s.show_whitespace && s.show_eol && s.show_npc,
@@ -4819,6 +4836,8 @@ impl App {
         part("wiki", || crate::wiki::frame(self, &ctx));
         part("live_images", || crate::live_images::frame(self, &ctx));
         part("ocr", || crate::ocr::frame(self, &ctx));
+        #[cfg(not(target_arch = "wasm32"))]
+        part("dictation", || crate::dictation::frame(self, &ctx));
         part("encryption", || crate::encryption::show(self, &ctx));
         #[cfg(not(target_arch = "wasm32"))]
         part("python_env", || crate::python_env::frame(self, &ctx));

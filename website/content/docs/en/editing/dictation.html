@@ -1,0 +1,53 @@
+<!--
+title: Dictation and audio transcription
+seo: Offline voice dictation and audio transcription
+description: Dictate text at the caret and turn recordings into documents or subtitles in NotepadEX, with a Whisper speech model that runs on your own computer.
+-->
+<p>NotepadEX writes down what you say at the caret, and turns audio files into documents or subtitles. A Whisper speech model does the work <b>on your own computer</b>: no sound and no text is sent anywhere, and it works without the internet once the model is downloaded. Dictation is part of the desktop app. The web app does not have it.</p>
+<figure><img src="/docs-img/dictation.webp" alt="Dictating into a document in NotepadEX, with the dictation bar at the bottom of the window"><figcaption>The bar at the bottom shows that the microphone is on.</figcaption></figure>
+
+<h2 id="set-up">Set up dictation</h2>
+<ol class="steps" data-howto="Set up dictation in NotepadEX">
+<li>Choose <b>Edit &gt; Dictation &gt; Dictation Settings</b>.</li>
+<li>Click <b>Download</b> next to a speech model. <b>Base</b> is a good start.</li>
+<li>Choose the <b>Language</b> you speak. NotepadEX can find it out by itself, but choosing it is quicker and more accurate.</li>
+</ol>
+<figure><img src="/docs-img/dictation-settings.webp" alt="The Dictation Settings window of NotepadEX with four speech models"><figcaption>Nothing is downloaded until you click Download.</figcaption></figure>
+<table>
+<thead><tr><th>Model</th><th>Download</th><th>Good for</th></tr></thead>
+<tbody>
+<tr><td>Tiny</td><td>43 MB</td><td>Slow computers, mostly in English.</td></tr>
+<tr><td>Base</td><td>79 MB</td><td>English and other widely spoken languages.</td></tr>
+<tr><td>Small</td><td>252 MB</td><td>Most languages. About three times slower than Base.</td></tr>
+<tr><td>Large v3 Turbo</td><td>1.1 GB</td><td>The best accuracy in every language, for audio files. Slow, and needs 2 GB of memory.</td></tr>
+</tbody>
+</table>
+<p>The models know about 100 languages. For smaller languages, such as Slovak or Czech, use Small or Large v3 Turbo.</p>
+
+<h2 id="dictate">Dictate</h2>
+<p>Put the caret where the text should go and press <kbd>Ctrl+F9</kbd>, or choose <b>Edit &gt; Dictation &gt; Dictate at the Caret</b>. Speak, and make a short pause: the text is written after each pause. Press <kbd>Ctrl+F9</kbd> again to stop. Dictation also stops by itself after a minute of silence, which you can change in the settings.</p>
+<p>The model writes the punctuation by itself. You can also say it, in 19 languages:</p>
+<table>
+<thead><tr><th>Say</th><th>To get</th></tr></thead>
+<tbody>
+<tr><td>comma, period, question mark, colon</td><td><code>,</code> <code>.</code> <code>?</code> <code>:</code></td></tr>
+<tr><td>open quote, close quote, open parenthesis, close parenthesis</td><td><code>“</code> <code>”</code> <code>(</code> <code>)</code></td></tr>
+<tr><td>new line, new paragraph</td><td>A line break, an empty line</td></tr>
+<tr><td>literal comma</td><td>The word “comma” (in English)</td></tr>
+<tr><td>undo that</td><td>Takes back what was written last</td></tr>
+<tr><td>stop dictation</td><td>Ends dictation</td></tr>
+</tbody>
+</table>
+<p>Say <b>undo that</b> and <b>stop dictation</b> on their own, with a pause before and after. <b>What you can say</b> in the settings lists the words of your language. Under <b>Punctuation</b> you can choose to get only the signs you say, or only the ones the model writes.</p>
+<p>Add names and rare words to <b>Names and words</b> so that the model spells them right.</p>
+
+<h2 id="audio-files">Turn an audio file into text</h2>
+<ol class="steps" data-howto="Transcribe an audio file in NotepadEX">
+<li>Choose <b>Edit &gt; Dictation &gt; Transcribe Audio File</b> and pick a recording or a video.</li>
+<li>Choose the language, and what to write: text, text with times, or subtitles (SRT or WebVTT).</li>
+<li>Click <b>Transcribe</b>. The text appears in a new document as it is written.</li>
+</ol>
+<p>NotepadEX reads MP3, M4A, WAV, FLAC, Ogg, Opus, AIFF and CAF files, and the sound of MP4, MOV, MKV and WebM videos. <b>Translate into English</b> writes English whatever is spoken, with every model but Large v3 Turbo.</p>
+
+<h2 id="problems">If it does not hear you</h2>
+<p>On Windows, allow desktop apps to use the microphone in <b>Settings &gt; Privacy &amp; security &gt; Microphone</b>. On macOS, allow NotepadEX in <b>System Settings &gt; Privacy &amp; Security &gt; Microphone</b>. On Linux, NotepadEX records with <code>parec</code>, <code>pw-record</code> or <code>arecord</code>, and one of them has to be installed. If you have more than one microphone, choose the right one in the dictation settings.</p>
