@@ -98,10 +98,13 @@ Clear-MenuStatus
 $env:NOTEPADEX_CONFIG_DIR = Join-Path $logs 'config'
 $updates = Join-Path $env:NOTEPADEX_CONFIG_DIR 'updates'
 New-Item -ItemType Directory -Force $updates | Out-Null
-Copy-Item $Msi "$updates\update.msi"
+# It keeps the name it has on the releases page: Windows Installer remembers
+# it, and repairs only from a package of that name.
+$package = Join-Path $updates (Split-Path $Msi -Leaf)
+Copy-Item $Msi $package
 Copy-Item "$dir\notepadex.exe" "$updates\notepadex-helper.exe"
 $ready = @{ ready = @{
-    version = '99.0.0'; kind = 'Msi'; file = "$updates\update.msi"; exe = "$dir\notepadex.exe"; automatic = $true
+    version = '99.0.0'; kind = 'Msi'; file = $package; exe = "$dir\notepadex.exe"; automatic = $true
     sha256 = (Get-FileHash $Msi -Algorithm SHA256).Hash.ToLower()
 } }
 [IO.File]::WriteAllText("$updates\state.json", ($ready | ConvertTo-Json))
