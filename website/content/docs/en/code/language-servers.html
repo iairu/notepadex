@@ -10,7 +10,10 @@ description: NotepadEX runs language servers for completion, hover, definitions,
 <ul>
 <li><b>Diagnostics:</b> errors and warnings underlined with a wavy line; rest the mouse on one to read it. The status bar counts them.</li>
 <li><b>Hover:</b> rest the mouse on a name to see its type and documentation.</li>
-<li><b>Completion</b> as you type, or with <kbd>Ctrl+Space</kbd>, and <b>parameter hints</b> after <code>(</code> and <code>,</code>.</li>
+<li><b>Completion</b> as you type, or with <kbd>Ctrl+Space</kbd>, and <b>parameter hints</b> after <code>(</code> and <code>,</code>. The documentation of the selected entry is shown beside the list, and an entry from another file or module adds its import too.</li>
+<li><b>Linked tags:</b> change the name of an HTML or JSX tag, and its closing tag follows.</li>
+<li><b>Colors</b> in the text are underlined with themselves, unused code is faded and deprecated names are struck out.</li>
+<li><b>Imports follow files:</b> rename or move a file in the Explorer, and the files that import it are updated. They are left unsaved, so you can review the change.</li>
 <li><b>Go to definition:</b> <kbd>Ctrl</kbd>+click a name.</li>
 <li>The other occurrences of the symbol under the caret are highlighted.</li>
 <li>The <a href="/docs/code/outline-and-breadcrumbs/">Function List, breadcrumbs</a> and folding use the server's view of the file.</li>
@@ -24,7 +27,8 @@ description: NotepadEX runs language servers for completion, hover, definitions,
 <tr><td>Go to Definition, Declaration, Type Definition, Implementation</td><td>Jumps there; several places are listed in the Search results panel</td></tr>
 <tr><td>Find All References</td><td>Opens every use as editable excerpts in the Search results panel, grouped by file</td></tr>
 <tr><td>Go to Symbol in Document / in Project</td><td>The palette with <code>@</code> (this file's outline) or <code>#</code> (symbols of the whole project)</td></tr>
-<tr><td>Show Calls To / From, Show Supertypes / Subtypes</td><td>The call and type hierarchy</td></tr>
+<tr><td>Show Calls To / From, Show Supertypes / Subtypes</td><td>The call and type hierarchy, as a tree in the Hierarchy panel. Open a branch to follow the calls further, and press <kbd>Enter</kbd> or double-click to go there</td></tr>
+<tr><td>Edit Color at Caret</td><td>A color picker, with the ways the server can write the color</td></tr>
 <tr><td>Rename Symbol</td><td>Renames across the project; files that were not open are opened unsaved, so you can review the change and undo it</td></tr>
 <tr><td>Code Actions</td><td>Quick fixes, refactorings and the line's code lenses</td></tr>
 <tr><td>Organize Imports, Format Document, Format Selection</td><td>Applied as one undo step</td></tr>
@@ -32,7 +36,7 @@ description: NotepadEX runs language servers for completion, hover, definitions,
 <tr><td>Expand Selection, Shrink Selection</td><td>Grows the selection to the surrounding expression, statement, block…</td></tr>
 <tr><td>Open Link at Caret</td><td>Opens a link the server found in the document</td></tr>
 <tr><td>Show Problems</td><td>Every error and warning of the project as editable excerpts in the Search results panel, each message under its lines</td></tr>
-<tr><td>Inlay Hints, Semantic Highlighting, Code Lenses, Format on Save</td><td>Switches; hints and lenses are drawn after the end of their line</td></tr>
+<tr><td>Inlay Hints, Semantic Highlighting, Code Lenses, Format on Save, Linked Editing, Document Colors</td><td>Switches; hints and lenses are drawn after the end of their line</td></tr>
 </tbody>
 </table>
 <figure><img src="/docs-img/lsp-symbols-inlay.webp" alt="Inlay hints after Rust function calls showing parameter types, and the palette listing the symbols of the file after typing @"><figcaption>Inlay hints, and <code>@</code> in the palette for the file's symbols.</figcaption></figure>
@@ -58,6 +62,9 @@ description: NotepadEX runs language servers for completion, hover, definitions,
   "inlay_hints": true,
   "semantic_tokens": false,
   "code_lens": false,
+  "linked_edits": true,
+  "document_colors": true,
+  "update_imports_on_rename": true,
   "auto_install": true,
   "servers": {
     "pyright": { "enabled": false },
