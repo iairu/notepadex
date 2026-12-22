@@ -33,6 +33,8 @@ pub enum Panel {
     Tags,
     /// Beyond Notepad++: View > CSV Table View.
     TableView,
+    /// Beyond Notepad++: View > Data Tree (crate::data_view).
+    DataTree,
 }
 
 impl Panel {
@@ -53,6 +55,7 @@ impl Panel {
             Panel::Graph => crate::notes_graph::GRAPH_TITLE,
             Panel::Tags => crate::notes_graph::TAGS_TITLE,
             Panel::TableView => crate::csv_view::TITLE,
+            Panel::DataTree => crate::data_view::TITLE,
         }
     }
 
@@ -71,6 +74,7 @@ impl Panel {
             Panel::Graph => crate::wiki::CMD_GRAPH,
             Panel::Tags => crate::wiki::CMD_TAGS,
             Panel::TableView => crate::csv_view::CMD_TABLE_VIEW,
+            Panel::DataTree => crate::data_view::CMD_DATA_TREE,
         }
     }
 
@@ -91,6 +95,7 @@ impl Panel {
             Panel::Graph,
             Panel::Tags,
             Panel::TableView,
+            Panel::DataTree,
         ]
         .into_iter()
         .find(|p| p.command() == id)
@@ -612,6 +617,7 @@ impl App {
                 Panel::Graph => crate::notes_graph::graph_ui(self, ui),
                 Panel::Tags => crate::notes_graph::tags_ui(self, ui),
                 Panel::TableView => crate::csv_view::panel_ui(self, ui),
+                Panel::DataTree => crate::data_view::panel_ui(self, ui),
             }
         });
         if place == Place::Float {
