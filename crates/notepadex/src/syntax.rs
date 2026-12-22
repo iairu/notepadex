@@ -844,27 +844,41 @@ fn char_index(text: &str, byte: usize) -> usize {
 }
 
 /// The Notepad++ theme picked earlier.
-fn load_choice() -> Option<String> {
+pub fn load_choice() -> Option<String> {
+    stored_choice(&crate::profiles::active())
+}
+
+/// The file of the picked Notepad++ theme.
+pub const CHOICE_FILE: &str = "stylerTheme.txt";
+
+/// The Notepad++ theme picked in a profile.
+pub fn stored_choice(profile: &crate::profiles::Profile) -> Option<String> {
+    let file = profile.resolve(CHOICE_FILE);
+    // the default profile's stays on this device, wherever the settings are
     #[cfg(not(target_arch = "wasm32"))]
-    {
-        let dir = crate::lsp::config_dir()?;
-        let name = std::fs::read_to_string(dir.join("stylerTheme.txt")).ok()?;
-        let name = name.trim();
-        (!name.is_empty()).then(|| name.to_string())
-    }
+    let name = if file == CHOICE_FILE {
+        std::fs::read_to_string(crate::lsp::config_dir()?.join(CHOICE_FILE)).ok()?
+    } else {
+        crate::app::read_raw(&file)?
+    };
     #[cfg(target_arch = "wasm32")]
-    crate::app::read_config("stylerTheme.txt").filter(|name| !name.is_empty())
+    let name = crate::app::read_raw(&file)?;
+    let name = name.trim();
+    (!name.is_empty()).then(|| name.to_string())
 }
 
 /// Remembers the Notepad++ theme picked.
 pub fn save_choice(name: Option<&str>) {
+    let file = crate::profiles::resolve(CHOICE_FILE);
     #[cfg(not(target_arch = "wasm32"))]
-    if let Some(dir) = crate::lsp::config_dir() {
-        let _ = std::fs::create_dir_all(&dir);
-        let _ = std::fs::write(dir.join("stylerTheme.txt"), name.unwrap_or(""));
+    if file == CHOICE_FILE {
+        if let Some(dir) = crate::lsp::config_dir() {
+            let _ = std::fs::create_dir_all(&dir);
+            let _ = std::fs::write(dir.join(CHOICE_FILE), name.unwrap_or(""));
+        }
+        return;
     }
-    #[cfg(target_arch = "wasm32")]
-    let _ = crate::app::write_config("stylerTheme.txt", name.unwrap_or(""));
+    let _ = crate::app::write_raw(&file, name.unwrap_or(""));
 }
 
 /// Command palette entries: turning highlighting off and on, and the
