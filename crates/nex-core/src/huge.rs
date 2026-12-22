@@ -2296,6 +2296,12 @@ mod tests {
         grown.settle();
         check(&grown, format!("{text}more\n").as_bytes());
         // cut short: no save may write zeros over it
+        // (Windows does not let a handle that only appends cut the file)
+        drop(f);
+        let f = std::fs::OpenOptions::new()
+            .write(true)
+            .open(&file.0)
+            .unwrap();
         f.set_len(10).unwrap();
         assert!(doc.grown().is_none());
         assert_eq!(doc.snapshot().read(0..12).len(), 12);
