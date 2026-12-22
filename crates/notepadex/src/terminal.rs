@@ -105,6 +105,12 @@ struct Picker {
     dir: Option<std::path::PathBuf>,
 }
 
+/// Whether the list only says that a dev container is starting.
+#[cfg(not(target_arch = "wasm32"))]
+fn waits(p: &Picker) -> bool {
+    matches!(&p.shells[..], [s] if s.kind == crate::shells::Kind::Program(Vec::new()))
+}
+
 /// A task running, or run, in a terminal of its own.
 #[cfg(not(target_arch = "wasm32"))]
 pub struct TaskTerminal {
@@ -383,18 +389,44 @@ fn active_mut(t: &mut Terminal) -> (Option<&mut native::Session>, &mut usize) {
 #[cfg(not(target_arch = "wasm32"))]
 fn remote_shell(dir: &std::path::Path) -> Option<crate::shells::Shell> {
     let (server, path) = nex_core::ssh::locate(dir)?;
+    let container = server.is_container();
     let script = format!(
-        "cd {} 2>/dev/null; exec \"${{SHELL:-/bin/sh}}\" -l",
-        nex_core::ssh::quote(&path)
+        "cd {} 2>/dev/null; exec \"${{SHELL:-/bin/sh}}\"{}",
+        nex_core::ssh::quote(&path),
+        // a container's commands have the login shell's environment
+        if container { "" } else { " -l" }
     );
-    let mut argv = vec![nex_core::ssh::ssh_program().to_string_lossy().into_owned()];
-    argv.extend(nex_core::ssh::args(&server, &script, true));
     Some(crate::shells::Shell {
-        name: format!("SSH: {server}"),
-        kind: crate::shells::Kind::Program(argv),
+        name: if container {
+            format!("Dev Container: {}", server.host)
+        } else {
+            format!("SSH: {server}")
+        },
+        kind: crate::shells::Kind::Program(remote_argv(&server, &script)),
         default: false,
     })
 }
+
+/// The program that runs `script` on `server` in a terminal.
+#[cfg(not(target_arch = "wasm32"))]
+pub fn remote_argv(server: &nex_core::ssh::Server, script: &str) -> Vec<String> {
+    let mut argv = vec![nex_core::ssh::program(server)
+        .to_string_lossy()
+        .into_owned()];
+    argv.extend(nex_core::ssh::args(server, script, true));
+    argv
+}
+
+/// Whether `dir` is in a dev container that is not up yet: a shell there
+/// would hold the window until it is.
+#[cfg(not(target_arch = "wasm32"))]
+pub fn container_starting(dir: Option<&std::path::Path>) -> bool {
+    dir.and_then(nex_core::ssh::locate)
+        .is_some_and(|(s, _)| s.is_container() && nex_core::container::cached(&s).is_none())
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+pub const CONTAINER_STARTING: &str = "Waiting for the dev container to start...";
 
 /// Shows the list of shells; the one picked starts in `dir` (else
 /// [`start_dir`]). The distro of a folder inside WSL comes first, then
@@ -404,6 +436,21 @@ fn open_picker(app: &mut App, dir: Option<std::path::PathBuf>) {
     use crate::shells::Kind;
     let mut shells = crate::shells::detect();
     let dir = dir.or_else(|| start_dir(app));
+    if container_starting(dir.as_deref()) {
+        // a line that says so, in the list's place until it is up
+        app.terminal.picker = Some(Picker {
+            shells: vec![crate::shells::Shell {
+                name: CONTAINER_STARTING.into(),
+                kind: Kind::Program(Vec::new()),
+                default: false,
+            }],
+            sel: 0,
+            dir,
+        });
+        app.terminal.showing = None;
+        app.terminal.open = true;
+        return;
+    }
     // a folder on a server: its shell there comes first
     if let Some(remote) = dir.as_deref().and_then(remote_shell) {
         shells.insert(0, remote);
@@ -447,6 +494,10 @@ fn open_picker(app: &mut App, dir: Option<std::path::PathBuf>) {
 fn start(app: &mut App, ctx: &egui::Context, dir: Option<std::path::PathBuf>) {
     use crate::shells::{Kind, Shell};
     let dir = dir.or_else(|| start_dir(app));
+    if container_starting(dir.as_deref()) {
+        app.notify(ctx, CONTAINER_STARTING);
+        return;
+    }
     if let Some(remote) = dir.as_deref().and_then(remote_shell) {
         launch(app, ctx, None, &remote);
         return;
@@ -479,6 +530,11 @@ fn launch(
     shell: &crate::shells::Shell,
 ) {
     use crate::shells::Kind;
+    if shell.kind == Kind::Program(Vec::new()) {
+        // the dev container is starting: the list stays
+        open_picker(app, dir);
+        return;
+    }
     // a remote folder's stand-in is no place to work in
     let dir = dir.filter(|d| nex_core::ssh::locate(d).is_none());
     let result = match &shell.kind {
@@ -507,7 +563,10 @@ fn launch(
             app.terminal.showing = None;
             app.terminal.picker = None;
             // a server's shell is offered by its folder, not remembered
-            if !shell.name.starts_with("SSH: ") {
+            if !["SSH: ", "Dev Container: "]
+                .iter()
+                .any(|p| shell.name.starts_with(p))
+            {
                 app.terminal.last = Some(shell.clone());
             }
         }
@@ -833,6 +892,14 @@ pub fn ui(app: &mut App, ui: &mut Ui) {
         && app.terminal.picker.is_none()
     {
         open_picker(app, None);
+    }
+    #[cfg(not(target_arch = "wasm32"))]
+    if let Some(p) = &app.terminal.picker {
+        // the dev container came up: its shell
+        if waits(p) && !container_starting(p.dir.as_deref()) {
+            let dir = p.dir.clone();
+            open_picker(app, dir);
+        }
     }
     let mut close = false;
     let mut restart = false;
@@ -1198,7 +1265,7 @@ fn screen_ui(app: &mut App, ui: &mut Ui, body: Rect) {
 }
 
 #[cfg(not(target_arch = "wasm32"))]
-mod native {
+pub mod native {
     use portable_pty::{CommandBuilder, MasterPty, PtySize};
     use std::io::{Read, Write};
     use std::num::NonZeroU16;
@@ -1256,6 +1323,8 @@ mod native {
         size: (u16, u16),
         exited: Arc<AtomicBool>,
         shell: String,
+        /// The command that ends what runs in a container's terminal.
+        hang_up: Option<Vec<String>>,
     }
 
     fn nz(v: u16) -> NonZeroU16 {
@@ -1281,18 +1350,21 @@ mod native {
             dir: Option<PathBuf>,
             rows: u16,
             cols: u16,
-            argv: Vec<String>,
+            mut argv: Vec<String>,
             env: Vec<(String, String)>,
         ) -> Result<Session, String> {
             if argv.is_empty() {
                 return Err("no command".into());
             }
+            let hang_up = nex_core::container::hang_up(&mut argv);
             let mut c = CommandBuilder::new(&argv[0]);
             c.args(&argv[1..]);
             for (k, v) in env {
                 c.env(k, v);
             }
-            Session::spawn(ctx, dir, rows, cols, None, Some(c))
+            let mut session = Session::spawn(ctx, dir, rows, cols, None, Some(c))?;
+            session.hang_up = hang_up;
+            Ok(session)
         }
 
         pub fn start(
@@ -1428,6 +1500,7 @@ mod native {
                 size: (rows, cols),
                 exited,
                 shell,
+                hang_up: None,
             })
         }
 
@@ -1495,13 +1568,16 @@ mod native {
         }
 
         pub fn kill(&mut self) {
+            if let Some(argv) = self.hang_up.take().filter(|_| !self.exited()) {
+                nex_core::container::launch(&argv);
+            }
             let _ = self.child.kill();
         }
     }
 
     impl Drop for Session {
         fn drop(&mut self) {
-            let _ = self.child.kill();
+            self.kill();
         }
     }
 }

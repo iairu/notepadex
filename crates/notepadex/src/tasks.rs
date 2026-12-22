@@ -520,6 +520,51 @@ pub fn argv(r: &Resolved, windows: bool) -> Vec<String> {
     }
 }
 
+/// What runs on `server` for a task of a remote folder: its command line in
+/// folder `dir` there, with `env`. The paths filled in from the document
+/// are stand-ins here ([`nex_core::ssh`]), and the server's own there.
+#[cfg_attr(target_arch = "wasm32", allow(dead_code))]
+fn remote_script(
+    server: &nex_core::ssh::Server,
+    dir: &str,
+    r: &Resolved,
+    env: &[(String, String)],
+) -> String {
+    use nex_core::ssh::{in_dir, local_of, locate, login_shell, quote};
+    let root = local_of(server, "/").to_string_lossy().into_owned();
+    // whole arguments that are paths are decoded name by name; inside a
+    // longer text the folder in front goes
+    let there = |s: &str| match locate(Path::new(s)) {
+        Some((of, path)) if of == *server => path,
+        _ => {
+            let s = s.replace(&root, "");
+            if cfg!(windows) && s.starts_with('\\') {
+                s.replace('\\', "/")
+            } else {
+                s
+            }
+        }
+    };
+    let task = Resolved {
+        command: there(&r.command),
+        args: r.args.iter().map(|a| there(a)).collect(),
+        ..r.clone()
+    };
+    let mut line = String::new();
+    for (k, v) in env {
+        line.push_str(&format!("export {k}={}; ", quote(&there(v))));
+    }
+    match &task.shell {
+        // a shell the task names
+        Some(_) => {
+            let argv: Vec<String> = argv(&task, false).iter().map(|a| quote(a)).collect();
+            line.push_str(&argv.join(" "));
+        }
+        None => line.push_str(&command_line(&task, false)),
+    }
+    login_shell(server, &in_dir(dir, &format!("{{ {line}\n}}")))
+}
+
 // ---- what the active document offers ----------------------------------------
 
 /// The folder a document's project starts at: the Folder as Workspace
@@ -1485,13 +1530,25 @@ pub fn run_task_with(app: &mut App, ctx: &egui::Context, task: Resolved, history
                 }
             }
         }
+        // a task of a remote folder runs on its server
+        let mut program = argv(&task, windows);
+        let mut cwd = task.cwd.clone();
+        if let Some((server, dir)) = cwd.as_deref().and_then(nex_core::ssh::locate) {
+            if crate::terminal::container_starting(cwd.as_deref()) {
+                app.notify(ctx, crate::terminal::CONTAINER_STARTING);
+                return;
+            }
+            let script = remote_script(&server, &dir, &task, &env);
+            program = crate::terminal::remote_argv(&server, &script);
+            (cwd, env) = (None, Vec::new());
+        }
         let result = crate::terminal::spawn_task(
             app,
             ctx,
             &task.label,
             &line,
-            argv(&task, windows),
-            task.cwd.clone(),
+            program,
+            cwd,
             env,
             task.reveal,
             task.hide,

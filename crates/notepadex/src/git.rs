@@ -710,6 +710,15 @@ fn operation(root: &Path) -> Option<&'static str> {
 
 #[cfg(not(target_arch = "wasm32"))]
 impl Git {
+    /// Asks for everything again: Refresh, and a container that came up
+    /// (what was asked before then failed).
+    pub fn ask_again(&mut self) {
+        self.bases.clear();
+        self.roots.clear();
+        self.polled.clear();
+        self.made.clear();
+    }
+
     fn spawn(
         &mut self,
         ctx: &egui::Context,
@@ -1486,10 +1495,7 @@ fn run_repo_command(app: &mut App, ctx: &egui::Context, id: i32) {
         return;
     };
     if id == CMD_GIT_REFRESH {
-        app.git.bases.clear();
-        app.git.roots.clear();
-        app.git.polled.clear();
-        app.git.made.clear();
+        app.git.ask_again();
         return;
     }
     if matches!(id, CMD_GIT_STASH | CMD_GIT_STASH_POP) {

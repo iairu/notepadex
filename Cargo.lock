@@ -3993,6 +3993,7 @@ dependencies = [
  "hkdf",
  "hmac",
  "scrypt",
+ "serde_json",
  "sha2 0.11.3",
  "text",
 ]
@@ -4218,6 +4219,7 @@ dependencies = [
  "egui_extras",
  "embed-resource",
  "fancy-regex 0.21.0",
+ "flate2",
  "fontique 0.14.0",
  "getrandom 0.3.4",
  "hayro",

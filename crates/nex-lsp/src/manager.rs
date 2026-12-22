@@ -1548,9 +1548,15 @@ impl Worker {
             if let Some((host, _)) = &ssh {
                 let state = match self.missing_state(language) {
                     ServerState::Missing { server, hint, .. } => ServerState::Missing {
-                        hint: format!(
+                        hint: if host.is_container() {
+                            format!(
+                                "The file is in a dev container: install {server} there, in its image or with a feature or postCreateCommand of devcontainer.json. {hint}"
+                            )
+                        } else {
+                            format!(
                             "The file is on {host}: install {server} there, on the PATH of your login shell. {hint}"
-                        ),
+                        )
+                        },
                         server,
                         installable: false,
                     },
@@ -1892,7 +1898,7 @@ impl Worker {
                             line.push_str(&nex_core::ssh::quote(a));
                         }
                         let script = nex_core::ssh::in_dir(&remote_root, &line);
-                        nex_core::ssh::command(server, &nex_core::ssh::login_shell(&script))
+                        nex_core::ssh::command(server, &nex_core::ssh::login_shell(server, &script))
                     }
                     // wsl.exe -d <distro> --cd <root> -e env PATH=... program args
                     Some(d) => {
@@ -1973,7 +1979,13 @@ impl Worker {
         };
         let name = vars.fill_str("${rootName}");
         let params = json!({
-            "processId": std::process::id(),
+            // a server elsewhere would look for this process there, not
+            // find it and stop
+            "processId": if ssh.is_some() || wsl.is_some() {
+                Value::Null
+            } else {
+                json!(std::process::id())
+            },
             "clientInfo": {"name": "NotepadEX", "version": env!("CARGO_PKG_VERSION")},
             "rootUri": root_uri,
             "rootPath": root,

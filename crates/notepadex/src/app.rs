@@ -291,6 +291,9 @@ pub struct App {
     /// File > Open from Server (SFTP) (crate::sftp; desktop only).
     #[cfg_attr(target_arch = "wasm32", allow(dead_code))]
     pub sftp: crate::sftp::Sftp,
+    /// File > Dev Containers (crate::devcontainer; desktop only).
+    #[cfg_attr(target_arch = "wasm32", allow(dead_code))]
+    pub devcontainers: crate::devcontainer::DevContainers,
     /// View > Breadcrumbs (crate::breadcrumbs).
     pub breadcrumbs: crate::breadcrumbs::Breadcrumbs,
     /// Go Back / Go Forward and Add Cursor Above / Below
@@ -746,6 +749,12 @@ pub fn palette_extras() -> Vec<crate::palette::Entry> {
             action: Action::Command(id),
         });
     }
+    for (label, id) in crate::devcontainer::palette_entries() {
+        out.push(Entry {
+            label,
+            action: Action::Command(id),
+        });
+    }
     for (label, id) in crate::sftp::palette_entries() {
         out.push(Entry {
             label,
@@ -1117,6 +1126,7 @@ impl App {
             finder: Default::default(),
             notes: Default::default(),
             sftp: Default::default(),
+            devcontainers: Default::default(),
             formatters: Default::default(),
             cmdline: Default::default(),
             local_history: Default::default(),
@@ -1279,6 +1289,13 @@ impl App {
         if let Ok(server) = std::env::var("NOTEPADEX_SFTP_FOLDER") {
             crate::sftp::dev_open(&mut app, &server);
             crate::sftp::dev_folder_mode(&mut app);
+        }
+        // NOTEPADEX_DEVCONTAINER=folder: the Dev Container window on it;
+        // with NOTEPADEX_DEVCONTAINER_OPEN, it opens in its container
+        #[cfg(not(target_arch = "wasm32"))]
+        if let Ok(folder) = std::env::var("NOTEPADEX_DEVCONTAINER") {
+            let open = std::env::var_os("NOTEPADEX_DEVCONTAINER_OPEN").is_some();
+            crate::devcontainer::dev_open(&mut app, ctx, &folder, open);
         }
         if std::env::var("NOTEPADEX_DEMO_SESSIONS").is_ok() {
             crate::cloud::demo_sessions(&mut app);
@@ -1960,6 +1977,8 @@ impl App {
                         if ui.button(crate::sftp::SAVE_TITLE).clicked() {
                             *clicked = Some(crate::sftp::CMD_SAVE);
                         }
+                        // and folders in Docker or Podman containers
+                        crate::devcontainer::menu(ui, clicked);
                     }
                     if *id == cmd::IDM_LANG_USER {
                         // the languages of userDefineLangs, as Notepad++ lists them
@@ -3311,6 +3330,8 @@ impl eframe::App for App {
         crate::npp::shutdown(self);
         // Preferences > MISC. > Auto-updater: "Enable on NotepadEX exit"
         crate::update::on_exit(self);
+        // the dev containers this window started (`shutdownAction`)
+        nex_core::container::stop_started();
     }
 }
 
@@ -4094,6 +4115,7 @@ impl App {
         crate::wrap_column::frame(self, &ctx);
         crate::print_ui::frame(self, &ctx);
         crate::sftp::frame(self, &ctx);
+        crate::devcontainer::frame(self, &ctx);
         crate::formatters::frame(self, &ctx);
         crate::cmdline::frame(self, &ctx);
         crate::local_history::show(self, &ctx);

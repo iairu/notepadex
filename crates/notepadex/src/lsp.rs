@@ -123,6 +123,28 @@ pub struct Lsp {
     pub(crate) native: Option<Native>,
 }
 
+/// Looks for the servers of the files of containers again, where none
+/// runs: the container came up, or its commands installed some.
+#[cfg(not(target_arch = "wasm32"))]
+pub fn container_changed(app: &mut App, ctx: &egui::Context) {
+    let tabs: Vec<u64> = app
+        .tabs
+        .iter()
+        .filter(|t| {
+            t.doc
+                .path
+                .as_deref()
+                .and_then(nex_core::ssh::locate)
+                .is_some_and(|(s, _)| s.is_container())
+        })
+        .map(|t| t.id)
+        .filter(|t| !server_running(app, *t))
+        .collect();
+    for doc in tabs {
+        native(app, ctx).manager.send(Command::Restart { doc });
+    }
+}
+
 /// Whether a language server serves tab `tab`.
 pub fn server_running(app: &App, tab: u64) -> bool {
     #[cfg(not(target_arch = "wasm32"))]

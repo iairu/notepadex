@@ -96,6 +96,8 @@ tray-icon = { version = "0.28", default-features = false, features = ["ksni"] }
 # Moving and copying files to and from remote folders (SSH), and Find in
 # Files there: the files travel in tar archives.
 tar = "0.4"
+# Dev containers: features that are gzipped archives.
+flate2 = "1"
 # Opens links in the default browser (ShellExecute on Windows).
 webbrowser = "1"
 # Icon themes of extensions: their SVG icons.

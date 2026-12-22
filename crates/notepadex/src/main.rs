@@ -29,6 +29,7 @@ mod config;
 mod context_menu;
 mod csv_view;
 mod debugger;
+mod devcontainer;
 mod dialog;
 mod dialog_ops;
 mod dialogs;
