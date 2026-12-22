@@ -4152,6 +4152,7 @@ impl App {
         crate::formatters::frame(self, &ctx);
         crate::cmdline::frame(self, &ctx);
         crate::local_history::show(self, &ctx);
+        crate::git::dialogs::show(self, &ctx);
         crate::wiki::frame(self, &ctx);
         crate::live_images::frame(self, &ctx);
         crate::ocr::frame(self, &ctx);

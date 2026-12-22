@@ -181,7 +181,8 @@ dialogs, Windows installer and the Explorer context menu entry.
 
 Language servers (completion, hover, diagnostics, symbols, inlay hints), Zed extensions
 (grammars, themes, icon themes, language servers, slash commands, debug adapters), a
-debugger, git with gutter marks, inline blame, a branch picker, staging single hunks and a
+debugger, git with gutter marks, inline blame, a branch picker, staging single hunks,
+interactive rebase, reset, tags, worktrees, undo of the last git action and a
 merge-conflict resolver, a terminal, Markdown preview, compare view, image and PDF
 viewers, breadcrumbs and outline, sticky scroll, a minimap with search, git and diagnostic marks, tasks and runnables, formatters and format on save, local
 history, WSL support, an MCP server (Preferences > MCP Server), the Integrations page, the
