@@ -36,7 +36,7 @@ pub fn start() {
 
 /// Another AppImage, such as a terminal, may have started this program:
 /// then the variables are that one's.
-#[cfg(any(target_os = "linux", test))]
+#[cfg(target_os = "linux")]
 fn runs_from(exe: &Path, file: &Path, dir: &Path) -> bool {
     let dir = dir.canonicalize().unwrap_or_else(|_| dir.to_path_buf());
     file.is_absolute() && dir.parent().is_some() && exe.starts_with(dir)
@@ -55,7 +55,7 @@ pub fn program() -> std::io::Result<PathBuf> {
     }
 }
 
-#[cfg(test)]
+#[cfg(all(test, target_os = "linux"))]
 mod tests {
     use super::*;
 

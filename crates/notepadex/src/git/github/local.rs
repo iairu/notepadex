@@ -245,7 +245,9 @@ mod tests {
         commit(&hub, "a.txt", "fork\n", "From a fork");
         run(&hub, &["update-ref", "refs/pull/8/head", "HEAD"]);
         run(&hub, &["switch", "-q", "main"]);
-        run(&dir, &["clone", "-q", "hub", "clone"]);
+        // the files of the clone are written before identity() sets this
+        let lf = "core.autocrlf=false";
+        run(&dir, &["clone", "-q", "-c", lf, "hub", "clone"]);
         identity(&clone);
         Some((Temp(dir), hub, clone))
     }
