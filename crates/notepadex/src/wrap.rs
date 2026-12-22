@@ -145,6 +145,21 @@ impl Layout {
         indent: WrapIndent,
         notes: &std::collections::BTreeMap<usize, usize>,
     ) -> Layout {
+        Layout::updated(None, doc, wrap, tab, hidden, indent, notes)
+    }
+
+    /// Lays out `doc` like [`Layout::with_notes`]. `old` is its layout, for
+    /// the same width and tabs, from before a change: only the lines that
+    /// changed are wrapped again.
+    pub fn updated(
+        old: Option<(std::sync::Arc<Layout>, nex_core::Change)>,
+        doc: &Document,
+        wrap: Option<usize>,
+        tab: usize,
+        hidden: &[bool],
+        indent: WrapIndent,
+        notes: &std::collections::BTreeMap<usize, usize>,
+    ) -> Layout {
         let lines = doc.len_lines();
         let hides = hidden.iter().take(lines).any(|h| *h);
         let notes: Vec<usize> = match notes.range(..lines).next_back() {
@@ -164,6 +179,32 @@ impl Layout {
                 wraps: false,
             };
         }
+        // how the lines that did not change wrap; `None` for the others
+        let mut kept: Vec<Option<(Vec<usize>, usize)>> = Vec::new();
+        if let Some((old, change)) = old.filter(|(o, _)| wrap.is_some() && o.wraps) {
+            // the last one to hold it, unless something else draws it too
+            let old = std::sync::Arc::try_unwrap(old).map_or_else(
+                |shared| match &shared.wrapped {
+                    Some(w) => (w.breaks.clone(), w.indent.clone()),
+                    None => Default::default(),
+                },
+                |own| {
+                    own.wrapped
+                        .map(|w| (w.breaks, w.indent))
+                        .unwrap_or_default()
+                },
+            );
+            let (breaks, indent) = old;
+            kept = breaks
+                .into_iter()
+                .enumerate()
+                .map(|(l, b)| {
+                    let same = change.line_now(l).is_some();
+                    same.then(|| (b, indent.get(l).copied().unwrap_or(0)))
+                })
+                .collect();
+            change.move_lines(&mut kept, |_| None);
+        }
         let mut w = Wrapped {
             row_start: Vec::with_capacity(lines + 1),
             breaks: Vec::with_capacity(lines),
@@ -180,7 +221,16 @@ impl Layout {
         let indents = wrap.is_some() && indent != WrapIndent::Fixed;
         let mut row = 0;
         for line in 0..lines {
+            let known = kept.get_mut(line).and_then(Option::take);
             let b = match wrap {
+                Some(_) if known.is_some() => {
+                    let (b, ind) = known.unwrap_or_default();
+                    if ind > 0 {
+                        w.indent.resize(line + 1, 0);
+                        w.indent[line] = ind;
+                    }
+                    b
+                }
                 Some(width) => {
                     let text = doc.line_text(line);
                     let ind = if indents {

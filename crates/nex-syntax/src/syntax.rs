@@ -88,9 +88,30 @@ impl DocSyntax {
             let edit = diff(&self.text, &text);
             tree.edit(&edit);
         }
-        let _ = self.parser.set_language(&self.config.language);
-        self.tree = self.parser.parse(&text, self.tree.as_ref());
         self.text = text;
+        self.parse();
+    }
+
+    /// Makes one edit of the text, found by the caller: `inserted` takes
+    /// the place of the bytes `edit` tells. Nothing is compared or copied,
+    /// so this is what a long document is typed in with. False when the
+    /// edit does not fit the text; it is unchanged then.
+    pub fn edit(&mut self, edit: &InputEdit, inserted: &str) -> bool {
+        let range = edit.start_byte..edit.old_end_byte;
+        let fits = self.text.get(range.clone()).is_some()
+            && edit.new_end_byte == edit.start_byte + inserted.len();
+        let Some(tree) = self.tree.as_mut().filter(|_| fits) else {
+            return false;
+        };
+        tree.edit(edit);
+        self.text.replace_range(range, inserted);
+        self.parse();
+        true
+    }
+
+    fn parse(&mut self) {
+        let _ = self.parser.set_language(&self.config.language);
+        self.tree = self.parser.parse(&self.text, self.tree.as_ref());
         self.injected.clear();
     }
 

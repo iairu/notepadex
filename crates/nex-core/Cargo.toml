@@ -16,6 +16,7 @@ chardetng = "0.1"
 # CRDT text buffer with anchors, transactions and undo history.
 text = { git = "https://github.com/iairu/zedex", rev = "3645a51c55f9d05816bddd4285fdc48415d85659" }
 # The version vectors of that buffer (real-time collaboration, nex-collab).
+sum_tree = { git = "https://github.com/iairu/zedex", rev = "3645a51c55f9d05816bddd4285fdc48415d85659" }
 clock = { git = "https://github.com/iairu/zedex", rev = "3645a51c55f9d05816bddd4285fdc48415d85659" }
 
 # Password-protected files: the age format (age-encryption.org/v1) with a

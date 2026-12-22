@@ -1339,16 +1339,20 @@ pub struct Tasks {
     /// The palette's `!` list, and what each row runs.
     pub offered: Vec<Resolved>,
     offered_for: Option<(u64, u64, usize)>,
-    /// Each tab's runnables: revision, and line to what runs there.
-    runnables: std::collections::HashMap<u64, (u64, Vec<(usize, nex_syntax::Runnable)>)>,
+    /// Each tab's runnables: revision and whether it was being typed in, and line to what runs there.
+    runnables: std::collections::HashMap<u64, ((u64, bool), Runnables)>,
 }
 
+/// The runnables of a document by line.
+type Runnables = std::sync::Arc<Vec<(usize, nex_syntax::Runnable)>>;
+
 /// The runnables of tab `index` by line, kept for its revision.
-pub fn runnables_of(app: &mut App, index: usize) -> Vec<(usize, nex_syntax::Runnable)> {
+fn runnables_of(app: &mut App, index: usize) -> Runnables {
     let di = crate::views::document_index(app, index);
     let (id, rev) = (app.tabs[di].id, app.tabs[di].doc.revision());
+    let busy = app.pace.busy(id, &app.tabs[di].doc);
     if let Some((r, list)) = app.tasks.runnables.get(&id) {
-        if *r == rev {
+        if *r == (rev, busy) {
             return list.clone();
         }
     }
@@ -1356,7 +1360,7 @@ pub fn runnables_of(app: &mut App, index: usize) -> Vec<(usize, nex_syntax::Runn
     let tab = &app.tabs[di];
     let list: Vec<(usize, nex_syntax::Runnable)> = app
         .syntax
-        .runnables(tab.id, lang, &tab.doc)
+        .runnables(tab.id, lang, &tab.doc, busy)
         .map(|items| {
             items
                 .iter()
@@ -1367,7 +1371,8 @@ pub fn runnables_of(app: &mut App, index: usize) -> Vec<(usize, nex_syntax::Runn
                 .collect()
         })
         .unwrap_or_default();
-    app.tasks.runnables.insert(id, (rev, list.clone()));
+    let list = std::sync::Arc::new(list);
+    app.tasks.runnables.insert(id, ((rev, busy), list.clone()));
     list
 }
 
@@ -1431,11 +1436,8 @@ pub fn offered(app: &mut App, index: usize) -> (Vec<Resolved>, usize, Vec<String
         let d = &app.tabs[di].doc;
         d.line_of(d.sel.caret)
     };
-    if let Some((_, r)) = runnables_of(app, index)
-        .into_iter()
-        .rfind(|(l, _)| *l <= line)
-    {
-        for t in tasks_for_runnable(app, index, &r) {
+    if let Some((_, r)) = runnables_of(app, index).iter().rfind(|(l, _)| *l <= line) {
+        for t in tasks_for_runnable(app, index, r) {
             list.insert(0, t);
         }
     }
@@ -1573,13 +1575,8 @@ pub fn enabled(app: &App, id: i32) -> bool {
 /// Runs the task of the runnable on `line` of tab `index` (the first
 /// that fits, as Zed's run button does).
 pub fn run_runnable_at(app: &mut App, ctx: &egui::Context, index: usize, line: usize) {
-    let found = runnables_of(app, index)
-        .into_iter()
-        .filter(|(l, _)| *l == line)
-        .map(|(_, r)| r)
-        .collect::<Vec<_>>();
-    for r in found {
-        if let Some(t) = tasks_for_runnable(app, index, &r).into_iter().next() {
+    for (_, r) in runnables_of(app, index).iter().filter(|(l, _)| *l == line) {
+        if let Some(t) = tasks_for_runnable(app, index, r).into_iter().next() {
             run_task(app, ctx, t);
             return;
         }
@@ -1628,9 +1625,9 @@ pub fn run(app: &mut App, ctx: &egui::Context, id: i32) {
             let di = crate::views::document_index(app, index);
             let line = app.tabs[di].doc.line_of(app.tabs[di].doc.sel.caret);
             let at = runnables_of(app, index)
-                .into_iter()
+                .iter()
                 .filter(|(l, _)| *l <= line)
-                .map(|(l, _)| l)
+                .map(|(l, _)| *l)
                 .next_back();
             match at {
                 Some(l) => run_runnable_at(app, ctx, index, l),
@@ -1715,10 +1712,7 @@ pub fn frame(app: &mut App, ctx: &egui::Context) {
         } else if crate::platform::IS_WEB {
             Default::default()
         } else {
-            runnables_of(app, index)
-                .into_iter()
-                .map(|(l, _)| l)
-                .collect()
+            runnables_of(app, index).iter().map(|(l, _)| *l).collect()
         };
         let view = &mut app.tabs[index].view;
         let marks = (!lines.is_empty()).then(|| std::sync::Arc::new(lines));

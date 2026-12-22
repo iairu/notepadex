@@ -70,6 +70,8 @@ unicode-width = "0.2"
 # Edit > Text Direction and mixed Arabic, Hebrew and Latin lines: the
 # Unicode Bidirectional Algorithm (UAX #9) orders each row for display.
 unicode-bidi = "0.3"
+# Auto-completion: finds the words of a long document.
+memchr = "2"
 
 # The desktop build: native file dialogs.
 [target.'cfg(not(target_arch = "wasm32"))'.dependencies]
@@ -136,6 +138,7 @@ windows-sys = { version = "0.61", features = [
     "Win32_System_Diagnostics_Debug",
     "Win32_System_Memory",
     "Win32_System_LibraryLoader",
+    "Win32_System_ProcessStatus",
     "Win32_System_Registry",
     "Win32_System_Threading",
     "Win32_System_Time",

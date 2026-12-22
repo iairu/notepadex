@@ -173,6 +173,14 @@ fn segments(text: &str, runs: &[Run], tab: usize) -> Vec<Seg> {
 pub struct Cache {
     key: Option<(u64, usize)>,
     lines: HashMap<usize, Vec<Seg>>,
+    /// The text the lines are of.
+    at: Option<nex_core::TextState>,
+    /// The document is being typed in (crate::pace): the lines that did
+    /// not change are kept.
+    pub busy: bool,
+    /// They were, so their colours may be out of date (a comment opened
+    /// above them).
+    moved: bool,
     /// The editor drew since the Document Map did. The panel is drawn
     /// before the editor, so right after a command changed the text it
     /// shows the colours of the text before for that frame.
@@ -182,10 +190,27 @@ pub struct Cache {
 impl Cache {
     fn sync(&mut self, doc: &Document, tab: usize) {
         let key = Some((doc.revision(), tab));
-        if self.key != key || self.lines.len() > MAX_CACHED {
-            self.key = key;
-            self.lines.clear();
+        let full = self.lines.len() > MAX_CACHED;
+        if self.key == key && !full && (self.busy || !self.moved) {
+            return;
         }
+        let change = self
+            .at
+            .as_ref()
+            .filter(|_| self.busy && !full && self.key.is_some_and(|k| k.1 == tab))
+            .and_then(|at| doc.change_since(at));
+        self.moved = change.is_some();
+        match change {
+            Some(c) => {
+                self.lines = std::mem::take(&mut self.lines)
+                    .into_iter()
+                    .filter_map(|(line, segs)| Some((c.line_now(line)?, segs)))
+                    .collect();
+            }
+            None => self.lines.clear(),
+        }
+        self.key = key;
+        self.at = Some(doc.text_state());
     }
 
     /// Takes the colours of the lines on screen, which the editor has just

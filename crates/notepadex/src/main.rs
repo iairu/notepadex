@@ -13,6 +13,9 @@ mod agent;
 mod ai_complete;
 mod app;
 mod autocomplete;
+// Measures the program (bench/run.py): the desktop app.
+#[cfg(not(target_arch = "wasm32"))]
+mod bench;
 mod bidi;
 mod boost_regex;
 mod brackets;
@@ -109,6 +112,7 @@ mod notes_graph;
 mod npp;
 mod ocr;
 mod os_window;
+mod pace;
 mod palette;
 mod panels;
 mod pdf_view;

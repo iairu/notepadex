@@ -560,6 +560,7 @@ fn take_document(app: &mut App, i: usize, j: usize) {
     };
     std::mem::swap(&mut a.doc, &mut b.doc);
     std::mem::swap(&mut a.view.folds, &mut b.view.folds);
+    std::mem::swap(&mut a.view.folds_at, &mut b.view.folds_at);
     a.split.shadow = false;
     b.split.shadow = true;
     if let Some(sel) = a.split.saved_sel.take() {
