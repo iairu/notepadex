@@ -270,6 +270,19 @@ impl App {
             crate::pdf_view::run(self, ctx, pdf);
             return;
         }
+        if crate::todo::handles(id) {
+            crate::todo::run(self, ctx, id);
+            return;
+        }
+        if crate::kanban::handles(id) {
+            crate::kanban::run(self, ctx, id);
+            return;
+        }
+        // Copy, Cut, Paste, Delete and the line commands on a board
+        if let Some(k) = crate::kanban::translate(self, id) {
+            crate::kanban::run(self, ctx, k);
+            return;
+        }
         if crate::canvas::handles(id) {
             crate::canvas::run(self, ctx, id);
             return;

@@ -267,6 +267,10 @@ pub struct App {
     pub hex: crate::hex_view::Hex,
     /// Canvas boards, `.canvas` files (crate::canvas).
     pub canvas: crate::canvas::Boards,
+    /// View > To-Do (crate::todo).
+    pub todo: crate::todo::Todo,
+    /// Kanban boards, Markdown files shown as columns (crate::kanban).
+    pub kanban: crate::kanban::Boards,
     /// The PDF viewer (crate::pdf_view).
     pub pdfs: crate::pdf_view::Pdfs,
     /// File > Local History (crate::local_history).
@@ -679,6 +683,12 @@ pub fn palette_extras() -> Vec<crate::palette::Entry> {
         action: Action::Command(crate::csv_view::CMD_TABLE_VIEW),
     });
     for (label, id) in crate::md_table::palette_entries() {
+        out.push(Entry {
+            label,
+            action: Action::Command(id),
+        });
+    }
+    for (label, id) in crate::todo::palette_entries().chain(crate::kanban::palette_entries()) {
         out.push(Entry {
             label,
             action: Action::Command(id),
@@ -1120,6 +1130,8 @@ impl App {
             ocr: Default::default(),
             hex: Default::default(),
             canvas: Default::default(),
+            todo: Default::default(),
+            kanban: Default::default(),
             pdfs: Default::default(),
             tasks: Default::default(),
             repl: Default::default(),
@@ -1926,6 +1938,16 @@ impl App {
                         {
                             *clicked = Some(nc);
                         }
+                        // beyond Notepad++: a board of tasks in columns
+                        if ui
+                            .button(crate::kanban::NEW_TITLE)
+                            .on_hover_text(
+                                "Tasks in columns, kept as plain Markdown (as Obsidian Kanban)",
+                            )
+                            .clicked()
+                        {
+                            *clicked = Some(crate::kanban::CMD_NEW);
+                        }
                         // beyond Notepad++: templates, daily notes, scratchpad
                         crate::notes::file_menu(self, ui, clicked, &|id| {
                             self.shortcut_text.get(&id).cloned()
@@ -2394,6 +2416,7 @@ impl App {
         for (id, title) in [
             (crate::wiki::CMD_GRAPH, crate::notes_graph::GRAPH_TITLE),
             (crate::wiki::CMD_TAGS, crate::notes_graph::TAGS_TITLE),
+            (crate::todo::CMD_TODO, crate::todo::TITLE),
         ] {
             if ui.button(check(self.command_checked(id), title)).clicked() {
                 *clicked = Some(id);
@@ -2563,6 +2586,7 @@ impl App {
             crate::wiki::CMD_BACKLINKS => self.panels.is_open(crate::panels::Panel::Backlinks),
             crate::wiki::CMD_GRAPH => self.panels.is_open(crate::panels::Panel::Graph),
             crate::wiki::CMD_TAGS => self.panels.is_open(crate::panels::Panel::Tags),
+            crate::todo::CMD_TODO => self.panels.is_open(crate::panels::Panel::Todo),
             crate::csv_view::CMD_TABLE_VIEW => self.panels.is_open(crate::panels::Panel::TableView),
             crate::breadcrumbs::CMD_BREADCRUMBS => self.breadcrumbs.show,
             crate::live_markdown::CMD_LIVE_MARKDOWN => crate::live_markdown::checked(self),
@@ -2571,6 +2595,7 @@ impl App {
             id if crate::image_view::handles(id) => crate::image_view::checked(self, id),
             id if crate::hex_view::handles(id) => crate::hex_view::checked(self, id),
             id if crate::canvas::handles(id) => crate::canvas::checked(self, id),
+            id if crate::kanban::handles(id) => crate::kanban::checked(self, id),
             id if crate::pdf_view::handles(id) => crate::pdf_view::checked(self, id),
             id if crate::formatters::handles(id) => crate::formatters::checked(self, id),
             id if crate::local_history::handles(id) => crate::local_history::checked(self, id),
@@ -3439,6 +3464,7 @@ impl App {
             let viewer = !self.tabs.is_empty()
                 && (crate::pdf_view::active(self)
                     || crate::canvas::active(self)
+                    || crate::kanban::active(self)
                     || crate::hex_view::active(self)
                     || crate::image_view::shows(
                         self,
@@ -3905,6 +3931,11 @@ impl App {
             crate::canvas::show(self, ui, shown_doc);
             return;
         }
+        // a Markdown file that is a Kanban board: its columns
+        if crate::kanban::shows(self, shown_doc) {
+            crate::kanban::show(self, ui, shown_doc);
+            return;
+        }
         // a PDF file: the PDF viewer
         if crate::pdf_view::shows(self, shown_doc) {
             crate::pdf_view::show(self, ui, shown_doc);
@@ -4121,6 +4152,8 @@ impl App {
         crate::hex_view::frame(self);
         crate::hex_view::windows(self, &ctx);
         crate::canvas::frame(self);
+        crate::kanban::frame(self);
+        crate::todo::frame(self, &ctx);
         crate::pdf_view::frame(self);
         crate::tasks::frame(self, &ctx);
         crate::repl::frame(self, &ctx);

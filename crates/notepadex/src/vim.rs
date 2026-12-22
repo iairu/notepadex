@@ -4516,6 +4516,7 @@ pub fn frame(app: &mut App, ctx: &egui::Context, commands: &mut Vec<i32>) {
         || crate::hex_view::shows(app, doc_index)
         || crate::pdf_view::shows(app, doc_index)
         || crate::canvas::shows(app, doc_index)
+        || crate::kanban::shows(app, doc_index)
     {
         return;
     }
