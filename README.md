@@ -84,7 +84,7 @@ NotepadEX has 62.5 of the 72 features, up from 53 (74%) on 17 December, before v
 NotepadEX covers nearly everything Notepad++ and Sublime Text do, and adds:
 
 - **Everywhere:** a web app, WSL support, and opening and saving files over SFTP/SSH.
-- **Code tools:** a command palette, language servers, a terminal, git with inline blame, a branch picker, hunk staging and a merge-conflict resolver, a compare view, breadcrumbs, a debugger, Zed's tasks and runnables, a REPL that runs `# %%` cells and selections in Jupyter kernels with the output under the code, Jupyter notebooks (`.ipynb`), Prettier and formatter commands, and a local history of every save.
+- **Code tools:** a command palette, language servers, a terminal with split panes, search, clickable paths, pictures and command results, git with inline blame, a branch picker, hunk staging and a merge-conflict resolver, a compare view, breadcrumbs, a debugger, Zed's tasks and runnables, a REPL that runs `# %%` cells and selections in Jupyter kernels with the output under the code, Jupyter notebooks (`.ipynb`), Prettier and formatter commands, and a local history of every save.
 - **Editing:** split views in any shape, Vim and Helix modes, VS Code / Sublime Text / JetBrains / Emacs keymaps with a which-key popup, built-in spell check, rainbow brackets, `.editorconfig`, Ctrl+P to any file, and shaped right-to-left and Indic text.
 - **AI:** completions as you type, an agent panel and inline assist forked from Zed, all on local Ollama models, and a built-in MCP server for Claude and other agents.
 - **Notes:** Live Markdown Editing, a Markdown preview with pictures, math and Mermaid, `[[wiki links]]` with backlinks, daily notes and templates, a CSV table view and Markdown table tools.
