@@ -72,6 +72,8 @@ jobs:
         with:
           otp-version: '27'
           elixir-version: '1.18'
+          # without it the Erlang server never finishes loading on Windows
+          rebar3-version: '3'
       - name: Erlang, Elixir and Nim (macOS)
         if: matrix.kind == 'download' && matrix.system == 'macos'
         continue-on-error: true
