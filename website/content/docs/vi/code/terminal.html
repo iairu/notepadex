@@ -39,3 +39,18 @@ description: Mở shell ngay dưới trình soạn thảo NotepadEX: PowerShell,
 <li>Bảng có thể neo ở bất kỳ cạnh nào hoặc nổi tự do, như các bảng khác: kéo thanh tiêu đề của nó, hoặc dùng menu ▾ của nó.</li>
 <li><a href="/docs/code/tasks/">Tác vụ</a> chạy trong terminal riêng, bên cạnh các shell của bạn.</li>
 </ul>
+
+<h2>Phím trong terminal</h2>
+<p><kbd>Ctrl+Shift+D</kbd> và <kbd>Ctrl+Shift+E</kbd> chia terminal sang phải và xuống dưới, <kbd>Alt+Arrow</kbd> chuyển sang terminal bên cạnh, <kbd>Ctrl+Shift+W</kbd> đóng terminal. <kbd>Ctrl+Shift+F</kbd> để tìm, <kbd>Ctrl+Shift+Up</kbd> và <kbd>Ctrl+Shift+Down</kbd> đến lệnh trước và lệnh sau, <kbd>Shift+Page Up</kbd> và <kbd>Shift+Page Down</kbd> để cuộn.</p>
+
+<h2>Lệnh và kết quả</h2>
+<p>Mỗi lệnh có một dấu bên cạnh dấu nhắc: chấm xanh khi thành công, dấu chéo đỏ khi thất bại. Trỏ vào dấu để xem mã thoát, thời gian và thư mục, hoặc nhấp để sao chép lệnh hay kết quả của nó. Tính năng này hoạt động trong bash, zsh, fish và PowerShell; trong Command Prompt các dấu có màu xám. Để tắt, đặt <code>"terminal": { "shell_integration": false }</code> trong <code>settings.json</code>.</p>
+
+<h2>Mở tệp và liên kết</h2>
+<p>Giữ <kbd>Ctrl</kbd> (<kbd>Cmd</kbd> trên macOS) rồi nhấp vào địa chỉ web hoặc tên tệp trong kết quả. Một vị trí như <code>src/main.rs:10:5</code> sẽ mở đúng dòng và cột đó.</p>
+
+<h2>Hình ảnh</h2>
+<p>Chương trình có thể hiển thị hình ảnh bằng giao thức của iTerm2 và kitty hoặc bằng Sixel, ví dụ <code>chafa picture.png</code>. Trên Windows, một số phiên bản ConPTY bỏ qua hình ảnh.</p>
+
+<h2>Sau khi khởi động lại</h2>
+<p>Các terminal trở lại cùng phiên làm việc: các tab và phần chia, mỗi phần có shell, thư mục và 500 dòng cuối của nó. Các chương trình đang chạy không được khởi động lại. Văn bản chỉ được lưu trên máy tính này. Để tắt, đặt <code>"terminal": { "restore": false }</code>.</p>

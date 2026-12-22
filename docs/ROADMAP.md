@@ -15,7 +15,7 @@ Pure Rust and cross-platform from the start (Windows, Linux, macOS).
 | `nex-session` | Sessions of every window, kept between runs, and the hand-over of files to the running instance | `session.xml`, `-multiInst` |
 | `nex-sync` | Dropbox sync of the open documents: OAuth, API client, reconciliation; hosts for desktop and browser | none: beyond Notepad++ |
 | `nex-collab` | Real-time collaboration: shared documents (CRDT), the hub, encrypted connections | none: beyond Notepad++ |
-| `nex-lsp` | Language server client: one server per language and project, on a worker thread | none: beyond Notepad++ |
+| `nex-lsp` | Language server client: one server per language and project, on a worker thread. In the web app, JSON, CSS, HTML, TOML and YAML servers in web workers (`crates/nex-lsp/web`) | none: beyond Notepad++ |
 | `nex-db` | Databases: SQLite, PostgreSQL and MySQL connections on a worker thread, a splitter of SQL scripts, export of results | none: beyond Notepad++ |
 | `nex-ext`, `nex-ext-host` | Zed (zedex) extensions: installing them, and running their WebAssembly code in wasmtime | none: beyond Notepad++ |
 | `nex-shell` | "Edit with NotepadEX" in the Windows 11 Explorer context menu | `NppShell` |

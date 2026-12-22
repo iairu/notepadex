@@ -1730,6 +1730,9 @@ pub fn frame(app: &mut App, ctx: &egui::Context) {
                 crate::http_client::send_at(app, ctx, index, line);
                 continue;
             }
+            if crate::test_explorer::margin_clicked(app, ctx, index, line) {
+                continue;
+            }
             run_runnable_at(app, ctx, index, line);
         }
     }

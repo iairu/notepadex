@@ -1,0 +1,307 @@
+// The servers as the editor uses them: messages in, messages out.
+
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { Worker } from "node:worker_threads";
+import { serve } from "../src/server.mjs";
+import * as css from "../src/css.mjs";
+import * as html from "../src/html.mjs";
+import * as json from "../src/json.mjs";
+import * as toml from "../src/toml.mjs";
+import { contextAt, parse, splitKey } from "../src/toml-tree.mjs";
+
+/** A server with one document; `|` in its text is where questions are asked. */
+async function open(server, uri, languageId, marked, settings) {
+  const offset = marked.indexOf("|");
+  const text = marked.replace("|", "");
+  const before = text.slice(0, Math.max(offset, 0)).split("\n");
+  const position = { line: before.length - 1, character: before.at(-1).length };
+  const waiting = new Map();
+  let published;
+  const diagnostics = new Promise((resolve) => (published = resolve));
+  const port = {
+    postMessage(m) {
+      if (m.method === "textDocument/publishDiagnostics") published(m.params.diagnostics);
+      waiting.get(m.id)?.(m);
+    },
+  };
+  serve(server.create, port);
+  let id = 0;
+  const notify = (method, params) => port.onmessage({ data: { method, params } });
+  const request = (method, params) =>
+    new Promise((resolve, reject) => {
+      id += 1;
+      waiting.set(id, (m) => (m.error ? reject(new Error(m.error.message)) : resolve(m.result)));
+      port.onmessage({ data: { id, method, params } });
+    });
+  const { capabilities } = await request("initialize", {});
+  if (settings) notify("workspace/didChangeConfiguration", { settings });
+  notify("textDocument/didOpen", { textDocument: { uri, languageId, version: 1, text } });
+  const ask = (method, more) =>
+    request(`textDocument/${method}`, { textDocument: { uri }, position, ...more });
+  return { capabilities, diagnostics, notify, request, ask, text, uri };
+}
+
+const labels = (list) => (list.items ?? list).map((i) => i.label);
+const apply = (text, edits) => {
+  const lines = text.split("\n");
+  const at = (p) => lines.slice(0, p.line).reduce((n, l) => n + l.length + 1, 0) + p.character;
+  return edits
+    .map((e, i) => ({ a: at(e.range.start), b: at(e.range.end), i, t: e.newText }))
+    .sort((x, y) => y.a - x.a || y.i - x.i)
+    .reduce((s, e) => s.slice(0, e.a) + e.t + s.slice(e.b), text);
+};
+
+const SCHEMA = {
+  type: "object",
+  properties: {
+    name: { type: "string", description: "The name." },
+    mode: { enum: ["fast", "safe"] },
+    tool: { type: "object", properties: { level: { type: "integer" }, on: { type: "boolean" } } },
+    deps: {
+      type: "object",
+      additionalProperties: {
+        anyOf: [
+          { type: "string" },
+          { type: "object", properties: { version: { type: "string" }, optional: { type: "boolean" } } },
+        ],
+      },
+    },
+    bin: { type: "array", items: { type: "object", properties: { path: { type: "string" } } } },
+  },
+  additionalProperties: false,
+};
+const schemas = (kind, file) => ({ [kind]: { schemas: [{ fileMatch: [file], schema: SCHEMA }] } });
+
+test("every capability has a handler", () => {
+  const methods = {
+    completionProvider: "completion", hoverProvider: "hover",
+    documentSymbolProvider: "documentSymbol", documentHighlightProvider: "documentHighlight",
+    documentLinkProvider: "documentLink", definitionProvider: "definition",
+    referencesProvider: "references", renameProvider: "rename", codeActionProvider: "codeAction",
+    documentFormattingProvider: "formatting", documentRangeFormattingProvider: "rangeFormatting",
+    foldingRangeProvider: "foldingRange", selectionRangeProvider: "selectionRange",
+  };
+  for (const server of [json, css, html, toml]) {
+    const { capabilities, requests } = server.create({});
+    for (const key of Object.keys(capabilities)) {
+      assert.ok(requests[`textDocument/${methods[key]}`], key);
+    }
+    assert.equal(Object.keys(requests).filter((r) => !r.endsWith("prepareRename")).length,
+      Object.keys(capabilities).length);
+  }
+});
+
+test("unknown requests and closed documents", async () => {
+  const s = await open(json, "file:///a.json", "json", "{}");
+  await assert.rejects(s.request("textDocument/moniker", {}), /not supported/);
+  s.notify("textDocument/didClose", { textDocument: { uri: s.uri } });
+  assert.equal(await s.ask("hover"), null);
+});
+
+test("JSON: errors, schema, completion, hover, format", async () => {
+  const s = await open(json, "file:///x.json", "json", '{"mode": "slow", "n|ame": "a",}', schemas("json", "x.json"));
+  const found = (await s.diagnostics).map((d) => d.message).join("\n");
+  assert.match(found, /Trailing comma/);
+  assert.match(found, /Value is not accepted/);
+  assert.equal((await s.ask("hover")).contents.value, "The name.");
+  const c = await open(json, "file:///x.json", "json", '{"|"}', schemas("json", "x.json"));
+  assert.deepEqual(labels(await c.ask("completion")).sort(), ["bin", "deps", "mode", "name", "tool"]);
+  const f = await open(json, "file:///y.json", "json", '{"a":1}');
+  const edits = await f.ask("formatting", { options: { tabSize: 2, insertSpaces: true } });
+  assert.equal(apply(f.text, edits), '{\n  "a": 1\n}');
+});
+
+test("JSON with comments and JSON5", async () => {
+  const c = await open(json, "file:///tsconfig.json", "jsonc", '{ // note\n "a": 1 }');
+  assert.deepEqual(await c.diagnostics, []);
+  const five = await open(json, "file:///a.json5", "json5", "{a: 'b'}");
+  assert.deepEqual(await five.diagnostics, []);
+});
+
+test("CSS: a misspelt property and its fix, rename, completion", async () => {
+  const s = await open(css, "file:///a.css", "css", "a { colr|: red; }");
+  const [problem] = await s.diagnostics;
+  assert.match(problem.message, /Unknown property/);
+  const actions = await s.ask("codeAction", { range: problem.range, context: { diagnostics: [] } });
+  assert.match(actions[0].title, /color/);
+  assert.ok(actions[0].edit);
+  const v = await open(css, "file:///a.css", "css", ":root { --a|: 1px } b { width: var(--a) }");
+  const edit = await v.ask("rename", { newName: "--b" });
+  assert.equal(Object.values(edit.changes)[0].length, 2);
+  const c = await open(css, "file:///a.css", "css", "a { display: | }");
+  assert.ok(labels(await c.ask("completion")).includes("flex"));
+});
+
+test("SCSS and Less have their own syntax", async () => {
+  for (const [id, text] of [["scss", "$a: 1px;\nb { c & { width: $a } }"], ["less", "@a: 1px;\nb { width: @a }"]]) {
+    const s = await open(css, `file:///a.${id}`, id, text);
+    assert.deepEqual((await s.diagnostics).filter((d) => d.severity === 1), []);
+  }
+});
+
+test("HTML: tags, closing tags, and the CSS in <style>", async () => {
+  const s = await open(html, "file:///a.html", "html", "<bo|\n");
+  assert.ok(labels(await s.ask("completion")).includes("body"));
+  const e = await open(html, "file:///a.html", "html", "<style>\n a { colour: red }\n b { dis| }\n</style>\n<p>é</p>");
+  const problem = (await e.diagnostics).find((d) => /colour/.test(d.message));
+  assert.equal(problem.range.start.line, 1);
+  assert.ok(labels(await e.ask("completion")).includes("display"));
+  const less = await open(html, "file:///a.html", "html", '<style lang="less">@a: 1;</style>');
+  assert.deepEqual(await less.diagnostics, []);
+  const r = await open(html, "file:///a.html", "html", "<di|v><b></b></div>");
+  const edit = await r.ask("rename", { newName: "section" });
+  assert.equal(apply(r.text, Object.values(edit.changes)[0]), "<section><b></b></section>");
+});
+
+test("links lead to the web only", async () => {
+  const s = await open(css, "file:///a.css", "css", '@import "b.css";\n@import "https://example.com/c.css";');
+  const targets = (await s.ask("documentLink")).map((l) => l.target).filter(Boolean);
+  assert.deepEqual(targets, ["https://example.com/c.css"]);
+  const h = await open(html, "file:///a.html", "html", '<a href="x.html"></a><a href="https://example.com/">');
+  const found = (await h.ask("documentLink")).map((l) => l.target).filter(Boolean);
+  assert.deepEqual(found, ["https://example.com/"]);
+});
+
+test("a schema that names another by a relative path", async (t) => {
+  const files = {
+    "https://example.com/s/main.json": { properties: { tool: { $ref: "tool.json" } } },
+    "https://example.com/s/tool.json": { type: "string" },
+  };
+  t.mock.method(globalThis, "fetch", async (url) => new Response(JSON.stringify(files[url])));
+  const settings = (file) => [{ fileMatch: [file], url: "https://example.com/s/main.json" }];
+  const j = await open(json, "file:///a.json", "json", '{"tool": 5}', { json: { schemas: settings("a.json") } });
+  assert.match((await j.diagnostics)[0].message, /string/);
+  const o = await open(toml, "file:///a.toml", "toml", "tool = 5", { toml: { schemas: settings("a.toml") } });
+  assert.match((await o.diagnostics)[0].message, /string/);
+});
+
+test("YAML: starts as a web worker, finds an error", async () => {
+  // the bundle itself, in a thread that looks like a browser's worker
+  const script = new URL("yaml.js", import.meta.url);
+  const worker = new Worker(
+    `const { parentPort } = require("node:worker_threads");
+     globalThis.self = globalThis;
+     globalThis.postMessage = (m) => parentPort.postMessage(m);
+     const listeners = [];
+     globalThis.addEventListener = (_, listener) => listeners.push(listener);
+     parentPort.on("message", (data) => {
+       globalThis.onmessage?.({ data });
+       for (const listener of listeners) listener({ data });
+     });
+     const code = require("node:fs").readFileSync(new URL(${JSON.stringify(script.href)}), "utf8");
+     delete globalThis.process;
+     (0, eval)(code);`,
+    { eval: true },
+  );
+  const send = (m) => worker.postMessage({ jsonrpc: "2.0", ...m });
+  const textDocument = { uri: "file:///a.yaml", languageId: "yaml", version: 1, text: "a: [1, 2\nb: 3\n" };
+  try {
+    const found = await new Promise((resolve, reject) => {
+      worker.on("error", reject);
+      worker.on("message", (m) => {
+        if (m.error) reject(new Error(m.error.message));
+        else if (m.method === "workspace/configuration") send({ id: m.id, result: m.params.items.map(() => null) });
+        else if (m.method && m.id !== undefined) send({ id: m.id, result: null });
+        else if (m.method === "textDocument/publishDiagnostics") resolve(m.params.diagnostics);
+        else if (m.id === 1) {
+          assert.ok(m.result.capabilities.completionProvider);
+          send({ method: "initialized", params: {} });
+          send({ method: "textDocument/didOpen", params: { textDocument } });
+        }
+      });
+      send({ id: 1, method: "initialize", params: { processId: null, rootUri: null, capabilities: {} } });
+    });
+    assert.equal(found.length, 1);
+    assert.equal(found[0].severity, 1);
+  } finally {
+    await worker.terminate();
+  }
+});
+
+test("TOML: one syntax error, where it is", async () => {
+  const s = await open(toml, "file:///a.toml", "toml", "a = 1\nb = \n");
+  const [d] = await s.diagnostics;
+  assert.equal(d.severity, 1);
+  assert.equal(d.range.start.line, 1);
+  const twice = await open(toml, "file:///a.toml", "toml", "a = 1\na = 2\n");
+  assert.equal((await twice.diagnostics).length, 1);
+});
+
+test("TOML: checked against a schema", async () => {
+  const text = 'mode = "slow"\nother = 1\n[tool]\nlevel = "x"\n[[bin]]\npath = 1\n[deps]\na = "1"\nb = { version = 2 }\n';
+  const s = await open(toml, "file:///x.toml", "toml", text, schemas("toml", "x.toml"));
+  const lines = (await s.diagnostics).map((d) => d.range.start.line).sort();
+  assert.deepEqual(lines, [0, 1, 3, 5, 8]);
+  const good = await open(toml, "file:///x.toml", "toml", 'mode = "safe"\ntool.level = 1\n', schemas("toml", "x.toml"));
+  assert.deepEqual(await good.diagnostics, []);
+});
+
+test("TOML: completion", async () => {
+  const at = async (text) => {
+    const s = await open(toml, "file:///x.toml", "toml", text, schemas("toml", "x.toml"));
+    const items = (await s.ask("completion")) ?? [];
+    return items.map((i) => i.textEdit.newText);
+  };
+  assert.deepEqual(await at('name = "a"\nm|\n[tool]\n'), ['mode = "$1"', "tool = { $1 }", "deps = { $1 }", "bin = [$1]"]);
+  assert.deepEqual(await at("[tool]\nl|"), ["level = $1", "on = $1"]);
+  assert.deepEqual(await at("[t|]"), ["tool", "deps", "bin"]);
+  assert.deepEqual(await at("mode = |"), ['"fast"', '"safe"']);
+  assert.deepEqual(await at("[tool]\non = |"), ["true", "false"]);
+  assert.deepEqual(await at('[deps]\nserde = { version = "1", o|'), ["optional = $1"]);
+  assert.deepEqual(await at("[deps.serde]\n|"), ['version = "$1"', "optional = $1"]);
+  assert.deepEqual(await at("[[bin]]\n|"), ['path = "$1"']);
+  assert.deepEqual(await at("tool.|"), ["level = $1", "on = $1"]);
+  assert.deepEqual(await at("[tool]\nl| = 1"), ["level", "on"]);
+  assert.deepEqual(await at("# m|"), []);
+  assert.deepEqual(await at('name = "m|"'), []);
+});
+
+test("TOML: hover, also over a table that lies in pieces", async () => {
+  const s = await open(toml, "file:///x.toml", "toml", '[tool]\non = true\n[deps]\na = "1"\n', schemas("toml", "x.toml"));
+  assert.equal(await s.ask("hover", { position: { line: 1, character: 1 } }), null);
+  const n = await open(toml, "file:///x.toml", "toml", 'na|me = "x"', schemas("toml", "x.toml"));
+  assert.equal((await n.ask("hover")).contents.value, "The name.");
+});
+
+test("TOML: format keeps the values and strings", async () => {
+  const text = '  a=1   \n\n\n\n\n\n[ b ]\n  c   =   [\n    1,  \n    2,\n  ] # end  \n  d = """\n  x  \n"""\n  # note\n  e = {f=1}';
+  const s = await open(toml, "file:///x.toml", "toml", text);
+  const out = apply(text, await s.ask("formatting", { options: {} }));
+  assert.equal(out, 'a = 1\n\n\n[b]\nc = [\n    1,\n    2,\n  ] # end\nd = """\n  x  \n"""\n# note\ne = {f = 1}\n');
+  const again = await open(toml, "file:///x.toml", "toml", out);
+  assert.deepEqual(await again.ask("formatting", { options: {} }), []);
+});
+
+test("TOML: outline and folding", async () => {
+  const text = "# a\n# b\n[t]\nx = 1\ny = [\n 1,\n]\n";
+  const s = await open(toml, "file:///x.toml", "toml", text);
+  const outline = await s.ask("documentSymbol");
+  assert.deepEqual(outline.map((o) => [o.name, o.children.map((c) => c.name)]), [["t", ["x", "y"]]]);
+  const folds = (await s.ask("foldingRange")).map((f) => [f.startLine, f.endLine]);
+  assert.deepEqual(folds.sort(), [[0, 1], [2, 6], [4, 6]]);
+});
+
+test("TOML tree: dotted keys, arrays of tables and dates", () => {
+  const { root } = parse('a.b = 1\n[[c]]\nd = 1979-05-27\n[[c]]\n[c.e]\nf = [{ g = "h" }]\n');
+  const plain = (n) =>
+    n.type === "object" ? Object.fromEntries(n.properties.map((p) => [p.keyNode.value, plain(p.valueNode)]))
+    : n.type === "array" ? n.items.map(plain) : n.value;
+  assert.deepEqual(plain(root), {
+    a: { b: 1 }, c: [{ d: "1979-05-27" }, { e: { f: [{ g: "h" }] } }],
+  });
+  const parents = (n) => (n.children ?? []).forEach((c) => (assert.equal(c.parent, n), parents(c)));
+  parents(root);
+});
+
+test("TOML context", () => {
+  assert.deepEqual(splitKey('a . "b.c".\'d\''), ["a", "b.c", "d"]);
+  const at = (marked) => {
+    const c = contextAt(marked.replace("|", ""), marked.indexOf("|"));
+    return [c.mode, c.path?.join("/")];
+  };
+  assert.deepEqual(at("[a.b]\nc = [\n  1, |"), ["value", "a/b/c/[]"]);
+  assert.deepEqual(at("[a]\nc = [\n  { d = 1 }, { |"), ["key", "a/c/[]"]);
+  assert.deepEqual(at('x = """\n[no]\n"""\ny = |'), ["value", "y"]);
+  assert.deepEqual(at("[a.|"), ["header", "a"]);
+});

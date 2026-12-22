@@ -823,6 +823,26 @@ fn start(app: &mut App, ctx: &egui::Context) {
     });
 }
 
+/// Starts a session that is worked out already (the Test Explorer's), with
+/// the breakpoints and watches there are, and shows the Debugger.
+pub fn start_session(app: &mut App, ctx: &egui::Context, name: String, mut start: SessionStart) {
+    start.breakpoints = app
+        .debugger
+        .breakpoints
+        .iter()
+        .map(|(p, ls)| (p.clone(), dap_breakpoints(ls)))
+        .filter(|(_, ls)| !ls.is_empty())
+        .collect();
+    start.watches = app.debugger.watches.clone();
+    let wake = ctx.clone();
+    let session = Session::start(start, move || wake.request_repaint());
+    let state = &mut app.debugger.state;
+    state.runs.retain(|r| !r.ended);
+    state.runs.push(Run::new(name, session));
+    state.active = state.runs.len() - 1;
+    state.window_open = true;
+}
+
 /// What to launch once build task `task` ran, as a debug locator finds
 /// it: `locator` when the scenario names one, else the first locator
 /// that knows the task.
