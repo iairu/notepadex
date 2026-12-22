@@ -1,0 +1,99 @@
+[keyword]
+Break [level] | Leaves a loop.
+Case value | A branch of Select.
+CompilerElse | The other branch of CompilerIf.
+CompilerEndIf | Ends CompilerIf.
+CompilerIf condition | Compiles what follows when a condition is true.
+Continue | Goes on with the next round of the loop.
+DataSection | Starts data, up to EndDataSection.
+Data values | Values in a DataSection.
+Declare name() | Announces a procedure that comes later.
+DeclareModule Name | The public part of a module, up to EndDeclareModule.
+Default | The branch of Select for everything else.
+Define variable.type | Declares variables.
+Dim name.type(size) | Makes an array.
+Else | The branch of If for everything else.
+ElseIf condition | Another condition of If.
+EnableExplicit | Every variable has to be declared.
+End [code] | Ends the program.
+EndIf | Ends If.
+EndProcedure | Ends a procedure.
+EndSelect | Ends Select.
+EndStructure | Ends a structure.
+EndWith | Ends With.
+Enumeration [name] | Constants that count up, up to EndEnumeration.
+For variable = start To end [Step constant] | Repeats up to Next.
+ForEach list() | Repeats for each element, up to Next.
+ForEver | Ends Repeat: the loop runs until Break.
+Global variable.type | Declares variables of the whole program.
+Gosub label | Calls a subroutine; Return comes back.
+Goto label | Goes on at a label.
+If condition | Runs code when a condition is true, up to EndIf.
+Import "file" | Functions of a library, up to EndImport.
+IncludeFile "file" | Includes a file.
+Interface name | Defines an interface, up to EndInterface.
+Macro name | Defines a macro, up to EndMacro.
+Module Name | The private part of a module, up to EndModule.
+NewList name.type() | Makes a list.
+NewMap name.type() | Makes a map.
+Next | Ends For or ForEach.
+Procedure name(parameters) | Defines a procedure, up to EndProcedure.
+ProcedureReturn value | Leaves the procedure, with a value.
+Protected variable.type | Declares variables of the procedure.
+Read variable | Reads the next value of a DataSection.
+ReDim name(size) | Changes the size of an array.
+Repeat | Repeats up to Until or ForEver.
+Restore label | Read goes on at a label.
+Return | Comes back from Gosub.
+Select expression | Compares a value with several cases, up to EndSelect.
+Shared variable | Uses a variable of the main program in a procedure.
+Static variable.type | Declares a variable that keeps its value between calls.
+Structure name | Defines a record, up to EndStructure.
+Until condition | Ends Repeat: the loop runs until this is true.
+UseModule Name | Names of the module can be used alone.
+Wend | Ends While.
+While condition | Repeats while a condition is true, up to Wend.
+With expression | \field is a field of the expression, up to EndWith.
+XIncludeFile "file" | Includes a file, but only once.
+[function]
+Asc(String$) | The code of the first character.
+Chr(CharacterCode) | The character of a code.
+CloseConsole() | Closes the console.
+CloseFile(#File) | Closes a file.
+CountGadgetItems(#Gadget) | The number of entries of a gadget.
+CreateFile(#File, Filename$ [, Flags]) | Makes a file.
+Debug expression | Shows a value in the debug window.
+Delay(Time) | Waits for so many milliseconds.
+ElapsedMilliseconds() | The milliseconds since the system started.
+Eof(#File) | True at the end of a file.
+EventGadget() | The gadget of the last event.
+FindString(String$, StringToFind$ [, StartPosition [, Mode]]) | The position of a text in another, or 0.
+GetGadgetText(#Gadget) | The text of a gadget.
+Input() | Reads a line from the console.
+LCase(String$) | In lower case.
+Left(String$, Length) | The first characters.
+Len(String$) | The number of characters.
+Mid(String$, StartPosition [, Length]) | A part of a text.
+OpenConsole([Title$]) | Opens a console.
+OpenFile(#File, Filename$ [, Flags]) | Opens a file to read and write.
+OpenWindow(#Window, x, y, Width, Height, Title$ [, Flags [, ParentID]]) | Opens a window.
+Print(Text$) | Writes text to the console.
+PrintN(Text$) | Writes a line to the console.
+Random(Maximum [, Minimum]) | A random number.
+ReadFile(#File, Filename$ [, Flags]) | Opens a file to read.
+ReadString(#File [, Flags [, Length]]) | Reads a line of a file.
+ReplaceString(String$, StringToFind$, ReplacementString$ [, Mode [, StartPosition [, NbOccurrences]]]) | Replaces text.
+Right(String$, Length) | The last characters.
+SetGadgetText(#Gadget, Text$) | Changes the text of a gadget.
+Str(Value) | Text from a whole number.
+StrF(Value.f [, NbDecimal]) | Text from a float.
+StringField(String$, Index, Delimiter$) | A part of a text between delimiters.
+Trim(String$ [, Character$]) | Without spaces at both ends.
+UCase(String$) | In upper case.
+Val(String$) | A whole number from text.
+WaitWindowEvent([Timeout]) | Waits for an event of a window.
+WriteStringN(#File, Text$ [, Format]) | Writes a line to a file.
+[snippet]
+Procedure | Procedure ${1:Name}()\n  $0\nEndProcedure
+If | If ${1:condition}\n  $0\nEndIf
+For | For i = ${1:1} To 10\n  $0\nNext

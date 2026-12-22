@@ -1,0 +1,121 @@
+[operator]
+abs | num -> num: the absolute value.
+add | a b -> a+b: adds.
+aload | array -> elements array: puts the elements of an array on the stack.
+and | a b -> a and b: for booleans or bit by bit.
+arc | x y r angle1 angle2 -> : adds an arc, against the clock.
+arcn | x y r angle1 angle2 -> : adds an arc, with the clock.
+array | n -> array: makes an array.
+astore | elements array -> array: puts elements from the stack into an array.
+atan | num den -> angle: the arctangent in degrees.
+begin | dict -> : makes a dictionary the current one, up to end.
+bind | proc -> proc: replaces names of operators by the operators.
+bitshift | int shift -> int: shifts left, or right when shift is negative.
+ceiling | num -> num: rounds up.
+charpath | string bool -> : adds the outline of a text to the path.
+clear | ... -> : empties the stack.
+clip | Limits drawing to the inside of the path.
+closepath | Closes the path with a line to its start.
+concat | matrix -> : changes the coordinates by a matrix.
+copy | a1..an n -> a1..an a1..an: copies the top n elements, or an array into another.
+cos | angle -> num: the cosine of degrees.
+currentdict | -> dict: the current dictionary.
+currentfile | -> file: the file that is running.
+currentpoint | -> x y: the current point.
+curveto | x1 y1 x2 y2 x3 y3 -> : adds a Bézier curve.
+cvi | num or string -> int: converts to a whole number.
+cvr | num or string -> real: converts to a floating-point number.
+cvs | any string -> string: converts to text.
+cvx | any -> any: makes it executable.
+def | /name value -> : defines a name in the current dictionary.
+definefont | key font -> font: gives a font a name.
+dict | n -> dict: makes a dictionary.
+div | a b -> a/b: divides, with decimals.
+dup | a -> a a: copies the top element.
+end | Ends begin.
+eoclip | Limits drawing to the inside of the path, by the even-odd rule.
+eofill | Fills the path, by the even-odd rule.
+eq | a b -> bool: equal.
+erasepage | Clears the page.
+exch | a b -> b a: exchanges the top two elements.
+exec | any -> : runs a procedure.
+exit | Leaves a loop.
+exp | base exponent -> num: a power.
+fill | Fills the path.
+findfont | /name -> font: finds a font.
+floor | num -> num: rounds down.
+for | initial increment limit proc -> : counts and runs a procedure each time.
+forall | array proc -> : runs a procedure for each element.
+ge | a b -> bool: greater than or equal.
+get | array index -> any: an element of an array, string or dictionary.
+getinterval | array index count -> array: a part of an array or string.
+grestore | Brings back the graphics state of gsave.
+gsave | Keeps the graphics state for grestore.
+gt | a b -> bool: greater than.
+idiv | a b -> int: divides whole numbers.
+if | bool proc -> : runs a procedure when a condition is true.
+ifelse | bool proc1 proc2 -> : runs one of two procedures.
+image | Draws a picture in grey, or from a dictionary.
+index | an..a0 n -> an..a0 an: copies an element from below.
+known | dict key -> bool: whether a dictionary has a key.
+le | a b -> bool: less than or equal.
+length | array -> int: the number of elements.
+lineto | x y -> : adds a line.
+ln | num -> num: the natural logarithm.
+load | /name -> value: the value of a name.
+loop | proc -> : repeats until exit.
+lt | a b -> bool: less than.
+makefont | font matrix -> font: changes a font by a matrix.
+mod | a b -> int: the remainder of a division.
+moveto | x y -> : starts a new part of the path.
+mul | a b -> a*b: multiplies.
+ne | a b -> bool: not equal.
+neg | num -> num: turns the sign around.
+newpath | Empties the path.
+not | bool -> bool: turns a condition or all bits around.
+or | a b -> a or b: for booleans or bit by bit.
+pop | a -> : removes the top element.
+print | string -> : writes a text to the output.
+pstack | Shows the stack.
+put | array index value -> : sets an element.
+putinterval | array1 index array2 -> : copies into a part of an array.
+quit | Ends the interpreter.
+rand | -> int: a random number.
+rcurveto | dx1 dy1 dx2 dy2 dx3 dy3 -> : adds a Bézier curve, from the current point.
+repeat | n proc -> : runs a procedure n times.
+restore | save -> : brings back the state of save.
+rlineto | dx dy -> : adds a line, from the current point.
+rmoveto | dx dy -> : moves the current point.
+roll | elements n j -> elements: turns the top n elements by j places.
+rotate | angle -> : turns the coordinates.
+round | num -> num: rounds.
+run | string -> : runs a file.
+save | -> save: keeps the state of the memory for restore.
+scale | sx sy -> : makes the coordinates larger or smaller.
+scalefont | font size -> font: a font in a size.
+selectfont | /name size -> : finds a font and uses it in a size.
+setcmykcolor | c m y k -> : sets the colour, each from 0 to 1.
+setdash | array offset -> : sets the pattern of lines; [] 0 for whole lines.
+setfont | font -> : sets the font.
+setgray | num -> : sets a grey, 0 black to 1 white.
+setlinecap | int -> : the ends of lines: 0 flat, 1 round, 2 square.
+setlinejoin | int -> : the corners of lines: 0 pointed, 1 round, 2 cut.
+setlinewidth | num -> : the width of lines.
+setpagedevice | dict -> : settings of the device, such as /PageSize.
+setrgbcolor | r g b -> : sets the colour, each from 0 to 1.
+show | string -> : writes a text on the page.
+showpage | Prints the page and starts the next one.
+sin | angle -> num: the sine of degrees.
+sqrt | num -> num: the square root.
+stack | Shows the stack without taking it apart.
+stop | Ends a procedure run with stopped.
+stopped | any -> bool: runs a procedure and says whether it was stopped.
+string | n -> string: makes a text of n characters.
+stringwidth | string -> wx wy: the width of a text in the font.
+stroke | Draws a line along the path.
+strokepath | Replaces the path by the outline of its line.
+sub | a b -> a-b: subtracts.
+translate | tx ty -> : moves the origin.
+truncate | num -> num: without decimals.
+where | /name -> dict true or false: the dictionary that defines a name.
+xor | a b -> a xor b: for booleans or bit by bit.

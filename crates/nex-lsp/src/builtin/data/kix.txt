@@ -1,0 +1,137 @@
+[command]
+? | Goes to the next line of the console.
+BREAK ON|OFF | Whether Ctrl+Break and closing the window end the script.
+CALL "script" | Runs another script and comes back.
+CD "directory" | Changes the current folder.
+CLS | Clears the screen.
+COLOR text/background | Sets the console colours.
+COPY "source" "destination" [/h] [/r] [/s] | Copies files; /s with subfolders.
+DEL "file" [/c] [/f] [/h] [/p] [/s] | Deletes files.
+DIM $variable | Declares variables of the script or function.
+DISPLAY "file" | Shows a file on the console.
+EXIT [code] | Ends the script.
+FLUSHKB | Forgets the keys that were pressed.
+GET $variable | Waits for a key.
+GETS $variable | Reads a line from the keyboard.
+GLOBAL $variable | Declares variables for all scripts.
+GO drive | Changes the current drive.
+GOSUB label | Calls a subroutine; RETURN comes back.
+GOTO label | Goes on at a label.
+INCLUDE "file" | Includes a script.
+MD "directory" | Makes a folder.
+MOVE "source" "destination" | Moves files.
+PLAY "file.wav" | Plays a sound.
+QUIT [code] | Ends the script and KiXtart.
+RD "directory" [/s] | Removes a folder.
+REDIM [PRESERVE] $array[size] | Changes the size of an array.
+RETURN | Comes back from GOSUB, CALL or a function.
+RUN "command" | Starts a program and goes on.
+SET "variable=value" | Sets an environment variable of the user.
+SETM "variable=value" | Sets an environment variable of the computer.
+SHELL "command" | Starts a program and waits; @ERROR is its exit code.
+SLEEP seconds | Waits.
+SMALL | Writes small letters again.
+BIG | Writes big letters.
+AT (row, column) | Moves the cursor of the console.
+BOX (top, left, bottom, right, style) | Draws a box on the console.
+USE drive: "\\server\share" [/user:name] [/password:...] [/persistent] | Connects a network drive; USE x: /delete removes it.
+[keyword]
+IF expression | Runs code when a condition is true, up to ENDIF.
+ELSE | The other branch of IF.
+ENDIF | Ends IF.
+SELECT | Runs the first CASE whose condition is true, up to ENDSELECT.
+CASE expression | A branch of SELECT; CASE 1 is for the rest.
+ENDSELECT | Ends SELECT.
+DO | Repeats up to UNTIL.
+UNTIL expression | Ends DO.
+WHILE expression | Repeats up to LOOP.
+LOOP | Ends WHILE.
+FOR $i = 1 TO 10 [STEP step] | Repeats up to NEXT.
+FOR EACH $item IN $array | Repeats for each element, up to NEXT.
+NEXT | Ends FOR.
+FUNCTION name($param, optional $param) | Defines a function, up to ENDFUNCTION; the result is assigned to its name.
+ENDFUNCTION | Ends a function.
+OPTIONAL | The parameter can be left out.
+AND | True when both sides are.
+OR | True when one of the sides is.
+NOT | Turns a condition around.
+[function]
+AddKey("subkey") | Makes a registry key.
+AddPrinterConnection("printer name") | Connects a network printer.
+Asc("char") | The code of a character.
+Chr(code) | The character of a code.
+Close(file) | Closes a file.
+CreateObject("class") | Makes a COM object.
+DelKey("subkey") | Deletes a registry key without subkeys.
+DelTree("subkey") | Deletes a registry key with its subkeys.
+DelValue("subkey", "entry") | Deletes a registry value.
+Dir("path", index) | The files of a folder, one with each call.
+EnumGroup(index) | The groups of the user, by number.
+EnumKey("subkey", index) | The subkeys of a key, by number.
+EnumValue("subkey", index) | The values of a key, by number.
+Execute("script") | Runs a text as a script.
+Exist("file") | 1 when a file or folder exists.
+ExistKey("subkey") | 1 when a registry key exists; older versions gave 0.
+ExpandEnvironmentVars("string") | Replaces %variables% in a text.
+FreeFileHandle() | The next free file number for Open.
+GetDiskSpace("drive") | The free space in kilobytes.
+GetFileAttr("file") | The attributes of a file.
+GetFileSize("file") | The size in bytes.
+GetFileTime("file") | The time a file was changed.
+GetFileVersion("file" [, "field"]) | The version of a program file.
+GetObject("name") | A COM object by name, such as "LDAP://..."
+InGroup("group" [, mode]) | True when the user is in a group.
+InStr("string1", "string2") | The position of a text in another, or 0.
+Join(array, "delimiter") | One text of the texts in an array.
+LCase("string") | In lower case.
+Left("string", length) | The first characters.
+Len("string") | The number of characters.
+LTrim("string") | Without spaces at the start.
+MessageBox("message", "title", style [, timeout]) | Shows a message; the result is the button.
+Open(file, "name" [, mode]) | Opens a file: mode 2 read, 1 makes the file, 4 write.
+ReadLine(file) | Reads a line of a file.
+ReadProfileString("file", "section", "key") | A value of an ini file.
+ReadValue("subkey", "entry") | A registry value.
+RedirectOutput("file" [, overwrite]) | Writes the output to a file.
+Replace("string", "find", "replace") | Replaces text.
+Right("string", length) | The last characters.
+RTrim("string") | Without spaces at the end.
+SendKeys("keys") | Types keys.
+SetConsole("mode") | Shows or hides the console: show, hide, minimize...
+SetDefaultPrinter("printer name") | Changes the default printer.
+SetOption("option", "on") | Settings of KiXtart, such as Explicit or WrapAtEOL.
+Split("string", "delimiter") | An array of the parts of a text.
+SubStr("string", start, length) | A part of a text.
+Trim("string") | Without spaces at both ends.
+UBound(array) | The highest index.
+UCase("string") | In upper case.
+Val("string") | A number from text.
+WriteLine(file, "line") | Writes to a file; add @CRLF.
+WriteProfileString("file", "section", "key", "string") | Writes a value to an ini file.
+WriteValue("subkey", "entry", "expression", "data type") | Writes a registry value: "REG_SZ", "REG_DWORD"...
+[macro]
+@COMMENT | The comment of the user's account.
+@CRLF | The end of a line in Windows.
+@CURDIR | The current folder.
+@DATE | The date as yyyy/mm/dd.
+@DAY | The day of the week.
+@DOMAIN | The domain the computer belongs to.
+@ERROR | The result of the last command; 0 is success.
+@FULLNAME | The full name of the user.
+@HOMEDRIVE | The drive of the user's home folder.
+@INWIN | 1 on Windows NT and later.
+@IPADDRESS0 | The first network address.
+@KIX | The version of KiXtart.
+@LDOMAIN | The domain the user signed in to.
+@LSERVER | The server that signed the user in.
+@MDAYNO | The day of the month.
+@MONTHNO | The month as a number.
+@PRIV | ADMIN or USER.
+@PRODUCTTYPE | The kind of Windows.
+@SCRIPTDIR | The folder of the script.
+@SCRIPTNAME | The name of the script.
+@SERROR | The text of the last error.
+@TIME | The time as hh:mm:ss.
+@USERID | The name of the user.
+@WKSTA | The name of the computer.
+@YEAR | The year.
