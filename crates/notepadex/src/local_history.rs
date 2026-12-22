@@ -228,6 +228,14 @@ pub fn saved(app: &mut App, index: usize) {
     }
 }
 
+/// A file that is not open is about to be changed on disk: keep what it
+/// is now.
+pub fn keep_before_change(path: &Path) {
+    if let Ok(bytes) = std::fs::read(path) {
+        let _ = record(&root(), path, &bytes, now_ms(), "restore");
+    }
+}
+
 fn read_version(path: &Path) -> Option<String> {
     let bytes = std::fs::read(path).ok()?;
     Some(nex_core::Document::from_bytes(&bytes).text())

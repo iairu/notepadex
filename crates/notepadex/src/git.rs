@@ -1,6 +1,7 @@
 //! Beyond Notepad++: git, as Zed and VS Code have it. The lines changed
 //! since the last commit are marked in the margin, the branch is shown in
-//! the status bar, and View > Git Panel stages, commits, pulls and pushes.
+//! the status bar, and View > Git Panel stages, commits, pulls and pushes,
+//! rebases, resets and tags, and undoes the last of these.
 //!
 //! The `git` program does the work, on threads of their own, so the editor
 //! never waits for it. The web app has no git.
@@ -9,10 +10,15 @@
 pub mod blame;
 pub mod branches;
 pub mod conflicts;
+pub mod dialogs;
 pub mod graph;
 pub mod hunks;
+pub mod ops;
 pub mod permalink;
+pub mod rebase;
+pub mod refs;
 pub mod stash;
+pub mod undo;
 
 use crate::app::App;
 use std::collections::{BTreeMap, HashMap, HashSet};
@@ -46,14 +52,24 @@ pub const CMD_GIT_HISTORY: i32 = 900_323;
 pub const CMD_GIT_STASHES: i32 = 900_324;
 pub const CMD_GIT_STASH: i32 = 900_325;
 pub const CMD_GIT_STASH_POP: i32 = 900_326;
+pub const CMD_GIT_REBASE: i32 = 900_340;
+pub const CMD_GIT_UNDO: i32 = 900_341;
+pub const CMD_GIT_RESET: i32 = 900_342;
+pub const CMD_GIT_TAGS: i32 = 900_343;
+pub const CMD_GIT_NEW_TAG: i32 = 900_344;
+pub const CMD_GIT_WORKTREES: i32 = 900_345;
+pub const CMD_GIT_NEW_WORKTREE: i32 = 900_346;
+pub const CMD_GIT_FORCE_PUSH: i32 = 900_347;
 pub const CMD_GIT_FIRST: i32 = CMD_GIT_PANEL;
-pub const CMD_GIT_LAST: i32 = CMD_GIT_STASH_POP;
+pub const CMD_GIT_LAST: i32 = CMD_GIT_FORCE_PUSH;
 
 /// View > Git: its entries (a separator is "-").
 pub const MENU: &[(&str, i32)] = &[
     ("Git Panel", CMD_GIT_PANEL),
     ("Commit Graph", CMD_GIT_HISTORY),
     ("Stashes", CMD_GIT_STASHES),
+    ("Tags", CMD_GIT_TAGS),
+    ("Worktrees", CMD_GIT_WORKTREES),
     ("Switch Branch...", CMD_GIT_SWITCH_BRANCH),
     ("Inline Blame", CMD_GIT_INLINE_BLAME),
     ("-", 0),
@@ -79,8 +95,16 @@ pub const MENU: &[(&str, i32)] = &[
     ("Unstage Current File", CMD_GIT_UNSTAGE_FILE),
     ("Stash Changes", CMD_GIT_STASH),
     ("Pop Latest Stash", CMD_GIT_STASH_POP),
+    ("-", 0),
+    ("Interactive Rebase...", CMD_GIT_REBASE),
+    ("Reset to Previous Commit...", CMD_GIT_RESET),
+    ("New Tag...", CMD_GIT_NEW_TAG),
+    ("New Worktree...", CMD_GIT_NEW_WORKTREE),
+    ("Undo Last Git Action...", CMD_GIT_UNDO),
+    ("-", 0),
     ("Pull", CMD_GIT_PULL),
     ("Push", CMD_GIT_PUSH),
+    ("Force Push...", CMD_GIT_FORCE_PUSH),
     ("Refresh", CMD_GIT_REFRESH),
 ];
 
@@ -320,7 +344,15 @@ enum Reply {
         title: String,
         result: Result<String, String>,
         show: Show,
+        /// How it is undone.
+        note: Box<undo::Note>,
+        /// A folder to open (a new worktree).
+        open: Option<PathBuf>,
     },
+    Tags(PathBuf, Vec<refs::Tag>),
+    Worktrees(PathBuf, Vec<refs::Worktree>),
+    /// What a dialog shows is known.
+    Dialog(PathBuf, Box<Result<ops::Dialog, String>>),
 }
 
 /// A file's text in the last commit.
@@ -349,6 +381,8 @@ pub enum PanelView {
     Changes,
     History,
     Stashes,
+    Tags,
+    Worktrees,
 }
 
 /// The commits of the History and how their graph is drawn.
@@ -374,6 +408,17 @@ pub struct Git {
     pub log_current_only: bool,
     /// The commit picked in the History.
     pub picked: Option<String>,
+    /// The other commits picked in the History with Ctrl or Shift.
+    pub chosen: Vec<String>,
+    /// The tags and the worktrees of each repository.
+    tags: HashMap<PathBuf, Vec<refs::Tag>>,
+    worktrees: HashMap<PathBuf, Vec<refs::Worktree>>,
+    /// What can be undone in each repository.
+    pub journals: HashMap<PathBuf, undo::Journal>,
+    /// The dialog open (rebase, reset, a new tag...) and its repository.
+    pub dialog: Option<(PathBuf, ops::Dialog)>,
+    /// The dialog was opened this frame.
+    dialog_new: bool,
     /// The stashes of each repository.
     stashes: HashMap<PathBuf, Vec<stash::Stash>>,
     /// The message of the next stash.
@@ -382,6 +427,8 @@ pub struct Git {
     pub stash_tracked_only: bool,
     /// The stash whose Drop was clicked once, to be clicked again.
     drop_armed: Option<String>,
+    /// The repository of the last active document that is in one.
+    last_root: Option<PathBuf>,
     /// The repository of each folder asked about.
     roots: HashMap<PathBuf, Option<PathBuf>>,
     /// The committed text of each file.
@@ -447,11 +494,19 @@ impl Git {
 }
 
 /// The repository whose status the Git Panel and the status bar show: the
-/// active document's, else the first folder of Folder as Workspace.
+/// active document's (or for one with no file, the last that had one), else
+/// the first folder of Folder as Workspace.
 pub fn current_root(app: &App) -> Option<PathBuf> {
     let tab = &app.tabs[app.active.min(app.tabs.len() - 1)];
     if let Some(r) = tab.doc.path.as_deref().and_then(|p| app.git.root_of(p)) {
         return Some(r.to_path_buf());
+    }
+    // a diff opened from the Git Panel, or a new document: the repository
+    // of the document before it
+    if tab.doc.path.is_none() {
+        if let Some(r) = &app.git.last_root {
+            return Some(r.clone());
+        }
     }
     app.panels
         .folders
@@ -527,6 +582,8 @@ fn git_input(dir: &Path, args: &[&str], input: Option<&[u8]>) -> Result<String, 
         }
     };
     command
+        // it would go before the sequence.editor of a rebase
+        .env_remove("GIT_SEQUENCE_EDITOR")
         // never wait for a password typed in a console nobody sees
         .env("GIT_TERMINAL_PROMPT", "0")
         .env("GIT_OPTIONAL_LOCKS", "0")
@@ -939,6 +996,8 @@ impl Git {
                 title: title.into(),
                 result,
                 show: Show::Notify,
+                note: Box::new(undo::Note::None),
+                open: None,
             }
         });
     }
@@ -959,14 +1018,67 @@ impl Git {
             return;
         }
         self.busy += 1;
+        let pending = self.journals.get(&root).and_then(|j| j.pending.clone());
         self.spawn(ctx, key, move || {
-            let args: Vec<&str> = args.iter().map(String::as_str).collect();
-            let result = git(&root, &args);
+            let (result, note) = undo::tracked(&root, &title, &args, None, pending, || {
+                let args: Vec<&str> = args.iter().map(String::as_str).collect();
+                git(&root, &args)
+            });
             Reply::Done {
                 root,
                 title,
                 result,
                 show,
+                note: Box::new(note),
+                open: None,
+            }
+        });
+    }
+
+    fn ask_tags(&mut self, ctx: &egui::Context, root: &Path) {
+        let root = root.to_path_buf();
+        self.spawn(ctx, format!("tags {}", root.display()), move || {
+            let list = ops::tags(&root);
+            Reply::Tags(root, list)
+        });
+    }
+
+    fn ask_worktrees(&mut self, ctx: &egui::Context, root: &Path) {
+        let root = root.to_path_buf();
+        self.spawn(ctx, format!("worktrees {}", root.display()), move || {
+            let list = ops::worktrees(&root);
+            Reply::Worktrees(root, list)
+        });
+    }
+
+    /// Opens a dialog once what it shows is known.
+    fn ask_dialog(&mut self, ctx: &egui::Context, root: &Path, what: ops::Ask) {
+        let root = root.to_path_buf();
+        self.spawn(ctx, format!("dialog {}", root.display()), move || {
+            let dialog = ops::ask(&root, &what);
+            Reply::Dialog(root, Box::new(dialog))
+        });
+    }
+
+    /// Carries out what a dialog or a menu asked for.
+    fn start(&mut self, ctx: &egui::Context, root: &Path, job: ops::Job) {
+        let root = root.to_path_buf();
+        // one at a time: they all move the same branch
+        let key = format!("cmd {} job", root.display());
+        if self.asked.contains(&key) {
+            return;
+        }
+        self.busy += 1;
+        let pending = self.journals.get(&root).and_then(|j| j.pending.clone());
+        self.spawn(ctx, key, move || {
+            let (result, note, open) = ops::carry_out(&root, &job, pending);
+            Reply::Done {
+                root,
+                title: job.title(),
+                result,
+                show: Show::Notify,
+                note: Box::new(note),
+                open,
             }
         });
     }
@@ -996,6 +1108,10 @@ pub fn frame(app: &mut App, ctx: &egui::Context) {
         dirs.extend(app.panels.folders.iter().cloned());
         for d in &dirs {
             app.git.ask_root(ctx, d);
+        }
+        let active = &app.tabs[app.active.min(app.tabs.len() - 1)];
+        if let Some(path) = &active.doc.path {
+            app.git.last_root = app.git.root_of(path).map(Path::to_path_buf);
         }
         // the active repository's status every few seconds
         if let Some(root) = current_root(app) {
@@ -1278,6 +1394,26 @@ fn take_reply(app: &mut App, ctx: &egui::Context, reply: Reply) {
             app.git.asked.remove(&format!("stashes {}", root.display()));
             app.git.stashes.insert(root, list);
         }
+        Reply::Tags(root, list) => {
+            app.git.asked.remove(&format!("tags {}", root.display()));
+            app.git.tags.insert(root, list);
+        }
+        Reply::Worktrees(root, list) => {
+            app.git
+                .asked
+                .remove(&format!("worktrees {}", root.display()));
+            app.git.worktrees.insert(root, list);
+        }
+        Reply::Dialog(root, dialog) => {
+            app.git.asked.remove(&format!("dialog {}", root.display()));
+            match *dialog {
+                Ok(d) => {
+                    app.git.dialog = Some((root, d));
+                    app.git.dialog_new = true;
+                }
+                Err(e) => app.notify(ctx, format!("Git: {}", e.trim())),
+            }
+        }
         Reply::Link(result, open) => {
             app.git.asked.retain(|k| !k.starts_with("link "));
             match result {
@@ -1310,11 +1446,26 @@ fn take_reply(app: &mut App, ctx: &egui::Context, reply: Reply) {
             title,
             result,
             show,
+            note,
+            open,
         } => {
             app.git
                 .asked
                 .retain(|k| !k.starts_with(&format!("cmd {} ", root.display())));
             app.git.busy = app.git.busy.saturating_sub(1);
+            let stopped = matches!(*note, undo::Note::Begin(_));
+            app.git
+                .journals
+                .entry(root.clone())
+                .or_default()
+                .take(*note);
+            if stopped {
+                // the files with conflicts are listed there
+                app.git.view = PanelView::Changes;
+            }
+            if let Some(dir) = open {
+                crate::file_finder::add_folder(app, dir);
+            }
             match (result, show) {
                 (Ok(out), Show::Tab(name, lang)) => {
                     if out.trim().is_empty() {
@@ -1325,7 +1476,8 @@ fn take_reply(app: &mut App, ctx: &egui::Context, reply: Reply) {
                 }
                 (Ok(out), Show::Notify) => {
                     let text = out.trim();
-                    app.notify(ctx, format!("{title}: done"));
+                    let end = if stopped { "stopped" } else { "done" };
+                    app.notify(ctx, format!("{title}: {end}"));
                     app.git.output = Some((
                         if text.is_empty() {
                             format!("{title}: done")
@@ -1336,7 +1488,14 @@ fn take_reply(app: &mut App, ctx: &egui::Context, reply: Reply) {
                     ));
                 }
                 (Err(e), _) => {
-                    app.notify(ctx, format!("{title} failed"));
+                    app.notify(
+                        ctx,
+                        if stopped {
+                            format!("{title} stopped: see the Git Panel")
+                        } else {
+                            format!("{title} failed")
+                        },
+                    );
                     app.git.output = Some((e, true));
                 }
             }
@@ -1355,6 +1514,8 @@ fn forget_bases(app: &mut App, root: &Path) {
     app.git.branches.remove(root);
     app.git.logs.remove(root);
     app.git.stashes.remove(root);
+    app.git.tags.remove(root);
+    app.git.worktrees.remove(root);
 }
 
 /// Opens `text` in a new read-only tab.
@@ -1376,14 +1537,15 @@ fn open_text(app: &mut App, name: &str, text: &str, lang: Option<&str>) {
 pub fn run(app: &mut App, ctx: &egui::Context, id: i32) {
     match id {
         CMD_GIT_PANEL => app.panels.toggle(crate::panels::Panel::Git),
-        CMD_GIT_HISTORY | CMD_GIT_STASHES => {
+        CMD_GIT_HISTORY | CMD_GIT_STASHES | CMD_GIT_TAGS | CMD_GIT_WORKTREES => {
             if !app.panels.is_open(crate::panels::Panel::Git) {
                 app.panels.toggle(crate::panels::Panel::Git);
             }
-            app.git.view = if id == CMD_GIT_HISTORY {
-                PanelView::History
-            } else {
-                PanelView::Stashes
+            app.git.view = match id {
+                CMD_GIT_HISTORY => PanelView::History,
+                CMD_GIT_TAGS => PanelView::Tags,
+                CMD_GIT_WORKTREES => PanelView::Worktrees,
+                _ => PanelView::Stashes,
             };
         }
         CMD_GIT_NEXT_CHANGE | CMD_GIT_PREV_CHANGE => {
@@ -1494,6 +1656,22 @@ fn run_repo_command(app: &mut App, ctx: &egui::Context, id: i32) {
         app.git.roots.clear();
         app.git.polled.clear();
         app.git.made.clear();
+        return;
+    }
+    let ask = match id {
+        CMD_GIT_REBASE => Some(ops::Ask::Rebase(ops::From::Local)),
+        CMD_GIT_RESET => Some(ops::Ask::Reset("HEAD~1".into())),
+        CMD_GIT_NEW_WORKTREE => Some(ops::Ask::Worktree("HEAD".into())),
+        CMD_GIT_NEW_TAG => Some(ops::Ask::Tag("HEAD".into())),
+        CMD_GIT_FORCE_PUSH => Some(ops::Ask::ForcePush),
+        _ => None,
+    };
+    if let Some(what) = ask {
+        app.git.ask_dialog(ctx, &root, what);
+        return;
+    }
+    if id == CMD_GIT_UNDO {
+        dialogs::open_undo(app, ctx, &root);
         return;
     }
     if matches!(id, CMD_GIT_STASH | CMD_GIT_STASH_POP) {
@@ -1670,6 +1848,8 @@ fn stage_at_line(
             title: title.into(),
             result,
             show: Show::Notify,
+            note: Box::new(undo::Note::None),
+            open: None,
         }
     });
 }
@@ -1733,6 +1913,8 @@ pub fn panel_ui(app: &mut App, ui: &mut egui::Ui) {
             app.git.diffs.retain(|(r, _, _), _| r != &root);
             app.git.logs.remove(&root);
             app.git.stashes.remove(&root);
+            app.git.tags.remove(&root);
+            app.git.worktrees.remove(&root);
         }
         if ui.button("Pull").clicked() {
             act.run = Some(("Pull", vec!["pull".into()]));
@@ -1743,9 +1925,10 @@ pub fn panel_ui(app: &mut App, ui: &mut egui::Ui) {
         if ui.button("Fetch").clicked() {
             act.run = Some(("Fetch", vec!["fetch".into()]));
         }
+        dialogs::undo_button(app, ui, &root, &mut act);
     });
     let files = status.as_ref().map(|s| s.files.clone()).unwrap_or_default();
-    ui.horizontal(|ui| {
+    ui.horizontal_wrapped(|ui| {
         let stashes = app.git.stashes.get(&root).map_or(0, Vec::len);
         let changes = files.len();
         for (view, label) in [
@@ -1766,6 +1949,8 @@ pub fn panel_ui(app: &mut App, ui: &mut egui::Ui) {
                     "Stashes".to_string()
                 },
             ),
+            (PanelView::Tags, "Tags".to_string()),
+            (PanelView::Worktrees, "Worktrees".to_string()),
         ] {
             if ui.selectable_label(app.git.view == view, label).clicked() {
                 app.git.view = view;
@@ -1777,10 +1962,16 @@ pub fn panel_ui(app: &mut App, ui: &mut egui::Ui) {
     if !app.git.stashes.contains_key(&root) {
         app.git.ask_stashes(&ctx, &root);
     }
+    operation_ui(ui, status.as_ref(), &mut act);
+    if app.git.view != PanelView::Changes {
+        output_ui(app, ui, true);
+    }
     match app.git.view {
+        PanelView::Tags => dialogs::tags_ui(app, ui, &root, &mut act),
+        PanelView::Worktrees => dialogs::worktrees_ui(app, ui, &root, &mut act),
         PanelView::History => history_ui(app, ui, &root, &mut act),
         PanelView::Stashes => stashes_ui(app, ui, &root, !files.is_empty(), &mut act),
-        PanelView::Changes => changes_ui(app, ui, &root, status.as_ref(), &files, &mut act),
+        PanelView::Changes => changes_ui(app, ui, &root, status.is_none(), &files, &mut act),
     }
     if app.git.picker {
         let fresh = picker_toggled || std::mem::take(&mut app.git.picker_new);
@@ -1789,65 +1980,125 @@ pub fn panel_ui(app: &mut App, ui: &mut egui::Ui) {
     panel_acts(app, &ctx, &root, &files, act);
 }
 
+/// The output of the last command, or with `errors` only what went wrong.
+fn output_ui(app: &mut App, ui: &mut egui::Ui, errors: bool) {
+    let Some((text, error)) = &app.git.output else {
+        return;
+    };
+    if errors && !*error {
+        return;
+    }
+    let colour = if *error {
+        egui::Color32::from_rgb(0xD0, 0x30, 0x30)
+    } else {
+        app.theme.text
+    };
+    // git's hints name commands that the panel has buttons for
+    let short = text
+        .lines()
+        .map(|l| l.rsplit('\r').next().unwrap_or(l))
+        .filter(|l| !l.starts_with("hint:"))
+        .take(4)
+        .collect::<Vec<_>>()
+        .join("\n");
+    ui.add(egui::Label::new(egui::RichText::new(short).small().color(colour)).wrap())
+        .on_hover_text(text.as_str());
+}
+
+/// A merge, rebase, cherry-pick or revert that stopped, for conflicts or
+/// at a commit to edit: go on, skip the commit or abort.
+fn operation_ui(ui: &mut egui::Ui, status: Option<&Status>, act: &mut PanelActs) {
+    let Some((s, op)) = status.and_then(|s| Some((s, s.operation?))) else {
+        return;
+    };
+    let conflicted = s.files.iter().filter(|f| f.conflicted()).count();
+    ui.add_space(2.0);
+    egui::Frame::group(ui.style())
+        .fill(egui::Color32::from_rgb(0xE0, 0x90, 0x10).gamma_multiply(0.15))
+        .show(ui, |ui| {
+            ui.set_width(ui.available_width());
+            let what = match op {
+                "rebase" => "Rebase",
+                "cherry-pick" => "Cherry-pick",
+                "revert" => "Revert",
+                _ => "Merge",
+            };
+            ui.label(if conflicted > 0 {
+                format!(
+                    "{what} in progress: {conflicted} file{} with conflicts",
+                    if conflicted == 1 { "" } else { "s" }
+                )
+            } else if op == "rebase" {
+                "Rebase in progress, no conflicts left. Stage any changes for this commit, then Continue.".into()
+            } else {
+                format!("{what} in progress: every conflict is resolved")
+            });
+            ui.horizontal(|ui| {
+                let cont = ui
+                    .add_enabled(conflicted == 0, egui::Button::new("Continue"))
+                    .on_hover_text(if op == "merge" {
+                        "Commit the merge"
+                    } else {
+                        "Go on with the next commit"
+                    });
+                if cont.clicked() {
+                    act.run = Some(if op == "merge" {
+                        ("Merge", vec!["commit".into(), "--no-edit".into()])
+                    } else {
+                        ("Continue", vec![op.into(), "--continue".into()])
+                    });
+                }
+                // the changes there are, resolved conflicts too, are lost
+                let lost = s.files.iter().filter(|f| f.worktree != '?').count();
+                let lost = (lost > 0).then(|| {
+                    format!(
+                        "{lost} changed file{} will be set back, with the conflicts you resolved.",
+                        if lost == 1 { "" } else { "s" }
+                    )
+                });
+                if op != "merge"
+                    && ui
+                        .button("Skip...")
+                        .on_hover_text("Leave this commit out and go on with the next one")
+                        .clicked()
+                {
+                    act.dialog = Some(ops::Dialog::Confirm(ops::Confirm {
+                        title: "Skip Commit".into(),
+                        text: format!("Leave this commit out of the {op} and go on with the next one?"),
+                        warning: lost.clone(),
+                        button: "Skip Commit",
+                        job: ops::Job::Run("Skip", vec![op.into(), "--skip".into()]),
+                    }));
+                }
+                if ui
+                    .button("Abort...")
+                    .on_hover_text(format!("Stop the {op} and go back to where it started"))
+                    .clicked()
+                {
+                    act.dialog = Some(ops::Dialog::Confirm(ops::Confirm {
+                        title: format!("Abort {what}"),
+                        text: format!("Stop the {op} and go back to where it started?"),
+                        warning: lost,
+                        button: "Abort",
+                        job: ops::Job::Run("Abort", vec![op.into(), "--abort".into()]),
+                    }));
+                }
+            });
+        });
+}
+
 /// The Git Panel's Changes: a commit message, the conflicted, staged and
 /// changed files.
 fn changes_ui(
     app: &mut App,
     ui: &mut egui::Ui,
     root: &Path,
-    status: Option<&Status>,
+    loading: bool,
     files: &[FileStatus],
     act: &mut PanelActs,
 ) {
     let root = root.to_path_buf();
     let conflicted: Vec<&FileStatus> = files.iter().filter(|f| f.conflicted()).collect();
-    // a merge, rebase, cherry-pick or revert stopped for conflicts
-    if let Some(op) = status.and_then(|s| s.operation) {
-        ui.add_space(2.0);
-        egui::Frame::group(ui.style())
-            .fill(egui::Color32::from_rgb(0xE0, 0x90, 0x10).gamma_multiply(0.15))
-            .show(ui, |ui| {
-                ui.set_width(ui.available_width());
-                let what = match op {
-                    "rebase" => "Rebase",
-                    "cherry-pick" => "Cherry-pick",
-                    "revert" => "Revert",
-                    _ => "Merge",
-                };
-                ui.label(if conflicted.is_empty() {
-                    format!("{what} in progress: every conflict is resolved")
-                } else {
-                    format!(
-                        "{what} in progress: {} file{} with conflicts",
-                        conflicted.len(),
-                        if conflicted.len() == 1 { "" } else { "s" }
-                    )
-                });
-                ui.horizontal(|ui| {
-                    let cont = ui
-                        .add_enabled(conflicted.is_empty(), egui::Button::new("Continue"))
-                        .on_hover_text(if op == "merge" {
-                            "Commit the merge"
-                        } else {
-                            "Go on with the next commit"
-                        });
-                    if cont.clicked() {
-                        act.run = Some(if op == "merge" {
-                            ("Merge", vec!["commit".into(), "--no-edit".into()])
-                        } else {
-                            ("Continue", vec![op.into(), "--continue".into()])
-                        });
-                    }
-                    if ui
-                        .button("Abort")
-                        .on_hover_text(format!("Stop the {op} and go back to where it started"))
-                        .clicked()
-                    {
-                        act.run = Some(("Abort", vec![op.into(), "--abort".into()]));
-                    }
-                });
-            });
-    }
     ui.add_space(2.0);
     ui.add(
         egui::TextEdit::multiline(&mut app.git.message)
@@ -1887,16 +2138,7 @@ fn changes_ui(
             act.run = Some(("Commit All", Vec::new()));
         }
     });
-    if let Some((text, error)) = &app.git.output {
-        let colour = if *error {
-            egui::Color32::from_rgb(0xD0, 0x30, 0x30)
-        } else {
-            app.theme.text
-        };
-        let short: String = text.lines().take(4).collect::<Vec<_>>().join("\n");
-        ui.add(egui::Label::new(egui::RichText::new(short).small().color(colour)).wrap())
-            .on_hover_text(text.as_str());
-    }
+    output_ui(app, ui, false);
     ui.separator();
     let open_tabs: HashMap<PathBuf, bool> = app
         .tabs
@@ -1951,7 +2193,7 @@ fn changes_ui(
             }
             file_section(app, ui, &root, "Staged Changes", &staged, true, act);
             file_section(app, ui, &root, "Changes", &changed, false, act);
-            if status.is_none() {
+            if loading {
                 ui.spinner();
             }
         });
@@ -1972,6 +2214,13 @@ fn panel_acts(
     if let Some(text) = act.copy {
         ctx.copy_text(text);
         app.notify(&ctx, "Git: copied");
+    }
+    if let Some(dir) = act.folder {
+        crate::file_finder::add_folder(app, dir);
+    }
+    if let Some(d) = act.dialog {
+        app.git.dialog = Some((root.clone(), d));
+        app.git.dialog_new = true;
     }
     if let Some((p, line)) = act.open {
         app.open_path(&p);
@@ -2024,18 +2273,25 @@ fn panel_acts(
                 // stage everything first, then commit
                 let message = app.git.message.trim().to_string();
                 let root2 = root.clone();
+                let pending = app.git.journals.get(&root).and_then(|j| j.pending.clone());
                 app.git.busy += 1;
                 app.git.spawn(
                     &ctx,
                     format!("cmd {} commit-all", root.display()),
                     move || {
-                        let result = git(&root2, &["add", "-A"])
-                            .and_then(|_| git(&root2, &["commit", "-m", &message]));
+                        let how = Some(undo::How::Soft);
+                        let (result, note) =
+                            undo::tracked(&root2, "Commit", &[], how, pending, || {
+                                git(&root2, &["add", "-A"])?;
+                                git(&root2, &["commit", "-m", &message])
+                            });
                         Reply::Done {
                             root: root2,
                             title: "Commit".into(),
                             result,
                             show: Show::Notify,
+                            note: Box::new(note),
+                            open: None,
                         }
                     },
                 );
@@ -2053,6 +2309,12 @@ fn panel_acts(
     }
     #[cfg(not(target_arch = "wasm32"))]
     {
+        if let Some(what) = act.ask {
+            app.git.ask_dialog(&ctx, &root, what);
+        }
+        if let Some(job) = act.job {
+            app.git.start(&ctx, &root, job);
+        }
         if let Some((title, args, name)) = act.show {
             app.git
                 .command(&ctx, &root, title, args, Show::Tab(name, Some("diff")));
@@ -2063,7 +2325,9 @@ fn panel_acts(
         }
     }
     #[cfg(target_arch = "wasm32")]
-    let _ = (ctx, files, act.diff, act.run, act.apply, act.show, act.link);
+    let _ = (
+        ctx, files, act.diff, act.run, act.apply, act.show, act.link, act.ask, act.job,
+    );
 }
 
 /// The colour of lane `lane` of the commit graph.
@@ -2085,9 +2349,14 @@ fn lane_colour(lane: usize) -> egui::Color32 {
 /// one) with their graph. Click a commit to see it, right-click for more.
 fn history_ui(app: &mut App, ui: &mut egui::Ui, root: &Path, act: &mut PanelActs) {
     let mut current_only = app.git.log_current_only;
-    ui.horizontal(|ui| {
-        ui.checkbox(&mut current_only, "Current branch only")
-            .on_hover_text("Show the checked-out branch's commits, not every branch's");
+    let known = app.git.logs.get(root).cloned();
+    // one row of the same height either way, so the list stays in place
+    ui.horizontal(|ui| match &known {
+        Some(history) if app.git.chosen.len() > 1 => dialogs::chosen_bar(app, ui, history, act),
+        _ => {
+            ui.checkbox(&mut current_only, "Current branch only")
+                .on_hover_text("Show the checked-out branch's commits, not every branch's");
+        }
     });
     if current_only != app.git.log_current_only {
         app.git.log_current_only = current_only;
@@ -2127,7 +2396,11 @@ fn history_ui(app: &mut App, ui: &mut egui::Ui, root: &Path, act: &mut PanelActs
                     egui::vec2(ui.available_width(), row_h),
                     egui::Sense::click(),
                 );
-                let picked = app.git.picked.as_deref() == Some(c.oid.as_str());
+                let picked = if app.git.chosen.is_empty() {
+                    app.git.picked.as_deref() == Some(c.oid.as_str())
+                } else {
+                    app.git.chosen.contains(&c.oid)
+                };
                 let painter = ui.painter_at(rect);
                 if picked {
                     painter.rect_filled(rect, 2.0, ui.visuals().selection.bg_fill);
@@ -2226,14 +2499,23 @@ fn history_ui(app: &mut App, ui: &mut egui::Ui, root: &Path, act: &mut PanelActs
                     painter.galley(egui::pos2(right_x, mid - right.size().y / 2.0), right, text);
                 }
                 let resp = resp.on_hover_text(format!(
-                    "{}\n{} <{}>\n{}\n\n{}\n\nClick to show the commit, right-click for more",
+                    "{}\n{} <{}>\n{}\n\n{}\n\nClick to show the commit, right-click for more\nCtrl+click or Shift+click to pick several",
                     c.oid, c.author, c.email, c.date, c.subject
                 ));
                 if resp.clicked() {
-                    app.git.picked = Some(c.oid.clone());
-                    act.show = Some(show_commit(c));
+                    let keys = ui.input(|i| i.modifiers);
+                    if keys.command || keys.shift {
+                        dialogs::choose(&mut app.git, &history, i, keys.shift);
+                    } else {
+                        app.git.chosen.clear();
+                        app.git.picked = Some(c.oid.clone());
+                        act.show = Some(show_commit(c));
+                    }
                 }
                 resp.context_menu(|ui| {
+                    if !app.git.chosen.contains(&c.oid) {
+                        app.git.chosen.clear();
+                    }
                     app.git.picked = Some(c.oid.clone());
                     if ui.button("Show Commit").clicked() {
                         act.show = Some(show_commit(c));
@@ -2259,27 +2541,7 @@ fn history_ui(app: &mut App, ui: &mut egui::Ui, root: &Path, act: &mut PanelActs
                         ));
                         ui.close();
                     }
-                    if ui
-                        .button("Cherry-Pick")
-                        .on_hover_text("Apply this commit's changes on the current branch")
-                        .clicked()
-                    {
-                        act.run = Some(("Cherry-pick", vec!["cherry-pick".into(), c.oid.clone()]));
-                        ui.close();
-                    }
-                    if ui
-                        .button("Revert")
-                        .on_hover_text("Commit the opposite of this commit's changes")
-                        .clicked()
-                    {
-                        let mut args = vec!["revert".into(), "--no-edit".into()];
-                        if c.parents.len() > 1 {
-                            args.extend(["-m".into(), "1".into()]);
-                        }
-                        args.push(c.oid.clone());
-                        act.run = Some(("Revert", args));
-                        ui.close();
-                    }
+                    dialogs::commit_menu(app, ui, root, c, &history, act);
                 });
             }
         });
@@ -2471,6 +2733,13 @@ struct PanelActs {
     link: Option<String>,
     /// Text to copy.
     copy: Option<String>,
+    /// A dialog to open: at once, or once what it shows is known.
+    dialog: Option<ops::Dialog>,
+    ask: Option<ops::Ask>,
+    /// An action to carry out.
+    job: Option<ops::Job>,
+    /// A folder to add to Folder as Workspace.
+    folder: Option<PathBuf>,
 }
 
 /// A list of the Git Panel: the staged or the unstaged files, each with
@@ -2841,7 +3110,7 @@ fn branch_picker(
 }
 
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
     use super::*;
 
     #[test]
@@ -2874,7 +3143,7 @@ mod tests {
     /// A repository of its own in the temporary folder, with one commit
     /// of `a.txt`.
     #[cfg(not(target_arch = "wasm32"))]
-    fn repo(name: &str, text: &str) -> Option<PathBuf> {
+    pub(crate) fn repo(name: &str, text: &str) -> Option<PathBuf> {
         let dir = std::env::temp_dir().join(format!("nex-git-{name}-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).ok()?;

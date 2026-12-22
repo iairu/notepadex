@@ -845,8 +845,11 @@ fn active_doc(app: &App) -> usize {
     crate::views::document_index(app, app.active.min(app.tabs.len() - 1))
 }
 
+/// Whether the active tab shows one (and not View > Log Viewer).
 pub fn active(app: &App) -> bool {
-    !app.tabs.is_empty() && shows(app, active_doc(app))
+    !app.tabs.is_empty()
+        && shows(app, active_doc(app))
+        && !crate::log_viewer::shows(app, active_doc(app))
 }
 
 /// Puts the caret of tab `index` at `place` when it is shown.
@@ -1281,6 +1284,7 @@ pub fn translate(app: &App, id: i32) -> Option<i32> {
         IDM_FILE_PRINT | IDM_FILE_PRINTNOW => CMD_UNAVAILABLE,
         id if crate::hex_view::handles(id)
             || crate::compare::handles(id)
+            || crate::structural::handles(id)
             || crate::formatters::handles(id)
             || crate::print_ui::handles(id)
             || crate::encryption::handles(id) =>

@@ -1614,6 +1614,7 @@ pub fn frame(app: &mut App, ctx: &egui::Context, commands: &mut Vec<i32>) {
         || crate::image_view::shows(app, doc_index)
         || crate::hex_view::shows(app, doc_index)
         || crate::huge_view::shows(app, doc_index)
+        || crate::log_viewer::shows(app, doc_index)
         || crate::pdf_view::shows(app, doc_index)
     {
         return;

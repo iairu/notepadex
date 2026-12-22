@@ -223,6 +223,10 @@ impl App {
             crate::local_history::run(self, ctx, id);
             return;
         }
+        if crate::structural::handles(id) {
+            crate::structural::run(self);
+            return;
+        }
         if crate::formatters::handles(id) {
             crate::formatters::run(self, ctx, id);
             return;
@@ -249,6 +253,10 @@ impl App {
         }
         if crate::print_ui::handles(id) {
             crate::print_ui::export_pdf(self, ctx);
+            return;
+        }
+        if crate::collab::handles(id) {
+            crate::collab::run(self, ctx, id);
             return;
         }
         if crate::sftp::handles(id) {
@@ -278,6 +286,15 @@ impl App {
         }
         if crate::pdf_view::handles(id) {
             crate::pdf_view::run(self, ctx, id);
+            return;
+        }
+        // View > Log Viewer, and Find, Copy, Select All and Go To in it
+        if crate::log_viewer::handles(id) {
+            crate::log_viewer::run(self, ctx, id);
+            return;
+        }
+        if let Some(l) = crate::log_viewer::translate(self, id) {
+            crate::log_viewer::run(self, ctx, l);
             return;
         }
         // Find, Copy, Select All, Go To and Zoom in a PDF file
