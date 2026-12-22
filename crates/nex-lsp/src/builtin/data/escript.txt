@@ -1,0 +1,43 @@
+[keyword]
+program name() | The start of a script, up to endprogram.
+endprogram | Ends program.
+function name(parameters) | Defines a function, up to endfunction.
+endfunction | Ends a function.
+exported function | The server can call the function.
+use module; | Uses a module of the server, such as uo or os.
+include "file"; | Includes a file.
+var name := value; | Declares a variable; := assigns.
+const NAME := value; | A value that cannot change.
+enum name | Constants that count up, up to endenum.
+endenum | Ends enum.
+if (condition) | Runs code when a condition is true, up to endif.
+elseif (condition) | Another condition of if.
+else | The other branch of if.
+endif | Ends if.
+while (condition) | Repeats up to endwhile.
+endwhile | Ends while.
+repeat | Repeats up to until.
+until (condition); | Ends repeat.
+do | Repeats up to dowhile.
+dowhile (condition); | Ends do.
+for i := 1 to 10 | Repeats up to endfor.
+endfor | Ends for.
+foreach item in collection | Repeats for each element, up to endforeach.
+endforeach | Ends foreach.
+case (value) | Compares a value with several cases, up to endcase.
+endcase | Ends case.
+break; | Leaves the loop or case.
+continue; | Goes on with the next round of the loop.
+return value; | Leaves the function, with a value.
+struct | A value with named members.
+array | A list; the first element is 1.
+dictionary | Values by keys.
+error | An error value; its text is in .errortext.
+byref | The function changes the caller's variable.
+[function]
+CInt(value) | A whole number.
+CDbl(value) | A floating-point number.
+CStr(value) | Text.
+Len(value) | The number of characters or elements.
+Print(value) | Writes to the console of the server.
+SplitWords(string) | An array of the words of a text.

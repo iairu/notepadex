@@ -508,8 +508,24 @@ fn config_path() -> Option<PathBuf> {
     }
 }
 
-#[cfg(target_arch = "wasm32")]
 fn load_config(path: Option<&PathBuf>) -> (Config, Option<String>) {
+    let (mut config, error) = read_config(path);
+    // the built-in engine offers the words of Notepad++'s langs.model too
+    config.keywords = Some(nex_lsp::config::KeywordSource(std::sync::Arc::new(
+        |lang| {
+            let lists = crate::styler::language_model(lang).map(|(_, l)| l);
+            let words = |(_, w): (String, String)| {
+                let w: Vec<String> = w.split_whitespace().map(str::to_string).collect();
+                w
+            };
+            lists.into_iter().flatten().flat_map(words).collect()
+        },
+    )));
+    (config, error)
+}
+
+#[cfg(target_arch = "wasm32")]
+fn read_config(path: Option<&PathBuf>) -> (Config, Option<String>) {
     let text = path.and_then(|p| crate::notes::read_text(p));
     match text.map(|t| Config::parse(&t)) {
         Some(Ok(c)) => (c, None),
@@ -519,7 +535,7 @@ fn load_config(path: Option<&PathBuf>) -> (Config, Option<String>) {
 }
 
 #[cfg(not(target_arch = "wasm32"))]
-fn load_config(path: Option<&PathBuf>) -> (Config, Option<String>) {
+fn read_config(path: Option<&PathBuf>) -> (Config, Option<String>) {
     let (mut config, error) = match path.map(|p| Config::load(p)) {
         Some(Ok(c)) => (c, None),
         Some(Err(e)) => (Config::default(), Some(format!("lsp.json: {e}"))),
