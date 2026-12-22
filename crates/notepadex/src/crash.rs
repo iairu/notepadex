@@ -747,8 +747,9 @@ mod report {
             "left == right",
         ];
         let line = message.lines().next().unwrap_or_default();
-        // "... of `<the whole string>`": it may hold any character
-        let (line, cut) = match ["of `", "inside '"]
+        // "... of `<the whole string>`": it may hold any character; nor is a
+        // "..." searched for its end
+        let (line, cut) = match ["of `", "inside '", "\""]
             .iter()
             .filter_map(|m| line.find(m))
             .min()
@@ -758,22 +759,21 @@ mod report {
         };
         let mut out = String::new();
         let mut rest = line;
-        while let Some(at) = rest.find(['`', '"']) {
-            let quote = &rest[at..at + 1];
+        while let Some(at) = rest.find('`') {
             out += &rest[..at];
             let after = &rest[at + 1..];
-            let Some(end) = after.find(quote) else {
+            let Some(end) = after.find('`') else {
                 rest = "(text left out)";
                 break;
             };
             let inside = &after[..end];
-            out += quote;
+            out += "`";
             out += if KEEP.contains(&inside) {
                 inside
             } else {
                 "..."
             };
-            out += quote;
+            out += "`";
             rest = &after[end + 1..];
         }
         out += rest;

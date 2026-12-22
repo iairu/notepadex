@@ -1833,7 +1833,7 @@ impl Worker {
         let installable: Vec<_> = ids
             .iter()
             .filter_map(|id| servers::by_id(id))
-            .filter(|s| s.install != Install::Manual)
+            .filter(|s| !matches!(s.install, Install::Manual | Install::BuiltIn))
             .collect();
         let spec = installable
             .iter()
@@ -1845,7 +1845,7 @@ impl Worker {
             Some(s) => ServerState::Missing {
                 server: s.id.to_string(),
                 hint: s.hint.to_string(),
-                installable: s.install != Install::Manual,
+                installable: !matches!(s.install, Install::Manual | Install::BuiltIn),
             },
             None => ServerState::Missing {
                 server: first.to_string(),
@@ -1915,9 +1915,15 @@ impl Worker {
             if let Some((host, _)) = &ssh {
                 let state = match self.missing_state(language) {
                     ServerState::Missing { server, hint, .. } => ServerState::Missing {
-                        hint: format!(
+                        hint: if host.is_container() {
+                            format!(
+                                "The file is in a dev container: install {server} there, in its image or with a feature or postCreateCommand of devcontainer.json. {hint}"
+                            )
+                        } else {
+                            format!(
                             "The file is on {host}: install {server} there, on the PATH of your login shell. {hint}"
-                        ),
+                        )
+                        },
                         server,
                         installable: false,
                     },
@@ -1977,6 +1983,8 @@ impl Worker {
         let mut failure = None;
         for (i, r) in resolved.iter().enumerate() {
             let root = match &ssh {
+                // no round trip to the server for what runs here
+                Some(_) if r.launch == Launch::BuiltIn => path.parent().map(Path::to_path_buf),
                 Some((server, remote)) => remote_root(server, &path, remote, r),
                 // the web app's documents are in no folder
                 None if cfg!(target_arch = "wasm32") => Some(PathBuf::from("/")),
@@ -2185,17 +2193,23 @@ impl Worker {
         }
     }
 
-    /// Starts the web worker of server `r` as connection `id`.
+    /// Starts the web worker of server `r`, or the built-in engine, as
+    /// connection `id`.
     #[cfg(target_arch = "wasm32")]
     fn connect(&self, id: u64, r: &Resolved) -> Result<Connection, String> {
-        let Launch::Worker(script) = &r.launch else {
-            return Err(format!("{} does not run in the web app", r.id));
-        };
         let (tx, wake) = (self.tx.clone(), self.wake.clone());
-        crate::web::start(script, id, move |m| {
+        let inbound = move |m| {
             let _ = tx.send(Msg::In(m));
             wake();
-        })?;
+        };
+        match &r.launch {
+            Launch::Worker(script) => crate::web::start(script, id, inbound)?,
+            Launch::BuiltIn => {
+                let keywords = self.config.keywords.as_ref().map(|k| k.0.clone());
+                crate::web::start_built_in(id, keywords, inbound);
+            }
+            _ => return Err(format!("{} does not run in the web app", r.id)),
+        }
         Ok(Connection::to_worker(id))
     }
 
@@ -2210,7 +2224,10 @@ impl Worker {
         wsl: Option<&nex_core::wsl::Distro>,
         ssh: Option<&nex_core::ssh::Server>,
     ) -> Result<(Connection, Option<Tree>), String> {
+        // the built-in engine runs here and names files as NotepadEX does
+        let here = r.launch == Launch::BuiltIn;
         let map = match (wsl, ssh) {
+            _ if here => None,
             (Some(d), _) => Some(crate::uri::PathMap::Wsl(crate::uri::WslMap::new(d.clone()))),
             (None, Some(s)) => Some(crate::uri::PathMap::Ssh(crate::uri::SshMap::new(s.clone()))),
             (None, None) => None,
@@ -2272,7 +2289,7 @@ impl Worker {
                             line.push_str(&nex_core::ssh::quote(a));
                         }
                         let script = nex_core::ssh::in_dir(&remote_root, &line);
-                        nex_core::ssh::command(server, &nex_core::ssh::login_shell(&script))
+                        nex_core::ssh::command(server, &nex_core::ssh::login_shell(server, &script))
                     }
                     // wsl.exe -d <distro> --cd <root> -e env PATH=... program args
                     Some(d) => {
@@ -2347,6 +2364,11 @@ impl Worker {
                     None,
                 )
             }
+            Launch::BuiltIn => {
+                let keywords = self.config.keywords.as_ref().map(|k| k.0.clone());
+                let (read, write) = crate::builtin::start(keywords).map_err(|e| e.to_string())?;
+                (Connection::new(id, read, write, inbound, None), None)
+            }
             Launch::Extension { .. } => {
                 return Err(format!("{} has not been asked how to start", r.id));
             }
@@ -2377,8 +2399,13 @@ impl Worker {
         };
         let name = vars.fill_str("${rootName}");
         let params = json!({
-            // a browser has no processes
-            "processId": (!cfg!(target_arch = "wasm32")).then(std::process::id),
+            // a browser has no processes, and a server elsewhere would
+            // look for this process there, not find it and stop
+            "processId": if cfg!(target_arch = "wasm32") || ssh.is_some() || wsl.is_some() {
+                Value::Null
+            } else {
+                json!(std::process::id())
+            },
             "clientInfo": {"name": "NotepadEX", "version": env!("CARGO_PKG_VERSION")},
             "rootUri": root_uri,
             "rootPath": root,

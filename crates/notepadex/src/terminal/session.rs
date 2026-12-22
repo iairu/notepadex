@@ -50,6 +50,8 @@ pub struct Session {
     dir: Option<PathBuf>,
     /// Its paths are those of this WSL distro.
     distro: Option<String>,
+    /// The command that ends what runs in a dev container's terminal.
+    hang_up: Option<Vec<String>>,
 }
 
 impl Session {
@@ -61,13 +63,17 @@ impl Session {
         argv: &[String],
         env: &[(String, String)],
     ) -> Result<Session, String> {
+        let mut argv = argv.to_vec();
+        let hang_up = nex_core::container::hang_up(&mut argv);
         let (program, args) = argv.split_first().ok_or("no command")?;
         let mut c = CommandBuilder::new(program);
         c.args(args);
         for (k, v) in env {
             c.env(k, v);
         }
-        Session::spawn(ctx, dir, size, c, program.clone(), None)
+        let mut s = Session::spawn(ctx, dir, size, c, program.clone(), None)?;
+        s.hang_up = hang_up;
+        Ok(s)
     }
 
     /// A shell, marked by its script (crate::terminal::integration) when
@@ -83,7 +89,7 @@ impl Session {
         let distro = match &shell.kind {
             Kind::External(_) => return Err("it runs in Windows Terminal".into()),
             Kind::Program(argv) => {
-                let start = marked
+                let mut start = marked
                     .then(|| {
                         super::integration::start(argv, &super::integration::dir(), |v| {
                             std::env::var(v).ok()
@@ -94,13 +100,16 @@ impl Session {
                         argv: argv.clone(),
                         env: Vec::new(),
                     });
+                let hang_up = nex_core::container::hang_up(&mut start.argv);
                 let (program, args) = start.argv.split_first().ok_or("no command")?;
                 let mut c = CommandBuilder::new(program);
                 c.args(args);
                 for (k, v) in start.env {
                     c.env(k, v);
                 }
-                return Session::spawn(ctx, dir, size, c, shell.name.clone(), before);
+                let mut s = Session::spawn(ctx, dir, size, c, shell.name.clone(), before)?;
+                s.hang_up = hang_up;
+                return Ok(s);
             }
             Kind::Wsl(distro) => distro,
         };
@@ -213,6 +222,7 @@ impl Session {
             name,
             dir,
             distro: None,
+            hang_up: None,
         })
     }
 
@@ -293,13 +303,18 @@ impl Session {
     }
 
     pub fn kill(&mut self) {
+        if let Some(argv) = self.hang_up.take() {
+            if !self.exited() {
+                nex_core::container::launch(&argv);
+            }
+        }
         let _ = self.child.kill();
     }
 }
 
 impl Drop for Session {
     fn drop(&mut self) {
-        let _ = self.child.kill();
+        self.kill();
     }
 }
 

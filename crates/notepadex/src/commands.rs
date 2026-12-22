@@ -206,6 +206,10 @@ impl App {
             crate::extensions::run(self, ctx, id);
             return;
         }
+        if crate::nexplugins::handles(id) {
+            crate::nexplugins::run(self, ctx, id);
+            return;
+        }
         if crate::npp::handles(id) {
             crate::npp::run(self, ctx, id);
             return;
@@ -236,6 +240,10 @@ impl App {
         }
         if crate::structural::handles(id) {
             crate::structural::run(self);
+            return;
+        }
+        if crate::semantic::handles(id) {
+            crate::semantic::run(self);
             return;
         }
         if crate::formatters::handles(id) {
@@ -281,6 +289,10 @@ impl App {
         }
         if crate::print_ui::handles(id) {
             crate::print_ui::export_pdf(self, ctx);
+            return;
+        }
+        if crate::devcontainer::handles(id) {
+            crate::devcontainer::run(self, ctx, id);
             return;
         }
         if crate::collab::handles(id) {

@@ -1,0 +1,86 @@
+[function]
+AddBorders(clip clip, int left, int top, int right, int bottom [, int color]) | Adds a frame around the picture.
+AlignedSplice(clip clip1, clip clip2) | Joins clips so that sound and picture stay together; clip1 ++ clip2.
+Amplify(clip clip, float amount) | Changes the volume.
+AssumeFPS(clip clip, float fps [, bool sync_audio]) | Changes the speed without changing frames.
+AssumeTFF(clip clip) | Says that the top field comes first.
+AssumeBFF(clip clip) | Says that the bottom field comes first.
+AudioDub(clip video, clip audio) | The picture of one clip with the sound of another.
+AviSource(string filename [, bool audio]) | Opens an AVI file.
+BicubicResize(clip clip, int width, int height [, float b, float c]) | Changes the size.
+BilinearResize(clip clip, int width, int height) | Changes the size; softer.
+BlankClip([clip clip], int length, int width, int height) | A clip of one colour, without sound.
+Blur(clip clip, float amount) | Makes the picture softer.
+Bob(clip clip) | Makes a frame of each field.
+ChangeFPS(clip clip, float fps) | Another frame rate, by repeating or leaving out frames.
+ConvertFPS(clip clip, float fps) | Another frame rate, by blending frames.
+ConvertToRGB24(clip clip) | Converts the colours to RGB with 8 bits for each.
+ConvertToRGB32(clip clip) | Converts the colours to RGB with alpha.
+ConvertToYV12(clip clip [, bool interlaced]) | Converts the colours to YV12 (4:2:0).
+ConvertToYUY2(clip clip [, bool interlaced]) | Converts the colours to YUY2 (4:2:2).
+Crop(clip clip, int left, int top, int width, int height) | Cuts the edges off; a width or height of 0 or less counts from the right or bottom.
+Default(x, d) | d when x was not given.
+Defined(var) | True when a parameter was given.
+DeleteFrame(clip clip, int frame) | Removes a frame.
+DirectShowSource(string filename [, float fps]) | Opens a file with DirectShow.
+Dissolve(clip clip1, clip clip2, int overlap) | Joins clips with a crossfade.
+DoubleWeave(clip clip) | Makes frames of neighbouring fields.
+DuplicateFrame(clip clip, int frame) | Repeats a frame.
+Exist(string filename) | True when a file exists.
+FadeIn(clip clip, int num_frames) | Starts from black.
+FadeIO(clip clip, int num_frames) | Starts from and ends with black.
+FadeOut(clip clip, int num_frames) | Ends with black.
+FlipHorizontal(clip clip) | Turns left and right around.
+FlipVertical(clip clip) | Turns top and bottom around.
+FrameCount(clip clip) | The number of frames.
+FrameRate(clip clip) | The frames per second.
+FreezeFrame(clip clip, int first, int last, int source) | Shows one frame in place of others.
+Height(clip clip) | The height in points.
+ImageSource(string file, int start, int end, float fps) | Opens pictures.
+Import(string filename) | Runs another script.
+Info(clip clip) | Writes the properties of the clip on the picture.
+Lanczos4Resize(clip clip, int width, int height) | Changes the size; sharper.
+LanczosResize(clip clip, int width, int height) | Changes the size; sharp.
+Layer(clip base, clip overlay, string op, int level, int x, int y) | Puts a clip on another.
+Levels(clip clip, int input_low, float gamma, int input_high, int output_low, int output_high) | Changes brightness, contrast and gamma.
+LoadPlugin(string filename) | Loads a plugin DLL.
+Loop(clip clip, int times) | Repeats a clip.
+MergeChannels(clip clip1, clip clip2) | Puts the sound channels of clips together.
+Normalize(clip clip, float volume) | Makes the sound as loud as possible.
+Overlay(clip base, clip overlay, int x, int y [, clip mask, float opacity, string mode]) | Puts a clip on another.
+ResampleAudio(clip clip, int rate) | Changes the sample rate.
+Reverse(clip clip) | Plays backwards.
+RGBAdjust(clip clip, float r, float g, float b) | Changes the colour channels.
+SelectEven(clip clip) | Every second frame, from the first.
+SelectOdd(clip clip) | Every second frame, from the second.
+SelectEvery(clip clip, int step_size, int offset) | Some frames of each group.
+SeparateFields(clip clip) | Makes a frame of half the height of each field.
+SetMemoryMax(int amount) | The memory for frames, in megabytes.
+Sharpen(clip clip, float amount) | Makes the picture sharper.
+ShowFrameNumber(clip clip) | Writes the number of each frame on the picture.
+Spline36Resize(clip clip, int width, int height) | Changes the size; sharp, with few rings.
+StackHorizontal(clip clip1, clip clip2) | Clips side by side.
+StackVertical(clip clip1, clip clip2) | Clips above each other.
+Subtitle(clip clip, string text [, float x, float y, int first_frame, int last_frame, string font, float size, int text_color]) | Writes a text on the picture.
+Trim(clip clip, int first_frame, int last_frame) | A part of a clip; last_frame 0 is the end, a negative one a length.
+TurnLeft(clip clip) | Turns the picture by 90 degrees.
+TurnRight(clip clip) | Turns the picture by 90 degrees.
+Tweak(clip clip, float hue, float sat, float bright, float cont) | Changes hue, saturation, brightness and contrast.
+WavSource(string filename) | Opens a WAV file.
+Weave(clip clip) | Makes frames of two fields each.
+Width(clip clip) | The width in points.
+[keyword]
+function name(clip c, int "x") | Defines a function; parameters in quotes can be left out.
+global name = value | A variable for all functions.
+last | The clip that a line without a name made.
+return clip | The result of the function or script.
+true | The boolean value true.
+false | The boolean value false.
+try | Handles errors: try { ... } catch (err_msg) { ... }
+[type]
+clip | A video or sound clip.
+int | A whole number.
+float | A floating-point number.
+string | Text.
+bool | true or false.
+val | Any type.

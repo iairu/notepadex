@@ -196,7 +196,12 @@ impl Codec {
             memchr::memchr_iter(self.newline, bytes).count() as u64
         } else {
             let nl = self.wide(self.newline);
-            bytes.chunks_exact(2).filter(|u| **u == nl).count() as u64
+            bytes
+                .as_chunks::<2>()
+                .0
+                .iter()
+                .filter(|u| **u == nl)
+                .count() as u64
         }
     }
 
@@ -206,7 +211,12 @@ impl Codec {
             memchr::memchr(self.newline, bytes)
         } else {
             let nl = self.wide(self.newline);
-            bytes.chunks_exact(2).position(|u| *u == nl).map(|i| i * 2)
+            bytes
+                .as_chunks::<2>()
+                .0
+                .iter()
+                .position(|u| *u == nl)
+                .map(|i| i * 2)
         }
     }
 
@@ -215,7 +225,12 @@ impl Codec {
             memchr::memrchr(self.newline, bytes)
         } else {
             let nl = self.wide(self.newline);
-            bytes.chunks_exact(2).rposition(|u| *u == nl).map(|i| i * 2)
+            bytes
+                .as_chunks::<2>()
+                .0
+                .iter()
+                .rposition(|u| *u == nl)
+                .map(|i| i * 2)
         }
     }
 
@@ -229,7 +244,9 @@ impl Codec {
         } else {
             let nl = self.wide(self.newline);
             bytes
-                .chunks_exact(2)
+                .as_chunks::<2>()
+                .0
+                .iter()
                 .enumerate()
                 .filter(|(_, u)| **u == nl)
                 .nth(i)

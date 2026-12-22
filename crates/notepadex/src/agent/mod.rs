@@ -590,6 +590,8 @@ pub struct Agent {
     serials: u64,
     /// The rules files found when the thread last asked: shown in the panel.
     rules_found: Vec<std::path::PathBuf>,
+    /// The model has the tool `semantic_search` (crate::semantic).
+    semantic: bool,
     /// The external agent and MCP server being added in the settings.
     new_agent: (String, String),
     new_server: (String, String, String),
@@ -615,6 +617,15 @@ impl Agent {
     /// Starts and stops the MCP servers as the settings say.
     fn sync_servers(&mut self, ctx: &egui::Context, roots: &[std::path::PathBuf]) {
         self.context.sync(&self.settings.servers, ctx, roots);
+    }
+
+    /// The address of the user's Ollama server.
+    pub fn ollama_url(&self) -> String {
+        if self.loaded {
+            self.settings.base_url()
+        } else {
+            Settings::load().base_url()
+        }
     }
 
     /// The external agent chosen, if one is.
@@ -836,6 +847,7 @@ fn request(app: &mut App, ctx: &egui::Context) {
     let profile = app.agent.settings.profile;
     let system = json!({ "role": "system", "content": system_prompt(app, profile) });
     app.agent.rules_found = rules_files(app);
+    app.agent.semantic = crate::semantic::agent_offers(app);
     let a = &mut app.agent;
     let t = &mut a.thread;
     if t.messages.first().is_some_and(|m| m["role"] == "system") {
@@ -854,6 +866,9 @@ fn request(app: &mut App, ctx: &egui::Context) {
 fn start_stream(a: &mut Agent, ctx: &egui::Context, use_tools: bool, think: bool) {
     let tools = if use_tools {
         let mut t = tools::definitions(a.settings.profile);
+        if a.semantic && a.settings.profile.allows(crate::semantic::TOOL) {
+            t.push(crate::semantic::agent_tool());
+        }
         // the MCP servers' tools: those that only read in the Ask profile
         let profile = a.settings.profile;
         t.extend(a.context.definitions().into_iter().filter(|d| {
@@ -1124,6 +1139,15 @@ fn run_tool(app: &mut App, ctx: &egui::Context, i: usize) {
         };
         return;
     }
+    if name == crate::semantic::TOOL {
+        let serial = app.agent.thread.serial;
+        app.agent.thread.calls[i].state =
+            match crate::semantic::agent_search(app, ctx, &args, (serial, i)) {
+                Ok(()) => CallState::Running,
+                Err(e) => CallState::Failed(e),
+            };
+        return;
+    }
     if tools::writes(&name) {
         keep_before(app, &name, &args);
     }
@@ -1307,9 +1331,10 @@ pub fn frame(app: &mut App, ctx: &egui::Context) {
     }
     inline::frame(app, ctx);
     acp::frame(app, ctx);
-    // the MCP servers' answers
+    // the MCP servers' answers, and those of the search by meaning
     let roots = tools::roots(app);
-    let results = app.agent.context.poll(&roots);
+    let mut results = app.agent.context.poll(&roots);
+    results.extend(crate::semantic::agent_results(app));
     let mut wake = false;
     for ((serial, i), r) in results {
         if let Some(t) = app.agent.thread_by_serial(serial) {
@@ -1427,6 +1452,7 @@ fn call_title(app: &App, c: &Call) -> String {
         "list_directory" => format!("List the {first} directory's contents"),
         "find_path" => format!("Find paths matching \"{}\"", s("glob")),
         "grep" => format!("Search files for \"{}\"", s("regex")),
+        crate::semantic::TOOL => format!("Search by meaning: \"{}\"", s("query")),
         "create_directory" => format!("Create directory {first}"),
         "copy_path" => format!(
             "Copy {} to {}",
