@@ -37,6 +37,7 @@ mod csv_view;
 mod data_view;
 mod database;
 mod debugger;
+mod devcontainer;
 mod dialog;
 mod dialog_ops;
 mod dialogs;

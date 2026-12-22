@@ -272,6 +272,10 @@ impl App {
             crate::print_ui::export_pdf(self, ctx);
             return;
         }
+        if crate::devcontainer::handles(id) {
+            crate::devcontainer::run(self, ctx, id);
+            return;
+        }
         if crate::collab::handles(id) {
             crate::collab::run(self, ctx, id);
             return;

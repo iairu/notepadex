@@ -7,6 +7,7 @@
 //! [`text`] for code that wants its anchors, versions or rope directly.
 
 pub mod age;
+pub mod container;
 mod document;
 pub mod editorconfig;
 mod encoding;

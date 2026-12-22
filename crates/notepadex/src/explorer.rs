@@ -1127,9 +1127,20 @@ impl App {
             },
             _ => s.name().to_string(),
         };
-        let galley =
-            ui.painter()
-                .layout_no_wrap(title.to_uppercase(), FontId::proportional(11.0), t.text);
+        // a long name ("app [Dev Container: ...]") ends before the buttons
+        let buttons = match s {
+            _ if !hovered => 0.0,
+            Section::Folders => 104.0,
+            _ => 44.0,
+        };
+        let mut job = egui::text::LayoutJob::simple_singleline(
+            title.to_uppercase(),
+            FontId::proportional(11.0),
+            t.text,
+        );
+        job.wrap =
+            egui::text::TextWrapping::truncate_at_width((head.width() - 24.0 - buttons).max(20.0));
+        let galley = ui.painter().layout_job(job);
         let title_w = galley.size().x;
         ui.painter().galley(
             pos2(head.left() + 20.0, head.center().y - galley.size().y / 2.0),
