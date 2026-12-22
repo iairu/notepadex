@@ -69,7 +69,7 @@ Language servers that enabled zedex extensions declare are started too, by runni
 | BlitzBasic | none known (add one in `lsp.json`) | |
 | C | `clangd` | downloaded |
 | CAML | `ocamllsp` | no: Run `opam install ocaml-lsp-server`. |
-| CMake | `cmake-language-server` | pip |
+| CMake | `neocmakelsp`, `cmake-language-server` | downloaded |
 | COBOL | `cobol-lsp` | no: Install the Eclipse Che4z COBOL language server and set its start command in lsp.json. |
 | Csound | none known (add one in `lsp.json`) | |
 | CoffeeScript | `coffeesense` | npm |
@@ -114,7 +114,7 @@ Language servers that enabled zedex extensions declare are started too, by runni
 | NSIS | none known (add one in `lsp.json`) | |
 | OScript | none known (add one in `lsp.json`) | |
 | Objective-C | `clangd` | downloaded |
-| Pascal | `pasls` | no: Install pascal-language-server (https://github.com/genericptr/pascal-language-server). |
+| Pascal | `pasls` | no: Install pascal-language-server (https://github.com/genericptr/pascal-language-server) and set FPCDIR to the Free Pascal sources. |
 | Perl | `perlnavigator` | npm |
 | PHP | `phpactor`, `intelephense`, `tailwindcss-language-server` (beside) | npm |
 | PostScript | none known (add one in `lsp.json`) | |
@@ -164,7 +164,7 @@ Languages that zedex extensions add (enabled under Settings > Extensions):
 | Graphql | `graphql` | npm |
 | Kotlin | `kotlin-language-server` | downloaded |
 | Markdown | `marksman` | downloaded |
-| Nix | `nil` | downloaded |
+| Nix | `nil` | nix |
 | Prisma | `prisma-language-server` | npm |
 | Svelte | `svelte-language-server` | npm |
 | Terraform | `terraform-ls` | downloaded |
@@ -172,7 +172,7 @@ Languages that zedex extensions add (enabled under Settings > Extensions):
 | Vue.js | `vue-language-server` | npm |
 | Zig | `zls` | downloaded |
 
-70 servers; 71 languages have one, 59 of them installed by NotepadEX.
+71 servers; 71 languages have one, 59 of them installed by NotepadEX.
 
 ## Checking the servers
 

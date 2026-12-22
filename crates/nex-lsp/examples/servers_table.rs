@@ -13,6 +13,7 @@ fn how(servers: &[&ServerSpec]) -> String {
             Install::Cargo(_) => "cargo".into(),
             Install::Dotnet(_) => "dotnet".into(),
             Install::Pip(_) => "pip".into(),
+            Install::Nix(_) => "nix".into(),
             Install::Gem(_) => "gem".into(),
             Install::Manual => unreachable!(),
         },

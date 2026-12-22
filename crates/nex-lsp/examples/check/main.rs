@@ -198,9 +198,19 @@ impl Session {
                 let pos = after(text, needle);
                 // Typing while Intelephense indexes PHP's own functions for
                 // the first time loses the ones being read just then.
+                // It starts doing so only some time after the first answers.
                 let ready = Instant::now() + Duration::from_secs(60);
-                while self.busy && Instant::now() < ready {
+                while Instant::now() < ready {
                     self.until(Duration::from_millis(200), |_| None::<()>);
+                    if !self.busy
+                        && self
+                            .until(Duration::from_millis(1500), |e| {
+                                matches!(e, Event::Progress { .. }).then_some(())
+                            })
+                            .is_none()
+                    {
+                        break;
+                    }
                 }
                 // a completion list comes up while typing
                 let at = text.rfind(needle).expect("found above") + needle.len();
@@ -379,7 +389,7 @@ fn check(case: &'static Case, dir: &Path, verbose: bool) -> Outcome {
     };
     s.manager.send(Command::Open {
         doc: DOC,
-        path,
+        path: path.clone(),
         language: language(case.language),
         text: case.text.into(),
     });
@@ -424,6 +434,7 @@ fn check(case: &'static Case, dir: &Path, verbose: bool) -> Outcome {
                 doc: DOC,
                 text: edited.clone(),
             });
+            let _ = std::fs::write(&path, &edited);
             s.manager.send(Command::Saved { doc: DOC });
             match s.probe(&edited, probe, Duration::from_secs(30)) {
                 Ok(()) => out.passed.push("edit".into()),
@@ -524,7 +535,15 @@ fn left_behind(dir: &Path) -> Vec<String> {
 
 fn main() {
     let mut args = std::env::args().skip(1);
-    let mut dir = std::env::temp_dir().join("nex-lsp-check");
+    let mut temp = std::env::temp_dir();
+    // gopls and csharp-ls do not find a project under a short name, such as
+    // RUNNER~1, which no one opens files by
+    if cfg!(windows) {
+        if let Ok(long) = temp.canonicalize() {
+            temp = PathBuf::from(long.to_string_lossy().trim_start_matches(r"\\?\"));
+        }
+    }
+    let mut dir = temp.join("nex-lsp-check");
     let (mut only, mut kinds, mut report) = (Vec::new(), Vec::new(), None);
     let (mut jobs, mut verbose) = (3usize, false);
     while let Some(a) = args.next() {

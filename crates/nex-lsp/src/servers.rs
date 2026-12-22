@@ -31,6 +31,8 @@ pub enum Install {
     Pip(&'static [&'static str]),
     /// `gem install <gem>`.
     Gem(&'static str),
+    /// `nix build <package>`, linked to `result` in the server's folder.
+    Nix(&'static str),
     /// A release download from GitHub, as zedex fetches rust-analyzer and
     /// clangd: unpacked to `<data>/lsp-servers/<id>`.
     GitHub(&'static Download),
@@ -57,9 +59,10 @@ pub struct Download {
     /// `*` matches the rest of the name, and `${script}` is `bat` on
     /// Windows and `sh` elsewhere.
     pub bin: &'static str,
-    /// The Java it needs at least, when it is written in it: NotepadEX
-    /// downloads a Java runtime with it when the machine has none.
-    pub java: Option<u32>,
+    /// The oldest and the newest Java it runs on, when it is written in
+    /// it: NotepadEX downloads a Java runtime with it when the machine has
+    /// none of these.
+    pub java: Option<(u32, u32)>,
 }
 
 impl Install {
@@ -279,7 +282,7 @@ pub static SERVERS: &[ServerSpec] = &[
         Npm(&["bash-language-server"]), "Run `npm install -g bash-language-server`."),
     // ---- zedex language extensions --------------------------------------
     server!("jdtls", "jdtls", [], ["java"], &["pom.xml", "build.gradle", "build.gradle.kts", "settings.gradle", ".git"],
-        Url(&Download { repo: "", java: Some(25), bin: "org.eclipse.equinox.launcher_*.jar", assets: &[
+        Url(&Download { repo: "", java: Some((25, u32::MAX)), bin: "org.eclipse.equinox.launcher_*.jar", assets: &[
             ("any", "https://download.eclipse.org/jdtls/snapshots/jdt-language-server-latest.tar.gz"),
         ]}),
         "Install Eclipse JDT LS (https://github.com/eclipse-jdtls/eclipse.jdt.ls) as `jdtls` on PATH; it needs Java 25 or newer."),
@@ -387,8 +390,18 @@ pub static SERVERS: &[ServerSpec] = &[
         Go("github.com/sqls-server/sqls"), "Run `go install github.com/sqls-server/sqls@latest`."),
     // Neither works with the version 2 of pygls that pip would pick, and
     // autotools-language-server 0.1 no longer reads makefiles.
+    server!("neocmakelsp", "neocmakelsp", ["stdio"], ["cmake"], &["CMakeLists.txt", ".git"],
+        GitHub(download!("neocmakelsp/neocmakelsp", "neocmakelsp", [
+            ("linux-x64", "neocmakelsp-x86_64-unknown-linux-gnu.tar.gz"),
+            ("linux-arm64", "neocmakelsp-aarch64-unknown-linux-gnu.tar.gz"),
+            ("macos-x64", "neocmakelsp-universal-apple-darwin.tar.gz"),
+            ("macos-arm64", "neocmakelsp-universal-apple-darwin.tar.gz"),
+            ("windows-x64", "neocmakelsp-x86_64-pc-windows-msvc.zip"),
+            ("windows-arm64", "neocmakelsp-aarch64-pc-windows-msvc.zip"),
+        ])),
+        "Install neocmakelsp (https://github.com/neocmakelsp/neocmakelsp)."),
     server!("cmake-language-server", "cmake-language-server", [], ["cmake"], &["CMakeLists.txt", ".git"],
-        Pip(&["cmake-language-server", "pygls<2"]), "Run `pip install cmake-language-server 'pygls<2'`."),
+        Manual, "Run `pip install cmake-language-server 'pygls<2'` with Python 3.13 or older."),
     server!("autotools-language-server", "autotools-language-server", [], ["makefile"], GIT,
         Pip(&["autotools-language-server<0.1", "lsp-tree-sitter<0.1", "tree-sitter<0.26", "pygls<2"]),
         "Run `pip install 'autotools-language-server<0.1' 'lsp-tree-sitter<0.1' 'tree-sitter<0.26' 'pygls<2'`."),
@@ -398,7 +411,6 @@ pub static SERVERS: &[ServerSpec] = &[
         GitHub(download!("VHDL-LS/rust_hdl", "vhdl_ls", [
             ("linux-x64", "vhdl_ls-x86_64-unknown-linux-gnu.zip"),
             ("macos-arm64", "vhdl_ls-aarch64-apple-darwin.zip"),
-            ("macos-x64", "vhdl_ls-x86_64-apple-darwin.zip"),
             ("windows-x64", "vhdl_ls-x86_64-pc-windows-msvc.zip"),
         ])),
         "Run `cargo install --locked vhdl_ls`."),
@@ -417,7 +429,7 @@ pub static SERVERS: &[ServerSpec] = &[
             ("windows-x64", "als-*-win32-x64.tar.gz"),
         ])), "Install the Ada Language Server (https://github.com/AdaCore/ada_language_server)."),
     server!("pasls", "pasls", [], ["pascal"], &["*.lpi", ".git"],
-        Manual, "Install pascal-language-server (https://github.com/genericptr/pascal-language-server)."),
+        Manual, "Install pascal-language-server (https://github.com/genericptr/pascal-language-server) and set FPCDIR to the Free Pascal sources."),
     server!("matlab-language-server", "matlab-language-server", ["--stdio"], ["matlab"], GIT,
         Manual, "Install the MATLAB language server (https://github.com/mathworks/MATLAB-language-server)."),
     server!("coffeesense", "coffeesense-language-server", ["--stdio"], ["coffeescript"], &["package.json", ".git"],
@@ -516,12 +528,11 @@ pub static SERVERS: &[ServerSpec] = &[
         "Install Gleam (https://gleam.run/getting-started/installing/)."),
     server!("kotlin-language-server", "kotlin-language-server", [], ["ext:kotlin"],
         &["settings.gradle.kts", "settings.gradle", "build.gradle.kts", "pom.xml", ".git"],
-        GitHub(&Download { repo: "fwcd/kotlin-language-server", java: Some(17), bin: "kotlin-language-server",
+        GitHub(&Download { repo: "fwcd/kotlin-language-server", java: Some((17, 21)), bin: "kotlin-language-server",
             assets: &[("any", "server.zip")] }),
-        "Install the Kotlin language server (https://github.com/fwcd/kotlin-language-server); it needs Java."),
+        "Install the Kotlin language server (https://github.com/fwcd/kotlin-language-server); it needs Java 17 to 21."),
     server!("nil", "nil", [], ["ext:nix"], &["flake.nix", ".git"],
-        GitHub(download!("oxalica/nil", "nil*", [("linux-x64", "nil-x86_64-linux")])),
-        "Install nil (https://github.com/oxalica/nil)."),
+        Nix("nixpkgs#nil"), "Install nil (https://github.com/oxalica/nil), for example with `nix profile install nixpkgs#nil`."),
     server!("dockerfile-language-server", "docker-langserver", ["--stdio"], ["ext:dockerfile"], GIT,
         Npm(&["dockerfile-language-server-nodejs"]), "Run `npm install -g dockerfile-language-server-nodejs`."),
     server!("svelte-language-server", "svelteserver", ["--stdio"], ["ext:svelte"], &["svelte.config.js", "package.json", ".git"],
