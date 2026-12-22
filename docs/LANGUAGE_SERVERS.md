@@ -174,6 +174,8 @@ Languages that zedex extensions add (enabled under Settings > Extensions):
 
 71 servers; 71 languages have one, 59 of them installed by NotepadEX.
 
+On Windows, `elp` (Erlang) loads a project only when `rebar3` is on `PATH`.
+
 ## Checking the servers
 
 `cargo run -p nex-lsp --example check` installs every server NotepadEX can install on the machine, starts each in a small project, asks for the outline, hover text, definitions, completions, problems and formatting it offers, edits the file, and shuts it down. Name servers to check only those; the options are described at the top of `crates/nex-lsp/examples/check/main.rs`. The **Language servers** workflow (Actions, started by hand) does the same on Windows, Linux and macOS, and also for most of the servers that are installed by hand.
