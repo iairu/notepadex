@@ -130,24 +130,30 @@ pub enum Times {
     UntilEnd,
 }
 
+/// Types `text` at the caret, over what is there in overtype mode.
+pub fn type_text(tab: &mut crate::app::Tab, text: &str) {
+    if tab.view.overtype && tab.doc.sel.is_empty() {
+        let caret = tab.doc.sel.caret;
+        let end = tab.doc.line_end(tab.doc.line_of(caret));
+        let over = (caret + text.chars().count()).min(end);
+        tab.doc.select(caret, over);
+    }
+    tab.doc.type_text(text);
+    tab.view.desired_col = None;
+}
+
 impl App {
     /// Plays `steps` on the current document.
     pub fn play_steps(&mut self, ctx: &egui::Context, steps: &[Step]) {
         let settings = self.settings;
         for step in steps {
             match step {
-                Step::Command(id) => self.run_command(ctx, *id),
-                Step::Text(t) => {
-                    let tab = self.tab();
-                    if tab.view.overtype && tab.doc.sel.is_empty() {
-                        let caret = tab.doc.sel.caret;
-                        let end = tab.doc.line_end(tab.doc.line_of(caret));
-                        let over = (caret + t.chars().count()).min(end);
-                        tab.doc.select(caret, over);
-                    }
-                    tab.doc.type_text(t);
-                    tab.view.desired_col = None;
+                // the next step waits for what the script does
+                Step::Command(id) if crate::scripts::is_script(*id) => {
+                    crate::scripts::run_now(self, ctx, *id)
                 }
+                Step::Command(id) => self.run_command(ctx, *id),
+                Step::Text(t) => type_text(self.tab(), t),
                 Step::Paste(t) => self.tab().doc.insert(t),
                 Step::Cut => {
                     let doc = &mut self.tab().doc;

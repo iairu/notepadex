@@ -39,3 +39,18 @@ description: Abra um shell abaixo do editor no NotepadEX: PowerShell, bash, zsh 
 <li>O painel pode ser encaixado em qualquer lado ou flutuar, como os outros painéis: arraste a barra de título dele, ou use o menu ▾.</li>
 <li>As <a href="/docs/code/tasks/">tarefas</a> rodam em terminais próprios, ao lado dos seus shells.</li>
 </ul>
+
+<h2>Teclas no terminal</h2>
+<p><kbd>Ctrl+Shift+D</kbd> e <kbd>Ctrl+Shift+E</kbd> dividem o terminal para a direita e para baixo, <kbd>Alt+Arrow</kbd> vai para o vizinho e <kbd>Ctrl+Shift+W</kbd> o fecha. <kbd>Ctrl+Shift+F</kbd> busca, <kbd>Ctrl+Shift+Up</kbd> e <kbd>Ctrl+Shift+Down</kbd> vão ao comando anterior e ao próximo, <kbd>Shift+Page Up</kbd> e <kbd>Shift+Page Down</kbd> rolam o texto.</p>
+
+<h2>Os comandos e seus resultados</h2>
+<p>Cada comando recebe uma marca ao lado do prompt: um ponto verde se deu certo, uma cruz vermelha se falhou. Passe o ponteiro sobre ela para ver o código de saída, a duração e a pasta, ou clique para copiar o comando ou a saída. Funciona no bash, zsh, fish e PowerShell; no Prompt de Comando as marcas são cinza. Para desativar, use <code>"terminal": { "shell_integration": false }</code> no <code>settings.json</code>.</p>
+
+<h2>Abrir arquivos e links</h2>
+<p>Segure <kbd>Ctrl</kbd> (<kbd>Cmd</kbd> no macOS) e clique em um endereço da web ou nome de arquivo na saída. Um lugar como <code>src/main.rs:10:5</code> abre nessa linha e coluna.</p>
+
+<h2>Imagens</h2>
+<p>Os programas podem mostrar imagens com os protocolos do iTerm2 e do kitty ou com Sixel, por exemplo <code>chafa picture.png</code>. No Windows, algumas versões do ConPTY omitem as imagens.</p>
+
+<h2>Depois de reiniciar</h2>
+<p>Os terminais voltam com a sessão: as abas e divisões, cada uma com seu shell, sua pasta e suas últimas 500 linhas. Os programas em execução não são reiniciados. O texto fica só neste computador. Para desativar, use <code>"terminal": { "restore": false }</code>.</p>

@@ -14,6 +14,12 @@ description: Jelajahi kode dengan panel Daftar Fungsi, breadcrumb di atas editor
 <p>Bilah di atas setiap tampilan menunjukkan posisi kursor: jalur berkas, dimulai dari folder ruang kerjanya bila berkas berada di salah satunya, diikuti butir-butir di sekitar kursor, seperti <code>impl Display for Point › fn fmt</code>. Klik sebuah butir untuk menuju ke sana, atau klik jalurnya untuk membuka kerangka berkas di palet perintah. <b>Tampilan &gt; Breadcrumbs</b> menampilkan atau menyembunyikan bilah itu.</p>
 <figure><img src="/docs-img/breadcrumbs.webp" alt="Bilah breadcrumb di atas berkas Rust yang menampilkan jalur berkas, impl fmt::Display for Point, dan metode fmt, dengan tooltip pada salah satu butir"><figcaption>Breadcrumb di atas editor.</figcaption></figure>
 
+<h2>Baris yang tetap terlihat</h2>
+<p>Saat Anda menggulir fungsi yang panjang, baris pembuka blok di sekitarnya tetap terlihat di bagian atas editor, paling banyak lima. Klik salah satunya untuk menuju ke sana. Atur dengan <b>Sticky Scroll</b> di menu Tampilan.</p>
+
+<h2>Minimap dan tanda di bilah gulir</h2>
+<p>Minimap di kanan menampilkan dokumen dalam ukuran kecil; klik atau seret di dalamnya untuk menggulir. Tanda di bilah gulir menunjukkan perubahan sejak commit terakhir di kiri, hasil pencarian di tengah, serta kesalahan dan peringatan di kanan. Atur dengan <b>Minimap</b> dan <b>Scroll Bar Marks</b> di menu Tampilan.</p>
+
 <h2>Kerangka di palet</h2>
 <p>Tekan <kbd>Ctrl+Shift+P</kbd> lalu ketik <code>@</code> untuk mencantumkan simbol-simbol dokumen; terus ketik untuk menyaring, lalu tekan <kbd>Enter</kbd> untuk menuju ke sana. Ketik <code>#</code> untuk mencari simbol di seluruh proyek, yang memerlukan <a href="/docs/code/language-servers/">server bahasa</a>.</p>
 <figure><img src="/docs-img/outline-palette.webp" alt="Palet perintah setelah mengetik @, mencantumkan pub struct Point, field-nya, impl Display for Point, fn fmt, mod geometry, dan fn main beserta nomor barisnya"><figcaption><code>@</code> mencantumkan kerangka beserta nomor baris.</figcaption></figure>
