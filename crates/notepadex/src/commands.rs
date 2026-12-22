@@ -307,6 +307,10 @@ impl App {
             self.breadcrumbs.show = !self.breadcrumbs.show;
             return;
         }
+        if crate::minimap::handles(id) {
+            crate::minimap::run(self, id);
+            return;
+        }
         if crate::wiki::handles(id) {
             crate::wiki::run(self, ctx, id);
             return;

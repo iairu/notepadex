@@ -159,7 +159,7 @@ fn three_people_edit_at_once() {
         s[1].session.is_over()
     });
     let mut e = guest(invite(&a), "Eve");
-    until(&mut [&mut a, &mut e], "Eve joins", |s| same(s));
+    until(&mut [&mut a, &mut e], "Eve joins", same);
     a.session.leave();
     until(
         &mut [&mut e],
@@ -243,7 +243,7 @@ fn a_lost_connection_comes_back_with_what_was_missed() {
     let wire = Wire::to(a.session.port().unwrap());
     through.addresses[0].1 = wire.port;
     let mut b = guest(through, "Bob");
-    until(&mut [&mut a, &mut b], "Bob joins", |s| same(s));
+    until(&mut [&mut a, &mut b], "Bob joins", same);
     let me = b.session.me;
     b.doc().type_text("before ");
     wire.cut();
