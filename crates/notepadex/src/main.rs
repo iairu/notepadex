@@ -138,6 +138,7 @@ mod shortcuts;
 mod spell;
 mod startup;
 mod sticky;
+mod structural;
 mod styler;
 mod switcher;
 mod syntax;

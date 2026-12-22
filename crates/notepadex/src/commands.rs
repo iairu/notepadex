@@ -220,6 +220,10 @@ impl App {
             crate::local_history::run(self, ctx, id);
             return;
         }
+        if crate::structural::handles(id) {
+            crate::structural::run(self);
+            return;
+        }
         if crate::formatters::handles(id) {
             crate::formatters::run(self, ctx, id);
             return;

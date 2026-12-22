@@ -276,6 +276,8 @@ pub struct App {
     pub encryption: crate::encryption::State,
     /// What the command line's switches leave for the run (crate::cmdline).
     pub cmdline: crate::cmdline::State,
+    /// Search > Structural Search and Replace (crate::structural).
+    pub structural: crate::structural::Structural,
     /// Edit > Format Document (crate::formatters).
     pub formatters: crate::formatters::Formatters,
     /// Run > Run Task (crate::tasks).
@@ -746,7 +748,9 @@ pub fn palette_extras() -> Vec<crate::palette::Entry> {
             });
         }
     }
-    for (label, id) in crate::http_client::palette_entries() {
+    for (label, id) in
+        crate::structural::palette_entries().chain(crate::http_client::palette_entries())
+    {
         out.push(Entry {
             label,
             action: Action::Command(id),
@@ -1146,6 +1150,7 @@ impl App {
             finder: Default::default(),
             notes: Default::default(),
             sftp: Default::default(),
+            structural: Default::default(),
             formatters: Default::default(),
             cmdline: Default::default(),
             local_history: Default::default(),
@@ -2039,6 +2044,7 @@ impl App {
                     let run_menu = text == "&Run";
                     let edit_menu = text == "&Edit";
                     let file_menu = text == "&File";
+                    let search_menu = text == "&Search";
                     let label = strip_mnemonic(&crate::native_lang::popup(text));
                     ui.scroll_menu_button(label, |ui| {
                         if plugins_menu {
@@ -2068,6 +2074,19 @@ impl App {
                             }
                             if ui.button(crate::cloud::CLOUD_SESSIONS_TITLE).clicked() {
                                 *clicked = Some(crate::cloud::CMD_CLOUD_SESSIONS);
+                            }
+                        }
+                        if search_menu {
+                            // Beyond Notepad++: code found by its syntax
+                            ui.separator();
+                            let id = crate::structural::CMD_STRUCTURAL;
+                            let title = format!("{}...", crate::structural::TITLE);
+                            let mut button = egui::Button::new(title);
+                            if let Some(s) = self.shortcut_text.get(&id) {
+                                button = button.shortcut_text(s.as_str());
+                            }
+                            if ui.add(button).clicked() {
+                                *clicked = Some(id);
                             }
                         }
                         if file_menu {
@@ -3504,6 +3523,7 @@ impl App {
         crate::find_ops::finder_keys(self, &ctx);
         // the Explorer's tree's own keys, while it has the keyboard
         crate::explorer::take_keys(self, &ctx);
+        crate::structural::keys(self, &ctx);
         // the terminal keeps the keys for its shell
         if !modal_open && !self.palette.open && !crate::terminal::has_focus(&ctx) {
             // Vim or Helix mode takes the keys it uses before the
@@ -4220,6 +4240,7 @@ impl App {
         crate::wrap_column::frame(self, &ctx);
         crate::print_ui::frame(self, &ctx);
         crate::sftp::frame(self, &ctx);
+        crate::structural::frame(self, &ctx);
         #[cfg(not(target_arch = "wasm32"))]
         crate::collab::frame(self, &ctx);
         crate::formatters::frame(self, &ctx);
