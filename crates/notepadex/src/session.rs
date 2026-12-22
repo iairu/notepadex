@@ -125,7 +125,7 @@ fn eol_from(name: &str) -> Option<Eol> {
 fn lang_key(l: &Language) -> String {
     match l.lang_type {
         LangType::USER => format!("udl:{}", l.short_name),
-        LangType::EXTERNAL => format!("ext:{}", l.short_name),
+        LangType::EXTERNAL if l.name.starts_with("ext:") => format!("ext:{}", l.short_name),
         _ => l.name.to_owned(),
     }
 }
