@@ -1,7 +1,7 @@
 <!--
 title: Git
-seo: Git: blame, branches, commit graph and stashes
-description: Git in NotepadEX: changes in the margin, inline blame, staging hunks, commits, branches, a commit graph, stashes, permalinks and merge conflicts.
+seo: Git: blame, commit graph, interactive rebase and worktrees
+description: Git in NotepadEX: changes in the margin, inline blame, staging hunks, commits, branches, a commit graph, interactive rebase, tags, worktrees, undo, stashes and merge conflicts.
 -->
 <p>When a file is inside a git repository, NotepadEX shows what changed and lets you commit without leaving the editor. It runs the <code>git</code> program installed on your computer, in the background, so the editor never waits for it.</p>
 <figure><img src="/docs-img/git-panel.webp" alt="The Git panel on the left with the branch main, Pull, Push and Fetch buttons, a commit message box and lists of staged and changed files, and change markers in the editor margin"><figcaption>The Git panel and the change markers in the margin.</figcaption></figure>
@@ -24,13 +24,14 @@ description: Git in NotepadEX: changes in the margin, inline blame, staging hunk
 <li>Click the arrow before a file to see its changes one by one (hunks). <b>+ Stage</b> stages that change alone, and in Staged Changes <b>− Unstage</b> takes one back out, so a commit can hold some of a file's changes and not others. Click a change's line numbers to go to it.</li>
 <li>Type a message and click <b>Commit</b> to commit the staged changes, or <b>Commit All</b> to stage every change, new files too, and commit.</li>
 </ul>
-<p>Under the buttons, <b>Changes</b>, <b>History</b> and <b>Stashes</b> switch what the panel shows.</p>
+<p>Under the buttons, <b>Changes</b>, <b>History</b>, <b>Stashes</b>, <b>Tags</b> and <b>Worktrees</b> switch what the panel shows.</p>
 
 <h2>History, stashes and permalinks</h2>
 <p><b>History.</b> <b>History</b> in the Git panel, or <b>View &gt; Git &gt; Commit Graph</b>, lists the commits of every branch, newest first, with a graph of how they branch and merge. Branches and tags are shown as labels before a commit's summary, the checked-out commit has a ringed dot and a merge commit a hollow one. Tick <b>Current branch only</b> to leave the other branches out.</p>
 <ul>
 <li>Click a commit to open it, its files and changes, in a new tab. Hover it for the full id, the author and the date.</li>
-<li>Right-click a commit for <b>Copy Commit Hash</b>, <b>Copy Commit Permalink</b>, <b>Check Out (Detached)</b>, <b>Cherry-Pick</b> and <b>Revert</b>.</li>
+<li>Right-click a commit for <b>Copy Commit Hash</b>, <b>Copy Commit Permalink</b>, <b>Check Out (Detached)</b>, <b>Cherry-Pick</b> and <b>Revert</b>, and for the rebase, reset, branch, tag and worktree commands below.</li>
+<li>Ctrl+click commits, or Shift+click a range, to cherry-pick or revert several at once. Cherry-picks go oldest first, reverts newest first.</li>
 </ul>
 
 <p><b>Stashes.</b> <b>Stashes</b> in the Git panel, or <b>View &gt; Git &gt; Stashes</b>, puts changes aside so you can work on something else, and brings them back later.</p>
@@ -47,8 +48,30 @@ description: Git in NotepadEX: changes in the margin, inline blame, staging hunk
 <h2>Branches</h2>
 <p>Click the branch name at the top of the Git panel, or use <b>View &gt; Git &gt; Switch Branch…</b>, to open the branch picker. It lists the local branches, the most recently changed first, then the remote ones. Type to filter the list, and click a branch (or press Enter) to switch to it; a remote branch is checked out as a local branch that tracks it. To create a branch, type its name and click <b>Create branch</b>: it starts from the current commit and is checked out. If you have changes that the switch would overwrite, git refuses and the panel shows why.</p>
 
+<h2>Rewriting history</h2>
+<p><b>Interactive rebase.</b> Right-click a commit in <b>History</b> and choose <b>Interactive Rebase from Here…</b> to change that commit and those after it. <b>View &gt; Git &gt; Interactive Rebase…</b> takes the commits you have not pushed yet, or the last ten. The commits are listed oldest first. Drag one by <b>☰</b> to move it, or press <b>Alt+Up</b> and <b>Alt+Down</b>, and choose what becomes of each:</p>
+<table>
+<thead><tr><th>Choice</th><th>Key</th><th>What it does</th></tr></thead>
+<tbody>
+<tr><td>Pick</td><td>P</td><td>Keeps the commit</td></tr>
+<tr><td>Reword</td><td>R</td><td>Keeps it with a new message, typed under the list</td></tr>
+<tr><td>Edit</td><td>E</td><td>Stops after it. Stage the changes to add to it, then click <b>Continue</b></td></tr>
+<tr><td>Squash</td><td>S</td><td>Joins it with the commit above and joins the messages, which you can edit</td></tr>
+<tr><td>Fixup</td><td>F</td><td>Joins it with the commit above and keeps only that one's message</td></tr>
+<tr><td>Drop</td><td>D</td><td>Leaves the commit out</td></tr>
+</tbody>
+</table>
+<p>Uncommitted changes can be put aside while the rebase runs. The window warns you when some of the commits are pushed already, when commits are dropped, and when merge commits will be left out. <b>Rebase … onto This…</b> in a commit's menu puts the current branch's own commits on that commit.</p>
+<p><b>Reset.</b> <b>Reset … to Here…</b> moves the branch to a commit. <b>Soft</b> keeps the changes staged, <b>Mixed</b> keeps them in the files, and <b>Hard</b> discards them. The window says how many commits leave the branch and how many files lose uncommitted changes.</p>
+<p><b>Undo.</b> <b>Undo…</b> at the top of the Git panel, or <b>View &gt; Git &gt; Undo Last Git Action…</b>, takes back the last action made in NotepadEX: a commit, rebase, cherry-pick, revert, reset, pull or branch switch, a new or deleted tag, a new branch, a stash, or a worktree. It says what it will do first. Click it again for the action before that. Uncommitted changes are kept, and a hard reset's discarded changes come back. It refuses when the repository was changed since by another program. The list starts empty each time NotepadEX starts, and a push cannot be undone.</p>
+<p><b>Force Push…</b> in <b>View &gt; Git</b> replaces the branch on the remote after its history changed. Git refuses if someone else pushed commits you have not fetched.</p>
+
+<h2>Tags and worktrees</h2>
+<p><b>Tags</b> lists the tags, newest first. Click one to see it, <b>Push</b> it to the remote, or delete it here with <b>🗑</b>. <b>New Tag…</b> tags the checked-out commit, and <b>New Tag Here…</b> in a commit's menu tags that one. With a message it is an annotated tag.</p>
+<p><b>Worktrees</b> lists the folders the repository is checked out in, so you can work on two branches at once. <b>New Worktree…</b> checks out a new branch, an existing one or a single commit in a folder beside the repository, and opens it in Folder as Workspace. <b>Remove…</b> deletes the folder and keeps the branch; it warns you first if files there are not committed. <b>Lock</b> keeps a worktree from being removed, and <b>Prune</b> forgets those whose folders are gone.</p>
+
 <h2>Merge conflicts</h2>
-<p>When a merge, rebase, cherry-pick or revert stops because of conflicts, the Git panel says so, lists the files under <b>Merge Conflicts</b>, and offers <b>Continue</b> and <b>Abort</b>. Open a file to resolve it:</p>
+<p>When a merge, rebase, cherry-pick or revert stops because of conflicts, the Git panel says so, lists the files under <b>Merge Conflicts</b>, and offers <b>Continue</b>, <b>Skip…</b> (leave this commit out) and <b>Abort…</b>. Open a file to resolve it:</p>
 <ul>
 <li>Each conflict is coloured: your current change in green, the incoming change in blue, and the common base (with the diff3 conflict style) in grey.</li>
 <li>After the <code>&lt;&lt;&lt;&lt;&lt;&lt;&lt;</code> line, click <b>Accept Current</b>, <b>Accept Incoming</b>, <b>Accept Both</b> or <b>Accept Neither</b>. Undo puts the conflict back.</li>
@@ -86,4 +109,4 @@ description: Git in NotepadEX: changes in the margin, inline blame, staging hunk
 <p>The web app has no git.</p>
 </div><!-- /panel -->
 </div><!-- /os -->
-<p>Pull and push use git's own credentials, the same as on the command line. To start a merge or a rebase, use the <a href="/docs/code/terminal/">terminal</a>; NotepadEX helps you finish it.</p>
+<p>Pull and push use git's own credentials, the same as on the command line. To start a merge, use the <a href="/docs/code/terminal/">terminal</a>; NotepadEX helps you finish it.</p>
