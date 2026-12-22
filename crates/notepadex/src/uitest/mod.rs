@@ -11,6 +11,7 @@
 //! - `dialogs` opens every dialog and every page of Preferences, in light
 //!   and in dark: names, places, legible text, check boxes, closing.
 //! - `tabs` drags tabs along the tab bar, into views and out of the window.
+//! - `update` downloads a new version in the updater's window.
 //!
 //! Each test runs in a process of its own, with an empty home folder
 //! ([`isolated`]): the settings of one test, or of whoever runs them, never
@@ -23,6 +24,7 @@ mod driver;
 mod menus;
 mod raster;
 mod tabs;
+mod update;
 
 use std::cell::RefCell;
 use std::path::PathBuf;

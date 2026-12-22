@@ -1,0 +1,206 @@
+use super::desktop::*;
+use super::install::{self, Kind};
+use sha2::Digest as _;
+use std::io::{Read as _, Write as _};
+use std::path::{Path, PathBuf};
+use std::sync::atomic::Ordering::Relaxed;
+
+fn put(kind: Kind, package: &Path, exe: &Path) -> Result<(), String> {
+    install::install(kind, package, exe, Path::new("log"))
+}
+
+fn folder(name: &str) -> PathBuf {
+    let dir = std::env::temp_dir().join(format!("nex-update-{name}-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    dir
+}
+
+/// Answers every request with `body`, on this computer.
+fn serve(body: Vec<u8>) -> String {
+    let server = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+    let url = format!("http://{}/package", server.local_addr().unwrap());
+    std::thread::spawn(move || {
+        for stream in server.incoming() {
+            let Ok(mut s) = stream else { return };
+            let _ = s.read(&mut [0; 4096]);
+            let head = format!(
+                "HTTP/1.1 200 OK\r\nContent-Length: {}\r\nConnection: close\r\n\r\n",
+                body.len()
+            );
+            let _ = s.write_all(head.as_bytes());
+            let _ = s.write_all(&body);
+        }
+    });
+    url
+}
+
+fn package(name: &str, body: &[u8]) -> Package {
+    let sha256 = sha2::Sha256::digest(body)
+        .iter()
+        .map(|b| format!("{b:02x}"))
+        .collect();
+    Package {
+        name: name.into(),
+        url: serve(body.to_vec()),
+        size: body.len() as u64,
+        sha256,
+    }
+}
+
+#[test]
+fn compares_versions() {
+    assert!(newer("v0.2.0", "0.1.9"));
+    assert!(newer("v1.0", "0.9.9"));
+    assert!(newer("0.6.10", "0.6.9"));
+    assert!(!newer("v0.1.0", "0.1.0"));
+    assert!(!newer("0.0.9", "0.1.0"));
+}
+
+#[test]
+fn reads_a_release() {
+    let asset = |name: &str, url: &str, digest: serde_json::Value| serde_json::json!({"name": name, "browser_download_url": url, "size": 7, "digest": digest});
+    let at = "https://github.com/iairu/notepadex/releases/download/v9.1.0/x";
+    let hash = serde_json::json!("sha256:ABCD");
+    let body = serde_json::json!({
+        "tag_name": "v9.1.0",
+        "html_url": "https://github.com/iairu/notepadex/releases/tag/v9.1.0",
+        "assets": [
+            asset("NotepadEX-9.1.0-x64.msi", at, hash.clone()),
+            asset("NotepadEX-9.1.0-x64.msi.sha256", at, hash.clone()),
+            asset("NotepadEX-9.1.0-x64.zip", "https://example.com/x", hash),
+            asset("NotepadEX-9.1.0-linux-x64.tar.gz", at, serde_json::Value::Null),
+        ],
+    });
+    let r = Release::parse(&body).unwrap();
+    assert_eq!(r.version, "9.1.0");
+    assert_eq!(r.package(Kind::Msi).unwrap().sha256, "abcd");
+    // from somewhere else, without a checksum, not there
+    assert_eq!(r.package(Kind::WindowsZip), None);
+    assert_eq!(r.package(Kind::LinuxTar), None);
+    assert_eq!(r.package(Kind::MacApp), None);
+    assert!(Release::parse(&serde_json::json!({"message": "Not Found"})).is_err());
+    assert!(Release::parse(&serde_json::json!({"tag_name": "v1/../x"})).is_err());
+}
+
+#[test]
+fn downloads_and_checks() {
+    let dir = folder("download");
+    let body = vec![7u8; 300_000];
+    let good = package("p.zip", &body);
+    let d = Download::default();
+    let file = download(&good, &dir, "", &d, || {}).unwrap();
+    assert_eq!(std::fs::read(&file).unwrap(), body);
+    assert_eq!(d.have.load(Relaxed), 300_000);
+    // it is there: nothing is downloaded
+    let d = Download::default();
+    assert_eq!(download(&good, &dir, "", &d, || {}).unwrap(), file);
+    assert_eq!(d.have.load(Relaxed), 0);
+
+    let left = || std::fs::read_dir(&dir).unwrap().count();
+    let mut damaged = good.clone();
+    damaged.name = "other.zip".into();
+    damaged.sha256 = "00".into();
+    let e = download(&damaged, &dir, "", &Download::default(), || {}).unwrap_err();
+    assert!(e.contains("damaged"), "{e}");
+    let mut longer = damaged.clone();
+    longer.size = 10;
+    assert!(download(&longer, &dir, "", &Download::default(), || {}).is_err());
+    let d = Download::default();
+    d.cancel.store(true, Relaxed);
+    assert_eq!(
+        download(&damaged, &dir, "", &d, || {}).unwrap_err(),
+        "cancelled"
+    );
+    assert_eq!(left(), 1, "nothing is left of what failed");
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn replaces_the_portable_windows_package() {
+    let dir = folder("zip");
+    let exe = dir.join("my notepad.exe");
+    std::fs::write(&exe, "old").unwrap();
+    std::fs::write(dir.join("LICENSE"), "old").unwrap();
+    std::fs::write(dir.join("mine.txt"), "mine").unwrap();
+    let make = |files: &[(&str, &str)]| {
+        let path = dir.join("package");
+        let mut z = zip::ZipWriter::new(std::fs::File::create(&path).unwrap());
+        for (name, text) in files {
+            z.start_file(*name, zip::write::SimpleFileOptions::default())
+                .unwrap();
+            z.write_all(text.as_bytes()).unwrap();
+        }
+        z.finish().unwrap();
+        path
+    };
+    let read = |name: &str| std::fs::read_to_string(dir.join(name)).unwrap();
+    let bad = make(&[("N/LICENSE", "new")]);
+    assert!(put(Kind::WindowsZip, &bad, &exe).is_err());
+    assert_eq!(read("LICENSE"), "old");
+
+    let good = make(&[
+        ("N/notepadex.exe", "new"),
+        ("N/LICENSE", "new"),
+        ("N/bin/notepadex.cmd", "new"),
+    ]);
+    put(Kind::WindowsZip, &good, &exe).unwrap();
+    for f in ["my notepad.exe", "LICENSE", "bin/notepadex.cmd"] {
+        assert_eq!(read(f), "new", "{f}");
+    }
+    assert_eq!(read("mine.txt"), "mine");
+    assert!(!dir.join("notepadex.exe").exists());
+    install::clean_up(&exe);
+    let left: Vec<_> = std::fs::read_dir(&dir)
+        .unwrap()
+        .map(|e| e.unwrap().file_name().into_string().unwrap())
+        .filter(|n| n.contains("nex-"))
+        .collect();
+    assert!(left.is_empty(), "{left:?}");
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn replaces_the_linux_program() {
+    let dir = folder("tar");
+    let exe = dir.join("notepadex");
+    std::fs::write(&exe, "old").unwrap();
+    let path = dir.join("package");
+    let make = |name: &str| {
+        let gz = flate2::write::GzEncoder::new(
+            std::fs::File::create(&path).unwrap(),
+            flate2::Compression::fast(),
+        );
+        let mut tar = tar::Builder::new(gz);
+        let mut head = tar::Header::new_gnu();
+        head.set_size(3);
+        head.set_mode(0o755);
+        head.set_cksum();
+        tar.append_data(&mut head, name, &b"new"[..]).unwrap();
+        tar.into_inner().unwrap().finish().unwrap();
+    };
+    make("N/README.md");
+    assert!(put(Kind::LinuxTar, &path, &exe).is_err());
+    assert_eq!(std::fs::read(&exe).unwrap(), b"old");
+    make("N/target/release/notepadex");
+    put(Kind::LinuxTar, &path, &exe).unwrap();
+    assert_eq!(std::fs::read(&exe).unwrap(), b"new");
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt as _;
+        assert_eq!(exe.metadata().unwrap().permissions().mode() & 0o777, 0o755);
+    }
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn remembers() {
+    let dir = folder("state");
+    let path: &Path = &dir.join("updates/state.json");
+    Stored::edit_at(path, |s| s.skipped = Some("9.9.9".into()));
+    Stored::edit_at(path, |s| s.error = Some("no".into()));
+    let s = Stored::read_at(path);
+    assert_eq!(s.skipped.as_deref(), Some("9.9.9"));
+    assert_eq!(s.error.as_deref(), Some("no"));
+    let _ = std::fs::remove_dir_all(&dir);
+}

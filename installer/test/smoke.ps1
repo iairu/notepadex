@@ -92,7 +92,36 @@ if ($win11) {
 
 Write-Host '== upgrade to this version =='
 Clear-MenuStatus
-Invoke-Msi @('/i', "`"$Msi`"") 'install.log'
+# As the auto-updater does it (crates/notepadex/src/update/desktop.rs): the
+# downloaded package is in its folder, and a copy of the installed program is
+# started to install it.
+$env:NOTEPADEX_CONFIG_DIR = Join-Path $logs 'config'
+$updates = Join-Path $env:NOTEPADEX_CONFIG_DIR 'updates'
+New-Item -ItemType Directory -Force $updates | Out-Null
+Copy-Item $Msi "$updates\update.msi"
+Copy-Item "$dir\notepadex.exe" "$updates\notepadex-helper.exe"
+$ready = @{ ready = @{
+    version = '99.0.0'; kind = 'Msi'; file = "$updates\update.msi"; exe = "$dir\notepadex.exe"; automatic = $true
+    sha256 = (Get-FileHash $Msi -Algorithm SHA256).Hash.ToLower()
+} }
+[IO.File]::WriteAllText("$updates\state.json", ($ready | ConvertTo-Json))
+# Its standard input ends when the NotepadEX that started it has ended.
+$nothing = "$updates\nothing"
+New-Item -ItemType File $nothing | Out-Null
+# NotepadEX that is in use is not updated: somebody holds the lock.
+$lock = [IO.File]::Open("$updates\lock", 'Create', 'ReadWrite', 'ReadWrite')
+$lock.Lock(0, 1)
+$p = Start-Process "$updates\notepadex-helper.exe" -Wait -PassThru -RedirectStandardInput $nothing -ArgumentList '--finish-update', "`"$dir\notepadex.exe`""
+Assert ($p.ExitCode -eq 1 -and (Get-Installed)[0].DisplayVersion -eq $olderVersion) 'no update while NotepadEX is in use'
+$lock.Dispose()
+$p = Start-Process "$updates\notepadex-helper.exe" -Wait -PassThru -RedirectStandardInput $nothing -ArgumentList '--finish-update', "`"$dir\notepadex.exe`""
+$state = Get-Content -Raw "$updates\state.json"
+Write-Host "the updater: exit code $($p.ExitCode), $state"
+Copy-Item "$updates\install.log" "$logs\install.log"
+Assert ($p.ExitCode -eq 0) 'the updater installed the new version'
+Assert ($null -eq ($state | ConvertFrom-Json).ready) 'the updater is done with the package'
+Remove-Item Env:NOTEPADEX_CONFIG_DIR
+Remove-Item -Recurse (Join-Path $logs 'config') -ErrorAction SilentlyContinue
 Assert (Select-String -Path "$logs\install.log" -Pattern 'Doing action: RemoveExistingProducts' -Quiet) 'the upgrade removed the older version'
 Assert ((Get-Installed)[0].DisplayVersion -ne $olderVersion) "the installed version changed from $olderVersion to $((Get-Installed)[0].DisplayVersion)"
 Assert (Test-Path "$dir\notepadex.exe") 'notepadex.exe is installed'
