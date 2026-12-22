@@ -39,6 +39,11 @@ pub fn elapsed() -> Option<f64> {
     None
 }
 
+/// Time since the launch.
+pub fn uptime() -> std::time::Duration {
+    std::time::Duration::from_secs_f64(elapsed().unwrap_or(0.0))
+}
+
 /// Called at the start of every frame: marks the first few.
 pub fn frame() {
     use std::sync::atomic::{AtomicU32, Ordering};

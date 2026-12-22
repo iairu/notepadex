@@ -619,7 +619,7 @@ impl Blocks {
                     }
                 }
                 Action::Set { path, key, shape } => {
-                    crate::note_props::edit_note(app, ctx, &path, |text| {
+                    crate::note_props::edit_note(app, ctx, &path, move |text| {
                         crate::front_matter::set(text, &key, &shape)
                     });
                 }

@@ -83,8 +83,9 @@ NotepadEX has 62.5 of the 72 features, up from 53 (74%) on 17 December, before v
 
 NotepadEX covers nearly everything Notepad++ and Sublime Text do, and adds:
 
-- **Everywhere:** a web app, WSL support, and opening and saving files over SFTP/SSH.
+- **Everywhere:** a web app that opens and saves your folders in place, WSL support, and opening and saving files over SFTP/SSH.
 - **Code tools:** a command palette, language servers, a terminal with split panes, search, clickable paths, pictures and command results, git with inline blame, a branch picker, hunk staging, interactive rebase, worktrees, undo of the last git action and a merge-conflict resolver, a compare view for files and folders, a three-way merge editor that git can use as its merge tool, breadcrumbs, sticky scroll, a minimap with search, git and diagnostic marks, a debugger, a database panel for SQLite, PostgreSQL and MySQL, a [test explorer](docs/TESTS.md) for `cargo test`, pytest, Jest, Vitest and `go test` with coverage in the margin, Zed's tasks and runnables, a REPL that runs `# %%` cells and selections in Jupyter kernels with the output under the code, Jupyter notebooks (`.ipynb`), Prettier and formatter commands, and a local history of every save.
+- **Settings profiles:** named sets of preferences, shortcuts, theme, extensions and panels, switched at once, tied to folders, exported and synced, and imported from VS Code or an installed Notepad++. See [docs/PROFILES.md](docs/PROFILES.md).
 - **HTTP client:** requests in `.http` files sent from the editor, the response beside them, with variables, environments, history and cURL in and out. See [docs/HTTP_CLIENT.md](docs/HTTP_CLIENT.md).
 - **Data files:** JSON, YAML, TOML and XML as an editable tree beside the text, with JSONPath and XPath queries, formatting that keeps comments, sorting, conversion between the four, and JSON Schema checks.
 - **GitHub:** the repository's pull requests and issues in a panel: comments on lines, reviews, checks, checking out and creating.
@@ -94,7 +95,7 @@ NotepadEX covers nearly everything Notepad++ and Sublime Text do, and adds:
 - **Search by meaning:** a question in plain language finds the code or the notes that answer it, with an embedding model of your own Ollama and an index that stays on your computer. The agent can use it too.
 - **Notes:** Live Markdown Editing, a Markdown preview with pictures, math and Mermaid, `[[wiki links]]` with backlinks, note properties edited as fields, live tables, lists and cards of notes from Dataview queries and Obsidian Bases, daily notes and templates, Kanban boards and a To-Do panel with a calendar, both on plain Markdown, a CSV table view and Markdown table tools.
 - **Together:** several people edit a document at once and see each other's carets, connected directly and encrypted, with no server or account. See [docs/COLLABORATION.md](docs/COLLABORATION.md).
-- **Files:** a log viewer with levels, filters and logs merged by time, a VS Code-style Explorer with Open Editors, Outline and Timeline, sessions that read and write Notepad++'s `session.xml`, password-protected files, a native print dialog and Export to PDF, an image viewer and a PDF viewer.
+- **Files:** a log viewer with levels, filters and logs merged by time, a VS Code-style Explorer with Open Editors, Outline and Timeline, sessions that read and write Notepad++'s `session.xml`, password-protected files, a native print dialog and Export to PDF, Markdown exported to and imported from Word, EPUB and HTML without Pandoc, an image viewer and a PDF viewer.
 - **Extending:** NotepadEX's own sandboxed WebAssembly plugins on every platform and in the web app ([docs/PLUGIN_SDK.md](docs/PLUGIN_SDK.md)), Lua scripts with a console, events and shortcuts, Zed extensions of all nine kinds, Notepad++ plugin DLLs on Windows, and an Integrations page (MCP clients, GitHub Gist, chat webhooks, Dropbox).
 
 ## Goals

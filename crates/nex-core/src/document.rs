@@ -399,7 +399,7 @@ impl Document {
     /// password: this fails with [`io::ErrorKind::PermissionDenied`], and
     /// [`Document::from_encrypted`] opens it.
     pub fn load(path: &Path) -> io::Result<Self> {
-        let bytes = std::fs::read(path)?;
+        let bytes = crate::fs::read(path)?;
         if crate::age::is_encrypted(&bytes) {
             return Err(io::Error::new(
                 io::ErrorKind::PermissionDenied,
@@ -430,8 +430,9 @@ impl Document {
     }
 
     /// Writes a copy without changing the document's path or dirty state.
+    /// The file is never half written ([`crate::safe_write`]).
     pub fn write_to(&self, path: &Path) -> io::Result<()> {
-        std::fs::write(path, self.file_bytes()?)
+        crate::safe_write::write(path, self.file_bytes()?)
     }
 
     /// The text as bytes in the document's encoding, never encrypted: for
@@ -1203,7 +1204,8 @@ impl Document {
 
     // ----- navigation helpers -------------------------------------------
 
-    /// Position one step left; a CR LF pair counts as one step.
+    /// Position one step left; a CR LF pair counts as one step,
+    /// and so does an emoji of several characters.
     pub fn prev_pos(&self, pos: usize) -> usize {
         if pos == 0 {
             return 0;
@@ -1211,11 +1213,17 @@ impl Document {
         if pos >= 2 && self.char_at(pos - 1) == '\n' && self.char_at(pos - 2) == '\r' {
             pos - 2
         } else {
-            pos - 1
+            crate::emoji::prev(pos, |i| self.char_before(i, pos))
         }
     }
 
-    /// Position one step right; a CR LF pair counts as one step.
+    /// The character at `pos` when it is before `end`.
+    fn char_before(&self, pos: usize, end: usize) -> Option<char> {
+        (pos < end).then(|| self.char_at(pos))
+    }
+
+    /// Position one step right; a CR LF pair counts as one step,
+    /// and so does an emoji of several characters.
     pub fn next_pos(&self, pos: usize) -> usize {
         let len = self.len_chars();
         if pos >= len {
@@ -1224,7 +1232,7 @@ impl Document {
         if self.char_at(pos) == '\r' && pos + 1 < len && self.char_at(pos + 1) == '\n' {
             pos + 2
         } else {
-            pos + 1
+            crate::emoji::next(pos, |i| self.char_before(i, len))
         }
     }
 
@@ -1757,6 +1765,17 @@ impl Document {
 
     /// Ends every open compound action: undoing and redoing need the
     /// history closed, also when a script holds one open between frames.
+    /// After an edit that was cut short by a panic: ends its undo step and
+    /// puts the carets where the text is.
+    pub fn recover(&mut self) {
+        self.close_undo_groups();
+        let len = self.len_chars();
+        for s in std::iter::once(&mut self.sel).chain(&mut self.extra) {
+            s.anchor = s.anchor.min(len);
+            s.caret = s.caret.min(len);
+        }
+    }
+
     fn close_undo_groups(&mut self) {
         while self.open_groups > 0 {
             self.end_undo_group();

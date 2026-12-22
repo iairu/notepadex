@@ -742,13 +742,16 @@ mod native {
         let result = std::fs::write(&file, payload.to_json().to_string())
             .and_then(|_| std::env::current_exe())
             .and_then(|exe| {
+                if crate::outside::kept_in("new window", &file.display().to_string()) {
+                    return Ok(());
+                }
                 let mut cmd = std::process::Command::new(exe);
                 cmd.arg("--new-window").arg("--tab-file").arg(&file);
                 if let Some(p) = pos {
                     cmd.arg("--pos")
                         .arg(format!("{},{}", p.x.round(), p.y.round()));
                 }
-                cmd.spawn()
+                cmd.spawn().map(|_| ())
             });
         match result {
             Ok(_) => true,

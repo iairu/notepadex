@@ -328,7 +328,7 @@ pub fn write(langs: &[UserLang]) -> String {
     s
 }
 
-fn file_name(name: &str) -> String {
+pub fn file_name(name: &str) -> String {
     if name == DEFAULT_NAME {
         DEFAULT_FILE.to_string()
     } else {
@@ -1620,7 +1620,7 @@ fn export(app: &mut App, index: usize) {
         .add_filter("UDL", &["xml"])
         .save_file()
     {
-        if let Err(e) = std::fs::write(&path, xml) {
+        if let Err(e) = nex_core::safe_write::write(&path, xml) {
             app.dialogs
                 .message("Export", format!("Fail to export.\n{e}"));
         }

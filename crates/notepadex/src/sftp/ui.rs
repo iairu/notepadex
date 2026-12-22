@@ -85,7 +85,7 @@ impl Window {
             .collect();
         let dir = crate::app::config_dir();
         let _ = std::fs::create_dir_all(&dir);
-        let _ = std::fs::write(
+        let _ = nex_core::safe_write::write(
             dir.join(RECENT_FILE),
             serde_json::to_string_pretty(&json!({ "servers": servers })).unwrap_or_default(),
         );

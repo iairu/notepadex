@@ -81,6 +81,25 @@ const NOTEPADEX_IDS: &str = concat!(
     "#define IDC_KEYMAP_STATUS_STATIC 27913\n",
     "#define IDC_CHECK_HELIX_ENABLE 27914\n",
     "#define IDC_CHECK_WHICHKEY 27915\n",
+    // Preferences > Fonts (see font_prefs.rs)
+    "#define IDD_PREFERENCE_SUB_FONTS 28500\n",
+    "#define IDC_FONTS_LIGATURES_GB_STATIC 28501\n",
+    "#define IDC_CHECK_FONTS_LIGATURES 28502\n",
+    "#define IDC_CHECK_FONTS_SPLIT 28503\n",
+    "#define IDC_FONTS_FEATURES_STATIC 28504\n",
+    "#define IDC_FONTS_FEATURES_EDIT 28505\n",
+    "#define IDC_FONTS_FEATURES_NOTE 28506\n",
+    "#define IDC_FONTS_FALLBACK_GB_STATIC 28507\n",
+    "#define IDC_FONTS_FALLBACK_NOTE 28508\n",
+    "#define IDC_FONTS_FALLBACK_EDIT 28509\n",
+    "#define IDC_FONTS_FALLBACK_STATIC 28510\n",
+    "#define IDC_FONTS_FALLBACK_COMBO 28511\n",
+    "#define IDC_FONTS_FALLBACK_ADD_BUTTON 28512\n",
+    "#define IDC_FONTS_RENDERING_GB_STATIC 28513\n",
+    "#define IDC_CHECK_FONTS_EMOJI 28514\n",
+    "#define IDC_CHECK_FONTS_SHARP 28515\n",
+    "#define IDC_FONTS_SHARP_NOTE 28516\n",
+    "#define IDC_FONTS_STATUS_STATIC 28517\n",
     // Preferences > MCP Server (see mcp/mod.rs)
     "#define IDD_PREFERENCE_SUB_MCP 27000\n",
     "#define IDC_MCP_GB_STATIC 27001\n",
@@ -186,6 +205,32 @@ BEGIN
     LTEXT           "",IDC_KEYMAP_INFO_STATIC,90,130,270,46
     PUSHBUTTON      "Shortcut &Mapper...",IDC_KEYMAP_MAPPER_BUTTON,90,181,90,14
     LTEXT           "",IDC_KEYMAP_STATUS_STATIC,185,181,175,18
+END
+
+IDD_PREFERENCE_SUB_FONTS DIALOGEX 115, 10, 400, 214
+STYLE DS_SETFONT | DS_FIXEDSYS | DS_CONTROL | WS_CHILD
+FONT 8, "MS Shell Dlg", 0, 0, 0x1
+BEGIN
+    GROUPBOX        "Ligatures and OpenType Features",IDC_FONTS_LIGATURES_GB_STATIC,0,0,400,72,BS_CENTER
+    CONTROL         "Draw &ligatures (=> != >=) when the editor's font has them",IDC_CHECK_FONTS_LIGATURES,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,8,15,384,10
+    CONTROL         "Show the single &characters while the caret is on a ligature",IDC_CHECK_FONTS_SPLIT,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,20,28,372,10
+    LTEXT           "Features:",IDC_FONTS_FEATURES_STATIC,8,43,40,8
+    EDITTEXT        IDC_FONTS_FEATURES_EDIT,52,41,340,12,ES_AUTOHSCROLL
+    LTEXT           "Such as ss01, zero, cv05=2 or -calt. The font decides which ones there are.",IDC_FONTS_FEATURES_NOTE,52,57,340,8
+
+    GROUPBOX        "Fallback Fonts",IDC_FONTS_FALLBACK_GB_STATIC,0,79,400,60,BS_CENTER
+    LTEXT           "Characters the editor's font lacks come from the first of these that has them, separated by commas:",IDC_FONTS_FALLBACK_NOTE,8,94,384,8
+    EDITTEXT        IDC_FONTS_FALLBACK_EDIT,8,105,384,12,ES_AUTOHSCROLL
+    LTEXT           "Installed:",IDC_FONTS_FALLBACK_STATIC,8,123,40,8
+    COMBOBOX        IDC_FONTS_FALLBACK_COMBO,52,121,220,80,CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
+    PUSHBUTTON      "&Add",IDC_FONTS_FALLBACK_ADD_BUTTON,278,120,50,14
+
+    GROUPBOX        "Rendering",IDC_FONTS_RENDERING_GB_STATIC,0,146,400,50,BS_CENTER
+    CONTROL         "&Emoji in colour",IDC_CHECK_FONTS_EMOJI,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,8,161,384,10
+    CONTROL         "&Sharp text: fit letters and columns to the pixels of the screen",IDC_CHECK_FONTS_SHARP,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,8,174,384,10
+    LTEXT           "Editing 1 > Enable smooth font turns this off.",IDC_FONTS_SHARP_NOTE,20,186,372,8
+
+    LTEXT           "",IDC_FONTS_STATUS_STATIC,0,202,400,8
 END
 
 IDD_PREFERENCE_SUB_TITLEBAR DIALOGEX 115, 10, 460, 205
@@ -708,9 +753,9 @@ mod tests {
     fn resources_load() {
         let n = npp();
         // Notepad++'s 70, NotepadEX's own Preferences > MCP Server,
-        // Integrations, Title Bar and Keymap, and the layouts of the Find
+        // Integrations, Title Bar, Keymap and Fonts, and the layouts of the Find
         // dialog's 5 tabs
-        assert_eq!(n.resources.dialogs.len(), 79);
+        assert_eq!(n.resources.dialogs.len(), 80);
         assert_eq!(cmd::IDM_FILE_NEW, 41001);
         assert_eq!(n.command_names[&41001], "IDM_FILE_NEW");
         assert!(dialog("IDD_PREFERENCE_BOX").w == 580);

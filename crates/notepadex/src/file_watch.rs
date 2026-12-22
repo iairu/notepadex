@@ -63,6 +63,39 @@ impl Watch {
         let stamp = file_stamp(&path);
         self.known.insert(tab, (path, stamp));
     }
+
+    /// The document of `tab` was read from `path` when that had `stamp`.
+    #[cfg(target_arch = "wasm32")]
+    pub fn known_as(&mut self, tab: u64, path: PathBuf, stamp: (SystemTime, u64)) {
+        self.known.insert(tab, (path, Some(stamp)));
+    }
+
+    /// The stamp of `path` when its document was last read or written.
+    #[cfg(target_arch = "wasm32")]
+    pub fn stamp_of(&self, path: &std::path::Path) -> Stamp {
+        self.known
+            .values()
+            .find(|(p, _)| p == path)
+            .and_then(|(_, s)| *s)
+    }
+}
+
+impl Watch {
+    /// The file the document of `tab` goes with, for the session.
+    pub fn stamp(&self, tab: u64) -> Option<(u64, u64)> {
+        let (time, size) = self.known.get(&tab)?.1?;
+        let time = time.duration_since(SystemTime::UNIX_EPOCH).ok()?;
+        Some((u64::try_from(time.as_nanos()).ok()?, size))
+    }
+
+    /// Unsaved text came back from the session: a file changed since then
+    /// is asked about, or saving would undo the change unseen.
+    pub fn restored(&mut self, tab: u64, path: PathBuf, (time, size): (u64, u64)) {
+        if file_stamp(&path).is_some() {
+            let time = SystemTime::UNIX_EPOCH + std::time::Duration::from_nanos(time);
+            self.known.insert(tab, (path, Some((time, size))));
+        }
+    }
 }
 
 /// What a look at one document found.
@@ -103,6 +136,19 @@ pub fn reload(app: &mut App, index: usize, go_to_end: bool) -> bool {
     let Some(path) = app.tabs[index].doc.path.clone() else {
         return false;
     };
+    // the web app: reloaded once the browser has read it
+    #[cfg(target_arch = "wasm32")]
+    {
+        let id = app.tabs[index].id;
+        let again = move |app: &mut App| {
+            if let Some(i) = app.tabs.iter().position(|t| t.id == id) {
+                reload(app, i, go_to_end);
+            }
+        };
+        if crate::platform::web_fs::wait_for(&path, again) {
+            return true;
+        }
+    }
     let loaded = crate::huge_view::open(app, &path)
         .or_else(|| crate::repl::load_notebook(&path))
         .unwrap_or_else(|| crate::editorconfig::load(app, &path));
@@ -123,9 +169,6 @@ pub fn reload(app: &mut App, index: usize, go_to_end: bool) -> bool {
 
 /// Every frame: looks at the files now and then and asks what to do.
 pub fn frame(app: &mut App, ctx: &egui::Context) {
-    if crate::platform::IS_WEB {
-        return;
-    }
     // forget closed tabs
     if app.watch.known.len() > app.tabs.len() {
         let open: Vec<u64> = app.tabs.iter().map(|t| t.id).collect();
@@ -164,6 +207,18 @@ pub fn frame(app: &mut App, ctx: &egui::Context) {
         let Some(path) = tab.doc.path.clone() else {
             continue;
         };
+        // the web app: files opened in place, once they can be looked at
+        #[cfg(target_arch = "wasm32")]
+        {
+            let settled = nex_core::fs::with(|f| {
+                // (asks for the size and time)
+                let _ = f.metadata(&path);
+                !f.unsettled(&path)
+            });
+            if !settled {
+                continue;
+            }
+        }
         match look(&mut app.watch, id, &path) {
             Change::None => {}
             Change::Modified if detect.silent && !dirty => {
@@ -268,7 +323,13 @@ mod tests {
         let mut w = Watch::default();
         assert_eq!(look(&mut w, 1, &path), Change::None, "first look");
         assert_eq!(look(&mut w, 1, &path), Change::None);
+        // the same after a restart, from the session
+        let stamp = w.stamp(1).unwrap();
+        w.restored(2, path.clone(), stamp);
+        assert_eq!(look(&mut w, 2, &path), Change::None);
         std::fs::write(&path, "one two").unwrap();
+        w.restored(3, path.clone(), stamp);
+        assert_eq!(look(&mut w, 3, &path), Change::Modified, "while closed");
         assert_eq!(look(&mut w, 1, &path), Change::Modified);
         assert_eq!(look(&mut w, 1, &path), Change::None, "asked once");
         w.synced(1, path.clone());

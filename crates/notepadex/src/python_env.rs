@@ -90,7 +90,7 @@ impl PythonEnvs {
         }
         let text =
             serde_json::to_string_pretty(&json!({ "projects": projects })).unwrap_or_default();
-        let _ = std::fs::write(path, text);
+        let _ = nex_core::safe_write::write(path, text);
     }
 
     /// The environments of project `root`, found the first time.

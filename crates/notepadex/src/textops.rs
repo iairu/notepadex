@@ -359,21 +359,27 @@ fn compare_natural(a: &[char], b: &[char]) -> std::cmp::Ordering {
 }
 
 /// Windows' locale order, roughly: letters compare without case and
-/// accents first, hyphens and apostrophes are ignored, then case decides
-/// (lower before upper).
-fn locale_key(s: &str) -> (Vec<char>, Vec<u8>) {
+/// accents first, hyphens and apostrophes are ignored, then accents decide
+/// (none before any), then case (lower before upper).
+fn locale_key(s: &str) -> (Vec<char>, Vec<char>, Vec<u8>) {
     let fold: Vec<char> = s
         .chars()
         .filter(|c| !matches!(c, '-' | '\'' | '\u{2019}'))
         .map(|c| lower(strip_accent(c)))
         .collect();
+    let accents: Vec<char> = s
+        .chars()
+        .map(|c| if strip_accent(c) == c { '\0' } else { lower(c) })
+        .collect();
     let case: Vec<u8> = s.chars().map(|c| c.is_uppercase() as u8).collect();
-    (fold, case)
+    (fold, accents, case)
 }
 
 fn strip_accent(c: char) -> char {
-    const FROM: &str = "àáâãäåçèéêëìíîïñòóôõöùúûüýÿÀÁÂÃÄÅÇÈÉÊËÌÍÎÏÑÒÓÔÕÖÙÚÛÜÝ";
-    const TO: &str = "aaaaaaceeeeiiiinooooouuuuyyAAAAAACEEEEIIIINOOOOOUUUUY";
+    const FROM: &str = "àáâãäåçèéêëìíîïñòóôõöùúûüýÿāăąćčďēęěğģīįķĺļľńņňōőŕřśşšţťūůűųźż\
+        žÀÁÂÃÄÅÇÈÉÊËÌÍÎÏÑÒÓÔÕÖÙÚÛÜÝŸĀĂĄĆČĎĒĘĚĞĢĪĮĶĹĻĽŃŅŇŌŐŔŘŚŞŠŢŤŪŮŰŲŹŻŽ";
+    const TO: &str = "aaaaaaceeeeiiiinooooouuuuyyaaaccdeeeggiiklllnnnoorrsssttuuuuzz\
+        zAAAAAACEEEEIIIINOOOOOUUUUYYAAACCDEEEGGIIKLLLNNNOORRSSSTTUUUUZZZ";
     FROM.chars()
         .position(|f| f == c)
         .and_then(|i| TO.chars().nth(i))
@@ -624,7 +630,7 @@ pub fn split(lines: &[String], width: usize) -> Vec<String> {
         let mut rest: &str = line;
         loop {
             // wide (CJK) characters take two columns, as on screen
-            let cols = |t: &str| t.chars().map(crate::editor::char_cols).sum::<usize>();
+            let cols = |t: &str| crate::editor::col_of(t, usize::MAX, 1);
             if cols(rest) <= width {
                 out.push(rest.to_string());
                 break;
@@ -633,13 +639,16 @@ pub fn split(lines: &[String], width: usize) -> Vec<String> {
             // two characters of a wide script (they are written without
             // spaces, and Scintilla breaks between them)
             let mut cut = None;
-            let mut col = 0;
             let mut prev: Option<char> = None;
-            for (i, c) in rest.char_indices() {
+            let cells = crate::editor::columns(rest.chars(), 0, 1);
+            for ((i, _), (c, col, next)) in rest.char_indices().zip(cells) {
                 if col > width {
                     break;
                 }
-                let w = crate::editor::char_cols(c);
+                if next == col {
+                    // goes with the character before it
+                    continue;
+                }
                 let wide = |c: char| crate::editor::char_cols(c) > 1;
                 match prev {
                     Some(_) if c == ' ' => cut = Some(i),
@@ -647,7 +656,6 @@ pub fn split(lines: &[String], width: usize) -> Vec<String> {
                     _ => {}
                 }
                 prev = Some(c);
-                col += w;
             }
             match cut {
                 Some(i) => {

@@ -289,6 +289,8 @@ pub struct App {
     pub kanban: crate::kanban::Boards,
     /// The PDF viewer (crate::pdf_view).
     pub pdfs: crate::pdf_view::Pdfs,
+    /// What failed, and the Crash Reports window (crate::crash).
+    pub crash: crate::crash::State,
     /// File > Local History (crate::local_history).
     pub local_history: crate::local_history::LocalHistory,
     /// File > Password Protection and the password of encrypted files
@@ -317,6 +319,8 @@ pub struct App {
     pub finder: crate::file_finder::Finder,
     /// Daily notes, the scratchpad and templates (crate::notes).
     pub notes: crate::notes::Notes,
+    /// File > Export Markdown and Import as Markdown (crate::convert_ui).
+    pub convert: crate::convert_ui::ConvertUi,
     /// File > Print's dialog on macOS and Linux (crate::print_ui).
     pub print_ui: crate::print_ui::PrintUi,
     /// File > Open from Server (SFTP) (crate::sftp; desktop only).
@@ -377,6 +381,8 @@ pub struct App {
     pub bench: Option<Box<crate::bench::Bench>>,
     /// Cloud sync of the open documents (Dropbox, Google Drive, OneDrive).
     pub cloud: crate::cloud::Cloud,
+    /// Settings > Profiles.
+    pub profiles: crate::profiles::Profiles,
     /// zedex extensions (not plugins): Extensions menu and manager.
     pub extensions: crate::extensions::Extensions,
     /// Slash commands and context servers of extensions.
@@ -451,8 +457,15 @@ pub struct App {
 /// Where NotepadEX keeps its settings (plugins, user defined languages,
 /// contextMenu.xml...).
 /// Reads a settings file of NotepadEX (shortcuts.xml...): from the
-/// settings folder, or the browser's storage in the web app.
+/// settings folder, or the browser's storage in the web app. A file that
+/// belongs to the settings profile in use is the profile's.
 pub fn read_config(name: &str) -> Option<String> {
+    read_raw(&crate::profiles::resolve(name))
+}
+
+/// Reads a file of the settings folder by its real name, whatever profile
+/// is in use.
+pub fn read_raw(name: &str) -> Option<String> {
     #[cfg(not(target_arch = "wasm32"))]
     {
         std::fs::read_to_string(config_dir().join(name)).ok()
@@ -465,11 +478,22 @@ pub fn read_config(name: &str) -> Option<String> {
 
 /// Writes a settings file (see [`read_config`]).
 pub fn write_config(name: &str, text: &str) -> std::io::Result<()> {
+    write_raw(&crate::profiles::resolve(name), text)
+}
+
+/// Writes a file of the settings folder by its real name.
+pub fn write_raw(name: &str, text: &str) -> std::io::Result<()> {
     #[cfg(not(target_arch = "wasm32"))]
     {
         let dir = config_dir();
         std::fs::create_dir_all(&dir)?;
-        std::fs::write(dir.join(name), text)
+        let path = dir.join(name);
+        if name.starts_with("profiles/") {
+            if let Some(dir) = path.parent() {
+                std::fs::create_dir_all(dir)?;
+            }
+        }
+        nex_core::safe_write::write(path, text)
     }
     #[cfg(target_arch = "wasm32")]
     {
@@ -634,8 +658,8 @@ fn vk_display(vk: &str) -> String {
 
 /// A file's modification time and size, to tell when it changed.
 pub fn file_stamp(path: &std::path::Path) -> Option<(std::time::SystemTime, u64)> {
-    let meta = std::fs::metadata(path).ok()?;
-    Some((meta.modified().ok()?, meta.len()))
+    let meta = nex_core::fs::metadata(path).ok()?;
+    Some((meta.modified?, meta.len))
 }
 
 impl App {
@@ -713,6 +737,12 @@ pub fn palette_extras() -> Vec<crate::palette::Entry> {
         label: format!("Settings: {}", crate::cloud::CLOUD_SESSIONS_TITLE),
         action: Action::Command(crate::cloud::CMD_CLOUD_SESSIONS),
     });
+    for (label, id) in crate::profiles::palette_entries() {
+        out.push(Entry {
+            label,
+            action: Action::Command(id),
+        });
+    }
     // Zed's tasks: in the web app too
     for (label, id) in crate::tasks::palette_entries() {
         out.push(Entry {
@@ -832,6 +862,12 @@ pub fn palette_extras() -> Vec<crate::palette::Entry> {
                 action: Action::Command(id),
             });
         }
+        for (label, id) in crate::crash::palette_entries() {
+            out.push(Entry {
+                label,
+                action: Action::Command(id),
+            });
+        }
         for (label, id) in crate::local_history::palette_entries() {
             out.push(Entry {
                 label,
@@ -897,6 +933,12 @@ pub fn palette_extras() -> Vec<crate::palette::Entry> {
         });
     }
     for (label, id) in crate::file_finder::palette_entries() {
+        out.push(Entry {
+            label,
+            action: Action::Command(id),
+        });
+    }
+    for (label, id) in crate::convert_ui::palette_entries() {
         out.push(Entry {
             label,
             action: Action::Command(id),
@@ -1173,6 +1215,9 @@ impl App {
             crate::print_ui::CMD_EXPORT_PDF,
             crate::print_ui::EXPORT_PDF_TITLE.to_string(),
         );
+        for (title, id) in crate::convert_ui::palette_entries() {
+            command_titles.insert(id, title);
+        }
         command_titles.insert(
             crate::cloud::CMD_CLOUD_SESSIONS,
             crate::cloud::CLOUD_SESSIONS_TITLE.to_string(),
@@ -1286,6 +1331,7 @@ impl App {
             formatters: Default::default(),
             cmdline: Default::default(),
             local_history: Default::default(),
+            crash: Default::default(),
             encryption: Default::default(),
             macros: Default::default(),
             panels: Default::default(),
@@ -1328,6 +1374,7 @@ impl App {
             #[cfg(not(target_arch = "wasm32"))]
             bench: crate::bench::start(),
             cloud,
+            profiles: crate::profiles::Profiles::new(launch.cmdline.profile.is_some()),
             extensions,
             ext_tools: Default::default(),
             debugger: Default::default(),
@@ -1363,6 +1410,7 @@ impl App {
             zoom: 0.0,
             editor_font: Default::default(),
             editor_font_base: None,
+            convert: Default::default(),
             print_ui: Default::default(),
             file_prefs: Default::default(),
             config: Default::default(),
@@ -1389,6 +1437,8 @@ impl App {
         if let Some((old, new)) = &launch.diff {
             crate::folder_compare::open_pair(&mut app, ctx, old, new);
         }
+        #[cfg(not(target_arch = "wasm32"))]
+        crate::crash::startup(&mut app);
         #[cfg(not(target_arch = "wasm32"))]
         crate::merge::startup(&mut app, launch.wait, launch.merge.as_ref());
         if app.tabs.is_empty() {
@@ -1529,7 +1579,7 @@ impl App {
         if crate::sftp::intercept_open(self, path) {
             return;
         }
-        let path = std::fs::canonicalize(path).unwrap_or_else(|_| path.to_path_buf());
+        let path = nex_core::fs::canonicalize(path).unwrap_or_else(|_| path.to_path_buf());
         // a file inside WSL: \\wsl.localhost\..., not \\?\UNC\wsl.localhost\...
         let path = nex_core::wsl::normalize(&path);
         if let Some(i) = self
@@ -1540,6 +1590,14 @@ impl App {
             self.activate(i);
             return;
         }
+        // the web app: opened once its browser has read it
+        #[cfg(target_arch = "wasm32")]
+        {
+            let again = path.clone();
+            if crate::platform::web_fs::wait_for(&path, move |app| app.open_path(&again)) {
+                return;
+            }
+        }
         // Preferences > Performance: a 2 GB+ file asks first, unless it is
         // read as needed
         if !crate::huge_view::wants(self, &path) && !crate::prefs::may_open(self, &path) {
@@ -1548,7 +1606,7 @@ impl App {
         // Preferences > MISC. > Session / Workspace file ext.
         match crate::prefs::special_file(self, &path) {
             Some(crate::prefs::Special::Session) => {
-                if let Ok(xml) = std::fs::read_to_string(&path) {
+                if let Ok(xml) = nex_core::fs::read_to_string(&path) {
                     if crate::file_ops::open_session(self, &xml) > 0 {
                         return;
                     }
@@ -1561,7 +1619,6 @@ impl App {
             None => {}
         }
         // a password-protected file asks for its password first
-        #[cfg(not(target_arch = "wasm32"))]
         if crate::encryption::intercept_path(self, &path) {
             return;
         }
@@ -1589,6 +1646,22 @@ impl App {
                 format!("Cannot open file \"{}\".\n{e}", path.display()),
             ),
         }
+    }
+
+    /// Opens `path` and does `then` with the document in front. The web app
+    /// reads files in the background, so there it can happen a little later.
+    pub fn open_path_then(
+        &mut self,
+        path: &std::path::Path,
+        then: impl FnOnce(&mut App) + 'static,
+    ) {
+        self.open_path(path);
+        #[cfg(target_arch = "wasm32")]
+        if crate::platform::is_waiting(path) {
+            crate::platform::web_fs::after(path, then);
+            return;
+        }
+        then(self);
     }
 
     /// Opens a document from its content, for hosts that hand over files as
@@ -1999,6 +2072,7 @@ impl App {
                         self.close_queue.pop_front();
                         self.close_tab(id);
                     } else {
+                        crate::platform::close_once_saved(id);
                         self.close_queue.clear();
                         self.exit_after_close = false;
                     }
@@ -2073,20 +2147,25 @@ impl App {
         let saved = crate::platform::save_tab(self, index, ask);
         crate::npp::saving(self, index, Some(saved));
         if saved {
-            // what is on disk now is our own writing
-            if let Some(path) = self.tabs[index].doc.path.clone() {
-                let id = self.tabs[index].id;
-                self.watch.synced(id, path);
-            }
-            crate::local_history::saved(self, index);
-            crate::folder_compare::saved(self, None, index);
-            crate::merge::saved(self, index);
-            crate::editorconfig::saved(self, index);
-            // a copy of a remote file goes to its server
-            crate::sftp::saved(self, index);
-            crate::scripts::saved(self, index);
+            self.saved(index);
         }
         saved
+    }
+
+    /// Tab `index` was just written to its file.
+    pub fn saved(&mut self, index: usize) {
+        // what is on disk now is our own writing
+        if let Some(path) = self.tabs[index].doc.path.clone() {
+            let id = self.tabs[index].id;
+            self.watch.synced(id, path);
+        }
+        crate::local_history::saved(self, index);
+        crate::folder_compare::saved(self, None, index);
+        crate::merge::saved(self, index);
+        crate::editorconfig::saved(self, index);
+        // a copy of a remote file goes to its server
+        crate::sftp::saved(self, index);
+        crate::scripts::saved(self, index);
     }
 
     // ----- user interface --------------------------------------------------
@@ -2114,6 +2193,12 @@ impl App {
                 MenuItem::Item {
                     text, id, flags, ..
                 } => {
+                    if *id == cmd::IDM_DEBUGINFO
+                        && !crate::platform::IS_WEB
+                        && ui.button("Crash Reports...").clicked()
+                    {
+                        *clicked = Some(crate::crash::CMD_REPORTS);
+                    }
                     if *id == cmd::IDM_FILE_EXIT {
                         // the recent files come before Exit
                         crate::file_prefs::recent_menu(self, ui, clicked);
@@ -2181,6 +2266,8 @@ impl App {
                         {
                             *clicked = Some(pdf);
                         }
+                        // beyond Notepad++: Markdown as Word, EPUB and HTML
+                        crate::convert_ui::file_menu(self, ui, clicked);
                     }
                     if *id == cmd::IDM_FILE_OPENFOLDERASWORKSPACE {
                         // beyond Notepad++: Go to File and the recent folders
@@ -2274,8 +2361,10 @@ impl App {
                         self.menu_items(ui, items, clicked);
                         crate::nexplugins::main_menu(self, ui, text, clicked);
                         if settings_menu {
-                            // Beyond Notepad++: sync of the open documents.
+                            // Beyond Notepad++: settings profiles, and sync of
+                            // the open documents.
                             ui.separator();
+                            crate::profiles::menu(self, ui, clicked);
                             if ui.button(crate::cloud::CLOUD_SYNC_TITLE).clicked() {
                                 *clicked = Some(crate::cloud::CMD_CLOUD_SYNC);
                             }
@@ -2962,6 +3051,9 @@ impl App {
     /// Whether a menu entry shows a check mark (and its toolbar button
     /// shows as pressed).
     fn command_checked(&self, id: i32) -> bool {
+        if let Some(on) = crate::menu_state::checked(self, id) {
+            return on;
+        }
         let s = &self.settings;
         match id {
             crate::spell::ID_AUTO => self.spell.auto,
@@ -3060,6 +3152,9 @@ impl App {
     }
 
     pub(crate) fn command_enabled(&self, id: i32) -> bool {
+        if let Some(on) = crate::menu_state::enabled(self, id) {
+            return on;
+        }
         let tab = &self.tabs[self.active.min(self.tabs.len() - 1)];
         match id {
             // the stand-in of a huge file does not know
@@ -3069,6 +3164,10 @@ impl App {
                 id == cmd::IDM_EDIT_COPY || !tab.view.read_only
             }
             id if crate::collab::handles(id) => crate::collab::enabled(self, id),
+            id if crate::convert_ui::exports(id) => {
+                !tab.doc.is_outside()
+                    && crate::markdown::is_markdown(self, self.active.min(self.tabs.len() - 1))
+            }
             cmd::IDM_FILE_SAVE => tab.doc.is_dirty(),
             cmd::IDM_FILE_SAVEALL => self.tabs.iter().any(|t| t.doc.is_dirty()),
             cmd::IDM_EDIT_PASTE | cmd::IDM_EDIT_UNDO | cmd::IDM_EDIT_REDO if tab.view.read_only => {
@@ -3689,6 +3788,38 @@ impl App {
                         self.theme.text,
                     );
                 }
+                // the settings profile, when there are several
+                if let Some(p) = crate::profiles::status_text(self) {
+                    let galley = ui.painter().layout_no_wrap(
+                        p.name.clone(),
+                        FontId::proportional(12.0),
+                        self.theme.text,
+                    );
+                    let width = galley.size().x + 24.0;
+                    let (rect, resp) = ui.allocate_exact_size(vec2(width, 18.0), Sense::click());
+                    crate::a11y::button(&resp, &format!("Profile: {}", p.name));
+                    if resp.hovered() {
+                        ui.painter().rect_filled(rect, 2.0, self.theme.hot_bg);
+                    }
+                    ui.painter().vline(
+                        rect.left(),
+                        rect.y_range(),
+                        Stroke::new(1.0, self.theme.line),
+                    );
+                    let dot = pos2(rect.left() + 10.0, rect.center().y);
+                    crate::profiles::dot(ui, dot, p.colour);
+                    ui.painter().galley(
+                        pos2(rect.left() + 18.0, rect.center().y - galley.size().y / 2.0),
+                        galley,
+                        self.theme.text,
+                    );
+                    let resp = resp.on_hover_text("Settings Profile");
+                    egui::Popup::menu(&resp).show(|ui| {
+                        let mut clicked = None;
+                        crate::profiles::picker(self, ui, &mut clicked);
+                        self.pending_commands.extend(clicked);
+                    });
+                }
                 #[cfg(not(target_arch = "wasm32"))]
                 if let Some(text) = python {
                     let galley = ui.painter().layout_no_wrap(
@@ -3784,13 +3915,18 @@ impl eframe::App for App {
     /// system tray.
     fn logic(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
         crate::npp::ui_begin();
-        crate::tray::poll(self, ctx);
+        crate::crash::part("tray", || crate::tray::poll(self, ctx));
         crate::npp::ui_end();
     }
 
     fn ui(&mut self, ui: &mut Ui, frame: &mut eframe::Frame) {
         crate::npp::ui_begin();
-        self.ui_frame(ui, frame);
+        // a panic in a part of the frame ends that part, one anywhere else
+        // the frame; the program goes on
+        let ctx = ui.ctx().clone();
+        let viewport = ctx.viewport_id();
+        let whole = crate::crash::part("window", || self.ui_frame(ui, frame)).is_some();
+        crate::crash::after_frame(self, &ctx, whole, viewport);
         crate::npp::ui_end();
         #[cfg(not(target_arch = "wasm32"))]
         crate::bench::frame(self, ui.ctx());
@@ -3855,8 +3991,8 @@ impl App {
         if !dropped.is_empty() {
             crate::platform::open_dropped(self, &ctx, dropped);
         }
-        crate::platform::poll(self, &ctx);
-        crate::multiwindow::poll(self, &ctx);
+        crate::crash::part("session", || crate::platform::poll(self, &ctx));
+        crate::crash::part("other windows", || crate::multiwindow::poll(self, &ctx));
         crate::file_prefs::poll(self);
 
         let mut commands = std::mem::take(&mut self.pending_commands);
@@ -3944,11 +4080,19 @@ impl App {
             .sync_theme(self.extensions.store.theme(), &self.theme);
         self.settings.colors = self.syntax.editor_colors(self.theme.editor);
         let font = self.syntax.editor_font();
-        let rebuild = self.editor_font.sync(&font.name);
+        let fonts = crate::font_prefs::read(self);
+        // "Enable smooth font" asks for the opposite
+        let sharp = fonts.sharp && !self.settings.prefs.smooth_font;
+        let coarse = ctx.pixels_per_point() < crate::editor_font::SHARP_BELOW;
+        let rebuild = self
+            .editor_font
+            .sync(fonts.wanted(&font.name), sharp && coarse);
         self.editor_font_base = font.points.map(crate::editor_font::pixels);
         self.settings.font_size = self.editor_font_size();
         self.settings.font_style = crate::editor_font::Style {
             custom: self.editor_font.ready(),
+            snap: sharp,
+            split_at_caret: fonts.split_at_caret,
             ..font.style
         };
 
@@ -3962,12 +4106,13 @@ impl App {
             self.window_bars(ui, &mut commands, panel)
         };
         self.panels_ui(ui);
-        crate::npp::docks_ui(self, ui);
+        use crate::crash::part;
+        part("plugin docks", || crate::npp::docks_ui(self, ui));
         if !bare {
-            crate::terminal::ui(self, ui);
-            crate::agent::ui(self, ui);
-            crate::debugger::panel_ui(self, ui);
-            crate::cloud::panel_ui(self, ui);
+            part("terminal", || crate::terminal::ui(self, ui));
+            part("agent", || crate::agent::ui(self, ui));
+            part("debugger", || crate::debugger::panel_ui(self, ui));
+            part("cloud", || crate::cloud::panel_ui(self, ui));
         }
         self.find_panels_ui(ui);
         crate::views::normalize(self);
@@ -3994,15 +4139,15 @@ impl App {
                 commands.extend(self.tab_bar(ui, crate::views::MAIN));
             });
         }
-        self.poll_monitoring(&ctx);
-        crate::prefs::frame(self, &ctx);
-        crate::mcp::frame(self, &ctx);
-        crate::agent::frame(self, &ctx);
-        crate::integrations::frame(self, &ctx);
-        crate::clipper::frame(self, &ctx);
-        crate::git::frame(self, &ctx);
-        crate::file_watch::frame(self, &ctx);
-        crate::switcher::frame(self, &ctx);
+        part("monitoring", || self.poll_monitoring(&ctx));
+        part("prefs", || crate::prefs::frame(self, &ctx));
+        part("mcp", || crate::mcp::frame(self, &ctx));
+        part("agent", || crate::agent::frame(self, &ctx));
+        part("integrations", || crate::integrations::frame(self, &ctx));
+        part("clipper", || crate::clipper::frame(self, &ctx));
+        part("git", || crate::git::frame(self, &ctx));
+        part("file_watch", || crate::file_watch::frame(self, &ctx));
+        part("switcher", || crate::switcher::frame(self, &ctx));
         self.editor_area(ui, &ctx, &mut commands);
         // a panel dragged by its caption follows the pointer and docks
         // where it is dropped
@@ -4123,8 +4268,8 @@ impl App {
         } else if std::mem::take(&mut self.dialog_font_pending) {
             crate::dialog::set_font_family_ready(true);
         }
-        self.editor_font.settle(rebuild);
-        if !rebuild && self.editor_font.ready() != self.settings.font_style.custom {
+        let settled = self.editor_font.settle(rebuild);
+        if settled || !rebuild && self.editor_font.ready() != self.settings.font_style.custom {
             // drawn with from the next frame
             ctx.request_repaint();
         }
@@ -4272,7 +4417,7 @@ impl App {
                         bar: Rect::NOTHING,
                     });
                     let index = self.active.min(self.tabs.len() - 1);
-                    self.editor_pane(ui, index, commands);
+                    self.guarded_pane(ui, index, commands);
                     return;
                 }
                 // the views side by side and one above the other, with
@@ -4338,7 +4483,7 @@ impl App {
                         self.activate(index);
                         index = self.active;
                     }
-                    self.editor_pane(&mut child, index, commands);
+                    self.guarded_pane(&mut child, index, commands);
                 }
                 // View > Synchronize Vertical Scrolling: the other views
                 // follow by as many lines as the focused one scrolled
@@ -4359,6 +4504,12 @@ impl App {
                 }
                 self.views.last_top = Some((self.tabs[focused].id, top));
             });
+    }
+
+    /// [`App::editor_pane`]: when it fails, the other tabs still work.
+    fn guarded_pane(&mut self, ui: &mut Ui, index: usize, commands: &mut Vec<i32>) {
+        let name = format!("editor of tab {}", self.tabs[index].id);
+        crate::crash::area(ui, &name, |ui| self.editor_pane(ui, index, commands));
     }
 
     /// The editor of tab `index` (the focused one, or the tab the other
@@ -4628,72 +4779,82 @@ impl App {
     /// Runs the commands of the frame and shows what floats above the
     /// window.
     fn after_frame(&mut self, ctx: &egui::Context, commands: Vec<i32>, bar: Rect) {
+        use crate::crash::part;
         let ctx = ctx.clone();
         for id in commands {
             self.run_command(&ctx, id);
         }
-        crate::dialogs::show(self, &ctx);
-        crate::editing_prefs::frame(self, &ctx);
-        crate::tool_panels::watch_clipboard(self, &ctx);
-        crate::autocomplete::frame(self);
-        crate::ai_complete::frame(self, &ctx);
-        crate::lang_prefs::frame(self);
-        crate::find_ops::frame(self, &ctx);
-        crate::netpath::frame(self, &ctx);
-        crate::bundled_plugins::show(self, &ctx);
-        crate::spell::frame(self, &ctx);
-        crate::breadcrumbs::frame(self);
-        crate::compare::frame(self);
-        crate::folder_compare::frame(self, &ctx);
-        crate::merge::frame(self, &ctx);
-        crate::image_view::frame(self);
-        crate::hex_view::frame(self);
-        crate::huge_view::frame(self, &ctx);
-        crate::log_viewer::frame(self, &ctx);
-        crate::log_viewer::rules_window(self, &ctx);
-        crate::hex_view::windows(self, &ctx);
-        crate::canvas::frame(self);
-        crate::kanban::frame(self);
-        crate::todo::frame(self, &ctx);
-        crate::pdf_view::frame(self);
-        crate::tasks::frame(self, &ctx);
-        crate::test_explorer::frame(self, &ctx);
-        crate::repl::frame(self, &ctx);
-        crate::database::frame(self, &ctx);
-        crate::scripts::frame(self, &ctx);
-        crate::http_client::frame(self, &ctx);
-        crate::file_finder::frame(self, &ctx);
-        crate::notes::frame(self, &ctx);
-        crate::wrap_column::frame(self, &ctx);
-        crate::print_ui::frame(self, &ctx);
-        crate::sftp::frame(self, &ctx);
-        crate::devcontainer::frame(self, &ctx);
-        crate::structural::frame(self, &ctx);
-        crate::semantic::frame(self, &ctx);
+        part("dialogs", || crate::dialogs::show(self, &ctx));
+        part("editing_prefs", || crate::editing_prefs::frame(self, &ctx));
+        part("tool_panels", || {
+            crate::tool_panels::watch_clipboard(self, &ctx)
+        });
+        part("autocomplete", || crate::autocomplete::frame(self));
+        part("ai_complete", || crate::ai_complete::frame(self, &ctx));
+        part("lang_prefs", || crate::lang_prefs::frame(self));
+        part("find_ops", || crate::find_ops::frame(self, &ctx));
+        part("netpath", || crate::netpath::frame(self, &ctx));
+        part("bundled_plugins", || {
+            crate::bundled_plugins::show(self, &ctx)
+        });
+        part("spell", || crate::spell::frame(self, &ctx));
+        part("breadcrumbs", || crate::breadcrumbs::frame(self));
+        part("compare", || crate::compare::frame(self));
+        part("folder_compare", || {
+            crate::folder_compare::frame(self, &ctx)
+        });
+        part("merge", || crate::merge::frame(self, &ctx));
+        part("image_view", || crate::image_view::frame(self));
+        part("hex_view", || crate::hex_view::frame(self));
+        part("huge_view", || crate::huge_view::frame(self, &ctx));
+        part("log_viewer", || crate::log_viewer::frame(self, &ctx));
+        part("log_viewer", || crate::log_viewer::rules_window(self, &ctx));
+        part("hex_view", || crate::hex_view::windows(self, &ctx));
+        part("canvas", || crate::canvas::frame(self));
+        part("kanban", || crate::kanban::frame(self));
+        part("todo", || crate::todo::frame(self, &ctx));
+        part("pdf_view", || crate::pdf_view::frame(self));
+        part("tasks", || crate::tasks::frame(self, &ctx));
+        part("test_explorer", || crate::test_explorer::frame(self, &ctx));
+        part("repl", || crate::repl::frame(self, &ctx));
+        part("database", || crate::database::frame(self, &ctx));
+        part("scripts", || crate::scripts::frame(self, &ctx));
+        part("http_client", || crate::http_client::frame(self, &ctx));
+        part("file_finder", || crate::file_finder::frame(self, &ctx));
+        part("notes", || crate::notes::frame(self, &ctx));
+        part("wrap_column", || crate::wrap_column::frame(self, &ctx));
+        part("print_ui", || crate::print_ui::frame(self, &ctx));
+        part("convert_ui", || crate::convert_ui::frame(self, &ctx));
+        part("sftp", || crate::sftp::frame(self, &ctx));
+        part("devcontainer", || crate::devcontainer::frame(self, &ctx));
+        part("structural", || crate::structural::frame(self, &ctx));
+        part("semantic", || crate::semantic::frame(self, &ctx));
         #[cfg(not(target_arch = "wasm32"))]
-        crate::collab::frame(self, &ctx);
-        crate::formatters::frame(self, &ctx);
-        crate::cmdline::frame(self, &ctx);
-        crate::local_history::show(self, &ctx);
-        crate::git::dialogs::show(self, &ctx);
-        crate::wiki::frame(self, &ctx);
-        crate::live_images::frame(self, &ctx);
-        crate::ocr::frame(self, &ctx);
-        crate::encryption::show(self, &ctx);
+        part("collab", || crate::collab::frame(self, &ctx));
+        part("formatters", || crate::formatters::frame(self, &ctx));
+        part("cmdline", || crate::cmdline::frame(self, &ctx));
+        part("local_history", || crate::local_history::show(self, &ctx));
+        part("git", || crate::git::dialogs::show(self, &ctx));
+        part("wiki", || crate::wiki::frame(self, &ctx));
+        part("live_images", || crate::live_images::frame(self, &ctx));
+        part("ocr", || crate::ocr::frame(self, &ctx));
+        part("encryption", || crate::encryption::show(self, &ctx));
         #[cfg(not(target_arch = "wasm32"))]
-        crate::python_env::frame(self, &ctx);
-        crate::lsp::frame(self, &ctx);
-        crate::edit_ops::frame(self, &ctx);
-        crate::file_ops::show(self, &ctx);
-        crate::update::frame(self, &ctx);
-        crate::cloud::poll(self, &ctx);
-        crate::cloud::show(self, &ctx);
-        crate::extensions::show(self, &ctx);
-        crate::ext_tools::frame(self, &ctx);
-        crate::nexplugins::frame(self, &ctx);
-        crate::debugger::frame(self, &ctx);
-        crate::navigation::frame(self, &ctx);
+        part("python_env", || crate::python_env::frame(self, &ctx));
+        part("lsp", || crate::lsp::frame(self, &ctx));
+        part("edit_ops", || crate::edit_ops::frame(self, &ctx));
+        part("file_ops", || crate::file_ops::show(self, &ctx));
+        part("update", || crate::update::frame(self, &ctx));
+        part("cloud", || crate::cloud::poll(self, &ctx));
+        part("profiles", || crate::profiles::frame(self, &ctx));
+        part("cloud", || crate::cloud::show(self, &ctx));
+        part("extensions", || crate::extensions::show(self, &ctx));
+        part("ext_tools", || crate::ext_tools::frame(self, &ctx));
+        part("nexplugins", || crate::nexplugins::frame(self, &ctx));
+        part("debugger", || crate::debugger::frame(self, &ctx));
+        part("navigation", || crate::navigation::frame(self, &ctx));
         self.pump_close_queue(&ctx);
+        part("crash reports", || crate::crash::show(self, &ctx));
         crate::which_key::show(self, &ctx);
         self.palette_ui(&ctx, bar);
         if !self.sync_decorations(&ctx) {

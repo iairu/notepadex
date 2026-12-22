@@ -89,6 +89,16 @@ pub const KEYS: &[(&str, &str, &str)] = &[
         "Auto-Completion",
     ),
     (
+        "buffer_font_features",
+        "OpenType features of the editor's font: { \"calt\": false, \"ss01\": true }",
+        "Fonts",
+    ),
+    (
+        "buffer_font_fallbacks",
+        "Fonts for the characters the editor's font lacks",
+        "Fonts",
+    ),
+    (
         "gutter.line_numbers",
         "Show the line number margin",
         "Margins/Border/Edge",
@@ -211,10 +221,57 @@ fn parse_terminal(v: &Value) -> Result<Terminal, String> {
     Ok(t)
 }
 
+/// `"buffer_font_features"` and `"buffer_font_fallbacks"`: in place of
+/// Preferences > Fonts. Only the global file's count.
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct Fonts {
+    pub features: Option<crate::font_features::Features>,
+    pub fallbacks: Option<Vec<String>>,
+}
+
+fn parse_fonts(v: &Value) -> Result<Fonts, String> {
+    let mut f = Fonts::default();
+    match v.get("buffer_font_features") {
+        None | Some(Value::Null) => {}
+        Some(Value::Object(o)) => {
+            let mut features = crate::font_features::Features::default();
+            for (tag, value) in o {
+                let n = match value {
+                    Value::Bool(b) => Some(u16::from(*b)),
+                    v => v.as_u64().and_then(|n| u16::try_from(n).ok()),
+                };
+                let n = n.ok_or(format!(
+                    "\"buffer_font_features.{tag}\" must be true, false or a number"
+                ))?;
+                features
+                    .set(tag, n)
+                    .map_err(|e| format!("\"buffer_font_features\": {e}"))?;
+            }
+            f.features = Some(features);
+        }
+        Some(_) => return Err("\"buffer_font_features\" must be an object".into()),
+    }
+    let names = || Err("\"buffer_font_fallbacks\" must be a list of font names".to_string());
+    match v.get("buffer_font_fallbacks") {
+        None | Some(Value::Null) => {}
+        Some(Value::Array(a)) => {
+            let list: Option<Vec<String>> =
+                a.iter().map(|n| n.as_str().map(str::to_string)).collect();
+            match list {
+                Some(l) => f.fallbacks = Some(l),
+                None => return names(),
+            }
+        }
+        Some(_) => return names(),
+    }
+    Ok(f)
+}
+
 /// One `settings.json`.
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct File {
     pub terminal: Terminal,
+    pub fonts: Fonts,
     pub top: Overrides,
     /// By the name the file gives the language.
     pub languages: BTreeMap<String, Overrides>,
@@ -297,6 +354,7 @@ pub fn parse(text: &str) -> Result<File, String> {
     }
     let mut f = File {
         terminal: parse_terminal(&v)?,
+        fonts: parse_fonts(&v)?,
         top: parse_level(&v)?,
         languages: BTreeMap::new(),
     };
@@ -404,6 +462,20 @@ pub fn terminal() -> Terminal {
     })
 }
 
+/// The global file's font settings.
+pub fn fonts() -> Fonts {
+    if crate::platform::IS_WEB {
+        return Fonts::default();
+    }
+    CACHE.with(|c| {
+        let f = read(&mut c.borrow_mut(), &global_file());
+        f.as_ref()
+            .as_ref()
+            .map(|f| f.fonts.clone())
+            .unwrap_or_default()
+    })
+}
+
 /// The settings files for a document in project `root`, global first.
 pub fn files_for(root: Option<&Path>) -> Vec<PathBuf> {
     let mut v = vec![global_file()];
@@ -414,7 +486,12 @@ pub fn files_for(root: Option<&Path>) -> Vec<PathBuf> {
 }
 
 pub fn global_file() -> PathBuf {
-    crate::app::config_dir().join("settings.json")
+    crate::app::config_dir().join(crate::profiles::resolve("settings.json"))
+}
+
+/// Reads the files again at the next look: another profile was picked.
+pub fn forget() {
+    CACHE.with(|c| *c.borrow_mut() = Cache::default());
 }
 
 /// The names a `"languages"` block can give `language`: Zed's, the
@@ -575,6 +652,8 @@ pub const TEMPLATE: &str = r#"// NotepadEX settings, in Zed's settings.json form
   // "ensure_final_newline_on_save": true,
   // "use_autoclose": true,
   // "gutter": { "line_numbers": true },
+  // "buffer_font_features": { "calt": true, "ss01": false },
+  // "buffer_font_fallbacks": ["Noto Sans Mono", "Noto Sans JP"],
   // "format_on_save": "off",
   // "formatter": "auto",
   // "terminal": { "shell_integration": true, "restore": true },
@@ -654,6 +733,21 @@ mod tests {
         assert_eq!(f.languages["Makefile"].hard_tabs, Some(true));
         assert_eq!(f.languages["Python"].tab_size, Some(4));
         assert_eq!(f.languages["Python"].show_whitespaces, Some(true));
+    }
+
+    #[test]
+    fn reads_the_fonts() {
+        let f = parse(
+            r#"{ "buffer_font_features": { "calt": false, "cv05": 2 },
+                 "buffer_font_fallbacks": ["A", "B"] }"#,
+        )
+        .unwrap()
+        .fonts;
+        let want = crate::font_features::Features::parse("-calt, cv05=2").unwrap();
+        assert_eq!(f.features, Some(want));
+        assert_eq!(f.fallbacks, Some(vec!["A".to_string(), "B".to_string()]));
+        assert!(parse(r#"{ "buffer_font_features": { "ligatures": true } }"#).is_err());
+        assert!(parse(r#"{ "buffer_font_fallbacks": "A" }"#).is_err());
     }
 
     #[test]

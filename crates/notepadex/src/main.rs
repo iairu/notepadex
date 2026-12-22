@@ -36,6 +36,8 @@ mod commands;
 mod compare;
 mod config;
 mod context_menu;
+mod convert_ui;
+mod crash;
 mod csv_view;
 mod data_view;
 mod database;
@@ -72,6 +74,10 @@ mod fold_scan;
 mod folder_compare;
 mod folder_ops;
 mod folder_watch;
+// The browser has no installed fonts to build features into.
+#[cfg_attr(target_arch = "wasm32", allow(dead_code))]
+mod font_features;
+mod font_prefs;
 mod formatters;
 mod front_matter;
 mod function_list;
@@ -104,6 +110,7 @@ mod md_images;
 mod md_math;
 mod md_mermaid;
 mod md_table;
+mod menu_state;
 mod merge;
 mod minimap;
 mod multibuffer;
@@ -120,6 +127,8 @@ mod notes_graph;
 mod npp;
 mod ocr;
 mod os_window;
+#[cfg(not(target_arch = "wasm32"))]
+mod outside;
 mod pace;
 mod palette;
 mod panels;
@@ -133,6 +142,7 @@ mod print_pdf;
 mod print_ui;
 #[cfg(windows)]
 mod print_win;
+mod profiles;
 #[cfg(not(target_arch = "wasm32"))]
 mod python_env;
 mod remote;
@@ -169,6 +179,8 @@ mod tool_panels;
 mod tray;
 mod typing;
 mod udl;
+#[cfg(test)]
+mod uitest;
 mod update;
 mod view_ops;
 mod views;
@@ -205,6 +217,7 @@ fn main() -> eframe::Result {
         let _ = std::fs::create_dir_all(&dir);
         std::env::set_var("NOTEPADEX_CONFIG_DIR", dir);
     }
+    crash::install();
     // NotepadEX runs once: a second launch hands its files to the first,
     // which adds them to its session.
     if launch.hand_over() {
@@ -212,6 +225,8 @@ fn main() -> eframe::Result {
         return Ok(());
     }
     startup::mark("no running NotepadEX to hand over to");
+    // which settings profile: before anything reads a settings file
+    profiles::startup(launch.cmdline.profile.as_deref());
     #[cfg(windows)]
     shell_menu::ensure_registered();
     // The Notepad++ resources (menus, dialogs, strings) are parsed while
@@ -294,6 +309,7 @@ fn main() {
     if let Some(lang) = web_sys::window().and_then(|w| w.navigator().language()) {
         nex_core::set_system_locale(&lang);
     }
+    profiles::startup(None);
     wasm_bindgen_futures::spawn_local(async {
         let canvas = web_sys::window()
             .and_then(|w| w.document())

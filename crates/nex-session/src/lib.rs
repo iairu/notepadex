@@ -39,7 +39,9 @@
 //! the second, and so on), `shown` (the tab its view shows), `clone_of`
 //! (the index of the tab whose document this one shows in another view),
 //! `read_only`, `pinned`, `colour` (0 to 4) and `rtl`. A version 2 session
-//! reads with all of them at their defaults.
+//! reads with all of them at their defaults. `disk` is there for unsaved
+//! text of a file: when the file was changed last and its size, so that a
+//! change by another program is noticed after a restart too.
 //!
 //! [`npp`] reads and writes the same session as Notepad++'s `session.xml`
 //! (File > Load Session / Save Session).
@@ -95,6 +97,10 @@ pub struct TabState {
     pub colour: Option<u8>,
     /// Edit > Text Direction RTL.
     pub rtl: bool,
+    /// The file as it was when `text` was last the same as it or was read
+    /// from it: when it was changed (nanoseconds since 1970) and its size.
+    /// Another one on the disk was changed by another program.
+    pub disk: Option<(u64, u64)>,
     /// Notepad++'s backup of the unsaved text (`backupFilePath`), read
     /// from a `session.xml`; not part of the JSON.
     pub backup: Option<String>,
@@ -149,6 +155,7 @@ impl TabState {
             "pinned": self.pinned,
             "colour": self.colour,
             "rtl": self.rtl,
+            "disk": self.disk.map(|(time, size)| [time, size]),
         })
     }
 
@@ -175,6 +182,7 @@ impl TabState {
             pinned: v["pinned"].as_bool().unwrap_or(false),
             colour: v["colour"].as_u64().filter(|c| *c < 5).map(|c| c as u8),
             rtl: v["rtl"].as_bool().unwrap_or(false),
+            disk: v["disk"][0].as_u64().zip(v["disk"][1].as_u64()),
             backup: None,
         }
     }
@@ -320,6 +328,7 @@ mod tests {
                     eol: "lf".into(),
                     caret: 3,
                     sync: Some("aa".into()),
+                    disk: Some((1_765_230_000_123_456_789, 12)),
                     ..tab(None)
                 },
                 TabState {
