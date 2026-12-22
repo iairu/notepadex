@@ -31,6 +31,14 @@ description: A git a NotepadEX-ben: módosított sorok a margón, az ág az áll
 <h2>Ágak</h2>
 <p>Kattintson az ág nevére a Git panel tetején, vagy használja a <b>Nézet &gt; Git &gt; Switch Branch…</b> parancsot az ágválasztó megnyitásához. Felsorolja a helyi ágakat, a legutóbb módosítottakat elöl, utánuk a távoliakat. Gépeléssel szűrhet, és egy ágra kattintva (vagy Enterrel) átválthat rá; a távoli ágból helyi ág lesz, amely követi. Új ághoz írja be a nevét, és kattintson a <b>Create branch</b> gombra: az aktuális commitból indul, és rá is vált. Ha a váltás felülírná a módosításait, a git elutasítja, és a panel megmutatja az okát.</p>
 
+<h2>Az előzmények átírása</h2>
+<p>Kattintson a jobb gombbal egy commitra a <b>History</b> nézetben, és válassza ezt: <b>Interactive Rebase from Here…</b>. A commitokat húzással vagy az <b>Alt+Up</b>/<b>Alt+Down</b> billentyűkkel rendezheti át, és mindegyikhez választhat: <b>Pick</b>, <b>Reword</b>, <b>Edit</b>, <b>Squash</b>, <b>Fixup</b>, <b>Drop</b>, vagyis megtartás, új üzenet, megállás a commitnál, összevonás az előzővel (az üzenettel vagy anélkül), illetve elhagyás.</p>
+<p>A <b>Reset … to Here…</b> egy commitra helyezi az ágat: a <b>Soft</b> előkészítve hagyja a módosításokat, a <b>Mixed</b> a fájlokban hagyja őket, a <b>Hard</b> eldobja őket. Az ablak előre jelzi, mi vész el.</p>
+<p>A Git panel <b>Undo…</b> gombja visszavonja a NotepadEX-ben végzett utolsó műveletet, például egy commitot, rebase-t vagy resetet. A nem commitolt módosítások megmaradnak. A <b>Force Push…</b> átírás után lecseréli az ágat a távoli tárolóban.</p>
+
+<h2>Címkék és worktree-k</h2>
+<p>A <b>Tags</b> a címkéket sorolja fel; létrehozhat, feltölthet vagy törölhet is. A <b>Worktrees</b> azokat a mappákat mutatja, amelyekben a tároló ki van csomagolva. A <b>New Worktree…</b> saját mappában nyit meg egy ágat, a <b>Remove…</b> törli a mappát, de megtartja az ágat.</p>
+
 <h2>Összevonási ütközések</h2>
 <p>Ha egy merge, rebase, cherry-pick vagy revert ütközések miatt megáll, a Git panel jelzi, a fájlokat a <b>Merge Conflicts</b> alatt sorolja fel, és felajánlja a <b>Continue</b> és <b>Abort</b> gombot. Nyisson meg egy fájlt a feloldáshoz:</p>
 <ul>
@@ -70,4 +78,4 @@ description: A git a NotepadEX-ben: módosított sorok a margón, az ág az áll
 <p>A webalkalmazásban nincs git.</p>
 </div><!-- /panel -->
 </div><!-- /os -->
-<p>A pull és a push a git saját hitelesítő adatait használja, akárcsak a parancssorban. Merge-et vagy rebase-t a <a href="/docs/code/terminal/">terminálban</a> indíthat; a NotepadEX segít befejezni.</p>
+<p>A pull és a push a git saját hitelesítő adatait használja, akárcsak a parancssorban. Merge-et a <a href="/docs/code/terminal/">terminálban</a> indíthat; a NotepadEX segít befejezni.</p>
