@@ -296,6 +296,8 @@ pub struct App {
     pub encryption: crate::encryption::State,
     /// What the command line's switches leave for the run (crate::cmdline).
     pub cmdline: crate::cmdline::State,
+    /// Search > Search by Meaning (crate::semantic).
+    pub semantic: crate::semantic::Semantic,
     /// Search > Structural Search and Replace (crate::structural).
     pub structural: crate::structural::Structural,
     /// Edit > Format Document (crate::formatters).
@@ -876,8 +878,9 @@ pub fn palette_extras() -> Vec<crate::palette::Entry> {
             });
         }
     }
-    for (label, id) in
-        crate::structural::palette_entries().chain(crate::http_client::palette_entries())
+    for (label, id) in crate::structural::palette_entries()
+        .chain(crate::http_client::palette_entries())
+        .chain(crate::semantic::palette_entries())
     {
         out.push(Entry {
             label,
@@ -1293,6 +1296,7 @@ impl App {
             notes: Default::default(),
             sftp: Default::default(),
             devcontainers: Default::default(),
+            semantic: Default::default(),
             structural: Default::default(),
             formatters: Default::default(),
             cmdline: Default::default(),
@@ -2298,6 +2302,23 @@ impl App {
                             }
                             if ui.add(button).clicked() {
                                 *clicked = Some(id);
+                            }
+                            // Beyond Notepad++: code and notes found by
+                            // what they say
+                            if !crate::platform::IS_WEB {
+                                let id = crate::semantic::CMD_SEMANTIC;
+                                let title = format!("{}...", crate::semantic::TITLE);
+                                let mut button = egui::Button::new(title);
+                                if let Some(s) = self.shortcut_text.get(&id) {
+                                    button = button.shortcut_text(s.as_str());
+                                }
+                                if ui
+                                    .add(button)
+                                    .on_hover_text("Finds code and notes from a question in plain language")
+                                    .clicked()
+                                {
+                                    *clicked = Some(id);
+                                }
                             }
                         }
                         if file_menu {
@@ -4665,6 +4686,7 @@ impl App {
         crate::sftp::frame(self, &ctx);
         crate::devcontainer::frame(self, &ctx);
         crate::structural::frame(self, &ctx);
+        crate::semantic::frame(self, &ctx);
         #[cfg(not(target_arch = "wasm32"))]
         crate::collab::frame(self, &ctx);
         crate::formatters::frame(self, &ctx);

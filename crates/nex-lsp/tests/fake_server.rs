@@ -1,5 +1,5 @@
 //! The manager against a real process: `nex-fake-lsp`, configured in
-//! `lsp.json` style for Tcl (a language without a built-in server).
+//! `lsp.json` style for Tcl, whose built-in engine it takes the place of.
 
 use nex_lsp::features::{FileChange, FormatOptions};
 use nex_lsp::{
@@ -197,7 +197,7 @@ fn missing_servers_say_how_to_install() {
     assert!(installable);
     assert!(hint.contains("npm"));
 
-    let path = std::env::temp_dir().join("x.diff");
+    let path = std::env::temp_dir().join("x.nfo");
     m.send(Command::Open {
         doc: 2,
         path: path.clone(),

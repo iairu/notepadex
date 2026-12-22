@@ -1,0 +1,48 @@
+[directive]
+.ac dec|oct|lin np fstart fstop | Small signals over a range of frequencies.
+.alter | HSPICE: runs again with changes.
+.data name | HSPICE: a table of values for a sweep, up to .enddata.
+.dc srcname start stop incr | Sweeps a source and finds the operating point each time.
+.end | The end of the circuit.
+.endl | The end of a section of a library.
+.ends [name] | The end of a subcircuit.
+.func name(args) = {expression} | Defines a function.
+.four freq vector | The harmonics of a result.
+.global node | Nodes that are the same in all subcircuits.
+.ic v(node)=value | Voltages at the start of a transient analysis.
+.include file | Includes a file.
+.lib file [section] | Includes a section of a library.
+.meas tran|ac|dc name ... | Measures a result, such as a delay or a maximum.
+.model name type(parameters) | The parameters of a component: D, NPN, PNP, NMOS, PMOS, NJF, R, C, SW...
+.nodeset v(node)=value | A guess that helps to find the operating point.
+.noise v(out) src dec np fstart fstop | The noise over a range of frequencies.
+.op | The operating point.
+.options name=value | Settings, such as reltol, abstol or gmin.
+.param name=value | Defines a parameter, used as {name}.
+.plot type vector | Draws results in the output.
+.print type vector | Prints results as a table.
+.probe vector | Stores results for a viewer.
+.save vector | Stores only these results.
+.sens variable | How a result depends on the components.
+.step param name start stop incr | LTspice and PSpice: repeats the analysis with other values.
+.subckt name nodes [params: name=value] | Defines a subcircuit, up to .ends.
+.temp value | The temperature in degrees Celsius.
+.tf outvar insrc | The transfer function for small signals.
+.title text | A title.
+.tran tstep tstop [tstart [tmax]] [uic] | The course over time.
+[function]
+PULSE(v1 v2 td tr tf pw per) | A source with pulses: low, high, delay, rise, fall, width, period.
+SIN(vo va freq td theta) | A sine source: offset, amplitude, frequency, delay, damping.
+EXP(v1 v2 td1 tau1 td2 tau2) | An exponential source.
+PWL(t1 v1 t2 v2 ...) | A source with straight lines between points.
+SFFM(vo va fc mdi fs) | A frequency-modulated source.
+[constant]
+MEG | Times 10^6. M is milli.
+T | Times 10^12.
+G | Times 10^9.
+K | Times 1000.
+MIL | Times 25.4 * 10^-6.
+U | Times 10^-6.
+N | Times 10^-9.
+P | Times 10^-12.
+F | Times 10^-15.

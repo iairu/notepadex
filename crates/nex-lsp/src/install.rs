@@ -208,7 +208,7 @@ pub fn install_command(spec: &ServerSpec, install_dir: &Path) -> Option<(String,
                 own.join("result").to_string_lossy().into_owned(),
             ],
         ),
-        Install::Manual | Install::GitHub(_) | Install::Url(_) => return None,
+        Install::Manual | Install::BuiltIn | Install::GitHub(_) | Install::Url(_) => return None,
     })
 }
 
@@ -409,7 +409,7 @@ pub fn can_install(spec: &ServerSpec) -> bool {
         Install::Pip(_) => python().is_some(),
         Install::Gem(_) => which("gem", None, "").is_some(),
         Install::Nix(_) => which("nix", None, "").is_some(),
-        Install::Manual => false,
+        Install::Manual | Install::BuiltIn => false,
     }
 }
 

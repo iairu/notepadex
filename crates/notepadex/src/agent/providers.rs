@@ -184,7 +184,7 @@ pub fn models(provider: Provider, ollama_url: &str) -> Result<Vec<Model>, String
     Ok(models)
 }
 
-fn missing_key(p: Provider) -> String {
+pub fn missing_key(p: Provider) -> String {
     format!(
         "Add your {} API key in the Agent Panel's Settings (or set {}).",
         p.title(),
@@ -714,6 +714,19 @@ pub fn openai_model(p: Provider, v: &Value) -> Option<Model> {
         name: id,
         ..Default::default()
     })
+}
+
+/// One request to a path of a provider's API, with its answer (the
+/// embeddings of crate::semantic).
+pub fn openai_post(p: Provider, key: &str, path: &str, body: &Value) -> Result<Value, String> {
+    let resp = http(Duration::from_secs(120))
+        .post(&format!("{}{path}", p.base()))
+        .set("Authorization", &format!("Bearer {key}"))
+        .set("Content-Type", "application/json")
+        .send_string(&body.to_string())
+        .map_err(|e| http_error(p, e))?;
+    serde_json::from_reader(resp.into_reader())
+        .map_err(|_| format!("{}'s answer could not be read.", p.title()))
 }
 
 fn openai_models(p: Provider, key: &str) -> Result<Vec<Model>, String> {

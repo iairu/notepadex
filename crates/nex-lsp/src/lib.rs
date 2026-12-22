@@ -15,6 +15,7 @@
 //! Positions on the wire are LSP positions (zero-based line, UTF-16
 //! column); [`position`] converts them to and from char offsets.
 
+pub mod builtin;
 pub mod config;
 pub mod features;
 #[cfg_attr(target_arch = "wasm32", path = "install_web.rs")]

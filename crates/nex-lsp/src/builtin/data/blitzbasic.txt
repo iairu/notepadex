@@ -1,0 +1,78 @@
+[keyword]
+Case value | A branch of Select.
+Const name=value | A value that cannot change.
+Data values | Values for Read.
+Default | The branch of Select for everything else.
+Delete object | Removes an object of a type; Delete Each type all of them.
+Dim name(size) | Makes an array.
+Each type | For item.Type = Each Type ... Next
+Else | The branch of If for everything else.
+ElseIf condition | Another condition of If.
+End | Ends the program.
+EndIf | Ends If.
+Exit | Leaves a loop.
+Field names | The fields of a type.
+First type | The first object of a type.
+For variable=start To end [Step step] | Repeats up to Next.
+Forever | Ends Repeat: the loop never ends by itself.
+Function name(parameters) | Defines a function, up to End Function.
+Global variable | Declares variables of the whole program.
+Gosub label | Calls a subroutine; Return comes back.
+Goto .label | Goes on at a label.
+If condition [Then] | Runs code when a condition is true, up to EndIf.
+Include "file.bb" | Includes a file.
+Insert object Before|After object | Moves an object in the list of its type.
+Last type | The last object of a type.
+Local variable | Declares variables of the function.
+New type | Makes an object of a type.
+Next | Ends For.
+Null | No object.
+Read variable | Reads the next value of Data.
+Repeat | Repeats up to Until or Forever.
+Restore label | Read goes on at a label.
+Return [value] | Leaves the function, with a value.
+Select value | Compares a value with several cases, up to End Select.
+Type name | Defines a type with fields, up to End Type.
+Until condition | Ends Repeat: the loop runs until this is true.
+Wend | Ends While.
+While condition | Repeats while a condition is true, up to Wend.
+[function]
+Abs(number) | The absolute value.
+AppTitle title$ | The title of the window.
+Asc(string$) | The code of the first character.
+Chr(integer) | The character of a code.
+Cls | Clears the drawing buffer.
+Color red,green,blue | The colour for drawing.
+Delay milliseconds | Waits.
+DrawImage image,x,y [,frame] | Draws a picture.
+Flip | Shows what was drawn.
+Graphics width,height [,depth [,mode]] | Sets the screen: mode 1 full screen, 2 window.
+Input$(prompt$) | Asks for a text.
+KeyDown(scancode) | True while a key is down.
+KeyHit(scancode) | How often a key was pressed since the last call.
+Left$(string$,length) | The first characters.
+Len(string$) | The number of characters.
+Line x,y,x1,y1 | Draws a line.
+LoadImage(filename$) | Loads a picture.
+LoadSound(filename$) | Loads a sound.
+Lower$(string$) | In lower case.
+Mid$(string$,offset [,characters]) | A part of a text.
+MilliSecs() | A clock in milliseconds.
+MouseX() | The position of the mouse.
+MouseY() | The position of the mouse.
+Oval x,y,width,height [,solid] | Draws an ellipse.
+PlaySound(sound) | Plays a sound.
+Print string$ | Writes a line.
+Rand(low,high) | A random whole number.
+Rect x,y,width,height [,solid] | Draws a rectangle.
+Replace$(string$,find$,replace$) | Replaces text.
+Right$(string$,length) | The last characters.
+Rnd(low#,high#) | A random number.
+SeedRnd seed | Starts the random numbers.
+SetBuffer buffer | Where to draw: SetBuffer BackBuffer()
+Text x,y,string$ [,centre x [,centre y]] | Draws a text.
+Upper$(string$) | In upper case.
+WaitKey() | Waits for a key.
+[snippet]
+Function | Function ${1:name}()\n\t$0\nEnd Function
+Type | Type ${1:name}\n\tField $0\nEnd Type

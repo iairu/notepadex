@@ -1,0 +1,41 @@
+[section]
+InternetShortcut | A link to a web page, in a .url file.
+Version | What an .inf file is for: Signature, Class, Provider, DriverVer.
+Manufacturer | The makers of an .inf file's devices.
+SourceDisksNames | The disks an .inf file copies from.
+SourceDisksFiles | The files on the disks of an .inf file.
+DestinationDirs | Where an .inf file copies to.
+DefaultInstall | What Install in the menu of an .inf file does.
+Strings | The texts of an .inf file, used as %name%.
+AutoRun | What an inserted disk shows and starts (autorun.inf).
+.ShellClassInfo | How Explorer shows a folder (desktop.ini).
+[key @internetshortcut]
+URL | The address the link opens.
+WorkingDirectory | The folder the browser starts in.
+IconFile | The file of the icon.
+IconIndex | The number of the icon in its file.
+HotKey | The keys that open the link.
+[key @version]
+Signature = "$Windows NT$", "$CHICAGO$" | The systems the file is for.
+Class | The class of the devices, such as Net or Ports.
+ClassGuid | The identifier of the class.
+Provider | Who made the file.
+CatalogFile | The signed catalog of the driver.
+DriverVer | The date and version of the driver: mm/dd/yyyy,w.x.y.z
+[key @defaultinstall]
+CopyFiles | Sections that list files to copy.
+AddReg | Sections with registry values to add.
+DelReg | Sections with registry values to delete.
+DelFiles | Sections that list files to delete.
+RenFiles | Sections that list files to rename.
+UpdateInis | Sections with changes of ini files.
+[key @autorun]
+open | The program that starts.
+icon | The icon of the drive.
+label | The name of the drive.
+action | The text in the AutoPlay window.
+[key @.shellclassinfo]
+IconResource | The icon of the folder: file,index
+InfoTip | The tip of the folder.
+LocalizedResourceName | The name shown for the folder.
+ConfirmFileOp = 0, 1 | Whether deleting the folder warns that it is a system folder.
