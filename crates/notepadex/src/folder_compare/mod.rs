@@ -1265,6 +1265,10 @@ fn question_ui(app: &mut App, ctx: &egui::Context, id: u64) {
                 done
             });
         }
+        // the web app has no folders to compare, and no trash
+        #[cfg(target_arch = "wasm32")]
+        Question::Delete { .. } => {}
+        #[cfg(not(target_arch = "wasm32"))]
         Question::Delete { paths, .. } => f.work(ctx, move || {
             let mut done = Done {
                 what: "Deleted",
@@ -1272,7 +1276,6 @@ fn question_ui(app: &mut App, ctx: &egui::Context, id: u64) {
                 errors: Vec::new(),
             };
             for p in &paths {
-                #[cfg(not(target_arch = "wasm32"))]
                 match trash::delete(p) {
                     Ok(()) => done.count += 1,
                     Err(e) => done.errors.push(format!("{}: {e}", p.display())),
