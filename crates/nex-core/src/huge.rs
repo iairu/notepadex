@@ -1413,7 +1413,7 @@ impl Query {
                 break;
             }
             // UTF-16: only whole code units; the chunks begin at one
-            let aligned = (m.start() - part.start) as u64 % codec.unit() == 0;
+            let aligned = ((m.start() - part.start) as u64).is_multiple_of(codec.unit());
             if m.is_empty() || !aligned || (self.whole_word && !is_word(hay, m.range(), codec)) {
                 at = m.start() + 1;
                 continue;

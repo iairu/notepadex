@@ -2441,7 +2441,7 @@ mod tests {
         let (_file, v) = view("a\tb\u{65e5}c\nnext");
         let (rows, next) = lay_out(&snapshot(&v), 0, PLAIN);
         assert_eq!(rows.len(), 1);
-        assert_eq!(next, Some(7));
+        assert_eq!(next, Some(8));
         let row = &rows[0];
         assert!(row.line && !row.soft);
         // the tab goes to column 4, the wide character takes two
