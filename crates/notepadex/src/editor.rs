@@ -139,6 +139,27 @@ pub struct ViewState {
     /// Vim mode's Normal and Visual modes: a block caret on the
     /// character (crate::vim, set every frame).
     pub vim_block: bool,
+    /// Where the others are in a shared document (crate::collab).
+    pub peers: Vec<Peer>,
+    /// A shared document this participant may only watch.
+    pub watching: bool,
+    /// Lines others put in (or took out) above the first one shown: the
+    /// next frame scrolls by them, so that the text stays in its place.
+    pub shift_lines: isize,
+    /// How far the text was scrolled in the last frame, in points.
+    pub scroll_top: f32,
+}
+
+/// Somebody else in a shared document (crate::collab).
+#[derive(Debug, Clone, PartialEq)]
+pub struct Peer {
+    pub name: String,
+    pub colour: Color32,
+    /// Their selections in characters, anchor and caret, the main one
+    /// first.
+    pub sels: Vec<(usize, usize)>,
+    /// The caret moved a moment ago: the name stands at it.
+    pub named: bool,
 }
 
 /// Text offered at the caret, not yet in the document.
@@ -1998,7 +2019,13 @@ fn show_editor(
     } else {
         ScrollArea::both()
     };
-    let area = area.id_salt(id).auto_shrink([false, false]);
+    let mut area = area.id_salt(id).auto_shrink([false, false]);
+    // others changed lines above the first one shown (crate::collab): the
+    // text on screen stays where it is
+    let shift = std::mem::take(&mut view.shift_lines);
+    if shift != 0 && scroll_to.is_none() {
+        area = area.vertical_scroll_offset((view.scroll_top + shift as f32 * row_h).max(0.0));
+    }
     area.show_viewport(ui, |ui, viewport| {
         ui.set_min_size(vec2(
             content_w.max(viewport.width()),
@@ -2040,6 +2067,7 @@ fn show_editor(
             ui.scroll_to_rect(target, Some(egui::Align::TOP));
         }
 
+        view.scroll_top = viewport.top();
         let first = ((viewport.top() / row_h).floor().max(0.0) as usize).min(rows - 1);
         let last = ((viewport.bottom() / row_h).ceil() as usize).min(rows);
         view.visible_lines = (
@@ -2677,6 +2705,29 @@ fn show_editor(
                             y + row_h - 1.0,
                             Stroke::new(1.0, c),
                         );
+                    }
+                }
+                // what the others in a shared document have selected
+                for peer in &view.peers {
+                    for &(from, to) in &peer.sels {
+                        let (p_a, p_b) = (from.min(to), from.max(to));
+                        if p_a == p_b || p_b < start + s0 || p_a > start + s1 {
+                            continue;
+                        }
+                        let a = p_a.saturating_sub(start).clamp(s0, s1);
+                        let b = (p_b - start).clamp(s0, s1);
+                        let mut pieces = spans(a, b);
+                        if last_seg && p_b > start + len {
+                            let x = x_of(c1);
+                            pieces.push((x, x + char_w));
+                        }
+                        for (x0, x1) in pieces {
+                            painter.rect_filled(
+                                Rect::from_min_max(pos2(x0, y), pos2(x1, y + row_h)),
+                                0.0,
+                                peer.colour.gamma_multiply(0.3),
+                            );
+                        }
                     }
                 }
                 match &rect {
@@ -3496,6 +3547,50 @@ fn show_editor(
                     painter
                         .line_segment([pos2(x, y), pos2(x, y + row_h)], Stroke::new(1.0, k.caret));
                 }
+            }
+        }
+
+        // ---- the others in a shared document ------------------------------
+        let pointer = ui.input(|i| i.pointer.hover_pos()).map(flip);
+        for peer in &view.peers {
+            for (i, &(_, at)) in peer.sels.iter().enumerate() {
+                let at = at.min(doc.len_chars());
+                let (row, col) = screen_locate(&lay, doc, at, tab, rtl, false);
+                if !(first..last).contains(&row) {
+                    continue;
+                }
+                let x = (origin.x + text_left + col as f32 * char_w).round();
+                let y = origin.y + row as f32 * row_h;
+                if x < clip.left() + gutter_w {
+                    continue;
+                }
+                let bar = Rect::from_min_size(pos2(x - 1.0, y), vec2(2.0, row_h));
+                painter.rect_filled(bar, 0.0, peer.colour);
+                // the name, for a moment after they moved and under the
+                // mouse; else a small flag
+                let near = pointer.is_some_and(|p| bar.expand(6.0).contains(p));
+                if i > 0 || !(peer.named || near) {
+                    let flag = Rect::from_min_size(pos2(x - 2.0, y), vec2(4.0, 4.0));
+                    painter.rect_filled(flag, 1.0, peer.colour);
+                    continue;
+                }
+                let ink = if peer.colour.intensity() > 0.55 {
+                    Color32::BLACK
+                } else {
+                    Color32::WHITE
+                };
+                let name =
+                    painter.layout_no_wrap(peer.name.clone(), FontId::proportional(11.0), ink);
+                let size = name.size() + vec2(8.0, 2.0);
+                // above the caret; under it on the first row
+                let top = if y - size.y >= clip.top() {
+                    y - size.y
+                } else {
+                    y + row_h
+                };
+                let tag = Rect::from_min_size(pos2(x - 1.0, top), size);
+                painter.rect_filled(tag, 2.0, peer.colour);
+                painter.galley(tag.min + vec2(4.0, 1.0), name, ink);
             }
         }
 
