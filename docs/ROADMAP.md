@@ -180,7 +180,8 @@ quit come back as windows of their own. Command line: the Notepad++ switches plu
 
 Docking manager (dock on any side, float, drag by the caption), split views (move/clone to
 the other view, or drag a tab to an edge of any view to split it there, side by side or
-stacked, as many times as wanted), Document Map, Document List, Function List, Folder as
+stacked, as many times as wanted; in the middle of the view or out of the window it opens in
+a new window, and over another NotepadEX window it moves there), Document Map, Document List, Function List, Folder as
 Workspace (a live tree that follows changes made by other programs, with drag and drop to
 move or copy files), Project Panels, Clipboard History, Character Panel. Every dialog opens
 in a window of its own, modal or modeless as in Notepad++.

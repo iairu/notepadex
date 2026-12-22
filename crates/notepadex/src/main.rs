@@ -287,6 +287,7 @@ fn main() -> eframe::Result {
             {
                 multiwindow::receive_tab(&mut app, tab, None);
             }
+            app.windows.place = window.pos_px;
             let mut app = Box::new(app);
             // Notepad++ plugins send messages between frames too
             npp::register(&mut app);
